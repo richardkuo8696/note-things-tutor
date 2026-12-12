@@ -3224,14 +3224,25 @@
       /* --- 座標軸、線、箭頭、點、標籤：一律用引擎的畫筆（跟 2D 演員同一種筆觸） --- */
       const a0 = ctx.globalAlpha, R3 = n.R3;
       const line = (pts, style) => { if (pts.length < 2) return; const q = pts.map(P); pen.part(G.poly(q.map(p => [p[0], p[1]])), style); };
-      if (n.spec.axes !== false) { const ax = [[R3 * 1.12, 0, 0], [0, R3 * 1.12, 0], [0, 0, R3 * 1.12]]; ax.forEach((e, i) => { const a = P(e.map(q => -q * 0.9)), b = P(e); ctx.globalAlpha = a0 * 0.75 * rev; pen.arrow(a[0], a[1], b[0], b[1], { stroke: 'grey', lw: 1.3, head: 6, glow: false }); ctx.globalAlpha = a0 * rev; pen.text(n.axl[i], b[0] + (b[0] - a[0]) / Math.hypot(b[0] - a[0], b[1] - a[1] || 1e-6) * S * 0.6, b[1] + (b[1] - a[1]) / Math.hypot(b[0] - a[0] || 1e-6, b[1] - a[1]) * S * 0.6, { color: 'grey' }); }); }
+      const axSeg = [], placed = [];
+      if (n.spec.axes !== false) { const ax = [[R3 * 1.12, 0, 0], [0, R3 * 1.12, 0], [0, 0, R3 * 1.12]]; ax.forEach((e, i) => { const a = P(e.map(q => -q * 0.9)), b = P(e); axSeg.push([a[0], a[1], b[0], b[1]]); ctx.globalAlpha = a0 * 0.75 * rev; pen.arrow(a[0], a[1], b[0], b[1], { stroke: 'grey', lw: 1.3, head: 6, glow: false }); ctx.globalAlpha = a0 * rev; pen.text(n.axl[i], b[0] + (b[0] - a[0]) / Math.hypot(b[0] - a[0], b[1] - a[1] || 1e-6) * S * 0.6, b[1] + (b[1] - a[1]) / Math.hypot(b[0] - a[0] || 1e-6, b[1] - a[1]) * S * 0.6, { color: 'grey' }); }); }
       n.geo.forEach((g, i) => {
         const o = n.objs[i], col = o.color || ['blue', 'teal', 'gold', 'purple', 'green', 'red'][i % 6];
         if (g.lines) { ctx.globalAlpha = a0 * (g.lineAlpha == null ? 1 : g.lineAlpha); g.lines.forEach(l => line(l, { stroke: g.mesh && !g.strong ? 'ink' : col, lw: g.lw || (g.mesh ? 0.9 : 2), dash: g.dash, glow: !g.mesh })); }
         ctx.globalAlpha = a0;
         const heads = g.arrows || (g.arrow ? [g.arrow] : []); heads.forEach(ar => { const a = P(ar[0]), b = P(ar[1]); if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 4) { const an = Math.atan2(b[1] - a[1], b[0] - a[0]), hd = g.head || 9; pen.part(G.poly([[b[0], b[1]], [b[0] - hd * Math.cos(an - 0.4), b[1] - hd * Math.sin(an - 0.4)], [b[0] - hd * Math.cos(an + 0.4), b[1] - hd * Math.sin(an + 0.4)]], true), { fill: col, stroke: col, lw: 1, glow: false }); } });
         (g.dots || []).forEach(p => { const q = P(p); pen.part(G.circle(q[0], q[1], S * 0.22), { fill: col, stroke: col, lw: 1 }); });
-        (g.labels || []).forEach(lb => { const key = i + '|' + lb.text, tb = n.lab[key] || (n.lab[key] = n.R.text(String(lb.text), { size: S * 0.85 })), q = P(lb.at); pen.text(tb, U.clamp(q[0] + S * 0.75, tb.w / 2, w - tb.w / 2), U.clamp(q[1] - S * 0.75, tb.h / 2, h - tb.h / 2), { color: col }); });
+        /* 標籤在四個角落裡挑一個：離座標軸線最遠、不壓到已經放好的標籤 */
+        (g.labels || []).forEach(lb => {
+          const key = i + '|' + lb.text, tb = n.lab[key] || (n.lab[key] = n.R.text(String(lb.text), { size: S * 0.85 })), q = P(lb.at); let best = null, bs = -1e9;
+          for (const [sx, sy] of [[1, -1], [-1, -1], [1, 1], [-1, 1]]) {
+            const x = U.clamp(q[0] + sx * (tb.w / 2 + S * 0.45), tb.w / 2, w - tb.w / 2), y = U.clamp(q[1] + sy * (tb.h / 2 + S * 0.3), tb.h / 2, h - tb.h / 2), r = [x - tb.w / 2, y - tb.h / 2, x + tb.w / 2, y + tb.h / 2]; let sc2 = sy < 0 ? 2 : 0;
+            for (const sg of axSeg) { for (let k = 0; k <= 8; k++) { const px = sg[0] + (sg[2] - sg[0]) * k / 8, py = sg[1] + (sg[3] - sg[1]) * k / 8; if (px > r[0] - 3 && px < r[2] + 3 && py > r[1] - 3 && py < r[3] + 3) sc2 -= 12; } }
+            for (const o2 of placed) if (r[0] < o2[2] && r[2] > o2[0] && r[1] < o2[3] && r[3] > o2[1]) sc2 -= 60;
+            if (sc2 > bs) { bs = sc2; best = [x, y, r]; }
+          }
+          placed.push(best[2]); pen.text(tb, best[0], best[1], { color: col });
+        });
       });
       ctx.restore();
       if (n.tb) pen.text(n.tb, w / 2, h + S * 0.3, { ax: 0.5, ay: 0, color: 'grey' }, 0.4, 0.8);
