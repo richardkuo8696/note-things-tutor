@@ -1,4 +1,4 @@
-/* ===== UI polish layer (ui-polish/style.css) — 設計底層：變數 → 元件 → 對應到現有畫面。純 CSS，接在 </style> 前，可重複套用。說明見 ui-polish/DESIGN.md ===== */
+/* ===== UI polish layer (ui-polish/style.css) — 設計底層：變數 → 元件 → 對應到現有畫面。純 CSS，接在樣式表最後，可重複套用。說明見 ui-polish/DESIGN.md ===== */
 
 /* ---------- 1. 全域變數（所有主題共用） ---------- */
 :root{
