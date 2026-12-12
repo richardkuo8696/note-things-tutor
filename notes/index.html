@@ -5137,7 +5137,7 @@ html.nq-inking #nqCTab{pointer-events:none}`;
   var C = window.__nqpCfg; if (!C) return;
   var LS = C.LS;
   /* Service Worker：離線可開、自動更新 */
-  if ("serviceWorker" in navigator) {
+  if ("serviceWorker" in navigator && !window.NativeDL) {
     addEventListener("load", function () {
       navigator.serviceWorker.register("sw.js").then(function (reg) {
         reg.addEventListener("updatefound", function () { var w = reg.installing; w && w.addEventListener("statechange", function () { if (w.state === "installed" && navigator.serviceWorker.controller) toast("有新版本，下次打開就會更新"); }); });

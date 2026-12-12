@@ -13,6 +13,7 @@ import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -20,10 +21,13 @@ import android.widget.Toast;
 
 import java.io.OutputStream;
 
-/** 手寫筆記 安裝版的 Android 外殼：全螢幕 WebView 載入線上網址（網頁更新就自動更新）。 */
+import androidx.webkit.WebViewAssetLoader;
+
+/** 手寫筆記 安裝版的 Android 外殼：網頁檔包在 App 裡（assets/notes），完全離線可開，不靠任何網址。 */
 public class MainActivity extends Activity {
-    static final String HOME = "https://richardkuo8696.github.io/ntut-tutor/notes/";
-    static final String HOST = "richardkuo8696.github.io";
+    static final String HOST = "appassets.androidplatform.net";
+    static final String HOME = "https://" + HOST + "/assets/notes/index.html";
+    WebViewAssetLoader loader;
     static final int PICK = 41;
     WebView web;
     ValueCallback<Uri[]> pending;
@@ -32,6 +36,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         WebView.setWebContentsDebuggingEnabled(false);
+        loader = new WebViewAssetLoader.Builder().addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this)).build();
         web = new WebView(this);
         setContentView(web);
         WebSettings s = web.getSettings();
@@ -48,9 +53,14 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "NativeDL");
         web.setWebViewClient(new WebViewClient() {
             @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                return loader.shouldInterceptRequest(r.getUrl());
+            }
+
+            @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
-                if (HOST.equals(u.getHost()) && u.getPath() != null && u.getPath().startsWith("/ntut-tutor/notes")) return false;
+                if (HOST.equals(u.getHost())) return false;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
                 return true;
             }
