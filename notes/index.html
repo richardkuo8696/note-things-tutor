@@ -3004,7 +3004,7 @@ ${ans}`;
   /* ══ 筆記庫：卡片依序彈入（--nqI），換分類／搜尋時留下的卡片滑到新位置（FLIP），刪掉的卡片縮小淡出 ══ */
   const libPos = new WeakMap();
   const libCards = (g) => [...g.querySelectorAll(':scope > [class*="_card_1m6kt"], :scope > [class*="_newCard_1m6kt"]')];
-  const libSnap = (g) => { const gr = g.getBoundingClientRect(); libCards(g).forEach((c2, k) => { const r = c2.getBoundingClientRect(); libPos.set(c2, [r.left - gr.left, r.top - gr.top + g.scrollTop, r]); if (!c2.style.getPropertyValue("--nqI")) c2.style.setProperty("--nqI", Math.min(k, 14)); }); };
+  const libSnap = (g) => { const gr = g.getBoundingClientRect(); libCards(g).forEach((c2, k) => { const r = c2.getBoundingClientRect(); libPos.set(c2, [r.left - gr.left, r.top - gr.top + g.scrollTop, r]); if (!document.documentElement.classList.contains("nq-smooth") && !c2.style.getPropertyValue("--nqI")) c2.style.setProperty("--nqI", Math.min(k, 14)); }); };
   new MutationObserver((ms) => { for (const m of ms) { const g = m.target; if (!(g instanceof HTMLElement) || !/_grid_1m6kt/.test(g.className)) continue;
       for (const n of m.removedNodes) { const p0 = n instanceof HTMLElement && libPos.get(n); if (!p0 || RM) continue; const r = p0[2]; const c2 = n.cloneNode(true); c2.dataset.nqGhost = "1";
         Object.assign(c2.style, { position: "fixed", left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", margin: 0, pointerEvents: "none", zIndex: 60, animation: "none" }); document.body.appendChild(c2);
@@ -3012,7 +3012,7 @@ ${ans}`;
       const gr = g.getBoundingClientRect(); let k = 0;
       for (const c2 of libCards(g)) { const p0 = libPos.get(c2); const r = c2.getBoundingClientRect(); const now = [r.left - gr.left, r.top - gr.top + g.scrollTop];
         if (p0 && !RM) { const dx = p0[0] - now[0], dy = p0[1] - now[1]; if (Math.abs(dx) > 1 || Math.abs(dy) > 1) c2.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: "none" }], { duration: SP.d * 1000, easing: SP.e, composite: "add" }); }
-        else c2.style.setProperty("--nqI", Math.min(k++, 14)); }
+        else if (!document.documentElement.classList.contains("nq-smooth")) c2.style.setProperty("--nqI", Math.min(k++, 14)); }
       requestAnimationFrame(() => libSnap(g)); } }).observe(document.body, { childList: true, subtree: true });
   setInterval(() => { const g = q('[class*="_grid_1m6kt"]'); if (g) libSnap(g); }, 900);
 
@@ -4158,7 +4158,7 @@ aside[class*="_sheet_"],#nqLook .sh,.nq3 .sh{contain:layout style}`;
           const an = _animate.call(this, kf, o); if (this.__nqGrow) { const el = this; this.__nqGrow = false; an.finished.then(() => crisp(el), () => {}); } return an; } catch (e) { return _animate.call(this, kf, opt); } };
       /* 從很小長大的圖層，結束時重新點陣化一次，避免字和線條糊掉或沒畫出來 */
       const __cq = new Set(); let __cqT = 0; const __cqF = () => { __cqT = 0; const L = [...__cq].filter((el) => el.isConnected && !el.__nqOut); __cq.clear(); if (!L.length) return; const W = L.map((el) => el.style.willChange); L.forEach((el) => { el.style.willChange = "auto"; }); requestAnimationFrame(() => { L.forEach((el) => { el.style.willChange = "transform"; }); requestAnimationFrame(() => { L.forEach((el, i) => { el.style.willChange = W[i]; }); }); }); };
-      const crisp = (el) => { if (!el || !el.style) return; __cq.add(el); if (!__cqT) __cqT = setTimeout(__cqF, 140); };
+      const crisp = (el) => { if (!el || !el.style) return; if (document.documentElement.classList.contains("nq-smooth") && el.offsetWidth * el.offsetHeight > 120000) return; __cq.add(el); if (!__cqT) __cqT = setTimeout(__cqF, 140); };
       addEventListener("animationend", (e) => { if (e.target instanceof HTMLElement) crisp(e.target); }, true);
       /* 3. 出現：新加進畫面的浮動面板、選單、提示，如果自己沒有進場動畫，就從點下的地方長出來 */
       const isOv = (el) => { if (!(el instanceof HTMLElement) || el.id === "nqFxTop" || /^(SCRIPT|STYLE|CANVAS|LINK)$/.test(el.tagName)) return false;
@@ -4834,7 +4834,7 @@ addEventListener("keydown",(e)=>{const t=e.target;if(t&&(t.isContentEditable||/^
     st.innerHTML = (P.length ? `<small>釘選</small><div class="row">${P.map((id) => card(id, 1)).join("")}</div>` : "") + (R.length ? `<small>最近開啟</small><div class="row">${R.map((id) => card(id, 0)).join("")}</div>` : "");
     st.addEventListener("click", (ev) => { const p = ev.target.closest("[data-pin]"); if (p) { ev.stopPropagation(); const id = p.dataset.pin; const L = LS.get(PK, []); LS.set(PK, L.includes(id) ? L.filter((i) => i !== id) : [id, ...L]); st.remove(); libStrip(); return; } const o = ev.target.closest("[data-open]"); if (o) window.__hnqOpen?.(o.dataset.open); });
     const grid = box.querySelector("[class*=_grid_]"); (grid?.parentElement || box).insertBefore(st, grid || null); if (grid) { const g = getComputedStyle(grid); st.style.paddingLeft = g.paddingLeft; st.style.paddingRight = g.paddingRight; } box.querySelectorAll("h3").forEach((h) => { h.title = h.textContent; }); };
-  new MutationObserver(() => libStrip()).observe(document.body, { childList: true, subtree: false }); setInterval(libStrip, 1000);
+  new MutationObserver(() => libStrip()).observe(document.body, { childList: true, subtree: false }); setInterval(libStrip, 1000); window.__nqLibStrip = libStrip;
   /* 已刪除功能留下的資料：上鎖的筆記本全部解鎖，讀書時數清掉 */
   try { localStorage.removeItem("nq:locks"); localStorage.removeItem("nq:study"); } catch (e) {}
   /* 直尺、手寫轉文字改由「更多」選單和搜尋叫出 */
@@ -5117,6 +5117,21 @@ html.nq-smooth[data-theme=dark] [class*="_sheet_"].glass,html.nq-smooth[data-the
 /* 5. 頁面總覽：「…」不再壓到縮圖外框 */
 #nqPg .tc .mo{top:7px}
 </style>
+<style id="nqRun23">
+/* run23: 筆記庫與大面板動畫（觸控裝置）。marker nqRun23 */
+html.nq-smooth [class*="_card_1m6kt"],html.nq-smooth [class*="_newCard_1m6kt"]{animation:none!important}
+@keyframes nqGridIn23{from{transform:translateY(22px)}to{transform:none}}
+html.nq-smooth [class*="_grid_1m6kt"]{animation:nqGridIn23 .6s cubic-bezier(.2,.8,.2,1) backwards}
+</style>
+<script>
+/* run23：筆記庫一開就把「最近開啟」列放好，不在動畫中途插入（marker __nqRun23） */
+(() => { window.__nqRun23 = 1;
+  if (!document.documentElement.classList.contains("nq-smooth")) return;
+  const VE = /_veil_1m6kt|_sheet_1m6kt/;
+  new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) { if (n.nodeType !== 1 || n.dataset?.nqGhost) continue;
+      if (VE.test(typeof n.className === "string" ? n.className : "") || n.querySelector?.('[class*="_sheet_1m6kt"]')) { try { window.__nqLibStrip?.(); } catch (e) {} return; } } }).observe(document.body, { childList: true, subtree: true });
+})();
+</script>
 <script>
 /* ══ 安裝版：設定面板（Claude API 金鑰、模型、平板中轉、低延遲筆跡、安裝）＋ Service Worker ══ */
 (function () {
