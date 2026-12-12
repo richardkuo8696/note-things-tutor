@@ -30,3 +30,22 @@ html.nt-files #ntFiles{display:flex}
 #nfList button:active,#nfList button.go{background:#e4e8f7}
 #nfList p{margin:40px 8px;color:#8a90a3;font-size:14px;line-height:1.7}
 @media (max-width:700px){#nfFolders{flex-basis:150px}#ntFiles header{padding:10px 12px;gap:6px;flex-wrap:wrap}#ntFiles .nfBtn span{display:none}#ntFiles .nfBtn.pri span{display:inline}#nfList button span{display:none}}
+
+/* 動態：和學習模式同一組曲線與時間（ui-polish 的 --ez / --ez-io / --ez-out、--t-fast / --t-base） */
+#ntFiles{--ez:cubic-bezier(.22,1,.36,1);--ez-io:cubic-bezier(.65,0,.35,1);--ez-out:cubic-bezier(.5,0,.75,0);--t-fast:.16s;--t-base:.3s}
+html.nt-files #ntFiles{animation:nfIn var(--t-base) var(--ez) both}
+html.nt-files-hold #ntFiles{display:flex;will-change:opacity,transform}
+html.nt-files-out #ntFiles{display:flex;pointer-events:none;animation:nfOut .22s var(--ez-out) both}
+@keyframes nfIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes nfOut{from{opacity:1;transform:none}to{opacity:0;transform:scale(1.015)}}
+@keyframes nfRow{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#nfList.sw button[style]{animation:nfRow var(--t-base) var(--ez) both;animation-delay:calc(var(--i)*16ms)}
+#nfList.sw p{animation:nfRow var(--t-base) var(--ez) both}
+#ntFiles .nfBtn{transition:transform var(--t-fast) var(--ez),background var(--t-fast) ease,color var(--t-fast) ease}
+#ntFiles .nfSeg button{transition:background var(--t-base) var(--ez),color var(--t-fast) ease,box-shadow var(--t-base) ease}
+#nfFolders button{transition:background var(--t-fast) ease,transform var(--t-fast) var(--ez)}
+#nfFolders button:active{transform:scale(.98)}
+#nfFolders.sw button.on{animation:nfSel var(--t-base) var(--ez)}
+@keyframes nfSel{from{background:#f0f2fa;transform:scale(.985)}to{background:#e4e8f7;transform:none}}
+#nfList button{transition:background var(--t-fast) ease}
+@media (prefers-reduced-motion:reduce){#ntFiles,#ntFiles *{animation:none!important;transition:none!important}}

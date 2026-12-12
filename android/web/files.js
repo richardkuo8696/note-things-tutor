@@ -59,6 +59,7 @@
     return el;
   };
 
+  var lastKey = '';
   var draw = function () {
     if (!shown) return;
     var s = st(), el = page();
@@ -79,8 +80,12 @@
     var cur = F.find(function (f) { return f.id === sel; });
     $('nfHead').textContent = (mode() === 'quiz' ? '出題' : '筆記') + '・' + (cur ? cur.name : '全部') + '（' + list.length + '）';
     var sub = function (id) { var x = subs.find(function (y) { return y.id === id; }); return x ? x.name : ''; };
-    $('nfList').innerHTML = list.length ? list.map(function (n) {
-      return '<button type="button" data-id="' + esc(n.id) + '" class="' + (n.id === s.currentId ? 'cur' : '') + '"><i>' + IC.doc + '</i><b>' + esc(n.title || '未命名') + '</b>' +
+    /* 換資料夾／換筆記・出題時，前幾列依序滑入；一般的資料更新不重播 */
+    var key = mode() + '|' + sel, fresh = key !== lastKey; lastKey = key;
+    var L = $('nfList'); L.classList.remove('sw'); $('nfFolders').classList.toggle('sw', fresh);
+    if (fresh) { void L.offsetWidth; L.classList.add('sw'); L.scrollTop = 0; }
+    $('nfList').innerHTML = list.length ? list.map(function (n, i) {
+      return '<button type="button"' + (i < 14 ? ' style="--i:' + i + '"' : '') + ' data-id="' + esc(n.id) + '" class="' + (n.id === s.currentId ? 'cur' : '') + '"><i>' + IC.doc + '</i><b>' + esc(n.title || '未命名') + '</b>' +
         '<span>' + (sel === 'all' && n.subjectId ? esc(sub(n.subjectId)) + '・' : '') + (n.pageCount || 1) + ' 頁・' + ago(n.updatedAt) + '</span></button>';
     }).join('') : '<p>這裡還沒有檔案。按右上角「新筆記本」開始，或在學習模式請家教出題。</p>';
   };
@@ -90,11 +95,30 @@
     if (shown) return; shown = true; page();
     /* 關掉原本的筆記庫（如果開著），底下的編輯頁整個隱藏不重畫 */
     try { var l = lib(); if (l && st() && st().open) l.set(Object.assign({}, l.get(), { open: false })); } catch (e) {}
+    clearTimeout(outT); document.documentElement.classList.remove('nt-files-out', 'nt-files-hold');
     document.documentElement.classList.add('nt-files');
+    lastKey = '';
     if (!unsub && lib() && lib().subscribe) unsub = lib().subscribe(schedule);
     draw();
   };
-  var hide = function () { if (!shown) return; shown = false; document.documentElement.classList.remove('nt-files'); };
+  /* 離開：底下的編輯頁先恢復顯示，檔案頁在上面淡出（不是硬切） */
+  var outT = 0;
+  var hide = function () {
+    if (!shown) return; shown = false;
+    /* 先讓編輯頁在檔案頁底下畫好（這一下最花時間，被蓋著看不到），畫好後檔案頁才淡出 */
+    var h = document.documentElement; h.classList.remove('nt-files'); h.classList.add('nt-files-hold');
+    clearTimeout(outT);
+    var go = function () { if (shown) return; h.classList.remove('nt-files-hold'); h.classList.add('nt-files-out'); outT = setTimeout(function () { h.classList.remove('nt-files-out'); }, 240); };
+    /* 等到連續兩格都順（編輯頁忙完）才開始淡出，最多等 0.7 秒 */
+    var t0 = performance.now(), last = t0, ok = 0, done = false;
+    var tick = function (t) {
+      if (done || shown) return;
+      ok = (t - last < 34) ? ok + 1 : 0; last = t;
+      if ((ok >= 2 && t - t0 > 40) || t - t0 > 700) { done = true; go(); } else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    outT = setTimeout(function () { if (!done) { done = true; go(); } }, 1200);
+  };
   var openOriginal = function () {
     hide(); bypass = true;
     var b = document.querySelector('nav[aria-label="工具列"] button[aria-label="筆記庫"]');

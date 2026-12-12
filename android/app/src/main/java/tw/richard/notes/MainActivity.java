@@ -19,6 +19,8 @@ import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.animation.Interpolator;
+import android.view.animation.PathInterpolator;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
@@ -57,6 +59,9 @@ public class MainActivity extends Activity {
     static final String TUTOR = "https://" + HOST + "/assets/tutor/index.html";
     static final float[] SNAP = {1f / 3f, 0.5f, 2f / 3f};
     static final int PICK = 41, MIC = 42;
+    /* 過渡動態：和網頁同一組曲線（ui-polish 的 --ez、--ez-io）與時間（--t-base 0.3 秒） */
+    static final Interpolator EZ = new PathInterpolator(.22f, 1f, .36f, 1f), EZ_IO = new PathInterpolator(.65f, 0f, .35f, 1f);
+    static final long T_BASE = 300;
     WebViewAssetLoader loader;
     FrameLayout root;
     LinearLayout row;
@@ -126,9 +131,36 @@ public class MainActivity extends Activity {
         boolean t = "tutor".equals(mode) || "split".equals(mode), n = "notes".equals(mode) || "split".equals(mode);
         if (t) ensure(true);
         if (n) ensure(false);
-        home.setVisibility(h ? View.VISIBLE : View.GONE);
-        row.setVisibility(h ? View.INVISIBLE : View.VISIBLE);
+        boolean wasH = "home".equals(was), wasT = "tutor".equals(was) || "split".equals(was), wasN = "notes".equals(was) || "split".equals(was);
+        still(home); still(row); still(tutor); still(notes);
+        handle.animate().cancel(); handle.setAlpha(1f);
+        if (h) {
+            home.setVisibility(View.VISIBLE);
+            if (!wasH) { // 回主畫面：主畫面由稍大淡入蓋回來，結束後才把底下收起來
+                home.setAlpha(0f); home.setScaleX(1.05f); home.setScaleY(1.05f);
+                home.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(T_BASE).setInterpolator(EZ).withLayer()
+                        .withEndAction(() -> { if ("home".equals(mode)) row.setVisibility(View.INVISIBLE); }).start();
+                home.evaluateJavascript("window.__ntHomeEnter&&window.__ntHomeEnter()", null);
+            } else row.setVisibility(View.INVISIBLE);
+        } else {
+            row.setVisibility(View.VISIBLE);
+            if (wasH) { // 從主畫面進入：主畫面放大淡出，底下的畫面由稍小推上來
+                row.setScaleX(.97f); row.setScaleY(.97f);
+                row.animate().scaleX(1f).scaleY(1f).setDuration(T_BASE).setInterpolator(EZ).start();
+                home.animate().alpha(0f).scaleX(1.06f).scaleY(1.06f).setDuration(260).setInterpolator(EZ_IO).withLayer()
+                        .withEndAction(() -> { if (!"home".equals(mode)) home.setVisibility(View.GONE); }).start();
+            } else home.setVisibility(View.GONE);
+        }
         arrange();
+        if (!h && !wasH && !mode.equals(was)) { // 學習／筆記／並排之間：新出現的一邊從它那一側滑入，原本那一邊淡回來
+            boolean land = land();
+            float off = dp(56);
+            if (t && !wasT) enter(tutor, land ? -off : 0, land ? 0 : -off, 0f, 1f);
+            else if (t) enter(tutor, 0, 0, .4f, n == wasN ? 1f : .985f);
+            if (n && !wasN) enter(notes, land ? off : 0, land ? 0 : off, 0f, 1f);
+            else if (n) enter(notes, 0, 0, .4f, t == wasT ? 1f : .985f);
+            if ("split".equals(mode)) { handle.setAlpha(0f); handle.animate().alpha(1f).setDuration(T_BASE).start(); }
+        }
         if (h) home.requestFocus(); else (n ? notes : tutor).requestFocus();
         getWindow().setStatusBarColor(Color.parseColor(h ? "#070A1C" : t ? "#000000" : "#12346E"));
         getWindow().setNavigationBarColor(Color.parseColor(h ? "#05060F" : "tutor".equals(mode) ? "#000000" : "#FFFFFF"));
@@ -141,6 +173,20 @@ public class MainActivity extends Activity {
         }
         tell(notes);
         tell(tutor);
+    }
+
+    /** 停掉進行中的過渡，回到正常狀態（連按切換時不會卡在半透明）。 */
+    void still(View v) {
+        if (v == null) return;
+        v.animate().cancel();
+        v.setAlpha(1f); v.setScaleX(1f); v.setScaleY(1f); v.setTranslationX(0f); v.setTranslationY(0f);
+    }
+
+    /** 一個畫面進場：從位移、透明度、大小回到原位。只動合成層（不重排網頁），所以不掉幀。 */
+    void enter(View v, float dx, float dy, float alpha, float scale) {
+        if (v == null) return;
+        v.setAlpha(alpha); v.setTranslationX(dx); v.setTranslationY(dy); v.setScaleX(scale); v.setScaleY(scale);
+        v.animate().alpha(1f).translationX(0f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(T_BASE).setInterpolator(EZ).start();
     }
 
     void tell(WebView w) { if (w != null) w.evaluateJavascript("window.__ntMode&&window.__ntMode('" + mode + "')", null); }
@@ -305,6 +351,7 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
         s.setUserAgentString(s.getUserAgentString() + " NotesApp/1 NoteThings/2");
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        web.setBackgroundColor(Color.parseColor("notes".equals(who) ? "#F4F5F8" : "#070A1C")); // 還沒畫好之前的底色，切換時不會閃白
         web.addJavascriptInterface(new Bridge(), "NativeDL");
         web.addJavascriptInterface(new Mode(who), "NativeMode");
         web.setWebViewClient(new WebViewClient() {
