@@ -26,3 +26,5 @@ body.nt-split #grid,body.nt-split #grid *{animation-play-state:paused!important}
 #ntAgentPanel .row button{border:0;border-radius:12px;padding:9px 16px;font:600 13.5px var(--font);cursor:pointer;background:var(--sel);color:var(--ink)}
 #ntAgentPanel .row button.go{background:var(--accent,#7fd8ff);color:#06101c}
 #ntAgentPanel .msg{color:var(--mut);font-size:12.5px;margin:0 auto 0 0;align-self:center}
+/* 並排時右緣是分隔把手的觸控範圍（左右各 22dp），右側工具往內讓開 */
+body.nt-split #inkBar{right:30px}body.nt-split #cvBar{right:30px!important}
