@@ -1,6 +1,6 @@
 /* 北科家教 Service Worker
    VERSION 每次部署前由 /home/user/app/pwa_snip/stamp_sw.py 改寫（sw.js 內容有變，瀏覽器才會裝新版並觸發「已更新到新版」）。 */
-const VERSION='37b39a5f4263|2026-12-12T12:35Z';
+const VERSION='6dc8a1e4e3c4|2026-12-12T12:39Z';
 const APP='ntut-app-'+VERSION;          /* 版本化：index.html、manifest、圖示 */
 const CDN='ntut-cdn-v1';                 /* 不隨版本清掉：Google Fonts、pdf.js（網址本身帶版本） */
 const CORE=['./','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png'];
@@ -11,7 +11,7 @@ const CDNHOST=/^(fonts\.googleapis\.com|fonts\.gstatic\.com)$/;
 self.addEventListener('install',e=>{self.skipWaiting();
   e.waitUntil(caches.open(APP).then(c=>Promise.all(CORE.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{})))));});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{
-  for(const k of await caches.keys())if(k!==APP&&k!==CDN&&k.startsWith('ntut-'))await caches.delete(k);
+  for(const k of await caches.keys())if(k!==APP&&k!==CDN&&k!=='ntut-music-v1'&&k.startsWith('ntut-'))await caches.delete(k);
   await self.clients.claim();})());});
 
 async function networkFirst(req){const c=await caches.open(APP);
@@ -33,6 +33,7 @@ self.addEventListener('fetch',e=>{const req=e.request;if(req.method!=='GET')retu
   if(u.origin===self.location.origin){
     if(req.mode==='navigate'||/\/(index\.html)?$/.test(u.pathname)){e.respondWith(networkFirst(req));return;}
     if(u.pathname.endsWith('/sw.js'))return;
+    if(u.pathname.includes('/music/'))return;                         /* 鋼琴曲：頁面自己存在 ntut-music-v1，不重複快取 */
     e.respondWith(staleWhileRevalidate(req));return;}
   if(CDNHOST.test(u.hostname)||(u.hostname==='cdn.jsdelivr.net'&&u.pathname.startsWith('/npm/pdfjs-dist@'))){e.respondWith(cacheFirst(req,CDN));return;}
 });
