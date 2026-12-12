@@ -329,7 +329,7 @@
       let k = row ? kr : kc;
       if (!row && k < 1) { /* 一欄放不下：縮小後重新換行一次 */ nodes.forEach(n => { n.maxW = W / k; n.init(R); }); d = sz(); const w2 = Math.max.apply(0, d.map(v => v[0])), h2 = d.reduce((s, v) => s + v[1], 0) + g * (d.length - 1); k = Math.min(1, W / w2, H / h2); }
       /* 內容很少的圖（樹、堆積、優先佇列…）放大到佔舞台約七成，不要小小一個擠在中間 */
-      if (k >= 1 && nodes.some(n => n.def.grow)) { const w1 = row ? rowW : colW, h1 = row ? rowH : colH; k = U.clamp(Math.min(W * 0.72 / w1, H * 0.8 / h1), 1, 1.7); }
+      if (k >= 1) { const w1 = row ? rowW : colW, h1 = row ? rowH : colH, TEXTY = { text: 1, formula: 1, list: 1, readout: 1 }, cap = nodes.some(n => n.def.grow) ? 2.6 : nodes.some(n => !TEXTY[n.type]) ? 2 : 1.35; k = U.clamp(Math.min(W * 0.66 / w1, H * 0.74 / h1), 1, cap); }
       if (k < 0.5) this.warn('舞台內容太多（縮到 ' + Math.round(k * 100) + '%），請拆成兩個場景');
       const tw = row ? d.reduce((s, v) => s + v[0], 0) + g * (d.length - 1) : Math.max.apply(0, d.map(v => v[0])), th = row ? Math.max.apply(0, d.map(v => v[1])) : d.reduce((s, v) => s + v[1], 0) + g * (d.length - 1);
       let x = (zone[0] + zone[2]) / 2 - tw * k / 2, y = (zone[1] + zone[3]) / 2 - th * k / 2;

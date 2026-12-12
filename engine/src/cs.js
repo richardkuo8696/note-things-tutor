@@ -8,10 +8,10 @@
 
   /* ---------- array ---------- */
   A('array', {
-    subject: 'cs', space: 'flow',
+    subject: 'cs', space: 'flow', grow: true,
     doc: '陣列。動作：swap（兩格弧線交換）、compare（比較兩格）、mark（標顏色，例如已排序）、write（改值）、pointer（下方的 i／j 指標）',
-    props: { values: '[5, 2, 9, 1]', index: 'false 不顯示索引', name: '左邊的名稱（例如 arr）' },
-    state(n) { const st = {}; (n.spec.values || []).forEach((v, i) => { st['x' + i] = i; st['y' + i] = 0; st['c' + i] = null; st['v' + i] = 0; st['f' + i] = 0; }); return st; },
+    props: { values: '[5, 2, 9, 1]', items: '同 values（兩個名字都可以）', index: 'false 不顯示索引', name: '左邊的名稱（例如 arr）' },
+    state(n) { if (!n.spec.values && Array.isArray(n.spec.items)) n.spec.values = n.spec.items; const st = {}; (n.spec.values || []).forEach((v, i) => { st['x' + i] = i; st['y' + i] = 0; st['c' + i] = null; st['v' + i] = 0; st['f' + i] = 0; }); return st; },
     init(n, R) {
       const s = n.spec, S = R.S, vals = s.values || [], N = vals.length;
       n.ord = n.ord || vals.map((_, i) => i);                       /* 編譯時記錄：位置 → 元素 */

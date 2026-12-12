@@ -94,7 +94,7 @@
 
 ## 演員：計概／程式
 - **array**（自動排版）陣列。動作：swap（兩格弧線交換）、compare（比較兩格）、mark（標顏色，例如已排序）、write（改值）、pointer（下方的 i／j 指標）
-  values: [5, 2, 9, 1]；index: false 不顯示索引；name: 左邊的名稱（例如 arr）
+  values: [5, 2, 9, 1]；items: 同 values（兩個名字都可以）；index: false 不顯示索引；name: 左邊的名稱（例如 arr）
 - **stack**（自動排版）堆疊（後進先出）。動作：push（從上面掉進來）、pop（最上面那個飛走）
   items: 由底到頂的起始內容；name: 下方名稱；cap: 預留幾格高度
 - **queue**（自動排版）佇列（先進先出）。動作：enqueue（從右邊排進來）、dequeue（最前面離開，其餘往前移）
