@@ -1,0 +1,219 @@
+/* Kinema — player：把場景畫到 Canvas 上，並負責省運算
+   省運算的手段（由上到下越來越省）：
+   1. 沒有東西在動就不重畫（停留、暫停、播完時 CPU／GPU 用量是 0）
+   2. 靜止的底層演員先畫到快取畫布，每一幀只貼一張圖＋重畫正在動的
+   3. 畫質分級 high → mid → low → static（解析度、發光、書寫方式、幀率）
+   4. 監測實際幀時間，跟不上就自動降一級（只降不升，避免忽好忽壞）
+   5. 捲出畫面、分頁在背景時完全停止 */
+(function (K) {
+  'use strict';
+  const U = K.util, RAD = Math.PI / 180;
+
+  class Player {
+    constructor(target, spec, o) {
+      o = this.o = o || {};
+      const el = typeof target === 'string' ? document.querySelector(target) : target;
+      if (el && el.tagName === 'CANVAS') { this.canvas = el; this.host = el.parentNode; }
+      else { this.host = el; this.canvas = document.createElement('canvas'); this.canvas.style.cssText = 'display:block;width:100%;height:100%'; if (el) el.appendChild(this.canvas); this.own = true; }
+      this.ctx = this.canvas.getContext('2d');
+      this.auto = !o.quality || o.quality === 'auto';
+      this.tier = this.auto ? K.guessTier() : o.quality;
+      if (!K.tiers[this.tier]) this.tier = 'high';
+      if (this.auto && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) this.tier = 'static';
+      this.themeOpt = o.theme || 'auto';
+      this.T = K.resolveTheme(this.themeOpt, this.host);
+      this.t = 0; this.playing = false; this.speed = o.speed || 1; this.released = new Set(); this.raf = 0; this.visible = true;
+      this.fixed = o.width && o.height ? [o.width, o.height] : null;
+      this.st = { frames: 0, drawn: 0, skipped: 0, ema: 0, drawMs: 0, slow: 0, downgrades: 0, cacheHits: 0 };
+      this.cache = { canvas: null, key: '' };
+      this.load(spec);
+      this._onResize = () => this.resize();
+      if (!this.fixed && window.ResizeObserver && this.host) { this.ro = new ResizeObserver(this._onResize); this.ro.observe(this.own ? this.host : this.canvas); }
+      if (this.themeOpt === 'auto' && window.MutationObserver && document.body) { this.mo = new MutationObserver(() => this.setTheme('auto')); this.mo.observe(document.body, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] }); }
+      if (window.IntersectionObserver && o.pauseOffscreen !== false) { this.io = new IntersectionObserver(es => { this.visible = es[es.length - 1].isIntersecting; if (this.visible) { if (this.wantPlay) this.play(); else this.render(true); } else if (this.playing) { this.pause(); this.wantPlay = true; } }); this.io.observe(this.canvas); }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!this.dead) { K.text.clearCache(); this.resize(); } });
+      /* 列印／存 PDF：自動換成白底配色並停在最後一格 */
+      this._bp = () => { this._printKeep = { t: this.t, theme: this.themeOpt }; this.setTheme('print'); this.seek(this.scene.duration); };
+      this._ap = () => { if (this._printKeep) { this.setTheme(this._printKeep.theme); this.seek(this._printKeep.t); this._printKeep = null; } };
+      if (o.print !== false) { window.addEventListener('beforeprint', this._bp); window.addEventListener('afterprint', this._ap); }
+      if (o.autoplay !== false) this.play();
+    }
+    get Q() { return K.tiers[this.tier]; }
+    get duration() { return this.scene.duration; }
+    get warnings() { return this.scene.warnings; }
+    get report() { return this.scene.report; }
+    load(spec) {
+      this.scene = new K.Scene(spec, { T: this.T, Q: this.Q, inset: this.o.inset });
+      this.t = 0; this.released.clear(); this.resize();
+    }
+    size() {
+      if (this.fixed) return this.fixed;
+      const r = (this.own && this.host ? this.host : this.canvas).getBoundingClientRect();
+      return [Math.max(120, Math.round(r.width) || 640), Math.max(90, Math.round(r.height) || 400)];
+    }
+    resize() {
+      if (this.dead) return;
+      const [W, H] = this.size(), dpr = Math.min(this.o.dpr || window.devicePixelRatio || 1, this.Q.dpr) * (this.o.scale || 1);
+      this.W = W; this.H = H; this.dpr = dpr;
+      const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+      if (this.canvas.width !== pw || this.canvas.height !== ph) { this.canvas.width = pw; this.canvas.height = ph; }
+      if (this.fixed) { this.canvas.style.width = W + 'px'; this.canvas.style.height = H + 'px'; }
+      this.scene.T = this.T; this.scene.Q = this.Q;
+      this.scene.layout(W, H);
+      const ns = this.scene.nodes;
+      this.order = ns.map((n, i) => ({ n, i })).sort((a, b) => (a.n.space === b.n.space ? 0 : a.n.space === 'world' ? -1 : 1) || a.n.z - b.n.z || a.i - b.i).map(o => o.n);
+      this.cache.key = ''; this.clean = false;
+      this.render(true);
+    }
+    setTheme(th) { this.themeOpt = th; this.T = K.resolveTheme(th, this.host); this.resize(); }
+    setQuality(q) { if (q === 'auto') { this.auto = true; q = K.guessTier(); } else this.auto = false; if (K.tiers[q]) { this.tier = q; this.resize(); } }
+
+    /* ---------- 播放控制 ---------- */
+    play() { this.wantPlay = true; if (this.playing || this.dead) return this; if (this.t >= this.scene.duration - 1e-3) this.t = 0, this.released.clear(); this.playing = true; this.last = 0; this.kick(); return this; }
+    pause() { this.playing = false; this.wantPlay = false; return this; }
+    seek(t) { this.t = U.clamp(t, 0, this.scene.duration); this.scene.steps.forEach(s => { if (s.t0 <= this.t) this.released.add(s.i); }); this.clean = false; this.render(true); return this; }
+    /* 放行下一個等待中的步驟（語音講到這裡時呼叫）；沒有在等就跳到下一步開頭 */
+    next() {
+      const steps = this.scene.steps, cur = steps.find(s => s.cue && !this.released.has(s.i) && s.t0 >= this.t - 0.05);
+      if (cur && Math.abs(cur.t0 - this.t) < 0.06) { this.released.add(cur.i); return this.play(); }
+      const nx = steps.find(s => s.t0 > this.t + 0.05); if (nx) { steps.forEach(s => { if (s.t0 <= nx.t0) this.released.add(s.i); }); this.t = nx.t0; this.clean = false; }
+      return this.play();
+    }
+    step(i) { const s = this.scene.steps[i]; if (s) { this.seek(s.t0); this.released.add(s.i); } return this; }
+    replay() { this.t = 0; this.released.clear(); this.clean = false; return this.play(); }
+    kick() { if (!this.raf && !this.dead) this.raf = requestAnimationFrame(ts => this.loop(ts)); }
+    loop(ts) {
+      this.raf = 0; if (this.dead || !this.playing) return;
+      const Q = this.Q, minDt = 1000 / Q.fps;
+      if (this.last && ts - this.last < minDt - 2) { this.kick(); return; }
+      const dt = this.last ? Math.min(100, ts - this.last) : 0; this.last = ts;
+      let t = this.t + dt / 1000 * this.speed;
+      /* 等待語音提示的步驟：停在它前面 */
+      for (const s of this.scene.steps) if (s.cue && !this.released.has(s.i) && this.t <= s.t0 && t >= s.t0) { t = s.t0; this.t = t; this.playing = false; this.wantPlay = false; this.render(); if (this.o.onCue) this.o.onCue(s.i, this); return; }
+      const si = this.stepIndex(t);
+      if (t >= this.scene.duration) { this.t = this.scene.duration; this.playing = false; this.wantPlay = false; this.render(true); if (this.o.onEnd) this.o.onEnd(this); return; }
+      this.t = t;
+      if (si !== this._si) { this._si = si; if (this.o.onStep) this.o.onStep(si, this); }
+      const drew = this.render();
+      /* 畫質監測：連續跟不上就降一級 */
+      if (drew && dt > 0) {
+        const s = this.st; s.ema = s.ema ? s.ema * 0.9 + dt * 0.1 : dt;
+        if (dt > minDt * 1.6) s.slow++; else s.slow = Math.max(0, s.slow - 1);
+        if (this.auto && s.slow > 24) { const i = K.tierOrder.indexOf(this.tier); if (i >= 0 && i < K.tierOrder.length - 1) { this.tier = K.tierOrder[i + 1]; s.slow = 0; s.downgrades++; s.ema = 0; this.resize(); if (this.o.onQuality) this.o.onQuality(this.tier, this); } }
+      }
+      this.kick();
+    }
+    stepIndex(t) { const s = this.scene.steps; let k = -1; for (let i = 0; i < s.length; i++) if (s[i].t0 <= t) k = i; return k; }
+
+    /* ---------- 繪圖 ---------- */
+    render(force) {
+      if (this.dead || !this.order) return false;
+      const sc = this.scene, Q = this.Q; let t = this.t;
+      if (Q.snap) { /* static：只顯示每一步完成後的畫面（像投影片） */ let s = 0; if (t >= sc.intro) s = sc.intro; for (const st of sc.steps) if (t >= st.t1) s = st.t1; else if (t >= st.t0) s = Math.max(s, st.t0); t = t >= sc.duration ? sc.duration : s; }
+      const cam0 = sc.camNode, camActive = cam0.activeAt(t);
+      const anyActive = camActive || sc.nodes.some(n => n.activeAt(t));
+      if (!force && !anyActive && this.clean && (!Q.snap || this._snapT === t)) { this.st.skipped++; return false; }
+      const t0 = performance.now();
+      sc.evaluate(t); this._snapT = t;
+      const cam = sc.camAt(), ctx = this.ctx, order = this.order;
+      /* 靜止前綴 → 快取 */
+      let k = 0;
+      if (!camActive && this.o.cache !== false) {
+        const stat = n => !n.activeAt(t) && !n.def.live && n.deps.every(id => { const d = sc.byId[id]; return !d || (!d.activeAt(t) && d.deps.every(i2 => { const d2 = sc.byId[i2]; return !d2 || !d2.activeAt(t); })); });
+        while (k < order.length && stat(order[k])) k++;
+      }
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      ctx.clearRect(0, 0, this.W, this.H);
+      if (this.o.background) { ctx.fillStyle = this.o.background === true ? this.T.bg : this.o.background; ctx.fillRect(0, 0, this.W, this.H); }
+      if (k >= 3 && anyActive) {
+        let sig = 0; for (let i = 0; i < k; i++) { const n = order[i]; for (const s of n.spans) if (s[1] < t) sig++; }
+        const key = k + '|' + sig + '|' + this.canvas.width + 'x' + this.canvas.height;
+        const c = this.cache;
+        if (!c.canvas) c.canvas = document.createElement('canvas');
+        if (c.key !== key) {
+          if (c.canvas.width !== this.canvas.width || c.canvas.height !== this.canvas.height) { c.canvas.width = this.canvas.width; c.canvas.height = this.canvas.height; }
+          const cc = c.canvas.getContext('2d'); cc.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); cc.clearRect(0, 0, this.W, this.H);
+          this.drawRange(cc, 0, k, cam); c.key = key;
+        } else this.st.cacheHits++;
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c.canvas, 0, 0); ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        this.drawRange(ctx, k, order.length, cam);
+      } else this.drawRange(ctx, 0, order.length, cam);
+      this.clean = !anyActive;
+      const s = this.st; s.drawn++; s.drawMs = s.drawMs ? s.drawMs * 0.9 + (performance.now() - t0) * 0.1 : performance.now() - t0;
+      return true;
+    }
+    drawRange(ctx, i0, i1, cam) {
+      const sc = this.scene, Z = sc.zones.stage, pen = sc.pen; let clipped = false;
+      for (let i = i0; i < i1; i++) {
+        const n = this.order[i]; if (!n.visible()) continue;
+        const world = n.space === 'world';
+        if (world && !clipped) { ctx.save(); ctx.beginPath(); ctx.rect(Z[0] - 3, Z[1] - 3, Z[2] - Z[0] + 6, Z[3] - Z[1] + 6); ctx.clip(); clipped = true; }
+        if (!world && clipped) { ctx.restore(); clipped = false; }
+        this.drawNode(ctx, n, cam, pen);
+      }
+      if (clipped) ctx.restore();
+    }
+    drawNode(ctx, n, cam, pen) {
+      const st = n.st, sc = this.scene; let u = 1;
+      ctx.save(); ctx.globalAlpha = U.clamp(st.op, 0, 1);
+      if (n.space === 'flow') { const b = n.box(), k = n.fk * st.s; ctx.translate(n.fx + st.dx * n.fk, n.fy + st.dy * n.fk); ctx.scale(k, k); ctx.translate(-(b[0] + b[2]) / 2, -(b[1] + b[3]) / 2); }
+      else {
+        ctx.translate(cam.ox + cam.z * cam.s * (st.x + st.dx), cam.oy - cam.z * cam.s * (st.y * sc.ys + st.dy));
+        if (st.rot) ctx.rotate(-st.rot * RAD);
+        if (n.unit === 'world') { const k = cam.z * cam.s * st.s; ctx.scale(k, k); u = cam.s; }
+        else { const k = cam.z * st.s, pv = n.pivot(); ctx.scale(k, k); ctx.translate(-pv[0], -pv[1]); }
+      }
+      n.def.draw(n, pen.begin(ctx, n, u, this.dpr));
+      ctx.restore();
+      if (n.label && n.space === 'world' && st.p > 0.4) {
+        const r = sc.labelRect(n, cam), L = n.label;
+        ctx.save(); ctx.globalAlpha = U.clamp(st.op, 0, 1); ctx.translate(r[0], r[1]); ctx.scale(cam.z, cam.z);
+        K.text.draw(ctx, L.box, 0, 0, U.win(st.p, 0.4, 1), { color: K.color(this.T, n.spec.labelColor || st.color), col: c => K.color(this.T, c), mode: this.Q.write });
+        ctx.restore();
+      }
+      if (st.glow > 0.01) { /* 強調外框 */
+        const r = sc.rectOf(n, cam), g = 7, c = K.color(this.T, 'accent');
+        ctx.save(); ctx.globalAlpha = st.glow; ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 2.5;
+        const p = K.geom.rect(r[0] - g, r[1] - g, r[2] - r[0] + 2 * g, r[3] - r[1] + 2 * g, Math.min(12, this.T.radius + 4));
+        ctx.globalAlpha = st.glow * 0.1; ctx.fill(p.p2d); ctx.globalAlpha = st.glow; ctx.stroke(p.p2d); ctx.restore();
+      }
+    }
+    stats() { const s = this.st; return { tier: this.tier, fps: s.ema ? Math.round(1000 / s.ema) : 0, drawMs: +s.drawMs.toFixed(2), drawn: s.drawn, skipped: s.skipped, cacheHits: s.cacheHits, downgrades: s.downgrades, pixels: this.canvas.width * this.canvas.height }; }
+    toDataURL(type) { return this.canvas.toDataURL(type || 'image/png'); }
+    destroy() {
+      this.dead = true; this.playing = false; if (this.raf) cancelAnimationFrame(this.raf);
+      if (this.ro) this.ro.disconnect(); if (this.mo) this.mo.disconnect(); if (this.io) this.io.disconnect();
+      window.removeEventListener('beforeprint', this._bp); window.removeEventListener('afterprint', this._ap);
+      if (this.own && this.canvas.parentNode) this.canvas.remove();
+    }
+  }
+  K.Player = Player;
+
+  /* ================= 對外的三個入口 ================= */
+  /* 1. 互動播放：Kinema.play(容器或 canvas, 場景, 選項) */
+  K.play = (target, spec, o) => new Player(target, spec, o);
+
+  /* 2. 靜態圖（講義／PDF 用）：回傳畫好的 canvas。t 預設 'end'（全部畫完的樣子），也可以給秒數或 {step:i} */
+  K.still = function (spec, o) {
+    o = o || {}; const W = o.width || 800, H = o.height || 500, c = document.createElement('canvas');
+    const p = new Player(c, spec, { width: W, height: H, theme: o.theme || 'auto', quality: 'high', dpr: o.scale || 2, autoplay: false, background: o.background, pauseOffscreen: false, print: false, cache: false });
+    let t = p.scene.duration; if (typeof o.t === 'number') t = o.t; else if (o.t && o.t.step != null && p.scene.steps[o.t.step]) t = p.scene.steps[o.t.step].t1;
+    p.seek(t); const out = p.canvas, rep = p.report, warn = p.warnings; p.dead = true;
+    out.kinema = { report: rep, warnings: warn };
+    return out;
+  };
+  K.toPNG = (spec, o) => K.still(spec, o).toDataURL('image/png');
+
+  /* 3. 嵌在講義／文章裡：捲到看得見才開始播，點一下重播；列印時自動變成白底靜態圖 */
+  K.embed = function (el, spec, o) {
+    o = Object.assign({ autoplay: false }, o);
+    if (typeof el === 'string') el = document.querySelector(el);
+    if (!el.style.height && !el.clientHeight) el.style.height = Math.round((el.clientWidth || 640) * (o.ratio || 0.6)) + 'px';
+    const p = new Player(el, spec, o); p.seek(p.duration);   /* 還沒播之前先顯示完成圖，不會是空白 */
+    let started = false;
+    if (window.IntersectionObserver) { const io = new IntersectionObserver(es => { if (es[0].isIntersecting && !started) { started = true; p.replay(); io.disconnect(); } }, { threshold: 0.5 }); io.observe(p.canvas); }
+    p.canvas.style.cursor = 'pointer'; p.canvas.title = '點一下重播';
+    p.canvas.addEventListener('click', () => p.replay());
+    return p;
+  };
+})(Kinema);

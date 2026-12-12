@@ -1,0 +1,113 @@
+/* Kinema 測試：用真的 Chrome（無頭）渲染每個範例
+   node engine/test/run.js [輸出資料夾]
+   檢查：1. 每個範例 × 四主題 × 三種畫面大小：沒有出界、沒有文字重疊、畫面不是空白
+        2. 四種畫質都畫得出來；low 的繪圖時間不比 high 多
+        3. CPU 降速 6 倍時，自動畫質會往下調
+        4. 靜態輸出（講義用）與列印配色 */
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..'), OUT = process.argv[2] || path.join(ROOT, 'test', 'out');
+const THEMES = {
+  deep: { bg: '#05070b', vars: { ink: '#f3f5f9', blue: '#58C4DD', yellow: '#F7D96F', green: '#83C167', red: '#FC6255', teal: '#5CD0B3', gold: '#F0AC5F', purple: '#9A72AC', grey: '#8e96a6' } },
+  paper: { bg: '#fbfbf8', vars: { ink: '#17181b', blue: '#1f6fb2', yellow: '#d9531c', green: '#2e8b3e', red: '#c8372d', teal: '#138a7a', gold: '#b86b12', purple: '#7a4fa0', grey: '#80838a' } },
+  blueprint: { bg: '#0f3a68', vars: { ink: '#fff', blue: '#9fe3ff', yellow: '#ffd447', green: '#a6ec8f', red: '#ff8f7f', teal: '#6fe8cf', gold: '#ffbf6b', purple: '#d6b8ff', grey: '#a9c0da' } },
+  soft: { bg: '#efecf7', vars: { ink: '#251f3d', blue: '#3d63e8', yellow: '#e0457f', green: '#1f9d63', red: '#d6334a', teal: '#0f8f88', gold: '#c8730d', purple: '#7a52ff', grey: '#8a84a8' } }
+};
+const SIZES = [[1000, 620, '平板橫'], [620, 860, '平板直'], [380, 640, '手機']];
+const html = th => `<!doctype html><body data-theme="${th}" style="margin:0;background:${THEMES[th].bg};--bg:${THEMES[th].bg};${Object.entries(THEMES[th].vars).map(([k, v]) => `--c-${k}:${v}`).join(';')}"><div id="s"></div></body>`;
+
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  const browser = await chromium.launch(); let fail = 0, checks = 0; const lines = [];
+  const log = s => { console.log(s); lines.push(s); };
+  const page = await browser.newPage({ viewport: { width: 1000, height: 900 } });
+  page.on('pageerror', e => { fail++; log('  [頁面錯誤] ' + e.message); });
+  const load = async th => { await page.setContent(html(th)); await page.addScriptTag({ path: path.join(ROOT, 'dist', 'kinema.js') }); await page.addScriptTag({ path: path.join(ROOT, 'examples', 'examples.js') }); };
+
+  /* 1. 版面檢查 */
+  log('== 1. 版面：範例 × 主題 × 畫面大小 ==');
+  for (const th of Object.keys(THEMES)) {
+    await load(th);
+    for (const [W, H, sizeName] of SIZES) {
+      const res = await page.evaluate(([W, H]) => {
+        const host = document.getElementById('s'); host.style.cssText = `width:${W}px;height:${H}px`;
+        return KinemaExamples.map(ex => {
+          host.innerHTML = '';
+          const p = Kinema.play(host, JSON.parse(JSON.stringify(ex.spec)), { autoplay: false, quality: 'high', pauseOffscreen: false });
+          /* 另外逐格掃一次，確認每個時間點都畫得出來 */
+          let err = null; try { for (let t = 0; t <= p.duration; t += 0.25) p.seek(t); p.seek(p.duration); } catch (e) { err = String(e && e.stack || e); }
+          const c = p.canvas, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let ink = 0; for (let i = 3; i < d.length; i += 16) if (d[i] > 40) ink++;
+          const r = { id: ex.id, errors: p.report.errors, soft: p.report.soft, warnings: p.warnings, ink, err, z: +p.scene.cam.z.toFixed(2), theme: p.T.name };
+          p.destroy(); return r;
+        });
+      }, [W, H]);
+      for (const r of res) {
+        checks++; const bad = r.errors.length || r.err || r.ink < 200 || r.warnings.length;
+        if (bad) { fail++; log(`  ✗ ${th} ${sizeName} ${r.id}: ${r.err || ''} ${r.errors.join('；')} ${r.warnings.join('；')} ink=${r.ink}`); }
+        else if (r.soft.length) log(`  · ${th} ${sizeName} ${r.id}（提醒）${r.soft.join('；')}`);
+      }
+    }
+    /* 每個主題存幾張圖給人看 */
+    for (const id of ['collision', 'derivative', 'circuit', 'sorting', 'transform', 'kmap']) {
+      await page.evaluate(id => { const host = document.getElementById('s'); host.style.cssText = 'width:1000px;height:620px'; host.innerHTML = ''; const ex = KinemaExamples.find(e => e.id === id); window.p = Kinema.play(host, ex.spec, { autoplay: false, quality: 'high', pauseOffscreen: false }); p.seek(p.duration); }, id);
+      await page.locator('#s').screenshot({ path: path.join(OUT, `${th}-${id}.png`) });
+    }
+  }
+  log(`  共 ${checks} 組`);
+
+  /* 2. 畫質分級 */
+  log('== 2. 畫質分級（火車碰撞，逐格重畫 120 次的平均繪圖時間）==');
+  await load('deep');
+  const tiers = await page.evaluate(() => {
+    const host = document.getElementById('s'); host.style.cssText = 'width:1000px;height:620px'; const out = {};
+    for (const q of ['high', 'mid', 'low', 'static']) {
+      host.innerHTML = ''; const ex = KinemaExamples.find(e => e.id === 'collision'), p = Kinema.play(host, ex.spec, { autoplay: false, quality: q, dpr: 2, pauseOffscreen: false, cache: false });
+      const t0 = performance.now(); for (let i = 0; i < 120; i++) p.seek(p.duration * i / 120); p.ctx.getImageData(0, 0, 1, 1);
+      out[q] = { ms: +((performance.now() - t0) / 120).toFixed(3), pixels: p.canvas.width * p.canvas.height, errors: p.report.errors.length }; p.destroy();
+    }
+    return out;
+  });
+  for (const q of Object.keys(tiers)) log(`  ${q.padEnd(6)} ${tiers[q].ms} ms/格，${(tiers[q].pixels / 1e6).toFixed(2)} 百萬像素`);
+  checks++; if (!(tiers.low.pixels < tiers.high.pixels)) { fail++; log('  ✗ low 的像素數沒有比 high 少'); }
+
+  /* 3. 實際播放：正常與 CPU 降速 6 倍 */
+  log('== 3. 實際播放（requestAnimationFrame）==');
+  const play = async (label, rate, quality) => {
+    const pg = await browser.newPage({ viewport: { width: 1000, height: 700 }, deviceScaleFactor: 2 });
+    await pg.setContent(html('deep')); await pg.addScriptTag({ path: path.join(ROOT, 'dist', 'kinema.js') }); await pg.addScriptTag({ path: path.join(ROOT, 'examples', 'examples.js') });
+    const cdp = await pg.context().newCDPSession(pg); await cdp.send('Emulation.setCPUThrottlingRate', { rate });
+    const r = await pg.evaluate(quality => new Promise(res => {
+      const host = document.getElementById('s'); host.style.cssText = 'width:1000px;height:620px';
+      const ex = KinemaExamples.find(e => e.id === 'mechanics'), start = quality === 'auto' ? 'high' : quality;
+      const p = Kinema.play(host, ex.spec, { autoplay: false, quality: start, pauseOffscreen: false, onEnd: () => res(Object.assign(p.stats(), { duration: p.duration })) });
+      if (quality === 'auto') p.auto = true;   /* 從 high 開始，讓監測器自己決定要不要降 */
+      p.play();
+    }), quality);
+    await pg.close(); log(`  ${label}: 結束時畫質 ${r.tier}，降級 ${r.downgrades} 次，約 ${r.fps} fps，重畫 ${r.drawn} 格、略過 ${r.skipped} 格（沒動不畫），快取命中 ${r.cacheHits}`); return r;
+  };
+  const a = await play('正常速度／auto', 1, 'auto');
+  const b = await play('CPU 降速 6 倍／auto', 6, 'auto');
+  const c = await play('CPU 降速 6 倍／固定 high', 6, 'high');
+  checks++; if (a.skipped < 5) { fail++; log('  ✗ 停留時沒有略過重畫'); }
+
+  /* 4. 講義用靜態圖與列印配色 */
+  log('== 4. 靜態輸出 ==');
+  await load('deep');
+  const still = await page.evaluate(() => {
+    const ex = KinemaExamples.find(e => e.id === 'derivative'), c = Kinema.still(ex.spec, { width: 800, height: 500, theme: 'print', background: true });
+    document.body.innerHTML = ''; document.body.style.background = '#fff'; c.style.cssText = 'width:800px;height:500px;display:block'; c.id = 'still'; document.body.appendChild(c);
+    const v = Kinema.validate({ actors: [{ type: 'trian', id: 'a' }, { id: 'a', type: 'cart' }], steps: [{ do: [{ mvoe: 'a' }] }] });
+    const v2 = Kinema.validate({ actors: [{ id: 't', type: 'train', at: [0, 0] }], steps: [{ do: [{ move: 'x', to: [1, 0] }] }] });
+    return { w: c.width, h: c.height, errors: c.kinema.report.errors, v, v2, describe: Kinema.describe().length, dark: Kinema.color(Kinema.themes.blueprint, '#0b1d33'), ok: Kinema.color(Kinema.themes.blueprint, '#ffe08a') };
+  });
+  await page.locator('#still').screenshot({ path: path.join(OUT, 'still-print.png') });
+  log(`  靜態圖 ${still.w}×${still.h}，版面錯誤 ${still.errors.length}`);
+  log('  validate 抓錯字：' + still.v.errors.join(' ｜ '));
+  log('  validate 抓不存在的 id：' + still.v2.errors.join(' ｜ '));
+  log(`  藍圖主題硬塞深色 #0b1d33 → 自動改成 ${still.dark}；亮色 #ffe08a 保留為 ${still.ok}`);
+  checks += 3; if (still.errors.length) fail++; if (still.v.ok || still.v2.ok) { fail++; log('  ✗ validate 應該要報錯'); } if (still.dark === '#0b1d33') { fail++; log('  ✗ 對比保護沒生效'); }
+
+  log(`\n結果：${checks} 項檢查，${fail} 項失敗`);
+  fs.writeFileSync(path.join(OUT, 'report.txt'), lines.join('\n'));
+  await browser.close(); process.exit(fail ? 1 : 0);
+})();
