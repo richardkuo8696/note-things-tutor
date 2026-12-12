@@ -1,0 +1,28 @@
+name: 手寫筆記 APK
+on:
+  push:
+    paths: ["android/**", ".github/workflows/notes-apk.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.10.2" }
+      - name: Build
+        env: { VERSION_CODE: "${{ github.run_number }}" }
+        run: |
+          # 簽章金鑰只在這次打包的機器上臨時產生，不存進 repo
+          export KS_PASS="$(openssl rand -hex 16)" KS_FILE="$RUNNER_TEMP/release.keystore"
+          keytool -genkeypair -keystore "$KS_FILE" -storepass "$KS_PASS" -keypass "$KS_PASS" -alias notes -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Notes, O=Personal, C=TW"
+          gradle -p android assembleRelease --no-daemon
+      - name: Release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk notes.apk
+          gh release create "notes-apk-${{ github.run_number }}" notes.apk --target "${{ github.sha }}" --title "手寫筆記 APK ${{ github.run_number }}" --notes "平板手寫筆記安裝版的 Android App（載入線上網址，網頁更新就自動更新）。" --prerelease
