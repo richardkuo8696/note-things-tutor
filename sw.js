@@ -1,0 +1,38 @@
+/* 北科家教 Service Worker
+   VERSION 每次部署前由 /home/user/app/pwa_snip/stamp_sw.py 改寫（sw.js 內容有變，瀏覽器才會裝新版並觸發「已更新到新版」）。 */
+const VERSION='0e0e62b63561|2026-12-12T09:27Z';
+const APP='ntut-app-'+VERSION;          /* 版本化：index.html、manifest、圖示 */
+const CDN='ntut-cdn-v1';                 /* 不隨版本清掉：Google Fonts、pdf.js（網址本身帶版本） */
+const CORE=['./','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png'];
+/* 絕不攔截、絕不快取：AI 與平板中轉 */
+const NEVER=/(^|\.)(generativelanguage\.googleapis\.com|api\.anthropic\.com|script\.google\.com|googleusercontent\.com)$/;
+const CDNHOST=/^(fonts\.googleapis\.com|fonts\.gstatic\.com)$/;
+
+self.addEventListener('install',e=>{self.skipWaiting();
+  e.waitUntil(caches.open(APP).then(c=>Promise.all(CORE.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{})))));});
+self.addEventListener('activate',e=>{e.waitUntil((async()=>{
+  for(const k of await caches.keys())if(k!==APP&&k!==CDN&&k.startsWith('ntut-'))await caches.delete(k);
+  await self.clients.claim();})());});
+
+async function networkFirst(req){const c=await caches.open(APP);
+  try{const r=await fetch(req.url,{cache:'no-cache',credentials:'same-origin'});
+    if(r&&r.redirected)return fetch(req);   /* 導覽請求不能回傳被轉址過的 response */
+    if(r&&r.ok){const u=new URL(req.url);u.hash='';u.search='';c.put(u.href.endsWith('/index.html')?u.href.slice(0,-10):u.href,r.clone());}
+    return r;}
+  catch(err){const u=new URL(req.url);u.hash='';u.search='';const href=u.href.endsWith('/index.html')?u.href.slice(0,-10):u.href;
+    return (await c.match(href))||(await c.match('./'))||new Response('<!doctype html><meta charset="utf-8"><title>北科家教</title><p style="font:16px sans-serif;padding:24px">目前離線，而且這台電腦還沒有存過 App。連上網路後再打開一次。</p>',{status:503,headers:{'Content-Type':'text/html;charset=utf-8'}});}}
+async function cacheFirst(req,name){const c=await caches.open(name);const hit=await c.match(req);if(hit)return hit;
+  const r=await fetch(req);if(r&&(r.ok||r.type==='opaque'))c.put(req,r.clone()).catch(()=>{});return r;}
+async function staleWhileRevalidate(req){const c=await caches.open(APP);const hit=await c.match(req,{ignoreSearch:true});
+  const net=fetch(req).then(r=>{if(r&&r.ok)c.put(req,r.clone()).catch(()=>{});return r;}).catch(()=>hit);return hit||net;}
+
+self.addEventListener('fetch',e=>{const req=e.request;if(req.method!=='GET')return;
+  let u;try{u=new URL(req.url);}catch(x){return;}
+  if(u.protocol!=='https:'&&u.protocol!=='http:')return;           /* ws:, wss:, blob:, data: 不管 */
+  if(NEVER.test(u.hostname))return;                                 /* AI、Apps Script：直接走網路 */
+  if(u.origin===self.location.origin){
+    if(req.mode==='navigate'||/\/(index\.html)?$/.test(u.pathname)){e.respondWith(networkFirst(req));return;}
+    if(u.pathname.endsWith('/sw.js'))return;
+    e.respondWith(staleWhileRevalidate(req));return;}
+  if(CDNHOST.test(u.hostname)||(u.hostname==='cdn.jsdelivr.net'&&u.pathname.startsWith('/npm/pdfjs-dist@'))){e.respondWith(cacheFirst(req,CDN));return;}
+});
