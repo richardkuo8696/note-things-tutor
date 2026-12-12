@@ -43,7 +43,7 @@
 
   /* ---------- 場地 ---------- */
   A('ground', {
-    subject: 'physics', z: -3, soft: true, how: 'write',
+    subject: 'physics', z: -3, soft: true, how: 'write', live: true,
     doc: '地面（一條線加斜紋）。沒寫範圍時自動涵蓋所有演員會到的地方',
     props: { y: '高度（預設 0）', from: '左端 x', to: '右端 x' },
     state: n => ({ y: +n.spec.y || 0 }),

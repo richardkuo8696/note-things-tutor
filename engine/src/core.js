@@ -106,7 +106,7 @@
      snap   不補間，只顯示每一步完成後的畫面 */
   K.tiers = {
     high: { name: 'high', dpr: 2, glow: true, write: 'stroke', fps: 60, curve: 2, fx: true },
-    mid: { name: 'mid', dpr: 1.5, glow: false, write: 'stroke', fps: 60, curve: 3, fx: true },
+    mid: { name: 'mid', dpr: 1.5, glow: 'soft', write: 'stroke', fps: 60, curve: 3, fx: true },
     low: { name: 'low', dpr: 1, glow: false, write: 'fade', fps: 30, curve: 5, fx: false },
     /* static：最省的模式（也是「減少動態效果」的無障礙模式）——不做補間，只在每一步完成時換一張畫面，像投影片 */
     static: { name: 'static', dpr: 1, glow: false, write: 'fade', fps: 10, curve: 5, fx: false, snap: true }
@@ -117,7 +117,10 @@
     const n = root.navigator || {}, cores = n.hardwareConcurrency || 4, mem = n.deviceMemory || 4;
     const mobile = /Android|iPad|iPhone|Mobile/i.test(n.userAgent || '');
     if (cores <= 2 || mem <= 2) return 'low';
-    if (mobile && (cores <= 6 || mem <= 4)) return 'mid';
+    /* 平板／手機一律從 mid 開始：螢幕像素多（2560×1600 等級），dpr 2 全解析度每格要處理 400 萬像素，
+       mid（dpr 上限 1.5、柔光用雙層描邊代替模糊）肉眼幾乎看不出差別，但像素少了快一半 */
+    const touch = (n.maxTouchPoints || 0) > 0 && Math.min(root.screen ? root.screen.width : 9999, root.screen ? root.screen.height : 9999) < 1400;
+    if (mobile || touch) return 'mid';
     return 'high';
   };
 

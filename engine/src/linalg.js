@@ -8,7 +8,7 @@
   const planeOf = n => n.scene.byId[n.spec.on] || n.scene.nodes.find(m => m.type === 'plane');
 
   A('plane', {
-    subject: 'linalg', z: -2, soft: true,
+    subject: 'linalg', z: -2, soft: true, live: true,
     doc: '格線平面。用 transform 動作套用 2×2 矩陣，整個格線（和上面的 vec）會平滑變形。det 存在屬性 det，可用 readout 顯示',
     props: { x: '[最小, 最大]（預設 [-5,5]）', y: '[最小, 最大]（預設 [-3,3]）', basis: 'true 顯示基底向量 î ĵ', square: 'true 顯示單位正方形（看面積＝行列式）', matrix: '起始矩陣 [[a,b],[c,d]]' },
     state(n) { const m = n.spec.matrix || [[1, 0], [0, 1]]; return { a: +m[0][0], b: +m[0][1], c: +m[1][0], d: +m[1][1], det: 1 }; },

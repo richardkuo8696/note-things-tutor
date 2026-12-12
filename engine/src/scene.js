@@ -64,7 +64,8 @@
       const stroke = style.stroke ? this.col(style.stroke) : null, fill = style.fill ? this.col(style.fill) : null;
       const lw = (style.lw || T.lw) / u, fa = style.fa == null ? 1 : style.fa;
       if (fill && fa > 0.3 && sh.box && this.fills) this.fills.push({ b: sh.box, c: K.mix(T.bg, fill, Math.min(1, fa)) });      /* 記下這塊底色，等一下寫在上面的字要跟它比對比 */
-      const glow = stroke && T.glow && this.Q.glow && style.glow !== false && !style.dash;
+      const gq = this.Q.glow, soft = gq === 'soft' && stroke && T.glow && style.glow !== false && !style.dash;
+      const glow = stroke && T.glow && gq === true && style.glow !== false && !style.dash;
       ctx.lineCap = style.cap || 'round'; ctx.lineJoin = 'round';
       if (p >= 1 || this.Q.write === 'fade' || style.dash) {
         const al = p >= 1 ? 1 : p;
@@ -73,6 +74,7 @@
           ctx.globalAlpha = a0 * al; ctx.strokeStyle = stroke; ctx.lineWidth = lw;
           if (style.dash) ctx.setLineDash(style.dash.map(v => v / u));
           if (glow) { ctx.shadowColor = stroke; ctx.shadowBlur = 7 * T.glow * this.dpr; }
+          if (soft) { ctx.globalAlpha = a0 * al * 0.2 * T.glow; ctx.lineWidth = lw * 2.8; ctx.stroke(sh.p2d); ctx.globalAlpha = a0 * al; ctx.lineWidth = lw; }   /* 便宜的柔光：底下墊一條寬的半透明線，不用模糊 */
           ctx.stroke(sh.p2d);
           if (glow) ctx.shadowBlur = 0;
           if (style.dash) ctx.setLineDash([]);

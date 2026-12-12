@@ -107,7 +107,7 @@
      snap   不補間，只顯示每一步完成後的畫面 */
   K.tiers = {
     high: { name: 'high', dpr: 2, glow: true, write: 'stroke', fps: 60, curve: 2, fx: true },
-    mid: { name: 'mid', dpr: 1.5, glow: false, write: 'stroke', fps: 60, curve: 3, fx: true },
+    mid: { name: 'mid', dpr: 1.5, glow: 'soft', write: 'stroke', fps: 60, curve: 3, fx: true },
     low: { name: 'low', dpr: 1, glow: false, write: 'fade', fps: 30, curve: 5, fx: false },
     /* static：最省的模式（也是「減少動態效果」的無障礙模式）——不做補間，只在每一步完成時換一張畫面，像投影片 */
     static: { name: 'static', dpr: 1, glow: false, write: 'fade', fps: 10, curve: 5, fx: false, snap: true }
@@ -118,7 +118,10 @@
     const n = root.navigator || {}, cores = n.hardwareConcurrency || 4, mem = n.deviceMemory || 4;
     const mobile = /Android|iPad|iPhone|Mobile/i.test(n.userAgent || '');
     if (cores <= 2 || mem <= 2) return 'low';
-    if (mobile && (cores <= 6 || mem <= 4)) return 'mid';
+    /* 平板／手機一律從 mid 開始：螢幕像素多（2560×1600 等級），dpr 2 全解析度每格要處理 400 萬像素，
+       mid（dpr 上限 1.5、柔光用雙層描邊代替模糊）肉眼幾乎看不出差別，但像素少了快一半 */
+    const touch = (n.maxTouchPoints || 0) > 0 && Math.min(root.screen ? root.screen.width : 9999, root.screen ? root.screen.height : 9999) < 1400;
+    if (mobile || touch) return 'mid';
     return 'high';
   };
 
@@ -683,7 +686,8 @@
       const stroke = style.stroke ? this.col(style.stroke) : null, fill = style.fill ? this.col(style.fill) : null;
       const lw = (style.lw || T.lw) / u, fa = style.fa == null ? 1 : style.fa;
       if (fill && fa > 0.3 && sh.box && this.fills) this.fills.push({ b: sh.box, c: K.mix(T.bg, fill, Math.min(1, fa)) });      /* 記下這塊底色，等一下寫在上面的字要跟它比對比 */
-      const glow = stroke && T.glow && this.Q.glow && style.glow !== false && !style.dash;
+      const gq = this.Q.glow, soft = gq === 'soft' && stroke && T.glow && style.glow !== false && !style.dash;
+      const glow = stroke && T.glow && gq === true && style.glow !== false && !style.dash;
       ctx.lineCap = style.cap || 'round'; ctx.lineJoin = 'round';
       if (p >= 1 || this.Q.write === 'fade' || style.dash) {
         const al = p >= 1 ? 1 : p;
@@ -692,6 +696,7 @@
           ctx.globalAlpha = a0 * al; ctx.strokeStyle = stroke; ctx.lineWidth = lw;
           if (style.dash) ctx.setLineDash(style.dash.map(v => v / u));
           if (glow) { ctx.shadowColor = stroke; ctx.shadowBlur = 7 * T.glow * this.dpr; }
+          if (soft) { ctx.globalAlpha = a0 * al * 0.2 * T.glow; ctx.lineWidth = lw * 2.8; ctx.stroke(sh.p2d); ctx.globalAlpha = a0 * al; ctx.lineWidth = lw; }   /* 便宜的柔光：底下墊一條寬的半透明線，不用模糊 */
           ctx.stroke(sh.p2d);
           if (glow) ctx.shadowBlur = 0;
           if (style.dash) ctx.setLineDash([]);
@@ -1206,8 +1211,15 @@
       this.scene.layout(W, H);
       const ns = this.scene.nodes;
       this.order = ns.map((n, i) => ({ n, i })).sort((a, b) => (a.n.space === b.n.space ? 0 : a.n.space === 'world' ? -1 : 1) || a.n.z - b.n.z || a.i - b.i).map(o => o.n);
-      this.cache.key = ''; this.clean = false;
+      this.cache.key = ''; this.clean = false; this._prev = null;
       this.render(true);
+    }
+    /* 自動降畫質：只換畫布解析度與畫法，不重新排版（排版結果跟畫質無關），所以切換的那一格不會頓 */
+    retier() {
+      const dpr = Math.min(this.o.dpr || window.devicePixelRatio || 1, this.Q.dpr) * (this.o.scale || 1);
+      if (dpr !== this.dpr) { this.dpr = dpr; this.canvas.width = Math.round(this.W * dpr); this.canvas.height = Math.round(this.H * dpr); }
+      this.scene.Q = this.Q; if (this.scene.R) this.scene.R.Q = this.Q;
+      this.cache.key = ''; this.clean = false; this._prev = null; this.render(true);
     }
     setTheme(th) { this.themeOpt = th; this.T = K.resolveTheme(th, this.host); this.resize(); }
     setQuality(q) { if (q === 'auto') { this.auto = true; q = K.guessTier(); } else this.auto = false; if (K.tiers[q]) { this.tier = q; this.resize(); } }
@@ -1243,7 +1255,7 @@
       if (drew && dt > 0) {
         const s = this.st; s.ema = s.ema ? s.ema * 0.9 + dt * 0.1 : dt;
         if (dt > minDt * 1.6) s.slow++; else s.slow = Math.max(0, s.slow - 1);
-        if (this.auto && s.slow > 24) { const i = K.tierOrder.indexOf(this.tier); if (i >= 0 && i < K.tierOrder.length - 1) { this.tier = K.tierOrder[i + 1]; s.slow = 0; s.downgrades++; s.ema = 0; this.resize(); if (this.o.onQuality) this.o.onQuality(this.tier, this); } }
+        if (this.auto && s.slow > 12) { const i = K.tierOrder.indexOf(this.tier); if (i >= 0 && i < K.tierOrder.length - 1) { this.tier = K.tierOrder[i + 1]; s.slow = 0; s.downgrades++; s.ema = 0; this.retier(); if (this.o.onQuality) this.o.onQuality(this.tier, this); } }
       }
       this.kick();
     }
@@ -1266,30 +1278,66 @@
         const stat = n => !n.activeAt(t) && !n.def.live && n.deps.every(id => { const d = sc.byId[id]; return !d || (!d.activeAt(t) && d.deps.every(i2 => { const d2 = sc.byId[i2]; return !d2 || !d2.activeAt(t); })); });
         while (k < order.length && stat(order[k])) k++;
       }
-      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-      ctx.clearRect(0, 0, this.W, this.H);
-      if (this.o.background) { ctx.fillStyle = this.o.background === true ? this.T.bg : this.o.background; ctx.fillRect(0, 0, this.W, this.H); }
+      /* 快取（靜止前綴）要不要重建 */
+      let useCache = false, rebuilt = false; const c = this.cache;
       if (k >= 3 && anyActive) {
         let sig = 0; for (let i = 0; i < k; i++) { const n = order[i]; for (const s of n.spans) if (s[1] < t) sig++; }
         const key = k + '|' + sig + '|' + this.canvas.width + 'x' + this.canvas.height;
-        const c = this.cache;
         if (!c.canvas) c.canvas = document.createElement('canvas');
         if (c.key !== key) {
           if (c.canvas.width !== this.canvas.width || c.canvas.height !== this.canvas.height) { c.canvas.width = this.canvas.width; c.canvas.height = this.canvas.height; }
           const cc = c.canvas.getContext('2d'); cc.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); cc.clearRect(0, 0, this.W, this.H);
-          this.drawRange(cc, 0, k, cam); c.key = key;
+          this.drawRange(cc, 0, k, cam); c.key = key; rebuilt = true;
         } else this.st.cacheHits++;
-        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c.canvas, 0, 0); ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-        this.drawRange(ctx, k, order.length, cam);
-      } else this.drawRange(ctx, 0, order.length, cam);
+        useCache = true;
+      }
+      /* 只重畫有變動的區域（髒矩形）：每一格要清、要貼、要畫的像素從整張畫布變成一小塊。
+         這是平板上最大的省法——整張 2560×1600 每格清一次，光清除就會掉格。
+         算不準的情況（鏡頭在動、強制重畫、火花這種畫在框外的東西、剛換快取）就整張重畫，寧可慢不要留殘影。 */
+      let dirty = null;
+      if (!force && !camActive && !rebuilt && this.o.dirty !== false && this._prev && this._prevFull === false) {
+        const PAD = 30; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, full = false; const cur = [];
+        const add = r => { if (r[0] < x0) x0 = r[0]; if (r[1] < y0) y0 = r[1]; if (r[2] > x1) x1 = r[2]; if (r[3] > y1) y1 = r[3]; };
+        for (let i = 0; i < order.length && !full; i++) {
+          const n = order[i]; if (i < k && useCache) continue;
+          const moving = n.activeAt(t) || (n.def.live && anyActive) || n.deps.some(id => { const d = sc.byId[id]; return d && (d.activeAt(t) || d.deps.some(i2 => { const d2 = sc.byId[i2]; return d2 && d2.activeAt(t); })); });
+          if (!moving) continue;
+          if (n.def.internal || n.def.noFit || n.def.fullDirty) { full = true; break; }
+          if (!n.visible()) continue;
+          const r = sc.rectOf(n, cam); add(r); cur.push(r);
+          if (n.label && n.space === 'world') { const lr = sc.labelRect(n, cam); add(lr); cur.push(lr); }
+        }
+        if (!full) { for (const r of this._prev) add(r); this._prev = cur; if (x1 > x0) { x0 = Math.max(0, Math.floor(x0 - PAD)); y0 = Math.max(0, Math.floor(y0 - PAD)); x1 = Math.min(this.W, Math.ceil(x1 + PAD)); y1 = Math.min(this.H, Math.ceil(y1 + PAD)); if ((x1 - x0) * (y1 - y0) < this.W * this.H * 0.85) dirty = [x0, y0, x1 - x0, y1 - y0]; } else dirty = [0, 0, 0, 0]; }
+      }
+      if (!dirty) {
+        /* 整張重畫，並記下這一格會動的東西的位置，下一格才知道要清哪裡 */
+        const cur = []; let ok = !camActive;
+        if (ok) for (let i = 0; i < order.length; i++) { const n = order[i]; if (!n.visible()) continue; if (n.def.internal || n.def.noFit || n.def.fullDirty) { if (n.activeAt(t)) { ok = false; break; } continue; } const r = sc.rectOf(n, cam); cur.push(r); if (n.label && n.space === 'world') cur.push(sc.labelRect(n, cam)); }
+        this._prev = ok ? cur : null; this._prevFull = ok ? false : true;
+      }
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      if (dirty && dirty[2] <= 0) { /* 沒有任何看得見的東西在動 */ }
+      else {
+        if (dirty) { ctx.save(); ctx.beginPath(); ctx.rect(dirty[0], dirty[1], dirty[2], dirty[3]); ctx.clip(); ctx.clearRect(dirty[0], dirty[1], dirty[2], dirty[3]); this.st.partial = (this.st.partial | 0) + 1; this.st.area = (this.st.area || 0) * 0.9 + (dirty[2] * dirty[3]) / (this.W * this.H) * 0.1; }
+        else ctx.clearRect(0, 0, this.W, this.H);
+        if (this.o.background) { ctx.fillStyle = this.o.background === true ? this.T.bg : this.o.background; ctx.fillRect(0, 0, this.W, this.H); }
+        if (useCache) {
+          const d = this.dpr;
+          if (dirty) { const sx = Math.floor(dirty[0] * d), sy = Math.floor(dirty[1] * d), sw = Math.min(c.canvas.width - sx, Math.ceil(dirty[2] * d) + 1), sh = Math.min(c.canvas.height - sy, Math.ceil(dirty[3] * d) + 1); ctx.setTransform(1, 0, 0, 1, 0, 0); if (sw > 0 && sh > 0) ctx.drawImage(c.canvas, sx, sy, sw, sh, sx, sy, sw, sh); ctx.setTransform(d, 0, 0, d, 0, 0); }
+          else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c.canvas, 0, 0); ctx.setTransform(d, 0, 0, d, 0, 0); }
+          this.drawRange(ctx, k, order.length, cam, dirty);
+        } else this.drawRange(ctx, 0, order.length, cam, dirty);
+        if (dirty) ctx.restore();
+      }
       this.clean = !anyActive;
       const s = this.st; s.drawn++; s.drawMs = s.drawMs ? s.drawMs * 0.9 + (performance.now() - t0) * 0.1 : performance.now() - t0;
       return true;
     }
-    drawRange(ctx, i0, i1, cam) {
+    drawRange(ctx, i0, i1, cam, dirty) {
       const sc = this.scene, Z = sc.zones.stage, pen = sc.pen; let clipped = false;
       for (let i = i0; i < i1; i++) {
         const n = this.order[i]; if (!n.visible()) continue;
+        if (dirty && !n.def.internal && !n.def.noFit) { const r = sc.rectOf(n, cam), g = 34; let x0 = r[0] - g, y0 = r[1] - g, x1 = r[2] + g, y1 = r[3] + g; if (n.label && n.space === 'world') { const lr = sc.labelRect(n, cam); x0 = Math.min(x0, lr[0] - g); y0 = Math.min(y0, lr[1] - g); x1 = Math.max(x1, lr[2] + g); y1 = Math.max(y1, lr[3] + g); } if (x1 < dirty[0] || y1 < dirty[1] || x0 > dirty[0] + dirty[2] || y0 > dirty[1] + dirty[3]) continue; }
         const world = n.space === 'world';
         if (world && !clipped) { ctx.save(); ctx.beginPath(); ctx.rect(Z[0] - 3, Z[1] - 3, Z[2] - Z[0] + 6, Z[3] - Z[1] + 6); ctx.clip(); clipped = true; }
         if (!world && clipped) { ctx.restore(); clipped = false; }
@@ -1838,7 +1886,7 @@
 
   /* ---------- 場地 ---------- */
   A('ground', {
-    subject: 'physics', z: -3, soft: true, how: 'write',
+    subject: 'physics', z: -3, soft: true, how: 'write', live: true,
     doc: '地面（一條線加斜紋）。沒寫範圍時自動涵蓋所有演員會到的地方',
     props: { y: '高度（預設 0）', from: '左端 x', to: '右端 x' },
     state: n => ({ y: +n.spec.y || 0 }),
@@ -2790,7 +2838,7 @@
   const planeOf = n => n.scene.byId[n.spec.on] || n.scene.nodes.find(m => m.type === 'plane');
 
   A('plane', {
-    subject: 'linalg', z: -2, soft: true,
+    subject: 'linalg', z: -2, soft: true, live: true,
     doc: '格線平面。用 transform 動作套用 2×2 矩陣，整個格線（和上面的 vec）會平滑變形。det 存在屬性 det，可用 readout 顯示',
     props: { x: '[最小, 最大]（預設 [-5,5]）', y: '[最小, 最大]（預設 [-3,3]）', basis: 'true 顯示基底向量 î ĵ', square: 'true 顯示單位正方形（看面積＝行列式）', matrix: '起始矩陣 [[a,b],[c,d]]' },
     state(n) { const m = n.spec.matrix || [[1, 0], [0, 1]]; return { a: +m[0][0], b: +m[0][1], c: +m[1][0], d: +m[1][1], det: 1 }; },
