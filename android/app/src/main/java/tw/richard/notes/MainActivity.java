@@ -6,7 +6,10 @@ import android.content.ContentValues;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
@@ -24,20 +27,24 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
+
+import org.json.JSONObject;
 
 import androidx.webkit.WebViewAssetLoader;
 
 /**
- * Note Things 的 Android 外殼：兩個模式各一個 WebView，網頁檔都包在 App 裡（assets），不靠任何網址。
+ * Note Things 的 Android 外殼：兩個頁面各一個 WebView，網頁檔都包在 App 裡（assets），不靠任何網址。
  *  - 筆記：assets/notes（手寫筆記）
- *  - 學習：assets/tutor（語音家教），第一次切過去才建立
- * 切換只是顯示／隱藏，兩邊的狀態都留著。網頁用 NativeMode.go('notes'|'tutor') 切換。
+ *  - 學習：assets/tutor（語音家教＋Claude 代理人），第一次用到才建立
+ * 三種畫面：notes（只有筆記）、tutor（只有學習）、split（並排：橫向左學習右筆記，直向上學習下筆記，分隔線可拖）。
+ * 網頁用 NativeMode.go(mode) 切換；NativeMode.post(json) 把訊息送到另一個頁面的 window.__ntMsg(obj)。
  */
 public class MainActivity extends Activity {
     static final String HOST = "appassets.androidplatform.net";
@@ -45,9 +52,13 @@ public class MainActivity extends Activity {
     static final String TUTOR = "https://" + HOST + "/assets/tutor/index.html";
     static final int PICK = 41, MIC = 42;
     WebViewAssetLoader loader;
-    FrameLayout root;
+    LinearLayout root;
+    Grip grip;
     WebView notes, tutor;
+    boolean notesReady, tutorReady;
+    final ArrayList<String> toNotes = new ArrayList<>(), toTutor = new ArrayList<>();
     String mode = "notes";
+    float ratio = 0.5f; // 並排時「學習」佔的比例
     ValueCallback<Uri[]> pending;
     PermissionRequest micReq;
 
@@ -56,28 +67,125 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         WebView.setWebContentsDebuggingEnabled(false);
         loader = new WebViewAssetLoader.Builder().addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this)).build();
-        root = new FrameLayout(this);
+        root = new LinearLayout(this);
+        root.setBackgroundColor(Color.BLACK);
+        grip = new Grip();
+        root.addView(grip);
         setContentView(root);
+        ratio = Math.max(0.28f, Math.min(0.72f, prefs().getFloat("ratio", 0.5f)));
         show(prefs().getString("mode", "notes"));
     }
 
     SharedPreferences prefs() { return getSharedPreferences("notethings", MODE_PRIVATE); }
 
-    /** 切換模式：需要時才建立那一邊的 WebView，另一邊只是藏起來。 */
+    int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }
+
+    WebView ensure(boolean t) {
+        if (t) {
+            if (tutor == null) { tutor = make("tutor"); root.addView(tutor, 0); tutor.setVisibility(View.GONE); tutor.loadUrl(TUTOR + tutorKey()); }
+            return tutor;
+        }
+        if (notes == null) { notes = make("notes"); root.addView(notes); notes.setVisibility(View.GONE); notes.loadUrl(NOTES); }
+        return notes;
+    }
+
+    /** 切換畫面：需要時才建立那一邊的 WebView，沒顯示的一邊只是藏起來（狀態都留著）。 */
     void show(String m) {
-        boolean t = "tutor".equals(m);
-        mode = t ? "tutor" : "notes";
-        if (t && tutor == null) { tutor = make(); tutor.loadUrl(TUTOR + tutorKey()); }
-        if (!t && notes == null) { notes = make(); notes.loadUrl(NOTES); }
-        if (notes != null) notes.setVisibility(t ? View.GONE : View.VISIBLE);
-        if (tutor != null) tutor.setVisibility(t ? View.VISIBLE : View.GONE);
-        WebView cur = t ? tutor : notes;
-        cur.requestFocus();
+        mode = "tutor".equals(m) ? "tutor" : "split".equals(m) ? "split" : "notes";
+        boolean t = !"notes".equals(mode), n = !"tutor".equals(mode);
+        if (t) ensure(true);
+        if (n) ensure(false);
+        layout();
+        (n ? notes : tutor).requestFocus();
         getWindow().setStatusBarColor(Color.parseColor(t ? "#000000" : "#12346E"));
-        getWindow().setNavigationBarColor(Color.parseColor(t ? "#000000" : "#FFFFFF"));
+        getWindow().setNavigationBarColor(Color.parseColor("tutor".equals(mode) ? "#000000" : "#FFFFFF"));
         if (t) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         prefs().edit().putString("mode", mode).apply();
+        tell(notes);
+        tell(tutor);
+    }
+
+    void tell(WebView w) { if (w != null) w.evaluateJavascript("window.__ntMode&&window.__ntMode('" + mode + "')", null); }
+
+    /** 依目前模式排版。並排：橫向＝左學習右筆記，直向＝上學習下筆記。 */
+    void layout() {
+        boolean split = "split".equals(mode);
+        boolean land = getResources().getConfiguration().orientation != Configuration.ORIENTATION_PORTRAIT;
+        root.setOrientation(land ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        int M = LinearLayout.LayoutParams.MATCH_PARENT;
+        if (tutor != null) {
+            tutor.setVisibility("notes".equals(mode) ? View.GONE : View.VISIBLE);
+            tutor.setLayoutParams(split ? new LinearLayout.LayoutParams(land ? 0 : M, land ? M : 0, ratio) : new LinearLayout.LayoutParams(M, M));
+        }
+        if (notes != null) {
+            notes.setVisibility("tutor".equals(mode) ? View.GONE : View.VISIBLE);
+            notes.setLayoutParams(split ? new LinearLayout.LayoutParams(land ? 0 : M, land ? M : 0, 1f - ratio) : new LinearLayout.LayoutParams(M, M));
+        }
+        grip.land = land;
+        grip.setTranslationX(0);
+        grip.setTranslationY(0);
+        grip.setVisibility(split ? View.VISIBLE : View.GONE);
+        grip.setLayoutParams(new LinearLayout.LayoutParams(land ? dp(14) : M, land ? M : dp(14)));
+        root.requestLayout();
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); layout(); }
+
+    /** 並排時中間的分隔線：拖曳調整比例（放手才重新排版，拖的時候不卡）；拖到邊緣＝收起那一邊。 */
+    class Grip extends View {
+        boolean land = true, drag;
+        float start, off;
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        Grip() { super(MainActivity.this); setBackgroundColor(Color.parseColor("#0B1030")); setElevation(dp(8)); }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            p.setColor(drag ? Color.parseColor("#7FD8FF") : Color.parseColor("#5B6699"));
+            float w = getWidth(), h = getHeight(), t = dp(4), len = dp(44);
+            if (land) c.drawRoundRect((w - t) / 2, (h - len) / 2, (w + t) / 2, (h + len) / 2, t, t, p);
+            else c.drawRoundRect((w - len) / 2, (h - t) / 2, (w + len) / 2, (h + t) / 2, t, t, p);
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent e) {
+            float pos = land ? e.getRawX() : e.getRawY();
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN: drag = true; start = pos; off = 0; invalidate(); getParent().requestDisallowInterceptTouchEvent(true); return true;
+                case MotionEvent.ACTION_MOVE: off = pos - start; if (land) setTranslationX(off); else setTranslationY(off); return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL: {
+                    drag = false; invalidate();
+                    float total = land ? root.getWidth() : root.getHeight();
+                    float r = total > 0 ? ratio + off / total : ratio;
+                    if (Math.abs(off) < dp(6)) { layout(); return true; }
+                    if (r < 0.14f) show("notes");
+                    else if (r > 0.86f) show("tutor");
+                    else { ratio = Math.max(0.28f, Math.min(0.72f, r)); prefs().edit().putFloat("ratio", ratio).apply(); layout(); }
+                    return true;
+                }
+            }
+            return super.onTouchEvent(e);
+        }
+    }
+
+    /** 把訊息送到另一個頁面；那一邊還沒建立就先建立（藏著），載入好再送。 */
+    void deliver(boolean toT, String json) {
+        WebView w = ensure(toT);
+        ArrayList<String> q = toT ? toTutor : toNotes;
+        if (toT ? tutorReady : notesReady) w.evaluateJavascript("window.__ntMsg&&window.__ntMsg(" + JSONObject.quote(json) + ")", null);
+        else if (q.size() < 50) q.add(json);
+    }
+
+    void flush(boolean t) {
+        WebView w = t ? tutor : notes;
+        ArrayList<String> q = t ? toTutor : toNotes;
+        if (w == null) return;
+        for (String j : q) w.evaluateJavascript("window.__ntMsg&&window.__ntMsg(" + JSONObject.quote(j) + ")", null);
+        q.clear();
+        tell(w);
     }
 
     /** 學習資料的解鎖鑰匙：簽章前才放進 assets/tutor/key.txt（不進公開 repo）；沒有就照網頁原本的解鎖畫面。 */
@@ -92,9 +200,9 @@ public class MainActivity extends Activity {
         } catch (Exception e) { return ""; }
     }
 
-    WebView make() {
+    WebView make(String who) {
         WebView web = new WebView(this);
-        root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -107,7 +215,7 @@ public class MainActivity extends Activity {
         s.setUserAgentString(s.getUserAgentString() + " NotesApp/1 NoteThings/2");
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.addJavascriptInterface(new Bridge(), "NativeDL");
-        web.addJavascriptInterface(new Mode(), "NativeMode");
+        web.addJavascriptInterface(new Mode("tutor".equals(who)), "NativeMode");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
@@ -191,7 +299,7 @@ public class MainActivity extends Activity {
     int spenBtn = 0;
 
     void spen(MotionEvent ev, boolean touch) {
-        if (notes == null || !"notes".equals(mode) || ev.getPointerCount() < 1) return;
+        if (notes == null || "tutor".equals(mode) || ev.getPointerCount() < 1) return;
         int tt = ev.getToolType(0);
         if (tt != MotionEvent.TOOL_TYPE_STYLUS && tt != MotionEvent.TOOL_TYPE_ERASER) return;
         int b = ev.getButtonState() & (MotionEvent.BUTTON_STYLUS_PRIMARY | MotionEvent.BUTTON_STYLUS_SECONDARY | MotionEvent.BUTTON_SECONDARY);
@@ -212,8 +320,8 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         WebView cur = "tutor".equals(mode) ? tutor : notes;
-        if (cur != null && cur.canGoBack()) cur.goBack();
-        else if ("tutor".equals(mode)) show("notes");
+        if (!"split".equals(mode) && cur != null && cur.canGoBack()) cur.goBack();
+        else if (!"notes".equals(mode)) show("notes");
         else super.onBackPressed();
     }
 
@@ -224,13 +332,26 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
-    /** 網頁切換模式用。 */
+    /** 網頁用：切換畫面、兩個頁面互傳訊息。每個 WebView 各有一個（知道自己是哪一邊）。 */
     class Mode {
+        final boolean isTutor;
+
+        Mode(boolean t) { isTutor = t; }
+
         @JavascriptInterface
         public void go(String m) { runOnUiThread(() -> show(m)); }
 
         @JavascriptInterface
         public String current() { return mode; }
+
+        @JavascriptInterface
+        public void post(String json) { runOnUiThread(() -> deliver(!isTutor, json)); }
+
+        @JavascriptInterface
+        public void ready(String who) { runOnUiThread(() -> { if (isTutor) tutorReady = true; else notesReady = true; flush(isTutor); }); }
+
+        @JavascriptInterface
+        public boolean hasTutor() { return tutor != null && tutorReady; }
     }
 
     /** 網頁的「下載」（備份、PDF）存到「下載」資料夾。 */

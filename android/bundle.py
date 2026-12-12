@@ -1,11 +1,14 @@
 # Note Things：把「筆記」(notes/index.html) 和「學習」(根目錄 index.html，語音家教) 包進 APK 的 assets。
 # 用法：python3 android/bundle.py   （在 repo 根目錄執行）
-# 兩邊都在同一個來源 https://appassets.androidplatform.net 底下，各自一個 WebView，由外殼切換。
+# 兩邊都在同一個來源 https://appassets.androidplatform.net 底下，各自一個 WebView，由外殼切換／並排。
+# App 專用的程式都在 android/web/，這裡只負責把它們接進兩個網頁（用錨點替換；錨點對不上就報錯，不會默默壞掉）。
 import os, shutil, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+WEB = os.path.join(ROOT, 'android', 'web')
 OUT = os.path.join(ROOT, 'android', 'app', 'src', 'main', 'assets')
 rd = lambda p: open(os.path.join(ROOT, p), encoding='utf-8').read()
+web = lambda f: open(os.path.join(WEB, f), encoding='utf-8').read()
 
 
 def rep(s, old, new, what):
@@ -15,93 +18,90 @@ def rep(s, old, new, what):
     return s.replace(old, new)
 
 
-# 兩邊共用：Claude 金鑰互相帶過去（同一把金鑰不用填兩次）
-SHARE = """
-try{var a=localStorage.getItem('nqp:key'),b=localStorage.getItem('ntut_claude_key');
-if(a&&!b)localStorage.setItem('ntut_claude_key',a);else if(b&&!a)localStorage.setItem('nqp:key',b);}catch(e){}
-"""
+def SVG(body, size=18, sw='1.9'):
+    return ('<svg aria-hidden="true" width="%d" height="%d" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+            'stroke-width="%s" stroke-linecap="round" stroke-linejoin="round">%s</svg>') % (size, size, sw, body)
 
-ICON_LEARN = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15c1-5 4-6 4-3s-3 3-2 0 4-2 6 0"/><path d="M11 12l4-4 4 2-2 5M15 8l5-3"/><circle cx="11" cy="12" r="1.3" fill="currentColor"/><circle cx="15" cy="8" r="1.3" fill="currentColor"/><circle cx="19" cy="10" r="1.3" fill="currentColor"/><circle cx="17" cy="15" r="1.3" fill="currentColor"/><circle cx="20" cy="5" r="1.3" fill="currentColor"/></svg>'
-ICON_NOTES = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>'
 
-# 筆記這邊：筆記庫標題列（「筆記｜出題」旁）多一顆「學習」
-NOTES_JS = """
-<style id="ntModeCss">
-#ntGoLearn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px 0 11px;margin:0 auto 0 12px;border:0;border-radius:999px;
- font:600 13px/1 inherit;color:#fff;cursor:pointer;flex:0 0 auto;white-space:nowrap;
- background:linear-gradient(135deg,#1d2a66,#0b1030);box-shadow:0 1px 3px rgba(11,16,48,.35);-webkit-tap-highlight-color:transparent;
- transition:transform .18s cubic-bezier(.2,.9,.25,1),box-shadow .18s}
-#ntGoLearn:active{transform:scale(.95)}
-#ntGoLearn svg{color:#7fd8ff}
-</style>
-<script>
-(function(){
-  window.__ntApk=1;@@SHARE@@
-  var go=function(){try{window.NativeMode&&window.NativeMode.go('tutor');}catch(e){}};
-  var mk=function(){var b=document.createElement('button');b.id='ntGoLearn';b.type='button';b.title='切換到學習（語音家教）';
-    b.innerHTML='@@ICON@@<span>學習</span>';b.addEventListener('click',function(e){e.stopPropagation();go();});return b;};
-  var place=function(){
-    var row=document.querySelector('header[class*="_head_"] [class*="_titleRow_"]');
-    var cur=document.getElementById('ntGoLearn');
-    if(row){
-      if(cur&&cur.parentElement===row)return;
-      if(cur)cur.remove();
-      var b=mk();var h=row.firstElementChild;
-      if(h&&h.nextSibling)row.insertBefore(b,h.nextSibling);else row.appendChild(b);
-      return;
-    }
-    if(cur)cur.remove();
-  };
-  var t=0;new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=0;place();},60);}).observe(document.documentElement,{childList:true,subtree:true});
-  document.addEventListener('DOMContentLoaded',place);
-})();
-</script>
-""".replace("@@SHARE@@", SHARE).replace("@@ICON@@", ICON_LEARN)
+ICONS = {
+    '@@ICON_LEARN@@': SVG('<path d="M3 15c1-5 4-6 4-3s-3 3-2 0 4-2 6 0"/><path d="M11 12l4-4 4 2-2 5M15 8l5-3"/><circle cx="11" cy="12" r="1.3" fill="currentColor"/><circle cx="15" cy="8" r="1.3" fill="currentColor"/><circle cx="19" cy="10" r="1.3" fill="currentColor"/><circle cx="17" cy="15" r="1.3" fill="currentColor"/><circle cx="20" cy="5" r="1.3" fill="currentColor"/>', 16, '2'),
+    '@@ICON_NOTES@@': SVG('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>', 20, '1.8'),
+    '@@ICON_SPLIT@@': SVG('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 4v16"/>', 18, '1.9'),
+    '@@ICON_AGENT@@': SVG('<path d="M11 4c.5 4.2 2.8 6.5 7 7-4.2.5-6.5 2.8-7 7-.5-4.2-2.8-6.5-7-7 4.2-.5 6.5-2.8 7-7z"/><path d="M19 3v4M21 5h-4"/>', 20, '1.7'),
+}
 
-# 學習這邊：左側欄最上面多一顆「筆記」
-TUTOR_JS = """
-<script>
-(function(){
-  window.__ntApk=1;@@SHARE@@
-  var go=function(){try{window.NativeMode&&window.NativeMode.go('notes');}catch(e){}};
-  var place=function(){
-    var rail=document.getElementById('rail');if(!rail||document.getElementById('ntGoNotes'))return;
-    var b=document.createElement('button');b.id='ntGoNotes';b.type='button';b.title='切換到筆記';
-    b.innerHTML='<span class="ic">@@ICON@@</span><span class="nm">筆記</span>';
-    b.addEventListener('click',function(e){e.stopPropagation();go();});
-    rail.insertBefore(b,rail.firstChild);
-  };
-  var start=function(){var rail=document.getElementById('rail');if(!rail)return;place();
-    new MutationObserver(place).observe(rail,{childList:true});};
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
-})();
-</script>
-""".replace("@@SHARE@@", SHARE).replace("@@ICON@@", ICON_NOTES)
+
+def icons(s):
+    for k, v in ICONS.items():
+        s = s.replace(k, v)
+    return s
+
+
+def build_notes():
+    n = rd('notes/index.html')
+    # 1) 家教／代理人直接把題組寫進出題頁（和雲端中轉收題走同一條路：nq-projects 加一個專案）
+    ingest = '''window.__ntIngest = async (q) => { if (!q || !Array.isArray(q.items) || !q.items.length) throw new Error("沒有題目"); if (!(await dbInit())) throw new Error("筆記資料庫還沒準備好");
+      const at = new Date().toISOString(), d0 = new Date(); const stamp = `${d0.getMonth() + 1}/${d0.getDate()}`;
+      const key = "tutor-" + Date.now(); const subj = String(q.subject || "家教練習").slice(0, 20); const title = (String(q.title || "家教練習").slice(0, 28) + " " + stamp).trim();
+      if (window.__nqpTutorImgs) await window.__nqpTutorImgs(q); const qq = { title: q.title || "家教練習", id: key, start: 0, updatedAt: at, items: q.items };
+      const pref = dbDoc("nq-projects"); const ps = await pref.get().catch(() => null); const cur = ps?.exists ? JSON.parse(JSON.stringify(ps.data())) : { projects: [] }; cur.projects = Array.isArray(cur.projects) ? cur.projects : [];
+      cur.projects.push({ key, title, subject: subj, description: String(q.description || "語音家教出的練習").slice(0, 40), q: qq }); if (cur.projects.length > 40) cur.projects = cur.projects.slice(-40);
+      await pref.set(cur); await dbDoc("nq-mode").set({ mode: "quiz", at }); await pullMode(); await pullQuestions(true); toast("新檔案：" + title + "（" + q.items.length + " 題）"); return { title, n: q.items.length }; };
+  '''
+    n = rep(n, 'setTimeout(tutorPull, 4000); setInterval(tutorPull, 12000);', ingest + 'setTimeout(tutorPull, 4000); setInterval(tutorPull, 12000);', 'notes tutorPull')
+    # 2) 紙飛機：學習那邊開著就直接送過去
+    n = rep(n, 'const jb = await new Promise((r) => c2.toBlob(r, "image/jpeg", 0.8)); const mcp =',
+            'if (window.__ntDirect && await window.__ntDirect(c2, i + 1)) { toast("已傳給家教批改"); return; } const jb = await new Promise((r) => c2.toBlob(r, "image/jpeg", 0.8)); const mcp =', 'notes 紙飛機')
+    tail = '<style id="ntCss">\n' + web('notes.css') + '</style>\n<script>\n' + web('rpc.js') + '\n</script>\n<script>\n' + icons(web('notes.js')) + '\n</script>\n'
+    n = rep(n, '</body>\n</html>', tail + '</body>\n</html>', 'notes </body>')
+    return n
+
+
+def build_tutor():
+    t = rd('index.html')
+    # App 裡不需要 service worker（檔案本來就在 App 裡，更新靠裝新版 APK）
+    t = rep(t, "if('serviceWorker' in navigator&&okOrigin&&window.isSecureContext){",
+            "if(!window.__ntApk&&'serviceWorker' in navigator&&okOrigin&&window.isSecureContext){", 'tutor serviceWorker')
+    # 資料庫交給代理人唯讀使用
+    t = rep(t, 'window.__main=function(KB){', 'window.__main=function(KB){window.__ntKB=KB;', 'tutor __main')
+    # push_question：一個檔案可放到 40 題，直接寫進筆記（不經雲端中轉、不用輪詢）
+    t = rep(t, ".slice(0,5).map((x,i)=>({tag:cl(", ".slice(0,window.__ntApk?40:5).map((x,i)=>({tag:cl(", 'tutor push 題數')
+    old = "try{const r=await fetch(url(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({s:sec(),op:'push',data})});const j=await r.json();if(!j.ok)return '送出失敗：'+(j.err||r.status);}catch(e){return '送出失敗：'+e.message;}"
+    t = rep(t, old, "if(window.__ntApk&&window.__ntSend){const er=await window.__ntSend(data);if(er)return '送出失敗：'+er;}else{" + old + "}", 'tutor push 送出')
+    t = rep(t, "since=Date.now()-3000;until=Date.now()+40*60000;first=true;poll();", "if(!window.__ntApk){since=Date.now()-3000;until=Date.now()+40*60000;first=true;poll();}", 'tutor push 輪詢')
+    t = rep(t, "items:items.map(x=>({tag:x.tag,q:x.q}))});", "items:items.slice(0,window.__ntApk?3:99).map(x=>({tag:x.tag,q:x.q}))});", 'tutor push 畫板')
+    t = rep(t, "return figNote+'已送到平板（約 10～20 秒後出現在手寫筆記 App 出題模式）。",
+            "return figNote+(window.__ntApk?'已在筆記的出題頁建立新檔案「'+data.title+'」（'+items.length+' 題），畫面已並排顯示手寫頁。':'已送到平板（約 10～20 秒後出現在手寫筆記 App 出題模式）。')+'", 'tutor push 回覆')
+    t = rep(t, "return {push};})();", "window.__ntGot=got;window.__ntBoard=Board;window.__ntCur=()=>cur?cur.name:'';window.__ntFeed=t=>{if(live&&ws&&ws.readyState===1){feed([{t}]);return true;}return false;};return {push};})();", 'tutor Tablet 匯出')
+    # 新工具 agent_task：交給背景的 Claude 代理人
+    t = rep(t, "else if(fc.name==='push_question'){result=await Tablet.push(a);",
+            "else if(fc.name==='agent_task'&&window.NTAgent){result=NTAgent.fromTutor(a);drewThisTurn=true;}else if(fc.name==='push_question'){result=await Tablet.push(a);", 'tutor 工具分派')
+    tool = (" {name:'agent_task',description:'把較大的工作交給背景的 Claude 代理人：一次出很多題（例如「出十題計概期末模擬考」）、整份重點卡或公式表、老師強調考點整理、"
+            "排到考試日的讀書計畫、「幫我準備某科期末」這種要規劃的目標。它會自己查資料庫、規劃，並在學生平板筆記的出題頁建立新檔案（學生說幾題就幾題，都在同一個檔案）。"
+            "goal 用一句完整的話寫清楚：科目、範圍、題數、學生的特別要求。呼叫後立刻回來，做完你會收到系統通知；等待時告訴學生正在準備，然後繼續上課。"
+            "只出 1～3 題的小練習用 push_question 就好。',parameters:O({goal:{type:S}},['goal'])},\n")
+    t = rep(t, " {name:'push_question',description:", tool + " {name:'push_question',description:", 'tutor 工具清單')
+    t = rep(t, "每次出題平板會開一本新的練習筆記本。", "每次出題平板會開一本新的練習筆記本（一個檔案最多 40 題；學生指定題數時全部放在同一次呼叫）。", 'tutor push 說明')
+    head = ('<style id="ntCss">\n' + web('tutor.css') + '</style>\n<script>\n' + web('rpc.js') + '\n</script>\n<script>\n'
+            + icons(web('tutor.js')) + '\n</script>\n<script>\n' + web('agent.js') + '\n</script>\n')
+    t = rep(t, '<body data-theme="deep">', '<body data-theme="deep">' + head, 'tutor <body>')
+    return t
 
 
 def main():
     shutil.rmtree(OUT, ignore_errors=True)
     os.makedirs(os.path.join(OUT, 'notes'))
     os.makedirs(os.path.join(OUT, 'tutor', 'music'))
-
-    n = rd('notes/index.html')
-    n = rep(n, '</body>\n</html>', NOTES_JS + '</body>\n</html>', 'notes </body>')
+    n, t = build_notes(), build_tutor()
     open(os.path.join(OUT, 'notes', 'index.html'), 'w', encoding='utf-8').write(n)
-    for f in ('icon-192.png', 'icon-512.png'):
-        shutil.copy(os.path.join(ROOT, 'notes', f), os.path.join(OUT, 'notes', f))
-
-    t = rd('index.html')
-    # App 裡不需要 service worker（檔案本來就在 App 裡，更新靠裝新版 APK）
-    t = rep(t, "if('serviceWorker' in navigator&&okOrigin&&window.isSecureContext){",
-            "if(!window.__ntApk&&'serviceWorker' in navigator&&okOrigin&&window.isSecureContext){", 'tutor serviceWorker')
-    t = rep(t, '<body data-theme="deep">', '<body data-theme="deep">' + TUTOR_JS, 'tutor <body>')
     open(os.path.join(OUT, 'tutor', 'index.html'), 'w', encoding='utf-8').write(t)
     for f in ('icon-192.png', 'icon-512.png'):
+        shutil.copy(os.path.join(ROOT, 'notes', f), os.path.join(OUT, 'notes', f))
         shutil.copy(os.path.join(ROOT, f), os.path.join(OUT, 'tutor', f))
     for f in sorted(os.listdir(os.path.join(ROOT, 'music'))):
         if f.endswith('.mp3'):
             shutil.copy(os.path.join(ROOT, 'music', f), os.path.join(OUT, 'tutor', 'music', f))
-    print('bundled: notes %d bytes, tutor %d bytes' % (len(n), len(t)))
+    print('bundled: notes %d chars, tutor %d chars' % (len(n), len(t)))
 
 
 main()
