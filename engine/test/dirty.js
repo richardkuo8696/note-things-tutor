@@ -16,7 +16,8 @@ const { chromium } = require('playwright'); const path = require('path'); const 
         pa.t = t; pb.t = t; pa.render(); pb.render(); frames++;
         if (frames % 6) continue; checked++;
         const da = pa.ctx.getImageData(0, 0, 800, 500).data, db = pb.ctx.getImageData(0, 0, 800, 500).data; let diff = 0;
-        for (let i = 0; i < da.length; i += 4) if (Math.abs(da[i] - db[i]) + Math.abs(da[i + 1] - db[i + 1]) + Math.abs(da[i + 2] - db[i + 2]) + Math.abs(da[i + 3] - db[i + 3]) > 40) diff++;
+        /* 用「乘上透明度」的顏色比：幾乎全透明的像素（柔光尾巴）顏色值本來就不穩，肉眼看不到 */
+        for (let i = 0; i < da.length; i += 4) { const a = da[i + 3] / 255, b2 = db[i + 3] / 255; if (Math.abs(da[i] * a - db[i] * b2) + Math.abs(da[i + 1] * a - db[i + 1] * b2) + Math.abs(da[i + 2] * a - db[i + 2] * b2) + Math.abs(da[i + 3] - db[i + 3]) > 40) diff++; }
         if (diff > worst) { worst = diff; at = t; }
       }
       return { worst, at: +at.toFixed(2), checked, partial: pa.st.partial | 0, drawn: pa.st.drawn, area: +(pa.st.area || 0).toFixed(3) };

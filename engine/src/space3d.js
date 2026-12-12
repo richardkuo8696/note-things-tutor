@@ -17,7 +17,8 @@
   K.load3d = function (url) {
     if (root.THREE) return Promise.resolve(root.THREE);
     url = url || K.threeUrl; if (!url || typeof document === 'undefined') return Promise.reject(new Error('沒有設定 Three.js 的位置（Kinema.threeUrl）'));
-    if (!loading) loading = new Promise((res, rej) => { const s = document.createElement('script'); s.src = url; s.async = true; s.onload = () => { K._players.forEach(p => { try { p.cache.key = ''; p.render(true); } catch (e) {} }); res(root.THREE); }; s.onerror = () => { loading = null; rej(new Error('Three.js 載入失敗：' + url)); }; document.head.appendChild(s); });
+    if (!loading) loading = new Promise((res, rej) => { const s = document.createElement('script'); s.src = url; s.async = true; s.onload = () => { try { const T3 = root.THREE, gl = renderer(32, 32); if (gl) { const sc = new T3.Scene(), cam = new T3.OrthographicCamera(-1, 1, 1, -1, 0.1, 10), g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), 3)); g.computeVertexNormals(); const m = new T3.MeshPhongMaterial({ transparent: true, opacity: 0.6, side: T3.DoubleSide }); sc.add(new T3.Mesh(g, m)); sc.add(new T3.HemisphereLight(0xffffff, 0x555566, 1)); sc.add(new T3.DirectionalLight(0xffffff, 1)); cam.position.set(0, 0, 5); gl.render(sc, cam); g.dispose(); m.dispose(); } } catch (e) {}      /* 先編譯好著色器，第一個 3D 場景出現時不會頓 */
+      K._players.forEach(p => { try { p.cache.key = ''; p.render(true); } catch (e) {} }); res(root.THREE); }; s.onerror = () => { loading = null; rej(new Error('Three.js 載入失敗：' + url)); }; document.head.appendChild(s); });
     return loading;
   };
   /* 共用一個 WebGL 繪圖器（瀏覽器的 WebGL context 數量有限，不能一個演員開一個） */

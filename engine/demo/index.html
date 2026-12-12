@@ -50,6 +50,7 @@
 <script src="../dist/kinema.js"></script>
 <script src="../examples/examples.js"></script>
 <script>
+Kinema.threeUrl = '../vendor/three.min.js';   /* 3D 場景出現時才載入 */
 (function () {
   const $ = id => document.getElementById(id); let p = null, cur = null;
   const THEMES = { deep: '深空', paper: '方格紙', blueprint: '藍圖', soft: '柔光', forest: '森林（新主題）' };

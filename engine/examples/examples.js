@@ -2038,5 +2038,97 @@ window.KinemaExamples = [
    }
   ]
  }
+},
+{
+ "id": "effects",
+ "subject": "common",
+ "name": "進場、聚光、慶祝",
+ "spec": {
+  "title": "進場與聚光效果",
+  "actors": [
+   {
+    "id": "g",
+    "type": "ground",
+    "y": -1
+   },
+   {
+    "id": "a",
+    "type": "box",
+    "text": "滑入",
+    "at": [
+     -3,
+     0
+    ],
+    "show": false
+   },
+   {
+    "id": "b",
+    "type": "circle",
+    "text": "掉落",
+    "at": [
+     0,
+     0
+    ],
+    "show": false
+   },
+   {
+    "id": "c",
+    "type": "box",
+    "text": "彈出",
+    "at": [
+     3,
+     0
+    ],
+    "show": false
+   }
+  ],
+  "steps": [
+   {
+    "caption": "三種進場",
+    "do": [
+     {
+      "show": "a",
+      "how": "slide"
+     },
+     {
+      "show": "b",
+      "how": "drop"
+     },
+     {
+      "show": "c",
+      "how": "pop"
+     }
+    ]
+   },
+   {
+    "caption": "聚光：講到哪裡亮哪裡",
+    "do": [
+     {
+      "spotlight": "b"
+     }
+    ]
+   },
+   {
+    "caption": "答對了！",
+    "do": [
+     {
+      "spotlight": "off"
+     },
+     {
+      "burst": "b"
+     }
+    ]
+   },
+   {
+    "caption": "縮小消失",
+    "do": [
+     {
+      "hide": "c",
+      "how": "shrink"
+     }
+    ]
+   }
+  ]
+ }
 }
 ];

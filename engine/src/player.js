@@ -167,7 +167,7 @@
           const n = order[i]; if (i < k && useCache) continue;
           const moving = n.activeAt(t) || (n.def.live && anyActive) || n.deps.some(id => { const d = sc.byId[id]; return d && (d.activeAt(t) || d.deps.some(i2 => { const d2 = sc.byId[i2]; return d2 && d2.activeAt(t); })); });
           if (!moving) continue;
-          if (n.def.internal || n.def.noFit || n.def.fullDirty) { full = true; break; }
+          if (n.def.internal || n.def.noFit || n.def.fullDirty || (n.st.bk > 0 && n.st.bk <= 1)) { full = true; break; }
           if (!n.visible()) continue;
           const r = sc.rectOf(n, cam); add(r); cur.push(r);
           if (n.label && n.space === 'world') { const lr = sc.labelRect(n, cam); add(lr); cur.push(lr); }
@@ -177,7 +177,7 @@
       if (!dirty) {
         /* 整張重畫，並記下這一格會動的東西的位置，下一格才知道要清哪裡 */
         const cur = []; let ok = !camActive;
-        if (ok) for (let i = 0; i < order.length; i++) { const n = order[i]; if (!n.visible()) continue; if (n.def.internal || n.def.noFit || n.def.fullDirty) { if (n.activeAt(t)) { ok = false; break; } continue; } const r = sc.rectOf(n, cam); cur.push(r); if (n.label && n.space === 'world') cur.push(sc.labelRect(n, cam)); }
+        if (ok) for (let i = 0; i < order.length; i++) { const n = order[i]; if (!n.visible()) continue; if (n.def.internal || n.def.noFit || n.def.fullDirty) { if (n.activeAt(t)) { ok = false; break; } continue; } if (n.st.bk > 0) { ok = false; break; } const r = sc.rectOf(n, cam); cur.push(r); if (n.label && n.space === 'world') cur.push(sc.labelRect(n, cam)); }
         this._prev = ok ? cur : null; this._prevFull = ok ? false : true;
       }
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -228,6 +228,12 @@
         K.text.draw(ctx, L.box, 0, 0, U.win(st.p, 0.4, 1), { color: K.color(this.T, n.spec.labelColor || st.color), col: c => K.color(this.T, c), mode: this.Q.write });
         ctx.restore();
       }
+      if (st.bk > 0 && st.bk < 1) { /* 粒子噴發 */
+        const r = sc.rectOf(n, cam), cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2, k = st.bk, N = this.Q.fx ? 28 : 12, cols = ['yellow', 'blue', 'green', 'red', 'teal', 'gold'], e = 1 - Math.pow(1 - k, 3), rad = Math.max(r[2] - r[0], r[3] - r[1]) * 0.35 + 30;
+        ctx.save(); ctx.globalAlpha = (1 - k) * (1 - k * 0.3);
+        for (let i = 0; i < N; i++) { const a = i * 2.39996 + 0.5, v = rad + 70 * ((i * 37) % 10) / 10, x = cx + Math.cos(a) * v * e, y = cy + Math.sin(a) * v * e + 90 * k * k, sz = 2.4 + (i % 3) * 1.1; ctx.fillStyle = K.color(this.T, cols[i % cols.length]); ctx.beginPath(); if (i % 2) ctx.arc(x, y, sz, 0, 6.2832); else { ctx.translate(x, y); ctx.rotate(a + k * 6); ctx.rect(-sz, -sz * 0.6, sz * 2, sz * 1.2); ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); } ctx.fill(); }
+        ctx.restore();
+      }
       if (st.glow > 0.01) { /* 強調外框 */
         let r = sc.rectOf(n, cam); const g = 7, c = K.color(this.T, 'accent');
         if (st.gpart != null && n.def.partBox && n.space === 'flow') { const pb = n.def.partBox(n, st.gpart); if (pb) { const b = n.box(), k = n.fk * st.s, cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, x = n.fx + st.dx * n.fk, y = n.fy + st.dy * n.fk; r = [x + (pb[0] - cx) * k, y + (pb[1] - cy) * k, x + (pb[2] - cx) * k, y + (pb[3] - cy) * k]; } }
@@ -261,6 +267,14 @@
     p.seek(t); const out = p.canvas, rep = p.report, warn = p.warnings; p.dead = true;
     out.kinema = { report: rep, warnings: warn };
     return out;
+  };
+  /* 預熱：App 啟動後閒置時呼叫一次。先把排版、文字量測、JIT 都跑過，第一個場景出現時就不會頓。
+     也可以丟一個「等一下要畫的場景」進來，連它用到的文字一起量好。 */
+  K.warm = function (spec, o) {
+    try {
+      o = o || {}; const c = document.createElement('canvas'), sp = spec || { title: '預熱 $x^2$', actors: [{ id: 'g', type: 'ground' }, { id: 'b', type: 'ball', at: [0, 0.3], label: '$m$' }, { id: 't', type: 'text', text: '文字 **重點** $\\frac{a}{b}$' }], steps: [{ caption: '字幕', do: [{ show: 'all' }, { move: 'b', by: [2, 0] }] }] };
+      const p = new Player(c, sp, { width: o.width || 900, height: o.height || 504, theme: o.theme || 'auto', autoplay: false, pauseOffscreen: false, print: false, cache: false }); p.seek(p.duration * 0.5); p.seek(p.duration); p.destroy(); return true;
+    } catch (e) { return false; }
   };
   K.toPNG = (spec, o) => K.still(spec, o).toDataURL('image/png');
 

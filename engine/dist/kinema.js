@@ -638,7 +638,7 @@
       this.zone = this.space === 'flow' ? (spec.in || null) : 'stage';
       this.z = spec.z != null ? spec.z : (def.z || 0);
       const at = spec.at || [0, 0];
-      this.base = { x: +at[0] || 0, y: +at[1] || 0, rot: +spec.rot || 0, s: spec.scale == null ? 1 : +spec.scale, op: spec.opacity == null ? 1 : +spec.opacity, p: 0, dx: 0, dy: 0, glow: 0, gpart: null, color: spec.color || def.color || null };
+      this.base = { x: +at[0] || 0, y: +at[1] || 0, rot: +spec.rot || 0, s: spec.scale == null ? 1 : +spec.scale, op: spec.opacity == null ? 1 : +spec.opacity, p: 0, dx: 0, dy: 0, glow: 0, bk: 0, gpart: null, color: spec.color || def.color || null };
       if (def.state) Object.assign(this.base, def.state(this));
       this.st = Object.assign({}, this.base); this.logic = Object.assign({}, this.base);
       this.tracks = {}; this.spans = []; this.fx = 0; this.fy = 0; this.fk = 1; this.maxW = Infinity; this.pad = null;
@@ -777,6 +777,11 @@
       how = how || n.def.how || 'write';
       if (n.logic.op !== 1 && how !== 'fade') this.set(n, 'op', n.base.op || 1, delay);
       if (how === 'fade') { this.set(n, 'p', 1, delay); return this.tween(n, 'op', n.base.op || 1, dur || 0.5, { delay, from: 0, ease: 'out' }); }
+      if (how === 'slide' || how === 'drop') {      /* slide：從下方滑進來；drop：從上面掉下來彈一下 */
+        this.set(n, 'p', 1, delay); const off = n.space === 'flow' ? (how === 'drop' ? -46 : 34) : (how === 'drop' ? -1.1 : 0.8) * (n.space === 'flow' ? 1 : -1), d0 = n.logic.dy;
+        this.tween(n, 'op', n.base.op || 1, Math.min(0.35, dur || 0.5), { delay, from: 0, ease: 'out' });
+        return this.tween(n, 'dy', d0, dur || (how === 'drop' ? 0.75 : 0.55), { delay, from: d0 + off, ease: how === 'drop' ? 'bounce' : 'out' });
+      }
       if (how === 'pop') { this.set(n, 'p', 1, delay); const s = n.logic.s; return this.tween(n, 's', s, dur || 0.5, { delay, from: 0, ease: 'back' }); }
       return this.tween(n, 'p', 1, dur || n.revealDur(), { delay, from: 0, ease: 'inOut' });
     }
@@ -917,7 +922,7 @@
       if (stageFlow.length) this.arrange(stageFlow, Z.stage);
       this.nodes.forEach(n => { if (n.space === 'world') { n.maxW = Infinity; n.init(R); } });
       /* 鏡頭取景 → 標籤避讓 → 再取景一次 */
-      this.times = this.sampleTimes(160);
+      this.times = this.sampleTimes(84);
       if (this.hasWorld) { this.nodes.forEach(n => { if (n.label && !n.label.fixed) n.label.slot = n.def.labelAt || 'N'; }); this.fit(); this.solveLabels(); this.fit(); }
       else { this.cam = { s: 1, z: 1, ox: (x0 + x1) / 2, oy: (y0 + y1) / 2 }; }
       this._report = null;                       /* 版面檢查改成「有人要看才算」，不佔開場第一格的時間 */
@@ -1087,9 +1092,18 @@
 
   /* ================= 通用動詞 ================= */
   const V = K.defVerb;
-  V('show', { doc: '讓演員出現', args: { show: 'id 或 id 陣列', how: "'write'（預設，描邊再填色）｜'fade'｜'pop'", dur: '秒', lag: '多個演員之間的間隔秒數' },
+  V('show', { doc: '讓演員出現', args: { show: 'id 或 id 陣列', how: "'write'（預設，描邊再填色）｜'fade'｜'pop'（彈出）｜'slide'（從下方滑入）｜'drop'（掉下來彈一下）", dur: '秒', lag: '多個演員之間的間隔秒數' },
     compile(a, C) { C.nodes(a.show).forEach((n, i) => C.show(n, a.how, a.dur, i * (a.lag == null ? 0.14 : a.lag))); } });
-  V('hide', { doc: '讓演員淡出', args: { hide: 'id 或 id 陣列', dur: '秒' }, compile(a, C) { C.nodes(a.hide).forEach(n => C.hide(n, a.dur)); } });
+  V('hide', { doc: '讓演員消失', args: { hide: 'id 或 id 陣列', how: "'fade'（預設）｜'shrink'（縮小消失）", dur: '秒' }, compile(a, C) { C.nodes(a.hide).forEach(n => { if (a.how === 'shrink') { const s0 = n.logic.s; C.tween(n, 's', s0 * 0.4, a.dur || 0.4, { ease: 'in' }); C.hide(n, a.dur || 0.4); C.set(n, 's', s0, (a.dur || 0.4) + 0.05); } else C.hide(n, a.dur); }); } });
+  /* 聚光：把注意力放在某幾個演員上，其他的變暗（比放大更不打擾版面） */
+  V('spotlight', { doc: "聚光：指定的演員保持明亮，其他全部變暗。講到哪裡就亮哪裡。{spotlight:'off'} 全部恢復", args: { spotlight: "id、id 陣列，或 'off'", dim: '其他演員的亮度（預設 0.22）', dur: '秒' },
+    compile(a, C) {
+      const off = a.spotlight === 'off' || a.spotlight === false, keep = off ? [] : C.nodes(a.spotlight), dur = a.dur == null ? 0.5 : +a.dur, dim = a.dim == null ? 0.22 : +a.dim;
+      C.scene.nodes.forEach(n => { if (n.sys || n.def.internal || String(n.id)[0] === '@' || n.logic.op <= 0.01 || n.logic.p < 1) return; const base = n.base.op || 1, lit = off || keep.includes(n) || keep.some(k => k.deps && n.deps.includes(k.id)) || keep.some(k => k.deps.includes(n.id)); const to = lit ? base : base * dim; if (Math.abs(n.logic.op - to) > 0.01) C.tween(n, 'op', to, dur, { ease: 'out' }); });
+    } });
+  /* 慶祝／強調的粒子：從演員中心噴出來（位置只跟進度有關，可以拖時間軸） */
+  V('burst', { doc: '從演員身上噴出一圈彩色粒子（答對了、重點出現時用，不要濫用）', args: { burst: 'id 或 id 陣列', dur: '秒（預設 1.1）' },
+    compile(a, C) { C.nodes(a.burst).forEach(n => { C.tween(n, 'bk', 1, a.dur == null ? 1.1 : +a.dur, { from: 0.001, ease: 'linear' }); C.set(n, 'bk', 0, (a.dur == null ? 1.1 : +a.dur) + 0.02); }); } });
   V('move', { doc: '移動（世界座標）', args: { move: 'id', to: '[x,y] 絕對位置', by: '[dx,dy] 相對位移', dur: '秒（預設 1）', ease: "'smooth'｜'linear'｜'out'｜'in'｜'back'｜'bounce'", arc: '弧形路徑的高度' },
     compile(a, C) {
       const n = C.node(a.move); if (!n) return; const dur = a.dur == null ? 1 : +a.dur, o = { ease: a.ease };
@@ -1319,7 +1333,7 @@
           const n = order[i]; if (i < k && useCache) continue;
           const moving = n.activeAt(t) || (n.def.live && anyActive) || n.deps.some(id => { const d = sc.byId[id]; return d && (d.activeAt(t) || d.deps.some(i2 => { const d2 = sc.byId[i2]; return d2 && d2.activeAt(t); })); });
           if (!moving) continue;
-          if (n.def.internal || n.def.noFit || n.def.fullDirty) { full = true; break; }
+          if (n.def.internal || n.def.noFit || n.def.fullDirty || (n.st.bk > 0 && n.st.bk <= 1)) { full = true; break; }
           if (!n.visible()) continue;
           const r = sc.rectOf(n, cam); add(r); cur.push(r);
           if (n.label && n.space === 'world') { const lr = sc.labelRect(n, cam); add(lr); cur.push(lr); }
@@ -1329,7 +1343,7 @@
       if (!dirty) {
         /* 整張重畫，並記下這一格會動的東西的位置，下一格才知道要清哪裡 */
         const cur = []; let ok = !camActive;
-        if (ok) for (let i = 0; i < order.length; i++) { const n = order[i]; if (!n.visible()) continue; if (n.def.internal || n.def.noFit || n.def.fullDirty) { if (n.activeAt(t)) { ok = false; break; } continue; } const r = sc.rectOf(n, cam); cur.push(r); if (n.label && n.space === 'world') cur.push(sc.labelRect(n, cam)); }
+        if (ok) for (let i = 0; i < order.length; i++) { const n = order[i]; if (!n.visible()) continue; if (n.def.internal || n.def.noFit || n.def.fullDirty) { if (n.activeAt(t)) { ok = false; break; } continue; } if (n.st.bk > 0) { ok = false; break; } const r = sc.rectOf(n, cam); cur.push(r); if (n.label && n.space === 'world') cur.push(sc.labelRect(n, cam)); }
         this._prev = ok ? cur : null; this._prevFull = ok ? false : true;
       }
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -1380,6 +1394,12 @@
         K.text.draw(ctx, L.box, 0, 0, U.win(st.p, 0.4, 1), { color: K.color(this.T, n.spec.labelColor || st.color), col: c => K.color(this.T, c), mode: this.Q.write });
         ctx.restore();
       }
+      if (st.bk > 0 && st.bk < 1) { /* 粒子噴發 */
+        const r = sc.rectOf(n, cam), cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2, k = st.bk, N = this.Q.fx ? 28 : 12, cols = ['yellow', 'blue', 'green', 'red', 'teal', 'gold'], e = 1 - Math.pow(1 - k, 3), rad = Math.max(r[2] - r[0], r[3] - r[1]) * 0.35 + 30;
+        ctx.save(); ctx.globalAlpha = (1 - k) * (1 - k * 0.3);
+        for (let i = 0; i < N; i++) { const a = i * 2.39996 + 0.5, v = rad + 70 * ((i * 37) % 10) / 10, x = cx + Math.cos(a) * v * e, y = cy + Math.sin(a) * v * e + 90 * k * k, sz = 2.4 + (i % 3) * 1.1; ctx.fillStyle = K.color(this.T, cols[i % cols.length]); ctx.beginPath(); if (i % 2) ctx.arc(x, y, sz, 0, 6.2832); else { ctx.translate(x, y); ctx.rotate(a + k * 6); ctx.rect(-sz, -sz * 0.6, sz * 2, sz * 1.2); ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); } ctx.fill(); }
+        ctx.restore();
+      }
       if (st.glow > 0.01) { /* 強調外框 */
         let r = sc.rectOf(n, cam); const g = 7, c = K.color(this.T, 'accent');
         if (st.gpart != null && n.def.partBox && n.space === 'flow') { const pb = n.def.partBox(n, st.gpart); if (pb) { const b = n.box(), k = n.fk * st.s, cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, x = n.fx + st.dx * n.fk, y = n.fy + st.dy * n.fk; r = [x + (pb[0] - cx) * k, y + (pb[1] - cy) * k, x + (pb[2] - cx) * k, y + (pb[3] - cy) * k]; } }
@@ -1413,6 +1433,14 @@
     p.seek(t); const out = p.canvas, rep = p.report, warn = p.warnings; p.dead = true;
     out.kinema = { report: rep, warnings: warn };
     return out;
+  };
+  /* 預熱：App 啟動後閒置時呼叫一次。先把排版、文字量測、JIT 都跑過，第一個場景出現時就不會頓。
+     也可以丟一個「等一下要畫的場景」進來，連它用到的文字一起量好。 */
+  K.warm = function (spec, o) {
+    try {
+      o = o || {}; const c = document.createElement('canvas'), sp = spec || { title: '預熱 $x^2$', actors: [{ id: 'g', type: 'ground' }, { id: 'b', type: 'ball', at: [0, 0.3], label: '$m$' }, { id: 't', type: 'text', text: '文字 **重點** $\\frac{a}{b}$' }], steps: [{ caption: '字幕', do: [{ show: 'all' }, { move: 'b', by: [2, 0] }] }] };
+      const p = new Player(c, sp, { width: o.width || 900, height: o.height || 504, theme: o.theme || 'auto', autoplay: false, pauseOffscreen: false, print: false, cache: false }); p.seek(p.duration * 0.5); p.seek(p.duration); p.destroy(); return true;
+    } catch (e) { return false; }
   };
   K.toPNG = (spec, o) => K.still(spec, o).toDataURL('image/png');
 
@@ -3054,7 +3082,8 @@
   K.load3d = function (url) {
     if (root.THREE) return Promise.resolve(root.THREE);
     url = url || K.threeUrl; if (!url || typeof document === 'undefined') return Promise.reject(new Error('沒有設定 Three.js 的位置（Kinema.threeUrl）'));
-    if (!loading) loading = new Promise((res, rej) => { const s = document.createElement('script'); s.src = url; s.async = true; s.onload = () => { K._players.forEach(p => { try { p.cache.key = ''; p.render(true); } catch (e) {} }); res(root.THREE); }; s.onerror = () => { loading = null; rej(new Error('Three.js 載入失敗：' + url)); }; document.head.appendChild(s); });
+    if (!loading) loading = new Promise((res, rej) => { const s = document.createElement('script'); s.src = url; s.async = true; s.onload = () => { try { const T3 = root.THREE, gl = renderer(32, 32); if (gl) { const sc = new T3.Scene(), cam = new T3.OrthographicCamera(-1, 1, 1, -1, 0.1, 10), g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), 3)); g.computeVertexNormals(); const m = new T3.MeshPhongMaterial({ transparent: true, opacity: 0.6, side: T3.DoubleSide }); sc.add(new T3.Mesh(g, m)); sc.add(new T3.HemisphereLight(0xffffff, 0x555566, 1)); sc.add(new T3.DirectionalLight(0xffffff, 1)); cam.position.set(0, 0, 5); gl.render(sc, cam); g.dispose(); m.dispose(); } } catch (e) {}      /* 先編譯好著色器，第一個 3D 場景出現時不會頓 */
+      K._players.forEach(p => { try { p.cache.key = ''; p.render(true); } catch (e) {} }); res(root.THREE); }; s.onerror = () => { loading = null; rej(new Error('Three.js 載入失敗：' + url)); }; document.head.appendChild(s); });
     return loading;
   };
   /* 共用一個 WebGL 繪圖器（瀏覽器的 WebGL context 數量有限，不能一個演員開一個） */

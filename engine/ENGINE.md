@@ -175,3 +175,46 @@ ops：`{"set":"id", 屬性…}`、`{"set":"樹id.節點", "v":10, "note":"根", 
 - 建議接法：每次畫完、每次 patch 完，把 `snapshotText()` 當成（系統：畫面現況）回報給語音模型；
   使用者說「沒有出現／改成／拿掉」時，讓模型呼叫 patch 工具而不是重畫。
 - 文字對比：寫在有底色形狀上的字，對比不到 3 會自動換成墨色或背景色中較清楚的那個。
+
+## 3D（space3d.js）
+
+- 一個 `space3d` 演員就是一個 3D 視窗，裡面放 `objects`：surface、revolve（旋轉體）、plane、vector、point、line、curve、field、sphere、box、cylinder、cone、torus。z 朝上。
+- Three.js 延遲載入：設 `Kinema.threeUrl = '…/engine/vendor/three.min.js'`（r160，MIT，約 670 KB），場景裡第一次出現 space3d 才下載。
+  也可以自己呼叫 `Kinema.load3d(url)`。載入時會先編譯著色器。2D 場景不受影響，kinema.js 本身只多約 20 KB。
+- 兩條繪圖路徑、同一份幾何：有 Three.js 且 WebGL 可用 → 有光影、深度正確的網格；否則引擎自己投影（畫家演算法）。
+  `Kinema.status3d()` 回報目前用哪一條；`Kinema.use3d = false` 可強制走備援。所有 3D 演員共用一個 WebGL context。
+- 線條、座標軸、箭頭、標籤一律由引擎的 2D 畫筆畫在上面，所以字體、描邊、主題顏色跟 2D 演員一致。
+- 互動：在視窗裡拖曳旋轉、滾輪或兩指縮放。Player 只在按下的位置落在 3D 視窗內才攔事件（stopPropagation），其他地方照常讓外層畫板平移。
+- 動作：`{"orbit":"s","by":120,"pitch":40}`、`{"grow":"s.物件id"}`（物件先寫 `k:0`；曲面升起、旋轉體掃出、向量伸出）。
+- 畫質分級：網格解析度 high 36、mid 26、low 16；WebGL 畫布解析度跟著 dpr 上限走。
+- 快照：`snapshotText()` 會列出視角、每個物件、現在用 Three.js 還是備援。
+
+## 效果模組（effects.js 等）
+
+- `wave`（行進波／駐波，`medium:true` 顯示介質質點）、`flowfield`（向量場箭頭＋流動粒子），用 `{"run":"id","dur":5}` 讓時間前進。都是決定性的，可以拖時間軸。
+- `{"morph":"plotId","fn":"x-x^3/6"}`：函數圖形平滑變形。
+- 進場 `show` 的 how：write、fade、pop、slide、drop；`hide` 的 how：fade、shrink。
+- `{"spotlight":"id"}`：其他演員變暗；`{"spotlight":"off"}` 恢復。`{"burst":"id"}`：慶祝粒子。
+
+## 效能（2026-12-12 晚實測）
+
+做法：
+1. 只重畫有變動的區域（髒矩形）。算不準的情況（鏡頭在動、火花、粒子噴發、剛換快取）自動整張重畫。`test/dirty.js` 逐格比對「局部重畫」與「整張重畫」的像素，必須一致。
+2. 平板／手機起始畫質 mid（dpr 上限 1.5、柔光改用雙層描邊，不用模糊）。
+3. 自動降畫質時不重新排版，只換畫布解析度。
+4. 版面檢查（audit）改成有人讀 `report` 才算，不佔開場時間；取景取樣 160 → 84。
+5. `Kinema.warm()`：App 啟動後閒置時呼叫一次，把文字量測與 JIT 預熱，第一個場景不會頓。
+
+量法：`node engine/test/perf.js [CPU降速倍數] [畫質] [three]`，模擬 1280×800、dpr 2、觸控，實際用 requestAnimationFrame 播完每個範例。
+無頭 Chromium 沒有 GPU（軟體繪圖），數字偏保守；沒有在真的平板上量過。
+
+| 條件 | 超過 33 ms 的格數 | 最慢一格 |
+|---|---|---|
+| 改之前，CPU 降速 4 倍 | 5.65% | 717 ms |
+| 改之後，不降速（兩次量測） | 0.02% 到 0.08% | 33 到 83 ms |
+| 改之後，降速 2 倍 | 0.16% | 50 ms |
+| 改之後，降速 4 倍（兩次量測） | 1.3% 到 1.6% | 100 ms |
+| 3D 用 Three.js（軟體 WebGL），不降速 | 3.3% | 250 ms（著色器編譯，之後已改成預先編譯） |
+| 3D 用 Three.js（軟體 WebGL），降速 4 倍 | 17% | 400 ms |
+
+3D 在沒有 GPU 的環境很慢是預期的（WebGL 用 CPU 模擬）；同樣場景走線框備援在降速 4 倍下是 47 到 57 fps。真的平板有 GPU，要實機量才知道。

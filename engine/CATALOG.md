@@ -124,9 +124,13 @@
 
 ## 動作：通用
 - **show** 讓演員出現
-  show: id 或 id 陣列；how: 'write'（預設，描邊再填色）｜'fade'｜'pop'；dur: 秒；lag: 多個演員之間的間隔秒數
-- **hide** 讓演員淡出
-  hide: id 或 id 陣列；dur: 秒
+  show: id 或 id 陣列；how: 'write'（預設，描邊再填色）｜'fade'｜'pop'（彈出）｜'slide'（從下方滑入）｜'drop'（掉下來彈一下）；dur: 秒；lag: 多個演員之間的間隔秒數
+- **hide** 讓演員消失
+  hide: id 或 id 陣列；how: 'fade'（預設）｜'shrink'（縮小消失）；dur: 秒
+- **spotlight** 聚光：指定的演員保持明亮，其他全部變暗。講到哪裡就亮哪裡。{spotlight:'off'} 全部恢復
+  spotlight: id、id 陣列，或 'off'；dim: 其他演員的亮度（預設 0.22）；dur: 秒
+- **burst** 從演員身上噴出一圈彩色粒子（答對了、重點出現時用，不要濫用）
+  burst: id 或 id 陣列；dur: 秒（預設 1.1）
 - **move** 移動（世界座標）
   move: id；to: [x,y] 絕對位置；by: [dx,dy] 相對位移；dur: 秒（預設 1）；ease: 'smooth'｜'linear'｜'out'｜'in'｜'back'｜'bounce'；arc: 弧形路徑的高度
 - **rotate** 旋轉（度，逆時針為正）

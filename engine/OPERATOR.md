@@ -182,3 +182,14 @@ Sonnet 手寫一張 SVG 約 2700 字、9 秒。用 Kinema 的現成演員，同�
 ```
 
 改完會再收到新的畫面現況，確認真的改到了再回答使用者。
+
+## 3D、波、向量場、變形（要用再用）
+
+```json
+{"title":"旋轉體","actors":[{"id":"s","type":"space3d","range":4,"objects":[{"id":"r","type":"revolve","fn":"sqrt(x)","range":[0,4],"k":0}]}],"steps":[{"caption":"繞 x 軸掃一圈","do":[{"show":"all"},{"grow":"s.r","dur":3}]},{"do":[{"orbit":"s","by":90}]}]}
+```
+
+- 3D 只在真的需要立體感時用（曲面、旋轉體、空間向量、平面）。平面上的東西用 2D 演員，比較清楚也比較快。
+- 物件寫 `k:0` 代表先不出現，之後用 `grow` 長出來。學生可以自己拖曳旋轉。
+- 會自己動的：`wave`、`flowfield`，用 `{"run":"id","dur":5}`。函數變形用 `morph`。
+- 進場可選 `how`：slide、drop、pop。講到某個東西時用 `{"spotlight":"id"}`，講完 `{"spotlight":"off"}`。

@@ -15,7 +15,7 @@
       this.zone = this.space === 'flow' ? (spec.in || null) : 'stage';
       this.z = spec.z != null ? spec.z : (def.z || 0);
       const at = spec.at || [0, 0];
-      this.base = { x: +at[0] || 0, y: +at[1] || 0, rot: +spec.rot || 0, s: spec.scale == null ? 1 : +spec.scale, op: spec.opacity == null ? 1 : +spec.opacity, p: 0, dx: 0, dy: 0, glow: 0, gpart: null, color: spec.color || def.color || null };
+      this.base = { x: +at[0] || 0, y: +at[1] || 0, rot: +spec.rot || 0, s: spec.scale == null ? 1 : +spec.scale, op: spec.opacity == null ? 1 : +spec.opacity, p: 0, dx: 0, dy: 0, glow: 0, bk: 0, gpart: null, color: spec.color || def.color || null };
       if (def.state) Object.assign(this.base, def.state(this));
       this.st = Object.assign({}, this.base); this.logic = Object.assign({}, this.base);
       this.tracks = {}; this.spans = []; this.fx = 0; this.fy = 0; this.fk = 1; this.maxW = Infinity; this.pad = null;
@@ -154,6 +154,11 @@
       how = how || n.def.how || 'write';
       if (n.logic.op !== 1 && how !== 'fade') this.set(n, 'op', n.base.op || 1, delay);
       if (how === 'fade') { this.set(n, 'p', 1, delay); return this.tween(n, 'op', n.base.op || 1, dur || 0.5, { delay, from: 0, ease: 'out' }); }
+      if (how === 'slide' || how === 'drop') {      /* slide：從下方滑進來；drop：從上面掉下來彈一下 */
+        this.set(n, 'p', 1, delay); const off = n.space === 'flow' ? (how === 'drop' ? -46 : 34) : (how === 'drop' ? -1.1 : 0.8) * (n.space === 'flow' ? 1 : -1), d0 = n.logic.dy;
+        this.tween(n, 'op', n.base.op || 1, Math.min(0.35, dur || 0.5), { delay, from: 0, ease: 'out' });
+        return this.tween(n, 'dy', d0, dur || (how === 'drop' ? 0.75 : 0.55), { delay, from: d0 + off, ease: how === 'drop' ? 'bounce' : 'out' });
+      }
       if (how === 'pop') { this.set(n, 'p', 1, delay); const s = n.logic.s; return this.tween(n, 's', s, dur || 0.5, { delay, from: 0, ease: 'back' }); }
       return this.tween(n, 'p', 1, dur || n.revealDur(), { delay, from: 0, ease: 'inOut' });
     }
@@ -294,7 +299,7 @@
       if (stageFlow.length) this.arrange(stageFlow, Z.stage);
       this.nodes.forEach(n => { if (n.space === 'world') { n.maxW = Infinity; n.init(R); } });
       /* 鏡頭取景 → 標籤避讓 → 再取景一次 */
-      this.times = this.sampleTimes(160);
+      this.times = this.sampleTimes(84);
       if (this.hasWorld) { this.nodes.forEach(n => { if (n.label && !n.label.fixed) n.label.slot = n.def.labelAt || 'N'; }); this.fit(); this.solveLabels(); this.fit(); }
       else { this.cam = { s: 1, z: 1, ox: (x0 + x1) / 2, oy: (y0 + y1) / 2 }; }
       this._report = null;                       /* 版面檢查改成「有人要看才算」，不佔開場第一格的時間 */
@@ -464,9 +469,18 @@
 
   /* ================= 通用動詞 ================= */
   const V = K.defVerb;
-  V('show', { doc: '讓演員出現', args: { show: 'id 或 id 陣列', how: "'write'（預設，描邊再填色）｜'fade'｜'pop'", dur: '秒', lag: '多個演員之間的間隔秒數' },
+  V('show', { doc: '讓演員出現', args: { show: 'id 或 id 陣列', how: "'write'（預設，描邊再填色）｜'fade'｜'pop'（彈出）｜'slide'（從下方滑入）｜'drop'（掉下來彈一下）", dur: '秒', lag: '多個演員之間的間隔秒數' },
     compile(a, C) { C.nodes(a.show).forEach((n, i) => C.show(n, a.how, a.dur, i * (a.lag == null ? 0.14 : a.lag))); } });
-  V('hide', { doc: '讓演員淡出', args: { hide: 'id 或 id 陣列', dur: '秒' }, compile(a, C) { C.nodes(a.hide).forEach(n => C.hide(n, a.dur)); } });
+  V('hide', { doc: '讓演員消失', args: { hide: 'id 或 id 陣列', how: "'fade'（預設）｜'shrink'（縮小消失）", dur: '秒' }, compile(a, C) { C.nodes(a.hide).forEach(n => { if (a.how === 'shrink') { const s0 = n.logic.s; C.tween(n, 's', s0 * 0.4, a.dur || 0.4, { ease: 'in' }); C.hide(n, a.dur || 0.4); C.set(n, 's', s0, (a.dur || 0.4) + 0.05); } else C.hide(n, a.dur); }); } });
+  /* 聚光：把注意力放在某幾個演員上，其他的變暗（比放大更不打擾版面） */
+  V('spotlight', { doc: "聚光：指定的演員保持明亮，其他全部變暗。講到哪裡就亮哪裡。{spotlight:'off'} 全部恢復", args: { spotlight: "id、id 陣列，或 'off'", dim: '其他演員的亮度（預設 0.22）', dur: '秒' },
+    compile(a, C) {
+      const off = a.spotlight === 'off' || a.spotlight === false, keep = off ? [] : C.nodes(a.spotlight), dur = a.dur == null ? 0.5 : +a.dur, dim = a.dim == null ? 0.22 : +a.dim;
+      C.scene.nodes.forEach(n => { if (n.sys || n.def.internal || String(n.id)[0] === '@' || n.logic.op <= 0.01 || n.logic.p < 1) return; const base = n.base.op || 1, lit = off || keep.includes(n) || keep.some(k => k.deps && n.deps.includes(k.id)) || keep.some(k => k.deps.includes(n.id)); const to = lit ? base : base * dim; if (Math.abs(n.logic.op - to) > 0.01) C.tween(n, 'op', to, dur, { ease: 'out' }); });
+    } });
+  /* 慶祝／強調的粒子：從演員中心噴出來（位置只跟進度有關，可以拖時間軸） */
+  V('burst', { doc: '從演員身上噴出一圈彩色粒子（答對了、重點出現時用，不要濫用）', args: { burst: 'id 或 id 陣列', dur: '秒（預設 1.1）' },
+    compile(a, C) { C.nodes(a.burst).forEach(n => { C.tween(n, 'bk', 1, a.dur == null ? 1.1 : +a.dur, { from: 0.001, ease: 'linear' }); C.set(n, 'bk', 0, (a.dur == null ? 1.1 : +a.dur) + 0.02); }); } });
   V('move', { doc: '移動（世界座標）', args: { move: 'id', to: '[x,y] 絕對位置', by: '[dx,dy] 相對位移', dur: '秒（預設 1）', ease: "'smooth'｜'linear'｜'out'｜'in'｜'back'｜'bounce'", arc: '弧形路徑的高度' },
     compile(a, C) {
       const n = C.node(a.move); if (!n) return; const dur = a.dur == null ? 1 : +a.dur, o = { ease: a.ease };
