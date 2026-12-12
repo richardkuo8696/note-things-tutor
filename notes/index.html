@@ -26,7 +26,7 @@
   var DEF_RELAY = "https://script.google.com/macros/s/AKfycbyIK8VKl75y9gqwKDqw9j8j-oagcDIF193snl-B756XU0EIRPIiHRRlt8cIz3lxg3FY/exec";
   var CFG = window.__nqpCfg = {
     key: function () { return LS.get("nqp:key", ""); },
-    model: function () { return LS.get("nqp:model", "claude-opus-5-5"); },
+    model: function () { return LS.get("nqp:model", "auto"); },
     quickModel: function () { return LS.get("nqp:quick", "same"); },
     relayUrl: function () { return LS.get("nqp:relayU", DEF_RELAY); },
     relayS: function () { return LS.get("nqp:relayS", ""); },
@@ -167,6 +167,7 @@
   var DL = Object.freeze({
     save: function (o) {
       var data = o.data instanceof Blob ? o.data : new Blob([o.data], { type: o.type || "application/octet-stream" });
+      if (window.NativeDL) return blobToB64(data).then(function (b) { if (!window.NativeDL.save(b, o.filename || "download", data.type || "")) throw err("unavailable", "存檔失敗"); return { ok: true }; });
       var a = document.createElement("a"); a.href = URL.createObjectURL(data); a.download = o.filename || "download"; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 15000); return Promise.resolve({ ok: true });
     }
@@ -198,11 +199,33 @@
     }).then(function (j) { return blobToB64(j).then(function (d) { return { type: "image", source: { type: "base64", media_type: "image/jpeg", data: d } }; }); },
       function () { throw err("image_rejected", "圖片讀不出來"); });
   }
-  function pickModel(o) {
-    if (o.model && /^claude-/.test(o.model)) return o.model;
+  /* 自動選模型：快速工作→Haiku；一般→Sonnet；難的（看整頁解題、批改、證明、推導、長篇、complex）→Opus */
+  var HARD = /證明|推導|批改|改作業|看我的|哪一步錯|哪裡錯|錯在|詳解|完整解|一步步|逐步|為什麼|原理|本質|電路|克希荷夫|KCL|KVL|積分|微分方程|矩陣|特徵值|固有值|卡諾|K-?map|狀態圖|有限狀態|時序|觸發器|受力|動量|轉動|出題|模擬考|讀書計畫|小抄|整理|規劃|proof|derive|explain why/i;
+  function lastUserText(input) { if (typeof input === "string") return input; for (var i = input.length - 1; i >= 0; i--) if (input[i].role === "user") return String(input[i].content || ""); return ""; }
+  function autoModel(o, input, nImg) {
+    var tier = o.modelTier || "default"; if (tier === "quick") return ["claude-haiku-5-5", "快速工作"];
+    if (tier === "complex") return ["claude-opus-5-5", "困難工作"];
+    var t = lastUserText(input), all = typeof input === "string" ? input : input.map(function (m) { return m.content; }).join("\n");
+    var tail = t.slice(-1500);
+    if (nImg >= 3) return ["claude-opus-5-5", "多頁內容"];
+    if (nImg && tail.replace(/\s/g, "").length < 120) return ["claude-opus-5-5", "看整頁解題"];
+    if (HARD.test(tail)) return ["claude-opus-5-5", "難題"];
+    if (all.length > 24000) return ["claude-opus-5-5", "內容很長"];
+    if (!nImg && tail.length < 25 && !(o.tools && o.tools.length)) return ["claude-haiku-5-5", "簡單問題"];
+    return ["claude-sonnet-5-5", "一般問題"];
+  }
+  function pickModel(o, input, nImg) {
+    if (o.model && /^claude-/.test(o.model)) return [o.model, "指定"];
     var tier = o.modelTier || "default", main = CFG.model(), q = CFG.quickModel();
-    if (tier === "quick" && q !== "same") return q;
-    return main;
+    if (main === "auto") return autoModel(o, input, nImg);
+    if (tier === "quick" && q !== "same") return [q, "快速工作"];
+    return [main, "手動"];
+  }
+  var MNAME = { "claude-opus-5-5": "Opus 5.5", "claude-sonnet-5-5": "Sonnet 5.5", "claude-haiku-5-5": "Haiku 5.5" };
+  function showModel(m, why, o) {
+    window.__nqpLast = { model: m, why: why, at: Date.now() };
+    if (o.modelTier === "quick" || !o.onText) return;
+    try { var t = document.getElementById("nqToast"); if (!t) return; t.textContent = "這次用 " + (MNAME[m] || m) + "（" + why + "）"; t.classList.add("on"); clearTimeout(t.__h); t.__h = setTimeout(function () { t.classList.remove("on"); }, 2200); } catch (e) {}
   }
   function pickEffort(o) {
     if (o.effort === "low" || o.effort === "medium" || o.effort === "high") return o.effort;
@@ -262,11 +285,12 @@
     if (sig) { if (sig.aborted) return Promise.reject(err("cancelled", "cancelled")); sig.addEventListener("abort", function () { ctl.abort(); }); }
     var whole = "", sep = "", onText = typeof o.onText === "function" ? o.onText : null;
     var emit = function (d) { if (!d) return; if (!whole.trim() && !d.trim()) { whole += d; return; } var piece = sep + d; sep = ""; whole += piece; if (onText && whole.trim()) { try { onText({ text: whole, delta: piece }); } catch (e) { console.error(e); } } };
-    var msgs, model = pickModel(o), effort = pickEffort(o);
+    var msgs, effort = pickEffort(o);
     try { msgs = toMessages(input); } catch (e) { return Promise.reject(e); }
     var tools = Array.isArray(o.tools) ? o.tools : null, toolMap = {};
     var apiTools = tools ? tools.map(function (t) { toolMap[t.name] = t; return { name: t.name, description: t.description, input_schema: t.inputSchema || { type: "object", properties: {} } }; }) : null;
     var imgs = o.images ? (o.images instanceof Blob ? [o.images] : Array.prototype.slice.call(o.images)) : [];
+    var mw = pickModel(o, input, imgs.length), model = mw[0]; showModel(model, mw[1], o);
     var sys = SYS + (asJson ? "\n你的最後一則回覆會被程式解析：只輸出要求的 JSON 值，不要其他文字。" : "");
     var maxRounds = 8, truncated = false;
     return Promise.all(imgs.slice(0, 20).map(prepImage)).then(function (ib) {
@@ -5153,8 +5177,8 @@ html.nq-inking #nqCTab{pointer-events:none}`;
     '<h3>Claude API 金鑰</h3><input id="nqpKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">' +
     '<small>只存在這台平板（不會上傳、不會出現在聊天）。到 console.anthropic.com → API Keys 建立。</small>' +
     '<div class="row"><button type="button" class="pr" id="nqpSave">儲存</button><button type="button" id="nqpShow">顯示</button><button type="button" id="nqpTest">測試連線</button><button type="button" id="nqpDel">清除金鑰</button></div><div class="st" id="nqpKs"></div>' +
-    '<h3>模型</h3><select id="nqpModel"><option value="claude-opus-5-5">Claude Opus 5.5（預設，最強）</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5（較快較便宜）</option><option value="claude-haiku-5-5">Claude Haiku 5.5（最快最便宜）</option></select>' +
-    '<label class="ck"><input type="checkbox" id="nqpQuick"> AI 筆、圈起來算這類快速工作改用 Haiku 5.5（更快、更省）</label>' +
+    '<h3>模型</h3><select id="nqpModel"><option value="auto">自動（依難度切換 Haiku／Sonnet／Opus，預設）</option><option value="claude-opus-5-5">一律 Claude Opus 5.5（最強）</option><option value="claude-sonnet-5-5">一律 Claude Sonnet 5.5（較快較便宜）</option><option value="claude-haiku-5-5">一律 Claude Haiku 5.5（最快最便宜）</option></select><small id="nqpAutoTip">自動：AI 筆和簡單問題用 Haiku，一般問題用 Sonnet，看整頁解題、批改、證明推導、出題整理用 Opus。每次回答會短暫顯示用了哪個模型。</small>' +
+    '<label class="ck" id="nqpQuickL"><input type="checkbox" id="nqpQuick"> AI 筆、圈起來算這類快速工作改用 Haiku 5.5（更快、更省）</label>' +
     '<h3>平板中轉（語音家教出題／交作業、雲端硬碟備份）</h3><input id="nqpRs" type="password" autocomplete="off" placeholder="中轉密碼">' +
     '<small>用 Claude 給你的設定連結打開一次就會自動填好。</small><div class="row"><button type="button" id="nqpRsSave">儲存</button><button type="button" id="nqpRsTest">測試中轉</button></div><div class="st" id="nqpRst"></div>' +
     '<h3>寫字手感</h3><label class="ck"><input type="checkbox" id="nqpLow"> 低延遲筆跡（筆跡直接上螢幕；如果畫面閃爍就關掉）</label>' +
@@ -5165,6 +5189,7 @@ html.nq-inking #nqCTab{pointer-events:none}`;
   var $ = function (id) { return document.getElementById(id); };
   function fill() {
     $("nqpKey").value = C.key(); $("nqpModel").value = C.model(); $("nqpQuick").checked = C.quickModel() !== "same";
+    var au = C.model() === "auto"; $("nqpQuickL").style.display = au ? "none" : ""; $("nqpAutoTip").style.display = au ? "" : "none";
     $("nqpRs").value = C.relayS(); $("nqpLow").checked = C.lowLat();
     $("nqpKs").textContent = C.key() ? "已設定金鑰（" + C.key().slice(0, 10) + "…）" : "還沒設定金鑰：AI 功能暫時不能用。";
     $("nqpRst").textContent = C.relayS() ? "已設定中轉密碼。" : "還沒設定中轉密碼：家教出題和雲端硬碟備份暫時不能用。";
@@ -5172,7 +5197,7 @@ html.nq-inking #nqCTab{pointer-events:none}`;
   }
   function paintInstall() {
     var b = $("nqpInst"), s = $("nqpIs"); if (!b) return;
-    if (standalone()) { b.hidden = true; s.textContent = "已經是安裝好的 App。"; }
+    if (standalone() || window.NativeDL) { b.hidden = true; s.textContent = "已經是安裝好的 App。"; }
     else if (installEv) { b.hidden = false; s.textContent = "按上面的按鈕，App 會出現在主畫面。"; }
     else { b.hidden = true; s.textContent = "Chrome 右上角「⋮」→「加到主畫面」→「安裝」。"; }
   }
@@ -5185,7 +5210,7 @@ html.nq-inking #nqCTab{pointer-events:none}`;
     if (!had && k) setTimeout(function () { location.reload(); }, 900);
   };
   $("nqpDel").onclick = function () { LS.set("nqp:key", ""); fill(); setTimeout(function () { location.reload(); }, 600); };
-  $("nqpModel").onchange = function () { LS.set("nqp:model", this.value); };
+  $("nqpModel").onchange = function () { LS.set("nqp:model", this.value); fill(); };
   $("nqpQuick").onchange = function () { LS.set("nqp:quick", this.checked ? "claude-haiku-5-5" : "same"); };
   $("nqpLow").onchange = function () { LS.set("nqp:lowlat", this.checked ? "1" : "0"); toast("重新打開 App 後生效"); };
   $("nqpTest").onclick = function () {
