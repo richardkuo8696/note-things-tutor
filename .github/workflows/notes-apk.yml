@@ -1,7 +1,7 @@
 name: Note Things APK
 on:
   push:
-    paths: ["android/**", "notes/**", "index.html", "music/**", ".github/workflows/notes-apk.yml"]
+    paths: ["android/**", "notes/**", "index.html", "music/**", "vendor/**", ".github/workflows/notes-apk.yml"]
   workflow_dispatch:
 permissions:
   contents: write

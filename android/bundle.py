@@ -105,6 +105,11 @@ def main():
     for f in sorted(os.listdir(os.path.join(ROOT, 'music'))):
         if f.endswith('.mp3'):
             shutil.copy(os.path.join(ROOT, 'music', f), os.path.join(OUT, 'tutor', 'music', f))
+    # 動畫引擎的 3D（Three.js）：引擎從相對路徑 vendor/three.min.js 載入，沒包進來就只剩簡易投影
+    v = os.path.join(ROOT, 'vendor')
+    if not os.path.isfile(os.path.join(v, 'three.min.js')):
+        sys.exit('bundle.py: 找不到 vendor/three.min.js（學習模式的 3D 需要）')
+    shutil.copytree(v, os.path.join(OUT, 'tutor', 'vendor'))
     print('bundled: notes %d chars, tutor %d chars' % (len(n), len(t)))
 
 
