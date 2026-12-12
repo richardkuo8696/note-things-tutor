@@ -15,6 +15,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
@@ -27,6 +28,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 
@@ -40,24 +42,30 @@ import org.json.JSONObject;
 import androidx.webkit.WebViewAssetLoader;
 
 /**
- * Note Things 的 Android 外殼：兩個頁面各一個 WebView，網頁檔都包在 App 裡（assets），不靠任何網址。
+ * Note Things 的 Android 外殼：網頁檔都包在 App 裡（assets），不靠任何網址。
+ *  - 主畫面：assets/home（只有「學習模式」「筆記模式」兩個選擇）
  *  - 筆記：assets/notes（手寫筆記）
- *  - 學習：assets/tutor（語音家教＋Claude 代理人），第一次用到才建立
- * 三種畫面：notes（只有筆記）、tutor（只有學習）、split（並排：橫向左學習右筆記，直向上學習下筆記，分隔線可拖）。
+ *  - 學習：assets/tutor（語音家教＋Claude 代理人）
+ * 四種畫面：home、notes、tutor、split（並排：橫向左學習右筆記，直向上學習下筆記，中間的把手可拖）。
+ * 筆記與學習用到才建立；主畫面顯示後會先在背景準備上次用的那一邊，點進去不用等。
  * 網頁用 NativeMode.go(mode) 切換；NativeMode.post(json) 把訊息送到另一個頁面的 window.__ntMsg(obj)。
  */
 public class MainActivity extends Activity {
     static final String HOST = "appassets.androidplatform.net";
+    static final String HOME = "https://" + HOST + "/assets/home/index.html";
     static final String NOTES = "https://" + HOST + "/assets/notes/index.html";
     static final String TUTOR = "https://" + HOST + "/assets/tutor/index.html";
+    static final float[] SNAP = {1f / 3f, 0.5f, 2f / 3f};
     static final int PICK = 41, MIC = 42;
     WebViewAssetLoader loader;
-    LinearLayout root;
-    Grip grip;
-    WebView notes, tutor;
-    boolean notesReady, tutorReady;
+    FrameLayout root;
+    LinearLayout row;
+    View bar;
+    Handle handle;
+    WebView home, notes, tutor;
+    boolean notesReady, tutorReady, enterNotes, warmed;
     final ArrayList<String> toNotes = new ArrayList<>(), toTutor = new ArrayList<>();
-    String mode = "notes";
+    String mode = "home";
     float ratio = 0.5f; // 並排時「學習」佔的比例
     ValueCallback<Uri[]> pending;
     PermissionRequest micReq;
@@ -67,41 +75,70 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         WebView.setWebContentsDebuggingEnabled(false);
         loader = new WebViewAssetLoader.Builder().addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this)).build();
-        root = new LinearLayout(this);
-        root.setBackgroundColor(Color.BLACK);
-        grip = new Grip();
-        root.addView(grip);
+        int M = FrameLayout.LayoutParams.MATCH_PARENT;
+        root = new FrameLayout(this);
+        root.setBackgroundColor(Color.parseColor("#070A1C"));
+        row = new LinearLayout(this);
+        bar = new View(this);
+        bar.setBackgroundColor(Color.parseColor("#0B1030"));
+        row.addView(bar);
+        root.addView(row, new FrameLayout.LayoutParams(M, M));
+        handle = new Handle();
+        root.addView(handle);
+        home = make("home");
+        root.addView(home, new FrameLayout.LayoutParams(M, M));
+        home.loadUrl(HOME);
         setContentView(root);
-        ratio = Math.max(0.28f, Math.min(0.72f, prefs().getFloat("ratio", 0.5f)));
-        show(prefs().getString("mode", "notes"));
+        ratio = clampRatio(prefs().getFloat("ratio", 0.5f));
+        row.addOnLayoutChangeListener((v, l, t, r, bo, ol, ot, or, ob) -> placeHandle());
+        show("home");
     }
 
     SharedPreferences prefs() { return getSharedPreferences("notethings", MODE_PRIVATE); }
 
     int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
+    static float clampRatio(float r) { return Math.max(0.28f, Math.min(0.72f, r)); }
+
+    boolean land() { return getResources().getConfiguration().orientation != Configuration.ORIENTATION_PORTRAIT; }
+
     WebView ensure(boolean t) {
         if (t) {
-            if (tutor == null) { tutor = make("tutor"); root.addView(tutor, 0); tutor.setVisibility(View.GONE); tutor.loadUrl(TUTOR + tutorKey()); }
+            if (tutor == null) { tutor = make("tutor"); row.addView(tutor, 0); tutor.setVisibility(View.GONE); tutor.loadUrl(TUTOR + tutorKey()); }
             return tutor;
         }
-        if (notes == null) { notes = make("notes"); root.addView(notes); notes.setVisibility(View.GONE); notes.loadUrl(NOTES); }
+        if (notes == null) { notes = make("notes"); row.addView(notes); notes.setVisibility(View.GONE); notes.loadUrl(NOTES); }
         return notes;
+    }
+
+    /** 主畫面出來之後，在背景先準備上次用的那一邊（藏著），點進去就不用等載入。 */
+    void warm() {
+        if (warmed) return;
+        warmed = true;
+        root.postDelayed(() -> { if ("home".equals(mode)) ensure("tutor".equals(prefs().getString("last", "notes"))); }, 500);
     }
 
     /** 切換畫面：需要時才建立那一邊的 WebView，沒顯示的一邊只是藏起來（狀態都留著）。 */
     void show(String m) {
-        mode = "tutor".equals(m) ? "tutor" : "split".equals(m) ? "split" : "notes";
-        boolean t = !"notes".equals(mode), n = !"tutor".equals(mode);
+        String was = mode;
+        mode = "tutor".equals(m) ? "tutor" : "split".equals(m) ? "split" : "notes".equals(m) ? "notes" : "home";
+        boolean h = "home".equals(mode);
+        boolean t = "tutor".equals(mode) || "split".equals(mode), n = "notes".equals(mode) || "split".equals(mode);
         if (t) ensure(true);
         if (n) ensure(false);
+        home.setVisibility(h ? View.VISIBLE : View.GONE);
+        row.setVisibility(h ? View.INVISIBLE : View.VISIBLE);
         arrange();
-        (n ? notes : tutor).requestFocus();
-        getWindow().setStatusBarColor(Color.parseColor(t ? "#000000" : "#12346E"));
-        getWindow().setNavigationBarColor(Color.parseColor("tutor".equals(mode) ? "#000000" : "#FFFFFF"));
+        if (h) home.requestFocus(); else (n ? notes : tutor).requestFocus();
+        getWindow().setStatusBarColor(Color.parseColor(h ? "#070A1C" : t ? "#000000" : "#12346E"));
+        getWindow().setNavigationBarColor(Color.parseColor(h ? "#05060F" : "tutor".equals(mode) ? "#000000" : "#FFFFFF"));
         if (t) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        prefs().edit().putString("mode", mode).apply();
+        if (!h) prefs().edit().putString("last", "tutor".equals(mode) ? "tutor" : "notes").apply();
+        /* 從主畫面進筆記模式：先顯示檔案頁 */
+        if ("notes".equals(mode) && "home".equals(was)) {
+            if (notesReady) notes.evaluateJavascript("window.__ntEnter&&window.__ntEnter()", null); else enterNotes = true;
+        }
         tell(notes);
         tell(tutor);
     }
@@ -110,60 +147,114 @@ public class MainActivity extends Activity {
 
     /** 依目前模式排版。並排：橫向＝左學習右筆記，直向＝上學習下筆記。 */
     void arrange() {
-        boolean split = "split".equals(mode);
-        boolean land = getResources().getConfiguration().orientation != Configuration.ORIENTATION_PORTRAIT;
-        root.setOrientation(land ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        boolean split = "split".equals(mode), land = land();
+        row.setOrientation(land ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         int M = LinearLayout.LayoutParams.MATCH_PARENT;
+        boolean showT = "tutor".equals(mode) || split, showN = "notes".equals(mode) || split;
         if (tutor != null) {
-            tutor.setVisibility("notes".equals(mode) ? View.GONE : View.VISIBLE);
+            tutor.setVisibility(showT ? View.VISIBLE : View.GONE);
             tutor.setLayoutParams(split ? new LinearLayout.LayoutParams(land ? 0 : M, land ? M : 0, ratio) : new LinearLayout.LayoutParams(M, M));
         }
         if (notes != null) {
-            notes.setVisibility("tutor".equals(mode) ? View.GONE : View.VISIBLE);
+            notes.setVisibility(showN ? View.VISIBLE : View.GONE);
             notes.setLayoutParams(split ? new LinearLayout.LayoutParams(land ? 0 : M, land ? M : 0, 1f - ratio) : new LinearLayout.LayoutParams(M, M));
         }
-        grip.land = land;
-        grip.setTranslationX(0);
-        grip.setTranslationY(0);
-        grip.setVisibility(split ? View.VISIBLE : View.GONE);
-        grip.setLayoutParams(new LinearLayout.LayoutParams(land ? dp(14) : M, land ? M : dp(14)));
-        root.requestLayout();
+        bar.setVisibility(split ? View.VISIBLE : View.GONE);
+        bar.setLayoutParams(new LinearLayout.LayoutParams(land ? dp(6) : M, land ? M : dp(6)));
+        handle.setVisibility(split ? View.VISIBLE : View.GONE);
+        handle.land = land;
+        int T = dp(44);
+        handle.setLayoutParams(new FrameLayout.LayoutParams(land ? T : FrameLayout.LayoutParams.MATCH_PARENT, land ? FrameLayout.LayoutParams.MATCH_PARENT : T));
+        row.requestLayout();
+        row.post(this::placeHandle);
+    }
+
+    /** 把手（比分隔線寬很多的觸控區）對齊分隔線中央。 */
+    void placeHandle() {
+        if (handle == null || handle.drag || !"split".equals(mode)) return;
+        float T = dp(44);
+        if (land()) { handle.setX(bar.getLeft() + bar.getWidth() / 2f - T / 2f); handle.setY(0); }
+        else { handle.setY(bar.getTop() + bar.getHeight() / 2f - T / 2f); handle.setX(0); }
     }
 
     @Override
     public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); arrange(); }
 
-    /** 並排時中間的分隔線：拖曳調整比例（放手才重新排版，拖的時候不卡）；拖到邊緣＝收起那一邊。 */
-    class Grip extends View {
+    /**
+     * 並排時中間的把手。觸控區寬 44dp（手指、S Pen 都好抓），蓋在兩個頁面交界上。
+     * 拖的時候只移動把手和一條亮線（兩個頁面不跟著重排，所以不卡），放手才套用。
+     * 靠近 1/3、1/2、2/3 會吸附並震一下；拖到邊緣＝收起那一邊；點兩下回到一半。
+     */
+    class Handle extends View {
         boolean land = true, drag;
-        float start, off;
+        float down, start;
+        long lastTap;
+        int snapNow = -2;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        Grip() { super(MainActivity.this); setBackgroundColor(Color.parseColor("#0B1030")); setElevation(dp(8)); }
+        Handle() { super(MainActivity.this); setElevation(dp(10)); }
+
+        float total() { return land ? root.getWidth() : root.getHeight(); }
+
+        float center() { return (land ? getX() : getY()) + dp(44) / 2f; }
+
+        /** 目前位置對應的結果：-1 收起學習、3 收起筆記、0..2 吸附點、-2 自由位置 */
+        int zone(float r) {
+            if (r < 0.16f) return -1;
+            if (r > 0.84f) return 3;
+            for (int i = 0; i < SNAP.length; i++) if (Math.abs(r - SNAP[i]) < 0.035f) return i;
+            return -2;
+        }
 
         @Override
         protected void onDraw(Canvas c) {
-            p.setColor(drag ? Color.parseColor("#7FD8FF") : Color.parseColor("#5B6699"));
-            float w = getWidth(), h = getHeight(), t = dp(4), len = dp(44);
-            if (land) c.drawRoundRect((w - t) / 2, (h - len) / 2, (w + t) / 2, (h + len) / 2, t, t, p);
-            else c.drawRoundRect((w - len) / 2, (h - t) / 2, (w + len) / 2, (h + t) / 2, t, t, p);
+            float w = getWidth(), h = getHeight(), cx = w / 2, cy = h / 2;
+            if (drag) { // 整條亮線：放手後分隔線會在這裡
+                p.setColor(snapNow == -1 || snapNow == 3 ? Color.parseColor("#FF8FC7") : Color.parseColor("#7FD8FF"));
+                float t = dp(snapNow >= 0 ? 4 : 3);
+                if (land) c.drawRect(cx - t / 2, 0, cx + t / 2, h, p); else c.drawRect(0, cy - t / 2, w, cy + t / 2, p);
+            }
+            float kw = dp(drag ? 22 : 18), kh = dp(drag ? 72 : 60), r = dp(11);
+            p.setColor(Color.parseColor(drag ? "#1D2A66" : "#141A3A"));
+            if (land) c.drawRoundRect(cx - kw / 2, cy - kh / 2, cx + kw / 2, cy + kh / 2, r, r, p);
+            else c.drawRoundRect(cx - kh / 2, cy - kw / 2, cx + kh / 2, cy + kw / 2, r, r, p);
+            p.setColor(Color.parseColor(drag ? "#7FD8FF" : "#8E99CC"));
+            float gw = dp(4), gh = dp(28), gr = dp(2);
+            if (land) c.drawRoundRect(cx - gw / 2, cy - gh / 2, cx + gw / 2, cy + gh / 2, gr, gr, p);
+            else c.drawRoundRect(cx - gh / 2, cy - gw / 2, cx + gh / 2, cy + gw / 2, gr, gr, p);
         }
 
         @Override
         public boolean onTouchEvent(MotionEvent e) {
             float pos = land ? e.getRawX() : e.getRawY();
             switch (e.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN: drag = true; start = pos; off = 0; invalidate(); getParent().requestDisallowInterceptTouchEvent(true); return true;
-                case MotionEvent.ACTION_MOVE: off = pos - start; if (land) setTranslationX(off); else setTranslationY(off); return true;
+                case MotionEvent.ACTION_DOWN:
+                    drag = true; down = pos; start = land ? getX() : getY(); snapNow = zone(center() / Math.max(1f, total()));
+                    getParent().requestDisallowInterceptTouchEvent(true); invalidate();
+                    return true;
+                case MotionEvent.ACTION_MOVE: {
+                    float T = dp(44), v = Math.max(-T / 2f, Math.min(total() - T / 2f, start + pos - down));
+                    if (land) setX(v); else setY(v);
+                    int z = zone(center() / Math.max(1f, total()));
+                    if (z != snapNow) { snapNow = z; if (z != -2) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); }
+                    invalidate();
+                    return true;
+                }
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL: {
+                    boolean moved = Math.abs(pos - down) > dp(6);
+                    float r = center() / Math.max(1f, total());
                     drag = false; invalidate();
-                    float total = land ? root.getWidth() : root.getHeight();
-                    float r = total > 0 ? ratio + off / total : ratio;
-                    if (Math.abs(off) < dp(6)) { arrange(); return true; }
-                    if (r < 0.14f) show("notes");
-                    else if (r > 0.86f) show("tutor");
-                    else { ratio = Math.max(0.28f, Math.min(0.72f, r)); prefs().edit().putFloat("ratio", ratio).apply(); arrange(); }
+                    if (!moved) { // 點一下不動；點兩下回到一半
+                        long now = e.getEventTime();
+                        if (now - lastTap < 350) { ratio = 0.5f; prefs().edit().putFloat("ratio", ratio).apply(); arrange(); }
+                        lastTap = now; placeHandle();
+                        return true;
+                    }
+                    int z = zone(r);
+                    if (z == -1) show("notes");
+                    else if (z == 3) show("tutor");
+                    else { ratio = clampRatio(z >= 0 ? SNAP[z] : r); prefs().edit().putFloat("ratio", ratio).apply(); arrange(); }
                     return true;
                 }
             }
@@ -215,7 +306,7 @@ public class MainActivity extends Activity {
         s.setUserAgentString(s.getUserAgentString() + " NotesApp/1 NoteThings/2");
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.addJavascriptInterface(new Bridge(), "NativeDL");
-        web.addJavascriptInterface(new Mode("tutor".equals(who)), "NativeMode");
+        web.addJavascriptInterface(new Mode(who), "NativeMode");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
@@ -299,7 +390,7 @@ public class MainActivity extends Activity {
     int spenBtn = 0;
 
     void spen(MotionEvent ev, boolean touch) {
-        if (notes == null || "tutor".equals(mode) || ev.getPointerCount() < 1) return;
+        if (notes == null || "tutor".equals(mode) || "home".equals(mode) || ev.getPointerCount() < 1) return;
         int tt = ev.getToolType(0);
         if (tt != MotionEvent.TOOL_TYPE_STYLUS && tt != MotionEvent.TOOL_TYPE_ERASER) return;
         int b = ev.getButtonState() & (MotionEvent.BUTTON_STYLUS_PRIMARY | MotionEvent.BUTTON_STYLUS_SECONDARY | MotionEvent.BUTTON_SECONDARY);
@@ -319,14 +410,15 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if ("home".equals(mode)) { super.onBackPressed(); return; }
         WebView cur = "tutor".equals(mode) ? tutor : notes;
         if (!"split".equals(mode) && cur != null && cur.canGoBack()) cur.goBack();
-        else if (!"notes".equals(mode)) show("notes");
-        else super.onBackPressed();
+        else show("home");
     }
 
     @Override
     protected void onDestroy() {
+        if (home != null) home.destroy();
         if (notes != null) notes.destroy();
         if (tutor != null) tutor.destroy();
         super.onDestroy();
@@ -334,9 +426,9 @@ public class MainActivity extends Activity {
 
     /** 網頁用：切換畫面、兩個頁面互傳訊息。每個 WebView 各有一個（知道自己是哪一邊）。 */
     class Mode {
-        final boolean isTutor;
+        final String who;
 
-        Mode(boolean t) { isTutor = t; }
+        Mode(String w) { who = w; }
 
         @JavascriptInterface
         public void go(String m) { runOnUiThread(() -> show(m)); }
@@ -345,10 +437,18 @@ public class MainActivity extends Activity {
         public String current() { return mode; }
 
         @JavascriptInterface
-        public void post(String json) { runOnUiThread(() -> deliver(!isTutor, json)); }
+        public void post(String json) { if (!"home".equals(who)) runOnUiThread(() -> deliver(!"tutor".equals(who), json)); }
 
         @JavascriptInterface
-        public void ready(String who) { runOnUiThread(() -> { if (isTutor) tutorReady = true; else notesReady = true; flush(isTutor); }); }
+        public void ready(String w) {
+            runOnUiThread(() -> {
+                if ("home".equals(who)) { warm(); return; }
+                boolean t = "tutor".equals(who);
+                if (t) tutorReady = true; else notesReady = true;
+                flush(t);
+                if (!t && enterNotes) { enterNotes = false; notes.evaluateJavascript("window.__ntEnter&&window.__ntEnter()", null); }
+            });
+        }
 
         @JavascriptInterface
         public boolean hasTutor() { return tutor != null && tutorReady; }

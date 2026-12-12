@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Note Things</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#070a1c;color:#fff;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(22px,5vh,48px);padding:28px;
+ background:radial-gradient(120% 90% at 72% 18%,#1d2a66 0%,#0b1030 46%,#05060f 100%)}
+#sky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:.9}
+.brand{display:flex;align-items:center;gap:16px;position:relative;animation:up .6s cubic-bezier(.2,.9,.25,1) both}
+.brand svg{width:60px;height:60px;border-radius:17px;box-shadow:0 8px 28px rgba(0,0,0,.45)}
+.brand h1{margin:0;font-size:clamp(28px,4.2vw,40px);font-weight:700;letter-spacing:.01em}
+.brand p{margin:3px 0 0;font-size:14px;color:#aab3d9}
+.modes{display:flex;gap:clamp(16px,2.6vw,28px);width:min(920px,100%);position:relative}
+.card{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:14px;text-align:left;padding:clamp(22px,3vw,34px);border-radius:28px;border:1px solid rgba(255,255,255,.14);
+ background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.035));color:#fff;font:inherit;cursor:pointer;min-height:clamp(200px,34vh,290px);
+ transition:transform .22s cubic-bezier(.2,.9,.25,1),border-color .2s,background .2s;animation:up .7s cubic-bezier(.2,.9,.25,1) both}
+.card:nth-child(1){animation-delay:.08s}.card:nth-child(2){animation-delay:.16s}
+.card:active{transform:scale(.97);border-color:rgba(127,216,255,.7)}
+.card.go{transform:scale(1.03);border-color:#7fd8ff;background:linear-gradient(160deg,rgba(127,216,255,.22),rgba(255,255,255,.05))}
+.card .ic{width:64px;height:64px;border-radius:19px;display:flex;align-items:center;justify-content:center}
+.card.learn .ic{background:linear-gradient(135deg,#3b55e8,#8c6bff)}
+.card.note .ic{background:linear-gradient(135deg,#ffb340,#ff7a59)}
+.card h2{margin:auto 0 0;font-size:clamp(24px,3.2vw,32px);font-weight:700}
+.card p{margin:0;font-size:clamp(14px,1.5vw,16px);line-height:1.6;color:#c5cdf0}
+@keyframes up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@media (orientation:portrait){.modes{flex-direction:column;width:min(560px,100%)}.card{min-height:0;flex-direction:row;align-items:center;gap:18px}.card h2{margin:0}.card .tx{display:flex;flex-direction:column;gap:4px}}
+@media (prefers-reduced-motion:reduce){.brand,.card{animation:none}}
+</style>
+</head>
+<body>
+<svg id="sky" aria-hidden="true"></svg>
+<div class="brand">
+  <svg viewBox="18 18 72 72" aria-hidden="true"><defs><radialGradient id="g" cx=".7" cy=".35" r=".9"><stop offset="0" stop-color="#1d2a66"/><stop offset=".6" stop-color="#0b1030"/><stop offset="1" stop-color="#05060f"/></radialGradient></defs>
+    <rect x="18" y="18" width="72" height="72" fill="url(#g)"/>
+    <g transform="translate(54 54) scale(.92) translate(-54 -54)"><path d="M22,64 C25,42 39,38 39,52 C39,64 28,66 32,54 C36,43 47,44 56,52" fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round"/>
+    <path d="M56,52L66,40L78,46L72,62L56,52M78,46L86,34L66,40M72,62L84,62" fill="none" stroke="#7fd8ff" stroke-width="1.1" opacity=".8"/>
+    <circle cx="56" cy="52" r="3.4" fill="#fff"/><circle cx="66" cy="40" r="2.9" fill="#ffd866"/><circle cx="78" cy="46" r="2.9" fill="#7fd8ff"/><circle cx="72" cy="62" r="2.9" fill="#ff8fc7"/><circle cx="86" cy="34" r="2.9" fill="#b8a4ff"/><circle cx="84" cy="62" r="2.9" fill="#83e6b0"/></g></svg>
+  <div><h1>Note Things</h1><p>今天要做什麼？</p></div>
+</div>
+<div class="modes">
+  <button class="card learn" data-go="tutor" type="button">
+    <span class="ic"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4c.5 4.2 2.8 6.5 7 7-4.2.5-6.5 2.8-7 7-.5-4.2-2.8-6.5-7-7 4.2-.5 6.5-2.8 7-7z"/><path d="M19 3v4M21 5h-4"/></svg></span>
+    <span class="tx"><h2>學習模式</h2><p>跟 AI 老師對話，邊講邊畫給你看</p></span>
+  </button>
+  <button class="card note" data-go="notes" type="button">
+    <span class="ic"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span>
+    <span class="tx"><h2>筆記模式</h2><p>手寫筆記、出題練習</p></span>
+  </button>
+</div>
+<script>
+(function(){
+  /* 靜態星空：只畫一次，沒有持續動畫（主畫面不耗電） */
+  var sky=document.getElementById('sky'),W=innerWidth,H=innerHeight,s='',r=function(a){return Math.random()*a};
+  for(var i=0;i<70;i++)s+='<circle cx="'+r(W).toFixed(0)+'" cy="'+r(H).toFixed(0)+'" r="'+(0.4+r(1.1)).toFixed(2)+'" fill="#fff" opacity="'+(0.25+r(0.6)).toFixed(2)+'"/>';
+  sky.setAttribute('viewBox','0 0 '+W+' '+H);sky.innerHTML=s;
+  var busy=false;
+  document.querySelectorAll('.card').forEach(function(b){b.addEventListener('click',function(){
+    if(busy)return;busy=true;b.classList.add('go');
+    setTimeout(function(){try{window.NativeMode.go(b.dataset.go);}catch(e){}setTimeout(function(){busy=false;b.classList.remove('go');},600);},120);
+  });});
+  window.__ntMode=function(){};
+  try{window.NativeMode&&window.NativeMode.ready&&window.NativeMode.ready('home');}catch(e){}
+})();
+</script>
+</body>
+</html>

@@ -5,7 +5,7 @@
     if (a && !b) localStorage.setItem('ntut_claude_key', a); else if (b && !a) localStorage.setItem('nqp:key', b); } catch (e) {}
 
   /* 筆記庫標題列：「學習」「並排」 */
-  var IC_LEARN = '@@ICON_LEARN@@', IC_SPLIT = '@@ICON_SPLIT@@';
+  var IC_LEARN = '@@ICON_HOME@@', IC_SPLIT = '@@ICON_SPLIT@@';
   var mk = function (id, label, icon, title, mode) {
     var el = document.createElement('button'); el.id = id; el.type = 'button'; el.title = title; el.className = 'ntPill';
     el.innerHTML = icon + '<span>' + label + '</span>';
@@ -19,8 +19,8 @@
     if (box && box.parentElement === row) return;
     if (box) box.remove();
     box = document.createElement('div'); box.id = 'ntPills';
-    box.appendChild(mk('ntGoLearn', '學習', IC_LEARN, '切換到學習（語音家教）', function () { return 'tutor'; }));
-    box.appendChild(mk('ntGoSplit', '並排', IC_SPLIT, '一半教學、一半手寫', function () { return NT.mode() === 'split' ? 'notes' : 'split'; }));
+    box.appendChild(mk('ntGoLearn', '主畫面', IC_LEARN, '回到主畫面', function () { return 'home'; }));
+    box.appendChild(mk('ntGoSplit', '並排學習', IC_SPLIT, '一半教學、一半手寫', function () { return NT.mode() === 'split' ? 'notes' : 'split'; }));
     var h = row.firstElementChild;
     if (h && h.nextSibling) row.insertBefore(box, h.nextSibling); else row.appendChild(box);
     paint();
@@ -34,7 +34,7 @@
   /* 家教（或 Claude 代理人）送來一份題組／重點卡：建立一本新的練習筆記本，出題模式自動打開 */
   NT.on('quiz', function (q) {
     if (!window.__ntIngest) throw new Error('筆記還沒載入完成，請再試一次');
-    return window.__ntIngest(q);
+    return window.__ntIngest(q).then(function (r) { try { window.__ntFiles && window.__ntFiles.hide(); } catch (e) {} return r; });
   });
   /* 目前有哪些筆記本（只回標題等基本資料，不含內容） */
   NT.on('files', function () {

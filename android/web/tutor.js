@@ -4,7 +4,7 @@
   try { var a = localStorage.getItem('nqp:key'), b = localStorage.getItem('ntut_claude_key');
     if (a && !b) localStorage.setItem('ntut_claude_key', a); else if (b && !a) localStorage.setItem('nqp:key', b); } catch (e) {}
 
-  var IC = { notes: '@@ICON_NOTES@@', split: '@@ICON_SPLIT@@', agent: '@@ICON_AGENT@@' };
+  var IC = { home: '@@ICON_HOME@@', notes: '@@ICON_NOTES@@', split: '@@ICON_SPLIT@@', agent: '@@ICON_AGENT@@' };
   var btn = function (id, icon, label, fn) {
     var el = document.createElement('button'); el.id = id; el.type = 'button'; el.title = label;
     el.innerHTML = '<span class="ic">' + icon + '</span><span class="nm">' + label + '</span>';
@@ -14,7 +14,7 @@
   var place = function () {
     var rail = document.getElementById('rail'); if (!rail || document.getElementById('ntGoNotes')) return;
     var first = rail.firstChild;
-    rail.insertBefore(btn('ntGoNotes', IC.notes, '筆記', function () { NT.go('notes'); }), first);
+    rail.insertBefore(btn('ntGoNotes', IC.home, '主畫面', function () { NT.go('home'); }), first);
     rail.insertBefore(btn('ntGoSplit', IC.split, '並排手寫', function () { NT.go(NT.mode() === 'split' ? 'tutor' : 'split'); }), first);
     rail.insertBefore(btn('ntAgentBtn', IC.agent, '交辦 Claude', function () { window.NTAgent && NTAgent.openPanel(); }), first);
     paint();

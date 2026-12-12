@@ -26,6 +26,7 @@ def SVG(body, size=18, sw='1.9'):
 ICONS = {
     '@@ICON_LEARN@@': SVG('<path d="M3 15c1-5 4-6 4-3s-3 3-2 0 4-2 6 0"/><path d="M11 12l4-4 4 2-2 5M15 8l5-3"/><circle cx="11" cy="12" r="1.3" fill="currentColor"/><circle cx="15" cy="8" r="1.3" fill="currentColor"/><circle cx="19" cy="10" r="1.3" fill="currentColor"/><circle cx="17" cy="15" r="1.3" fill="currentColor"/><circle cx="20" cy="5" r="1.3" fill="currentColor"/>', 16, '2'),
     '@@ICON_NOTES@@': SVG('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>', 20, '1.8'),
+    '@@ICON_HOME@@': SVG('<path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/>', 18, '2'),
     '@@ICON_SPLIT@@': SVG('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 4v16"/>', 18, '1.9'),
     '@@ICON_AGENT@@': SVG('<path d="M11 4c.5 4.2 2.8 6.5 7 7-4.2.5-6.5 2.8-7 7-.5-4.2-2.8-6.5-7-7 4.2-.5 6.5-2.8 7-7z"/><path d="M19 3v4M21 5h-4"/>', 20, '1.7'),
 }
@@ -52,7 +53,8 @@ def build_notes():
     # 2) 紙飛機：學習那邊開著就直接送過去
     n = rep(n, 'const jb = await new Promise((r) => c2.toBlob(r, "image/jpeg", 0.8)); const mcp =',
             'if (window.__ntDirect && await window.__ntDirect(c2, i + 1)) { toast("已傳給家教批改"); return; } const jb = await new Promise((r) => c2.toBlob(r, "image/jpeg", 0.8)); const mcp =', 'notes 紙飛機')
-    tail = '<style id="ntCss">\n' + web('notes.css') + '</style>\n<script>\n' + web('rpc.js') + '\n</script>\n<script>\n' + icons(web('notes.js')) + '\n</script>\n'
+    tail = ('<style id="ntCss">\n' + web('notes.css') + web('files.css') + '</style>\n<script>\n' + web('rpc.js') + '\n</script>\n<script>\n' + icons(web('notes.js'))
+            + '\n</script>\n<script>\n' + icons(web('files.js')) + '\n</script>\n')
     n = rep(n, '</body>\n</html>', tail + '</body>\n</html>', 'notes </body>')
     return n
 
@@ -98,6 +100,8 @@ def main():
     for f in ('icon-192.png', 'icon-512.png'):
         shutil.copy(os.path.join(ROOT, 'notes', f), os.path.join(OUT, 'notes', f))
         shutil.copy(os.path.join(ROOT, f), os.path.join(OUT, 'tutor', f))
+    os.makedirs(os.path.join(OUT, 'home'))
+    shutil.copy(os.path.join(WEB, 'home', 'index.html'), os.path.join(OUT, 'home', 'index.html'))
     for f in sorted(os.listdir(os.path.join(ROOT, 'music'))):
         if f.endswith('.mp3'):
             shutil.copy(os.path.join(ROOT, 'music', f), os.path.join(OUT, 'tutor', 'music', f))
