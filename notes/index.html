@@ -5177,7 +5177,7 @@ html.nq-inking #nqCTab{pointer-events:none}`;
     if (!q || !Array.isArray(q.items)) return q;
     for (var i = 0; i < q.items.length; i++) {
       var it = q.items[i]; if (!it || typeof it !== "object") continue;
-      if (typeof it.fig === "string" && it.fig) { it.fig = cleanSvg(it.fig); }
+      if (typeof it.fig === "string" && it.fig) { it.fig = cleanSvg(it.fig).replace(/^<svg\b/, '<svg data-nqimg="1"'); if (it.fig) it.big = 1; }
       if (typeof it.afig === "string" && it.afig) { it.afig = cleanSvg(it.afig); }
       if (it.img) { var f = await one(it.img); if (f) { it.fig = f; it.big = 1; } delete it.img; }
       if (it.aimg) { var g = await one(it.aimg); if (g) it.afig = g; delete it.aimg; }
