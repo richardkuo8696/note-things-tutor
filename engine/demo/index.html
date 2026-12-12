@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kinema 動畫引擎展示</title>
+<style>
+  /* 這裡的主題變數跟主程式同名（--bg --c-blue …）；引擎用 theme:'auto' 直接讀，不用另外設定 */
+  body[data-theme=deep]{--bg:#05070b;--pane:#10131a;--line:rgba(255,255,255,.1);--c-ink:#f3f5f9;--c-blue:#58C4DD;--c-yellow:#F7D96F;--c-green:#83C167;--c-red:#FC6255;--c-teal:#5CD0B3;--c-gold:#F0AC5F;--c-purple:#9A72AC;--c-grey:#8e96a6}
+  body[data-theme=paper]{--bg:#fbfbf8;--pane:#fff;--line:#e3e2dc;--c-ink:#17181b;--c-blue:#1f6fb2;--c-yellow:#d9531c;--c-green:#2e8b3e;--c-red:#c8372d;--c-teal:#138a7a;--c-gold:#b86b12;--c-purple:#7a4fa0;--c-grey:#80838a}
+  body[data-theme=blueprint]{--bg:#0f3a68;--pane:#123f70;--line:rgba(255,255,255,.25);--c-ink:#fff;--c-blue:#9fe3ff;--c-yellow:#ffd447;--c-green:#a6ec8f;--c-red:#ff8f7f;--c-teal:#6fe8cf;--c-gold:#ffbf6b;--c-purple:#d6b8ff;--c-grey:#a9c0da}
+  body[data-theme=soft]{--bg:#efecf7;--pane:#fff;--line:#ddd7ee;--c-ink:#251f3d;--c-blue:#3d63e8;--c-yellow:#e0457f;--c-green:#1f9d63;--c-red:#d6334a;--c-teal:#0f8f88;--c-gold:#c8730d;--c-purple:#7a52ff;--c-grey:#8a84a8}
+  /* 引擎沒看過的新主題：只給變數，引擎照樣能用（測試「主題由變數驅動」） */
+  body[data-theme=forest]{--bg:#0e1f17;--pane:#14291f;--line:rgba(255,255,255,.14);--c-ink:#eef6ee;--c-blue:#7fd6c2;--c-yellow:#ffd98a;--c-green:#9be28a;--c-red:#ff9d8a;--c-teal:#6fe0d0;--c-gold:#f3b765;--c-purple:#c9b3ff;--c-grey:#93a89c}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--c-ink);font:14px/1.5 'Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif;display:grid;grid-template-columns:230px 1fr;grid-template-rows:auto 1fr auto;transition:background .4s,color .4s}
+  header{grid-column:1/3;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line)}
+  header b{margin-right:8px}
+  button,select{font:inherit;color:inherit;background:var(--pane);border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer}
+  button.on{border-color:var(--c-blue);color:var(--c-blue)}
+  nav{overflow:auto;border-right:1px solid var(--line);padding:8px}
+  nav h4{margin:10px 6px 4px;font-size:12px;color:var(--c-grey);font-weight:400}
+  nav button{display:block;width:100%;text-align:left;margin:3px 0;border-color:transparent;background:transparent}
+  #stage{position:relative;min-height:0;min-width:0}
+  #s{position:absolute;inset:0}
+  footer{grid-column:1/3;border-top:1px solid var(--line);padding:8px 12px;display:grid;grid-template-columns:1fr 1fr;gap:12px;max-height:38vh}
+  #bar{display:flex;gap:8px;align-items:center;grid-column:1/3}
+  #bar input{flex:1}
+  #stat,#val{font:12px/1.5 ui-monospace,Consolas,monospace;color:var(--c-grey);white-space:pre-wrap;overflow:auto;max-height:22vh}
+  textarea{width:100%;height:22vh;font:12px/1.4 ui-monospace,Consolas,monospace;background:var(--pane);color:var(--c-ink);border:1px solid var(--line);border-radius:8px;padding:8px;resize:none}
+  @media (max-width:760px){body{grid-template-columns:1fr}nav{display:flex;overflow:auto;border-right:0;border-bottom:1px solid var(--line)}nav h4{display:none}nav button{white-space:nowrap;width:auto}header,footer{grid-column:1}footer{grid-template-columns:1fr}#bar{grid-column:1}}
+  @media print{header,nav,footer{display:none}body{display:block}#stage{height:60vh}}
+</style>
+</head>
+<body data-theme="deep">
+<header>
+  <b>Kinema 展示</b>
+  <span id="themes"></span>
+  <select id="q" title="畫質"><option value="auto">畫質：自動</option><option value="high">high</option><option value="mid">mid</option><option value="low">low（省電）</option><option value="static">static（投影片）</option></select>
+  <button id="play">⏯ 播放／暫停</button><button id="re">↺ 重播</button><button id="nx">⏭ 下一步</button>
+</header>
+<nav id="list"></nav>
+<div id="stage"><div id="s"></div></div>
+<footer>
+  <div id="bar"><input id="scrub" type="range" min="0" max="1000" value="0"><span id="stat"></span></div>
+  <div><textarea id="json" spellcheck="false"></textarea><button id="apply" style="margin-top:6px">套用上面的 JSON</button></div>
+  <div id="val"></div>
+</footer>
+<script src="../dist/kinema.js"></script>
+<script src="../examples/examples.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id); let p = null, cur = null;
+  const THEMES = { deep: '深空', paper: '方格紙', blueprint: '藍圖', soft: '柔光', forest: '森林（新主題）' };
+  Object.keys(THEMES).forEach(k => { const b = document.createElement('button'); b.textContent = THEMES[k]; b.dataset.k = k; b.onclick = () => { document.body.dataset.theme = k; mark(); }; $('themes').appendChild(b); });
+  const mark = () => document.querySelectorAll('#themes button').forEach(b => b.classList.toggle('on', b.dataset.k === document.body.dataset.theme));
+  function load(spec) {
+    if (p) p.destroy();
+    const v = Kinema.validate(spec);
+    $('val').textContent = (v.ok ? '✓ validate 通過' : '✗ validate 有錯') + (v.duration ? '（' + v.duration + ' 秒）' : '') + '\n' + v.errors.map(e => '錯誤：' + e).concat(v.warnings.map(e => '提醒：' + e)).join('\n');
+    p = Kinema.play('#s', spec, { quality: $('q').value, onStep: () => { } });   /* theme 預設 'auto'：讀 body 上的變數，切主題會自動重畫 */
+    window.player = p;
+  }
+  function pick(ex) { cur = ex; $('json').value = JSON.stringify(ex.spec, null, 1); load(ex.spec); document.querySelectorAll('#list button').forEach(b => b.classList.toggle('on', b.dataset.id === ex.id)); }
+  const groups = {}; KinemaExamples.forEach(ex => (groups[ex.subject] = groups[ex.subject] || []).push(ex));
+  Object.keys(groups).forEach(s => { const h = document.createElement('h4'); h.textContent = Kinema.subjects[s] || s; $('list').appendChild(h); groups[s].forEach(ex => { const b = document.createElement('button'); b.textContent = ex.name; b.dataset.id = ex.id; b.onclick = () => pick(ex); $('list').appendChild(b); }); });
+  $('play').onclick = () => (p.playing ? p.pause() : p.play());
+  $('re').onclick = () => p.replay();
+  $('nx').onclick = () => p.next();
+  $('q').onchange = () => p.setQuality($('q').value);
+  $('scrub').oninput = () => { p.pause(); p.seek($('scrub').value / 1000 * p.duration); };
+  $('apply').onclick = () => { try { load(JSON.parse($('json').value)); } catch (e) { $('val').textContent = 'JSON 格式錯誤：' + e.message; } };
+  setInterval(() => { if (!p) return; const s = p.stats(); if (p.playing) $('scrub').value = p.t / p.duration * 1000; $('stat').textContent = `畫質 ${s.tier}｜${s.fps} fps｜每格 ${s.drawMs} ms｜${(s.pixels / 1e6).toFixed(2)}M 像素｜略過 ${s.skipped} 格｜降級 ${s.downgrades} 次`; }, 300);
+  mark(); pick(KinemaExamples.find(e => e.id === (location.hash.slice(1) || 'collision')) || KinemaExamples[0]);
+})();
+</script>
+</body>
+</html>
