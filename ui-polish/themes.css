@@ -1,0 +1,103 @@
+/* ===== UI themes pack (ui-polish/themes.css) — 六個新增主題。每個主題一段：①基本色（主程式用）②字的節奏 ③個性變數（面板/控制項，見 DESIGN.md）④語音鍵。註冊資料在 themes.json ===== */
+#themes{max-height:calc(100vh - 96px);overflow:auto;bottom:max(24px,calc(50% - 215px))}
+#themes button{min-height:38px}
+
+/* ---------- 黑板 chalk：墨綠黑板、粉筆線、彩色粉筆音條 ---------- */
+body[data-theme=chalk]{--bg:#1e3a33;--grid:radial-gradient(ellipse 80% 60% at 30% 20%,rgba(255,255,255,.045),transparent 70%),radial-gradient(ellipse 70% 60% at 80% 85%,rgba(255,255,255,.035),transparent 70%),radial-gradient(ellipse 130% 105% at 50% 45%,transparent 50%,rgba(0,0,0,.28));
+ --ink:#f2efe6;--mut:#a9bbb0;--glow:255,232,150;--aiglow:255,176,160;--font:'LXGW WenKai TC','Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif;--pane:#24453d;--line:rgba(242,239,230,.22);--sel:rgba(242,239,230,.12);--railbg:rgba(242,239,230,.06);
+ --c-ink:#f2efe6;--c-blue:#9fd4f0;--c-yellow:#ffe680;--c-green:#b4e3a0;--c-red:#ff9d8f;--c-teal:#8fe0cf;--c-gold:#ffc98a;--c-purple:#d3b6f5;--c-grey:#a9bbb0;--c-soft:rgba(242,239,230,.16);
+ --tw:500;--gw:400;--trk:.03em;--gtrk:.08em;--uitrk:.04em;--ui:var(--font);
+ --surf:rgba(36,69,61,.96);--surf-blur:none;--surf-bd:1.5px solid rgba(242,239,230,.72);--surf-r:10px;--surf-sh:0 16px 36px rgba(0,0,0,.32);
+ --ctl-r:8px;--ctl-bd:1.5px solid rgba(242,239,230,.42);--ctl-bg:rgba(242,239,230,.03);--ctl-bg-h:rgba(242,239,230,.12);--pill-r:8px;--pill-sh:0 8px 20px rgba(0,0,0,.28);--accent:#ffe680;--accent-soft:rgba(255,230,128,.16);--on-accent:#1e3a33;--focus:0 0 0 3px rgba(255,230,128,.3)}
+body[data-theme=chalk] #vbtn{background:#24453d;border:2px solid #f2efe6;border-radius:18px;box-shadow:0 10px 26px rgba(0,0,0,.3)}
+body[data-theme=chalk] #vbtn::before{inset:-6px;border-radius:23px;border:1.5px dashed rgba(242,239,230,.4);z-index:0}
+body[data-theme=chalk].live #vbtn::before{border-color:rgba(255,230,128,.75)}
+body[data-theme=chalk] #vbtn svg{stroke:#f2efe6}
+body[data-theme=chalk] #vbtn .bar{background:#f2efe6}
+body[data-theme=chalk] #vbtn .bar:nth-of-type(3n){background:#ffe680}body[data-theme=chalk] #vbtn .bar:nth-of-type(3n+1){background:#9fd4f0}body[data-theme=chalk] #vbtn .bar:nth-of-type(4n){background:#ff9d8f}
+body[data-theme=chalk].ai #vbtn{border-color:#ffe680}body[data-theme=chalk].ai #vbtn svg{stroke:#ffe680}
+body[data-theme=chalk] #chips button{border-style:dashed}body[data-theme=chalk] #chips button:hover{border-style:solid}
+
+/* ---------- 水墨 ink：宣紙、墨線、朱紅印章語音鍵 ---------- */
+body[data-theme=ink]{--bg:#f4efe4;--grid:radial-gradient(ellipse 60% 45% at 85% 12%,rgba(60,50,35,.07),transparent 70%),radial-gradient(ellipse 70% 50% at 8% 95%,rgba(60,50,35,.08),transparent 70%),radial-gradient(ellipse 130% 105% at 50% 45%,transparent 55%,rgba(120,95,55,.1));
+ --ink:#1c1a17;--mut:#7a7266;--glow:190,48,40;--aiglow:47,93,138;--font:'Noto Serif TC','PMingLiU','Songti TC','Noto Sans TC',serif;--pane:#fbf8f1;--line:#d9d1c0;--sel:rgba(28,26,23,.07);--railbg:rgba(28,26,23,.04);
+ --c-ink:#1c1a17;--c-blue:#2f5d8a;--c-yellow:#be3028;--c-green:#4a7c59;--c-red:#8e2a3a;--c-teal:#2e7d74;--c-gold:#a8752a;--c-purple:#6b4c8a;--c-grey:#8a8378;--c-soft:rgba(28,26,23,.1);
+ --tw:600;--gw:500;--trk:.06em;--gtrk:.14em;--uitrk:.05em;--ui:var(--font);
+ --surf:#fbf8f1;--surf-blur:none;--surf-bd:1px solid rgba(28,26,23,.7);--surf-r:2px;--surf-sh:0 0 0 4px #fbf8f1,0 0 0 5px rgba(28,26,23,.3),0 20px 44px rgba(70,50,20,.16);
+ --ctl-r:2px;--ctl-bd:1px solid rgba(28,26,23,.45);--ctl-bg:transparent;--ctl-bg-h:rgba(28,26,23,.06);--pill-r:2px;--pill-sh:0 0 0 3px #fbf8f1,0 0 0 4px rgba(28,26,23,.28);--accent:#be3028;--accent-soft:rgba(190,48,40,.12);--on-accent:#fff;--focus:0 0 0 3px rgba(190,48,40,.2)}
+body[data-theme=ink] #vbtn{background:#be3028;border:0;border-radius:12px;box-shadow:inset 0 0 0 3px #be3028,inset 0 0 0 4.5px rgba(255,255,255,.8),0 10px 24px rgba(190,48,40,.28)}
+body[data-theme=ink] #vbtn:hover{box-shadow:inset 0 0 0 3px #be3028,inset 0 0 0 4.5px rgba(255,255,255,.8),0 14px 30px rgba(190,48,40,.38)}
+body[data-theme=ink] #vbtn svg{stroke:#fff}
+body[data-theme=ink] #vbtn .bar{background:#fff}
+body[data-theme=ink].ai #vbtn{background:#1c1a17;box-shadow:inset 0 0 0 3px #1c1a17,inset 0 0 0 4.5px rgba(255,255,255,.7),0 10px 24px rgba(28,26,23,.3)}
+body[data-theme=ink] #chips button{border-color:transparent;border-bottom:1px solid rgba(28,26,23,.35);border-radius:0;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+body[data-theme=ink] #chips button:hover{border-color:transparent;border-bottom-color:#be3028;background:transparent;color:#be3028}
+body[data-theme=ink] #rail:is(:hover,:focus-within,.peek){background:var(--surf);border:var(--surf-bd);border-radius:4px;box-shadow:0 18px 40px rgba(70,50,20,.16)}
+
+/* ---------- 極光 aurora：深夜天空、流動的綠紫極光、漸層發光語音鍵 ---------- */
+body[data-theme=aurora]{--bg:#07111a;--grid:radial-gradient(ellipse 80% 50% at 18% -5%,rgba(60,220,170,.2),transparent 70%),radial-gradient(ellipse 70% 50% at 88% 5%,rgba(120,90,255,.2),transparent 70%),radial-gradient(ellipse 90% 55% at 50% 112%,rgba(40,160,220,.16),transparent 70%);
+ --ink:#eafff8;--mut:#8fb0aa;--glow:94,234,190;--aiglow:176,146,255;--font:'Noto Sans TC','Microsoft JhengHei','PingFang TC','Heiti TC',sans-serif;--pane:#0d1c26;--line:rgba(255,255,255,.1);--sel:rgba(94,234,190,.12);--railbg:rgba(255,255,255,.04);
+ --c-ink:#eafff8;--c-blue:#6cc8ff;--c-yellow:#f4e26a;--c-green:#6ee7a8;--c-red:#ff7f8a;--c-teal:#5eeabe;--c-gold:#ffb86b;--c-purple:#b79cff;--c-grey:#8fb0aa;--c-soft:rgba(255,255,255,.13);
+ --tw:500;--gw:300;--trk:.04em;--gtrk:.12em;--uitrk:.05em;--ui:var(--font);
+ --surf:rgba(13,28,38,.72);--surf-blur:blur(24px) saturate(1.5);--surf-bd:1px solid rgba(255,255,255,.1);--surf-r:22px;--surf-sh:0 24px 60px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08);
+ --ctl-r:14px;--ctl-bd:1px solid rgba(255,255,255,.13);--ctl-bg:rgba(255,255,255,.04);--ctl-bg-h:rgba(94,234,190,.12);--pill-r:999px;--pill-sh:0 10px 30px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.07);--accent:#5eeabe;--accent-soft:rgba(94,234,190,.16);--on-accent:#04221a;--focus:0 0 0 4px rgba(94,234,190,.22)}
+body[data-theme=aurora] #vbtn{border:0;background:linear-gradient(120deg,#3ee6a8,#39c5f0,#8f7bff,#3ee6a8) 0 0/300% 100%;animation:vFlow 10s linear infinite;box-shadow:0 12px 34px -6px rgba(62,230,168,.45),inset 0 1px 0 rgba(255,255,255,.45)}
+body[data-theme=aurora].live #vbtn{animation-duration:4s;box-shadow:0 14px 44px -4px rgba(62,230,168,.6),inset 0 1px 0 rgba(255,255,255,.5)}
+body[data-theme=aurora].ai #vbtn{background-image:linear-gradient(120deg,#8f7bff,#d27bff,#5aa8ff,#8f7bff);box-shadow:0 14px 44px -4px rgba(143,123,255,.6),inset 0 1px 0 rgba(255,255,255,.5)}
+body[data-theme=aurora] #vbtn svg{stroke:#04121a}
+body[data-theme=aurora] #vbtn .bar{background:#04121a}
+
+/* ---------- 終端機 terminal：黑底磷光綠、掃描線、直角、取景框語音鍵 ---------- */
+body[data-theme=terminal]{--bg:#050805;--grid:repeating-linear-gradient(rgba(80,255,120,.04) 0 1px,transparent 1px 3px),radial-gradient(ellipse 120% 100% at 50% 45%,rgba(80,255,120,.05),transparent 70%);
+ --ink:#b8ffc4;--mut:#5f9a6a;--glow:80,255,120;--aiglow:255,190,60;--font:'IBM Plex Mono','Noto Sans TC','Microsoft JhengHei','PingFang TC',monospace;--pane:#0a120b;--line:rgba(80,255,120,.3);--sel:rgba(80,255,120,.12);--railbg:rgba(80,255,120,.05);
+ --c-ink:#b8ffc4;--c-blue:#6fd3ff;--c-yellow:#ffd24a;--c-green:#50ff78;--c-red:#ff6b5e;--c-teal:#4dffd2;--c-gold:#ffb347;--c-purple:#c79bff;--c-grey:#5f9a6a;--c-soft:rgba(80,255,120,.14);
+ --tw:500;--gw:400;--trk:.01em;--gtrk:.04em;--uitrk:.02em;--ui:var(--font);
+ --surf:rgba(8,16,9,.96);--surf-blur:none;--surf-bd:1px solid rgba(80,255,120,.7);--surf-r:0px;--surf-sh:0 0 0 1px rgba(80,255,120,.12),0 0 28px rgba(80,255,120,.16);
+ --ctl-r:0px;--ctl-bd:1px solid rgba(80,255,120,.5);--ctl-bg:rgba(80,255,120,.03);--ctl-bg-h:rgba(80,255,120,.14);--pill-r:0px;--pill-sh:0 0 16px rgba(80,255,120,.16);--accent:#50ff78;--accent-soft:rgba(80,255,120,.16);--on-accent:#031006;--press:translateY(1px);--focus:0 0 0 2px #050805,0 0 0 3px #50ff78}
+body[data-theme=terminal] #vbtn{background:#050805;border:1px solid #50ff78;border-radius:0;box-shadow:0 0 18px rgba(80,255,120,.25),inset 0 0 18px rgba(80,255,120,.08)}
+body[data-theme=terminal] #vbtn::before{inset:-7px;border-radius:0;z-index:0;--k:rgba(80,255,120,.85);
+ background:linear-gradient(var(--k),var(--k)) 0 0/12px 1px no-repeat,linear-gradient(var(--k),var(--k)) 0 0/1px 12px no-repeat,linear-gradient(var(--k),var(--k)) 100% 0/12px 1px no-repeat,linear-gradient(var(--k),var(--k)) 100% 0/1px 12px no-repeat,linear-gradient(var(--k),var(--k)) 0 100%/12px 1px no-repeat,linear-gradient(var(--k),var(--k)) 0 100%/1px 12px no-repeat,linear-gradient(var(--k),var(--k)) 100% 100%/12px 1px no-repeat,linear-gradient(var(--k),var(--k)) 100% 100%/1px 12px no-repeat}
+body[data-theme=terminal].live #vbtn::before{animation:vBlink 1.1s steps(2,jump-none) infinite}
+@keyframes vBlink{from{opacity:1}to{opacity:.35}}
+body[data-theme=terminal] #vbtn svg{stroke:#50ff78;filter:drop-shadow(0 0 4px rgba(80,255,120,.7))}
+body[data-theme=terminal] #vbtn .bar{background:#50ff78;border-radius:0;box-shadow:0 0 6px rgba(80,255,120,.6)}
+body[data-theme=terminal].ai #vbtn{border-color:#ffbe3c;box-shadow:0 0 18px rgba(255,190,60,.25),inset 0 0 18px rgba(255,190,60,.08)}
+body[data-theme=terminal].ai #vbtn::before{--k:rgba(255,190,60,.85)}
+body[data-theme=terminal].ai #vbtn svg{stroke:#ffbe3c;filter:drop-shadow(0 0 4px rgba(255,190,60,.7))}
+body[data-theme=terminal].ai #vbtn .bar{background:#ffbe3c;box-shadow:0 0 6px rgba(255,190,60,.6)}
+body[data-theme=terminal] #chips button{border-radius:0}
+body[data-theme=terminal] #rail,body[data-theme=terminal] #rail button{border-radius:0}
+body[data-theme=terminal] #rail:is(:hover,:focus-within,.peek){background:var(--surf);border:var(--surf-bd);box-shadow:var(--surf-sh)}
+
+/* ---------- 暖陽 latte：奶茶色護眼、圓潤、立體陶土色語音鍵 ---------- */
+body[data-theme=latte]{--bg:#f6eee3;--grid:radial-gradient(circle,rgba(120,80,40,.08) 1px,transparent 1.4px) 0 0/28px 28px,radial-gradient(ellipse 70% 55% at 85% 0%,rgba(240,170,90,.16),transparent 70%);
+ --ink:#3b2a20;--mut:#8c7566;--glow:224,122,60;--aiglow:176,84,112;--font:'Noto Sans TC','Microsoft JhengHei','PingFang TC','Heiti TC',sans-serif;--pane:#fffaf3;--line:#e6d8c6;--sel:rgba(224,122,60,.12);--railbg:rgba(59,42,32,.05);
+ --c-ink:#3b2a20;--c-blue:#2f6fa8;--c-yellow:#d2622a;--c-green:#4d8b4a;--c-red:#c44536;--c-teal:#2a8a80;--c-gold:#b9770e;--c-purple:#7d5ba6;--c-grey:#9a8677;--c-soft:rgba(59,42,32,.1);
+ --tw:500;--gw:500;--trk:.03em;--gtrk:.07em;--uitrk:.04em;--ui:var(--font);
+ --surf:#fffaf3;--surf-blur:none;--surf-bd:1px solid #eadcca;--surf-r:20px;--surf-sh:0 16px 36px rgba(120,70,30,.15),inset 0 1px 0 rgba(255,255,255,.9);
+ --ctl-r:12px;--ctl-bd:1px solid #e0cfba;--ctl-bg:rgba(224,122,60,.04);--ctl-bg-h:rgba(224,122,60,.12);--pill-r:999px;--pill-sh:0 8px 20px rgba(120,70,30,.14);--accent:#d2622a;--accent-soft:rgba(210,98,42,.14);--on-accent:#fff;--focus:0 0 0 4px rgba(210,98,42,.2)}
+body[data-theme=latte] #vbtn{border:0;background:linear-gradient(180deg,#e88f5a,#d2622a);box-shadow:0 5px 0 #a94a1c,0 16px 26px rgba(169,74,28,.28),inset 0 1px 0 rgba(255,255,255,.35)}
+body[data-theme=latte] #vbtn:hover{transform:translateY(-2px);box-shadow:0 7px 0 #a94a1c,0 20px 30px rgba(169,74,28,.3),inset 0 1px 0 rgba(255,255,255,.35)}
+body[data-theme=latte] #vbtn:active{transform:translateY(4px);box-shadow:0 1px 0 #a94a1c,0 6px 12px rgba(169,74,28,.25),inset 0 1px 0 rgba(255,255,255,.35)}
+body[data-theme=latte] #vbtn svg{stroke:#fff}
+body[data-theme=latte] #vbtn .bar{background:#fff7ee}
+body[data-theme=latte].ai #vbtn{background:linear-gradient(180deg,#c9708a,#b05470);box-shadow:0 5px 0 #863a52,0 16px 26px rgba(134,58,82,.28),inset 0 1px 0 rgba(255,255,255,.35)}
+body[data-theme=latte] #rail:is(:hover,:focus-within,.peek){background:var(--surf);box-shadow:var(--surf-sh);border:var(--surf-bd)}
+
+/* ---------- 極簡 mono：純白、黑線、無陰影、只有一個藍色 ---------- */
+body[data-theme=mono]{--bg:#fff;--grid:none;--ink:#0a0a0a;--mut:#767676;--glow:0,102,255;--aiglow:255,59,48;--font:'Noto Sans TC','Microsoft JhengHei','PingFang TC','Heiti TC',sans-serif;--pane:#fff;--line:#e5e5e5;--sel:rgba(0,0,0,.06);--railbg:rgba(0,0,0,.03);
+ --c-ink:#0a0a0a;--c-blue:#0066ff;--c-yellow:#ff3b30;--c-green:#1a9e55;--c-red:#d70015;--c-teal:#008f8c;--c-gold:#b36b00;--c-purple:#6e3fd6;--c-grey:#8a8a8a;--c-soft:rgba(0,0,0,.08);
+ --tw:700;--gw:300;--trk:.02em;--gtrk:.1em;--uitrk:.04em;--ui:var(--font);
+ --surf:#fff;--surf-blur:none;--surf-bd:1px solid #0a0a0a;--surf-r:0px;--surf-sh:0 24px 60px rgba(0,0,0,.08);
+ --ctl-r:0px;--ctl-bd:1px solid #0a0a0a;--ctl-bg:#fff;--ctl-bg-h:#f2f2f2;--pill-r:999px;--pill-sh:none;--accent:#0a0a0a;--accent-soft:rgba(0,0,0,.08);--on-accent:#fff;--focus:0 0 0 2px #fff,0 0 0 4px #0066ff}
+body[data-theme=mono] #vbtn{background:#0a0a0a;border:1px solid #0a0a0a;box-shadow:none}
+body[data-theme=mono] #vbtn:hover{background:#fff}
+body[data-theme=mono] #vbtn svg{stroke:#fff}body[data-theme=mono] #vbtn:hover svg{stroke:#0a0a0a}
+body[data-theme=mono] #vbtn .bar{background:#fff}body[data-theme=mono] #vbtn:hover .bar{background:#0a0a0a}
+body[data-theme=mono].live #vbtn{box-shadow:0 0 0 5px #fff,0 0 0 6px #0a0a0a}
+body[data-theme=mono].ai #vbtn{background:#0066ff;border-color:#0066ff;box-shadow:0 0 0 5px #fff,0 0 0 6px #0066ff}
+body[data-theme=mono].ai #vbtn svg{stroke:#fff}body[data-theme=mono].ai #vbtn .bar{background:#fff}
+body[data-theme=mono] #chips button{border-color:#d0d0d0}body[data-theme=mono] #chips button:hover{border-color:#0a0a0a;background:#0a0a0a;color:#fff}
+body[data-theme=mono] #rail,body[data-theme=mono] #rail button{border-radius:0}
+body[data-theme=mono] #rail:is(:hover,:focus-within,.peek){background:#fff;border:var(--surf-bd);box-shadow:var(--surf-sh)}
+/* ===== end UI themes pack ===== */

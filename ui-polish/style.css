@@ -1,0 +1,169 @@
+/* ===== UI polish layer (ui-polish/style.css) — 設計底層：變數 → 元件 → 對應到現有畫面。純 CSS，接在樣式表最後，可重複套用。說明見 ui-polish/DESIGN.md ===== */
+
+/* ---------- 1. 全域變數（所有主題共用） ---------- */
+:root{
+ /* 動態：四條曲線就夠。出現用 --ez，回彈用 --ez-spring，移動/交叉淡化用 --ez-io，離開用 --ez-out */
+ --ez:cubic-bezier(.22,1,.36,1);--ez-spring:cubic-bezier(.34,1.45,.5,1);--ez-io:cubic-bezier(.65,0,.35,1);--ez-out:cubic-bezier(.5,0,.75,0);
+ --t-fast:.16s;--t-base:.3s;--t-slow:.55s;--t-scene:.9s;
+ /* 間距 4 的倍數；字級 */
+ --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;
+ --fz-xs:12px;--fz-sm:13px;--fz-md:15px;--fz-lg:18px;--fz-xl:21px;
+ /* 層級：畫板 < 標籤 < 光暈 < 語音列 < 左欄 < 浮動條 < 面板 < 彈窗 < 通知 */
+ --z-board:1;--z-label:4;--z-glow:5;--z-dock:6;--z-rail:7;--z-float:9;--z-pop:20;--z-toast:60;
+ --ui-font:var(--ui,'Noto Sans TC','Microsoft JhengHei','PingFang TC','Heiti TC',sans-serif);
+}
+/* ---------- 2. 主題個性變數：每個主題只改這一段，所有面板／按鈕／輸入框會一起變 ---------- */
+body[data-theme]{--accent:rgb(var(--glow));--accent-ai:rgb(var(--aiglow));--accent-soft:rgba(var(--glow),.16);--on-accent:#fff;--press:scale(.97);--lift:translateY(-2px)}
+/* 深空：霧面玻璃、髮絲細邊、深陰影 */
+body[data-theme=deep]{--surf:rgba(16,19,27,.8);--surf-blur:blur(22px) saturate(1.35);--surf-bd:1px solid rgba(255,255,255,.09);--surf-r:18px;--surf-sh:0 24px 64px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06);
+ --ctl-r:12px;--ctl-bd:1px solid rgba(255,255,255,.12);--ctl-bg:rgba(255,255,255,.03);--ctl-bg-h:rgba(140,205,235,.1);--pill-r:999px;--pill-sh:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);--on-accent:#06121a;--focus:0 0 0 4px rgba(120,204,232,.2)}
+/* 方格紙：白紙、墨線、硬邊位移陰影，按下去像蓋章 */
+body[data-theme=paper]{--surf:#fff;--surf-blur:none;--surf-bd:1.5px solid #17181b;--surf-r:8px;--surf-sh:5px 5px 0 rgba(23,24,27,.92);
+ --ctl-r:6px;--ctl-bd:1.5px solid #17181b;--ctl-bg:#fff;--ctl-bg-h:#fff3ea;--pill-r:6px;--pill-sh:3px 3px 0 rgba(23,24,27,.92);--accent:#d9531c;--accent-soft:rgba(217,83,28,.14);--press:translate(2px,2px);--lift:translate(-1px,-1px);--focus:3px 3px 0 #d9531c}
+/* 藍圖：工程圖線框、直角、雙線外框、等寬字 */
+body[data-theme=blueprint]{--surf:rgba(15,58,104,.94);--surf-blur:blur(8px);--surf-bd:1.5px solid rgba(255,255,255,.85);--surf-r:4px;--surf-sh:0 0 0 4px rgba(15,58,104,.9),0 0 0 5px rgba(255,255,255,.28),0 22px 50px rgba(2,16,38,.5);
+ --ctl-r:3px;--ctl-bd:1px solid rgba(255,255,255,.55);--ctl-bg:rgba(255,255,255,.04);--ctl-bg-h:rgba(255,255,255,.14);--pill-r:3px;--pill-sh:0 0 0 3px rgba(15,58,104,.9),0 0 0 4px rgba(255,255,255,.25);--accent:#ffd447;--accent-soft:rgba(255,212,71,.16);--on-accent:#0f3a68;--focus:0 0 0 3px rgba(15,58,104,1),0 0 0 4.5px #ffd447}
+/* 柔光：無邊框、大圓角、帶顏色的柔軟陰影 */
+body[data-theme=soft]{--surf:rgba(255,255,255,.9);--surf-blur:blur(18px) saturate(1.3);--surf-bd:1px solid rgba(255,255,255,.9);--surf-r:24px;--surf-sh:0 18px 44px rgba(122,82,255,.2),0 0 0 5px rgba(122,82,255,.06);
+ --ctl-r:14px;--ctl-bd:1px solid #ddd7ee;--ctl-bg:rgba(122,82,255,.035);--ctl-bg-h:rgba(122,82,255,.1);--pill-r:999px;--pill-sh:0 10px 26px rgba(122,82,255,.2),0 0 0 4px rgba(122,82,255,.06);--accent:#7a52ff;--focus:0 0 0 4px rgba(122,82,255,.2)}
+
+/* ---------- 3. 可重複使用的元件（新畫面直接加 class；不用再寫各主題的樣式） ---------- */
+.ui-panel{background:var(--surf);-webkit-backdrop-filter:var(--surf-blur);backdrop-filter:var(--surf-blur);border:var(--surf-bd);border-radius:var(--surf-r);box-shadow:var(--surf-sh);color:var(--ink);font-family:var(--ui-font)}
+.ui-pill{display:inline-flex;align-items:center;gap:var(--s2);height:34px;padding:0 14px;background:var(--surf);-webkit-backdrop-filter:var(--surf-blur);backdrop-filter:var(--surf-blur);border:var(--surf-bd);border-radius:var(--pill-r);box-shadow:var(--pill-sh);color:var(--ink);font:var(--fz-sm) var(--ui-font);white-space:nowrap}
+.ui-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:44px;padding:0 var(--s4);border:var(--ctl-bd);border-radius:var(--ctl-r);background:var(--ctl-bg);color:var(--ink);font:var(--fz-md) var(--ui-font);letter-spacing:.04em;cursor:pointer;transition:background var(--t-base) ease,border-color var(--t-base) ease,color var(--t-base) ease,box-shadow var(--t-base) var(--ez),transform var(--t-base) var(--ez-spring)}
+.ui-btn:hover{background:var(--ctl-bg-h)}
+.ui-btn:active{transform:var(--press);transition-duration:var(--t-fast)}
+.ui-btn.sm{min-height:32px;padding:0 var(--s3);font-size:var(--fz-sm)}
+.ui-btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+.ui-btn.pri:hover{background:var(--accent);filter:brightness(1.08)}
+.ui-btn.danger{background:var(--c-red);border-color:var(--c-red);color:#fff}
+.ui-btn.ghost{border-color:transparent;background:transparent;color:var(--mut)}.ui-btn.ghost:hover{color:var(--ink);background:var(--sel)}
+.ui-input{width:100%;min-height:44px;padding:0 var(--s3);border:var(--ctl-bd);border-radius:var(--ctl-r);background:var(--ctl-bg);color:var(--ink);font:16px var(--ui-font);transition:border-color var(--t-base) ease,box-shadow var(--t-base) ease}
+.ui-input:focus{outline:0;border-color:var(--accent);box-shadow:var(--focus)}
+.ui-chip{min-height:44px;padding:0 18px;border:var(--ctl-bd);border-radius:999px;background:var(--ctl-bg);color:var(--mut);font:var(--fz-md) var(--ui-font);cursor:pointer;transition:color var(--t-base) ease,border-color var(--t-base) ease,background var(--t-base) ease,transform .45s var(--ez-spring)}
+.ui-chip:hover{color:var(--ink);border-color:var(--accent);transform:var(--lift)}
+.ui-title{font-size:var(--fz-xl);font-weight:var(--tw,600);letter-spacing:.04em;margin:0}
+.ui-muted{color:var(--mut);font-size:var(--fz-xs);line-height:1.6}
+.ui-divider{border:0;border-top:1px solid var(--line);margin:var(--s3) 0}
+/* 進場動畫：加 .ui-in（單一元素）或 .ui-stagger（子元素依序） */
+.ui-in{animation:uiIn var(--t-slow) var(--ez) both}
+.ui-stagger>*{animation:uiIn var(--t-slow) var(--ez) both;animation-delay:calc(var(--i,0)*60ms)}
+.ui-stagger>:nth-child(2){--i:1}.ui-stagger>:nth-child(3){--i:2}.ui-stagger>:nth-child(4){--i:3}.ui-stagger>:nth-child(5){--i:4}.ui-stagger>:nth-child(6){--i:5}.ui-stagger>:nth-child(7){--i:6}.ui-stagger>:nth-child(8){--i:7}
+@keyframes uiIn{from{opacity:0;transform:translateY(10px) scale(.98);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
+/* 3Blue1Brown 筆畫感（SVG）：.ui-write 先描邊再填色（文字或 path，path 請加 pathLength="1"）；.ui-draw 只畫線 */
+.ui-write{stroke:currentColor;stroke-width:1.2px;stroke-dasharray:var(--len,1);stroke-linejoin:round;animation:uiWrite var(--dur,1.1s) var(--ez-io) both;animation-delay:calc(var(--i,0)*90ms)}
+.ui-draw{fill:none;stroke-dasharray:var(--len,1);animation:uiDraw var(--dur,.9s) var(--ez-io) both;animation-delay:calc(var(--i,0)*90ms)}
+@keyframes uiWrite{0%{stroke-dashoffset:var(--len,1);fill-opacity:0;stroke-opacity:1}62%{stroke-dashoffset:0;fill-opacity:0;stroke-opacity:1}100%{stroke-dashoffset:0;fill-opacity:1;stroke-opacity:0}}
+@keyframes uiDraw{from{stroke-dashoffset:var(--len,1)}to{stroke-dashoffset:0}}
+
+/* ---------- 4. 把現有畫面接到上面的變數 ---------- */
+html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+::selection{background:rgba(var(--glow),.35)}
+*{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--mut) 45%,transparent);border-radius:8px}::-webkit-scrollbar-track{background:transparent}
+button{-webkit-tap-highlight-color:transparent}
+/* 背景氣氛（深空已有星雲，這裡補另外三個主題），放在格線底下，不佔版面 */
+body::before{content:"";position:fixed;inset:0;pointer-events:none}
+body[data-theme=paper]::before{background:radial-gradient(130% 95% at 50% 0%,transparent 55%,rgba(120,105,70,.08) 100%)}
+body[data-theme=blueprint]::before{background:radial-gradient(110% 85% at 50% 45%,rgba(255,255,255,.07),transparent 60%),radial-gradient(140% 100% at 50% 50%,transparent 55%,rgba(3,20,44,.45) 100%)}
+body[data-theme=soft]::before{background:radial-gradient(70% 55% at 12% 8%,rgba(122,82,255,.16),transparent 70%),radial-gradient(65% 55% at 92% 96%,rgba(224,69,127,.13),transparent 70%),radial-gradient(60% 50% at 85% 5%,rgba(61,99,232,.09),transparent 70%)}
+/* 面板 */
+body[data-theme] .pop,body[data-theme] #cvPanel,body[data-theme] #catDel{background:var(--surf);-webkit-backdrop-filter:var(--surf-blur);backdrop-filter:var(--surf-blur);border:var(--surf-bd);border-radius:var(--surf-r);box-shadow:var(--surf-sh)}
+body[data-theme=deep] #clov{background:rgba(14,17,24,.94)}
+/* 膠囊／通知 */
+body[data-theme] #upPill,body[data-theme] #pwaToast,body[data-theme] #catToast,body[data-theme] #gst,body[data-theme] #cvTip,body[data-theme] #cvBar button{background:var(--surf);-webkit-backdrop-filter:var(--surf-blur);backdrop-filter:var(--surf-blur);border:var(--surf-bd);border-radius:var(--pill-r);box-shadow:var(--pill-sh)}
+body[data-theme] #cvBar button{transition:color var(--t-base) ease,background var(--t-base) ease,opacity .35s ease,transform .4s var(--ez-spring)}
+body[data-theme] #cvBar button:active{transform:var(--press)}
+/* 左側欄 */
+#rail{border:1px solid transparent;transition:width .5s var(--ez),opacity .35s ease,background .4s ease,box-shadow .5s var(--ez),border-color .4s ease}
+body[data-theme=paper] #rail:is(:hover,:focus-within,.peek){border:var(--surf-bd);box-shadow:var(--surf-sh);border-radius:12px}
+body[data-theme=blueprint] #rail:is(:hover,:focus-within,.peek){background:var(--surf);border:var(--surf-bd);box-shadow:var(--surf-sh);border-radius:6px}
+body[data-theme=soft] #rail:is(:hover,:focus-within,.peek){background:var(--surf);-webkit-backdrop-filter:var(--surf-blur);backdrop-filter:var(--surf-blur);box-shadow:var(--surf-sh)}
+#rail button{border-radius:var(--ctl-r);transition:background var(--t-base) var(--ez),color var(--t-base) ease,transform .35s var(--ez-spring)}
+#rail button:active{transform:scale(.96)}
+#rail button .ic{transition:transform .45s var(--ez-spring)}
+#rail button:hover .ic{transform:scale(1.1)}
+#rail button.on{box-shadow:inset 3px 0 0 var(--accent)}
+/* 標籤、畫板切換、首頁 */
+#label.swap{animation:lbSwap .6s var(--ez)}
+@keyframes lbSwap{0%{opacity:0;transform:translateY(-8px);filter:blur(4px)}100%{opacity:1;transform:none;filter:none}}
+#stage.out{animation:stOut .28s var(--ez-out) forwards}#stage.in{animation:stIn .65s var(--ez)}
+@keyframes stOut{to{opacity:0;translate:-20px 0}}
+@keyframes stIn{from{opacity:0;translate:20px 0}to{opacity:1;translate:0 0}}
+#idle{transition:opacity .7s var(--ez-io),transform .8s var(--ez)}
+#idle.off{transform:translateY(-14px) scale(.985)}
+/* 建議問題 */
+body[data-theme] #chips button{border:var(--ctl-bd);background:var(--ctl-bg);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:color var(--t-base) ease,border-color var(--t-base) ease,background var(--t-base) ease,transform .45s var(--ez-spring),box-shadow .45s var(--ez)}
+body[data-theme] #chips button:hover{color:var(--ink);border-color:var(--accent);background:var(--ctl-bg-h);transform:translateY(-3px)}
+body[data-theme] #chips button:active{transform:var(--press);transition-duration:var(--t-fast)}
+body[data-theme=paper] #chips button{border-radius:8px;border-color:#c9c7bd}
+body[data-theme=paper] #chips button:hover{border-color:#17181b;box-shadow:3px 3px 0 #d9531c;transform:translate(-1px,-1px)}
+body[data-theme=blueprint] #chips button{border-radius:3px;border-style:dashed}
+body[data-theme=blueprint] #chips button:hover{border-style:solid}
+body[data-theme=soft] #chips button{border-color:transparent;background:rgba(255,255,255,.7);box-shadow:0 6px 18px rgba(122,82,255,.1)}
+body[data-theme=soft] #chips button:hover{border-color:transparent;background:#fff;box-shadow:0 12px 26px rgba(122,82,255,.24)}
+/* 設定與彈窗裡的控制項 */
+#settings{padding:24px 24px 20px}
+#settings h2{font-size:var(--fz-xl);letter-spacing:.04em;margin-bottom:10px;font-weight:var(--tw,600)}
+#settings label{letter-spacing:.04em;margin:16px 0 6px}
+#settings small{line-height:1.6}
+body[data-theme] #settings input:not([type=checkbox]),body[data-theme] #settings select,body[data-theme] #lockKey{border:var(--ctl-bd);border-radius:var(--ctl-r);background:var(--ctl-bg);transition:border-color var(--t-base) ease,box-shadow var(--t-base) ease}
+body[data-theme] #settings input:not([type=checkbox]):focus,body[data-theme] #settings select:focus,body[data-theme] #lockKey:focus{outline:0;border-color:var(--accent);box-shadow:var(--focus)}
+#settings .chk input{accent-color:var(--accent)}
+body[data-theme] #settings .row button,body[data-theme] #vtry,body[data-theme] #clov .ft button,body[data-theme] #clov .it button,body[data-theme] #catDel button,body[data-theme] #cvPanel header button{border:var(--ctl-bd);border-radius:var(--ctl-r);transition:background var(--t-base) ease,border-color var(--t-base) ease,color var(--t-base) ease,box-shadow var(--t-base) var(--ez),transform .35s var(--ez-spring),filter var(--t-base) ease}
+body[data-theme] #settings .row button:hover,body[data-theme] #vtry:hover,body[data-theme] #clov .ft button:hover,body[data-theme] #clov .it button:hover{background:var(--ctl-bg-h)}
+body[data-theme] #settings .row button:active,body[data-theme] #vtry:active,body[data-theme] #clov .ft button:active,body[data-theme] #clov .it button:active,body[data-theme] #catDel button:active,body[data-theme] #cvPanel header button:active{transform:var(--press);transition-duration:var(--t-fast)}
+body[data-theme] #settings .row button.pri,body[data-theme] #clov .ft button.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+body[data-theme] #settings .row button.pri:hover,body[data-theme] #clov .ft button.pri:hover{background:var(--accent);filter:brightness(1.08)}
+body[data-theme=paper] #settings .row button.pri,body[data-theme=paper] #clov .ft button.pri{border-color:#17181b;box-shadow:3px 3px 0 #17181b}
+#themes button{border-radius:var(--ctl-r);transition:background var(--t-base) var(--ez),transform .35s var(--ez-spring)}
+#themes button:hover{background:var(--sel)}
+#themes span.sw{transition:transform .45s var(--ez-spring)}
+#themes button:hover span.sw{transform:scale(1.12) rotate(-6deg)}
+#clov .x{transition:background .25s ease,color .25s ease,transform .45s var(--ez-spring)}
+#clov .x:hover{transform:rotate(90deg)}
+/* 彈窗開著時，後面的畫面退到霧面後方（不會有東西從彈窗旁邊露出來搶視線） */
+body::after{content:"";position:fixed;inset:0;z-index:19;pointer-events:none;opacity:0;background:color-mix(in srgb,var(--bg) 55%,transparent);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);transition:opacity .35s ease;visibility:hidden}
+body:has(#settings.show,#clov.show)::after{opacity:1;visibility:visible}
+body[data-theme] #vtry{border:var(--ctl-bd)!important;border-radius:var(--ctl-r)!important}
+/* 不重疊：主題選單開著時，首頁問候先退場；窄螢幕左欄展開時也是；窄螢幕的對話面板往上讓開語音鍵 */
+body:has(#themes.show) #idle{opacity:0!important;pointer-events:none}
+@media (max-width:1000px){body:has(#rail:is(:hover,:focus-within,.peek)) #idle{opacity:0!important;pointer-events:none}}
+@media (min-width:721px) and (max-width:1000px){#cvPanel{bottom:140px;max-height:calc(100vh - 64px - 140px)}}
+#drop{border-color:rgba(var(--glow),.7)}
+#drop div{background:var(--surf);border:var(--surf-bd);border-radius:var(--pill-r);box-shadow:var(--pill-sh)}
+
+/* ---------- 5. 語音鍵：四主題各自的性格（深空沿用主線的玻璃膠囊，只補互動） ---------- */
+#vbtn{position:relative;isolation:isolate;-webkit-appearance:none;appearance:none;transition:transform .45s var(--ez-spring),box-shadow .6s var(--ez),background .6s ease,border-color .6s ease,filter .6s ease,border-radius .6s var(--ez)}
+#vbtn:hover{transform:translateY(-3px)}
+#vbtn:active{transform:scale(.955);transition-duration:.12s}
+#vbtn svg{transition:stroke .5s ease,transform .5s var(--ez-spring)}
+#vbtn:hover svg{transform:scale(1.08)}
+body:not(.live) #vbtn{filter:none}
+#vbtn::before,#vbtn::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1}
+/* 方格紙：墨色印章，按下去會「蓋」進橘色影子；老師講話時反白 */
+body[data-theme=paper] #vbtn{background:#17181b;box-shadow:5px 5px 0 #d9531c;border-radius:14px}
+body[data-theme=paper] #vbtn:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 #d9531c}
+body[data-theme=paper] #vbtn:active{transform:translate(4px,4px);box-shadow:1px 1px 0 #d9531c}
+body[data-theme=paper].ai #vbtn{background:#d9531c;box-shadow:5px 5px 0 #17181b}
+body[data-theme=paper].ai #vbtn .bar{background:#fff}
+/* 藍圖：工程圖的尺寸標註框，對話時虛線流動 */
+body[data-theme=blueprint] #vbtn{background:rgba(15,58,104,.86);border:1.5px solid #fff;border-radius:5px;outline:0;box-shadow:0 12px 30px -10px rgba(0,10,30,.6)}
+body[data-theme=blueprint] #vbtn::before{inset:-7px;border-radius:0;z-index:0;
+ background:repeating-linear-gradient(90deg,rgba(255,255,255,.6) 0 6px,transparent 6px 12px) 0 0/200% 1px no-repeat,repeating-linear-gradient(90deg,rgba(255,255,255,.6) 0 6px,transparent 6px 12px) 0 100%/200% 1px no-repeat,repeating-linear-gradient(0deg,rgba(255,255,255,.6) 0 6px,transparent 6px 12px) 0 0/1px 200% no-repeat,repeating-linear-gradient(0deg,rgba(255,255,255,.6) 0 6px,transparent 6px 12px) 100% 0/1px 200% no-repeat}
+body[data-theme=blueprint].live #vbtn::before{animation:vMarch 1.2s linear infinite}
+body[data-theme=blueprint].ai #vbtn{border-color:#ffd447}
+body[data-theme=blueprint].ai #vbtn svg{stroke:#ffd447}
+@keyframes vMarch{to{background-position:12px 0,-12px 100%,0 -12px,100% 12px}}
+/* 柔光：白瓷膠囊＋紫粉漸層光環慢慢流動，對話時轉快 */
+body[data-theme=soft] #vbtn{background:#fff;box-shadow:0 14px 34px -8px rgba(122,82,255,.35),0 2px 6px rgba(37,31,61,.08)}
+body[data-theme=soft] #vbtn::before{inset:-3px;background:linear-gradient(120deg,#7a52ff,#e0457f,#3d63e8,#7a52ff) 0 0/300% 100%;opacity:.5;animation:vFlow 9s linear infinite}
+body[data-theme=soft] #vbtn::after{background:#fff}
+body[data-theme=soft].live #vbtn::before{opacity:1;animation-duration:3.5s}
+body[data-theme=soft].live #vbtn{box-shadow:0 16px 44px -6px rgba(122,82,255,.5),0 2px 6px rgba(37,31,61,.08)}
+body[data-theme=soft].ai #vbtn{box-shadow:0 16px 44px -6px rgba(224,69,127,.5),0 2px 6px rgba(37,31,61,.08)}
+@keyframes vFlow{to{background-position:300% 0}}
+
+button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#chips button,.ui-in,.ui-stagger>*{opacity:1}.ui-write{fill-opacity:1;stroke-opacity:0}}
+/* ===== end UI polish layer ===== */
