@@ -2647,7 +2647,7 @@ ${ans}`;
     /* 這題已經在這一頁：再長按一次就在原位置換成最新的題目與附圖（例如題目或圖修正後） */
     const old = blocksOf(pg).find((b) => b.kind === "text" && b.text === text);
     const dropK = new Set(old ? [old, ...blocksOf(pg).filter((b) => b.kind === "image" && Math.abs(b.x - (old.x + 0.02)) < 0.01 && b.y >= old.y && b.y <= old.y + old.h + 30 / pg.height)].map((b) => JSON.stringify(b)) : []);
-    const thpx = estTxtH(text, size, wpx), F = it.__fig, fwpx = F ? Math.min(W * 0.36, 280) : 0, fhpx = F ? Math.min(fwpx / F.ar, 300) : 0, hpx = thpx + (F ? fhpx + 10 : 0);
+    const thpx = estTxtH(text, size, wpx), F = it.__fig, fwpx = F ? (it.big ? Math.min(W * 0.62, 480) : Math.min(W * 0.36, 280)) : 0, fhpx = F ? Math.min(fwpx / F.ar, it.big ? 420 : 300) : 0, hpx = thpx + (F ? fhpx + 10 : 0);
     const occ = (y0, y1) => (pg.strokes || []).some((st) => (st.points || []).some((p) => p.y >= y0 && p.y <= y1)) || blocksOf(pg).some((b) => b.y * pg.height < y1 && (b.y + b.h) * pg.height > y0);
     let bottom = 0; for (const st of pg.strokes || []) for (const p of st.points || []) bottom = Math.max(bottom, p.y); for (const b of blocksOf(pg)) bottom = Math.max(bottom, (b.y + b.h) * pg.height);
     let y; if (old) y = old.y * pg.height; else if (!occ(0, 30 + hpx + 24)) y = 30; else if (bottom + 28 + hpx + 260 < pg.height) y = bottom + 28; else y = null;
@@ -3540,7 +3540,7 @@ ${ans}`;
       /* 每次出題＝一本新的練習筆記本（放在該科目），用 App 既有的「專案題組」：nq-projects 加一個專案，出題模式會自動建立並打開它 */
       const at = new Date().toISOString(), d0 = new Date(); const stamp = `${d0.getMonth() + 1}/${d0.getDate()} ${String(d0.getHours()).padStart(2, "0")}:${String(d0.getMinutes()).padStart(2, "0")}`;
       const key = "tutor-" + Date.now(); const subj = String(q.subject || "家教練習").slice(0, 20); const title = (String(q.title || "家教練習").slice(0, 28) + " " + stamp).trim();
-      const qq = { title: q.title || "家教練習", id: key, start: 0, updatedAt: at, items: q.items };
+      if (window.__nqpTutorImgs) await window.__nqpTutorImgs(q); const qq = { title: q.title || "家教練習", id: key, start: 0, updatedAt: at, items: q.items };
       const pref = dbDoc("nq-projects"); const ps = await pref.get().catch(() => null); const cur = ps?.exists ? JSON.parse(JSON.stringify(ps.data())) : { projects: [] }; cur.projects = Array.isArray(cur.projects) ? cur.projects : [];
       cur.projects.push({ key, title, subject: subj, description: "語音家教出的練習", q: qq }); if (cur.projects.length > 40) cur.projects = cur.projects.slice(-40);
       await pref.set(cur); await dbDoc("nq-mode").set({ mode: "quiz", at }); await pullMode(); await pullQuestions(true); toast("家教出了新題目：" + title);
@@ -5129,6 +5129,66 @@ html.nq-inking #nqCTab{pointer-events:none}`;
   try { if (localStorage.getItem(K) === "1") { card.classList.add("nqGone"); } } catch (e) {}
   setInterval(() => { remember(); syncTab(); }, 1000); addEventListener("resize", () => setTimeout(syncTab, 100)); syncTab();
 })();
+</script>
+<script>
+/* 語音家教題目的附圖：題目檔每題可帶 img（畫板的圖）。
+   img＝data:image/png|jpeg|webp;base64,… 或一段 <svg …>…</svg>。轉成 App 既有的 fig（題目卡顯示、貼到紙上都沿用原本流程）。
+   沒有 img 的舊格式完全不變。 */
+(function () {
+  var RX = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=\s]+$/;
+  function cleanSvg(txt) {
+    try {
+      var d = new DOMParser().parseFromString(txt, "image/svg+xml").documentElement;
+      if (!d || d.nodeName !== "svg" || d.querySelector("parsererror")) return "";
+      d.querySelectorAll("script,foreignObject,iframe,object,embed,animate[attributeName=href],set[attributeName=href]").forEach(function (n) { n.remove(); });
+      [d].concat([].slice.call(d.querySelectorAll("*"))).forEach(function (n) {
+        [].slice.call(n.attributes).forEach(function (a) {
+          var v = String(a.value).replace(/\s+/g, "").toLowerCase();
+          if (/^on/i.test(a.name)) n.removeAttribute(a.name);
+          else if (/href$/i.test(a.name) && !(v.charAt(0) === "#" || /^data:image\/(png|jpeg|webp);base64,/.test(v))) n.removeAttribute(a.name);
+          else if (a.name === "style" && /url\(|expression|@import/.test(v)) n.removeAttribute(a.name);
+        });
+      });
+      if (!d.getAttribute("viewBox")) { var w = parseFloat(d.getAttribute("width")) || 300, h = parseFloat(d.getAttribute("height")) || 200; d.setAttribute("viewBox", "0 0 " + w + " " + h); }
+      d.removeAttribute("width"); d.removeAttribute("height");
+      return new XMLSerializer().serializeToString(d);
+    } catch (e) { return ""; }
+  }
+  function raster(url) {
+    return new Promise(function (res) {
+      var im = new Image();
+      im.onload = function () {
+        var w = im.naturalWidth, h = im.naturalHeight; if (!w || !h) return res("");
+        res('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + " " + h + '" data-nqimg="1"><image href="' + url.replace(/\s+/g, "") + '" width="' + w + '" height="' + h + '"/></svg>');
+      };
+      im.onerror = function () { res(""); };
+      im.src = url;
+    });
+  }
+  function one(v) {
+    if (typeof v !== "string" || v.length > 3000000) return Promise.resolve("");
+    v = v.trim();
+    if (RX.test(v)) return raster(v);
+    if (/^<svg[\s>]/i.test(v)) { var s = cleanSvg(v); return Promise.resolve(s ? s.replace(/^<svg\b/, '<svg data-nqimg="1"') : ""); }
+    return Promise.resolve("");
+  }
+  /* q＝題目檔內容；就地把每題的 img 換成 fig（答案圖 aimg → afig） */
+  window.__nqpTutorImgs = async function (q) {
+    if (!q || !Array.isArray(q.items)) return q;
+    for (var i = 0; i < q.items.length; i++) {
+      var it = q.items[i]; if (!it || typeof it !== "object") continue;
+      if (typeof it.fig === "string" && it.fig) { it.fig = cleanSvg(it.fig); }
+      if (typeof it.afig === "string" && it.afig) { it.afig = cleanSvg(it.afig); }
+      if (it.img) { var f = await one(it.img); if (f) { it.fig = f; it.big = 1; } delete it.img; }
+      if (it.aimg) { var g = await one(it.aimg); if (g) it.afig = g; delete it.aimg; }
+    }
+    return q;
+  };
+  var st = document.createElement("style");
+  st.textContent = ".nqFig:has(svg[data-nqimg]){max-width:calc(440px * var(--nqf))}.nqFig svg[data-nqimg]{border-radius:8px}";
+  document.head.appendChild(st);
+})();
+
 </script>
 <script>
 /* S Pen 側鍵（安裝版）
