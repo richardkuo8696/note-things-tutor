@@ -122,6 +122,10 @@ body[data-theme=paper] #settings .row button.pri,body[data-theme=paper] #clov .f
 #themes button:hover span.sw{transform:scale(1.12) rotate(-6deg)}
 #clov .x{transition:background .25s ease,color .25s ease,transform .45s var(--ez-spring)}
 #clov .x:hover{transform:rotate(90deg)}
+/* 彈窗開著時，後面的畫面退到霧面後方（不會有東西從彈窗旁邊露出來搶視線） */
+body::after{content:"";position:fixed;inset:0;z-index:19;pointer-events:none;opacity:0;background:color-mix(in srgb,var(--bg) 55%,transparent);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);transition:opacity .35s ease;visibility:hidden}
+body:has(#settings.show,#clov.show)::after{opacity:1;visibility:visible}
+body[data-theme] #vtry{border:var(--ctl-bd)!important;border-radius:var(--ctl-r)!important}
 #drop{border-color:rgba(var(--glow),.7)}
 #drop div{background:var(--surf);border:var(--surf-bd);border-radius:var(--pill-r);box-shadow:var(--pill-sh)}
 
