@@ -2003,14 +2003,27 @@
     box: () => [-0.86, -1.82, 0.86, 0.06],
     labelSlots: ['S', 'E', 'W', 'N'],
     draw(n, pen) {
-      const c = n.st.color || 'blue', a = U.clamp(n.st.arms, 0, 1), ph = n.st.phase * RAD, R = 0.14 + 0.66 * a, co = Math.cos(ph), si = Math.sin(ph), sy = -1.34;
+      const c = n.st.color || 'blue', a = U.clamp(n.st.arms, 0, 1), ph = n.st.phase * RAD, R = 0.15 + 0.65 * a, co = Math.cos(ph), si = Math.sin(ph), sy = -1.33;
+      const f = 0.5 + 0.5 * Math.abs(co), u = pen.u, limb = 0.085 * u, hem = 0.25 + Math.min(0.13, Math.abs(n.st.omega) * 0.07), P = (pts, cl) => G.poly(pts, cl);
       pen.line(0, -1.98, 0, 0.02, { stroke: 'grey', lw: 1, dash: [4, 5], glow: false }, 0, 0.3);
       pen.part(G.ellipse(0, sy, R, R * 0.2), { stroke: 'grey', lw: 1, dash: [3, 5], glow: false }, 0.6, 1);
-      const arm = (k, a0, b0) => { const hx = k * R * co, hy = sy + k * R * 0.2 * si, front = k * si > 0; pen.line(k * 0.1 * co, sy, hx, hy, { stroke: c, lw: front ? 2.6 : 1.8 }, a0, b0); pen.part(G.circle(hx, hy, front ? 0.065 : 0.05), { stroke: c, fill: c, fa: front ? 0.9 : 0.35 }, a0, b0); };
+      const arm = (k, a0, b0) => {
+        const front = k * si > 0, sx = k * 0.19 * co, hx = k * R * co, hy = sy + k * R * 0.2 * si + 0.1 * (1 - a), ex = (sx + hx) / 2 + k * 0.05 * (1 - a) * co, ey = (sy + hy) / 2 + 0.13 * (1 - a);
+        pen.part(P([[sx, sy + 0.03], [ex, ey], [hx, hy]]), { stroke: c, lw: limb * (front ? 0.82 : 0.66), glow: false }, a0, b0);
+        pen.part(G.circle(hx, hy, front ? 0.06 : 0.048), { fill: 'ink', fa: front ? 0.95 : 0.6 }, a0, b0);
+      };
       arm(si > 0 ? -1 : 1, 0.45, 0.9);                                  /* 後面的手先畫 */
-      pen.part(G.circle(0, -1.62, 0.15), { stroke: c, fill: c, fa: 0.22 }, 0, 0.5);
-      pen.part(G.d('M0 -1.47L0 -0.78M0 -0.78L' + (0.07 * co).toFixed(3) + ' 0M0 -0.78L' + (-0.16 * co).toFixed(3) + ' -0.3'), { stroke: c, lw: 2.6 }, 0.2, 0.7);
-      pen.line(-0.1 * co + 0.07 * co - 0.1 * Math.abs(co) - 0.03, 0, 0.07 * co + 0.1 * Math.abs(co) + 0.03, 0, { stroke: 'ink', lw: 2, glow: false }, 0.6, 0.9);
+      /* 抬起來的腳（收在支撐腳的膝蓋旁）、支撐腳、冰鞋 */
+      pen.part(P([[-0.07 * co, -0.78], [-0.3 * co, -0.5], [-0.07 * co, -0.34]]), { stroke: c, lw: limb * 0.9, glow: false }, 0.25, 0.7);
+      pen.part(P([[0.04 * co, -0.78], [0.02, -0.12]]), { stroke: c, lw: limb, glow: false }, 0.2, 0.65);
+      pen.part(P([[-0.06, -0.2], [0.07, -0.2], [0.07 + 0.09 * f, -0.045], [-0.06, -0.045]], true), { stroke: 'ink', fill: 'ink', fa: 0.85, lw: 1.2, glow: false }, 0.5, 0.85);
+      pen.line(-0.1, 0, 0.14 + 0.09 * f, 0, { stroke: 'ink', lw: 2, glow: false }, 0.6, 0.9);
+      /* 裙襬（轉越快張越開）、上身、脖子、髮髻、頭 */
+      pen.part(P([[-0.115 * f, -1.0], [0.115 * f, -1.0], [hem * (0.75 + 0.25 * f), -0.72], [-hem * (0.75 + 0.25 * f), -0.72]], true), { stroke: c, fill: c, fa: 0.55 }, 0.2, 0.75);
+      pen.part(P([[-0.2 * f, sy - 0.03], [0.2 * f, sy - 0.03], [0.115 * f, -0.98], [-0.115 * f, -0.98]], true), { stroke: c, fill: c, fa: 0.3 }, 0.1, 0.65);
+      pen.line(0, sy - 0.03, 0, -1.47, { stroke: c, lw: limb * 0.6, glow: false }, 0.1, 0.4);
+      pen.part(G.circle(-0.12 * si, -1.71, 0.065), { fill: c, fa: 0.9 }, 0.3, 0.6);
+      pen.part(G.circle(0, -1.6, 0.14), { stroke: c, fill: c, fa: 0.3 }, 0, 0.5);
       arm(si > 0 ? 1 : -1, 0.45, 0.9);
     }
   });
