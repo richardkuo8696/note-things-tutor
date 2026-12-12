@@ -99,8 +99,12 @@
   items: 由底到頂的起始內容；name: 下方名稱；cap: 預留幾格高度
 - **queue**（自動排版）佇列（先進先出）。動作：enqueue（從右邊排進來）、dequeue（最前面離開，其餘往前移）
   items: 由前到後的起始內容；name: 下方名稱；cap: 預留幾格
-- **tree**（自動排版）樹（二元樹或一般樹）。自動排版（父節點在子節點正上方）。動作：visit（依序走訪並亮起來）
-  root: 巢狀結構：{v:8, children:[{v:3}, {v:10, children:[{v:14}]}]}；二元樹可用 l／r；name: 下方名稱
+- **pqueue**（自動排版）優先佇列：每個項目是一張卡片（名稱＋說明＋優先度），自動依優先度排好，最優先的在最前面（左）。顏色依優先度自動給（最急紅色）。動作：insert（新項目從上方進來，插到該排的位置）、extract（最前面的離開）
+  items: 由 {v:'A', note:'重症', pri:1} 組成的陣列（pri 越小越優先；也可只寫 'A'，優先度就是順序）；order: 'min'（預設，數字小的先）｜'max'（數字大的先）；name: 下方名稱；cap: 預留幾格；prilabel: 優先度前面的字（預設 '優先 '；給 '' 就只顯示數字）
+- **tree**（自動排版）樹（二元樹或一般樹）。自動排版：值永遠在圓圈正中間、線停在圓圈邊緣、同一層的說明文字同高。節點可加 note（角色說明，放在圓圈正下方），links 畫兄弟之間的虛線。動作：visit（依序走訪）、frame／highlight 可指定單一節點（"樹id.節點"）
+  root: 巢狀結構：{v:8, children:[{v:3, note:'子節點'}, {v:10, children:[{v:14}]}]}；二元樹可用 l／r；items: 或給陣列（依層序，自動排成完全二元樹）；links: 兄弟／任意兩節點之間的虛線：[['B','C','兄弟節點']]；name: 下方名稱
+- **heap**（自動排版）堆積（min-heap／max-heap）。給層序陣列，自動排成完全二元樹；值在圓圈正中間、線停在圓圈邊緣。動作：insert（放到最後一格，自動一路比較、上浮）、extract（取走根，最後一個補上來，自動下沉）。不用自己寫交換步驟
+  items: 層序陣列，例如 [1,3,5,7,9]（要已經符合堆積性質）；order: 'min'（預設，最小的在上）｜'max'；name: 下方名稱；cap: 預留幾個節點
 - **bits**（自動排版）一排位元（暫存器／二進位數）。weights:true 在上方顯示位權。動作：setbits（改值，變動的位元會翻過去）
   value: '1011' 或數字；width: 位元數（value 是數字時用）；weights: true 顯示 2ⁿ 位權；signed: true 最高位權顯示成負的（二補數）；name: 左邊名稱
 - **flow**（自動排版）流程／管線／分層圖：一串方框用箭頭接起來。{set:id, at:2} 標出目前在哪一步
@@ -127,8 +131,10 @@
   scale: id；to: 倍率；dur: 秒
 - **set** 改演員的屬性（數值會平滑過渡，例如切線的 x、黎曼和的 n）
   set: id；<屬性>: 新值；dur: 秒；ease: 緩動
-- **highlight** 強調：輕微放大＋外框亮一下
-  highlight: id 或 id 陣列；dur: 秒
+- **highlight** 強調：外框亮一下（整個演員會輕微放大）。可指定部位：'樹id.節點值'
+  highlight: id、'id.部位' 或陣列；dur: 秒
+- **frame** 畫一個留著不消失的外框，框住演員或它的某個部位（框的位置由引擎照真實外框算，含留白）。off:true 拿掉
+  frame: id 或 'id.部位'（例如 'tree.B'、'heap.3'、'pq.A'）；off: true 拿掉外框
 - **pulse** 脈動一下（不亮框）
   pulse: id 或 id 陣列
 - **shake** 左右抖動
@@ -183,6 +189,10 @@
   pop: stack id
 - **dequeue** 佇列最前面的離開，其餘往前遞補
   dequeue: queue id
+- **insert** 放進優先佇列或堆積。堆積：放到最後一格後自動比較、上浮。優先佇列：先出現在隊伍上方，滑到該排的位置，後面的讓開，再落進去
+  insert: pqueue 或 heap 的 id；value: 名稱／數值；note: pqueue：說明（選用）；pri: pqueue：優先度
+- **extract** 取出最優先的。堆積：根離開、最後一個補上、自動下沉。優先佇列：最前面離開，其餘遞補
+  extract: pqueue 或 heap 的 id
 - **visit** 依序走訪樹的節點（一個一個亮起來並留下顏色）
   visit: tree id；nodes: 節點的值（或 id）陣列，依走訪順序；color: 留下的顏色（預設 accent）；gap: 每個節點間隔秒數
 - **setbits** 改 bits 的值；有變的位元會翻面

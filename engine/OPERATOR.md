@@ -165,3 +165,10 @@ Sonnet 手寫一張 SVG 約 2700 字、9 秒。用 Kinema 的現成演員，同�
 ```json
 {"title":"角動量守恆：$I\\omega$ 不變","actors":[{"id":"g","type":"ground"},{"id":"s","type":"skater","at":[0,0]},{"id":"w","type":"readout","text":"$\\omega$ = {} 圈/秒","watch":"s.omega"}],"steps":[{"caption":"雙手張開：轉得慢","do":[{"show":"all"},{"spin":"s","dur":3,"omega":0.5}]},{"caption":"收手：轉得快","do":[{"spin":"s","arms":0,"dur":3}]}]}
 ```
+
+## 計概：優先佇列、堆積、樹的角色說明
+
+- 優先佇列用 `pqueue`，一個項目一張卡片：`{"v":"A","note":"重症","pri":1}`。`insert`、`extract` 會自己排位置。
+- 堆積用 `heap`，只給層序陣列。`{"insert":"h","value":2}`、`{"extract":"h"}` 會自己比較、上浮、下沉，不要自己寫交換。
+- 樹的節點可加 `note`（放在圓圈正下方，同一層同高），兄弟虛線用 `links:[["B","C","兄弟節點"]]`。
+- 要框住某個節點：`{"frame":"t.B"}`（留著）或 `{"highlight":"t.B"}`（閃一下）。框的位置是引擎照真實外框算的，不要自己畫方框。

@@ -1433,5 +1433,193 @@ window.KinemaExamples = [
    }
   ]
  }
+},
+{
+ "id": "pqueue",
+ "subject": "cs",
+ "name": "優先佇列：急診室",
+ "spec": {
+  "title": "優先佇列 (Priority Queue)：急診室",
+  "actors": [
+   {
+    "id": "q",
+    "type": "pqueue",
+    "name": "急診室病患",
+    "items": [
+     {
+      "v": "A",
+      "note": "重症",
+      "pri": 1
+     },
+     {
+      "v": "B",
+      "note": "中症",
+      "pri": 2
+     },
+     {
+      "v": "C",
+      "note": "輕症",
+      "pri": 3
+     }
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "caption": "不是先到先看，是**最嚴重的先看**",
+    "do": [
+     {
+      "show": "all"
+     }
+    ]
+   },
+   {
+    "caption": "新病患 D 危急：直接排到最前面",
+    "do": [
+     {
+      "insert": "q",
+      "value": "D",
+      "note": "危急",
+      "pri": 0
+     }
+    ]
+   },
+   {
+    "caption": "取出：永遠拿優先度最高的",
+    "do": [
+     {
+      "extract": "q"
+     },
+     {
+      "frame": "q.A"
+     }
+    ],
+    "seq": true
+   }
+  ]
+ }
+},
+{
+ "id": "heap",
+ "subject": "cs",
+ "name": "最小堆積：插入與取出",
+ "spec": {
+  "title": "最小堆積 (Min-Heap)",
+  "actors": [
+   {
+    "id": "h",
+    "type": "heap",
+    "items": [
+     1,
+     3,
+     5,
+     7,
+     9
+    ]
+   },
+   {
+    "id": "r",
+    "type": "text",
+    "text": "規則：父節點 ≤ 子節點"
+   }
+  ],
+  "steps": [
+   {
+    "caption": "最小的永遠在最上面",
+    "do": [
+     {
+      "show": "all"
+     },
+     {
+      "frame": "h.1"
+     }
+    ]
+   },
+   {
+    "caption": "插入 2：放最後，比父節點小就**往上換**",
+    "do": [
+     {
+      "frame": "h.1",
+      "off": true
+     },
+     {
+      "insert": "h",
+      "value": 2
+     }
+    ]
+   },
+   {
+    "caption": "取出最小值：最後一個補上來，再**往下換**",
+    "do": [
+     {
+      "extract": "h"
+     }
+    ]
+   }
+  ]
+ }
+},
+{
+ "id": "relations",
+ "subject": "cs",
+ "name": "樹的節點關係",
+ "spec": {
+  "title": "樹狀結構：節點關係",
+  "actors": [
+   {
+    "id": "t",
+    "type": "tree",
+    "root": {
+     "v": "A",
+     "note": "父節點 (Parent)",
+     "children": [
+      {
+       "v": "B",
+       "note": "子節點 (Child)"
+      },
+      {
+       "v": "C",
+       "note": "子節點 (Child)"
+      }
+     ]
+    },
+    "links": [
+     [
+      "B",
+      "C",
+      "兄弟節點 (Sibling)"
+     ]
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "caption": "A 是 B、C 的父節點",
+    "do": [
+     {
+      "show": "all"
+     },
+     {
+      "frame": "t.A"
+     }
+    ]
+   },
+   {
+    "caption": "B 和 C 同一個父節點，互為兄弟",
+    "do": [
+     {
+      "frame": "t.A",
+      "off": true
+     },
+     {
+      "highlight": [
+       "t.B",
+       "t.C"
+      ]
+     }
+    ]
+   }
+  ]
+ }
 }
 ];

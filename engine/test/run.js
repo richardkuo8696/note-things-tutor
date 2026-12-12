@@ -107,6 +107,25 @@ const html = th => `<!doctype html><body data-theme="${th}" style="margin:0;back
   log(`  藍圖主題硬塞深色 #0b1d33 → 自動改成 ${still.dark}；亮色 #ffe08a 保留為 ${still.ok}`);
   checks += 3; if (still.errors.length) fail++; if (still.v.ok || still.v2.ok) { fail++; log('  ✗ validate 應該要報錯'); } if (still.dark === '#0b1d33') { fail++; log('  ✗ 對比保護沒生效'); }
 
+  log('== 5. 實際出過錯的圖（長標籤、角色說明、外框）==');
+  for (const [w, h] of [[1000, 620], [380, 640]]) for (const th of ['paper', 'blueprint']) {
+    await load(th); await page.setViewportSize({ width: w, height: h });
+    const r = await page.evaluate(([w, h]) => {
+      const host = document.getElementById('s'); host.style.cssText = `width:${w}px;height:${h}px`; const out = [];
+      const run = (name, spec, extra) => { host.innerHTML = ''; const p = Kinema.play(host, spec, { autoplay: false, pauseOffscreen: false }); p.seek(p.duration); out.push({ name, errors: p.report.errors, extra: extra ? extra(p) : null }); };
+      run('樹：長說明＋兄弟連線＋外框', { title: '長標籤', actors: [{ id: 't', type: 'tree', root: { v: '總經理室', note: '最上層的父節點 (Root / Parent)', children: [{ v: 'B', note: '左邊的子節點 (Left Child)' }, { v: 'C', note: '右邊的子節點 (Right Child)', children: [{ v: 'D', note: '孫節點' }, { v: 'E', note: '孫節點' }] }] }, links: [['B', 'C', '兄弟節點 (Sibling)'], ['D', 'E', '兄弟']] }], steps: [{ do: [{ show: 'all' }, { frame: 't.D' }] }] },
+        p => { const n = p.scene.byId.t, t = n.t, pb = n.def.partBox(n, 'D'), d = t.list.find(x => x.v === 'D'), sameRow = t.list.filter(x => x.d === 1).every(x => x.py === t.list.find(y => y.d === 1).py); return { frameOk: !!pb && pb[0] <= d.px - t.r && pb[2] >= d.px + t.r && pb[1] <= d.py - t.r && pb[3] >= d.py + t.r, sameRow }; });
+      run('優先佇列：A (重症) 這種長名稱', { actors: [{ id: 'q', type: 'pqueue', items: [{ v: 'A (重症)', note: '心肌梗塞，立刻處理', pri: 1 }, { v: 'B (中症)', pri: 2 }, { v: 'C (輕症)', note: '感冒', pri: 3 }, { v: 'E', pri: 5 }] }], steps: [{ do: [{ show: 'all' }] }, { do: [{ insert: 'q', value: 'D (危急)', pri: 0 }] }, { do: [{ extract: 'q' }, { frame: 'q.A (重症)' }], seq: true }] },
+        p => ({ order: p.scene.byId.q.live.map(i => p.scene.byId.q.el[i].v).join(',') }));
+      run('堆積：插入上浮、取出下沉', { actors: [{ id: 'h', type: 'heap', items: [1, 3, 5, 7, 9] }], steps: [{ do: [{ insert: 'h', value: 2 }] }, { do: [{ extract: 'h' }] }, { do: [{ insert: 'h', value: 1000 }] }] },
+        p => { const n = p.scene.byId.h, a = n.arr.map(i => n.el[i].v); return { arr: a.join(','), heapOk: a.every((v, j) => !j || a[(j - 1) >> 1] <= v) }; });
+      return out;
+    }, [w, h]);
+    r.forEach(x => { checks++; const bad = x.errors.length || (x.extra && (x.extra.frameOk === false || x.extra.sameRow === false || x.extra.heapOk === false || (x.extra.order && x.extra.order !== 'A (重症),B (中症),C (輕症),E'))); if (bad) { fail++; log(`  ✗ ${th} ${w}×${h} ${x.name}：${x.errors.join('；')} ${JSON.stringify(x.extra)}`); } });
+    if (w === 1000) { await page.evaluate(() => { const host = document.getElementById('s'); host.innerHTML = ''; const ex = KinemaExamples.find(e => e.id === 'relations'); const p = Kinema.play(host, ex.spec, { autoplay: false, pauseOffscreen: false }); p.seek(p.duration - 1.6); }); await page.screenshot({ path: path.join(OUT, th + '-relations.png') }); }
+  }
+  log('  樹／優先佇列／堆積 × 2 主題 × 2 種畫面：字在框內、說明同高、不重疊、外框包住真實範圍、堆積順序正確');
+
   log(`\n結果：${checks} 項檢查，${fail} 項失敗`);
   fs.writeFileSync(path.join(OUT, 'report.txt'), lines.join('\n'));
   await browser.close(); process.exit(fail ? 1 : 0);

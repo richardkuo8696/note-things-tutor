@@ -172,7 +172,8 @@
         ctx.restore();
       }
       if (st.glow > 0.01) { /* 強調外框 */
-        const r = sc.rectOf(n, cam), g = 7, c = K.color(this.T, 'accent');
+        let r = sc.rectOf(n, cam); const g = 7, c = K.color(this.T, 'accent');
+        if (st.gpart != null && n.def.partBox && n.space === 'flow') { const pb = n.def.partBox(n, st.gpart); if (pb) { const b = n.box(), k = n.fk * st.s, cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, x = n.fx + st.dx * n.fk, y = n.fy + st.dy * n.fk; r = [x + (pb[0] - cx) * k, y + (pb[1] - cy) * k, x + (pb[2] - cx) * k, y + (pb[3] - cy) * k]; } }
         ctx.save(); ctx.globalAlpha = st.glow; ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 2.5;
         const p = K.geom.rect(r[0] - g, r[1] - g, r[2] - r[0] + 2 * g, r[3] - r[1] + 2 * g, Math.min(12, this.T.radius + 4));
         ctx.globalAlpha = st.glow * 0.1; ctx.fill(p.p2d); ctx.globalAlpha = st.glow; ctx.stroke(p.p2d); ctx.restore();

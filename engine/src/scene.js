@@ -15,7 +15,7 @@
       this.zone = this.space === 'flow' ? (spec.in || null) : 'stage';
       this.z = spec.z != null ? spec.z : (def.z || 0);
       const at = spec.at || [0, 0];
-      this.base = { x: +at[0] || 0, y: +at[1] || 0, rot: +spec.rot || 0, s: spec.scale == null ? 1 : +spec.scale, op: spec.opacity == null ? 1 : +spec.opacity, p: 0, dx: 0, dy: 0, glow: 0, color: spec.color || def.color || null };
+      this.base = { x: +at[0] || 0, y: +at[1] || 0, rot: +spec.rot || 0, s: spec.scale == null ? 1 : +spec.scale, op: spec.opacity == null ? 1 : +spec.opacity, p: 0, dx: 0, dy: 0, glow: 0, gpart: null, color: spec.color || def.color || null };
       if (def.state) Object.assign(this.base, def.state(this));
       this.st = Object.assign({}, this.base); this.logic = Object.assign({}, this.base);
       this.tracks = {}; this.spans = []; this.fx = 0; this.fy = 0; this.fk = 1; this.maxW = Infinity; this.pad = null;
@@ -324,6 +324,8 @@
       const row = mode === 'row' || (mode !== 'column' && nodes.length > 1 && kr >= kc - 0.02 && kr > 0.8);
       let k = row ? kr : kc;
       if (!row && k < 1) { /* 一欄放不下：縮小後重新換行一次 */ nodes.forEach(n => { n.maxW = W / k; n.init(R); }); d = sz(); const w2 = Math.max.apply(0, d.map(v => v[0])), h2 = d.reduce((s, v) => s + v[1], 0) + g * (d.length - 1); k = Math.min(1, W / w2, H / h2); }
+      /* 內容很少的圖（樹、堆積、優先佇列…）放大到佔舞台約七成，不要小小一個擠在中間 */
+      if (k >= 1 && nodes.some(n => n.def.grow)) { const w1 = row ? rowW : colW, h1 = row ? rowH : colH; k = U.clamp(Math.min(W * 0.72 / w1, H * 0.8 / h1), 1, 1.7); }
       if (k < 0.5) this.warn('舞台內容太多（縮到 ' + Math.round(k * 100) + '%），請拆成兩個場景');
       const tw = row ? d.reduce((s, v) => s + v[0], 0) + g * (d.length - 1) : Math.max.apply(0, d.map(v => v[0])), th = row ? Math.max.apply(0, d.map(v => v[1])) : d.reduce((s, v) => s + v[1], 0) + g * (d.length - 1);
       let x = (zone[0] + zone[2]) / 2 - tw * k / 2, y = (zone[1] + zone[3]) / 2 - th * k / 2;
@@ -415,6 +417,15 @@
           if (!n.visible()) continue; const s0 = n.st.s; if (s0 > n.base.s) n.st.s = n.base.s; const r = this.rectOf(n, cam), z = zoneOf(n); n.st.s = s0;
           if (!zoomed && !n.def.noFit && out(r, z)) errors.add('「' + n.id + '」超出' + (n.space === 'world' ? '舞台' : n.zone) + '範圍');
           const isText = n.unit === 'px';
+          /* 演員內部自我檢查（樹的說明、卡片上的字…）：字要在它的框裡、字不壓到別的字或別的圖形 */
+          if (n.def.parts && n.st.p >= 1) {
+            const ps = n.def.parts(n), hit = (a, b) => a[0] < b[2] - 1 && a[2] > b[0] + 1 && a[1] < b[3] - 1 && a[3] > b[1] + 1;
+            ps.forEach((a, i) => {
+              if (a.in != null) { const b = ps[a.in].r; if (a.r[0] < b[0] - 1 || a.r[2] > b[2] + 1 || a.r[1] < b[1] - 1 || a.r[3] > b[3] + 1) errors.add('「' + n.id + '」裡的「' + a.id + '」超出它的框'); }
+              if (a.kind !== 'text' || a.solo) return;
+              ps.forEach((b, j) => { if (j === i || b.solo || a.in === j || (b.kind === 'text' && j < i)) return; if (hit(a.r, b.r)) errors.add('「' + n.id + '」裡的「' + a.id + '」和「' + b.id + '」重疊'); });
+            });
+          }
           (isText ? texts : bodies).push({ n, r, id: n.id });
           if (n.label && n.space === 'world') { const lr = this.labelRect(n, cam); if (!zoomed && out(lr, z)) errors.add('「' + n.id + '」的標籤超出舞台'); texts.push({ n, r: lr, id: n.id + ' 的標籤', own: n }); }
         }
@@ -475,7 +486,18 @@
     if (glow) C.fn(n, 'glow', dur, u => Math.sin(Math.PI * u), { end: 0 });
   }
   K.indicate = indicate;
-  V('highlight', { doc: '強調：輕微放大＋外框亮一下', args: { highlight: 'id 或 id 陣列', dur: '秒' }, compile(a, C) { C.nodes(a.highlight).forEach(n => indicate(C, n, true, 0.08, a.dur)); } });
+  /* 'id' 或 'id.部位'（部位＝樹／堆積的節點值、優先佇列的項目名稱）。框一定是照引擎算出來的真實外框畫的 */
+  function partRef(C, ref) {
+    ref = String(ref); let n = C.scene.byId[ref], part = null;
+    if (!n) { const i = ref.indexOf('.'); if (i > 0) { n = C.scene.byId[ref.slice(0, i)]; part = ref.slice(i + 1); } }
+    if (!n) { C.warn('找不到演員「' + ref + '」'); return null; }
+    if (part != null && !n.def.partBox) { C.warn('「' + n.id + '」（' + n.type + '）不能指定部位，改框整個'); part = null; }
+    return { n, part };
+  }
+  V('highlight', { doc: "強調：外框亮一下（整個演員會輕微放大）。可指定部位：'樹id.節點值'", args: { highlight: "id、'id.部位' 或陣列", dur: '秒' },
+    compile(a, C) { U.arr(a.highlight).forEach(r => { const q = partRef(C, r); if (!q) return; C.set(q.n, 'gpart', q.part); if (q.part == null) indicate(C, q.n, true, 0.08, a.dur); else C.fn(q.n, 'glow', a.dur || 1.1, u => Math.sin(Math.PI * u), { end: 0 }); }); } });
+  V('frame', { doc: "畫一個留著不消失的外框，框住演員或它的某個部位（框的位置由引擎照真實外框算，含留白）。off:true 拿掉", args: { frame: "id 或 'id.部位'（例如 'tree.B'、'heap.3'、'pq.A'）", off: 'true 拿掉外框' },
+    compile(a, C) { const q = partRef(C, a.frame); if (!q) return; if (!a.off) C.set(q.n, 'gpart', q.part); C.tween(q.n, 'glow', a.off ? 0 : 1, 0.4, { ease: 'out' }); } });
   V('pulse', { doc: '脈動一下（不亮框）', args: { pulse: 'id 或 id 陣列' }, compile(a, C) { C.nodes(a.pulse).forEach(n => indicate(C, n, false, 0.14, a.dur || 0.6)); } });
   V('shake', { doc: '左右抖動', args: { shake: 'id', amp: '幅度（世界單位，預設 0.08）' },
     compile(a, C) { C.nodes(a.shake).forEach(n => { const amp = a.amp == null ? (n.space === 'flow' ? 6 : 0.08) : +a.amp; C.fn(n, 'dx', a.dur || 0.5, u => Math.sin(u * Math.PI * 7) * amp * (1 - u), { end: 0 }); }); } });

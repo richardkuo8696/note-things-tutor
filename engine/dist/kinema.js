@@ -633,7 +633,7 @@
       this.zone = this.space === 'flow' ? (spec.in || null) : 'stage';
       this.z = spec.z != null ? spec.z : (def.z || 0);
       const at = spec.at || [0, 0];
-      this.base = { x: +at[0] || 0, y: +at[1] || 0, rot: +spec.rot || 0, s: spec.scale == null ? 1 : +spec.scale, op: spec.opacity == null ? 1 : +spec.opacity, p: 0, dx: 0, dy: 0, glow: 0, color: spec.color || def.color || null };
+      this.base = { x: +at[0] || 0, y: +at[1] || 0, rot: +spec.rot || 0, s: spec.scale == null ? 1 : +spec.scale, op: spec.opacity == null ? 1 : +spec.opacity, p: 0, dx: 0, dy: 0, glow: 0, gpart: null, color: spec.color || def.color || null };
       if (def.state) Object.assign(this.base, def.state(this));
       this.st = Object.assign({}, this.base); this.logic = Object.assign({}, this.base);
       this.tracks = {}; this.spans = []; this.fx = 0; this.fy = 0; this.fk = 1; this.maxW = Infinity; this.pad = null;
@@ -942,6 +942,8 @@
       const row = mode === 'row' || (mode !== 'column' && nodes.length > 1 && kr >= kc - 0.02 && kr > 0.8);
       let k = row ? kr : kc;
       if (!row && k < 1) { /* 一欄放不下：縮小後重新換行一次 */ nodes.forEach(n => { n.maxW = W / k; n.init(R); }); d = sz(); const w2 = Math.max.apply(0, d.map(v => v[0])), h2 = d.reduce((s, v) => s + v[1], 0) + g * (d.length - 1); k = Math.min(1, W / w2, H / h2); }
+      /* 內容很少的圖（樹、堆積、優先佇列…）放大到佔舞台約七成，不要小小一個擠在中間 */
+      if (k >= 1 && nodes.some(n => n.def.grow)) { const w1 = row ? rowW : colW, h1 = row ? rowH : colH; k = U.clamp(Math.min(W * 0.72 / w1, H * 0.8 / h1), 1, 1.7); }
       if (k < 0.5) this.warn('舞台內容太多（縮到 ' + Math.round(k * 100) + '%），請拆成兩個場景');
       const tw = row ? d.reduce((s, v) => s + v[0], 0) + g * (d.length - 1) : Math.max.apply(0, d.map(v => v[0])), th = row ? Math.max.apply(0, d.map(v => v[1])) : d.reduce((s, v) => s + v[1], 0) + g * (d.length - 1);
       let x = (zone[0] + zone[2]) / 2 - tw * k / 2, y = (zone[1] + zone[3]) / 2 - th * k / 2;
@@ -1033,6 +1035,15 @@
           if (!n.visible()) continue; const s0 = n.st.s; if (s0 > n.base.s) n.st.s = n.base.s; const r = this.rectOf(n, cam), z = zoneOf(n); n.st.s = s0;
           if (!zoomed && !n.def.noFit && out(r, z)) errors.add('「' + n.id + '」超出' + (n.space === 'world' ? '舞台' : n.zone) + '範圍');
           const isText = n.unit === 'px';
+          /* 演員內部自我檢查（樹的說明、卡片上的字…）：字要在它的框裡、字不壓到別的字或別的圖形 */
+          if (n.def.parts && n.st.p >= 1) {
+            const ps = n.def.parts(n), hit = (a, b) => a[0] < b[2] - 1 && a[2] > b[0] + 1 && a[1] < b[3] - 1 && a[3] > b[1] + 1;
+            ps.forEach((a, i) => {
+              if (a.in != null) { const b = ps[a.in].r; if (a.r[0] < b[0] - 1 || a.r[2] > b[2] + 1 || a.r[1] < b[1] - 1 || a.r[3] > b[3] + 1) errors.add('「' + n.id + '」裡的「' + a.id + '」超出它的框'); }
+              if (a.kind !== 'text' || a.solo) return;
+              ps.forEach((b, j) => { if (j === i || b.solo || a.in === j || (b.kind === 'text' && j < i)) return; if (hit(a.r, b.r)) errors.add('「' + n.id + '」裡的「' + a.id + '」和「' + b.id + '」重疊'); });
+            });
+          }
           (isText ? texts : bodies).push({ n, r, id: n.id });
           if (n.label && n.space === 'world') { const lr = this.labelRect(n, cam); if (!zoomed && out(lr, z)) errors.add('「' + n.id + '」的標籤超出舞台'); texts.push({ n, r: lr, id: n.id + ' 的標籤', own: n }); }
         }
@@ -1093,7 +1104,18 @@
     if (glow) C.fn(n, 'glow', dur, u => Math.sin(Math.PI * u), { end: 0 });
   }
   K.indicate = indicate;
-  V('highlight', { doc: '強調：輕微放大＋外框亮一下', args: { highlight: 'id 或 id 陣列', dur: '秒' }, compile(a, C) { C.nodes(a.highlight).forEach(n => indicate(C, n, true, 0.08, a.dur)); } });
+  /* 'id' 或 'id.部位'（部位＝樹／堆積的節點值、優先佇列的項目名稱）。框一定是照引擎算出來的真實外框畫的 */
+  function partRef(C, ref) {
+    ref = String(ref); let n = C.scene.byId[ref], part = null;
+    if (!n) { const i = ref.indexOf('.'); if (i > 0) { n = C.scene.byId[ref.slice(0, i)]; part = ref.slice(i + 1); } }
+    if (!n) { C.warn('找不到演員「' + ref + '」'); return null; }
+    if (part != null && !n.def.partBox) { C.warn('「' + n.id + '」（' + n.type + '）不能指定部位，改框整個'); part = null; }
+    return { n, part };
+  }
+  V('highlight', { doc: "強調：外框亮一下（整個演員會輕微放大）。可指定部位：'樹id.節點值'", args: { highlight: "id、'id.部位' 或陣列", dur: '秒' },
+    compile(a, C) { U.arr(a.highlight).forEach(r => { const q = partRef(C, r); if (!q) return; C.set(q.n, 'gpart', q.part); if (q.part == null) indicate(C, q.n, true, 0.08, a.dur); else C.fn(q.n, 'glow', a.dur || 1.1, u => Math.sin(Math.PI * u), { end: 0 }); }); } });
+  V('frame', { doc: "畫一個留著不消失的外框，框住演員或它的某個部位（框的位置由引擎照真實外框算，含留白）。off:true 拿掉", args: { frame: "id 或 'id.部位'（例如 'tree.B'、'heap.3'、'pq.A'）", off: 'true 拿掉外框' },
+    compile(a, C) { const q = partRef(C, a.frame); if (!q) return; if (!a.off) C.set(q.n, 'gpart', q.part); C.tween(q.n, 'glow', a.off ? 0 : 1, 0.4, { ease: 'out' }); } });
   V('pulse', { doc: '脈動一下（不亮框）', args: { pulse: 'id 或 id 陣列' }, compile(a, C) { C.nodes(a.pulse).forEach(n => indicate(C, n, false, 0.14, a.dur || 0.6)); } });
   V('shake', { doc: '左右抖動', args: { shake: 'id', amp: '幅度（世界單位，預設 0.08）' },
     compile(a, C) { C.nodes(a.shake).forEach(n => { const amp = a.amp == null ? (n.space === 'flow' ? 6 : 0.08) : +a.amp; C.fn(n, 'dx', a.dur || 0.5, u => Math.sin(u * Math.PI * 7) * amp * (1 - u), { end: 0 }); }); } });
@@ -1289,7 +1311,8 @@
         ctx.restore();
       }
       if (st.glow > 0.01) { /* 強調外框 */
-        const r = sc.rectOf(n, cam), g = 7, c = K.color(this.T, 'accent');
+        let r = sc.rectOf(n, cam); const g = 7, c = K.color(this.T, 'accent');
+        if (st.gpart != null && n.def.partBox && n.space === 'flow') { const pb = n.def.partBox(n, st.gpart); if (pb) { const b = n.box(), k = n.fk * st.s, cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, x = n.fx + st.dx * n.fk, y = n.fy + st.dy * n.fk; r = [x + (pb[0] - cx) * k, y + (pb[1] - cy) * k, x + (pb[2] - cx) * k, y + (pb[3] - cy) * k]; } }
         ctx.save(); ctx.globalAlpha = st.glow; ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 2.5;
         const p = K.geom.rect(r[0] - g, r[1] - g, r[2] - r[0] + 2 * g, r[3] - r[1] + 2 * g, Math.min(12, this.T.radius + 4));
         ctx.globalAlpha = st.glow * 0.1; ctx.fill(p.p2d); ctx.globalAlpha = st.glow; ctx.stroke(p.p2d); ctx.restore();
@@ -2503,30 +2526,177 @@
   V('dequeue', { subject: 'cs', doc: '佇列最前面的離開，其餘往前遞補', args: { dequeue: 'queue id' },
     compile(a, C) { const n = C.node(a.dequeue); if (!n || n.type !== 'queue') return; if (!n.live.length) { C.warn('dequeue：佇列「' + n.id + '」已經空了'); return; } const i = n.live.shift(); C.tween(n, 'a' + i, 0, 0.35); C.fn(n, 's' + i, 0.4, u => -0.6 * u, { end: -0.6 }); n.live.forEach((e, k) => C.tween(n, 's' + e, k, 0.45, { delay: 0.25 })); } });
 
-  /* ---------- tree ---------- */
-  A('tree', {
-    subject: 'cs', space: 'flow',
-    doc: '樹（二元樹或一般樹）。自動排版（父節點在子節點正上方）。動作：visit（依序走訪並亮起來）',
-    props: { root: "巢狀結構：{v:8, children:[{v:3}, {v:10, children:[{v:14}]}]}；二元樹可用 l／r", name: '下方名稱' },
-    state(n) { const st = {}; let i = 0; const walk = t => { if (!t) return; st['c' + i] = null; st['f' + i] = 0; i++; kids(t).forEach(walk); }; walk(n.spec.root); return st; },
+  /* ---------- pqueue：優先佇列（卡片依優先度排隊，字多長卡片就多寬，永遠不會字壓到圖） ---------- */
+  const PQCOL = ['red', 'gold', 'green', 'teal', 'blue', 'purple'];
+  const pqItem = v => (v && typeof v === 'object' ? { v: v.v != null ? v.v : v.name, note: v.note, pri: v.pri } : { v });
+  function pqSort(n) { const sg = n.spec.order === 'max' ? -1 : 1; n.live.sort((a, b) => sg * (n.el[a].pri - n.el[b].pri) || a - b); }
+  A('pqueue', {
+    subject: 'cs', space: 'flow', grow: true,
+    doc: '優先佇列：每個項目是一張卡片（名稱＋說明＋優先度），自動依優先度排好，最優先的在最前面（左）。顏色依優先度自動給（最急紅色）。動作：insert（新項目從上方進來，插到該排的位置）、extract（最前面的離開）',
+    props: { items: "由 {v:'A', note:'重症', pri:1} 組成的陣列（pri 越小越優先；也可只寫 'A'，優先度就是順序）", order: "'min'（預設，數字小的先）｜'max'（數字大的先）", name: '下方名稱', cap: '預留幾格', prilabel: "優先度前面的字（預設 '優先 '；給 '' 就只顯示數字）" },
+    state: () => ({}),
     init(n, R) {
-      const S = R.S, list = []; let leaf = 0;
-      const walk = (t, d) => { const nd = { v: t.v, id: t.id != null ? t.id : t.v, d, kids: [], i: list.length }; list.push(nd); const ks = kids(t); if (!ks.length) nd.x = leaf++; else { ks.forEach(k => nd.kids.push(walk(k, d + 1))); nd.x = (nd.kids[0].x + nd.kids[nd.kids.length - 1].x) / 2; if (t.l && !t.r) nd.x += 0.5; if (t.r && !t.l) nd.x -= 0.5; } return nd; };
-      if (n.spec.root) walk(n.spec.root, 0);
-      const depth = Math.max(0, ...list.map(d => d.d)), maxW = isFinite(n.maxW) ? n.maxW : R.W * 0.9, r = S * 0.95, span = Math.max(1, leaf - 1), hx = Math.min(S * 3.1, Math.max(r * 2.15, (maxW - 2 * r) / span)), k = Math.min(1, (maxW - 2 * r) / (span * r * 2.15)), vy = S * 3;
-      n.t = { S, r: r * Math.max(0.55, k), list, hx: hx, vy, tbs: list.map(d => R.text(String(d.v), { size: S * 0.9 * Math.max(0.6, k) })) };
-      const minX = Math.min(0, ...list.map(d => d.x));
-      list.forEach(d => { d.px = (d.x - minX) * hx + n.t.r; d.py = d.d * vy + n.t.r; });
-      n.bx = [0, 0, Math.max(...list.map(d => d.px), 0) + n.t.r, depth * vy + 2 * n.t.r];
+      const s = n.spec, S = R.S;
+      if (!n.el) { n.el = (s.items || []).map((v, i) => { const e = pqItem(v); if (e.pri == null) e.pri = i + 1; e.born = true; return e; }); n.live = n.el.map((_, i) => i); pqSort(n); n.maxLen = n.el.length; }
+      const pl = s.prilabel == null ? '優先 ' : String(s.prilabel);
+      n.el.forEach(e => { e.tb = R.text(String(e.v), { size: S, weight: 700 }); e.nb = e.note != null ? R.text(String(e.note), { size: S * 0.78 }) : null; e.pb = R.text(pl + e.pri, { size: S * 0.66 }); });
+      const pris = Array.from(new Set(n.el.map(e => e.pri))).sort((a, b) => (s.order === 'max' ? b - a : a - b));
+      n.el.forEach(e => { e.col = PQCOL[Math.min(PQCOL.length - 1, pris.indexOf(e.pri))]; });
+      const hasNote = n.el.some(e => e.nb), cap = Math.max(n.maxLen, +s.cap || 0, 1) + 1, maxW = isFinite(n.maxW) ? n.maxW : R.W * 0.9;
+      let cw = Math.max(S * 2.6, ...n.el.map(e => Math.max(e.tb.w, e.nb ? e.nb.w : 0, e.pb.w) + S * 1.2)), k = Math.min(1, (maxW - S * 0.6) / (cap * cw));
+      if (k < 1 && k > 0.5 && !n._shr) { n._shr = true; }          /* 放不下時整組等比例縮小（文字與卡片一起，比例不變） */
+      const tH = Math.max(...n.el.map(e => e.tb.h), S), nH = Math.max(0, ...n.el.map(e => (e.nb ? e.nb.h : 0))), ch = hasNote ? tH + nH + S * 0.5 : S * 1.9, gap = S * 0.3;
+      n.q = { S, cw, ch, cap, k, gap, tH, lift: ch + S * 1.7, tb: s.name ? R.text(String(s.name), { size: S * 0.85 }) : null, tag: R.text('最優先', { size: S * 0.7 }), hasNote };
+      const nameH = n.q.tb ? n.q.tb.h + S * 0.4 : 0;
+      n.bx = [0, 0, (cap * cw + S * 0.6) * k, (n.q.lift + S * 1.3 + ch + S * 1.5 + nameH) * k];
+      n.el.forEach((e, i) => { if (e.born) { const sl = n.el.filter(x => x.born).map((x, j) => j); const order = n.el.map((x, j) => j).filter(j => n.el[j].born).sort((a, b) => (s.order === 'max' ? -1 : 1) * (n.el[a].pri - n.el[b].pri) || a - b); const at = order.indexOf(i); n.base['s' + i] = at; n.base['a' + i] = 1; n.base['y' + i] = 0; if (n.logic['s' + i] == null) { n.logic['s' + i] = at; n.logic['a' + i] = 1; n.logic['y' + i] = 0; } } });
     },
     box: n => n.bx,
-    reveal: n => 0.8 + 0.12 * n.t.list.length,
+    partBox(n, key) { const q = n.q, S = q.S, i = n.el.findIndex((e, j) => String(e.v) === String(key) && (n.st['a' + j] || 0) > 0.5); if (i < 0) return null; const x = S * 0.3 + n.st['s' + i] * q.cw + q.gap / 2, y = q.lift + S * 1.3 - (n.st['y' + i] || 0) * q.lift; return [x * q.k, y * q.k, (x + q.cw - q.gap) * q.k, (y + q.ch) * q.k]; },
+    parts(n) {
+      const q = n.q, S = q.S, st = n.st, ps = [], y0 = q.lift + S * 1.3;
+      n.el.forEach((e, i) => { if ((st['a' + i] || 0) < 0.99) return; const x = S * 0.3 + st['s' + i] * q.cw + q.gap / 2, y = y0 - (st['y' + i] || 0) * q.lift, w = q.cw - q.gap, c = ps.length; ps.push({ id: '卡片 ' + e.v, kind: 'shape', solo: true, r: [x, y, x + w, y + q.ch] }); ps.push({ id: e.v, kind: 'text', solo: true, in: c, r: [x + w / 2 - e.tb.w / 2, y + S * 0.22, x + w / 2 + e.tb.w / 2, y + S * 0.22 + (e.nb ? q.tH : q.ch - S * 0.44)] }); if (e.nb) ps.push({ id: e.v + ' 的說明', kind: 'text', solo: true, in: c, r: [x + w / 2 - e.nb.w / 2, y + S * 0.22 + q.tH, x + w / 2 + e.nb.w / 2, y + S * 0.22 + q.tH + e.nb.h - S * 0.2] }); });
+      return ps;
+    },
+    reveal: n => 0.9 + 0.15 * n.el.length,
     draw(n, pen) {
-      const t = n.t, N = t.list.length, st = n.st;
-      t.list.forEach((d, i) => d.kids.forEach(k => { const a = Math.atan2(k.py - d.py, k.px - d.px), w0 = N > 1 ? k.i / N * 0.6 : 0; pen.line(d.px + Math.cos(a) * t.r, d.py + Math.sin(a) * t.r, k.px - Math.cos(a) * t.r, k.py - Math.sin(a) * t.r, { stroke: 'grey', lw: 1.6 }, w0, w0 + 0.3); }));
-      t.list.forEach((d, i) => { const w0 = N > 1 ? i / N * 0.6 : 0, c = st['c' + i], f = st['f' + i] || 0, col = c || st.color || 'blue'; pen.part(G.circle(d.px, d.py, t.r * (1 + 0.12 * f)), { stroke: col, fill: col, fa: c ? 0.3 + 0.3 * f : 0.1 + 0.4 * f }, w0 + 0.1, w0 + 0.4); pen.text(t.tbs[i], d.px, d.py, { color: 'ink' }, w0 + 0.2, w0 + 0.45); });
+      const q = n.q, S = q.S, st = n.st, ctx = pen.ctx, W = q.cap * q.cw + S * 0.6, y0 = q.lift + S * 1.3;
+      ctx.save(); ctx.scale(q.k, q.k);
+      pen.line(0, y0 - S * 0.25, W, y0 - S * 0.25, { stroke: 'grey', lw: 1.4 }, 0, 0.4); pen.line(0, y0 + q.ch + S * 0.25, W, y0 + q.ch + S * 0.25, { stroke: 'grey', lw: 1.4 }, 0.1, 0.5);
+      pen.arrow(S * 0.3 + q.cw * 0.5, y0 - S * 1.25, S * 0.3 + q.cw * 0.5, y0 - S * 0.4, { stroke: 'accent', lw: 2, head: 8 }, 0.5, 0.9); pen.text(q.tag, S * 0.3 + q.cw * 0.5 + S * 0.4, y0 - S * 0.85, { ax: 0, ay: 0.5, color: 'accent' }, 0.5, 1);
+      n.el.forEach((e, i) => {
+        const a = st['a' + i], sl = st['s' + i]; if (a == null || a <= 0.01) return;
+        const x = S * 0.3 + sl * q.cw + q.gap / 2, y = y0 - (st['y' + i] || 0) * q.lift, w = q.cw - q.gap, a0 = ctx.globalAlpha, w0 = 0.2 + 0.5 * i / Math.max(1, n.el.length);
+        ctx.globalAlpha = a0 * U.clamp(a, 0, 1);
+        pen.part(G.rect(x, y, w, q.ch, S * 0.35), { stroke: e.col, fill: e.col, fa: 0.18 }, w0, w0 + 0.3);
+        if (e.nb) { pen.text(e.tb, x + w / 2, y + S * 0.22, { ay: 0, color: 'ink' }, w0 + 0.1, w0 + 0.35); pen.text(e.nb, x + w / 2, y + S * 0.22 + q.tH, { ay: 0, color: 'ink' }, w0 + 0.15, w0 + 0.4); }
+        else pen.text(e.tb, x + w / 2, y + q.ch / 2, { color: 'ink' }, w0 + 0.1, w0 + 0.35);
+        if ((st['y' + i] || 0) < 0.05) pen.text(e.pb, x + w / 2, y + q.ch + S * 0.38, { ay: 0, color: e.col }, w0 + 0.2, w0 + 0.45);
+        ctx.globalAlpha = a0;
+      });
+      if (q.tb) pen.text(q.tb, W / 2, y0 + q.ch + S * 1.75, { ax: 0.5, ay: 0, color: 'grey' }, 0.4, 0.8);
+      ctx.restore();
     }
   });
+  V('insert', { subject: 'cs', doc: '放進優先佇列或堆積。堆積：放到最後一格後自動比較、上浮。優先佇列：先出現在隊伍上方，滑到該排的位置，後面的讓開，再落進去', args: { insert: 'pqueue 或 heap 的 id', value: '名稱／數值', note: 'pqueue：說明（選用）', pri: 'pqueue：優先度' },
+    compile(a, C) {
+      const n = C.node(a.insert); if (n && n.type === 'heap') { heapInsert(C, n, a.value); return; } if (!n || n.type !== 'pqueue') { if (n) C.warn('insert 只能用在 pqueue 或 heap'); return; }
+      const i = n.el.length; n.el.push({ v: a.value, note: a.note, pri: a.pri == null ? i + 1 : +a.pri }); n.live.push(i); pqSort(n); n.maxLen = Math.max(n.maxLen, n.live.length); n.init(n.R);
+      const at = n.live.indexOf(i), tail = n.live.length - 1;
+      C.set(n, 's' + i, tail + 0.6); C.set(n, 'y' + i, 1); C.tween(n, 'a' + i, 1, 0.3, { from: 0 });
+      C.tween(n, 's' + i, at, 0.35 + 0.22 * (tail - at + 1), { from: tail + 0.6, delay: 0.3, ease: 'inout' });
+      const t1 = 0.3 + 0.35 + 0.22 * (tail - at + 1);
+      n.live.forEach((e, k) => { if (e !== i && k > at) C.tween(n, 's' + e, k, 0.4, { delay: t1 - 0.25 }); });
+      C.tween(n, 'y' + i, 0, 0.45, { from: 1, delay: t1 + 0.1, ease: 'bounce' });
+    } });
+  V('extract', { subject: 'cs', doc: '取出最優先的。堆積：根離開、最後一個補上、自動下沉。優先佇列：最前面離開，其餘遞補', args: { extract: 'pqueue 或 heap 的 id' },
+    compile(a, C) {
+      const n = C.node(a.extract); if (n && n.type === 'heap') { heapExtract(C, n); return; } if (!n || n.type !== 'pqueue') { if (n) C.warn('extract 只能用在 pqueue 或 heap'); return; } if (!n.live.length) { C.warn('extract：優先佇列「' + n.id + '」已經空了'); return; }
+      const i = n.live.shift(); C.tween(n, 'y' + i, 1, 0.45, { ease: 'out' }); C.tween(n, 'a' + i, 0, 0.35, { delay: 0.3 });
+      n.live.forEach((e, k) => C.tween(n, 's' + e, k, 0.45, { delay: 0.35 }));
+    } });
+
+  /* ---------- tree ---------- */
+  A('tree', {
+    subject: 'cs', space: 'flow', grow: true,
+    doc: '樹（二元樹或一般樹）。自動排版：值永遠在圓圈正中間、線停在圓圈邊緣、同一層的說明文字同高。節點可加 note（角色說明，放在圓圈正下方），links 畫兄弟之間的虛線。動作：visit（依序走訪）、frame／highlight 可指定單一節點（"樹id.節點"）',
+    props: { root: "巢狀結構：{v:8, children:[{v:3, note:'子節點'}, {v:10, children:[{v:14}]}]}；二元樹可用 l／r", items: '或給陣列（依層序，自動排成完全二元樹）', links: "兄弟／任意兩節點之間的虛線：[['B','C','兄弟節點']]", name: '下方名稱' },
+    state(n) { const st = {}; let i = 0; const walk = t => { if (!t) return; st['c' + i] = null; st['f' + i] = 0; i++; kids(t).forEach(walk); }; walk(treeRoot(n)); return st; },
+    init(n, R) {
+      const S = R.S, list = []; let leaf = 0; const root = treeRoot(n);
+      const walk = (t, d) => { const nd = { v: t.v, note: t.note, id: t.id != null ? t.id : t.v, d, kids: [], i: list.length }; list.push(nd); const ks = kids(t); if (!ks.length) nd.x = leaf++; else { ks.forEach(k => nd.kids.push(walk(k, d + 1))); nd.x = (nd.kids[0].x + nd.kids[nd.kids.length - 1].x) / 2; if (t.l && !t.r) nd.x += 0.5; if (t.r && !t.l) nd.x -= 0.5; } return nd; };
+      if (root) walk(root, 0);
+      const depth = Math.max(0, ...list.map(d => d.d)), maxW = isFinite(n.maxW) ? n.maxW : R.W * 0.9, span = Math.max(1, leaf - 1);
+      const tbs0 = list.map(d => R.text(String(d.v), { size: S * 0.9 })), r0 = Math.max(S * 0.95, ...tbs0.map(t => t.w / 2 + S * 0.32));
+      const nbs = list.map(d => (d.note != null ? R.text(String(d.note), { size: S * 0.72 }) : null)), noteW = Math.max(0, ...nbs.map(t => (t ? t.w : 0))), noteH = Math.max(0, ...nbs.map(t => (t ? t.h : 0)));
+      const lk = U.arr(n.spec.links || []).map(l => ({ a: list.find(x => x.id === l[0] || x.v === l[0]), b: list.find(x => x.id === l[1] || x.v === l[1]), tb: l[2] != null ? R.text(String(l[2]), { size: S * 0.72 }) : null })).filter(l => l.a && l.b);
+      const need = Math.max(r0 * 2.15, noteW + S * 0.7, ...lk.map(l => (l.tb ? (l.tb.w + Math.max(2 * r0, noteW) + S * 1.0) / Math.max(0.5, Math.abs(l.a.x - l.b.x)) : 0)));
+      const side = Math.max(r0, noteW / 2), hx = Math.min(Math.max(S * 3.1, need), Math.max(need, (maxW - 2 * side) / span)), vy = Math.max(S * 3, 2 * r0 + S * 1.1) + (noteH ? noteH + S * 0.9 : 0);
+      n.t = { S, r: r0, list, hx, vy, tbs: tbs0, nbs, lk, noteH };
+      const minX = Math.min(0, ...list.map(d => d.x));
+      list.forEach(d => { d.px = (d.x - minX) * hx + side; d.py = d.d * vy + r0; });
+      n.bx = [0, 0, Math.max(...list.map(d => d.px), 0) + side, depth * vy + 2 * r0 + (noteH ? noteH + S * 0.3 : 0)];
+    },
+    box: n => n.bx,
+    partBox(n, key) { const t = n.t, d = t.list.find(x => String(x.id) === String(key) || String(x.v) === String(key)); if (!d) return null; const nb = t.nbs[d.i], w = Math.max(t.r, nb ? nb.w / 2 : 0); return [d.px - w, d.py - t.r, d.px + w, d.py + t.r + (nb ? nb.h + t.S * 0.3 : 0)]; },
+    parts(n) {
+      const t = n.t, S = t.S, ps = [];
+      t.list.forEach((d, i) => { ps.push({ id: '節點 ' + d.v, kind: 'shape', r: [d.px - t.r, d.py - t.r, d.px + t.r, d.py + t.r] }); const tb = t.tbs[i]; ps.push({ id: '值 ' + d.v, kind: 'text', in: ps.length - 1, r: [d.px - tb.w / 2, d.py - Math.min(tb.h / 2, t.r), d.px + tb.w / 2, d.py + Math.min(tb.h / 2, t.r)] }); });
+      t.list.forEach((d, i) => { const nb = t.nbs[i]; if (nb) ps.push({ id: d.v + ' 的說明', kind: 'text', r: [d.px - nb.w / 2, d.py + t.r + S * 0.3, d.px + nb.w / 2, d.py + t.r + S * 0.3 + nb.h] }); });
+      t.lk.forEach(l => { if (l.tb) { const x = (l.a.px + l.b.px) / 2, y = (l.a.py + l.b.py) / 2 + S * 0.25; ps.push({ id: '連線說明', kind: 'text', r: [x - l.tb.w / 2, y, x + l.tb.w / 2, y + l.tb.h] }); } });
+      return ps;
+    },
+    reveal: n => 0.8 + 0.12 * n.t.list.length,
+    draw(n, pen) {
+      const t = n.t, N = t.list.length, st = n.st, S = t.S;
+      t.list.forEach((d, i) => d.kids.forEach(k => { const w0 = N > 1 ? k.i / N * 0.6 : 0, g = t.r + S * 0.12, nb = t.nbs[i]; let x1 = d.px, y1 = d.py; if (nb) y1 = d.py + t.r + S * 0.3 + nb.h + S * 0.15; const a = Math.atan2(k.py - y1, k.px - x1); if (!nb) { x1 += Math.cos(a) * g; y1 += Math.sin(a) * g; } pen.line(x1, y1, k.px - Math.cos(a) * g, k.py - Math.sin(a) * g, { stroke: 'grey', lw: 1.6 }, w0, w0 + 0.3); }));
+      t.lk.forEach(l => { const A = l.a.px < l.b.px ? l.a : l.b, B = A === l.a ? l.b : l.a, a = Math.atan2(B.py - A.py, B.px - A.px), g = t.r + S * 0.25; pen.line(A.px + Math.cos(a) * g, A.py + Math.sin(a) * g, B.px - Math.cos(a) * g, B.py - Math.sin(a) * g, { stroke: 'accent', lw: 1.6, dash: [5, 5] }, 0.7, 1); if (l.tb) pen.text(l.tb, (A.px + B.px) / 2, (A.py + B.py) / 2 + S * 0.25, { ay: 0, color: 'accent' }, 0.75, 1); });
+      t.list.forEach((d, i) => { const w0 = N > 1 ? i / N * 0.6 : 0, c = st['c' + i], f = st['f' + i] || 0, col = c || st.color || 'blue'; pen.part(G.circle(d.px, d.py, t.r * (1 + 0.12 * f)), { stroke: col, fill: col, fa: c ? 0.3 + 0.3 * f : 0.1 + 0.4 * f }, w0 + 0.1, w0 + 0.4); pen.text(t.tbs[i], d.px, d.py, { color: 'ink' }, w0 + 0.2, w0 + 0.45); if (t.nbs[i]) pen.text(t.nbs[i], d.px, d.py + t.r + S * 0.3, { ay: 0, color: 'ink' }, w0 + 0.3, w0 + 0.55); });
+    }
+  });
+  function treeRoot(n) {
+    if (n.spec.root || !Array.isArray(n.spec.items)) return n.spec.root;
+    if (!n._root) { const it = n.spec.items, mk = i => (i < it.length ? Object.assign({}, typeof it[i] === 'object' ? it[i] : { v: it[i] }, { l: mk(2 * i + 1), r: mk(2 * i + 2) }) : null); n._root = mk(0); }
+    return n._root;
+  }
+
+  /* ---------- heap：堆積（完全二元樹）。insert／extract 由引擎自動做上浮、下沉 ---------- */
+  const hSlot = j => { const d = Math.floor(Math.log2(j + 1)), q = j + 1 - (1 << d); return [(q + 0.5) / (1 << d), d]; };
+  A('heap', {
+    subject: 'cs', space: 'flow', grow: true,
+    doc: '堆積（min-heap／max-heap）。給層序陣列，自動排成完全二元樹；值在圓圈正中間、線停在圓圈邊緣。動作：insert（放到最後一格，自動一路比較、上浮）、extract（取走根，最後一個補上來，自動下沉）。不用自己寫交換步驟',
+    props: { items: '層序陣列，例如 [1,3,5,7,9]（要已經符合堆積性質）', order: "'min'（預設，最小的在上）｜'max'", name: '下方名稱', cap: '預留幾個節點' },
+    state: n => ({ n: (n.spec.items || []).length }),
+    init(n, R) {
+      const s = n.spec, S = R.S;
+      if (!n.el) { n.el = (s.items || []).map(v => ({ v, born: true })); n.arr = n.el.map((_, i) => i); n.maxLen = n.el.length; n.logic.n = n.el.length; const sg = s.order === 'max' ? -1 : 1; n.arr.forEach((e, j) => { if (j && sg * (n.el[n.arr[(j - 1) >> 1]].v - n.el[e].v) > 0) n.scene.warn('heap「' + n.id + '」的 items 不符合' + (s.order === 'max' ? '最大' : '最小') + '堆積：' + n.el[e].v + ' 在 ' + n.el[n.arr[(j - 1) >> 1]].v + ' 下面'); }); }
+      n.el.forEach(e => { e.tb = R.text(String(e.v), { size: S * 0.95 }); });
+      const cnt = Math.max(n.maxLen, +s.cap || 0, 1), D = Math.floor(Math.log2(cnt)), r = Math.max(S * 0.95, ...n.el.map(e => e.tb.w / 2 + S * 0.32)), W = (1 << D) * r * 2.5, vy = S * 2.9, top = r + S * 1.2;
+      n.h = { S, r, W, vy, D, top, cnt, tb: s.name ? R.text(String(s.name), { size: S * 0.85 }) : null };
+      n.bx = [0, 0, W, top + D * vy + r + (n.h.tb ? n.h.tb.h + S * 0.5 : 0)];
+      n.el.forEach((e, i) => { if (e.born) { const p = hSlot(i); n.base['x' + i] = p[0]; n.base['d' + i] = p[1]; n.base['a' + i] = 1; n.base['f' + i] = 0; n.base['c' + i] = null; ['x', 'd', 'a', 'f', 'c'].forEach(k => { if (n.logic[k + i] === undefined) n.logic[k + i] = n.base[k + i]; }); } });
+    },
+    box: n => n.bx,
+    partBox(n, key) { const h = n.h, i = n.el.findIndex((e, j) => String(e.v) === String(key) && (n.st['a' + j] || 0) > 0.5); if (i < 0) return null; const x = n.st['x' + i] * h.W, y = h.top + n.st['d' + i] * h.vy; return [x - h.r, y - h.r, x + h.r, y + h.r]; },
+    parts(n) { const h = n.h, ps = []; n.el.forEach((e, i) => { if ((n.st['a' + i] || 0) < 0.99) return; const x = n.st['x' + i] * h.W, y = h.top + n.st['d' + i] * h.vy; ps.push({ id: '節點 ' + e.v, kind: 'shape', solo: true, r: [x - h.r, y - h.r, x + h.r, y + h.r] }); ps.push({ id: '值 ' + e.v, kind: 'text', solo: true, in: ps.length - 1, r: [x - e.tb.w / 2, y - Math.min(e.tb.h / 2, h.r), x + e.tb.w / 2, y + Math.min(e.tb.h / 2, h.r)] }); }); return ps; },
+    reveal: n => 0.8 + 0.12 * n.el.length,
+    draw(n, pen) {
+      const h = n.h, st = n.st, S = h.S, ctx = pen.ctx, P = j => { const p = hSlot(j); return [p[0] * h.W, h.top + p[1] * h.vy]; }, N = Math.max(1, n.el.length);
+      for (let j = 1; j < h.cnt; j++) { const al = U.clamp(st.n - j, 0, 1); if (al <= 0.01) continue; const A = P((j - 1) >> 1), B = P(j), a = Math.atan2(B[1] - A[1], B[0] - A[0]), g = h.r + S * 0.12, a0 = ctx.globalAlpha, w0 = 0.5 * j / N; ctx.globalAlpha = a0 * al; pen.line(A[0] + Math.cos(a) * g, A[1] + Math.sin(a) * g, B[0] - Math.cos(a) * g, B[1] - Math.sin(a) * g, { stroke: 'grey', lw: 1.6 }, w0, w0 + 0.3); ctx.globalAlpha = a0; }
+      n.el.forEach((e, i) => {
+        const al = st['a' + i]; if (al == null || al <= 0.01) return; const x = st['x' + i] * h.W, y = h.top + st['d' + i] * h.vy, f = st['f' + i] || 0, c = st['c' + i], col = c || st.color || 'blue', a0 = ctx.globalAlpha, w0 = 0.5 * i / N;
+        ctx.globalAlpha = a0 * U.clamp(al, 0, 1);
+        if (st.p >= 1) { ctx.fillStyle = pen.T.bg; ctx.beginPath(); ctx.arc(x, y, h.r, 0, 6.2832); ctx.fill(); }      /* 先蓋掉底下的線，節點移動時不會透出來 */
+        pen.part(G.circle(x, y, h.r * (1 + 0.12 * f)), { stroke: col, fill: col, fa: (c ? 0.3 : 0.12) + 0.4 * f }, w0 + 0.1, w0 + 0.4); pen.text(e.tb, x, y, { color: 'ink' }, w0 + 0.2, w0 + 0.45);
+        ctx.globalAlpha = a0;
+      });
+      if (h.tb) pen.text(h.tb, h.W / 2, h.top + h.D * h.vy + h.r + S * 0.5, { ax: 0.5, ay: 0, color: 'grey' }, 0.4, 0.8);
+    }
+  });
+  function heapSift(C, n, j, t, up) {
+    const sg = n.spec.order === 'max' ? -1 : 1, val = k => n.el[n.arr[k]].v, flash = (e, at, col) => { C.set(n, 'c' + e, col, at); C.fn(n, 'f' + e, 0.4, u => Math.sin(Math.PI * u), { delay: at, end: 0 }); };
+    const swap = (p, c) => { const ep = n.arr[p], ec = n.arr[c], pp = hSlot(p), pc = hSlot(c); [['x', 0], ['d', 1]].forEach(([k, i]) => { C.tween(n, k + ep, pc[i], 0.5, { delay: t, ease: 'inout' }); C.tween(n, k + ec, pp[i], 0.5, { delay: t, ease: 'inout' }); }); n.arr[p] = ec; n.arr[c] = ep; t += 0.6; };
+    for (;;) {
+      let c;
+      if (up) { if (j === 0) break; c = j; j = (j - 1) >> 1; flash(n.arr[j], t, 'accent'); flash(n.arr[c], t, 'accent'); t += 0.5; if (sg * (val(j) - val(c)) <= 0) { C.set(n, 'c' + n.arr[j], null, t); break; } C.set(n, 'c' + n.arr[j], null, t); swap(j, c); }
+      else { const l = 2 * j + 1, r = l + 1, L = n.arr.length; if (l >= L) break; c = r < L && sg * (val(r) - val(l)) < 0 ? r : l; flash(n.arr[j], t, 'accent'); flash(n.arr[c], t, 'accent'); t += 0.5; if (sg * (val(j) - val(c)) <= 0) { C.set(n, 'c' + n.arr[c], null, t); break; } C.set(n, 'c' + n.arr[c], null, t); swap(j, c); j = c; }
+    }
+    return t;
+  }
+  function heapInsert(C, n, value) {
+    const i = n.el.length, j = n.arr.length, p = hSlot(j); n.el.push({ v: value }); n.arr.push(i); n.maxLen = Math.max(n.maxLen, n.arr.length); n.init(n.R);
+    C.set(n, 'x' + i, p[0]); C.set(n, 'd' + i, p[1]); C.set(n, 'c' + i, 'accent'); C.tween(n, 'a' + i, 1, 0.35, { from: 0 }); C.tween(n, 'n', j + 1, 0.35); n.logic['f' + i] = 0;
+    const t = heapSift(C, n, j, 0.55, true); C.set(n, 'c' + i, null, t + 0.3); C.end = Math.max(C.end, C.t0 + t + 0.3);
+  }
+  function heapExtract(C, n) {
+    if (!n.arr.length) { C.warn('extract：堆積「' + n.id + '」已經空了'); return; }
+    const e0 = n.arr[0], last = n.arr.pop(), L = n.arr.length;
+    C.set(n, 'c' + e0, 'red'); C.tween(n, 'd' + e0, -0.42, 0.45, { ease: 'out' }); C.tween(n, 'a' + e0, 0, 0.35, { delay: 0.45 });
+    let t = 0.85;
+    if (L) { n.arr[0] = last; C.tween(n, 'x' + last, 0.5, 0.6, { delay: t, ease: 'inout' }); C.tween(n, 'd' + last, 0, 0.6, { delay: t, ease: 'inout' }); C.tween(n, 'n', L, 0.3, { delay: t }); t = heapSift(C, n, 0, t + 0.75, false); C.set(n, 'c' + last, null, t); }
+    else C.tween(n, 'n', 0, 0.3);
+    C.end = Math.max(C.end, C.t0 + t + 0.2);
+  }
   function kids(t) { return t.children ? t.children : [t.l, t.r].filter(Boolean); }
   V('visit', { subject: 'cs', doc: '依序走訪樹的節點（一個一個亮起來並留下顏色）', args: { visit: 'tree id', nodes: '節點的值（或 id）陣列，依走訪順序', color: '留下的顏色（預設 accent）', gap: '每個節點間隔秒數' },
     compile(a, C) {
