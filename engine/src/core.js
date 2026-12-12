@@ -73,6 +73,7 @@
   }
   function relLum(rgb) { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]); }
   /* 對比度（WCAG），看不懂的顏色回傳 null */
+  K.mix = function (bg, fg, a) { const x = rgbOf(bg), y = rgbOf(fg); if (!x || !y) return fg; return '#' + [0, 1, 2].map(i => Math.round(x[i] + (y[i] - x[i]) * a).toString(16).padStart(2, '0')).join(''); };
   K.contrast = function (a, b) { const x = rgbOf(a), y = rgbOf(b); if (!x || !y) return null; const l1 = relLum(x), l2 = relLum(y); return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); };
   /* 顏色只走主題代號。操作者硬塞色碼時：跟背景對比不到 3 就改用最接近的主題色（還是不夠就用墨色），
      所以不會再出現「藍圖主題上的深色字／深色點」。 */

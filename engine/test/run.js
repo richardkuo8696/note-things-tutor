@@ -126,6 +126,26 @@ const html = th => `<!doctype html><body data-theme="${th}" style="margin:0;back
   }
   log('  樹／優先佇列／堆積 × 2 主題 × 2 種畫面：字在框內、說明同高、不重疊、外框包住真實範圍、堆積順序正確');
 
+  log('== 6. AI 看得到畫面、能局部修改 ==');
+  await load('paper'); await page.setViewportSize({ width: 700, height: 500 });
+  const ins = await page.evaluate(() => {
+    const host = document.getElementById('s'); host.style.cssText = 'width:700px;height:500px'; host.innerHTML = '';
+    const spec = { title: '正確的 BST 結構', actors: [{ id: 't', type: 'tree', root: { v: 10, color: '#3a2a20', fill: 'solid', children: [{ v: 5, color: 'teal', fill: 'solid' }, { v: 15, color: 'teal', fill: 'solid' }] } }], steps: [{ caption: '左 5 小於 10，右 15 大於 10', do: [{ show: 'all' }] }] };
+    const p = Kinema.play(host, spec, { autoplay: false, pauseOffscreen: false }); p.seek(p.duration);
+    /* 直接量畫布：深色根節點中心附近要有亮色的字 */
+    const sn = p.snapshot(), part = sn.actors[0].parts.find(x => x.id === '值 10'), d = p.dpr, img = p.ctx.getImageData(Math.round(part.rect[0] * d), Math.round(part.rect[1] * d), Math.max(1, Math.round(part.rect[2] * d)), Math.max(1, Math.round(part.rect[3] * d))).data;
+    let bright = 0; for (let i = 0; i < img.length; i += 4) if (img[i] + img[i + 1] + img[i + 2] > 560) bright++;
+    const txt = p.snapshotText();
+    const a = p.patch([{ set: 't.5', v: 7, note: '左子' }, { set: 't.10', color: 'gold', fill: null }, { add: { id: 'n', type: 'text', text: '中序：7 → 10 → 15' } }]);
+    const bad = p.patch([{ set: 'zz', text: 'x' }, { set: 't.99', v: 1 }, { foo: 1 }]);
+    const broken = p.patch([{ add: { id: 'n2', type: 'text', text: 'x' } }, { addStep: { do: [{ mvoe: 'n2' }] } }]);
+    const rm = p.patch([{ remove: 'n' }]);
+    return { bright, hasNode: /"10"/.test(txt), aOk: a.ok, after: a.snapshot.actors.map(x => x.id).join(','), state: JSON.stringify(a.snapshot.actors[0].state), aErr: p.report.errors.length, badErrs: bad.errors.length, brokenOk: broken.ok, brokenKept: broken.snapshot.actors.length, rm: rm.snapshot.actors.map(x => x.id).join(','), txt };
+  });
+  log('  快照文字：\n    ' + ins.txt.split('\n').join('\n    '));
+  log(`  深色節點上的「10」亮色像素 ${ins.bright}；patch 後演員 ${ins.after}，節點 ${ins.state}；錯誤的修改回報 ${ins.badErrs} 個問題；改壞的不套用（${ins.brokenOk ? '✗' : '維持原樣'}）`);
+  [[ins.bright > 30, '深色節點上的字看不見'], [ins.hasNode, '快照沒有列出節點 10'], [ins.aOk && ins.after === 't,n' && /7（左子）/.test(ins.state) && !ins.aErr, 'patch 沒有正確套用'], [ins.badErrs === 3, '錯誤的 patch 應回報 3 個問題'], [!ins.brokenOk && ins.brokenKept === 2, '改壞的場景不應套用'], [ins.rm === 't', 'remove 沒生效']].forEach(([ok, msg]) => { checks++; if (!ok) { fail++; log('  ✗ ' + msg); } });
+
   log(`\n結果：${checks} 項檢查，${fail} 項失敗`);
   fs.writeFileSync(path.join(OUT, 'report.txt'), lines.join('\n'));
   await browser.close(); process.exit(fail ? 1 : 0);

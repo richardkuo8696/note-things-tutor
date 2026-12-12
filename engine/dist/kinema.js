@@ -74,6 +74,7 @@
   }
   function relLum(rgb) { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]); }
   /* 對比度（WCAG），看不懂的顏色回傳 null */
+  K.mix = function (bg, fg, a) { const x = rgbOf(bg), y = rgbOf(fg); if (!x || !y) return fg; return '#' + [0, 1, 2].map(i => Math.round(x[i] + (y[i] - x[i]) * a).toString(16).padStart(2, '0')).join(''); };
   K.contrast = function (a, b) { const x = rgbOf(a), y = rgbOf(b); if (!x || !y) return null; const l1 = relLum(x), l2 = relLum(y); return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); };
   /* 顏色只走主題代號。操作者硬塞色碼時：跟背景對比不到 3 就改用最接近的主題色（還是不夠就用墨色），
      所以不會再出現「藍圖主題上的深色字／深色點」。 */
@@ -672,7 +673,7 @@
   /* ================= 畫筆：所有演員都用它畫，才會有一致的筆觸與書寫效果 ================= */
   class Pen {
     constructor(R) { this.R = R; }
-    begin(ctx, n, u, dpr) { this.ctx = ctx; this.n = n; this.p = n.st.p; this.u = u; this.dpr = dpr || 1; this.T = this.R.T; this.Q = this.R.Q; return this; }
+    begin(ctx, n, u, dpr) { this.fills = []; this.ctx = ctx; this.n = n; this.p = n.st.p; this.u = u; this.dpr = dpr || 1; this.T = this.R.T; this.Q = this.R.Q; return this; }
     col(c) { return K.color(this.T, c); }
     px(v) { return v / this.u; }
     /* 畫一個形狀。style：{stroke, fill, lw, fa(填色不透明度), dash, glow:false}；a,b：在整體進度中的哪一段出現 */
@@ -681,6 +682,7 @@
       const ctx = this.ctx, u = this.u, a0 = ctx.globalAlpha, T = this.T;
       const stroke = style.stroke ? this.col(style.stroke) : null, fill = style.fill ? this.col(style.fill) : null;
       const lw = (style.lw || T.lw) / u, fa = style.fa == null ? 1 : style.fa;
+      if (fill && fa > 0.3 && sh.box && this.fills) this.fills.push({ b: sh.box, c: K.mix(T.bg, fill, Math.min(1, fa)) });      /* 記下這塊底色，等一下寫在上面的字要跟它比對比 */
       const glow = stroke && T.glow && this.Q.glow && style.glow !== false && !style.dash;
       ctx.lineCap = style.cap || 'round'; ctx.lineJoin = 'round';
       if (p >= 1 || this.Q.write === 'fade' || style.dash) {
@@ -721,7 +723,10 @@
       let p = this.p; if (a != null) p = U.win(p, a, b); if (p <= 0 || !box) return;
       o = o || {}; const ctx = this.ctx, u = this.u, ax = o.ax == null ? 0.5 : o.ax, ay = o.ay == null ? 0.5 : o.ay;
       ctx.save(); ctx.translate(x, y); if (u !== 1) ctx.scale(1 / u, 1 / u);
-      K.text.draw(ctx, box, -box.w * ax, -box.h * ay, p, { color: o.raw || this.col(o.color), col: c => this.col(c), mode: this.Q.write });
+      let tc = o.raw || this.col(o.color);
+      /* 字寫在有底色的形狀上：對比不到 3 就自動換成墨色或背景色中比較清楚的那個（深色圓圈上的字不會再看不見） */
+      if (this.fills && this.fills.length) { for (let i = this.fills.length - 1; i >= 0; i--) { const f = this.fills[i], b = f.b; if (x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]) { const cr = K.contrast(tc, f.c); if (cr != null && cr < 3) { const a1 = K.contrast(this.T.ink, f.c) || 0, a2 = K.contrast(this.T.bg, f.c) || 0; tc = a1 >= a2 ? this.T.ink : this.T.bg; this.fixes = (this.fixes | 0) + 1; } break; } } }
+      K.text.draw(ctx, box, -box.w * ax, -box.h * ay, p, { color: tc, col: c => this.col(c), mode: this.Q.write });
       ctx.restore();
     }
   }
@@ -2552,6 +2557,8 @@
       n.el.forEach((e, i) => { if (e.born) { const sl = n.el.filter(x => x.born).map((x, j) => j); const order = n.el.map((x, j) => j).filter(j => n.el[j].born).sort((a, b) => (s.order === 'max' ? -1 : 1) * (n.el[a].pri - n.el[b].pri) || a - b); const at = order.indexOf(i); n.base['s' + i] = at; n.base['a' + i] = 1; n.base['y' + i] = 0; if (n.logic['s' + i] == null) { n.logic['s' + i] = at; n.logic['a' + i] = 1; n.logic['y' + i] = 0; } } });
     },
     box: n => n.bx,
+    patchPart(spec, key, props) { const it = spec.items || [], i = it.findIndex(x => String(x && typeof x === 'object' ? (x.v != null ? x.v : x.name) : x) === String(key)); if (i < 0) return '優先佇列「' + spec.id + '」沒有「' + key + '」'; if (typeof it[i] !== 'object') it[i] = { v: it[i] }; Object.keys(props).forEach(k => { if (props[k] === null) delete it[i][k]; else it[i][k] = props[k]; }); return true; },
+    readState(n) { return { 由前到後: n.el.map((e, i) => ({ e, i })).filter(o => (n.st['a' + o.i] || 0) > 0.5).sort((a, b) => n.st['s' + a.i] - n.st['s' + b.i]).map(o => String(o.e.v) + (o.e.note ? '（' + o.e.note + '）' : '') + ' 優先' + o.e.pri) }; },
     partBox(n, key) { const q = n.q, S = q.S, i = n.el.findIndex((e, j) => String(e.v) === String(key) && (n.st['a' + j] || 0) > 0.5); if (i < 0) return null; const x = S * 0.3 + n.st['s' + i] * q.cw + q.gap / 2, y = q.lift + S * 1.3 - (n.st['y' + i] || 0) * q.lift; return [x * q.k, y * q.k, (x + q.cw - q.gap) * q.k, (y + q.ch) * q.k]; },
     parts(n) {
       const q = n.q, S = q.S, st = n.st, ps = [], y0 = q.lift + S * 1.3;
@@ -2600,11 +2607,11 @@
   A('tree', {
     subject: 'cs', space: 'flow', grow: true,
     doc: '樹（二元樹或一般樹）。自動排版：值永遠在圓圈正中間、線停在圓圈邊緣、同一層的說明文字同高。節點可加 note（角色說明，放在圓圈正下方），links 畫兄弟之間的虛線。動作：visit（依序走訪）、frame／highlight 可指定單一節點（"樹id.節點"）',
-    props: { root: "巢狀結構：{v:8, children:[{v:3, note:'子節點'}, {v:10, children:[{v:14}]}]}；二元樹可用 l／r", items: '或給陣列（依層序，自動排成完全二元樹）', links: "兄弟／任意兩節點之間的虛線：[['B','C','兄弟節點']]", name: '下方名稱' },
+    props: { root: "巢狀結構：{v:8, children:[{v:3, note:'子節點'}, {v:10, children:[{v:14}]}]}；二元樹可用 l／r；節點可加 color（色名）、fill:'solid'（實心，字會自動換成看得清楚的顏色）", items: '或給陣列（依層序，自動排成完全二元樹）', links: "兄弟／任意兩節點之間的虛線：[['B','C','兄弟節點']]", name: '下方名稱' },
     state(n) { const st = {}; let i = 0; const walk = t => { if (!t) return; st['c' + i] = null; st['f' + i] = 0; i++; kids(t).forEach(walk); }; walk(treeRoot(n)); return st; },
     init(n, R) {
       const S = R.S, list = []; let leaf = 0; const root = treeRoot(n);
-      const walk = (t, d) => { const nd = { v: t.v, note: t.note, id: t.id != null ? t.id : t.v, d, kids: [], i: list.length }; list.push(nd); const ks = kids(t); if (!ks.length) nd.x = leaf++; else { ks.forEach(k => nd.kids.push(walk(k, d + 1))); nd.x = (nd.kids[0].x + nd.kids[nd.kids.length - 1].x) / 2; if (t.l && !t.r) nd.x += 0.5; if (t.r && !t.l) nd.x -= 0.5; } return nd; };
+      const walk = (t, d) => { const nd = { v: t.v, note: t.note, color: t.color, solid: t.fill === 'solid' || t.solid, id: t.id != null ? t.id : t.v, d, kids: [], i: list.length }; list.push(nd); const ks = kids(t); if (!ks.length) nd.x = leaf++; else { ks.forEach(k => nd.kids.push(walk(k, d + 1))); nd.x = (nd.kids[0].x + nd.kids[nd.kids.length - 1].x) / 2; if (t.l && !t.r) nd.x += 0.5; if (t.r && !t.l) nd.x -= 0.5; } return nd; };
       if (root) walk(root, 0);
       const depth = Math.max(0, ...list.map(d => d.d)), maxW = isFinite(n.maxW) ? n.maxW : R.W * 0.9, span = Math.max(1, leaf - 1);
       const tbs0 = list.map(d => R.text(String(d.v), { size: S * 0.9 })), r0 = Math.max(S * 0.95, ...tbs0.map(t => t.w / 2 + S * 0.32));
@@ -2618,6 +2625,14 @@
       n.bx = [0, 0, Math.max(...list.map(d => d.px), 0) + side, depth * vy + 2 * r0 + (noteH ? noteH + S * 0.3 : 0)];
     },
     box: n => n.bx,
+    patchPart(spec, key, props) {
+      const root = spec.root; let hit = null;
+      const walk = t => { if (!t || hit) return; if (String(t.id != null ? t.id : t.v) === String(key) || String(t.v) === String(key)) { hit = t; return; } kids(t).forEach(walk); };
+      if (root) walk(root); else if (Array.isArray(spec.items)) { const i = spec.items.findIndex(x => String(x && typeof x === 'object' ? x.v : x) === String(key)); if (i >= 0) { if (typeof spec.items[i] !== 'object') spec.items[i] = { v: spec.items[i] }; hit = spec.items[i]; } }
+      if (!hit) return '樹「' + spec.id + '」沒有節點「' + key + '」';
+      Object.keys(props).forEach(k => { if (props[k] === null) delete hit[k]; else hit[k] = props[k]; }); return true;
+    },
+    readState(n) { return { 節點: n.t.list.map(d => String(d.v) + (d.note ? '（' + d.note + '）' : '')) }; },
     partBox(n, key) { const t = n.t, d = t.list.find(x => String(x.id) === String(key) || String(x.v) === String(key)); if (!d) return null; const nb = t.nbs[d.i], w = Math.max(t.r, nb ? nb.w / 2 : 0); return [d.px - w, d.py - t.r, d.px + w, d.py + t.r + (nb ? nb.h + t.S * 0.3 : 0)]; },
     parts(n) {
       const t = n.t, S = t.S, ps = [];
@@ -2631,7 +2646,7 @@
       const t = n.t, N = t.list.length, st = n.st, S = t.S;
       t.list.forEach((d, i) => d.kids.forEach(k => { const w0 = N > 1 ? k.i / N * 0.6 : 0, g = t.r + S * 0.12, nb = t.nbs[i]; let x1 = d.px, y1 = d.py; if (nb) y1 = d.py + t.r + S * 0.3 + nb.h + S * 0.15; const a = Math.atan2(k.py - y1, k.px - x1); if (!nb) { x1 += Math.cos(a) * g; y1 += Math.sin(a) * g; } pen.line(x1, y1, k.px - Math.cos(a) * g, k.py - Math.sin(a) * g, { stroke: 'grey', lw: 1.6 }, w0, w0 + 0.3); }));
       t.lk.forEach(l => { const A = l.a.px < l.b.px ? l.a : l.b, B = A === l.a ? l.b : l.a, a = Math.atan2(B.py - A.py, B.px - A.px), g = t.r + S * 0.25; pen.line(A.px + Math.cos(a) * g, A.py + Math.sin(a) * g, B.px - Math.cos(a) * g, B.py - Math.sin(a) * g, { stroke: 'accent', lw: 1.6, dash: [5, 5] }, 0.7, 1); if (l.tb) pen.text(l.tb, (A.px + B.px) / 2, (A.py + B.py) / 2 + S * 0.25, { ay: 0, color: 'accent' }, 0.75, 1); });
-      t.list.forEach((d, i) => { const w0 = N > 1 ? i / N * 0.6 : 0, c = st['c' + i], f = st['f' + i] || 0, col = c || st.color || 'blue'; pen.part(G.circle(d.px, d.py, t.r * (1 + 0.12 * f)), { stroke: col, fill: col, fa: c ? 0.3 + 0.3 * f : 0.1 + 0.4 * f }, w0 + 0.1, w0 + 0.4); pen.text(t.tbs[i], d.px, d.py, { color: 'ink' }, w0 + 0.2, w0 + 0.45); if (t.nbs[i]) pen.text(t.nbs[i], d.px, d.py + t.r + S * 0.3, { ay: 0, color: 'ink' }, w0 + 0.3, w0 + 0.55); });
+      t.list.forEach((d, i) => { const w0 = N > 1 ? i / N * 0.6 : 0, c = st['c' + i], f = st['f' + i] || 0, col = c || d.color || st.color || 'blue'; pen.part(G.circle(d.px, d.py, t.r * (1 + 0.12 * f)), { stroke: col, fill: col, fa: d.solid ? 1 : c ? 0.3 + 0.3 * f : 0.1 + 0.4 * f }, w0 + 0.1, w0 + 0.4); pen.text(t.tbs[i], d.px, d.py, { color: 'ink' }, w0 + 0.2, w0 + 0.45); if (t.nbs[i]) pen.text(t.nbs[i], d.px, d.py + t.r + S * 0.3, { ay: 0, color: 'ink' }, w0 + 0.3, w0 + 0.55); });
     }
   });
   function treeRoot(n) {
@@ -2657,6 +2672,8 @@
       n.el.forEach((e, i) => { if (e.born) { const p = hSlot(i); n.base['x' + i] = p[0]; n.base['d' + i] = p[1]; n.base['a' + i] = 1; n.base['f' + i] = 0; n.base['c' + i] = null; ['x', 'd', 'a', 'f', 'c'].forEach(k => { if (n.logic[k + i] === undefined) n.logic[k + i] = n.base[k + i]; }); } });
     },
     box: n => n.bx,
+    patchPart(spec, key, props) { const it = spec.items || [], i = it.findIndex(x => String(x) === String(key)); if (i < 0) return '堆積「' + spec.id + '」沒有「' + key + '」'; if (props.v != null) it[i] = props.v; return true; },
+    readState(n) { return { 層序: n.arr.filter(i => (n.st['a' + i] || 0) > 0.5).map(i => n.el[i].v) }; },
     partBox(n, key) { const h = n.h, i = n.el.findIndex((e, j) => String(e.v) === String(key) && (n.st['a' + j] || 0) > 0.5); if (i < 0) return null; const x = n.st['x' + i] * h.W, y = h.top + n.st['d' + i] * h.vy; return [x - h.r, y - h.r, x + h.r, y + h.r]; },
     parts(n) { const h = n.h, ps = []; n.el.forEach((e, i) => { if ((n.st['a' + i] || 0) < 0.99) return; const x = n.st['x' + i] * h.W, y = h.top + n.st['d' + i] * h.vy; ps.push({ id: '節點 ' + e.v, kind: 'shape', solo: true, r: [x - h.r, y - h.r, x + h.r, y + h.r] }); ps.push({ id: '值 ' + e.v, kind: 'text', solo: true, in: ps.length - 1, r: [x - e.tb.w / 2, y - Math.min(e.tb.h / 2, h.r), x + e.tb.w / 2, y + Math.min(e.tb.h / 2, h.r)] }); }); return ps; },
     reveal: n => 0.8 + 0.12 * n.el.length,
@@ -2961,5 +2978,99 @@
         required: ['actors']
       }
     };
+  };
+})(Kinema);
+
+/* Kinema — inspect：讓模型「看得到畫面」並且「照使用者說的改」
+   1. player.snapshot()        → 目前畫面上實際畫了什麼（機器可讀）
+      player.snapshotText()    → 同樣內容的精簡文字版，直接貼給模型
+   2. Kinema.patch(spec, ops)  → 依 id 局部修改場景（改字、改色、移動、增刪演員、加步驟），回傳新場景
+      player.patch(ops)        → 套用到正在播的畫面：不重來、不閃，回傳 {ok, errors, snapshot}
+   操作（ops 陣列裡的每一項）：
+     {"set":"id", "text":"新字", "color":"red", "at":[1,2], …任何屬性; null 代表刪掉該屬性}
+     {"set":"樹id.節點", "v":10, "note":"根", "color":"gold"}     ← 改演員裡的某個部位（tree／heap／pqueue）
+     {"add":{id,type,…}, "before":"某id"}     {"remove":"id"}
+     {"title":"新標題"}   {"caption":[步驟編號, "新字幕"]}   {"addStep":{caption, do:[…]}}   {"removeStep":步驟編號} */
+(function (K) {
+  'use strict';
+  const U = K.util, clone = o => JSON.parse(JSON.stringify(o)), R = v => Math.round(v);
+
+  K.patch = function (spec, ops) {
+    spec = clone(spec || {}); spec.actors = spec.actors || []; spec.steps = spec.steps || [];
+    const errors = [], ids = () => spec.actors.map(a => a.id), find = id => spec.actors.find(a => String(a.id) === String(id));
+    const missing = id => '找不到演員「' + id + '」（畫面上有：' + ids().join('、') + '）';
+    U.arr(ops).forEach((op, oi) => {
+      if (!op || typeof op !== 'object') { errors.push('ops[' + oi + '] 不是物件'); return; }
+      if (op.set != null) {
+        const ref = String(op.set), props = Object.assign({}, op); delete props.set;
+        let a = find(ref), part = null;
+        if (!a) { const i = ref.indexOf('.'); if (i > 0) { a = find(ref.slice(0, i)); part = ref.slice(i + 1); } }
+        if (!a) { errors.push(missing(ref)); return; }
+        if (part != null) { const d = K.actors[a.type]; if (!d || !d.patchPart) { errors.push('「' + a.id + '」（' + a.type + '）不能改單一部位，請直接改它的屬性'); return; } const r = d.patchPart(a, part, props); if (r !== true) errors.push(r || '「' + a.id + '」裡找不到「' + part + '」'); return; }
+        Object.keys(props).forEach(k => { if (k === 'id' || k === 'type') return; if (props[k] === null) delete a[k]; else a[k] = props[k]; });
+      } else if (op.add) {
+        const a = op.add; if (!a.id || !a.type) { errors.push('add 要有 id 和 type'); return; } if (find(a.id)) { errors.push('已經有演員「' + a.id + '」，要改它請用 set'); return; }
+        if (!K.actors[a.type]) { errors.push('沒有「' + a.type + '」這種演員'); return; }
+        const bi = op.before != null ? spec.actors.findIndex(x => String(x.id) === String(op.before)) : -1; if (bi >= 0) spec.actors.splice(bi, 0, a); else spec.actors.push(a);
+      } else if (op.remove != null) {
+        const id = String(op.remove), i = spec.actors.findIndex(x => String(x.id) === id); if (i < 0) { errors.push(missing(id)); return; }
+        spec.actors.splice(i, 1);
+        const hits = v => U.arr(v).some(x => typeof x === 'string' && (x === id || x.split('.')[0] === id));
+        spec.steps.forEach(s => { if (s && s.do) s.do = U.arr(s.do).filter(a => { const k = Object.keys(a)[0]; return !(k && hits(a[k])) && !hits(a.on); }); });
+        spec.actors = spec.actors.filter(x => !(typeof x.on === 'string' && x.on === id) && !(typeof x.watch === 'string' && x.watch.split('.')[0] === id));
+      } else if (op.title !== undefined) { if (op.title === null) delete spec.title; else spec.title = String(op.title); }
+      else if (op.caption) { const s = spec.steps[+op.caption[0]]; if (!s) errors.push('沒有第 ' + op.caption[0] + ' 步（步驟從 0 開始，共 ' + spec.steps.length + ' 步）'); else s.caption = op.caption[1]; }
+      else if (op.addStep) spec.steps.push(op.addStep);
+      else if (op.removeStep != null) { if (!spec.steps[+op.removeStep]) errors.push('沒有第 ' + op.removeStep + ' 步'); else spec.steps.splice(+op.removeStep, 1); }
+      else errors.push('ops[' + oi + ']：看不懂 ' + JSON.stringify(op).slice(0, 60) + '（可用：set、add、remove、title、caption、addStep、removeStep）');
+    });
+    return { spec, errors };
+  };
+
+  const P = K.Player.prototype;
+  P.patch = function (ops) {
+    const r = K.patch(this.scene.spec, ops), atEnd = this.t >= this.scene.duration - 0.05, t = this.t, oldDur = this.scene.duration, added = U.arr(ops).some(o => o && o.addStep), rel = new Set(this.released), was = this.playing;
+    const v = K.validate ? K.validate(r.spec) : { errors: [] };
+    if (v.errors && v.errors.length) return { ok: false, errors: r.errors.concat(v.errors), snapshot: this.snapshot() };     /* 改壞了就不套用，畫面維持原樣 */
+    this.load(r.spec); this.released = rel;
+    if (added) { this.seek(Math.min(oldDur, this.scene.duration)); this.play(); }       /* 新步驟：從原本的結尾接著演 */
+    else { this.seek(atEnd ? this.scene.duration : Math.min(t, this.scene.duration)); if (was && !atEnd) this.play(); }
+    return { ok: !r.errors.length, errors: r.errors, snapshot: this.snapshot() };
+  };
+
+  P.snapshot = function () {
+    const sc = this.scene, cam = sc.camAt(), steps = sc.steps, t = this.t;
+    let si = -1; steps.forEach(s => { if (s.t0 <= t + 1e-6) si = s.i; });
+    const rectOf = n => { const r = sc.rectOf(n, cam); return [R(r[0]), R(r[1]), R(r[2] - r[0]), R(r[3] - r[1])]; };
+    const actors = sc.nodes.filter(n => !n.sys && String(n.id)[0] !== '@').map(n => {
+      const vis = n.visible(), o = { id: n.id, type: n.type, visible: vis };
+      if (vis) o.rect = rectOf(n);
+      const props = {}; Object.keys(n.spec).forEach(k => { if (k !== 'id' && k !== 'type') props[k] = n.spec[k]; }); o.props = props;
+      if (n.st.color && n.st.color !== n.spec.color) o.color = n.st.color;
+      if (n.st.glow > 0.5) o.framed = n.st.gpart != null ? String(n.st.gpart) : true;
+      if (vis && n.def.parts && n.space === 'flow') {
+        const b = n.box(), k = n.fk * n.st.s, cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, x = n.fx + n.st.dx * n.fk, y = n.fy + n.st.dy * n.fk;
+        o.parts = n.def.parts(n).map(p => ({ id: p.id, kind: p.kind, rect: [R(x + (p.r[0] - cx) * k), R(y + (p.r[1] - cy) * k), R((p.r[2] - p.r[0]) * k), R((p.r[3] - p.r[1]) * k)] }));
+      }
+      if (vis && n.def.readState) o.state = n.def.readState(n);
+      return o;
+    });
+    const rep = sc.report || { errors: [], soft: [] };
+    return { size: [this.W, this.H], theme: this.T.name || 'auto', t: +t.toFixed(2), duration: +sc.duration.toFixed(2), playing: this.playing, step: si, steps: steps.length,
+      title: sc.spec.title || null, caption: si >= 0 && sc.spec.steps[si] ? sc.spec.steps[si].caption || null : null, actors,
+      problems: rep.errors.concat(rep.soft || [], sc.warnings || []), contrastFixes: sc.pen ? sc.pen.fixes | 0 : 0 };
+  };
+  P.snapshotText = function () {
+    const s = this.snapshot(), L = [];
+    L.push('畫面 ' + s.size[0] + '×' + s.size[1] + '｜第 ' + (s.step + 1) + '/' + s.steps + ' 步｜' + (s.playing ? '播放中' : '停在 ' + s.t + ' 秒') + (s.title ? '｜標題：' + s.title : '') + (s.caption ? '｜字幕：' + s.caption : ''));
+    s.actors.forEach(a => {
+      let line = '- ' + a.id + '（' + a.type + '）' + (a.visible ? '看得見，位置 x' + a.rect[0] + ' y' + a.rect[1] + ' 寬' + a.rect[2] + ' 高' + a.rect[3] : '還沒出現／已隱藏');
+      const pj = JSON.stringify(a.props); line += '｜' + (pj.length > 260 ? pj.slice(0, 260) + '…' : pj);
+      if (a.state) line += '｜現在：' + JSON.stringify(a.state);
+      if (a.color) line += '｜顏色 ' + a.color; if (a.framed) line += '｜有外框' + (a.framed === true ? '' : '（' + a.framed + '）');
+      L.push(line);
+    });
+    L.push(s.problems.length ? '問題：' + s.problems.join('；') : '版面檢查：沒有出界、沒有重疊、文字對比足夠');
+    return L.join('\n');
   };
 })(Kinema);

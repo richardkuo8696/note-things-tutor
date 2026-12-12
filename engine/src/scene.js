@@ -54,7 +54,7 @@
   /* ================= 畫筆：所有演員都用它畫，才會有一致的筆觸與書寫效果 ================= */
   class Pen {
     constructor(R) { this.R = R; }
-    begin(ctx, n, u, dpr) { this.ctx = ctx; this.n = n; this.p = n.st.p; this.u = u; this.dpr = dpr || 1; this.T = this.R.T; this.Q = this.R.Q; return this; }
+    begin(ctx, n, u, dpr) { this.fills = []; this.ctx = ctx; this.n = n; this.p = n.st.p; this.u = u; this.dpr = dpr || 1; this.T = this.R.T; this.Q = this.R.Q; return this; }
     col(c) { return K.color(this.T, c); }
     px(v) { return v / this.u; }
     /* 畫一個形狀。style：{stroke, fill, lw, fa(填色不透明度), dash, glow:false}；a,b：在整體進度中的哪一段出現 */
@@ -63,6 +63,7 @@
       const ctx = this.ctx, u = this.u, a0 = ctx.globalAlpha, T = this.T;
       const stroke = style.stroke ? this.col(style.stroke) : null, fill = style.fill ? this.col(style.fill) : null;
       const lw = (style.lw || T.lw) / u, fa = style.fa == null ? 1 : style.fa;
+      if (fill && fa > 0.3 && sh.box && this.fills) this.fills.push({ b: sh.box, c: K.mix(T.bg, fill, Math.min(1, fa)) });      /* 記下這塊底色，等一下寫在上面的字要跟它比對比 */
       const glow = stroke && T.glow && this.Q.glow && style.glow !== false && !style.dash;
       ctx.lineCap = style.cap || 'round'; ctx.lineJoin = 'round';
       if (p >= 1 || this.Q.write === 'fade' || style.dash) {
@@ -103,7 +104,10 @@
       let p = this.p; if (a != null) p = U.win(p, a, b); if (p <= 0 || !box) return;
       o = o || {}; const ctx = this.ctx, u = this.u, ax = o.ax == null ? 0.5 : o.ax, ay = o.ay == null ? 0.5 : o.ay;
       ctx.save(); ctx.translate(x, y); if (u !== 1) ctx.scale(1 / u, 1 / u);
-      K.text.draw(ctx, box, -box.w * ax, -box.h * ay, p, { color: o.raw || this.col(o.color), col: c => this.col(c), mode: this.Q.write });
+      let tc = o.raw || this.col(o.color);
+      /* 字寫在有底色的形狀上：對比不到 3 就自動換成墨色或背景色中比較清楚的那個（深色圓圈上的字不會再看不見） */
+      if (this.fills && this.fills.length) { for (let i = this.fills.length - 1; i >= 0; i--) { const f = this.fills[i], b = f.b; if (x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]) { const cr = K.contrast(tc, f.c); if (cr != null && cr < 3) { const a1 = K.contrast(this.T.ink, f.c) || 0, a2 = K.contrast(this.T.bg, f.c) || 0; tc = a1 >= a2 ? this.T.ink : this.T.bg; this.fixes = (this.fixes | 0) + 1; } break; } } }
+      K.text.draw(ctx, box, -box.w * ax, -box.h * ay, p, { color: tc, col: c => this.col(c), mode: this.Q.write });
       ctx.restore();
     }
   }
