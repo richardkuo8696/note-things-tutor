@@ -4,7 +4,7 @@
    座標一律用「資料座標」：at:[1,2] 就是圖上的 (1,2)。y 範圍很大或很小時引擎自動調整縱向比例。 */
 (function (K) {
   'use strict';
-  const U = K.util, G = K.geom, A = K.defActor;
+  const U = K.util, G = K.geom, A = K.defActor, V = K.defVerb;
   const nice = span => { const raw = span / 6, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; };
   const tickFmt = (v, step) => { const d = step >= 1 ? 0 : Math.min(3, Math.ceil(-Math.log10(step))); return U.fmt(v, d).replace('-', '−'); };
   const axesOf = n => n.scene.byId[n.spec.axes] || n.scene.nodes.find(m => m.type === 'axes');
@@ -46,16 +46,12 @@
     }
   });
 
-  A('plot', {
-    subject: 'calculus', z: -1, soft: true, labelSlots: ['E', 'NE', 'SE', 'N', 'S', 'NW', 'W', 'SW'],
-    doc: '函數圖形（畫在 axes 上，超出 y 範圍的部分自動裁掉）',
-    props: { fn: "x 的函數，例如 'x^2'、'sin(x)'、'exp(-x)*cos(3x)'、'1/x'", domain: '[從, 到]（預設整個 x 範圍）', label: '標籤（自動放在曲線尾端不擋線的地方）' },
-    init(n, R) {
+  /* 把函數取樣成線段（超出 y 範圍的地方切斷）。init 和 morph（函數變形）共用 */
+  function plotBuild(n, R, f) {
       const s = n.spec, r = rangeOf(n), ys = n.scene.ys, d = s.domain || r.x, N = R.Q.name === 'low' || R.Q.name === 'static' ? 110 : 240;
-      try { n.f = K.parseFn(s.fn || 'x'); } catch (e) { n.scene.warn(e.message); n.f = x => 0; }
       const lo = r.y[0], hi = r.y[1], segs = []; let cur = [], prev = null;
       for (let i = 0; i <= N; i++) {
-        const x = d[0] + (d[1] - d[0]) * i / N, y = n.f(x), ok = isFinite(y) && y >= lo && y <= hi;
+        const x = d[0] + (d[1] - d[0]) * i / N, y = f(x), ok = isFinite(y) && y >= lo && y <= hi;
         if (prev && isFinite(y) && isFinite(prev[1]) && ok !== prev[2] && Math.abs(y - prev[1]) < (hi - lo) * 3) { /* 進出邊界：補一個剛好在邊界上的點 */
           const b = (ok ? prev[1] : y) > hi ? hi : lo, t = (b - prev[1]) / (y - prev[1]), xb = prev[0] + (x - prev[0]) * t;
           if (isFinite(xb)) cur.push([xb, -b * ys]);
@@ -67,6 +63,22 @@
       n.segs = segs.map(p => G.poly(p)); n.len = n.segs.reduce((a, b) => a + b.len, 0) || 1;
       const all = [].concat(...segs); n.pts = all; n.obsStep = Math.max(1, Math.round(all.length / 30)); n.last = all.length ? all[all.length - 1] : [0, 0];
       n.bx = all.length ? [Math.min(...all.map(p => p[0])), Math.min(...all.map(p => p[1])), Math.max(...all.map(p => p[0])), Math.max(...all.map(p => p[1]))] : [0, 0, 0, 0];
+  }
+  A('plot', {
+    subject: 'calculus', z: -1, soft: true, labelSlots: ['E', 'NE', 'SE', 'N', 'S', 'NW', 'W', 'SW'],
+    doc: '函數圖形（畫在 axes 上，超出 y 範圍的部分自動裁掉）。morph 動作可以讓它平滑變形成另一個函數',
+    state: () => ({ ver: 0, mix: 1 }), discrete: ['ver'],
+    derive(n) {
+      if (!n.fns || n.fns.length < 2) return; const v = Math.round(n.st.ver), m = U.clamp(n.st.mix, 0, 1), key = v + '|' + m.toFixed(3); if (n.builtKey === key) return; n.builtKey = key;
+      const A0 = n.fns[Math.max(0, v - 1)], B0 = n.fns[v] || A0; n.f = m >= 1 ? B0 : x => { const a = A0(x), b = B0(x); return a + (b - a) * m; };
+      plotBuild(n, n.R, n.f);
+    },
+    props: { fn: "x 的函數，例如 'x^2'、'sin(x)'、'exp(-x)*cos(3x)'、'1/x'", domain: '[從, 到]（預設整個 x 範圍）', label: '標籤（自動放在曲線尾端不擋線的地方）' },
+    init(n, R) {
+      const s = n.spec;
+      try { n.f = K.parseFn(s.fn || 'x'); } catch (e) { n.scene.warn(e.message); n.f = x => 0; }
+      n.fns = n.fns || [n.f]; n.fns[0] = n.f; n.builtKey = null;
+      plotBuild(n, R, n.f);
       const plots = n.scene.nodes.filter(m => m.type === 'plot'); n.auto = K.palette[plots.indexOf(n) % K.palette.length];
     },
     box: n => n.bx,
@@ -76,6 +88,8 @@
     draw(n, pen) { let a = 0; n.segs.forEach(sg => { const b = a + sg.len / n.len; pen.part(sg, { stroke: n.st.color || n.auto, lw: pen.T.lw + 0.4 }, a, b); a = b; }); }
   });
 
+  V('morph', { subject: 'calculus', doc: '讓函數圖形平滑變形成另一個函數（例如 sin(x) 變成 sin(2x)、泰勒多項式一項一項逼近）', args: { morph: 'plot id', fn: '新的函數', dur: '秒' },
+    compile(a, C) { const n = C.node(a.morph); if (!n || n.type !== 'plot') return; let f; try { f = K.parseFn(a.fn); } catch (e) { C.warn(e.message); return; } n.fns = n.fns || [n.f]; n.fns.push(f); const dur = a.dur == null ? 1.6 : +a.dur; C.set(n, 'ver', n.fns.length - 1); C.tween(n, 'mix', 1, dur, { from: 0, ease: a.ease || 'inout' }); } });
   A('point', {
     subject: 'calculus', how: 'pop', z: 2,
     doc: '曲線上的點。{set:id, a:新的x} 會沿著曲線滑過去',

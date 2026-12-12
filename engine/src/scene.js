@@ -297,10 +297,12 @@
       this.times = this.sampleTimes(160);
       if (this.hasWorld) { this.nodes.forEach(n => { if (n.label && !n.label.fixed) n.label.slot = n.def.labelAt || 'N'; }); this.fit(); this.solveLabels(); this.fit(); }
       else { this.cam = { s: 1, z: 1, ox: (x0 + x1) / 2, oy: (y0 + y1) / 2 }; }
-      this.report = this.audit();
+      this._report = null;                       /* 版面檢查改成「有人要看才算」，不佔開場第一格的時間 */
       if (this.t != null) this.evaluate(this.t);
-      return this.report;
+      return this;
     }
+    get report() { if (!this._report) { const t = this.t; this._report = this.audit(); if (t != null) this.evaluate(t); } return this._report; }
+    set report(v) { this._report = v; }
     /* 直向堆疊（側欄）：放不下就整區等比例縮小（縮小後可用寬度變大，重新換行） */
     flow(nodes, zone, align) {
       const R = this.R, W = zone[2] - zone[0], H = zone[3] - zone[1], g = R.S * 0.7;

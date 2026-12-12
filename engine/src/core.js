@@ -185,7 +185,8 @@
       for (const k of Object.keys(FN).sort((a, b) => b.length - a.length)) if (w.startsWith(k)) { i += k.length; const f = FN[k]; if (s[i] === '(') { i++; const a = expr(); if (s[i] === ')') i++; return x => f(a(x)); } const a = pow(); return x => f(a(x)); }
       if (w.startsWith('pi')) { i += 2; return () => Math.PI; }
       if (w[0] === 'e' && w[1] !== 'x') { i++; return () => Math.E; }
-      if (w[0] === 'x' || w[0] === 't') { i++; return x => x; }
+      if (w[0] === 'x' || w[0] === 't') { i++; const k = w[0]; return x => (typeof x === 'object' ? (x[k] != null ? x[k] : x.x) : x); }
+      if ('yzuv'.includes(w[0])) { i++; const k = w[0]; return x => (typeof x === 'object' ? x[k] || 0 : 0); }      /* 多變數：K.parseFn('sin(x)*cos(y)')({x:1, y:2}) */
       throw new Error('看不懂的函數式：' + src);
     }
     const f = expr(); if (i < s.length) throw new Error('看不懂的函數式：' + src); return f;

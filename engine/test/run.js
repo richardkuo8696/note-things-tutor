@@ -18,7 +18,7 @@ const html = th => `<!doctype html><body data-theme="${th}" style="margin:0;back
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
-  const browser = await chromium.launch(); let fail = 0, checks = 0; const lines = [];
+  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let fail = 0, checks = 0; const lines = [];
   const log = s => { console.log(s); lines.push(s); };
   const page = await browser.newPage({ viewport: { width: 1000, height: 900 } });
   page.on('pageerror', e => { fail++; log('  [頁面錯誤] ' + e.message); });
@@ -145,6 +145,28 @@ const html = th => `<!doctype html><body data-theme="${th}" style="margin:0;back
   log('  快照文字：\n    ' + ins.txt.split('\n').join('\n    '));
   log(`  深色節點上的「10」亮色像素 ${ins.bright}；patch 後演員 ${ins.after}，節點 ${ins.state}；錯誤的修改回報 ${ins.badErrs} 個問題；改壞的不套用（${ins.brokenOk ? '✗' : '維持原樣'}）`);
   [[ins.bright > 30, '深色節點上的字看不見'], [ins.hasNode, '快照沒有列出節點 10'], [ins.aOk && ins.after === 't,n' && /7（左子）/.test(ins.state) && !ins.aErr, 'patch 沒有正確套用'], [ins.badErrs === 3, '錯誤的 patch 應回報 3 個問題'], [!ins.brokenOk && ins.brokenKept === 2, '改壞的場景不應套用'], [ins.rm === 't', 'remove 沒生效']].forEach(([ok, msg]) => { checks++; if (!ok) { fail++; log('  ✗ ' + msg); } });
+
+  log('== 7. 3D（Three.js 與備援）、效果模組 ==');
+  await load('deep'); await page.setViewportSize({ width: 1000, height: 620 });
+  const shot3 = async (id, mode) => page.evaluate(([id, mode]) => {
+    const host = document.getElementById('s'); host.style.cssText = 'width:1000px;height:620px'; host.innerHTML = '';
+    const sp = KinemaExamples.find(e => e.id === id).spec, p = Kinema.play(host, sp, { autoplay: false, quality: 'high', pauseOffscreen: false }); p.seek(p.duration); window.p = p;
+    const n = p.scene.byId.s, r = p.snapshot().actors.find(a => a.id === 's').rect, d = p.dpr, img = p.ctx.getImageData(Math.round(r[0] * d), Math.round(r[1] * d), Math.round(r[2] * d), Math.round(r[3] * d)).data;
+    let lit = 0; for (let i = 3; i < img.length; i += 4) if (img[i] > 40) lit++;
+    return { mode: n.mode, lit: lit / (img.length / 4), errors: p.report.errors, warn: p.warnings };
+  }, [id, mode]);
+  for (const id of ['surface3d', 'revolve3d', 'plane3d']) { const r = await shot3(id); checks++; if (r.mode !== 'fallback' || r.lit < 0.04 || r.errors.length || r.warn.length) { fail++; log(`  ✗ 備援 ${id} ${JSON.stringify(r)}`); } }
+  await page.screenshot({ path: path.join(OUT, '3d-fallback.png') });
+  await page.addScriptTag({ path: path.join(ROOT, 'vendor', 'three.min.js') });
+  let gl = true;
+  for (const id of ['surface3d', 'revolve3d', 'plane3d']) { const r = await shot3(id); checks++; if (r.mode !== 'three') gl = false; if ((r.mode !== 'three' && r.mode !== 'fallback') || r.lit < 0.04 || r.errors.length || r.warn.length) { fail++; log(`  ✗ Three.js ${id} ${JSON.stringify(r)}`); } if (id === 'surface3d') await page.screenshot({ path: path.join(OUT, '3d-three.png') }); }
+  const before = await page.evaluate(() => { const sp = KinemaExamples.find(e => e.id === 'surface3d').spec; document.getElementById('s').innerHTML = ''; window.p = Kinema.play('#s', sp, { autoplay: false, pauseOffscreen: false }); p.seek(p.duration); return p.scene.byId.s.user.yaw; });
+  await page.mouse.move(480, 300); await page.mouse.down(); await page.mouse.move(580, 330, { steps: 4 }); await page.mouse.up();
+  const after = await page.evaluate(() => [p.scene.byId.s.user.yaw, /視角/.test(p.snapshotText())]);
+  checks++; if (!(after[0] !== before && after[1])) { fail++; log('  ✗ 拖曳旋轉沒有作用'); }
+  const fx = await page.evaluate(() => { const out = {}; for (const id of ['wave', 'flow', 'taylor']) { document.getElementById('s').innerHTML = ''; const p = Kinema.play('#s', KinemaExamples.find(e => e.id === id).spec, { autoplay: false, pauseOffscreen: false }); p.seek(p.duration * 0.5); const a = p.canvas.toDataURL().length; p.seek(p.duration * 0.8); out[id] = { moved: a !== p.canvas.toDataURL().length, errors: p.report.errors.length + p.warnings.length }; } return out; });
+  for (const id in fx) { checks++; if (!fx[id].moved || fx[id].errors) { fail++; log(`  ✗ ${id} ${JSON.stringify(fx[id])}`); } }
+  log(`  3D：線框備援 3 個場景、Three.js 3 個場景（這台機器的 WebGL：${gl ? '可用' : '不可用，自動退回備援'}）、拖曳旋轉 ${before}° → ${after[0]}°；波、向量場、函數變形會隨時間變化`);
 
   log(`\n結果：${checks} 項檢查，${fail} 項失敗`);
   fs.writeFileSync(path.join(OUT, 'report.txt'), lines.join('\n'));

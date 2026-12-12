@@ -63,7 +63,7 @@
     /* 實際建一次場景並排版：出界、重疊、找不到 id 等問題都在這裡抓 */
     try {
       const T = K.resolveTheme(o.theme || 'deep'), sc = new K.Scene(JSON.parse(JSON.stringify(spec)), { T, Q: K.tiers.high, inset: o.inset });
-      const rep = sc.layout(o.width || 900, o.height || 560);
+      sc.layout(o.width || 900, o.height || 560); const rep = sc.report;
       sc.warnings.forEach(w => (/找不到|沒有|看不懂|不存在|追不上|已經空了/.test(w) ? errors : warnings).push(w));
       rep.errors.forEach(e => errors.push(e)); rep.soft.forEach(e => warnings.push(e));
       return { ok: !errors.length, errors, warnings, duration: +sc.duration.toFixed(2), steps: sc.steps.map(s => ({ start: +s.t0.toFixed(2), end: +s.t2.toFixed(2) })) };

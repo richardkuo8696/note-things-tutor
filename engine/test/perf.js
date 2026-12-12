@@ -2,15 +2,15 @@
    模擬 Galaxy Tab（1280×800、dpr 2、觸控），用 CDP 把 CPU 降速，實際用 requestAnimationFrame 播完每個範例，
    量每一格的間隔。卡頓＝單格超過 33ms（掉到 30fps 以下）。開場前兩格是建立場景（排版），另外列在「建立」欄，不算在播放裡。沒有真的 GPU：無頭 Chromium 是軟體繪圖，數字偏保守。 */
 const { chromium } = require('playwright'); const path = require('path');
-const ROOT = path.join(__dirname, '..'), RATE = +process.argv[2] || 4, QUAL = process.argv[3] || 'auto';
+const ROOT = path.join(__dirname, '..'), RATE = +process.argv[2] || 4, QUAL = process.argv[3] || 'auto', THREE = process.argv[4] === 'three';
 (async () => {
-  const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   const pg = await ctx.newPage(); const cdp = await ctx.newCDPSession(pg);
   await pg.setContent('<body data-theme="deep" style="margin:0;background:#05070b"><div id=s style="width:1280px;height:800px"></div></body>');
-  await pg.addScriptTag({ path: path.join(ROOT, 'dist', 'kinema.js') }); await pg.addScriptTag({ path: path.join(ROOT, 'examples', 'examples.js') });
+  await pg.addScriptTag({ path: path.join(ROOT, 'dist', 'kinema.js') }); await pg.addScriptTag({ path: path.join(ROOT, 'examples', 'examples.js') }); if (THREE) await pg.addScriptTag({ path: path.join(ROOT, 'vendor', 'three.min.js') });
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: RATE });
-  const ids = await pg.evaluate(() => KinemaExamples.map(e => e.id));
-  console.log(`平板模式 1280×800 dpr2，CPU 降速 ${RATE} 倍，畫質 ${QUAL}`); console.log('範例          平均fps  p95(ms)  最慢(ms)  >33ms格數/總格  建立(ms)  結束畫質');
+  const ids = await pg.evaluate(T => KinemaExamples.filter(e => !T || e.subject === '3d').map(e => e.id), THREE);
+  console.log(`平板模式 1280×800 dpr2，CPU 降速 ${RATE} 倍，畫質 ${QUAL}${THREE ? '，3D 用 Three.js（軟體 WebGL）' : ''}`); console.log('範例          平均fps  p95(ms)  最慢(ms)  >33ms格數/總格  建立(ms)  結束畫質');
   let worst = 0, janky = 0, total = 0;
   for (const id of ids) {
     const r = await pg.evaluate(([id, QUAL]) => new Promise(res => {

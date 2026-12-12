@@ -1621,5 +1621,422 @@ window.KinemaExamples = [
    }
   ]
  }
+},
+{
+ "id": "surface3d",
+ "subject": "3d",
+ "name": "3D 曲面與法向量",
+ "spec": {
+  "title": "曲面 $z=\\sin x\\cos y$",
+  "actors": [
+   {
+    "id": "s",
+    "type": "space3d",
+    "objects": [
+     {
+      "id": "f",
+      "type": "surface",
+      "fn": "sin(x)*cos(y)",
+      "k": 0
+     },
+     {
+      "id": "n",
+      "type": "vector",
+      "from": [
+       0,
+       0,
+       0
+      ],
+      "to": [
+       0,
+       0,
+       1.6
+      ],
+      "label": "$\\vec n$",
+      "color": "gold",
+      "k": 0
+     }
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "caption": "曲面從平面升起來",
+    "do": [
+     {
+      "show": "all"
+     },
+     {
+      "grow": "s.f",
+      "dur": 2
+     }
+    ]
+   },
+   {
+    "caption": "原點的法向量朝上；轉一圈看",
+    "do": [
+     {
+      "grow": "s.n",
+      "dur": 1
+     },
+     {
+      "orbit": "s",
+      "by": 150,
+      "pitch": 38,
+      "dur": 3.5
+     }
+    ]
+   }
+  ]
+ }
+},
+{
+ "id": "revolve3d",
+ "subject": "3d",
+ "name": "旋轉體體積（圓盤法）",
+ "spec": {
+  "title": "旋轉體：$y=\\sqrt{x}$ 繞 x 軸",
+  "actors": [
+   {
+    "id": "s",
+    "type": "space3d",
+    "range": 4,
+    "yaw": -62,
+    "pitch": 18,
+    "objects": [
+     {
+      "id": "r",
+      "type": "revolve",
+      "fn": "sqrt(x)",
+      "range": [
+       0,
+       4
+      ],
+      "k": 0,
+      "color": "teal"
+     }
+    ]
+   },
+   {
+    "id": "f",
+    "type": "formula",
+    "tex": "V=\\pi\\int_0^4 (\\sqrt{x})^2\\,dx=8\\pi"
+   }
+  ],
+  "steps": [
+   {
+    "caption": "曲線繞 x 軸掃一圈，每個截面都是圓盤",
+    "do": [
+     {
+      "show": "all"
+     },
+     {
+      "grow": "s.r",
+      "dur": 3.5
+     }
+    ]
+   },
+   {
+    "caption": "把圓盤面積 $\\pi y^2$ 加起來",
+    "do": [
+     {
+      "orbit": "s",
+      "by": 70,
+      "dur": 2.5
+     },
+     {
+      "highlight": "f"
+     }
+    ]
+   }
+  ]
+ }
+},
+{
+ "id": "plane3d",
+ "subject": "3d",
+ "name": "平面與法向量（線代）",
+ "spec": {
+  "title": "平面 $x+y+z=1$ 與法向量",
+  "actors": [
+   {
+    "id": "s",
+    "type": "space3d",
+    "range": 2.2,
+    "objects": [
+     {
+      "id": "p",
+      "type": "plane",
+      "normal": [
+       1,
+       1,
+       1
+      ],
+      "at": [
+       0.333,
+       0.333,
+       0.333
+      ],
+      "size": 1.8
+     },
+     {
+      "id": "n",
+      "type": "vector",
+      "from": [
+       0.333,
+       0.333,
+       0.333
+      ],
+      "to": [
+       1.1,
+       1.1,
+       1.1
+      ],
+      "label": "$\\vec n=(1,1,1)$",
+      "color": "gold",
+      "k": 0
+     },
+     {
+      "type": "point",
+      "at": [
+       1,
+       0,
+       0
+      ],
+      "label": "(1,0,0)",
+      "color": "red"
+     },
+     {
+      "type": "point",
+      "at": [
+       0,
+       1,
+       0
+      ],
+      "color": "red"
+     },
+     {
+      "type": "point",
+      "at": [
+       0,
+       0,
+       1
+      ],
+      "color": "red"
+     }
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "caption": "平面通過三個截距",
+    "do": [
+     {
+      "show": "all"
+     }
+    ]
+   },
+   {
+    "caption": "係數 (1,1,1) 就是法向量，垂直平面",
+    "do": [
+     {
+      "grow": "s.n",
+      "dur": 1.2
+     },
+     {
+      "orbit": "s",
+      "by": -55,
+      "dur": 3
+     }
+    ]
+   }
+  ]
+ }
+},
+{
+ "id": "wave",
+ "subject": "physics",
+ "name": "行進波與駐波",
+ "spec": {
+  "title": "行進波 vs 駐波",
+  "world": {
+   "x": [
+    0,
+    9
+   ],
+   "y": [
+    -3.6,
+    3.2
+   ]
+  },
+  "actors": [
+   {
+    "id": "a",
+    "type": "wave",
+    "at": [
+     0.5,
+     1.7
+    ],
+    "length": 8,
+    "amp": 0.9,
+    "wavelength": 2.7,
+    "medium": true,
+    "label": "行進波"
+   },
+   {
+    "id": "b",
+    "type": "wave",
+    "at": [
+     0.5,
+     -1.9
+    ],
+    "length": 8,
+    "amp": 0.9,
+    "wavelength": 2.667,
+    "kind": "standing",
+    "color": "teal",
+    "label": "駐波"
+   }
+  ],
+  "steps": [
+   {
+    "caption": "行進波往右跑；介質的點只上下動",
+    "do": [
+     {
+      "show": "all"
+     },
+     {
+      "run": "a",
+      "dur": 4
+     }
+    ]
+   },
+   {
+    "caption": "駐波不前進，**節點**永遠不動",
+    "do": [
+     {
+      "run": "b",
+      "dur": 4
+     }
+    ]
+   }
+  ]
+ }
+},
+{
+ "id": "flow",
+ "subject": "calculus",
+ "name": "向量場：旋轉與發散",
+ "spec": {
+  "title": "向量場 $\\vec F=(-y,\\,x)$",
+  "actors": [
+   {
+    "id": "f",
+    "type": "flowfield",
+    "fn": [
+     "-y",
+     "x"
+    ],
+    "x": [
+     -3,
+     3
+    ],
+    "y": [
+     -3,
+     3
+    ]
+   },
+   {
+    "id": "t",
+    "type": "list",
+    "items": [
+     "粒子繞圈：有**旋度**",
+     "沒有往外散：散度 = 0"
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "caption": "順著箭頭放粒子",
+    "do": [
+     {
+      "show": "all"
+     },
+     {
+      "run": "f",
+      "dur": 5
+     }
+    ]
+   }
+  ]
+ }
+},
+{
+ "id": "taylor",
+ "subject": "calculus",
+ "name": "泰勒多項式逼近 sin x",
+ "spec": {
+  "title": "泰勒多項式逼近 $\\sin x$",
+  "actors": [
+   {
+    "id": "ax",
+    "type": "axes",
+    "x": [
+     -6.5,
+     6.5
+    ],
+    "y": [
+     -2.2,
+     2.2
+    ]
+   },
+   {
+    "id": "s",
+    "type": "plot",
+    "fn": "sin(x)",
+    "color": "grey"
+   },
+   {
+    "id": "p",
+    "type": "plot",
+    "fn": "x",
+    "label": "$P_n(x)$",
+    "color": "yellow"
+   }
+  ],
+  "steps": [
+   {
+    "caption": "一次：$x$",
+    "do": [
+     {
+      "show": "all"
+     }
+    ]
+   },
+   {
+    "caption": "三次：$x-\\frac{x^3}{6}$",
+    "do": [
+     {
+      "morph": "p",
+      "fn": "x-x^3/6"
+     }
+    ]
+   },
+   {
+    "caption": "五次、七次：越來越貼",
+    "do": [
+     {
+      "morph": "p",
+      "fn": "x-x^3/6+x^5/120"
+     },
+     {
+      "morph": "p",
+      "fn": "x-x^3/6+x^5/120-x^7/5040"
+     }
+    ],
+    "seq": true
+   }
+  ]
+ }
 }
 ];

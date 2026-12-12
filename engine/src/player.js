@@ -27,6 +27,19 @@
       this.st = { frames: 0, drawn: 0, skipped: 0, ema: 0, drawMs: 0, slow: 0, downgrades: 0, cacheHits: 0 };
       this.cache = { canvas: null, key: '' };
       this.load(spec);
+      if (K._players) K._players.add(this);
+      /* 指標事件：轉給有互動的演員（3D 視窗拖曳旋轉、滾輪／兩指縮放）。沒有演員要接就完全不攔，頁面照常捲動 */
+      { const cv = this.canvas, hit = (ev, type, arg) => {
+          const r = cv.getBoundingClientRect(), mx = (ev.clientX - r.left) * (this.W / (r.width || this.W)), my = (ev.clientY - r.top) * (this.H / (r.height || this.H)); let done = false;
+          for (let i = this.order.length - 1; i >= 0 && !done; i--) { const n = this.order[i]; if (!n.def.pointer || n.space !== 'flow' || !n.visible()) continue; const b = n.box(), k = n.fk * n.st.s; const lx = (mx - n.fx) / k + (b[0] + b[2]) / 2, ly = (my - n.fy) / k + (b[1] + b[3]) / 2; if (type !== 'down' && type !== 'zoom' && this._grab && this._grab !== n) continue; if (n.def.pointer(n, type, lx, ly, arg)) { done = true; if (type === 'down') this._grab = n; } }
+          return done; };
+        const pts = new Map(); let pinch = 0;
+        this._pd = ev => { pts.set(ev.pointerId, [ev.clientX, ev.clientY]); if (pts.size === 2) { const a = [...pts.values()]; pinch = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); if (this._grab) { this._grab.def.pointer(this._grab, 'up'); } return; } if (hit(ev, 'down')) { ev.stopPropagation(); try { cv.setPointerCapture(ev.pointerId); } catch (e) {} cv.style.touchAction = 'none'; } };
+        this._pm = ev => { if (pts.has(ev.pointerId)) pts.set(ev.pointerId, [ev.clientX, ev.clientY]); if (pts.size === 2 && pinch && this._grab) { const a = [...pts.values()], d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); if (hit(ev, 'zoom', d / pinch)) { pinch = d; ev.stopPropagation(); this.cache.key = ''; this.render(true); } return; } if (this._grab && hit(ev, 'move')) { ev.stopPropagation(); ev.preventDefault(); this.cache.key = ''; this.render(true); } };
+        this._pu = ev => { pts.delete(ev.pointerId); if (pts.size < 2) pinch = 0; if (this._grab && !pts.size) { hit(ev, 'up'); this._grab = null; cv.style.touchAction = ''; } };
+        this._wh = ev => { if (hit(ev, 'zoom', ev.deltaY < 0 ? 1.1 : 1 / 1.1)) { ev.preventDefault(); ev.stopPropagation(); this.cache.key = ''; this.render(true); } };
+        cv.addEventListener('pointerdown', this._pd); cv.addEventListener('pointermove', this._pm); cv.addEventListener('pointerup', this._pu); cv.addEventListener('pointercancel', this._pu); cv.addEventListener('wheel', this._wh, { passive: false });
+      }
       this._onResize = () => this.resize();
       if (!this.fixed && window.ResizeObserver && this.host) { this.ro = new ResizeObserver(this._onResize); this.ro.observe(this.own ? this.host : this.canvas); }
       if (this.themeOpt === 'auto' && window.MutationObserver && document.body) { this.mo = new MutationObserver(() => this.setTheme('auto')); this.mo.observe(document.body, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] }); }
@@ -43,6 +56,7 @@
     get warnings() { return this.scene.warnings; }
     get report() { return this.scene.report; }
     load(spec) {
+      if (this.scene) this.scene.nodes.forEach(n => { if (n.def.dispose) n.def.dispose(n); });
       this.scene = new K.Scene(spec, { T: this.T, Q: this.Q, inset: this.o.inset });
       this.t = 0; this.released.clear(); this.resize();
     }
@@ -226,6 +240,8 @@
     toDataURL(type) { return this.canvas.toDataURL(type || 'image/png'); }
     destroy() {
       this.dead = true; this.playing = false; if (this.raf) cancelAnimationFrame(this.raf);
+      if (K._players) K._players.delete(this); if (this.scene) this.scene.nodes.forEach(n => { if (n.def.dispose) n.def.dispose(n); });
+      const cv = this.canvas; cv.removeEventListener('pointerdown', this._pd); cv.removeEventListener('pointermove', this._pm); cv.removeEventListener('pointerup', this._pu); cv.removeEventListener('pointercancel', this._pu); cv.removeEventListener('wheel', this._wh);
       if (this.ro) this.ro.disconnect(); if (this.mo) this.mo.disconnect(); if (this.io) this.io.disconnect();
       window.removeEventListener('beforeprint', this._bp); window.removeEventListener('afterprint', this._ap);
       if (this.own && this.canvas.parentNode) this.canvas.remove();
