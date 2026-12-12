@@ -126,6 +126,10 @@ body[data-theme=paper] #settings .row button.pri,body[data-theme=paper] #clov .f
 body::after{content:"";position:fixed;inset:0;z-index:19;pointer-events:none;opacity:0;background:color-mix(in srgb,var(--bg) 55%,transparent);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);transition:opacity .35s ease;visibility:hidden}
 body:has(#settings.show,#clov.show)::after{opacity:1;visibility:visible}
 body[data-theme] #vtry{border:var(--ctl-bd)!important;border-radius:var(--ctl-r)!important}
+/* 不重疊：主題選單開著時，首頁問候先退場；窄螢幕左欄展開時也是；窄螢幕的對話面板往上讓開語音鍵 */
+body:has(#themes.show) #idle{opacity:0!important;pointer-events:none}
+@media (max-width:1000px){body:has(#rail:is(:hover,:focus-within,.peek)) #idle{opacity:0!important;pointer-events:none}}
+@media (min-width:721px) and (max-width:1000px){#cvPanel{bottom:140px;max-height:calc(100vh - 64px - 140px)}}
 #drop{border-color:rgba(var(--glow),.7)}
 #drop div{background:var(--surf);border:var(--surf-bd);border-radius:var(--pill-r);box-shadow:var(--pill-sh)}
 
