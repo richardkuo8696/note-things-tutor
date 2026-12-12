@@ -1,0 +1,27 @@
+  /* ui-polish glow v2：三層光（貼邊細亮線＋中層柔光＋外層霧），顏色沿外框慢慢流動，語音鍵周圍有呼吸的柔光 */
+  float far=1.-smoothstep(64.,118.,de);
+  float g1=exp(-de/(w*.17)),g2=exp(-de/(w*.8)),g3=exp(-de/(w*2.3));
+  float ab=smoothstep(0.,.1,P)*(1.-smoothstep(.42,.85,P));
+  float Fb=ab*exp(-max(db,0.)/(6.+22.*ab));
+  float an=smoothstep(.03,.18,P)*(1.-smoothstep(.5,.92,P));
+  vec2 pn=p+vec2(sin(p.y*.09-t*7.)*2.5*an,0.);
+  Fb+=an*exp(-seg(pn,vec2(B.x,B.y+B.w*.6),vec2(B.x,R.y+4.))/(1.5+6.*an));
+  float sh=pow(.5+.5*sin(arc*.0055-t*.75),6.)+.6*pow(.5+.5*sin(arc*.0038+t*.5+2.),10.);
+  float ph=arc*.0032-t*.22;
+  vec3 c=mix(C1,C3,(.5+.5*sin(ph))*(.75-.5*A));
+  c=mix(c,min(C1*1.12+.06,vec3(1.)),.3*(.5+.5*sin(ph*2.3+1.3)));
+  c=mix(c,mix(C2,C3,.16*(.5+.5*sin(ph*1.7))),A);
+  float fd=fract(arc/18.-t*.7);
+  float rim=g1*K.y*1.2*(1.+.7*sh+.25*A)*(1.-D*smoothstep(.5,.6,fd)*(1.-smoothstep(.9,1.,fd))*(1.-head));
+  float mid=g2*K.z*(1.+.35*sh+.3*A);
+  float fog=g3*K.z*.4*(1.+.5*L);
+  float a=(rim+mid+fog)*rev*far;
+  a+=clamp(Fb,0.,1.2)*(K.y*.6+K.z);
+  float br=.5+.5*sin(t*1.25);
+  float aura=smoothstep(.35,1.,P)*(1.-smoothstep(60.,150.,db))*(.5*exp(-max(db,0.)/(9.+5.*L))+.34*exp(-max(db,0.)/(30.+8.*br+26.*L)));
+  a+=aura*(K.z+.12)*(1.+.25*A);
+  a=clamp(a*I,0.,1.);
+  c=mix(c,vec3(1.),K.w*clamp(g1*rev*(.55+.45*sh)+.5*Fb,0.,1.));
+  float dn=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+  a=clamp(a+(dn-.5)/110.*step(.002,a),0.,1.);
+  gl_FragColor=vec4(c*a,a);}`;
