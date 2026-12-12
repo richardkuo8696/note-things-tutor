@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
+import android.view.MotionEvent;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -96,6 +97,28 @@ public class MainActivity extends Activity {
         pending.onReceiveValue(out);
         pending = null;
     }
+
+    /* S Pen 側鍵：把按鍵狀態轉給網頁（window.__nqSpen(按下, 碰到螢幕)），原本的事件照常傳下去。 */
+    int spenBtn = 0;
+
+    void spen(MotionEvent ev, boolean touch) {
+        if (web == null || ev.getPointerCount() < 1) return;
+        int tt = ev.getToolType(0);
+        if (tt != MotionEvent.TOOL_TYPE_STYLUS && tt != MotionEvent.TOOL_TYPE_ERASER) return;
+        int b = ev.getButtonState() & (MotionEvent.BUTTON_STYLUS_PRIMARY | MotionEvent.BUTTON_STYLUS_SECONDARY | MotionEvent.BUTTON_SECONDARY);
+        int on = b != 0 ? 1 : 0;
+        if (on == spenBtn) return;
+        spenBtn = on;
+        int a = ev.getActionMasked();
+        boolean down = touch && a != MotionEvent.ACTION_UP && a != MotionEvent.ACTION_CANCEL;
+        web.evaluateJavascript("window.__nqSpen&&window.__nqSpen(" + on + "," + (down ? 1 : 0) + ")", null);
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) { spen(ev, true); return super.dispatchTouchEvent(ev); }
+
+    @Override
+    public boolean dispatchGenericMotionEvent(MotionEvent ev) { spen(ev, false); return super.dispatchGenericMotionEvent(ev); }
 
     @Override
     protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
