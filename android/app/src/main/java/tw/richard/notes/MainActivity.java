@@ -95,7 +95,7 @@ public class MainActivity extends Activity {
         boolean t = !"notes".equals(mode), n = !"tutor".equals(mode);
         if (t) ensure(true);
         if (n) ensure(false);
-        layout();
+        arrange();
         (n ? notes : tutor).requestFocus();
         getWindow().setStatusBarColor(Color.parseColor(t ? "#000000" : "#12346E"));
         getWindow().setNavigationBarColor(Color.parseColor("tutor".equals(mode) ? "#000000" : "#FFFFFF"));
@@ -109,7 +109,7 @@ public class MainActivity extends Activity {
     void tell(WebView w) { if (w != null) w.evaluateJavascript("window.__ntMode&&window.__ntMode('" + mode + "')", null); }
 
     /** 依目前模式排版。並排：橫向＝左學習右筆記，直向＝上學習下筆記。 */
-    void layout() {
+    void arrange() {
         boolean split = "split".equals(mode);
         boolean land = getResources().getConfiguration().orientation != Configuration.ORIENTATION_PORTRAIT;
         root.setOrientation(land ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
@@ -131,7 +131,7 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); layout(); }
+    public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); arrange(); }
 
     /** 並排時中間的分隔線：拖曳調整比例（放手才重新排版，拖的時候不卡）；拖到邊緣＝收起那一邊。 */
     class Grip extends View {
@@ -160,10 +160,10 @@ public class MainActivity extends Activity {
                     drag = false; invalidate();
                     float total = land ? root.getWidth() : root.getHeight();
                     float r = total > 0 ? ratio + off / total : ratio;
-                    if (Math.abs(off) < dp(6)) { layout(); return true; }
+                    if (Math.abs(off) < dp(6)) { arrange(); return true; }
                     if (r < 0.14f) show("notes");
                     else if (r > 0.86f) show("tutor");
-                    else { ratio = Math.max(0.28f, Math.min(0.72f, r)); prefs().edit().putFloat("ratio", ratio).apply(); layout(); }
+                    else { ratio = Math.max(0.28f, Math.min(0.72f, r)); prefs().edit().putFloat("ratio", ratio).apply(); arrange(); }
                     return true;
                 }
             }
