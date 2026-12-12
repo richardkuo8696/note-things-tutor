@@ -216,4 +216,39 @@
     p.canvas.addEventListener('click', () => p.replay());
     return p;
   };
+  /* 4. 邊生成邊播放：模型的 JSON 還沒寫完就開始演。
+        const s = Kinema.stream(容器, 選項);  每收到一段文字 s.push(片段)；寫完 s.end()
+        規則：場景要照「title → actors → steps」的順序寫（預設就是）。每多一個「完整的步驟」就接著演，
+        已經演過的不會重來。回傳物件上的 player 是目前的播放器，spec 是目前解析到的場景。 */
+  K.partialJSON = function (txt) {
+    const i0 = txt.indexOf('{'); if (i0 < 0) return null; txt = txt.slice(i0);
+    const st = []; let str = false, esc = false, cut = -1, cutSt = '';
+    for (let i = 0; i < txt.length; i++) {
+      const ch = txt[i];
+      if (str) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') str = false; continue; }
+      if (ch === '"') str = true;
+      else if (ch === '{' || ch === '[') st.push(ch === '{' ? '}' : ']');
+      else if (ch === '}' || ch === ']') { st.pop(); cut = i + 1; cutSt = st.slice().reverse().join(''); if (!st.length) break; }
+    }
+    if (cut < 0) return null;
+    try { return JSON.parse(txt.slice(0, cut) + cutSt); } catch (e) { return null; }
+  };
+  K.stream = function (target, o) {
+    o = o || {}; let buf = '', nSteps = 0, done = false;
+    const S = { player: null, spec: null, text: () => buf,
+      push(chunk) {
+        buf += chunk; const spec = K.partialJSON(buf); if (!spec || !spec.actors || !spec.steps) return S;
+        let full = false; try { JSON.parse(buf.slice(buf.indexOf('{'))); full = true; } catch (e) {}
+        if (!full && !done) spec.steps = spec.steps.slice(0, -1);       /* 最後一個步驟可能還沒寫完，先不演 */
+        const steps = spec.steps; if (!steps.length || steps.length <= nSteps) return S;
+        nSteps = steps.length; S.spec = spec;
+        const p = S.player;
+        if (!p) { S.player = new Player(target, spec, Object.assign({}, o, { autoplay: o.autoplay !== false })); if (o.onstep) o.onstep(nSteps, S); return S; }
+        const t = p.t, was = p.wantPlay || p.t >= p.scene.duration - 1e-3, rel = new Set(p.released);
+        p.load(spec); p.released = rel; p.seek(t); if (was && o.autoplay !== false && !p.playing) p.play();
+        if (o.onstep) o.onstep(nSteps, S); return S;
+      },
+      end() { done = true; S.push(''); if (!S.player) { const spec = K.partialJSON(buf); if (spec && spec.actors) { S.spec = spec; S.player = new Player(target, spec, o); } } if (o.onend) o.onend(S); return S; } };
+    return S;
+  };
 })(Kinema);

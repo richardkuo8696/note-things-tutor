@@ -151,3 +151,17 @@ p.setTheme('paper'); p.setQuality('low'); p.stats(); p.report; p.warnings; p.des
 - `inset`：四邊要讓出來的空間（例如下方的語音鍵），引擎會把內容排在裡面。
 - 講義用：`Kinema.embed(元素, spec)`（捲到才播、點一下重播、列印自動變白底靜態圖）；`Kinema.still(spec, {width, height, theme:'print'})` 回傳畫好的 canvas；`Kinema.toPNG(spec, …)` 回傳圖片網址。
 - function calling：`Kinema.toolSchema('physics')` 回傳 `animate` 工具的宣告（說明裡已含該科的清單）。
+
+## 寫得短，才會快（實測：生成時間幾乎全花在字數上）
+
+Sonnet 手寫一張 SVG 約 2700 字、9 秒。用 Kinema 的現成演員，同樣的畫面約 300 到 900 字。
+- 不要自己畫形狀，先查 `CATALOG.md` 有沒有現成演員（火車、單擺、溜冰選手…）。
+- 物理交給動作算：`collide`、`launch`、`swing`、`spin`。不要自己列每一格的位置。
+- 省略預設值；JSON 不要縮排、不要換行。
+- 照「title、actors、steps」的順序寫，前端就能邊收邊播。
+
+範例：溜冰選手收手變快（487 字，角動量守恆由引擎算）
+
+```json
+{"title":"角動量守恆：$I\\omega$ 不變","actors":[{"id":"g","type":"ground"},{"id":"s","type":"skater","at":[0,0]},{"id":"w","type":"readout","text":"$\\omega$ = {} 圈/秒","watch":"s.omega"}],"steps":[{"caption":"雙手張開：轉得慢","do":[{"show":"all"},{"spin":"s","dur":3,"omega":0.5}]},{"caption":"收手：轉得快","do":[{"spin":"s","arms":0,"dur":3}]}]}
+```

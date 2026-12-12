@@ -1365,5 +1365,73 @@ window.KinemaExamples = [
     }
    ]
   }
+ },
+{
+ "id": "skater",
+ "subject": "physics",
+ "name": "溜冰選手收手變快（角動量守恆）",
+ "spec": {
+  "title": "角動量守恆：$I\\omega$ 不變",
+  "actors": [
+   {
+    "id": "g",
+    "type": "ground"
+   },
+   {
+    "id": "s",
+    "type": "skater",
+    "at": [
+     0,
+     0
+    ]
+   },
+   {
+    "id": "w",
+    "type": "readout",
+    "text": "$\\omega$ = {} 圈/秒",
+    "watch": "s.omega"
+   },
+   {
+    "id": "i",
+    "type": "readout",
+    "text": "$I$ = {}（相對）",
+    "watch": "s.I"
+   }
+  ],
+  "steps": [
+   {
+    "caption": "雙手張開：$I$ 大，轉得慢",
+    "do": [
+     {
+      "show": "all"
+     },
+     {
+      "spin": "s",
+      "dur": 3,
+      "omega": 0.5
+     }
+    ]
+   },
+   {
+    "caption": "收手：$I$ 變小，$\\omega$ 變大",
+    "do": [
+     {
+      "spin": "s",
+      "arms": 0,
+      "dur": 3
+     }
+    ]
+   },
+   {
+    "caption": "$I_1\\omega_1 = I_2\\omega_2$",
+    "do": [
+     {
+      "spin": "s",
+      "dur": 2.5
+     }
+    ]
+   }
+  ]
  }
+}
 ];

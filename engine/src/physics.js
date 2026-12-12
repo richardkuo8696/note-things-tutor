@@ -1,6 +1,6 @@
 /* Kinema — physics：物理模組
    演員（長相由引擎決定）：ground wall incline train cart car block ball spring pendulum vector
-   動作（物理由引擎計算）：drive accelerate launch collide oscillate swing slide spin
+   動作（物理由引擎計算）：drive accelerate launch collide oscillate swing slide spin（skater 角動量守恆）
    單位：世界座標 1 = 1 公尺；y 向上；地面預設在 y=0，車輛／方塊的 at 是「底部中央」。 */
 (function (K) {
   'use strict';
@@ -227,6 +227,26 @@
       pen.part(G.circle(b[0], b[1], n.r), { stroke: c, fill: c, fa: 0.25 }, 0.6, 1);
     }
   });
+  A('skater', {
+    subject: 'physics', live: true,
+    doc: '溜冰選手（正面看、繞鉛直軸自轉）。用 spin 動作讓他轉；spin 給 arms 就會收手／張手，轉速由角動量守恆自動算。可被 readout 讀：id.omega（圈/秒）、id.I（相對轉動慣量）',
+    props: { at: '[x, y] 腳的位置', arms: '手張開程度 0~1（預設 1 全開）', omega: '起始轉速（圈/秒，預設 0）', label: '標籤' },
+    state: n => { const a = n.spec.arms == null ? 1 : +n.spec.arms; return { arms: a, phase: 0, omega: +n.spec.omega || 0, I: 1 + 3 * a * a }; },
+    init(n) { n.pad = [0, 6, 0, 0]; },
+    box: () => [-0.86, -1.82, 0.86, 0.06],
+    labelSlots: ['S', 'E', 'W', 'N'],
+    draw(n, pen) {
+      const c = n.st.color || 'blue', a = U.clamp(n.st.arms, 0, 1), ph = n.st.phase * RAD, R = 0.14 + 0.66 * a, co = Math.cos(ph), si = Math.sin(ph), sy = -1.34;
+      pen.line(0, -1.98, 0, 0.02, { stroke: 'grey', lw: 1, dash: [4, 5], glow: false }, 0, 0.3);
+      pen.part(G.ellipse(0, sy, R, R * 0.2), { stroke: 'grey', lw: 1, dash: [3, 5], glow: false }, 0.6, 1);
+      const arm = (k, a0, b0) => { const hx = k * R * co, hy = sy + k * R * 0.2 * si, front = k * si > 0; pen.line(k * 0.1 * co, sy, hx, hy, { stroke: c, lw: front ? 2.6 : 1.8 }, a0, b0); pen.part(G.circle(hx, hy, front ? 0.065 : 0.05), { stroke: c, fill: c, fa: front ? 0.9 : 0.35 }, a0, b0); };
+      arm(si > 0 ? -1 : 1, 0.45, 0.9);                                  /* 後面的手先畫 */
+      pen.part(G.circle(0, -1.62, 0.15), { stroke: c, fill: c, fa: 0.22 }, 0, 0.5);
+      pen.part(G.d('M0 -1.47L0 -0.78M0 -0.78L' + (0.07 * co).toFixed(3) + ' 0M0 -0.78L' + (-0.16 * co).toFixed(3) + ' -0.3'), { stroke: c, lw: 2.6 }, 0.2, 0.7);
+      pen.line(-0.1 * co + 0.07 * co - 0.1 * Math.abs(co) - 0.03, 0, 0.07 * co + 0.1 * Math.abs(co) + 0.03, 0, { stroke: 'ink', lw: 2, glow: false }, 0.6, 0.9);
+      arm(si > 0 ? 1 : -1, 0.45, 0.9);
+    }
+  });
   A('vector', {
     subject: 'physics', z: 3, live: true, soft: true, labelSlots: ['E', 'N', 'S', 'W', 'NE', 'SE', 'NW', 'SW'],
     doc: '力／速度的箭頭，黏在某個演員上跟著走。標籤自動放在箭頭尖端外側',
@@ -334,6 +354,15 @@
       const pos = u => K.inclinePos(inc.spec, s0 + (s1 - s0) * e(u));
       C.fn(n, 'x', dur, u => pos(u)[0]); C.fn(n, 'y', dur, u => pos(u)[1]); C.set(n, 'rot', pos(0)[2]); n.logic.s_ = s1;
     } });
-  V('spin', { subject: 'physics', doc: '原地旋轉', args: { spin: 'id', turns: '轉幾圈（負的順時針）', dur: '秒' },
-    compile(a, C) { const n = C.node(a.spin); if (n) C.tween(n, 'rot', n.logic.rot + 360 * (a.turns == null ? 1 : +a.turns), a.dur == null ? 2 : +a.dur, { ease: a.ease || 'linear' }); } });
+  V('spin', { subject: 'physics', doc: '原地旋轉。對 skater：給 arms 就邊轉邊收手／張手，轉速依角動量守恆 Iω = 常數 自動變快變慢', args: { spin: 'id', turns: '轉幾圈（負的順時針；skater 不用給）', dur: '秒', arms: 'skater 專用：手要變成多開 0~1', omega: 'skater 專用：這一段開始時的轉速（圈/秒；不給就延續上一段，一開始預設 0.5）' },
+    compile(a, C) {
+      const n = C.node(a.spin); if (!n) return;
+      if (!('arms' in n.base)) { C.tween(n, 'rot', n.logic.rot + 360 * (a.turns == null ? 1 : +a.turns), a.dur == null ? 2 : +a.dur, { ease: a.ease || 'linear' }); return; }
+      const dur = a.dur == null ? 3 : +a.dur, a0 = n.logic.arms, a1 = a.arms == null ? a0 : U.clamp(+a.arms, 0, 1), I = x => 1 + 3 * x * x;
+      const w0 = a.omega != null ? +a.omega : (n.logic.omega || 0.5), L = I(a0) * w0, e = K.easeOf('inout'), N = 240, tab = [0], ph0 = n.logic.phase || 0;
+      const arms = u => a0 + (a1 - a0) * e(u), om = u => L / I(arms(u));
+      for (let i = 1; i <= N; i++) tab[i] = tab[i - 1] + (om((i - 0.5) / N)) * dur / N * 360;
+      const phase = u => { const x = U.clamp(u, 0, 1) * N, i = Math.min(N - 1, Math.floor(x)); return ph0 + tab[i] + (tab[i + 1] - tab[i]) * (x - i); };
+      C.fn(n, 'arms', dur, arms); C.fn(n, 'omega', dur, om); C.fn(n, 'I', dur, u => I(arms(u))); C.fn(n, 'phase', dur, phase);
+    } });
 })(Kinema);

@@ -75,6 +75,8 @@
   from: [x,y] 或 '演員id' 或 'id.錨點'（l r t b c）；to: 同上；coils: 圈數（預設 8）；label: 標籤（例如 k）
 - **pendulum**（世界座標）單擺。at 是懸掛點；用 swing 動作讓它擺動，或 {set:id, angle:20}
   at: [x, y] 懸掛點；length: 擺長（預設 2）；angle: 起始角度（度，偏右為正）；r: 擺錘半徑；label: 標籤
+- **skater**（世界座標）溜冰選手（正面看、繞鉛直軸自轉）。用 spin 動作讓他轉；spin 給 arms 就會收手／張手，轉速由角動量守恆自動算。可被 readout 讀：id.omega（圈/秒）、id.I（相對轉動慣量）
+  at: [x, y] 腳的位置；arms: 手張開程度 0~1（預設 1 全開）；omega: 起始轉速（圈/秒，預設 0）；label: 標籤
 - **vector**（世界座標）力／速度的箭頭，黏在某個演員上跟著走。標籤自動放在箭頭尖端外側
   on: 黏在哪個演員；from: 從演員的哪個錨點出發（'c' 中心，預設｜'t'｜'b'｜'l'｜'r'）；dir: 方向（度：0 向右、90 向上、-90 向下、180 向左）；len: 長度（公尺）；label: 標籤，例如 '$mg$'
 
@@ -155,8 +157,8 @@
   swing: 單擺 id；amp: 最大擺角（度）；period: 週期（秒，預設依擺長算 2π√(L/g)）；cycles: 幾個週期（預設 3）
 - **slide** 沿斜面滑動（預設等加速往下滑）
   slide: id；on: 斜面 id；to: 終點（沿斜面距離 s）；dur: 秒；ease: 'in' 加速（預設）｜'linear' 等速
-- **spin** 原地旋轉
-  spin: id；turns: 轉幾圈（負的順時針）；dur: 秒
+- **spin** 原地旋轉。對 skater：給 arms 就邊轉邊收手／張手，轉速依角動量守恆 Iω = 常數 自動變快變慢
+  spin: id；turns: 轉幾圈（負的順時針；skater 不用給）；dur: 秒；arms: skater 專用：手要變成多開 0~1；omega: skater 專用：這一段開始時的轉速（圈/秒；不給就延續上一段，一開始預設 0.5）
 
 ## 動作：數位邏輯
 - **signal** 改 circuit 的輸入值；引擎算出每個閘的新輸出，訊號沿著線一級一級傳過去
