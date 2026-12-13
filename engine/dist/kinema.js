@@ -214,14 +214,20 @@
   const MATHF = "'STIX Two Text','Cambria','Times New Roman','Noto Serif','DejaVu Serif',serif";
   let mctx = null;
   const wCache = new Map();
+  /* 量字寬：一律用 100px 量一次再按比例換算。
+     排版時為了「塞得下」會試很多種字級，以前每個字級都要重新量（平板上一個場景要花上百毫秒），
+     現在同一段字不管試幾種大小都只量一次 */
+  const SZ = /(\d+(?:\.\d+)?)px/; let lastFont = '';
   function measure(font, s) {
-    const key = font + '\u0001' + s; let w = wCache.get(key);
+    const m = SZ.exec(font), size = m ? +m[1] : 0, base = m ? font.replace(SZ, '100px') : font;
+    const key = base + '\u0001' + s; let w = wCache.get(key);
     if (w === undefined) {
       if (!mctx) mctx = document.createElement('canvas').getContext('2d');
-      mctx.font = font; w = mctx.measureText(s).width;
+      if (lastFont !== base) { mctx.font = base; lastFont = base; }
+      w = mctx.measureText(s).width;
       if (wCache.size > 20000) wCache.clear(); wCache.set(key, w);
     }
-    return w;
+    return m ? w * size / 100 : w;
   }
   const isCJK = c => /[⺀-鿿豈-﫿＀-￯　-〿]/.test(c);
   const NOHEAD = /[，。、；：！？）」』》〉,.;:!?)\]%]/;
@@ -619,7 +625,7 @@
     return { box: layout(str, Object.assign({}, o, { size, maxW })), size, ok: false };
   }
 
-  K.text = { layout, draw, fit, measure, mathjax: null, _parseTex: parseTex, clearCache() { wCache.clear(); boxCache.clear(); texCache.clear(); } };
+  K.text = { layout, draw, fit, measure, mathjax: null, _parseTex: parseTex, clearCache() { lastFont = ''; wCache.clear(); boxCache.clear(); texCache.clear(); } };
 })(Kinema);
 
 /* Kinema — scene：演員節點、畫筆、時間軸編譯、排版（分區／鏡頭自動取景／標籤避讓）、重疊檢查
