@@ -5,7 +5,7 @@
    金鑰與主程式共用（同一個網址底下的 localStorage：ntut_key、ntut_claude_key、ntut_dbkey）。 */
 (() => {
 'use strict';
-const VER = '1.5.0';
+const VER = '1.6.0';
 const NAT = window.NativePocket || null;   /* 包成 APK 時的外殼 */
 const $ = id => document.getElementById(id);
 const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
@@ -128,26 +128,30 @@ function check(spec) { try { const v = K.validate(JSON.parse(JSON.stringify(spec
 let drawN = 0, drawing = 0, lastJob = null;
 /* job：{req 要畫什麼, q 學生的問題, edit 在現有動畫上修改, solo 沒有語音老師（字幕就是講解）} */
 async function draw(job) { lastJob = job; const id = ++drawN; if (!ckey()) { pill('填 Claude 金鑰才有動畫', { err: 1, act: openSheet }); return; }
-  drawing++; pill('畫動畫中…', { ms: 0 }); const base = job.edit && hist[at] ? hist[at] : null;
+  drawing++; if (!job.auto) pill('畫動畫中…', { ms: 0 }); const base = job.edit && hist[at] ? hist[at] : null;
   let user = base ? '在現有的動畫上修改，不是畫新的。要求：' + job.req + '\n\n現有的場景（學生正在看）：\n' + JSON.stringify(base.spec) + '\n\n規則：原本的演員（id、type、位置、屬性）與步驟全部照抄保留，只新增或修改要求裡說的那一件事；新的動作加在 steps 最後面。輸出完整的新場景。' : '要講解的內容：' + job.req;
+  if (job.auto) { const cur = hist[at] && layer ? JSON.stringify(hist[at].spec) : '';
+    user = '學生剛才問：「' + (job.q || '（沒聽清楚）') + '」\n老師正在這樣回答：「' + job.said + '…」' + (cur && cur.length < 7000 ? '\n\n學生畫面上目前的動畫：\n' + cur : '') +
+      '\n\n判斷後三選一：\n1. 這段是閒聊、道謝、打招呼、聽不清楚，或和目前畫面上的動畫講的是同一件事而且不需要改 → 只輸出 SKIP 這四個字母。\n2. 學生是要在目前的動畫上增加或修改（「再加…／把…改成…／讓它動」）→ 輸出修改後的完整場景：原本的演員與步驟照抄保留，只加他要的，新的動作放在 steps 最後；並在 JSON 最外層最後加 "edit":true。\n3. 其他情況 → 畫一個新場景，配合老師正在講的內容，把學生問的那件事演出來。'; }
   capOff = !job.solo;
   user += job.solo ? '\n\n這次沒有語音老師，字幕就是講解：步驟 4～7 步，每一步的 caption 用一句完整的話把道理講清楚（25 字內），從直覺講到結論。' : '\n\n有語音老師在講解，畫面上不放字幕：steps 裡不要寫 caption，只寫 do。';
-  const d = newLayer(); let st = null, broken = false, shown = false, text = '';
+  const d = newLayer(); let st = null, broken = false, shown = false, text = '', skip = false, seen = '';
   const reveal = () => { if (shown || id !== drawN) return; shown = true; swapTo(d, st && st.player); pill(''); };
   try {
     st = K.stream(d, { theme: 'auto', print: false, onstep: reveal });
-    text = await claude([{ role: 'user', content: user }], ch => { if (broken) return; try { st.push(ch); if (st.player && player !== st.player && shown) player = st.player; } catch (e) { broken = true; console.warn('stream', e); } });
+    text = await claude([{ role: 'user', content: user }], ch => { if (skip || broken) return; if (job.auto && seen.length < 12) { seen += ch; const h = seen.replace(/^\s+/, ''); if (/^SKIP/i.test(h)) { skip = true; return; } if (h.length >= 4 && id === drawN) pill('畫動畫中…', { ms: 0 }); } try { st.push(ch); if (st.player && player !== st.player && shown) player = st.player; } catch (e) { broken = true; console.warn('stream', e); } });
+    if (skip || (job.auto && /^\s*SKIP/i.test(text))) { log('draw', '不需要動畫'); try { st.player && st.player.destroy(); } catch (e) {} d.remove(); return; }
     let spec = parseSpec(text), err = spec ? check(spec) : '不是合法的 JSON 場景';
     if (err) { /* 自我修正一次：把引擎的錯誤訊息交回去 */
       console.warn('[scene] retry:', err); const t2 = await claude([{ role: 'user', content: user }, { role: 'assistant', content: text || '（空）' }, { role: 'user', content: '這份場景沒通過引擎檢查：' + err + '\n照訊息修正，只輸出修正後的完整 JSON 物件。' }]);
       spec = parseSpec(t2); err = spec ? check(spec) : '不是合法的 JSON 場景'; broken = true; if (err) throw new CErr('動畫沒畫成功'); }
     if (id !== drawN && !shown) { try { st.player && st.player.destroy(); } catch (e) {} d.remove(); return; }
-    delete spec.answer; fixSpec(spec);
+    delete spec.answer; const asEdit = spec.edit === true && job.auto && hist[at]; delete spec.edit; fixSpec(spec); log('draw', (asEdit ? '修改：' : '新動畫：') + String(spec.title || '').slice(0, 30));
     let p = null;
     if (!broken && st.player) { try { st.end(); p = st.player; } catch (e) { broken = true; } }
     if (broken || !p) { try { st.player && st.player.destroy(); } catch (e) {} d.textContent = ''; p = K.play(d, JSON.parse(JSON.stringify(spec)), { theme: 'auto', print: false }); }
     const card = { q: job.q || job.req.slice(0, 60), spec, t: Date.now() };
-    if (base && hist[at] === base) hist[at] = card; else { hist.push(card); at = hist.length - 1; }
+    if ((base && hist[at] === base) || asEdit) hist[at] = card; else { hist.push(card); at = hist.length - 1; }
     saveHist();
     if (!shown) { shown = true; swapTo(d, p); } else { player = p; nav(); }
     pill('');
@@ -177,21 +181,30 @@ const SUBJ = '微積分、普通物理、數位邏輯、計算機概論、英文
 function sysPrompt() { return `你是一對一家教，學生是台灣的大一電子系學生，正在用手機問你問題。一律用繁體中文、台灣用語，口語自然。
 1. 直接回答他最新這一句，不要複述問題。先講一句結論，再用兩三句講為什麼；他追問才展開。一次不要講超過半分鐘。
 2. 把他當初學者：先直覺、後公式，不跳步。不確定就說不確定。
-3. 只要「看得到會更懂」（幾乎每一題），一開始就呼叫 show，然後照常講解。show 在背景執行，動畫幾秒內會自己出現在他的畫面上：不要等它、不要說「畫好了」、不要描述你沒看到的畫面細節。一題只呼叫一次；閒聊、道謝、聽不清楚時不要呼叫。
-6. 同一句話只講一次。工具回傳之後從你停下的地方接著講，已經講過的不要再講一遍；沒有新的東西就安靜。
-4. 他要在目前的動畫上加東西或修改（「再加…／把…改成…／讓它動」），呼叫 show 並把 edit 設成 true。
+3. 他的畫面會自動出現配合你講解的動畫。那不是你畫的，你也看不到：不要說「我畫給你看」「畫好了」，不要描述畫面細節，專心把話講清楚。他說想在動畫上加東西或修改，回一句「好」再接著講就可以，畫面會自己更新。
+4. 同一句話只講一次。已經講過的內容不要再講一遍，也不要換句話重說；沒有新的東西要講就安靜等他開口。
 5. 他講到一半停下來想，不要搶話；沒有新的東西要講就安靜等他。${KB.on() ? `
-7. 他問到「老師上課怎麼說／會考什麼／考試範圍／講義／考古題」時，先呼叫 search_notes 查他的課堂記錄再回答，並說出處（哪一科、第幾堂或哪份講義）。查不到就照實說；你自己補充的要說是補充。可查科目：${SUBJ}。` : ''}`; }
-function tools() { const t = [{ name: 'show', ...(LS.get('pk_nb_off', '') ? {} : { behavior: 'NON_BLOCKING' }), description: '在學生的畫面上播放一段教學動畫或圖解。立刻回傳，動畫會自己出現。', parameters: { type: 'OBJECT', properties: {
-    request: { type: 'STRING', description: '要演什麼，寫具體：主題、畫面上要有的東西、依序發生的步驟、要標出的數值或式子。60～150 字。' },
-    edit: { type: 'BOOLEAN', description: '學生要在目前這張動畫上增加或修改時設 true。' } }, required: ['request'] } }];
+6. 他問到「老師上課怎麼說／會考什麼／考試範圍／講義／考古題」時，先呼叫 search_notes 查他的課堂記錄再回答，並說出處（哪一科、第幾堂或哪份講義）。查不到就照實說；你自己補充的要說是補充。查完直接回答，查之前說過的話不要重複。可查科目：${SUBJ}。` : ''}`; }
+function tools() { const t = [];
   if (KB.on()) t.push({ name: 'search_notes', description: '查學生這學期的課堂記錄、講義、考古題與期末考資訊。', parameters: { type: 'OBJECT', properties: { query: { type: 'STRING', description: '關鍵字，用空白分開' }, subject: { type: 'STRING', description: '科目名稱（選用）' } }, required: ['query'] } });
   return t; }
 
 let ws = null, live = false, wantLive = false, setupOK = false, retries = 0, handle = null, pending = null, noVad = LS.get('pk_novad', '') === '1';
-let skipAudio = false, spoke = 0, turnOpen = false;
+let skipAudio = false, spoke = 0, turnOpen = false, drewTurn = false, lastQ = '';
+/* ---------- 診斷記錄：最近 150 筆（你說了什麼、老師說了什麼、打斷、重複、連線），設定裡可以複製出來 ---------- */
+let LOG = []; try { LOG = JSON.parse(LS.get('pk_log', '[]')) || []; } catch (e) { LOG = []; }
+function log(k, t) { const d = new Date(), p = n => String(n).padStart(2, '0'); LOG.push(p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) + ' ' + k + ' ' + String(t || '').slice(0, 160)); if (LOG.length > 150) LOG = LOG.slice(-150); }
+function saveLog() { LS.set('pk_log', JSON.stringify(LOG)); }
+/* ---------- 動畫自動配合講解：老師開口講了一小段之後，把「學生問什麼＋老師正在怎麼講」交給 Sonnet 決定要不要畫、畫什麼。
+   老師（Gemini）完全不經手畫圖，沒有工具呼叫，也就不會因為工具回傳而把同一段話再講一遍。 ---------- */
+function autoDraw() { drewTurn = true; if (!ckey()) return; const q = s2t(capU).trim() || lastQ, said = s2t(capM).trim(); if (!q && said.length < 20) return; draw({ auto: true, q: q.slice(0, 80), req: q, said: said.slice(0, 220) }); }
+/* ---------- 重複保險：老師這一輪的開頭和前幾輪講過的一樣，而且你沒有說話 → 這一輪直接靜音（不另外通知老師，避免再多一輪） ---------- */
+const Rep = (() => { const prev = []; const norm = t => String(t || '').replace(/[\s，。、！？!?,.：:；;「」『』（）()…~～\-]/g, '');
+  return { hear() { if (skipAudio || norm(capU).length > 1) return; const m = norm(capM); if (m.length < 24 || m.length > 60) return; const head = m.slice(0, 24); if (!prev.some(p => p.includes(head))) return;
+      log('repeat', '靜音重複的一輪：' + head); hush(); skipAudio = true; },
+    done(m0, cut) { let m = norm(m0); if (cut) m = m.slice(0, Math.max(0, m.length - 30)); if (m.length >= 24) { prev.push(m); if (prev.length > 6) prev.shift(); } } }; })();
 /* 點一下畫面：老師立刻停下來聽你說（這一輪剩下的聲音丟掉） */
-function hush() { skipAudio = turnOpen; Player.flush(); }
+function hush() { skipAudio = turnOpen; Player.flush(); log('hush', '停下老師的聲音'); }
 let actx = null, stream = null, proc = null, srcN = null, outNode = null, aiOn = false, aiOffT = 0, capU = '', capM = '', lastAct = 0, idleT = 0, wake = null, hiddenT = 0;
 const sess = { in: 0, out: 0, turns: 0 };
 function setAI(on) { clearTimeout(aiOffT); if (!on && aiOn) { aiOffT = setTimeout(() => setAI0(false), 450); return; } setAI0(on); }
@@ -256,32 +269,30 @@ const GM = () => LS.get('pk_gm_fb', '') || LS.get('ntut_model', 'gemini-4-live')
 function connect() { const key = LS.get('ntut_key', '').trim(); setupOK = false;
   ws = new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=' + encodeURIComponent(key)); const my = ws;
   ws.onopen = () => { const gc = { responseModalities: ['AUDIO'] }, v = LS.get('ntut_voice', ''); if (v) gc.speechConfig = { voiceConfig: { prebuiltVoiceConfig: { voiceName: v } } };
-    const setup = { model: 'models/' + GM(), generationConfig: gc, systemInstruction: { parts: [{ text: sysPrompt() }] }, tools: [{ functionDeclarations: tools() }], inputAudioTranscription: {},
+    const setup = { model: 'models/' + GM(), generationConfig: gc, systemInstruction: { parts: [{ text: sysPrompt() }] }, ...(tools().length ? { tools: [{ functionDeclarations: tools() }] } : {}), inputAudioTranscription: {}, outputAudioTranscription: {},
       contextWindowCompression: LS.get('pk_cwc_off', '') ? { slidingWindow: {} } : { triggerTokens: '8000', slidingWindow: { targetTokens: '4000' } }, sessionResumption: handle ? { handle } : {} };
     if (!noVad) setup.realtimeInputConfig = { automaticActivityDetection: { prefixPaddingMs: 300, silenceDurationMs: 1000, startOfSpeechSensitivity: 'START_SENSITIVITY_LOW', endOfSpeechSensitivity: 'END_SENSITIVITY_LOW' } };
     my.gm = GM(); ws.send(JSON.stringify({ setup })); };
   ws.onmessage = async ev => { if (ws !== my) return; const t = typeof ev.data === 'string' ? ev.data : await ev.data.text(); let m; try { m = JSON.parse(t); } catch (e) { return; }
-    if (m.setupComplete) { live = true; setupOK = true; retries = 0; document.body.classList.remove('conn'); document.body.classList.add('live'); $('mic').setAttribute('aria-label', '結束語音問答'); pill(stream ? '直接說話就好' : '已連線'); lastAct = Date.now(); if (pending) { const p = pending; pending = null; setTimeout(() => sendText(p), 150); } return; }
+    if (m.setupComplete) { live = true; setupOK = true; retries = 0; document.body.classList.remove('conn'); document.body.classList.add('live'); $('mic').setAttribute('aria-label', '結束語音問答'); pill(stream ? '直接說話就好' : '已連線'); log('net', '連上 ' + my.gm + (handle ? '（續接）' : '')); lastAct = Date.now(); if (pending) { const p = pending; pending = null; setTimeout(() => sendText(p), 150); } return; }
     if (m.sessionResumptionUpdate && m.sessionResumptionUpdate.resumable && m.sessionResumptionUpdate.newHandle) handle = m.sessionResumptionUpdate.newHandle;
     if (m.usageMetadata) { const u = m.usageMetadata; sess.in += u.promptTokenCount || 0; sess.out += (u.responseTokenCount || u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0); sess.turns++; }
-    if (m.goAway) { reconnect(); return; }
+    if (m.goAway) { log('net', '伺服器要求重連'); reconnect(); return; }
     if (m.toolCall && m.toolCall.functionCalls) { Player.end(); lastAct = Date.now(); const resp = await Promise.all(m.toolCall.functionCalls.map(async fc => { const a = fc.args || {}; let result;
-        if (fc.name === 'show') { const req = s2t(a.request).slice(0, 400); if (!req) result = 'error: request 是空的'; else if (!ckey()) { result = '這台裝置還沒設定動畫功能，這次沒有動畫。直接用說的講清楚，不要提到動畫。'; pill('填 Claude 金鑰才有動畫', { err: 1, act: openSheet }); }
-          else { draw({ req, q: s2t(capU).trim().slice(0, 80), edit: !!a.edit }); if (!LS.get('pk_nb_off', '')) { /* 背景工具不會讓老師多講一輪；萬一老師呼叫完就沒出聲，5 秒後提醒一次 */ const n0 = spoke; setTimeout(() => { if (ws === my && live && spoke === n0 && !aiOn) try { ws.send(JSON.stringify({ realtimeInput: { text: '（系統：動畫已經在播放了。現在直接回答學生剛才的問題。）' } })); } catch (e) {} }, 5000); return { id: fc.id, name: fc.name, response: { result: 'ok', scheduling: 'SILENT' } }; } result = '動畫製作中，幾秒後會自己出現。從你剛才停下的地方接著講，已經講過的話不要再講一遍，也不要說已經畫好。'; } }
-        else if (fc.name === 'search_notes') { pill('查課堂記錄…', { ms: 0 }); result = await KB.search(a); pill(''); }
+        if (fc.name === 'search_notes') { pill('查課堂記錄…', { ms: 0 }); result = await KB.search(a); pill(''); log('tool', 'search_notes ' + String(a.query || '').slice(0, 30)); }
         else result = 'error: 沒有這個工具';
         return { id: fc.id, name: fc.name, response: { result } }; }));
       if (ws !== my) return; ws.send(JSON.stringify({ toolResponse: { functionResponses: resp } })); return; }
     const sc = m.serverContent; if (!sc) return;
-    if (sc.interrupted) Player.flush();
+    if (sc.interrupted) { Player.flush(); log('cut', '老師被打斷'); }
     if (sc.modelTurn && sc.modelTurn.parts) turnOpen = true;
     if (sc.modelTurn && sc.modelTurn.parts && !skipAudio) for (const p of sc.modelTurn.parts) if (p.inlineData && p.inlineData.data) { const r = +((p.inlineData.mimeType || '').match(/rate=(\d+)/) || [0, 24000])[1]; spoke++; Player.push(p.inlineData.data, r); }
     if (sc.generationComplete || sc.turnComplete) Player.end();
     if (sc.inputTranscription && sc.inputTranscription.text) { capU += sc.inputTranscription.text; lastAct = Date.now(); }
-    if (sc.turnComplete || sc.interrupted) { capU = ''; capM = ''; skipAudio = false; turnOpen = false; } };
-  ws.onclose = ev => { if (ws !== my) return; live = false; ws = null; const why = ev.reason || '', keyBad = /API key|key not valid|permission/i.test(why), quota = /quota|exhaust|rate/i.test(why);
+    if (sc.outputTranscription && sc.outputTranscription.text) { capM += sc.outputTranscription.text; Rep.hear(); if (!drewTurn && capM.length >= 36) autoDraw(); }
+    if (sc.turnComplete || sc.interrupted) { if (sc.turnComplete && !drewTurn && capM.length >= 10) autoDraw(); const u = s2t(capU).trim(), m2 = s2t(capM).trim(); if (u) log('you', u); if (m2) log('ai', m2); Rep.done(m2, !!sc.interrupted); if (u) lastQ = u; capU = ''; capM = ''; skipAudio = false; turnOpen = false; drewTurn = false; saveLog(); } };
+  ws.onclose = ev => { if (ws !== my) return; live = false; ws = null; log('net', '斷線 ' + ev.code + ' ' + String(ev.reason || '').slice(0, 60)); saveLog(); const why = ev.reason || '', keyBad = /API key|key not valid|permission/i.test(why), quota = /quota|exhaust|rate/i.test(why);
     if (wantLive && !setupOK && ev.code !== 1000 && !keyBad && !quota) {
-      if (!LS.get('pk_nb_off', '')) { LS.set('pk_nb_off', '1'); setTimeout(connect, 300); return; }   /* 這個模型不收背景工具：改回一般工具 */
       if (!LS.get('pk_cwc_off', '') && /compress|window|trigger|token/i.test(why)) { LS.set('pk_cwc_off', '1'); setTimeout(connect, 300); return; }
       if (!noVad && /realtime|activity|silence|sensitivity/i.test(why)) { noVad = true; LS.set('pk_novad', '1'); setTimeout(connect, 300); return; }
       if (my.gm === 'gemini-4-live') { LS.set('pk_gm_fb', 'gemini-3.8-live'); setTimeout(connect, 300); return; } }
@@ -334,6 +345,9 @@ $('share').onclick = async () => { const p = new URLSearchParams(); const g = $(
   if (![...p.keys()].length) { $('shareMsg').textContent = '這台裝置還沒有金鑰可以帶。'; return; } const url = location.origin + location.pathname + '#' + p.toString(); let ok = false;
   try { await navigator.clipboard.writeText(url); ok = true; } catch (e) { try { const a = document.createElement('textarea'); a.value = url; document.body.append(a); a.select(); ok = document.execCommand('copy'); a.remove(); } catch (x) {} }
   $('shareMsg').textContent = ok ? '已複製。傳給自己（例如 LINE Keep），在手機點開一次就設定好了。連結含金鑰，不要給別人。' : '複製失敗，請再按一次。'; };
+$('logCopy').onclick = async () => { const txt = '口袋家教 ' + VER + (NAT ? '（安裝版）' : '（網頁版）') + '\n' + LOG.join('\n'); let ok = false; try { if (NAT && NAT.copy) { NAT.copy(txt); ok = true; } } catch (e) {}
+  if (!ok) try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) { try { const a = document.createElement('textarea'); a.value = txt; document.body.append(a); a.select(); ok = document.execCommand('copy'); a.remove(); } catch (x) {} }
+  $('logCopy').textContent = ok ? '已複製，貼給 Claude' : '複製失敗'; setTimeout(() => { $('logCopy').textContent = '複製診斷記錄'; }, 2500); };
 $('wipe').onclick = () => { if ($('wipe').dataset.sure !== '1') { $('wipe').dataset.sure = '1'; $('wipe').textContent = '再按一次確定清除'; setTimeout(() => { $('wipe').dataset.sure = ''; $('wipe').textContent = '清除動畫記錄'; }, 3000); return; }
   hist = []; at = -1; LS.del('pk_hist'); try { player && player.destroy(); } catch (e) {} if (layer) layer.remove(); layer = null; player = null; nav(); $('wipe').dataset.sure = ''; $('wipe').textContent = '清除動畫記錄'; $('ver').textContent = '口袋家教 ' + VER; };
 function emptyHint() { const g = !!LS.get('ntut_key', '').trim(), c = !!ckey(); $('emptyP').textContent = g || c ? '按麥克風直接問，或按鍵盤打字' : '第一次用：先按右邊的設定填金鑰'; $('chips').style.display = c ? '' : 'none'; }
