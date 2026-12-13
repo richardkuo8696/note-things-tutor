@@ -131,6 +131,11 @@ public class MainActivity extends Activity {
         public void awake(boolean on) {
             runOnUiThread(() -> { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); });
         }
+        /** 把文字放進剪貼簿（複製診斷記錄用） */
+        @JavascriptInterface
+        public void copy(String text) {
+            runOnUiThread(() -> { try { ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("pocket", text)); } catch (Exception e) { } });
+        }
         /** 系統列底色與圖示深淺跟著主題 */
         @JavascriptInterface
         public void theme(String hex, boolean dark) {
