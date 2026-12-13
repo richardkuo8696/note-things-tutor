@@ -8,6 +8,8 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.net.Uri;
@@ -190,6 +192,7 @@ public class MainActivity extends Activity {
         boolean h = "home".equals(mode);
         boolean t = "tutor".equals(mode) || "split".equals(mode), n = "notes".equals(mode) || "split".equals(mode);
         if (t) ensure(true);
+        if (!t) comm(false);   // 離開學習模式：還原系統音訊模式
         if (n) ensure(false);
         boolean wasH = "home".equals(was), wasT = "tutor".equals(was) || "split".equals(was), wasN = "notes".equals(was) || "split".equals(was);
         still(home); still(row); still(tutor); still(notes);
@@ -530,8 +533,31 @@ public class MainActivity extends Activity {
         else show("home");
     }
 
+    /* 實驗開關（預設關）：學習模式收音時改用通話模式＋擴音，讓系統的回音消除生效。
+       網頁用 NativeMode.commAudio(true/false) 控制；離開學習模式或關閉 App 時一定還原。 */
+    boolean commOn = false;
+    void comm(boolean on) {
+        if (on == commOn) return;
+        try {
+            AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            if (am == null) return;
+            if (on) {
+                am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                if (Build.VERSION.SDK_INT >= 31) {
+                    for (AudioDeviceInfo d : am.getAvailableCommunicationDevices())
+                        if (d.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) { am.setCommunicationDevice(d); break; }
+                } else am.setSpeakerphoneOn(true);
+            } else {
+                if (Build.VERSION.SDK_INT >= 31) am.clearCommunicationDevice(); else am.setSpeakerphoneOn(false);
+                am.setMode(AudioManager.MODE_NORMAL);
+            }
+            commOn = on;
+        } catch (Exception e) { /* 做不到就維持原狀 */ }
+    }
+
     @Override
     protected void onDestroy() {
+        comm(false);
         if (home != null) home.destroy();
         if (notes != null) notes.destroy();
         if (tutor != null) tutor.destroy();
@@ -549,6 +575,9 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String current() { return mode; }
+
+        @JavascriptInterface
+        public void commAudio(boolean on) { runOnUiThread(() -> { if (!on || "tutor".equals(mode) || "split".equals(mode)) comm(on); }); }
 
         @JavascriptInterface
         public String themeNow() { return MainActivity.this.theme(); }
