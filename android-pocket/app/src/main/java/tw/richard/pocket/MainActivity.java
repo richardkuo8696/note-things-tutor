@@ -7,7 +7,9 @@ import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.RoundedCorner;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -31,6 +33,7 @@ public class MainActivity extends Activity {
     WebView web;
     FrameLayout root;
     PermissionRequest waiting;
+    String insetJs = "";
 
     @Override
     protected void onCreate(Bundle b) {
@@ -42,10 +45,22 @@ public class MainActivity extends Activity {
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
         getWindow().setDecorFitsSystemWindows(false);
-        /* targetSdk 35 會畫到狀態列底下：把內容內縮到系統列、瀏海、鍵盤之內 */
+        /* 畫面鋪滿整個螢幕（含狀態列與導覽列底下），光暈才能貼著螢幕邊緣與圓角；
+           系統列、瀏海的寬度和螢幕圓角半徑交給網頁，由網頁把按鈕和動畫往內縮。只有鍵盤出現時才把底部內縮。 */
         root.setOnApplyWindowInsetsListener((v, i) -> {
-            Insets a = i.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-            v.setPadding(a.left, a.top, a.right, a.bottom);
+            Insets a = i.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            Insets k = i.getInsets(WindowInsets.Type.ime());
+            v.setPadding(0, 0, 0, k.bottom);
+            float d = getResources().getDisplayMetrics().density;
+            int rad = 0;
+            if (Build.VERSION.SDK_INT >= 31) {
+                for (int pos : new int[]{RoundedCorner.POSITION_TOP_LEFT, RoundedCorner.POSITION_TOP_RIGHT, RoundedCorner.POSITION_BOTTOM_LEFT, RoundedCorner.POSITION_BOTTOM_RIGHT}) {
+                    RoundedCorner c = i.getRoundedCorner(pos);
+                    if (c != null) rad = Math.max(rad, c.getRadius());
+                }
+            }
+            insetJs = "window.__pkInsets&&window.__pkInsets(" + (a.top / d) + "," + (a.right / d) + "," + ((k.bottom > 0 ? 0 : a.bottom) / d) + "," + (a.left / d) + "," + (k.bottom > 0 ? 0 : rad / d) + "," + (Build.VERSION.SDK_INT >= 31 ? 1 : 0) + ")";
+            web.evaluateJavascript(insetJs, null);
             return WindowInsets.CONSUMED;
         });
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
@@ -63,6 +78,8 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return loader.shouldInterceptRequest(r.getUrl()); }
+            @Override
+            public void onPageFinished(WebView v, String url) { if (!insetJs.isEmpty()) v.evaluateJavascript(insetJs, null); }
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();

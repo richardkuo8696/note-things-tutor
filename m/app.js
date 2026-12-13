@@ -5,7 +5,7 @@
    金鑰與主程式共用（同一個網址底下的 localStorage：ntut_key、ntut_claude_key、ntut_dbkey）。 */
 (() => {
 'use strict';
-const VER = '1.3.0';
+const VER = '1.5.0';
 const NAT = window.NativePocket || null;   /* 包成 APK 時的外殼 */
 const $ = id => document.getElementById(id);
 const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
@@ -189,20 +189,20 @@ function tools() { const t = [{ name: 'show', ...(LS.get('pk_nb_off', '') ? {} :
   return t; }
 
 let ws = null, live = false, wantLive = false, setupOK = false, retries = 0, handle = null, pending = null, noVad = LS.get('pk_novad', '') === '1';
-let skipAudio = false, spoke = 0;
+let skipAudio = false, spoke = 0, turnOpen = false;
 /* 點一下畫面：老師立刻停下來聽你說（這一輪剩下的聲音丟掉） */
-function hush() { skipAudio = true; Player.flush(); }
+function hush() { skipAudio = turnOpen; Player.flush(); }
 let actx = null, stream = null, proc = null, srcN = null, outNode = null, aiOn = false, aiOffT = 0, capU = '', capM = '', lastAct = 0, idleT = 0, wake = null, hiddenT = 0;
 const sess = { in: 0, out: 0, turns: 0 };
 function setAI(on) { clearTimeout(aiOffT); if (!on && aiOn) { aiOffT = setTimeout(() => setAI0(false), 450); return; } setAI0(on); }
 function setAI0(on) { aiOn = on; document.body.classList.toggle('ai', on); if (on) lastAct = Date.now(); }
 /* 播放：AudioWorklet 環形緩衝（音訊執行緒，畫動畫時不會斷音） */
-const Player = (() => { let node = null, on = false;
+const Player = (() => { let node = null, on = false, gain = null;
   async function init(c) { node = null; on = false; try { let u = 'worklet.js'; try { const r = await fetch('worklet.js'); if (r.ok) u = URL.createObjectURL(new Blob([await r.text()], { type: 'text/javascript' })); } catch (e) {} await c.audioWorklet.addModule(u); node = new AudioWorkletNode(c, 'tutor-play', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1] });
-      node.port.onmessage = e => { const m = e.data; if (m.t === 'on') { on = m.on; if (!on) setAI(false); } }; node.connect(outNode || c.destination); return true; } catch (e) { console.warn('worklet', e); node = null; return false; } }
+      node.port.onmessage = e => { const m = e.data; if (m.t === 'on') { on = m.on; if (!on) setAI(false); } }; gain = c.createGain(); node.connect(gain); gain.connect(outNode || c.destination); return true; } catch (e) { console.warn('worklet', e); node = null; return false; } }
   function push(b64s, rate) { if (!node) return; const bin = atob(b64s), n = bin.length >> 1, f = new Float32Array(n); for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; f[i] = v / 32768; }
     node.port.postMessage({ t: 'push', d: f, r: rate, pr: 1 }, [f.buffer]); on = true; setAI(true); }
-  return { init, push, get ok() { return !!node; }, busy: () => on, end() { node && node.port.postMessage({ t: 'end' }); }, flush() { node && node.port.postMessage({ t: 'flush' }); on = false; setAI0(false); }, reset() { try { node && node.disconnect(); } catch (e) {} node = null; on = false; } }; })();
+  return { init, push, duck(v) { try { gain && gain.gain.setTargetAtTime(v, gain.context.currentTime, 0.025); } catch (e) {} }, get ok() { return !!node; }, busy: () => on, end() { node && node.port.postMessage({ t: 'end' }); }, flush() { node && node.port.postMessage({ t: 'flush' }); on = false; setAI0(false); }, reset() { try { node && node.disconnect(); gain && gain.disconnect(); } catch (e) {} node = null; gain = null; on = false; } }; })();
 /* 回音消除：Chrome 只會扣掉經過 WebRTC／<audio> 播出的聲音，所以把老師的聲音繞一圈 RTCPeerConnection 再播，手機用喇叭才不會被自己的聲音打斷 */
 const AEC = (() => { let el = null, pcs = [];
   async function setup() { try { teardown(); const dst = actx.createMediaStreamDestination(); const a = new RTCPeerConnection(), b = new RTCPeerConnection(); pcs = [a, b];
@@ -214,17 +214,33 @@ const AEC = (() => { let el = null, pcs = [];
       const st = await got; el = new Audio(); el.autoplay = true; el.playsInline = true; el.srcObject = st; await el.play(); outNode = dst; return true; } catch (e) { console.warn('AEC loopback off', e); teardown(); return false; } }
   function teardown() { pcs.forEach(p => { try { p.close(); } catch (e) {} }); pcs = []; if (el) { try { el.pause(); el.srcObject = null; } catch (e) {} el = null; } outNode = null; }
   return { setup, teardown }; })();
-/* 插話閘門：老師在講時，麥克風要夠大聲且持續才算你在說話（擋掉喇叭回音與雜音） */
-const Gate = (() => { let echo = 0.004, hot = 0, openUntil = 0, ring = [], pre = null, tail = 0;
-  const rms = a => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * a[i]; return Math.sqrt(s / Math.max(1, a.length)); }, thr = () => Math.max(0.035, echo * 3.2);
-  return { take() { const p = pre; pre = null; return p; },
-    feed(pcm) { const now = performance.now(), r = rms(pcm), speaking = aiOn || Player.busy(); if (speaking) tail = now + 350;
-      /* 預設半雙工：老師講話時（和講完後 0.35 秒）麥克風一律送靜音。手機喇叭離麥克風很近，回音消除擋不乾淨，老師會被自己的聲音打斷而把同一句重講 */
-      if (LS.get('pk_barge', '0') !== '1') return now < tail;
-      ring.push(pcm.slice()); if (ring.length > 5) ring.shift();
-      if (!speaking) { hot = 0; return false; } if (now < openUntil) { if (r > thr()) openUntil = now + 900; return false; }
-      if (r > thr()) { hot += 100; if (hot >= 260) { openUntil = now + 1200; hot = 0; pre = ring.slice(0, -1); ring = []; return false; } } else { hot = Math.max(0, hot - 50); echo = echo * 0.92 + r * 0.08; }
-      return true; } }; })();
+/* 插話閘門：老師講話時麥克風先不送出去（手機喇叭離麥克風很近，回音會讓老師被自己的聲音打斷而重講同一句），
+   改在手機上自己判斷「是不是你在說話」，用「壓低音量測試」分辨：
+   1. 麥克風突然比這段話的回音峰值大很多（連續 0.2 秒）→ 先把老師的音量壓到兩成；
+   2. 如果那是回音，音量一壓麥克風收到的也會跟著掉 → 恢復音量、把門檻調高；
+      如果壓低後麥克風還是一樣大聲 → 是你在說話：老師立刻停，把你剛剛那半秒連同接下來的聲音送出去。
+   設定關掉「用說的插話」時就完全不收音，只能點畫面打斷。 */
+function makeGate(env) { let peak = 0, hot = 0, state = 0, duckAt = 0, ref = 0, conf = 0, miss = 0, openUntil = 0, ring = [], pre = null, tail = 0, t0 = 0;
+  const rms = a => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * a[i]; return Math.sqrt(s / Math.max(1, a.length)); };
+  const unduck = () => { if (state) { state = 0; env.duck(1); } };
+  return { take() { const p = pre; pre = null; return p; }, get state() { return state; }, get peak() { return peak; },
+    /* 回傳 true＝這一包送靜音 */
+    feed(pcm, now) { now = now == null ? performance.now() : now; const r = rms(pcm), speaking = env.speaking();
+      if (now < openUntil) { if (r > 0.02) openUntil = now + 900; return false; }           /* 你正在說話：照常送 */
+      if (!speaking) { unduck(); hot = 0; t0 = 0; peak = 0; ring = []; return now < tail; }  /* 老師剛講完的 0.35 秒：喇叭餘音不送 */
+      tail = now + 350; if (!env.voice()) return true;
+      if (!t0) { t0 = now; peak = 0; hot = 0; }
+      ring.push(pcm.slice()); if (ring.length > 6) ring.shift();
+      if (state === 0) { const thr = Math.max(0.025, peak * 1.7);
+        if (now - t0 >= 400 && r > thr) { if (++hot >= 2) { state = 1; duckAt = now; ref = thr; conf = miss = 0; env.duck(0.2); } }
+        else { hot = 0; peak = Math.max(peak * 0.97, r); }
+        return true; }
+      if (now - duckAt < 140) return true;                                                  /* 等音量真的降下來 */
+      if (r > ref * 0.75) conf++; else miss++;
+      if (conf >= 2) { state = 0; env.duck(1); env.hush(); openUntil = now + 1200; tail = 0; pre = ring.slice(0, -1); ring = []; hot = 0; return false; }
+      if (miss >= 2) { state = 0; env.duck(1); peak = Math.max(peak, ref / 1.7 * 1.35); hot = 0; }
+      return true; } }; }
+const Gate = makeGate({ speaking: () => aiOn || Player.busy(), voice: () => LS.get('pk_voicecut', '1') === '1', duck: v => Player.duck(v), hush: () => hush() });
 function b64(buf) { let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
 function sendPcm(f) { if (!live || !ws || ws.readyState !== 1) return; const o = new Int16Array(f.length); for (let k = 0; k < o.length; k++) { const v = Math.max(-1, Math.min(1, f[k])); o[k] = v < 0 ? v * 32768 : v * 32767; } ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64(o.buffer), mimeType: 'audio/pcm;rate=16000' } } })); }
 async function openAudio(mic) {
@@ -258,10 +274,11 @@ function connect() { const key = LS.get('ntut_key', '').trim(); setupOK = false;
       if (ws !== my) return; ws.send(JSON.stringify({ toolResponse: { functionResponses: resp } })); return; }
     const sc = m.serverContent; if (!sc) return;
     if (sc.interrupted) Player.flush();
+    if (sc.modelTurn && sc.modelTurn.parts) turnOpen = true;
     if (sc.modelTurn && sc.modelTurn.parts && !skipAudio) for (const p of sc.modelTurn.parts) if (p.inlineData && p.inlineData.data) { const r = +((p.inlineData.mimeType || '').match(/rate=(\d+)/) || [0, 24000])[1]; spoke++; Player.push(p.inlineData.data, r); }
     if (sc.generationComplete || sc.turnComplete) Player.end();
     if (sc.inputTranscription && sc.inputTranscription.text) { capU += sc.inputTranscription.text; lastAct = Date.now(); }
-    if (sc.turnComplete || sc.interrupted) { capU = ''; capM = ''; skipAudio = false; } };
+    if (sc.turnComplete || sc.interrupted) { capU = ''; capM = ''; skipAudio = false; turnOpen = false; } };
   ws.onclose = ev => { if (ws !== my) return; live = false; ws = null; const why = ev.reason || '', keyBad = /API key|key not valid|permission/i.test(why), quota = /quota|exhaust|rate/i.test(why);
     if (wantLive && !setupOK && ev.code !== 1000 && !keyBad && !quota) {
       if (!LS.get('pk_nb_off', '')) { LS.set('pk_nb_off', '1'); setTimeout(connect, 300); return; }   /* 這個模型不收背景工具：改回一般工具 */
@@ -305,12 +322,12 @@ function usageText() { let u = null; try { const d = new Date(), k = d.getFullYe
   return '動畫（Claude Sonnet）：本月約 US$' + (u ? u.usd.toFixed(u.usd < 1 ? 3 : 2) + '，' + u.n + ' 次' : '0') + '。' + (sess.turns ? '這次語音（Gemini）：' + sess.turns + ' 回合，輸入 ' + sess.in.toLocaleString() + '、輸出 ' + sess.out.toLocaleString() + ' token。' : '語音用量在連線後顯示。'); }
 function kbText() { return LS.get('ntut_dbkey', '') ? '開著時，問「老師怎麼說、會考什麼」老師會先查你的上課記錄與講義再回答。下次連線生效。' : '這台裝置還沒有課程資料的鑰匙：用「設定連結」從電腦帶過來，或開一次家教主程式的解鎖連結。'; }
 function openSheet() { closeAsk(); $('gkey').value = LS.get('ntut_key', ''); $('ckey').value = LS.get('ntut_claude_key', ''); $('voice').value = LS.get('ntut_voice', '');
-  $('barge').checked = LS.get('pk_barge', '0') === '1'; $('kbOn').checked = KB.on(); $('kbOn').disabled = !LS.get('ntut_dbkey', ''); $('kbMsg').textContent = kbText(); $('usage').textContent = usageText(); $('ver').textContent = '口袋家教 ' + VER + (hist.length ? '・已存 ' + hist.length + ' 張動畫' : '');
+  $('barge').checked = LS.get('pk_voicecut', '1') === '1'; $('kbOn').checked = KB.on(); $('kbOn').disabled = !LS.get('ntut_dbkey', ''); $('kbMsg').textContent = kbText(); $('usage').textContent = usageText(); $('ver').textContent = '口袋家教 ' + VER + (hist.length ? '・已存 ' + hist.length + ' 張動畫' : '');
   $('sheet').classList.add('show'); $('scrim').classList.add('show'); }
 function closeSheet() { if (!$('sheet').classList.contains('show')) return; let g = $('gkey').value.trim(), c = $('ckey').value.trim();
   { const m = [g, c].find(v => /[#?&](g|c|k)=/.test(v)); if (m) { const p = new URLSearchParams(m.replace(/^[^#?]*[#?]/, '')); g = (p.get('g') || '').trim() || (g === m ? '' : g); c = (p.get('c') || '').trim() || (c === m ? '' : c); const k = (p.get('k') || '').trim(); if (k) LS.set('ntut_dbkey', k); pill('設定連結已套用'); } }
   g ? LS.set('ntut_key', g) : LS.del('ntut_key'); c ? LS.set('ntut_claude_key', c) : LS.del('ntut_claude_key');
-  LS.set('ntut_voice', $('voice').value); LS.set('pk_kb', $('kbOn').checked ? '1' : '0'); LS.set('pk_barge', $('barge').checked ? '1' : '0'); $('sheet').classList.remove('show'); $('scrim').classList.remove('show'); emptyHint(); }
+  LS.set('ntut_voice', $('voice').value); LS.set('pk_kb', $('kbOn').checked ? '1' : '0'); LS.set('pk_voicecut', $('barge').checked ? '1' : '0'); $('sheet').classList.remove('show'); $('scrim').classList.remove('show'); emptyHint(); }
 $('gear').onclick = openSheet; $('done').onclick = closeSheet; $('scrim').onclick = () => { closeAsk(); closeSheet(); };
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeAsk(); closeSheet(); } });
 $('share').onclick = async () => { const p = new URLSearchParams(); const g = $('gkey').value.trim(), c = $('ckey').value.trim(), k = LS.get('ntut_dbkey', ''); if (g) p.set('g', g); if (c) p.set('c', c); if (k) p.set('k', k);
@@ -326,6 +343,8 @@ let bip = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(
 $('inst').onclick = async () => { if (!bip) return; const e = bip; bip = null; $('inst').style.display = 'none'; try { await e.prompt(); } catch (x) {} };
 if (!NAT && 'serviceWorker' in navigator && /^https:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 
+/* 安裝版：外殼告訴網頁系統列／瀏海的寬度與螢幕圓角半徑（CSS px）。畫面鋪滿整個螢幕，光暈順著圓角走；known=0 表示系統查不到圓角，用常見的 28px */
+window.__pkInsets = (t, r, b, l, rad, known) => { const st = document.documentElement.style; st.setProperty('--st', t + 'px'); st.setProperty('--sr', r + 'px'); st.setProperty('--sb', b + 'px'); st.setProperty('--sl', l + 'px'); st.setProperty('--cr', (rad > 0 ? rad : known ? 0 : 28) + 'px'); };
 window.__pkBack = () => { if ($('sheet').classList.contains('show')) { closeSheet(); return true; } if ($('ask').classList.contains('show')) { closeAsk(); return true; } return false; };
 /* APK 內附課程資料鑰匙（簽章前才放進安裝檔，不在公開的 repo 裡） */
 if (NAT && !LS.get('ntut_dbkey', '')) fetch('key.txt').then(r => r.ok ? r.text() : '').then(t => { t = t.trim(); if (/^[\w-]{20,}$/.test(t)) LS.set('ntut_dbkey', t); }).catch(() => {});
@@ -334,5 +353,5 @@ emptyHint(); nav();
 requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('ready')));
 if (hist.length) show(hist.length - 1, { still: 1 });
 setTimeout(() => { try { K.warm && K.warm(); } catch (e) {} }, 2500);
-window.__pk = { draw, ask, show, get hist() { return hist; }, get at() { return at; }, get live() { return live; }, sys: sysPrompt, tools, drawSys };
+window.__pk = { makeGate, draw, ask, show, get hist() { return hist; }, get at() { return at; }, get live() { return live; }, sys: sysPrompt, tools, drawSys };
 })();
