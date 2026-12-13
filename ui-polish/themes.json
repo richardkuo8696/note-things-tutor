@@ -1,8 +1,10 @@
 [
- {"id":"chalk","name":"黑板","swatch":"#1e3a33","aliases":["黑板","粉筆","chalkboard","blackboard"],"glow":{"c3":[255,255,255],"k":[9,0.5,0.28,0.2],"d":0.35},"stroke":0.95},
- {"id":"ink","name":"水墨","swatch":"#f4efe4","aliases":["水墨","宣紙","書法","中國風"],"glow":{"c3":[70,60,50],"k":[12,0.5,0.2,0],"d":0},"stroke":0.9},
- {"id":"aurora","name":"極光","swatch":"#07111a","aliases":["極光","北極光"],"glow":{"c3":[140,120,255],"k":[16,0.42,0.4,0.3],"d":0},"stroke":1},
- {"id":"terminal","name":"終端機","swatch":"#050805","aliases":["終端機","駭客","hacker","matrix","命令列"],"glow":{"c3":[50,200,90],"k":[7,0.75,0.3,0.2],"d":0.6},"stroke":0.9},
- {"id":"latte","name":"暖陽","swatch":"#f6eee3","aliases":["暖陽","拿鐵","奶茶","護眼","暖色"],"glow":{"c3":[240,170,90],"k":[14,0.45,0.34,0],"d":0},"stroke":0.9},
- {"id":"mono","name":"極簡","swatch":"#ffffff","aliases":["極簡","黑白","簡約","minimal"],"glow":{"c3":[0,60,200],"k":[6,0.7,0.16,0],"d":0},"stroke":0.9}
+ {"id": "ntd", "name": "深色", "swatch": "#28282b", "aliases": ["深色", "暗色", "深色模式", "note things", "統一"], "glow": {"c3": [88, 196, 221], "k": [8, 0.5, 0.2, 0], "d": 0}, "stroke": 1},
+ {"id": "ntl", "name": "淺色", "swatch": "#ececef", "aliases": ["淺色", "亮色", "淺色模式", "白色"], "glow": {"c3": [15, 127, 158], "k": [8, 0.5, 0.2, 0], "d": 0}, "stroke": 0.9},
+ {"id": "chalk", "name": "黑板", "swatch": "#1e3a33", "aliases": ["黑板", "粉筆", "chalkboard", "blackboard"], "glow": {"c3": [255, 255, 255], "k": [9, 0.5, 0.28, 0.2], "d": 0.35}, "stroke": 0.95},
+ {"id": "ink", "name": "水墨", "swatch": "#f4efe4", "aliases": ["水墨", "宣紙", "書法", "中國風"], "glow": {"c3": [70, 60, 50], "k": [12, 0.5, 0.2, 0], "d": 0}, "stroke": 0.9},
+ {"id": "aurora", "name": "極光", "swatch": "#07111a", "aliases": ["極光", "北極光"], "glow": {"c3": [140, 120, 255], "k": [16, 0.42, 0.4, 0.3], "d": 0}, "stroke": 1},
+ {"id": "terminal", "name": "終端機", "swatch": "#050805", "aliases": ["終端機", "駭客", "hacker", "matrix", "命令列"], "glow": {"c3": [50, 200, 90], "k": [7, 0.75, 0.3, 0.2], "d": 0.6}, "stroke": 0.9},
+ {"id": "latte", "name": "暖陽", "swatch": "#f6eee3", "aliases": ["暖陽", "拿鐵", "奶茶", "護眼", "暖色"], "glow": {"c3": [240, 170, 90], "k": [14, 0.45, 0.34, 0], "d": 0}, "stroke": 0.9},
+ {"id": "mono", "name": "極簡", "swatch": "#ffffff", "aliases": ["極簡", "黑白", "簡約", "minimal"], "glow": {"c3": [0, 60, 200], "k": [6, 0.7, 0.16, 0], "d": 0}, "stroke": 0.9}
 ]
