@@ -112,7 +112,8 @@ def build_tutor():
     t = rep(t, "setTimeout(probe,5000);setInterval(probe,10000);", "setTimeout(probe,5000);setInterval(probe,window.__ntApk?30000:10000);", 'tutor 流暢度偵測')
     head = ('<style id="ntCss">\n' + web('tutor.css') + '</style>\n<script>\n' + web('rpc.js') + '\n</script>\n<script>\n'
             + icons(web('tutor.js')) + '\n</script>\n<script>\n' + web('agent.js') + '\n</script>\n')
-    t = rep(t, '<body data-theme="deep">', '<body data-theme="deep">' + head, 'tutor <body>')
+    body = '<body data-theme="ntd">' if '<body data-theme="ntd">' in t else '<body data-theme="deep">'  # main 12/13 起預設主題 ntd（黑白灰）
+    t = rep(t, body, body + head, 'tutor <body>')
     return t
 
 
