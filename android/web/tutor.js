@@ -46,4 +46,31 @@
     return true;
   });
   NT.on('ping', function () { return 'tutor'; });
+
+  /* 並排效能：動畫在播的時候告訴外殼（外殼讓沒在用的筆記那一邊暫時當成一張圖，不用每一格重新合成），
+     也讓筆記那邊的背景輪詢先等一下（兩個頁面共用同一條主執行緒）。120Hz 螢幕上並排時動畫畫 60 格就好。 */
+  var animOn = false, animT = 0, animLast = 0;
+  var tellAnim = function (on) {
+    if (on === animOn) return; animOn = on;
+    try { window.NativeMode && window.NativeMode.anim && window.NativeMode.anim(on); } catch (e) {}
+  };
+  var animWatch = function () {
+    if (!animOn) { animT = 0; return; }
+    if (performance.now() - animLast > 700) { tellAnim(false); animT = 0; return; }
+    animT = setTimeout(animWatch, 400);
+  };
+  var hookKinema = function () {
+    var K = window.Kinema; if (!K || !K.Player || K.Player.prototype.__ntHook) return !!(K && K.Player);
+    var P = K.Player.prototype, loop = P.loop;
+    P.__ntHook = 1;
+    P.loop = function (ts) {
+      animLast = performance.now();
+      if (!animOn && this.playing) { tellAnim(true); if (!animT) animT = setTimeout(animWatch, 400); }
+      return loop.call(this, ts);
+    };
+    return true;
+  };
+  var splitFx = function () { try { if (window.Kinema) window.Kinema.maxFps = NT.mode() === 'split' ? 60 : 0; } catch (e) {} };
+  document.addEventListener('nt-mode', splitFx);
+  var tries = 0, hk = setInterval(function () { if (hookKinema() || ++tries > 40) { clearInterval(hk); splitFx(); } }, 500);
 })();

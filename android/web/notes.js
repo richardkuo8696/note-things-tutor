@@ -55,6 +55,22 @@
     } catch (e) { return false; }
   };
 
+  /* 並排時學習那邊在播動畫：兩個頁面共用同一條主執行緒，筆記的背景輪詢（會量版面）先等一下，
+     每 2.5 秒還是放行一次，不會有東西一直被擋住。外殼呼叫 __ntPeerAnim(1/0)。 */
+  var peer = 0, peerPass = 0;
+  var peerTick = function () {
+    if (!peer) return;
+    var n = performance.now();
+    window.__nqAnimBusy = Math.max(window.__nqAnimBusy || 0, n + 900);
+    if (n - peerPass > 2500) { peerPass = n; window.__nqAnimPass = n + 150; }
+    setTimeout(peerTick, 600);
+  };
+  window.__ntPeerAnim = function (on) {
+    var was = peer; peer = on ? 1 : 0;
+    if (peer && !was) { peerPass = performance.now(); peerTick(); }
+    if (!peer && was) window.__nqAnimBusy = 0;
+  };
+
   var ready = function () { try { window.NativeMode && window.NativeMode.ready && window.NativeMode.ready('notes'); } catch (e) {} };
   if (document.readyState === 'complete') setTimeout(ready, 800); else addEventListener('load', function () { setTimeout(ready, 800); });
 })();

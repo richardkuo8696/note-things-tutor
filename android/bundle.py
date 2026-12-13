@@ -90,6 +90,17 @@ def build_tutor():
             "只出 1～3 題的小練習用 push_question 就好。',parameters:O({goal:{type:S}},['goal'])},\n")
     t = rep(t, " {name:'push_question',description:", tool + " {name:'push_question',description:", 'tutor 工具清單')
     t = rep(t, "每次出題平板會開一本新的練習筆記本。", "每次出題平板會開一本新的練習筆記本（一個檔案最多 40 題；學生指定題數時全部放在同一次呼叫）。", 'tutor push 說明')
+    # 動畫引擎：Kinema.maxFps（App 並排時設 60）。120Hz 螢幕上每兩次螢幕更新畫一格；90Hz 以下不受影響（避免不整齊的節拍）
+    t = rep(t, "else if (this.last && ++this._tick < this.pace) { this.kick(); return; }",
+            "else if (this.last && ++this._tick < Math.max(this.pace, this._cap = (K.maxFps > 0 && vs < 10 ? Math.max(1, Math.round(1000 / K.maxFps / vs)) : 1))) { this.kick(); return; }", 'Kinema 節拍上限')
+    t = rep(t, "const want = Q.fps < 31 ? 1000 / Q.fps : vs * this.pace, late",
+            "const want = Q.fps < 31 ? 1000 / Q.fps : vs * Math.max(this.pace, this._cap || 1), late", 'Kinema 節拍上限 want')
+    # 畫板因為視窗大小改變（切換並排、拖分隔線、轉方向）整塊重畫時：正在播的動畫從原本的進度接著播（原本會直接跳到結尾），
+    # 舊的播放器確實停掉（原本拆下來後還會在背景繼續畫，白白多一份運算）
+    t = rep(t, "function rebuild(list){pendClear=false;const saved=list||ops.slice();anim=false;[...stage.children].forEach(c=>c.remove());",
+            "function rebuild(list){pendClear=false;const saved=list||ops.slice();const __kk=list?[]:[...stage.children].filter(c=>c.__kin).map(c=>{const p=c.__kin;const r={t:+p.t||0,on:!!(p.playing||p.wantPlay),rel:p.released?[...p.released]:[]};try{p.destroy();}catch(e){}return r;});anim=false;[...stage.children].forEach(c=>c.remove());", 'tutor rebuild 動畫保存')
+    t = rep(t, "requestAnimationFrame(()=>stage.style.transition='');anim=true;}",
+            "requestAnimationFrame(()=>stage.style.transition='');anim=true;if(__kk.length){const nk=[...stage.children].filter(c=>c.__kin);if(nk.length===__kk.length)nk.forEach((c,i)=>{const k=__kk[i],p=c.__kin;try{if(k.t<(+p.duration||0)-0.05){p.seek(k.t);k.rel.forEach(x=>p.released.add(x));if(k.on||!k.t)p.play();}}catch(e){}});}}", 'tutor rebuild 動畫接續')
     head = ('<style id="ntCss">\n' + web('tutor.css') + '</style>\n<script>\n' + web('rpc.js') + '\n</script>\n<script>\n'
             + icons(web('tutor.js')) + '\n</script>\n<script>\n' + web('agent.js') + '\n</script>\n')
     t = rep(t, '<body data-theme="deep">', '<body data-theme="deep">' + head, 'tutor <body>')

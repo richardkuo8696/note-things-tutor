@@ -195,6 +195,7 @@ public class MainActivity extends Activity {
         if (!t) comm(false);   // 離開學習模式：還原系統音訊模式
         if (n) ensure(false);
         boolean wasH = "home".equals(was), wasT = "tutor".equals(was) || "split".equals(was), wasN = "notes".equals(was) || "split".equals(was);
+        onPeerAnim(tutorAnim && "split".equals(mode));
         still(home); still(row); still(tutor); still(notes);
         handle.animate().cancel(); handle.setAlpha(1f);
         if (h) {
@@ -524,10 +525,50 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    public boolean dispatchTouchEvent(MotionEvent ev) { spen(ev, true); return super.dispatchTouchEvent(ev); }
+    public boolean dispatchTouchEvent(MotionEvent ev) { spen(ev, true); notesTouch(ev); return super.dispatchTouchEvent(ev); }
 
     @Override
-    public boolean dispatchGenericMotionEvent(MotionEvent ev) { spen(ev, false); return super.dispatchGenericMotionEvent(ev); }
+    public boolean dispatchGenericMotionEvent(MotionEvent ev) { spen(ev, false); notesTouch(ev); return super.dispatchGenericMotionEvent(ev); }
+
+    /* ---------- 並排效能 ----------
+       並排時兩個 WebView 在同一個視窗裡：學習那邊的動畫每畫一格，整個視窗（包含筆記那邊的所有圖層）都要重新合成一次。
+       動畫在播、而且筆記那邊最近沒人碰時，把筆記暫時畫進一張硬體圖層，之後每一格只要貼這一張圖；
+       手指或筆一碰到（或筆懸停）筆記那邊就立刻還原，寫字不受影響。
+       同時告訴筆記頁先別做背景輪詢（兩個網頁共用同一條主執行緒）。 */
+    boolean tutorAnim, peerAnim, notesLayer;
+    long notesTouchT;
+    final Runnable relayer = () -> { if (peerAnim && android.os.SystemClock.uptimeMillis() - notesTouchT >= 1200) onPeerAnim(true); };
+
+    void notesTouch(MotionEvent ev) {
+        if (notes == null || !"split".equals(mode) || ev.getPointerCount() < 1) return;
+        int[] o = new int[2];
+        notes.getLocationOnScreen(o);
+        float x = ev.getRawX(), y = ev.getRawY();
+        if (x < o[0] || y < o[1] || x > o[0] + notes.getWidth() || y > o[1] + notes.getHeight()) return;
+        notesTouchT = ev.getEventTime();
+        if (notesLayer) setNotesLayer(false);
+        int a = ev.getActionMasked();
+        if (peerAnim && (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL || a == MotionEvent.ACTION_HOVER_EXIT)) {
+            root.removeCallbacks(relayer);
+            root.postDelayed(relayer, 1300);
+        }
+    }
+
+    void setNotesLayer(boolean on) {
+        if (notes == null || on == notesLayer) return;
+        notesLayer = on;
+        notes.setLayerType(on ? View.LAYER_TYPE_HARDWARE : View.LAYER_TYPE_NONE, null);
+    }
+
+    void onPeerAnim(boolean on) {
+        boolean split = "split".equals(mode);
+        boolean was = peerAnim;
+        peerAnim = on && split;
+        if (notes != null && notesReady && was != peerAnim)
+            notes.evaluateJavascript("window.__ntPeerAnim&&window.__ntPeerAnim(" + (peerAnim ? 1 : 0) + ")", null);
+        if (!peerAnim) { setNotesLayer(false); return; }
+        if (Build.VERSION.SDK_INT >= 29 && android.os.SystemClock.uptimeMillis() - notesTouchT > 1200) setNotesLayer(true);
+    }
 
     @Override
     public void onBackPressed() {
@@ -615,6 +656,10 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean hasTutor() { return tutor != null && tutorReady; }
+
+        /** 學習那邊的動畫開始／停止（並排效能用） */
+        @JavascriptInterface
+        public void anim(boolean on) { if ("tutor".equals(who)) runOnUiThread(() -> { tutorAnim = on; onPeerAnim(on); }); }
     }
 
     /** 網頁的「下載」（備份、PDF）存到「下載」資料夾。 */

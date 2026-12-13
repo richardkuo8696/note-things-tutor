@@ -1,6 +1,13 @@
 #rail #ntGoSplit.on{background:var(--sel);color:var(--ink)}
 /* 並排時省電：背景裝飾動畫暫停，把效能留給手寫與語音 */
 body.nt-split #grid,body.nt-split #grid *{animation-play-state:paused!important}
+/* 並排時兩個網頁每一格都要一起合成：拿掉即時模糊（毛玻璃每一格都要重算一大片），面板本來就是半透明深色底，看起來差不多 */
+body.nt-split *,body.nt-split *::before,body.nt-split *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body.nt-split #glow{animation:none!important}
+/* 並排時語音鍵閒置的「呼吸」長條停住（講話時的跳動照常） */
+body.nt-split:not(.live) #vbtn .bar{animation-play-state:paused!important}
+/* 看不見的轉圈圖示不要一直轉：無限動畫會讓整個 App 每一格都重畫，並排時兩邊一起被拖累 */
+#upPill:not(.show) i{animation:none!important}
 /* Claude 代理人：狀態列與交辦面板（顏色全部沿用主題變數） */
 #ntAgentPill{position:fixed;left:50%;top:12px;transform:translate(-50%,-140%);max-width:min(64vw,440px);z-index:60;display:flex;align-items:center;gap:10px;
  padding:8px 10px 8px 14px;border-radius:999px;background:var(--railbg);backdrop-filter:blur(12px);color:var(--ink);font:13px var(--font);
