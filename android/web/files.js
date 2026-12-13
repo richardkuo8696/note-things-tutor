@@ -220,7 +220,9 @@
       var on = $('nfFolders').querySelector('button.on'), hl = $('nfSel'); if (!hl) return;
       if (!on) { hl.style.opacity = 0; return; }
       var y = on.offsetTop;
-      if (selY != null && selY !== y) { hl.style.transition = 'none'; hl.style.transform = 'translateY(' + selY + 'px)'; void hl.offsetWidth; hl.style.transition = ''; }
+      /* 每次重畫這個底色都是新的元素：先不帶動畫放在上一次的位置（沒有上一次就直接放在定位），位置有變才滑過去。
+         否則資料一更新它就從最上面彈回來，看起來像「全部」一直在抖。 */
+      hl.style.transition = 'none'; hl.style.transform = 'translateY(' + (selY != null ? selY : y) + 'px)'; void hl.offsetWidth; hl.style.transition = '';
       hl.style.transform = 'translateY(' + y + 'px)'; selY = y;
     })();
     var isT = sel === 'trash';

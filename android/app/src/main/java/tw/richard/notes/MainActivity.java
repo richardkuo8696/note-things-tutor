@@ -182,7 +182,7 @@ public class MainActivity extends Activity {
     void warm() {
         if (warmed) return;
         warmed = true;
-        root.postDelayed(() -> { if ("home".equals(mode)) ensure("tutor".equals(prefs().getString("last", "notes"))); }, 500);
+        root.postDelayed(() -> { if ("home".equals(mode)) { ensure("tutor".equals(prefs().getString("last", "notes"))); arrange(); } }, 500);
     }
 
     /** 切換畫面：需要時才建立那一邊的 WebView，沒顯示的一邊只是藏起來（狀態都留著）。 */
@@ -259,14 +259,18 @@ public class MainActivity extends Activity {
         row.setOrientation(land ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         int M = LinearLayout.LayoutParams.MATCH_PARENT;
         boolean showT = "tutor".equals(mode) || split, showN = "notes".equals(mode) || split;
+        // 在主畫面時，先準備好的那一邊用「看不到但佔滿版面」的方式放著，頁面一開始就照全螢幕排版；
+        // 不然第一次點進去會先看到一小塊畫面再放大。
+        boolean atHome = "home".equals(mode), preT = atHome && tutor != null && (notes == null || "tutor".equals(prefs().getString("last", "notes")));
+        boolean preN = atHome && notes != null && !preT;
         if (tutor != null) {
-            tutor.setVisibility(showT ? View.VISIBLE : View.GONE);
+            tutor.setVisibility(showT ? View.VISIBLE : preT ? View.INVISIBLE : View.GONE);
             tutor.setLayoutParams(split ? new LinearLayout.LayoutParams(land ? 0 : M, land ? M : 0, ratio) : new LinearLayout.LayoutParams(M, M));
         }
         if (notes != null) {
-            notes.setVisibility(showN ? View.VISIBLE : View.GONE);
+            notes.setVisibility(showN ? View.VISIBLE : preN ? View.INVISIBLE : View.GONE);
             // 看不到筆記時停掉它的動畫與重畫（不會停 JavaScript），把資源讓給學習模式
-            if (showN) notes.onResume(); else notes.onPause();
+            if (showN || atHome) notes.onResume(); else notes.onPause();
             notes.setLayoutParams(split ? new LinearLayout.LayoutParams(land ? 0 : M, land ? M : 0, 1f - ratio) : new LinearLayout.LayoutParams(M, M));
         }
         bar.setVisibility(split ? View.VISIBLE : View.GONE);
