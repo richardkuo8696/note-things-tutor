@@ -5,7 +5,8 @@
    金鑰與主程式共用（同一個網址底下的 localStorage：ntut_key、ntut_claude_key、ntut_dbkey）。 */
 (() => {
 'use strict';
-const VER = '1.0.0';
+const VER = '1.1.0';
+const NAT = window.NativePocket || null;   /* 包成 APK 時的外殼 */
 const $ = id => document.getElementById(id);
 const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
 const s2t = t => { try { return window.S2T ? S2T.conv(String(t || '')) : String(t || ''); } catch (e) { return String(t || ''); } };
@@ -21,6 +22,7 @@ try { if (K && /^https?:/.test(location.protocol)) K.threeUrl = '../vendor/three
 const THEMES = [['deep', '深空', '#05070b'], ['paper', '方格紙', '#fbfbf8'], ['blueprint', '藍圖', '#0f3a68'], ['soft', '柔光', '#efecf7']];
 function setTheme(t) { if (!THEMES.some(x => x[0] === t)) t = 'deep'; document.body.dataset.theme = t; LS.set('pk_theme', t);
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = THEMES.find(x => x[0] === t)[2];
+  try { NAT && NAT.theme(THEMES.find(x => x[0] === t)[2], t === 'deep' || t === 'blueprint'); } catch (e) {}
   [...$('themes').children].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t))); }
 THEMES.forEach(([id, name]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tb'; b.dataset.t = id; b.textContent = name; b.onclick = () => setTheme(id); $('themes').append(b); });
 setTheme(LS.get('pk_theme', LS.get('ntut_theme', 'deep')));
@@ -262,11 +264,12 @@ async function start(mic) { if (wantLive) return; if (!LS.get('ntut_key', '').tr
   wantLive = true; document.body.classList.add('conn'); pill(mic ? '開啟麥克風…' : '連線中…', { ms: 0 });
   try { await openAudio(mic); } catch (e) { console.warn(e); stopAll(); pill({ NotAllowedError: '麥克風被拒絕：到瀏覽器的網站設定改成允許', NotReadableError: '麥克風被別的 App 占用', NotFoundError: '找不到麥克風' }[e.name] || '語音打不開：' + (e.message || e.name), { err: 1, ms: 7000 }); return; }
   if (!wantLive) return; pill('連線中…', { ms: 0 }); handle = null; LS.set('pk_gm_fb', ''); retries = 0; sess.in = sess.out = sess.turns = 0; connect();
+  try { NAT && NAT.awake(true); } catch (e) {}
   try { wake = await navigator.wakeLock.request('screen'); } catch (e) { wake = null; }
   clearInterval(idleT); lastAct = Date.now(); idleT = setInterval(() => { if (live && !aiOn && !drawing && Date.now() - lastAct > 150000) { stopAll(); pill('太久沒說話，先掛斷了（省電也省錢）', { ms: 5000 }); } }, 5000); }
 function stopAll() { wantLive = false; live = false; clearInterval(idleT); const w = ws; ws = null; try { w && w.close(1000); } catch (e) {} Player.flush(); Player.reset(); AEC.teardown();
   try { proc && proc.disconnect(); srcN && srcN.disconnect(); } catch (e) {} proc = srcN = null; if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } if (actx) { try { actx.close(); } catch (e) {} actx = null; }
-  try { wake && wake.release(); } catch (e) {} wake = null; pending = null; capU = capM = ''; setAI0(false); document.body.classList.remove('live', 'conn'); $('mic').setAttribute('aria-label', '開始語音問答'); $('mic').style.removeProperty('--lv'); }
+  try { NAT && NAT.awake(false); } catch (e) {} try { wake && wake.release(); } catch (e) {} wake = null; pending = null; capU = capM = ''; setAI0(false); document.body.classList.remove('live', 'conn'); $('mic').setAttribute('aria-label', '開始語音問答'); $('mic').style.removeProperty('--lv'); }
 function sendText(t) { if (live && ws && ws.readyState === 1) { ws.send(JSON.stringify({ realtimeInput: { text: t } })); capU = t; lastAct = Date.now(); } else pending = t; }
 $('mic').onclick = () => { if (wantLive) { stopAll(); pill('已結束'); } else start(true); };
 document.addEventListener('visibilitychange', () => { clearTimeout(hiddenT); if (document.hidden) { if (wantLive) hiddenT = setTimeout(() => { if (document.hidden && wantLive) stopAll(); }, 45000); }
@@ -293,7 +296,9 @@ function kbText() { return LS.get('ntut_dbkey', '') ? '開著時，問「老師�
 function openSheet() { closeAsk(); $('gkey').value = LS.get('ntut_key', ''); $('ckey').value = LS.get('ntut_claude_key', ''); $('voice').value = LS.get('ntut_voice', ''); $('cap').checked = LS.get('pk_cap', '0') === '1';
   $('kbOn').checked = KB.on(); $('kbOn').disabled = !LS.get('ntut_dbkey', ''); $('kbMsg').textContent = kbText(); $('usage').textContent = usageText(); $('ver').textContent = '口袋家教 ' + VER + (hist.length ? '・已存 ' + hist.length + ' 張動畫' : '');
   $('sheet').classList.add('show'); $('scrim').classList.add('show'); }
-function closeSheet() { if (!$('sheet').classList.contains('show')) return; const g = $('gkey').value.trim(), c = $('ckey').value.trim(); g ? LS.set('ntut_key', g) : LS.del('ntut_key'); c ? LS.set('ntut_claude_key', c) : LS.del('ntut_claude_key');
+function closeSheet() { if (!$('sheet').classList.contains('show')) return; let g = $('gkey').value.trim(), c = $('ckey').value.trim();
+  { const m = [g, c].find(v => /[#?&](g|c|k)=/.test(v)); if (m) { const p = new URLSearchParams(m.replace(/^[^#?]*[#?]/, '')); g = (p.get('g') || '').trim() || (g === m ? '' : g); c = (p.get('c') || '').trim() || (c === m ? '' : c); const k = (p.get('k') || '').trim(); if (k) LS.set('ntut_dbkey', k); pill('設定連結已套用'); } }
+  g ? LS.set('ntut_key', g) : LS.del('ntut_key'); c ? LS.set('ntut_claude_key', c) : LS.del('ntut_claude_key');
   LS.set('ntut_voice', $('voice').value); LS.set('pk_cap', $('cap').checked ? '1' : '0'); LS.set('pk_kb', $('kbOn').checked ? '1' : '0'); $('sheet').classList.remove('show'); $('scrim').classList.remove('show'); emptyHint(); }
 $('gear').onclick = openSheet; $('done').onclick = closeSheet; $('scrim').onclick = () => { closeAsk(); closeSheet(); };
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeAsk(); closeSheet(); } });
@@ -308,8 +313,11 @@ function emptyHint() { const g = !!LS.get('ntut_key', '').trim(), c = !!ckey(); 
 /* ---------- 安裝與離線 ---------- */
 let bip = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); bip = e; $('inst').style.display = ''; });
 $('inst').onclick = async () => { if (!bip) return; const e = bip; bip = null; $('inst').style.display = 'none'; try { await e.prompt(); } catch (x) {} };
-if ('serviceWorker' in navigator && /^https:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!NAT && 'serviceWorker' in navigator && /^https:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 
+window.__pkBack = () => { if ($('sheet').classList.contains('show')) { closeSheet(); return true; } if ($('ask').classList.contains('show')) { closeAsk(); return true; } return false; };
+/* APK 內附課程資料鑰匙（簽章前才放進安裝檔，不在公開的 repo 裡） */
+if (NAT && !LS.get('ntut_dbkey', '')) fetch('key.txt').then(r => r.ok ? r.text() : '').then(t => { t = t.trim(); if (/^[\w-]{20,}$/.test(t)) LS.set('ntut_dbkey', t); }).catch(() => {});
 /* ---------- 啟動 ---------- */
 emptyHint(); nav();
 if (hist.length) show(hist.length - 1, { still: 1 });
