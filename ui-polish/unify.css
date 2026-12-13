@@ -1,0 +1,57 @@
+/* ===== UI unify layer (Note Things 統一風格) ===== */
+/* 學習模式和筆記模式、主畫面、檔案頁同一套：純色灰、平面、不用玻璃／漸層／星空／格線。
+   顏色和 android/web/files.css、home/index.html 同一組；深色 ntd、淺色 ntl 只換變數。
+   效能：這兩個主題不建 WebGL 光暈、全部不 backdrop blur、沒有大範圍陰影與呼吸動畫，
+   對話中的外框只是一圈靜態細線，只用 opacity 淡入淡出（合成器處理，不重新 raster）。
+   舊的十個主題原封不動，在主題選單「舊版風格」裡。 */
+body[data-theme=ntd]{--bg:#28282b;--grid:none;--ink:#f2f2f4;--mut:#9a9aa2;--glow:88,196,221;--aiglow:242,162,58;
+ --font:'Noto Sans TC','Microsoft JhengHei','PingFang TC','Heiti TC',sans-serif;--pane:#313135;--line:rgba(255,255,255,.08);--sel:rgba(88,196,221,.16);--railbg:transparent;
+ --c-ink:#f2f2f4;--c-blue:#58c4dd;--c-yellow:#f2c14e;--c-green:#7cc47a;--c-red:#ff6b61;--c-teal:#5cd0b3;--c-gold:#f2a23a;--c-purple:#b18cf0;--c-grey:#9a9aa2;--c-soft:rgba(255,255,255,.1);
+ --tw:600;--gw:500;--trk:.02em;--gtrk:.06em;--uitrk:.03em;--ui:var(--font);
+ --surf:#313135;--surf-blur:none;--surf-bd:1px solid rgba(255,255,255,.06);--surf-r:16px;--surf-sh:0 12px 32px rgba(0,0,0,.35);
+ --ctl-r:12px;--ctl-bd:1px solid transparent;--ctl-bg:rgba(255,255,255,.07);--ctl-bg-h:rgba(255,255,255,.12);--pill-r:12px;--pill-sh:0 6px 18px rgba(0,0,0,.3);
+ --accent:#58c4dd;--accent-ai:#f2a23a;--accent-soft:rgba(88,196,221,.18);--on-accent:#06161c;--focus:0 0 0 3px rgba(88,196,221,.35);--lift:none}
+body[data-theme=ntl]{--bg:#ececef;--grid:none;--ink:#1c1c1e;--mut:#6b6b72;--glow:15,127,158;--aiglow:224,138,30;
+ --font:'Noto Sans TC','Microsoft JhengHei','PingFang TC','Heiti TC',sans-serif;--pane:#f8f8fa;--line:rgba(0,0,0,.08);--sel:rgba(15,127,158,.14);--railbg:transparent;
+ --c-ink:#1c1c1e;--c-blue:#0f7f9e;--c-yellow:#d9531c;--c-green:#2e8b3e;--c-red:#d93a30;--c-teal:#138a7a;--c-gold:#b86b12;--c-purple:#7a4fa0;--c-grey:#80838a;--c-soft:rgba(0,0,0,.08);
+ --tw:600;--gw:500;--trk:.02em;--gtrk:.06em;--uitrk:.03em;--ui:var(--font);
+ --surf:#f8f8fa;--surf-blur:none;--surf-bd:1px solid rgba(0,0,0,.06);--surf-r:16px;--surf-sh:0 10px 28px rgba(0,0,0,.1);
+ --ctl-r:12px;--ctl-bd:1px solid transparent;--ctl-bg:rgba(0,0,0,.05);--ctl-bg-h:rgba(0,0,0,.09);--pill-r:12px;--pill-sh:0 6px 18px rgba(0,0,0,.12);
+ --accent:#0f7f9e;--accent-ai:#e08a1e;--accent-soft:rgba(15,127,158,.14);--on-accent:#fff;--focus:0 0 0 3px rgba(15,127,158,.3);--lift:none}
+/* 效能：不模糊、不漸層、不畫背景格線 */
+body[data-theme^=nt] *,body[data-theme^=nt] *::before,body[data-theme^=nt] *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body[data-theme^=nt] #grid{display:none}
+body[data-theme^=nt] #glx{display:none!important}
+/* 對話中：一圈靜態細線＋淡入，不呼吸、不變色轉場 */
+body[data-theme^=nt] #glow{background:none!important;box-shadow:inset 0 0 0 2px rgba(var(--glow),.55)!important;animation:none!important;transition:opacity var(--t-base,.3s) ease!important;will-change:opacity}
+body[data-theme^=nt].ai #glow{box-shadow:inset 0 0 0 2px rgba(var(--aiglow),.6)!important}
+/* 面板、選單：實色面板，和檔案頁同樣的圓角 */
+body[data-theme^=nt] .pop,body[data-theme^=nt] #cvPanel,body[data-theme^=nt] #clov,body[data-theme^=nt] #settings,body[data-theme^=nt] #themes{background:var(--surf)!important;border:var(--surf-bd)!important;box-shadow:var(--surf-sh)!important}
+body[data-theme^=nt] #upPill,body[data-theme^=nt] #pwaToast,body[data-theme^=nt] #catDel,body[data-theme^=nt] #catToast,body[data-theme^=nt] #gst{background:var(--surf)!important;border:var(--surf-bd)!important;box-shadow:var(--pill-sh)!important}
+/* 左側欄：展開時實色面板，按鈕平面 */
+body[data-theme^=nt] #rail{border:1px solid transparent;box-shadow:none}
+body[data-theme^=nt] #rail:is(:hover,:focus-within,.peek){background:var(--pane)!important;border-color:var(--line)!important;box-shadow:var(--surf-sh)!important}
+body[data-theme^=nt] #rail button{border-radius:10px}
+/* 輸入框、下拉選單、一般按鈕：填色、無邊框（和檔案頁 .nfBtn 一樣） */
+body[data-theme^=nt] #settings :is(input,select,textarea){background:var(--ctl-bg)!important;border:1px solid var(--line)!important;box-shadow:none!important;border-radius:var(--ctl-r)!important}
+body[data-theme^=nt] #settings :is(input,select,textarea):focus{border-color:var(--accent)!important;box-shadow:var(--focus)!important}
+body[data-theme^=nt] :is(#settings,#cvPanel,#clov,#cvBar) button:not(.x):not(.pri){background:var(--ctl-bg)!important;border:1px solid transparent!important;box-shadow:none!important}
+body[data-theme^=nt] :is(#settings,#cvPanel,#clov,#cvBar) button:not(.x):not(.pri):hover{background:var(--ctl-bg-h)!important}
+body[data-theme^=nt] :is(#settings,#cvPanel,#clov) button.pri{background:var(--accent)!important;color:var(--on-accent)!important;border:0!important;box-shadow:none!important}
+body[data-theme^=nt] #chips button{background:var(--ctl-bg);border:1px solid transparent;box-shadow:none}
+body[data-theme^=nt] #chips button:hover{background:var(--ctl-bg-h)}
+/* 語音鍵：實心圓、強調色；老師講話時換成橘色（和主畫面「學習」青、「筆記」橘同一組） */
+body[data-theme^=nt] #vbtn{background:var(--accent)!important;border:0!important;outline:0!important;box-shadow:0 6px 16px rgba(0,0,0,.25)!important;transition:background-color var(--t-fast,.16s) ease,transform var(--t-fast,.16s) ease!important}
+body[data-theme^=nt] #vbtn::before,body[data-theme^=nt] #vbtn::after{display:none!important}
+body[data-theme^=nt] #vbtn svg{stroke:var(--on-accent)!important}
+body[data-theme^=nt] #vbtn .bar{background:var(--on-accent)!important}
+body[data-theme^=nt].live #vbtn{box-shadow:0 0 0 6px var(--accent-soft),0 6px 16px rgba(0,0,0,.25)!important}
+body[data-theme^=nt].ai #vbtn{background:var(--accent-ai)!important}
+body[data-theme^=nt].live.ai #vbtn{box-shadow:0 0 0 6px rgba(var(--aiglow),.2),0 6px 16px rgba(0,0,0,.25)!important}
+body[data-theme^=nt] #vbtn:active{transform:scale(.95)}
+/* 主題選單：舊版風格收合 */
+#themes .ntOld{display:flex;align-items:center;gap:8px;width:100%;color:var(--mut)}
+#themes .ntOld i{font-style:normal;margin-left:auto;transition:transform var(--t-fast,.16s) ease}
+#themes .ntOld.open i{transform:rotate(90deg)}
+#themes .ntSep{height:1px;margin:6px 4px;background:var(--line)}
+/* ===== end UI unify layer ===== */
