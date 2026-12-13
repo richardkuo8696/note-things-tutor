@@ -1,0 +1,60 @@
+/* Note Things：內建資料（只有個人版在簽章前放進 APK 的 assets/notes/seed/，公開的 repo 裡沒有）。
+   seed/index.json：{ v: 版本, blobs: { 圖片編號: { f: 檔名, t: 類型 } }, backups: [檔名…] }
+   1. 講義圖片：筆記頁面只記圖片編號（asset:編號）。這台平板的儲存裡找不到時，改從 APK 內建的檔案拿，
+      所以之前匯入、底圖是空的那些筆記本不用重新匯入就會好，筆記本身完全不動。
+   2. 筆記本：平板上沒有的才補進來（比對標題＋頁數），已經有的不重複、不覆蓋。 */
+(function () {
+  var prev = window.fetch.bind(window), idxP = null;
+  var index = function () { return idxP || (idxP = prev('seed/index.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })); };
+  window.__ntSeedIndex = index;
+  window.fetch = function (input, init) {
+    var id = null;
+    try {
+      var u = typeof input === 'string' ? input : input instanceof URL ? input.href : input && input.url;
+      if (u) { var p = u.indexOf(location.origin) === 0 ? u.slice(location.origin.length) : u; if (p.indexOf('/_blob/') === 0) id = decodeURIComponent(p.slice(7).split(/[?#]/)[0]); }
+    } catch (e) {}
+    if (!id) return prev(input, init);
+    return prev(input, init).then(function (r) {
+      if (r.status !== 404) return r;
+      return index().then(function (ix) {
+        var e = ix && ix.blobs && ix.blobs[id]; if (!e) return r;
+        return prev('seed/blob/' + e.f).then(function (x) {
+          if (!x.ok) return r;
+          return x.blob().then(function (b) { return new Response(b.slice(0, b.size, e.t), { status: 200, headers: { 'Content-Type': e.t } }); });
+        }, function () { return r; });
+      });
+    });
+  };
+  /* 2. 補筆記本：目前這個筆記庫（筆記／出題各一份）準備好之後做一次。 */
+  var busy = false, done = {};
+  var flag = function (ix, lk) { return 'nt_seed:' + ix.v + ':' + lk; };
+  var tryImport = function () {
+    if (busy || !window.__hnqLib || !window.__hnqLibApi || !window.__ntImportBackup) return;
+    var st = window.__hnqLib().get(), lk = window.__hnqLibApi.key();
+    if (!st || !st.ready || st.status === 'loading' || !lk || done[lk]) return;
+    busy = true;
+    index().then(function (ix) {
+      var b = ix && (ix.backups || []).filter(function (x) { return x.lib === lk; })[0];
+      if (!b || localStorage.getItem(flag(ix, lk))) { done[lk] = 1; return; }
+      return prev('seed/' + b.f).then(function (r) { return r.ok ? r.json() : null; }).then(function (o) {
+        if (!o || window.__hnqLibApi.key() !== lk) return;
+        var have = window.__hnqLib().get().index.notebooks, ids = {}, same = {};
+        have.forEach(function (n) { ids[n.id] = 1; same[n.title + '\u0001' + n.pageCount] = 1; });
+        var add = (o.notebooks || []).filter(function (nb) {
+          var m = nb && nb.meta; if (!m || m.trashedAt) return false;
+          return !ids[m.id] && !same[m.title + '\u0001' + ((nb.pages || []).length)];
+        });
+        var fin = function () { localStorage.setItem(flag(ix, lk), String(add.length)); done[lk] = 1; };
+        if (!add.length) { fin(); return; }
+        o.notebooks = add; delete o.extras; delete o.images;
+        return window.__ntImportBackup(new Blob([JSON.stringify(o)], { type: 'application/json' })).then(fin);
+      });
+    }).catch(function (e) { console.warn('seed import failed', e); }).then(function () { busy = false; });
+  };
+  var hook = function () {
+    var l = window.__hnqLib && window.__hnqLib();
+    if (!l || !l.subscribe) { setTimeout(hook, 500); return; }
+    l.subscribe(tryImport); tryImport();
+  };
+  setTimeout(hook, 800);
+})();

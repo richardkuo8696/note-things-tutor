@@ -59,7 +59,7 @@ def build_notes():
     n = rep(n, 'async function _v(e){let t=zs();if(t)try{let n=await hv(', 'window.__ntImportBackup=e=>_v(e);async function _v(e){let t=zs();if(t)try{let n=await hv(', 'notes 匯入備份')
     # 筆記模式的強調色對齊學習模式（青藍）；出題模式的橘色不動
     n = rep(n, 'note: ["#0a84ff", "10,132,255", "#64d2ff", "#0058c6", "#5eb0ff"]', 'note: ["#1493b5", "20,147,181", "#58c4dd", "#0b6f8c", "#7fd8ff"]', 'notes accent')
-    tail = ('<style id="ntCss">\n' + web('skin.css') + web('notes.css') + web('files.css') + '</style>\n<script>\n' + web('rpc.js') + '\n</script>\n<script>\n' + icons(web('notes.js'))
+    tail = ('<style id="ntCss">\n' + web('skin.css') + web('notes.css') + web('files.css') + '</style>\n<script>\n' + web('seed.js') + '\n</script>\n<script>\n' + web('rpc.js') + '\n</script>\n<script>\n' + icons(web('notes.js'))
             + '\n</script>\n<script>\n' + icons(web('files.js')) + '\n</script>\n')
     n = rep(n, '</body>\n</html>', tail + '</body>\n</html>', 'notes </body>')
     return n

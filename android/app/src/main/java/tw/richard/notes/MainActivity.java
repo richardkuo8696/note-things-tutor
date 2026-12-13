@@ -262,6 +262,8 @@ public class MainActivity extends Activity {
         }
         if (notes != null) {
             notes.setVisibility(showN ? View.VISIBLE : View.GONE);
+            // 看不到筆記時停掉它的動畫與重畫（不會停 JavaScript），把資源讓給學習模式
+            if (showN) notes.onResume(); else notes.onPause();
             notes.setLayoutParams(split ? new LinearLayout.LayoutParams(land ? 0 : M, land ? M : 0, 1f - ratio) : new LinearLayout.LayoutParams(M, M));
         }
         bar.setVisibility(split ? View.VISIBLE : View.GONE);
