@@ -1,6 +1,6 @@
 /* 北科家教 Service Worker
    VERSION 每次部署前由 /home/user/app/pwa_snip/stamp_sw.py 改寫（sw.js 內容有變，瀏覽器才會裝新版並觸發「已更新到新版」）。 */
-const VERSION='81edb5beed5d|2026-12-13T17:58Z';
+const VERSION='d3b73afdd753|2026-12-13T23:29Z';
 const APP='ntut-app-'+VERSION;          /* 版本化：index.html、manifest、圖示 */
 const CDN='ntut-cdn-v1';                 /* 不隨版本清掉：Google Fonts、pdf.js（網址本身帶版本） */
 const CORE=['./','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png'];
