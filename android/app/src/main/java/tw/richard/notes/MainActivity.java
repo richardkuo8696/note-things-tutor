@@ -11,6 +11,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
@@ -18,6 +19,7 @@ import android.util.Base64;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
@@ -94,6 +96,29 @@ public class MainActivity extends Activity {
         root.addView(home, new FrameLayout.LayoutParams(M, M));
         home.loadUrl(HOME);
         setContentView(root);
+        /* 新版 Android 會讓 App 畫到狀態列（時間、電池）和導覽列底下。這裡把整個介面縮進安全範圍，
+           四邊再多留一點；鍵盤出現時底部也跟著讓開。狀態列底下是深色底，所以圖示用淺色。 */
+        root.setOnApplyWindowInsetsListener((v, in) -> {
+            int l, t, r, bo;
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                android.graphics.Insets k = in.getInsets(WindowInsets.Type.ime());
+                l = i.left; t = i.top; r = i.right; bo = Math.max(i.bottom, k.bottom);
+            } else {
+                l = in.getSystemWindowInsetLeft(); t = in.getSystemWindowInsetTop(); r = in.getSystemWindowInsetRight(); bo = in.getSystemWindowInsetBottom();
+            }
+            int e = dp(6);
+            v.setPadding(l + e, t + e, r + e, bo + e);
+            return in;
+        });
+        root.requestApplyInsets();
+        if (Build.VERSION.SDK_INT >= 30) {
+            android.view.WindowInsetsController wc = getWindow().getInsetsController();
+            if (wc != null) wc.setSystemBarsAppearance(0, android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+        } else {
+            View d = getWindow().getDecorView();
+            d.setSystemUiVisibility(d.getSystemUiVisibility() & ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR));
+        }
         ratio = clampRatio(prefs().getFloat("ratio", 0.5f));
         row.addOnLayoutChangeListener((v, l, t, r, bo, ol, ot, or, ob) -> placeHandle());
         show("home");
@@ -162,8 +187,8 @@ public class MainActivity extends Activity {
             if ("split".equals(mode)) { handle.setAlpha(0f); handle.animate().alpha(1f).setDuration(T_BASE).start(); }
         }
         if (h) home.requestFocus(); else (n ? notes : tutor).requestFocus();
-        getWindow().setStatusBarColor(Color.parseColor(h ? "#070A1C" : t ? "#000000" : "#12346E"));
-        getWindow().setNavigationBarColor(Color.parseColor(h ? "#05060F" : "tutor".equals(mode) ? "#000000" : "#FFFFFF"));
+        getWindow().setStatusBarColor(Color.parseColor("#070A1C"));
+        getWindow().setNavigationBarColor(Color.parseColor("#070A1C"));
         if (t) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (!h) prefs().edit().putString("last", "tutor".equals(mode) ? "tutor" : "notes").apply();
@@ -219,8 +244,8 @@ public class MainActivity extends Activity {
     void placeHandle() {
         if (handle == null || handle.drag || !"split".equals(mode)) return;
         float T = dp(44);
-        if (land()) { handle.setX(bar.getLeft() + bar.getWidth() / 2f - T / 2f); handle.setY(0); }
-        else { handle.setY(bar.getTop() + bar.getHeight() / 2f - T / 2f); handle.setX(0); }
+        if (land()) { handle.setX(row.getLeft() + bar.getLeft() + bar.getWidth() / 2f - T / 2f); handle.setY(row.getTop()); }
+        else { handle.setY(row.getTop() + bar.getTop() + bar.getHeight() / 2f - T / 2f); handle.setX(row.getLeft()); }
     }
 
     @Override
@@ -240,9 +265,11 @@ public class MainActivity extends Activity {
 
         Handle() { super(MainActivity.this); setElevation(dp(10)); }
 
-        float total() { return land ? root.getWidth() : root.getHeight(); }
+        float total() { return land ? row.getWidth() : row.getHeight(); }
 
-        float center() { return (land ? getX() : getY()) + dp(44) / 2f; }
+        float origin() { return land ? row.getLeft() : row.getTop(); }
+
+        float center() { return (land ? getX() : getY()) + dp(44) / 2f - origin(); }
 
         /** 目前位置對應的結果：-1 收起學習、3 收起筆記、0..2 吸附點、-2 自由位置 */
         int zone(float r) {
@@ -279,7 +306,7 @@ public class MainActivity extends Activity {
                     getParent().requestDisallowInterceptTouchEvent(true); invalidate();
                     return true;
                 case MotionEvent.ACTION_MOVE: {
-                    float T = dp(44), v = Math.max(-T / 2f, Math.min(total() - T / 2f, start + pos - down));
+                    float T = dp(44), v = Math.max(origin() - T / 2f, Math.min(origin() + total() - T / 2f, start + pos - down));
                     if (land) setX(v); else setY(v);
                     int z = zone(center() / Math.max(1f, total()));
                     if (z != snapNow) { snapNow = z; if (z != -2) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); }
