@@ -621,14 +621,14 @@ body[data-theme=mono] #rail:is(:hover,:focus-within,.peek){background:#fff;borde
    舊的十個主題原封不動，在主題選單「舊版風格」裡。 */
 body[data-theme=ntd]{--bg:#28282b;--grid:none;--ink:#f2f2f4;--mut:#9a9aa2;--glow:242,242,244;--aiglow:242,162,58;
  --font:'Noto Sans TC','Microsoft JhengHei','PingFang TC','Heiti TC',sans-serif;--pane:#313135;--line:rgba(255,255,255,.08);--sel:rgba(255,255,255,.1);--railbg:transparent;
- --c-ink:#f2f2f4;--c-blue:#58c4dd;--c-yellow:#f2c14e;--c-green:#7cc47a;--c-red:#ff6b61;--c-teal:#5cd0b3;--c-gold:#f2a23a;--c-purple:#b18cf0;--c-grey:#9a9aa2;--c-soft:rgba(255,255,255,.1);
+ --c-ink:#f2f2f4;--c-blue:#e3c48d;--c-yellow:#f0a874;--c-green:#9fc79a;--c-red:#ef8a80;--c-teal:#8fc6bd;--c-gold:#d9a85c;--c-purple:#c3a8e6;--c-grey:#9a9aa2;--c-soft:rgba(255,255,255,.1);
  --tw:600;--gw:500;--trk:.02em;--gtrk:.06em;--uitrk:.03em;--ui:var(--font);
  --surf:#313135;--surf-blur:none;--surf-bd:1px solid rgba(255,255,255,.06);--surf-r:16px;--surf-sh:0 12px 32px rgba(0,0,0,.35);
  --ctl-r:12px;--ctl-bd:1px solid transparent;--ctl-bg:rgba(255,255,255,.07);--ctl-bg-h:rgba(255,255,255,.12);--pill-r:12px;--pill-sh:0 6px 18px rgba(0,0,0,.3);
  --accent:#f2f2f4;--accent-ai:#f2a23a;--accent-soft:rgba(255,255,255,.14);--on-accent:#1c1c1e;--focus:0 0 0 3px rgba(255,255,255,.25);--lift:none}
 body[data-theme=ntl]{--bg:#ececef;--grid:none;--ink:#1c1c1e;--mut:#6b6b72;--glow:28,28,30;--aiglow:224,138,30;
  --font:'Noto Sans TC','Microsoft JhengHei','PingFang TC','Heiti TC',sans-serif;--pane:#f8f8fa;--line:rgba(0,0,0,.08);--sel:rgba(0,0,0,.08);--railbg:transparent;
- --c-ink:#1c1c1e;--c-blue:#0f7f9e;--c-yellow:#d9531c;--c-green:#2e8b3e;--c-red:#d93a30;--c-teal:#138a7a;--c-gold:#b86b12;--c-purple:#7a4fa0;--c-grey:#80838a;--c-soft:rgba(0,0,0,.08);
+ --c-ink:#1c1c1e;--c-blue:#8a6a2e;--c-yellow:#c2562a;--c-green:#3f7d4a;--c-red:#b83a32;--c-teal:#2f7a72;--c-gold:#a8741e;--c-purple:#6f4f98;--c-grey:#80838a;--c-soft:rgba(0,0,0,.08);
  --tw:600;--gw:500;--trk:.02em;--gtrk:.06em;--uitrk:.03em;--ui:var(--font);
  --surf:#f8f8fa;--surf-blur:none;--surf-bd:1px solid rgba(0,0,0,.06);--surf-r:16px;--surf-sh:0 10px 28px rgba(0,0,0,.1);
  --ctl-r:12px;--ctl-bd:1px solid transparent;--ctl-bg:rgba(0,0,0,.05);--ctl-bg-h:rgba(0,0,0,.09);--pill-r:12px;--pill-sh:0 6px 18px rgba(0,0,0,.12);
@@ -664,6 +664,26 @@ body[data-theme^=nt].live #vbtn{box-shadow:0 0 0 6px var(--accent-soft),0 6px 16
 body[data-theme^=nt].ai #vbtn{background:var(--accent-ai)!important}
 body[data-theme^=nt].live.ai #vbtn{box-shadow:0 0 0 6px rgba(var(--aiglow),.2),0 6px 16px rgba(0,0,0,.25)!important}
 body[data-theme^=nt] #vbtn:active{transform:scale(.95)}
+/* 高級感（12/14 他要「不要無聊、有高級感」）：全部是靜態、只畫一次的效果，不影響效能。
+   背景：頂端微亮的大範圍漸層＋四角壓暗（像燈光打在桌面）；面板：髮絲邊＋上緣一道細高光；
+   語音鍵：黑白漸層膠囊＋細高光；畫板配色：香檳金為主色，配低飽和的珊瑚、鼠尾草綠、灰藍綠。 */
+body[data-theme=ntd]{background:radial-gradient(120% 75% at 50% -8%,#38383d 0%,#2b2b2f 48%,#232326 100%) fixed #28282b}
+body[data-theme=ntl]{background:radial-gradient(120% 75% at 50% -8%,#fbfbfc 0%,#efeff2 50%,#e4e4e8 100%) fixed #ececef}
+body[data-theme=ntd]{--surf-sh:0 18px 48px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.05);--pill-sh:0 8px 22px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05)}
+body[data-theme=ntl]{--surf-sh:0 18px 44px rgba(20,20,30,.1),0 1px 2px rgba(20,20,30,.06),inset 0 1px 0 #fff;--pill-sh:0 8px 20px rgba(20,20,30,.1),inset 0 1px 0 #fff}
+body[data-theme=ntd] #vbtn{background:linear-gradient(180deg,#fafafa,#d9d9dd)!important;box-shadow:0 10px 26px rgba(0,0,0,.45),inset 0 1px 0 #fff,inset 0 -1px 0 rgba(0,0,0,.12)!important}
+body[data-theme=ntl] #vbtn{background:linear-gradient(180deg,#3a3a3e,#151517)!important;box-shadow:0 10px 24px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.14)!important}
+body[data-theme=ntd].live #vbtn{box-shadow:0 0 0 6px rgba(255,255,255,.08),0 10px 26px rgba(0,0,0,.45),inset 0 1px 0 #fff!important}
+body[data-theme=ntl].live #vbtn{box-shadow:0 0 0 6px rgba(0,0,0,.07),0 10px 24px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.14)!important}
+body[data-theme=ntd].ai #vbtn{background:linear-gradient(180deg,#f6b860,#e0902e)!important}
+body[data-theme=ntl].ai #vbtn{background:linear-gradient(180deg,#eea04a,#cf7a1a)!important}
+body[data-theme^=nt] #chips button{border:1px solid var(--line)!important;letter-spacing:.04em}
+body[data-theme^=nt] #chips button:hover{border-color:var(--c-blue)!important;color:var(--ink)}
+body[data-theme^=nt] #label{letter-spacing:.12em}
+body[data-theme^=nt] #hint{letter-spacing:.1em;opacity:.75}
+/* 對話中的外框：香檳金細線（老師講話時橘） */
+body[data-theme=ntd] #glow{box-shadow:inset 0 0 0 1.5px rgba(227,196,141,.55)!important}
+body[data-theme=ntl] #glow{box-shadow:inset 0 0 0 1.5px rgba(138,106,46,.5)!important}
 /* 主題選單：舊版風格收合 */
 #themes .ntOld{display:flex;align-items:center;gap:8px;width:100%;color:var(--mut)}
 #themes .ntOld i{font-style:normal;margin-left:auto;transition:transform var(--t-fast,.16s) ease}
@@ -714,7 +734,7 @@ body.lite #glow{animation:none!important}
 <div id="clov" class="pop" role="dialog" aria-label="Claude 整理"><header><b id="clovT"></b><small id="clovS"></small><button class="x" id="clovX" aria-label="關閉">×</button></header><div class="bd" id="clovB"></div><div class="ft" id="clovF"></div></div>
 <div id="themes" class="pop" role="menu" aria-label="主題"></div>
 <div id="settings" class="pop" role="dialog" aria-label="設定">
-  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">版本 12/14 02:00</small></h2>
+  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">版本 12/14 02:10</small></h2>
   <label for="key">Gemini API 金鑰</label><input id="key" type="password" autocomplete="off" placeholder="AIza…">
   <small>只存在這台電腦的瀏覽器，直接連 Google，不經過其他地方。</small>
   <label for="voice">老師的聲音</label><div style="display:flex;gap:8px"><select id="voice" style="flex:1"><option value="">預設</option><option value="Kore">Kore（女，沉穩）</option><option value="Aoede">Aoede（女，輕快）</option><option value="Leda">Leda（女，年輕）</option><option value="Zephyr">Zephyr（女，明亮）</option><option value="Puck">Puck（男，活潑）</option><option value="Charon">Charon（男，低沉）</option><option value="Fenrir">Fenrir（男，有精神）</option><option value="Orus">Orus（男，穩重）</option></select><button id="vtry" type="button" style="min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC',sans-serif;cursor:pointer;white-space:nowrap">試聽</button></div><small id="vmsg">選一個聲音按「試聽」，老師會用那個聲音說一句話（需要先填金鑰）。</small>
