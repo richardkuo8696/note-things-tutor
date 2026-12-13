@@ -108,11 +108,12 @@
   K.tiers = {
     high: { name: 'high', dpr: 2, glow: true, write: 'stroke', fps: 60, curve: 2, fx: true },
     mid: { name: 'mid', dpr: 1.5, glow: 'soft', write: 'stroke', fps: 60, curve: 3, fx: true },
-    low: { name: 'low', dpr: 1, glow: false, write: 'fade', fps: 30, curve: 5, fx: false },
+    low: { name: 'low', dpr: 1, glow: false, write: 'fade', fps: 60, curve: 5, fx: false },
     /* static：最省的模式（也是「減少動態效果」的無障礙模式）——不做補間，只在每一步完成時換一張畫面，像投影片 */
     static: { name: 'static', dpr: 1, glow: false, write: 'fade', fps: 10, curve: 5, fx: false, snap: true }
   };
   K.tierOrder = ['high', 'mid', 'low'];
+  K.themeSig = T => [T.bg, T.ink, T.blue, T.yellow, T.green, T.red, T.teal, T.gold, T.purple, T.grey, T.font, T.lw, T.radius, T.glow, T.dark].join('|');
   /* 依裝置猜起始畫質（之後由 player 的監測器依實際幀時間往下調） */
   K.guessTier = function () {
     const n = root.navigator || {}, cores = n.hardwareConcurrency || 4, mem = n.deviceMemory || 4;
@@ -1182,15 +1183,17 @@
       if (el && el.tagName === 'CANVAS') { this.canvas = el; this.host = el.parentNode; }
       else { this.host = el; this.canvas = document.createElement('canvas'); this.canvas.style.cssText = 'display:block;width:100%;height:100%'; if (el) el.appendChild(this.canvas); this.own = true; }
       this.ctx = this.canvas.getContext('2d');
-      this.auto = !o.quality || o.quality === 'auto';
-      this.tier = this.auto ? K.guessTier() : o.quality;
+      const q0 = o.quality || K.quality;      /* K.quality：App 設定可以一次指定所有動畫的畫質（'auto'／high／mid／low／static） */
+      this.auto = !q0 || q0 === 'auto';
+      this.tier = this.auto ? K.guessTier() : q0;
       if (!K.tiers[this.tier]) this.tier = 'high';
       if (this.auto && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) this.tier = 'static';
       this.themeOpt = o.theme || 'auto';
       this.T = K.resolveTheme(this.themeOpt, this.host);
       this.t = 0; this.playing = false; this.speed = o.speed || 1; this.released = new Set(); this.raf = 0; this.visible = true;
       this.fixed = o.width && o.height ? [o.width, o.height] : null;
-      this.st = { frames: 0, drawn: 0, skipped: 0, ema: 0, drawMs: 0, slow: 0, downgrades: 0, cacheHits: 0 };
+      this.st = { frames: 0, drawn: 0, skipped: 0, ema: 0, drawMs: 0, slow: 0, downgrades: 0, cacheHits: 0, partial: 0, full: 0 };
+      this.pace = 1; this.vs = 0; this._tick = 0; this.pf = { dt: new Float32Array(900), dr: new Float32Array(900), n: 0, out: 0, t0: 0 };
       this.cache = { canvas: null, key: '' };
       this.load(spec);
       if (K._players) K._players.add(this);
@@ -1208,7 +1211,10 @@
       }
       this._onResize = () => this.resize();
       if (!this.fixed && window.ResizeObserver && this.host) { this.ro = new ResizeObserver(this._onResize); this.ro.observe(this.own ? this.host : this.canvas); }
-      if (this.themeOpt === 'auto' && window.MutationObserver && document.body) { this.mo = new MutationObserver(() => this.setTheme('auto')); this.mo.observe(document.body, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] }); }
+      if (this.themeOpt === 'auto' && window.MutationObserver && document.body) { /* body 的 class／style 常常在變（老師開始講話、拖曳畫板…），跟配色無關的變動不能觸發重新排版：
+           先比對配色簽章，真的換主題才重排，而且併到下一格做 */
+        this._tsig = K.themeSig(this.T);
+        this.mo = new MutationObserver(() => { if (this._moq) return; this._moq = requestAnimationFrame(() => { this._moq = 0; if (this.dead || this.themeOpt !== 'auto') return; const T = K.resolveTheme('auto', this.host), g = K.themeSig(T); if (g !== this._tsig) { this._tsig = g; this.T = T; this.resize(); } }); }); this.mo.observe(document.body, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] }); }
       if (window.IntersectionObserver && o.pauseOffscreen !== false) { this.io = new IntersectionObserver(es => { this.visible = es[es.length - 1].isIntersecting; if (this.visible) { if (this.wantPlay) this.play(); else this.render(true); } else if (this.playing) { this.pause(); this.wantPlay = true; } }); this.io.observe(this.canvas); }
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!this.dead) { K.text.clearCache(); this.resize(); } });
       /* 列印／存 PDF：自動換成白底配色並停在最後一格 */
@@ -1252,12 +1258,12 @@
       this.scene.Q = this.Q; if (this.scene.R) this.scene.R.Q = this.Q;
       this.cache.key = ''; this.clean = false; this._prev = null; this.render(true);
     }
-    setTheme(th) { this.themeOpt = th; this.T = K.resolveTheme(th, this.host); this.resize(); }
+    setTheme(th) { this.themeOpt = th; this.T = K.resolveTheme(th, this.host); this._tsig = K.themeSig(this.T); this.resize(); }
     setQuality(q) { if (q === 'auto') { this.auto = true; q = K.guessTier(); } else this.auto = false; if (K.tiers[q]) { this.tier = q; this.resize(); } }
 
     /* ---------- 播放控制 ---------- */
     play() { this.wantPlay = true; if (this.playing || this.dead) return this; if (this.t >= this.scene.duration - 1e-3) this.t = 0, this.released.clear(); this.playing = true; this.last = 0; this.kick(); return this; }
-    pause() { this.playing = false; this.wantPlay = false; return this; }
+    pause() { this.playing = false; this.wantPlay = false; this.perfEmit(); return this; }
     seek(t) { this.t = U.clamp(t, 0, this.scene.duration); this.scene.steps.forEach(s => { if (s.t0 <= this.t) this.released.add(s.i); }); this.clean = false; this.render(true); return this; }
     /* 放行下一個等待中的步驟（語音講到這裡時呼叫）；沒有在等就跳到下一步開頭 */
     next() {
@@ -1271,24 +1277,58 @@
     kick() { if (!this.raf && !this.dead) this.raf = requestAnimationFrame(ts => this.loop(ts)); }
     loop(ts) {
       this.raf = 0; if (this.dead || !this.playing) return;
-      const Q = this.Q, minDt = 1000 / Q.fps;
-      if (this.last && ts - this.last < minDt - 2) { this.kick(); return; }
-      const dt = this.last ? Math.min(100, ts - this.last) : 0; this.last = ts;
+      const Q = this.Q, s = this.st;
+      /* 螢幕更新間隔（60／90／120Hz 都有）：取最近看到的最短間隔 */
+      if (this._raw) { const rd = ts - this._raw; if (rd > 3 && rd < 60) this.vs = this.vs ? (rd < this.vs ? rd : this.vs * 0.97 + rd * 0.03) : rd; }
+      this._raw = ts;
+      const vs = this.vs || 16.7;
+      /* 節拍：平常每次螢幕更新都畫；引擎自己畫不完就固定「每兩次畫一次」。
+         固定節拍的 45／30 格看起來是順的，忽快忽慢的 50 格反而像卡頓 */
+      if (Q.fps < 31) { if (this.last && ts - this.last < 1000 / Q.fps - 2) { this.kick(); return; } }
+      else if (this.last && ++this._tick < this.pace) { this.kick(); return; }
+      this._tick = 0;
+      const dt = this.last ? Math.min(100, ts - this.last) : 0, raw = this.last ? ts - this.last : 0; this.last = ts;
       let t = this.t + dt / 1000 * this.speed;
       /* 等待語音提示的步驟：停在它前面 */
-      for (const s of this.scene.steps) if (s.cue && !this.released.has(s.i) && this.t <= s.t0 && t >= s.t0) { t = s.t0; this.t = t; this.playing = false; this.wantPlay = false; this.render(); if (this.o.onCue) this.o.onCue(s.i, this); return; }
+      for (const st of this.scene.steps) if (st.cue && !this.released.has(st.i) && this.t <= st.t0 && t >= st.t0) { t = st.t0; this.t = t; this.playing = false; this.wantPlay = false; this.render(); this.perfEmit(); if (this.o.onCue) this.o.onCue(st.i, this); return; }
       const si = this.stepIndex(t);
-      if (t >= this.scene.duration) { this.t = this.scene.duration; this.playing = false; this.wantPlay = false; this.render(true); if (this.o.onEnd) this.o.onEnd(this); return; }
+      if (t >= this.scene.duration) { this.t = this.scene.duration; this.playing = false; this.wantPlay = false; this.render(true); this.perfEmit(); if (this.o.onEnd) this.o.onEnd(this); return; }
       this.t = t;
       if (si !== this._si) { this._si = si; if (this.o.onStep) this.o.onStep(si, this); }
-      const drew = this.render();
-      /* 畫質監測：連續跟不上就降一級 */
-      if (drew && dt > 0) {
-        const s = this.st; s.ema = s.ema ? s.ema * 0.9 + dt * 0.1 : dt;
-        if (dt > minDt * 1.6) s.slow++; else s.slow = Math.max(0, s.slow - 1);
-        if (this.auto && s.slow > 12) { const i = K.tierOrder.indexOf(this.tier); if (i >= 0 && i < K.tierOrder.length - 1) { this.tier = K.tierOrder[i + 1]; s.slow = 0; s.downgrades++; s.ema = 0; this.retier(); if (this.o.onQuality) this.o.onQuality(this.tier, this); } }
+      const d0 = performance.now(), drew = this.render(), own = performance.now() - d0;
+      if (drew && raw > 0) {
+        const want = Q.fps < 31 ? 1000 / Q.fps : vs * this.pace, late = raw > want * 1.6, pf = this.pf;
+        if (!pf.n) pf.t0 = d0;
+        const k = pf.n % 900; pf.dt[k] = raw; pf.dr[k] = own; pf.n++;
+        if (late && own < want * 0.5) pf.out++;                 /* 這一格慢，但引擎自己只花一點點：是頁面其他東西拖慢的 */
+        s.ema = s.ema ? s.ema * 0.9 + raw * 0.1 : raw;
+        if (late) s.slow++; else s.slow = Math.max(0, s.slow - 1);
+        /* 畫質監測：連續跟不上就降一級（少像素、少效果）；已經最低還跟不上，就把節拍放慢一拍換取穩定 */
+        if (this.auto && s.slow > 12) {
+          const i = K.tierOrder.indexOf(this.tier); s.slow = 0; s.ema = 0;
+          if (i >= 0 && i < K.tierOrder.length - 1) { this.tier = K.tierOrder[i + 1]; s.downgrades++; this.retier(); if (this.o.onQuality) this.o.onQuality(this.tier, this); }
+          else if (this.pace < 3 && Q.fps > 30) this.pace++;
+        }
+        else if (Q.fps > 30) { if (this.pace === 1 && s.drawMs > vs * 0.75 && s.drawn > 20) this.pace = 2; }
       }
       this.kick();
+    }
+    /* ---------- 流暢度記錄（真機上貼回來看的那一行）---------- */
+    perf() {
+      const pf = this.pf, n = Math.min(pf.n, 900), s = this.st; if (!n) return null;
+      const a = Array.from(pf.dt.subarray(0, n)).sort((x, y) => x - y), d = pf.dr.subarray(0, n);
+      let sum = 0, ds = 0, dm = 0, over = 0; for (let i = 0; i < n; i++) { sum += a[i]; ds += d[i]; if (d[i] > dm) dm = d[i]; if (a[i] > 34) over++; }
+      const fo = this.canvas.closest && this.canvas.closest('foreignObject'), tot = s.partial + s.full;
+      const r = { title: String(this.scene.spec && this.scene.spec.title || '').slice(0, 24), frames: n, fps: +(1000 / (sum / n)).toFixed(1), hz: Math.round(1000 / (this.vs || 16.7)), p95: Math.round(a[Math.floor(n * 0.95)]), worst: Math.round(a[n - 1]), over33: +(over / n * 100).toFixed(1),
+        drawAvg: +(ds / n).toFixed(1), drawMax: +dm.toFixed(1), outside: +(pf.out / Math.max(1, pf.n) * 100).toFixed(1), tier: this.tier, dpr: +this.dpr.toFixed(2), px: [this.canvas.width, this.canvas.height], pace: this.pace, partial: tot ? Math.round(s.partial / tot * 100) : 0, downgrades: s.downgrades, host: fo ? 'svg' : 'html', actors: this.scene.nodes.length };
+      r.verdict = r.over33 < 3 ? '順' : (r.drawAvg > 1000 / r.hz * 0.6 || r.outside < r.over33 * 0.5) ? '引擎畫太慢' : '引擎外拖慢';
+      r.line = 'Kinema｜' + r.title + '｜' + r.fps + ' 格/秒（螢幕 ' + r.hz + 'Hz，每 ' + r.pace + ' 次畫一格）｜卡頓格 ' + r.over33 + '%｜最慢 ' + r.worst + 'ms｜引擎每格 ' + r.drawAvg + 'ms（最多 ' + r.drawMax + '）｜引擎外拖慢 ' + r.outside + '%｜' + r.tier + ' ' + r.px[0] + '×' + r.px[1] + '｜局部重畫 ' + r.partial + '%｜降級 ' + r.downgrades + '｜' + r.actors + ' 個物件｜' + r.host + '｜判斷：' + r.verdict;
+      return r;
+    }
+    perfEmit() {
+      if (this.pf.n < 30) return; const r = this.perf(); this.pf.n = 0; this.pf.out = 0; if (!r) return;
+      K.perfLog.push(r); if (K.perfLog.length > 40) K.perfLog.shift();
+      try { if (this.o.onPerf) this.o.onPerf(r, this); if (K.onPerf) K.onPerf(r, this); } catch (e) {}
     }
     stepIndex(t) { const s = this.scene.steps; let k = -1; for (let i = 0; i < s.length; i++) if (s[i].t0 <= t) k = i; return k; }
 
@@ -1349,8 +1389,8 @@
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       if (dirty && dirty[2] <= 0) { /* 沒有任何看得見的東西在動 */ }
       else {
-        if (dirty) { ctx.save(); ctx.beginPath(); ctx.rect(dirty[0], dirty[1], dirty[2], dirty[3]); ctx.clip(); ctx.clearRect(dirty[0], dirty[1], dirty[2], dirty[3]); this.st.partial = (this.st.partial | 0) + 1; this.st.area = (this.st.area || 0) * 0.9 + (dirty[2] * dirty[3]) / (this.W * this.H) * 0.1; }
-        else ctx.clearRect(0, 0, this.W, this.H);
+        if (dirty) { ctx.save(); ctx.beginPath(); ctx.rect(dirty[0], dirty[1], dirty[2], dirty[3]); ctx.clip(); ctx.clearRect(dirty[0], dirty[1], dirty[2], dirty[3]); this.st.partial++; this.st.area = (this.st.area || 0) * 0.9 + (dirty[2] * dirty[3]) / (this.W * this.H) * 0.1; }
+        else { ctx.clearRect(0, 0, this.W, this.H); this.st.full++; }
         if (this.o.background) { ctx.fillStyle = this.o.background === true ? this.T.bg : this.o.background; ctx.fillRect(0, 0, this.W, this.H); }
         if (useCache) {
           const d = this.dpr;
@@ -1408,10 +1448,10 @@
         ctx.globalAlpha = st.glow * 0.1; ctx.fill(p.p2d); ctx.globalAlpha = st.glow; ctx.stroke(p.p2d); ctx.restore();
       }
     }
-    stats() { const s = this.st; return { tier: this.tier, fps: s.ema ? Math.round(1000 / s.ema) : 0, drawMs: +s.drawMs.toFixed(2), drawn: s.drawn, skipped: s.skipped, cacheHits: s.cacheHits, downgrades: s.downgrades, pixels: this.canvas.width * this.canvas.height }; }
+    stats() { const s = this.st; return { pace: this.pace, hz: Math.round(1000 / (this.vs || 16.7)), tier: this.tier, fps: s.ema ? Math.round(1000 / s.ema) : 0, drawMs: +s.drawMs.toFixed(2), drawn: s.drawn, skipped: s.skipped, cacheHits: s.cacheHits, downgrades: s.downgrades, pixels: this.canvas.width * this.canvas.height }; }
     toDataURL(type) { return this.canvas.toDataURL(type || 'image/png'); }
     destroy() {
-      this.dead = true; this.playing = false; if (this.raf) cancelAnimationFrame(this.raf);
+      try { this.perfEmit(); } catch (e) {} this.dead = true; this.playing = false; if (this.raf) cancelAnimationFrame(this.raf); if (this._moq) cancelAnimationFrame(this._moq);
       if (K._players) K._players.delete(this); if (this.scene) this.scene.nodes.forEach(n => { if (n.def.dispose) n.def.dispose(n); });
       const cv = this.canvas; cv.removeEventListener('pointerdown', this._pd); cv.removeEventListener('pointermove', this._pm); cv.removeEventListener('pointerup', this._pu); cv.removeEventListener('pointercancel', this._pu); cv.removeEventListener('wheel', this._wh);
       if (this.ro) this.ro.disconnect(); if (this.mo) this.mo.disconnect(); if (this.io) this.io.disconnect();
@@ -1420,6 +1460,9 @@
     }
   }
   K.Player = Player;
+  /* 流暢度記錄：每段動畫播完（或停下來等語音）記一筆。K.perfText() 給使用者整段複製 */
+  K.perfLog = []; K.onPerf = null;
+  K.perfText = () => K.perfLog.map(r => r.line).join('\n');
 
   /* ================= 對外的三個入口 ================= */
   /* 1. 互動播放：Kinema.play(容器或 canvas, 場景, 選項) */

@@ -194,6 +194,29 @@ const html = th => `<!doctype html><body data-theme="${th}" style="margin:0;back
   checks++; if (wf > 0.03) { fail++; log(`  ✗ 深色主題上有 ${(wf * 100).toFixed(1)}% 的畫面是不透明的白色`); }
   log(`  深色主題硬塞白色／墨色填滿：不透明亮色只佔 ${(wf * 100).toFixed(1)}%（只剩描邊與文字）`);
 
+  log('== 10. 頁面雜訊不重排、流暢度記錄 ==');
+  await load('deep'); await page.setViewportSize({ width: 900, height: 560 });
+  const pr = await page.evaluate(async () => {
+    const host = document.getElementById('s'); host.style.cssText = 'width:900px;height:504px'; host.innerHTML = '';
+    const spec = window.KinemaExamples.find(e => e.id === 'collision').spec; let got = null; Kinema.perfLog.length = 0; Kinema.onPerf = r => got = r;
+    const p = Kinema.play(host, spec, { theme: 'auto', autoplay: false, pauseOffscreen: false });
+    await new Promise(r => setTimeout(r, 200));   /* 字型載入、初次量尺寸的重排先過去 */
+    let lay = 0; const L = p.scene.layout.bind(p.scene); p.scene.layout = function () { lay++; return L.apply(null, arguments); };
+    p.play();
+    /* 老師講話時 body 的 class／style 一直在變：不可以每變一次就重新排版 */
+    for (let i = 0; i < 40; i++) { document.body.classList.toggle('ai'); document.body.style.setProperty('--vol', String(i)); await new Promise(r => requestAnimationFrame(r)); }
+    const noise = lay;
+    const th = document.body.dataset.theme; document.body.dataset.theme = th === 'paper' ? 'deep' : 'paper'; await new Promise(r => setTimeout(r, 80)); const sw = lay - noise; document.body.dataset.theme = th;
+    await new Promise(r => { const f = () => p.playing ? setTimeout(f, 50) : r(); f(); });
+    const out = { noise, sw, got, n: Kinema.perfLog.length, text: Kinema.perfText() }; Kinema.onPerf = null; p.destroy(); return out;
+  });
+  checks += 3;
+  if (pr.noise !== 0) { fail++; log(`  ✗ body 的 class／style 變動觸發了 ${pr.noise} 次重新排版`); }
+  if (pr.sw < 1) { fail++; log('  ✗ 真的換主題卻沒有重排'); }
+  if (!pr.got || !pr.got.line || !(pr.got.fps > 5) || pr.n < 1) { fail++; log('  ✗ 播完沒有產生流暢度記錄'); }
+  log(`  class／style 雜訊 40 次：重排 ${pr.noise} 次；換主題：重排 ${pr.sw} 次`);
+  log('  ' + pr.text);
+
   log(`\n結果：${checks} 項檢查，${fail} 項失敗`);
   fs.writeFileSync(path.join(OUT, 'report.txt'), lines.join('\n'));
   await browser.close(); process.exit(fail ? 1 : 0);

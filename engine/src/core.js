@@ -107,11 +107,12 @@
   K.tiers = {
     high: { name: 'high', dpr: 2, glow: true, write: 'stroke', fps: 60, curve: 2, fx: true },
     mid: { name: 'mid', dpr: 1.5, glow: 'soft', write: 'stroke', fps: 60, curve: 3, fx: true },
-    low: { name: 'low', dpr: 1, glow: false, write: 'fade', fps: 30, curve: 5, fx: false },
+    low: { name: 'low', dpr: 1, glow: false, write: 'fade', fps: 60, curve: 5, fx: false },
     /* static：最省的模式（也是「減少動態效果」的無障礙模式）——不做補間，只在每一步完成時換一張畫面，像投影片 */
     static: { name: 'static', dpr: 1, glow: false, write: 'fade', fps: 10, curve: 5, fx: false, snap: true }
   };
   K.tierOrder = ['high', 'mid', 'low'];
+  K.themeSig = T => [T.bg, T.ink, T.blue, T.yellow, T.green, T.red, T.teal, T.gold, T.purple, T.grey, T.font, T.lw, T.radius, T.glow, T.dark].join('|');
   /* 依裝置猜起始畫質（之後由 player 的監測器依實際幀時間往下調） */
   K.guessTier = function () {
     const n = root.navigator || {}, cores = n.hardwareConcurrency || 4, mem = n.deviceMemory || 4;
