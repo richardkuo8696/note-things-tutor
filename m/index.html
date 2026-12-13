@@ -42,6 +42,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 #stage{position:relative;min-height:0;min-width:0;overflow:hidden}
 #stage .layer{position:absolute;inset:0;opacity:0;transform:scale(.985);transition:opacity .36s var(--ez),transform .5s var(--ez)}
 #stage .layer.on{opacity:1;transform:none}
+#stage .layer.card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,3vmin,22px);padding:clamp(16px,6vmin,44px);text-align:center;overflow:hidden}
+.card h2{margin:0;font:700 clamp(22px,6.4vmin,40px)/1.25 var(--sans);color:var(--ink);letter-spacing:.02em;max-width:100%;overflow-wrap:anywhere}
+.card ul,.card ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:clamp(6px,1.8vmin,12px);max-width:100%;counter-reset:n}
+.card li{font:500 clamp(15px,4.2vmin,24px)/1.35 var(--sans);color:var(--mut);opacity:0;transform:translateY(10px);transition:opacity .6s var(--ez),transform .7s var(--ez);transition-delay:calc(.35s + var(--i,0)*.5s);overflow-wrap:anywhere}
+.card ol li{counter-increment:n}.card ol li::before{content:counter(n) '　';color:var(--accent)}
+.card.on li{opacity:1;transform:none}
+.card h2::after{content:'';display:block;width:44px;height:3px;border-radius:2px;background:var(--accent);margin:clamp(8px,2.4vmin,16px) auto 0;opacity:.85}
+@media (orientation:landscape) and (max-height:480px){.card h2{font-size:clamp(18px,6vmin,28px)}.card li{font-size:clamp(13px,4vmin,18px)}}
 #stage .layer.out{opacity:0;transform:scale(1.012);transition-duration:.26s}
 #empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;transition:opacity .4s var(--ez),transform .5s var(--ez)}
 #empty.gone{opacity:0;transform:scale(.97);pointer-events:none}

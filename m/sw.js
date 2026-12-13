@@ -1,5 +1,5 @@
 /* 口袋家教 Service Worker。VERSION 由 m/stamp.py 依檔案內容改寫；快取名稱不用 ntut- 開頭，主程式的 SW 才不會把它清掉。 */
-const VERSION='775f49967c0a';
+const VERSION='fa5306b1fa5a';
 const APP='pocket-'+VERSION;
 const CORE=['./','app.js','kinema.js','s2t.js','worklet.js','manifest.webmanifest'];
 const NEVER=/(^|\.)(generativelanguage\.googleapis\.com|api\.anthropic\.com)$/;
