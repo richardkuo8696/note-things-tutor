@@ -168,6 +168,20 @@ const html = th => `<!doctype html><body data-theme="${th}" style="margin:0;back
   for (const id in fx) { checks++; if (!fx[id].moved || fx[id].errors) { fail++; log(`  ✗ ${id} ${JSON.stringify(fx[id])}`); } }
   log(`  3D：線框備援 3 個場景、Three.js 3 個場景（這台機器的 WebGL：${gl ? '可用' : '不可用，自動退回備援'}）、拖曳旋轉 ${before}° → ${after[0]}°；波、向量場、函數變形會隨時間變化`);
 
+  log('== 8. 說明書完整性：catalog 裡的每個演員和動作都要出現在 describe() ==');
+  const miss = await page.evaluate(() => {
+    const c = Kinema.catalog(), d = Kinema.describe(), names = o => (Array.isArray(o) ? o.map(x => x.type || x.name || x.verb || x) : Object.keys(o));
+    const out = { actors: names(c.actors).filter(k => !d.includes(k)), verbs: names(c.verbs).filter(k => !d.includes(k)), per: {} };
+    Object.keys(Kinema.subjects).forEach(s => { const ds = Kinema.describe(s), cs = Kinema.catalog(s); out.per[s] = names(cs.actors).concat(names(cs.verbs)).filter(k => !ds.includes(k)); });
+    out.schema = ['space3d', 'orbit', 'grow', 'heap', 'pqueue', 'spotlight'].filter(k => !Kinema.toolSchema().description.includes(k)); out.n = names(c.actors).length + names(c.verbs).length;
+    return out;
+  });
+  checks += 3; const perMiss = Object.entries(miss.per).filter(([, v]) => v.length);
+  if (miss.actors.length || miss.verbs.length) { fail++; log('  ✗ describe() 漏了：' + miss.actors.concat(miss.verbs).join('、')); }
+  if (perMiss.length) { fail++; log('  ✗ 分科說明漏了：' + JSON.stringify(perMiss)); }
+  if (miss.schema.length) { fail++; log('  ✗ toolSchema 漏了：' + miss.schema.join('、')); }
+  log(`  ${miss.n} 個演員與動作全部出現在說明書（總表、各科、toolSchema）`);
+
   log(`\n結果：${checks} 項檢查，${fail} 項失敗`);
   fs.writeFileSync(path.join(OUT, 'report.txt'), lines.join('\n'));
   await browser.close(); process.exit(fail ? 1 : 0);

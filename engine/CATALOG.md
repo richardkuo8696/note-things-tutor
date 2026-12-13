@@ -122,6 +122,10 @@
 - **matrix**（自動排版）矩陣（數字或 TeX）。setmatrix 把內容換成新的（有變的格子交叉淡化），可同時標出一列。{set:id, hlRow:1} 或 hlCol 標示
   rows: [[1,2],[3,4]]；name: 左邊的名稱，例如 'A ='；aug: 增廣矩陣的分隔線在第幾欄之前；hlRow: 標出的列（-1 沒有）；hlCol: 標出的欄
 
+## 演員：立體（3D）
+- **space3d**（自動排版）3D 視窗：可以用手指／滑鼠拖曳旋轉、兩指或滾輪縮放。裡面放 objects。座標 z 朝上。有 Three.js 時畫出光影曲面，沒有時自動改用線框投影。動作：orbit（轉視角）、grow（讓某個物件長出來／旋轉體掃出來）
+  objects: 物件陣列，每個 {id, type, color, …}。type：surface {fn:'sin(x)*cos(y)', x:[-3,3], y:[-3,3]}｜revolve {fn:'sqrt(x)', range:[0,4], axis:'x'}（旋轉體）｜plane {normal:[1,1,1], d:0}｜vector {from:[0,0,0], to:[1,2,1], label:'$\\vec v$'}｜point {at:[1,1,1], label}｜line {from, to}｜curve {fn:['cos(t)','sin(t)','t/3'], range:[0,12]}｜field {fn:['-y','x','0'], n:4}｜sphere {at, r}｜box {at, size}｜cylinder {at, r, h}｜cone {at, r, h}｜torus {r, tube}。物件加 k:0 表示一開始還沒長出來（之後用 grow）；range: 座標範圍（±多少，預設 3）；yaw: 水平視角（度，預設 35）；pitch: 俯視角（度，預設 22）；zoom: 縮放（預設 1）；axes: false 不畫座標軸；w: 寬（px，預設自動）；ratio: 高寬比（預設 0.72）；name: 下方名稱
+
 ## 動作：通用
 - **show** 讓演員出現
   show: id 或 id 陣列；how: 'write'（預設，描邊再填色）｜'fade'｜'pop'（彈出）｜'slide'（從下方滑入）｜'drop'（掉下來彈一下）；dur: 秒；lag: 多個演員之間的間隔秒數
@@ -217,4 +221,10 @@
   transform: plane id；matrix: [[a,b],[c,d]]；compose: true：新矩陣 × 目前矩陣；dur: 秒（預設 2）
 - **setmatrix** 把 matrix 的內容換成新的（列運算的結果）。有變的數字會淡出再淡入並短暫變色
   setmatrix: matrix id；rows: 新的二維陣列；hlRow: 同時標出哪一列（選用）；dur: 秒
+
+## 動作：立體（3D）
+- **orbit** 轉動 3D 視角（平滑）
+  orbit: space3d id；yaw: 水平轉到幾度（或用 by 轉多少度）；by: 再轉幾度（例如 360 轉一圈）；pitch: 俯視角轉到幾度；zoom: 縮放到多少；dur: 秒
+- **grow** 讓 3D 物件長出來：曲面從平面升起、旋轉體掃出來、向量伸出去。物件要先寫 k:0。寫法 'space3d的id.物件id'
+  grow: '視窗id.物件id'（物件沒有 id 就用它的順序 0、1、2…）；to: 長到多少（0~1，預設 1）；dur: 秒
 

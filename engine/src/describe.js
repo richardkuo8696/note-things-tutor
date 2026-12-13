@@ -7,7 +7,7 @@
   'use strict';
   const COMMON = { id: '名稱（動作用它指定演員）', type: '演員種類', at: '[x,y] 世界座標', color: '主題色名：ink blue yellow green red teal gold purple grey（或 accent）', label: '標籤文字（位置由引擎決定，會避開其他東西）', labelAt: "強制標籤方位：'N' 'S' 'E' 'W' 'NE' 'NW' 'SE' 'SW'", labelColor: '標籤顏色', in: "'side'（側欄）｜'stage'（舞台）", show: 'false：開場先不出現，之後用 show 動作叫出來', hidden: '同 show:false', z: '前後順序', scale: '倍率', rot: '旋轉角度', opacity: '不透明度', size: '字級倍率', anchor: '對齊錨點', how: "進場方式 'write'｜'fade'｜'pop'" };
   const VCOMMON = { delay: '延後幾秒開始', dur: '秒', ease: '緩動' };
-  const SUBJECTS = { common: '通用', calculus: '微積分', physics: '物理', logic: '數位邏輯', cs: '計概／程式', linalg: '線性代數' };
+  const SUBJECTS = { common: '通用', calculus: '微積分', physics: '物理', logic: '數位邏輯', cs: '計概／程式', linalg: '線性代數', '3d': '立體（3D）' };
   K.subjects = SUBJECTS;
 
   K.catalog = function (subject) {
@@ -26,7 +26,8 @@
       '- 沒被 show 點名的演員開場自動依序進場；要晚點出現就寫 "show": false，再用 {"show":"id"}。',
       '- 同一步的動作同時進行（自動錯開 0.14 秒）；步驟加 "seq": true 則一個接一個。步驟加 "wait":"cue" 會停住等 player.next()。',
       '- 顏色只能用色名：' + c.colors.join(' ') + '、accent。文字可用 $TeX$ 與 **強調**。', '');
-    const bySub = (obj, title, fmt) => { Object.keys(SUBJECTS).forEach(s => { const ks = Object.keys(obj).filter(k => obj[k].subject === s); if (!ks.length) return; out.push('## ' + title + '：' + SUBJECTS[s]); ks.forEach(k => out.push(fmt(k, obj[k]))); out.push(''); }); };
+    /* 學科表裡沒有的 subject 也要列出來（歸到「其他」），不能因為少登記一個學科就讓整組演員從說明書消失 */
+    const bySub = (obj, title, fmt) => { const subs = Object.keys(SUBJECTS); Object.keys(obj).forEach(k => { const sb = obj[k].subject; if (!subs.includes(sb)) subs.push(sb); }); subs.forEach(s => { const ks = Object.keys(obj).filter(k => obj[k].subject === s); if (!ks.length) return; out.push('## ' + title + '：' + (SUBJECTS[s] || '其他')); ks.forEach(k => out.push(fmt(k, obj[k]))); out.push(''); }); };
     bySub(c.actors, '演員', (k, d) => '- **' + k + '**（' + (d.layout === 'auto' ? '自動排版' : '世界座標') + '）' + d.doc + '\n  ' + Object.keys(d.props).map(p => p + ': ' + d.props[p]).join('；'));
     bySub(c.verbs, '動作', (k, d) => '- **' + k + '** ' + d.doc + '\n  ' + Object.keys(d.args).map(p => p + ': ' + d.args[p]).join('；'));
     return out.join('\n');
