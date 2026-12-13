@@ -82,16 +82,47 @@
     schedule();
   };
   var pageMenu = async function () {
-    var act = await dialog({ title: '更多', options: [{ label: '新資料夾', value: 'folder' }, { label: '匯入講義（PDF 或圖片）', value: 'import' }, { label: '匯出全部備份', value: 'backup' }] });
+    var act = await dialog({ title: '更多', options: [{ label: '新資料夾', value: 'folder' }, { label: '匯入講義（PDF 或圖片）', value: 'import' }, { label: '匯出全部備份（含講義圖片）', value: 'backup' }, { label: '匯入備份', value: 'restore' }] });
     if (act === 'folder') await newFolder();
     else if (act === 'import') $('nfFile').click();
+    else if (act === 'restore') $('nfBak').click();
     else if (act === 'backup') {
       try {
         toast('正在準備備份…'); var j = await window.__hnqBackup(); if (!j) throw new Error('no data');
+        /* 原本的備份只記講義圖片的編號（圖片本身留在原來那個 App 裡），換一個 App 匯入就看不到講義。
+           這裡把每張講義圖片一起放進備份檔（images：編號 → 圖片）。 */
+        try {
+          var o = JSON.parse(j), imgs = {}, miss = 0, srcs = bgSrcs(o);
+          for (var k = 0; k < srcs.length; k++) { toast('正在放入講義圖片 ' + (k + 1) + '／' + srcs.length); try { imgs[srcs[k]] = await toDataURL(await window.__hnqImg(srcs[k])); } catch (e) { miss++; } }
+          if (srcs.length) { o.images = imgs; j = JSON.stringify(o); }
+          if (miss) toast('有 ' + miss + ' 張講義圖片讀不到，沒有放進備份');
+        } catch (e) { console.warn('embedding handout images failed', e); }
         var d = new Date(), name = '手寫筆記備份-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.json';
         var ok = await window.__hnqDl(name, new Blob([j], { type: 'application/json' })); if (ok) toast('已匯出備份');
       } catch (e) { toast('匯出失敗'); }
     }
+  };
+  /* 備份檔裡所有頁面用到的講義圖片編號（不重複） */
+  var bgSrcs = function (o) { var seen = {}, out = []; (o.notebooks || []).forEach(function (nb) { (nb.pages || []).forEach(function (pg) { var s = pg && pg.background && pg.background.src; if (typeof s === 'string' && !seen[s]) { seen[s] = 1; out.push(s); } }); }); return out; };
+  var toDataURL = function (blob) { return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = rej; r.readAsDataURL(blob); }); };
+  /* 匯入備份：備份檔有帶講義圖片就先存進這台平板、把頁面改指到新的圖片，再交給筆記程式匯入 */
+  var restore = async function (file) {
+    if (!window.__ntImportBackup) { toast('這個版本不能匯入備份'); return; }
+    var o; try { o = JSON.parse(await file.text()); } catch (e) { toast('這不是有效的備份檔'); return; }
+    if (!o || !Array.isArray(o.notebooks)) { toast('這個檔案不是手寫筆記的備份檔'); return; }
+    var srcs = bgSrcs(o), map = {}, missing = 0, imgs = o.images && typeof o.images === 'object' ? o.images : {};
+    for (var k = 0; k < srcs.length; k++) {
+      var s = srcs[k];
+      if (typeof imgs[s] === 'string' && imgs[s].indexOf('data:') === 0) {
+        toast('正在還原講義圖片 ' + (k + 1) + '／' + srcs.length);
+        try { var b = await (await fetch(imgs[s])).blob(); map[s] = await window.__hnqSave(b, b.type || 'image/jpeg'); } catch (e) { missing++; }
+      } else { try { await window.__hnqImg(s); } catch (e) { missing++; } }   /* 沒帶圖片：看這台平板上是不是本來就有 */
+    }
+    o.notebooks.forEach(function (nb) { (nb.pages || []).forEach(function (pg) { var s = pg && pg.background && pg.background.src; if (s && map[s]) pg.background.src = map[s]; }); });
+    delete o.images;
+    await window.__ntImportBackup(new Blob([JSON.stringify(o)], { type: 'application/json' }));
+    schedule();
+    if (missing) await dialog({ title: '有 ' + missing + ' 張講義圖片沒有跟著備份過來', text: '筆記和手寫內容都已匯入，但這份備份檔只記了講義圖片的編號，圖片本身還留在原來那個 App 裡，所以那幾頁的講義底圖會是空的。請在原來的 App 用新版的「匯出全部備份（含講義圖片）」重新匯出一次，再匯入這裡。' });
   };
   var organize = function () {
     if (!window.__ntOrganize) { toast('這個版本沒有 AI 整理'); return; }
@@ -119,7 +150,7 @@
       '<button type="button" id="nfMore" class="nfBtn ico" aria-label="更多">' + IC.more + '</button>' +
       '<button type="button" id="nfNew" class="nfBtn pri">' + IC.plus + '<span>新筆記本</span></button></header>' +
       '<div class="nfBody"><nav id="nfFolders" aria-label="資料夾"></nav><main><div id="nfHead"></div><div id="nfList"></div></main></div>' +
-      '<input id="nfFile" type="file" accept="application/pdf,image/*" multiple hidden><div id="nfDlg"></div><div id="nfToast" role="status"></div>';
+      '<input id="nfFile" type="file" accept="application/pdf,image/*" multiple hidden><input id="nfBak" type="file" accept="application/json,.json" hidden><div id="nfDlg"></div><div id="nfToast" role="status"></div>';
     document.body.appendChild(el);
     $('nfHome').onclick = function () { NT.go('home'); };
     $('nfSplit').onclick = function () { hide(); NT.go(NT.mode() === 'split' ? 'notes' : 'split'); };
@@ -130,6 +161,7 @@
       var s = st(), subj = s && s.index.subjects.find(function (x) { return x.id === sel; });
       try { await window.__hnqImportFiles(fs, { kind: 'new', subjectId: subj ? subj.id : null }); hide(); } catch (e) { toast('匯入失敗'); }
     };
+    $('nfBak').onchange = function () { var f = this.files && this.files[0]; this.value = ''; if (f) restore(f); };
     $('nfNew').onclick = async function () {
       var s = st(); var subj = s && s.index.subjects.find(function (x) { return x.id === sel; });
       var d = new Date(); var title = (subj ? subj.name + ' ' : '') + (d.getMonth() + 1) + '/' + d.getDate() + ' 筆記';
