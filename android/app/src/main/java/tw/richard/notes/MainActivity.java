@@ -549,7 +549,7 @@ public class MainActivity extends Activity {
         public String current() { return mode; }
 
         @JavascriptInterface
-        public String themeNow() { return theme(); }
+        public String themeNow() { return MainActivity.this.theme(); }
 
         @JavascriptInterface
         public void theme(String t) {
