@@ -182,6 +182,18 @@ const html = th => `<!doctype html><body data-theme="${th}" style="margin:0;back
   if (miss.schema.length) { fail++; log('  ✗ toolSchema 漏了：' + miss.schema.join('、')); }
   log(`  ${miss.n} 個演員與動作全部出現在說明書（總表、各科、toolSchema）`);
 
+  log('== 9. 不會出現一大塊白底 ==');
+  await load('deep'); await page.setViewportSize({ width: 800, height: 500 });
+  const wf = await page.evaluate(() => {
+    const host = document.getElementById('s'); host.style.cssText = 'width:800px;height:500px'; host.innerHTML = '';
+    const sp = { actors: [{ id: 'bg', type: 'sprite', at: [0, 0], w: 6, parts: [{ d: 'M0 0H100V60H0Z', fill: 'white' }, { d: 'M10 10H30V30H10Z', fill: 'blue' }] }, { id: 'b', type: 'box', at: [-3, 3], w: 2, h: 1, color: 'ink', fill: 1, text: 'A' }, { id: 'c', type: 'circle', at: [0, 3], r: 0.6, fill: 'white', text: 'B' }, { id: 'd', type: 'polygon', points: [[2, 2.5], [4, 2.5], [3, 3.6]], color: 'grey', fill: 0.9 }], steps: [{ do: [{ show: 'all' }] }] };
+    const p = Kinema.play(host, sp, { autoplay: false, pauseOffscreen: false, dpr: 1 }); p.seek(p.duration); const d = p.ctx.getImageData(0, 0, 800, 500).data; let solid = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 150 && d[i] + d[i + 1] + d[i + 2] > 600) solid++;
+    return solid / (d.length / 4);
+  });
+  checks++; if (wf > 0.03) { fail++; log(`  ✗ 深色主題上有 ${(wf * 100).toFixed(1)}% 的畫面是不透明的白色`); }
+  log(`  深色主題硬塞白色／墨色填滿：不透明亮色只佔 ${(wf * 100).toFixed(1)}%（只剩描邊與文字）`);
+
   log(`\n結果：${checks} 項檢查，${fail} 項失敗`);
   fs.writeFileSync(path.join(OUT, 'report.txt'), lines.join('\n'));
   await browser.close(); process.exit(fail ? 1 : 0);

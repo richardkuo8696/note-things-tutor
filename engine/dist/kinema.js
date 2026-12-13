@@ -1629,15 +1629,20 @@
 
   /* ---------- 世界座標的基本形狀 ---------- */
   const shapeText = (n, R) => { n.tb = n.spec.text != null ? R.text(String(n.spec.text), { size: R.S * 0.9 }) : null; };
-  const fillOf = (n, def) => (n.spec.fill === false ? null : n.spec.fill === true || n.spec.fill == null ? def : n.spec.fill);
+  /* 填色一律是「淡淡一層」：fill 給 true／沒給＝預設不透明度；給數字＝不透明度；給色名＝用那個顏色、預設不透明度。
+     中性色（ink／grey／白／黑）填滿會變成一大塊白底或黑底，所以上限 0.18 */
+  const NEUTRAL = c => { const k = String(c || '').toLowerCase(); return k === 'ink' || k === 'grey' || k === 'gray' || k === 'white' || k === 'black' || k === 'muted' || /^#(fff|ffffff|000|000000)$/.test(k); };
+  const fillOf = (n, def) => { const f = n.spec.fill; if (f === false || f === 0) return null; let a = typeof f === 'number' ? U.clamp(f, 0, 1) : def; const c = typeof f === 'string' ? f : (n.st.color || n.spec.color); if (NEUTRAL(c)) a = Math.min(a, 0.18); return a; };
+  const fillCol = (n, c) => (typeof n.spec.fill === 'string' ? n.spec.fill : c);
+  K.softFill = (color, fa, big) => { let a = fa == null ? 0.3 : U.clamp(+fa, 0, 1); if (NEUTRAL(color) && (fa == null || big)) a = Math.min(a, 0.18); return a; };
   A('box', {
     subject: 'common', ownText: true,
     doc: '方框（世界單位），字會自動縮到框內',
-    props: { at: '[x,y] 中心', w: '寬', h: '高', text: '框內文字', fill: '填色不透明度 0~1（預設 0.15）', radius: '圓角（世界單位）' },
+    props: { at: '[x,y] 中心', w: '寬', h: '高', text: '框內文字', fill: '填色不透明度 0~1（預設 0.15；也可給色名。中性色 ink／grey 最多 0.18，不會變成一大塊白底）', radius: '圓角（世界單位）' },
     state: n => ({ w: +n.spec.w || 2, h: +n.spec.h || 1 }),
     init: shapeText,
     box: n => [-n.st.w / 2, -n.st.h / 2, n.st.w / 2, n.st.h / 2],
-    draw(n, pen) { const w = n.st.w, h = n.st.h, fa = fillOf(n, 0.15), c = n.st.color || 'blue'; pen.part(G.rect(-w / 2, -h / 2, w, h, n.spec.radius != null ? n.spec.radius : pen.px(pen.T.radius * 0.6)), { stroke: c, fill: fa ? c : null, fa }, 0, 0.7); textIn(pen, n.tb, 0, 0, w, h, { raw: K.onColor(pen.T, pen.col(c), fa), a: 0.4, b: 1 }); }
+    draw(n, pen) { const w = n.st.w, h = n.st.h, fa = fillOf(n, 0.15), c = n.st.color || 'blue'; pen.part(G.rect(-w / 2, -h / 2, w, h, n.spec.radius != null ? n.spec.radius : pen.px(pen.T.radius * 0.6)), { stroke: c, fill: fa ? fillCol(n, c) : null, fa }, 0, 0.7); textIn(pen, n.tb, 0, 0, w, h, { raw: K.onColor(pen.T, pen.col(c), fa), a: 0.4, b: 1 }); }
   });
   A('circle', {
     subject: 'common',
@@ -1646,7 +1651,7 @@
     state: n => ({ r: +n.spec.r || 0.5 }),
     init: shapeText,
     box: n => [-n.st.r, -n.st.r, n.st.r, n.st.r],
-    draw(n, pen) { const r = n.st.r, fa = fillOf(n, 0.15), c = n.st.color || 'blue'; pen.part(G.circle(0, 0, r), { stroke: c, fill: fa ? c : null, fa }, 0, 0.7); textIn(pen, n.tb, 0, 0, r * 1.5, r * 1.5, { raw: K.onColor(pen.T, pen.col(c), fa), a: 0.4, b: 1 }); }
+    draw(n, pen) { const r = n.st.r, fa = fillOf(n, 0.15), c = n.st.color || 'blue'; pen.part(G.circle(0, 0, r), { stroke: c, fill: fa ? fillCol(n, c) : null, fa }, 0, 0.7); textIn(pen, n.tb, 0, 0, r * 1.5, r * 1.5, { raw: K.onColor(pen.T, pen.col(c), fa), a: 0.4, b: 1 }); }
   });
   A('dot', {
     subject: 'common', how: 'pop',
@@ -1676,7 +1681,7 @@
     props: { points: '[[x,y],…]', fill: '填色不透明度（預設 0.2）' },
     init(n) { n.sh = G.poly((n.spec.points || []).map(p => [p[0], -p[1] * n.scene.ys]), true); },
     box: n => n.sh.box,
-    draw(n, pen) { const fa = fillOf(n, 0.2), c = n.st.color || 'blue'; pen.part(n.sh, { stroke: c, fill: fa ? c : null, fa }); }
+    draw(n, pen) { const fa = fillOf(n, 0.2), c = n.st.color || 'blue'; pen.part(n.sh, { stroke: c, fill: fa ? fillCol(n, c) : null, fa }); }
   });
   A('brace', {
     subject: 'common', soft: true, labelSlots: ['S', 'N', 'E', 'W'],
@@ -1701,18 +1706,19 @@
   A('sprite', {
     subject: 'common',
     doc: '自訂圖形：用 SVG path 字串畫（y 向下，單位隨意），引擎會縮放成 w 寬、底部中央對齊 at，並套用描邊→填色',
-    props: { at: '[x,y] 底部中央', w: '寬（世界單位）', parts: "[{d:'M…', stroke:'色名', fill:'色名', fa:0.2}]", label: '標籤' },
+    props: { at: '[x,y] 底部中央', w: '寬（世界單位）', parts: "[{d:'M…', stroke:'色名', fill:'色名', fa:0.3}]（fa 是填色不透明度，沒給＝0.3 淡色；大面積的 ink／grey 最多 0.18。不要用填色當背景，畫布本身就是背景）", label: '標籤' },
     init(n) {
       const parts = (n.spec.parts || []).filter(p => p && p.d).map(p => ({ sh: G.d(String(p.d)), p }));
       let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; parts.forEach(q => { const b = q.sh.box; x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); });
       if (!parts.length) { x0 = y0 = 0; x1 = y1 = 1; }
       const k = (+n.spec.w || 1.5) / Math.max(1e-6, x1 - x0), M = new DOMMatrix([k, 0, 0, k, -(x0 + x1) / 2 * k, -y1 * k]);
-      n.parts = parts.map(q => { const p2 = new Path2D(); p2.addPath(q.sh.p2d, M); return { sh: { p2d: p2, len: q.sh.len * k }, p: q.p }; });
+      const area = Math.max(1e-9, (x1 - x0) * (y1 - y0));
+      n.parts = parts.map(q => { const p2 = new Path2D(); p2.addPath(q.sh.p2d, M); const b = q.sh.box; return { sh: { p2d: p2, len: q.sh.len * k }, p: q.p, big: (b[2] - b[0]) * (b[3] - b[1]) / area > 0.25 }; });
       n.bx = [-(x1 - x0) * k / 2, -(y1 - y0) * k, (x1 - x0) * k / 2, 0];
     },
     box: n => n.bx,
     reveal: n => 0.7 + 0.15 * n.parts.length,
-    draw(n, pen) { const N = n.parts.length; n.parts.forEach((q, i) => { const a = N > 1 ? i / N * 0.6 : 0; pen.part(q.sh, { stroke: q.p.stroke === undefined && !q.p.fill ? (n.st.color || 'ink') : q.p.stroke, fill: q.p.fill, fa: q.p.fa, lw: q.p.lw }, a, Math.min(1, a + 0.6)); }); }
+    draw(n, pen) { const N = n.parts.length; n.parts.forEach((q, i) => { const a = N > 1 ? i / N * 0.6 : 0; pen.part(q.sh, { stroke: q.p.stroke === undefined && !q.p.fill ? (n.st.color || 'ink') : q.p.stroke, fill: q.p.fill, fa: q.p.fill ? K.softFill(q.p.fill, q.p.fa, q.big) : q.p.fa, lw: q.p.lw }, a, Math.min(1, a + 0.6)); }); }
   });
 })(Kinema);
 
