@@ -1,71 +1,73 @@
 /* 檔案頁顯示時：底下的編輯頁與所有浮動工具整個不畫 */
 html.nt-files body > *:not(#ntFiles):not(script):not(style){visibility:hidden!important}
 html.nt-files #ntFiles{display:flex}
-/* 外觀：和學習模式預設（深空）同一套設計變數（ui-polish 的 --surf-* --ctl-* --accent）。
-   質感來源都是靜態的漸層與陰影（不用即時模糊），會動的只有兩團光暈的位移，所以不吃效能。 */
-#ntFiles{--bg:#05060f;--ink:#fff;--mut:#9aa3c7;--accent:#58c4dd;--acc-rgb:88,196,221;--on-accent:#04121a;--accent-soft:rgba(88,196,221,.16);
- --ctl-r:12px;--surf-r:22px;--ctl-bd:1px solid rgba(255,255,255,.12);--ctl-bg:rgba(255,255,255,.045);--ctl-bg-h:rgba(140,205,235,.14);--press:scale(.97);
- --glass:linear-gradient(165deg,rgba(26,33,74,.72),rgba(10,13,32,.78));
- --rim:linear-gradient(160deg,rgba(255,255,255,.28),rgba(255,255,255,.05) 38%,rgba(88,196,221,.32) 100%);
- display:none;position:fixed;inset:0;z-index:2147483600;flex-direction:column;color:var(--ink);font:15px/1.4 'Noto Sans TC','Microsoft JhengHei','PingFang TC',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;contain:strict;overflow:hidden;
- background:
-  linear-gradient(90deg,rgba(88,196,221,.16),transparent 70px,transparent calc(100% - 70px),rgba(140,107,255,.16)),linear-gradient(180deg,rgba(88,196,221,.14),transparent 60px,transparent calc(100% - 60px),rgba(140,107,255,.14)),
-  radial-gradient(1.2px 1.2px at 12% 18%,rgba(255,255,255,.8) 50%,transparent 51%),radial-gradient(1px 1px at 31% 72%,rgba(255,255,255,.55) 50%,transparent 51%),
-  radial-gradient(1.4px 1.4px at 58% 9%,rgba(255,255,255,.7) 50%,transparent 51%),radial-gradient(1px 1px at 77% 44%,rgba(255,255,255,.5) 50%,transparent 51%),
-  radial-gradient(1.2px 1.2px at 91% 83%,rgba(255,255,255,.65) 50%,transparent 51%),radial-gradient(1px 1px at 44% 38%,rgba(255,255,255,.4) 50%,transparent 51%),
-  radial-gradient(1px 1px at 6% 61%,rgba(255,255,255,.5) 50%,transparent 51%),radial-gradient(1.3px 1.3px at 68% 92%,rgba(255,255,255,.55) 50%,transparent 51%),
-  radial-gradient(120% 90% at 72% 12%,#1d2a66 0%,#0b1030 46%,#05060f 100%)}
-/* 螢幕邊緣的一圈柔光（和學習模式對話時的外框光暈同一個顏色） */
-#ntFiles::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;border:1px solid rgba(var(--acc-rgb),.3)}
-/* 兩團緩慢漂移的光暈 */
-#ntFiles .nfAura{position:absolute;pointer-events:none;border-radius:50%;z-index:0;will-change:transform}
-#ntFiles .nfAura.a{width:70vmax;height:70vmax;left:-22vmax;top:-30vmax;background:radial-gradient(closest-side,rgba(var(--acc-rgb),.26),rgba(var(--acc-rgb),.07) 55%,transparent);animation:nfAuraA 26s ease-in-out infinite alternate}
-#ntFiles .nfAura.b{width:64vmax;height:64vmax;right:-24vmax;bottom:-34vmax;background:radial-gradient(closest-side,rgba(140,107,255,.3),rgba(140,107,255,.08) 55%,transparent);animation:nfAuraB 32s ease-in-out infinite alternate}
-@keyframes nfAuraA{to{transform:translate(9vmax,6vmax) scale(1.12)}}
-@keyframes nfAuraB{to{transform:translate(-8vmax,-7vmax) scale(1.1)}}
-#ntFiles header,#ntFiles .nfBody{position:relative;z-index:1}
-#ntFiles header{display:flex;align-items:center;gap:12px;padding:18px 24px 16px;flex:0 0 auto}
-#nfTitle{margin:0 6px 0 4px;font:700 26px/1 'Noto Serif TC','Songti TC','PMingLiU',serif;letter-spacing:.08em;color:#eafaff;text-shadow:0 0 18px rgba(var(--acc-rgb),.6)}
+/* 例外：AI 整理的面板（筆記程式自己的）要蓋在檔案頁上面 */
+html.nt-files.nt-org div:has(> section[aria-label="AI 整理"]){visibility:visible!important}
+html.nt-files.nt-org #ntFiles{z-index:-1;pointer-events:none;opacity:.45}
+/* 外觀：純色暗灰、平面，不用玻璃和漸層。按鈕形狀、圓角、強調色和學習模式同一套（ui-polish 的 --ctl-r 12px、--accent）。 */
+#ntFiles{--bg:#1c1c1e;--pane:#242426;--ink:#f2f2f4;--mut:#9a9aa2;--line:rgba(255,255,255,.07);--fill:rgba(255,255,255,.07);--fill-h:rgba(255,255,255,.12);--accent:#58c4dd;--on-accent:#06161c;--danger:#ff6b61;--ctl-r:12px;--press:scale(.97);
+ display:none;position:fixed;inset:0;z-index:2147483600;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.4 'Noto Sans TC','Microsoft JhengHei','PingFang TC',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;contain:strict;overflow:hidden}
+#ntFiles header{display:flex;align-items:center;gap:10px;padding:16px 22px 14px;flex:0 0 auto}
+#nfTitle{margin:0 8px 0 6px;font:700 22px/1 inherit;letter-spacing:.04em}
 #ntFiles .nfGrow{flex:1 1 auto}
-#ntFiles .nfBtn{display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 16px;border:var(--ctl-bd);border-radius:var(--ctl-r);background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.025));color:var(--ink);font:500 14px/1 inherit;letter-spacing:.04em;cursor:pointer;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
-#ntFiles .nfBtn:active{transform:var(--press);border-color:rgba(var(--acc-rgb),.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 22px rgba(var(--acc-rgb),.35)}
-#ntFiles .nfBtn.pri{border-color:rgba(255,255,255,.35);background:linear-gradient(135deg,#8fe6f5,#58c4dd 48%,#3d9fd6);color:var(--on-accent);font-weight:700;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 26px rgba(var(--acc-rgb),.45),0 0 0 4px rgba(var(--acc-rgb),.1)}
-#ntFiles .nfBtn.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);box-shadow:0 0 20px rgba(var(--acc-rgb),.3)}
-#ntFiles .nfSeg{position:relative;display:inline-flex;padding:3px;border-radius:14px;border:var(--ctl-bd);background:rgba(4,6,18,.5);box-shadow:inset 0 2px 6px rgba(0,0,0,.45)}
-#ntFiles .nfSeg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:11px;background:linear-gradient(135deg,#8fe6f5,#58c4dd 55%,#3d9fd6);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 0 18px rgba(var(--acc-rgb),.55);transition:transform var(--t-base) var(--ez)}
-#ntFiles .nfSeg.q::before{transform:translateX(100%);background:linear-gradient(135deg,#ffc27a,#f2893a 55%,#e8642c);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 0 18px rgba(242,118,12,.55)}
-#ntFiles .nfSeg button{position:relative;height:36px;min-width:72px;padding:0 18px;border:0;border-radius:11px;background:transparent;color:var(--mut);font:600 14px/1 inherit;letter-spacing:.06em;cursor:pointer}
-#ntFiles .nfSeg button.on{color:var(--on-accent)}
-#ntFiles .nfBody{flex:1 1 auto;display:flex;min-height:0;gap:16px;padding:0 24px 24px}
-/* 玻璃面板：漸層細邊（上亮下青）、內側高光、深陰影加一層青色外暈 */
-#nfFolders,#ntFiles main{border:1px solid transparent;border-radius:var(--surf-r);background:var(--glass) padding-box,var(--rim) border-box;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 14px 32px rgba(0,0,0,.42)}
-#nfFolders{position:relative;flex:0 0 240px;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:4px}
-#nfFolders button{position:relative;z-index:1;display:flex;align-items:center;gap:12px;min-height:50px;flex:0 0 auto;padding:0 12px 0 10px;border:0;border-radius:var(--ctl-r);background:transparent;color:var(--mut);font:500 15px/1.2 inherit;text-align:left;cursor:pointer;--c:#8e99cc}
-#nfFolders button i{display:flex;align-items:center;justify-content:center;flex:0 0 32px;height:32px;border-radius:10px;color:var(--c);background:color-mix(in srgb,var(--c) 20%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 35%,transparent)}
+#ntFiles .nfBtn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:44px;padding:0 16px;border:0;border-radius:var(--ctl-r);background:var(--fill);color:var(--ink);font:500 14px/1 inherit;letter-spacing:.03em;cursor:pointer;white-space:nowrap}
+#ntFiles .nfBtn.ico{width:44px;padding:0}
+#ntFiles .nfBtn:active{transform:var(--press);background:var(--fill-h)}
+#ntFiles .nfBtn.pri{background:var(--accent);color:var(--on-accent);font-weight:700}
+#ntFiles .nfBtn.danger{background:var(--danger);color:#fff;font-weight:700}
+#ntFiles .nfBtn.on{background:rgba(88,196,221,.18);color:var(--accent)}
+#nfAI svg{color:var(--accent)}
+#ntFiles .nfSeg{position:relative;display:inline-flex;padding:3px;border-radius:var(--ctl-r);background:var(--fill)}
+#ntFiles .nfSeg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:9px;background:#48484c;transition:transform var(--t-base) var(--ez)}
+#ntFiles .nfSeg.q::before{transform:translateX(100%)}
+#ntFiles .nfSeg button{position:relative;height:38px;min-width:72px;padding:0 18px;border:0;border-radius:9px;background:transparent;color:var(--mut);font:600 14px/1 inherit;letter-spacing:.04em;cursor:pointer}
+#ntFiles .nfSeg button.on{color:var(--ink)}
+#ntFiles .nfBody{flex:1 1 auto;display:flex;min-height:0;gap:14px;padding:0 22px 22px}
+#nfFolders,#ntFiles main{border-radius:16px;background:var(--pane)}
+#nfFolders{position:relative;flex:0 0 232px;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:2px}
+#nfFolders button{position:relative;z-index:1;display:flex;align-items:center;gap:11px;min-height:46px;flex:0 0 auto;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--mut);font:500 15px/1.2 inherit;text-align:left;cursor:pointer;--c:#9a9aa2}
+#nfFolders button i{display:flex;color:var(--c)}
 #nfFolders button span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#nfFolders button em{font-style:normal;font-size:12px;min-width:24px;text-align:center;padding:3px 7px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--mut)}
+#nfFolders button em{font-style:normal;font-size:13px;color:var(--mut)}
 #nfFolders button.on{color:var(--ink);font-weight:700}
-#nfFolders button.on i{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 60%,transparent),0 0 16px color-mix(in srgb,var(--c) 45%,transparent)}
-#nfFolders button.on em{color:var(--on-accent);background:var(--accent)}
-/* 選中的資料夾：一塊會滑動的發光亮片（位置由 files.js 設定） */
-#nfSel{position:absolute;left:12px;right:12px;top:0;height:50px;border-radius:var(--ctl-r);background:linear-gradient(90deg,rgba(var(--acc-rgb),.26),rgba(var(--acc-rgb),.05));box-shadow:inset 0 0 0 1px rgba(var(--acc-rgb),.35),0 0 26px rgba(var(--acc-rgb),.22);pointer-events:none;transition:transform .38s var(--ez),opacity var(--t-fast) ease}
+#nfFolders button.tr{margin-top:auto}
+/* 選中的資料夾：一塊會滑動的底色（位置由 files.js 設定） */
+#nfSel{position:absolute;left:10px;right:10px;top:0;height:46px;border-radius:10px;background:var(--fill-h);pointer-events:none;transition:transform var(--t-base) var(--ez),opacity var(--t-fast) ease}
 #ntFiles main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;overflow:hidden}
-#nfHead{flex:0 0 auto;display:flex;align-items:baseline;gap:12px;padding:20px 24px 14px}
-#nfHead b{font:700 20px/1.2 'Noto Serif TC','Songti TC','PMingLiU',serif;letter-spacing:.06em}
-#nfHead span{font-size:13px;color:var(--mut);letter-spacing:.04em}
-/* 檔案卡片：左上角帶該科目顏色的光 */
-#nfList{flex:1 1 auto;overflow-y:auto;padding:4px 20px 22px;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;align-content:start}
-#nfList button{--c:#58c4dd;position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-height:150px;padding:16px;border:1px solid rgba(255,255,255,.09);border-radius:18px;color:var(--ink);font:inherit;text-align:left;cursor:pointer;overflow:hidden;
- background:radial-gradient(150px 110px at 0 0,color-mix(in srgb,var(--c) 30%,transparent),transparent 70%),linear-gradient(160deg,rgba(255,255,255,.085),rgba(255,255,255,.02));
- box-shadow:inset 0 1px 0 rgba(255,255,255,.09);content-visibility:auto;contain-intrinsic-size:auto 150px}
-#nfList button i{display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:38px;height:38px;border-radius:12px;color:var(--c);background:color-mix(in srgb,var(--c) 22%,rgba(8,10,26,.6));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent)}
-#nfList button b{flex:0 0 auto;width:100%;font-weight:600;font-size:15px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
-#nfList button span{margin-top:auto;font-size:12px;color:var(--mut);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-#nfList button.cur{border-color:rgba(var(--acc-rgb),.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 0 3px rgba(var(--acc-rgb),.14),0 0 34px rgba(var(--acc-rgb),.3)}
-#nfList button:active,#nfList button.go{transform:var(--press);border-color:color-mix(in srgb,var(--c) 70%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 30px color-mix(in srgb,var(--c) 40%,transparent)}
-#nfList p{grid-column:1/-1;margin:40px 8px;color:var(--mut);font-size:14px;line-height:1.7}
-@media (max-width:900px){#nfTitle{display:none}}
-@media (max-width:700px){#nfFolders{flex-basis:132px;padding:8px}#nfFolders button{gap:8px;padding:0 6px}#nfFolders button em{display:none}#nfSel{left:8px;right:8px}#ntFiles header{padding:12px;gap:8px}#ntFiles .nfBody{padding:0 12px 12px;gap:10px}#ntFiles .nfBtn{padding:0 12px}#ntFiles .nfBtn span{display:none}#ntFiles .nfBtn.pri span{display:inline}#nfList{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:4px 12px 14px}#nfHead{padding:14px 14px 10px}}
+#nfHead{flex:0 0 auto;display:flex;align-items:baseline;gap:12px;padding:18px 22px 10px}
+#nfHead b{font-size:18px;font-weight:700;letter-spacing:.03em}
+#nfHead span{font-size:13px;color:var(--mut)}
+#nfList{flex:1 1 auto;overflow-y:auto;padding:0 10px 14px;overscroll-behavior:contain}
+#nfList .nfItem{--c:#9a9aa2;display:flex;align-items:center;gap:12px;min-height:56px;padding:0 6px 0 12px;border-bottom:1px solid var(--line);border-radius:10px;cursor:pointer;content-visibility:auto;contain-intrinsic-size:auto 56px}
+#nfList .nfItem > i{display:flex;color:var(--c);flex:0 0 auto}
+#nfList .nfItem > b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#nfList .nfItem > span{flex:0 0 auto;font-size:13px;color:var(--mut);white-space:nowrap}
+#nfList .nfItem.cur > b{color:var(--accent)}
+#nfList .nfItem:active,#nfList .nfItem.go{background:var(--fill)}
+#nfList .nfMini{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:var(--mut);font:600 13px/1 inherit;cursor:pointer}
+#nfList .nfMini.ico{width:44px;padding:0}
+#nfList .nfMini:active{background:var(--fill-h);color:var(--ink)}
+#nfList .nfMini[data-restore]{background:var(--fill);color:var(--ink)}
+#nfList p{margin:40px 12px;color:var(--mut);font-size:14px;line-height:1.7}
+/* 小對話框與提示 */
+#nfDlg{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s ease}
+#nfDlg.on{opacity:1;pointer-events:auto}
+#nfDlg .nfSheet{width:min(420px,100%);max-height:100%;overflow-y:auto;padding:22px;border-radius:18px;background:#2c2c2e;transform:translateY(10px) scale(.97);transition:transform var(--t-base) var(--ez)}
+#nfDlg.on .nfSheet{transform:none}
+#nfDlg h2{margin:0 0 6px;font-size:18px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nfDlg p{margin:0 0 4px;color:var(--mut);font-size:14px;line-height:1.6}
+#nfDlg input{width:100%;height:46px;margin-top:10px;padding:0 14px;border:1px solid rgba(255,255,255,.14);border-radius:var(--ctl-r);background:#1c1c1e;color:var(--ink);font:16px inherit;outline:none}
+#nfDlg input:focus{border-color:var(--accent)}
+#nfDlg .nfOpts{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+#nfDlg .nfOpts button{display:flex;align-items:center;min-height:46px;padding:0 14px;border:0;border-radius:var(--ctl-r);background:var(--fill);color:var(--ink);font:500 15px/1.3 inherit;text-align:left;cursor:pointer}
+#nfDlg .nfOpts button:active{background:var(--fill-h)}
+#nfDlg .nfOpts button.on{box-shadow:inset 0 0 0 1.5px var(--accent);color:var(--accent)}
+#nfDlg .nfOpts button.danger{color:var(--danger)}
+#nfDlg .nfRow{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+#nfToast{position:absolute;left:50%;bottom:28px;z-index:6;transform:translate(-50%,16px);padding:11px 18px;border-radius:999px;background:#3a3a3d;color:var(--ink);font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s ease,transform var(--t-base) var(--ez);white-space:nowrap}
+#nfToast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:980px){#nfTitle{display:none}}
+@media (max-width:760px){#nfFolders{flex-basis:140px;padding:8px}#nfFolders button{gap:8px;padding:0 8px}#nfFolders button em{display:none}#nfSel{left:8px;right:8px}#ntFiles header{padding:12px;gap:6px}#ntFiles .nfBody{padding:0 12px 12px;gap:10px}#ntFiles .nfBtn{padding:0 12px}#ntFiles .nfBtn span{display:none}#ntFiles .nfBtn:not(.pri){width:44px;padding:0}#ntFiles .nfBtn.pri span{display:inline}#ntFiles .nfSeg button{min-width:56px;padding:0 12px}#nfList .nfItem > span{display:none}#nfHead{padding:14px 14px 8px}}
 /* 動態：和學習模式同一組曲線與時間（ui-polish 的 --ez / --ez-io / --ez-out、--t-fast / --t-base） */
 #ntFiles{--ez:cubic-bezier(.22,1,.36,1);--ez-io:cubic-bezier(.65,0,.35,1);--ez-out:cubic-bezier(.5,0,.75,0);--t-fast:.16s;--t-base:.3s}
 html.nt-files #ntFiles{animation:nfIn var(--t-base) var(--ez) both}
@@ -73,13 +75,12 @@ html.nt-files-hold #ntFiles{display:flex;will-change:opacity,transform}
 html.nt-files-out #ntFiles{display:flex;pointer-events:none;animation:nfOut .22s var(--ez-out) both}
 @keyframes nfIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes nfOut{from{opacity:1;transform:none}to{opacity:0;transform:scale(1.015)}}
-@keyframes nfRow{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
-#nfList.sw button:nth-child(-n+14){animation:nfRow .42s var(--ez) both;animation-delay:calc(var(--i,0)*22ms)}
+@keyframes nfRow{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#nfList.sw .nfItem:nth-child(-n+14){animation:nfRow var(--t-base) var(--ez) both;animation-delay:calc(var(--i,0)*16ms)}
 #nfList.sw p{animation:nfRow var(--t-base) var(--ez) both}
 #ntFiles .nfBtn{transition:transform var(--t-fast) var(--ez),background var(--t-fast) ease,color var(--t-fast) ease}
 #ntFiles .nfSeg button{transition:color var(--t-base) ease}
 #nfFolders button{transition:background var(--t-fast) ease,transform var(--t-fast) var(--ez)}
 #nfFolders button:active{transform:scale(.98)}
-#nfList button{transition:transform var(--t-fast) var(--ez),border-color var(--t-fast) ease,box-shadow var(--t-base) ease}
-html:not(.nt-files) #ntFiles .nfAura{animation-play-state:paused}
+#nfList .nfItem{transition:background var(--t-fast) ease}
 @media (prefers-reduced-motion:reduce){#ntFiles,#ntFiles *{animation:none!important;transition:none!important}}

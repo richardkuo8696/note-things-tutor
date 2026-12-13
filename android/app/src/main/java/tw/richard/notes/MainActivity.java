@@ -187,8 +187,11 @@ public class MainActivity extends Activity {
             if ("split".equals(mode)) { handle.setAlpha(0f); handle.animate().alpha(1f).setDuration(T_BASE).start(); }
         }
         if (h) home.requestFocus(); else (n ? notes : tutor).requestFocus();
-        getWindow().setStatusBarColor(Color.parseColor("#070A1C"));
-        getWindow().setNavigationBarColor(Color.parseColor("#070A1C"));
+        /* 狀態列底下的底色跟著畫面：主畫面深藍、學習黑、筆記暗灰 */
+        String edge = h ? "#070A1C" : "notes".equals(mode) ? "#1C1C1E" : "#000000";
+        root.setBackgroundColor(Color.parseColor(edge));
+        getWindow().setStatusBarColor(Color.parseColor(edge));
+        getWindow().setNavigationBarColor(Color.parseColor(edge));
         if (t) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (!h) prefs().edit().putString("last", "tutor".equals(mode) ? "tutor" : "notes").apply();
@@ -378,7 +381,7 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
         s.setUserAgentString(s.getUserAgentString() + " NotesApp/1 NoteThings/2");
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        web.setBackgroundColor(Color.parseColor("#070A1C")); // 還沒畫好之前的底色，切換時不會閃白
+        web.setBackgroundColor(Color.parseColor("notes".equals(who) ? "#1C1C1E" : "#070A1C")); // 還沒畫好之前的底色，切換時不會閃白
         web.addJavascriptInterface(new Bridge(), "NativeDL");
         web.addJavascriptInterface(new Mode(who), "NativeMode");
         web.setWebViewClient(new WebViewClient() {
