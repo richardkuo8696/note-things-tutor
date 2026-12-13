@@ -89,7 +89,10 @@
   var pickTheme = function (t) { setTheme(t); try { window.NativeMode && window.NativeMode.theme && window.NativeMode.theme(t); } catch (e) {} };
   var pageMenu = async function () {
     var lt = themeNow() === 'light';
-    var act = await dialog({ title: '更多', options: [{ label: lt ? '改成深色模式' : '改成淺色模式', value: 'theme' }, { label: '新資料夾', value: 'folder' }, { label: '匯入講義（PDF 或圖片）', value: 'import' }, { label: '匯出全部備份（含講義圖片）', value: 'backup' }, { label: '匯入備份', value: 'restore' }] });
+    /* 內建講義有沒有存進這台平板：固定顯示在這裡，還沒存完就再存一次 */
+    var seedLine = '';
+    try { if (window.__ntSeedStatus) { var ss = await window.__ntSeedStatus(); if (ss && ss.total) seedLine = ss.have >= ss.total ? '講義：已存進平板 ' + ss.have + '／' + ss.total : '講義：還沒存完 ' + ss.have + '／' + ss.total + (ss.canCopy ? '（正在存，請等一下再打開這裡看）' : '（這一版沒有帶講義，請先安裝有帶講義的版本）'); } } catch (e) {}
+    var act = await dialog({ title: '更多', text: seedLine, options: [{ label: lt ? '改成深色模式' : '改成淺色模式', value: 'theme' }, { label: '新資料夾', value: 'folder' }, { label: '匯入講義（PDF 或圖片）', value: 'import' }, { label: '匯出全部備份（含講義圖片）', value: 'backup' }, { label: '匯入備份', value: 'restore' }] });
     if (act === 'theme') pickTheme(lt ? 'dark' : 'light');
     else if (act === 'folder') await newFolder();
     else if (act === 'import') $('nfFile').click();

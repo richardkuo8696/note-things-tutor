@@ -60,10 +60,10 @@
   setTimeout(hook, 800);
   /* 3. 把內建的講義檔案複製進這台平板自己的儲存（和匯入的講義放同一個地方、沿用原本的編號），
         複製完之後就不再需要 APK 裡的這份，之後的版本可以不帶。已經有的不覆蓋。 */
-  var say = function (t) {
+  var say = function (t, ms) {
     var d = document.createElement('div'); d.textContent = t;
     d.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483600;background:#2c2c2e;color:#fff;font:14px/1.4 system-ui,sans-serif;padding:10px 16px;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.3);pointer-events:none;max-width:86vw';
-    document.body.appendChild(d); setTimeout(function () { d.remove(); }, 6000);
+    document.body.appendChild(d); setTimeout(function () { d.remove(); }, ms || 6000);
   };
   var openDb = function () { return new Promise(function (res, rej) {
     var r = indexedDB.open('nqp-store', 1);
@@ -71,14 +71,20 @@
     r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); };
   }); };
   var req = function (r) { return new Promise(function (res, rej) { r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; }); };
+  /* 狀態：內建講義共幾個、平板儲存裡已有幾個；canCopy＝這一版 APK 有沒有帶講義檔案 */
+  var missing = function (ix, db) { return req(db.transaction('blobs', 'readonly').objectStore('blobs').getAllKeys()).then(function (have) {
+    var has = {}; have.forEach(function (k) { has[k] = 1; }); return Object.keys(ix.blobs).filter(function (i) { return !has[i]; }); }); };
+  var canCopy = function (ix) { var ids = Object.keys(ix.blobs); if (!ids.length) return Promise.resolve(false);
+    return prev('seed/blob/' + ix.blobs[ids[0]].f, { method: 'HEAD' }).then(function (r) { return r.ok; }, function () { return false; }); };
+  var copying = null;
   var keep = function () {
-    index().then(function (ix) {
+    if (copying) return copying;
+    copying = index().then(function (ix) {
       if (!ix || !ix.blobs) return;
-      var key = 'nt_seed_kept:' + ix.v; if (localStorage.getItem(key)) return;
       return openDb().then(function (db) {
-        return req(db.transaction('blobs', 'readonly').objectStore('blobs').getAllKeys()).then(function (have) {
-          var has = {}; have.forEach(function (k) { has[k] = 1; });
-          var ids = Object.keys(ix.blobs).filter(function (i) { return !has[i]; }), n = 0, fail = 0;
+        return missing(ix, db).then(function (ids) {
+          if (!ids.length) return;
+          var want = ids.length, n = 0, fail = 0;
           var step = function () {
             if (!ids.length) return;
             var id = ids.shift(), e = ix.blobs[id];
@@ -88,13 +94,23 @@
             }).then(function () { n++; }, function () { fail++; }).then(step);
           };
           return Promise.resolve(step()).then(function () {
-            if (fail) { console.warn('seed keep: failed', fail); return; }
-            localStorage.setItem(key, String(n));
             if (n) say('講義已存進這台平板（' + n + ' 個檔案）');
+            if (fail) say('有 ' + fail + '／' + want + ' 個講義檔案還沒存進平板：這一版沒有帶講義，請先安裝有帶講義的版本', 15000);
           });
         });
       });
-    }).catch(function (e) { console.warn('seed keep failed', e); });
+    }).catch(function (e) { console.warn('seed keep failed', e); }).then(function () { copying = null; });
+    return copying;
+  };
+  window.__ntSeedStatus = function () {
+    return index().then(function (ix) {
+      if (!ix || !ix.blobs) return null;
+      var total = Object.keys(ix.blobs).length;
+      return openDb().then(function (db) { return missing(ix, db); }).then(function (ids) {
+        if (!ids.length) return { total: total, have: total, canCopy: true };
+        return canCopy(ix).then(function (c) { if (c) keep(); return { total: total, have: total - ids.length, canCopy: c }; });
+      });
+    }).catch(function () { return null; });
   };
   setTimeout(keep, 4000);
 })();
