@@ -30,7 +30,7 @@ body[data-theme=paper]{background-image:linear-gradient(rgba(23,24,27,.055) 1px,
 body[data-theme=blueprint]{background-image:linear-gradient(rgba(255,255,255,.11) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.11) 1px,transparent 1px),linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:120px 120px,120px 120px,24px 24px,24px 24px;background-position:center}
 body[data-theme=soft]{background-image:radial-gradient(90% 60% at 15% 0%,rgba(122,82,255,.13),transparent 60%),radial-gradient(80% 60% at 100% 100%,rgba(224,69,127,.10),transparent 60%);background-attachment:fixed}
 /* 老師講話時的光暈：框住整個螢幕，只有柔光、沒有硬邊 */
-body::after{content:'';position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .7s var(--ez);
+body::after{content:'';position:fixed;inset:0;border-radius:var(--cr,0px);z-index:5;pointer-events:none;opacity:0;transition:opacity .7s var(--ez);
   box-shadow:inset 0 0 70px 4px rgba(var(--glow),.26),inset 0 0 160px 30px rgba(var(--glow),.09)}
 body.ai::after{opacity:1;animation:breath 3.2s ease-in-out infinite}
 @keyframes breath{50%{opacity:.55}}
@@ -192,8 +192,8 @@ body.live #mic .stop,body.conn #mic .stop{opacity:1;transform:none}
   <div class="row" id="themes"></div>
   <label for="voice">老師的聲音</label>
   <select id="voice"><option value="">預設</option><option value="Kore">Kore（女，沉穩）</option><option value="Aoede">Aoede（女，輕快）</option><option value="Leda">Leda（女，年輕）</option><option value="Zephyr">Zephyr（女，明亮）</option><option value="Puck">Puck（男，活潑）</option><option value="Charon">Charon（男，低沉）</option><option value="Fenrir">Fenrir（男，有精神）</option><option value="Orus">Orus（男，穩重）</option></select>
-  <div class="sw"><span>老師講話時可以用說的插話（戴耳機才開）</span><input id="barge" type="checkbox" aria-label="講話時可以插話"></div>
-  <small>關著時，老師講話中點一下畫面就會停下來聽你說。用手機喇叭時開著，老師會聽到自己的聲音而重複講話。</small>
+  <div class="sw"><span>老師講話時可以用說的插話</span><input id="barge" type="checkbox" aria-label="講話時可以用說的插話"></div>
+  <small>開著時直接開口，老師就會停下來聽你說（聲音要比喇叭大一點）；點一下畫面也可以打斷。如果老師又開始重複同一句，把這個關掉。</small>
   <div class="sw"><span>查我的課堂記錄</span><input id="kbOn" type="checkbox" aria-label="查我的課堂記錄"></div>
   <small id="kbMsg"></small>
   <label>用量</label>
