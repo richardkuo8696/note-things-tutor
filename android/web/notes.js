@@ -71,6 +71,9 @@
     if (!peer && was) window.__nqAnimBusy = 0;
   };
 
-  var ready = function () { try { window.NativeMode && window.NativeMode.ready && window.NativeMode.ready('notes'); } catch (e) {} };
-  if (document.readyState === 'complete') setTimeout(ready, 800); else addEventListener('load', function () { setTimeout(ready, 800); });
+  /* 準備好就通知外殼：筆記庫資料一就緒就通知（通常比原本固定等 0.8 秒快），最多等 0.8 秒 */
+  var said = false;
+  var ready = function () { if (said) return; said = true; try { window.NativeMode && window.NativeMode.ready && window.NativeMode.ready('notes'); } catch (e) {} };
+  var poll = function (n) { if (said) return; var l = window.__hnqLib && window.__hnqLib(); var s = l && l.get && l.get(); if ((s && s.ready && window.__ntIngest) || n >= 8) ready(); else setTimeout(function () { poll(n + 1); }, 100); };
+  if (document.readyState === 'complete') poll(0); else addEventListener('load', function () { poll(0); });
 })();

@@ -101,6 +101,15 @@ def build_tutor():
             "function rebuild(list){pendClear=false;const saved=list||ops.slice();const __kk=list?[]:[...stage.children].filter(c=>c.__kin).map(c=>{const p=c.__kin;const r={t:+p.t||0,on:!!(p.playing||p.wantPlay),rel:p.released?[...p.released]:[]};try{p.destroy();}catch(e){}return r;});anim=false;[...stage.children].forEach(c=>c.remove());", 'tutor rebuild 動畫保存')
     t = rep(t, "requestAnimationFrame(()=>stage.style.transition='');anim=true;}",
             "requestAnimationFrame(()=>stage.style.transition='');anim=true;if(__kk.length){const nk=[...stage.children].filter(c=>c.__kin);if(nk.length===__kk.length)nk.forEach((c,i)=>{const k=__kk[i],p=c.__kin;try{if(k.t<(+p.duration||0)-0.05){p.seek(k.t);k.rel.forEach(x=>p.released.add(x));if(k.on||!k.t)p.play();}}catch(e){}});}}", 'tutor rebuild 動畫接續')
+    # 啟動：資料庫解密前的 base64 解碼改用一般迴圈（原本每個字元呼叫一次函式，1 MB 多的資料在平板上要幾十毫秒）
+    t = rep(t, "const b64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));",
+            "const b64=s=>{const b=atob(s.replace(/-/g,'+').replace(/_/g,'/')),n=b.length,u=new Uint8Array(n);for(let i=0;i<n;i++)u[i]=b.charCodeAt(i);return u;};", 'tutor b64')
+    # 動畫引擎預熱原本做兩次（3.5 秒、4 秒各一次，第二次白做）：只留一次，而且等主執行緒有空檔才做，不跟剛開 App 時的點擊搶
+    t = rep(t, "setTimeout(()=>{try{Kinema.warm&&Kinema.warm();}catch(e){}},3500);}catch(e){}", "}catch(e){}", 'Kinema 預熱 1')
+    t = rep(t, "try{setTimeout(()=>{try{window.Kinema&&Kinema.warm&&Kinema.warm();}catch(e){}},4000);}catch(e){}",
+            "try{setTimeout(()=>{const w=()=>{try{window.Kinema&&Kinema.warm&&Kinema.warm();}catch(e){}};window.requestIdleCallback?requestIdleCallback(w,{timeout:4000}):w();},3500);}catch(e){}", 'Kinema 預熱 2')
+    # 流暢度偵測每 10 秒連跑 1.5 秒動畫格（整個 App 被迫重畫 90 格）：App 裡改成每 30 秒
+    t = rep(t, "setTimeout(probe,5000);setInterval(probe,10000);", "setTimeout(probe,5000);setInterval(probe,window.__ntApk?30000:10000);", 'tutor 流暢度偵測')
     head = ('<style id="ntCss">\n' + web('tutor.css') + '</style>\n<script>\n' + web('rpc.js') + '\n</script>\n<script>\n'
             + icons(web('tutor.js')) + '\n</script>\n<script>\n' + web('agent.js') + '\n</script>\n')
     t = rep(t, '<body data-theme="deep">', '<body data-theme="deep">' + head, 'tutor <body>')
