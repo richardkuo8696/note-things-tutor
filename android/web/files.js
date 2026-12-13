@@ -28,7 +28,8 @@
     var el = $('ntFiles'); if (el) return el;
     el = document.createElement('div'); el.id = 'ntFiles';
     el.innerHTML =
-      '<header><button type="button" id="nfHome" class="nfBtn">' + IC.home + '<span>主畫面</span></button>' +
+      '<div class="nfAura a"></div><div class="nfAura b"></div>' +
+      '<header><button type="button" id="nfHome" class="nfBtn">' + IC.home + '<span>主畫面</span></button><h1 id="nfTitle">筆記</h1>' +
       '<div class="nfSeg" role="tablist"><button type="button" data-m="note">筆記</button><button type="button" data-m="quiz">出題</button></div>' +
       '<span class="nfGrow"></span>' +
       '<button type="button" id="nfSplit" class="nfBtn" title="一半教學、一半手寫">' + IC.split + '<span>並排學習</span></button>' +
@@ -74,7 +75,7 @@
     var F = [{ id: 'all', name: '全部', color: '' }].concat(subs.map(function (x) { return { id: x.id, name: x.name, color: x.color || '' }; }));
     if (count('none') && subs.length) F.push({ id: 'none', name: '未分類', color: '' });
     $('nfFolders').innerHTML = F.map(function (f) {
-      return '<button type="button" data-f="' + esc(f.id) + '" class="' + (f.id === sel ? 'on' : '') + '"><i style="' + (f.color ? 'color:' + esc(f.color) : '') + '">' + IC.folder + '</i><span>' + esc(f.name) + '</span><em>' + count(f.id) + '</em></button>';
+      return '<button type="button" data-f="' + esc(f.id) + '" class="' + (f.id === sel ? 'on' : '') + '"' + (f.color ? ' style="--c:' + esc(f.color) + '"' : '') + '><i>' + IC.folder + '</i><span>' + esc(f.name) + '</span><em>' + count(f.id) + '</em></button>';
     }).join('') + '<div id="nfSel"></div>';
     /* 選中資料夾的亮片：從上一個位置滑到新的位置 */
     (function () {
@@ -87,14 +88,16 @@
     var list = nbs.filter(function (n) { return sel === 'all' ? true : sel === 'none' ? !n.subjectId : n.subjectId === sel; })
       .sort(function (a, b) { return String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')); });
     var cur = F.find(function (f) { return f.id === sel; });
-    $('nfHead').textContent = (mode() === 'quiz' ? '出題' : '筆記') + '・' + (cur ? cur.name : '全部') + '（' + list.length + '）';
+    $('nfTitle').textContent = mode() === 'quiz' ? '出題' : '筆記';
+    $('nfHead').innerHTML = '<b>' + esc(cur ? cur.name : '全部') + '</b><span>' + list.length + ' 個檔案</span>';
+    var col = function (id) { var x = subs.find(function (y) { return y.id === id; }); return x && x.color ? x.color : ''; };
     var sub = function (id) { var x = subs.find(function (y) { return y.id === id; }); return x ? x.name : ''; };
     /* 換資料夾／換筆記・出題時，前幾列依序滑入；一般的資料更新不重播 */
     var key = mode() + '|' + sel, fresh = key !== lastKey; lastKey = key;
     var L = $('nfList'); L.classList.remove('sw'); $('nfFolders').classList.toggle('sw', fresh);
     if (fresh) { void L.offsetWidth; L.classList.add('sw'); L.scrollTop = 0; }
     $('nfList').innerHTML = list.length ? list.map(function (n, i) {
-      return '<button type="button"' + (i < 14 ? ' style="--i:' + i + '"' : '') + ' data-id="' + esc(n.id) + '" class="' + (n.id === s.currentId ? 'cur' : '') + '"><i>' + IC.doc + '</i><b>' + esc(n.title || '未命名') + '</b>' +
+      return '<button type="button" style="' + (i < 14 ? '--i:' + i + ';' : '') + (col(n.subjectId) ? '--c:' + esc(col(n.subjectId)) : '') + '" data-id="' + esc(n.id) + '" class="' + (n.id === s.currentId ? 'cur' : '') + '"><i>' + IC.doc + '</i><b>' + esc(n.title || '未命名') + '</b>' +
         '<span>' + (sel === 'all' && n.subjectId ? esc(sub(n.subjectId)) + '・' : '') + (n.pageCount || 1) + ' 頁・' + ago(n.updatedAt) + '</span></button>';
     }).join('') : '<p>這裡還沒有檔案。按右上角「新筆記本」開始，或在學習模式請家教出題。</p>';
   };
