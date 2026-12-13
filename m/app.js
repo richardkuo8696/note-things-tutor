@@ -5,7 +5,7 @@
    金鑰與主程式共用（同一個網址底下的 localStorage：ntut_key、ntut_claude_key、ntut_dbkey）。 */
 (() => {
 'use strict';
-const VER = '1.1.0';
+const VER = '1.3.0';
 const NAT = window.NativePocket || null;   /* 包成 APK 時的外殼 */
 const $ = id => document.getElementById(id);
 const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
@@ -28,21 +28,24 @@ THEMES.forEach(([id, name]) => { const b = document.createElement('button'); b.t
 setTheme(LS.get('pk_theme', LS.get('ntut_theme', 'deep')));
 
 /* ---------- 小元件：狀態膠囊、一行字 ---------- */
-let pillT = 0, pillAct = null, lineT = 0;
-const infoSync = () => { const st = !!$('pill').textContent, ln = !!$('line').textContent; $('info').classList.toggle('st', st); $('info').classList.toggle('show', st || ln); };
-function pill(t, o) { o = o || {}; const p = $('pill'); clearTimeout(pillT); pillAct = o.act || null; p.textContent = t || ''; p.classList.toggle('err', !!o.err); p.classList.toggle('act', !!o.act); infoSync();
+let pillT = 0, pillAct = null;
+function pill(t, o) { o = o || {}; const p = $('pill'); clearTimeout(pillT); pillAct = o.act || null; if (t) p.textContent = t; p.classList.toggle('err', !!(t && o.err)); p.classList.toggle('act', !!(t && o.act)); p.classList.toggle('busy', !!(t && o.ms === 0)); $('info').classList.toggle('show', !!t);
   if (t && o.ms !== 0) pillT = setTimeout(() => pill(''), o.ms || (o.err ? 5000 : 2200)); }
 $('pill').onclick = () => { const f = pillAct; pill(''); if (f) f(); };
-function line(t, kind, ms) { const el = $('line'); clearTimeout(lineT); el.textContent = t || ''; el.classList.toggle('ans', kind === 'ans'); infoSync(); if (t && ms) lineT = setTimeout(() => line(''), ms); }
+/* 畫面上不放字幕：語音時老師用講的，所以把場景裡每一步的字幕拿掉；爆開的粒子特效（burst）也一律不用 */
+let capOff = false;
+function clean(spec) { if (!spec || !Array.isArray(spec.steps)) return spec; spec.steps.forEach(st => { if (!st || typeof st !== 'object') return; if (capOff) delete st.caption;
+    if (Array.isArray(st.do)) st.do = st.do.filter(a => !(a && typeof a === 'object' && ('burst' in a))); }); return spec; }
+if (K) { const pj = K.partialJSON; K.partialJSON = t => clean(pj(t)); try { if (K.verbs && K.verbs.burst) K.verbs.burst.compile = () => {}; } catch (e) {} }
 
 /* ---------- 動畫記錄（每一題一張，可左右翻） ---------- */
 let hist = []; try { hist = JSON.parse(LS.get('pk_hist', '[]')) || []; } catch (e) { hist = []; }
 let at = hist.length - 1, player = null, layer = null;
 function saveHist() { hist = hist.slice(-24); for (;;) { try { localStorage.setItem('pk_hist', JSON.stringify(hist)); break; } catch (e) { if (hist.length <= 1) break; hist.shift(); } } }
-function nav() { $('prev').disabled = at <= 0; $('next').disabled = at >= hist.length - 1; $('empty').style.display = hist.length || layer ? 'none' : ''; }
+function nav() { $('prev').disabled = at <= 0; $('next').disabled = at >= hist.length - 1; $('empty').classList.toggle('gone', !!(hist.length || layer)); }
 function newLayer() { const d = document.createElement('div'); d.className = 'layer'; $('stage').append(d); return d; }
 function swapTo(d, p) { const old = layer, op = player; layer = d; player = p || null; requestAnimationFrame(() => d.classList.add('on'));
-  if (old && old !== d) { old.classList.remove('on'); setTimeout(() => { try { op && op.destroy(); } catch (e) {} old.remove(); }, 300); } nav(); }
+  if (old && old !== d) { old.classList.remove('on'); old.classList.add('out'); setTimeout(() => { try { op && op.destroy(); } catch (e) {} old.remove(); }, 300); } nav(); }
 function fixSpec(spec) { /* 白底／全不透明色塊在深色主題會變成一大塊白：進引擎前先處理（主程式 keep_snip 的做法） */
   const W = /^(white|#fff|#ffffff|paper|bg|background)$/i, pale = c => c === 'ink' || c === 'grey';
   (spec.actors || []).forEach(a => { if (!a || typeof a !== 'object') return; if (a.color && W.test(String(a.color))) a.color = 'ink';
@@ -53,7 +56,7 @@ function fixSpec(spec) { /* 白底／全不透明色塊在深色主題會變成�
 function show(i, opt) { if (i < 0 || i >= hist.length) return; at = i; const c = hist[i], d = newLayer(); let p = null;
   try { p = K.play(d, JSON.parse(JSON.stringify(c.spec)), { theme: 'auto', autoplay: !(opt && opt.still), print: false }); if (opt && opt.still) p.seek(p.duration); }
   catch (e) { console.warn('play', e); d.remove(); pill('這張動畫打不開', { err: 1 }); nav(); return; }
-  swapTo(d, p); line(c.a ? c.a : '', 'ans'); }
+  swapTo(d, p); }
 $('prev').onclick = () => show(at - 1); $('next').onclick = () => show(at + 1);
 /* 點一下重播；左右滑翻頁（3D 場景拖曳時引擎會自己攔下，不會誤翻） */
 (() => { const st = $('stage'); let d0 = null;
@@ -61,7 +64,7 @@ $('prev').onclick = () => show(at - 1); $('next').onclick = () => show(at + 1);
   st.addEventListener('pointerup', e => { if (!d0) return; const dx = e.clientX - d0[0], dy = e.clientY - d0[1], dt = performance.now() - d0[2]; d0 = null;
     if (e.target.closest('#chips')) return;
     if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.6 && dt < 600) { show(at + (dx < 0 ? 1 : -1)); return; }
-    if (Math.hypot(dx, dy) < 8 && dt < 400 && player && e.target.tagName === 'CANVAS') { try { player.replay(); } catch (x) {} } });
+    if (Math.hypot(dx, dy) < 8 && dt < 400) { if (aiOn || Player.busy()) { hush(); return; } if (player && e.target.tagName === 'CANVAS') { try { player.replay(); } catch (x) {} } } });
   st.addEventListener('pointercancel', () => { d0 = null; }); })();
 
 /* ---------- Claude（Sonnet）寫動畫 ---------- */
@@ -74,7 +77,7 @@ let SYS = '';
 function drawSys() { if (SYS) return SYS; let cat = '';
   try { const d = K.describe(), c = K.catalog(); const fa = k => '- **' + k + '**' + c.actors[k].doc + '\n  ' + Object.keys(c.actors[k].props || {}).map(p => p + ': ' + c.actors[k].props[p]).join('；'), fv = k => '- **' + k + '** ' + c.verbs[k].doc + '\n  ' + Object.keys(c.verbs[k].args || {}).map(p => p + ': ' + c.verbs[k].args[p]).join('；');
     const A = Object.keys(c.actors).filter(k => !d.includes('**' + k + '**')), V = Object.keys(c.verbs).filter(k => !d.includes('**' + k + '**'));
-    cat = d + (A.length ? '\n\n## 演員：3D 立體（真的 3D，可拖曳旋轉）\n' + A.map(fa).join('\n') : '') + (V.length ? '\n\n## 動作：3D 立體\n' + V.map(fv).join('\n') : ''); } catch (e) { cat = ''; }
+    cat = d.replace(/- \*\*burst\*\*[^\n]*\n[^\n]*\n?/, '') + (A.length ? '\n\n## 演員：3D 立體（真的 3D，可拖曳旋轉）\n' + A.map(fa).join('\n') : '') + (V.length ? '\n\n## 動作：3D 立體\n' + V.map(fv).join('\n') : ''); } catch (e) { cat = ''; }
   SYS = `你是教學動畫的編劇。會有人給你一個要講解給大一學生的主題，你寫一份 Kinema 場景，由動畫引擎演出來。你只決定「有什麼演員、每一步發生什麼、一句字幕」；長相、排版、取景、物理、配色、不重疊都由引擎負責。
 
 # 輸出格式（嚴格）
@@ -91,6 +94,7 @@ function drawSys() { if (SYS) return SYS; let cat = '';
 - 讓引擎算：碰撞寫 collide、拋體寫 launch、訊號寫 signal，不要自己用 move 假裝。
 - 題材沒有現成演員時用 sprite（給 SVG path）或 box／circle／line／text 組合。
 - 學生要 3D／立體／可以轉的東西時，一定用 space3d。
+- 風格要沉穩：不要用爆開、閃爍這類特效，東西平順地出現、移動、變化就好。
 
 # 例
 {"title":"角動量守恆：$I\\\\omega$ 不變","actors":[{"id":"g","type":"ground"},{"id":"s","type":"skater","at":[0,0]},{"id":"w","type":"readout","text":"$\\\\omega$ = {} 圈/秒","watch":"s.omega"}],"steps":[{"caption":"雙手張開：轉得慢","do":[{"show":"all"},{"spin":"s","dur":3,"omega":0.5}]},{"caption":"收手：轉得快","do":[{"spin":"s","arms":0,"dur":3}]}]}
@@ -126,9 +130,10 @@ let drawN = 0, drawing = 0, lastJob = null;
 async function draw(job) { lastJob = job; const id = ++drawN; if (!ckey()) { pill('填 Claude 金鑰才有動畫', { err: 1, act: openSheet }); return; }
   drawing++; pill('畫動畫中…', { ms: 0 }); const base = job.edit && hist[at] ? hist[at] : null;
   let user = base ? '在現有的動畫上修改，不是畫新的。要求：' + job.req + '\n\n現有的場景（學生正在看）：\n' + JSON.stringify(base.spec) + '\n\n規則：原本的演員（id、type、位置、屬性）與步驟全部照抄保留，只新增或修改要求裡說的那一件事；新的動作加在 steps 最後面。輸出完整的新場景。' : '要講解的內容：' + job.req;
-  if (job.solo) user += '\n\n這次沒有語音老師，字幕就是講解：步驟 4～7 步，每一步的 caption 用一句完整的話把道理講清楚（25 字內），從直覺講到結論。最後在 JSON 最外層（steps 之後）加 "answer":"一句話直接回答問題（45 字內）"。';
+  capOff = !job.solo;
+  user += job.solo ? '\n\n這次沒有語音老師，字幕就是講解：步驟 4～7 步，每一步的 caption 用一句完整的話把道理講清楚（25 字內），從直覺講到結論。' : '\n\n有語音老師在講解，畫面上不放字幕：steps 裡不要寫 caption，只寫 do。';
   const d = newLayer(); let st = null, broken = false, shown = false, text = '';
-  const reveal = () => { if (shown || id !== drawN) return; shown = true; swapTo(d, st && st.player); pill(''); line(job.q ? '問：' + job.q : '', '', 6000); };
+  const reveal = () => { if (shown || id !== drawN) return; shown = true; swapTo(d, st && st.player); pill(''); };
   try {
     st = K.stream(d, { theme: 'auto', print: false, onstep: reveal });
     text = await claude([{ role: 'user', content: user }], ch => { if (broken) return; try { st.push(ch); if (st.player && player !== st.player && shown) player = st.player; } catch (e) { broken = true; console.warn('stream', e); } });
@@ -137,15 +142,15 @@ async function draw(job) { lastJob = job; const id = ++drawN; if (!ckey()) { pil
       console.warn('[scene] retry:', err); const t2 = await claude([{ role: 'user', content: user }, { role: 'assistant', content: text || '（空）' }, { role: 'user', content: '這份場景沒通過引擎檢查：' + err + '\n照訊息修正，只輸出修正後的完整 JSON 物件。' }]);
       spec = parseSpec(t2); err = spec ? check(spec) : '不是合法的 JSON 場景'; broken = true; if (err) throw new CErr('動畫沒畫成功'); }
     if (id !== drawN && !shown) { try { st.player && st.player.destroy(); } catch (e) {} d.remove(); return; }
-    const ans = typeof spec.answer === 'string' ? s2t(spec.answer).slice(0, 120) : ''; delete spec.answer; fixSpec(spec);
+    delete spec.answer; fixSpec(spec);
     let p = null;
     if (!broken && st.player) { try { st.end(); p = st.player; } catch (e) { broken = true; } }
     if (broken || !p) { try { st.player && st.player.destroy(); } catch (e) {} d.textContent = ''; p = K.play(d, JSON.parse(JSON.stringify(spec)), { theme: 'auto', print: false }); }
-    const card = { q: job.q || job.req.slice(0, 60), spec, a: ans, t: Date.now() };
+    const card = { q: job.q || job.req.slice(0, 60), spec, t: Date.now() };
     if (base && hist[at] === base) hist[at] = card; else { hist.push(card); at = hist.length - 1; }
     saveHist();
     if (!shown) { shown = true; swapTo(d, p); } else { player = p; nav(); }
-    pill(''); if (ans) line(ans, 'ans');
+    pill('');
   } catch (e) { console.warn('draw', e); if (shown && layer === d) { layer = null; player = null; if (hist.length) show(Math.min(at, hist.length - 1), { still: 1 }); else nav(); }
     try { st && st.player && st.player.destroy(); } catch (x) {} d.remove();
     if (id === drawN) pill((e instanceof CErr ? e.message : '動畫沒畫成功') + '，點這裡重試', { err: 1, ms: 9000, act: () => draw(job) }); }
@@ -172,17 +177,21 @@ const SUBJ = '微積分、普通物理、數位邏輯、計算機概論、英文
 function sysPrompt() { return `你是一對一家教，學生是台灣的大一電子系學生，正在用手機問你問題。一律用繁體中文、台灣用語，口語自然。
 1. 直接回答他最新這一句，不要複述問題。先講一句結論，再用兩三句講為什麼；他追問才展開。一次不要講超過半分鐘。
 2. 把他當初學者：先直覺、後公式，不跳步。不確定就說不確定。
-3. 只要「看得到會更懂」（幾乎每一題），先呼叫 show 再開口。呼叫後動畫幾秒內會自己出現在他的畫面上，你接著講就好：不要等、不要說「畫好了」、不要描述你沒看到的畫面細節。一題只呼叫一次；閒聊、道謝、聽不清楚時不要呼叫。
+3. 只要「看得到會更懂」（幾乎每一題），一開始就呼叫 show，然後照常講解。show 在背景執行，動畫幾秒內會自己出現在他的畫面上：不要等它、不要說「畫好了」、不要描述你沒看到的畫面細節。一題只呼叫一次；閒聊、道謝、聽不清楚時不要呼叫。
+6. 同一句話只講一次。工具回傳之後從你停下的地方接著講，已經講過的不要再講一遍；沒有新的東西就安靜。
 4. 他要在目前的動畫上加東西或修改（「再加…／把…改成…／讓它動」），呼叫 show 並把 edit 設成 true。
 5. 他講到一半停下來想，不要搶話；沒有新的東西要講就安靜等他。${KB.on() ? `
-6. 他問到「老師上課怎麼說／會考什麼／考試範圍／講義／考古題」時，先呼叫 search_notes 查他的課堂記錄再回答，並說出處（哪一科、第幾堂或哪份講義）。查不到就照實說；你自己補充的要說是補充。可查科目：${SUBJ}。` : ''}`; }
-function tools() { const t = [{ name: 'show', description: '在學生的畫面上播放一段教學動畫或圖解。立刻回傳，動畫會自己出現。', parameters: { type: 'OBJECT', properties: {
+7. 他問到「老師上課怎麼說／會考什麼／考試範圍／講義／考古題」時，先呼叫 search_notes 查他的課堂記錄再回答，並說出處（哪一科、第幾堂或哪份講義）。查不到就照實說；你自己補充的要說是補充。可查科目：${SUBJ}。` : ''}`; }
+function tools() { const t = [{ name: 'show', ...(LS.get('pk_nb_off', '') ? {} : { behavior: 'NON_BLOCKING' }), description: '在學生的畫面上播放一段教學動畫或圖解。立刻回傳，動畫會自己出現。', parameters: { type: 'OBJECT', properties: {
     request: { type: 'STRING', description: '要演什麼，寫具體：主題、畫面上要有的東西、依序發生的步驟、要標出的數值或式子。60～150 字。' },
     edit: { type: 'BOOLEAN', description: '學生要在目前這張動畫上增加或修改時設 true。' } }, required: ['request'] } }];
   if (KB.on()) t.push({ name: 'search_notes', description: '查學生這學期的課堂記錄、講義、考古題與期末考資訊。', parameters: { type: 'OBJECT', properties: { query: { type: 'STRING', description: '關鍵字，用空白分開' }, subject: { type: 'STRING', description: '科目名稱（選用）' } }, required: ['query'] } });
   return t; }
 
 let ws = null, live = false, wantLive = false, setupOK = false, retries = 0, handle = null, pending = null, noVad = LS.get('pk_novad', '') === '1';
+let skipAudio = false, spoke = 0;
+/* 點一下畫面：老師立刻停下來聽你說（這一輪剩下的聲音丟掉） */
+function hush() { skipAudio = true; Player.flush(); }
 let actx = null, stream = null, proc = null, srcN = null, outNode = null, aiOn = false, aiOffT = 0, capU = '', capM = '', lastAct = 0, idleT = 0, wake = null, hiddenT = 0;
 const sess = { in: 0, out: 0, turns: 0 };
 function setAI(on) { clearTimeout(aiOffT); if (!on && aiOn) { aiOffT = setTimeout(() => setAI0(false), 450); return; } setAI0(on); }
@@ -206,10 +215,13 @@ const AEC = (() => { let el = null, pcs = [];
   function teardown() { pcs.forEach(p => { try { p.close(); } catch (e) {} }); pcs = []; if (el) { try { el.pause(); el.srcObject = null; } catch (e) {} el = null; } outNode = null; }
   return { setup, teardown }; })();
 /* 插話閘門：老師在講時，麥克風要夠大聲且持續才算你在說話（擋掉喇叭回音與雜音） */
-const Gate = (() => { let echo = 0.004, hot = 0, openUntil = 0, ring = [], pre = null;
+const Gate = (() => { let echo = 0.004, hot = 0, openUntil = 0, ring = [], pre = null, tail = 0;
   const rms = a => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * a[i]; return Math.sqrt(s / Math.max(1, a.length)); }, thr = () => Math.max(0.035, echo * 3.2);
   return { take() { const p = pre; pre = null; return p; },
-    feed(pcm) { const now = performance.now(), r = rms(pcm), speaking = aiOn || Player.busy(); ring.push(pcm.slice()); if (ring.length > 5) ring.shift();
+    feed(pcm) { const now = performance.now(), r = rms(pcm), speaking = aiOn || Player.busy(); if (speaking) tail = now + 350;
+      /* 預設半雙工：老師講話時（和講完後 0.35 秒）麥克風一律送靜音。手機喇叭離麥克風很近，回音消除擋不乾淨，老師會被自己的聲音打斷而把同一句重講 */
+      if (LS.get('pk_barge', '0') !== '1') return now < tail;
+      ring.push(pcm.slice()); if (ring.length > 5) ring.shift();
       if (!speaking) { hot = 0; return false; } if (now < openUntil) { if (r > thr()) openUntil = now + 900; return false; }
       if (r > thr()) { hot += 100; if (hot >= 260) { openUntil = now + 1200; hot = 0; pre = ring.slice(0, -1); ring = []; return false; } } else { hot = Math.max(0, hot - 50); echo = echo * 0.92 + r * 0.08; }
       return true; } }; })();
@@ -230,7 +242,6 @@ function connect() { const key = LS.get('ntut_key', '').trim(); setupOK = false;
   ws.onopen = () => { const gc = { responseModalities: ['AUDIO'] }, v = LS.get('ntut_voice', ''); if (v) gc.speechConfig = { voiceConfig: { prebuiltVoiceConfig: { voiceName: v } } };
     const setup = { model: 'models/' + GM(), generationConfig: gc, systemInstruction: { parts: [{ text: sysPrompt() }] }, tools: [{ functionDeclarations: tools() }], inputAudioTranscription: {},
       contextWindowCompression: LS.get('pk_cwc_off', '') ? { slidingWindow: {} } : { triggerTokens: '8000', slidingWindow: { targetTokens: '4000' } }, sessionResumption: handle ? { handle } : {} };
-    if (LS.get('pk_cap', '0') === '1') setup.outputAudioTranscription = {};
     if (!noVad) setup.realtimeInputConfig = { automaticActivityDetection: { prefixPaddingMs: 300, silenceDurationMs: 1000, startOfSpeechSensitivity: 'START_SENSITIVITY_LOW', endOfSpeechSensitivity: 'END_SENSITIVITY_LOW' } };
     my.gm = GM(); ws.send(JSON.stringify({ setup })); };
   ws.onmessage = async ev => { if (ws !== my) return; const t = typeof ev.data === 'string' ? ev.data : await ev.data.text(); let m; try { m = JSON.parse(t); } catch (e) { return; }
@@ -240,20 +251,20 @@ function connect() { const key = LS.get('ntut_key', '').trim(); setupOK = false;
     if (m.goAway) { reconnect(); return; }
     if (m.toolCall && m.toolCall.functionCalls) { Player.end(); lastAct = Date.now(); const resp = await Promise.all(m.toolCall.functionCalls.map(async fc => { const a = fc.args || {}; let result;
         if (fc.name === 'show') { const req = s2t(a.request).slice(0, 400); if (!req) result = 'error: request 是空的'; else if (!ckey()) { result = '這台裝置還沒設定動畫功能，這次沒有動畫。直接用說的講清楚，不要提到動畫。'; pill('填 Claude 金鑰才有動畫', { err: 1, act: openSheet }); }
-          else { draw({ req, q: s2t(capU).trim().slice(0, 80), edit: !!a.edit }); result = '動畫製作中，幾秒後會自己出現在學生的畫面上。現在直接接著講解，不要等，也不要說已經畫好。'; } }
+          else { draw({ req, q: s2t(capU).trim().slice(0, 80), edit: !!a.edit }); if (!LS.get('pk_nb_off', '')) { /* 背景工具不會讓老師多講一輪；萬一老師呼叫完就沒出聲，5 秒後提醒一次 */ const n0 = spoke; setTimeout(() => { if (ws === my && live && spoke === n0 && !aiOn) try { ws.send(JSON.stringify({ realtimeInput: { text: '（系統：動畫已經在播放了。現在直接回答學生剛才的問題。）' } })); } catch (e) {} }, 5000); return { id: fc.id, name: fc.name, response: { result: 'ok', scheduling: 'SILENT' } }; } result = '動畫製作中，幾秒後會自己出現。從你剛才停下的地方接著講，已經講過的話不要再講一遍，也不要說已經畫好。'; } }
         else if (fc.name === 'search_notes') { pill('查課堂記錄…', { ms: 0 }); result = await KB.search(a); pill(''); }
         else result = 'error: 沒有這個工具';
         return { id: fc.id, name: fc.name, response: { result } }; }));
       if (ws !== my) return; ws.send(JSON.stringify({ toolResponse: { functionResponses: resp } })); return; }
     const sc = m.serverContent; if (!sc) return;
     if (sc.interrupted) Player.flush();
-    if (sc.modelTurn && sc.modelTurn.parts) for (const p of sc.modelTurn.parts) if (p.inlineData && p.inlineData.data) { const r = +((p.inlineData.mimeType || '').match(/rate=(\d+)/) || [0, 24000])[1]; Player.push(p.inlineData.data, r); }
+    if (sc.modelTurn && sc.modelTurn.parts && !skipAudio) for (const p of sc.modelTurn.parts) if (p.inlineData && p.inlineData.data) { const r = +((p.inlineData.mimeType || '').match(/rate=(\d+)/) || [0, 24000])[1]; spoke++; Player.push(p.inlineData.data, r); }
     if (sc.generationComplete || sc.turnComplete) Player.end();
-    if (sc.inputTranscription && sc.inputTranscription.text) { capU += sc.inputTranscription.text; lastAct = Date.now(); if (LS.get('pk_cap', '0') !== '1' || !capM) line(s2t(capU).slice(-70), '', 5000); }
-    if (sc.outputTranscription && sc.outputTranscription.text) { capM += sc.outputTranscription.text; line(Array.from(s2t(capM)).slice(-56).join(''), 'ans', 6000); }
-    if (sc.turnComplete || sc.interrupted) { capU = ''; capM = ''; } };
+    if (sc.inputTranscription && sc.inputTranscription.text) { capU += sc.inputTranscription.text; lastAct = Date.now(); }
+    if (sc.turnComplete || sc.interrupted) { capU = ''; capM = ''; skipAudio = false; } };
   ws.onclose = ev => { if (ws !== my) return; live = false; ws = null; const why = ev.reason || '', keyBad = /API key|key not valid|permission/i.test(why), quota = /quota|exhaust|rate/i.test(why);
     if (wantLive && !setupOK && ev.code !== 1000 && !keyBad && !quota) {
+      if (!LS.get('pk_nb_off', '')) { LS.set('pk_nb_off', '1'); setTimeout(connect, 300); return; }   /* 這個模型不收背景工具：改回一般工具 */
       if (!LS.get('pk_cwc_off', '') && /compress|window|trigger|token/i.test(why)) { LS.set('pk_cwc_off', '1'); setTimeout(connect, 300); return; }
       if (!noVad && /realtime|activity|silence|sensitivity/i.test(why)) { noVad = true; LS.set('pk_novad', '1'); setTimeout(connect, 300); return; }
       if (my.gm === 'gemini-4-live') { LS.set('pk_gm_fb', 'gemini-3.8-live'); setTimeout(connect, 300); return; } }
@@ -277,8 +288,8 @@ document.addEventListener('visibilitychange', () => { clearTimeout(hiddenT); if 
 
 /* ---------- 打字問 ---------- */
 function ask(t) { t = String(t || '').trim(); if (!t) return;
-  if (wantLive) { sendText(t); line('問：' + t, '', 5000); return; }          /* 語音開著：交給老師（會出聲） */
-  if (ckey()) { line('問：' + t, '', 0); draw({ req: t, q: t.slice(0, 80), solo: true }); return; }   /* 沒開語音：只用 Sonnet，字幕就是講解 */
+  if (wantLive) { sendText(t); return; }          /* 語音開著：交給老師（會出聲） */
+  if (ckey()) { draw({ req: t, q: t.slice(0, 80), solo: true }); return; }   /* 沒開語音：只用 Sonnet，字幕就是講解 */
   if (LS.get('ntut_key', '').trim()) { pending = t; start(false); return; }  /* 只有 Gemini 金鑰：連線用聲音回答（不開麥克風） */
   openSheet(); pill('先填金鑰', { err: 1 }); }
 function openAsk() { $('ask').classList.add('show'); $('scrim').classList.add('show'); setTimeout(() => $('q').focus(), 30); }
@@ -293,13 +304,13 @@ if (window.visualViewport) { const vv = visualViewport, f = () => { $('ask').sty
 function usageText() { let u = null; try { const d = new Date(), k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); u = (JSON.parse(LS.get('pk_usage', '{}')) || {})[k]; } catch (e) {}
   return '動畫（Claude Sonnet）：本月約 US$' + (u ? u.usd.toFixed(u.usd < 1 ? 3 : 2) + '，' + u.n + ' 次' : '0') + '。' + (sess.turns ? '這次語音（Gemini）：' + sess.turns + ' 回合，輸入 ' + sess.in.toLocaleString() + '、輸出 ' + sess.out.toLocaleString() + ' token。' : '語音用量在連線後顯示。'); }
 function kbText() { return LS.get('ntut_dbkey', '') ? '開著時，問「老師怎麼說、會考什麼」老師會先查你的上課記錄與講義再回答。下次連線生效。' : '這台裝置還沒有課程資料的鑰匙：用「設定連結」從電腦帶過來，或開一次家教主程式的解鎖連結。'; }
-function openSheet() { closeAsk(); $('gkey').value = LS.get('ntut_key', ''); $('ckey').value = LS.get('ntut_claude_key', ''); $('voice').value = LS.get('ntut_voice', ''); $('cap').checked = LS.get('pk_cap', '0') === '1';
-  $('kbOn').checked = KB.on(); $('kbOn').disabled = !LS.get('ntut_dbkey', ''); $('kbMsg').textContent = kbText(); $('usage').textContent = usageText(); $('ver').textContent = '口袋家教 ' + VER + (hist.length ? '・已存 ' + hist.length + ' 張動畫' : '');
+function openSheet() { closeAsk(); $('gkey').value = LS.get('ntut_key', ''); $('ckey').value = LS.get('ntut_claude_key', ''); $('voice').value = LS.get('ntut_voice', '');
+  $('barge').checked = LS.get('pk_barge', '0') === '1'; $('kbOn').checked = KB.on(); $('kbOn').disabled = !LS.get('ntut_dbkey', ''); $('kbMsg').textContent = kbText(); $('usage').textContent = usageText(); $('ver').textContent = '口袋家教 ' + VER + (hist.length ? '・已存 ' + hist.length + ' 張動畫' : '');
   $('sheet').classList.add('show'); $('scrim').classList.add('show'); }
 function closeSheet() { if (!$('sheet').classList.contains('show')) return; let g = $('gkey').value.trim(), c = $('ckey').value.trim();
   { const m = [g, c].find(v => /[#?&](g|c|k)=/.test(v)); if (m) { const p = new URLSearchParams(m.replace(/^[^#?]*[#?]/, '')); g = (p.get('g') || '').trim() || (g === m ? '' : g); c = (p.get('c') || '').trim() || (c === m ? '' : c); const k = (p.get('k') || '').trim(); if (k) LS.set('ntut_dbkey', k); pill('設定連結已套用'); } }
   g ? LS.set('ntut_key', g) : LS.del('ntut_key'); c ? LS.set('ntut_claude_key', c) : LS.del('ntut_claude_key');
-  LS.set('ntut_voice', $('voice').value); LS.set('pk_cap', $('cap').checked ? '1' : '0'); LS.set('pk_kb', $('kbOn').checked ? '1' : '0'); $('sheet').classList.remove('show'); $('scrim').classList.remove('show'); emptyHint(); }
+  LS.set('ntut_voice', $('voice').value); LS.set('pk_kb', $('kbOn').checked ? '1' : '0'); LS.set('pk_barge', $('barge').checked ? '1' : '0'); $('sheet').classList.remove('show'); $('scrim').classList.remove('show'); emptyHint(); }
 $('gear').onclick = openSheet; $('done').onclick = closeSheet; $('scrim').onclick = () => { closeAsk(); closeSheet(); };
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeAsk(); closeSheet(); } });
 $('share').onclick = async () => { const p = new URLSearchParams(); const g = $('gkey').value.trim(), c = $('ckey').value.trim(), k = LS.get('ntut_dbkey', ''); if (g) p.set('g', g); if (c) p.set('c', c); if (k) p.set('k', k);
@@ -307,7 +318,7 @@ $('share').onclick = async () => { const p = new URLSearchParams(); const g = $(
   try { await navigator.clipboard.writeText(url); ok = true; } catch (e) { try { const a = document.createElement('textarea'); a.value = url; document.body.append(a); a.select(); ok = document.execCommand('copy'); a.remove(); } catch (x) {} }
   $('shareMsg').textContent = ok ? '已複製。傳給自己（例如 LINE Keep），在手機點開一次就設定好了。連結含金鑰，不要給別人。' : '複製失敗，請再按一次。'; };
 $('wipe').onclick = () => { if ($('wipe').dataset.sure !== '1') { $('wipe').dataset.sure = '1'; $('wipe').textContent = '再按一次確定清除'; setTimeout(() => { $('wipe').dataset.sure = ''; $('wipe').textContent = '清除動畫記錄'; }, 3000); return; }
-  hist = []; at = -1; LS.del('pk_hist'); try { player && player.destroy(); } catch (e) {} if (layer) layer.remove(); layer = null; player = null; line(''); nav(); $('wipe').dataset.sure = ''; $('wipe').textContent = '清除動畫記錄'; $('ver').textContent = '口袋家教 ' + VER; };
+  hist = []; at = -1; LS.del('pk_hist'); try { player && player.destroy(); } catch (e) {} if (layer) layer.remove(); layer = null; player = null; nav(); $('wipe').dataset.sure = ''; $('wipe').textContent = '清除動畫記錄'; $('ver').textContent = '口袋家教 ' + VER; };
 function emptyHint() { const g = !!LS.get('ntut_key', '').trim(), c = !!ckey(); $('emptyP').textContent = g || c ? '按麥克風直接問，或按鍵盤打字' : '第一次用：先按右邊的設定填金鑰'; $('chips').style.display = c ? '' : 'none'; }
 
 /* ---------- 安裝與離線 ---------- */
@@ -320,6 +331,7 @@ window.__pkBack = () => { if ($('sheet').classList.contains('show')) { closeShee
 if (NAT && !LS.get('ntut_dbkey', '')) fetch('key.txt').then(r => r.ok ? r.text() : '').then(t => { t = t.trim(); if (/^[\w-]{20,}$/.test(t)) LS.set('ntut_dbkey', t); }).catch(() => {});
 /* ---------- 啟動 ---------- */
 emptyHint(); nav();
+requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('ready')));
 if (hist.length) show(hist.length - 1, { still: 1 });
 setTimeout(() => { try { K.warm && K.warm(); } catch (e) {} }, 2500);
 window.__pk = { draw, ask, show, get hist() { return hist; }, get at() { return at; }, get live() { return live; }, sys: sysPrompt, tools, drawSys };
