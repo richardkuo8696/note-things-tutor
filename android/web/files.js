@@ -81,9 +81,17 @@
     }
     schedule();
   };
+  /* 深色／淺色：由外殼記住（NativeMode.themeNow），這裡只在 <html> 標 data-nt-theme，顏色都在 files.css。
+     筆記寫字頁自己的深淺色跟著系統，外殼換模式時會把整個 App 一起換。 */
+  var themeNow = function () { try { if (window.NativeMode && window.NativeMode.themeNow) return window.NativeMode.themeNow() === 'light' ? 'light' : 'dark'; } catch (e) {} try { return localStorage.getItem('nt_theme') === 'light' ? 'light' : 'dark'; } catch (e) { return 'dark'; } };
+  var setTheme = function (t) { t = t === 'light' ? 'light' : 'dark'; document.documentElement.dataset.ntTheme = t; try { localStorage.setItem('nt_theme', t); } catch (e) {} };
+  window.__ntTheme = setTheme; setTheme(themeNow());
+  var pickTheme = function (t) { setTheme(t); try { window.NativeMode && window.NativeMode.theme && window.NativeMode.theme(t); } catch (e) {} };
   var pageMenu = async function () {
-    var act = await dialog({ title: '更多', options: [{ label: '新資料夾', value: 'folder' }, { label: '匯入講義（PDF 或圖片）', value: 'import' }, { label: '匯出全部備份（含講義圖片）', value: 'backup' }, { label: '匯入備份', value: 'restore' }] });
-    if (act === 'folder') await newFolder();
+    var lt = themeNow() === 'light';
+    var act = await dialog({ title: '更多', options: [{ label: lt ? '改成深色模式' : '改成淺色模式', value: 'theme' }, { label: '新資料夾', value: 'folder' }, { label: '匯入講義（PDF 或圖片）', value: 'import' }, { label: '匯出全部備份（含講義圖片）', value: 'backup' }, { label: '匯入備份', value: 'restore' }] });
+    if (act === 'theme') pickTheme(lt ? 'dark' : 'light');
+    else if (act === 'folder') await newFolder();
     else if (act === 'import') $('nfFile').click();
     else if (act === 'restore') $('nfBak').click();
     else if (act === 'backup') {

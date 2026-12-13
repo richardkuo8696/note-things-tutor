@@ -5,8 +5,10 @@ html.nt-files #ntFiles{display:flex}
 html.nt-files.nt-org div:has(> section[aria-label="AI 整理"]){visibility:visible!important}
 html.nt-files.nt-org #ntFiles{z-index:-1;pointer-events:none;opacity:.45}
 /* 外觀：純色暗灰、平面，不用玻璃和漸層。按鈕形狀、圓角、強調色和學習模式同一套（ui-polish 的 --ctl-r 12px、--accent）。 */
-#ntFiles{--bg:#1c1c1e;--pane:#242426;--ink:#f2f2f4;--mut:#9a9aa2;--line:rgba(255,255,255,.07);--fill:rgba(255,255,255,.07);--fill-h:rgba(255,255,255,.12);--accent:#58c4dd;--on-accent:#06161c;--danger:#ff6b61;--ctl-r:12px;--press:scale(.97);
+#ntFiles{--bg:#28282b;--pane:#313135;--ink:#f2f2f4;--mut:#9a9aa2;--line:rgba(255,255,255,.07);--fill:rgba(255,255,255,.07);--fill-h:rgba(255,255,255,.12);--accent:#58c4dd;--on-accent:#06161c;--danger:#ff6b61;--thumb:#56565b;--sheet:#3a3a3e;--field:#28282b;--field-line:rgba(255,255,255,.14);--toast:#48484d;--tint:rgba(88,196,221,.18);--scrim:rgba(0,0,0,.5);--ctl-r:12px;--press:scale(.97);
  display:none;position:fixed;inset:0;z-index:2147483600;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.4 'Noto Sans TC','Microsoft JhengHei','PingFang TC',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;contain:strict;overflow:hidden}
+/* 淺色模式：同一套版面，只換這組顏色（淺灰底、白面板）。 */
+html[data-nt-theme=light] #ntFiles{--bg:#ececef;--pane:#f8f8fa;--ink:#1c1c1e;--mut:#6b6b72;--line:rgba(0,0,0,.07);--fill:rgba(0,0,0,.06);--fill-h:rgba(0,0,0,.1);--accent:#0f7f9e;--on-accent:#fff;--danger:#d93a30;--thumb:#fff;--sheet:#fff;--field:#f2f2f5;--field-line:rgba(0,0,0,.14);--toast:#2c2c2e;--on-toast:#fff;--tint:rgba(15,127,158,.14);--scrim:rgba(0,0,0,.32)}
 #ntFiles header{display:flex;align-items:center;gap:10px;padding:16px 22px 14px;flex:0 0 auto}
 #nfTitle{margin:0 8px 0 6px;font:700 22px/1 inherit;letter-spacing:.04em}
 #ntFiles .nfGrow{flex:1 1 auto}
@@ -15,17 +17,17 @@ html.nt-files.nt-org #ntFiles{z-index:-1;pointer-events:none;opacity:.45}
 #ntFiles .nfBtn:active{transform:var(--press);background:var(--fill-h)}
 #ntFiles .nfBtn.pri{background:var(--accent);color:var(--on-accent);font-weight:700}
 #ntFiles .nfBtn.danger{background:var(--danger);color:#fff;font-weight:700}
-#ntFiles .nfBtn.on{background:rgba(88,196,221,.18);color:var(--accent)}
+#ntFiles .nfBtn.on{background:var(--tint);color:var(--accent)}
 #nfAI svg{color:var(--accent)}
 #ntFiles .nfSeg{position:relative;display:inline-flex;padding:3px;border-radius:var(--ctl-r);background:var(--fill)}
-#ntFiles .nfSeg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:9px;background:#48484c;transition:transform var(--t-base) var(--ez)}
+#ntFiles .nfSeg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:9px;background:var(--thumb);transition:transform var(--t-base) var(--ez)}
 #ntFiles .nfSeg.q::before{transform:translateX(100%)}
 #ntFiles .nfSeg button{position:relative;height:38px;min-width:72px;padding:0 18px;border:0;border-radius:9px;background:transparent;color:var(--mut);font:600 14px/1 inherit;letter-spacing:.04em;cursor:pointer}
 #ntFiles .nfSeg button.on{color:var(--ink)}
 #ntFiles .nfBody{flex:1 1 auto;display:flex;min-height:0;gap:14px;padding:0 22px 22px}
 #nfFolders,#ntFiles main{border-radius:16px;background:var(--pane)}
 #nfFolders{position:relative;flex:0 0 232px;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:2px}
-#nfFolders button{position:relative;z-index:1;display:flex;align-items:center;gap:11px;min-height:46px;flex:0 0 auto;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--mut);font:500 15px/1.2 inherit;text-align:left;cursor:pointer;--c:#9a9aa2}
+#nfFolders button{position:relative;z-index:1;display:flex;align-items:center;gap:11px;min-height:46px;flex:0 0 auto;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--mut);font:500 15px/1.2 inherit;text-align:left;cursor:pointer;--c:var(--mut)}
 #nfFolders button i{display:flex;color:var(--c)}
 #nfFolders button span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #nfFolders button em{font-style:normal;font-size:13px;color:var(--mut)}
@@ -38,7 +40,7 @@ html.nt-files.nt-org #ntFiles{z-index:-1;pointer-events:none;opacity:.45}
 #nfHead b{font-size:18px;font-weight:700;letter-spacing:.03em}
 #nfHead span{font-size:13px;color:var(--mut)}
 #nfList{flex:1 1 auto;overflow-y:auto;padding:0 10px 14px;overscroll-behavior:contain}
-#nfList .nfItem{--c:#9a9aa2;display:flex;align-items:center;gap:12px;min-height:56px;padding:0 6px 0 12px;border-bottom:1px solid var(--line);border-radius:10px;cursor:pointer;content-visibility:auto;contain-intrinsic-size:auto 56px}
+#nfList .nfItem{--c:var(--mut);display:flex;align-items:center;gap:12px;min-height:56px;padding:0 6px 0 12px;border-bottom:1px solid var(--line);border-radius:10px;cursor:pointer;content-visibility:auto;contain-intrinsic-size:auto 56px}
 #nfList .nfItem > i{display:flex;color:var(--c);flex:0 0 auto}
 #nfList .nfItem > b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 #nfList .nfItem > span{flex:0 0 auto;font-size:13px;color:var(--mut);white-space:nowrap}
@@ -50,13 +52,13 @@ html.nt-files.nt-org #ntFiles{z-index:-1;pointer-events:none;opacity:.45}
 #nfList .nfMini[data-restore]{background:var(--fill);color:var(--ink)}
 #nfList p{margin:40px 12px;color:var(--mut);font-size:14px;line-height:1.7}
 /* 小對話框與提示 */
-#nfDlg{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s ease}
+#nfDlg{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .2s ease}
 #nfDlg.on{opacity:1;pointer-events:auto}
-#nfDlg .nfSheet{width:min(420px,100%);max-height:100%;overflow-y:auto;padding:22px;border-radius:18px;background:#2c2c2e;transform:translateY(10px) scale(.97);transition:transform var(--t-base) var(--ez)}
+#nfDlg .nfSheet{width:min(420px,100%);max-height:100%;overflow-y:auto;padding:22px;border-radius:18px;background:var(--sheet);transform:translateY(10px) scale(.97);transition:transform var(--t-base) var(--ez)}
 #nfDlg.on .nfSheet{transform:none}
 #nfDlg h2{margin:0 0 6px;font-size:18px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #nfDlg p{margin:0 0 4px;color:var(--mut);font-size:14px;line-height:1.6}
-#nfDlg input{width:100%;height:46px;margin-top:10px;padding:0 14px;border:1px solid rgba(255,255,255,.14);border-radius:var(--ctl-r);background:#1c1c1e;color:var(--ink);font:16px inherit;outline:none}
+#nfDlg input{width:100%;height:46px;margin-top:10px;padding:0 14px;border:1px solid var(--field-line);border-radius:var(--ctl-r);background:var(--field);color:var(--ink);font:16px inherit;outline:none}
 #nfDlg input:focus{border-color:var(--accent)}
 #nfDlg .nfOpts{display:flex;flex-direction:column;gap:6px;margin-top:12px}
 #nfDlg .nfOpts button{display:flex;align-items:center;min-height:46px;padding:0 14px;border:0;border-radius:var(--ctl-r);background:var(--fill);color:var(--ink);font:500 15px/1.3 inherit;text-align:left;cursor:pointer}
@@ -64,7 +66,7 @@ html.nt-files.nt-org #ntFiles{z-index:-1;pointer-events:none;opacity:.45}
 #nfDlg .nfOpts button.on{box-shadow:inset 0 0 0 1.5px var(--accent);color:var(--accent)}
 #nfDlg .nfOpts button.danger{color:var(--danger)}
 #nfDlg .nfRow{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
-#nfToast{position:absolute;left:50%;bottom:28px;z-index:6;transform:translate(-50%,16px);padding:11px 18px;border-radius:999px;background:#3a3a3d;color:var(--ink);font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s ease,transform var(--t-base) var(--ez);white-space:nowrap}
+#nfToast{position:absolute;left:50%;bottom:28px;z-index:6;transform:translate(-50%,16px);padding:11px 18px;border-radius:999px;background:var(--toast);color:var(--on-toast,var(--ink));font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s ease,transform var(--t-base) var(--ez);white-space:nowrap}
 #nfToast.on{opacity:1;transform:translate(-50%,0)}
 @media (max-width:980px){#nfTitle{display:none}}
 @media (max-width:760px){#nfFolders{flex-basis:140px;padding:8px}#nfFolders button{gap:8px;padding:0 8px}#nfFolders button em{display:none}#nfSel{left:8px;right:8px}#ntFiles header{padding:12px;gap:6px}#ntFiles .nfBody{padding:0 12px 12px;gap:10px}#ntFiles .nfBtn{padding:0 12px}#ntFiles .nfBtn span{display:none}#ntFiles .nfBtn:not(.pri){width:44px;padding:0}#ntFiles .nfBtn.pri span{display:inline}#ntFiles .nfSeg button{min-width:56px;padding:0 12px}#nfList .nfItem > span{display:none}#nfHead{padding:14px 14px 8px}}

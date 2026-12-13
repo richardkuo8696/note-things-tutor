@@ -77,17 +77,56 @@ public class MainActivity extends Activity {
     ValueCallback<Uri[]> pending;
     PermissionRequest micReq;
 
+    /* 深色／淺色：使用者在 App 裡選（預設深色），存在偏好設定。網頁用 NativeMode.themeNow() 讀、NativeMode.theme(t) 改。
+       Android 12 以上會把整個 App 設成那個模式並重建畫面，筆記頁（跟著系統深淺色）才會一起換。 */
+    boolean createdNight;
+
+    String theme() { return "light".equals(prefs().getString("theme", "dark")) ? "light" : "dark"; }
+
+    boolean dark() { return !"light".equals(theme()); }
+
+    boolean nightNow() { return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES; }
+
+    void applyNight() {
+        if (Build.VERSION.SDK_INT < 31) return;
+        try {
+            android.app.UiModeManager um = (android.app.UiModeManager) getSystemService(UI_MODE_SERVICE);
+            if (um != null) um.setApplicationNightMode(dark() ? android.app.UiModeManager.MODE_NIGHT_YES : android.app.UiModeManager.MODE_NIGHT_NO);
+        } catch (Exception e) { }
+    }
+
+    /** 外殼邊緣（狀態列、導覽列底下）的底色與圖示深淺，跟著目前畫面。 */
+    void edges() {
+        boolean black = "tutor".equals(mode) || "split".equals(mode);
+        String edge = black ? "#000000" : dark() ? "#28282B" : "#ECECEF";
+        boolean lightBg = !black && !dark();
+        root.setBackgroundColor(Color.parseColor(edge));
+        getWindow().setStatusBarColor(Color.parseColor(edge));
+        getWindow().setNavigationBarColor(Color.parseColor(edge));
+        if (Build.VERSION.SDK_INT >= 30) {
+            android.view.WindowInsetsController wc = getWindow().getInsetsController();
+            int m = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            if (wc != null) wc.setSystemBarsAppearance(lightBg ? m : 0, m);
+        } else {
+            View d = getWindow().getDecorView();
+            int f = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            d.setSystemUiVisibility(lightBg ? d.getSystemUiVisibility() | f : d.getSystemUiVisibility() & ~f);
+        }
+    }
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        createdNight = nightNow();
+        applyNight();
         WebView.setWebContentsDebuggingEnabled(false);
         loader = new WebViewAssetLoader.Builder().addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this)).build();
         int M = FrameLayout.LayoutParams.MATCH_PARENT;
         root = new FrameLayout(this);
-        root.setBackgroundColor(Color.parseColor("#070A1C"));
+        root.setBackgroundColor(Color.parseColor(dark() ? "#28282B" : "#ECECEF"));
         row = new LinearLayout(this);
         bar = new View(this);
-        bar.setBackgroundColor(Color.parseColor("#0B1030"));
+        bar.setBackgroundColor(Color.parseColor("#1C1C1E"));
         row.addView(bar);
         root.addView(row, new FrameLayout.LayoutParams(M, M));
         handle = new Handle();
@@ -112,16 +151,12 @@ public class MainActivity extends Activity {
             return in;
         });
         root.requestApplyInsets();
-        if (Build.VERSION.SDK_INT >= 30) {
-            android.view.WindowInsetsController wc = getWindow().getInsetsController();
-            if (wc != null) wc.setSystemBarsAppearance(0, android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
-        } else {
-            View d = getWindow().getDecorView();
-            d.setSystemUiVisibility(d.getSystemUiVisibility() & ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR));
-        }
         ratio = clampRatio(prefs().getFloat("ratio", 0.5f));
         row.addOnLayoutChangeListener((v, l, t, r, bo, ol, ot, or, ob) -> placeHandle());
         show("home");
+        /* 換深淺色會重建畫面：原本在筆記就回到筆記（檔案頁），不要被丟回主畫面 */
+        if ("notes".equals(prefs().getString("resume", ""))) show("notes");
+        prefs().edit().remove("resume").apply();
     }
 
     SharedPreferences prefs() { return getSharedPreferences("notethings", MODE_PRIVATE); }
@@ -187,11 +222,7 @@ public class MainActivity extends Activity {
             if ("split".equals(mode)) { handle.setAlpha(0f); handle.animate().alpha(1f).setDuration(T_BASE).start(); }
         }
         if (h) home.requestFocus(); else (n ? notes : tutor).requestFocus();
-        /* 狀態列底下的底色跟著畫面：主畫面深藍、學習黑、筆記暗灰 */
-        String edge = h ? "#070A1C" : "notes".equals(mode) ? "#1C1C1E" : "#000000";
-        root.setBackgroundColor(Color.parseColor(edge));
-        getWindow().setStatusBarColor(Color.parseColor(edge));
-        getWindow().setNavigationBarColor(Color.parseColor(edge));
+        edges();
         if (t) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (!h) prefs().edit().putString("last", "tutor".equals(mode) ? "tutor" : "notes").apply();
@@ -252,7 +283,11 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); arrange(); }
+    public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        if (nightNow() != createdNight) { recreate(); return; } // 深淺色換了：重建畫面，網頁才會拿到新的深淺色
+        arrange();
+    }
 
     /**
      * 並排時中間的把手。觸控區寬 44dp（手指、S Pen 都好抓），蓋在兩個頁面交界上。
@@ -291,10 +326,10 @@ public class MainActivity extends Activity {
                 if (land) c.drawRect(cx - t / 2, 0, cx + t / 2, h, p); else c.drawRect(0, cy - t / 2, w, cy + t / 2, p);
             }
             float kw = dp(drag ? 22 : 18), kh = dp(drag ? 72 : 60), r = dp(11);
-            p.setColor(Color.parseColor(drag ? "#1D2A66" : "#141A3A"));
+            p.setColor(Color.parseColor(drag ? "#48484D" : "#3A3A3E"));
             if (land) c.drawRoundRect(cx - kw / 2, cy - kh / 2, cx + kw / 2, cy + kh / 2, r, r, p);
             else c.drawRoundRect(cx - kh / 2, cy - kw / 2, cx + kh / 2, cy + kw / 2, r, r, p);
-            p.setColor(Color.parseColor(drag ? "#58C4DD" : "#8E99CC"));
+            p.setColor(Color.parseColor(drag ? "#58C4DD" : "#9A9AA2"));
             float gw = dp(4), gh = dp(28), gr = dp(2);
             if (land) c.drawRoundRect(cx - gw / 2, cy - gh / 2, cx + gw / 2, cy + gh / 2, gr, gr, p);
             else c.drawRoundRect(cx - gh / 2, cy - gw / 2, cx + gh / 2, cy + gw / 2, gr, gr, p);
@@ -381,7 +416,7 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
         s.setUserAgentString(s.getUserAgentString() + " NotesApp/1 NoteThings/2");
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        web.setBackgroundColor(Color.parseColor("notes".equals(who) ? "#1C1C1E" : "#070A1C")); // 還沒畫好之前的底色，切換時不會閃白
+        web.setBackgroundColor(Color.parseColor("tutor".equals(who) ? "#000000" : dark() ? "#28282B" : "#ECECEF")); // 還沒畫好之前的底色，切換時不會閃白
         web.addJavascriptInterface(new Bridge(), "NativeDL");
         web.addJavascriptInterface(new Mode(who), "NativeMode");
         web.setWebViewClient(new WebViewClient() {
@@ -512,6 +547,22 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String current() { return mode; }
+
+        @JavascriptInterface
+        public String themeNow() { return theme(); }
+
+        @JavascriptInterface
+        public void theme(String t) {
+            runOnUiThread(() -> {
+                String v = "light".equals(t) ? "light" : "dark";
+                if (v.equals(MainActivity.this.theme())) return;
+                prefs().edit().putString("theme", v).putString("resume", "notes".equals(mode) ? "notes" : "").apply();
+                edges();
+                applyNight();
+                String js = "window.__ntTheme&&window.__ntTheme('" + v + "')";
+                for (WebView w : new WebView[]{home, notes, tutor}) if (w != null) w.evaluateJavascript(js, null);
+            });
+        }
 
         @JavascriptInterface
         public void post(String json) { if (!"home".equals(who)) runOnUiThread(() -> deliver(!"tutor".equals(who), json)); }

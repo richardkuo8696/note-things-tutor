@@ -5,35 +5,41 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Note Things</title>
 <style>
+/* 主畫面：和筆記檔案頁同一種純色灰、平面風格（沒有漸層、玻璃、星空）。顏色與圓角和 files.css 同一組；深色／淺色只換這組變數。 */
+:root{--bg:#28282b;--pane:#313135;--pane-h:#3a3a3e;--ink:#f2f2f4;--mut:#9a9aa2;--fill:rgba(255,255,255,.07);--thumb:#56565b;--learn:#58c4dd;--note:#f2a23a;--on-ic:#1c1c1e}
+:root[data-nt-theme=light]{--bg:#ececef;--pane:#f8f8fa;--pane-h:#fff;--ink:#1c1c1e;--mut:#6b6b72;--fill:rgba(0,0,0,.06);--thumb:#fff;--learn:#1493b5;--note:#e08a1e;--on-ic:#fff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#070a1c;color:#fff;font-family:'Noto Sans TC','Microsoft JhengHei','PingFang TC',system-ui,sans-serif}
-body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(22px,5vh,48px);padding:28px;
- background:radial-gradient(120% 90% at 72% 18%,#1d2a66 0%,#0b1030 46%,#05060f 100%)}
-#sky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:.9}
-.brand{display:flex;align-items:center;gap:16px;position:relative;animation:up .55s cubic-bezier(.22,1,.36,1) both}
-.brand svg{width:60px;height:60px;border-radius:17px;box-shadow:0 8px 28px rgba(0,0,0,.45)}
-.brand h1{margin:0;font-size:clamp(28px,4.2vw,40px);font-weight:700;letter-spacing:.01em}
-.brand p{margin:3px 0 0;font-size:14px;color:#aab3d9}
-.modes{display:flex;gap:clamp(16px,2.6vw,28px);width:min(920px,100%);position:relative}
-.card{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:14px;text-align:left;padding:clamp(22px,3vw,34px);border-radius:24px;border:1px solid rgba(255,255,255,.12);
- background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.035));color:#fff;font:inherit;cursor:pointer;min-height:clamp(200px,34vh,290px);
- transition:transform .3s cubic-bezier(.22,1,.36,1),border-color .16s,background .3s,opacity .3s;animation:up .55s cubic-bezier(.22,1,.36,1) both}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'Noto Sans TC','Microsoft JhengHei','PingFang TC',system-ui,sans-serif}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(24px,5vh,48px);padding:28px;transition:background .3s ease,color .3s ease}
+.brand{display:flex;align-items:center;gap:16px;animation:up .55s cubic-bezier(.22,1,.36,1) both}
+.brand svg{width:56px;height:56px;border-radius:16px}
+.brand h1{margin:0;font-size:clamp(26px,4vw,36px);font-weight:700;letter-spacing:.02em}
+.brand p{margin:4px 0 0;font-size:14px;color:var(--mut)}
+.modes{display:flex;gap:clamp(14px,2.2vw,22px);width:min(880px,100%)}
+.card{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:14px;text-align:left;padding:clamp(22px,3vw,32px);border:0;border-radius:18px;background:var(--pane);color:var(--ink);font:inherit;cursor:pointer;min-height:clamp(190px,32vh,270px);
+ transition:transform .3s cubic-bezier(.22,1,.36,1),background .16s ease,opacity .3s ease;animation:up .55s cubic-bezier(.22,1,.36,1) both}
 .card:nth-child(1){animation-delay:.06s}.card:nth-child(2){animation-delay:.12s}
-.card:active{transform:scale(.97);border-color:rgba(88,196,221,.7)}
+.card:active{transform:scale(.97);background:var(--pane-h)}
 .modes.going .card:not(.go){opacity:.35;transform:scale(.97)}
-.card.go{transform:scale(1.04);border-color:#58c4dd;background:linear-gradient(160deg,rgba(88,196,221,.22),rgba(255,255,255,.05))}
-.card .ic{width:64px;height:64px;border-radius:19px;display:flex;align-items:center;justify-content:center}
-.card.learn .ic{background:linear-gradient(135deg,#3b55e8,#8c6bff)}
-.card.note .ic{background:linear-gradient(135deg,#ffb340,#ff7a59)}
-.card h2{margin:auto 0 0;font-size:clamp(24px,3.2vw,32px);font-weight:700}
-.card p{margin:0;font-size:clamp(14px,1.5vw,16px);line-height:1.6;color:#c5cdf0}
-@keyframes up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
-@media (orientation:portrait){.modes{flex-direction:column;width:min(560px,100%)}.card{min-height:0;flex-direction:row;align-items:center;gap:18px}.card h2{margin:0}.card .tx{display:flex;flex-direction:column;gap:4px}}
-@media (prefers-reduced-motion:reduce){.brand,.card{animation:none}}
+.card.go{transform:scale(1.03);background:var(--pane-h)}
+.card .ic{width:60px;height:60px;border-radius:16px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.card.learn .ic{background:var(--learn)}
+.card.note .ic{background:var(--note)}
+.card .ic svg{stroke:var(--on-ic)}
+.card h2{margin:auto 0 0;font-size:clamp(22px,3vw,30px);font-weight:700}
+.card p{margin:0;font-size:clamp(14px,1.5vw,16px);line-height:1.6;color:var(--mut)}
+/* 深色／淺色切換：和檔案頁「筆記｜出題」同一種滑塊 */
+.seg{position:relative;display:inline-flex;padding:3px;border-radius:12px;background:var(--fill);animation:up .55s cubic-bezier(.22,1,.36,1) .18s both}
+.seg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:9px;background:var(--thumb);transition:transform .3s cubic-bezier(.22,1,.36,1)}
+:root[data-nt-theme=light] .seg::before{transform:translateX(100%)}
+.seg button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:40px;min-width:96px;padding:0 18px;border:0;border-radius:9px;background:transparent;color:var(--mut);font:600 14px/1 inherit;letter-spacing:.04em;cursor:pointer;transition:color .3s ease}
+.seg button.on{color:var(--ink)}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (orientation:portrait){.modes{flex-direction:column;width:min(560px,100%)}.card{flex:0 0 auto;min-height:0;flex-direction:row;align-items:center;gap:18px}.card h2{margin:0}.card .tx{display:flex;flex-direction:column;gap:4px}}
+@media (prefers-reduced-motion:reduce){.brand,.card,.seg{animation:none}}
 </style>
 </head>
 <body>
-<svg id="sky" aria-hidden="true"></svg>
 <div class="brand">
   <svg viewBox="18 18 72 72" aria-hidden="true"><defs><radialGradient id="g" cx=".7" cy=".35" r=".9"><stop offset="0" stop-color="#1d2a66"/><stop offset=".6" stop-color="#0b1030"/><stop offset="1" stop-color="#05060f"/></radialGradient></defs>
     <rect x="18" y="18" width="72" height="72" fill="url(#g)"/>
@@ -52,12 +58,17 @@ body{display:flex;flex-direction:column;align-items:center;justify-content:cente
     <span class="tx"><h2>筆記模式</h2><p>手寫筆記、出題練習</p></span>
   </button>
 </div>
+<div class="seg" role="group" aria-label="外觀">
+  <button type="button" data-t="dark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>深色</button>
+  <button type="button" data-t="light"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>淺色</button>
+</div>
 <script>
 (function(){
-  /* 靜態星空：只畫一次，沒有持續動畫（主畫面不耗電） */
-  var sky=document.getElementById('sky'),W=innerWidth,H=innerHeight,s='',r=function(a){return Math.random()*a};
-  for(var i=0;i<70;i++)s+='<circle cx="'+r(W).toFixed(0)+'" cy="'+r(H).toFixed(0)+'" r="'+(0.4+r(1.1)).toFixed(2)+'" fill="#fff" opacity="'+(0.25+r(0.6)).toFixed(2)+'"/>';
-  sky.setAttribute('viewBox','0 0 '+W+' '+H);sky.innerHTML=s;
+  /* 深色／淺色：外殼記住選擇（NativeMode.themeNow / theme）；這裡只換 <html> 的 data-nt-theme */
+  var themeNow=function(){try{if(window.NativeMode&&window.NativeMode.themeNow)return window.NativeMode.themeNow()==='light'?'light':'dark';}catch(e){}try{return localStorage.getItem('nt_theme')==='light'?'light':'dark';}catch(e){return 'dark';}};
+  var setTheme=function(t){t=t==='light'?'light':'dark';document.documentElement.dataset.ntTheme=t;try{localStorage.setItem('nt_theme',t);}catch(e){}document.querySelectorAll('.seg button').forEach(function(b){b.classList.toggle('on',b.dataset.t===t);});};
+  window.__ntTheme=setTheme;setTheme(themeNow());
+  document.querySelector('.seg').addEventListener('click',function(e){var b=e.target.closest('button[data-t]');if(!b)return;setTheme(b.dataset.t);try{window.NativeMode&&window.NativeMode.theme&&window.NativeMode.theme(b.dataset.t);}catch(er){}});
   var busy=false;
   document.querySelectorAll('.card').forEach(function(b){b.addEventListener('click',function(){
     if(busy)return;busy=true;b.classList.add('go');b.parentNode.classList.add('going');
@@ -65,7 +76,7 @@ body{display:flex;flex-direction:column;align-items:center;justify-content:cente
   });});
   window.__ntMode=function(){};
   /* 外殼回到主畫面時呼叫：品牌與兩張卡片重新依序浮現 */
-  window.__ntHomeEnter=function(){busy=false;document.querySelectorAll('.brand,.card').forEach(function(e){e.classList.remove('go');e.style.animation='none';void e.offsetWidth;e.style.animation='';});document.querySelector('.modes').classList.remove('going');};
+  window.__ntHomeEnter=function(){busy=false;document.querySelectorAll('.brand,.card,.seg').forEach(function(e){e.classList.remove('go');e.style.animation='none';void e.offsetWidth;e.style.animation='';});document.querySelector('.modes').classList.remove('going');};
   try{window.NativeMode&&window.NativeMode.ready&&window.NativeMode.ready('home');}catch(e){}
 })();
 </script>
