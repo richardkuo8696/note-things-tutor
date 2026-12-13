@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#05070b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>口袋家教</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<style>
+/* 口袋家教（手機版）：只有問答與動畫。直式＝舞台在上、工具列在下；橫式＝舞台在左、工具列在右。
+   顏色變數沿用主程式的名稱（--bg --ink --c-*），動畫引擎會直接讀。 */
+:root{--sans:'Noto Sans TC','PingFang TC','Microsoft JhengHei','Heiti TC',system-ui,sans-serif;
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);
+  --ez:cubic-bezier(.22,.8,.24,1)}
+body[data-theme=deep]{--bg:#05070b;--ink:#f3f5f9;--mut:#8e96a6;--line:rgba(255,255,255,.14);--surf:#12151c;--ctl:rgba(255,255,255,.07);--accent:#58C4DD;--on:#04121a;--glow:88,196,221}
+body[data-theme=paper]{--bg:#fbfbf8;--ink:#17181b;--mut:#74777e;--line:rgba(0,0,0,.16);--surf:#ffffff;--ctl:rgba(0,0,0,.05);--accent:#1f6fb2;--on:#ffffff;--glow:31,111,178}
+body[data-theme=blueprint]{--bg:#0f3a68;--ink:#ffffff;--mut:#a9c0da;--line:rgba(255,255,255,.26);--surf:#0b2f56;--ctl:rgba(255,255,255,.09);--accent:#ffd447;--on:#1a2a00;--glow:255,212,71}
+body[data-theme=soft]{--bg:#efecf7;--ink:#251f3d;--mut:#7c769b;--line:rgba(37,31,61,.14);--surf:#ffffff;--ctl:rgba(37,31,61,.06);--accent:#7a52ff;--on:#ffffff;--glow:122,82,255}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;touch-action:manipulation}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+#app{position:fixed;inset:0;display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1fr);
+  padding:var(--st) var(--sr) var(--sb) var(--sl)}
+#stage{position:relative;min-height:0;min-width:0;overflow:hidden}
+#stage .layer{position:absolute;inset:0;margin:auto;height:min(100%,125vw);opacity:0;transition:opacity .28s var(--ez)}
+#stage .layer.on{opacity:1}
+#stage::after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:18px;opacity:0;transition:opacity .5s var(--ez);
+  box-shadow:inset 0 0 34px 2px rgba(var(--glow),.42),inset 0 0 2px 1px rgba(var(--glow),.5)}
+body.ai #stage::after{opacity:1;animation:breath 2.6s ease-in-out infinite}
+@keyframes breath{50%{opacity:.5}}
+
+#empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
+#empty h1{margin:0;font-size:20px;font-weight:600;letter-spacing:.02em}
+#empty p{margin:0;color:var(--mut);font-size:14px}
+#chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:420px}
+#chips button{min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:18px;font-size:14px;color:var(--ink);background:var(--ctl)}
+#chips button:active{transform:scale(.97)}
+
+/* 舞台下面的一行：狀態（連線中、畫動畫中、錯誤）優先，其次是聽到的問題／字幕／文字回答。沒有內容時不占高度，也不會蓋到動畫 */
+#info{min-width:0;display:flex;justify-content:center;padding:0 16px;max-height:0;overflow:hidden;transition:max-height .2s var(--ez),padding .2s var(--ez)}
+#info.show{max-height:4.6em;padding:6px 16px 2px}
+#line{min-width:0;font-size:14px;line-height:1.45;color:var(--mut);text-align:center;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+#line.ans{color:var(--ink)}
+#pill{display:none;max-width:100%;min-height:30px;padding:4px 14px;border-radius:16px;background:var(--ctl);border:1px solid var(--line);font-size:13px;line-height:1.4;color:var(--ink);text-align:center;pointer-events:none}
+#info.st #pill{display:block}
+#info.st #line{display:none}
+#pill.act{pointer-events:auto;border-color:var(--accent)}
+#pill.err{border-color:#e5604f}
+
+#dock{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 12px 10px}
+.ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--mut);transition:background .15s,color .15s,transform .12s}
+.ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ib:active{transform:scale(.92);background:var(--ctl)}
+.ib[disabled]{opacity:.28;pointer-events:none}
+#mic{position:relative;width:48px;height:48px;margin:0 6px;color:var(--ink);background:var(--ctl);border:1px solid var(--line)}
+#mic::before{content:'';position:absolute;inset:-5px;border-radius:50%;border:2px solid rgba(var(--glow),.55);opacity:0;transform:scale(calc(.94 + var(--lv,0)*.3));transition:transform .09s linear,opacity .2s}
+body.live #mic{background:var(--accent);color:var(--on);border-color:transparent}
+body.live #mic::before{opacity:1}
+body.conn #mic::before{opacity:1;border-color:transparent;border-top-color:var(--accent);transform:none;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#mic .stop{display:none}
+body.live #mic .mi,body.conn #mic .mi{display:none}
+body.live #mic .stop,body.conn #mic .stop{display:block;fill:currentColor;stroke:none}
+
+/* 橫式：舞台在左、工具列直排在右 */
+@media (orientation:landscape) and (max-height:560px){
+  #app{grid-template:minmax(0,1fr) auto/minmax(0,1fr) auto}
+  #stage{grid-area:1/1}
+  #info{grid-area:2/1}
+  #stage .layer{height:100%}
+  #dock{grid-area:1/2/3/3;flex-direction:column;padding:6px 8px 6px 6px;gap:6px}
+  #mic{margin:4px 0}
+  #info.show{max-height:3.2em;padding:3px 16px 4px}
+  #line{-webkit-line-clamp:2}
+  #empty{gap:8px;padding:10px}
+  #empty h1{font-size:17px}
+}
+@media (max-height:330px){.ib{width:40px;height:40px}#mic{width:44px;height:44px;margin:2px 0}#dock{gap:3px}}
+
+/* 打字列：浮在鍵盤上方 */
+#ask{position:fixed;left:0;right:0;bottom:0;z-index:20;display:none;gap:8px;align-items:center;padding:8px calc(10px + var(--sr)) calc(8px + var(--sb)) calc(10px + var(--sl));background:var(--surf);border-top:1px solid var(--line)}
+#ask.show{display:flex}
+#ask input{flex:1;min-width:0;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--ctl);color:var(--ink);padding:0 16px;font:16px var(--sans)}
+#ask input::placeholder{color:var(--mut)}
+#ask .ib{color:var(--accent);flex:none}
+#scrim{position:fixed;inset:0;z-index:15;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s}
+#scrim.show{opacity:1;pointer-events:auto}
+
+/* 設定：直式從底部滑上來，橫式置中 */
+#sheet{position:fixed;z-index:30;left:0;right:0;bottom:0;max-height:88dvh;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--surf);border-radius:18px 18px 0 0;border:1px solid var(--line);border-bottom:0;
+  padding:8px 18px calc(18px + var(--sb));transform:translateY(102%);transition:transform .28s var(--ez);visibility:hidden}
+#sheet.show{transform:none;visibility:visible}
+#sheet h2{font-size:17px;margin:10px 0 2px;font-weight:600;display:flex;align-items:center;justify-content:space-between}
+#sheet label{display:block;margin:14px 0 6px;font-size:13px;color:var(--mut)}
+#sheet input[type=password],#sheet select{width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--ctl);color:var(--ink);padding:0 12px;font:16px var(--sans)}
+#sheet select option{color:#111;background:#fff}
+#sheet small{display:block;margin-top:6px;font-size:12px;line-height:1.5;color:var(--mut)}
+#sheet .row{display:flex;gap:8px;flex-wrap:wrap}
+.tb{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--ctl);font-size:14px}
+.tb[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.tb.pri{background:var(--accent);color:var(--on);border-color:transparent;font-weight:600}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;min-height:44px}
+.sw span{font-size:15px}
+.sw input{appearance:none;-webkit-appearance:none;width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;flex:none;margin:0;transition:background .15s}
+.sw input::after{content:'';position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s var(--ez);box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sw input:checked{background:var(--accent)}
+.sw input:checked::after{transform:translateX(18px)}
+@media (orientation:landscape) and (max-height:560px){
+  #sheet{left:50%;right:auto;bottom:auto;top:50%;width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 16px);border-radius:16px;border:1px solid var(--line);padding-bottom:16px;
+    transform:translate(-50%,-46%);opacity:0;transition:transform .22s var(--ez),opacity .18s}
+  #sheet.show{transform:translate(-50%,-50%);opacity:1}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-theme="deep">
+<main id="app">
+  <div id="stage">
+    <div id="empty">
+      <h1>問什麼都可以</h1>
+      <p id="emptyP">按麥克風直接問，或按鍵盤打字</p>
+      <div id="chips">
+        <button type="button">收手為什麼轉比較快？</button>
+        <button type="button">導數是什麼？</button>
+        <button type="button">氣泡排序怎麼排？</button>
+      </div>
+    </div>
+  </div>
+  <div id="info" aria-live="polite"><button id="pill" type="button"></button><div id="line"></div></div>
+  <nav id="dock" aria-label="工具列">
+    <button class="ib" id="prev" type="button" aria-label="上一個動畫" disabled><svg viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></svg></button>
+    <button class="ib" id="kb" type="button" aria-label="打字問"><svg viewBox="0 0 24 24"><rect x="3" y="6.5" width="18" height="11" rx="2.5"/><path d="M7 10.5h.01M10.3 10.5h.01M13.7 10.5h.01M17 10.5h.01M8.5 14h7"/></svg></button>
+    <button class="ib" id="mic" type="button" aria-label="開始語音問答"><svg class="mi" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg><svg class="stop" viewBox="0 0 24 24"><rect x="7.5" y="7.5" width="9" height="9" rx="2"/></svg></button>
+    <button class="ib" id="gear" type="button" aria-label="設定"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+    <button class="ib" id="next" type="button" aria-label="下一個動畫" disabled><svg viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></svg></button>
+  </nav>
+</main>
+
+<div id="scrim"></div>
+<form id="ask" autocomplete="off">
+  <input id="q" type="text" enterkeyhint="send" placeholder="輸入問題…" aria-label="輸入問題" maxlength="300">
+  <button class="ib" type="submit" aria-label="送出"><svg viewBox="0 0 24 24"><path d="M5 12h13M12.5 6l6 6-6 6"/></svg></button>
+</form>
+
+<section id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
+  <h2><span id="shT">設定</span><button class="tb pri" id="done" type="button">完成</button></h2>
+  <label for="gkey">Gemini API 金鑰（語音）</label>
+  <input id="gkey" type="password" autocomplete="off" placeholder="AIza…">
+  <label for="ckey">Claude API 金鑰（動畫）</label>
+  <input id="ckey" type="password" autocomplete="off" placeholder="sk-ant-…">
+  <small>金鑰只存在這台裝置的瀏覽器，只會直接送到 Google 與 Anthropic。</small>
+  <div class="row" style="margin-top:10px"><button class="tb" id="share" type="button">複製「帶到另一台裝置」的設定連結</button></div>
+  <small id="shareMsg">在已經設定好的電腦上按這顆，把連結傳給手機開一次，金鑰就會帶過去。用安裝版 App 的話，把整條連結貼進上面任一個金鑰欄再按完成。連結含金鑰，只傳給自己。</small>
+  <label>主題</label>
+  <div class="row" id="themes"></div>
+  <label for="voice">老師的聲音</label>
+  <select id="voice"><option value="">預設</option><option value="Kore">Kore（女，沉穩）</option><option value="Aoede">Aoede（女，輕快）</option><option value="Leda">Leda（女，年輕）</option><option value="Zephyr">Zephyr（女，明亮）</option><option value="Puck">Puck（男，活潑）</option><option value="Charon">Charon（男，低沉）</option><option value="Fenrir">Fenrir（男，有精神）</option><option value="Orus">Orus（男，穩重）</option></select>
+  <div class="sw"><span>顯示字幕（老師說的話）</span><input id="cap" type="checkbox" aria-label="顯示字幕"></div>
+  <div class="sw"><span>查我的課堂記錄</span><input id="kbOn" type="checkbox" aria-label="查我的課堂記錄"></div>
+  <small id="kbMsg"></small>
+  <label>用量</label>
+  <small id="usage" style="margin-top:0"></small>
+  <div class="row" style="margin-top:14px"><button class="tb" id="wipe" type="button">清除動畫記錄</button><button class="tb" id="inst" type="button" style="display:none">安裝到主畫面</button></div>
+  <small id="ver"></small>
+</section>
+
+<script src="s2t.js"></script>
+<script src="kinema.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
