@@ -4,8 +4,8 @@
  background:linear-gradient(135deg,#1d2a66,#0b1030);box-shadow:0 1px 3px rgba(11,16,48,.35);-webkit-tap-highlight-color:transparent;
  transition:transform .18s cubic-bezier(.2,.9,.25,1),box-shadow .18s}
 .ntPill:active{transform:scale(.95)}
-.ntPill svg{color:#7fd8ff}
+.ntPill svg{color:#58c4dd}
 #ntGoSplit{background:rgba(29,42,102,.1);color:#1d2a66;box-shadow:none}
 #ntGoSplit svg{color:#1d2a66}
 #ntGoSplit.on{background:linear-gradient(135deg,#1d2a66,#0b1030);color:#fff}
-#ntGoSplit.on svg{color:#7fd8ff}
+#ntGoSplit.on svg{color:#58c4dd}

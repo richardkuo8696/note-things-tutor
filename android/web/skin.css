@@ -1,0 +1,5 @@
+/* Note Things：筆記這一邊的預設外觀，對齊學習模式（ui-polish）的同一組設計變數。
+   只改變數（字型、圓角），不改版面；紙張與筆跡顏色不動。
+   強調色由筆記程式依模式設定（bundle.py 把筆記模式的藍改成和學習模式同一系的青藍，出題模式的橘色照舊）。 */
+:root{--nqR2:12px;--nqR3:18px;
+ --font:'Noto Sans TC','Microsoft JhengHei','PingFang TC','Heiti TC',system-ui,sans-serif}

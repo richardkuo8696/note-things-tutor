@@ -53,7 +53,9 @@ def build_notes():
     # 2) 紙飛機：學習那邊開著就直接送過去
     n = rep(n, 'const jb = await new Promise((r) => c2.toBlob(r, "image/jpeg", 0.8)); const mcp =',
             'if (window.__ntDirect && await window.__ntDirect(c2, i + 1)) { toast("已傳給家教批改"); return; } const jb = await new Promise((r) => c2.toBlob(r, "image/jpeg", 0.8)); const mcp =', 'notes 紙飛機')
-    tail = ('<style id="ntCss">\n' + web('notes.css') + web('files.css') + '</style>\n<script>\n' + web('rpc.js') + '\n</script>\n<script>\n' + icons(web('notes.js'))
+    # 筆記模式的強調色對齊學習模式（青藍）；出題模式的橘色不動
+    n = rep(n, 'note: ["#0a84ff", "10,132,255", "#64d2ff", "#0058c6", "#5eb0ff"]', 'note: ["#1493b5", "20,147,181", "#58c4dd", "#0b6f8c", "#7fd8ff"]', 'notes accent')
+    tail = ('<style id="ntCss">\n' + web('skin.css') + web('notes.css') + web('files.css') + '</style>\n<script>\n' + web('rpc.js') + '\n</script>\n<script>\n' + icons(web('notes.js'))
             + '\n</script>\n<script>\n' + icons(web('files.js')) + '\n</script>\n')
     n = rep(n, '</body>\n</html>', tail + '</body>\n</html>', 'notes </body>')
     return n

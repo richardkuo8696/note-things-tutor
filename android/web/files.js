@@ -59,11 +59,12 @@
     return el;
   };
 
-  var lastKey = '';
+  var lastKey = '', selY = null;
   var draw = function () {
     if (!shown) return;
     var s = st(), el = page();
     el.querySelectorAll('.nfSeg button').forEach(function (b) { b.classList.toggle('on', b.dataset.m === mode()); });
+    el.querySelector('.nfSeg').classList.toggle('q', mode() === 'quiz');
     $('nfSplit').classList.toggle('on', NT.mode() === 'split');
     if (!s || !s.ready || !s.index) { $('nfFolders').innerHTML = ''; $('nfHead').textContent = '載入中…'; $('nfList').innerHTML = ''; return; }
     var nbs = s.index.notebooks.filter(function (n) { return !n.trashedAt; });
@@ -74,7 +75,15 @@
     if (count('none') && subs.length) F.push({ id: 'none', name: '未分類', color: '' });
     $('nfFolders').innerHTML = F.map(function (f) {
       return '<button type="button" data-f="' + esc(f.id) + '" class="' + (f.id === sel ? 'on' : '') + '"><i style="' + (f.color ? 'color:' + esc(f.color) : '') + '">' + IC.folder + '</i><span>' + esc(f.name) + '</span><em>' + count(f.id) + '</em></button>';
-    }).join('');
+    }).join('') + '<div id="nfSel"></div>';
+    /* 選中資料夾的亮片：從上一個位置滑到新的位置 */
+    (function () {
+      var on = $('nfFolders').querySelector('button.on'), hl = $('nfSel'); if (!hl) return;
+      if (!on) { hl.style.opacity = 0; return; }
+      var y = on.offsetTop;
+      if (selY != null && selY !== y) { hl.style.transition = 'none'; hl.style.transform = 'translateY(' + selY + 'px)'; void hl.offsetWidth; hl.style.transition = ''; }
+      hl.style.transform = 'translateY(' + y + 'px)'; selY = y;
+    })();
     var list = nbs.filter(function (n) { return sel === 'all' ? true : sel === 'none' ? !n.subjectId : n.subjectId === sel; })
       .sort(function (a, b) { return String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')); });
     var cur = F.find(function (f) { return f.id === sel; });

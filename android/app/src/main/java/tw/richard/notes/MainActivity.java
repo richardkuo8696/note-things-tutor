@@ -256,7 +256,7 @@ public class MainActivity extends Activity {
         protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight(), cx = w / 2, cy = h / 2;
             if (drag) { // 整條亮線：放手後分隔線會在這裡
-                p.setColor(snapNow == -1 || snapNow == 3 ? Color.parseColor("#FF8FC7") : Color.parseColor("#7FD8FF"));
+                p.setColor(snapNow == -1 || snapNow == 3 ? Color.parseColor("#FF8FC7") : Color.parseColor("#58C4DD"));
                 float t = dp(snapNow >= 0 ? 4 : 3);
                 if (land) c.drawRect(cx - t / 2, 0, cx + t / 2, h, p); else c.drawRect(0, cy - t / 2, w, cy + t / 2, p);
             }
@@ -264,7 +264,7 @@ public class MainActivity extends Activity {
             p.setColor(Color.parseColor(drag ? "#1D2A66" : "#141A3A"));
             if (land) c.drawRoundRect(cx - kw / 2, cy - kh / 2, cx + kw / 2, cy + kh / 2, r, r, p);
             else c.drawRoundRect(cx - kh / 2, cy - kw / 2, cx + kh / 2, cy + kw / 2, r, r, p);
-            p.setColor(Color.parseColor(drag ? "#7FD8FF" : "#8E99CC"));
+            p.setColor(Color.parseColor(drag ? "#58C4DD" : "#8E99CC"));
             float gw = dp(4), gh = dp(28), gr = dp(2);
             if (land) c.drawRoundRect(cx - gw / 2, cy - gh / 2, cx + gw / 2, cy + gh / 2, gr, gr, p);
             else c.drawRoundRect(cx - gh / 2, cy - gw / 2, cx + gh / 2, cy + gw / 2, gr, gr, p);
@@ -351,7 +351,7 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
         s.setUserAgentString(s.getUserAgentString() + " NotesApp/1 NoteThings/2");
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        web.setBackgroundColor(Color.parseColor("notes".equals(who) ? "#F4F5F8" : "#070A1C")); // 還沒畫好之前的底色，切換時不會閃白
+        web.setBackgroundColor(Color.parseColor("#070A1C")); // 還沒畫好之前的底色，切換時不會閃白
         web.addJavascriptInterface(new Bridge(), "NativeDL");
         web.addJavascriptInterface(new Mode(who), "NativeMode");
         web.setWebViewClient(new WebViewClient() {
