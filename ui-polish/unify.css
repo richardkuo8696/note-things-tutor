@@ -4,20 +4,20 @@
    效能：這兩個主題不建 WebGL 光暈、全部不 backdrop blur、沒有大範圍陰影與呼吸動畫，
    對話中的外框只是一圈靜態細線，只用 opacity 淡入淡出（合成器處理，不重新 raster）。
    舊的十個主題原封不動，在主題選單「舊版風格」裡。 */
-body[data-theme=ntd]{--bg:#28282b;--grid:none;--ink:#f2f2f4;--mut:#9a9aa2;--glow:88,196,221;--aiglow:242,162,58;
- --font:'Noto Sans TC','Microsoft JhengHei','PingFang TC','Heiti TC',sans-serif;--pane:#313135;--line:rgba(255,255,255,.08);--sel:rgba(88,196,221,.16);--railbg:transparent;
+body[data-theme=ntd]{--bg:#28282b;--grid:none;--ink:#f2f2f4;--mut:#9a9aa2;--glow:242,242,244;--aiglow:242,162,58;
+ --font:'Noto Sans TC','Microsoft JhengHei','PingFang TC','Heiti TC',sans-serif;--pane:#313135;--line:rgba(255,255,255,.08);--sel:rgba(255,255,255,.1);--railbg:transparent;
  --c-ink:#f2f2f4;--c-blue:#58c4dd;--c-yellow:#f2c14e;--c-green:#7cc47a;--c-red:#ff6b61;--c-teal:#5cd0b3;--c-gold:#f2a23a;--c-purple:#b18cf0;--c-grey:#9a9aa2;--c-soft:rgba(255,255,255,.1);
  --tw:600;--gw:500;--trk:.02em;--gtrk:.06em;--uitrk:.03em;--ui:var(--font);
  --surf:#313135;--surf-blur:none;--surf-bd:1px solid rgba(255,255,255,.06);--surf-r:16px;--surf-sh:0 12px 32px rgba(0,0,0,.35);
  --ctl-r:12px;--ctl-bd:1px solid transparent;--ctl-bg:rgba(255,255,255,.07);--ctl-bg-h:rgba(255,255,255,.12);--pill-r:12px;--pill-sh:0 6px 18px rgba(0,0,0,.3);
- --accent:#58c4dd;--accent-ai:#f2a23a;--accent-soft:rgba(88,196,221,.18);--on-accent:#06161c;--focus:0 0 0 3px rgba(88,196,221,.35);--lift:none}
-body[data-theme=ntl]{--bg:#ececef;--grid:none;--ink:#1c1c1e;--mut:#6b6b72;--glow:15,127,158;--aiglow:224,138,30;
- --font:'Noto Sans TC','Microsoft JhengHei','PingFang TC','Heiti TC',sans-serif;--pane:#f8f8fa;--line:rgba(0,0,0,.08);--sel:rgba(15,127,158,.14);--railbg:transparent;
+ --accent:#f2f2f4;--accent-ai:#f2a23a;--accent-soft:rgba(255,255,255,.14);--on-accent:#1c1c1e;--focus:0 0 0 3px rgba(255,255,255,.25);--lift:none}
+body[data-theme=ntl]{--bg:#ececef;--grid:none;--ink:#1c1c1e;--mut:#6b6b72;--glow:28,28,30;--aiglow:224,138,30;
+ --font:'Noto Sans TC','Microsoft JhengHei','PingFang TC','Heiti TC',sans-serif;--pane:#f8f8fa;--line:rgba(0,0,0,.08);--sel:rgba(0,0,0,.08);--railbg:transparent;
  --c-ink:#1c1c1e;--c-blue:#0f7f9e;--c-yellow:#d9531c;--c-green:#2e8b3e;--c-red:#d93a30;--c-teal:#138a7a;--c-gold:#b86b12;--c-purple:#7a4fa0;--c-grey:#80838a;--c-soft:rgba(0,0,0,.08);
  --tw:600;--gw:500;--trk:.02em;--gtrk:.06em;--uitrk:.03em;--ui:var(--font);
  --surf:#f8f8fa;--surf-blur:none;--surf-bd:1px solid rgba(0,0,0,.06);--surf-r:16px;--surf-sh:0 10px 28px rgba(0,0,0,.1);
  --ctl-r:12px;--ctl-bd:1px solid transparent;--ctl-bg:rgba(0,0,0,.05);--ctl-bg-h:rgba(0,0,0,.09);--pill-r:12px;--pill-sh:0 6px 18px rgba(0,0,0,.12);
- --accent:#0f7f9e;--accent-ai:#e08a1e;--accent-soft:rgba(15,127,158,.14);--on-accent:#fff;--focus:0 0 0 3px rgba(15,127,158,.3);--lift:none}
+ --accent:#1c1c1e;--accent-ai:#e08a1e;--accent-soft:rgba(0,0,0,.08);--on-accent:#fff;--focus:0 0 0 3px rgba(0,0,0,.2);--lift:none}
 /* 效能：不模糊、不漸層、不畫背景格線 */
 body[data-theme^=nt] *,body[data-theme^=nt] *::before,body[data-theme^=nt] *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 body[data-theme^=nt] #grid{display:none}
@@ -40,7 +40,7 @@ body[data-theme^=nt] :is(#settings,#cvPanel,#clov,#cvBar) button:not(.x):not(.pr
 body[data-theme^=nt] :is(#settings,#cvPanel,#clov) button.pri{background:var(--accent)!important;color:var(--on-accent)!important;border:0!important;box-shadow:none!important}
 body[data-theme^=nt] #chips button{background:var(--ctl-bg);border:1px solid transparent;box-shadow:none}
 body[data-theme^=nt] #chips button:hover{background:var(--ctl-bg-h)}
-/* 語音鍵：實心圓、強調色；老師講話時換成橘色（和主畫面「學習」青、「筆記」橘同一組） */
+/* 語音鍵：實心圓、黑白（他 12/14 說不要青藍色）；老師講話時換成橘色 */
 body[data-theme^=nt] #vbtn{background:var(--accent)!important;border:0!important;outline:0!important;box-shadow:0 6px 16px rgba(0,0,0,.25)!important;transition:background-color var(--t-fast,.16s) ease,transform var(--t-fast,.16s) ease!important}
 body[data-theme^=nt] #vbtn::before,body[data-theme^=nt] #vbtn::after{display:none!important}
 body[data-theme^=nt] #vbtn svg{stroke:var(--on-accent)!important}
