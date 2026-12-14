@@ -7003,6 +7003,17 @@ setTimeout(()=>{try{const cv=Board&&Board.cv;if(cv&&cv.setInset&&!cv.__v15in){cv
 /* 新預設風格（ntl 淺色／ntd 深色）要乾淨：動畫的線與字不加發光、不墊柔光（深色原本會自動開 0.6 的發光，字和線旁邊會有一圈模糊漸層） */
 (()=>{try{const K=window.Kinema;if(!K||!K.resolveTheme||K.__v15flat)return;K.__v15flat=1;const r0=K.resolveTheme;
   K.resolveTheme=function(){const T=r0.apply(this,arguments);try{if(T&&(T.name==='ntl'||T.name==='ntd'))T.glow=0;}catch(e){}return T;};}catch(e){console.warn('[v15] flat',e);}})();
+/* 拿掉所有背景音樂（他 12/15 說所有模式都不要音樂與音樂選項）：不播放、側欄／抽屜的「背景鋼琴」開關與設定裡的音量都不顯示 */
+(()=>{try{if(typeof Music!=='undefined'&&Music){const off=()=>{};try{Music.duck&&Music.duck(0);}catch(e){}Music.start=off;Music.toggle=off;Music.vol=off;Music.duck=off;Music.playing=()=>false;}
+  document.querySelectorAll('audio').forEach(a=>{try{if(/music\//.test(a.currentSrc||a.src||'')){a.pause();a.removeAttribute('src');}}catch(e){}});
+  const st=document.createElement('style');st.textContent='button[aria-label="背景鋼琴"],label[for=mvol],#mvol,#mvol+small{display:none!important}';document.head.appendChild(st);}catch(e){console.warn('[v15] nomusic',e);}})();
+/* 手機輕微震動回饋（他 12/15：手機適當部分加一點點震動）：底部按鈕、抽屜、面板按鈕輕點一下；開關、確認類稍明顯一點。
+   App 裡走原生 performHapticFeedback（跟系統觸感設定、很輕），網頁版用 navigator.vibrate。電腦／平板不震。 */
+V15.hap=k=>{try{if(!V15.mob)return;const N=window.NativePocket;if(N&&N.haptic){N.haptic(k||'tap');return;}if(navigator.vibrate)navigator.vibrate(k==='on'?[10,40,10]:k==='done'?14:8);}catch(e){}};
+document.addEventListener('click',e=>{try{if(!V15.mob)return;const b=e.target.closest&&e.target.closest('button,[role=button],select');if(!b||b.id==='vbtn')return;
+  if(b.closest('#qTog'))return V15.hap('on');
+  if(b.id==='ssave'||b.closest('#v15fine')&&/pri|ok|yes/.test(b.className+' '+(b.dataset.a||'')))return V15.hap('done');
+  if(b.closest('#v15bar,#rail,#qPanel,#qMini,#v15sheet,#v15kb,#cvPanel,#settings,#v15fine,#qOpts,.pop,#themes'))V15.hap('tap');}catch(e2){}},true);
 window.__v15bs=V15.bs;
 window.__v15box=(W,H)=>V15.mob?{w:Math.round(W-2),h:Math.round(H-2)}:null;
 V15.zoom=()=>{if(!V15.mob)return 1;const b=V15.bs();return b&&b.land?1.15:1.3;};window.__v15zoom=V15.zoom;
