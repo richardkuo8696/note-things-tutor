@@ -35,7 +35,7 @@ import android.widget.FrameLayout;
 
 import androidx.webkit.WebViewAssetLoader;
 
-/** Note Things 助理測試版（agent.html）的 Android 外殼，從 1.5 測試版外殼複製，多了 window.NativeAgent（提醒、通知、桌面小工具、鬧鐘、行事曆、分享）。
+/** Note Things 助理（正式版 index.html）的 Android 外殼，從 1.5 測試版外殼複製，多了 window.NativeAgent（提醒、通知、桌面小工具、鬧鐘、行事曆、分享）。
  *  原本的說明：Note Things 1.5 測試版的 Android 外殼：網頁（repo 的 v15.html）包在 App 裡離線載入，只有 AI 連線需要網路。直式橫式都可以。 */
 public class MainActivity extends Activity {
     static final String HOME = "https://appassets.androidplatform.net/assets/index.html";

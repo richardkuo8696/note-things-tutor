@@ -83,7 +83,7 @@ V15.zoom=()=>{if(!V15.mob)return 1;const b=V15.bs();return b&&b.land?1.15:1.3;};
 V15.box=()=>{const b=V15.bs();if(b){const z=V15.zoom();return {w:Math.round((b.W-2)/z),h:Math.round((b.H-2)/z)};}return {w:Math.max(320,innerWidth-170-40),h:Math.max(300,innerHeight-234-24)};};
 V15.shapeNote=()=>{if(!V15.mob)return '';const b=V15.box();return b.h>b.w*1.15?'\n\n畫面是直式手機螢幕（寬 '+b.w+'、高 '+b.h+'）：世界座標要窄而高（x 範圍 6 以內，y 範圍不小於 x），主角要大、至少佔畫面寬度的三分之一，不要把東西放在長長的地面或軸的一角；說明文字與算式用 in:"side" 放（會自動排在圖下方），不要釘在物體旁邊；每個物體只標一次名字；東西由上往下排，一列最多並排兩樣；演員最多 6 個；每段文字 18 字內；算式一條最多兩個等號、約 20 字，長的拆兩條上下排；標籤放在不會碰到曲線與其他字的位置。':'\n\n畫面是橫式手機螢幕（寬 '+b.w+'、高 '+b.h+'）：比電腦小，左邊放圖、右邊放文字與算式；演員最多 6 個；每段文字 18 字內；算式一條約 20 字。';};
 /* 上傳的照片：記住最後一張，畫圖時一起給模型看 */
-try{const f0=feed;feed=function(items){try{(items||[]).forEach(it=>{if(it&&it.v)V15.lastImg={data:it.v,t:Date.now()};});}catch(e){}return f0.apply(this,arguments);};}catch(e){console.warn('[v15] feed',e);}
+try{const f0=feed;feed=function(items){try{(items||[]).forEach(it=>{if(it&&it.v)V15.lastImg={data:it.v,t:Date.now()};});}catch(e){}if(window.__agImg&&__agImg(items))return;return f0.apply(this,arguments);};}catch(e){console.warn('[v15] feed',e);}
 
 /* 1. 舊引擎會自己送訊息給老師的地方全部關掉（1.5.0 沒有這些） */
 try{Jobs.tell=function(){};Jobs.raw=function(){};}catch(e){}
@@ -294,6 +294,8 @@ V15.reqSim=(a,b)=>{a=String(a||'').replace(/\s/g,'');b=String(b||'').replace(/\s
 /* 第 3 輪：上傳的照片原本 10 分鐘內每張圖都附給畫圖模型 → 換主題後還一直畫照片裡的題目。改成上傳後 90 秒內、或要求裡講到題目／照片（5 分鐘內）才附；換科目就不再附 */
 V15.imgFor=req=>{const L=V15.lastImg;if(!L||!V15.beta)return L&&Date.now()-L.t<600000?L.data:'';const dt=Date.now()-L.t;return (dt<90000||(dt<300000&&/題|照片|圖片|上傳|作業|講義|考卷|這張|課本/.test(String(req||''))))?L.data:'';};
 V15.MODRE=/(改成|換成|改為|改一下|改掉|改個|改顏色|顏色|紅色|藍色|綠色|橘色|黃色|紫色|粗一點|大一點|小一點|加上|加入|加一|加個|再加|再畫|補上|補一|標上|標出|標一下|標示|拿掉|去掉|刪掉|移到|移開|放大|縮小|讓它動|讓.{1,6}動|動起來|修正|修改|改圖|這張圖|那張圖|剛剛那張|剛才那張|還是.{0,6}色|沒有變|沒變|沒改|沒有改)/;
+/* 無語音模式的文字老師（agent.js）不連 Live，直接叫同一個畫圖流程 */
+window.__v15draw=(req,edit)=>draw15({req:String(req||''),edit:!!edit});
 async function draw15(job){const id=++V15.n;noSync();V15.busy++;try{GT.status('畫圖中…');}catch(e){}const t0=Date.now();
   let base=job.edit?lastKin():null;
   /* 第 2 輪：老師常把「講新內容／批改」也當成改圖（edit），結果畫面一直是舊圖、越改越亂。
@@ -373,6 +375,8 @@ connect=function(){
   /* 測試版：擋掉「沒人問卻整段重講」。老師講完一段後，背景工具的回覆常讓模型再生出一輪，約三分之一是把剛才那段逐字重講（第 1 輪實測）。
      規則：上一段講完後他沒開口、程式也沒送字，就自己開始的新一輪 → 先把聲音收著，等逐字稿出來前幾個字；
      跟上一段開頭一樣就整輪丟掉，不一樣就馬上播（最多等 1.2 秒）。v15_rep_off=1 關掉 */
+  /* 日常助理（agent/agent.js）：助理把結果交給老師用說的轉述（只在這條連線開著、已就緒時） */
+  window.__agentSay=t=>{if(ws===my&&live&&my.readyState===1){try{my.send(JSON.stringify({realtimeInput:{text:t}}));return true;}catch(e){}}return false;};
   const RG={prev:'',hist:[],prompted:true,hold:null,on:V15.beta&&LSG('v15_rep_off')!=='1'};V15.rg=RG;
   /* 第 2 輪：重講不一定從同一個字開始（「沒問題，我直接重畫…」→「對不起，我馬上…」），改成和前三段比對兩字詞重疊 */
   const big2=t=>{const o=new Set();for(let i=0;i+1<t.length;i++)o.add(t.slice(i,i+2));return o;};
@@ -383,7 +387,7 @@ connect=function(){
   const nrm=t=>String(t||'').replace(/[\s，。、！？,.!?「」『』：:；;（）()$]/g,'');
   const rgRelease=()=>{const h=RG.hold;if(!h||h.done)return;h.done=true;clearTimeout(h.t);h.q.forEach(([d,r])=>play(d,r));h.q=[];};
   ws.onopen=()=>{const gc={responseModalities:['AUDIO']};const v=store.get('voice','');if(v)gc.speechConfig={voiceConfig:{prebuiltVoiceConfig:{voiceName:v}}};
-    const gmUsed=GM();const setup={model:'models/'+gmUsed,generationConfig:gc,systemInstruction:{parts:[{text:sys15()+(window.__quiet&&__quiet.on?__quiet.sys():'')}]},tools:[{functionDeclarations:tools15()}],inputAudioTranscription:{},outputAudioTranscription:{},
+    const gmUsed=GM();const setup={model:'models/'+gmUsed,generationConfig:gc,systemInstruction:{parts:[{text:sys15()+(window.__quiet&&__quiet.on?__quiet.sys():'')+(window.__agent?__agent.sys():'')}]},tools:[{functionDeclarations:tools15().concat(window.__agent?__agent.tools():[])}],inputAudioTranscription:{},outputAudioTranscription:{},
       contextWindowCompression:LSG('v15_cwc_off')?{slidingWindow:{}}:{triggerTokens:'8000',slidingWindow:{targetTokens:'4000'}},sessionResumption:handle?{handle}:{}};
     if(!noVad)setup.realtimeInputConfig={automaticActivityDetection:{prefixPaddingMs:300,silenceDurationMs:+store.get('wait','1100'),startOfSpeechSensitivity:LSG('v15_vadhi')?'START_SENSITIVITY_HIGH':'START_SENSITIVITY_LOW',endOfSpeechSensitivity:'END_SENSITIVITY_LOW'}};
     my.gm=gmUsed;V15.setup=setup;ws.send(JSON.stringify({setup}));};
@@ -396,6 +400,7 @@ connect=function(){
     if(m.usageMetadata){try{Usage.add(m.usageMetadata);}catch(e){}}
     if(m.goAway){reconnect();return;}
     if(m.toolCall&&m.toolCall.functionCalls){V15.toolT=Date.now();Player.end();const fcs=m.toolCall.functionCalls.slice().sort((x,y)=>(y.name==='topic')-(x.name==='topic'));const resp=await Promise.all(fcs.map(async fc=>{const a=fc.args||{};try{Ev.add('工具',fc.name);}catch(e){}
+        if(window.__agent&&__agent.has(fc.name))return __agent.call(fc,a);
         if(fc.name==='push_question'){let x=a;try{x=S2T.deep(a);}catch(e){}
           /* 第 6 輪：沒人要練習，老師被催之後自己出題、6 秒後又自己講答案 → 只在他最近 3 分鐘說過要練習／出題時才出 */
           if(V15.beta&&LSG('v15_qgate')!=='0'){const u=V15.stu||{};if(!(Date.now()-(u.t||0)<180000&&/練習|出題|考我|考考|問我一題|題目|測驗|小考|來一題|出一題|試一題|做一題|quiz/i.test(u.x||''))&&!(Date.now()-(V15.askPracT||0)<180000)){log('程式','擋掉出題：學生沒有要練習');return {id:fc.id,name:fc.name,response:{result:'not_sent',note:'題目沒有出：平板和畫面上都沒有這題。不要提到這題，也不要叫他做，接著教。'}};}}try{if(V15.cont){V15.cont.asked=true;V15.cont.arm=0;V15.cont.task=Date.now();}}catch(e){}

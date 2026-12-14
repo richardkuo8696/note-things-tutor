@@ -3,7 +3,7 @@ name: Note Things 助理測試版 APK（只做編譯檢查）
 on:
   push:
     branches: ["claude/project-thread-rkj81e"]
-    paths: ["android-agent/**", "agent.html", ".github/workflows/agent-apk.yml"]
+    paths: ["android-agent/**", "index.html", "agent/**", ".github/workflows/agent-apk.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,7 +20,7 @@ jobs:
         run: |
           A=android-agent/app/src/main/assets
           mkdir -p $A/vendor
-          cp agent.html $A/index.html
+          cp index.html $A/index.html
           cp manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png $A/
           cp vendor/three.min.js $A/vendor/
       - name: Build

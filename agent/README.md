@@ -1,9 +1,9 @@
-# Note Things 助理測試版（agent.html）
+# Note Things 日常助理＋無語音模式（正式版）
 
-手機版「老師＋生活助理代理人」的獨立測試版。主線 `index.html` 與 `v15.html` 都不動。
+手機版「老師＋生活助理代理人」。12/15 起直接放正式版（index.html），測試版 v15.html 也帶。
 
-- 產生：`python3 v15/build.py && python3 agent/build.py` → `agent.html`
-- 網頁：https://richardkuo8696.github.io/note-things-tutor/agent.html（合併後）
+- 產生：`python3 v15/build.py`（會呼叫 `agent/build.py` 的 `apply()`，正式版 index.html 與測試版 v15.html 都帶助理），之後 `python3 v5/build.py`
+- 無語音模式（原安靜模式）不連 Live：打字或點選交給文字模型（agent.js 的 Text，簡單 Haiku、難的或有照片 Sonnet），要畫就叫 engine.js 的 `window.__v15draw`。
 - App 外殼：`android-agent/`（套件 `tw.richard.v15agent`，可與 1.5 測試版並存）。`.github/workflows/agent-apk.yml` 只做編譯檢查，不發佈 Release。
 
 ## 怎麼運作

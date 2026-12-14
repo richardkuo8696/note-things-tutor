@@ -269,7 +269,7 @@ const V={el:null,t:null,
 /* ---------------- 4. 說出來：有開語音就交給老師說；沒有就用手機內建語音 ---------------- */
 /* 無語音模式（原本的安靜模式）：不出聲，結果用動畫＋文字 */
 const NV=()=>!!(window.__quiet&&__quiet.on);window.__agMute=NV;
-setInterval(()=>{const nv=NV();document.body.classList.toggle('agnv',nv);let h=0;if(nv){const q=document.getElementById('qPanel');if(q&&!q.classList.contains('moved')){const c=getComputedStyle(q);if(c.display!=='none'&&c.visibility!=='hidden'){const r=q.getBoundingClientRect();if(r.height>4)h=Math.round(r.height+8);}}}
+setInterval(()=>{const nv=NV();if(nv&&!A._nv){try{const L=window.__qlive?__qlive():{};if(L.want&&window.__qstop)__qstop();}catch(e){}}A._nv=nv;document.body.classList.toggle('agnv',nv);let h=0;if(nv){const q=document.getElementById('qPanel');if(q&&!q.classList.contains('moved')){const c=getComputedStyle(q);if(c.display!=='none'&&c.visibility!=='hidden'){const r=q.getBoundingClientRect();if(r.height>4)h=Math.round(r.height+8);}}}
   if(h!==A._qp){A._qp=h;document.body.style.setProperty('--agqp',h+'px');}},400);
 const Voice={
   teacher(text){try{return !!(window.__agentSay&&window.__agentSay(text));}catch(e){return false;}},
@@ -437,4 +437,48 @@ window.__agentNativeDone=ids=>{String(ids||'').split(',').filter(Boolean).forEac
 /* 開始 */
 setTimeout(()=>Widget.push(),600);
 A.Focus=Focus;A.V=V;A.DB=DB;A.Mem=Mem;A.Sched=Sched;A.Home=Home;A.Widget=Widget;A.run=runAgent;A.Tools=Tools;A.Confirm=Confirm;A.Voice=Voice;
+
+/* ===== 無語音模式的文字老師（12/15 Richard：無語音就不用語音、不連 Live） =====
+   打字或點選 → 文字模型（簡單的用 Haiku；難的、有照片的用 Sonnet）回一小段文字（回答列上方的泡泡），
+   要畫就呼叫 show（和語音老師同一條 Haiku 畫圖流程），生活瑣事交給助理。講完照樣由安靜模式產生可以點的回應。 */
+const TSYS=()=>'你是學生的一對一家教老師，同時也是他的生活助理。他現在開著「無語音模式」：不出聲，你的回覆會用文字顯示在畫面下方，動畫顯示在上方畫板。\n'
+ +'1. 回覆要短：一次 1～4 句、120 字以內，口語、繁體中文（台灣用語）。不要 Markdown 符號，不要 LaTeX；式子寫成一般文字（例如 x² + 3x），複雜的式子交給動畫。\n'
+ +'2. 要講概念、過程、圖形、推導、步驟時，先呼叫 show 在畫板上演一段動畫（request 寫具體：主題、畫面上的東西、依序發生的步驟、要標出的數值，60～150 字），文字只講重點並配合動畫。學生要改目前這張圖時 edit 設 true。不要說「畫好了」或報幕。\n'
+ +'3. 一次只教一小段，新名詞先定義；講完一段才問一個確認的小問題，然後停下等他。他答錯就換個方法再講。\n'
+ +'4. 他要記事、提醒、鬧鐘、行事曆、讀書計畫、旅遊、記帳、上網查、寄信草稿等生活瑣事 → 呼叫 assistant（task 寫完整需求，含時間地點），之後只用一句話回應，不要重複助理會顯示的內容。\n'
+ +'5. 不提到任何 AI 模型名稱。\n'+(()=>{try{return window.__quiet&&__quiet.sys?__quiet.sys():'';}catch(e){return '';}})();
+const TTOOLS=[{name:'show',description:'在學生的畫板上播放一段教學動畫或圖解。立刻回傳，動畫會自己出現。',input_schema:{type:'object',properties:{request:{type:'string',description:'要演什麼，具體寫出主題、畫面上的東西、依序的步驟、要標的數值或式子。60～150 字。'},edit:{type:'boolean',description:'要在目前這張動畫上增加或修改時設 true。'}},required:['request']}},
+ {name:'assistant',description:'交給生活助理處理日常瑣事（提醒、鬧鐘、行事曆、待辦、讀書計畫、旅遊、記帳、查資料、寄信草稿、字卡、記住他的資訊）。助理會自己用動畫顯示結果。',input_schema:{type:'object',properties:{task:{type:'string',description:'完整需求，含時間、地點、對象等細節。'}},required:['task']}}];
+const Text={hist:[],gen:0,img:null,
+  box(){let b=document.getElementById('agTx');const q=document.getElementById('qPanel');if(!b&&q){b=document.createElement('div');b.id='agTx';b.setAttribute('aria-live','polite');const h=document.getElementById('qHead');h&&h.nextSibling?q.insertBefore(b,h.nextSibling):q.prepend(b);}return b;},
+  put(t,wait){const b=Text.box();if(!b)return;b.classList.toggle('wait',!!wait);b.textContent=t;b.scrollTop=0;},
+  async send(t){t=String(t||'').trim();if(!t)return;const my=++Text.gen;
+    if(!ckey()){Text.put('還沒設定 Claude 金鑰，請到設定填好。');return;}
+    const img=Text.img&&Date.now()-Text.img.t<600000?Text.img.data:'';Text.img=null;
+    const uc=img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:t}]:t;
+    const msgs=Text.hist.slice(-12).concat([{role:'user',content:uc}]);Text.put('…',true);document.body.classList.add('agthink');
+    const m=MODEL(t,img);let say='';
+    try{for(let r=0;r<4;r++){const j=await api({model:m,max_tokens:900,output_config:{effort:'low'},system:[{type:'text',text:TSYS()+'\n'+ctx(),cache_control:{type:'ephemeral'}}],tools:TTOOLS,messages:msgs});
+        addUsage(m,j.usage);if(my!==Text.gen)return;
+        const tx=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('').trim();if(tx){say+=(say?'\n':'')+tx;Text.put(say);}
+        const uses=(j.content||[]).filter(b=>b.type==='tool_use');if(!uses.length||j.stop_reason!=='tool_use')break;
+        msgs.push({role:'assistant',content:j.content});const res=[];
+        for(const u of uses){let out='ok';const a=u.input||{};
+          if(u.name==='show'){try{window.__v15draw&&__v15draw(a.request,a.edit===true);out='ok：動畫正在畫板上出現，文字只講重點。';}catch(e){out='error：'+e.message;}}
+          else if(u.name==='assistant'){A.ask(String(a.task||t),{quiet:false}).catch(()=>{});out='ok：助理正在處理，結果會用動畫顯示。用一句話回應就好。';}
+          else out='error：沒有這個工具';
+          res.push({type:'tool_result',tool_use_id:u.id,content:out});}
+        msgs.push({role:'user',content:res});}
+    }catch(e){if(my===Text.gen)Text.put('連線出了點問題（'+String(e.message||e).slice(0,60)+'），再送一次試試。');document.body.classList.remove('agthink');return;}
+    document.body.classList.remove('agthink');if(my!==Text.gen)return;
+    if(!say)say='好。';Text.put(say);
+    Text.hist.push({role:'user',content:img?'（附了一張照片）'+t:t},{role:'assistant',content:say});if(Text.hist.length>16)Text.hist.splice(0,Text.hist.length-16);
+    try{window.__quiet&&__quiet.turn(say,t,{turnComplete:true});}catch(e){}}
+};
+A.Text=Text;
+/* 打字／點選：無語音模式走文字老師，其餘照舊交給語音老師 */
+(function hook(k){const o=window.__qsend;if(typeof o!=='function'){if(k<40)setTimeout(()=>hook(k+1),250);return;}
+  window.__qsend=function(t){if(NV()){try{Text.send(t);}catch(e){console.warn('[agent] text',e);}return;}return o.apply(this,arguments);};})(0);
+/* 上傳照片：無語音模式不連 Live，先留著給下一句話用 */
+window.__agImg=items=>{if(!NV())return false;try{(items||[]).forEach(it=>{if(it&&it.v)Text.img={data:it.v,t:Date.now()};});}catch(e){}Text.put('收到照片了，想問它什麼？');return true;};
 })();

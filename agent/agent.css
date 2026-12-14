@@ -3,7 +3,7 @@
 /* ---------- 動畫卡的位置：手機在上方狀態列與下方按鈕列之間，不蓋任何東西 ---------- */
 #agv{position:fixed;left:12px;right:12px;top:calc(var(--v15st,0px) + 64px);bottom:calc(var(--v15sb,0px) + 96px);z-index:29;display:flex;align-items:center;justify-content:center;pointer-events:none}
 body:not(.v15m) #agv{left:auto;right:28px;top:76px;bottom:120px;width:420px}
-body.v15m.v15land #agv{left:calc(var(--v15sl,0px) + 16px);right:calc(var(--v15sr,0px) + 100px);top:calc(var(--v15st,0px) + 12px);bottom:calc(var(--v15sb,0px) + 12px)}
+body.v15m.v15land #agv{left:calc(var(--v15sl,0px) + 16px);right:calc(var(--v15sr,0px) + 100px);top:calc(var(--v15st,0px) + 56px);bottom:calc(var(--v15sb,0px) + 12px)}
 body.v15m.agnv #agv{bottom:calc(var(--v15sb,0px) + 96px + var(--agqp,0px))}
 body.v15m.v15land.agnv #agv{bottom:calc(var(--v15sb,0px) + 12px + var(--agqp,0px))}
 .agc{pointer-events:auto;position:relative;box-sizing:border-box;width:min(100%,440px);max-height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;padding:20px 20px 18px;border-radius:24px;background:var(--pane,#fff);color:var(--ink,#111);border:1px solid var(--line,rgba(0,0,0,.08));
@@ -231,3 +231,6 @@ body.v15m.v15land #agToday{margin-top:8px}
 .agfo .pg{stroke:var(--accent,#111);stroke-dasharray:1;stroke-dashoffset:0;transition:stroke-dashoffset 1s linear}
 .agfo b{position:absolute;inset:0;display:grid;place-items:center;font-size:36px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .t-focus.paused .agfo b{opacity:.45}
+/* 無語音模式的文字老師：回答列上方一段文字（等待時三個點） */
+#agTx.wait{color:var(--mut,#777);letter-spacing:.2em;animation:agPulse 1.2s ease-in-out infinite}
+@keyframes agPulse{50%{opacity:.35}}

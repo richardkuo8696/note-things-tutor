@@ -1,23 +1,15 @@
 #!/usr/bin/env python3
-"""Note Things 助理測試版：從 v15.html（1.5 引擎測試版）產生 agent.html，主線 index.html 與 v15.html 都不動。
+"""日常助理＋無語音模式：由 v15/build.py 呼叫 apply()，正式版 index.html 與 v15.html 都會帶上（12/15 Richard：這些都是正式版）。
 
-用法（在 repo 根目錄）：python3 v15/build.py && python3 agent/build.py
-v15.html 更新後重跑一次，助理測試版就會跟上。
-
-加的東西：
-1. 老師多兩個背景工具 assistant／confirm（agent.js 的 __agent.tools），系統提示多一段助理說明。
-2. 老師的工具呼叫若是 assistant／confirm，交給 agent.js 處理。
-3. window.__agentSay：助理把結果交給老師用說的轉述（老師在線上時）。
-4. 無語音模式（原本的安靜模式改名）：老師的聲音不播放，改成畫面上的文字；助理結果也只用動畫＋文字。
-5. 畫面上不顯示模型名稱；不用 Opus（一律降成 Sonnet）。
-6. 手機介面：狀態膠囊不再被左上角開關蓋住、切換加動畫（agent.css）。
+engine.js 本身已有助理的掛鉤（老師提示詞與工具、assistant／confirm 工具呼叫、__agentSay、__v15draw），這裡只做主程式（classic）裡的替換：
+1. 無語音模式（原本的安靜模式改名）：不連 Live、不出聲；老師改由文字模型回覆（agent.js 的 Text），動畫照舊。
+2. 畫面上不顯示模型名稱；不用 Opus。
+3. 不要任何音樂與音樂選項。
+4. 放入 agent.css 與 agent.js。
 """
-import pathlib, re, sys
+import pathlib, sys
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
 HERE = pathlib.Path(__file__).resolve().parent
-SRC = ROOT / 'v15.html'
-OUT = ROOT / 'agent.html'
 
 
 def sub1(s, old, new, label):
@@ -27,25 +19,12 @@ def sub1(s, old, new, label):
     return s.replace(old, new)
 
 
-def main():
-    s = SRC.read_text(encoding='utf-8')
+def apply(s):
     js = (HERE / 'agent.js').read_text(encoding='utf-8')
     css = (HERE / 'agent.css').read_text(encoding='utf-8')
     for name, t in (('agent.js', js), ('agent.css', css)):
         if '</script' in t or '</style' in t:
             sys.exit(f'[agent] {name} 不可含 </script 或 </style')
-    # 1. 老師的提示詞與工具（1.5 引擎的 connect）
-    s = sub1(s, "systemInstruction:{parts:[{text:sys15()+(window.__quiet&&__quiet.on?__quiet.sys():'')}]},tools:[{functionDeclarations:tools15()}]",
-             "systemInstruction:{parts:[{text:sys15()+(window.__quiet&&__quiet.on?__quiet.sys():'')+(window.__agent?__agent.sys():'')}]},tools:[{functionDeclarations:tools15().concat(window.__agent?__agent.tools():[])}]",
-             '老師提示詞與工具')
-    # 2. 工具呼叫
-    s = sub1(s, "if(fc.name==='push_question'){let x=a;try{x=S2T.deep(a);}catch(e){}\n          /* 測試版",
-             "if(window.__agent&&__agent.has(fc.name))return __agent.call(fc,a);\n        if(fc.name==='push_question'){let x=a;try{x=S2T.deep(a);}catch(e){}\n          /* 測試版",
-             '助理工具呼叫')
-    # 3. 讓助理能請老師說話（只在這條連線開著、已就緒時）
-    s = sub1(s, "const RG={prev:'',prompted:true,hold:null,",
-             "window.__agentSay=t=>{if(ws===my&&live&&my.readyState===1){try{my.send(JSON.stringify({realtimeInput:{text:t}}));return true;}catch(e){}}return false;};\n  const RG={prev:'',prompted:true,hold:null,",
-             '助理請老師說話')
     # 4. 無語音模式：不播放老師的聲音（逐字稿照樣會到，顯示成文字）
     s = sub1(s, "function play(b64s,rate){if(!pctx)return;",
              "function play(b64s,rate){if(window.__agMute&&window.__agMute())return;if(!pctx)return;", '無語音不播放')
@@ -63,11 +42,6 @@ def main():
     s = sub1(s, "mu.onclick=e=>{e.stopPropagation();Music.toggle();};r.append(mu);", "void mu;", '左欄音樂鍵')
     s = sub1(s, '<label for="mvol">背景鋼琴音量</label><select id="mvol">', '<select id="mvol" hidden aria-hidden="true">', '設定音量')
     s = sub1(s, '<small>鋼琴曲已內建在 App 裡（5 首平穩鋼琴），打開後第一次點畫面就小聲循環播放；老師說話時會自動更小聲。左邊欄的音符可以開關。</small>', '', '設定音樂說明')
-    # 標題與版本字樣
-    s = sub1(s, '<title>Note Things・測試版 1.5</title>', '<title>Note Things・助理測試版</title>', 'title')
-    s, n = re.subn(r'(<small id="buildV"[^>]*>)測試版・1\.5 引擎・', r'\1助理測試版・', s, count=1)
-    if n != 1:
-        sys.exit('[agent] 找不到設定頁版本號')
     # 樣式放在 </head> 前，程式放在 </body> 前（主程式跑完之後）
     i = s.find('</head>')
     s = s[:i] + '<style id="agentCss">\n' + css + '\n</style>\n' + s[i:]
@@ -75,9 +49,5 @@ def main():
     if i < 0:
         sys.exit('[agent] 找不到 </body>')
     s = s[:i] + '<script id="agentJs">\n' + js + '\n</script>\n' + s[i:]
-    OUT.write_text(s, encoding='utf-8')
-    print(f'[agent] 已產生 {OUT.name}（{len(s):,} 字元）')
+    return s
 
-
-if __name__ == '__main__':
-    main()

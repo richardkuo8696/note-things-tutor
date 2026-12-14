@@ -59,6 +59,12 @@ def main():
     s = sub1(s, "if(typeof Claude!=='undefined'&&Claude&&Claude.tag)t=Claude.tag(t);const p=$('upPill');", "t=String(t||'').replace(/[・•]\\s*(Opus|Sonnet|Haiku)\\s*[\\d.]+/g,'').replace(/Claude\\s*/g,'');const p=$('upPill');", '膠囊不顯示模型名')
     s = sub1(s, 'Claude 正在讀整面畫布和對話，整理中…', '正在讀整面畫布和對話，整理中…', '總整理等待字')
     s = sub1(s, 'Claude 正在看你寫的…', '正在看你寫的…', '看筆記等待字')
+    # 日常助理＋無語音模式（agent/）：正式版與測試版都帶
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('agent_build', ROOT / 'agent' / 'build.py')
+    agent_build = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(agent_build)
+    s = agent_build.apply(s)
     official = s
     s = sub1(s, '<title>Note Things</title>', '<title>Note Things・測試版 1.5</title>', 'title')
     # 測試版才開的新功能（engine.js 看 window.__v15beta）：Richard 測過再拿掉這個條件搬到正式版
