@@ -761,7 +761,7 @@ body.lite #glow{animation:none!important}
 <div id="clov" class="pop" role="dialog" aria-label="Claude 整理"><header><b id="clovT"></b><small id="clovS"></small><button class="x" id="clovX" aria-label="關閉">×</button></header><div class="bd" id="clovB"></div><div class="ft" id="clovF"></div></div>
 <div id="themes" class="pop" role="menu" aria-label="主題"></div>
 <div id="settings" class="pop" role="dialog" aria-label="設定">
-  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">版本 12/14 14:07</small></h2>
+  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">版本 12/14 14:24</small></h2>
   <label for="key">Gemini API 金鑰</label><input id="key" type="password" autocomplete="off" placeholder="AIza…">
   <small>只存在這台電腦的瀏覽器，直接連 Google，不經過其他地方。</small>
   <label for="voice">老師的聲音</label><div style="display:flex;gap:8px"><select id="voice" style="flex:1"><option value="">預設</option><option value="Kore">Kore（女，沉穩）</option><option value="Aoede">Aoede（女，輕快）</option><option value="Leda">Leda（女，年輕）</option><option value="Zephyr">Zephyr（女，明亮）</option><option value="Puck">Puck（男，活潑）</option><option value="Charon">Charon（男，低沉）</option><option value="Fenrir">Fenrir（男，有精神）</option><option value="Orus">Orus（男，穩重）</option></select><button id="vtry" type="button" style="min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC',sans-serif;cursor:pointer;white-space:nowrap">試聽</button></div><small id="vmsg">選一個聲音按「試聽」，老師會用那個聲音說一句話（需要先填金鑰）。</small>
@@ -7206,16 +7206,20 @@ ${tools.map(t=>'- '+t.name+'：'+t.description+(t.parameters?'\n  參數 '+sig(t
           if(made){n++;note='\n（背景資訊，不用回應、不要重講：你剛剛口頭講的重點，程式已經自動補在畫板上。之後講新內容時自己同步畫。）';}
         }catch(e){console.warn('[auto board]',e&&e.message||e);}finally{run=false;}}};})();window.__auto=Auto;
   /* 動畫跟著老師講的話一步一步出現：只有老師叫的 scene 才會；第 1 步先演，之後每一步停住，等老師講了 STEP 個字才演下一步；老師講完一輪就全部放出來 */
-  const Sync=(()=>{let P=null,waitI=-1,base=0,lastL=0,heard=0,told=false;const STEP=18;
+  const Sync=(()=>{let P=null,waitI=-1,base=0,lastL=0,at=0,tk=0;const STEP=18,MAXW=2500;
     const len=t=>String(t||'').replace(/[\s，。、！？!?,.：:；;「」『』（）()]/g,'').length;
     const pend=()=>{if(!P||P.dead||!P.canvas||!P.canvas.isConnected)return null;return P.scene.steps.find(s=>s.cue&&!P.released.has(s.i))||null;};
     const all=()=>{try{if(!pend())return;P.scene.steps.forEach(s=>P.released.add(s.i));P.play();}catch(e){}};
+    const atCue=st=>st&&!P.playing&&Math.abs(P.t-st.t0)<=0.08;
+    const go=(st,why)=>{waitI=-1;try{P.next();Ev.add('畫面','第 '+(st.i+1)+' 步（'+why+'）');}catch(e){}};
+    /* 停在某一步前面：記下這時老師講到第幾個字、幾點開始等；老師再講 STEP 個字，或等滿 MAXW 毫秒，就放下一步 */
+    const tick=()=>{const st=pend();if(!st){clearInterval(tk);tk=0;return;}if(!atCue(st))return;if(waitI!==st.i){waitI=st.i;base=lastL;at=Date.now();return;}if(Date.now()-at>=MAXW)go(st,'時間到');};
     return {
-      got(p){try{if(window.__flow&&__flow.on&&__flow.on())return;}catch(e){}if(P&&P!==p)all();P=p;waitI=-1;heard=0;told=false;lastL=len(capM);try{p.scene.steps.forEach(s=>{if(s.i>0)s.cue=true;});}catch(e){}},
+      got(p){try{if(window.__flow&&__flow.on&&__flow.on())return;}catch(e){}if(P&&P!==p)all();P=p;waitI=-1;lastL=len(capM);try{p.scene.steps.forEach(s=>{if(s.i>0)s.cue=true;});}catch(e){}clearInterval(tk);tk=setInterval(tick,250);},
       owns(p){return !!p&&p===P;},
-      told(){told=true;heard=0;waitI=-1;return '';},
-      talk(m){const L=len(m);if(L<lastL)lastL=0;const d=L-lastL;lastL=L;if(!told)return;heard+=d;const st=pend();if(!st)return;if(P.playing||Math.abs(P.t-st.t0)>0.08)return;if(waitI!==st.i){waitI=st.i;base=L;return;}if(L-base>=STEP){base=L;waitI=-1;try{P.next();Ev.add('畫面','動畫跟著講到第 '+(st.i+1)+' 步');}catch(e){}}},
-      turn(sc){lastL=0;waitI=-1;if(told&&sc&&sc.turnComplete&&!sc.interrupted&&heard>=20)all();}
+      told(){return '';},
+      talk(m){const L=len(m);if(L<lastL){lastL=0;base=0;}lastL=L;},
+      turn(sc){lastL=0;base=0;}
     };})();window.__sync=Sync;
 
   /* ---------- flow_snip：先有畫面再講。銜接段（標題卡＋老師口頭銜接）→ 主畫面（背景畫好、銜接講完才出現）→ 一段一段演完才講；Sonnet 當大腦規劃整堂課 ---------- */
@@ -7487,7 +7491,7 @@ const Learner=(()=>{const K='ntut_learn';const get=()=>{try{return JSON.parse(lo
       if(!made){Jobs.end(job,'failed',job.err||'畫板上沒有畫出東西');Up.pill('Claude 沒畫出東西（已重試）','err');return '【失敗】圖 #'+job.id+' 沒有畫出來（已自動重試一次，畫板上沒有新內容）。老實告訴學生這張圖沒畫成功，不要說已經畫好；改用你自己的畫板工具畫。';}
       Jobs.end(job,'rendered',made);if(a._flow)try{Flow.drawn(a,p,req);}catch(e){}window.__fineDraw=false;if(ep===REDIR.n&&!fine&&!a._repair&&p.calls.some(c=>/^(svg|draw|compute)$/.test(c.tool))&&!p.calls.some(c=>c.tool==='scene'))try{window.__fineAsk&&window.__fineAsk.offer(req);}catch(e){}
       Up.pill(issues.length?'Claude 畫好了（有小問題）':'Claude 畫好了',issues.length?'err':'ok');
-      return '【已確認畫好】圖 #'+job.id+'（畫板上現在有 '+made+' 塊內容）Claude 已畫好：'+req.slice(0,60)+'（'+p.calls.map(c=>c.tool).join('、')+(fixed?'，已依自我檢查修正一次':'')+'）。'+(p.say?'圖的重點：'+p.say.replace(/[。.\s]+$/,'')+'。':'')+(issues.length?'仍有問題：'+issues.join('；').slice(0,300)+'。':'')+(soft.length?'提示：'+soft.join('；').slice(0,200)+'。':'')+'\n畫面現況（程式實際量到的，講解只能根據這個）：\n'+(window.__boardSnap?window.__boardSnap(a._repair?1100:800):'')+'\n現在看著圖講解，用 highlight／annotate 指出你在講的部分。動畫會跟著你說的話一步一步出現，照圖的重點的順序一步一步講，不用等它演完。'+(window.__sync?__sync.told():'');}
+      return '【已確認畫好】圖 #'+job.id+'（畫板上現在有 '+made+' 塊內容）Claude 已畫好：'+req.slice(0,60)+'（'+p.calls.map(c=>c.tool).join('、')+(fixed?'，已依自我檢查修正一次':'')+'）。'+(p.say?'圖的重點：'+p.say.replace(/[。.\s]+$/,'')+'。':'')+(issues.length?'仍有問題：'+issues.join('；').slice(0,300)+'。':'')+(soft.length?'提示：'+soft.join('；').slice(0,200)+'。':'')+'\n畫面現況（程式實際量到的，講解只能根據這個）：\n'+(window.__boardSnap?window.__boardSnap(a._repair?1100:800):'')+'\n現在看著圖講解，用 highlight／annotate 指出你在講的部分。畫面已經出現了，後面的步驟會每隔幾秒一步一步演出來，你看著畫面照順序講。'+(window.__sync?__sync.told():'');}
     catch(e){job.err=String(e&&e.message||e);console.warn('[draw job] #'+job.id+' error',job.err);Up.pill(e instanceof CErr?e.message:'Claude 繪圖失敗','err');return '【失敗】圖 #'+job.id+'：'+(e instanceof CErr?e.message:'Claude 繪圖失敗')+'。老實告訴學生沒畫成功，請你自己用畫板工具畫';}
     finally{if(busy===ep+1)busy=false;Jobs.end(job,ep!==REDIR.n?'cancelled':'failed',job.err);}}
 
