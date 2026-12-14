@@ -4,13 +4,23 @@
   var railBtn = function (t) { var r = document.getElementById('rail'); if (!r) return null; return [].slice.call(r.querySelectorAll('button')).find(function (b) { return (b.title || '').indexOf(t) === 0; }); };
   window.__v5Act = function (a) {
     var c = document.body.classList;
-    if (a === 'subjects') { c.toggle('v5rail'); return; }
+    var cvOpen = function () { var b = document.getElementById('cvBtn'); return b && b.getAttribute('aria-expanded') === 'true'; };
+    if (a === 'subjects') { if (!c.contains('v5rail') && cvOpen()) click('#cvBtn'); c.toggle('v5rail'); return; }
     c.remove('v5rail');
-    if (a === 'ink') c.toggle('v5ink');
+    if (a === 'ink') { c.toggle('v5ink'); inkMode(c.contains('v5ink')); }
     else if (a === 'quiet') click('#qTog');
     else if (a === 'log') click('#cvBtn');
     else if (a === 'settings') { var b = railBtn('設定'); if (b) b.click(); }
   };
+  /* 手寫工具：筆和橡皮擦是二選一（按筆就是筆、按橡皮擦就是橡皮擦，不用再按一次取消），
+     筆色不用選：淺色畫面黑筆、深色畫面白筆，跟著風格自動換 */
+  var inkBtn = function (t) { return document.querySelector('#inkBar button[data-t=' + t + ']'); };
+  var inkTool = function () { var b = document.querySelector('#inkBar button.act'); return b ? b.dataset.t : ''; };
+  function inkMode(on) { var cur = inkTool(); if (on) { if (!cur) { var p = inkBtn('pen'); if (p) p.click(); } } else if (cur) { var b = inkBtn(cur); if (b) { inkOff = true; b.click(); inkOff = false; } } }
+  var inkOff = false;
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#inkBar button'); if (!b) return; var t = b.dataset.t;
+    if (!inkOff && (t === 'pen' || t === 'eraser') && inkTool() === t) { e.stopPropagation(); e.preventDefault(); } }, true);
+  try { localStorage.removeItem('ntut_inkcol'); } catch (e) {}
   addEventListener('pointerdown', function (e) { var r = document.getElementById('rail'); if (document.body.classList.contains('v5rail') && r && !r.contains(e.target)) document.body.classList.remove('v5rail'); }, true);
 })();
 
@@ -26,3 +36,10 @@ window.__v5Pal = function (P) {
   for (var k in V) b.style.setProperty(k, V[k]);
 };
 (function () { var go = function () { try { var P = parent.__v5PalNow && parent.__v5PalNow(); if (P) window.__v5Pal(P); } catch (e) {} }; if (document.body) go(); else addEventListener('DOMContentLoaded', go); })();
+
+/* 外框告訴學習頁：左上、右上兩顆膠囊在哪裡（px，學習頁自己的座標），標題、科目欄、對話框照著排 */
+window.__v5Geo = function (g) { var r = document.documentElement.style;
+  r.setProperty('--v5top', g.top + 'px'); r.setProperty('--v5ph', g.h + 'px'); r.setProperty('--v5side', g.side + 'px');
+  r.setProperty('--v5navr', g.navR + 'px'); r.setProperty('--v5toolL', g.toolL + 'px'); r.setProperty('--v5toolB', g.toolB + 'px');
+  /* 學習變手機版面時（並排、直拿）：畫板與面板從兩顆膠囊下面開始，不被蓋住 */
+  var t = g.toolB + 6; if (window.__pkInsets && window.__v5InsT !== t) { window.__v5InsT = t; try { window.__pkInsets(t, 0, 0, 0, 0); } catch (e) {} } };

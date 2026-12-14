@@ -36,3 +36,19 @@ body.live #vbtn::before{border-radius:44px}
 #qIn{border:1px solid var(--v5hair)!important;background:var(--v5bg)!important;color:var(--v5ink)!important}
 #qIn:focus{border-color:var(--v5g2)!important}
 #qSend{background:var(--v5g2)!important;color:var(--v5on)!important}
+/* ===== 平板／電腦：版面對齊外框的兩顆膠囊（位置由外框 __v5Geo 算好傳進來） ===== */
+:root{--v5top:12px;--v5ph:46px;--v5side:12px;--v5navr:260px;--v5toolL:calc(100vw - 260px);--v5toolB:58px}
+/* 主題名稱：放在左上膠囊右邊、同一條水平中線，不會再壓到膠囊；太長就省略 */
+body:not(.v15m) #label{left:calc(var(--v5navr) + 16px)!important;top:var(--v5top)!important;height:var(--v5ph);display:flex!important;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  max-width:max(0px,calc(var(--v5toolL) - var(--v5navr) - 32px));font-size:14px!important;letter-spacing:.1em!important}
+body:not(.v15m) #label b{margin-right:12px}
+/* 畫板置中（原本左邊留給直欄，v5 直欄藏起來了，左右要對稱） */
+body:not(.v15m) #board{left:85px!important}
+/* 科目欄：從右上工具列正下方掉下來，右邊和工具列切齊 */
+body.v5rail:not(.v15m) #rail{top:calc(var(--v5toolB) + 10px)!important;right:var(--v5side)!important;max-height:calc(100vh - var(--v5toolB) - 150px)!important;overflow-y:auto!important}
+/* 對話紀錄：右邊和工具列切齊，上緣在工具列下面，下緣在麥克風上面 */
+body:not(.v15m) #cvPanel{right:var(--v5side)!important;bottom:132px!important;max-height:calc(100vh - var(--v5toolB) - 12px - 132px)!important}
+/* 手寫：筆一定要看得到（平板原本藏起來）；筆色自動，不放黑白切換 */
+#inkBar button[data-t=pen]{display:grid!important}
+#inkBar button[data-t=col]{display:none!important}
+body.v5ink:not(.v15m) #inkBar{right:var(--v5side)!important}
