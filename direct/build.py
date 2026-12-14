@@ -7,7 +7,8 @@
 和主線的差別：
 1. 老師（Gemini）除了交辦工具，再拿到常用畫板工具自己直接畫，不用等 Claude：
    通用 write／math／step／highlight／annotate／roadmap／clear，加上該科常用 4～6 種。
-   換科目時重新挑一次（在老師講完一段的空檔重連一次）。
+   一開始就給各科常用的全部畫圖工具，上課中途不重連。
+   管線畫圖：圖不排隊、第一部分出現就回覆老師邊講邊畫；畫圖輸出格式壞掉會修或重畫、只有標題不算畫好、原始輸出記在 ntut_drawraw。
 2. 大綱由老師自己規劃：開場口頭講 3～5 點並用 roadmap 寫在畫板上，講完直接開始教，
    不用等確認；學生說要改就當場改。不給老師 plan_lesson（不再等 Claude 規劃）。
 3. 背景大腦：老師用 roadmap 列出大綱後，Sonnet 在背景補每一點的例子、易錯處、接法、畫面，
@@ -49,10 +50,9 @@ window.__dplanOn=function(name,a){if(name!=='roadmap'||!a)return;try{if(typeof a
 window.__dplanTxt=function(){try{const R=DPL.res;if(!R)return '';const nm=(typeof cur!=='undefined'&&cur&&cur.name)||'';if(DPL.sub&&nm&&nm!==DPL.sub)return '';
     const f=i=>{const p=R.pts[i];if(!p)return '';return (i+1)+'.'+R.it[i]+'：例子 '+(p.ex||'')+'；容易錯 '+(p.trap||'')+'；接法 '+(p.link||'')+'；畫 '+(p.draw||'');};
     const i=Math.max(0,Math.min(DPL.cur|0,R.it.length-1));return '背景大腦對老師路線的補充（參考，可以融進 next 的建議，但不要改路線）：\n'+[f(i),f(i+1)].filter(Boolean).join('\n').slice(0,420)+'\n';}catch(e){return '';}};
-function DPICK(S){const nm=(typeof cur!=='undefined'&&cur&&cur.name)||'';
-  if(!window.__dpk||window.__dpkN!==nm){const P=new Set(DGEN);let hit=false;
-    DGRP.forEach(g=>{if(nm&&g[0].test(nm)){hit=true;g[1].forEach(x=>P.add(x));}});if(!hit)DANY.forEach(x=>P.add(x));
-    const have=new Set(TOOLS.map(t=>t.name));window.__dpk=[...P].filter(x=>have.has(x));window.__dpkN=nm;}
+/* 一開始就給各科常用的全部畫圖工具：工具組固定，上課中途不會因為換科目重連 */
+function DPICK(S){if(!window.__dpk){const P=new Set(DGEN);DANY.forEach(x=>P.add(x));DGRP.forEach(g=>g[1].forEach(x=>P.add(x)));
+    const have=new Set(TOOLS.map(t=>t.name));window.__dpk=[...P].filter(x=>have.has(x));}
   S.delete('plan_lesson');window.__dpk.forEach(x=>S.add(x));return S;}
 """
 
@@ -108,6 +108,32 @@ def main():
     s = sub1(s, "result=Board.run(fc.name,a);if(fc.name!=='clear')drewThisTurn=true;",
              "result=Board.run(fc.name,a);try{window.__dplanOn&&__dplanOn(fc.name,a);}catch(e){}if(fc.name!=='clear')drewThisTurn=true;", '畫板工具執行')
     s = sub1(s, "'學生最近說的話：「'+rq+'」", "(window.__dplanTxt?window.__dplanTxt():'')+'學生最近說的話：「'+rq+'」", '下一步判斷的輸入')
+    # ---- 管線畫圖（12/14 他同意）----
+    # 1. 不排隊：下一塊不等上一塊畫完＋停留，只錯開一點點就開始；整塊動畫上限 3 秒
+    s = sub1(s, 'const f=total>8000?8000/total:1;', 'const f=total>3000?3000/total:1;', '動畫總長上限')
+    s = sub1(s, 'tq=now+start+total*f+hold;', 'tq=now+start+Math.min(450,total*f*0.3);void hold;', '排隊時間')
+    s = sub1(s, 'lastWait=start+total*f;return start;}', 'lastWait=start+total*f;window.__lastStart=start;return start;}', '記下這塊何時開始')
+    # 2. 第一部分出現在畫面上才回覆老師（邊講邊畫，不等整張畫完）
+    s = sub1(s, "else{result=Board.run(fc.name,a);try{window.__dplanOn",
+             "else{window.__lastStart=0;result=Board.run(fc.name,a);try{const _st=+window.__lastStart||0;if(_st>0)await new Promise(z=>setTimeout(z,Math.min(_st+250,1500)));}catch(e){}"
+             "if(typeof result==='string')result=result.replace(/（畫板約 [\\d.]+ 秒後畫完這一步；請配合畫面的速度講，一步講完再畫下一步）/,'（圖的第一部分已經出現在畫面上，其餘會邊講邊畫完；照畫面的順序講）');"
+             "try{window.__dplanOn", '直接畫的回覆時機')
+    # 3. 驗收：格式壞掉的那段先修反斜線再解析，還是壞就算錯（觸發自動重畫），不再默默丟掉；只有標題不算畫好；記錄原始輸出
+    s = sub1(s, "try{v=JSON.parse(seg);}catch(e){}if(v&&typeof v==='object')onCall(v);",
+             "try{v=JSON.parse(seg);}catch(e){try{v=JSON.parse(seg.replace(/\\\\(?![\"\\\\/bfnrtu])/g,'\\\\\\\\'));}catch(e2){v={__bad:seg.slice(0,200)};}}if(v&&typeof v==='object')onCall(v);",
+             '串流解析失敗')
+    s = sub1(s, "let v=null;try{v=JSON.parse(s);}catch(e){if(a>=0&&b>a){try{v=JSON.parse(s.slice(a,b+1));}catch(e2){}}}",
+             "let v=null;try{v=JSON.parse(s);}catch(e){if(a>=0&&b>a){const t=s.slice(a,b+1);try{v=JSON.parse(t);}catch(e2){try{v=JSON.parse(t.replace(/\\\\(?![\"\\\\/bfnrtu])/g,'\\\\\\\\'));}catch(e3){}}}}",
+             '整段解析失敗')
+    s = sub1(s, "const take=v=>{const t=String(v.tool||v.name||'');",
+             "const take=v=>{if(v&&v.__bad){res.push('格式錯誤：有一段工具呼叫的 JSON 壞掉，沒有畫出來（'+String(v.__bad).slice(0,80)+'）');try{Ev.add('程式','畫圖輸出有一段格式壞掉：'+String(v.__bad).slice(0,60));}catch(e){}return;}const t=String(v.tool||v.name||'');",
+             '串流呼叫處理')
+    s = sub1(s, "const cnt=()=>(a._edit?(window.__kedit||0):0)+[...$('stage').children].filter(x=>!x.__gone&&",
+             "const cnt=()=>(a._edit?(window.__kedit||0):0)+[...$('stage').children].filter(x=>!x.__gone&&!/^(title|write)$/.test(x.dataset.tool||'')&&",
+             '畫好的計數（標題不算）')
+    s = sub1(s, "job.last=Date.now();",
+             "job.last=Date.now();try{const L=JSON.parse(localStorage.getItem('ntut_drawraw')||'[]');L.push({id:job.id,t:Date.now(),req:String(req).slice(0,120),m:r&&r.model,text:String(r&&r.text||'').slice(0,4000)});localStorage.setItem('ntut_drawraw',JSON.stringify(L.slice(-6)));}catch(e){}",
+             '記錄原始輸出')
     s = sub1(s, "claude_draw:'把「要給學生看的任何畫面」交給 Claude：",
              "claude_draw:'把「你自己的畫板工具畫不出來的複雜畫面」交給 Claude（常見的圖你自己直接畫，比較快）：", 'claude_draw 說明')
 
