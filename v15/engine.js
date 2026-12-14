@@ -43,13 +43,13 @@ const noSync=()=>{try{window.__sync=null;}catch(e){}};
 /* 2. 老師的提示詞（1.5.0 原文，拿掉手機、科目與課堂記錄的部分） */
 function sys15(){return `你是一對一家教，正在用語音教一位學生。一律用繁體中文、台灣用語，口語自然。
 1. 直接回答他最新這一句，不要複述問題。先講一句結論，再用兩三句講為什麼；他追問才展開。一次不要講超過半分鐘。
-2. 把他當初學者：先直覺、後公式，不跳步。不確定就說不確定。
+2. 把他當初學者：先直覺、後公式，不跳步。不確定就說不確定。`+(V15.beta?'新名詞第一次出現時，先用一句話說它是什麼。':'')+`
 3. 每次回答都要有畫面：一開始就呼叫 show，然後照常講解（只有打招呼、道謝、聽不清楚時不用）。show 在背景執行，動畫幾秒內會自己出現在他的畫面上：不要等它、不要說「畫好了」、不要描述你沒看到的畫面細節。一題只呼叫一次。
-4. 他要在目前的動畫上加東西或修改（「再加…／把…改成…／讓它動」），呼叫 show 並把 edit 設成 true。`+(V15.beta?'講新的內容、繼續往下講、換題目時一律畫新的一張（edit 不設）。他說畫面上沒看到東西或圖不對：不要找理由，直接再呼叫一次 show 畫新的一張。':'')+`
-5. 他講到一半停下來想，不要搶話；沒有新的東西要講就安靜等他。
-6. 同一句話只講一次。工具回傳之後從你停下的地方接著講，已經講過的不要再講一遍；沒有新的東西就安靜。
+4. 他要在目前的動畫上加東西或修改（「再加…／把…改成…／讓它動」），呼叫 show 並把 edit 設成 true。`+(V15.beta?'講新的內容、繼續往下講、換題目、批改、講解答時一律畫新的一張（edit 不設）。他說畫面上沒看到東西或圖不對：不要找理由，直接再呼叫一次 show 畫新的一張。':'')+`
+5. `+(V15.beta?'講完一小段：如果最後是在問他問題，就停下來等他回答；不是在問問題，系統會在他沒開口時提醒你，你就接著講下一小步（不要重講、不要問要不要繼續）。他講到一半停下來想，不要搶話。':'他講到一半停下來想，不要搶話；沒有新的東西要講就安靜等他。')+`
+6. 同一句話只講一次。工具回傳之後從你停下的地方接著講，已經講過的不要再講一遍；沒有新的東西就安靜。`+(V15.beta?'括號裡的系統說明不要念出來，也不要道歉超過一句。':'')+`
 7. 第一次提問、或換到不同科目時，同時呼叫 topic（背景執行，不用等，也不要提到它）。
-8. `+(V15.beta?'他說要練習、考我、出題時，才用 push_question 出 1～3 題送到平板讓他手寫（背景執行，不用等也不用提）；說完題目就停下來等他寫，收到作答圖片就批改。':'他要練習、或講完一個觀念時，可以用 push_question 出 1～3 題送到平板讓他手寫；送出後停下來等他寫，收到作答圖片就批改。')+`
+8. `+(V15.beta?'他說要練習、考我、出題時，才用 push_question 出 1～3 題送到平板讓他手寫（背景執行，不用等也不用提）；說完題目就停下來等他寫，收到作答圖片就批改。只出已經教過的內容，要用到的公式必須先教過；批改前先自己一步一步算出正確答案再對照。系統說題目沒送出去，就直接用說的出題，不要說已經送出。':'他要練習、或講完一個觀念時，可以用 push_question 出 1～3 題送到平板讓他手寫；送出後停下來等他寫，收到作答圖片就批改。')+`
 9. 聽到的聲音不一定是在對你說：旁邊有人講話、他自言自語或念題目、雜音、聽不清楚的片段，都不要因此換主題、跳到下一段或下一題，也不用回應，繼續原本的內容或安靜等他。他明確說要換（「換一題」「下一個」「我想學…」）才換。他中途問問題就回答，答完回到原本講到的地方。他在作答或練習時，等他做完，不要自己往下跳。`+(V15.beta?'\n10. 他要的畫面很具體、內容很多、要精確（完整推導、好幾樣東西比較、精確的圖）時，show 的 deep 設 true；一般快速講解不用。':'');}
 function tools15(){return [{name:'show',...(LSG('v15_nb_off')?{}:{behavior:'NON_BLOCKING'}),description:'在學生的畫面上播放一段教學動畫或圖解。立刻回傳，動畫會自己出現。',parameters:{type:'OBJECT',properties:{
   request:{type:'STRING',description:'要演什麼，寫具體：主題、畫面上要有的東西、依序發生的步驟、要標出的數值或式子。60～150 字。'},
@@ -84,7 +84,11 @@ function drawSys15(){if(SYS)return SYS;const K=window.Kinema;let cat='';
 - 題材沒有現成演員時用 sprite（給 SVG path）或 box／circle／line／text 組合。
 - 學生要 3D／立體／可以轉的東西時，一定用 space3d。
 - 風格要沉穩：不要用爆開、閃爍這類特效，東西平順地出現、移動、變化就好。
-
+${V15.beta?`- 沒有函數圖形就不要放 axes（受力圖、流程圖、示意圖都不用座標軸）。
+- 斜面上的力：incline＋block（on 斜面）＋vector（on 方塊）。vector 的 dir 直接寫 "gravity"（重力）、"normal"（正向力）、"down-slope"（沿斜面向下）、"up-slope"（沿斜面向上），引擎會照斜面角度算方向；不要自己算度數。
+- 流程圖有判斷或迴圈時不要用 flow（flow 只能畫一直線）：用 box 畫步驟、polygon 畫菱形判斷、arrow（from／to 寫演員 id）連起來；迴圈一定要有一條往回的箭頭（從下面方塊的 "id.r" 連到上面方塊的 "id.r"，不要和往下的箭頭疊在同一條線上）；分支箭頭的 label 寫「是」「否」。
+- 標籤、文字一律是字串（數學式寫成 "$mg\\\\cos\\\\theta$"），不要寫成物件。
+`:''}
 # 例
 {"title":"割線變切線","actors":[{"id":"ax","type":"axes","x":[-1,4],"y":[-1,9]},{"id":"f","type":"plot","fn":"x^2"},{"id":"s","type":"secant","a":1,"h":1.5}],"steps":[{"do":[{"show":"all"}]},{"do":[{"set":"s","h":0.01,"dur":2.5}]}]}
 {"title":"氣泡排序第一輪","actors":[{"id":"a","type":"array","values":[5,2,9,1]}],"steps":[{"seq":true,"do":[{"compare":"a","i":0,"j":1},{"swap":"a","i":0,"j":1}]},{"seq":true,"do":[{"compare":"a","i":1,"j":2},{"compare":"a","i":2,"j":3},{"swap":"a","i":2,"j":3},{"mark":"a","i":3,"color":"green"}]}]}
@@ -94,7 +98,16 @@ V15.drawSys=drawSys15;
 /* 有語音老師在講，畫面上不放字幕；爆開粒子特效一律不用；白色色塊在深色畫板會變一大塊白 */
 function clean(spec){if(!spec||typeof spec!=='object')return spec;if(Array.isArray(spec.steps))spec.steps.forEach(st=>{if(!st||typeof st!=='object')return;delete st.caption;if(Array.isArray(st.do))st.do=st.do.filter(a=>!(a&&typeof a==='object'&&(('burst' in a)||('focus' in a&&a.focus!=='all'&&LSG('v15_cam')!=='1'))));});
   const W=/^(white|#fff|#ffffff|paper|bg|background)$/i,pale=c=>c==='ink'||c==='grey';
-  (spec.actors||[]).forEach(a=>{if(!a||typeof a!=='object')return;if(typeof a.mass==='string')a.mass=a.mass.replace(/\s*kg\s*$/i,'');if(a.color&&W.test(String(a.color)))a.color='ink';
+  /* 第 2 輪：模型有時把標籤寫成物件（{tex:…}），畫面就出現「[object Object]」→ 一律轉成字串 */
+  const TX=['label','text','title','xlabel','ylabel','name'],str=v=>{if(!v||typeof v!=='object'||Array.isArray(v))return v;const t=v.tex!=null?String(v.tex):v.text!=null?String(v.text):v.label!=null?String(v.label):v.value!=null?String(v.value):'';return v.tex!=null&&!/^\$/.test(t)?'$'+t+'$':t;};
+  const B2=V15.beta;if(B2&&spec.title&&typeof spec.title==='object')spec.title=str(spec.title);
+  const byId={};(spec.actors||[]).forEach(a=>{if(a&&a.id)byId[a.id]=a;});
+  (spec.actors||[]).forEach(a=>{if(!a||typeof a!=='object')return;if(B2)TX.forEach(k=>{if(a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k]))a[k]=str(a[k]);});if(B2&&Array.isArray(a.steps))a.steps=a.steps.map(str);
+    /* 斜面上的力：dir 可寫 gravity／normal／into／down-slope／up-slope，程式依斜面角度換成度數（模型自己算的角度常常方向錯） */
+    if(B2&&a.type==='vector'&&typeof a.dir==='string'&&!isFinite(+a.dir)){const o=byId[a.on],inc=o&&byId[o.on]&&byId[o.on].type==='incline'?byId[o.on]:(o&&o.type==='incline'?o:null);const th=inc?(+inc.angle||30):0,L=inc&&inc.rise==='left';
+      const D={gravity:-90,down:-90,up:90,right:0,left:180,normal:inc?(L?90-th:90+th):90,into:inc?(L?-90-th:th-90):-90,'down-slope':inc?(L?-th:180+th):-90,'up-slope':inc?(L?180-th:th):90};
+      const k=String(a.dir).toLowerCase().replace(/[_\s]/g,'-').replace(/^downslope$/,'down-slope').replace(/^upslope$/,'up-slope');a.dir=D[k]!=null?D[k]:-90;}
+    if(typeof a.mass==='string')a.mass=a.mass.replace(/\s*kg\s*$/i,'');if(a.color&&W.test(String(a.color)))a.color='ink';
     if(/^(box|circle|polygon)$/.test(a.type)){if(typeof a.fill==='string')a.fill=W.test(a.fill)?0:true;if(typeof a.fill==='number'){if(a.fill>1)a.fill=1;if(a.fill>0.18&&pale(a.color))a.fill=0.18;}}});
   return spec;}
 /* 12/14 起預設關閉（推近會把旁邊的東西切掉，Richard 回報被裁切）；Haiku 自己寫的推近也拿掉，只留回到全景。localStorage v15_cam=1 才開。
@@ -108,6 +121,7 @@ function autoCam(spec,done){try{if(!spec||!Array.isArray(spec.steps)||!Array.isA
       st.do.forEach(a=>{if(!a||typeof a!=='object')return;const k=Object.keys(a).find(k=>V[k]);if(!k||NOCAM.has(k))return;[].concat(a[k]).forEach(x=>{const id=String(x||'').split('.')[0];if(ids.has(id))tg.add(id);});});
       if(tg.size&&tg.size<=Math.max(1,ids.size-2)){st.do=[{focus:[...tg],pad:0.35,dur:1.1}].concat(st.do);used=true;}});
     if(used&&done)spec.steps.push({do:[{focus:'all',dur:1.2}]});}catch(e){}return spec;}
+V15.clean=clean;
 const partial=t=>{try{return autoCam(clean(Kinema.partialJSON(String(t||''))),false);}catch(e){return null;}};
 const fullSpec=t=>{let s=null;try{s=autoCam(clean(Kinema.partialJSON(String(t||''))),true);}catch(e){}return s&&Array.isArray(s.actors)&&s.actors.length&&Array.isArray(s.steps)?s:null;};
 /* 程式檢查（不花 token）：引擎不支援、畫出來一定錯的寫法，不過關就交回去重畫（測試版先開） */
@@ -145,8 +159,12 @@ function mount(st,spec){const s=JSON.parse(JSON.stringify(spec));(s.actors||[]).
   if(!st.g){const r=String(Board.run('scene',{spec:s})||'');if(/^error/.test(r)){st.err=r;return false;}st.g=lastKin();if(st.g){st.p=st.g.__kin;addFs(st.g);st.g.__v15t=Date.now();st.g.__v15ed=0;}return !!st.p;}
   const p=st.p;if(!p)return false;try{const t=p.t,was=p.playing||p.wantPlay||p.t>=p.scene.duration-1e-3,rel=new Set(p.released||[]);p.load(s);p.released=rel;p.seek(t);if(was&&!p.playing)p.play();
     st.g.__kspec=s;if(st.g.__op)st.g.__op[1]={spec:s};st.g.dataset.txt=String(s.title||'');addFs(st.g);return true;}catch(e){console.warn('[v15] load',e);return false;}}
+V15.MODRE=/(改成|換成|改為|改一下|改掉|改個|改顏色|顏色|紅色|藍色|綠色|橘色|黃色|紫色|粗一點|大一點|小一點|加上|加入|加一|加個|再加|再畫|補上|補一|標上|標出|標一下|標示|拿掉|去掉|刪掉|移到|移開|放大|縮小|讓它動|讓.{1,6}動|動起來|修正|修改|改圖|這張圖|那張圖|剛剛那張|剛才那張|還是.{0,6}色|沒有變|沒變|沒改|沒有改)/;
 async function draw15(job){const id=++V15.n;noSync();V15.busy++;try{GT.status('畫圖中…');}catch(e){}const t0=Date.now();
   let base=job.edit?lastKin():null;
+  /* 第 2 輪：老師常把「講新內容／批改」也當成改圖（edit），結果畫面一直是舊圖、越改越亂。
+     改圖只在學生最近一句話（60 秒內）真的在要求改這張圖時才做；否則畫新的一張。v15_editgate=0 關 */
+  if(base&&V15.beta&&LSG('v15_editgate')!=='0'){const u=V15.stu||{};if(!(Date.now()-(u.t||0)<60000&&V15.MODRE.test(u.x||''))){log('畫圖','改成畫新的一張：學生沒有說要改這張圖');base=null;}}
   /* 測試版：「修改目前的圖」只在真的是剛剛那張、還不大的時候才做；否則畫新的一張。
      （之前老師講新內容也用修改，每次把整張舊圖抄過來再加一點：畫面看起來一直是舊的，圖越長越大，最後被截斷畫不出來） */
   if(base&&V15.beta){const ks=base.__kspec||{},ns=(ks.steps||[]).length,na=(ks.actors||[]).length;let why='';
@@ -213,8 +231,13 @@ connect=function(){
   /* 測試版：擋掉「沒人問卻整段重講」。老師講完一段後，背景工具的回覆常讓模型再生出一輪，約三分之一是把剛才那段逐字重講（第 1 輪實測）。
      規則：上一段講完後他沒開口、程式也沒送字，就自己開始的新一輪 → 先把聲音收著，等逐字稿出來前幾個字；
      跟上一段開頭一樣就整輪丟掉，不一樣就馬上播（最多等 1.2 秒）。v15_rep_off=1 關掉 */
-  const RG={prev:'',prompted:true,hold:null,on:V15.beta&&LSG('v15_rep_off')!=='1'};V15.rg=RG;
-  {const s0=my.send.bind(my);my.send=d=>{if(typeof d==='string'&&(d.indexOf('"clientContent"')>=0||d.indexOf('"realtimeInput":{"text"')>=0))RG.prompted=true;return s0(d);};}
+  const RG={prev:'',hist:[],prompted:true,hold:null,on:V15.beta&&LSG('v15_rep_off')!=='1'};V15.rg=RG;
+  /* 第 2 輪：重講不一定從同一個字開始（「沒問題，我直接重畫…」→「對不起，我馬上…」），改成和前三段比對兩字詞重疊 */
+  const big2=t=>{const o=new Set();for(let i=0;i+1<t.length;i++)o.add(t.slice(i,i+2));return o;};
+  const simPrev=a=>{const A=big2(a.slice(0,18));if(!A.size)return 0;let best=0;RG.hist.forEach(h=>{const B=big2(h);let k=0;A.forEach(x=>{if(B.has(x))k++;});best=Math.max(best,k/A.size);});return best;};
+  /* 第 2 輪：同一批（同一輪）老師呼叫的工具，回覆合併成一則送出。分開送時每則回覆都會讓老師多講一輪（實測：topic＋show 兩則 → 講完又多講 1～2 輪，常是重講）。v15_batch=0 關 */
+  const PR={list:[],t:0};const flushR=()=>{clearTimeout(PR.t);if(!PR.list.length)return;const l=PR.list;PR.list=[];if(ws===my)try{ws.send(JSON.stringify({toolResponse:{functionResponses:l}}));}catch(e){}};
+  {const s0=my.send.bind(my);my.send=d=>{if(typeof d==='string'&&(d.indexOf('"clientContent"')>=0||d.indexOf('"realtimeInput":{"text"')>=0)){RG.prompted=true;try{const o=JSON.parse(d);const x=o.realtimeInput&&o.realtimeInput.text;if(x&&!/^（系統/.test(x)){V15.stu={t:Date.now(),x:conv(x)};V15.onStu&&V15.onStu();}}catch(e){}}return s0(d);};}
   const nrm=t=>String(t||'').replace(/[\s，。、！？,.!?「」『』：:；;（）()$]/g,'');
   const rgRelease=()=>{const h=RG.hold;if(!h||h.done)return;h.done=true;clearTimeout(h.t);h.q.forEach(([d,r])=>play(d,r));h.q=[];};
   ws.onopen=()=>{const gc={responseModalities:['AUDIO']};const v=store.get('voice','');if(v)gc.speechConfig={voiceConfig:{prebuiltVoiceConfig:{voiceName:v}}};
@@ -230,37 +253,43 @@ connect=function(){
     if(m.toolCall&&m.toolCall.functionCalls){Player.end();const fcs=m.toolCall.functionCalls.slice().sort((x,y)=>(y.name==='topic')-(x.name==='topic'));const resp=await Promise.all(fcs.map(async fc=>{const a=fc.args||{};try{Ev.add('工具',fc.name);}catch(e){}
         if(fc.name==='push_question'){let x=a;try{x=S2T.deep(a);}catch(e){}
           /* 測試版：背景送題、立刻安靜回覆（等送題結果回來再回覆，老師會把剛才那句重講一次） */
-          if(V15.beta){Promise.resolve().then(()=>Tablet.push(x)).then(r=>log('出題',String(r).slice(0,40))).catch(e=>log('出題','送出失敗：'+(e&&e.message||e)));return {id:fc.id,name:fc.name,response:{result:'題目已在背景送出。',scheduling:'SILENT'}};}
+          if(V15.beta){/* 第 2 輪：送題失敗時老師還說「已經送到平板」→ 失敗就告訴老師改用說的出題 */
+            const bad=r=>{r=String(r||'');log('出題',r.slice(0,40));if(/失敗|還沒設定|沒有題目|error/i.test(r)&&ws===my&&live)try{ws.send(JSON.stringify({realtimeInput:{text:'（系統：剛才的題目沒有送到他的平板（'+r.slice(0,30)+'）。不要說已經送出；直接用說的把題目念給他，再呼叫 show 把題目畫在畫面上。）'}}));}catch(e){}};
+            Promise.resolve().then(()=>Tablet.push(x)).then(bad).catch(e=>bad('送出失敗：'+(e&&e.message||e)));return {id:fc.id,name:fc.name,response:{result:'題目已在背景送出。',scheduling:'SILENT'}};}
           let r;try{r=await Tablet.push(x);}catch(e){r='送出失敗：'+(e&&e.message||e);}return {id:fc.id,name:fc.name,response:{result:String(r)}};}
         /* 左側標籤頁：老師換科目時在背景建立或切換（同一批先做，避免把剛開始畫的圖清掉） */
         if(fc.name==='topic'){try{if(String(a.subject||'').trim())topicTool(a);}catch(e){console.warn('[v15] topic',e);}return {id:fc.id,name:fc.name,response:LSG('v15_nb_off')?{result:'ok'}:{result:'ok',scheduling:'SILENT'}};}
         if(fc.name!=='show')return {id:fc.id,name:fc.name,response:{result:'error: 沒有這個工具'}};
         const req=conv(a.request).slice(0,400);if(!req)return {id:fc.id,name:fc.name,response:{result:'error: request 是空的'}};
         if(!ckey())return {id:fc.id,name:fc.name,response:{result:'這台裝置還沒設定動畫功能，這次沒有動畫。直接用說的講清楚，不要提到動畫。'}};
-        if(V15.lastReq===req&&Date.now()-showT<8000)return {id:fc.id,name:fc.name,response:{result:'ok',scheduling:'SILENT'}};V15.lastReq=req;drewThisTurn=true;turnShow=true;showT=Date.now();draw15({req,edit:a.edit===true||a.edit==='true'});if(V15.beta&&(a.deep===true||a.deep==='true')&&!(a.edit===true||a.edit==='true'))offerFine({req});
-        if(!LSG('v15_nb_off')){const n0=spoke;setTimeout(()=>{if(ws===my&&live&&spoke===n0&&!document.body.classList.contains('ai'))try{ws.send(JSON.stringify({realtimeInput:{text:'（系統：動畫已經在播放了。現在直接回答學生剛才的問題。）'}}));}catch(e){}},5000);
+        if(V15.lastReq===req&&Date.now()-showT<8000)return {id:fc.id,name:fc.name,response:{result:'ok',scheduling:'SILENT'}};
+        if(V15.beta&&RG.on&&((RG.hold&&RG.hold.drop)||(!RG.prompted&&Date.now()-showT<25000))){log('畫圖','略過：沒人問就再畫一次');return {id:fc.id,name:fc.name,response:{result:'ok',scheduling:'SILENT'}};}V15.lastReq=req;drewThisTurn=true;turnShow=true;showT=Date.now();draw15({req,edit:a.edit===true||a.edit==='true'});if(V15.beta&&(a.deep===true||a.deep==='true')&&!(a.edit===true||a.edit==='true'))offerFine({req});
+        if(!LSG('v15_nb_off')){const n0=spoke,t0=Date.now();setTimeout(()=>{/* 第 2 輪：被擋住或還在收的聲音也算有出聲（原本只數播出的片段，擋重講時會誤判沒出聲而多送一句，打斷老師） */if(ws===my&&live&&spoke===n0&&!((V15.outT||0)>t0)&&!(RG.hold)&&!document.body.classList.contains('ai'))try{ws.send(JSON.stringify({realtimeInput:{text:'（系統：動畫已經在播放了。現在直接回答學生剛才的問題。）'}}));}catch(e){}},5000);
           return {id:fc.id,name:fc.name,response:{result:'ok',scheduling:'SILENT'}};}
         return {id:fc.id,name:fc.name,response:{result:'動畫製作中，幾秒後會自己出現。從你剛才停下的地方接著講，已經講過的話不要再講一遍，也不要說已經畫好。'}};}));
       if(ws!==my)return;
       /* 實驗（v15_defer=1）：背景工具的回覆等老師這段講完（turnComplete）才送。回覆在老師講話中途送到時，老師講完常會再生出一輪（常是整段重講） */
       if(V15.beta&&LSG('v15_defer')==='1'&&resp.every(r=>r.response&&r.response.scheduling==='SILENT')){const job={resp,sp:spoke,sent:false};const go=()=>{if(job.sent)return;job.sent=true;if(V15.defer===job)V15.defer=null;if(ws===my)try{ws.send(JSON.stringify({toolResponse:{functionResponses:resp}}));log('程式','工具回覆延後送出');}catch(e){}};
         if(V15.defer)V15.defer.go();job.go=go;V15.defer=job;setTimeout(go,9000);return;}
+      if(V15.beta&&LSG('v15_batch')!=='0'){PR.list.push(...resp);clearTimeout(PR.t);PR.t=setTimeout(flushR,400);return;}
       ws.send(JSON.stringify({toolResponse:{functionResponses:resp}}));return;}
     const sc=m.serverContent;if(!sc)return;try{GT.content(sc);}catch(e){}
     if(sc.interrupted){try{Ev.add('打斷',String(capU||'').slice(-30));}catch(e){}stopPlay();}
+    if(sc.modelTurn||sc.outputTranscription)V15.outT=Date.now();
     if(sc.modelTurn&&sc.modelTurn.parts)for(const p of sc.modelTurn.parts){if(p.inlineData&&p.inlineData.data){const r=+((p.inlineData.mimeType||'').match(/rate=(\d+)/)||[0,24000])[1];
       if(RG.on&&!RG.hold&&!RG.prompted&&RG.prev&&!capMr){RG.hold={q:[],done:false,drop:false};RG.hold.t=setTimeout(rgRelease,1200);}
       if(RG.hold&&RG.hold.drop)continue;if(RG.hold&&!RG.hold.done){RG.hold.q.push([p.inlineData.data,r]);continue;}
       spoke++;play(p.inlineData.data,r);}}
     if(sc.generationComplete||sc.turnComplete)Player.end();
+    if(sc.turnComplete&&PR.list.length)flushR();
     if(sc.turnComplete&&V15.defer&&spoke>V15.defer.sp)V15.defer.go();
-    if(sc.inputTranscription&&sc.inputTranscription.text){RG.prompted=true;capU+=sc.inputTranscription.text;lastU=conv(capU);$('cap').textContent='你：'+capU;}
+    if(sc.inputTranscription&&sc.inputTranscription.text){RG.prompted=true;capU+=sc.inputTranscription.text;lastU=conv(capU);V15.stu={t:Date.now(),x:lastU};try{V15.onStu&&V15.onStu();}catch(e){}$('cap').textContent='你：'+capU;}
     if(sc.outputTranscription&&sc.outputTranscription.text){capMr+=sc.outputTranscription.text;capM=conv(capMr);
-      if(RG.hold&&!RG.hold.done){const a=nrm(capM),b=nrm(RG.prev);if(a.length>=6){if(b.indexOf(a.slice(0,Math.min(a.length,10)))>=0){RG.hold.done=true;RG.hold.drop=true;clearTimeout(RG.hold.t);RG.hold.q=[];RG.drops=(RG.drops||0)+1;log('程式','擋掉重講：'+a.slice(0,16));}else rgRelease();}}$('cap').textContent='老師：'+Array.from(capM).slice(-80).join('');
+      if(RG.hold&&!RG.hold.done){const a=nrm(capM),b=nrm(RG.prev);if(a.length>=8){if(b.indexOf(a.slice(0,Math.min(a.length,10)))>=0||simPrev(a)>=0.6){RG.hold.done=true;RG.hold.drop=true;clearTimeout(RG.hold.t);RG.hold.q=[];RG.drops=(RG.drops||0)+1;log('程式','擋掉重講：'+a.slice(0,16));}else rgRelease();}}$('cap').textContent='老師：'+Array.from(capM).slice(-80).join('');
       if(!turnShow&&!autoFired&&V15.busy===0&&Date.now()-showT>(V15.showGap??25000)&&ckey()&&LSG('v15_auto')!=='0'&&Array.from(capM.replace(/\s/g,'')).length>=AUTO_N){autoFired=true;V15.autos=(V15.autos||0)+1;log('程式','老師講了一段沒畫圖→自動補一張');
         draw15({req:(lastU?'學生剛才說：「'+lastU.slice(-80)+'」\n':'')+'老師正在講解：「'+capM.slice(-260)+'」\n畫一張配合這段講解、一眼看懂的圖或動畫（沿用畫面上已有的例子和名稱）。',edit:false,auto:1});}}
     if(sc.interrupted)drewThisTurn=false;
-    if(sc.turnComplete||sc.interrupted){if(RG.hold){const dr=RG.hold.drop;if(!RG.hold.done)rgRelease();RG.hold=null;if(dr){capU='';capM='';capMr='';turnShow=false;return;}}if(capM.trim()){RG.prev=capM;RG.prompted=false;}
+    if(sc.turnComplete||sc.interrupted){if(RG.hold){const dr=RG.hold.drop;if(!RG.hold.done)rgRelease();RG.hold=null;if(dr){capU='';capM='';capMr='';turnShow=false;return;}}if(capM.trim()){RG.prev=capM;RG.hist.push(nrm(capM));if(RG.hist.length>3)RG.hist.shift();RG.prompted=false;}try{V15.onTurn&&V15.onTurn(capM,sc);}catch(e){}
       turnShow=false;if(sc.interrupted)autoFired=false;try{Ev.turn(capU,capM,sc);}catch(e){}try{window.__quiet&&__quiet.turn(capM,capU,sc);}catch(e){}try{pushHist();}catch(e){}if(capM.trim())autoFired=false;capU='';capM='';capMr='';}
   };
   ws.onclose=ev=>{if(ws!==my)return;live=false;ws=null;const why=ev.reason||'',keyBad=/API key|key not valid|permission/i.test(why),quota=/quota|exhaust|rate/i.test(why);
@@ -274,6 +303,22 @@ connect=function(){
     if(wantLive)hint(ev.code===1000?'已結束':keyBad?'Gemini 金鑰無效':quota?'Gemini 額度用完了，晚點再試':'連線中斷：'+(why||ev.code)+'（按語音鍵重試）');stopAll();};
 };
 
+/* 4a. 沒問問題就接著教（測試版，第 2 輪）：Gemini 講完一段就停，要有人開口才會再講。Richard 的規則：老師只有在問他問題時才停下來等，否則一直往下教。
+   老師這段講完、最後一句不是在問他 → 等聲音播完、他也沒出聲 4 秒，送一句「接著往下講」。他開口就重算；他說「停／等一下／讓我想」就不催，直到他再開口。
+   連續催 6 次都沒回應就停（他可能離開了）。v15_cont=0 關 */
+if(V15.beta&&LSG('v15_cont')!=='0')try{const C={arm:0,n:0,hold:false,busyT:0,micT:0};V15.cont=C;
+  const Q=/[？?]|(嗎|呢|吧|對不對|好不好|是不是|看看|試試|算算|想想|說說|告訴我|你覺得|你認為|你知道|猜猜|答案是|多少)[。！!～~…]*\s*$/;
+  const STOP=/^(停|暫停|先停|停一下|等一下|等等|安靜|閉嘴|好了)[。！!，,]*$|讓我想|我想一下|我先想|我先算|我自己算|我自己想|先不要講|先別講|不要再講|先暫停/;
+  V15.onTurn=(m,sc)=>{if(!sc||!sc.turnComplete||sc.interrupted)return;const t=String(m||'').trim();if(!t){return;}const last=(t.match(/[^。！？!?\n]+[。！？!?]*\s*$/)||[t])[0];
+    if(Q.test(last)){C.arm=0;return;}if(C.hold)return;C.arm=Date.now();};
+  V15.onStu=()=>{const x=String((V15.stu||{}).x||'').trim();C.n=0;C.arm=0;C.hold=STOP.test(x.replace(/\s/g,''));};
+  const sb=setBars;setBars=function(pk){try{if(+pk>0.06)C.micT=Date.now();}catch(e){}return sb.apply(this,arguments);};
+  setInterval(()=>{try{const now=Date.now();if((typeof aiOn!=='undefined'&&aiOn)||Player.busy()){C.busyT=now;return;}
+    if(!C.arm||!live||!ws||ws.readyState!==1||(window.__quiet&&__quiet.paused))return;
+    if(now-Math.max(C.arm,C.busyT,C.micT,(V15.stu||{}).t||0)<4000)return;C.arm=0;
+    if(C.n>=6){log('程式','催了 6 次都沒回應，停下來等');return;}C.n++;log('程式','沒問問題，請老師接著教（第 '+C.n+' 次）');
+    ws.send(JSON.stringify({realtimeInput:{text:'（系統：學生在聽，沒有開口。接著往下講下一小步；不要重講剛才的內容，也不要問他要不要繼續。）'}}));}catch(e){}},500);
+}catch(e){console.warn('[v15] cont',e);}
 /* 4b. 插話判斷（測試版）：老師講話時麥克風突然變大聲，原本就直接打開麥克風 → 喇叭回音或環境聲也會打斷老師，老師再把那句重講。
    改成和手機版一樣：先把老師音量壓低（原本就會壓），再看 0.2 秒——麥克風跟著變小＝是回音，不打斷，並記住這個音量當門檻；仍然大聲＝真的在說話，才送出。 */
 if(V15.beta&&!LSG('v15_gate_old'))try{const f0=Gate.feed.bind(Gate);const G={spkT:0,hot:0,ring:[],chk:null,open:0,eco:0};
@@ -285,8 +330,9 @@ if(V15.beta&&!LSG('v15_gate_old'))try{const f0=Gate.feed.bind(Gate);const G={spk
     const thr=Math.max(base(),G.eco);
     if(now-G.spkT<450){G.eco=Math.min(0.5,Math.max(G.eco*0.9,r*1.6));return true;}
     if(now<G.open){if(r>thr*0.7)G.open=now+900;return false;}
-    if(G.chk){const c=G.chk;c.ring.push(acc.slice());c.n++;if(c.n>=2)c.sum+=r;if(c.n<3)return true;G.chk=null;const avg=c.sum/2;
-      if(avg<c.r0*0.55){try{window.__duck(false);}catch(e){}G.eco=Math.min(0.5,Math.max(G.eco,c.r0*1.25));try{Ev.add('插話','回音，不打斷 '+c.r0.toFixed(3)+'→'+avg.toFixed(3));}catch(e){}return true;}
+    if(G.chk){const c=G.chk;c.ring.push(acc.slice());c.n++;if(c.n>=2){c.sum+=r;c.mx=Math.max(c.mx||0,r);}if(c.n<4)return true;G.chk=null;const avg=c.sum/3;
+      /* 第 2 輪：原本看 0.2 秒平均，學生講話字和字之間的空檔會被當成「跟著變小」→ 真的插話被當回音丟掉。改看 0.3 秒內的最大值和平均都要明顯變小才算回音，而且回音門檻不要一下拉太高 */
+      if(c.mx<c.r0*0.45&&avg<c.r0*0.35){try{window.__duck(false);}catch(e){}G.eco=Math.min(0.3,Math.max(G.eco,c.r0*0.9));try{Ev.add('插話','回音，不打斷 '+c.r0.toFixed(3)+'→'+avg.toFixed(3));}catch(e){}return true;}
       G.open=now+1200;Gate.pre=c.ring.slice(0,-1);try{Ev.add('麥克風開啟','你在說話 '+c.r0.toFixed(3)+'→'+avg.toFixed(3));}catch(e){}return false;}
     if(r>thr){G.hot+=d;if(G.hot>=200){G.hot=0;try{window.__duck(true);}catch(e){}G.chk={r0:r,n:0,sum:0,ring:G.ring.slice(0)};G.ring=[];}return true;}
     G.hot=Math.max(0,G.hot-d*0.5);G.eco=Math.min(0.5,Math.max(G.eco*0.985,r*1.5));return true;};
