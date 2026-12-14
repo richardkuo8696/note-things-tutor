@@ -1,0 +1,26 @@
+/* ===== quiet mode (安靜模式) ===== */
+#qTog{position:fixed;top:16px;right:20px;z-index:8;height:36px;padding:0 14px 0 11px;border-radius:18px;border:1px solid var(--line);background:var(--pane);color:var(--mut);font:500 13px 'Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif;letter-spacing:.06em;display:flex;align-items:center;gap:7px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.16);transition:color .2s,border-color .2s,background .2s}
+#qTog svg{flex:none}
+#qTog:hover{color:var(--ink)}
+body.quiet #qTog{color:var(--ink);border-color:var(--ink)}
+body.quiet #vbtn,body.quiet #hint,body.quiet #idle #chips{display:none!important}
+#qPanel{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:7;width:min(760px,calc(100vw - 32px));display:none;flex-direction:column;gap:10px;padding:12px;border-radius:18px;border:1px solid var(--line);background:var(--pane);box-shadow:0 18px 50px rgba(0,0,0,.22);font-family:'Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif;box-sizing:border-box}
+body.quiet #qPanel{display:flex}
+#qHead{display:flex;align-items:center;gap:8px;min-height:20px;color:var(--mut);font-size:13px;letter-spacing:.04em}
+#qHead .sp{flex:1}
+#qHead button{height:28px;padding:0 12px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--mut);font:500 12.5px 'Noto Sans TC',sans-serif;cursor:pointer}
+#qHead button:hover{color:var(--ink);border-color:var(--ink)}
+#qOpts{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+#qOpts button{min-height:46px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:500 15px 'Noto Sans TC','Microsoft JhengHei',sans-serif;line-height:1.35;text-align:left;cursor:pointer;transition:border-color .15s,background .15s,transform .12s;overflow-wrap:anywhere}
+#qOpts button:hover{border-color:var(--ink)}
+#qOpts button:active{transform:scale(.97)}
+#qOpts button.back{color:var(--mut)}
+#qOpts .ph{min-height:46px;border-radius:12px;background:linear-gradient(90deg,rgba(128,128,128,.10),rgba(128,128,128,.22),rgba(128,128,128,.10));background-size:200% 100%;animation:qsh 1.2s linear infinite}
+@keyframes qsh{to{background-position:-200% 0}}
+#qOpts .msg{grid-column:1/-1;color:var(--mut);font-size:14px;padding:6px 2px}
+#qRow{display:flex;gap:8px}
+#qIn{flex:1;min-width:0;height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC','Microsoft JhengHei',sans-serif;outline:none}
+#qIn:focus{border-color:var(--ink)}
+#qSend{height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--ink);color:var(--bg,#111);font:600 15px 'Noto Sans TC',sans-serif;cursor:pointer}
+body.quiet #cvBar{bottom:auto;top:16px;right:156px}
+/* ===== end quiet mode ===== */
