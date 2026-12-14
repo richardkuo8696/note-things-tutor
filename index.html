@@ -690,6 +690,32 @@ body[data-theme=ntl] #glow{box-shadow:inset 0 0 0 1.5px rgba(138,106,46,.5)!impo
 #themes .ntOld.open i{transform:rotate(90deg)}
 #themes .ntSep{height:1px;margin:6px 4px;background:var(--line)}
 /* ===== end UI unify layer ===== */
+/* ===== quiet mode (安靜模式) ===== */
+#qTog{position:fixed;top:16px;right:20px;z-index:8;height:36px;padding:0 14px 0 11px;border-radius:18px;border:1px solid var(--line);background:var(--pane);color:var(--mut);font:500 13px 'Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif;letter-spacing:.06em;display:flex;align-items:center;gap:7px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.16);transition:color .2s,border-color .2s,background .2s}
+#qTog svg{flex:none}
+#qTog:hover{color:var(--ink)}
+body.quiet #qTog{color:var(--ink);border-color:var(--ink)}
+body.quiet #vbtn,body.quiet #hint,body.quiet #idle #chips{display:none!important}
+#qPanel{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:7;width:min(760px,calc(100vw - 32px));display:none;flex-direction:column;gap:10px;padding:12px;border-radius:18px;border:1px solid var(--line);background:var(--pane);box-shadow:0 18px 50px rgba(0,0,0,.22);font-family:'Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif;box-sizing:border-box}
+body.quiet #qPanel{display:flex}
+#qHead{display:flex;align-items:center;gap:8px;min-height:20px;color:var(--mut);font-size:13px;letter-spacing:.04em}
+#qHead .sp{flex:1}
+#qHead button{height:28px;padding:0 12px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--mut);font:500 12.5px 'Noto Sans TC',sans-serif;cursor:pointer}
+#qHead button:hover{color:var(--ink);border-color:var(--ink)}
+#qOpts{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+#qOpts button{min-height:46px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:500 15px 'Noto Sans TC','Microsoft JhengHei',sans-serif;line-height:1.35;text-align:left;cursor:pointer;transition:border-color .15s,background .15s,transform .12s;overflow-wrap:anywhere}
+#qOpts button:hover{border-color:var(--ink)}
+#qOpts button:active{transform:scale(.97)}
+#qOpts button.back{color:var(--mut)}
+#qOpts .ph{min-height:46px;border-radius:12px;background:linear-gradient(90deg,rgba(128,128,128,.10),rgba(128,128,128,.22),rgba(128,128,128,.10));background-size:200% 100%;animation:qsh 1.2s linear infinite}
+@keyframes qsh{to{background-position:-200% 0}}
+#qOpts .msg{grid-column:1/-1;color:var(--mut);font-size:14px;padding:6px 2px}
+#qRow{display:flex;gap:8px}
+#qIn{flex:1;min-width:0;height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC','Microsoft JhengHei',sans-serif;outline:none}
+#qIn:focus{border-color:var(--ink)}
+#qSend{height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--ink);color:var(--bg,#111);font:600 15px 'Noto Sans TC',sans-serif;cursor:pointer}
+body.quiet #cvBar{bottom:auto;top:16px;right:156px}
+/* ===== end quiet mode ===== */
 </style>
 <style id="transCss">
 .pop,#cvPanel,#drop,#cvTip,#gst{transition:opacity .2s var(--ez-io),transform .2s var(--ez-io)}
@@ -734,7 +760,7 @@ body.lite #glow{animation:none!important}
 <div id="clov" class="pop" role="dialog" aria-label="Claude 整理"><header><b id="clovT"></b><small id="clovS"></small><button class="x" id="clovX" aria-label="關閉">×</button></header><div class="bd" id="clovB"></div><div class="ft" id="clovF"></div></div>
 <div id="themes" class="pop" role="menu" aria-label="主題"></div>
 <div id="settings" class="pop" role="dialog" aria-label="設定">
-  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">版本 12/14 02:10</small></h2>
+  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">版本 12/14 08:20</small></h2>
   <label for="key">Gemini API 金鑰</label><input id="key" type="password" autocomplete="off" placeholder="AIza…">
   <small>只存在這台電腦的瀏覽器，直接連 Google，不經過其他地方。</small>
   <label for="voice">老師的聲音</label><div style="display:flex;gap:8px"><select id="voice" style="flex:1"><option value="">預設</option><option value="Kore">Kore（女，沉穩）</option><option value="Aoede">Aoede（女，輕快）</option><option value="Leda">Leda（女，年輕）</option><option value="Zephyr">Zephyr（女，明亮）</option><option value="Puck">Puck（男，活潑）</option><option value="Charon">Charon（男，低沉）</option><option value="Fenrir">Fenrir（男，有精神）</option><option value="Orus">Orus（男，穩重）</option></select><button id="vtry" type="button" style="min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC',sans-serif;cursor:pointer;white-space:nowrap">試聽</button></div><small id="vmsg">選一個聲音按「試聽」，老師會用那個聲音說一句話（需要先填金鑰）。</small>
@@ -4330,7 +4356,7 @@ const MJZ="H4sIANigHmsC/+y9C3vbNtIo/Fdsfvu6ZEMruvkmlfVJE2ebc5yLY213z6No89ISZHMjk
 try{if(/^https?:/.test(location.protocol))Kinema.threeUrl='vendor/three.min.js';setTimeout(()=>{try{Kinema.warm&&Kinema.warm();}catch(e){}},3500);}catch(e){}
 </script>
 <script>
-window.__main=function(KB){
+window.__main=function(KB){window.__qkb=KB;
 const $=id=>document.getElementById(id);
 const NS='http://www.w3.org/2000/svg';
 const store={get(k,d){try{const v=localStorage.getItem('ntut_'+k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem('ntut_'+k,v)}catch(e){}},
@@ -6666,7 +6692,7 @@ const VoiceSwap=(()=>{let want=false,iv=0,t0=0;
     idle(){if(want)setTimeout(go,50);},get pending(){return want;}};})();
 Player.idle=()=>VoiceSwap.idle();
 function accentLine(a){return '';}  /* 他要 Gemini 原本的聲音：不給任何口音／發音指示 */
-async function openMic(){
+async function openMic(){if(window.__quiet&&__quiet.on){stream=null;try{actx=new AudioContext({latencyHint:'balanced'});}catch(e){actx=new AudioContext();}pctx=actx;try{await actx.resume();}catch(e){}outNode=null;await Player.init(actx);try{Ev.add('語音鍵','安靜模式：只開播放')}catch(e){}return;}
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:store.get('mic','')?{exact:store.get('mic','')}:undefined,echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});}
   catch(e){if(e.name==='OverconstrainedError'||e.name==='NotFoundError')stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});else throw e;}
   /* 只開一個 AudioContext；balanced 讓輸出緩衝大一點，系統忙的時候比較不會爆音 */
@@ -6765,6 +6791,12 @@ const Log=(()=>{const P='ntut_log_';const p2=x=>String(x).padStart(2,'0');const 
   return {add,text,since,days,ui,get};})();window.__log=Log;
 function pushHist(){try{Log.add(capU,capM);}catch(e){}if(!(capU.trim()||capM.trim()))return;const id=cur?cur.id:'_';const r=rec(id);r.hist.push(Object.assign({u:capU.trim(),m:capM.trim(),t:Date.now()},Board.cv.turnTag()));setTimeout(()=>{try{Canvas.refresh();}catch(e){}},0);saveRec(id,r);}
 function sendText(t){try{GT.userText();}catch(e){}if(!wantLive){pending=t;start();return;}if(live&&ws&&ws.readyState===1){ws.send(JSON.stringify({realtimeInput:{text:t}}));capU=t;}else pending=t;}
+window.__qsend=function(t){t=String(t||'').trim();if(!t)return;try{if(document.body.classList.contains('ai'))stopPlay();}catch(e){}try{Cont.user(t);}catch(e){}try{Ev.add('學生(安靜)',t.slice(0,60));}catch(e){}sendText(t);try{$('cap').textContent='你：'+t;}catch(e){}};
+window.__qtell=function(t){if(live&&ws&&ws.readyState===1)ws.send(JSON.stringify({realtimeInput:{text:t}}));};
+window.__qlive=function(){return {want:!!wantLive,live:!!(live&&ws&&ws.readyState===1)};};
+window.__qstop=function(){if(wantLive){stopAll();hint('按一下開始，問什麼都可以');}};
+window.__qmicOff=function(){try{stream&&stream.getTracks().forEach(t=>t.stop());}catch(e){}};
+window.__qcur=function(){return cur;};
 function GM(){if(!store.get('g4mig','')){store.set('g4mig','1');if(store.get('model','')==='gemini-3.8-live'||!store.get('model',''))store.set('model','gemini-4-live');}return store.get('gm_fb','')||store.get('model','gemini-4-live');}
 /* ---------- Gemini 工具呼叫保護＋等待監看（edit_snip）----------
    ・每個工具都有時限（畫板／計算 8 秒、Claude 45 秒、平板 15 秒）：逾時就回錯誤結果給 Gemini，它不會卡在那裡等
@@ -6810,7 +6842,7 @@ function connect(){
   ws=__evWS(new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(key)));
   const my=ws;
   ws.onopen=()=>{const gc={responseModalities:['AUDIO']};const v=store.get('voice','');if(v)gc.speechConfig={voiceConfig:{prebuiltVoiceConfig:{voiceName:v}}};
-    const gmUsed=GM();const setup={model:'models/'+gmUsed,generationConfig:gc,systemInstruction:{parts:[{text:sysPrompt()+Lean.text()+(window.__learn?window.__learn.sys():'')}]},tools:[{functionDeclarations:GTOOLS()}],inputAudioTranscription:{},outputAudioTranscription:{},contextWindowCompression:store.get('cwc_off','')?{slidingWindow:{}}:{triggerTokens:'24000',slidingWindow:{targetTokens:'12000'}},sessionResumption:handle?{handle}:{}};
+    const gmUsed=GM();const setup={model:'models/'+gmUsed,generationConfig:gc,systemInstruction:{parts:[{text:sysPrompt()+Lean.text()+(window.__learn?window.__learn.sys():'')+(window.__quiet&&__quiet.on?__quiet.sys():'')}]},tools:[{functionDeclarations:GTOOLS()}],inputAudioTranscription:{},outputAudioTranscription:{},contextWindowCompression:store.get('cwc_off','')?{slidingWindow:{}}:{triggerTokens:'24000',slidingWindow:{targetTokens:'12000'}},sessionResumption:handle?{handle}:{}};
     if(!noVad)setup.realtimeInputConfig={automaticActivityDetection:{prefixPaddingMs:300,silenceDurationMs:+store.get('wait','1100'),startOfSpeechSensitivity:'START_SENSITIVITY_LOW',endOfSpeechSensitivity:'END_SENSITIVITY_LOW'}};
     my.gm=gmUsed;try{Lean.sentNow();}catch(e){}ws.send(JSON.stringify({setup}));};
   ws.onmessage=async ev=>{if(ws!==my)return;const t=typeof ev.data==='string'?ev.data:await ev.data.text();let m;try{m=JSON.parse(t);}catch(e){return;}
@@ -6839,7 +6871,7 @@ function connect(){
       if(claim){REDIR.claimN++;console.warn('[false claim]',said.slice(-60));setTimeout(()=>Jobs.tell('（系統：你剛剛說已經畫了／傳了／改了，但這一輪你沒有呼叫任何工具，畫面上什麼都沒發生，學生看不到。現在立刻真的呼叫對應的工具去做；成功的工具結果回來之後才能說做好了。）'),250);}
       const needDraw=!(localStorage.getItem('ntut_claude_key')||'').trim()&&!claim&&!wantN&&!drewThisTurn&&said.length>=90&&!nudged&&live&&!REDIR.turnHit&&Date.now()-REDIR.last>8000&&Date.now()-(REDIR.ndT||0)>30000;if(needDraw)REDIR.ndT=Date.now();if(needDraw||rs){nudged=needDraw;const tx=needDraw?(rs?'（系統：你剛剛那段沒有畫在畫板上，先用畫板工具把它畫出來〔沒有合適的就用 svg〕。'+rs.slice(4):'（系統：你剛剛那段沒有畫在畫板上，學生看不到。現在立刻用畫板工具把剛剛講的重點或例子畫出來〔如果講的是畫板上已經有的圖，就用 highlight／annotate 在原圖上標，不要重畫；沒有合適的就用 svg 自己畫〕，畫完接著把還沒講完的部分講完，不要重講已經講過的。）'):rs;setTimeout(()=>{if(live&&ws&&ws.readyState===1)ws.send(JSON.stringify({realtimeInput:{text:tx}}));},250);}else nudged=false;drewThisTurn=false;}
     if(sc.interrupted)drewThisTurn=false;
-    if(sc.turnComplete||sc.interrupted){try{if(window.__auto){if(sc.turnComplete&&!sc.interrupted)__auto.tick(true);__auto.turn();}}catch(e){}try{Ev.turn(capU,capM,sc);Echo.said(capM);}catch(e){}try{if(sc.turnComplete&&String(capM||'').replace(/\s/g,'').length>8)window.__tturn=(window.__tturn||0)+1;if(sc.interrupted&&window.__rpt)window.__rpt.intr++;}catch(e){}Rep.done(capM,sc);pushHist();if(sc.turnComplete){REDIR.turnHit=false;REDIR.cd=false;}capU='';capM='';capMr='';}
+    if(sc.turnComplete||sc.interrupted){try{if(window.__auto){if(sc.turnComplete&&!sc.interrupted)__auto.tick(true);__auto.turn();}}catch(e){}try{Ev.turn(capU,capM,sc);Echo.said(capM);}catch(e){}try{if(sc.turnComplete&&String(capM||'').replace(/\s/g,'').length>8)window.__tturn=(window.__tturn||0)+1;if(sc.interrupted&&window.__rpt)window.__rpt.intr++;}catch(e){}try{window.__quiet&&__quiet.turn(capM,capU,sc);}catch(e){}Rep.done(capM,sc);pushHist();if(sc.turnComplete){REDIR.turnHit=false;REDIR.cd=false;}capU='';capM='';capMr='';}
   };
   ws.onclose=ev=>{if(ws!==my)return;live=false;ws=null;
     if(wantLive&&!setupOK&&!store.get('cwc_off','')&&ev.code!==1000&&/compress|window|trigger|token|unknown|invalid|field/i.test(ev.reason||'')&&!/API key|key not valid|quota|exhaust|rate/i.test(ev.reason||'')){store.set('cwc_off','1');console.warn('compression limits refused, retry with default',ev.code,ev.reason);setTimeout(connect,300);return;}
@@ -6851,7 +6883,7 @@ function connect(){
 function reconnect(){if(!ws)return;const old=ws;ws=null;try{old.close(1000);}catch(e){}live=false;connect();}
 async function start(){
   if(!store.get('key','')){openSettings();return;}
-  wantLive=true;Claude.begin();hint('開啟麥克風…');try{Ev.add('語音鍵','按下');}catch(e){}
+  wantLive=true;Claude.begin();hint(window.__quiet&&__quiet.on?'連線中…':'開啟麥克風…');try{Ev.add('語音鍵','按下');}catch(e){}
   try{await openMic();}catch(e){wantLive=false;hint({NotAllowedError:'麥克風被拒絕：點網址列左邊圖示改成允許',NotReadableError:'麥克風被別的程式占用，先關掉它再試'}[e.name]||'麥克風打不開：'+e.name);stopAll();return;}
   try{Ev.add('語音鍵','麥克風開了');}catch(e){}try{Lean.reset();}catch(e){}hint('連線中，可以直接開始說');handle=null;store.set('gm_fb','');connect();
 }
@@ -7979,6 +8011,93 @@ window.__board=Board;window.__tablet=Tablet;window.__up=Up;window.__mj=mjReady;w
   addEventListener('hashchange',()=>location.reload());document.body.dataset.theme=localStorage.getItem('ntut_theme')||'ntd';const L=document.getElementById('lock');L.style.display='flex';
   document.getElementById('lockGo').onclick=async()=>{const raw=document.getElementById('lockKey').value.trim();if(/^(AIza|AQ\.)/.test(raw)){localStorage.setItem('ntut_key',raw);document.getElementById('lockMsg').innerHTML='你貼的是 <b>Gemini API 金鑰</b>，我先幫你存好了，解鎖後不用再填。<br>現在請回到 Claude，<b>點那個含 #k= 的完整連結</b>就會解鎖。';document.getElementById('lockKey').value='';return;}const v=raw.replace(/^.*k=/,'').replace(/[^\w-]/g,'');const r=await tryKey(v);if(r){localStorage.setItem('ntut_dbkey',v);L.style.display='none';window.__main(r);}else{document.getElementById('lockKey').value='';document.getElementById('lockMsg').innerHTML='這把鑰匙不對。請回到 Claude，<b>直接點那個含 #k= 的完整連結</b>。';}};
 })();
+</script>
+<script id="quietJs">
+/* ===== quiet mode (安靜模式) =====
+   圖書館／人多的地方用：不開麥克風。老師照樣用 Live 語音講（戴耳機聽）、畫板照樣畫；
+   學生的每一個回應都可以「點選」（Haiku 依老師剛講的話預先寫好 4 個可能的回應），也可以打字。
+   主程式只開了這幾個掛鉤（quiet/apply.py 補進去）：window.__qsend / __qtell / __qlive / __qstop / __qmicOff / __qkb / __qcur，
+   以及 openMic 在安靜模式只開播放、connect 的系統提示加 __quiet.sys()、每輪結束呼叫 __quiet.turn()。 */
+(function(){
+  const LS='ntut_quiet',HK='claude-haiku-5-5';
+  const $=id=>document.getElementById(id);
+  const ckey=()=>(localStorage.getItem('ntut_claude_key')||'').trim();
+  let stage='subj',subj=null,topic='',shown=[],lastM='',gen=0,tmr=0,busy=false;
+  const METHODS=[['從最基礎開始','請從最基礎的觀念開始教我，一步一步來。'],['直接講考試重點','直接講期末考會考的重點。'],['用例題帶我學','用例題一題一題帶我學。'],['先考我程度','先出一兩題考我，看我程度再決定怎麼教。'],['幫我規劃步驟','先幫我規劃學習步驟，我確認後再開始。']];
+  const GENERIC=[['繼續下一個重點','好，繼續講下一個重點。'],['舉個例子','可以舉一個具體的例子嗎？'],['畫圖給我看','可以畫圖或動畫給我看嗎？'],['我不太懂','這裡我不太懂，可以換個更簡單的方式講嗎？'],['出一題考我','出一題考我看看。'],['再講一次','剛剛那段可以再講一次嗎？']];
+  const Q={get on(){return localStorage.getItem(LS)==='1';},
+    sys(){return '\n\n【安靜模式（學生在圖書館或人多的地方，戴耳機上課）】學生聽得到你的聲音、看得到畫板，但他不會開口說話：他用點選畫面下方的選項或打字回覆你，你收到的文字就是他說的話。不要叫他「說出來／用講的」，需要他回答就說「選一個或打字告訴我」。問問題一次只問一個、問得具體，讓他用選的就能回答。不要提到選項或按鈕是怎麼產生的。其他照平常上課。';},
+    turn(m,u,sc){if(!Q.on)return;const said=String(m||'').trim();if(sc&&sc.interrupted&&!sc.turnComplete)return;if(said.replace(/\s/g,'').length<6)return;lastM=said;stage='live';clearTimeout(tmr);tmr=setTimeout(()=>make(false),500);}};
+  window.__quiet=Q;
+
+  /* ---------- UI ---------- */
+  let tog,panel,opts,inp,headT,moreB,endB;
+  function build(){
+    tog=document.createElement('button');tog.id='qTog';tog.type='button';tog.title='安靜模式：不開麥克風，用點選或打字回答老師（戴耳機聽老師講）';
+    tog.innerHTML='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-6h3zM3 19a2 2 0 0 0 2 2h1v-6H3z"/></svg><span>安靜模式</span>';
+    tog.onclick=e=>{e.stopPropagation();set(!Q.on);};
+    panel=document.createElement('div');panel.id='qPanel';panel.setAttribute('role','region');panel.setAttribute('aria-label','安靜模式：點選或打字回答');
+    panel.innerHTML='<div id="qHead"><span id="qT"></span><span class="sp"></span><button type="button" id="qMore">換一批</button><button type="button" id="qEnd">結束上課</button></div><div id="qOpts" role="list"></div><div id="qRow"><input id="qIn" type="text" autocomplete="off" enterkeyhint="send" placeholder="或直接打字…"><button type="button" id="qSend">送出</button></div>';
+    document.body.append(tog,panel);
+    opts=$('qOpts');inp=$('qIn');headT=$('qT');moreB=$('qMore');endB=$('qEnd');
+    panel.addEventListener('pointerdown',e=>e.stopPropagation());panel.addEventListener('click',e=>e.stopPropagation());
+    $('qSend').onclick=()=>typed();inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing){e.preventDefault();typed();}});
+    moreB.onclick=()=>{if(stage==='live')make(true);else if(stage==='topic')topics(true);else draw();};
+    endB.onclick=()=>{try{window.__qstop&&__qstop();}catch(e){}stage='subj';subj=null;draw();};
+    try{new ResizeObserver(()=>document.body.style.setProperty('--qh',panel.offsetHeight+'px')).observe(panel);}catch(e){}
+    let kn=0;setInterval(()=>{const L=window.__qlive?__qlive():{};endB.style.display=L.want?'':'none';if(stage==='subj'&&kb().length!==kn){kn=kb().length;draw();}},800);
+    if(Q.on)document.body.classList.add('quiet');draw();}
+  function set(v){localStorage.setItem(LS,v?'1':'0');document.body.classList.toggle('quiet',v);const L=window.__qlive?__qlive():{};
+    if(v){if(L.want){try{__qmicOff();}catch(e){}try{__qtell('（系統：學生剛切到安靜模式，麥克風關了。'+Q.sys().replace(/^\s+/,'')+'）');}catch(e){}stage=lastM?'live':'subj';}draw();if(stage==='live'&&lastM)make(false);}
+    else if(L.want){try{__qstop();}catch(e){}}}
+  function msg(t){opts.innerHTML='';const d=document.createElement('div');d.className='msg';d.textContent=t;opts.append(d);}
+  function ph(n){opts.innerHTML='';for(let i=0;i<n;i++){const d=document.createElement('div');d.className='ph';opts.append(d);}}
+  function chips(list,back){opts.innerHTML='';list.forEach(([l,t,fn])=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','listitem');b.textContent=l;if(t&&t!==l)b.title=t;b.onclick=()=>fn?fn():send(t||l);opts.append(b);});
+    if(back){const b=document.createElement('button');b.type='button';b.className='back';b.textContent='← 返回';b.onclick=back;opts.append(b);}}
+  function send(t){t=String(t||'').trim();if(!t)return;gen++;stage='live';headT.textContent='已送出，老師回應後會出現新的選項';ph(4);
+    try{window.__qsend(t);}catch(e){console.warn('[quiet] send',e);}}
+  function typed(){const t=inp.value.trim();if(!t)return;inp.value='';if(stage==='subj'||stage==='topic'||stage==='method'){if(stage==='method'&&subj)return send('我想學'+subj.name+'的「'+topic+'」。'+t);if(stage==='topic'&&subj)return send('我想學'+subj.name+'：'+t);}send(t);}
+
+  /* ---------- 開始上課前：科目 → 主題 → 學法，全部可以點 ---------- */
+  function kb(){return Array.isArray(window.__qkb)?__qkb:[];}
+  function draw(){if(!panel)return;moreB.style.display='none';
+    if(stage==='live'){if(shown.length)chips(shown.map(o=>[o.l,o.t]));else{headT.textContent='老師講完這一段會出現可以點的回應';msg('也可以直接在下面打字。');}moreB.style.display='';return;}
+    if(stage==='method'){headT.textContent='「'+topic+'」想怎麼學？';chips(METHODS.map(([l,t])=>[l,t,()=>send('我想學'+subj.name+'的「'+topic+'」。'+t)]),()=>{stage='topic';topics(false);});return;}
+    if(stage==='topic'){topics(false);return;}
+    headT.textContent='今天想學哪一科？點一下，或直接打字';const c=window.__qcur&&__qcur();
+    const L=kb().map(k=>[k.name,'',()=>{subj=k;stage='topic';tcache=null;topics(false);}]);
+    if(c&&c.name)L.unshift(['接著上次：'+c.name,'',()=>send('我們接著上次「'+c.name+'」的進度繼續上課。')]);
+    L.push(['不知道從哪開始','',()=>send('我不知道要從哪裡開始，請先問我幾個問題，幫我決定今天要學什麼。')]);chips(L);}
+  let tcache=null,tseen=[];
+  async function topics(more){headT.textContent=subj.name+'：想學哪個主題？';moreB.style.display='';const my=++gen;
+    if(tcache&&!more){chips(tcache.map(t=>[t,'',()=>pickTopic(t)]),()=>{stage='subj';draw();});return;}
+    const heads=(subj.lessons||[]).map(l=>l.id+' '+l.h).join('\n').slice(0,2500),exam=String(subj.exam||'').slice(0,1500);
+    let list=[];
+    if(ckey()){ph(6);try{const r=await window.__claude.call({system:'你幫一位大學生從他這學期某一科的上課記錄目錄和期末考範圍，挑出他可以點選學習的主題。只輸出 JSON：{"t":["主題",...]}，6 個，每個 4～14 字，具體（例如「連鎖律 Chain Rule」而不是「微分」），優先挑期末考範圍內的。繁體中文（台灣用語），國文不用英文。不要和「已經列過的」重複。',
+        messages:[{role:'user',content:'科目：'+subj.name+'\n期末考範圍：\n'+exam+'\n上課記錄目錄：\n'+heads+(tseen.length?'\n已經列過的：'+tseen.join('、'):'')}],max_tokens:400,m:HK,effort:'low',task:'quiet',tag:'安靜模式主題',timeout:12000});
+        const j=pj(r.text);if(j&&Array.isArray(j.t))list=j.t.map(x=>String(x).trim()).filter(Boolean).slice(0,6);}catch(e){console.warn('[quiet] topics',e);}}
+    if(my!==gen)return;
+    if(!list.length){const hs=(subj.lessons||[]).map(l=>String(l.h||'').replace(/^[\s\d.、:：L]+/,'').slice(0,16)).filter(Boolean);const k=more?tseen.length:0;list=hs.slice(k,k+6);if(!list.length)list=hs.slice(0,6);}
+    tseen=tseen.concat(list).slice(-30);tcache=list;chips(list.map(t=>[t,'',()=>pickTopic(t)]),()=>{stage='subj';draw();});}
+  function pickTopic(t){topic=t;stage='method';draw();}
+
+  /* ---------- 上課中：老師每講完一段，Haiku 預先寫 4 個學生可能的回應 ---------- */
+  const SYS='你替一位在圖書館上課、不能開口的大學生，預先寫好他可能想回老師的話，讓他用點的。只輸出 JSON：{"o":[{"l":"按鈕上的短字（最多 14 字）","t":"送給老師的完整一句話（學生口吻，最多 45 字）"}]}，剛好 4 個，彼此不同。\n規則：\n1. 老師最後問了問題（要他回答、選擇或計算）：其中一個是正確或最合理的回答（要真的寫出答案，不是「我知道」），一個是常見的錯誤或只對一半的回答（看起來要像真的，不要標示對錯），一個是「我不確定，給我一點提示」這類，一個是追問或請老師換個方式。四個的順序要打亂。\n2. 老師在問要不要照大綱／可不可以／要從哪裡開始：給「好，就照這樣開始」、「從第 N 個開始」、「我想改成……（具體）」、「先講考試會考的重點」這類。\n3. 老師沒問問題：給和剛剛內容直接相關、具體的選擇，例如：繼續下一個重點、針對某個具體名詞說「X 是什麼意思？」、請他舉例或畫圖、出一題考我、換更簡單的講法。不要空泛。\n4. 不要和「已經給過的選項」重複。繁體中文（台灣用語），專有名詞可中英並列（國文不用英文）。';
+  function pj(t){t=String(t||'');const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)return null;try{return JSON.parse(t.slice(a,b+1));}catch(e){return null;}}
+  async function make(more){if(!Q.on)return;const my=++gen;stage='live';moreB.style.display='';
+    headT.textContent=more?'換一批…':'想怎麼回老師？點一下，或打字';
+    if(!ckey()){const pool=GENERIC.slice();if(more)pool.push(pool.shift(),pool.shift());shown=pool.slice(0,4).map(([l,t])=>({l,t}));chips(shown.map(o=>[o.l,o.t]));return;}
+    ph(4);let hist='';try{hist=(window.__log?__log.since(Date.now()-20*60000):[]).slice(-6).map(e=>(e.u?'學生：'+e.u.slice(0,120)+'\n':'')+(e.m?'老師：'+e.m.slice(-300):'')).join('\n');}catch(e){}
+    const prev=more?shown.map(o=>o.l):[];let out=[];
+    try{const r=await window.__claude.call({system:SYS,messages:[{role:'user',content:(hist?'最近的對話：\n'+hist+'\n\n':'')+'老師最後講的這一段：\n'+lastM.slice(-700)+(prev.length?'\n\n已經給過的選項：'+prev.join('、'):'')}],max_tokens:600,m:HK,effort:'low',task:'quiet',tag:'安靜模式選項',timeout:12000});
+      const j=pj(r.text);if(j&&Array.isArray(j.o))out=j.o.filter(o=>o&&o.l).map(o=>({l:String(o.l).slice(0,24),t:String(o.t||o.l).slice(0,120)})).slice(0,4);}catch(e){console.warn('[quiet] options',e);}
+    if(my!==gen)return;
+    if(!out.length){out=GENERIC.slice(0,4).map(([l,t])=>({l,t}));headT.textContent='（選項產生失敗，先用通用的）';}
+    shown=out;chips(shown.map(o=>[o.l,o.t]));}
+
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
+})();
+/* ===== end quiet mode ===== */
 </script>
 </body>
 </html>
