@@ -7347,31 +7347,38 @@ function apply(){readEnv();const m=APP||mq.matches;const land=innerWidth>innerHe
   if(m!==V15.mob){V15.mob=m;B.classList.toggle('v15m',m);if(m){const vb=$('vbtn');if(vb&&vb.parentNode!==bar){bar.append(bMenu,bKb,vb,bCam,bChat);}}else{const vb=$('vbtn'),dk=$('dock');if(vb&&dk&&vb.parentNode===bar)dk.prepend(vb);closeAll();}}
   B.classList.toggle('v15land',m&&land);
   const k=[m,land,innerWidth,innerHeight,V15.ins.t,V15.ins.b,V15.ins.l,V15.ins.r].join(',');if(k!==lastKey){lastKey=k;try{dispatchEvent(new Event('resize'));}catch(e){}}}
-/* 麥克風：按下後一看就知道在收音。手機的圓鍵裡麥克風圖示換成 5 條波形，跟著你的音量跳；電腦／平板是原本那排音條。
-   你講越大聲，按鈕跟著輕微抖動（震動感）；按下與接通時手機會短震一下（支援的裝置）。待機時音條壓平成點，不再自己動。 */
-try{const vb0=$('vbtn');const wv=document.createElement('span');wv.className='v15wv';wv.setAttribute('aria-hidden','true');wv.innerHTML='<i></i><i></i><i></i><i></i><i></i>';vb0.appendChild(wv);const wi=[...wv.children];const K=[.55,.85,1,.8,.6];
-  const buzz=p=>{try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}try{window.NativePocket&&NativePocket.buzz&&NativePocket.buzz(String(p));}catch(e){}};
+/* 麥克風：沒在收音時是一顆圓鍵（麥克風圖示）；按下接通後，圓鍵拉長成膠囊，裡面是一排音條跟著你的音量上下跳。
+   電腦、平板、手機都一樣（手機膠囊短一點、音條少兩條）。不抖動；按下與接通時手機短震一下（支援的裝置）。 */
+try{const vb0=$('vbtn');const wv=document.createElement('span');wv.className='v15wv';wv.setAttribute('aria-hidden','true');wv.innerHTML='<i></i>'.repeat(9);vb0.appendChild(wv);const wi=[...wv.children];const K=[.45,.65,.85,1,.9,1,.8,.6,.45];
+  const buzz=p=>{try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}};
   vb0.addEventListener('pointerdown',()=>buzz(12),{passive:true});
-  let wasLive=false;setInterval(()=>{const l=!!live;if(l&&!wasLive)buzz([10,50,14]);wasLive=l;},250);
+  let wasLive=false;setInterval(()=>{const l=!!live;if(l&&!wasLive){buzz([10,50,14]);try{const sv=vb0.querySelector('svg');const c=sv&&getComputedStyle(sv).stroke;if(c&&c!=='none')vb0.style.setProperty('--v15wc',c);}catch(e){}}wasLive=l;},250);
   const sb1=setBars;let lvl=0,t=0;setBars=function(pk){try{const on=live&&!B.classList.contains('ai');const v=on?Math.min(1,Math.max(0,(+pk||0)*3)):0;lvl=lvl*0.5+v*0.5;const now=performance.now();
-    if(now-t>45||(!on&&t)){t=on?now:0;const vb=$('vbtn');if(vb){
-      wi.forEach((b,k)=>{b.style.transform=on?'scaleY('+Math.min(1,0.18+lvl*K[k]*(0.75+Math.random()*0.5)).toFixed(2)+')':'';});
-      const a=on&&lvl>0.12?lvl*2.6:0;vb.style.translate=a?((Math.random()*2-1)*a).toFixed(1)+'px '+((Math.random()*2-1)*a).toFixed(1)+'px':'';}}}catch(e){}return sb1.apply(this,arguments);};
+    if(now-t>45||(!on&&t)){t=on?now:0;wi.forEach((b,k)=>{b.style.transform=on?'scaleY('+Math.min(1,0.14+lvl*K[k]*(0.7+Math.random()*0.6)).toFixed(2)+')':'';});}}catch(e){}return sb1.apply(this,arguments);};
   const css2=document.createElement('style');css2.textContent=
-'#vbtn .v15wv{display:none}'+
-'body.v15m #v15bar #vbtn .v15wv{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:3px;opacity:0;transition:opacity .2s}'+
-'body.v15m #v15bar #vbtn .v15wv i{display:block;width:4px;height:26px;border-radius:2px;background:var(--on-accent,#fff);transform:scaleY(.18);transition:transform .09s ease-out}'+
-'body.v15m #v15bar #vbtn svg{transition:opacity .2s,transform .2s}'+
-'body.v15m.live #v15bar #vbtn svg{opacity:0;transform:scale(.6)}'+
-'body.v15m.live #v15bar #vbtn .v15wv{opacity:1}'+
-'body.v15m.live.ai #v15bar #vbtn .v15wv i{animation:v15wvai .5s ease-in-out infinite alternate}'+
-'body.v15m.live.ai #v15bar #vbtn .v15wv i:nth-child(2n){animation-delay:-.25s}body.v15m.live.ai #v15bar #vbtn .v15wv i:nth-child(3){animation-delay:-.12s}'+
-'@keyframes v15wvai{from{transform:scaleY(.25)}to{transform:scaleY(.7)}}'+
-'#vbtn{transition-property:transform,box-shadow,background,filter,border-color,border-radius,translate}'+
-/* 電腦／平板：待機時音條壓平，不再自己動，才分得出有沒有在收音 */
-'body:not(.live) #vbtn .bar{animation:none!important;transform:scaleY(.16)!important;opacity:.55}'+
-'body.live:not(.ai) #vbtn .bar{animation:none!important}';
-  document.head.appendChild(css2);}catch(e){console.warn('[v15] wave',e);}
+'#vbtn{position:relative!important;width:64px!important;height:64px!important;min-width:0!important;padding:0!important;border-radius:32px!important;display:grid!important;place-items:center!important;gap:0!important;overflow:hidden!important;transition:width .45s cubic-bezier(.2,.9,.25,1),box-shadow .3s,background .3s,transform .2s!important}'+
+'#vbtn>.bar,#vbtn>span:not(.v15wv){display:none!important}'+
+'#vbtn svg{transition:opacity .2s,transform .25s!important}'+
+'#vbtn .v15wv{position:absolute!important;inset:0;display:flex!important;align-items:center;justify-content:center;gap:5px;opacity:0;transition:opacity .25s .1s;pointer-events:none}'+
+'#vbtn .v15wv i{display:block;flex:none;width:4px;height:30px;border-radius:2px;background:var(--v15wc,currentColor);transform:scaleY(.14);transition:transform .09s ease-out}'+
+'body.live #vbtn{width:184px!important}'+
+'body.live #vbtn svg{opacity:0;transform:scale(.5)}'+
+'body.live #vbtn .v15wv{opacity:1}'+
+'body.live.ai #vbtn .v15wv i{animation:v15wvai .5s ease-in-out infinite alternate}'+
+'body.live.ai #vbtn .v15wv i:nth-child(2n){animation-delay:-.25s}body.live.ai #vbtn .v15wv i:nth-child(3n){animation-delay:-.12s}'+
+'@keyframes v15wvai{from{transform:scaleY(.2)}to{transform:scaleY(.65)}}'+
+'body.v15conn #vbtn{animation:v15conn 1.1s ease-in-out infinite!important}@keyframes v15conn{0%,100%{opacity:1}50%{opacity:.55}}'+
+/* 手機：圓鍵 54px，接通後拉成 104px 膠囊，7 條音條 */
+'body.v15m #v15bar #vbtn{width:54px!important;height:54px!important;border-radius:27px!important}'+
+'body.v15m.live #v15bar #vbtn{width:104px!important}'+
+'body.v15m #vbtn .v15wv{gap:4px}body.v15m #vbtn .v15wv i{height:24px}body.v15m #vbtn .v15wv i:first-child,body.v15m #vbtn .v15wv i:last-child{display:none}'+
+'body.v15m.v15land #v15bar #vbtn{width:54px!important;height:54px!important}body.v15m.v15land.live #v15bar #vbtn{height:104px!important;width:54px!important}'+
+'body.v15m.v15land #vbtn .v15wv{flex-direction:column}body.v15m.v15land #vbtn .v15wv i{width:24px;height:4px;transform:scaleX(.14)}'+
+'@media (prefers-reduced-motion:reduce){#vbtn{transition:none!important}}';
+  document.head.appendChild(css2);
+  /* 橫拿的手機：膠囊是直的，音條改成橫條 */
+  const land=()=>B.classList.contains('v15land');const sb2=setBars;setBars=function(pk){const r=sb2.apply(this,arguments);try{if(land())wi.forEach(b=>{const m=/scaleY\(([^)]+)\)/.exec(b.style.transform||'');b.style.transform=m?'scaleX('+m[1]+')':'';});}catch(e){}return r;};
+}catch(e){console.warn('[v15] wave',e);}
 mq.addEventListener('change',apply);addEventListener('resize',()=>{clearTimeout(apply.t);apply.t=setTimeout(apply,80);});addEventListener('orientationchange',()=>setTimeout(apply,200));
 /* 對話紀錄面板開關時更新按鈕狀態 */
 try{new MutationObserver(sync).observe($('cvBtn'),{attributes:true,attributeFilter:['aria-expanded']});}catch(e){}
