@@ -1,7 +1,7 @@
 /* ===== 導演（director）第一版：單一出口＋訊息來源記錄 =====
    所有「程式送給老師的話」都經過這裡（主程式 __evWS 掛鉤）。
    - 記錄（永遠開）：每一則送給老師的訊息、它的來源（呼叫它的函式）、學生的話、工具回傳、老師每一輪講了什麼，存在 localStorage ntut_tx。
-   - 導演模式（設定裡的開關，或網址 ?director=1／?director=0）：
+   - 導演模式（預設開；設定裡的開關，或網址 ?director=1／?director=0）：
      同一件事 90 秒內不送第二次；學生剛開口、老師還沒回他之前不催老師；學生說「停、等一下」後不催；
      老師正在講話時不插話，等他講完；上一則還沒被回應前不送下一則，一次只送一則；
      重新連線後的第一則催促附上「斷線前最後講到哪」，叫他不要重講。
@@ -9,7 +9,7 @@
 (()=>{
   const LSK='ntut_director';
   try{const q=new URLSearchParams(location.search);if(q.has('director'))localStorage.setItem(LSK,q.get('director')==='0'?'0':'1');}catch(e){}
-  const ON=()=>localStorage.getItem(LSK)==='1';
+  const ON=()=>localStorage.getItem(LSK)!=='0';
   const now=()=>Date.now();
   const nm=t=>String(t||'').replace(/^（系統：/,'').replace(/[\s，。、！？!?,.：:；;「」『』（）()…~～\-0-9]/g,'');
   const bg=t=>{const s=nm(t),b=new Set();for(let i=0;i<s.length-1;i++)b.add(s.slice(i,i+2));return b;};
