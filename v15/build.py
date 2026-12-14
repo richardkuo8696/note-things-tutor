@@ -69,12 +69,20 @@ def main():
     # 存成 PDF：App 裡的 WebView 不支援 print()，改交給外殼（NativePocket.printHtml → Android 列印「另存為 PDF」）
     s = sub1(s, "f.onload=()=>{setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print();}catch(e){html(n);}},200);",
              "const __np=[window.NativeNotes,window.NativePocket].find(x=>x&&x.printHtml);if(__np&&__np.printHtml){f.remove();try{__np.printHtml(h,((n.subject||'筆記')+'重點整理').replace(/[\\/:*?\"<>|\\s]+/g,'_'));}catch(e){html(n);}return;}f.onload=()=>{setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print();}catch(e){html(n);}},200);", '存 PDF 走外殼')
-    official = s
-    s = sub1(s, '<title>Note Things</title>', '<title>Note Things・測試版 1.5</title>', 'title')
-    # 測試版才開的新功能（engine.js 看 window.__v15beta）：Richard 測過再拿掉這個條件搬到正式版
-    s = sub1(s, '<title>Note Things・測試版 1.5</title>', '<title>Note Things・測試版 1.5</title><script>window.__v15beta=1</script>', '測試版旗標')
-    # 測試版：Kinema 換成 engine/dist/kinema.js（含學科元件包 packs）；正式版 index.html 仍用 classic.html 內嵌的舊引擎
+    # 12/15 他說不要用 Opus 5.5、畫面不要出現模型名稱：自動模式最高只到 Sonnet；手動選過 Opus 的也改成 Sonnet；精細版改 Sonnet；狀態膠囊拿掉模型名與「Claude」
+    s = sub1(s, "const LADDER=['claude-haiku-5-5','claude-sonnet-5-5','claude-opus-5-5'];", "const LADDER=['claude-haiku-5-5','claude-sonnet-5-5','claude-sonnet-5-5'];", '不用 Opus（自動）')
+    s = sub1(s, "function route(o){o=o||{};const set=localStorage.getItem('ntut_claude_model')||'';", "function route(o){o=o||{};let set=localStorage.getItem('ntut_claude_model')||'';if(set==='claude-opus-5-5')set='claude-sonnet-5-5';", '不用 Opus（手動）')
+    s = sub1(s, "task:'draw',m:fine?'claude-opus-5-5':undefined,", "task:'draw',m:fine?'claude-sonnet-5-5':undefined,", '精細版不用 Opus')
+    s = sub1(s, '<option value="claude-opus-5-5">Opus 5.5（總結；畫圖一律 Haiku）</option>', '', '設定拿掉 Opus')
+    s = sub1(s, "if(typeof Claude!=='undefined'&&Claude&&Claude.tag)t=Claude.tag(t);const p=$('upPill');", "t=String(t||'').replace(/[・•]\\s*(Opus|Sonnet|Haiku)\\s*[\\d.]+/g,'').replace(/Claude\\s*/g,'');const p=$('upPill');", '膠囊不顯示模型名')
+    s = sub1(s, 'Claude 正在讀整面畫布和對話，整理中…', '正在讀整面畫布和對話，整理中…', '總整理等待字')
+    s = sub1(s, 'Claude 正在看你寫的…', '正在看你寫的…', '看筆記等待字')
+    # 12/15 01:58 Richard：「目前所有的改動都算是正式版本」→ 正式版也開測試版的功能（十輪實測修正、轉場、檢查）
+    s = sub1(s, '<title>Note Things</title>', '<title>Note Things</title><script>window.__v15beta=1</script>', '正式版也開新功能')
+    # 12/15 學科元件包：正式版與測試版都用 engine/dist/kinema.js（含 packs）
     s = kinema_beta(s)
+    official = s
+    s = sub1(s, '<title>Note Things</title><script>window.__v15beta=1</script>', '<title>Note Things・測試版 1.5</title><script>window.__v15beta=1</script>', 'title')
     s, n = re.subn(r'(<small id="buildV"[^>]*>)版本 ', r'\1測試版・1.5 引擎・版本 ', s, count=1)
     if n != 1:
         sys.exit('[v15] 找不到設定頁版本號')
