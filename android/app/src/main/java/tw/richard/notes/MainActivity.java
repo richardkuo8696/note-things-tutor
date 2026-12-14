@@ -2,6 +2,9 @@ package tw.richard.notes;
 
 import android.Manifest;
 import android.app.Activity;
+import android.print.PrintManager;
+import android.print.PrintAttributes;
+import android.content.Context;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -482,6 +485,7 @@ public class MainActivity extends Activity {
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setBackgroundColor(Color.parseColor(bgHex())); // 還沒畫好之前的底色，切換時不會閃白
         web.addJavascriptInterface(new Bridge(), "NativeDL");
+        web.addJavascriptInterface(new PrintBridge(), "NativeNotes");
         web.addJavascriptInterface(new Edge(), "NativeEdge");
         web.addJavascriptInterface(new Mode(who), "NativeMode");
         web.setWebViewClient(new WebViewClient() {
@@ -783,6 +787,34 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> Toast.makeText(MainActivity.this, "已存到「下載」：" + name, Toast.LENGTH_LONG).show());
                 return true;
             } catch (Exception e) { return false; }
+        }
+    }
+
+    /** 存成 PDF：WebView 不支援 window.print()，網頁把整理好的 HTML 交給這裡，用 Android 列印（可選「另存為 PDF」） */
+    WebView printWeb;
+    class PrintBridge {
+        @JavascriptInterface
+        public void printHtml(final String html, final String name) {
+            runOnUiThread(() -> {
+                try {
+                    final WebView pw = new WebView(MainActivity.this); printWeb = pw;
+                    pw.getSettings().setJavaScriptEnabled(true);
+                    pw.setWebViewClient(new WebViewClient() {
+                        boolean done = false;
+                        @Override public void onPageFinished(WebView v, String u) {
+                            if (done) return; done = true;
+                            v.postDelayed(() -> {
+                                try {
+                                    String n = (name == null || name.isEmpty()) ? "NoteThings" : name;
+                                    PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                                    pm.print(n, v.createPrintDocumentAdapter(n), new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build());
+                                } catch (Exception e) { }
+                            }, 600);
+                        }
+                    });
+                    pw.loadDataWithBaseURL("https://appassets.androidplatform.net/", html, "text/html", "utf-8", null);
+                } catch (Exception e) { }
+            });
         }
     }
 }

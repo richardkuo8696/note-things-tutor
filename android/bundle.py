@@ -132,9 +132,7 @@ def main():
         shutil.copy(os.path.join(ROOT, f), os.path.join(OUT, 'tutor', f))
     os.makedirs(os.path.join(OUT, 'home'))
     shutil.copy(os.path.join(WEB, 'home', 'index.html'), os.path.join(OUT, 'home', 'index.html'))
-    for f in sorted(os.listdir(os.path.join(ROOT, 'music'))):
-        if f.endswith('.mp3'):
-            shutil.copy(os.path.join(ROOT, 'music', f), os.path.join(OUT, 'tutor', 'music', f))
+    # 12/15 他要拿掉所有背景音樂：APK 不再內建鋼琴曲（tutor/music 留空資料夾）
     # 動畫引擎的 3D（Three.js）：引擎從相對路徑 vendor/three.min.js 載入，沒包進來就只剩簡易投影
     v = os.path.join(ROOT, 'vendor')
     if not os.path.isfile(os.path.join(v, 'three.min.js')):
