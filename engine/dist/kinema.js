@@ -3379,6 +3379,7 @@
   K.validate = function (spec, o) {
     o = o || {}; const errors = [], warnings = [];
     if (!spec || typeof spec !== 'object') return { ok: false, errors: ['場景必須是物件 {title, actors, steps}'], warnings };
+    try { if (K.hoistSets) K.hoistSets(spec); } catch (e) { }   /* 先做和 Scene 一樣的整理（hl 動作、設定變版本、示意圖不吃 at） */
     if (!Array.isArray(spec.actors) || !spec.actors.length) errors.push('actors 必須是非空陣列');
     const ids = new Set(), types = Object.keys(K.actors).filter(k => !K.actors[k].internal), verbs = Object.keys(K.verbs);
     (spec.actors || []).forEach((a, i) => {
@@ -3654,6 +3655,9 @@
     if (!spec || !Array.isArray(spec.actors) || !Array.isArray(spec.steps)) return spec;
     /* 示意圖自己排版：模型給的 at（世界座標）只會讓兩張圖疊在一起，一律交給版面配置 */
     const by = {}; spec.actors.forEach(a => { const d = a && K.actors[a.type]; if (d && d.isDiagram) { by[a.id] = { a, d }; if (a.at != null && !(d.props && 'at' in d.props)) delete a.at; if ('shown' in a && !(d.props && 'shown' in d.props)) { a.step = a.shown; delete a.shown; } } });
+    /* {hl:'id'} 沒寫 set：模型把 hl 當成動作 → 當成 highlight（找得到部位就框部位） */
+    const fixHl = acts => (acts || []).forEach(x => { if (!x || typeof x !== 'object') return; if (Array.isArray(x.do)) fixHl(x.do); if (x.hl != null && x.set == null && !Object.keys(x).some(k => k !== 'hl' && k !== 'dur' && K.verbs[k])) { x.highlight = x.hl; delete x.hl; } });
+    spec.steps.forEach(st => st && fixHl(st.do));
     if (!Object.keys(by).length) return spec;
     const keep = { set: 1, dur: 1, ease: 1, delay: 1, step: 1, hl: 1, time: 1, ver: 1, speed: 1, color: 1, x: 1, y: 1, ro: 1, s: 1, op: 1, rot: 1 };
     const walk = acts => (acts || []).forEach(x => { if (!x || typeof x !== 'object') return; if (Array.isArray(x.do)) walk(x.do); const e = by[x.set]; if (!e) return;

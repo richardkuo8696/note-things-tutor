@@ -46,6 +46,7 @@
   K.validate = function (spec, o) {
     o = o || {}; const errors = [], warnings = [];
     if (!spec || typeof spec !== 'object') return { ok: false, errors: ['場景必須是物件 {title, actors, steps}'], warnings };
+    try { if (K.hoistSets) K.hoistSets(spec); } catch (e) { }   /* 先做和 Scene 一樣的整理（hl 動作、設定變版本、示意圖不吃 at） */
     if (!Array.isArray(spec.actors) || !spec.actors.length) errors.push('actors 必須是非空陣列');
     const ids = new Set(), types = Object.keys(K.actors).filter(k => !K.actors[k].internal), verbs = Object.keys(K.verbs);
     (spec.actors || []).forEach((a, i) => {
