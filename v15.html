@@ -1324,6 +1324,16 @@ const MJZ="H4sIANigHmsC/+y9C3vbNtIo/Fdsfvu6ZEMruvkmlfVJE2ebc5yLY213z6No89ISZHMjk
   };
 
   /* ---------- 登錄表：演員（畫面上的東西）與動作（動詞） ---------- */
+  /* 表情符號（emoji）一律不畫：畫面要用引擎自己的向量圖形。把場景裡所有字串的 emoji 拿掉（保留 ✓ ★ → 這類一般符號）。
+     回傳拿掉了幾個；只剩 emoji 的字串會變成空字串 */
+  const EMO = /\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F|[\u{1F000}-\u{1FAFF}]|[\u{1F3FB}-\u{1F3FF}]|[\u200D\uFE0F\u20E3]/gu;
+  K.hasEmoji = s => typeof s === 'string' && (EMO.lastIndex = 0, EMO.test(s));
+  K.stripEmoji = function (v, cnt) {
+    cnt = cnt || { n: 0 };
+    const fix = s => { if (typeof s !== 'string') return s; EMO.lastIndex = 0; if (!EMO.test(s)) return s; cnt.n++; EMO.lastIndex = 0; return s.replace(EMO, '').replace(/\s{2,}/g, ' ').trim(); };
+    const walk = o => { if (Array.isArray(o)) { for (let i = 0; i < o.length; i++) { if (typeof o[i] === 'string') o[i] = fix(o[i]); else if (o[i] && typeof o[i] === 'object') walk(o[i]); } } else if (o && typeof o === 'object') { for (const k in o) { if (typeof o[k] === 'string') o[k] = fix(o[k]); else if (o[k] && typeof o[k] === 'object') walk(o[k]); } } };
+    if (typeof v === 'string') return fix(v); walk(v); return cnt.n;
+  };
   K.actors = {};
   K.verbs = {};
   /* def：{ subject, doc, props:{名:說明}, space:'world'|'flow', unit:'world'|'px', init(n,R), box(n,R), draw(n,pen), anchors(n), reveal(n) } */
@@ -1947,6 +1957,7 @@ const MJZ="H4sIANigHmsC/+y9C3vbNtIo/Fdsfvu6ZEMruvkmlfVJE2ebc5yLY213z6No89ISZHMjk
       if (w0.yscale) this.ys = +w0.yscale; else if (ax && ax.x && ax.y) { const rx = ax.x[1] - ax.x[0], ry = ax.y[1] - ax.y[0], asp = ry / rx; if (rx > 0 && ry > 0 && (asp < 0.4 || asp > 0.9)) this.ys = 0.62 * rx / ry; }
       /* 系統節點：鏡頭、標題、字幕 */
       this.camNode = { id: '@cam', sys: true, base: { m: 0, ra: null, rb: null }, st: {}, logic: { m: 0, ra: null, rb: null }, tracks: {}, spans: [], activeAt: Node.prototype.activeAt };
+      try { if (K.stripEmoji && K.stripEmoji(spec)) this.warnings.push('場景裡有表情符號（emoji），已經拿掉：畫面一律用引擎的圖形，不用 emoji'); } catch (e) { }
       try { if (K.hoistSets) K.hoistSets(spec); } catch (e) { }
       (spec.actors || []).forEach(a => this.addNode(a));
       if (spec.title) { const n = this.addNode({ id: '@title', type: 'text', text: String(spec.title), size: 1.3, weight: 700, in: 'title' }); n.sys = true; }
@@ -10403,7 +10414,8 @@ function drawSys15x(ids){if(SYS&&!ids)return SYS;const K=window.Kinema;let cat='
 - 不要自己算像素、不要給色碼（只用色名）、圖表類演員不要給 at。
 - 先靜後動：第一步讓人看清楚有什麼，再開始動。會變的數值用 readout，不要寫死在文字裡。
 - 讓引擎算：碰撞寫 collide、拋體寫 launch、訊號寫 signal，不要自己用 move 假裝。
-- 題材沒有現成演員時用 sprite（給 SVG path）或 box／circle／line／text 組合。
+- 先選最不容易出錯的呈現方式，依序：(1) 有剛好的專用演員就用它；(2) 通用圖解（process、cycle、timeline、mindmap、cards、table、venn 等，會自己排版）；(3) 文字卡（title＋list／cards／formula／text）。人物、動物、日常情境、對話、感受、抽象概念這類沒有專用演員、得用 line／box 拼湊的東西，一律用 (3) 文字卡：例句、對話直接寫成文字，不要用線拼人或物。自己組合只限簡單幾何（幾個框、圓、箭頭）。
+- 絕對不要用表情符號（emoji），畫面會把它拿掉。
 - 學生要 3D／立體／可以轉的東西時，一定用 space3d。
 - 風格要沉穩：不要用爆開、閃爍這類特效，東西平順地出現、移動、變化就好。
 ${V15.beta?`- 沒有函數圖形就不要放 axes（受力圖、流程圖、示意圖都不用座標軸）。
@@ -10478,6 +10490,7 @@ function clean(spec){if(!spec||typeof spec!=='object')return spec;if(Array.isArr
   const B2=V15.beta;if(B2&&spec.title&&typeof spec.title==='object')spec.title=str(spec.title);
   /* 第 4 輪：spotlight 把其他東西壓到 0.22 亮度，學生看不清（Richard：要乾淨、看得清楚）→ 最暗 0.55 */
   if(B2&&Array.isArray(spec.steps))spec.steps.forEach(st=>{if(st&&Array.isArray(st.do))st.do.forEach(a=>{if(a&&typeof a==='object'&&a.spotlight&&a.spotlight!=='off')a.dim=Math.max(+a.dim||0.22,0.55);});});
+  try{noEmoji(spec);}catch(e){}
   if(B2)try{fixChain(spec);}catch(e){}if(B2)try{sepBoxes(spec);}catch(e){}if(B2)try{routeArrows(spec);}catch(e){}
   /* 第 5 輪（Richard：電路畫在座標軸上，要治本）：根因是模型拿 axes 當「放東西的座標系」。其實沒有 axes 時引擎本來就會把世界座標自動縮放置中；
      axes 只對函數圖形（plot 和黏在曲線上的點、切線、面積…）有意義，其他時候只會畫出刻度和軸線壓到東西。
@@ -10506,6 +10519,18 @@ function autoCam(spec,done){try{if(!spec||!Array.isArray(spec.steps)||!Array.isA
       if(tg.size&&tg.size<=Math.max(1,ids.size-2)){st.do=[{focus:[...tg],pad:0.35,dur:1.1}].concat(st.do);used=true;}});
     if(used&&done)spec.steps.push({do:[{focus:'all',dur:1.2}]});}catch(e){}return spec;}
 V15.clean=clean;
+/* 12/15（Richard 手機截圖：握手畫成 emoji，App 規定不可有表情符號）：所有字串的 emoji 一律拿掉；
+   只放 emoji 的文字、或只裝 emoji 的圓／框（拿掉後變空殼）整個刪掉，連同指到它的線與步驟 */
+function noEmoji(spec){const K=window.Kinema;if(!K||!K.stripEmoji||!Array.isArray(spec.actors))return;const A=spec.actors,gone=new Set();
+  A.forEach(a=>{if(!a||typeof a!=='object')return;const had=['text','label','tex','name'].filter(k=>K.hasEmoji(a[k]));if(!K.stripEmoji(a))return;
+    const txt=['text','label','tex','name','items','values'].some(k=>{const v=a[k];return Array.isArray(v)?v.some(x=>String(x==null?'':x).trim()):String(v==null?'':v).trim();});
+    if(had.length&&!txt&&/^(text|label|formula|circle|box|dot|sprite|readout)$/.test(a.type)&&a.id)gone.add(a.id);});
+  K.stripEmoji(spec);if(!gone.size)return;const ep=v=>typeof v==='string'?v.split('.')[0]:null;
+  A.forEach(a=>{if(a&&/^(line|arrow)$/.test(a.type)&&(gone.has(ep(a.from))||gone.has(ep(a.to)))&&a.id)gone.add(a.id);});
+  spec.actors=A.filter(a=>!(a&&gone.has(a.id)));
+  (spec.steps||[]).forEach(st=>{if(!st||!Array.isArray(st.do))return;st.do=st.do.filter(a=>{if(!a||typeof a!=='object')return true;for(const k in a){const v=a[k];if(typeof v==='string'&&gone.has(ep(v)))return false;if(Array.isArray(v)&&v.some(x=>typeof x==='string'&&gone.has(ep(x)))){a[k]=v.filter(x=>!(typeof x==='string'&&gone.has(ep(x))));if(!a[k].length)return false;}}return true;});});
+  try{log('畫圖','拿掉 emoji（'+gone.size+' 個只有 emoji 的演員）');}catch(e){}}
+V15.noEmoji=noEmoji;
 const partial=t=>{try{return autoCam(clean(Kinema.partialJSON(String(t||''))),false);}catch(e){return null;}};
 const fullSpec=t=>{let s=null;try{s=autoCam(clean(Kinema.partialJSON(String(t||''))),true);}catch(e){}return s&&Array.isArray(s.actors)&&s.actors.length&&Array.isArray(s.steps)?s:null;};
 /* 程式檢查（不花 token）：引擎不支援、畫出來一定錯的寫法，不過關就交回去重畫（測試版先開） */
@@ -10525,7 +10550,7 @@ function lint(spec){if(!(V15.beta||V15.mob)||LSG('v15_lint')==='0')return '';try
     const inR=(p,r,t)=>p[0]>r[0]-t&&p[0]<r[2]+t&&p[1]>r[1]-t&&p[1]<r[3]+t;
     const segHit=(p,q,r)=>{for(let k=1;k<20;k++){const u=k/20,x=p[0]+(q[0]-p[0])*u,y=p[1]+(q[1]-p[1])*u;if(inR([x,y],r,-Math.min(r[2]-r[0],r[3]-r[1])*0.12))return true;}return false;};
     const byR={};R0.forEach(o=>{if(o.a.id)byR[o.a.id]=o.r;});const ctr=v=>{if(typeof v!=='string')return null;const [id,an]=v.split('.');const r=byR[id];if(!r)return null;const cx=(r[0]+r[2])/2,cy=(r[1]+r[3])/2;return an==='r'?[r[2],cy]:an==='l'?[r[0],cy]:an==='t'?[cx,r[3]]:an==='b'?[cx,r[1]]:[cx,cy];};
-    A.forEach(a=>{if(!a||!/^(line|arrow)$/.test(a.type)||a.curve||a.bend||a.via||a.route||a.path)return;const p=P(a.from)||ctr(a.from),q=P(a.to)||ctr(a.to);if(!p||!q)return;const ends=[a.from,a.to].map(v=>typeof v==='string'?v.split('.')[0]:null);R0.forEach(o=>{if(ends.includes(o.a.id))return;const t=Math.min(o.r[2]-o.r[0],o.r[3]-o.r[1])*0.15;if(inR(p,o.r,t)||inR(q,o.r,t))return;if(segHit(p,q,o.r))E.push(a.id+' 這條線穿過了「'+o.a.id+'」：跳過中間框或回頭的箭頭改從側邊走（例如 from:"c.r", to:"a.r"），一般連線 from／to 直接寫相鄰演員 id');});});
+    A.forEach(a=>{if(!a||!/^(line|arrow)$/.test(a.type)||a.curve||a.bend||a.via||a.route||a.path)return;const p=P(a.from)||ctr(a.from),q=P(a.to)||ctr(a.to);if(!p||!q)return;const ends=[a.from,a.to].map(v=>typeof v==='string'?v.split('.')[0]:null);R0.forEach(o=>{if(ends.includes(o.a.id))return;const t=Math.min(o.r[2]-o.r[0],o.r[3]-o.r[1])*0.15;const deep=o.a.type!=='block'&&(o.a.text||o.a.label||o.a.fill);const dt=-Math.min(o.r[2]-o.r[0],o.r[3]-o.r[1])*0.18;if(deep&&(inR(p,o.r,dt)&&!(typeof a.from==='string')||inR(q,o.r,dt)&&!(typeof a.to==='string'))){E.push(a.id+' 這條線的端點戳進「'+o.a.id+'」裡面，壓到框裡的東西：線停在框外，或 from／to 直接寫「'+o.a.id+'」的 id（引擎會接到框邊）；人物、日常情境不要用線拼，改用文字卡');return;}if(inR(p,o.r,t)||inR(q,o.r,t))return;if(segHit(p,q,o.r))E.push(a.id+' 這條線穿過了「'+o.a.id+'」：跳過中間框或回頭的箭頭改從側邊走（例如 from:"c.r", to:"a.r"），一般連線 from／to 直接寫相鄰演員 id');});});
     for(let i=0;i<R0.length;i++)for(let j=i+1;j<R0.length;j++){const a=R0[i].r,b=R0[j].r;const ix=Math.min(a[2],b[2])-Math.max(a[0],b[0]),iy=Math.min(a[3],b[3])-Math.max(a[1],b[1]);if(ix<=0||iy<=0)continue;
       const ar=(r)=>(r[2]-r[0])*(r[3]-r[1]),inside=(x,y)=>x[0]>=y[0]&&x[1]>=y[1]&&x[2]<=y[2]&&x[3]<=y[3];if(inside(a,b)||inside(b,a))continue;if(ix*iy>0.05*Math.min(ar(a),ar(b)))E.push('「'+R0[i].a.id+'」和「'+R0[j].a.id+'」兩個框互相壓到：拉開距離');}
     const Y=ax[0]&&Array.isArray(ax[0].y)?ax[0].y.map(Number):null;if(X&&Y)A.forEach(a=>{if(!a||a.type!=='plot'||typeof a.fn!=='string')return;try{const f=Kinema.parseFn(a.fn);const d=Array.isArray(a.domain)?a.domain.map(Number):X;let n=0,ok=0;for(let k=0;k<=40;k++){const x=d[0]+(d[1]-d[0])*k/40,y=f(x);if(!isFinite(y))continue;n++;if(y>=Y[0]&&y<=Y[1])ok++;}if(n>5&&ok<n*0.25)E.push(a.id+'（'+a.fn+'）幾乎整條在 y 範圍 ['+Y+'] 外面，看不到：調整 axes 的 y');}catch(e){}});}
@@ -10657,12 +10682,16 @@ async function draw15(job){const id=++V15.n;noSync();V15.busy++;try{GT.status('�
     if(!err&&A0&&V15.beta&&A0===JSON.stringify(spec.actors||[])&&!/動|播|演|跑|慢|快/.test(job.req))err='演員完全沒有改：要求是「'+job.req.slice(0,60)+'」。要改顏色就改那個演員的 color；引擎做不到的（例如時序圖裡單一條訊號的顏色），就在那個位置疊一個明顯的標示（box／line／text，用指定的顏色）來達成';
     if(err){console.warn('[v15] retry',err);log('畫圖','沒過檢查，重寫一次：'+err.slice(0,40));
       r=await Claude.call({system:drawSys15(job.req,base),messages:[{role:'user',content:ucontent},{role:'assistant',content:text||'（空）'},{role:'user',content:'這份場景沒通過引擎檢查：'+err+'\n照訊息修正，只輸出修正後的完整 JSON 物件。'}],m:'claude-haiku-5-5',effort:'low',max_tokens:MT,timeout:45000,task:'v15draw'});
-      const t2=String(r&&r.text||'');const s2=fullSpec(t2);const e2=s2?check(s2):'不是合法的 JSON 場景';if(!e2||(s2&&!check(s2,false,true))){spec=s2;text=t2;if(e2)log('畫圖','重畫後仍有：'+e2.slice(0,40));}else if(!spec||check(spec,false,true))throw new Error('動畫沒畫成功');}
+      const t2=String(r&&r.text||'');const s2=fullSpec(t2);const e2=s2?check(s2):'不是合法的 JSON 場景';
+      /* 12/15：重畫一次還是重疊、壓線、出界 → 不放壞圖，改成同內容的文字卡（最不容易出錯的呈現方式）。改圖模式不換；v15_card=0 關 */
+      const bad=s2?(e2||check(s2,true)):e2;if(!base&&V15.beta&&LSG('v15_card')!=='0'&&bad&&(!s2||/重疊|蓋到|壓到|穿過|戳進|超出|太擠|擁擠/.test(bad))){const cd=await textCard(job,s2||spec);if(cd){spec=cd;text='';st.card=1;log('畫圖','畫不好（'+String(bad).slice(0,30)+'），改用文字卡');}}
+      if(st.card);else if(!e2||(s2&&!check(s2,false,true))){spec=s2;text=t2;if(e2)log('畫圖','重畫後仍有：'+e2.slice(0,40));}else if(!spec||check(spec,false,true))throw new Error('動畫沒畫成功');}
     if(st.g&&!st.g.isConnected){st.g=null;st.p=null;}
     /* 第 8 輪：換主題時，舊的那張比新的晚畫完，蓋掉新圖（學生在數位邏輯卻看到浮力）→ 已經有更新的要求時，還沒上畫板的舊圖就不放上去 */
     if(V15.beta&&!st.g&&id!==V15.n){log('畫圖','略過舊的一張：已經有新的要求');return;}
     if(!st.g&&!st.rwd){const o=PH.id===id?PH.old:null;st.rw=st.rw||V15.rewind(o);await st.rw;st.rwd=true;}
     if(!mount(st,spec)&&!st.g)throw new Error(st.err||'動畫沒畫成功');
+    if(st.card&&st.p)try{st.p.seek(0);st.p.play();}catch(e){}
     V15.drawDoneT=Date.now();
     log('畫圖','完成 '+((Date.now()-t0)/1000).toFixed(1)+' 秒（'+spec.steps.length+' 步）');try{GT.status('');}catch(e){}
   }catch(e){console.warn('[v15] draw',e);
@@ -10671,6 +10700,17 @@ async function draw15(job){const id=++V15.n;noSync();V15.busy++;try{GT.status('�
     if(id===V15.n){try{GT.status(String(e&&e.message||'動畫沒畫成功').slice(0,30),'err');setTimeout(()=>{try{GT.status('');}catch(x){}},5000);}catch(x){}}}
   finally{V15.busy--;if(PH.id===id&&PH.el)V15.phOff();}}
 V15.draw=draw15;
+/* 文字卡：畫圖兩次都會重疊時的保底呈現。先請 Haiku 用很短的提示詞整理成條列（約 1～2 秒），失敗就直接用原場景裡的字 */
+const CARDSYS='你把要講解的內容整理成一張乾淨的文字卡，輸出 Kinema 場景 JSON：{"title":…,"actors":[…],"steps":[…]}，只輸出 JSON，不要程式碼框。\n只能用這些演員（都不要給 at、座標、顏色以外的版面屬性）：\n- list：{"id","type":"list","items":["…"]} 條列重點，每條 22 字內，最多 5 條\n- cards：{"id","type":"cards","items":[{"title":"…","text":"…"}]} 名詞、例句、對話、比較，最多 4 張\n- formula：{"id","type":"formula","tex":"…"} 需要算式時才放，最多 2 條\n- text：{"id","type":"text","text":"…"} 一句結論\n演員 1～3 個。steps 每步 {"do":[{"show":"id"}]}，list 可用 {"set":"id","shown":k} 一條一條出現。title 14 字內。一律繁體中文、台灣用語；例句、對話照原文。絕對不要表情符號。JSON 字串裡的反斜線寫兩個。';
+function cardWords(sp){const out=[];const add=v=>{if(Array.isArray(v))return v.forEach(add);if(v&&typeof v==='object')return add(v.title||v.text||v.label||'');v=String(v==null?'':v).trim();if(v.length>=2&&!out.includes(v))out.push(v.slice(0,40));};
+  ((sp&&sp.actors)||[]).forEach(a=>{if(!a)return;if(a.type==='formula')return;add(a.text);add(a.items);if(a.label&&String(a.label).length>3)add(a.label);});return out.slice(0,6);}
+async function textCard(job,failed){const words=cardWords(failed),fx=((failed&&failed.actors)||[]).filter(a=>a&&a.type==='formula'&&a.tex).slice(0,2);
+  const ok=sp=>{try{if(!sp)return false;window.Kinema.stripEmoji(sp);sp.actors=(sp.actors||[]).filter(a=>a&&/^(list|cards|formula|text)$/.test(a.type));if(!sp.actors.length)return false;sp.actors.forEach(a=>{delete a.at;delete a.anchor;});if(!Array.isArray(sp.steps)||!sp.steps.length)sp.steps=sp.actors.map(a=>({do:[{show:a.id}]}));const bx=V15.box();return Kinema.validate(JSON.parse(JSON.stringify(sp)),{width:bx.w,height:bx.h}).ok;}catch(e){return false;}};
+  try{const r=await Claude.call({system:CARDSYS,messages:[{role:'user',content:'要講解的內容：'+job.req+(words.length?'\n\n（原本畫面上的字，可參考：'+words.join('／')+'）':'')+V15.shapeNote()}],m:'claude-haiku-5-5',effort:'low',max_tokens:900,timeout:20000,task:'v15card'});
+    const sp=(()=>{try{return window.Kinema.partialJSON(String(r&&r.text||''));}catch(e){return null;}})();if(ok(sp))return sp;}catch(e){console.warn('[v15] card',e);}
+  const items=words.length?words:[String(job.req||'').slice(0,40)];const sp={title:String((failed&&failed.title)||'重點').slice(0,14),actors:[{id:'k',type:'list',items:items.slice(0,5)}].concat(fx.map((a,i)=>({id:'f'+i,type:'formula',tex:a.tex}))),steps:[{do:[{show:'k'}]}].concat(fx.map((a,i)=>({do:[{show:'f'+i}]})))};
+  return ok(sp)?sp:null;}
+V15.textCard=textCard;
 /* 深度模式（測試版）：老師判斷學生要的是具體又大量的內容 → 先照常快速畫，同時跳出小卡問要不要多等一下換精細版。
    按「精細版」：Sonnet（中等思考）重寫一張，程式檢查＋把最後一格截圖給它自己看一遍再修一次，畫好放在新的一塊。不理它 15 秒自己收起來。 */
 const fcss=document.createElement('style');fcss.textContent='#v15fine{position:fixed;left:50%;bottom:118px;transform:translate(-50%,12px);z-index:45;display:flex;align-items:center;gap:12px;max-width:min(560px,calc(100% - 24px));padding:12px 12px 12px 18px;border-radius:20px;background:var(--pane,#f4f2ee);color:var(--ink,#222);border:1px solid var(--line,rgba(0,0,0,.08));box-shadow:0 18px 50px rgba(0,0,0,.22);font:14px/1.5 var(--ui,"Noto Sans TC",sans-serif);opacity:0;transition:opacity .3s,transform .4s cubic-bezier(.2,.9,.25,1)}#v15fine.on{opacity:1;transform:translate(-50%,0)}#v15fine p{margin:0;flex:1}#v15fine small{display:block;color:var(--mut,#777);font-size:12px}#v15fine button{flex:none;height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line,rgba(0,0,0,.1));background:transparent;color:var(--ink);font:inherit;cursor:pointer}#v15fine button.go{background:var(--accent,#9c7a3c);color:var(--on-accent,#fff);border-color:transparent}body.v15m #v15fine{bottom:calc(var(--v15sb) + 92px)}body.v15m.v15land #v15fine{bottom:calc(var(--v15sb) + 14px);left:calc(50% - 50px)} body.v15m #v15fine{left:calc(var(--v15sl) + 12px)!important;right:calc(var(--v15sr) + 12px)!important;max-width:none!important;transform:translateY(12px)!important;flex-wrap:wrap;justify-content:flex-end;gap:10px 10px;padding:14px 14px 12px 18px!important} body.v15m #v15fine.on{transform:none!important} body.v15m.v15land #v15fine{right:calc(var(--v15sr) + 96px)!important;bottom:calc(var(--v15sb) + 12px)!important} body.v15m #v15fine p{flex:1 1 100%}#board .cvnowcap{display:none}';document.head.appendChild(fcss);
