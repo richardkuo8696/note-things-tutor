@@ -35,7 +35,8 @@ import android.widget.FrameLayout;
 
 import androidx.webkit.WebViewAssetLoader;
 
-/** Note Things 1.5 測試版的 Android 外殼：網頁（repo 的 v15.html）包在 App 裡離線載入，只有 AI 連線需要網路。直式橫式都可以。 */
+/** Note Things 1.5 手機 App 外殼，含 window.NativeAgent（提醒、通知、桌面小工具、鬧鐘、行事曆、分享）。
+ *  原本的說明：Note Things 1.5 測試版的 Android 外殼：網頁（repo 的 v15.html）包在 App 裡離線載入，只有 AI 連線需要網路。直式橫式都可以。 */
 public class MainActivity extends Activity {
     static final String HOME = "https://appassets.androidplatform.net/assets/index.html";
     static final int MIC = 7;
@@ -84,15 +85,18 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setSupportZoom(false);
         s.setTextZoom(100);
-        s.setUserAgentString(s.getUserAgentString() + " NoteThingsV15/1");
+        s.setUserAgentString(s.getUserAgentString() + " NoteThingsV15/1 NoteThingsAgent/1");
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.addJavascriptInterface(new Bridge(), "NativePocket");
         web.addJavascriptInterface(new PrintBridge(), "NativeNotes");
+        web.addJavascriptInterface(new AgentBridge(), "NativeAgent");
+        take(getIntent());
+        askFirst();
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return loader.shouldInterceptRequest(r.getUrl()); }
             @Override
-            public void onPageFinished(WebView v, String url) { if (!insetJs.isEmpty()) v.evaluateJavascript(insetJs, null); }
+            public void onPageFinished(WebView v, String url) { if (!insetJs.isEmpty()) v.evaluateJavascript(insetJs, null); loaded = true; v.postDelayed(MainActivity.this::flush, 1200); }
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
@@ -163,6 +167,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int code, String[] p, int[] res) {
+        if (code == FIRST) { exactAlarm(); if (waiting != null && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { waiting.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE}); waiting = null; } return; }
         if (code != MIC || waiting == null) return;
         if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) waiting.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
         else waiting.deny();
@@ -197,6 +202,144 @@ public class MainActivity extends Activity {
         if (camUri == null) return;
         try { getContentResolver().delete(camUri, null, null); } catch (Exception e) { }
         camUri = null;
+    }
+
+    /* ---------- 助理：從小工具、通知、捷徑、快速設定打開時，請網頁做對應的事 ---------- */
+    boolean loaded = false;
+    String wantWhat = null, wantId = null;
+    static final int NOTIF = 8, LOC = 10, FIRST = 12;
+
+    /** 第一次打開就把助理要用的權限一次問完（通知、麥克風、大概位置）；精準鬧鐘要到設定頁開，只帶他去一次 */
+    void askFirst() {
+        android.content.SharedPreferences sp = Agent.sp(this);
+        if (sp.getBoolean("asked", false)) return;
+        sp.edit().putBoolean("asked", true).apply();
+        java.util.ArrayList<String> need = new java.util.ArrayList<>();
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.POST_NOTIFICATIONS);
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.RECORD_AUDIO);
+        if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) need.add(Manifest.permission.ACCESS_COARSE_LOCATION);
+        if (!need.isEmpty()) requestPermissions(need.toArray(new String[0]), FIRST);
+        else exactAlarm();
+    }
+
+    void exactAlarm() {
+        if (Build.VERSION.SDK_INT < 31) return;
+        android.app.AlarmManager am = getSystemService(android.app.AlarmManager.class);
+        if (am == null || am.canScheduleExactAlarms()) return;
+        startSafe(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + getPackageName())));
+    }
+
+    void take(Intent i) {
+        if (i == null) return;
+        String w = i.getStringExtra("what");
+        if (w == null && i.getAction() != null && i.getAction().startsWith("tw.richard.v15.OPEN.")) w = i.getAction().substring("tw.richard.v15.OPEN.".length());
+        if (w != null) { wantWhat = w; wantId = i.getStringExtra("id"); }
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); take(i); if (loaded) web.postDelayed(this::flush, 300); }
+
+    @Override
+    protected void onResume() { super.onResume(); if (loaded) web.postDelayed(this::flush, 300); }
+
+    /** 通知上按了「完成」的事交給網頁標成完成；再處理打開的目的 */
+    void flush() {
+        String done = Agent.sp(this).getString("done", "");
+        if (!done.isEmpty()) {
+            Agent.sp(this).edit().putString("done", "").apply();
+            web.evaluateJavascript("window.__agentNativeDone&&window.__agentNativeDone(" + org.json.JSONObject.quote(done) + ")", null);
+        }
+        if (wantWhat == null) return;
+        String js = "window.__agentOpen&&window.__agentOpen(" + org.json.JSONObject.quote(wantWhat) + "," + (wantId == null ? "null" : org.json.JSONObject.quote(wantId)) + ")";
+        wantWhat = null; wantId = null;
+        web.evaluateJavascript(js, null);
+    }
+
+    void startSafe(Intent i) { try { i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(i); } catch (Exception e) { } }
+
+    class AgentBridge {
+        @JavascriptInterface
+        public void schedule(String id, double at, String title, String body) {
+            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIF));
+            Agent.schedule(MainActivity.this, id, (long) at, title, body);
+        }
+        @JavascriptInterface
+        public void cancel(String id) { Agent.cancel(MainActivity.this, id); }
+        /** App 開著但在背景時的立即通知（網頁的計時器觸發） */
+        @JavascriptInterface
+        public void notify(String id, String title, String body) { AlarmReceiver.notify(MainActivity.this, id == null || id.isEmpty() ? "now" : id, title, body); }
+        @JavascriptInterface
+        public void widget(String json) { Agent.widget(MainActivity.this, json); }
+        /** 鬧鐘、計時器：交給系統的時鐘 App（不用另外要權限，關掉 App 也會響） */
+        @JavascriptInterface
+        public void setAlarm(int h, int m, String label) {
+            startSafe(new Intent(android.provider.AlarmClock.ACTION_SET_ALARM).putExtra(android.provider.AlarmClock.EXTRA_HOUR, h).putExtra(android.provider.AlarmClock.EXTRA_MINUTES, m)
+                    .putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, label).putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true));
+        }
+        @JavascriptInterface
+        public void setTimer(int sec, String label) {
+            startSafe(new Intent(android.provider.AlarmClock.ACTION_SET_TIMER).putExtra(android.provider.AlarmClock.EXTRA_LENGTH, sec)
+                    .putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, label).putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, true));
+        }
+        /** 加進手機行事曆：打開行事曆 App 的新增畫面（他自己按儲存，不需要讀寫行事曆權限） */
+        @JavascriptInterface
+        public void calendar(String json) {
+            try {
+                org.json.JSONObject j = new org.json.JSONObject(json);
+                Intent i = new Intent(Intent.ACTION_INSERT).setData(android.provider.CalendarContract.Events.CONTENT_URI)
+                        .putExtra(android.provider.CalendarContract.Events.TITLE, j.optString("title"))
+                        .putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, j.optLong("begin"))
+                        .putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, j.optLong("end"))
+                        .putExtra(android.provider.CalendarContract.Events.EVENT_LOCATION, j.optString("place"));
+                startSafe(i);
+            } catch (Exception e) { }
+        }
+        @JavascriptInterface
+        public void share(String text) { startSafe(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "分享")); }
+        /** 寄信：只打開郵件 App 的草稿，由他自己按寄出 */
+        @JavascriptInterface
+        public void mail(String json) {
+            try {
+                org.json.JSONObject j = new org.json.JSONObject(json);
+                Intent i = new Intent(Intent.ACTION_SENDTO).setData(Uri.parse("mailto:" + Uri.encode(j.optString("to"))))
+                        .putExtra(Intent.EXTRA_SUBJECT, j.optString("subject")).putExtra(Intent.EXTRA_TEXT, j.optString("body"));
+                if (!j.optString("to").isEmpty()) i.putExtra(Intent.EXTRA_EMAIL, new String[]{j.optString("to")});
+                startSafe(i);
+            } catch (Exception e) { }
+        }
+        /** 導航：打開地圖 App */
+        @JavascriptInterface
+        public void maps(String json) {
+            try {
+                org.json.JSONObject j = new org.json.JSONObject(json);
+                String mode = j.optString("mode");
+                String m = "walk".equals(mode) ? "w" : "drive".equals(mode) ? "d" : "bike".equals(mode) ? "b" : "";
+                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(j.optString("to")) + (m.isEmpty() ? "" : "&mode=" + m)));
+                if (i.resolveActivity(getPackageManager()) == null) i = new Intent(Intent.ACTION_VIEW, Uri.parse(j.optString("url")));
+                startSafe(i);
+            } catch (Exception e) { }
+        }
+        /** 大概位置（天氣用）：有權限就回最後已知位置；沒有就跟他要一次權限，這次回 null */
+        @JavascriptInterface
+        public String location() {
+            if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION}, LOC));
+                return null;
+            }
+            try {
+                android.location.LocationManager lm = getSystemService(android.location.LocationManager.class);
+                android.location.Location best = null;
+                for (String p : lm.getProviders(true)) {
+                    android.location.Location l = lm.getLastKnownLocation(p);
+                    if (l != null && (best == null || l.getTime() > best.getTime())) best = l;
+                }
+                if (best == null) return null;
+                return "{\"lat\":" + best.getLatitude() + ",\"lon\":" + best.getLongitude() + "}";
+            } catch (Exception e) { return null; }
+        }
+        @JavascriptInterface
+        public String version() { return "1"; }
     }
 
     @Override
