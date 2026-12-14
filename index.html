@@ -760,7 +760,7 @@ body.lite #glow{animation:none!important}
 <div id="clov" class="pop" role="dialog" aria-label="Claude 整理"><header><b id="clovT"></b><small id="clovS"></small><button class="x" id="clovX" aria-label="關閉">×</button></header><div class="bd" id="clovB"></div><div class="ft" id="clovF"></div></div>
 <div id="themes" class="pop" role="menu" aria-label="主題"></div>
 <div id="settings" class="pop" role="dialog" aria-label="設定">
-  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">版本 12/14 08:34</small></h2>
+  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">版本 12/14 08:46</small></h2>
   <label for="key">Gemini API 金鑰</label><input id="key" type="password" autocomplete="off" placeholder="AIza…">
   <small>只存在這台電腦的瀏覽器，直接連 Google，不經過其他地方。</small>
   <label for="voice">老師的聲音</label><div style="display:flex;gap:8px"><select id="voice" style="flex:1"><option value="">預設</option><option value="Kore">Kore（女，沉穩）</option><option value="Aoede">Aoede（女，輕快）</option><option value="Leda">Leda（女，年輕）</option><option value="Zephyr">Zephyr（女，明亮）</option><option value="Puck">Puck（男，活潑）</option><option value="Charon">Charon（男，低沉）</option><option value="Fenrir">Fenrir（男，有精神）</option><option value="Orus">Orus（男，穩重）</option></select><button id="vtry" type="button" style="min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC',sans-serif;cursor:pointer;white-space:nowrap">試聽</button></div><small id="vmsg">選一個聲音按「試聽」，老師會用那個聲音說一句話（需要先填金鑰）。</small>
@@ -4501,8 +4501,8 @@ const Music=(()=>{const a=new Audio();a.preload='auto';let files=[],dir=null,sta
   async function toggle(){if(on()&&!a.paused){store.set('music','0');a.pause();renderRail();return;}store.set('music','1');if(!files.length){if(!(await load())){renderRail();return;}}started=true;if(a.src&&a.paused){a.play().then(apply).catch(()=>{});}else next();renderRail();}
   return {start,toggle,duck(x){duck=x;if(!a.paused)apply();},vol(){if(!a.paused)apply();},playing:()=>!a.paused};})();
 document.addEventListener('pointerdown',()=>Music.start(),{once:true});
-$('perfBtn').onclick=()=>{const o=$('perfOut'),on=o.style.display==='none';o.style.display=on?'block':'none';$('perfCopy').style.display=on?'':'none';if(on)o.textContent=Jobs.text()+'\n\n'+Smooth.text()+(window.Kinema&&Kinema.perfText?'\n動畫引擎：\n'+Kinema.perfText():'')+(window.__ev?'\n\n對話事件（回音 '+(window.__echo?__echo.hits:0)+' 次、重複句 '+(__ev.rep||0)+'）：\n'+__ev.text():'');};
-$('perfCopy').onclick=()=>{try{navigator.clipboard.writeText(Jobs.text());$('perfCopy').textContent='已複製';setTimeout(()=>$('perfCopy').textContent='複製',1500);}catch(e){}};setTimeout(()=>Music.start(),600);
+$('perfBtn').onclick=()=>{const o=$('perfOut'),on=o.style.display==='none';o.style.display=on?'block':'none';$('perfCopy').style.display=on?'':'none';if(on)o.textContent=Jobs.text()+'\n\n'+Smooth.text()+(window.Kinema&&Kinema.perfText?'\n動畫引擎：\n'+Kinema.perfText():'')+(window.__ev?'\n\n對話事件（回音 '+(window.__echo?__echo.hits:0)+' 次、重複句 '+(__ev.rep||0)+'）：\n'+__ev.text():'')+(window.__dir?'\n\n'+__dir.text():'');};
+$('perfCopy').onclick=()=>{try{navigator.clipboard.writeText($('perfOut').textContent||Jobs.text());$('perfCopy').textContent='已複製';setTimeout(()=>$('perfCopy').textContent='複製',1500);}catch(e){}};setTimeout(()=>Music.start(),600);
 /* ---------- voice button ---------- */
 const BARS=[10,22,34,18,40,26,14,30,20,10];
 $('vbtn').innerHTML='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg><span style="width:8px"></span>'+BARS.map(h=>'<span class="bar" style="height:'+h+'px"></span>').join('');
@@ -6769,7 +6769,7 @@ const Echo=(()=>{let told=0,hits=0,recent=[],refU='',intT=0,done=false;const nm=
       const sx=X.sent(capU);if((sx||Date.now()-told>6000)&&live&&ws&&ws.readyState===1){told=Date.now();ws.send(JSON.stringify({realtimeInput:{text:sx?'（系統：剛剛那段「學生的話」其實是系統給你的講稿，不是學生說的。學生沒有開口、也沒有回答任何問題：不要評論那段、不要替他回答、不要說他答對或答錯。照講稿講完就停，等他真的開口。）':'（系統：剛剛打斷你的聲音不是學生，是你自己的聲音從喇叭被麥克風收到。學生沒有說話。不要回應那一句、不要道歉、已經講過的不要再講一遍，直接接著講還沒講的新內容。）'}}));}
       capU='';return true;}};
   window.__echo=X;return X;})();
-function __evWS(w){const snd=w.send.bind(w);w.send=d=>{try{if(typeof d==='string'&&d.startsWith('{"realtimeInput":{"text"')){const tx=JSON.parse(d).realtimeInput.text;Ev.add('程式→老師',tx.replace(/^（系統：/,'').slice(0,34));try{const L=window.__sentTx||(window.__sentTx=[]);L.push({t:Date.now(),x:tx});while(L.length>8)L.shift();}catch(e){}}}catch(e){}return snd(d);};return w;}
+function __evWS(w){const snd=w.send.bind(w);w.send=d=>{if(window.__dir&&!w.__dp){let h=false;try{h=__dir.out(d,x=>{w.__dp=1;try{w.send(x);}finally{w.__dp=0;}});}catch(e){}if(h)return;}try{if(typeof d==='string'&&d.startsWith('{"realtimeInput":{"text"')){const tx=JSON.parse(d).realtimeInput.text;Ev.add('程式→老師',tx.replace(/^（系統：/,'').slice(0,34));try{const L=window.__sentTx||(window.__sentTx=[]);L.push({t:Date.now(),x:tx});while(L.length>8)L.shift();}catch(e){}}}catch(e){}return snd(d);};return w;}
 const Log=(()=>{const P='ntut_log_';const p2=x=>String(x).padStart(2,'0');const dk=d=>d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate());
   const days=()=>{const a=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf(P)===0)a.push(k.slice(P.length));}}catch(e){}return a.sort();};
   const get=d=>{try{return JSON.parse(localStorage.getItem(P+d)||'[]');}catch(e){return [];}};
@@ -6791,7 +6791,7 @@ const Log=(()=>{const P='ntut_log_';const p2=x=>String(x).padStart(2,'0');const 
   function show(){const d=ov.querySelector('#lgDay').value;ov.querySelector('#lgBody').textContent=text(d||'')||'還沒有記錄。開始上課後，你說的每一句和老師說的每一句都會存在這裡。';}
   return {add,text,since,days,ui,get};})();window.__log=Log;
 function pushHist(){try{Log.add(capU,capM);}catch(e){}if(!(capU.trim()||capM.trim()))return;const id=cur?cur.id:'_';const r=rec(id);r.hist.push(Object.assign({u:capU.trim(),m:capM.trim(),t:Date.now()},Board.cv.turnTag()));setTimeout(()=>{try{Canvas.refresh();}catch(e){}},0);saveRec(id,r);}
-function sendText(t){try{GT.userText();}catch(e){}if(!wantLive){pending=t;start();return;}if(live&&ws&&ws.readyState===1){ws.send(JSON.stringify({realtimeInput:{text:t}}));capU=t;}else pending=t;}
+function sendText(t){try{GT.userText();}catch(e){}window.__dirU=t;if(!wantLive){pending=t;start();return;}if(live&&ws&&ws.readyState===1){ws.send(JSON.stringify({realtimeInput:{text:t}}));capU=t;}else pending=t;}
 window.__qsend=function(t){t=String(t||'').trim();if(!t)return;try{if(document.body.classList.contains('ai'))stopPlay();}catch(e){}try{Cont.user(t);}catch(e){}try{Ev.add('學生(安靜)',t.slice(0,60));}catch(e){}sendText(t);try{$('cap').textContent='你：'+t;}catch(e){}};
 window.__qtell=function(t){if(live&&ws&&ws.readyState===1)ws.send(JSON.stringify({realtimeInput:{text:t}}));};
 window.__qlive=function(){return {want:!!wantLive,live:!!(live&&ws&&ws.readyState===1)};};
@@ -6847,13 +6847,13 @@ function connect(){
     if(!noVad)setup.realtimeInputConfig={automaticActivityDetection:{prefixPaddingMs:300,silenceDurationMs:+store.get('wait','1100'),startOfSpeechSensitivity:'START_SENSITIVITY_LOW',endOfSpeechSensitivity:'END_SENSITIVITY_LOW'}};
     my.gm=gmUsed;try{Lean.sentNow();}catch(e){}ws.send(JSON.stringify({setup}));};
   ws.onmessage=async ev=>{if(ws!==my)return;const t=typeof ev.data==='string'?ev.data:await ev.data.text();let m;try{m=JSON.parse(t);}catch(e){return;}
-    if(m.setupComplete){try{window.__commAudio&&__commAudio(true);}catch(e){}GT.ready();live=true;setTimeout(()=>{try{Pre.flush();}catch(e){}},0);setupOK=true;retries=0;document.body.classList.add('live');hint('直接說話，問什麼都可以');if(pending){const p=pending;pending=null;setTimeout(()=>sendText(p),200);}if(outbox.length)setTimeout(flushOut,320);return;}
+    if(m.setupComplete){try{window.__commAudio&&__commAudio(true);}catch(e){}try{window.__dir&&__dir.ready();}catch(e){}GT.ready();live=true;setTimeout(()=>{try{Pre.flush();}catch(e){}},0);setupOK=true;retries=0;document.body.classList.add('live');hint('直接說話，問什麼都可以');if(pending){const p=pending;pending=null;setTimeout(()=>sendText(p),200);}if(outbox.length)setTimeout(flushOut,320);return;}
     if(m.sessionResumptionUpdate&&m.sessionResumptionUpdate.resumable&&m.sessionResumptionUpdate.newHandle)handle=m.sessionResumptionUpdate.newHandle;
     if(m.usageMetadata){Usage.add(m.usageMetadata);try{Lean.usage(m.usageMetadata);}catch(e){}}if(m.goAway){GT.lost();reconnect();return;}
-    if(m.toolCall&&m.toolCall.functionCalls){Player.end();const resp=await (GT.toolCall(),Promise.all(m.toolCall.functionCalls.map(fc=>GT.guard(fc,async fc=>{try{Ev.add('工具',fc.name);}catch(e){}try{if(fc.name==='push_question')Cont.hold();else Cont.busy();}catch(e){}try{window.__auto&&__auto.tool(fc.name);}catch(e){}const a=fc.name==='compute'?(fc.args||{}):S2T.deep(fc.args||{});let result;if(fc.name!=='compute'&&/\uFFFD/.test(JSON.stringify(a)))result='文字有亂碼（�），請重新呼叫這個工具，內容重打一次';else 
+    if(m.toolCall&&m.toolCall.functionCalls){Player.end();try{window.__dir&&__dir.tool(m.toolCall.functionCalls.map(f=>f.name).join(','));}catch(e){}const resp=await (GT.toolCall(),Promise.all(m.toolCall.functionCalls.map(fc=>GT.guard(fc,async fc=>{try{Ev.add('工具',fc.name);}catch(e){}try{if(fc.name==='push_question')Cont.hold();else Cont.busy();}catch(e){}try{window.__auto&&__auto.tool(fc.name);}catch(e){}const a=fc.name==='compute'?(fc.args||{}):S2T.deep(fc.args||{});let result;if(fc.name!=='compute'&&/\uFFFD/.test(JSON.stringify(a)))result='文字有亂碼（�），請重新呼叫這個工具，內容重打一次';else 
         if(fc.name==='read_lesson'||fc.name==='search_notes')result=lookup(fc.name,a);else if(fc.name==='topic')result=topicTool(a);else if(Object.prototype.hasOwnProperty.call(SetTools,fc.name)){SetTools._g=1;try{result=SetTools[fc.name](a);}finally{SetTools._g=0;}drewThisTurn=true;}else if(fc.name==='compute'){result=await Compute.run(a);if(Compute.drew)drewThisTurn=true;}else if(fc.name==='board_view'){result=Canvas.view(a);}else if(fc.name==='model3d'){result=Teach.model3d(a);drewThisTurn=true;}else if(fc.name==='look_at_ink'){result=Ink?await Ink.toolLook():'這個裝置沒有手寫功能';}else if(fc.name==='check_answer'){result=await Teach.check(a);}else if(fc.name==='cancel_draw'){result=(window.__flow&&__flow.cancel(a.reason))?'已取消，那張畫面不會出現。現在照學生新說的做（要看新的東西就再呼叫 claude_draw，request 寫他的原話）。':'目前沒有正在準備的畫面。照學生新說的做。';}else if(fc.name==='look_up'){result=Relay.lookUp(a);}else if(fc.name==='delegate'){result=Relay.delegate(a);}else if(fc.name==='ask_brain'&&Relay.on()){result=Relay.brain(a);}else if(Claude.has(fc.name)&&fc.name==='claude_draw'&&!(a.edit===true||a.edit==='true')&&Relay.on()&&/出.{0,8}題|考我|考考我|練習題|測驗/.test(S2T.conv(String(capU||''))+' '+String(a.request||'').slice(0,20))){result='沒有畫：學生要的是練習題，不是圖。改呼叫 delegate 交辦出題（task 照他的原話），不要自己出題、不要先講解法或提示；交辦後只說一句「請稍等，正在幫你出題目」。';try{Ev.add('程式','出題改走交辦');}catch(e){}}else if(Claude.has(fc.name)){if(fc.name==='claude_draw'&&Relay.on())Relay.draw(a);if(fc.name==='claude_draw'&&!a.keep&&a.edit==null&&EDITRE.test(capU||'')&&Board.count()>0)a.edit=true;result=await Claude.tool(fc.name,a);if(fc.name==='claude_draw')drewThisTurn=true;}else if(fc.name==='push_question'){result=await Tablet.push(a);drewThisTurn=true;}else{if(fc.name==='clear'&&EDITRE.test(capU||'')&&Board.count()>0)result='沒有清除：學生是要在現有的圖上增加或修改，原圖必須留著。請呼叫 claude_draw，edit=true，request 寫他的原話。';else{result=Board.run(fc.name,a);if(fc.name!=='clear')drewThisTurn=true;}}
         return {id:fc.id,name:fc.name,response:{result:GRES(fc.name,result)+(window.__auto?__auto.take():'')}};}))));if(ws!==my)return;ws.send(JSON.stringify({toolResponse:{functionResponses:resp}}));GT.sent();return;}
-    const sc=m.serverContent;if(!sc)return;GT.content(sc);
+    const sc=m.serverContent;if(!sc)return;GT.content(sc);try{window.__dir&&__dir.sc(sc);}catch(e){}
     if(sc.interrupted){try{Ev.add('打斷',String(capU||'').slice(-30));Echo.int();}catch(e){}stopPlay();if(!resumeCtx&&capM.trim().length>=20)resumeCtx=capM.trim().slice(-120);}
     if(sc.modelTurn&&sc.modelTurn.parts)for(const p of sc.modelTurn.parts){if(p.inlineData&&p.inlineData.data){const r=+((p.inlineData.mimeType||'').match(/rate=(\d+)/)||[0,24000])[1];if(!Rep.mute)play(p.inlineData.data,r);}}
     if(sc.modelTurn||sc.outputTranscription)try{Jobs.heard();}catch(e){}if(sc.generationComplete||sc.turnComplete){Player.end();try{Jobs.turnEnd();}catch(e){}}
@@ -8100,6 +8100,124 @@ window.__board=Board;window.__tablet=Tablet;window.__up=Up;window.__mj=mjReady;w
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
 })();
 /* ===== end quiet mode ===== */
+</script>
+<script id="directorJs">
+/* ===== 導演（director）第一版：單一出口＋訊息來源記錄 =====
+   所有「程式送給老師的話」都經過這裡（主程式 __evWS 掛鉤）。
+   - 記錄（永遠開）：每一則送給老師的訊息、它的來源（呼叫它的函式）、學生的話、工具回傳、老師每一輪講了什麼，存在 localStorage ntut_tx。
+   - 導演模式（設定裡的開關，或網址 ?director=1／?director=0）：
+     同一件事 90 秒內不送第二次；學生剛開口、老師還沒回他之前不催老師；學生說「停、等一下」後不催；
+     老師正在講話時不插話，等他講完；上一則還沒被回應前不送下一則，一次只送一則；
+     重新連線後的第一則催促附上「斷線前最後講到哪」，叫他不要重講。
+   - 導演模式關著時是「影子模式」：照常送出，只記錄「如果開著會怎麼做」。 */
+(()=>{
+  const LSK='ntut_director';
+  try{const q=new URLSearchParams(location.search);if(q.has('director'))localStorage.setItem(LSK,q.get('director')==='0'?'0':'1');}catch(e){}
+  const ON=()=>localStorage.getItem(LSK)==='1';
+  const now=()=>Date.now();
+  const nm=t=>String(t||'').replace(/^（系統：/,'').replace(/[\s，。、！？!?,.：:；;「」『』（）()…~～\-0-9]/g,'');
+  const bg=t=>{const s=nm(t),b=new Set();for(let i=0;i<s.length-1;i++)b.add(s.slice(i,i+2));return b;};
+  const dice=(a,b)=>{const A=bg(a),B=bg(b);if(!A.size||!B.size)return 0;let n=0;A.forEach(x=>{if(B.has(x))n++;});return 2*n/(A.size+B.size);};
+  const NUDGE=/學生沒有開口|往下教|接著教|接著講|繼續往下|下一個「?新的?」?重點|剛剛等太久|你沒畫|沒有畫在畫板|把剛剛講的.{0,6}畫/;
+  const STOP=/停一下|先停|停下|暫停|等一下|等等|先不要講|不要講了|安靜|讓我想|我想一下|想一想|我自己(看|算|寫|想)/;
+  const KEEP=/已經被靜音|其實是系統給你|那是你自己的聲音/;   /* 這類更正一定要送，不擋 */
+
+  /* ---------- 記錄 ---------- */
+  let L=[];try{L=JSON.parse(localStorage.getItem('ntut_tx')||'[]');}catch(e){L=[];}
+  let svT=0;const save=()=>{clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem('ntut_tx',JSON.stringify(L.slice(-220)));}catch(e){}},700);};
+  const log=(k,x,dec,src)=>{L.push({t:now(),k,x:String(x||'').slice(0,240),d:dec||'',s:src||''});if(L.length>260)L=L.slice(-220);save();};
+  function src(){try{const st=String(new Error().stack||'').split('\n').slice(1);const out=[];
+      for(const l of st){const m=/at (?:async )?([^\s(]+)/.exec(l);if(!m)continue;const f=m[1];
+        if(/^(Error|src|Object\.out|w\.send|out|send|__evWS|new Promise|Array\.)/.test(f)||/director/.test(l))continue;
+        const p=/:(\d+):(\d+)\)?$/.exec(l);out.push(f.replace(/^Object\./,'')+(p?'@'+p[1]:''));if(out.length>=3)break;}
+      return out.join(' < ')||'?';}catch(e){return '?';}}
+
+  /* ---------- 狀態 ---------- */
+  const S={tSpk:0,speaking:false,tStu:0,tEnd:0,stopped:false,stuBuf:'',inflight:null,lastNudge:0,sent:[],q:[],tail:'',buf:'',tReady:0,ready:0,tailUsed:true};
+  const stat={sent:0,drop:{},hold:0,would:{}};
+  const bump=(o,k)=>{o[k]=(o[k]||0)+1;};
+  const busyNow=()=>{if(S.speaking&&now()-S.tSpk>8000)S.speaking=false;let ai=false;try{ai=document.body.classList.contains('ai');}catch(e){}return S.speaking||ai;};
+  const stuPending=()=>S.tStu>S.tEnd&&now()-S.tStu<20000;
+  function decide(t){
+    if(KEEP.test(t))return 'send';
+    const nudge=NUDGE.test(t),T=now();
+    if(S.sent.some(x=>T-x.at<90000&&dice(x.t,t)>=0.8))return 'drop:重複';
+    if(nudge&&S.stopped)return 'drop:學生叫停';
+    if(nudge&&stuPending())return 'drop:學生剛開口';
+    if(nudge&&T-S.lastNudge<20000)return 'drop:催太密';
+    if(busyNow())return 'hold:老師講話中';
+    if(S.inflight&&T-S.inflight.at<12000)return 'hold:上一則還沒回應';
+    return 'send';
+  }
+  function mark(t){const T=now();S.sent.push({t,at:T});S.sent=S.sent.filter(x=>T-x.at<120000);S.inflight={t,at:T};if(NUDGE.test(t))S.lastNudge=T;stat.sent++;}
+  function withTail(t,d){
+    if(!NUDGE.test(t)||S.tailUsed||now()-S.tReady>30000||!S.tail)return [t,d];
+    S.tailUsed=true;const add='（重新連線前你最後講的是：「'+S.tail+'」。這段他已經聽過了，不要再講一遍，直接從後面新的內容開始。）';
+    const t2=t+add;let d2=d;try{const o=JSON.parse(d);o.realtimeInput.text=t2;d2=JSON.stringify(o);}catch(e){}return [t2,d2];}
+
+  let pumpT=0;
+  function pump(){
+    if(!S.q.length){clearInterval(pumpT);pumpT=0;return;}
+    if(!ON()){const q=S.q;S.q=[];q.forEach(x=>{try{x.send(x.d);}catch(e){}});return;}
+    const T=now();
+    S.q=S.q.filter(x=>{if(NUDGE.test(x.t)&&(T-x.at>40000||S.stopped||stuPending())){bump(stat.drop,'過期的催促');log('程式',x.t,'丟掉（排隊時過期）',x.s);return false;}return true;});
+    if(!S.q.length)return;
+    if(busyNow())return;
+    if(S.inflight&&T-S.inflight.at<12000)return;
+    let i=S.q.findIndex(x=>!NUDGE.test(x.t));if(i<0)i=0;
+    if(i>0||S.q.length>1){/* 有實質內容的訊息時，排隊中的催促全部丟掉 */
+      const keep=S.q[i];S.q=S.q.filter(x=>x===keep||!NUDGE.test(x.t));if(S.q.length!==1){}
+      i=S.q.indexOf(keep);}
+    const it=S.q.splice(i,1)[0];
+    if(S.sent.some(x=>T-x.at<90000&&dice(x.t,it.t)>=0.8)){bump(stat.drop,'重複');log('程式',it.t,'丟掉（重複）',it.s);return;}
+    const [t2,d2]=withTail(it.t,it.d);mark(t2);log('程式',t2,'排隊後送出（等了 '+((T-it.at)/1000).toFixed(1)+' 秒）',it.s);
+    try{it.send(d2);}catch(e){}
+  }
+
+  const D={
+    get on(){return ON();},set on(v){localStorage.setItem(LSK,v?'1':'0');try{btn();}catch(e){}},
+    get stat(){return stat;},get state(){return S;},
+    /* 主程式每一次 ws.send 都先問這裡；回傳 true＝導演接手（排隊或丟掉），主程式不要送 */
+    out(d,send){
+      let o=null;if(typeof d!=='string'||d[0]!=='{')return false;
+      if(d.startsWith('{"toolResponse"')){try{o=JSON.parse(d);const fr=o.toolResponse.functionResponses||[];
+          fr.forEach(f=>log('工具回傳',(f.name||'')+'：'+JSON.stringify(f.response||'').slice(0,200)));}catch(e){}S.inflight=null;return false;}
+      if(!d.startsWith('{"realtimeInput":{"text"'))return false;
+      try{o=JSON.parse(d);}catch(e){return false;}
+      const t=String(o.realtimeInput.text||'');
+      if(window.__dirU===t){window.__dirU=null;S.tStu=now();S.stopped=STOP.test(t);S.q=S.q.filter(x=>!NUDGE.test(x.t));log('學生(打字)',t);return false;}
+      const sc=src(),dec=decide(t);
+      if(!ON()){if(dec!=='send')bump(stat.would,dec);log('程式',t,dec==='send'?'送出':'送出（導演開著的話會：'+dec+'）',sc);if(dec==='send')mark(t);else{const T=now();S.sent.push({t,at:T});if(NUDGE.test(t))S.lastNudge=T;}return false;}
+      if(dec==='send'){const [t2,d2]=withTail(t,d);mark(t2);log('程式',t2,'送出',sc);if(d2!==d){send(d2);return true;}return false;}
+      if(dec.startsWith('drop')){bump(stat.drop,dec.slice(5));log('程式',t,'丟掉（'+dec.slice(5)+'）',sc);return true;}
+      stat.hold++;S.q.push({t,d,send,at:now(),s:sc});log('程式',t,'排隊（'+dec.slice(5)+'）',sc);if(!pumpT)pumpT=setInterval(pump,300);return true;},
+    /* 主程式每一則 serverContent 都告訴這裡 */
+    sc(sc){if(!sc)return;
+      if(sc.modelTurn||sc.outputTranscription){S.speaking=true;S.tSpk=now();S.inflight=null;}
+      if(sc.outputTranscription&&sc.outputTranscription.text)S.buf+=sc.outputTranscription.text;
+      if(sc.inputTranscription&&sc.inputTranscription.text){S.tStu=now();S.stuBuf+=sc.inputTranscription.text;S.stopped=STOP.test(S.stuBuf);}
+      if(sc.interrupted){S.speaking=false;}
+      if(sc.turnComplete||sc.generationComplete){S.speaking=false;}
+      if(sc.turnComplete){S.tEnd=now();const b=S.buf.trim();if(b){S.tail=Array.from(b).slice(-80).join('');log('老師',(window.S2T?S2T.conv(b):b).slice(-240),b.length+' 字'+(sc.interrupted?'（被打斷）':''));}
+        if(S.stuBuf.trim())log('學生(語音)',S.stuBuf.trim());S.buf='';S.stuBuf='';}},
+    tool(names){S.inflight=null;S.speaking=false;log('老師呼叫工具',String(names||''));},
+    ready(){S.ready++;S.tReady=now();S.tailUsed=S.ready<=1;S.speaking=false;S.inflight=null;if(S.ready>1)log('連線','重新連線（第 '+S.ready+' 次）');},
+    text(){const p=x=>String(x).padStart(2,'0');const ts=t=>{const d=new Date(t);return p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());};
+      const w=Object.entries(stat.would).map(([k,v])=>k+' '+v).join('、'),dr=Object.entries(stat.drop).map(([k,v])=>k+' '+v).join('、');
+      return '導演模式：'+(ON()?'開':'關（影子模式，只記錄）')+'｜送出 '+stat.sent+(ON()?'｜丟掉 '+(dr||0)+'｜排隊 '+stat.hold:'｜開著的話會擋：'+(w||'無'))+
+        '\n送給老師的訊息（最近 70 筆，含來源）：\n'+L.slice(-70).map(r=>ts(r.t)+' '+r.k+(r.d?'［'+r.d+'］':'')+(r.s?'｛'+r.s+'｝':'')+'：'+String(r.x).replace(/\n/g,' ').slice(0,110)).join('\n');},
+    clear(){L=[];save();}
+  };
+  window.__dir=D;
+
+  /* ---------- 設定裡的開關 ---------- */
+  function btn(){const b=document.getElementById('dirBtn');if(b)b.textContent='導演模式：'+(ON()?'開':'關');}
+  function mount(){const pb=document.getElementById('perfBtn');if(!pb||document.getElementById('dirBtn'))return;
+    const b=document.createElement('button');b.id='dirBtn';b.type='button';b.title='開：程式送給老師的話一次一則、不重複、你開口或叫停時不催老師。關：照舊，只記錄。';
+    pb.parentNode.insertBefore(b,pb.nextSibling);b.onclick=()=>{D.on=!ON();};btn();}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
+})();
+/* ===== end director ===== */
 </script>
 </body>
 </html>
