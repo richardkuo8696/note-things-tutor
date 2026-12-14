@@ -17,7 +17,7 @@ V15.mob=false;V15.ins={t:0,r:0,b:0,l:0};
 /* 手機畫板上緣讓出左上「安靜模式」那一排（他回報標題被蓋住）；外框（v5）把安靜鍵藏起來時不用讓 */
 V15.topRes=()=>{try{const q=document.getElementById('qTog');return q&&getComputedStyle(q).display!=='none'?48:0;}catch(e){return 0;}};
 /* 安靜模式的回答列在畫面下方：開著時把畫板底部讓出它的高度，動畫不會被蓋住（拖走或收成小鍵時不用讓） */
-V15.botRes=()=>{try{for(const id of ['qPanel']){const q=document.getElementById(id);if(!q||q.classList.contains('moved'))continue;const c=getComputedStyle(q);if(c.display==='none'||c.visibility==='hidden'||+c.opacity<0.05)continue;const r=q.getBoundingClientRect();if(r.height>4)return Math.round(r.height+8);}}catch(e){}return 0;};
+V15.botRes=()=>{try{for(const id of ['qPanel','qMini']){const q=document.getElementById(id);if(!q||q.classList.contains('moved'))continue;const c=getComputedStyle(q);if(c.display==='none'||c.visibility==='hidden'||+c.opacity<0.05)continue;const r=q.getBoundingClientRect();if(r.height>4)return Math.round(r.height+8);}}catch(e){}return 0;};
 setInterval(()=>{try{if(!V15.mob)return;const v=V15.botRes();if(v!==V15._br){V15._br=v;dispatchEvent(new Event('resize'));}}catch(e){}},400);
 V15.bs=()=>{if(!V15.mob)return null;const i=V15.ins,land=innerWidth>innerHeight*1.1,tr=V15.topRes(),br=V15.botRes();
   return {W:Math.max(240,Math.round(innerWidth-i.l-i.r-(land?100:0)-12)),H:Math.max(200,Math.round(innerHeight-i.t-i.b-(land?12:110)-10-tr-br)),land,tr,br};};
@@ -66,6 +66,17 @@ document.addEventListener('click',e=>{try{if(!V15.mob)return;const b=e.target.cl
   if(b.closest('#qTog'))return V15.hap('on');
   if(b.id==='ssave'||b.closest('#v15fine')&&/pri|ok|yes/.test(b.className+' '+(b.dataset.a||'')))return V15.hap('done');
   if(b.closest('#v15bar,#rail,#qPanel,#qMini,#v15sheet,#v15kb,#cvPanel,#settings,#v15fine,#qOpts,.pop,#themes'))V15.hap('tap');}catch(e2){}},true);
+/* 科目太多（他 12/15：科目過多可以簡單隱藏某些）：抽屜／側欄只列前 5 個科目（目前的科目一定在），其他收進「更多科目」，點一下展開／收起 */
+(()=>{try{if(typeof renderRail!=='function')return;const r0=renderRail,MAX=5;let all=false;
+  const st=document.createElement('style');st.textContent='#rail button.v15hid{display:none!important}#rail button.v15more .nm{opacity:.75}#rail button.v15more svg{transition:transform .25s ease}#rail button.v15more.up svg{transform:rotate(180deg)}';document.head.appendChild(st);
+  renderRail=function(){const res=r0.apply(this,arguments);try{const r=$('rail');if(!r)return res;const kids=[...r.children];const hr=kids.findIndex(k=>k.tagName==='HR');const subs=(hr<0?[]:kids.slice(0,hr)).filter(k=>k.tagName==='BUTTON');
+    if(subs.length<=MAX+1)return res;let n=0;subs.forEach((b,i)=>{if(i>=MAX&&!b.classList.contains('on')&&!all){b.classList.add('v15hid');n++;}});
+    const m=document.createElement('button');m.type='button';m.className='v15more'+(all?' up':'');const cnt=subs.length-MAX;m.setAttribute('aria-label',all?'收起科目':'更多科目');m.title=m.getAttribute('aria-label');
+    m.innerHTML='<span class="ic"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span><span class="nm"></span>';m.lastChild.textContent=all?'收起':'更多科目（'+cnt+'）';
+    m.onclick=e=>{e.stopPropagation();all=!all;renderRail();};r.insertBefore(m,kids[hr]);}catch(e){}return res;};
+  setTimeout(()=>{try{renderRail();}catch(e){}},0);}catch(e){console.warn('[v15] rail more',e);}})();
+/* 手機：打開筆記／總整理這類全螢幕面板時，抽屜跟著收起來，不要疊在後面 */
+(()=>{try{const ov=document.getElementById('clov');if(!ov)return;new MutationObserver(()=>{if(V15.mob&&ov.classList.contains('show'))document.body.classList.remove('v15rail');}).observe(ov,{attributes:true,attributeFilter:['class']});}catch(e){}})();
 window.__v15bs=V15.bs;
 window.__v15box=(W,H)=>V15.mob?{w:Math.round(W-2),h:Math.round(H-2)}:null;
 V15.zoom=()=>{if(!V15.mob)return 1;const b=V15.bs();return b&&b.land?1.15:1.3;};window.__v15zoom=V15.zoom;
@@ -583,6 +594,13 @@ const css=document.createElement('style');css.textContent=`
 body.v15m{--v15fade:6px;overflow:hidden}
 body.v15m #rail{left:calc(var(--v15sl) + 10px)!important;top:calc(var(--v15st) + 10px)!important;bottom:calc(var(--v15sb) + 10px);transform:translateX(calc(-100% - 40px))!important;width:236px!important;opacity:0!important;overflow-y:auto!important;justify-content:flex-start;padding:12px 8px!important;z-index:40!important;border-radius:22px!important;transition:transform .42s cubic-bezier(.2,.9,.25,1),opacity .3s ease!important;background:var(--pane)!important;box-shadow:0 24px 60px rgba(0,0,0,.35)!important}
 body.v15m.v15rail #rail{transform:none!important;opacity:1!important}
+/* 安靜模式回答列：老師講解中變半透明，底下的動畫透得出來；手指碰到或輸入時恢復 */
+body.v15m #qPanel,body.v15m #qMini{transition:opacity .3s ease}
+body.v15m.ai #qPanel:not(:focus-within):not(:active),body.v15m.ai #qMini:not(:active){opacity:.5}
+/* 抽屜（他 12/15：跟對話框重疊、底下露出按鈕列、單字縮寫多餘）：直拿時停在按鈕列上方；科目只顯示名稱，不顯示第一個字的小圖 */
+body.v15m:not(.v15land) #rail{bottom:calc(var(--v15sb) + 88px)!important}
+body.v15m #rail button .ic:not(:has(svg,.dots)){display:none!important}
+body.v15m #rail button{padding-left:16px!important}
 body.v15m #rail button{height:48px!important}
 body.v15m #rail button .nm{opacity:1!important;transform:none!important;font-size:15px}
 body.v15m #board{left:calc(var(--v15sl) + 6px)!important;top:calc(var(--v15st) + 6px + var(--v15tr,0px))!important}
@@ -671,9 +689,10 @@ const fCam=inp('image/*',1,0),fPic=inp('image/*',0,1),fFile=inp('image/*,applica
 document.body.append(scrim,bar,kb,sheet);
 const closeAll=()=>{let c=false;['v15rail','v15sheet','v15kb'].forEach(k=>{if(B.classList.contains(k)){B.classList.remove(k);c=true;}});const rl=$('rail');if(rl)rl.classList.remove('peek');sync();return c;};
 function sync(){bMenu.classList.toggle('on',B.classList.contains('v15rail'));bKb.classList.toggle('on',B.classList.contains('v15kb'));bCam.classList.toggle('on',B.classList.contains('v15sheet'));const cb=$('cvBtn');bChat.classList.toggle('on',!!cb&&cb.getAttribute('aria-expanded')==='true');}
-bMenu.onclick=()=>{const o=!B.classList.contains('v15rail');closeAll();if(o){B.classList.add('v15rail');}sync();};
-bKb.onclick=()=>{const o=!B.classList.contains('v15kb');closeAll();if(o){B.classList.add('v15kb');setTimeout(()=>kb.querySelector('input').focus(),60);}sync();};
-bCam.onclick=()=>{const o=!B.classList.contains('v15sheet');closeAll();if(o)B.classList.add('v15sheet');sync();};
+const closeChat=()=>{try{const cb=$('cvBtn');if(cb&&cb.getAttribute('aria-expanded')==='true')cb.click();}catch(e){}};
+bMenu.onclick=()=>{const o=!B.classList.contains('v15rail');closeAll();closeChat();if(o){B.classList.add('v15rail');}sync();};
+bKb.onclick=()=>{const o=!B.classList.contains('v15kb');closeAll();closeChat();if(o){B.classList.add('v15kb');setTimeout(()=>kb.querySelector('input').focus(),60);}sync();};
+bCam.onclick=()=>{const o=!B.classList.contains('v15sheet');closeAll();closeChat();if(o)B.classList.add('v15sheet');sync();};
 bChat.onclick=()=>{closeAll();try{$('cvBtn').click();}catch(e){}setTimeout(sync,50);};
 scrim.onclick=closeAll;
 sheet.onclick=e=>{const b=e.target.closest('button');if(!b)return;closeAll();({cam:fCam,pic:fPic,file:fFile})[b.dataset.u].click();};
