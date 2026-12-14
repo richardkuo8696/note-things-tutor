@@ -126,3 +126,15 @@ KPX('stats', 'boxplot', { title: '盒狀圖', actors: [{ id: 'b', type: 'boxplot
 KPX('stats', 'boxplot2', { title: '三班比較', actors: [{ id: 'b', type: 'boxplot', data: { 甲班: [55, 62, 68, 70, 72, 75, 80, 85, 91], 乙班: [40, 58, 65, 74, 78, 82, 86, 88, 95], 丙班: [60, 64, 66, 69, 70, 71, 73, 76, 99] }, unit: '分' }], steps: [{ do: [{ show: 'b' }] }] });
 KPX('stats', 'dice', { title: '兩顆骰子點數和', actors: [{ id: 'd', type: 'dice', n: 2, hl: 7 }], steps: [{ do: [{ show: 'd' }] }] });
 KPX('stats', 'dice4', { title: '四顆骰子（趨近常態）', actors: [{ id: 'd', type: 'dice', n: 4 }], steps: [{ do: [{ show: 'd' }] }] });
+/* ---- 流體與航空 ---- */
+KPX('fluids', 'venturi', { title: '文氏管：白努利定律', actors: [{ id: 'p', type: 'pipeflow', d: [2, 1, 2], v1: 1 }], steps: [{ do: [{ show: 'p' }] }, { do: [{ run: 'p', dur: 3 }] }] });
+KPX('fluids', 'pipe3', { title: '漸縮管', actors: [{ id: 'p', type: 'pipeflow', d: [3, 2, 1.2, 0.8] }], steps: [{ do: [{ show: 'p' }] }] });
+KPX('fluids', 'buoyancy', { title: '浮與沉', actors: [{ id: 'b', type: 'buoyancy', objects: [{ name: '木塊', rho: 600 }, { name: '冰', rho: 917 }, { name: '鐵', rho: 7870 }], fluidName: '水' }], steps: [{ do: [{ show: 'b' }] }] });
+KPX('fluids', 'tank', { title: '托里切利定律', actors: [{ id: 't', type: 'tank', H: 4, holes: [1, 2, 3] }], steps: [{ do: [{ show: 't' }] }] });
+KPX('fluids', 'pressure', { title: '水深與壓力', actors: [{ id: 'p', type: 'pressure', depth: 10, points: [2, 5, 10], atm: true }], steps: [{ do: [{ show: 'p' }] }] });
+KPX('fluids', 'vessels', { title: '連通管', actors: [{ id: 'p', type: 'pressure', depth: 5, vessels: true }], steps: [{ do: [{ show: 'p' }] }] });
+KPX('fluids', 'flowprofile', { title: '層流與紊流', actors: [{ id: 'f', type: 'flowprofile', compare: true, v: 0.05 }], steps: [{ do: [{ show: 'f' }] }, { do: [{ run: 'f', dur: 3 }] }] });
+KPX('aero', 'airfoil', { title: '機翼流線', actors: [{ id: 'a', type: 'airfoil', aoa: 6 }], steps: [{ do: [{ show: 'a' }] }, { do: [{ run: 'a', dur: 4 }] }] });
+KPX('aero', 'airfoil0', { title: '對稱翼零攻角', actors: [{ id: 'a', type: 'airfoil', aoa: 0, camber: 0 }], steps: [{ do: [{ show: 'a' }] }] });
+KPX('aero', 'airfoil-stall', { title: '大攻角', actors: [{ id: 'a', type: 'airfoil', aoa: 18 }], steps: [{ do: [{ show: 'a' }] }] });
+KPX('aero', 'aircraft', { title: '飛機四力', actors: [{ id: 'a', type: 'aircraft', forces: { lift: 10, weight: 10, thrust: 6, drag: 4 }, axes: true }], steps: [{ do: [{ show: 'a' }] }] });
