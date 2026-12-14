@@ -6964,8 +6964,11 @@ const log=(a,b)=>{try{Ev.add(a,b);}catch(e){}};
 V15.mob=false;V15.ins={t:0,r:0,b:0,l:0};
 /* 手機畫板上緣讓出左上「安靜模式」那一排（他回報標題被蓋住）；外框（v5）把安靜鍵藏起來時不用讓 */
 V15.topRes=()=>{try{const q=document.getElementById('qTog');return q&&getComputedStyle(q).display!=='none'?48:0;}catch(e){return 0;}};
-V15.bs=()=>{if(!V15.mob)return null;const i=V15.ins,land=innerWidth>innerHeight*1.1,tr=V15.topRes();
-  return {W:Math.max(240,Math.round(innerWidth-i.l-i.r-(land?100:0)-12)),H:Math.max(200,Math.round(innerHeight-i.t-i.b-(land?12:110)-10-tr)),land,tr};};
+/* 安靜模式的回答列在畫面下方：開著時把畫板底部讓出它的高度，動畫不會被蓋住（拖走或收成小鍵時不用讓） */
+V15.botRes=()=>{try{for(const id of ['qPanel']){const q=document.getElementById(id);if(!q||q.classList.contains('moved'))continue;const c=getComputedStyle(q);if(c.display==='none'||c.visibility==='hidden'||+c.opacity<0.05)continue;const r=q.getBoundingClientRect();if(r.height>4)return Math.round(r.height+8);}}catch(e){}return 0;};
+setInterval(()=>{try{if(!V15.mob)return;const v=V15.botRes();if(v!==V15._br){V15._br=v;dispatchEvent(new Event('resize'));}}catch(e){}},400);
+V15.bs=()=>{if(!V15.mob)return null;const i=V15.ins,land=innerWidth>innerHeight*1.1,tr=V15.topRes(),br=V15.botRes();
+  return {W:Math.max(240,Math.round(innerWidth-i.l-i.r-(land?100:0)-12)),H:Math.max(200,Math.round(innerHeight-i.t-i.b-(land?12:110)-10-tr-br)),land,tr,br};};
 /* 手機：對話紀錄是從下面蓋上來的，不要像電腦版那樣把畫板往旁邊縮（原本整張圖縮成左上角一小塊） */
 setTimeout(()=>{try{const cv=Board&&Board.cv;if(cv&&cv.setInset&&!cv.__v15in){cv.__v15in=1;const si=cv.setInset.bind(cv);cv.setInset=v=>si(V15.mob?0:v);}}catch(e){}},0);
 /* 手機畫質：動畫用較小的邏輯尺寸畫再用 CSS 放大（zoom），原本畫布解析度沒跟著放大，加上手機起始畫質把解析度上限壓在 1.5 倍，
@@ -6974,11 +6977,34 @@ setTimeout(()=>{try{const cv=Board&&Board.cv;if(cv&&cv.setInset&&!cv.__v15in){cv
   K.play=function(el,spec,o){if(V15.mob){o=Object.assign({},o||{});const z=V15.zoom();if(z>1&&!o.print)o.scale=(o.scale||1)*z;
     try{if(K.tiers){if(K.tiers.mid.dpr<2)K.tiers.mid.dpr=2;if(K.tiers.low.dpr<1.5)K.tiers.low.dpr=1.5;}}catch(e){}}
     return p0.call(this,el,spec,o);};}catch(e){console.warn('[v15] hd',e);}})();
+/* 手機直式排版：引擎原本把下方 40% 固定留給文字區、世界圖只能用上面 60%，圖又是被寬度卡住 → 圖小、上下大片空白、文字孤零零在底部。
+   改成文字區只佔它實際需要的高度，圖用剩下的空間重新取景，然後「圖＋文字」整組垂直置中（偏上一點），文字緊接在圖下方 */
+(()=>{try{const K=window.Kinema,S=K&&K.Scene;if(!S||S.prototype.__v15pt)return;S.prototype.__v15pt=1;const L0=S.prototype.layout;
+  S.prototype.layout=function(W,H){L0.call(this,W,H);try{
+    if(!V15.mob||!this.hasWorld||!this.zones||!this.zones.side||!this.cam||H<W*1.15)return this;
+    const Z=this.zones,side=this.nodes.filter(n=>n.space==='flow'&&n.zone==='side');if(!side.length)return this;
+    const sb=n=>{const b=n.box(),k=n.fk||1;return [n.fy-(b[3]-b[1])*k/2,n.fy+(b[3]-b[1])*k/2];};
+    let sT=1e9,sB=-1e9;side.forEach(n=>{const r=sb(n);sT=Math.min(sT,r[0]);sB=Math.max(sB,r[1]);});
+    const sideH=sB-sT,gap=Math.max(10,this.R.S*0.9),top=Z.stage[1],bot=Z.side[3];
+    if(!(sideH>0)||sideH>(bot-top)*0.45)return this;
+    /* 圖的可用高度＝總高－文字－間距，重新取景與標籤避讓 */
+    Z.stage=[Z.stage[0],top,Z.stage[2],bot-sideH-gap];this.fit();this.solveLabels();this.fit();
+    /* 量圖實際用到的上下範圍（螢幕座標） */
+    let wT=1e9,wB=-1e9;const c=this.cam;
+    for(const t of this.times){this.evaluate(t);for(const n of this.nodes){if(n.space!=='world'||!n.visible()||n.def.noFit)continue;const it=n.item();
+      const a=c.oy+c.z*(-it.y1*c.s+it.t),b=c.oy+c.z*(-it.y0*c.s+it.b);if(a<wT)wT=a;if(b>wB)wB=b;
+      if(n.label){const li=this.labelItem(n,it,n.label.slot);const la=c.oy+c.z*(-li.y1*c.s+li.t),lb=c.oy+c.z*(-li.y0*c.s+li.b);if(la<wT)wT=la;if(lb>wB)wB=lb;}}}
+    if(!(wB>wT))return this;
+    const total=(wB-wT)+gap+sideH,y=top+Math.max(0,(bot-top-total)*0.42),dy=y-wT;
+    c.oy+=dy;const sy=wB+dy+gap-sT;side.forEach(n=>{n.fy+=sy;});
+    Z.stage=[Z.stage[0],y,Z.stage[2],wB+dy];Z.side=[Z.side[0],wB+dy+gap,Z.side[2],wB+dy+gap+sideH];
+    this._report=null;if(this.t!=null)this.evaluate(this.t);
+  }catch(e){console.warn('[v15] portrait',e);}return this;};}catch(e){console.warn('[v15] portrait',e);}})();
 window.__v15bs=V15.bs;
 window.__v15box=(W,H)=>V15.mob?{w:Math.round(W-2),h:Math.round(H-2)}:null;
 V15.zoom=()=>{if(!V15.mob)return 1;const b=V15.bs();return b&&b.land?1.15:1.3;};window.__v15zoom=V15.zoom;
 V15.box=()=>{const b=V15.bs();if(b){const z=V15.zoom();return {w:Math.round((b.W-2)/z),h:Math.round((b.H-2)/z)};}return {w:Math.max(320,innerWidth-170-40),h:Math.max(300,innerHeight-234-24)};};
-V15.shapeNote=()=>{if(!V15.mob)return '';const b=V15.box();return b.h>b.w*1.15?'\n\n畫面是直式手機螢幕（寬 '+b.w+'、高 '+b.h+'）：東西由上往下排，一列最多並排兩樣；演員最多 6 個；每段文字 18 字內；算式一條最多兩個等號、約 20 字，長的拆兩條上下排；標籤放在不會碰到曲線與其他字的位置。':'\n\n畫面是橫式手機螢幕（寬 '+b.w+'、高 '+b.h+'）：比電腦小，左邊放圖、右邊放文字與算式；演員最多 6 個；每段文字 18 字內；算式一條約 20 字。';};
+V15.shapeNote=()=>{if(!V15.mob)return '';const b=V15.box();return b.h>b.w*1.15?'\n\n畫面是直式手機螢幕（寬 '+b.w+'、高 '+b.h+'）：世界座標要窄而高（x 範圍 6 以內，y 範圍不小於 x），主角要大、至少佔畫面寬度的三分之一，不要把東西放在長長的地面或軸的一角；說明文字與算式用 in:"side" 放（會自動排在圖下方），不要釘在物體旁邊；每個物體只標一次名字；東西由上往下排，一列最多並排兩樣；演員最多 6 個；每段文字 18 字內；算式一條最多兩個等號、約 20 字，長的拆兩條上下排；標籤放在不會碰到曲線與其他字的位置。':'\n\n畫面是橫式手機螢幕（寬 '+b.w+'、高 '+b.h+'）：比電腦小，左邊放圖、右邊放文字與算式；演員最多 6 個；每段文字 18 字內；算式一條約 20 字。';};
 /* 上傳的照片：記住最後一張，畫圖時一起給模型看 */
 try{const f0=feed;feed=function(items){try{(items||[]).forEach(it=>{if(it&&it.v)V15.lastImg={data:it.v,t:Date.now()};});}catch(e){}return f0.apply(this,arguments);};}catch(e){console.warn('[v15] feed',e);}
 
@@ -7352,6 +7378,7 @@ body.v15m #board{left:calc(var(--v15sl) + 6px)!important;top:calc(var(--v15st) +
 body.v15m #label,body.v15m #cap,body.v15m #inkBar,body.v15m #cvBtn,body.v15m #dock{display:none!important}
 /* 安靜模式（手機）：開關縮成右上角小膠囊；回答列放在按鈕列上方，不疊在一起；不開麥克風，所以中間的麥克風鍵收起來 */
 body.v15m #qTog{top:calc(var(--v15st) + 10px)!important;left:calc(var(--v15sl) + 12px)!important;right:auto!important;height:32px;padding:0 9px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.1)}
+body.v15m #settings > .row:has(#sclose){position:sticky;bottom:calc(-1 * var(--v15pad,0px));margin-bottom:0;padding:12px 0 calc(12px + var(--v15sb,0px));background:var(--pane,#fff);box-shadow:0 90px 0 var(--pane,#fff),0 -14px 14px -4px var(--pane,#fff);z-index:3}
 body.v15m #qPanel:not(.moved),body.v15m #qMini:not(.moved){bottom:calc(var(--v15sb) + 84px)!important;width:calc(100vw - var(--v15sl) - var(--v15sr) - 20px)!important}
 body.v15m.v15land #qPanel:not(.moved),body.v15m.v15land #qMini:not(.moved){bottom:calc(var(--v15sb) + 12px)!important;left:calc(var(--v15sl) + 12px)!important;right:auto;transform:none!important;width:calc(100vw - var(--v15sl) - var(--v15sr) - 120px)!important}
 body.v15m.quiet #v15bar #vbtn{display:none!important}

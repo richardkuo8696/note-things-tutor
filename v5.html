@@ -174,8 +174,11 @@ function fuse(enter){const w=win('N');let fs=false;try{fs=!!(w.__ntFiles&&w.__nt
   const k=JSON.stringify(g);if(k===fuseKey&&!enter)return;fuseKey=k;try{w&&w.__v5Fuse&&w.__v5Fuse(Object.assign({enter:!!enter},g));}catch(e){}}
 addEventListener('resize',()=>{geo();fuse();setTimeout(()=>{geo();fuse();},300);});
 /* 並排中間線：拖曳調整寬度（學習佔 28%～72%），放開後兩邊重新排版 */
-const SP=v=>{v=Math.max(28,Math.min(72,v));B.style.setProperty('--a',v+'%');B.style.setProperty('--b',(100-v)+'%');return v;};
+/* 每邊至少約 360px（窄螢幕直拿時最多只能拖到 45%／55%），避免一邊被擠到放不下工具列 */
+const SPLO=()=>Math.min(45,Math.max(28,360/Math.max(1,innerWidth)*100));
+const SP=v=>{const lo=SPLO();v=Math.max(lo,Math.min(100-lo,v));B.style.setProperty('--a',v+'%');B.style.setProperty('--b',(100-v)+'%');return v;};
 let spv=50;try{spv=SP(+localStorage.getItem('v5_split')||50);}catch(e){}
+addEventListener('resize',()=>{try{spv=SP(+localStorage.getItem('v5_split')||spv);}catch(e){}});
 {const d=$('sdiv');let on=false,id=0;
   d.addEventListener('pointerdown',e=>{on=true;id=e.pointerId;try{d.setPointerCapture(id);}catch(x){}B.classList.add('drag');e.preventDefault();});
   d.addEventListener('pointermove',e=>{if(!on)return;let x=e.clientX/innerWidth*100;if(B.classList.contains('left'))x=100-x;spv=SP(Math.round(x*10)/10);geo();});
