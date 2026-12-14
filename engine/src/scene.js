@@ -15,7 +15,7 @@
       this.zone = this.space === 'flow' ? (spec.in || null) : 'stage';
       this.z = spec.z != null ? spec.z : (def.z || 0);
       const at = spec.at || [0, 0];
-      this.base = { x: +at[0] || 0, y: +at[1] || 0, rot: +spec.rot || 0, s: spec.scale == null ? 1 : +spec.scale, op: spec.opacity == null ? 1 : +spec.opacity, p: 0, dx: 0, dy: 0, glow: 0, bk: 0, gpart: null, color: spec.color || def.color || null };
+      this.base = { x: +at[0] || 0, y: +at[1] || 0, rot: +spec.rot || 0, s: isFinite(+spec.scale) && spec.scale !== null && spec.scale !== "" ? +spec.scale : 1, op: spec.opacity == null ? 1 : +spec.opacity, p: 0, dx: 0, dy: 0, glow: 0, bk: 0, gpart: null, color: spec.color || def.color || null };
       if (def.state) Object.assign(this.base, def.state(this));
       this.st = Object.assign({}, this.base); this.logic = Object.assign({}, this.base);
       this.tracks = {}; this.spans = []; this.fx = 0; this.fy = 0; this.fk = 1; this.maxW = Infinity; this.pad = null;
