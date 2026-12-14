@@ -200,3 +200,28 @@ KPX('econ', 'sd-shift', { title: '需求增加', actors: [{ id: 's', type: 'supp
 KPX('econ', 'sd-ceiling', { title: '價格上限', actors: [{ id: 's', type: 'supplydemand', ceiling: 4.5 }], steps: [{ do: [{ show: 's' }] }] });
 KPX('econ', 'ppf', { title: '生產可能曲線', actors: [{ id: 'p', type: 'ppf', grow: true }], steps: [{ do: [{ show: 'p' }] }] });
 KPX('econ', 'costcurves', { title: '成本曲線與利潤', actors: [{ id: 'c', type: 'costcurves', price: 22 }], steps: [{ do: [{ show: 'c' }] }] });
+/* ---- 藝術與音樂 ---- */
+KPX('art', 'colorwheel', { title: '互補色', actors: [{ id: 'c', type: 'colorwheel', base: '藍', scheme: 'complementary', tints: true }], steps: [{ do: [{ show: 'c' }] }] });
+KPX('art', 'colorwheel3', { title: '三角配色', actors: [{ id: 'c', type: 'colorwheel', base: '紅', scheme: 'triadic' }], steps: [{ do: [{ show: 'c' }] }] });
+KPX('art', 'persp2', { title: '兩點透視', actors: [{ id: 'p', type: 'perspective', kind: 'two', boxes: 2 }], steps: [{ do: [{ show: 'p' }] }] });
+KPX('art', 'persp1', { title: '一點透視', actors: [{ id: 'p', type: 'perspective', kind: 'one', boxes: 3 }], steps: [{ do: [{ show: 'p' }] }] });
+KPX('art', 'shading', { title: '光影五大調子', actors: [{ id: 's', type: 'shading', light: 135 }], steps: [{ do: [{ show: 's' }] }] });
+KPX('art', 'shading-cube', { title: '方塊的明暗', actors: [{ id: 's', type: 'shading', form: 'cube', light: 60, labels: false }], steps: [{ do: [{ show: 's' }] }] });
+KPX('art', 'face', { title: '臉部比例', actors: [{ id: 'f', type: 'face' }], steps: [{ do: [{ show: 'f' }] }] });
+KPX('art', 'composition', { title: '三分法構圖', actors: [{ id: 'c', type: 'composition', subject: [0.66, 0.34] }], steps: [{ do: [{ show: 'c' }] }] });
+KPX('art', 'golden', { title: '黃金螺旋', actors: [{ id: 'c', type: 'composition', kind: 'golden', ratio: 1.618 }], steps: [{ do: [{ show: 'c' }] }] });
+KPX('music', 'staff', { title: 'C 大調音階', actors: [{ id: 's', type: 'staff', scale: 'C major' }], steps: [{ do: [{ show: 's' }] }] });
+KPX('music', 'staff-chord', { title: 'G7 和弦', actors: [{ id: 's', type: 'staff', chord: 'G7' }], steps: [{ do: [{ show: 's' }] }] });
+KPX('music', 'staff-bass', { title: '低音譜號', actors: [{ id: 's', type: 'staff', clef: 'bass', notes: ['G2', 'B2', 'D3', 'F#3', 'A3', 'C4'], names: 'solfege' }], steps: [{ do: [{ show: 's' }] }] });
+KPX('music', 'keyboard', { title: 'D 大調音階', actors: [{ id: 'k', type: 'keyboard', scale: 'D major' }], steps: [{ do: [{ show: 'k' }] }] });
+KPX('music', 'keyboard-chord', { title: 'A 小三和弦', actors: [{ id: 'k', type: 'keyboard', chord: 'Am', octaves: 1, from: 'A3' }], steps: [{ do: [{ show: 'k' }] }] });
+KPX('music', 'fifths', { title: '五度圈', actors: [{ id: 'f', type: 'fifths', key: 'G' }], steps: [{ do: [{ show: 'f' }] }] });
+KPX('music', 'rhythm', { title: '節奏', actors: [{ id: 'r', type: 'rhythm', notes: ['q', 'q', 'e', 'e', 'q', 'h', 'q', 'r', 'q.', 'e', 'h', 'w'] }], steps: [{ do: [{ show: 'r' }] }] });
+/* ---- 程式 ---- */
+KPX('cs2', 'graph-bfs', { title: 'BFS 走訪', actors: [{ id: 'g', type: 'graph', edges: [['A', 'B'], ['A', 'C'], ['B', 'D'], ['B', 'E'], ['C', 'F'], ['E', 'F'], ['D', 'G']], algo: 'bfs', start: 'A' }], steps: [{ do: [{ show: 'g' }] }] });
+KPX('cs2', 'graph-dfs', { title: 'DFS 走訪', actors: [{ id: 'g', type: 'graph', edges: [['A', 'B'], ['A', 'C'], ['B', 'D'], ['B', 'E'], ['C', 'F'], ['E', 'F'], ['D', 'G']], algo: 'dfs', start: 'A' }], steps: [{ do: [{ show: 'g' }] }] });
+KPX('cs2', 'dijkstra', { title: 'Dijkstra 最短路徑', actors: [{ id: 'g', type: 'graph', algo: 'dijkstra', start: 'A', end: 'F' }], steps: [{ do: [{ show: 'g' }] }] });
+KPX('cs2', 'mst', { title: '最小生成樹', actors: [{ id: 'g', type: 'graph', algo: 'mst' }], steps: [{ do: [{ show: 'g' }] }] });
+KPX('cs2', 'digraph', { title: '有向圖', actors: [{ id: 'g', type: 'graph', directed: true, edges: [['起床', '刷牙'], ['起床', '穿衣'], ['刷牙', '早餐'], ['穿衣', '出門'], ['早餐', '出門']] }], steps: [{ do: [{ show: 'g' }] }] });
+KPX('cs2', 'code', { title: '追蹤迴圈', actors: [{ id: 'c', type: 'code', lang: 'Python', code: 'def total(n):\n    s = 0\n    for i in range(1, n + 1):\n        s += i  # 累加\n    return s\n\nprint(total(4))', line: 4, vars: { n: 4, i: 3, s: 3 }, output: '10' }], steps: [{ do: [{ show: 'c' }] }] });
+KPX('cs2', 'code-c', { title: 'C 語言', actors: [{ id: 'c', type: 'code', lang: 'C', code: '#include <stdio.h>\nint main() {\n    int a = 5, b = 3;\n    int c = a * b;\n    printf("%d", c);\n    return 0;\n}', line: 4, vars: { a: 5, b: 3, c: 15 } }], steps: [{ do: [{ show: 'c' }] }] });
