@@ -761,7 +761,7 @@ body.lite #glow{animation:none!important}
 <div id="clov" class="pop" role="dialog" aria-label="Claude 整理"><header><b id="clovT"></b><small id="clovS"></small><button class="x" id="clovX" aria-label="關閉">×</button></header><div class="bd" id="clovB"></div><div class="ft" id="clovF"></div></div>
 <div id="themes" class="pop" role="menu" aria-label="主題"></div>
 <div id="settings" class="pop" role="dialog" aria-label="設定">
-  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">版本 12/14 11:05</small></h2>
+  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">版本 12/14 12:15</small></h2>
   <label for="key">Gemini API 金鑰</label><input id="key" type="password" autocomplete="off" placeholder="AIza…">
   <small>只存在這台電腦的瀏覽器，直接連 Google，不經過其他地方。</small>
   <label for="voice">老師的聲音</label><div style="display:flex;gap:8px"><select id="voice" style="flex:1"><option value="">預設</option><option value="Kore">Kore（女，沉穩）</option><option value="Aoede">Aoede（女，輕快）</option><option value="Leda">Leda（女，年輕）</option><option value="Zephyr">Zephyr（女，明亮）</option><option value="Puck">Puck（男，活潑）</option><option value="Charon">Charon（男，低沉）</option><option value="Fenrir">Fenrir（男，有精神）</option><option value="Orus">Orus（男，穩重）</option></select><button id="vtry" type="button" style="min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC',sans-serif;cursor:pointer;white-space:nowrap">試聽</button></div><small id="vmsg">選一個聲音按「試聽」，老師會用那個聲音說一句話（需要先填金鑰）。</small>
@@ -4502,7 +4502,7 @@ const Music=(()=>{const a=new Audio();a.preload='auto';let files=[],dir=null,sta
   async function toggle(){if(on()&&!a.paused){store.set('music','0');a.pause();renderRail();return;}store.set('music','1');if(!files.length){if(!(await load())){renderRail();return;}}started=true;if(a.src&&a.paused){a.play().then(apply).catch(()=>{});}else next();renderRail();}
   return {start,toggle,duck(x){duck=x;if(!a.paused)apply();},vol(){if(!a.paused)apply();},playing:()=>!a.paused};})();
 document.addEventListener('pointerdown',()=>Music.start(),{once:true});
-$('perfBtn').onclick=()=>{const o=$('perfOut'),on=o.style.display==='none';o.style.display=on?'block':'none';$('perfCopy').style.display=on?'':'none';if(on)o.textContent=Jobs.text()+'\n\n'+Smooth.text()+(window.Kinema&&Kinema.perfText?'\n動畫引擎：\n'+Kinema.perfText():'')+(window.__ev?'\n\n對話事件（回音 '+(window.__echo?__echo.hits:0)+' 次、重複句 '+(__ev.rep||0)+'）：\n'+__ev.text():'')+(window.__dir?'\n\n'+__dir.text():'');};
+$('perfBtn').onclick=()=>{const o=$('perfOut'),on=o.style.display==='none';o.style.display=on?'block':'none';$('perfCopy').style.display=on?'':'none';if(on)o.textContent=Jobs.text()+'\n\n'+Smooth.text()+(window.Kinema&&Kinema.perfText?'\n動畫引擎：\n'+Kinema.perfText():'')+(window.__ev?'\n\n對話事件（回音 '+(window.__echo?__echo.hits:0)+' 次、重複句 '+(__ev.rep||0)+'）：\n'+__ev.text():'');};
 $('perfCopy').onclick=()=>{try{navigator.clipboard.writeText($('perfOut').textContent||Jobs.text());$('perfCopy').textContent='已複製';setTimeout(()=>$('perfCopy').textContent='複製',1500);}catch(e){}};setTimeout(()=>Music.start(),600);
 /* ---------- voice button ---------- */
 const BARS=[10,22,34,18,40,26,14,30,20,10];
@@ -6276,8 +6276,8 @@ const Lean=(()=>{let base=0,last=0,first=true,carry='',since=Date.now(),busy=fal
     need(){return !!(wantLive&&live&&!busy&&(over()||changed()));},
     /* 空檔（老師講完、學生沒開口、兩段之間）才做；做完接著原本要做的事 */
     gap(){if(!this.need())return false;renew().then(ok=>{if(!ok||!live)return;const w=Cont.wait;Cont.wait=1;try{Cont.arm('');}catch(e){}setTimeout(()=>{Cont.wait=w;},2600);});return true;},
-    text(){if(!carry)return '';let pl='';try{const r=rec(cur?cur.id:'_');if(r.plan&&r.plan.segs)pl='\n規劃進度：'+r.plan.segs.map((x,k)=>(k<r.plan.i?'（已教）':k===r.plan.i?'（下一個）':'')+x.t).join('、');}catch(e){}
-      return '\n\n【這堂課到目前為止的摘要】（同一堂課還在進行，只是把前面的對話整理成摘要。學生不知道、也不需要知道，絕對不要提到摘要、整理或重新連線；不要重新打招呼、不要自我介紹、不要把教過的重講一遍，直接接著上；學生沒有說要往下之前不要自己開始新的內容。）\n'+carry+pl+(()=>{try{const es=Log.since(Date.now()-20*60000).slice(-6);return es.length?'\n最近幾句對話的原文：\n'+es.map(e=>(e.u?'學生：'+String(e.u).slice(0,120)+'\n':'')+(e.m?'老師：'+String(e.m).slice(0,160):'')).join('\n'):'';}catch(e){return '';}})();}};})();window.__lean=Lean;
+    text(){if(!carry)return '';let pl='';try{const r=rec(cur?cur.id:'_');if(r.plan&&r.plan.segs&&!(window.__flow&&__flow.on&&__flow.on()))pl='\n這堂課的規劃（參考）：'+r.plan.segs.map((x,k)=>(k+1)+'.'+x.t).join('、')+(r.plan.ex?'；貫穿的例子：'+r.plan.ex:'');else if(r.plan&&r.plan.segs)pl='\n規劃進度：'+r.plan.segs.map((x,k)=>(k<r.plan.i?'（已教）':k===r.plan.i?'（下一個）':'')+x.t).join('、');}catch(e){}
+      return '\n\n【這堂課到目前為止的摘要】（同一堂課還在進行，只是把前面的對話整理成摘要。學生不知道、也不需要知道，絕對不要提到摘要、整理或重新連線；不要重新打招呼、不要自我介紹、不要把教過的重講一遍，直接接著上；從摘要最後教到的地方自然接下去。）\n'+carry+pl+(()=>{try{const es=Log.since(Date.now()-20*60000).slice(-6);return es.length?'\n最近幾句對話的原文：\n'+es.map(e=>(e.u?'學生：'+String(e.u).slice(0,120)+'\n':'')+(e.m?'老師：'+String(e.m).slice(0,160):'')).join('\n'):'';}catch(e){return '';}})();}};})();window.__lean=Lean;
 function examShort(k){return (k.exam||'').split('\n').filter(l=>/期末|final|考試|exam|必考/i.test(l)).slice(0,14).join('\n')||(k.exam||'').split('\n').slice(0,8).join('\n');}
 function outline(k){return k.lessons.map(l=>l.id+'｜'+l.h+'｜'+l.t+'｜'+l.one).join('\n');}
 function catNorm(t){return S2T.conv(String(t||'')).replace(/[\s()（）「」『』《》【】\[\],，、。．.:：;；\-_~·]/g,'').toLowerCase().replace(/(課程|課|科目|科|類)$/,'');}
@@ -6373,7 +6373,7 @@ const Relay=(()=>{
   const DESC={
     claude_draw:'把「要給學生看的任何畫面」交給 Claude：圖、動畫、公式推導、表格、整理、在現有的圖上加東西或修改。request 寫學生的原話，或系統給你的這一段重點；不要自己設計內容、版面、顏色、例子。remembered 寫他之前說過、和這件事有關的要求（例如「不要紅色」），沒有就省略。mode 由你決定：lesson＝正式講一個新重點（畫面準備時你先複習和預告，畫面出現後一段一段講）；quick＝他只是順口要看一下、或要在現有的圖上加東西改東西，不用銜接。edit=true 表示保留原圖只做增加或修改。title 寫這一段的標題（2～10 字）。',
     ask_brain:'學生問了你不能馬上確定答對的問題（要推理、計算、比較，或和課程記錄、考試範圍、老師上課說過的內容有關）時呼叫，Claude 會查資料庫、想清楚再把回答給你。question 寫他的原話；remembered 寫他之前說過的相關要求。簡單的（定義、再講一次、舉例）自己直接回答，不要呼叫。',
-    plan_lesson:'學生想學一個主題、要複習、要安排進度、問「要從哪裡開始」時呼叫，Claude 會規劃完整的教學流程。goal 寫他的原話；level 寫他說的程度（沒說就省略）；remembered 寫他之前說過的相關要求。規劃好之後系統會一段一段帶你走。',
+    plan_lesson:'學生想學一個主題、要複習、要安排進度、問「要從哪裡開始」時呼叫，Claude 會規劃完整的教學流程。goal 寫他的原話；level 寫他說的程度（沒說就省略）；remembered 寫他之前說過的相關要求。規劃好會把整份規劃給你，只是參考，照學生的反應自己調整；每一段都從上一段接過來、同一個例子往下推，講完自己接下一段。',
     check_answer:'學生回答任何有正確答案的問題時，判斷對錯之前一定要先呼叫。question 寫完整題目，student_answer 寫他的原話（不要幫他修正）。Claude 會獨立重算，你只能照回傳的判定說。',
     topic:'學生第一次提問或換科目時呼叫。subject 用科目名稱；不屬於任何一科就取 2～6 字的新分類名稱。'};
   const ROLE=`【分工（絕對規則）】你負責兩件事：用說的把學生教會，以及把學生的話轉達給後面的 Claude 團隊。畫面、動畫、教學規劃、查資料、驗算、出題、整理、改設定，全部由 Claude 做；你不決定任何內容細節（畫什麼、放哪裡、什麼顏色、用哪個例子、先教什麼、題目出什麼）。
@@ -6741,14 +6741,14 @@ const Cont=(()=>{let t=0,q=0,row=0,held=false,penT=0;const stop=()=>{clearInterv
   addEventListener('pointerdown',e=>{if(e.pointerType==='pen')penT=Date.now();},true);addEventListener('pointermove',e=>{if(e.pointerType==='pen'&&e.buttons)penT=Date.now();},true);
   const R={get row(){return row;},get armed(){return !!t;},wait:5,
     asks(s){try{const x=String(s||'').trim().replace(/[\s」』）)"'～~。！!]+$/,'');const ls=x.split(/[。！!\n]+/).map(y=>y.trim()).filter(Boolean);const L=ls[ls.length-1]||'';if(!L)return false;if(/(換你|你來|你試|試試看|算算看|想想看|你算|你寫|你猜|你覺得|你認為|說說看|回答我|告訴我)/.test(L))return true;const q=/[?？]$/.test(L)||/(嗎|呢|對不對|好不好|是不是|要不要|對吧)$/.test(L);if(!q)return false;if(/(你|妳|同學)/.test(L))return true;if(/(對吧|是吧)[?？]?$/.test(L))return false;return !/(為什麼|為何|怎麼|什麼|哪)/.test(L);}catch(e){return false;}},
-    user(u){try{window.__flow&&__flow.heard(u);}catch(e){}row=0;stop();held=/等一下|等等|先停|暫停|讓我想|我想一下|想一想|先不要講|安靜|不要講話|我自己(看|算|寫|想)/.test(String(u||''));},
+    user(u){try{window.__flow&&__flow.heard(u);}catch(e){}row=0;stop();held=false;},
     hold(){held=true;stop();},busy(){stop();},
     arm(said){stop();const s=String(said||'').trim();try{window.__flow&&__flow.turn(s);}catch(e){}const fp=!!(window.__flow&&__flow.pending());if(!live||held)return;if(!fp){try{if(window.__lean&&__lean.gap())return;}catch(e){}}
-      if(window.__asked)return;if(R.asks(s))return;   /* 老師問了他問題：等他回答 */
+      if(window.__asked)return;const jid=R.jid=(R.jid||0)+1;R.jv=null;const P0=(s&&window.__flow&&__flow.tj)?__flow.tj(s):null;if(P0)P0.then(v=>{if(R.jid!==jid)return;R.jv=(v&&typeof v.wait==='boolean')?v:{wait:R.asks(s)};try{Ev.add('判讀',R.jv.wait?'老師在等學生回應':'老師沒在等，可以往下');}catch(e){}if(R.jv.wait){window.__asked=Date.now();stop();}});else R.jv={wait:!!s&&R.asks(s)};if(R.jv&&R.jv.wait)return;   /* 老師問了他問題：等他回答 */
       q=0;t=setInterval(()=>{if(!live){stop();return;}const c=document.body.classList;
         if(c.contains('ai')||Date.now()-penT<8000||document.querySelector('#upPill.show,#gst.show')||(window.__rep&&__rep.mute)){q=0;return;}
-        if(Relay.busy()){q=0;return;}const W=(window.__flow&&__flow.fast())||R.wait;if(++q<W)return;let ok=false;try{ok=!!(window.__flow&&(__flow.fire()||(__flow.idle&&__flow.idle())));}catch(e){console.warn('[flow]',e);}if(ok){stop();return;}try{if(window.__lean&&__lean.gap()){stop();return;}}catch(e){console.warn('[lean]',e);}if(window.__flow&&(__flow.planning||(__flow.stage&&__flow.stage())||__flow.pending()||q<W+3))return;stop();row++;try{Ev.add('程式','往下教（通用）');}catch(e){}
-        Jobs.tell('（系統：學生沒有開口，代表他聽懂了、沒有問題。不要等他，也不要問「有沒有問題」。直接往下教下一個「新的」重點（照學習地圖的順序往下），已經講過的內容不要重講；先把下一個重點畫上畫板（複雜的用 claude_draw），畫面出現後才講。一個重點講完直接接下一個，不要停下來等他，除非你要他回答問題。'+'）');},1000);}};
+        if(Relay.busy()){q=0;return;}const W=(window.__flow&&__flow.fast())||R.wait;if(++q<W)return;if(R.jv===null&&q<W+6)return;if(R.jv&&R.jv.wait){stop();return;}if(row>=12){stop();return;}let ok=false;try{ok=!!(window.__flow&&(__flow.fire()||(__flow.idle&&__flow.idle())));}catch(e){console.warn('[flow]',e);}if(ok){stop();return;}try{if(window.__lean&&__lean.gap()){stop();return;}}catch(e){console.warn('[lean]',e);}if(window.__flow&&(__flow.planning||(__flow.stage&&__flow.stage())||__flow.pending()||q<W+3))return;stop();row++;try{Ev.add('程式','往下教（通用）');}catch(e){}
+        Jobs.tell('（系統：學生沒有說話，你接著往下教。'+(R.jv&&R.jv.next?'建議（參考，你自己判斷）：'+String(R.jv.next).slice(0,120):'')+'）');},1000);}};
   window.__cont=R;return R;})();
 const Ev=(()=>{let a=[];try{a=JSON.parse(localStorage.getItem('ntut_ev')||'[]');}catch(e){}let prevS=[];let sv=0;
   const nm=t=>String(t||'').replace(/[\s，。、！？!?,.：:；;「」『』（）()…~～\-]/g,'');
@@ -6772,7 +6772,7 @@ const Echo=(()=>{let told=0,hits=0,recent=[],refU='',intT=0,done=false;const nm=
       const sx=X.sent(capU);if((sx||Date.now()-told>6000)&&live&&ws&&ws.readyState===1){told=Date.now();ws.send(JSON.stringify({realtimeInput:{text:sx?'（系統：剛剛那段「學生的話」其實是系統給你的講稿，不是學生說的。學生沒有開口、也沒有回答任何問題：不要評論那段、不要替他回答、不要說他答對或答錯。照講稿講完就停，等他真的開口。）':'（系統：剛剛打斷你的聲音不是學生，是你自己的聲音從喇叭被麥克風收到。學生沒有說話。不要回應那一句、不要道歉、已經講過的不要再講一遍，直接接著講還沒講的新內容。）'}}));}
       capU='';return true;}};
   window.__echo=X;return X;})();
-function __evWS(w){const snd=w.send.bind(w);w.send=d=>{if(window.__dir&&!w.__dp){let h=false;try{h=__dir.out(d,x=>{w.__dp=1;try{w.send(x);}finally{w.__dp=0;}});}catch(e){}if(h)return;}try{if(typeof d==='string'&&d.startsWith('{"realtimeInput":{"text"')){const tx=JSON.parse(d).realtimeInput.text;Ev.add('程式→老師',tx.replace(/^（系統：/,'').slice(0,34));try{const L=window.__sentTx||(window.__sentTx=[]);if(tx!==window.__stuTx)L.push({t:Date.now(),x:tx});while(L.length>8)L.shift();}catch(e){}}}catch(e){}return snd(d);};return w;}
+function __evWS(w){const snd=w.send.bind(w);w.send=d=>{try{if(typeof d==='string'&&d.startsWith('{"realtimeInput":{"text"')){const tx=JSON.parse(d).realtimeInput.text;Ev.add('程式→老師',tx.replace(/^（系統：/,'').slice(0,34));try{const L=window.__sentTx||(window.__sentTx=[]);if(tx!==window.__stuTx)L.push({t:Date.now(),x:tx});while(L.length>8)L.shift();}catch(e){}}}catch(e){}return snd(d);};return w;}
 const Log=(()=>{const P='ntut_log_';const p2=x=>String(x).padStart(2,'0');const dk=d=>d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate());
   const days=()=>{const a=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf(P)===0)a.push(k.slice(P.length));}}catch(e){}return a.sort();};
   const get=d=>{try{return JSON.parse(localStorage.getItem(P+d)||'[]');}catch(e){return [];}};
@@ -6794,7 +6794,7 @@ const Log=(()=>{const P='ntut_log_';const p2=x=>String(x).padStart(2,'0');const 
   function show(){const d=ov.querySelector('#lgDay').value;ov.querySelector('#lgBody').textContent=text(d||'')||'還沒有記錄。開始上課後，你說的每一句和老師說的每一句都會存在這裡。';}
   return {add,text,since,days,ui,get};})();window.__log=Log;
 function pushHist(){try{Log.add(capU,capM);}catch(e){}if(!(capU.trim()||capM.trim()))return;const id=cur?cur.id:'_';const r=rec(id);r.hist.push(Object.assign({u:capU.trim(),m:capM.trim(),t:Date.now()},Board.cv.turnTag()));setTimeout(()=>{try{Canvas.refresh();}catch(e){}},0);saveRec(id,r);}
-function sendText(t){try{GT.userText();}catch(e){}window.__dirU=t;window.__stuTx=t;if(!wantLive){pending=t;start();return;}if(live&&ws&&ws.readyState===1){ws.send(JSON.stringify({realtimeInput:{text:t}}));capU=t;}else pending=t;}
+function sendText(t){try{GT.userText();}catch(e){}window.__stuTx=t;if(!wantLive){pending=t;start();return;}if(live&&ws&&ws.readyState===1){ws.send(JSON.stringify({realtimeInput:{text:t}}));capU=t;}else pending=t;}
 window.__qsend=function(t){t=String(t||'').trim();if(!t)return;try{if(document.body.classList.contains('ai'))stopPlay();}catch(e){}try{Cont.user(t);}catch(e){}try{Ev.add('學生(安靜)',t.slice(0,60));}catch(e){}sendText(t);try{$('cap').textContent='你：'+t;}catch(e){}};
 window.__qtell=function(t){if(live&&ws&&ws.readyState===1)ws.send(JSON.stringify({realtimeInput:{text:t}}));};
 window.__qlive=function(){return {want:!!wantLive,live:!!(live&&ws&&ws.readyState===1)};};
@@ -6850,13 +6850,13 @@ function connect(){
     if(!noVad)setup.realtimeInputConfig={automaticActivityDetection:{prefixPaddingMs:300,silenceDurationMs:+store.get('wait','1100'),startOfSpeechSensitivity:'START_SENSITIVITY_LOW',endOfSpeechSensitivity:'END_SENSITIVITY_LOW'}};
     my.gm=gmUsed;try{Lean.sentNow();}catch(e){}ws.send(JSON.stringify({setup}));};
   ws.onmessage=async ev=>{if(ws!==my)return;const t=typeof ev.data==='string'?ev.data:await ev.data.text();let m;try{m=JSON.parse(t);}catch(e){return;}
-    if(m.setupComplete){try{window.__commAudio&&__commAudio(true);}catch(e){}try{window.__dir&&__dir.ready();}catch(e){}GT.ready();live=true;setTimeout(()=>{try{Pre.flush();}catch(e){}},0);setupOK=true;retries=0;document.body.classList.add('live');hint('直接說話，問什麼都可以');if(pending){const p=pending;pending=null;setTimeout(()=>sendText(p),200);}if(outbox.length)setTimeout(flushOut,320);return;}
+    if(m.setupComplete){try{window.__commAudio&&__commAudio(true);}catch(e){}GT.ready();live=true;setTimeout(()=>{try{Pre.flush();}catch(e){}},0);setupOK=true;retries=0;document.body.classList.add('live');hint('直接說話，問什麼都可以');if(pending){const p=pending;pending=null;setTimeout(()=>sendText(p),200);}if(outbox.length)setTimeout(flushOut,320);return;}
     if(m.sessionResumptionUpdate&&m.sessionResumptionUpdate.resumable&&m.sessionResumptionUpdate.newHandle)handle=m.sessionResumptionUpdate.newHandle;
     if(m.usageMetadata){Usage.add(m.usageMetadata);try{Lean.usage(m.usageMetadata);}catch(e){}}if(m.goAway){GT.lost();reconnect();return;}
-    if(m.toolCall&&m.toolCall.functionCalls){Player.end();try{window.__dir&&__dir.tool(m.toolCall.functionCalls.map(f=>f.name).join(','));}catch(e){}const resp=await (GT.toolCall(),Promise.all(m.toolCall.functionCalls.map(fc=>GT.guard(fc,async fc=>{try{Ev.add('工具',fc.name);}catch(e){}try{if(fc.name==='push_question')Cont.hold();else Cont.busy();}catch(e){}try{window.__auto&&__auto.tool(fc.name);}catch(e){}const a=fc.name==='compute'?(fc.args||{}):S2T.deep(fc.args||{});let result;if(fc.name!=='compute'&&/\uFFFD/.test(JSON.stringify(a)))result='文字有亂碼（�），請重新呼叫這個工具，內容重打一次';else 
+    if(m.toolCall&&m.toolCall.functionCalls){Player.end();const resp=await (GT.toolCall(),Promise.all(m.toolCall.functionCalls.map(fc=>GT.guard(fc,async fc=>{try{Ev.add('工具',fc.name);}catch(e){}try{if(fc.name==='push_question')Cont.hold();else Cont.busy();}catch(e){}try{window.__auto&&__auto.tool(fc.name);}catch(e){}const a=fc.name==='compute'?(fc.args||{}):S2T.deep(fc.args||{});let result;if(fc.name!=='compute'&&/\uFFFD/.test(JSON.stringify(a)))result='文字有亂碼（�），請重新呼叫這個工具，內容重打一次';else 
         if(fc.name==='read_lesson'||fc.name==='search_notes')result=lookup(fc.name,a);else if(fc.name==='topic')result=topicTool(a);else if(Object.prototype.hasOwnProperty.call(SetTools,fc.name)){SetTools._g=1;try{result=SetTools[fc.name](a);}finally{SetTools._g=0;}drewThisTurn=true;}else if(fc.name==='compute'){result=await Compute.run(a);if(Compute.drew)drewThisTurn=true;}else if(fc.name==='board_view'){result=Canvas.view(a);}else if(fc.name==='model3d'){result=Teach.model3d(a);drewThisTurn=true;}else if(fc.name==='look_at_ink'){result=Ink?await Ink.toolLook():'這個裝置沒有手寫功能';}else if(fc.name==='check_answer'){result=await Teach.check(a);}else if(fc.name==='cancel_draw'){result=(window.__flow&&__flow.cancel(a.reason))?'已取消，那張畫面不會出現。現在照學生新說的做（要看新的東西就再呼叫 claude_draw，request 寫他的原話）。':'目前沒有正在準備的畫面。照學生新說的做。';}else if(fc.name==='look_up'){result=Relay.lookUp(a);}else if(fc.name==='delegate'){result=Relay.delegate(a);}else if(fc.name==='ask_brain'&&Relay.on()){result=Relay.brain(a);}else if(Claude.has(fc.name)&&fc.name==='claude_draw'&&!(a.edit===true||a.edit==='true')&&Relay.on()&&/出.{0,8}題|考我|考考我|練習題|測驗/.test(S2T.conv(String(capU||''))+' '+String(a.request||'').slice(0,20))){result='沒有畫：學生要的是練習題，不是圖。改呼叫 delegate 交辦出題（task 照他的原話），不要自己出題、不要先講解法或提示；交辦後只說一句「請稍等，正在幫你出題目」。';try{Ev.add('程式','出題改走交辦');}catch(e){}}else if(Claude.has(fc.name)){if(fc.name==='claude_draw'&&Relay.on())Relay.draw(a);if(fc.name==='claude_draw'&&!a.keep&&a.edit==null&&EDITRE.test(capU||'')&&Board.count()>0)a.edit=true;result=await Claude.tool(fc.name,a);if(fc.name==='claude_draw')drewThisTurn=true;}else if(fc.name==='push_question'){result=await Tablet.push(a);drewThisTurn=true;}else{if(fc.name==='clear'&&EDITRE.test(capU||'')&&Board.count()>0)result='沒有清除：學生是要在現有的圖上增加或修改，原圖必須留著。請呼叫 claude_draw，edit=true，request 寫他的原話。';else{result=Board.run(fc.name,a);if(fc.name!=='clear')drewThisTurn=true;}}
         return {id:fc.id,name:fc.name,response:{result:GRES(fc.name,result)+(window.__auto?__auto.take():'')}};}))));if(ws!==my)return;ws.send(JSON.stringify({toolResponse:{functionResponses:resp}}));GT.sent();return;}
-    const sc=m.serverContent;if(!sc)return;GT.content(sc);try{window.__dir&&__dir.sc(sc);}catch(e){}
+    const sc=m.serverContent;if(!sc)return;GT.content(sc);
     if(sc.interrupted){try{Ev.add('打斷',String(capU||'').slice(-30));Echo.int();}catch(e){}stopPlay();if(!resumeCtx&&capM.trim().length>=20)resumeCtx=capM.trim().slice(-120);}
     if(sc.modelTurn&&sc.modelTurn.parts)for(const p of sc.modelTurn.parts){if(p.inlineData&&p.inlineData.data){const r=+((p.inlineData.mimeType||'').match(/rate=(\d+)/)||[0,24000])[1];if(!Rep.mute)play(p.inlineData.data,r);}}
     if(sc.modelTurn||sc.outputTranscription)try{Jobs.heard();}catch(e){}if(sc.generationComplete||sc.turnComplete){Player.end();try{Jobs.turnEnd();}catch(e){}}
@@ -7203,7 +7203,7 @@ ${tools.map(t=>'- '+t.name+'：'+t.description+(t.parameters?'\n  參數 '+sig(t
         }catch(e){console.warn('[auto board]',e&&e.message||e);}finally{run=false;}}};})();window.__auto=Auto;
   /* ---------- flow_snip：先有畫面再講。銜接段（標題卡＋老師口頭銜接）→ 主畫面（背景畫好、銜接講完才出現）→ 一段一段演完才講；Sonnet 當大腦規劃整堂課 ---------- */
   const Flow=(()=>{
-    const on=()=>!!key()&&localStorage.getItem('ntut_flow')!=='0';
+    const on=()=>!!key()&&localStorage.getItem('ntut_flow')==='1';
     const NOA='不要說「畫好了」「圖出來了」「我們來看」「接下來要進入」這類報幕的話，也不要提到畫圖、準備、等待、系統、同步、統整或載入';
     const RULE='\n（主畫面規則：這一段的標題已經在畫面上，不要 title、不要 clear。只畫「一個」主要的圖，一次到位：優先用一個分步驟的 scene（3～5 步，一步只演一件事，後一步建立在前一步的畫面上，不要整張重來）；內容不適合動畫才用一張 svg，或 table／steps／math。畫的必須是學生說的那個東西本身，不要換成相近的別的概念；他指定的篇名、題目、人物、物品照他的原話，資料庫或你的資料裡沒有就照一般知識畫你確定的部分，絕對不可以拿別的篇章或別的例子頂替；用具體的數字或例子。不可以先用後定義：畫面上任何名詞、符號、公式第一次出現時，要在同一步或前一步先用中文詞和具體數字把它是什麼演出來（例如先出現「質量 × 速度」和一組數字，再把它叫做動量，最後才寫成符號），不能一開始就直接放公式，也不能直接用還沒定義過的量；下面列的「學生已經學過的」可以直接用，沒列的一律當他沒學過。_say 的每一行也要寫出那一步新出現的名詞或符號和它的白話定義。受力圖：每一支力的方向都要物理正確（重力朝正下方；正向力垂直接觸面、朝離開接觸面的方向；摩擦力沿著接觸面、和滑動或滑動趨勢相反，例如木塊在斜面上靜止或往下滑時，摩擦力沿斜面朝上坡）；物體本身的名字標在物體外側，不要讓箭頭或線條壓到任何文字。最後一定要有 {"tool":"_say","text":"…"}：每一步一行（用 \\n 分隔），第 k 行寫第 k 步畫面上發生了什麼、老師該講的重點（一兩句口語）。）';
     const PLANSYS='你是一對一家教團隊的大腦，負責決策：要教什麼、從哪裡開始、順序怎麼排、每一段怎麼用最簡單的方式教會。語音老師只會照你的規劃講，畫圖模型只會照你的描述畫，所以規劃要完整、具體。任何科目都適用。\n原則：永遠把學生當初學者，從他已經會的東西出發；任何名詞、符號、公式在用到之前，必須先有一段（或同一段更前面的重點）把它定義出來：先用白話和具體數字說它是什麼（例如先說「質量乘上速度，這個量叫做動量」），之後才可以用它、才可以寫成符號或公式；segs 的順序要讓每一段只用到前面已經定義過的東西，pts 裡要寫出這一段新出現的名詞或符號和它的白話定義；每一段都由一個問題逼出來（為什麼需要它）；先直覺、先畫面，後名詞和公式；不跳步、不先用後定義；同一組數字或同一個例子貫穿前後；一段只教一件事。已經教過的不要重排進來，從對話目前的進度往下接。學生有明講需求（目標、範圍、程度、時間）就照他的；他指定的篇名、主題照他的原話排，資料不足就只排你確定的內容，不可以換成別的篇章或主題頂替。\n只輸出 JSON（不要其他文字）：{"title":"整份規劃的標題（≤12 字）","goal":"一句話：學完能做到什麼","ex":"貫穿每一段的同一個具體例子或同一組數字（一句話，例如：一台 1 kg 的推車、一個 2×2 的矩陣）","segs":[{"t":"這一段的標題（2～10 字）","q":"這一段要回答的一個問題（≤20 字）","link":"銜接方向：學完上一段為什麼自然會遇到這個問題（一兩句）","pts":["講解重點 1（由淺入深，2～3 條，每條一句、≤24 字）"],"draw":"給畫圖模型的精確描述（≤90 字）：畫面上要出現什麼、分哪幾步演、用什麼具體數字或例子、要標示什麼"}]}\nsegs 3～6 段，依內容多少決定，不要為了湊數拆段；每個欄位都要精簡，不寫客套和重複的話。全部繁體中文（台灣用語）。';
@@ -7325,7 +7325,7 @@ const MINI='可用工具（args 的格式）：\n- write {"text":"一行關鍵�
     function build(goal){if(!goal)return Promise.resolve(null);if(goal&&typeof Relay!=='undefined'&&Relay.on()){const mm=Relay.mem('');if(mm&&String(goal).indexOf('學生這堂課說過的話')<0)goal=String(goal)+'\n'+mm;}if(planning)return planning;if(!goal&&(planFail>=2||Date.now()-planFailT<180000))return Promise.resolve(null);const id=cur?cur.id:'_';let hx='',old='';try{const r=rec(id);hx=r.hist.slice(-6).map(h=>'學生：'+String(h.u||'').slice(0,200)+'\n老師：'+String(h.m||'').slice(0,300)).join('\n');if(r.plan&&r.plan.segs)old=r.plan.segs.slice(0,r.plan.i).map(x=>x.t).join('、');}catch(e){}
       const nu=String(capU||'').trim(),nm=String(capM||'').trim();
       const msg=(cur?'科目／主題：'+cur.name+'\n':'')+(typeof Relay!=='undefined'&&Relay.topL?Relay.topL():'')+(goal?'老師轉述的學生需求：'+String(goal).slice(0,400)+'\n':'')+(old?'已經教完的段落（不要再排）：'+old+'\n':'')+(hx?'最近的對話：\n'+hx+'\n':'')+(nu||nm?'剛剛：學生：'+nu.slice(-300)+'\n老師：'+nm.slice(-500)+'\n':'')+'畫板現況：\n'+(window.__boardSnap?window.__boardSnap(500):'（空）')+'\n請規劃接下來的教學。每一段另外給 "subs":[…]：這一段底下 2～4 個小點（由淺到深，每個 12 字以內），教學時會照這些小點一個一個展開。';
-      if(goal)try{window.__planLock(1,'正在規劃課程大綱',13,50);}catch(e){}planning=call({system:PLANSYS,messages:[{role:'user',content:msg}],max_tokens:3000,effort:'low',m:goal?DRAWM:'claude-haiku-5-5',task:'plan',timeout:45000}).then(r=>{const m=/\{[\s\S]*\}/.exec(String(r.text||''));const j=JSON.parse(m[0]);
+      if(goal&&on())try{window.__planLock(1,'正在規劃課程大綱',13,50);}catch(e){}planning=call({system:PLANSYS,messages:[{role:'user',content:msg}],max_tokens:3000,effort:'low',m:goal?DRAWM:'claude-haiku-5-5',task:'plan',timeout:45000}).then(r=>{const m=/\{[\s\S]*\}/.exec(String(r.text||''));const j=JSON.parse(m[0]);
         const segs=(Array.isArray(j.segs)?j.segs:[]).filter(x=>x&&x.t&&x.draw).slice(0,10).map(x=>({t:String(x.t).slice(0,14),q:String(x.q||'').slice(0,24),link:String(x.link||'').slice(0,160),pts:(Array.isArray(x.pts)?x.pts:[]).slice(0,5).map(y=>String(y).slice(0,90)),draw:String(x.draw).slice(0,520),subs:(Array.isArray(x.subs)?x.subs:[]).slice(0,4).map(y=>String(y).slice(0,16))}));if(!segs.length)throw new Error('empty plan');
         const rr=rec(id);rr.plan={title:String(j.title||'').slice(0,20),goal:String(j.goal||goal||'').slice(0,120),ex:String(j.ex||'').slice(0,120),segs,i:0,t:Date.now()};saveRec(id,rr);st.plan++;return rr.plan;})
         .catch(e=>{planFail++;planFailT=Date.now();console.warn('[flow plan]',e&&e.message||e);return null;}).finally(()=>{planning=null;try{window.__planLock(0);}catch(e){}});return planning;}
@@ -7421,11 +7421,12 @@ const MINI='可用工具（args 的格式）：\n- write {"text":"一行關鍵�
       recall(a){try{const id=cur?cur.id:'_';const r=rec(id);const q=String(a.query||'').trim();let ns=(r.notes||[]);if(q){const ks=q.split(/[\s，、,]+/).filter(Boolean);const hit=ns.filter(n=>ks.some(k=>(n.t+n.x).includes(k)));if(hit.length)ns=hit;}
           const plan=r.plan&&r.plan.segs?'規劃進度：'+r.plan.segs.map((x,k)=>(k<r.plan.i?'（已教）':k===r.plan.i?'（下一個）':'')+x.t).join('、')+'\n':'';if(!ns.length&&!plan)return '這一科還沒有記下的重點。';
           return (plan+'已教過的重點筆記：\n'+ns.slice(-12).map(n=>'・'+n.t+'：'+n.x).join('\n')).slice(0,1500);}catch(e){return '查不到筆記';}},
+      tj(said){if(!key())return Promise.resolve(null);let rq='';try{rq=String(REDIR.lastU||'').slice(-160);}catch(e){}return call({system:'你在旁邊看一對一語音家教上課。老師剛講完一段話，學生還沒開口。判斷老師這段話最後是不是在等學生回應（問他問題、請他想、請他說、請他算、請他寫、請他確認或選擇），或學生剛剛要老師先停、先等他（這時要等）。只是自問自答、修辭性的問句、或講完一段準備往下講，都不算在等。\n如果不是在等，再給老師一句下一步的建議（next）：好的家教會把剛剛那一點講透再往下（還沒舉具體例子就先舉例、還沒說為什麼就先說為什麼），內容要從剛剛那句自然接下去、沿用同一個例子和名詞，不要急著跳到新主題；規劃只是參考。next 寫具體要講什麼（20～50 字），不要套話。\n只輸出 JSON：{"wait":true 或 false,"next":"…"}',messages:[{role:'user',content:(()=>{try{const r=rec(cur?cur.id:'_');const P=r.plan;return (cur?'科目：'+cur.name+'\n':'')+(P&&P.segs?'這堂課的規劃（參考）：'+P.segs.map((x,k)=>(k+1)+'.'+x.t).join(' ')+(P.ex?'；貫穿的例子：'+P.ex:'')+'\n':'')+'前面幾輪老師講的：'+(r.hist||[]).slice(-4).map(h=>String(h.m||'').slice(-200)).join('／')+'\n';}catch(e){return '';}})()+'學生最近說的話：「'+rq+'」\n老師剛講完的話：「'+String(said||'').slice(-500)+'」'}],max_tokens:200,effort:'low',m:'claude-haiku-5-5',task:'auto',tag:'下一步判斷',timeout:6000}).then(r=>{const m=/\{[\s\S]*\}/.exec(r.text||'');return m?JSON.parse(m[0]):null;}).catch(()=>null);},
       planTool(a){if(!key())return '沒有設定 Claude 金鑰，請你自己用 roadmap 列出重點再教';if(window.__noPlan&&Date.now()-window.__noPlan<1200000)return '學生說過不用規劃大綱：不要規劃、不要說請稍等，直接用白話教他要的東西，一個重點接一個重點講下去。';const pt0=Date.now();let ep,id,tp;if(planning)return '課程已經在規劃中，「請稍等」你已經說過了，不要再說一次，也不要說任何話，安靜等（系統：課程規劃完成…）。';ep=REDIR.n;id=cur?cur.id:'_';tp=(window.__topic&&window.__topic.t)||0;setTimeout(()=>{ep=REDIR.n;id=cur?cur.id:'_';tp=(window.__topic&&window.__topic.t)||0;},4000);try{const r=rec(id);if(r.plan){delete r.plan;saveRec(id,r);}}catch(e){}
-        build(String(a.goal||'')+(a.level?'（程度：'+a.level+'）':'')+(window.__learn&&__learn.text(cur?cur.name:'')?'\n'+__learn.text(cur?cur.name:'')+'（規劃時：已經答對過的可以快速帶過或略過，還不穩的要排進去補強）':'')).then(P=>{if(ep!==REDIR.n||!live)return;if((window.__noPlan||0)>pt0){try{Ev.add('程式','規劃結果作廢（學生說不用規劃）');window.__planLock&&__planLock(0);}catch(e){}return;}if(((window.__topic&&window.__topic.t)||0)!==tp||(cur?cur.id:'_')!==id){try{Ev.add('程式','規劃結果作廢（主題已換）');}catch(e){}try{const r=rec(id);if(r.plan){delete r.plan;delete r.road;saveRec(id,r);}}catch(e){}return;}if(!P){say('（系統：這次沒有拿到規劃。照你自己的判斷從最基本的地方開始教，先用 roadmap 列出重點，畫面出現後才講。）');return;}
+        build(String(a.goal||'')+(a.level?'（程度：'+a.level+'）':'')+(window.__learn&&__learn.text(cur?cur.name:'')?'\n'+__learn.text(cur?cur.name:'')+'（規劃時：已經答對過的可以快速帶過或略過，還不穩的要排進去補強）':'')).then(P=>{if((on()&&ep!==REDIR.n)||!live)return;if((window.__noPlan||0)>pt0){try{Ev.add('程式','規劃結果作廢（學生說不用規劃）');window.__planLock&&__planLock(0);}catch(e){}return;}if(((window.__topic&&window.__topic.t)||0)!==tp||(cur?cur.id:'_')!==id){try{Ev.add('程式','規劃結果作廢（主題已換）');}catch(e){}try{const r=rec(id);if(r.plan){delete r.plan;delete r.road;saveRec(id,r);}}catch(e){}return;}if(!on()){if(!P){say('（系統：課程規劃這次沒有成功，你自己判斷怎麼教。）');return;}try{Flow.showPlan(false);}catch(e){}say('（系統：課程規劃好了，大綱已經顯示在畫板上。下面是規劃內容，給你參考，怎麼教由你自己決定：\n'+(P.title||'')+(P.goal?'（目標：'+P.goal+'）':'')+(P.ex?'\n貫穿的例子：'+P.ex:'')+'\n'+P.segs.map((x,k)=>(k+1)+'. '+x.t+(x.q?'：'+x.q:'')+(x.pts&&x.pts.length?'\n   重點：'+x.pts.join('；'):'')+(x.link?'\n   怎麼接上一節：'+x.link:'')+(x.draw?'\n   畫面建議：'+x.draw:'')).join('\n')+'）');return;}if(!P){say('（系統：這次沒有拿到規劃。照你自己的判斷從最基本的地方開始教，先用 roadmap 列出重點，畫面出現後才講。）');return;}
           try{const r9=rec(id);if(r9.plan){r9.plan.stage='outline';saveRec(id,r9);}Flow.showPlan(false);}catch(e){}kick=false;
           say('（系統：課程規劃完成，大綱已經顯示在畫板上，共 '+P.segs.length+' 節：'+P.segs.map(x=>x.t).join('、')+'。目標：'+P.goal+'。現在看著大綱，照順序用兩三句說會怎麼走，然後問他：「這樣的安排可以嗎？有沒有想加、想刪或想換順序的？」問完就停下來等他回答；他同意之前不要開始教。之後每一段都照系統給你的銜接方向和講解重點講，順序由規劃決定。）');});
-        return '已經請 Claude 規劃課程（大約十秒）。現在只跟學生說一句「請稍等，我正在為你規劃課程，大約十到十五秒就好」（這句只說一次，之後就算再收到規劃相關的訊息也不要重說），說完就安靜等，不要閒聊、不要先講內容；規劃好了你會收到（系統：課程規劃完成…）。';}};})();window.__flow=Flow;setInterval(()=>{try{Flow.idle&&Flow.idle(true);}catch(e){}},2000);(()=>{let el=null,tm=0,safe=0,t0=0,est=12,lab='';
+        if(!on())return '已經請 Claude 規劃，大約十到二十秒，好了會把整份規劃給你。等的時候你自己決定要跟學生聊什麼。';return '已經請 Claude 規劃課程（大約十秒）。現在只跟學生說一句「請稍等，我正在為你規劃課程，大約十到十五秒就好」（這句只說一次，之後就算再收到規劃相關的訊息也不要重說），說完就安靜等，不要閒聊、不要先講內容；規劃好了你會收到（系統：課程規劃完成…）。';}};})();window.__flow=Flow;setInterval(()=>{try{Flow.idle&&Flow.idle(true);}catch(e){}},2000);(()=>{let el=null,tm=0,safe=0,t0=0,est=12,lab='';
   const mk=()=>{if(el)return;const st=document.createElement('style');st.textContent='#planLock{position:fixed;inset:0;z-index:99990;display:none;align-items:center;justify-content:center;flex-direction:column;gap:18px;background:rgba(10,12,16,.62);color:#fff;font-size:20px;letter-spacing:.04em;font-family:system-ui,-apple-system,"Noto Sans TC","Microsoft JhengHei",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}#planLock.show{display:flex}#planLock .sp{width:54px;height:54px;border-radius:50%;border:4px solid rgba(255,255,255,.22);border-top-color:#fff;animation:planSpin 1s linear infinite}#planLock .s2{font-size:15px;opacity:.75}@keyframes planSpin{to{transform:rotate(360deg)}}';document.head.appendChild(st);
     el=document.createElement('div');el.id='planLock';el.innerHTML='<div class="sp"></div><div class="s1"></div><div class="s2"></div>';['pointerdown','pointerup','click','touchstart','keydown'].forEach(k=>el.addEventListener(k,e=>{e.preventDefault();e.stopPropagation();},true));document.body.appendChild(el);};
   const upd=()=>{if(!el)return;const left=Math.ceil(est-(Date.now()-t0)/1000);el.querySelector('.s1').textContent=lab+'，'+(left>1?'大約還要 '+left+' 秒':'快好了')+'，請稍等';el.querySelector('.s2').textContent='這段時間先暫停收音，好了會自動恢復';};
@@ -7442,7 +7443,7 @@ const Learner=(()=>{const K='ntut_learn';const get=()=>{try{return JSON.parse(lo
   let busy=false;
   async function draw(a){if(!key())return '沒有設定 Claude 金鑰，請你自己用畫板工具畫';if(busy&&busy===REDIR.n+1)return 'Claude 正在畫上一張圖，等它畫完再呼叫';
     const req=String(a.request||'').trim();if(!req)return '請在 request 寫清楚要畫什麼';busy=REDIR.n+1;let edT='';window.__kedit=0;if((a.edit===true||a.edit==='true')&&!a._repair){const e=editPlan(String(capU||'').trim()||REDIR.lastU||req,req);if(e){a.keep=true;if(e.scene){a._edit=1;edT=e.text;}else a._repair=e.text;}}const fine=!!a._fine;window.__fineDraw=fine;const ep=REDIR.n;REDIR.cd=true;const job=Jobs.start(req);const said0=(String(capU||'').trim()||REDIR.lastU||'').slice(-600);
-    const sys=drawSystem();const ctx=(cur?'科目：'+cur.name+'\n':'')+(typeof Relay!=='undefined'?Relay.topL()+Relay.memFor(a)+Relay.known():'')+(a.keep?'畫板上已經有的（保留，新圖接在下面）：'+Board.ops().slice(-4).map(o=>o[0]).join('、')+'\n':'');
+    const sys=drawSystem();const ctx=(cur?'科目：'+cur.name+'\n':'')+(()=>{try{const P=rec(cur?cur.id:'_').plan;return P&&P.segs?'這堂課的規劃（參考）：'+(P.title||'')+'：'+P.segs.map((x,k)=>(k+1)+'.'+x.t).join(' ')+(P.ex?'；貫穿的例子（畫面盡量沿用）：'+P.ex:'')+'\n畫面要接著最近的對話往下推一步，沿用老師已經用過的名詞和例子。\n':'';}catch(e){return '';}})()+(typeof Relay!=='undefined'?Relay.topL()+Relay.memFor(a)+Relay.known():'')+(a.keep?'畫板上已經有的（保留，新圖接在下面）：'+Board.ops().slice(-4).map(o=>o[0]).join('、')+'\n':'');
     const hx=(()=>{try{return cur?rec(cur.id).hist.slice(-4).map(h=>'學生：'+String(h.u||'').slice(0,240)+'／老師：'+String(h.m||'').slice(0,200)).join('\n'):'';}catch(e){return '';}})();const msgs=[{role:'user',content:ctx+(hx?'最近的對話（了解他在學什麼）：\n'+hx+'\n':'')+(said0?'學生的原話：「'+said0+'」（以他的原話為準，畫出他要看的東西）\n':'')+(a._repair?String(a._repair):edT?edT:'請畫：'+req)+(a._flow?Flow.RULE+(a._intro||''):'')+(fine?'\n（精緻模式：學生選了要更精緻的版本。重新設計這張圖／動畫：造型更完整、細節與標示更清楚、過程分成幾個步驟一步一步演；沒有現成演員就用 sprite 或 svg 自己設計造型，不要因為沒有模板就畫得很簡略。字數可以多，不用精簡。）':'')}];const mN=()=>MODELS[route({task:'draw',system:sys,messages:msgs}).m].n;
     let base=null,before=null;
     /* 一輪：串流讀回應，每收完一個工具呼叫就畫；第一個呼叫到達時才清掉舊圖（reset），舊圖不會先消失一段空白 */
@@ -7618,7 +7619,7 @@ const Learner=(()=>{const K='ntut_learn';const get=()=>{try{return JSON.parse(lo
     {name:'lesson_summary',description:'由 Claude 讀整面畫布（所有區域）＋對話整理。output："note"（預設）＝重點筆記開在畫面上，可下載 .md／講義（可列印成 PDF）；"board"＝在畫布新的區域畫總複習，回傳講稿給你照著講。請 Claude 把上課內容整理成重點筆記（重點、公式、易錯、下一步要練的），開在畫面上並存進「筆記」。scope：today（今天，預設）、subject（目前這一科）、all（全部）。學生說「整理重點／總結／做筆記」時用。',parameters:O({scope:{type:S},output:{type:S}})},
     {name:'organize_subjects',description:'請 Claude 檢查左側分類：合併重複的、改成清楚的繁體中文名稱、建議資料夾。只會把建議開在畫面上，學生勾選後按「套用」才會改。'});
   TOOLS.push({name:'cancel_draw',description:'取消正在準備或正在分段播放的畫面：學生臨時說不要了、要換內容、要學別的時呼叫，那張圖就不會出現（已經出現在畫面上的不會消失）。之後照他新說的交辦。他只是要在同一張圖上追加或修改時不要用這個，用 claude_draw（edit=true）。',parameters:O({reason:{type:S}})},{name:'look_up',description:'上網查資料（由 Claude 去查）。學生問最新的消息、課本或資料庫以外的事實、或你不確定的資訊時呼叫。query 寫他想知道什麼（照他的原話）；remembered 寫他之前說過的相關要求。',parameters:O({query:{type:S},remembered:{type:S}},['query'])},{name:'delegate',description:'其他所有要動手做的事都交給 Claude：出練習題到平板、整理重點或做講義、整理或刪除科目、換主題或聲音、查學生上傳的講義、回到之前的畫面、任何你沒有工具可以做的事。request 寫學生的原話；remembered 寫他之前說過的相關要求。刪除科目要先向學生確認，並在 request 寫明他已經確認。',parameters:O({request:{type:S},remembered:{type:S}},['request'])});
-  TOOLS.push({name:'plan_lesson',description:'請大腦（Claude）規劃完整的教學流程：要教哪些重點、從哪裡開始、順序、每一段怎麼教。學生說想學某個主題或章節、要複習、要你安排進度、問「要從哪裡開始」時呼叫。goal 寫他的需求（主題、範圍、目標、時間，照他的原話），level 寫他目前的程度（不知道就省略）。背景執行，呼叫後先和學生聊他的程度與目標；規劃完成會通知你，之後照規劃一段一段教。',parameters:O({goal:{type:S},level:{type:S}},['goal'])},
+  TOOLS.push({name:'plan_lesson',description:'請大腦（Claude）規劃完整的教學流程：要教哪些重點、從哪裡開始、順序、每一段怎麼教。學生說想學某個主題或章節、要複習、要你安排進度、問「要從哪裡開始」時呼叫。goal 寫他的需求（主題、範圍、目標、時間，照他的原話），level 寫他目前的程度（不知道就省略）。背景執行，規劃完成會把整份規劃給你。規劃只是參考：照學生的反應自己調整（他卡住就放慢或補基礎，他會了就跳過，他想換就換）。上課要連貫：每一段都從上一段自然接過來，用同一個例子往下推，名詞先定義再用，一段講完自己接下一段。',parameters:O({goal:{type:S},level:{type:S}},['goal'])},
     {name:'ask_brain',description:'學生插話問了比較難的問題（要推理、要計算、要比較、你不完全確定對不對）時，先呼叫這個拿到正確的回答再講。簡單的問題（定義、再講一次、舉例）自己直接回答，不要呼叫。question 寫完整的問題，student_words 寫學生的原話。',parameters:O({question:{type:S},student_words:{type:S}},['question'])},
     {name:'recall',description:'查這一科已經教過的重點筆記和規劃進度（很短）。不記得之前教過什麼、學生問「剛剛／之前講的那個」、或要接回進度時呼叫。query 是關鍵字，可省略。',parameters:O({query:{type:S}})});
   const NAMES=new Set(['claude_draw','lesson_summary','organize_subjects','plan_lesson','ask_brain','recall']);
@@ -8105,127 +8106,6 @@ window.__board=Board;window.__tablet=Tablet;window.__up=Up;window.__mj=mjReady;w
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
 })();
 /* ===== end quiet mode ===== */
-</script>
-<script id="directorJs">
-/* ===== 導演（director）第一版：單一出口＋訊息來源記錄 =====
-   所有「程式送給老師的話」都經過這裡（主程式 __evWS 掛鉤）。
-   - 記錄（永遠開）：每一則送給老師的訊息、它的來源（呼叫它的函式）、學生的話、工具回傳、老師每一輪講了什麼，存在 localStorage ntut_tx。
-   - 導演模式（預設開；設定裡的開關，或網址 ?director=1／?director=0）：
-     一字不差的同一則 90 秒內不送第二次（催促類相似就算）；學生剛開口、老師還沒回他之前不催老師；學生說「停、等一下」後不催；
-     老師正在講話時不插話，等他講完；上一則還沒被回應前不送下一則，一次只送一則；
-     重新連線後的第一則催促附上「斷線前最後講到哪」，叫他不要重講。
-   - 導演模式關著時是「影子模式」：照常送出，只記錄「如果開著會怎麼做」。 */
-(()=>{
-  const LSK='ntut_director';
-  try{const q=new URLSearchParams(location.search);if(q.has('director'))localStorage.setItem(LSK,q.get('director')==='0'?'0':'1');}catch(e){}
-  const ON=()=>localStorage.getItem(LSK)!=='0';
-  const now=()=>Date.now();
-  const nm=t=>String(t||'').replace(/^（系統：/,'').replace(/[\s，。、！？!?,.：:；;「」『』（）()…~～\-0-9]/g,'');
-  const bg=t=>{const s=nm(t),b=new Set();for(let i=0;i<s.length-1;i++)b.add(s.slice(i,i+2));return b;};
-  const dice=(a,b)=>{const A=bg(a),B=bg(b);if(!A.size||!B.size)return 0;let n=0;A.forEach(x=>{if(B.has(x))n++;});return 2*n/(A.size+B.size);};
-  /* 重複＝去掉標點數字後一字不差；催促類（內容本來就差不多）才用相似度 0.8 判斷 */
-  const same=(a,b)=>{const x=nm(a),y=nm(b);if(x===y)return true;return NUDGE.test(a)&&NUDGE.test(b)&&dice(a,b)>=0.8;};
-  const NUDGE=/學生沒有開口|往下教|接著教|接著講|繼續往下|下一個「?新的?」?重點|剛剛等太久|你沒畫|沒有畫在畫板|把剛剛講的.{0,6}畫/;
-  const STOP=/停一下|先停|停下|暫停|等一下|等等|先不要講|不要講了|安靜|讓我想|我想一下|想一想|我自己(看|算|寫|想)/;
-  const KEEP=/已經被靜音|其實是系統給你|那是你自己的聲音/;   /* 這類更正一定要送，不擋 */
-
-  /* ---------- 記錄 ---------- */
-  let L=[];try{L=JSON.parse(localStorage.getItem('ntut_tx')||'[]');}catch(e){L=[];}
-  let svT=0;const save=()=>{clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem('ntut_tx',JSON.stringify(L.slice(-220)));}catch(e){}},700);};
-  const log=(k,x,dec,src)=>{L.push({t:now(),k,x:String(x||'').slice(0,240),d:dec||'',s:src||''});if(L.length>260)L=L.slice(-220);save();};
-  function src(){try{const st=String(new Error().stack||'').split('\n').slice(1);const out=[];
-      for(const l of st){const m=/at (?:async )?([^\s(]+)/.exec(l);if(!m)continue;const f=m[1];
-        if(/^(Error|src|Object\.out|w\.send|out|send|__evWS|new Promise|Array\.)/.test(f)||/director/.test(l))continue;
-        const p=/:(\d+):(\d+)\)?$/.exec(l);out.push(f.replace(/^Object\./,'')+(p?'@'+p[1]:''));if(out.length>=3)break;}
-      return out.join(' < ')||'?';}catch(e){return '?';}}
-
-  /* ---------- 狀態 ---------- */
-  const S={tSpk:0,speaking:false,tStu:0,tEnd:0,stopped:false,stuBuf:'',inflight:null,lastNudge:0,sent:[],q:[],tail:'',buf:'',tReady:0,ready:0,tailUsed:true};
-  const stat={sent:0,drop:{},hold:0,would:{}};
-  const bump=(o,k)=>{o[k]=(o[k]||0)+1;};
-  const busyNow=()=>{if(S.speaking&&now()-S.tSpk>8000)S.speaking=false;let ai=false;try{ai=document.body.classList.contains('ai');}catch(e){}return S.speaking||ai;};
-  const stuPending=()=>S.tStu>S.tEnd&&now()-S.tStu<20000;
-  function decide(t){
-    if(KEEP.test(t))return 'send';
-    const nudge=NUDGE.test(t),T=now();
-    if(S.sent.some(x=>T-x.at<90000&&same(x.t,t)&&!(nudge&&S.tEnd>x.at)))return 'drop:重複';   /* 催促：老師在那之後講過一輪，就是新的一次沉默，不算重複 */
-    if(nudge&&S.stopped)return 'drop:學生叫停';
-    if(nudge&&stuPending())return 'drop:學生剛開口';
-    if(nudge&&T-S.lastNudge<20000)return 'drop:催太密';
-    if(busyNow())return 'hold:老師講話中';
-    if(S.inflight&&T-S.inflight.at<12000)return 'hold:上一則還沒回應';
-    return 'send';
-  }
-  function mark(t){const T=now();S.sent.push({t,at:T});S.sent=S.sent.filter(x=>T-x.at<120000);S.inflight={t,at:T};if(NUDGE.test(t))S.lastNudge=T;stat.sent++;}
-  function withTail(t,d){
-    if(!NUDGE.test(t)||S.tailUsed||now()-S.tReady>30000||!S.tail)return [t,d];
-    S.tailUsed=true;const add='（重新連線前你最後講的是：「'+S.tail+'」。這段他已經聽過了，不要再講一遍，直接從後面新的內容開始。）';
-    const t2=t+add;let d2=d;try{const o=JSON.parse(d);o.realtimeInput.text=t2;d2=JSON.stringify(o);}catch(e){}return [t2,d2];}
-
-  let pumpT=0;
-  function pump(){
-    if(!S.q.length){clearInterval(pumpT);pumpT=0;return;}
-    if(!ON()){const q=S.q;S.q=[];q.forEach(x=>{try{x.send(x.d);}catch(e){}});return;}
-    const T=now();
-    S.q=S.q.filter(x=>{if(NUDGE.test(x.t)&&(T-x.at>40000||S.stopped||stuPending())){bump(stat.drop,'過期的催促');log('程式',x.t,'丟掉（排隊時過期）',x.s);return false;}return true;});
-    if(!S.q.length)return;
-    if(busyNow())return;
-    if(S.inflight&&T-S.inflight.at<12000)return;
-    let i=S.q.findIndex(x=>!NUDGE.test(x.t));if(i<0)i=0;
-    if(i>0||S.q.length>1){/* 有實質內容的訊息時，排隊中的催促全部丟掉 */
-      const keep=S.q[i];S.q=S.q.filter(x=>x===keep||!NUDGE.test(x.t));if(S.q.length!==1){}
-      i=S.q.indexOf(keep);}
-    const it=S.q.splice(i,1)[0];
-    if(S.sent.some(x=>T-x.at<90000&&same(x.t,it.t))){bump(stat.drop,'重複');log('程式',it.t,'丟掉（重複）',it.s);return;}
-    const [t2,d2]=withTail(it.t,it.d);mark(t2);log('程式',t2,'排隊後送出（等了 '+((T-it.at)/1000).toFixed(1)+' 秒）',it.s);
-    try{it.send(d2);}catch(e){}
-  }
-
-  const D={
-    get on(){return ON();},set on(v){localStorage.setItem(LSK,v?'1':'0');try{btn();}catch(e){}},
-    get stat(){return stat;},get state(){return S;},
-    /* 主程式每一次 ws.send 都先問這裡；回傳 true＝導演接手（排隊或丟掉），主程式不要送 */
-    out(d,send){
-      let o=null;if(typeof d!=='string'||d[0]!=='{')return false;
-      if(d.startsWith('{"toolResponse"')){try{o=JSON.parse(d);const fr=o.toolResponse.functionResponses||[];
-          fr.forEach(f=>log('工具回傳',(f.name||'')+'：'+JSON.stringify(f.response||'').slice(0,200)));}catch(e){}S.inflight=null;return false;}
-      if(!d.startsWith('{"realtimeInput":{"text"'))return false;
-      try{o=JSON.parse(d);}catch(e){return false;}
-      const t=String(o.realtimeInput.text||'');
-      if(window.__dirU===t){window.__dirU=null;S.tStu=now();S.stopped=STOP.test(t);S.q=S.q.filter(x=>!NUDGE.test(x.t));log('學生(打字)',t);return false;}
-      const sc=src(),dec=decide(t);
-      if(!ON()){if(dec!=='send')bump(stat.would,dec);log('程式',t,dec==='send'?'送出':'送出（導演開著的話會：'+dec+'）',sc);if(dec==='send')mark(t);else{const T=now();S.sent.push({t,at:T});if(NUDGE.test(t))S.lastNudge=T;}return false;}
-      if(dec==='send'){const [t2,d2]=withTail(t,d);mark(t2);log('程式',t2,'送出',sc);if(d2!==d){send(d2);return true;}return false;}
-      if(dec.startsWith('drop')){bump(stat.drop,dec.slice(5));log('程式',t,'丟掉（'+dec.slice(5)+'）',sc);return true;}
-      stat.hold++;S.q.push({t,d,send,at:now(),s:sc});log('程式',t,'排隊（'+dec.slice(5)+'）',sc);if(!pumpT)pumpT=setInterval(pump,300);return true;},
-    /* 主程式每一則 serverContent 都告訴這裡 */
-    sc(sc){if(!sc)return;
-      if(sc.modelTurn||sc.outputTranscription){S.speaking=true;S.tSpk=now();S.inflight=null;}
-      if(sc.outputTranscription&&sc.outputTranscription.text)S.buf+=sc.outputTranscription.text;
-      if(sc.inputTranscription&&sc.inputTranscription.text){S.tStu=now();S.stuBuf+=sc.inputTranscription.text;S.stopped=STOP.test(S.stuBuf);}
-      if(sc.interrupted){S.speaking=false;}
-      if(sc.turnComplete||sc.generationComplete){S.speaking=false;}
-      if(sc.turnComplete){S.tEnd=now();const b=S.buf.trim();if(b){S.tail=Array.from(b).slice(-80).join('');log('老師',(window.S2T?S2T.conv(b):b).slice(-240),b.length+' 字'+(sc.interrupted?'（被打斷）':''));}
-        if(S.stuBuf.trim())log('學生(語音)',S.stuBuf.trim());S.buf='';S.stuBuf='';}},
-    tool(names){S.inflight=null;S.speaking=false;log('老師呼叫工具',String(names||''));},
-    ready(){S.ready++;S.tReady=now();S.tailUsed=S.ready<=1;S.speaking=false;S.inflight=null;if(S.ready>1)log('連線','重新連線（第 '+S.ready+' 次）');},
-    text(){const p=x=>String(x).padStart(2,'0');const ts=t=>{const d=new Date(t);return p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());};
-      const w=Object.entries(stat.would).map(([k,v])=>k+' '+v).join('、'),dr=Object.entries(stat.drop).map(([k,v])=>k+' '+v).join('、');
-      return '導演模式：'+(ON()?'開':'關（影子模式，只記錄）')+'｜送出 '+stat.sent+(ON()?'｜丟掉 '+(dr||0)+'｜排隊 '+stat.hold:'｜開著的話會擋：'+(w||'無'))+
-        (()=>{try{const lg=(window.__lean&&__lean.log)||[];return lg.length?'\n重新連線（整理上下文）：'+lg.slice(-8).map(x=>new Date(x.t).toTimeString().slice(0,8)+' '+x.why+'（基準 '+x.base+'→'+x.from+'）').join('；'):'';}catch(e){return '';}})()+
-        '\n送給老師的訊息（最近 70 筆，含來源）：\n'+L.slice(-70).map(r=>ts(r.t)+' '+r.k+(r.d?'［'+r.d+'］':'')+(r.s?'｛'+r.s+'｝':'')+'：'+String(r.x).replace(/\n/g,' ').slice(0,110)).join('\n');},
-    clear(){L=[];save();}
-  };
-  window.__dir=D;
-
-  /* ---------- 設定裡的開關 ---------- */
-  function btn(){const b=document.getElementById('dirBtn');if(b)b.textContent='導演模式：'+(ON()?'開':'關');}
-  function mount(){const pb=document.getElementById('perfBtn');if(!pb||document.getElementById('dirBtn'))return;
-    const b=document.createElement('button');b.id='dirBtn';b.type='button';b.title='開：程式送給老師的話一次一則、不重複、你開口或叫停時不催老師。關：照舊，只記錄。';
-    pb.parentNode.insertBefore(b,pb.nextSibling);b.onclick=()=>{D.on=!ON();};btn();}
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
-})();
-/* ===== end director ===== */
 </script>
 </body>
 </html>
