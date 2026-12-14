@@ -56,3 +56,18 @@ window.__v5Fuse = function (g) {
   if (g.enter) { var n = document.querySelector('main > nav.glass'); if (n) { n.classList.remove('v5in'); void n.offsetWidth; n.classList.add('v5in'); } }
 };
 window.__v5BarSize = function () { var n = document.querySelector('main > nav.glass'); if (!n) return null; var b = n.getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height) }; };
+/* 題目卡：拿掉「隱藏成螢幕邊細條」（難點、又跟右邊捲軸打架），只留展開／收起兩段；之前存成隱藏的叫回來。
+   卡片變大小的動畫原本用不等比縮放把舊大小拉到新大小（字會被壓扁、平板上卡），改成新大小直接出現、淡入加一點點放大，便宜又順 */
+(function () {
+  try { localStorage.removeItem('nq:cardGone'); } catch (e) {}
+  var t = setInterval(function () { if (!window.__nqCardHide) return; clearInterval(t); try { window.__nqCardHide(false); } catch (e) {} }, 300);
+  setTimeout(function () { clearInterval(t); }, 15000);
+  window.__nqMorph = function (el, a, ms) {
+    try {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+      var b = el.getBoundingClientRect(); if (!b.width || !b.height) return null;
+      if (a && Math.abs(a.width - b.width) < 2 && Math.abs(a.height - b.height) < 2) return null;
+      return el.animate([{ opacity: 0.35, transform: 'scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    } catch (e) { return null; }
+  };
+})();
