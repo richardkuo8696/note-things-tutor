@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""測試版 1.5：介面沿用電腦版（index.html），AI 引擎換成手機版 1.5.0 的架構。產生 v15.html，主線不動。
+"""Note Things 1.5：介面沿用電腦版（classic.html＝升級前的主線），AI 引擎換成手機版 1.5.0 的架構。
+產生 v15.html（測試版）與 index.html（正式版，12/14 升級）。index.html 不要直接手改，改 engine.js／這支再重跑。
 
 用法（在 repo 根目錄）：python3 v15/build.py
 主線 index.html 更新後重跑一次、一起 commit，測試版就會跟上主線的介面。
@@ -13,8 +14,9 @@
 import pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SRC = ROOT / 'index.html'
+SRC = ROOT / 'classic.html'   # 12/14 升正式版前的主線（原封不動保存，也是產生用的來源）
 OUT = ROOT / 'v15.html'
+OFFICIAL = ROOT / 'index.html'
 ENGINE = pathlib.Path(__file__).resolve().parent / 'engine.js'
 
 
@@ -38,12 +40,22 @@ def main():
     # 手機版面：畫板鋪滿整個螢幕（扣掉系統列與底部按鈕列），由 engine.js 的 __v15bs 決定；電腦照舊
     s = sub1(s, "function size(){W=Math.max(320,innerWidth-110-60);H=Math.max(240,innerHeight-64-170);",
              "function size(){const __s=window.__v15bs&&window.__v15bs();if(__s){W=__s.W;H=__s.H;}else{W=Math.max(320,innerWidth-110-60);H=Math.max(240,innerHeight-64-170);}", '畫板尺寸')
+    # 手機：動畫用較小的邏輯尺寸排版再放大，字和圖在手機上才不會太小
+    s = sub1(s, "p=Kinema.play(d,spec,{theme:'auto',width:w,height:h,autoplay:false,pauseOffscreen:false,print:false});",
+             "const __z=(window.__v15zoom&&window.__v15zoom())||1;if(__z!==1){d.style.width=Math.round(w/__z)+'px';d.style.height=Math.round(h/__z)+'px';d.style.transform='scale('+__z+')';d.style.transformOrigin='0 0';}p=Kinema.play(d,spec,{theme:'auto',width:Math.round(w/__z),height:Math.round(h/__z),autoplay:false,pauseOffscreen:false,print:false});", '手機動畫放大')
+    official = s
     s = sub1(s, '<title>Note Things</title>', '<title>Note Things・測試版 1.5</title>', 'title')
     s, n = re.subn(r'(<small id="buildV"[^>]*>)版本 ', r'\1測試版・1.5 引擎・版本 ', s, count=1)
     if n != 1:
         sys.exit('[v15] 找不到設定頁版本號')
     OUT.write_text(s, encoding='utf-8')
     print(f'[v15] 已產生 {OUT.name}（{len(s):,} 字元）')
+    # 正式版（12/14 Richard：1.5 直接升級成正式版）：同一份內容，標題與版本字樣不寫「測試版」
+    o, n = re.subn(r'(<small id="buildV"[^>]*>)版本 ', r'\1Note Things 1.5・版本 ', official, count=1)
+    if n != 1:
+        sys.exit('[v15] 正式版找不到設定頁版本號')
+    OFFICIAL.write_text(o, encoding='utf-8')
+    print(f'[v15] 已產生 {OFFICIAL.name}（正式版，{len(o):,} 字元）')
 
 
 if __name__ == '__main__':
