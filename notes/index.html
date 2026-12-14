@@ -539,8 +539,10 @@ html:has(button[aria-label="關閉筆記庫"]) #nqExam,html:has(form[aria-label=
 #nqExam.pause{background:rgba(120,120,128,.85)!important;cursor:pointer}
 ._result_nn30s_15,._expr_nn30s_9{min-width:0;overflow-wrap:anywhere}._resultRow_nn30s_15{min-width:0;flex-wrap:wrap}
 ._body_1471r_31{-webkit-mask-image:linear-gradient(#000 calc(100% - 18px),transparent);mask-image:linear-gradient(#000 calc(100% - 18px),transparent)}
-nav[aria-label="工具列"] :is(button[aria-label="黑色鋼筆"],button[aria-label="藍色原子筆"],button[aria-label="紅色批改筆"],button[aria-label="放一支筆進筆盒"]){min-width:32px!important;width:32px!important}
-nav[aria-label="工具列"] button[aria-label="收起筆盒"]{min-width:30px!important;width:30px!important}
+nav[aria-label="工具列"] #nqPB:not(.cl) :is(button[aria-label="黑色鋼筆"],button[aria-label="藍色原子筆"],button[aria-label="紅色批改筆"],button[aria-label="放一支筆進筆盒"]){min-width:32px!important;width:32px!important}
+/* 筆盒收起：筆的寬度真的變 0（上面那行鎖 32px 只在展開時生效），直式工具列改成高度變 0；箭頭收起前後同寬，不會跳 */
+nav[aria-label="工具列"] #nqPB.cl .pbd{min-width:0!important;width:0!important}nav[aria-label="工具列"]:is([data-side=left],[data-side=right]) #nqPB.cl .pbd{width:40px!important;height:0!important;min-height:0!important}
+nav[aria-label="工具列"]:not([data-side=left]):not([data-side=right]) #nqPB .pbt{min-width:30px!important;width:30px!important}
 </style>
 <style>/* run12：退場動畫 */
 /* AI 對話框：關閉時往 AI 球縮回去，不用彈簧（彈簧會縮過頭翻面） */
