@@ -18,7 +18,7 @@ jobs:
         run: |
           A=android-pocket/app/src/main/assets
           mkdir -p $A/m $A/vendor
-          cp m/index.html m/app.js m/kinema.js m/s2t.js m/worklet.js m/db.enc m/manifest.webmanifest $A/m/
+          cp m/index.html m/app.js m/kinema.js m/s2t.js m/worklet.js m/manifest.webmanifest $A/m/
           cp vendor/three.min.js $A/vendor/
           cp icon-192.png icon-512.png icon-maskable-512.png $A/
       - name: Build

@@ -159,7 +159,7 @@ async function draw(job) { lastJob = job; const id = ++drawN; if (!ckey()) { pil
 /* ---------- 課堂記錄（加密，和主程式同一把鑰匙；第一次查才下載） ---------- */
 const KB = (() => { let kb = null, pend = null;
   const b64 = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); s += '='.repeat((4 - s.length % 4) % 4); return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
-  const on = () => !!LS.get('ntut_dbkey', '') && LS.get('pk_kb', '1') === '1';
+  const on = () => false;
   async function load() { if (kb) return kb; if (pend) return pend; pend = (async () => { const r = await fetch('db.enc'); if (!r.ok) throw new Error('db ' + r.status); const j = await r.json();
       const key = await crypto.subtle.importKey('raw', b64(LS.get('ntut_dbkey', '')), 'AES-GCM', false, ['decrypt']); const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(j.iv) }, key, b64(j.ct));
       kb = JSON.parse(await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text()); return kb; })(); try { return await pend; } finally { pend = null; } }
