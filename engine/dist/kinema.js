@@ -3592,6 +3592,8 @@
       this.text(str, c[0], c[1], Object.assign({}, o, { ax: c[2] == null ? 0.5 : c[2], ay: c[3] == null ? 0.5 : c[3], bg: o.bg || (K._placeCost > 0 && K._placeCost < 25) }));
       return c;
     }
+    /* 在目前整張圖的正下方置中寫一行字（說明、公式、結果），自動接在最下面不重疊 */
+    foot(str, o) { o = o || {}; const bb = this.bounds(); return this.text(str, o.x != null ? o.x : (bb[0] + bb[2]) / 2, bb[3] + this.S * (o.gap == null ? 0.45 : o.gap), Object.assign({ ay: 0 }, o)); }
     measure(str, o) { o = o || {}; const tb = this.R.text(String(str == null ? '' : str), { size: this.S * (o.size || 1), weight: o.weight, maxW: o.maxW }); return [tb.w, tb.h]; }
     bounds() {
       let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
@@ -4188,6 +4190,50 @@
     },
     live(n, pen, t) { const ctx = pen.ctx, S = n.R.S; n.bd.forEach((b, i) => { const rate = b.g < 0.5 ? 1 : b.g < 3 ? 0.55 : 0; for (let k = 0; k < 5; k++) { const ph = (t * 0.6 + k * 0.2 + i * 0.13) % 1, x = b.x + b.w * (k + 0.5) / 5; let y = b.vbTop + S * 0.3; if (k / 5 < rate) { const u = Math.min(1, ph * 2); y = b.vbTop + S * 0.3 + (b.cbBot - S * 0.3 - (b.vbTop + S * 0.3)) * (u < 1 ? u * u * (3 - 2 * u) : 1); } ctx.fillStyle = pen.col('gold'); ctx.beginPath(); ctx.arc(x, y, S * 0.17, 0, 6.283); ctx.fill(); } }); }
   });
+})(Kinema);
+
+/* Kinema — 圖表小工具（給數學、統計、工程、經濟、地理等包共用）：座標軸、刻度、函數曲線 */
+(function (K) {
+  'use strict';
+  const pk = K.pk;
+  /* 好看的刻度：回傳 [起, 終, 間距] 內的刻度值 */
+  function ticks(a, b, n) {
+    if (!(b > a)) { b = a + 1; } const raw = (b - a) / (n || 5), p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p, st = (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p, out = [];
+    for (let v = Math.ceil(a / st - 1e-9) * st; v <= b + st * 1e-6; v += st) out.push(+v.toFixed(10));
+    return out;
+  }
+  /* 座標軸：o = {x:[x0,x1], y:[y0,y1], w, h, xl, yl, nx, ny, grid, xt, yt（自訂刻度 [[值,'字'],…]）, origin:true＝軸線穿過 0, noY} 回傳 {X, Y, x0,x1,y0,y1, w,h} */
+  function axes(D, o) {
+    const S = D.S, w = o.w || S * 16, h = o.h || S * 10, [x0, x1] = o.x || [0, 10], [y0, y1] = o.y || [0, 10];
+    const X = v => (v - x0) / (x1 - x0) * w, Y = v => -(v - y0) / (y1 - y0) * h;
+    const ax = o.origin && y0 < 0 && y1 > 0 ? Y(0) : 0, ay = o.origin && x0 < 0 && x1 > 0 ? X(0) : 0;
+    const xt = o.xt || (o.nx === 0 ? [] : ticks(x0, x1, o.nx || 6).map(v => [v, pk.fmt(v, 3)])), yt = o.yt || (o.ny === 0 || o.noY ? [] : ticks(y0, y1, o.ny || 5).map(v => [v, pk.fmt(v, 3)]));
+    if (o.grid) { xt.forEach(([v]) => D.line(X(v), 0, X(v), -h, { c: 'grey', lw: 0.6, op: 0.35 })); yt.forEach(([v]) => D.line(0, Y(v), w, Y(v), { c: 'grey', lw: 0.6, op: 0.35 })); }
+    D.key('axes');
+    D.arrow(0, ax, w + S * 0.8, ax, { c: 'ink', lw: 1.6, head: 8 }); if (!o.noY) D.arrow(ay, 0, ay, -h - S * 0.8, { c: 'ink', lw: 1.6, head: 8 });
+    xt.forEach(([v, t]) => { if (o.origin && Math.abs(v) < 1e-9 && ay) return; D.line(X(v), ax, X(v), ax + S * 0.25, { c: 'ink', lw: 1.2 }); if (t !== '') D.text(t, X(v), ax + S * 0.4, { size: 0.68, ay: 0, c: 'grey' }); });
+    yt.forEach(([v, t]) => { if (o.origin && Math.abs(v) < 1e-9 && ax) return; D.line(ay, Y(v), ay - S * 0.25, Y(v), { c: 'ink', lw: 1.2 }); if (t !== '') D.text(t, ay - S * 0.4, Y(v), { size: 0.68, ax: 1, c: 'grey' }); });
+    if (o.xl) D.text(o.xl, w + S * 1.0, ax, { size: 0.8, ax: 0, c: 'ink' });
+    if (o.yl && !o.noY) D.text(o.yl, ay, -h - S * 1.1, { size: 0.8, ay: 1, c: 'ink' });
+    D.key(null);
+    return { X, Y, x0, x1, y0, y1, w, h };
+  }
+  /* 函數曲線（自動切掉超出範圍的部分） */
+  function plot(D, A, f, st, a, b, n) {
+    a = a == null ? A.x0 : a; b = b == null ? A.x1 : b; n = n || 120; let seg = [];
+    const out = [], flush = () => { if (seg.length > 1) out.push(D.poly(seg, false, st)); seg = []; };
+    for (let i = 0; i <= n; i++) { const x = a + (b - a) * i / n, y = f(x); if (!isFinite(y) || y < A.y0 - (A.y1 - A.y0) * 0.02 || y > A.y1 + (A.y1 - A.y0) * 0.02) { flush(); continue; } seg.push([A.X(x), A.Y(y)]); }
+    flush(); return out;
+  }
+  /* 填色區域（a 到 b 之間、曲線下方） */
+  function area(D, A, f, a, b, st, base) { const pts = [[A.X(a), A.Y(base || Math.max(A.y0, 0))]]; for (let i = 0; i <= 60; i++) { const x = a + (b - a) * i / 60; pts.push([A.X(x), A.Y(Math.min(A.y1, Math.max(A.y0, f(x))))]); } pts.push([A.X(b), A.Y(base || Math.max(A.y0, 0))]); return D.poly(pts, true, Object.assign({ c: null, f: 'blue', fa: 0.22 }, st)); }
+  /* 範圍：資料的最小、最大，加一點邊 */
+  function range(vals, pad, zero) { let a = Math.min(...vals), b = Math.max(...vals); if (zero) { a = Math.min(a, 0); b = Math.max(b, 0); } if (a === b) { a -= 1; b += 1; } const p = (b - a) * (pad == null ? 0.08 : pad); return [zero && a >= 0 ? a : a - p, b + p]; }
+  /* 數字解析：'1/2'、'√2'、'pi/3'、'30°' */
+  function val(v, d) { if (typeof v === 'number') return v; if (v == null) return d; let s = String(v).trim().replace(/π|pi/gi, 'P').replace(/°/g, ''); try { s = s.replace(/√\(?([0-9.]+)\)?/g, 'Math.sqrt($1)').replace(/(\d)P/g, '$1*P').replace(/P/g, 'Math.PI'); if (!/^[0-9+\-*/(). ]*$/.test(s.replace(/Math\.(sqrt|PI)/g, ''))) return d; const r = Function('"use strict";return (' + s + ')')(); return isFinite(r) ? r : d; } catch (e) { return d; } }
+  /* 誤差函數（常態分配用） */
+  function erf(x) { const t = 1 / (1 + 0.3275911 * Math.abs(x)), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; }
+  Object.assign(pk, { ticks, axes, plot, area, range, val, erf, Phi: z => 0.5 * (1 + erf(z / Math.SQRT2)) });
 })(Kinema);
 
 /* Kinema — 電磁學、光學、熱學、近代物理（相對論、原子、量子）元件包
@@ -4944,5 +4990,382 @@
       if (s.labels !== false) { D.stage(); const top = L.filter(q => q.side === 'R'); top.forEach((q, i) => { D.key(q.text); const ly = -S * 2.6 - (i % 2) * S * 1.2; D.line(q.x, q.y, q.x, ly + S * 0.5, { c: 'grey', lw: 1 }); D.text(q.text, q.x, ly, { size: 0.85, c: q.c }); D.key(null); }); leaderLabels(D, L.filter(q => q.side === 'L'), -S * 4.2, S * 1.6); }
     },
     live(n, pen, t) { if (!t) return; const N = n.nr, ctx = pen.ctx, S = n.R.S, x = N.ax0 + ((t * S * 6) % (N.ax1 - N.ax0)); const g = ctx.createRadialGradient(x, 0, 0, x, 0, S * 1.2); g.addColorStop(0, pen.col('yellow')); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, 0, S * 1.2, 0, 6.283); ctx.fill(); }
+  });
+})(Kinema);
+
+/* Kinema — 高中數學元件包：數線、單位圓、三角形（給三個條件，其餘由程式解）、圓錐曲線、分數、機率樹、數列、排列組合 */
+(function (K) {
+  'use strict';
+  const D_ = K.defDiagram, pk = K.pk, arr = pk.arr, num = pk.num, fmt = pk.fmt;
+  K.defPack('math', { name: '高中數學', keys: ['數學', '學測', '指考', '分科', '數線', '不等式', '區間', '絕對值', '三角函數', '單位圓', '弧度', '正弦', '餘弦', '正切', '三角形', '正弦定理', '餘弦定理', '海龍', '面積', '外接圓', '內切圓', '重心', '圓錐曲線', '拋物線', '橢圓', '雙曲線', '焦點', '準線', '漸近線', '分數', '通分', '約分', '機率', '條件機率', '樹狀圖', '排列', '組合', '數列', '等差', '等比', '級數', '指數', '對數', 'math', 'trigonometry', 'unit circle', 'triangle', 'law of sines', 'law of cosines', 'parabola', 'ellipse', 'hyperbola', 'conic', 'fraction', 'probability', 'sequence', 'permutation', 'combination', 'inequality', 'number line'],
+    tip: '數線／不等式用 numberline，三角函數用 unitcircle，解三角形用 triangle（只給已知的三個邊角，其餘程式算），圓錐曲線用 conic，分數用 fraction，機率用 probtree，數列用 sequence，排列組合用 combo。函數圖形用 axes＋plot。' });
+
+  /* ---------- numberline ---------- */
+  function parseIv(t) { /* '(-2,3]'、'x>=1'、'x<4'、'[0,∞)' → {a,b,ca,cb} */
+    t = String(t).replace(/\s/g, '').replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/∞|inf/gi, 'I');
+    let m = t.match(/^([([])(-?I|-?[\d.\/]+),(-?I|-?[\d.\/]+)([)\]])$/); if (m) { const v = x => x === 'I' ? Infinity : x === '-I' ? -Infinity : pk.val(x, 0); return { a: v(m[2]), b: v(m[3]), ca: m[1] === '[', cb: m[4] === ']' }; }
+    m = t.match(/^(-?[\d.\/]+)(<=|<)x(<=|<)(-?[\d.\/]+)$/); if (m) return { a: pk.val(m[1], 0), b: pk.val(m[4], 0), ca: m[2] === '<=', cb: m[3] === '<=' };
+    m = t.match(/^x(>=|>|<=|<)(-?[\d.\/]+)$/); if (m) { const v = pk.val(m[2], 0); return m[1][0] === '>' ? { a: v, b: Infinity, ca: m[1] === '>=' } : { a: -Infinity, b: v, cb: m[1] === '<=' }; }
+    return null;
+  }
+  D_('numberline', {
+    subject: 'math', doc: '數線：標點、畫區間或不等式的解（實心＝包含、空心＝不包含），範圍自動',
+    props: { points: "要標的點 [-2, 0.5, '√2', {x:3, label:'A'}]", intervals: "區間或不等式 ['(-2,3]', 'x>=1', '-1<x<=4']，多個會分層畫", range: '[最小, 最大]（選用，預設自動）' },
+    keys: "'iv0'、'iv1'（第幾個區間）、點的 label",
+    build(n, D, s) {
+      const S = D.S, P = arr(s.points).map(p => typeof p === 'object' && p ? { x: pk.val(p.x, 0), label: p.label != null ? String(p.label) : fmt(pk.val(p.x, 0), 2) } : { x: pk.val(p, 0), label: String(p) });
+      const I = arr(s.intervals).map(parseIv).filter(Boolean), fin = [0].concat(P.map(p => p.x), ...I.map(i => [i.a, i.b].filter(isFinite)));
+      let [a, b] = s.range ? s.range.map(v => pk.val(v, 0)) : [Math.min(...fin), Math.max(...fin)]; if (!s.range) { const sp = Math.max(2, b - a); a = Math.floor(a - sp * 0.2); b = Math.ceil(b + sp * 0.2); }
+      const W = S * 18, X = v => (v - a) / (b - a) * W;
+      D.arrow(-S * 0.5, 0, W + S * 0.8, 0, { c: 'ink', lw: 2, head: 9 });
+      const tk = pk.ticks(a, b, 10); tk.forEach(v => { D.line(X(v), -S * 0.2, X(v), S * 0.2, { c: 'ink', lw: 1.2 }); D.text(fmt(v, 2), X(v), S * 0.45, { size: 0.68, ay: 0, c: 'grey' }); });
+      D.stage();
+      I.forEach((iv, k) => { const y = -S * (0.9 + k * 0.9), c = pk.col(k), xa = isFinite(iv.a) ? X(iv.a) : -S * 0.3, xb = isFinite(iv.b) ? X(iv.b) : W + S * 0.6; D.key('iv' + k);
+        D.line(xa, y, xb, y, { c, lw: 4 }); if (!isFinite(iv.b)) D.arrow(xb - S * 0.4, y, xb + S * 0.2, y, { c, lw: 4, head: 10 }); if (!isFinite(iv.a)) D.arrow(xa + S * 0.4, y, xa - S * 0.2, y, { c, lw: 4, head: 10 });
+        [[iv.a, iv.ca], [iv.b, iv.cb]].forEach(([v, cl]) => { if (!isFinite(v)) return; D.line(X(v), y, X(v), 0, { c, lw: 1, dash: [3, 3] }); D.circle(X(v), y, S * 0.24, { c, lw: 2.2, f: cl ? c : 'bg', fa: 1 }); });
+        D.key(null); });
+      D.stage(); P.forEach(p => { D.key(p.label); D.dot(X(p.x), 0, S * 0.18, 'red'); D.label(p.label, X(p.x), 0, { size: 0.8, c: 'red', dirs: [[0, -1], [1, -1], [-1, -1]], r: S * 0.35 + I.length * S * 0.9 }); D.key(null); });
+    }
+  });
+
+  /* ---------- unitcircle ---------- */
+  const SPECIAL = { 0: ['0', '1', '0'], 30: ['π/6', '√3/2', '1/2'], 45: ['π/4', '√2/2', '√2/2'], 60: ['π/3', '1/2', '√3/2'], 90: ['π/2', '0', '1'], 120: ['2π/3', '-1/2', '√3/2'], 135: ['3π/4', '-√2/2', '√2/2'], 150: ['5π/6', '-√3/2', '1/2'], 180: ['π', '-1', '0'], 210: ['7π/6', '-√3/2', '-1/2'], 225: ['5π/4', '-√2/2', '-√2/2'], 240: ['4π/3', '-1/2', '-√3/2'], 270: ['3π/2', '0', '-1'], 300: ['5π/3', '1/2', '-√3/2'], 315: ['7π/4', '√2/2', '-√2/2'], 330: ['11π/6', '√3/2', '-1/2'] };
+  D_('unitcircle', {
+    subject: 'math', doc: '單位圓：角度 θ 的終邊、cos θ（x 座標）與 sin θ（y 座標）投影、特別角的值由程式算；可標出所有特別角。會動：{run:id} 角度繞一圈，sin、cos 跟著變',
+    props: { angle: '角度（度），例 60', tan: 'true＝也畫 tan θ', special: 'true＝標出所有特別角', radian: 'true＝角度用弧度表示' },
+    keys: "'sin'、'cos'、'tan'、'angle'",
+    build(n, D, s) {
+      const S = D.S, R = S * 6, th = num(s.angle, 60), t = th * Math.PI / 180, cx = Math.cos(t), sy = Math.sin(t), sp = SPECIAL[((Math.round(th) % 360) + 360) % 360];
+      const ex = s.special ? S * 0.35 : S; D.line(-R - ex, 0, R + ex, 0, { c: 'grey', lw: 1.2 }); D.line(0, R + ex, 0, -R - ex, { c: 'grey', lw: 1.2 }); D.circle(0, 0, R, { c: 'ink', lw: 2 });
+      if (!s.special) { D.text('1', R + S * 0.2, S * 0.5, { size: 0.7, ax: 0, c: 'grey' }); D.text('-1', -R - S * 0.2, S * 0.5, { size: 0.7, ax: 1, c: 'grey' }); D.text('1', S * 0.3, -R - S * 0.2, { size: 0.7, ax: 0, ay: 1, c: 'grey' }); }
+      n.uc = { R };
+      if (s.special) Object.keys(SPECIAL).forEach(k => { const a = k * Math.PI / 180; D.dot(R * Math.cos(a), -R * Math.sin(a), S * 0.1, 'grey'); });
+      D.stage();
+      const px = R * cx, py = -R * sy; n.uc.static = true;
+      D.key('angle'); D.line(0, 0, px, py, { c: 'ink', lw: 2.4 }); D.arc(0, 0, S * 1.0, 0, -t, { c: 'gold', lw: 2 }); D.key(null);
+      D.stage();
+      D.key('cos'); D.line(0, 0, px, 0, { c: 'blue', lw: 4 }); D.key(null); D.key('sin'); D.line(px, 0, px, py, { c: 'red', lw: 4 }); D.key(null);
+      D.dot(px, py, S * 0.2, 'ink');
+      if (s.tan && Math.abs(cx) > 0.05) { D.key('tan'); const ty = -R * Math.tan(t); if (Math.abs(ty) < R * 2.2) { D.line(R, 0, R, ty, { c: 'green', lw: 3 }); D.line(0, 0, R, ty, { c: 'green', lw: 1, dash: [4, 4] }); D.label('tan θ = ' + fmt(Math.tan(t), 3), R, ty / 2, { size: 0.78, c: 'green', dirs: [[1, 0]] }); } D.key(null); }
+      D.stage();
+      if (s.special) Object.keys(SPECIAL).forEach(k => { const a = k * Math.PI / 180, q = SPECIAL[k], str = s.radian ? q[0] : k + '°', [w, h] = D.measure(str, { size: 0.62 }); D.text(str, (R + S * 0.35 + w / 2 + 2) * Math.cos(a), -(R + S * 0.3 + h / 2 + 2) * Math.sin(a), { size: 0.62, c: 'grey', bg: true }); });
+      { const str = 'θ=' + (s.radian && sp ? sp[0] : th + '°'), cands = []; [1.9, 2.5, 3.2].forEach(r => [-t / 2, -t / 2 + 0.25, -t / 2 - 0.25].forEach(a => cands.push([S * r * Math.cos(a), S * r * Math.sin(a)]))); D.key('angle'); D.label(str, 0, 0, { size: 0.8, c: 'gold', cands }); D.key(null); }
+      const cv = sp ? sp[1] : fmt(cx, 3), sv = sp ? sp[2] : fmt(sy, 3);
+      D.label('(' + cv + ', ' + sv + ')', px, py, { size: 0.82, c: 'ink', dirs: [[Math.sign(cx) || 1, -Math.sign(sy) || -1], [Math.sign(cx) || 1, 0]] });
+      D.label('cos θ = ' + cv, px / 2, 0, { size: 0.8, c: 'blue', dirs: [[0, sy >= 0 ? 1 : -1]] }); D.label('sin θ = ' + sv, px, py / 2, { size: 0.8, c: 'red', dirs: [[cx >= 0 ? 1 : -1, 0], [cx >= 0 ? -1 : 1, 0]] });
+    },
+    live(n, pen, t) { if (!t) return; const R = n.uc.R, a = t * 0.9, x = R * Math.cos(a), y = -R * Math.sin(a), ctx = pen.ctx; ctx.lineWidth = 3; ctx.strokeStyle = pen.col('blue'); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(x, 0); ctx.stroke(); ctx.strokeStyle = pen.col('red'); ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, y); ctx.stroke(); ctx.strokeStyle = pen.col('ink'); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(x, y); ctx.stroke(); ctx.fillStyle = pen.col('yellow'); ctx.beginPath(); ctx.arc(x, y, R * 0.04, 0, 6.283); ctx.fill(); }
+  });
+
+  /* ---------- triangle ---------- */
+  function solveTri(g) { /* g: {a,b,c,A,B,C}（角度用度）→ 補齊；回傳 null 表示條件不夠或不可能 */
+    const d = Math.PI / 180, o = Object.assign({}, g), has = k => o[k] != null && isFinite(o[k]);
+    for (let it = 0; it < 6; it++) {
+      const angs = ['A', 'B', 'C'].filter(has); if (angs.length === 2) { const m = ['A', 'B', 'C'].find(k => !has(k)); o[m] = 180 - o[angs[0]] - o[angs[1]]; }
+      const sides = ['a', 'b', 'c'].filter(has);
+      if (sides.length === 3 && ['A', 'B', 'C'].some(k => !has(k))) { const { a, b, c } = o; o.A = Math.acos((b * b + c * c - a * a) / (2 * b * c)) / d; o.B = Math.acos((a * a + c * c - b * b) / (2 * a * c)) / d; o.C = 180 - o.A - o.B; }
+      ['a', 'b', 'c'].forEach(x => { const X = x.toUpperCase(), others = ['a', 'b', 'c'].filter(y => y !== x); if (!has(x) && has(X) && others.every(has)) { const [p, q] = others; o[x] = Math.sqrt(o[p] * o[p] + o[q] * o[q] - 2 * o[p] * o[q] * Math.cos(o[X] * d)); } });
+      const pair = ['a', 'b', 'c'].find(x => has(x) && has(x.toUpperCase())); if (pair) { const k = o[pair] / Math.sin(o[pair.toUpperCase()] * d); ['a', 'b', 'c'].forEach(x => { const X = x.toUpperCase(); if (!has(x) && has(X)) o[x] = k * Math.sin(o[X] * d); if (has(x) && !has(X)) { const v = Math.asin(Math.min(1, o[x] / k)) / d; o[X] = v; } }); }
+    }
+    if (!['a', 'b', 'c', 'A', 'B', 'C'].every(has) || o.A <= 0 || o.B <= 0 || o.C <= 0) return null; return o;
+  }
+  K.pk.solveTri = solveTri;
+  D_('triangle', {
+    subject: 'math', doc: '三角形：只給已知的三個條件（邊 a,b,c、角 A,B,C 度），其餘邊角、面積、外接圓半徑由程式用正弦／餘弦定理算出並標好。可加高、中線、外接圓、內切圓、重心',
+    props: { a: '邊 a（對角 A）', b: '邊 b', c: '邊 c', A: '角 A（度）', B: '角 B', C: '角 C', show: "要畫的 ['height','median','circumcircle','incircle','centroid']", given: "標成已知的 ['a','B','c']（其他標成算出來的；預設照給的）", info: 'false＝不列算出來的數值' },
+    keys: "'a'、'b'、'c'、'A'、'B'、'C'、'height'、'circumcircle'、'incircle'",
+    build(n, D, s) {
+      const S = D.S, g = {}; ['a', 'b', 'c', 'A', 'B', 'C'].forEach(k => { if (s[k] != null) g[k] = pk.val(s[k], null); });
+      if (Object.keys(g).length < 3) { g.a = g.a || 5; g.b = g.b || 6; g.c = g.c || 7; }
+      const o = solveTri(g); if (!o) { D.text('這三個條件組不成三角形', 0, 0, { size: 1, c: 'red' }); return; }
+      const k = S * 12 / Math.max(o.a, o.b, o.c), d = Math.PI / 180;
+      const Bp = [0, 0], Cp = [o.a * k, 0], Ap = [o.c * k * Math.cos(o.B * d), -o.c * k * Math.sin(o.B * d)];
+      const given = arr(s.given).length ? arr(s.given) : Object.keys(g), show = arr(s.show);
+      D.poly([Ap, Bp, Cp], true, { c: 'ink', lw: 2.4, f: 'blue', fa: 0.06 });
+      const cen = [(Ap[0] + Bp[0] + Cp[0]) / 3, (Ap[1] + Bp[1] + Cp[1]) / 3];
+      [['A', Ap], ['B', Bp], ['C', Cp]].forEach(([nm, p]) => { const dx = p[0] - cen[0], dy = p[1] - cen[1], L = Math.hypot(dx, dy); D.text(nm, p[0] + dx / L * S * 0.9, p[1] + dy / L * S * 0.9, { size: 0.95, weight: 700 }); });
+      D.stage();
+      const angL = [], V = { A: [Ap, Bp, Cp], B: [Bp, Cp, Ap], C: [Cp, Ap, Bp] };
+      ['A', 'B', 'C'].forEach(nm => { const [p, q, r] = V[nm], a1 = Math.atan2(q[1] - p[1], q[0] - p[0]), a2 = Math.atan2(r[1] - p[1], r[0] - p[0]); let s0 = a1, s1 = a2; let dd = s1 - s0; while (dd > Math.PI) dd -= 2 * Math.PI; while (dd < -Math.PI) dd += 2 * Math.PI; const gv = given.includes(nm); D.key(nm); D.arc(p[0], p[1], S * 1.1, s0, s0 + dd, { c: gv ? 'gold' : 'teal', lw: 2 }); const mid = s0 + dd / 2; angL.push([nm, fmt(o[nm], 1) + '°', p[0] + Math.cos(mid) * S * 1.15, p[1] + Math.sin(mid) * S * 1.15, mid, gv]); D.key(null); });
+      D.stage();
+      const area = 0.5 * o.a * o.c * Math.sin(o.B * d), Rc = o.a / (2 * Math.sin(o.A * d)), r = 2 * area / (o.a + o.b + o.c);
+      if (show.includes('height')) { D.key('height'); D.line(Ap[0], Ap[1], Ap[0], 0, { c: 'purple', lw: 1.6, dash: [5, 4] }); if (Ap[0] < 0 || Ap[0] > Cp[0]) D.line(Math.min(0, Ap[0]), 0, Math.max(Cp[0], Ap[0]), 0, { c: 'grey', lw: 1, dash: [3, 3] }); D.rect(Ap[0] - (Ap[0] > Cp[0] / 2 ? S * 0.45 : 0), -S * 0.45, S * 0.45, S * 0.45, 0, { c: 'purple', lw: 1 }); D.label('h = ' + fmt(-Ap[1] / k, 2), Ap[0], Ap[1] / 2, { size: 0.75, c: 'purple', dirs: [[1, 0], [-1, 0]] }); D.key(null); }
+      if (show.includes('median')) { D.key('median'); D.line(Ap[0], Ap[1], Cp[0] / 2, 0, { c: 'green', lw: 1.5, dash: [6, 4] }); D.line(Bp[0], Bp[1], (Ap[0] + Cp[0]) / 2, (Ap[1] + Cp[1]) / 2, { c: 'green', lw: 1.5, dash: [6, 4] }); D.line(Cp[0], Cp[1], Ap[0] / 2, Ap[1] / 2, { c: 'green', lw: 1.5, dash: [6, 4] }); D.key(null); }
+      if (show.includes('centroid') || show.includes('median')) { D.dot(cen[0], cen[1], S * 0.16, 'green'); D.label('G', cen[0], cen[1], { size: 0.75, c: 'green' }); }
+      if (show.includes('circumcircle')) { D.key('circumcircle'); const ax = Ap[0], ay = Ap[1], ux = Cp[0] / 2, uy = (ax * ax + ay * ay - 2 * ux * ax) / (2 * ay); D.circle(ux, uy, Rc * k, { c: 'red', lw: 1.5, dash: [6, 4] }); D.dot(ux, uy, S * 0.14, 'red'); D.key(null); }
+      if (show.includes('incircle')) { D.key('incircle'); const P = o.a + o.b + o.c, ix = (o.a * Ap[0] + o.b * Bp[0] + o.c * Cp[0]) / P, iy = (o.a * Ap[1] + o.b * Bp[1] + o.c * Cp[1]) / P; D.circle(ix, iy, r * k, { c: 'blue', lw: 1.5 }); D.dot(ix, iy, S * 0.14, 'blue'); D.key(null); }
+      D.stage();
+      [['a', Bp, Cp], ['b', Cp, Ap], ['c', Ap, Bp]].forEach(([nm, p, q]) => { const gv = given.includes(nm), mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, dx = mx - cen[0], dy = my - cen[1], L = Math.hypot(dx, dy) || 1, str = nm + ' = ' + fmt(o[nm], 2), [w, h] = D.measure(str, { size: 0.8 }); D.key(nm); const off = S * 0.5 + Math.abs(dx / L) * w / 2 + Math.abs(dy / L) * h / 2; D.label(str, mx, my, { size: 0.8, c: gv ? 'gold' : 'teal', weight: gv ? 700 : 400, cands: [0, 0.15, -0.15, 0.3, -0.3].map(t => [mx + (q[0] - p[0]) * t + dx / L * off, my + (q[1] - p[1]) * t + dy / L * off]).concat([[mx + dx / L * (off + S), my + dy / L * (off + S)]]) }); D.key(null); });
+      D.stage(); angL.forEach(([nm, str, x, y, mid, gv]) => { const P = V[nm][0], cands = []; [1.9, 2.4, 3.0, 3.6, 4.3].forEach(r => [0, 0.18, -0.18].forEach(da => cands.push([P[0] + Math.cos(mid + da) * S * r, P[1] + Math.sin(mid + da) * S * r]))); D.key(nm); D.label(str, x, y, { size: 0.72, c: gv ? 'gold' : 'teal', weight: gv ? 700 : 400, cands }); D.key(null); });
+      if (s.info !== false) { D.stage(); const lines = ['面積 = ½·a·c·sin B = ' + fmt(area, 2), '外接圓半徑 R = a / (2 sin A) = ' + fmt(Rc, 2)]; if (show.includes('incircle')) lines.push('內切圓半徑 r = ' + fmt(r, 2)); lines.forEach((t, i) => D.foot(t, { x: Cp[0] / 2, size: 0.75, c: 'grey', gap: i ? 0.2 : 0.7 })); }
+    }
+  });
+
+  /* ---------- conic ---------- */
+  D_('conic', {
+    subject: 'math', doc: '圓錐曲線：拋物線、橢圓、雙曲線、圓，焦點、準線、漸近線、頂點與方程式由程式算出並標好。會動：{run:id} 一點沿曲線走，顯示到焦點（與準線）距離的關係',
+    props: { kind: "'parabola'｜'ellipse'｜'hyperbola'｜'circle'", a: '橢圓／雙曲線的 a（拋物線用 p：y²=4px）', b: 'b', p: '拋物線焦距 p', r: '圓的半徑', vertical: 'true＝開口向上（拋物線）或焦點在 y 軸' },
+    keys: "'curve'、'focus'、'directrix'、'asymptote'",
+    build(n, D, s) {
+      const S = D.S, kind = String(s.kind || 'ellipse'), vt = !!s.vertical; let a = num(s.a, kind === 'hyperbola' ? 2 : 4), b = num(s.b, kind === 'hyperbola' ? 1.5 : 2.5); const p = num(s.p, 1.5), r = num(s.r, 3);
+      if (kind === 'ellipse' && b > a && !vt) { const t = a; a = b; b = t; }
+      const ext = kind === 'parabola' ? p * 4 : kind === 'circle' ? r * 1.4 : kind === 'hyperbola' ? Math.max(a, b) * 2.6 : Math.max(a, b) * 1.35;
+      const k = S * 7 / ext, T = (x, y) => vt ? [y * k, -x * k] : [x * k, -y * k], E = S * 7.6;
+      D.line(-E, 0, E, 0, { c: 'grey', lw: 1 }); D.line(0, E * (kind === 'parabola' ? 0.95 : 0.8), 0, -E * (kind === 'parabola' ? 0.95 : 0.8), { c: 'grey', lw: 1 });
+      D.text(vt ? 'x' : 'x', E + S * 0.2, 0, { size: 0.7, ax: 0, c: 'grey' }); D.text('y', 0, -E * (kind === 'parabola' ? 0.95 : 0.8) - S * 0.2, { size: 0.7, ay: 1, c: 'grey' });
+      D.stage(); const pts = [], F = []; let eq = '', dir = null, asy = null;
+      D.key('curve');
+      if (kind === 'parabola') { for (let i = -40; i <= 40; i++) { const y = i / 40 * Math.sqrt(4 * p * ext); pts.push(T(y * y / (4 * p), y)); } D.curve(pts, { c: 'blue', lw: 3 }); F.push([p, 0]); dir = p; eq = vt ? 'x² = ' + fmt(4 * p) + 'y' : 'y² = ' + fmt(4 * p) + 'x'; n.cn = { kind, p, T }; }
+      else if (kind === 'circle') { D.circle(0, 0, r * k, { c: 'blue', lw: 3 }); eq = 'x² + y² = ' + fmt(r * r); F.push([0, 0]); }
+      else if (kind === 'ellipse') { for (let i = 0; i <= 72; i++) { const t = i / 72 * 6.2832; pts.push(T(a * Math.cos(t), b * Math.sin(t))); } D.curve(pts, { c: 'blue', lw: 3 }); const c = Math.sqrt(Math.max(0, a * a - b * b)); F.push([c, 0], [-c, 0]); eq = vt ? 'x²/' + fmt(b * b) + ' + y²/' + fmt(a * a) + ' = 1' : 'x²/' + fmt(a * a) + ' + y²/' + fmt(b * b) + ' = 1'; n.cn = { kind, a, b, T, c }; }
+      else { [1, -1].forEach(sg => { const P = []; for (let i = -30; i <= 30; i++) { const t = i / 30 * Math.acosh(ext / a); P.push(T(sg * a * Math.cosh(t), b * Math.sinh(t))); } D.curve(P, { c: 'blue', lw: 3 }); }); const c = Math.sqrt(a * a + b * b); F.push([c, 0], [-c, 0]); asy = b / a; eq = vt ? 'y²/' + fmt(a * a) + ' − x²/' + fmt(b * b) + ' = 1' : 'x²/' + fmt(a * a) + ' − y²/' + fmt(b * b) + ' = 1'; n.cn = { kind, a, b, T, c }; }
+      D.key(null); D.stage();
+      if (asy) { D.key('asymptote'); [1, -1].forEach(sg => { const p1 = T(-ext, -sg * asy * ext), p2 = T(ext, sg * asy * ext); D.line(p1[0], p1[1], p2[0], p2[1], { c: 'grey', lw: 1.2, dash: [6, 5] }); }); D.key(null); }
+      if (dir != null) { D.key('directrix'); const p1 = T(-dir, -ext * 0.9), p2 = T(-dir, ext * 0.9); D.line(p1[0], p1[1], p2[0], p2[1], { c: 'red', lw: 1.6, dash: [6, 5] }); D.label('準線 ' + (vt ? 'y' : 'x') + ' = ' + fmt(-dir), p2[0], p2[1], { size: 0.72, c: 'red' }); D.key(null); }
+      D.key('focus'); F.forEach(f => { const q = T(f[0], f[1]); D.dot(q[0], q[1], S * 0.18, 'red'); }); D.key(null);
+      D.stage(); if (kind !== 'circle') F.forEach((f, i) => { const q = T(f[0], f[1]); D.label((kind === 'parabola' ? 'F' : 'F' + (i + 1)) + '(' + fmt(vt ? f[1] : f[0]) + ', ' + fmt(vt ? f[0] : f[1]) + ')', q[0], q[1], { size: 0.72, c: 'red' }); });
+      if (kind === 'ellipse' || kind === 'hyperbola') { const q = T(a, 0); D.dot(q[0], q[1], S * 0.12, 'ink'); D.label('頂點 (' + (vt ? '0, ' + fmt(a) : fmt(a) + ', 0') + ')', q[0], q[1], { size: 0.68, c: 'grey' }); }
+      D.foot(eq, { size: 1, weight: 700, c: 'blue', gap: 0.6 });
+      if (kind === 'ellipse') D.foot('到兩焦點距離和 = 2a = ' + fmt(2 * a), { size: 0.75, c: 'grey', gap: 0.3 });
+      if (kind === 'hyperbola') D.foot('到兩焦點距離差 = 2a = ' + fmt(2 * a) + '，漸近線 y = ±' + fmt(vt ? a / b : b / a, 3) + 'x', { size: 0.75, c: 'grey', gap: 0.3 });
+      if (kind === 'parabola') D.foot('到焦點距離 = 到準線距離', { size: 0.75, c: 'grey', gap: 0.3 });
+    },
+    live(n, pen, t) {
+      const c = n.cn; if (!c || !t) return; const ctx = pen.ctx; let P, foc = [];
+      if (c.kind === 'parabola') { const y = Math.sin(t * 0.8) * Math.sqrt(4 * c.p * c.p * 9); P = c.T(y * y / (4 * c.p), y); foc = [c.T(c.p, 0), c.T(-c.p, y)]; }
+      else if (c.kind === 'ellipse') { const a = t * 0.8; P = c.T(c.a * Math.cos(a), c.b * Math.sin(a)); foc = [c.T(c.c, 0), c.T(-c.c, 0)]; }
+      else if (c.kind === 'hyperbola') { const u = Math.sin(t * 0.8) * 1.4; P = c.T(c.a * Math.cosh(u), c.b * Math.sinh(u)); foc = [c.T(c.c, 0), c.T(-c.c, 0)]; }
+      if (!P) return; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ['gold', 'green'].forEach((col, i) => { if (!foc[i]) return; ctx.strokeStyle = pen.col(col); ctx.beginPath(); ctx.moveTo(P[0], P[1]); ctx.lineTo(foc[i][0], foc[i][1]); ctx.stroke(); }); ctx.setLineDash([]); ctx.fillStyle = pen.col('yellow'); ctx.beginPath(); ctx.arc(P[0], P[1], 6, 0, 6.283); ctx.fill();
+    }
+  });
+
+  /* ---------- fraction ---------- */
+  D_('fraction', {
+    subject: 'math', doc: '分數圖：圓餅或長條，一次可放幾個分數比較大小或相加（通分後的格子由程式切好）',
+    props: { values: "分數 ['3/4', '2/3']", kind: "'pie' 圓餅（預設）｜'bar' 長條", op: "'add' 相加｜'compare' 比大小（選用，會寫出通分過程）" },
+    keys: '第幾個分數：f0、f1',
+    build(n, D, s) {
+      const S = D.S, V = arr(s.values || ['3/4']).slice(0, 4).map(v => { const m = String(v).match(/^\s*(\d+)\s*\/\s*(\d+)\s*$/); return m ? [+m[1], Math.max(1, +m[2])] : [1, 2]; });
+      const gcd = (a, b) => b ? gcd(b, a % b) : a, lcm = V.reduce((l, [, d]) => l * d / gcd(l, d), 1), op = s.op, bar = s.kind === 'bar';
+      const cell = bar ? S * 14 : S * 2.6, gap = bar ? S * 2.6 : S * 6.8;
+      V.forEach(([nu, de], i) => { D.key('f' + i); const c = pk.col(i), whole = Math.max(1, Math.ceil(nu / de));
+        for (let w = 0; w < whole; w++) {
+          if (bar) { const y = i * gap + w * S * 1.4, sub = op ? lcm : de, mul = sub / de; for (let k = 0; k < sub; k++) { const on = w * de + Math.floor(k / mul) < nu; D.rect(k * cell / sub, y, cell / sub, S * 1.2, 0, { c, lw: 1.2, f: on ? c : null, fa: 0.45 }); } }
+          else { const cx = i * gap + w * cell * 2.3, sub = op ? lcm : de, mul = sub / de; for (let k = 0; k < sub; k++) { const a0 = -Math.PI / 2 + k / sub * 6.2832, a1 = a0 + 6.2832 / sub, on = w * de + Math.floor(k / mul) < nu, pts = [[cx, 0]]; for (let j = 0; j <= 8; j++) { const a = a0 + (a1 - a0) * j / 8; pts.push([cx + cell * Math.cos(a), cell * Math.sin(a)]); } D.poly(pts, true, { c, lw: 1.2, f: on ? c : null, fa: 0.45 }); } }
+        }
+        const lab = nu + '/' + de + (op ? ' = ' + (nu * lcm / de) + '/' + lcm : '');
+        if (bar) D.text(lab, -S * 0.6, i * gap + S * 0.6, { size: 0.95, ax: 1, weight: 700, c }); else D.text(lab, i * gap + (whole - 1) * cell * 1.15, cell + S * 0.8, { size: 0.95, ay: 0, weight: 700, c });
+        D.key(null); });
+      if (op) { D.stage(); const tot = V.reduce((a, [nu, de]) => a + nu * lcm / de, 0), g = gcd(tot, lcm), bb = D.bounds(); let t;
+        if (op === 'add') t = V.map(([nu, de]) => (nu * lcm / de) + '/' + lcm).join(' + ') + ' = ' + tot + '/' + lcm + (g > 1 ? ' = ' + tot / g + '/' + lcm / g : '');
+        else { const vs = V.map(([nu, de]) => nu / de); const ord = vs.map((v, i) => i).sort((x, y) => vs[y] - vs[x]); t = '通分到 ' + lcm + '：' + ord.map(i => V[i][0] + '/' + V[i][1]).join(' > '); }
+        D.text(t, (bb[0] + bb[2]) / 2, bb[3] + S * 0.9, { size: 0.95, ay: 0, c: 'ink' }); }
+    }
+  });
+
+  /* ---------- probtree ---------- */
+  D_('probtree', {
+    subject: 'math', doc: '機率樹狀圖：每一層給事件與機率（可依前一層不同），每條路徑的乘積機率由程式算好列在最右邊',
+    props: { levels: "每層的分支：[{'晴':0.6,'雨':0.4}, {'準時':0.9,'遲到':0.1}]；條件不同時第二層寫成 {'晴':{'準時':0.9,'遲到':0.1},'雨':{'準時':0.6,'遲到':0.4}}", target: "要加總的路徑結尾名稱，例 '遲到'（會算總機率）" },
+    keys: '路徑名稱，例 "晴→遲到"',
+    build(n, D, s) {
+      const S = D.S, L = arr(s.levels).slice(0, 3); if (!L.length) L.push({ 正面: 0.5, 反面: 0.5 });
+      const paths = []; const walk = (lv, pre, pr) => { if (lv >= L.length) { paths.push({ pre, pr }); return; } let br = L[lv]; if (pre.length && br[pre[pre.length - 1]] && typeof br[pre[pre.length - 1]] === 'object') br = br[pre[pre.length - 1]]; Object.keys(br).forEach(k => { if (typeof br[k] === 'object') return; walk(lv + 1, pre.concat(k), pr * pk.val(br[k], 0)); }); };
+      walk(0, [], 1);
+      const dx = S * 6.2, dy = S * 1.6, NL = paths.length; const Y = {}; paths.forEach((p, i) => { Y[p.pre.join('→')] = (i - (NL - 1) / 2) * dy; });
+      const yOf = pre => { if (!pre.length) return 0; const keys = paths.filter(p => p.pre.slice(0, pre.length).join('→') === pre.join('→')).map(p => Y[p.pre.join('→')]); return keys.reduce((a, b) => a + b, 0) / keys.length; };
+      const seen = {}, PL = []; D.dot(0, 0, S * 0.18, 'ink');
+      paths.forEach(p => { for (let l = 0; l < p.pre.length; l++) { const pre = p.pre.slice(0, l + 1), key = pre.join('→'); if (seen[key]) continue; seen[key] = 1; const x0 = l * dx, y0 = yOf(pre.slice(0, l)), x1 = (l + 1) * dx - S * 1.6, y1 = yOf(pre); D.step(0); D.stage(); D.key(key);
+        let br = L[l]; if (l && br[pre[l - 1]] && typeof br[pre[l - 1]] === 'object') br = br[pre[l - 1]]; const pv = br[pre[l]];
+        D.line(x0, y0, x1, y1, { c: 'grey', lw: 1.6 }); D.text(pre[l], x1 + S * 0.2, y1, { size: 0.85, ax: 0, weight: 700, c: pk.col(l) }); PL.push([String(pv), x0, y0, x1, y1, key]); D.key(null);
+        if (l < p.pre.length - 1) { } } });
+      D.stage(); PL.forEach(([str, x0, y0, x1, y1, key]) => { D.key(key); const c = K.sideCands(D, str, x0, y0, x1, y1, { size: 0.72 }); D.label(str, (x0 + x1) / 2, (y0 + y1) / 2, { size: 0.72, c: 'grey', cands: y1 < y0 ? c.filter((_, i) => i % 2 === 0).concat(c) : c.filter((_, i) => i % 2 === 1).concat(c) }); D.key(null); });
+      const xr = D.bounds()[2] + S * 0.7; let tot = 0; const tg = s.target != null ? String(s.target) : null;
+      paths.forEach(p => { const y = Y[p.pre.join('→')], on = tg && p.pre.includes(tg); if (on) tot += p.pr; D.key(p.pre.join('→')); D.text('P = ' + fmt(p.pr, 4), xr, y, { size: 0.78, ax: 0, c: on ? 'red' : 'ink', weight: on ? 700 : 400 }); D.key(null); });
+      if (tg) { const bb = D.bounds(); D.text('P(' + tg + ') = ' + paths.filter(p => p.pre.includes(tg)).map(p => fmt(p.pr, 4)).join(' + ') + ' = ' + fmt(tot, 4), (bb[0] + bb[2]) / 2, bb[3] + S * 0.8, { size: 0.9, ay: 0, c: 'red', weight: 700 }); }
+    }
+  });
+
+  /* ---------- sequence ---------- */
+  D_('sequence', {
+    subject: 'math', doc: '數列長條圖：等差或等比（或直接給數字），每一項的值、公差／公比、前 n 項和由程式算好',
+    props: { kind: "'arith' 等差｜'geo' 等比｜'list' 直接給", a1: '首項', d: '公差', r: '公比', n: '項數（≤12）', list: '直接給的數列 [1,1,2,3,5,8]', sum: 'true＝寫出前 n 項和' },
+    keys: "'a1'…'an'、'sum'",
+    build(n, D, s) {
+      const S = D.S, kind = String(s.kind || 'arith'), N = Math.min(12, Math.max(2, num(s.n, 6))), a1 = num(s.a1, kind === 'geo' ? 1 : 2), d = num(s.d, 3), r = num(s.r, 2);
+      const v = kind === 'list' ? arr(s.list).slice(0, 12).map(x => num(x, 0)) : Array.from({ length: N }, (_, i) => kind === 'geo' ? a1 * Math.pow(r, i) : a1 + d * i);
+      const mx = Math.max(...v.map(Math.abs), 1e-9), H = S * 9, w = Math.min(S * 1.8, S * 18 / v.length), gap = w * 0.35;
+      D.line(-gap, 0, v.length * (w + gap), 0, { c: 'ink', lw: 1.6 });
+      v.forEach((x, i) => { const h = x / mx * H, X = i * (w + gap); D.step(0); D.key('a' + (i + 1)); D.rect(X, Math.min(0, -h), w, Math.abs(h), 3, { c: pk.col(0), f: pk.col(0), fa: 0.35, lw: 1.4 }); D.text(fmt(x, 3), X + w / 2, (h >= 0 ? -h : -h) - (h >= 0 ? S * 0.25 : -S * 0.25), { size: Math.min(0.72, w / S * 0.42), ay: h >= 0 ? 1 : 0, c: 'ink' }); D.text('a' + (i + 1), X + w / 2, (h >= 0 ? S * 0.3 : -S * 0.3), { size: 0.62, ay: h >= 0 ? 0 : 1, c: 'grey' }); D.key(null); });
+      if (kind !== 'list' && v.length > 1) { D.stage(); const i = 1, X0 = (w + gap) * 0 + w / 2, X1 = (w + gap) * 1 + w / 2, y0 = -v[0] / mx * H, y1 = -v[1] / mx * H; const lab = kind === 'geo' ? '×' + fmt(r, 3) : (d >= 0 ? '+' : '') + fmt(d, 3); D.curve([[X0, Math.min(y0, y1) - S * 1.6], [(X0 + X1) / 2, Math.min(y0, y1) - S * 2.4], [X1, Math.min(y0, y1) - S * 1.6]], { c: 'red', lw: 1.6 }); D.text(lab, (X0 + X1) / 2, Math.min(y0, y1) - S * 2.6, { size: 0.8, ay: 1, c: 'red', weight: 700 }); void i; }
+      if (s.sum !== false) { D.stage(); D.key('sum'); const Sn = v.reduce((a, b) => a + b, 0), bb = D.bounds(); const f = kind === 'arith' ? 'Sₙ = n(a₁ + aₙ)/2 = ' + v.length + '×(' + fmt(v[0], 3) + ' + ' + fmt(v[v.length - 1], 3) + ')/2 = ' + fmt(Sn, 4) : kind === 'geo' ? 'Sₙ = a₁(rⁿ − 1)/(r − 1) = ' + fmt(Sn, 4) : '總和 = ' + fmt(Sn, 4); D.text(f, (bb[0] + bb[2]) / 2, bb[3] + S * 0.7, { size: 0.85, ay: 0, c: 'teal' }); D.text(kind === 'arith' ? 'aₙ = a₁ + (n − 1)d' : kind === 'geo' ? 'aₙ = a₁·rⁿ⁻¹' : '', (bb[0] + bb[2]) / 2, bb[3] + S * 1.9, { size: 0.75, ay: 0, c: 'grey' }); D.key(null); }
+    }
+  });
+
+  /* ---------- combo ---------- */
+  D_('combo', {
+    subject: 'math', doc: '排列組合：n 個東西選 r 個，畫出格子／球，算出 P(n,r)、C(n,r) 與公式；small 時列出全部情況',
+    props: { n: '總數（≤10）', r: '選幾個', order: 'true＝排列（有順序），false＝組合', items: "東西的名字 ['甲','乙','丙','丁']（選用）", list: 'true＝列出所有情況（≤20 種時）' },
+    keys: "'slots'、'formula'、'list'",
+    build(n, D, s) {
+      const S = D.S, N = Math.min(10, Math.max(1, num(s.n, 4))), R = Math.min(N, Math.max(0, num(s.r, 2))), ord = !!s.order, it = arr(s.items).length ? arr(s.items).map(String).slice(0, N) : 'ABCDEFGHIJ'.slice(0, N).split('');
+      const f = x => { let p = 1; for (let i = 2; i <= x; i++) p *= i; return p; }, P = f(N) / f(N - R), C = P / f(R);
+      it.forEach((t, i) => { D.circle(i * S * 1.8, 0, S * 0.7, { c: pk.col(i), f: pk.col(i), fa: 0.25, lw: 1.6 }); D.text(t, i * S * 1.8, 0, { size: 0.8, weight: 700, solo: true }); });
+      D.stage(); D.key('slots'); const sx = (N - 1) * S * 0.9 - (R - 1) * S * 1.3; for (let k = 0; k < R; k++) { D.rect(sx + k * S * 2.6 - S * 0.9, S * 2, S * 1.8, S * 1.8, 4, { c: 'ink', lw: 1.6 }); D.text(String(N - k), sx + k * S * 2.6, S * 2.9, { size: 0.9, weight: 700, c: 'blue' }); if (k < R - 1) D.text('×', sx + k * S * 2.6 + S * 1.3, S * 2.9, { size: 0.9, c: 'grey' }); } D.key(null);
+      D.stage(); D.key('formula'); const cx = (N - 1) * S * 0.9;
+      D.foot(ord ? 'P(' + N + ',' + R + ') = ' + N + '!/(' + (N - R) + ')! = ' + P : 'C(' + N + ',' + R + ') = ' + N + '!/(' + R + '!·' + (N - R) + '!) = ' + C, { x: cx, size: 1, weight: 700, c: 'teal', gap: 0.8 });
+      if (!ord) D.foot('先排列 ' + P + ' 種，每組被重複算了 ' + R + '! = ' + f(R) + ' 次', { x: cx, size: 0.75, c: 'grey', gap: 0.3 }); D.key(null);
+      const tot = ord ? P : C; if (s.list && tot <= 20 && R > 0) { D.stage(); D.key('list'); const out = []; const rec = (pre, rest) => { if (pre.length === R) { out.push(pre); return; } rest.forEach((x, i) => rec(pre.concat(x), ord ? rest.filter((_, j) => j !== i) : rest.slice(i + 1))); }; rec([], it); const cols = Math.min(6, out.length), y0 = D.bounds()[3] + S * 0.7; out.forEach((o, i) => D.text(o.join(''), cx + (i % cols - (cols - 1) / 2) * S * 2.6, y0 + Math.floor(i / cols) * S * 1.1, { size: 0.8, ay: 0, c: 'ink' })); D.key(null); }
+    }
+  });
+})(Kinema);
+
+/* Kinema — 統計與圖表元件包：長條圖、圓餅圖、折線圖、直方圖、常態分配、散布圖＋迴歸、盒狀圖、骰子分配（統計量全部由程式算） */
+(function (K) {
+  'use strict';
+  const D_ = K.defDiagram, pk = K.pk, arr = pk.arr, num = pk.num, fmt = pk.fmt;
+  K.defPack('stats', { name: '統計與圖表', keys: ['統計', '圖表', '長條圖', '圓餅圖', '折線圖', '直方圖', '次數分配', '平均', '平均數', '中位數', '眾數', '四分位', '標準差', '變異數', '常態分配', '鐘形', 'z 分數', '信賴區間', '散布圖', '迴歸', '相關係數', '盒狀圖', '盒鬚圖', '骰子', '期望值', '百分比', '比例', '資料', '數據', '趨勢', '調查', 'statistics', 'chart', 'bar chart', 'pie chart', 'histogram', 'mean', 'median', 'standard deviation', 'normal distribution', 'regression', 'correlation', 'scatter', 'boxplot', 'data'],
+    tip: '資料比較用 barchart、占比用 piechart、隨時間變化用 linechart；統計量（平均、中位數、標準差、迴歸線、機率）都由程式算，只要給原始數字。' });
+
+  const mean = v => v.reduce((a, b) => a + b, 0) / v.length, sd = v => { const m = mean(v); return Math.sqrt(v.reduce((a, b) => a + (b - m) * (b - m), 0) / v.length); };
+  const quant = (v, q) => { const s = v.slice().sort((a, b) => a - b), p = (s.length - 1) * q, i = Math.floor(p); return s[i] + (s[Math.min(i + 1, s.length - 1)] - s[i]) * (p - i); };
+  Object.assign(pk, { mean, sd, quant });
+  /* 資料：{名稱: 值} 或 [['名稱', 值]] 或 [值] */
+  const pairs = d => Array.isArray(d) ? d.map((x, i) => Array.isArray(x) ? [String(x[0]), num(x[1], 0)] : (x && typeof x === 'object') ? [String(x.label || x.name || i + 1), num(x.value, 0)] : [String(i + 1), num(x, 0)]) : Object.keys(d || {}).map(k => [k, num(d[k], 0)]);
+
+  /* ---------- barchart ---------- */
+  D_('barchart', {
+    subject: 'stats', doc: '長條圖：一組或多組資料（分組並排），數值標在柱子上，座標刻度自動',
+    props: { data: "{蘋果:30, 香蕉:18} 或 [['一月',12],['二月',18]]", series: "多組時：{'2023':{北:3,南:5}, '2024':{北:4,南:6}}（取代 data）", unit: "單位（選用）'人'", horizontal: 'true＝橫的' },
+    keys: '類別名稱',
+    build(n, D, s) {
+      const S = D.S; let ser; if (s.series) ser = Object.keys(s.series).slice(0, 4).map(k => [k, pairs(s.series[k])]); else ser = [['', pairs(s.data || { A: 3, B: 5, C: 2 })]];
+      const cats = ser[0][1].map(p => p[0]).slice(0, 12), vals = ser.flatMap(x => x[1].map(p => p[1])), [lo, hi] = pk.range(vals.concat([0]), 0.12, true);
+      const hz = !!s.horizontal, gw = S * Math.min(3, 18 / cats.length), bw = gw * 0.72 / ser.length, W = cats.length * gw;
+      if (!hz) { const A = pk.axes(D, { x: [0, cats.length], y: [lo, hi], w: W, h: S * 9, nx: 0, yl: s.unit || '' });
+        cats.forEach((c, i) => { D.text(c, (i + 0.5) * gw, S * 0.35, { size: Math.min(0.75, gw / S * 0.36), ay: 0, maxW: gw * 1.05 }); });
+        D.stage(); ser.forEach(([nm, ps], j) => ps.slice(0, 12).forEach(([c, v], i) => { const x = i * gw + gw * 0.14 + j * bw, y = A.Y(v); D.key(c); D.rect(x, Math.min(y, A.Y(0)), bw * 0.92, Math.abs(A.Y(0) - y), 3, { c: pk.col(j), f: pk.col(j), fa: 0.45, lw: 1.4 }); D.text(fmt(v, 2), x + bw * 0.46, Math.min(y, A.Y(0)) - S * 0.15, { size: Math.min(0.66, bw / S * 0.5), ay: 1, c: 'ink' }); D.key(null); }));
+      } else { const H = cats.length * gw; const A = { X: v => (v - lo) / (hi - lo) * S * 14 };
+        D.line(0, 0, 0, H, { c: 'ink', lw: 1.6 }); cats.forEach((c, i) => D.text(c, -S * 0.3, (i + 0.5) * gw, { size: Math.min(0.75, gw / S * 0.4), ax: 1 }));
+        D.stage(); ser.forEach(([nm, ps], j) => ps.slice(0, 12).forEach(([c, v], i) => { const y = i * gw + gw * 0.14 + j * bw; D.key(c); D.rect(0, y, A.X(v) - A.X(0), bw * 0.92, 3, { c: pk.col(j), f: pk.col(j), fa: 0.45, lw: 1.4 }); D.text(fmt(v, 2) + (s.unit ? ' ' + s.unit : ''), A.X(v) + S * 0.2, y + bw * 0.46, { size: Math.min(0.66, bw / S * 0.55), ax: 0 }); D.key(null); })); }
+      if (ser.length > 1) { D.stage(); const bb = D.bounds(); let x = bb[0]; ser.forEach(([nm], j) => { D.rect(x, bb[3] + S * 0.5, S * 0.7, S * 0.7, 2, { c: pk.col(j), f: pk.col(j), fa: 0.45, lw: 1 }); const b = D.text(nm, x + S * 0.9, bb[3] + S * 0.85, { size: 0.75, ax: 0 }); x = b[2] + S * 0.8; }); }
+    }
+  });
+
+  /* ---------- piechart ---------- */
+  D_('piechart', {
+    subject: 'stats', doc: '圓餅圖：各部分的百分比由程式算好，標籤用引線排在兩側不重疊；donut:true 變甜甜圈',
+    props: { data: "{住宿:40, 飲食:25, 交通:15, 其他:20}", donut: 'true＝中空', center: '中間的字（donut 時）' },
+    keys: '類別名稱',
+    build(n, D, s) {
+      const S = D.S, P = pairs(s.data || { A: 1, B: 2, C: 3 }).slice(0, 10), tot = P.reduce((a, p) => a + Math.max(0, p[1]), 0) || 1, R = S * 5, r0 = s.donut ? R * 0.55 : 0; let a = -Math.PI / 2; const L = [];
+      P.forEach(([nm, v], i) => { const da = Math.max(0, v) / tot * 6.2832, c = pk.col(i), pts = []; for (let k = 0; k <= 24; k++) { const t = a + da * k / 24; pts.push([R * Math.cos(t), R * Math.sin(t)]); } for (let k = 24; k >= 0; k--) { const t = a + da * k / 24; pts.push([r0 * Math.cos(t), r0 * Math.sin(t)]); }
+        D.key(nm); D.poly(pts, true, { c: 'bg', lw: 2, f: c, fa: 0.6 }); D.key(null); const m = a + da / 2, pct = fmt(v / tot * 100, 1) + '%';
+        if (da > 0.45) D.text(pct, (R + r0) / 2 * Math.cos(m) * (r0 ? 1 : 1.25), (R + r0) / 2 * Math.sin(m) * (r0 ? 1 : 1.25), { size: 0.72, weight: 700, solo: true });
+        L.push({ text: nm + (da > 0.45 ? '' : ' ' + pct), x: R * Math.cos(m), y: R * Math.sin(m), c, side: Math.cos(m) < 0 ? 'L' : 'R', key: nm }); a += da; });
+      if (s.donut && s.center) D.text(String(s.center), 0, 0, { size: 1, weight: 700, maxW: r0 * 1.7 });
+      D.stage(); pk.leaderLabels(D, L, -R - S * 0.4, R + S * 0.4, { size: 0.82 });
+    }
+  });
+
+  /* ---------- linechart ---------- */
+  D_('linechart', {
+    subject: 'stats', doc: '折線圖：一條或多條隨時間變化的資料，最高點、最低點自動標出，線尾標名稱',
+    props: { x: "橫軸標籤 ['2019','2020','2021']", series: "{'台北':[1,3,2], '高雄':[2,2,4]}（或 data:[1,3,2] 只有一條）", unit: '單位', marks: 'true＝標最高最低' },
+    keys: '線的名稱',
+    build(n, D, s) {
+      const S = D.S, ser = s.series ? Object.keys(s.series).slice(0, 5).map(k => [k, arr(s.series[k]).map(v => num(v, 0))]) : [['', arr(s.data || [3, 5, 4, 7, 6]).map(v => num(v, 0))]];
+      const N = Math.max(...ser.map(x => x[1].length)), xs = arr(s.x).length ? arr(s.x).map(String) : Array.from({ length: N }, (_, i) => String(i + 1)), vals = ser.flatMap(x => x[1]);
+      const [lo, hi] = pk.range(vals, 0.15), every = Math.ceil(N / 10);
+      const A = pk.axes(D, { x: [0, Math.max(1, N - 1)], y: [lo, hi], w: S * 16, h: S * 9, xt: xs.map((t, i) => [i, i % every ? '' : t]), yl: s.unit || '', grid: true });
+      D.stage(); const ends = [];
+      ser.forEach(([nm, v], j) => { const c = pk.col(j); D.key(nm || 'line'); D.poly(v.map((y, i) => [A.X(i), A.Y(y)]), false, { c, lw: 2.6 }); v.forEach((y, i) => D.dot(A.X(i), A.Y(y), S * 0.13, c)); D.key(null); if (nm) ends.push({ text: nm, x: A.X(v.length - 1), y: A.Y(v[v.length - 1]), c, side: 'R' }); });
+      D.stage(); if (s.marks !== false && ser.length === 1) { const v = ser[0][1], iM = v.indexOf(Math.max(...v)), im = v.indexOf(Math.min(...v)); D.label('最高 ' + fmt(v[iM], 2), A.X(iM), A.Y(v[iM]), { size: 0.72, c: 'red', dirs: [[0, -1], [1, -1], [-1, -1]] }); D.label('最低 ' + fmt(v[im], 2), A.X(im), A.Y(v[im]), { size: 0.72, c: 'blue', dirs: [[0, 1], [1, 1], [-1, 1]] }); }
+      if (ends.length) pk.leaderLabels(D, ends, -1e4, A.w + S * 0.2, { size: 0.8 });
+    }
+  });
+
+  /* ---------- histogram ---------- */
+  D_('histogram', {
+    subject: 'stats', doc: '直方圖：給原始資料（程式自動分組）或分好的次數；平均數、中位數、標準差由程式算並畫出位置',
+    props: { data: '原始資料 [62,75,81,…]', bins: '組數（選用）或組界 [50,60,70,80,90,100]', counts: '已分好的次數 [2,5,9,4]（搭配 bins 組界）', stats: 'false＝不標平均與中位數', unit: "單位 '分'" },
+    keys: "'mean'、'median'",
+    build(n, D, s) {
+      const S = D.S, data = arr(s.data).map(v => num(v, NaN)).filter(isFinite); let edges, counts;
+      if (arr(s.counts).length && Array.isArray(s.bins)) { edges = s.bins.map(v => num(v, 0)); counts = arr(s.counts).map(v => num(v, 0)); }
+      else { const v = data.length ? data : [1, 2, 2, 3, 3, 3, 4, 4, 5]; const k = Array.isArray(s.bins) ? null : Math.max(3, Math.min(12, num(s.bins, Math.ceil(Math.log2(v.length) + 1)))); if (Array.isArray(s.bins)) edges = s.bins.map(x => num(x, 0)); else { const t = pk.ticks(Math.min(...v), Math.max(...v), k); const st = t[1] - t[0]; edges = [t[0] > Math.min(...v) ? t[0] - st : t[0]]; while (edges[edges.length - 1] <= Math.max(...v)) edges.push(+(edges[edges.length - 1] + st).toFixed(10)); }
+        counts = edges.slice(0, -1).map((e, i) => v.filter(x => x >= e && (i === edges.length - 2 ? x <= edges[i + 1] : x < edges[i + 1])).length); }
+      const A = pk.axes(D, { x: [edges[0], edges[edges.length - 1]], y: [0, Math.max(...counts) * 1.15 || 1], w: S * 16, h: S * 8.5, xt: edges.map(e => [e, fmt(e, 2)]), yl: '次數', xl: s.unit || '' });
+      D.stage(); counts.forEach((c, i) => { D.rect(A.X(edges[i]), A.Y(c), A.X(edges[i + 1]) - A.X(edges[i]), A.Y(0) - A.Y(c), 0, { c: 'blue', f: 'blue', fa: 0.35, lw: 1.4 }); if (c) D.text(String(c), (A.X(edges[i]) + A.X(edges[i + 1])) / 2, A.Y(c) - S * 0.15, { size: 0.68, ay: 1, bg: true }); });
+      if (s.stats !== false && data.length) { D.stage(); const m = mean(data), md = quant(data, 0.5), sg = sd(data);
+        D.key('mean'); D.line(A.X(m), 0, A.X(m), -A.h - S * 0.3, { c: 'red', lw: 2, dash: [6, 4] }); D.key(null); D.key('median'); D.line(A.X(md), 0, A.X(md), -A.h - S * 0.3, { c: 'green', lw: 2, dash: [2, 4] }); D.key(null);
+        D.foot('平均 ' + fmt(m, 2) + '（紅）　中位數 ' + fmt(md, 2) + '（綠）　標準差 ' + fmt(sg, 2) + '　n = ' + data.length, { size: 0.78, c: 'ink', gap: 0.7 }); }
+    }
+  });
+
+  /* ---------- normal ---------- */
+  D_('normal', {
+    subject: 'stats', doc: '常態分配：平均 μ、標準差 σ，塗出某個範圍並由程式算出機率（面積）；可標 68-95-99.7 規則',
+    props: { mean: 'μ（預設 0）', sd: 'σ（預設 1）', from: '塗色範圍起點（可省略＝負無限）', to: '終點（可省略＝正無限）', rule: 'true＝標 68-95-99.7', compare: "再畫一條 {mean, sd}（選用）" },
+    keys: "'area'、'curve'",
+    build(n, D, s) {
+      const S = D.S, mu = num(s.mean, 0), sg = Math.max(1e-6, num(s.sd, 1)), f = x => Math.exp(-0.5 * ((x - mu) / sg) ** 2) / (sg * Math.sqrt(2 * Math.PI));
+      const cmpPk = s.compare ? 1 / (Math.max(1e-6, num(s.compare.sd, sg)) * Math.sqrt(2 * Math.PI)) : 0; const A = pk.axes(D, { x: [mu - 4 * sg, mu + 4 * sg], y: [0, Math.max(f(mu), cmpPk) * 1.18], w: S * 17, h: S * 8, noY: true, xt: [-3, -2, -1, 0, 1, 2, 3].map(k => [mu + k * sg, k ? (Math.abs(mu) < 1e-9 && sg === 1 ? String(k) : fmt(mu + k * sg, 2)) : (Math.abs(mu) < 1e-9 && sg === 1 ? '0' : 'μ=' + fmt(mu, 2))]) });
+      if (s.compare) { const m2 = num(s.compare.mean, mu), s2 = Math.max(1e-6, num(s.compare.sd, sg)); pk.plot(D, A, x => Math.exp(-0.5 * ((x - m2) / s2) ** 2) / (s2 * Math.sqrt(2 * Math.PI)), { c: 'gold', lw: 2, dash: [6, 4] }); }
+      D.stage(); const hasR = s.from != null || s.to != null;
+      if (hasR) { const a = s.from == null ? mu - 4 * sg : num(s.from, mu), b = s.to == null ? mu + 4 * sg : num(s.to, mu), P = pk.Phi((b - mu) / sg) - pk.Phi((a - mu) / sg); D.key('area'); pk.area(D, A, f, a, b, { f: 'blue', fa: 0.35 }); D.key(null);
+        D.stage(); [a, b].forEach(v => { if (v > mu - 3.9 * sg && v < mu + 3.9 * sg) D.line(A.X(v), 0, A.X(v), A.Y(f(v)), { c: 'blue', lw: 1.6 }); });
+        { const xm = (Math.max(a, mu - 3 * sg) + Math.min(b, mu + 3 * sg)) / 2, hgt = A.Y(0) - A.Y(f(xm)), str = 'P = ' + fmt(P * 100, 2) + '%'; if (hgt > S * 3) D.text(str, A.X(xm), A.Y(f(xm) * 0.4), { size: 0.85, weight: 700, c: 'ink', bg: true }); else D.label(str, A.X(xm), A.Y(f(xm)), { size: 0.85, weight: 700, c: 'ink', dirs: [[0, -1], [1, -1], [-1, -1]], r: S * 0.8 }); }
+        const za = s.from == null ? '−∞' : fmt((a - mu) / sg, 2), zb = s.to == null ? '∞' : fmt((b - mu) / sg, 2); D.foot('z 從 ' + za + ' 到 ' + zb + '，面積 = ' + fmt(P, 4), { size: 0.78, c: 'grey', gap: 0.9 }); }
+      D.key('curve'); pk.plot(D, A, f, { c: 'blue', lw: 3 }); D.key(null);
+      if (s.rule) { D.stage(); [[1, '68%'], [2, '95%'], [3, '99.7%']].forEach(([k, t], i) => { const y = -A.h - S * (0.4 + i * 1.0); D.line(A.X(mu - k * sg), y, A.X(mu + k * sg), y, { c: pk.col(i + 2), lw: 1.6 }); [mu - k * sg, mu + k * sg].forEach(x => D.line(A.X(x), y - S * 0.2, A.X(x), y + S * 0.2, { c: pk.col(i + 2), lw: 1.6 })); D.text(t, A.X(mu), y - S * 0.1, { size: 0.7, ay: 1, c: pk.col(i + 2), bg: true }); }); }
+    }
+  });
+
+  /* ---------- scatter ---------- */
+  D_('scatter', {
+    subject: 'stats', doc: '散布圖：點、最小平方迴歸線、相關係數 r 與方程式由程式算出；residuals:true 畫殘差',
+    props: { points: '[[1,2],[2,3.1],[3,4.5],…]', fit: "'linear' 迴歸線（預設）｜false", xl: '橫軸名稱', yl: '縱軸名稱', residuals: 'true＝畫殘差' },
+    keys: "'fit'、'points'",
+    build(n, D, s) {
+      const S = D.S, P = arr(s.points).map(p => [num(p[0], 0), num(p[1], 0)]).slice(0, 80); if (P.length < 2) P.push([1, 1], [2, 2], [3, 2.5], [4, 4]);
+      const xs = P.map(p => p[0]), ys = P.map(p => p[1]), mx = mean(xs), my = mean(ys), sxx = xs.reduce((a, x) => a + (x - mx) ** 2, 0), sxy = P.reduce((a, p) => a + (p[0] - mx) * (p[1] - my), 0), syy = ys.reduce((a, y) => a + (y - my) ** 2, 0), b = sxy / (sxx || 1), a0 = my - b * mx, r = sxy / Math.sqrt((sxx * syy) || 1);
+      const A = pk.axes(D, { x: pk.range(xs, 0.1), y: pk.range(ys, 0.15), w: S * 15, h: S * 9.5, xl: s.xl || 'x', yl: s.yl || 'y', grid: true });
+      D.stage(); D.key('points'); P.forEach(p => D.dot(A.X(p[0]), A.Y(p[1]), S * 0.17, 'blue')); D.key(null);
+      if (s.fit !== false) { D.stage(); if (s.residuals) P.forEach(p => D.line(A.X(p[0]), A.Y(p[1]), A.X(p[0]), A.Y(a0 + b * p[0]), { c: 'red', lw: 1.2, dash: [3, 3] })); D.key('fit'); pk.plot(D, A, x => a0 + b * x, { c: 'red', lw: 2.4 }, null, null, 2); D.key(null);
+        D.foot('ŷ = ' + fmt(a0, 3) + (b >= 0 ? ' + ' : ' − ') + fmt(Math.abs(b), 3) + 'x　　r = ' + fmt(r, 3) + '（' + (Math.abs(r) > 0.7 ? '強' : Math.abs(r) > 0.3 ? '中度' : '弱') + (r >= 0 ? '正' : '負') + '相關）', { size: 0.85, c: 'red', gap: 0.9 }); }
+    }
+  });
+
+  /* ---------- boxplot ---------- */
+  D_('boxplot', {
+    subject: 'stats', doc: '盒狀圖：最小、Q1、中位數、Q3、最大與離群值由程式從原始資料算出；可放多組比較',
+    props: { data: '[12,15,18,…] 或 {甲班:[…], 乙班:[…]}', unit: '單位' },
+    keys: '組名',
+    build(n, D, s) {
+      const S = D.S, G = Array.isArray(s.data) ? [['', s.data]] : Object.keys(s.data || { A: [1, 2, 3, 4, 5, 6, 9] }).slice(0, 5).map(k => [k, s.data[k]]);
+      const groups = G.map(([k, v]) => [k, arr(v).map(x => num(x, NaN)).filter(isFinite)]), all = groups.flatMap(g => g[1]); if (!all.length) return;
+      const A = pk.axes(D, { x: pk.range(all, 0.08), y: [0, groups.length], w: S * 16, h: groups.length * S * 2.6, noY: true, xl: s.unit || '' });
+      groups.forEach(([k, v], i) => { const y = A.Y(i + 0.5), q1 = quant(v, 0.25), q2 = quant(v, 0.5), q3 = quant(v, 0.75), iqr = q3 - q1, lo = Math.min(...v.filter(x => x >= q1 - 1.5 * iqr)), hi = Math.max(...v.filter(x => x <= q3 + 1.5 * iqr)), c = pk.col(i), h = S * 0.8;
+        D.stage(); D.key(k || 'box'); D.line(A.X(lo), y, A.X(q1), y, { c, lw: 1.6 }); D.line(A.X(q3), y, A.X(hi), y, { c, lw: 1.6 }); [lo, hi].forEach(x => D.line(A.X(x), y - h * 0.5, A.X(x), y + h * 0.5, { c, lw: 1.6 })); D.rect(A.X(q1), y - h, A.X(q3) - A.X(q1), h * 2, 2, { c, f: c, fa: 0.25, lw: 2 }); D.line(A.X(q2), y - h, A.X(q2), y + h, { c, lw: 3 });
+        v.filter(x => x < lo || x > hi).forEach(x => D.circle(A.X(x), y, S * 0.16, { c: 'red', lw: 1.6 })); D.key(null);
+        if (k) D.text(k, -S * 0.3, y, { size: 0.82, ax: 1, weight: 700, c });
+        if (groups.length === 1) { [[lo, '最小'], [q1, 'Q1'], [q2, '中位數'], [q3, 'Q3'], [hi, '最大']].forEach(([x, t], j) => D.text(t + ' ' + fmt(x, 2), A.X(x), y - h - S * (0.3 + (j % 2) * 0.9), { size: 0.66, ay: 1, c: 'grey' })); }
+        else D.text('中位數 ' + fmt(q2, 2), A.X(hi) + S * 0.4, y, { size: 0.66, ax: 0, c: 'grey' }); });
+    }
+  });
+
+  /* ---------- dice ---------- */
+  D_('dice', {
+    subject: 'stats', doc: '骰子點數和的機率分配：n 顆骰子，每種點數和的機率與期望值由程式算（大數法則、中央極限的直觀）',
+    props: { n: '骰子數（1–5，預設 2）', faces: '面數（預設 6）', hl: '要強調的點數和（例 7）' },
+    keys: '點數和（例 "7"）',
+    build(n, D, s) {
+      const S = D.S, N = Math.max(1, Math.min(5, num(s.n, 2))), F = Math.max(2, Math.min(20, num(s.faces, 6))); let dist = [1]; for (let k = 0; k < N; k++) { const nd = Array(dist.length + F - 1).fill(0); dist.forEach((p, i) => { for (let f = 0; f < F; f++) nd[i + f] += p / F; }); dist = nd; }
+      const sums = dist.map((p, i) => i + N), mx = Math.max(...dist), A = pk.axes(D, { x: [N - 0.5, N * F + 0.5], y: [0, mx * 1.2], w: S * 17, h: S * 8, xt: sums.filter((_, i) => i % Math.ceil(sums.length / 14) === 0).map(v => [v, String(v)]), yt: pk.ticks(0, mx * 1.2, 4).map(v => [v, fmt(v * 100, 1) + '%']), xl: '點數和' });
+      D.stage(); const bw = A.X(1) - A.X(0); dist.forEach((p, i) => { const on = s.hl != null && +s.hl === sums[i]; D.key(String(sums[i])); D.rect(A.X(sums[i]) - bw * 0.42, A.Y(p), bw * 0.84, A.Y(0) - A.Y(p), 2, { c: on ? 'red' : 'teal', f: on ? 'red' : 'teal', fa: 0.4, lw: 1.2 }); D.key(null); });
+      D.stage(); const E = N * (F + 1) / 2; D.line(A.X(E), 0, A.X(E), -A.h - S * 0.2, { c: 'red', lw: 1.6, dash: [6, 4] });
+      D.foot(N + ' 顆 ' + F + ' 面骰，期望值 E = ' + fmt(E, 2) + (s.hl != null && sums.includes(+s.hl) ? '，P(和 = ' + s.hl + ') = ' + Math.round(dist[+s.hl - N] * Math.pow(F, N)) + '/' + Math.pow(F, N) + ' = ' + fmt(dist[+s.hl - N] * 100, 2) + '%' : ''), { size: 0.82, c: 'ink', gap: 0.9 });
+    }
   });
 })(Kinema);

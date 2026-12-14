@@ -85,6 +85,8 @@
       this.text(str, c[0], c[1], Object.assign({}, o, { ax: c[2] == null ? 0.5 : c[2], ay: c[3] == null ? 0.5 : c[3], bg: o.bg || (K._placeCost > 0 && K._placeCost < 25) }));
       return c;
     }
+    /* 在目前整張圖的正下方置中寫一行字（說明、公式、結果），自動接在最下面不重疊 */
+    foot(str, o) { o = o || {}; const bb = this.bounds(); return this.text(str, o.x != null ? o.x : (bb[0] + bb[2]) / 2, bb[3] + this.S * (o.gap == null ? 0.45 : o.gap), Object.assign({ ay: 0 }, o)); }
     measure(str, o) { o = o || {}; const tb = this.R.text(String(str == null ? '' : str), { size: this.S * (o.size || 1), weight: o.weight, maxW: o.maxW }); return [tb.w, tb.h]; }
     bounds() {
       let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
