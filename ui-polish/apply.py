@@ -89,7 +89,7 @@ if UNI not in s:
   if m:
     s=s[:m.start()]+r"""function renderThemes(){
   const p=$('themes');p.innerHTML='';const isNt=id=>/^nt/.test(id);const open=!!renderThemes.old||!isNt(theme);
-  const item=([id,n,c])=>{const b=document.createElement('button');b.setAttribute('role','menuitem');if(id===theme)b.className='on';b.innerHTML='<span class="sw"></span><span></span>';b.firstChild.style.background=c;b.lastChild.textContent=n;b.onclick=()=>{p.classList.remove('show');pickTheme(id);};p.append(b);};
+  const item=([id,n,c])=>{const b=document.createElement('button');b.setAttribute('role','menuitem');if(id===theme)b.className='on';b.innerHTML='<span class="sw"></span><span></span>';b.firstChild.style.background=c;b.lastChild.textContent=n;b.onclick=()=>pickTheme(id);p.append(b);};
   THEMES.filter(t=>isNt(t[0])).forEach(item);
   const sep=document.createElement('div');sep.className='ntSep';p.append(sep);
   const o=document.createElement('button');o.type='button';o.className='ntOld'+(open?' open':'');o.setAttribute('aria-expanded',open?'true':'false');o.innerHTML='<span>舊版風格</span><i>›</i>';o.onclick=e=>{e.stopPropagation();renderThemes.old=!open;renderThemes();};p.append(o);

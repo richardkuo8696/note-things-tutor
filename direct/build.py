@@ -111,6 +111,10 @@ def main():
     s = sub1(s, "claude_draw:'把「要給學生看的任何畫面」交給 Claude：",
              "claude_draw:'把「你自己的畫板工具畫不出來的複雜畫面」交給 Claude（常見的圖你自己直接畫，比較快）：", 'claude_draw 說明')
 
+    # 主題選單：點深色／淺色後立刻收起（換主題的轉場動畫讓「點外面才關」失效）；他測過再搬回主線
+    s = sub1(s, "b.onclick=()=>pickTheme(id);p.append(b);",
+             "b.onclick=()=>{p.classList.remove('show');pickTheme(id);};p.append(b);", '主題選單項目')
+
     # 3. 標示測試版
     s = sub1(s, '<title>Note Things</title>', '<title>Note Things・測試版（老師直接畫）</title>', 'title')
     s, n = re.subn(r'(<small id="buildV"[^>]*>)版本 ', r'\1測試版・老師直接畫・版本 ', s, count=1)
