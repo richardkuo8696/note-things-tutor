@@ -124,6 +124,20 @@
   };
 
   /* ---------------- 示意圖演員 ---------------- */
+  /* 模型常在步驟裡用 set 改示意圖的「設定」（例如 {set:'sd', shift:{supply:2}}），但設定是畫圖時才用的：
+     先把這些 set 收成「版本」放回演員（__vars），步驟裡換成 {set:id, ver:k}，畫圖器每個版本各畫一張，到那一步再切過去 */
+  K.hoistSets = function (spec) {
+    if (!spec || !Array.isArray(spec.actors) || !Array.isArray(spec.steps)) return spec;
+    const by = {}; spec.actors.forEach(a => { const d = a && K.actors[a.type]; if (d && d.isDiagram) by[a.id] = { a, d }; });
+    if (!Object.keys(by).length) return spec;
+    const keep = { set: 1, dur: 1, ease: 1, delay: 1, step: 1, hl: 1, time: 1, ver: 1, speed: 1, color: 1, x: 1, y: 1, ro: 1, s: 1, op: 1, rot: 1 };
+    const walk = acts => (acts || []).forEach(x => { if (!x || typeof x !== 'object') return; if (Array.isArray(x.do)) walk(x.do); const e = by[x.set]; if (!e) return;
+      const live = e.d.state ? Object.keys(e.d.state({ spec: e.a, scene: {} }) || {}) : [];
+      const mv = Object.keys(x).filter(k => !keep[k] && !live.includes(k) && e.d.props && k in e.d.props); if (!mv.length) return;
+      const v = {}; mv.forEach(k => { v[k] = x[k]; delete x[k]; }); e.a.__vars = (e.a.__vars || []).concat([v]); x.ver = e.a.__vars.length; });
+    spec.steps.forEach(st => st && walk(st.do));
+    return spec;
+  };
   K.defDiagram = function (type, def) {
     const st0 = def.state;
     const props = Object.assign({}, def.props || {});
@@ -132,12 +146,14 @@
     if (def.live) props.speed = props.speed || '動畫速度倍率（預設 1）';
     K.defActor(type, Object.assign({}, def, {
       space: 'flow', props,
-      state(n) { const s = n.spec, o = { step: s.step == null ? 99 : +s.step, hl: s.hl == null ? null : String(s.hl), time: 0 }; return Object.assign(o, st0 ? st0(n) : {}); },
-      discrete: ['hl'].concat(def.discrete || []),
+      state(n) { const s = n.spec, o = { step: s.step == null ? 99 : +s.step, hl: s.hl == null ? null : String(s.hl), time: 0, ver: 0 }; return Object.assign(o, st0 ? st0(n) : {}); },
+      discrete: ['hl', 'ver'].concat(def.discrete || []),
+      isDiagram: true,
       init(n, R) {
-        const D = new Dia(R); D.n = n; n.D = D;
-        try { def.build(n, D, n.spec, R); } catch (e) { n.scene.warn(type + '「' + n.id + '」畫不出來：' + (e && e.message || e)); D.L.length = 0; D.text('（' + type + '）', 0, 0); }
-        const b = D.bounds(), pad = R.S * 0.25; n.ox = b[0] - pad; n.oy = b[1] - pad; n.w = b[2] - b[0] + pad * 2; n.h = b[3] - b[1] + pad * 2;
+        /* 每個版本（K.hoistSets 把步驟裡改設定的 set 變成版本）各畫一張，外框取聯集，切換版本時位置不跳 */
+        const mk = sp => { const D = new Dia(R); D.n = n; n.D = D; try { def.build(n, D, sp, R); } catch (e) { n.scene.warn(type + '「' + n.id + '」畫不出來：' + (e && e.message || e)); D.L.length = 0; D.text('（' + type + '）', 0, 0); } return D; };
+        let sp = n.spec; n.Ds = [mk(sp)]; (n.spec.__vars || []).forEach(v => { sp = Object.assign({}, sp, v); n.Ds.push(mk(sp)); });
+        const D = n.D = n.Ds[0], bs = n.Ds.map(d => d.bounds()), b = [Math.min(...bs.map(x => x[0])), Math.min(...bs.map(x => x[1])), Math.max(...bs.map(x => x[2])), Math.max(...bs.map(x => x[3]))], pad = R.S * 0.25; n.ox = b[0] - pad; n.oy = b[1] - pad; n.w = b[2] - b[0] + pad * 2; n.h = b[3] - b[1] + pad * 2;
         n.G = Math.max(0, ...D.L.map(p => p.g));
         if (def.after) def.after(n, D, R);
       },
@@ -151,6 +167,7 @@
         return [x0 - n.ox, y0 - n.oy, x1 - n.ox, y1 - n.oy];
       },
       draw(n, pen) {
+        if (n.Ds && n.Ds.length > 1) n.D = n.Ds[Math.max(0, Math.min(n.Ds.length - 1, Math.round(+n.st.ver || 0)))];
         const ctx = pen.ctx, a0 = ctx.globalAlpha, GG = n.G + 1, step = n.st.step, hl = n.st.hl;
         ctx.save(); ctx.translate(-n.ox, -n.oy);
         for (const p of n.D.L) {

@@ -818,6 +818,7 @@
       if (w0.yscale) this.ys = +w0.yscale; else if (ax && ax.x && ax.y) { const rx = ax.x[1] - ax.x[0], ry = ax.y[1] - ax.y[0], asp = ry / rx; if (rx > 0 && ry > 0 && (asp < 0.4 || asp > 0.9)) this.ys = 0.62 * rx / ry; }
       /* 系統節點：鏡頭、標題、字幕 */
       this.camNode = { id: '@cam', sys: true, base: { m: 0, ra: null, rb: null }, st: {}, logic: { m: 0, ra: null, rb: null }, tracks: {}, spans: [], activeAt: Node.prototype.activeAt };
+      try { if (K.hoistSets) K.hoistSets(spec); } catch (e) { }
       (spec.actors || []).forEach(a => this.addNode(a));
       if (spec.title) { const n = this.addNode({ id: '@title', type: 'text', text: String(spec.title), size: 1.3, weight: 700, in: 'title' }); n.sys = true; }
       this.caps = [];
@@ -3369,7 +3370,7 @@
       const t = a.type || 'text', d = K.actors[t];
       if (!d) { const s = near(String(t), types); errors.push('actors[' + i + ']：沒有「' + t + '」這種演員' + (s ? '，是不是 ' + s + '？' : '')); return; }
       if (a.id != null) { if (ids.has(a.id)) errors.push('演員 id 重複：' + a.id); ids.add(a.id); }
-      Object.keys(a).forEach(k => { if (!(k in COMMON) && !(d.props && k in d.props)) { const s = near(k, Object.keys(d.props || {}).concat(Object.keys(COMMON))); warnings.push('演員「' + (a.id || t) + '」（' + t + '）沒有屬性 ' + k + (s ? '，是不是 ' + s + '？' : '') + '（會被忽略）'); } });
+      Object.keys(a).forEach(k => { if (k !== '__vars' && !(k in COMMON) && !(d.props && k in d.props)) { const s = near(k, Object.keys(d.props || {}).concat(Object.keys(COMMON))); warnings.push('演員「' + (a.id || t) + '」（' + t + '）沒有屬性 ' + k + (s ? '，是不是 ' + s + '？' : '') + '（會被忽略）'); } });
       if (a.color && !/^#|^rgb/.test(a.color) && !K.colorNames.includes(String(a.color).toLowerCase()) && !['accent', 'accent2', 'white', 'black', 'muted', 'gray', 'orange', 'pink', 'cyan'].includes(String(a.color).toLowerCase())) warnings.push('演員「' + (a.id || t) + '」的顏色「' + a.color + '」不是主題色名（會用墨色）');
     });
     (spec.steps || []).forEach((s, si) => {
@@ -3631,6 +3632,20 @@
   };
 
   /* ---------------- 示意圖演員 ---------------- */
+  /* 模型常在步驟裡用 set 改示意圖的「設定」（例如 {set:'sd', shift:{supply:2}}），但設定是畫圖時才用的：
+     先把這些 set 收成「版本」放回演員（__vars），步驟裡換成 {set:id, ver:k}，畫圖器每個版本各畫一張，到那一步再切過去 */
+  K.hoistSets = function (spec) {
+    if (!spec || !Array.isArray(spec.actors) || !Array.isArray(spec.steps)) return spec;
+    const by = {}; spec.actors.forEach(a => { const d = a && K.actors[a.type]; if (d && d.isDiagram) by[a.id] = { a, d }; });
+    if (!Object.keys(by).length) return spec;
+    const keep = { set: 1, dur: 1, ease: 1, delay: 1, step: 1, hl: 1, time: 1, ver: 1, speed: 1, color: 1, x: 1, y: 1, ro: 1, s: 1, op: 1, rot: 1 };
+    const walk = acts => (acts || []).forEach(x => { if (!x || typeof x !== 'object') return; if (Array.isArray(x.do)) walk(x.do); const e = by[x.set]; if (!e) return;
+      const live = e.d.state ? Object.keys(e.d.state({ spec: e.a, scene: {} }) || {}) : [];
+      const mv = Object.keys(x).filter(k => !keep[k] && !live.includes(k) && e.d.props && k in e.d.props); if (!mv.length) return;
+      const v = {}; mv.forEach(k => { v[k] = x[k]; delete x[k]; }); e.a.__vars = (e.a.__vars || []).concat([v]); x.ver = e.a.__vars.length; });
+    spec.steps.forEach(st => st && walk(st.do));
+    return spec;
+  };
   K.defDiagram = function (type, def) {
     const st0 = def.state;
     const props = Object.assign({}, def.props || {});
@@ -3639,12 +3654,14 @@
     if (def.live) props.speed = props.speed || '動畫速度倍率（預設 1）';
     K.defActor(type, Object.assign({}, def, {
       space: 'flow', props,
-      state(n) { const s = n.spec, o = { step: s.step == null ? 99 : +s.step, hl: s.hl == null ? null : String(s.hl), time: 0 }; return Object.assign(o, st0 ? st0(n) : {}); },
-      discrete: ['hl'].concat(def.discrete || []),
+      state(n) { const s = n.spec, o = { step: s.step == null ? 99 : +s.step, hl: s.hl == null ? null : String(s.hl), time: 0, ver: 0 }; return Object.assign(o, st0 ? st0(n) : {}); },
+      discrete: ['hl', 'ver'].concat(def.discrete || []),
+      isDiagram: true,
       init(n, R) {
-        const D = new Dia(R); D.n = n; n.D = D;
-        try { def.build(n, D, n.spec, R); } catch (e) { n.scene.warn(type + '「' + n.id + '」畫不出來：' + (e && e.message || e)); D.L.length = 0; D.text('（' + type + '）', 0, 0); }
-        const b = D.bounds(), pad = R.S * 0.25; n.ox = b[0] - pad; n.oy = b[1] - pad; n.w = b[2] - b[0] + pad * 2; n.h = b[3] - b[1] + pad * 2;
+        /* 每個版本（K.hoistSets 把步驟裡改設定的 set 變成版本）各畫一張，外框取聯集，切換版本時位置不跳 */
+        const mk = sp => { const D = new Dia(R); D.n = n; n.D = D; try { def.build(n, D, sp, R); } catch (e) { n.scene.warn(type + '「' + n.id + '」畫不出來：' + (e && e.message || e)); D.L.length = 0; D.text('（' + type + '）', 0, 0); } return D; };
+        let sp = n.spec; n.Ds = [mk(sp)]; (n.spec.__vars || []).forEach(v => { sp = Object.assign({}, sp, v); n.Ds.push(mk(sp)); });
+        const D = n.D = n.Ds[0], bs = n.Ds.map(d => d.bounds()), b = [Math.min(...bs.map(x => x[0])), Math.min(...bs.map(x => x[1])), Math.max(...bs.map(x => x[2])), Math.max(...bs.map(x => x[3]))], pad = R.S * 0.25; n.ox = b[0] - pad; n.oy = b[1] - pad; n.w = b[2] - b[0] + pad * 2; n.h = b[3] - b[1] + pad * 2;
         n.G = Math.max(0, ...D.L.map(p => p.g));
         if (def.after) def.after(n, D, R);
       },
@@ -3658,6 +3675,7 @@
         return [x0 - n.ox, y0 - n.oy, x1 - n.ox, y1 - n.oy];
       },
       draw(n, pen) {
+        if (n.Ds && n.Ds.length > 1) n.D = n.Ds[Math.max(0, Math.min(n.Ds.length - 1, Math.round(+n.st.ver || 0)))];
         const ctx = pen.ctx, a0 = ctx.globalAlpha, GG = n.G + 1, step = n.st.step, hl = n.st.hl;
         ctx.save(); ctx.translate(-n.ox, -n.oy);
         for (const p of n.D.L) {
@@ -4495,7 +4513,7 @@
       const add = (V1, V2, f, kind) => { const pts = []; for (let i = 0; i <= 40; i++) { const V = V1 + (V2 - V1) * i / 40; pts.push([V, f(V)]); } segs.push({ pts, kind }); };
       const addV = (V, P1, P2, kind) => segs.push({ pts: [[V, P1], [V, P2]], kind });
       let st = [];
-      if (p === 'carnot') { const g = 5 / 3, adi = (V1, C) => V => C / Math.pow(V, g), Th = 4, Tc = 2.4, V1 = 1, V2 = 2, V3 = V2 * Math.pow(Th / Tc, 1 / (g - 1)), V4 = V1 * Math.pow(Th / Tc, 1 / (g - 1)); add(V1, V2, iso(0, 0, Th), '等溫膨脹（吸熱）'); add(V2, V3, adi(V2, Th * Math.pow(V2, g - 1)), '絕熱膨脹'); add(V3, V4, iso(0, 0, Tc), '等溫壓縮（放熱）'); add(V4, V1, adi(V4, Tc * Math.pow(V4, g - 1)), '絕熱壓縮'); st = [V1, V2, V3, V4]; }
+      if (p === 'carnot') { const g = 1.8, adi = (V1, C) => V => C / Math.pow(V, g), Th = 4, Tc = 2.2, V1 = 1, V2 = 3.2, V3 = V2 * Math.pow(Th / Tc, 1 / (g - 1)), V4 = V1 * Math.pow(Th / Tc, 1 / (g - 1)); add(V1, V2, iso(0, 0, Th), '等溫膨脹（吸熱）'); add(V2, V3, adi(V2, Th * Math.pow(V2, g - 1)), '絕熱膨脹'); add(V3, V4, iso(0, 0, Tc), '等溫壓縮（放熱）'); add(V4, V1, adi(V4, Tc * Math.pow(V4, g - 1)), '絕熱壓縮'); st = [V1, V2, V3, V4]; }
       else if (p === 'otto') { const V1 = 1, V2 = 4, P1 = 4.5; const C1 = P1 * Math.pow(V1, g), P2 = C1 / Math.pow(V2, g), P3 = P2 * 0.45, C2 = P3 * Math.pow(V2, g), P4 = C2 / Math.pow(V1, g); addV(V1, P4, P1, '等容加熱（吸熱）'); add(V1, V2, V => C1 / Math.pow(V, g), '絕熱膨脹（作功）'); addV(V2, P2, P3, '等容放熱'); add(V2, V1, V => C2 / Math.pow(V, g), '絕熱壓縮'); }
       else if (p === 'diesel') { const V1 = 1, V2 = 1.8, V3 = 4, P = 4.5, C1 = P * Math.pow(V2, g), P3 = C1 / Math.pow(V3, g), P4 = P3 * 0.4, C2 = P4 * Math.pow(V3, g); add(V1, V2, () => P, '等壓加熱（吸熱）'); add(V2, V3, V => C1 / Math.pow(V, g), '絕熱膨脹'); addV(V3, P3, P4, '等容放熱'); add(V3, V1, V => C2 / Math.pow(V, g), '絕熱壓縮'); }
       else if (p === 'stirling') { const V1 = 1, V2 = 3, Th = 4, Tc = 2; add(V1, V2, V => Th / V, '等溫膨脹（吸熱）'); addV(V2, Th / V2, Tc / V2, '等容放熱'); add(V2, V1, V => Tc / V, '等溫壓縮（放熱）'); addV(V1, Tc / V1, Th / V1, '等容吸熱'); }
