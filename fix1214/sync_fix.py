@@ -1,6 +1,6 @@
 # 文不對圖（他 12/14 13:16「刪除舊機制，我希望系統簡單，讓講到哪裡就出現甚麼」「要及時有畫面」）
 # 1. 刪掉自動補卡片（Auto：老師講超過 70 字就叫 Haiku 補一張卡，會蓋掉老師正在講的圖、畫面跟著捲走）
-# 2. 動畫跟著老師講的話一步一步出現（Sync）：第 1 步先演，之後每一步等老師講了約 18 個字才演下一步；老師講完一輪就全部放出來
+# 2. 動畫放慢、先有圖再講（Sync）：每一步演完停 2.5 秒才演下一步（他 14:24「可以先有圖再講，不用一一對應，但圖不要太快」）；第 1 步演完就把結果交給老師（12/14 14:22 他回報 Haiku 畫好的圖卡住不出現：原本要等老師拿到圖後講話才放，Haiku 太快時老師先講完就永遠不放）
 # 3. 畫圖前先對一次內容：老師的要求裡有算錯的，照正確的畫並說明，不照抄
 # 4. 及時有畫面：下一步判斷要講新東西、畫板上沒有對應的圖時，建議老師先呼叫 claude_draw
 # 用法：python3 sync_fix.py in.html out.html（套在 normal_ai.py 之後）
@@ -9,16 +9,20 @@ s = open(sys.argv[1], encoding='utf-8').read()
 if 'window.__sync=Sync' in s: raise SystemExit('already applied')
 SYNC = r"""
   /* 動畫跟著老師講的話一步一步出現：只有老師叫的 scene 才會；第 1 步先演，之後每一步停住，等老師講了 STEP 個字才演下一步；老師講完一輪就全部放出來 */
-  const Sync=(()=>{let P=null,waitI=-1,base=0,lastL=0,heard=0,told=false;const STEP=18;
+  const Sync=(()=>{let P=null,waitI=-1,base=0,lastL=0,at=0,tk=0;const STEP=18,MAXW=2500;
     const len=t=>String(t||'').replace(/[\s，。、！？!?,.：:；;「」『』（）()]/g,'').length;
     const pend=()=>{if(!P||P.dead||!P.canvas||!P.canvas.isConnected)return null;return P.scene.steps.find(s=>s.cue&&!P.released.has(s.i))||null;};
     const all=()=>{try{if(!pend())return;P.scene.steps.forEach(s=>P.released.add(s.i));P.play();}catch(e){}};
+    const atCue=st=>st&&!P.playing&&Math.abs(P.t-st.t0)<=0.08;
+    const go=(st,why)=>{waitI=-1;try{P.next();Ev.add('畫面','第 '+(st.i+1)+' 步（'+why+'）');}catch(e){}};
+    /* 停在某一步前面：記下這時老師講到第幾個字、幾點開始等；老師再講 STEP 個字，或等滿 MAXW 毫秒，就放下一步 */
+    const tick=()=>{const st=pend();if(!st){clearInterval(tk);tk=0;return;}if(!atCue(st))return;if(waitI!==st.i){waitI=st.i;base=lastL;at=Date.now();return;}if(Date.now()-at>=MAXW)go(st,'時間到');};
     return {
-      got(p){try{if(window.__flow&&__flow.on&&__flow.on())return;}catch(e){}if(P&&P!==p)all();P=p;waitI=-1;heard=0;told=false;lastL=len(capM);try{p.scene.steps.forEach(s=>{if(s.i>0)s.cue=true;});}catch(e){}},
+      got(p){try{if(window.__flow&&__flow.on&&__flow.on())return;}catch(e){}if(P&&P!==p)all();P=p;waitI=-1;lastL=len(capM);try{p.scene.steps.forEach(s=>{if(s.i>0)s.cue=true;});}catch(e){}clearInterval(tk);tk=setInterval(tick,250);},
       owns(p){return !!p&&p===P;},
-      told(){told=true;heard=0;waitI=-1;return '';},
-      talk(m){const L=len(m);if(L<lastL)lastL=0;const d=L-lastL;lastL=L;if(!told)return;heard+=d;const st=pend();if(!st)return;if(P.playing||Math.abs(P.t-st.t0)>0.08)return;if(waitI!==st.i){waitI=st.i;base=L;return;}if(L-base>=STEP){base=L;waitI=-1;try{P.next();Ev.add('畫面','動畫跟著講到第 '+(st.i+1)+' 步');}catch(e){}}},
-      turn(sc){lastL=0;waitI=-1;if(told&&sc&&sc.turnComplete&&!sc.interrupted&&heard>=20)all();}
+      told(){return '';},
+      talk(m){const L=len(m);if(L<lastL){lastL=0;base=0;}lastL=L;},
+      turn(sc){lastL=0;base=0;}
     };})();window.__sync=Sync;
 """
 R = [
@@ -31,7 +35,7 @@ R = [
  # 2 scene 交給 Sync
  ("KIN.push(p);g.__kin=p;", "KIN.push(p);g.__kin=p;try{window.__sync&&__sync.got(p);}catch(e){}"),
  ("\\n現在看著圖講解，用 highlight／annotate 指出你在講的部分。';}",
-  "\\n現在看著圖講解，用 highlight／annotate 指出你在講的部分。動畫會跟著你說的話一步一步出現，照圖的重點的順序一步一步講，不用等它演完。'+(window.__sync?__sync.told():'');}"),
+  "\\n現在看著圖講解，用 highlight／annotate 指出你在講的部分。畫面已經出現了，後面的步驟會每隔幾秒一步一步演出來，你看著畫面照順序講。'+(window.__sync?__sync.told():'');}"),
  # 有 Sync 時不用等整段動畫演完才告訴老師，第 1 步演完就交給老師講
  ("setTimeout(wait,120);lastWait=Math.max(lastWait,dur*1000+900);",
   "setTimeout(wait,120);lastWait=Math.max(lastWait,((window.__sync&&__sync.owns(p)&&p.scene.steps[1])?p.scene.steps[1].t0:dur)*1000+900);"),
