@@ -19,7 +19,7 @@
 import pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SRC = ROOT / 'index.html'
+SRC = ROOT / 'classic.html'   # 12/14 起 index.html 是 1.5 正式版；這個測試版改從升級前的主線產生
 OUT = ROOT / 'direct.html'
 
 # 各科常用的直接畫工具（名稱必須是主線 TOOLS 裡有的）
