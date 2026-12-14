@@ -46,3 +46,13 @@ window.__v5Pal = function (P) {
   for (var k in V) f.style.setProperty(k, V[k]);
 };
 (function () { var t = setInterval(function () { if (!document.getElementById('ntFiles')) return; clearInterval(t); try { var P = parent.__v5PalNow && parent.__v5PalNow(); if (P) window.__v5Pal(P); } catch (e) {} }, 400); })();
+
+/* 外框傳來：左上「檔案｜學習｜筆記｜出題」膠囊在哪裡。放得下就把筆刷列接在膠囊右邊、整條置中（融合成一條）；
+   放不下（直拿、並排）就把筆刷列放在膠囊下面一排、置中。外框只量一次寬度，動畫只動 transform／left。 */
+window.__v5Fuse = function (g) {
+  var h = document.documentElement, r = h.style;
+  r.setProperty('--v5ft', g.top + 'px'); r.setProperty('--v5fx', g.x + 'px'); r.setProperty('--v5fh', g.h + 'px');
+  h.classList.add('v5top'); h.classList.toggle('v5fuse', !!g.fuse); h.classList.toggle('v5below', !g.fuse);
+  if (g.enter) { var n = document.querySelector('main > nav.glass'); if (n) { n.classList.remove('v5in'); void n.offsetWidth; n.classList.add('v5in'); } }
+};
+window.__v5BarSize = function () { var n = document.querySelector('main > nav.glass'); if (!n) return null; var b = n.getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height) }; };

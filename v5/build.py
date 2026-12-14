@@ -77,6 +77,13 @@ def main():
     n = g['rep'](n, 'm.content = desk; } catch (e) {}\n      drawBtn(); }', 'm.content = desk; } catch (e) {}\n      drawBtn(); try { if (parent !== window && parent.__v5Look) parent.__v5Look(); } catch (e) {} }', 'v5 notes look notify')
     # 12/14 他要背景單純純色：紙張以外的桌面紋路與介面紋路一律關掉（紙張本身的格線不變）
     n = g['rep'](n, 'const texOn = LOOK.tex !== "off" && d[0]', 'const texOn = false', 'v5 notes plain desk')
+    # 左下頁碼列（筆記本、頁碼、加頁、刪頁、總覽、匯出）：他 12/14 23:00 要一直看得到，不要自動收成小圓
+    for a, b in (('if (el && !el.dataset.nqc) bbSet(false, false);', 'if (el && !el.dataset.nqc) bbSet(true, false);'),
+                 ('if (el && (el.dataset.nqc === "0" || el.dataset.nqc === "3") && !el.contains(e.target)) bbSet(false);', ''),
+                 ('e.stopPropagation(); e.preventDefault(); bbSet(false); } else {', '} else {')):
+        if a not in n: sys.exit('v5/build.py: 找不到 ' + a[:40])
+        n = n.replace(a, b)
+    n = n.replace('bbT = setTimeout(() => bbSet(false), 6000)', 'bbT = 0')
     n = no_manifest(head_inject(n, '', 'notes'))
     n = g['rep'](n, '</body>\n</html>', adopted(rd('notes.css'), 'v5Css') + '<script>\n' + icons(rd('notes.js')) + '\n</script>\n</body>\n</html>', 'v5 notes </body>')
 
