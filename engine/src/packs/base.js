@@ -156,6 +156,7 @@
           pen.part(p.sh, style, a, b);
         }
         ctx.globalAlpha = a0;
+        if (def.paint) { ctx.save(); ctx.globalAlpha = a0 * U.clamp(n.st.p * 1.3, 0, 1); def.paint(n, pen, n.D); ctx.restore(); }
         if (def.live && n.st.p >= 1) { ctx.save(); def.live(n, pen, n.st.time * (n.spec.speed == null ? 1 : +n.spec.speed), n.D); ctx.restore(); }
         ctx.restore(); ctx.globalAlpha = a0;
       }
