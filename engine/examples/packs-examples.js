@@ -186,3 +186,17 @@ KPX('foreign', 'conj-fr', { title: '法文動詞變化', actors: [{ id: 'c', typ
 KPX('foreign', 'kana', { title: '平假名五十音', actors: [{ id: 'k', type: 'kana', hl: ['し', 'ち', 'つ', 'ふ'] }], steps: [{ do: [{ show: 'k' }] }] });
 KPX('foreign', 'kana-k', { title: 'カ行與サ行', actors: [{ id: 'k', type: 'kana', kind: 'both', rows: ['k', 's'] }], steps: [{ do: [{ show: 'k' }] }] });
 KPX('foreign', 'hangul', { title: '韓文拼字', actors: [{ id: 'h', type: 'hangul', word: '한국어' }], steps: [{ do: [{ show: 'h' }] }] });
+/* ---- 歷史、地理、經濟 ---- */
+KPX('history', 'dynasty', { title: '中國朝代', actors: [{ id: 'd', type: 'dynasty', preset: 'china', hl: ['唐'] }], steps: [{ do: [{ show: 'd' }] }] });
+KPX('history', 'dynasty-tw', { title: '台灣歷史分期', actors: [{ id: 'd', type: 'dynasty', preset: 'taiwan', from: 1500, events: [[1895, '馬關條約'], [1947, '二二八事件'], [1987, '解嚴']] }], steps: [{ do: [{ show: 'd' }] }] });
+KPX('history', 'dynasty-eu', { title: '歐洲史', actors: [{ id: 'd', type: 'dynasty', preset: 'europe' }], steps: [{ do: [{ show: 'd' }] }] });
+KPX('geo', 'climograph', { title: '台北氣候', actors: [{ id: 'c', type: 'climograph', place: '台北' }], steps: [{ do: [{ show: 'c' }] }] });
+KPX('geo', 'climograph-desert', { title: '開羅（沙漠）', actors: [{ id: 'c', type: 'climograph', place: '開羅', temp: [14, 15, 18, 21, 25, 27, 28, 28, 26, 24, 19, 15], rain: [5, 4, 4, 1, 1, 0, 0, 0, 0, 1, 3, 6] }], steps: [{ do: [{ show: 'c' }] }] });
+KPX('geo', 'poppyramid', { title: '人口金字塔', actors: [{ id: 'p', type: 'poppyramid', title: '某國 2024' }], steps: [{ do: [{ show: 'p' }] }] });
+KPX('geo', 'contour', { title: '等高線與剖面', actors: [{ id: 'c', type: 'contour' }], steps: [{ do: [{ show: 'c' }] }] });
+KPX('geo', 'globe', { title: '經緯度與時差', actors: [{ id: 'g', type: 'globe', places: [{ name: '台北', lat: 25, lon: 121.5 }, { name: '雪梨', lat: -33.9, lon: 151.2 }], center: 130 }], steps: [{ do: [{ show: 'g' }] }] });
+KPX('econ', 'supplydemand', { title: '供需均衡', actors: [{ id: 's', type: 'supplydemand' }], steps: [{ do: [{ show: 's' }] }] });
+KPX('econ', 'sd-shift', { title: '需求增加', actors: [{ id: 's', type: 'supplydemand', shift: { demand: 3 }, surplus: false }], steps: [{ do: [{ show: 's' }] }] });
+KPX('econ', 'sd-ceiling', { title: '價格上限', actors: [{ id: 's', type: 'supplydemand', ceiling: 4.5 }], steps: [{ do: [{ show: 's' }] }] });
+KPX('econ', 'ppf', { title: '生產可能曲線', actors: [{ id: 'p', type: 'ppf', grow: true }], steps: [{ do: [{ show: 'p' }] }] });
+KPX('econ', 'costcurves', { title: '成本曲線與利潤', actors: [{ id: 'c', type: 'costcurves', price: 22 }], steps: [{ do: [{ show: 'c' }] }] });
