@@ -2,7 +2,7 @@
    所有「程式送給老師的話」都經過這裡（主程式 __evWS 掛鉤）。
    - 記錄（永遠開）：每一則送給老師的訊息、它的來源（呼叫它的函式）、學生的話、工具回傳、老師每一輪講了什麼，存在 localStorage ntut_tx。
    - 導演模式（預設開；設定裡的開關，或網址 ?director=1／?director=0）：
-     同一件事 90 秒內不送第二次；學生剛開口、老師還沒回他之前不催老師；學生說「停、等一下」後不催；
+     一字不差的同一則 90 秒內不送第二次（催促類相似就算）；學生剛開口、老師還沒回他之前不催老師；學生說「停、等一下」後不催；
      老師正在講話時不插話，等他講完；上一則還沒被回應前不送下一則，一次只送一則；
      重新連線後的第一則催促附上「斷線前最後講到哪」，叫他不要重講。
    - 導演模式關著時是「影子模式」：照常送出，只記錄「如果開著會怎麼做」。 */
@@ -14,6 +14,8 @@
   const nm=t=>String(t||'').replace(/^（系統：/,'').replace(/[\s，。、！？!?,.：:；;「」『』（）()…~～\-0-9]/g,'');
   const bg=t=>{const s=nm(t),b=new Set();for(let i=0;i<s.length-1;i++)b.add(s.slice(i,i+2));return b;};
   const dice=(a,b)=>{const A=bg(a),B=bg(b);if(!A.size||!B.size)return 0;let n=0;A.forEach(x=>{if(B.has(x))n++;});return 2*n/(A.size+B.size);};
+  /* 重複＝去掉標點數字後一字不差；催促類（內容本來就差不多）才用相似度 0.8 判斷 */
+  const same=(a,b)=>{const x=nm(a),y=nm(b);if(x===y)return true;return NUDGE.test(a)&&NUDGE.test(b)&&dice(a,b)>=0.8;};
   const NUDGE=/學生沒有開口|往下教|接著教|接著講|繼續往下|下一個「?新的?」?重點|剛剛等太久|你沒畫|沒有畫在畫板|把剛剛講的.{0,6}畫/;
   const STOP=/停一下|先停|停下|暫停|等一下|等等|先不要講|不要講了|安靜|讓我想|我想一下|想一想|我自己(看|算|寫|想)/;
   const KEEP=/已經被靜音|其實是系統給你|那是你自己的聲音/;   /* 這類更正一定要送，不擋 */
@@ -37,7 +39,7 @@
   function decide(t){
     if(KEEP.test(t))return 'send';
     const nudge=NUDGE.test(t),T=now();
-    if(S.sent.some(x=>T-x.at<90000&&dice(x.t,t)>=0.8))return 'drop:重複';
+    if(S.sent.some(x=>T-x.at<90000&&same(x.t,t)))return 'drop:重複';
     if(nudge&&S.stopped)return 'drop:學生叫停';
     if(nudge&&stuPending())return 'drop:學生剛開口';
     if(nudge&&T-S.lastNudge<20000)return 'drop:催太密';
@@ -65,7 +67,7 @@
       const keep=S.q[i];S.q=S.q.filter(x=>x===keep||!NUDGE.test(x.t));if(S.q.length!==1){}
       i=S.q.indexOf(keep);}
     const it=S.q.splice(i,1)[0];
-    if(S.sent.some(x=>T-x.at<90000&&dice(x.t,it.t)>=0.8)){bump(stat.drop,'重複');log('程式',it.t,'丟掉（重複）',it.s);return;}
+    if(S.sent.some(x=>T-x.at<90000&&same(x.t,it.t))){bump(stat.drop,'重複');log('程式',it.t,'丟掉（重複）',it.s);return;}
     const [t2,d2]=withTail(it.t,it.d);mark(t2);log('程式',t2,'排隊後送出（等了 '+((T-it.at)/1000).toFixed(1)+' 秒）',it.s);
     try{it.send(d2);}catch(e){}
   }
