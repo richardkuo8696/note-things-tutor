@@ -204,7 +204,7 @@ const svgI=(k,cls)=>'<svg class="agi '+(cls||'')+'" viewBox="0 0 24 24" fill="no
 const V={el:null,t:null,
   root(){if(V.el&&V.el.isConnected)return V.el;const r=document.createElement('div');r.id='agv';r.setAttribute('aria-live','polite');document.body.append(r);V.el=r;return r;},
   clear(fast){const r=V.root();clearTimeout(V.t);const c=r.querySelector('.agc');const off=()=>{r.classList.remove('on');document.body.classList.remove('agshow');};if(!c){off();return;}if(fast){c.remove();off();return;}c.classList.add('out');document.body.classList.remove('agshow');setTimeout(()=>{c.remove();if(!r.querySelector('.agc'))off();},380);},
-  show(vis,o){o=o||{};vis=vis||{type:'done',title:'好了'};const r=V.root();r.querySelectorAll('.agc').forEach(c=>c.remove());clearTimeout(V.t);
+  show(vis,o){o=o||{};vis=vis||{type:'done',title:'好了'};if(!o.confirm&&!o.fire&&Board.put(vis)){V.clear(true);return null;}const r=V.root();r.querySelectorAll('.agc').forEach(c=>c.remove());clearTimeout(V.t);
     const c=document.createElement('section');c.className='agc t-'+(vis.type||'done');c.setAttribute('aria-label',vis.title||'助理');
     c.innerHTML='<button class="agx" type="button" aria-label="關閉">'+svgI('x')+'</button>'+V.body(vis,o);r.append(c);r.classList.add('on');document.body.classList.add('agshow');
     c.querySelector('.agx').onclick=()=>{if(A.pending&&o.confirm)Confirm.answer(false,true);V.clear();};
@@ -243,7 +243,7 @@ const V={el:null,t:null,
   tripDay(tr,k){const d=(tr.days||[])[k]||{stops:[]};const MV={walk:'步行',train:'火車',bus:'公車',car:'開車',flight:'飛機',bike:'騎車',boat:'船',metro:'捷運'};
     return '<div class="agday">'+(d.date||d.theme?'<p class="agw2">'+esc([d.date,d.theme].filter(Boolean).join('・'))+'</p>':'')+'<ol class="agstops">'+d.stops.map((x,i)=>(i&&(x.move||x.mins)?'<li class="mv" style="--i:'+(i*2-1)+'"><i></i><small>'+esc(MV[x.move]||x.move||'')+(x.mins?' '+x.mins+' 分':'')+'</small></li>':'')
       +'<li class="st" style="--i:'+(i*2)+'"><b>'+esc(x.time||'')+'</b><i></i><span>'+esc(x.name)+(x.what?'<small>'+esc(x.what)+'</small>':'')+'</span></li>').join('')+'</ol></div>';},
-  caption(text){const c=V.root().querySelector('.agc');if(!c)return;let p=c.querySelector('.agsay');if(!p){p=document.createElement('p');p.className='agsay';const h=c.querySelector('.agrow');h?c.insertBefore(p,h):c.append(p);}p.textContent=String(text).replace(/^（[^）]*）/,'');},
+  caption(text){const c=V.root().querySelector('.agc:not(.t-working)');if(!c){try{Text.put(String(text).replace(/^（[^）]*）/,''));}catch(e){}return;}let p=c.querySelector('.agsay');if(!p){p=document.createElement('p');p.className='agsay';const h=c.querySelector('.agrow');h?c.insertBefore(p,h):c.append(p);}p.textContent=String(text).replace(/^（[^）]*）/,'');},
   confirmBtns(yes){return '<div class="agrow cf"><button type="button" data-y="0">取消</button><button type="button" data-y="1" class="pri">'+esc(yes)+'</button></div>';},
   fireBtns(f,done){return '<div class="agrow cf"><button type="button" data-f="snooze">10 分鐘後</button><button type="button" data-f="done" class="pri">'+esc(done||'知道了')+'</button></div>';},
   wire(c,v,o){c.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>Confirm.answer(b.dataset.y==='1',true));
@@ -271,6 +271,31 @@ const V={el:null,t:null,
 const NV=()=>!!(window.__quiet&&__quiet.on);window.__agMute=NV;
 setInterval(()=>{const nv=NV();if(nv&&!A._nv){try{const L=window.__qlive?__qlive():{};if(L.want&&window.__qstop)__qstop();}catch(e){}}A._nv=nv;document.body.classList.toggle('agnv',nv);let h=0;if(nv){const q=document.getElementById('qPanel');if(q&&!q.classList.contains('moved')){const c=getComputedStyle(q);if(c.display!=='none'&&c.visibility!=='hidden'){const r=q.getBoundingClientRect();if(r.height>4)h=Math.round(r.height+8);}}}
   if(h!==A._qp){A._qp=h;document.body.style.setProperty('--agqp',h+'px');}},400);
+/* 結果直接畫在動畫畫板上（12/15 Richard：計畫、行程這類不要另外跳出卡片，直接在原本的動畫視窗呈現）。
+   要點按的（寄信／刪除確認、選項、清單打勾、翻字卡、專注計時）才留在卡片。 */
+const Board={
+  ok(){return typeof window.__v15scene==='function';},
+  cut(t,n){t=String(t==null?'':t).replace(/\s+/g,' ').trim();return t.length>(n||22)?t.slice(0,(n||22)-1)+'…':t;},
+  reveal(id,n){const st=[];for(let k=1;k<=n;k++)st.push({caption:'',do:[{set:id,shown:k}]});return st;},
+  table(title,head,rows,extra){rows=rows.filter(r=>r.some(Boolean)).slice(0,14);if(!rows.length)return null;
+    const actors=[{id:'tb',type:'table',head,rows}].concat(extra||[]);return {title,actors,steps:[{caption:'',do:[]}]};},
+  spec(v){const T=v.type,t=Board.cut(v.title||'',24),C=Board.cut,its=V.items(v,8);
+    if(T==='timeline'||T==='weather'){const sub=its.some(x=>x.sub);return Board.table(t,sub?['時間','事項','備註']:['時間','事項'],its.map(x=>sub?[C(x.time,14),C(x.text),C(x.sub,16)]:[C(x.time,14),C(x.text)]));}
+    if(T==='list'){const L=its.map(x=>C(x.text,26)+(x.sub?'（'+C(x.sub,16)+'）':''));if(!L.length)return null;return {title:t,actors:[{id:'l',type:'list',items:L}],steps:[{caption:'',do:[]}]};}
+    if(T==='spend'){const tot=its.reduce((a,x)=>a+(+x.amount||0),0);const sp=Board.table(t,['項目','金額'],its.map(x=>[C(x.text,16),'$'+(+x.amount||0).toLocaleString()]),[{id:'tt',type:'text',text:'**合計 $'+tot.toLocaleString()+'**',size:1.2,show:false}]);if(sp)sp.steps.push({caption:'',do:[{show:'tt'}]});return sp;}
+    if(T==='compare'){const op=(v.options||[]).slice(0,4);if(!op.length)return null;return {title:t,actors:[{id:'cd',type:'cards',items:op.map(o=>({title:(o.pick?'推薦 ':'')+C(o.name,12)+(o.price?' '+C(o.price,10):''),text:[o.pros?'＋'+C(o.pros,20):'',o.cons?'－'+C(o.cons,20):''].filter(Boolean).join('\n')})),hl:(op.find(o=>o.pick)||{}).name?((o=>(o.pick?'推薦 ':'')+C(o.name,12)+(o.price?' '+C(o.price,10):''))(op.find(o=>o.pick))):undefined}],steps:[{caption:'',do:[]}]};}
+    if(T==='trip'){const tr=DB.get(v.id)||DB.all().filter(x=>x.kind==='trip').sort((a,b)=>b.created-a.created)[0];if(!tr)return null;const rows=[];
+      (tr.days||[]).forEach((d,i)=>(d.stops||[]).forEach((x,j)=>rows.push([j?'':'第 '+(i+1)+' 天',C(x.time,8),C(x.name,14),C(x.what,18)])));
+      const ex=[];if((tr.budget||[]).length){const tot=tr.budget.reduce((a,x)=>a+(+x.cost||+x.amount||0),0);if(tot>0)ex.push({id:'bd',type:'text',text:'預算約 **'+(tr.currency||'NT$')+tot.toLocaleString()+'**',show:false});}
+      const sp=Board.table(C(tr.title,24),['天','時間','地點','做什麼'],rows,ex);if(sp&&ex.length)sp.steps.push({caption:'',do:[{show:'bd'}]});return sp;}
+    if(T==='reminder'){const at=parseT(v.at)||Date.now();return {title:t||'提醒',actors:[{id:'tm',type:'text',text:'**'+hm(at)+'**',size:3,align:'center'},{id:'dl',type:'text',text:dayLabel(at)+'・'+rel(at),align:'center'},{id:'ti',type:'text',text:C(v.title||'提醒',24),size:1.3,align:'center'}],steps:[{caption:'',do:[]}]};}
+    if(T==='done'){return {title:t||'好了',actors:[{id:'d',type:'text',text:'**'+C(v.title||'好了',24)+'**',size:1.6,align:'center'}].concat(v.sub?[{id:'s',type:'text',text:C(v.sub,40),align:'center'}]:[]),steps:[{caption:'',do:[]}]};}
+    if(T==='route'){const rt=A.route||{};const its2=[rt.to||v.to,rt.mins?rt.mins+' 分鐘':'',rt.km?rt.km+' 公里':''].filter(Boolean);return {title:t||'路線',actors:[{id:'p',type:'process',items:['現在位置'].concat([C(v.to||rt.to||'目的地',12)])},{id:'i',type:'text',text:its2.slice(1).join('・')||'點「導航」用地圖 App 開',align:'center'}],steps:[{caption:'',do:[]}]};}
+    return null;},
+  put(v){if(!v||!Board.ok())return false;let sp=null;try{sp=Board.spec(v);}catch(e){console.warn('[agent] board',e);}if(!sp)return false;
+    try{const ok=window.__v15scene(sp);if(ok){A.last=v;try{window.__agBoardHook&&__agBoardHook(v);}catch(e){}}return !!ok;}catch(e){console.warn('[agent] board',e);return false;}}
+};
+A.Board=Board;
 const Voice={
   teacher(text){try{return !!(window.__agentSay&&window.__agentSay(text));}catch(e){return false;}},
   tts(text){try{if(LSG('ag_tts','1')==='0')return;const s=window.speechSynthesis;if(!s)return;s.cancel();const u=new SpeechSynthesisUtterance(String(text).replace(/[（(][^）)]*[）)]/g,''));u.lang='zh-TW';u.rate=1.05;
