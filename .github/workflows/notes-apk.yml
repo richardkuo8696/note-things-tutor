@@ -42,6 +42,16 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/release/app-release-unsigned.apk notes-unsigned.apk
           gh release create "notes-apk-build-${{ github.run_number }}" notes-unsigned.apk --target "${{ github.sha }}" --title "Note Things APK 建置 ${{ github.run_number }}（未簽章）" --notes "未簽章的建置檔，不能直接安裝。請用 Claude 傳給你的 NoteThings.apk。" --prerelease
+      - name: Build v5 upgrade APK (same app id, installs over Note Things and keeps notes/keys)
+        env: { VERSION_CODE: "${{ github.run_number }}", GH_TOKEN: "${{ github.token }}" }
+        run: |
+          # 同一個套件與簽章，直接蓋過原本的 Note Things：筆記、金鑰都在同一個網址底下，所以會留著
+          sed -i 's#"/assets/home/index.html"#"/assets/v5.html"#' android/app/src/main/java/tw/richard/notes/MainActivity.java
+          sed -i 's#web.addJavascriptInterface(new Mode(who), "NativeMode");#if (!"home".equals(who)) web.addJavascriptInterface(new Mode(who), "NativeMode");#' android/app/src/main/java/tw/richard/notes/MainActivity.java
+          grep -q "/assets/v5.html" android/app/src/main/java/tw/richard/notes/MainActivity.java
+          gradle -p android assembleRelease --no-daemon
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk notesup-unsigned.apk
+          gh release create "notesup-apk-build-${{ github.run_number }}" notesup-unsigned.apk --target "${{ github.sha }}" --title "Note Things 新介面升級版 APK 建置 ${{ github.run_number }}（未簽章）" --notes "同套件 tw.richard.notes，蓋過原本 App 安裝。" --prerelease
       - name: Build v5 test APK (separate app, does not replace Note Things)
         env: { VERSION_CODE: "${{ github.run_number }}", GH_TOKEN: "${{ github.token }}" }
         run: |
