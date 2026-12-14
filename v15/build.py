@@ -59,10 +59,10 @@ def main():
     s = sub1(s, "if(typeof Claude!=='undefined'&&Claude&&Claude.tag)t=Claude.tag(t);const p=$('upPill');", "t=String(t||'').replace(/[・•]\\s*(Opus|Sonnet|Haiku)\\s*[\\d.]+/g,'').replace(/Claude\\s*/g,'');const p=$('upPill');", '膠囊不顯示模型名')
     s = sub1(s, 'Claude 正在讀整面畫布和對話，整理中…', '正在讀整面畫布和對話，整理中…', '總整理等待字')
     s = sub1(s, 'Claude 正在看你寫的…', '正在看你寫的…', '看筆記等待字')
+    # 12/15 01:58 Richard：「目前所有的改動都算是正式版本」→ 正式版也開測試版的功能（十輪實測修正、轉場、檢查）
+    s = sub1(s, '<title>Note Things</title>', '<title>Note Things</title><script>window.__v15beta=1</script>', '正式版也開新功能')
     official = s
-    s = sub1(s, '<title>Note Things</title>', '<title>Note Things・測試版 1.5</title>', 'title')
-    # 測試版才開的新功能（engine.js 看 window.__v15beta）：Richard 測過再拿掉這個條件搬到正式版
-    s = sub1(s, '<title>Note Things・測試版 1.5</title>', '<title>Note Things・測試版 1.5</title><script>window.__v15beta=1</script>', '測試版旗標')
+    s = sub1(s, '<title>Note Things</title><script>window.__v15beta=1</script>', '<title>Note Things・測試版 1.5</title><script>window.__v15beta=1</script>', 'title')
     s, n = re.subn(r'(<small id="buildV"[^>]*>)版本 ', r'\1測試版・1.5 引擎・版本 ', s, count=1)
     if n != 1:
         sys.exit('[v15] 找不到設定頁版本號')
