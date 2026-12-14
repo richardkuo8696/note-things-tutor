@@ -7148,6 +7148,13 @@ connect=function(){
   const key=store.get('key','');setupOK=false;noSync();
   ws=__evWS(new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(key)));
   const my=ws;
+  /* 測試版：擋掉「沒人問卻整段重講」。老師講完一段後，背景工具的回覆常讓模型再生出一輪，約三分之一是把剛才那段逐字重講（第 1 輪實測）。
+     規則：上一段講完後他沒開口、程式也沒送字，就自己開始的新一輪 → 先把聲音收著，等逐字稿出來前幾個字；
+     跟上一段開頭一樣就整輪丟掉，不一樣就馬上播（最多等 1.2 秒）。v15_rep_off=1 關掉 */
+  const RG={prev:'',prompted:true,hold:null,on:V15.beta&&LSG('v15_rep_off')!=='1'};V15.rg=RG;
+  {const s0=my.send.bind(my);my.send=d=>{if(typeof d==='string'&&(d.indexOf('"clientContent"')>=0||d.indexOf('"realtimeInput":{"text"')>=0))RG.prompted=true;return s0(d);};}
+  const nrm=t=>String(t||'').replace(/[\s，。、！？,.!?「」『』：:；;（）()$]/g,'');
+  const rgRelease=()=>{const h=RG.hold;if(!h||h.done)return;h.done=true;clearTimeout(h.t);h.q.forEach(([d,r])=>play(d,r));h.q=[];};
   ws.onopen=()=>{const gc={responseModalities:['AUDIO']};const v=store.get('voice','');if(v)gc.speechConfig={voiceConfig:{prebuiltVoiceConfig:{voiceName:v}}};
     const gmUsed=GM();const setup={model:'models/'+gmUsed,generationConfig:gc,systemInstruction:{parts:[{text:sys15()+(window.__quiet&&__quiet.on?__quiet.sys():'')}]},tools:[{functionDeclarations:tools15()}],inputAudioTranscription:{},outputAudioTranscription:{},
       contextWindowCompression:LSG('v15_cwc_off')?{slidingWindow:{}}:{triggerTokens:'8000',slidingWindow:{targetTokens:'4000'}},sessionResumption:handle?{handle}:{}};
@@ -7172,17 +7179,27 @@ connect=function(){
         if(!LSG('v15_nb_off')){const n0=spoke;setTimeout(()=>{if(ws===my&&live&&spoke===n0&&!document.body.classList.contains('ai'))try{ws.send(JSON.stringify({realtimeInput:{text:'（系統：動畫已經在播放了。現在直接回答學生剛才的問題。）'}}));}catch(e){}},5000);
           return {id:fc.id,name:fc.name,response:{result:'ok',scheduling:'SILENT'}};}
         return {id:fc.id,name:fc.name,response:{result:'動畫製作中，幾秒後會自己出現。從你剛才停下的地方接著講，已經講過的話不要再講一遍，也不要說已經畫好。'}};}));
-      if(ws!==my)return;ws.send(JSON.stringify({toolResponse:{functionResponses:resp}}));return;}
+      if(ws!==my)return;
+      /* 實驗（v15_defer=1）：背景工具的回覆等老師這段講完（turnComplete）才送。回覆在老師講話中途送到時，老師講完常會再生出一輪（常是整段重講） */
+      if(V15.beta&&LSG('v15_defer')==='1'&&resp.every(r=>r.response&&r.response.scheduling==='SILENT')){const job={resp,sp:spoke,sent:false};const go=()=>{if(job.sent)return;job.sent=true;if(V15.defer===job)V15.defer=null;if(ws===my)try{ws.send(JSON.stringify({toolResponse:{functionResponses:resp}}));log('程式','工具回覆延後送出');}catch(e){}};
+        if(V15.defer)V15.defer.go();job.go=go;V15.defer=job;setTimeout(go,9000);return;}
+      ws.send(JSON.stringify({toolResponse:{functionResponses:resp}}));return;}
     const sc=m.serverContent;if(!sc)return;try{GT.content(sc);}catch(e){}
     if(sc.interrupted){try{Ev.add('打斷',String(capU||'').slice(-30));}catch(e){}stopPlay();}
-    if(sc.modelTurn&&sc.modelTurn.parts)for(const p of sc.modelTurn.parts){if(p.inlineData&&p.inlineData.data){const r=+((p.inlineData.mimeType||'').match(/rate=(\d+)/)||[0,24000])[1];spoke++;play(p.inlineData.data,r);}}
+    if(sc.modelTurn&&sc.modelTurn.parts)for(const p of sc.modelTurn.parts){if(p.inlineData&&p.inlineData.data){const r=+((p.inlineData.mimeType||'').match(/rate=(\d+)/)||[0,24000])[1];
+      if(RG.on&&!RG.hold&&!RG.prompted&&RG.prev&&!capMr){RG.hold={q:[],done:false,drop:false};RG.hold.t=setTimeout(rgRelease,1200);}
+      if(RG.hold&&RG.hold.drop)continue;if(RG.hold&&!RG.hold.done){RG.hold.q.push([p.inlineData.data,r]);continue;}
+      spoke++;play(p.inlineData.data,r);}}
     if(sc.generationComplete||sc.turnComplete)Player.end();
-    if(sc.inputTranscription&&sc.inputTranscription.text){capU+=sc.inputTranscription.text;lastU=conv(capU);$('cap').textContent='你：'+capU;}
-    if(sc.outputTranscription&&sc.outputTranscription.text){capMr+=sc.outputTranscription.text;capM=conv(capMr);$('cap').textContent='老師：'+Array.from(capM).slice(-80).join('');
+    if(sc.turnComplete&&V15.defer&&spoke>V15.defer.sp)V15.defer.go();
+    if(sc.inputTranscription&&sc.inputTranscription.text){RG.prompted=true;capU+=sc.inputTranscription.text;lastU=conv(capU);$('cap').textContent='你：'+capU;}
+    if(sc.outputTranscription&&sc.outputTranscription.text){capMr+=sc.outputTranscription.text;capM=conv(capMr);
+      if(RG.hold&&!RG.hold.done){const a=nrm(capM),b=nrm(RG.prev);if(a.length>=6){if(b.indexOf(a.slice(0,Math.min(a.length,10)))>=0){RG.hold.done=true;RG.hold.drop=true;clearTimeout(RG.hold.t);RG.hold.q=[];RG.drops=(RG.drops||0)+1;log('程式','擋掉重講：'+a.slice(0,16));}else rgRelease();}}$('cap').textContent='老師：'+Array.from(capM).slice(-80).join('');
       if(!turnShow&&!autoFired&&V15.busy===0&&Date.now()-showT>(V15.showGap??25000)&&ckey()&&LSG('v15_auto')!=='0'&&Array.from(capM.replace(/\s/g,'')).length>=AUTO_N){autoFired=true;V15.autos=(V15.autos||0)+1;log('程式','老師講了一段沒畫圖→自動補一張');
         draw15({req:(lastU?'學生剛才說：「'+lastU.slice(-80)+'」\n':'')+'老師正在講解：「'+capM.slice(-260)+'」\n畫一張配合這段講解、一眼看懂的圖或動畫（沿用畫面上已有的例子和名稱）。',edit:false,auto:1});}}
     if(sc.interrupted)drewThisTurn=false;
-    if(sc.turnComplete||sc.interrupted){turnShow=false;if(sc.interrupted)autoFired=false;try{Ev.turn(capU,capM,sc);}catch(e){}try{window.__quiet&&__quiet.turn(capM,capU,sc);}catch(e){}try{pushHist();}catch(e){}if(capM.trim())autoFired=false;capU='';capM='';capMr='';}
+    if(sc.turnComplete||sc.interrupted){if(RG.hold){const dr=RG.hold.drop;if(!RG.hold.done)rgRelease();RG.hold=null;if(dr){capU='';capM='';capMr='';turnShow=false;return;}}if(capM.trim()){RG.prev=capM;RG.prompted=false;}
+      turnShow=false;if(sc.interrupted)autoFired=false;try{Ev.turn(capU,capM,sc);}catch(e){}try{window.__quiet&&__quiet.turn(capM,capU,sc);}catch(e){}try{pushHist();}catch(e){}if(capM.trim())autoFired=false;capU='';capM='';capMr='';}
   };
   ws.onclose=ev=>{if(ws!==my)return;live=false;ws=null;const why=ev.reason||'',keyBad=/API key|key not valid|permission/i.test(why),quota=/quota|exhaust|rate/i.test(why);
     if(wantLive&&!setupOK&&ev.code!==1000&&!keyBad&&!quota){
