@@ -2,6 +2,8 @@ package tw.richard.v15;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -9,6 +11,8 @@ import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.view.RoundedCorner;
 import android.view.View;
 import android.view.WindowInsets;
@@ -16,6 +20,7 @@ import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -30,6 +35,9 @@ import androidx.webkit.WebViewAssetLoader;
 public class MainActivity extends Activity {
     static final String HOME = "https://appassets.androidplatform.net/assets/index.html";
     static final int MIC = 7;
+    static final int PICK = 9;
+    ValueCallback<Uri[]> fileCb;
+    Uri camUri;
     WebView web;
     FrameLayout root;
     PermissionRequest waiting;
@@ -89,6 +97,46 @@ public class MainActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            /* 拍照與上傳：網頁的「拍照」直接開相機；「相簿／檔案」開選擇器（裡面也可以選相機）。
+               照片用 MediaStore 存到「圖片／Note Things」，不需要相機或儲存權限。 */
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                dropCam();
+                boolean img = false;
+                String[] acc = p.getAcceptTypes();
+                if (acc == null || acc.length == 0) img = true;
+                else for (String t : acc) if (t == null || t.isEmpty() || t.startsWith("image") || t.equals("*/*")) img = true;
+                Intent cam = null;
+                if (img) {
+                    try {
+                        ContentValues cv = new ContentValues();
+                        cv.put(MediaStore.Images.Media.DISPLAY_NAME, "NoteThings_" + System.currentTimeMillis() + ".jpg");
+                        cv.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                        cv.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Note Things");
+                        camUri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
+                        if (camUri != null) {
+                            cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                            cam.putExtra(MediaStore.EXTRA_OUTPUT, camUri);
+                            cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        }
+                    } catch (Exception e) { cam = null; dropCam(); }
+                }
+                Intent go;
+                if (p.isCaptureEnabled() && cam != null) go = cam;
+                else {
+                    Intent pick = p.createIntent();
+                    pick.addCategory(Intent.CATEGORY_OPENABLE);
+                    pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+                    go = Intent.createChooser(pick, "選擇照片或檔案");
+                    if (cam != null) go.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{cam});
+                }
+                try { startActivityForResult(go, PICK); }
+                catch (Exception e) { fileCb = null; dropCam(); cb.onReceiveValue(null); }
+                return true;
+            }
+
             @Override
             public void onPermissionRequest(PermissionRequest req) {
                 runOnUiThread(() -> {
@@ -114,6 +162,36 @@ public class MainActivity extends Activity {
         if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) waiting.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
         else waiting.deny();
         waiting = null;
+    }
+
+    @Override
+    protected void onActivityResult(int code, int res, Intent data) {
+        if (code != PICK) { super.onActivityResult(code, res, data); return; }
+        if (fileCb == null) { dropCam(); return; }
+        Uri[] out = null;
+        if (res == RESULT_OK) {
+            ClipData c = data == null ? null : data.getClipData();
+            if (c != null && c.getItemCount() > 0) {
+                out = new Uri[c.getItemCount()];
+                for (int i = 0; i < out.length; i++) out[i] = c.getItemAt(i).getUri();
+                dropCam();
+            } else if (data != null && data.getData() != null) {
+                out = new Uri[]{data.getData()};
+                dropCam();
+            } else if (camUri != null) {
+                out = new Uri[]{camUri};
+                camUri = null;
+            }
+        } else dropCam();
+        fileCb.onReceiveValue(out);
+        fileCb = null;
+    }
+
+    /** 相機沒拍（取消或改選檔案）就把預先建好的空白照片刪掉 */
+    void dropCam() {
+        if (camUri == null) return;
+        try { getContentResolver().delete(camUri, null, null); } catch (Exception e) { }
+        camUri = null;
     }
 
     @Override
