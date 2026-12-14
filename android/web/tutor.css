@@ -13,9 +13,9 @@ body.nt-split:not(.live) #vbtn .bar{animation-play-state:paused!important}
  padding:8px 10px 8px 14px;border-radius:999px;background:var(--railbg);backdrop-filter:blur(12px);color:var(--ink);font:13px var(--font);
  box-shadow:0 6px 22px rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:transform .45s cubic-bezier(.2,.9,.25,1),opacity .3s}
 #ntAgentPill.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
-#ntAgentPill i{flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:var(--accent,#7fd8ff);animation:ntPulse 1.2s ease-in-out infinite}
+#ntAgentPill i{flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:var(--accent,#c9a96a);animation:ntPulse 1.2s ease-in-out infinite}
 #ntAgentPill.done i{animation:none}
-#ntAgentPill.err i{animation:none;background:#ff6b6b}
+#ntAgentPill.err i{animation:none;background:#cf8a80}
 #ntAgentPill span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ntAgentPill button{flex:0 0 auto;border:0;border-radius:999px;padding:5px 11px;background:var(--sel);color:var(--ink);font:12px var(--font);cursor:pointer}
 #ntAgentPill.done button,#ntAgentPill.err button{display:none}
@@ -31,7 +31,7 @@ body.nt-split:not(.live) #vbtn .bar{animation-play-state:paused!important}
 #ntAgentPanel .chips button{border:1px solid var(--sel);background:transparent;color:var(--ink);border-radius:999px;padding:7px 12px;font:12.5px var(--font);cursor:pointer}
 #ntAgentPanel .row{display:flex;justify-content:flex-end;gap:8px}
 #ntAgentPanel .row button{border:0;border-radius:12px;padding:9px 16px;font:600 13.5px var(--font);cursor:pointer;background:var(--sel);color:var(--ink)}
-#ntAgentPanel .row button.go{background:var(--accent,#7fd8ff);color:#06101c}
+#ntAgentPanel .row button.go{background:var(--accent,#c9a96a);color:var(--on-accent,#1e1e21)}
 #ntAgentPanel .msg{color:var(--mut);font-size:12.5px;margin:0 auto 0 0;align-self:center}
 /* 並排時右緣是分隔把手的觸控範圍（左右各 22dp），右側工具往內讓開 */
 body.nt-split #inkBar{right:30px}body.nt-split #cvBar{right:30px!important}

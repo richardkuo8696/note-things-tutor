@@ -58,7 +58,7 @@ def build_notes():
     # 檔案頁的「匯入備份」：把筆記程式的匯入函式露出來（講義圖片由 files.js 先還原再交給它）
     n = rep(n, 'async function _v(e){let t=zs();if(t)try{let n=await hv(', 'window.__ntImportBackup=e=>_v(e);async function _v(e){let t=zs();if(t)try{let n=await hv(', 'notes 匯入備份')
     # 筆記模式的強調色對齊學習模式（青藍）；出題模式的橘色不動
-    n = rep(n, 'note: ["#0a84ff", "10,132,255", "#64d2ff", "#0058c6", "#5eb0ff"]', 'note: ["#1493b5", "20,147,181", "#58c4dd", "#0b6f8c", "#7fd8ff"]', 'notes accent')
+    n = rep(n, 'note: ["#0a84ff", "10,132,255", "#64d2ff", "#0058c6", "#5eb0ff"]', 'note: ["#a8884c", "168,136,76", "#c9a96a", "#7a5e2c", "#d9c29a"]', 'notes accent')
     tail = ('<style id="ntCss">\n' + web('skin.css') + web('notes.css') + web('files.css') + '</style>\n'
             # 筆記程式會改寫頁面上所有樣式表（透明度 0 一律改成縮到 0、轉場加上縮放），檔案頁的遮罩因此變成「暗色方塊縮放」。
             # 把 App 自己的樣式改放進 adoptedStyleSheets（它只掃 document.styleSheets，碰不到）

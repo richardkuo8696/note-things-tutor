@@ -52,7 +52,7 @@ import androidx.webkit.WebViewAssetLoader;
  *  - 主畫面：assets/home（只有「學習模式」「筆記模式」兩個選擇）
  *  - 筆記：assets/notes（手寫筆記）
  *  - 學習：assets/tutor（語音家教＋Claude 代理人）
- * 四種畫面：home、notes、tutor、split（並排：橫向左學習右筆記，直向上學習下筆記，中間的把手可拖）。
+ * 四種畫面：home、notes、tutor、split（並排：橫向右撇子左學習右筆記、左撇子相反，直向上學習下筆記，中間的把手可拖）。
  * 筆記與學習用到才建立；主畫面顯示後會先在背景準備上次用的那一邊，點進去不用等。
  * 網頁用 NativeMode.go(mode) 切換；NativeMode.post(json) 把訊息送到另一個頁面的 window.__ntMsg(obj)。
  */
@@ -99,9 +99,8 @@ public class MainActivity extends Activity {
 
     /** 外殼邊緣（狀態列、導覽列底下）的底色與圖示深淺，跟著目前畫面。 */
     void edges() {
-        boolean black = "tutor".equals(mode) || "split".equals(mode);
-        String edge = black ? "#000000" : dark() ? "#28282B" : "#ECECEF";
-        boolean lightBg = !black && !dark();
+        String edge = bgHex();
+        boolean lightBg = !dark();
         root.setBackgroundColor(Color.parseColor(edge));
         getWindow().setStatusBarColor(Color.parseColor(edge));
         getWindow().setNavigationBarColor(Color.parseColor(edge));
@@ -125,10 +124,10 @@ public class MainActivity extends Activity {
         loader = new WebViewAssetLoader.Builder().addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this)).build();
         int M = FrameLayout.LayoutParams.MATCH_PARENT;
         root = new FrameLayout(this);
-        root.setBackgroundColor(Color.parseColor(dark() ? "#28282B" : "#ECECEF"));
+        root.setBackgroundColor(Color.parseColor(bgHex()));
         row = new LinearLayout(this);
         bar = new View(this);
-        bar.setBackgroundColor(Color.parseColor("#1C1C1E"));
+        bar.setBackgroundColor(Color.parseColor(dark() ? "#161618" : "#D6D4CE"));
         row.addView(bar);
         root.addView(row, new FrameLayout.LayoutParams(M, M));
         handle = new Handle();
@@ -160,6 +159,15 @@ public class MainActivity extends Activity {
         if ("notes".equals(prefs().getString("resume", ""))) show("notes");
         prefs().edit().remove("resume").apply();
     }
+
+    /** 統一底色（暗房雙金屬）：深色 #1e1e21、淺色 #eeede9，學習與筆記同色。 */
+    String bgHex() { return dark() ? "#1E1E21" : "#EEEDE9"; }
+
+    /** 慣用手：右撇子（預設）並排＝左學習右筆記；左撇子＝左筆記右學習。直向一律上學習下筆記。 */
+    boolean lefty() { return "left".equals(prefs().getString("hand", "right")); }
+
+    /** 並排時左邊（或上面）是不是筆記 */
+    boolean notesFirst() { return lefty() && land(); }
 
     SharedPreferences prefs() { return getSharedPreferences("notethings", MODE_PRIVATE); }
 
@@ -263,6 +271,7 @@ public class MainActivity extends Activity {
     void arrange() {
         boolean split = "split".equals(mode), land = land();
         row.setOrientation(land ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        order();
         int M = LinearLayout.LayoutParams.MATCH_PARENT;
         boolean showT = "tutor".equals(mode) || split, showN = "notes".equals(mode) || split;
         // 在主畫面時，先準備好的那一邊用「看不到但佔滿版面」的方式放著，頁面一開始就照全螢幕排版；
@@ -288,6 +297,9 @@ public class MainActivity extends Activity {
         row.requestLayout();
         row.post(this::placeHandle);
     }
+
+    /** 依慣用手決定左右：左撇子橫向時把 row 設成由右往左排（只是畫的方向反過來，WebView 不拆下重掛，語音不會斷）。 */
+    void order() { row.setLayoutDirection(notesFirst() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR); }
 
     /** 把手（比分隔線寬很多的觸控區）對齊分隔線中央。 */
     void placeHandle() {
@@ -336,15 +348,15 @@ public class MainActivity extends Activity {
         protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight(), cx = w / 2, cy = h / 2;
             if (drag) { // 整條亮線：放手後分隔線會在這裡
-                p.setColor(snapNow == -1 || snapNow == 3 ? Color.parseColor("#FF8FC7") : Color.parseColor("#58C4DD"));
+                p.setColor(Color.parseColor(snapNow == -1 || snapNow == 3 ? (dark() ? "#C7CBD1" : "#5F646C") : (dark() ? "#C9A96A" : "#9C7A3C")));
                 float t = dp(snapNow >= 0 ? 4 : 3);
                 if (land) c.drawRect(cx - t / 2, 0, cx + t / 2, h, p); else c.drawRect(0, cy - t / 2, w, cy + t / 2, p);
             }
             float kw = dp(drag ? 22 : 18), kh = dp(drag ? 72 : 60), r = dp(11);
-            p.setColor(Color.parseColor(drag ? "#48484D" : "#3A3A3E"));
+            p.setColor(Color.parseColor(dark() ? (drag ? "#34343A" : "#2C2C31") : (drag ? "#FFFFFF" : "#F7F6F3")));
             if (land) c.drawRoundRect(cx - kw / 2, cy - kh / 2, cx + kw / 2, cy + kh / 2, r, r, p);
             else c.drawRoundRect(cx - kh / 2, cy - kw / 2, cx + kh / 2, cy + kw / 2, r, r, p);
-            p.setColor(Color.parseColor(drag ? "#58C4DD" : "#9A9AA2"));
+            p.setColor(Color.parseColor(drag ? (dark() ? "#C9A96A" : "#9C7A3C") : (dark() ? "#9B9A96" : "#6B6A66")));
             float gw = dp(4), gh = dp(28), gr = dp(2);
             if (land) c.drawRoundRect(cx - gw / 2, cy - gh / 2, cx + gw / 2, cy + gh / 2, gr, gr, p);
             else c.drawRoundRect(cx - gh / 2, cy - gw / 2, cx + gh / 2, cy + gw / 2, gr, gr, p);
@@ -377,10 +389,11 @@ public class MainActivity extends Activity {
                         lastTap = now; placeHandle();
                         return true;
                     }
+                    boolean flip = notesFirst(); // 左邊是筆記：位置要換算成學習那一邊的比例
                     int z = zone(r);
-                    if (z == -1) show("notes");
-                    else if (z == 3) show("tutor");
-                    else { ratio = clampRatio(z >= 0 ? SNAP[z] : r); prefs().edit().putFloat("ratio", ratio).apply(); arrange(); }
+                    if (z == -1) show(flip ? "tutor" : "notes");
+                    else if (z == 3) show(flip ? "notes" : "tutor");
+                    else { float f = z >= 0 ? SNAP[z] : r; ratio = clampRatio(flip ? 1f - f : f); prefs().edit().putFloat("ratio", ratio).apply(); arrange(); }
                     return true;
                 }
             }
@@ -419,6 +432,7 @@ public class MainActivity extends Activity {
 
     WebView make(String who) {
         WebView web = new WebView(this);
+        web.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -431,7 +445,7 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
         s.setUserAgentString(s.getUserAgentString() + " NotesApp/1 NoteThings/2");
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        web.setBackgroundColor(Color.parseColor("tutor".equals(who) ? "#000000" : dark() ? "#28282B" : "#ECECEF")); // 還沒畫好之前的底色，切換時不會閃白
+        web.setBackgroundColor(Color.parseColor(bgHex())); // 還沒畫好之前的底色，切換時不會閃白
         web.addJavascriptInterface(new Bridge(), "NativeDL");
         web.addJavascriptInterface(new Mode(who), "NativeMode");
         web.setWebViewClient(new WebViewClient() {
@@ -554,7 +568,7 @@ public class MainActivity extends Activity {
             root.addView(cover, root.indexOfChild(handle), new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         }
         cover.animate().cancel();
-        cover.setBackgroundColor(Color.parseColor(dark() ? "#28282B" : "#ECECEF"));
+        cover.setBackgroundColor(Color.parseColor(bgHex()));
         cover.setAlpha(1f);
         cover.setVisibility(View.VISIBLE);
         root.removeCallbacks(uncover);
@@ -659,6 +673,18 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String themeNow() { return MainActivity.this.theme(); }
+
+        /** 慣用手 "right"／"left"：決定並排時學習在左還是右 */
+        @JavascriptInterface
+        public String handNow() { return lefty() ? "left" : "right"; }
+
+        @JavascriptInterface
+        public void hand(String h) {
+            runOnUiThread(() -> {
+                prefs().edit().putString("hand", "left".equals(h) ? "left" : "right").apply();
+                if ("split".equals(mode)) arrange();
+            });
+        }
 
         @JavascriptInterface
         public void theme(String t) {

@@ -1,11 +1,12 @@
 #ntPills{display:inline-flex;align-items:center;gap:8px;margin:0 auto 0 12px;flex:0 0 auto}
 .ntPill{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px 0 11px;border:0;border-radius:999px;
- font:600 13px/1 inherit;color:#fff;cursor:pointer;flex:0 0 auto;white-space:nowrap;
- background:linear-gradient(135deg,#1d2a66,#0b1030);box-shadow:0 1px 3px rgba(11,16,48,.35);-webkit-tap-highlight-color:transparent;
+ font:600 13px/1 'Noto Sans TC','Microsoft JhengHei','PingFang TC',system-ui,sans-serif;color:#ecebe8;cursor:pointer;flex:0 0 auto;white-space:nowrap;
+ background:#26262a;box-shadow:0 0 0 1px #34343a;-webkit-tap-highlight-color:transparent;
  transition:transform .18s cubic-bezier(.2,.9,.25,1),box-shadow .18s}
 .ntPill:active{transform:scale(.95)}
-.ntPill svg{color:#58c4dd}
-#ntGoSplit{background:rgba(29,42,102,.1);color:#1d2a66;box-shadow:none}
-#ntGoSplit svg{color:#1d2a66}
-#ntGoSplit.on{background:linear-gradient(135deg,#1d2a66,#0b1030);color:#fff}
-#ntGoSplit.on svg{color:#58c4dd}
+.ntPill svg{color:#c9a96a}
+#ntGoSplit{background:transparent;color:#1f1f22;box-shadow:0 0 0 1px #d6d4ce}
+#ntGoSplit svg{color:#5f646c}
+#ntGoSplit.on{background:#26262a;color:#ecebe8;box-shadow:0 0 0 1px #34343a}
+@media (prefers-color-scheme:dark){#ntGoSplit{color:#ecebe8;box-shadow:0 0 0 1px #34343a}#ntGoSplit svg{color:#c7cbd1}}
+#ntGoSplit.on svg{color:#c9a96a}

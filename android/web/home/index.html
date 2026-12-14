@@ -5,70 +5,64 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Note Things</title>
 <style>
-/* 主畫面：和筆記檔案頁同一種純色灰、平面風格（沒有漸層、玻璃、星空）。顏色與圓角和 files.css 同一組；深色／淺色只換這組變數。 */
-:root{--bg:#28282b;--pane:#313135;--pane-h:#3a3a3e;--ink:#f2f2f4;--mut:#9a9aa2;--fill:rgba(255,255,255,.07);--thumb:#56565b;--learn:#58c4dd;--note:#f2a23a;--on-ic:#1c1c1e}
-:root[data-nt-theme=light]{--bg:#ececef;--pane:#f8f8fa;--pane-h:#fff;--ink:#1c1c1e;--mut:#6b6b72;--fill:rgba(0,0,0,.06);--thumb:#fff;--learn:#1493b5;--note:#e08a1e;--on-ic:#fff}
+/* 主畫面（暗房・雙金屬）：深炭灰平面、細線圓形入口、銀與香檳金只做點綴。顏色和學習模式 ntd／ntl、檔案頁同一組。 */
+:root{--bg:#1e1e21;--pane:#242428;--pane-h:#2a2a2f;--line:#34343a;--ink:#ecebe8;--title:#c8c8cc;--mut:#9b9a96;--silver:#c7cbd1;--gold:#c9a96a;--fill:rgba(255,255,255,.06);--thumb:#3a3a40}
+:root[data-nt-theme=light]{--bg:#eeede9;--pane:#f7f6f3;--pane-h:#fff;--line:#d6d4ce;--ink:#1f1f22;--title:#3a3a3e;--mut:#6b6a66;--silver:#5f646c;--gold:#9c7a3c;--fill:rgba(0,0,0,.05);--thumb:#fff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'Noto Sans TC','Microsoft JhengHei','PingFang TC',system-ui,sans-serif}
-body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(24px,5vh,48px);padding:28px;transition:background .3s ease,color .3s ease}
-.brand{display:flex;align-items:center;gap:16px;animation:up .55s cubic-bezier(.22,1,.36,1) both}
-.brand svg{width:56px;height:56px;border-radius:16px}
-.brand h1{margin:0;font-size:clamp(26px,4vw,36px);font-weight:700;letter-spacing:.02em}
-.brand p{margin:4px 0 0;font-size:14px;color:var(--mut)}
-.modes{display:flex;gap:clamp(14px,2.2vw,22px);width:min(880px,100%)}
-.card{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:14px;text-align:left;padding:clamp(22px,3vw,32px);border:0;border-radius:18px;background:var(--pane);color:var(--ink);font:inherit;cursor:pointer;min-height:clamp(190px,32vh,270px);
- transition:transform .3s cubic-bezier(.22,1,.36,1),background .16s ease,opacity .3s ease;animation:up .55s cubic-bezier(.22,1,.36,1) both}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(32px,7vh,60px);padding:28px;transition:background .3s ease,color .3s ease}
+h1{margin:0;font-weight:500;font-size:clamp(16px,1.8vw,20px);line-height:1;letter-spacing:.6em;padding-left:.6em;color:var(--title);animation:up .55s cubic-bezier(.22,1,.36,1) both}
+.modes{display:flex;gap:clamp(28px,5vw,64px)}
+.card{width:clamp(200px,25vw,320px);aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;border:1px solid var(--line);border-radius:50%;background:var(--pane);color:var(--ink);font:inherit;cursor:pointer;padding:0;
+ transition:transform .3s cubic-bezier(.22,1,.36,1),background .16s ease,border-color .16s ease,opacity .3s ease;animation:up .55s cubic-bezier(.22,1,.36,1) both}
 .card:nth-child(1){animation-delay:.06s}.card:nth-child(2){animation-delay:.12s}
 .card:active{transform:scale(.97);background:var(--pane-h)}
 .modes.going .card:not(.go){opacity:.35;transform:scale(.97)}
-.card.go{transform:scale(1.03);background:var(--pane-h)}
-.card .ic{width:60px;height:60px;border-radius:16px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
-.card.learn .ic{background:var(--learn)}
-.card.note .ic{background:var(--note)}
-.card .ic svg{stroke:var(--on-ic)}
-.card h2{margin:auto 0 0;font-size:clamp(22px,3vw,30px);font-weight:700}
-.card p{margin:0;font-size:clamp(14px,1.5vw,16px);line-height:1.6;color:var(--mut)}
-/* 深色／淺色切換：和檔案頁「筆記｜出題」同一種滑塊 */
-.seg{position:relative;display:inline-flex;padding:3px;border-radius:12px;background:var(--fill);animation:up .55s cubic-bezier(.22,1,.36,1) .18s both}
-.seg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:9px;background:var(--thumb);transition:transform .3s cubic-bezier(.22,1,.36,1)}
-:root[data-nt-theme=light] .seg::before{transform:translateX(100%)}
-.seg button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:40px;min-width:96px;padding:0 18px;border:0;border-radius:9px;background:transparent;color:var(--mut);font:600 14px/1 inherit;letter-spacing:.04em;cursor:pointer;transition:color .3s ease}
+.card.go{transform:scale(1.03);background:var(--pane-h);border-color:var(--gold)}
+.card .ic{display:flex}
+.card.learn .ic{color:var(--gold)}
+.card.note .ic{color:var(--silver)}
+.card b{font-weight:500;font-size:clamp(26px,2.8vw,34px);line-height:1;letter-spacing:.3em;padding-left:.3em}
+/* 底部：深色／淺色、右手／左手（決定並排時學習在哪一邊） */
+.opts{display:flex;gap:14px;animation:up .55s cubic-bezier(.22,1,.36,1) .18s both}
+.seg{position:relative;display:inline-flex;padding:3px;border-radius:999px;border:1px solid var(--line)}
+.seg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:var(--fill);transition:transform .3s cubic-bezier(.22,1,.36,1)}
+.seg.r::before{transform:translateX(100%)}
+.seg button{position:relative;height:40px;min-width:84px;padding:0 18px;border:0;border-radius:999px;background:transparent;color:var(--mut);font-family:inherit;font-weight:500;font-size:15px;line-height:1;letter-spacing:.08em;cursor:pointer;transition:color .3s ease}
 .seg button.on{color:var(--ink)}
 @keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@media (orientation:portrait){.modes{flex-direction:column;width:min(560px,100%)}.card{flex:0 0 auto;min-height:0;flex-direction:row;align-items:center;gap:18px}.card h2{margin:0}.card .tx{display:flex;flex-direction:column;gap:4px}}
-@media (prefers-reduced-motion:reduce){.brand,.card,.seg{animation:none}}
+@media (orientation:portrait){.modes{flex-direction:column;gap:28px}.card{width:clamp(180px,34vh,280px)}}
+@media (prefers-reduced-motion:reduce){h1,.card,.opts{animation:none}}
 </style>
 </head>
 <body>
-<div class="brand">
-  <svg viewBox="18 18 72 72" aria-hidden="true"><defs><radialGradient id="g" cx=".7" cy=".35" r=".9"><stop offset="0" stop-color="#1d2a66"/><stop offset=".6" stop-color="#0b1030"/><stop offset="1" stop-color="#05060f"/></radialGradient></defs>
-    <rect x="18" y="18" width="72" height="72" fill="url(#g)"/>
-    <g transform="translate(54 54) scale(.92) translate(-54 -54)"><path d="M22,64 C25,42 39,38 39,52 C39,64 28,66 32,54 C36,43 47,44 56,52" fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round"/>
-    <path d="M56,52L66,40L78,46L72,62L56,52M78,46L86,34L66,40M72,62L84,62" fill="none" stroke="#7fd8ff" stroke-width="1.1" opacity=".8"/>
-    <circle cx="56" cy="52" r="3.4" fill="#fff"/><circle cx="66" cy="40" r="2.9" fill="#ffd866"/><circle cx="78" cy="46" r="2.9" fill="#7fd8ff"/><circle cx="72" cy="62" r="2.9" fill="#ff8fc7"/><circle cx="86" cy="34" r="2.9" fill="#b8a4ff"/><circle cx="84" cy="62" r="2.9" fill="#83e6b0"/></g></svg>
-  <div><h1>Note Things</h1><p>今天要做什麼？</p></div>
-</div>
+<h1>NOTE THINGS</h1>
 <div class="modes">
-  <button class="card learn" data-go="tutor" type="button">
-    <span class="ic"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4c.5 4.2 2.8 6.5 7 7-4.2.5-6.5 2.8-7 7-.5-4.2-2.8-6.5-7-7 4.2-.5 6.5-2.8 7-7z"/><path d="M19 3v4M21 5h-4"/></svg></span>
-    <span class="tx"><h2>學習模式</h2><p>跟 AI 老師對話，邊講邊畫給你看</p></span>
+  <button class="card learn" data-go="tutor" type="button" aria-label="學習模式">
+    <span class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
+    <b>學習</b>
   </button>
-  <button class="card note" data-go="notes" type="button">
-    <span class="ic"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span>
-    <span class="tx"><h2>筆記模式</h2><p>手寫筆記、出題練習</p></span>
+  <button class="card note" data-go="notes" type="button" aria-label="筆記模式">
+    <span class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg></span>
+    <b>筆記</b>
   </button>
 </div>
-<div class="seg" role="group" aria-label="外觀">
-  <button type="button" data-t="dark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>深色</button>
-  <button type="button" data-t="light"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>淺色</button>
+<div class="opts">
+  <div class="seg" id="segT" role="group" aria-label="外觀"><button type="button" data-t="dark">深色</button><button type="button" data-t="light">淺色</button></div>
+  <div class="seg" id="segH" role="group" aria-label="慣用手（並排時學習在哪一邊）"><button type="button" data-h="right">右手</button><button type="button" data-h="left">左手</button></div>
 </div>
 <script>
 (function(){
   /* 深色／淺色：外殼記住選擇（NativeMode.themeNow / theme）；這裡只換 <html> 的 data-nt-theme */
   var themeNow=function(){try{if(window.NativeMode&&window.NativeMode.themeNow)return window.NativeMode.themeNow()==='light'?'light':'dark';}catch(e){}try{return localStorage.getItem('nt_theme')==='light'?'light':'dark';}catch(e){return 'dark';}};
-  var setTheme=function(t){t=t==='light'?'light':'dark';document.documentElement.dataset.ntTheme=t;try{localStorage.setItem('nt_theme',t);}catch(e){}document.querySelectorAll('.seg button').forEach(function(b){b.classList.toggle('on',b.dataset.t===t);});};
+  var setTheme=function(t){t=t==='light'?'light':'dark';document.documentElement.dataset.ntTheme=t;try{localStorage.setItem('nt_theme',t);}catch(e){}document.querySelectorAll('#segT button').forEach(function(b){b.classList.toggle('on',b.dataset.t===t);});document.getElementById('segT').classList.toggle('r',t==='light');};
   window.__ntTheme=setTheme;setTheme(themeNow());
-  document.querySelector('.seg').addEventListener('click',function(e){var b=e.target.closest('button[data-t]');if(!b)return;setTheme(b.dataset.t);try{window.NativeMode&&window.NativeMode.theme&&window.NativeMode.theme(b.dataset.t);}catch(er){}});
+  document.getElementById('segT').addEventListener('click',function(e){var b=e.target.closest('button[data-t]');if(!b)return;setTheme(b.dataset.t);try{window.NativeMode&&window.NativeMode.theme&&window.NativeMode.theme(b.dataset.t);}catch(er){}});
+  /* 慣用手：右手＝並排時左學習右筆記；左手相反。外殼記住（NativeMode.handNow / hand）。 */
+  var handNow=function(){try{if(window.NativeMode&&window.NativeMode.handNow)return window.NativeMode.handNow()==='left'?'left':'right';}catch(e){}try{return localStorage.getItem('nt_hand')==='left'?'left':'right';}catch(e){return 'right';}};
+  var setHand=function(h){h=h==='left'?'left':'right';try{localStorage.setItem('nt_hand',h);}catch(e){}document.querySelectorAll('#segH button').forEach(function(b){b.classList.toggle('on',b.dataset.h===h);});document.getElementById('segH').classList.toggle('r',h==='left');};
+  setHand(handNow());
+  document.getElementById('segH').addEventListener('click',function(e){var b=e.target.closest('button[data-h]');if(!b)return;setHand(b.dataset.h);try{window.NativeMode&&window.NativeMode.hand&&window.NativeMode.hand(b.dataset.h);}catch(er){}});
   var busy=false;
   document.querySelectorAll('.card').forEach(function(b){b.addEventListener('click',function(){
     if(busy)return;busy=true;b.classList.add('go');b.parentNode.classList.add('going');
@@ -76,7 +70,7 @@ body{display:flex;flex-direction:column;align-items:center;justify-content:cente
   });});
   window.__ntMode=function(){};
   /* 外殼回到主畫面時呼叫：品牌與兩張卡片重新依序浮現 */
-  window.__ntHomeEnter=function(){busy=false;document.querySelectorAll('.brand,.card,.seg').forEach(function(e){e.classList.remove('go');e.style.animation='none';void e.offsetWidth;e.style.animation='';});document.querySelector('.modes').classList.remove('going');};
+  window.__ntHomeEnter=function(){busy=false;document.querySelectorAll('h1,.card,.opts').forEach(function(e){e.classList.remove('go');e.style.animation='none';void e.offsetWidth;e.style.animation='';});document.querySelector('.modes').classList.remove('going');};
   try{window.NativeMode&&window.NativeMode.ready&&window.NativeMode.ready('home');}catch(e){}
 })();
 </script>
