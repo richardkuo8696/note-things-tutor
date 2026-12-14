@@ -17,8 +17,8 @@
     if (o.grid) { xt.forEach(([v]) => D.line(X(v), 0, X(v), -h, { c: 'grey', lw: 0.6, op: 0.35 })); yt.forEach(([v]) => D.line(0, Y(v), w, Y(v), { c: 'grey', lw: 0.6, op: 0.35 })); }
     D.key('axes');
     D.arrow(0, ax, w + S * 0.8, ax, { c: 'ink', lw: 1.6, head: 8 }); if (!o.noY) D.arrow(ay, 0, ay, -h - S * 0.8, { c: 'ink', lw: 1.6, head: 8 });
-    xt.forEach(([v, t]) => { if (o.origin && Math.abs(v) < 1e-9 && ay) return; D.line(X(v), ax, X(v), ax + S * 0.25, { c: 'ink', lw: 1.2 }); if (t !== '') D.text(t, X(v), ax + S * 0.4, { size: 0.68, ay: 0, c: 'grey' }); });
-    yt.forEach(([v, t]) => { if (o.origin && Math.abs(v) < 1e-9 && ax) return; D.line(ay, Y(v), ay - S * 0.25, Y(v), { c: 'ink', lw: 1.2 }); if (t !== '') D.text(t, ay - S * 0.4, Y(v), { size: 0.68, ax: 1, c: 'grey' }); });
+    xt.forEach(([v, t]) => { if (o.origin && Math.abs(v) < 1e-9 && ay) return; D.line(X(v), ax, X(v), ax + S * 0.25, { c: 'ink', lw: 1.2 }); if (t !== '') D.text(t, X(v), ax + S * 0.4, { size: 0.68, ay: 0, c: 'grey', bg: !!o.origin }); });
+    yt.forEach(([v, t]) => { if (o.origin && Math.abs(v) < 1e-9 && ax) return; D.line(ay, Y(v), ay - S * 0.25, Y(v), { c: 'ink', lw: 1.2 }); if (t !== '') D.text(t, ay - S * 0.4, Y(v), { size: 0.68, ax: 1, c: 'grey', bg: !!o.origin }); });
     if (o.xl) D.text(o.xl, w + S * 1.0, ax, { size: 0.8, ax: 0, c: 'ink' });
     if (o.yl && !o.noY) D.text(o.yl, ay, -h - S * 1.1, { size: 0.8, ay: 1, c: 'ink' });
     D.key(null);

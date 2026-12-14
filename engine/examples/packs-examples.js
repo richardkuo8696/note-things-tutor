@@ -138,3 +138,22 @@ KPX('aero', 'airfoil', { title: '機翼流線', actors: [{ id: 'a', type: 'airfo
 KPX('aero', 'airfoil0', { title: '對稱翼零攻角', actors: [{ id: 'a', type: 'airfoil', aoa: 0, camber: 0 }], steps: [{ do: [{ show: 'a' }] }] });
 KPX('aero', 'airfoil-stall', { title: '大攻角', actors: [{ id: 'a', type: 'airfoil', aoa: 18 }], steps: [{ do: [{ show: 'a' }] }] });
 KPX('aero', 'aircraft', { title: '飛機四力', actors: [{ id: 'a', type: 'aircraft', forces: { lift: 10, weight: 10, thrust: 6, drag: 4 }, axes: true }], steps: [{ do: [{ show: 'a' }] }] });
+/* ---- 工程數學 ---- */
+KPX('engmath', 'phasor', { title: '電壓與電流相量', actors: [{ id: 'p', type: 'phasor', phasors: [{ mag: 1, phase: 0, label: 'V' }, { mag: 0.7, phase: -50, label: 'I' }] }], steps: [{ do: [{ show: 'p' }] }, { do: [{ run: 'p', dur: 3 }] }] });
+KPX('engmath', 'phasor-sum', { title: '相量相加', actors: [{ id: 'p', type: 'phasor', phasors: [{ mag: 1, phase: 0, label: 'V1' }, { mag: 0.8, phase: 90, label: 'V2' }], sum: true }], steps: [{ do: [{ show: 'p' }] }] });
+KPX('engmath', 'fourier-sq', { title: '方波的傅立葉級數', actors: [{ id: 'f', type: 'fourier', wave: 'square', terms: 9, spectrum: true }], steps: [{ do: [{ show: 'f' }] }] });
+KPX('engmath', 'fourier-saw', { title: '鋸齒波', actors: [{ id: 'f', type: 'fourier', wave: 'saw', terms: 6, parts: true }], steps: [{ do: [{ show: 'f' }] }] });
+KPX('engmath', 'slopefield', { title: "y' = x − y", actors: [{ id: 's', type: 'slopefield', f: 'x - y', init: [[0, 2], [0, -2], [-2, 0]] }], steps: [{ do: [{ show: 's' }] }] });
+KPX('engmath', 'logistic', { title: '邏輯斯諦成長', actors: [{ id: 's', type: 'slopefield', f: 'y*(1-y)', x: [0, 6], y: [-0.5, 1.5], init: [[0, 0.1], [0, 1.3]] }], steps: [{ do: [{ show: 's' }] }] });
+KPX('engmath', 'complex', { title: '複數乘法', actors: [{ id: 'c', type: 'complexplane', z: ['2+1i', '1+2i'], op: 'mul' }], steps: [{ do: [{ show: 'c' }] }] });
+KPX('engmath', 'complex-add', { title: '複數加法', actors: [{ id: 'c', type: 'complexplane', z: ['3+1i', '1+2i'], op: 'add' }], steps: [{ do: [{ show: 'c' }] }] });
+KPX('engmath', 'roots', { title: '單位根', actors: [{ id: 'c', type: 'complexplane', op: 'roots', n: 6 }], steps: [{ do: [{ show: 'c' }] }] });
+KPX('engmath', 'conv', { title: '摺積', actors: [{ id: 'c', type: 'convolution', f: 'rect', g: 'exp', t: 0.7 }], steps: [{ do: [{ show: 'c' }] }, { do: [{ run: 'c', dur: 4 }] }] });
+/* ---- 工程 ---- */
+KPX('mech', 'beam-simple', { title: '簡支樑', actors: [{ id: 'b', type: 'beam', L: 6, loads: [{ P: 10, at: 2 }, { w: 2, from: 3, to: 6 }] }], steps: [{ do: [{ show: 'b' }] }] });
+KPX('mech', 'beam-cant', { title: '懸臂樑', actors: [{ id: 'b', type: 'beam', L: 4, support: 'cantilever', loads: [{ P: 5, at: 4 }] }], steps: [{ do: [{ show: 'b' }] }] });
+KPX('mech', 'block', { title: '閉迴路控制', actors: [{ id: 'b', type: 'blockdiagram', forward: ['K', 'G(s)'], feedback: 'H(s)' }], steps: [{ do: [{ show: 'b' }] }] });
+KPX('mech', 'block-unity', { title: '單位回授與干擾', actors: [{ id: 'b', type: 'blockdiagram', forward: ['控制器', '馬達'], disturbance: 'D(s)' }], steps: [{ do: [{ show: 'b' }] }] });
+KPX('mech', 'gears', { title: '齒輪系', actors: [{ id: 'g', type: 'gears', teeth: [12, 24, 16], rpm: 120, torque: 5 }], steps: [{ do: [{ show: 'g' }] }, { do: [{ run: 'g', dur: 3 }] }] });
+KPX('mech', 'stress', { title: '低碳鋼拉伸試驗', actors: [{ id: 's', type: 'stressstrain', material: 'steel' }], steps: [{ do: [{ show: 's' }] }] });
+KPX('mech', 'stress-cmp', { title: '材料比較', actors: [{ id: 's', type: 'stressstrain', material: ['steel', 'aluminum', 'brittle'] }], steps: [{ do: [{ show: 's' }] }] });
