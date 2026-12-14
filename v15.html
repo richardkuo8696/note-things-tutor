@@ -7060,7 +7060,7 @@ async function draw15(job){const id=++V15.n;noSync();V15.busy++;try{GT.status('�
 V15.draw=draw15;
 
 /* 4. 連線：取代電腦版的 connect（介面、麥克風、播放、插話都沿用電腦版） */
-let spoke=0,turnShow=false,autoFired=false,lastU='';
+let spoke=0,turnShow=false,autoFired=false,lastU='',showT=0;
 const AUTO_N=60;   /* 老師這一段講滿約 60 字（約三句）還沒叫畫圖 → 程式照他講的內容在背景補一張，不通知老師 */
 V15.autoN=AUTO_N;
 connect=function(){
@@ -7081,7 +7081,7 @@ connect=function(){
         if(fc.name!=='show')return {id:fc.id,name:fc.name,response:{result:'error: 沒有這個工具'}};
         const req=conv(a.request).slice(0,400);if(!req)return {id:fc.id,name:fc.name,response:{result:'error: request 是空的'}};
         if(!ckey())return {id:fc.id,name:fc.name,response:{result:'這台裝置還沒設定動畫功能，這次沒有動畫。直接用說的講清楚，不要提到動畫。'}};
-        drewThisTurn=true;turnShow=true;draw15({req,edit:a.edit===true||a.edit==='true'});
+        drewThisTurn=true;turnShow=true;showT=Date.now();draw15({req,edit:a.edit===true||a.edit==='true'});
         if(!LSG('v15_nb_off')){const n0=spoke;setTimeout(()=>{if(ws===my&&live&&spoke===n0&&!document.body.classList.contains('ai'))try{ws.send(JSON.stringify({realtimeInput:{text:'（系統：動畫已經在播放了。現在直接回答學生剛才的問題。）'}}));}catch(e){}},5000);
           return {id:fc.id,name:fc.name,response:{result:'ok',scheduling:'SILENT'}};}
         return {id:fc.id,name:fc.name,response:{result:'動畫製作中，幾秒後會自己出現。從你剛才停下的地方接著講，已經講過的話不要再講一遍，也不要說已經畫好。'}};});
@@ -7092,10 +7092,10 @@ connect=function(){
     if(sc.generationComplete||sc.turnComplete)Player.end();
     if(sc.inputTranscription&&sc.inputTranscription.text){capU+=sc.inputTranscription.text;lastU=conv(capU);$('cap').textContent='你：'+capU;}
     if(sc.outputTranscription&&sc.outputTranscription.text){capMr+=sc.outputTranscription.text;capM=conv(capMr);$('cap').textContent='老師：'+Array.from(capM).slice(-80).join('');
-      if(!turnShow&&!autoFired&&V15.busy===0&&ckey()&&LSG('v15_auto')!=='0'&&Array.from(capM.replace(/\s/g,'')).length>=AUTO_N){autoFired=true;V15.autos=(V15.autos||0)+1;log('程式','老師講了一段沒畫圖→自動補一張');
+      if(!turnShow&&!autoFired&&V15.busy===0&&Date.now()-showT>(V15.showGap??25000)&&ckey()&&LSG('v15_auto')!=='0'&&Array.from(capM.replace(/\s/g,'')).length>=AUTO_N){autoFired=true;V15.autos=(V15.autos||0)+1;log('程式','老師講了一段沒畫圖→自動補一張');
         draw15({req:(lastU?'學生剛才說：「'+lastU.slice(-80)+'」\n':'')+'老師正在講解：「'+capM.slice(-260)+'」\n畫一張配合這段講解、一眼看懂的圖或動畫（沿用畫面上已有的例子和名稱）。',edit:false,auto:1});}}
     if(sc.interrupted)drewThisTurn=false;
-    if(sc.turnComplete||sc.interrupted){turnShow=false;autoFired=false;try{Ev.turn(capU,capM,sc);}catch(e){}try{pushHist();}catch(e){}capU='';capM='';capMr='';}
+    if(sc.turnComplete||sc.interrupted){turnShow=false;if(sc.interrupted)autoFired=false;try{Ev.turn(capU,capM,sc);}catch(e){}try{pushHist();}catch(e){}if(capM.trim())autoFired=false;capU='';capM='';capMr='';}
   };
   ws.onclose=ev=>{if(ws!==my)return;live=false;ws=null;const why=ev.reason||'',keyBad=/API key|key not valid|permission/i.test(why),quota=/quota|exhaust|rate/i.test(why);
     if(wantLive&&!setupOK&&ev.code!==1000&&!keyBad&&!quota){
