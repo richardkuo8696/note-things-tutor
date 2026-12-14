@@ -235,7 +235,7 @@ connect=function(){
 /* 7. 手機版面（參照口袋家教 1.5.0）：畫板鋪滿整個螢幕，所有按鈕收進底部一條浮動膠囊（橫拿時在右邊直排）；
       左側標籤頁變成抽屜；對話紀錄變成底部面板；可以拍照、從相簿或檔案上傳；可以打字問。
       App 外殼畫到整個螢幕（含系統列底下），系統列寬度與圓角由 __pkInsets 傳進來，按鈕和動畫往內縮、光暈貼著圓角。 */
-(()=>{const APP=/NoteThingsV15/.test(navigator.userAgent);const mq=matchMedia('(max-width:600px),(max-height:520px)');const B=document.body;
+(()=>{const APP=/NoteThingsV15/.test(navigator.userAgent);const mq=matchMedia('(max-width:760px),(max-height:560px)');const B=document.body;
 const NP=()=>window.NativePocket||null;
 const svg=d=>'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
 const IC={menu:svg('<path d="M4 7h16M4 12h16M4 17h10"/>'),kb:svg('<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M10.5 10h.01M14 10h.01M17 10h.01M8 14h8"/>'),
