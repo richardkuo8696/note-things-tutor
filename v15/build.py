@@ -43,6 +43,13 @@ def main():
     # 手機：動畫用較小的邏輯尺寸排版再放大，字和圖在手機上才不會太小
     s = sub1(s, "p=Kinema.play(d,spec,{theme:'auto',width:w,height:h,autoplay:false,pauseOffscreen:false,print:false});",
              "const __z=(window.__v15zoom&&window.__v15zoom())||1;if(__z!==1){d.style.width=Math.round(w/__z)+'px';d.style.height=Math.round(h/__z)+'px';d.style.transform='scale('+__z+')';d.style.transformOrigin='0 0';}p=Kinema.play(d,spec,{theme:'auto',width:Math.round(w/__z),height:Math.round(h/__z),autoplay:false,pauseOffscreen:false,print:false});", '手機動畫放大')
+    # 上傳的照片／講義全文抄錄（12/14 Richard：傳單字表，複習完前五個再要後五個，老師不記得）：
+    # 單字表、清單、題目逐項照抄不截 500 字，老師用 handout 回頭查時才拿得到完整內容
+    s = sub1(s, '"text":"這頁的主要文字內容（照抄重要句子、例題題目、數值，≤500 字）"',
+             '"text":"這頁的主要文字內容（照抄重要句子、例題題目、數值，≤500 字；如果是單字表、清單、題目列表，每一項都依原本順序編號、逐項照抄，不可省略，可到 2500 字）"', '講義整理全文')
+    s = sub1(s, "note:clip(S2T.conv(String(x.text||'')),700)", "note:clip(S2T.conv(String(x.text||'')),3000)", '講義整理保留長度')
+    s = sub1(s, "max_tokens:Math.min(8000,1200*pgs.length+600)", "max_tokens:Math.min(8000,2400*pgs.length+800)", '講義整理輸出上限')
+    s = sub1(s, "clip(p.note||p.text,full?1200:260)", "clip(p.note||p.text,full?3000:260)", 'handout 回傳長度')
     official = s
     s = sub1(s, '<title>Note Things</title>', '<title>Note Things・測試版 1.5</title>', 'title')
     s, n = re.subn(r'(<small id="buildV"[^>]*>)版本 ', r'\1測試版・1.5 引擎・版本 ', s, count=1)

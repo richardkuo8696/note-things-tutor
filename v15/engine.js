@@ -39,8 +39,9 @@ function sys15(){return `你是一對一家教，正在用語音教一位學生�
 5. 他講到一半停下來想，不要搶話；沒有新的東西要講就安靜等他。
 6. 同一句話只講一次。工具回傳之後從你停下的地方接著講，已經講過的不要再講一遍；沒有新的東西就安靜。
 7. 第一次提問、或換到不同科目時，同時呼叫 topic（背景執行，不用等，也不要提到它）。
-8. 他要練習、或講完一個觀念時，可以用 push_question 出 1～3 題送到平板讓他手寫；送出後停下來等他寫，收到作答圖片就批改。`;}
-function tools15(){return [{name:'show',...(LSG('v15_nb_off')?{}:{behavior:'NON_BLOCKING'}),description:'在學生的畫面上播放一段教學動畫或圖解。立刻回傳，動畫會自己出現。',parameters:{type:'OBJECT',properties:{
+8. 他要練習、或講完一個觀念時，可以用 push_question 出 1～3 題送到平板讓他手寫；送出後停下來等他寫，收到作答圖片就批改。
+9. 學生上傳過照片或講義（單字表、題目、課本頁）：他提到之前傳的東西、要接著複習或講下一部分時，先呼叫 handout 重看內容和進度，不要憑記憶猜，也不要從頭重來。`;}
+function tools15(){return [{name:'handout',description:'重看學生上傳過的照片、講義或文件的內容（整理好的全文），以及目前複習到哪裡。立刻回傳。action：page（預設，pages=[頁碼]，省略就看最新上傳的前幾頁，頁面圖也會再傳給你）、search（query 找相關的頁）、list（列出上傳過的東西）。doc 可指定名稱，省略就用最新一份。',parameters:{type:'OBJECT',properties:{action:{type:'STRING'},pages:{type:'ARRAY',items:{type:'NUMBER'}},query:{type:'STRING'},doc:{type:'STRING'}}}},{name:'show',...(LSG('v15_nb_off')?{}:{behavior:'NON_BLOCKING'}),description:'在學生的畫面上播放一段教學動畫或圖解。立刻回傳，動畫會自己出現。',parameters:{type:'OBJECT',properties:{
   request:{type:'STRING',description:'要演什麼，寫具體：主題、畫面上要有的東西、依序發生的步驟、要標出的數值或式子。60～150 字。'},
   edit:{type:'BOOLEAN',description:'學生要在目前這張動畫上增加或修改時設 true。'}},required:['request']}},
   {name:'topic',...(LSG('v15_nb_off')?{}:{behavior:'NON_BLOCKING'}),description:'替這段對話在左側建立或切換科目標籤頁。立刻回傳。',parameters:{type:'OBJECT',properties:{
@@ -157,13 +158,14 @@ connect=function(){
     const gmUsed=GM();const setup={model:'models/'+gmUsed,generationConfig:gc,systemInstruction:{parts:[{text:sys15()}]},tools:[{functionDeclarations:tools15()}],inputAudioTranscription:{},outputAudioTranscription:{},
       contextWindowCompression:LSG('v15_cwc_off')?{slidingWindow:{}}:{triggerTokens:'8000',slidingWindow:{targetTokens:'4000'}},sessionResumption:handle?{handle}:{}};
     if(!noVad)setup.realtimeInputConfig={automaticActivityDetection:{prefixPaddingMs:300,silenceDurationMs:+store.get('wait','1100'),startOfSpeechSensitivity:'START_SENSITIVITY_HIGH',endOfSpeechSensitivity:'END_SENSITIVITY_LOW'}};
-    my.gm=gmUsed;V15.setup=setup;ws.send(JSON.stringify({setup}));};
+    my.gm=gmUsed;V15.setup=setup;my.fresh=!handle;ws.send(JSON.stringify({setup}));};
   ws.onmessage=async ev=>{if(ws!==my)return;const t=typeof ev.data==='string'?ev.data:await ev.data.text();let m;try{m=JSON.parse(t);}catch(e){return;}
-    if(m.setupComplete){try{window.__commAudio&&__commAudio(true);}catch(e){}try{GT.ready();}catch(e){}live=true;setupOK=true;retries=0;document.body.classList.add('live');hint('直接說話，問什麼都可以');if(pending){const p=pending;pending=null;setTimeout(()=>sendText(p),200);}setTimeout(()=>{try{flushOut();}catch(e){}},350);return;}
+    if(m.setupComplete){try{window.__commAudio&&__commAudio(true);}catch(e){}try{GT.ready();}catch(e){}live=true;setupOK=true;retries=0;document.body.classList.add('live');hint('直接說話，問什麼都可以');if(pending){const p=pending;pending=null;setTimeout(()=>sendText(p),200);}setTimeout(()=>{try{flushOut();}catch(e){}},350);try{V15.mem.ready(my.fresh);}catch(e){}return;}
     if(m.sessionResumptionUpdate&&m.sessionResumptionUpdate.resumable&&m.sessionResumptionUpdate.newHandle)handle=m.sessionResumptionUpdate.newHandle;
-    if(m.usageMetadata){try{Usage.add(m.usageMetadata);}catch(e){}}
+    if(m.usageMetadata){try{Usage.add(m.usageMetadata);}catch(e){}try{V15.mem.usage(m.usageMetadata);}catch(e){}}
     if(m.goAway){reconnect();return;}
     if(m.toolCall&&m.toolCall.functionCalls){Player.end();const fcs=m.toolCall.functionCalls.slice().sort((x,y)=>(y.name==='topic')-(x.name==='topic'));const resp=await Promise.all(fcs.map(async fc=>{const a=fc.args||{};try{Ev.add('工具',fc.name);}catch(e){}
+        if(fc.name==='handout')return V15.mem.tool(fc,a);
         if(fc.name==='push_question'){let r;try{let x=a;try{x=S2T.deep(a);}catch(e){}r=await Tablet.push(x);}catch(e){r='送出失敗：'+(e&&e.message||e);}return {id:fc.id,name:fc.name,response:{result:String(r)}};}
         /* 左側標籤頁：老師換科目時在背景建立或切換（同一批先做，避免把剛開始畫的圖清掉） */
         if(fc.name==='topic'){try{if(String(a.subject||'').trim())topicTool(a);}catch(e){console.warn('[v15] topic',e);}return {id:fc.id,name:fc.name,response:LSG('v15_nb_off')?{result:'ok'}:{result:'ok',scheduling:'SILENT'}};}
@@ -184,7 +186,7 @@ connect=function(){
       if(!turnShow&&!autoFired&&V15.busy===0&&Date.now()-showT>(V15.showGap??25000)&&ckey()&&LSG('v15_auto')!=='0'&&Array.from(capM.replace(/\s/g,'')).length>=AUTO_N){autoFired=true;V15.autos=(V15.autos||0)+1;log('程式','老師講了一段沒畫圖→自動補一張');
         draw15({req:(lastU?'學生剛才說：「'+lastU.slice(-80)+'」\n':'')+'老師正在講解：「'+capM.slice(-260)+'」\n畫一張配合這段講解、一眼看懂的圖或動畫（沿用畫面上已有的例子和名稱）。',edit:false,auto:1});}}
     if(sc.interrupted)drewThisTurn=false;
-    if(sc.turnComplete||sc.interrupted){turnShow=false;if(sc.interrupted)autoFired=false;try{Ev.turn(capU,capM,sc);}catch(e){}try{pushHist();}catch(e){}if(capM.trim())autoFired=false;capU='';capM='';capMr='';}
+    if(sc.turnComplete){try{V15.mem.idle();}catch(e){}}if(sc.turnComplete||sc.interrupted){turnShow=false;if(sc.interrupted)autoFired=false;try{Ev.turn(capU,capM,sc);}catch(e){}try{pushHist();}catch(e){}if(capM.trim())autoFired=false;capU='';capM='';capMr='';}
   };
   ws.onclose=ev=>{if(ws!==my)return;live=false;ws=null;const why=ev.reason||'',keyBad=/API key|key not valid|permission/i.test(why),quota=/quota|exhaust|rate/i.test(why);
     if(wantLive&&!setupOK&&ev.code!==1000&&!keyBad&&!quota){
@@ -372,5 +374,42 @@ let lastTh='',lastAw=null;function native(){const n=NP();if(!n)return;try{const 
 new MutationObserver(()=>{native();}).observe(B,{attributes:true,attributeFilter:['class','data-theme']});
 V15.mobile={apply,closeAll};
 apply();setTimeout(apply,300);setTimeout(native,400);})();
+
+/* 8. 上傳的資料不會被忘記（12/14 Richard 回報：傳了單字表，先複習前五個，後來要複習後五個，老師卻不記得）
+      原因：老師的上下文 8k 就壓到 4k，照片和前面的對話幾分鐘內就被丟掉。做法：
+      ・老師有 handout 工具，隨時可以回頭重看上傳的內容（Claude 整理的全文＋頁面圖）和目前進度。
+      ・程式發現上下文被壓縮（用量突然變少）或開了沒續接的新連線，就在老師講完、學生沒開口的空檔，
+        把最近上傳的內容和「複習到哪」靜靜補給老師（不觸發回答）。每次約 1000 token。localStorage v15_mem=0 可關。 */
+V15.mem=(()=>{let lastP=0,need='',busy=false,prog={id:'',t:0,txt:''};
+  const H=()=>window.__handout||null;
+  const off=()=>LSG('v15_mem')==='0';
+  function recent(){const h=H();if(!h)return null;const L=(h.docs&&h.docs())||[];if(!L.length)return null;const sid=(typeof cur!=='undefined'&&cur)?cur.id:'_';
+    const m=L.filter(d=>d&&d.subj===sid&&d.status!=='fail'),pool=m.length?m:L;const d=pool[pool.length-1];return d&&Date.now()-d.t<4*3600e3?d:null;}
+  const clip=(t,n)=>{t=String(t||'');return t.length>n?t.slice(0,n)+'…':t;};
+  function content(d,n){return d.pages.slice(0,3).map(p=>(d.pages.length>1?'【第 '+p.p+' 頁】':'')+(p.title?p.title+'\n':'')+((p.points||[]).length?'重點：'+p.points.join('；')+'\n':'')+clip(p.note||p.text,n)).join('\n').trim();}
+  function talk(d){try{return Log.since(d.t).slice(-30).map(e=>(e.u?'學生：'+clip(e.u,160)+'\n':'')+(e.m?'老師：'+clip(e.m,220):'')).join('\n').slice(-5000);}catch(e){return '';}}
+  /* 進度：Haiku 讀「上傳的內容＋上傳後的對話」，寫一句複習到哪（同一份 90 秒內不重算） */
+  async function progress(d){if(prog.id===d.id&&Date.now()-prog.t<90000)return prog.txt;const tk=talk(d);if(!tk.trim())return '';
+    let out='';if(ckey()){try{const r=await Claude.call({system:'你幫語音家教記住進度。會給你學生上傳的資料內容，和上傳之後的對話。用繁體中文寫 150 字以內、只寫事實：1) 學生要求怎麼用這份資料（例如「先複習前五個單字，之後複習後五個」）；2) 已經教過或複習過哪些項目（逐項列名稱，例如單字本身）；3) 下一個要從哪一項開始。不要客套、不要其他文字。',
+        messages:[{role:'user',content:'上傳的資料《'+d.name+'》內容：\n'+content(d,1500)+'\n\n上傳之後的對話：\n'+tk}],m:'claude-haiku-5-5',effort:'low',max_tokens:400,timeout:12000,task:'v15mem'});out=String(r&&r.text||'').trim().slice(0,300);}catch(e){}}
+    if(!out)out='最近的對話：\n'+tk.slice(-600);prog={id:d.id,t:Date.now(),txt:out};return out;}
+  function silent(text){if(!(live&&ws&&ws.readyState===1))return false;
+    if(LSG('v15_mem_rt')==='1')ws.send(JSON.stringify({realtimeInput:{text:text+'（這則不用回應，學生沒有說話；等他開口。）'}}));
+    else ws.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text}]}],turnComplete:false}}));return true;}
+  async function restore(why){const d=recent();need='';if(!d||busy||off())return;busy=true;
+    try{const pg=await progress(d);if(!(live&&ws&&ws.readyState===1))return;if(document.body.classList.contains('ai')||String(capU||'').trim()){need=why;return;}
+      const t='（系統，給老師的備忘，不是學生說的話：學生之前上傳了'+(d.kind==='img'?'照片':'講義')+'《'+d.name+'》'+(d.N>1?'，共 '+d.N+' 頁':'')+'。內容：\n'+content(d,900)+(pg?'\n\n目前進度：'+pg:'')+'\n要看原圖或其他頁就呼叫 handout。不要回應這則、不要提到它，等學生開口再照進度接著教。）';
+      if(silent(t.slice(0,2400)))log('程式','上下文被壓縮（'+why+'）→補回上傳的《'+clip(d.name,12)+'》和進度');}
+    catch(e){console.warn('[v15] mem',e);}finally{busy=false;}}
+  return {
+    usage(u){const p=+(u&&u.promptTokenCount)||0;if(!p)return;if(lastP>=5000&&p<lastP*0.8&&recent())need='用量 '+lastP+'→'+p;lastP=p;},
+    ready(fresh){lastP=0;if(fresh&&V15.wasLive&&recent())need='新連線';V15.wasLive=true;if(need)setTimeout(()=>restore(need),900);},
+    idle(){if(need&&!busy)setTimeout(()=>{if(need)restore(need);},400);},
+    async tool(fc,a){let r='';try{const h=H();if(!h)r='這個版本沒有上傳功能';else{a=Object.assign({},a);if(!a.action)a.action='page';
+        if(a.action==='page'&&!(Array.isArray(a.pages)&&a.pages.length)){const d=recent();a.pages=d?d.pages.slice(0,2).map(p=>p.p):[1];}
+        r=String(await h.tool(a));const d=recent();if(d&&a.action!=='list'){const pg=await progress(d);if(pg)r+='\n\n目前進度：'+pg;}}}
+      catch(e){r='查不到上傳的資料：'+(e&&e.message||e);}
+      return {id:fc.id,name:fc.name,response:{result:r.slice(0,3500)}};},
+    restore,get need(){return need;}};})();
 
 })();
