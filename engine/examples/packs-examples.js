@@ -196,6 +196,10 @@ KPX('geo', 'poppyramid', { title: '人口金字塔', actors: [{ id: 'p', type: '
 KPX('geo', 'contour', { title: '等高線與剖面', actors: [{ id: 'c', type: 'contour' }], steps: [{ do: [{ show: 'c' }] }] });
 KPX('geo', 'globe', { title: '經緯度與時差', actors: [{ id: 'g', type: 'globe', places: [{ name: '台北', lat: 25, lon: 121.5 }, { name: '雪梨', lat: -33.9, lon: 151.2 }], center: 130 }], steps: [{ do: [{ show: 'g' }] }] });
 KPX('econ', 'supplydemand', { title: '供需均衡', actors: [{ id: 's', type: 'supplydemand' }], steps: [{ do: [{ show: 's' }] }] });
+KPX('math', 'conic-eq', { title: 'y²=8x', actors: [{ id: 'c', type: 'conic', eq: 'y^2=8x' }], steps: [{ do: [{ show: 'c' }] }] });
+KPX('math', 'conic-neg', { title: 'x²=-12y', actors: [{ id: 'c', type: 'conic', eq: 'x^2=-12y' }], steps: [{ do: [{ show: 'c' }] }] });
+KPX('math', 'tri-zero', { title: '餘弦定理', actors: [{ id: 't', type: 'triangle', a: 7, b: 6, c: 5, A: 0, B: 0, C: 0 }], steps: [{ do: [{ show: 't' }] }] });
+KPX('foreign', 'kana-rows', { title: 'あ～な行', actors: [{ id: 'k', type: 'kana', rows: ['a', 'ka', 'sa', 'ta', 'na'] }], steps: [{ do: [{ show: 'k' }] }] });
 KPX('econ', 'sd-shift', { title: '需求增加', actors: [{ id: 's', type: 'supplydemand', shift: { demand: 3 }, surplus: false }], steps: [{ do: [{ show: 's' }] }] });
 KPX('econ', 'sd-ceiling', { title: '價格上限', actors: [{ id: 's', type: 'supplydemand', ceiling: 4.5 }], steps: [{ do: [{ show: 's' }] }] });
 KPX('econ', 'ppf', { title: '生產可能曲線', actors: [{ id: 'p', type: 'ppf', grow: true }], steps: [{ do: [{ show: 'p' }] }] });

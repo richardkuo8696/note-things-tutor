@@ -147,7 +147,7 @@
     props: { kind: "'hira' 平假名（預設）｜'kata' 片假名｜'both'", rows: "只顯示某幾行 ['a','k','s']（選用）", hl: "強調的字 ['し','つ']", romaji: 'false＝不標拼音' },
     keys: "行名，例 'k'（か行）",
     build(n, D, s) {
-      const S = D.S, kind = s.kind || 'hira', rows = arr(s.rows).length ? arr(s.rows).map(r => r === 'a' ? '' : String(r)) : KR, hl = arr(s.hl).map(String), cw = S * (kind === 'both' ? 3.2 : 2.4), rh = S * 2.4;
+      const S = D.S, kind = s.kind || 'hira', rows = arr(s.rows).length ? arr(s.rows).map(r => { r = String(r).toLowerCase().replace(/行$/, ''); const J = { 'あ': 'a', 'か': 'k', 'さ': 's', 'た': 't', 'な': 'n', 'は': 'h', 'ま': 'm', 'や': 'y', 'ら': 'r', 'わ': 'w' }; if (J[r[0]]) r = J[r[0]]; if (r.length > 1 && r !== 'a') r = r[0]; return r === 'a' ? '' : r; }) : KR,   /* 'ka'、'か行' 都當成 k 行 */ hl = arr(s.hl).map(String), cw = S * (kind === 'both' ? 3.2 : 2.4), rh = S * 2.4;
       KV.forEach((v, j) => D.text(v, (j + 0.5) * cw + S * 1.6, -S * 0.2, { size: 0.75, ay: 1, c: 'grey' }));
       rows.forEach((r, i) => { const ri = KR.indexOf(r); if (ri < 0) return; D.stage(); D.key(r || 'a'); D.text((r || '—') + (r ? '' : ''), S * 0.8, (i + 0.5) * rh, { size: 0.75, c: 'grey' });
         KV.forEach((v, j) => { const h = HIRA[ri * 5 + j], k = KATA[ri * 5 + j]; if (!h || h === '　') return; const x = (j + 0.5) * cw + S * 1.6, y = (i + 0.5) * rh, on = hl.includes(h) || hl.includes(k), rm = ROMA[r + v] || (r === '' ? v : r + v);

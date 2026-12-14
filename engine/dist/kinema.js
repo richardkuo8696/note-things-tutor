@@ -5119,7 +5119,7 @@
     props: { a: '邊 a（對角 A）', b: '邊 b', c: '邊 c', A: '角 A（度）', B: '角 B', C: '角 C', show: "要畫的 ['height','median','circumcircle','incircle','centroid']", given: "標成已知的 ['a','B','c']（其他標成算出來的；預設照給的）", info: 'false＝不列算出來的數值' },
     keys: "'a'、'b'、'c'、'A'、'B'、'C'、'height'、'circumcircle'、'incircle'",
     build(n, D, s) {
-      const S = D.S, g = {}; ['a', 'b', 'c', 'A', 'B', 'C'].forEach(k => { if (s[k] != null) g[k] = pk.val(s[k], null); });
+      const S = D.S, g = {}; ['a', 'b', 'c', 'A', 'B', 'C'].forEach(k => { if (s[k] != null) { const v = pk.val(s[k], null); if (v != null && v > 0) g[k] = v; } });   /* 0 或負數＝未知（模型常把要算的角寫成 0） */
       if (Object.keys(g).length < 3) { g.a = g.a || 5; g.b = g.b || 6; g.c = g.c || 7; }
       const o = solveTri(g); if (!o) { D.text('這三個條件組不成三角形', 0, 0, { size: 1, c: 'red' }); return; }
       const k = S * 12 / Math.max(o.a, o.b, o.c), d = Math.PI / 180;
@@ -5148,26 +5148,34 @@
   /* ---------- conic ---------- */
   D_('conic', {
     subject: 'math', doc: '圓錐曲線：拋物線、橢圓、雙曲線、圓，焦點、準線、漸近線、頂點與方程式由程式算出並標好。會動：{run:id} 一點沿曲線走，顯示到焦點（與準線）距離的關係',
-    props: { kind: "'parabola'｜'ellipse'｜'hyperbola'｜'circle'", a: '橢圓／雙曲線的 a（拋物線用 p：y²=4px）', b: 'b', p: '拋物線焦距 p', r: '圓的半徑', vertical: 'true＝開口向上（拋物線）或焦點在 y 軸' },
+    props: { kind: "'parabola'｜'ellipse'｜'hyperbola'｜'circle'", eq: "直接給方程式最準：'y^2=8x'、'x^2=-12y'、'x^2/25+y^2/9=1'、'x^2/16-y^2/9=1'", a: '橢圓／雙曲線的 a（拋物線用 p：y²=4px）', b: 'b', p: '拋物線焦距 p（y²=8x 的 p 是 2）', r: '圓的半徑', vertical: 'true＝開口向上（拋物線）或焦點在 y 軸' },
     keys: "'curve'、'focus'、'directrix'、'asymptote'",
     build(n, D, s) {
-      const S = D.S, kind = String(s.kind || 'ellipse'), vt = !!s.vertical; let a = num(s.a, kind === 'hyperbola' ? 2 : 4), b = num(s.b, kind === 'hyperbola' ? 1.5 : 2.5); const p = num(s.p, 1.5), r = num(s.r, 3);
+      let S = D.S, kind = String(s.kind || (/y\^2\s*=|x\^2\s*=|[²]\s*=/.test(String(s.eq || '')) ? 'parabola' : /-/.test(String(s.eq || '')) ? 'hyperbola' : 'ellipse')), vt = !!s.vertical; let a = num(s.a, kind === 'hyperbola' ? 2 : 4), b = num(s.b, kind === 'hyperbola' ? 1.5 : 2.5); let p = num(s.p, 1.5); const r = num(s.r, 3);
+      /* eq：直接給方程式（'y^2=8x'、'x^2=-12y'、'x^2/25+y^2/9=1'、'x^2/16-y^2/9=1'），係數由程式換算，模型不用自己算 p、a、b */
+      const EQ = String(s.eq || s.equation || '').replace(/\s|²/g, m => m === '²' ? '^2' : '').toLowerCase();
+      if (EQ) { let m;
+        if ((m = EQ.match(/^y\^2=([+-]?[\d.]*)x$/))) { const c = m[1] === '' || m[1] === '+' ? 1 : m[1] === '-' ? -1 : +m[1]; p = c / 4; }
+        else if ((m = EQ.match(/^x\^2=([+-]?[\d.]*)y$/))) { const c = m[1] === '' || m[1] === '+' ? 1 : m[1] === '-' ? -1 : +m[1]; p = c / 4; vt = true; }
+        else if ((m = EQ.match(/^x\^2\/([\d.]+)([+-])y\^2\/([\d.]+)=1$/))) { a = Math.sqrt(+m[1]); b = Math.sqrt(+m[3]); if (m[2] === '+' && b > a) { const t = a; a = b; b = t; vt = true; } }
+      }
+      const flip = kind === 'parabola' && p < 0; if (flip) p = -p;   /* 開口向左／向下 */
       if (kind === 'ellipse' && b > a && !vt) { const t = a; a = b; b = t; }
       const ext = kind === 'parabola' ? p * 4 : kind === 'circle' ? r * 1.4 : kind === 'hyperbola' ? Math.max(a, b) * 2.6 : Math.max(a, b) * 1.35;
-      const k = S * 7 / ext, T = (x, y) => vt ? [y * k, -x * k] : [x * k, -y * k], E = S * 7.6;
+      const k = S * 7 / ext, T = (x, y) => { if (flip) x = -x; return vt ? [y * k, -x * k] : [x * k, -y * k]; }, E = S * 7.6;
       D.line(-E, 0, E, 0, { c: 'grey', lw: 1 }); D.line(0, E * (kind === 'parabola' ? 0.95 : 0.8), 0, -E * (kind === 'parabola' ? 0.95 : 0.8), { c: 'grey', lw: 1 });
       D.text(vt ? 'x' : 'x', E + S * 0.2, 0, { size: 0.7, ax: 0, c: 'grey' }); D.text('y', 0, -E * (kind === 'parabola' ? 0.95 : 0.8) - S * 0.2, { size: 0.7, ay: 1, c: 'grey' });
       D.stage(); const pts = [], F = []; let eq = '', dir = null, asy = null;
       D.key('curve');
-      if (kind === 'parabola') { for (let i = -40; i <= 40; i++) { const y = i / 40 * Math.sqrt(4 * p * ext); pts.push(T(y * y / (4 * p), y)); } D.curve(pts, { c: 'blue', lw: 3 }); F.push([p, 0]); dir = p; eq = vt ? 'x² = ' + fmt(4 * p) + 'y' : 'y² = ' + fmt(4 * p) + 'x'; n.cn = { kind, p, T }; }
+      if (kind === 'parabola') { for (let i = -40; i <= 40; i++) { const y = i / 40 * Math.sqrt(4 * p * ext); pts.push(T(y * y / (4 * p), y)); } D.curve(pts, { c: 'blue', lw: 3 }); F.push([p, 0]); dir = p; eq = vt ? 'x² = ' + fmt((flip ? -4 : 4) * p) + 'y' : 'y² = ' + fmt((flip ? -4 : 4) * p) + 'x'; n.cn = { kind, p, T }; }
       else if (kind === 'circle') { D.circle(0, 0, r * k, { c: 'blue', lw: 3 }); eq = 'x² + y² = ' + fmt(r * r); F.push([0, 0]); }
       else if (kind === 'ellipse') { for (let i = 0; i <= 72; i++) { const t = i / 72 * 6.2832; pts.push(T(a * Math.cos(t), b * Math.sin(t))); } D.curve(pts, { c: 'blue', lw: 3 }); const c = Math.sqrt(Math.max(0, a * a - b * b)); F.push([c, 0], [-c, 0]); eq = vt ? 'x²/' + fmt(b * b) + ' + y²/' + fmt(a * a) + ' = 1' : 'x²/' + fmt(a * a) + ' + y²/' + fmt(b * b) + ' = 1'; n.cn = { kind, a, b, T, c }; }
       else { [1, -1].forEach(sg => { const P = []; for (let i = -30; i <= 30; i++) { const t = i / 30 * Math.acosh(ext / a); P.push(T(sg * a * Math.cosh(t), b * Math.sinh(t))); } D.curve(P, { c: 'blue', lw: 3 }); }); const c = Math.sqrt(a * a + b * b); F.push([c, 0], [-c, 0]); asy = b / a; eq = vt ? 'y²/' + fmt(a * a) + ' − x²/' + fmt(b * b) + ' = 1' : 'x²/' + fmt(a * a) + ' − y²/' + fmt(b * b) + ' = 1'; n.cn = { kind, a, b, T, c }; }
       D.key(null); D.stage();
       if (asy) { D.key('asymptote'); [1, -1].forEach(sg => { const p1 = T(-ext, -sg * asy * ext), p2 = T(ext, sg * asy * ext); D.line(p1[0], p1[1], p2[0], p2[1], { c: 'grey', lw: 1.2, dash: [6, 5] }); }); D.key(null); }
-      if (dir != null) { D.key('directrix'); const p1 = T(-dir, -ext * 0.9), p2 = T(-dir, ext * 0.9); D.line(p1[0], p1[1], p2[0], p2[1], { c: 'red', lw: 1.6, dash: [6, 5] }); D.label('準線 ' + (vt ? 'y' : 'x') + ' = ' + fmt(-dir), p2[0], p2[1], { size: 0.72, c: 'red' }); D.key(null); }
+      if (dir != null) { D.key('directrix'); const p1 = T(-dir, -ext * 0.9), p2 = T(-dir, ext * 0.9); D.line(p1[0], p1[1], p2[0], p2[1], { c: 'red', lw: 1.6, dash: [6, 5] }); D.label('準線 ' + (vt ? 'y' : 'x') + ' = ' + fmt(flip ? dir : -dir), p2[0], p2[1], { size: 0.72, c: 'red' }); D.key(null); }
       D.key('focus'); F.forEach(f => { const q = T(f[0], f[1]); D.dot(q[0], q[1], S * 0.18, 'red'); }); D.key(null);
-      D.stage(); if (kind !== 'circle') F.forEach((f, i) => { const q = T(f[0], f[1]); D.label((kind === 'parabola' ? 'F' : 'F' + (i + 1)) + '(' + fmt(vt ? f[1] : f[0]) + ', ' + fmt(vt ? f[0] : f[1]) + ')', q[0], q[1], { size: 0.72, c: 'red' }); });
+      D.stage(); if (kind !== 'circle') F.forEach((f, i) => { const q = T(f[0], f[1]); D.label((kind === 'parabola' ? 'F' : 'F' + (i + 1)) + '(' + fmt(vt ? f[1] : (flip ? -f[0] : f[0])) + ', ' + fmt(vt ? (flip ? -f[0] : f[0]) : f[1]) + ')', q[0], q[1], { size: 0.72, c: 'red' }); });
       if (kind === 'ellipse' || kind === 'hyperbola') { const q = T(a, 0); D.dot(q[0], q[1], S * 0.12, 'ink'); D.label('頂點 (' + (vt ? '0, ' + fmt(a) : fmt(a) + ', 0') + ')', q[0], q[1], { size: 0.68, c: 'grey' }); }
       D.foot(eq, { size: 1, weight: 700, c: 'blue', gap: 0.6 });
       if (kind === 'ellipse') D.foot('到兩焦點距離和 = 2a = ' + fmt(2 * a), { size: 0.75, c: 'grey', gap: 0.3 });
@@ -6084,7 +6092,7 @@
     props: { kind: "'hira' 平假名（預設）｜'kata' 片假名｜'both'", rows: "只顯示某幾行 ['a','k','s']（選用）", hl: "強調的字 ['し','つ']", romaji: 'false＝不標拼音' },
     keys: "行名，例 'k'（か行）",
     build(n, D, s) {
-      const S = D.S, kind = s.kind || 'hira', rows = arr(s.rows).length ? arr(s.rows).map(r => r === 'a' ? '' : String(r)) : KR, hl = arr(s.hl).map(String), cw = S * (kind === 'both' ? 3.2 : 2.4), rh = S * 2.4;
+      const S = D.S, kind = s.kind || 'hira', rows = arr(s.rows).length ? arr(s.rows).map(r => { r = String(r).toLowerCase().replace(/行$/, ''); const J = { 'あ': 'a', 'か': 'k', 'さ': 's', 'た': 't', 'な': 'n', 'は': 'h', 'ま': 'm', 'や': 'y', 'ら': 'r', 'わ': 'w' }; if (J[r[0]]) r = J[r[0]]; if (r.length > 1 && r !== 'a') r = r[0]; return r === 'a' ? '' : r; }) : KR,   /* 'ka'、'か行' 都當成 k 行 */ hl = arr(s.hl).map(String), cw = S * (kind === 'both' ? 3.2 : 2.4), rh = S * 2.4;
       KV.forEach((v, j) => D.text(v, (j + 0.5) * cw + S * 1.6, -S * 0.2, { size: 0.75, ay: 1, c: 'grey' }));
       rows.forEach((r, i) => { const ri = KR.indexOf(r); if (ri < 0) return; D.stage(); D.key(r || 'a'); D.text((r || '—') + (r ? '' : ''), S * 0.8, (i + 0.5) * rh, { size: 0.75, c: 'grey' });
         KV.forEach((v, j) => { const h = HIRA[ri * 5 + j], k = KATA[ri * 5 + j]; if (!h || h === '　') return; const x = (j + 0.5) * cw + S * 1.6, y = (i + 0.5) * rh, on = hl.includes(h) || hl.includes(k), rm = ROMA[r + v] || (r === '' ? v : r + v);
