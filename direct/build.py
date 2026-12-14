@@ -33,7 +33,7 @@ const DGRP=[[/微積分|數學|代數|幾何|統計|機率|函數|calculus|math/
   [/電路|電子|邏輯|數位|訊號|微處理|circuit|logic|digital|electronic/i,['truthtable','kmap','circuit','waveform','bits','graph']],
   [/計概|計算機|程式|資料結構|演算法|網路|computer|program|python|java|c語言/i,['array','stack','tree','steps','bits']]];
 /* 還不知道科目、或科目不屬於上面任何一類時：各科最常用的 */
-const DANY=['graph','animate','kmap','truthtable','circuit','forces','vectors','tree'];
+const DANY=['graph','animate','kmap','truthtable','circuit','forces','vectors','tree','plot3d','model3d','table','flow','versus','steps','stack','array','mindmap'];
 /* 依目前科目挑工具；科目換了就重挑（工具組改變會讓 Lean 在老師講完一段的空檔重連一次） */
 /* 背景大腦：老師用 roadmap 寫出大綱後，Sonnet 在背景替每一點補細節（例子、容易錯的地方、怎麼接、畫什麼）。
    不另外插訊息給老師：只附在老師講完一段後本來就有的「下一步建議」（Haiku 判斷）裡。 */
@@ -50,6 +50,31 @@ window.__dplanOn=function(name,a){if(name!=='roadmap'||!a)return;try{if(typeof a
 window.__dplanTxt=function(){try{const R=DPL.res;if(!R)return '';const nm=(typeof cur!=='undefined'&&cur&&cur.name)||'';if(DPL.sub&&nm&&nm!==DPL.sub)return '';
     const f=i=>{const p=R.pts[i];if(!p)return '';return (i+1)+'.'+R.it[i]+'：例子 '+(p.ex||'')+'；容易錯 '+(p.trap||'')+'；接法 '+(p.link||'')+'；畫 '+(p.draw||'');};
     const i=Math.max(0,Math.min(DPL.cur|0,R.it.length-1));return '背景大腦對老師路線的補充（參考，可以融進 next 的建議，但不要改路線）：\n'+[f(i),f(i+1)].filter(Boolean).join('\n').slice(0,420)+'\n';}catch(e){return '';}};
+
+/* 自動配圖（系統保證講解都有圖）：老師在講話，但畫面 12 秒沒有新東西、而且老師 25 秒內沒有自己畫，
+   程式直接請 Claude 照他正在講的話接著畫一張（不清板、不重畫老師的圖），學生不會一直只聽到聲音。 */
+window.__af=(()=>{let tooled=false,fired=0,tm=0,ended=true,last=0,bT=0,obs=null,busy=false,tdT=0;const STALE=12000,TOWN=25000;
+  const NOFIG=/^(topic|roadmap|look_up|ask_brain|delegate|check_answer|cancel_draw|clear|title|write|push_question|set_preference|manage_subject|recall|board_view|board_elements|lesson_summary)$/;
+  const watch=()=>{if(obs)return;const st=document.getElementById('stage');if(!st)return;obs=new MutationObserver(ms=>{if(ms.some(m=>[...m.addedNodes].some(x=>x.classList&&x.classList.contains('blk'))))bT=Date.now();});obs.observe(st,{childList:true});bT=Date.now()-STALE;};
+  const ok=()=>{try{return live&&!!(localStorage.getItem('ntut_claude_key')||'').trim()&&localStorage.getItem('ntut_af')!=='0';}catch(e){return false;}};
+  const fire=()=>{tm=0;if(ended||tooled||busy||!ok())return;const age=Date.now()-bT,ta=Date.now()-tdT;if(age<STALE||ta<TOWN){tm=setTimeout(fire,Math.max(STALE-age,TOWN-ta)+100);return;}
+    const said=String(capM||'').trim();if(Array.from(said).length<16)return;
+    fired++;last=Date.now();busy=true;bT=Date.now();try{drewThisTurn=true;}catch(e){}let snap='';try{snap=window.__boardSnap?String(__boardSnap(400)||''):'';}catch(e){}
+    const req='老師正在講下面這段話，畫面上還沒有對應的圖。畫一張一眼看懂、能配合這段話的新圖或動畫（不要只寫字、不要 clear、不要重畫畫面上已有的圖；沿用畫面上已有的例子和名稱）：「'+said.slice(-180)+'」'+(snap?'\n畫面現況（參考）：\n'+snap:'');
+    try{Ev.add('程式','老師講了一陣子都沒有新畫面→自動配圖');}catch(e){}
+    Claude.tool('claude_draw',{request:req,keep:true,mode:'lesson',_sync:1}).then(r=>{try{Ev.add('程式','自動配圖：'+String(r).slice(0,46));}catch(e){}}).catch(e=>{try{Ev.add('程式','自動配圖失敗');}catch(x){}}).finally(()=>{busy=false;});};
+  return {talk(m){watch();if(ended){ended=false;tooled=false;}if(tooled||tm||busy)return;if(Array.from(String(m||'')).length<16)return;tm=setTimeout(fire,700);},
+    tool(n){watch();if(ended){ended=false;tooled=false;}if(NOFIG.test(String(n||'')))return;tooled=true;tdT=Date.now();if(tm){clearTimeout(tm);tm=0;}},
+    end(){ended=true;if(tm){clearTimeout(tm);tm=0;}},firedTurn(){return Date.now()-last<40000;},get n(){return fired;}};})();
+/* 畫面上的提示不顯示模型或廠商名稱 */
+addEventListener('load',()=>{try{const p0=Up.pill;Up.pill=function(t,k){t=String(t||'').replace(/・?(Haiku|Sonnet|Opus|Gemini)[^・]*/g,'').replace(/Claude ?/g,'');return p0.call(this,t,k);};}catch(e){}});
+/* 畫板移除記錄：哪一塊、被誰移除（呼叫堆疊），存在 localStorage ntut_blkrm，查「圖不見了」用 */
+(()=>{const rec=(el,how)=>{try{if(!el||!el.classList||!el.classList.contains('blk'))return;const st=String(new Error().stack||'').split('\n').slice(2,8).map(x=>x.trim().replace(/https?:\/\/[^ )]*\//,'').slice(0,80)).join(' | ');
+    let A=[];try{A=JSON.parse(localStorage.getItem('ntut_blkrm')||'[]');}catch(e){}A.push([Date.now(),how,(el.dataset&&el.dataset.tool||'?')+':'+(el.dataset&&el.dataset.sid||''),st]);localStorage.setItem('ntut_blkrm',JSON.stringify(A.slice(-40)));}catch(e){}};
+  const r0=Element.prototype.remove;Element.prototype.remove=function(){rec(this,'remove');return r0.apply(this,arguments);};
+  const rc=Node.prototype.removeChild;Node.prototype.removeChild=function(c){rec(c,'removeChild');return rc.apply(this,arguments);};
+  const rp=Element.prototype.replaceChildren;Element.prototype.replaceChildren=function(){if(this.id==='stage')[...this.children].forEach(c=>rec(c,'replaceChildren'));return rp.apply(this,arguments);};
+  const d=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');if(d&&d.set)Object.defineProperty(Element.prototype,'innerHTML',{get:d.get,set(v){if(this.id==='stage')[...this.children].forEach(c=>rec(c,'innerHTML'));return d.set.call(this,v);},configurable:true});})();
 /* 一開始就給各科常用的全部畫圖工具：工具組固定，上課中途不會因為換科目重連 */
 function DPICK(S){if(!window.__dpk){const P=new Set(DGEN);DANY.forEach(x=>P.add(x));DGRP.forEach(g=>g[1].forEach(x=>P.add(x)));
     const have=new Set(TOOLS.map(t=>t.name));window.__dpk=[...P].filter(x=>have.has(x));}
@@ -69,7 +94,7 @@ DIRECT_ROLE = (
     "講觀念、講「某個量變了會怎樣」時優先畫圖和動畫（graph、animate），不要只寫算式或文字。"
     "同一張圖一路沿用：接著講時用 highlight／annotate 在原圖上指出來，推導用 step 一步一行接在下面，"
     "要加東西就在原圖上加，不要每講一點就清掉重畫；換新主題或畫板滿了才 clear。畫板上的字只寫關鍵字。"
-    "只有你的工具畫不出來的（元件構造、多部分示意圖、生活情境、3D）才交給 claude_draw。"
+    "三維的東西（曲面、立體、空間向量、切平面）一律自己用 plot3d，要可以用手轉的立體模型用 model3d，不要畫成平面。只有你的工具畫不出來的（元件構造、多部分示意圖、生活情境）才交給 claude_draw。"
 )
 
 
@@ -115,7 +140,7 @@ def main():
     s = sub1(s, 'lastWait=start+total*f;return start;}', 'lastWait=start+total*f;window.__lastStart=start;return start;}', '記下這塊何時開始')
     # 2. 第一部分出現在畫面上才回覆老師（邊講邊畫，不等整張畫完）
     s = sub1(s, "else{result=Board.run(fc.name,a);try{window.__dplanOn",
-             "else{window.__lastStart=0;result=Board.run(fc.name,a);try{const _st=+window.__lastStart||0;if(_st>0)await new Promise(z=>setTimeout(z,Math.min(_st+250,1500)));}catch(e){}"
+             "else{window.__lastStart=0;const _sk=v=>Array.isArray(v)?v.map(_sk):(v&&typeof v==='object')?Object.keys(v).sort().reduce((o,k)=>(o[k]=_sk(v[k]),o),{}):v;const _dk=fc.name+JSON.stringify(_sk(a));window.__dupT=window.__dupT||{};if(Date.now()-(window.__dupT[_dk]||0)<(fc.name==='clear'?5000:20000)){result='這張圖剛剛已經畫在畫板上了（同樣的內容不用再畫一次），直接照畫面往下講。';try{Ev.add('程式','擋掉重複的 '+fc.name);}catch(e){}}else{window.__dupT[_dk]=Date.now();result=Board.run(fc.name,a);}try{const _st=+window.__lastStart||0;if(_st>0)await new Promise(z=>setTimeout(z,Math.min(_st+250,1500)));}catch(e){}"
              "if(typeof result==='string')result=result.replace(/（畫板約 [\\d.]+ 秒後畫完這一步；請配合畫面的速度講，一步講完再畫下一步）/,'（圖的第一部分已經出現在畫面上，其餘會邊講邊畫完；照畫面的順序講）');"
              "try{window.__dplanOn", '直接畫的回覆時機')
     # 3. 驗收：格式壞掉的那段先修反斜線再解析，還是壞就算錯（觸發自動重畫），不再默默丟掉；只有標題不算畫好；記錄原始輸出
@@ -126,7 +151,7 @@ def main():
              "let v=null;try{v=JSON.parse(s);}catch(e){if(a>=0&&b>a){const t=s.slice(a,b+1);try{v=JSON.parse(t);}catch(e2){try{v=JSON.parse(t.replace(/\\\\(?![\"\\\\/bfnrtu])/g,'\\\\\\\\'));}catch(e3){}}}}",
              '整段解析失敗')
     s = sub1(s, "const take=v=>{const t=String(v.tool||v.name||'');",
-             "const take=v=>{if(v&&v.__bad){res.push('格式錯誤：有一段工具呼叫的 JSON 壞掉，沒有畫出來（'+String(v.__bad).slice(0,80)+'）');try{Ev.add('程式','畫圖輸出有一段格式壞掉：'+String(v.__bad).slice(0,60));}catch(e){}return;}const t=String(v.tool||v.name||'');",
+             "const take=v=>{if(v&&v.__bad){res.push('格式錯誤：有一段工具呼叫的 JSON 壞掉，沒有畫出來（'+String(v.__bad).slice(0,80)+'）');try{Ev.add('程式','畫圖輸出有一段格式壞掉：'+String(v.__bad).slice(0,60));}catch(e){}return;}const t=String(v.tool||v.name||'');if((t==='clear'||t==='title')&&a.keep){try{Ev.add('程式','擋掉 Claude 的'+(t==='title'?'新標題（換標題會整板擦掉）':'清板')+'，老師的圖保留');}catch(e){}return;}",
              '串流呼叫處理')
     s = sub1(s, "const cnt=()=>(a._edit?(window.__kedit||0):0)+[...$('stage').children].filter(x=>!x.__gone&&",
              "const cnt=()=>(a._edit?(window.__kedit||0):0)+[...$('stage').children].filter(x=>!x.__gone&&!/^(title|write)$/.test(x.dataset.tool||'')&&",
@@ -142,6 +167,31 @@ def main():
              "b.onclick=()=>{p.classList.remove('show');pickTheme(id);};p.append(b);", '主題選單項目')
 
     # 3. 標示測試版
+    # 自動配圖與畫板移除記錄的掛鉤
+    s = sub1(s, "try{window.__spot&&__spot(capM);}catch(e){}", "try{window.__spot&&__spot(capM);}catch(e){}try{window.__af&&__af.talk(capM);}catch(e){}", '老師講話掛鉤')
+    s = sub1(s, "try{window.__auto&&__auto.tool(fc.name);}catch(e){}", "try{window.__auto&&__auto.tool(fc.name);}catch(e){}try{window.__af&&__af.tool(fc.name);}catch(e){}", '工具呼叫掛鉤')
+    s = sub1(s, "if(sc.generationComplete||sc.turnComplete){Player.end();try{Jobs.turnEnd();}catch(e){}}", "if(sc.generationComplete||sc.turnComplete||sc.interrupted){if(!sc.interrupted||sc.turnComplete||sc.generationComplete){Player.end();try{Jobs.turnEnd();}catch(e){}}if(sc.turnComplete||sc.interrupted)try{window.__af&&__af.end();}catch(e){}}", '回合結束掛鉤')
+    s = sub1(s, "&&REDIR.wantSent!==uNow;", "&&REDIR.wantSent!==uNow&&!(window.__af&&__af.firedTurn());", '自動配圖後不重畫')
+    # 老師講完、沒在問問題：2 秒沒聲音就接著教（原本 5 秒）
+    s = sub1(s, "get armed(){return !!t;},wait:5,", "get armed(){return !!t;},wait:2,", '催促等待秒數')
+    # 拿掉「精緻重畫」提議卡（會顯示模型名稱，而且慢）
+    s = sub1(s, "try{window.__fineAsk&&window.__fineAsk.offer(req);}catch(e){}", "", '精緻重畫提議')
+    # 繪圖提示：三維內容一律用 3D 工具
+    s = sub1(s, "通常 1～3 個就夠（例如 title＋一張完整的 svg）。", "通常 1～3 個就夠（例如 title＋一張完整的 svg）。三維的內容（曲面、立體、空間向量、3D 座標、旋轉體）一律用 plot3d 或 model3d，不要用 svg／draw 畫成平面示意。", '繪圖提示 3D 規則')
+    # 畫圖中的提示不擋「接著往下教」；畫圖逾時 20 秒（原本 60 秒，卡住時老師會一直沉默）
+    s = sub1(s, "'#upPill.show,#gst.show'", "'#gst.show'", '催促不被提示擋住')
+    s = sub1(s, "timeout:fine?180000:(a._flow?90000:60000)", "timeout:fine?180000:(a._flow?90000:20000)", '畫圖逾時')
+    # Claude 畫圖一律接在畫板後面、不清掉也不整板重建：老師同時用自己的工具畫的圖不會被 Claude 的清板或修正重建蓋掉（圖不見的原因）
+    s = sub1(s, "const req=String(a.request||'').trim();if(!req)return '請在 request 寫清楚要畫什麼';busy=REDIR.n+1;", "a.keep=true;const req=String(a.request||'').trim();if(!req)return '請在 request 寫清楚要畫什麼';busy=REDIR.n+1;", 'Claude 畫圖不清板')
+    s = sub1(s, "if(issues.length){msgs.push({role:'assistant',content:p.r.text}", "if(issues.length&&!a.keep){msgs.push({role:'assistant',content:p.r.text}", '接著畫時不整板重建修正')
+    # 畫圖進度提示移到「安靜模式」開關下面，不再互相蓋住
+    s = sub1(s, '#upPill.show{opacity:1;transform:none}', '#upPill.show{opacity:1;transform:none}#upPill{top:62px}', '提示位置')
+    # 停下來等的唯一條件：老師真的問了他問題，或他自己說要停／要想。判讀說要等、但兩者都不是，就照常往下教（之前判讀誤判會讓老師沉默 40 幾秒）
+    s = sub1(s, "R.jv=(v&&typeof v.wait==='boolean')?v:{wait:R.asks(s)};", "R.jv=(v&&typeof v.wait==='boolean')?v:{wait:R.asks(s)};if(R.jv.wait&&!R.asks(s)&&!/停|等一下|等等|想一想|想想|先不要|暫停|休息|讓我/.test(String(REDIR.lastU||''))){R.jv={wait:false,next:R.jv.next};try{Ev.add('程式','判讀說要等，但老師沒問問題、學生也沒叫停→照常往下教');}catch(e){}}", '只有問問題或叫停才等')
+    # 沒問問題就不能停：拿掉「連續催 12 次就放棄」的上限（改成 60 次，約一小時沒任何回應才停）
+    s = sub1(s, "if(row>=12){stop();return;}", "if(row>=60){stop();return;}", '連續往下教上限')
+    # 學生說「沒看到／畫錯」時，修正版接著畫在下面，不先把原本的圖拿掉（之前會先清掉，修好前畫面一片空白）
+    s = sub1(s, "const first=()=>{if(a._repair){try{const o=Board.ops();", "const first=()=>{if(a._repair&&!window.__direct){try{const o=Board.ops();", '修正不先拿掉原圖')
     s = sub1(s, '<title>Note Things</title>', '<title>Note Things・測試版（老師直接畫）</title>', 'title')
     s, n = re.subn(r'(<small id="buildV"[^>]*>)版本 ', r'\1測試版・老師直接畫・版本 ', s, count=1)
     if n != 1:
