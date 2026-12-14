@@ -77,6 +77,11 @@ def main():
     n = g['rep'](n, 'm.content = desk; } catch (e) {}\n      drawBtn(); }', 'm.content = desk; } catch (e) {}\n      drawBtn(); try { if (parent !== window && parent.__v5Look) parent.__v5Look(); } catch (e) {} }', 'v5 notes look notify')
     # 12/14 他要背景單純純色：紙張以外的桌面紋路與介面紋路一律關掉（紙張本身的格線不變）
     n = g['rep'](n, 'const texOn = LOOK.tex !== "off" && d[0]', 'const texOn = false', 'v5 notes plain desk')
+    # 題目卡（12/15 他說：縮小種類太多、動畫卡、完全隱藏後變螢幕邊細條難點又跟捲軸打架）：
+    # 只留「展開 ↔ 收起成小膠囊」兩段（拿掉半開）；雙擊題目也能貼到筆記（長按照舊）
+    n = g['rep'](n, '$("nqMin").onclick = () => setCStage(cStage() === 0 ? 2 : cStage() - 1);', '$("nqMin").onclick = () => setCStage(cStage() === 0 ? 2 : 0);', 'v5 card two stages')
+    n = g['rep'](n, '    body.addEventListener("contextmenu", (e) => e.preventDefault()); }',
+        '    body.addEventListener("contextmenu", (e) => e.preventDefault());\n    body.addEventListener("dblclick", (e) => { if (e.target.closest("button,a,input,textarea,summary,details")) return; e.preventDefault(); stop(); try { navigator.vibrate?.(12); } catch (e2) {} window.__nqPasteQ?.(items[i], $("nqQ")); }); }', 'v5 card dblclick paste')
     # 左下頁碼列（筆記本、頁碼、加頁、刪頁、總覽、匯出）：他 12/14 23:00 要一直看得到，不要自動收成小圓
     for a, b in (('if (el && !el.dataset.nqc) bbSet(false, false);', 'if (el && !el.dataset.nqc) bbSet(true, false);'),
                  ('if (el && (el.dataset.nqc === "0" || el.dataset.nqc === "3") && !el.contains(e.target)) bbSet(false);', ''),
