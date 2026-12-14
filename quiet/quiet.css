@@ -1,26 +1,49 @@
 /* ===== quiet mode (安靜模式) ===== */
-#qTog{position:fixed;top:16px;right:20px;z-index:8;height:36px;padding:0 14px 0 11px;border-radius:18px;border:1px solid var(--line);background:var(--pane);color:var(--mut);font:500 13px 'Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif;letter-spacing:.06em;display:flex;align-items:center;gap:7px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.16);transition:color .2s,border-color .2s,background .2s}
+#qTog{position:fixed;top:16px;right:20px;z-index:8;height:36px;padding:0 12px 0 11px;border-radius:18px;border:1px solid var(--line);background:var(--pane);color:var(--mut);font:500 13px 'Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif;letter-spacing:.06em;display:flex;align-items:center;gap:7px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.16);transition:color .25s,border-color .25s,background .25s}
 #qTog svg{flex:none}
 #qTog:hover{color:var(--ink)}
+#qTog .sw{flex:none;position:relative;width:26px;height:15px;margin-left:2px;border-radius:8px;background:var(--line);transition:background .25s ease}
+#qTog .sw::after{content:'';position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:var(--mut);transition:translate .32s cubic-bezier(.3,1.4,.5,1),background .25s ease}
 body.quiet #qTog{color:var(--ink);border-color:var(--ink)}
+body.quiet #qTog .sw{background:var(--ink)}
+body.quiet #qTog .sw::after{translate:11px 0;background:var(--pane)}
 body.quiet #vbtn,body.quiet #hint,body.quiet #idle #chips{display:none!important}
-#qPanel{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:7;width:min(760px,calc(100vw - 32px));display:none;flex-direction:column;gap:10px;padding:12px;border-radius:18px;border:1px solid var(--line);background:var(--pane);box-shadow:0 10px 28px rgba(0,0,0,.18);contain:layout paint;will-change:transform;font-family:'Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif;box-sizing:border-box}
+/* 回答列：一行選項＋一行小字說明，比舊版矮一半以上，不擋畫板 */
+#qPanel{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:7;width:min(680px,calc(100vw - 24px));display:none;flex-direction:column;gap:6px;padding:7px 9px 9px;border-radius:16px;border:1px solid var(--line);background:var(--pane);box-shadow:0 10px 28px rgba(0,0,0,.18);contain:layout paint;font-family:'Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif;box-sizing:border-box}
 body.quiet #qPanel{display:flex}
-#qHead{display:flex;align-items:center;gap:8px;min-height:20px;color:var(--mut);font-size:13px;letter-spacing:.04em}
+body.quiet.qmin #qPanel{display:none}
+#qHead{display:flex;align-items:center;gap:2px;height:24px;color:var(--mut);font-size:12.5px;letter-spacing:.03em;padding-left:4px}
+#qT{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #qHead .sp{flex:1}
-#qHead button{height:28px;padding:0 12px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--mut);font:500 12.5px 'Noto Sans TC',sans-serif;cursor:pointer}
-#qHead button:hover{color:var(--ink);border-color:var(--ink)}
-#qOpts{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
-#qOpts button{min-height:46px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:500 15px 'Noto Sans TC','Microsoft JhengHei',sans-serif;line-height:1.35;text-align:left;cursor:pointer;transition:border-color .15s;overflow-wrap:anywhere}
+#qHead button{flex:none;height:26px;padding:0 9px;border-radius:13px;border:0;background:transparent;color:var(--mut);font:500 12.5px 'Noto Sans TC','Microsoft JhengHei',sans-serif;display:flex;align-items:center;gap:4px;cursor:pointer;transition:color .15s,background .15s}
+#qHead button:hover,#qHead button.on{color:var(--ink);background:rgba(128,128,128,.15)}
+#qHead button.ic{width:30px;padding:0;justify-content:center}
+#qHead svg{flex:none}
+#qOpts{display:flex;align-items:center;gap:6px;min-height:38px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+#qOpts::-webkit-scrollbar{display:none}
+#qPanel:not([data-st=live]) #qOpts{flex-wrap:wrap;max-height:82px;overflow-y:auto}
+#qOpts button{flex:none;height:38px;max-width:280px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:transparent;color:var(--ink);font:500 14.5px 'Noto Sans TC','Microsoft JhengHei',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;scroll-snap-align:start;transition:border-color .15s,opacity .25s,transform .12s}
 #qOpts button:hover{border-color:var(--ink)}
-#qOpts button:active{transform:scale(.97)}
+#qOpts button:active{transform:scale(.96)}
 #qOpts button.back{color:var(--mut)}
-#qOpts .ph{min-height:46px;border-radius:12px;background:rgba(128,128,128,.12)}
-#qOpts.old button{opacity:.55}
-#qOpts .msg{grid-column:1/-1;color:var(--mut);font-size:14px;padding:6px 2px}
-#qRow{display:flex;gap:8px}
-#qIn{flex:1;min-width:0;height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC','Microsoft JhengHei',sans-serif;outline:none}
+#qOpts.fresh>*{animation:qIn .34s cubic-bezier(.2,.9,.3,1.15) both}
+#qOpts.fresh>:nth-child(2){animation-delay:.04s}#qOpts.fresh>:nth-child(3){animation-delay:.08s}#qOpts.fresh>:nth-child(4){animation-delay:.12s}#qOpts.fresh>:nth-child(5){animation-delay:.16s}#qOpts.fresh>:nth-child(6){animation-delay:.2s}#qOpts.fresh>:nth-child(n+7){animation-delay:.24s}
+@keyframes qIn{from{opacity:0;transform:translateY(8px) scale(.96)}}
+#qOpts .ph{flex:none;width:110px;height:38px;border-radius:19px;background:rgba(128,128,128,.12)}
+#qOpts.old button{opacity:.45}
+#qOpts .msg{min-width:0;color:var(--mut);font-size:13.5px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#qRow{display:none;gap:6px;align-items:center}
+#qPanel.typing #qOpts{display:none}
+#qPanel.typing #qRow{display:flex;animation:qIn .26s cubic-bezier(.2,.9,.3,1.1) both}
+#qIn{flex:1;min-width:0;height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC','Microsoft JhengHei',sans-serif;outline:none}
 #qIn:focus{border-color:var(--ink)}
-#qSend{height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--ink);color:var(--bg,#111);font:600 15px 'Noto Sans TC',sans-serif;cursor:pointer}
-body.quiet #cvBar{bottom:auto;top:16px;right:156px}
+#qSend{flex:none;height:38px;padding:0 16px;border-radius:19px;border:0;background:var(--ink);color:var(--pane,#111);font:600 14.5px 'Noto Sans TC',sans-serif;cursor:pointer}
+/* 收起來時：底部一顆小膠囊，按了展開；有新選項會亮一個點 */
+#qMini{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:7;height:40px;padding:0 16px 0 13px;border-radius:20px;border:1px solid var(--line);background:var(--pane);color:var(--ink);font:500 13.5px 'Noto Sans TC','Microsoft JhengHei',sans-serif;letter-spacing:.04em;display:none;align-items:center;gap:8px;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.18)}
+body.quiet.qmin #qMini{display:flex}
+#qMini i{display:none;width:7px;height:7px;border-radius:50%;background:var(--accent,var(--ink))}
+#qMini.new i{display:block;animation:qDot .9s ease-out 2}
+@keyframes qDot{50%{transform:scale(1.8);opacity:.5}}
+body.quiet #cvBar{bottom:auto;top:16px;right:186px}
+@media (prefers-reduced-motion:reduce){#qOpts.fresh>*,#qPanel.typing #qRow,#qMini.new i{animation:none}#qTog .sw::after{transition:none}}
 /* ===== end quiet mode ===== */

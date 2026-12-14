@@ -31,7 +31,7 @@ import org.json.JSONObject;
  * - 沒網路、下載失敗、或下載版比 APK 內建的舊：用 APK 內建的。
  */
 class WebUpdate implements WebViewAssetLoader.PathHandler {
-    static final String BASE = "https://github.com/richardkuo8696/ntut-tutor/releases/download/web-latest/";
+    static final String BASE = "https://github.com/richardkuo8696/note-things-tutor/releases/download/web-latest/";
 
     interface Done { void ready(long t, boolean fresh); }
 

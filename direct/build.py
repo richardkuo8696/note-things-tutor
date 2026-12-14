@@ -112,7 +112,7 @@ def main():
              "claude_draw:'把「你自己的畫板工具畫不出來的複雜畫面」交給 Claude（常見的圖你自己直接畫，比較快）：", 'claude_draw 說明')
 
     # 3. 標示測試版
-    s = sub1(s, '<title>北科家教</title>', '<title>北科家教・測試版（老師直接畫）</title>', 'title')
+    s = sub1(s, '<title>Note Things</title>', '<title>Note Things・測試版（老師直接畫）</title>', 'title')
     s, n = re.subn(r'(<small id="buildV"[^>]*>)版本 ', r'\1測試版・老師直接畫・版本 ', s, count=1)
     if n != 1:
         sys.exit('[direct] 找不到設定頁版本號')
