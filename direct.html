@@ -4489,7 +4489,7 @@ function renderRail(){
 function renderLabel(){const l=$('label');const prev=l.textContent;l.innerHTML='';if(!cur)return;const b=document.createElement('b');b.textContent=cur.name;l.append(b);const r=rec(cur.id).road;if(r&&r.items&&r.items.length){l.append(document.createTextNode((r.done||[]).length+' / '+r.items.length+' 個重點'));}if(l.textContent.split(' ')[0]!==prev.split(' ')[0]){l.classList.remove('swap');void l.offsetWidth;l.classList.add('swap');}}
 function renderThemes(){
   const p=$('themes');p.innerHTML='';const isNt=id=>/^nt/.test(id);const open=!!renderThemes.old||!isNt(theme);
-  const item=([id,n,c])=>{const b=document.createElement('button');b.setAttribute('role','menuitem');if(id===theme)b.className='on';b.innerHTML='<span class="sw"></span><span></span>';b.firstChild.style.background=c;b.lastChild.textContent=n;b.onclick=()=>pickTheme(id);p.append(b);};
+  const item=([id,n,c])=>{const b=document.createElement('button');b.setAttribute('role','menuitem');if(id===theme)b.className='on';b.innerHTML='<span class="sw"></span><span></span>';b.firstChild.style.background=c;b.lastChild.textContent=n;b.onclick=()=>{p.classList.remove('show');pickTheme(id);};p.append(b);};
   THEMES.filter(t=>isNt(t[0])).forEach(item);
   const sep=document.createElement('div');sep.className='ntSep';p.append(sep);
   const o=document.createElement('button');o.type='button';o.className='ntOld'+(open?' open':'');o.setAttribute('aria-expanded',open?'true':'false');o.innerHTML='<span>舊版風格</span><i>›</i>';o.onclick=e=>{e.stopPropagation();renderThemes.old=!open;renderThemes();};p.append(o);
