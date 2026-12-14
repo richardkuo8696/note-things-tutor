@@ -18,9 +18,10 @@ P=[
  ('sys',"+(window.__learn?window.__learn.sys():'')}]}","+(window.__learn?window.__learn.sys():'')+(window.__quiet&&__quiet.on?__quiet.sys():'')}]}"),
  ('turn','Rep.done(capM,sc);pushHist();','try{window.__quiet&&__quiet.turn(capM,capU,sc);}catch(e){}Rep.done(capM,sc);pushHist();'),
  ('api','\nfunction GM(){',"\nwindow.__qsend=function(t){t=String(t||'').trim();if(!t)return;try{if(document.body.classList.contains('ai'))stopPlay();}catch(e){}try{Cont.user(t);}catch(e){}try{Ev.add('學生(安靜)',t.slice(0,60));}catch(e){}sendText(t);try{$('cap').textContent='你：'+t;}catch(e){}};\nwindow.__qtell=function(t){if(live&&ws&&ws.readyState===1)ws.send(JSON.stringify({realtimeInput:{text:t}}));};\nwindow.__qlive=function(){return {want:!!wantLive,live:!!(live&&ws&&ws.readyState===1)};};\nwindow.__qstop=function(){if(wantLive){stopAll();hint('按一下開始，問什麼都可以');}};\nwindow.__qmicOff=function(){try{stream&&stream.getTracks().forEach(t=>t.stop());}catch(e){}};\nwindow.__qcur=function(){return cur;};\nfunction GM(){"),
+ ('cats',"\nwindow.__qcur=function(){return cur;};","\nwindow.__qcur=function(){return cur;};\nwindow.__qcats=function(){return cats;};\nwindow.__qrec=function(id){return rec(id);};\nwindow.__qpick=function(id){pickCat(id);};"),
 ]
 for lab,a,b in P:
-  if b in s:print('hook',lab,'already');continue
+  if b in s or (lab=='api' and 'window.__qsend=function' in s):print('hook',lab,'already');continue
   n=s.count(a)
   if n!=1:print('!! WARN anchor',lab,'count',n);continue
   s=s.replace(a,b,1);print('hook',lab,'ok')
