@@ -56,3 +56,34 @@ KPX('modern', 'lightclock', { title: '光鐘：時間膨脹', actors: [{ id: 'c'
 KPX('modern', 'bohr', { title: '氫原子光譜', actors: [{ id: 'b', type: 'bohr', transitions: [[3, 2], [4, 2], [5, 2], [6, 2], [2, 1]] }], steps: [{ do: [{ show: 'b' }] }] });
 KPX('modern', 'halflife', { title: '半衰期', actors: [{ id: 'h', type: 'halflife' }], steps: [{ do: [{ show: 'h' }] }, { do: [{ set: 'h', t: 2, dur: 3 }] }] });
 KPX('modern', 'boxwave', { title: '無限位能井', actors: [{ id: 'b', type: 'boxwave', levels: 3 }], steps: [{ do: [{ show: 'b' }] }, { do: [{ run: 'b', dur: 2 }] }] });
+/* ---- 化學 ---- */
+KPX('chem', 'atom-na', { title: '鈉原子', actors: [{ id: 'a', type: 'atom', element: 'Na' }], steps: [{ do: [{ show: 'a' }] }, { do: [{ run: 'a', dur: 2 }] }] });
+KPX('chem', 'atom-cl-ion', { title: '氯離子', actors: [{ id: 'a', type: 'atom', element: 'Cl', ion: -1 }], steps: [{ do: [{ show: 'a' }] }] });
+KPX('chem', 'orbitals', { title: '鐵的電子組態', actors: [{ id: 'o', type: 'orbitals', element: 'Fe' }], steps: [{ do: [{ show: 'o' }] }] });
+KPX('chem', 'orbitals-cr', { title: '鉻（例外）', actors: [{ id: 'o', type: 'orbitals', element: 'Cr' }], steps: [{ do: [{ show: 'o' }] }] });
+KPX('chem', 'ptable', { title: '週期表', actors: [{ id: 'p', type: 'ptable', hl: ['halogen'] }], steps: [{ do: [{ show: 'p' }] }] });
+KPX('chem', 'ptable36', { title: '前 36 個元素', actors: [{ id: 'p', type: 'ptable', upto: 36, hl: ['group1'] }], steps: [{ do: [{ show: 'p' }] }] });
+KPX('chem', 'mol-h2o', { title: '水分子', actors: [{ id: 'm', type: 'molecule', formula: 'H2O' }, { id: 'm2', type: 'molecule', formula: 'CO2' }, { id: 'm3', type: 'molecule', formula: 'NH3' }], steps: [{ do: [{ show: ['m', 'm2', 'm3'] }] }] });
+KPX('chem', 'mol-ethanol', { title: '乙醇與乙酸', actors: [{ id: 'm', type: 'molecule', formula: 'C2H5OH' }, { id: 'm2', type: 'molecule', formula: 'CH3COOH' }], steps: [{ do: [{ show: ['m', 'm2'] }] }] });
+KPX('chem', 'mol-benzene', { title: '苯', actors: [{ id: 'm', type: 'molecule', formula: 'C6H6', lone: false }], steps: [{ do: [{ show: 'm' }] }] });
+KPX('chem', 'mol-custom', { title: '自訂：甲醛', actors: [{ id: 'm', type: 'molecule', atoms: ['C', 'O', 'H', 'H'], bonds: [[0, 1, 2], [0, 2, 1], [0, 3, 1]], name: '甲醛' }], steps: [{ do: [{ show: 'm' }] }] });
+KPX('chem', 'reaction', { title: '丙烷燃燒', actors: [{ id: 'r', type: 'reaction', equation: 'C3H8 + O2 -> CO2 + H2O', note: '點燃' }], steps: [{ do: [{ show: 'r' }] }] });
+KPX('chem', 'reaction-p', { title: '水的生成', actors: [{ id: 'r', type: 'reaction', equation: 'H2 + O2 -> H2O', particles: true }], steps: [{ do: [{ show: 'r' }] }] });
+KPX('chem', 'reaction-hard', { title: '鐵生鏽', actors: [{ id: 'r', type: 'reaction', equation: 'Fe + O2 -> Fe2O3' }], steps: [{ do: [{ show: 'r' }] }] });
+KPX('chem', 'reaction-paren', { title: '氫氧化鈣', actors: [{ id: 'r', type: 'reaction', equation: 'Ca(OH)2 + H3PO4 -> Ca3(PO4)2 + H2O' }], steps: [{ do: [{ show: 'r' }] }] });
+KPX('chem', 'titration-strong', { title: '強酸強鹼滴定', actors: [{ id: 't', type: 'titration', indicator: 'phenolphthalein' }], steps: [{ do: [{ show: 't' }] }] });
+KPX('chem', 'titration-weak', { title: '弱酸強鹼滴定', actors: [{ id: 't', type: 'titration', acid: 'weak' }], steps: [{ do: [{ show: 't' }] }] });
+KPX('chem', 'energy', { title: '放熱反應與催化劑', actors: [{ id: 'e', type: 'energyprofile', catalyst: true }], steps: [{ do: [{ show: 'e' }] }] });
+KPX('chem', 'energy-endo', { title: '吸熱反應', actors: [{ id: 'e', type: 'energyprofile', reactants: 1, products: 3, ea: 4 }], steps: [{ do: [{ show: 'e' }] }] });
+KPX('chem', 'phscale', { title: 'pH 值', actors: [{ id: 'p', type: 'phscale', mark: 5.6 }], steps: [{ do: [{ show: 'p' }] }] });
+/* ---- 生物 ---- */
+KPX('bio', 'cell-animal', { title: '動物細胞', actors: [{ id: 'c', type: 'cell', kind: 'animal' }], steps: [{ do: [{ show: 'c' }] }, { do: [{ highlight: 'c.粒線體' }] }] });
+KPX('bio', 'cell-plant', { title: '植物細胞', actors: [{ id: 'c', type: 'cell', kind: 'plant' }], steps: [{ do: [{ show: 'c' }] }] });
+KPX('bio', 'cell-bacteria', { title: '細菌', actors: [{ id: 'c', type: 'cell', kind: 'bacteria' }], steps: [{ do: [{ show: 'c' }] }] });
+KPX('bio', 'dna', { title: 'DNA 轉錄與轉譯', actors: [{ id: 'd', type: 'dna', seq: 'ATGGCTTTCTAA', transcribe: true, translate: true }], steps: [{ do: [{ show: 'd' }] }] });
+KPX('bio', 'dna-helix', { title: 'DNA 雙股螺旋', actors: [{ id: 'd', type: 'dna', seq: 'ATGCGTACGTTA', helix: true }], steps: [{ do: [{ show: 'd' }] }, { do: [{ run: 'd', dur: 2 }] }] });
+KPX('bio', 'punnett', { title: '孟德爾單性雜交', actors: [{ id: 'p', type: 'punnett', p1: 'Aa', p2: 'Aa', traits: { A: ['高莖', '矮莖'] } }], steps: [{ do: [{ show: 'p' }] }] });
+KPX('bio', 'punnett2', { title: '雙性雜交', actors: [{ id: 'p', type: 'punnett', p1: 'AaBb', p2: 'AaBb', traits: { A: ['圓形', '皺皮'], B: ['黃色', '綠色'] } }], steps: [{ do: [{ show: 'p' }] }] });
+KPX('bio', 'mitosis', { title: '有絲分裂', actors: [{ id: 'm', type: 'mitosis' }], steps: [{ do: [{ show: 'm' }] }] });
+KPX('bio', 'meiosis', { title: '減數分裂', actors: [{ id: 'm', type: 'mitosis', kind: 'meiosis' }], steps: [{ do: [{ show: 'm' }] }] });
+KPX('bio', 'neuron', { title: '神經元與動作電位', actors: [{ id: 'n', type: 'neuron' }], steps: [{ do: [{ show: 'n' }] }, { do: [{ run: 'n', dur: 3 }] }] });
