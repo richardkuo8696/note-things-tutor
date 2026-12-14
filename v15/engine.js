@@ -15,7 +15,7 @@ const log=(a,b)=>{try{Ev.add(a,b);}catch(e){}};
 /* 手機版面（第 6 段）要用的尺寸：V15.mob＝手機排版；V15.ins＝系統列／瀏海寬度（App 外殼給，網頁用 safe-area） */
 V15.mob=false;V15.ins={t:0,r:0,b:0,l:0};
 /* 手機畫板上緣讓出左上「安靜模式」那一排（他回報標題被蓋住）；外框（v5）把安靜鍵藏起來時不用讓 */
-V15.topRes=()=>{try{const q=document.getElementById('qTog');return q&&getComputedStyle(q).display!=='none'?48:0;}catch(e){return 0;}};
+V15.topRes=()=>{try{const q=document.getElementById('qTog');return q&&getComputedStyle(q).display!=='none'?60:0;}catch(e){return 0;}};
 /* 安靜模式的回答列在畫面下方：開著時把畫板底部讓出它的高度，動畫不會被蓋住（拖走或收成小鍵時不用讓） */
 V15.botRes=()=>{try{for(const id of ['qPanel','qMini']){const q=document.getElementById(id);if(!q||q.classList.contains('moved'))continue;const c=getComputedStyle(q);if(c.display==='none'||c.visibility==='hidden'||+c.opacity<0.05)continue;const r=q.getBoundingClientRect();if(r.height>4)return Math.round(r.height+8);}}catch(e){}return 0;};
 setInterval(()=>{try{if(!V15.mob)return;const v=V15.botRes();if(v!==V15._br){V15._br=v;dispatchEvent(new Event('resize'));}}catch(e){}},400);
@@ -345,6 +345,8 @@ V15.imgFor=req=>{const L=V15.lastImg;if(!L||!V15.beta)return L&&Date.now()-L.t<6
 V15.MODRE=/(改成|換成|改為|改一下|改掉|改個|改顏色|顏色|紅色|藍色|綠色|橘色|黃色|紫色|粗一點|大一點|小一點|加上|加入|加一|加個|再加|再畫|補上|補一|標上|標出|標一下|標示|拿掉|去掉|刪掉|移到|移開|放大|縮小|讓它動|讓.{1,6}動|動起來|修正|修改|改圖|這張圖|那張圖|剛剛那張|剛才那張|還是.{0,6}色|沒有變|沒變|沒改|沒有改)/;
 /* 無語音模式的文字老師（agent.js）不連 Live，直接叫同一個畫圖流程 */
 window.__v15draw=(req,edit)=>draw15({req:String(req||''),edit:!!edit});
+/* 助理的結果（讀書計畫、行程、花費…）直接畫在畫板上，不另外跳卡片（agent.js 的 Board） */
+window.__v15scene=spec=>{try{V15.n++;try{V15.phOff&&V15.phOff(true);}catch(e){}const st={g:null,p:null,n:0,err:''};const ok=mount(st,spec);if(!ok&&st.err)console.warn('[v15] scene',st.err);return ok;}catch(e){console.warn('[v15] scene',e);return false;}};
 /* 轉場（Richard 12/15 01:52；01:58 說放正式版）：老師一開口就講，動畫要 1.5–4 秒後才出現，中間是空的或停在舊圖。
    改成：一叫畫圖，舊圖就淡下去，原地出現一筆一筆畫出來的線條（跟 Kinema 先描邊的風格一樣）；新圖第一步上畫板時線條淡出、新圖淡入。
    純 CSS，不等任何東西、不呼叫模型；12 秒或畫失敗就自動收掉。v15_ph=0 關 */
