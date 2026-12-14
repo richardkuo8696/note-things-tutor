@@ -183,6 +183,9 @@ public class MainActivity extends Activity {
         if (warmed) return;
         warmed = true;
         root.postDelayed(() -> { if ("home".equals(mode)) { ensure("tutor".equals(prefs().getString("last", "notes"))); arrange(); } }, 500);
+        /* 上次用學習模式時，筆記也在稍後準備好（筆記比較常用，點進去就不用等載入） */
+        if ("tutor".equals(prefs().getString("last", "notes")))
+            root.postDelayed(() -> { if ("home".equals(mode) && notes == null) { ensure(false); arrange(); } }, 3000);
     }
 
     /** 切換畫面：需要時才建立那一邊的 WebView，沒顯示的一邊只是藏起來（狀態都留著）。 */
@@ -231,6 +234,8 @@ public class MainActivity extends Activity {
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (!h) prefs().edit().putString("last", "tutor".equals(mode) ? "tutor" : "notes").apply();
         /* 從主畫面進筆記模式：先顯示檔案頁 */
+        if ("notes".equals(mode) && !filesUp) coverNotes();
+        else if (!"notes".equals(mode)) uncover(false);
         if ("notes".equals(mode) && "home".equals(was)) {
             if (notesReady) notes.evaluateJavascript("window.__ntEnter&&window.__ntEnter()", null); else enterNotes = true;
         }
@@ -535,6 +540,34 @@ public class MainActivity extends Activity {
        動畫在播、而且筆記那邊最近沒人碰時，把筆記暫時畫進一張硬體圖層，之後每一格只要貼這一張圖；
        手指或筆一碰到（或筆懸停）筆記那邊就立刻還原，寫字不受影響。
        同時告訴筆記頁先別做背景輪詢（兩個網頁共用同一條主執行緒）。 */
+    /* 第一次進筆記模式時，筆記網頁還在載入（會依序閃過空白頁、編輯頁、最後才是檔案頁）。
+       用一張和檔案頁同色的遮罩蓋住，檔案頁畫好（filesShown）才淡出；最多蓋 8 秒。 */
+    View cover;
+    boolean filesUp;
+    final Runnable uncover = () -> uncover(false);
+
+    void coverNotes() {
+        if (filesUp) return;
+        if (cover == null) {
+            cover = new View(this);
+            cover.setClickable(true);
+            root.addView(cover, root.indexOfChild(handle), new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        }
+        cover.animate().cancel();
+        cover.setBackgroundColor(Color.parseColor(dark() ? "#28282B" : "#ECECEF"));
+        cover.setAlpha(1f);
+        cover.setVisibility(View.VISIBLE);
+        root.removeCallbacks(uncover);
+        root.postDelayed(uncover, 8000);
+    }
+
+    void uncover(boolean fade) {
+        root.removeCallbacks(uncover);
+        if (cover == null || cover.getVisibility() != View.VISIBLE) return;
+        if (!fade) { cover.setVisibility(View.GONE); return; }
+        cover.animate().alpha(0f).setDuration(180).setInterpolator(EZ_IO).withEndAction(() -> cover.setVisibility(View.GONE)).start();
+    }
+
     boolean tutorAnim, peerAnim, notesLayer;
     long notesTouchT;
     final Runnable relayer = () -> { if (peerAnim && android.os.SystemClock.uptimeMillis() - notesTouchT >= 1200) onPeerAnim(true); };
@@ -656,6 +689,10 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean hasTutor() { return tutor != null && tutorReady; }
+
+        /** 筆記的檔案頁畫好了（掀開遮罩） */
+        @JavascriptInterface
+        public void filesShown() { if (!"tutor".equals(who)) runOnUiThread(() -> { filesUp = true; uncover(true); }); }
 
         /** 學習那邊的動畫開始／停止（並排效能用） */
         @JavascriptInterface

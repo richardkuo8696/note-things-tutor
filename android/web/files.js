@@ -253,6 +253,13 @@
     document.documentElement.classList.add('nt-files');
     lastKey = '';
     draw();
+    tellShown();
+  };
+  /* 告訴外殼檔案頁已經畫好（外殼第一次進筆記時用一張純色遮罩蓋住載入過程，收到才掀開） */
+  var tellShown = function () {
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      try { window.NativeMode && window.NativeMode.filesShown && window.NativeMode.filesShown(); } catch (e) {}
+    }); });
   };
   /* 離開：底下的編輯頁先恢復顯示，檔案頁在上面淡出（不是硬切） */
   var hide = function () {
@@ -286,7 +293,7 @@
 
   window.__ntFiles = { show: show, hide: hide, shown: function () { return shown; } };
   /* 外殼從主畫面進入筆記模式時呼叫 */
-  window.__ntEnter = function () { show(); };
+  window.__ntEnter = function () { if (shown) tellShown(); else show(); };
   document.addEventListener('nt-mode', function () { if (shown) draw(); });
   /* 等筆記庫資料就緒：接上訂閱；App 啟動直接進筆記模式時也先顯示檔案頁 */
   var boot = function (n) {
