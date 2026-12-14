@@ -71,6 +71,9 @@ def main():
     n = g['rep'](n, '</body>\n</html>', adopted(rd('notes.css'), 'v5Css') + '<script>\n' + icons(rd('notes.js')) + '\n</script>\n</body>\n</html>', 'v5 notes </body>')
 
     t = g['build_tutor']()
+    # 新版外框固定深色：不讀舊版網站存的主題（同網域共用 localStorage，舊版存過淺色會變成深字壓深底）
+    t = g['rep'](t, "let theme=store.get('theme','ntd');", "let theme='ntd';", 'v5 tutor fixed dark')
+    t = g['rep'](t, "'今天想學哪一科？點左側同樣的書籤，或打字'", "'今天想學哪一科？'", 'v5 quiet subject head')
     t = no_manifest(head_inject(t, '<style id="v5Css">\n' + rd('learn.css') + '</style>', 'tutor'))
     i = t.rfind('</body>')
     t = t[:i] + '<script>\n' + rd('learn.js') + '\n</script>\n' + t[i:]
