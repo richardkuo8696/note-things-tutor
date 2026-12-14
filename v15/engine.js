@@ -327,6 +327,16 @@ if(V15.beta&&!LSG('v15_gate_old'))try{const f0=Gate.feed.bind(Gate);const G={spk
 '#glow{display:none!important}'+
 /* 動畫配色（12/14 23:12 他定）：深色降低飽和度、柔和不刺眼；淺色多彩但優雅（不螢光） */
 'body[data-theme=ntd] #stage,body[data-theme=ntd] #v15ov{--c-blue:#72b4cc;--c-yellow:#e3cc86;--c-green:#93bd84;--c-red:#e0857b;--c-teal:#7cc3b0;--c-gold:#dcae78;--c-purple:#ab95c8;--c-grey:#9aa1ad}'+
+/* 新預設風格：舊介面裡還寫死 Noto Sans TC 的元件（安靜模式開關、回答列、對話框…）改用系統字體；安靜模式開關改成新樣式：細灰框、開關圓鈕白色，開啟＝淺色黑軌／深色金軌，不再整圈變色 */
+':is(body[data-theme=ntl],body[data-theme=ntd]) :is(#qTog,#qPanel,#qMini,#qHead button,#qIn,#qOpts button,#qSend,#cvBar,#cvBar button,#cvMsg button,#cvPanel,#cvPanel header button,#cvTip,#cvTip b,#fineAsk,#gst,#gst button,#upPill,.cvi,.pop,#settings .row button,#settings input,#settings select,#pwaToast,#catDel,#catToast,#rail .del,#board .cvcap){font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,\"Noto Sans TC\",\"PingFang TC\",\"Microsoft JhengHei\",sans-serif!important;letter-spacing:0!important}'+
+':is(body[data-theme=ntl],body[data-theme=ntd]) #qTog{border:1px solid var(--line)!important;background:var(--pane)!important;color:var(--ink)!important;font-weight:500!important;box-shadow:0 2px 10px rgba(0,0,0,.06)!important}'+
+':is(body[data-theme=ntl],body[data-theme=ntd]) #qTog svg{opacity:.75}'+
+':is(body[data-theme=ntl],body[data-theme=ntd]) #qTog .sw{width:30px!important;height:18px!important;border-radius:9px!important;background:var(--line)!important}'+
+':is(body[data-theme=ntl],body[data-theme=ntd]) #qTog .sw::after{top:2px!important;left:2px!important;width:14px!important;height:14px!important;background:#fff!important;box-shadow:0 1px 3px rgba(0,0,0,.25)}'+
+':is(body[data-theme=ntl],body[data-theme=ntd]).quiet #qTog{border-color:var(--line)!important}'+
+':is(body[data-theme=ntl],body[data-theme=ntd]).quiet #qTog svg{opacity:1}'+
+':is(body[data-theme=ntl],body[data-theme=ntd]).quiet #qTog .sw{background:var(--accent)!important}'+
+':is(body[data-theme=ntl],body[data-theme=ntd]).quiet #qTog .sw::after{translate:12px 0!important;background:var(--on-accent,#fff)!important}'+
 'body[data-theme=ntl] #stage,body[data-theme=ntl] #v15ov{--c-blue:#2563eb;--c-yellow:#d97706;--c-green:#16a34a;--c-red:#e11d48;--c-teal:#0d9488;--c-gold:#ca8a04;--c-purple:#7c3aed;--c-grey:#6b7280}'+
 /* 預設淺色（ntl）＝白底、黑色按鈕與元素、細灰線、圓角利落、系統字體（他 12/14 23:12：要像 ChatGPT 那樣乾淨，不要米白） */
 'body[data-theme=ntl]{--bg:#ffffff;--ink:#0d0d0d;--c-ink:#0d0d0d;--mut:#6b6b6b;--line:#e5e5e5;--pane:#ffffff;--railbg:#ffffff;--surf:#ffffff;--surf-bd:1px solid #e5e5e5;--surf-r:18px;--surf-sh:0 8px 28px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04);'+
