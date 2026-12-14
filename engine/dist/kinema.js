@@ -1,0 +1,4570 @@
+/*! Kinema 動畫引擎 — 由 engine/build.py 產生，請改 engine/src/ 後重新建置 */
+/* Kinema 動畫引擎 — core：命名空間、工具、緩動、主題、畫質分級、幾何、登錄表
+   這個檔案不畫任何東西，只提供其他檔案共用的底層。 */
+(function (root) {
+  'use strict';
+  const K = root.Kinema = root.Kinema || {};
+  K.version = '0.1.0';
+
+  /* ---------- 工具 ---------- */
+  const U = K.util = {
+    clamp: (v, a, b) => (v < a ? a : v > b ? b : v),
+    lerp: (a, b, t) => a + (b - a) * t,
+    /* 把整體進度 p 對應到 [a,b] 這一小段的 0..1（複合圖形裡「先畫框、再寫字」用） */
+    win: (p, a, b) => (p <= a ? 0 : p >= b ? 1 : (p - a) / (b - a)),
+    arr: v => (v == null ? [] : Array.isArray(v) ? v : [v]),
+    num: (v, d) => (typeof v === 'number' && isFinite(v) ? v : d),
+    uid: (() => { let n = 0; return p => (p || 'n') + (++n); })(),
+    rectsHit: (a, b, m) => { m = m || 0; return a[0] < b[2] - m && b[0] < a[2] - m && a[1] < b[3] - m && b[1] < a[3] - m; },
+    rectArea: (a, b) => { const w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); return w > 0 && h > 0 ? w * h : 0; },
+    fmt: (v, d) => { const s = (+v).toFixed(d == null ? 1 : d); return s.replace(/^-0(\.0*)?$/, '0$1'); }
+  };
+
+  /* ---------- 緩動：整個引擎只用這幾條，動作才會有一致的手感 ---------- */
+  const E = K.ease = {
+    linear: t => t,
+    /* smooth：3Blue1Brown 的預設（起步與收尾都很柔） */
+    smooth: t => t * t * t * (t * (6 * t - 15) + 10),
+    inOut: t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+    out: t => 1 - Math.pow(1 - t, 3),
+    in: t => t * t * t,
+    back: t => { const c = 1.70158, u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; },
+    spring: t => 1 - Math.exp(-6 * t) * Math.cos(9 * t) * (1 - t),
+    bounce: t => { const n = 7.5625, d = 2.75; if (t < 1 / d) return n * t * t; if (t < 2 / d) return n * (t -= 1.5 / d) * t + 0.75; if (t < 2.5 / d) return n * (t -= 2.25 / d) * t + 0.9375; return n * (t -= 2.625 / d) * t + 0.984375; }
+  };
+  K.easeOf = e => (typeof e === 'function' ? e : E[e] || E.smooth);
+
+  /* ---------- 主題：全部用「顏色代號」，不寫死色碼 ----------
+     來源優先序：player 的 theme 物件 > 主程式 body 上的 CSS 變數（--c-blue 等）> 這裡的內建表。
+     所以主程式之後新增第五、第六個主題，只要有同一組 CSS 變數，引擎不用改。 */
+  const NAMES = K.colorNames = ['ink', 'blue', 'yellow', 'green', 'red', 'teal', 'gold', 'purple', 'grey'];
+  const ALIAS = { white: 'ink', black: 'ink', accent: 'yellow', accent2: 'blue', muted: 'grey', gray: 'grey', orange: 'gold', pink: 'red', cyan: 'teal' };
+  const SANS = "'Noto Sans TC','Microsoft JhengHei','PingFang TC','Heiti TC',sans-serif";
+  K.themes = {
+    deep: { dark: true, glow: 1, bg: '#05070b', ink: '#f3f5f9', blue: '#58C4DD', yellow: '#F7D96F', green: '#83C167', red: '#FC6255', teal: '#5CD0B3', gold: '#F0AC5F', purple: '#9A72AC', grey: '#8e96a6', font: "'Noto Serif TC','PMingLiU','Songti TC'," + SANS, lw: 2.4, radius: 10 },
+    paper: { dark: false, glow: 0, bg: '#fbfbf8', ink: '#17181b', blue: '#1f6fb2', yellow: '#d9531c', green: '#2e8b3e', red: '#c8372d', teal: '#138a7a', gold: '#b86b12', purple: '#7a4fa0', grey: '#80838a', font: SANS, lw: 2.2, radius: 5 },
+    blueprint: { dark: true, glow: 0.35, bg: '#0f3a68', ink: '#ffffff', blue: '#9fe3ff', yellow: '#ffd447', green: '#a6ec8f', red: '#ff8f7f', teal: '#6fe8cf', gold: '#ffbf6b', purple: '#d6b8ff', grey: '#a9c0da', font: "'IBM Plex Mono'," + SANS, lw: 1.8, radius: 2 },
+    soft: { dark: false, glow: 0, bg: '#efecf7', ink: '#251f3d', blue: '#3d63e8', yellow: '#e0457f', green: '#1f9d63', red: '#d6334a', teal: '#0f8f88', gold: '#c8730d', purple: '#7a52ff', grey: '#8a84a8', font: "'Huninn'," + SANS, lw: 2.6, radius: 14 },
+    /* 列印／PDF 用：白底、深色線，不靠發光 */
+    print: { dark: false, glow: 0, bg: '#ffffff', ink: '#111111', blue: '#1a5fa0', yellow: '#c2410c', green: '#22763a', red: '#b42318', teal: '#0f766e', gold: '#a16207', purple: '#6d3fa0', grey: '#6b7280', font: SANS, lw: 2, radius: 5 }
+  };
+  function lum(hex) { const m = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec(String(hex).trim()); if (!m) return 1; let h = m[1]; if (h.length === 3) h = h.replace(/./g, '$&$&'); const n = parseInt(h, 16); return (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; }
+  /* 解析主題：'auto' 讀主程式的 CSS 變數；讀不到的欄位用同名內建主題（或 deep）補 */
+  K.resolveTheme = function (theme, el) {
+    if (theme && typeof theme === 'object') return Object.assign({}, K.themes.deep, theme);
+    if (theme && theme !== 'auto' && K.themes[theme]) return Object.assign({ name: theme }, K.themes[theme]);
+    const body = root.document && root.document.body, name = body && body.getAttribute('data-theme') || 'deep';
+    const T = Object.assign({ name }, K.themes[name] || K.themes.deep);
+    if (body && root.getComputedStyle) {
+      const cs = root.getComputedStyle(el || body), get = k => cs.getPropertyValue(k).trim();
+      let hit = 0;
+      NAMES.forEach(n => { const v = get('--c-' + n); if (v) { T[n] = v; hit++; } });
+      const bg = get('--bg'), font = get('--font');
+      if (bg && /^#/.test(bg)) T.bg = bg;
+      if (font) T.font = font;
+      if (hit && !K.themes[name]) { T.dark = lum(T.bg) < 0.5; T.glow = T.dark ? 0.6 : 0; }   /* 沒看過的新主題：依背景深淺自動決定要不要發光 */
+    }
+    return T;
+  };
+  function rgbOf(c) {
+    c = String(c).trim(); let m = /^#([0-9a-f]{3,8})$/i.exec(c);
+    if (m) { let h = m[1]; if (h.length <= 4) h = h.replace(/./g, '$&$&'); const n = parseInt(h.slice(0, 6), 16); return [n >> 16, n >> 8 & 255, n & 255]; }
+    m = /^rgba?\(([^)]+)\)/i.exec(c); if (m) { const p = m[1].split(/[\s,\/]+/).map(parseFloat); return [p[0], p[1], p[2]]; }
+    return null;
+  }
+  function relLum(rgb) { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]); }
+  /* 對比度（WCAG），看不懂的顏色回傳 null */
+  K.mix = function (bg, fg, a) { const x = rgbOf(bg), y = rgbOf(fg); if (!x || !y) return fg; return '#' + [0, 1, 2].map(i => Math.round(x[i] + (y[i] - x[i]) * a).toString(16).padStart(2, '0')).join(''); };
+  K.contrast = function (a, b) { const x = rgbOf(a), y = rgbOf(b); if (!x || !y) return null; const l1 = relLum(x), l2 = relLum(y); return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); };
+  /* 顏色只走主題代號。操作者硬塞色碼時：跟背景對比不到 3 就改用最接近的主題色（還是不夠就用墨色），
+     所以不會再出現「藍圖主題上的深色字／深色點」。 */
+  K.color = function (T, name) {
+    if (!name) return T.ink;
+    const s = String(name), n = ALIAS[s.toLowerCase()] || s.toLowerCase();
+    if (T[n] && NAMES.includes(n)) return T[n];
+    const rgb = rgbOf(s); if (!rgb) return T.ink;
+    const cr = K.contrast(s, T.bg); if (cr == null || cr >= 3) return s;
+    let best = T.ink, bd = 1e9;
+    NAMES.forEach(k => { const q = rgbOf(T[k]); if (!q || (K.contrast(T[k], T.bg) || 0) < 3) return; const d = (q[0] - rgb[0]) ** 2 + (q[1] - rgb[1]) ** 2 + (q[2] - rgb[2]) ** 2; if (d < bd && k !== 'ink' && k !== 'grey') { bd = d; best = T[k]; } });
+    return best;
+  };
+  /* 寫在「填了色的形狀」上的字要用什麼顏色：填色不透明度高時，挑跟填色對比最大的（背景色或墨色） */
+  K.onColor = function (T, fill, alpha) {
+    if (!fill || (alpha != null && alpha < 0.55)) return T.ink;
+    const a = K.contrast(T.ink, fill) || 0, b = K.contrast(T.bg, fill) || 0;
+    return a >= b ? T.ink : T.bg;
+  };
+  /* 多個東西自動配色時用的順序 */
+  K.palette = ['blue', 'yellow', 'green', 'red', 'teal', 'gold', 'purple'];
+
+  /* ---------- 畫質分級：GPU／CPU 不夠時怎麼省 ----------
+     dpr    畫布解析度上限（最省：像素數直接少 2～4 倍）
+     glow   發光（shadowBlur 是 Canvas 最貴的效果，mid 以下關掉）
+     write  'stroke'＝逐字描邊再填色；'fade'＝逐字淡入（少一半繪圖指令）
+     fps    幀率上限
+     curve  曲線取樣間隔（px），越大點越少
+     fx     碰撞火花、殘影、陰影等裝飾
+     snap   不補間，只顯示每一步完成後的畫面 */
+  K.tiers = {
+    high: { name: 'high', dpr: 2, glow: true, write: 'stroke', fps: 60, curve: 2, fx: true },
+    mid: { name: 'mid', dpr: 1.5, glow: 'soft', write: 'stroke', fps: 60, curve: 3, fx: true },
+    low: { name: 'low', dpr: 1, glow: false, write: 'fade', fps: 60, curve: 5, fx: false },
+    /* static：最省的模式（也是「減少動態效果」的無障礙模式）——不做補間，只在每一步完成時換一張畫面，像投影片 */
+    static: { name: 'static', dpr: 1, glow: false, write: 'fade', fps: 10, curve: 5, fx: false, snap: true }
+  };
+  K.tierOrder = ['high', 'mid', 'low'];
+  K.themeSig = T => [T.bg, T.ink, T.blue, T.yellow, T.green, T.red, T.teal, T.gold, T.purple, T.grey, T.font, T.lw, T.radius, T.glow, T.dark].join('|');
+  /* 依裝置猜起始畫質（之後由 player 的監測器依實際幀時間往下調） */
+  K.guessTier = function () {
+    const n = root.navigator || {}, cores = n.hardwareConcurrency || 4, mem = n.deviceMemory || 4;
+    const mobile = /Android|iPad|iPhone|Mobile/i.test(n.userAgent || '');
+    if (cores <= 2 || mem <= 2) return 'low';
+    /* 平板／手機一律從 mid 開始：螢幕像素多（2560×1600 等級），dpr 2 全解析度每格要處理 400 萬像素，
+       mid（dpr 上限 1.5、柔光用雙層描邊代替模糊）肉眼幾乎看不出差別，但像素少了快一半 */
+    const touch = (n.maxTouchPoints || 0) > 0 && Math.min(root.screen ? root.screen.width : 9999, root.screen ? root.screen.height : 9999) < 1400;
+    if (mobile || touch) return 'mid';
+    return 'high';
+  };
+
+  /* ---------- 幾何：所有形狀都是 {p2d, len, box}，len 用來做「畫出來」的進度 ---------- */
+  let msvg = null;
+  function measureSvg() {
+    if (!msvg) { msvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); msvg.setAttribute('width', 0); msvg.setAttribute('height', 0); msvg.style.cssText = 'position:absolute;left:-9999px;top:-9999px;visibility:hidden;overflow:hidden'; (document.body || document.documentElement).appendChild(msvg); }
+    return msvg;
+  }
+  K._measureSvg = measureSvg;
+  const dCache = new Map();
+  const G = K.geom = {
+    /* SVG path 字串 → 形狀（長度與外框用瀏覽器量，快取） */
+    d(str) {
+      let s = dCache.get(str); if (s) return s;
+      const el = document.createElementNS('http://www.w3.org/2000/svg', 'path'); el.setAttribute('d', str); measureSvg().appendChild(el);
+      let len = 1, bb = { x: 0, y: 0, width: 0, height: 0 };
+      try { len = el.getTotalLength() || 1; bb = el.getBBox(); } catch (e) { }
+      el.remove();
+      s = { p2d: new Path2D(str), len, box: [bb.x, bb.y, bb.x + bb.width, bb.y + bb.height] };
+      if (dCache.size > 2000) dCache.clear();
+      dCache.set(str, s); return s;
+    },
+    line(x1, y1, x2, y2) { const p = new Path2D(); p.moveTo(x1, y1); p.lineTo(x2, y2); return { p2d: p, len: Math.hypot(x2 - x1, y2 - y1) || 1e-6, box: [Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)] }; },
+    poly(pts, closed) {
+      const p = new Path2D(); let len = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      for (let i = 0; i < pts.length; i++) { const q = pts[i]; if (i) { p.lineTo(q[0], q[1]); len += Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]); } else p.moveTo(q[0], q[1]); if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1]; }
+      if (closed && pts.length > 1) { p.closePath(); len += Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]); }
+      return { p2d: p, len: len || 1e-6, box: [x0, y0, x1, y1] };
+    },
+    rect(x, y, w, h, r) {
+      const p = new Path2D(); r = Math.max(0, Math.min(r || 0, Math.abs(w) / 2, Math.abs(h) / 2));
+      if (r > 0 && p.roundRect) p.roundRect(x, y, w, h, r); else p.rect(x, y, w, h);
+      return { p2d: p, len: 2 * (w + h) - r * (8 - 2 * Math.PI), box: [x, y, x + w, y + h] };
+    },
+    circle(cx, cy, r) { const p = new Path2D(); p.arc(cx, cy, r, -Math.PI / 2, Math.PI * 1.5); return { p2d: p, len: 2 * Math.PI * r, box: [cx - r, cy - r, cx + r, cy + r] }; },
+    ellipse(cx, cy, rx, ry) { const p = new Path2D(); p.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); return { p2d: p, len: Math.PI * (3 * (rx + ry) - Math.sqrt((3 * rx + ry) * (rx + 3 * ry))), box: [cx - rx, cy - ry, cx + rx, cy + ry] }; },
+    arc(cx, cy, r, a0, a1) { const p = new Path2D(); p.arc(cx, cy, r, a0, a1, a1 < a0); return { p2d: p, len: Math.abs(a1 - a0) * r || 1e-6, box: [cx - r, cy - r, cx + r, cy + r] }; }
+  };
+  /* 旋轉＋縮放後的外框 */
+  K.xformBox = function (b, s, rot) {
+    if (!rot) return [b[0] * s, b[1] * s, b[2] * s, b[3] * s];
+    const c = Math.cos(rot), n = Math.sin(rot), xs = [], ys = [];
+    [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]].forEach(q => { xs.push((q[0] * c - q[1] * n) * s); ys.push((q[0] * n + q[1] * c) * s); });
+    return [Math.min.apply(0, xs), Math.min.apply(0, ys), Math.max.apply(0, xs), Math.max.apply(0, ys)];
+  };
+
+  /* ---------- 安全的數學式解析（給 plot 用，不用 eval） ---------- */
+  K.parseFn = function (src) {
+    const s = String(src).replace(/\s+/g, '').replace(/\*\*/g, '^').replace(/π/g, 'pi').toLowerCase(); let i = 0;
+    const FN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, ln: Math.log, log: Math.log10 || (x => Math.log(x) / Math.LN10), sqrt: Math.sqrt, abs: Math.abs, asin: Math.asin, acos: Math.acos, atan: Math.atan, sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh, floor: Math.floor, sign: Math.sign };
+    function expr() { let a = term(); for (;;) { if (s[i] === '+') { i++; const b = term(), a0 = a; a = x => a0(x) + b(x); } else if (s[i] === '-') { i++; const b = term(), a0 = a; a = x => a0(x) - b(x); } else return a; } }
+    function term() { let a = unary(); for (;;) { if (s[i] === '*') { i++; const b = unary(), a0 = a; a = x => a0(x) * b(x); } else if (s[i] === '/') { i++; const b = unary(), a0 = a; a = x => a0(x) / b(x); } else if (i < s.length && /[a-z0-9.(]/.test(s[i])) { const b = unary(), a0 = a; a = x => a0(x) * b(x); } else return a; } }
+    function unary() { if (s[i] === '-') { i++; const a = unary(); return x => -a(x); } if (s[i] === '+') { i++; return unary(); } return pow(); }
+    function pow() { const a = atom(); if (s[i] === '^') { i++; const b = unary(); return x => Math.pow(a(x), b(x)); } return a; }
+    function atom() {
+      if (s[i] === '(') { i++; const a = expr(); if (s[i] === ')') i++; return a; }
+      if (s[i] === '|') { i++; const a = expr(); if (s[i] === '|') i++; return x => Math.abs(a(x)); }
+      let m = /^\d*\.?\d+(e[+-]?\d+)?/.exec(s.slice(i)); if (m) { i += m[0].length; const v = parseFloat(m[0]); return () => v; }
+      m = /^[a-z]+/.exec(s.slice(i)); if (!m) throw new Error('看不懂的函數式：' + src);
+      let w = m[0];
+      for (const k of Object.keys(FN).sort((a, b) => b.length - a.length)) if (w.startsWith(k)) { i += k.length; const f = FN[k]; if (s[i] === '(') { i++; const a = expr(); if (s[i] === ')') i++; return x => f(a(x)); } const a = pow(); return x => f(a(x)); }
+      if (w.startsWith('pi')) { i += 2; return () => Math.PI; }
+      if (w[0] === 'e' && w[1] !== 'x') { i++; return () => Math.E; }
+      if (w[0] === 'x' || w[0] === 't') { i++; const k = w[0]; return x => (typeof x === 'object' ? (x[k] != null ? x[k] : x.x) : x); }
+      if ('yzuv'.includes(w[0])) { i++; const k = w[0]; return x => (typeof x === 'object' ? x[k] || 0 : 0); }      /* 多變數：K.parseFn('sin(x)*cos(y)')({x:1, y:2}) */
+      throw new Error('看不懂的函數式：' + src);
+    }
+    const f = expr(); if (i < s.length) throw new Error('看不懂的函數式：' + src); return f;
+  };
+
+  /* ---------- 登錄表：演員（畫面上的東西）與動作（動詞） ---------- */
+  K.actors = {};
+  K.verbs = {};
+  /* def：{ subject, doc, props:{名:說明}, space:'world'|'flow', unit:'world'|'px', init(n,R), box(n,R), draw(n,pen), anchors(n), reveal(n) } */
+  K.defActor = function (type, def) { def.type = type; K.actors[type] = def; };
+  /* def：{ subject, doc, args:{名:說明}, compile(action, C) } */
+  K.defVerb = function (name, def) { def.name = name; K.verbs[name] = def; };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* Kinema — text：文字排版與「先描邊再填色」的書寫效果
+   - 一般文字、**強調**、$數學式$ 可以混排，會自動換行
+   - 內建輕量 TeX 排版（分數、上下標、根號、矩陣、常用符號），不需要 MathJax；
+     遇到看不懂的指令而且主程式有 MathJax 時才交給 MathJax
+   - 每個字是一個 item，依序描邊→填色；畫質 low 時改成逐字淡入 */
+(function (K) {
+  'use strict';
+  const U = K.util;
+  const MATHF = "'STIX Two Text','Cambria','Times New Roman','Noto Serif','DejaVu Serif',serif";
+  let mctx = null;
+  const wCache = new Map();
+  /* 量字寬：一律用 100px 量一次再按比例換算。
+     排版時為了「塞得下」會試很多種字級，以前每個字級都要重新量（平板上一個場景要花上百毫秒），
+     現在同一段字不管試幾種大小都只量一次 */
+  const SZ = /(\d+(?:\.\d+)?)px/; let lastFont = '';
+  function measure(font, s) {
+    const m = SZ.exec(font), size = m ? +m[1] : 0, base = m ? font.replace(SZ, '100px') : font;
+    const key = base + '\u0001' + s; let w = wCache.get(key);
+    if (w === undefined) {
+      if (!mctx) mctx = document.createElement('canvas').getContext('2d');
+      if (lastFont !== base) { mctx.font = base; lastFont = base; }
+      w = mctx.measureText(s).width;
+      if (wCache.size > 20000) wCache.clear(); wCache.set(key, w);
+    }
+    return m ? w * size / 100 : w;
+  }
+  const isCJK = c => /[⺀-鿿豈-﫿＀-￯　-〿]/.test(c);
+  const NOHEAD = /[，。、；：！？）」』》〉,.;:!?)\]%]/;
+
+  /* ================= 輕量 TeX ================= */
+  const SYM = {
+    alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', varepsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ', vartheta: 'ϑ', iota: 'ι', kappa: 'κ', lambda: 'λ', mu: 'μ', nu: 'ν', xi: 'ξ', pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ', upsilon: 'υ', phi: 'φ', varphi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω',
+    Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Xi: 'Ξ', Pi: 'Π', Sigma: 'Σ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω',
+    cdot: '·', times: '×', div: '÷', pm: '±', mp: '∓', to: '→', rightarrow: '→', leftarrow: '←', leftrightarrow: '↔', Rightarrow: '⇒', Leftarrow: '⇐', Leftrightarrow: '⇔', implies: '⇒', iff: '⇔', mapsto: '↦', uparrow: '↑', downarrow: '↓',
+    infty: '∞', le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠', approx: '≈', equiv: '≡', sim: '∼', propto: '∝', ll: '≪', gg: '≫',
+    partial: '∂', nabla: '∇', in: '∈', notin: '∉', subset: '⊂', subseteq: '⊆', cup: '∪', cap: '∩', emptyset: '∅', forall: '∀', exists: '∃',
+    cdots: '⋯', ldots: '…', dots: '…', vdots: '⋮', ddots: '⋱', circ: '∘', angle: '∠', perp: '⊥', parallel: '∥', oplus: '⊕', otimes: '⊗', odot: '⊙', land: '∧', wedge: '∧', lor: '∨', vee: '∨', neg: '¬', lnot: '¬',
+    prime: '′', degree: '°', hbar: 'ℏ', ell: 'ℓ', Re: 'ℜ', Im: 'ℑ', therefore: '∴', because: '∵', langle: '⟨', rangle: '⟩', lfloor: '⌊', rfloor: '⌋', lceil: '⌈', rceil: '⌉', star: '⋆', bullet: '•', mid: '|', vert: '|', lbrace: '{', rbrace: '}', backslash: '\\', triangle: '△', square: '□'
+  };
+  const FNS = new Set('sin cos tan cot sec csc arcsin arccos arctan sinh cosh tanh log ln lg exp lim max min sup inf det dim ker gcd deg arg mod rank tr span'.split(' '));
+  const TXT = new Set('text textbf textit textrm textsf texttt textnormal mathrm mathbf mathit mathsf mathtt operatorname mbox boldsymbol bm mathbb mathcal'.split(' '));
+  const ACC = new Set('vec bar hat overline underline tilde dot ddot overrightarrow widehat'.split(' '));
+  const SPACE = { ',': 0.17, ':': 0.22, ';': 0.28, '!': -0.1, ' ': 0.25, quad: 1, qquad: 2, '\\': 0.6 };
+  const OPS = new Set('+−=<>×·÷±∓→←↔⇒⇐⇔↦≤≥≠≈≡∼∝≪≫∈∉⊂⊆∪∩⊕⊗∧∨'.split(''));
+
+  function parseTex(s) {
+    let i = 0, unknown = false;
+    const skip = () => { while (s[i] === ' ' || s[i] === '\n' || s[i] === '\t') i++; };
+    function group() { /* 讀 {...} 的原始字串 */
+      skip(); if (s[i] !== '{') { const c = s[i] || ''; i++; return c; }
+      let d = 0, j = i; for (; j < s.length; j++) { if (s[j] === '\\') { j++; continue; } if (s[j] === '{') d++; else if (s[j] === '}' && !--d) break; }
+      const r = s.slice(i + 1, j); i = j + 1; return r;
+    }
+    function arg() { skip(); if (s[i] === '{') { i++; const r = row(true); if (s[i] === '}') i++; return r; } const a = atom(); return { t: 'row', c: a ? [a] : [] }; }
+    function row(stop) {
+      const out = [];
+      while (i < s.length) {
+        if (s[i] === '}') { if (stop) break; i++; continue; }
+        let a = atom(); if (!a) continue;
+        for (;;) {
+          skip();
+          if (s[i] === '^' || s[i] === '_') { const k = s[i++]; const b = arg(); if (a.t !== 'scr') a = { t: 'scr', base: a }; a[k === '^' ? 'sup' : 'sub'] = b; }
+          else if (s[i] === "'") { i++; out.push(a); a = { t: 'ch', ch: '′' }; }
+          else break;
+        }
+        out.push(a);
+      }
+      return { t: 'row', c: out };
+    }
+    function matrix(env) {
+      const end = '\\end{' + env + '}', j = s.indexOf(end, i), body = s.slice(i, j < 0 ? s.length : j); i = j < 0 ? s.length : j + end.length;
+      const rows = []; let cur = [''], d = 0;
+      for (let k = 0; k < body.length; k++) {
+        const c = body[k];
+        if (c === '{') d++; if (c === '}') d--;
+        if (!d && c === '\\' && body[k + 1] === '\\') { rows.push(cur); cur = ['']; k++; continue; }
+        if (!d && c === '&') { cur.push(''); continue; }
+        if (c === '\\') { cur[cur.length - 1] += c + (body[k + 1] || ''); k++; continue; }
+        cur[cur.length - 1] += c;
+      }
+      if (cur.some(x => x.trim())) rows.push(cur);
+      const delim = { pmatrix: '(', bmatrix: '[', vmatrix: '|', Bmatrix: '{', matrix: '', smallmatrix: '', array: '', cases: '{', aligned: '', align: '' }[env];
+      if (delim === undefined) unknown = true;
+      return { t: 'mat', delim: delim || '', left: env === 'cases' || /align/.test(env), open: env === 'cases', rows: rows.map(r => r.map(c => { const p = parseTex(c.trim()); if (p.unknown) unknown = true; return p.tree; })) };
+    }
+    function cmd(name) {
+      if (name === 'frac' || name === 'dfrac' || name === 'tfrac') return { t: 'frac', n: arg(), d: arg() };
+      if (name === 'binom') return { t: 'frac', n: arg(), d: arg(), binom: true };
+      if (name === 'sqrt') { skip(); let idx = null; if (s[i] === '[') { const j = s.indexOf(']', i); idx = s.slice(i + 1, j); i = j + 1; } return { t: 'sqrt', b: arg(), idx }; }
+      if (TXT.has(name)) return { t: 'txt', s: group(), bold: /bf|bm|boldsymbol/.test(name), math: /^math(bf|it)|^bm|boldsymbol/.test(name) };
+      if (ACC.has(name)) return { t: 'acc', kind: name, b: arg() };
+      if (name === 'left' || name === 'right' || /^[bB]igg?[lrm]?$/.test(name)) {
+        skip(); let ch = s[i]; i++;
+        if (ch === '\\') { const m = /^([a-zA-Z]+|.)/.exec(s.slice(i)); i += m[0].length; ch = SYM[m[1]] || m[1]; }
+        return ch === '.' ? null : { t: 'ch', ch, delim: true };
+      }
+      if (name === 'begin') { const env = group(); if (env === 'array') { skip(); if (s[i] === '{') group(); } return matrix(env); }
+      if (name === 'end') { group(); return null; }
+      if (name === 'textcolor' || name === 'color') { const c = group(); return { t: 'col', c, b: name === 'color' ? row(true) : arg() }; }
+      if (name === 'int' || name === 'oint') return { t: 'big', ch: name === 'int' ? '∫' : '∮' };
+      if (name === 'sum') return { t: 'big', ch: 'Σ', lim: true };
+      if (name === 'prod') return { t: 'big', ch: 'Π', lim: true };
+      if (FNS.has(name)) return { t: 'fn', s: name, lim: /^(lim|max|min|sup|inf)$/.test(name) };
+      if (name in SPACE) return { t: 'sp', w: SPACE[name] };
+      if (SYM[name]) return { t: 'ch', ch: SYM[name] };
+      if ('{}%$#_&|'.includes(name)) return { t: 'ch', ch: name };
+      if (/^(displaystyle|textstyle|limits|nolimits|nonumber|qed|,)$/.test(name)) return null;
+      unknown = true; return { t: 'txt', s: name };
+    }
+    function atom() {
+      const c = s[i];
+      if (c === ' ' || c === '\n' || c === '\t' || c === '&') { i++; return null; }
+      if (c === '{') { i++; const r = row(true); if (s[i] === '}') i++; return r; }
+      if (c === '\\') { const m = /^\\([a-zA-Z]+|[\s\S])/.exec(s.slice(i)); if (!m) { i++; return null; } i += m[0].length; return cmd(m[1]); }
+      if (c === '~') { i++; return { t: 'sp', w: 0.25 }; }
+      const cp = s.codePointAt(i), ch = String.fromCodePoint(cp); i += ch.length;
+      if (isCJK(ch)) { let j = i; while (j < s.length && isCJK(s[j])) j++; const t = ch + s.slice(i, j); i = j; return { t: 'txt', s: t }; }
+      return { t: 'ch', ch };
+    }
+    const tree = row(false);
+    return { tree, unknown };
+  }
+
+  /* 排版：回傳 {w, a(基線以上), d(基線以下), it:[item]}，item 座標相對於 (0, 基線) */
+  function layTex(n, sz, env) {
+    const it = [], E = sz;
+    const glyph = (ch, x, y, font, w, extra) => { const g = Object.assign({ k: 0, ch, x, y, f: font, w, sz: E }, extra); it.push(g); return g; };
+    const place = (b, dx, dy) => { for (const q of b.it) { q.x += dx; q.y += dy; if (q.pts) q.pts = q.pts.map(p => [p[0] + dx, p[1] + dy]); it.push(q); } };
+    const up = E + 'px ' + MATHF, ital = 'italic ' + E + 'px ' + MATHF;
+    switch (n.t) {
+      case 'row': {
+        let x = 0, a = E * 0.72, d = E * 0.22, prev = null; const delims = [];
+        n.c.forEach((c, idx) => {
+          const isOp = c.t === 'ch' && OPS.has(c.ch === '-' ? '−' : c.ch === '*' ? '·' : c.ch);
+          const unary = isOp && (!prev || (prev.t === 'ch' && (OPS.has(prev.ch === '-' ? '−' : prev.ch) || '([{,'.includes(prev.ch))));
+          if (isOp && !unary) x += E * 0.2;
+          if (c.t === 'fn' && prev && !(prev.t === 'ch' && '([{'.includes(prev.ch)) && prev.t !== 'sp') x += E * 0.14;
+          const b = layTex(c, E, env);
+          const before = it.length; place(b, x, 0);
+          if (c.t === 'ch' && c.delim) delims.push(it[before]);
+          x += b.w; if (isOp && !unary) x += E * 0.2;
+          if (c.t === 'ch' && c.ch === ',') x += E * 0.16;
+          if (c.t === 'fn') x += E * 0.14;
+          if (!(c.t === 'ch' && c.delim)) { a = Math.max(a, b.a); d = Math.max(d, b.d); }
+          prev = c;
+        });
+        if (a + d > E * 1.3) delims.forEach(g => { g.sy = (a + d) / (E * 0.98); g.cy = (d - a) / 2; });
+        return { w: x, a, d, it };
+      }
+      case 'ch': {
+        let ch = n.ch; if (ch === '-') ch = '−'; else if (ch === '*') ch = '·';
+        const letter = /^[A-Za-zα-ωϑ]$/.test(ch), font = letter && !env.up ? ital : up, w = measure(font, ch);
+        glyph(ch, 0, 0, font, w, env.c ? { c: env.c } : null);
+        return { w, a: E * 0.72, d: E * 0.22, it };
+      }
+      case 'txt': {
+        const font = (n.bold ? 'bold ' : '') + (n.math ? 'italic ' : '') + E + 'px ' + (n.math ? MATHF : env.font), chars = Array.from(n.s); let x = 0;
+        for (const ch of chars) { const w = measure(font, ch); if (ch !== ' ') glyph(ch, x, 0, font, w, env.c ? { c: env.c } : null); x += w; }
+        return { w: x, a: E * 0.78, d: E * 0.22, it };
+      }
+      case 'fn': {
+        const w = measure(up, n.s); let x = 0;
+        for (const ch of n.s) { const cw = measure(up, ch); glyph(ch, x, 0, up, cw, env.c ? { c: env.c } : null); x += cw; }
+        return { w, a: E * 0.72, d: E * 0.22, it, lim: n.lim };
+      }
+      case 'sp': return { w: n.w * E, a: 0, d: 0, it };
+      case 'col': { const b = layTex(n.b, E, Object.assign({}, env, { c: n.c })); return b; }
+      case 'big': {
+        const s2 = E * (n.ch === 'Σ' || n.ch === 'Π' ? 1.35 : 1.5), font = s2 + 'px ' + MATHF, w = measure(font, n.ch);
+        it.push({ k: 0, ch: n.ch, x: 0, y: E * 0.16, f: font, w, sz: s2, c: env.c });
+        return { w: w + E * 0.06, a: E * 1.0, d: E * 0.45, it, lim: n.lim, big: true };
+      }
+      case 'scr': {
+        const base = layTex(n.base, E, env), ss = Math.max(E * 0.68, env.min);
+        const sup = n.sup && layTex(n.sup, ss, env), sub = n.sub && layTex(n.sub, ss, env);
+        if (base.lim) { /* 上下限疊在正上方／正下方 */
+          const w = Math.max(base.w, sup ? sup.w : 0, sub ? sub.w : 0);
+          place(base, (w - base.w) / 2, 0); let a = base.a, d = base.d;
+          if (sup) { place(sup, (w - sup.w) / 2, -(base.a + sup.d + E * 0.06)); a = base.a + sup.d + sup.a + E * 0.06; }
+          if (sub) { place(sub, (w - sub.w) / 2, base.d + sub.a + E * 0.02); d = base.d + sub.a + sub.d + E * 0.02; }
+          return { w: w + E * 0.1, a, d, it };
+        }
+        place(base, 0, 0); let a = base.a, d = base.d, w = base.w;
+        const gap = E * 0.03;
+        if (sup) { const y = base.big ? -(base.a - sup.a * 0.6) : -Math.max(E * 0.36, base.a - sup.a * 0.45); place(sup, base.w + gap, y); a = Math.max(a, -y + sup.a); w = Math.max(w, base.w + gap + sup.w); }
+        if (sub) { const y = base.big ? base.d - sub.d * 0.2 : Math.max(E * 0.2, base.d - sub.d * 0.2 + sub.a * 0.15); place(sub, base.w + gap - (base.big ? E * 0.22 : 0), y); d = Math.max(d, y + sub.d); w = Math.max(w, base.w + gap + sub.w - (base.big ? E * 0.22 : 0)); }
+        return { w: w + E * 0.02, a, d, it };
+      }
+      case 'frac': {
+        const s2 = Math.max(E * 0.86, env.min), nb = layTex(n.n, s2, env), db = layTex(n.d, s2, env);
+        const axis = E * 0.27, pad = E * 0.14, w = Math.max(nb.w, db.w) + pad * 2, x0 = n.binom ? E * 0.3 : E * 0.06;
+        place(nb, x0 + (w - nb.w) / 2, -(axis + E * 0.13 + nb.d));
+        place(db, x0 + (w - db.w) / 2, -axis + E * 0.15 + db.a);
+        const a = axis + E * 0.13 + nb.d + nb.a, d = -axis + E * 0.15 + db.a + db.d;
+        if (!n.binom) it.push({ k: 1, x: x0, y: -axis - Math.max(0.6, E * 0.03), w, h: Math.max(1.2, E * 0.06), c: env.c });
+        else { bracket(it, '(', 0, -a, E * 0.28, a + d, E, env.c); bracket(it, ')', x0 + w, -a, E * 0.28, a + d, E, env.c); }
+        return { w: w + x0 * 2, a, d, it };
+      }
+      case 'sqrt': {
+        const b = layTex(n.b, E, env), rw = E * 0.56, top = b.a + E * 0.14, lw = Math.max(1.2, E * 0.06);
+        it.push({ k: 2, pts: [[E * 0.04, -b.a * 0.38], [E * 0.16, -b.a * 0.46], [E * 0.32, b.d * 0.9], [rw - E * 0.04, -top], [rw + b.w + E * 0.08, -top]], lw, c: env.c });
+        if (n.idx) { const f = E * 0.5 + 'px ' + MATHF; it.push({ k: 0, ch: n.idx, x: E * 0.02, y: -b.a * 0.62, f, w: measure(f, n.idx), sz: E * 0.5, c: env.c }); }
+        place(b, rw, 0);
+        return { w: rw + b.w + E * 0.12, a: top + lw, d: b.d, it };
+      }
+      case 'acc': {
+        const b = layTex(n.b, E, env), lw = Math.max(1.1, E * 0.055); place(b, 0, 0); let a = b.a, d = b.d;
+        const y = -(b.a + E * 0.07), k = n.kind;
+        if (k === 'bar' || k === 'overline') { it.push({ k: 1, x: E * 0.02, y: y - lw, w: Math.max(b.w - E * 0.04, E * 0.3), h: lw, c: env.c }); a += E * 0.16; }
+        else if (k === 'underline') { it.push({ k: 1, x: 0, y: b.d + E * 0.04, w: b.w, h: lw, c: env.c }); d += E * 0.12; }
+        else if (k === 'vec' || k === 'overrightarrow') { const x1 = Math.max(b.w, E * 0.45), yy = y - E * 0.06; it.push({ k: 2, pts: [[E * 0.02, yy], [x1, yy]], lw, c: env.c }, { k: 2, pts: [[x1 - E * 0.14, yy - E * 0.09], [x1, yy], [x1 - E * 0.14, yy + E * 0.09]], lw, c: env.c }); a += E * 0.26; }
+        else if (k === 'hat' || k === 'widehat') { const cx = b.w / 2; it.push({ k: 2, pts: [[cx - E * 0.16, y], [cx, y - E * 0.13], [cx + E * 0.16, y]], lw, c: env.c }); a += E * 0.22; }
+        else { const ch = k === 'tilde' ? '~' : k === 'ddot' ? '¨' : '˙', f = E + 'px ' + MATHF, w = measure(f, ch); it.push({ k: 0, ch, x: (b.w - w) / 2, y: -(b.a - E * 0.5), f, w, sz: E, c: env.c }); a += E * 0.2; }
+        return { w: Math.max(b.w, E * 0.3), a, d, it };
+      }
+      case 'mat': {
+        const s2 = Math.max(E * 0.95, env.min), cells = n.rows.map(r => r.map(c => layTex(c, s2, env)));
+        const nc = Math.max.apply(0, cells.map(r => r.length).concat([1])), cw = new Array(nc).fill(0);
+        cells.forEach(r => r.forEach((c, j) => { cw[j] = Math.max(cw[j], c.w); }));
+        const ra = cells.map(r => Math.max.apply(0, r.map(c => c.a).concat([s2 * 0.72]))), rd = cells.map(r => Math.max.apply(0, r.map(c => c.d).concat([s2 * 0.22])));
+        const rg = E * 0.34, cg = E * 0.75, H = ra.reduce((s, v, i) => s + v + rd[i], 0) + rg * (cells.length - 1);
+        const dw = n.delim ? E * 0.34 : 0, axis = E * 0.27; let y = -axis - H / 2;
+        cells.forEach((r, i) => { let x = dw + (n.delim ? E * 0.12 : 0); y += ra[i]; r.forEach((c, j) => { place(c, x + (n.left ? 0 : (cw[j] - c.w) / 2), y); x += cw[j] + cg; }); y += rd[i] + rg; });
+        const W = cw.reduce((s, v) => s + v, 0) + cg * (nc - 1) + (n.delim ? E * 0.24 : 0);
+        const pad = E * 0.1, top = -axis - H / 2 - pad;
+        if (n.delim) { bracket(it, n.delim, 0, top, dw, H + pad * 2, E, env.c); if (!n.open) bracket(it, { '(': ')', '[': ']', '|': '|', '{': '}' }[n.delim], dw + W, top, dw, H + pad * 2, E, env.c); }
+        return { w: W + dw * (n.open ? 1 : 2), a: axis + H / 2 + pad, d: H / 2 - axis + pad, it };
+      }
+    }
+    return { w: 0, a: 0, d: 0, it };
+  }
+  /* 高的括號：用折線畫，才不會把字拉到變形 */
+  function bracket(it, ch, x, top, w, h, E, c) {
+    const lw = Math.max(1.2, E * 0.06), l = x + w * 0.25, r = x + w * 0.75, pts = [];
+    if (ch === '[') pts.push([r, top], [l, top], [l, top + h], [r, top + h]);
+    else if (ch === ']') pts.push([l, top], [r, top], [r, top + h], [l, top + h]);
+    else if (ch === '|') pts.push([x + w / 2, top], [x + w / 2, top + h]);
+    else if (ch === '(' || ch === ')') { const s = ch === '(' ? 1 : -1, x0 = ch === '(' ? r : l; for (let i = 0; i <= 12; i++) { const t = i / 12, u = 4 * t * (1 - t); pts.push([x0 - s * u * w * 0.5, top + h * t]); } }
+    else if (ch === '{' || ch === '}') { const s = ch === '{' ? 1 : -1, x0 = ch === '{' ? r : l, m = x0 - s * w * 0.3, tip = x0 - s * w * 0.62, q = h * 0.06; pts.push([x0, top], [m, top + q], [m, top + h / 2 - q], [tip, top + h / 2], [m, top + h / 2 + q], [m, top + h - q], [x0, top + h]); }
+    if (pts.length) it.push({ k: 2, pts, lw, c });
+  }
+
+  /* MathJax 接口（選用）：K.text.mathjax = tex => <svg>。只有內建排版看不懂時才會用到 */
+  function mjBox(tex, sz) {
+    try {
+      const out = K.text.mathjax(tex), svg = out && (out.tagName === 'svg' ? out : out.querySelector('svg')); if (!svg || svg.querySelector('[data-mjx-error]')) return null;
+      const vb = svg.getAttribute('viewBox').split(/[\s,]+/).map(Number), k = sz / 1000 * 1.05, it = [];
+      const host = K._measureSvg(); host.appendChild(svg);
+      svg.querySelectorAll('path,rect').forEach(e => {
+        let m = new DOMMatrix();
+        for (let p = e; p && p !== svg; p = p.parentNode) {
+          const tl = p.transform && p.transform.baseVal, c = tl && tl.numberOfItems ? tl.consolidate().matrix : null; if (c) m = new DOMMatrix([c.a, c.b, c.c, c.d, c.e, c.f]).multiply(m);
+          if (p.tagName === 'svg') { /* MathJax 的可伸縮符號放在內層 svg：補上它的 x／y 與 viewBox 換算 */
+            const vb2 = (p.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number), x = parseFloat(p.getAttribute('x')) || 0, y = parseFloat(p.getAttribute('y')) || 0, w = parseFloat(p.getAttribute('width')), h = parseFloat(p.getAttribute('height'));
+            if (vb2.length === 4 && w && h && vb2[2] && vb2[3]) m = new DOMMatrix([w / vb2[2], 0, 0, h / vb2[3], x - vb2[0] * w / vb2[2], y - vb2[1] * h / vb2[3]]).multiply(m); else m = new DOMMatrix([1, 0, 0, 1, x, y]).multiply(m);
+          }
+        }
+        m = new DOMMatrix([k, 0, 0, k, 0, 0]).multiply(m);
+        const src = e.tagName === 'path' ? new Path2D(e.getAttribute('d')) : (() => { const r = new Path2D(); r.rect(+e.getAttribute('x') || 0, +e.getAttribute('y') || 0, +e.getAttribute('width'), +e.getAttribute('height')); return r; })();
+        const p2 = new Path2D(); p2.addPath(src, m); let len = sz * 4; try { if (e.getTotalLength) len = e.getTotalLength() * k; } catch (_) { }
+        it.push({ k: 3, p2d: p2, len, x: 0, y: 0 });
+      });
+      svg.remove();
+      return { w: vb[2] * k, a: -vb[1] * k, d: (vb[3] + vb[1]) * k, it };
+    } catch (e) { return null; }
+  }
+  const texCache = new Map();
+  function mathBox(tex, sz, font) {
+    const key = sz + '|' + font + '|' + tex; let b = texCache.get(key);
+    if (!b) {
+      const p = parseTex(tex);
+      b = (p.unknown && K.text.mathjax && mjBox(tex, sz)) || layTex(p.tree, sz, { font, min: Math.max(9, sz * 0.5) });
+      if (texCache.size > 800) texCache.clear(); texCache.set(key, b);
+    }
+    /* 複製一份（之後會被平移） */
+    return { w: b.w, a: b.a, d: b.d, it: b.it.map(q => Object.assign({}, q, q.pts ? { pts: q.pts.map(p => [p[0], p[1]]) } : null)) };
+  }
+
+  /* ================= 混排與換行 ================= */
+  /* 把字串切成 token：math／word／space／newline；**…** 之間是強調 */
+  function tokenize(str) {
+    const out = []; let em = false;
+    String(str == null ? '' : str).split(/(\$[^$]+\$|\*\*|\n)/).forEach(seg => {
+      if (!seg) return;
+      if (seg === '**') { em = !em; return; }
+      if (seg === '\n') { out.push({ t: 'nl' }); return; }
+      if (seg.length > 2 && seg[0] === '$' && seg[seg.length - 1] === '$') { out.push({ t: 'math', s: seg.slice(1, -1), em }); return; }
+      let w = '';
+      const flush = () => { if (w) { out.push({ t: 'word', s: w, em }); w = ''; } };
+      for (const ch of Array.from(seg)) {
+        if (ch === ' ' || ch === '\t') { flush(); out.push({ t: 'sp' }); }
+        else if (isCJK(ch)) { flush(); out.push({ t: 'word', s: ch, em, cjk: true }); }
+        else w += ch;
+      }
+      flush();
+    });
+    return out;
+  }
+  /* 沒寫 $ 但明顯是 TeX（\frac、x^2、a_1）的字串，自動當數學式 */
+  function autoMath(str) {
+    const s = String(str == null ? '' : str);
+    if (s.includes('$')) return s.replace(/\$\$/g, '$');
+    if (/\\[a-zA-Z]+|[_^]\{|[A-Za-z0-9)]\^[0-9A-Za-z(-]|[A-Za-z]_[0-9A-Za-z]/.test(s)) return s.replace(/[^⺀-￿，。：；、（）！？\n]+/g, m => (/\\[a-zA-Z]+|[_^]/.test(m) ? m.replace(/^(\s*)([\s\S]*?)(\s*)$/, '$1$$$2$$$3') : m));
+    return s;
+  }
+
+  /* layout(str, {size, font, weight, maxW, align, lineH, math})
+     回傳 box：{w, h, asc, lines, items, n, runs}；items 的座標以 box 左上角為原點 */
+  const boxCache = new Map();
+  function layout(str, o) {
+    o = o || {};
+    const size = o.size || 20, family = o.font || 'sans-serif', weight = o.weight || 400, maxW = o.maxW || Infinity, align = o.align || 'left', lineH = o.lineH || 1.36;
+    const key = [str, size, family, weight, maxW, align, lineH, o.math ? 1 : 0].join('\u0001');
+    let box = boxCache.get(key); if (box) return box;
+    const font = weight + ' ' + size + 'px ' + family, bold = '700 ' + size + 'px ' + family;
+    const src = o.math ? '$' + String(str).replace(/\$/g, '') + '$' : autoMath(str);
+    const toks = tokenize(src), frags = [];
+    for (const tk of toks) {
+      if (tk.t === 'nl') { frags.push({ nl: true, w: 0 }); continue; }
+      if (tk.t === 'sp') { frags.push({ sp: true, w: measure(font, ' ') }); continue; }
+      if (tk.t === 'math') { const b = mathBox(tk.s, size * 1.04, family); if (tk.em) b.it.forEach(q => { if (!q.c) q.c = 'accent'; }); frags.push({ w: b.w + size * 0.12, a: b.a, d: b.d, it: b.it, dx: size * 0.06, math: true }); continue; }
+      const f = tk.em ? bold : font, it = []; let x = 0;
+      for (const ch of Array.from(tk.s)) { const w = measure(f, ch); it.push({ k: 0, ch, x, y: 0, f, w, sz: size, c: tk.em ? 'accent' : null, r: 1 }); x += w; }
+      /* 用整個字串量寬（含字距調整），再把字平均修正回去 */
+      const W = measure(f, tk.s); if (it.length > 1 && Math.abs(W - x) > 0.01) { const k = W / x; it.forEach(q => { q.x *= k; }); }
+      frags.push({ w: W, a: size * 0.8, d: size * 0.22, it, dx: 0, str: tk.s, f, c: tk.em ? 'accent' : null, glue: NOHEAD.test(tk.s[0]) });
+    }
+    /* 斷行 */
+    const lines = []; let cur = { fr: [], w: 0 };
+    const push = () => { while (cur.fr.length && cur.fr[cur.fr.length - 1].sp) { cur.w -= cur.fr.pop().w; } lines.push(cur); cur = { fr: [], w: 0 }; };
+    frags.forEach((fr, i) => {
+      if (fr.nl) { push(); return; }
+      if (fr.sp && !cur.fr.length) return;
+      if (!fr.sp && cur.fr.length && cur.w + fr.w > maxW && !fr.glue) push();
+      cur.fr.push(fr); cur.w += fr.w;
+    });
+    if (cur.fr.length || !lines.length) push();
+    /* 組裝 */
+    const items = [], runs = []; let y = 0, W = 0;
+    lines.forEach(ln => { W = Math.max(W, ln.w); });
+    if (maxW !== Infinity && align !== 'left') W = Math.max(W, 0);
+    const out = { lines: [] }; let asc0 = size * 0.8;
+    lines.forEach((ln, li) => {
+      let a = size * 0.8, d = size * 0.22;
+      ln.fr.forEach(fr => { if (!fr.sp) { a = Math.max(a, fr.a); d = Math.max(d, fr.d); } });
+      const lh = Math.max(size * lineH, a + d + size * 0.14), base = y + (lh - (a + d)) / 2 + a;
+      if (li === 0) asc0 = base;
+      let x = align === 'center' ? (W - ln.w) / 2 : align === 'right' ? W - ln.w : 0;
+      ln.fr.forEach(fr => {
+        if (!fr.sp) {
+          fr.it.forEach(q => { q.x += x + fr.dx; q.y += base; if (q.pts) q.pts = q.pts.map(p => [p[0] + x + fr.dx, p[1] + base]); items.push(q); });
+          if (fr.str) runs.push({ s: fr.str, x, y: base, f: fr.f, c: fr.c });
+        }
+        x += fr.w;
+      });
+      out.lines.push({ y: base, w: ln.w });
+      y += lh;
+    });
+    items.forEach((q, i) => { q.i = i; });
+    box = { w: W, h: y, asc: asc0, lines: out.lines, items, runs, n: items.length, size };
+    if (boxCache.size > 1500) boxCache.clear(); boxCache.set(key, box);
+    return box;
+  }
+
+  /* draw(ctx, box, x, y, p, {color, col, mode})
+     p=0..1 書寫進度；mode 'stroke'（描邊→填色）或 'fade'（逐字淡入）；col(name)→顏色 */
+  function draw(ctx, box, x, y, p, o) {
+    if (p <= 0) return;
+    const base = o.color, col = o.col, n = box.n, a0 = ctx.globalAlpha;
+    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    if (p >= 1) { /* 靜態：能合併的字合成一串畫，繪圖指令最少 */
+      let f = null, c = null;
+      const setc = cc => { const v = cc ? col(cc) : base; if (v !== c) { c = v; ctx.fillStyle = v; ctx.strokeStyle = v; } };
+      for (const r of box.runs) { if (r.f !== f) { f = r.f; ctx.font = f; } setc(r.c); ctx.fillText(r.s, x + r.x, y + r.y); }
+      for (const q of box.items) {
+        if (q.r) continue; setc(q.c);
+        if (q.k === 0) { if (q.f !== f) { f = q.f; ctx.font = f; } if (q.sy) { ctx.save(); ctx.translate(x + q.x, y + q.y + q.cy); ctx.scale(1, q.sy); ctx.fillText(q.ch, 0, q.sz * 0.25); ctx.restore(); } else ctx.fillText(q.ch, x + q.x, y + q.y); }
+        else if (q.k === 1) ctx.fillRect(x + q.x, y + q.y, q.w, q.h);
+        else if (q.k === 2) { ctx.lineWidth = q.lw; ctx.beginPath(); q.pts.forEach((pt, i) => (i ? ctx.lineTo(x + pt[0], y + pt[1]) : ctx.moveTo(x + pt[0], y + pt[1]))); ctx.stroke(); }
+        else if (q.k === 3) { ctx.save(); ctx.translate(x, y + box.asc); ctx.fill(q.p2d); ctx.restore(); }
+      }
+      return;
+    }
+    const stroke = o.mode !== 'fade', w = n <= 1 ? 1 : U.clamp(5 / n, 0.1, 0.55);
+    let f = null;
+    for (const q of box.items) {
+      const st = n <= 1 ? 0 : (q.i / (n - 1)) * (1 - w), g = U.win(p, st, st + w); if (g <= 0) continue;
+      const c = q.c ? col(q.c) : base; ctx.fillStyle = c; ctx.strokeStyle = c;
+      const fa = stroke ? U.win(g, 0.45, 1) : g, sa = stroke ? 1 - U.win(g, 0.62, 1) : 0, sp = U.win(g, 0, 0.7);
+      if (q.k === 0) {
+        if (q.f !== f) { f = q.f; ctx.font = f; }
+        const tall = q.sy; if (tall) { ctx.save(); ctx.translate(x + q.x, y + q.y + q.cy); ctx.scale(1, q.sy); }
+        const gx = tall ? 0 : x + q.x, gy = tall ? q.sz * 0.25 : y + q.y;
+        if (sa > 0) { const L = q.sz * 6.5; ctx.globalAlpha = a0 * sa; ctx.lineWidth = Math.max(0.8, q.sz / 34); ctx.setLineDash([L * sp, L * 2]); ctx.strokeText(q.ch, gx, gy); ctx.setLineDash([]); }
+        if (fa > 0) { ctx.globalAlpha = a0 * fa; ctx.fillText(q.ch, gx, gy); }
+        if (tall) ctx.restore();
+      } else if (q.k === 1) { ctx.globalAlpha = a0 * g; ctx.fillRect(x + q.x, y + q.y, q.w * (stroke ? U.win(g, 0, 0.8) : 1), q.h); }
+      else if (q.k === 2) {
+        let L = 0; for (let i = 1; i < q.pts.length; i++) L += Math.hypot(q.pts[i][0] - q.pts[i - 1][0], q.pts[i][1] - q.pts[i - 1][1]);
+        ctx.globalAlpha = a0 * (stroke ? 1 : g); ctx.lineWidth = q.lw; if (stroke) ctx.setLineDash([L * g, L * 2]);
+        ctx.beginPath(); q.pts.forEach((pt, i) => (i ? ctx.lineTo(x + pt[0], y + pt[1]) : ctx.moveTo(x + pt[0], y + pt[1]))); ctx.stroke(); ctx.setLineDash([]);
+      } else if (q.k === 3) {
+        ctx.save(); ctx.translate(x, y + box.asc);
+        if (sa > 0) { ctx.globalAlpha = a0 * sa; ctx.lineWidth = Math.max(0.8, box.size / 34); ctx.setLineDash([q.len * sp, q.len * 2]); ctx.stroke(q.p2d); ctx.setLineDash([]); }
+        if (fa > 0) { ctx.globalAlpha = a0 * fa; ctx.fill(q.p2d); }
+        ctx.restore();
+      }
+    }
+    ctx.globalAlpha = a0;
+  }
+
+  /* 把文字縮到放得下：先換行，再縮字，最後才截斷（回傳 box 與實際用的字級） */
+  function fit(str, o, maxW, maxH, minSize) {
+    let size = o.size; minSize = minSize || Math.max(11, size * 0.6);
+    for (let i = 0; i < 12; i++) {
+      const b = layout(str, Object.assign({}, o, { size, maxW }));
+      if ((b.w <= maxW + 0.5 && b.h <= maxH + 0.5) || size <= minSize) return { box: b, size, ok: b.w <= maxW + 0.5 && b.h <= maxH + 0.5 };
+      size = Math.max(minSize, size * 0.92);
+    }
+    return { box: layout(str, Object.assign({}, o, { size, maxW })), size, ok: false };
+  }
+
+  K.text = { layout, draw, fit, measure, mathjax: null, _parseTex: parseTex, clearCache() { lastFont = ''; wCache.clear(); boxCache.clear(); texCache.clear(); } };
+})(Kinema);
+
+/* Kinema — scene：演員節點、畫筆、時間軸編譯、排版（分區／鏡頭自動取景／標籤避讓）、重疊檢查
+   流程：new Scene(spec) → 建節點 → 編譯時間軸（世界座標，跟畫面大小無關）
+        → layout(W,H) 排版（跟畫面大小有關，可重複呼叫）→ evaluate(t) 算出某一刻的狀態 → 由 player 畫出來 */
+(function (K) {
+  'use strict';
+  const U = K.util, RAD = Math.PI / 180, ZERO = [0, 0, 0, 0];
+
+  /* ================= 節點 ================= */
+  class Node {
+    constructor(spec, def, scene) {
+      this.id = spec.id; this.type = def.type; this.def = def; this.spec = spec; this.scene = scene;
+      const flowType = def.space === 'flow';
+      this.space = flowType && !spec.at ? 'flow' : 'world';
+      this.unit = flowType ? 'px' : (def.unit || 'world');
+      this.zone = this.space === 'flow' ? (spec.in || null) : 'stage';
+      this.z = spec.z != null ? spec.z : (def.z || 0);
+      const at = spec.at || [0, 0];
+      this.base = { x: +at[0] || 0, y: +at[1] || 0, rot: +spec.rot || 0, s: spec.scale == null ? 1 : +spec.scale, op: spec.opacity == null ? 1 : +spec.opacity, p: 0, dx: 0, dy: 0, glow: 0, bk: 0, gpart: null, color: spec.color || def.color || null };
+      if (def.state) Object.assign(this.base, def.state(this));
+      this.st = Object.assign({}, this.base); this.logic = Object.assign({}, this.base);
+      this.tracks = {}; this.spans = []; this.fx = 0; this.fy = 0; this.fk = 1; this.maxW = Infinity; this.pad = null;
+      this.label = spec.label != null && !def.ownLabel ? { text: String(spec.label), slot: spec.labelAt || null, fixed: !!spec.labelAt, box: null } : null;
+      this.deps = def.deps ? def.deps(this) : [];
+      this.auto = true;   /* 沒被 show 點名的演員，開場自動進場 */
+    }
+    init(R) { this.R = R; this.pad = null; if (this.def.init) this.def.init(this, R); if (this.label) this.label.box = R.text(this.label.text, { size: R.S * 0.86 }); }
+    box() { return this.def.box ? this.def.box(this, this.R) : ZERO; }
+    pivot() {
+      if (this.unit !== 'px') return ZERO;
+      const b = this.box(), a = this.spec.anchor || 'center';
+      return [a === 'left' ? b[0] : a === 'right' ? b[2] : (b[0] + b[2]) / 2, a === 'top' ? b[1] : a === 'bottom' ? b[3] : (b[1] + b[3]) / 2];
+    }
+    revealDur() { const d = this.def.reveal ? this.def.reveal(this) : 0.8; return U.clamp(d, 0.3, 3); }
+    visible() { return this.st.p > 0 && this.st.op > 0.01; }
+    /* 世界座標下的範圍（world 單位的部分會跟鏡頭縮放，l/t/r/b 是固定的 px） */
+    item() {
+      const st = this.st, b = this.box(), pad = this.pad || ZERO, x = st.x + st.dx, y = st.y * this.scene.ys + st.dy;
+      if (this.unit === 'world') { const q = K.xformBox(b, st.s, -st.rot * RAD); return { x0: x + q[0], y0: y - q[3], x1: x + q[2], y1: y - q[1], l: -pad[0], t: -pad[1], r: pad[2], b: pad[3] }; }
+      const pv = this.pivot(), q = K.xformBox([b[0] - pv[0], b[1] - pv[1], b[2] - pv[0], b[3] - pv[1]], st.s, -st.rot * RAD);
+      return { x0: x, y0: y, x1: x, y1: y, l: q[0], t: q[1], r: q[2], b: q[3] };
+    }
+    /* 具名錨點（世界座標）：c l r t b，或演員自己定義的（例如 gate 的 out） */
+    anchor(name) {
+      const st = this.st, b = this.box(), A = this.def.anchors ? this.def.anchors(this) : null;
+      let p = A && A[name];
+      if (!p) { const cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2; p = { c: [cx, cy], l: [b[0], cy], r: [b[2], cy], t: [cx, b[1]], b: [cx, b[3]], o: [0, 0] }[name || 'c'] || [cx, cy]; }
+      const a = -st.rot * RAD, c = Math.cos(a), s = Math.sin(a), k = this.unit === 'world' ? st.s : 0;
+      return [st.x + st.dx + (p[0] * c - p[1] * s) * k, st.y * this.scene.ys + st.dy - (p[0] * s + p[1] * c) * k];
+    }
+    activeAt(t) { for (const s of this.spans) if (t >= s[0] - 0.02 && t <= s[1] + 0.02) return true; return false; }
+  }
+  K.Node = Node;
+
+  /* ================= 畫筆：所有演員都用它畫，才會有一致的筆觸與書寫效果 ================= */
+  class Pen {
+    constructor(R) { this.R = R; }
+    begin(ctx, n, u, dpr) { this.fills = []; this.ctx = ctx; this.n = n; this.p = n.st.p; this.u = u; this.dpr = dpr || 1; this.T = this.R.T; this.Q = this.R.Q; return this; }
+    col(c) { return K.color(this.T, c); }
+    px(v) { return v / this.u; }
+    /* 畫一個形狀。style：{stroke, fill, lw, fa(填色不透明度), dash, glow:false}；a,b：在整體進度中的哪一段出現 */
+    part(sh, style, a, b) {
+      let p = this.p; if (a != null) p = U.win(p, a, b); if (p <= 0 || !sh) return;
+      const ctx = this.ctx, u = this.u, a0 = ctx.globalAlpha, T = this.T;
+      const stroke = style.stroke ? this.col(style.stroke) : null, fill = style.fill ? this.col(style.fill) : null;
+      const lw = (style.lw || T.lw) / u, fa = style.fa == null ? 1 : style.fa;
+      if (fill && fa > 0.3 && sh.box && this.fills) this.fills.push({ b: sh.box, c: K.mix(T.bg, fill, Math.min(1, fa)) });      /* 記下這塊底色，等一下寫在上面的字要跟它比對比 */
+      const gq = this.Q.glow, soft = gq === 'soft' && stroke && T.glow && style.glow !== false && !style.dash;
+      const glow = stroke && T.glow && gq === true && style.glow !== false && !style.dash;
+      ctx.lineCap = style.cap || 'round'; ctx.lineJoin = 'round';
+      if (p >= 1 || this.Q.write === 'fade' || style.dash) {
+        const al = p >= 1 ? 1 : p;
+        if (fill) { ctx.globalAlpha = a0 * fa * al; ctx.fillStyle = fill; ctx.fill(sh.p2d); }
+        if (stroke) {
+          ctx.globalAlpha = a0 * al; ctx.strokeStyle = stroke; ctx.lineWidth = lw;
+          if (style.dash) ctx.setLineDash(style.dash.map(v => v / u));
+          if (glow) { ctx.shadowColor = stroke; ctx.shadowBlur = 7 * T.glow * this.dpr; }
+          if (soft) { ctx.globalAlpha = a0 * al * 0.2 * T.glow; ctx.lineWidth = lw * 2.8; ctx.stroke(sh.p2d); ctx.globalAlpha = a0 * al; ctx.lineWidth = lw; }   /* 便宜的柔光：底下墊一條寬的半透明線，不用模糊 */
+          ctx.stroke(sh.p2d);
+          if (glow) ctx.shadowBlur = 0;
+          if (style.dash) ctx.setLineDash([]);
+        }
+        ctx.globalAlpha = a0; return;
+      }
+      /* 書寫中：先描邊（0→70%），再填色（40%→100%）；只有填色的形狀會先出現一條細邊再淡掉 */
+      const sp = U.win(p, 0, 0.7), fp = U.win(p, 0.4, 1);
+      if (fill && fp > 0) { ctx.globalAlpha = a0 * fa * fp; ctx.fillStyle = fill; ctx.fill(sh.p2d); }
+      ctx.strokeStyle = stroke || fill; ctx.lineWidth = stroke ? lw : Math.min(lw, 1.4 / u);
+      ctx.globalAlpha = a0 * (stroke ? 1 : 1 - fp);
+      if (ctx.globalAlpha > 0.01) { ctx.setLineDash([sh.len * sp, sh.len + 1]); ctx.stroke(sh.p2d); ctx.setLineDash([]); }
+      ctx.globalAlpha = a0;
+    }
+    line(x1, y1, x2, y2, style, a, b) { this.part(K.geom.line(x1, y1, x2, y2), style, a, b); }
+    /* 箭頭（線＋實心箭頭），head 是 px */
+    arrow(x1, y1, x2, y2, style, a, b) {
+      const h = (style.head || 11) / this.u, ang = Math.atan2(y2 - y1, x2 - x1), L = Math.hypot(x2 - x1, y2 - y1);
+      if (L < 1e-9) return;
+      const bx = x2 - Math.cos(ang) * Math.min(h * 0.8, L), by = y2 - Math.sin(ang) * Math.min(h * 0.8, L);
+      const aa = a == null ? 0 : a, bb = b == null ? 1 : b, mid = aa + (bb - aa) * 0.75;
+      this.part(K.geom.line(x1, y1, bx, by), style, aa, mid);
+      const hh = Math.min(h, L), w = hh * 0.42;
+      const head = K.geom.poly([[x2, y2], [x2 - Math.cos(ang) * hh + Math.sin(ang) * w, y2 - Math.sin(ang) * hh - Math.cos(ang) * w], [x2 - Math.cos(ang) * hh - Math.sin(ang) * w, y2 - Math.sin(ang) * hh + Math.cos(ang) * w]], true);
+      this.part(head, { fill: style.stroke, glow: false }, mid, bb);
+    }
+    /* 文字。box 由 R.text() 排好；ax/ay：0 左／上、0.5 置中、1 右／下 */
+    text(box, x, y, o, a, b) {
+      let p = this.p; if (a != null) p = U.win(p, a, b); if (p <= 0 || !box) return;
+      o = o || {}; const ctx = this.ctx, u = this.u, ax = o.ax == null ? 0.5 : o.ax, ay = o.ay == null ? 0.5 : o.ay;
+      ctx.save(); ctx.translate(x, y); if (u !== 1) ctx.scale(1 / u, 1 / u);
+      let tc = o.raw || this.col(o.color);
+      /* 字寫在有底色的形狀上：對比不到 3 就自動換成墨色或背景色中比較清楚的那個（深色圓圈上的字不會再看不見） */
+      if (this.fills && this.fills.length) { for (let i = this.fills.length - 1; i >= 0; i--) { const f = this.fills[i], b = f.b; if (x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]) { const cr = K.contrast(tc, f.c); if (cr != null && cr < 3) { const a1 = K.contrast(this.T.ink, f.c) || 0, a2 = K.contrast(this.T.bg, f.c) || 0; tc = a1 >= a2 ? this.T.ink : this.T.bg; this.fixes = (this.fixes | 0) + 1; } break; } } }
+      K.text.draw(ctx, box, -box.w * ax, -box.h * ay, p, { color: tc, col: c => this.col(c), mode: this.Q.write });
+      ctx.restore();
+    }
+  }
+  K.Pen = Pen;
+
+  /* ================= 時間軸 ================= */
+  function valAt(list, t, base) {
+    for (let i = list.length - 1; i >= 0; i--) {
+      const tr = list[i]; if (tr.t0 > t) continue;
+      if (tr.set !== undefined) return tr.set;
+      const d = tr.t1 - tr.t0, u = d <= 0 ? 1 : U.clamp((t - tr.t0) / d, 0, 1);
+      return tr.fn ? tr.fn(u, Math.min(t, tr.t1) - tr.t0) : tr.a + (tr.b - tr.a) * tr.e(u);
+    }
+    return base;
+  }
+
+  /* 編譯器：動詞用它把「要做什麼」變成時間軸上的軌道 */
+  class Compiler {
+    constructor(scene) { this.scene = scene; this.t0 = 0; this.end = 0; }
+    warn(m) { this.scene.warn(m); }
+    node(id) { const n = this.scene.byId[id]; if (!n) this.warn('找不到演員「' + id + '」'); return n; }
+    nodes(v) { if (v === 'all') return this.scene.nodes.filter(n => !n.sys); return U.arr(v).map(id => this.node(id)).filter(Boolean); }
+    cur(n, prop) { return n.logic[prop]; }
+    _push(n, prop, tr) { (n.tracks[prop] || (n.tracks[prop] = [])).push(tr); if (tr.t1 > this.end) this.end = tr.t1; if (tr.t1 > tr.t0) n.spans.push([tr.t0, tr.t1]); else n.spans.push([tr.t0, tr.t0 + 0.05]); }
+    /* 數值補間 */
+    tween(n, prop, to, dur, o) {
+      o = o || {}; const t0 = this.t0 + (o.delay || 0), list = n.tracks[prop];
+      const a = o.from != null ? o.from : list && list.length ? valAt(list, t0, n.base[prop]) : n.logic[prop];
+      this._push(n, prop, { t0, t1: t0 + Math.max(0, dur), a: a == null ? 0 : a, b: to, e: K.easeOf(o.ease) });
+      n.logic[prop] = to; return t0 + dur;
+    }
+    /* 函數軌道：f(u, 秒) → 值（物理運動、抖動用） */
+    fn(n, prop, dur, f, o) {
+      o = o || {}; const t0 = this.t0 + (o.delay || 0);
+      this._push(n, prop, { t0, t1: t0 + dur, fn: f });
+      n.logic[prop] = o.end !== undefined ? o.end : f(1, dur); return t0 + dur;
+    }
+    /* 瞬間切換（非數值，或不需要過場） */
+    set(n, prop, val, delay) { const t0 = this.t0 + (delay || 0); this._push(n, prop, { t0, t1: t0, set: val }); n.logic[prop] = val; }
+    show(n, how, dur, delay) {
+      delay = delay || 0; if (n.logic.p >= 1 && n.logic.op > 0) return this.t0 + delay;
+      how = how || n.def.how || 'write';
+      if (n.logic.op !== 1 && how !== 'fade') this.set(n, 'op', n.base.op || 1, delay);
+      if (how === 'fade') { this.set(n, 'p', 1, delay); return this.tween(n, 'op', n.base.op || 1, dur || 0.5, { delay, from: 0, ease: 'out' }); }
+      if (how === 'slide' || how === 'drop') {      /* slide：從下方滑進來；drop：從上面掉下來彈一下 */
+        this.set(n, 'p', 1, delay); const off = n.space === 'flow' ? (how === 'drop' ? -46 : 34) : (how === 'drop' ? -1.1 : 0.8) * (n.space === 'flow' ? 1 : -1), d0 = n.logic.dy;
+        this.tween(n, 'op', n.base.op || 1, Math.min(0.35, dur || 0.5), { delay, from: 0, ease: 'out' });
+        return this.tween(n, 'dy', d0, dur || (how === 'drop' ? 0.75 : 0.55), { delay, from: d0 + off, ease: how === 'drop' ? 'bounce' : 'out' });
+      }
+      if (how === 'pop') { this.set(n, 'p', 1, delay); const s = n.logic.s; return this.tween(n, 's', s, dur || 0.5, { delay, from: 0, ease: 'back' }); }
+      return this.tween(n, 'p', 1, dur || n.revealDur(), { delay, from: 0, ease: 'inOut' });
+    }
+    hide(n, dur, delay) {
+      delay = delay || 0; if (n.logic.p <= 0) return this.t0 + delay;
+      const op = n.logic.op, e = this.tween(n, 'op', 0, dur || 0.4, { delay, ease: 'in' });
+      this.set(n, 'p', 0, delay + (dur || 0.4)); this.set(n, 'op', op, delay + (dur || 0.4) + 0.001); return e;
+    }
+    /* 臨時加一個輔助演員（例如拋體的軌跡線、碰撞的火花） */
+    add(spec) { const n = this.scene.addNode(spec); if (n) { n.auto = false; n.aux = true; } return n; }
+    /* 執行一個動作物件 */
+    run(a) {
+      for (const k in a) { const v = K.verbs[k]; if (v) { v.compile(a, this); return true; } }
+      this.warn('看不懂的動作：' + JSON.stringify(a).slice(0, 80)); return false;
+    }
+  }
+  K.Compiler = Compiler;
+
+  /* ================= 場景 ================= */
+  class Scene {
+    constructor(spec, env) {
+      this.spec = spec = spec || {}; this.warnings = []; this.nodes = []; this.byId = {}; this.steps = []; this.duration = 0;
+      this.T = env.T; this.Q = env.Q; this.inset = env.inset || {};
+      this.cam = { s: 1, z: 1, ox: 0, oy: 0 }; this.zones = {};
+      /* ys：有座標軸而且 y 範圍跟 x 範圍差很多時，y 方向另外縮放（位置用資料座標，形狀不變形） */
+      this.ys = 1; const w0 = spec.world || {}, ax = (spec.actors || []).find(a => a && a.type === 'axes');
+      if (w0.yscale) this.ys = +w0.yscale; else if (ax && ax.x && ax.y) { const rx = ax.x[1] - ax.x[0], ry = ax.y[1] - ax.y[0], asp = ry / rx; if (rx > 0 && ry > 0 && (asp < 0.4 || asp > 0.9)) this.ys = 0.62 * rx / ry; }
+      /* 系統節點：鏡頭、標題、字幕 */
+      this.camNode = { id: '@cam', sys: true, base: { m: 0, ra: null, rb: null }, st: {}, logic: { m: 0, ra: null, rb: null }, tracks: {}, spans: [], activeAt: Node.prototype.activeAt };
+      (spec.actors || []).forEach(a => this.addNode(a));
+      if (spec.title) { const n = this.addNode({ id: '@title', type: 'text', text: String(spec.title), size: 1.3, weight: 700, in: 'title' }); n.sys = true; }
+      this.caps = [];
+      (spec.steps || []).forEach((s, i) => { if (s && s.caption) { const n = this.addNode({ id: '@cap' + i, type: 'text', text: String(s.caption), in: 'caption', align: 'center', color: 'grey' }); n.sys = true; n.auto = false; this.caps.push({ i, n }); } });
+      const hasWorld = this.nodes.some(n => n.space === 'world' && !n.sys);
+      this.hasWorld = hasWorld;
+      this.nodes.forEach(n => { if (n.space === 'flow' && !n.zone) n.zone = hasWorld ? 'side' : 'stage'; if (n.space === 'flow' && n.zone === 'stage' && hasWorld) { n.zone = 'side'; } });
+      this.buildR(900, 560); this.nodes.forEach(n => n.init(this.R));
+      this.compile();
+    }
+    warn(m) { if (!this.warnings.includes(m)) this.warnings.push(m); }
+    addNode(a) {
+      if (!a || typeof a !== 'object') return null;
+      const spec = Object.assign({}, a); if (!spec.type) spec.type = 'text';
+      const def = K.actors[spec.type];
+      if (!def) { this.warn('沒有「' + spec.type + '」這種演員（已略過）。可用：' + Object.keys(K.actors).join('、')); return null; }
+      if (!spec.id) spec.id = U.uid(spec.type);
+      if (this.byId[spec.id]) { this.warn('演員 id 重複：' + spec.id); spec.id = U.uid(spec.id + '_'); }
+      const n = new Node(spec, def, this); this.nodes.push(n); this.byId[spec.id] = n;
+      if (this.R) { if (n.space === 'flow' && !n.zone) n.zone = this.hasWorld ? 'side' : 'stage'; n.init(this.R); }
+      return n;
+    }
+    buildR(W, H) {
+      const S = U.clamp(Math.sqrt(W * H) / 34, 13, 26), T = this.T, Q = this.Q;
+      this.R = { W, H, S, T, Q, col: c => K.color(T, c), text: (str, o) => { o = o || {}; return K.text.layout(str, Object.assign({ font: T.font }, o, { size: o.size || S })); } };
+      this.pen = new Pen(this.R);
+    }
+    /* 世界座標點：[x,y]、'id'、'id.錨點' */
+    point(ref) {
+      if (Array.isArray(ref)) return [+ref[0] || 0, (+ref[1] || 0) * this.ys];
+      const m = String(ref).split('.'), n = this.byId[m[0]]; if (!n) return [0, 0];
+      return n.anchor(m[1] || 'c');
+    }
+
+    /* ---------- 編譯時間軸 ---------- */
+    compile() {
+      const C = new Compiler(this), steps = this.spec.steps || [];
+      /* 被 show 點名的演員開場先藏起來 */
+      steps.forEach(s => U.arr(s && s.do).forEach(a => { if (a && a.show != null) U.arr(a.show).forEach(id => { const n = this.byId[id]; if (n) n.auto = false; }); }));
+      this.nodes.forEach(n => { if (n.spec.show === false || n.spec.hidden) n.auto = false; });
+      /* 開場：標題先寫，其餘自動進場的演員依序出現（不會同時冒出來） */
+      let t = 0.15; C.t0 = t;
+      const title = this.byId['@title']; if (title) { title.auto = false; t = C.show(title, 'write', 0.8) + 0.1; }
+      const autos = this.nodes.filter(n => n.auto && !n.sys); let lag = autos.length > 8 ? 0.08 : 0.16, end = t;
+      autos.forEach((n, i) => { C.t0 = t + i * lag; end = Math.max(end, C.show(n, n.spec.how)); });
+      t = autos.length ? end + 0.35 : t;
+      this.intro = t;
+      let prevCap = null;
+      steps.forEach((s, si) => {
+        s = s || {}; const st = { i: si, t0: t, cue: s.wait === 'cue' || s.cue === true };
+        C.end = t;
+        const cap = this.caps.find(c => c.i === si);
+        if (cap) { C.t0 = t; let d = 0; if (prevCap) { C.hide(prevCap.n, 0.2); d = 0.2; } C.show(cap.n, 'fade', 0.35, d); prevCap = cap; }
+        let at = t + (cap ? 0.15 : 0); const stag = s.lag == null ? 0.14 : +s.lag;
+        U.arr(s.do).forEach((a, i) => {
+          if (!a || typeof a !== 'object') return;
+          C.t0 = at + (+a.delay || 0); const e0 = C.end; C.end = C.t0; C.run(a);
+          const e = C.end; C.end = Math.max(e0, e);
+          at = s.seq ? e + (s.gap == null ? 0.1 : +s.gap) : at + stag;
+        });
+        st.t1 = Math.max(C.end, t + 0.3);
+        const read = cap ? Math.min(3, 0.6 + String(s.caption).length * 0.07) : 0.5;
+        st.t2 = st.t1 + (s.hold != null ? +s.hold : read);
+        t = st.t2; this.steps.push(st);
+      });
+      this.duration = t + 0.2;
+      this.nodes.concat([this.camNode]).forEach(n => { for (const k in n.tracks) n.tracks[k].sort((a, b) => a.t0 - b.t0); n.spans.sort((a, b) => a[0] - b[0]); });
+      this.times = null;
+    }
+    evaluate(t) {
+      for (const n of this.nodes) { const st = n.st, b = n.base; for (const k in b) st[k] = b[k]; for (const k in n.tracks) st[k] = valAt(n.tracks[k], t, b[k]); }
+      for (const n of this.nodes) if (n.def.derive) n.def.derive(n);
+      const c = this.camNode; for (const k in c.base) c.st[k] = c.base[k]; for (const k in c.tracks) c.st[k] = valAt(c.tracks[k], t, c.base[k]);
+      this.t = t;
+    }
+    sampleTimes(max) {
+      const out = new Set([0, this.duration]); this.steps.forEach(s => { out.add(s.t0); out.add(s.t1); out.add(s.t2); });
+      const step = Math.max(0.2, this.duration / (max || 160)); for (let t = 0; t < this.duration; t += step) out.add(+t.toFixed(3));
+      return Array.from(out).sort((a, b) => a - b);
+    }
+
+    /* ---------- 排版 ---------- */
+    layout(W, H) {
+      this.buildR(W, H); const R = this.R, S = R.S, ins = this.inset;
+      const m = U.clamp(Math.min(W, H) * 0.04, 10, 28);
+      let x0 = m + (ins.left || 0), y0 = m + (ins.top || 0), x1 = W - m - (ins.right || 0), y1 = H - m - (ins.bottom || 0);
+      const Z = this.zones = {}, gap = m * 0.7;
+      const byZone = z => this.nodes.filter(n => n.space === 'flow' && n.zone === z);
+      this.nodes.forEach(n => { n.maxW = Infinity; n.fk = 1; });
+      /* 標題區 */
+      const title = this.byId['@title'];
+      if (title) { title.maxW = x1 - x0; title.init(R); const b = title.box(); Z.title = [x0, y0, x1, y0 + b[3]]; title.fx = x0 + (b[2] - b[0]) / 2; title.fy = y0 + b[3] / 2; y0 += b[3] + gap * 0.6; }
+      /* 字幕區：固定留兩行的高度，每一句各自縮到放得下 */
+      if (this.caps.length) {
+        const ch = S * 1.36 * 2; Z.caption = [x0, y1 - ch, x1, y1];
+        this.caps.forEach(c => { const n = c.n; n.maxW = x1 - x0; n.fitH = ch; n.init(R); n.fx = (x0 + x1) / 2; n.fy = y1 - ch / 2; });
+        y1 -= ch + gap * 0.6;
+      }
+      /* 側欄：橫向畫面放右邊，直向放下面 */
+      const side = byZone('side');
+      if (side.length) {
+        const land = (x1 - x0) / (y1 - y0) > 1.15 || !this.hasWorld && (x1 - x0) > 520;
+        if (land) { let w = U.clamp((x1 - x0) * 0.36, 180, 420); side.forEach(n => { n.maxW = w; n.init(R); }); w = U.clamp(Math.max.apply(0, side.map(n => n.box()[2] - n.box()[0])) + 2, Math.min(w, 150), w); Z.side = [x1 - w, y0, x1, y1]; x1 -= w + gap * 1.6; }
+        else { const h = (y1 - y0) * 0.4; Z.side = [x0, y1 - h, x1, y1]; y1 -= h + gap; }
+        this.flow(side, Z.side, 'left');
+      }
+      Z.stage = [x0, y0, x1, y1];
+      const stageFlow = byZone('stage');
+      if (stageFlow.length) this.arrange(stageFlow, Z.stage);
+      this.nodes.forEach(n => { if (n.space === 'world') { n.maxW = Infinity; n.init(R); } });
+      /* 鏡頭取景 → 標籤避讓 → 再取景一次 */
+      this.times = this.sampleTimes(84);
+      if (this.hasWorld) { this.nodes.forEach(n => { if (n.label && !n.label.fixed) n.label.slot = n.def.labelAt || 'N'; }); this.fit(); this.solveLabels(); this.fit(); }
+      else { this.cam = { s: 1, z: 1, ox: (x0 + x1) / 2, oy: (y0 + y1) / 2 }; }
+      this._report = null;                       /* 版面檢查改成「有人要看才算」，不佔開場第一格的時間 */
+      if (this.t != null) this.evaluate(this.t);
+      return this;
+    }
+    get report() { if (!this._report) { const t = this.t; this._report = this.audit(); if (t != null) this.evaluate(t); } return this._report; }
+    set report(v) { this._report = v; }
+    /* 直向堆疊（側欄）：放不下就整區等比例縮小（縮小後可用寬度變大，重新換行） */
+    flow(nodes, zone, align) {
+      const R = this.R, W = zone[2] - zone[0], H = zone[3] - zone[1], g = R.S * 0.7;
+      /* 太寬的那一個自己縮；整欄太高才全部一起縮（縮小後可用寬度變大，重新換行） */
+      let ks = [], gk = 1;
+      for (let it = 0; it < 4; it++) {
+        nodes.forEach(n => { n.maxW = W / gk; n.init(R); });
+        ks = nodes.map(n => { const b = n.box(); return Math.min(1, (W / gk) / Math.max(1, b[2] - b[0])); });
+        const h = nodes.reduce((s, n, i) => s + (n.box()[3] - n.box()[1]) * ks[i], 0) + g * (nodes.length - 1);
+        if (h * gk <= H + 0.5) break;
+        gk = Math.max(0.45, gk * Math.max(0.7, H / (h * gk)) * 0.98);
+        if (gk <= 0.45) { this.warn('側欄內容太多，字已縮到最小，請減少條目或拆成兩個場景'); break; }
+      }
+      if (ks.some(k => k * gk < 0.5)) this.warn('側欄有一行太長（已縮小），請改短或換行');
+      let y = zone[1];
+      nodes.forEach((n, i) => { const b = n.box(), k = ks[i] * gk, w = (b[2] - b[0]) * k, h = (b[3] - b[1]) * k; n.fk = k; n.fx = align === 'left' ? zone[0] + w / 2 : (zone[0] + zone[2]) / 2; n.fy = y + h / 2; y += h + g * gk; });
+    }
+    /* 沒有世界座標的場景：圖表類演員自動排成一列／一欄，置中，放不下就等比例縮小 */
+    arrange(nodes, zone) {
+      const R = this.R, W = zone[2] - zone[0], H = zone[3] - zone[1], g = R.S * 1.5, mode = this.spec.arrange || 'auto';
+      nodes.forEach(n => { n.maxW = W; n.init(R); });
+      const sz = () => nodes.map(n => { const b = n.box(); return [b[2] - b[0], b[3] - b[1]]; });
+      let d = sz();
+      const rowW = d.reduce((s, v) => s + v[0], 0) + g * (d.length - 1), rowH = Math.max.apply(0, d.map(v => v[1]));
+      const colW = Math.max.apply(0, d.map(v => v[0])), colH = d.reduce((s, v) => s + v[1], 0) + g * (d.length - 1);
+      const kr = Math.min(1, W / rowW, H / rowH), kc = Math.min(1, W / colW, H / colH);
+      const row = mode === 'row' || (mode !== 'column' && nodes.length > 1 && kr >= kc - 0.02 && kr > 0.8);
+      let k = row ? kr : kc;
+      if (!row && k < 1) { /* 一欄放不下：縮小後重新換行一次 */ nodes.forEach(n => { n.maxW = W / k; n.init(R); }); d = sz(); const w2 = Math.max.apply(0, d.map(v => v[0])), h2 = d.reduce((s, v) => s + v[1], 0) + g * (d.length - 1); k = Math.min(1, W / w2, H / h2); }
+      /* 內容很少的圖（樹、堆積、優先佇列…）放大到佔舞台約七成，不要小小一個擠在中間 */
+      if (k >= 1) { const w1 = row ? rowW : colW, h1 = row ? rowH : colH, TEXTY = { text: 1, formula: 1, list: 1, readout: 1 }, cap = nodes.some(n => n.def.grow) ? 2.6 : nodes.some(n => !TEXTY[n.type]) ? 2 : 1.35; k = U.clamp(Math.min(W * 0.66 / w1, H * 0.74 / h1), 1, cap); }
+      if (k < 0.5) this.warn('舞台內容太多（縮到 ' + Math.round(k * 100) + '%），請拆成兩個場景');
+      const tw = row ? d.reduce((s, v) => s + v[0], 0) + g * (d.length - 1) : Math.max.apply(0, d.map(v => v[0])), th = row ? Math.max.apply(0, d.map(v => v[1])) : d.reduce((s, v) => s + v[1], 0) + g * (d.length - 1);
+      let x = (zone[0] + zone[2]) / 2 - tw * k / 2, y = (zone[1] + zone[3]) / 2 - th * k / 2;
+      nodes.forEach((n, i) => {
+        n.fk = k;
+        if (row) { n.fx = x + d[i][0] * k / 2; n.fy = (zone[1] + zone[3]) / 2; x += (d[i][0] + g) * k; }
+        else { n.fx = (zone[0] + zone[2]) / 2; n.fy = y + d[i][1] * k / 2; y += (d[i][1] + g) * k; }
+      });
+    }
+    labelItem(n, h, slot, resolved) {
+      if (n.def.labelHost && !resolved) h = n.def.labelHost(n, h) || h;
+      const L = n.label, w = L.box.w, hh = L.box.h, g = 6, cxw = (h.x0 + h.x1) / 2, cyw = (h.y0 + h.y1) / 2, cl = (h.l + h.r) / 2, ct = (h.t + h.b) / 2;
+      switch (slot) {
+        case 'S': return { x0: cxw, x1: cxw, y0: h.y0, y1: h.y0, l: cl - w / 2, r: cl + w / 2, t: h.b + g, b: h.b + g + hh };
+        case 'E': return { x0: h.x1, x1: h.x1, y0: cyw, y1: cyw, l: h.r + g, r: h.r + g + w, t: ct - hh / 2, b: ct + hh / 2 };
+        case 'W': return { x0: h.x0, x1: h.x0, y0: cyw, y1: cyw, l: h.l - g - w, r: h.l - g, t: ct - hh / 2, b: ct + hh / 2 };
+        case 'NE': return { x0: h.x1, x1: h.x1, y0: h.y1, y1: h.y1, l: h.r + 2, r: h.r + 2 + w, t: h.t - hh - 2, b: h.t - 2 };
+        case 'NW': return { x0: h.x0, x1: h.x0, y0: h.y1, y1: h.y1, l: h.l - 2 - w, r: h.l - 2, t: h.t - hh - 2, b: h.t - 2 };
+        case 'SE': return { x0: h.x1, x1: h.x1, y0: h.y0, y1: h.y0, l: h.r + 2, r: h.r + 2 + w, t: h.b + 2, b: h.b + 2 + hh };
+        case 'SW': return { x0: h.x0, x1: h.x0, y0: h.y0, y1: h.y0, l: h.l - 2 - w, r: h.l - 2, t: h.b + 2, b: h.b + 2 + hh };
+        case 'C': return { x0: cxw, x1: cxw, y0: cyw, y1: cyw, l: cl - w / 2, r: cl + w / 2, t: ct - hh / 2, b: ct + hh / 2 };
+        default: return { x0: cxw, x1: cxw, y0: h.y1, y1: h.y1, l: cl - w / 2, r: cl + w / 2, t: h.t - g - hh, b: h.t - g };
+      }
+    }
+    itemRect(it, c) { c = c || this.cam; return [c.ox + c.z * (it.x0 * c.s + it.l), c.oy + c.z * (-it.y1 * c.s + it.t), c.ox + c.z * (it.x1 * c.s + it.r), c.oy + c.z * (-it.y0 * c.s + it.b)]; }
+    /* 某節點目前的畫面外框 */
+    rectOf(n, c) {
+      if (n.space === 'flow') { const b = n.box(), st = n.st, k = n.fk * st.s, w = (b[2] - b[0]) * k / 2, h = (b[3] - b[1]) * k / 2, x = n.fx + st.dx * n.fk, y = n.fy + st.dy * n.fk; return [x - w, y - h, x + w, y + h]; }
+      return this.itemRect(n.item(), c);
+    }
+    labelRect(n, c) { return this.itemRect(this.labelItem(n, n.item(), n.label.slot), c); }
+    /* 鏡頭取景：把整段時間軸上所有東西出現過的範圍都算進來，找出放得下的最大比例尺 */
+    fit() {
+      const Z = this.zones.stage, items = [], W = Z[2] - Z[0], H = Z[3] - Z[1], world = this.spec.world || {};
+      const stage = this.nodes.filter(n => n.space === 'world');
+      for (const t of this.times) { this.evaluate(t); for (const n of stage) { if (!n.visible() || n.def.noFit) continue; const it = n.item(); items.push(it); if (n.label) items.push(this.labelItem(n, it, n.label.slot)); } }
+      if (world.view) items.push({ x0: world.view[0], x1: world.view[1], y0: world.view[2], y1: world.view[3], l: 0, t: 0, r: 0, b: 0 });
+      if (!items.length) { this.cam = { s: 60, z: 1, ox: (Z[0] + Z[2]) / 2, oy: (Z[1] + Z[3]) / 2 }; return; }
+      const ext = s => { let L = 1e9, Rr = -1e9, T = 1e9, B = -1e9; for (const it of items) { const l = it.x0 * s + it.l, r = it.x1 * s + it.r, t = -it.y1 * s + it.t, b = -it.y0 * s + it.b; if (l < L) L = l; if (r > Rr) Rr = r; if (t < T) T = t; if (b > B) B = b; } return [L, T, Rr, B]; };
+      const cap = W / (world.minSpan || 3);
+      let z = 1, s = 0, e = null;
+      for (; z >= 0.35; z -= 0.08) {
+        const w = W / z, h = H / z, e0 = ext(1e-6);
+        if (e0[2] - e0[0] > w || e0[3] - e0[1] > h) continue;
+        let lo = 1e-6, hi = cap; const eh = ext(hi);
+        if (eh[2] - eh[0] <= w && eh[3] - eh[1] <= h) lo = hi;
+        else for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2, em = ext(mid); if (em[2] - em[0] <= w && em[3] - em[1] <= h) lo = mid; else hi = mid; }
+        s = lo; e = ext(s); break;
+      }
+      if (!e) { z = 0.35; s = 1e-6; e = ext(s); this.warn('舞台上的東西太多，放不下'); }
+      if (z < 0.6) this.warn('舞台內容太擠（縮到 ' + Math.round(z * 100) + '%），請減少演員或拆成兩個場景');
+      this.cam = { s, z, ox: (Z[0] + Z[2]) / 2 - z * (e[0] + e[2]) / 2, oy: (Z[1] + Z[3]) / 2 - z * (e[1] + e[3]) / 2 };
+    }
+    /* 標籤避讓：每個標籤在八個方位裡挑「跟別人重疊最少、不出界」的位置 */
+    solveLabels() {
+      const labeled = this.nodes.filter(n => n.label && n.space === 'world'); if (!labeled.length) return;
+      const Z = this.zones.stage, stage = this.nodes.filter(n => n.space === 'world'), times = this.times.filter((_, i) => i % Math.ceil(this.times.length / 40) === 0);
+      const SLOTS = ['N', 'S', 'E', 'W', 'NE', 'NW', 'SE', 'SW'];
+      const frames = times.map(t => { this.evaluate(t); return stage.filter(n => n.visible() && !n.def.noFit).map(n => ({ n, it: n.def.labelHost ? n.def.labelHost(n, n.item()) || n.item() : n.item(), r: this.rectOf(n), soft: !!n.def.soft, obs: n.def.obstacles ? n.def.obstacles(n).map(o => this.itemRect(o)) : null })); });
+      const chosen = new Map();
+      for (const n of labeled) {
+        if (n.label.fixed) { chosen.set(n, n.label.slot); continue; }
+        const pref = n.def.labelSlots || SLOTS; let best = pref[0], bc = Infinity;
+        pref.forEach((slot, si) => {
+          let cost = si * 2;
+          for (const fr of frames) {
+            const me = fr.find(f => f.n === n); if (!me) continue;
+            const r = this.itemRect(this.labelItem(n, me.it, slot, true));
+            cost += 12 * (Math.max(0, Z[0] - r[0]) + Math.max(0, r[2] - Z[2]) + Math.max(0, Z[1] - r[1]) + Math.max(0, r[3] - Z[3])) * (r[3] - r[1]);
+            for (const f of fr) {
+              if (f.obs) { if (f.n !== n || n.def.selfObs) for (const o of f.obs) cost += 3 * U.rectArea(r, o); } else if (f.n !== n) cost += U.rectArea(r, f.r) * (f.soft ? 0.15 : 1);
+              const s2 = chosen.get(f.n); if (f.n !== n && s2) cost += 4 * U.rectArea(r, this.itemRect(this.labelItem(f.n, f.it, s2, true)));
+            }
+          }
+          if (cost < bc - 1e-6) { bc = cost; best = slot; }
+        });
+        n.label.slot = best; chosen.set(n, best);
+      }
+    }
+    /* 檢查：有沒有東西出界、有沒有字疊在一起。回傳 {errors, soft}（給測試與操作者自我修正用） */
+    audit() {
+      const errors = new Set(), soft = new Set(), Z = this.zones, tol = 2;
+      const zoneOf = n => (n.space === 'world' ? Z.stage : Z[n.zone]) || [0, 0, this.R.W, this.R.H];
+      const out = (r, z) => r[0] < z[0] - tol || r[1] < z[1] - tol || r[2] > z[2] + tol || r[3] > z[3] + tol;
+      const times = this.times || this.sampleTimes(160);
+      for (const t of times) {
+        this.evaluate(t); const cam = this.camAt(), zoomed = this.camNode.st.m > 0.001, texts = [], bodies = [];
+        for (const n of this.nodes) {
+          if (!n.visible()) continue; const s0 = n.st.s; if (s0 > n.base.s) n.st.s = n.base.s; const r = this.rectOf(n, cam), z = zoneOf(n); n.st.s = s0;
+          if (!zoomed && !n.def.noFit && out(r, z)) errors.add('「' + n.id + '」超出' + (n.space === 'world' ? '舞台' : n.zone) + '範圍');
+          const isText = n.unit === 'px';
+          /* 演員內部自我檢查（樹的說明、卡片上的字…）：字要在它的框裡、字不壓到別的字或別的圖形 */
+          if (n.def.parts && n.st.p >= 1) {
+            const ps = n.def.parts(n), hit = (a, b) => a[0] < b[2] - 1 && a[2] > b[0] + 1 && a[1] < b[3] - 1 && a[3] > b[1] + 1;
+            ps.forEach((a, i) => {
+              if (a.in != null) { const b = ps[a.in].r; if (a.r[0] < b[0] - 1 || a.r[2] > b[2] + 1 || a.r[1] < b[1] - 1 || a.r[3] > b[3] + 1) errors.add('「' + n.id + '」裡的「' + a.id + '」超出它的框'); }
+              if (a.kind !== 'text' || a.solo) return;
+              ps.forEach((b, j) => { if (j === i || b.solo || a.in === j || (b.kind === 'text' && j < i)) return; if (hit(a.r, b.r)) errors.add('「' + n.id + '」裡的「' + a.id + '」和「' + b.id + '」重疊'); });
+            });
+          }
+          (isText ? texts : bodies).push({ n, r, id: n.id });
+          if (n.label && n.space === 'world') { const lr = this.labelRect(n, cam); if (!zoomed && out(lr, z)) errors.add('「' + n.id + '」的標籤超出舞台'); texts.push({ n, r: lr, id: n.id + ' 的標籤', own: n }); }
+        }
+        for (let i = 0; i < texts.length; i++) {
+          for (let j = i + 1; j < texts.length; j++) { const a = texts[i], b = texts[j]; if (a.n === b.n) continue; if (a.n.sys && b.n.sys && a.n.zone === b.n.zone) continue; if (U.rectArea(a.r, b.r) > 6) errors.add('「' + a.id + '」和「' + b.id + '」的文字重疊'); }
+          for (const b of bodies) { const a = texts[i]; if (a.own === b.n || a.n === b.n || b.n.def.soft || a.n.def.over) continue; if (U.rectArea(a.r, b.r) > 12) soft.add('「' + a.id + '」蓋到「' + b.id + '」'); }
+        }
+      }
+      return { errors: Array.from(errors), soft: Array.from(soft) };
+    }
+    /* 目前的鏡頭（含 focus 動作造成的推近） */
+    camAt() {
+      const c = this.cam, m = this.camNode.st.m; if (!m || m <= 0) return c;
+      const Z = this.zones.stage, W = Z[2] - Z[0], H = Z[3] - Z[1];
+      const fitRect = [(Z[0] - c.ox) / (c.z * c.s), -(Z[3] - c.oy) / (c.z * c.s), (Z[2] - c.ox) / (c.z * c.s), -(Z[1] - c.oy) / (c.z * c.s)];
+      const ra = this.camNode.st.ra || fitRect, rb = this.camNode.st.rb || fitRect, r = [0, 1, 2, 3].map(i => U.lerp(ra[i], rb[i], m));
+      const s = Math.min(W / Math.max(1e-6, r[2] - r[0]), H / Math.max(1e-6, r[3] - r[1])) / c.z;
+      return { s, z: c.z, ox: (Z[0] + Z[2]) / 2 - c.z * s * (r[0] + r[2]) / 2, oy: (Z[1] + Z[3]) / 2 + c.z * s * (r[1] + r[3]) / 2 };
+    }
+  }
+  K.Scene = Scene;
+  /* 線段沿途的小障礙物（世界座標、y 向上），讓標籤避開「線」而不是避開整個外框 */
+  K.segItems = function (x1, y1, x2, y2, n, pad) {
+    const out = []; pad = pad == null ? 5 : pad; n = n || 8;
+    for (let i = 0; i <= n; i++) { const x = x1 + (x2 - x1) * i / n, y = y1 + (y2 - y1) * i / n; out.push({ x0: x, x1: x, y0: y, y1: y, l: -pad, t: -pad, r: pad, b: pad }); }
+    return out;
+  };
+
+  /* ================= 通用動詞 ================= */
+  const V = K.defVerb;
+  V('show', { doc: '讓演員出現', args: { show: 'id 或 id 陣列', how: "'write'（預設，描邊再填色）｜'fade'｜'pop'（彈出）｜'slide'（從下方滑入）｜'drop'（掉下來彈一下）", dur: '秒', lag: '多個演員之間的間隔秒數' },
+    compile(a, C) { C.nodes(a.show).forEach((n, i) => C.show(n, a.how, a.dur, i * (a.lag == null ? 0.14 : a.lag))); } });
+  V('hide', { doc: '讓演員消失', args: { hide: 'id 或 id 陣列', how: "'fade'（預設）｜'shrink'（縮小消失）", dur: '秒' }, compile(a, C) { C.nodes(a.hide).forEach(n => { if (a.how === 'shrink') { const s0 = n.logic.s; C.tween(n, 's', s0 * 0.4, a.dur || 0.4, { ease: 'in' }); C.hide(n, a.dur || 0.4); C.set(n, 's', s0, (a.dur || 0.4) + 0.05); } else C.hide(n, a.dur); }); } });
+  /* 聚光：把注意力放在某幾個演員上，其他的變暗（比放大更不打擾版面） */
+  V('spotlight', { doc: "聚光：指定的演員保持明亮，其他全部變暗。講到哪裡就亮哪裡。{spotlight:'off'} 全部恢復", args: { spotlight: "id、id 陣列，或 'off'", dim: '其他演員的亮度（預設 0.22）', dur: '秒' },
+    compile(a, C) {
+      const off = a.spotlight === 'off' || a.spotlight === false, keep = off ? [] : C.nodes(a.spotlight), dur = a.dur == null ? 0.5 : +a.dur, dim = a.dim == null ? 0.22 : +a.dim;
+      C.scene.nodes.forEach(n => { if (n.sys || n.def.internal || String(n.id)[0] === '@' || n.logic.op <= 0.01 || n.logic.p < 1) return; const base = n.base.op || 1, lit = off || keep.includes(n) || keep.some(k => k.deps && n.deps.includes(k.id)) || keep.some(k => k.deps.includes(n.id)); const to = lit ? base : base * dim; if (Math.abs(n.logic.op - to) > 0.01) C.tween(n, 'op', to, dur, { ease: 'out' }); });
+    } });
+  /* 慶祝／強調的粒子：從演員中心噴出來（位置只跟進度有關，可以拖時間軸） */
+  V('burst', { doc: '從演員身上噴出一圈彩色粒子（答對了、重點出現時用，不要濫用）', args: { burst: 'id 或 id 陣列', dur: '秒（預設 1.1）' },
+    compile(a, C) { C.nodes(a.burst).forEach(n => { C.tween(n, 'bk', 1, a.dur == null ? 1.1 : +a.dur, { from: 0.001, ease: 'linear' }); C.set(n, 'bk', 0, (a.dur == null ? 1.1 : +a.dur) + 0.02); }); } });
+  V('move', { doc: '移動（世界座標）', args: { move: 'id', to: '[x,y] 絕對位置', by: '[dx,dy] 相對位移', dur: '秒（預設 1）', ease: "'smooth'｜'linear'｜'out'｜'in'｜'back'｜'bounce'", arc: '弧形路徑的高度' },
+    compile(a, C) {
+      const n = C.node(a.move); if (!n) return; const dur = a.dur == null ? 1 : +a.dur, o = { ease: a.ease };
+      if (n.space === 'flow') { const by = a.by || [0, 0]; if (a.to) C.warn('「' + n.id + '」是自動排版的演員，只能用 by 位移'); C.tween(n, 'dx', n.logic.dx + by[0], dur, o); C.tween(n, 'dy', n.logic.dy - by[1], dur, o); return; }
+      const to = a.to ? [+a.to[0], +a.to[1]] : [n.logic.x + (a.by ? +a.by[0] : 0), n.logic.y + (a.by ? +a.by[1] : 0)];
+      C.tween(n, 'x', to[0], dur, o); C.tween(n, 'y', to[1], dur, o);
+      if (a.arc) C.fn(n, 'dy', dur, u => Math.sin(Math.PI * u) * a.arc, { end: 0 });
+    } });
+  V('rotate', { doc: '旋轉（度，逆時針為正）', args: { rotate: 'id', to: '角度', by: '相對角度', dur: '秒' },
+    compile(a, C) { const n = C.node(a.rotate); if (n) C.tween(n, 'rot', a.to != null ? +a.to : n.logic.rot + (+a.by || 0), a.dur == null ? 1 : +a.dur, { ease: a.ease }); } });
+  V('scale', { doc: '縮放', args: { scale: 'id', to: '倍率', dur: '秒' }, compile(a, C) { const n = C.node(a.scale); if (n) C.tween(n, 's', +a.to || 1, a.dur == null ? 0.8 : +a.dur, { ease: a.ease }); } });
+  V('set', { doc: '改演員的屬性（數值會平滑過渡，例如切線的 x、黎曼和的 n）', args: { set: 'id', '<屬性>': '新值', dur: '秒', ease: '緩動' },
+    compile(a, C) {
+      const n = C.node(a.set); if (!n) return; const dur = a.dur == null ? 1 : +a.dur;
+      for (const k in a) {
+        if (k === 'set' || k === 'dur' || k === 'ease' || k === 'delay') continue;
+        if (!(k in n.base)) { C.warn('「' + n.id + '」（' + n.type + '）沒有屬性 ' + k + '；可用：' + Object.keys(n.base).filter(x => !/^(dx|dy|glow|p)$/.test(x)).join(', ')); continue; }
+        if (typeof a[k] === 'number' && typeof n.base[k] === 'number' && !(n.def.discrete && n.def.discrete.includes(k))) C.tween(n, k, a[k], dur, { ease: a.ease });
+        else C.set(n, k, a[k]);
+      }
+    } });
+  function indicate(C, n, glow, amp, dur) {
+    dur = dur || 0.9; const s = n.logic.s;
+    C.fn(n, 's', dur, u => s * (1 + amp * Math.sin(Math.PI * u)), { end: s });
+    if (glow) C.fn(n, 'glow', dur, u => Math.sin(Math.PI * u), { end: 0 });
+  }
+  K.indicate = indicate;
+  /* 'id' 或 'id.部位'（部位＝樹／堆積的節點值、優先佇列的項目名稱）。框一定是照引擎算出來的真實外框畫的 */
+  function partRef(C, ref) {
+    ref = String(ref); let n = C.scene.byId[ref], part = null;
+    if (!n) { const i = ref.indexOf('.'); if (i > 0) { n = C.scene.byId[ref.slice(0, i)]; part = ref.slice(i + 1); } }
+    if (!n) { C.warn('找不到演員「' + ref + '」'); return null; }
+    if (part != null && !n.def.partBox) { C.warn('「' + n.id + '」（' + n.type + '）不能指定部位，改框整個'); part = null; }
+    return { n, part };
+  }
+  V('highlight', { doc: "強調：外框亮一下（整個演員會輕微放大）。可指定部位：'樹id.節點值'", args: { highlight: "id、'id.部位' 或陣列", dur: '秒' },
+    compile(a, C) { U.arr(a.highlight).forEach(r => { const q = partRef(C, r); if (!q) return; C.set(q.n, 'gpart', q.part); if (q.part == null) indicate(C, q.n, true, 0.08, a.dur); else C.fn(q.n, 'glow', a.dur || 1.1, u => Math.sin(Math.PI * u), { end: 0 }); }); } });
+  V('frame', { doc: "畫一個留著不消失的外框，框住演員或它的某個部位（框的位置由引擎照真實外框算，含留白）。off:true 拿掉", args: { frame: "id 或 'id.部位'（例如 'tree.B'、'heap.3'、'pq.A'）", off: 'true 拿掉外框' },
+    compile(a, C) { const q = partRef(C, a.frame); if (!q) return; if (!a.off) C.set(q.n, 'gpart', q.part); C.tween(q.n, 'glow', a.off ? 0 : 1, 0.4, { ease: 'out' }); } });
+  V('pulse', { doc: '脈動一下（不亮框）', args: { pulse: 'id 或 id 陣列' }, compile(a, C) { C.nodes(a.pulse).forEach(n => indicate(C, n, false, 0.14, a.dur || 0.6)); } });
+  V('shake', { doc: '左右抖動', args: { shake: 'id', amp: '幅度（世界單位，預設 0.08）' },
+    compile(a, C) { C.nodes(a.shake).forEach(n => { const amp = a.amp == null ? (n.space === 'flow' ? 6 : 0.08) : +a.amp; C.fn(n, 'dx', a.dur || 0.5, u => Math.sin(u * Math.PI * 7) * amp * (1 - u), { end: 0 }); }); } });
+  V('recolor', { doc: '換顏色（只能用主題色名）', args: { recolor: 'id', color: '色名' }, compile(a, C) { const n = C.node(a.recolor); if (n) C.set(n, 'color', a.color); } });
+  V('wait', { doc: '停一下', args: { wait: '秒' }, compile(a, C) { C.end = Math.max(C.end, C.t0 + (+a.wait || 0)); } });
+  V('focus', { doc: '鏡頭推近到某些演員（"all" 回到全景）', args: { focus: "id、id 陣列或 'all'", pad: '留白比例（預設 0.25）', dur: '秒' },
+    compile(a, C) {
+      const cam = C.scene.camNode, dur = a.dur == null ? 1.1 : +a.dur; let rect = null;
+      if (a.focus !== 'all') {
+        const ns = C.nodes(a.focus).filter(n => n.space === 'world'); if (!ns.length) return;
+        let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+        ns.forEach(n => { const keep = n.st; n.st = n.logic; const it = n.item(); n.st = keep; x0 = Math.min(x0, it.x0); y0 = Math.min(y0, it.y0); x1 = Math.max(x1, it.x1); y1 = Math.max(y1, it.y1); });
+        const pad = a.pad == null ? 0.25 : +a.pad, w = Math.max(x1 - x0, 0.5), h = Math.max(y1 - y0, 0.5);
+        rect = [x0 - w * pad, y0 - h * pad - 0.3, x1 + w * pad, y1 + h * pad + 0.3];
+      }
+      C.set(cam, 'ra', cam.logic.m >= 1 ? cam.logic.rb : null); C.set(cam, 'rb', rect);
+      C.tween(cam, 'm', 1, dur, { from: 0, ease: 'smooth' });
+      if (!rect) C.set(cam, 'm', 0, dur + 0.001), C.set(cam, 'rb', null, dur + 0.001);
+    } });
+})(Kinema);
+
+/* Kinema — player：把場景畫到 Canvas 上，並負責省運算
+   省運算的手段（由上到下越來越省）：
+   1. 沒有東西在動就不重畫（停留、暫停、播完時 CPU／GPU 用量是 0）
+   2. 靜止的底層演員先畫到快取畫布，每一幀只貼一張圖＋重畫正在動的
+   3. 畫質分級 high → mid → low → static（解析度、發光、書寫方式、幀率）
+   4. 監測實際幀時間，跟不上就自動降一級（只降不升，避免忽好忽壞）
+   5. 捲出畫面、分頁在背景時完全停止 */
+(function (K) {
+  'use strict';
+  const U = K.util, RAD = Math.PI / 180;
+
+  class Player {
+    constructor(target, spec, o) {
+      o = this.o = o || {};
+      const el = typeof target === 'string' ? document.querySelector(target) : target;
+      if (el && el.tagName === 'CANVAS') { this.canvas = el; this.host = el.parentNode; }
+      else { this.host = el; this.canvas = document.createElement('canvas'); this.canvas.style.cssText = 'display:block;width:100%;height:100%'; if (el) el.appendChild(this.canvas); this.own = true; }
+      this.ctx = this.canvas.getContext('2d');
+      const q0 = o.quality || K.quality;      /* K.quality：App 設定可以一次指定所有動畫的畫質（'auto'／high／mid／low／static） */
+      this.auto = !q0 || q0 === 'auto';
+      this.tier = this.auto ? K.guessTier() : q0;
+      if (!K.tiers[this.tier]) this.tier = 'high';
+      if (this.auto && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) this.tier = 'static';
+      this.themeOpt = o.theme || 'auto';
+      this.T = K.resolveTheme(this.themeOpt, this.host);
+      this.t = 0; this.playing = false; this.speed = o.speed || 1; this.released = new Set(); this.raf = 0; this.visible = true;
+      this.fixed = o.width && o.height ? [o.width, o.height] : null;
+      this.st = { frames: 0, drawn: 0, skipped: 0, ema: 0, drawMs: 0, slow: 0, downgrades: 0, cacheHits: 0, partial: 0, full: 0 };
+      this.pace = 1; this.vs = 0; this._tick = 0; this.pf = { dt: new Float32Array(900), dr: new Float32Array(900), n: 0, out: 0, t0: 0 };
+      this.cache = { canvas: null, key: '' };
+      this.load(spec);
+      if (K._players) K._players.add(this);
+      /* 指標事件：轉給有互動的演員（3D 視窗拖曳旋轉、滾輪／兩指縮放）。沒有演員要接就完全不攔，頁面照常捲動 */
+      { const cv = this.canvas, hit = (ev, type, arg) => {
+          const r = cv.getBoundingClientRect(), mx = (ev.clientX - r.left) * (this.W / (r.width || this.W)), my = (ev.clientY - r.top) * (this.H / (r.height || this.H)); let done = false;
+          for (let i = this.order.length - 1; i >= 0 && !done; i--) { const n = this.order[i]; if (!n.def.pointer || n.space !== 'flow' || !n.visible()) continue; const b = n.box(), k = n.fk * n.st.s; const lx = (mx - n.fx) / k + (b[0] + b[2]) / 2, ly = (my - n.fy) / k + (b[1] + b[3]) / 2; if (type !== 'down' && type !== 'zoom' && this._grab && this._grab !== n) continue; if (n.def.pointer(n, type, lx, ly, arg)) { done = true; if (type === 'down') this._grab = n; } }
+          return done; };
+        const pts = new Map(); let pinch = 0;
+        this._pd = ev => { pts.set(ev.pointerId, [ev.clientX, ev.clientY]); if (pts.size === 2) { const a = [...pts.values()]; pinch = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); if (this._grab) { this._grab.def.pointer(this._grab, 'up'); } return; } if (hit(ev, 'down')) { ev.stopPropagation(); try { cv.setPointerCapture(ev.pointerId); } catch (e) {} cv.style.touchAction = 'none'; } };
+        this._pm = ev => { if (pts.has(ev.pointerId)) pts.set(ev.pointerId, [ev.clientX, ev.clientY]); if (pts.size === 2 && pinch && this._grab) { const a = [...pts.values()], d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); if (hit(ev, 'zoom', d / pinch)) { pinch = d; ev.stopPropagation(); this.cache.key = ''; this.render(true); } return; } if (this._grab && hit(ev, 'move')) { ev.stopPropagation(); ev.preventDefault(); this.cache.key = ''; this.render(true); } };
+        this._pu = ev => { pts.delete(ev.pointerId); if (pts.size < 2) pinch = 0; if (this._grab && !pts.size) { hit(ev, 'up'); this._grab = null; cv.style.touchAction = ''; } };
+        this._wh = ev => { if (hit(ev, 'zoom', ev.deltaY < 0 ? 1.1 : 1 / 1.1)) { ev.preventDefault(); ev.stopPropagation(); this.cache.key = ''; this.render(true); } };
+        cv.addEventListener('pointerdown', this._pd); cv.addEventListener('pointermove', this._pm); cv.addEventListener('pointerup', this._pu); cv.addEventListener('pointercancel', this._pu); cv.addEventListener('wheel', this._wh, { passive: false });
+      }
+      this._onResize = () => this.resize();
+      if (!this.fixed && window.ResizeObserver && this.host) { this.ro = new ResizeObserver(this._onResize); this.ro.observe(this.own ? this.host : this.canvas); }
+      if (this.themeOpt === 'auto' && window.MutationObserver && document.body) { /* body 的 class／style 常常在變（老師開始講話、拖曳畫板…），跟配色無關的變動不能觸發重新排版：
+           先比對配色簽章，真的換主題才重排，而且併到下一格做 */
+        this._tsig = K.themeSig(this.T);
+        this.mo = new MutationObserver(() => { if (this._moq) return; this._moq = requestAnimationFrame(() => { this._moq = 0; if (this.dead || this.themeOpt !== 'auto') return; const T = K.resolveTheme('auto', this.host), g = K.themeSig(T); if (g !== this._tsig) { this._tsig = g; this.T = T; this.resize(); } }); }); this.mo.observe(document.body, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] }); }
+      if (window.IntersectionObserver && o.pauseOffscreen !== false) { this.io = new IntersectionObserver(es => { this.visible = es[es.length - 1].isIntersecting; if (this.visible) { if (this.wantPlay) this.play(); else this.render(true); } else if (this.playing) { this.pause(); this.wantPlay = true; } }); this.io.observe(this.canvas); }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!this.dead) { K.text.clearCache(); this.resize(); } });
+      /* 列印／存 PDF：自動換成白底配色並停在最後一格 */
+      this._bp = () => { this._printKeep = { t: this.t, theme: this.themeOpt }; this.setTheme('print'); this.seek(this.scene.duration); };
+      this._ap = () => { if (this._printKeep) { this.setTheme(this._printKeep.theme); this.seek(this._printKeep.t); this._printKeep = null; } };
+      if (o.print !== false) { window.addEventListener('beforeprint', this._bp); window.addEventListener('afterprint', this._ap); }
+      if (o.autoplay !== false) this.play();
+    }
+    get Q() { return K.tiers[this.tier]; }
+    get duration() { return this.scene.duration; }
+    get warnings() { return this.scene.warnings; }
+    get report() { return this.scene.report; }
+    load(spec) {
+      if (this.scene) this.scene.nodes.forEach(n => { if (n.def.dispose) n.def.dispose(n); });
+      this.scene = new K.Scene(spec, { T: this.T, Q: this.Q, inset: this.o.inset });
+      this.t = 0; this.released.clear(); this.resize();
+    }
+    size() {
+      if (this.fixed) return this.fixed;
+      const r = (this.own && this.host ? this.host : this.canvas).getBoundingClientRect();
+      return [Math.max(120, Math.round(r.width) || 640), Math.max(90, Math.round(r.height) || 400)];
+    }
+    resize() {
+      if (this.dead) return;
+      const [W, H] = this.size(), dpr = Math.min(this.o.dpr || window.devicePixelRatio || 1, this.Q.dpr) * (this.o.scale || 1);
+      this.W = W; this.H = H; this.dpr = dpr;
+      const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+      if (this.canvas.width !== pw || this.canvas.height !== ph) { this.canvas.width = pw; this.canvas.height = ph; }
+      if (this.fixed) { this.canvas.style.width = W + 'px'; this.canvas.style.height = H + 'px'; }
+      this.scene.T = this.T; this.scene.Q = this.Q;
+      this.scene.layout(W, H);
+      const ns = this.scene.nodes;
+      this.order = ns.map((n, i) => ({ n, i })).sort((a, b) => (a.n.space === b.n.space ? 0 : a.n.space === 'world' ? -1 : 1) || a.n.z - b.n.z || a.i - b.i).map(o => o.n);
+      this.cache.key = ''; this.clean = false; this._prev = null;
+      this.render(true);
+    }
+    /* 自動降畫質：只換畫布解析度與畫法，不重新排版（排版結果跟畫質無關），所以切換的那一格不會頓 */
+    retier() {
+      const dpr = Math.min(this.o.dpr || window.devicePixelRatio || 1, this.Q.dpr) * (this.o.scale || 1);
+      if (dpr !== this.dpr) { this.dpr = dpr; this.canvas.width = Math.round(this.W * dpr); this.canvas.height = Math.round(this.H * dpr); }
+      this.scene.Q = this.Q; if (this.scene.R) this.scene.R.Q = this.Q;
+      this.cache.key = ''; this.clean = false; this._prev = null; this.render(true);
+    }
+    setTheme(th) { this.themeOpt = th; this.T = K.resolveTheme(th, this.host); this._tsig = K.themeSig(this.T); this.resize(); }
+    setQuality(q) { if (q === 'auto') { this.auto = true; q = K.guessTier(); } else this.auto = false; if (K.tiers[q]) { this.tier = q; this.resize(); } }
+
+    /* ---------- 播放控制 ---------- */
+    play() { this.wantPlay = true; if (this.playing || this.dead) return this; if (this.t >= this.scene.duration - 1e-3) this.t = 0, this.released.clear(); this.playing = true; this.last = 0; this.kick(); return this; }
+    pause() { this.playing = false; this.wantPlay = false; this.perfEmit(); return this; }
+    seek(t) { this.t = U.clamp(t, 0, this.scene.duration); this.scene.steps.forEach(s => { if (s.t0 <= this.t) this.released.add(s.i); }); this.clean = false; this.render(true); return this; }
+    /* 放行下一個等待中的步驟（語音講到這裡時呼叫）；沒有在等就跳到下一步開頭 */
+    next() {
+      const steps = this.scene.steps, cur = steps.find(s => s.cue && !this.released.has(s.i) && s.t0 >= this.t - 0.05);
+      if (cur && Math.abs(cur.t0 - this.t) < 0.06) { this.released.add(cur.i); return this.play(); }
+      const nx = steps.find(s => s.t0 > this.t + 0.05); if (nx) { steps.forEach(s => { if (s.t0 <= nx.t0) this.released.add(s.i); }); this.t = nx.t0; this.clean = false; }
+      return this.play();
+    }
+    step(i) { const s = this.scene.steps[i]; if (s) { this.seek(s.t0); this.released.add(s.i); } return this; }
+    replay() { this.t = 0; this.released.clear(); this.clean = false; return this.play(); }
+    kick() { if (!this.raf && !this.dead) this.raf = requestAnimationFrame(ts => this.loop(ts)); }
+    loop(ts) {
+      this.raf = 0; if (this.dead || !this.playing) return;
+      const Q = this.Q, s = this.st;
+      /* 螢幕更新間隔（60／90／120Hz 都有）：取最近看到的最短間隔 */
+      if (this._raw) { const rd = ts - this._raw; if (rd > 3 && rd < 60) this.vs = this.vs ? (rd < this.vs ? rd : this.vs * 0.97 + rd * 0.03) : rd; }
+      this._raw = ts;
+      const vs = this.vs || 16.7;
+      /* 節拍：平常每次螢幕更新都畫；引擎自己畫不完就固定「每兩次畫一次」。
+         固定節拍的 45／30 格看起來是順的，忽快忽慢的 50 格反而像卡頓 */
+      if (Q.fps < 31) { if (this.last && ts - this.last < 1000 / Q.fps - 2) { this.kick(); return; } }
+      else if (this.last && ++this._tick < this.pace) { this.kick(); return; }
+      this._tick = 0;
+      const dt = this.last ? Math.min(100, ts - this.last) : 0, raw = this.last ? ts - this.last : 0; this.last = ts;
+      let t = this.t + dt / 1000 * this.speed;
+      /* 等待語音提示的步驟：停在它前面 */
+      for (const st of this.scene.steps) if (st.cue && !this.released.has(st.i) && this.t <= st.t0 && t >= st.t0) { t = st.t0; this.t = t; this.playing = false; this.wantPlay = false; this.render(); this.perfEmit(); if (this.o.onCue) this.o.onCue(st.i, this); return; }
+      const si = this.stepIndex(t);
+      if (t >= this.scene.duration) { this.t = this.scene.duration; this.playing = false; this.wantPlay = false; this.render(true); this.perfEmit(); if (this.o.onEnd) this.o.onEnd(this); return; }
+      this.t = t;
+      if (si !== this._si) { this._si = si; if (this.o.onStep) this.o.onStep(si, this); }
+      const d0 = performance.now(), drew = this.render(), own = performance.now() - d0;
+      if (drew && raw > 0) {
+        const want = Q.fps < 31 ? 1000 / Q.fps : vs * this.pace, late = raw > want * 1.6, pf = this.pf;
+        if (!pf.n) pf.t0 = d0;
+        const k = pf.n % 900; pf.dt[k] = raw; pf.dr[k] = own; pf.n++;
+        if (late && own < want * 0.5) pf.out++;                 /* 這一格慢，但引擎自己只花一點點：是頁面其他東西拖慢的 */
+        s.ema = s.ema ? s.ema * 0.9 + raw * 0.1 : raw;
+        if (late) s.slow++; else s.slow = Math.max(0, s.slow - 1);
+        /* 畫質監測：連續跟不上就降一級（少像素、少效果）；已經最低還跟不上，就把節拍放慢一拍換取穩定 */
+        if (this.auto && s.slow > 12) {
+          const i = K.tierOrder.indexOf(this.tier); s.slow = 0; s.ema = 0;
+          if (i >= 0 && i < K.tierOrder.length - 1) { this.tier = K.tierOrder[i + 1]; s.downgrades++; this.retier(); if (this.o.onQuality) this.o.onQuality(this.tier, this); }
+          else if (this.pace < 3 && Q.fps > 30) this.pace++;
+        }
+        else if (Q.fps > 30) { if (this.pace === 1 && s.drawMs > vs * 0.75 && s.drawn > 20) this.pace = 2; }
+      }
+      this.kick();
+    }
+    /* ---------- 流暢度記錄（真機上貼回來看的那一行）---------- */
+    perf() {
+      const pf = this.pf, n = Math.min(pf.n, 900), s = this.st; if (!n) return null;
+      const a = Array.from(pf.dt.subarray(0, n)).sort((x, y) => x - y), d = pf.dr.subarray(0, n);
+      let sum = 0, ds = 0, dm = 0, over = 0; for (let i = 0; i < n; i++) { sum += a[i]; ds += d[i]; if (d[i] > dm) dm = d[i]; if (a[i] > 34) over++; }
+      const fo = this.canvas.closest && this.canvas.closest('foreignObject'), tot = s.partial + s.full;
+      const r = { title: String(this.scene.spec && this.scene.spec.title || '').slice(0, 24), frames: n, fps: +(1000 / (sum / n)).toFixed(1), hz: Math.round(1000 / (this.vs || 16.7)), p95: Math.round(a[Math.floor(n * 0.95)]), worst: Math.round(a[n - 1]), over33: +(over / n * 100).toFixed(1),
+        drawAvg: +(ds / n).toFixed(1), drawMax: +dm.toFixed(1), outside: +(pf.out / Math.max(1, pf.n) * 100).toFixed(1), tier: this.tier, dpr: +this.dpr.toFixed(2), px: [this.canvas.width, this.canvas.height], pace: this.pace, partial: tot ? Math.round(s.partial / tot * 100) : 0, downgrades: s.downgrades, host: fo ? 'svg' : 'html', actors: this.scene.nodes.length };
+      r.verdict = r.over33 < 3 ? '順' : (r.drawAvg > 1000 / r.hz * 0.6 || r.outside < r.over33 * 0.5) ? '引擎畫太慢' : '引擎外拖慢';
+      r.line = 'Kinema｜' + r.title + '｜' + r.fps + ' 格/秒（螢幕 ' + r.hz + 'Hz，每 ' + r.pace + ' 次畫一格）｜卡頓格 ' + r.over33 + '%｜最慢 ' + r.worst + 'ms｜引擎每格 ' + r.drawAvg + 'ms（最多 ' + r.drawMax + '）｜引擎外拖慢 ' + r.outside + '%｜' + r.tier + ' ' + r.px[0] + '×' + r.px[1] + '｜局部重畫 ' + r.partial + '%｜降級 ' + r.downgrades + '｜' + r.actors + ' 個物件｜' + r.host + '｜判斷：' + r.verdict;
+      return r;
+    }
+    perfEmit() {
+      if (this.pf.n < 30) return; const r = this.perf(); this.pf.n = 0; this.pf.out = 0; if (!r) return;
+      K.perfLog.push(r); if (K.perfLog.length > 40) K.perfLog.shift();
+      try { if (this.o.onPerf) this.o.onPerf(r, this); if (K.onPerf) K.onPerf(r, this); } catch (e) {}
+    }
+    stepIndex(t) { const s = this.scene.steps; let k = -1; for (let i = 0; i < s.length; i++) if (s[i].t0 <= t) k = i; return k; }
+
+    /* ---------- 繪圖 ---------- */
+    render(force) {
+      if (this.dead || !this.order) return false;
+      const sc = this.scene, Q = this.Q; let t = this.t;
+      if (Q.snap) { /* static：只顯示每一步完成後的畫面（像投影片） */ let s = 0; if (t >= sc.intro) s = sc.intro; for (const st of sc.steps) if (t >= st.t1) s = st.t1; else if (t >= st.t0) s = Math.max(s, st.t0); t = t >= sc.duration ? sc.duration : s; }
+      const cam0 = sc.camNode, camActive = cam0.activeAt(t);
+      const anyActive = camActive || sc.nodes.some(n => n.activeAt(t));
+      if (!force && !anyActive && this.clean && (!Q.snap || this._snapT === t)) { this.st.skipped++; return false; }
+      const t0 = performance.now();
+      sc.evaluate(t); this._snapT = t;
+      const cam = sc.camAt(), ctx = this.ctx, order = this.order;
+      /* 靜止前綴 → 快取 */
+      let k = 0;
+      if (!camActive && this.o.cache !== false) {
+        const stat = n => !n.activeAt(t) && !n.def.live && n.deps.every(id => { const d = sc.byId[id]; return !d || (!d.activeAt(t) && d.deps.every(i2 => { const d2 = sc.byId[i2]; return !d2 || !d2.activeAt(t); })); });
+        while (k < order.length && stat(order[k])) k++;
+      }
+      /* 快取（靜止前綴）要不要重建 */
+      let useCache = false, rebuilt = false; const c = this.cache;
+      if (k >= 3 && anyActive) {
+        let sig = 0; for (let i = 0; i < k; i++) { const n = order[i]; for (const s of n.spans) if (s[1] < t) sig++; }
+        const key = k + '|' + sig + '|' + this.canvas.width + 'x' + this.canvas.height;
+        if (!c.canvas) c.canvas = document.createElement('canvas');
+        if (c.key !== key) {
+          if (c.canvas.width !== this.canvas.width || c.canvas.height !== this.canvas.height) { c.canvas.width = this.canvas.width; c.canvas.height = this.canvas.height; }
+          const cc = c.canvas.getContext('2d'); cc.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); cc.clearRect(0, 0, this.W, this.H);
+          this.drawRange(cc, 0, k, cam); c.key = key; rebuilt = true;
+        } else this.st.cacheHits++;
+        useCache = true;
+      }
+      /* 只重畫有變動的區域（髒矩形）：每一格要清、要貼、要畫的像素從整張畫布變成一小塊。
+         這是平板上最大的省法——整張 2560×1600 每格清一次，光清除就會掉格。
+         算不準的情況（鏡頭在動、強制重畫、火花這種畫在框外的東西、剛換快取）就整張重畫，寧可慢不要留殘影。 */
+      let dirty = null;
+      if (!force && !camActive && !rebuilt && this.o.dirty !== false && this._prev && this._prevFull === false) {
+        const PAD = 30; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, full = false; const cur = [];
+        const add = r => { if (r[0] < x0) x0 = r[0]; if (r[1] < y0) y0 = r[1]; if (r[2] > x1) x1 = r[2]; if (r[3] > y1) y1 = r[3]; };
+        for (let i = 0; i < order.length && !full; i++) {
+          const n = order[i]; if (i < k && useCache) continue;
+          const moving = n.activeAt(t) || (n.def.live && anyActive) || n.deps.some(id => { const d = sc.byId[id]; return d && (d.activeAt(t) || d.deps.some(i2 => { const d2 = sc.byId[i2]; return d2 && d2.activeAt(t); })); });
+          if (!moving) continue;
+          if (n.def.internal || n.def.noFit || n.def.fullDirty || (n.st.bk > 0 && n.st.bk <= 1)) { full = true; break; }
+          if (!n.visible()) continue;
+          const r = sc.rectOf(n, cam); add(r); cur.push(r);
+          if (n.label && n.space === 'world') { const lr = sc.labelRect(n, cam); add(lr); cur.push(lr); }
+        }
+        if (!full) { for (const r of this._prev) add(r); this._prev = cur; if (x1 > x0) { x0 = Math.max(0, Math.floor(x0 - PAD)); y0 = Math.max(0, Math.floor(y0 - PAD)); x1 = Math.min(this.W, Math.ceil(x1 + PAD)); y1 = Math.min(this.H, Math.ceil(y1 + PAD)); if ((x1 - x0) * (y1 - y0) < this.W * this.H * 0.85) dirty = [x0, y0, x1 - x0, y1 - y0]; } else dirty = [0, 0, 0, 0]; }
+      }
+      if (!dirty) {
+        /* 整張重畫，並記下這一格會動的東西的位置，下一格才知道要清哪裡 */
+        const cur = []; let ok = !camActive;
+        if (ok) for (let i = 0; i < order.length; i++) { const n = order[i]; if (!n.visible()) continue; if (n.def.internal || n.def.noFit || n.def.fullDirty) { if (n.activeAt(t)) { ok = false; break; } continue; } if (n.st.bk > 0) { ok = false; break; } const r = sc.rectOf(n, cam); cur.push(r); if (n.label && n.space === 'world') cur.push(sc.labelRect(n, cam)); }
+        this._prev = ok ? cur : null; this._prevFull = ok ? false : true;
+      }
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      if (dirty && dirty[2] <= 0) { /* 沒有任何看得見的東西在動 */ }
+      else {
+        if (dirty) { ctx.save(); ctx.beginPath(); ctx.rect(dirty[0], dirty[1], dirty[2], dirty[3]); ctx.clip(); ctx.clearRect(dirty[0], dirty[1], dirty[2], dirty[3]); this.st.partial++; this.st.area = (this.st.area || 0) * 0.9 + (dirty[2] * dirty[3]) / (this.W * this.H) * 0.1; }
+        else { ctx.clearRect(0, 0, this.W, this.H); this.st.full++; }
+        if (this.o.background) { ctx.fillStyle = this.o.background === true ? this.T.bg : this.o.background; ctx.fillRect(0, 0, this.W, this.H); }
+        if (useCache) {
+          const d = this.dpr;
+          if (dirty) { const sx = Math.floor(dirty[0] * d), sy = Math.floor(dirty[1] * d), sw = Math.min(c.canvas.width - sx, Math.ceil(dirty[2] * d) + 1), sh = Math.min(c.canvas.height - sy, Math.ceil(dirty[3] * d) + 1); ctx.setTransform(1, 0, 0, 1, 0, 0); if (sw > 0 && sh > 0) ctx.drawImage(c.canvas, sx, sy, sw, sh, sx, sy, sw, sh); ctx.setTransform(d, 0, 0, d, 0, 0); }
+          else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c.canvas, 0, 0); ctx.setTransform(d, 0, 0, d, 0, 0); }
+          this.drawRange(ctx, k, order.length, cam, dirty);
+        } else this.drawRange(ctx, 0, order.length, cam, dirty);
+        if (dirty) ctx.restore();
+      }
+      this.clean = !anyActive;
+      const s = this.st; s.drawn++; s.drawMs = s.drawMs ? s.drawMs * 0.9 + (performance.now() - t0) * 0.1 : performance.now() - t0;
+      return true;
+    }
+    drawRange(ctx, i0, i1, cam, dirty) {
+      const sc = this.scene, Z = sc.zones.stage, pen = sc.pen; let clipped = false;
+      for (let i = i0; i < i1; i++) {
+        const n = this.order[i]; if (!n.visible()) continue;
+        if (dirty && !n.def.internal && !n.def.noFit) { const r = sc.rectOf(n, cam), g = 34; let x0 = r[0] - g, y0 = r[1] - g, x1 = r[2] + g, y1 = r[3] + g; if (n.label && n.space === 'world') { const lr = sc.labelRect(n, cam); x0 = Math.min(x0, lr[0] - g); y0 = Math.min(y0, lr[1] - g); x1 = Math.max(x1, lr[2] + g); y1 = Math.max(y1, lr[3] + g); } if (x1 < dirty[0] || y1 < dirty[1] || x0 > dirty[0] + dirty[2] || y0 > dirty[1] + dirty[3]) continue; }
+        const world = n.space === 'world';
+        if (world && !clipped) { ctx.save(); ctx.beginPath(); ctx.rect(Z[0] - 3, Z[1] - 3, Z[2] - Z[0] + 6, Z[3] - Z[1] + 6); ctx.clip(); clipped = true; }
+        if (!world && clipped) { ctx.restore(); clipped = false; }
+        this.drawNode(ctx, n, cam, pen);
+      }
+      if (clipped) ctx.restore();
+    }
+    drawNode(ctx, n, cam, pen) {
+      const st = n.st, sc = this.scene; let u = 1;
+      ctx.save(); ctx.globalAlpha = U.clamp(st.op, 0, 1);
+      if (n.space === 'flow') { const b = n.box(), k = n.fk * st.s; ctx.translate(n.fx + st.dx * n.fk, n.fy + st.dy * n.fk); ctx.scale(k, k); ctx.translate(-(b[0] + b[2]) / 2, -(b[1] + b[3]) / 2); }
+      else {
+        ctx.translate(cam.ox + cam.z * cam.s * (st.x + st.dx), cam.oy - cam.z * cam.s * (st.y * sc.ys + st.dy));
+        if (st.rot) ctx.rotate(-st.rot * RAD);
+        if (n.unit === 'world') { const k = cam.z * cam.s * st.s; ctx.scale(k, k); u = cam.s; }
+        else { const k = cam.z * st.s, pv = n.pivot(); ctx.scale(k, k); ctx.translate(-pv[0], -pv[1]); }
+      }
+      n.def.draw(n, pen.begin(ctx, n, u, this.dpr));
+      ctx.restore();
+      if (n.label && n.space === 'world' && st.p > 0.4) {
+        const r = sc.labelRect(n, cam), L = n.label;
+        ctx.save(); ctx.globalAlpha = U.clamp(st.op, 0, 1); ctx.translate(r[0], r[1]); ctx.scale(cam.z, cam.z);
+        K.text.draw(ctx, L.box, 0, 0, U.win(st.p, 0.4, 1), { color: K.color(this.T, n.spec.labelColor || st.color), col: c => K.color(this.T, c), mode: this.Q.write });
+        ctx.restore();
+      }
+      if (st.bk > 0 && st.bk < 1) { /* 粒子噴發 */
+        const r = sc.rectOf(n, cam), cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2, k = st.bk, N = this.Q.fx ? 28 : 12, cols = ['yellow', 'blue', 'green', 'red', 'teal', 'gold'], e = 1 - Math.pow(1 - k, 3), rad = Math.max(r[2] - r[0], r[3] - r[1]) * 0.35 + 30;
+        ctx.save(); ctx.globalAlpha = (1 - k) * (1 - k * 0.3);
+        for (let i = 0; i < N; i++) { const a = i * 2.39996 + 0.5, v = rad + 70 * ((i * 37) % 10) / 10, x = cx + Math.cos(a) * v * e, y = cy + Math.sin(a) * v * e + 90 * k * k, sz = 2.4 + (i % 3) * 1.1; ctx.fillStyle = K.color(this.T, cols[i % cols.length]); ctx.beginPath(); if (i % 2) ctx.arc(x, y, sz, 0, 6.2832); else { ctx.translate(x, y); ctx.rotate(a + k * 6); ctx.rect(-sz, -sz * 0.6, sz * 2, sz * 1.2); ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); } ctx.fill(); }
+        ctx.restore();
+      }
+      if (st.glow > 0.01) { /* 強調外框 */
+        let r = sc.rectOf(n, cam); const g = 7, c = K.color(this.T, 'accent');
+        if (st.gpart != null && n.def.partBox && n.space === 'flow') { const pb = n.def.partBox(n, st.gpart); if (pb) { const b = n.box(), k = n.fk * st.s, cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, x = n.fx + st.dx * n.fk, y = n.fy + st.dy * n.fk; r = [x + (pb[0] - cx) * k, y + (pb[1] - cy) * k, x + (pb[2] - cx) * k, y + (pb[3] - cy) * k]; } }
+        ctx.save(); ctx.globalAlpha = st.glow; ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 2.5;
+        const p = K.geom.rect(r[0] - g, r[1] - g, r[2] - r[0] + 2 * g, r[3] - r[1] + 2 * g, Math.min(12, this.T.radius + 4));
+        ctx.globalAlpha = st.glow * 0.1; ctx.fill(p.p2d); ctx.globalAlpha = st.glow; ctx.stroke(p.p2d); ctx.restore();
+      }
+    }
+    stats() { const s = this.st; return { pace: this.pace, hz: Math.round(1000 / (this.vs || 16.7)), tier: this.tier, fps: s.ema ? Math.round(1000 / s.ema) : 0, drawMs: +s.drawMs.toFixed(2), drawn: s.drawn, skipped: s.skipped, cacheHits: s.cacheHits, downgrades: s.downgrades, pixels: this.canvas.width * this.canvas.height }; }
+    toDataURL(type) { return this.canvas.toDataURL(type || 'image/png'); }
+    destroy() {
+      try { this.perfEmit(); } catch (e) {} this.dead = true; this.playing = false; if (this.raf) cancelAnimationFrame(this.raf); if (this._moq) cancelAnimationFrame(this._moq);
+      if (K._players) K._players.delete(this); if (this.scene) this.scene.nodes.forEach(n => { if (n.def.dispose) n.def.dispose(n); });
+      const cv = this.canvas; cv.removeEventListener('pointerdown', this._pd); cv.removeEventListener('pointermove', this._pm); cv.removeEventListener('pointerup', this._pu); cv.removeEventListener('pointercancel', this._pu); cv.removeEventListener('wheel', this._wh);
+      if (this.ro) this.ro.disconnect(); if (this.mo) this.mo.disconnect(); if (this.io) this.io.disconnect();
+      window.removeEventListener('beforeprint', this._bp); window.removeEventListener('afterprint', this._ap);
+      if (this.own && this.canvas.parentNode) this.canvas.remove();
+    }
+  }
+  K.Player = Player;
+  /* 流暢度記錄：每段動畫播完（或停下來等語音）記一筆。K.perfText() 給使用者整段複製 */
+  K.perfLog = []; K.onPerf = null;
+  K.perfText = () => K.perfLog.map(r => r.line).join('\n');
+
+  /* ================= 對外的三個入口 ================= */
+  /* 1. 互動播放：Kinema.play(容器或 canvas, 場景, 選項) */
+  K.play = (target, spec, o) => new Player(target, spec, o);
+
+  /* 2. 靜態圖（講義／PDF 用）：回傳畫好的 canvas。t 預設 'end'（全部畫完的樣子），也可以給秒數或 {step:i} */
+  K.still = function (spec, o) {
+    o = o || {}; const W = o.width || 800, H = o.height || 500, c = document.createElement('canvas');
+    const p = new Player(c, spec, { width: W, height: H, theme: o.theme || 'auto', quality: 'high', dpr: o.scale || 2, autoplay: false, background: o.background, pauseOffscreen: false, print: false, cache: false });
+    let t = p.scene.duration; if (typeof o.t === 'number') t = o.t; else if (o.t && o.t.step != null && p.scene.steps[o.t.step]) t = p.scene.steps[o.t.step].t1;
+    p.seek(t); const out = p.canvas, rep = p.report, warn = p.warnings; p.dead = true;
+    out.kinema = { report: rep, warnings: warn };
+    return out;
+  };
+  /* 預熱：App 啟動後閒置時呼叫一次。先把排版、文字量測、JIT 都跑過，第一個場景出現時就不會頓。
+     也可以丟一個「等一下要畫的場景」進來，連它用到的文字一起量好。 */
+  K.warm = function (spec, o) {
+    try {
+      o = o || {}; const c = document.createElement('canvas'), sp = spec || { title: '預熱 $x^2$', actors: [{ id: 'g', type: 'ground' }, { id: 'b', type: 'ball', at: [0, 0.3], label: '$m$' }, { id: 't', type: 'text', text: '文字 **重點** $\\frac{a}{b}$' }], steps: [{ caption: '字幕', do: [{ show: 'all' }, { move: 'b', by: [2, 0] }] }] };
+      const p = new Player(c, sp, { width: o.width || 900, height: o.height || 504, theme: o.theme || 'auto', autoplay: false, pauseOffscreen: false, print: false, cache: false }); p.seek(p.duration * 0.5); p.seek(p.duration); p.destroy(); return true;
+    } catch (e) { return false; }
+  };
+  K.toPNG = (spec, o) => K.still(spec, o).toDataURL('image/png');
+
+  /* 3. 嵌在講義／文章裡：捲到看得見才開始播，點一下重播；列印時自動變成白底靜態圖 */
+  K.embed = function (el, spec, o) {
+    o = Object.assign({ autoplay: false }, o);
+    if (typeof el === 'string') el = document.querySelector(el);
+    if (!el.style.height && !el.clientHeight) el.style.height = Math.round((el.clientWidth || 640) * (o.ratio || 0.6)) + 'px';
+    const p = new Player(el, spec, o); p.seek(p.duration);   /* 還沒播之前先顯示完成圖，不會是空白 */
+    let started = false;
+    if (window.IntersectionObserver) { const io = new IntersectionObserver(es => { if (es[0].isIntersecting && !started) { started = true; p.replay(); io.disconnect(); } }, { threshold: 0.5 }); io.observe(p.canvas); }
+    p.canvas.style.cursor = 'pointer'; p.canvas.title = '點一下重播';
+    p.canvas.addEventListener('click', () => p.replay());
+    return p;
+  };
+  /* 4. 邊生成邊播放：模型的 JSON 還沒寫完就開始演。
+        const s = Kinema.stream(容器, 選項);  每收到一段文字 s.push(片段)；寫完 s.end()
+        規則：場景要照「title → actors → steps」的順序寫（預設就是）。每多一個「完整的步驟」就接著演，
+        已經演過的不會重來。回傳物件上的 player 是目前的播放器，spec 是目前解析到的場景。 */
+  K.partialJSON = function (txt) {
+    const i0 = txt.indexOf('{'); if (i0 < 0) return null; txt = txt.slice(i0);
+    const st = []; let str = false, esc = false, cut = -1, cutSt = '';
+    for (let i = 0; i < txt.length; i++) {
+      const ch = txt[i];
+      if (str) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') str = false; continue; }
+      if (ch === '"') str = true;
+      else if (ch === '{' || ch === '[') st.push(ch === '{' ? '}' : ']');
+      else if (ch === '}' || ch === ']') { st.pop(); cut = i + 1; cutSt = st.slice().reverse().join(''); if (!st.length) break; }
+    }
+    if (cut < 0) return null;
+    try { return JSON.parse(txt.slice(0, cut) + cutSt); } catch (e) { return null; }
+  };
+  K.stream = function (target, o) {
+    o = o || {}; let buf = '', nSteps = 0, done = false;
+    const S = { player: null, spec: null, text: () => buf,
+      push(chunk) {
+        buf += chunk; const spec = K.partialJSON(buf); if (!spec || !spec.actors || !spec.steps) return S;
+        let full = false; try { JSON.parse(buf.slice(buf.indexOf('{'))); full = true; } catch (e) {}
+        if (!full && !done) spec.steps = spec.steps.slice(0, -1);       /* 最後一個步驟可能還沒寫完，先不演 */
+        const steps = spec.steps; if (!steps.length || steps.length <= nSteps) return S;
+        nSteps = steps.length; S.spec = spec;
+        const p = S.player;
+        if (!p) { S.player = new Player(target, spec, Object.assign({}, o, { autoplay: o.autoplay !== false })); if (o.onstep) o.onstep(nSteps, S); return S; }
+        const t = p.t, was = p.wantPlay || p.t >= p.scene.duration - 1e-3, rel = new Set(p.released);
+        p.load(spec); p.released = rel; p.seek(t); if (was && o.autoplay !== false && !p.playing) p.play();
+        if (o.onstep) o.onstep(nSteps, S); return S;
+      },
+      end() { done = true; S.push(''); if (!S.player) { const spec = K.partialJSON(buf); if (spec && spec.actors) { S.spec = spec; S.player = new Player(target, spec, o); } } if (o.onend) o.onend(S); return S; } };
+    return S;
+  };
+})(Kinema);
+
+/* Kinema — common：每一科都會用到的基本演員
+   text formula list table readout（自動排版，px 大小）
+   box circle dot line arrow polygon brace sprite（世界座標） */
+(function (K) {
+  'use strict';
+  const U = K.util, G = K.geom, A = K.defActor;
+
+  /* 在世界單位的形狀裡放 px 文字：放不下就縮小，永遠不會凸出形狀 */
+  function textIn(pen, tb, x, y, w, h, o) {
+    if (!tb) return; const u = pen.u, k = Math.min(1, (w * u * 0.88) / Math.max(1, tb.w), (h * u * 0.84) / Math.max(1, tb.h));
+    const ctx = pen.ctx; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); pen.text(tb, 0, 0, o, o && o.a, o && o.b); ctx.restore();
+  }
+  K.textIn = textIn;
+  const refIds = (...refs) => refs.filter(r => typeof r === 'string').map(r => r.split('.')[0]);
+  /* 兩端點（世界座標）。端點寫演員 id（沒指定錨點）時，線會停在演員外框邊緣，不會插進去 */
+  function ends(n) {
+    const sc = n.scene, s = n.spec; let a = sc.point(s.from || [0, 0]), b = sc.point(s.to || [1, 0]);
+    const clip = (ref, p, q) => {
+      if (typeof ref !== 'string' || ref.includes('.')) return p; const m = sc.byId[ref]; if (!m || m === n) return p;
+      const it = m.item(), g = 0.06, x0 = it.x0 - g, x1 = it.x1 + g, y0 = it.y0 - g, y1 = it.y1 + g, dx = q[0] - p[0], dy = q[1] - p[1]; let t = 0;
+      if (Math.abs(dx) > 1e-9) { const tx = ((dx > 0 ? x1 : x0) - p[0]) / dx; t = tx; }
+      if (Math.abs(dy) > 1e-9) { const ty = ((dy > 0 ? y1 : y0) - p[1]) / dy; t = Math.abs(dx) > 1e-9 ? Math.min(t, ty) : ty; }
+      t = U.clamp(t, 0, 0.45); return [p[0] + dx * t, p[1] + dy * t];
+    };
+    const a2 = clip(s.from, a, b), b2 = clip(s.to, b, a);
+    return [a2[0] - n.st.x * 0, a2[1], b2[0], b2[1]];
+  }
+  K.ends = ends;
+
+  /* ---------- text / formula ---------- */
+  const textDef = {
+    subject: 'common', space: 'flow', how: 'write',
+    doc: '文字。可混排 $數學式$ 與 **強調**。沒給 at 時自動排版（有世界演員時放側欄），給 at 就釘在世界座標',
+    props: { text: '內容', size: '字級倍率（預設 1）', weight: '粗細', align: "'left'｜'center'", in: "'side'｜'stage'", at: '[x,y]（選用）', anchor: "釘在 at 的哪一邊：'center'｜'left'｜'right'｜'top'｜'bottom'" },
+    state: n => ({ v: 0 }), discrete: ['v'],
+    init(n, R) {
+      const s = n.spec, base = { size: R.S * (s.size || n.def.size || 1), weight: s.weight || n.def.weight || R.T.weight || 400, align: s.align || 'left', math: !!n.def.math };
+      const maxW = isFinite(n.maxW) ? n.maxW : (n.space === 'world' ? R.W * 0.5 : R.W);
+      n.vars = (n.variants || [n.def.math ? s.tex != null ? s.tex : s.text : s.text]).map(t => (n.fitH ? K.text.fit(String(t == null ? '' : t), Object.assign({ font: R.T.font }, base), maxW, n.fitH).box : R.text(String(t == null ? '' : t), Object.assign({ maxW }, base))));
+      n.w = Math.max.apply(0, n.vars.map(b => b.w)); n.h = Math.max.apply(0, n.vars.map(b => b.h));
+    },
+    box: n => [0, 0, n.w, n.h],
+    reveal: n => 0.4 + 0.05 * (n.vars ? n.vars[0].n : 10),
+    draw(n, pen) { const tb = n.vars[n.st.v] || n.vars[0], al = n.spec.align === 'center' ? 0.5 : n.spec.align === 'right' ? 1 : 0; pen.text(tb, n.w * al, 0, { ax: al, ay: 0, color: n.st.color }); }
+  };
+  A('text', textDef);
+  A('formula', Object.assign({}, textDef, { math: true, size: 1.2, doc: '數學式（整段都是 TeX，不用加 $）。支援分數、上下標、根號、矩陣、\\overline、\\vec 等', props: { tex: 'TeX 內容', size: '字級倍率（預設 1.2）', in: "'side'｜'stage'" } }));
+  K.defVerb('retext', { subject: 'common', doc: '把 text／formula 的內容換掉（淡出→換→淡入；版面會預留最大的那個大小）', args: { retext: 'id', text: '新內容' },
+    compile(a, C) {
+      const n = C.node(a.retext); if (!n || !('v' in n.base)) return;
+      if (!n.variants) n.variants = [n.def.math && n.spec.tex != null ? n.spec.tex : n.spec.text];
+      n.variants.push(a.text != null ? a.text : a.tex); const idx = n.variants.length - 1; n.init(n.R);
+      if (n.logic.p <= 0) { C.set(n, 'v', idx); C.show(n); return; }
+      C.tween(n, 'op', 0, 0.2, { ease: 'in' }); C.set(n, 'v', idx, 0.2); C.tween(n, 'op', 1, 0.3, { delay: 0.21, ease: 'out' });
+    } });
+
+  /* ---------- list ---------- */
+  A('list', {
+    subject: 'common', space: 'flow',
+    doc: '條列重點。用 {set:id, shown:k} 一條一條出現',
+    props: { items: '字串陣列', shown: '一開始顯示幾條（預設全部）', numbered: 'true 用 1. 2. 3.' },
+    state: n => ({ shown: n.spec.shown == null ? (n.spec.items || []).length : +n.spec.shown }),
+    init(n, R) {
+      const S = R.S * (n.spec.size || 1), ind = S * 1.25, maxW = (isFinite(n.maxW) ? n.maxW : R.W * 0.6) - ind; let y = 0, w = 0;
+      n.rows = (n.spec.items || []).map((t, i) => { const tb = R.text(String(t), { size: S, maxW }), row = { tb, y, i }; y += tb.h + S * 0.35; w = Math.max(w, tb.w); return row; });
+      n.w = w + ind; n.h = Math.max(0, y - S * 0.35); n.ind = ind; n.S = S;
+    },
+    box: n => [0, 0, n.w, n.h],
+    reveal: n => 0.5 + 0.35 * n.rows.length,
+    draw(n, pen) {
+      const N = n.rows.length;
+      n.rows.forEach((r, i) => {
+        const a = N > 1 ? (i / N) * 0.9 : 0, b = N > 1 ? a + 1 / N : 1, k = U.clamp(n.st.shown - i, 0, 1); if (k <= 0) return;
+        const ctx = pen.ctx, a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * k;
+        if (n.spec.numbered) pen.text(n.R.text((i + 1) + '.', { size: n.S }), 0, r.y, { ax: 0, ay: 0, color: 'grey' }, a, b);
+        else pen.part(G.circle(n.S * 0.42, r.y + r.tb.lines[0].y - n.S * 0.3, n.S * 0.14), { fill: n.st.color || K.palette[i % K.palette.length] }, a, b);
+        pen.text(r.tb, n.ind, r.y, { ax: 0, ay: 0, color: 'ink' }, a, b);
+        ctx.globalAlpha = a0;
+      });
+    }
+  });
+
+  /* ---------- table ---------- */
+  A('table', {
+    subject: 'common', space: 'flow',
+    doc: '表格（真值表、比較表）。{set:id, hl:列號} 標出某一列；{set:id, shown:k} 一列一列出現',
+    props: { head: '表頭陣列', rows: '二維陣列', hl: '標出的列（-1 沒有）', shown: '顯示幾列（預設全部）', hlCol: '標出的欄（-1 沒有）' },
+    state: n => ({ hl: n.spec.hl == null ? -1 : +n.spec.hl, hlCol: n.spec.hlCol == null ? -1 : +n.spec.hlCol, shown: n.spec.shown == null ? (n.spec.rows || []).length : +n.spec.shown }), discrete: ['hl', 'hlCol'],
+    init(n, R) {
+      const s = n.spec, rows = s.rows || [], head = s.head || null, nc = Math.max(head ? head.length : 0, ...rows.map(r => r.length), 1);
+      const build = S => {
+        const padX = S * 0.7, padY = S * 0.32, cell = (t, hd) => R.text(String(t == null ? '' : t), { size: S * 0.92, weight: hd ? 700 : undefined });
+        const H = head ? head.map(t => cell(t, 1)) : null, B = rows.map(r => r.map(t => cell(t)));
+        const cw = new Array(nc).fill(S * 1.6); (H ? [H] : []).concat(B).forEach(r => r.forEach((c, j) => { cw[j] = Math.max(cw[j], c.w + padX * 2); }));
+        const rh = Math.max(S * 1.5, ...(H ? [H] : []).concat(B).map(r => Math.max(0, ...r.map(c => c.h)) + padY * 2));
+        return { H, B, cw, rh, w: cw.reduce((a, b) => a + b, 0), h: rh * (B.length + (H ? 1 : 0)), S };
+      };
+      let t = build(R.S); const maxW = isFinite(n.maxW) ? n.maxW : R.W * 0.9;
+      if (t.w > maxW) t = build(Math.max(R.S * 0.55, R.S * maxW / t.w * 0.98));
+      n.tb = t; n.nc = nc;
+    },
+    box: n => [0, 0, n.tb.w, n.tb.h],
+    reveal: n => 0.7 + 0.12 * n.tb.B.length,
+    draw(n, pen) {
+      const t = n.tb, st = n.st, hd = t.H ? 1 : 0, N = t.B.length + hd, x = [0]; t.cw.forEach(w => x.push(x[x.length - 1] + w));
+      const rowsShown = U.clamp(st.shown, 0, t.B.length), hShown = (hd + rowsShown) * t.rh;
+      if (st.hl >= 0 && st.hl < t.B.length) pen.part(G.rect(0, (st.hl + hd) * t.rh, t.w, t.rh, 3), { fill: 'accent', fa: 0.2 }, 0.5, 1);
+      if (st.hlCol >= 0 && st.hlCol < n.nc) pen.part(G.rect(x[st.hlCol], 0, t.cw[st.hlCol], hShown, 3), { fill: 'blue', fa: 0.16 }, 0.5, 1);
+      if (hd) pen.line(0, t.rh, t.w, t.rh, { stroke: 'ink', lw: 2 }, 0, 0.35);
+      for (let j = 1; j < n.nc; j++) pen.line(x[j], 0, x[j], hShown, { stroke: 'grey', lw: 1, glow: false }, 0.1, 0.45);
+      const rows = (hd ? [t.H] : []).concat(t.B);
+      rows.forEach((r, i) => {
+        const k = i < hd ? 1 : U.clamp(st.shown - (i - hd), 0, 1); if (k <= 0) return;
+        const a = 0.15 + (i / N) * 0.6, b = Math.min(1, a + 0.4), ctx = pen.ctx, a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * k;
+        r.forEach((c, j) => pen.text(c, x[j] + t.cw[j] / 2, i * t.rh + t.rh / 2, { color: i < hd ? (n.st.color || 'blue') : 'ink' }, a, b));
+        ctx.globalAlpha = a0;
+      });
+    }
+  });
+
+  /* ---------- readout：即時數值 ---------- */
+  A('readout', {
+    subject: 'common', space: 'flow', live: true, how: 'fade',
+    doc: '即時讀數，跟著某個演員的屬性變（例如速度）。text 裡的 {} 會換成數值',
+    props: { text: "例如 'v = {} m/s'", watch: "'演員id.屬性'，例如 'car.vx'", digits: '小數位數（預設 1）' },
+    deps: n => refIds(n.spec.watch),
+    init(n, R) { const s = n.spec, S = R.S * (s.size || 1); n.S = S; n.w = R.text(String(s.text || '{}').replace('{}', '−888.' + '8'.repeat(s.digits == null ? 1 : s.digits)), { size: S }).w; n.h = S * 1.36; },
+    box: n => [0, 0, n.w, n.h],
+    draw(n, pen) {
+      const s = n.spec, m = String(s.watch || '').split('.'), o = n.scene.byId[m[0]], v = o ? +o.st[m[1]] || 0 : 0;
+      pen.text(n.R.text(String(s.text || '{}').replace('{}', U.fmt(v, s.digits == null ? 1 : s.digits).replace('-', '−')), { size: n.S }), 0, 0, { ax: 0, ay: 0, color: n.st.color });
+    }
+  });
+
+  /* ---------- 世界座標的基本形狀 ---------- */
+  const shapeText = (n, R) => { n.tb = n.spec.text != null ? R.text(String(n.spec.text), { size: R.S * 0.9 }) : null; };
+  /* 填色一律是「淡淡一層」：fill 給 true／沒給＝預設不透明度；給數字＝不透明度；給色名＝用那個顏色、預設不透明度。
+     中性色（ink／grey／白／黑）填滿會變成一大塊白底或黑底，所以上限 0.18 */
+  const NEUTRAL = c => { const k = String(c || '').toLowerCase(); return k === 'ink' || k === 'grey' || k === 'gray' || k === 'white' || k === 'black' || k === 'muted' || /^#(fff|ffffff|000|000000)$/.test(k); };
+  const fillOf = (n, def) => { const f = n.spec.fill; if (f === false || f === 0) return null; let a = typeof f === 'number' ? U.clamp(f, 0, 1) : def; const c = typeof f === 'string' ? f : (n.st.color || n.spec.color); if (NEUTRAL(c)) a = Math.min(a, 0.18); return a; };
+  const fillCol = (n, c) => (typeof n.spec.fill === 'string' ? n.spec.fill : c);
+  K.softFill = (color, fa, big) => { let a = fa == null ? 0.3 : U.clamp(+fa, 0, 1); if (NEUTRAL(color) && (fa == null || big)) a = Math.min(a, 0.18); return a; };
+  A('box', {
+    subject: 'common', ownText: true,
+    doc: '方框（世界單位），字會自動縮到框內',
+    props: { at: '[x,y] 中心', w: '寬', h: '高', text: '框內文字', fill: '填色不透明度 0~1（預設 0.15；也可給色名。中性色 ink／grey 最多 0.18，不會變成一大塊白底）', radius: '圓角（世界單位）' },
+    state: n => ({ w: +n.spec.w || 2, h: +n.spec.h || 1 }),
+    init: shapeText,
+    box: n => [-n.st.w / 2, -n.st.h / 2, n.st.w / 2, n.st.h / 2],
+    draw(n, pen) { const w = n.st.w, h = n.st.h, fa = fillOf(n, 0.15), c = n.st.color || 'blue'; pen.part(G.rect(-w / 2, -h / 2, w, h, n.spec.radius != null ? n.spec.radius : pen.px(pen.T.radius * 0.6)), { stroke: c, fill: fa ? fillCol(n, c) : null, fa }, 0, 0.7); textIn(pen, n.tb, 0, 0, w, h, { raw: K.onColor(pen.T, pen.col(c), fa), a: 0.4, b: 1 }); }
+  });
+  A('circle', {
+    subject: 'common',
+    doc: '圓（世界單位），字會自動縮到圓內',
+    props: { at: '[x,y] 圓心', r: '半徑', text: '圓內文字', fill: '填色不透明度（預設 0.15）' },
+    state: n => ({ r: +n.spec.r || 0.5 }),
+    init: shapeText,
+    box: n => [-n.st.r, -n.st.r, n.st.r, n.st.r],
+    draw(n, pen) { const r = n.st.r, fa = fillOf(n, 0.15), c = n.st.color || 'blue'; pen.part(G.circle(0, 0, r), { stroke: c, fill: fa ? fillCol(n, c) : null, fa }, 0, 0.7); textIn(pen, n.tb, 0, 0, r * 1.5, r * 1.5, { raw: K.onColor(pen.T, pen.col(c), fa), a: 0.4, b: 1 }); }
+  });
+  A('dot', {
+    subject: 'common', how: 'pop',
+    doc: '點（大小固定為 px，不隨鏡頭縮放）。標籤用 label，會自動避開其他東西',
+    props: { at: '[x,y]', r: '半徑 px（預設 5）', label: '標籤' },
+    init(n) { const r = +n.spec.r || 5; n.r = r; n.pad = [r, r, r, r]; },
+    box: () => [0, 0, 0, 0],
+    draw(n, pen) { pen.part(G.circle(0, 0, pen.px(n.r)), { fill: n.st.color || 'accent' }); }
+  });
+  const lineDef = {
+    subject: 'common',
+    props: { from: "[x,y] 或 '演員id' 或 '演員id.錨點'", to: '同上', dash: 'true 畫虛線', label: '標籤' },
+    deps: n => refIds(n.spec.from, n.spec.to), labelSlots: ['N', 'S', 'E', 'W', 'NE', 'NW', 'SE', 'SW'], soft: true,
+    box(n) { const e = ends(n); return [Math.min(e[0], e[2]), -Math.max(e[1], e[3]), Math.max(e[0], e[2]), -Math.min(e[1], e[3])]; },
+    obstacles(n) { const e = ends(n); return K.segItems(e[0], e[1], e[2], e[3], 8); },
+    reveal: () => 0.6,
+    draw(n, pen) {
+      const e = ends(n), st = { stroke: n.st.color || (n.def.arrow ? 'accent' : 'ink'), lw: n.spec.lw, dash: n.spec.dash ? [6, 6] : null };
+      if (n.def.arrow) { pen.arrow(e[0], -e[1], e[2], -e[3], st); if (n.spec.both) pen.arrow(e[2], -e[3], e[0], -e[1], st); } else pen.line(e[0], -e[1], e[2], -e[3], st);
+    }
+  };
+  A('line', Object.assign({ doc: '線段。端點可以是座標或演員（會跟著演員動）' }, lineDef));
+  A('arrow', Object.assign({ doc: '箭頭。端點寫演員 id 時自動停在外框邊緣', arrow: true }, lineDef, { props: Object.assign({ both: 'true 雙向箭頭' }, lineDef.props) }));
+  A('polygon', {
+    subject: 'common', soft: true,
+    doc: '多邊形（世界座標的點）',
+    props: { points: '[[x,y],…]', fill: '填色不透明度（預設 0.2）' },
+    init(n) { n.sh = G.poly((n.spec.points || []).map(p => [p[0], -p[1] * n.scene.ys]), true); },
+    box: n => n.sh.box,
+    draw(n, pen) { const fa = fillOf(n, 0.2), c = n.st.color || 'blue'; pen.part(n.sh, { stroke: c, fill: fa ? fillCol(n, c) : null, fa }); }
+  });
+  A('brace', {
+    subject: 'common', soft: true, labelSlots: ['S', 'N', 'E', 'W'],
+    doc: '大括號，標出一段長度。label 自動放在括號外側',
+    props: { from: '[x,y]', to: '[x,y]', label: '標籤', flip: 'true 換到另一側' },
+    deps: n => refIds(n.spec.from, n.spec.to),
+    geo(n, u) {
+      const sc = n.scene, a = sc.point(n.spec.from || [0, 0]), b = sc.point(n.spec.to || [1, 0]), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1e-6;
+      const nx = dy / L * (n.spec.flip ? -1 : 1), ny = -dx / L * (n.spec.flip ? -1 : 1), d = 12 / u, q = Math.min(d, L / 4), pts = [];
+      const P = (t, off) => [a[0] + dx * t + nx * off, -(a[1] + dy * t + ny * off)];
+      const N = 8; for (let i = 0; i <= N; i++) { const t = i / N; pts.push(P(q / L * (1 - Math.cos(t * Math.PI / 2)), d * Math.sin(t * Math.PI / 2) * 0.5)); }
+      pts.push(P(0.5 - q / L, d * 0.5)); for (let i = 1; i <= N; i++) { const t = i / N; pts.push(P(0.5 - q / L * (1 - Math.sin(t * Math.PI / 2)), d * (0.5 + 0.5 * (1 - Math.cos(t * Math.PI / 2))))); }
+      for (let i = N - 1; i >= 0; i--) { const t = i / N; pts.push(P(0.5 + q / L * (1 - Math.sin(t * Math.PI / 2)), d * (0.5 + 0.5 * (1 - Math.cos(t * Math.PI / 2))))); }
+      pts.push(P(1 - q / L, d * 0.5)); for (let i = N; i >= 0; i--) { const t = i / N; pts.push(P(1 - q / L * (1 - Math.cos(t * Math.PI / 2)), d * Math.sin(t * Math.PI / 2) * 0.5)); }
+      return G.poly(pts);
+    },
+    init(n) { n.pad = [14, 14, 14, 14]; },
+    box(n) { const sc = n.scene, a = sc.point(n.spec.from || [0, 0]), b = sc.point(n.spec.to || [1, 0]); return [Math.min(a[0], b[0]), -Math.max(a[1], b[1]), Math.max(a[0], b[0]), -Math.min(a[1], b[1])]; },
+    draw(n, pen) { pen.part(n.def.geo(n, pen.u), { stroke: n.st.color || 'grey', lw: 1.8 }); }
+  });
+  /* sprite：操作者自己用 SVG path 畫新東西（創意自由），筆觸、配色、書寫效果仍由引擎負責 */
+  A('sprite', {
+    subject: 'common',
+    doc: '自訂圖形：用 SVG path 字串畫（y 向下，單位隨意），引擎會縮放成 w 寬、底部中央對齊 at，並套用描邊→填色',
+    props: { at: '[x,y] 底部中央', w: '寬（世界單位）', parts: "[{d:'M…', stroke:'色名', fill:'色名', fa:0.3}]（fa 是填色不透明度，沒給＝0.3 淡色；大面積的 ink／grey 最多 0.18。不要用填色當背景，畫布本身就是背景）", label: '標籤' },
+    init(n) {
+      const parts = (n.spec.parts || []).filter(p => p && p.d).map(p => ({ sh: G.d(String(p.d)), p }));
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; parts.forEach(q => { const b = q.sh.box; x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); });
+      if (!parts.length) { x0 = y0 = 0; x1 = y1 = 1; }
+      const k = (+n.spec.w || 1.5) / Math.max(1e-6, x1 - x0), M = new DOMMatrix([k, 0, 0, k, -(x0 + x1) / 2 * k, -y1 * k]);
+      const area = Math.max(1e-9, (x1 - x0) * (y1 - y0));
+      n.parts = parts.map(q => { const p2 = new Path2D(); p2.addPath(q.sh.p2d, M); const b = q.sh.box; return { sh: { p2d: p2, len: q.sh.len * k }, p: q.p, big: (b[2] - b[0]) * (b[3] - b[1]) / area > 0.25 }; });
+      n.bx = [-(x1 - x0) * k / 2, -(y1 - y0) * k, (x1 - x0) * k / 2, 0];
+    },
+    box: n => n.bx,
+    reveal: n => 0.7 + 0.15 * n.parts.length,
+    draw(n, pen) { const N = n.parts.length; n.parts.forEach((q, i) => { const a = N > 1 ? i / N * 0.6 : 0; pen.part(q.sh, { stroke: q.p.stroke === undefined && !q.p.fill ? (n.st.color || 'ink') : q.p.stroke, fill: q.p.fill, fa: q.p.fill ? K.softFill(q.p.fill, q.p.fa, q.big) : q.p.fa, lw: q.p.lw }, a, Math.min(1, a + 0.6)); }); }
+  });
+})(Kinema);
+
+/* Kinema — calculus：微積分模組
+   axes（座標軸，定義整個場景的座標）、plot（函數圖形）、point（曲線上的點）、tangent（切線）、
+   secant（割線，h→0 變切線）、area（曲線下面積）、riemann（黎曼和）
+   座標一律用「資料座標」：at:[1,2] 就是圖上的 (1,2)。y 範圍很大或很小時引擎自動調整縱向比例。 */
+(function (K) {
+  'use strict';
+  const U = K.util, G = K.geom, A = K.defActor, V = K.defVerb;
+  const nice = span => { const raw = span / 6, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; };
+  const tickFmt = (v, step) => { const d = step >= 1 ? 0 : Math.min(3, Math.ceil(-Math.log10(step))); return U.fmt(v, d).replace('-', '−'); };
+  const axesOf = n => n.scene.byId[n.spec.axes] || n.scene.nodes.find(m => m.type === 'axes');
+  const plotOf = n => n.scene.byId[n.spec.on] || n.scene.nodes.find(m => m.type === 'plot');
+  const fOf = n => { const p = plotOf(n); return p && p.f ? p.f : (x => 0); };
+  const dfdx = (f, x) => { const h = 1e-4; return (f(x + h) - f(x - h)) / (2 * h); };
+  const rangeOf = n => { const ax = axesOf(n); return ax ? { x: ax.rx, y: ax.ry } : { x: [-5, 5], y: [-3, 3] }; };
+
+  A('axes', {
+    subject: 'calculus', z: -2, soft: true,
+    doc: '座標軸。一個場景放一個，之後所有演員的座標就是圖上的座標',
+    props: { x: '[最小, 最大]', y: '[最小, 最大]', xlabel: 'x 軸名稱（預設 x）', ylabel: 'y 軸名稱（預設 y）', grid: 'true 畫淡格線', step: '[x 刻度間距, y 刻度間距]（選用）' },
+    init(n, R) {
+      const s = n.spec, rx = n.rx = (s.x || [-5, 5]).map(Number), ry = n.ry = (s.y || [-3, 3]).map(Number), ys = n.scene.ys, S = R.S * 0.68;
+      const sx = s.step ? +s.step[0] : nice(rx[1] - rx[0]), sy = s.step ? +s.step[1] : nice(ry[1] - ry[0]);
+      n.ax0 = U.clamp(0, rx[0], rx[1]); n.ay0 = U.clamp(0, ry[0], ry[1]);
+      const mk = (lo, hi, st) => { const out = []; for (let v = Math.ceil(lo / st - 1e-9) * st; v <= hi + st * 1e-6; v += st) out.push(Math.abs(v) < st * 1e-6 ? 0 : v); return out; };
+      n.tx = mk(rx[0], rx[1], sx).filter(v => v !== n.ax0 || n.ax0 === rx[0]).map(v => ({ v, tb: R.text(tickFmt(v, sx), { size: S }) }));
+      n.ty = mk(ry[0], ry[1], sy).filter(v => v !== n.ay0 || n.ay0 === ry[0]).map(v => ({ v, tb: R.text(tickFmt(v, sy), { size: S }) }));
+      n.lx = R.text(s.xlabel == null ? '$x$' : String(s.xlabel), { size: R.S * 0.82 }); n.ly = R.text(s.ylabel == null ? '$y$' : String(s.ylabel), { size: R.S * 0.82 });
+      const wy = Math.max(0, ...n.ty.map(t => t.tb.w));
+      n.pad = [n.ax0 === rx[0] ? wy + 10 : 4, n.ly.h + 10, n.lx.w + 16, n.ay0 === ry[0] ? S * 1.36 + 8 : 4];
+    },
+    box: n => [n.rx[0], -n.ry[1] * n.scene.ys, n.rx[1], -n.ry[0] * n.scene.ys],
+    reveal: () => 1.1,
+    obstacles(n) {
+      const ys = n.scene.ys, rx = n.rx, ry = n.ry, S = n.R.S;
+      return K.segItems(rx[0], n.ay0 * ys, rx[1], n.ay0 * ys, 16, 4).map(o => (o.b = S * 1.3, o)).concat(K.segItems(n.ax0, ry[0] * ys, n.ax0, ry[1] * ys, 12, 4).map(o => (o.l = -S * 1.6, o)));
+    },
+    draw(n, pen) {
+      const rx = n.rx, ry = n.ry, ys = n.scene.ys, Y = v => -v * ys, c = n.st.color || 'grey', px = pen.px.bind(pen);
+      if (n.spec.grid) { n.tx.forEach(t => pen.line(t.v, Y(ry[0]), t.v, Y(ry[1]), { stroke: 'grey', lw: 0.6, glow: false }, 0.3, 0.9)); n.ty.forEach(t => pen.line(rx[0], Y(t.v), rx[1], Y(t.v), { stroke: 'grey', lw: 0.6, glow: false }, 0.3, 0.9)); pen.ctx.globalAlpha *= 1; }
+      pen.arrow(rx[0], Y(n.ay0), rx[1] + px(10), Y(n.ay0), { stroke: c, lw: 1.8, head: 9, glow: false }, 0, 0.6);
+      pen.arrow(n.ax0, Y(ry[0]), n.ax0, Y(ry[1]) - px(10), { stroke: c, lw: 1.8, head: 9, glow: false }, 0.1, 0.7);
+      n.tx.forEach(t => { pen.line(t.v, Y(n.ay0) - px(3), t.v, Y(n.ay0) + px(3), { stroke: c, lw: 1.2, glow: false }, 0.4, 0.8); pen.text(t.tb, t.v, Y(n.ay0) + px(6), { ax: 0.5, ay: 0, color: 'grey' }, 0.5, 1); });
+      n.ty.forEach(t => { pen.line(n.ax0 - px(3), Y(t.v), n.ax0 + px(3), Y(t.v), { stroke: c, lw: 1.2, glow: false }, 0.4, 0.8); pen.text(t.tb, n.ax0 - px(7), Y(t.v), { ax: 1, ay: 0.5, color: 'grey' }, 0.5, 1); });
+      pen.text(n.lx, rx[1] + px(14), Y(n.ay0), { ax: 0, ay: 0.5, color: 'grey' }, 0.6, 1);
+      pen.text(n.ly, n.ax0, Y(ry[1]) - px(12), { ax: 0.5, ay: 1, color: 'grey' }, 0.6, 1);
+    }
+  });
+
+  /* 把函數取樣成線段（超出 y 範圍的地方切斷）。init 和 morph（函數變形）共用 */
+  function plotBuild(n, R, f) {
+      const s = n.spec, r = rangeOf(n), ys = n.scene.ys, d = s.domain || r.x, N = R.Q.name === 'low' || R.Q.name === 'static' ? 110 : 240;
+      const lo = r.y[0], hi = r.y[1], segs = []; let cur = [], prev = null;
+      for (let i = 0; i <= N; i++) {
+        const x = d[0] + (d[1] - d[0]) * i / N, y = f(x), ok = isFinite(y) && y >= lo && y <= hi;
+        if (prev && isFinite(y) && isFinite(prev[1]) && ok !== prev[2] && Math.abs(y - prev[1]) < (hi - lo) * 3) { /* 進出邊界：補一個剛好在邊界上的點 */
+          const b = (ok ? prev[1] : y) > hi ? hi : lo, t = (b - prev[1]) / (y - prev[1]), xb = prev[0] + (x - prev[0]) * t;
+          if (isFinite(xb)) cur.push([xb, -b * ys]);
+        }
+        if (ok) cur.push([x, -y * ys]); else if (cur.length) { if (cur.length > 1) segs.push(cur); cur = []; }
+        prev = [x, y, ok];
+      }
+      if (cur.length > 1) segs.push(cur);
+      n.segs = segs.map(p => G.poly(p)); n.len = n.segs.reduce((a, b) => a + b.len, 0) || 1;
+      const all = [].concat(...segs); n.pts = all; n.obsStep = Math.max(1, Math.round(all.length / 30)); n.last = all.length ? all[all.length - 1] : [0, 0];
+      n.bx = all.length ? [Math.min(...all.map(p => p[0])), Math.min(...all.map(p => p[1])), Math.max(...all.map(p => p[0])), Math.max(...all.map(p => p[1]))] : [0, 0, 0, 0];
+  }
+  A('plot', {
+    subject: 'calculus', z: -1, soft: true, labelSlots: ['E', 'NE', 'SE', 'N', 'S', 'NW', 'W', 'SW'],
+    doc: '函數圖形（畫在 axes 上，超出 y 範圍的部分自動裁掉）。morph 動作可以讓它平滑變形成另一個函數',
+    state: () => ({ ver: 0, mix: 1 }), discrete: ['ver'],
+    derive(n) {
+      if (!n.fns || n.fns.length < 2) return; const v = Math.round(n.st.ver), m = U.clamp(n.st.mix, 0, 1), key = v + '|' + m.toFixed(3); if (n.builtKey === key) return; n.builtKey = key;
+      const A0 = n.fns[Math.max(0, v - 1)], B0 = n.fns[v] || A0; n.f = m >= 1 ? B0 : x => { const a = A0(x), b = B0(x); return a + (b - a) * m; };
+      plotBuild(n, n.R, n.f);
+    },
+    props: { fn: "x 的函數，例如 'x^2'、'sin(x)'、'exp(-x)*cos(3x)'、'1/x'", domain: '[從, 到]（預設整個 x 範圍）', label: '標籤（自動放在曲線尾端不擋線的地方）' },
+    init(n, R) {
+      const s = n.spec;
+      try { n.f = K.parseFn(s.fn || 'x'); } catch (e) { n.scene.warn(e.message); n.f = x => 0; }
+      n.fns = n.fns || [n.f]; n.fns[0] = n.f; n.builtKey = null;
+      plotBuild(n, R, n.f);
+      const plots = n.scene.nodes.filter(m => m.type === 'plot'); n.auto = K.palette[plots.indexOf(n) % K.palette.length];
+    },
+    box: n => n.bx,
+    obstacles(n) { const out = [], ys = 1; n.pts.forEach((p, i) => { if (i % n.obsStep === 0) out.push({ x0: p[0], x1: p[0], y0: -p[1], y1: -p[1], l: -6, t: -6, r: 6, b: 6 }); }); return out; }, selfObs: true,
+    labelHost: n => ({ x0: n.last[0], x1: n.last[0], y0: -n.last[1], y1: -n.last[1], l: -2, r: 2, t: -2, b: 2 }),
+    reveal: () => 1.4,
+    draw(n, pen) { let a = 0; n.segs.forEach(sg => { const b = a + sg.len / n.len; pen.part(sg, { stroke: n.st.color || n.auto, lw: pen.T.lw + 0.4 }, a, b); a = b; }); }
+  });
+
+  V('morph', { subject: 'calculus', doc: '讓函數圖形平滑變形成另一個函數（例如 sin(x) 變成 sin(2x)、泰勒多項式一項一項逼近）', args: { morph: 'plot id', fn: '新的函數', dur: '秒' },
+    compile(a, C) { const n = C.node(a.morph); if (!n || n.type !== 'plot') return; let f; try { f = K.parseFn(a.fn); } catch (e) { C.warn(e.message); return; } n.fns = n.fns || [n.f]; n.fns.push(f); const dur = a.dur == null ? 1.6 : +a.dur; C.set(n, 'ver', n.fns.length - 1); C.tween(n, 'mix', 1, dur, { from: 0, ease: a.ease || 'inout' }); } });
+  A('point', {
+    subject: 'calculus', how: 'pop', z: 2,
+    doc: '曲線上的點。{set:id, a:新的x} 會沿著曲線滑過去',
+    props: { on: '哪一條 plot（預設第一條）', a: 'x 座標', guides: 'true 畫到兩軸的虛線', label: '標籤' },
+    deps: n => { const p = plotOf(n); return p ? [p.id] : []; },
+    state: n => ({ a: +n.spec.a || 0 }),
+    init(n) { n.pad = [6, 6, 6, 6]; },
+    derive(n) { n.st.fy = fOf(n)(n.st.a); },
+    box(n) { const y = -fOf(n)(n.st.a) * n.scene.ys; return [n.st.a, y, n.st.a, y]; },
+    obstacles(n) { if (!n.spec.guides) return []; const ax = axesOf(n), ys = n.scene.ys, a = n.st.a, y = fOf(n)(a) * ys; return ax ? K.segItems(a, y, a, ax.ay0 * ys, 5, 4).concat(K.segItems(a, y, ax.ax0, y, 5, 4)) : []; }, selfObs: true,
+    draw(n, pen) {
+      const a = n.st.a, y = -fOf(n)(a) * n.scene.ys, ax = axesOf(n);
+      if (n.spec.guides && ax) { const st = { stroke: 'grey', lw: 1.2, dash: [5, 5] }; pen.line(a, y, a, -ax.ay0 * n.scene.ys, st); pen.line(a, y, ax.ax0, y, st); }
+      pen.part(G.circle(a, y, pen.px(5.5)), { fill: n.st.color || 'accent' });
+    }
+  });
+
+  function clipLine(x1, y1, x2, y2, b) { /* Liang–Barsky */
+    let t0 = 0, t1 = 1; const dx = x2 - x1, dy = y2 - y1, P = [-dx, dx, -dy, dy], Q = [x1 - b[0], b[2] - x1, y1 - b[1], b[3] - y1];
+    for (let i = 0; i < 4; i++) { if (Math.abs(P[i]) < 1e-12) { if (Q[i] < 0) return null; } else { const r = Q[i] / P[i]; if (P[i] < 0) { if (r > t1) return null; if (r > t0) t0 = r; } else { if (r < t0) return null; if (r < t1) t1 = r; } } }
+    return [x1 + t0 * dx, y1 + t0 * dy, x1 + t1 * dx, y1 + t1 * dy];
+  }
+  function lineThrough(n, x, y, m) {
+    const ys = n.scene.ys, r = rangeOf(n), L = (n.spec.len != null ? +n.spec.len : (r.x[1] - r.x[0]) * 0.5) / 2, k = Math.hypot(1, m * ys), dx = L / k, dy = m * ys * L / k;
+    return clipLine(x - dx, -(y * ys) + dy, x + dx, -(y * ys) - dy, [r.x[0], -r.y[1] * ys, r.x[1], -r.y[0] * ys]);
+  }
+  A('tangent', {
+    subject: 'calculus', z: 1, soft: true,
+    doc: '切線，跟著 a 滑動。斜率存在屬性 m，可用 readout 顯示（watch:"id.m"）',
+    props: { on: '哪一條 plot', a: '切點的 x', len: '線長（x 方向的單位）', label: '標籤' },
+    deps: n => { const p = plotOf(n); return p ? [p.id] : []; },
+    state: n => ({ a: +n.spec.a || 0, m: 0 }),
+    init(n) { n.pad = [6, 6, 6, 6]; },
+    derive(n) { n.st.m = dfdx(fOf(n), n.st.a); },
+    geo(n) { const f = fOf(n), a = n.st.a; return lineThrough(n, a, f(a), dfdx(f, a)) || [a, 0, a, 0]; },
+    obstacles(n) { const g = n.def.geo(n); return K.segItems(g[0], -g[1], g[2], -g[3], 8); },
+    box(n) { const g = n.def.geo(n); return [Math.min(g[0], g[2]), Math.min(g[1], g[3]), Math.max(g[0], g[2]), Math.max(g[1], g[3])]; },
+    draw(n, pen) { const g = n.def.geo(n), a = n.st.a; pen.line(g[0], g[1], g[2], g[3], { stroke: n.st.color || 'accent' }, 0, 0.8); pen.part(G.circle(a, -fOf(n)(a) * n.scene.ys, pen.px(5)), { fill: n.st.color || 'accent' }, 0.6, 1); }
+  });
+  A('secant', {
+    subject: 'calculus', z: 1, soft: true,
+    doc: '割線：通過 x=a 與 x=a+h 兩點。{set:id, h:0.01} 就會看到割線變成切線。斜率在屬性 m',
+    props: { on: '哪一條 plot', a: '第一點的 x', h: '兩點的 x 距離', len: '線長' },
+    deps: n => { const p = plotOf(n); return p ? [p.id] : []; },
+    state: n => ({ a: +n.spec.a || 0, h: n.spec.h == null ? 1 : +n.spec.h, m: 0 }),
+    init(n) { n.pad = [6, 6, 6, 6]; },
+    slope(n) { const f = fOf(n), a = n.st.a, h = n.st.h; return Math.abs(h) < 1e-4 ? dfdx(f, a) : (f(a + h) - f(a)) / h; },
+    derive(n) { n.st.m = n.def.slope(n); },
+    geo(n) { /* 線一定延伸超過兩個點；h→0 時長度平滑收斂成切線的長度 */
+      const f = fOf(n), a = n.st.a, h = n.st.h, m = n.def.slope(n), ys = n.scene.ys, r = rangeOf(n), ext = (n.spec.len != null ? +n.spec.len : (r.x[1] - r.x[0]) * 0.5) / 2 / Math.hypot(1, m * ys);
+      const x1 = Math.min(a, a + h) - ext, x2 = Math.max(a, a + h) + ext, y = x => -(f(a) + m * (x - a)) * ys;
+      return clipLine(x1, y(x1), x2, y(x2), [r.x[0], -r.y[1] * ys, r.x[1], -r.y[0] * ys]) || [a, 0, a, 0];
+    },
+    obstacles(n) { const g = n.def.geo(n); return K.segItems(g[0], -g[1], g[2], -g[3], 8); },
+    box(n) { const g = n.def.geo(n); return [Math.min(g[0], g[2]), Math.min(g[1], g[3]), Math.max(g[0], g[2]), Math.max(g[1], g[3])]; },
+    draw(n, pen) {
+      const g = n.def.geo(n), f = fOf(n), a = n.st.a, h = n.st.h, ys = n.scene.ys, c = n.st.color || 'green';
+      pen.line(g[0], g[1], g[2], g[3], { stroke: c }, 0, 0.8);
+      pen.part(G.circle(a, -f(a) * ys, pen.px(5)), { fill: c }, 0.6, 1); pen.part(G.circle(a + h, -f(a + h) * ys, pen.px(5)), { fill: c }, 0.7, 1);
+    }
+  });
+  const simpson = (f, a, b) => { const N = 64, h = (b - a) / N; let s = f(a) + f(b); for (let i = 1; i < N; i++) s += f(a + i * h) * (i % 2 ? 4 : 2); return s * h / 3; };
+  A('area', {
+    subject: 'calculus', z: -1.5, soft: true, how: 'fade',
+    doc: '曲線下面積（著色）。{set:id, to:3} 會讓面積掃過去。面積值在屬性 val',
+    props: { on: '哪一條 plot', from: '起點 x', to: '終點 x' },
+    deps: n => { const p = plotOf(n); return p ? [p.id] : []; },
+    state: n => ({ from: +n.spec.from || 0, to: n.spec.to == null ? 1 : +n.spec.to, val: 0 }),
+    derive(n) { n.st.val = simpson(fOf(n), n.st.from, n.st.to); },
+    box(n) { const f = fOf(n), ys = n.scene.ys, a = n.st.from, b = n.st.to; let lo = 0, hi = 0; for (let i = 0; i <= 12; i++) { const y = f(a + (b - a) * i / 12); if (isFinite(y)) { lo = Math.min(lo, y); hi = Math.max(hi, y); } } const r = rangeOf(n); return [Math.min(a, b), -Math.min(hi, r.y[1]) * ys, Math.max(a, b), -Math.max(lo, r.y[0]) * ys]; },
+    draw(n, pen) {
+      const f = fOf(n), ys = n.scene.ys, a = n.st.from, b = n.st.to, r = rangeOf(n), N = 60, pts = [[a, 0]];
+      if (Math.abs(b - a) < 1e-6) return;
+      for (let i = 0; i <= N; i++) { const x = a + (b - a) * i / N; pts.push([x, -U.clamp(f(x), r.y[0], r.y[1]) * ys]); }
+      pts.push([b, 0]); pen.part(G.poly(pts, true), { fill: n.st.color || 'blue', fa: 0.28 });
+    }
+  });
+  A('riemann', {
+    subject: 'calculus', z: -1.5, soft: true,
+    doc: '黎曼和的長方形。{set:id, n:32} 長方形會越切越細。總和在屬性 sum',
+    props: { on: '哪一條 plot', from: '起點 x', to: '終點 x', n: '幾個長方形', kind: "'left'｜'right'｜'mid'" },
+    deps: n => { const p = plotOf(n); return p ? [p.id] : []; },
+    state: n => ({ n: +n.spec.n || 4, sum: 0 }),
+    rects(n) { const f = fOf(n), s = n.spec, a = +s.from || 0, b = s.to == null ? 1 : +s.to, N = Math.max(1, Math.round(n.st.n)), w = (b - a) / N, k = s.kind === 'right' ? 1 : s.kind === 'mid' ? 0.5 : 0, out = []; for (let i = 0; i < N; i++) out.push([a + i * w, w, f(a + (i + k) * w)]); return out; },
+    derive(n) { n.st.sum = n.def.rects(n).reduce((s, r) => s + r[1] * r[2], 0); },
+    box(n) { const s = n.spec, a = +s.from || 0, b = s.to == null ? 1 : +s.to, ys = n.scene.ys, f = fOf(n); let lo = 0, hi = 0; for (let i = 0; i <= 16; i++) { const y = f(a + (b - a) * i / 16); if (isFinite(y)) { lo = Math.min(lo, y); hi = Math.max(hi, y); } } return [a, -hi * ys, b, -lo * ys]; },
+    reveal: () => 1.2,
+    draw(n, pen) {
+      const rs = n.def.rects(n), ys = n.scene.ys, c = n.st.color || 'teal', N = rs.length, thin = N > 40;
+      rs.forEach((r, i) => { const a = N > 1 ? i / N * 0.7 : 0, y = -r[2] * ys; pen.part(G.rect(r[0], Math.min(0, y), r[1], Math.abs(y), 0), { stroke: thin ? null : c, fill: c, fa: 0.25, lw: 1.3, glow: false }, a, Math.min(1, a + 0.3)); });
+    }
+  });
+})(Kinema);
+
+/* Kinema — physics：物理模組
+   演員（長相由引擎決定）：ground wall incline train cart car block ball spring pendulum vector
+   動作（物理由引擎計算）：drive accelerate launch collide oscillate swing slide spin（skater 角動量守恆）
+   單位：世界座標 1 = 1 公尺；y 向上；地面預設在 y=0，車輛／方塊的 at 是「底部中央」。 */
+(function (K) {
+  'use strict';
+  const U = K.util, G = K.geom, A = K.defActor, V = K.defVerb, RAD = Math.PI / 180;
+
+  /* ---------- 共用畫法 ---------- */
+  function wheel(pen, cx, cy, r, ang, c, a, b) {
+    pen.part(G.circle(cx, cy, r), { stroke: c, fill: 'ink', fa: 0.08 }, a, b);
+    const sp = new Path2D(); for (let i = 0; i < 3; i++) { const t = ang + i * Math.PI / 3; sp.moveTo(cx - Math.cos(t) * r * 0.72, cy - Math.sin(t) * r * 0.72); sp.lineTo(cx + Math.cos(t) * r * 0.72, cy + Math.sin(t) * r * 0.72); }
+    pen.part({ p2d: sp, len: r * 4.4 }, { stroke: c, lw: 1.3, glow: false }, a, b);
+    pen.part(G.circle(cx, cy, r * 0.2), { fill: c }, a, b);
+  }
+  /* 地上的影子與速度線：便宜但很有「真的在動」的感覺（畫質 low 時關掉） */
+  function grounded(n, pen, halfW) {
+    if (!pen.Q.fx || n.st.p < 1) return;
+    const ctx = pen.ctx, a0 = ctx.globalAlpha;
+    if (n.spec.shadow !== false && Math.abs(n.st.rot) < 1) { ctx.globalAlpha = a0 * 0.16; ctx.fillStyle = pen.col('grey'); ctx.beginPath(); ctx.ellipse(0, 0.03, halfW * 1.02, 0.07, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = a0; }
+    const mv = n.st.mv || 0, v = n.st.vx || 0;
+    if (mv > 0.01 && Math.abs(v) > 0.3) {
+      const dir = v > 0 ? -1 : 1, len = U.clamp(Math.abs(v) * 0.12, 0.15, 0.9), b = n.box(), h = b[3] - b[1];
+      ctx.globalAlpha = a0 * 0.5 * mv; ctx.strokeStyle = pen.col('grey'); ctx.lineWidth = pen.px(1.6); ctx.lineCap = 'round'; ctx.beginPath();
+      [0.3, 0.55, 0.8].forEach((f, i) => { const y = b[1] + h * f, x = dir * (halfW + 0.12 + i % 2 * 0.1); ctx.moveTo(x, y); ctx.lineTo(x + dir * len * (1 - i * 0.2), y); });
+      ctx.stroke(); ctx.globalAlpha = a0;
+    }
+  }
+  const moving = () => ({ vx: 0, vy: 0, mv: 0 });
+  /* 放在斜面上：spec.on = 斜面 id，spec.s = 從斜面底端沿斜面的距離 */
+  function onIncline(n, st) {
+    const inc = (n.scene.spec.actors || []).find(a => a && a.id === n.spec.on && a.type === 'incline'); if (!inc) return st;
+    const p = inclinePos(inc, +n.spec.s || 0); st.x = p[0]; st.y = p[1]; st.rot = p[2]; return st;
+  }
+  function inclinePos(inc, s) {
+    const at = inc.at || [0, 0], ang = (inc.angle == null ? 30 : +inc.angle), w = +inc.w || 4, left = inc.rise === 'left';
+    /* rise:'right'（預設）＝右邊高；底端在低的那一側 */
+    const x0 = left ? at[0] + w / 2 : at[0] - w / 2, dir = left ? -1 : 1;
+    return [x0 + dir * Math.cos(ang * RAD) * s, at[1] + Math.sin(ang * RAD) * s, dir * ang];
+  }
+  K.inclinePos = inclinePos;
+  const massText = (n, R) => { const t = n.spec.text != null ? n.spec.text : n.spec.mass != null ? n.spec.mass + ' kg' : null; n.tb = t != null ? R.text(String(t), { size: R.S * 0.82 }) : null; };
+
+  /* ---------- 場地 ---------- */
+  A('ground', {
+    subject: 'physics', z: -3, soft: true, how: 'write', live: true,
+    doc: '地面（一條線加斜紋）。沒寫範圍時自動涵蓋所有演員會到的地方',
+    props: { y: '高度（預設 0）', from: '左端 x', to: '右端 x' },
+    state: n => ({ y: +n.spec.y || 0 }),
+    init(n) {
+      const s = n.spec; let lo = 1e9, hi = -1e9;
+      /* 沒寫範圍：涵蓋所有演員在整段時間軸上會到的 x，再多留 0.8 公尺 */
+      n.scene.nodes.forEach(m => {
+        if (m === n || !m.R || m.space !== 'world' || m.unit !== 'world' || m.def.internal || m.deps.length) return;
+        const b = m.box(), xs = [m.base.x]; (m.tracks.x || []).forEach(tr => { if (tr.fn) [0, 0.25, 0.5, 0.75, 1].forEach(u => xs.push(tr.fn(u, u * (tr.t1 - tr.t0)))); else if (tr.set === undefined) xs.push(tr.a, tr.b); });
+        xs.forEach(x => { if (isFinite(x)) { lo = Math.min(lo, x + b[0]); hi = Math.max(hi, x + b[2]); } });
+      });
+      if (lo > hi) { lo = -4; hi = 4; }
+      n.x0 = s.from != null ? +s.from : lo - 0.8; n.x1 = s.to != null ? +s.to : hi + 0.8; n.pad = [0, 0, 0, 10];
+    },
+    box: n => [n.x0, 0, n.x1, 0],
+    obstacles(n) { const y = n.st.y * n.scene.ys; return K.segItems(n.x0, y, n.x1, y, 40, 4).map(o => (o.b = 12, o)); },
+    draw(n, pen) {
+      const c = n.st.color || 'grey'; pen.line(n.x0, 0, n.x1, 0, { stroke: c, lw: 2.2 }, 0, 0.7);
+      const h = new Path2D(), d = pen.px(9), step = pen.px(14); let len = 0; for (let x = n.x0 + step * 0.5; x < n.x1; x += step) { h.moveTo(x, 0); h.lineTo(x - d * 0.7, d); len += d; }
+      pen.part({ p2d: h, len }, { stroke: c, lw: 1, glow: false }, 0.4, 1);
+    }
+  });
+  A('wall', {
+    subject: 'physics', z: -3, soft: true,
+    doc: '牆（垂直線加斜紋），彈簧可以接在上面',
+    props: { at: '[x, 底部 y]', h: '高度（預設 2）', face: "'right'（斜紋在左，預設）｜'left'" },
+    init(n) { n.h = +n.spec.h || 2; n.pad = n.spec.face === 'left' ? [0, 0, 10, 0] : [10, 0, 0, 0]; },
+    box: n => [0, -n.h, 0, 0],
+    draw(n, pen) {
+      const c = n.st.color || 'grey', s = n.spec.face === 'left' ? 1 : -1; pen.line(0, 0, 0, -n.h, { stroke: c, lw: 2.2 }, 0, 0.7);
+      const h = new Path2D(), d = pen.px(9), step = pen.px(14); let len = 0; for (let y = -step * 0.5; y > -n.h; y -= step) { h.moveTo(0, y); h.lineTo(s * d, y + d * 0.7); len += d; }
+      pen.part({ p2d: h, len }, { stroke: c, lw: 1, glow: false }, 0.4, 1);
+    }
+  });
+  A('incline', {
+    subject: 'physics', z: -2, soft: true,
+    doc: '斜面。其他演員寫 on:"斜面id", s:距離 就會貼在斜面上；用 slide 動作沿斜面滑',
+    props: { at: '[底邊中央 x, 底邊 y]', w: '底邊長（預設 4）', angle: '傾斜角（度，預設 30）', rise: "'right'（右邊高，預設）｜'left'" },
+    init(n, R) { const s = n.spec; n.w = +s.w || 4; n.ang = s.angle == null ? 30 : +s.angle; n.h = n.w * Math.tan(n.ang * RAD); n.left = s.rise === 'left'; n.tb = R.text(n.ang + '°', { size: R.S * 0.74 }); },
+    box: n => [-n.w / 2, -n.h, n.w / 2, 0],
+    obstacles(n) { const x = n.st.x, y = n.st.y * n.scene.ys, lo = n.left ? x + n.w / 2 : x - n.w / 2, hi = n.left ? x - n.w / 2 : x + n.w / 2; return K.segItems(lo, y, hi, y + n.h, 12).concat(K.segItems(hi, y, hi, y + n.h, 6), K.segItems(lo, y, hi, y, 10)); },
+    draw(n, pen) {
+      const w = n.w, h = n.h, c = n.st.color || 'ink', L = n.left, lo = L ? w / 2 : -w / 2, hi = L ? -w / 2 : w / 2;
+      pen.part(G.poly([[lo, 0], [hi, 0], [hi, -h]], true), { stroke: c, fill: c, fa: 0.07 }, 0, 0.8);
+      const r = Math.min(w * 0.22, 0.8), a0 = L ? Math.PI : 0, a1 = L ? Math.PI + n.ang * RAD : -n.ang * RAD;
+      pen.part(G.arc(lo, 0, r, a0, a1), { stroke: 'grey', lw: 1.3, glow: false }, 0.6, 1);
+      const am = (a0 + a1) / 2; pen.text(n.tb, lo + Math.cos(am) * (r + pen.px(16)), Math.sin(am) * (r + pen.px(16)) - pen.px(2), { color: 'grey' }, 0.6, 1);
+    }
+  });
+
+  /* ---------- 會動的東西 ---------- */
+  const TRAIN = {
+    body: 'M-1.5 -0.36 L-1.5 -1.26 Q-1.5 -1.42 -1.34 -1.42 L0.72 -1.42 Q1.22 -1.4 1.43 -0.78 L1.5 -0.52 Q1.52 -0.36 1.36 -0.36 Z',
+    front: 'M0.56 -1.24 L0.84 -1.24 Q1.1 -1.17 1.23 -0.84 L0.56 -0.84 Z',
+    stripe: 'M-1.5 -0.62 L1.47 -0.62',
+    base: 'M-1.32 -0.36 L1.3 -0.36 L1.24 -0.24 L-1.26 -0.24 Z',
+    car: 'M-1.3 -0.36 L-1.3 -1.26 Q-1.3 -1.42 -1.14 -1.42 L1.14 -1.42 Q1.3 -1.42 1.3 -1.26 L1.3 -0.36 Z'
+  };
+  A('train', {
+    subject: 'physics',
+    doc: '火車（車頭朝右；車輪會依移動距離轉動）。at 是車頭的底部中央',
+    props: { at: '[x, y]', cars: '後面掛幾節車廂（0~3）', face: "'left' 車頭朝左", label: '標籤', mass: '質量（collide 會用）' },
+    state: moving,
+    init(n) { n.cars = U.clamp(Math.round(+n.spec.cars || 0), 0, 3); n.face = n.spec.face === 'left' ? -1 : 1; },
+    box(n) { const back = 1.5 + n.cars * 2.9; return n.face > 0 ? [-back, -1.42, 1.52, 0] : [-1.52, -1.42, back, 0]; },
+    reveal: n => 1.3 + 0.3 * n.cars,
+    draw(n, pen) {
+      const c = n.st.color || 'blue', ctx = pen.ctx, ang = (n.st.x / 0.2) * n.face;
+      grounded(n, pen, 1.5);
+      ctx.save(); if (n.face < 0) ctx.scale(-1, 1);
+      for (let k = n.cars; k >= 1; k--) { /* 車廂 */
+        const ox = -k * 2.9, a = 0.25 + (k / (n.cars + 1)) * 0.3; ctx.save(); ctx.translate(ox, 0);
+        pen.part(G.d(TRAIN.car), { stroke: c, fill: c, fa: 0.14 }, a, a + 0.45);
+        for (let i = 0; i < 4; i++) pen.part(G.rect(-1.08 + i * 0.56, -1.22, 0.4, 0.36, 0.05), { stroke: c, lw: 1.4, fill: 'ink', fa: 0.1, glow: false }, a + 0.2, a + 0.55);
+        pen.line(-1.3, -0.62, 1.3, -0.62, { stroke: c, lw: 1.3, glow: false }, a + 0.2, a + 0.5);
+        pen.line(1.3, -0.5, 1.4, -0.5, { stroke: c, lw: 2 }, a + 0.3, a + 0.5);
+        wheel(pen, -0.85, -0.2, 0.2, ang, c, a + 0.25, a + 0.6); wheel(pen, 0.85, -0.2, 0.2, ang, c, a + 0.3, a + 0.65);
+        ctx.restore();
+      }
+      pen.part(G.d(TRAIN.body), { stroke: c, fill: c, fa: 0.16 }, 0, 0.55);
+      pen.part(G.d(TRAIN.front), { stroke: c, lw: 1.5, fill: 'ink', fa: 0.12, glow: false }, 0.3, 0.7);
+      for (let i = 0; i < 3; i++) pen.part(G.rect(-1.26 + i * 0.56, -1.22, 0.4, 0.36, 0.05), { stroke: c, lw: 1.4, fill: 'ink', fa: 0.1, glow: false }, 0.35 + i * 0.05, 0.75);
+      pen.part(G.d(TRAIN.stripe), { stroke: 'accent', lw: 2, glow: false }, 0.45, 0.8);
+      pen.part(G.d(TRAIN.base), { stroke: c, lw: 1.4, fill: c, fa: 0.3, glow: false }, 0.4, 0.8);
+      pen.part(G.circle(1.36, -0.5, 0.06), { fill: 'accent' }, 0.7, 1);
+      [-1.0, -0.42, 0.42, 1.0].forEach((x, i) => wheel(pen, x, -0.2, 0.2, ang, c, 0.5 + i * 0.05, 0.9 + i * 0.03));
+      ctx.restore();
+    }
+  });
+  A('cart', {
+    subject: 'physics',
+    doc: '實驗台車（平板＋兩個輪子），碰撞、牛頓定律題常用。at 是底部中央',
+    props: { at: '[x, y]', w: '長（預設 1.6）', mass: '質量，會寫在車上', text: '車上文字（取代質量）', label: '標籤', on: '斜面 id', s: '在斜面上的位置' },
+    state: n => onIncline(n, moving()),
+    init(n, R) { n.w = +n.spec.w || 1.6; massText(n, R); },
+    box: n => [-n.w / 2, -0.85, n.w / 2, 0],
+    draw(n, pen) {
+      const w = n.w, c = n.st.color || 'blue', r = 0.17, ang = n.st.x / r;
+      grounded(n, pen, w / 2);
+      pen.part(G.rect(-w / 2, -0.85, w, 0.52, 0.07), { stroke: c, fill: c, fa: 0.16 }, 0, 0.6);
+      K.textIn(pen, n.tb, 0, -0.59, w, 0.52, { color: 'ink', a: 0.45, b: 1 });
+      wheel(pen, -w / 2 + 0.3, -r, r, ang, c, 0.35, 0.85); wheel(pen, w / 2 - 0.3, -r, r, ang, c, 0.45, 0.95);
+    }
+  });
+  const CAR = 'M-1.1 -0.3 L-1.1 -0.62 Q-1.08 -0.74 -0.94 -0.76 L-0.62 -0.8 L-0.3 -1.12 Q-0.22 -1.2 -0.1 -1.2 L0.42 -1.2 Q0.54 -1.2 0.62 -1.1 L0.84 -0.8 L1.0 -0.74 Q1.1 -0.7 1.1 -0.58 L1.1 -0.3 Z';
+  A('car', {
+    subject: 'physics',
+    doc: '小汽車（朝右）。at 是底部中央',
+    props: { at: '[x, y]', face: "'left' 朝左", label: '標籤', mass: '質量' },
+    state: moving,
+    init(n) { n.face = n.spec.face === 'left' ? -1 : 1; },
+    box: () => [-1.1, -1.2, 1.1, 0],
+    draw(n, pen) {
+      const c = n.st.color || 'green', ctx = pen.ctx, ang = (n.st.x / 0.22) * n.face;
+      grounded(n, pen, 1.1); ctx.save(); if (n.face < 0) ctx.scale(-1, 1);
+      pen.part(G.d(CAR), { stroke: c, fill: c, fa: 0.16 }, 0, 0.6);
+      pen.part(G.d('M-0.5 -0.82 L-0.24 -1.08 L0.1 -1.08 L0.1 -0.82 Z M0.2 -1.08 L0.42 -1.08 L0.66 -0.82 L0.2 -0.82 Z'), { stroke: c, lw: 1.3, fill: 'ink', fa: 0.1, glow: false }, 0.35, 0.8);
+      wheel(pen, -0.62, -0.22, 0.22, ang, c, 0.45, 0.9); wheel(pen, 0.62, -0.22, 0.22, ang, c, 0.5, 0.95);
+      ctx.restore();
+    }
+  });
+  A('block', {
+    subject: 'physics',
+    doc: '方塊（木塊／物體）。at 是底部中央；mass 會寫在方塊上',
+    props: { at: '[x, y]', w: '寬（預設 1）', h: '高（預設 1）', mass: '質量', text: '方塊上的字', label: '標籤', on: '斜面 id', s: '在斜面上的位置（沿斜面距離）' },
+    state: n => onIncline(n, moving()),
+    init(n, R) { n.w = +n.spec.w || 1; n.h = +n.spec.h || 1; massText(n, R); },
+    box: n => [-n.w / 2, -n.h, n.w / 2, 0],
+    draw(n, pen) {
+      const c = n.st.color || 'gold'; grounded(n, pen, n.w / 2);
+      pen.part(G.rect(-n.w / 2, -n.h, n.w, n.h, Math.min(0.08, n.w * 0.08)), { stroke: c, fill: c, fa: 0.18 }, 0, 0.7);
+      K.textIn(pen, n.tb, 0, -n.h / 2, n.w, n.h, { color: 'ink', a: 0.45, b: 1 });
+    }
+  });
+  A('ball', {
+    subject: 'physics',
+    doc: '球。at 是球心（放在地上就把 y 設成半徑）。roll:true 會依移動距離滾動',
+    props: { at: '[x, y] 球心', r: '半徑（預設 0.3）', mass: '質量', text: '球上的字', roll: 'true 顯示滾動', label: '標籤' },
+    state: moving,
+    init(n, R) { n.r = +n.spec.r || 0.3; massText(n, R); },
+    box: n => [-n.r, -n.r, n.r, n.r],
+    draw(n, pen) {
+      const r = n.r, c = n.st.color || 'red';
+      pen.part(G.circle(0, 0, r), { stroke: c, fill: c, fa: 0.22 }, 0, 0.8);
+      if (n.spec.roll) { const a = n.st.x / r; pen.line(0, 0, Math.cos(a) * r * 0.85, Math.sin(a) * r * 0.85, { stroke: c, lw: 1.6, glow: false }, 0.5, 1); pen.part(G.circle(0, 0, r * 0.12), { fill: c }, 0.5, 1); }
+      else K.textIn(pen, n.tb, 0, 0, r * 1.5, r * 1.5, { color: 'ink', a: 0.45, b: 1 });
+    }
+  });
+  A('spring', {
+    subject: 'physics', soft: true, live: true,
+    doc: '彈簧，接在兩個東西之間，會跟著伸縮',
+    props: { from: "[x,y] 或 '演員id' 或 'id.錨點'（l r t b c）", to: '同上', coils: '圈數（預設 8）', label: '標籤（例如 k）' },
+    deps: n => [n.spec.from, n.spec.to].filter(r => typeof r === 'string').map(r => r.split('.')[0]),
+    geo(n) { const e = K.ends(n); return [e[0], -e[1], e[2], -e[3]]; },
+    box(n) { const g = n.def.geo(n), w = 0.16; return [Math.min(g[0], g[2]) - (g[0] === g[2] ? w : 0), Math.min(g[1], g[3]) - (g[1] === g[3] ? w : 0), Math.max(g[0], g[2]) + (g[0] === g[2] ? w : 0), Math.max(g[1], g[3]) + (g[1] === g[3] ? w : 0)]; },
+    draw(n, pen) {
+      const g = n.def.geo(n), dx = g[2] - g[0], dy = g[3] - g[1], L = Math.hypot(dx, dy) || 1e-6, ux = dx / L, uy = dy / L, N = (+n.spec.coils || 8) * 2, lead = Math.min(0.18, L * 0.12), amp = 0.15, pts = [[g[0], g[1]], [g[0] + ux * lead, g[1] + uy * lead]];
+      for (let i = 0; i < N; i++) { const t = lead + (L - 2 * lead) * (i + 0.5) / N, s = i % 2 ? -1 : 1; pts.push([g[0] + ux * t - uy * amp * s, g[1] + uy * t + ux * amp * s]); }
+      pts.push([g[2] - ux * lead, g[3] - uy * lead], [g[2], g[3]]);
+      pen.part(G.poly(pts), { stroke: n.st.color || 'teal', lw: 2 });
+    }
+  });
+  A('pendulum', {
+    subject: 'physics',
+    doc: '單擺。at 是懸掛點；用 swing 動作讓它擺動，或 {set:id, angle:20}',
+    props: { at: '[x, y] 懸掛點', length: '擺長（預設 2）', angle: '起始角度（度，偏右為正）', r: '擺錘半徑', label: '標籤' },
+    state: n => ({ angle: +n.spec.angle || 0 }),
+    init(n) { n.L = +n.spec.length || 2; n.r = +n.spec.r || 0.22; n.pad = [0, 12, 0, 0]; },
+    bob(n) { const a = n.st.angle * RAD; return [Math.sin(a) * n.L, Math.cos(a) * n.L]; },
+    box(n) { const b = n.def.bob(n); return [Math.min(-0.5, b[0] - n.r), 0, Math.max(0.5, b[0] + n.r), b[1] + n.r]; },
+    labelHost(n, h) { const b = n.def.bob(n), x = n.st.x + b[0], y = n.st.y * n.scene.ys - b[1]; return { x0: x - n.r, x1: x + n.r, y0: y - n.r, y1: y + n.r, l: 0, t: 0, r: 0, b: 0 }; },
+    labelSlots: ['S', 'E', 'W', 'SE', 'SW'],
+    anchors: n => ({ bob: n.def.bob(n) }),
+    draw(n, pen) {
+      const b = n.def.bob(n), c = n.st.color || 'gold';
+      pen.line(-0.5, 0, 0.5, 0, { stroke: 'grey', lw: 2.2 }, 0, 0.4);
+      const h = new Path2D(), d = pen.px(8); let len = 0; for (let x = -0.4; x <= 0.5; x += pen.px(13)) { h.moveTo(x, 0); h.lineTo(x + d * 0.7, -d); len += d; }
+      pen.part({ p2d: h, len }, { stroke: 'grey', lw: 1, glow: false }, 0.2, 0.6);
+      if (Math.abs(n.st.angle) > 0.5) pen.line(0, 0, 0, n.L * 0.5, { stroke: 'grey', lw: 1, dash: [4, 5] }, 0.4, 1);
+      pen.line(0, 0, b[0], b[1], { stroke: 'ink', lw: 1.6 }, 0.3, 0.8);
+      pen.part(G.circle(b[0], b[1], n.r), { stroke: c, fill: c, fa: 0.25 }, 0.6, 1);
+    }
+  });
+  A('skater', {
+    subject: 'physics', live: true,
+    doc: '溜冰選手（正面看、繞鉛直軸自轉）。用 spin 動作讓他轉；spin 給 arms 就會收手／張手，轉速由角動量守恆自動算。可被 readout 讀：id.omega（圈/秒）、id.I（相對轉動慣量）',
+    props: { at: '[x, y] 腳的位置', arms: '手張開程度 0~1（預設 1 全開）', omega: '起始轉速（圈/秒，預設 0）', label: '標籤' },
+    state: n => { const a = n.spec.arms == null ? 1 : +n.spec.arms; return { arms: a, phase: 0, omega: +n.spec.omega || 0, I: 1 + 3 * a * a }; },
+    init(n) { n.pad = [0, 6, 0, 0]; },
+    box: () => [-0.86, -1.82, 0.86, 0.06],
+    labelSlots: ['S', 'E', 'W', 'N'],
+    draw(n, pen) {
+      const c = n.st.color || 'blue', a = U.clamp(n.st.arms, 0, 1), ph = n.st.phase * RAD, R = 0.15 + 0.65 * a, co = Math.cos(ph), si = Math.sin(ph), sy = -1.33;
+      const f = 0.5 + 0.5 * Math.abs(co), u = pen.u, limb = 0.085 * u, hem = 0.25 + Math.min(0.13, Math.abs(n.st.omega) * 0.07), P = (pts, cl) => G.poly(pts, cl);
+      pen.line(0, -1.98, 0, 0.02, { stroke: 'grey', lw: 1, dash: [4, 5], glow: false }, 0, 0.3);
+      pen.part(G.ellipse(0, sy, R, R * 0.2), { stroke: 'grey', lw: 1, dash: [3, 5], glow: false }, 0.6, 1);
+      const arm = (k, a0, b0) => {
+        const front = k * si > 0, sx = k * 0.19 * co, hx = k * R * co, hy = sy + k * R * 0.2 * si + 0.1 * (1 - a), ex = (sx + hx) / 2 + k * 0.05 * (1 - a) * co, ey = (sy + hy) / 2 + 0.13 * (1 - a);
+        pen.part(P([[sx, sy + 0.03], [ex, ey], [hx, hy]]), { stroke: c, lw: limb * (front ? 0.82 : 0.66), glow: false }, a0, b0);
+        pen.part(G.circle(hx, hy, front ? 0.06 : 0.048), { fill: 'ink', fa: front ? 0.95 : 0.6 }, a0, b0);
+      };
+      arm(si > 0 ? -1 : 1, 0.45, 0.9);                                  /* 後面的手先畫 */
+      /* 抬起來的腳（收在支撐腳的膝蓋旁）、支撐腳、冰鞋 */
+      pen.part(P([[-0.07 * co, -0.78], [-0.3 * co, -0.5], [-0.07 * co, -0.34]]), { stroke: c, lw: limb * 0.9, glow: false }, 0.25, 0.7);
+      pen.part(P([[0.04 * co, -0.78], [0.02, -0.12]]), { stroke: c, lw: limb, glow: false }, 0.2, 0.65);
+      pen.part(P([[-0.06, -0.2], [0.07, -0.2], [0.07 + 0.09 * f, -0.045], [-0.06, -0.045]], true), { stroke: 'ink', fill: 'ink', fa: 0.85, lw: 1.2, glow: false }, 0.5, 0.85);
+      pen.line(-0.1, 0, 0.14 + 0.09 * f, 0, { stroke: 'ink', lw: 2, glow: false }, 0.6, 0.9);
+      /* 裙襬（轉越快張越開）、上身、脖子、髮髻、頭 */
+      pen.part(P([[-0.115 * f, -1.0], [0.115 * f, -1.0], [hem * (0.75 + 0.25 * f), -0.72], [-hem * (0.75 + 0.25 * f), -0.72]], true), { stroke: c, fill: c, fa: 0.55 }, 0.2, 0.75);
+      pen.part(P([[-0.2 * f, sy - 0.03], [0.2 * f, sy - 0.03], [0.115 * f, -0.98], [-0.115 * f, -0.98]], true), { stroke: c, fill: c, fa: 0.3 }, 0.1, 0.65);
+      pen.line(0, sy - 0.03, 0, -1.47, { stroke: c, lw: limb * 0.6, glow: false }, 0.1, 0.4);
+      pen.part(G.circle(-0.12 * si, -1.71, 0.065), { fill: c, fa: 0.9 }, 0.3, 0.6);
+      pen.part(G.circle(0, -1.6, 0.14), { stroke: c, fill: c, fa: 0.3 }, 0, 0.5);
+      arm(si > 0 ? 1 : -1, 0.45, 0.9);
+    }
+  });
+  A('vector', {
+    subject: 'physics', z: 3, live: true, soft: true, labelSlots: ['E', 'N', 'S', 'W', 'NE', 'SE', 'NW', 'SW'],
+    doc: '力／速度的箭頭，黏在某個演員上跟著走。標籤自動放在箭頭尖端外側',
+    props: { on: '黏在哪個演員', from: "從演員的哪個錨點出發（'c' 中心，預設｜'t'｜'b'｜'l'｜'r'）", dir: '方向（度：0 向右、90 向上、-90 向下、180 向左）', len: '長度（公尺）', label: "標籤，例如 '$mg$'" },
+    deps: n => (n.spec.on ? [n.spec.on] : []),
+    state: n => ({ dir: +n.spec.dir || 0, len: n.spec.len == null ? 1 : +n.spec.len }),
+    init(n) { n.pad = [5, 5, 5, 5]; },
+    geo(n) {
+      const o = n.scene.byId[n.spec.on], p = o ? o.anchor(n.spec.from || 'c') : [n.st.x, n.st.y * n.scene.ys], rot = o && n.spec.local ? o.st.rot : 0, a = (n.st.dir + rot) * RAD;
+      return [p[0], p[1], p[0] + Math.cos(a) * n.st.len, p[1] + Math.sin(a) * n.st.len];
+    },
+    box(n) { const g = n.def.geo(n), x = n.st.x, y = n.st.y * n.scene.ys; return [Math.min(g[0], g[2]) - x, -(Math.max(g[1], g[3]) - y), Math.max(g[0], g[2]) - x, -(Math.min(g[1], g[3]) - y)]; },
+    labelHost(n) { const g = n.def.geo(n); return { x0: g[2], x1: g[2], y0: g[3], y1: g[3], l: -3, t: -3, r: 3, b: 3 }; },
+    obstacles(n) { const g = n.def.geo(n); return K.segItems(g[0], g[1], g[2], g[3], 6); },
+    reveal: () => 0.6,
+    draw(n, pen) { const g = n.def.geo(n), x = n.st.x, y = n.st.y * n.scene.ys; if (n.st.len > 1e-3) pen.arrow(g[0] - x, -(g[1] - y), g[2] - x, -(g[3] - y), { stroke: n.st.color || 'accent', lw: 2.6, head: 12 }); }
+  });
+
+  /* 輔助演員：拋體軌跡、碰撞火花 */
+  A('trail', {
+    subject: 'physics', internal: true, soft: true, z: -1, noFit: false,
+    doc: '（內部用）運動軌跡',
+    init(n) { n.sh = G.poly(n.spec.pts.map(p => [p[0], -p[1]])); },
+    box: n => n.sh.box,
+    draw(n, pen) { const ctx = pen.ctx, sh = n.sh, p = n.st.p; ctx.save(); ctx.strokeStyle = pen.col(n.st.color || 'grey'); ctx.lineWidth = pen.px(1.6); ctx.setLineDash([pen.px(6), pen.px(6)]); ctx.beginPath(); const pts = n.spec.pts, N = Math.max(1, Math.round((pts.length - 1) * p)); for (let i = 0; i <= N; i++) i ? ctx.lineTo(pts[i][0], -pts[i][1]) : ctx.moveTo(pts[i][0], -pts[i][1]); ctx.stroke(); ctx.restore(); }
+  });
+  A('spark', {
+    subject: 'physics', internal: true, soft: true, z: 5, how: 'fade',
+    doc: '（內部用）碰撞火花',
+    state: n => ({ k: 0 }),
+    init(n) { n.pad = [26, 26, 26, 26]; },
+    box: () => [0, 0, 0, 0],
+    obstacles: () => [],
+    draw(n, pen) {
+      const k = n.st.k, ctx = pen.ctx; if (k <= 0 || k >= 1) return;
+      const r0 = pen.px(6 + 10 * k), r1 = pen.px(10 + 22 * k), N = pen.Q.fx ? 8 : 5;
+      ctx.save(); ctx.globalAlpha *= 1 - k; ctx.strokeStyle = pen.col('accent'); ctx.lineWidth = pen.px(2.2); ctx.lineCap = 'round'; ctx.beginPath();
+      for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2 + 0.3; ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); }
+      ctx.stroke(); ctx.restore();
+    }
+  });
+
+  /* ================= 物理動作 ================= */
+  const massOf = n => +n.spec.mass || 1;
+  /* 等速／等加速：x(t) 用真正的運動方程式，不是緩動曲線 */
+  function motion1D(C, n, v0, a, dur, delay) {
+    const x0 = n.logic.x, o = { delay: delay || 0 };
+    C.fn(n, 'x', dur, (u, t) => x0 + v0 * t + 0.5 * a * t * t, o);
+    C.fn(n, 'vx', dur, (u, t) => v0 + a * t, o);
+    C.fn(n, 'mv', dur, u => (u < 1 ? Math.min(1, u * 8, (1 - u) * 8 + 0.3) : 0), Object.assign({ end: 0 }, o));
+    return x0 + v0 * dur + 0.5 * a * dur * dur;
+  }
+  V('drive', { subject: 'physics', doc: '等速直線運動', args: { drive: 'id', v: '速度 m/s（負的往左）', dur: '秒', to: '或是給終點 x（自動算時間）' },
+    compile(a, C) { const n = C.node(a.drive); if (!n) return; const v = a.v == null ? 2 : +a.v; let dur = a.dur == null ? 2 : +a.dur; if (a.to != null && v) dur = Math.abs((+a.to - n.logic.x) / v); if (a.to != null && v && Math.sign(+a.to - n.logic.x) !== Math.sign(v)) C.warn('drive：「' + n.id + '」的速度方向到不了 to'); motion1D(C, n, v, 0, dur); } });
+  V('accelerate', { subject: 'physics', doc: '等加速度直線運動（x = x₀ + v₀t + ½at²）', args: { accelerate: 'id', a: '加速度 m/s²', v0: '初速（預設延續目前速度）', dur: '秒' },
+    compile(a, C) { const n = C.node(a.accelerate); if (!n) return; motion1D(C, n, a.v0 != null ? +a.v0 : (n.logic.vx || 0), +a.a || 0, a.dur == null ? 2 : +a.dur); } });
+  V('launch', { subject: 'physics', doc: '拋體運動（真的拋物線，落到 ground 高度為止，並畫出虛線軌跡）', args: { launch: 'id', v: '[vx, vy] 或用 speed＋angle', speed: '初速大小', angle: '仰角（度）', g: '重力加速度（預設 9.8）', ground: '落地高度（預設：球的半徑或 0）', trail: 'false 不畫軌跡' },
+    compile(a, C) {
+      const n = C.node(a.launch); if (!n) return;
+      const v = a.v ? [+a.v[0], +a.v[1]] : [(+a.speed || 5) * Math.cos((+a.angle || 0) * RAD), (+a.speed || 5) * Math.sin((+a.angle || 0) * RAD)], g = a.g == null ? 9.8 : +a.g;
+      const x0 = n.logic.x, y0 = n.logic.y, yg = a.ground != null ? +a.ground : (n.type === 'ball' ? n.r : 0), disc = v[1] * v[1] + 2 * g * (y0 - yg);
+      const T = a.dur != null ? +a.dur : g > 0 && disc >= 0 ? (v[1] + Math.sqrt(disc)) / g : 2;
+      if (T <= 0.01) { C.warn('launch：「' + n.id + '」已經在地面上，請給向上的速度'); return; }
+      C.fn(n, 'x', T, (u, t) => x0 + v[0] * t); C.fn(n, 'y', T, (u, t) => y0 + v[1] * t - 0.5 * g * t * t);
+      C.fn(n, 'vx', T, () => v[0]); C.fn(n, 'vy', T, (u, t) => v[1] - g * t);
+      if (a.trail !== false) { const pts = []; for (let i = 0; i <= 40; i++) { const t = T * i / 40; pts.push([x0 + v[0] * t, y0 + v[1] * t - 0.5 * g * t * t]); } const tr = C.add({ type: 'trail', pts, color: n.spec.color }); if (tr) C.tween(tr, 'p', 1, T, { from: 0, ease: 'linear' }); }
+    } });
+  V('collide', { subject: 'physics', doc: '一維碰撞：兩個東西以各自的速度接近，引擎算出剛好碰到的時刻與碰後速度（動量守恆），並加上火花與震動', args: { collide: '[左邊的id, 右邊的id]', v: '[v₁, v₂] 碰前速度 m/s', e: '恢復係數：1 完全彈性、0 完全非彈性（黏在一起）、0~1 之間', after: '碰後再演幾秒（預設 1.5）', m: '[m₁, m₂]（預設用演員的 mass）' },
+    compile(a, C) {
+      const ids = U.arr(a.collide), A1 = C.node(ids[0]), B1 = C.node(ids[1]); if (!A1 || !B1) return;
+      let L = A1, R = B1, v = a.v ? [+a.v[0], +a.v[1]] : [2, 0];
+      if (L.logic.x > R.logic.x) { L = B1; R = A1; v = [v[1], v[0]]; }
+      const m = a.m ? (L === A1 ? [+a.m[0], +a.m[1]] : [+a.m[1], +a.m[0]]) : [massOf(L), massOf(R)], e = a.e == null ? 1 : U.clamp(+a.e, 0, 1);
+      const bl = L.box(), br = R.box(), gap = (R.logic.x + br[0] * R.logic.s) - (L.logic.x + bl[2] * L.logic.s), rel = v[0] - v[1];
+      if (rel <= 1e-6) { C.warn('collide：「' + L.id + '」追不上「' + R.id + '」（左邊的速度要比右邊大）'); return; }
+      const tc = Math.max(0.05, gap / rel), after = a.after == null ? 1.5 : +a.after;
+      if (tc > 6) C.warn('collide：要 ' + tc.toFixed(1) + ' 秒才碰到，請把兩者放近一點或加快速度');
+      const p = m[0] * v[0] + m[1] * v[1], M = m[0] + m[1], u1 = (p - m[1] * e * rel) / M, u2 = (p + m[0] * e * rel) / M;
+      motion1D(C, L, v[0], 0, tc); motion1D(C, R, v[1], 0, tc);
+      const xc = L.logic.x + bl[2] * L.logic.s, yc = L.logic.y + Math.min(-bl[1], -br[1]) * 0.5;
+      motion1D(C, L, u1, 0, after, tc); motion1D(C, R, u2, 0, after, tc);
+      /* 碰撞瞬間：火花＋短暫震動（非彈性比較悶，震得小） */
+      const sp = C.add({ type: 'spark', at: [xc, yc] });
+      if (sp) { C.set(sp, 'p', 1, tc); C.tween(sp, 'k', 1, 0.45, { delay: tc, from: 0, ease: 'out' }); C.set(sp, 'p', 0, tc + 0.46); }
+      const amp = 0.03 + 0.04 * e;
+      [L, R].forEach(n => C.fn(n, 'dy', 0.28, u => Math.sin(u * Math.PI * 5) * amp * (1 - u), { delay: tc, end: 0 }));
+      C.end = Math.max(C.end, C.t0 + tc + after);
+    } });
+  V('oscillate', { subject: 'physics', doc: '簡諧運動：先拉到振幅處，再放手振盪（x = x₀ + A cos ωt）', args: { oscillate: 'id', amp: '振幅（公尺）', period: '週期（秒）', cycles: '幾個週期（預設 3）', damping: '阻尼（0 不衰減）', axis: "'x'（預設）｜'y'" },
+    compile(a, C) {
+      const n = C.node(a.oscillate); if (!n) return; const A0 = a.amp == null ? 0.8 : +a.amp, T = a.period == null ? 1.6 : +a.period, cyc = a.cycles == null ? 3 : +a.cycles, g = +a.damping || 0, k = a.axis === 'y' ? 'y' : 'x', x0 = n.logic[k], w = 2 * Math.PI / T;
+      C.tween(n, k, x0 + A0, 0.7, { ease: 'out' });
+      C.fn(n, k, T * cyc, (u, t) => x0 + A0 * Math.exp(-g * t) * Math.cos(w * t), { delay: 0.9 });
+      if (k === 'x') C.fn(n, 'vx', T * cyc, (u, t) => -A0 * w * Math.exp(-g * t) * Math.sin(w * t), { delay: 0.9, end: 0 });
+    } });
+  V('swing', { subject: 'physics', doc: '單擺擺動（θ = θ₀ cos ωt）', args: { swing: '單擺 id', amp: '最大擺角（度）', period: '週期（秒，預設依擺長算 2π√(L/g)）', cycles: '幾個週期（預設 3）' },
+    compile(a, C) {
+      const n = C.node(a.swing); if (!n || !('angle' in n.base)) return; const A0 = a.amp == null ? 25 : +a.amp, T = a.period != null ? +a.period : 2 * Math.PI * Math.sqrt(n.L / 9.8), cyc = a.cycles == null ? 3 : +a.cycles, w = 2 * Math.PI / T;
+      C.tween(n, 'angle', A0, 0.7, { ease: 'out' }); C.fn(n, 'angle', T * cyc, (u, t) => A0 * Math.cos(w * t), { delay: 0.9 });
+    } });
+  V('slide', { subject: 'physics', doc: '沿斜面滑動（預設等加速往下滑）', args: { slide: 'id', on: '斜面 id', to: '終點（沿斜面距離 s）', dur: '秒', ease: "'in' 加速（預設）｜'linear' 等速" },
+    compile(a, C) {
+      const n = C.node(a.slide), inc = C.node(a.on || n && n.spec.on); if (!n || !inc) return;
+      const s0 = n.logic.s_ != null ? n.logic.s_ : (+n.spec.s || 0), s1 = a.to == null ? 0 : +a.to, dur = a.dur == null ? 1.6 : +a.dur, e = K.easeOf(a.ease || (s1 < s0 ? 'in' : 'out'));
+      const pos = u => K.inclinePos(inc.spec, s0 + (s1 - s0) * e(u));
+      C.fn(n, 'x', dur, u => pos(u)[0]); C.fn(n, 'y', dur, u => pos(u)[1]); C.set(n, 'rot', pos(0)[2]); n.logic.s_ = s1;
+    } });
+  V('spin', { subject: 'physics', doc: '原地旋轉。對 skater：給 arms 就邊轉邊收手／張手，轉速依角動量守恆 Iω = 常數 自動變快變慢', args: { spin: 'id', turns: '轉幾圈（負的順時針；skater 不用給）', dur: '秒', arms: 'skater 專用：手要變成多開 0~1', omega: 'skater 專用：這一段開始時的轉速（圈/秒；不給就延續上一段，一開始預設 0.5）' },
+    compile(a, C) {
+      const n = C.node(a.spin); if (!n) return;
+      if (!('arms' in n.base)) { C.tween(n, 'rot', n.logic.rot + 360 * (a.turns == null ? 1 : +a.turns), a.dur == null ? 2 : +a.dur, { ease: a.ease || 'linear' }); return; }
+      const dur = a.dur == null ? 3 : +a.dur, a0 = n.logic.arms, a1 = a.arms == null ? a0 : U.clamp(+a.arms, 0, 1), I = x => 1 + 3 * x * x;
+      const w0 = a.omega != null ? +a.omega : (n.logic.omega || 0.5), L = I(a0) * w0, e = K.easeOf('inout'), N = 240, tab = [0], ph0 = n.logic.phase || 0;
+      const arms = u => a0 + (a1 - a0) * e(u), om = u => L / I(arms(u));
+      for (let i = 1; i <= N; i++) tab[i] = tab[i - 1] + (om((i - 0.5) / N)) * dur / N * 360;
+      const phase = u => { const x = U.clamp(u, 0, 1) * N, i = Math.min(N - 1, Math.floor(x)); return ph0 + tab[i] + (tab[i + 1] - tab[i]) * (x - i); };
+      C.fn(n, 'arms', dur, arms); C.fn(n, 'omega', dur, om); C.fn(n, 'I', dur, u => I(arms(u))); C.fn(n, 'phase', dur, phase);
+    } });
+})(Kinema);
+
+/* Kinema — logic：數位邏輯模組
+   circuit（邏輯電路：只給「誰接誰」，擺放、走線、訊號傳遞都由引擎算）
+   gate（單一邏輯閘符號）、kmap（卡諾圖＋圈組）、waveform（時序圖）、truthtable（由布林式自動產生真值表）
+   動作：signal（改輸入，訊號沿著線一級一級傳過去） */
+(function (K) {
+  'use strict';
+  const U = K.util, G = K.geom, A = K.defActor, V = K.defVerb;
+
+  /* ---------- 邏輯閘外形（原點＝左側中央，寬 w 高 h），回傳 {body, extra, out:輸出點 x, pinX(y):輸入腳的 x} ---------- */
+  function gateShape(kind, w, h, bub) {
+    const k = String(kind || 'and').toLowerCase(), inv = /^(nand|nor|xnor|not)$/.test(k), base = k.replace(/^n(?=and|or)/, '').replace('xnor', 'xor');
+    let body, extra = null, bodyW = w, pinX = () => 0;
+    if (base === 'and') body = G.d(`M0 ${-h / 2} L${w - h / 2} ${-h / 2} A${h / 2} ${h / 2} 0 0 1 ${w - h / 2} ${h / 2} L0 ${h / 2} Z`);
+    else if (base === 'or' || base === 'xor') {
+      const x0 = base === 'xor' ? w * 0.14 : 0;
+      body = G.d(`M${x0} ${-h / 2} Q${w * 0.55} ${-h / 2} ${w} 0 Q${w * 0.55} ${h / 2} ${x0} ${h / 2} Q${x0 + w * 0.24} 0 ${x0} ${-h / 2} Z`);
+      if (base === 'xor') extra = G.d(`M0 ${-h / 2} Q${w * 0.24} 0 0 ${h / 2}`);
+      pinX = y => { const t = (y + h / 2) / h; return (base === 'xor' ? 0 : 0) + 0.48 * w * t * (1 - t); };
+    } else { bodyW = w * 0.8; body = G.d(`M0 ${-h / 2} L${bodyW} 0 L0 ${h / 2} Z`); }   /* not / buf */
+    return { body, extra, bubble: inv ? G.circle(bodyW + bub, 0, bub) : null, out: bodyW + (inv ? bub * 2 : 0), pinX };
+  }
+  const evalGate = (kind, ins) => {
+    const k = String(kind || 'and').toLowerCase(), n = ins.length, ones = ins.reduce((a, b) => a + (b ? 1 : 0), 0);
+    switch (k) { case 'and': return +(ones === n); case 'nand': return +(ones !== n); case 'or': return +(ones > 0); case 'nor': return +(ones === 0); case 'xor': return ones % 2; case 'xnor': return +(ones % 2 === 0); case 'not': return +!ins[0]; default: return +!!ins[0]; }
+  };
+
+  /* ---------- circuit ---------- */
+  A('circuit', {
+    subject: 'logic', space: 'flow',
+    doc: '邏輯電路。只要寫每個閘的種類和輸入來源，引擎自動分層擺放、直角走線（線不會穿過閘）。用 signal 動作改輸入值，訊號會一級一級傳到輸出',
+    props: { inputs: "輸入名稱陣列，例如 ['A','B','C']", gates: "[{id:'g1', kind:'and|or|not|nand|nor|xor|xnor', in:['A','B']}]（in 可以是輸入名稱或其他閘的 id）", outputs: "{F:'g2'}（輸出名稱：來源）", values: '起始輸入值 {A:0,B:1}' },
+    state(n) { const s = n.spec, st = { wave: 1 }; (s.inputs || []).forEach(k => { const v = s.values && s.values[k] ? 1 : 0; st['in_' + k] = v; st['pin_' + k] = v; }); return st; },
+    discrete: [],
+    init(n, R) {
+      const s = n.spec, S = R.S, ins = s.inputs || [], gates = (s.gates || []).map(g => Object.assign({}, g, { in: U.arr(g.in) })), outs = s.outputs ? (Array.isArray(s.outputs) ? s.outputs.reduce((o, k) => (o[k] = k, o), {}) : s.outputs) : {};
+      const byId = {}; gates.forEach(g => { byId[g.id] = g; });
+      const lvl = {}; ins.forEach(k => { lvl[k] = 0; });
+      const level = (id, seen) => { if (lvl[id] != null) return lvl[id]; const g = byId[id]; if (!g || (seen && seen.has(id))) return 0; seen = seen || new Set(); seen.add(id); return (lvl[id] = 1 + Math.max(0, ...g.in.map(x => level(x, seen)))); };
+      gates.forEach(g => level(g.id)); const maxL = Math.max(0, ...gates.map(g => lvl[g.id]));
+      const gw = S * 2.5, bub = S * 0.2, colW = S * 5.4, x0 = S * 2.2, rowH = S * 2.9;
+      const pos = {}; ins.forEach((k, i) => { pos[k] = { x: x0, y: i * rowH, out: x0, lvl: 0 }; });
+      const cols = []; for (let L = 1; L <= maxL; L++) cols.push(gates.filter(g => lvl[g.id] === L));
+      cols.forEach((col, ci) => {
+        col.forEach(g => { g.h = S * Math.max(1.7, 0.75 * g.in.length + 0.5) * (/^(not|buf)$/i.test(g.kind) ? 0.8 : 1); g.w = /^(not|buf)$/i.test(g.kind) ? gw * 0.72 : gw; g.want = g.in.reduce((a, x) => a + (pos[x] ? pos[x].y : 0), 0) / Math.max(1, g.in.length); });
+        col.sort((a, b) => a.want - b.want); let y = -1e9;
+        col.forEach(g => { g.y = Math.max(g.want, y + g.h / 2); y = g.y + g.h / 2 + S * 1.1; g.x = x0 + S * 1.6 + ci * colW + S * 1.4; g.sh = gateShape(g.kind, g.w, g.h, bub); pos[g.id] = { x: g.x, y: g.y, out: g.x + g.sh.out, lvl: lvl[g.id], g }; });
+      });
+      /* 走線：來源 →（來源右邊的通道）→ 水平走道 →（目標左邊的通道）→ 輸入腳。水平走道會避開中間那幾層的閘 */
+      const wires = [], chan = {}, track = {};
+      const lane = (key) => { chan[key] = (chan[key] || 0) + 1; return (chan[key] - 1) * S * 0.42; };
+      const srcLane = {};
+      const blocked = (y, L0, L1) => gates.some(g => lvl[g.id] > L0 && lvl[g.id] < L1 && Math.abs(y - g.y) < g.h / 2 + S * 0.35);
+      const route = (src, tx, ty, tl) => {
+        const p = pos[src]; if (!p) return null; const sl = p.lvl;
+        if (srcLane[src] == null) srcLane[src] = lane('c' + sl);
+        const cx1 = (sl === 0 ? x0 + S * 0.9 : p.out + S * 0.7) + srcLane[src];
+        if (tl - sl <= 1) return [[p.out, p.y], [cx1, p.y], [cx1, ty], [tx, ty]];
+        const cx2 = tx - S * 0.7 - lane('t' + tl);
+        let cands = [ty, p.y]; const ys = gates.map(g => g.y).concat(ins.map((k, i) => i * rowH)); const lo = Math.min(...ys) - rowH, hi = Math.max(...ys) + rowH; for (let y = lo; y <= hi; y += S * 0.7) cands.push(y);
+        cands = cands.filter(y => !blocked(y, sl, tl)).sort((a, b) => (Math.abs(a - p.y) + Math.abs(a - ty)) - (Math.abs(b - p.y) + Math.abs(b - ty)));
+        let yh = cands.length ? cands[0] : ty; const key = Math.round(yh / (S * 0.3)); if (yh !== p.y) { track[key] = (track[key] || 0) + 1; yh += (track[key] - 1) * S * 0.4; }
+        return [[p.out, p.y], [cx1, p.y], [cx1, yh], [cx2, yh], [cx2, ty], [tx, ty]];
+      };
+      gates.forEach(g => g.in.forEach((src, i) => { const py = g.y + (g.in.length === 1 ? 0 : (i - (g.in.length - 1) / 2) * Math.min(S * 0.75, (g.h - S * 0.5) / Math.max(1, g.in.length - 1))), pts = route(src, g.x + g.sh.pinX(py - g.y), py, lvl[g.id]); if (pts) wires.push({ src, pts, to: g.id }); else n.scene.warn('circuit「' + n.id + '」：閘 ' + g.id + ' 的輸入「' + src + '」不存在'); }));
+      /* 輸出：拉到最右邊同一條直線上；彼此至少隔一行，線同樣會避開閘 */
+      const lastX = Math.max(x0 + S * 3, ...gates.map(g => g.x + g.sh.out)), outX = lastX + S * 2.6, outList = [];
+      const want = Object.keys(outs).map(name => ({ name, src: outs[name], p: pos[outs[name]] })).filter(o => { if (!o.p) n.scene.warn('circuit「' + n.id + '」：輸出 ' + o.name + ' 的來源「' + o.src + '」不存在'); return !!o.p; }).sort((a, b) => a.p.y - b.p.y);
+      let oy = -1e9; want.forEach(o => {
+        let y = Math.max(o.p.y, oy + S * 1.7); while (blocked(y, o.p.lvl, maxL + 1)) y += S * 0.5;
+        oy = y; const pts = o.p.lvl >= maxL && y === o.p.y ? [[o.p.out, o.p.y], [outX, y]] : route(o.src, outX, y, maxL + 2);
+        wires.push({ src: o.src, pts, out: o.name }); outList.push({ name: o.name, src: o.src, y, tb: R.text('$' + o.name + '$', { size: S }) });
+      });
+      wires.forEach(w => { const pts = w.pts.filter((p, i) => !i || Math.hypot(p[0] - w.pts[i - 1][0], p[1] - w.pts[i - 1][1]) > 0.01); w.sh = G.poly(pts); w.pts = pts; });
+      /* 分岔點 */
+      const dots = []; const bySrc = {}; wires.forEach(w => { (bySrc[w.src] = bySrc[w.src] || []).push(w); });
+      Object.keys(bySrc).forEach(src => { const ws = bySrc[src]; if (ws.length < 2) return; const p = ws[0].pts[1]; if (p) dots.push({ src, x: p[0], y: pos[src].y }); });
+      const allY = [].concat(...wires.map(w => w.pts.map(p => p[1])), gates.map(g => g.y - g.h / 2), gates.map(g => g.y + g.h / 2), ins.map((k, i) => i * rowH));
+      const top = Math.min(...allY, 0) - S * 0.9, bot = Math.max(...allY, 0) + S * 0.9, vw = S * 1.3;
+      n.c = { ins, gates, outs, outList, wires, dots, pos, lvl, maxL, x0, outX, top, S, byId, inTb: ins.map(k => R.text('$' + k + '$', { size: S })), d0: R.text('0', { size: S * 0.78 }), d1: R.text('1', { size: S * 0.78, weight: 700 }) };
+      n.bx = [0, 0, outX + S * 0.5 + Math.max(0, ...outList.map(o => o.tb.w)) + vw, bot - top];
+    },
+    box: n => n.bx,
+    reveal: n => 1.4 + 0.3 * n.c.maxL,
+    /* 目前（或前一組）輸入下，每條線的值 */
+    values(n, prev) { const c = n.c, val = {}; c.ins.forEach(k => { val[k] = n.st[(prev ? 'pin_' : 'in_') + k] ? 1 : 0; }); const ev = id => { if (val[id] != null) return val[id]; const g = c.byId[id]; if (!g) return 0; val[id] = 0; return (val[id] = evalGate(g.kind, g.in.map(ev))); }; c.gates.forEach(g => ev(g.id)); return val; },
+    derive(n) { if (!n.c) return; const v = n.def.values(n); Object.keys(n.c.outs).forEach(k => { n.st['out_' + k] = v[n.c.outs[k]] || 0; }); },
+    draw(n, pen) {
+      const c = n.c, S = c.S, ctx = pen.ctx, now = n.def.values(n), old = n.def.values(n, true), wave = n.st.wave, span = c.maxL + 1.6;
+      const col = v => (v ? 'accent' : 'grey');
+      /* 第 L 層的來源在 wave 進行到哪裡時切換 */
+      const front = L => U.clamp(wave * span - L, 0, 1), cur = id => (front(c.lvl[id] || 0) > 0.5 ? now[id] : old[id]);
+      ctx.save(); ctx.translate(0, -c.top);
+      const N = c.maxL + 2, wn = (L, a, b) => [U.lerp(0.02, 0.75, L / N) + a * 0.2, Math.min(1, U.lerp(0.02, 0.75, L / N) + b * 0.25)];
+      c.wires.forEach(w => {
+        const L = c.lvl[w.src] || 0, f = front(L), [a, b] = wn(L, 0.4, 1);
+        if (now[w.src] === old[w.src] || f <= 0 || f >= 1) pen.part(w.sh, { stroke: col(f >= 1 || now[w.src] === old[w.src] ? now[w.src] : old[w.src]), lw: 2, glow: !!now[w.src] && f >= 1 }, a, b);
+        else { /* 訊號正在這條線上跑：舊顏色打底，新顏色從來源端蓋過去 */
+          pen.part(w.sh, { stroke: col(old[w.src]), lw: 2, glow: false }, a, b);
+          ctx.save(); ctx.strokeStyle = pen.col(col(now[w.src])); ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.setLineDash([w.sh.len * f, w.sh.len + 1]); ctx.stroke(w.sh.p2d); ctx.restore();
+        }
+      });
+      c.dots.forEach(d => pen.part(G.circle(d.x, d.y, S * 0.14), { fill: col(cur(d.src)) }, 0.5, 1));
+      c.ins.forEach((k, i) => { const y = c.pos[k].y, v = cur(k); pen.text(c.inTb[i], S * 0.1, y, { ax: 0, ay: 0.5, color: 'ink' }, 0, 0.4); pen.text(v ? c.d1 : c.d0, c.x0 - S * 0.35, y, { ax: 1, ay: 0.5, color: col(v) }, 0.1, 0.5); });
+      c.gates.forEach(g => {
+        const L = c.lvl[g.id], [a, b] = wn(L, 0, 1), v = cur(g.id), st = { stroke: v ? 'accent' : 'ink', fill: v ? 'accent' : 'ink', fa: v ? 0.16 : 0.05 };
+        ctx.save(); ctx.translate(g.x, g.y); pen.part(g.sh.body, st, a, b); if (g.sh.extra) pen.part(g.sh.extra, { stroke: st.stroke }, a, b); if (g.sh.bubble) pen.part(g.sh.bubble, { stroke: st.stroke, fill: 'ink', fa: 0.05 }, a, b); ctx.restore();
+      });
+      c.outList.forEach(o => { const v = cur(o.src); pen.text(o.tb, c.outX + S * 0.4, o.y, { ax: 0, ay: 0.5, color: 'ink' }, 0.7, 1); pen.text(v ? c.d1 : c.d0, c.outX + S * 0.4 + o.tb.w + S * 0.45, o.y, { ax: 0, ay: 0.5, color: col(v) }, 0.75, 1); });
+      ctx.restore();
+    }
+  });
+  V('signal', { subject: 'logic', doc: '改 circuit 的輸入值；引擎算出每個閘的新輸出，訊號沿著線一級一級傳過去', args: { signal: 'circuit 的 id', set: '{A:1, B:0}（沒寫的輸入不變）', dur: '整段傳遞秒數（預設依層數）' },
+    compile(a, C) {
+      const n = C.node(a.signal); if (!n || n.type !== 'circuit') return; const ins = n.spec.inputs || [], set = a.set || {};
+      Object.keys(set).forEach(k => { if (!ins.includes(k)) C.warn('signal：circuit「' + n.id + '」沒有輸入 ' + k); });
+      ins.forEach(k => { C.set(n, 'pin_' + k, n.logic['in_' + k]); if (k in set) C.set(n, 'in_' + k, set[k] ? 1 : 0, 0.001); });
+      C.tween(n, 'wave', 1, a.dur != null ? +a.dur : 0.7 + 0.55 * ((n.c && n.c.maxL) || 2), { from: 0, ease: 'linear', delay: 0.002 });
+    } });
+
+  /* ---------- gate：單獨一個閘的符號 ---------- */
+  A('gate', {
+    subject: 'logic', space: 'flow',
+    doc: '單一邏輯閘符號（介紹符號用）。名稱寫在下方',
+    props: { kind: 'and｜or｜not｜nand｜nor｜xor｜xnor｜buf', name: '下方文字（預設是種類的大寫）', inputs: '輸入腳數（預設 2）' },
+    init(n, R) { const S = R.S, k = n.spec.kind || 'and', one = /^(not|buf)$/i.test(k); n.ni = one ? 1 : Math.max(2, +n.spec.inputs || 2); n.gh = S * (one ? 1.5 : Math.max(1.9, 0.75 * n.ni + 0.5)); n.gw = S * (one ? 1.9 : 2.7); n.sh = gateShape(k, n.gw, n.gh, S * 0.2); n.tb = R.text(n.spec.name != null ? String(n.spec.name) : k.toUpperCase(), { size: S * 0.82 }); n.S = S; n.W = Math.max(S * 1.2 + n.sh.out + S * 1.2, n.tb.w); },
+    box: n => [0, 0, n.W, n.gh + n.S * 0.5 + n.tb.h],
+    draw(n, pen) {
+      const S = n.S, ctx = pen.ctx, c = n.st.color || 'blue', gx = (n.W - (n.sh.out + S * 2.4)) / 2 + S * 1.2;
+      ctx.save(); ctx.translate(gx, n.gh / 2);
+      for (let i = 0; i < n.ni; i++) { const y = n.ni === 1 ? 0 : (i - (n.ni - 1) / 2) * Math.min(S * 0.75, (n.gh - S * 0.5) / (n.ni - 1)); pen.line(-S * 1.2, y, n.sh.pinX(y), y, { stroke: 'ink', lw: 2 }, 0, 0.4); }
+      pen.line(n.sh.out, 0, n.sh.out + S * 1.2, 0, { stroke: 'ink', lw: 2 }, 0.5, 0.9);
+      pen.part(n.sh.body, { stroke: c, fill: c, fa: 0.14 }, 0.15, 0.85); if (n.sh.extra) pen.part(n.sh.extra, { stroke: c }, 0.3, 0.9); if (n.sh.bubble) pen.part(n.sh.bubble, { stroke: c, fill: 'ink', fa: 0.05 }, 0.5, 1);
+      ctx.restore(); pen.text(n.tb, n.W / 2, n.gh + S * 0.5, { ax: 0.5, ay: 0, color: 'grey' }, 0.6, 1);
+    }
+  });
+
+  /* ---------- kmap ---------- */
+  const GRAY = [[0], [0, 1], [0, 1, 3, 2]];
+  A('kmap', {
+    subject: 'logic', space: 'flow',
+    doc: '卡諾圖（2～4 變數，格雷碼順序）。groups 是要圈的組；{set:id, g:2} 依序圈出前 2 組（會處理跨邊界的圈）',
+    props: { vars: "變數名稱，例如 ['A','B','C','D']（前一半是列）", ones: '值為 1 的最小項編號', dc: "don't care 的編號（顯示 X）", groups: '[{cells:[最小項編號…], color:色名}]', g: '一開始圈幾組（預設 0）' },
+    state: n => ({ g: +n.spec.g || 0 }),
+    init(n, R) {
+      const s = n.spec, S = R.S, vars = s.vars || ['A', 'B', 'C', 'D'], nv = U.clamp(vars.length, 2, 4), nr = nv === 4 ? 2 : 1, ncv = nv - nr, rows = GRAY[nr], cols = GRAY[ncv], cs = S * 2.3;
+      const bits = (v, w) => v.toString(2).padStart(w, '0');
+      n.k = { S, cs, nr, ncv, rows, cols, x0: S * 2.6, y0: S * 2.4,
+        corner: [R.text('$' + vars.slice(0, nr).join('') + '$', { size: S * 0.8 }), R.text('$' + vars.slice(nr, nv).join('') + '$', { size: S * 0.8 })],
+        rl: rows.map(v => R.text(bits(v, nr), { size: S * 0.8 })), cl: cols.map(v => R.text(bits(v, ncv), { size: S * 0.8 })),
+        cell: (r, c) => (rows[r] << ncv) | cols[c], one: R.text('1', { size: S * 1.05, weight: 700 }), zero: R.text('0', { size: S * 1.05 }), x: R.text('X', { size: S * 1.05 }),
+        idx: Array.from({ length: 1 << nv }, (_, i) => R.text(String(i), { size: S * 0.4 })) };
+      n.bx = [0, 0, n.k.x0 + cols.length * cs + S * 0.5, n.k.y0 + rows.length * cs + S * 0.5];
+    },
+    box: n => n.bx,
+    reveal: () => 1.5,
+    draw(n, pen) {
+      const k = n.k, s = n.spec, S = k.S, cs = k.cs, R = k.rows.length, Cn = k.cols.length, ones = new Set(s.ones || []), dc = new Set(s.dc || []), ctx = pen.ctx;
+      const X = c => k.x0 + c * cs, Y = r => k.y0 + r * cs;
+      pen.part(G.rect(X(0), Y(0), Cn * cs, R * cs, 2), { stroke: 'ink' }, 0, 0.5);
+      for (let c = 1; c < Cn; c++) pen.line(X(c), Y(0), X(c), Y(R), { stroke: 'grey', lw: 1, glow: false }, 0.15, 0.5);
+      for (let r = 1; r < R; r++) pen.line(X(0), Y(r), X(Cn), Y(r), { stroke: 'grey', lw: 1, glow: false }, 0.15, 0.5);
+      pen.line(X(0) - S * 1.5, Y(0) - S * 1.3, X(0), Y(0), { stroke: 'grey', lw: 1, glow: false }, 0.1, 0.4);
+      pen.text(k.corner[0], X(0) - S * 1.25, Y(0) - S * 0.3, { ax: 0.5, ay: 0.5, color: 'blue' }, 0.2, 0.6); pen.text(k.corner[1], X(0) - S * 0.35, Y(0) - S * 1.05, { ax: 0.5, ay: 0.5, color: 'green' }, 0.2, 0.6);
+      k.rl.forEach((t, r) => pen.text(t, X(0) - S * 0.4, Y(r) + cs / 2, { ax: 1, ay: 0.5, color: 'blue' }, 0.25, 0.65));
+      k.cl.forEach((t, c) => pen.text(t, X(c) + cs / 2, Y(0) - S * 0.3, { ax: 0.5, ay: 1, color: 'green' }, 0.25, 0.65));
+      for (let r = 0; r < R; r++) for (let c = 0; c < Cn; c++) { const m = k.cell(r, c), a = 0.35 + (r * Cn + c) / (R * Cn) * 0.4; pen.text(k.idx[m], X(c) + S * 0.1, Y(r) + S * 0.05, { ax: 0, ay: 0, color: 'grey' }, a, a + 0.2); pen.text(dc.has(m) ? k.x : ones.has(m) ? k.one : k.zero, X(c) + cs / 2, Y(r) + cs / 2 + S * 0.08, { color: dc.has(m) ? 'grey' : ones.has(m) ? 'ink' : 'grey' }, a, a + 0.25); }
+      if (n.st.p < 1) return;
+      /* 圈組：列與欄各自拆成連續區段；跨邊界的組畫成兩個開口朝外的半圈（用裁切做出開口） */
+      const runs = (set, N) => { const has = i => set.has(i); if (set.size === N) return [[0, N - 1, false, false]]; const out = []; for (let i = 0; i < N; i++) if (has(i) && !has(i - 1)) { let j = i; while (has(j + 1)) j++; out.push([i, j, false, false]); } if (out.length === 2 && out[0][0] === 0 && out[1][1] === N - 1) { out[0][2] = true; out[1][3] = true; } return out; };
+      (s.groups || []).forEach((g, gi) => {
+        const f = U.clamp(n.st.g - gi, 0, 1); if (f <= 0) return;
+        const rs = new Set(), cc = new Set(); for (let r = 0; r < R; r++) for (let c = 0; c < Cn; c++) if ((g.cells || []).includes(k.cell(r, c))) { rs.add(r); cc.add(c); }
+        const col = g.color || K.palette[gi % K.palette.length], pad = S * (0.5 + 0.09 * (gi % 3));
+        ctx.save(); ctx.beginPath(); ctx.rect(X(0) - 1, Y(0) - 1, Cn * cs + 2, R * cs + 2); ctx.clip();
+        runs(rs, R).forEach(rr => runs(cc, Cn).forEach(cr => {
+          const x = X(cr[0]) + pad - (cr[2] ? cs : 0), y = Y(rr[0]) + pad - (rr[2] ? cs : 0), w = (cr[1] - cr[0] + 1) * cs - 2 * pad + (cr[2] || cr[3] ? cs : 0), h = (rr[1] - rr[0] + 1) * cs - 2 * pad + (rr[2] || rr[3] ? cs : 0);
+          const sh = G.rect(x, y, w, h, Math.min(cs * 0.42, w / 2, h / 2)), keep = pen.p; pen.p = f; pen.part(sh, { stroke: col, fill: col, fa: 0.13, lw: 2.6 }); pen.p = keep;
+        }));
+        ctx.restore();
+      });
+    }
+  });
+
+  /* ---------- waveform：時序圖 ---------- */
+  A('waveform', {
+    subject: 'logic', space: 'flow',
+    doc: "時序圖。每個訊號用一串 0/1 表示（'x' 表示未知）；書寫時由左往右掃出來。{set:id, cursor:3} 移動時間游標",
+    props: { signals: "[{name:'CLK', wave:'01010101'}, {name:'Q', wave:'00110011'}]", cursor: '游標位置（第幾格，-1 不顯示）' },
+    state: n => ({ cursor: n.spec.cursor == null ? -1 : +n.spec.cursor }),
+    init(n, R) {
+      const S = R.S, sig = (n.spec.signals || []).map(s => ({ name: s.name, wave: String(s.wave || ''), tb: R.text('$' + String(s.name).replace(/\$/g, '') + '$', { size: S * 0.9 }) })), len = Math.max(1, ...sig.map(s => s.wave.length));
+      const nameW = Math.max(S, ...sig.map(s => s.tb.w)) + S * 0.8, maxW = isFinite(n.maxW) ? n.maxW : R.W * 0.9, slot = U.clamp((maxW - nameW) / len, S * 0.5, S * 1.7), rowH = S * 2.3, amp = S * 1.05;
+      sig.forEach((s, i) => { const y0 = i * rowH + S * 0.5, pts = []; let prev = null; for (let t = 0; t < s.wave.length; t++) { const ch = s.wave[t], y = y0 + (ch === '1' ? 0 : ch === '0' ? amp : amp / 2), x = nameW + t * slot; if (prev != null && prev !== y) pts.push([x, prev]); pts.push([x, y], [x + slot, y]); prev = y; } s.sh = pts.length ? G.poly(pts) : null; s.y0 = y0; });
+      n.w = { S, sig, len, nameW, slot, rowH, amp }; n.bx = [0, 0, nameW + len * slot, sig.length * rowH];
+    },
+    box: n => n.bx,
+    reveal: n => 1 + 0.12 * n.w.len,
+    draw(n, pen) {
+      const w = n.w, S = w.S, ctx = pen.ctx, p = n.st.p, H = n.bx[3];
+      for (let t = 0; t <= w.len; t++) pen.line(w.nameW + t * w.slot, 0, w.nameW + t * w.slot, H, { stroke: 'grey', lw: 0.7, dash: [3, 5] }, 0, 0.3);
+      w.sig.forEach((s, i) => pen.text(s.tb, 0, s.y0 + w.amp / 2, { ax: 0, ay: 0.5, color: K.palette[i % K.palette.length] }, 0, 0.3));
+      /* 由左往右掃：用裁切，不用逐段計算 */
+      const f = U.win(p, 0.2, 1); ctx.save(); ctx.beginPath(); ctx.rect(w.nameW - 2, -2, (w.len * w.slot + 4) * f, H + 4); ctx.clip();
+      const keep = pen.p; pen.p = 1; w.sig.forEach((s, i) => { if (s.sh) pen.part(s.sh, { stroke: K.palette[i % K.palette.length], lw: 2.4 }); }); pen.p = keep; ctx.restore();
+      if (n.st.cursor >= 0 && p >= 1) { const x = w.nameW + U.clamp(n.st.cursor, 0, w.len) * w.slot; pen.line(x, -S * 0.1, x, H, { stroke: 'accent', lw: 2 }); }
+    }
+  });
+
+  /* ---------- truthtable：由布林式自動算 ---------- */
+  function boolFn(src, vars) {
+    const s = String(src).replace(/\s+/g, '').replace(/·|\*|∧/g, '&').replace(/∨/g, '|').replace(/⊕/g, '^').replace(/¬|~/g, '!'); let i = 0;
+    const names = vars.slice().sort((a, b) => b.length - a.length);
+    const or = () => { let a = xor(); while (s[i] === '|' || s[i] === '+') { i++; const b = xor(), a0 = a; a = e => a0(e) | b(e); } return a; };
+    const xor = () => { let a = and(); while (s[i] === '^') { i++; const b = and(), a0 = a; a = e => a0(e) ^ b(e); } return a; };
+    const and = () => { let a = not(); for (;;) { if (s[i] === '&') { i++; const b = not(), a0 = a; a = e => a0(e) & b(e); } else if (i < s.length && (s[i] === '(' || s[i] === '!' || names.some(v => s.startsWith(v, i)))) { const b = not(), a0 = a; a = e => a0(e) & b(e); } else return a; } };
+    const not = () => { if (s[i] === '!') { i++; const a = not(); return e => +!a(e); } let a = atom(); while (s[i] === "'") { i++; const a0 = a; a = e => +!a0(e); } return a; };
+    const atom = () => { if (s[i] === '(') { i++; const a = or(); if (s[i] === ')') i++; return a; } if (s[i] === '0' || s[i] === '1') { const v = +s[i++]; return () => v; } const v = names.find(x => s.startsWith(x, i)); if (!v) throw new Error('看不懂的布林式：' + src); i += v.length; return e => e[v]; };
+    const f = or(); if (i < s.length) throw new Error('看不懂的布林式：' + src); return f;
+  }
+  K.boolFn = boolFn;
+  const table = K.actors.table;
+  A('truthtable', Object.assign({}, table, {
+    subject: 'logic',
+    doc: "真值表：給變數和布林式，引擎自動算出每一列。布林式寫法：A&B 或 AB（AND）、A|B 或 A+B（OR）、!A 或 A'（NOT）、A^B（XOR）。{set:id, hl:列號} 標出某一列",
+    props: { vars: "['A','B','C']", outputs: "{F:\"A&B | !C\"}（可以多個輸出欄）", hl: '標出的列', shown: '顯示幾列' },
+    state: n => ({ hl: n.spec.hl == null ? -1 : +n.spec.hl, hlCol: -1, shown: n.spec.shown == null ? 1 << (n.spec.vars || []).length : +n.spec.shown }),
+    init(n, R) {
+      const s = n.spec, vars = s.vars || ['A', 'B'], outs = s.outputs || {}, names = Object.keys(outs), fns = names.map(k => { try { return boolFn(outs[k], vars); } catch (e) { n.scene.warn(e.message); return () => 0; } });
+      const rows = []; for (let m = 0; m < (1 << vars.length); m++) { const env = {}; vars.forEach((v, i) => { env[v] = (m >> (vars.length - 1 - i)) & 1; }); rows.push(vars.map(v => env[v]).concat(fns.map(f => (f(env) ? '**1**' : '0')))); }
+      const keep = n.spec; n.spec = Object.assign({}, s, { head: vars.map(v => '$' + v + '$').concat(names.map(v => '$' + v + '$')), rows }); table.init(n, R); n.spec = keep;
+    }
+  }));
+})(Kinema);
+
+/* Kinema — cs：計算機概論／程式設計模組
+   array（陣列：交換、比較、標記、指標）、stack／queue（推入、取出）、tree（樹：走訪）、
+   bits（二進位位元：位權、翻轉）、flow（流程／管線／分層圖）
+   全部是自動排版的圖表；放不下會自己縮，位移動畫預留了空間，不會撞到別人。 */
+(function (K) {
+  'use strict';
+  const U = K.util, G = K.geom, A = K.defActor, V = K.defVerb;
+
+  /* ---------- array ---------- */
+  A('array', {
+    subject: 'cs', space: 'flow', grow: true,
+    doc: '陣列。動作：swap（兩格弧線交換）、compare（比較兩格）、mark（標顏色，例如已排序）、write（改值）、pointer（下方的 i／j 指標）',
+    props: { values: '[5, 2, 9, 1]', items: '同 values（兩個名字都可以）', index: 'false 不顯示索引', name: '左邊的名稱（例如 arr）' },
+    state(n) { if (!n.spec.values && Array.isArray(n.spec.items)) n.spec.values = n.spec.items; const st = {}; (n.spec.values || []).forEach((v, i) => { st['x' + i] = i; st['y' + i] = 0; st['c' + i] = null; st['v' + i] = 0; st['f' + i] = 0; }); return st; },
+    init(n, R) {
+      const s = n.spec, S = R.S, vals = s.values || [], N = vals.length;
+      n.ord = n.ord || vals.map((_, i) => i);                       /* 編譯時記錄：位置 → 元素 */
+      n.vers = n.vers || vals.map(v => [v]);                         /* 每個元素出現過的值 */
+      const build = sc => { const tbs = n.vers.map(vs => vs.map(v => R.text(String(v), { size: S * sc }))), cs = Math.max(S * 2.1 * sc, ...[].concat(...tbs).map(t => t.w + S * 0.8 * sc)); return { tbs, cs, sc }; };
+      let b = build(1); const nameTb = s.name ? R.text(String(s.name), { size: S * 0.9 }) : null, nameW = nameTb ? nameTb.w + S * 0.7 : 0, maxW = isFinite(n.maxW) ? n.maxW : R.W * 0.9;
+      if (nameW + b.cs * N > maxW) b = build(Math.max(0.5, (maxW - nameW) / (b.cs * N) * 0.98));
+      const cs = b.cs, lift = n.hasSwap ? cs * 0.62 : 0, ptr = (n.ptrs || []).length ? S * 2.1 * b.sc : 0, idxH = s.index === false ? 0 : S * 1.0 * b.sc;
+      n.a = { S: S * b.sc, cs, N, tbs: b.tbs, lift, idxH, ptr, nameTb, nameW, idx: vals.map((_, i) => R.text(String(i), { size: S * 0.62 * b.sc })), ptb: (n.ptrs || []).map(k => R.text('$' + k + '$', { size: S * 0.85 * b.sc })) };
+      n.bx = [0, 0, nameW + cs * N, lift + cs + Math.max(lift, idxH + ptr)];
+    },
+    box: n => n.bx,
+    reveal: n => 0.7 + 0.1 * n.a.N,
+    draw(n, pen) {
+      const a = n.a, st = n.st, cs = a.cs, S = a.S, y0 = a.lift, x0 = a.nameW, N = a.N;
+      if (a.nameTb) pen.text(a.nameTb, 0, y0 + cs / 2, { ax: 0, ay: 0.5, color: 'grey' }, 0, 0.4);
+      for (let i = 0; i < N; i++) { /* 底格（位置）與索引 */
+        const w0 = N > 1 ? i / N * 0.6 : 0;
+        pen.part(G.rect(x0 + i * cs, y0, cs, cs, 3), { stroke: 'grey', lw: 1.4, glow: false }, w0, w0 + 0.4);
+        if (a.idxH) pen.text(a.idx[i], x0 + i * cs + cs / 2, y0 + cs + S * 0.2, { ax: 0.5, ay: 0, color: 'grey' }, w0 + 0.2, w0 + 0.5);
+      }
+      const order = Array.from({ length: N }, (_, e) => e).sort((p, q) => Math.abs(st['y' + p]) - Math.abs(st['y' + q]));
+      for (const e of order) { /* 元素（會移動的值），正在移動的最後畫 */
+        const x = x0 + st['x' + e] * cs, y = y0 - st['y' + e] * cs * 0.6, c = st['c' + e], w0 = N > 1 ? e / N * 0.6 : 0, f = st['f' + e] || 0, pad = cs * 0.09;
+        if (c || f > 0.01) pen.part(G.rect(x + pad, y + pad, cs - 2 * pad, cs - 2 * pad, 4), { stroke: c || 'accent', fill: c || 'accent', fa: 0.2 + 0.3 * f, lw: 2 }, w0 + 0.3, w0 + 0.5);
+        const tb = a.tbs[e][st['v' + e]] || a.tbs[e][0]; pen.text(tb, x + cs / 2, y + cs / 2, { color: 'ink' }, w0 + 0.2, w0 + 0.6);
+      }
+      (n.ptrs || []).forEach((k, i) => { /* 指標：小箭頭＋名稱，會滑到新位置 */
+        const at = st['p_' + k], al = st['pa_' + k] || 0; if (at == null || al <= 0.01) return;
+        const x = x0 + (at + 0.5) * cs, y = y0 + cs + a.idxH + S * 0.15, ctx = pen.ctx, a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * al;
+        const col = K.palette[(i + 1) % K.palette.length], keep = pen.p; pen.p = 1;
+        pen.arrow(x, y + S * 0.95, x, y, { stroke: col, lw: 2, head: 8 }); pen.text(a.ptb[i], x, y + S * 1.0, { ax: 0.5, ay: 0, color: col }); pen.p = keep; ctx.globalAlpha = a0;
+      });
+    }
+  });
+  const arr = (C, id) => { const n = C.node(id); return n && n.type === 'array' ? n : null; };
+  const inRange = (C, n, ...is) => is.every(i => { const ok = Number.isInteger(i) && i >= 0 && i < n.ord.length; if (!ok) C.warn('array「' + n.id + '」沒有第 ' + i + ' 格（0～' + (n.ord.length - 1) + '）'); return ok; });
+  V('swap', { subject: 'cs', doc: '交換陣列的兩格（一個從上面繞、一個從下面繞）', args: { swap: 'array id', i: '位置', j: '位置', dur: '秒' },
+    compile(a, C) {
+      const n = arr(C, a.swap); if (!n || !inRange(C, n, a.i, a.j) || a.i === a.j) return; const dur = a.dur == null ? 0.8 : +a.dur, ea = n.ord[a.i], eb = n.ord[a.j];
+      if (!n.hasSwap) { n.hasSwap = true; n.init(n.R); }
+      C.tween(n, 'x' + ea, a.j, dur); C.tween(n, 'x' + eb, a.i, dur);
+      C.fn(n, 'y' + ea, dur, u => Math.sin(Math.PI * u), { end: 0 }); C.fn(n, 'y' + eb, dur, u => -Math.sin(Math.PI * u), { end: 0 });
+      n.ord[a.i] = eb; n.ord[a.j] = ea;
+    } });
+  V('compare', { subject: 'cs', doc: '比較兩格（暫時亮起來）', args: { compare: 'array id', i: '位置', j: '位置' },
+    compile(a, C) { const n = arr(C, a.compare); if (!n || !inRange(C, n, a.i, a.j)) return; [a.i, a.j].forEach(i => C.fn(n, 'f' + n.ord[i], a.dur || 0.7, u => Math.sin(Math.PI * u), { end: 0 })); } });
+  V('mark', { subject: 'cs', doc: '把某幾格標上顏色（例如排好的標 green；color:null 取消）', args: { mark: 'array id', i: '位置或位置陣列', color: '色名' },
+    compile(a, C) { const n = arr(C, a.mark); if (!n) return; U.arr(a.i).forEach(i => { if (inRange(C, n, i)) { C.set(n, 'c' + n.ord[i], a.color === undefined ? 'green' : a.color); C.fn(n, 'f' + n.ord[i], 0.5, u => Math.sin(Math.PI * u), { end: 0 }); } }); } });
+  V('write', { subject: 'cs', doc: '改陣列某一格的值', args: { write: 'array id', i: '位置', value: '新值' },
+    compile(a, C) { const n = arr(C, a.write); if (!n || !inRange(C, n, a.i)) return; const e = n.ord[a.i]; n.vers[e].push(a.value); n.init(n.R); C.set(n, 'v' + e, n.vers[e].length - 1, 0.15); C.fn(n, 'f' + e, 0.6, u => Math.sin(Math.PI * u), { end: 0 }); } });
+  V('pointer', { subject: 'cs', doc: '陣列下方的指標（i、j、low、high…），第一次出現會淡入，之後滑到新位置；at:null 收起來', args: { pointer: 'array id', name: '指標名稱', at: '指到第幾格' },
+    compile(a, C) {
+      const n = arr(C, a.pointer); if (!n) return; const k = String(a.name || 'i'); n.ptrs = n.ptrs || [];
+      if (!n.ptrs.includes(k)) { n.ptrs.push(k); n.init(n.R); n.logic['pa_' + k] = 0; }
+      if (a.at == null) { C.tween(n, 'pa_' + k, 0, 0.3); return; }
+      if (!inRange(C, n, a.at)) return;
+      if (!n.logic['pa_' + k]) { C.set(n, 'p_' + k, a.at); C.tween(n, 'pa_' + k, 1, 0.35, { from: 0 }); } else C.tween(n, 'p_' + k, a.at, a.dur == null ? 0.5 : +a.dur);
+    } });
+
+  /* ---------- stack / queue ---------- */
+  function cellsDef(vertical) {
+    return {
+      subject: 'cs', space: 'flow',
+      state: () => ({}),
+      init(n, R) {
+        const s = n.spec, S = R.S;
+        if (!n.el) { n.el = (s.items || []).map(v => ({ v, born: true })); n.live = n.el.map((_, i) => i); n.maxLen = n.el.length; }
+        n.el.forEach(e => { e.tb = R.text(String(e.v), { size: S }); });
+        const cw = Math.max(S * (vertical ? 3.6 : 2.3), ...n.el.map(e => e.tb.w + S * 1.1)), ch = S * 1.9, cap = Math.max(n.maxLen, +s.cap || 0, 1) + 1;
+        n.q = { S, cw, ch, cap, tb: s.name ? R.text(String(s.name), { size: S * 0.85 }) : null, tag: R.text(vertical ? 'top' : 'front', { size: S * 0.7 }), tag2: vertical ? null : R.text('rear', { size: S * 0.7 }) };
+        const nameH = n.q.tb ? n.q.tb.h + S * 0.3 : 0;
+        n.bx = vertical ? [0, 0, cw + S * 0.6 + S * 2.6, cap * ch + S * 0.3 + nameH] : [0, 0, cap * cw + S * 0.6, ch + S * 1.5 + nameH];
+        n.el.forEach((e, i) => { if (e.born) { n.base['s' + i] = i; n.base['a' + i] = 1; if (n.logic['s' + i] == null) { n.logic['s' + i] = i; n.logic['a' + i] = 1; } } });
+      },
+      box: n => n.bx,
+      draw(n, pen) {
+        const q = n.q, S = q.S, st = n.st, H = q.cap * q.ch, c = st.color || 'blue';
+        if (vertical) {
+          pen.part(G.poly([[0, 0], [0, H], [q.cw + S * 0.6, H], [q.cw + S * 0.6, 0]]), { stroke: 'ink' }, 0, 0.5);
+          let top = -1;
+          n.el.forEach((e, i) => { const a = st['a' + i], sl = st['s' + i]; if (a == null || a <= 0.01) return; const y = H - S * 0.3 - (sl + 1) * q.ch + q.ch * 0.08, ctx = pen.ctx, a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * U.clamp(a, 0, 1); pen.part(G.rect(S * 0.3, y, q.cw, q.ch * 0.84, 4), { stroke: c, fill: c, fa: 0.16 }, 0.3, 0.9); pen.text(e.tb, S * 0.3 + q.cw / 2, y + q.ch * 0.42, { color: 'ink' }, 0.5, 1); ctx.globalAlpha = a0; if (a > 0.5 && Math.abs(sl - Math.round(sl)) < 0.05) top = Math.max(top, Math.round(sl)); });
+          if (top >= 0 && st.p >= 1) { const y = H - S * 0.3 - (top + 0.5) * q.ch, x = q.cw + S * 0.9; pen.arrow(x + S * 1.1, y, x, y, { stroke: 'accent', lw: 2, head: 8 }); pen.text(q.tag, x + S * 1.25, y, { ax: 0, ay: 0.5, color: 'accent' }); }
+          if (q.tb) pen.text(q.tb, (q.cw + S * 0.6) / 2, H + S * 0.3, { ax: 0.5, ay: 0, color: 'grey' }, 0.4, 0.8);
+        } else {
+          const W = q.cap * q.cw + S * 0.6, y0 = S * 1.2;
+          pen.line(0, y0, W, y0, { stroke: 'ink' }, 0, 0.4); pen.line(0, y0 + q.ch, W, y0 + q.ch, { stroke: 'ink' }, 0.1, 0.5);
+          n.el.forEach((e, i) => { const a = st['a' + i], sl = st['s' + i]; if (a == null || a <= 0.01) return; const x = S * 0.3 + sl * q.cw + q.cw * 0.06, ctx = pen.ctx, a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * U.clamp(a, 0, 1); pen.part(G.rect(x, y0 + q.ch * 0.1, q.cw * 0.88, q.ch * 0.8, 4), { stroke: c, fill: c, fa: 0.16 }, 0.3, 0.9); pen.text(e.tb, x + q.cw * 0.44, y0 + q.ch / 2, { color: 'ink' }, 0.5, 1); ctx.globalAlpha = a0; });
+          pen.text(q.tag, S * 0.3, y0 - S * 0.15, { ax: 0, ay: 1, color: 'accent' }, 0.5, 1); pen.text(q.tag2, W - S * 0.3, y0 - S * 0.15, { ax: 1, ay: 1, color: 'accent' }, 0.5, 1);
+          if (q.tb) pen.text(q.tb, W / 2, y0 + q.ch + S * 0.3, { ax: 0.5, ay: 0, color: 'grey' }, 0.4, 0.8);
+        }
+      }
+    };
+  }
+  A('stack', Object.assign(cellsDef(true), { doc: '堆疊（後進先出）。動作：push（從上面掉進來）、pop（最上面那個飛走）', props: { items: '由底到頂的起始內容', name: '下方名稱', cap: '預留幾格高度' } }));
+  A('queue', Object.assign(cellsDef(false), { doc: '佇列（先進先出）。動作：enqueue（從右邊排進來）、dequeue（最前面離開，其餘往前移）', props: { items: '由前到後的起始內容', name: '下方名稱', cap: '預留幾格' } }));
+  function pushEl(C, id, value, type) {
+    const n = C.node(id); if (!n || n.type !== type) return; const i = n.el.length, slot = n.live.length;
+    n.el.push({ v: value }); n.live.push(i); n.maxLen = Math.max(n.maxLen, n.live.length); n.init(n.R);
+    C.set(n, 's' + i, slot + 1.1); C.tween(n, 'a' + i, 1, 0.3, { from: 0 }); C.tween(n, 's' + i, slot, 0.55, { from: slot + 1.1, ease: type === 'stack' ? 'bounce' : 'out' });
+  }
+  V('push', { subject: 'cs', doc: '推入堆疊', args: { push: 'stack id', value: '值' }, compile(a, C) { pushEl(C, a.push, a.value, 'stack'); } });
+  V('enqueue', { subject: 'cs', doc: '排進佇列尾端', args: { enqueue: 'queue id', value: '值' }, compile(a, C) { pushEl(C, a.enqueue, a.value, 'queue'); } });
+  V('pop', { subject: 'cs', doc: '從堆疊頂端取出', args: { pop: 'stack id' },
+    compile(a, C) { const n = C.node(a.pop); if (!n || n.type !== 'stack') return; if (!n.live.length) { C.warn('pop：堆疊「' + n.id + '」已經空了'); return; } const i = n.live.pop(), sl = n.live.length; C.tween(n, 's' + i, sl + 1.1, 0.45, { ease: 'in' }); C.tween(n, 'a' + i, 0, 0.4, { delay: 0.1 }); } });
+  V('dequeue', { subject: 'cs', doc: '佇列最前面的離開，其餘往前遞補', args: { dequeue: 'queue id' },
+    compile(a, C) { const n = C.node(a.dequeue); if (!n || n.type !== 'queue') return; if (!n.live.length) { C.warn('dequeue：佇列「' + n.id + '」已經空了'); return; } const i = n.live.shift(); C.tween(n, 'a' + i, 0, 0.35); C.fn(n, 's' + i, 0.4, u => -0.6 * u, { end: -0.6 }); n.live.forEach((e, k) => C.tween(n, 's' + e, k, 0.45, { delay: 0.25 })); } });
+
+  /* ---------- pqueue：優先佇列（卡片依優先度排隊，字多長卡片就多寬，永遠不會字壓到圖） ---------- */
+  const PQCOL = ['red', 'gold', 'green', 'teal', 'blue', 'purple'];
+  const pqItem = v => (v && typeof v === 'object' ? { v: v.v != null ? v.v : v.name, note: v.note, pri: v.pri } : { v });
+  function pqSort(n) { const sg = n.spec.order === 'max' ? -1 : 1; n.live.sort((a, b) => sg * (n.el[a].pri - n.el[b].pri) || a - b); }
+  A('pqueue', {
+    subject: 'cs', space: 'flow', grow: true,
+    doc: '優先佇列：每個項目是一張卡片（名稱＋說明＋優先度），自動依優先度排好，最優先的在最前面（左）。顏色依優先度自動給（最急紅色）。動作：insert（新項目從上方進來，插到該排的位置）、extract（最前面的離開）',
+    props: { items: "由 {v:'A', note:'重症', pri:1} 組成的陣列（pri 越小越優先；也可只寫 'A'，優先度就是順序）", order: "'min'（預設，數字小的先）｜'max'（數字大的先）", name: '下方名稱', cap: '預留幾格', prilabel: "優先度前面的字（預設 '優先 '；給 '' 就只顯示數字）" },
+    state: () => ({}),
+    init(n, R) {
+      const s = n.spec, S = R.S;
+      if (!n.el) { n.el = (s.items || []).map((v, i) => { const e = pqItem(v); if (e.pri == null) e.pri = i + 1; e.born = true; return e; }); n.live = n.el.map((_, i) => i); pqSort(n); n.maxLen = n.el.length; }
+      const pl = s.prilabel == null ? '優先 ' : String(s.prilabel);
+      n.el.forEach(e => { e.tb = R.text(String(e.v), { size: S, weight: 700 }); e.nb = e.note != null ? R.text(String(e.note), { size: S * 0.78 }) : null; e.pb = R.text(pl + e.pri, { size: S * 0.66 }); });
+      const pris = Array.from(new Set(n.el.map(e => e.pri))).sort((a, b) => (s.order === 'max' ? b - a : a - b));
+      n.el.forEach(e => { e.col = PQCOL[Math.min(PQCOL.length - 1, pris.indexOf(e.pri))]; });
+      const hasNote = n.el.some(e => e.nb), cap = Math.max(n.maxLen, +s.cap || 0, 1) + 1, maxW = isFinite(n.maxW) ? n.maxW : R.W * 0.9;
+      let cw = Math.max(S * 2.6, ...n.el.map(e => Math.max(e.tb.w, e.nb ? e.nb.w : 0, e.pb.w) + S * 1.2)), k = Math.min(1, (maxW - S * 0.6) / (cap * cw));
+      if (k < 1 && k > 0.5 && !n._shr) { n._shr = true; }          /* 放不下時整組等比例縮小（文字與卡片一起，比例不變） */
+      const tH = Math.max(...n.el.map(e => e.tb.h), S), nH = Math.max(0, ...n.el.map(e => (e.nb ? e.nb.h : 0))), ch = hasNote ? tH + nH + S * 0.5 : S * 1.9, gap = S * 0.3;
+      n.q = { S, cw, ch, cap, k, gap, tH, lift: ch + S * 1.7, tb: s.name ? R.text(String(s.name), { size: S * 0.85 }) : null, tag: R.text('最優先', { size: S * 0.7 }), hasNote };
+      const nameH = n.q.tb ? n.q.tb.h + S * 0.4 : 0;
+      n.bx = [0, 0, (cap * cw + S * 0.6) * k, (n.q.lift + S * 1.3 + ch + S * 1.5 + nameH) * k];
+      n.el.forEach((e, i) => { if (e.born) { const sl = n.el.filter(x => x.born).map((x, j) => j); const order = n.el.map((x, j) => j).filter(j => n.el[j].born).sort((a, b) => (s.order === 'max' ? -1 : 1) * (n.el[a].pri - n.el[b].pri) || a - b); const at = order.indexOf(i); n.base['s' + i] = at; n.base['a' + i] = 1; n.base['y' + i] = 0; if (n.logic['s' + i] == null) { n.logic['s' + i] = at; n.logic['a' + i] = 1; n.logic['y' + i] = 0; } } });
+    },
+    box: n => n.bx,
+    patchPart(spec, key, props) { const it = spec.items || [], i = it.findIndex(x => String(x && typeof x === 'object' ? (x.v != null ? x.v : x.name) : x) === String(key)); if (i < 0) return '優先佇列「' + spec.id + '」沒有「' + key + '」'; if (typeof it[i] !== 'object') it[i] = { v: it[i] }; Object.keys(props).forEach(k => { if (props[k] === null) delete it[i][k]; else it[i][k] = props[k]; }); return true; },
+    readState(n) { return { 由前到後: n.el.map((e, i) => ({ e, i })).filter(o => (n.st['a' + o.i] || 0) > 0.5).sort((a, b) => n.st['s' + a.i] - n.st['s' + b.i]).map(o => String(o.e.v) + (o.e.note ? '（' + o.e.note + '）' : '') + ' 優先' + o.e.pri) }; },
+    partBox(n, key) { const q = n.q, S = q.S, i = n.el.findIndex((e, j) => String(e.v) === String(key) && (n.st['a' + j] || 0) > 0.5); if (i < 0) return null; const x = S * 0.3 + n.st['s' + i] * q.cw + q.gap / 2, y = q.lift + S * 1.3 - (n.st['y' + i] || 0) * q.lift; return [x * q.k, y * q.k, (x + q.cw - q.gap) * q.k, (y + q.ch) * q.k]; },
+    parts(n) {
+      const q = n.q, S = q.S, st = n.st, ps = [], y0 = q.lift + S * 1.3;
+      n.el.forEach((e, i) => { if ((st['a' + i] || 0) < 0.99) return; const x = S * 0.3 + st['s' + i] * q.cw + q.gap / 2, y = y0 - (st['y' + i] || 0) * q.lift, w = q.cw - q.gap, c = ps.length; ps.push({ id: '卡片 ' + e.v, kind: 'shape', solo: true, r: [x, y, x + w, y + q.ch] }); ps.push({ id: e.v, kind: 'text', solo: true, in: c, r: [x + w / 2 - e.tb.w / 2, y + S * 0.22, x + w / 2 + e.tb.w / 2, y + S * 0.22 + (e.nb ? q.tH : q.ch - S * 0.44)] }); if (e.nb) ps.push({ id: e.v + ' 的說明', kind: 'text', solo: true, in: c, r: [x + w / 2 - e.nb.w / 2, y + S * 0.22 + q.tH, x + w / 2 + e.nb.w / 2, y + S * 0.22 + q.tH + e.nb.h - S * 0.2] }); });
+      return ps;
+    },
+    reveal: n => 0.9 + 0.15 * n.el.length,
+    draw(n, pen) {
+      const q = n.q, S = q.S, st = n.st, ctx = pen.ctx, W = q.cap * q.cw + S * 0.6, y0 = q.lift + S * 1.3;
+      ctx.save(); ctx.scale(q.k, q.k);
+      pen.line(0, y0 - S * 0.25, W, y0 - S * 0.25, { stroke: 'grey', lw: 1.4 }, 0, 0.4); pen.line(0, y0 + q.ch + S * 0.25, W, y0 + q.ch + S * 0.25, { stroke: 'grey', lw: 1.4 }, 0.1, 0.5);
+      pen.arrow(S * 0.3 + q.cw * 0.5, y0 - S * 1.25, S * 0.3 + q.cw * 0.5, y0 - S * 0.4, { stroke: 'accent', lw: 2, head: 8 }, 0.5, 0.9); pen.text(q.tag, S * 0.3 + q.cw * 0.5 + S * 0.4, y0 - S * 0.85, { ax: 0, ay: 0.5, color: 'accent' }, 0.5, 1);
+      n.el.forEach((e, i) => {
+        const a = st['a' + i], sl = st['s' + i]; if (a == null || a <= 0.01) return;
+        const x = S * 0.3 + sl * q.cw + q.gap / 2, y = y0 - (st['y' + i] || 0) * q.lift, w = q.cw - q.gap, a0 = ctx.globalAlpha, w0 = 0.2 + 0.5 * i / Math.max(1, n.el.length);
+        ctx.globalAlpha = a0 * U.clamp(a, 0, 1);
+        pen.part(G.rect(x, y, w, q.ch, S * 0.35), { stroke: e.col, fill: e.col, fa: 0.18 }, w0, w0 + 0.3);
+        if (e.nb) { pen.text(e.tb, x + w / 2, y + S * 0.22, { ay: 0, color: 'ink' }, w0 + 0.1, w0 + 0.35); pen.text(e.nb, x + w / 2, y + S * 0.22 + q.tH, { ay: 0, color: 'ink' }, w0 + 0.15, w0 + 0.4); }
+        else pen.text(e.tb, x + w / 2, y + q.ch / 2, { color: 'ink' }, w0 + 0.1, w0 + 0.35);
+        if ((st['y' + i] || 0) < 0.05) pen.text(e.pb, x + w / 2, y + q.ch + S * 0.38, { ay: 0, color: e.col }, w0 + 0.2, w0 + 0.45);
+        ctx.globalAlpha = a0;
+      });
+      if (q.tb) pen.text(q.tb, W / 2, y0 + q.ch + S * 1.75, { ax: 0.5, ay: 0, color: 'grey' }, 0.4, 0.8);
+      ctx.restore();
+    }
+  });
+  V('insert', { subject: 'cs', doc: '放進優先佇列或堆積。堆積：放到最後一格後自動比較、上浮。優先佇列：先出現在隊伍上方，滑到該排的位置，後面的讓開，再落進去', args: { insert: 'pqueue 或 heap 的 id', value: '名稱／數值', note: 'pqueue：說明（選用）', pri: 'pqueue：優先度' },
+    compile(a, C) {
+      const n = C.node(a.insert); if (n && n.type === 'heap') { heapInsert(C, n, a.value); return; } if (!n || n.type !== 'pqueue') { if (n) C.warn('insert 只能用在 pqueue 或 heap'); return; }
+      const i = n.el.length; n.el.push({ v: a.value, note: a.note, pri: a.pri == null ? i + 1 : +a.pri }); n.live.push(i); pqSort(n); n.maxLen = Math.max(n.maxLen, n.live.length); n.init(n.R);
+      const at = n.live.indexOf(i), tail = n.live.length - 1;
+      C.set(n, 's' + i, tail + 0.6); C.set(n, 'y' + i, 1); C.tween(n, 'a' + i, 1, 0.3, { from: 0 });
+      C.tween(n, 's' + i, at, 0.35 + 0.22 * (tail - at + 1), { from: tail + 0.6, delay: 0.3, ease: 'inout' });
+      const t1 = 0.3 + 0.35 + 0.22 * (tail - at + 1);
+      n.live.forEach((e, k) => { if (e !== i && k > at) C.tween(n, 's' + e, k, 0.4, { delay: t1 - 0.25 }); });
+      C.tween(n, 'y' + i, 0, 0.45, { from: 1, delay: t1 + 0.1, ease: 'bounce' });
+    } });
+  V('extract', { subject: 'cs', doc: '取出最優先的。堆積：根離開、最後一個補上、自動下沉。優先佇列：最前面離開，其餘遞補', args: { extract: 'pqueue 或 heap 的 id' },
+    compile(a, C) {
+      const n = C.node(a.extract); if (n && n.type === 'heap') { heapExtract(C, n); return; } if (!n || n.type !== 'pqueue') { if (n) C.warn('extract 只能用在 pqueue 或 heap'); return; } if (!n.live.length) { C.warn('extract：優先佇列「' + n.id + '」已經空了'); return; }
+      const i = n.live.shift(); C.tween(n, 'y' + i, 1, 0.45, { ease: 'out' }); C.tween(n, 'a' + i, 0, 0.35, { delay: 0.3 });
+      n.live.forEach((e, k) => C.tween(n, 's' + e, k, 0.45, { delay: 0.35 }));
+    } });
+
+  /* ---------- tree ---------- */
+  A('tree', {
+    subject: 'cs', space: 'flow', grow: true,
+    doc: '樹（二元樹或一般樹）。自動排版：值永遠在圓圈正中間、線停在圓圈邊緣、同一層的說明文字同高。節點可加 note（角色說明，放在圓圈正下方），links 畫兄弟之間的虛線。動作：visit（依序走訪）、frame／highlight 可指定單一節點（"樹id.節點"）',
+    props: { root: "巢狀結構：{v:8, children:[{v:3, note:'子節點'}, {v:10, children:[{v:14}]}]}；二元樹可用 l／r；節點可加 color（色名）、fill:'solid'（實心，字會自動換成看得清楚的顏色）", items: '或給陣列（依層序，自動排成完全二元樹）', links: "兄弟／任意兩節點之間的虛線：[['B','C','兄弟節點']]", name: '下方名稱' },
+    state(n) { const st = {}; let i = 0; const walk = t => { if (!t) return; st['c' + i] = null; st['f' + i] = 0; i++; kids(t).forEach(walk); }; walk(treeRoot(n)); return st; },
+    init(n, R) {
+      const S = R.S, list = []; let leaf = 0; const root = treeRoot(n);
+      const walk = (t, d) => { const nd = { v: t.v, note: t.note, color: t.color, solid: t.fill === 'solid' || t.solid, id: t.id != null ? t.id : t.v, d, kids: [], i: list.length }; list.push(nd); const ks = kids(t); if (!ks.length) nd.x = leaf++; else { ks.forEach(k => nd.kids.push(walk(k, d + 1))); nd.x = (nd.kids[0].x + nd.kids[nd.kids.length - 1].x) / 2; if (t.l && !t.r) nd.x += 0.5; if (t.r && !t.l) nd.x -= 0.5; } return nd; };
+      if (root) walk(root, 0);
+      const depth = Math.max(0, ...list.map(d => d.d)), maxW = isFinite(n.maxW) ? n.maxW : R.W * 0.9, span = Math.max(1, leaf - 1);
+      const tbs0 = list.map(d => R.text(String(d.v), { size: S * 0.9 })), r0 = Math.max(S * 0.95, ...tbs0.map(t => t.w / 2 + S * 0.32));
+      const nbs = list.map(d => (d.note != null ? R.text(String(d.note), { size: S * 0.72 }) : null)), noteW = Math.max(0, ...nbs.map(t => (t ? t.w : 0))), noteH = Math.max(0, ...nbs.map(t => (t ? t.h : 0)));
+      const lk = U.arr(n.spec.links || []).map(l => ({ a: list.find(x => x.id === l[0] || x.v === l[0]), b: list.find(x => x.id === l[1] || x.v === l[1]), tb: l[2] != null ? R.text(String(l[2]), { size: S * 0.72 }) : null })).filter(l => l.a && l.b);
+      const need = Math.max(r0 * 2.15, noteW + S * 0.7, ...lk.map(l => (l.tb ? (l.tb.w + Math.max(2 * r0, noteW) + S * 1.0) / Math.max(0.5, Math.abs(l.a.x - l.b.x)) : 0)));
+      const side = Math.max(r0, noteW / 2), hx = Math.min(Math.max(S * 3.1, need), Math.max(need, (maxW - 2 * side) / span)), vy = Math.max(S * 3, 2 * r0 + S * 1.1) + (noteH ? noteH + S * 0.9 : 0);
+      n.t = { S, r: r0, list, hx, vy, tbs: tbs0, nbs, lk, noteH };
+      const minX = Math.min(0, ...list.map(d => d.x));
+      list.forEach(d => { d.px = (d.x - minX) * hx + side; d.py = d.d * vy + r0; });
+      n.bx = [0, 0, Math.max(...list.map(d => d.px), 0) + side, depth * vy + 2 * r0 + (noteH ? noteH + S * 0.3 : 0)];
+    },
+    box: n => n.bx,
+    patchPart(spec, key, props) {
+      const root = spec.root; let hit = null;
+      const walk = t => { if (!t || hit) return; if (String(t.id != null ? t.id : t.v) === String(key) || String(t.v) === String(key)) { hit = t; return; } kids(t).forEach(walk); };
+      if (root) walk(root); else if (Array.isArray(spec.items)) { const i = spec.items.findIndex(x => String(x && typeof x === 'object' ? x.v : x) === String(key)); if (i >= 0) { if (typeof spec.items[i] !== 'object') spec.items[i] = { v: spec.items[i] }; hit = spec.items[i]; } }
+      if (!hit) return '樹「' + spec.id + '」沒有節點「' + key + '」';
+      Object.keys(props).forEach(k => { if (props[k] === null) delete hit[k]; else hit[k] = props[k]; }); return true;
+    },
+    readState(n) { return { 節點: n.t.list.map(d => String(d.v) + (d.note ? '（' + d.note + '）' : '')) }; },
+    partBox(n, key) { const t = n.t, d = t.list.find(x => String(x.id) === String(key) || String(x.v) === String(key)); if (!d) return null; const nb = t.nbs[d.i], w = Math.max(t.r, nb ? nb.w / 2 : 0); return [d.px - w, d.py - t.r, d.px + w, d.py + t.r + (nb ? nb.h + t.S * 0.3 : 0)]; },
+    parts(n) {
+      const t = n.t, S = t.S, ps = [];
+      t.list.forEach((d, i) => { ps.push({ id: '節點 ' + d.v, kind: 'shape', r: [d.px - t.r, d.py - t.r, d.px + t.r, d.py + t.r] }); const tb = t.tbs[i]; ps.push({ id: '值 ' + d.v, kind: 'text', in: ps.length - 1, r: [d.px - tb.w / 2, d.py - Math.min(tb.h / 2, t.r), d.px + tb.w / 2, d.py + Math.min(tb.h / 2, t.r)] }); });
+      t.list.forEach((d, i) => { const nb = t.nbs[i]; if (nb) ps.push({ id: d.v + ' 的說明', kind: 'text', r: [d.px - nb.w / 2, d.py + t.r + S * 0.3, d.px + nb.w / 2, d.py + t.r + S * 0.3 + nb.h] }); });
+      t.lk.forEach(l => { if (l.tb) { const x = (l.a.px + l.b.px) / 2, y = (l.a.py + l.b.py) / 2 + S * 0.25; ps.push({ id: '連線說明', kind: 'text', r: [x - l.tb.w / 2, y, x + l.tb.w / 2, y + l.tb.h] }); } });
+      return ps;
+    },
+    reveal: n => 0.8 + 0.12 * n.t.list.length,
+    draw(n, pen) {
+      const t = n.t, N = t.list.length, st = n.st, S = t.S;
+      t.list.forEach((d, i) => d.kids.forEach(k => { const w0 = N > 1 ? k.i / N * 0.6 : 0, g = t.r + S * 0.12, nb = t.nbs[i]; let x1 = d.px, y1 = d.py; if (nb) y1 = d.py + t.r + S * 0.3 + nb.h + S * 0.15; const a = Math.atan2(k.py - y1, k.px - x1); if (!nb) { x1 += Math.cos(a) * g; y1 += Math.sin(a) * g; } pen.line(x1, y1, k.px - Math.cos(a) * g, k.py - Math.sin(a) * g, { stroke: 'grey', lw: 1.6 }, w0, w0 + 0.3); }));
+      t.lk.forEach(l => { const A = l.a.px < l.b.px ? l.a : l.b, B = A === l.a ? l.b : l.a, a = Math.atan2(B.py - A.py, B.px - A.px), g = t.r + S * 0.25; pen.line(A.px + Math.cos(a) * g, A.py + Math.sin(a) * g, B.px - Math.cos(a) * g, B.py - Math.sin(a) * g, { stroke: 'accent', lw: 1.6, dash: [5, 5] }, 0.7, 1); if (l.tb) pen.text(l.tb, (A.px + B.px) / 2, (A.py + B.py) / 2 + S * 0.25, { ay: 0, color: 'accent' }, 0.75, 1); });
+      t.list.forEach((d, i) => { const w0 = N > 1 ? i / N * 0.6 : 0, c = st['c' + i], f = st['f' + i] || 0, col = c || d.color || st.color || 'blue'; pen.part(G.circle(d.px, d.py, t.r * (1 + 0.12 * f)), { stroke: col, fill: col, fa: d.solid ? 1 : c ? 0.3 + 0.3 * f : 0.1 + 0.4 * f }, w0 + 0.1, w0 + 0.4); pen.text(t.tbs[i], d.px, d.py, { color: 'ink' }, w0 + 0.2, w0 + 0.45); if (t.nbs[i]) pen.text(t.nbs[i], d.px, d.py + t.r + S * 0.3, { ay: 0, color: 'ink' }, w0 + 0.3, w0 + 0.55); });
+    }
+  });
+  function treeRoot(n) {
+    if (n.spec.root || !Array.isArray(n.spec.items)) return n.spec.root;
+    if (!n._root) { const it = n.spec.items, mk = i => (i < it.length ? Object.assign({}, typeof it[i] === 'object' ? it[i] : { v: it[i] }, { l: mk(2 * i + 1), r: mk(2 * i + 2) }) : null); n._root = mk(0); }
+    return n._root;
+  }
+
+  /* ---------- heap：堆積（完全二元樹）。insert／extract 由引擎自動做上浮、下沉 ---------- */
+  const hSlot = j => { const d = Math.floor(Math.log2(j + 1)), q = j + 1 - (1 << d); return [(q + 0.5) / (1 << d), d]; };
+  A('heap', {
+    subject: 'cs', space: 'flow', grow: true,
+    doc: '堆積（min-heap／max-heap）。給層序陣列，自動排成完全二元樹；值在圓圈正中間、線停在圓圈邊緣。動作：insert（放到最後一格，自動一路比較、上浮）、extract（取走根，最後一個補上來，自動下沉）。不用自己寫交換步驟',
+    props: { items: '層序陣列，例如 [1,3,5,7,9]（要已經符合堆積性質）', order: "'min'（預設，最小的在上）｜'max'", name: '下方名稱', cap: '預留幾個節點' },
+    state: n => ({ n: (n.spec.items || []).length }),
+    init(n, R) {
+      const s = n.spec, S = R.S;
+      if (!n.el) { n.el = (s.items || []).map(v => ({ v, born: true })); n.arr = n.el.map((_, i) => i); n.maxLen = n.el.length; n.logic.n = n.el.length; const sg = s.order === 'max' ? -1 : 1; n.arr.forEach((e, j) => { if (j && sg * (n.el[n.arr[(j - 1) >> 1]].v - n.el[e].v) > 0) n.scene.warn('heap「' + n.id + '」的 items 不符合' + (s.order === 'max' ? '最大' : '最小') + '堆積：' + n.el[e].v + ' 在 ' + n.el[n.arr[(j - 1) >> 1]].v + ' 下面'); }); }
+      n.el.forEach(e => { e.tb = R.text(String(e.v), { size: S * 0.95 }); });
+      const cnt = Math.max(n.maxLen, +s.cap || 0, 1), D = Math.floor(Math.log2(cnt)), r = Math.max(S * 0.95, ...n.el.map(e => e.tb.w / 2 + S * 0.32)), W = (1 << D) * r * 2.5, vy = S * 2.9, top = r + S * 1.2;
+      n.h = { S, r, W, vy, D, top, cnt, tb: s.name ? R.text(String(s.name), { size: S * 0.85 }) : null };
+      n.bx = [0, 0, W, top + D * vy + r + (n.h.tb ? n.h.tb.h + S * 0.5 : 0)];
+      n.el.forEach((e, i) => { if (e.born) { const p = hSlot(i); n.base['x' + i] = p[0]; n.base['d' + i] = p[1]; n.base['a' + i] = 1; n.base['f' + i] = 0; n.base['c' + i] = null; ['x', 'd', 'a', 'f', 'c'].forEach(k => { if (n.logic[k + i] === undefined) n.logic[k + i] = n.base[k + i]; }); } });
+    },
+    box: n => n.bx,
+    patchPart(spec, key, props) { const it = spec.items || [], i = it.findIndex(x => String(x) === String(key)); if (i < 0) return '堆積「' + spec.id + '」沒有「' + key + '」'; if (props.v != null) it[i] = props.v; return true; },
+    readState(n) { return { 層序: n.arr.filter(i => (n.st['a' + i] || 0) > 0.5).map(i => n.el[i].v) }; },
+    partBox(n, key) { const h = n.h, i = n.el.findIndex((e, j) => String(e.v) === String(key) && (n.st['a' + j] || 0) > 0.5); if (i < 0) return null; const x = n.st['x' + i] * h.W, y = h.top + n.st['d' + i] * h.vy; return [x - h.r, y - h.r, x + h.r, y + h.r]; },
+    parts(n) { const h = n.h, ps = []; n.el.forEach((e, i) => { if ((n.st['a' + i] || 0) < 0.99) return; const x = n.st['x' + i] * h.W, y = h.top + n.st['d' + i] * h.vy; ps.push({ id: '節點 ' + e.v, kind: 'shape', solo: true, r: [x - h.r, y - h.r, x + h.r, y + h.r] }); ps.push({ id: '值 ' + e.v, kind: 'text', solo: true, in: ps.length - 1, r: [x - e.tb.w / 2, y - Math.min(e.tb.h / 2, h.r), x + e.tb.w / 2, y + Math.min(e.tb.h / 2, h.r)] }); }); return ps; },
+    reveal: n => 0.8 + 0.12 * n.el.length,
+    draw(n, pen) {
+      const h = n.h, st = n.st, S = h.S, ctx = pen.ctx, P = j => { const p = hSlot(j); return [p[0] * h.W, h.top + p[1] * h.vy]; }, N = Math.max(1, n.el.length);
+      for (let j = 1; j < h.cnt; j++) { const al = U.clamp(st.n - j, 0, 1); if (al <= 0.01) continue; const A = P((j - 1) >> 1), B = P(j), a = Math.atan2(B[1] - A[1], B[0] - A[0]), g = h.r + S * 0.12, a0 = ctx.globalAlpha, w0 = 0.5 * j / N; ctx.globalAlpha = a0 * al; pen.line(A[0] + Math.cos(a) * g, A[1] + Math.sin(a) * g, B[0] - Math.cos(a) * g, B[1] - Math.sin(a) * g, { stroke: 'grey', lw: 1.6 }, w0, w0 + 0.3); ctx.globalAlpha = a0; }
+      n.el.forEach((e, i) => {
+        const al = st['a' + i]; if (al == null || al <= 0.01) return; const x = st['x' + i] * h.W, y = h.top + st['d' + i] * h.vy, f = st['f' + i] || 0, c = st['c' + i], col = c || st.color || 'blue', a0 = ctx.globalAlpha, w0 = 0.5 * i / N;
+        ctx.globalAlpha = a0 * U.clamp(al, 0, 1);
+        if (st.p >= 1) { ctx.fillStyle = pen.T.bg; ctx.beginPath(); ctx.arc(x, y, h.r, 0, 6.2832); ctx.fill(); }      /* 先蓋掉底下的線，節點移動時不會透出來 */
+        pen.part(G.circle(x, y, h.r * (1 + 0.12 * f)), { stroke: col, fill: col, fa: (c ? 0.3 : 0.12) + 0.4 * f }, w0 + 0.1, w0 + 0.4); pen.text(e.tb, x, y, { color: 'ink' }, w0 + 0.2, w0 + 0.45);
+        ctx.globalAlpha = a0;
+      });
+      if (h.tb) pen.text(h.tb, h.W / 2, h.top + h.D * h.vy + h.r + S * 0.5, { ax: 0.5, ay: 0, color: 'grey' }, 0.4, 0.8);
+    }
+  });
+  function heapSift(C, n, j, t, up) {
+    const sg = n.spec.order === 'max' ? -1 : 1, val = k => n.el[n.arr[k]].v, flash = (e, at, col) => { C.set(n, 'c' + e, col, at); C.fn(n, 'f' + e, 0.4, u => Math.sin(Math.PI * u), { delay: at, end: 0 }); };
+    const swap = (p, c) => { const ep = n.arr[p], ec = n.arr[c], pp = hSlot(p), pc = hSlot(c); [['x', 0], ['d', 1]].forEach(([k, i]) => { C.tween(n, k + ep, pc[i], 0.5, { delay: t, ease: 'inout' }); C.tween(n, k + ec, pp[i], 0.5, { delay: t, ease: 'inout' }); }); n.arr[p] = ec; n.arr[c] = ep; t += 0.6; };
+    for (;;) {
+      let c;
+      if (up) { if (j === 0) break; c = j; j = (j - 1) >> 1; flash(n.arr[j], t, 'accent'); flash(n.arr[c], t, 'accent'); t += 0.5; if (sg * (val(j) - val(c)) <= 0) { C.set(n, 'c' + n.arr[j], null, t); break; } C.set(n, 'c' + n.arr[j], null, t); swap(j, c); }
+      else { const l = 2 * j + 1, r = l + 1, L = n.arr.length; if (l >= L) break; c = r < L && sg * (val(r) - val(l)) < 0 ? r : l; flash(n.arr[j], t, 'accent'); flash(n.arr[c], t, 'accent'); t += 0.5; if (sg * (val(j) - val(c)) <= 0) { C.set(n, 'c' + n.arr[c], null, t); break; } C.set(n, 'c' + n.arr[c], null, t); swap(j, c); j = c; }
+    }
+    return t;
+  }
+  function heapInsert(C, n, value) {
+    const i = n.el.length, j = n.arr.length, p = hSlot(j); n.el.push({ v: value }); n.arr.push(i); n.maxLen = Math.max(n.maxLen, n.arr.length); n.init(n.R);
+    C.set(n, 'x' + i, p[0]); C.set(n, 'd' + i, p[1]); C.set(n, 'c' + i, 'accent'); C.tween(n, 'a' + i, 1, 0.35, { from: 0 }); C.tween(n, 'n', j + 1, 0.35); n.logic['f' + i] = 0;
+    const t = heapSift(C, n, j, 0.55, true); C.set(n, 'c' + i, null, t + 0.3); C.end = Math.max(C.end, C.t0 + t + 0.3);
+  }
+  function heapExtract(C, n) {
+    if (!n.arr.length) { C.warn('extract：堆積「' + n.id + '」已經空了'); return; }
+    const e0 = n.arr[0], last = n.arr.pop(), L = n.arr.length;
+    C.set(n, 'c' + e0, 'red'); C.tween(n, 'd' + e0, -0.42, 0.45, { ease: 'out' }); C.tween(n, 'a' + e0, 0, 0.35, { delay: 0.45 });
+    let t = 0.85;
+    if (L) { n.arr[0] = last; C.tween(n, 'x' + last, 0.5, 0.6, { delay: t, ease: 'inout' }); C.tween(n, 'd' + last, 0, 0.6, { delay: t, ease: 'inout' }); C.tween(n, 'n', L, 0.3, { delay: t }); t = heapSift(C, n, 0, t + 0.75, false); C.set(n, 'c' + last, null, t); }
+    else C.tween(n, 'n', 0, 0.3);
+    C.end = Math.max(C.end, C.t0 + t + 0.2);
+  }
+  function kids(t) { return t.children ? t.children : [t.l, t.r].filter(Boolean); }
+  V('visit', { subject: 'cs', doc: '依序走訪樹的節點（一個一個亮起來並留下顏色）', args: { visit: 'tree id', nodes: '節點的值（或 id）陣列，依走訪順序', color: '留下的顏色（預設 accent）', gap: '每個節點間隔秒數' },
+    compile(a, C) {
+      const n = C.node(a.visit); if (!n || n.type !== 'tree') return; const gap = a.gap == null ? 0.55 : +a.gap;
+      U.arr(a.nodes).forEach((v, k) => { const d = n.t.list.find(x => x.id === v || x.v === v); if (!d) { C.warn('visit：樹「' + n.id + '」沒有節點 ' + v); return; } C.set(n, 'c' + d.i, a.color || 'accent', k * gap); C.fn(n, 'f' + d.i, 0.5, u => Math.sin(Math.PI * u), { delay: k * gap, end: 0 }); });
+    } });
+
+  /* ---------- bits ---------- */
+  A('bits', {
+    subject: 'cs', space: 'flow',
+    doc: "一排位元（暫存器／二進位數）。weights:true 在上方顯示位權。動作：setbits（改值，變動的位元會翻過去）",
+    props: { value: "'1011' 或數字", width: '位元數（value 是數字時用）', weights: 'true 顯示 2ⁿ 位權', signed: 'true 最高位權顯示成負的（二補數）', name: '左邊名稱' },
+    state(n) { const st = { ver: 0, mix: 1 }; return st; }, discrete: ['ver'],
+    init(n, R) {
+      const s = n.spec, S = R.S, str = v => (typeof v === 'number' ? (v >>> 0).toString(2).padStart(+s.width || 8, '0').slice(-(+s.width || 8)) : String(v));
+      n.vals = (n.raw || (n.raw = [s.value == null ? '0000' : s.value])).map(str); const W = Math.max(...n.vals.map(v => v.length)); n.vals = n.vals.map(v => v.padStart(W, '0'));
+      const nameTb = s.name ? R.text(String(s.name), { size: S * 0.9 }) : null, nameW = nameTb ? nameTb.w + S * 0.7 : 0, maxW = isFinite(n.maxW) ? n.maxW : R.W * 0.9, cs = Math.min(S * 1.9, (maxW - nameW) / W), k = cs / (S * 1.9);
+      n.b = { S: S * k, cs, W, nameTb, nameW, d: [R.text('0', { size: S * 1.05 * k }), R.text('1', { size: S * 1.05 * k, weight: 700 })], wt: s.weights ? Array.from({ length: W }, (_, i) => R.text((s.signed && i === 0 ? '−' : '') + '$2^{' + (W - 1 - i) + '}$', { size: S * 0.66 * k })) : null };
+      n.bx = [0, 0, nameW + cs * W, cs + (s.weights ? S * 1.3 * k : 0)];
+    },
+    box: n => n.bx,
+    derive(n) { const v = n.vals && n.vals[n.st.ver]; if (v) { let x = parseInt(v, 2); if (n.spec.signed && v[0] === '1') x -= 1 << v.length; n.st.dec = x; } },
+    draw(n, pen) {
+      const b = n.b, st = n.st, cs = b.cs, y0 = n.spec.weights ? b.S * 1.3 : 0, cur = n.vals[st.ver] || n.vals[0], prev = n.vals[Math.max(0, st.ver - 1)] || cur, mix = st.mix, ctx = pen.ctx;
+      if (b.nameTb) pen.text(b.nameTb, 0, y0 + cs / 2, { ax: 0, ay: 0.5, color: 'grey' }, 0, 0.4);
+      for (let i = 0; i < b.W; i++) {
+        const x = b.nameW + i * cs, w0 = i / b.W * 0.6, flip = cur[i] !== prev[i] && mix < 1, bit = flip && mix < 0.5 ? prev[i] : cur[i], on = bit === '1';
+        pen.part(G.rect(x + cs * 0.06, y0 + cs * 0.06, cs * 0.88, cs * 0.88, 4), { stroke: on ? 'accent' : 'grey', fill: on ? 'accent' : null, fa: 0.2, lw: on ? 2 : 1.3, glow: on }, w0, w0 + 0.4);
+        if (b.wt) pen.text(b.wt[i], x + cs / 2, y0 - b.S * 0.2, { ax: 0.5, ay: 1, color: 'grey' }, w0 + 0.1, w0 + 0.4);
+        ctx.save(); ctx.translate(x + cs / 2, y0 + cs / 2); if (flip) ctx.scale(1, Math.max(0.02, Math.abs(Math.cos(Math.PI * mix)))); pen.text(b.d[on ? 1 : 0], 0, 0, { color: on ? 'ink' : 'grey' }, w0 + 0.2, w0 + 0.5); ctx.restore();
+      }
+    }
+  });
+  V('setbits', { subject: 'cs', doc: '改 bits 的值；有變的位元會翻面', args: { setbits: 'bits id', value: "'0110' 或數字" },
+    compile(a, C) { const n = C.node(a.setbits); if (!n || n.type !== 'bits') return; n.raw.push(a.value); n.init(n.R); C.set(n, 'mix', 0); C.set(n, 'ver', n.raw.length - 1, 0.001); C.tween(n, 'mix', 1, a.dur == null ? 0.6 : +a.dur, { from: 0, delay: 0.002 }); } });
+
+  /* ---------- flow ---------- */
+  A('flow', {
+    subject: 'cs', space: 'flow',
+    doc: '流程／管線／分層圖：一串方框用箭頭接起來。{set:id, at:2} 標出目前在哪一步',
+    props: { steps: "['取指令','解碼','執行','寫回']", dir: "'right'（預設，放不下自動改直的）｜'down'", at: '目前步驟（-1 沒有）', arrows: 'false 不畫箭頭（分層圖）' },
+    state: n => ({ at: n.spec.at == null ? -1 : +n.spec.at }),
+    init(n, R) {
+      const s = n.spec, S = R.S, steps = s.steps || [], maxW = isFinite(n.maxW) ? n.maxW : R.W * 0.9, gap = s.arrows === false ? S * 0.25 : S * 1.5;
+      let tbs = steps.map(t => R.text(String(t), { size: S * 0.92, align: 'center' })), bw = tbs.map(t => t.w + S * 1.4), bh = Math.max(S * 2, ...tbs.map(t => t.h + S * 0.8));
+      let down = s.dir === 'down' || bw.reduce((a, b) => a + b, 0) + gap * (steps.length - 1) > maxW;
+      if (down) { const w = Math.min(maxW, Math.max(...bw, S * 4)); tbs = steps.map(t => R.text(String(t), { size: S * 0.92, maxW: w - S * 1.2, align: 'center' })); bw = steps.map(() => w); }
+      const pos = []; let x = 0, y = 0;
+      steps.forEach((_, i) => { const h = down ? Math.max(S * 1.9, tbs[i].h + S * 0.7) : bh; pos.push([x, y, bw[i], h]); if (down) y += h + (s.arrows === false ? S * 0.25 : S * 1.2); else x += bw[i] + gap; });
+      n.f = { S, tbs, pos, down }; const last = pos[pos.length - 1] || [0, 0, 0, 0];
+      n.bx = [0, 0, down ? bw[0] || 0 : last[0] + last[2], down ? last[1] + last[3] : bh];
+    },
+    box: n => n.bx,
+    reveal: n => 0.6 + 0.3 * n.f.pos.length,
+    draw(n, pen) {
+      const f = n.f, N = f.pos.length, at = n.st.at;
+      f.pos.forEach((b, i) => {
+        const w0 = N > 1 ? i / N * 0.75 : 0, k = U.clamp(1 - Math.abs(at - i), 0, 1), col = n.st.color || K.palette[i % K.palette.length];
+        pen.part(G.rect(b[0], b[1], b[2], b[3], pen.T.radius * 0.7), { stroke: k > 0.5 ? 'accent' : col, fill: k > 0.5 ? 'accent' : col, fa: 0.12 + 0.22 * k, lw: 2 + k }, w0, w0 + 0.3);
+        pen.text(f.tbs[i], b[0] + b[2] / 2, b[1] + b[3] / 2, { color: 'ink' }, w0 + 0.1, w0 + 0.35);
+        if (i < N - 1 && n.spec.arrows !== false) { const c = f.pos[i + 1]; if (f.down) pen.arrow(b[0] + b[2] / 2, b[1] + b[3] + 3, c[0] + c[2] / 2, c[1] - 3, { stroke: 'grey', lw: 1.8, head: 9 }, w0 + 0.25, w0 + 0.4); else pen.arrow(b[0] + b[2] + 4, b[1] + b[3] / 2, c[0] - 4, c[1] + c[3] / 2, { stroke: 'grey', lw: 1.8, head: 9 }, w0 + 0.25, w0 + 0.4); }
+      });
+    }
+  });
+})(Kinema);
+
+/* Kinema — linalg：線性代數模組
+   plane（可被矩陣變形的格線平面，3Blue1Brown 的招牌畫面）、vec（平面上的向量，會跟著變形）、
+   matrix（矩陣：列運算時數字交叉淡化、標出某一列／欄）
+   動作：transform（對平面套用矩陣）、setmatrix（把矩陣換成新的數字） */
+(function (K) {
+  'use strict';
+  const U = K.util, G = K.geom, A = K.defActor, V = K.defVerb;
+  const planeOf = n => n.scene.byId[n.spec.on] || n.scene.nodes.find(m => m.type === 'plane');
+
+  A('plane', {
+    subject: 'linalg', z: -2, soft: true, live: true,
+    doc: '格線平面。用 transform 動作套用 2×2 矩陣，整個格線（和上面的 vec）會平滑變形。det 存在屬性 det，可用 readout 顯示',
+    props: { x: '[最小, 最大]（預設 [-5,5]）', y: '[最小, 最大]（預設 [-3,3]）', basis: 'true 顯示基底向量 î ĵ', square: 'true 顯示單位正方形（看面積＝行列式）', matrix: '起始矩陣 [[a,b],[c,d]]' },
+    state(n) { const m = n.spec.matrix || [[1, 0], [0, 1]]; return { a: +m[0][0], b: +m[0][1], c: +m[1][0], d: +m[1][1], det: 1 }; },
+    init(n, R) { const s = n.spec; n.rx = (s.x || [-5, 5]).map(Number); n.ry = (s.y || [-3, 3]).map(Number); },
+    box: n => [n.rx[0], -n.ry[1], n.rx[1], -n.ry[0]],
+    obstacles: () => [],
+    derive(n) { const s = n.st; s.det = s.a * s.d - s.b * s.c; },
+    reveal: () => 1.3,
+    draw(n, pen) {
+      const s = n.st, rx = n.rx, ry = n.ry, ctx = pen.ctx, p = s.p, low = pen.Q.name === 'low' || pen.Q.name === 'static';
+      const M = (x, y) => [s.a * x + s.b * y, -(s.c * x + s.d * y)];
+      /* 原本的格線（淡）：讓人看得出「變了多少」 */
+      const bg = new Path2D(); for (let x = Math.ceil(rx[0]); x <= rx[1]; x++) { bg.moveTo(x, -ry[0]); bg.lineTo(x, -ry[1]); } for (let y = Math.ceil(ry[0]); y <= ry[1]; y++) { bg.moveTo(rx[0], -y); bg.lineTo(rx[1], -y); }
+      ctx.save(); ctx.globalAlpha *= 0.28 * U.win(p, 0, 0.4); ctx.strokeStyle = pen.col('grey'); ctx.lineWidth = pen.px(1); ctx.stroke(bg); ctx.restore();
+      /* 變形後的格線：裁在平面範圍內，所以再怎麼拉伸也不會跑出去 */
+      ctx.save(); ctx.beginPath(); ctx.rect(rx[0], -ry[1], rx[1] - rx[0], ry[1] - ry[0]); ctx.clip();
+      const ext = Math.max(rx[1] - rx[0], ry[1] - ry[0]) * 1.5, k = Math.ceil(ext), step = low ? 2 : 1, g = new Path2D(), ax = new Path2D();
+      for (let i = -k; i <= k; i += step) { if (i === 0) continue; let q = M(i, -ext), r = M(i, ext); g.moveTo(q[0], q[1]); g.lineTo(r[0], r[1]); q = M(-ext, i); r = M(ext, i); g.moveTo(q[0], q[1]); g.lineTo(r[0], r[1]); }
+      let q = M(0, -ext), r = M(0, ext); ax.moveTo(q[0], q[1]); ax.lineTo(r[0], r[1]); q = M(-ext, 0); r = M(ext, 0); ax.moveTo(q[0], q[1]); ax.lineTo(r[0], r[1]);
+      const f = U.win(p, 0.15, 0.9);
+      if (f < 1) { ctx.beginPath(); ctx.arc(0, 0, ext * f, 0, Math.PI * 2); ctx.clip(); }   /* 進場：從原點往外展開 */
+      ctx.globalAlpha *= 0.75; ctx.strokeStyle = pen.col(s.color || 'blue'); ctx.lineWidth = pen.px(1.2); ctx.stroke(g);
+      ctx.globalAlpha /= 0.75; ctx.strokeStyle = pen.col('ink'); ctx.lineWidth = pen.px(1.8); ctx.stroke(ax);
+      if (n.spec.square) { const a = M(1, 0), b = M(1, 1), c = M(0, 1); pen.part(G.poly([[0, 0], a, b, c], true), { stroke: 'accent', fill: 'accent', fa: 0.25, lw: 1.6 }, 0.6, 1); }
+      ctx.restore();
+      if (n.spec.basis) {
+        const i = M(1, 0), j = M(0, 1);
+        pen.arrow(0, 0, i[0], i[1], { stroke: 'green', lw: 3, head: 11 }, 0.6, 1); pen.arrow(0, 0, j[0], j[1], { stroke: 'red', lw: 3, head: 11 }, 0.7, 1);
+      }
+    }
+  });
+  V('transform', { subject: 'linalg', doc: '對 plane 套用矩陣（從目前的狀態平滑變到新矩陣；compose:true 表示「再乘上去」）', args: { transform: 'plane id', matrix: '[[a,b],[c,d]]', compose: 'true：新矩陣 × 目前矩陣', dur: '秒（預設 2）' },
+    compile(a, C) {
+      const n = C.node(a.transform); if (!n || n.type !== 'plane') return; let m = a.matrix || [[1, 0], [0, 1]]; const L = n.logic;
+      if (a.compose) m = [[m[0][0] * L.a + m[0][1] * L.c, m[0][0] * L.b + m[0][1] * L.d], [m[1][0] * L.a + m[1][1] * L.c, m[1][0] * L.b + m[1][1] * L.d]];
+      const dur = a.dur == null ? 2 : +a.dur; C.tween(n, 'a', +m[0][0], dur); C.tween(n, 'b', +m[0][1], dur); C.tween(n, 'c', +m[1][0], dur); C.tween(n, 'd', +m[1][1], dur);
+    } });
+
+  A('vec', {
+    subject: 'linalg', z: 2, soft: true, live: true, labelSlots: ['NE', 'E', 'N', 'SE', 'NW', 'S', 'W', 'SW'],
+    doc: '平面上的向量（從原點或 from 出發）。有 plane 時會跟著矩陣變形。{set:id, vx:2, vy:1} 平滑改變',
+    props: { v: '[x, y]', from: '[x, y] 起點（預設原點）', label: "標籤，例如 '$\\vec{v}$'", fixed: 'true 不跟著 plane 變形', coords: 'true 在尖端顯示座標（改用 label 更自由）' },
+    deps: n => { const p = planeOf(n); return p ? [p.id] : []; },
+    state: n => ({ vx: n.spec.v ? +n.spec.v[0] : 1, vy: n.spec.v ? +n.spec.v[1] : 1 }),
+    init(n) { n.pad = [5, 5, 5, 5]; },
+    geo(n) {
+      const s = n.st, p = n.spec.fixed ? null : planeOf(n), f = n.spec.from || [0, 0], M = p ? (x, y) => [p.st.a * x + p.st.b * y, p.st.c * x + p.st.d * y] : (x, y) => [x, y];
+      const a = M(+f[0], +f[1]), b = M(+f[0] + s.vx, +f[1] + s.vy); return [a[0], a[1], b[0], b[1]];
+    },
+    box(n) { const g = n.def.geo(n); return [Math.min(g[0], g[2]), -Math.max(g[1], g[3]), Math.max(g[0], g[2]), -Math.min(g[1], g[3])]; },
+    labelHost(n) { const g = n.def.geo(n); return { x0: g[2], x1: g[2], y0: g[3], y1: g[3], l: -3, t: -3, r: 3, b: 3 }; },
+    obstacles(n) { const g = n.def.geo(n); return K.segItems(g[0], g[1], g[2], g[3], 6); },
+    reveal: () => 0.7,
+    draw(n, pen) { const g = n.def.geo(n); if (Math.hypot(g[2] - g[0], g[3] - g[1]) > 1e-3) pen.arrow(g[0], -g[1], g[2], -g[3], { stroke: n.st.color || 'accent', lw: 3, head: 12 }); }
+  });
+
+  /* ---------- matrix ---------- */
+  A('matrix', {
+    subject: 'linalg', space: 'flow',
+    doc: '矩陣（數字或 TeX）。setmatrix 把內容換成新的（有變的格子交叉淡化），可同時標出一列。{set:id, hlRow:1} 或 hlCol 標示',
+    props: { rows: '[[1,2],[3,4]]', name: "左邊的名稱，例如 'A ='", aug: '增廣矩陣的分隔線在第幾欄之前', hlRow: '標出的列（-1 沒有）', hlCol: '標出的欄' },
+    state: n => ({ ver: 0, mix: 1, hlRow: n.spec.hlRow == null ? -1 : +n.spec.hlRow, hlCol: n.spec.hlCol == null ? -1 : +n.spec.hlCol }), discrete: ['ver', 'hlRow', 'hlCol'],
+    init(n, R) {
+      const s = n.spec, S = R.S; n.vers = n.vers || [s.rows || [[1, 0], [0, 1]]];
+      const cell = v => R.text(typeof v === 'number' ? '$' + String(+v.toFixed(3)).replace('-', '-') + '$' : '$' + String(v).replace(/\$/g, '') + '$', { size: S });
+      const T = n.vers.map(rows => rows.map(r => r.map(cell))), nr = Math.max(...n.vers.map(v => v.length)), nc = Math.max(...n.vers.map(v => Math.max(...v.map(r => r.length))));
+      const cw = new Array(nc).fill(S * 1.2), rh = new Array(nr).fill(S * 1.5);
+      T.forEach(v => v.forEach((r, i) => r.forEach((c, j) => { cw[j] = Math.max(cw[j], c.w); rh[i] = Math.max(rh[i], c.h + S * 0.2); })));
+      const gapX = S * 1.1, br = S * 0.55, name = s.name ? R.text(String(s.name), { size: S }) : null, nameW = name ? name.w + S * 0.5 : 0;
+      const xs = [], ys = []; let x = nameW + br + S * 0.3; cw.forEach((w, j) => { if (s.aug != null && j === +s.aug) x += S * 0.5; xs.push(x + w / 2); x += w + gapX; }); x -= gapX; let y = S * 0.2; rh.forEach(h => { ys.push(y + h / 2); y += h; });
+      n.m = { S, T, xs, ys, cw, rh, nr, nc, br, name, nameW, right: x + S * 0.3, H: y + S * 0.2, augX: s.aug != null && xs[+s.aug] != null ? xs[+s.aug] - cw[+s.aug] / 2 - gapX / 2 - S * 0.25 : null };
+      n.bx = [0, 0, n.m.right + br, n.m.H];
+    },
+    box: n => n.bx,
+    reveal: n => 0.8 + 0.08 * n.m.nr * n.m.nc,
+    draw(n, pen) {
+      const m = n.m, st = n.st, S = m.S, cur = m.T[st.ver] || m.T[0], prev = m.T[Math.max(0, st.ver - 1)] || cur, mix = st.mix, ctx = pen.ctx, L = m.nameW, c = st.color || 'ink';
+      if (m.name) pen.text(m.name, 0, m.H / 2, { ax: 0, ay: 0.5, color: 'ink' }, 0, 0.4);
+      if (st.hlRow >= 0 && st.hlRow < m.nr) pen.part(G.rect(L + m.br, m.ys[st.hlRow] - m.rh[st.hlRow] / 2, m.right - L - m.br, m.rh[st.hlRow], 4), { fill: 'accent', fa: 0.2 }, 0.5, 1);
+      if (st.hlCol >= 0 && st.hlCol < m.nc) pen.part(G.rect(m.xs[st.hlCol] - m.cw[st.hlCol] / 2 - S * 0.3, S * 0.1, m.cw[st.hlCol] + S * 0.6, m.H - S * 0.2, 4), { fill: 'blue', fa: 0.2 }, 0.5, 1);
+      pen.part(G.poly([[L + m.br, 0], [L, 0], [L, m.H], [L + m.br, m.H]]), { stroke: c, lw: 2 }, 0, 0.5);
+      pen.part(G.poly([[m.right, 0], [m.right + m.br, 0], [m.right + m.br, m.H], [m.right, m.H]]), { stroke: c, lw: 2 }, 0.1, 0.6);
+      if (m.augX != null) pen.line(m.augX, S * 0.25, m.augX, m.H - S * 0.25, { stroke: 'grey', lw: 1.3, dash: [4, 4] }, 0.3, 0.7);
+      const srcOf = v => (n.vers[v] || []);
+      for (let i = 0; i < m.nr; i++) for (let j = 0; j < m.nc; j++) {
+        const a = cur[i] && cur[i][j], b = prev[i] && prev[i][j], w0 = 0.2 + (i * m.nc + j) / (m.nr * m.nc) * 0.5, changed = mix < 1 && String((srcOf(st.ver)[i] || [])[j]) !== String((srcOf(Math.max(0, st.ver - 1))[i] || [])[j]), a0 = ctx.globalAlpha;
+        if (changed && b && mix < 0.5) { ctx.globalAlpha = a0 * (1 - mix * 2); pen.text(b, m.xs[j], m.ys[i], { color: 'ink' }); }
+        else if (a) { ctx.globalAlpha = a0 * (changed ? (mix - 0.5) * 2 : 1); pen.text(a, m.xs[j], m.ys[i], { color: changed ? 'accent' : 'ink' }, w0, w0 + 0.3); }
+        ctx.globalAlpha = a0;
+      }
+    }
+  });
+  V('setmatrix', { subject: 'linalg', doc: '把 matrix 的內容換成新的（列運算的結果）。有變的數字會淡出再淡入並短暫變色', args: { setmatrix: 'matrix id', rows: '新的二維陣列', hlRow: '同時標出哪一列（選用）', dur: '秒' },
+    compile(a, C) {
+      const n = C.node(a.setmatrix); if (!n || n.type !== 'matrix') return; n.vers.push(a.rows || n.vers[n.vers.length - 1]); n.init(n.R);
+      if (a.hlRow != null) C.set(n, 'hlRow', +a.hlRow);
+      C.set(n, 'mix', 0); C.set(n, 'ver', n.vers.length - 1, 0.001); C.tween(n, 'mix', 1, a.dur == null ? 0.9 : +a.dur, { from: 0, delay: 0.002, ease: 'linear' });
+    } });
+})(Kinema);
+
+/* Kinema — effects：會「自己動」的東西（波、向量場的流動粒子）。都是決定性的：同一個時間點畫出來一定一樣，可以拖時間軸。
+   用 run 動作讓時間往前走：{"run":"w","dur":5} */
+(function (K) {
+  'use strict';
+  const U = K.util, G = K.geom, A = K.defActor, V = K.defVerb;
+
+  A('wave', {
+    subject: 'physics', soft: true,
+    doc: "波。travel 行進波 y=A sin(kx−ωt)、standing 駐波（顯示節點）。用 run 動作讓它動起來；medium:true 會畫出介質上的點（只上下動，不跟著波跑）",
+    props: { at: '[x, y] 左端中心', length: '長度（預設 8）', amp: '振幅（預設 1）', wavelength: '波長（預設 2）', speed: '波速（單位/秒，預設 1；負的往左）', kind: "'travel'（預設）｜'standing'", medium: 'true 畫介質質點', label: '標籤' },
+    state: () => ({ time: 0 }),
+    init(n) { const s = n.spec; n.L = +s.length || 8; n.A = s.amp == null ? 1 : +s.amp; n.lam = +s.wavelength || 2; n.v = s.speed == null ? 1 : +s.speed; n.pad = [0, 6, 0, 6]; },
+    box: n => [0, -n.A * 1.12, n.L, n.A * 1.12],
+    y(n, x, t) { const k = 2 * Math.PI / n.lam, w = k * n.v; return n.spec.kind === 'standing' ? n.A * Math.sin(k * x) * Math.cos(w * t) : n.A * Math.sin(k * x - w * t); },
+    draw(n, pen) {
+      const c = n.st.color || 'blue', t = n.st.time, N = pen.Q.name === 'low' ? 70 : 140, pts = [];
+      pen.line(0, 0, n.L, 0, { stroke: 'grey', lw: 1, dash: [4, 5], glow: false }, 0, 0.3);
+      if (n.spec.kind === 'standing') { const e1 = [], e2 = []; for (let i = 0; i <= N; i++) { const x = n.L * i / N, y = n.A * Math.sin(2 * Math.PI / n.lam * x); e1.push([x, -y]); e2.push([x, y]); } pen.part(G.poly(e1), { stroke: c, lw: 1, dash: [3, 5], glow: false }, 0.3, 0.7); pen.part(G.poly(e2), { stroke: c, lw: 1, dash: [3, 5], glow: false }, 0.3, 0.7); for (let x = 0; x <= n.L + 1e-6; x += n.lam / 2) pen.part(G.circle(x, 0, pen.px(4)), { fill: 'accent' }, 0.6, 1); }
+      for (let i = 0; i <= N; i++) { const x = n.L * i / N; pts.push([x, -n.def.y(n, x, t)]); }
+      pen.part(G.poly(pts), { stroke: c, lw: 2.6 }, 0.1, 0.9);
+      if (n.spec.medium) { const M = Math.round(n.L / n.lam * 8); for (let i = 0; i <= M; i++) { const x = n.L * i / M, y = -n.def.y(n, x, t); pen.part(G.circle(x, y, pen.px(3.2)), { fill: i === Math.round(M / 2) ? 'accent' : c, fa: i === Math.round(M / 2) ? 1 : 0.7 }, 0.5, 1); } }
+    }
+  });
+
+  A('flowfield', {
+    subject: 'physics', soft: true,
+    doc: "平面向量場：格點上的箭頭＋順著場流動的粒子（看得出旋轉、發散、匯聚）。用 run 動作讓粒子流動。微積分的斜率場、物理的電場／流場都可以用",
+    props: { fn: "['P(x,y)', 'Q(x,y)']，例如 ['-y','x']（旋轉）、['x','y']（發散）", at: '[x, y] 中心', x: '[-3,3]', y: '[-3,3]', n: '每邊幾個箭頭（預設 9）', particles: '粒子數（預設 60，0 不畫）', label: '標籤' },
+    state: () => ({ time: 0 }),
+    init(n) {
+      const s = n.spec, fs = U.arr(s.fn || ['-y', 'x']).map(f => { try { return K.parseFn(String(f)); } catch (e) { n.scene.warn(e.message); return () => 0; } });
+      n.xr = s.x || [-3, 3]; n.yr = s.y || [-3, 3]; n.F = (x, y) => { const p = { x, y }; const a = fs[0](p), b = fs[1] ? fs[1](p) : 0; return [isFinite(a) ? a : 0, isFinite(b) ? b : 0]; };
+      const N = U.clamp(+s.n || 9, 3, 15); n.arrows = []; let mx = 1e-9;
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const x = n.xr[0] + (n.xr[1] - n.xr[0]) * (i + 0.5) / N, y = n.yr[0] + (n.yr[1] - n.yr[0]) * (j + 0.5) / N, v = n.F(x, y), m = Math.hypot(v[0], v[1]); mx = Math.max(mx, m); n.arrows.push([x, y, v[0], v[1], m]); }
+      n.mx = mx; n.cell = (n.xr[1] - n.xr[0]) / N; n.pc = null; n.NP = s.particles == null ? 60 : U.clamp(+s.particles, 0, 160);
+    },
+    box: n => [n.xr[0], -n.yr[1], n.xr[1], -n.yr[0]],
+    /* 粒子位置只跟時間有關（固定亂數種子、固定步長），往回拖時間就從頭重算 */
+    parts3(n, t) {
+      const DT = 0.04, steps = Math.round(t / DT); let pc = n.pc;
+      if (!pc || pc.k > steps) { let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; pc = n.pc = { k: 0, rnd, p: [] }; for (let i = 0; i < n.NP; i++) pc.p.push({ x: n.xr[0] + (n.xr[1] - n.xr[0]) * rnd(), y: n.yr[0] + (n.yr[1] - n.yr[0]) * rnd(), h: [], age: Math.floor(rnd() * 90) }); }
+      const sp = n.cell * 1.6 / n.mx;
+      for (; pc.k < steps; pc.k++) for (const q of pc.p) {
+        const v1 = n.F(q.x, q.y), mxp = q.x + v1[0] * sp * DT / 2, myp = q.y + v1[1] * sp * DT / 2, v2 = n.F(mxp, myp);
+        q.h.push(q.x, q.y); if (q.h.length > 16) q.h.splice(0, 2);
+        q.x += v2[0] * sp * DT; q.y += v2[1] * sp * DT; q.age++;
+        if (q.x < n.xr[0] || q.x > n.xr[1] || q.y < n.yr[0] || q.y > n.yr[1] || q.age > 150 || Math.hypot(v2[0], v2[1]) < n.mx * 0.004) { q.x = n.xr[0] + (n.xr[1] - n.xr[0]) * pc.rnd(); q.y = n.yr[0] + (n.yr[1] - n.yr[0]) * pc.rnd(); q.h = []; q.age = 0; }
+      }
+      return pc.p;
+    },
+    draw(n, pen) {
+      const c = n.st.color || 'blue', ctx = pen.ctx, a0 = ctx.globalAlpha, L = n.cell * 0.78;
+      pen.part(G.rect(n.xr[0], -n.yr[1], n.xr[1] - n.xr[0], n.yr[1] - n.yr[0], 0), { stroke: 'grey', lw: 1, glow: false }, 0, 0.3);
+      n.arrows.forEach((a, i) => { if (a[4] < n.mx * 0.01) return; const k = (0.35 + 0.65 * Math.sqrt(a[4] / n.mx)) * L / a[4], x1 = a[0] - a[2] * k / 2, y1 = a[1] - a[3] * k / 2, x2 = a[0] + a[2] * k / 2, y2 = a[1] + a[3] * k / 2, w0 = 0.6 * i / n.arrows.length; ctx.globalAlpha = a0 * (0.35 + 0.5 * a[4] / n.mx); pen.arrow(x1, -y1, x2, -y2, { stroke: c, lw: 1.4, head: 5, glow: false }, w0 + 0.1, w0 + 0.4); });
+      ctx.globalAlpha = a0;
+      if (n.NP && n.st.p >= 1 && pen.Q.name !== 'static') { const ps = n.def.parts3(n, n.st.time), col = pen.col('accent'), u = pen.u; ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineCap = 'round'; for (const q of ps) { const h = q.h, m = h.length; if (m >= 4 && pen.Q.name !== 'low') { for (let i = 0; i < m - 2; i += 2) { ctx.globalAlpha = a0 * 0.5 * (i + 2) / m; ctx.lineWidth = 1.6 / u; ctx.beginPath(); ctx.moveTo(h[i], -h[i + 1]); ctx.lineTo(i + 2 < m ? h[i + 2] : q.x, -(i + 3 < m ? h[i + 3] : q.y)); ctx.stroke(); } } ctx.globalAlpha = a0 * 0.95; ctx.beginPath(); ctx.arc(q.x, -q.y, 2.3 / u, 0, 6.2832); ctx.fill(); } ctx.globalAlpha = a0; }
+    }
+  });
+
+  V('run', { subject: 'common', doc: '讓會自己動的演員（wave、flowfield、電流、流體、軌道…說明裡寫「會動」的）的時間往前走', args: { run: 'id 或 id 陣列', dur: '跑幾秒（預設 4）', speed: '時間流速（預設 1；0.5 慢動作）' },
+    compile(a, C) { C.nodes(a.run).forEach(n => { if (!('time' in n.base)) { C.warn('run：「' + n.id + '」不是會自己動的演員'); return; } const dur = a.dur == null ? 4 : +a.dur; C.tween(n, 'time', (n.logic.time || 0) + dur * (a.speed == null ? 1 : +a.speed), dur, { ease: 'linear' }); }); } });
+})(Kinema);
+
+/* Kinema — space3d：3D 場景（一個演員就是一個可以拖曳旋轉的 3D 視窗）
+   操作者寫的還是同一種 JSON：{id:'s', type:'space3d', objects:[{type:'surface', fn:'sin(x)*cos(y)'}, …]}
+   兩條繪圖路徑，同一份幾何：
+     1. 有 Three.js（延遲載入，2D 場景完全不用付出代價）→ WebGL 畫有光影、深度正確的曲面與實體
+     2. 沒有 Three.js／WebGL 開不起來／裝置太弱 → 引擎自己投影，用畫家演算法畫（一樣能轉、一樣的配色）
+   線條、座標軸、標籤永遠由引擎的 2D 畫筆畫在上面，所以字體、描邊、主題顏色跟其他演員一致。
+   載入 Three.js：Kinema.load3d('路徑/three.min.js')；或先設 Kinema.threeUrl，場景裡出現 space3d 時自動載入。 */
+(function (K) {
+  'use strict';
+  const U = K.util, G = K.geom, A = K.defActor, V = K.defVerb, RAD = Math.PI / 180, root = typeof window !== 'undefined' ? window : globalThis;
+  const v3 = (a, d) => (Array.isArray(a) ? [+a[0] || 0, +a[1] || 0, +a[2] || 0] : d || [0, 0, 0]);
+  const fnOf = (src, n) => { try { return K.parseFn(String(src)); } catch (e) { n.scene.warn(e.message); return () => 0; } };
+
+  /* ---------- 延遲載入 Three.js ---------- */
+  K.threeUrl = K.threeUrl || null; K.use3d = true; K._players = K._players || new Set();
+  let loading = null;
+  K.load3d = function (url) {
+    if (root.THREE) return Promise.resolve(root.THREE);
+    url = url || K.threeUrl; if (!url || typeof document === 'undefined') return Promise.reject(new Error('沒有設定 Three.js 的位置（Kinema.threeUrl）'));
+    if (!loading) loading = new Promise((res, rej) => { const s = document.createElement('script'); s.src = url; s.async = true; s.onload = () => { try { const T3 = root.THREE, gl = renderer(32, 32); if (gl) { const sc = new T3.Scene(), cam = new T3.OrthographicCamera(-1, 1, 1, -1, 0.1, 10), g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), 3)); g.computeVertexNormals(); const m = new T3.MeshPhongMaterial({ transparent: true, opacity: 0.6, side: T3.DoubleSide }); sc.add(new T3.Mesh(g, m)); sc.add(new T3.HemisphereLight(0xffffff, 0x555566, 1)); sc.add(new T3.DirectionalLight(0xffffff, 1)); cam.position.set(0, 0, 5); gl.render(sc, cam); g.dispose(); m.dispose(); } } catch (e) {}      /* 先編譯好著色器，第一個 3D 場景出現時不會頓 */
+      K._players.forEach(p => { try { p.cache.key = ''; p.render(true); } catch (e) {} }); res(root.THREE); }; s.onerror = () => { loading = null; rej(new Error('Three.js 載入失敗：' + url)); }; document.head.appendChild(s); });
+    return loading;
+  };
+  /* 共用一個 WebGL 繪圖器（瀏覽器的 WebGL context 數量有限，不能一個演員開一個） */
+  let GL = null, glFailed = false;
+  function renderer(w, h) {
+    const T3 = root.THREE; if (!T3 || !K.use3d || glFailed) return null;
+    if (!GL) { try { GL = new T3.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: 'low-power' }); GL.setPixelRatio(1); GL.setClearColor(0x000000, 0); GL.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); glFailed = true; }); } catch (e) { glFailed = true; K.threeError = String(e && e.message || e); return null; } }
+    const sz = GL.getSize(new T3.Vector2()); if (sz.x !== w || sz.y !== h) GL.setSize(w, h, false);
+    return GL;
+  }
+  K.status3d = () => ({ three: !!root.THREE, webgl: !!GL && !glFailed, failed: glFailed, error: K.threeError || null });
+
+  /* ---------- 幾何：每種物件回傳 {mesh:{pos, idx}, lines:[[點…]], labels:[{at, text}]}，k 是 0~1 的進度 ---------- */
+  function grid(nu, nv, f) {       /* 參數曲面 → 三角網格 */
+    const pos = new Float32Array((nu + 1) * (nv + 1) * 3), idx = []; let p = 0;
+    for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const q = f(i / nu, j / nv); pos[p++] = q[0]; pos[p++] = q[1]; pos[p++] = q[2]; }
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + 1, c = a + nv + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+    return { pos, idx, nu, nv };
+  }
+  function isoLines(m, every) {    /* 每隔幾格抽一條線當格線 */
+    const out = [], P = (i, j) => { const a = (i * (m.nv + 1) + j) * 3; return [m.pos[a], m.pos[a + 1], m.pos[a + 2]]; };
+    for (let i = 0; i <= m.nu; i += every) { const l = []; for (let j = 0; j <= m.nv; j++) l.push(P(i, j)); out.push(l); }
+    for (let j = 0; j <= m.nv; j += every) { const l = []; for (let i = 0; i <= m.nu; i++) l.push(P(i, j)); out.push(l); }
+    return out;
+  }
+  const RES = { high: 36, mid: 26, low: 16, static: 16 };
+  const B = {
+    surface(o, k, n, res) {
+      const R = n.R3, xr = o.x || [-R, R], yr = o.y || [-R, R], f = o._f || (o._f = fnOf(o.fn || 'x*y/3', n)), m = grid(res, res, (u, v) => { const x = xr[0] + (xr[1] - xr[0]) * u, y = yr[0] + (yr[1] - yr[0]) * v; let z = f({ x, y }); if (!isFinite(z)) z = 0; return [x, y, U.clamp(z * k, -R * 1.5, R * 1.5)]; });
+      return { mesh: m, lines: isoLines(m, Math.max(2, Math.round(res / 9))), lineAlpha: 0.55, opacity: o.opacity == null ? 0.62 : +o.opacity };
+    },
+    revolve(o, k, n, res) {         /* 旋轉體：y=f(x) 繞 x 軸（或 axis:'y' 繞 y 軸）轉 k×360° */
+      const r = o.range || [0, 2], f = o._f || (o._f = fnOf(o.fn || 'sqrt(x)', n)), ang = Math.max(0.0001, k) * Math.PI * 2, ay = o.axis === 'y', nu = Math.max(8, Math.round(res * 0.8)), nv = Math.max(10, Math.round(res * Math.max(0.25, k)));
+      const m = grid(nu, nv, (u, v) => { const x = r[0] + (r[1] - r[0]) * u, y = f(x) || 0, a = ang * v; return ay ? [x * Math.cos(a), x * Math.sin(a), y] : [x, y * Math.cos(a), y * Math.sin(a)]; });
+      const prof = []; for (let i = 0; i <= nu; i++) { const x = r[0] + (r[1] - r[0]) * i / nu, y = f(x) || 0; prof.push(ay ? [x, 0, y] : [x, y, 0]); }
+      const lines = [prof]; if (k > 0.02) { const e = []; for (let i = 0; i <= nu; i++) { const a = (i * (nv + 1) + nv) * 3; e.push([m.pos[a], m.pos[a + 1], m.pos[a + 2]]); } lines.push(e); for (const i of [0, nu]) { const l = []; for (let j = 0; j <= nv; j++) { const a = (i * (nv + 1) + j) * 3; l.push([m.pos[a], m.pos[a + 1], m.pos[a + 2]]); } lines.push(l); } }
+      return { mesh: k > 0.01 ? m : null, lines, lineAlpha: 0.9, opacity: o.opacity == null ? 0.6 : +o.opacity, strong: 1 };
+    },
+    plane(o, k, n) {
+      const R = (o.size || n.R3) * k, nr = v3(o.normal, [0, 0, 1]), L = Math.hypot(nr[0], nr[1], nr[2]) || 1, nn = nr.map(c => c / L), c = o.at ? v3(o.at) : nn.map(q => q * (+o.d || 0));
+      let a = Math.abs(nn[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]; const u = cross(nn, a), ul = Math.hypot(u[0], u[1], u[2]); u.forEach((q, i) => { u[i] = q / ul; }); const w = cross(nn, u);
+      const m = grid(4, 4, (s, t) => { const x = (s * 2 - 1) * R, y = (t * 2 - 1) * R; return [c[0] + u[0] * x + w[0] * y, c[1] + u[1] * x + w[1] * y, c[2] + u[2] * x + w[2] * y]; });
+      return { mesh: m, lines: isoLines(m, 1), lineAlpha: 0.5, opacity: o.opacity == null ? 0.35 : +o.opacity };
+    },
+    sphere(o, k, n, res) { const c = v3(o.at), r = (o.r == null ? 1 : +o.r) * k, m = grid(res, Math.round(res / 2), (u, v) => { const a = u * 2 * Math.PI, b = (v - 0.5) * Math.PI; return [c[0] + r * Math.cos(b) * Math.cos(a), c[1] + r * Math.cos(b) * Math.sin(a), c[2] + r * Math.sin(b)]; }); return { mesh: m, lines: isoLines(m, Math.max(3, Math.round(res / 6))), lineAlpha: 0.35, opacity: o.opacity == null ? 0.8 : +o.opacity }; },
+    torus(o, k, n, res) { const c = v3(o.at), R1 = (o.r == null ? 1.2 : +o.r) * k, r2 = (o.tube == null ? 0.4 : +o.tube) * k, m = grid(res, Math.round(res / 2), (u, v) => { const a = u * 2 * Math.PI, b = v * 2 * Math.PI; return [c[0] + (R1 + r2 * Math.cos(b)) * Math.cos(a), c[1] + (R1 + r2 * Math.cos(b)) * Math.sin(a), c[2] + r2 * Math.sin(b)]; }); return { mesh: m, lines: isoLines(m, Math.max(3, Math.round(res / 6))), lineAlpha: 0.35, opacity: o.opacity == null ? 0.8 : +o.opacity }; },
+    cylinder(o, k, n, res) { const c = v3(o.at), r = o.r == null ? 0.8 : +o.r, h = (o.h == null ? 2 : +o.h) * k, r2 = o.type === 'cone' ? 0 : (o.r2 == null ? r : +o.r2), m = grid(res, 2, (u, v) => { const a = u * 2 * Math.PI, rr = r + (r2 - r) * v; return [c[0] + rr * Math.cos(a), c[1] + rr * Math.sin(a), c[2] + h * v]; }); const ring = (z, rr) => { const l = []; for (let i = 0; i <= res; i++) { const a = i / res * 2 * Math.PI; l.push([c[0] + rr * Math.cos(a), c[1] + rr * Math.sin(a), c[2] + z]); } return l; }; return { mesh: m, lines: [ring(0, r), ring(h, Math.max(0.001, r2)), [[c[0] + r, c[1], c[2]], [c[0] + r2, c[1], c[2] + h]], [[c[0] - r, c[1], c[2]], [c[0] - r2, c[1], c[2] + h]]], lineAlpha: 0.8, opacity: o.opacity == null ? 0.7 : +o.opacity }; },
+    box(o, k) { const c = v3(o.at), s = (Array.isArray(o.size) ? o.size : [o.size || 1.5, o.size || 1.5, o.size || 1.5]).map(q => q * k / 2), P = [], idx = [0, 1, 2, 2, 1, 3, 4, 6, 5, 5, 6, 7, 0, 4, 1, 1, 4, 5, 2, 3, 6, 6, 3, 7, 0, 2, 4, 4, 2, 6, 1, 5, 3, 3, 5, 7]; for (let i = 0; i < 8; i++) P.push([c[0] + (i & 1 ? s[0] : -s[0]), c[1] + (i & 2 ? s[1] : -s[1]), c[2] + (i & 4 ? s[2] : -s[2])]); const pos = new Float32Array(24); P.forEach((p, i) => pos.set(p, i * 3)); const E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]; return { mesh: { pos, idx, flat: true }, lines: E.map(e => [P[e[0]], P[e[1]]]), lineAlpha: 0.9, opacity: o.opacity == null ? 0.55 : +o.opacity }; },
+    vector(o, k) { const a = v3(o.from), b = v3(o.to, [1, 1, 1]), e = a.map((q, i) => q + (b[i] - q) * k); return { lines: [[a, e]], arrow: k > 0.05 ? [a, e] : null, lineAlpha: 1, lw: 2.6, labels: o.label && k > 0.6 ? [{ at: e, text: o.label }] : [] }; },
+    line(o, k) { const a = v3(o.from), b = v3(o.to, [1, 0, 0]); return { lines: [[a, a.map((q, i) => q + (b[i] - q) * k)]], lineAlpha: 1, dash: o.dash ? [5, 5] : null }; },
+    point(o, k) { return { dots: k > 0.3 ? [v3(o.at)] : [], labels: o.label && k > 0.6 ? [{ at: v3(o.at), text: o.label }] : [] }; },
+    curve(o, k, n, res) { const r = o.range || [0, 6.283], fs = o._fs || (o._fs = U.arr(o.fn || ['cos(t)', 'sin(t)', 't/3']).map(s => fnOf(s, n))), N = res * 5, l = []; for (let i = 0; i <= Math.round(N * k); i++) { const t = r[0] + (r[1] - r[0]) * i / N; l.push([fs[0]({ t, x: t }) || 0, fs[1] ? fs[1]({ t, x: t }) || 0 : 0, fs[2] ? fs[2]({ t, x: t }) || 0 : 0]); } return { lines: l.length > 1 ? [l] : [], lineAlpha: 1, lw: 2.6 }; },
+    field(o, k, n) {                /* 向量場：格點上的小箭頭 */
+      const R = n.R3 * 0.85, N = Math.max(2, Math.min(5, +o.n || 4)), fs = o._fs || (o._fs = U.arr(o.fn || ['-y', 'x', '0']).map(s => fnOf(s, n))), out = [], arrows = []; let mx = 1e-6; const raw = [];
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) for (let l = 0; l < (o.flat ? 1 : N); l++) { const p = { x: -R + 2 * R * i / (N - 1), y: -R + 2 * R * j / (N - 1), z: o.flat ? 0 : -R + 2 * R * l / (N - 1) }, v = [fs[0](p) || 0, fs[1] ? fs[1](p) || 0 : 0, fs[2] ? fs[2](p) || 0 : 0], m = Math.hypot(v[0], v[1], v[2]); mx = Math.max(mx, m); raw.push([p, v]); }
+      const sc = 2 * R / (N - 1) * 0.8 / mx * k; raw.forEach(([p, v]) => { const a = [p.x, p.y, p.z], b = [p.x + v[0] * sc, p.y + v[1] * sc, p.z + v[2] * sc]; out.push([a, b]); if (Math.hypot(v[0], v[1], v[2]) * sc > 0.08) arrows.push([a, b]); });
+      return { lines: out, arrows, lineAlpha: 0.9, lw: 1.5, head: 5 };
+    }
+  };
+  B.cone = B.cylinder;
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  K.objects3d = Object.keys(B);
+
+  A('space3d', {
+    subject: '3d', space: 'flow', grow: true, fullDirty: false,
+    doc: '3D 視窗：可以用手指／滑鼠拖曳旋轉、兩指或滾輪縮放。裡面放 objects。座標 z 朝上。有 Three.js 時畫出光影曲面，沒有時自動改用線框投影。動作：orbit（轉視角）、grow（讓某個物件長出來／旋轉體掃出來）',
+    props: {
+      objects: "物件陣列，每個 {id, type, color, …}。type：surface {fn:'sin(x)*cos(y)', x:[-3,3], y:[-3,3]}｜revolve {fn:'sqrt(x)', range:[0,4], axis:'x'}（旋轉體）｜plane {normal:[1,1,1], d:0}｜vector {from:[0,0,0], to:[1,2,1], label:'$\\\\vec v$'}｜point {at:[1,1,1], label}｜line {from, to}｜curve {fn:['cos(t)','sin(t)','t/3'], range:[0,12]}｜field {fn:['-y','x','0'], n:4}｜sphere {at, r}｜box {at, size}｜cylinder {at, r, h}｜cone {at, r, h}｜torus {r, tube}。物件加 k:0 表示一開始還沒長出來（之後用 grow）",
+      range: '座標範圍（±多少，預設 3）', yaw: '水平視角（度，預設 35）', pitch: '俯視角（度，預設 22）', zoom: '縮放（預設 1）', axes: 'false 不畫座標軸', w: '寬（px，預設自動）', ratio: '高寬比（預設 0.72）', name: '下方名稱'
+    },
+    state(n) { const s = n.spec, st = { yaw: s.yaw == null ? 35 : +s.yaw, pitch: s.pitch == null ? 22 : +s.pitch, zoom: s.zoom == null ? 1 : +s.zoom }; U.arr(s.objects).forEach((o, i) => { st['k' + i] = o && o.k != null ? +o.k : 1; }); return st; },
+    init(n, R) {
+      const s = n.spec, S = R.S, maxW = isFinite(n.maxW) ? n.maxW : R.W * 0.9;
+      const ratio = +s.ratio || 0.72; n.w3 = Math.min(maxW, +s.w || Math.max(S * 20, R.H * 0.68 / ratio)); n.h3 = n.w3 * ratio; n.R3 = +s.range || 3; n.S3 = S;
+      n.objs = U.arr(s.objects).filter(o => o && typeof o === 'object').map((o, i) => { if (!B[o.type]) n.scene.warn('space3d「' + n.id + '」沒有「' + o.type + '」這種物件（可用：' + K.objects3d.join('、') + '）'); return o; });
+      n.tb = s.name ? R.text(String(s.name), { size: S * 0.85 }) : null;
+      n.lab = {}; n.axl = ['x', 'y', 'z'].map(c => R.text('$' + c + '$', { size: S * 0.8 }));
+      n.bx = [0, 0, n.w3, n.h3 + (n.tb ? n.tb.h + S * 0.3 : 0)]; n.user = n.user || { yaw: 0, pitch: 0, zoom: 1 }; n.geoKey = null;
+      if (!root.THREE && K.threeUrl && K.use3d) K.load3d().catch(() => {});
+    },
+    box: n => n.bx,
+    reveal: () => 1.4,
+    readState(n) { return { 視角: [Math.round(n.st.yaw + n.user.yaw), Math.round(n.st.pitch + n.user.pitch)], 物件: n.objs.map((o, i) => (o.id || o.type + i) + '（' + o.type + (o.fn ? ' ' + JSON.stringify(o.fn) : '') + '）' + (n.st['k' + i] < 0.02 ? '還沒出現' : n.st['k' + i] < 0.98 ? '出現到 ' + Math.round(n.st['k' + i] * 100) + '%' : '')), 繪圖: root.THREE && GL && !glFailed ? 'Three.js' : '線框備援' }; },
+    /* 拖曳旋轉／縮放（Player 會把指標事件轉進來；座標是演員框內的 px） */
+    pointer(n, type, x, y, ev) {
+      if (type === 'down') { if (x < 0 || y < 0 || x > n.w3 || y > n.h3) return false; n.drag = { x, y, yaw: n.user.yaw, pitch: n.user.pitch }; return true; }
+      if (type === 'move' && n.drag) { n.user.yaw = n.drag.yaw - (x - n.drag.x) * 0.5; n.user.pitch = U.clamp(n.drag.pitch + (y - n.drag.y) * 0.4, -89 - n.st.pitch, 89 - n.st.pitch); return true; }
+      if (type === 'up') { const d = !!n.drag; n.drag = null; return d; }
+      if (type === 'zoom') { if (x < 0 || y < 0 || x > n.w3 || y > n.h3) return false; n.user.zoom = U.clamp(n.user.zoom * ev, 0.4, 4); return true; }
+      if (type === 'reset') { n.user = { yaw: 0, pitch: 0, zoom: 1 }; return true; }
+      return false;
+    },
+    dispose(n) { if (n.t3) { n.t3.meshes.forEach(m => { if (m) { m.geometry.dispose(); m.material.dispose(); } }); n.t3 = null; } n.img = null; },
+    draw(n, pen) {
+      const st = n.st, T = pen.T, Q = pen.Q, ctx = pen.ctx, w = n.w3, h = n.h3, S = n.S3;
+      const yaw = (st.yaw + n.user.yaw) * RAD, pit = (st.pitch + n.user.pitch) * RAD, zoom = st.zoom * n.user.zoom, sc = Math.min(w, h) / 2 / (n.R3 * 1.27) * zoom, cx = w / 2, cy = h / 2;
+      const d = [Math.cos(pit) * Math.cos(yaw), Math.cos(pit) * Math.sin(yaw), Math.sin(pit)], rt = [-Math.sin(yaw), Math.cos(yaw), 0], up = [-Math.sin(pit) * Math.cos(yaw), -Math.sin(pit) * Math.sin(yaw), Math.cos(pit)];
+      const P = p => [cx + (p[0] * rt[0] + p[1] * rt[1]) * sc, cy - (p[0] * up[0] + p[1] * up[1] + p[2] * up[2]) * sc, p[0] * d[0] + p[1] * d[1] + p[2] * d[2]];
+      const res = RES[Q.name] || 26, rev = U.clamp(st.p, 0, 1);
+      /* 幾何：進度 k 有變才重建 */
+      const ks = n.objs.map((o, i) => +(U.clamp(st['k' + i] == null ? 1 : st['k' + i], 0, 1) * K.easeOf('out')(U.clamp(rev * 1.3 - 0.15 * Math.min(i, 2), 0, 1))).toFixed(3));
+      if (!n.geo || n.geoRes !== res) { n.geo = []; n.geoK = []; n.geoRes = res; }
+      const changed = [];
+      n.objs.forEach((o, i) => { if (n.geoK[i] !== ks[i] || !n.geo[i]) { n.geo[i] = B[o.type] && ks[i] > 0.001 ? B[o.type](o, ks[i], n, res) : {}; n.geoK[i] = ks[i]; changed.push(i); } });
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
+      const colOf = (o, i) => pen.col(o.color || ['blue', 'teal', 'gold', 'purple', 'green', 'red'][i % 6]);
+      /* --- 曲面／實體：Three.js 或畫家演算法 --- */
+      const hasMesh = n.geo.some(g => g.mesh);
+      const dpr = Math.min(pen.dpr || 1, Q.dpr || 1), gl = hasMesh ? renderer(Math.round(w * dpr), Math.round(h * dpr)) : null;
+      if (gl) {
+        const T3 = root.THREE;
+        if (!n.t3) { const scn = new T3.Scene(), cam = new T3.OrthographicCamera(-1, 1, 1, -1, 0.1, 500), key = new T3.DirectionalLight(0xffffff, 1.5), amb = new T3.HemisphereLight(0xffffff, 0x555566, 1.25); scn.add(amb); scn.add(key); cam.up.set(0, 0, 1); n.t3 = { scn, cam, key, meshes: [] }; changed.length = 0; n.objs.forEach((o, i) => changed.push(i)); }
+        const t3 = n.t3;
+        changed.forEach(i => {
+          const g = n.geo[i], old = t3.meshes[i]; if (old) { t3.scn.remove(old); old.geometry.dispose(); old.material.dispose(); t3.meshes[i] = null; }
+          if (!g || !g.mesh) return;
+          const geo = new T3.BufferGeometry(); geo.setAttribute('position', new T3.BufferAttribute(g.mesh.pos, 3)); geo.setIndex(g.mesh.idx); geo.computeVertexNormals();
+          const mat = new T3.MeshPhongMaterial({ color: new T3.Color(colOf(n.objs[i], i)), transparent: g.opacity < 0.999, opacity: g.opacity, side: T3.DoubleSide, shininess: 55, specular: new T3.Color(0x444444), flatShading: !!g.mesh.flat, depthWrite: g.opacity > 0.75 });
+          const m = new T3.Mesh(geo, mat); t3.scn.add(m); t3.meshes[i] = m;
+        });
+        const key3 = [yaw, pit, zoom, w, h, dpr, ks.join(','), T.bg].join('|');
+        if (n.imgKey !== key3 || !n.img) {
+          const cam = t3.cam, hw = w / 2 / sc, hh = h / 2 / sc; cam.left = -hw; cam.right = hw; cam.top = hh; cam.bottom = -hh; cam.position.set(d[0] * 60, d[1] * 60, d[2] * 60); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix();
+          t3.key.position.set(d[0] * 2 + rt[0] * 1.5 + up[0] * 2.5, d[1] * 2 + rt[1] * 1.5 + up[1] * 2.5, d[2] * 2 + up[2] * 2.5);
+          gl.render(t3.scn, cam);
+          if (!n.img) n.img = document.createElement('canvas'); const iw = Math.round(w * dpr), ih = Math.round(h * dpr); if (n.img.width !== iw || n.img.height !== ih) { n.img.width = iw; n.img.height = ih; }
+          const ic = n.img.getContext('2d'); ic.clearRect(0, 0, iw, ih); ic.drawImage(gl.domElement, 0, 0); n.imgKey = key3; n.renders = (n.renders | 0) + 1;
+        }
+        ctx.drawImage(n.img, 0, 0, w, h); n.mode = 'three';
+      } else if (hasMesh) {
+        /* 備援：三角形由遠到近畫（畫家演算法），用法向量算明暗 */
+        const tris = [], L = [d[0] * 0.5 + up[0] * 0.75 + rt[0] * 0.4, d[1] * 0.5 + up[1] * 0.75 + rt[1] * 0.4, d[2] * 0.5 + up[2] * 0.75], Ll = Math.hypot(L[0], L[1], L[2]);
+        n.geo.forEach((g, gi) => { if (!g.mesh) return; const pos = g.mesh.pos, idx = g.mesh.idx, pp = []; for (let i = 0; i < pos.length; i += 3) pp.push(P([pos[i], pos[i + 1], pos[i + 2]])); for (let i = 0; i < idx.length; i += 3) { const a = idx[i], b = idx[i + 1], c = idx[i + 2], ax = pos[a * 3], ay = pos[a * 3 + 1], az = pos[a * 3 + 2], e1 = [pos[b * 3] - ax, pos[b * 3 + 1] - ay, pos[b * 3 + 2] - az], e2 = [pos[c * 3] - ax, pos[c * 3 + 1] - ay, pos[c * 3 + 2] - az], nr = cross(e1, e2), nl = Math.hypot(nr[0], nr[1], nr[2]) || 1; tris.push({ z: pp[a][2] + pp[b][2] + pp[c][2], a: pp[a], b: pp[b], c: pp[c], sh: Math.abs(nr[0] * L[0] + nr[1] * L[1] + nr[2] * L[2]) / nl / Ll, gi }); } });
+        tris.sort((p, q) => p.z - q.z); const a0 = ctx.globalAlpha;
+        for (const t of tris) { const g = n.geo[t.gi], col = colOf(n.objs[t.gi], t.gi); ctx.globalAlpha = a0 * g.opacity * 0.9; ctx.fillStyle = K.mix(K.mix(T.bg, col, 0.45), col, 0.25 + 0.75 * t.sh); ctx.beginPath(); ctx.moveTo(t.a[0], t.a[1]); ctx.lineTo(t.b[0], t.b[1]); ctx.lineTo(t.c[0], t.c[1]); ctx.closePath(); ctx.fill(); ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.6; ctx.stroke(); }
+        ctx.globalAlpha = a0; n.mode = 'fallback';
+      } else n.mode = 'lines';
+      /* --- 座標軸、線、箭頭、點、標籤：一律用引擎的畫筆（跟 2D 演員同一種筆觸） --- */
+      const a0 = ctx.globalAlpha, R3 = n.R3;
+      const line = (pts, style) => { if (pts.length < 2) return; const q = pts.map(P); pen.part(G.poly(q.map(p => [p[0], p[1]])), style); };
+      const axSeg = [], placed = [];
+      if (n.spec.axes !== false) { const ax = [[R3 * 1.12, 0, 0], [0, R3 * 1.12, 0], [0, 0, R3 * 1.12]]; ax.forEach((e, i) => { const a = P(e.map(q => -q * 0.9)), b = P(e); axSeg.push([a[0], a[1], b[0], b[1]]); ctx.globalAlpha = a0 * 0.75 * rev; pen.arrow(a[0], a[1], b[0], b[1], { stroke: 'grey', lw: 1.3, head: 6, glow: false }); ctx.globalAlpha = a0 * rev; pen.text(n.axl[i], b[0] + (b[0] - a[0]) / Math.hypot(b[0] - a[0], b[1] - a[1] || 1e-6) * S * 0.6, b[1] + (b[1] - a[1]) / Math.hypot(b[0] - a[0] || 1e-6, b[1] - a[1]) * S * 0.6, { color: 'grey' }); }); }
+      n.geo.forEach((g, i) => {
+        const o = n.objs[i], col = o.color || ['blue', 'teal', 'gold', 'purple', 'green', 'red'][i % 6];
+        if (g.lines) { ctx.globalAlpha = a0 * (g.lineAlpha == null ? 1 : g.lineAlpha); g.lines.forEach(l => line(l, { stroke: g.mesh && !g.strong ? 'ink' : col, lw: g.lw || (g.mesh ? 0.9 : 2), dash: g.dash, glow: !g.mesh })); }
+        ctx.globalAlpha = a0;
+        const heads = g.arrows || (g.arrow ? [g.arrow] : []); heads.forEach(ar => { const a = P(ar[0]), b = P(ar[1]); if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 4) { const an = Math.atan2(b[1] - a[1], b[0] - a[0]), hd = g.head || 9; pen.part(G.poly([[b[0], b[1]], [b[0] - hd * Math.cos(an - 0.4), b[1] - hd * Math.sin(an - 0.4)], [b[0] - hd * Math.cos(an + 0.4), b[1] - hd * Math.sin(an + 0.4)]], true), { fill: col, stroke: col, lw: 1, glow: false }); } });
+        (g.dots || []).forEach(p => { const q = P(p); pen.part(G.circle(q[0], q[1], S * 0.22), { fill: col, stroke: col, lw: 1 }); });
+        /* 標籤在四個角落裡挑一個：離座標軸線最遠、不壓到已經放好的標籤 */
+        (g.labels || []).forEach(lb => {
+          const key = i + '|' + lb.text, tb = n.lab[key] || (n.lab[key] = n.R.text(String(lb.text), { size: S * 0.85 })), q = P(lb.at); let best = null, bs = -1e9;
+          for (const [sx, sy] of [[1, -1], [-1, -1], [1, 1], [-1, 1]]) {
+            const x = U.clamp(q[0] + sx * (tb.w / 2 + S * 0.45), tb.w / 2, w - tb.w / 2), y = U.clamp(q[1] + sy * (tb.h / 2 + S * 0.3), tb.h / 2, h - tb.h / 2), r = [x - tb.w / 2, y - tb.h / 2, x + tb.w / 2, y + tb.h / 2]; let sc2 = sy < 0 ? 2 : 0;
+            for (const sg of axSeg) { for (let k = 0; k <= 8; k++) { const px = sg[0] + (sg[2] - sg[0]) * k / 8, py = sg[1] + (sg[3] - sg[1]) * k / 8; if (px > r[0] - 3 && px < r[2] + 3 && py > r[1] - 3 && py < r[3] + 3) sc2 -= 12; } }
+            for (const o2 of placed) if (r[0] < o2[2] && r[2] > o2[0] && r[1] < o2[3] && r[3] > o2[1]) sc2 -= 60;
+            if (sc2 > bs) { bs = sc2; best = [x, y, r]; }
+          }
+          placed.push(best[2]); pen.text(tb, best[0], best[1], { color: col });
+        });
+      });
+      ctx.restore();
+      if (n.tb) pen.text(n.tb, w / 2, h + S * 0.3, { ax: 0.5, ay: 0, color: 'grey' }, 0.4, 0.8);
+    }
+  });
+
+  V('orbit', { subject: '3d', doc: '轉動 3D 視角（平滑）', args: { orbit: 'space3d id', yaw: '水平轉到幾度（或用 by 轉多少度）', by: '再轉幾度（例如 360 轉一圈）', pitch: '俯視角轉到幾度', zoom: '縮放到多少', dur: '秒' },
+    compile(a, C) { const n = C.node(a.orbit); if (!n || n.type !== 'space3d') return; const dur = a.dur == null ? 2.5 : +a.dur, ease = a.ease || 'inout'; if (a.by != null) C.tween(n, 'yaw', n.logic.yaw + +a.by, dur, { ease }); else if (a.yaw != null) C.tween(n, 'yaw', +a.yaw, dur, { ease }); if (a.pitch != null) C.tween(n, 'pitch', +a.pitch, dur, { ease }); if (a.zoom != null) C.tween(n, 'zoom', +a.zoom, dur, { ease }); } });
+  V('grow', { subject: '3d', doc: "讓 3D 物件長出來：曲面從平面升起、旋轉體掃出來、向量伸出去。物件要先寫 k:0。寫法 'space3d的id.物件id'", args: { grow: "'視窗id.物件id'（物件沒有 id 就用它的順序 0、1、2…）", to: '長到多少（0~1，預設 1）', dur: '秒' },
+    compile(a, C) {
+      const ref = String(a.grow), i = ref.indexOf('.'), n = C.node(i > 0 ? ref.slice(0, i) : ref); if (!n || n.type !== 'space3d') return; const key = i > 0 ? ref.slice(i + 1) : '0', objs = U.arr(n.spec.objects);
+      let oi = objs.findIndex(o => o && String(o.id) === key); if (oi < 0 && /^\d+$/.test(key)) oi = +key; if (oi < 0 || !objs[oi]) { C.warn('grow：「' + n.id + '」裡沒有物件「' + key + '」'); return; }
+      C.tween(n, 'k' + oi, a.to == null ? 1 : +a.to, a.dur == null ? 2.5 : +a.dur, { ease: a.ease || 'inout' });
+    } });
+})(Kinema);
+
+/* Kinema — describe：給操作者（Sonnet／Opus／Gemini）的介面
+   catalog()   所有演員與動作的清單（機器可讀）
+   describe()  同一份清單的文字版，可直接放進系統提示
+   validate()  先檢查場景：打錯的名稱、找不到的 id、超出版面、文字重疊 → 回傳看得懂的訊息讓模型自己修
+   toolSchema() 給 function calling 用的工具宣告 */
+(function (K) {
+  'use strict';
+  const COMMON = { id: '名稱（動作用它指定演員）', type: '演員種類', at: '[x,y] 世界座標', color: '主題色名：ink blue yellow green red teal gold purple grey（或 accent）', label: '標籤文字（位置由引擎決定，會避開其他東西）', labelAt: "強制標籤方位：'N' 'S' 'E' 'W' 'NE' 'NW' 'SE' 'SW'", labelColor: '標籤顏色', in: "'side'（側欄）｜'stage'（舞台）", show: 'false：開場先不出現，之後用 show 動作叫出來', hidden: '同 show:false', z: '前後順序', scale: '倍率', rot: '旋轉角度', opacity: '不透明度', size: '字級倍率', anchor: '對齊錨點', how: "進場方式 'write'｜'fade'｜'pop'" };
+  const VCOMMON = { delay: '延後幾秒開始', dur: '秒', ease: '緩動' };
+  const SUBJECTS = { common: '通用', calculus: '微積分', physics: '物理', logic: '數位邏輯', cs: '計概／程式', linalg: '線性代數', '3d': '立體（3D）' };
+  K.subjects = SUBJECTS;
+
+  K.catalog = function (subject) {
+    /* subject 可以是一科（字串）或好幾科（陣列，學科元件包按需載入用）；通用演員一律包含 */
+    const subs = subject == null || subject === '' ? null : [].concat(subject);
+    const pick = d => !d.internal && (!subs || subs.includes(d.subject || 'common') || d.subject === 'common' || !d.subject || (d.also || []).some(x => subs.includes(x)));
+    const actors = {}, verbs = {};
+    Object.keys(K.actors).forEach(k => { const d = K.actors[k]; if (pick(d)) actors[k] = { subject: d.subject || 'common', doc: d.doc || '', props: d.props || {}, layout: d.space === 'flow' ? 'auto' : 'world' }; });
+    Object.keys(K.verbs).forEach(k => { const d = K.verbs[k]; if (pick(d)) verbs[k] = { subject: d.subject || 'common', doc: d.doc || '', args: d.args || {} }; });
+    return { version: K.version, actors, verbs, colors: K.colorNames, eases: Object.keys(K.ease) };
+  };
+
+  /* 文字版速查表（可放進系統提示；subject 可只取某一科＋通用，省 token） */
+  K.describe = function (subject) {
+    const c = K.catalog(subject), out = [];
+    out.push('# Kinema 場景格式', '{ "title": "標題", "actors": [ {演員}, … ], "steps": [ { "caption": "字幕", "do": [ {動作}, … ] }, … ] }',
+      '- 演員沒給 at 的圖表類（text、table、array…）由引擎自動排版；世界類（火車、座標軸…）用世界座標，鏡頭自動取景。',
+      '- 沒被 show 點名的演員開場自動依序進場；要晚點出現就寫 "show": false，再用 {"show":"id"}。',
+      '- 同一步的動作同時進行（自動錯開 0.14 秒）；步驟加 "seq": true 則一個接一個。步驟加 "wait":"cue" 會停住等 player.next()。',
+      '- 顏色只能用色名：' + c.colors.join(' ') + '、accent。文字可用 $TeX$ 與 **強調**。', '');
+    /* 學科元件包的用法提示（只放挑中的包） */
+    const subs2 = subject == null ? Object.keys(K.packs || {}) : [].concat(subject);
+    const tips = subs2.map(id => K.packs && K.packs[id] && K.packs[id].tip ? '- ' + K.packs[id].name + '：' + K.packs[id].tip : '').filter(Boolean);
+    if (tips.length) out.push('## 學科元件包提示', ...tips, '');
+    /* 學科表裡沒有的 subject 也要列出來（歸到「其他」），不能因為少登記一個學科就讓整組演員從說明書消失 */
+    const bySub = (obj, title, fmt) => { const subs = Object.keys(SUBJECTS); Object.keys(K.packs || {}).forEach(k => { if (!subs.includes(k)) subs.push(k); }); Object.keys(obj).forEach(k => { const sb = obj[k].subject; if (!subs.includes(sb)) subs.push(sb); }); subs.forEach(s => { const ks = Object.keys(obj).filter(k => obj[k].subject === s); if (!ks.length) return; out.push('## ' + title + '：' + (SUBJECTS[s] || (K.packs && K.packs[s] && K.packs[s].name) || '其他')); ks.forEach(k => out.push(fmt(k, obj[k]))); out.push(''); }); };
+    bySub(c.actors, '演員', (k, d) => '- **' + k + '**（' + (d.layout === 'auto' ? '自動排版' : '世界座標') + '）' + d.doc + '\n  ' + Object.keys(d.props).map(p => p + ': ' + d.props[p]).join('；'));
+    bySub(c.verbs, '動作', (k, d) => '- **' + k + '** ' + d.doc + '\n  ' + Object.keys(d.args).map(p => p + ': ' + d.args[p]).join('；'));
+    return out.join('\n');
+  };
+
+  const near = (w, list) => { let best = null, bd = 3; list.forEach(k => { const a = w.toLowerCase(), b = k.toLowerCase(); if (b.startsWith(a) || a.startsWith(b)) { best = k; bd = 0; return; } let d = Math.abs(a.length - b.length); for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) d++; if (d < bd) { bd = d; best = k; } }); return best; };
+
+  /* validate(spec, {width, height}) → { ok, errors:[…], warnings:[…] }
+     errors：一定要修（打錯種類、id 不存在、出界、文字重疊）；warnings：建議修（未知屬性、內容太擠、標籤蓋到東西） */
+  K.validate = function (spec, o) {
+    o = o || {}; const errors = [], warnings = [];
+    if (!spec || typeof spec !== 'object') return { ok: false, errors: ['場景必須是物件 {title, actors, steps}'], warnings };
+    if (!Array.isArray(spec.actors) || !spec.actors.length) errors.push('actors 必須是非空陣列');
+    const ids = new Set(), types = Object.keys(K.actors).filter(k => !K.actors[k].internal), verbs = Object.keys(K.verbs);
+    (spec.actors || []).forEach((a, i) => {
+      if (!a || typeof a !== 'object') { errors.push('actors[' + i + '] 不是物件'); return; }
+      const t = a.type || 'text', d = K.actors[t];
+      if (!d) { const s = near(String(t), types); errors.push('actors[' + i + ']：沒有「' + t + '」這種演員' + (s ? '，是不是 ' + s + '？' : '')); return; }
+      if (a.id != null) { if (ids.has(a.id)) errors.push('演員 id 重複：' + a.id); ids.add(a.id); }
+      Object.keys(a).forEach(k => { if (!(k in COMMON) && !(d.props && k in d.props)) { const s = near(k, Object.keys(d.props || {}).concat(Object.keys(COMMON))); warnings.push('演員「' + (a.id || t) + '」（' + t + '）沒有屬性 ' + k + (s ? '，是不是 ' + s + '？' : '') + '（會被忽略）'); } });
+      if (a.color && !/^#|^rgb/.test(a.color) && !K.colorNames.includes(String(a.color).toLowerCase()) && !['accent', 'accent2', 'white', 'black', 'muted', 'gray', 'orange', 'pink', 'cyan'].includes(String(a.color).toLowerCase())) warnings.push('演員「' + (a.id || t) + '」的顏色「' + a.color + '」不是主題色名（會用墨色）');
+    });
+    (spec.steps || []).forEach((s, si) => {
+      if (!s || typeof s !== 'object') { errors.push('steps[' + si + '] 不是物件'); return; }
+      (Array.isArray(s.do) ? s.do : s.do ? [s.do] : []).forEach((a, ai) => {
+        if (!a || typeof a !== 'object') { errors.push('steps[' + si + '].do[' + ai + '] 不是物件'); return; }
+        const v = Object.keys(a).find(k => K.verbs[k]);
+        if (!v) { const k0 = Object.keys(a)[0] || '', s2 = near(k0, verbs); errors.push('steps[' + si + '].do[' + ai + ']：看不懂的動作 ' + JSON.stringify(a).slice(0, 60) + (s2 ? '，是不是 ' + s2 + '？' : '')); return; }
+        const d = K.verbs[v];
+        Object.keys(a).forEach(k => { if (k !== v && !(k in VCOMMON) && !(d.args && k in d.args) && v !== 'set') warnings.push('steps[' + si + '] 的 ' + v + ' 動作沒有參數 ' + k + '（會被忽略）'); });
+      });
+    });
+    if (errors.length) return { ok: false, errors, warnings };
+    /* 實際建一次場景並排版：出界、重疊、找不到 id 等問題都在這裡抓 */
+    try {
+      const T = K.resolveTheme(o.theme || 'deep'), sc = new K.Scene(JSON.parse(JSON.stringify(spec)), { T, Q: K.tiers.high, inset: o.inset });
+      sc.layout(o.width || 900, o.height || 560); const rep = sc.report;
+      sc.warnings.forEach(w => (/找不到|沒有|看不懂|不存在|追不上|已經空了/.test(w) ? errors : warnings).push(w));
+      rep.errors.forEach(e => errors.push(e)); rep.soft.forEach(e => warnings.push(e));
+      return { ok: !errors.length, errors, warnings, duration: +sc.duration.toFixed(2), steps: sc.steps.map(s => ({ start: +s.t0.toFixed(2), end: +s.t2.toFixed(2) })) };
+    } catch (e) { errors.push('建立場景時出錯：' + (e && e.message || e)); return { ok: false, errors, warnings }; }
+  };
+
+  /* function calling 用的工具宣告（Gemini／Claude 都吃這種 JSON Schema） */
+  K.toolSchema = function (subject) {
+    return {
+      name: 'animate',
+      description: '在畫板上播放一段講解動畫。你只要決定「有哪些東西、發生什麼事」；長相、排版、配色、不重疊、動作手感都由引擎處理。\n' + K.describe(subject),
+      parameters: {
+        type: 'object',
+        properties: {
+          title: { type: 'string', description: '標題（短）' },
+          actors: { type: 'array', description: '畫面上的東西', items: { type: 'object', properties: { id: { type: 'string' }, type: { type: 'string', enum: Object.keys(K.catalog(subject).actors) } }, required: ['type'] } },
+          steps: { type: 'array', description: '依序發生的事', items: { type: 'object', properties: { caption: { type: 'string', description: '這一步的字幕（一句話）' }, do: { type: 'array', items: { type: 'object' } }, seq: { type: 'boolean' }, hold: { type: 'number' }, wait: { type: 'string' } } } }
+        },
+        required: ['actors']
+      }
+    };
+  };
+})(Kinema);
+
+/* Kinema — inspect：讓模型「看得到畫面」並且「照使用者說的改」
+   1. player.snapshot()        → 目前畫面上實際畫了什麼（機器可讀）
+      player.snapshotText()    → 同樣內容的精簡文字版，直接貼給模型
+   2. Kinema.patch(spec, ops)  → 依 id 局部修改場景（改字、改色、移動、增刪演員、加步驟），回傳新場景
+      player.patch(ops)        → 套用到正在播的畫面：不重來、不閃，回傳 {ok, errors, snapshot}
+   操作（ops 陣列裡的每一項）：
+     {"set":"id", "text":"新字", "color":"red", "at":[1,2], …任何屬性; null 代表刪掉該屬性}
+     {"set":"樹id.節點", "v":10, "note":"根", "color":"gold"}     ← 改演員裡的某個部位（tree／heap／pqueue）
+     {"add":{id,type,…}, "before":"某id"}     {"remove":"id"}
+     {"title":"新標題"}   {"caption":[步驟編號, "新字幕"]}   {"addStep":{caption, do:[…]}}   {"removeStep":步驟編號} */
+(function (K) {
+  'use strict';
+  const U = K.util, clone = o => JSON.parse(JSON.stringify(o)), R = v => Math.round(v);
+
+  K.patch = function (spec, ops) {
+    spec = clone(spec || {}); spec.actors = spec.actors || []; spec.steps = spec.steps || [];
+    const errors = [], ids = () => spec.actors.map(a => a.id), find = id => spec.actors.find(a => String(a.id) === String(id));
+    const missing = id => '找不到演員「' + id + '」（畫面上有：' + ids().join('、') + '）';
+    U.arr(ops).forEach((op, oi) => {
+      if (!op || typeof op !== 'object') { errors.push('ops[' + oi + '] 不是物件'); return; }
+      if (op.set != null) {
+        const ref = String(op.set), props = Object.assign({}, op); delete props.set;
+        let a = find(ref), part = null;
+        if (!a) { const i = ref.indexOf('.'); if (i > 0) { a = find(ref.slice(0, i)); part = ref.slice(i + 1); } }
+        if (!a) { errors.push(missing(ref)); return; }
+        if (part != null) { const d = K.actors[a.type]; if (!d || !d.patchPart) { errors.push('「' + a.id + '」（' + a.type + '）不能改單一部位，請直接改它的屬性'); return; } const r = d.patchPart(a, part, props); if (r !== true) errors.push(r || '「' + a.id + '」裡找不到「' + part + '」'); return; }
+        Object.keys(props).forEach(k => { if (k === 'id' || k === 'type') return; if (props[k] === null) delete a[k]; else a[k] = props[k]; });
+      } else if (op.add) {
+        const a = op.add; if (!a.id || !a.type) { errors.push('add 要有 id 和 type'); return; } if (find(a.id)) { errors.push('已經有演員「' + a.id + '」，要改它請用 set'); return; }
+        if (!K.actors[a.type]) { errors.push('沒有「' + a.type + '」這種演員'); return; }
+        const bi = op.before != null ? spec.actors.findIndex(x => String(x.id) === String(op.before)) : -1; if (bi >= 0) spec.actors.splice(bi, 0, a); else spec.actors.push(a);
+      } else if (op.remove != null) {
+        const id = String(op.remove), i = spec.actors.findIndex(x => String(x.id) === id); if (i < 0) { errors.push(missing(id)); return; }
+        spec.actors.splice(i, 1);
+        const hits = v => U.arr(v).some(x => typeof x === 'string' && (x === id || x.split('.')[0] === id));
+        spec.steps.forEach(s => { if (s && s.do) s.do = U.arr(s.do).filter(a => { const k = Object.keys(a)[0]; return !(k && hits(a[k])) && !hits(a.on); }); });
+        spec.actors = spec.actors.filter(x => !(typeof x.on === 'string' && x.on === id) && !(typeof x.watch === 'string' && x.watch.split('.')[0] === id));
+      } else if (op.title !== undefined) { if (op.title === null) delete spec.title; else spec.title = String(op.title); }
+      else if (op.caption) { const s = spec.steps[+op.caption[0]]; if (!s) errors.push('沒有第 ' + op.caption[0] + ' 步（步驟從 0 開始，共 ' + spec.steps.length + ' 步）'); else s.caption = op.caption[1]; }
+      else if (op.addStep) spec.steps.push(op.addStep);
+      else if (op.removeStep != null) { if (!spec.steps[+op.removeStep]) errors.push('沒有第 ' + op.removeStep + ' 步'); else spec.steps.splice(+op.removeStep, 1); }
+      else errors.push('ops[' + oi + ']：看不懂 ' + JSON.stringify(op).slice(0, 60) + '（可用：set、add、remove、title、caption、addStep、removeStep）');
+    });
+    return { spec, errors };
+  };
+
+  const P = K.Player.prototype;
+  P.patch = function (ops) {
+    const r = K.patch(this.scene.spec, ops), atEnd = this.t >= this.scene.duration - 0.05, t = this.t, oldDur = this.scene.duration, added = U.arr(ops).some(o => o && o.addStep), rel = new Set(this.released), was = this.playing;
+    const v = K.validate ? K.validate(r.spec) : { errors: [] };
+    if (v.errors && v.errors.length) return { ok: false, errors: r.errors.concat(v.errors), snapshot: this.snapshot() };     /* 改壞了就不套用，畫面維持原樣 */
+    this.load(r.spec); this.released = rel;
+    if (added) { this.seek(Math.min(oldDur, this.scene.duration)); this.play(); }       /* 新步驟：從原本的結尾接著演 */
+    else { this.seek(atEnd ? this.scene.duration : Math.min(t, this.scene.duration)); if (was && !atEnd) this.play(); }
+    return { ok: !r.errors.length, errors: r.errors, snapshot: this.snapshot() };
+  };
+
+  P.snapshot = function () {
+    const sc = this.scene, cam = sc.camAt(), steps = sc.steps, t = this.t;
+    let si = -1; steps.forEach(s => { if (s.t0 <= t + 1e-6) si = s.i; });
+    const rectOf = n => { const r = sc.rectOf(n, cam); return [R(r[0]), R(r[1]), R(r[2] - r[0]), R(r[3] - r[1])]; };
+    const actors = sc.nodes.filter(n => !n.sys && String(n.id)[0] !== '@').map(n => {
+      const vis = n.visible(), o = { id: n.id, type: n.type, visible: vis };
+      if (vis) o.rect = rectOf(n);
+      const props = {}; Object.keys(n.spec).forEach(k => { if (k !== 'id' && k !== 'type') props[k] = n.spec[k]; }); o.props = props;
+      if (n.st.color && n.st.color !== n.spec.color) o.color = n.st.color;
+      if (n.st.glow > 0.5) o.framed = n.st.gpart != null ? String(n.st.gpart) : true;
+      if (vis && n.def.parts && n.space === 'flow') {
+        const b = n.box(), k = n.fk * n.st.s, cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, x = n.fx + n.st.dx * n.fk, y = n.fy + n.st.dy * n.fk;
+        o.parts = n.def.parts(n).map(p => ({ id: p.id, kind: p.kind, rect: [R(x + (p.r[0] - cx) * k), R(y + (p.r[1] - cy) * k), R((p.r[2] - p.r[0]) * k), R((p.r[3] - p.r[1]) * k)] }));
+      }
+      if (vis && n.def.readState) o.state = n.def.readState(n);
+      return o;
+    });
+    const rep = sc.report || { errors: [], soft: [] };
+    return { size: [this.W, this.H], theme: this.T.name || 'auto', t: +t.toFixed(2), duration: +sc.duration.toFixed(2), playing: this.playing, step: si, steps: steps.length,
+      title: sc.spec.title || null, caption: si >= 0 && sc.spec.steps[si] ? sc.spec.steps[si].caption || null : null, actors,
+      problems: rep.errors.concat(rep.soft || [], sc.warnings || []), contrastFixes: sc.pen ? sc.pen.fixes | 0 : 0 };
+  };
+  P.snapshotText = function () {
+    const s = this.snapshot(), L = [];
+    L.push('畫面 ' + s.size[0] + '×' + s.size[1] + '｜第 ' + (s.step + 1) + '/' + s.steps + ' 步｜' + (s.playing ? '播放中' : '停在 ' + s.t + ' 秒') + (s.title ? '｜標題：' + s.title : '') + (s.caption ? '｜字幕：' + s.caption : ''));
+    s.actors.forEach(a => {
+      let line = '- ' + a.id + '（' + a.type + '）' + (a.visible ? '看得見，位置 x' + a.rect[0] + ' y' + a.rect[1] + ' 寬' + a.rect[2] + ' 高' + a.rect[3] : '還沒出現／已隱藏');
+      const pj = JSON.stringify(a.props); line += '｜' + (pj.length > 260 ? pj.slice(0, 260) + '…' : pj);
+      if (a.state) line += '｜現在：' + JSON.stringify(a.state);
+      if (a.color) line += '｜顏色 ' + a.color; if (a.framed) line += '｜有外框' + (a.framed === true ? '' : '（' + a.framed + '）');
+      L.push(line);
+    });
+    L.push(s.problems.length ? '問題：' + s.problems.join('；') : '版面檢查：沒有出界、沒有重疊、文字對比足夠');
+    return L.join('\n');
+  };
+})(Kinema);
+
+/* Kinema — 學科元件包的底層
+   1. K.defPack(id, {name, keys, tip})：登記一個學科包。keys 是關鍵字（中英都可），K.pickPacks(文字) 用它挑出這堂課要給畫圖模型看的包，
+      只有被挑中的包會寫進系統提示（K.describe(['concept','circuits'])），學科再多也不會變貴。
+   2. K.defDiagram(type, def)：寫一個「自己排版」的示意圖演員。def.build(n, D, spec, R) 用畫圖器 D 把整張圖一次算好
+      （線、形狀、文字的位置全部由程式決定），引擎只負責依序寫出來、縮放、置中。所以模型只要寫高階的描述（元件、數值、名稱），
+      排版、接線、避開重疊都是程式在 0 秒內算好的。
+      每個示意圖演員都支援：
+        step：分段出現（D.step(k) 之後畫的東西在 {set:id, step:k} 時才出現；預設全部顯示）
+        hl  ：強調某一部分（D.key('名稱') 包起來的東西，在 {set:id, hl:'名稱'} 時變成強調色）
+        time：會動的圖（def.live）用 {run:id, dur:秒} 讓時間往前走
+   3. 自我檢查：def.parts 回傳每段文字的外框，引擎的 audit 會檢查字有沒有互相重疊。 */
+(function (K) {
+  'use strict';
+  const U = K.util, G = K.geom;
+
+  /* ---------------- 學科包登記與挑選 ---------------- */
+  K.packs = K.packs || {};
+  K.defPack = function (id, o) { K.packs[id] = Object.assign({ id, name: id, keys: [], tip: '' }, o); };
+  const norm = s => String(s || '').toLowerCase();
+  /* 依關鍵字打分數：每個命中的關鍵字算一分，長的關鍵字（比較專一）多一點分 */
+  K.scorePacks = function (text) {
+    const t = norm(text), out = [];
+    Object.keys(K.packs).forEach(id => {
+      const p = K.packs[id]; if (p.always) return; let sc = 0;
+      p.keys.forEach(k => { const kk = norm(k); if (!kk) return; if (/^[a-z0-9 ]+$/.test(kk) ? new RegExp('(^|[^a-z])' + kk.replace(/ /g, '\\s*') + '([^a-z]|$)').test(t) : t.includes(kk)) sc += 1 + Math.min(2, kk.length / 4); });
+      if (sc > 0) out.push({ id, score: +sc.toFixed(2) });
+    });
+    return out.sort((a, b) => b.score - a.score);
+  };
+  /* 挑出最相關的幾個包（預設最多 3 個）。prefer：上一張圖用的包，同分時優先（同一堂課不會跳來跳去） */
+  K.pickPacks = function (text, o) {
+    o = o || {}; const max = o.max || 3, sc = K.scorePacks(text);
+    if (o.prefer) [].concat(o.prefer).forEach(id => { const e = sc.find(x => x.id === id); if (e) e.score += 0.5; else if (K.packs[id] && o.sticky !== false) sc.push({ id, score: 0.4 }); });
+    sc.sort((a, b) => b.score - a.score);
+    const top = sc.length ? sc[0].score : 0;
+    return sc.filter(x => x.score >= Math.min(1, top * 0.34)).slice(0, max).map(x => x.id);
+  };
+  K.packList = () => Object.keys(K.packs).map(id => ({ id, name: K.packs[id].name, actors: Object.keys(K.actors).filter(k => K.actors[k].subject === id), verbs: Object.keys(K.verbs).filter(k => K.verbs[k].subject === id) }));
+
+  /* ---------------- 畫圖器：把一張示意圖拆成一串「圖元」 ---------------- */
+  class Dia {
+    constructor(R) { this.R = R; this.S = R.S; this.L = []; this.g = 0; this.sk = 0; this.k = null; }
+    stage() { this.g++; return this; }               /* 之後的東西晚一點才寫出來（書寫順序） */
+    step(k) { this.sk = k; return this; }             /* 之後的東西屬於第 k 段（{set:id, step:k} 時才出現） */
+    key(k, fn) { const o = this.k; this.k = k == null ? null : String(k); if (fn) { fn(); this.k = o; } return this; }
+    add(kind, sh, st, ex) { const o = Object.assign({ kind, sh, st: st || {}, g: this.g, s: this.sk, k: this.k }, ex); this.L.push(o); return o; }
+    line(x1, y1, x2, y2, st) { return this.add('line', G.line(x1, y1, x2, y2), st, { pts: [[x1, y1], [x2, y2]] }); }
+    poly(pts, closed, st) { return this.add('poly', G.poly(pts, closed), st, { pts: closed ? pts.concat([pts[0]]) : pts }); }
+    rect(x, y, w, h, r, st) { return this.add('rect', G.rect(x, y, w, h, r), st, { pts: [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]] }); }
+    circle(cx, cy, r, st) { return this.add('circle', G.circle(cx, cy, r), st, { circ: [cx, cy, r] }); }
+    ellipse(cx, cy, rx, ry, st) { return this.add('ellipse', G.ellipse(cx, cy, rx, ry), st, { circ: [cx, cy, Math.max(rx, ry)] }); }
+    arc(cx, cy, r, a0, a1, st) { const pts = []; for (let i = 0; i <= 16; i++) { const a = a0 + (a1 - a0) * i / 16; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return this.add('arc', G.arc(cx, cy, r, a0, a1), st, { pts }); }
+    curve(pts, st, closed) { /* 平滑曲線（穿過每個點） */
+      const p = new Path2D(); let len = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const P = closed ? pts.concat(pts.slice(0, 2)) : pts;
+      p.moveTo(P[0][0], P[0][1]);
+      for (let i = 0; i < P.length - 1; i++) { const a = P[i - 1] || P[i], b = P[i], c = P[i + 1], d = P[i + 2] || c; p.bezierCurveTo(b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6, c[0] - (d[0] - b[0]) / 6, c[1] - (d[1] - b[1]) / 6, c[0], c[1]); len += Math.hypot(c[0] - b[0], c[1] - b[1]); }
+      P.forEach(q => { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); });
+      return this.add('curve', { p2d: p, len: len * 1.05 || 1, box: [x0, y0, x1, y1] }, st, { pts: P });
+    }
+    arrow(x1, y1, x2, y2, st) { return this.add('arrow', null, st, { a: [x1, y1, x2, y2], pts: [[x1, y1], [x2, y2]], sh: { box: [Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)] } }); }
+    /* SVG path：以 (x,y) 為左上角、縮放 k 倍 */
+    path(d, x, y, k, st) { const s0 = G.d(String(d)), M = new DOMMatrix([k, 0, 0, k, x, y]), p = new Path2D(); p.addPath(s0.p2d, M); const b = s0.box; return this.add('path', { p2d: p, len: s0.len * k, box: [x + b[0] * k, y + b[1] * k, x + b[2] * k, y + b[3] * k] }, st); }
+    dot(x, y, r, c) { return this.add('circle', G.circle(x, y, r), { f: c || 'accent', fa: 1, c: null }, { circ: [x, y, r], solid: true }); }
+    /* 文字：回傳外框 [x0,y0,x1,y1]。o：size（字級倍率）、ax/ay（對齊 0~1）、c（色名）、weight、maxW、bg（底下墊背景色，蓋住線） */
+    text(str, x, y, o) {
+      o = o || {}; const tb = this.R.text(String(str == null ? '' : str), { size: this.S * (o.size || 1), weight: o.weight, maxW: o.maxW, align: o.align });
+      const ax = o.ax == null ? 0.5 : o.ax, ay = o.ay == null ? 0.5 : o.ay, box = [x - tb.w * ax, y - tb.h * ay, x - tb.w * ax + tb.w, y - tb.h * ay + tb.h];
+      this.add('text', null, o, { tb, str: String(str), x, y, box, ax, ay, sh: { box } }); return box;
+    }
+    /* 目前畫面上的障礙物：文字外框、線段（看不見的、純填色的不算） */
+    obstacles(skip) {
+      const out = [];
+      this.L.forEach(p => { if (skip && skip(p)) return; const st = p.st; if (p.kind === 'text') { out.push(p.box); return; } if (st.c === null && !st.f) return; if (st.c === null && st.f && p.kind !== 'circle') return;
+        let pts = p.pts; if (p.circ) { pts = []; for (let k = 0; k <= 24; k++) pts.push([p.circ[0] + p.circ[2] * Math.cos(k / 24 * 6.2832), p.circ[1] + p.circ[2] * Math.sin(k / 24 * 6.2832)]); }
+        if (!pts) return; for (let i = 1; i < pts.length; i++) out.push({ seg: [pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]] }); });
+      return out;
+    }
+    /* 自動擺標籤：在 (x,y) 附近找一個不壓到任何已畫東西的位置（候選：o.cands，或自動產生一圈圈的方位） */
+    label(str, x, y, o) {
+      o = o || {}; const S = this.S, [w, h] = this.measure(str, o), r0 = o.r == null ? S * 0.35 : o.r;
+      let cands = o.cands;
+      if (!cands) { cands = []; const dirs = o.dirs || [[0, -1], [0, 1], [1, 0], [-1, 0], [1, -1], [-1, -1], [1, 1], [-1, 1]]; for (let ring = 0; ring < 5; ring++) dirs.forEach(d => { const L = Math.hypot(d[0], d[1]) || 1, dx = d[0] / L, dy = d[1] / L, rr = r0 + ring * S * 0.55; cands.push([x + dx * (rr + w / 2), y + dy * (rr + h / 2)]); }); }
+      const obs = this.obstacles(o.skip), c = K.placeText(this, str, cands, obs, o);
+      /* 實在找不到乾淨的位置（只壓到線）：字底下墊一塊背景色，線從字後面穿過，仍然看得清楚 */
+      this.text(str, c[0], c[1], Object.assign({}, o, { ax: c[2] == null ? 0.5 : c[2], ay: c[3] == null ? 0.5 : c[3], bg: o.bg || (K._placeCost > 0 && K._placeCost < 25) }));
+      return c;
+    }
+    measure(str, o) { o = o || {}; const tb = this.R.text(String(str == null ? '' : str), { size: this.S * (o.size || 1), weight: o.weight, maxW: o.maxW }); return [tb.w, tb.h]; }
+    bounds() {
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      this.L.forEach(p => { const b = p.sh && p.sh.box; if (!b) return; const w = p.kind === 'text' ? 0 : (p.st.lw || 2) / 2 + (p.kind === 'arrow' ? 6 : 0); x0 = Math.min(x0, b[0] - w); y0 = Math.min(y0, b[1] - w); x1 = Math.max(x1, b[2] + w); y1 = Math.max(y1, b[3] + w); });
+      if (x0 > x1) { x0 = y0 = 0; x1 = y1 = 10; } return [x0, y0, x1, y1];
+    }
+  }
+  K.Dia = Dia;
+
+  /* 兩個外框是否重疊（留 1px） */
+  const hit = (a, b, m) => { m = m == null ? 1 : m; return a[0] < b[2] - m && a[2] > b[0] + m && a[1] < b[3] - m && a[3] > b[1] + m; };
+  K.boxHit = hit;
+  /* 文字擺位：在候選位置裡挑第一個不撞到已佔用區域的（回傳 [x,y,ax,ay]） */
+  /* 線段是否穿過外框 */
+  const segHit = (b, s) => { const m = Math.max(1, Math.ceil(Math.hypot(s[2] - s[0], s[3] - s[1]) / 3)); for (let i = 0; i <= m; i++) { const x = s[0] + (s[2] - s[0]) * i / m, y = s[1] + (s[3] - s[1]) * i / m; if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) return true; } return false; };
+  K.segHit = segHit;
+  /* taken 裡可以放外框 [x0,y0,x1,y1] 或線段 {seg:[x1,y1,x2,y2]}；全部候選都撞到時挑撞得最少的 */
+  K.placeText = function (D, str, cands, taken, o) {
+    o = o || {}; const [w, h] = D.measure(str, o); let best = null, bc = 1e9;
+    for (const c of cands) { const ax = c[2] == null ? 0.5 : c[2], ay = c[3] == null ? 0.5 : c[3], b = [c[0] - w * ax - 2, c[1] - h * ay - 2, c[0] - w * ax + w + 2, c[1] - h * ay + h + 2]; let cost = 0, tx = 0; for (const t of taken) { if (t.seg) { if (segHit(b, t.seg)) cost++; } else if (hit(b, t, 0)) { cost += 25; tx++; } if (cost >= bc) break; } if (cost < bc) { bc = cost; best = [c, b]; if (!cost) break; } }
+    K._placeCost = bc; taken.push(best[1]); return best[0];
+  };
+  /* 線段（貼著 t 的方向）旁邊的標籤候選點：垂直方向推開剛好不碰線的距離 */
+  K.sideCands = function (D, str, x1, y1, x2, y2, o) {
+    const [w, h] = D.measure(str, o || {}), L = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1) / L, ny = (x2 - x1) / L, d = Math.abs(nx) * w / 2 + Math.abs(ny) * h / 2 + 5, out = [];
+    [0.5, 0.35, 0.65, 0.22, 0.78].forEach(t => { const mx = x1 + (x2 - x1) * t, my = y1 + (y2 - y1) * t; out.push([mx + nx * d, my + ny * d], [mx - nx * d, my - ny * d]); });
+    return out;
+  };
+
+  /* ---------------- 示意圖演員 ---------------- */
+  K.defDiagram = function (type, def) {
+    const st0 = def.state;
+    const props = Object.assign({}, def.props || {});
+    if (!def.noStep) props.step = props.step || '分段出現：先只顯示第 1 段，之後 {set:id, step:2}…（預設全部顯示）';
+    if (def.keys) props.hl = props.hl || ('強調某部分：' + def.keys);
+    if (def.live) props.speed = props.speed || '動畫速度倍率（預設 1）';
+    K.defActor(type, Object.assign({}, def, {
+      space: 'flow', props,
+      state(n) { const s = n.spec, o = { step: s.step == null ? 99 : +s.step, hl: s.hl == null ? null : String(s.hl), time: 0 }; return Object.assign(o, st0 ? st0(n) : {}); },
+      discrete: ['hl'].concat(def.discrete || []),
+      init(n, R) {
+        const D = new Dia(R); D.n = n; n.D = D;
+        try { def.build(n, D, n.spec, R); } catch (e) { n.scene.warn(type + '「' + n.id + '」畫不出來：' + (e && e.message || e)); D.L.length = 0; D.text('（' + type + '）', 0, 0); }
+        const b = D.bounds(), pad = R.S * 0.25; n.ox = b[0] - pad; n.oy = b[1] - pad; n.w = b[2] - b[0] + pad * 2; n.h = b[3] - b[1] + pad * 2;
+        n.G = Math.max(0, ...D.L.map(p => p.g));
+        if (def.after) def.after(n, D, R);
+      },
+      box: n => [0, 0, n.w, n.h],
+      reveal: n => U.clamp(0.8 + 0.25 * n.G + (def.slow || 0), 0.8, 3),
+      /* 引擎 audit 用：每段文字的外框（字不可以互相重疊） */
+      parts(n) { return n.D.L.filter(p => p.kind === 'text' && !p.st.solo).map((p, i) => ({ id: String(p.str || ('文字' + i)).slice(0, 16), kind: 'text', r: [p.box[0] - n.ox, p.box[1] - n.oy, p.box[2] - n.ox, p.box[3] - n.oy] })); },
+      partBox(n, key) {
+        const ps = n.D.L.filter(p => p.k === String(key)); if (!ps.length) return null; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+        ps.forEach(p => { const b = p.sh && p.sh.box; if (!b) return; x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); });
+        return [x0 - n.ox, y0 - n.oy, x1 - n.ox, y1 - n.oy];
+      },
+      draw(n, pen) {
+        const ctx = pen.ctx, a0 = ctx.globalAlpha, GG = n.G + 1, step = n.st.step, hl = n.st.hl;
+        ctx.save(); ctx.translate(-n.ox, -n.oy);
+        for (const p of n.D.L) {
+          const vis = p.s > 0 ? U.clamp(step - p.s + 1, 0, 1) : 1; if (vis <= 0) continue;
+          const a = GG > 1 ? (p.g / GG) * 0.72 : 0, b = Math.min(1, a + (GG > 1 ? 0.42 : 1)), on = hl != null && p.k === hl, s = p.st;
+          ctx.globalAlpha = a0 * vis * (s.op == null ? 1 : s.op) * (hl != null && p.k != null && !on && def.dimOthers ? 0.4 : 1);
+          if (p.kind === 'text') { if (s.bg) { const pp = U.win(n.st.p, a, b); if (pp > 0) { const q = p.box, al = ctx.globalAlpha; ctx.globalAlpha = al * Math.min(1, pp * 2) * 0.88; ctx.fillStyle = pen.T.bg; const rr = G.rect(q[0] - 3, q[1] - 1, q[2] - q[0] + 6, q[3] - q[1] + 2, 4); ctx.fill(rr.p2d); ctx.globalAlpha = al; } } pen.text(p.tb, p.x, p.y, { ax: p.ax, ay: p.ay, color: on ? 'accent' : (s.c || 'ink') }, a, b); continue; }
+          const sc0 = s.c === null ? null : (s.c || (s.f ? null : n.st.color || 'ink')), style = { stroke: sc0 && on ? 'accent' : sc0, fill: s.f ? (on ? 'accent' : s.f) : null, fa: s.fa == null ? 0.22 : s.fa, lw: (s.lw || 2) * (on ? 1.5 : 1), dash: s.dash || null, glow: s.glow === undefined ? undefined : s.glow };
+          if (p.kind === 'arrow') { pen.arrow(p.a[0], p.a[1], p.a[2], p.a[3], { stroke: style.stroke || 'ink', lw: style.lw, head: s.head || 10, dash: style.dash }, a, b); continue; }
+          pen.part(p.sh, style, a, b);
+        }
+        ctx.globalAlpha = a0;
+        if (def.live && n.st.p >= 1) { ctx.save(); def.live(n, pen, n.st.time * (n.spec.speed == null ? 1 : +n.spec.speed), n.D); ctx.restore(); }
+        ctx.restore(); ctx.globalAlpha = a0;
+      }
+    }));
+  };
+
+  /* ---------------- 小工具（給各學科包用） ---------------- */
+  K.pk = {
+    arr: v => (v == null ? [] : Array.isArray(v) ? v : [v]),
+    num: (v, d) => { const x = parseFloat(v); return isFinite(x) ? x : d; },
+    str: (v, d) => (v == null || v === '' ? (d == null ? '' : d) : String(v)),
+    clamp: U.clamp, lerp: U.lerp,
+    /* 小數格式：最多 digits 位、去掉尾巴的 0 */
+    fmt(v, digits) { if (!isFinite(v)) return '—'; const s = (+v).toFixed(digits == null ? 2 : digits); return s.indexOf('.') >= 0 ? s.replace(/0+$/, '').replace(/\.$/, '') : s; },
+    /* 工程記號：1500 → 1.5k */
+    eng(v, unit) { if (!isFinite(v)) return '—'; const a = Math.abs(v), P = [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'μ'], [1e-9, 'n'], [1e-12, 'p']]; for (const [m, s] of P) if (a >= m * 0.9999 || m === 1e-12) return K.pk.fmt(v / m, 3 - Math.floor(Math.log10(Math.max(1, Math.abs(v / m))))) + ' ' + s + (unit || ''); return String(v); },
+    pal: i => K.palette[i % K.palette.length],
+    cols: ['blue', 'yellow', 'green', 'red', 'teal', 'gold', 'purple']
+  };
+  K.pk.col = i => K.pk.cols[((i % 7) + 7) % 7];
+})(Kinema);
+
+/* Kinema — 原本就有的學科也登記成學科包（關鍵字給 K.pickPacks 用） */
+(function (K) {
+  'use strict';
+  const P = K.defPack;
+  P('calculus', { name: '微積分', keys: ['微積分', '微分', '導數', '導函數', '積分', '極限', '切線', '割線', '黎曼', '羅必達', '泰勒', '級數', '連鎖律', '極值', '反導數', 'calculus', 'derivative', 'integral', 'limit', 'tangent', 'riemann', 'taylor', 'chain rule', '函數圖', '曲線下面積'] });
+  P('physics', { name: '物理（力學）', keys: ['物理', '力學', '運動', '牛頓', '碰撞', '拋體', '速度', '加速度', '動量', '能量', '彈簧', '單擺', '摩擦', '斜面', '位移', '自由落體', '簡諧', '功', 'physics', 'force', 'momentum', 'velocity', 'acceleration', 'collision', 'pendulum', 'spring', 'projectile'] });
+  P('logic', { name: '數位邏輯', keys: ['數位邏輯', '邏輯閘', '邏輯電路', '布林', '卡諾', '真值表', '正反器', '多工器', '解碼器', '加法器', '時序', 'and閘', 'or閘', 'nand', 'nor', 'xor', 'flip-flop', 'boolean', 'karnaugh', 'kmap', 'logic gate', 'digital logic'] });
+  P('cs', { name: '計概／程式', keys: ['程式', '演算法', '資料結構', '排序', '堆疊', '佇列', '二元樹', '陣列', '遞迴', '計概', '計算機概論', '搜尋', '鏈結', '堆積', '雜湊', '二進位', 'stack', 'queue', 'array', 'sort', 'algorithm', 'binary', 'heap', 'tree', 'bst', 'recursion', 'python', 'c++', 'java', '迴圈'] });
+  P('linalg', { name: '線性代數', keys: ['線性代數', '矩陣', '向量', '行列式', '特徵值', '特徵向量', '線性變換', '基底', '秩', '內積', 'linear algebra', 'matrix', 'vector', 'eigen', 'determinant', 'span'] });
+  P('3d', { name: '立體（3D）', keys: ['3d', '立體', '三維', '空間圖形', '旋轉體', '曲面', '球體', '圓錐', '圓柱', '多面體', '可以轉', '3維'] });
+})(Kinema);
+
+/* Kinema — 通用概念圖包（每一科都能用；遇到沒有專屬元件包的學科就靠它）
+   mindmap 心智圖、venn 文氏圖、cycle 循環圖、timeline 時間軸、pyramid 金字塔、process 流程步驟、
+   hierarchy 階層樹、relation 關係圖、quadrant 四象限、cards 卡片牆 */
+(function (K) {
+  'use strict';
+  const D_ = K.defDiagram, pk = K.pk, arr = pk.arr, col = pk.col;
+  K.defPack('concept', { name: '通用概念圖', always: true, tip: '任何科目都能用。沒有專屬元件時，用這些圖把概念、分類、順序、因果、比較畫出來。文字要短（一格 2～10 字）。' });
+
+  /* 有底色的卡片（文字置中），回傳 [x0,y0,x1,y1] */
+  function cardSize(D, text, o) { o = o || {}; const [w, h] = D.measure(text, { size: o.size || 1, maxW: o.maxW || D.S * 9, weight: o.weight }); return [Math.max(w + D.S * 1.1, o.minW || 0), Math.max(h + D.S * 0.7, o.minH || 0)]; }
+  function card(D, cx, cy, text, o) {
+    o = o || {}; const [w, h] = o.w ? [o.w, o.h] : cardSize(D, text, o), x = cx - w / 2, y = cy - h / 2;
+    D.rect(x, y, w, h, Math.min(h / 2, D.S * (o.round == null ? 0.5 : o.round)), { c: o.c || 'blue', f: o.f === false ? null : (o.c || 'blue'), fa: o.fa == null ? 0.14 : o.fa, lw: o.lw || 2 });
+    D.text(text, cx, cy, { size: o.size || 1, maxW: w - D.S * 0.8, weight: o.weight, c: o.tc || 'ink', align: 'center' });
+    return [x, y, x + w, y + h];
+  }
+  K.pk.card = card; K.pk.cardSize = cardSize;
+  const toItem = v => (v && typeof v === 'object' ? { text: pk.str(v.text != null ? v.text : v.name), items: arr(v.items || v.children).map(String), note: v.note } : { text: pk.str(v), items: [] });
+
+  /* ---------- mindmap ---------- */
+  D_('mindmap', {
+    subject: 'concept', doc: '心智圖：中心主題＋分支（每個分支可再帶幾個小項）。左右兩邊自動排開、不重疊',
+    props: { center: '中心主題', branches: "['分支', {text:'分支', items:['小項','小項']}, …]（最多 8 個分支、每支最多 5 小項）" },
+    keys: '分支文字',
+    build(n, D, s) {
+      const S = D.S, br = arr(s.branches).slice(0, 8).map(toItem), nR = Math.ceil(br.length / 2);
+      const csz = cardSize(D, pk.str(s.center, '主題'), { size: 1.25, weight: 700 }), gx = S * 3.2;
+      const side = (list, dir) => {
+        const blocks = list.map((b, i) => { const bs = cardSize(D, b.text, { maxW: S * 7 }), it = b.items.slice(0, 5).map(t => D.measure(t, { size: 0.86, maxW: S * 9 })); const ih = it.reduce((a, v) => a + v[1] + S * 0.25, 0); return { b, bs, it, h: Math.max(bs[1], ih) }; });
+        const tot = blocks.reduce((a, v) => a + v.h, 0) + S * 0.9 * Math.max(0, blocks.length - 1); let y = -tot / 2;
+        blocks.forEach(bl => { bl.cy = y + bl.h / 2; y += bl.h + S * 0.9; });
+        return blocks.map(bl => Object.assign(bl, { dir }));
+      };
+      const R = side(br.slice(0, nR), 1), L = side(br.slice(nR), -1);
+      D.key('center'); card(D, 0, 0, pk.str(s.center, '主題'), { size: 1.25, weight: 700, c: 'gold', fa: 0.2, lw: 2.5 }); D.key(null);
+      D.stage();
+      R.concat(L).forEach((bl, i) => {
+        const c = col(i), d = bl.dir, bx = d * (csz[0] / 2 + gx + bl.bs[0] / 2);
+        D.key(bl.b.text);
+        D.curve([[d * csz[0] / 2, 0], [d * (csz[0] / 2 + gx * 0.5), bl.cy * 0.55], [d * (csz[0] / 2 + gx), bl.cy]], { c, lw: 2.5 });
+        card(D, bx, bl.cy, bl.b.text, { c, maxW: S * 7 });
+        let iy = bl.cy - (bl.it.reduce((a, v) => a + v[1] + S * 0.25, 0) - S * 0.25) / 2, ix = bx + d * (bl.bs[0] / 2 + S * 1.4);
+        bl.b.items.slice(0, 5).forEach((t, j) => { const h = bl.it[j][1], my = iy + h / 2; D.line(bx + d * bl.bs[0] / 2, bl.cy, ix - d * S * 0.3, my, { c, lw: 1.4, op: 0.7 }); D.text(t, ix, my, { size: 0.86, maxW: S * 9, ax: d > 0 ? 0 : 1 }); iy += h + S * 0.25; });
+        D.key(null);
+      });
+    }
+  });
+
+  /* ---------- venn ---------- */
+  D_('venn', {
+    subject: 'concept', doc: '文氏圖（2 或 3 個集合）。各區的元素寫在 items，引擎把字放進正確的區域',
+    props: { sets: "['A','B'] 或 ['A','B','C']（集合名稱）", items: "{A:['只屬於A'], B:[…], AB:['A和B都有'], ABC:[…], AC:[…], BC:[…]}（鍵用 A B C 的組合）", universe: '宇集名稱（選用，畫外框）' },
+    keys: "集合字母 'A'、'B'、'AB'…",
+    build(n, D, s) {
+      const S = D.S, sets = arr(s.sets).slice(0, 3).map(String), m = Math.max(2, sets.length), it = s.items || {};
+      const L = 'ABC'.slice(0, m), get = k => arr(it[k] || it[k.split('').reverse().join('')]).map(String).slice(0, 5);
+      const regionH = k => get(k).reduce((a, t) => a + D.measure(t, { size: 0.82, maxW: S * 5 })[1] + 2, 0), maxW = Math.max(S * 3, ...Object.keys(it).map(k => Math.max(0, ...get(k).map(t => D.measure(t, { size: 0.82, maxW: S * 5 })[0]))));
+      const r = Math.max(S * 4.6, maxW * 1.35, Math.max(...L.split('').map(regionH), 0) * 1.25 + S);
+      const C = m === 2 ? [[-r * 0.58, 0], [r * 0.58, 0]] : [[-r * 0.55, -r * 0.32], [r * 0.55, -r * 0.32], [0, r * 0.62]];
+      if (s.universe) { D.rect(-r * 1.95, -r * (m === 2 ? 1.35 : 1.7), r * 3.9, r * (m === 2 ? 2.7 : 3.3), S * 0.4, { c: 'grey', lw: 1.5 }); D.text(String(s.universe), -r * 1.95 + S * 0.4, -r * (m === 2 ? 1.35 : 1.7) + S * 0.3, { ax: 0, ay: 0, size: 0.85, c: 'grey' }); }
+      L.split('').forEach((k, i) => { D.key(k); D.circle(C[i][0], C[i][1], r, { c: col(i), f: col(i), fa: 0.1, lw: 2.5 }); const ny = m === 3 && i === 2 ? C[i][1] + r + S * 0.8 : C[i][1] - r - S * 0.8; D.text(sets[i] || k, C[i][0] + (m === 3 && i < 2 ? (i ? 1 : -1) * r * 0.5 : 0), ny, { weight: 700, c: col(i) }); D.key(null); });
+      D.stage();
+      const cen = k => { const ix = k.split('').map(ch => 'ABC'.indexOf(ch)); if (ix.length === 1) { const c = C[ix[0]], o = C.filter((_, j) => j !== ix[0]); const mx = o.reduce((a, q) => a + q[0], 0) / o.length, my = o.reduce((a, q) => a + q[1], 0) / o.length; const dx = c[0] - mx, dy = c[1] - my, d = Math.hypot(dx, dy) || 1; return [c[0] + dx / d * r * 0.42, c[1] + dy / d * r * 0.42]; } if (ix.length === m) return [0, m === 3 ? 0 : 0]; const a = C[ix[0]], b = C[ix[1]], third = C.find((_, j) => !ix.includes(j)); let x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; if (third) { const dx = x - third[0], dy = y - third[1], d = Math.hypot(dx, dy) || 1; x += dx / d * r * 0.28; y += dy / d * r * 0.28; } return [x, y]; };
+      const keys = []; for (let mask = 1; mask < 1 << m; mask++) keys.push(L.split('').filter((_, j) => mask & (1 << j)).join(''));
+      keys.forEach(k => { const list = get(k); if (!list.length) return; const [x, y] = cen(k), wmax = k.length === 1 ? S * 5 : S * 3.6; const hs = list.map(t => D.measure(t, { size: 0.82, maxW: wmax })[1]); let yy = y - (hs.reduce((a, b) => a + b + 2, 0) - 2) / 2; D.key(k); list.forEach((t, j) => { D.text(t, x, yy + hs[j] / 2, { size: 0.82, maxW: wmax }); yy += hs[j] + 2; }); D.key(null); });
+    }
+  });
+
+  /* ---------- cycle ---------- */
+  D_('cycle', {
+    subject: 'concept', doc: '循環圖：幾個階段繞一圈、箭頭首尾相接（水循環、細胞週期、PDCA…）',
+    props: { items: "['階段1','階段2',…]（3～8 個）", center: '中間的字（選用）' },
+    keys: '階段文字或序號 0,1,2…',
+    build(n, D, s) {
+      const S = D.S, items = arr(s.items).slice(0, 8).map(String), N = Math.max(2, items.length), sz = items.map(t => cardSize(D, t, { maxW: S * 6 }));
+      const big = Math.max(...sz.map(v => Math.hypot(v[0], v[1]))), r = Math.max(S * 4, big * 0.62 / Math.sin(Math.PI / N) + S * 0.6);
+      const P = i => { const a = -Math.PI / 2 + i * 2 * Math.PI / N; return [r * Math.cos(a), r * Math.sin(a)]; };
+      if (s.center) card(D, 0, 0, String(s.center), { c: 'gold', size: 1.1, weight: 700, maxW: r * 0.9 });
+      items.forEach((t, i) => { const [x, y] = P(i); D.key(t); card(D, x, y, t, { c: col(i), maxW: S * 6 }); D.key(null); });
+      D.stage();
+      /* 箭頭沿著圓弧，從這一格的邊緣走到下一格的邊緣 */
+      const edgeAng = (i, sgn) => { const [w, h] = sz[i], rr = Math.hypot(w, h) / 2 * 0.92; return sgn * Math.asin(Math.min(0.95, rr / r)) * 1.08; };
+      items.forEach((_, i) => { const j = (i + 1) % N, a0 = -Math.PI / 2 + i * 2 * Math.PI / N + edgeAng(i, 1), a1 = -Math.PI / 2 + (i + 1) * 2 * Math.PI / N + edgeAng(j, -1); if (a1 <= a0) return; const pts = []; for (let k = 0; k <= 12; k++) { const a = a0 + (a1 - a0) * k / 12; pts.push([r * Math.cos(a), r * Math.sin(a)]); } D.key(String(i)); D.curve(pts.slice(0, -1), { c: 'grey', lw: 2 }); const q = pts[pts.length - 2], e = pts[pts.length - 1]; D.arrow(q[0], q[1], e[0], e[1], { c: 'grey', lw: 2 }); D.key(null); });
+    }
+  });
+
+  /* ---------- timeline ---------- */
+  D_('timeline', {
+    subject: 'concept', doc: '時間軸：事件上下交錯排開（字不會互撞），可加時期色帶。歷史、文學史、科學史、生涯規劃都能用',
+    props: { events: "[{t:'1911', text:'辛亥革命'}, …]（t 可以是年份或任何短字）", eras: "[{from:'1912', to:'1949', text:'民國時期'}]（選用）", scale: "true＝依年份比例排（t 要是數字）" },
+    keys: '事件的 t',
+    build(n, D, s) {
+      const S = D.S, ev = arr(s.events).slice(0, 12).map(e => (typeof e === 'object' ? { t: pk.str(e.t != null ? e.t : e.year), text: pk.str(e.text) } : { t: '', text: String(e) }));
+      const W = ev.map(e => Math.max(D.measure(e.text, { size: 0.88, maxW: S * 6.5 })[0], D.measure(e.t, { weight: 700 })[0]));
+      const gap = Math.max(S * 3.2, ...W.map(w => w * 0.55 + S * 0.6));
+      let xs = ev.map((_, i) => i * gap);
+      const nums = ev.map(e => parseFloat(e.t)), canScale = s.scale && nums.every(isFinite) && ev.length > 1;
+      if (canScale) { const a = Math.min(...nums), b = Math.max(...nums), L = gap * (ev.length - 1); xs = nums.map(v => (b > a ? (v - a) / (b - a) * L : 0)); for (let i = 1; i < xs.length; i++) xs[i] = Math.max(xs[i], xs[i - 1] + gap * 0.85); }
+      const x0 = -S, x1 = xs[xs.length - 1] + S * 1.5;
+      const tx = v => { const f = parseFloat(v); if (!isFinite(f) || !canScale) { const i = ev.findIndex(e => e.t === String(v)); return i >= 0 ? xs[i] : null; } const j = nums.findIndex((q, k) => k < nums.length - 1 && f >= q && f <= nums[k + 1]); if (j < 0) return f <= nums[0] ? xs[0] : xs[xs.length - 1]; return xs[j] + (xs[j + 1] - xs[j]) * (f - nums[j]) / ((nums[j + 1] - nums[j]) || 1); };
+      D.arrow(x0, 0, x1, 0, { c: 'grey', lw: 2.5 });
+      D.stage();
+      /* 上下交錯；同一邊相鄰兩個若還是太擠就推到第二層 */
+      const lastEnd = { '-1': [-1e9, -1e9], '1': [-1e9, -1e9] }; let maxBelow = S;
+      ev.forEach((e, i) => {
+        const up = i % 2 === 0 ? -1 : 1, x = xs[i], w = W[i], half = w / 2 + S * 0.4; let lv = 0;
+        if (x - half < lastEnd[up][0]) lv = 1; if (lv === 1 && x - half < lastEnd[up][1]) lv = 0; lastEnd[up][lv] = x + half;
+        const [, th] = D.measure(e.text, { size: 0.88, maxW: S * 6.5 }), stem = S * (1.6 + lv * 3.2);
+        D.key(e.t || String(i));
+        D.dot(x, 0, S * 0.22, col(i));
+        D.line(x, up * S * 0.3, x, up * stem, { c: col(i), lw: 1.6 });
+        if (up < 0) { D.text(e.text, x, -stem - S * 0.15, { size: 0.88, maxW: S * 6.5, ay: 1 }); if (e.t) D.text(e.t, x, -stem - S * 0.35 - th, { weight: 700, c: col(i), ay: 1 }); }
+        else { const yh = e.t ? D.measure(e.t, { weight: 700 })[1] : 0; if (e.t) D.text(e.t, x, stem + S * 0.15, { weight: 700, c: col(i), ay: 0 }); D.text(e.text, x, stem + S * 0.3 + yh, { size: 0.88, maxW: S * 6.5, ay: 0 }); }
+        D.key(null); maxBelow = Math.max(maxBelow, up > 0 ? stem + S * 0.3 + (e.t ? D.measure(e.t, { weight: 700 })[1] : 0) + th : 0);
+      });
+      /* 時期色帶：放在最下面一條獨立的軌道，字寫在色帶裡 */
+      const ey = maxBelow + S * 0.8;
+      arr(s.eras).slice(0, 5).forEach((e, i) => { const a = tx(e.from), b = tx(e.to); if (a == null || b == null) return; const w = Math.max(Math.abs(b - a), S * 2); D.key('era' + i); D.rect(Math.min(a, b), ey, w, S * 1.2, S * 0.3, { c: col(i + 3), f: col(i + 3), fa: 0.18, lw: 1.2 }); D.text(pk.str(e.text), Math.min(a, b) + w / 2, ey + S * 0.6, { size: 0.8, c: col(i + 3), maxW: w - S * 0.3 }); D.key(null); });
+    }
+  });
+
+  /* ---------- pyramid ---------- */
+  D_('pyramid', {
+    subject: 'concept', doc: '金字塔（由上到下：塔尖→底層）：馬斯洛需求、食物鏈能量塔、布魯姆認知層次…',
+    props: { levels: "['塔尖',…,'底層']（2～7 層）", notes: "每層右邊的說明（選用，與 levels 對應）" },
+    keys: '層的文字',
+    build(n, D, s) {
+      const S = D.S, lv = arr(s.levels).slice(0, 7).map(String), N = Math.max(1, lv.length), notes = arr(s.notes).map(String);
+      const h = S * 2.2, top = 0.26, need = lv.map(t => D.measure(t, { maxW: S * 9 })[0] + S * 1.4), wAt = (b, f) => b * (top + (1 - top) * f), base = Math.max(S * 12, ...need.map((w, i) => w / (top + (1 - top) * (i + 0.5) / N)));
+      lv.forEach((t, i) => {
+        const y = i * h, wt = wAt(base, i / N), wb = wAt(base, (i + 1) / N);
+        D.key(t); D.poly([[-wt / 2, y], [wt / 2, y], [wb / 2, y + h - 3], [-wb / 2, y + h - 3]], true, { c: col(i), f: col(i), fa: 0.2, lw: 2 });
+        D.text(t, 0, y + h * 0.5, { maxW: Math.max(S * 3, (wt + wb) / 2 - S * 0.6), weight: 600 });
+        if (notes[i]) { D.line(wb / 2 + S * 0.3, y + h / 2, base / 2 + S * 1.2, y + h / 2, { c: 'grey', lw: 1, dash: [3, 4] }); D.text(notes[i], base / 2 + S * 1.5, y + h / 2, { size: 0.85, ax: 0, maxW: S * 9, c: 'grey' }); }
+        D.key(null); D.stage();
+      });
+    }
+  });
+
+  /* ---------- process ---------- */
+  D_('process', {
+    subject: 'concept', doc: '流程步驟：一格一格往右（太多會自動換行成 S 形）。做法、實驗步驟、解題 SOP、歷史因果鏈',
+    props: { items: "['步驟1','步驟2',…]（最多 10）", numbered: 'true＝每格前面加 1. 2. 3.' },
+    keys: '步驟文字或序號',
+    build(n, D, s) {
+      const S = D.S, items = arr(s.items).slice(0, 10).map((t, i) => (s.numbered ? (i + 1) + '. ' : '') + String(t)), sz = items.map(t => cardSize(D, t, { maxW: S * 6 }));
+      const cw = Math.max(S * 4, ...sz.map(v => v[0])), ch = Math.max(...sz.map(v => v[1]), S * 2), gap = S * 2.2, per = items.length > 5 ? Math.ceil(items.length / 2) : items.length;
+      items.forEach((t, i) => {
+        const row = Math.floor(i / per), k = i % per, rev = row % 2 === 1, col_ = rev ? per - 1 - k : k, x = col_ * (cw + gap), y = row * (ch + gap * 1.2);
+        D.key(String(s.items[i])); card(D, x, y, t, { w: cw, h: ch, c: col(i) }); D.key(null);
+        if (i < items.length - 1) { const r2 = Math.floor((i + 1) / per); if (r2 === row) { const d = rev ? -1 : 1; D.arrow(x + d * (cw / 2 + S * 0.25), y, x + d * (cw / 2 + gap - S * 0.25), y, { c: 'grey', lw: 2 }); } else D.arrow(x, y + ch / 2 + S * 0.2, x, y + ch / 2 + gap * 1.2 - S * 0.2, { c: 'grey', lw: 2 }); }
+        D.stage();
+      });
+    }
+  });
+
+  /* ---------- hierarchy ---------- */
+  D_('hierarchy', {
+    subject: 'concept', doc: '階層樹（上到下）：分類、組織、文章結構、生物分類、句子成分。用巢狀 children 寫',
+    props: { root: "{text:'根', children:[{text:'子', children:[…]}, '葉子', …]}（最多 4 層、約 20 格）" },
+    keys: '格子文字',
+    build(n, D, s) {
+      const S = D.S, mk = v => (v && typeof v === 'object' ? { text: pk.str(v.text != null ? v.text : v.name), ch: arr(v.children || v.items).map(mk) } : { text: String(v), ch: [] });
+      const root = mk(s.root || { text: '主題', children: arr(s.children) }), gapX = S * 0.8, gapY = S * 2.4; let count = 0;
+      const prep = (t, d) => { count++; t.d = d; t.sz = cardSize(D, t.text, { maxW: S * 6, size: d ? 0.92 : 1.05 }); if (d >= 3 || count > 24) t.ch = []; t.ch.forEach(c => prep(c, d + 1)); t.wid = Math.max(t.sz[0], t.ch.reduce((a, c) => a + c.wid, 0) + gapX * Math.max(0, t.ch.length - 1)); };
+      prep(root, 0);
+      const H = [0, 0, 0, 0]; const hh = t => { H[t.d] = Math.max(H[t.d], t.sz[1]); t.ch.forEach(hh); }; hh(root);
+      const Y = [0]; for (let i = 1; i < 4; i++) Y[i] = Y[i - 1] + H[i - 1] / 2 + gapY + H[i] / 2;
+      let ci = 0;
+      const place = (t, x0) => { t.y = Y[t.d]; if (!t.ch.length) { t.x = x0 + t.wid / 2; return; } let x = x0 + (t.wid - (t.ch.reduce((a, c) => a + c.wid, 0) + gapX * (t.ch.length - 1))) / 2; t.ch.forEach(c => { place(c, x); x += c.wid + gapX; }); t.x = (t.ch[0].x + t.ch[t.ch.length - 1].x) / 2; };
+      place(root, 0);
+      const draw = (t, c) => { D.key(t.text); card(D, t.x, t.y, t.text, { maxW: S * 6, size: t.d ? 0.92 : 1.05, weight: t.d ? 400 : 700, c, w: t.sz[0], h: t.sz[1] }); D.key(null); };
+      const walk = (t, c) => { draw(t, c); if (t.ch.length) { D.stage(); const my = t.y + t.sz[1] / 2 + gapY * 0.45; t.ch.forEach((k, i) => { const cc = t.d === 0 ? col(ci++) : c; D.key(k.text); D.poly([[t.x, t.y + t.sz[1] / 2], [t.x, my], [k.x, my], [k.x, k.y - k.sz[1] / 2]], false, { c: cc, lw: 1.6 }); D.key(null); }); t.ch.forEach((k, i) => walk(k, t.d === 0 ? col(i) : c)); } };
+      walk(root, 'gold');
+    }
+  });
+
+  /* ---------- relation ---------- */
+  D_('relation', {
+    subject: 'concept', doc: '關係圖：人物關係、因果網、概念之間的連結。節點自動排成一圈或兩排，連線上的字自動避開',
+    props: { nodes: "['甲','乙',…] 或 [{id:'a', text:'林黛玉'}]（最多 9 個）", links: "[{from:'甲', to:'乙', text:'表兄妹', both:true}]（text 選用）", center: '放在正中間的節點（選用）' },
+    keys: '節點名稱',
+    build(n, D, s) {
+      const S = D.S, ns = arr(s.nodes).slice(0, 9).map(v => (typeof v === 'object' ? { id: pk.str(v.id != null ? v.id : v.text), text: pk.str(v.text != null ? v.text : v.id) } : { id: String(v), text: String(v) }));
+      const byId = {}; ns.forEach(v => { byId[v.id] = v; v.sz = cardSize(D, v.text, { maxW: S * 5.5 }); });
+      const cen = s.center != null && byId[String(s.center)] ? byId[String(s.center)] : null, ring = ns.filter(v => v !== cen), N = Math.max(1, ring.length);
+      const big = Math.max(S * 3, ...ns.map(v => Math.hypot(v.sz[0], v.sz[1])));
+      const r = Math.max(S * 6, big * 0.75 / Math.sin(Math.PI / Math.max(3, N)), cen ? big * 1.6 + S * 3 : 0);
+      ring.forEach((v, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / N; v.x = r * 1.25 * Math.cos(a); v.y = r * 0.85 * Math.sin(a); });
+      if (cen) { cen.x = 0; cen.y = 0; }
+      const taken = ns.map(v => [v.x - v.sz[0] / 2, v.y - v.sz[1] / 2, v.x + v.sz[0] / 2, v.y + v.sz[1] / 2]);
+      const clip = (v, dx, dy) => { const w = v.sz[0] / 2 + 4, h = v.sz[1] / 2 + 4, t = Math.min(Math.abs(dx) > 1e-6 ? w / Math.abs(dx) : 1e9, Math.abs(dy) > 1e-6 ? h / Math.abs(dy) : 1e9); return [v.x + dx * t, v.y + dy * t]; };
+      ns.forEach((v, i) => { D.key(v.id); card(D, v.x, v.y, v.text, { c: v === cen ? 'gold' : col(i), maxW: S * 5.5, w: v.sz[0], h: v.sz[1] }); D.key(null); });
+      D.stage();
+      const segs = [], labels = [];
+      arr(s.links).slice(0, 16).forEach((l, i) => {
+        const a = byId[pk.str(l.from)], b = byId[pk.str(l.to)]; if (!a || !b || a === b) return; const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1;
+        const p = clip(a, dx / L, dy / L), q = clip(b, -dx / L, -dy / L);
+        D.key(a.id + '-' + b.id);
+        if (l.both) D.line(p[0], p[1], q[0], q[1], { c: 'grey', lw: 1.8 }); else D.arrow(p[0], p[1], q[0], q[1], { c: 'grey', lw: 1.8 });
+        segs.push({ seg: [p[0], p[1], q[0], q[1]] }); if (l.text) labels.push([l.text, p, q]);
+        D.key(null);
+      });
+      /* 線都畫好之後才擺字：避開所有的線、卡片和已經放好的字 */
+      D.stage(); const all = taken.concat(segs);
+      labels.forEach(([t, p, q]) => { const c = K.placeText(D, t, K.sideCands(D, t, p[0], p[1], q[0], q[1], { size: 0.8 }), all, { size: 0.8 }); D.text(t, c[0], c[1], { size: 0.8, c: 'teal' }); });
+    }
+  });
+
+  /* ---------- quadrant ---------- */
+  D_('quadrant', {
+    subject: 'concept', doc: '四象限（2×2）：SWOT、重要/緊急、兩個條件交叉分類。兩軸可標名稱',
+    props: { cells: "['左上','右上','左下','右下'] 或 [{title:'S 優勢', items:['…']}…]", x: "橫軸名稱（選用，例如 '緊急 →'）", y: "縱軸名稱（選用）" },
+    keys: '格子序號 0~3',
+    build(n, D, s) {
+      const S = D.S, cells = arr(s.cells).slice(0, 4).map(v => (typeof v === 'object' ? { t: pk.str(v.title || v.text), it: arr(v.items).map(String).slice(0, 4) } : { t: String(v), it: [] }));
+      const need = cells.map(c => { const a = D.measure(c.t, { weight: 700, maxW: S * 8 }), b = c.it.map(t => D.measure('• ' + t, { size: 0.85, maxW: S * 8 })); return [Math.max(a[0], ...b.map(v => v[0])), a[1] + b.reduce((x, v) => x + v[1] + 3, 0)]; });
+      const w = Math.max(S * 7, ...need.map(v => v[0] + S * 1.4)), h = Math.max(S * 4.4, ...need.map(v => v[1] + S * 1.4));
+      cells.forEach((c, i) => {
+        const x = (i % 2) * w, y = Math.floor(i / 2) * h; D.key(String(i));
+        D.rect(x + 4, y + 4, w - 8, h - 8, S * 0.4, { c: col(i), f: col(i), fa: 0.12 });
+        let yy = y + h / 2 - need[i][1] / 2; D.text(c.t, x + w / 2, yy, { weight: 700, c: col(i), ay: 0, maxW: S * 8 }); yy += D.measure(c.t, { weight: 700, maxW: S * 8 })[1] + 3;
+        c.it.forEach(t => { D.text('• ' + t, x + S * 0.8, yy, { size: 0.85, ax: 0, ay: 0, maxW: S * 8 }); yy += D.measure('• ' + t, { size: 0.85, maxW: S * 8 })[1] + 3; });
+        D.key(null); D.stage();
+      });
+      if (s.x) { D.arrow(0, 2 * h + S * 0.6, 2 * w, 2 * h + S * 0.6, { c: 'grey', lw: 1.6 }); D.text(String(s.x), w, 2 * h + S * 1.4, { size: 0.85, c: 'grey' }); }
+      if (s.y) { D.arrow(-S * 0.6, 2 * h, -S * 0.6, 0, { c: 'grey', lw: 1.6 }); D.text(String(s.y), -S * 0.9, h, { size: 0.85, c: 'grey', ax: 1, maxW: S * 4 }); }
+    }
+  });
+
+  /* ---------- cards ---------- */
+  D_('cards', {
+    subject: 'concept', doc: '卡片牆：幾張並排的卡（標題＋一兩行說明），單字、名詞解釋、比較幾個東西都好用。自動排成整齊的格子',
+    props: { items: "[{title:'光合作用', text:'把光能變成化學能'}, …]（最多 9 張；也可以只給字串）", cols: '每列幾張（預設自動）' },
+    keys: '卡片標題',
+    build(n, D, s) {
+      const S = D.S, it = arr(s.items).slice(0, 9).map(v => (typeof v === 'object' ? { t: pk.str(v.title || v.term || v.word), x: pk.str(v.text || v.def || v.meaning) } : { t: String(v), x: '' }));
+      const N = it.length || 1, C = Math.max(1, Math.min(N, +s.cols || (N <= 3 ? N : N === 4 ? 2 : 3))), mw = S * 7.5;
+      const sz = it.map(c => { const a = D.measure(c.t, { size: 1.1, weight: 700, maxW: mw }), b = c.x ? D.measure(c.x, { size: 0.85, maxW: mw }) : [0, 0]; return [Math.max(a[0], b[0]), a[1] + (c.x ? b[1] + S * 0.35 : 0), a[1]]; });
+      const w = Math.max(S * 5, ...sz.map(v => v[0])) + S * 1.2, h = Math.max(...sz.map(v => v[1])) + S * 1.2, g = S * 0.8;
+      it.forEach((c, i) => {
+        const x = (i % C) * (w + g), y = Math.floor(i / C) * (h + g); D.key(c.t);
+        D.rect(x, y, w, h, S * 0.45, { c: col(i), f: col(i), fa: 0.1 });
+        D.rect(x, y + S * 0.4, S * 0.18, h - S * 0.8, S * 0.09, { c: null, f: col(i), fa: 0.9 });
+        D.text(c.t, x + w / 2, y + S * 0.6, { size: 1.1, weight: 700, ay: 0, c: col(i), maxW: mw });
+        if (c.x) D.text(c.x, x + w / 2, y + S * 0.6 + sz[i][2] + S * 0.35, { size: 0.85, ay: 0, maxW: mw, align: 'center' });
+        D.key(null); D.stage();
+      });
+    }
+  });
+})(Kinema);
+
+/* Kinema — 電路學、電子學元件包
+   schematic：串並聯電路圖（只寫元件與串並聯結構，引擎自動排版接線；有數值會自己算出每個電阻的電流電壓）
+   opamp：運算放大器常見組態　pnjunction：PN 接面與偏壓　rectifier：整流波形　bands：能帶圖 */
+(function (K) {
+  'use strict';
+  const D_ = K.defDiagram, pk = K.pk, arr = pk.arr;
+  K.defPack('circuits', { name: '電路學', keys: ['電路', '電阻', '電容', '電感', '串聯', '並聯', '歐姆', '克希荷夫', 'kvl', 'kcl', '電流', '電壓', '電源', '戴維寧', '諾頓', '節點', '迴路', 'rc', 'rl', 'rlc', '交流', '阻抗', '相量', '電功率', 'circuit', 'resistor', 'capacitor', 'inductor', 'ohm', 'series', 'parallel', 'voltage', 'current', '電燈', '開關', '基本電學', '電路學', '安培計', '伏特計', '惠斯登'],
+    tip: '電路一律用 schematic：只寫元件串並聯結構，不要用 line／box 自己拼電路。數值給了（12V、4Ω）就加 solve:true，引擎自己算電流電壓，不要自己算了寫死。電流流動用 {run:id}。' });
+  K.defPack('electronics', { name: '電子學', keys: ['電子學', '二極體', '電晶體', 'bjt', 'mosfet', 'fet', '運算放大器', '運放', 'op amp', 'opamp', '放大器', '整流', '半導體', 'pn接面', 'pn 接面', '空乏區', '能帶', '能隙', '摻雜', '電洞', '濾波', '穩壓', '齊納', 'led', 'diode', 'transistor', 'amplifier', 'rectifier', 'semiconductor', 'band gap', '增益', '偏壓', '比較器'],
+    tip: '運算放大器用 opamp（指定 mode），PN 接面用 pnjunction（bias），整流用 rectifier，能帶用 bands；一般電路仍用 schematic（含二極體 D、LED、電晶體 Q）。' });
+
+  /* ---------- 數值 ---------- */
+  const SI = { p: 1e-12, n: 1e-9, u: 1e-6, μ: 1e-6, m: 1e-3, k: 1e3, K: 1e3, M: 1e6, G: 1e9 };
+  function val(v) { const m = /(-?\d*\.?\d+)\s*([pnuμmkKMG]?)/.exec(String(v == null ? '' : v)); if (!m) return NaN; return parseFloat(m[1]) * (SI[m[2]] || 1); }
+  K.pk.siVal = val;
+
+  /* ---------- 元件符號：沿著 0..L 畫（y=0 是導線，負的是上方），T 把區域座標轉成整張圖的座標 ---------- */
+  const KINDS = { R: '電阻', C: '電容', L: '電感', V: '直流電源（電池）', AC: '交流電源', I: '電流源', D: '二極體', LED: '發光二極體', ZD: '齊納二極體', SW: '開關', LAMP: '燈泡', AM: '安培計', VM: '伏特計', Z: '一般元件（方框）', Q: 'NPN 電晶體（中間引腳是基極）', F: '保險絲', M: '馬達' };
+  function symbol(D, kind, L, T, S, c, o) {
+    o = o || {}; const ln = (a, b, d, e, st) => { const p = T(a, b), q = T(d, e); D.line(p[0], p[1], q[0], q[1], Object.assign({ c, lw: 2.2 }, st)); }, pl = (pts, st, cl) => D.poly(pts.map(q => T(q[0], q[1])), cl, Object.assign({ c, lw: 2.2 }, st));
+    const m = L / 2, b = S * 1.1; /* 元件本體半長 */
+    const lead = (h) => { ln(0, 0, m - h, 0); ln(m + h, 0, L, 0); };
+    const circ = (r, txt) => { lead(r); const p = T(m, 0); D.circle(p[0], p[1], r, { c, lw: 2.2 }); if (txt) D.text(txt, p[0], p[1], { size: 0.9, weight: 700, c, solo: true }); };
+    switch (kind) {
+      case 'R': { lead(b); const pts = [[m - b, 0]]; for (let i = 0; i < 6; i++) pts.push([m - b + (i + 0.5) * (2 * b / 6), (i % 2 ? 1 : -1) * S * 0.38]); pts.push([m + b, 0]); pl(pts); break; }
+      case 'C': { const g = S * 0.22; lead(g); ln(m - g, -S * 0.6, m - g, S * 0.6, { lw: 2.6 }); ln(m + g, -S * 0.6, m + g, S * 0.6, { lw: 2.6 }); break; }
+      case 'L': { lead(b); const pts = []; for (let i = 0; i <= 48; i++) { const t = i / 48, ph = t * 4 * Math.PI; void ph; pts.push(T(m - b + t * 2 * b, -Math.abs(Math.sin(t * 4 * Math.PI)) * S * 0.45)); } D.curve(pts, { c, lw: 2.2 }); break; }
+      case 'V': { const g = S * 0.2; lead(g); ln(m - g, -S * 0.75, m - g, S * 0.75, { lw: 2.2 }); ln(m + g, -S * 0.4, m + g, S * 0.4, { lw: 4 }); const p = T(m - g - S * 0.45, -S * 0.75); if (!o.noPlus) D.text('+', p[0], p[1], { size: 0.8, c, solo: true }); break; }
+      case 'AC': { const r = S * 0.75; lead(r); const p = T(m, 0); D.circle(p[0], p[1], r, { c, lw: 2.2 }); const pts = []; for (let i = 0; i <= 20; i++) { const t = i / 20; pts.push([p[0] - r * 0.55 + t * r * 1.1, p[1] - Math.sin(t * 2 * Math.PI) * r * 0.35]); } D.curve(pts, { c, lw: 1.8 }); break; }
+      case 'I': { const r = S * 0.75; lead(r); const p = T(m, 0); D.circle(p[0], p[1], r, { c, lw: 2.2 }); const a = T(m - r * 0.55, 0), z = T(m + r * 0.55, 0); D.arrow(a[0], a[1], z[0], z[1], { c, lw: 2, head: 8 }); break; }
+      case 'D': case 'LED': case 'ZD': { const h = S * 0.55; lead(h); pl([[m - h, -h], [m - h, h], [m + h * 0.8, 0]], { f: c, fa: 0.25 }, true); ln(m + h * 0.8, -h, m + h * 0.8, h, { lw: 2.6 }); if (kind === 'ZD') { ln(m + h * 0.8, -h, m + h * 1.15, -h * 1.1, { lw: 2 }); ln(m + h * 0.8, h, m + h * 0.45, h * 1.1, { lw: 2 }); }
+        if (kind === 'LED') { [0, 0.45].forEach(dx => { const a = T(m + dx * S, -h * 1.1), z = T(m + dx * S + S * 0.5, -h * 1.9); D.arrow(a[0], a[1], z[0], z[1], { c: 'yellow', lw: 1.6, head: 6 }); }); } break; }
+      case 'SW': { const g = S * 0.8; ln(0, 0, m - g, 0); ln(m + g, 0, L, 0); const p = T(m - g, 0), q = T(m + g, 0); D.dot(p[0], p[1], S * 0.16, c); D.dot(q[0], q[1], S * 0.16, c); break; }   /* 開關的刀片在 live 裡畫（會動） */
+      case 'LAMP': { const r = S * 0.7; lead(r); const p = T(m, 0); D.circle(p[0], p[1], r, { c, lw: 2.2 }); const k = r * 0.68; D.line(p[0] - k, p[1] - k, p[0] + k, p[1] + k, { c, lw: 1.8 }); D.line(p[0] - k, p[1] + k, p[0] + k, p[1] - k, { c, lw: 1.8 }); break; }
+      case 'AM': circ(S * 0.75, 'A'); break;
+      case 'VM': circ(S * 0.75, 'V'); break;
+      case 'M': circ(S * 0.75, 'M'); break;
+      case 'F': { const w = S * 0.9; lead(w); pl([[m - w, -S * 0.3], [m + w, -S * 0.3], [m + w, S * 0.3], [m - w, S * 0.3]], {}, true); ln(m - w, 0, m + w, 0, { lw: 1.4 }); break; }
+      case 'Q': { /* 基極從上方（垂直方向）進來；集極、射極在左右 */
+        const r = S * 0.95; lead(r * 0.6); const p = T(m, 0); D.circle(p[0], p[1], r, { c, lw: 2 }); ln(m - r * 0.6, 0, m - r * 0.25, -r * 0.4); ln(m + r * 0.6, 0, m + r * 0.25, -r * 0.4); ln(m - r * 0.35, -r * 0.4, m + r * 0.35, -r * 0.4, { lw: 3 }); ln(m, -r * 0.4, m, -r * 1.6);
+        const a = T(m + r * 0.25, -r * 0.4), z = T(m + r * 0.62, 0); D.arrow(a[0], a[1], z[0], z[1], { c, lw: 2, head: 7 }); break; }
+      default: { const w = S * 1.1; lead(w); pl([[m - w, -S * 0.5], [m + w, -S * 0.5], [m + w, S * 0.5], [m - w, S * 0.5]], { f: c, fa: 0.12 }, true); }
+    }
+  }
+  const symLen = (kind, S) => S * ({ R: 3.6, L: 3.6, Q: 3.6, SW: 3.4, F: 3.4 }[kind] || 3.2);
+
+  /* 元件描述：'R1=4Ω'、'V=12V'、{k:'R', id:'R1', v:'4Ω'}、'SW'… */
+  function parseEl(e) {
+    if (e && typeof e === 'object' && !Array.isArray(e) && !e.par) { const k = String(e.k || e.kind || e.type || 'Z').toUpperCase(); return { kind: KINDS[k] ? k : 'Z', id: pk.str(e.id, e.name || ''), v: pk.str(e.v != null ? e.v : e.value), open: e.open, label: e.label }; }
+    const s = String(e).trim(), m = /^([A-Za-z]+)(\w*)\s*(?:[=:]\s*(.*))?$/.exec(s);
+    if (!m) return { kind: 'Z', id: s, v: '' };
+    let k = m[1].toUpperCase(), id = m[1] + m[2]; if (!KINDS[k]) { const k2 = Object.keys(KINDS).sort((a, b) => b.length - a.length).find(x => k.startsWith(x)); if (k2) k = k2; else { k = 'Z'; } }
+    if (k === 'V' && /^V(OLT)?M/i.test(m[1])) k = 'VM';
+    return { kind: k, id, v: pk.str(m[3]) };
+  }
+  K.pk.parseEl = parseEl;
+
+  /* ---------- 串並聯排版 ---------- */
+  function blk(e, D, S, o) {
+    o = o || {};
+    if (Array.isArray(e)) { const ch = e.map(x => blk(x, D, S, o)); return { t: 'ser', ch, w: ch.reduce((a, c) => a + c.w, 0), ha: Math.max(S, ...ch.map(c => c.ha)), hb: Math.max(S * 0.6, ...ch.map(c => c.hb)) }; }
+    if (e && e.par) { const ch = arr(e.par).map(x => blk(x, D, S, o)), g = S * 1.0, pad = S * 0.9; let y = 0; ch.forEach((c, i) => { if (i) y += ch[i - 1].hb + g + c.ha; c.dy = y; }); return { t: 'par', ch, pad, w: Math.max(...ch.map(c => c.w)) + pad * 2, ha: ch[0].ha, hb: y + ch[ch.length - 1].hb }; }
+    const el = parseEl(e), L = symLen(el.kind, S), lab = [el.id, el.v].filter(Boolean).join(' '), lw = lab ? D.measure(lab, { size: 0.85 })[0] : 0;
+    const sv = o.solve ? D.measure('888 mA，88.8 V', { size: 0.72 })[0] : 0;
+    return { t: 'el', el, L, lab, w: Math.max(L, lw + S * 0.6, sv + S * 0.4) + S * 0.6, ha: S * 2.1, hb: o.solve ? S * 2.1 : S * 1.0 };
+  }
+  /* 解電路：只處理電阻性元件（R、燈泡、Z、電表理想化）與單一直流電源 */
+  function req(b) { if (b.t === 'el') { const k = b.el.kind; if (k === 'R' || k === 'LAMP' || k === 'Z') { const r = val(b.el.v); return isFinite(r) ? r : NaN; } if (k === 'AM' || k === 'F' || k === 'SW' && !b.el.open) return 0; if (k === 'SW' && b.el.open) return Infinity; if (k === 'VM') return Infinity; if (k === 'V' || k === 'AC') return 0; return NaN; }
+    if (b.t === 'ser') return b.ch.reduce((a, c) => a + req(c), 0); const g = b.ch.reduce((a, c) => a + 1 / req(c), 0); return g ? 1 / g : Infinity; }
+  function dist(b, I) { b.I = I; if (b.t === 'el') { b.V = isFinite(b.r = req(b)) ? I * b.r : NaN; return; } if (b.t === 'ser') b.ch.forEach(c => dist(c, I)); else { const V = I * req(b); b.ch.forEach(c => { const r = req(c); dist(c, r === Infinity ? 0 : r ? V / r : I); }); } }
+
+  D_('schematic', {
+    subject: 'circuits',
+    doc: "電路圖：只寫元件與串並聯結構，引擎自動排版、接線、轉角。元件寫法 'R1=4Ω'、'V=12V'、'C1=10μF'、'L1'、'SW'、'LAMP'、'AM'（安培計）、'VM'（伏特計）、'D'、'LED'、'Q'（電晶體）、'AC'、'I'（電流源）、'F'（保險絲）、'M'（馬達）。會動：{run:id} 電流流動",
+    props: { loop: "整圈依序的元件，第一個通常是電源，例：['V=12V','R1=4Ω',{par:['R2=6Ω','R3=3Ω']},'SW']（par 裡每一項是一條支路，可再用陣列串聯）", solve: 'true＝引擎依歐姆定律算出每個電阻的電流與電壓並標出來（要有電源與電阻數值）', current: "電流方向箭頭：'cw' 順時針（預設）｜'none'", open: '開關斷開：true（開關 SW 畫成打開，solve 時視為斷路）' },
+    keys: "元件 id（例如 'R1'）",
+    state: n => ({ sw: n.spec.open ? 1 : 0 }),
+    build(n, D, s, R) {
+      const S = D.S, items = arr(s.loop || s.elements || s.items); if (!items.length) items.push('V=6V', 'R=3Ω');
+      if (s.open) items.forEach((e, i) => { if (/^SW/i.test(typeof e === 'string' ? e : (e && e.k) || '')) items[i] = typeof e === 'string' ? { k: 'SW', id: e.replace(/[=:].*$/, ''), open: true } : Object.assign({}, e, { open: true }); });
+      let src = null, rest = items; const first = parseEl(items[0]); if (!Array.isArray(items[0]) && !(items[0] && items[0].par) && /^(V|AC|I)$/.test(first.kind)) { src = first; rest = items.slice(1); }
+      const top = blk(rest, D, S, { solve: !!s.solve });
+      const srcL = src ? symLen(src.kind, S) : 0, left = 0, minW = S * 8, W = Math.max(minW, top.w + S * 1.6), Hh = Math.max(S * 5.5, top.hb + S * 2.4, srcL + S * 2), x0 = left, x1 = left + W, y0 = 0, y1 = Hh;
+      n.wires = []; n.sws = []; n.lab = []; const wire = (a, b, c, d) => { if (Math.hypot(c - a, d - b) < 0.5) return; D.line(a, b, c, d, { c: 'ink', lw: 2.2 }); n.wires.push([a, b, c, d]); };
+      const taken = [];
+      const place = (b, x, y) => {
+        if (b.t === 'el') { const c = 'ink', pad = (b.w - b.L) / 2; wire(x, y, x + pad, y); D.key(b.el.id || b.el.kind); symbol(D, b.el.kind, b.L, (a, q) => [x + pad + a, y + q], S, b.el.kind === 'LED' ? 'red' : c); wire(x + pad + b.L, y, x + b.w, y); if (b.lab) { D.text(b.lab, x + b.w / 2, y - S * 1.25, { size: 0.85, c: 'blue', ay: 1 }); } if (b.el.kind === 'SW') n.sws.push({ x: x + pad + b.L / 2 - S * 0.8, y, len: S * 1.6, open: !!b.el.open }); b.cx = x + b.w / 2; b.cy = y; D.key(null); return; }
+        if (b.t === 'ser') { let xx = x; b.ch.forEach(c => { place(c, xx, y); xx += c.w; }); return; }
+        const xa = x + b.pad, xb = x + b.w - b.pad, last = b.ch[b.ch.length - 1].dy;
+        wire(x, y, xa, y); wire(xb, y, x + b.w, y); wire(xa, y, xa, y + last); wire(xb, y, xb, y + last);
+        D.dot(xa, y, S * 0.14, 'ink'); D.dot(xb, y, S * 0.14, 'ink');
+        b.ch.forEach(c => { const cw = c.w, off = (xb - xa - cw) / 2; wire(xa, y + c.dy, xa + off, y + c.dy); place(c, xa + off, y + c.dy); wire(xa + off + cw, y + c.dy, xb, y + c.dy); });
+      };
+      /* 上邊：元件；左邊：電源（直放）；右邊、下邊：導線 */
+      const tx = x0 + (W - top.w) / 2;
+      wire(x0, y0, tx, y0); place(top, tx, y0); wire(tx + top.w, y0, x1, y0);
+      wire(x1, y0, x1, y1); wire(x1, y1, x0, y1);
+      if (src) { const sy = (y0 + y1) / 2 - srcL / 2; wire(x0, y1, x0, sy + srcL); D.key(src.id || src.kind); symbol(D, src.kind, srcL, (a, q) => [x0 - q, sy + srcL - a], S, 'red'); D.key(null); wire(x0, sy, x0, y0); const lab = [src.id, src.v].filter(Boolean).join(' '); if (lab) D.text(lab, x0 - S * 1.3, (y0 + y1) / 2, { size: 0.85, c: 'red', ax: 1 }); }
+      else wire(x0, y1, x0, y0);
+      [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].forEach(() => { });
+      n.loop = [x0, y0, x1, y1];
+      /* 自動解 */
+      if (s.solve && src && src.kind === 'V') {
+        const Vs = val(src.v), Rt = req(top);
+        if (isFinite(Vs) && isFinite(Rt) && Rt > 0) {
+          const I = Vs / Rt; dist(top, I); D.stage();
+          const walk = b => { if (b.t === 'el') { if (/^(R|LAMP|Z)$/.test(b.el.kind) && isFinite(b.V)) { const t = pk.eng(b.I, 'A') + '，' + pk.eng(b.V, 'V'); D.key((b.el.id || b.el.kind) + '值'); D.text(t, b.cx, b.cy + S * 1.05, { size: 0.72, c: 'teal', ay: 0 }); D.key(null); } return; } b.ch.forEach(walk); };
+          walk(top);
+          D.key('總和'); D.text('$R_{eq}$ = ' + pk.eng(Rt, 'Ω') + '　$I$ = ' + pk.eng(I, 'A'), (x0 + x1) / 2, y1 + S * 2.0, { size: 0.9, c: 'teal', ay: 0 }); D.key(null);
+        } else if (isFinite(Vs) && Rt === Infinity) { D.stage(); D.text('斷路：I = 0', (x0 + x1) / 2, y1 + S * 2.0, { size: 0.9, c: 'red', ay: 0 }); }
+      }
+      /* 電流方向箭頭（下邊導線中間） */
+      if (s.current !== 'none' && src) { const mx = (x0 + x1) / 2, ay = y1; D.key('I'); D.arrow(mx + S * 0.6, ay, mx - S * 0.6, ay, { c: 'gold', lw: 2.6, head: 11 }); D.text('$I$', mx, ay + S * 0.75, { size: 0.9, c: 'gold' }); D.key(null); }
+      n.flowOk = !!src && !(s.open);
+    },
+    live(n, pen, t) {
+      const ctx = pen.ctx, S = n.R.S;
+      /* 開關刀片 */
+      n.sws.forEach(w => { const open = n.st.sw > 0.5 || w.open ? 1 : 0, ang = -open * 0.55; ctx.strokeStyle = pen.col('ink'); ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(w.x, w.y); ctx.lineTo(w.x + Math.cos(ang) * w.len, w.y + Math.sin(ang) * w.len); ctx.stroke(); });
+      if (!n.flowOk || n.st.sw > 0.5 || !t) return;
+      /* 電流：沿著導線跑的小點（順時針：上邊往右、右邊往下、下邊往左、左邊往上） */
+      ctx.fillStyle = pen.col('gold'); const sp = S * 2.2, gap = S * 1.4;
+      n.wires.forEach(w => { const [a, b, c, d] = w, L = Math.hypot(c - a, d - b); if (L < gap * 0.5) return; let sx = a, sy = b, ex = c, ey = d; const [x0, y0, x1, y1] = n.loop;
+        const onLeft = Math.abs(a - x0) < 0.5 && Math.abs(c - x0) < 0.5, onBottom = Math.abs(b - y1) < 0.5 && Math.abs(d - y1) < 0.5, onRight = Math.abs(a - x1) < 0.5 && Math.abs(c - x1) < 0.5;
+        const want = onLeft ? [0, -1] : onBottom ? [-1, 0] : onRight ? [0, 1] : (Math.abs(d - b) > 0.5 ? [0, (b < d ? 1 : -1) * (a < (x0 + x1) / 2 ? 1 : -1)] : [1, 0]);
+        if ((c - a) * want[0] + (d - b) * want[1] < 0) { sx = c; sy = d; ex = a; ey = b; }
+        const ph = ((t * sp) % gap + gap) % gap; for (let s = ph; s < L; s += gap) { const k = s / L; ctx.beginPath(); ctx.arc(sx + (ex - sx) * k, sy + (ey - sy) * k, S * 0.13, 0, 6.283); ctx.fill(); } });
+    }
+  });
+
+  /* ---------- opamp ---------- */
+  const OPF = { inverting: 'V_{out}=-\\frac{R_f}{R_{in}}V_{in}', noninverting: 'V_{out}=\\left(1+\\frac{R_f}{R_{in}}\\right)V_{in}', follower: 'V_{out}=V_{in}', integrator: 'V_{out}=-\\frac{1}{RC}\\int V_{in}\\,dt', differentiator: 'V_{out}=-RC\\frac{dV_{in}}{dt}', summing: 'V_{out}=-R_f\\left(\\frac{V_1}{R_1}+\\frac{V_2}{R_2}\\right)', comparator: 'V_{out}=+V_{sat}\\ \\text{若}\\ V_+>V_-' };
+  D_('opamp', {
+    subject: 'electronics', doc: '運算放大器電路（自動畫好輸入電阻、回授、接地與公式；有數值時算出增益）',
+    props: { mode: "'inverting' 反相｜'noninverting' 非反相｜'follower' 電壓隨耦｜'integrator' 積分器｜'differentiator' 微分器｜'summing' 加法器｜'comparator' 比較器", rin: "輸入電阻，例 '10k'", rf: "回授電阻，例 '100k'", vin: '輸入電壓（選用，數字）', formula: 'false＝不顯示公式' },
+    keys: "'in' 輸入、'fb' 回授、'out' 輸出、'amp' 放大器",
+    build(n, D, s) {
+      const S = D.S, mode = String(s.mode || 'inverting').toLowerCase(), c = 'ink', inv = !/^(noninverting|follower|comparator)$/.test(mode) || mode === 'comparator';
+      const ax = S * 9, ay = 0, aw = S * 4.2, ah = S * 4.6; /* 三角形：左邊 x=ax，尖端 x=ax+aw */
+      const minus = [ax, ay - ah * 0.25], plus = [ax, ay + ah * 0.25], out = [ax + aw, ay];
+      D.key('amp'); D.poly([[ax, ay - ah / 2], [ax, ay + ah / 2], [ax + aw, ay]], true, { c: 'blue', f: 'blue', fa: 0.08, lw: 2.4 }); D.text('−', ax + S * 0.6, minus[1], { weight: 700 }); D.text('+', ax + S * 0.6, plus[1], { weight: 700 }); D.key(null);
+      const W = (a, b, cc, d) => D.line(a, b, cc, d, { c, lw: 2.2 }), gnd = (x, y) => { W(x, y, x, y + S * 0.6); D.line(x - S * 0.6, y + S * 0.6, x + S * 0.6, y + S * 0.6, { c, lw: 2.2 }); D.line(x - S * 0.38, y + S * 0.85, x + S * 0.38, y + S * 0.85, { c, lw: 2 }); D.line(x - S * 0.16, y + S * 1.1, x + S * 0.16, y + S * 1.1, { c, lw: 1.8 }); };
+      const R_ = (x1, y, x2, lab, key, kind) => { D.key(key); symbol(D, kind || 'R', x2 - x1, (a, q) => [x1 + a, y + q], S, c); if (lab) D.text(lab, (x1 + x2) / 2, y - S * 0.95, { size: 0.82, c: 'blue', ay: 1 }); D.key(null); };
+      const ox = out[0] + S * 2.5; W(out[0], out[1], ox, out[1]); D.dot(ox, out[1], S * 0.15, 'ink'); D.key('out'); D.text('$V_{out}$', ox + S * 0.4, out[1], { ax: 0, c: 'gold' }); D.key(null);
+      const inX = S * 0.5, rinTxt = s.rin ? '$R_{in}$ ' + s.rin : '$R_{in}$', rfTxt = s.rf ? '$R_f$ ' + s.rf : '$R_f$';
+      const fbY = ay - ah / 2 - S * 2.2, nodeX = ax - S * 1.6;
+      if (mode === 'follower') { W(ax - S * 1, minus[1], ax, minus[1]); W(ax - S * 1, minus[1], ax - S * 1, fbY); W(ax - S * 1, fbY, ox - S * 0.8, fbY); W(ox - S * 0.8, fbY, ox - S * 0.8, out[1]); D.dot(ox - S * 0.8, out[1], S * 0.14, 'ink'); W(inX, plus[1], ax, plus[1]); D.key('in'); D.text('$V_{in}$', inX - S * 0.3, plus[1], { ax: 1, c: 'gold' }); D.key(null); }
+      else if (mode === 'comparator') { W(inX, plus[1], ax, plus[1]); W(inX, minus[1], ax, minus[1]); D.key('in'); D.text('$V_{in}$', inX - S * 0.3, plus[1], { ax: 1, c: 'gold' }); D.text('$V_{ref}$', inX - S * 0.3, minus[1], { ax: 1, c: 'teal' }); D.key(null); }
+      else {
+        const sig = mode === 'noninverting' ? plus : minus, other = mode === 'noninverting' ? minus : plus;
+        /* 回授：從輸出拉到反相端上方 */
+        W(nodeX, minus[1], ax, minus[1]); W(nodeX, minus[1], nodeX, fbY); D.dot(nodeX, minus[1], S * 0.14, 'ink');
+        const fk = mode === 'integrator' ? 'C' : 'R', fx1 = nodeX + S * 1.2, fx2 = ox - S * 2.0;
+        W(nodeX, fbY, fx1, fbY); R_(fx1, fbY, fx2, fk === 'C' ? '$C$' : rfTxt, 'fb', fk); W(fx2, fbY, ox - S * 0.8, fbY); W(ox - S * 0.8, fbY, ox - S * 0.8, out[1]); D.dot(ox - S * 0.8, out[1], S * 0.14, 'ink');
+        if (mode === 'noninverting') { /* R_in 從反相端接地，訊號進 + 端 */ W(nodeX, minus[1], nodeX - S * 1.2, minus[1]); const gx = nodeX - S * 1.2; R_(gx - S * 3.6, minus[1], gx, rinTxt, 'rin'); gnd(gx - S * 3.6 - S * 0.0, minus[1]); W(inX, plus[1], ax, plus[1]); D.key('in'); D.text('$V_{in}$', inX - S * 0.3, plus[1], { ax: 1, c: 'gold' }); D.key(null); }
+        else {
+          const ik = mode === 'differentiator' ? 'C' : 'R';
+          if (mode === 'summing') { [0, 1].forEach(i => { const yy = minus[1] - S * 1.6 + i * S * 3.2; R_(inX + S * 1.2, yy, nodeX - S * 0.8, '$R_' + (i + 1) + '$', 'in' + (i + 1)); W(inX, yy, inX + S * 1.2, yy); W(nodeX - S * 0.8, yy, nodeX, yy); D.text('$V_' + (i + 1) + '$', inX - S * 0.3, yy, { ax: 1, c: 'gold' }); }); W(nodeX, minus[1] - S * 1.6, nodeX, minus[1] + S * 1.6); }
+          else { R_(inX + S * 1.2, minus[1], nodeX - S * 0.6, ik === 'C' ? '$C$' : rinTxt, 'rin', ik); W(inX, minus[1], inX + S * 1.2, minus[1]); W(nodeX - S * 0.6, minus[1], nodeX, minus[1]); D.key('in'); D.text('$V_{in}$', inX - S * 0.3, minus[1], { ax: 1, c: 'gold' }); D.key(null); }
+          W(ax - S * 0.8, plus[1], ax, plus[1]); gnd(ax - S * 0.8, plus[1]);
+        }
+        void other;
+      }
+      if (s.formula !== false && OPF[mode]) {
+        D.stage(); let t = '$' + OPF[mode] + '$'; const ri = val(s.rin), rf = val(s.rf);
+        if (isFinite(ri) && isFinite(rf) && ri > 0 && (mode === 'inverting' || mode === 'noninverting')) { const g = mode === 'inverting' ? -rf / ri : 1 + rf / ri; t += '\n增益 = ' + pk.fmt(g, 2); const vi = val(s.vin); if (isFinite(vi)) t += '，$V_{out}$ = ' + pk.fmt(g * vi, 2) + ' V'; }
+        D.key('formula'); D.text(t, ax + aw / 2, ay + ah / 2 + S * 2.0, { ay: 0, c: 'teal', align: 'center' }); D.key(null);
+      }
+      void inv;
+    }
+  });
+
+  /* ---------- pnjunction ---------- */
+  D_('pnjunction', {
+    subject: 'electronics', doc: 'PN 接面：P 區電洞、N 區電子、中間空乏區（偏壓改變寬度）。會動：{run:id} 載子移動（順偏時電流流過）',
+    props: { bias: "'none' 無偏壓｜'forward' 順偏｜'reverse' 逆偏", battery: 'true 畫出外接電池' },
+    keys: "'p'、'n'、'depletion'",
+    build(n, D, s) {
+      const S = D.S, bias = String(s.bias || 'none'), W = S * 18, H = S * 6, dw = bias === 'forward' ? S * 1.2 : bias === 'reverse' ? S * 5 : S * 2.8, mx = W / 2;
+      n.pj = { W, H, dw, mx, bias };
+      D.key('p'); D.rect(0, 0, mx, H, S * 0.3, { c: 'red', f: 'red', fa: 0.08 }); D.text('P 型', S * 0.4, -S * 0.5, { ax: 0, ay: 1, weight: 700, c: 'red' }); D.key(null);
+      D.key('n'); D.rect(mx, 0, mx, H, S * 0.3, { c: 'blue', f: 'blue', fa: 0.08 }); D.text('N 型', W - S * 0.4, -S * 0.5, { ax: 1, ay: 1, weight: 700, c: 'blue' }); D.key(null);
+      D.stage(); D.key('depletion'); D.rect(mx - dw / 2, 0, dw, H, 0, { c: 'grey', f: 'grey', fa: 0.25, dash: [5, 4], lw: 1.4 });
+      const rows = 4; for (let r = 0; r < rows; r++) { const y = H * (r + 0.5) / rows; for (let k = 0; k < Math.max(1, Math.floor(dw / 2 / (S * 0.9))); k++) { D.text('−', mx - dw / 2 + S * 0.45 + k * S * 0.9, y, { size: 0.9, c: 'red', weight: 700, solo: true }); D.text('+', mx + dw / 2 - S * 0.45 - k * S * 0.9, y, { size: 0.9, c: 'blue', weight: 700, solo: true }); } }
+      D.text('空乏區', mx, H + S * 0.5, { size: 0.85, ay: 0, c: 'grey' }); D.key(null);
+      if (s.battery !== false && bias !== 'none') { D.stage(); const by = H + S * 2.6, fw = bias === 'forward'; D.line(0, H / 2, -S * 1.2, H / 2, { c: 'ink' }); D.line(-S * 1.2, H / 2, -S * 1.2, by, { c: 'ink' }); D.line(W, H / 2, W + S * 1.2, H / 2, { c: 'ink' }); D.line(W + S * 1.2, H / 2, W + S * 1.2, by, { c: 'ink' });
+        const bx = mx - S * 1.6; D.line(-S * 1.2, by, bx, by, { c: 'ink' }); D.line(bx + S * 3.2, by, W + S * 1.2, by, { c: 'ink' }); symbol(D, 'V', S * 3.2, (a, q) => fw ? [bx + a, by + q] : [bx + S * 3.2 - a, by + q], S, 'gold', { noPlus: true });
+        D.text(fw ? '順向偏壓：P 接 +' : '逆向偏壓：P 接 −', mx, by + S * 1.2, { size: 0.85, ay: 0, c: 'gold' }); D.text('+', fw ? bx - S * 0.5 : bx + S * 3.7, by - S * 0.6, { size: 0.85, c: 'gold', solo: true }); }
+      /* 載子固定的「家」位置（用簡單的亂數表，不用 Math.random，重畫一樣） */
+      const hs = [], es = []; let q = 7; const rnd = () => (q = (q * 9301 + 49297) % 233280) / 233280;
+      for (let i = 0; i < 26; i++) { hs.push([rnd() * (mx - dw / 2 - S * 0.6) + S * 0.3, rnd() * (H - S * 0.6) + S * 0.3]); es.push([mx + dw / 2 + S * 0.3 + rnd() * (mx - dw / 2 - S * 0.6), rnd() * (H - S * 0.6) + S * 0.3]); }
+      n.pj.hs = hs; n.pj.es = es;
+    },
+    live(n, pen, t) {
+      const ctx = pen.ctx, S = n.R.S, P = n.pj, flow = P.bias === 'forward' ? 1 : 0, sp = S * 1.6;
+      ctx.lineWidth = 1.6;
+      P.hs.forEach((h, i) => { let x = h[0]; if (flow) x = ((h[0] + t * sp + i * 3) % P.W); else x = h[0] + Math.sin(t * 2 + i) * S * 0.12; if (!flow && x > P.mx - P.dw / 2 - S * 0.2) return; ctx.strokeStyle = pen.col('red'); ctx.beginPath(); ctx.arc(x, h[1], S * 0.2, 0, 6.283); ctx.stroke(); });
+      P.es.forEach((e, i) => { let x = e[0]; if (flow) x = (((e[0] - t * sp - i * 3) % P.W) + P.W) % P.W; else x = e[0] + Math.cos(t * 2 + i) * S * 0.12; if (!flow && x < P.mx + P.dw / 2 + S * 0.2) return; ctx.fillStyle = pen.col('blue'); ctx.beginPath(); ctx.arc(x, e[1], S * 0.18, 0, 6.283); ctx.fill(); });
+    }
+  });
+
+  /* ---------- rectifier ---------- */
+  D_('rectifier', {
+    subject: 'electronics', doc: '整流波形：上面輸入正弦波、下面輸出（半波／全波，可加電容濾波看漣波）。會動：{run:id} 掃描線',
+    props: { mode: "'half' 半波｜'full' 全波（橋式）", filter: 'true＝加電容濾波（畫出漣波）', cycles: '畫幾個週期（預設 3）' },
+    keys: "'in'、'out'",
+    build(n, D, s) {
+      const S = D.S, W = S * 20, H = S * 3.2, cyc = pk.num(s.cycles, 3), full = /full|bridge/.test(String(s.mode || 'half'));
+      const F = t => Math.sin(t * cyc * 2 * Math.PI), out = t => { const v = F(t); return full ? Math.abs(v) : Math.max(0, v); };
+      const plot = (y0, f, col, lab, key) => { D.key(key); D.line(0, y0, W, y0, { c: 'grey', lw: 1.2 }); D.line(0, y0 - H, 0, y0 + H, { c: 'grey', lw: 1.2 }); const pts = []; for (let i = 0; i <= 240; i++) { const t = i / 240; pts.push([t * W, y0 - f(t) * H * 0.85]); } D.poly(pts, false, { c: col, lw: 2.6 }); D.text(lab, -S * 0.4, y0 - H * 0.85, { ax: 1, c: col, size: 0.9 }); D.key(null); };
+      plot(0, F, 'blue', '$V_{in}$', 'in'); D.stage();
+      const y1 = H * 2 + S * 2.5;
+      let g = out;
+      if (s.filter) { const tau = full ? 7 : 7, per = 1 / cyc / (full ? 2 : 1); const vals = []; let v = 0; for (let i = 0; i <= 2400; i++) { const t = i / 2400, o = out(t); v = Math.max(o, v * Math.exp(-(1 / 2400) / (per * tau))); vals.push(v); } g = t => vals[Math.round(t * 2400)]; plot(y1, out, 'grey', '', 'raw'); }
+      plot(y1, g, 'gold', '$V_{out}$', 'out');
+      D.text(full ? '全波整流：負半週翻上來' : '半波整流：負半週被擋掉', W / 2, y1 + S * 1.0, { size: 0.85, ay: 0, c: 'teal' });
+      n.rc = { W, H, y1 };
+    },
+    live(n, pen, t) { const ctx = pen.ctx, r = n.rc; if (!t) return; const x = ((t * 0.25) % 1) * r.W; ctx.strokeStyle = pen.col('accent'); ctx.globalAlpha *= 0.6; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(x, -r.H); ctx.lineTo(x, r.y1 + r.H); ctx.stroke(); ctx.setLineDash([]); }
+  });
+
+  /* ---------- bands ---------- */
+  D_('bands', {
+    subject: 'electronics', doc: '能帶圖：導體／半導體／絕緣體並排比較能隙；會動：{run:id} 電子被激發跳到導帶',
+    props: { show: "要畫哪幾個：['conductor','semiconductor','insulator']（預設三個）", gap: "半導體能隙文字，例 '1.1 eV'" },
+    keys: "'conductor'、'semiconductor'、'insulator'",
+    build(n, D, s) {
+      const S = D.S, list = arr(s.show && Array.isArray(s.show) ? s.show : ['conductor', 'semiconductor', 'insulator']), NAME = { conductor: '導體', semiconductor: '半導體', insulator: '絕緣體' }, GAP = { conductor: -0.4, semiconductor: 1.6, insulator: 4.2 };
+      const w = S * 5, bh = S * 2.4, top0 = 0; n.bd = [];
+      list.forEach((k, i) => {
+        const x = i * (w + S * 2.4), g = GAP[k] == null ? 1.6 : GAP[k], cbTop = top0, cbBot = cbTop + bh, vbTop = cbBot + g * S, vbBot = vbTop + bh;
+        D.key(k); D.rect(x, cbTop, w, bh, S * 0.2, { c: 'blue', f: 'blue', fa: 0.12 }); D.rect(x, vbTop, w, bh, S * 0.2, { c: 'red', f: 'red', fa: 0.28 });
+        D.text('導帶', x + w / 2, cbTop + bh / 2, { size: 0.8, c: 'blue' }); D.text('價帶', x + w / 2, vbTop + bh / 2, { size: 0.8, c: 'red' });
+        if (g > 0.5) { D.arrow(x + w + S * 0.5, cbBot + 2, x + w + S * 0.5, vbTop - 2, { c: 'grey', lw: 1.4, head: 7 }); D.arrow(x + w + S * 0.5, vbTop - 2, x + w + S * 0.5, cbBot + 2, { c: 'grey', lw: 1.4, head: 7 }); D.text(k === 'semiconductor' && s.gap ? String(s.gap) : '$E_g$', x + w / 2, (cbBot + vbTop) / 2, { size: 0.8, c: 'grey' }); }
+        else D.text('重疊', x + w + S * 0.3, (cbBot + vbTop) / 2, { size: 0.75, ax: 0, c: 'grey' });
+        D.text(NAME[k] || k, x + w / 2, Math.max(vbBot, cbBot) + S * 0.8, { weight: 700, ay: 0 }); D.key(null); D.stage();
+        n.bd.push({ x, w, cbTop, cbBot, vbTop, g });
+      });
+    },
+    live(n, pen, t) { const ctx = pen.ctx, S = n.R.S; n.bd.forEach((b, i) => { const rate = b.g < 0.5 ? 1 : b.g < 3 ? 0.55 : 0; for (let k = 0; k < 5; k++) { const ph = (t * 0.6 + k * 0.2 + i * 0.13) % 1, x = b.x + b.w * (k + 0.5) / 5; let y = b.vbTop + S * 0.3; if (k / 5 < rate) { const u = Math.min(1, ph * 2); y = b.vbTop + S * 0.3 + (b.cbBot - S * 0.3 - (b.vbTop + S * 0.3)) * (u < 1 ? u * u * (3 - 2 * u) : 1); } ctx.fillStyle = pen.col('gold'); ctx.beginPath(); ctx.arc(x, y, S * 0.17, 0, 6.283); ctx.fill(); } }); }
+  });
+})(Kinema);
+
+/* Kinema — 電磁學、光學、熱學、近代物理（相對論、原子、量子）元件包
+   場線、光線、循環路徑都是程式依物理公式算出來的，不靠模型手畫，所以一定正確 */
+(function (K) {
+  'use strict';
+  const D_ = K.defDiagram, pk = K.pk, arr = pk.arr, num = pk.num;
+  K.defPack('em', { name: '電磁學', keys: ['電磁', '電場', '磁場', '電力線', '磁力線', '庫侖', '高斯', '電位', '等位', '電荷', '磁鐵', '螺線管', '線圈', '電磁感應', '法拉第', '冷次', '安培定律', '必歐沙伐', '勞倫茲', '右手定則', '電磁波', '電容器', '平行板', '外積', '力矩', 'electric field', 'magnetic field', 'coulomb', 'gauss', 'faraday', 'lenz', 'solenoid', 'lorentz', 'flux', 'induction', 'electromagnetic', 'cross product'],
+    tip: '電場用 efield（給電荷位置與電量，場線程式自己算），磁場用 bfield，電磁感應用 induction，電磁波用 emwave，平行板電容用 platecap，右手定則／外積／勞倫茲力用 cross3。' });
+  K.defPack('optics', { name: '光學', keys: ['光學', '透鏡', '凸透鏡', '凹透鏡', '面鏡', '凹面鏡', '凸面鏡', '焦距', '焦點', '成像', '實像', '虛像', '折射', '反射', '司乃耳', '全反射', '臨界角', '雙狹縫', '干涉', '繞射', '色散', '稜鏡', 'lens', 'mirror', 'refraction', 'snell', 'interference', 'diffraction', 'focal', 'optics', '光路'],
+    tip: '透鏡與面鏡成像一律用 lens（給 f 與物距 u，像的位置、大小、虛實由程式算），折射用 refraction，雙狹縫用 doubleslit。' });
+  K.defPack('thermo', { name: '熱學', keys: ['熱學', '熱力學', '理想氣體', '等溫', '絕熱', '等壓', '等容', '卡諾', '奧圖', '狄塞爾', '熱機', '效率', '熵', 'pv圖', 'p-v', '氣體分子', '動力論', '內能', '比熱', 'thermodynamics', 'carnot', 'otto', 'diesel', 'isothermal', 'adiabatic', 'ideal gas', 'entropy', 'heat engine'],
+    tip: 'P-V 圖與熱機循環用 pvcycle（process 指定），氣體分子運動用 gasbox（T 可用 set 改）。' });
+  K.defPack('modern', { name: '近代物理（相對論、原子、量子）', keys: ['相對論', '狹義相對論', '廣義相對論', '時間膨脹', '長度收縮', '光錐', '時空圖', '閔可夫斯基', '勞侖茲因子', '同時性', '波耳', '能階', '光譜', '巴耳末', '氫原子', '半衰期', '放射性', '衰變', '量子', '波函數', '無限位能井', '薛丁格', '光電效應', 'relativity', 'time dilation', 'spacetime', 'minkowski', 'lorentz factor', 'bohr', 'spectrum', 'half-life', 'decay', 'quantum', 'wavefunction', 'photon'],
+    tip: '相對論用 spacetime（時空圖）、lightclock（光鐘時間膨脹）；原子能階與光譜用 bohr；衰變用 halflife；量子井用 boxwave。數值都由程式算。' });
+
+  /* ---------- 共用：數值積分畫場線 ---------- */
+  function streamline(F, p0, o) {
+    const h = o.h || 0.04, pts = [p0.slice()], b = o.box; let p = p0.slice();
+    for (let i = 0; i < (o.max || 700); i++) {
+      const f1 = F(p), m1 = Math.hypot(f1[0], f1[1]) || 1e-9, d1 = [f1[0] / m1 * o.dir, f1[1] / m1 * o.dir], mid = [p[0] + d1[0] * h / 2, p[1] + d1[1] * h / 2], f2 = F(mid), m2 = Math.hypot(f2[0], f2[1]) || 1e-9;
+      p = [p[0] + f2[0] / m2 * o.dir * h, p[1] + f2[1] / m2 * o.dir * h];
+      if (b && (p[0] < b[0] || p[0] > b[2] || p[1] < b[1] || p[1] > b[3])) { pts.push(p); break; }
+      if (o.stop && o.stop(p)) { pts.push(p); break; }
+      if (i % 3 === 2) pts.push(p);
+    }
+    return pts;
+  }
+  K.pk.streamline = streamline;
+  /* 一條線（世界座標→px）畫成曲線，中間加箭頭 */
+  function fieldLine(D, pts, T, c, lw) { if (pts.length < 3) return; const P = pts.map(T); D.poly(P, false, { c, lw: lw || 1.6 }); let L = 0; const acc = [0]; for (let i = 1; i < P.length; i++) { L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); acc.push(L); } if (L < 40) return; const j = acc.findIndex(v => v >= L * 0.5); if (j > 0) D.arrow(P[j - 1][0], P[j - 1][1], P[j][0], P[j][1], { c, lw: lw || 1.6, head: 8 }); }
+
+  /* ---------- efield ---------- */
+  D_('efield', {
+    subject: 'em', doc: '電場線：給點電荷的位置與電量，程式算出場線（從正電荷出發、到負電荷結束），線的疏密代表場強',
+    props: { charges: "[{q:1, at:[-2,0], label:'q₁'}, {q:-1, at:[2,0]}]（at 用格子單位，約 -4～4）", lines: '每單位電量幾條線（預設 8）' },
+    keys: "電荷的 label 或 'q0','q1'…",
+    build(n, D, s) {
+      const S = D.S, U = S * 2.1, Q = arr(s.charges).slice(0, 6).map((c, i) => ({ q: num(c.q, i ? -1 : 1), x: num((c.at || [])[0], i * 2 - 1), y: num((c.at || [])[1], 0), label: c.label, i }));
+      if (!Q.length) Q.push({ q: 1, x: 0, y: 0, i: 0 });
+      const xs = Q.map(c => c.x), ys = Q.map(c => c.y), box = [Math.min(...xs) - 2.6, Math.min(...ys) - 2.2, Math.max(...xs) + 2.6, Math.max(...ys) + 2.2];
+      const T = p => [p[0] * U, -p[1] * U], F = p => { let ex = 0, ey = 0; Q.forEach(c => { const dx = p[0] - c.x, dy = p[1] - c.y, r2 = dx * dx + dy * dy + 1e-6, r3 = r2 * Math.sqrt(r2); ex += c.q * dx / r3; ey += c.q * dy / r3; }); return [ex, ey]; };
+      const near = (p, sign) => Q.some(c => Math.sign(c.q) === sign && Math.hypot(p[0] - c.x, p[1] - c.y) < 0.28);
+      const pos = Q.filter(c => c.q > 0), negs = Q.filter(c => c.q < 0), per = num(s.lines, 8), segs = [];
+      const from = (pos.length ? pos : negs), dir = pos.length ? 1 : -1;
+      D.stage();
+      from.forEach(c => { const m = Math.max(4, Math.min(16, Math.round(per * Math.abs(c.q)))); for (let k = 0; k < m; k++) { const a = (k + 0.5) / m * 2 * Math.PI, p0 = [c.x + 0.3 * Math.cos(a), c.y + 0.3 * Math.sin(a)]; const pts = streamline(F, p0, { dir, box, stop: p => near(p, -dir) }); D.key('lines'); fieldLine(D, dir > 0 ? pts : pts.slice().reverse(), T, 'teal', 1.5); D.key(null); for (let i = 1; i < pts.length; i++) segs.push({ seg: T(pts[i - 1]).concat(T(pts[i])) }); } });
+      D.stage();
+      const taken = segs.slice();
+      Q.forEach(c => { const [x, y] = T([c.x, c.y]), col = c.q > 0 ? 'red' : 'blue', r = S * (0.55 + 0.12 * Math.min(3, Math.abs(c.q))); D.key(c.label || 'q' + c.i); D.circle(x, y, r, { c: col, f: col, fa: 0.85 }); D.text(c.q > 0 ? '+' : '−', x, y, { weight: 700, c: 'white', solo: true }); taken.push([x - r, y - r, x + r, y + r]);
+        D.key(null); });
+      Q.forEach(c => { const [x, y] = T([c.x, c.y]), col = c.q > 0 ? 'red' : 'blue', r = S * (0.55 + 0.12 * Math.min(3, Math.abs(c.q))), lab = c.label || ((c.q > 0 ? '+' : '−') + (Math.abs(c.q) === 1 ? '' : Math.abs(c.q)) + 'q'); D.key(c.label || 'q' + c.i); D.label(lab, x, y, { r: r + S * 0.15, size: 0.85, c: col, weight: 700 }); D.key(null); });
+    }
+  });
+
+  /* ---------- bfield ---------- */
+  D_('bfield', {
+    subject: 'em', doc: "磁場線：bar 條形磁鐵、wire 長直導線（電流進出紙面）、solenoid 螺線管、horseshoe 馬蹄形磁鐵。線的方向由程式依物理決定",
+    props: { kind: "'bar'｜'wire'｜'solenoid'｜'horseshoe'", current: "wire：'out' 出紙面（⊙）｜'in' 入紙面（⊗）；solenoid：'right'｜'left'（N 極那一邊）" },
+    keys: "'magnet'、'lines'",
+    build(n, D, s) {
+      const S = D.S, U = S * 2.1, kind = String(s.kind || 'bar'), T = p => [p[0] * U, -p[1] * U];
+      if (kind === 'wire') {
+        const out = String(s.current || 'out') !== 'in';
+        D.key('lines'); [0.9, 1.6, 2.4, 3.2].forEach((r, i) => { D.circle(0, 0, r * U, { c: 'teal', lw: 1.6 }); [0, 1, 2, 3].forEach(k => { const a = k * Math.PI / 2 + i * 0.4, x = r * U * Math.cos(a), y = r * U * Math.sin(a), d = out ? 1 : -1, tx = -Math.sin(a) * d, ty = Math.cos(a) * d; D.arrow(x - tx * 6, y - ty * 6, x + tx * 6, y + ty * 6, { c: 'teal', lw: 1.6, head: 8 }); }); }); D.key(null);
+        D.key('wire'); D.circle(0, 0, S * 0.7, { c: 'gold', f: 'gold', fa: 0.25, lw: 2.4 }); if (out) D.dot(0, 0, S * 0.18, 'gold'); else { D.line(-S * 0.4, -S * 0.4, S * 0.4, S * 0.4, { c: 'gold', lw: 2.4 }); D.line(-S * 0.4, S * 0.4, S * 0.4, -S * 0.4, { c: 'gold', lw: 2.4 }); }
+        D.text(out ? '電流流出紙面' : '電流流入紙面', 0, 3.6 * U, { size: 0.85, c: 'gold', ay: 0 }); D.key(null); return;
+      }
+      if (kind === 'solenoid') {
+        const L = 3.2, R = 0.9, right = String(s.current || 'right') !== 'left';
+        D.key('lines'); for (let k = -2; k <= 2; k++) { const y = k * 0.32; D.arrow(T([-L / 2 - 0.3, y])[0], T([0, y])[1], T([L / 2 + 0.3, y])[0], T([0, y])[1], { c: 'teal', lw: 1.5, head: 8 }); }
+        [1.4, 2.0, 2.7].forEach(h => { const pts = []; for (let i = 0; i <= 40; i++) { const a = Math.PI * i / 40; pts.push(T([(L / 2 + 0.3) * Math.cos(a) * (1 + h * 0.25), 0.6 + h * Math.sin(a)])); } D.curve(pts, { c: 'teal', lw: 1.5 }); const q = pts.map(p => [p[0], -p[1]]); D.curve(q, { c: 'teal', lw: 1.5 }); const m = pts[20], m2 = q[20]; D.arrow(m[0] + 6, m[1], m[0] - 6, m[1], { c: 'teal', lw: 1.5, head: 8 }); D.arrow(m2[0] + 6, m2[1], m2[0] - 6, m2[1], { c: 'teal', lw: 1.5, head: 8 }); }); D.key(null);
+        D.key('magnet'); for (let i = 0; i < 9; i++) { const x = -L / 2 + i * L / 8; D.ellipse(x * U, 0, S * 0.35, R * U, { c: 'gold', lw: 2 }); } D.text(right ? 'N' : 'S', T([L / 2 + 0.55, 0])[0], 0, { weight: 700, c: 'red', ax: 0, solo: true }); D.text(right ? 'S' : 'N', T([-L / 2 - 0.55, 0])[0], 0, { weight: 700, c: 'blue', ax: 1, solo: true }); D.key(null);
+        if (!right) n.D.L.forEach(p => { if (p.kind === 'arrow' && p.k === 'lines') { const a = p.a; p.a = [a[2], a[3], a[0], a[1]]; } });
+        return;
+      }
+      /* 條形／馬蹄：用磁單極近似，N 出發到 S */
+      const horse = kind === 'horseshoe', N0 = horse ? [-0.9, 0.9] : [1.15, 0], S0 = horse ? [0.9, 0.9] : [-1.15, 0];
+      const F = p => { let bx = 0, by = 0; [[N0, 1], [S0, -1]].forEach(([c, q]) => { const dx = p[0] - c[0], dy = p[1] - c[1], r2 = dx * dx + dy * dy + 1e-6, r3 = r2 * Math.sqrt(r2); bx += q * dx / r3; by += q * dy / r3; }); return [bx, by]; };
+      const inMag = p => horse ? false : Math.abs(p[0]) < 1.45 && Math.abs(p[1]) < 0.42, box = [-6, -4.2, 6, 4.2];
+      D.key('lines'); const starts = []; if (horse) for (let k = 0; k < 14; k++) { const a = (k + 0.5) / 14 * 2 * Math.PI; starts.push([N0[0] + 0.25 * Math.cos(a), N0[1] + 0.25 * Math.sin(a)]); } else { [-0.3, -0.12, 0.12, 0.3].forEach(y => starts.push([1.5, y])); [0.75, 1.05, 1.35].forEach(x => { starts.push([x, 0.47]); starts.push([x, -0.47]); }); }
+      for (const p0 of starts) { const pts = streamline(F, p0, { dir: 1, box, max: 1400, stop: p => Math.hypot(p[0] - S0[0], p[1] - S0[1]) < 0.25 || inMag(p) }); fieldLine(D, pts, T, 'teal', 1.5); } D.key(null);
+      D.stage(); D.key('magnet');
+      if (horse) { const P = [[-1.2, 1.1], [-1.2, -0.6], [-0.2, -1.4], [0.2, -1.4], [1.2, -0.6], [1.2, 1.1], [0.6, 1.1], [0.6, -0.4], [0, -0.8], [-0.6, -0.4], [-0.6, 1.1]].map(T); D.poly(P, true, { c: 'grey', f: 'grey', fa: 0.25, lw: 2 }); D.rect(T([-1.2, 1.1])[0], T([0, 1.1])[1], 0.6 * U, 0.45 * U, 2, { c: 'red', f: 'red', fa: 0.8 }); D.rect(T([0.6, 1.1])[0], T([0, 1.1])[1], 0.6 * U, 0.45 * U, 2, { c: 'blue', f: 'blue', fa: 0.8 }); D.text('N', T([-0.9, 1.33])[0], T([0, 1.33])[1], { weight: 700, c: 'white', solo: true }); D.text('S', T([0.9, 1.33])[0], T([0, 1.33])[1], { weight: 700, c: 'white', solo: true }); }
+      else { D.rect(-1.45 * U, -0.42 * U, 1.45 * U, 0.84 * U, 3, { c: 'blue', f: 'blue', fa: 0.85 }); D.rect(0, -0.42 * U, 1.45 * U, 0.84 * U, 3, { c: 'red', f: 'red', fa: 0.85 }); D.text('S', -0.72 * U, 0, { weight: 700, c: 'white', solo: true }); D.text('N', 0.72 * U, 0, { weight: 700, c: 'white', solo: true }); }
+      D.key(null);
+    }
+  });
+
+  /* ---------- induction ---------- */
+  D_('induction', {
+    subject: 'em', doc: '電磁感應：磁鐵在線圈中進出，檢流計指針跟著磁通量變化率擺動（法拉第、冷次定律）。會動：{run:id}',
+    props: { turns: '線圈匝數（畫的圈數，預設 6）' },
+    keys: "'coil'、'meter'、'magnet'",
+    build(n, D, s) {
+      const S = D.S, nt = Math.max(3, Math.min(10, num(s.turns, 6))), cx = 0, cw = S * 6, ch = S * 4;
+      D.key('coil'); for (let i = 0; i < nt; i++) { const x = cx - cw / 2 + i * cw / (nt - 1); D.ellipse(x, 0, S * 0.5, ch / 2, { c: 'gold', lw: 2.2 }); } D.key(null);
+      const mx = S * 2, my = ch / 2 + S * 3.4, R = S * 1.8;
+      D.line(cx - cw / 2, ch / 2, cx - cw / 2, my, { c: 'ink' }); D.line(cx - cw / 2, my, mx - R, my, { c: 'ink' }); D.line(cx + cw / 2, ch / 2, cx + cw / 2, my, { c: 'ink' }); D.line(cx + cw / 2, my, mx + R, my, { c: 'ink' });
+      D.key('meter'); D.circle(mx, my, R, { c: 'ink', lw: 2.2 }); D.arc(mx, my + R * 0.35, R * 0.8, -Math.PI * 0.8, -Math.PI * 0.2, { c: 'grey', lw: 1.4 }); D.text('G', mx, my + R * 0.55, { size: 0.9, weight: 700, solo: true }); D.key(null);
+      D.text('檢流計', mx, my + R + S * 0.4, { size: 0.8, c: 'grey', ay: 0 });
+      n.ind = { cw, ch, mx, my, R, x0: -cw / 2 - S * 7 };
+      D.line(n.ind.x0 - S * 3, -ch / 2 - S * 1.2, n.ind.x0 - S * 3, -ch / 2 - S * 1.2, { c: null });   /* 預留磁鐵移動範圍 */
+      D.line(cw / 2 + S, ch / 2, cw / 2 + S, ch / 2, { c: null });
+    },
+    live(n, pen, t) {
+      const ctx = pen.ctx, S = n.R.S, I = n.ind, w = 1.3, xc = I.x0 + S * 1.5 + (Math.sin(t * w - Math.PI / 2) + 1) / 2 * S * 6.5, v = Math.cos(t * w - Math.PI / 2) * 0, vel = Math.cos(t * w - Math.PI / 2);
+      void v; const mw = S * 3.6, mh = S * 1.3;
+      ctx.fillStyle = pen.col('blue'); ctx.fillRect(xc - mw / 2, -mh / 2, mw / 2, mh); ctx.fillStyle = pen.col('red'); ctx.fillRect(xc, -mh / 2, mw / 2, mh);
+      ctx.fillStyle = '#fff'; ctx.font = '700 ' + Math.round(S * 0.9) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('S', xc - mw / 4, 0); ctx.fillText('N', xc + mw / 4, 0);
+      const ang = -Math.PI / 2 + (t ? vel * 0.6 : 0); ctx.strokeStyle = pen.col('red'); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(I.mx, I.my + I.R * 0.35); ctx.lineTo(I.mx + Math.cos(ang) * I.R * 0.75, I.my + I.R * 0.35 + Math.sin(ang) * I.R * 0.75); ctx.stroke();
+    }
+  });
+
+  /* ---------- emwave ---------- */
+  D_('emwave', {
+    subject: 'em', doc: '電磁波：電場 E（上下）與磁場 B（前後，斜畫表示垂直紙面）同相位一起往前傳。會動：{run:id}',
+    props: { cycles: '畫幾個波長（預設 2）' },
+    keys: "'E'、'B'",
+    build(n, D, s) { const S = D.S, L = S * 18, A = S * 3; n.ew = { L, A, cyc: num(s.cycles, 2) }; D.arrow(0, 0, L + S, 0, { c: 'grey', lw: 1.6 }); D.text('傳播方向', L + S * 1.3, 0, { size: 0.8, c: 'grey', ax: 0 }); D.line(0, -A * 1.1, 0, A * 1.1, { c: null }); D.line(0, A * 1.15, A, A * 1.15, { c: null });
+      D.key('E'); D.text('$\\vec E$', -S * 0.6, -A, { c: 'blue', ax: 1 }); D.key(null); D.key('B'); D.text('$\\vec B$', -S * 0.6 - A * 0.5, A * 0.45, { c: 'red', ax: 1 }); D.key(null); },
+    live(n, pen, t) { const ctx = pen.ctx, W = n.ew, k = W.cyc * 2 * Math.PI / W.L; const wv = (col, f) => { ctx.strokeStyle = pen.col(col); ctx.lineWidth = 2.4; ctx.beginPath(); for (let i = 0; i <= 160; i++) { const x = W.L * i / 160, a = Math.sin(k * x - t * 3) * W.A, p = f(x, a); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); } ctx.stroke(); ctx.globalAlpha *= 0.35; ctx.lineWidth = 1; for (let i = 0; i <= 24; i++) { const x = W.L * i / 24, a = Math.sin(k * x - t * 3) * W.A, p = f(x, a); ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(p[0], p[1]); ctx.stroke(); } ctx.globalAlpha /= 0.35; };
+      wv('blue', (x, a) => [x, -a]); wv('red', (x, a) => [x - a * 0.5, a * 0.45]); }
+  });
+
+  /* ---------- platecap ---------- */
+  D_('platecap', {
+    subject: 'em', doc: '平行板電容器：兩板電荷、板間均勻電場、可插介電質；公式 C=εA/d',
+    props: { dielectric: 'true＝板間插介電質', v: "電壓文字，例 '12 V'", formula: 'false＝不顯示公式' },
+    keys: "'plus'、'minus'、'field'、'dielectric'",
+    build(n, D, s) { const S = D.S, W = S * 12, d = S * 6;
+      D.key('plus'); D.rect(0, 0, W, S * 0.5, 2, { c: 'red', f: 'red', fa: 0.8 }); for (let i = 0; i < 8; i++) D.text('+', S * 0.8 + i * (W - S * 1.6) / 7, -S * 0.6, { c: 'red', weight: 700, solo: true }); D.key(null);
+      D.key('minus'); D.rect(0, d, W, S * 0.5, 2, { c: 'blue', f: 'blue', fa: 0.8 }); for (let i = 0; i < 8; i++) D.text('−', S * 0.8 + i * (W - S * 1.6) / 7, d + S * 1.1, { c: 'blue', weight: 700, solo: true }); D.key(null);
+      if (s.dielectric) { D.key('dielectric'); D.rect(S * 0.6, S * 1.0, W - S * 1.2, d - S * 1.5, S * 0.3, { c: 'purple', f: 'purple', fa: 0.12, dash: [5, 4] }); D.key(null); }
+      D.stage(); D.key('field'); for (let i = 0; i < 6; i++) { const x = S * 1.3 + i * (W - S * 2.6) / 5; D.arrow(x, S * 0.8, x, d - S * 0.3, { c: 'teal', lw: 1.8 }); } D.text('$\\vec E$', W + S * 0.6, d / 2, { c: 'teal', ax: 0 }); D.key(null);
+      D.line(-S * 1.2, S * 0.25, -S * 1.2, d + S * 0.25, { c: 'grey', lw: 1.2 }); D.text('$d$', -S * 1.6, d / 2, { ax: 1, c: 'grey' }); if (s.v) D.text(String(s.v), W / 2, -S * 1.9, { c: 'gold', size: 0.9 });
+      if (s.formula !== false) { D.stage(); D.text('$C=\\frac{\\varepsilon A}{d}$　$E=\\frac{V}{d}$', W / 2, d + S * 2.3, { c: 'teal', ay: 0 }); } }
+  });
+
+  /* ---------- cross3：外積／右手定則 ---------- */
+  D_('cross3', {
+    subject: 'em', also: ['linalg', 'physics'], doc: '外積（右手定則）：給 a、b 兩個 3D 向量，程式算出 a×b 並用斜視 3D 畫出三軸、三個向量與平行四邊形面積。勞倫茲力 F=qv×B、力矩 τ=r×F 都用它',
+    props: { a: '[x,y,z]', b: '[x,y,z]', labels: "三個向量的名稱，例 ['\\\\vec v','\\\\vec B','\\\\vec F']", area: 'false＝不畫平行四邊形' },
+    keys: "'a'、'b'、'c'",
+    build(n, D, s) {
+      const S = D.S, a = arr(s.a).map(Number), b = arr(s.b).map(Number); while (a.length < 3) a.push(0); while (b.length < 3) b.push(0); if (!s.a) { a[0] = 2; } if (!s.b) { b[1] = 2; }
+      const c = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], M = Math.max(1e-6, ...a.concat(b, c).map(Math.abs)), U = S * 4.2 / M;
+      const P = v => [(v[1] - v[0] * 0.55) * U, -(v[2] - v[0] * 0.4) * U]; /* 斜投影（右手系）：x 軸朝外（畫在左下）、y 軸向右、z 軸向上 */
+      const L = M * 1.25, ax = [[[L, 0, 0], 'x'], [[0, L, 0], 'y'], [[0, 0, L], 'z']];
+      ax.forEach(([v, t]) => { const p = P(v), q = P(v.map(x => -x * 0.35)); D.line(q[0], q[1], p[0], p[1], { c: 'grey', lw: 1.2, dash: [4, 4] }); D.text(t, p[0] + (p[0] >= 0 ? S * 0.5 : -S * 0.5), p[1] - S * 0.2, { c: 'grey', size: 0.85 }); });
+      const lab = arr(s.labels), O = P([0, 0, 0]);
+      if (s.area !== false) { const q = [a, a.map((x, i) => x + b[i]), b].map(P); D.key('area'); D.poly([O, q[0], q[1], q[2]], true, { c: null, f: 'gold', fa: 0.18 }); D.key(null); }
+      D.stage(); const taken = [];
+      [[a, 'blue', lab[0] || '$\\vec a$', 'a'], [b, 'red', lab[1] || '$\\vec b$', 'b'], [c, 'green', lab[2] || '$\\vec a\\times\\vec b$', 'c']].forEach(([v, col, t, k], i) => { if (Math.hypot(...v) < 1e-9) return; const p = P(v); D.key(k); D.arrow(O[0], O[1], p[0], p[1], { c: col, lw: 3, head: 12 }); D.key(null); D.stage(); });
+      [[a, 'blue', lab[0] || '$\\vec a$', 'a'], [b, 'red', lab[1] || '$\\vec b$', 'b'], [c, 'green', lab[2] || '$\\vec a\\times\\vec b$', 'c']].forEach(([v, col, t, k]) => { if (Math.hypot(...v) < 1e-9) return; const p = P(v), L2 = Math.hypot(p[0], p[1]) || 1, lt = /\$/.test(t) ? t : '$' + t + '$'; D.key(k); D.label(lt, p[0], p[1], { c: col, dirs: [[p[0] / L2, p[1] / L2], [-p[1] / L2, p[0] / L2], [p[1] / L2, -p[0] / L2], [0, -1], [0, 1]] }); D.key(null); });
+      D.text('$\\vec a\\times\\vec b$ = (' + c.map(x => pk.fmt(x, 2)).join(', ') + ')', 0, S * 5.2, { size: 0.85, c: 'green', ay: 0 });
+    }
+  });
+
+  /* ---------- lens：透鏡與面鏡成像 ---------- */
+  D_('lens', {
+    subject: 'optics', doc: '透鏡／面鏡成像光路圖：給焦距 f 與物距 u，程式算出像距、放大率、虛實與正倒，畫出兩條主光線（虛像畫虛線延長）',
+    props: { kind: "'convex' 凸透鏡｜'concave' 凹透鏡｜'concave-mirror' 凹面鏡｜'convex-mirror' 凸面鏡", f: '焦距（正數，例 2）', u: '物距（例 3）', h: '物高（預設 1）', info: 'false＝不顯示像的性質文字' },
+    keys: "'object'、'image'、'ray1'、'ray2'",
+    build(n, D, s) {
+      const S = D.S, kind = String(s.kind || 'convex'), mirror = /mirror/.test(kind), conv = kind === 'convex' || kind === 'concave-mirror';
+      const f = Math.abs(num(s.f, 2)) * (conv ? 1 : -1), u = Math.max(0.2, num(s.u, 3)), h = num(s.h, 1);
+      const inf = Math.abs(u - f) < 1e-3, v = inf ? Infinity : 1 / (1 / f - 1 / u), m = inf ? Infinity : -v / u, hi = m * h;
+      const xi = mirror ? -v : v, real = v > 0;
+      const span = Math.max(u, Math.abs(f) * 2.2, isFinite(v) ? Math.min(Math.abs(v), u * 4 + 6) : 0) + 1, U = S * 15 / (Math.max(u, Math.abs(f) * 2) + (isFinite(v) && (!mirror || !real) ? Math.min(Math.abs(xi), u * 3) : 0) + 2);
+      const X = x => x * U, Y = y => -y * U, Hm = Math.max(Math.abs(h), isFinite(hi) ? Math.min(Math.abs(hi), Math.abs(h) * 4) : 0) * 1.3 + 0.4;
+      const xmin = mirror ? -Math.max(u, Math.abs(f) * 2, real && isFinite(v) ? Math.min(v, u * 4) : 0) - 1 : -Math.max(u, Math.abs(f) * 2) - 1, xmax = mirror ? (real || !isFinite(v) ? 1 : Math.min(-xi + 0, 0) + Math.min(Math.abs(xi), u * 4) + 1) : Math.max(Math.abs(f) * 2, isFinite(v) ? Math.min(Math.abs(v), u * 4) : 0) + 1;
+      void span;
+      D.line(X(xmin), 0, X(Math.max(xmax, 1)), 0, { c: 'grey', lw: 1.2 });
+      /* 鏡片／鏡面 */
+      D.key('lens');
+      if (!mirror) { const H = Hm * U; if (conv) D.ellipse(0, 0, S * 0.35, H, { c: 'blue', f: 'blue', fa: 0.15 }); else { D.poly([[-S * 0.5, -H], [S * 0.5, -H], [S * 0.15, 0], [S * 0.5, H], [-S * 0.5, H], [-S * 0.15, 0]], true, { c: 'blue', f: 'blue', fa: 0.15 }); } }
+      else { const H = Hm * U, pts = []; for (let i = -10; i <= 10; i++) { const y = H * i / 10, x = (conv ? 1 : -1) * y * y / (H * 8); pts.push([x, y]); } D.curve(pts, { c: 'blue', lw: 3 }); for (let i = -9; i <= 9; i += 2) { const y = H * i / 10, x = (conv ? 1 : -1) * y * y / (H * 8); D.line(x, y, x + S * 0.4, y + S * 0.3, { c: 'blue', lw: 1 }); } }
+      D.key(null);
+      /* 焦點 F、2F */
+      const fx = [[-Math.abs(f), 'F'], [-2 * Math.abs(f), '2F']].concat(mirror ? [] : [[Math.abs(f), "F'"], [2 * Math.abs(f), "2F'"]]);
+      if (mirror && !conv) fx.splice(0, 2, [Math.abs(f), 'F']);
+      fx.forEach(([x]) => { D.dot(X(x), 0, S * 0.14, 'grey'); });
+      /* 物體 */
+      D.stage(); D.key('object'); D.arrow(X(-u), 0, X(-u), Y(h), { c: 'green', lw: 3, head: 12 }); D.key(null);
+      /* 光線：打到鏡面後，實像就射向像點，虛像就從像點「好像」射出來 */
+      const O = [X(-u), Y(h)], I = isFinite(v) ? [X(xi), Y(hi)] : null, far = X(mirror ? xmin : xmax);
+      const ray = (P, key, col) => { D.key(key); D.line(O[0], O[1], P[0], P[1], { c: col, lw: 1.8 });
+        let dx, dy; if (!I) { /* 平行出射 */ const dir = mirror ? -1 : 1; if (key === 'ray1') { const Fp = mirror ? [X(-f), 0] : [X(f), 0]; dx = (Fp[0] - P[0]) * (mirror ? 1 : 1); dy = Fp[1] - P[1]; } else { dx = dir; dy = (P[1] - O[1]) / (P[0] - O[0] || 1) * (mirror ? -1 : 1) * dir; } }
+        else if (real) { dx = I[0] - P[0]; dy = I[1] - P[1]; } else { dx = P[0] - I[0]; dy = P[1] - I[1]; D.line(I[0], I[1], P[0], P[1], { c: col, lw: 1.4, dash: [5, 5] }); }
+        const t = (far - P[0]) / (dx || 1e-9); const end = t > 0 ? [P[0] + dx * t, P[1] + dy * t] : [P[0] + dx * 3, P[1] + dy * 3]; const lim = Hm * U * 1.6; let k = 1; if (Math.abs(end[1]) > lim) k = (lim * Math.sign(end[1]) - P[1]) / ((end[1] - P[1]) || 1e-9); const E = [P[0] + (end[0] - P[0]) * k, P[1] + (end[1] - P[1]) * k]; D.line(P[0], P[1], E[0], E[1], { c: col, lw: 1.8 }); const mx = (P[0] + E[0]) / 2, my = (P[1] + E[1]) / 2, L = Math.hypot(E[0] - P[0], E[1] - P[1]) || 1; D.arrow(mx - (E[0] - P[0]) / L * 5, my - (E[1] - P[1]) / L * 5, mx + (E[0] - P[0]) / L * 5, my + (E[1] - P[1]) / L * 5, { c: col, lw: 1.8, head: 9 }); D.key(null); };
+      D.stage(); ray([0, Y(h)], 'ray1', 'gold'); ray([0, 0], 'ray2', 'teal');
+      if (I) { D.stage(); D.key('image'); D.arrow(I[0], 0, I[0], I[1], { c: 'purple', lw: 3, head: 12, dash: real ? null : [6, 4] }); D.key(null); }
+      D.stage(); fx.forEach(([x, t]) => D.label(t, X(x), 0, { size: 0.78, c: 'grey', dirs: [[0, 1], [0, -1], [1, 1], [-1, 1]] })); D.key('object'); D.label('物', X(-u), Y(h / 2), { size: 0.85, c: 'green', dirs: [[-1, 0], [1, 0], [-1, -1], [-1, 1]] }); D.key(null); if (I) { D.key('image'); D.label('像', I[0], I[1] / 2, { size: 0.85, c: 'purple', dirs: [[1, 0], [-1, 0], [1, 1], [-1, -1]] }); D.key(null); }
+      if (s.info !== false) { D.stage(); const lab = !isFinite(v) ? '物在焦點上：不成像（光線平行）' : (real ? '實像' : '虛像') + '・' + (hi * h < 0 ? '倒立' : '正立') + '・' + (Math.abs(m) > 1.001 ? '放大' : Math.abs(m) < 0.999 ? '縮小' : '等大') + '　像距 ' + pk.fmt(Math.abs(v), 2) + '，放大率 ' + pk.fmt(Math.abs(m), 2);
+        D.text(lab, X((xmin + Math.max(xmax, 1)) / 2), Hm * U * 1.6 + S * 0.9, { size: 0.9, c: 'purple', ay: 0 }); }
+    }
+  });
+
+  /* ---------- refraction ---------- */
+  D_('refraction', {
+    subject: 'optics', doc: '折射（司乃耳定律）：給兩介質折射率與入射角，程式算出折射角；超過臨界角自動變成全反射',
+    props: { n1: '上方介質折射率（預設 1.0 空氣）', n2: '下方介質折射率（預設 1.5 玻璃）', angle: '入射角（度，預設 40）', names: "介質名稱 ['空氣','玻璃']" },
+    keys: "'incident'、'refracted'、'reflected'",
+    build(n, D, s) {
+      const S = D.S, n1 = num(s.n1, 1), n2 = num(s.n2, 1.5), th = num(s.angle, 40) * Math.PI / 180, R = S * 7, nm = arr(s.names);
+      const sin2 = n1 * Math.sin(th) / n2, tir = sin2 > 1, th2 = tir ? 0 : Math.asin(sin2);
+      D.rect(-R * 1.1, -R, R * 2.2, R, 0, { c: null, f: 'blue', fa: 0.04 }); D.rect(-R * 1.1, 0, R * 2.2, R, 0, { c: null, f: 'blue', fa: 0.2 });
+      D.line(-R * 1.1, 0, R * 1.1, 0, { c: 'grey', lw: 1.6 }); D.line(0, -R, 0, R, { c: 'grey', lw: 1.2, dash: [5, 5] });
+      D.text((nm[0] || '介質 1') + '　$n_1$=' + n1, -R * 1.05, -R + S * 0.3, { ax: 0, ay: 0, size: 0.85 }); D.text((nm[1] || '介質 2') + '　$n_2$=' + n2, -R * 1.05, R - S * 0.3, { ax: 0, ay: 1, size: 0.85 });
+      const A = [-R * Math.sin(th), -R * Math.cos(th)];
+      D.key('incident'); D.line(A[0], A[1], 0, 0, { c: 'gold', lw: 2.6 }); D.arrow(A[0] * 0.56, A[1] * 0.56, A[0] * 0.44, A[1] * 0.44, { c: 'gold', lw: 2.6, head: 10 }); D.arc(0, 0, S * 2, -Math.PI / 2 - th, -Math.PI / 2, { c: 'gold', lw: 1.4 }); D.key(null); n.th1 = th;
+      D.stage();
+      const rf = [R * Math.sin(th), -R * Math.cos(th)];
+      D.key('reflected'); D.line(0, 0, rf[0], rf[1], { c: 'gold', lw: tir ? 2.6 : 1.2, op: tir ? 1 : 0.5 }); D.key(null);
+      if (!tir) { const B = [R * Math.sin(th2), R * Math.cos(th2)]; D.key('refracted'); D.line(0, 0, B[0], B[1], { c: 'teal', lw: 2.6 }); D.arrow(B[0] * 0.45, B[1] * 0.45, B[0] * 0.55, B[1] * 0.55, { c: 'teal', lw: 2.6, head: 10 }); D.arc(0, 0, S * 2, Math.PI / 2 - th2, Math.PI / 2, { c: 'teal', lw: 1.4 }); D.key(null); D.key('refracted'); const m2 = Math.PI / 2 - th2 / 2; D.label('$\\theta_2$=' + pk.fmt(th2 * 180 / Math.PI, 1) + '°', S * 2.4 * Math.cos(m2), S * 2.4 * Math.sin(m2), { size: 0.82, c: 'teal' }); D.key(null); }
+      { const m1 = -Math.PI / 2 - th / 2; D.key('incident'); D.label('$\\theta_1$=' + pk.fmt(th * 180 / Math.PI, 1) + '°', S * 2.4 * Math.cos(m1), S * 2.4 * Math.sin(m1), { size: 0.82, c: 'gold' }); D.key(null); }
+      D.stage(); const crit = n1 > n2 ? Math.asin(n2 / n1) * 180 / Math.PI : null;
+      D.text(tir ? '全反射（入射角大於臨界角 ' + pk.fmt(crit, 1) + '°）' : '$n_1\\sin\\theta_1=n_2\\sin\\theta_2$' + (crit ? '　臨界角 ' + pk.fmt(crit, 1) + '°' : ''), 0, R + S * 0.9, { c: tir ? 'red' : 'teal', ay: 0, size: 0.9 });
+    }
+  });
+
+  /* ---------- doubleslit ---------- */
+  D_('doubleslit', {
+    subject: 'optics', doc: '雙狹縫干涉：左邊光源、中間雙狹縫、右邊屏幕上的亮暗條紋與強度圖；會動：{run:id} 波前擴散',
+    props: { d: '狹縫間距（相對值，預設 1）', wavelength: '波長（相對值，預設 1）', single: 'true＝改成單狹縫繞射' },
+    keys: "'slits'、'screen'、'pattern'",
+    build(n, D, s) {
+      const S = D.S, H = S * 10, bx = S * 4, sx = S * 16, d = num(s.d, 1), lam = num(s.wavelength, 1), single = !!s.single, gap = S * 0.9 * d;
+      D.key('slits'); const sl = single ? [[0, S * 0.5 * d]] : [[-gap, S * 0.25], [gap, S * 0.25]]; let y = -H / 2; sl.concat([[H, 0]]).forEach(([c, w], i) => { const top = i < sl.length ? c - w : H / 2; if (top > y) D.line(bx, y, bx, top, { c: 'ink', lw: 4 }); y = i < sl.length ? c + w : y; }); D.key(null);
+      D.key('screen'); D.line(sx, -H / 2, sx, H / 2, { c: 'grey', lw: 3 }); D.key(null);
+      const I = yy => { const k = yy / (H / 2) * 9 / lam; const env = single ? 1 : Math.pow(Math.sin(k * 0.35 * d * 0.5) / (k * 0.35 * d * 0.5 || 1), 2) * 0 + 1; void env; if (single) { const b = k * d * 0.7; return Math.pow(b ? Math.sin(b) / b : 1, 2); } const c = Math.cos(k * d * 0.6); const e = k * 0.25; return c * c * Math.pow(e ? Math.sin(e) / e : 1, 2); };
+      D.stage(); D.key('pattern'); const pts = []; for (let i = 0; i <= 160; i++) { const yy = -H / 2 + H * i / 160; pts.push([sx + S * 0.4 + I(yy) * S * 4, yy]); } D.poly(pts, false, { c: 'gold', lw: 2 });
+      for (let i = 0; i < 80; i++) { const yy = -H / 2 + H * (i + 0.5) / 80, v = I(yy); if (v > 0.08) D.rect(sx - S * 0.5, yy - H / 160, S * 0.5, H / 80, 0, { c: null, f: 'gold', fa: Math.min(0.95, v) }); } D.key(null);
+      D.text('屏幕', sx, H / 2 + S * 0.5, { size: 0.8, c: 'grey', ay: 0 }); D.text(single ? '單狹縫' : '雙狹縫', bx, H / 2 + S * 0.5, { size: 0.8, c: 'grey', ay: 0 }); D.text('強度', sx + S * 2.6, -H / 2 - S * 0.5, { size: 0.8, c: 'gold', ay: 1 });
+      n.ds = { bx, sx, sl, H };
+    },
+    live(n, pen, t) { const ctx = pen.ctx, S = n.R.S, Z = n.ds, lw = S * 1.1; ctx.strokeStyle = pen.col('blue'); ctx.lineWidth = 1.2; ctx.save(); ctx.beginPath(); ctx.rect(-S * 2, -Z.H / 2, Z.sx + S * 2, Z.H); ctx.clip();
+      for (let r = ((t * S * 2) % lw); r < Z.bx + S * 2; r += lw) { const x = r - S; if (x > Z.bx) break; ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.moveTo(x, -Z.H / 2); ctx.lineTo(x, Z.H / 2); ctx.stroke(); }
+      Z.sl.forEach(([c]) => { for (let r = ((t * S * 2) % lw); r < Z.sx - Z.bx; r += lw) { ctx.globalAlpha = 0.45 * (1 - r / (Z.sx - Z.bx)); ctx.beginPath(); ctx.arc(Z.bx, c, r, -Math.PI / 2, Math.PI / 2); ctx.stroke(); } }); ctx.restore(); }
+  });
+
+  /* ---------- pvcycle ---------- */
+  D_('pvcycle', {
+    subject: 'thermo', doc: 'P-V 圖：理想氣體的單一過程或熱機循環（曲線用 PV=nRT、PV^γ 算），標出狀態點、方向、淨功面積。會動：{run:id} 狀態點沿循環跑',
+    props: { process: "'carnot'｜'otto'｜'diesel'｜'stirling'｜'isothermal'｜'adiabatic'｜'isobaric'｜'isochoric'", labels: 'true（預設）標出吸放熱與功' },
+    keys: "'path'、'area'、狀態點 '1' '2' '3' '4'",
+    build(n, D, s) {
+      const S = D.S, g = 1.4, p = String(s.process || 'carnot').toLowerCase(), segs = [];
+      const iso = (V1, V2, C) => V => C / V, adi = (V1, C) => V => C / Math.pow(V, g);
+      const add = (V1, V2, f, kind) => { const pts = []; for (let i = 0; i <= 40; i++) { const V = V1 + (V2 - V1) * i / 40; pts.push([V, f(V)]); } segs.push({ pts, kind }); };
+      const addV = (V, P1, P2, kind) => segs.push({ pts: [[V, P1], [V, P2]], kind });
+      let st = [];
+      if (p === 'carnot') { const g = 5 / 3, adi = (V1, C) => V => C / Math.pow(V, g), Th = 4, Tc = 2.4, V1 = 1, V2 = 2, V3 = V2 * Math.pow(Th / Tc, 1 / (g - 1)), V4 = V1 * Math.pow(Th / Tc, 1 / (g - 1)); add(V1, V2, iso(0, 0, Th), '等溫膨脹（吸熱）'); add(V2, V3, adi(V2, Th * Math.pow(V2, g - 1)), '絕熱膨脹'); add(V3, V4, iso(0, 0, Tc), '等溫壓縮（放熱）'); add(V4, V1, adi(V4, Tc * Math.pow(V4, g - 1)), '絕熱壓縮'); st = [V1, V2, V3, V4]; }
+      else if (p === 'otto') { const V1 = 1, V2 = 4, P1 = 4.5; const C1 = P1 * Math.pow(V1, g), P2 = C1 / Math.pow(V2, g), P3 = P2 * 0.45, C2 = P3 * Math.pow(V2, g), P4 = C2 / Math.pow(V1, g); addV(V1, P4, P1, '等容加熱（吸熱）'); add(V1, V2, V => C1 / Math.pow(V, g), '絕熱膨脹（作功）'); addV(V2, P2, P3, '等容放熱'); add(V2, V1, V => C2 / Math.pow(V, g), '絕熱壓縮'); }
+      else if (p === 'diesel') { const V1 = 1, V2 = 1.8, V3 = 4, P = 4.5, C1 = P * Math.pow(V2, g), P3 = C1 / Math.pow(V3, g), P4 = P3 * 0.4, C2 = P4 * Math.pow(V3, g); add(V1, V2, () => P, '等壓加熱（吸熱）'); add(V2, V3, V => C1 / Math.pow(V, g), '絕熱膨脹'); addV(V3, P3, P4, '等容放熱'); add(V3, V1, V => C2 / Math.pow(V, g), '絕熱壓縮'); }
+      else if (p === 'stirling') { const V1 = 1, V2 = 3, Th = 4, Tc = 2; add(V1, V2, V => Th / V, '等溫膨脹（吸熱）'); addV(V2, Th / V2, Tc / V2, '等容放熱'); add(V2, V1, V => Tc / V, '等溫壓縮（放熱）'); addV(V1, Tc / V1, Th / V1, '等容吸熱'); }
+      else if (p === 'isothermal') add(1, 4, V => 4 / V, '等溫：PV = 定值'); else if (p === 'adiabatic') { add(1, 4, V => 4 / Math.pow(V, g), '絕熱：$PV^\\gamma$ = 定值'); add(1, 4, V => 4 / V, ''); segs[1].ghost = true; }
+      else if (p === 'isobaric') add(1, 4, () => 2.5, '等壓：W = PΔV'); else if (p === 'isochoric') addV(2.5, 1, 4, '等容：W = 0'); else add(1, 4, V => 4 / V, '');
+      const allP = [].concat(...segs.map(q => q.pts)), Vmax = Math.max(...allP.map(q => q[0])) * 1.15, Pmax = Math.max(...allP.map(q => q[1])) * 1.15, W = S * 14, H = S * 9, X = V => V / Vmax * W, Y = P => -P / Pmax * H;
+      D.arrow(0, 0, W + S, 0, { c: 'grey', lw: 1.6 }); D.arrow(0, 0, 0, -H - S, { c: 'grey', lw: 1.6 }); D.text('$V$', W + S * 1.5, 0, { ax: 0, c: 'grey' }); D.text('$P$', 0, -H - S * 1.6, { c: 'grey' });
+      const cyc = segs.length >= 3 && !segs.some(q => q.ghost);
+      if (cyc) { D.key('area'); D.poly([].concat(...segs.map(q => q.pts)).map(q => [X(q[0]), Y(q[1])]), true, { c: null, f: 'gold', fa: 0.18 }); D.key(null); }
+      D.stage(); n.pvPath = [];
+      const taken = [];
+      segs.forEach((q, i) => { const P = q.pts.map(v => [X(v[0]), Y(v[1])]); n.pvPath.push(...P); D.key('path'); D.poly(P, false, { c: q.ghost ? 'grey' : pk.col(i), lw: q.ghost ? 1.4 : 2.6, dash: q.ghost ? [5, 5] : null }); const m = Math.floor(P.length / 2), a = P[Math.max(0, m - 1)], b = P[Math.min(P.length - 1, m + 1)]; if (!q.ghost) D.arrow(a[0], a[1], b[0], b[1], { c: pk.col(i), lw: 2.6, head: 11 }); D.key(null);
+        q.P = P; q.mid = m; q.i = i; });
+      if (cyc) { D.stage(); segs.forEach((q, i) => { const v = q.pts[0]; D.key(String(i + 1)); D.dot(X(v[0]), Y(v[1]), S * 0.2, 'ink'); D.text(String(i + 1), X(v[0]) - S * 0.5, Y(v[1]) - S * 0.5, { size: 0.8, weight: 700, solo: true }); D.key(null); }); }
+      if (s.labels !== false) { D.stage(); const cx = cyc ? n.pvPath.reduce((a, q) => a + q[0], 0) / n.pvPath.length : 0, cy = cyc ? n.pvPath.reduce((a, q) => a + q[1], 0) / n.pvPath.length : 0;
+        segs.forEach(q => { if (!q.kind) return; const P = q.P, mm = P[q.mid], a = P[Math.max(0, q.mid - 1)], b = P[Math.min(P.length - 1, q.mid + 1)], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; let nx = dy / L, ny = -dx / L; if (cyc && (mm[0] - cx) * nx + (mm[1] - cy) * ny < 0) { nx = -nx; ny = -ny; } if (!cyc && ny > 0) { nx = -nx; ny = -ny; } D.label(q.kind, mm[0], mm[1], { size: 0.8, c: pk.col(q.i), r: S * 0.3, dirs: [[nx, ny], [nx + dx / L * 0.7, ny + dy / L * 0.7], [nx - dx / L * 0.7, ny - dy / L * 0.7], [-nx, -ny]] }); });
+        if (cyc) D.label('面積 = 淨功 W', cx, cy, { size: 0.85, c: 'gold', r: 0, dirs: [[0, 0], [0, -1], [0, 1], [1, 0], [-1, 0]] }); }
+      void st;
+    },
+    live(n, pen, t) { if (!t || !n.pvPath.length) return; const P = n.pvPath, i = Math.floor((t * 30) % P.length), q = P[i], ctx = pen.ctx; ctx.fillStyle = pen.col('accent'); ctx.beginPath(); ctx.arc(q[0], q[1], n.R.S * 0.3, 0, 6.283); ctx.fill(); }
+  });
+
+  /* ---------- gasbox ---------- */
+  D_('gasbox', {
+    subject: 'thermo', doc: '氣體分子運動：盒子裡的分子亂跑，溫度越高跑越快（{set:id, T:2} 改溫度）；piston:true 時活塞高度跟著溫度變（等壓）。會動：{run:id}',
+    props: { n: '分子數（預設 24）', T: '溫度（相對值，預設 1）', piston: 'true＝上面是可動活塞' },
+    keys: "'box'、'piston'",
+    state: n => ({ T: num(n.spec.T, 1) }),
+    build(n, D, s) { const S = D.S, W = S * 10, H = S * 8; n.gb = { W, H, N: Math.max(6, Math.min(60, num(s.n, 24))), piston: !!s.piston }; D.key('box'); D.poly([[0, -H * 0.6], [0, H], [W, H], [W, -H * 0.6]], false, { c: 'ink', lw: 3 }); D.key(null); D.text('溫度高 → 分子平均速率大 → 壓力（或體積）變大', W / 2, H + S * 0.8, { size: 0.8, c: 'grey', ay: 0 }); },
+    live(n, pen, t) { const G = n.gb, S = n.R.S, ctx = pen.ctx, T = Math.max(0.1, n.st.T), top = G.piston ? G.H - G.H * 0.55 * Math.min(1.6, T) : 0, sp = Math.sqrt(T) * S * 3.5;
+      if (G.piston) { ctx.fillStyle = pen.col('grey'); ctx.globalAlpha *= 0.6; ctx.fillRect(2, top - S * 0.7, G.W - 4, S * 0.7); ctx.globalAlpha /= 0.6; }
+      const fold = (v, L) => { const m = ((v % (2 * L)) + 2 * L) % (2 * L); return m < L ? m : 2 * L - m; };
+      for (let i = 0; i < G.N; i++) { const a = i * 2.399, vx = Math.cos(a) * (0.6 + (i % 5) * 0.2), vy = Math.sin(a) * (0.6 + (i % 7) * 0.13); const x = S * 0.4 + fold(i * 37.3 + vx * sp * t, G.W - S * 0.8), y = top + S * 0.4 + fold(i * 53.1 + vy * sp * t, G.H - top - S * 0.8);
+        ctx.fillStyle = pen.col(T > 1.3 ? 'red' : T < 0.7 ? 'blue' : 'gold'); ctx.beginPath(); ctx.arc(x, y, S * 0.22, 0, 6.283); ctx.fill(); } }
+  });
+
+  /* ---------- spacetime：閔可夫斯基時空圖 ---------- */
+  D_('spacetime', {
+    subject: 'modern', doc: '時空圖（ct 對 x）：45° 光錐、各種速度的世界線、另一個慣性座標系的斜軸（x′、ct′）與同時線。速度用光速的倍數',
+    props: { lines: "世界線 [{v:0.5, label:'太空船'}]（v 在 -0.99～0.99）", frame: "畫出以速度 v 運動的座標系斜軸，例 0.5（選用）", events: "事件 [{x:1, ct:2, label:'A'}]（選用）" },
+    keys: "'cone'、'frame'、世界線 label",
+    build(n, D, s) {
+      const S = D.S, L = 4, U = S * 2.2, X = x => x * U, Y = t => -t * U;
+      D.arrow(X(-L), 0, X(L), 0, { c: 'grey', lw: 1.6 }); D.arrow(0, Y(-0.4), 0, Y(L), { c: 'grey', lw: 1.6 }); D.text('$x$', X(L) + S * 0.5, 0, { ax: 0, c: 'grey' }); D.text('$ct$', 0, Y(L) - S * 0.6, { c: 'grey' });
+      D.key('cone'); D.poly([[X(-L * 0.95), Y(L * 0.95)], [0, 0], [X(L * 0.95), Y(L * 0.95)]], true, { c: null, f: 'gold', fa: 0.1 }); D.poly([[X(-L * 0.95), Y(L * 0.95)], [0, 0], [X(L * 0.95), Y(L * 0.95)]], false, { c: 'gold', lw: 1.6, dash: [6, 4] }); D.key(null);
+      const taken = [];
+      const fv = s.frame != null ? pk.clamp(num(s.frame, 0.5), -0.95, 0.95) : null;
+      if (fv != null) { D.stage(); D.key('frame'); D.line(0, 0, X(L * 0.9 * fv), Y(L * 0.9), { c: 'purple', lw: 2.2 }); D.line(0, 0, X(L * 0.9), Y(L * 0.9 * fv), { c: 'purple', lw: 2.2 }); 
+        [1, 2].forEach(k => { const t0 = k * 1.0; D.line(X(-1.2 * 0) , Y(t0), X(1.6), Y(t0 + 1.6 * fv), { c: 'purple', lw: 1, dash: [3, 4], op: 0.7 }); }); D.key(null); }
+      D.stage();
+      arr(s.lines).slice(0, 4).forEach((w, i) => { const v = pk.clamp(num(w.v, 0), -0.99, 0.99), c = pk.col(i + 2), tt = L * 0.9; D.key(w.label || 'v' + i); D.line(0, 0, X(v * tt), Y(tt), { c, lw: 2.6 }); D.key(null); });
+      arr(s.events).slice(0, 5).forEach((e, i) => { const x = X(num(e.x, 0)), y = Y(num(e.ct, 1)); D.key(e.label || 'e' + i); D.dot(x, y, S * 0.2, 'red'); D.key(null); });
+      D.stage(); D.label('光', X(L * 0.95), Y(L * 0.95), { size: 0.8, c: 'gold' });
+      if (fv != null) { D.key('frame'); D.label("$ct'$", X(L * 0.9 * fv), Y(L * 0.9), { c: 'purple' }); D.label("$x'$", X(L * 0.9), Y(L * 0.9 * fv), { c: 'purple' }); D.label('同時線', X(1.6), Y(2 + 1.6 * fv), { size: 0.72, c: 'purple' }); D.key(null); }
+      arr(s.lines).slice(0, 4).forEach((w, i) => { const v = pk.clamp(num(w.v, 0), -0.99, 0.99), tt = L * 0.9; D.key(w.label || 'v' + i); D.label((w.label ? w.label + ' ' : '') + 'v=' + pk.fmt(v, 2) + 'c', X(v * tt), Y(tt), { size: 0.8, c: pk.col(i + 2) }); D.key(null); });
+      arr(s.events).slice(0, 5).forEach((e, i) => { D.key(e.label || 'e' + i); D.label(pk.str(e.label, 'E' + (i + 1)), X(num(e.x, 0)), Y(num(e.ct, 1)), { size: 0.85, c: 'red', weight: 700, r: S * 0.25 }); D.key(null); });
+    }
+  });
+
+  /* ---------- lightclock ---------- */
+  D_('lightclock', {
+    subject: 'modern', doc: '光鐘與時間膨脹：左邊靜止的光鐘（光上下跳）、右邊以速度 v 運動的光鐘（光走斜線、走比較久），程式算 γ。會動：{run:id}',
+    props: { v: '速度（光速的倍數，預設 0.6）' },
+    keys: "'rest'、'moving'",
+    build(n, D, s) { const S = D.S, v = pk.clamp(num(s.v, 0.6), 0, 0.99), g = 1 / Math.sqrt(1 - v * v), H = S * 6, gap = S * 3, W2 = S * 13; n.lc = { v, g, H, x2: S * 4 + gap, W2 };
+      D.key('rest'); D.line(0, 0, S * 3, 0, { c: 'ink', lw: 3 }); D.line(0, H, S * 3, H, { c: 'ink', lw: 3 }); D.text('靜止的光鐘', S * 1.5, H + S * 0.7, { size: 0.85, ay: 0 }); D.text('$\\Delta t_0$', S * 1.5, H + S * 2.0, { size: 0.85, ay: 0, c: 'teal' }); D.key(null);
+      D.key('moving'); D.line(n.lc.x2, -S * 0.0, n.lc.x2 + W2, 0, { c: 'grey', lw: 1, dash: [3, 5] }); D.line(n.lc.x2, H, n.lc.x2 + W2, H, { c: 'grey', lw: 1, dash: [3, 5] }); D.text('以 v = ' + pk.fmt(v, 2) + 'c 移動的光鐘', n.lc.x2 + W2 / 2, H + S * 0.7, { size: 0.85, ay: 0 }); D.text('$\\Delta t=\\gamma\\Delta t_0$，$\\gamma$ = ' + pk.fmt(g, 3), n.lc.x2 + W2 / 2, H + S * 2.0, { size: 0.85, ay: 0, c: 'red' }); D.key(null); },
+    live(n, pen, t) { const C = n.lc, S = n.R.S, ctx = pen.ctx, per = 2.2, ph = (t % (per * C.g)) ; const bounce = u => { const k = u % 2; return k < 1 ? k : 2 - k; };
+      const y1 = C.H - bounce(t / per * 2) * C.H; ctx.fillStyle = pen.col('gold'); ctx.beginPath(); ctx.arc(S * 1.5, Math.max(S * 0.3, Math.min(C.H - S * 0.3, y1)), S * 0.25, 0, 6.283); ctx.fill();
+      const tm = t / C.g, dx = ((t * C.v * C.W2 / (per * 2 * 1.0)) % C.W2), y2 = C.H - bounce(tm / per * 2) * C.H, x = C.x2 + dx; void ph;
+      ctx.strokeStyle = pen.col('ink'); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - S * 1.5, 0); ctx.lineTo(x + S * 1.5, 0); ctx.moveTo(x - S * 1.5, C.H); ctx.lineTo(x + S * 1.5, C.H); ctx.stroke();
+      ctx.fillStyle = pen.col('red'); ctx.beginPath(); ctx.arc(x, Math.max(S * 0.3, Math.min(C.H - S * 0.3, y2)), S * 0.25, 0, 6.283); ctx.fill(); }
+  });
+
+  /* ---------- bohr：氫原子能階與光譜 ---------- */
+  const nm2rgb = l => { let r = 0, g = 0, b = 0; if (l < 440) { r = -(l - 440) / 60; b = 1; } else if (l < 490) { g = (l - 440) / 50; b = 1; } else if (l < 510) { g = 1; b = -(l - 510) / 20; } else if (l < 580) { r = (l - 510) / 70; g = 1; } else if (l < 645) { r = 1; g = -(l - 645) / 65; } else { r = 1; } const h = x => Math.round(255 * Math.max(0, Math.min(1, x))).toString(16).padStart(2, '0'); return '#' + h(r) + h(g) + h(b); };
+  K.pk.nm2rgb = nm2rgb;
+  D_('bohr', {
+    subject: 'modern', doc: '氫原子能階圖：E_n = −13.6/n² eV，標出躍遷箭頭與放出光子的波長（可見光用真實顏色），下面畫光譜線',
+    props: { levels: '畫到第幾能階（預設 6）', transitions: '躍遷 [[3,2],[4,2]]（從高到低＝放光；從低到高＝吸收）', spectrum: 'false＝不畫光譜' },
+    keys: "'n1'…'n6'、躍遷 '3-2'",
+    build(n, D, s) {
+      const S = D.S, N = Math.max(2, Math.min(7, num(s.levels, 6))), W = S * 12, H = S * 13, E = k => -13.6 / (k * k), Y = e => (e / 13.6) * H; /* 0 eV 在 y=0，−13.6 在 y=−H… 往下 */
+      const yOf = k => -Y(E(k)) * -1;
+      for (let k = 1; k <= N; k++) { const y = -Y(E(k)) ; void y; }
+      const lv = k => H / Math.pow(k, 1.1); /* 示意比例（不是線性能量）：n=1 在最下面，高能階才不會擠成一團 */
+      for (let k = 1; k <= N; k++) { const y = H - (H - lv(k)) ; D.key('n' + k); D.line(0, lv(k), W, lv(k), { c: 'ink', lw: k === 1 ? 2.6 : 1.6 }); if (k === 1 || lv(k - 1) - lv(k) > S * 0.95) D.text('n=' + k, -S * 0.4, lv(k), { size: 0.8, ax: 1 }); else if (k === N) { const j0 = [...Array(N).keys()].map(i => i + 1).find(j => j > 1 && lv(j - 1) - lv(j) <= S * 0.95); D.text('n=' + j0 + '…' + N, -S * 0.4, lv(N) - S * 0.15, { size: 0.72, ax: 1, ay: 1, c: 'grey' }); } if (k === 1 || lv(k - 1) - lv(k) > S * 1.05) D.text(pk.fmt(E(k), 2) + ' eV', W + S * 0.4, lv(k), { size: 0.75, ax: 0, c: 'grey' }); D.key(null); void y; }
+      D.line(0, 0, W, 0, { c: 'grey', lw: 1, dash: [4, 4] }); D.text('0 eV（游離）', W + S * 0.4, -S * 0.5, { size: 0.75, ax: 0, c: 'grey' });
+      const tr = arr(s.transitions).length ? arr(s.transitions) : [[3, 2], [4, 2], [5, 2], [2, 1]]; const lines = [];
+      D.stage(); tr.slice(0, 8).forEach((q, i) => { const a = Math.round(num(q[0], 3)), b = Math.round(num(q[1], 2)); if (a === b || a > N || b > N || a < 1 || b < 1) return; const dE = Math.abs(E(a) - E(b)), lam = 1240 / dE, vis = lam >= 380 && lam <= 750, col = vis ? nm2rgb(lam) : lam < 380 ? 'purple' : 'red', x = W * (0.12 + i * 0.11);
+        D.key(a + '-' + b); D.arrow(x, lv(a), x, lv(b), { c: col, lw: 2.6, head: 10 }); lines.push({ lam, col, a, b }); D.key(null); });
+      const tk = []; lines.forEach((l, i) => { const x = W * (0.12 + i * 0.11); void x; });
+      if (s.spectrum !== false && lines.length) { D.stage(); const sy = H + S * 1.4, sw = W, toX = l => (l - 380) / (750 - 380) * sw; D.rect(0, sy, sw, S * 1.4, 3, { c: 'grey', f: 'grey', fa: 0.1, lw: 1 }); D.text('可見光 380～750 nm（能階間距為示意）', sw / 2, sy + S * 3.0, { size: 0.75, c: 'grey', ay: 0 });
+        const taken = []; lines.forEach(l => { if (l.lam < 380 || l.lam > 750) return; const x = toX(l.lam); D.key(l.a + '-' + l.b); D.line(x, sy, x, sy + S * 1.4, { c: l.col, lw: 3.5 }); D.label(Math.round(l.lam) + '', x, sy + S * 1.4, { size: 0.72, c: l.col, r: S * 0.1, dirs: [[0, 1], [-0.6, 1], [0.6, 1]] }); D.key(null); });
+        const inv = lines.filter(l => l.lam < 380 || l.lam > 750); if (inv.length) D.text('看不見：' + inv.map(l => l.a + '→' + l.b + ' ' + Math.round(l.lam) + ' nm').join('、'), sw / 2, sy + S * 4.1, { size: 0.72, c: 'grey', ay: 0, maxW: S * 16 }); }
+      void tk; void yOf;
+    }
+  });
+
+  /* ---------- halflife ---------- */
+  D_('halflife', {
+    subject: 'modern', doc: '放射性衰變：左邊原子方格（衰變的變灰），右邊 N(t)=N₀(1/2)^{t/T} 曲線與目前時間點；{set:id, t:3} 把時間推到第 3 個半衰期',
+    props: { t: '目前經過幾個半衰期（預設 0；用 set 改，平滑過渡）', grid: '方格邊長（預設 10，共 100 顆）' },
+    keys: "'atoms'、'curve'",
+    state: n => ({ t: num(n.spec.t, 0) }),
+    build(n, D, s) { const S = D.S, g = Math.max(5, Math.min(14, num(s.grid, 10))), c = S * 0.85, W = S * 11, H = S * 7, ox = g * c + S * 3; n.hl = { g, c, ox, W, H };
+      D.key('curve'); D.arrow(ox, H, ox + W + S, H, { c: 'grey', lw: 1.5 }); D.arrow(ox, H, ox, -S, { c: 'grey', lw: 1.5 }); const pts = []; for (let i = 0; i <= 80; i++) { const t = i / 80 * 4; pts.push([ox + t / 4 * W, H - H * Math.pow(0.5, t)]); } D.poly(pts, false, { c: 'teal', lw: 2.4 });
+      for (let k = 1; k <= 4; k++) { D.line(ox + k / 4 * W, H, ox + k / 4 * W, H + S * 0.3, { c: 'grey', lw: 1 }); D.text(k + 'T', ox + k / 4 * W, H + S * 0.8, { size: 0.75, c: 'grey' }); D.line(ox + k / 4 * W, H - H * Math.pow(0.5, k), ox + k / 4 * W, H, { c: 'teal', lw: 1, dash: [3, 4], op: 0.6 }); }
+      D.text('$N$', ox - S * 0.5, -S * 0.6, { ax: 1, c: 'grey' }); D.text('$t$', ox + W + S * 1.4, H, { ax: 0, c: 'grey' }); D.text('$N=N_0(\\frac12)^{t/T}$', ox + W * 0.62, H * 0.25, { c: 'teal', size: 0.9 }); D.key(null);
+      D.line(0, 0, g * c, g * c, { c: null }); },
+    live(n, pen) { const Z = n.hl, ctx = pen.ctx, t = Math.max(0, n.st.t), N = Z.g * Z.g, alive = Math.round(N * Math.pow(0.5, t)); const ord = []; for (let i = 0; i < N; i++) ord.push([(i * 7919 % 1000) / 1000, i]); ord.sort((a, b) => a[0] - b[0]); const dead = new Set(ord.slice(0, N - alive).map(q => q[1]));
+      for (let i = 0; i < N; i++) { const x = (i % Z.g + 0.5) * Z.c, y = (Math.floor(i / Z.g) + 0.5) * Z.c; ctx.fillStyle = pen.col(dead.has(i) ? 'grey' : 'gold'); ctx.globalAlpha = dead.has(i) ? 0.35 : 1; ctx.beginPath(); ctx.arc(x, y, Z.c * 0.32, 0, 6.283); ctx.fill(); } ctx.globalAlpha = 1;
+      const x = Z.ox + Math.min(4, t) / 4 * Z.W, y = Z.H - Z.H * Math.pow(0.5, Math.min(4, t)); ctx.fillStyle = pen.col('red'); ctx.beginPath(); ctx.arc(x, y, n.R.S * 0.25, 0, 6.283); ctx.fill(); ctx.font = Math.round(n.R.S * 0.8) + 'px sans-serif'; ctx.fillStyle = pen.col('red'); ctx.textAlign = 'left'; ctx.fillText('剩 ' + alive + ' 顆', Z.ox + Z.W * 0.55, Z.H * 0.5); }
+  });
+
+  /* ---------- boxwave：一維無限位能井 ---------- */
+  D_('boxwave', {
+    subject: 'modern', doc: '一維無限位能井：能階 E_n ∝ n²，每一階上畫出波函數 ψ_n（或機率 |ψ|²）。會動：{run:id} 駐波隨時間振盪',
+    props: { levels: '畫幾個能階（預設 3）', prob: 'true＝畫 |ψ|²（機率密度）' },
+    keys: "'n1'、'n2'…",
+    build(n, D, s) { const S = D.S, N = Math.max(1, Math.min(5, num(s.levels, 3))), W = S * 10, H = S * 10, Emax = N * N; n.bw = { N, W, H, Emax, prob: !!s.prob };
+      D.line(0, -S, 0, H, { c: 'ink', lw: 3.5 }); D.line(W, -S, W, H, { c: 'ink', lw: 3.5 }); D.line(0, H, W, H, { c: 'ink', lw: 2 }); D.text('$0$', 0, H + S * 0.6, { size: 0.8, c: 'grey' }); D.text('$L$', W, H + S * 0.6, { size: 0.8, c: 'grey' });
+      for (let k = 1; k <= N; k++) { const y = H - (k * k) / Emax * H * 0.88; D.key('n' + k); D.line(0, y, W, y, { c: 'grey', lw: 1, dash: [4, 4] }); D.text('$n=' + k + '$　$E_' + k + '=' + (k * k) + 'E_1$', W + S * 0.5, y, { size: 0.8, ax: 0, c: pk.col(k - 1) }); D.key(null); } },
+    live(n, pen, t) { const B = n.bw, ctx = pen.ctx, S = n.R.S; for (let k = 1; k <= B.N; k++) { const y0 = B.H - (k * k) / B.Emax * B.H * 0.88, A = Math.min(S * 1.6, B.H * 0.88 / B.N * 0.42), ph = B.prob ? 1 : Math.cos(t * k * k * 0.8); ctx.strokeStyle = pen.col(pk.col(k - 1)); ctx.lineWidth = 2.2; ctx.beginPath(); for (let i = 0; i <= 80; i++) { const x = B.W * i / 80, ps = Math.sin(k * Math.PI * i / 80), v = B.prob ? ps * ps : ps * ph; i ? ctx.lineTo(x, y0 - v * A) : ctx.moveTo(x, y0 - v * A); } ctx.stroke(); } }
+  });
+})(Kinema);

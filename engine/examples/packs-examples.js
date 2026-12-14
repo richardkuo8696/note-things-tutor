@@ -1,0 +1,58 @@
+/* 學科元件包的範例（也是測試案例）：node engine/test/packs.js 會逐一渲染檢查 */
+window.KinemaPackExamples = [];
+window.KPX = (pack, id, spec) => window.KinemaPackExamples.push({ pack, id, spec });
+/* ---- 通用概念圖 ---- */
+KPX('concept', 'mindmap', { title: '光合作用', actors: [{ id: 'm', type: 'mindmap', center: '光合作用', branches: [{ text: '原料', items: ['二氧化碳', '水'] }, { text: '產物', items: ['葡萄糖', '氧氣'] }, { text: '場所', items: ['葉綠體'] }, { text: '條件', items: ['光', '葉綠素'] }, '光反應', '暗反應'] }], steps: [{ do: [{ show: 'm' }] }, { do: [{ set: 'm', hl: '產物' }] }] });
+KPX('concept', 'venn2', { title: '奇數與質數', actors: [{ id: 'v', type: 'venn', sets: ['奇數', '質數'], items: { A: ['1', '9', '15'], B: ['2'], AB: ['3', '5', '7'] }, universe: '1～15' }], steps: [{ do: [{ show: 'v' }] }, { do: [{ set: 'v', hl: 'AB' }] }] });
+KPX('concept', 'venn3', { title: '三個集合', actors: [{ id: 'v', type: 'venn', sets: ['會游泳', '會騎車', '會彈琴'], items: { A: ['小明'], B: ['小華'], C: ['小美'], AB: ['阿強'], BC: ['阿珍'], AC: ['阿德'], ABC: ['阿傑'] } }], steps: [{ do: [{ show: 'v' }] }] });
+KPX('concept', 'cycle', { title: '水循環', actors: [{ id: 'c', type: 'cycle', items: ['蒸發', '凝結', '降水', '地表逕流', '滲透'], center: '水循環' }], steps: [{ do: [{ show: 'c' }] }] });
+KPX('concept', 'timeline', { title: '近代中國', actors: [{ id: 't', type: 'timeline', events: [{ t: '1840', text: '鴉片戰爭' }, { t: '1894', text: '甲午戰爭' }, { t: '1898', text: '戊戌變法' }, { t: '1911', text: '辛亥革命' }, { t: '1919', text: '五四運動' }, { t: '1937', text: '抗日戰爭爆發' }], eras: [{ from: '1840', to: '1911', text: '清末' }, { from: '1911', to: '1937', text: '民國初年' }], scale: true }], steps: [{ do: [{ show: 't' }] }] });
+KPX('concept', 'pyramid', { title: '馬斯洛需求層次', actors: [{ id: 'p', type: 'pyramid', levels: ['自我實現', '尊重', '愛與歸屬', '安全', '生理'], notes: ['發揮潛能', '被肯定', '友情、愛情', '穩定、保障', '食物、睡眠'] }], steps: [{ do: [{ show: 'p' }] }] });
+KPX('concept', 'process', { title: '科學方法', actors: [{ id: 'p', type: 'process', items: ['觀察', '提出問題', '假設', '設計實驗', '分析數據', '結論', '發表'], numbered: true }], steps: [{ do: [{ show: 'p' }] }] });
+KPX('concept', 'hierarchy', { title: '生物分類', actors: [{ id: 'h', type: 'hierarchy', root: { text: '生物', children: [{ text: '動物', children: ['脊椎動物', '無脊椎動物'] }, { text: '植物', children: ['種子植物', '蕨類', '苔蘚'] }, { text: '真菌', children: ['菇類', '黴菌'] }] } }], steps: [{ do: [{ show: 'h' }] }] });
+KPX('concept', 'relation', { title: '紅樓夢人物', actors: [{ id: 'r', type: 'relation', nodes: ['賈寶玉', '林黛玉', '薛寶釵', '賈母', '王熙鳳', '襲人'], center: '賈寶玉', links: [{ from: '賈寶玉', to: '林黛玉', text: '知己', both: true }, { from: '賈寶玉', to: '薛寶釵', text: '婚配' }, { from: '賈母', to: '賈寶玉', text: '祖母' }, { from: '王熙鳳', to: '賈寶玉', text: '表嫂' }, { from: '襲人', to: '賈寶玉', text: '丫鬟' }] }], steps: [{ do: [{ show: 'r' }] }] });
+KPX('concept', 'quadrant', { title: '時間管理', actors: [{ id: 'q', type: 'quadrant', cells: [{ title: '重要且緊急', items: ['明天考試'] }, { title: '重要不緊急', items: ['運動', '讀書計畫'] }, { title: '緊急不重要', items: ['大部分訊息'] }, { title: '不緊急不重要', items: ['滑手機'] }], x: '緊急程度 →', y: '重要' }], steps: [{ do: [{ show: 'q' }] }] });
+KPX('concept', 'cards', { title: '三種岩石', actors: [{ id: 'c', type: 'cards', items: [{ title: '火成岩', text: '岩漿冷卻凝固' }, { title: '沉積岩', text: '沉積物壓密膠結，常有化石' }, { title: '變質岩', text: '高溫高壓下改變' }] }], steps: [{ do: [{ show: 'c' }] }] });
+/* ---- 電路、電子 ---- */
+KPX('circuits', 'series-parallel', { title: '串並聯電路', actors: [{ id: 'c', type: 'schematic', loop: ['V=12V', 'R1=2Ω', { par: ['R2=6Ω', 'R3=3Ω'] }, 'SW'], solve: true }], steps: [{ do: [{ show: 'c' }] }, { do: [{ run: 'c', dur: 3 }] }] });
+KPX('circuits', 'meters', { title: '安培計與伏特計', actors: [{ id: 'c', type: 'schematic', loop: ['V=9V', 'AM', { par: ['LAMP=30Ω', 'VM'] }, 'R=15Ω'], solve: true }], steps: [{ do: [{ show: 'c' }] }] });
+KPX('circuits', 'rlc', { title: 'RLC 串聯', actors: [{ id: 'c', type: 'schematic', loop: ['AC=110V', 'R=10Ω', 'L=20mH', 'C=100μF'] }, { id: 'f', type: 'formula', tex: 'Z=\\sqrt{R^2+(X_L-X_C)^2}' }], steps: [{ do: [{ show: 'c' }] }, { do: [{ show: 'f' }] }] });
+KPX('circuits', 'open-switch', { title: '開關打開', actors: [{ id: 'c', type: 'schematic', loop: ['V=6V', 'SW', 'LED', 'R=330Ω'], open: true, solve: true }], steps: [{ do: [{ show: 'c' }] }] });
+KPX('electronics', 'opamp-inv', { title: '反相放大器', actors: [{ id: 'o', type: 'opamp', mode: 'inverting', rin: '10k', rf: '100k', vin: 0.2 }], steps: [{ do: [{ show: 'o' }] }, { do: [{ set: 'o', hl: 'fb' }] }] });
+KPX('electronics', 'opamp-non', { title: '非反相放大器', actors: [{ id: 'o', type: 'opamp', mode: 'noninverting', rin: '1k', rf: '9k' }], steps: [{ do: [{ show: 'o' }] }] });
+KPX('electronics', 'opamp-sum', { title: '加法器', actors: [{ id: 'o', type: 'opamp', mode: 'summing' }], steps: [{ do: [{ show: 'o' }] }] });
+KPX('electronics', 'opamp-int', { title: '積分器', actors: [{ id: 'o', type: 'opamp', mode: 'integrator' }], steps: [{ do: [{ show: 'o' }] }] });
+KPX('electronics', 'opamp-fol', { title: '電壓隨耦器', actors: [{ id: 'o', type: 'opamp', mode: 'follower' }], steps: [{ do: [{ show: 'o' }] }] });
+KPX('electronics', 'pn-forward', { title: '順向偏壓', actors: [{ id: 'p', type: 'pnjunction', bias: 'forward' }], steps: [{ do: [{ show: 'p' }] }, { do: [{ run: 'p', dur: 3 }] }] });
+KPX('electronics', 'pn-reverse', { title: '逆向偏壓', actors: [{ id: 'p', type: 'pnjunction', bias: 'reverse' }], steps: [{ do: [{ show: 'p' }] }] });
+KPX('electronics', 'rectifier', { title: '全波整流加濾波', actors: [{ id: 'r', type: 'rectifier', mode: 'full', filter: true }], steps: [{ do: [{ show: 'r' }] }, { do: [{ run: 'r', dur: 3 }] }] });
+KPX('electronics', 'bands', { title: '能帶比較', actors: [{ id: 'b', type: 'bands', gap: '1.1 eV' }], steps: [{ do: [{ show: 'b' }] }, { do: [{ run: 'b', dur: 3 }] }] });
+/* ---- 電磁、光學、熱學、近代 ---- */
+KPX('em', 'dipole', { title: '電偶極的電場', actors: [{ id: 'e', type: 'efield', charges: [{ q: 1, at: [-1.5, 0] }, { q: -1, at: [1.5, 0] }] }], steps: [{ do: [{ show: 'e' }] }] });
+KPX('em', 'like', { title: '兩個正電荷', actors: [{ id: 'e', type: 'efield', charges: [{ q: 1, at: [-1.3, 0], label: '$q_1$' }, { q: 2, at: [1.3, 0], label: '$q_2$' }] }], steps: [{ do: [{ show: 'e' }] }] });
+KPX('em', 'bar', { title: '條形磁鐵', actors: [{ id: 'b', type: 'bfield', kind: 'bar' }], steps: [{ do: [{ show: 'b' }] }] });
+KPX('em', 'wire', { title: '長直導線', actors: [{ id: 'b', type: 'bfield', kind: 'wire', current: 'out' }, { id: 't', type: 'text', text: '右手定則：拇指沿電流，四指彎曲方向就是磁場' }], steps: [{ do: [{ show: 'b' }] }] });
+KPX('em', 'solenoid', { title: '螺線管', actors: [{ id: 'b', type: 'bfield', kind: 'solenoid' }], steps: [{ do: [{ show: 'b' }] }] });
+KPX('em', 'horseshoe', { title: '馬蹄形磁鐵', actors: [{ id: 'b', type: 'bfield', kind: 'horseshoe' }], steps: [{ do: [{ show: 'b' }] }] });
+KPX('em', 'induction', { title: '電磁感應', actors: [{ id: 'i', type: 'induction' }], steps: [{ do: [{ show: 'i' }] }, { do: [{ run: 'i', dur: 2 }] }] });
+KPX('em', 'emwave', { title: '電磁波', actors: [{ id: 'w', type: 'emwave' }], steps: [{ do: [{ show: 'w' }] }, { do: [{ run: 'w', dur: 2 }] }] });
+KPX('em', 'platecap', { title: '平行板電容器', actors: [{ id: 'c', type: 'platecap', dielectric: true, v: '12 V' }], steps: [{ do: [{ show: 'c' }] }] });
+KPX('em', 'cross3', { title: '勞倫茲力', actors: [{ id: 'x', type: 'cross3', a: [2, 0, 0], b: [0, 2, 0], labels: ['\\vec v', '\\vec B', '\\vec F'] }], steps: [{ do: [{ show: 'x' }] }] });
+KPX('optics', 'convex-real', { title: '凸透鏡成實像', actors: [{ id: 'l', type: 'lens', kind: 'convex', f: 2, u: 3 }], steps: [{ do: [{ show: 'l' }] }] });
+KPX('optics', 'convex-virtual', { title: '凸透鏡成虛像（放大鏡）', actors: [{ id: 'l', type: 'lens', kind: 'convex', f: 3, u: 1.5 }], steps: [{ do: [{ show: 'l' }] }] });
+KPX('optics', 'concave-lens', { title: '凹透鏡', actors: [{ id: 'l', type: 'lens', kind: 'concave', f: 2, u: 3 }], steps: [{ do: [{ show: 'l' }] }] });
+KPX('optics', 'concave-mirror', { title: '凹面鏡', actors: [{ id: 'l', type: 'lens', kind: 'concave-mirror', f: 2, u: 5 }], steps: [{ do: [{ show: 'l' }] }] });
+KPX('optics', 'convex-mirror', { title: '凸面鏡', actors: [{ id: 'l', type: 'lens', kind: 'convex-mirror', f: 2, u: 3 }], steps: [{ do: [{ show: 'l' }] }] });
+KPX('optics', 'refraction', { title: '光從空氣進入玻璃', actors: [{ id: 'r', type: 'refraction', n1: 1, n2: 1.5, angle: 45, names: ['空氣', '玻璃'] }], steps: [{ do: [{ show: 'r' }] }] });
+KPX('optics', 'tir', { title: '全反射', actors: [{ id: 'r', type: 'refraction', n1: 1.5, n2: 1, angle: 50, names: ['玻璃', '空氣'] }], steps: [{ do: [{ show: 'r' }] }] });
+KPX('optics', 'doubleslit', { title: '雙狹縫干涉', actors: [{ id: 'd', type: 'doubleslit' }], steps: [{ do: [{ show: 'd' }] }, { do: [{ run: 'd', dur: 2 }] }] });
+KPX('thermo', 'carnot', { title: '卡諾循環', actors: [{ id: 'p', type: 'pvcycle', process: 'carnot' }], steps: [{ do: [{ show: 'p' }] }, { do: [{ run: 'p', dur: 2 }] }] });
+KPX('thermo', 'otto', { title: '奧圖循環', actors: [{ id: 'p', type: 'pvcycle', process: 'otto' }], steps: [{ do: [{ show: 'p' }] }] });
+KPX('thermo', 'diesel', { title: '狄塞爾循環', actors: [{ id: 'p', type: 'pvcycle', process: 'diesel' }], steps: [{ do: [{ show: 'p' }] }] });
+KPX('thermo', 'adiabatic', { title: '絕熱與等溫', actors: [{ id: 'p', type: 'pvcycle', process: 'adiabatic' }], steps: [{ do: [{ show: 'p' }] }] });
+KPX('thermo', 'gasbox', { title: '溫度與分子運動', actors: [{ id: 'g', type: 'gasbox', piston: true }], steps: [{ do: [{ show: 'g' }] }, { do: [{ run: 'g', dur: 2 }, { set: 'g', T: 1.5, dur: 2 }] }] });
+KPX('modern', 'spacetime', { title: '時空圖', actors: [{ id: 's', type: 'spacetime', lines: [{ v: 0, label: '地球' }, { v: 0.6, label: '太空船' }], frame: 0.6, events: [{ x: 1, ct: 2, label: 'A' }] }], steps: [{ do: [{ show: 's' }] }] });
+KPX('modern', 'lightclock', { title: '光鐘：時間膨脹', actors: [{ id: 'c', type: 'lightclock', v: 0.8 }], steps: [{ do: [{ show: 'c' }] }, { do: [{ run: 'c', dur: 3 }] }] });
+KPX('modern', 'bohr', { title: '氫原子光譜', actors: [{ id: 'b', type: 'bohr', transitions: [[3, 2], [4, 2], [5, 2], [6, 2], [2, 1]] }], steps: [{ do: [{ show: 'b' }] }] });
+KPX('modern', 'halflife', { title: '半衰期', actors: [{ id: 'h', type: 'halflife' }], steps: [{ do: [{ show: 'h' }] }, { do: [{ set: 'h', t: 2, dur: 3 }] }] });
+KPX('modern', 'boxwave', { title: '無限位能井', actors: [{ id: 'b', type: 'boxwave', levels: 3 }], steps: [{ do: [{ show: 'b' }] }, { do: [{ run: 'b', dur: 2 }] }] });
