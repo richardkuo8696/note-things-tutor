@@ -61,6 +61,14 @@ def main():
     # 手機：動畫用較小的邏輯尺寸排版再放大，字和圖在手機上才不會太小
     s = sub1(s, "p=Kinema.play(d,spec,{theme:'auto',width:w,height:h,autoplay:false,pauseOffscreen:false,print:false});",
              "const __z=(window.__v15zoom&&window.__v15zoom())||1;if(__z!==1){d.style.width=Math.round(w/__z)+'px';d.style.height=Math.round(h/__z)+'px';d.style.transform='scale('+__z+')';d.style.transformOrigin='0 0';}p=Kinema.play(d,spec,{theme:'auto',width:Math.round(w/__z),height:Math.round(h/__z),autoplay:false,pauseOffscreen:false,print:false});", '手機動畫放大')
+    # 總整理（12/15 他在手機上說：不要這麼多文字；按鈕只要存成 PDF，其他不用）：手機只留「存成 PDF」（關閉用右上 ×）；整理內容變短
+    s = sub1(s, "btn(F,'下載 .md',()=>dl(fname(n),n.md),true);btn(F,'下載講義',()=>CVX.html(n));",
+             "if(window.__v15&&window.__v15.mob){btn(F,'存成 PDF',()=>CVX.pdf(n),true);return;}btn(F,'下載 .md',()=>dl(fname(n),n.md),true);btn(F,'下載講義',()=>CVX.html(n));", '手機總整理按鈕')
+    s = sub1(s, "- 用 Markdown，固定這幾個段落：# 標題（科目＋主題）、## 重點、## 公式、## 易錯、## 下一步要練的。每段 2～6 條，條列、每條一句話。",
+             "- 用 Markdown，固定這幾個段落：# 標題（科目＋主題，10 字內）、## 重點、## 公式、## 易錯。每段 2～4 條，條列、每條一句短句（20 字內），沒有的段落就省略。", '總整理精簡')
+    # 存成 PDF：App 裡的 WebView 不支援 print()，改交給外殼（NativePocket.printHtml → Android 列印「另存為 PDF」）
+    s = sub1(s, "f.onload=()=>{setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print();}catch(e){html(n);}},200);",
+             "const __np=[window.NativeNotes,window.NativePocket].find(x=>x&&x.printHtml);if(__np&&__np.printHtml){f.remove();try{__np.printHtml(h,((n.subject||'筆記')+'重點整理').replace(/[\\/:*?\"<>|\\s]+/g,'_'));}catch(e){html(n);}return;}f.onload=()=>{setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print();}catch(e){html(n);}},200);", '存 PDF 走外殼')
     official = s
     s = sub1(s, '<title>Note Things</title>', '<title>Note Things・測試版 1.5</title>', 'title')
     # 測試版才開的新功能（engine.js 看 window.__v15beta）：Richard 測過再拿掉這個條件搬到正式版
