@@ -3239,11 +3239,11 @@ ${ans}`;
   const bbKids = (el) => [...el.children].filter((k) => k.getBoundingClientRect().width > 0);
   function bbStop(el) { (el._bbA || []).forEach((x) => { try { x.cancel(); } catch (e) {} }); el._bbA = []; }
   function bbSet(open, anim2) { const el = bbEl(); if (!el) return; const st = el.dataset.nqc;
-    const isOpen = st === "0" || st === "3"; if (st && isOpen === open) { if (open) { clearTimeout(bbT); bbT = setTimeout(() => bbSet(false), 6000); } return; }
+    const isOpen = st === "0" || st === "3"; if (st && isOpen === open) { if (open) { clearTimeout(bbT); bbT = 0; } return; }
     clearTimeout(bbT); const T = bbT0(); el.style.setProperty("--nqT", T + "px");
     const a = el.getBoundingClientRect(); const anim = anim2 !== false && !RM && a.width > 0;
     bbStop(el);
-    if (!anim) { el.dataset.nqc = open ? "0" : "1"; if (open) bbT = setTimeout(() => bbSet(false), 6000); setTimeout(layout, 60); return; }
+    if (!anim) { el.dataset.nqc = open ? "0" : "1"; if (open) bbT = 0; setTimeout(layout, 60); return; }
     const D = SP.d * 1000, rad = getComputedStyle(el).borderRadius;
     if (!open) {
       const kids = bbKids(el); el.dataset.nqc = "2";
@@ -3255,13 +3255,13 @@ ${ans}`;
       const A = [el.animate([{ width: a.width + "px", height: a.height + "px", borderRadius: rad }, { width: b2.width + "px", height: b2.height + "px", borderRadius: getComputedStyle(el).borderRadius }], { duration: D, easing: SP.e })];
       kids.forEach((k, i) => A.push(k.animate([{ opacity: 0, transform: "translateX(-18px) scale(.7)" }, { opacity: 1, transform: "none" }], { duration: D * 0.9, delay: 70 + i * 34, easing: SP.e, fill: "backwards" })));
       el._bbA = A; A[0].onfinish = () => { if (el.dataset.nqc !== "3") return; el.dataset.nqc = "0"; layout(); };
-      bbT = setTimeout(() => bbSet(false), 6000);
+      bbT = 0;
     }
   }
-  setInterval(() => { const el = bbEl(); if (el && !el.dataset.nqc) bbSet(false, false); const c2 = el?.querySelector('[class*="_count_a0upv"]'); if (el && c2) el.dataset.pg = c2.textContent.replace(/\s+/g, ""); }, 500);
+  setInterval(() => { const el = bbEl(); if (el && !el.dataset.nqc) bbSet(true, false); const c2 = el?.querySelector('[class*="_count_a0upv"]'); if (el && c2) el.dataset.pg = c2.textContent.replace(/\s+/g, ""); }, 500);
   document.addEventListener("click", (e) => { const el = bbEl(); if (!el) return; if (el.contains(e.target)) { const st = el.dataset.nqc; if (st === "1" || st === "2") { e.stopPropagation(); e.preventDefault(); bbSet(true); }
-      else if (!e.target.closest("button,input,select,textarea,a,[role=button]")) { e.stopPropagation(); e.preventDefault(); bbSet(false); } else { clearTimeout(bbT); bbT = setTimeout(() => bbSet(false), 6000); } } }, true);
-  document.addEventListener("pointerdown", (e) => { const el = bbEl(); if (el && (el.dataset.nqc === "0" || el.dataset.nqc === "3") && !el.contains(e.target)) bbSet(false); }, true);
+      else if (!e.target.closest("button,input,select,textarea,a,[role=button]")) { } else { clearTimeout(bbT); bbT = 0; } } }, true);
+  document.addEventListener("pointerdown", (e) => { const el = bbEl();  }, true);
 
   /* ── 問 Claude 對話框：上方小把手或對話標題列可拖到任何位置，彈簧跟手、放開帶慣性；雙擊把手回到原位 ── */
   let dockEl = null; const dockOff = (() => { try { return JSON.parse(store.get("nq:dock") || "null") || [0, 0]; } catch (e) { return [0, 0]; } })();
@@ -6075,7 +6075,7 @@ html.nt-files-out #ntFiles{display:flex;pointer-events:none;animation:nfOut .22s
 /* v5 新版介面：筆記／出題這一邊的外框（只改樣式，不動功能） */
 :root{--v5bg:#161618;--v5on:#2a2216;--v5s1:#202023;--v5s2:#2a2a2e;--v5hair:rgba(255,255,255,.07);--v5ink:#efede8;--v5mut:#8e8c87;--v5dim:#5d5c59;--v5g1:#dcc08a;--v5g2:#b48f55;
   --v5sh:0 1px 0 rgba(255,255,255,.05) inset,0 10px 30px rgba(0,0,0,.38),0 2px 6px rgba(0,0,0,.25);--v5top:calc(env(safe-area-inset-top,0px) + 24px)}
-nav.glass, #nqCard, #ntFiles, .glass{font-family:"Noto Sans TC",system-ui,sans-serif}
+nav.glass, #nqCard, #ntFiles, .glass{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
 /* 頂端工具列：霧面深灰膠囊，靠右；「筆記庫」由外框左上角的資料夾鍵代替 */
 main > nav.glass{background:var(--v5s1)!important;border:1px solid var(--v5hair)!important;border-radius:16px!important;box-shadow:var(--v5sh)!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;top:var(--v5top)!important}
@@ -6089,8 +6089,24 @@ main > nav.glass svg{stroke:currentColor}
 #nqAI{background:radial-gradient(120% 120% at 30% 20%,var(--v5g1),var(--v5g2))!important;color:var(--v5on)!important;border-color:transparent!important;
   box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 -2px 6px rgba(0,0,0,.18) inset,0 10px 26px rgba(0,0,0,.28)!important}
 #nqAI svg{color:var(--v5on)!important;stroke:var(--v5on)!important}
-/* 他 12/14 選的精簡：左下頁碼、右上頁首、工具列收合鍵拿掉（頁碼看右側捲動條）；外觀風格改到外框的設定頁 */
-main > div.glass.solid{display:none!important}
+/* 他 12/14 選的精簡：右上頁首、工具列收合鍵拿掉；外觀風格改到外框的設定頁。
+   左下頁碼列（筆記本、符合寬度、頁碼、加頁、刪頁、總覽、匯出）12/14 23:00 他要回來，換成 v5 樣式 */
+main > div.glass.solid{background:var(--v5s1)!important;border:1px solid var(--v5hair)!important;border-radius:16px!important;box-shadow:var(--v5sh)!important;color:var(--v5ink)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;left:max(var(--safe-l,0px),12px)!important;bottom:max(var(--safe-b,0px),12px)!important}
+main > div.glass.solid .ib{border-radius:12px!important;color:var(--v5mut)!important}
+main > div.glass.solid .ib:hover{color:var(--v5ink)!important}
+/* 拖右邊捲動條時的頁碼泡泡：原本白字配淺底（效能模式把底色改淺）看不到字 */
+#nqTip{background:var(--v5s1)!important;color:var(--v5ink)!important;border:1px solid var(--v5hair)!important;box-shadow:var(--v5sh)!important;font-size:14px!important;padding:8px 13px!important}
+/* 筆刷列：跟左上膠囊同一條水平線；放得下就接在膠囊右邊融合成一整條，放不下就在下一排置中 */
+html.v5top main > nav.glass{top:var(--v5ft)!important;transition:left .45s cubic-bezier(.2,.8,.2,1),top .45s cubic-bezier(.2,.8,.2,1),border-radius .45s cubic-bezier(.2,.8,.2,1)!important}
+html.v5fuse main > nav.glass{left:var(--v5fx)!important;right:auto!important;transform:none!important;margin:0!important;min-height:var(--v5fh);
+  border-top-left-radius:0!important;border-bottom-left-radius:0!important;border-left-color:transparent!important;clip-path:inset(-40px -40px -40px 0)}
+html.v5below main > nav.glass{left:50%!important;right:auto!important;transform:translateX(-50%)!important;margin:0!important}
+html.v5fuse main > nav.glass.v5in{animation:v5in .45s cubic-bezier(.2,.8,.2,1) both}
+html.v5below main > nav.glass.v5in{animation:v5inb .45s cubic-bezier(.2,.8,.2,1) both}
+@keyframes v5in{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes v5inb{from{opacity:0;transform:translateX(-50%) translateY(-8px)}to{opacity:1;transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){html.v5top main > nav.glass{transition:none!important;animation:none!important}}
 main > nav.glass button[aria-label="收起工具列"]{display:none!important}
 .nqLookBtn{display:none!important}
 /* 題目卡 */
@@ -6106,7 +6122,7 @@ main > nav.glass button[aria-label="收起工具列"]{display:none!important}
 #v5Pop{position:fixed;z-index:99;min-width:220px;background:var(--v5s1);border:1px solid var(--v5hair);border-radius:16px;padding:6px;box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 20px 50px rgba(0,0,0,.5);
   opacity:0;transform:translateY(-6px) scale(.97);transform-origin:top right;pointer-events:none;transition:opacity .22s cubic-bezier(.2,.8,.2,1),transform .22s cubic-bezier(.2,.8,.2,1)}
 #v5Pop.open{opacity:1;transform:none;pointer-events:auto}
-#v5Pop button{display:flex;width:100%;align-items:center;gap:12px;padding:10px 12px;border:0;border-radius:10px;background:none;color:var(--v5ink);font:14px/1.4 "Noto Sans TC",system-ui,sans-serif;letter-spacing:.05em;cursor:pointer}
+#v5Pop button{display:flex;width:100%;align-items:center;gap:12px;padding:10px 12px;border:0;border-radius:10px;background:none;color:var(--v5ink);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;letter-spacing:.05em;cursor:pointer}
 #v5Pop button:hover{background:var(--v5s2)}#v5Pop svg{color:var(--v5mut)}
 @media (max-width:999px){#ntFiles header{padding-left:24px!important;padding-top:calc(var(--v5top) + 56px)!important}}
 #ntFiles #nfAI span,#ntFiles #nfSplit span{display:none}
@@ -6161,6 +6177,16 @@ window.__v5Pal = function (P) {
   for (var k in V) f.style.setProperty(k, V[k]);
 };
 (function () { var t = setInterval(function () { if (!document.getElementById('ntFiles')) return; clearInterval(t); try { var P = parent.__v5PalNow && parent.__v5PalNow(); if (P) window.__v5Pal(P); } catch (e) {} }, 400); })();
+
+/* 外框傳來：左上「檔案｜學習｜筆記｜出題」膠囊在哪裡。放得下就把筆刷列接在膠囊右邊、整條置中（融合成一條）；
+   放不下（直拿、並排）就把筆刷列放在膠囊下面一排、置中。外框只量一次寬度，動畫只動 transform／left。 */
+window.__v5Fuse = function (g) {
+  var h = document.documentElement, r = h.style;
+  r.setProperty('--v5ft', g.top + 'px'); r.setProperty('--v5fx', g.x + 'px'); r.setProperty('--v5fh', g.h + 'px');
+  h.classList.add('v5top'); h.classList.toggle('v5fuse', !!g.fuse); h.classList.toggle('v5below', !g.fuse);
+  if (g.enter) { var n = document.querySelector('main > nav.glass'); if (n) { n.classList.remove('v5in'); void n.offsetWidth; n.classList.add('v5in'); } }
+};
+window.__v5BarSize = function () { var n = document.querySelector('main > nav.glass'); if (!n) return null; var b = n.getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height) }; };
 
 </script>
 </body>

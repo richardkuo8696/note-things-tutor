@@ -14,8 +14,18 @@ const conv=t=>{try{return S2T.conv(String(t||''));}catch(e){return String(t||'')
 const log=(a,b)=>{try{Ev.add(a,b);}catch(e){}};
 /* 手機版面（第 6 段）要用的尺寸：V15.mob＝手機排版；V15.ins＝系統列／瀏海寬度（App 外殼給，網頁用 safe-area） */
 V15.mob=false;V15.ins={t:0,r:0,b:0,l:0};
-V15.bs=()=>{if(!V15.mob)return null;const i=V15.ins,land=innerWidth>innerHeight*1.1;
-  return {W:Math.max(240,Math.round(innerWidth-i.l-i.r-(land?100:0)-12)),H:Math.max(200,Math.round(innerHeight-i.t-i.b-(land?12:110)-10)),land};};
+/* 手機畫板上緣讓出左上「安靜模式」那一排（他回報標題被蓋住）；外框（v5）把安靜鍵藏起來時不用讓 */
+V15.topRes=()=>{try{const q=document.getElementById('qTog');return q&&getComputedStyle(q).display!=='none'?48:0;}catch(e){return 0;}};
+V15.bs=()=>{if(!V15.mob)return null;const i=V15.ins,land=innerWidth>innerHeight*1.1,tr=V15.topRes();
+  return {W:Math.max(240,Math.round(innerWidth-i.l-i.r-(land?100:0)-12)),H:Math.max(200,Math.round(innerHeight-i.t-i.b-(land?12:110)-10-tr)),land,tr};};
+/* 手機：對話紀錄是從下面蓋上來的，不要像電腦版那樣把畫板往旁邊縮（原本整張圖縮成左上角一小塊） */
+setTimeout(()=>{try{const cv=Board&&Board.cv;if(cv&&cv.setInset&&!cv.__v15in){cv.__v15in=1;const si=cv.setInset.bind(cv);cv.setInset=v=>si(V15.mob?0:v);}}catch(e){}},0);
+/* 手機畫質：動畫用較小的邏輯尺寸畫再用 CSS 放大（zoom），原本畫布解析度沒跟著放大，加上手機起始畫質把解析度上限壓在 1.5 倍，
+   實際只有螢幕像素的四成左右 → 字和線都糊。改成畫布解析度乘上 zoom，手機上限提到 2（降級時 1.5），放大後仍接近原生解析度 */
+(()=>{try{const K=window.Kinema;if(!K||K.__v15hd)return;K.__v15hd=1;const p0=K.play;
+  K.play=function(el,spec,o){if(V15.mob){o=Object.assign({},o||{});const z=V15.zoom();if(z>1&&!o.print)o.scale=(o.scale||1)*z;
+    try{if(K.tiers){if(K.tiers.mid.dpr<2)K.tiers.mid.dpr=2;if(K.tiers.low.dpr<1.5)K.tiers.low.dpr=1.5;}}catch(e){}}
+    return p0.call(this,el,spec,o);};}catch(e){console.warn('[v15] hd',e);}})();
 window.__v15bs=V15.bs;
 window.__v15box=(W,H)=>V15.mob?{w:Math.round(W-2),h:Math.round(H-2)}:null;
 V15.zoom=()=>{if(!V15.mob)return 1;const b=V15.bs();return b&&b.land?1.15:1.3;};window.__v15zoom=V15.zoom;
@@ -168,7 +178,7 @@ async function draw15(job){const id=++V15.n;noSync();V15.busy++;try{GT.status('�
 V15.draw=draw15;
 /* 深度模式（測試版）：老師判斷學生要的是具體又大量的內容 → 先照常快速畫，同時跳出小卡問要不要多等一下換精細版。
    按「精細版」：Sonnet（中等思考）重寫一張，程式檢查＋把最後一格截圖給它自己看一遍再修一次，畫好放在新的一塊。不理它 15 秒自己收起來。 */
-const fcss=document.createElement('style');fcss.textContent='#v15fine{position:fixed;left:50%;bottom:118px;transform:translate(-50%,12px);z-index:45;display:flex;align-items:center;gap:12px;max-width:min(560px,calc(100% - 24px));padding:12px 12px 12px 18px;border-radius:20px;background:var(--pane,#f4f2ee);color:var(--ink,#222);border:1px solid var(--line,rgba(0,0,0,.08));box-shadow:0 18px 50px rgba(0,0,0,.22);font:14px/1.5 var(--ui,"Noto Sans TC",sans-serif);opacity:0;transition:opacity .3s,transform .4s cubic-bezier(.2,.9,.25,1)}#v15fine.on{opacity:1;transform:translate(-50%,0)}#v15fine p{margin:0;flex:1}#v15fine small{display:block;color:var(--mut,#777);font-size:12px}#v15fine button{flex:none;height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line,rgba(0,0,0,.1));background:transparent;color:var(--ink);font:inherit;cursor:pointer}#v15fine button.go{background:var(--accent,#9c7a3c);color:var(--on-accent,#fff);border-color:transparent}body.v15m #v15fine{bottom:calc(var(--v15sb) + 92px)}body.v15m.v15land #v15fine{bottom:calc(var(--v15sb) + 14px);left:calc(50% - 50px)}#board .cvnowcap{display:none}';document.head.appendChild(fcss);
+const fcss=document.createElement('style');fcss.textContent='#v15fine{position:fixed;left:50%;bottom:118px;transform:translate(-50%,12px);z-index:45;display:flex;align-items:center;gap:12px;max-width:min(560px,calc(100% - 24px));padding:12px 12px 12px 18px;border-radius:20px;background:var(--pane,#f4f2ee);color:var(--ink,#222);border:1px solid var(--line,rgba(0,0,0,.08));box-shadow:0 18px 50px rgba(0,0,0,.22);font:14px/1.5 var(--ui,"Noto Sans TC",sans-serif);opacity:0;transition:opacity .3s,transform .4s cubic-bezier(.2,.9,.25,1)}#v15fine.on{opacity:1;transform:translate(-50%,0)}#v15fine p{margin:0;flex:1}#v15fine small{display:block;color:var(--mut,#777);font-size:12px}#v15fine button{flex:none;height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line,rgba(0,0,0,.1));background:transparent;color:var(--ink);font:inherit;cursor:pointer}#v15fine button.go{background:var(--accent,#9c7a3c);color:var(--on-accent,#fff);border-color:transparent}body.v15m #v15fine{bottom:calc(var(--v15sb) + 92px)}body.v15m.v15land #v15fine{bottom:calc(var(--v15sb) + 14px);left:calc(50% - 50px)} body.v15m #v15fine{left:calc(var(--v15sl) + 12px)!important;right:calc(var(--v15sr) + 12px)!important;max-width:none!important;transform:translateY(12px)!important;flex-wrap:wrap;justify-content:flex-end;gap:10px 10px;padding:14px 14px 12px 18px!important} body.v15m #v15fine.on{transform:none!important} body.v15m.v15land #v15fine{right:calc(var(--v15sr) + 96px)!important;bottom:calc(var(--v15sb) + 12px)!important} body.v15m #v15fine p{flex:1 1 100%}#board .cvnowcap{display:none}';document.head.appendChild(fcss);
 let fineCard=null;
 function offerFine(job){if(!ckey())return;try{fineCard&&fineCard.remove();}catch(e){}const c=document.createElement('div');c.id='v15fine';c.setAttribute('role','dialog');
   c.innerHTML='<p>這張內容比較多，要多等約 30 秒換一張更精細、檢查過的版本嗎？<small>先給你快速版，精細版好了會接在下面</small></p><button type="button" class="no">不用</button><button type="button" class="go">精細版</button>';
@@ -286,8 +296,16 @@ if(V15.beta&&!LSG('v15_gate_old'))try{const f0=Gate.feed.bind(Gate);const G={spk
       效能：三層光暈的陰影都是固定的（只畫一次），之後只改 opacity，交給 GPU 合成，不會每一格重畫整個螢幕。 */
 (()=>{const st=document.createElement('style');st.textContent=
 '#glow{display:none!important}'+
-'body[data-theme=ntd] #stage,body[data-theme=ntd] #v15ov{--c-blue:#58C4DD;--c-yellow:#F7D96F;--c-green:#83C167;--c-red:#FC6255;--c-teal:#5CD0B3;--c-gold:#F0AC5F;--c-purple:#B08BD0;--c-grey:#9aa3b5}'+
-'body[data-theme=ntl] #stage,body[data-theme=ntl] #v15ov{--c-blue:#1f6fd0;--c-yellow:#e0621c;--c-green:#2e9a44;--c-red:#d6372d;--c-teal:#12968a;--c-gold:#c27a12;--c-purple:#7f4fc0;--c-grey:#7d828c}'+
+/* 動畫配色（12/14 23:12 他定）：深色降低飽和度、柔和不刺眼；淺色多彩但優雅（不螢光） */
+'body[data-theme=ntd] #stage,body[data-theme=ntd] #v15ov{--c-blue:#72b4cc;--c-yellow:#e3cc86;--c-green:#93bd84;--c-red:#e0857b;--c-teal:#7cc3b0;--c-gold:#dcae78;--c-purple:#ab95c8;--c-grey:#9aa1ad}'+
+'body[data-theme=ntl] #stage,body[data-theme=ntl] #v15ov{--c-blue:#2563eb;--c-yellow:#d97706;--c-green:#16a34a;--c-red:#e11d48;--c-teal:#0d9488;--c-gold:#ca8a04;--c-purple:#7c3aed;--c-grey:#6b7280}'+
+/* 預設淺色（ntl）＝白底、黑色按鈕與元素、細灰線、圓角利落、系統字體（他 12/14 23:12：要像 ChatGPT 那樣乾淨，不要米白） */
+'body[data-theme=ntl]{--bg:#ffffff;--ink:#0d0d0d;--c-ink:#0d0d0d;--mut:#6b6b6b;--line:#e5e5e5;--pane:#ffffff;--railbg:#ffffff;--surf:#ffffff;--surf-bd:1px solid #e5e5e5;--surf-r:18px;--surf-sh:0 8px 28px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04);'+
+ '--ctl-bg:#f4f4f4;--ctl-bg-h:#ececec;--ctl-bd:1px solid #e5e5e5;--ctl-r:14px;--pill-sh:0 6px 20px rgba(0,0,0,.08);--accent:#0d0d0d;--accent-ai:#0d0d0d;--accent-soft:rgba(0,0,0,.08);--on-accent:#ffffff;'+
+ '--sel:rgba(0,0,0,.06);--glow:0,0,0;--aiglow:120,120,120;--c-soft:rgba(0,0,0,.05);'+
+ '--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;--ui:var(--font);--trk:0;--gtrk:.01em;--uitrk:0;--tw:600;--gw:500;--v15gy:#b5b5b5;--v15gt:#e0786e}'+
+'body[data-theme=ntl] #label{letter-spacing:.02em!important}body[data-theme=ntl] #v15hello b,body[data-theme=ntl] #idle,body[data-theme=ntl] #idle svg text{letter-spacing:.02em!important;font-family:var(--font)!important}'+
+
 '#v15glow,#v15glow i{position:fixed;inset:0;pointer-events:none;border-radius:var(--v15cr,0px)}'+
 '#v15glow{z-index:2147482000;contain:strict}'+
 '#v15glow i{opacity:0;will-change:opacity;transition:opacity .45s ease}'+
@@ -336,7 +354,7 @@ body.v15m #rail{left:calc(var(--v15sl) + 10px)!important;top:calc(var(--v15st) +
 body.v15m.v15rail #rail{transform:none!important;opacity:1!important}
 body.v15m #rail button{height:48px!important}
 body.v15m #rail button .nm{opacity:1!important;transform:none!important;font-size:15px}
-body.v15m #board{left:calc(var(--v15sl) + 6px)!important;top:calc(var(--v15st) + 6px)!important}
+body.v15m #board{left:calc(var(--v15sl) + 6px)!important;top:calc(var(--v15st) + 6px + var(--v15tr,0px))!important}
 body.v15m #label,body.v15m #cap,body.v15m #inkBar,body.v15m #cvBtn,body.v15m #dock{display:none!important}
 /* 安靜模式（手機）：開關縮成右上角小膠囊；回答列放在按鈕列上方，不疊在一起；不開麥克風，所以中間的麥克風鍵收起來 */
 body.v15m #qTog{top:calc(var(--v15st) + 10px)!important;left:calc(var(--v15sl) + 12px)!important;right:auto!important;height:32px;padding:0 9px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.1)}
@@ -441,7 +459,7 @@ const b1=window.__pkInsets;window.__pkInsets=function(t,r,b,l,cr){fromApp=true;V
   let res;if(b1)try{res=b1.apply(this,arguments);}catch(e){}apply();return res;};
 /* 手機排版開關 */
 let lastKey='';
-function apply(){readEnv();const m=APP||mq.matches;const land=innerWidth>innerHeight*1.1;
+function apply(){readEnv();const m=APP||mq.matches;const land=innerWidth>innerHeight*1.1;try{document.documentElement.style.setProperty('--v15tr',(m?V15.topRes():0)+'px');}catch(e){}
   if(m!==V15.mob){V15.mob=m;B.classList.toggle('v15m',m);if(m){const vb=$('vbtn');if(vb&&vb.parentNode!==bar){bar.append(bMenu,bKb,vb,bCam,bChat);}}else{const vb=$('vbtn'),dk=$('dock');if(vb&&dk&&vb.parentNode===bar)dk.prepend(vb);closeAll();}}
   B.classList.toggle('v15land',m&&land);
   const k=[m,land,innerWidth,innerHeight,V15.ins.t,V15.ins.b,V15.ins.l,V15.ins.r].join(',');if(k!==lastKey){lastKey=k;try{dispatchEvent(new Event('resize'));}catch(e){}}}
