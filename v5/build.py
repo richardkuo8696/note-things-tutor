@@ -22,7 +22,10 @@ ICON = {
     'head': '<path d="M4.5 15v-3a7.5 7.5 0 0115 0v3"/><rect x="3.5" y="14" width="4" height="6" rx="1.5"/><rect x="16.5" y="14" width="4" height="6" rx="1.5"/>',
     'chat': '<path d="M5 5.5h14a1.5 1.5 0 011.5 1.5v8a1.5 1.5 0 01-1.5 1.5H10l-4.5 3.5V16.5H5A1.5 1.5 0 013.5 15V7A1.5 1.5 0 015 5.5z"/>',
     'split': '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M12 5v14"/>',
-    'gear': '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
+    'gear': '<circle cx="12" cy="12" r="2.8"/><path d="M10.3 3.5h3.4l.5 2.4 1.7.9 2.3-.9 1.7 2.9-1.8 1.6v2l1.8 1.6-1.7 2.9-2.3-.9-1.7.9-.5 2.4h-3.4l-.5-2.4-1.7-.9-2.3.9-1.7-2.9 1.8-1.6v-2L3.8 8.8l1.7-2.9 2.3.9 1.7-.9z"/>',
+    'x': '<path d="M6 6l12 12M18 6L6 18"/>',
+    'sun': '<circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6L18 18M6 18l1.4-1.4M16.6 7.4L18 6"/>',
+    'moon': '<path d="M19 14.5A7.5 7.5 0 019.5 5a7.5 7.5 0 109.5 9.5z"/>',
     'plus': '<path d="M12 5v14M5 12h14"/>',
     'doc': '<path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M10 13h5M10 16.5h3.5"/>',
     'img': '<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M4.5 17.5l4.5-4.5 3.5 3.5 2.5-2.5 4.5 4.5"/>',
@@ -66,7 +69,12 @@ def main():
     n = g['build_notes']()
     # 出題模式的橘色換成和外框一致的金色
     n = g['rep'](n, 'quiz: ["#f2760c", "242,118,12", "#ffb347", "#a64b08", "#ffa65c"]', 'quiz: ["#c9a96a", "201,169,106", "#dcc08a", "#8a6a3a", "#e3cfa5"]', 'v5 notes quiz accent')
-    n = g['rep'](n, '"長按右下角的 AI 球"', '"長按下方的 AI 球"', 'v5 notes onboard text')
+    # 他 12/14 選的精簡：筆記頁右上角的頁首字（檔名・第幾週・日期）拿掉；日期改記在檔案頁每一列
+    n = g['rep'](n, 'Hn(Ia);', 'Hn(()=>null);', 'v5 notes no page header')
+    n = g['rep'](n, "(n.pageCount || 1) + ' 頁・' + ago(n.updatedAt)", "(function (x) { var d = new Date(x); return isNaN(d) ? '' : '建立 ' + d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + '・'; })(n.createdAt) + (n.pageCount || 1) + ' 頁・最後書寫 ' + ago(n.updatedAt)", 'v5 files row dates')
+    # 外框的設定頁用：從外面換風格、讀目前風格的顏色；筆記換色後通知外框一起換
+    n = g['rep'](n, 'window.__nqLook = openLook;', 'window.__nqLook = openLook; window.__nqSetLook = (o) => { o = o || {}; const c = o.custom; Object.assign(LOOK, o); if (c) LOOK.custom = { ...DEF.custom, ...LOOK.custom, ...c }; if (LOOK.auto === "daily") LOOK.auto = "off"; saveLook(false); }; window.__nqLookGet = () => ({ ...LOOK }); window.__nqLookNow = () => { const st = curSty(); const dk = st.sc ? st.sc === "dark" : sysDark.matches; const sy = st.id === "system" && dk; return { id: st.id, dark: dk, d: sy ? st.dd : st.d, s: sy ? st.ds : st.s, i: sy ? st.di : st.i, sub: sy ? "" : (st.sub || ""), acc: st.acc || "" }; };', 'v5 notes look api')
+    n = g['rep'](n, 'm.content = desk; } catch (e) {}\n      drawBtn(); }', 'm.content = desk; } catch (e) {}\n      drawBtn(); try { if (parent !== window && parent.__v5Look) parent.__v5Look(); } catch (e) {} }', 'v5 notes look notify')
     n = no_manifest(head_inject(n, '', 'notes'))
     n = g['rep'](n, '</body>\n</html>', adopted(rd('notes.css'), 'v5Css') + '<script>\n' + icons(rd('notes.js')) + '\n</script>\n</body>\n</html>', 'v5 notes </body>')
 
