@@ -75,6 +75,8 @@ def main():
     # 外框的設定頁用：從外面換風格、讀目前風格的顏色；筆記換色後通知外框一起換
     n = g['rep'](n, 'window.__nqLook = openLook;', 'window.__nqLook = openLook; window.__nqSetLook = (o) => { o = o || {}; const c = o.custom; Object.assign(LOOK, o); if (c) LOOK.custom = { ...DEF.custom, ...LOOK.custom, ...c }; if (LOOK.auto === "daily") LOOK.auto = "off"; saveLook(false); }; window.__nqLookGet = () => ({ ...LOOK }); window.__nqLookNow = () => { const st = curSty(); const dk = st.sc ? st.sc === "dark" : sysDark.matches; const sy = st.id === "system" && dk; return { id: st.id, dark: dk, d: sy ? st.dd : st.d, s: sy ? st.ds : st.s, i: sy ? st.di : st.i, sub: sy ? "" : (st.sub || ""), acc: st.acc || "" }; };', 'v5 notes look api')
     n = g['rep'](n, 'm.content = desk; } catch (e) {}\n      drawBtn(); }', 'm.content = desk; } catch (e) {}\n      drawBtn(); try { if (parent !== window && parent.__v5Look) parent.__v5Look(); } catch (e) {} }', 'v5 notes look notify')
+    # 12/14 他要背景單純純色：紙張以外的桌面紋路與介面紋路一律關掉（紙張本身的格線不變）
+    n = g['rep'](n, 'const texOn = LOOK.tex !== "off" && d[0]', 'const texOn = false', 'v5 notes plain desk')
     n = no_manifest(head_inject(n, '', 'notes'))
     n = g['rep'](n, '</body>\n</html>', adopted(rd('notes.css'), 'v5Css') + '<script>\n' + icons(rd('notes.js')) + '\n</script>\n</body>\n</html>', 'v5 notes </body>')
 
