@@ -32,9 +32,9 @@ def main():
         sys.exit('[v15] engine.js 不可含 </script')
     # 換掉 connect：放在主程式同一個作用域裡（連線、播放、畫板都在 window.__main 裡面）
     s = sub1(s, 'function reconnect(){if(!ws)return;', js + '\nfunction reconnect(){if(!ws)return;', '換引擎的位置')
-    # 3D 圖佔滿畫板（原本和一般圖一樣最寬 900、高寬比 0.56，拖曳和縮放都很擠）
+    # 動畫一律佔滿整個畫板（原本最寬 900、高寬比 0.56，東西擠在一起容易重疊；3D 拖曳縮放也很擠）
     s = sub1(s, "const g=G();const w=Math.round(Math.min(W-40,900)),h=Math.round(Math.max(260,Math.min(H-24,w*0.56)));",
-             "const g=G();const is3=JSON.stringify((spec&&spec.actors)||[]).includes('\"space3d\"');const w=Math.round(is3?Math.max(320,W-40):Math.min(W-40,900)),h=Math.round(is3?Math.max(300,H-24):Math.max(260,Math.min(H-24,w*0.56)));", '3D 圖尺寸')
+             "const g=G();const is3=JSON.stringify((spec&&spec.actors)||[]).includes('\"space3d\"');const w=Math.round(Math.max(320,W-40)),h=Math.round(Math.max(300,H-24));void is3;", '3D 圖尺寸')
     s = sub1(s, '<title>Note Things</title>', '<title>Note Things・測試版 1.5</title>', 'title')
     s, n = re.subn(r'(<small id="buildV"[^>]*>)版本 ', r'\1測試版・1.5 引擎・版本 ', s, count=1)
     if n != 1:

@@ -44,8 +44,10 @@ function drawSys15(){if(SYS)return SYS;const K=window.Kinema;let cat='';
 - JSON 字串裡的反斜線要寫兩個（TeX 的 \\frac 寫成 "\\\\frac"）。
 - 一律繁體中文、台灣用語；專有名詞第一次出現可中英並列。
 
-# 畫在橫式的白板上
+# 畫在一整個大螢幕上（橫式，整個畫面都給你用）
 - 一個場景只講一件事。演員 3～8 個，步驟 3～6 步。寧可少，不要擠。
+- 用滿整個畫面：要比較兩樣東西就左右分開擺，中間留空；文字、標籤、式子、圖形絕對不可以互相重疊或壓到線。
+- 顏色要鮮明：不同角色用不同色名（blue、yellow、green、red、teal、gold、purple），主角用最亮的顏色，不要整張都是 ink 或 grey。
 - 字少：title 14 字內；側欄最多一條式子加兩條重點。
 - 你寫多少字，學生就等多久：省略預設值，整份以 300～900 字為目標。
 - 不要自己算像素、不要給色碼（只用色名）、圖表類演員不要給 at。
@@ -64,12 +66,23 @@ V15.drawSys=drawSys15;
 /* 有語音老師在講，畫面上不放字幕；爆開粒子特效一律不用；白色色塊在深色畫板會變一大塊白 */
 function clean(spec){if(!spec||typeof spec!=='object')return spec;if(Array.isArray(spec.steps))spec.steps.forEach(st=>{if(!st||typeof st!=='object')return;delete st.caption;if(Array.isArray(st.do))st.do=st.do.filter(a=>!(a&&typeof a==='object'&&('burst' in a)));});
   const W=/^(white|#fff|#ffffff|paper|bg|background)$/i,pale=c=>c==='ink'||c==='grey';
-  (spec.actors||[]).forEach(a=>{if(!a||typeof a!=='object')return;if(a.color&&W.test(String(a.color)))a.color='ink';
+  (spec.actors||[]).forEach(a=>{if(!a||typeof a!=='object')return;if(typeof a.mass==='string')a.mass=a.mass.replace(/\s*kg\s*$/i,'');if(a.color&&W.test(String(a.color)))a.color='ink';
     if(/^(box|circle|polygon)$/.test(a.type)){if(typeof a.fill==='string')a.fill=W.test(a.fill)?0:true;if(typeof a.fill==='number'){if(a.fill>1)a.fill=1;if(a.fill>0.18&&pale(a.color))a.fill=0.18;}}});
   return spec;}
-const partial=t=>{try{return clean(Kinema.partialJSON(String(t||'')));}catch(e){return null;}};
-const fullSpec=t=>{const s=partial(t);return s&&Array.isArray(s.actors)&&s.actors.length?s:null;};
-function check(spec){try{const v=Kinema.validate(JSON.parse(JSON.stringify(spec)));return v.ok?'':(v.errors||[]).slice(0,5).join('；')||'沒通過檢查';}catch(e){return '場景格式錯誤（'+e.message+'）';}}
+/* 鏡頭跟著動（程式自動加，不花 token）：某一步只在動其中幾個演員時，鏡頭平順地推近那幾個（留很多白，不會切掉別的東西），
+   整段演完再拉回全景。場景自己已經有寫 focus、演員太少或是 3D 的就不加。localStorage v15_cam=0 可關。 */
+const NOCAM=new Set(['show','hide','wait','focus','shake','recolor','fade','clear']);
+function autoCam(spec,done){try{if(!spec||!Array.isArray(spec.steps)||!Array.isArray(spec.actors)||LSG('v15_cam')==='0')return spec;
+    if(spec.actors.length<3||spec.steps.length<2||is3D(spec)||JSON.stringify(spec.steps).includes('"focus"'))return spec;
+    const ids=new Set(spec.actors.map(a=>a&&a.id).filter(Boolean)),V=(window.Kinema&&Kinema.verbs)||{};let used=false;
+    spec.steps.forEach((st,i)=>{if(i===0||!st||!Array.isArray(st.do))return;const tg=new Set();
+      st.do.forEach(a=>{if(!a||typeof a!=='object')return;const k=Object.keys(a).find(k=>V[k]);if(!k||NOCAM.has(k))return;[].concat(a[k]).forEach(x=>{const id=String(x||'').split('.')[0];if(ids.has(id))tg.add(id);});});
+      if(tg.size&&tg.size<=Math.max(1,ids.size-2)){st.do=[{focus:[...tg],pad:0.35,dur:1.1}].concat(st.do);used=true;}});
+    if(used&&done)spec.steps.push({do:[{focus:'all',dur:1.2}]});}catch(e){}return spec;}
+const partial=t=>{try{return autoCam(clean(Kinema.partialJSON(String(t||''))),false);}catch(e){return null;}};
+const fullSpec=t=>{let s=null;try{s=autoCam(clean(Kinema.partialJSON(String(t||''))),true);}catch(e){}return s&&Array.isArray(s.actors)&&s.actors.length?s:null;};
+function check(spec,strict){try{const v=Kinema.validate(JSON.parse(JSON.stringify(spec)),{width:Math.max(640,innerWidth-120),height:Math.max(400,innerHeight-100)});if(!v.ok)return (v.errors||[]).slice(0,5).join('；')||'沒通過檢查';
+  if(strict){const w=(v.warnings||[]).filter(x=>/重疊|蓋到|壓到|太擠|擁擠|超出/.test(x));if(w.length)return w.slice(0,4).join('；')+'（把東西分開擺、用滿整個畫面）';}return '';}catch(e){return '場景格式錯誤（'+e.message+'）';}}
 const lastKin=()=>[...document.querySelectorAll('#stage > .blk')].filter(x=>x.__kin&&!x.__gone&&x.isConnected).pop()||null;
 /* 3D 圖：右上角放大鈕 → 全螢幕檢視（可拖曳旋轉、滾輪或兩指放大）；Esc、返回鍵或關閉鈕回去 */
 const is3D=spec=>JSON.stringify((spec&&spec.actors)||[]).includes('"space3d"');
@@ -101,10 +114,10 @@ async function draw15(job){const id=++V15.n;noSync();V15.busy++;try{GT.status('�
     if(!spec.steps.length||spec.steps.length<=st.n)return;if(check(spec))return;
     if(mount(st,spec)){st.n=spec.steps.length;if(!first){first=Date.now()-t0;log('畫圖','第一步上畫板 '+(first/1000).toFixed(1)+' 秒');try{GT.status('');}catch(e){}}}};
   const call=messages=>Claude.call({system:drawSys15(),messages,m:'claude-haiku-5-5',effort:'low',max_tokens:3000,timeout:45000,task:'v15draw',onText});
-  try{let r=await call([{role:'user',content:user}]);let text=String(r&&r.text||'');let spec=fullSpec(text),err=spec?check(spec):'不是合法的 JSON 場景';
+  try{let r=await call([{role:'user',content:user}]);let text=String(r&&r.text||'');let spec=fullSpec(text),err=spec?check(spec,true):'不是合法的 JSON 場景';
     if(err){console.warn('[v15] retry',err);log('畫圖','沒過檢查，重寫一次：'+err.slice(0,40));
       r=await Claude.call({system:drawSys15(),messages:[{role:'user',content:user},{role:'assistant',content:text||'（空）'},{role:'user',content:'這份場景沒通過引擎檢查：'+err+'\n照訊息修正，只輸出修正後的完整 JSON 物件。'}],m:'claude-haiku-5-5',effort:'low',max_tokens:3000,timeout:45000,task:'v15draw'});
-      text=String(r&&r.text||'');spec=fullSpec(text);err=spec?check(spec):'不是合法的 JSON 場景';if(err)throw new Error('動畫沒畫成功');}
+      const t2=String(r&&r.text||'');const s2=fullSpec(t2);const e2=s2?check(s2):'不是合法的 JSON 場景';if(!e2){spec=s2;text=t2;}else if(!spec||check(spec))throw new Error('動畫沒畫成功');}
     if(!mount(st,spec)&&!st.g)throw new Error(st.err||'動畫沒畫成功');
     log('畫圖','完成 '+((Date.now()-t0)/1000).toFixed(1)+' 秒（'+spec.steps.length+' 步）');try{GT.status('');}catch(e){}
   }catch(e){console.warn('[v15] draw',e);if(id===V15.n){try{GT.status(String(e&&e.message||'動畫沒畫成功').slice(0,30),'err');setTimeout(()=>{try{GT.status('');}catch(x){}},5000);}catch(x){}}}
@@ -133,7 +146,7 @@ connect=function(){
         if(fc.name!=='show')return {id:fc.id,name:fc.name,response:{result:'error: 沒有這個工具'}};
         const req=conv(a.request).slice(0,400);if(!req)return {id:fc.id,name:fc.name,response:{result:'error: request 是空的'}};
         if(!ckey())return {id:fc.id,name:fc.name,response:{result:'這台裝置還沒設定動畫功能，這次沒有動畫。直接用說的講清楚，不要提到動畫。'}};
-        drewThisTurn=true;turnShow=true;showT=Date.now();draw15({req,edit:a.edit===true||a.edit==='true'});
+        if(V15.lastReq===req&&Date.now()-showT<8000)return {id:fc.id,name:fc.name,response:{result:'ok',scheduling:'SILENT'}};V15.lastReq=req;drewThisTurn=true;turnShow=true;showT=Date.now();draw15({req,edit:a.edit===true||a.edit==='true'});
         if(!LSG('v15_nb_off')){const n0=spoke;setTimeout(()=>{if(ws===my&&live&&spoke===n0&&!document.body.classList.contains('ai'))try{ws.send(JSON.stringify({realtimeInput:{text:'（系統：動畫已經在播放了。現在直接回答學生剛才的問題。）'}}));}catch(e){}},5000);
           return {id:fc.id,name:fc.name,response:{result:'ok',scheduling:'SILENT'}};}
         return {id:fc.id,name:fc.name,response:{result:'動畫製作中，幾秒後會自己出現。從你剛才停下的地方接著講，已經講過的話不要再講一遍，也不要說已經畫好。'}};});
@@ -165,6 +178,8 @@ connect=function(){
       效能：三層光暈的陰影都是固定的（只畫一次），之後只改 opacity，交給 GPU 合成，不會每一格重畫整個螢幕。 */
 (()=>{const st=document.createElement('style');st.textContent=
 '#glow{display:none!important}'+
+'body[data-theme=ntd] #stage,body[data-theme=ntd] #v15ov{--c-blue:#58C4DD;--c-yellow:#F7D96F;--c-green:#83C167;--c-red:#FC6255;--c-teal:#5CD0B3;--c-gold:#F0AC5F;--c-purple:#B08BD0;--c-grey:#9aa3b5}'+
+'body[data-theme=ntl] #stage,body[data-theme=ntl] #v15ov{--c-blue:#1f6fd0;--c-yellow:#e0621c;--c-green:#2e9a44;--c-red:#d6372d;--c-teal:#12968a;--c-gold:#c27a12;--c-purple:#7f4fc0;--c-grey:#7d828c}'+
 '#v15glow,#v15glow i{position:fixed;inset:0;pointer-events:none;border-radius:var(--v15cr,0px)}'+
 '#v15glow{z-index:2147482000;contain:strict}'+
 '#v15glow i{opacity:0;will-change:opacity;transition:opacity .45s ease}'+
