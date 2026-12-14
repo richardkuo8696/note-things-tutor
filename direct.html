@@ -341,32 +341,6 @@ body.live.ai #vbtn .bar{animation:barAI .52s ease-in-out infinite alternate;anim
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.55s;animation-timing-function:cubic-bezier(.4,0,.2,1)}
 /* 減少動態效果時，首頁建議按鈕不能停在 opacity 0 */
 @media (prefers-reduced-motion:reduce){#chips button{opacity:1}}
-/* ===== quiet mode (安靜模式) ===== */
-#qTog{position:fixed;top:16px;right:20px;z-index:8;height:36px;padding:0 14px 0 11px;border-radius:18px;border:1px solid var(--line);background:var(--pane);color:var(--mut);font:500 13px 'Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif;letter-spacing:.06em;display:flex;align-items:center;gap:7px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.16);transition:color .2s,border-color .2s,background .2s}
-#qTog svg{flex:none}
-#qTog:hover{color:var(--ink)}
-body.quiet #qTog{color:var(--ink);border-color:var(--ink)}
-body.quiet #vbtn,body.quiet #hint,body.quiet #idle #chips{display:none!important}
-#qPanel{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:7;width:min(760px,calc(100vw - 32px));display:none;flex-direction:column;gap:10px;padding:12px;border-radius:18px;border:1px solid var(--line);background:var(--pane);box-shadow:0 10px 28px rgba(0,0,0,.18);contain:layout paint;will-change:transform;font-family:'Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif;box-sizing:border-box}
-body.quiet #qPanel{display:flex}
-#qHead{display:flex;align-items:center;gap:8px;min-height:20px;color:var(--mut);font-size:13px;letter-spacing:.04em}
-#qHead .sp{flex:1}
-#qHead button{height:28px;padding:0 12px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--mut);font:500 12.5px 'Noto Sans TC',sans-serif;cursor:pointer}
-#qHead button:hover{color:var(--ink);border-color:var(--ink)}
-#qOpts{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
-#qOpts button{min-height:46px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:500 15px 'Noto Sans TC','Microsoft JhengHei',sans-serif;line-height:1.35;text-align:left;cursor:pointer;transition:border-color .15s;overflow-wrap:anywhere}
-#qOpts button:hover{border-color:var(--ink)}
-#qOpts button:active{transform:scale(.97)}
-#qOpts button.back{color:var(--mut)}
-#qOpts .ph{min-height:46px;border-radius:12px;background:rgba(128,128,128,.12)}
-#qOpts.old button{opacity:.55}
-#qOpts .msg{grid-column:1/-1;color:var(--mut);font-size:14px;padding:6px 2px}
-#qRow{display:flex;gap:8px}
-#qIn{flex:1;min-width:0;height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC','Microsoft JhengHei',sans-serif;outline:none}
-#qIn:focus{border-color:var(--ink)}
-#qSend{height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--ink);color:var(--bg,#111);font:600 15px 'Noto Sans TC',sans-serif;cursor:pointer}
-body.quiet #cvBar{bottom:auto;top:16px;right:156px}
-/* ===== end quiet mode ===== */
 /* ===== UI polish layer (ui-polish/style.css) — 設計底層：變數 → 元件 → 對應到現有畫面。純 CSS，接在樣式表最後，可重複套用。說明見 ui-polish/DESIGN.md ===== */
 
 /* ---------- 1. 全域變數（所有主題共用） ---------- */
@@ -702,12 +676,12 @@ body[data-theme^=nt] #label{letter-spacing:.14em;font-size:15px}
 body[data-theme=ntd] #glow{box-shadow:inset 0 0 0 1.5px rgba(201,169,106,.45)!important}
 body[data-theme=ntl] #glow{box-shadow:inset 0 0 0 1.5px rgba(156,122,60,.4)!important}
 /* 安靜模式：選項是膠囊、字放大，送出鍵用金色 */
-body[data-theme^=nt] #qPanel{background:var(--pane);border-color:var(--line);box-shadow:var(--surf-sh);border-radius:22px;padding:14px}
-body[data-theme^=nt] #qOpts button{border-radius:22px;background:var(--bg);font-size:17px;min-height:52px;padding:10px 18px}
+body[data-theme^=nt] #qPanel,body[data-theme^=nt] #qMini{background:var(--pane);border-color:var(--line);box-shadow:var(--surf-sh)}
+body[data-theme^=nt] #qOpts button,body[data-theme^=nt] #qIn{background:var(--bg)}
 body[data-theme^=nt] #qOpts button:hover{border-color:var(--accent)}
-body[data-theme^=nt] #qIn{height:52px;border-radius:26px;padding:0 20px;font-size:17px;background:var(--bg)}
+body[data-theme^=nt] #qIn{background:var(--bg)}
 body[data-theme^=nt] #qIn:focus{border-color:var(--accent)}
-body[data-theme^=nt] #qSend{height:52px;border-radius:26px;background:var(--accent);color:var(--on-accent)}
+body[data-theme^=nt] #qSend{background:var(--accent);color:var(--on-accent)}
 body[data-theme^=nt] #qTog{background:var(--pane)}
 body[data-theme^=nt].quiet #qTog{border-color:var(--accent);color:var(--ink)}
 /* 主題選單：舊版風格收合 */
@@ -717,6 +691,55 @@ body[data-theme^=nt].quiet #qTog{border-color:var(--accent);color:var(--ink)}
 #themes .ntSep{height:1px;margin:6px 4px;background:var(--line)}
 body[data-theme^=nt] .dots i{background:var(--mut)!important;opacity:.55}body[data-theme^=nt] .dots i:first-child{background:var(--accent)!important;opacity:1}
 /* ===== end UI unify layer ===== */
+/* ===== quiet mode (安靜模式) ===== */
+#qTog{position:fixed;top:16px;right:20px;z-index:8;height:36px;padding:0 12px 0 11px;border-radius:18px;border:1px solid var(--line);background:var(--pane);color:var(--mut);font:500 13px 'Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif;letter-spacing:.06em;display:flex;align-items:center;gap:7px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.16);transition:color .25s,border-color .25s,background .25s}
+#qTog svg{flex:none}
+#qTog:hover{color:var(--ink)}
+#qTog .sw{flex:none;position:relative;width:26px;height:15px;margin-left:2px;border-radius:8px;background:var(--line);transition:background .25s ease}
+#qTog .sw::after{content:'';position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:var(--mut);transition:translate .32s cubic-bezier(.3,1.4,.5,1),background .25s ease}
+body.quiet #qTog{color:var(--ink);border-color:var(--ink)}
+body.quiet #qTog .sw{background:var(--ink)}
+body.quiet #qTog .sw::after{translate:11px 0;background:var(--pane)}
+body.quiet #vbtn,body.quiet #hint,body.quiet #idle #chips{display:none!important}
+/* 回答列：一行選項＋一行小字說明，比舊版矮一半以上，不擋畫板 */
+#qPanel{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:7;width:min(680px,calc(100vw - 24px));display:none;flex-direction:column;gap:6px;padding:7px 9px 9px;border-radius:16px;border:1px solid var(--line);background:var(--pane);box-shadow:0 10px 28px rgba(0,0,0,.18);contain:layout paint;font-family:'Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif;box-sizing:border-box}
+body.quiet #qPanel{display:flex}
+body.quiet.qmin #qPanel{display:none}
+#qHead{display:flex;align-items:center;gap:2px;height:24px;color:var(--mut);font-size:12.5px;letter-spacing:.03em;padding-left:4px}
+#qT{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#qHead .sp{flex:1}
+#qHead button{flex:none;height:26px;padding:0 9px;border-radius:13px;border:0;background:transparent;color:var(--mut);font:500 12.5px 'Noto Sans TC','Microsoft JhengHei',sans-serif;display:flex;align-items:center;gap:4px;cursor:pointer;transition:color .15s,background .15s}
+#qHead button:hover,#qHead button.on{color:var(--ink);background:rgba(128,128,128,.15)}
+#qHead button.ic{width:30px;padding:0;justify-content:center}
+#qHead svg{flex:none}
+#qOpts{display:flex;align-items:center;gap:6px;min-height:38px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+#qOpts::-webkit-scrollbar{display:none}
+#qPanel:not([data-st=live]) #qOpts{flex-wrap:wrap;max-height:82px;overflow-y:auto}
+#qOpts button{flex:none;height:38px;max-width:280px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:transparent;color:var(--ink);font:500 14.5px 'Noto Sans TC','Microsoft JhengHei',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;scroll-snap-align:start;transition:border-color .15s,opacity .25s,transform .12s}
+#qOpts button:hover{border-color:var(--ink)}
+#qOpts button:active{transform:scale(.96)}
+#qOpts button.back{color:var(--mut)}
+#qOpts.fresh>*{animation:qIn .34s cubic-bezier(.2,.9,.3,1.15) both}
+#qOpts.fresh>:nth-child(2){animation-delay:.04s}#qOpts.fresh>:nth-child(3){animation-delay:.08s}#qOpts.fresh>:nth-child(4){animation-delay:.12s}#qOpts.fresh>:nth-child(5){animation-delay:.16s}#qOpts.fresh>:nth-child(6){animation-delay:.2s}#qOpts.fresh>:nth-child(n+7){animation-delay:.24s}
+@keyframes qIn{from{opacity:0;transform:translateY(8px) scale(.96)}}
+#qOpts .ph{flex:none;width:110px;height:38px;border-radius:19px;background:rgba(128,128,128,.12)}
+#qOpts.old button{opacity:.45}
+#qOpts .msg{min-width:0;color:var(--mut);font-size:13.5px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#qRow{display:none;gap:6px;align-items:center}
+#qPanel.typing #qOpts{display:none}
+#qPanel.typing #qRow{display:flex;animation:qIn .26s cubic-bezier(.2,.9,.3,1.1) both}
+#qIn{flex:1;min-width:0;height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC','Microsoft JhengHei',sans-serif;outline:none}
+#qIn:focus{border-color:var(--ink)}
+#qSend{flex:none;height:38px;padding:0 16px;border-radius:19px;border:0;background:var(--ink);color:var(--pane,#111);font:600 14.5px 'Noto Sans TC',sans-serif;cursor:pointer}
+/* 收起來時：底部一顆小膠囊，按了展開；有新選項會亮一個點 */
+#qMini{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:7;height:40px;padding:0 16px 0 13px;border-radius:20px;border:1px solid var(--line);background:var(--pane);color:var(--ink);font:500 13.5px 'Noto Sans TC','Microsoft JhengHei',sans-serif;letter-spacing:.04em;display:none;align-items:center;gap:8px;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.18)}
+body.quiet.qmin #qMini{display:flex}
+#qMini i{display:none;width:7px;height:7px;border-radius:50%;background:var(--accent,var(--ink))}
+#qMini.new i{display:block;animation:qDot .9s ease-out 2}
+@keyframes qDot{50%{transform:scale(1.8);opacity:.5}}
+body.quiet #cvBar{bottom:auto;top:16px;right:186px}
+@media (prefers-reduced-motion:reduce){#qOpts.fresh>*,#qPanel.typing #qRow,#qMini.new i{animation:none}#qTog .sw::after{transition:none}}
+/* ===== end quiet mode ===== */
 </style>
 <style id="transCss">
 .pop,#cvPanel,#drop,#cvTip,#gst{transition:opacity .2s var(--ez-io),transform .2s var(--ez-io)}
@@ -761,7 +784,7 @@ body.lite #glow{animation:none!important}
 <div id="clov" class="pop" role="dialog" aria-label="Claude 整理"><header><b id="clovT"></b><small id="clovS"></small><button class="x" id="clovX" aria-label="關閉">×</button></header><div class="bd" id="clovB"></div><div class="ft" id="clovF"></div></div>
 <div id="themes" class="pop" role="menu" aria-label="主題"></div>
 <div id="settings" class="pop" role="dialog" aria-label="設定">
-  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">測試版・老師直接畫・版本 12/14 17:12</small></h2>
+  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">測試版・老師直接畫・版本 12/14 17:21</small></h2>
   <label for="key">Gemini API 金鑰</label><input id="key" type="password" autocomplete="off" placeholder="AIza…">
   <small>只存在這台電腦的瀏覽器，直接連 Google，不經過其他地方。</small>
   <label for="voice">老師的聲音</label><div style="display:flex;gap:8px"><select id="voice" style="flex:1"><option value="">預設</option><option value="Kore">Kore（女，沉穩）</option><option value="Aoede">Aoede（女，輕快）</option><option value="Leda">Leda（女，年輕）</option><option value="Zephyr">Zephyr（女，明亮）</option><option value="Puck">Puck（男，活潑）</option><option value="Charon">Charon（男，低沉）</option><option value="Fenrir">Fenrir（男，有精神）</option><option value="Orus">Orus（男，穩重）</option></select><button id="vtry" type="button" style="min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC',sans-serif;cursor:pointer;white-space:nowrap">試聽</button></div><small id="vmsg">選一個聲音按「試聽」，老師會用那個聲音說一句話（需要先填金鑰）。</small>
@@ -6247,18 +6270,35 @@ let GT_KEY='';
 
 /* ===== 測試版：老師直接畫（direct/build.py 產生；主線沒有這段） ===== */
 window.__direct=1;
-const DGEN=['write','math','step','highlight','annotate','clear'];
-const DGRP=[[/微積分|數學|代數|幾何|統計|機率|函數|calculus|math/i,['graph','numberline','unit_circle','concept_eq','animate']],
-  [/線性|矩陣|向量|linear/i,['vectors','graph','concept_eq','animate']],
-  [/物理|力學|電磁|動力|熱學|光學|physics/i,['forces','vectors','graph','concept_eq','animate']],
-  [/電路|電子|邏輯|數位|訊號|微處理|circuit|logic|digital|electronic/i,['truthtable','kmap','circuit','waveform','bits']],
+const DGEN=['write','math','step','highlight','annotate','roadmap','clear'];
+const DGRP=[[/微積分|數學|代數|幾何|統計|機率|函數|calculus|math/i,['graph','animate','numberline','unit_circle','concept_eq']],
+  [/線性|矩陣|向量|linear/i,['vectors','animate','graph','concept_eq']],
+  [/物理|力學|電磁|動力|熱學|光學|physics/i,['forces','vectors','graph','animate','concept_eq']],
+  [/電路|電子|邏輯|數位|訊號|微處理|circuit|logic|digital|electronic/i,['truthtable','kmap','circuit','waveform','bits','graph']],
   [/計概|計算機|程式|資料結構|演算法|網路|computer|program|python|java|c語言/i,['array','stack','tree','steps','bits']]];
-/* 還不知道科目時：每科最常用的一兩種 */
-const DANY=['graph','kmap','truthtable','circuit','forces','vectors','tree'];
-function DPICK(S){if(!window.__dpk){const nm=(typeof cur!=='undefined'&&cur&&cur.name)||'';const P=new Set(DGEN);let hit=false;
+/* 還不知道科目、或科目不屬於上面任何一類時：各科最常用的 */
+const DANY=['graph','animate','kmap','truthtable','circuit','forces','vectors','tree'];
+/* 依目前科目挑工具；科目換了就重挑（工具組改變會讓 Lean 在老師講完一段的空檔重連一次） */
+/* 背景大腦：老師用 roadmap 寫出大綱後，Sonnet 在背景替每一點補細節（例子、容易錯的地方、怎麼接、畫什麼）。
+   不另外插訊息給老師：只附在老師講完一段後本來就有的「下一步建議」（Haiku 判斷）裡。 */
+const DPL={items:'',cur:0,res:null,busy:0,sub:''};
+window.__dplanOn=function(name,a){if(name!=='roadmap'||!a)return;try{if(typeof a.current==='number'||/^\d+$/.test(String(a.current??'')))DPL.cur=+a.current;
+    const it=Array.isArray(a.items)?a.items.map(x=>String(x&&x.text||x)).filter(Boolean):[];const k=it.join('｜');if(!it.length||k===DPL.items)return;
+    DPL.items=k;DPL.res=null;DPL.sub=(typeof cur!=='undefined'&&cur&&cur.name)||'';const my=k;DPL.busy=1;
+    Claude.tool('_ask',{m:'claude-sonnet-5-5',effort:'low',max_tokens:1500,
+      system:'你是一對一家教團隊的大腦，在背景幫語音老師準備。老師已經自己列好一條學習路線，照它的順序，替每一點補細節，給老師當參考（不要改路線、不要加點）。每一點寫：ex 一個具體、能沿用到下一點的例子或數字（≤40 字）；trap 初學者最容易錯或卡住的地方（≤30 字）；link 這一點怎麼從上一點接過來（≤30 字）；draw 建議畫什麼圖或動畫（≤30 字）。繁體中文（台灣用語）。只輸出 JSON：{"pts":[{"ex":"…","trap":"…","link":"…","draw":"…"}]}，順序和路線一樣。',
+      messages:[{role:'user',content:(DPL.sub?'科目：'+DPL.sub+'\n':'')+'老師的學習路線：\n'+it.map((x,i)=>(i+1)+'. '+x).join('\n')}]})
+      .then(t=>{if(DPL.items!==my)return;const m=/\{[\s\S]*\}/.exec(String(t||''));const j=m?JSON.parse(m[0]):null;if(j&&Array.isArray(j.pts)){DPL.res={it,pts:j.pts};try{Ev.add('程式','背景大腦補好大綱細節（'+j.pts.length+' 點）');}catch(e){}}})
+      .catch(e=>{try{Ev.add('程式','背景大腦失敗：'+String(e&&e.message||e).slice(0,40));}catch(x){}}).finally(()=>{if(DPL.items===my)DPL.busy=0;});}catch(e){console.warn('[dplan]',e);}};
+/* 給下一步判斷看的：目前這一點和下一點的背景細節 */
+window.__dplanTxt=function(){try{const R=DPL.res;if(!R)return '';const nm=(typeof cur!=='undefined'&&cur&&cur.name)||'';if(DPL.sub&&nm&&nm!==DPL.sub)return '';
+    const f=i=>{const p=R.pts[i];if(!p)return '';return (i+1)+'.'+R.it[i]+'：例子 '+(p.ex||'')+'；容易錯 '+(p.trap||'')+'；接法 '+(p.link||'')+'；畫 '+(p.draw||'');};
+    const i=Math.max(0,Math.min(DPL.cur|0,R.it.length-1));return '背景大腦對老師路線的補充（參考，可以融進 next 的建議，但不要改路線）：\n'+[f(i),f(i+1)].filter(Boolean).join('\n').slice(0,420)+'\n';}catch(e){return '';}};
+function DPICK(S){const nm=(typeof cur!=='undefined'&&cur&&cur.name)||'';
+  if(!window.__dpk||window.__dpkN!==nm){const P=new Set(DGEN);let hit=false;
     DGRP.forEach(g=>{if(nm&&g[0].test(nm)){hit=true;g[1].forEach(x=>P.add(x));}});if(!hit)DANY.forEach(x=>P.add(x));
-    const have=new Set(TOOLS.map(t=>t.name));window.__dpk=[...P].filter(x=>have.has(x));}
-  window.__dpk.forEach(x=>S.add(x));return S;}
+    const have=new Set(TOOLS.map(t=>t.name));window.__dpk=[...P].filter(x=>have.has(x));window.__dpkN=nm;}
+  S.delete('plan_lesson');window.__dpk.forEach(x=>S.add(x));return S;}
 function GPICK(){if(!(localStorage.getItem('ntut_claude_key')||'').trim()||localStorage.getItem('ntut_alltools')==='1')return null;if(Relay.on())return DPICK(new Set(Relay.GSET));const nm=(typeof cur!=='undefined'&&cur&&cur.name)||'';const S=new Set(GCORE);GGRP.forEach(g=>{if(g[0].test(nm))g[1].forEach(x=>S.add(x));});return S;}
 function GTOOLS(){const pick=GPICK();const key=pick?[...pick].sort().join(','):'*';if(GT_CACHE&&GT_KEY===key)return GT_CACHE;GT_KEY=key;GT_CACHE=TOOLS.filter(t=>!GDROP.has(t.name)&&(!pick||pick.has(t.name))).map(t=>{const d=GSHORT[t.name]||String(t.description||'').replace('（文字一律繁體中文、台灣用語）','');return pick&&Relay.on()?Relay.decl(Object.assign({},t,{description:d})):Object.assign({},t,{description:d});});return GT_CACHE;}
 /* 回傳給 Gemini 的工具結果會一直留在上下文裡、之後每一回合都重算一次，所以只留必要的長度 */
@@ -6273,7 +6313,7 @@ const Lean=(()=>{let base=0,last=0,first=true,carry='',since=Date.now(),busy=fal
   const tsig=()=>{try{GTOOLS();}catch(e){}return GT_KEY;};
   function usage(u){const p=+(u&&u.promptTokenCount)||0;if(!p)return;if(first){base=p;first=false;}last=p;}
   const over=()=>!first&&last-base>=LIM();
-  const changed=()=>false;
+  const changed=()=>!!sent&&sent!==tsig();
   async function digest(){const es=Log.since(since);const txt=es.map(e=>(e.u?'學生：'+e.u+'\n':'')+(e.m?'老師：'+e.m:'')).join('\n').slice(-7000);
     if(!txt.trim())return carry;
     if(ckey()){try{const r=await Claude.call({system:'你幫一位一對一語音家教整理「接續摘要」。老師的連線要重新開始，他只會看到你寫的摘要，所以要讓他能無縫接著上。只寫事實、不要客套，繁體中文（台灣用語），350 字以內，分四段：1) 學生的程度、目標和他明講的要求；2) 已經教完的重點（條列，保留用過的例子和數字）；3) 學生問過的問題、答錯或卡住的地方；4) 現在講到哪裡、下一步要講什麼。',messages:[{role:'user',content:(carry?'更早的摘要：\n'+carry+'\n\n':'')+'之後的對話：\n'+txt}],max_tokens:700,effort:'low',m:'claude-haiku-5-5',task:'auto',timeout:12000});
@@ -6389,9 +6429,10 @@ const Relay=(()=>{
     plan_lesson:'學生想學一個主題、要複習、要安排進度、問「要從哪裡開始」時呼叫，Claude 會規劃完整的教學流程。goal 寫他的原話；level 寫他說的程度（沒說就省略）；remembered 寫他之前說過的相關要求。規劃好會把整份規劃給你，只是參考，照學生的反應自己調整；每一段都從上一段接過來、同一個例子往下推，講完自己接下一段。',
     check_answer:'學生回答任何有正確答案的問題時，判斷對錯之前一定要先呼叫。question 寫完整題目，student_answer 寫他的原話（不要幫他修正）。Claude 會獨立重算，你只能照回傳的判定說。',
     topic:'學生第一次提問或換科目時呼叫。subject 用科目名稱；不屬於任何一科就取 2～6 字的新分類名稱。'};
-  const ROLE=`【分工（絕對規則）】你負責三件事：用說的把學生教會；常見的圖自己用畫板工具直接畫；其他的轉達給後面的 Claude 團隊。教學規劃、查資料、驗算、出題、整理、改設定，以及你的畫板工具畫不出來的複雜畫面，由 Claude 做。
-- 自己直接畫（最快，優先用）：你手上有的畫板工具（函數圖 graph、卡諾圖 kmap、真值表 truthtable、電路 circuit、波形 waveform、受力圖 forces、向量 vectors、樹 tree、陣列 array、公式 math、推導下一步 step…，以你實際拿到的為準）能畫的，就在開口講的同一輪直接呼叫，畫完立刻照畫面講，不用等 Claude。接著講同一張圖時用 highlight／annotate 在原圖上指出來，推導用 step 一步一行接在下面，不要每講一點就清掉重畫；換新主題或畫板滿了才 clear。畫板上的字只寫關鍵字。只有你的工具畫不出來的（元件構造、多部分示意圖、生活情境、要演很多步的動畫、3D）才交給 claude_draw。
-- 交給 Claude 的工具：claude_draw（你的畫板工具畫不出來的複雜畫面）、cancel_draw（他臨時不要正在準備的畫面）、ask_brain（比較難的問題、和課程資料有關的問題）、check_answer（驗算他的答案）、look_up（上網查資料）、plan_lesson（規劃怎麼教）、delegate（其他所有事：出練習題到平板、整理重點或講義、整理或刪除科目、換主題或聲音、查他上傳的講義、回到之前的畫面）、topic（這是哪一科）。
+  const ROLE=`【分工（絕對規則）】你負責三件事：用說的把學生教會；自己規劃怎麼教、自己用畫板工具直接畫；其他的轉達給後面的 Claude 團隊。查資料、驗算、出題、整理、改設定，以及你的畫板工具畫不出來的複雜畫面，由 Claude 做。
+- 大綱你自己規劃（不用等任何人）：學生要學一個主題時，你自己想好一條 3～5 點、由淺到深、一點接一點的學習路線，用 roadmap 寫在畫板上，口頭用一兩句帶過，然後馬上開始教第 1 點，不要問「這樣可以嗎」。他說要改（跳過、加一點、換順序、講難一點）就當場照改，用 roadmap 更新路線後接著教，不用重新規劃。每教完一點就用 roadmap 更新進度（done、current）。
+- 先畫再講（最快，優先用）：每一個新重點，在開口講的同一輪先用你手上的畫板工具畫出來（函數圖 graph、動畫 animate、卡諾圖 kmap、真值表 truthtable、電路 circuit、波形 waveform、受力圖 forces、向量 vectors、樹 tree、陣列 array、公式 math、推導下一步 step…，以你實際拿到的為準），畫完立刻照畫面講，不用等 Claude。講觀念、講「某個量變了會怎樣」時優先畫圖和動畫（graph、animate），不要只寫算式或文字。同一張圖一路沿用：接著講時用 highlight／annotate 在原圖上指出來，推導用 step 一步一行接在下面，要加東西就在原圖上加，不要每講一點就清掉重畫；換新主題或畫板滿了才 clear。畫板上的字只寫關鍵字。只有你的工具畫不出來的（元件構造、多部分示意圖、生活情境、3D）才交給 claude_draw。
+- 交給 Claude 的工具：claude_draw（你的畫板工具畫不出來的複雜畫面）、cancel_draw（他臨時不要正在準備的畫面）、ask_brain（比較難的問題、和課程資料有關的問題）、check_answer（驗算他的答案）、look_up（上網查資料）、delegate（其他所有事：出練習題到平板、整理重點或講義、整理或刪除科目、換主題或聲音、查他上傳的講義、回到之前的畫面）、topic（這是哪一科）。
 - 轉達時照學生的原話寫，不要改寫成你自己的設計。你要記得他先前說過的要求和偏好（例如他說過「車子不要紅色」），每次轉達都把相關的寫進 remembered。
 - 你自己決定的只有：這句話要不要轉達、用哪一個工具、claude_draw 用 lesson 還是 quick。簡單的插話（定義、再講一次、舉個例子、閒話）你自己直接回答，不用轉達。
 - 你和畫面是同一堂課：他問新東西時，你先只說一句很短的回應（例如「好，我們來看這個」），不要自己先講一大段；（系統：畫面上…）一到，就照畫面現況和那張卡的講稿講。畫面一次只多一張，你講完這一張就停，下一張出現時會再通知你。動畫是一步一步播的：每一步開始時你會收到那一步的講解重點，邊播邊講那一步，講完就停，不要搶先講後面的步驟。
@@ -6414,7 +6455,7 @@ function sysPrompt0(){
 【聽清楚再回答（最重要）】
 0. 學生明確說的話永遠最優先，高於你的教學計畫、章節地圖、上一科的內容和任何（系統：…）提醒。他說「不要／停／換／改上某科／不想學」：立刻停下，不再講也不再畫那個內容，也不要過一下又繞回去；照他新說的做。你可以主動決定怎麼教，但他一改方向就聽他的。
 0-2. 不可以謊報：只有工具回傳成功的結果之後，才能說「畫好了／傳過去了／改好了」。工具還在進行就說「正在畫」；工具失敗就老實說沒成功再重試。沒有呼叫工具就絕不能說已經做了。
-0-7. 先有畫面才講、照規劃走：(a) 講任何新的重點之前，畫面上必須先有那個重點的內容；畫面還停在舊的內容時不要開始講新的。複雜的圖交給 claude_draw（title 寫這一段的標題），它在背景準備時你只做「銜接」：把上一段和這一段連起來、說它要解決什麼問題，不講細節；收到（系統：主畫面已經出現…）才開始講解畫面，而且只講系統說已經演完的那一段。(b) 絕對不要說「畫好了」「圖出來了」「等一下」「正在畫」「我們現在要進入…」「接下來我們來看…」這類報幕或提到等待的話，直接講內容。(c) 學生想學一個主題、要複習、要安排進度時，先聊一兩句了解需求，然後呼叫 plan_lesson；規劃完成後順序和每一段的重點都照系統給你的走，不要自己跳。(d) 學生插話：簡單的自己答；比較難或你不確定的先呼叫 ask_brain，再照回答講。答完由系統帶回原本的進度。
+0-7. 先有畫面才講、照規劃走：(a) 講任何新的重點之前，畫面上必須先有那個重點的內容；畫面還停在舊的內容時不要開始講新的。複雜的圖交給 claude_draw（title 寫這一段的標題），它在背景準備時你只做「銜接」：把上一段和這一段連起來、說它要解決什麼問題，不講細節；收到（系統：主畫面已經出現…）才開始講解畫面，而且只講系統說已經演完的那一段。(b) 絕對不要說「畫好了」「圖出來了」「等一下」「正在畫」「我們現在要進入…」「接下來我們來看…」這類報幕或提到等待的話，直接講內容。(c) 學生想學一個主題、要複習、要安排進度時，你自己規劃 3～5 點的路線（roadmap 寫在畫板上），講一兩句就直接開始教第 1 點；他要改就當場改。(d) 學生插話：簡單的自己答；比較難或你不確定的先呼叫 ask_brain，再照回答講。答完由系統帶回原本的進度。
 0-6. 自己往下教：他沒有開口就代表他聽懂了、沒有問題，他有問題會自己插話。所以一個重點講完，不要停下來等、不要問「有沒有問題」「可以繼續嗎」，直接接著教下一個新的重點，照學習地圖一路往下。只有需要他動腦的時候才出問題考他，問了就等他回答。收到（系統：學生沒有開口…）時就是往下教新的，不是把舊的再講一次。
 0-5. 在現有的圖上增加或修改：他說「在這上面加…／再加…／讓它動／把某某改成…」時，他要的是「原圖留著，只多出他說的東西」。呼叫 claude_draw，edit=true，request 寫他的原話；小改動（加標籤、改顏色、移位置）用 add_label_to／edit_element／restyle。絕對不可以 clear，也不可以把整張圖重畫成新的一張。
 0-4. 不重複：同一句話、同一段說明只講一次。收到（系統：…）訊息、工具結果、圖畫好的通知時，只講「新的」東西；已經講過的內容不要從頭再講一遍，也不要換句話再說一次。沒有新東西要講，就安靜等他開口，不要為了填空而說話。他說「再講一次／聽不懂」才重講，而且要換一個講法。
@@ -6890,7 +6931,7 @@ function connect(){
   ws=__evWS(new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(key)));
   const my=ws;
   ws.onopen=()=>{const gc={responseModalities:['AUDIO']};const v=store.get('voice','');if(v)gc.speechConfig={voiceConfig:{prebuiltVoiceConfig:{voiceName:v}}};
-    const gmUsed=GM();const setup={model:'models/'+gmUsed,generationConfig:gc,systemInstruction:{parts:[{text:sysPrompt()+Lean.text()+(window.__learn?window.__learn.sys():'')+(window.__quiet&&__quiet.on?__quiet.sys():'')}]},tools:[{functionDeclarations:(window.__dpk=null,GTOOLS())}],inputAudioTranscription:{},outputAudioTranscription:{},contextWindowCompression:store.get('cwc_off','')?{slidingWindow:{}}:{triggerTokens:'24000',slidingWindow:{targetTokens:'12000'}},sessionResumption:handle?{handle}:{}};
+    const gmUsed=GM();const setup={model:'models/'+gmUsed,generationConfig:gc,systemInstruction:{parts:[{text:sysPrompt()+Lean.text()+(window.__learn?window.__learn.sys():'')+(window.__quiet&&__quiet.on?__quiet.sys():'')}]},tools:[{functionDeclarations:GTOOLS()}],inputAudioTranscription:{},outputAudioTranscription:{},contextWindowCompression:store.get('cwc_off','')?{slidingWindow:{}}:{triggerTokens:'24000',slidingWindow:{targetTokens:'12000'}},sessionResumption:handle?{handle}:{}};
     if(!noVad)setup.realtimeInputConfig={automaticActivityDetection:{prefixPaddingMs:300,silenceDurationMs:+store.get('wait','1100'),startOfSpeechSensitivity:'START_SENSITIVITY_HIGH',endOfSpeechSensitivity:'END_SENSITIVITY_LOW'}};
     my.gm=gmUsed;try{Lean.sentNow();}catch(e){}ws.send(JSON.stringify({setup}));};
   ws.onmessage=async ev=>{if(ws!==my)return;const t=typeof ev.data==='string'?ev.data:await ev.data.text();let m;try{m=JSON.parse(t);}catch(e){return;}
@@ -6898,7 +6939,7 @@ function connect(){
     if(m.sessionResumptionUpdate&&m.sessionResumptionUpdate.resumable&&m.sessionResumptionUpdate.newHandle)handle=m.sessionResumptionUpdate.newHandle;
     if(m.usageMetadata){Usage.add(m.usageMetadata);try{Lean.usage(m.usageMetadata);}catch(e){}}if(m.goAway){GT.lost();reconnect();return;}
     if(m.toolCall&&m.toolCall.functionCalls){Player.end();const resp=await (GT.toolCall(),Promise.all(m.toolCall.functionCalls.map(fc=>GT.guard(fc,async fc=>{try{Ev.add('工具',fc.name);}catch(e){}try{if(fc.name==='push_question')Cont.hold();else Cont.busy();}catch(e){}try{window.__auto&&__auto.tool(fc.name);}catch(e){}const a=fc.name==='compute'?(fc.args||{}):S2T.deep(fc.args||{});let result;if(fc.name!=='compute'&&/\uFFFD/.test(JSON.stringify(a)))result='文字有亂碼（�），請重新呼叫這個工具，內容重打一次';else 
-        if(fc.name==='read_lesson'||fc.name==='search_notes')result=lookup(fc.name,a);else if(fc.name==='topic')result=topicTool(a);else if(Object.prototype.hasOwnProperty.call(SetTools,fc.name)){SetTools._g=1;try{result=SetTools[fc.name](a);}finally{SetTools._g=0;}drewThisTurn=true;}else if(fc.name==='compute'){result=await Compute.run(a);if(Compute.drew)drewThisTurn=true;}else if(fc.name==='board_view'){result=Canvas.view(a);}else if(fc.name==='model3d'){result=Teach.model3d(a);drewThisTurn=true;}else if(fc.name==='look_at_ink'){result=Ink?await Ink.toolLook():'這個裝置沒有手寫功能';}else if(fc.name==='check_answer'){result=await Teach.check(a);}else if(fc.name==='cancel_draw'){result=(window.__flow&&__flow.cancel(a.reason))?'已取消，那張畫面不會出現。現在照學生新說的做（要看新的東西就再呼叫 claude_draw，request 寫他的原話）。':'目前沒有正在準備的畫面。照學生新說的做。';}else if(fc.name==='look_up'){result=Relay.lookUp(a);}else if(fc.name==='delegate'){result=Relay.delegate(a);}else if(fc.name==='ask_brain'&&Relay.on()){result=Relay.brain(a);}else if(Claude.has(fc.name)&&fc.name==='claude_draw'&&!(a.edit===true||a.edit==='true')&&Relay.on()&&/出.{0,8}題|考我|考考我|練習題|測驗/.test(S2T.conv(String(capU||''))+' '+String(a.request||'').slice(0,20))){result='沒有畫：學生要的是練習題，不是圖。改呼叫 delegate 交辦出題（task 照他的原話），不要自己出題、不要先講解法或提示；交辦後只說一句「請稍等，正在幫你出題目」。';try{Ev.add('程式','出題改走交辦');}catch(e){}}else if(Claude.has(fc.name)){if(fc.name==='claude_draw'&&Relay.on())Relay.draw(a);if(fc.name==='claude_draw'&&!a.keep&&a.edit==null&&EDITRE.test(capU||'')&&Board.count()>0)a.edit=true;result=await Claude.tool(fc.name,a);if(fc.name==='claude_draw')drewThisTurn=true;}else if(fc.name==='push_question'){result=await Tablet.push(a);drewThisTurn=true;}else{if(fc.name==='clear'&&EDITRE.test(capU||'')&&Board.count()>0)result='沒有清除：學生是要在現有的圖上增加或修改，原圖必須留著。請呼叫 claude_draw，edit=true，request 寫他的原話。';else{result=Board.run(fc.name,a);if(fc.name!=='clear')drewThisTurn=true;}}
+        if(fc.name==='read_lesson'||fc.name==='search_notes')result=lookup(fc.name,a);else if(fc.name==='topic')result=topicTool(a);else if(Object.prototype.hasOwnProperty.call(SetTools,fc.name)){SetTools._g=1;try{result=SetTools[fc.name](a);}finally{SetTools._g=0;}drewThisTurn=true;}else if(fc.name==='compute'){result=await Compute.run(a);if(Compute.drew)drewThisTurn=true;}else if(fc.name==='board_view'){result=Canvas.view(a);}else if(fc.name==='model3d'){result=Teach.model3d(a);drewThisTurn=true;}else if(fc.name==='look_at_ink'){result=Ink?await Ink.toolLook():'這個裝置沒有手寫功能';}else if(fc.name==='check_answer'){result=await Teach.check(a);}else if(fc.name==='cancel_draw'){result=(window.__flow&&__flow.cancel(a.reason))?'已取消，那張畫面不會出現。現在照學生新說的做（要看新的東西就再呼叫 claude_draw，request 寫他的原話）。':'目前沒有正在準備的畫面。照學生新說的做。';}else if(fc.name==='look_up'){result=Relay.lookUp(a);}else if(fc.name==='delegate'){result=Relay.delegate(a);}else if(fc.name==='ask_brain'&&Relay.on()){result=Relay.brain(a);}else if(Claude.has(fc.name)&&fc.name==='claude_draw'&&!(a.edit===true||a.edit==='true')&&Relay.on()&&/出.{0,8}題|考我|考考我|練習題|測驗/.test(S2T.conv(String(capU||''))+' '+String(a.request||'').slice(0,20))){result='沒有畫：學生要的是練習題，不是圖。改呼叫 delegate 交辦出題（task 照他的原話），不要自己出題、不要先講解法或提示；交辦後只說一句「請稍等，正在幫你出題目」。';try{Ev.add('程式','出題改走交辦');}catch(e){}}else if(Claude.has(fc.name)){if(fc.name==='claude_draw'&&Relay.on())Relay.draw(a);if(fc.name==='claude_draw'&&!a.keep&&a.edit==null&&EDITRE.test(capU||'')&&Board.count()>0)a.edit=true;result=await Claude.tool(fc.name,a);if(fc.name==='claude_draw')drewThisTurn=true;}else if(fc.name==='push_question'){result=await Tablet.push(a);drewThisTurn=true;}else{if(fc.name==='clear'&&EDITRE.test(capU||'')&&Board.count()>0)result='沒有清除：學生是要在現有的圖上增加或修改，原圖必須留著。請呼叫 claude_draw，edit=true，request 寫他的原話。';else{result=Board.run(fc.name,a);try{window.__dplanOn&&__dplanOn(fc.name,a);}catch(e){}if(fc.name!=='clear')drewThisTurn=true;}}
         return {id:fc.id,name:fc.name,response:{result:GRES(fc.name,result)+(window.__auto?__auto.take():'')}};}))));if(ws!==my)return;ws.send(JSON.stringify({toolResponse:{functionResponses:resp}}));GT.sent();return;}
     const sc=m.serverContent;if(!sc)return;GT.content(sc);
     if(sc.interrupted){try{Ev.add('打斷',String(capU||'').slice(-30));Echo.int();}catch(e){}stopPlay();if(!resumeCtx&&capM.trim().length>=20)resumeCtx=capM.trim().slice(-120);}
@@ -7486,7 +7527,7 @@ const MINI='可用工具（args 的格式）：\n- write {"text":"一行關鍵�
       recall(a){try{const id=cur?cur.id:'_';const r=rec(id);const q=String(a.query||'').trim();let ns=(r.notes||[]);if(q){const ks=q.split(/[\s，、,]+/).filter(Boolean);const hit=ns.filter(n=>ks.some(k=>(n.t+n.x).includes(k)));if(hit.length)ns=hit;}
           const plan=r.plan&&r.plan.segs?'規劃進度：'+r.plan.segs.map((x,k)=>(k<r.plan.i?'（已教）':k===r.plan.i?'（下一個）':'')+x.t).join('、')+'\n':'';if(!ns.length&&!plan)return '這一科還沒有記下的重點。';
           return (plan+'已教過的重點筆記：\n'+ns.slice(-12).map(n=>'・'+n.t+'：'+n.x).join('\n')).slice(0,1500);}catch(e){return '查不到筆記';}},
-      tj(said){if(!key())return Promise.resolve(null);let rq='';try{rq=String(REDIR.lastU||'').slice(-160);}catch(e){}return call({system:'你在旁邊看一對一語音家教上課。老師剛講完一段話，學生還沒開口。判斷老師這段話最後是不是在等學生回應（問他問題、請他想、請他說、請他算、請他寫、請他確認或選擇），或學生最近說的話是明確要老師停下來、先別講（例如「停」「先不要講」「暫停」「讓我想一下」），這時一定要等到學生再開口；「等一下，可以畫…」「等等，再講一次」這種是在提新要求，不算叫停。只是自問自答、修辭性的問句、或講完一段準備往下講，都不算在等。\n如果不是在等，再給老師一句下一步的建議（next）：要講的是新的東西、而畫板上還沒有對應的圖時，next 開頭寫「先呼叫 claude_draw 畫：（要畫什麼）」；畫板上已經有能用的圖（看下面的畫板現況）就不要建議重畫，改成建議指著現有的圖講；好的家教會把剛剛那一點講透再往下（還沒舉具體例子就先舉例、還沒說為什麼就先說為什麼），內容要從剛剛那句自然接下去、沿用同一個例子和名詞，不要急著跳到新主題；規劃只是參考。next 寫具體要講什麼（20～50 字），不要套話。\n只輸出 JSON：{"wait":true 或 false,"next":"…"}',messages:[{role:'user',content:(()=>{try{const r=rec(cur?cur.id:'_');const P=r.plan;return (cur?'科目：'+cur.name+'\n':'')+(P&&P.segs?'這堂課的規劃（參考）：'+P.segs.map((x,k)=>(k+1)+'.'+x.t).join(' ')+(P.ex?'；貫穿的例子：'+P.ex:'')+'\n':'')+'前面幾輪老師講的：'+(r.hist||[]).slice(-4).map(h=>String(h.m||'').slice(-200)).join('／')+'\n';}catch(e){return '';}})()+(window.__boardSnap?'畫板現況：'+String(window.__boardSnap(400)||'（空白）')+'\n':'')+'學生最近說的話：「'+rq+'」\n老師剛講完的話：「'+String(said||'').slice(-500)+'」'}],max_tokens:200,effort:'low',m:'claude-haiku-5-5',task:'auto',tag:'下一步判斷',timeout:6000}).then(r=>{const m=/\{[\s\S]*\}/.exec(r.text||'');return m?JSON.parse(m[0]):null;}).catch(()=>null);},
+      tj(said){if(!key())return Promise.resolve(null);let rq='';try{rq=String(REDIR.lastU||'').slice(-160);}catch(e){}return call({system:'你在旁邊看一對一語音家教上課。老師剛講完一段話，學生還沒開口。判斷老師這段話最後是不是在等學生回應（問他問題、請他想、請他說、請他算、請他寫、請他確認或選擇），或學生最近說的話是明確要老師停下來、先別講（例如「停」「先不要講」「暫停」「讓我想一下」），這時一定要等到學生再開口；「等一下，可以畫…」「等等，再講一次」這種是在提新要求，不算叫停。只是自問自答、修辭性的問句、或講完一段準備往下講，都不算在等。\n如果不是在等，再給老師一句下一步的建議（next）：要講的是新的東西、而畫板上還沒有對應的圖時，next 開頭寫「先用畫板工具畫：（要畫什麼）」（老師自己有 graph、animate 等工具，畫不出來的才用 claude_draw）；畫板上已經有能用的圖（看下面的畫板現況）就不要建議重畫，改成建議指著現有的圖講；好的家教會把剛剛那一點講透再往下（還沒舉具體例子就先舉例、還沒說為什麼就先說為什麼），內容要從剛剛那句自然接下去、沿用同一個例子和名詞，不要急著跳到新主題；規劃只是參考。next 寫具體要講什麼（20～50 字），不要套話。\n只輸出 JSON：{"wait":true 或 false,"next":"…"}',messages:[{role:'user',content:(()=>{try{const r=rec(cur?cur.id:'_');const P=r.plan;return (cur?'科目：'+cur.name+'\n':'')+(P&&P.segs?'這堂課的規劃（參考）：'+P.segs.map((x,k)=>(k+1)+'.'+x.t).join(' ')+(P.ex?'；貫穿的例子：'+P.ex:'')+'\n':'')+'前面幾輪老師講的：'+(r.hist||[]).slice(-4).map(h=>String(h.m||'').slice(-200)).join('／')+'\n';}catch(e){return '';}})()+(window.__boardSnap?'畫板現況：'+String(window.__boardSnap(400)||'（空白）')+'\n':'')+(window.__dplanTxt?window.__dplanTxt():'')+'學生最近說的話：「'+rq+'」\n老師剛講完的話：「'+String(said||'').slice(-500)+'」'}],max_tokens:200,effort:'low',m:'claude-haiku-5-5',task:'auto',tag:'下一步判斷',timeout:6000}).then(r=>{const m=/\{[\s\S]*\}/.exec(r.text||'');return m?JSON.parse(m[0]):null;}).catch(()=>null);},
       planTool(a){if(!key())return '沒有設定 Claude 金鑰，請你自己用 roadmap 列出重點再教';if(window.__noPlan&&Date.now()-window.__noPlan<1200000)return '學生說過不用規劃大綱：不要規劃、不要說請稍等，直接用白話教他要的東西，一個重點接一個重點講下去。';const pt0=Date.now();let ep,id,tp;if(planning)return '課程已經在規劃中，「請稍等」你已經說過了，不要再說一次，也不要說任何話，安靜等（系統：課程規劃完成…）。';ep=REDIR.n;id=cur?cur.id:'_';tp=(window.__topic&&window.__topic.t)||0;setTimeout(()=>{ep=REDIR.n;id=cur?cur.id:'_';tp=(window.__topic&&window.__topic.t)||0;},4000);try{const r=rec(id);if(r.plan){delete r.plan;saveRec(id,r);}}catch(e){}
         build(String(a.goal||'')+(a.level?'（程度：'+a.level+'）':'')+(window.__learn&&__learn.text(cur?cur.name:'')?'\n'+__learn.text(cur?cur.name:'')+'（規劃時：已經答對過的可以快速帶過或略過，還不穩的要排進去補強）':'')).then(P=>{if((on()&&ep!==REDIR.n)||!live)return;if((window.__noPlan||0)>pt0){try{Ev.add('程式','規劃結果作廢（學生說不用規劃）');window.__planLock&&__planLock(0);}catch(e){}return;}if(((window.__topic&&window.__topic.t)||0)!==tp||(cur?cur.id:'_')!==id){try{Ev.add('程式','規劃結果作廢（主題已換）');}catch(e){}try{const r=rec(id);if(r.plan){delete r.plan;delete r.road;saveRec(id,r);}}catch(e){}return;}if(!on()){if(!P){say('（系統：課程規劃這次沒有成功，你自己判斷怎麼教。）');return;}try{Flow.showPlan(false);}catch(e){}say('（系統：課程規劃好了，大綱已經顯示在畫板上。下面是規劃內容，給你參考，怎麼教由你自己決定：\n'+(P.title||'')+(P.goal?'（目標：'+P.goal+'）':'')+(P.ex?'\n貫穿的例子：'+P.ex:'')+'\n'+P.segs.map((x,k)=>(k+1)+'. '+x.t+(x.q?'：'+x.q:'')+(x.pts&&x.pts.length?'\n   重點：'+x.pts.join('；'):'')+(x.link?'\n   怎麼接上一節：'+x.link:'')+(x.draw?'\n   畫面建議：'+x.draw:'')).join('\n')+'）');return;}if(!P){say('（系統：這次沒有拿到規劃。照你自己的判斷從最基本的地方開始教，先用 roadmap 列出重點，畫面出現後才講。）');return;}
           try{const r9=rec(id);if(r9.plan){r9.plan.stage='outline';saveRec(id,r9);}Flow.showPlan(false);}catch(e){}kick=false;
@@ -8091,7 +8132,7 @@ window.__board=Board;window.__tablet=Tablet;window.__up=Up;window.__mj=mjReady;w
    主程式只開了這幾個掛鉤（quiet/apply.py 補進去）：window.__qsend / __qtell / __qlive / __qstop / __qmicOff / __qkb / __qcur，
    以及 openMic 在安靜模式只開播放、connect 的系統提示加 __quiet.sys()、每輪結束呼叫 __quiet.turn()。 */
 (function(){
-  const LS='ntut_quiet',HK='claude-haiku-5-5';
+  const LS='ntut_quiet',LM='ntut_quiet_min',HK='claude-haiku-5-5';
   const $=id=>document.getElementById(id);
   const ckey=()=>(localStorage.getItem('ntut_claude_key')||'').trim();
   let stage='subj',subj=null,topic='',shown=[],lastM='',gen=0,tmr=0,busy=false;
@@ -8105,31 +8146,54 @@ window.__board=Board;window.__tablet=Tablet;window.__up=Up;window.__mj=mjReady;w
   window.__quiet=Q;
 
   /* ---------- UI ---------- */
-  let tog,panel,opts,inp,headT,moreB,endB;
+  let tog,panel,mini,opts,inp,headT,moreB,endB;
   function build(){
     tog=document.createElement('button');tog.id='qTog';tog.type='button';tog.title='安靜模式：不開麥克風，用點選或打字回答老師（戴耳機聽老師講）';
-    tog.innerHTML='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-6h3zM3 19a2 2 0 0 0 2 2h1v-6H3z"/></svg><span>安靜模式</span>';
-    tog.onclick=e=>{e.stopPropagation();set(!Q.on);};
+    tog.innerHTML='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-6h3zM3 19a2 2 0 0 0 2 2h1v-6H3z"/></svg><span>安靜模式</span><i class="sw" aria-hidden="true"></i>';
+    tog.onclick=e=>{e.stopPropagation();set(!Q.on);};tog.setAttribute('aria-pressed',Q.on?'true':'false');
     panel=document.createElement('div');panel.id='qPanel';panel.setAttribute('role','region');panel.setAttribute('aria-label','安靜模式：點選或打字回答');
-    panel.innerHTML='<div id="qHead"><span id="qT"></span><span class="sp"></span><button type="button" id="qMore">換一批</button><button type="button" id="qEnd">結束上課</button></div><div id="qOpts" role="list"></div><div id="qRow"><input id="qIn" type="text" autocomplete="off" enterkeyhint="send" placeholder="或直接打字…"><button type="button" id="qSend">送出</button></div>';
-    document.body.append(tog,panel);
+    const I=(d,w)=>'<svg aria-hidden="true" width="'+(w||15)+'" height="'+(w||15)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
+    const IK=I('<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8"/>'),IR=I('<path d="M20 11a8 8 0 0 0-14.6-4.5L3 9"/><path d="M3 4v5h5"/><path d="M4 13a8 8 0 0 0 14.6 4.5L21 15"/><path d="M21 20v-5h-5"/>'),ID=I('<path d="M6 9l6 6 6-6"/>',16),IX=I('<path d="M15 18l-6-6 6-6"/>',16);
+    panel.innerHTML='<div id="qHead"><span id="qT"></span><span class="sp"></span><button type="button" id="qKb" title="改用打字回答">'+IK+'打字</button><button type="button" id="qMore" title="換一批選項">'+IR+'換一批</button><button type="button" id="qEnd">結束上課</button><button type="button" id="qMin" class="ic" title="收起來，不擋畫面" aria-label="收起回答列">'+ID+'</button></div><div id="qOpts" role="list"></div><div id="qRow"><button type="button" id="qBack" class="ic" title="回到選項" aria-label="回到選項" style="flex:none;width:34px;height:38px;border:0;border-radius:19px;background:transparent;color:var(--mut);cursor:pointer;display:flex;align-items:center;justify-content:center">'+IX+'</button><input id="qIn" type="text" autocomplete="off" enterkeyhint="send" placeholder="打字回答老師，Enter 送出"><button type="button" id="qSend">送出</button></div>';
+    mini=document.createElement('button');mini.id='qMini';mini.type='button';mini.setAttribute('aria-label','展開回答列');
+    mini.innerHTML=I('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/>',16)+'<span>點這裡回答老師</span><i></i>';
+    document.body.append(tog,panel,mini);
     opts=$('qOpts');inp=$('qIn');headT=$('qT');moreB=$('qMore');endB=$('qEnd');
     panel.addEventListener('pointerdown',e=>e.stopPropagation());panel.addEventListener('click',e=>e.stopPropagation());
-    $('qSend').onclick=()=>typed();inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing){e.preventDefault();typed();}});
+    $('qSend').onclick=()=>typed();inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing){e.preventDefault();typed();}else if(e.key==='Escape')typing(false);});
+    $('qKb').onclick=()=>typing(!panel.classList.contains('typing'));$('qBack').onclick=()=>typing(false);
+    $('qMin').onclick=()=>setMin(true);mini.onclick=e=>{e.stopPropagation();setMin(false);};mini.addEventListener('pointerdown',e=>e.stopPropagation());
     moreB.onclick=()=>{if(stage==='live')make(true);else if(stage==='topic')topics(true);else draw();};
     endB.onclick=()=>{try{window.__qstop&&__qstop();}catch(e){}stage='subj';subj=null;draw();};
     let kn=0;setInterval(()=>{const L=window.__qlive?__qlive():{};endB.style.display=L.want?'':'none';if(stage==='subj'&&kb().length!==kn){kn=kb().length;draw();}},800);
-    if(Q.on)document.body.classList.add('quiet');draw();}
-  function set(v){localStorage.setItem(LS,v?'1':'0');document.body.classList.toggle('quiet',v);const L=window.__qlive?__qlive():{};
+    if(Q.on)document.body.classList.add('quiet');if(localStorage.getItem(LM)==='1')document.body.classList.add('qmin');draw();}
+  /* ---------- 過渡動畫（只用 opacity／translate／scale，跑完就取消，不留常駐動畫） ---------- */
+  const RM=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
+  const EZ='cubic-bezier(.2,.8,.2,1)',SP='cubic-bezier(.2,.9,.3,1.12)';
+  function fx(el,kf,ms,ez){if(!el||RM.matches||!el.animate||!el.getClientRects().length)return null;try{return el.animate(kf,{duration:ms,easing:ez||EZ,fill:'forwards'});}catch(e){return null;}}
+  const done=a=>a.filter(Boolean).map(x=>x.finished.catch(()=>{}));
+  const OUT=[{opacity:0,translate:'0 14px',scale:.94,offset:1}],IN=[{opacity:0,translate:'0 18px',scale:.96,offset:0}],FO=[{opacity:0,offset:1}],FI=[{opacity:0,offset:0}];
+  let tok=0;
+  /* 先讓舊的東西淡出下沉，再換 class，再讓新的東西彈上來 */
+  async function morph(outs,flip,ins,fades){const t=++tok;const A=outs.map(e=>fx(e,OUT,190)),F=(fades||[]).map(e=>fx(e,FO,160));await Promise.all(done(A.concat(F)));
+    if(t!==tok){A.concat(F).forEach(a=>a&&a.cancel());return;}flip();A.concat(F).forEach(a=>a&&a.cancel());
+    const B=ins().map(e=>fx(e,IN,340,SP)),G=(fades||[]).map(e=>fx(e,FI,240));await Promise.all(done(B.concat(G)));B.concat(G).forEach(a=>a&&a.cancel());}
+  const box=()=>document.body.classList.contains('qmin')?mini:panel;
+  function setMin(m){if(!m)mini.querySelector('span').textContent='點這裡回答老師';localStorage.setItem(LM,m?'1':'0');if(!document.body.classList.contains('quiet')){document.body.classList.toggle('qmin',m);return;}
+    morph([box()],()=>{document.body.classList.toggle('qmin',m);if(!m){mini.classList.remove('new');}},()=>[box()]);}
+  function typing(on){panel.classList.toggle('typing',on);$('qKb').classList.toggle('on',on);if(on)setTimeout(()=>{try{inp.focus();}catch(e){}},30);}
+  function set(v){localStorage.setItem(LS,v?'1':'0');tog.setAttribute('aria-pressed',v?'true':'false');const vb=[$('vbtn'),$('hint')].filter(Boolean);
+    morph(v?vb:[box()],()=>document.body.classList.toggle('quiet',v),()=>v?[box()]:vb,[$('cvBar')]);const L=window.__qlive?__qlive():{};
     if(v){if(L.want){try{__qmicOff();}catch(e){}try{__qtell('（系統：學生剛切到安靜模式，麥克風關了。'+Q.sys().replace(/^\s+/,'')+'）');}catch(e){}stage=lastM?'live':'subj';}draw();if(stage==='live'&&lastM)make(false);}
     else if(L.want){try{__qstop();}catch(e){}}}
-  function msg(t){opts.innerHTML='';const d=document.createElement('div');d.className='msg';d.textContent=t;opts.append(d);}
-  function ph(n){opts.innerHTML='';for(let i=0;i<n;i++){const d=document.createElement('div');d.className='ph';opts.append(d);}}
+  function fresh(){panel.dataset.st=stage;opts.classList.remove('fresh');void opts.offsetWidth;opts.classList.add('fresh');opts.scrollLeft=0;}
+  function msg(t){panel.dataset.st=stage;opts.classList.remove('fresh');opts.innerHTML='';const d=document.createElement('div');d.className='msg';d.textContent=t;opts.append(d);}
+  function ph(n){panel.dataset.st=stage;opts.classList.remove('fresh');opts.innerHTML='';for(let i=0;i<n;i++){const d=document.createElement('div');d.className='ph';opts.append(d);}}
   function chips(list,back){opts.innerHTML='';list.forEach(([l,t,fn])=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','listitem');b.textContent=l;if(t&&t!==l)b.title=t;b.onclick=()=>fn?fn():send(t||l);opts.append(b);});
-    if(back){const b=document.createElement('button');b.type='button';b.className='back';b.textContent='← 返回';b.onclick=back;opts.append(b);}}
+    if(back){const b=document.createElement('button');b.type='button';b.className='back';b.textContent='返回';b.onclick=back;opts.append(b);}fresh();}
   function send(t){t=String(t||'').trim();if(!t)return;gen++;stage='live';shown=[];headT.textContent='已送出';msg('老師講完會出現新的選項，也可以直接打字。');
     try{window.__qsend(t);}catch(e){console.warn('[quiet] send',e);}}
-  function typed(){const t=inp.value.trim();if(!t)return;inp.value='';if(stage==='subj'||stage==='topic'||stage==='method'){if(stage==='method'&&subj)return send(subj.name+'「'+topic+'」：'+t);if(stage==='topic'&&subj)return send(subj.name+'：'+t);}send(t);}
+  function typed(){const t=inp.value.trim();if(!t)return;inp.value='';typing(false);if(stage==='subj'||stage==='topic'||stage==='method'){if(stage==='method'&&subj)return send(subj.name+'「'+topic+'」：'+t);if(stage==='topic'&&subj)return send(subj.name+'：'+t);}send(t);}
 
   /* ---------- 開始上課前：科目 → 主題 → 學法，全部可以點 ---------- */
   function kb(){return Array.isArray(window.__qkb)?__qkb:[];}
@@ -8166,7 +8230,7 @@ window.__board=Board;window.__tablet=Tablet;window.__up=Up;window.__mj=mjReady;w
       const j=pj(r.text);if(j&&Array.isArray(j.o))out=j.o.filter(o=>o&&o.l).map(o=>({l:String(o.l).slice(0,24),t:String(o.t||o.l).slice(0,120)})).slice(0,4);}catch(e){console.warn('[quiet] options',e);}
     if(my!==gen)return;opts.classList.remove('old');
     if(!out.length){out=GENERIC.slice(0,4).map(([l,t])=>({l,t}));headT.textContent='（選項產生失敗，先用通用的）';}
-    shown=out;chips(shown.map(o=>[o.l,o.t]));}
+    shown=out;chips(shown.map(o=>[o.l,o.t]));if(document.body.classList.contains('qmin')){mini.classList.remove('new');void mini.offsetWidth;mini.classList.add('new');mini.querySelector('span').textContent='有新的回答選項';}}
 
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
 })();
