@@ -761,7 +761,7 @@ body.lite #glow{animation:none!important}
 <div id="clov" class="pop" role="dialog" aria-label="Claude 整理"><header><b id="clovT"></b><small id="clovS"></small><button class="x" id="clovX" aria-label="關閉">×</button></header><div class="bd" id="clovB"></div><div class="ft" id="clovF"></div></div>
 <div id="themes" class="pop" role="menu" aria-label="主題"></div>
 <div id="settings" class="pop" role="dialog" aria-label="設定">
-  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">版本 12/14 14:26</small></h2>
+  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">版本 12/14 15:32</small></h2>
   <label for="key">Gemini API 金鑰</label><input id="key" type="password" autocomplete="off" placeholder="AIza…">
   <small>只存在這台電腦的瀏覽器，直接連 Google，不經過其他地方。</small>
   <label for="voice">老師的聲音</label><div style="display:flex;gap:8px"><select id="voice" style="flex:1"><option value="">預設</option><option value="Kore">Kore（女，沉穩）</option><option value="Aoede">Aoede（女，輕快）</option><option value="Leda">Leda（女，年輕）</option><option value="Zephyr">Zephyr（女，明亮）</option><option value="Puck">Puck（男，活潑）</option><option value="Charon">Charon（男，低沉）</option><option value="Fenrir">Fenrir（男，有精神）</option><option value="Orus">Orus（男，穩重）</option></select><button id="vtry" type="button" style="min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC',sans-serif;cursor:pointer;white-space:nowrap">試聽</button></div><small id="vmsg">選一個聲音按「試聽」，老師會用那個聲音說一句話（需要先填金鑰）。</small>
@@ -6608,7 +6608,10 @@ window.__aec=()=>({out:!!outNode,live,ai:aiOn,srcs:srcs.length,busy:Player.busy(
 const Pre=(()=>{let q=[],n=0,on=false;const cp=p=>p.slice?p.slice():new Float32Array(p);
   return {keep(pcm,peak){if(!wantLive||live||!pcm||!pcm.length)return;if(!on){if(!(peak>0.03)){q.push(cp(pcm));if(q.length>5)q.shift();return;}on=true;n=0;}q.push(cp(pcm));n+=pcm.length;while(n>160000&&q.length>1){n-=q[0].length;q.shift();}},
     flush(){const a=q,was=on;q=[];n=0;on=false;if(!was)return 0;a.forEach(p=>sendPcm(p));console.info('[pre-roll] sent',a.length,'chunks spoken before the session was ready');return a.length;},reset(){q=[];n=0;on=false;},get n(){return on?q.length:0;}};})();window.__pre=Pre;
-function sendPcm(acc){if(!live||!ws||ws.readyState!==1||window.__micLock)return;const o=new Int16Array(acc.length);for(let k=0;k<o.length;k++){const v=Math.max(-1,Math.min(1,acc[k]));o[k]=v<0?v*32768:v*32767;}ws.send(JSON.stringify({realtimeInput:{audio:{data:b64(o.buffer),mimeType:'audio/pcm;rate=16000'}}}));}
+function sendPcm(acc){if(!live||!ws||ws.readyState!==1||window.__micLock)return;const o=new Int16Array(acc.length);for(let k=0;k<o.length;k++){const v=Math.max(-1,Math.min(1,acc[k]));o[k]=v<0?v*32768:v*32767;}ws.send(JSON.stringify({realtimeInput:{audio:{data:b64(o.buffer),mimeType:'audio/pcm;rate=16000'}}}));window.__lastAudT=Date.now();}
+/* 保持連線：超過 30 秒沒送過聲音就送 0.1 秒靜音（安靜模式不開麥克風時，Google 約 2 分鐘就當成閒置切斷） */
+setInterval(()=>{try{if(!live||!ws||ws.readyState!==1)return;if(Date.now()-(window.__lastAudT||0)<30000)return;window.__lastAudT=Date.now();ws.send(JSON.stringify({realtimeInput:{audio:{data:b64(new Int16Array(1600).buffer),mimeType:'audio/pcm;rate=16000'}}}));}catch(e){}},5000);
+
 function b64(buf){let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s);}
 /* ---------- 語音播放／收音管線（audio_snip）----------
    老師的聲音斷斷續續的根本原因：播放排程和收音都在主執行緒。畫板在畫圖（SVG 排版、MathJax、3D、自我檢查）時主執行緒會卡 150～400ms，
@@ -6867,7 +6870,7 @@ function connect(){
     if(!noVad)setup.realtimeInputConfig={automaticActivityDetection:{prefixPaddingMs:300,silenceDurationMs:+store.get('wait','1100'),startOfSpeechSensitivity:'START_SENSITIVITY_LOW',endOfSpeechSensitivity:'END_SENSITIVITY_LOW'}};
     my.gm=gmUsed;try{Lean.sentNow();}catch(e){}ws.send(JSON.stringify({setup}));};
   ws.onmessage=async ev=>{if(ws!==my)return;const t=typeof ev.data==='string'?ev.data:await ev.data.text();let m;try{m=JSON.parse(t);}catch(e){return;}
-    if(m.setupComplete){try{window.__commAudio&&__commAudio(true);}catch(e){}GT.ready();live=true;setTimeout(()=>{try{Pre.flush();}catch(e){}},0);setupOK=true;retries=0;document.body.classList.add('live');hint('直接說話，問什麼都可以');if(pending){const p=pending;pending=null;setTimeout(()=>sendText(p),200);}if(outbox.length)setTimeout(flushOut,320);return;}
+    if(m.setupComplete){try{const d0=window.__dropT||0;window.__dropT=0;if(d0&&Date.now()-d0<90000)setTimeout(()=>{try{if(!live||window.__asked||(typeof aiOn!=='undefined'&&aiOn))return;Ev.add('連線','接回後請老師接著教');Jobs.tell('（系統：剛剛連線中斷了一下，現在接回來了。學生沒有說話。從你最後講到的地方自然接著往下教，不要重講已經講過的，也不要提到連線或系統。）',true);}catch(e){}},1500);}catch(e){}try{window.__commAudio&&__commAudio(true);}catch(e){}GT.ready();live=true;setTimeout(()=>{try{Pre.flush();}catch(e){}},0);setupOK=true;retries=0;document.body.classList.add('live');hint('直接說話，問什麼都可以');if(pending){const p=pending;pending=null;setTimeout(()=>sendText(p),200);}if(outbox.length)setTimeout(flushOut,320);return;}
     if(m.sessionResumptionUpdate&&m.sessionResumptionUpdate.resumable&&m.sessionResumptionUpdate.newHandle)handle=m.sessionResumptionUpdate.newHandle;
     if(m.usageMetadata){Usage.add(m.usageMetadata);try{Lean.usage(m.usageMetadata);}catch(e){}}if(m.goAway){GT.lost();reconnect();return;}
     if(m.toolCall&&m.toolCall.functionCalls){Player.end();const resp=await (GT.toolCall(),Promise.all(m.toolCall.functionCalls.map(fc=>GT.guard(fc,async fc=>{try{Ev.add('工具',fc.name);}catch(e){}try{if(fc.name==='push_question')Cont.hold();else Cont.busy();}catch(e){}try{window.__auto&&__auto.tool(fc.name);}catch(e){}const a=fc.name==='compute'?(fc.args||{}):S2T.deep(fc.args||{});let result;if(fc.name!=='compute'&&/\uFFFD/.test(JSON.stringify(a)))result='文字有亂碼（�），請重新呼叫這個工具，內容重打一次';else 
@@ -6899,7 +6902,7 @@ function connect(){
     if(wantLive&&!setupOK&&my.gm==='gemini-4-live'&&!/API key|key not valid|quota|exhaust|rate/i.test(ev.reason||'')&&ev.code!==1000){store.set('gm_fb','gemini-3.8-live');console.warn('gemini-4-live failed, fallback',ev.code,ev.reason);hint('4 代連不上，改用 3.8…');setTimeout(connect,300);return;}
     if(wantLive&&!setupOK&&!noVad&&/realtime|activity|silence|sensitivity|unknown|invalid/i.test(ev.reason||'')){noVad=true;store.set('novad','1');setTimeout(connect,300);return;}
     if(wantLive&&/session not found|expired|resum/i.test(ev.reason||'')){handle=null;try{Ev.add('連線','續接代碼過期，開新連線');}catch(e){}}
-    if(wantLive&&ev.code!==1000&&retries<3&&!/key|API key|permission/i.test(ev.reason||'')){retries++;hint('重新連線中…');GT.lost();setTimeout(connect,800);return;}
+    if(wantLive&&ev.code!==1000&&retries<3&&!/key|API key|permission/i.test(ev.reason||'')){retries++;hint('重新連線中…');GT.lost();window.__dropT=Date.now();try{Ev.add('連線','意外中斷（'+ev.code+(ev.reason?' '+String(ev.reason).slice(0,40):'')+'），自動接回');}catch(e){}setTimeout(connect,800);return;}
     if(wantLive){hint(ev.code===1000?'已結束':'連線中斷：'+(ev.reason||ev.code)+'（按語音鍵重試）');}stopAll();};
 }
 function reconnect(){if(!ws)return;const old=ws;ws=null;try{old.close(1000);}catch(e){}live=false;connect();}
