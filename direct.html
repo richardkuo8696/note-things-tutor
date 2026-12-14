@@ -761,7 +761,7 @@ body.lite #glow{animation:none!important}
 <div id="clov" class="pop" role="dialog" aria-label="Claude 整理"><header><b id="clovT"></b><small id="clovS"></small><button class="x" id="clovX" aria-label="關閉">×</button></header><div class="bd" id="clovB"></div><div class="ft" id="clovF"></div></div>
 <div id="themes" class="pop" role="menu" aria-label="主題"></div>
 <div id="settings" class="pop" role="dialog" aria-label="設定">
-  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">測試版・老師直接畫・版本 12/14 15:32</small></h2>
+  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">測試版・老師直接畫・版本 12/14 17:12</small></h2>
   <label for="key">Gemini API 金鑰</label><input id="key" type="password" autocomplete="off" placeholder="AIza…">
   <small>只存在這台電腦的瀏覽器，直接連 Google，不經過其他地方。</small>
   <label for="voice">老師的聲音</label><div style="display:flex;gap:8px"><select id="voice" style="flex:1"><option value="">預設</option><option value="Kore">Kore（女，沉穩）</option><option value="Aoede">Aoede（女，輕快）</option><option value="Leda">Leda（女，年輕）</option><option value="Zephyr">Zephyr（女，明亮）</option><option value="Puck">Puck（男，活潑）</option><option value="Charon">Charon（男，低沉）</option><option value="Fenrir">Fenrir（男，有精神）</option><option value="Orus">Orus（男，穩重）</option></select><button id="vtry" type="button" style="min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC',sans-serif;cursor:pointer;white-space:nowrap">試聽</button></div><small id="vmsg">選一個聲音按「試聽」，老師會用那個聲音說一句話（需要先填金鑰）。</small>
@@ -6589,7 +6589,7 @@ let resumeCtx='',drewThisTurn=false,nudged=false,ws=null,live=false,actx=null,pc
 let hintT=0;function hint(t){const h=$('hint');if(h.textContent===t)return;h.classList.add('fade');clearTimeout(hintT);hintT=setTimeout(()=>{h.textContent=t;h.classList.remove('fade');},180);}
 let aiOn=false,aiOffT=0;function setAI(on){clearTimeout(aiOffT);if(!on&&aiOn){aiOffT=setTimeout(()=>setAI0(false),450);return;}setAI0(on);}
 function setAI0(on){if(aiOn===on&&on)return;aiOn=on;document.body.classList.toggle('ai',on);Music.duck(on?0.35:1);if(live)hint(on?'老師講解中，直接開口就能插話':'換你說，直接講就好');}
-function stopPlay(){Player.flush();srcs.forEach(s=>{try{s.stop()}catch(e){}});srcs=[];playT=0;clearTimeout(aiOffT);setAI0(false);}
+function stopPlay(){Player.flush();try{window.__duck(false);}catch(e){}srcs.forEach(s=>{try{s.stop()}catch(e){}});srcs=[];playT=0;clearTimeout(aiOffT);setAI0(false);}
 function play(b64s,rate){if(!pctx)return;if(Player.ok){Player.push(b64s,rate);return;}const bin=atob(b64s),n=bin.length>>1,f=new Float32Array(n);for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>=32768)v-=65536;f[i]=v/32768;}
   const buf=pctx.createBuffer(1,n,rate);buf.copyToChannel(f,0);const s=pctx.createBufferSource();s.buffer=buf;const pr=1;s.playbackRate.value=pr;s.connect(outNode||pctx.destination);const fresh=playT<pctx.currentTime+0.01;const t=fresh?pctx.currentTime+0.12:playT;s.start(t);playT=t+buf.duration/pr;srcs.push(s);s.onended=()=>{srcs=srcs.filter(x=>x!==s);if(!srcs.length)setAI(false);};setAI(true);}
 /* 回音消除：Chrome 只會對 WebRTC／媒體元素播放的聲音做回音消除，Web Audio 直接輸出到喇叭不會被扣掉，
@@ -6606,17 +6606,18 @@ let outNode=null;const AEC=(()=>{let el=null,pcs=[];
   function teardown(){pcs.forEach(p=>{try{p.close()}catch(e){}});pcs=[];if(el){try{el.pause();el.srcObject=null;}catch(e){}el=null;}outNode=null;}
   return {setup,teardown};})();
 /* 插話閘門：老師在講時，麥克風要「夠大聲且持續」才算你在說話，否則送靜音給 Gemini，避免回音或雜音觸發打斷。 */
-const Gate=(()=>{let echo=0.004,hot=0,openUntil=0,ring=[],pre=null,boost=1,spk=false,spkT=0;
+const Gate=(()=>{let echo=0.004,hot=0,openUntil=0,ring=[],pre=null,boost=1,bT=0,spk=false,spkT=0;
   function rms(a){let s=0;for(let i=0;i<a.length;i++)s+=a[i]*a[i];return Math.sqrt(s/Math.max(1,a.length));}
   return {get pre(){return pre;},set pre(v){pre=v;},
   feed(acc,raw,ms){const now=performance.now(),r=rms(raw),dur=ms||raw.length/(actx?actx.sampleRate:48000)*1000;
     const speaking=aiOn||Player.busy();ring.push(acc.slice());if(ring.length>5)ring.shift();
     if(!speaking){hot=0;spk=false;return false;}if(!spk){spk=true;spkT=now;}if(now-spkT<450){echo=Math.max(echo*0.9+r*0.1,Math.min(r,0.4)*0.6);hot=0;return true;}
     if(now<openUntil){if(r>thr())openUntil=now+900;return false;}
-    if(r>thr()){hot+=dur;if(hot>=300){openUntil=now+1200;hot=0;pre=ring.slice(0,-1);ring=[];try{Ev.add('麥克風開啟',r.toFixed(3)+' > '+thr().toFixed(3));}catch(e){}return false;}}
+    if(r>thr()){hot+=dur;if(hot>=200){openUntil=now+1200;hot=0;pre=ring.slice(0,-1);ring=[];try{window.__duck(true);}catch(e){}try{Ev.add('麥克風開啟',r.toFixed(3)+' > '+thr().toFixed(3));}catch(e){}return false;}}
     else{hot=Math.max(0,hot-dur*0.5);echo=echo*0.92+r*0.08;}
-    return true;},thr(){return thr();},boost(){boost=Math.min(4,boost*1.5);return boost;},get b(){return boost;}};
-  function thr(){return Math.max(+store.get('bargein','0.035'),echo*3.2)*boost;}
+    return true;},thr(){return thr();},boost(){boost=Math.min(2,bst()*1.5);bT=performance.now();return boost;},get b(){return bst();}};
+  function bst(){return 1+(boost-1)*Math.pow(0.5,(performance.now()-bT)/30000);}
+  function thr(){return Math.max(+store.get('bargein','0.035'),echo*3.2)*bst();}
 })();
 window.__aec=()=>({out:!!outNode,live,ai:aiOn,srcs:srcs.length,busy:Player.busy(),worklet:Player.ok});
 const Pre=(()=>{let q=[],n=0,on=false;const cp=p=>p.slice?p.slice():new Float32Array(p);
@@ -6649,6 +6650,7 @@ class TutorPlay extends AudioWorkletProcessor{
       else if(m.t==='end'){this.end=true;}
       else if(m.t==='flush'){this.r=this.w;this.st=0;this.end=false;this.g=0;this.note(false);}
       else if(m.t==='cfg'){if(m.pr)this.pr=m.pr;}
+      else if(m.t==='duck'){this.dk=m.g;}
       else if(m.t==='stat'){this.port.postMessage({t:'stat',under:this.under,starts:this.starts,tgt:this.tgt,buf:(this.w-this.r)/this.sr,maxBuf:this.maxBuf,st:this.st,uT:this.uT});}};}
   grow(n){const used=Math.ceil(this.w-Math.floor(this.r))+4;if(used+n<this.N)return;let M=this.N;while(used+n>=M)M*=2;const nb=new Float32Array(M),s=Math.max(0,Math.floor(this.r)-2);for(let i=s;i<this.w;i++)nb[i%M]=this.b[i%this.N];this.b=nb;this.N=M;}
   note(on){if(on===this.on)return;this.on=on;this.port.postMessage({t:'on',on,under:this.under});}
@@ -6662,6 +6664,7 @@ class TutorPlay extends AudioWorkletProcessor{
         if(this.g<1)this.g=Math.min(1,this.g+1/96);this.last=v*this.g;o[i]=this.last;r+=step;}
       else{if(this.st===2){if(this.end){this.st=0;}else{this.st=1;this.bs=-1;this.under++;(this.uT=this.uT||[]).push(+(currentTime-this.t0).toFixed(2));this.tgt=Math.min(MAXT,this.tgt+STEP);}this.g=0;}
         this.last*=0.985;o[i]=this.last;}}
+    if(this.dg===undefined){this.dg=1;this.dk=1;}if(this.dk!==1||this.dg!==1){for(let i=0;i<o.length;i++){this.dg+=(this.dk-this.dg)*0.004;o[i]*=this.dg;}if(Math.abs(this.dg-this.dk)<0.002)this.dg=this.dk;}
     this.r=r;const bf=(w-r)/this.sr;if(bf>this.maxBuf)this.maxBuf=bf;
     if(this.st===0&&this.on)this.note(false);
     return true;}}
@@ -6681,20 +6684,24 @@ registerProcessor('tutor-mic',TutorMic);`;
 
 /* 保持音高的加速（WSOLA，串流版）：每 40ms 一個窗、50% 重疊，在 ±6.7ms 內找最接近上一段自然延續的位置接上 */
 const TStretch=(()=>{const N=960,H=480,S=160;const win=new Float32Array(N);for(let i=0;i<N;i++)win[i]=0.5-0.5*Math.cos(2*Math.PI*i/N);
-  let buf=new Float32Array(0),base=0,nom=0,prev=-1,ola=new Float32Array(N),R=1;
+  let buf=new Float32Array(0),base=0,nom=0,prev=-1,ola=new Float32Array(N),R=1,endT=0;const LO=0.4,HI=1.0;
+  /* 估計播放端還有幾秒沒播（每次送出的秒數累加，扣掉經過的時間） */
+  function queued(){return Math.max(0,endT-performance.now()/1000);}
+  function sent(n){const now=performance.now()/1000;endT=Math.max(endT,now+0.35)+n/24000;}
   const RATE={'0':1,'1':1.15,'2':1.3,'3':1.5};
   function rate(){try{return RATE[store.get('speed','0')]||1;}catch(e){return 1;}}
   function reset(){buf=new Float32Array(0);base=0;nom=0;prev=-1;ola=new Float32Array(N);}
+  function flushQ(){endT=0;}
   function best(p){if(prev<0)return 0;const q=prev+H-base;let bd=0,bv=-Infinity;for(let d=-S;d<=S;d+=4){const a=p+d-base;if(a<0)continue;let v=0;for(let j=0;j<N;j+=3)v+=buf[a+j]*buf[q+j];if(v>bv){bv=v;bd=d;}}return bd;}
-  function run(f){const r=rate();if(r!==R){R=r;reset();}if(r===1)return f;
+  function run(f){const r0=rate();if(r0!==R){R=r0;reset();}if(r0===1){sent(f.length);return f;}let qd=queued();
     const nb=new Float32Array(buf.length+f.length);nb.set(buf);nb.set(f,buf.length);buf=nb;const out=[];
     for(;;){const p=Math.round(nom);if(p+S+N>base+buf.length)break;if(prev>=0&&prev+H+N>base+buf.length)break;
       const st=Math.max(base,p+best(p)),a=st-base;for(let j=0;j<N;j++)ola[j]+=buf[a+j]*win[j];
-      out.push(ola.slice(0,H));const no=new Float32Array(N);no.set(ola.subarray(H));ola=no;prev=st;nom+=H*r;
+      out.push(ola.slice(0,H));const no=new Float32Array(N);no.set(ola.subarray(H));ola=no;prev=st;qd+=H/24000;const r=1+(r0-1)*Math.max(0,Math.min(1,(qd-LO)/(HI-LO)));nom+=H*r;
       const keep=Math.min(Math.round(nom)-S,prev+H);if(keep-base>4096){buf=buf.slice(keep-base);base=keep;}}
-    const o=new Float32Array(out.length*H);out.forEach((x,i)=>o.set(x,i*H));return o;}
-  function tail(){if(R===1){reset();return null;}const o=ola.slice(0,H);reset();return o;}
-  return {run,tail,reset,rate};})();window.__tstretch=TStretch;
+    const o=new Float32Array(out.length*H);out.forEach((x,i)=>o.set(x,i*H));sent(o.length);return o;}
+  function tail(){if(R===1){reset();return null;}const o=ola.slice(0,H);reset();sent(o.length);return o;}
+  return {run,tail,reset,rate,flushQ,queued};})();window.__tstretch=TStretch;window.__tsBuf=1;
 const Player=(()=>{let node=null,ctx=null,on=false,ok=false,url='';
   const pr=()=>(1);
   async function init(c){ctx=c;ok=false;on=false;node=null;
@@ -6710,12 +6717,15 @@ const Player=(()=>{let node=null,ctx=null,on=false,ok=false,url='';
     get ok(){return ok&&!!node;},get node(){return node;},
     busy(){return (ok&&on)||srcs.length>0;},
     end(){if(node){try{const t=TStretch.tail();if(t&&t.length)node.port.postMessage({t:'push',d:t,r:24000,pr:pr()},[t.buffer]);}catch(e){}node.port.postMessage({t:'end'});}},
-    flush(){try{TStretch.reset();}catch(e){}if(node)node.port.postMessage({t:'flush'});on=false;},
+    flush(){try{TStretch.reset();TStretch.flushQ();}catch(e){}if(node)node.port.postMessage({t:'flush'});on=false;},
     speed(){if(node)node.port.postMessage({t:'cfg',pr:pr()});},
+    duck(g){if(node)node.port.postMessage({t:'duck',g});},
     stat(){return new Promise(res=>{if(!node)return res(null);Player._st=res;node.port.postMessage({t:'stat'});});},
     idle(){},_st:null,
     reset(){try{node&&node.disconnect();}catch(e){}node=null;ok=false;on=false;}};})();
 window.__player=Player;
+/* 插話：一聽到學生開口先把老師壓小聲，Google 1.5 秒內沒說被打斷（多半是雜音）就恢復 */
+window.__duck=(()=>{let tm=0;return on=>{clearTimeout(tm);try{Player.duck(on?0.15:1);}catch(e){}if(on)tm=setTimeout(()=>{try{Player.duck(1);}catch(e){}},1500);};})();
 /* 換聲音／口音：直播中按儲存就用 session resumption 的 handle 重新連線（對話脈絡保留），老師正在講就等這段講完再換 */
 const VoiceSwap=(()=>{let want=false,iv=0,t0=0;
   const quiet=()=>!Player.busy()&&!aiOn&&!(typeof GT!=='undefined'&&GT.pending&&GT.pending().length);
@@ -6881,7 +6891,7 @@ function connect(){
   const my=ws;
   ws.onopen=()=>{const gc={responseModalities:['AUDIO']};const v=store.get('voice','');if(v)gc.speechConfig={voiceConfig:{prebuiltVoiceConfig:{voiceName:v}}};
     const gmUsed=GM();const setup={model:'models/'+gmUsed,generationConfig:gc,systemInstruction:{parts:[{text:sysPrompt()+Lean.text()+(window.__learn?window.__learn.sys():'')+(window.__quiet&&__quiet.on?__quiet.sys():'')}]},tools:[{functionDeclarations:(window.__dpk=null,GTOOLS())}],inputAudioTranscription:{},outputAudioTranscription:{},contextWindowCompression:store.get('cwc_off','')?{slidingWindow:{}}:{triggerTokens:'24000',slidingWindow:{targetTokens:'12000'}},sessionResumption:handle?{handle}:{}};
-    if(!noVad)setup.realtimeInputConfig={automaticActivityDetection:{prefixPaddingMs:300,silenceDurationMs:+store.get('wait','1100'),startOfSpeechSensitivity:'START_SENSITIVITY_LOW',endOfSpeechSensitivity:'END_SENSITIVITY_LOW'}};
+    if(!noVad)setup.realtimeInputConfig={automaticActivityDetection:{prefixPaddingMs:300,silenceDurationMs:+store.get('wait','1100'),startOfSpeechSensitivity:'START_SENSITIVITY_HIGH',endOfSpeechSensitivity:'END_SENSITIVITY_LOW'}};
     my.gm=gmUsed;try{Lean.sentNow();}catch(e){}ws.send(JSON.stringify({setup}));};
   ws.onmessage=async ev=>{if(ws!==my)return;const t=typeof ev.data==='string'?ev.data:await ev.data.text();let m;try{m=JSON.parse(t);}catch(e){return;}
     if(m.setupComplete){try{const d0=window.__dropT||0;window.__dropT=0;if(d0&&Date.now()-d0<90000)setTimeout(()=>{try{if(!live||window.__asked||(typeof aiOn!=='undefined'&&aiOn))return;Ev.add('連線','接回後請老師接著教');Jobs.tell('（系統：剛剛連線中斷了一下，現在接回來了。學生沒有說話。從你最後講到的地方自然接著往下教，不要重講已經講過的，也不要提到連線或系統。）',true);}catch(e){}},1500);}catch(e){}try{window.__commAudio&&__commAudio(true);}catch(e){}GT.ready();live=true;setTimeout(()=>{try{Pre.flush();}catch(e){}},0);setupOK=true;retries=0;document.body.classList.add('live');hint('直接說話，問什麼都可以');if(pending){const p=pending;pending=null;setTimeout(()=>sendText(p),200);}if(outbox.length)setTimeout(flushOut,320);return;}
