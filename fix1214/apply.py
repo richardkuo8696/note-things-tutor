@@ -67,6 +67,30 @@ rep("if(j.intent==='stop'){if(S&&!S.done&&!S.opened)this.cancel('學生叫停');
 rep("_say 的每一行也要寫出那一步新出現的名詞或符號和它的白話定義。",
     "_say 的每一行也要寫出那一步新出現的名詞或符號和它的白話定義。受力圖：每一支力的方向都要物理正確（重力朝正下方；正向力垂直接觸面、朝離開接觸面的方向；摩擦力沿著接觸面、和滑動或滑動趨勢相反，例如木塊在斜面上靜止或往下滑時，摩擦力沿斜面朝上坡）；物體本身的名字標在物體外側，不要讓箭頭或線條壓到任何文字。")
 
+# 9. 規劃大綱不照他的修改做、像沒記憶（他 12/14 07:36 回報）。原因（程式確認）：
+#    a) 確認階段每句話只等 1.5 秒，計時器會被下一段話重設，只把「最後一段」交出去，前面幾秒講的要求被丟掉；
+#    b) 修改大綱用的是 Haiku（effort low），而且只給它目前大綱＋這一句，沒有他先前提過的要求；
+#    c) 開始上課（stage go）後說「大綱再加上…」會被判讀成新主題，整份規劃直接作廢。
+#    修法：確認階段的話累積起來一起交（2.2 秒沒講話才送）；修改改用 Sonnet（effort medium），
+#    帶上他對這份課程提過的所有要求（P.reqs，最多 8 條）並要求全部做到；上課中說要改大綱／課程，
+#    暫停並進入修改，已教過的段落保留、改完確認後從目前進度接著教。初次規劃 effort low→medium。
+rep("if(this.stage()&&on()&&live){clearTimeout(stgT);const u1=u,me=this;stgT=setTimeout(()=>{try{me.planReply(u1);}catch(e){console.warn('[flow planReply]',e);}},1500);return;}",
+    "try{const id9=cur?cur.id:'_',r9=rec(id9),P9=r9.plan;if(P9&&P9.stage==='go'&&on()&&live&&((/大綱|規劃|課程|安排|順序|這堂課|這門課/.test(u)&&/加|增加|多|刪|拿掉|去掉|不要|換|改|先|後|調整|再/.test(u))||/^(再|也|還)?(加上|加入|增加|多加|也要|還要|順便加)/.test(u))){P9.stage='detail';P9.wasGo=true;saveRec(id9,r9);try{this.cancel('修改大綱');}catch(e){}try{Ev.add('程式','上課中修改大綱');}catch(e){}}}catch(e){}"
+    "if(this.stage()&&on()&&live){clearTimeout(stgT);const B=window.__stgU||(window.__stgU=[]);if(B.length&&u.indexOf(B[B.length-1])===0)B[B.length-1]=u;else B.push(u);const me=this;stgT=setTimeout(()=>{const all=B.splice(0).join('，');try{me.planReply(all);}catch(e){console.warn('[flow planReply]',e);}},2200);return;}")
+rep("else{P.stage='go';P.i=0;saveRec(id,r);kick=true;say('（系統：他同意整份編排了，之後就照這條路線教。現在只說一句「好，我們從第一節開始」，說完就停；畫面會帶入第一節。）');}",
+    "else{const gw=!!P.wasGo;P.stage='go';if(!gw)P.i=0;delete P.wasGo;saveRec(id,r);kick=true;say(gw?'（系統：他同意新的安排了。現在只說一句「好，我們照新的安排接著往下」，說完就停；畫面會帶入下一節。）':'（系統：他同意整份編排了，之後就照這條路線教。現在只說一句「好，我們從第一節開始」，說完就停；畫面會帶入第一節。）');}")
+rep("const ep=REDIR.n;say('（系統：他對目前的安排有意見。",
+    "P.reqs=(P.reqs||[]).concat([u.slice(-300)]).slice(-8);saveRec(id,r);const ep=REDIR.n;say('（系統：他對目前的安排有意見。")
+rep("window.__planLock(1,'正在依你的意見調整大綱',10,27)", "window.__planLock(1,'正在依你的意見調整大綱',15,50)")
+rep("'\\n學生說：「'+u.slice(-300)+'」'}],max_tokens:3200,effort:'low',m:'claude-haiku-5-5',task:'plan',tag:'修改大綱',timeout:25000}",
+    "((P.reqs||[]).length>1?'\\n他先前對這份課程提過的要求（仍然有效，都要保留做到；和這次衝突時以這次為準）：\\n'+P.reqs.slice(0,-1).map((x,k)=>(k+1)+'. '+x).join('\\n'):'')+(P.wasGo&&P.i?'\\n前 '+P.i+' 段已經教完：原樣保留在最前面、不要改動，只改後面的段落。':'')+'\\n學生這次說（可能分成好幾段講，全部都算）：「'+u.slice(-600)+'」\\n規則：他要求加的內容一定要真的出現在 segs 裡（新增一段，或加進某一段的 subs 與 pts）；要求刪的一定要刪；要求的順序一定要照做；每一項要求都要做到，不能只做一部分。另外輸出 \"changed\":\"一句話說明這次改了哪裡\"。'}],max_tokens:4500,effort:'medium',m:DRAWM,task:'plan',tag:'修改大綱',timeout:50000}")
+rep("r2.plan.i=0;saveRec(id,r2);me.showPlan(r2.plan.stage==='detail');",
+    "if(!r2.plan.wasGo)r2.plan.i=0;saveRec(id,r2);me.showPlan(r2.plan.stage==='detail');")
+rep("say('（系統：已經照他的意見改好，畫面更新了。",
+    "say('（系統：已經照他的意見改好，畫面更新了。'+(j.changed?'這次改了：'+String(j.changed).slice(0,160)+'。':'')+'")
+rep("max_tokens:3500,effort:'low',m:goal?DRAWM:'claude-haiku-5-5',task:'plan'",
+    "max_tokens:4500,effort:goal?'medium':'low',m:goal?DRAWM:'claude-haiku-5-5',task:'plan'")
+
 # 版本標示
 now = datetime.datetime.utcnow() + datetime.timedelta(hours=8)
 s, n = re.subn(r'(<small id="buildV"[^>]*>)版本 [0-9/: ]+(</small>)', lambda m: m.group(1) + now.strftime('版本 %m/%d %H:%M') + m.group(2), s)
