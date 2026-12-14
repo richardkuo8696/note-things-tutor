@@ -143,11 +143,11 @@
   A('box', {
     subject: 'common', ownText: true,
     doc: '方框（世界單位），字會自動縮到框內',
-    props: { at: '[x,y] 中心', w: '寬', h: '高', text: '框內文字', fill: '填色不透明度 0~1（預設 0.15；也可給色名。中性色 ink／grey 最多 0.18，不會變成一大塊白底）', radius: '圓角（世界單位）' },
+    props: { at: '[x,y] 中心', w: '寬', h: '高', text: '框內文字', tpos: "'top' 字放在框的上緣（框裡面還要放別的框時用；引擎在框裡有別的框時會自動改成 top）", fill: '填色不透明度 0~1（預設 0.15；也可給色名。中性色 ink／grey 最多 0.18，不會變成一大塊白底）', radius: '圓角（世界單位）' },
     state: n => ({ w: +n.spec.w || 2, h: +n.spec.h || 1 }),
     init: shapeText,
     box: n => [-n.st.w / 2, -n.st.h / 2, n.st.w / 2, n.st.h / 2],
-    draw(n, pen) { const w = n.st.w, h = n.st.h, fa = fillOf(n, 0.15), c = n.st.color || 'blue'; pen.part(G.rect(-w / 2, -h / 2, w, h, n.spec.radius != null ? n.spec.radius : pen.px(pen.T.radius * 0.6)), { stroke: c, fill: fa ? fillCol(n, c) : null, fa }, 0, 0.7); textIn(pen, n.tb, 0, 0, w, h, { raw: K.onColor(pen.T, pen.col(c), fa), a: 0.4, b: 1 }); }
+    draw(n, pen) { const w = n.st.w, h = n.st.h, fa = fillOf(n, 0.15), c = n.st.color || 'blue'; pen.part(G.rect(-w / 2, -h / 2, w, h, n.spec.radius != null ? n.spec.radius : pen.px(pen.T.radius * 0.6)), { stroke: c, fill: fa ? fillCol(n, c) : null, fa }, 0, 0.7); const tp = n.spec.tpos === 'top', sh = tp ? Math.min(h * 0.3, Math.max(0.45, h * 0.18)) : h; textIn(pen, n.tb, 0, tp ? -(h / 2 - sh / 2) * (pen.yflip || 1) : 0, w, sh, { raw: K.onColor(pen.T, pen.col(c), fa), a: 0.4, b: 1 }); }
   });
   A('circle', {
     subject: 'common',
