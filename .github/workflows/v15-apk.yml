@@ -17,11 +17,10 @@ jobs:
       - name: Bundle web app
         run: |
           A=android-v15/app/src/main/assets
-          mkdir -p $A/vendor $A/music
+          mkdir -p $A/vendor
           cp v15.html $A/index.html
           cp manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png $A/
           cp vendor/three.min.js $A/vendor/
-          cp music/*.mp3 $A/music/ 2>/dev/null || true
       - name: Build
         env: { VERSION_CODE: "${{ github.run_number }}" }
         run: |
