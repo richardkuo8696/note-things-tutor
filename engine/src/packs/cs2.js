@@ -2,7 +2,7 @@
 (function (K) {
   'use strict';
   const D_ = K.defDiagram, pk = K.pk, arr = pk.arr, num = pk.num;
-  K.defPack('cs2', { name: '程式設計（圖論、程式追蹤）', keys: ['程式', '程式設計', '寫程式', '學程式', '演算法', '資料結構', '圖論', '圖', '節點', '邊', '最短路徑', 'dijkstra', 'bfs', 'dfs', '廣度優先', '深度優先', '拓撲', '最小生成樹', '程式碼', '追蹤', '變數', '迴圈', '遞迴', '函式', 'python', 'javascript', 'c++', 'java', 'code', 'graph', 'shortest path', 'breadth first', 'depth first', 'variable', 'loop', 'recursion', 'function', 'programming', 'algorithm'],
+  K.defPack('cs2', { name: '程式設計（圖論、程式追蹤）', keys: ['程式', '程式設計', '寫程式', '學程式', '演算法', '資料結構', '圖論', '節點', '最短路徑', 'dijkstra', 'bfs', 'dfs', '廣度優先', '深度優先', '拓撲', '最小生成樹', '程式碼', '程式追蹤', '追蹤程式', '變數', '迴圈', '遞迴', '函式', 'python', 'javascript', 'c++', 'java', 'code', 'graph', 'shortest path', 'breadth first', 'depth first', 'variable', 'loop', 'recursion', 'function', 'programming', 'algorithm'],
     tip: '圖與網路用 graph（只給邊，排版、BFS／DFS 順序、最短路徑由程式算；step 逐步走訪），程式執行過程用 code（語法上色、目前行、變數表）。陣列、堆疊、佇列、樹用 cs 包的元件。' });
 
   /* ---------- graph ---------- */

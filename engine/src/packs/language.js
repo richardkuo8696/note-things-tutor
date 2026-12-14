@@ -2,7 +2,7 @@
 (function (K) {
   'use strict';
   const D_ = K.defDiagram, pk = K.pk, arr = pk.arr, num = pk.num;
-  K.defPack('chinese', { name: '國文', keys: ['國文', '國語', '文言', '文言文', '白話', '古文', '詩', '詞', '唐詩', '宋詞', '絕句', '律詩', '押韻', '韻腳', '對仗', '平仄', '注釋', '翻譯', '修辭', '譬喻', '轉化', '借代', '論語', '孟子', '莊子', '史記', '作者', '課文', '成語', '字義', '虛字', 'chinese', 'poem', 'poetry', 'classical chinese'],
+  K.defPack('chinese', { name: '國文', keys: ['國文', '國語', '文言', '文言文', '白話', '古文', '詩詞', '新詩', '古詩', '填詞', '唐詩', '宋詞', '絕句', '律詩', '押韻', '韻腳', '對仗', '平仄', '注釋', '翻譯', '修辭', '譬喻', '轉化', '借代', '論語', '孟子', '莊子', '史記', '作者', '課文', '成語', '字義', '虛字', 'chinese', 'poem', 'poetry', 'classical chinese'],
     tip: '詩詞用 poem（直排、韻腳由程式標出），文言文逐字注釋用 gloss，文章結構用通用 hierarchy／mindmap，修辭比較用 cards。' });
   K.defPack('english', { name: '英文', keys: ['英文', '英語', '文法', '句型', '主詞', '動詞', '受詞', '補語', '修飾', '子句', '關係代名詞', '分詞', '不定詞', '時態', '現在完成', '過去完成', '進行式', '被動', '假設語氣', '單字', '字根', '字首', '字尾', '詞性', '學測英文', '多益', '托福', '雅思', 'english', 'grammar', 'tense', 'present perfect', 'subject', 'verb', 'object', 'clause', 'prefix', 'suffix', 'root', 'vocabulary'],
     tip: '句子結構用 sentence（標 S/V/O/C/M 成分），單字拆解用 wordparts，時態用 tenses（時間軸由程式畫）。其他外語也可用這些。' });

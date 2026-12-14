@@ -18,13 +18,20 @@
   K.defPack = function (id, o) { K.packs[id] = Object.assign({ id, name: id, keys: [], tip: '' }, o); };
   const norm = s => String(s || '').toLowerCase();
   /* 依關鍵字打分數：每個命中的關鍵字算一分，長的關鍵字（比較專一）多一點分 */
+  /* 被更長的關鍵字整個包住的命中不算（例：「資料結構」裡的「結構」、「卡諾循環」裡的「卡諾」、「動詞」裡的「詞」） */
   K.scorePacks = function (text) {
-    const t = norm(text), out = [];
+    const t = norm(text), out = [], hits = [];
     Object.keys(K.packs).forEach(id => {
-      const p = K.packs[id]; if (p.always) return; let sc = 0;
-      p.keys.forEach(k => { const kk = norm(k); if (!kk) return; if (/^[a-z0-9 ]+$/.test(kk) ? new RegExp('(^|[^a-z])' + kk.replace(/ /g, '\\s*') + '([^a-z]|$)').test(t) : t.includes(kk)) sc += 1 + Math.min(2, kk.length / 4); });
-      if (sc > 0) out.push({ id, score: +sc.toFixed(2) });
+      const p = K.packs[id]; if (p.always) return;
+      if ((p.neg || []).some(k => t.includes(norm(k)))) return;
+      p.keys.forEach(k => { const kk = norm(k); if (!kk) return;
+        if (/^[a-z0-9 ]+$/.test(kk)) { const re = new RegExp('(^|[^a-z])(' + kk.replace(/ /g, '\\s*') + ')(?=[^a-z]|$)', 'g'); let m; while ((m = re.exec(t))) { const a = m.index + m[1].length; hits.push({ id, kk, a, b: a + m[2].length }); if (re.lastIndex === m.index) re.lastIndex++; } }
+        else { let i = t.indexOf(kk); while (i >= 0) { hits.push({ id, kk, a: i, b: i + kk.length }); i = t.indexOf(kk, i + 1); } } });
     });
+    const keep = hits.filter(h => !hits.some(o => o.b - o.a > h.b - h.a && o.a <= h.a && o.b >= h.b));
+    const sc = {}, seen = {};
+    keep.forEach(h => { const u = h.id + '|' + h.kk; if (seen[u]) return; seen[u] = 1; sc[h.id] = (sc[h.id] || 0) + 1 + Math.min(2, h.kk.length / 4); });
+    Object.keys(sc).forEach(id => out.push({ id, score: +sc[id].toFixed(2) }));
     return out.sort((a, b) => b.score - a.score);
   };
   /* 挑出最相關的幾個包（預設最多 3 個）。prefer：上一張圖用的包，同分時優先（同一堂課不會跳來跳去） */

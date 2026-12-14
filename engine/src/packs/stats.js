@@ -2,7 +2,7 @@
 (function (K) {
   'use strict';
   const D_ = K.defDiagram, pk = K.pk, arr = pk.arr, num = pk.num, fmt = pk.fmt;
-  K.defPack('stats', { name: '統計與圖表', keys: ['統計', '圖表', '長條圖', '圓餅圖', '折線圖', '直方圖', '次數分配', '平均', '平均數', '中位數', '眾數', '四分位', '標準差', '變異數', '常態分配', '鐘形', 'z 分數', '信賴區間', '散布圖', '迴歸', '相關係數', '盒狀圖', '盒鬚圖', '骰子', '期望值', '百分比', '比例', '資料', '數據', '趨勢', '調查', 'statistics', 'chart', 'bar chart', 'pie chart', 'histogram', 'mean', 'median', 'standard deviation', 'normal distribution', 'regression', 'correlation', 'scatter', 'boxplot', 'data'],
+  K.defPack('stats', { name: '統計與圖表', neg: ['資料結構'], keys: ['統計', '圖表', '長條圖', '圓餅圖', '折線圖', '直方圖', '次數分配', '平均', '平均數', '中位數', '眾數', '四分位', '標準差', '變異數', '常態分配', '鐘形', 'z 分數', '信賴區間', '散布圖', '迴歸', '相關係數', '盒狀圖', '盒鬚圖', '骰子', '期望值', '百分比', '比例', '資料', '數據', '趨勢', '調查', 'statistics', 'chart', 'bar chart', 'pie chart', 'histogram', 'mean', 'median', 'standard deviation', 'normal distribution', 'regression', 'correlation', 'scatter', 'boxplot', 'data'],
     tip: '資料比較用 barchart、占比用 piechart、隨時間變化用 linechart；統計量（平均、中位數、標準差、迴歸線、機率）都由程式算，只要給原始數字。' });
 
   const mean = v => v.reduce((a, b) => a + b, 0) / v.length, sd = v => { const m = mean(v); return Math.sqrt(v.reduce((a, b) => a + (b - m) * (b - m), 0) / v.length); };

@@ -27,6 +27,24 @@ def sub1(s, old, new, label):
     return s.replace(old, new)
 
 
+KIN = ROOT / 'engine' / 'dist' / 'kinema.js'
+KIN_HEAD = '<script>/* Kinema 動畫引擎 */\n'
+KIN_TAIL = "try{if(/^https?:/.test(location.protocol))Kinema.threeUrl="
+
+
+def kinema_beta(s):
+    k = KIN.read_text(encoding='utf-8')
+    if '</script' in k:
+        sys.exit('[v15] kinema.js 不可含 </script')
+    if s.count(KIN_HEAD) != 1 or s.count(KIN_TAIL) != 1:
+        sys.exit('[v15] 找不到內嵌 Kinema 的位置')
+    a = s.index(KIN_HEAD) + len(KIN_HEAD)
+    b = s.index(KIN_TAIL)
+    if b <= a:
+        sys.exit('[v15] 內嵌 Kinema 位置順序不對')
+    return s[:a] + k.rstrip('\n') + '\n' + s[b:]
+
+
 def main():
     s = SRC.read_text(encoding='utf-8')
     js = ENGINE.read_text(encoding='utf-8')
@@ -47,6 +65,8 @@ def main():
     s = sub1(s, '<title>Note Things</title>', '<title>Note Things・測試版 1.5</title>', 'title')
     # 測試版才開的新功能（engine.js 看 window.__v15beta）：Richard 測過再拿掉這個條件搬到正式版
     s = sub1(s, '<title>Note Things・測試版 1.5</title>', '<title>Note Things・測試版 1.5</title><script>window.__v15beta=1</script>', '測試版旗標')
+    # 測試版：Kinema 換成 engine/dist/kinema.js（含學科元件包 packs）；正式版 index.html 仍用 classic.html 內嵌的舊引擎
+    s = kinema_beta(s)
     s, n = re.subn(r'(<small id="buildV"[^>]*>)版本 ', r'\1測試版・1.5 引擎・版本 ', s, count=1)
     if n != 1:
         sys.exit('[v15] 找不到設定頁版本號')

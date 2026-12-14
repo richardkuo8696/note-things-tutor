@@ -6,7 +6,7 @@
     tip: '朝代或時期長短用 dynasty（依年份比例畫，可用內建 preset），事件順序用通用 timeline，因果用 relation／process，比較用 cards。' });
   K.defPack('geo', { name: '地理', keys: ['地理', '氣候', '氣溫', '雨量', '降水', '氣候圖', '人口', '人口金字塔', '高齡化', '少子化', '等高線', '地形', '剖面', '經緯度', '緯度', '經度', '赤道', '時區', '地圖', '比例尺', 'geography', 'climate', 'climograph', 'population pyramid', 'contour', 'latitude', 'longitude', 'topographic', 'time zone'],
     tip: '氣候用 climograph（月均溫折線＋雨量長條），人口結構用 poppyramid，地形用 contour（等高線與剖面由程式算），經緯度與位置用 globe。' });
-  K.defPack('econ', { name: '經濟', keys: ['經濟', '經濟學', '供給', '需求', '供需', '均衡', '價格', '數量', '彈性', '價格上限', '價格下限', '剩餘', '消費者剩餘', '生產者剩餘', '機會成本', '生產可能', '邊際', '成本', '平均成本', '邊際成本', '利潤', '獨占', '完全競爭', 'gdp', '通膨', 'economics', 'supply', 'demand', 'equilibrium', 'elasticity', 'surplus', 'opportunity cost', 'ppf', 'marginal cost', 'price ceiling', 'price floor'],
+  K.defPack('econ', { name: '經濟', neg: ['需求層次', '馬斯洛'], keys: ['經濟', '經濟學', '供給', '需求', '供需', '均衡', '價格', '數量', '彈性', '價格上限', '價格下限', '剩餘', '消費者剩餘', '生產者剩餘', '機會成本', '生產可能', '邊際', '成本', '平均成本', '邊際成本', '利潤', '獨占', '完全競爭', 'gdp', '通膨', 'economics', 'supply', 'demand', 'equilibrium', 'elasticity', 'surplus', 'opportunity cost', 'ppf', 'marginal cost', 'price ceiling', 'price floor'],
     tip: '供需與均衡用 supplydemand（給直線參數，均衡點、剩餘、價格管制的短缺過剩由程式算），機會成本用 ppf，廠商成本用 costcurves。' });
 
   /* ---------- dynasty ---------- */

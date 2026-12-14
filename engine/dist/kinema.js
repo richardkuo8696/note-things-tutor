@@ -3525,13 +3525,20 @@
   K.defPack = function (id, o) { K.packs[id] = Object.assign({ id, name: id, keys: [], tip: '' }, o); };
   const norm = s => String(s || '').toLowerCase();
   /* 依關鍵字打分數：每個命中的關鍵字算一分，長的關鍵字（比較專一）多一點分 */
+  /* 被更長的關鍵字整個包住的命中不算（例：「資料結構」裡的「結構」、「卡諾循環」裡的「卡諾」、「動詞」裡的「詞」） */
   K.scorePacks = function (text) {
-    const t = norm(text), out = [];
+    const t = norm(text), out = [], hits = [];
     Object.keys(K.packs).forEach(id => {
-      const p = K.packs[id]; if (p.always) return; let sc = 0;
-      p.keys.forEach(k => { const kk = norm(k); if (!kk) return; if (/^[a-z0-9 ]+$/.test(kk) ? new RegExp('(^|[^a-z])' + kk.replace(/ /g, '\\s*') + '([^a-z]|$)').test(t) : t.includes(kk)) sc += 1 + Math.min(2, kk.length / 4); });
-      if (sc > 0) out.push({ id, score: +sc.toFixed(2) });
+      const p = K.packs[id]; if (p.always) return;
+      if ((p.neg || []).some(k => t.includes(norm(k)))) return;
+      p.keys.forEach(k => { const kk = norm(k); if (!kk) return;
+        if (/^[a-z0-9 ]+$/.test(kk)) { const re = new RegExp('(^|[^a-z])(' + kk.replace(/ /g, '\\s*') + ')(?=[^a-z]|$)', 'g'); let m; while ((m = re.exec(t))) { const a = m.index + m[1].length; hits.push({ id, kk, a, b: a + m[2].length }); if (re.lastIndex === m.index) re.lastIndex++; } }
+        else { let i = t.indexOf(kk); while (i >= 0) { hits.push({ id, kk, a: i, b: i + kk.length }); i = t.indexOf(kk, i + 1); } } });
     });
+    const keep = hits.filter(h => !hits.some(o => o.b - o.a > h.b - h.a && o.a <= h.a && o.b >= h.b));
+    const sc = {}, seen = {};
+    keep.forEach(h => { const u = h.id + '|' + h.kk; if (seen[u]) return; seen[u] = 1; sc[h.id] = (sc[h.id] || 0) + 1 + Math.min(2, h.kk.length / 4); });
+    Object.keys(sc).forEach(id => out.push({ id, score: +sc[id].toFixed(2) }));
     return out.sort((a, b) => b.score - a.score);
   };
   /* 挑出最相關的幾個包（預設最多 3 個）。prefer：上一張圖用的包，同分時優先（同一堂課不會跳來跳去） */
@@ -3692,7 +3699,7 @@
   const P = K.defPack;
   P('calculus', { name: '微積分', keys: ['微積分', '微分', '導數', '導函數', '積分', '極限', '切線', '割線', '黎曼', '羅必達', '泰勒', '級數', '連鎖律', '極值', '反導數', 'calculus', 'derivative', 'integral', 'limit', 'tangent', 'riemann', 'taylor', 'chain rule', '函數圖', '曲線下面積'] });
   P('physics', { name: '物理（力學）', keys: ['物理', '力學', '運動', '牛頓', '碰撞', '拋體', '速度', '加速度', '動量', '能量', '彈簧', '單擺', '摩擦', '斜面', '位移', '自由落體', '簡諧', '功', 'physics', 'force', 'momentum', 'velocity', 'acceleration', 'collision', 'pendulum', 'spring', 'projectile'] });
-  P('logic', { name: '數位邏輯', keys: ['數位邏輯', '邏輯閘', '邏輯電路', '布林', '卡諾', '真值表', '正反器', '多工器', '解碼器', '加法器', '時序', 'and閘', 'or閘', 'nand', 'nor', 'xor', 'flip-flop', 'boolean', 'karnaugh', 'kmap', 'logic gate', 'digital logic'] });
+  P('logic', { name: '數位邏輯', keys: ['數位邏輯', '邏輯閘', '邏輯電路', '布林', '卡諾圖', 'k-map', 'k map', '卡諾', '真值表', '正反器', '多工器', '解碼器', '加法器', '時序', 'and閘', 'or閘', 'nand', 'nor', 'xor', 'flip-flop', 'boolean', 'karnaugh', 'kmap', 'logic gate', 'digital logic'], neg: ['卡諾循環', '卡諾熱機', '卡諾引擎'] });
   P('cs', { name: '計概／程式', keys: ['程式', '演算法', '資料結構', '排序', '堆疊', '佇列', '二元樹', '陣列', '遞迴', '計概', '計算機概論', '搜尋', '鏈結', '堆積', '雜湊', '二進位', 'stack', 'queue', 'array', 'sort', 'algorithm', 'binary', 'heap', 'tree', 'bst', 'recursion', 'python', 'c++', 'java', '迴圈'] });
   P('linalg', { name: '線性代數', keys: ['線性代數', '矩陣', '向量', '行列式', '特徵值', '特徵向量', '線性變換', '基底', '秩', '內積', 'linear algebra', 'matrix', 'vector', 'eigen', 'determinant', 'span'] });
   P('3d', { name: '立體（3D）', keys: ['3d', '立體', '三維', '空間圖形', '旋轉體', '曲面', '球體', '圓錐', '圓柱', '多面體', '可以轉', '3維'] });
@@ -4246,7 +4253,7 @@
     tip: '電場用 efield（給電荷位置與電量，場線程式自己算），磁場用 bfield，電磁感應用 induction，電磁波用 emwave，平行板電容用 platecap，右手定則／外積／勞倫茲力用 cross3。' });
   K.defPack('optics', { name: '光學', keys: ['光學', '透鏡', '凸透鏡', '凹透鏡', '面鏡', '凹面鏡', '凸面鏡', '焦距', '焦點', '成像', '實像', '虛像', '折射', '反射', '司乃耳', '全反射', '臨界角', '雙狹縫', '干涉', '繞射', '色散', '稜鏡', 'lens', 'mirror', 'refraction', 'snell', 'interference', 'diffraction', 'focal', 'optics', '光路'],
     tip: '透鏡與面鏡成像一律用 lens（給 f 與物距 u，像的位置、大小、虛實由程式算），折射用 refraction，雙狹縫用 doubleslit。' });
-  K.defPack('thermo', { name: '熱學', keys: ['熱學', '熱力學', '理想氣體', '等溫', '絕熱', '等壓', '等容', '卡諾', '奧圖', '狄塞爾', '熱機', '效率', '熵', 'pv圖', 'p-v', '氣體分子', '動力論', '內能', '比熱', 'thermodynamics', 'carnot', 'otto', 'diesel', 'isothermal', 'adiabatic', 'ideal gas', 'entropy', 'heat engine'],
+  K.defPack('thermo', { name: '熱學', keys: ['熱學', '熱力學', '理想氣體', '等溫', '絕熱', '等壓', '等容', '卡諾循環', '卡諾熱機', '卡諾', '奧圖', '狄塞爾', '熱機', '效率', '熵', 'pv圖', 'p-v', '氣體分子', '動力論', '內能', '比熱', 'thermodynamics', 'carnot', 'otto', 'diesel', 'isothermal', 'adiabatic', 'ideal gas', 'entropy', 'heat engine'],
     tip: 'P-V 圖與熱機循環用 pvcycle（process 指定），氣體分子運動用 gasbox（T 可用 set 改）。' });
   K.defPack('modern', { name: '近代物理（相對論、原子、量子）', keys: ['相對論', '狹義相對論', '廣義相對論', '時間膨脹', '長度收縮', '光錐', '時空圖', '閔可夫斯基', '勞侖茲因子', '同時性', '波耳', '能階', '光譜', '巴耳末', '氫原子', '半衰期', '放射性', '衰變', '量子', '波函數', '無限位能井', '薛丁格', '光電效應', 'relativity', 'time dilation', 'spacetime', 'minkowski', 'lorentz factor', 'bohr', 'spectrum', 'half-life', 'decay', 'quantum', 'wavefunction', 'photon'],
     tip: '相對論用 spacetime（時空圖）、lightclock（光鐘時間膨脹）；原子能階與光譜用 bohr；衰變用 halflife；量子井用 boxwave。數值都由程式算。' });
@@ -5225,7 +5232,7 @@
 (function (K) {
   'use strict';
   const D_ = K.defDiagram, pk = K.pk, arr = pk.arr, num = pk.num, fmt = pk.fmt;
-  K.defPack('stats', { name: '統計與圖表', keys: ['統計', '圖表', '長條圖', '圓餅圖', '折線圖', '直方圖', '次數分配', '平均', '平均數', '中位數', '眾數', '四分位', '標準差', '變異數', '常態分配', '鐘形', 'z 分數', '信賴區間', '散布圖', '迴歸', '相關係數', '盒狀圖', '盒鬚圖', '骰子', '期望值', '百分比', '比例', '資料', '數據', '趨勢', '調查', 'statistics', 'chart', 'bar chart', 'pie chart', 'histogram', 'mean', 'median', 'standard deviation', 'normal distribution', 'regression', 'correlation', 'scatter', 'boxplot', 'data'],
+  K.defPack('stats', { name: '統計與圖表', neg: ['資料結構'], keys: ['統計', '圖表', '長條圖', '圓餅圖', '折線圖', '直方圖', '次數分配', '平均', '平均數', '中位數', '眾數', '四分位', '標準差', '變異數', '常態分配', '鐘形', 'z 分數', '信賴區間', '散布圖', '迴歸', '相關係數', '盒狀圖', '盒鬚圖', '骰子', '期望值', '百分比', '比例', '資料', '數據', '趨勢', '調查', 'statistics', 'chart', 'bar chart', 'pie chart', 'histogram', 'mean', 'median', 'standard deviation', 'normal distribution', 'regression', 'correlation', 'scatter', 'boxplot', 'data'],
     tip: '資料比較用 barchart、占比用 piechart、隨時間變化用 linechart；統計量（平均、中位數、標準差、迴歸線、機率）都由程式算，只要給原始數字。' });
 
   const mean = v => v.reduce((a, b) => a + b, 0) / v.length, sd = v => { const m = mean(v); return Math.sqrt(v.reduce((a, b) => a + (b - m) * (b - m), 0) / v.length); };
@@ -5896,7 +5903,7 @@
 (function (K) {
   'use strict';
   const D_ = K.defDiagram, pk = K.pk, arr = pk.arr, num = pk.num;
-  K.defPack('chinese', { name: '國文', keys: ['國文', '國語', '文言', '文言文', '白話', '古文', '詩', '詞', '唐詩', '宋詞', '絕句', '律詩', '押韻', '韻腳', '對仗', '平仄', '注釋', '翻譯', '修辭', '譬喻', '轉化', '借代', '論語', '孟子', '莊子', '史記', '作者', '課文', '成語', '字義', '虛字', 'chinese', 'poem', 'poetry', 'classical chinese'],
+  K.defPack('chinese', { name: '國文', keys: ['國文', '國語', '文言', '文言文', '白話', '古文', '詩詞', '新詩', '古詩', '填詞', '唐詩', '宋詞', '絕句', '律詩', '押韻', '韻腳', '對仗', '平仄', '注釋', '翻譯', '修辭', '譬喻', '轉化', '借代', '論語', '孟子', '莊子', '史記', '作者', '課文', '成語', '字義', '虛字', 'chinese', 'poem', 'poetry', 'classical chinese'],
     tip: '詩詞用 poem（直排、韻腳由程式標出），文言文逐字注釋用 gloss，文章結構用通用 hierarchy／mindmap，修辭比較用 cards。' });
   K.defPack('english', { name: '英文', keys: ['英文', '英語', '文法', '句型', '主詞', '動詞', '受詞', '補語', '修飾', '子句', '關係代名詞', '分詞', '不定詞', '時態', '現在完成', '過去完成', '進行式', '被動', '假設語氣', '單字', '字根', '字首', '字尾', '詞性', '學測英文', '多益', '托福', '雅思', 'english', 'grammar', 'tense', 'present perfect', 'subject', 'verb', 'object', 'clause', 'prefix', 'suffix', 'root', 'vocabulary'],
     tip: '句子結構用 sentence（標 S/V/O/C/M 成分），單字拆解用 wordparts，時態用 tenses（時間軸由程式畫）。其他外語也可用這些。' });
@@ -6078,7 +6085,7 @@
     tip: '朝代或時期長短用 dynasty（依年份比例畫，可用內建 preset），事件順序用通用 timeline，因果用 relation／process，比較用 cards。' });
   K.defPack('geo', { name: '地理', keys: ['地理', '氣候', '氣溫', '雨量', '降水', '氣候圖', '人口', '人口金字塔', '高齡化', '少子化', '等高線', '地形', '剖面', '經緯度', '緯度', '經度', '赤道', '時區', '地圖', '比例尺', 'geography', 'climate', 'climograph', 'population pyramid', 'contour', 'latitude', 'longitude', 'topographic', 'time zone'],
     tip: '氣候用 climograph（月均溫折線＋雨量長條），人口結構用 poppyramid，地形用 contour（等高線與剖面由程式算），經緯度與位置用 globe。' });
-  K.defPack('econ', { name: '經濟', keys: ['經濟', '經濟學', '供給', '需求', '供需', '均衡', '價格', '數量', '彈性', '價格上限', '價格下限', '剩餘', '消費者剩餘', '生產者剩餘', '機會成本', '生產可能', '邊際', '成本', '平均成本', '邊際成本', '利潤', '獨占', '完全競爭', 'gdp', '通膨', 'economics', 'supply', 'demand', 'equilibrium', 'elasticity', 'surplus', 'opportunity cost', 'ppf', 'marginal cost', 'price ceiling', 'price floor'],
+  K.defPack('econ', { name: '經濟', neg: ['需求層次', '馬斯洛'], keys: ['經濟', '經濟學', '供給', '需求', '供需', '均衡', '價格', '數量', '彈性', '價格上限', '價格下限', '剩餘', '消費者剩餘', '生產者剩餘', '機會成本', '生產可能', '邊際', '成本', '平均成本', '邊際成本', '利潤', '獨占', '完全競爭', 'gdp', '通膨', 'economics', 'supply', 'demand', 'equilibrium', 'elasticity', 'surplus', 'opportunity cost', 'ppf', 'marginal cost', 'price ceiling', 'price floor'],
     tip: '供需與均衡用 supplydemand（給直線參數，均衡點、剩餘、價格管制的短缺過剩由程式算），機會成本用 ppf，廠商成本用 costcurves。' });
 
   /* ---------- dynasty ---------- */
@@ -6420,7 +6427,7 @@
 (function (K) {
   'use strict';
   const D_ = K.defDiagram, pk = K.pk, arr = pk.arr, num = pk.num;
-  K.defPack('cs2', { name: '程式設計（圖論、程式追蹤）', keys: ['程式', '程式設計', '寫程式', '學程式', '演算法', '資料結構', '圖論', '圖', '節點', '邊', '最短路徑', 'dijkstra', 'bfs', 'dfs', '廣度優先', '深度優先', '拓撲', '最小生成樹', '程式碼', '追蹤', '變數', '迴圈', '遞迴', '函式', 'python', 'javascript', 'c++', 'java', 'code', 'graph', 'shortest path', 'breadth first', 'depth first', 'variable', 'loop', 'recursion', 'function', 'programming', 'algorithm'],
+  K.defPack('cs2', { name: '程式設計（圖論、程式追蹤）', keys: ['程式', '程式設計', '寫程式', '學程式', '演算法', '資料結構', '圖論', '節點', '最短路徑', 'dijkstra', 'bfs', 'dfs', '廣度優先', '深度優先', '拓撲', '最小生成樹', '程式碼', '程式追蹤', '追蹤程式', '變數', '迴圈', '遞迴', '函式', 'python', 'javascript', 'c++', 'java', 'code', 'graph', 'shortest path', 'breadth first', 'depth first', 'variable', 'loop', 'recursion', 'function', 'programming', 'algorithm'],
     tip: '圖與網路用 graph（只給邊，排版、BFS／DFS 順序、最短路徑由程式算；step 逐步走訪），程式執行過程用 code（語法上色、目前行、變數表）。陣列、堆疊、佇列、樹用 cs 包的元件。' });
 
   /* ---------- graph ---------- */

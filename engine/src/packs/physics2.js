@@ -7,7 +7,7 @@
     tip: '電場用 efield（給電荷位置與電量，場線程式自己算），磁場用 bfield，電磁感應用 induction，電磁波用 emwave，平行板電容用 platecap，右手定則／外積／勞倫茲力用 cross3。' });
   K.defPack('optics', { name: '光學', keys: ['光學', '透鏡', '凸透鏡', '凹透鏡', '面鏡', '凹面鏡', '凸面鏡', '焦距', '焦點', '成像', '實像', '虛像', '折射', '反射', '司乃耳', '全反射', '臨界角', '雙狹縫', '干涉', '繞射', '色散', '稜鏡', 'lens', 'mirror', 'refraction', 'snell', 'interference', 'diffraction', 'focal', 'optics', '光路'],
     tip: '透鏡與面鏡成像一律用 lens（給 f 與物距 u，像的位置、大小、虛實由程式算），折射用 refraction，雙狹縫用 doubleslit。' });
-  K.defPack('thermo', { name: '熱學', keys: ['熱學', '熱力學', '理想氣體', '等溫', '絕熱', '等壓', '等容', '卡諾', '奧圖', '狄塞爾', '熱機', '效率', '熵', 'pv圖', 'p-v', '氣體分子', '動力論', '內能', '比熱', 'thermodynamics', 'carnot', 'otto', 'diesel', 'isothermal', 'adiabatic', 'ideal gas', 'entropy', 'heat engine'],
+  K.defPack('thermo', { name: '熱學', keys: ['熱學', '熱力學', '理想氣體', '等溫', '絕熱', '等壓', '等容', '卡諾循環', '卡諾熱機', '卡諾', '奧圖', '狄塞爾', '熱機', '效率', '熵', 'pv圖', 'p-v', '氣體分子', '動力論', '內能', '比熱', 'thermodynamics', 'carnot', 'otto', 'diesel', 'isothermal', 'adiabatic', 'ideal gas', 'entropy', 'heat engine'],
     tip: 'P-V 圖與熱機循環用 pvcycle（process 指定），氣體分子運動用 gasbox（T 可用 set 改）。' });
   K.defPack('modern', { name: '近代物理（相對論、原子、量子）', keys: ['相對論', '狹義相對論', '廣義相對論', '時間膨脹', '長度收縮', '光錐', '時空圖', '閔可夫斯基', '勞侖茲因子', '同時性', '波耳', '能階', '光譜', '巴耳末', '氫原子', '半衰期', '放射性', '衰變', '量子', '波函數', '無限位能井', '薛丁格', '光電效應', 'relativity', 'time dilation', 'spacetime', 'minkowski', 'lorentz factor', 'bohr', 'spectrum', 'half-life', 'decay', 'quantum', 'wavefunction', 'photon'],
     tip: '相對論用 spacetime（時空圖）、lightclock（光鐘時間膨脹）；原子能階與光譜用 bohr；衰變用 halflife；量子井用 boxwave。數值都由程式算。' });

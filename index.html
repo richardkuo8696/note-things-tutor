@@ -7037,12 +7037,20 @@ function tools15(){return [{name:'show',...(LSG('v15_nb_off')?{}:{behavior:'NON_
 function pushQ(){try{const t=TOOLS.find(x=>x.name==='push_question');if(!t)return [];let d=t.description;try{if(GSHORT&&GSHORT.push_question)d=GSHORT.push_question;}catch(e){}return [{name:'push_question',...(V15.beta&&!LSG('v15_nb_off')?{behavior:'NON_BLOCKING'}:{}),description:d,parameters:t.parameters}];}catch(e){return [];}}
 
 /* 3. 畫圖：Haiku 串流寫 Kinema 場景 */
-let SYS='';
-function drawSys15(){if(SYS)return SYS;const K=window.Kinema;let cat='';
-  try{const d=K.describe(),c=K.catalog();const fa=k=>'- **'+k+'**'+c.actors[k].doc+'\n  '+Object.keys(c.actors[k].props||{}).map(p=>p+': '+c.actors[k].props[p]).join('；'),fv=k=>'- **'+k+'** '+c.verbs[k].doc+'\n  '+Object.keys(c.verbs[k].args||{}).map(p=>p+': '+c.verbs[k].args[p]).join('；');
+let SYS='';const SYSP={};
+/* 測試版：學科元件包（Kinema packs）。依科目＋這次要畫的內容挑 1～3 個學科包，只把這幾包的說明給畫圖模型，
+   提示詞從全部約 46k 字縮到 6～11k 字；示意圖演員自己排版（0 秒），模型只寫高階描述。localStorage v15_packs=0 關掉。 */
+function packIds15(req,base){const K=window.Kinema;if(!(V15.beta&&K&&K.pickPacks&&LSG('v15_packs')!=='0'))return null;
+  let ids=[];try{ids=K.pickPacks((V15.subj||'')+' '+(req||''),{prefer:V15.packs||[]});}catch(e){ids=[];}
+  try{const ks=base&&base.__kspec;(ks&&ks.actors||[]).forEach(a=>{const sj=a&&K.actors[a.type]&&K.actors[a.type].subject;if(sj&&K.packs[sj]&&!K.packs[sj].always&&!ids.includes(sj))ids.push(sj);});}catch(e){}
+  ids=ids.slice(0,4);if(ids.length)V15.packs=ids;return ids;}
+function drawSys15(req,base){const ids=packIds15(req,base);if(ids){const k=ids.slice().sort().join(',');V15.lastPacks=ids;if(SYSP[k])return SYSP[k];const r=drawSys15x(ids);SYSP[k]=r;try{log('畫圖','學科包：'+(ids.join('、')||'通用')+'（提示詞 '+r.length+' 字）');}catch(e){}return r;}return drawSys15x(null);}
+function drawSys15x(ids){if(SYS&&!ids)return SYS;const K=window.Kinema;let cat='';
+  if(ids){try{cat=K.describe(['concept'].concat(ids)).replace(/- \*\*burst\*\*[^\n]*\n[^\n]*\n?/,'')+'\n\n# 學科元件怎麼用\n上面的學科示意圖演員（科目專用元件）會自己排版、接線、避開重疊：優先用它們，只寫高階描述（元件、數值、名稱），不要自己擺位置。用 {set:id, step:k} 分段出現、{set:id, hl:\'部位\'} 強調。沒有剛好適合的專用元件時，用通用元件（mindmap、process、cycle、cards、timeline 等）或 box／circle／line／text／sprite 臨機組合，一樣要清楚、不重疊。';}catch(e){cat='';}}
+  else try{const d=K.describe(),c=K.catalog();const fa=k=>'- **'+k+'**'+c.actors[k].doc+'\n  '+Object.keys(c.actors[k].props||{}).map(p=>p+': '+c.actors[k].props[p]).join('；'),fv=k=>'- **'+k+'** '+c.verbs[k].doc+'\n  '+Object.keys(c.verbs[k].args||{}).map(p=>p+': '+c.verbs[k].args[p]).join('；');
     const A=Object.keys(c.actors).filter(k=>!d.includes('**'+k+'**')),V=Object.keys(c.verbs).filter(k=>!d.includes('**'+k+'**'));
     cat=d.replace(/- \*\*burst\*\*[^\n]*\n[^\n]*\n?/,'')+(A.length?'\n\n## 演員：3D 立體（真的 3D，可拖曳旋轉）\n'+A.map(fa).join('\n'):'')+(V.length?'\n\n## 動作：3D 立體\n'+V.map(fv).join('\n'):'');}catch(e){cat='';}
-  SYS=`你是教學動畫的編劇。會有人給你一個要講解給學生的主題，你寫一份 Kinema 場景，由動畫引擎演出來。你只決定「有什麼演員、每一步發生什麼」；長相、排版、取景、物理、配色、不重疊都由引擎負責。
+  const P=`你是教學動畫的編劇。會有人給你一個要講解給學生的主題，你寫一份 Kinema 場景，由動畫引擎演出來。你只決定「有什麼演員、每一步發生什麼」；長相、排版、取景、物理、配色、不重疊都由引擎負責。
 
 # 輸出格式（嚴格）
 只輸出一個 JSON 物件：{"title":…,"actors":[…],"steps":[…]}，照這個順序寫（畫面會邊寫邊演）。不要任何說明文字，不要 markdown 程式碼框。
@@ -7066,7 +7074,7 @@ function drawSys15(){if(SYS)return SYS;const K=window.Kinema;let cat='';
 {"title":"割線變切線","actors":[{"id":"ax","type":"axes","x":[-1,4],"y":[-1,9]},{"id":"f","type":"plot","fn":"x^2"},{"id":"s","type":"secant","a":1,"h":1.5}],"steps":[{"do":[{"show":"all"}]},{"do":[{"set":"s","h":0.01,"dur":2.5}]}]}
 {"title":"氣泡排序第一輪","actors":[{"id":"a","type":"array","values":[5,2,9,1]}],"steps":[{"seq":true,"do":[{"compare":"a","i":0,"j":1},{"swap":"a","i":0,"j":1}]},{"seq":true,"do":[{"compare":"a","i":1,"j":2},{"compare":"a","i":2,"j":3},{"swap":"a","i":2,"j":3},{"mark":"a","i":3,"color":"green"}]}]}
 
-${cat}`;return SYS;}
+${cat}`;if(ids)return P;SYS=P;return SYS;}
 V15.drawSys=drawSys15;
 /* 有語音老師在講，畫面上不放字幕；爆開粒子特效一律不用；白色色塊在深色畫板會變一大塊白 */
 function clean(spec){if(!spec||typeof spec!=='object')return spec;if(Array.isArray(spec.steps))spec.steps.forEach(st=>{if(!st||typeof st!=='object')return;delete st.caption;if(Array.isArray(st.do))st.do=st.do.filter(a=>!(a&&typeof a==='object'&&(('burst' in a)||('focus' in a&&a.focus!=='all'&&LSG('v15_cam')!=='1'))));});
@@ -7139,10 +7147,10 @@ async function draw15(job){const id=++V15.n;noSync();V15.busy++;try{GT.status('�
     let full=false;try{JSON.parse(text.slice(text.indexOf('{')));full=true;}catch(e){}if(!full)spec.steps=spec.steps.slice(0,-1);
     if(!spec.steps.length||spec.steps.length<=st.n)return;if(check(spec))return;
     if(mount(st,spec)){st.n=spec.steps.length;if(!first){first=Date.now()-t0;log('畫圖','第一步上畫板 '+(first/1000).toFixed(1)+' 秒');try{GT.status('');}catch(e){}}}};
-  const MT=V15.beta&&base?5000:3000;const call=messages=>Claude.call({system:drawSys15(),messages,m:'claude-haiku-5-5',effort:'low',max_tokens:MT,timeout:45000,task:'v15draw',onText});
+  const MT=V15.beta&&base?5000:3000;const call=messages=>Claude.call({system:drawSys15(job.req,base),messages,m:'claude-haiku-5-5',effort:'low',max_tokens:MT,timeout:45000,task:'v15draw',onText});
   try{let r=await call([{role:'user',content:ucontent}]);let text=String(r&&r.text||'');let spec=fullSpec(text),err=spec?check(spec,true):'不是合法的 JSON 場景';
     if(err){console.warn('[v15] retry',err);log('畫圖','沒過檢查，重寫一次：'+err.slice(0,40));
-      r=await Claude.call({system:drawSys15(),messages:[{role:'user',content:ucontent},{role:'assistant',content:text||'（空）'},{role:'user',content:'這份場景沒通過引擎檢查：'+err+'\n照訊息修正，只輸出修正後的完整 JSON 物件。'}],m:'claude-haiku-5-5',effort:'low',max_tokens:MT,timeout:45000,task:'v15draw'});
+      r=await Claude.call({system:drawSys15(job.req,base),messages:[{role:'user',content:ucontent},{role:'assistant',content:text||'（空）'},{role:'user',content:'這份場景沒通過引擎檢查：'+err+'\n照訊息修正，只輸出修正後的完整 JSON 物件。'}],m:'claude-haiku-5-5',effort:'low',max_tokens:MT,timeout:45000,task:'v15draw'});
       const t2=String(r&&r.text||'');const s2=fullSpec(t2);const e2=s2?check(s2):'不是合法的 JSON 場景';if(!e2||(s2&&!check(s2,false,true))){spec=s2;text=t2;if(e2)log('畫圖','重畫後仍有：'+e2.slice(0,40));}else if(!spec||check(spec,false,true))throw new Error('動畫沒畫成功');}
     if(st.g&&!st.g.isConnected){st.g=null;st.p=null;}
     if(!mount(st,spec)&&!st.g)throw new Error(st.err||'動畫沒畫成功');
@@ -7165,7 +7173,7 @@ V15.offerFine=offerFine;
 async function fine15(job){const t0=Date.now();V15.busy++;try{GT.status('精細版繪製中…');}catch(e){}log('精細版','開始');
   const user='要講解的內容（學生想要精確、完整的版本：仔細揣摩他要看到什麼，每個數值、位置、標籤都要對）：'+job.req+'\n\n有語音老師在講解，畫面上不放字幕：steps 裡不要寫 caption，只寫 do。'+V15.shapeNote();
   const img=V15.lastImg&&Date.now()-V15.lastImg.t<600000?V15.lastImg.data:'';const uc=img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:'（上面是學生上傳的照片）\n'+user}]:user;
-  const C=msgs=>Claude.call({system:drawSys15(),messages:msgs,m:'claude-sonnet-5-5',effort:'medium',max_tokens:12000,timeout:150000,task:'v15deep'});
+  const C=msgs=>Claude.call({system:drawSys15(job.req),messages:msgs,m:'claude-sonnet-5-5',effort:'medium',max_tokens:12000,timeout:150000,task:'v15deep'});
   try{let r=await C([{role:'user',content:uc}]);let text=String(r&&r.text||'');let spec=fullSpec(text);let err=spec?check(spec,true):'不是合法的 JSON 場景';
     if(err){r=await C([{role:'user',content:uc},{role:'assistant',content:text||'（空）'},{role:'user',content:'這份場景沒通過檢查：'+err+'\n照訊息修正，只輸出修正後的完整 JSON 物件。'}]);const t2=String(r&&r.text||''),s2=fullSpec(t2);if(s2&&!check(s2,false,true)){spec=s2;text=t2;}}
     if(!spec||check(spec,false,true))throw new Error('精細版沒畫成功');
@@ -7210,7 +7218,7 @@ connect=function(){
           if(V15.beta){Promise.resolve().then(()=>Tablet.push(x)).then(r=>log('出題',String(r).slice(0,40))).catch(e=>log('出題','送出失敗：'+(e&&e.message||e)));return {id:fc.id,name:fc.name,response:{result:'題目已在背景送出。',scheduling:'SILENT'}};}
           let r;try{r=await Tablet.push(x);}catch(e){r='送出失敗：'+(e&&e.message||e);}return {id:fc.id,name:fc.name,response:{result:String(r)}};}
         /* 左側標籤頁：老師換科目時在背景建立或切換（同一批先做，避免把剛開始畫的圖清掉） */
-        if(fc.name==='topic'){try{if(String(a.subject||'').trim())topicTool(a);}catch(e){console.warn('[v15] topic',e);}return {id:fc.id,name:fc.name,response:LSG('v15_nb_off')?{result:'ok'}:{result:'ok',scheduling:'SILENT'}};}
+        if(fc.name==='topic'){try{if(String(a.subject||'').trim()){const sj=String(a.subject).trim();if(sj!==V15.subj)V15.packs=[];V15.subj=sj;topicTool(a);}}catch(e){console.warn('[v15] topic',e);}return {id:fc.id,name:fc.name,response:LSG('v15_nb_off')?{result:'ok'}:{result:'ok',scheduling:'SILENT'}};}
         if(fc.name!=='show')return {id:fc.id,name:fc.name,response:{result:'error: 沒有這個工具'}};
         const req=conv(a.request).slice(0,400);if(!req)return {id:fc.id,name:fc.name,response:{result:'error: request 是空的'}};
         if(!ckey())return {id:fc.id,name:fc.name,response:{result:'這台裝置還沒設定動畫功能，這次沒有動畫。直接用說的講清楚，不要提到動畫。'}};
