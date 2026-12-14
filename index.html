@@ -761,7 +761,7 @@ body.lite #glow{animation:none!important}
 <div id="clov" class="pop" role="dialog" aria-label="Claude 整理"><header><b id="clovT"></b><small id="clovS"></small><button class="x" id="clovX" aria-label="關閉">×</button></header><div class="bd" id="clovB"></div><div class="ft" id="clovF"></div></div>
 <div id="themes" class="pop" role="menu" aria-label="主題"></div>
 <div id="settings" class="pop" role="dialog" aria-label="設定">
-  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">版本 12/14 13:37</small></h2>
+  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">版本 12/14 14:07</small></h2>
   <label for="key">Gemini API 金鑰</label><input id="key" type="password" autocomplete="off" placeholder="AIza…">
   <small>只存在這台電腦的瀏覽器，直接連 Google，不經過其他地方。</small>
   <label for="voice">老師的聲音</label><div style="display:flex;gap:8px"><select id="voice" style="flex:1"><option value="">預設</option><option value="Kore">Kore（女，沉穩）</option><option value="Aoede">Aoede（女，輕快）</option><option value="Leda">Leda（女，年輕）</option><option value="Zephyr">Zephyr（女，明亮）</option><option value="Puck">Puck（男，活潑）</option><option value="Charon">Charon（男，低沉）</option><option value="Fenrir">Fenrir（男，有精神）</option><option value="Orus">Orus（男，穩重）</option></select><button id="vtry" type="button" style="min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC',sans-serif;cursor:pointer;white-space:nowrap">試聽</button></div><small id="vmsg">選一個聲音按「試聽」，老師會用那個聲音說一句話（需要先填金鑰）。</small>
@@ -785,7 +785,7 @@ body.lite #glow{animation:none!important}
   <div class="cl">
   <label for="ckey">Claude API 金鑰</label><input id="ckey" type="password" autocomplete="off" placeholder="sk-ant-…">
   <small>只存在這台電腦的瀏覽器（ntut_claude_key），只會直接送到 api.anthropic.com。</small>
-  <label for="cmodel">Claude 模型</label><select id="cmodel"><option value="auto">自動（依難度，預設）</option><option value="claude-opus-5-5">Opus 5.5（總結；畫圖仍用 Sonnet）</option><option value="claude-sonnet-5-5">Sonnet 5.5（較省）</option><option value="claude-haiku-5-5">Haiku 5.5（最省）</option></select>
+  <label for="cmodel">Claude 模型</label><select id="cmodel"><option value="auto">自動（依難度，預設）</option><option value="claude-opus-5-5">Opus 5.5（總結；畫圖一律 Haiku）</option><option value="claude-sonnet-5-5">Sonnet 5.5（較省）</option><option value="claude-haiku-5-5">Haiku 5.5（最省）</option></select>
   <div class="row"><button id="ctest" type="button">測試</button><span id="cmsg" role="status"></span></div>
   <small id="ccost">本月 Claude 花費約 US$0.00</small>
   <small>Claude 只用在畫複雜的圖、整理、總結；風格設計不用 API。</small>
@@ -7045,12 +7045,12 @@ var Claude=(()=>{
     const q=firstText(o.messages);let task=o.task;
     if(!task)task=/【總複習模式】|總複習|總整理/.test(q.slice(0,300))?'summary':(o.system&&o.system===drawSys)?'draw':(typeof SUMSYS!=='undefined'&&o.system===SUMSYS)?'summary':(typeof ORGSYS!=='undefined'&&o.system===ORGSYS)?'organize':'other';
     let lv=1,effort=null;
-    if(task==='draw'){lv=1;}   /* 繪圖：Sonnet；格式錯／自我檢查重試也留在 Sonnet，不升 Opus */   /* 重試（格式錯／自我檢查沒過）→ 升一級 */
+    if(task==='draw'){lv=0;}   /* 繪圖：Sonnet；格式錯／自我檢查重試也留在 Sonnet，不升 Opus */   /* 重試（格式錯／自我檢查沒過）→ 升一級 */
     else if(task==='summary'||task==='proof'){lv=2;effort='medium';}
     else if(task==='organize')lv=q.length>3000?1:0;
     else if(task==='index')lv=o.hint==='scan'?1:0;   /* 講義逐頁索引：有文字層用 Haiku，掃描圖用 Sonnet */
     else if(task==='handout_sum')lv=0;
-    lv+=o.level||0;if(task==='draw')lv=Math.min(lv,1);return {m:LADDER[Math.max(0,Math.min(2,lv))],task,effort,auto:true};}
+    lv+=o.level||0;if(task==='draw')lv=0;return {m:LADDER[Math.max(0,Math.min(2,lv))],task,effort,auto:true};}
   const MTAG=/・(Opus|Sonnet|Haiku) [\d.]+$/;
   function tag0(t){if(/・(Opus|Sonnet|Haiku) [\d.]+・/.test(String(t||'')))return String(t);t=String(t||'').replace(MTAG,'');return lastM&&Date.now()-lastT<180000&&/Claude|重點|分類|總複習|整理好/.test(t)?t+'・'+lastM:t;}
   function tagNow(){const p=$('upPill');if(!p||!/^show\s*$/.test(p.className))return;const s=p.querySelector('span');if(s)s.textContent=tag0(s.textContent);}
@@ -7067,7 +7067,7 @@ var Claude=(()=>{
       const L=(window.__learn?__learn.all():[]).filter(x=>x.d>=Q.t0);
       return '本堂課檢測報告（開啟網頁後 '+mins+' 分鐘）\n・你說了 '+Q.utter+' 句；其中 '+a.length+' 次之後畫面有新內容，從你說完到內容出現：中位數 '+med+' 秒、最慢 '+mx+' 秒\n・老師被打斷 '+Q.intr+' 次；你改口或糾正 '+Q.redir+' 次；重複句 '+((window.__ev&&__ev.rep)||0)+' 句\n・口頭小檢查 '+L.length+' 次：答對 '+L.filter(x=>x.l==='ok').length+'、部分 '+L.filter(x=>x.l==='partial').length+'、不對 '+L.filter(x=>x.l==='no').length+'、跳過 '+L.filter(x=>x.l==='skip').length+'\n・Sonnet 把關卡片 '+Q.ver+' 張，抓到錯誤 '+Q.bad+' 張'+(jobs?'\n・Sonnet 畫圖 '+jobs+' 張，等第一個字超過 5 秒的 '+slow+' 張':'')+(window.__snThink?'\n・（Sonnet 不接受關閉思考的設定，已自動改回）':'')+(window.__learn&&__learn.all().length?'\n\n學習記錄（跨堂課）：\n'+__learn.all().slice(-20).reverse().map(x=>x.s+'｜'+x.t+'｜'+({ok:'答對',partial:'部分',no:'不對',skip:'跳過'}[x.l]||x.l)+(x.g?'｜缺：'+x.g:'')).join('\n'):'');}catch(e){return '';}}};window.__rptText=RPT.text;setTimeout(()=>{try{const t0=Jobs.text;Jobs.text=function(){return RPT.text()+'\n\n'+HK.text()+'\n\n'+t0.apply(this,arguments);};}catch(e){}},0);
   async function call(o){const t0=Date.now();try{const r=await call0(o);if(/haiku/.test(String(r&&r.model||'')))HK.add(o,t0,true,r.truncated?'內容被截斷':'');return r;}catch(e){if(/haiku/.test(String(o&&o.m||'')))HK.add(o,t0,false,String(e&&e.message||e));throw e;}}
-  async function call0({system,messages,max_tokens,effort,k,m,task,level,hint,timeout,onText}){k=k||key();if(!m||!MODELS[m]){const R=route({task,level,hint,system,messages});m=R.m;if(R.effort)effort=R.effort;}if(m==='claude-opus-5-5'&&(task==='draw'||system===drawSys)&&!window.__fineDraw)m=DRAWM;lastM=MODELS[m].n;lastT=Date.now();tagNow();const ac=timeout?new AbortController():null,tmo=ac?setTimeout(()=>ac.abort(),timeout):0;if(!k)throw new CErr('沒有設定 Claude 金鑰');
+  async function call0({system,messages,max_tokens,effort,k,m,task,level,hint,timeout,onText}){k=k||key();if(!m||!MODELS[m]){const R=route({task,level,hint,system,messages});m=R.m;if(R.effort)effort=R.effort;}if((task==='draw'||system===drawSys)&&!window.__fineDraw)m='claude-haiku-5-5';lastM=MODELS[m].n;lastT=Date.now();tagNow();const ac=timeout?new AbortController():null,tmo=ac?setTimeout(()=>ac.abort(),timeout):0;if(!k)throw new CErr('沒有設定 Claude 金鑰');
     const body={model:m,max_tokens:max_tokens||6000,system:[{type:'text',text:system,cache_control:{type:'ephemeral'}}],messages,output_config:{effort:effort||'low'}};if(/haiku/.test(m)&&!window.__hkThink)body.thinking={type:'disabled'};else if(/sonnet/.test(m)&&task==='draw'&&!window.__fineDraw&&!window.__snThink&&localStorage.getItem('ntut_drawthink')!=='1')body.thinking={type:'between_tools'};if(onText)body.stream=true;
     for(let attempt=0;;attempt++){let r;
       try{r=await fetch(URL_API,{method:'POST',signal:ac?ac.signal:undefined,headers:{'x-api-key':k,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)});}
