@@ -7097,7 +7097,7 @@ function fixDFF(spec){const nm=x=>String(x||'').replace(/[$\\{}\s]/g,'').replace
     const ck=S.find(x=>/^(clk|clock|ck|時脈|cp)$/.test(nm(x.name))),d=S.find(x=>nm(x.name)==='d'),q=S.find(x=>nm(x.name)==='q'),qb=S.find(x=>x!==q&&/^(q'|qn|q̄|qbar|q_n|not q)$/.test(nm(x.name))||/(overline|bar)\{?q\}?/i.test(String(x.name||''))&&x!==q);
     /* 第 8 輪：JK、T 正反器也照規則算（JK：00 保持、10 置 1、01 清 0、11 反轉；T：1 反轉） */
     const jj=S.find(x=>nm(x.name)==='j'),kk=S.find(x=>nm(x.name)==='k'),tt=S.find(x=>nm(x.name)==='t');
-    if(!ck||!q||!(d||jj&&kk||tt))return;const c=ck.wave,ins=d?[d.wave]:jj&&kk?[jj.wave,kk.wave]:[tt.wave],L=Math.min(c.length,q.wave.length,...ins.map(w=>w.length));if(L<3)return;let cur=q.wave[0]==='1'?'1':q.wave[0]==='0'?'0':'x',o=cur;
+    if(!ck||!q||!(d||jj&&kk||tt))return;/* 第 10 輪：有非同步預設／清除（PRE、CLR）時 Q 會不等時脈改變，不重算 */if(S.some(x=>/^(pre|clr|pr|cl|clear|preset|set|reset|rst|s|r)$/.test(nm(x.name).replace(/['̄]/g,''))))return;const c=ck.wave,ins=d?[d.wave]:jj&&kk?[jj.wave,kk.wave]:[tt.wave],L=Math.min(c.length,q.wave.length,...ins.map(w=>w.length));if(L<3)return;let cur=q.wave[0]==='1'?'1':q.wave[0]==='0'?'0':'x',o=cur;
     for(let t=1;t<L;t++){const edge=fall?(c[t-1]==='1'&&c[t]==='0'):(c[t-1]==='0'&&c[t]==='1');if(edge){const v=ins.map(w=>w[t-1]);if(v.every(x=>/[01]/.test(x))){if(d)cur=v[0];else if(jj&&kk){cur=v[0]==='1'&&v[1]==='1'?(cur==='1'?'0':cur==='0'?'1':cur):v[0]==='1'?'1':v[1]==='1'?'0':cur;}else if(v[0]==='1')cur=cur==='1'?'0':cur==='0'?'1':cur;}}o+=cur;}o+=q.wave.slice(L);
     if(o!==q.wave){q.wave=o;if(qb)qb.wave=o.replace(/[01]/g,ch=>ch==='1'?'0':'1');try{if(Date.now()-(V15._dfl||0)>5000){V15._dfl=Date.now();log('畫圖','時序圖 Q 依'+(fall?'負緣':'正緣')+'重算');}}catch(e){}}});}
 V15.fixDFF=fixDFF;
@@ -7228,7 +7228,7 @@ async function draw15(job){const id=++V15.n;noSync();V15.busy++;try{GT.status('�
   /* 測試版：「修改目前的圖」只在真的是剛剛那張、還不大的時候才做；否則畫新的一張。
      （之前老師講新內容也用修改，每次把整張舊圖抄過來再加一點：畫面看起來一直是舊的，圖越長越大，最後被截斷畫不出來） */
   if(base&&V15.beta){const ks=base.__kspec||{},ns=(ks.steps||[]).length,na=(ks.actors||[]).length;let why='';
-    if(!base.__v15t)why='不是這次上課畫的';else if(Date.now()-base.__v15t>6*60000)why='是 6 分鐘前的圖';else if(ns>=14||na>=12)why='原圖已經很大（'+ns+' 步、'+na+' 個）';else if((base.__v15ed||0)>=3)why='已經連續改了 3 次';
+    if(!base.__v15t)why='不是這次上課畫的';else if(Date.now()-base.__v15t>6*60000)why='是 6 分鐘前的圖';else if((ns>=14||na>=12)&&!(V15.beta&&/顏色|[紅綠藍黃橘紫黑灰白粉]色|粗一點|細一點|虛線|實線/.test(job.req)&&na<40))why='原圖已經很大（'+ns+' 步、'+na+' 個）';else if((base.__v15ed||0)>=3)why='已經連續改了 3 次';
     /* 第 8 輪：學生要「把菱形改綠」，原圖太大改走重畫，結果只畫了一個綠菱形、原本內容全不見 → 重畫時帶上原圖，要求畫完整的那張再套用修改 */
     if(why){log('畫圖','改成畫新的一張：'+why);try{const ks2=base.__kspec||{};job={...job,req:job.req+'\n\n（這是學生要修改上一張圖：重畫一張「完整的」原圖並套用這個修改，原本的內容都要保留。原圖場景：'+JSON.stringify({title:ks2.title,actors:ks2.actors}).slice(0,3500)+'）'};}catch(e){}base=null;}}
   if(base)base.__v15ed=(base.__v15ed||0)+1;
@@ -7254,6 +7254,7 @@ async function draw15(job){const id=++V15.n;noSync();V15.busy++;try{GT.status('�
     /* 第 8 輪：換主題時，舊的那張比新的晚畫完，蓋掉新圖（學生在數位邏輯卻看到浮力）→ 已經有更新的要求時，還沒上畫板的舊圖就不放上去 */
     if(V15.beta&&!st.g&&id!==V15.n){log('畫圖','略過舊的一張：已經有新的要求');return;}
     if(!mount(st,spec)&&!st.g)throw new Error(st.err||'動畫沒畫成功');
+    V15.drawDoneT=Date.now();
     log('畫圖','完成 '+((Date.now()-t0)/1000).toFixed(1)+' 秒（'+spec.steps.length+' 步）');try{GT.status('');}catch(e){}
   }catch(e){console.warn('[v15] draw',e);
     /* 測試版：畫失敗就自動用同一個要求重畫一張新的（只重試一次），不讓學生看到空白 */
@@ -7323,7 +7324,7 @@ connect=function(){
     if(m.toolCall&&m.toolCall.functionCalls){V15.toolT=Date.now();Player.end();const fcs=m.toolCall.functionCalls.slice().sort((x,y)=>(y.name==='topic')-(x.name==='topic'));const resp=await Promise.all(fcs.map(async fc=>{const a=fc.args||{};try{Ev.add('工具',fc.name);}catch(e){}
         if(fc.name==='push_question'){let x=a;try{x=S2T.deep(a);}catch(e){}
           /* 第 6 輪：沒人要練習，老師被催之後自己出題、6 秒後又自己講答案 → 只在他最近 3 分鐘說過要練習／出題時才出 */
-          if(V15.beta&&LSG('v15_qgate')!=='0'){const u=V15.stu||{};if(!(Date.now()-(u.t||0)<180000&&/練習|出題|考我|題目|測驗|小考|來一題|出一題|試一題|做一題|quiz/i.test(u.x||''))&&!(Date.now()-(V15.askPracT||0)<180000)){log('程式','擋掉出題：學生沒有要練習');return {id:fc.id,name:fc.name,response:{result:'not_sent',note:'題目沒有出：平板和畫面上都沒有這題。不要提到這題，也不要叫他做，接著教。'}};}}try{if(V15.cont){V15.cont.asked=true;V15.cont.arm=0;V15.cont.task=Date.now();}}catch(e){}
+          if(V15.beta&&LSG('v15_qgate')!=='0'){const u=V15.stu||{};if(!(Date.now()-(u.t||0)<180000&&/練習|出題|考我|考考|問我一題|題目|測驗|小考|來一題|出一題|試一題|做一題|quiz/i.test(u.x||''))&&!(Date.now()-(V15.askPracT||0)<180000)){log('程式','擋掉出題：學生沒有要練習');return {id:fc.id,name:fc.name,response:{result:'not_sent',note:'題目沒有出：平板和畫面上都沒有這題。不要提到這題，也不要叫他做，接著教。'}};}}try{if(V15.cont){V15.cont.asked=true;V15.cont.arm=0;V15.cont.task=Date.now();}}catch(e){}
           /* 測試版：背景送題、立刻安靜回覆（等送題結果回來再回覆，老師會把剛才那句重講一次） */
           if(V15.beta){/* 第 2 輪：送題失敗時老師還說「已經送到平板」→ 失敗就告訴老師改用說的出題 */
             const bad=r=>{r=String(r||'');log('出題',r.slice(0,40));if(/失敗|還沒設定|沒有題目|error/i.test(r)&&ws===my&&live)try{ws.send(JSON.stringify({realtimeInput:{text:'（系統：剛才的題目沒有送到他的平板（'+r.slice(0,30)+'）。不要說已經送出；直接用說的把題目念給他，再呼叫 show 把題目畫在畫面上。）'}}));}catch(e){}};
@@ -7400,7 +7401,7 @@ if(V15.beta&&LSG('v15_cont')!=='0')try{const C={arm:0,n:0,hold:false,busyT:0,mic
     const offer=(/(練習一題|做個?(小)?練習|換個?主題|下一?個主題|往下|繼續|休息一下|接下來(看看|講|來)|我們來)[^。？?]{0,12}[吧呢嗎][？?]?$/.test(lastS)&&!/你覺得|為什麼|多少|哪一|是什麼|怎麼/.test(lastS))||(/要不要|還是/.test(lastS)&&/練習|換.{0,2}主題|下一?個主題|繼續|休息/.test(lastS)&&!/你覺得|為什麼|多少|哪一|是什麼|怎麼/.test(lastS));
     if(offer){C.asked=false;if(C.hold)return;C.arm=Date.now();C.kind=C.task?'task':'offer';return;}
     if(asks(last2)){C.askT=Date.now();C.arm=0;C.asked=true;if(/算算看|試試看|做做看|寫寫看|你算|你試|你寫|拍給我|寫好|寫完|作答|告訴我答案|答案告訴我|算出(?!來)/.test(last2))C.task=Date.now();return;}C.asked=false;if(C.hold)return;C.arm=Date.now();C.kind=C.task?'task':'go';};
-  V15.onStu=()=>{const x=String((V15.stu||{}).x||'').trim();C.n=0;C.task=0;V15.stuSince=true;C.askT=0;if(/練習|出題|考我|題目|測驗|小考|來一題|出一題|試一題|做一題|quiz/i.test(x))V15.askPracT=Date.now();C.hold=STOP.test(x.replace(/\s/g,''));
+  V15.onStu=()=>{const x=String((V15.stu||{}).x||'').trim();C.n=0;C.task=0;V15.stuSince=true;C.askT=0;if(/練習|出題|考我|考考|問我一題|題目|測驗|小考|來一題|出一題|試一題|做一題|quiz/i.test(x))V15.askPracT=Date.now();C.hold=STOP.test(x.replace(/\s/g,''));
     /* 他開口之後老師一直沒回（多半是雜音或自言自語被聽到）：等 8 秒再請老師接回原本的內容 */
     if(!C.hold&&!C.asked){C.arm=Date.now();C.kind='stu';}else C.arm=0;};
   const sb=setBars;setBars=function(pk){try{if(+pk>0.06)C.micT=Date.now();}catch(e){}return sb.apply(this,arguments);};
@@ -7422,7 +7423,7 @@ if(V15.beta&&LSG('v15_cont')!=='0')try{const C={arm:0,n:0,hold:false,busyT:0,mic
     const cov=(V15.cov||[]).slice(-8).join('、');
     const tp=V15.tpName||V15.subj||'',at=(tp?'目前主題：'+tp+'。':'')+(C.lastT?'你剛講到：「'+C.lastT+'」。':'');
     if(kind==='task'){C.task=0;ws.send(JSON.stringify({realtimeInput:{text:'（系統：學生還在做剛才那題，沒有開口。不要往下教新內容，也不要公布答案；用一句話問他需不需要提示。'+at+'）'}}));return;}
-    ws.send(JSON.stringify({realtimeInput:{text:kind==='go'?'（系統：學生在聽，沒有開口。'+at+'接著講這個主題下一個還沒講過的重點（三到五句，需要就畫圖）；不要重講剛才的內容，也不要問他要不要繼續、要不要練習。'+(cov?'已經講過、畫過：'+cov+'（不要再講）。':'')+'整個主題的定義、例子、應用都講完了，才用一兩句小結，問他要練習一題還是換主題。）':((V15.stu||{}).typed?'（系統：他剛才打字說：「'+String((V15.stu||{}).x||'').slice(0,60)+'」，請回應他。）':'（系統：剛才聽到的聲音可能不是在跟你說話。他有問問題就回答；沒有就從剛才停下的地方接著教，不要重講。）')}}));}catch(e){}},500);
+    ws.send(JSON.stringify({realtimeInput:{text:kind==='go'?'（系統：學生在聽，沒有開口。'+at+'接著講這個主題下一個還沒講過的重點（三到五句，'+(Date.now()-(V15.drawDoneT||0)<25000?'畫面上那張圖剛畫好、他還在看：這次不要畫新圖，先就著那張講':'需要就畫圖')+'）；不要重講剛才的內容，也不要問他要不要繼續、要不要練習。'+(cov?'已經講過、畫過：'+cov+'（不要再講）。':'')+'整個主題的定義、例子、應用都講完了，才用一兩句小結，問他要練習一題還是換主題。）':((V15.stu||{}).typed?'（系統：他剛才打字說：「'+String((V15.stu||{}).x||'').slice(0,60)+'」，請回應他。）':'（系統：剛才聽到的聲音可能不是在跟你說話。他有問問題就回答；沒有就從剛才停下的地方接著教，不要重講。）')}}));}catch(e){}},500);
 }catch(e){console.warn('[v15] cont',e);}
 /* 4b. 插話判斷（測試版）：老師講話時麥克風突然變大聲，原本就直接打開麥克風 → 喇叭回音或環境聲也會打斷老師，老師再把那句重講。
    改成和手機版一樣：先把老師音量壓低（原本就會壓），再看 0.2 秒——麥克風跟著變小＝是回音，不打斷，並記住這個音量當門檻；仍然大聲＝真的在說話，才送出。 */
