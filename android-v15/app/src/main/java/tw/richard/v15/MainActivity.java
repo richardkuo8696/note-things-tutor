@@ -2,6 +2,9 @@ package tw.richard.v15;
 
 import android.Manifest;
 import android.app.Activity;
+import android.print.PrintManager;
+import android.print.PrintAttributes;
+import android.content.Context;
 import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Intent;
@@ -84,6 +87,7 @@ public class MainActivity extends Activity {
         s.setUserAgentString(s.getUserAgentString() + " NoteThingsV15/1");
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.addJavascriptInterface(new Bridge(), "NativePocket");
+        web.addJavascriptInterface(new PrintBridge(), "NativeNotes");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return loader.shouldInterceptRequest(r.getUrl()); }
@@ -226,6 +230,34 @@ public class MainActivity extends Activity {
                 try { int c = Color.parseColor(hex); root.setBackgroundColor(c); web.setBackgroundColor(c); } catch (Exception e) { }
                 WindowInsetsController w = getWindow().getInsetsController();
                 if (w != null) { int m = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS; w.setSystemBarsAppearance(dark ? 0 : m, m); }
+            });
+        }
+    }
+
+    /** 存成 PDF：WebView 不支援 window.print()，網頁把整理好的 HTML 交給這裡，用 Android 列印（可選「另存為 PDF」） */
+    WebView printWeb;
+    class PrintBridge {
+        @JavascriptInterface
+        public void printHtml(final String html, final String name) {
+            runOnUiThread(() -> {
+                try {
+                    final WebView pw = new WebView(MainActivity.this); printWeb = pw;
+                    pw.getSettings().setJavaScriptEnabled(true);
+                    pw.setWebViewClient(new WebViewClient() {
+                        boolean done = false;
+                        @Override public void onPageFinished(WebView v, String u) {
+                            if (done) return; done = true;
+                            v.postDelayed(() -> {
+                                try {
+                                    String n = (name == null || name.isEmpty()) ? "NoteThings" : name;
+                                    PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                                    pm.print(n, v.createPrintDocumentAdapter(n), new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build());
+                                } catch (Exception e) { }
+                            }, 600);
+                        }
+                    });
+                    pw.loadDataWithBaseURL("https://appassets.androidplatform.net/", html, "text/html", "utf-8", null);
+                } catch (Exception e) { }
             });
         }
     }
