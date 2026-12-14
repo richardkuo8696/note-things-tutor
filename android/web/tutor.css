@@ -1,0 +1,37 @@
+#rail #ntGoSplit.on{background:var(--sel);color:var(--ink)}
+/* 並排時省電：背景裝飾動畫暫停，把效能留給手寫與語音 */
+body.nt-split #grid,body.nt-split #grid *{animation-play-state:paused!important}
+/* 並排時兩個網頁每一格都要一起合成：拿掉即時模糊（毛玻璃每一格都要重算一大片），面板本來就是半透明深色底，看起來差不多 */
+body.nt-split *,body.nt-split *::before,body.nt-split *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body.nt-split #glow{animation:none!important}
+/* 並排時語音鍵閒置的「呼吸」長條停住（講話時的跳動照常） */
+body.nt-split:not(.live) #vbtn .bar{animation-play-state:paused!important}
+/* 看不見的轉圈圖示不要一直轉：無限動畫會讓整個 App 每一格都重畫，並排時兩邊一起被拖累 */
+#upPill:not(.show) i{animation:none!important}
+/* Claude 代理人：狀態列與交辦面板（顏色全部沿用主題變數） */
+#ntAgentPill{position:fixed;left:50%;top:12px;transform:translate(-50%,-140%);max-width:min(64vw,440px);z-index:60;display:flex;align-items:center;gap:10px;
+ padding:8px 10px 8px 14px;border-radius:999px;background:var(--railbg);backdrop-filter:blur(12px);color:var(--ink);font:13px var(--font);
+ box-shadow:0 6px 22px rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:transform .45s cubic-bezier(.2,.9,.25,1),opacity .3s}
+#ntAgentPill.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+#ntAgentPill i{flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:var(--accent,#c9a96a);animation:ntPulse 1.2s ease-in-out infinite}
+#ntAgentPill.done i{animation:none}
+#ntAgentPill.err i{animation:none;background:#cf8a80}
+#ntAgentPill span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ntAgentPill button{flex:0 0 auto;border:0;border-radius:999px;padding:5px 11px;background:var(--sel);color:var(--ink);font:12px var(--font);cursor:pointer}
+#ntAgentPill.done button,#ntAgentPill.err button{display:none}
+@keyframes ntPulse{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+#ntAgentPanel{position:fixed;left:50%;top:50%;transform:translate(-50%,-46%) scale(.96);width:min(520px,calc(100vw - 120px));z-index:70;padding:20px;border-radius:20px;border:1px solid var(--sel);
+ background:var(--bg,#0b0d12);color:var(--ink);font:14px var(--font);box-shadow:0 18px 60px rgba(0,0,0,.45);
+ opacity:0;pointer-events:none;transition:transform .35s cubic-bezier(.2,.9,.25,1),opacity .25s}
+#ntAgentPanel.on{transform:translate(-50%,-50%) scale(1);opacity:1;pointer-events:auto}
+#ntAgentPanel h3{margin:0 0 4px;font:600 17px var(--font)}
+#ntAgentPanel p{margin:0 0 12px;color:var(--mut);font-size:12.5px;line-height:1.6}
+#ntAgentPanel textarea{width:100%;box-sizing:border-box;min-height:74px;resize:none;border-radius:12px;border:1px solid var(--sel);background:transparent;color:var(--ink);font:14px/1.6 var(--font);padding:10px 12px;outline:none}
+#ntAgentPanel .chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 14px}
+#ntAgentPanel .chips button{border:1px solid var(--sel);background:transparent;color:var(--ink);border-radius:999px;padding:7px 12px;font:12.5px var(--font);cursor:pointer}
+#ntAgentPanel .row{display:flex;justify-content:flex-end;gap:8px}
+#ntAgentPanel .row button{border:0;border-radius:12px;padding:9px 16px;font:600 13.5px var(--font);cursor:pointer;background:var(--sel);color:var(--ink)}
+#ntAgentPanel .row button.go{background:var(--accent,#c9a96a);color:var(--on-accent,#1e1e21)}
+#ntAgentPanel .msg{color:var(--mut);font-size:12.5px;margin:0 auto 0 0;align-self:center}
+/* 並排時右緣是分隔把手的觸控範圍（左右各 22dp），右側工具往內讓開 */
+body.nt-split #inkBar{right:30px}body.nt-split #cvBar{right:30px!important}

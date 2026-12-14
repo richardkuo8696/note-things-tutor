@@ -2757,7 +2757,7 @@ ${ans}`;
     /* 這題已經在這一頁：再長按一次就在原位置換成最新的題目與附圖（例如題目或圖修正後） */
     const old = blocksOf(pg).find((b) => b.kind === "text" && b.text === text);
     const dropK = new Set(old ? [old, ...blocksOf(pg).filter((b) => b.kind === "image" && Math.abs(b.x - (old.x + 0.02)) < 0.01 && b.y >= old.y && b.y <= old.y + old.h + 30 / pg.height)].map((b) => JSON.stringify(b)) : []);
-    const thpx = estTxtH(text, size, wpx), F = it.__fig, fwpx = F ? Math.min(W * 0.36, 280) : 0, fhpx = F ? Math.min(fwpx / F.ar, 300) : 0, hpx = thpx + (F ? fhpx + 10 : 0);
+    const thpx = estTxtH(text, size, wpx), F = it.__fig, fwpx = F ? (it.big ? Math.min(W * 0.62, 480) : Math.min(W * 0.36, 280)) : 0, fhpx = F ? Math.min(fwpx / F.ar, it.big ? 420 : 300) : 0, hpx = thpx + (F ? fhpx + 10 : 0);
     const occ = (y0, y1) => (pg.strokes || []).some((st) => (st.points || []).some((p) => p.y >= y0 && p.y <= y1)) || blocksOf(pg).some((b) => b.y * pg.height < y1 && (b.y + b.h) * pg.height > y0);
     let bottom = 0; for (const st of pg.strokes || []) for (const p of st.points || []) bottom = Math.max(bottom, p.y); for (const b of blocksOf(pg)) bottom = Math.max(bottom, (b.y + b.h) * pg.height);
     let y; if (old) y = old.y * pg.height; else if (!occ(0, 30 + hpx + 24)) y = 30; else if (bottom + 28 + hpx + 260 < pg.height) y = bottom + 28; else y = null;
@@ -3619,7 +3619,7 @@ ${ans}`;
       /* 每次出題＝一本新的練習筆記本（放在該科目），用 App 既有的「專案題組」：nq-projects 加一個專案，出題模式會自動建立並打開它 */
       const at = new Date().toISOString(), d0 = new Date(); const stamp = `${d0.getMonth() + 1}/${d0.getDate()} ${String(d0.getHours()).padStart(2, "0")}:${String(d0.getMinutes()).padStart(2, "0")}`;
       const key = "tutor-" + Date.now(); const subj = String(q.subject || "家教練習").slice(0, 20); const title = (String(q.title || "家教練習").slice(0, 28) + " " + stamp).trim();
-      const qq = { title: q.title || "家教練習", id: key, start: 0, updatedAt: at, items: q.items };
+      if (window.__nqpTutorImgs) await window.__nqpTutorImgs(q); const qq = { title: q.title || "家教練習", id: key, start: 0, updatedAt: at, items: q.items };
       const pref = dbDoc("nq-projects"); const ps = await pref.get().catch(() => null); const cur = ps?.exists ? JSON.parse(JSON.stringify(ps.data())) : { projects: [] }; cur.projects = Array.isArray(cur.projects) ? cur.projects : [];
       cur.projects.push({ key, title, subject: subj, description: "語音家教出的練習", q: qq }); if (cur.projects.length > 40) cur.projects = cur.projects.slice(-40);
       await pref.set(cur); await dbDoc("nq-mode").set({ mode: "quiz", at }); await pullMode(); await pullQuestions(true); toast("家教出了新題目：" + title);
@@ -5163,13 +5163,138 @@ html.nq-smooth [class*="_card_1m6kt"].nqLate{content-visibility:hidden;contain-i
 .nqOrgR small{color:var(--acc);font-size:12px;flex:none}
 .nqOrgG[data-g=done]{border-top:1px solid var(--line,rgba(127,127,127,.25));padding-top:12px}</style>
 <script>
+/* 語音家教題目的附圖：題目檔每題可帶 img（畫板的圖）。
+   img＝data:image/png|jpeg|webp;base64,… 或一段 <svg …>…</svg>。轉成 App 既有的 fig（題目卡顯示、貼到紙上都沿用原本流程）。
+   沒有 img 的舊格式完全不變。 */
+(function () {
+  var RX = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=\s]+$/;
+  function cleanSvg(txt) {
+    try {
+      var d = new DOMParser().parseFromString(txt, "image/svg+xml").documentElement;
+      if (!d || d.nodeName !== "svg" || d.querySelector("parsererror")) return "";
+      d.querySelectorAll("script,foreignObject,iframe,object,embed,animate[attributeName=href],set[attributeName=href]").forEach(function (n) { n.remove(); });
+      [d].concat([].slice.call(d.querySelectorAll("*"))).forEach(function (n) {
+        [].slice.call(n.attributes).forEach(function (a) {
+          var v = String(a.value).replace(/\s+/g, "").toLowerCase();
+          if (/^on/i.test(a.name)) n.removeAttribute(a.name);
+          else if (/href$/i.test(a.name) && !(v.charAt(0) === "#" || /^data:image\/(png|jpeg|webp);base64,/.test(v))) n.removeAttribute(a.name);
+          else if (a.name === "style" && /url\(|expression|@import/.test(v)) n.removeAttribute(a.name);
+        });
+      });
+      if (!d.getAttribute("viewBox")) { var w = parseFloat(d.getAttribute("width")) || 300, h = parseFloat(d.getAttribute("height")) || 200; d.setAttribute("viewBox", "0 0 " + w + " " + h); }
+      d.removeAttribute("width"); d.removeAttribute("height");
+      return new XMLSerializer().serializeToString(d);
+    } catch (e) { return ""; }
+  }
+  function raster(url) {
+    return new Promise(function (res) {
+      var im = new Image();
+      im.onload = function () {
+        var w = im.naturalWidth, h = im.naturalHeight; if (!w || !h) return res("");
+        res('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + " " + h + '" data-nqimg="1"><image href="' + url.replace(/\s+/g, "") + '" width="' + w + '" height="' + h + '"/></svg>');
+      };
+      im.onerror = function () { res(""); };
+      im.src = url;
+    });
+  }
+  function one(v) {
+    if (typeof v !== "string" || v.length > 3000000) return Promise.resolve("");
+    v = v.trim();
+    if (RX.test(v)) return raster(v);
+    if (/^<svg[\s>]/i.test(v)) { var s = cleanSvg(v); return Promise.resolve(s ? s.replace(/^<svg\b/, '<svg data-nqimg="1"') : ""); }
+    return Promise.resolve("");
+  }
+  /* q＝題目檔內容；就地把每題的 img 換成 fig（答案圖 aimg → afig） */
+  window.__nqpTutorImgs = async function (q) {
+    if (!q || !Array.isArray(q.items)) return q;
+    for (var i = 0; i < q.items.length; i++) {
+      var it = q.items[i]; if (!it || typeof it !== "object") continue;
+      if (typeof it.fig === "string" && it.fig) { it.fig = cleanSvg(it.fig).replace(/^<svg\b/, '<svg data-nqimg="1"'); if (it.fig) it.big = 1; }
+      if (typeof it.afig === "string" && it.afig) { it.afig = cleanSvg(it.afig); }
+      if (it.img) { var f = await one(it.img); if (f) { it.fig = f; it.big = 1; } delete it.img; }
+      if (it.aimg) { var g = await one(it.aimg); if (g) it.afig = g; delete it.aimg; }
+    }
+    return q;
+  };
+  var st = document.createElement("style");
+  st.textContent = ".nqFig:has(svg[data-nqimg]){max-width:calc(440px * var(--nqf))}.nqFig svg[data-nqimg]{border-radius:8px}";
+  document.head.appendChild(st);
+})();
+
+</script>
+<script>
+/* S Pen 側鍵（安裝版）
+   - 按住側鍵寫：暫時換成橡皮擦（或套索／螢光筆），抬筆回到原本的筆。套索選好後可以直接拖，點空白處取消選取就回到筆。
+   - 筆懸空時按一下側鍵：切換筆／橡皮擦（或復原）。
+   來源有兩個：網頁的 pointer 事件（buttons & 2），以及 APK 外殼從 Android 原生事件轉來的 window.__nqSpen(按下, 碰到螢幕)。
+   設定：localStorage nqp:spenHold = eraser|lasso|highlighter|off，nqp:spenClick = eraser|undo|off。 */
+(function () {
+  var get = function (k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
+  var holdTool = function () { return get("nqp:spenHold", "eraser"); };
+  var clickAct = function () { return get("nqp:spenClick", "eraser"); };
+  var UI = function () { return window.__hnqUI; };
+  var ED = function () { return window.__hnqEditor && window.__hnqEditor(); };
+  var nat = 0, natSeen = false, contact = false, swapped = null, hov = null, webHov = 0, inStroke = null;
+  function setTool(t) { var u = UI(); if (!u) return; u.set(function (s) { var o = {}; for (var k in s) o[k] = s[k]; o.tool = t; if (t === "pen" || t === "highlighter") o.lastInkTool = t; return o; }); }
+  function restore() { if (!swapped) return; var u = UI(); if (u && u.get().tool === swapped.tool) setTool(swapped.prev); swapped = null; }
+  function click() {
+    var a = clickAct(); if (a === "off" || !window.__nqAct) return;
+    if (swapped) restore();
+    window.__nqAct(a === "undo" ? "undo" : "toggleEraser");
+  }
+  function press(on, touching) {
+    if (on) { if (!touching && !contact) hov = { t: performance.now() }; }
+    else { if (hov && !contact && performance.now() - hov.t < 900) click(); hov = null; }
+  }
+  /* APK 外殼呼叫：on＝側鍵按著、touch＝筆尖碰到螢幕 */
+  window.__nqSpen = function (on, touch) { natSeen = true; on = !!on; if (on === !!nat) return; nat = on ? 1 : 0; press(on, !!touch); };
+  window.__nqSpenState = function () { return { nat: nat, natSeen: natSeen, swapped: swapped, hold: holdTool(), click: clickAct() }; };
+
+  addEventListener("pointerdown", function (e) {
+    if (e.pointerType !== "pen") return;
+    contact = true; hov = null;
+    var btn = (e.buttons & 2) || e.button === 2 || nat;
+    var onCanvas = e.target && e.target.tagName === "CANVAS";
+    inStroke = { btn: !!btn };
+    if (btn && onCanvas) {
+      var t = holdTool(), u = UI();
+      if (t === "off" || !u) return;
+      var cur = u.get().tool;
+      if (swapped && swapped.tool === t) return;
+      if (swapped) restore();
+      cur = u.get().tool;
+      if (cur !== t) { swapped = { prev: cur, tool: t }; setTool(t); }
+    }
+  }, true);
+  var up = function (e) {
+    if (e.pointerType !== "pen") return;
+    contact = false; inStroke = null;
+    if (!swapped) return;
+    if (swapped.tool === "lasso") setTimeout(function () { var ed = ED(); if (swapped && swapped.tool === "lasso" && !(ed && ed.sel)) restore(); }, 60);
+    else setTimeout(restore, 0);
+  };
+  addEventListener("pointerup", up, true);
+  addEventListener("pointercancel", up, true);
+  /* 網頁端的懸空按鍵（沒有 APK 外殼時，例如 Chrome 安裝版） */
+  addEventListener("pointermove", function (e) {
+    if (e.pointerType !== "pen" || natSeen || contact) return;
+    var on = e.buttons & 2 ? 1 : 0;
+    if (on !== webHov) { webHov = on; press(!!on, false); }
+  }, { capture: true, passive: true });
+  addEventListener("pointerleave", function (e) { if (e.pointerType === "pen" && !natSeen) { webHov = 0; hov = null; } }, true);
+  /* 側鍵在畫布上可能觸發 contextmenu（長按選單），擋掉 */
+  addEventListener("contextmenu", function (e) { if (e.target && e.target.tagName === "CANVAS") e.preventDefault(); }, true);
+})();
+
+</script>
+<script>
 /* ══ 安裝版：設定面板（Claude API 金鑰、模型、平板中轉、低延遲筆跡、安裝）＋ Service Worker ══ */
 (function () {
   "use strict";
   var C = window.__nqpCfg; if (!C) return;
   var LS = C.LS;
   /* Service Worker：離線可開、自動更新 */
-  if ("serviceWorker" in navigator) {
+  if ("serviceWorker" in navigator && !window.NativeDL) {
     addEventListener("load", function () {
       navigator.serviceWorker.register("sw.js").then(function (reg) {
         reg.addEventListener("updatefound", function () { var w = reg.installing; w && w.addEventListener("statechange", function () { if (w.state === "installed" && navigator.serviceWorker.controller) toast("有新版本，下次打開就會更新"); }); });
@@ -5214,6 +5339,8 @@ html.nq-smooth [class*="_card_1m6kt"].nqLate{content-visibility:hidden;contain-i
     '<h3>平板中轉（語音家教出題／交作業、雲端硬碟備份）</h3><input id="nqpRs" type="password" autocomplete="off" placeholder="中轉密碼">' +
     '<small>用 Claude 給你的設定連結打開一次就會自動填好。</small><div class="row"><button type="button" id="nqpRsSave">儲存</button><button type="button" id="nqpRsTest">測試中轉</button></div><div class="st" id="nqpRst"></div>' +
     '<h3>寫字手感</h3><label class="ck"><input type="checkbox" id="nqpLow"> 低延遲筆跡（筆跡直接上螢幕；如果畫面閃爍就關掉）</label>' +
+    '<h3>S Pen 側鍵</h3><small>按住側鍵寫字時</small><select id="nqpSpH"><option value="eraser">暫時變橡皮擦（抬筆變回筆）</option><option value="lasso">暫時變套索（選好可直接拖，點空白處變回筆）</option><option value="highlighter">暫時變螢光筆</option><option value="off">不做事</option></select>' +
+    '<small>筆懸空時按一下側鍵</small><select id="nqpSpC"><option value="eraser">切換筆／橡皮擦</option><option value="undo">復原</option><option value="off">不做事</option></select><small id="nqpSpT"></small>' +
     '<h3>安裝</h3><div class="row"><button type="button" class="pr" id="nqpInst">安裝到主畫面</button></div><small id="nqpIs"></small>' +
     '<h3>從 Claude App 版搬筆記</h3><small>在 Claude App 版打開手寫筆記 → 筆記庫右上角「備份全部」（或設定裡的雲端硬碟備份）→ 回到這裡的筆記庫按「匯入備份」，選那個 .json（選檔畫面裡可以選 Google 雲端硬碟）。講義圖片要在這裡重新匯入。</small>' +
     "</div>";
@@ -5222,7 +5349,7 @@ html.nq-smooth [class*="_card_1m6kt"].nqLate{content-visibility:hidden;contain-i
   function fill() {
     $("nqpKey").value = C.key(); $("nqpModel").value = C.model(); $("nqpQuick").checked = C.quickModel() !== "same";
     var au = C.model() === "auto"; $("nqpQuickL").style.display = au ? "none" : ""; $("nqpAutoTip").style.display = au ? "" : "none";
-    $("nqpRs").value = C.relayS(); $("nqpLow").checked = C.lowLat();
+    $("nqpRs").value = C.relayS(); $("nqpLow").checked = C.lowLat(); $("nqpSpH").value = LS.get("nqp:spenHold") || "eraser"; $("nqpSpC").value = LS.get("nqp:spenClick") || "eraser"; var st = window.__nqSpenState && window.__nqSpenState(); $("nqpSpT").textContent = st && st.natSeen ? "已偵測到側鍵。" : (window.NativeDL ? "按一下側鍵試試看，這裡會顯示偵測到。" : "Chrome 版只能用「按住側鍵寫字」；懸空按一下要用 APK 版。");
     $("nqpKs").textContent = C.key() ? "已設定金鑰（" + C.key().slice(0, 10) + "…）" : "還沒設定金鑰：AI 功能暫時不能用。";
     $("nqpRst").textContent = C.relayS() ? "已設定中轉密碼。" : "還沒設定中轉密碼：家教出題和雲端硬碟備份暫時不能用。";
     paintInstall();
@@ -5244,6 +5371,8 @@ html.nq-smooth [class*="_card_1m6kt"].nqLate{content-visibility:hidden;contain-i
   $("nqpDel").onclick = function () { LS.set("nqp:key", ""); fill(); setTimeout(function () { location.reload(); }, 600); };
   $("nqpModel").onchange = function () { LS.set("nqp:model", this.value); fill(); };
   $("nqpQuick").onchange = function () { LS.set("nqp:quick", this.checked ? "claude-haiku-5-5" : "same"); };
+  $("nqpSpH").onchange = function () { LS.set("nqp:spenHold", this.value); toast("已設定"); };
+  $("nqpSpC").onchange = function () { LS.set("nqp:spenClick", this.value); toast("已設定"); };
   $("nqpLow").onchange = function () { LS.set("nqp:lowlat", this.checked ? "1" : "0"); toast("重新打開 App 後生效"); };
   $("nqpTest").onclick = function () {
     var st = $("nqpKs"); st.textContent = "測試中…";

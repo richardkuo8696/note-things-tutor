@@ -1,0 +1,88 @@
+/* 檔案頁顯示時：底下的編輯頁與所有浮動工具整個不畫 */
+html.nt-files body > *:not(#ntFiles):not(script):not(style){visibility:hidden!important}
+html.nt-files #ntFiles{display:flex}
+/* 例外：AI 整理的面板（筆記程式自己的）要蓋在檔案頁上面 */
+html.nt-files.nt-org div:has(> section[aria-label="AI 整理"]){visibility:visible!important}
+html.nt-files.nt-org #ntFiles{z-index:-1;pointer-events:none;opacity:.45}
+/* 外觀：純色暗灰、平面，不用玻璃和漸層。按鈕形狀、圓角、強調色和學習模式同一套（ui-polish 的 --ctl-r 12px、--accent）。 */
+#ntFiles{--bg:#1e1e21;--pane:#26262a;--ink:#ecebe8;--mut:#9b9a96;--line:#34343a;--fill:rgba(255,255,255,.06);--fill-h:rgba(255,255,255,.1);--accent:#c9a96a;--on-accent:#1e1e21;--danger:#cf8a80;--thumb:#3a3a40;--sheet:#2c2c31;--field:#1e1e21;--field-line:#3a3a40;--toast:#34343a;--tint:rgba(201,169,106,.14);--scrim:rgba(0,0,0,.5);--ctl-r:12px;--press:scale(.97);
+ display:none;position:fixed;inset:0;z-index:2147483600;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.4 'Noto Sans TC','Microsoft JhengHei','PingFang TC',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;contain:strict;overflow:hidden}
+/* 淺色模式：同一套版面，只換這組顏色（淺灰底、白面板）。 */
+html[data-nt-theme=light] #ntFiles{--bg:#eeede9;--pane:#f7f6f3;--ink:#1f1f22;--mut:#6b6a66;--line:#d6d4ce;--fill:rgba(0,0,0,.05);--fill-h:rgba(0,0,0,.09);--accent:#9c7a3c;--on-accent:#fbfaf7;--danger:#b5574b;--thumb:#fff;--sheet:#fbfaf7;--field:#eeede9;--field-line:#d6d4ce;--toast:#2a2a2e;--on-toast:#fbfaf7;--tint:rgba(156,122,60,.12);--scrim:rgba(0,0,0,.32)}
+#ntFiles header{display:flex;align-items:center;gap:10px;padding:16px 22px 14px;flex:0 0 auto}
+#nfTitle{margin:0 8px 0 6px;font:700 22px/1 'Noto Sans TC','Microsoft JhengHei','PingFang TC',system-ui,sans-serif;letter-spacing:.04em}
+#ntFiles .nfGrow{flex:1 1 auto}
+#ntFiles .nfBtn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:44px;padding:0 16px;border:0;border-radius:var(--ctl-r);background:var(--fill);color:var(--ink);font:500 14px/1 'Noto Sans TC','Microsoft JhengHei','PingFang TC',system-ui,sans-serif;letter-spacing:.03em;cursor:pointer;white-space:nowrap}
+#ntFiles .nfBtn.ico{width:44px;padding:0}
+#ntFiles .nfBtn:active{transform:var(--press);background:var(--fill-h)}
+#ntFiles .nfBtn.pri{background:var(--accent);color:var(--on-accent);font-weight:700}
+#ntFiles .nfBtn.danger{background:var(--danger);color:#fff;font-weight:700}
+#ntFiles .nfBtn.on{background:var(--tint);color:var(--accent)}
+#nfAI svg{color:var(--accent)}
+#ntFiles .nfSeg{position:relative;display:inline-flex;padding:3px;border-radius:var(--ctl-r);background:var(--fill)}
+#ntFiles .nfSeg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:9px;background:var(--thumb);transition:transform var(--t-base) var(--ez)}
+#ntFiles .nfSeg.q::before{transform:translateX(100%)}
+#ntFiles .nfSeg button{position:relative;height:38px;min-width:72px;padding:0 18px;border:0;border-radius:9px;background:transparent;color:var(--mut);font:600 14px/1 'Noto Sans TC','Microsoft JhengHei','PingFang TC',system-ui,sans-serif;letter-spacing:.04em;cursor:pointer}
+#ntFiles .nfSeg button.on{color:var(--ink)}
+#ntFiles .nfBody{flex:1 1 auto;display:flex;min-height:0;gap:14px;padding:0 22px 22px}
+#nfFolders,#ntFiles main{border-radius:16px;background:var(--pane)}
+#nfFolders{position:relative;flex:0 0 232px;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:2px}
+#nfFolders button{position:relative;z-index:1;display:flex;align-items:center;gap:11px;min-height:46px;flex:0 0 auto;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--mut);font:500 15px/1.2 'Noto Sans TC','Microsoft JhengHei','PingFang TC',system-ui,sans-serif;text-align:left;cursor:pointer;--c:var(--mut)}
+#nfFolders button i{display:flex;color:var(--c)}
+#nfFolders button span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nfFolders button em{font-style:normal;font-size:13px;color:var(--mut)}
+#nfFolders button.on{color:var(--ink);font-weight:700}
+#nfFolders button.tr{margin-top:auto}
+/* 選中的資料夾：一塊會滑動的底色（位置由 files.js 設定） */
+#nfSel{position:absolute;left:10px;right:10px;top:0;height:46px;border-radius:10px;background:var(--fill-h);pointer-events:none;transition:transform var(--t-base) var(--ez),opacity var(--t-fast) ease}
+#ntFiles main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+#nfHead{flex:0 0 auto;display:flex;align-items:baseline;gap:12px;padding:18px 22px 10px}
+#nfHead b{font-size:18px;font-weight:700;letter-spacing:.03em}
+#nfHead span{font-size:13px;color:var(--mut)}
+#nfList{flex:1 1 auto;overflow-y:auto;padding:0 10px 14px;overscroll-behavior:contain}
+#nfList .nfItem{--c:var(--mut);display:flex;align-items:center;gap:12px;min-height:56px;padding:0 6px 0 12px;border-bottom:1px solid var(--line);border-radius:10px;cursor:pointer;content-visibility:auto;contain-intrinsic-size:auto 56px}
+#nfList .nfItem > i{display:flex;color:var(--c);flex:0 0 auto}
+#nfList .nfItem > b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#nfList .nfItem > span{flex:0 0 auto;font-size:13px;color:var(--mut);white-space:nowrap}
+#nfList .nfItem.cur > b{color:var(--accent)}
+#nfList .nfItem:active,#nfList .nfItem.go{background:var(--fill)}
+#nfList .nfMini{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:var(--mut);font:600 13px/1 'Noto Sans TC','Microsoft JhengHei','PingFang TC',system-ui,sans-serif;cursor:pointer}
+#nfList .nfMini.ico{width:44px;padding:0}
+#nfList .nfMini:active{background:var(--fill-h);color:var(--ink)}
+#nfList .nfMini[data-restore]{background:var(--fill);color:var(--ink)}
+#nfList p{margin:40px 12px;color:var(--mut);font-size:14px;line-height:1.7}
+/* 小對話框與提示 */
+#nfDlg{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .2s ease}
+#nfDlg.on{opacity:1;pointer-events:auto}
+#nfDlg .nfSheet{width:min(420px,100%);max-height:100%;overflow-y:auto;padding:22px;border-radius:18px;background:var(--sheet);transform:translateY(10px) scale(.97);transition:transform var(--t-base) var(--ez)}
+#nfDlg.on .nfSheet{transform:none}
+#nfDlg h2{margin:0 0 6px;font-size:18px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nfDlg p{margin:0 0 4px;color:var(--mut);font-size:14px;line-height:1.6}
+#nfDlg input{width:100%;height:46px;margin-top:10px;padding:0 14px;border:1px solid var(--field-line);border-radius:var(--ctl-r);background:var(--field);color:var(--ink);font-family:inherit;font-size:16px;outline:none}
+#nfDlg input:focus{border-color:var(--accent)}
+#nfDlg .nfOpts{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+#nfDlg .nfOpts button{display:flex;align-items:center;min-height:46px;padding:0 14px;border:0;border-radius:var(--ctl-r);background:var(--fill);color:var(--ink);font:500 15px/1.3 'Noto Sans TC','Microsoft JhengHei','PingFang TC',system-ui,sans-serif;text-align:left;cursor:pointer}
+#nfDlg .nfOpts button:active{background:var(--fill-h)}
+#nfDlg .nfOpts button.on{box-shadow:inset 0 0 0 1.5px var(--accent);color:var(--accent)}
+#nfDlg .nfOpts button.danger{color:var(--danger)}
+#nfDlg .nfRow{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+#nfToast{position:absolute;left:50%;bottom:28px;z-index:6;transform:translate(-50%,16px);padding:11px 18px;border-radius:999px;background:var(--toast);color:var(--on-toast,var(--ink));font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s ease,transform var(--t-base) var(--ez);white-space:nowrap}
+#nfToast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:980px){#nfTitle{display:none}}
+@media (max-width:760px){#nfFolders{flex-basis:140px;padding:8px}#nfFolders button{gap:8px;padding:0 8px}#nfFolders button em{display:none}#nfSel{left:8px;right:8px}#ntFiles header{padding:12px;gap:6px}#ntFiles .nfBody{padding:0 12px 12px;gap:10px}#ntFiles .nfBtn{padding:0 12px}#ntFiles .nfBtn span{display:none}#ntFiles .nfBtn:not(.pri){width:44px;padding:0}#ntFiles .nfBtn.pri span{display:inline}#ntFiles .nfSeg button{min-width:56px;padding:0 12px}#nfList .nfItem > span{display:none}#nfHead{padding:14px 14px 8px}}
+/* 動態：和學習模式同一組曲線與時間（ui-polish 的 --ez / --ez-io / --ez-out、--t-fast / --t-base） */
+#ntFiles{--ez:cubic-bezier(.22,1,.36,1);--ez-io:cubic-bezier(.65,0,.35,1);--ez-out:cubic-bezier(.5,0,.75,0);--t-fast:.16s;--t-base:.3s}
+html.nt-files #ntFiles{animation:nfIn var(--t-base) var(--ez) both}
+html.nt-files-hold #ntFiles{display:flex;will-change:opacity,transform}
+html.nt-files-out #ntFiles{display:flex;pointer-events:none;animation:nfOut .22s var(--ez-out) both}
+@keyframes nfIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes nfOut{from{opacity:1;transform:none}to{opacity:0;transform:scale(1.015)}}
+@keyframes nfRow{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#nfList.sw .nfItem:nth-child(-n+14){animation:nfRow var(--t-base) var(--ez) both;animation-delay:calc(var(--i,0)*16ms)}
+#nfList.sw p{animation:nfRow var(--t-base) var(--ez) both}
+#ntFiles .nfBtn{transition:transform var(--t-fast) var(--ez),background var(--t-fast) ease,color var(--t-fast) ease}
+#ntFiles .nfSeg button{transition:color var(--t-base) ease}
+#nfFolders button{transition:background var(--t-fast) ease,transform var(--t-fast) var(--ez)}
+#nfFolders button:active{transform:scale(.98)}
+#nfList .nfItem{transition:background var(--t-fast) ease}
+@media (prefers-reduced-motion:reduce){#ntFiles,#ntFiles *{animation:none!important;transition:none!important}}

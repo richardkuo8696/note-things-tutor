@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- 淺色模式。深色模式在 values-night。App 內的「深色／淺色」選擇由 MainActivity 設定（UiModeManager），
+         網頁的 prefers-color-scheme 會跟著這個主題是淺色還是深色。 -->
     <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@android:color/white</item>
-        <item name="android:statusBarColor">#12346E</item>
-        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:colorBackground">#ECECEF</item>
+        <item name="android:statusBarColor">#ECECEF</item>
+        <item name="android:navigationBarColor">#ECECEF</item>
     </style>
 </resources>
