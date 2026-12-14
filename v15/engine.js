@@ -81,15 +81,16 @@ function drawSys15(){if(SYS)return SYS;const K=window.Kinema;let cat='';
 ${cat}`;return SYS;}
 V15.drawSys=drawSys15;
 /* 有語音老師在講，畫面上不放字幕；爆開粒子特效一律不用；白色色塊在深色畫板會變一大塊白 */
-function clean(spec){if(!spec||typeof spec!=='object')return spec;if(Array.isArray(spec.steps))spec.steps.forEach(st=>{if(!st||typeof st!=='object')return;delete st.caption;if(Array.isArray(st.do))st.do=st.do.filter(a=>!(a&&typeof a==='object'&&('burst' in a)));});
+function clean(spec){if(!spec||typeof spec!=='object')return spec;if(Array.isArray(spec.steps))spec.steps.forEach(st=>{if(!st||typeof st!=='object')return;delete st.caption;if(Array.isArray(st.do))st.do=st.do.filter(a=>!(a&&typeof a==='object'&&(('burst' in a)||('focus' in a&&a.focus!=='all'&&LSG('v15_cam')!=='1'))));});
   const W=/^(white|#fff|#ffffff|paper|bg|background)$/i,pale=c=>c==='ink'||c==='grey';
   (spec.actors||[]).forEach(a=>{if(!a||typeof a!=='object')return;if(typeof a.mass==='string')a.mass=a.mass.replace(/\s*kg\s*$/i,'');if(a.color&&W.test(String(a.color)))a.color='ink';
     if(/^(box|circle|polygon)$/.test(a.type)){if(typeof a.fill==='string')a.fill=W.test(a.fill)?0:true;if(typeof a.fill==='number'){if(a.fill>1)a.fill=1;if(a.fill>0.18&&pale(a.color))a.fill=0.18;}}});
   return spec;}
-/* 鏡頭跟著動（程式自動加，不花 token）：某一步只在動其中幾個演員時，鏡頭平順地推近那幾個（留很多白，不會切掉別的東西），
+/* 12/14 起預設關閉（推近會把旁邊的東西切掉，Richard 回報被裁切）；Haiku 自己寫的推近也拿掉，只留回到全景。localStorage v15_cam=1 才開。
+   鏡頭跟著動（程式自動加，不花 token）：某一步只在動其中幾個演員時，鏡頭平順地推近那幾個（留很多白，不會切掉別的東西），
    整段演完再拉回全景。場景自己已經有寫 focus、演員太少或是 3D 的就不加。localStorage v15_cam=0 可關。 */
 const NOCAM=new Set(['show','hide','wait','focus','shake','recolor','fade','clear']);
-function autoCam(spec,done){try{if(!spec||!Array.isArray(spec.steps)||!Array.isArray(spec.actors)||LSG('v15_cam')==='0')return spec;
+function autoCam(spec,done){try{if(!spec||!Array.isArray(spec.steps)||!Array.isArray(spec.actors)||LSG('v15_cam')!=='1')return spec;
     if(spec.actors.length<3||spec.steps.length<2||is3D(spec)||JSON.stringify(spec.steps).includes('"focus"'))return spec;
     const ids=new Set(spec.actors.map(a=>a&&a.id).filter(Boolean)),V=(window.Kinema&&Kinema.verbs)||{};let used=false;
     spec.steps.forEach((st,i)=>{if(i===0||!st||!Array.isArray(st.do))return;const tg=new Set();
