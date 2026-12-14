@@ -125,11 +125,23 @@ ${V15.beta?`- 沒有函數圖形就不要放 axes（受力圖、流程圖、示�
 ${cat}`;return SYS;}
 V15.drawSys=drawSys15;
 /* 有語音老師在講，畫面上不放字幕；爆開粒子特效一律不用；白色色塊在深色畫板會變一大塊白 */
+/* 第 4 輪（Richard 手機截圖：流程圖 3→4 少一個箭頭）：方框排成一列、相鄰的大多有箭頭連著，只漏了幾對 → 程式補上漏掉的箭頭，跟著後一個方框一起出現 */
+function fixChain(spec){const A=spec.actors||[];const bx=A.filter(a=>a&&(a.type==='box'||a.type==='circle'||a.type==='polygon')&&a.id&&Array.isArray(a.at)&&a.at.length>=2);if(bx.length<3)return;
+  const ar=A.filter(a=>a&&(a.type==='arrow'||a.type==='line'));const ep=v=>typeof v==='string'?v.split('.')[0]:null;const link=(x,y)=>ar.find(a=>{const f=ep(a.from),t=ep(a.to);return (f===x&&t===y)||(f===y&&t===x);});
+  [1,0].forEach(k=>{const o=1-k;const used=new Set();bx.forEach(b0=>{if(used.has(b0.id))return;const tol=Math.max(0.6,(+(k?b0.w:b0.h)||1)*0.5);const g=bx.filter(b=>Math.abs(+b.at[o]-(+b0.at[o]))<=tol);if(g.length<3)return;g.forEach(b=>used.add(b.id));
+    g.sort((a,b)=>(+a.at[k])-(+b.at[k]));const pairs=[];for(let i=0;i+1<g.length;i++)pairs.push([g[i],g[i+1]]);const got=pairs.map(([a,b])=>link(a.id,b.id));const n=got.filter(Boolean).length;
+    if(n<2||n===pairs.length)return;const ref=got.find(Boolean);const fwd=ep(ref.from)===pairs[got.indexOf(ref)][0].id;
+    pairs.forEach(([a,b],i)=>{if(got[i])return;const from=fwd?a.id:b.id,to=fwd?b.id:a.id,id='_ar'+from+'_'+to;if(A.some(x=>x&&x.id===id))return;const na={id,type:'arrow',from,to};if(ref.color)na.color=ref.color;A.push(na);
+      /* 跟著後出現的那個方框一起出現 */
+      (spec.steps||[]).some(st=>(st&&Array.isArray(st.do)?st.do:[]).some(d=>{if(!d||typeof d!=='object'||d.show==null||d.show==='all')return false;const L=[].concat(d.show);if(L.includes(to)||L.includes(from)&&L.includes(to)){d.show=L.concat(id);return true;}return false;}));});});});}
 function clean(spec){if(!spec||typeof spec!=='object')return spec;if(Array.isArray(spec.steps))spec.steps.forEach(st=>{if(!st||typeof st!=='object')return;delete st.caption;if(Array.isArray(st.do))st.do=st.do.filter(a=>!(a&&typeof a==='object'&&(('burst' in a)||('focus' in a&&a.focus!=='all'&&LSG('v15_cam')!=='1'))));});
   const W=/^(white|#fff|#ffffff|paper|bg|background)$/i,pale=c=>c==='ink'||c==='grey';
   /* 第 2 輪：模型有時把標籤寫成物件（{tex:…}），畫面就出現「[object Object]」→ 一律轉成字串 */
   const TX=['label','text','title','xlabel','ylabel','name'],str=v=>{if(!v||typeof v!=='object'||Array.isArray(v))return v;const t=v.tex!=null?String(v.tex):v.text!=null?String(v.text):v.label!=null?String(v.label):v.value!=null?String(v.value):'';return v.tex!=null&&!/^\$/.test(t)?'$'+t+'$':t;};
   const B2=V15.beta;if(B2&&spec.title&&typeof spec.title==='object')spec.title=str(spec.title);
+  /* 第 4 輪：spotlight 把其他東西壓到 0.22 亮度，學生看不清（Richard：要乾淨、看得清楚）→ 最暗 0.55 */
+  if(B2&&Array.isArray(spec.steps))spec.steps.forEach(st=>{if(st&&Array.isArray(st.do))st.do.forEach(a=>{if(a&&typeof a==='object'&&a.spotlight&&a.spotlight!=='off')a.dim=Math.max(+a.dim||0.22,0.55);});});
+  if(B2)try{fixChain(spec);}catch(e){}
   const byId={};(spec.actors||[]).forEach(a=>{if(a&&a.id)byId[a.id]=a;});
   (spec.actors||[]).forEach(a=>{if(!a||typeof a!=='object')return;if(B2)TX.forEach(k=>{if(a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k]))a[k]=str(a[k]);});if(B2&&Array.isArray(a.steps))a.steps=a.steps.map(str);
     /* 斜面上的力：dir 可寫 gravity／normal／into／down-slope／up-slope，程式依斜面角度換成度數（模型自己算的角度常常方向錯） */
@@ -156,6 +168,7 @@ const fullSpec=t=>{let s=null;try{s=autoCam(clean(Kinema.partialJSON(String(t||'
 /* 程式檢查（不花 token）：引擎不支援、畫出來一定錯的寫法，不過關就交回去重畫（測試版先開） */
 function lint(spec){if(!(V15.beta||V15.mob)||LSG('v15_lint')==='0')return '';try{const A=(spec&&spec.actors)||[],E=[];const ax=A.filter(a=>a&&a.type==='axes');
   if(ax.length>1)E.push('一個場景只能有一組座標軸（axes），現在有 '+ax.length+' 組：要比較的曲線畫在同一組座標軸上，用不同顏色和標籤分開');
+  if(V15.beta&&ax.length&&A.some(a=>a&&/^(block|spring|incline|ball|cart|car|train|wall|ground|pendulum|skater)$/.test(a.type))&&!A.some(a=>a&&/^(plot|point|tangent|secant|area|riemann|flowfield)$/.test(a.type)))E.push('這是受力／實物示意圖，沒有函數圖形：拿掉 axes（座標軸會壓到物體和箭頭）');
   const X=ax[0]&&Array.isArray(ax[0].x)?ax[0].x.map(Number):null,ids=new Set(A.map(a=>a&&a.id)),plots=new Set(A.filter(a=>a&&a.type==='plot').map(a=>a.id));
   A.forEach(a=>{if(!a||typeof a!=='object')return;
     if(/^(tangent|secant|point)$/.test(a.type)){if(a.on&&!plots.has(a.on))E.push(a.id+' 的 on 指到不存在的曲線「'+a.on+'」');
@@ -203,8 +216,10 @@ async function draw15(job){const id=++V15.n;noSync();V15.busy++;try{GT.status('�
     if(!base.__v15t)why='不是這次上課畫的';else if(Date.now()-base.__v15t>6*60000)why='是 6 分鐘前的圖';else if(ns>=14||na>=12)why='原圖已經很大（'+ns+' 步、'+na+' 個）';else if((base.__v15ed||0)>=3)why='已經連續改了 3 次';
     if(why){log('畫圖','改成畫新的一張：'+why);base=null;}}
   if(base)base.__v15ed=(base.__v15ed||0)+1;
+  const A0=base?JSON.stringify((base.__kspec||{}).actors||[]):'';
   const user=(base?'在現有的動畫上修改，不是畫新的。要求：'+job.req+'\n\n現有的場景（學生正在看）：\n'+JSON.stringify(base.__kspec||{})+'\n\n規則：原本的演員（id、類型、位置、屬性）與步驟全部照抄保留，只新增或修改要求裡說的那一件事；新的動作加在 steps 最後面。輸出完整的新場景。':'要講解的內容：'+job.req)
-    +'\n\n有語音老師在講解，畫面上不放字幕：steps 裡不要寫 caption，只寫 do。'+V15.shapeNote();
+    +'\n\n有語音老師在講解，畫面上不放字幕：steps 裡不要寫 caption，只寫 do。'+V15.shapeNote()
+    +(V15.beta&&/題目|練習|考考|出一題|小測驗|這題|作答|請你算|試試看/.test(job.req)&&!/解答|解法|批改|答案是|驗算|講解|算出來|詳解|訂正/.test(job.req)?'\n\n這是要學生自己作答的題目：畫面只放題目和已知條件，不可以畫出答案、解法，也不要把正確的部分標顏色。':'');
   /* 學生剛上傳的照片（10 分鐘內）一起給畫圖的模型看，才能照著題目畫 */
   const img=V15.imgFor(job.req);const ucontent=img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:'（上面是學生上傳的照片）\n'+user}]:user;
   const st={g:base,p:base?base.__kin:null,n:0,err:''};let first=0;
@@ -214,6 +229,8 @@ async function draw15(job){const id=++V15.n;noSync();V15.busy++;try{GT.status('�
     if(mount(st,spec)){st.n=spec.steps.length;if(!first){first=Date.now()-t0;log('畫圖','第一步上畫板 '+(first/1000).toFixed(1)+' 秒');try{GT.status('');}catch(e){}}}};
   const MT=V15.beta&&base?5000:3000;const call=messages=>Claude.call({system:drawSys15(),messages,m:'claude-haiku-5-5',effort:'low',max_tokens:MT,timeout:45000,task:'v15draw',onText});
   try{let r=await call([{role:'user',content:ucontent}]);let text=String(r&&r.text||'');let spec=fullSpec(text),err=spec?check(spec,true):'不是合法的 JSON 場景';
+    /* 第 4 輪：改圖（例如「把 Q 的波形改成紅色」）結果什麼都沒改，老師卻說改好了 → 沒改到就交回去重改一次 */
+    if(!err&&A0&&V15.beta&&A0===JSON.stringify(spec.actors||[])&&!/動|播|演|跑|慢|快/.test(job.req))err='演員完全沒有改：要求是「'+job.req.slice(0,60)+'」。要改顏色就改那個演員的 color；引擎做不到的（例如時序圖裡單一條訊號的顏色），就在那個位置疊一個明顯的標示（box／line／text，用指定的顏色）來達成';
     if(err){console.warn('[v15] retry',err);log('畫圖','沒過檢查，重寫一次：'+err.slice(0,40));
       r=await Claude.call({system:drawSys15(),messages:[{role:'user',content:ucontent},{role:'assistant',content:text||'（空）'},{role:'user',content:'這份場景沒通過引擎檢查：'+err+'\n照訊息修正，只輸出修正後的完整 JSON 物件。'}],m:'claude-haiku-5-5',effort:'low',max_tokens:MT,timeout:45000,task:'v15draw'});
       const t2=String(r&&r.text||'');const s2=fullSpec(t2);const e2=s2?check(s2):'不是合法的 JSON 場景';if(!e2||(s2&&!check(s2,false,true))){spec=s2;text=t2;if(e2)log('畫圖','重畫後仍有：'+e2.slice(0,40));}else if(!spec||check(spec,false,true))throw new Error('動畫沒畫成功');}
@@ -283,7 +300,7 @@ connect=function(){
     if(m.usageMetadata){try{Usage.add(m.usageMetadata);}catch(e){}}
     if(m.goAway){reconnect();return;}
     if(m.toolCall&&m.toolCall.functionCalls){Player.end();const fcs=m.toolCall.functionCalls.slice().sort((x,y)=>(y.name==='topic')-(x.name==='topic'));const resp=await Promise.all(fcs.map(async fc=>{const a=fc.args||{};try{Ev.add('工具',fc.name);}catch(e){}
-        if(fc.name==='push_question'){let x=a;try{x=S2T.deep(a);}catch(e){}
+        if(fc.name==='push_question'){let x=a;try{x=S2T.deep(a);}catch(e){}try{if(V15.cont){V15.cont.asked=true;V15.cont.arm=0;}}catch(e){}
           /* 測試版：背景送題、立刻安靜回覆（等送題結果回來再回覆，老師會把剛才那句重講一次） */
           if(V15.beta){/* 第 2 輪：送題失敗時老師還說「已經送到平板」→ 失敗就告訴老師改用說的出題 */
             const bad=r=>{r=String(r||'');log('出題',r.slice(0,40));if(/失敗|還沒設定|沒有題目|error/i.test(r)&&ws===my&&live)try{ws.send(JSON.stringify({realtimeInput:{text:'（系統：剛才的題目沒有送到他的平板（'+r.slice(0,30)+'）。不要說已經送出；直接用說的把題目念給他，再呼叫 show 把題目畫在畫面上。）'}}));}catch(e){}};
@@ -340,7 +357,7 @@ connect=function(){
    連續催 6 次都沒回應就停（他可能離開了）。v15_cont=0 關 */
 if(V15.beta&&LSG('v15_cont')!=='0')try{const C={arm:0,n:0,hold:false,busyT:0,micT:0};V15.cont=C;
   /* 第 3 輪：「你先算算看，算出來再告訴我喔」這種叫他做事的句子也算在等他（原本只看句尾，被當成沒問問題而催老師，老師就把答案講掉） */
-  const Q=/[？?]|嗎|呢[。！!～~…]*$|對不對|好不好|是不是|對吧|試試看|算算看|想想看|寫寫看|做做看|你算|你試|你想|你說說|你動手|告訴我|跟我說|你覺得|你認為|你知道|猜猜|你來|換你|請你|你先|慢慢想|慢慢算|等你|我等|不吵你|再傳|傳給我|按紙飛機|你回答|答案是多少/;
+  const Q=/[？?]|嗎|呢[。！!～~…]*$|對不對|好不好|是不是|對吧|試試看|算算看|想想看|寫寫看|做做看|你算|你試|你想|你說說|你動手|告訴我|跟我說|你覺得|你認為|你知道|猜猜|你來|換你|請你|你先|慢慢想|慢慢算|等你|我等|不吵你|再傳|傳給我|按紙飛機|你回答|答案是多少|^請|[，。]請|試著|練習看看|翻譯成|寫出|算出|填入|選出|改成.{0,8}句/;
   const STOP=/^(停|暫停|先停|停一下|等一下|等等|安靜|閉嘴|好了)[。！!，,]*$|讓我想|我想一下|我先想|我先算|我自己算|我自己想|先不要講|先別講|不要再講|先暫停/;
   V15.onTurn=(m,sc)=>{if(!sc)return;const t=String(m||'').trim();
     /* 被打斷（常是雜音、旁人講話）而老師沒有再開口：也要能接回去，等久一點 */
@@ -353,10 +370,10 @@ if(V15.beta&&LSG('v15_cont')!=='0')try{const C={arm:0,n:0,hold:false,busyT:0,mic
   const sb=setBars;setBars=function(pk){try{if(+pk>0.06)C.micT=Date.now();}catch(e){}return sb.apply(this,arguments);};
   setInterval(()=>{try{const now=Date.now();if((typeof aiOn!=='undefined'&&aiOn)||Player.busy()){C.busyT=now;return;}
     if(!C.arm||!live||!ws||ws.readyState!==1||(window.__quiet&&__quiet.paused))return;
-    if(now-Math.max(C.arm,C.busyT,C.micT,(V15.stu||{}).t||0)<(C.kind==='go'?4000:8000))return;const kind=C.kind;C.arm=0;
+    if(now-Math.max(C.arm,C.busyT,C.micT,(V15.stu||{}).t||0)<(C.kind==='go'?3000:8000))return;const kind=C.kind;C.arm=0;
     if(kind!=='go'&&(V15.outT||0)>(V15.stu||{}).t&&kind==='stu')return;
     if(C.n>=6){log('程式','催了 6 次都沒回應，停下來等');return;}C.n++;log('程式','沒問問題，請老師接著教（第 '+C.n+' 次）');
-    ws.send(JSON.stringify({realtimeInput:{text:kind==='go'?'（系統：學生在聽，沒有開口。接著往下講下一小步；不要重講剛才的內容，也不要問他要不要繼續。）':'（系統：剛才聽到的聲音可能不是在跟你說話。他有問問題就回答；沒有就從剛才停下的地方接著教，不要重講。）'}}));}catch(e){}},500);
+    ws.send(JSON.stringify({realtimeInput:{text:kind==='go'?'（系統：學生在聽，沒有開口。接著講下一個還沒講過的重點（三到五句，需要就畫圖）；不要重講剛才的內容，也不要問他要不要繼續。這個主題講完了，就用一兩句做小結，問他要練習一題還是往下一個主題。）':'（系統：剛才聽到的聲音可能不是在跟你說話。他有問問題就回答；沒有就從剛才停下的地方接著教，不要重講。）'}}));}catch(e){}},500);
 }catch(e){console.warn('[v15] cont',e);}
 /* 4b. 插話判斷（測試版）：老師講話時麥克風突然變大聲，原本就直接打開麥克風 → 喇叭回音或環境聲也會打斷老師，老師再把那句重講。
    改成和手機版一樣：先把老師音量壓低（原本就會壓），再看 0.2 秒——麥克風跟著變小＝是回音，不打斷，並記住這個音量當門檻；仍然大聲＝真的在說話，才送出。 */
@@ -364,6 +381,8 @@ if(V15.beta&&!LSG('v15_gate_old'))try{const f0=Gate.feed.bind(Gate);const G={spk
   const rms=a=>{let q=0;for(let i=0;i<a.length;i++)q+=a[i]*a[i];return Math.sqrt(q/Math.max(1,a.length));};
   const base=()=>{try{return +store.get('bargein','0.035')||0.035;}catch(e){return 0.035;}};
   Gate.feed=function(acc,raw,ms){const now=performance.now(),r=rms(raw),d=ms||100;const spk=V15.__spk!=null?V15.__spk:((typeof aiOn!=='undefined'&&aiOn)||Player.busy());
+    /* 第 4 輪：老師被打斷或剛講完的那一瞬間，喇叭的尾音還在麥克風裡，被當成學生說的話（「收到你的卡諾圖題目了…」）→ 停播後 0.45 秒內照樣當回音擋掉（他正在插話時不擋） */
+    if(spk)G.lastSpk=now;else if(G.lastSpk&&now-G.lastSpk<450&&!(now<G.open)){return true;}
     if(!spk){G.spkT=0;G.chk=null;G.hot=0;G.ring=[];G.open=0;G.eco*=0.98;return f0(acc,raw,ms);}
     G.ring.push(acc.slice());if(G.ring.length>5)G.ring.shift();if(!G.spkT)G.spkT=now;
     const thr=Math.max(base(),G.eco);
