@@ -157,3 +157,18 @@ KPX('mech', 'block-unity', { title: '單位回授與干擾', actors: [{ id: 'b',
 KPX('mech', 'gears', { title: '齒輪系', actors: [{ id: 'g', type: 'gears', teeth: [12, 24, 16], rpm: 120, torque: 5 }], steps: [{ do: [{ show: 'g' }] }, { do: [{ run: 'g', dur: 3 }] }] });
 KPX('mech', 'stress', { title: '低碳鋼拉伸試驗', actors: [{ id: 's', type: 'stressstrain', material: 'steel' }], steps: [{ do: [{ show: 's' }] }] });
 KPX('mech', 'stress-cmp', { title: '材料比較', actors: [{ id: 's', type: 'stressstrain', material: ['steel', 'aluminum', 'brittle'] }], steps: [{ do: [{ show: 's' }] }] });
+/* ---- 地科與天文 ---- */
+KPX('earth', 'earthlayers', { title: '地球內部', actors: [{ id: 'e', type: 'earthlayers' }], steps: [{ do: [{ show: 'e' }] }] });
+KPX('earth', 'earthwaves', { title: '地震波與陰影區', actors: [{ id: 'e', type: 'earthlayers', waves: true }], steps: [{ do: [{ show: 'e' }] }] });
+KPX('earth', 'atmosphere', { title: '大氣分層', actors: [{ id: 'a', type: 'atmosphere' }], steps: [{ do: [{ show: 'a' }] }] });
+KPX('earth', 'plates-conv', { title: '隱沒帶', actors: [{ id: 'p', type: 'plates', kind: 'convergent' }], steps: [{ do: [{ show: 'p' }] }] });
+KPX('earth', 'plates-div', { title: '中洋脊', actors: [{ id: 'p', type: 'plates', kind: 'divergent' }], steps: [{ do: [{ show: 'p' }] }] });
+KPX('earth', 'plates-cc', { title: '陸陸碰撞', actors: [{ id: 'p', type: 'plates', kind: 'continental' }], steps: [{ do: [{ show: 'p' }] }] });
+KPX('earth', 'plates-tf', { title: '轉形斷層', actors: [{ id: 'p', type: 'plates', kind: 'transform' }], steps: [{ do: [{ show: 'p' }] }] });
+KPX('astro', 'moonphase', { title: '月相', actors: [{ id: 'm', type: 'moonphase', highlight: '上弦月' }], steps: [{ do: [{ show: 'm' }] }, { do: [{ run: 'm', dur: 3 }] }] });
+KPX('astro', 'seasons', { title: '四季的成因', actors: [{ id: 's', type: 'seasons' }], steps: [{ do: [{ show: 's' }] }] });
+KPX('astro', 'solarsystem', { title: '太陽系', actors: [{ id: 's', type: 'solarsystem' }], steps: [{ do: [{ show: 's' }] }] });
+KPX('astro', 'orbits', { title: '內行星軌道', actors: [{ id: 's', type: 'solarsystem', orbits: true, only: 'inner' }], steps: [{ do: [{ show: 's' }] }, { do: [{ run: 's', dur: 3 }] }] });
+KPX('astro', 'kepler', { title: '克卜勒第二定律', actors: [{ id: 'k', type: 'kepler', e: 0.6 }], steps: [{ do: [{ show: 'k' }] }, { do: [{ run: 'k', dur: 3 }] }] });
+KPX('astro', 'stellar', { title: '恆星的一生', actors: [{ id: 's', type: 'stellar' }], steps: [{ do: [{ show: 's' }] }] });
+KPX('astro', 'hr', { title: '赫羅圖', actors: [{ id: 's', type: 'stellar', hr: true, mark: [{ name: '太陽', T: 5800, L: 1 }, { name: '參宿四', T: 3500, L: 100000 }, { name: '天狼星 B', T: 25000, L: 0.03 }] }], steps: [{ do: [{ show: 's' }] }] });

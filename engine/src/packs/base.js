@@ -48,7 +48,7 @@
     poly(pts, closed, st) { return this.add('poly', G.poly(pts, closed), st, { pts: closed ? pts.concat([pts[0]]) : pts }); }
     rect(x, y, w, h, r, st) { return this.add('rect', G.rect(x, y, w, h, r), st, { pts: [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]] }); }
     circle(cx, cy, r, st) { return this.add('circle', G.circle(cx, cy, r), st, { circ: [cx, cy, r] }); }
-    ellipse(cx, cy, rx, ry, st) { return this.add('ellipse', G.ellipse(cx, cy, rx, ry), st, { circ: [cx, cy, Math.max(rx, ry)] }); }
+    ellipse(cx, cy, rx, ry, st) { const pts = []; for (let k = 0; k <= 36; k++) pts.push([cx + rx * Math.cos(k / 36 * 6.2832), cy + ry * Math.sin(k / 36 * 6.2832)]); return this.add('ellipse', G.ellipse(cx, cy, rx, ry), st, { pts }); }
     arc(cx, cy, r, a0, a1, st) { const pts = []; for (let i = 0; i <= 16; i++) { const a = a0 + (a1 - a0) * i / 16; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return this.add('arc', G.arc(cx, cy, r, a0, a1), st, { pts }); }
     curve(pts, st, closed) { /* 平滑曲線（穿過每個點） */
       const p = new Path2D(); let len = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const P = closed ? pts.concat(pts.slice(0, 2)) : pts;
