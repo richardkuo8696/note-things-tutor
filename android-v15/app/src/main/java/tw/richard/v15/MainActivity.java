@@ -14,6 +14,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.view.RoundedCorner;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -204,6 +205,15 @@ public class MainActivity extends Activity {
     }
 
     class Bridge {
+        /** 輕微觸感回饋：tap＝按鍵輕點；on／done＝確認（跟著系統觸感設定） */
+        @JavascriptInterface
+        public void haptic(String k) {
+            runOnUiThread(() -> {
+                int c = HapticFeedbackConstants.KEYBOARD_TAP;
+                if (!"tap".equals(k)) c = Build.VERSION.SDK_INT >= 30 ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.CONTEXT_CLICK;
+                web.performHapticFeedback(c);
+            });
+        }
         /** 語音進行中不讓螢幕熄掉 */
         @JavascriptInterface
         public void awake(boolean on) {
