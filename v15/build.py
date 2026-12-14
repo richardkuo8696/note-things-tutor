@@ -45,6 +45,8 @@ def main():
              "const __z=(window.__v15zoom&&window.__v15zoom())||1;if(__z!==1){d.style.width=Math.round(w/__z)+'px';d.style.height=Math.round(h/__z)+'px';d.style.transform='scale('+__z+')';d.style.transformOrigin='0 0';}p=Kinema.play(d,spec,{theme:'auto',width:Math.round(w/__z),height:Math.round(h/__z),autoplay:false,pauseOffscreen:false,print:false});", '手機動畫放大')
     official = s
     s = sub1(s, '<title>Note Things</title>', '<title>Note Things・測試版 1.5</title>', 'title')
+    # 測試版才開的新功能（engine.js 看 window.__v15beta）：Richard 測過再拿掉這個條件搬到正式版
+    s = sub1(s, '<title>Note Things・測試版 1.5</title>', '<title>Note Things・測試版 1.5</title><script>window.__v15beta=1</script>', '測試版旗標')
     s, n = re.subn(r'(<small id="buildV"[^>]*>)版本 ', r'\1測試版・1.5 引擎・版本 ', s, count=1)
     if n != 1:
         sys.exit('[v15] 找不到設定頁版本號')
