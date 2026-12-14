@@ -4065,7 +4065,7 @@ html[data-nqvt=flash]::view-transition-old(root){animation:nqVtFadeOut .3s steps
         case "sunset": h += sp("glo", { x: "-20vw", y: "40vh", s: "90vmax", c: "rgba(255,122,89,.22)", d: "11s", dl: "0s" }) + sp("glo", { x: "40vw", y: "-30vh", s: "80vmax", c: "rgba(214,79,160,.18)", d: "14s", dl: "-6s" }); break;
         case "neon": h += `<div class="flr" style="--c:${hexA(a, 0.42)}"><b></b></div><b class="hz" style="--c:${hexA(a, 0.8)};--c2:${hexA(a, 0.35)}"></b>`; break; }
       return h; }
-    function applyFx(st) { const d = FXD[st.id] || ["", "", "fade", ""]; const texOn = LOOK.tex !== "off" && d[0], motOn = false;
+    function applyFx(st) { const d = FXD[st.id] || ["", "", "fade", ""]; const texOn = false, motOn = false;
       de.dataset.nqvt = d[2] || "fade"; { const fam = LOOK.icon === "off" || RM ? "" : (ICO[st.id] ?? "spring"); if (fam) de.dataset.nqico = fam; else delete de.dataset.nqico; } const on = !!(texOn || motOn);
       de.classList.toggle("nqfxui", !!texOn); { const dkS = st.sc ? st.sc === "dark" : sysDark.matches; const st2 = { ...st, sc: dkS ? "dark" : "light", d: ["system", "light", "dark"].includes(st.id) ? (dkS ? "#111113" : "#e8e8ed") : st.d }; fxDesk(texOn ? d[0] : "", st2, st2.d); }
       const k = on ? st.id + "|" + (texOn ? 1 : 0) + (motOn ? 1 : 0) + "|" + (st.acc || "") : "";
