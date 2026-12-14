@@ -26,7 +26,7 @@ P = [
      "navigator.clipboard.writeText($('perfOut').textContent||Jobs.text())"),
 ]
 for lab, a, b in P:
-    if b in s:
+    if b in s or (lab == 'student' and 'window.__dirU=t;' in s):
         print('hook', lab, 'already'); continue
     n = s.count(a)
     if n != 1:
