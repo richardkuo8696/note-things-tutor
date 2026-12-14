@@ -6968,7 +6968,7 @@ window.__v15bs=V15.bs;
 window.__v15box=(W,H)=>V15.mob?{w:Math.round(W-2),h:Math.round(H-2)}:null;
 V15.zoom=()=>{if(!V15.mob)return 1;const b=V15.bs();return b&&b.land?1.15:1.3;};window.__v15zoom=V15.zoom;
 V15.box=()=>{const b=V15.bs();if(b){const z=V15.zoom();return {w:Math.round((b.W-2)/z),h:Math.round((b.H-2)/z)};}return {w:Math.max(320,innerWidth-170-40),h:Math.max(300,innerHeight-234-24)};};
-V15.shapeNote=()=>{if(!V15.mob)return '';const b=V15.box();return b.h>b.w*1.15?'\n\n畫面是直式手機螢幕（寬 '+b.w+'、高 '+b.h+'）：東西由上往下排，一列最多並排兩樣；演員少一點、字大一點。':'\n\n畫面是橫式手機螢幕（寬 '+b.w+'、高 '+b.h+'）：比電腦小，演員少一點、字大一點。';};
+V15.shapeNote=()=>{if(!V15.mob)return '';const b=V15.box();return b.h>b.w*1.15?'\n\n畫面是直式手機螢幕（寬 '+b.w+'、高 '+b.h+'）：東西由上往下排，一列最多並排兩樣；演員最多 6 個；每段文字 18 字內；算式一條最多兩個等號、約 20 字，長的拆兩條上下排；標籤放在不會碰到曲線與其他字的位置。':'\n\n畫面是橫式手機螢幕（寬 '+b.w+'、高 '+b.h+'）：比電腦小，左邊放圖、右邊放文字與算式；演員最多 6 個；每段文字 18 字內；算式一條約 20 字。';};
 /* 上傳的照片：記住最後一張，畫圖時一起給模型看 */
 try{const f0=feed;feed=function(items){try{(items||[]).forEach(it=>{if(it&&it.v)V15.lastImg={data:it.v,t:Date.now()};});}catch(e){}return f0.apply(this,arguments);};}catch(e){console.warn('[v15] feed',e);}
 
@@ -6987,7 +6987,8 @@ function sys15(){return `你是一對一家教，正在用語音教一位學生�
 5. 他講到一半停下來想，不要搶話；沒有新的東西要講就安靜等他。
 6. 同一句話只講一次。工具回傳之後從你停下的地方接著講，已經講過的不要再講一遍；沒有新的東西就安靜。
 7. 第一次提問、或換到不同科目時，同時呼叫 topic（背景執行，不用等，也不要提到它）。
-8. 他要練習、或講完一個觀念時，可以用 push_question 出 1～3 題送到平板讓他手寫；送出後停下來等他寫，收到作答圖片就批改。`+(V15.beta?'\n9. 他要的畫面很具體、內容很多、要精確（完整推導、好幾樣東西比較、精確的圖）時，show 的 deep 設 true；一般快速講解不用。':'');}
+8. 他要練習、或講完一個觀念時，可以用 push_question 出 1～3 題送到平板讓他手寫；送出後停下來等他寫，收到作答圖片就批改。
+9. 聽到的聲音不一定是在對你說：旁邊有人講話、他自言自語或念題目、雜音、聽不清楚的片段，都不要因此換主題、跳到下一段或下一題，也不用回應，繼續原本的內容或安靜等他。他明確說要換（「換一題」「下一個」「我想學…」）才換。他中途問問題就回答，答完回到原本講到的地方。他在作答或練習時，等他做完，不要自己往下跳。`+(V15.beta?'\n10. 他要的畫面很具體、內容很多、要精確（完整推導、好幾樣東西比較、精確的圖）時，show 的 deep 設 true；一般快速講解不用。':'');}
 function tools15(){return [{name:'show',...(LSG('v15_nb_off')?{}:{behavior:'NON_BLOCKING'}),description:'在學生的畫面上播放一段教學動畫或圖解。立刻回傳，動畫會自己出現。',parameters:{type:'OBJECT',properties:{
   request:{type:'STRING',description:'要演什麼，寫具體：主題、畫面上要有的東西、依序發生的步驟、要標出的數值或式子。60～150 字。'},
   edit:{type:'BOOLEAN',description:'學生要在目前這張動畫上增加或修改時設 true。'},...(V15.beta?{deep:{type:'BOOLEAN',description:'學生要的內容具體、大量、要精確時設 true（會問學生要不要多等一下換精細版）。'}}:{})},required:['request']}},
@@ -7048,15 +7049,15 @@ function autoCam(spec,done){try{if(!spec||!Array.isArray(spec.steps)||!Array.isA
 const partial=t=>{try{return autoCam(clean(Kinema.partialJSON(String(t||''))),false);}catch(e){return null;}};
 const fullSpec=t=>{let s=null;try{s=autoCam(clean(Kinema.partialJSON(String(t||''))),true);}catch(e){}return s&&Array.isArray(s.actors)&&s.actors.length?s:null;};
 /* 程式檢查（不花 token）：引擎不支援、畫出來一定錯的寫法，不過關就交回去重畫（測試版先開） */
-function lint(spec){if(!V15.beta||LSG('v15_lint')==='0')return '';try{const A=(spec&&spec.actors)||[],E=[];const ax=A.filter(a=>a&&a.type==='axes');
+function lint(spec){if(!(V15.beta||V15.mob)||LSG('v15_lint')==='0')return '';try{const A=(spec&&spec.actors)||[],E=[];const ax=A.filter(a=>a&&a.type==='axes');
   if(ax.length>1)E.push('一個場景只能有一組座標軸（axes），現在有 '+ax.length+' 組：要比較的曲線畫在同一組座標軸上，用不同顏色和標籤分開');
   const X=ax[0]&&Array.isArray(ax[0].x)?ax[0].x.map(Number):null,ids=new Set(A.map(a=>a&&a.id)),plots=new Set(A.filter(a=>a&&a.type==='plot').map(a=>a.id));
   A.forEach(a=>{if(!a||typeof a!=='object')return;
     if(/^(tangent|secant|point)$/.test(a.type)){if(a.on&&!plots.has(a.on))E.push(a.id+' 的 on 指到不存在的曲線「'+a.on+'」');
       if(X&&a.a!=null&&isFinite(+a.a)&&(+a.a<X[0]||+a.a>X[1]))E.push(a.id+' 的 a='+a.a+' 在座標軸 x 範圍 ['+X+'] 外面，看不到');}
     if(a.type==='plot'&&X&&Array.isArray(a.domain)&&(+a.domain[1]<X[0]||+a.domain[0]>X[1]))E.push(a.id+' 的 domain 完全在 x 範圍外');
-    if(a.type==='formula'&&typeof a.tex==='string'){const n=(a.tex.match(/=/g)||[]).length;if(n>=3||a.tex.replace(/\\[a-z]+|[{}\s^_]/gi,'').length>34)E.push(a.id+' 的算式太長會超出畫面：拆成兩條 formula，一條最多兩個等號');}});
-  if(V15.mob&&ax.length&&A.length>7)E.push('手機畫面小：演員減到 7 個以內');
+    if(a.type==='formula'&&typeof a.tex==='string'){const n=(a.tex.match(/=/g)||[]).length;if(n>=3||a.tex.replace(/\\[a-z]+|[{}\s^_]/gi,'').length>(V15.mob?22:34))E.push(a.id+' 的算式太長會超出畫面：拆成兩條 formula，一條最多兩個等號');}});
+  if(V15.mob){if(A.length>6)E.push('手機畫面小：演員減到 6 個以內（合併標籤、刪掉裝飾）');A.forEach(a=>{if(a&&(a.type==='text'||a.type==='label')&&typeof a.text==='string'&&a.text.length>18)E.push(a.id+' 的文字太長（'+a.text.length+' 字），手機上會擠到別的東西：縮到 18 字內或拆兩行');});}
   return E.slice(0,5).join('；');}catch(e){return '';}}
 V15.lint=lint;
 function check(spec,strict,noLint){try{const le=noLint?'':lint(spec);if(le)return le;const bx=V15.box();const v=Kinema.validate(JSON.parse(JSON.stringify(spec)),{width:bx.w,height:bx.h});if(!v.ok)return (v.errors||[]).slice(0,5).join('；')||'沒通過檢查';
@@ -7139,9 +7140,9 @@ connect=function(){
   ws=__evWS(new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(key)));
   const my=ws;
   ws.onopen=()=>{const gc={responseModalities:['AUDIO']};const v=store.get('voice','');if(v)gc.speechConfig={voiceConfig:{prebuiltVoiceConfig:{voiceName:v}}};
-    const gmUsed=GM();const setup={model:'models/'+gmUsed,generationConfig:gc,systemInstruction:{parts:[{text:sys15()}]},tools:[{functionDeclarations:tools15()}],inputAudioTranscription:{},outputAudioTranscription:{},
+    const gmUsed=GM();const setup={model:'models/'+gmUsed,generationConfig:gc,systemInstruction:{parts:[{text:sys15()+(window.__quiet&&__quiet.on?__quiet.sys():'')}]},tools:[{functionDeclarations:tools15()}],inputAudioTranscription:{},outputAudioTranscription:{},
       contextWindowCompression:LSG('v15_cwc_off')?{slidingWindow:{}}:{triggerTokens:'8000',slidingWindow:{targetTokens:'4000'}},sessionResumption:handle?{handle}:{}};
-    if(!noVad)setup.realtimeInputConfig={automaticActivityDetection:{prefixPaddingMs:300,silenceDurationMs:+store.get('wait','1100'),startOfSpeechSensitivity:'START_SENSITIVITY_HIGH',endOfSpeechSensitivity:'END_SENSITIVITY_LOW'}};
+    if(!noVad)setup.realtimeInputConfig={automaticActivityDetection:{prefixPaddingMs:300,silenceDurationMs:+store.get('wait','1100'),startOfSpeechSensitivity:LSG('v15_vadhi')?'START_SENSITIVITY_HIGH':'START_SENSITIVITY_LOW',endOfSpeechSensitivity:'END_SENSITIVITY_LOW'}};
     my.gm=gmUsed;V15.setup=setup;ws.send(JSON.stringify({setup}));};
   ws.onmessage=async ev=>{if(ws!==my)return;const t=typeof ev.data==='string'?ev.data:await ev.data.text();let m;try{m=JSON.parse(t);}catch(e){return;}
     if(m.setupComplete){try{window.__commAudio&&__commAudio(true);}catch(e){}try{GT.ready();}catch(e){}live=true;setupOK=true;retries=0;document.body.classList.add('live');hint('直接說話，問什麼都可以');if(pending){const p=pending;pending=null;setTimeout(()=>sendText(p),200);}setTimeout(()=>{try{flushOut();}catch(e){}},350);return;}
@@ -7169,7 +7170,7 @@ connect=function(){
       if(!turnShow&&!autoFired&&V15.busy===0&&Date.now()-showT>(V15.showGap??25000)&&ckey()&&LSG('v15_auto')!=='0'&&Array.from(capM.replace(/\s/g,'')).length>=AUTO_N){autoFired=true;V15.autos=(V15.autos||0)+1;log('程式','老師講了一段沒畫圖→自動補一張');
         draw15({req:(lastU?'學生剛才說：「'+lastU.slice(-80)+'」\n':'')+'老師正在講解：「'+capM.slice(-260)+'」\n畫一張配合這段講解、一眼看懂的圖或動畫（沿用畫面上已有的例子和名稱）。',edit:false,auto:1});}}
     if(sc.interrupted)drewThisTurn=false;
-    if(sc.turnComplete||sc.interrupted){turnShow=false;if(sc.interrupted)autoFired=false;try{Ev.turn(capU,capM,sc);}catch(e){}try{pushHist();}catch(e){}if(capM.trim())autoFired=false;capU='';capM='';capMr='';}
+    if(sc.turnComplete||sc.interrupted){turnShow=false;if(sc.interrupted)autoFired=false;try{Ev.turn(capU,capM,sc);}catch(e){}try{window.__quiet&&__quiet.turn(capM,capU,sc);}catch(e){}try{pushHist();}catch(e){}if(capM.trim())autoFired=false;capU='';capM='';capMr='';}
   };
   ws.onclose=ev=>{if(ws!==my)return;live=false;ws=null;const why=ev.reason||'',keyBad=/API key|key not valid|permission/i.test(why),quota=/quota|exhaust|rate/i.test(why);
     if(wantLive&&!setupOK&&ev.code!==1000&&!keyBad&&!quota){
@@ -7182,7 +7183,7 @@ connect=function(){
     if(wantLive)hint(ev.code===1000?'已結束':keyBad?'Gemini 金鑰無效':quota?'Gemini 額度用完了，晚點再試':'連線中斷：'+(why||ev.code)+'（按語音鍵重試）');stopAll();};
 };
 
-/* 5. 整個螢幕外框的光：連上線＝淡金色細框；老師講話＝暖金色光暈呼吸；你在講話＝青藍色光暈，跟著你的音量變亮。
+/* 5. 整個螢幕外框的光：連上線＝淡金色細框；你在講話＝金色光暈，跟著你的音量變亮；老師講話＝米紅色光暈呼吸。顏色跟著主題風格（--v15gy／--v15gt）。
       取代電腦版原本那條很細、幾乎看不出來的框。App 外殼會用 __pkInsets 告訴網頁螢幕圓角，光暈跟著圓角走。
       效能：三層光暈的陰影都是固定的（只畫一次），之後只改 opacity，交給 GPU 合成，不會每一格重畫整個螢幕。 */
 (()=>{const st=document.createElement('style');st.textContent=
@@ -7192,9 +7193,9 @@ connect=function(){
 '#v15glow,#v15glow i{position:fixed;inset:0;pointer-events:none;border-radius:var(--v15cr,0px)}'+
 '#v15glow{z-index:2147482000;contain:strict}'+
 '#v15glow i{opacity:0;will-change:opacity;transition:opacity .45s ease}'+
-'#v15glow .i{box-shadow:inset 0 0 0 1.5px rgba(201,169,106,.45),inset 0 0 46px rgba(201,169,106,.14)}'+
-'#v15glow .a{box-shadow:inset 0 0 0 2px rgba(222,184,110,.85),inset 0 0 70px rgba(222,184,110,.42),inset 0 0 180px rgba(222,184,110,.17)}'+
-'#v15glow .m{box-shadow:inset 0 0 0 2px rgba(88,196,221,.9),inset 0 0 80px rgba(88,196,221,.42),inset 0 0 190px rgba(88,196,221,.15);transition:opacity .12s linear}'+
+':root{--v15gy:#d9a640;--v15gt:#e0786e}'+'body[data-theme=ntd],body[data-theme=deep]{--v15gy:#f0c062;--v15gt:#f08a80}'+'body[data-theme=paper]{--v15gy:#d89a2c;--v15gt:#d9531c}'+'body[data-theme=blueprint]{--v15gy:#ffd447;--v15gt:#ff8f7a}'+'body[data-theme=soft]{--v15gy:#e8b45c;--v15gt:#e0608f}'+'body[data-theme=chalk]{--v15gy:#f2d27a;--v15gt:#f2a0a0}'+'body[data-theme=ink]{--v15gy:#b8892e;--v15gt:#be3028}'+'body[data-theme=aurora]{--v15gy:#f4c66a;--v15gt:#ff7fa6}'+'body[data-theme=terminal]{--v15gy:#ffb000;--v15gt:#ff6a50}'+'body[data-theme=latte]{--v15gy:#d0953a;--v15gt:#d46a5a}'+'body[data-theme=mono]{--v15gy:#c39a3e;--v15gt:#d0504a}'+'#v15glow .i{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--v15gy) 45%,transparent),inset 0 0 46px color-mix(in srgb,var(--v15gy) 14%,transparent)}'+
+'#v15glow .a{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--v15gt) 85%,transparent),inset 0 0 70px color-mix(in srgb,var(--v15gt) 40%,transparent),inset 0 0 180px color-mix(in srgb,var(--v15gt) 16%,transparent)}'+
+'#v15glow .m{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--v15gy) 90%,transparent),inset 0 0 80px color-mix(in srgb,var(--v15gy) 42%,transparent),inset 0 0 190px color-mix(in srgb,var(--v15gy) 16%,transparent);transition:opacity .12s linear}'+
 'body.v15conn #v15glow .i{animation:v15wait 1.6s ease-in-out infinite}'+
 'body.live #v15glow .i{opacity:1}'+
 'body.live.ai #v15glow .a{animation:v15br 2.6s ease-in-out infinite}'+
@@ -7238,7 +7239,13 @@ body.v15m.v15rail #rail{transform:none!important;opacity:1!important}
 body.v15m #rail button{height:48px!important}
 body.v15m #rail button .nm{opacity:1!important;transform:none!important;font-size:15px}
 body.v15m #board{left:calc(var(--v15sl) + 6px)!important;top:calc(var(--v15st) + 6px)!important}
-body.v15m #label,body.v15m #cap,body.v15m #inkBar,body.v15m #qTog,body.v15m #cvBtn,body.v15m #dock{display:none!important}
+body.v15m #label,body.v15m #cap,body.v15m #inkBar,body.v15m #cvBtn,body.v15m #dock{display:none!important}
+/* 安靜模式（手機）：開關縮成右上角小膠囊；回答列放在按鈕列上方，不疊在一起；不開麥克風，所以中間的麥克風鍵收起來 */
+body.v15m #qTog{top:calc(var(--v15st) + 10px)!important;right:calc(var(--v15sr) + 12px)!important;height:32px;padding:0 9px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.1)}
+body.v15m #qPanel:not(.moved),body.v15m #qMini:not(.moved){bottom:calc(var(--v15sb) + 84px)!important;width:calc(100vw - var(--v15sl) - var(--v15sr) - 20px)!important}
+body.v15m.v15land #qPanel:not(.moved),body.v15m.v15land #qMini:not(.moved){bottom:calc(var(--v15sb) + 12px)!important;left:calc(var(--v15sl) + 12px)!important;right:auto;transform:none!important;width:calc(100vw - var(--v15sl) - var(--v15sr) - 120px)!important}
+body.v15m.quiet #v15bar #vbtn{display:none!important}
+body.v15m.v15land #qTog{right:calc(var(--v15sr) + 100px)!important}
 body.v15m #idle{left:calc(var(--v15sl) + 20px)!important;right:calc(var(--v15sr) + 20px)!important;top:calc(var(--v15st) + 24px)!important;bottom:calc(var(--v15sb) + 120px)!important;gap:22px!important}
 body.v15m #idle h1,body.v15m #idle .greet,body.v15m #idleSvg{max-width:100%}
 body.v15m #cvBar{right:calc(var(--v15sr) + 12px)!important;top:calc(var(--v15st) + 12px)!important;bottom:auto!important}
@@ -7253,6 +7260,7 @@ body.v15m #v15bar>button:active{transform:scale(.9)}
 body.v15m #v15bar>button.on{color:var(--ink);background:var(--sel,rgba(0,0,0,.06))}
 
 #v15hello{display:none}
+#chips{display:none!important}
 body.v15m #idleSvg{position:absolute!important;left:-9999px;top:0;opacity:0!important;pointer-events:none}
 body.v15m #v15hello{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;font-family:var(--ui,'Noto Sans TC',sans-serif)}
 body.v15m #v15hello b{font-size:23px;font-weight:500;letter-spacing:.08em;color:var(--ink)}
@@ -7266,15 +7274,15 @@ body.v15m #v15bar>button{position:relative}
 body.v15m #v15bar>button.on::after{content:"";position:absolute;left:50%;bottom:5px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--accent,#c9a96a)}
 body.v15m #v15bar>button.on{background:transparent!important;color:var(--accent,#9c7a3c)!important}
 body.v15m #gst{border-radius:16px!important;backdrop-filter:none}
-body.v15m #v15bar #vbtn{position:relative;width:68px!important;height:68px!important;min-width:0!important;padding:0!important;margin:-26px 10px 0!important;border-radius:50%!important;display:grid!important;place-items:center!important;gap:0!important;background:var(--accent,#9c7a3c)!important;border:5px solid var(--pane,#f4f2ee)!important;outline:0!important;box-shadow:0 10px 26px color-mix(in srgb,var(--accent,#9c7a3c) 38%,transparent),0 0 0 calc(var(--lv,0) * 14px) color-mix(in srgb,var(--accent,#9c7a3c) 20%,transparent)!important;transition:box-shadow .12s linear,transform .2s cubic-bezier(.3,1.4,.5,1),background .3s!important;animation:none!important;filter:none!important}
+body.v15m #v15bar #vbtn{position:relative;width:54px!important;height:54px!important;min-width:0!important;padding:0!important;margin:0 6px!important;border-radius:50%!important;display:grid!important;place-items:center!important;gap:0!important;background:var(--accent,#9c7a3c)!important;border:0!important;outline:0!important;box-shadow:0 4px 12px color-mix(in srgb,var(--accent,#9c7a3c) 30%,transparent)!important;transition:box-shadow .2s,transform .2s cubic-bezier(.3,1.4,.5,1),background .3s!important;animation:none!important;filter:none!important;overflow:hidden}
 body.v15m #v15bar #vbtn::before,body.v15m #v15bar #vbtn::after{display:none!important}
 body.v15m #v15bar #vbtn .bar{display:none!important}
 body.v15m #v15bar #vbtn svg{width:28px;height:28px;stroke:var(--on-accent,#fff)!important}
 body.v15m #v15bar #vbtn:active{transform:scale(.93)}
 body.v15m.v15conn #v15bar #vbtn{animation:v15conn 1.1s ease-in-out infinite!important}
-body.v15m.live #v15bar #vbtn{border-color:color-mix(in srgb,var(--accent,#9c7a3c) 30%,var(--pane,#f4f2ee))!important}
+body.v15m.live #v15bar #vbtn{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent,#9c7a3c) 28%,transparent),0 4px 14px color-mix(in srgb,var(--accent,#9c7a3c) 40%,transparent)!important}
 @keyframes v15conn{0%,100%{opacity:1}50%{opacity:.55}}
-body.v15m.v15land #v15bar #vbtn{margin:10px 0 10px -26px!important}
+body.v15m.v15land #v15bar #vbtn{margin:6px 0!important}
 body.v15m #v15kb{position:fixed;left:calc(var(--v15sl) + 10px);right:calc(var(--v15sr) + 10px);bottom:calc(var(--v15sb) + 88px);z-index:31;gap:8px;padding:8px;border-radius:26px;background:var(--pane);border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.2)}
 body.v15m.v15kb #v15kb{display:flex;animation:v15up .3s cubic-bezier(.2,.9,.25,1)}
 body.v15m #v15kb input{flex:1;min-width:0;height:44px;border:0;outline:0;background:transparent;color:var(--ink);font:16px var(--ui,var(--font));padding:0 12px}
@@ -7300,7 +7308,7 @@ body.v15m.v15land #chips{flex-direction:row;flex-wrap:wrap;justify-content:cente
 body.v15m.v15land #cvBar{right:calc(var(--v15sr) + 100px)!important}
 `;document.head.appendChild(css);
 /* 首頁問候（手機）：電腦版那行手寫大字在手機上太大，改成光球＋小一號的標題與一行說明 */
-const hello=document.createElement('div');hello.id='v15hello';hello.innerHTML='<b>今天想搞懂什麼？</b><span>按下麥克風直接問，或拍一張題目給老師看</span>';
+const hello=document.createElement('div');hello.id='v15hello';hello.innerHTML='<b>今天想搞懂什麼？</b>';
 try{const id=$('idle');id.insertBefore(hello,id.firstChild);}catch(e){}
 /* 按鈕列 */
 const bar=document.createElement('div');bar.id='v15bar';bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','主要按鈕');
@@ -7339,8 +7347,31 @@ function apply(){readEnv();const m=APP||mq.matches;const land=innerWidth>innerHe
   if(m!==V15.mob){V15.mob=m;B.classList.toggle('v15m',m);if(m){const vb=$('vbtn');if(vb&&vb.parentNode!==bar){bar.append(bMenu,bKb,vb,bCam,bChat);}}else{const vb=$('vbtn'),dk=$('dock');if(vb&&dk&&vb.parentNode===bar)dk.prepend(vb);closeAll();}}
   B.classList.toggle('v15land',m&&land);
   const k=[m,land,innerWidth,innerHeight,V15.ins.t,V15.ins.b,V15.ins.l,V15.ins.r].join(',');if(k!==lastKey){lastKey=k;try{dispatchEvent(new Event('resize'));}catch(e){}}}
-/* 麥克風鍵外圈跟著你的音量變大（只在數值變化夠大時才改） */
-try{const sb1=setBars;let lvl=0;setBars=function(pk){try{const v=live&&!B.classList.contains('ai')?Math.min(1,Math.max(0,(+pk||0)*3)):0;if(Math.abs(v-lvl)>0.08||(v===0&&lvl!==0)){lvl=v;const vb=$('vbtn');if(vb)vb.style.setProperty('--lv',v.toFixed(2));}}catch(e){}return sb1.apply(this,arguments);};}catch(e){}
+/* 麥克風：按下後一看就知道在收音。手機的圓鍵裡麥克風圖示換成 5 條波形，跟著你的音量跳；電腦／平板是原本那排音條。
+   你講越大聲，按鈕跟著輕微抖動（震動感）；按下與接通時手機會短震一下（支援的裝置）。待機時音條壓平成點，不再自己動。 */
+try{const vb0=$('vbtn');const wv=document.createElement('span');wv.className='v15wv';wv.setAttribute('aria-hidden','true');wv.innerHTML='<i></i><i></i><i></i><i></i><i></i>';vb0.appendChild(wv);const wi=[...wv.children];const K=[.55,.85,1,.8,.6];
+  const buzz=p=>{try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}try{window.NativePocket&&NativePocket.buzz&&NativePocket.buzz(String(p));}catch(e){}};
+  vb0.addEventListener('pointerdown',()=>buzz(12),{passive:true});
+  let wasLive=false;setInterval(()=>{const l=!!live;if(l&&!wasLive)buzz([10,50,14]);wasLive=l;},250);
+  const sb1=setBars;let lvl=0,t=0;setBars=function(pk){try{const on=live&&!B.classList.contains('ai');const v=on?Math.min(1,Math.max(0,(+pk||0)*3)):0;lvl=lvl*0.5+v*0.5;const now=performance.now();
+    if(now-t>45||(!on&&t)){t=on?now:0;const vb=$('vbtn');if(vb){
+      wi.forEach((b,k)=>{b.style.transform=on?'scaleY('+Math.min(1,0.18+lvl*K[k]*(0.75+Math.random()*0.5)).toFixed(2)+')':'';});
+      const a=on&&lvl>0.12?lvl*2.6:0;vb.style.translate=a?((Math.random()*2-1)*a).toFixed(1)+'px '+((Math.random()*2-1)*a).toFixed(1)+'px':'';}}}catch(e){}return sb1.apply(this,arguments);};
+  const css2=document.createElement('style');css2.textContent=
+'#vbtn .v15wv{display:none}'+
+'body.v15m #v15bar #vbtn .v15wv{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:3px;opacity:0;transition:opacity .2s}'+
+'body.v15m #v15bar #vbtn .v15wv i{display:block;width:4px;height:26px;border-radius:2px;background:var(--on-accent,#fff);transform:scaleY(.18);transition:transform .09s ease-out}'+
+'body.v15m #v15bar #vbtn svg{transition:opacity .2s,transform .2s}'+
+'body.v15m.live #v15bar #vbtn svg{opacity:0;transform:scale(.6)}'+
+'body.v15m.live #v15bar #vbtn .v15wv{opacity:1}'+
+'body.v15m.live.ai #v15bar #vbtn .v15wv i{animation:v15wvai .5s ease-in-out infinite alternate}'+
+'body.v15m.live.ai #v15bar #vbtn .v15wv i:nth-child(2n){animation-delay:-.25s}body.v15m.live.ai #v15bar #vbtn .v15wv i:nth-child(3){animation-delay:-.12s}'+
+'@keyframes v15wvai{from{transform:scaleY(.25)}to{transform:scaleY(.7)}}'+
+'#vbtn{transition-property:transform,box-shadow,background,filter,border-color,border-radius,translate}'+
+/* 電腦／平板：待機時音條壓平，不再自己動，才分得出有沒有在收音 */
+'body:not(.live) #vbtn .bar{animation:none!important;transform:scaleY(.16)!important;opacity:.55}'+
+'body.live:not(.ai) #vbtn .bar{animation:none!important}';
+  document.head.appendChild(css2);}catch(e){console.warn('[v15] wave',e);}
 mq.addEventListener('change',apply);addEventListener('resize',()=>{clearTimeout(apply.t);apply.t=setTimeout(apply,80);});addEventListener('orientationchange',()=>setTimeout(apply,200));
 /* 對話紀錄面板開關時更新按鈕狀態 */
 try{new MutationObserver(sync).observe($('cvBtn'),{attributes:true,attributeFilter:['aria-expanded']});}catch(e){}
