@@ -1,0 +1,109 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#161618">
+<title>Note Things（新版介面測試）</title>
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#161618;--s1:#202023;--s2:#2a2a2e;--hair:rgba(255,255,255,.07);--hi:rgba(255,255,255,.05);--ink:#efede8;--mut:#8e8c87;--dim:#5d5c59;--g1:#dcc08a;--g2:#b48f55;
+--ez:cubic-bezier(.2,.8,.2,1);--T:.45s;--sh:0 1px 0 var(--hi) inset,0 10px 30px rgba(0,0,0,.38),0 2px 6px rgba(0,0,0,.25);
+--top:calc(env(safe-area-inset-top,0px) + 24px)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);overflow:hidden;font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+.fr{color-scheme:dark;position:fixed;top:0;left:0;width:100%;height:100%;border:0;background:var(--bg);opacity:0;transform:scale(.985);pointer-events:none;
+  transition:opacity var(--T) var(--ez),transform var(--T) var(--ez),left var(--T) var(--ez),width var(--T) var(--ez)}
+body.L #fT,body.N #fN,body.Q #fN{opacity:1;transform:none;pointer-events:auto}
+body.S #fT,body.S #fN{opacity:1;transform:none;pointer-events:auto}
+body.S #fT{width:50%}body.S #fN{left:50%;width:50%;border-left:1px solid var(--hair)}
+body.S.left #fN{left:0}body.S.left #fT{left:50%}
+.cap{position:fixed;display:flex;align-items:center;gap:2px;background:var(--s1);border:1px solid var(--hair);border-radius:16px;padding:4px;box-shadow:var(--sh);z-index:50}
+#nav{top:var(--top);left:24px}
+.ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:var(--mut);transition:background .2s,color .2s}
+.ic:hover,.ic.on{color:var(--ink)}.ic.on{background:var(--s2);box-shadow:0 1px 0 rgba(255,255,255,.06) inset}
+.ic svg,#menu svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.div{width:1px;height:20px;background:var(--hair);margin:0 4px}
+#seg{position:relative;display:flex}
+#seg button{position:relative;z-index:1;font-weight:500;font-size:14px;letter-spacing:.08em;width:62px;line-height:38px;color:var(--mut);transition:color var(--T) var(--ez)}
+#seg button.on{color:var(--ink)}
+#seg i{position:absolute;top:0;left:0;height:38px;width:62px;border-radius:12px;background:var(--s2);box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 1px 3px rgba(0,0,0,.3);transition:transform var(--T) var(--ez)}
+#more{top:var(--top);right:24px;transition:opacity var(--T) var(--ez),transform var(--T) var(--ez)}
+body:not(.L) #more{opacity:0;transform:scale(.8);pointer-events:none}
+body.S #more{right:calc(50% + 24px)}body.S.left #more{right:24px}
+#menu{position:fixed;top:calc(var(--top) + 56px);right:24px;min-width:210px;background:var(--s1);border:1px solid var(--hair);border-radius:16px;padding:6px;
+  box-shadow:0 1px 0 var(--hi) inset,0 20px 50px rgba(0,0,0,.5);z-index:60;opacity:0;transform:translateY(-6px) scale(.97);transform-origin:top right;pointer-events:none;transition:opacity .22s var(--ez),transform .22s var(--ez)}
+#menu.open{opacity:1;transform:none;pointer-events:auto}
+body.S #menu{right:calc(50% + 24px)}body.S.left #menu{right:24px}
+#menu button{display:flex;width:100%;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;font-size:14px;letter-spacing:.05em}
+#menu button:hover{background:var(--s2)}#menu svg{color:var(--mut)}
+#cover{position:fixed;inset:0;background:var(--bg);z-index:80;display:grid;place-items:center;transition:opacity .5s var(--ez)}
+#cover.off{opacity:0;pointer-events:none}
+#cover b{font-weight:500;font-size:13px;letter-spacing:.3em;color:var(--dim)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body class="L">
+<iframe class="fr" id="fT" title="學習" allow="microphone; autoplay; clipboard-write"></iframe>
+<iframe class="fr" id="fN" title="筆記" allow="clipboard-write"></iframe>
+<div class="cap" id="nav"><button class="ic" id="bFolder" aria-label="檔案">@@folder@@</button><div class="div"></div>
+<div id="seg"><i id="segi"></i><button data-m="L">學習</button><button data-m="N">筆記</button><button data-m="Q">出題</button></div></div>
+<div class="cap" id="more"><button class="ic" id="bMore" aria-label="更多">@@more@@</button></div>
+<div id="menu">
+<button data-a="subjects">@@list@@科目</button>
+<button data-a="ink">@@pen@@手寫</button>
+<button data-a="quiet">@@head@@安靜模式</button>
+<button data-a="log">@@chat@@對話紀錄</button>
+<button data-a="split">@@split@@並排筆記</button>
+<button data-a="settings">@@gear@@設定</button>
+</div>
+<div id="cover"><b>NOTE THINGS</b></div>
+<script>
+{
+const $=id=>document.getElementById(id),B=document.body,F={T:$('fT'),N:$('fN')};
+let mode='L',split=false,shown=false;const ready={T:false,N:false};
+const win=k=>{try{return F[k].contentWindow;}catch(e){return null;}};
+const other=w=>w===win('T')?'N':'T';
+const nativeName=()=>split?'split':(mode==='L'?'tutor':'notes');
+const tell=()=>{['T','N'].forEach(k=>{const w=win(k);try{w&&w.__ntMode&&w.__ntMode(nativeName());}catch(e){}});};
+const hand=()=>{try{return localStorage.getItem('v5_hand')||'right';}catch(e){return 'right';}};
+/* 給兩個頁面用的 NativeMode（App 外殼的網頁版） */
+window.__v5Bridge=w=>({
+  post:s=>{const t=win(other(w));setTimeout(()=>{try{t&&t.__ntMsg&&t.__ntMsg(s);}catch(e){}},0);},
+  go:m=>{if(m==='split')set(mode==='L'?'L':mode,true);else if(m==='tutor'||m==='home')set('L',false);else if(m==='notes')set(nMode(),false);},
+  current:()=>nativeName(),
+  ready:k=>{ready[k==='tutor'?'T':'N']=true;if(ready.T&&ready.N||k==='tutor')reveal();},
+  hasTutor:()=>true,anim:()=>{},filesShown:()=>{},
+  theme:()=>{},themeNow:()=>'dark',hand:h=>{try{localStorage.setItem('v5_hand',h);}catch(e){}B.classList.toggle('left',h==='left');},handNow:hand,commAudio:()=>{}
+});
+const reveal=()=>{if(shown)return;shown=true;$('cover').classList.add('off');};
+setTimeout(reveal,6000);
+const nMode=()=>{try{const w=win('N');return w.__nqMode&&w.__nqMode()==='quiz'?'Q':'N';}catch(e){return 'N';}};
+const close=()=>$('menu').classList.remove('open');
+function set(m,sp){close();const prev=mode;mode=m;if(sp!==undefined)split=sp;
+  B.className=m+(split?' S':'')+(hand()==='left'?' left':'');
+  const i={L:0,N:1,Q:2}[m];$('segi').style.transform='translateX('+(i*62)+'px)';
+  document.querySelectorAll('#seg button').forEach((b,k)=>b.classList.toggle('on',k===i));
+  const w=win('N');
+  if((m==='N'||m==='Q')&&w){try{if(w.__ntFiles&&w.__ntFiles.hide)w.__ntFiles.hide();}catch(e){}
+    try{const cur=w.__nqMode&&w.__nqMode();const want=m==='Q'?'quiz':'note';if(cur!==want&&w.__nqSetMode)w.__nqSetMode(want);}catch(e){}}
+  $('bFolder').classList.remove('on');
+  try{localStorage.setItem('v5_mode',m);}catch(e){}
+  tell();try{F.T.contentWindow.dispatchEvent(new Event('resize'));F.N.contentWindow.dispatchEvent(new Event('resize'));}catch(e){}
+}
+document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>set(b.dataset.m));
+$('bFolder').onclick=()=>{close();const w=win('N');if(mode==='L')set(nMode(),false);
+  try{const f=w.__ntFiles;if(f){if(f.shown&&f.shown()){f.hide();$('bFolder').classList.remove('on');}else{f.show();$('bFolder').classList.add('on');}}}catch(e){}};
+$('bMore').onclick=e=>{e.stopPropagation();$('menu').classList.toggle('open');};
+addEventListener('click',close);$('menu').onclick=e=>e.stopPropagation();
+$('menu').querySelectorAll('button').forEach(b=>b.onclick=()=>{close();const a=b.dataset.a;
+  if(a==='split'){set('L',!split);return;}
+  try{win('T').__v5Act&&win('T').__v5Act(a);}catch(e){}});
+/* 頁面裡的點擊也要能關掉選單 */
+const hookClose=k=>{try{win(k).addEventListener('pointerdown',close,true);}catch(e){}};
+F.T.onload=()=>{hookClose('T');tell();};F.N.onload=()=>{hookClose('N');tell();};
+/* 筆記那邊自己切了模式（例如家教送題目過來、檔案頁開檔）就跟著更新左上角 */
+setInterval(()=>{const w=win('N');if(!w)return;try{const fs=!!(w.__ntFiles&&w.__ntFiles.shown&&w.__ntFiles.shown());$('bFolder').classList.toggle('on',fs&&mode!=='L');
+  if(mode!=='L'){const m=nMode();if(m!==mode)set(m);}}catch(e){}},600);
+let start='L';try{start=localStorage.getItem('v5_mode')||'L';}catch(e){}
+set(start==='Q'?'Q':start==='N'?'N':'L',false);
+F.T.src='v5-learn.html';F.N.src='v5-notes.html';
+}
+</script></body></html>

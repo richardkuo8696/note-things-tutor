@@ -1,0 +1,84 @@
+# v5 新版介面測試版：從主線產生 v5.html（外框）、v5-learn.html（學習）、v5-notes.html（筆記／出題）。
+# 用法：python3 v5/build.py   （在 repo 根目錄或任何地方執行都可以）
+# 不改 index.html、notes/、android/ 任何檔案；主線更新後重跑一次再 commit。
+# 筆記與學習的程式和 App 一樣來自 android/bundle.py（build_notes／build_tutor），再加上 v5/ 的外框樣式。
+import os, sys, re
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+rd = lambda p: open(os.path.join(HERE, p), encoding='utf-8').read()
+
+src = open(os.path.join(ROOT, 'android', 'bundle.py'), encoding='utf-8').read()
+if '\nmain()\n' not in src:
+    sys.exit('v5/build.py: android/bundle.py 結尾不是 main()，請更新 v5/build.py')
+g = {'__file__': os.path.join(ROOT, 'android', 'bundle.py'), '__name__': 'bundle'}
+exec(compile(src.replace('\nmain()\n', '\n'), 'android/bundle.py', 'exec'), g)
+
+ICON = {
+    'folder': '<path d="M3.5 7.5a2 2 0 012-2h4l2 2h7a2 2 0 012 2v8a2 2 0 01-2 2h-13a2 2 0 01-2-2z"/>',
+    'more': '<circle cx="5.5" cy="12" r=".9"/><circle cx="12" cy="12" r=".9"/><circle cx="18.5" cy="12" r=".9"/>',
+    'pen': '<path d="M4 20l3.6-.8L19 7.8a1.9 1.9 0 000-2.7l-.1-.1a1.9 1.9 0 00-2.7 0L4.8 16.4z"/>',
+    'list': '<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r=".9"/><circle cx="4.8" cy="12" r=".9"/><circle cx="4.8" cy="17.5" r=".9"/>',
+    'head': '<path d="M4.5 15v-3a7.5 7.5 0 0115 0v3"/><rect x="3.5" y="14" width="4" height="6" rx="1.5"/><rect x="16.5" y="14" width="4" height="6" rx="1.5"/>',
+    'chat': '<path d="M5 5.5h14a1.5 1.5 0 011.5 1.5v8a1.5 1.5 0 01-1.5 1.5H10l-4.5 3.5V16.5H5A1.5 1.5 0 013.5 15V7A1.5 1.5 0 015 5.5z"/>',
+    'split': '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M12 5v14"/>',
+    'gear': '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
+    'plus': '<path d="M12 5v14M5 12h14"/>',
+    'doc': '<path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M10 13h5M10 16.5h3.5"/>',
+    'img': '<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M4.5 17.5l4.5-4.5 3.5 3.5 2.5-2.5 4.5 4.5"/>',
+    'note': '<rect x="5.5" y="3.5" width="13" height="17" rx="2"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/>',
+    'box': '<path d="M4.5 8L12 4l7.5 4v8.5L12 20.5l-7.5-4z"/><path d="M4.5 8L12 12l7.5-4M12 12v8.5"/>',
+}
+
+
+def icons(s):
+    for k, v in ICON.items():
+        s = s.replace('@@' + k + '@@', '<svg viewBox="0 0 24 24" aria-hidden="true">' + v + '</svg>')
+    if '@@' in re.sub(r'@@ICON_[A-Z]+@@', '', s) and re.search(r'@@[a-z]+@@', s):
+        sys.exit('v5/build.py: 有圖示名稱沒有定義：' + ', '.join(sorted(set(re.findall(r'@@([a-z]+)@@', s)))))
+    return s
+
+
+FONT = '<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">'
+# 頁面一開始就接上外框（NativeMode），並標成 App 模式（不註冊 service worker、題目直接送進筆記）
+BRIDGE = '<script>window.__ntApk=1;try{if(parent!==window&&parent.__v5Bridge)window.NativeMode=parent.__v5Bridge(window);}catch(e){}</script>'
+
+
+def head_inject(s, extra, what):
+    i = s.find('<head>')
+    if i < 0:
+        sys.exit('v5/build.py: %s 找不到 <head>' % what)
+    i += len('<head>')
+    return s[:i] + BRIDGE + s[i:].replace('</head>', FONT + extra + '</head>', 1)
+
+
+def no_manifest(s):
+    return s.replace('<link rel="manifest" href="manifest.webmanifest">', '')
+
+
+def adopted(css, sid):
+    # 筆記程式會改寫 document.styleSheets 裡的規則，所以樣式放進 adoptedStyleSheets（見 android/bundle.py 的說明）
+    return ('<style id="%s">\n%s</style><script>(function(){var e=document.getElementById("%s");try{var s=new CSSStyleSheet();s.replaceSync(e.textContent);'
+            'document.adoptedStyleSheets=document.adoptedStyleSheets.concat([s]);e.remove();}catch(x){}})();</script>\n') % (sid, css, sid)
+
+
+def main():
+    n = g['build_notes']()
+    # 出題模式的橘色換成和外框一致的金色
+    n = g['rep'](n, 'quiz: ["#f2760c", "242,118,12", "#ffb347", "#a64b08", "#ffa65c"]', 'quiz: ["#c9a96a", "201,169,106", "#dcc08a", "#8a6a3a", "#e3cfa5"]', 'v5 notes quiz accent')
+    n = g['rep'](n, '"長按右下角的 AI 球"', '"長按下方的 AI 球"', 'v5 notes onboard text')
+    n = no_manifest(head_inject(n, '', 'notes'))
+    n = g['rep'](n, '</body>\n</html>', adopted(rd('notes.css'), 'v5Css') + '<script>\n' + icons(rd('notes.js')) + '\n</script>\n</body>\n</html>', 'v5 notes </body>')
+
+    t = g['build_tutor']()
+    t = no_manifest(head_inject(t, '<style id="v5Css">\n' + rd('learn.css') + '</style>', 'tutor'))
+    i = t.rfind('</body>')
+    t = t[:i] + '<script>\n' + rd('learn.js') + '\n</script>\n' + t[i:]
+
+    sh = icons(rd('shell.html'))
+    for name, s in (('v5.html', sh), ('v5-learn.html', t), ('v5-notes.html', n)):
+        open(os.path.join(ROOT, name), 'w', encoding='utf-8').write(s)
+    print('v5: shell %d, learn %d, notes %d chars' % (len(sh), len(t), len(n)))
+
+
+main()
