@@ -83,6 +83,11 @@ def main():
     agent_build = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(agent_build)
     s = agent_build.apply(s)
+    # 拍照解題模式（solve/）：題目照片 → 情境動畫、提示、等他回答、放慢一步一步解
+    spec = importlib.util.spec_from_file_location('solve_build', ROOT / 'solve' / 'build.py')
+    solve_build = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(solve_build)
+    s = solve_build.apply(s)
     # 12/15 01:58 Richard：「目前所有的改動都算是正式版本」→ 正式版也開測試版的功能（十輪實測修正、轉場、檢查）
     s = sub1(s, '<title>Note Things</title>', '<title>Note Things</title><script>window.__v15beta=1</script>', '正式版也開新功能')
     # 12/15 學科元件包：正式版與測試版都用 engine/dist/kinema.js（含 packs）
