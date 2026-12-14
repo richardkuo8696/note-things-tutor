@@ -5099,7 +5099,7 @@ const Board=(()=>{
           try{p0.seek(t);p0.play();}catch(e){}lastWait=Math.max(lastWait,(D1-t)*1000);window.__kedit=(window.__kedit||0)+1;
           return 'ok（已在原來那張動畫上直接修改，原本的內容都保留；新的部分約 '+(D1-t).toFixed(1)+' 秒演完）';}}
       KIN=KIN.filter(p=>{if(p.canvas&&p.canvas.isConnected)return true;try{p.destroy();}catch(e){}return false;});
-      const g=G();const w=Math.round(Math.min(W-40,900)),h=Math.round(Math.max(260,Math.min(H-24,w*0.56)));
+      const g=G();const is3=JSON.stringify((spec&&spec.actors)||[]).includes('"space3d"');const w=Math.round(is3?Math.max(320,W-40):Math.min(W-40,900)),h=Math.round(is3?Math.max(300,H-24):Math.max(260,Math.min(H-24,w*0.56)));
       const fo=el('foreignObject',{x:0,y:0,width:w,height:h},g);const d=document.createElement('div');d.style.cssText='width:'+w+'px;height:'+h+'px;cursor:pointer';d.title='點一下重播';fo.append(d);
       let p;try{p=Kinema.play(d,spec,{theme:'auto',width:w,height:h,autoplay:false,pauseOffscreen:false,print:false});}catch(e){g.remove();Q=null;return bad('場景播放失敗（'+e.message+'）');}
       KIN.push(p);g.__kin=p;try{window.__sync&&__sync.got(p);}catch(e){}g.__kspec=spec;g.__op=ops[ops.length-1];g.dataset.txt=String(spec.title||'');let dn=null;let mv=0;d.addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY];mv=0;},true);d.addEventListener('pointermove',e=>{if(dn)mv=Math.max(mv,Math.hypot(e.clientX-dn[0],e.clientY-dn[1]));},true);d.addEventListener('click',e=>{if(mv>6||(dn&&Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>6))return;try{p.replay();}catch(_){}});
@@ -6971,7 +6971,7 @@ const noSync=()=>{try{window.__sync=null;}catch(e){}};
 function sys15(){return `你是一對一家教，正在用語音教一位學生。一律用繁體中文、台灣用語，口語自然。
 1. 直接回答他最新這一句，不要複述問題。先講一句結論，再用兩三句講為什麼；他追問才展開。一次不要講超過半分鐘。
 2. 把他當初學者：先直覺、後公式，不跳步。不確定就說不確定。
-3. 只要「看得到會更懂」（幾乎每一題），一開始就呼叫 show，然後照常講解。show 在背景執行，動畫幾秒內會自己出現在他的畫面上：不要等它、不要說「畫好了」、不要描述你沒看到的畫面細節。一題只呼叫一次；閒聊、道謝、聽不清楚時不要呼叫。
+3. 每次回答都要有畫面：一開始就呼叫 show，然後照常講解（只有打招呼、道謝、聽不清楚時不用）。show 在背景執行，動畫幾秒內會自己出現在他的畫面上：不要等它、不要說「畫好了」、不要描述你沒看到的畫面細節。一題只呼叫一次。
 4. 他要在目前的動畫上加東西或修改（「再加…／把…改成…／讓它動」），呼叫 show 並把 edit 設成 true。
 5. 他講到一半停下來想，不要搶話；沒有新的東西要講就安靜等他。
 6. 同一句話只講一次。工具回傳之後從你停下的地方接著講，已經講過的不要再講一遍；沒有新的東西就安靜。`;}
@@ -7019,11 +7019,26 @@ const partial=t=>{try{return clean(Kinema.partialJSON(String(t||'')));}catch(e){
 const fullSpec=t=>{const s=partial(t);return s&&Array.isArray(s.actors)&&s.actors.length?s:null;};
 function check(spec){try{const v=Kinema.validate(JSON.parse(JSON.stringify(spec)));return v.ok?'':(v.errors||[]).slice(0,5).join('；')||'沒通過檢查';}catch(e){return '場景格式錯誤（'+e.message+'）';}}
 const lastKin=()=>[...document.querySelectorAll('#stage > .blk')].filter(x=>x.__kin&&!x.__gone&&x.isConnected).pop()||null;
+/* 3D 圖：右上角放大鈕 → 全螢幕檢視（可拖曳旋轉、滾輪或兩指放大）；Esc、返回鍵或關閉鈕回去 */
+const is3D=spec=>JSON.stringify((spec&&spec.actors)||[]).includes('"space3d"');
+const ICON_FS='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4"/></svg>';
+const ICON_X='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg>';
+(()=>{const st=document.createElement('style');st.textContent='.v15fs{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:12px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);background:color-mix(in srgb,var(--bg,#1e1e21) 78%,transparent);color:var(--ink,#e8e6e1);display:grid;place-items:center;cursor:pointer;opacity:.85;transition:opacity .2s,transform .2s;z-index:3}.v15fs:hover{opacity:1;transform:scale(1.06)}#v15ov{position:fixed;inset:0;z-index:2147483000;background:var(--bg,#1e1e21);color:var(--ink,#e8e6e1);opacity:0;transition:opacity .25s}#v15ov.on{opacity:1}#v15ov .v15fs{top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));width:48px;height:48px}#v15ov .cv{position:absolute;inset:0}';document.head.appendChild(st);})();
+let ov=null;
+function closeFs(){if(!ov)return false;const o=ov;ov=null;o.classList.remove('on');setTimeout(()=>{try{o.__p&&o.__p.destroy();}catch(e){}o.remove();},260);return true;}
+function openFs(spec){closeFs();const o=document.createElement('div');o.id='v15ov';const cv=document.createElement('div');cv.className='cv';o.append(cv);const b=document.createElement('button');b.type='button';b.className='v15fs';b.setAttribute('aria-label','關閉全螢幕');b.innerHTML=ICON_X;b.onclick=closeFs;o.append(b);document.body.append(o);ov=o;
+  try{const sp=JSON.parse(JSON.stringify(spec));(sp.actors||[]).forEach(a=>{if(a&&a.type==='space3d'){a.w=Math.round(innerWidth*0.92);a.ratio=+(Math.max(0.4,(innerHeight-110)/(innerWidth*0.92))).toFixed(3);}});const p=Kinema.play(cv,sp,{theme:'auto',width:innerWidth,height:innerHeight,autoplay:false,pauseOffscreen:false,print:false});p.seek(p.duration);o.__p=p;}catch(e){console.warn('[v15] fs',e);}
+  requestAnimationFrame(()=>o.classList.add('on'));}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&closeFs())e.preventDefault();});
+(()=>{const b0=window.__pkBack;window.__pkBack=()=>closeFs()||(b0?b0():false);})();
+function addFs(g){try{if(!g||!is3D(g.__kspec))return;const d=g.querySelector('foreignObject > div');if(!d||d.querySelector('.v15fs'))return;d.style.position='relative';const b=document.createElement('button');b.type='button';b.className='v15fs';b.setAttribute('aria-label','放大檢視');b.title='放大檢視';b.innerHTML=ICON_FS;
+  b.addEventListener('pointerdown',e=>e.stopPropagation(),true);b.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();openFs(g.__kspec);},true);d.append(b);}catch(e){console.warn('[v15] addFs',e);}}
+V15.openFs=openFs;V15.closeFs=closeFs;
 /* 把場景接到畫板上：第一次新開一塊（沿用電腦版畫板的 scene），之後在同一塊上換成更完整的場景、從目前的時間點接著演 */
-function mount(st,spec){const s=JSON.parse(JSON.stringify(spec));
-  if(!st.g){const r=String(Board.run('scene',{spec:s})||'');if(/^error/.test(r)){st.err=r;return false;}st.g=lastKin();if(st.g)st.p=st.g.__kin;return !!st.p;}
+function mount(st,spec){const s=JSON.parse(JSON.stringify(spec));(s.actors||[]).forEach(a=>{if(a&&a.type==='space3d'&&!a.w){a.w=Math.round(Math.max(320,innerWidth-200)*0.9);a.ratio=a.ratio||0.56;}});
+  if(!st.g){const r=String(Board.run('scene',{spec:s})||'');if(/^error/.test(r)){st.err=r;return false;}st.g=lastKin();if(st.g){st.p=st.g.__kin;addFs(st.g);}return !!st.p;}
   const p=st.p;if(!p)return false;try{const t=p.t,was=p.playing||p.wantPlay||p.t>=p.scene.duration-1e-3,rel=new Set(p.released||[]);p.load(s);p.released=rel;p.seek(t);if(was&&!p.playing)p.play();
-    st.g.__kspec=s;if(st.g.__op)st.g.__op[1]={spec:s};st.g.dataset.txt=String(s.title||'');return true;}catch(e){console.warn('[v15] load',e);return false;}}
+    st.g.__kspec=s;if(st.g.__op)st.g.__op[1]={spec:s};st.g.dataset.txt=String(s.title||'');addFs(st.g);return true;}catch(e){console.warn('[v15] load',e);return false;}}
 async function draw15(job){const id=++V15.n;noSync();V15.busy++;try{GT.status('畫圖中…');}catch(e){}const t0=Date.now();
   const base=job.edit?lastKin():null;
   const user=(base?'在現有的動畫上修改，不是畫新的。要求：'+job.req+'\n\n現有的場景（學生正在看）：\n'+JSON.stringify(base.__kspec||{})+'\n\n規則：原本的演員（id、類型、位置、屬性）與步驟全部照抄保留，只新增或修改要求裡說的那一件事；新的動作加在 steps 最後面。輸出完整的新場景。':'要講解的內容：'+job.req)
@@ -7045,7 +7060,9 @@ async function draw15(job){const id=++V15.n;noSync();V15.busy++;try{GT.status('�
 V15.draw=draw15;
 
 /* 4. 連線：取代電腦版的 connect（介面、麥克風、播放、插話都沿用電腦版） */
-let spoke=0;
+let spoke=0,turnShow=false,autoFired=false,lastU='';
+const AUTO_N=60;   /* 老師這一段講滿約 60 字（約三句）還沒叫畫圖 → 程式照他講的內容在背景補一張，不通知老師 */
+V15.autoN=AUTO_N;
 connect=function(){
   const key=store.get('key','');setupOK=false;noSync();
   ws=__evWS(new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(key)));
@@ -7064,7 +7081,7 @@ connect=function(){
         if(fc.name!=='show')return {id:fc.id,name:fc.name,response:{result:'error: 沒有這個工具'}};
         const req=conv(a.request).slice(0,400);if(!req)return {id:fc.id,name:fc.name,response:{result:'error: request 是空的'}};
         if(!ckey())return {id:fc.id,name:fc.name,response:{result:'這台裝置還沒設定動畫功能，這次沒有動畫。直接用說的講清楚，不要提到動畫。'}};
-        drewThisTurn=true;draw15({req,edit:a.edit===true||a.edit==='true'});
+        drewThisTurn=true;turnShow=true;draw15({req,edit:a.edit===true||a.edit==='true'});
         if(!LSG('v15_nb_off')){const n0=spoke;setTimeout(()=>{if(ws===my&&live&&spoke===n0&&!document.body.classList.contains('ai'))try{ws.send(JSON.stringify({realtimeInput:{text:'（系統：動畫已經在播放了。現在直接回答學生剛才的問題。）'}}));}catch(e){}},5000);
           return {id:fc.id,name:fc.name,response:{result:'ok',scheduling:'SILENT'}};}
         return {id:fc.id,name:fc.name,response:{result:'動畫製作中，幾秒後會自己出現。從你剛才停下的地方接著講，已經講過的話不要再講一遍，也不要說已經畫好。'}};});
@@ -7073,10 +7090,12 @@ connect=function(){
     if(sc.interrupted){try{Ev.add('打斷',String(capU||'').slice(-30));}catch(e){}stopPlay();}
     if(sc.modelTurn&&sc.modelTurn.parts)for(const p of sc.modelTurn.parts){if(p.inlineData&&p.inlineData.data){const r=+((p.inlineData.mimeType||'').match(/rate=(\d+)/)||[0,24000])[1];spoke++;play(p.inlineData.data,r);}}
     if(sc.generationComplete||sc.turnComplete)Player.end();
-    if(sc.inputTranscription&&sc.inputTranscription.text){capU+=sc.inputTranscription.text;$('cap').textContent='你：'+capU;}
-    if(sc.outputTranscription&&sc.outputTranscription.text){capMr+=sc.outputTranscription.text;capM=conv(capMr);$('cap').textContent='老師：'+Array.from(capM).slice(-80).join('');}
+    if(sc.inputTranscription&&sc.inputTranscription.text){capU+=sc.inputTranscription.text;lastU=conv(capU);$('cap').textContent='你：'+capU;}
+    if(sc.outputTranscription&&sc.outputTranscription.text){capMr+=sc.outputTranscription.text;capM=conv(capMr);$('cap').textContent='老師：'+Array.from(capM).slice(-80).join('');
+      if(!turnShow&&!autoFired&&V15.busy===0&&ckey()&&LSG('v15_auto')!=='0'&&Array.from(capM.replace(/\s/g,'')).length>=AUTO_N){autoFired=true;V15.autos=(V15.autos||0)+1;log('程式','老師講了一段沒畫圖→自動補一張');
+        draw15({req:(lastU?'學生剛才說：「'+lastU.slice(-80)+'」\n':'')+'老師正在講解：「'+capM.slice(-260)+'」\n畫一張配合這段講解、一眼看懂的圖或動畫（沿用畫面上已有的例子和名稱）。',edit:false,auto:1});}}
     if(sc.interrupted)drewThisTurn=false;
-    if(sc.turnComplete||sc.interrupted){try{Ev.turn(capU,capM,sc);}catch(e){}try{pushHist();}catch(e){}capU='';capM='';capMr='';}
+    if(sc.turnComplete||sc.interrupted){turnShow=false;autoFired=false;try{Ev.turn(capU,capM,sc);}catch(e){}try{pushHist();}catch(e){}capU='';capM='';capMr='';}
   };
   ws.onclose=ev=>{if(ws!==my)return;live=false;ws=null;const why=ev.reason||'',keyBad=/API key|key not valid|permission/i.test(why),quota=/quota|exhaust|rate/i.test(why);
     if(wantLive&&!setupOK&&ev.code!==1000&&!keyBad&&!quota){
