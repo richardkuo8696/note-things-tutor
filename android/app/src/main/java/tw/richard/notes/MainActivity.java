@@ -121,7 +121,8 @@ public class MainActivity extends Activity {
         createdNight = nightNow();
         applyNight();
         WebView.setWebContentsDebuggingEnabled(false);
-        loader = new WebViewAssetLoader.Builder().addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this)).build();
+        web = new WebUpdate(this); // 有下載好的新版網頁就用新版，沒有就用 APK 內建的
+        loader = new WebViewAssetLoader.Builder().addPathHandler("/assets/", web).build();
         int M = FrameLayout.LayoutParams.MATCH_PARENT;
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.parseColor(bgHex()));
@@ -158,6 +159,22 @@ public class MainActivity extends Activity {
         /* 換深淺色會重建畫面：原本在筆記就回到筆記（檔案頁），不要被丟回主畫面 */
         if ("notes".equals(prefs().getString("resume", ""))) show("notes");
         prefs().edit().remove("resume").apply();
+        updateWeb();
+    }
+
+    WebUpdate web;
+
+    /** 到 GitHub 看有沒有新版網頁。下載好時：還在主畫面就馬上換成新版；正在上課或寫筆記就不打擾，下次開 App 才換。 */
+    void updateWeb() {
+        if (web == null) return;
+        web.check((t, fresh) -> {
+            if (!"home".equals(mode)) { Toast.makeText(this, "新版已下載，下次開啟 App 就會換上", Toast.LENGTH_SHORT).show(); return; }
+            web.use(t);
+            for (WebView w : new WebView[]{home, notes, tutor}) if (w != null) w.reload();
+            if (tutor != null) tutorReady = false;
+            if (notes != null) { notesReady = false; filesUp = false; }
+            Toast.makeText(this, "已更新到最新版", Toast.LENGTH_SHORT).show();
+        });
     }
 
     /** 統一底色（暗房雙金屬）：深色 #1e1e21、淺色 #eeede9，學習與筆記同色。 */
@@ -645,6 +662,12 @@ public class MainActivity extends Activity {
             }
             commOn = on;
         } catch (Exception e) { /* 做不到就維持原狀 */ }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if ("home".equals(mode)) updateWeb(); // 每 10 分鐘最多檢查一次
     }
 
     @Override

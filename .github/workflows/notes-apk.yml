@@ -15,7 +15,22 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.10.2" }
       - name: Bundle web files
-        run: python3 android/bundle.py
+        run: |
+          python3 android/bundle.py
+          # 網頁版本＝這個 commit 的時間（秒）；App 用它判斷下載版是不是比內建的新
+          echo "{\"t\": $(git log -1 --format=%ct), \"v\": \"${{ github.sha }}\"}" > android/app/src/main/assets/webver.json
+          cat android/app/src/main/assets/webver.json
+      - name: Publish web update (main only)
+        if: github.ref == 'refs/heads/main'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          # App 開啟時會抓 Release「web-latest」的 web.json＋web.zip，重開 App 就是新版（不含金鑰、筆記 seed、音樂）
+          cd android/app/src/main/assets
+          zip -qr "$GITHUB_WORKSPACE/web.zip" . -x 'tutor/music/*' -x 'tutor/key.txt' -x 'notes/seed/*'
+          cp webver.json "$GITHUB_WORKSPACE/web.json"
+          cd "$GITHUB_WORKSPACE"
+          gh release view web-latest >/dev/null 2>&1 || gh release create web-latest --title "Note Things 網頁自動更新" --notes "App 開啟時自動下載，不用手動安裝。" --prerelease --target "${{ github.sha }}"
+          gh release upload web-latest web.zip web.json --clobber
       - name: Build (unsigned)
         env: { VERSION_CODE: "${{ github.run_number }}" }
         run: gradle -p android assembleRelease --no-daemon
