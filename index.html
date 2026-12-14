@@ -700,12 +700,19 @@ body[data-theme^=nt] .dots i{background:var(--mut)!important;opacity:.55}body[da
 body.quiet #qTog{color:var(--ink);border-color:var(--ink)}
 body.quiet #qTog .sw{background:var(--ink)}
 body.quiet #qTog .sw::after{translate:11px 0;background:var(--pane)}
-body.quiet #vbtn,body.quiet #hint,body.quiet #idle #chips{display:none!important}
+body.quiet #vbtn,body.quiet #hint{display:none!important}
+/* 標題下的建議按鈕：淡出但保留位置，「今天想搞懂什麼？」才不會瞬間跳到正中間 */
+#idle #chips{transition:opacity .3s ease,visibility 0s linear 0s}
+body.quiet #idle #chips{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s ease,visibility 0s linear .25s}
 /* 回答列：一行選項＋一行小字說明，比舊版矮一半以上，不擋畫板 */
 #qPanel{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:7;width:min(680px,calc(100vw - 24px));display:none;flex-direction:column;gap:6px;padding:7px 9px 9px;border-radius:16px;border:1px solid var(--line);background:var(--pane);box-shadow:0 10px 28px rgba(0,0,0,.18);contain:layout paint;font-family:'Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif;box-sizing:border-box}
 body.quiet #qPanel{display:flex}
 body.quiet.qmin #qPanel{display:none}
-#qHead{display:flex;align-items:center;gap:2px;height:24px;color:var(--mut);font-size:12.5px;letter-spacing:.03em;padding-left:4px}
+#qHead{display:flex;align-items:center;gap:2px;height:24px;color:var(--mut);font-size:12.5px;letter-spacing:.03em;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+#qHead #qGrip{width:24px;margin-left:-3px;cursor:grab;opacity:.75;touch-action:none}
+#qPanel.moved,#qMini.moved{transform:none;bottom:auto}
+#qPanel.dragging,#qMini.dragging{box-shadow:0 18px 44px rgba(0,0,0,.32);cursor:grabbing}
+#qPanel.dragging #qHead,#qPanel.dragging #qGrip{cursor:grabbing}
 #qT{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #qHead .sp{flex:1}
 #qHead button{flex:none;height:26px;padding:0 9px;border-radius:13px;border:0;background:transparent;color:var(--mut);font:500 12.5px 'Noto Sans TC','Microsoft JhengHei',sans-serif;display:flex;align-items:center;gap:4px;cursor:pointer;transition:color .15s,background .15s}
@@ -732,7 +739,7 @@ body.quiet.qmin #qPanel{display:none}
 #qIn:focus{border-color:var(--ink)}
 #qSend{flex:none;height:38px;padding:0 16px;border-radius:19px;border:0;background:var(--ink);color:var(--pane,#111);font:600 14.5px 'Noto Sans TC',sans-serif;cursor:pointer}
 /* 收起來時：底部一顆小膠囊，按了展開；有新選項會亮一個點 */
-#qMini{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:7;height:40px;padding:0 16px 0 13px;border-radius:20px;border:1px solid var(--line);background:var(--pane);color:var(--ink);font:500 13.5px 'Noto Sans TC','Microsoft JhengHei',sans-serif;letter-spacing:.04em;display:none;align-items:center;gap:8px;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.18)}
+#qMini{touch-action:none;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:7;height:40px;padding:0 16px 0 13px;border-radius:20px;border:1px solid var(--line);background:var(--pane);color:var(--ink);font:500 13.5px 'Noto Sans TC','Microsoft JhengHei',sans-serif;letter-spacing:.04em;display:none;align-items:center;gap:8px;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.18)}
 body.quiet.qmin #qMini{display:flex}
 #qMini i{display:none;width:7px;height:7px;border-radius:50%;background:var(--accent,var(--ink))}
 #qMini.new i{display:block;animation:qDot .9s ease-out 2}
@@ -784,7 +791,7 @@ body.lite #glow{animation:none!important}
 <div id="clov" class="pop" role="dialog" aria-label="Claude 整理"><header><b id="clovT"></b><small id="clovS"></small><button class="x" id="clovX" aria-label="關閉">×</button></header><div class="bd" id="clovB"></div><div class="ft" id="clovF"></div></div>
 <div id="themes" class="pop" role="menu" aria-label="主題"></div>
 <div id="settings" class="pop" role="dialog" aria-label="設定">
-  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">版本 12/14 17:21</small></h2>
+  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">版本 12/14 17:35</small></h2>
   <label for="key">Gemini API 金鑰</label><input id="key" type="password" autocomplete="off" placeholder="AIza…">
   <small>只存在這台電腦的瀏覽器，直接連 Google，不經過其他地方。</small>
   <label for="voice">老師的聲音</label><div style="display:flex;gap:8px"><select id="voice" style="flex:1"><option value="">預設</option><option value="Kore">Kore（女，沉穩）</option><option value="Aoede">Aoede（女，輕快）</option><option value="Leda">Leda（女，年輕）</option><option value="Zephyr">Zephyr（女，明亮）</option><option value="Puck">Puck（男，活潑）</option><option value="Charon">Charon（男，低沉）</option><option value="Fenrir">Fenrir（男，有精神）</option><option value="Orus">Orus（男，穩重）</option></select><button id="vtry" type="button" style="min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC',sans-serif;cursor:pointer;white-space:nowrap">試聽</button></div><small id="vmsg">選一個聲音按「試聽」，老師會用那個聲音說一句話（需要先填金鑰）。</small>
@@ -6852,6 +6859,9 @@ window.__qlive=function(){return {want:!!wantLive,live:!!(live&&ws&&ws.readyStat
 window.__qstop=function(){if(wantLive){stopAll();hint('按一下開始，問什麼都可以');}};
 window.__qmicOff=function(){try{stream&&stream.getTracks().forEach(t=>t.stop());}catch(e){}};
 window.__qcur=function(){return cur;};
+window.__qcats=function(){return cats;};
+window.__qrec=function(id){return rec(id);};
+window.__qpick=function(id){pickCat(id);};
 function GM(){if(!store.get('g4mig','')){store.set('g4mig','1');if(store.get('model','')==='gemini-3.8-live'||!store.get('model',''))store.set('model','gemini-4-live');}return store.get('gm_fb','')||store.get('model','gemini-4-live');}
 /* ---------- Gemini 工具呼叫保護＋等待監看（edit_snip）----------
    ・每個工具都有時限（畫板／計算 8 秒、Claude 45 秒、平板 15 秒）：逾時就回錯誤結果給 Gemini，它不會卡在那裡等
@@ -8120,7 +8130,8 @@ window.__board=Board;window.__tablet=Tablet;window.__up=Up;window.__mj=mjReady;w
     panel=document.createElement('div');panel.id='qPanel';panel.setAttribute('role','region');panel.setAttribute('aria-label','安靜模式：點選或打字回答');
     const I=(d,w)=>'<svg aria-hidden="true" width="'+(w||15)+'" height="'+(w||15)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
     const IK=I('<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8"/>'),IR=I('<path d="M20 11a8 8 0 0 0-14.6-4.5L3 9"/><path d="M3 4v5h5"/><path d="M4 13a8 8 0 0 0 14.6 4.5L21 15"/><path d="M21 20v-5h-5"/>'),ID=I('<path d="M6 9l6 6 6-6"/>',16),IX=I('<path d="M15 18l-6-6 6-6"/>',16);
-    panel.innerHTML='<div id="qHead"><span id="qT"></span><span class="sp"></span><button type="button" id="qKb" title="改用打字回答">'+IK+'打字</button><button type="button" id="qMore" title="換一批選項">'+IR+'換一批</button><button type="button" id="qEnd">結束上課</button><button type="button" id="qMin" class="ic" title="收起來，不擋畫面" aria-label="收起回答列">'+ID+'</button></div><div id="qOpts" role="list"></div><div id="qRow"><button type="button" id="qBack" class="ic" title="回到選項" aria-label="回到選項" style="flex:none;width:34px;height:38px;border:0;border-radius:19px;background:transparent;color:var(--mut);cursor:pointer;display:flex;align-items:center;justify-content:center">'+IX+'</button><input id="qIn" type="text" autocomplete="off" enterkeyhint="send" placeholder="打字回答老師，Enter 送出"><button type="button" id="qSend">送出</button></div>';
+    const IG='<svg aria-hidden="true" width="12" height="16" viewBox="0 0 12 16" fill="currentColor"><circle cx="3" cy="3" r="1.4"/><circle cx="9" cy="3" r="1.4"/><circle cx="3" cy="8" r="1.4"/><circle cx="9" cy="8" r="1.4"/><circle cx="3" cy="13" r="1.4"/><circle cx="9" cy="13" r="1.4"/></svg>';
+    panel.innerHTML='<div id="qHead"><button type="button" id="qGrip" class="ic" title="按住拖到別的位置；點兩下回到原位" aria-label="移動回答列">'+IG+'</button><span id="qT"></span><span class="sp"></span><button type="button" id="qKb" title="改用打字回答">'+IK+'打字</button><button type="button" id="qMore" title="換一批選項">'+IR+'換一批</button><button type="button" id="qEnd">結束上課</button><button type="button" id="qMin" class="ic" title="收起來，不擋畫面" aria-label="收起回答列">'+ID+'</button></div><div id="qOpts" role="list"></div><div id="qRow"><button type="button" id="qBack" class="ic" title="回到選項" aria-label="回到選項" style="flex:none;width:34px;height:38px;border:0;border-radius:19px;background:transparent;color:var(--mut);cursor:pointer;display:flex;align-items:center;justify-content:center">'+IX+'</button><input id="qIn" type="text" autocomplete="off" enterkeyhint="send" placeholder="打字回答老師，Enter 送出"><button type="button" id="qSend">送出</button></div>';
     mini=document.createElement('button');mini.id='qMini';mini.type='button';mini.setAttribute('aria-label','展開回答列');
     mini.innerHTML=I('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/>',16)+'<span>點這裡回答老師</span><i></i>';
     document.body.append(tog,panel,mini);
@@ -8128,15 +8139,28 @@ window.__board=Board;window.__tablet=Tablet;window.__up=Up;window.__mj=mjReady;w
     panel.addEventListener('pointerdown',e=>e.stopPropagation());panel.addEventListener('click',e=>e.stopPropagation());
     $('qSend').onclick=()=>typed();inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing){e.preventDefault();typed();}else if(e.key==='Escape')typing(false);});
     $('qKb').onclick=()=>typing(!panel.classList.contains('typing'));$('qBack').onclick=()=>typing(false);
-    $('qMin').onclick=()=>setMin(true);mini.onclick=e=>{e.stopPropagation();setMin(false);};mini.addEventListener('pointerdown',e=>e.stopPropagation());
-    moreB.onclick=()=>{if(stage==='live')make(true);else if(stage==='topic')topics(true);else draw();};
+    $('qMin').onclick=()=>setMin(true);mini.onclick=e=>{e.stopPropagation();if(mini.dataset.drag){delete mini.dataset.drag;return;}setMin(false);};
+    drag($('qHead'),panel);drag(mini,mini);addEventListener('resize',()=>place());mini.addEventListener('pointerdown',e=>e.stopPropagation());
+    moreB.onclick=()=>{if(stage==='live')make(true);else if(stage==='topic'&&subj)topics(true);else draw();};
     endB.onclick=()=>{try{window.__qstop&&__qstop();}catch(e){}stage='subj';subj=null;draw();};
-    let kn=0;setInterval(()=>{const L=window.__qlive?__qlive():{};endB.style.display=L.want?'':'none';if(stage==='subj'&&kb().length!==kn){kn=kb().length;draw();}},800);
-    if(Q.on)document.body.classList.add('quiet');if(localStorage.getItem(LM)==='1')document.body.classList.add('qmin');draw();}
+    let kn='';setInterval(()=>{const L=window.__qlive?__qlive():{};endB.style.display=L.want?'':'none';if(stage==='subj'){const k=kb().map(c=>c.id+c.name).join();if(k!==kn){kn=k;draw();}}},800);
+    if(Q.on)document.body.classList.add('quiet');if(localStorage.getItem(LM)==='1')document.body.classList.add('qmin');draw();place();}
+  /* ---------- 拖動：按住說明列（或收起來的小膠囊）拖到任何地方，記住位置；點兩下握把回到底部正中間 ---------- */
+  const LP='ntut_quiet_pos';
+  function pos(){try{const p=JSON.parse(localStorage.getItem(LP)||'null');return p&&isFinite(p.x)&&isFinite(p.y)?p:null;}catch(e){return null;}}
+  function put(el,cx,cy){const w=el.offsetWidth,h=el.offsetHeight,W=innerWidth,H=innerHeight;el.style.left=Math.round(Math.max(8,Math.min(W-w-8,cx-w/2)))+'px';el.style.top=Math.round(Math.max(8,Math.min(H-h-8,cy-h/2)))+'px';}
+  function place(){const p=pos();[panel,mini].forEach(el=>{if(!el)return;if(!p){el.classList.remove('moved');el.style.left=el.style.top='';return;}el.classList.add('moved');if(el.offsetWidth)put(el,p.x*innerWidth,p.y*innerHeight);});}
+  function drag(h,el){let d=null,lastUp=0;
+    h.addEventListener('pointerdown',e=>{if(e.button>0)return;const b=e.target.closest('button');if(b&&b!==h&&b.id!=='qGrip')return;const r=el.getBoundingClientRect();d={sx:e.clientX,sy:e.clientY,cx:r.left+r.width/2,cy:r.top+r.height/2,m:false,g:!!e.target.closest('#qGrip')};try{h.setPointerCapture(e.pointerId);}catch(_){}});
+    h.addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.sx,dy=e.clientY-d.sy;if(!d.m&&Math.hypot(dx,dy)<5)return;if(!d.m){d.m=true;el.classList.add('moved','dragging');}put(el,d.cx+dx,d.cy+dy);});
+    const end=e=>{if(!d)return;const m=d.m,g=d.g;d=null;el.classList.remove('dragging');if(m){const r=el.getBoundingClientRect();localStorage.setItem(LP,JSON.stringify({x:(r.left+r.width/2)/innerWidth,y:(r.top+r.height/2)/innerHeight}));if(el===mini)mini.dataset.drag='1';place();return;}
+      if(e.type==='pointerup'&&g){const t=performance.now();if(t-lastUp<380){localStorage.removeItem(LP);const a=[panel,mini].map(x=>{const r=x.getBoundingClientRect();return [x,r];});place();a.forEach(([x,r])=>{const n=x.getBoundingClientRect();if(r.width&&n.width)fx1(x,[{translate:(r.left-n.left)+'px '+(r.top-n.top)+'px',offset:0}],320);});}lastUp=t;}};
+    h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end);}
   /* ---------- 過渡動畫（只用 opacity／translate／scale，跑完就取消，不留常駐動畫） ---------- */
   const RM=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
   const EZ='cubic-bezier(.2,.8,.2,1)',SP='cubic-bezier(.2,.9,.3,1.12)';
   function fx(el,kf,ms,ez){if(!el||RM.matches||!el.animate||!el.getClientRects().length)return null;try{return el.animate(kf,{duration:ms,easing:ez||EZ,fill:'forwards'});}catch(e){return null;}}
+  function fx1(el,kf,ms){const a=fx(el,kf,ms);if(a)a.finished.then(()=>a.cancel(),()=>{});}
   const done=a=>a.filter(Boolean).map(x=>x.finished.catch(()=>{}));
   const OUT=[{opacity:0,translate:'0 14px',scale:.94,offset:1}],IN=[{opacity:0,translate:'0 18px',scale:.96,offset:0}],FO=[{opacity:0,offset:1}],FI=[{opacity:0,offset:0}];
   let tok=0;
@@ -8146,56 +8170,65 @@ window.__board=Board;window.__tablet=Tablet;window.__up=Up;window.__mj=mjReady;w
     const B=ins().map(e=>fx(e,IN,340,SP)),G=(fades||[]).map(e=>fx(e,FI,240));await Promise.all(done(B.concat(G)));B.concat(G).forEach(a=>a&&a.cancel());}
   const box=()=>document.body.classList.contains('qmin')?mini:panel;
   function setMin(m){if(!m)mini.querySelector('span').textContent='點這裡回答老師';localStorage.setItem(LM,m?'1':'0');if(!document.body.classList.contains('quiet')){document.body.classList.toggle('qmin',m);return;}
-    morph([box()],()=>{document.body.classList.toggle('qmin',m);if(!m){mini.classList.remove('new');}},()=>[box()]);}
-  function typing(on){panel.classList.toggle('typing',on);$('qKb').classList.toggle('on',on);if(on)setTimeout(()=>{try{inp.focus();}catch(e){}},30);}
+    morph([box()],()=>{document.body.classList.toggle('qmin',m);if(!m){mini.classList.remove('new');}place();},()=>[box()]);}
+  function typing(on){panel.classList.toggle('typing',on);place();$('qKb').classList.toggle('on',on);if(on)setTimeout(()=>{try{inp.focus();}catch(e){}},30);}
   function set(v){localStorage.setItem(LS,v?'1':'0');tog.setAttribute('aria-pressed',v?'true':'false');const vb=[$('vbtn'),$('hint')].filter(Boolean);
-    morph(v?vb:[box()],()=>document.body.classList.toggle('quiet',v),()=>v?[box()]:vb,[$('cvBar')]);const L=window.__qlive?__qlive():{};
+    morph(v?vb:[box()],()=>{document.body.classList.toggle('quiet',v);place();},()=>v?[box()]:vb,[$('cvBar')]);const L=window.__qlive?__qlive():{};
     if(v){if(L.want){try{__qmicOff();}catch(e){}try{__qtell('（系統：學生剛切到安靜模式，麥克風關了。'+Q.sys().replace(/^\s+/,'')+'）');}catch(e){}stage=lastM?'live':'subj';}draw();if(stage==='live'&&lastM)make(false);}
     else if(L.want){try{__qstop();}catch(e){}}}
   function fresh(){panel.dataset.st=stage;opts.classList.remove('fresh');void opts.offsetWidth;opts.classList.add('fresh');opts.scrollLeft=0;}
+  function head(t){if(headT.textContent===t)return;headT.textContent=t;fx1(headT,[{opacity:0,translate:'0 4px',offset:0}],220);}
   function msg(t){panel.dataset.st=stage;opts.classList.remove('fresh');opts.innerHTML='';const d=document.createElement('div');d.className='msg';d.textContent=t;opts.append(d);}
   function ph(n){panel.dataset.st=stage;opts.classList.remove('fresh');opts.innerHTML='';for(let i=0;i<n;i++){const d=document.createElement('div');d.className='ph';opts.append(d);}}
   function chips(list,back){opts.innerHTML='';list.forEach(([l,t,fn])=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','listitem');b.textContent=l;if(t&&t!==l)b.title=t;b.onclick=()=>fn?fn():send(t||l);opts.append(b);});
     if(back){const b=document.createElement('button');b.type='button';b.className='back';b.textContent='返回';b.onclick=back;opts.append(b);}fresh();}
-  function send(t){t=String(t||'').trim();if(!t)return;gen++;stage='live';shown=[];headT.textContent='已送出';msg('老師講完會出現新的選項，也可以直接打字。');
+  function send(t){t=String(t||'').trim();if(!t)return;gen++;stage='live';shown=[];head('已送出');msg('老師講完會出現新的選項，也可以直接打字。');
     try{window.__qsend(t);}catch(e){console.warn('[quiet] send',e);}}
-  function typed(){const t=inp.value.trim();if(!t)return;inp.value='';typing(false);if(stage==='subj'||stage==='topic'||stage==='method'){if(stage==='method'&&subj)return send(subj.name+'「'+topic+'」：'+t);if(stage==='topic'&&subj)return send(subj.name+'：'+t);}send(t);}
+  function typed(){const t=inp.value.trim();if(!t)return;inp.value='';typing(false);if(stage==='subj'||stage==='topic'||stage==='method'||stage==='cat'){if(stage==='cat'&&subj)return send(subj.name+'：'+t);if(stage==='method'&&subj)return send(subj.name+'「'+topic+'」：'+t);if(stage==='topic'&&subj)return send(subj.name+'：'+t);}send(t);}
 
-  /* ---------- 開始上課前：科目 → 主題 → 學法，全部可以點 ---------- */
-  function kb(){return Array.isArray(window.__qkb)?__qkb:[];}
+  /* ---------- 開始上課前：左側書籤（科目）→ 接著之前／學新的主題 → 學法，全部可以點 ---------- */
+  function kb(){const C=window.__qcats?__qcats():[];return Array.isArray(C)?C:[];}
+  function road(c){try{const r=window.__qrec?__qrec(c.id):null;return r&&r.road&&Array.isArray(r.road.items)?r.road:null;}catch(e){return null;}}
+  function hasPast(c){try{const r=window.__qrec?__qrec(c.id):null;return !!(r&&((r.hist&&r.hist.length)||(r.ops&&r.ops.length)||road(c)));}catch(e){return false;}}
+  function pickSubj(c){subj=c;tcache=null;tseen=[];try{window.__qpick&&__qpick(c.id);}catch(e){}if(hasPast(c)){stage='cat';draw();}else{stage='topic';topics(false);}}
   function draw(){if(!panel)return;moreB.style.display='none';
-    if(stage==='live'){if(shown.length)chips(shown.map(o=>[o.l,o.t]));else{headT.textContent='老師講完這一段會出現可以點的回應';msg('也可以直接在下面打字。');}moreB.style.display='';return;}
-    if(stage==='method'){headT.textContent='「'+topic+'」想怎麼學？';chips(METHODS.map(([l,t])=>[l,mtext(topic,t),()=>send(mtext(topic,t))]),()=>{stage='topic';topics(false);});return;}
+    if(stage==='live'){if(shown.length)chips(shown.map(o=>[o.l,o.t]));else{head('老師講完這一段會出現可以點的回應');msg('也可以直接按「打字」回答。');}moreB.style.display='';return;}
+    if(stage==='method'){head('「'+topic+'」想怎麼學？');chips(METHODS.map(([l,t])=>[l,mtext(topic,t),()=>send(mtext(topic,t))]),()=>{stage='topic';topics(false);});return;}
     if(stage==='topic'){topics(false);return;}
-    headT.textContent='今天想學哪一科？點一下，或直接打字';const c=window.__qcur&&__qcur();
-    const L=kb().map(k=>[k.name,'',()=>{subj=k;stage='topic';tcache=null;topics(false);}]);
-    if(c&&c.name)L.unshift(['接著上次：'+c.name,'',()=>send('我們接著上次「'+c.name+'」的進度繼續上課。')]);
-    L.push(['不知道從哪開始','',()=>send('我不知道今天要上哪個主題，請問我一個問題幫我決定。')]);chips(L);}
+    if(stage==='cat'){const R=road(subj),left=R?R.items.filter((x,i)=>!(R.done||[]).includes(i)):[];head(subj.name+'：要接著之前的內容，還是學新的？');
+      const L=[['接著之前的內容','',()=>send('我們接著上次「'+subj.name+'」的進度繼續上課。'+(left.length?'下一個還沒學的重點是「'+left[0]+'」。':''))]];
+      L.push(['學新的主題','',()=>{stage='topic';topics(false);}]);L.push(['複習之前學過的','',()=>send('幫我把「'+subj.name+'」之前學過的內容快速複習一遍，重點出一題考我。')]);
+      chips(L,()=>{stage='subj';subj=null;draw();});return;}
+    const C=kb(),c=window.__qcur&&__qcur();head(C.length?'今天想學哪一科？點左側同樣的書籤，或打字':'今天想學什麼？按「打字」告訴老師，或點下面');
+    const L=C.map(k=>{const R=road(k),n=R?' '+(R.done||[]).length+'/'+R.items.length:'';return [k.name+n,'',()=>pickSubj(k)];});
+    if(c&&c.name){const i=C.findIndex(k=>k.id===c.id);if(i>0)L.unshift(L.splice(i,1)[0]);}
+    L.push(['不知道從哪開始','',()=>send('我不知道今天要學什麼，請問我一個問題幫我決定。')]);chips(L);}
   let tcache=null,tseen=[];
-  async function topics(more){headT.textContent=subj.name+'：想學哪個主題？';moreB.style.display='';const my=++gen;
-    if(tcache&&!more){chips(tcache.map(t=>[t,'',()=>pickTopic(t)]),()=>{stage='subj';draw();});return;}
-    const heads=(subj.lessons||[]).map(l=>l.id+' '+l.h).join('\n').slice(0,2500),exam=String(subj.exam||'').slice(0,1500);
-    let list=[];
-    if(ckey()){ph(6);try{const r=await window.__claude.call({system:'你幫一位大學生從他這學期某一科的上課記錄目錄和期末考範圍，挑出他可以點選學習的主題。只輸出 JSON：{"t":["主題",...]}，6 個，每個 4～14 字，具體（例如「連鎖律 Chain Rule」而不是「微分」），優先挑期末考範圍內的。繁體中文（台灣用語），國文不用英文。不要和「已經列過的」重複。',
-        messages:[{role:'user',content:'科目：'+subj.name+'\n期末考範圍：\n'+exam+'\n上課記錄目錄：\n'+heads+(tseen.length?'\n已經列過的：'+tseen.join('、'):'')}],max_tokens:400,m:HK,effort:'low',task:'quiet',tag:'安靜模式主題',timeout:12000});
+  async function topics(more){head(subj.name+'：想學哪個主題？');moreB.style.display='';const my=++gen;const back=()=>{stage=hasPast(subj)?'cat':'subj';if(stage==='subj')subj=null;draw();};
+    if(tcache&&!more){chips(tcache.map(t=>[t,'',()=>pickTopic(t)]),back);return;}
+    const R=road(subj),left=R?R.items.filter((x,i)=>!(R.done||[]).includes(i)).map(x=>String(x).slice(0,16)):[];
+    let list=[];if(!more&&left.length>=3)list=left.slice(0,6);
+    if(!list.length&&ckey()){ph(6);try{const r=await window.__claude.call({system:'你幫一位學生為他想學的科目挑出可以點選學習的主題。只輸出 JSON：{"t":["主題",...]}，6 個，每個 4～14 字，具體（例如「連鎖律 Chain Rule」而不是「微分」），由淺到深、適合一步一步學。用學生科目名稱的語言（中文用繁體、台灣用語），專有名詞可中英並列。不要和「已經列過的」「已經學過的」重複。',
+        messages:[{role:'user',content:'科目：'+subj.name+(R&&R.items.length?'\n這科的章節地圖：'+R.items.join('、'):'')+(tseen.length?'\n已經列過的：'+tseen.join('、'):'')}],max_tokens:400,m:HK,effort:'low',task:'quiet',tag:'安靜模式主題',timeout:12000});
         const j=pj(r.text);if(j&&Array.isArray(j.t))list=j.t.map(x=>String(x).trim()).filter(Boolean).slice(0,6);}catch(e){console.warn('[quiet] topics',e);}}
     if(my!==gen)return;
-    if(!list.length){const hs=(subj.lessons||[]).map(l=>String(l.h||'').replace(/^[\s\d.、:：L]+/,'').slice(0,16)).filter(Boolean);const k=more?tseen.length:0;list=hs.slice(k,k+6);if(!list.length)list=hs.slice(0,6);}
-    tseen=tseen.concat(list).slice(-30);tcache=list;chips(list.map(t=>[t,'',()=>pickTopic(t)]),()=>{stage='subj';draw();});}
+    if(!list.length)list=left.length?left.slice(0,6):[];
+    if(!list.length){head(subj.name+'：想學什麼？按「打字」告訴老師');chips([['請老師幫我挑主題','',()=>send(subj.name+'：我不確定要學哪個主題，請給我幾個建議讓我選。')]],back);return;}
+    tseen=tseen.concat(list).slice(-30);tcache=list;chips(list.map(t=>[t,'',()=>pickTopic(t)]),back);}
   function pickTopic(t){topic=t;stage='method';draw();}
 
   /* ---------- 上課中：老師每講完一段，Haiku 預先寫 4 個學生可能的回應 ---------- */
   const SYS='你替一位在圖書館上課、不能開口的大學生，預先寫好他可能想回老師的話，讓他用點的。只輸出 JSON：{"o":[{"l":"按鈕上的短字（最多 14 字）","t":"送給老師的完整一句話（學生口吻，最多 45 字）"}]}，剛好 4 個，彼此不同。\n規則：\n1. 老師最後問了問題（要他回答、選擇或計算）：其中一個是正確或最合理的回答（要真的寫出答案，不是「我知道」），一個是常見的錯誤或只對一半的回答（看起來要像真的，不要標示對錯），一個是「我不確定，給我一點提示」這類，一個是追問或請老師換個方式。四個的順序要打亂。\n2. 老師在問要不要照大綱／可不可以／要從哪裡開始：給「好，就照這樣開始」、「從第 N 個開始」、「我想改成……（具體）」、「先講考試會考的重點」這類。\n3. 老師沒問問題：給和剛剛內容直接相關、具體的選擇，例如：繼續下一個重點、針對某個具體名詞說「X 是什麼意思？」、請他舉例或畫圖、出一題考我、換更簡單的講法。不要空泛。\n4. 不要和「已經給過的選項」重複。繁體中文（台灣用語），專有名詞可中英並列（國文不用英文）。';
   function pj(t){t=String(t||'');const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)return null;try{return JSON.parse(t.slice(a,b+1));}catch(e){return null;}}
   async function make(more){if(!Q.on)return;const my=++gen;stage='live';moreB.style.display='';
-    headT.textContent=more?'換一批…':'想怎麼回老師？點一下，或打字';
+    head(more?'換一批…':'想怎麼回老師？點一下，或按「打字」');
     if(!ckey()){const pool=GENERIC.slice();if(more)pool.push(pool.shift(),pool.shift());shown=pool.slice(0,4).map(([l,t])=>({l,t}));chips(shown.map(o=>[o.l,o.t]));return;}
     if(shown.length)opts.classList.add('old');else msg('正在想你可能的回應…');let hist='';try{hist=(window.__log?__log.since(Date.now()-20*60000):[]).slice(-6).map(e=>(e.u?'學生：'+e.u.slice(0,120)+'\n':'')+(e.m?'老師：'+e.m.slice(-300):'')).join('\n');}catch(e){}
     const prev=more?shown.map(o=>o.l):[];let out=[];
     try{const r=await window.__claude.call({system:SYS,messages:[{role:'user',content:(hist?'最近的對話：\n'+hist+'\n\n':'')+'老師最後講的這一段：\n'+lastM.slice(-700)+(prev.length?'\n\n已經給過的選項：'+prev.join('、'):'')}],max_tokens:600,m:HK,effort:'low',task:'quiet',tag:'安靜模式選項',timeout:12000});
       const j=pj(r.text);if(j&&Array.isArray(j.o))out=j.o.filter(o=>o&&o.l).map(o=>({l:String(o.l).slice(0,24),t:String(o.t||o.l).slice(0,120)})).slice(0,4);}catch(e){console.warn('[quiet] options',e);}
     if(my!==gen)return;opts.classList.remove('old');
-    if(!out.length){out=GENERIC.slice(0,4).map(([l,t])=>({l,t}));headT.textContent='（選項產生失敗，先用通用的）';}
+    if(!out.length){out=GENERIC.slice(0,4).map(([l,t])=>({l,t}));head('（選項產生失敗，先用通用的）');}
     shown=out;chips(shown.map(o=>[o.l,o.t]));if(document.body.classList.contains('qmin')){mini.classList.remove('new');void mini.offsetWidth;mini.classList.add('new');mini.querySelector('span').textContent='有新的回答選項';}}
 
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
