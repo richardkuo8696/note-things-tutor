@@ -100,7 +100,7 @@ public class MainActivity extends Activity {
     /** 外殼邊緣（狀態列、導覽列底下）的底色與圖示深淺，跟著目前畫面。 */
     void edges() {
         String edge = bgHex();
-        boolean lightBg = !dark();
+        boolean lightBg = !edgeDark();
         root.setBackgroundColor(Color.parseColor(edge));
         getWindow().setStatusBarColor(Color.parseColor(edge));
         getWindow().setNavigationBarColor(Color.parseColor(edge));
@@ -178,7 +178,25 @@ public class MainActivity extends Activity {
     }
 
     /** 統一底色（暗房雙金屬）：深色 #1e1e21、淺色 #eeede9，學習與筆記同色。 */
-    String bgHex() { return dark() ? "#1E1E21" : "#EEEDE9"; }
+    /* 新版介面（v5.html）會用 NativeEdge.color(底色, 深色) 告訴外殼目前風格的底色：狀態列、導覽列與外圍跟著換，存起來下次開 App 第一格就對。 */
+    String edgeHex() { return prefs().getString("edgeHex", ""); }
+
+    String bgHex() { String e = edgeHex(); if (e.matches("#[0-9A-Fa-f]{6}")) return e; return dark() ? "#1E1E21" : "#EEEDE9"; }
+
+    boolean edgeDark() { String e = edgeHex(); if (!e.matches("#[0-9A-Fa-f]{6}")) return dark(); int c = Color.parseColor(e); return (0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c)) < 140; }
+
+    class Edge {
+        @JavascriptInterface
+        public void color(String hex) {
+            if (hex == null || !hex.matches("#[0-9A-Fa-f]{6}")) return;
+            runOnUiThread(() -> {
+                if (hex.equalsIgnoreCase(edgeHex())) return;
+                prefs().edit().putString("edgeHex", hex).apply();
+                edges();
+                try { for (WebView w : new WebView[]{home, notes, tutor}) if (w != null) w.setBackgroundColor(Color.parseColor(hex)); } catch (Exception e) { }
+            });
+        }
+    }
 
     /** 慣用手：右撇子（預設）並排＝左學習右筆記；左撇子＝左筆記右學習。直向一律上學習下筆記。 */
     boolean lefty() { return "left".equals(prefs().getString("hand", "right")); }
@@ -464,6 +482,7 @@ public class MainActivity extends Activity {
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setBackgroundColor(Color.parseColor(bgHex())); // 還沒畫好之前的底色，切換時不會閃白
         web.addJavascriptInterface(new Bridge(), "NativeDL");
+        web.addJavascriptInterface(new Edge(), "NativeEdge");
         web.addJavascriptInterface(new Mode(who), "NativeMode");
         web.setWebViewClient(new WebViewClient() {
             @Override

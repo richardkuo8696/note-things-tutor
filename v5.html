@@ -7,7 +7,7 @@
 <style>
 :root{--bg:#161618;--s1:#202023;--s2:#2a2a2e;--hair:rgba(255,255,255,.07);--hi:rgba(255,255,255,.05);--ink:#efede8;--mut:#8e8c87;--dim:#5d5c59;--g1:#dcc08a;--g2:#b48f55;
 --ez:cubic-bezier(.2,.8,.2,1);--T:.45s;--sh:0 1px 0 var(--hi) inset,0 10px 30px rgba(0,0,0,.38),0 2px 6px rgba(0,0,0,.25);
---top:calc(env(safe-area-inset-top,0px) + 24px)}
+--top:calc(env(safe-area-inset-top,0px) + clamp(8px,1.6vmin,18px));--side:clamp(10px,1.8vmin,24px)}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:var(--bg);overflow:hidden;font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
@@ -18,7 +18,7 @@ body.S #fT,body.S #fN{opacity:1;transform:none;pointer-events:auto}
 body.S #fT{width:50%}body.S #fN{left:50%;width:50%;border-left:1px solid var(--hair)}
 body.S.left #fN{left:0}body.S.left #fT{left:50%}
 .cap{position:fixed;display:flex;align-items:center;gap:2px;background:var(--s1);border:1px solid var(--hair);border-radius:16px;padding:4px;box-shadow:var(--sh);z-index:50}
-#nav{top:var(--top);left:24px}
+#nav{top:var(--top);left:var(--side)}
 .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:var(--mut);transition:background .2s,color .2s}
 .ic:hover,.ic.on{color:var(--ink)}.ic.on{background:var(--s2);box-shadow:0 1px 0 rgba(255,255,255,.06) inset}
 .ic svg,#menu svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -27,10 +27,10 @@ body.S.left #fN{left:0}body.S.left #fT{left:50%}
 #seg button{position:relative;z-index:1;font-weight:500;font-size:14px;letter-spacing:.08em;width:62px;line-height:38px;color:var(--mut);transition:color var(--T) var(--ez)}
 #seg button.on{color:var(--ink)}
 #seg i{position:absolute;top:0;left:0;height:38px;width:62px;border-radius:12px;background:var(--s2);box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 1px 3px rgba(0,0,0,.3);transition:transform var(--T) var(--ez)}
-#more{top:var(--top);right:24px;transition:opacity var(--T) var(--ez),transform var(--T) var(--ez)}
+#more{top:var(--top);right:var(--side);transition:opacity var(--T) var(--ez),transform var(--T) var(--ez)}
 body:not(.L) #more{opacity:0;transform:scale(.8);pointer-events:none}
-body.S #more{right:calc(50% + 24px)}body.S.left #more{right:24px}
-#menu{position:fixed;top:calc(var(--top) + 56px);right:24px;min-width:210px;background:var(--s1);border:1px solid var(--hair);border-radius:16px;padding:6px;
+body.S #more{right:calc(50% + var(--side))}body.S.left #more{right:var(--side)}
+#menu{position:fixed;top:calc(var(--top) + 56px);right:var(--side);min-width:210px;background:var(--s1);border:1px solid var(--hair);border-radius:16px;padding:6px;
   box-shadow:0 1px 0 var(--hi) inset,0 20px 50px rgba(0,0,0,.5);z-index:60;opacity:0;transform:translateY(-6px) scale(.97);transform-origin:top right;pointer-events:none;transition:opacity .22s var(--ez),transform .22s var(--ez)}
 #menu.open{opacity:1;transform:none;pointer-events:auto}
 body.S #menu{right:calc(50% + 24px)}body.S.left #menu{right:24px}
@@ -164,6 +164,8 @@ function applyLook(){const L=look();P=palOf(L);const r=document.documentElement.
   [['bg','bg'],['s1','s1'],['s2','s2'],['ink','ink'],['mut','mut'],['dim','dim'],['hair','hair'],['hi','hi'],['g1','g1'],['g2','g2'],['sh','sh']].forEach(([k,v])=>r.setProperty('--'+k,P[v]));
   document.querySelectorAll('.fr').forEach(f=>f.style.colorScheme=P.dark?'dark':'light');
   try{document.querySelector('meta[name=theme-color]').content=P.bg;}catch(e){}
+  /* App 外殼：狀態列、導覽列、螢幕最外圈跟著目前風格的底色 */
+  try{const h=/^#[0-9a-f]{6}$/i.test(P.bg)?P.bg:null;if(h&&window.NativeEdge)NativeEdge.color(h);}catch(e){}
   ['T','N'].forEach(k=>{try{const w=win(k);w&&w.__v5Pal&&w.__v5Pal(P);}catch(e){}});
   drawSet();}
 window.__v5Look=applyLook;window.__v5PalNow=()=>P;
