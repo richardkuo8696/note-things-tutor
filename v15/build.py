@@ -34,7 +34,10 @@ def main():
     s = sub1(s, 'function reconnect(){if(!ws)return;', js + '\nfunction reconnect(){if(!ws)return;', '換引擎的位置')
     # 動畫一律佔滿整個畫板（原本最寬 900、高寬比 0.56，東西擠在一起容易重疊；3D 拖曳縮放也很擠）
     s = sub1(s, "const g=G();const w=Math.round(Math.min(W-40,900)),h=Math.round(Math.max(260,Math.min(H-24,w*0.56)));",
-             "const g=G();const is3=JSON.stringify((spec&&spec.actors)||[]).includes('\"space3d\"');const w=Math.round(Math.max(320,W-40)),h=Math.round(Math.max(300,H-24));void is3;", '3D 圖尺寸')
+             "const g=G();const is3=JSON.stringify((spec&&spec.actors)||[]).includes('\"space3d\"');const __vb=window.__v15box&&window.__v15box(W,H);const w=__vb?__vb.w:Math.round(Math.max(320,W-40)),h=__vb?__vb.h:Math.round(Math.max(300,H-24));void is3;", '3D 圖尺寸')
+    # 手機版面：畫板鋪滿整個螢幕（扣掉系統列與底部按鈕列），由 engine.js 的 __v15bs 決定；電腦照舊
+    s = sub1(s, "function size(){W=Math.max(320,innerWidth-110-60);H=Math.max(240,innerHeight-64-170);",
+             "function size(){const __s=window.__v15bs&&window.__v15bs();if(__s){W=__s.W;H=__s.H;}else{W=Math.max(320,innerWidth-110-60);H=Math.max(240,innerHeight-64-170);}", '畫板尺寸')
     s = sub1(s, '<title>Note Things</title>', '<title>Note Things・測試版 1.5</title>', 'title')
     s, n = re.subn(r'(<small id="buildV"[^>]*>)版本 ', r'\1測試版・1.5 引擎・版本 ', s, count=1)
     if n != 1:
