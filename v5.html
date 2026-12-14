@@ -7,7 +7,7 @@
 <style>
 :root{--bg:#161618;--s1:#202023;--s2:#2a2a2e;--hair:rgba(255,255,255,.07);--hi:rgba(255,255,255,.05);--ink:#efede8;--mut:#8e8c87;--dim:#5d5c59;--g1:#dcc08a;--g2:#b48f55;
 --ez:cubic-bezier(.2,.8,.2,1);--T:.45s;--sh:0 1px 0 var(--hi) inset,0 10px 30px rgba(0,0,0,.38),0 2px 6px rgba(0,0,0,.25);
---top:calc(env(safe-area-inset-top,0px) + 24px)}
+--top:calc(env(safe-area-inset-top,0px) + clamp(8px,1.6vmin,18px));--side:clamp(10px,1.8vmin,24px)}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:var(--bg);overflow:hidden;font-family:"Noto Sans TC",system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
@@ -15,10 +15,19 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
   transition:opacity var(--T) var(--ez),transform var(--T) var(--ez),left var(--T) var(--ez),width var(--T) var(--ez)}
 body.L #fT,body.N #fN,body.Q #fN{opacity:1;transform:none;pointer-events:auto}
 body.S #fT,body.S #fN{opacity:1;transform:none;pointer-events:auto}
-body.S #fT{width:50%}body.S #fN{left:50%;width:50%;border-left:1px solid var(--hair)}
-body.S.left #fN{left:0}body.S.left #fT{left:50%}
+/* 並排：中間線可以拖（--a＝學習那半邊佔的比例，記在 v5_split） */
+body{--a:50%;--b:50%}
+body.S #fT{width:var(--a)}body.S #fN{left:var(--a);width:var(--b)}
+body.S.left #fN{left:0}body.S.left #fT{left:var(--b)}
+body.drag .fr{transition:none!important;pointer-events:none!important}body.drag,body.drag *{cursor:col-resize!important}
+#sdiv{position:fixed;top:0;bottom:0;left:var(--a);width:28px;margin-left:-14px;z-index:55;display:none;place-items:center;cursor:col-resize;touch-action:none}
+body.S.left #sdiv{left:var(--b)}
+body.S #sdiv{display:grid}
+#sdiv::before{content:"";position:absolute;top:0;bottom:0;left:13.5px;width:1px;background:var(--hair)}
+#sdiv i{position:relative;width:6px;height:56px;border-radius:3px;background:var(--s1);border:1px solid var(--hair);box-shadow:var(--sh);transition:height .2s var(--ez),background .2s}
+#sdiv:hover i,body.drag #sdiv i{height:80px;background:var(--g2)}
 .cap{position:fixed;display:flex;align-items:center;gap:2px;background:var(--s1);border:1px solid var(--hair);border-radius:16px;padding:4px;box-shadow:var(--sh);z-index:50}
-#nav{top:var(--top);left:24px}
+#nav{top:var(--top);left:var(--side)}
 .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:var(--mut);transition:background .2s,color .2s}
 .ic:hover,.ic.on{color:var(--ink)}.ic.on{background:var(--s2);box-shadow:0 1px 0 rgba(255,255,255,.06) inset}
 .ic svg,#menu svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -27,13 +36,22 @@ body.S.left #fN{left:0}body.S.left #fT{left:50%}
 #seg button{position:relative;z-index:1;font-weight:500;font-size:14px;letter-spacing:.08em;width:62px;line-height:38px;color:var(--mut);transition:color var(--T) var(--ez)}
 #seg button.on{color:var(--ink)}
 #seg i{position:absolute;top:0;left:0;height:38px;width:62px;border-radius:12px;background:var(--s2);box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 1px 3px rgba(0,0,0,.3);transition:transform var(--T) var(--ez)}
-#more{top:var(--top);right:24px;transition:opacity var(--T) var(--ez),transform var(--T) var(--ez)}
+#more{top:var(--top);right:var(--side);transition:opacity var(--T) var(--ez),transform var(--T) var(--ez)}
 body:not(.L) #more{opacity:0;transform:scale(.8);pointer-events:none}
-body.S #more{right:calc(50% + 24px)}body.S.left #more{right:24px}
-#menu{position:fixed;top:calc(var(--top) + 56px);right:24px;min-width:210px;background:var(--s1);border:1px solid var(--hair);border-radius:16px;padding:6px;
+body.S #more{right:calc(var(--b) + var(--side))}body.S.left #more{right:var(--side)}
+/* 右上工具列：常用的直接顯示（寬的時候圖示＋字），學習那邊太窄才收成 ⋯ */
+#more .tb span{display:none;font-size:13px;letter-spacing:.06em;margin-left:6px}
+body.wide #more .tb span{display:inline}
+body.wide #more .ic.tb{width:auto;padding:0 12px 0 10px;grid-auto-flow:column;display:flex;align-items:center}
+/* 學習變手機版面時（並排或直拿）：科目、對話已在下方膠囊，手寫藏起來，上面只留安靜、並排、設定 */
+body.mob #more [data-a=subjects],body.mob #more [data-a=log],body.mob #more [data-a=ink],body.mob #more .div.tb{display:none}
+#bMore{display:none}body.nar #bMore{display:grid}body.nar #more .tb{display:none}
+#more .ic.tb.on{color:var(--ink);background:var(--s2)}
+#more .ic.tb.on svg{color:var(--g2)}
+#menu{position:fixed;top:calc(var(--top) + 56px);right:var(--side);min-width:210px;background:var(--s1);border:1px solid var(--hair);border-radius:16px;padding:6px;
   box-shadow:0 1px 0 var(--hi) inset,0 20px 50px rgba(0,0,0,.5);z-index:60;opacity:0;transform:translateY(-6px) scale(.97);transform-origin:top right;pointer-events:none;transition:opacity .22s var(--ez),transform .22s var(--ez)}
 #menu.open{opacity:1;transform:none;pointer-events:auto}
-body.S #menu{right:calc(50% + 24px)}body.S.left #menu{right:24px}
+body.S #menu{right:calc(var(--b) + var(--side))}body.S.left #menu{right:var(--side)}
 #menu button{display:flex;width:100%;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;font-size:14px;letter-spacing:.05em}
 #menu button:hover{background:var(--s2)}#menu svg{color:var(--mut)}
 #cover{position:fixed;inset:0;background:var(--bg);z-index:80;display:grid;place-items:center;transition:opacity .5s var(--ez)}
@@ -74,7 +92,8 @@ body.S #menu{right:calc(50% + 24px)}body.S.left #menu{right:24px}
 <iframe class="fr" id="fN" title="筆記" allow="clipboard-write"></iframe>
 <div class="cap" id="nav"><button class="ic" id="bFolder" aria-label="檔案"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 012-2h4l2 2h7a2 2 0 012 2v8a2 2 0 01-2 2h-13a2 2 0 01-2-2z"/></svg></button><div class="div"></div>
 <div id="seg"><i id="segi"></i><button data-m="L">學習</button><button data-m="N">筆記</button><button data-m="Q">出題</button></div></div>
-<div class="cap" id="more"><button class="ic" id="bMore" aria-label="更多"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r=".9"/><circle cx="12" cy="12" r=".9"/><circle cx="18.5" cy="12" r=".9"/></svg></button></div>
+<div class="cap" id="more"><button class="ic tb" data-a="subjects" aria-label="科目"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r=".9"/><circle cx="4.8" cy="12" r=".9"/><circle cx="4.8" cy="17.5" r=".9"/></svg><span>科目</span></button><div class="div tb"></div><button class="ic tb" data-a="ink" aria-label="手寫"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l3.6-.8L19 7.8a1.9 1.9 0 000-2.7l-.1-.1a1.9 1.9 0 00-2.7 0L4.8 16.4z"/></svg><span>手寫</span></button><button class="ic tb" data-a="quiet" aria-label="安靜模式"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 15v-3a7.5 7.5 0 0115 0v3"/><rect x="3.5" y="14" width="4" height="6" rx="1.5"/><rect x="16.5" y="14" width="4" height="6" rx="1.5"/></svg><span>安靜</span></button><button class="ic tb" data-a="log" aria-label="對話紀錄"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14a1.5 1.5 0 011.5 1.5v8a1.5 1.5 0 01-1.5 1.5H10l-4.5 3.5V16.5H5A1.5 1.5 0 013.5 15V7A1.5 1.5 0 015 5.5z"/></svg><span>對話</span></button><button class="ic tb" data-a="split" aria-label="並排筆記"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M12 5v14"/></svg><span>並排</span></button><button class="ic tb" data-a="settings" aria-label="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.8"/><path d="M10.3 3.5h3.4l.5 2.4 1.7.9 2.3-.9 1.7 2.9-1.8 1.6v2l1.8 1.6-1.7 2.9-2.3-.9-1.7.9-.5 2.4h-3.4l-.5-2.4-1.7-.9-2.3.9-1.7-2.9 1.8-1.6v-2L3.8 8.8l1.7-2.9 2.3.9 1.7-.9z"/></svg><span>設定</span></button><button class="ic" id="bMore" aria-label="更多"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r=".9"/><circle cx="12" cy="12" r=".9"/><circle cx="18.5" cy="12" r=".9"/></svg></button></div>
+<div id="sdiv" role="separator" aria-orientation="vertical" aria-label="拖曳調整學習與筆記的寬度"><i></i></div>
 <div id="menu">
 <button data-a="subjects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r=".9"/><circle cx="4.8" cy="12" r=".9"/><circle cx="4.8" cy="17.5" r=".9"/></svg>科目</button>
 <button data-a="ink"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l3.6-.8L19 7.8a1.9 1.9 0 000-2.7l-.1-.1a1.9 1.9 0 00-2.7 0L4.8 16.4z"/></svg>手寫</button>
@@ -121,18 +140,40 @@ function set(m,sp){close();const prev=mode;mode=m;if(sp!==undefined)split=sp;
   $('bFolder').classList.remove('on');
   try{localStorage.setItem('v5_mode',m);}catch(e){}
   tell();try{F.T.contentWindow.dispatchEvent(new Event('resize'));F.N.contentWindow.dispatchEvent(new Event('resize'));}catch(e){}
+  geo();setTimeout(geo,500);state();
 }
 document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>set(b.dataset.m));
 $('bFolder').onclick=()=>{close();const w=win('N');if(mode==='L')set(nMode(),false);
   try{const f=w.__ntFiles;if(f){if(f.shown&&f.shown()){f.hide();$('bFolder').classList.remove('on');}else{f.show();$('bFolder').classList.add('on');}}}catch(e){}};
 $('bMore').onclick=e=>{e.stopPropagation();$('menu').classList.toggle('open');};
 addEventListener('click',close);$('menu').onclick=e=>e.stopPropagation();
-$('menu').querySelectorAll('button').forEach(b=>b.onclick=()=>{close();const a=b.dataset.a;
-  if(a==='split'){set('L',!split);return;}
-  try{win('T').__v5Act&&win('T').__v5Act(a);}catch(e){}});
+const act=a=>{close();if(a==='split'){set('L',!split);return;}
+  try{win('T').__v5Act&&win('T').__v5Act(a);}catch(e){}setTimeout(state,60);};
+document.querySelectorAll('#menu button,#more .tb[data-a]').forEach(b=>b.onclick=e=>{e.stopPropagation();act(b.dataset.a);});
+/* 右上工具列的「開著」狀態（手寫、安靜、對話、科目、並排）跟著學習頁 */
+function state(){let c=null,cv=null;try{const d=win('T').document;c=d.body.classList;cv=d.getElementById('cvBtn');}catch(e){}
+  const on={subjects:c&&c.contains('v5rail'),ink:c&&c.contains('v5ink'),quiet:c&&c.contains('quiet'),log:cv&&cv.getAttribute('aria-expanded')==='true',split};
+  document.querySelectorAll('#more .tb[data-a]').forEach(b=>b.classList.toggle('on',!!on[b.dataset.a]));}
+setInterval(state,500);
+/* 學習那半邊多寬：決定右上工具列要不要帶字、要不要收成 ⋯；位置交給學習頁排標題、科目欄、對話框 */
+function geo(){const W=innerWidth*(split?parseFloat(getComputedStyle(B).getPropertyValue('--a'))/100:1);
+  B.classList.toggle('wide',W>=860);B.classList.toggle('mob',W<=760);B.classList.toggle('nar',W<420);
+  try{const w=win('T');if(!w||!w.__v5Geo)return;const fr=F.T.getBoundingClientRect(),n=$('nav').getBoundingClientRect(),m=$('more').getBoundingClientRect();
+    w.__v5Geo({top:Math.round(n.top-fr.top),h:Math.round(n.height),side:Math.round(n.left-(B.classList.contains('left')&&split?0:fr.left)),navR:Math.round(n.right-fr.left),toolL:Math.round(m.left-fr.left),toolB:Math.round(m.bottom-fr.top)});}catch(e){}}
+addEventListener('resize',()=>{geo();setTimeout(geo,300);});
+/* 並排中間線：拖曳調整寬度（學習佔 28%～72%），放開後兩邊重新排版 */
+const SP=v=>{v=Math.max(28,Math.min(72,v));B.style.setProperty('--a',v+'%');B.style.setProperty('--b',(100-v)+'%');return v;};
+let spv=50;try{spv=SP(+localStorage.getItem('v5_split')||50);}catch(e){}
+{const d=$('sdiv');let on=false,id=0;
+  d.addEventListener('pointerdown',e=>{on=true;id=e.pointerId;try{d.setPointerCapture(id);}catch(x){}B.classList.add('drag');e.preventDefault();});
+  d.addEventListener('pointermove',e=>{if(!on)return;let x=e.clientX/innerWidth*100;if(B.classList.contains('left'))x=100-x;spv=SP(Math.round(x*10)/10);geo();});
+  const up=()=>{if(!on)return;on=false;B.classList.remove('drag');try{localStorage.setItem('v5_split',spv);}catch(e){}
+    ['T','N'].forEach(k=>{try{win(k).dispatchEvent(new Event('resize'));}catch(e){}});setTimeout(geo,80);};
+  d.addEventListener('pointerup',up);d.addEventListener('pointercancel',up);
+  d.addEventListener('dblclick',()=>{spv=SP(50);try{localStorage.setItem('v5_split',50);}catch(e){}['T','N'].forEach(k=>{try{win(k).dispatchEvent(new Event('resize'));}catch(e){}});geo();});}
 /* 頁面裡的點擊也要能關掉選單 */
 const hookClose=k=>{try{win(k).addEventListener('pointerdown',close,true);}catch(e){}};
-F.T.onload=()=>{hookClose('T');tell();applyLook();};F.N.onload=()=>{hookClose('N');tell();applyLook();};
+F.T.onload=()=>{hookClose('T');tell();applyLook();geo();setTimeout(geo,800);};F.N.onload=()=>{hookClose('N');tell();applyLook();};
 /* 筆記那邊自己切了模式（例如家教送題目過來、檔案頁開檔）就跟著更新左上角 */
 setInterval(()=>{const w=win('N');if(!w)return;try{const fs=!!(w.__ntFiles&&w.__ntFiles.shown&&w.__ntFiles.shown());$('bFolder').classList.toggle('on',fs&&mode!=='L');
   if(mode!=='L'){const m=nMode();if(m!==mode)set(m);}}catch(e){}},600);
@@ -164,6 +205,8 @@ function applyLook(){const L=look();P=palOf(L);const r=document.documentElement.
   [['bg','bg'],['s1','s1'],['s2','s2'],['ink','ink'],['mut','mut'],['dim','dim'],['hair','hair'],['hi','hi'],['g1','g1'],['g2','g2'],['sh','sh']].forEach(([k,v])=>r.setProperty('--'+k,P[v]));
   document.querySelectorAll('.fr').forEach(f=>f.style.colorScheme=P.dark?'dark':'light');
   try{document.querySelector('meta[name=theme-color]').content=P.bg;}catch(e){}
+  /* App 外殼：狀態列、導覽列、螢幕最外圈跟著目前風格的底色 */
+  try{const h=/^#[0-9a-f]{6}$/i.test(P.bg)?P.bg:null;if(h&&window.NativeEdge)NativeEdge.color(h);}catch(e){}
   ['T','N'].forEach(k=>{try{const w=win(k);w&&w.__v5Pal&&w.__v5Pal(P);}catch(e){}});
   drawSet();}
 window.__v5Look=applyLook;window.__v5PalNow=()=>P;
