@@ -20,7 +20,7 @@ function reply(sys,user){
 }
 (async()=>{const b=await chromium.launch({proxy:{server:process.env.HTTPS_PROXY},args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--autoplay-policy=no-user-gesture-required']});
 const c=await b.newContext({serviceWorkers:'block',permissions:['microphone'],viewport:{width:1280,height:800}});
-await c.route(/^https:\/\/richardkuo8696\.github\.io\/ntut-tutor\/(.*)$/,r=>{let p=new URL(r.request().url()).pathname.replace('/ntut-tutor/','');if(!p)p='index.html';const f=path.join(R,decodeURIComponent(p));if(!fs.existsSync(f))return r.fulfill({status:404,body:''});r.fulfill({body:fs.readFileSync(f),contentType:MIME[p.split('.').pop()]||'application/octet-stream'});});
+await c.route(/^https:\/\/richardkuo8696\.github\.io\/note-things-tutor\/(.*)$/,r=>{let p=new URL(r.request().url()).pathname.replace('/ntut-tutor/','');if(!p)p='index.html';const f=path.join(R,decodeURIComponent(p));if(!fs.existsSync(f))return r.fulfill({status:404,body:''});r.fulfill({body:fs.readFileSync(f),contentType:MIME[p.split('.').pop()]||'application/octet-stream'});});
 await c.route(/api\.anthropic\.com/,async r=>{let body={};try{body=JSON.parse(r.request().postData()||'{}');}catch(e){}
   const sys=typeof body.system==='string'?body.system:JSON.stringify(body.system||'');const m=body.messages||[];const last=m[m.length-1]||{};const user=typeof last.content==='string'?last.content:JSON.stringify(last.content);
   CALLS.push({t:Date.now(),sys:sys.slice(0,60),user,model:body.model});const txt=reply(sys,user);await new Promise(z=>setTimeout(z,300));
@@ -36,7 +36,7 @@ await c.addInitScript(([d])=>{localStorage.setItem('ntut_key','AIzaFAKE');localS
   close(){this.readyState=3;this.onclose&&this.onclose({code:1000});}addEventListener(k,f){this['on'+k]=f;}}
  window.WebSocket=function(u,p){return /generativelanguage/.test(u)?new F(u):new RW(u,p);};window.WebSocket.OPEN=1;},[DBK]);
 const pg=await c.newPage();const errs=[];pg.on('pageerror',e=>errs.push(String(e).slice(0,200)));
-await pg.goto('https://richardkuo8696.github.io/ntut-tutor/');await pg.waitForTimeout(4000);
+await pg.goto('https://richardkuo8696.github.io/note-things-tutor/');await pg.waitForTimeout(4000);
 await (await pg.$('#vbtn')).click();await pg.waitForTimeout(2500);
 ok('連線',await pg.evaluate(()=>document.body.classList.contains('live')));
 const srv=o=>pg.evaluate(o=>__fw.__in(o),o);const W=ms=>pg.waitForTimeout(ms);
