@@ -65,10 +65,10 @@ def main():
     agent_build = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(agent_build)
     s = agent_build.apply(s)
+    # 12/15 01:58 Richard：「目前所有的改動都算是正式版本」→ 正式版也開測試版的功能（十輪實測修正、轉場、檢查）
+    s = sub1(s, '<title>Note Things</title>', '<title>Note Things</title><script>window.__v15beta=1</script>', '正式版也開新功能')
     official = s
-    s = sub1(s, '<title>Note Things</title>', '<title>Note Things・測試版 1.5</title>', 'title')
-    # 測試版才開的新功能（engine.js 看 window.__v15beta）：Richard 測過再拿掉這個條件搬到正式版
-    s = sub1(s, '<title>Note Things・測試版 1.5</title>', '<title>Note Things・測試版 1.5</title><script>window.__v15beta=1</script>', '測試版旗標')
+    s = sub1(s, '<title>Note Things</title><script>window.__v15beta=1</script>', '<title>Note Things・測試版 1.5</title><script>window.__v15beta=1</script>', 'title')
     s, n = re.subn(r'(<small id="buildV"[^>]*>)版本 ', r'\1測試版・1.5 引擎・版本 ', s, count=1)
     if n != 1:
         sys.exit('[v15] 找不到設定頁版本號')
