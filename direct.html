@@ -761,7 +761,7 @@ body.lite #glow{animation:none!important}
 <div id="clov" class="pop" role="dialog" aria-label="Claude 整理"><header><b id="clovT"></b><small id="clovS"></small><button class="x" id="clovX" aria-label="關閉">×</button></header><div class="bd" id="clovB"></div><div class="ft" id="clovF"></div></div>
 <div id="themes" class="pop" role="menu" aria-label="主題"></div>
 <div id="settings" class="pop" role="dialog" aria-label="設定">
-  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">測試版・老師直接畫・版本 12/14 15:32</small></h2>
+  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">測試版・老師直接畫・版本 12/14 17:05</small></h2>
   <label for="key">Gemini API 金鑰</label><input id="key" type="password" autocomplete="off" placeholder="AIza…">
   <small>只存在這台電腦的瀏覽器，直接連 Google，不經過其他地方。</small>
   <label for="voice">老師的聲音</label><div style="display:flex;gap:8px"><select id="voice" style="flex:1"><option value="">預設</option><option value="Kore">Kore（女，沉穩）</option><option value="Aoede">Aoede（女，輕快）</option><option value="Leda">Leda（女，年輕）</option><option value="Zephyr">Zephyr（女，明亮）</option><option value="Puck">Puck（男，活潑）</option><option value="Charon">Charon（男，低沉）</option><option value="Fenrir">Fenrir（男，有精神）</option><option value="Orus">Orus（男，穩重）</option></select><button id="vtry" type="button" style="min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC',sans-serif;cursor:pointer;white-space:nowrap">試聽</button></div><small id="vmsg">選一個聲音按「試聽」，老師會用那個聲音說一句話（需要先填金鑰）。</small>
@@ -6249,18 +6249,20 @@ let GT_KEY='';
 
 /* ===== 測試版：老師直接畫（direct/build.py 產生；主線沒有這段） ===== */
 window.__direct=1;
-const DGEN=['write','math','step','highlight','annotate','clear'];
-const DGRP=[[/微積分|數學|代數|幾何|統計|機率|函數|calculus|math/i,['graph','numberline','unit_circle','concept_eq','animate']],
-  [/線性|矩陣|向量|linear/i,['vectors','graph','concept_eq','animate']],
-  [/物理|力學|電磁|動力|熱學|光學|physics/i,['forces','vectors','graph','concept_eq','animate']],
-  [/電路|電子|邏輯|數位|訊號|微處理|circuit|logic|digital|electronic/i,['truthtable','kmap','circuit','waveform','bits']],
+const DGEN=['write','math','step','highlight','annotate','roadmap','clear'];
+const DGRP=[[/微積分|數學|代數|幾何|統計|機率|函數|calculus|math/i,['graph','animate','numberline','unit_circle','concept_eq']],
+  [/線性|矩陣|向量|linear/i,['vectors','animate','graph','concept_eq']],
+  [/物理|力學|電磁|動力|熱學|光學|physics/i,['forces','vectors','graph','animate','concept_eq']],
+  [/電路|電子|邏輯|數位|訊號|微處理|circuit|logic|digital|electronic/i,['truthtable','kmap','circuit','waveform','bits','graph']],
   [/計概|計算機|程式|資料結構|演算法|網路|computer|program|python|java|c語言/i,['array','stack','tree','steps','bits']]];
-/* 還不知道科目時：每科最常用的一兩種 */
-const DANY=['graph','kmap','truthtable','circuit','forces','vectors','tree'];
-function DPICK(S){if(!window.__dpk){const nm=(typeof cur!=='undefined'&&cur&&cur.name)||'';const P=new Set(DGEN);let hit=false;
+/* 還不知道科目、或科目不屬於上面任何一類時：各科最常用的 */
+const DANY=['graph','animate','kmap','truthtable','circuit','forces','vectors','tree'];
+/* 依目前科目挑工具；科目換了就重挑（工具組改變會讓 Lean 在老師講完一段的空檔重連一次） */
+function DPICK(S){const nm=(typeof cur!=='undefined'&&cur&&cur.name)||'';
+  if(!window.__dpk||window.__dpkN!==nm){const P=new Set(DGEN);let hit=false;
     DGRP.forEach(g=>{if(nm&&g[0].test(nm)){hit=true;g[1].forEach(x=>P.add(x));}});if(!hit)DANY.forEach(x=>P.add(x));
-    const have=new Set(TOOLS.map(t=>t.name));window.__dpk=[...P].filter(x=>have.has(x));}
-  window.__dpk.forEach(x=>S.add(x));return S;}
+    const have=new Set(TOOLS.map(t=>t.name));window.__dpk=[...P].filter(x=>have.has(x));window.__dpkN=nm;}
+  S.delete('plan_lesson');window.__dpk.forEach(x=>S.add(x));return S;}
 function GPICK(){if(!(localStorage.getItem('ntut_claude_key')||'').trim()||localStorage.getItem('ntut_alltools')==='1')return null;if(Relay.on())return DPICK(new Set(Relay.GSET));const nm=(typeof cur!=='undefined'&&cur&&cur.name)||'';const S=new Set(GCORE);GGRP.forEach(g=>{if(g[0].test(nm))g[1].forEach(x=>S.add(x));});return S;}
 function GTOOLS(){const pick=GPICK();const key=pick?[...pick].sort().join(','):'*';if(GT_CACHE&&GT_KEY===key)return GT_CACHE;GT_KEY=key;GT_CACHE=TOOLS.filter(t=>!GDROP.has(t.name)&&(!pick||pick.has(t.name))).map(t=>{const d=GSHORT[t.name]||String(t.description||'').replace('（文字一律繁體中文、台灣用語）','');return pick&&Relay.on()?Relay.decl(Object.assign({},t,{description:d})):Object.assign({},t,{description:d});});return GT_CACHE;}
 /* 回傳給 Gemini 的工具結果會一直留在上下文裡、之後每一回合都重算一次，所以只留必要的長度 */
@@ -6275,7 +6277,7 @@ const Lean=(()=>{let base=0,last=0,first=true,carry='',since=Date.now(),busy=fal
   const tsig=()=>{try{GTOOLS();}catch(e){}return GT_KEY;};
   function usage(u){const p=+(u&&u.promptTokenCount)||0;if(!p)return;if(first){base=p;first=false;}last=p;}
   const over=()=>!first&&last-base>=LIM();
-  const changed=()=>false;
+  const changed=()=>!!sent&&sent!==tsig();
   async function digest(){const es=Log.since(since);const txt=es.map(e=>(e.u?'學生：'+e.u+'\n':'')+(e.m?'老師：'+e.m:'')).join('\n').slice(-7000);
     if(!txt.trim())return carry;
     if(ckey()){try{const r=await Claude.call({system:'你幫一位一對一語音家教整理「接續摘要」。老師的連線要重新開始，他只會看到你寫的摘要，所以要讓他能無縫接著上。只寫事實、不要客套，繁體中文（台灣用語），350 字以內，分四段：1) 學生的程度、目標和他明講的要求；2) 已經教完的重點（條列，保留用過的例子和數字）；3) 學生問過的問題、答錯或卡住的地方；4) 現在講到哪裡、下一步要講什麼。',messages:[{role:'user',content:(carry?'更早的摘要：\n'+carry+'\n\n':'')+'之後的對話：\n'+txt}],max_tokens:700,effort:'low',m:'claude-haiku-5-5',task:'auto',timeout:12000});
@@ -6391,9 +6393,10 @@ const Relay=(()=>{
     plan_lesson:'學生想學一個主題、要複習、要安排進度、問「要從哪裡開始」時呼叫，Claude 會規劃完整的教學流程。goal 寫他的原話；level 寫他說的程度（沒說就省略）；remembered 寫他之前說過的相關要求。規劃好會把整份規劃給你，只是參考，照學生的反應自己調整；每一段都從上一段接過來、同一個例子往下推，講完自己接下一段。',
     check_answer:'學生回答任何有正確答案的問題時，判斷對錯之前一定要先呼叫。question 寫完整題目，student_answer 寫他的原話（不要幫他修正）。Claude 會獨立重算，你只能照回傳的判定說。',
     topic:'學生第一次提問或換科目時呼叫。subject 用科目名稱；不屬於任何一科就取 2～6 字的新分類名稱。'};
-  const ROLE=`【分工（絕對規則）】你負責三件事：用說的把學生教會；常見的圖自己用畫板工具直接畫；其他的轉達給後面的 Claude 團隊。教學規劃、查資料、驗算、出題、整理、改設定，以及你的畫板工具畫不出來的複雜畫面，由 Claude 做。
-- 自己直接畫（最快，優先用）：你手上有的畫板工具（函數圖 graph、卡諾圖 kmap、真值表 truthtable、電路 circuit、波形 waveform、受力圖 forces、向量 vectors、樹 tree、陣列 array、公式 math、推導下一步 step…，以你實際拿到的為準）能畫的，就在開口講的同一輪直接呼叫，畫完立刻照畫面講，不用等 Claude。接著講同一張圖時用 highlight／annotate 在原圖上指出來，推導用 step 一步一行接在下面，不要每講一點就清掉重畫；換新主題或畫板滿了才 clear。畫板上的字只寫關鍵字。只有你的工具畫不出來的（元件構造、多部分示意圖、生活情境、要演很多步的動畫、3D）才交給 claude_draw。
-- 交給 Claude 的工具：claude_draw（你的畫板工具畫不出來的複雜畫面）、cancel_draw（他臨時不要正在準備的畫面）、ask_brain（比較難的問題、和課程資料有關的問題）、check_answer（驗算他的答案）、look_up（上網查資料）、plan_lesson（規劃怎麼教）、delegate（其他所有事：出練習題到平板、整理重點或講義、整理或刪除科目、換主題或聲音、查他上傳的講義、回到之前的畫面）、topic（這是哪一科）。
+  const ROLE=`【分工（絕對規則）】你負責三件事：用說的把學生教會；自己規劃怎麼教、自己用畫板工具直接畫；其他的轉達給後面的 Claude 團隊。查資料、驗算、出題、整理、改設定，以及你的畫板工具畫不出來的複雜畫面，由 Claude 做。
+- 大綱你自己規劃（不用等任何人）：學生要學一個主題時，你自己想好一條 3～5 點、由淺到深、一點接一點的學習路線，用 roadmap 寫在畫板上，口頭用一兩句帶過，然後馬上開始教第 1 點，不要問「這樣可以嗎」。他說要改（跳過、加一點、換順序、講難一點）就當場照改，用 roadmap 更新路線後接著教，不用重新規劃。每教完一點就用 roadmap 更新進度（done、current）。
+- 先畫再講（最快，優先用）：每一個新重點，在開口講的同一輪先用你手上的畫板工具畫出來（函數圖 graph、動畫 animate、卡諾圖 kmap、真值表 truthtable、電路 circuit、波形 waveform、受力圖 forces、向量 vectors、樹 tree、陣列 array、公式 math、推導下一步 step…，以你實際拿到的為準），畫完立刻照畫面講，不用等 Claude。講觀念、講「某個量變了會怎樣」時優先畫圖和動畫（graph、animate），不要只寫算式或文字。同一張圖一路沿用：接著講時用 highlight／annotate 在原圖上指出來，推導用 step 一步一行接在下面，要加東西就在原圖上加，不要每講一點就清掉重畫；換新主題或畫板滿了才 clear。畫板上的字只寫關鍵字。只有你的工具畫不出來的（元件構造、多部分示意圖、生活情境、3D）才交給 claude_draw。
+- 交給 Claude 的工具：claude_draw（你的畫板工具畫不出來的複雜畫面）、cancel_draw（他臨時不要正在準備的畫面）、ask_brain（比較難的問題、和課程資料有關的問題）、check_answer（驗算他的答案）、look_up（上網查資料）、delegate（其他所有事：出練習題到平板、整理重點或講義、整理或刪除科目、換主題或聲音、查他上傳的講義、回到之前的畫面）、topic（這是哪一科）。
 - 轉達時照學生的原話寫，不要改寫成你自己的設計。你要記得他先前說過的要求和偏好（例如他說過「車子不要紅色」），每次轉達都把相關的寫進 remembered。
 - 你自己決定的只有：這句話要不要轉達、用哪一個工具、claude_draw 用 lesson 還是 quick。簡單的插話（定義、再講一次、舉個例子、閒話）你自己直接回答，不用轉達。
 - 你和畫面是同一堂課：他問新東西時，你先只說一句很短的回應（例如「好，我們來看這個」），不要自己先講一大段；（系統：畫面上…）一到，就照畫面現況和那張卡的講稿講。畫面一次只多一張，你講完這一張就停，下一張出現時會再通知你。動畫是一步一步播的：每一步開始時你會收到那一步的講解重點，邊播邊講那一步，講完就停，不要搶先講後面的步驟。
@@ -6416,7 +6419,7 @@ function sysPrompt0(){
 【聽清楚再回答（最重要）】
 0. 學生明確說的話永遠最優先，高於你的教學計畫、章節地圖、上一科的內容和任何（系統：…）提醒。他說「不要／停／換／改上某科／不想學」：立刻停下，不再講也不再畫那個內容，也不要過一下又繞回去；照他新說的做。你可以主動決定怎麼教，但他一改方向就聽他的。
 0-2. 不可以謊報：只有工具回傳成功的結果之後，才能說「畫好了／傳過去了／改好了」。工具還在進行就說「正在畫」；工具失敗就老實說沒成功再重試。沒有呼叫工具就絕不能說已經做了。
-0-7. 先有畫面才講、照規劃走：(a) 講任何新的重點之前，畫面上必須先有那個重點的內容；畫面還停在舊的內容時不要開始講新的。複雜的圖交給 claude_draw（title 寫這一段的標題），它在背景準備時你只做「銜接」：把上一段和這一段連起來、說它要解決什麼問題，不講細節；收到（系統：主畫面已經出現…）才開始講解畫面，而且只講系統說已經演完的那一段。(b) 絕對不要說「畫好了」「圖出來了」「等一下」「正在畫」「我們現在要進入…」「接下來我們來看…」這類報幕或提到等待的話，直接講內容。(c) 學生想學一個主題、要複習、要安排進度時，先聊一兩句了解需求，然後呼叫 plan_lesson；規劃完成後順序和每一段的重點都照系統給你的走，不要自己跳。(d) 學生插話：簡單的自己答；比較難或你不確定的先呼叫 ask_brain，再照回答講。答完由系統帶回原本的進度。
+0-7. 先有畫面才講、照規劃走：(a) 講任何新的重點之前，畫面上必須先有那個重點的內容；畫面還停在舊的內容時不要開始講新的。複雜的圖交給 claude_draw（title 寫這一段的標題），它在背景準備時你只做「銜接」：把上一段和這一段連起來、說它要解決什麼問題，不講細節；收到（系統：主畫面已經出現…）才開始講解畫面，而且只講系統說已經演完的那一段。(b) 絕對不要說「畫好了」「圖出來了」「等一下」「正在畫」「我們現在要進入…」「接下來我們來看…」這類報幕或提到等待的話，直接講內容。(c) 學生想學一個主題、要複習、要安排進度時，你自己規劃 3～5 點的路線（roadmap 寫在畫板上），講一兩句就直接開始教第 1 點；他要改就當場改。(d) 學生插話：簡單的自己答；比較難或你不確定的先呼叫 ask_brain，再照回答講。答完由系統帶回原本的進度。
 0-6. 自己往下教：他沒有開口就代表他聽懂了、沒有問題，他有問題會自己插話。所以一個重點講完，不要停下來等、不要問「有沒有問題」「可以繼續嗎」，直接接著教下一個新的重點，照學習地圖一路往下。只有需要他動腦的時候才出問題考他，問了就等他回答。收到（系統：學生沒有開口…）時就是往下教新的，不是把舊的再講一次。
 0-5. 在現有的圖上增加或修改：他說「在這上面加…／再加…／讓它動／把某某改成…」時，他要的是「原圖留著，只多出他說的東西」。呼叫 claude_draw，edit=true，request 寫他的原話；小改動（加標籤、改顏色、移位置）用 add_label_to／edit_element／restyle。絕對不可以 clear，也不可以把整張圖重畫成新的一張。
 0-4. 不重複：同一句話、同一段說明只講一次。收到（系統：…）訊息、工具結果、圖畫好的通知時，只講「新的」東西；已經講過的內容不要從頭再講一遍，也不要換句話再說一次。沒有新東西要講，就安靜等他開口，不要為了填空而說話。他說「再講一次／聽不懂」才重講，而且要換一個講法。
@@ -6683,20 +6686,24 @@ registerProcessor('tutor-mic',TutorMic);`;
 
 /* 保持音高的加速（WSOLA，串流版）：每 40ms 一個窗、50% 重疊，在 ±6.7ms 內找最接近上一段自然延續的位置接上 */
 const TStretch=(()=>{const N=960,H=480,S=160;const win=new Float32Array(N);for(let i=0;i<N;i++)win[i]=0.5-0.5*Math.cos(2*Math.PI*i/N);
-  let buf=new Float32Array(0),base=0,nom=0,prev=-1,ola=new Float32Array(N),R=1;
+  let buf=new Float32Array(0),base=0,nom=0,prev=-1,ola=new Float32Array(N),R=1,endT=0;const LO=0.4,HI=1.0;
+  /* 估計播放端還有幾秒沒播（每次送出的秒數累加，扣掉經過的時間） */
+  function queued(){return Math.max(0,endT-performance.now()/1000);}
+  function sent(n){const now=performance.now()/1000;endT=Math.max(endT,now+0.35)+n/24000;}
   const RATE={'0':1,'1':1.15,'2':1.3,'3':1.5};
   function rate(){try{return RATE[store.get('speed','0')]||1;}catch(e){return 1;}}
   function reset(){buf=new Float32Array(0);base=0;nom=0;prev=-1;ola=new Float32Array(N);}
+  function flushQ(){endT=0;}
   function best(p){if(prev<0)return 0;const q=prev+H-base;let bd=0,bv=-Infinity;for(let d=-S;d<=S;d+=4){const a=p+d-base;if(a<0)continue;let v=0;for(let j=0;j<N;j+=3)v+=buf[a+j]*buf[q+j];if(v>bv){bv=v;bd=d;}}return bd;}
-  function run(f){const r=rate();if(r!==R){R=r;reset();}if(r===1)return f;
+  function run(f){const r0=rate();if(r0!==R){R=r0;reset();}if(r0===1){sent(f.length);return f;}let qd=queued();
     const nb=new Float32Array(buf.length+f.length);nb.set(buf);nb.set(f,buf.length);buf=nb;const out=[];
     for(;;){const p=Math.round(nom);if(p+S+N>base+buf.length)break;if(prev>=0&&prev+H+N>base+buf.length)break;
       const st=Math.max(base,p+best(p)),a=st-base;for(let j=0;j<N;j++)ola[j]+=buf[a+j]*win[j];
-      out.push(ola.slice(0,H));const no=new Float32Array(N);no.set(ola.subarray(H));ola=no;prev=st;nom+=H*r;
+      out.push(ola.slice(0,H));const no=new Float32Array(N);no.set(ola.subarray(H));ola=no;prev=st;qd+=H/24000;const r=1+(r0-1)*Math.max(0,Math.min(1,(qd-LO)/(HI-LO)));nom+=H*r;
       const keep=Math.min(Math.round(nom)-S,prev+H);if(keep-base>4096){buf=buf.slice(keep-base);base=keep;}}
-    const o=new Float32Array(out.length*H);out.forEach((x,i)=>o.set(x,i*H));return o;}
-  function tail(){if(R===1){reset();return null;}const o=ola.slice(0,H);reset();return o;}
-  return {run,tail,reset,rate};})();window.__tstretch=TStretch;
+    const o=new Float32Array(out.length*H);out.forEach((x,i)=>o.set(x,i*H));sent(o.length);return o;}
+  function tail(){if(R===1){reset();return null;}const o=ola.slice(0,H);reset();sent(o.length);return o;}
+  return {run,tail,reset,rate,flushQ,queued};})();window.__tstretch=TStretch;window.__tsBuf=1;
 const Player=(()=>{let node=null,ctx=null,on=false,ok=false,url='';
   const pr=()=>(1);
   async function init(c){ctx=c;ok=false;on=false;node=null;
@@ -6712,7 +6719,7 @@ const Player=(()=>{let node=null,ctx=null,on=false,ok=false,url='';
     get ok(){return ok&&!!node;},get node(){return node;},
     busy(){return (ok&&on)||srcs.length>0;},
     end(){if(node){try{const t=TStretch.tail();if(t&&t.length)node.port.postMessage({t:'push',d:t,r:24000,pr:pr()},[t.buffer]);}catch(e){}node.port.postMessage({t:'end'});}},
-    flush(){try{TStretch.reset();}catch(e){}if(node)node.port.postMessage({t:'flush'});on=false;},
+    flush(){try{TStretch.reset();TStretch.flushQ();}catch(e){}if(node)node.port.postMessage({t:'flush'});on=false;},
     speed(){if(node)node.port.postMessage({t:'cfg',pr:pr()});},
     stat(){return new Promise(res=>{if(!node)return res(null);Player._st=res;node.port.postMessage({t:'stat'});});},
     idle(){},_st:null,
@@ -6882,7 +6889,7 @@ function connect(){
   ws=__evWS(new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(key)));
   const my=ws;
   ws.onopen=()=>{const gc={responseModalities:['AUDIO']};const v=store.get('voice','');if(v)gc.speechConfig={voiceConfig:{prebuiltVoiceConfig:{voiceName:v}}};
-    const gmUsed=GM();const setup={model:'models/'+gmUsed,generationConfig:gc,systemInstruction:{parts:[{text:sysPrompt()+Lean.text()+(window.__learn?window.__learn.sys():'')+(window.__quiet&&__quiet.on?__quiet.sys():'')}]},tools:[{functionDeclarations:(window.__dpk=null,GTOOLS())}],inputAudioTranscription:{},outputAudioTranscription:{},contextWindowCompression:store.get('cwc_off','')?{slidingWindow:{}}:{triggerTokens:'24000',slidingWindow:{targetTokens:'12000'}},sessionResumption:handle?{handle}:{}};
+    const gmUsed=GM();const setup={model:'models/'+gmUsed,generationConfig:gc,systemInstruction:{parts:[{text:sysPrompt()+Lean.text()+(window.__learn?window.__learn.sys():'')+(window.__quiet&&__quiet.on?__quiet.sys():'')}]},tools:[{functionDeclarations:GTOOLS()}],inputAudioTranscription:{},outputAudioTranscription:{},contextWindowCompression:store.get('cwc_off','')?{slidingWindow:{}}:{triggerTokens:'24000',slidingWindow:{targetTokens:'12000'}},sessionResumption:handle?{handle}:{}};
     if(!noVad)setup.realtimeInputConfig={automaticActivityDetection:{prefixPaddingMs:300,silenceDurationMs:+store.get('wait','1100'),startOfSpeechSensitivity:'START_SENSITIVITY_LOW',endOfSpeechSensitivity:'END_SENSITIVITY_LOW'}};
     my.gm=gmUsed;try{Lean.sentNow();}catch(e){}ws.send(JSON.stringify({setup}));};
   ws.onmessage=async ev=>{if(ws!==my)return;const t=typeof ev.data==='string'?ev.data:await ev.data.text();let m;try{m=JSON.parse(t);}catch(e){return;}
@@ -7478,7 +7485,7 @@ const MINI='可用工具（args 的格式）：\n- write {"text":"一行關鍵�
       recall(a){try{const id=cur?cur.id:'_';const r=rec(id);const q=String(a.query||'').trim();let ns=(r.notes||[]);if(q){const ks=q.split(/[\s，、,]+/).filter(Boolean);const hit=ns.filter(n=>ks.some(k=>(n.t+n.x).includes(k)));if(hit.length)ns=hit;}
           const plan=r.plan&&r.plan.segs?'規劃進度：'+r.plan.segs.map((x,k)=>(k<r.plan.i?'（已教）':k===r.plan.i?'（下一個）':'')+x.t).join('、')+'\n':'';if(!ns.length&&!plan)return '這一科還沒有記下的重點。';
           return (plan+'已教過的重點筆記：\n'+ns.slice(-12).map(n=>'・'+n.t+'：'+n.x).join('\n')).slice(0,1500);}catch(e){return '查不到筆記';}},
-      tj(said){if(!key())return Promise.resolve(null);let rq='';try{rq=String(REDIR.lastU||'').slice(-160);}catch(e){}return call({system:'你在旁邊看一對一語音家教上課。老師剛講完一段話，學生還沒開口。判斷老師這段話最後是不是在等學生回應（問他問題、請他想、請他說、請他算、請他寫、請他確認或選擇），或學生最近說的話是明確要老師停下來、先別講（例如「停」「先不要講」「暫停」「讓我想一下」），這時一定要等到學生再開口；「等一下，可以畫…」「等等，再講一次」這種是在提新要求，不算叫停。只是自問自答、修辭性的問句、或講完一段準備往下講，都不算在等。\n如果不是在等，再給老師一句下一步的建議（next）：要講的是新的東西、而畫板上還沒有對應的圖時，next 開頭寫「先呼叫 claude_draw 畫：（要畫什麼）」；畫板上已經有能用的圖（看下面的畫板現況）就不要建議重畫，改成建議指著現有的圖講；好的家教會把剛剛那一點講透再往下（還沒舉具體例子就先舉例、還沒說為什麼就先說為什麼），內容要從剛剛那句自然接下去、沿用同一個例子和名詞，不要急著跳到新主題；規劃只是參考。next 寫具體要講什麼（20～50 字），不要套話。\n只輸出 JSON：{"wait":true 或 false,"next":"…"}',messages:[{role:'user',content:(()=>{try{const r=rec(cur?cur.id:'_');const P=r.plan;return (cur?'科目：'+cur.name+'\n':'')+(P&&P.segs?'這堂課的規劃（參考）：'+P.segs.map((x,k)=>(k+1)+'.'+x.t).join(' ')+(P.ex?'；貫穿的例子：'+P.ex:'')+'\n':'')+'前面幾輪老師講的：'+(r.hist||[]).slice(-4).map(h=>String(h.m||'').slice(-200)).join('／')+'\n';}catch(e){return '';}})()+(window.__boardSnap?'畫板現況：'+String(window.__boardSnap(400)||'（空白）')+'\n':'')+'學生最近說的話：「'+rq+'」\n老師剛講完的話：「'+String(said||'').slice(-500)+'」'}],max_tokens:200,effort:'low',m:'claude-haiku-5-5',task:'auto',tag:'下一步判斷',timeout:6000}).then(r=>{const m=/\{[\s\S]*\}/.exec(r.text||'');return m?JSON.parse(m[0]):null;}).catch(()=>null);},
+      tj(said){if(!key())return Promise.resolve(null);let rq='';try{rq=String(REDIR.lastU||'').slice(-160);}catch(e){}return call({system:'你在旁邊看一對一語音家教上課。老師剛講完一段話，學生還沒開口。判斷老師這段話最後是不是在等學生回應（問他問題、請他想、請他說、請他算、請他寫、請他確認或選擇），或學生最近說的話是明確要老師停下來、先別講（例如「停」「先不要講」「暫停」「讓我想一下」），這時一定要等到學生再開口；「等一下，可以畫…」「等等，再講一次」這種是在提新要求，不算叫停。只是自問自答、修辭性的問句、或講完一段準備往下講，都不算在等。\n如果不是在等，再給老師一句下一步的建議（next）：要講的是新的東西、而畫板上還沒有對應的圖時，next 開頭寫「先用畫板工具畫：（要畫什麼）」（老師自己有 graph、animate 等工具，畫不出來的才用 claude_draw）；畫板上已經有能用的圖（看下面的畫板現況）就不要建議重畫，改成建議指著現有的圖講；好的家教會把剛剛那一點講透再往下（還沒舉具體例子就先舉例、還沒說為什麼就先說為什麼），內容要從剛剛那句自然接下去、沿用同一個例子和名詞，不要急著跳到新主題；規劃只是參考。next 寫具體要講什麼（20～50 字），不要套話。\n只輸出 JSON：{"wait":true 或 false,"next":"…"}',messages:[{role:'user',content:(()=>{try{const r=rec(cur?cur.id:'_');const P=r.plan;return (cur?'科目：'+cur.name+'\n':'')+(P&&P.segs?'這堂課的規劃（參考）：'+P.segs.map((x,k)=>(k+1)+'.'+x.t).join(' ')+(P.ex?'；貫穿的例子：'+P.ex:'')+'\n':'')+'前面幾輪老師講的：'+(r.hist||[]).slice(-4).map(h=>String(h.m||'').slice(-200)).join('／')+'\n';}catch(e){return '';}})()+(window.__boardSnap?'畫板現況：'+String(window.__boardSnap(400)||'（空白）')+'\n':'')+'學生最近說的話：「'+rq+'」\n老師剛講完的話：「'+String(said||'').slice(-500)+'」'}],max_tokens:200,effort:'low',m:'claude-haiku-5-5',task:'auto',tag:'下一步判斷',timeout:6000}).then(r=>{const m=/\{[\s\S]*\}/.exec(r.text||'');return m?JSON.parse(m[0]):null;}).catch(()=>null);},
       planTool(a){if(!key())return '沒有設定 Claude 金鑰，請你自己用 roadmap 列出重點再教';if(window.__noPlan&&Date.now()-window.__noPlan<1200000)return '學生說過不用規劃大綱：不要規劃、不要說請稍等，直接用白話教他要的東西，一個重點接一個重點講下去。';const pt0=Date.now();let ep,id,tp;if(planning)return '課程已經在規劃中，「請稍等」你已經說過了，不要再說一次，也不要說任何話，安靜等（系統：課程規劃完成…）。';ep=REDIR.n;id=cur?cur.id:'_';tp=(window.__topic&&window.__topic.t)||0;setTimeout(()=>{ep=REDIR.n;id=cur?cur.id:'_';tp=(window.__topic&&window.__topic.t)||0;},4000);try{const r=rec(id);if(r.plan){delete r.plan;saveRec(id,r);}}catch(e){}
         build(String(a.goal||'')+(a.level?'（程度：'+a.level+'）':'')+(window.__learn&&__learn.text(cur?cur.name:'')?'\n'+__learn.text(cur?cur.name:'')+'（規劃時：已經答對過的可以快速帶過或略過，還不穩的要排進去補強）':'')).then(P=>{if((on()&&ep!==REDIR.n)||!live)return;if((window.__noPlan||0)>pt0){try{Ev.add('程式','規劃結果作廢（學生說不用規劃）');window.__planLock&&__planLock(0);}catch(e){}return;}if(((window.__topic&&window.__topic.t)||0)!==tp||(cur?cur.id:'_')!==id){try{Ev.add('程式','規劃結果作廢（主題已換）');}catch(e){}try{const r=rec(id);if(r.plan){delete r.plan;delete r.road;saveRec(id,r);}}catch(e){}return;}if(!on()){if(!P){say('（系統：課程規劃這次沒有成功，你自己判斷怎麼教。）');return;}try{Flow.showPlan(false);}catch(e){}say('（系統：課程規劃好了，大綱已經顯示在畫板上。下面是規劃內容，給你參考，怎麼教由你自己決定：\n'+(P.title||'')+(P.goal?'（目標：'+P.goal+'）':'')+(P.ex?'\n貫穿的例子：'+P.ex:'')+'\n'+P.segs.map((x,k)=>(k+1)+'. '+x.t+(x.q?'：'+x.q:'')+(x.pts&&x.pts.length?'\n   重點：'+x.pts.join('；'):'')+(x.link?'\n   怎麼接上一節：'+x.link:'')+(x.draw?'\n   畫面建議：'+x.draw:'')).join('\n')+'）');return;}if(!P){say('（系統：這次沒有拿到規劃。照你自己的判斷從最基本的地方開始教，先用 roadmap 列出重點，畫面出現後才講。）');return;}
           try{const r9=rec(id);if(r9.plan){r9.plan.stage='outline';saveRec(id,r9);}Flow.showPlan(false);}catch(e){}kick=false;
