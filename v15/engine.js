@@ -287,42 +287,70 @@ function addFs(g){try{if(!g||!is3D(g.__kspec))return;const d=g.querySelector('fo
 V15.openFs=openFs;V15.closeFs=closeFs;
 /* 把場景接到畫板上：第一次新開一塊（沿用電腦版畫板的 scene），之後在同一塊上換成更完整的場景、從目前的時間點接著演 */
 function mount(st,spec){const s=JSON.parse(JSON.stringify(spec));(s.actors||[]).forEach(a=>{if(a&&a.type==='space3d'&&!a.w){const bx=V15.box();a.w=Math.round(bx.w*0.92);a.ratio=+Math.min(1.6,Math.max(0.4,(bx.h-30)/(bx.w*0.92))).toFixed(3);}});
-  if(!st.g){const r=String(Board.run('scene',{spec:s})||'');if(/^error/.test(r)){st.err=r;return false;}st.g=lastKin();if(st.g){if(V15.beta)try{st.g.classList.remove('v15old');st.g.classList.add('v15in');}catch(e){}st.p=st.g.__kin;addFs(st.g);st.g.__v15t=Date.now();st.g.__v15ed=0;}return !!st.p;}
+  if(!st.g){const r=String(Board.run('scene',{spec:s})||'');if(/^error/.test(r)){st.err=r;return false;}st.g=lastKin();if(st.g){try{st.g.classList.remove('v15old','bl');st.g.classList.add('v15in');if(Math.random()<.5)st.g.classList.add('bl');}catch(e){}st.p=st.g.__kin;addFs(st.g);st.g.__v15t=Date.now();st.g.__v15ed=0;}return !!st.p;}
   const p=st.p;if(!p)return false;try{const t=p.t,was=p.playing||p.wantPlay||p.t>=p.scene.duration-1e-3,rel=new Set(p.released||[]);p.load(s);p.released=rel;p.seek(t);if(was&&!p.playing)p.play();
     st.g.__kspec=s;if(st.g.__op)st.g.__op[1]={spec:s};st.g.dataset.txt=String(s.title||'');addFs(st.g);return true;}catch(e){console.warn('[v15] load',e);return false;}}
 V15.reqSim=(a,b)=>{a=String(a||'').replace(/\s/g,'');b=String(b||'').replace(/\s/g,'');const g=t=>{const o=new Set();for(let i=0;i+1<t.length;i++)o.add(t.slice(i,i+2));return o;};const A=g(a),B=g(b);if(!A.size||!B.size)return 0;let k=0;A.forEach(x=>{if(B.has(x))k++;});return k/Math.min(A.size,B.size);};
 /* 第 3 輪：上傳的照片原本 10 分鐘內每張圖都附給畫圖模型 → 換主題後還一直畫照片裡的題目。改成上傳後 90 秒內、或要求裡講到題目／照片（5 分鐘內）才附；換科目就不再附 */
 V15.imgFor=req=>{const L=V15.lastImg;if(!L||!V15.beta)return L&&Date.now()-L.t<600000?L.data:'';const dt=Date.now()-L.t;return (dt<90000||(dt<300000&&/題|照片|圖片|上傳|作業|講義|考卷|這張|課本/.test(String(req||''))))?L.data:'';};
 V15.MODRE=/(改成|換成|改為|改一下|改掉|改個|改顏色|顏色|紅色|藍色|綠色|橘色|黃色|紫色|粗一點|大一點|小一點|加上|加入|加一|加個|再加|再畫|補上|補一|標上|標出|標一下|標示|拿掉|去掉|刪掉|移到|移開|放大|縮小|讓它動|讓.{1,6}動|動起來|修正|修改|改圖|這張圖|那張圖|剛剛那張|剛才那張|還是.{0,6}色|沒有變|沒變|沒改|沒有改)/;
-/* 轉場（測試版，Richard 12/15 01:52）：老師一開口就講，動畫要 1.5–4 秒後才出現，中間是空的或停在舊圖。
+/* 轉場（Richard 12/15 01:52；01:58 說放正式版）：老師一開口就講，動畫要 1.5–4 秒後才出現，中間是空的或停在舊圖。
    改成：一叫畫圖，舊圖就淡下去，原地出現一筆一筆畫出來的線條（跟 Kinema 先描邊的風格一樣）；新圖第一步上畫板時線條淡出、新圖淡入。
    純 CSS，不等任何東西、不呼叫模型；12 秒或畫失敗就自動收掉。v15_ph=0 關 */
 const phCss=document.createElement('style');phCss.textContent=
 '#v15ph{position:fixed;z-index:6;pointer-events:none;width:min(300px,46vw);aspect-ratio:2/1;transform:translate(-50%,-50%) scale(.96);opacity:0;transition:opacity .28s ease,transform .5s cubic-bezier(.2,.9,.25,1)}'+
 '#v15ph.on{opacity:1;transform:translate(-50%,-50%) scale(1)}#v15ph.out{opacity:0;transform:translate(-50%,-50%) scale(1.03);transition:opacity .32s ease,transform .4s ease}'+
-'#v15ph svg{width:100%;height:100%;overflow:visible}#v15ph path,#v15ph circle{fill:none;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}'+
-'#v15ph .a{stroke:var(--ph1);stroke-dasharray:260;animation:v15phA 2.4s cubic-bezier(.45,.05,.3,1) infinite}'+
-'#v15ph .b{stroke:var(--ph2);stroke-dasharray:180;animation:v15phB 2.4s cubic-bezier(.45,.05,.3,1) .35s infinite}'+
-'#v15ph .c{stroke:var(--ph3);stroke-dasharray:60;animation:v15phC 2.4s ease .8s infinite}'+
-'#v15ph .d{fill:var(--ph4);stroke:none;animation:v15phD 2.4s ease 1.05s infinite;transform-origin:204px 34px}'+
-'@keyframes v15phA{0%{stroke-dashoffset:260;opacity:0}12%{opacity:1}55%{stroke-dashoffset:0;opacity:1}85%,100%{stroke-dashoffset:0;opacity:0}}'+
-'@keyframes v15phB{0%{stroke-dashoffset:180;opacity:0}12%{opacity:.9}55%{stroke-dashoffset:0;opacity:.9}85%,100%{stroke-dashoffset:0;opacity:0}}'+
-'@keyframes v15phC{0%{stroke-dashoffset:60;opacity:0}15%{opacity:1}50%{stroke-dashoffset:0}80%,100%{stroke-dashoffset:0;opacity:0}}'+
-'@keyframes v15phD{0%{transform:scale(0);opacity:0}25%{transform:scale(1.15);opacity:1}40%{transform:scale(1)}75%,100%{transform:scale(1);opacity:0}}'+
-'#v15ph{--ph1:#a99a74;--ph2:#8b9aa8;--ph3:#b48a80;--ph4:#c9a85a}'+
-'body[data-theme=ntl] #v15ph,body[data-theme=paper] #v15ph,body[data-theme=latte] #v15ph,body[data-theme=soft] #v15ph{--ph1:#2563eb;--ph2:#0d9488;--ph3:#e11d48;--ph4:#d97706}'+
-'#stage>.blk.v15old{transition:opacity .35s ease!important;opacity:.14!important}#stage>.blk.v15in{animation:v15in .5s cubic-bezier(.2,.9,.25,1) both}@keyframes v15in{from{opacity:0}to{opacity:1}}'+
+'#v15ph svg{width:100%;height:100%;overflow:visible}#v15ph path,#v15ph line,#v15ph circle.s,#v15ph rect.s{fill:none;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}'+
+'#v15ph{--ph1:#a99a74;--ph2:#8b9aa8;--ph3:#b48a80;--ph4:#c9a85a;--ph5:#8fae9c}'+
+'body[data-theme=ntl] #v15ph,body[data-theme=paper] #v15ph,body[data-theme=latte] #v15ph,body[data-theme=soft] #v15ph{--ph1:#2563eb;--ph2:#0d9488;--ph3:#e11d48;--ph4:#d97706;--ph5:#7c3aed}'+
+'#v15ph .k1{stroke:var(--ph1)}#v15ph .k2{stroke:var(--ph2)}#v15ph .k3{stroke:var(--ph3)}#v15ph .k4{stroke:var(--ph4)}#v15ph .k5{stroke:var(--ph5)}'+
+'#v15ph .f1{fill:var(--ph1)}#v15ph .f2{fill:var(--ph2)}#v15ph .f3{fill:var(--ph3)}#v15ph .f4{fill:var(--ph4)}#v15ph .f5{fill:var(--ph5)}'+
+/* 共用：描線（dash 由 --L 決定）、彈出、上升、擴散、旋轉 */
+'#v15ph .dr{stroke-dasharray:var(--L);animation:v15dr 2.4s cubic-bezier(.45,.05,.3,1) var(--d,0s) infinite}'+
+'@keyframes v15dr{0%{stroke-dashoffset:var(--L);opacity:0}12%{opacity:1}55%{stroke-dashoffset:0;opacity:1}85%,100%{stroke-dashoffset:0;opacity:0}}'+
+'#v15ph .pop{transform-box:fill-box;transform-origin:center;animation:v15pop 2.4s ease var(--d,0s) infinite}'+
+'@keyframes v15pop{0%{transform:scale(0);opacity:0}20%{transform:scale(1.15);opacity:1}32%{transform:scale(1)}75%,100%{transform:scale(1);opacity:0}}'+
+'#v15ph .up{transform-box:fill-box;transform-origin:bottom;animation:v15up 1.6s cubic-bezier(.45,.05,.3,1) var(--d,0s) infinite alternate}'+
+'@keyframes v15up{0%{transform:scaleY(.15)}100%{transform:scaleY(1)}}'+
+'#v15ph .rip{transform-box:fill-box;transform-origin:center;animation:v15rip 2.4s cubic-bezier(.2,.7,.3,1) var(--d,0s) infinite}'+
+'@keyframes v15rip{0%{transform:scale(.1);opacity:0}15%{opacity:1}100%{transform:scale(1);opacity:0}}'+
+'#v15ph .spin{transform-origin:110px 55px;animation:v15spin 2.4s cubic-bezier(.6,.1,.3,.9) infinite}@keyframes v15spin{to{transform:rotate(360deg)}}'+
+'#v15ph .flow{stroke-dasharray:14 12;animation:v15flow 1.2s linear infinite}@keyframes v15flow{to{stroke-dashoffset:-52}}'+
+'#v15ph .tw{transform-box:fill-box;transform-origin:center;animation:v15tw 2.4s ease var(--d,0s) infinite}@keyframes v15tw{0%,100%{transform:rotate(0) scale(.6);opacity:.2}50%{transform:rotate(90deg) scale(1);opacity:1}}'+
+'#stage>.blk.v15old{transition:opacity .35s ease,filter .35s ease!important;opacity:.14!important}#stage>.blk.v15old.bl{filter:blur(2px)}'+
+'#stage>.blk.v15in{animation:v15in .5s cubic-bezier(.2,.9,.25,1) both}#stage>.blk.v15in.bl{animation-name:v15inb}@keyframes v15in{from{opacity:0}to{opacity:1}}@keyframes v15inb{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:none}}'+
 '@media (prefers-reduced-motion:reduce){#v15ph *{animation-duration:4s!important}}';
+/* 第 2 版（Richard 12/15 01:56「轉場要很多種與多樣化」）：8 種草稿，每次隨機挑、不連續重複；舊圖淡出也有兩種（淡出、淡出＋模糊） */
+const D=(c,d,L,x)=>'class="'+c+'" style="--d:'+(d||0)+'s;--L:'+(L||200)+'"'+(x||'');
+const PHV=[
+ /* 筆畫：曲線＋底線＋短線＋點 */
+ ()=>'<path '+D('dr k1',0,260)+' d="M12 82 C 48 18, 92 18, 120 62 S 178 104, 206 36"/><path '+D('dr k2',.35,180)+' d="M28 98 L 196 98"/><path '+D('dr k3',.8,60)+' d="M150 24 L 176 24"/><circle '+D('pop f4',1.05)+' cx="204" cy="34" r="5"/>',
+ /* 座標軸草稿：兩軸畫出來、曲線長出來、點落下 */
+ ()=>'<path '+D('dr k2',0,120)+' d="M30 96 L 200 96"/><path '+D('dr k2',.1,90)+' d="M40 104 L 40 14"/><path '+D('dr k1',.45,220)+' d="M44 90 Q 100 88, 130 60 T 196 20"/><circle '+D('pop f3',1.1)+' cx="130" cy="60" r="5"/><path '+D('dr k4',1.2,40)+' d="M130 60 L 130 96"/>',
+ /* 長條圖：五根輪流升降 */
+ ()=>[0,1,2,3,4].map(i=>'<rect '+D('up f'+(i%5+1),i*.18)+' x="'+(46+i*28)+'" y="22" width="18" height="74" rx="4"/>').join('')+'<path '+D('dr k2',0,170)+' d="M32 98 L 200 98"/>',
+ /* 漣漪：三圈擴散＋中心點 */
+ ()=>[0,.6,1.2].map((d,i)=>'<circle '+D('rip s k'+(i+1),d)+' cx="110" cy="55" r="46"/>').join('')+'<circle '+D('pop f4',.2)+' cx="110" cy="55" r="6"/>',
+ /* 節點連線：點一個個出現、線接起來 */
+ ()=>{const P=[[30,80],[78,30],[122,70],[170,26],[200,84]];return P.slice(1).map((q,i)=>'<path '+D('dr k'+(i%3+1),.15+i*.28,80)+' d="M'+P[i]+' L'+q+'"/>').join('')+P.map((q,i)=>'<circle '+D('pop f'+(i%5+1),i*.28)+' cx="'+q[0]+'" cy="'+q[1]+'" r="6"/>').join('');},
+ /* 流動：三條波浪往右流 */
+ ()=>[0,1,2].map(i=>'<path class="flow k'+(i+1)+'" style="animation-delay:'+(i*-.4)+'s" d="M14 '+(34+i*22)+' C 50 '+(20+i*22)+', 80 '+(48+i*22)+', 110 '+(34+i*22)+' S 170 '+(20+i*22)+', 206 '+(34+i*22)+'"/>').join(''),
+ /* 繞圈：一個描邊圓轉動、三個小點繞行 */
+ ()=>'<circle '+D('dr s k2',0,290)+' cx="110" cy="55" r="44"/><g class="spin"><circle class="f1" cx="110" cy="11" r="6"/><circle class="f3" cx="148" cy="77" r="5"/><circle class="f4" cx="72" cy="77" r="4"/></g>',
+ /* 幾何：三角形、方形、圓依序畫出 */
+ ()=>'<path '+D('dr k1',0,170)+' d="M24 92 L 60 24 L 96 92 Z"/><rect '+D('dr s k2',.35,200)+' x="112" y="34" width="50" height="50" rx="6"/><circle '+D('dr s k3',.7,140)+' cx="190" cy="58" r="22"/><path '+D('tw k4',1)+' d="M58 52 l6 0 M61 49 l0 6"/>'
+];
+let phLast=-1;
 document.head.appendChild(phCss);
 const PH={el:null,old:null,t:0,id:0};
-V15.phOn=id=>{if(!V15.beta||LSG('v15_ph')==='0')return;try{V15.phOff(true);PH.id=id;const o=lastKin();let r=null;if(o){o.classList.add('v15old');PH.old=o;const b=o.getBoundingClientRect();if(b.width>40&&b.height>40)r=b;}
+V15.phOn=id=>{if(LSG('v15_ph')==='0')return;try{V15.phOff(true);PH.id=id;const o=lastKin();let r=null;if(o){o.classList.add('v15old');PH.old=o;const b=o.getBoundingClientRect();if(b.width>40&&b.height>40)r=b;}
     if(!r){const bd=document.getElementById('board');const b=bd&&bd.getBoundingClientRect();if(b&&b.width>40)r={left:Math.max(0,b.left),top:Math.max(0,b.top),width:Math.min(innerWidth,b.right)-Math.max(0,b.left),height:Math.min(innerHeight,b.bottom)-Math.max(0,b.top)};}
     if(!r)r={left:0,top:0,width:innerWidth,height:innerHeight};
     const e=document.createElement('div');e.id='v15ph';e.setAttribute('aria-hidden','true');e.style.left=(r.left+r.width/2)+'px';e.style.top=(r.top+r.height/2)+'px';
-    e.innerHTML='<svg viewBox="0 0 220 110"><path class="a" d="M12 82 C 48 18, 92 18, 120 62 S 178 104, 206 36"/><path class="b" d="M28 98 L 196 98"/><path class="c" d="M150 24 L 176 24"/><circle class="d" cx="204" cy="34" r="5"/></svg>';
+    let k=Math.floor(Math.random()*PHV.length);if(k===phLast)k=(k+1+Math.floor(Math.random()*(PHV.length-1)))%PHV.length;phLast=k;e.dataset.v=k;e.innerHTML='<svg viewBox="0 0 220 110">'+PHV[k]()+'</svg>';PH.bl=Math.random()<.5;if(PH.old&&PH.bl)PH.old.classList.add('bl');
     document.body.appendChild(e);PH.el=e;requestAnimationFrame(()=>e.classList.add('on'));clearTimeout(PH.t);PH.t=setTimeout(()=>V15.phOff(),12000);}catch(e){}};
 V15.phOff=(now,keepOld)=>{try{clearTimeout(PH.t);const e=PH.el;PH.el=null;if(e){if(now)e.remove();else{e.classList.add('out');setTimeout(()=>e.remove(),420);}}
-    if(PH.old&&!keepOld){PH.old.classList.remove('v15old');}PH.old=null;}catch(e){}};
+    if(PH.old&&!keepOld){PH.old.classList.remove('v15old','bl');}PH.old=null;}catch(e){}};
 
 async function draw15(job){const id=++V15.n;noSync();V15.busy++;try{GT.status('畫圖中…');}catch(e){}const t0=Date.now();
   let base=job.edit?lastKin():null;
