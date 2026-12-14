@@ -10276,7 +10276,7 @@ V15.mob=false;V15.ins={t:0,r:0,b:0,l:0};
 /* 手機畫板上緣讓出左上「安靜模式」那一排（他回報標題被蓋住）；外框（v5）把安靜鍵藏起來時不用讓 */
 V15.topRes=()=>{try{const q=document.getElementById('qTog');return q&&getComputedStyle(q).display!=='none'?60:0;}catch(e){return 0;}};
 /* 安靜模式的回答列在畫面下方：開著時把畫板底部讓出它的高度，動畫不會被蓋住（拖走或收成小鍵時不用讓） */
-V15.botRes=()=>{try{for(const id of ['qPanel','qMini']){const q=document.getElementById(id);if(!q||q.classList.contains('moved'))continue;const c=getComputedStyle(q);if(c.display==='none'||c.visibility==='hidden'||+c.opacity<0.05)continue;const r=q.getBoundingClientRect();if(r.height>4)return Math.round(r.height+8);}}catch(e){}return 0;};
+V15.botRes=()=>{try{if(document.body.classList.contains('agnv')){let t=1e9,b=0;for(const id of ['qPanel','v15kb']){const q=document.getElementById(id);if(!q||q.classList.contains('moved'))continue;const c=getComputedStyle(q);if(c.display==='none'||c.visibility==='hidden')continue;const r=q.getBoundingClientRect();if(r.height>4){t=Math.min(t,r.top);b=Math.max(b,r.bottom);}}if(b)return Math.round(b-t+8);}for(const id of ['qPanel','qMini']){const q=document.getElementById(id);if(!q||q.classList.contains('moved'))continue;const c=getComputedStyle(q);if(c.display==='none'||c.visibility==='hidden'||+c.opacity<0.05)continue;const r=q.getBoundingClientRect();if(r.height>4)return Math.round(r.height+8);}}catch(e){}return 0;};
 setInterval(()=>{try{if(!V15.mob)return;const v=V15.botRes();if(v!==V15._br){V15._br=v;dispatchEvent(new Event('resize'));}}catch(e){}},400);
 V15.bs=()=>{if(!V15.mob)return null;const i=V15.ins,land=innerWidth>innerHeight*1.1,tr=V15.topRes(),br=V15.botRes();
   return {W:Math.max(240,Math.round(innerWidth-i.l-i.r-(land?100:0)-12)),H:Math.max(200,Math.round(innerHeight-i.t-i.b-(land?12:110)-10-tr-br)),land,tr,br};};
@@ -10373,10 +10373,37 @@ document.head.appendChild(st);
   const btn=l=>document.querySelector('#v15bar button[aria-label="'+l+'"]');
   const B=document.body;let pk=B.classList.contains('v15kb'),ps=B.classList.contains('v15sheet'),pq=B.classList.contains('qmin'),pQ=B.classList.contains('quiet');
   new MutationObserver(()=>{const c=B.classList;const k=c.contains('v15kb'),sh=c.contains('v15sheet'),qm=c.contains('qmin'),qu=c.contains('quiet');
-    if(k!==pk)morph($('v15kb'),btn('打字問'),k);if(sh!==ps)morph($('v15sheet'),btn('拍照或上傳'),sh);
+    if(k!==pk&&!c.contains('agnv'))morph($('v15kb'),btn('打字問'),k);if(sh!==ps)morph($('v15sheet'),btn('拍照或上傳'),sh);
     if(qu&&pQ&&qm!==pq){if(qm)morph($('qMini'),$('qPanel'),true);else morph($('qPanel'),$('qMini'),true);}
     pk=k;ps=sh;pq=qm;pQ=qu;}).observe(B,{attributes:true,attributeFilter:['class']});
   const cv=$('cvPanel');if(cv){let pc=cv.classList.contains('show');new MutationObserver(()=>{const o=cv.classList.contains('show');if(o!==pc)morph(cv,btn('對話紀錄'),o);pc=o;}).observe(cv,{attributes:true,attributeFilter:['class']});}}catch(e){console.warn('[v15] smooth',e);}})();
+/* 手機無語音模式（他 12/15 07:51）：打字框和下面的快捷選項卡重疊；無語音就不要那排選項卡，只在一開始讓他選科目，之後就打字。
+   做法（只在手機＋無語音）：打字列常駐在按鈕列上方；老師的文字回覆（#agTx）放在打字列上方，選項卡、回答列標題、小膠囊都不顯示；
+   一開始（老師還沒回過話）打字列上方列出科目讓他點，之後只剩打字。畫板讓出打字列＋回覆的高度。電腦、平板、有語音時都不變。 */
+(()=>{try{const st=document.createElement('style');st.textContent=
+'body.v15m.agnv #v15kb{display:flex!important;flex-wrap:wrap}'+
+'body.v15m.agnv #v15kb .agchips{display:none!important}'+
+'body.v15m.agnv :is(#qOpts,#qHead,#qRow,#qMini){display:none!important}'+
+'body.v15m.agnv #qPanel:not(.moved){display:flex!important;bottom:calc(var(--v15sb) + 84px + var(--v15kbh,64px) + 8px)!important}'+
+'body.v15m.v15land.agnv #qPanel:not(.moved){bottom:calc(var(--v15sb) + 12px + var(--v15kbh,64px) + 8px)!important}'+
+'body.v15m.agnv:not(:has(#agTx:not(:empty))) #qPanel{display:none!important}'+
+'body.v15m.agnv #agv{bottom:calc(var(--v15sb,0px) + 96px + var(--agqp,0px) + var(--v15kbh,0px))!important}'+
+'#v15kb .v15subj{display:none}body.v15m.agnv:not(:has(#agTx:not(:empty))) #v15kb .v15subj{display:flex}'+
+'#v15kb .v15subj{flex-basis:100%;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 4px;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent)}#v15kb .v15subj::-webkit-scrollbar{display:none}'+
+'#v15kb .v15subj b{font-weight:500;font-size:12px;color:var(--mut,#888);align-self:center;white-space:nowrap;padding:0 4px}'+
+'body.v15m #v15kb .v15subj button{all:unset;width:auto!important;height:auto!important;display:block!important;flex:none;padding:7px 13px;border-radius:16px;border:1px solid var(--line);font:14px var(--ui,system-ui);color:var(--ink);background:var(--pane);white-space:nowrap;transition:background .2s,color .2s,transform .15s}'+
+'body.v15m #v15kb .v15subj button:active{transform:scale(.95)}body.v15m #v15kb .v15subj button.on{background:var(--ink);color:var(--pane)}';
+document.head.appendChild(st);
+  setTimeout(()=>{try{const kb=document.getElementById('v15kb');if(!kb)return;
+  const setH=()=>{const v=getComputedStyle(kb).display!=='none'?Math.round(kb.getBoundingClientRect().height):0;document.body.style.setProperty('--v15kbh',v+'px');};
+  try{new ResizeObserver(setH).observe(kb);}catch(e){}new MutationObserver(setH).observe(document.body,{attributes:true,attributeFilter:['class']});
+  const subs=()=>{const r=document.getElementById('rail');if(!r)return [];const kids=[...r.children];const hr=kids.findIndex(k=>k.tagName==='HR');return (hr<0?[]:kids.slice(0,hr)).filter(k=>k.tagName==='BUTTON'&&!k.classList.contains('v15more'));};
+  const fill=()=>{try{let w=kb.querySelector('.v15subj');if(!w){w=document.createElement('div');w.className='v15subj';kb.prepend(w);}
+    const L=subs();const key=L.map(b=>(b.querySelector('.nm')||b).textContent.trim()+(b.classList.contains('on')?'*':'')).join('|');if(w.dataset.k===key)return;w.dataset.k=key;
+    w.innerHTML='<b>科目</b>';L.forEach(b=>{const n=(b.querySelector('.nm')||b).textContent.trim();if(!n)return;const x=document.createElement('button');x.type='button';x.textContent=n;if(b.classList.contains('on'))x.className='on';
+      x.onclick=e=>{e.stopPropagation();try{b.click();}catch(_){}document.body.classList.remove('v15rail');setTimeout(()=>{fill();const i=kb.querySelector('textarea,input');i&&i.focus();},60);};w.append(x);});}catch(e){}};
+  setInterval(()=>{if(V15.mob&&document.body.classList.contains('agnv'))fill();},800);setTimeout(fill,600);}catch(e){console.warn('[v15] nv kb2',e);}},0);
+}catch(e){console.warn('[v15] nv kb',e);}})();
 window.__v15bs=V15.bs;
 window.__v15box=(W,H)=>V15.mob?{w:Math.round(W-2),h:Math.round(H-2)}:null;
 V15.zoom=()=>{if(!V15.mob)return 1;const b=V15.bs();return b&&b.land?1.15:1.3;};window.__v15zoom=V15.zoom;
