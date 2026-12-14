@@ -7502,6 +7502,9 @@ setTimeout(()=>{try{const cv=Board&&Board.cv;if(cv&&cv.setInset&&!cv.__v15in){cv
     Z.stage=[Z.stage[0],y,Z.stage[2],wB+dy];Z.side=[Z.side[0],wB+dy+gap,Z.side[2],wB+dy+gap+sideH];
     this._report=null;if(this.t!=null)this.evaluate(this.t);
   }catch(e){console.warn('[v15] portrait',e);}return this;};}catch(e){console.warn('[v15] portrait',e);}})();
+/* 新預設風格（ntl 淺色／ntd 深色）要乾淨：動畫的線與字不加發光、不墊柔光（深色原本會自動開 0.6 的發光，字和線旁邊會有一圈模糊漸層） */
+(()=>{try{const K=window.Kinema;if(!K||!K.resolveTheme||K.__v15flat)return;K.__v15flat=1;const r0=K.resolveTheme;
+  K.resolveTheme=function(){const T=r0.apply(this,arguments);try{if(T&&(T.name==='ntl'||T.name==='ntd'))T.glow=0;}catch(e){}return T;};}catch(e){console.warn('[v15] flat',e);}})();
 window.__v15bs=V15.bs;
 window.__v15box=(W,H)=>V15.mob?{w:Math.round(W-2),h:Math.round(H-2)}:null;
 V15.zoom=()=>{if(!V15.mob)return 1;const b=V15.bs();return b&&b.land?1.15:1.3;};window.__v15zoom=V15.zoom;
@@ -7774,6 +7777,16 @@ if(V15.beta&&!LSG('v15_gate_old'))try{const f0=Gate.feed.bind(Gate);const G={spk
 '#glow{display:none!important}'+
 /* 動畫配色（12/14 23:12 他定）：深色降低飽和度、柔和不刺眼；淺色多彩但優雅（不螢光） */
 'body[data-theme=ntd] #stage,body[data-theme=ntd] #v15ov{--c-blue:#72b4cc;--c-yellow:#e3cc86;--c-green:#93bd84;--c-red:#e0857b;--c-teal:#7cc3b0;--c-gold:#dcae78;--c-purple:#ab95c8;--c-grey:#9aa1ad}'+
+/* 新預設風格：舊介面裡還寫死 Noto Sans TC 的元件（安靜模式開關、回答列、對話框…）改用系統字體；安靜模式開關改成新樣式：細灰框、開關圓鈕白色，開啟＝淺色黑軌／深色金軌，不再整圈變色 */
+':is(body[data-theme=ntl],body[data-theme=ntd]) :is(#qTog,#qPanel,#qMini,#qHead button,#qIn,#qOpts button,#qSend,#cvBar,#cvBar button,#cvMsg button,#cvPanel,#cvPanel header button,#cvTip,#cvTip b,#fineAsk,#gst,#gst button,#upPill,.cvi,.pop,#settings .row button,#settings input,#settings select,#pwaToast,#catDel,#catToast,#rail .del,#board .cvcap){font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,\"Noto Sans TC\",\"PingFang TC\",\"Microsoft JhengHei\",sans-serif!important;letter-spacing:0!important}'+
+':is(body[data-theme=ntl],body[data-theme=ntd]) #qTog{border:1px solid var(--line)!important;background:var(--pane)!important;color:var(--ink)!important;font-weight:500!important;box-shadow:0 2px 10px rgba(0,0,0,.06)!important}'+
+':is(body[data-theme=ntl],body[data-theme=ntd]) #qTog svg{opacity:.75}'+
+':is(body[data-theme=ntl],body[data-theme=ntd]) #qTog .sw{width:30px!important;height:18px!important;border-radius:9px!important;background:var(--line)!important}'+
+':is(body[data-theme=ntl],body[data-theme=ntd]) #qTog .sw::after{top:2px!important;left:2px!important;width:14px!important;height:14px!important;background:#fff!important;box-shadow:0 1px 3px rgba(0,0,0,.25)}'+
+':is(body[data-theme=ntl],body[data-theme=ntd]).quiet #qTog{border-color:var(--line)!important}'+
+':is(body[data-theme=ntl],body[data-theme=ntd]).quiet #qTog svg{opacity:1}'+
+':is(body[data-theme=ntl],body[data-theme=ntd]).quiet #qTog .sw{background:var(--accent)!important}'+
+':is(body[data-theme=ntl],body[data-theme=ntd]).quiet #qTog .sw::after{translate:12px 0!important;background:var(--on-accent,#fff)!important}'+
 'body[data-theme=ntl] #stage,body[data-theme=ntl] #v15ov{--c-blue:#2563eb;--c-yellow:#d97706;--c-green:#16a34a;--c-red:#e11d48;--c-teal:#0d9488;--c-gold:#ca8a04;--c-purple:#7c3aed;--c-grey:#6b7280}'+
 /* 預設淺色（ntl）＝白底、黑色按鈕與元素、細灰線、圓角利落、系統字體（他 12/14 23:12：要像 ChatGPT 那樣乾淨，不要米白） */
 'body[data-theme=ntl]{--bg:#ffffff;--ink:#0d0d0d;--c-ink:#0d0d0d;--mut:#6b6b6b;--line:#e5e5e5;--pane:#ffffff;--railbg:#ffffff;--surf:#ffffff;--surf-bd:1px solid #e5e5e5;--surf-r:18px;--surf-sh:0 8px 28px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04);'+
@@ -7788,6 +7801,10 @@ if(V15.beta&&!LSG('v15_gate_old'))try{const f0=Gate.feed.bind(Gate);const G={spk
 ':root{--v15gy:#d9a640;--v15gt:#e0786e}'+'body[data-theme=ntd],body[data-theme=deep]{--v15gy:#f0c062;--v15gt:#f08a80}'+'body[data-theme=paper]{--v15gy:#d89a2c;--v15gt:#d9531c}'+'body[data-theme=blueprint]{--v15gy:#ffd447;--v15gt:#ff8f7a}'+'body[data-theme=soft]{--v15gy:#e8b45c;--v15gt:#e0608f}'+'body[data-theme=chalk]{--v15gy:#f2d27a;--v15gt:#f2a0a0}'+'body[data-theme=ink]{--v15gy:#b8892e;--v15gt:#be3028}'+'body[data-theme=aurora]{--v15gy:#f4c66a;--v15gt:#ff7fa6}'+'body[data-theme=terminal]{--v15gy:#ffb000;--v15gt:#ff6a50}'+'body[data-theme=latte]{--v15gy:#d0953a;--v15gt:#d46a5a}'+'body[data-theme=mono]{--v15gy:#c39a3e;--v15gt:#d0504a}'+'#v15glow .i{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--v15gy) 45%,transparent),inset 0 0 46px color-mix(in srgb,var(--v15gy) 14%,transparent)}'+
 '#v15glow .a{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--v15gt) 85%,transparent),inset 0 0 70px color-mix(in srgb,var(--v15gt) 40%,transparent),inset 0 0 180px color-mix(in srgb,var(--v15gt) 16%,transparent)}'+
 '#v15glow .m{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--v15gy) 90%,transparent),inset 0 0 80px color-mix(in srgb,var(--v15gy) 42%,transparent),inset 0 0 190px color-mix(in srgb,var(--v15gy) 16%,transparent);transition:opacity .12s linear}'+
+/* 新預設風格：外框光收斂成細線＋一點點內光，畫面保持乾淨 */
+'body[data-theme=ntl] #v15glow .i,body[data-theme=ntd] #v15glow .i{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--v15gy) 45%,transparent),inset 0 0 16px color-mix(in srgb,var(--v15gy) 8%,transparent)}'+
+'body[data-theme=ntl] #v15glow .a,body[data-theme=ntd] #v15glow .a{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--v15gt) 70%,transparent),inset 0 0 28px color-mix(in srgb,var(--v15gt) 18%,transparent)}'+
+'body[data-theme=ntl] #v15glow .m,body[data-theme=ntd] #v15glow .m{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--v15gy) 80%,transparent),inset 0 0 30px color-mix(in srgb,var(--v15gy) 20%,transparent)}'+
 'body.v15conn #v15glow .i{animation:v15wait 1.6s ease-in-out infinite}'+
 'body.live #v15glow .i{opacity:1}'+
 'body.live.ai #v15glow .a{animation:v15br 2.6s ease-in-out infinite}'+
@@ -7825,7 +7842,7 @@ const IC={menu:svg('<path d="M4 7h16M4 12h16M4 17h10"/>'),kb:svg('<rect x="3" y=
 const css=document.createElement('style');css.textContent=`
 :root{--v15st:env(safe-area-inset-top,0px);--v15sr:env(safe-area-inset-right,0px);--v15sb:env(safe-area-inset-bottom,0px);--v15sl:env(safe-area-inset-left,0px)}
 #v15bar,#v15kb,#v15sheet,#v15scrim{display:none}
-body.v15m{--v15fade:20px;overflow:hidden}
+body.v15m{--v15fade:6px;overflow:hidden}
 body.v15m #rail{left:calc(var(--v15sl) + 10px)!important;top:calc(var(--v15st) + 10px)!important;bottom:calc(var(--v15sb) + 10px);transform:translateX(calc(-100% - 40px))!important;width:236px!important;opacity:0!important;overflow-y:auto!important;justify-content:flex-start;padding:12px 8px!important;z-index:40!important;border-radius:22px!important;transition:transform .42s cubic-bezier(.2,.9,.25,1),opacity .3s ease!important;background:var(--pane)!important;box-shadow:0 24px 60px rgba(0,0,0,.35)!important}
 body.v15m.v15rail #rail{transform:none!important;opacity:1!important}
 body.v15m #rail button{height:48px!important}

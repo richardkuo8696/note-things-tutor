@@ -2016,7 +2016,7 @@ html[data-nqstyle=aurora] :is(._bar_f8zd9_1,#nqCard){box-shadow:0 0 0 1px rgba(4
   const setCStage = (k) => { k = clamp(k, 0, 2); if (k === cStage()) return; if (k === 0) { setHalf(false); setMin(true); } else { if (card.classList.contains("min")) setMin(false); setHalf(k === 1); }
     $("nqMin").setAttribute("aria-label", k === 0 ? "展開" : k === 1 ? "收起" : "半開"); try { navigator.vibrate?.(6); } catch (e) {} };
   window.__nqCardStage = (k) => (k === undefined ? cStage() : setCStage(k));
-  $("nqMin").onclick = () => setCStage(cStage() === 0 ? 2 : cStage() - 1);
+  $("nqMin").onclick = () => setCStage(cStage() === 0 ? 2 : 0);
   /* 半螢幕：題目卡變成底部面板，在標題列上下滑切換三段 */
   const sheetMode = () => root.classList.toggle("nq-sheetcard", !MANUAL_CARD && innerWidth < 700);
   sheetMode(); addEventListener("resize", sheetMode);
@@ -2049,7 +2049,8 @@ html[data-nqstyle=aurora] :is(._bar_f8zd9_1,#nqCard){box-shadow:0 0 0 1px rgba(4
       if (!RM) hold(true); });
     body.addEventListener("pointermove", (e) => { if (lp && e.pointerId === lp.id && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) stop(); });
     ["pointerup", "pointercancel", "lostpointercapture"].forEach((t) => body.addEventListener(t, (e) => { if (lp && e.pointerId === lp.id) stop(); }));
-    body.addEventListener("contextmenu", (e) => e.preventDefault()); }
+    body.addEventListener("contextmenu", (e) => e.preventDefault());
+    body.addEventListener("dblclick", (e) => { if (e.target.closest("button,a,input,textarea,summary,details")) return; e.preventDefault(); stop(); try { navigator.vibrate?.(12); } catch (e2) {} window.__nqPasteQ?.(items[i], $("nqQ")); }); }
   window.__nqAfterPaste = () => { for (const k of ["nqQ", "nqFig"]) { $(k).style.opacity = ""; $(k).style.transition = ""; } };
   window.__nqHideQ = () => { for (const k of ["nqQ", "nqFig"]) { $(k).style.transition = "opacity .18s"; $(k).style.opacity = "0"; } };
 
@@ -6131,6 +6132,9 @@ main > nav.glass button[aria-label="收起工具列"]{display:none!important}
 #nqOnb{bottom:calc(124px + env(safe-area-inset-bottom,0px))!important;background:var(--v5s1)!important;color:var(--v5ink)!important;box-shadow:0 0 0 1px var(--v5hair),var(--v5sh)!important}
 #nqOnb small{color:var(--v5mut)!important}
 #nqOnb button.pri{background:var(--v5g2)!important;color:var(--v5on)!important}
+/* 題目卡：不再有「隱藏」鈕與螢幕邊細條把手；收起後的小膠囊至少 44px 高，好點 */
+#nqHide,#nqCTab{display:none!important}
+#nqCard.min .nqH{min-height:44px}
 </style><script>(function(){var e=document.getElementById("v5Css");try{var s=new CSSStyleSheet();s.replaceSync(e.textContent);document.adoptedStyleSheets=document.adoptedStyleSheets.concat([s]);e.remove();}catch(x){}})();</script>
 <script>
 /* v5 新版介面：筆記這一邊。檔案頁右上角的「＋」選單（匯入 PDF／圖片、空白筆記本、匯入備份）。 */
@@ -6191,6 +6195,21 @@ window.__v5Fuse = function (g) {
   if (g.enter) { var n = document.querySelector('main > nav.glass'); if (n) { n.classList.remove('v5in'); void n.offsetWidth; n.classList.add('v5in'); } }
 };
 window.__v5BarSize = function () { var n = document.querySelector('main > nav.glass'); if (!n) return null; var b = n.getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height) }; };
+/* 題目卡：拿掉「隱藏成螢幕邊細條」（難點、又跟右邊捲軸打架），只留展開／收起兩段；之前存成隱藏的叫回來。
+   卡片變大小的動畫原本用不等比縮放把舊大小拉到新大小（字會被壓扁、平板上卡），改成新大小直接出現、淡入加一點點放大，便宜又順 */
+(function () {
+  try { localStorage.removeItem('nq:cardGone'); } catch (e) {}
+  var t = setInterval(function () { if (!window.__nqCardHide) return; clearInterval(t); try { window.__nqCardHide(false); } catch (e) {} }, 300);
+  setTimeout(function () { clearInterval(t); }, 15000);
+  window.__nqMorph = function (el, a, ms) {
+    try {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+      var b = el.getBoundingClientRect(); if (!b.width || !b.height) return null;
+      if (a && Math.abs(a.width - b.width) < 2 && Math.abs(a.height - b.height) < 2) return null;
+      return el.animate([{ opacity: 0.35, transform: 'scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    } catch (e) { return null; }
+  };
+})();
 
 </script>
 </body>
