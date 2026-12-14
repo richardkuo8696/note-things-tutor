@@ -815,7 +815,7 @@ body.lite #glow{animation:none!important}
   <div class="cl">
   <label for="ckey">Claude API 金鑰</label><input id="ckey" type="password" autocomplete="off" placeholder="sk-ant-…">
   <small>只存在這台電腦的瀏覽器（ntut_claude_key），只會直接送到 api.anthropic.com。</small>
-  <label for="cmodel">Claude 模型</label><select id="cmodel"><option value="auto">自動（依難度，預設）</option><option value="claude-opus-5-5">Opus 5.5（總結；畫圖一律 Haiku）</option><option value="claude-sonnet-5-5">Sonnet 5.5（較省）</option><option value="claude-haiku-5-5">Haiku 5.5（最省）</option></select>
+  <label for="cmodel">Claude 模型</label><select id="cmodel"><option value="auto">自動（依難度，預設）</option><option value="claude-sonnet-5-5">Sonnet 5.5（較省）</option><option value="claude-haiku-5-5">Haiku 5.5（最省）</option></select>
   <div class="row"><button id="ctest" type="button">測試</button><span id="cmsg" role="status"></span></div>
   <small id="ccost">本月 Claude 花費約 US$0.00</small>
   <small>Claude 只用在畫複雜的圖、整理、總結；風格設計不用 API。</small>
@@ -7597,7 +7597,7 @@ body.v15m #cvNow{position:static!important;width:auto!important;font-size:13px!i
 body.v15m #cvPanel{left:calc(var(--v15sl) + 8px)!important;right:calc(var(--v15sr) + 8px)!important;width:auto!important;bottom:calc(var(--v15sb) + 92px)!important;max-height:calc(100% - var(--v15st) - var(--v15sb) - 120px)!important;border-radius:22px!important;z-index:41!important}
 body.v15m .pop{left:calc(var(--v15sl) + 8px)!important;right:calc(var(--v15sr) + 8px)!important;width:auto!important;max-width:none!important;top:calc(var(--v15st) + 8px)!important;bottom:auto!important;max-height:calc(100% - var(--v15st) - var(--v15sb) - 16px)!important;overflow-y:auto!important;border-radius:22px!important;z-index:42!important;transform:none}
 body.v15m .pop,body.v15m .pop.show,body.v15m #settings,body.v15m #settings.show{transform:none!important;translate:none!important}
-body.v15m #upPill{top:calc(var(--v15st) + 12px)!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;max-width:calc(100% - 32px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.v15m #upPill{top:calc(var(--v15st) + 52px)!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;max-width:calc(100% - 32px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.v15m #gst{position:fixed!important;left:50%!important;right:auto!important;bottom:calc(var(--v15sb) + 98px)!important;transform:translateX(-50%)!important;z-index:30}
 body.v15m #v15bar{display:flex;position:fixed;left:50%;bottom:calc(var(--v15sb) + 14px);transform:translateX(-50%);z-index:30;align-items:center;gap:4px;padding:6px 10px;border-radius:40px;background:color-mix(in srgb,var(--pane,#f4f2ee) 92%,transparent);border:1px solid var(--line,rgba(0,0,0,.08));box-shadow:0 14px 40px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.06);transition:transform .45s cubic-bezier(.2,.9,.25,1),opacity .3s}
 body.v15m #v15bar>button{width:52px;height:52px;border-radius:26px;border:0;background:transparent;color:var(--mut,#777);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .2s,color .2s,transform .25s cubic-bezier(.3,1.4,.5,1)}
@@ -7760,7 +7760,7 @@ function flushOut(){if(outT)return;const step=()=>{outT=0;if(!outbox.length||!(l
   if(it.v)ws.send(JSON.stringify({realtimeInput:{video:{data:it.v,mimeType:'image/jpeg'}}}));else{ws.send(JSON.stringify({realtimeInput:{text:it.t}}));capU=it.u||it.t;}
   if(outbox.length)outT=setTimeout(step,it.v?250:120);};step();}
 const Up=(()=>{const MAXF=6,MAXP=6,MAXC=6000,PDFU='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';let pdfjs=null,pT=0,dc=0;
-  function pill(t,k){if(k!=='err'&&window.__flow&&__flow.on()&&/Claude (繪圖|重畫|修正|重試)中|Claude 畫好了|構圖中/.test(String(t)))return;if(typeof Claude!=='undefined'&&Claude&&Claude.tag)t=Claude.tag(t);const p=$('upPill');p.querySelector('span').textContent=t;p.className='show '+(k||'');clearTimeout(pT);if(k)pT=setTimeout(()=>p.className=k,k==='ok'?2000:4500);}
+  function pill(t,k){if(k!=='err'&&window.__flow&&__flow.on()&&/Claude (繪圖|重畫|修正|重試)中|Claude 畫好了|構圖中/.test(String(t)))return;t=String(t||'').replace(/[・•]\s*(Opus|Sonnet|Haiku)\s*[\d.]+/g,'').replace(/Claude\s*/g,'');const p=$('upPill');p.querySelector('span').textContent=t;p.className='show '+(k||'');clearTimeout(pT);if(k)pT=setTimeout(()=>p.className=k,k==='ok'?2000:4500);}
   const ext=n=>((/\.(\w+)$/.exec(n||'')||[])[1]||'').toLowerCase();
   function kind(f){const e=ext(f.name),t=f.type||'';if(/^image\/(png|jpe?g|webp|gif|bmp)$/.test(t)||/^(png|jpe?g|webp|gif|bmp)$/.test(e))return 'img';if(t==='application/pdf'||e==='pdf')return 'pdf';if(e==='docx'||e==='pptx')return e;
     if(/^text\//.test(t)||/^(txt|md|csv|tsv|json|xml|html?|css|js|ts|py|c|h|cpp|hpp|java|m|tex|v|sv|vhd|asm|s|log|ya?ml|ini|sql|sh)$/.test(e))return 'txt';return '';}
@@ -7889,12 +7889,12 @@ var Claude=(()=>{
     try{localStorage.setItem('ntut_claude_usage',JSON.stringify(all));}catch(e){}showCost();}
   function showCost(){const e=$('ccost');if(!e)return;const r=usageAll()[month()];e.textContent='本月 Claude 花費約 US$'+(r?r.usd.toFixed(r.usd<1?3:2):'0.00')+(r?'（'+r.n+' 次）':'')+'，依回應的 token 用量估算。'+(r&&r.m?'（'+Object.entries(r.m).map(([n,q])=>n.split(' ')[0]+' US$'+q.usd.toFixed(3)+'／'+q.n+' 次').join('、')+'）':'');}
   /* ---------- 自動選模型（doc_snip）：設定為「自動（依難度）」時，每次呼叫依工作類型與大小挑 Haiku／Sonnet／Opus；解析失敗或自我檢查沒過的重試升一級 ---------- */
-  const LADDER=['claude-haiku-5-5','claude-sonnet-5-5','claude-opus-5-5'];const DRAWM='claude-sonnet-5-5';   /* 繪圖／寫程式畫圖一律 Sonnet 5.5（太慢的 Opus 不用） */let lastM='',lastT=0;
+  const LADDER=['claude-haiku-5-5','claude-sonnet-5-5','claude-sonnet-5-5'];const DRAWM='claude-sonnet-5-5';   /* 繪圖／寫程式畫圖一律 Sonnet 5.5（太慢的 Opus 不用） */let lastM='',lastT=0;
   const firstText=ms=>{const c=ms&&ms[0]&&ms[0].content;return typeof c==='string'?c:Array.isArray(c)?c.filter(b=>b&&b.type==='text').map(b=>b.text).join('\n'):'';};
   function hardDraw(q){q=String(q||'');if(/證明|推導|prove|proof|derive/i.test(q))return true;
     const kw=(q.match(/電路|構造|剖面|完整|多部分|多個|系統|方塊圖|流程|狀態圖|時序|三維|3D|立體|每個|全部|比較|對照|逐步|分解/g)||[]).length;
     const s=(q.length>140?1:0)+(q.length>260?1:0)+Math.min(2,kw)+((q.match(/[、，,；;]/g)||[]).length>=5?1:0);return s>=2;}
-  function route(o){o=o||{};const set=localStorage.getItem('ntut_claude_model')||'';const isDraw=o.task==='draw'||(!!o.system&&o.system===drawSys);if(MODELS[set])return {m:isDraw&&set==='claude-opus-5-5'?DRAWM:set,task:o.task||(isDraw?'draw':'manual'),auto:false};
+  function route(o){o=o||{};let set=localStorage.getItem('ntut_claude_model')||'';if(set==='claude-opus-5-5')set='claude-sonnet-5-5';const isDraw=o.task==='draw'||(!!o.system&&o.system===drawSys);if(MODELS[set])return {m:isDraw&&set==='claude-opus-5-5'?DRAWM:set,task:o.task||(isDraw?'draw':'manual'),auto:false};
     const q=firstText(o.messages);let task=o.task;
     if(!task)task=/【總複習模式】|總複習|總整理/.test(q.slice(0,300))?'summary':(o.system&&o.system===drawSys)?'draw':(typeof SUMSYS!=='undefined'&&o.system===SUMSYS)?'summary':(typeof ORGSYS!=='undefined'&&o.system===ORGSYS)?'organize':'other';
     let lv=1,effort=null;
@@ -8325,7 +8325,7 @@ const Learner=(()=>{const K='ntut_learn';const get=()=>{try{return JSON.parse(lo
       const run=c=>{if(calls.length>=6||ep!==REDIR.n)return;if(a._flow){if(/^(title|clear|topic|roadmap)$/.test(c.tool))return;try{Flow.cue(c);}catch(e){}}c.ep=ep;c.edit=!!a._edit;calls.push(c);q=q.then(async()=>{if(a._gate){await a._gate;if(ep!==REDIR.n){res.push(c.tool+'：已取消（學生改了要求）');return;}}if(!st){st=true;reset();}res.push(await execOne(c));Up.pill(label+'・'+mN()+'・第 '+res.length+' 步（'+(STEPN[c.tool]||c.tool)+'）');});};
       const take=v=>{const t=String(v.tool||v.name||'');if(t==='_say'){say=String(v.text||'');return;}const args=v.args||v.arguments||{};if(t&&args&&typeof args==='object')run({tool:t,args});};
       const feed=streamCalls(take);
-      job.sent=job.sent||Date.now();job.rounds=(job.rounds||0)+1;let r=null;if(a._flow&&!fine&&!job._pu){job._pu=1;try{const _p=Flow.pre(req);if(_p)r=await _p;}catch(e){r=null;}}if(!r)r=await call({system:sys,messages:msgs,max_tokens:fine?12000:8000,effort:(fine||a._flow)?'medium':'low',task:'draw',m:fine?'claude-opus-5-5':undefined,timeout:fine?180000:(a._flow?90000:60000),onText:(d,full)=>{if(!job.first)job.first=Date.now();job.chars=full.length;feed(full);const _n=Date.now();if(_n-(job._pt||0)>400){job._pt=_n;try{if(!res.length)Up.pill(label+'・'+mN()+'・構圖中 '+full.length+' 字・'+((_n-job.sent)/1000).toFixed(0)+' 秒');}catch(e){}}}});job.last=Date.now();if(a._flow)try{Flow.text(a);}catch(e){}if(!job.first)job.first=job.last;job.model=(MODELS[r.model]||{}).n||r.model;job.chars=Math.max(job.chars||0,(r.text||'').length);await q;job.render=Date.now();
+      job.sent=job.sent||Date.now();job.rounds=(job.rounds||0)+1;let r=null;if(a._flow&&!fine&&!job._pu){job._pu=1;try{const _p=Flow.pre(req);if(_p)r=await _p;}catch(e){r=null;}}if(!r)r=await call({system:sys,messages:msgs,max_tokens:fine?12000:8000,effort:(fine||a._flow)?'medium':'low',task:'draw',m:fine?'claude-sonnet-5-5':undefined,timeout:fine?180000:(a._flow?90000:60000),onText:(d,full)=>{if(!job.first)job.first=Date.now();job.chars=full.length;feed(full);const _n=Date.now();if(_n-(job._pt||0)>400){job._pt=_n;try{if(!res.length)Up.pill(label+'・'+mN()+'・構圖中 '+full.length+' 字・'+((_n-job.sent)/1000).toFixed(0)+' 秒');}catch(e){}}}});job.last=Date.now();if(a._flow)try{Flow.text(a);}catch(e){}if(!job.first)job.first=job.last;job.model=(MODELS[r.model]||{}).n||r.model;job.chars=Math.max(job.chars||0,(r.text||'').length);await q;job.render=Date.now();
       if(!calls.length){const p=parseCalls(r.text);if(p){p.calls.forEach(c=>run(c));say=p.say||say;await q;}}   /* 非串流回應或串流沒解析到：整段解析 */
       else if(!say){const p=parseCalls(r.text);if(p&&p.say)say=p.say;}
       if(calls.length)await sleep(60);return {r,calls,res,say};}
@@ -8739,7 +8739,7 @@ const Canvas=(()=>{const cv=Board.cv,bd=$('board'),tip=$('cvTip'),panel=$('cvPan
   $('cvAll').onclick=e=>{e.stopPropagation();cv.flyTo(cv.allRect(),{right:inset(),pad:30,max:1});};
   $('cvSum').onclick=async e=>{e.stopPropagation();const k=(localStorage.getItem('ntut_claude_key')||'').trim();
     if(!k){msg('總整理由 Claude 負責：請先到「設定」貼上 Claude API 金鑰。','set');return;}
-    msg('Claude 正在讀整面畫布和對話，整理中…');const b=$('cvSum');b.disabled=true;
+    msg('正在讀整面畫布和對話，整理中…');const b=$('cvSum');b.disabled=true;
     try{const r=await Claude.tool('lesson_summary',{scope:cur?'subject':'today',output:'note'});msg(/^已整理/.test(r)?'':String(r).split(/[；。]/)[0]+'。');}catch(x){msg('整理失敗，稍後再試。');}finally{b.disabled=false;}};
   panel.addEventListener('click',e=>e.stopPropagation());panel.addEventListener('pointerdown',e=>e.stopPropagation());
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open&&!document.querySelector('#clov.show'))setOpen(false);});
@@ -8820,7 +8820,7 @@ const Ink=(()=>{const bd=$('board'),world=$('cvWorld'),layer=$('cvInk');if(!bd||
     try{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;list.forEach(s=>s.pts.forEach(p=>{x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1]);}));
       const inner={x:x0,y:y0,w:Math.max(1,x1-x0),h:Math.max(1,y1-y0)};const pad=70;const R={x:x0-pad,y:y0-pad,w:x1-x0+2*pad,h:y1-y0+2*pad};const all=strokes.filter(s=>s.pts.some(p=>p[0]>=R.x&&p[0]<=R.x+R.w&&p[1]>=R.y&&p[1]<=R.y+R.h));
       const enc=under(inner);const said=String(lastHeard||REDIR.lastU||'').slice(-80);let seen='';
-      if((localStorage.getItem('ntut_claude_key')||'').trim()){try{Up.pill('Claude 正在看你寫的…');const url=await shot(R,all);Ink.lastShot=url;
+      if((localStorage.getItem('ntut_claude_key')||'').trim()){try{Up.pill('正在看你寫的…');const url=await shot(R,all);Ink.lastShot=url;
           const loop=s=>{const P=s.pts;if(P.length<8)return false;let a=1e9,b=1e9,c=-1e9,d=-1e9;P.forEach(p=>{a=Math.min(a,p[0]);b=Math.min(b,p[1]);c=Math.max(c,p[0]);d=Math.max(d,p[1]);});const dg=Math.hypot(c-a,d-b);return dg>30&&Math.hypot(P[0][0]-P[P.length-1][0],P[0][1]-P[P.length-1][1])<dg*0.3;};const easy=enc.length>0&&list.length===1&&loop(list[0]);Ink.lastModel=easy?'haiku':'sonnet';
           seen=String(await Claude.tool('_vision',{m:easy?'claude-haiku-5-5':undefined,system:SYS,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:url.split(',')[1]}},{type:'text',text:(cur?'科目：'+cur.name+'。':'')+(enc.length?'程式量到紅筆範圍內的白板文字：'+enc.join('、')+'。':'')+(said?'學生最近說的話：「'+said+'」。':'')+'請描述紅色筆跡。'}]}]})||'').trim().slice(0,700);Up.pill('看完了','ok');}catch(e){console.warn('ink read',e);Up.pill(e&&e.message?String(e.message).slice(0,40):'讀手寫失敗','err');}}
       Ink.last={enc,seen};
