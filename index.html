@@ -760,7 +760,7 @@ body.lite #glow{animation:none!important}
 <div id="clov" class="pop" role="dialog" aria-label="Claude 整理"><header><b id="clovT"></b><small id="clovS"></small><button class="x" id="clovX" aria-label="關閉">×</button></header><div class="bd" id="clovB"></div><div class="ft" id="clovF"></div></div>
 <div id="themes" class="pop" role="menu" aria-label="主題"></div>
 <div id="settings" class="pop" role="dialog" aria-label="設定">
-  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">版本 12/14 09:32</small></h2>
+  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">版本 12/14 09:33</small></h2>
   <label for="key">Gemini API 金鑰</label><input id="key" type="password" autocomplete="off" placeholder="AIza…">
   <small>只存在這台電腦的瀏覽器，直接連 Google，不經過其他地方。</small>
   <label for="voice">老師的聲音</label><div style="display:flex;gap:8px"><select id="voice" style="flex:1"><option value="">預設</option><option value="Kore">Kore（女，沉穩）</option><option value="Aoede">Aoede（女，輕快）</option><option value="Leda">Leda（女，年輕）</option><option value="Zephyr">Zephyr（女，明亮）</option><option value="Puck">Puck（男，活潑）</option><option value="Charon">Charon（男，低沉）</option><option value="Fenrir">Fenrir（男，有精神）</option><option value="Orus">Orus（男，穩重）</option></select><button id="vtry" type="button" style="min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC',sans-serif;cursor:pointer;white-space:nowrap">試聽</button></div><small id="vmsg">選一個聲音按「試聽」，老師會用那個聲音說一句話（需要先填金鑰）。</small>
@@ -6769,7 +6769,7 @@ const Echo=(()=>{let told=0,hits=0,recent=[],refU='',intT=0,done=false;const nm=
       const sx=X.sent(capU);if((sx||Date.now()-told>6000)&&live&&ws&&ws.readyState===1){told=Date.now();ws.send(JSON.stringify({realtimeInput:{text:sx?'（系統：剛剛那段「學生的話」其實是系統給你的講稿，不是學生說的。學生沒有開口、也沒有回答任何問題：不要評論那段、不要替他回答、不要說他答對或答錯。照講稿講完就停，等他真的開口。）':'（系統：剛剛打斷你的聲音不是學生，是你自己的聲音從喇叭被麥克風收到。學生沒有說話。不要回應那一句、不要道歉、已經講過的不要再講一遍，直接接著講還沒講的新內容。）'}}));}
       capU='';return true;}};
   window.__echo=X;return X;})();
-function __evWS(w){const snd=w.send.bind(w);w.send=d=>{if(window.__dir&&!w.__dp){let h=false;try{h=__dir.out(d,x=>{w.__dp=1;try{w.send(x);}finally{w.__dp=0;}});}catch(e){}if(h)return;}try{if(typeof d==='string'&&d.startsWith('{"realtimeInput":{"text"')){const tx=JSON.parse(d).realtimeInput.text;Ev.add('程式→老師',tx.replace(/^（系統：/,'').slice(0,34));try{const L=window.__sentTx||(window.__sentTx=[]);L.push({t:Date.now(),x:tx});while(L.length>8)L.shift();}catch(e){}}}catch(e){}return snd(d);};return w;}
+function __evWS(w){const snd=w.send.bind(w);w.send=d=>{if(window.__dir&&!w.__dp){let h=false;try{h=__dir.out(d,x=>{w.__dp=1;try{w.send(x);}finally{w.__dp=0;}});}catch(e){}if(h)return;}try{if(typeof d==='string'&&d.startsWith('{"realtimeInput":{"text"')){const tx=JSON.parse(d).realtimeInput.text;Ev.add('程式→老師',tx.replace(/^（系統：/,'').slice(0,34));try{const L=window.__sentTx||(window.__sentTx=[]);if(tx!==window.__stuTx)L.push({t:Date.now(),x:tx});while(L.length>8)L.shift();}catch(e){}}}catch(e){}return snd(d);};return w;}
 const Log=(()=>{const P='ntut_log_';const p2=x=>String(x).padStart(2,'0');const dk=d=>d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate());
   const days=()=>{const a=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf(P)===0)a.push(k.slice(P.length));}}catch(e){}return a.sort();};
   const get=d=>{try{return JSON.parse(localStorage.getItem(P+d)||'[]');}catch(e){return [];}};
@@ -6791,7 +6791,7 @@ const Log=(()=>{const P='ntut_log_';const p2=x=>String(x).padStart(2,'0');const 
   function show(){const d=ov.querySelector('#lgDay').value;ov.querySelector('#lgBody').textContent=text(d||'')||'還沒有記錄。開始上課後，你說的每一句和老師說的每一句都會存在這裡。';}
   return {add,text,since,days,ui,get};})();window.__log=Log;
 function pushHist(){try{Log.add(capU,capM);}catch(e){}if(!(capU.trim()||capM.trim()))return;const id=cur?cur.id:'_';const r=rec(id);r.hist.push(Object.assign({u:capU.trim(),m:capM.trim(),t:Date.now()},Board.cv.turnTag()));setTimeout(()=>{try{Canvas.refresh();}catch(e){}},0);saveRec(id,r);}
-function sendText(t){try{GT.userText();}catch(e){}window.__dirU=t;if(!wantLive){pending=t;start();return;}if(live&&ws&&ws.readyState===1){ws.send(JSON.stringify({realtimeInput:{text:t}}));capU=t;}else pending=t;}
+function sendText(t){try{GT.userText();}catch(e){}window.__dirU=t;window.__stuTx=t;window.__dirU=t;if(!wantLive){pending=t;start();return;}if(live&&ws&&ws.readyState===1){ws.send(JSON.stringify({realtimeInput:{text:t}}));capU=t;}else pending=t;}
 window.__qsend=function(t){t=String(t||'').trim();if(!t)return;try{if(document.body.classList.contains('ai'))stopPlay();}catch(e){}try{Cont.user(t);}catch(e){}try{Ev.add('學生(安靜)',t.slice(0,60));}catch(e){}sendText(t);try{$('cap').textContent='你：'+t;}catch(e){}};
 window.__qtell=function(t){if(live&&ws&&ws.readyState===1)ws.send(JSON.stringify({realtimeInput:{text:t}}));};
 window.__qlive=function(){return {want:!!wantLive,live:!!(live&&ws&&ws.readyState===1)};};
@@ -7369,7 +7369,7 @@ const MINI='可用工具（args 的格式）：\n- write {"text":"一行關鍵�
           else Board.run('roadmap',{title:'',items:P.segs.map(x=>x.t),done:[],current:0});
           foc();}catch(e){console.warn('[flow showPlan]',e);}},
       planReply(u){const id=cur?cur.id:'_',r=rec(id),P=r.plan;if(!P||!P.stage||P.stage==='go')return false;const me=this;
-        const yes=(/^(好|可以|沒問題|OK|ok|嗯|對|行|同意|就這樣|沒有問題|不用改|沒有要改|接受|開始|來吧|走吧|讚|很好|不錯)/.test(u)||/(可以|沒問題|就這樣|照這樣|照這個|開始吧|開始上|開始教|直接開始|很好|不錯|同意)/.test(u))&&u.length<40&&!/但|可是|不過|不过|改成|改一|改掉|換成|換掉|換一|换成|换掉|换一|加上|加一|加入|再加|刪|删|拿掉|不要(?!一直|再問|再问|問了|问了)|多一|少一|順序|顺序|調整|调整|太多|太少|為什麼|为什么|什麼是|什么是|怎麼|怎么/.test(u);
+        const yes=(/^(好|可以|沒問題|OK|ok|嗯|對|行|同意|就這樣|沒有問題|不用改|沒有要改|接受|開始|來吧|走吧|讚|很好|不錯)/.test(u)||/(可以|沒問題|就這樣|照這樣|照這個|開始吧|開始上|開始教|直接開始|很好|不錯|同意)/.test(u))&&u.length<40&&!/但|可是|不過|不过|改成|改一|改掉|換成|換掉|換一|换成|换掉|换一|加上|加一|加入|再加|刪|删|拿掉|不要(?!一直|再問|再问|問了|问了)|多一|少一|換順序|换顺序|順序改|顺序改|順序換|顺序换|調換|调换|對調|对调|調整|调整|太多|太少|為什麼|为什么|什麼是|什么是|怎麼|怎么/.test(u);
         if(yes){{const gw=!!P.wasGo;P.stage='go';if(!gw)P.i=0;delete P.wasGo;saveRec(id,r);kick=true;say(gw?'（系統：他同意新的安排了。現在只說一句「好，我們照新的安排接著往下」，說完就停；畫面會帶入下一節。）':'（系統：他同意整份編排了，之後就照這條路線教。現在只說一句「好，我們從第一節開始」，說完就停；畫面會帶入第一節。）');}
           return true;}
         P.reqs=(P.reqs||[]).concat([u.slice(-300)]).slice(-8);saveRec(id,r);const ep=REDIR.n;say('（系統：他對目前的安排有意見。現在只說一句「好，我照你的意思調整一下」，說完安靜等。）');
