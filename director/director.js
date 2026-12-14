@@ -103,6 +103,7 @@
     text(){const p=x=>String(x).padStart(2,'0');const ts=t=>{const d=new Date(t);return p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());};
       const w=Object.entries(stat.would).map(([k,v])=>k+' '+v).join('、'),dr=Object.entries(stat.drop).map(([k,v])=>k+' '+v).join('、');
       return '導演模式：'+(ON()?'開':'關（影子模式，只記錄）')+'｜送出 '+stat.sent+(ON()?'｜丟掉 '+(dr||0)+'｜排隊 '+stat.hold:'｜開著的話會擋：'+(w||'無'))+
+        (()=>{try{const lg=(window.__lean&&__lean.log)||[];return lg.length?'\n重新連線（整理上下文）：'+lg.slice(-8).map(x=>new Date(x.t).toTimeString().slice(0,8)+' '+x.why+'（基準 '+x.base+'→'+x.from+'）').join('；'):'';}catch(e){return '';}})()+
         '\n送給老師的訊息（最近 70 筆，含來源）：\n'+L.slice(-70).map(r=>ts(r.t)+' '+r.k+(r.d?'［'+r.d+'］':'')+(r.s?'｛'+r.s+'｝':'')+'：'+String(r.x).replace(/\n/g,' ').slice(0,110)).join('\n');},
     clear(){L=[];save();}
   };

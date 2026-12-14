@@ -760,7 +760,7 @@ body.lite #glow{animation:none!important}
 <div id="clov" class="pop" role="dialog" aria-label="Claude 整理"><header><b id="clovT"></b><small id="clovS"></small><button class="x" id="clovX" aria-label="關閉">×</button></header><div class="bd" id="clovB"></div><div class="ft" id="clovF"></div></div>
 <div id="themes" class="pop" role="menu" aria-label="主題"></div>
 <div id="settings" class="pop" role="dialog" aria-label="設定">
-  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">版本 12/14 09:33</small></h2>
+  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">版本 12/14 09:38</small></h2>
   <label for="key">Gemini API 金鑰</label><input id="key" type="password" autocomplete="off" placeholder="AIza…">
   <small>只存在這台電腦的瀏覽器，直接連 Google，不經過其他地方。</small>
   <label for="voice">老師的聲音</label><div style="display:flex;gap:8px"><select id="voice" style="flex:1"><option value="">預設</option><option value="Kore">Kore（女，沉穩）</option><option value="Aoede">Aoede（女，輕快）</option><option value="Leda">Leda（女，年輕）</option><option value="Zephyr">Zephyr（女，明亮）</option><option value="Puck">Puck（男，活潑）</option><option value="Charon">Charon（男，低沉）</option><option value="Fenrir">Fenrir（男，有精神）</option><option value="Orus">Orus（男，穩重）</option></select><button id="vtry" type="button" style="min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC',sans-serif;cursor:pointer;white-space:nowrap">試聽</button></div><small id="vmsg">選一個聲音按「試聽」，老師會用那個聲音說一句話（需要先填金鑰）。</small>
@@ -8206,6 +8206,7 @@ window.__board=Board;window.__tablet=Tablet;window.__up=Up;window.__mj=mjReady;w
     text(){const p=x=>String(x).padStart(2,'0');const ts=t=>{const d=new Date(t);return p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());};
       const w=Object.entries(stat.would).map(([k,v])=>k+' '+v).join('、'),dr=Object.entries(stat.drop).map(([k,v])=>k+' '+v).join('、');
       return '導演模式：'+(ON()?'開':'關（影子模式，只記錄）')+'｜送出 '+stat.sent+(ON()?'｜丟掉 '+(dr||0)+'｜排隊 '+stat.hold:'｜開著的話會擋：'+(w||'無'))+
+        (()=>{try{const lg=(window.__lean&&__lean.log)||[];return lg.length?'\n重新連線（整理上下文）：'+lg.slice(-8).map(x=>new Date(x.t).toTimeString().slice(0,8)+' '+x.why+'（基準 '+x.base+'→'+x.from+'）').join('；'):'';}catch(e){return '';}})()+
         '\n送給老師的訊息（最近 70 筆，含來源）：\n'+L.slice(-70).map(r=>ts(r.t)+' '+r.k+(r.d?'［'+r.d+'］':'')+(r.s?'｛'+r.s+'｝':'')+'：'+String(r.x).replace(/\n/g,' ').slice(0,110)).join('\n');},
     clear(){L=[];save();}
   };
