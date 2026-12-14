@@ -185,7 +185,7 @@ body.agnv #agTx:not(:empty){display:block;animation:agUp .35s var(--ag-ez) both}
 #agSet .agsw input{flex:none;width:18px;height:18px}
 #agSet small{display:block;color:var(--mut);margin-top:6px}
 /* ---------- 手機重疊修正（他 12/15 截圖）：上方狀態膠囊放在左上開關那一排的下面 ---------- */
-body.v15m #upPill{top:calc(var(--v15st) + 60px)!important}
+
 /* ---------- 切換動畫：抽屜、面板、上傳選單、設定、主題、對話紀錄（原本有的直接出現） ---------- */
 body.v15m #v15sheet{transform-origin:50% 100%}
 body.v15m.v15sheet #v15sheet{animation:agSheet .32s var(--ag-ez) both}
@@ -200,3 +200,34 @@ body.v15m.v15sheet #v15sheet{animation:agSheet .32s var(--ag-ez) both}
 /* 動畫卡出現時，首頁的問候與「接下來」淡出讓位（不重疊） */
 #idle{transition:opacity .35s var(--ag-ez),transform .45s var(--ag-ez)}
 body.agshow #idle{opacity:0;transform:scale(.97);pointer-events:none}
+/* ---------- 對稱置中（他 12/15 01:55：手機 UI 不對稱、不置中） ---------- */
+/* 上方：無語音開關放正中間，狀態膠囊在它正下方 */
+html body.v15m #qTog{left:50%!important;right:auto!important;top:calc(var(--v15st,0px) + 10px)!important;transform:translateX(-50%)!important}
+html body.v15m.v15land #qTog{left:calc((100vw - var(--v15sr,0px) - 100px + var(--v15sl,0px)) / 2)!important}
+html body.v15m #upPill{top:calc(var(--v15st) + 58px)!important}
+/* 首頁：標題、接下來、互動模式全部在同一條中線上 */
+body.v15m #idle{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+body.v15m #v15hello{text-align:center;width:100%}
+#agToday{margin-left:auto;margin-right:auto}
+#agModes{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:min(92vw,400px);margin:22px auto 0;pointer-events:auto}
+#agModes button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;aspect-ratio:1/1;min-height:76px;border-radius:20px;border:1px solid var(--line,rgba(0,0,0,.08));background:var(--pane,#fff);color:var(--ink,#111);
+  font:500 12.5px/1.2 system-ui,-apple-system,'Noto Sans TC',sans-serif;padding:6px 4px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.04);
+  animation:agUp .5s var(--ag-ez) both;animation-delay:calc(.35s + var(--i) * 45ms);transition:transform .2s var(--ag-ez),box-shadow .2s,border-color .2s;-webkit-tap-highlight-color:transparent}
+#agModes button:active{transform:scale(.94)}
+#agModes button:focus-visible{outline:2px solid var(--accent,#111);outline-offset:2px}
+#agModes .agi{width:24px;height:24px}
+#agModes .agi.draw *{animation-delay:calc(.45s + var(--i) * 45ms)}
+#agModes span{white-space:nowrap}
+body.v15m.v15land #agModes{grid-template-columns:repeat(8,1fr);width:min(calc(100vw - 160px),720px);margin-top:14px}
+body.v15m.v15land #agModes button{min-height:64px;aspect-ratio:auto;height:68px}
+body.v15m.v15land #agToday{margin-top:8px}
+@media (max-height:700px){body.v15m:not(.v15land) #agModes button{min-height:64px;aspect-ratio:auto;height:70px}}
+/* 專注計時：圓環倒數 */
+.t-focus{text-align:center}
+.agfo{position:relative;width:168px;height:168px;margin:4px auto 10px}
+.agfo svg{width:100%;height:100%;transform:rotate(-90deg)}
+.agfo circle{fill:none;stroke-width:7;stroke-linecap:round}
+.agfo .bg{stroke:var(--line,rgba(0,0,0,.08))}
+.agfo .pg{stroke:var(--accent,#111);stroke-dasharray:1;stroke-dashoffset:0;transition:stroke-dashoffset 1s linear}
+.agfo b{position:absolute;inset:0;display:grid;place-items:center;font-size:36px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.t-focus.paused .agfo b{opacity:.45}

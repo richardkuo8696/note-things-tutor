@@ -194,6 +194,10 @@ const ICON={
   coin:'<circle cx="12" cy="12" r="9"/><path d="M14.8 9.2c-.5-.8-1.5-1.2-2.8-1.2-1.7 0-2.8.8-2.8 2s1.1 1.6 2.8 2 2.8.8 2.8 2-1.1 2-2.8 2c-1.3 0-2.4-.4-2.9-1.3M12 6.5V8M12 16v1.5"/>',
   bag:'<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
   scale:'<path d="M12 4v16M6 20h12M4 8h16"/><path d="M4 8l-2.5 6a3 3 0 0 0 5 0zM20 8l-2.5 6a3 3 0 0 0 5 0z"/>',
+  focus:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>',
+  quiz:'<rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 9l1.5 1.5L12 8M8 15.5l1.5 1.5L12 14.5M14.5 9.5H17M14.5 16H17"/>',
+  cam:'<path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>',
+  plan:'<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3M8 17h6"/>',
   spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>'
 };
 const svgI=(k,cls)=>'<svg class="agi '+(cls||'')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICON[k]||ICON.spark).replace(/<(path|rect|circle)/g,'<$1 pathLength="1"')+'</svg>';
@@ -221,6 +225,7 @@ const V={el:null,t:null,
     if(T==='ask')return '<header>'+svgI('ask','draw')+'<h3 class="agw">'+t+'</h3></header><div class="agopt">'+(v.options||[]).slice(0,4).map((x,i)=>'<button type="button" '+I(0,i)+' data-o="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>';
     if(T==='habit'){const w=v.week||[];return '<header>'+svgI('check','draw')+'<h3 class="agw">'+t+'</h3></header><div class="aghb">'+w.map((x,i)=>'<div '+I(0,i)+' class="'+(x.ok?'ok':'')+'"><i></i><small>'+esc(x.d)+'</small></div>').join('')+'</div><div class="agbig sm">連續 '+(+v.streak||0)+' 天</div>'+(o.fire?V.fireBtns(o.fire,'今天做到了'):'');}
     if(T==='delete')return '<header>'+svgI('list','draw')+'<h3 class="agw">'+t+'</h3></header><ul class="agls del">'+V.items(v).map((x,i)=>'<li '+I(0,i)+'><em></em><span>'+esc(x.text||'')+'</span></li>').join('')+'</ul>'+(o.confirm?V.confirmBtns('刪除'):'');
+    if(T==='focus')return '<div class="agfo"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="52"/><circle class="pg" cx="60" cy="60" r="52" pathLength="1"/></svg><b>25:00</b></div><h3 class="agw">'+t+'</h3><p class="agw2">手機放旁邊，時間到我會叫你</p><div class="agrow"><button type="button" data-fc="stop">結束</button><button type="button" data-fc="pause" class="pri">暫停</button></div>';
     if(T==='trip'){const tr=DB.get(v.id)||DB.all().filter(x=>x.kind==='trip').sort((a,b)=>b.created-a.created)[0];if(!tr)return '<h3 class="agw">找不到行程</h3>';
       return '<header>'+svgI('route','draw')+'<h3 class="agw">'+esc(tr.title)+'</h3>'+(tr.place?'<small class="agn">'+esc(tr.place)+'</small>':'')+'</header>'
         +((tr.days||[]).length>1?'<nav class="agtabs">'+tr.days.map((d,i)=>'<button type="button" data-d="'+i+'" class="'+(i?'':'on')+'">第 '+(i+1)+' 天</button>').join('')+'</nav>':'')
@@ -316,7 +321,7 @@ const Sched={
   native(it){const n=N();if(!n||!n.schedule)return;try{if(it.done||!it.at||it.kind==='note'||it.kind==='cards'||it.kind==='event'&&!it.remind){n.cancel&&n.cancel(it.id);return;}n.schedule(it.id,it.at,it.title,it.kind==='habit'?'今天做到了嗎？':dayLabel(it.at)+' '+hm(it.at));}catch(e){}},
   ack(id){const it=DB.get(id);if(!it)return;if(it.kind==='habit'){Habit.check(it);V.show({type:'habit',title:it.title,week:Habit.week(DB.get(id)),streak:Habit.streak(DB.get(id))});const nx=nextRepeat(it.at,'daily');DB.put(id,{at:nx,fired:0});return;}
     if(it.repeat&&it.at)DB.put(id,{at:nextRepeat(it.at,it.repeat),fired:0,nudged:0});else if(it.kind==='reminder')DB.put(id,{done:true});else DB.put(id,{fired:1});},
-  fire(it){const late=Date.now()-it.at>15*60000;try{N()&&N().cancel&&N().cancel(it.id);}catch(e){}DB.put(it.id,{fired:Date.now()});
+  fire(it){if(it.focus){Focus.state=null;clearInterval(Focus.t);}const late=Date.now()-it.at>15*60000;try{N()&&N().cancel&&N().cancel(it.id);}catch(e){}DB.put(it.id,{fired:Date.now()});
     if(it.kind==='habit'){V.show({type:'habit',title:it.title,week:Habit.week(it),streak:Habit.streak(it)},{fire:it,stay:true,buzz:[60,80,60]});Voice.say('該做「'+it.title+'」了，今天做到了嗎？','remind');}
     else{V.show({type:'reminder',title:it.title,at:fmtT(it.at),sub:late?'這件之前錯過了':(it.end?'到 '+hm(it.end):'')},{fire:it,stay:true,buzz:it.alarm?[300,120,300,120,300]:[80,60,80]});
       Voice.say((late?'剛才錯過一件：':'時間到了：')+it.title+(it.kind==='task'&&it.plan?'（讀書計畫「'+it.plan+'」）':''),'remind');if(it.alarm)Chime.ring();}
@@ -353,13 +358,39 @@ const Widget={
   tick(){const k=Math.floor(Date.now()/60000);if(k!==Widget._k){Widget._k=k;Widget.push();}}
 };
 /* 首頁：問候語下面一條「接下來」膠囊（點了就用動畫看今天，免費、不叫 AI） */
-const Home={render(s){try{const idle=document.getElementById('idle');if(!idle)return;let e=document.getElementById('agToday');
+const Home={render(s){try{const idle=document.getElementById('idle');if(!idle)return;Home.modes&&Home.modes();let e=document.getElementById('agToday');
     if(!e){e=document.createElement('button');e.type='button';e.id='agToday';const h=document.getElementById('v15hello');(h&&h.parentNode===idle)?h.after(e):idle.prepend(e);e.onclick=()=>Home.today();}
     s=s||Widget.state();if(!s.next){e.innerHTML=svgI('spark')+'<span>說「明天早上八點提醒我…」試試看</span>';e.classList.add('empty');return;}
     e.classList.remove('empty');e.innerHTML=svgI('bell')+'<span><b>'+esc(s.next.time)+'</b>'+esc(s.next.title)+'</span><small>'+esc(s.next.day==='今天'?(s.todayCount>1?'今天還有 '+s.todayCount+' 件':'今天'):s.next.day)+'</small>';}catch(e){}},
   today(){const s=Widget.state();if(!s.today.length&&!s.next){V.show({type:'list',title:'今天沒有安排',items:[{text:'跟我說要提醒你什麼'}]});return;}
     const items=(s.today.length?s.today:[s.next]).map(x=>({time:x.time,text:x.title}));s.habits.forEach(h=>items.push({time:h.ok?'完成':'習慣',text:h.title,sub:'連續 '+h.streak+' 天'}));
     V.show({type:'timeline',title:s.today.length?'今天':'下一件：'+s.next.day,items});}};
+/* 首頁互動模式：一排對稱的方塊，點了直接進那個模式（大部分不花 AI 錢） */
+const kbFill=t=>{try{const k=document.querySelector('#v15bar [data-k=kb]');if(!document.body.classList.contains('v15kb'))k&&k.click();setTimeout(()=>{const ta=document.querySelector('#v15kb textarea');if(ta){ta.value=t;ta.dispatchEvent(new Event('input'));ta.focus();ta.setSelectionRange(t.length,t.length);}},90);}catch(e){}};
+const sendNow=t=>{try{window.__qsend(t);}catch(e){try{sendText(t);}catch(_){}}};
+const MODES=[
+  ['cam','拍照解題',()=>{const b=document.querySelector('#v15sheet [data-u=cam]');if(b)b.click();else{const k=document.querySelector('#v15bar [data-k=cam]');k&&k.click();}}],
+  ['quiz','考我三題',()=>sendNow('考我：針對我最近在學的內容出 3 題，一題一題問我，等我回答再講解。')],
+  ['card','字卡複習',()=>{const c=DB.all().filter(x=>x.kind==='cards').sort((a,b)=>b.created-a.created)[0];if(c)V.show({type:'cards',title:c.title,cards:c.cards},{stay:true});else V.show({type:'list',title:'還沒有字卡',items:[{text:'拍講義照片，說「做成字卡」'},{text:'或說「把今天學的做成字卡」'}]});}],
+  ['focus','專注 25 分',()=>Focus.start(25)],
+  ['cal','今天的安排',()=>Home.today()],
+  ['plan','排讀書計畫',()=>A.ask('幫我排接下來一週的讀書計畫：依照記得的考試日期和已有行程，每天 1～3 段。')],
+  ['route','規劃出遊',()=>kbFill('幫我規劃旅遊：')],
+  ['coin','記一筆花費',()=>kbFill('記帳：')]];
+Home.modes=()=>{const idle=document.getElementById('idle');if(!idle||document.getElementById('agModes'))return;const g=document.createElement('div');g.id='agModes';g.setAttribute('role','group');g.setAttribute('aria-label','互動模式');
+  g.innerHTML=MODES.map((m,i)=>'<button type="button" data-m="'+i+'" style="--i:'+i+'">'+svgI(m[0],'draw')+'<span>'+esc(m[1])+'</span></button>').join('');
+  g.onclick=e=>{const b=e.target.closest('button');if(!b)return;try{navigator.vibrate&&navigator.vibrate(10);}catch(_){}MODES[+b.dataset.m][2]();};idle.append(g);};
+
+/* 專注計時（番茄鐘）：圓環倒數動畫，可暫停、結束；時間到會提醒（App 關著也會，原生外殼） */
+const Focus={t:null,
+  start(min){const end=Date.now()+min*60000;const it=DB.add({kind:'reminder',title:'專注 '+min+' 分鐘結束，休息一下',at:end,focus:1});Focus.state={end,min,id:it.id,paused:0};Focus.show();},
+  show(){const f=Focus.state;if(!f)return;const c=V.show({type:'focus',title:'專注中'},{stay:true});Focus.tick(c);clearInterval(Focus.t);Focus.t=setInterval(()=>{if(!c.isConnected){clearInterval(Focus.t);return;}Focus.tick(c);},1000);
+    c.querySelector('[data-fc=pause]').onclick=()=>{const f=Focus.state;if(!f)return;if(f.paused){f.end=Date.now()+f.paused;f.paused=0;DB.put(f.id,{at:f.end,fired:0});}else{f.paused=f.end-Date.now();DB.put(f.id,{at:Date.now()+864e5*365});}Focus.tick(c);};
+    c.querySelector('[data-fc=stop]').onclick=()=>{const f=Focus.state;Focus.state=null;clearInterval(Focus.t);if(f)DB.del([f.id]);V.show({type:'done',title:'結束專注',sub:'專注了 '+Math.max(0,Math.round((f.min*60000-(f.paused||Math.max(0,f.end-Date.now())))/60000))+' 分鐘'});};},
+  tick(c){const f=Focus.state;if(!f)return;const left=f.paused||Math.max(0,f.end-Date.now()),tot=f.min*60000;const m=Math.floor(left/60000),s=Math.floor(left/1000)%60;
+    const t=c.querySelector('.agfo b');if(t)t.textContent=p2(m)+':'+p2(s);const ring=c.querySelector('.agfo .pg');if(ring)ring.style.strokeDashoffset=String(1-left/tot);
+    const pb=c.querySelector('[data-fc=pause]');if(pb)pb.textContent=f.paused?'繼續':'暫停';c.classList.toggle('paused',!!f.paused);if(!left&&!f.paused){Focus.state=null;clearInterval(Focus.t);}}};
+
 /* 原生外殼呼叫：從通知／桌面小工具點進來 */
 window.__agentOpen=(what,id)=>{try{if(what==='today')Home.today();else if(what==='voice'){const b=document.getElementById('vbtn');b&&b.click();}else if(what==='type'){const k=document.querySelector('#v15bar [data-k=kb]');k&&k.click();}else if(what==='cam'){const k=document.querySelector('#v15bar [data-k=cam]');k&&k.click();}
   else if(what==='item'&&id){const it=DB.get(id);if(it)Sched.fire(it);}else if(what==='done'&&id)Sched.ack(id);}catch(e){}};
@@ -405,5 +436,5 @@ window.__agentNativeDone=ids=>{String(ids||'').split(',').filter(Boolean).forEac
 
 /* 開始 */
 setTimeout(()=>Widget.push(),600);
-A.V=V;A.DB=DB;A.Mem=Mem;A.Sched=Sched;A.Home=Home;A.Widget=Widget;A.run=runAgent;A.Tools=Tools;A.Confirm=Confirm;A.Voice=Voice;
+A.Focus=Focus;A.V=V;A.DB=DB;A.Mem=Mem;A.Sched=Sched;A.Home=Home;A.Widget=Widget;A.run=runAgent;A.Tools=Tools;A.Confirm=Confirm;A.Voice=Voice;
 })();
