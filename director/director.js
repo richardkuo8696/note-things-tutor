@@ -39,7 +39,7 @@
   function decide(t){
     if(KEEP.test(t))return 'send';
     const nudge=NUDGE.test(t),T=now();
-    if(S.sent.some(x=>T-x.at<90000&&same(x.t,t)))return 'drop:重複';
+    if(S.sent.some(x=>T-x.at<90000&&same(x.t,t)&&!(nudge&&S.tEnd>x.at)))return 'drop:重複';   /* 催促：老師在那之後講過一輪，就是新的一次沉默，不算重複 */
     if(nudge&&S.stopped)return 'drop:學生叫停';
     if(nudge&&stuPending())return 'drop:學生剛開口';
     if(nudge&&T-S.lastNudge<20000)return 'drop:催太密';
