@@ -77,6 +77,42 @@ document.addEventListener('click',e=>{try{if(!V15.mob)return;const b=e.target.cl
   setTimeout(()=>{try{renderRail();}catch(e){}},0);}catch(e){console.warn('[v15] rail more',e);}})();
 /* 手機：打開筆記／總整理這類全螢幕面板時，抽屜跟著收起來，不要疊在後面 */
 (()=>{try{const ov=document.getElementById('clov');if(!ov)return;new MutationObserver(()=>{if(V15.mob&&ov.classList.contains('show'))document.body.classList.remove('v15rail');}).observe(ov,{attributes:true,attributeFilter:['class']});}catch(e){}})();
+/* 手機所有出現／消失都要平滑（他 12/15：手機動畫不連貫、沒有絲滑過渡）：
+   原本遮罩、打字列、拍照選單、安靜模式回答列是 display 直接切換（瞬間出現或消失），麥克風收起時按鈕列寬度一下跳掉。
+   改成淡入淡出＋小位移（@starting-style＋display allow-discrete，只用 opacity／translate，GPU 合成不卡），麥克風寬度收合。 */
+(()=>{try{const st=document.createElement('style');st.textContent=
+'body.v15m #v15scrim{display:block!important;opacity:0;pointer-events:none;transition:opacity .3s ease}'+
+'body.v15m:is(.v15rail,.v15sheet) #v15scrim{opacity:1;pointer-events:auto}'+
+'body.v15m #v15kb,body.v15m #v15sheet,body.v15m #qPanel,body.v15m #qMini{transition:display .32s allow-discrete}'+
+'body.v15m.v15kb #v15kb,body.v15m.v15sheet #v15sheet{animation:none!important}'+
+'body.v15m #cvPanel{transform:none!important}'+
+'body.v15m #v15bar #vbtn#vbtn{transition:width .34s cubic-bezier(.2,.9,.25,1),height .34s cubic-bezier(.2,.9,.25,1),margin .34s cubic-bezier(.2,.9,.25,1),opacity .22s ease,box-shadow .2s,transform .2s,background .3s!important}'+
+'@media (prefers-reduced-motion:reduce){body.v15m #v15scrim{transition:none}}';
+document.head.appendChild(st);
+  /* 變形（他 12/15：不要單純淡入淡出，要變形感與絲滑滑動）：面板從按下的那顆按鈕「長出來」——
+     一開始只露出按鈕大小的膠囊、就在按鈕的位置，接著窗口滑開撐成整個面板；收起時反過來縮回按鈕。
+     只動 clip-path 與 translate（不縮放內容、不重排版面），收起時 display 由上面的 allow-discrete 撐住到動畫結束。 */
+  const RM=matchMedia('(prefers-reduced-motion:reduce)');
+  const morph=(el,src,open)=>{try{if(!V15.mob||RM.matches||!el||!src)return;const a=el.getBoundingClientRect(),b=src.getBoundingClientRect();if(a.width<8||b.width<4)return;
+    const cs=getComputedStyle(el),R=parseFloat(cs.borderTopLeftRadius)||22;(el.__v15m||[]).forEach(x=>{try{x.cancel();}catch(e){}});if(el.__v15g)el.__v15g.remove();
+    /* 影子形狀：一個跟面板同底色、同框線、同陰影的空殼，從按鈕的位置與大小長成面板（只有它一個元素在動，不影響版面） */
+    const g=document.createElement('div');g.setAttribute('aria-hidden','true');
+    g.style.cssText='position:fixed;pointer-events:none;box-sizing:border-box;margin:0;z-index:'+Math.min(29,cs.zIndex==='auto'?29:+cs.zIndex)+';background:'+cs.background+';border:'+cs.border+';box-shadow:'+cs.boxShadow;
+    if(!/rgba?\((?!0, 0, 0, 0)|gradient|url/.test(cs.background))g.style.background='var(--pane,#fff)';
+    el.parentNode.insertBefore(g,el);el.__v15g=g;
+    const S={left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px',borderRadius:(b.height/2)+'px'},E={left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px',borderRadius:R+'px'};
+    const ez='cubic-bezier(.22,1,.36,1)',ez2='cubic-bezier(.55,0,.35,1)';
+    const ga=g.animate(open?[{...S,opacity:1},{...E,opacity:1}]:[{...E,opacity:1},{...S,opacity:.9,offset:.85},{...S,opacity:0}],{duration:open?440:320,easing:open?ez:ez2,fill:'forwards'});
+    const ea=el.animate(open?[{opacity:0,translate:'0 10px'},{opacity:0,translate:'0 10px',offset:.4},{opacity:1,translate:'0 0'}]:[{opacity:1},{opacity:0,offset:.35},{opacity:0}],{duration:open?440:320,easing:'ease-out'});
+    el.__v15m=[ga,ea];ga.onfinish=()=>{g.remove();if(el.__v15g===g)el.__v15g=null;};}catch(e){}};
+  V15.morph=morph;
+  const btn=l=>document.querySelector('#v15bar button[aria-label="'+l+'"]');
+  const B=document.body;let pk=B.classList.contains('v15kb'),ps=B.classList.contains('v15sheet'),pq=B.classList.contains('qmin'),pQ=B.classList.contains('quiet');
+  new MutationObserver(()=>{const c=B.classList;const k=c.contains('v15kb'),sh=c.contains('v15sheet'),qm=c.contains('qmin'),qu=c.contains('quiet');
+    if(k!==pk)morph($('v15kb'),btn('打字問'),k);if(sh!==ps)morph($('v15sheet'),btn('拍照或上傳'),sh);
+    if(qu&&pQ&&qm!==pq){if(qm)morph($('qMini'),$('qPanel'),true);else morph($('qPanel'),$('qMini'),true);}
+    pk=k;ps=sh;pq=qm;pQ=qu;}).observe(B,{attributes:true,attributeFilter:['class']});
+  const cv=$('cvPanel');if(cv){let pc=cv.classList.contains('show');new MutationObserver(()=>{const o=cv.classList.contains('show');if(o!==pc)morph(cv,btn('對話紀錄'),o);pc=o;}).observe(cv,{attributes:true,attributeFilter:['class']});}}catch(e){console.warn('[v15] smooth',e);}})();
 window.__v15bs=V15.bs;
 window.__v15box=(W,H)=>V15.mob?{w:Math.round(W-2),h:Math.round(H-2)}:null;
 V15.zoom=()=>{if(!V15.mob)return 1;const b=V15.bs();return b&&b.land?1.15:1.3;};window.__v15zoom=V15.zoom;
@@ -684,7 +720,7 @@ body.v15m #qTog{top:calc(var(--v15st) + 10px)!important;left:calc(var(--v15sl) +
 body.v15m #settings > .row:has(#sclose){position:sticky;bottom:calc(-1 * var(--v15pad,0px));margin-bottom:0;padding:12px 0 calc(12px + var(--v15sb,0px));background:var(--pane,#fff);box-shadow:0 90px 0 var(--pane,#fff),0 -14px 14px -4px var(--pane,#fff);z-index:3}
 body.v15m #qPanel:not(.moved),body.v15m #qMini:not(.moved){bottom:calc(var(--v15sb) + 84px)!important;width:calc(100vw - var(--v15sl) - var(--v15sr) - 20px)!important}
 body.v15m.v15land #qPanel:not(.moved),body.v15m.v15land #qMini:not(.moved){bottom:calc(var(--v15sb) + 12px)!important;left:calc(var(--v15sl) + 12px)!important;right:auto;transform:none!important;width:calc(100vw - var(--v15sl) - var(--v15sr) - 120px)!important}
-body.v15m.quiet #v15bar #vbtn{display:none!important}
+body.v15m.quiet #v15bar #vbtn{display:grid!important;width:0!important;margin:0 -2px!important;opacity:0;transform:scale(.6);pointer-events:none;overflow:hidden}body.v15m.quiet.v15land #v15bar #vbtn{width:54px!important;height:0!important}
 body.v15m #idle{left:calc(var(--v15sl) + 20px)!important;right:calc(var(--v15sr) + 20px)!important;top:calc(var(--v15st) + 24px)!important;bottom:calc(var(--v15sb) + 120px)!important;gap:22px!important}
 body.v15m #idle h1,body.v15m #idle .greet,body.v15m #idleSvg{max-width:100%}
 body.v15m #cvBar{right:calc(var(--v15sr) + 12px)!important;top:calc(var(--v15st) + 12px)!important;bottom:auto!important}
