@@ -18,7 +18,8 @@ V15.bs=()=>{if(!V15.mob)return null;const i=V15.ins,land=innerWidth>innerHeight*
   return {W:Math.max(240,Math.round(innerWidth-i.l-i.r-(land?100:0)-12)),H:Math.max(200,Math.round(innerHeight-i.t-i.b-(land?12:110)-10)),land};};
 window.__v15bs=V15.bs;
 window.__v15box=(W,H)=>V15.mob?{w:Math.round(W-2),h:Math.round(H-2)}:null;
-V15.box=()=>{const b=V15.bs();if(b)return {w:b.W-2,h:b.H-2};return {w:Math.max(320,innerWidth-170-40),h:Math.max(300,innerHeight-234-24)};};
+V15.zoom=()=>{if(!V15.mob)return 1;const b=V15.bs();return b&&b.land?1.15:1.3;};window.__v15zoom=V15.zoom;
+V15.box=()=>{const b=V15.bs();if(b){const z=V15.zoom();return {w:Math.round((b.W-2)/z),h:Math.round((b.H-2)/z)};}return {w:Math.max(320,innerWidth-170-40),h:Math.max(300,innerHeight-234-24)};};
 V15.shapeNote=()=>{if(!V15.mob)return '';const b=V15.box();return b.h>b.w*1.15?'\n\n畫面是直式手機螢幕（寬 '+b.w+'、高 '+b.h+'）：東西由上往下排，一列最多並排兩樣；演員少一點、字大一點。':'\n\n畫面是橫式手機螢幕（寬 '+b.w+'、高 '+b.h+'）：比電腦小，演員少一點、字大一點。';};
 /* 上傳的照片：記住最後一張，畫圖時一起給模型看 */
 try{const f0=feed;feed=function(items){try{(items||[]).forEach(it=>{if(it&&it.v)V15.lastImg={data:it.v,t:Date.now()};});}catch(e){}return f0.apply(this,arguments);};}catch(e){console.warn('[v15] feed',e);}
@@ -37,12 +38,15 @@ function sys15(){return `你是一對一家教，正在用語音教一位學生�
 4. 他要在目前的動畫上加東西或修改（「再加…／把…改成…／讓它動」），呼叫 show 並把 edit 設成 true。
 5. 他講到一半停下來想，不要搶話；沒有新的東西要講就安靜等他。
 6. 同一句話只講一次。工具回傳之後從你停下的地方接著講，已經講過的不要再講一遍；沒有新的東西就安靜。
-7. 第一次提問、或換到不同科目時，同時呼叫 topic（背景執行，不用等，也不要提到它）。`;}
+7. 第一次提問、或換到不同科目時，同時呼叫 topic（背景執行，不用等，也不要提到它）。
+8. 他要練習、或講完一個觀念時，可以用 push_question 出 1～3 題送到平板讓他手寫；送出後停下來等他寫，收到作答圖片就批改。`;}
 function tools15(){return [{name:'show',...(LSG('v15_nb_off')?{}:{behavior:'NON_BLOCKING'}),description:'在學生的畫面上播放一段教學動畫或圖解。立刻回傳，動畫會自己出現。',parameters:{type:'OBJECT',properties:{
   request:{type:'STRING',description:'要演什麼，寫具體：主題、畫面上要有的東西、依序發生的步驟、要標出的數值或式子。60～150 字。'},
   edit:{type:'BOOLEAN',description:'學生要在目前這張動畫上增加或修改時設 true。'}},required:['request']}},
   {name:'topic',...(LSG('v15_nb_off')?{}:{behavior:'NON_BLOCKING'}),description:'替這段對話在左側建立或切換科目標籤頁。立刻回傳。',parameters:{type:'OBJECT',properties:{
-  subject:{type:'STRING',description:'科目或大主題名稱，2～8 字，例如「微積分」「普通物理」「英文」。'}},required:['subject']}}];}
+  subject:{type:'STRING',description:'科目或大主題名稱，2～8 字，例如「微積分」「普通物理」「英文」。'}},required:['subject']}}].concat(pushQ());}
+/* 平板出題：沿用正式版的 push_question（送到手寫筆記 App 出題模式，紙飛機傳回的作答圖片會自動交給老師批改） */
+function pushQ(){try{const t=TOOLS.find(x=>x.name==='push_question');if(!t)return [];let d=t.description;try{if(GSHORT&&GSHORT.push_question)d=GSHORT.push_question;}catch(e){}return [{name:'push_question',description:d,parameters:t.parameters}];}catch(e){return [];}}
 
 /* 3. 畫圖：Haiku 串流寫 Kinema 場景 */
 let SYS='';
@@ -77,15 +81,16 @@ function drawSys15(){if(SYS)return SYS;const K=window.Kinema;let cat='';
 ${cat}`;return SYS;}
 V15.drawSys=drawSys15;
 /* 有語音老師在講，畫面上不放字幕；爆開粒子特效一律不用；白色色塊在深色畫板會變一大塊白 */
-function clean(spec){if(!spec||typeof spec!=='object')return spec;if(Array.isArray(spec.steps))spec.steps.forEach(st=>{if(!st||typeof st!=='object')return;delete st.caption;if(Array.isArray(st.do))st.do=st.do.filter(a=>!(a&&typeof a==='object'&&('burst' in a)));});
+function clean(spec){if(!spec||typeof spec!=='object')return spec;if(Array.isArray(spec.steps))spec.steps.forEach(st=>{if(!st||typeof st!=='object')return;delete st.caption;if(Array.isArray(st.do))st.do=st.do.filter(a=>!(a&&typeof a==='object'&&(('burst' in a)||('focus' in a&&a.focus!=='all'&&LSG('v15_cam')!=='1'))));});
   const W=/^(white|#fff|#ffffff|paper|bg|background)$/i,pale=c=>c==='ink'||c==='grey';
   (spec.actors||[]).forEach(a=>{if(!a||typeof a!=='object')return;if(typeof a.mass==='string')a.mass=a.mass.replace(/\s*kg\s*$/i,'');if(a.color&&W.test(String(a.color)))a.color='ink';
     if(/^(box|circle|polygon)$/.test(a.type)){if(typeof a.fill==='string')a.fill=W.test(a.fill)?0:true;if(typeof a.fill==='number'){if(a.fill>1)a.fill=1;if(a.fill>0.18&&pale(a.color))a.fill=0.18;}}});
   return spec;}
-/* 鏡頭跟著動（程式自動加，不花 token）：某一步只在動其中幾個演員時，鏡頭平順地推近那幾個（留很多白，不會切掉別的東西），
+/* 12/14 起預設關閉（推近會把旁邊的東西切掉，Richard 回報被裁切）；Haiku 自己寫的推近也拿掉，只留回到全景。localStorage v15_cam=1 才開。
+   鏡頭跟著動（程式自動加，不花 token）：某一步只在動其中幾個演員時，鏡頭平順地推近那幾個（留很多白，不會切掉別的東西），
    整段演完再拉回全景。場景自己已經有寫 focus、演員太少或是 3D 的就不加。localStorage v15_cam=0 可關。 */
 const NOCAM=new Set(['show','hide','wait','focus','shake','recolor','fade','clear']);
-function autoCam(spec,done){try{if(!spec||!Array.isArray(spec.steps)||!Array.isArray(spec.actors)||LSG('v15_cam')==='0')return spec;
+function autoCam(spec,done){try{if(!spec||!Array.isArray(spec.steps)||!Array.isArray(spec.actors)||LSG('v15_cam')!=='1')return spec;
     if(spec.actors.length<3||spec.steps.length<2||is3D(spec)||JSON.stringify(spec.steps).includes('"focus"'))return spec;
     const ids=new Set(spec.actors.map(a=>a&&a.id).filter(Boolean)),V=(window.Kinema&&Kinema.verbs)||{};let used=false;
     spec.steps.forEach((st,i)=>{if(i===0||!st||!Array.isArray(st.do))return;const tg=new Set();
@@ -158,7 +163,8 @@ connect=function(){
     if(m.sessionResumptionUpdate&&m.sessionResumptionUpdate.resumable&&m.sessionResumptionUpdate.newHandle)handle=m.sessionResumptionUpdate.newHandle;
     if(m.usageMetadata){try{Usage.add(m.usageMetadata);}catch(e){}}
     if(m.goAway){reconnect();return;}
-    if(m.toolCall&&m.toolCall.functionCalls){Player.end();const fcs=m.toolCall.functionCalls.slice().sort((x,y)=>(y.name==='topic')-(x.name==='topic'));const resp=fcs.map(fc=>{const a=fc.args||{};try{Ev.add('工具',fc.name);}catch(e){}
+    if(m.toolCall&&m.toolCall.functionCalls){Player.end();const fcs=m.toolCall.functionCalls.slice().sort((x,y)=>(y.name==='topic')-(x.name==='topic'));const resp=await Promise.all(fcs.map(async fc=>{const a=fc.args||{};try{Ev.add('工具',fc.name);}catch(e){}
+        if(fc.name==='push_question'){let r;try{let x=a;try{x=S2T.deep(a);}catch(e){}r=await Tablet.push(x);}catch(e){r='送出失敗：'+(e&&e.message||e);}return {id:fc.id,name:fc.name,response:{result:String(r)}};}
         /* 左側標籤頁：老師換科目時在背景建立或切換（同一批先做，避免把剛開始畫的圖清掉） */
         if(fc.name==='topic'){try{if(String(a.subject||'').trim())topicTool(a);}catch(e){console.warn('[v15] topic',e);}return {id:fc.id,name:fc.name,response:LSG('v15_nb_off')?{result:'ok'}:{result:'ok',scheduling:'SILENT'}};}
         if(fc.name!=='show')return {id:fc.id,name:fc.name,response:{result:'error: 沒有這個工具'}};
@@ -167,7 +173,7 @@ connect=function(){
         if(V15.lastReq===req&&Date.now()-showT<8000)return {id:fc.id,name:fc.name,response:{result:'ok',scheduling:'SILENT'}};V15.lastReq=req;drewThisTurn=true;turnShow=true;showT=Date.now();draw15({req,edit:a.edit===true||a.edit==='true'});
         if(!LSG('v15_nb_off')){const n0=spoke;setTimeout(()=>{if(ws===my&&live&&spoke===n0&&!document.body.classList.contains('ai'))try{ws.send(JSON.stringify({realtimeInput:{text:'（系統：動畫已經在播放了。現在直接回答學生剛才的問題。）'}}));}catch(e){}},5000);
           return {id:fc.id,name:fc.name,response:{result:'ok',scheduling:'SILENT'}};}
-        return {id:fc.id,name:fc.name,response:{result:'動畫製作中，幾秒後會自己出現。從你剛才停下的地方接著講，已經講過的話不要再講一遍，也不要說已經畫好。'}};});
+        return {id:fc.id,name:fc.name,response:{result:'動畫製作中，幾秒後會自己出現。從你剛才停下的地方接著講，已經講過的話不要再講一遍，也不要說已經畫好。'}};}));
       if(ws!==my)return;ws.send(JSON.stringify({toolResponse:{functionResponses:resp}}));return;}
     const sc=m.serverContent;if(!sc)return;try{GT.content(sc);}catch(e){}
     if(sc.interrupted){try{Ev.add('打斷',String(capU||'').slice(-30));}catch(e){}stopPlay();}
@@ -250,8 +256,6 @@ body.v15m #board{left:calc(var(--v15sl) + 6px)!important;top:calc(var(--v15st) +
 body.v15m #label,body.v15m #cap,body.v15m #inkBar,body.v15m #qTog,body.v15m #cvBtn,body.v15m #dock{display:none!important}
 body.v15m #idle{left:calc(var(--v15sl) + 20px)!important;right:calc(var(--v15sr) + 20px)!important;top:calc(var(--v15st) + 24px)!important;bottom:calc(var(--v15sb) + 120px)!important;gap:22px!important}
 body.v15m #idle h1,body.v15m #idle .greet,body.v15m #idleSvg{max-width:100%}
-body.v15m #chips{flex-direction:column;align-items:center;gap:10px!important}
-body.v15m #chips button{font-size:15px!important;min-height:44px;padding:0 18px!important}
 body.v15m #cvBar{right:calc(var(--v15sr) + 12px)!important;top:calc(var(--v15st) + 12px)!important;bottom:auto!important}
 body.v15m #cvNow{position:static!important;width:auto!important;font-size:13px!important;padding:0 12px!important;gap:6px!important}
 body.v15m #cvPanel{left:calc(var(--v15sl) + 8px)!important;right:calc(var(--v15sr) + 8px)!important;width:auto!important;bottom:calc(var(--v15sb) + 92px)!important;max-height:calc(100% - var(--v15st) - var(--v15sb) - 120px)!important;border-radius:22px!important;z-index:41!important}
@@ -266,6 +270,33 @@ body.v15m #v15bar #vbtn{width:60px!important;height:60px!important;min-width:0!i
 body.v15m #v15bar #vbtn .bar{display:none!important}
 body.v15m #v15bar #vbtn svg{width:26px;height:26px}
 body.v15m.live #v15bar #vbtn{box-shadow:0 0 0 6px var(--accent-soft,rgba(0,0,0,.08)),0 0 22px rgba(201,169,106,.55)!important}
+
+#v15hello{display:none}
+body.v15m #idleSvg{position:absolute!important;left:-9999px;top:0;opacity:0!important;pointer-events:none}
+body.v15m #v15hello{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;font-family:var(--ui,'Noto Sans TC',sans-serif)}
+body.v15m #v15hello b{font-size:23px;font-weight:500;letter-spacing:.08em;color:var(--ink);margin-top:14px}
+body.v15m #v15hello span{font-size:13.5px;letter-spacing:.04em;color:var(--mut)}
+body.v15m #v15hello .orb{position:relative;width:86px;height:86px;animation:v15float 6s ease-in-out infinite}
+body.v15m #v15hello .orb::before{content:"";position:absolute;inset:-34px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--accent,#c9a96a) 34%,transparent),transparent 68%);animation:v15halo 6s ease-in-out infinite}
+body.v15m #v15hello .orb i{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff 0,color-mix(in srgb,var(--accent,#c9a96a) 55%,#fff) 18%,var(--accent,#c9a96a) 55%,color-mix(in srgb,var(--accent,#c9a96a) 60%,#000) 100%);box-shadow:0 18px 40px color-mix(in srgb,var(--accent,#c9a96a) 40%,transparent),inset -8px -10px 22px rgba(0,0,0,.18)}
+body.v15m.live #v15hello .orb i{animation:v15pulse 2.4s ease-in-out infinite}
+@keyframes v15float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes v15halo{0%,100%{opacity:.55;transform:scale(.94)}50%{opacity:1;transform:scale(1.06)}}
+@keyframes v15pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.12)}}
+body.v15m #chips{flex-direction:row!important;flex-wrap:wrap;justify-content:center;max-width:340px;margin-top:6px}
+body.v15m #chips button{font-size:14px!important;min-height:40px;padding:0 16px!important;border-radius:20px!important;background:color-mix(in srgb,var(--pane) 80%,transparent)!important;border:1px solid var(--line)!important;color:var(--ink)!important;letter-spacing:.03em}
+body.v15m #v15bar{backdrop-filter:none;background:linear-gradient(180deg,color-mix(in srgb,var(--pane,#f4f2ee) 97%,#fff),color-mix(in srgb,var(--pane,#f4f2ee) 90%,transparent))}
+body.v15m #v15bar::before{content:"";position:absolute;left:18%;right:18%;top:0;height:1px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--accent,#c9a96a) 70%,transparent),transparent)}
+body.v15m.v15land #v15bar::before{left:0;right:auto;top:18%;bottom:18%;width:1px;height:auto;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--accent,#c9a96a) 70%,transparent),transparent)}
+body.v15m #v15bar>button{position:relative}
+body.v15m #v15bar>button.on::after{content:"";position:absolute;left:50%;bottom:5px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--accent,#c9a96a)}
+body.v15m #v15bar>button.on{background:transparent!important;color:var(--accent,#9c7a3c)!important}
+body.v15m #v15bar #vbtn{background:radial-gradient(circle at 35% 28%,color-mix(in srgb,var(--accent,#c9a96a) 45%,#fff),var(--accent,#c9a96a) 60%,color-mix(in srgb,var(--accent,#c9a96a) 70%,#000))!important;box-shadow:0 8px 22px color-mix(in srgb,var(--accent,#c9a96a) 45%,transparent),inset 0 1px 0 rgba(255,255,255,.4)!important}
+body.v15m #v15bar #vbtn::before{content:""!important;display:block!important;position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 30%,color-mix(in srgb,var(--accent,#c9a96a) 85%,#fff) 50%,transparent 70% 100%);-webkit-mask:radial-gradient(circle,transparent 30px,#000 31px);mask:radial-gradient(circle,transparent 30px,#000 31px);opacity:0;transition:opacity .4s;animation:v15spin 2.2s linear infinite;z-index:-1}
+body.v15m.v15conn #v15bar #vbtn::before,body.v15m.live #v15bar #vbtn::before{opacity:1}
+body.v15m.live:not(.ai) #v15bar #vbtn::before{animation-duration:5s;opacity:.55}
+@keyframes v15spin{to{transform:rotate(360deg)}}
+body.v15m #gst{border-radius:16px!important;backdrop-filter:none}
 body.v15m #v15kb{position:fixed;left:calc(var(--v15sl) + 10px);right:calc(var(--v15sr) + 10px);bottom:calc(var(--v15sb) + 88px);z-index:31;gap:8px;padding:8px;border-radius:26px;background:var(--pane);border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.2)}
 body.v15m.v15kb #v15kb{display:flex;animation:v15up .3s cubic-bezier(.2,.9,.25,1)}
 body.v15m #v15kb input{flex:1;min-width:0;height:44px;border:0;outline:0;background:transparent;color:var(--ink);font:16px var(--ui,var(--font));padding:0 12px}
@@ -291,6 +322,9 @@ body.v15m.v15land #idle{right:calc(var(--v15sr) + 100px)!important;bottom:calc(v
 body.v15m.v15land #chips{flex-direction:row;flex-wrap:wrap;justify-content:center}
 body.v15m.v15land #cvBar{right:calc(var(--v15sr) + 100px)!important}
 `;document.head.appendChild(css);
+/* 首頁問候（手機）：電腦版那行手寫大字在手機上太大，改成光球＋小一號的標題與一行說明 */
+const hello=document.createElement('div');hello.id='v15hello';hello.innerHTML='<div class="orb" aria-hidden="true"><i></i></div><b>今天想搞懂什麼？</b><span>按下麥克風直接問，或拍一張題目給老師看</span>';
+try{const id=$('idle');id.insertBefore(hello,id.firstChild);}catch(e){}
 /* 按鈕列 */
 const bar=document.createElement('div');bar.id='v15bar';bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','主要按鈕');
 const mk=(k,label,ic)=>{const b=document.createElement('button');b.type='button';b.dataset.k=k;b.setAttribute('aria-label',label);b.title=label;b.innerHTML=ic;return b;};
