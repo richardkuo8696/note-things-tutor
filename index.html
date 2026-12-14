@@ -761,13 +761,13 @@ body.lite #glow{animation:none!important}
 <div id="clov" class="pop" role="dialog" aria-label="Claude 整理"><header><b id="clovT"></b><small id="clovS"></small><button class="x" id="clovX" aria-label="關閉">×</button></header><div class="bd" id="clovB"></div><div class="ft" id="clovF"></div></div>
 <div id="themes" class="pop" role="menu" aria-label="主題"></div>
 <div id="settings" class="pop" role="dialog" aria-label="設定">
-  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">版本 12/14 14:24</small></h2>
+  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">版本 12/14 14:26</small></h2>
   <label for="key">Gemini API 金鑰</label><input id="key" type="password" autocomplete="off" placeholder="AIza…">
   <small>只存在這台電腦的瀏覽器，直接連 Google，不經過其他地方。</small>
   <label for="voice">老師的聲音</label><div style="display:flex;gap:8px"><select id="voice" style="flex:1"><option value="">預設</option><option value="Kore">Kore（女，沉穩）</option><option value="Aoede">Aoede（女，輕快）</option><option value="Leda">Leda（女，年輕）</option><option value="Zephyr">Zephyr（女，明亮）</option><option value="Puck">Puck（男，活潑）</option><option value="Charon">Charon（男，低沉）</option><option value="Fenrir">Fenrir（男，有精神）</option><option value="Orus">Orus（男，穩重）</option></select><button id="vtry" type="button" style="min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC',sans-serif;cursor:pointer;white-space:nowrap">試聽</button></div><small id="vmsg">選一個聲音按「試聽」，老師會用那個聲音說一句話（需要先填金鑰）。</small>
   <label for="accent" style="display:none">口音</label><select id="accent" style="display:none"><option value="std">自然標準（預設）</option><option value="tw">台灣腔</option></select><small style="display:none">自然標準：標準、自然的國語發音（捲舌音清楚），用詞仍是台灣用語。上課中改了按儲存，老師講完這段就換。「試聽」也會用這裡選的口音。</small>
 
-  <label for="speed">老師語速</label><select id="speed"><option value="0">正常</option><option value="1">快一點（請老師講快，聲音最自然）</option><option value="2">更快（請老師講得更快）</option><option value="3">最快（請老師用最快的語速）</option></select>
+  <label for="speed">老師語速</label><select id="speed"><option value="0">正常</option><option value="1">快一點（1.15 倍）</option><option value="2">更快（1.3 倍）</option><option value="3">最快（1.5 倍）</option></select>
   <label for="wait">講完多久才換老師說</label><select id="wait"><option value="700">短（0.7 秒）</option><option value="1100">中（1.1 秒，建議）</option><option value="1600">長（1.6 秒，想很久才講完時用）</option></select>
   <label for="mvol">背景鋼琴音量</label><select id="mvol"><option value="0.05">很小</option><option value="0.1">小（預設）</option><option value="0.18">中</option></select>
   <small>鋼琴曲已內建在 App 裡（5 首平穩鋼琴），打開後第一次點畫面就小聲循環播放；老師說話時會自動更小聲。左邊欄的音符可以開關。</small>
@@ -6396,7 +6396,7 @@ const Relay=(()=>{
 function sysPrompt0(){
   const recent=cur?rec(cur.id):null;
   return `你是北科大電子系大一學生 Richard 的一對一語音家教，像 3Blue1Brown 那樣教：從本質出發、用圖說話、讓學生自己想到答案。
-${({'1':'語速：比平常快一點，節奏明快。\n','2':'語速：明顯比平常快，不拖長音。\n','3':'語速：用你最快但仍清楚的語速。\n'})[store.get('speed','0')]||''}
+
 【聽清楚再回答（最重要）】
 0. 學生明確說的話永遠最優先，高於你的教學計畫、章節地圖、上一科的內容和任何（系統：…）提醒。他說「不要／停／換／改上某科／不想學」：立刻停下，不再講也不再畫那個內容，也不要過一下又繞回去；照他新說的做。你可以主動決定怎麼教，但他一改方向就聽他的。
 0-2. 不可以謊報：只有工具回傳成功的結果之後，才能說「畫好了／傳過去了／改好了」。工具還在進行就說「正在畫」；工具失敗就老實說沒成功再重試。沒有呼叫工具就絕不能說已經做了。
@@ -6661,6 +6661,23 @@ class TutorMic extends AudioWorkletProcessor{
       this.pos-=1;this.prev=x;}
     return true;}}
 registerProcessor('tutor-mic',TutorMic);`;
+
+/* 保持音高的加速（WSOLA，串流版）：每 40ms 一個窗、50% 重疊，在 ±6.7ms 內找最接近上一段自然延續的位置接上 */
+const TStretch=(()=>{const N=960,H=480,S=160;const win=new Float32Array(N);for(let i=0;i<N;i++)win[i]=0.5-0.5*Math.cos(2*Math.PI*i/N);
+  let buf=new Float32Array(0),base=0,nom=0,prev=-1,ola=new Float32Array(N),R=1;
+  const RATE={'0':1,'1':1.15,'2':1.3,'3':1.5};
+  function rate(){try{return RATE[store.get('speed','0')]||1;}catch(e){return 1;}}
+  function reset(){buf=new Float32Array(0);base=0;nom=0;prev=-1;ola=new Float32Array(N);}
+  function best(p){if(prev<0)return 0;const q=prev+H-base;let bd=0,bv=-Infinity;for(let d=-S;d<=S;d+=4){const a=p+d-base;if(a<0)continue;let v=0;for(let j=0;j<N;j+=3)v+=buf[a+j]*buf[q+j];if(v>bv){bv=v;bd=d;}}return bd;}
+  function run(f){const r=rate();if(r!==R){R=r;reset();}if(r===1)return f;
+    const nb=new Float32Array(buf.length+f.length);nb.set(buf);nb.set(f,buf.length);buf=nb;const out=[];
+    for(;;){const p=Math.round(nom);if(p+S+N>base+buf.length)break;if(prev>=0&&prev+H+N>base+buf.length)break;
+      const st=Math.max(base,p+best(p)),a=st-base;for(let j=0;j<N;j++)ola[j]+=buf[a+j]*win[j];
+      out.push(ola.slice(0,H));const no=new Float32Array(N);no.set(ola.subarray(H));ola=no;prev=st;nom+=H*r;
+      const keep=Math.min(Math.round(nom)-S,prev+H);if(keep-base>4096){buf=buf.slice(keep-base);base=keep;}}
+    const o=new Float32Array(out.length*H);out.forEach((x,i)=>o.set(x,i*H));return o;}
+  function tail(){if(R===1){reset();return null;}const o=ola.slice(0,H);reset();return o;}
+  return {run,tail,reset,rate};})();window.__tstretch=TStretch;
 const Player=(()=>{let node=null,ctx=null,on=false,ok=false,url='';
   const pr=()=>(1);
   async function init(c){ctx=c;ok=false;on=false;node=null;
@@ -6671,12 +6688,12 @@ const Player=(()=>{let node=null,ctx=null,on=false,ok=false,url='';
     return ok;}
   function route(){if(!node)return;try{node.disconnect();}catch(e){}node.connect(outNode||ctx.destination);}
   function push(b64s,rate){const bin=atob(b64s),n=bin.length>>1,f=new Float32Array(n);for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>=32768)v-=65536;f[i]=v/32768;}
-    node.port.postMessage({t:'push',d:f,r:rate,pr:pr()},[f.buffer]);on=true;setAI(true);}
+    let g=f;try{g=TStretch.run(f);}catch(e){g=f;}if(!g.length){on=true;setAI(true);return;}node.port.postMessage({t:'push',d:g,r:rate,pr:pr()},[g.buffer]);on=true;setAI(true);}
   return {init,route,push,
     get ok(){return ok&&!!node;},get node(){return node;},
     busy(){return (ok&&on)||srcs.length>0;},
-    end(){if(node)node.port.postMessage({t:'end'});},
-    flush(){if(node)node.port.postMessage({t:'flush'});on=false;},
+    end(){if(node){try{const t=TStretch.tail();if(t&&t.length)node.port.postMessage({t:'push',d:t,r:24000,pr:pr()},[t.buffer]);}catch(e){}node.port.postMessage({t:'end'});}},
+    flush(){try{TStretch.reset();}catch(e){}if(node)node.port.postMessage({t:'flush'});on=false;},
     speed(){if(node)node.port.postMessage({t:'cfg',pr:pr()});},
     stat(){return new Promise(res=>{if(!node)return res(null);Player._st=res;node.port.postMessage({t:'stat'});});},
     idle(){},_st:null,
@@ -6989,7 +7006,7 @@ const SetTools=(()=>{const KEEP=30*864e5;
       if(i<0)no.push('沒有「'+k+'」這個主題（現有：深空、方格紙、藍圖、柔光、深色、淺色、黑板、水墨、極光、終端機、暖陽、極簡；要新主題用 design_request 交給 Claude）');else{if(id!==theme)pickTheme(id);ok.push('主題換成「'+THEMES[i][1]+'」');}}
     if(has(a.voice)){const k=String(a.voice).trim(),opts=[...$('voice').options];const o=/預設|default/i.test(k)?opts[0]:opts.find(o=>o.value&&o.value.toLowerCase()===k.toLowerCase())||opts.find(o=>o.value&&o.textContent.includes(k));
       if(!o)no.push('沒有「'+k+'」這個聲音（可選：'+opts.slice(1).map(o=>o.textContent).join('、')+'）');else{store.set('voice',o.value);if(S)$('voice').value=o.value;ok.push('老師聲音改成「'+o.textContent+'」（下次按語音鍵開始上課時生效；要馬上換，請學生按一下語音鍵結束再按一次）');}}
-    if(has(a.speed)){const v=SPD[String(a.speed).trim()]||SPD[String(Math.round(+a.speed))];if(!v)no.push('語速只有 0 正常、1 快一點、2 更快、3 最快');else{store.set('speed',v);if(S)$('speed').value=v;ok.push('語速改成「'+$('speed').options[+v].textContent.replace(/（.*$/,'')+'」'+(v==='0'?'，從現在起用正常語速說話':'，從現在起說快一點'));}}
+    if(has(a.speed)){const v=SPD[String(a.speed).trim()]||SPD[String(Math.round(+a.speed))];if(!v)no.push('語速只有 0 正常、1 快一點、2 更快、3 最快');else{store.set('speed',v);if(S)$('speed').value=v;ok.push('語速改成「'+$('speed').options[+v].textContent.replace(/（.*$/,'')+'」'+'，聲音已經在播放端調好，你照平常的速度講就好，不用刻意講快');}}
     if(has(a.music_volume)){let v=+a.music_volume;if(!isFinite(v))no.push('music_volume 要是數字');else{if(v>1)v/=100;
       if(v<=0.01){if(Music.playing())Music.toggle();ok.push('背景鋼琴關掉了');}
       else{const L=[0.05,0.1,0.18],s=L.reduce((p,q)=>Math.abs(q-v)<Math.abs(p-v)?q:p);store.set('mvol',String(s));if(S)$('mvol').value=String(s);Music.vol();ok.push('背景鋼琴音量調成「'+$('mvol').querySelector('option[value="'+s+'"]').textContent+'」'+(Music.playing()?'':'（目前鋼琴是關的，點左邊欄的音符就會播）'));}}}
