@@ -7082,6 +7082,15 @@ function fixChain(spec){const A=spec.actors||[];const bx=A.filter(a=>a&&(a.type=
     pairs.forEach(([a,b],i)=>{if(got[i])return;const from=fwd?a.id:b.id,to=fwd?b.id:a.id,id='_ar'+from+'_'+to;if(A.some(x=>x&&x.id===id))return;const na={id,type:'arrow',from,to};if(ref.color)na.color=ref.color;A.push(na);
       /* 跟著後出現的那個方框一起出現 */
       (spec.steps||[]).some(st=>(st&&Array.isArray(st.do)?st.do:[]).some(d=>{if(!d||typeof d!=='object'||d.show==null||d.show==='all')return false;const L=[].concat(d.show);if(L.includes(to)||L.includes(from)&&L.includes(to)){d.show=L.concat(id);return true;}return false;}));});});});}
+const AXDEP=/^(plot|point|tangent|secant|area|riemann|flowfield|approach)$/,DIAG=/^(box|circle|polygon|block|spring|incline|ball|cart|car|train|wall|ground|pendulum|skater|sprite|flow|circuit|gate|array|stack|queue|tree|table|list)$/;
+function dropAxes(spec){const A=spec.actors||[];const ax=A.filter(a=>a&&a.type==='axes');if(!ax.length||A.some(a=>a&&AXDEP.test(a.type))||!A.some(a=>a&&DIAG.test(a.type)))return;
+  const ids=new Set(ax.map(a=>a.id));spec.actors=A.filter(a=>!(a&&a.type==='axes'));
+  (spec.steps||[]).forEach(st=>{if(st&&Array.isArray(st.do))st.do=st.do.filter(d=>{if(!d||typeof d!=='object')return true;for(const k in d){if(typeof d[k]==='string'&&ids.has(d[k])&&k!=='label'&&k!=='text')return false;if(Array.isArray(d[k]))d[k]=d[k].filter(x=>!ids.has(x));}return true;});});
+  try{log('畫圖','拿掉不需要的座標軸');}catch(e){}}
+V15.dropAxes=dropAxes;
+/* 第 5 輪：時序圖每條訊號的顏色原本固定，學生說「把 Q 改成紅色」怎麼改都改不到 → 讓每條訊號可以寫 color */
+if(V15.beta)try{const WF=Kinema.actors&&Kinema.actors.waveform;if(WF&&!WF.__v15c){WF.__v15c=1;const d0=WF.draw;WF.draw=function(n){const P=Kinema.palette,sv=P.slice();try{(n.spec.signals||[]).forEach((x,i)=>{if(x&&x.color)P[i%P.length]=String(x.color);});return d0.apply(this,arguments);}finally{sv.forEach((c,i)=>P[i]=c);}};
+  if(WF.props&&WF.props.signals)WF.props.signals="[{name:'CLK', wave:'01010101'}, {name:'Q', wave:'00110011', color:'red'}]（color 選填）";}}catch(e){console.warn('[v15] wf',e);}
 function clean(spec){if(!spec||typeof spec!=='object')return spec;if(Array.isArray(spec.steps))spec.steps.forEach(st=>{if(!st||typeof st!=='object')return;delete st.caption;if(Array.isArray(st.do))st.do=st.do.filter(a=>!(a&&typeof a==='object'&&(('burst' in a)||('focus' in a&&a.focus!=='all'&&LSG('v15_cam')!=='1'))));});
   const W=/^(white|#fff|#ffffff|paper|bg|background)$/i,pale=c=>c==='ink'||c==='grey';
   /* 第 2 輪：模型有時把標籤寫成物件（{tex:…}），畫面就出現「[object Object]」→ 一律轉成字串 */
@@ -7090,6 +7099,10 @@ function clean(spec){if(!spec||typeof spec!=='object')return spec;if(Array.isArr
   /* 第 4 輪：spotlight 把其他東西壓到 0.22 亮度，學生看不清（Richard：要乾淨、看得清楚）→ 最暗 0.55 */
   if(B2&&Array.isArray(spec.steps))spec.steps.forEach(st=>{if(st&&Array.isArray(st.do))st.do.forEach(a=>{if(a&&typeof a==='object'&&a.spotlight&&a.spotlight!=='off')a.dim=Math.max(+a.dim||0.22,0.55);});});
   if(B2)try{fixChain(spec);}catch(e){}
+  /* 第 5 輪（Richard：電路畫在座標軸上，要治本）：根因是模型拿 axes 當「放東西的座標系」。其實沒有 axes 時引擎本來就會把世界座標自動縮放置中；
+     axes 只對函數圖形（plot 和黏在曲線上的點、切線、面積…）有意義，其他時候只會畫出刻度和軸線壓到東西。
+     → 場景裡沒有任何「需要座標軸的演員」、卻有示意圖類的東西（方框、物體、彈簧…）時，程式直接拿掉 axes（0 秒、不花 token）。 */
+  if(B2)try{dropAxes(spec);}catch(e){}
   const byId={};(spec.actors||[]).forEach(a=>{if(a&&a.id)byId[a.id]=a;});
   (spec.actors||[]).forEach(a=>{if(!a||typeof a!=='object')return;if(B2)TX.forEach(k=>{if(a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k]))a[k]=str(a[k]);});if(B2&&Array.isArray(a.steps))a.steps=a.steps.map(str);
     /* 斜面上的力：dir 可寫 gravity／normal／into／down-slope／up-slope，程式依斜面角度換成度數（模型自己算的角度常常方向錯） */
@@ -7123,10 +7136,26 @@ function lint(spec){if(!(V15.beta||V15.mob)||LSG('v15_lint')==='0')return '';try
       if(X&&a.a!=null&&isFinite(+a.a)&&(+a.a<X[0]||+a.a>X[1]))E.push(a.id+' 的 a='+a.a+' 在座標軸 x 範圍 ['+X+'] 外面，看不到');}
     if(a.type==='plot'&&X&&Array.isArray(a.domain)&&(+a.domain[1]<X[0]||+a.domain[0]>X[1]))E.push(a.id+' 的 domain 完全在 x 範圍外');
     if(a.type==='formula'&&typeof a.tex==='string'){const n=(a.tex.match(/=/g)||[]).length;if(n>=3||a.tex.replace(/\\[a-z]+|[{}\s^_]/gi,'').length>(V15.mob?22:34))E.push(a.id+' 的算式太長會超出畫面：拆成兩條 formula，一條最多兩個等號');}});
+  if(V15.beta){/* 第 5 輪：0 秒幾何檢查（只用場景數字，不用畫出來）：線穿過不是它端點的方框、兩個方框互相壓到、曲線整條在座标範圍外 */
+    const rect=a=>{if(!Array.isArray(a.at))return null;const x=+a.at[0],y=+a.at[1];if(!isFinite(x)||!isFinite(y))return null;
+      if(a.type==='box'){const w=+a.w||1,h=+a.h||1;return [x-w/2,y-h/2,x+w/2,y+h/2];}if(a.type==='circle'){const r=+a.r||0.5;return [x-r,y-r,x+r,y+r];}if(a.type==='block'&&!a.on){const w=+a.w||1,h=+a.h||1;return [x-w/2,y,x+w/2,y+h];}return null;};
+    const R0=A.map(a=>a&&{a,r:rect(a)}).filter(o=>o&&o.r);const P=v=>Array.isArray(v)&&v.length>=2&&isFinite(+v[0])&&isFinite(+v[1])?[+v[0],+v[1]]:null;
+    const inR=(p,r,t)=>p[0]>r[0]-t&&p[0]<r[2]+t&&p[1]>r[1]-t&&p[1]<r[3]+t;
+    const segHit=(p,q,r)=>{for(let k=1;k<20;k++){const u=k/20,x=p[0]+(q[0]-p[0])*u,y=p[1]+(q[1]-p[1])*u;if(inR([x,y],r,-Math.min(r[2]-r[0],r[3]-r[1])*0.12))return true;}return false;};
+    A.forEach(a=>{if(!a||!/^(line|arrow)$/.test(a.type))return;const p=P(a.from),q=P(a.to);if(!p||!q)return;R0.forEach(o=>{const t=Math.min(o.r[2]-o.r[0],o.r[3]-o.r[1])*0.15;if(inR(p,o.r,t)||inR(q,o.r,t))return;if(segHit(p,q,o.r))E.push(a.id+' 這條線穿過了「'+o.a.id+'」：繞過去，或 from／to 直接寫演員 id（會自動停在框邊）');});});
+    for(let i=0;i<R0.length;i++)for(let j=i+1;j<R0.length;j++){const a=R0[i].r,b=R0[j].r;const ix=Math.min(a[2],b[2])-Math.max(a[0],b[0]),iy=Math.min(a[3],b[3])-Math.max(a[1],b[1]);if(ix<=0||iy<=0)continue;
+      const ar=(r)=>(r[2]-r[0])*(r[3]-r[1]),inside=(x,y)=>x[0]>=y[0]&&x[1]>=y[1]&&x[2]<=y[2]&&x[3]<=y[3];if(inside(a,b)||inside(b,a))continue;if(ix*iy>0.05*Math.min(ar(a),ar(b)))E.push('「'+R0[i].a.id+'」和「'+R0[j].a.id+'」兩個框互相壓到：拉開距離');}
+    const Y=ax[0]&&Array.isArray(ax[0].y)?ax[0].y.map(Number):null;if(X&&Y)A.forEach(a=>{if(!a||a.type!=='plot'||typeof a.fn!=='string')return;try{const f=Kinema.parseFn(a.fn);const d=Array.isArray(a.domain)?a.domain.map(Number):X;let n=0,ok=0;for(let k=0;k<=40;k++){const x=d[0]+(d[1]-d[0])*k/40,y=f(x);if(!isFinite(y))continue;n++;if(y>=Y[0]&&y<=Y[1])ok++;}if(n>5&&ok<n*0.25)E.push(a.id+'（'+a.fn+'）幾乎整條在 y 範圍 ['+Y+'] 外面，看不到：調整 axes 的 y');}catch(e){}});}
   if(V15.mob){if(A.length>6)E.push('手機畫面小：演員減到 6 個以內（合併標籤、刪掉裝飾）');A.forEach(a=>{if(a&&(a.type==='text'||a.type==='label')&&typeof a.text==='string'&&a.text.length>18)E.push(a.id+' 的文字太長（'+a.text.length+' 字），手機上會擠到別的東西：縮到 18 字內或拆兩行');});}
   return E.slice(0,5).join('；');}catch(e){return '';}}
 V15.lint=lint;
-function check(spec,strict,noLint){try{const le=noLint?'':lint(spec);if(le)return le;const bx=V15.box();const v=Kinema.validate(JSON.parse(JSON.stringify(spec)),{width:bx.w,height:bx.h});if(!v.ok)return (v.errors||[]).slice(0,5).join('；')||'沒通過檢查';
+/* 第 5 輪：重疊當場自動修（0 秒）：釘在固定位置（at）的文字或式子蓋到別的東西 → 拿掉 at，交給引擎自動排到側欄；修好就不用再叫模型重畫 */
+function autoFix(spec,v){if(!V15.beta||!v)return false;const msgs=(v.errors||[]).concat(v.warnings||[]);const byId={};(spec.actors||[]).forEach(a=>{if(a&&a.id)byId[a.id]=a;});let n=0;
+  msgs.forEach(m=>{const ids=[...String(m).matchAll(/「([^」]+?)(?: 的標籤)?」/g)].map(x=>x[1]);if(!/重疊|蓋到|壓到/.test(m))return;ids.forEach(id=>{const a=byId[id];if(a&&/^(text|formula|readout|list)$/.test(a.type)&&a.at){delete a.at;delete a.anchor;n++;}});});
+  if(n)try{log('畫圖','自動把 '+n+' 段蓋到東西的文字移到側欄');}catch(e){}return n>0;}
+V15.autoFix=autoFix;
+function check(spec,strict,noLint){try{const le=noLint?'':lint(spec);if(le)return le;const bx=V15.box();let v=Kinema.validate(JSON.parse(JSON.stringify(spec)),{width:bx.w,height:bx.h});
+  if(autoFix(spec,v))v=Kinema.validate(JSON.parse(JSON.stringify(spec)),{width:bx.w,height:bx.h});if(!v.ok)return (v.errors||[]).slice(0,5).join('；')||'沒通過檢查';
   if(strict){const w=(v.warnings||[]).filter(x=>/重疊|蓋到|壓到|太擠|擁擠|超出/.test(x));if(w.length)return w.slice(0,4).join('；')+'（把東西分開擺、用滿整個畫面）';}return '';}catch(e){return '場景格式錯誤（'+e.message+'）';}}
 const lastKin=()=>[...document.querySelectorAll('#stage > .blk')].filter(x=>x.__kin&&!x.__gone&&x.isConnected).pop()||null;
 /* 3D 圖：右上角放大鈕 → 全螢幕檢視（可拖曳旋轉、滾輪或兩指放大）；Esc、返回鍵或關閉鈕回去 */
@@ -7260,6 +7289,8 @@ connect=function(){
         const req=conv(a.request).slice(0,400);if(!req)return {id:fc.id,name:fc.name,response:{result:'error: request 是空的'}};
         if(!ckey())return {id:fc.id,name:fc.name,response:{result:'這台裝置還沒設定動畫功能，這次沒有動畫。直接用說的講清楚，不要提到動畫。'}};
         if(V15.lastReq===req&&Date.now()-showT<8000)return {id:fc.id,name:fc.name,response:{result:'ok',scheduling:'SILENT'}};
+        /* 第 5 輪：老師 5 秒內連發 7 次 show（同一個改圖要求）→ 2.5 秒內的第二次以後不畫 */
+        if(V15.beta&&Date.now()-showT<2500){log('畫圖','略過：太快又叫一次畫圖');return {id:fc.id,name:fc.name,response:{result:'ok',scheduling:'SILENT'}};}
         if(V15.beta&&RG.on&&((RG.hold&&RG.hold.drop)||(!RG.prompted&&Date.now()-showT<25000&&V15.reqSim(req,V15.lastReq)>=0.5))){log('畫圖','略過：沒人問就再畫一次');return {id:fc.id,name:fc.name,response:{result:'ok',scheduling:'SILENT'}};}V15.lastReq=req;drewThisTurn=true;turnShow=true;showT=Date.now();draw15({req,edit:a.edit===true||a.edit==='true'});if(V15.beta&&(a.deep===true||a.deep==='true')&&!(a.edit===true||a.edit==='true'))offerFine({req});
         if(!LSG('v15_nb_off')){const n0=spoke,t0=Date.now();setTimeout(()=>{/* 第 2 輪：被擋住或還在收的聲音也算有出聲（原本只數播出的片段，擋重講時會誤判沒出聲而多送一句，打斷老師） */if(ws===my&&live&&spoke===n0&&!((V15.outT||0)>t0)&&!(RG.hold)&&!document.body.classList.contains('ai'))try{ws.send(JSON.stringify({realtimeInput:{text:'（系統：動畫已經在播放了。現在直接回答學生剛才的問題。）'}}));}catch(e){}},5000);
           return {id:fc.id,name:fc.name,response:{result:'ok',scheduling:'SILENT'}};}
