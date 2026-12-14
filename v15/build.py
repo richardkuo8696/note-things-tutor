@@ -27,6 +27,24 @@ def sub1(s, old, new, label):
     return s.replace(old, new)
 
 
+KIN = ROOT / 'engine' / 'dist' / 'kinema.js'
+KIN_HEAD = '<script>/* Kinema 動畫引擎 */\n'
+KIN_TAIL = "try{if(/^https?:/.test(location.protocol))Kinema.threeUrl="
+
+
+def kinema_beta(s):
+    k = KIN.read_text(encoding='utf-8')
+    if '</script' in k:
+        sys.exit('[v15] kinema.js 不可含 </script')
+    if s.count(KIN_HEAD) != 1 or s.count(KIN_TAIL) != 1:
+        sys.exit('[v15] 找不到內嵌 Kinema 的位置')
+    a = s.index(KIN_HEAD) + len(KIN_HEAD)
+    b = s.index(KIN_TAIL)
+    if b <= a:
+        sys.exit('[v15] 內嵌 Kinema 位置順序不對')
+    return s[:a] + k.rstrip('\n') + '\n' + s[b:]
+
+
 def main():
     s = SRC.read_text(encoding='utf-8')
     js = ENGINE.read_text(encoding='utf-8')
@@ -61,6 +79,8 @@ def main():
     s = sub1(s, 'Claude 正在看你寫的…', '正在看你寫的…', '看筆記等待字')
     # 12/15 01:58 Richard：「目前所有的改動都算是正式版本」→ 正式版也開測試版的功能（十輪實測修正、轉場、檢查）
     s = sub1(s, '<title>Note Things</title>', '<title>Note Things</title><script>window.__v15beta=1</script>', '正式版也開新功能')
+    # 12/15 學科元件包：正式版與測試版都用 engine/dist/kinema.js（含 packs）
+    s = kinema_beta(s)
     official = s
     s = sub1(s, '<title>Note Things</title><script>window.__v15beta=1</script>', '<title>Note Things・測試版 1.5</title><script>window.__v15beta=1</script>', 'title')
     s, n = re.subn(r'(<small id="buildV"[^>]*>)版本 ', r'\1測試版・1.5 引擎・版本 ', s, count=1)
