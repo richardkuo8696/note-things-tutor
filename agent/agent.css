@@ -234,3 +234,8 @@ body.v15m.v15land #agToday{margin-top:8px}
 /* 無語音模式的文字老師：回答列上方一段文字（等待時三個點） */
 #agTx.wait{color:var(--mut,#777);letter-spacing:.2em;animation:agPulse 1.2s ease-in-out infinite}
 @keyframes agPulse{50%{opacity:.35}}
+/* 助理處理中：只是一顆小膠囊（結果會畫在畫板上，不再跳大卡片） */
+#agv .agc.t-working{width:auto;max-width:min(86vw,360px);display:flex;align-items:center;gap:12px;padding:10px 18px;border-radius:999px}
+#agv .agc.t-working .agx{display:none}
+#agv .agc.t-working .agw{margin:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#agv:has(.t-working){align-items:flex-start}

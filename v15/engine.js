@@ -15,7 +15,7 @@ const log=(a,b)=>{try{Ev.add(a,b);}catch(e){}};
 /* 手機版面（第 6 段）要用的尺寸：V15.mob＝手機排版；V15.ins＝系統列／瀏海寬度（App 外殼給，網頁用 safe-area） */
 V15.mob=false;V15.ins={t:0,r:0,b:0,l:0};
 /* 手機畫板上緣讓出左上「安靜模式」那一排（他回報標題被蓋住）；外框（v5）把安靜鍵藏起來時不用讓 */
-V15.topRes=()=>{try{const q=document.getElementById('qTog');return q&&getComputedStyle(q).display!=='none'?48:0;}catch(e){return 0;}};
+V15.topRes=()=>{try{const q=document.getElementById('qTog');return q&&getComputedStyle(q).display!=='none'?60:0;}catch(e){return 0;}};
 /* 安靜模式的回答列在畫面下方：開著時把畫板底部讓出它的高度，動畫不會被蓋住（拖走或收成小鍵時不用讓） */
 V15.botRes=()=>{try{for(const id of ['qPanel','qMini']){const q=document.getElementById(id);if(!q||q.classList.contains('moved'))continue;const c=getComputedStyle(q);if(c.display==='none'||c.visibility==='hidden'||+c.opacity<0.05)continue;const r=q.getBoundingClientRect();if(r.height>4)return Math.round(r.height+8);}}catch(e){}return 0;};
 setInterval(()=>{try{if(!V15.mob)return;const v=V15.botRes();if(v!==V15._br){V15._br=v;dispatchEvent(new Event('resize'));}}catch(e){}},400);
@@ -73,7 +73,12 @@ document.addEventListener('click',e=>{try{if(!V15.mob)return;const b=e.target.cl
     if(subs.length<=MAX+1)return res;let n=0;subs.forEach((b,i)=>{if(i>=MAX&&!b.classList.contains('on')&&!all){b.classList.add('v15hid');n++;}});
     const m=document.createElement('button');m.type='button';m.className='v15more'+(all?' up':'');const cnt=subs.length-MAX;m.setAttribute('aria-label',all?'收起科目':'更多科目');m.title=m.getAttribute('aria-label');
     m.innerHTML='<span class="ic"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span><span class="nm"></span>';m.lastChild.textContent=all?'收起':'更多科目（'+cnt+'）';
-    m.onclick=e=>{e.stopPropagation();all=!all;renderRail();};r.insertBefore(m,kids[hr]);}catch(e){}return res;};
+    /* 12/15 他：「更多科目／收起」動畫沒優化 → 不重建清單，原地把多出來的科目一個接一個滑出／收回（高度展開、下面的項目跟著滑動），箭頭轉向 */
+    m.onclick=e=>{e.stopPropagation();all=!all;const ex=subs.filter((b,i)=>i>=MAX&&!b.classList.contains('on'));m.classList.toggle('up',all);m.setAttribute('aria-label',all?'收起科目':'更多科目');m.title=m.getAttribute('aria-label');m.lastChild.textContent=all?'收起':'更多科目（'+cnt+'）';
+      const RMm=matchMedia('(prefers-reduced-motion:reduce)').matches;const gp=parseFloat(getComputedStyle(r).rowGap)||0;const ez='cubic-bezier(.22,1,.36,1)';
+      if(all){ex.forEach((b,i)=>{b.classList.remove('v15hid');if(RMm)return;const h=b.offsetHeight;b.animate([{marginTop:(-h-gp)+'px',opacity:0,clipPath:'inset(100% 0 0 0)'},{marginTop:'0px',opacity:1,clipPath:'inset(0 0 0 0)'}],{duration:320,delay:i*28,easing:ez,fill:'backwards'});});}
+      else{if(RMm){ex.forEach(b=>b.classList.add('v15hid'));return;}const as=ex.slice().reverse().map((b,i)=>b.animate([{marginTop:'0px',opacity:1,clipPath:'inset(0 0 0 0)'},{marginTop:(-b.offsetHeight-gp)+'px',opacity:0,clipPath:'inset(100% 0 0 0)'}],{duration:240,delay:i*18,easing:'cubic-bezier(.55,0,.45,1)',fill:'forwards'}));
+        Promise.all(as.map(a=>a.finished.catch(()=>{}))).then(()=>{if(all)return;ex.forEach(b=>b.classList.add('v15hid'));as.forEach(a=>a.cancel());});}};r.insertBefore(m,kids[hr]);}catch(e){}return res;};
   setTimeout(()=>{try{renderRail();}catch(e){}},0);}catch(e){console.warn('[v15] rail more',e);}})();
 /* 手機：打開筆記／總整理這類全螢幕面板時，抽屜跟著收起來，不要疊在後面 */
 (()=>{try{const ov=document.getElementById('clov');if(!ov)return;new MutationObserver(()=>{if(V15.mob&&ov.classList.contains('show'))document.body.classList.remove('v15rail');}).observe(ov,{attributes:true,attributeFilter:['class']});}catch(e){}})();
@@ -331,7 +336,7 @@ function addFs(g){try{if(!g||!is3D(g.__kspec))return;const d=g.querySelector('fo
 V15.openFs=openFs;V15.closeFs=closeFs;
 /* 把場景接到畫板上：第一次新開一塊（沿用電腦版畫板的 scene），之後在同一塊上換成更完整的場景、從目前的時間點接著演 */
 function mount(st,spec){const s=JSON.parse(JSON.stringify(spec));(s.actors||[]).forEach(a=>{if(a&&a.type==='space3d'&&!a.w){const bx=V15.box();a.w=Math.round(bx.w*0.92);a.ratio=+Math.min(1.6,Math.max(0.4,(bx.h-30)/(bx.w*0.92))).toFixed(3);}});
-  if(!st.g){const r=String(Board.run('scene',{spec:s})||'');if(/^error/.test(r)){st.err=r;return false;}st.g=lastKin();if(st.g){try{st.g.classList.remove('v15old','bl');st.g.classList.add('v15in');if(Math.random()<.5)st.g.classList.add('bl');}catch(e){}st.p=st.g.__kin;addFs(st.g);st.g.__v15t=Date.now();st.g.__v15ed=0;}return !!st.p;}
+  if(!st.g){const r=String(Board.run('scene',{spec:s})||'');if(/^error/.test(r)){st.err=r;return false;}st.g=lastKin();if(st.g){try{st.g.classList.remove('v15old','bl');}catch(e){}st.p=st.g.__kin;addFs(st.g);st.g.__v15t=Date.now();st.g.__v15ed=0;}return !!st.p;}
   const p=st.p;if(!p)return false;try{const t=p.t,was=p.playing||p.wantPlay||p.t>=p.scene.duration-1e-3,rel=new Set(p.released||[]);p.load(s);p.released=rel;p.seek(t);if(was&&!p.playing)p.play();
     st.g.__kspec=s;if(st.g.__op)st.g.__op[1]={spec:s};st.g.dataset.txt=String(s.title||'');addFs(st.g);return true;}catch(e){console.warn('[v15] load',e);return false;}}
 V15.reqSim=(a,b)=>{a=String(a||'').replace(/\s/g,'');b=String(b||'').replace(/\s/g,'');const g=t=>{const o=new Set();for(let i=0;i+1<t.length;i++)o.add(t.slice(i,i+2));return o;};const A=g(a),B=g(b);if(!A.size||!B.size)return 0;let k=0;A.forEach(x=>{if(B.has(x))k++;});return k/Math.min(A.size,B.size);};
@@ -340,6 +345,8 @@ V15.imgFor=req=>{const L=V15.lastImg;if(!L||!V15.beta)return L&&Date.now()-L.t<6
 V15.MODRE=/(改成|換成|改為|改一下|改掉|改個|改顏色|顏色|紅色|藍色|綠色|橘色|黃色|紫色|粗一點|大一點|小一點|加上|加入|加一|加個|再加|再畫|補上|補一|標上|標出|標一下|標示|拿掉|去掉|刪掉|移到|移開|放大|縮小|讓它動|讓.{1,6}動|動起來|修正|修改|改圖|這張圖|那張圖|剛剛那張|剛才那張|還是.{0,6}色|沒有變|沒變|沒改|沒有改)/;
 /* 無語音模式的文字老師（agent.js）不連 Live，直接叫同一個畫圖流程 */
 window.__v15draw=(req,edit)=>draw15({req:String(req||''),edit:!!edit});
+/* 助理的結果（讀書計畫、行程、花費…）直接畫在畫板上，不另外跳卡片（agent.js 的 Board） */
+window.__v15scene=spec=>{try{V15.n++;try{V15.phOff&&V15.phOff(true);}catch(e){}const st={g:null,p:null,n:0,err:''};const ok=mount(st,spec);if(!ok&&st.err)console.warn('[v15] scene',st.err);return ok;}catch(e){console.warn('[v15] scene',e);return false;}};
 /* 轉場（Richard 12/15 01:52；01:58 說放正式版）：老師一開口就講，動畫要 1.5–4 秒後才出現，中間是空的或停在舊圖。
    改成：一叫畫圖，舊圖就淡下去，原地出現一筆一筆畫出來的線條（跟 Kinema 先描邊的風格一樣）；新圖第一步上畫板時線條淡出、新圖淡入。
    純 CSS，不等任何東西、不呼叫模型；12 秒或畫失敗就自動收掉。v15_ph=0 關 */
@@ -389,12 +396,12 @@ const PHV=[
 let phLast=-1;
 document.head.appendChild(phCss);
 const PH={el:null,old:null,t:0,id:0};
-V15.phOn=id=>{if(LSG('v15_ph')==='0')return;try{V15.phOff(true);PH.id=id;const o=lastKin();let r=null;if(o){o.classList.add('v15old');PH.old=o;const b=o.getBoundingClientRect();if(b.width>40&&b.height>40)r=b;}
-    if(!r){const bd=document.getElementById('board');const b=bd&&bd.getBoundingClientRect();if(b&&b.width>40)r={left:Math.max(0,b.left),top:Math.max(0,b.top),width:Math.min(innerWidth,b.right)-Math.max(0,b.left),height:Math.min(innerHeight,b.bottom)-Math.max(0,b.top)};}
-    if(!r)r={left:0,top:0,width:innerWidth,height:innerHeight};
-    const e=document.createElement('div');e.id='v15ph';e.setAttribute('aria-hidden','true');e.style.left=(r.left+r.width/2)+'px';e.style.top=(r.top+r.height/2)+'px';
-    let k=Math.floor(Math.random()*PHV.length);if(k===phLast)k=(k+1+Math.floor(Math.random()*(PHV.length-1)))%PHV.length;phLast=k;e.dataset.v=k;e.innerHTML='<svg viewBox="0 0 220 110">'+PHV[k]()+'</svg>';PH.bl=Math.random()<.5;if(PH.old&&PH.bl)PH.old.classList.add('bl');
-    document.body.appendChild(e);PH.el=e;requestAnimationFrame(()=>e.classList.add('on'));clearTimeout(PH.t);PH.t=setTimeout(()=>V15.phOff(),12000);}catch(e){}};
+/* 12/15 他改主意：不要小圖示轉場，要「筆畫」轉場：舊圖照當初畫的順序倒退擦掉變白頁，新圖再一筆一筆畫出來。
+   新圖還沒好之前舊圖不動（不變暗、不出現佔位圖），所以不會有一段空白。倒退用 Kinema 原本的 seek（不花 token）。 */
+V15.phOn=id=>{if(LSG('v15_ph')==='0')return;try{PH.id=id;PH.old=lastKin();}catch(e){}};
+V15.rewind=o=>new Promise(res=>{try{const p=o&&o.__kin;if(!p||!p.scene||!o.isConnected||LSG('v15_ph')==='0'){res();return;}
+  try{p.pause&&p.pause();}catch(e){}const t0=p.t||0;if(t0<=0.05){res();return;}const D=Math.min(900,Math.max(520,t0*90)),s0=performance.now();
+  const f=now=>{const k=Math.min(1,(now-s0)/D),e=k*k*(3-2*k);try{p.seek(t0*(1-e));}catch(x){}if(k<1)requestAnimationFrame(f);else res();};requestAnimationFrame(f);setTimeout(res,D+400);}catch(e){res();}});
 V15.phOff=(now,keepOld)=>{try{clearTimeout(PH.t);const e=PH.el;PH.el=null;if(e){if(now)e.remove();else{e.classList.add('out');setTimeout(()=>e.remove(),420);}}
     if(PH.old&&!keepOld){PH.old.classList.remove('v15old','bl');}PH.old=null;}catch(e){}};
 
@@ -418,12 +425,12 @@ async function draw15(job){const id=++V15.n;noSync();V15.busy++;try{GT.status('�
   /* 學生剛上傳的照片（10 分鐘內）一起給畫圖的模型看，才能照著題目畫 */
   const img=V15.imgFor(job.req);const ucontent=img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:'（上面是學生上傳的照片）\n'+user}]:user;
   const st={g:base,p:base?base.__kin:null,n:0,err:''};let first=0;
-  const onText=(d,text)=>{if(id!==V15.n&&!st.n)return;if(st.g&&!st.g.isConnected){st.g=null;st.p=null;st.n=0;}const spec=partial(text);if(!spec||!Array.isArray(spec.actors)||!spec.actors.length||!Array.isArray(spec.steps))return;
+  const onText=(d,text)=>{if(id!==V15.n&&!st.n)return;if(!st.g&&!st.rwd){st.pend=text;if(!st.rw){const o=PH.id===id?PH.old:null;st.rw=V15.rewind(o).then(()=>{st.rwd=true;if(st.pend!=null&&!st.g)onText(null,st.pend);});}return;}if(st.g&&!st.g.isConnected){st.g=null;st.p=null;st.n=0;}const spec=partial(text);if(!spec||!Array.isArray(spec.actors)||!spec.actors.length||!Array.isArray(spec.steps))return;
     let full=false;try{JSON.parse(text.slice(text.indexOf('{')));full=true;}catch(e){}if(!full)spec.steps=spec.steps.slice(0,-1);
     if(!spec.steps.length||spec.steps.length<=st.n)return;if(check(spec))return;
     if(mount(st,spec)){st.n=spec.steps.length;if(!first){if(PH.id===id)V15.phOff(false,true);first=Date.now()-t0;log('畫圖','第一步上畫板 '+(first/1000).toFixed(1)+' 秒');try{GT.status('');}catch(e){}}}};
   const MT=V15.beta&&base?5000:3000;const call=messages=>Claude.call({system:drawSys15(job.req,base),messages,m:'claude-haiku-5-5',effort:'low',max_tokens:MT,timeout:45000,task:'v15draw',onText});
-  try{let r=await call([{role:'user',content:ucontent}]);let text=String(r&&r.text||'');let spec=fullSpec(text),err=spec?check(spec,true):'不是合法的 JSON 場景';
+  try{let r=await call([{role:'user',content:ucontent}]);let text=String(r&&r.text||'');let spec=fullSpec(text),err=spec?check(spec,true):'不是合法的 JSON 場景';if(!err&&spec&&(spec.actors||[]).filter(a=>a&&!/^(title|caption)$/.test(a.type)).length<2)err='畫面上只有標題或一個東西，內容太少：至少要有兩個實際的圖形或文字，把要講的內容畫出來';
     /* 第 4 輪：改圖（例如「把 Q 的波形改成紅色」）結果什麼都沒改，老師卻說改好了 → 沒改到就交回去重改一次 */
     if(!err&&A0&&V15.beta&&A0===JSON.stringify(spec.actors||[])&&!/動|播|演|跑|慢|快/.test(job.req))err='演員完全沒有改：要求是「'+job.req.slice(0,60)+'」。要改顏色就改那個演員的 color；引擎做不到的（例如時序圖裡單一條訊號的顏色），就在那個位置疊一個明顯的標示（box／line／text，用指定的顏色）來達成';
     if(err){console.warn('[v15] retry',err);log('畫圖','沒過檢查，重寫一次：'+err.slice(0,40));
@@ -432,6 +439,7 @@ async function draw15(job){const id=++V15.n;noSync();V15.busy++;try{GT.status('�
     if(st.g&&!st.g.isConnected){st.g=null;st.p=null;}
     /* 第 8 輪：換主題時，舊的那張比新的晚畫完，蓋掉新圖（學生在數位邏輯卻看到浮力）→ 已經有更新的要求時，還沒上畫板的舊圖就不放上去 */
     if(V15.beta&&!st.g&&id!==V15.n){log('畫圖','略過舊的一張：已經有新的要求');return;}
+    if(!st.g&&!st.rwd){const o=PH.id===id?PH.old:null;st.rw=st.rw||V15.rewind(o);await st.rw;st.rwd=true;}
     if(!mount(st,spec)&&!st.g)throw new Error(st.err||'動畫沒畫成功');
     V15.drawDoneT=Date.now();
     log('畫圖','完成 '+((Date.now()-t0)/1000).toFixed(1)+' 秒（'+spec.steps.length+' 步）');try{GT.status('');}catch(e){}
@@ -547,7 +555,13 @@ connect=function(){
     if(sc.outputTranscription&&sc.outputTranscription.text){capMr+=sc.outputTranscription.text;capM=conv(capMr);
       if(RG.hold&&!RG.hold.done){const a=nrm(capM),b=nrm(RG.prev);if(a.length>=8){if(b.indexOf(a.slice(0,Math.min(a.length,10)))>=0||simPrev(a)>=0.6){RG.hold.done=true;RG.hold.drop=true;clearTimeout(RG.hold.t);RG.hold.q=[];RG.drops=(RG.drops||0)+1;log('程式','擋掉重講：'+a.slice(0,16));}else rgRelease();}}$('cap').textContent='老師：'+Array.from(capM).slice(-80).join('');
       if(!turnShow&&!autoFired&&V15.busy===0&&Date.now()-showT>(V15.showGap??25000)&&ckey()&&LSG('v15_auto')!=='0'&&Array.from(capM.replace(/\s/g,'')).length>=AUTO_N){autoFired=true;V15.autos=(V15.autos||0)+1;log('程式','老師講了一段沒畫圖→自動補一張');
-        draw15({req:(lastU?'學生剛才說：「'+lastU.slice(-80)+'」\n':'')+'老師正在講解：「'+capM.slice(-260)+'」\n畫一張配合這段講解、一眼看懂的圖或動畫（沿用畫面上已有的例子和名稱）。',edit:false,auto:1});}}
+        draw15({req:(lastU?'學生剛才說：「'+lastU.slice(-80)+'」\n':'')+'老師正在講解：「'+capM.slice(-260)+'」\n畫一張配合這段講解、一眼看懂的圖或動畫（沿用畫面上已有的例子和名稱）。',edit:false,auto:1});}
+      else if(!turnShow&&!autoFired&&V15.busy===0&&ckey()&&LSG('v15_auto')!=='0'&&(V15.autos2||0)<6){const since=Date.now()-Math.max(showT,V15.drawDoneT||0);let why='';
+        /* 12/15 補畫檢查（不問模型、不通知老師）：老師說「看畫面」卻 10 秒沒有新圖；或講了 50 字以上、20 秒沒新圖、講的內容跟畫面上的字完全對不上 */
+        if(since>10000&&/(看|瞧)(一下|看)?(畫面|圖|這張|這裡|左邊|右邊|上面|下面|這條|這個圖)|如圖|圖上|圖中|畫面上|這條(曲線|線)/.test(capM.slice(-24)))why='老師說看畫面但最近沒有新圖';
+        else if(since>20000&&Array.from(capM.replace(/\s/g,'')).length>=50){const g=lastKin();const tx=g&&g.__kspec?(JSON.stringify(g.__kspec).match(/[一-鿿]+/g)||[]).join(''):'';if(!g)why='畫面上沒有圖';else if(V15.reqSim(capM.slice(-80),tx)<0.06)why='講的內容跟畫面對不上';}
+        if(why){autoFired=true;V15.autos2=(V15.autos2||0)+1;log('程式',why+'→自動補一張');
+          draw15({req:(lastU?'學生剛才說：「'+lastU.slice(-80)+'」\n':'')+'老師正在講解：「'+capM.slice(-260)+'」\n畫一張配合這段講解、一眼看懂的圖或動畫（沿用畫面上已有的例子和名稱）。',edit:false,auto:1});}}}
     if(sc.interrupted)drewThisTurn=false;
     if(sc.turnComplete||sc.interrupted){if(RG.hold){const dr=RG.hold.drop;if(!RG.hold.done)rgRelease();RG.hold=null;if(dr){capU='';capM='';capMr='';turnShow=false;return;}}if(capM.trim()){RG.prev=capM;RG.hist.push(nrm(capM));if(RG.hist.length>3)RG.hist.shift();RG.prompted=false;}try{V15.onTurn&&V15.onTurn(capM,sc);}catch(e){}
       turnShow=false;if(sc.interrupted)autoFired=false;try{Ev.turn(capU,capM,sc);}catch(e){}try{window.__quiet&&__quiet.turn(capM,capU,sc);}catch(e){}try{pushHist();}catch(e){}if(capM.trim())autoFired=false;capU='';capM='';capMr='';}
