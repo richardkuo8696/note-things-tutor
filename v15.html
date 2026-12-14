@@ -4683,7 +4683,7 @@ const Board=(()=>{
   const svg=$('board'),stage=$('stage');
   let W=800,H=500,y=0,off=0,ops=[],anim=true,tq=0,KIN=[];
   const GAP=30;
-  function size(){W=Math.max(320,innerWidth-110-60);H=Math.max(240,innerHeight-64-170);svg.setAttribute('width',W);svg.setAttribute('height',H);svg.setAttribute('viewBox','0 0 '+W+' '+H);}
+  function size(){const __s=window.__v15bs&&window.__v15bs();if(__s){W=__s.W;H=__s.H;}else{W=Math.max(320,innerWidth-110-60);H=Math.max(240,innerHeight-64-170);}svg.setAttribute('width',W);svg.setAttribute('height',H);svg.setAttribute('viewBox','0 0 '+W+' '+H);}
   function el(tag,a,parent){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(parent)parent.append(e);return e;}
   const NAMES=['ink','blue','yellow','green','red','teal','gold','purple','grey'];
   const ALI={white:'ink',black:'ink',accent:'yellow',accent2:'blue',muted:'grey',gray:'grey',orange:'gold',pink:'red',cyan:'teal'};
@@ -5099,7 +5099,7 @@ const Board=(()=>{
           try{p0.seek(t);p0.play();}catch(e){}lastWait=Math.max(lastWait,(D1-t)*1000);window.__kedit=(window.__kedit||0)+1;
           return 'ok（已在原來那張動畫上直接修改，原本的內容都保留；新的部分約 '+(D1-t).toFixed(1)+' 秒演完）';}}
       KIN=KIN.filter(p=>{if(p.canvas&&p.canvas.isConnected)return true;try{p.destroy();}catch(e){}return false;});
-      const g=G();const w=Math.round(Math.min(W-40,900)),h=Math.round(Math.max(260,Math.min(H-24,w*0.56)));
+      const g=G();const is3=JSON.stringify((spec&&spec.actors)||[]).includes('"space3d"');const __vb=window.__v15box&&window.__v15box(W,H);const w=__vb?__vb.w:Math.round(Math.max(320,W-40)),h=__vb?__vb.h:Math.round(Math.max(300,H-24));void is3;
       const fo=el('foreignObject',{x:0,y:0,width:w,height:h},g);const d=document.createElement('div');d.style.cssText='width:'+w+'px;height:'+h+'px;cursor:pointer';d.title='點一下重播';fo.append(d);
       let p;try{p=Kinema.play(d,spec,{theme:'auto',width:w,height:h,autoplay:false,pauseOffscreen:false,print:false});}catch(e){g.remove();Q=null;return bad('場景播放失敗（'+e.message+'）');}
       KIN.push(p);g.__kin=p;try{window.__sync&&__sync.got(p);}catch(e){}g.__kspec=spec;g.__op=ops[ops.length-1];g.dataset.txt=String(spec.title||'');let dn=null;let mv=0;d.addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY];mv=0;},true);d.addEventListener('pointermove',e=>{if(dn)mv=Math.max(mv,Math.hypot(e.clientX-dn[0],e.clientY-dn[1]));},true);d.addEventListener('click',e=>{if(mv>6||(dn&&Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>6))return;try{p.replay();}catch(_){}});
@@ -6960,6 +6960,16 @@ const LSS=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
 const ckey=()=>LSG('ntut_claude_key').trim();
 const conv=t=>{try{return S2T.conv(String(t||''));}catch(e){return String(t||'');}};
 const log=(a,b)=>{try{Ev.add(a,b);}catch(e){}};
+/* 手機版面（第 6 段）要用的尺寸：V15.mob＝手機排版；V15.ins＝系統列／瀏海寬度（App 外殼給，網頁用 safe-area） */
+V15.mob=false;V15.ins={t:0,r:0,b:0,l:0};
+V15.bs=()=>{if(!V15.mob)return null;const i=V15.ins,land=innerWidth>innerHeight*1.1;
+  return {W:Math.max(240,Math.round(innerWidth-i.l-i.r-(land?100:0)-12)),H:Math.max(200,Math.round(innerHeight-i.t-i.b-(land?12:110)-10)),land};};
+window.__v15bs=V15.bs;
+window.__v15box=(W,H)=>V15.mob?{w:Math.round(W-2),h:Math.round(H-2)}:null;
+V15.box=()=>{const b=V15.bs();if(b)return {w:b.W-2,h:b.H-2};return {w:Math.max(320,innerWidth-170-40),h:Math.max(300,innerHeight-234-24)};};
+V15.shapeNote=()=>{if(!V15.mob)return '';const b=V15.box();return b.h>b.w*1.15?'\n\n畫面是直式手機螢幕（寬 '+b.w+'、高 '+b.h+'）：東西由上往下排，一列最多並排兩樣；演員少一點、字大一點。':'\n\n畫面是橫式手機螢幕（寬 '+b.w+'、高 '+b.h+'）：比電腦小，演員少一點、字大一點。';};
+/* 上傳的照片：記住最後一張，畫圖時一起給模型看 */
+try{const f0=feed;feed=function(items){try{(items||[]).forEach(it=>{if(it&&it.v)V15.lastImg={data:it.v,t:Date.now()};});}catch(e){}return f0.apply(this,arguments);};}catch(e){console.warn('[v15] feed',e);}
 
 /* 1. 舊引擎會自己送訊息給老師的地方全部關掉（1.5.0 沒有這些） */
 try{Jobs.tell=function(){};Jobs.raw=function(){};}catch(e){}
@@ -6971,13 +6981,16 @@ const noSync=()=>{try{window.__sync=null;}catch(e){}};
 function sys15(){return `你是一對一家教，正在用語音教一位學生。一律用繁體中文、台灣用語，口語自然。
 1. 直接回答他最新這一句，不要複述問題。先講一句結論，再用兩三句講為什麼；他追問才展開。一次不要講超過半分鐘。
 2. 把他當初學者：先直覺、後公式，不跳步。不確定就說不確定。
-3. 只要「看得到會更懂」（幾乎每一題），一開始就呼叫 show，然後照常講解。show 在背景執行，動畫幾秒內會自己出現在他的畫面上：不要等它、不要說「畫好了」、不要描述你沒看到的畫面細節。一題只呼叫一次；閒聊、道謝、聽不清楚時不要呼叫。
+3. 每次回答都要有畫面：一開始就呼叫 show，然後照常講解（只有打招呼、道謝、聽不清楚時不用）。show 在背景執行，動畫幾秒內會自己出現在他的畫面上：不要等它、不要說「畫好了」、不要描述你沒看到的畫面細節。一題只呼叫一次。
 4. 他要在目前的動畫上加東西或修改（「再加…／把…改成…／讓它動」），呼叫 show 並把 edit 設成 true。
 5. 他講到一半停下來想，不要搶話；沒有新的東西要講就安靜等他。
-6. 同一句話只講一次。工具回傳之後從你停下的地方接著講，已經講過的不要再講一遍；沒有新的東西就安靜。`;}
+6. 同一句話只講一次。工具回傳之後從你停下的地方接著講，已經講過的不要再講一遍；沒有新的東西就安靜。
+7. 第一次提問、或換到不同科目時，同時呼叫 topic（背景執行，不用等，也不要提到它）。`;}
 function tools15(){return [{name:'show',...(LSG('v15_nb_off')?{}:{behavior:'NON_BLOCKING'}),description:'在學生的畫面上播放一段教學動畫或圖解。立刻回傳，動畫會自己出現。',parameters:{type:'OBJECT',properties:{
   request:{type:'STRING',description:'要演什麼，寫具體：主題、畫面上要有的東西、依序發生的步驟、要標出的數值或式子。60～150 字。'},
-  edit:{type:'BOOLEAN',description:'學生要在目前這張動畫上增加或修改時設 true。'}},required:['request']}}];}
+  edit:{type:'BOOLEAN',description:'學生要在目前這張動畫上增加或修改時設 true。'}},required:['request']}},
+  {name:'topic',...(LSG('v15_nb_off')?{}:{behavior:'NON_BLOCKING'}),description:'替這段對話在左側建立或切換科目標籤頁。立刻回傳。',parameters:{type:'OBJECT',properties:{
+  subject:{type:'STRING',description:'科目或大主題名稱，2～8 字，例如「微積分」「普通物理」「英文」。'}},required:['subject']}}];}
 
 /* 3. 畫圖：Haiku 串流寫 Kinema 場景 */
 let SYS='';
@@ -6992,8 +7005,10 @@ function drawSys15(){if(SYS)return SYS;const K=window.Kinema;let cat='';
 - JSON 字串裡的反斜線要寫兩個（TeX 的 \\frac 寫成 "\\\\frac"）。
 - 一律繁體中文、台灣用語；專有名詞第一次出現可中英並列。
 
-# 畫在橫式的白板上
+# 畫在一整個大螢幕上（橫式，整個畫面都給你用）
 - 一個場景只講一件事。演員 3～8 個，步驟 3～6 步。寧可少，不要擠。
+- 用滿整個畫面：要比較兩樣東西就左右分開擺，中間留空；文字、標籤、式子、圖形絕對不可以互相重疊或壓到線。
+- 顏色要鮮明：不同角色用不同色名（blue、yellow、green、red、teal、gold、purple），主角用最亮的顏色，不要整張都是 ink 或 grey。
 - 字少：title 14 字內；側欄最多一條式子加兩條重點。
 - 你寫多少字，學生就等多久：省略預設值，整份以 300～900 字為目標。
 - 不要自己算像素、不要給色碼（只用色名）、圖表類演員不要給 at。
@@ -7012,32 +7027,61 @@ V15.drawSys=drawSys15;
 /* 有語音老師在講，畫面上不放字幕；爆開粒子特效一律不用；白色色塊在深色畫板會變一大塊白 */
 function clean(spec){if(!spec||typeof spec!=='object')return spec;if(Array.isArray(spec.steps))spec.steps.forEach(st=>{if(!st||typeof st!=='object')return;delete st.caption;if(Array.isArray(st.do))st.do=st.do.filter(a=>!(a&&typeof a==='object'&&('burst' in a)));});
   const W=/^(white|#fff|#ffffff|paper|bg|background)$/i,pale=c=>c==='ink'||c==='grey';
-  (spec.actors||[]).forEach(a=>{if(!a||typeof a!=='object')return;if(a.color&&W.test(String(a.color)))a.color='ink';
+  (spec.actors||[]).forEach(a=>{if(!a||typeof a!=='object')return;if(typeof a.mass==='string')a.mass=a.mass.replace(/\s*kg\s*$/i,'');if(a.color&&W.test(String(a.color)))a.color='ink';
     if(/^(box|circle|polygon)$/.test(a.type)){if(typeof a.fill==='string')a.fill=W.test(a.fill)?0:true;if(typeof a.fill==='number'){if(a.fill>1)a.fill=1;if(a.fill>0.18&&pale(a.color))a.fill=0.18;}}});
   return spec;}
-const partial=t=>{try{return clean(Kinema.partialJSON(String(t||'')));}catch(e){return null;}};
-const fullSpec=t=>{const s=partial(t);return s&&Array.isArray(s.actors)&&s.actors.length?s:null;};
-function check(spec){try{const v=Kinema.validate(JSON.parse(JSON.stringify(spec)));return v.ok?'':(v.errors||[]).slice(0,5).join('；')||'沒通過檢查';}catch(e){return '場景格式錯誤（'+e.message+'）';}}
+/* 鏡頭跟著動（程式自動加，不花 token）：某一步只在動其中幾個演員時，鏡頭平順地推近那幾個（留很多白，不會切掉別的東西），
+   整段演完再拉回全景。場景自己已經有寫 focus、演員太少或是 3D 的就不加。localStorage v15_cam=0 可關。 */
+const NOCAM=new Set(['show','hide','wait','focus','shake','recolor','fade','clear']);
+function autoCam(spec,done){try{if(!spec||!Array.isArray(spec.steps)||!Array.isArray(spec.actors)||LSG('v15_cam')==='0')return spec;
+    if(spec.actors.length<3||spec.steps.length<2||is3D(spec)||JSON.stringify(spec.steps).includes('"focus"'))return spec;
+    const ids=new Set(spec.actors.map(a=>a&&a.id).filter(Boolean)),V=(window.Kinema&&Kinema.verbs)||{};let used=false;
+    spec.steps.forEach((st,i)=>{if(i===0||!st||!Array.isArray(st.do))return;const tg=new Set();
+      st.do.forEach(a=>{if(!a||typeof a!=='object')return;const k=Object.keys(a).find(k=>V[k]);if(!k||NOCAM.has(k))return;[].concat(a[k]).forEach(x=>{const id=String(x||'').split('.')[0];if(ids.has(id))tg.add(id);});});
+      if(tg.size&&tg.size<=Math.max(1,ids.size-2)){st.do=[{focus:[...tg],pad:0.35,dur:1.1}].concat(st.do);used=true;}});
+    if(used&&done)spec.steps.push({do:[{focus:'all',dur:1.2}]});}catch(e){}return spec;}
+const partial=t=>{try{return autoCam(clean(Kinema.partialJSON(String(t||''))),false);}catch(e){return null;}};
+const fullSpec=t=>{let s=null;try{s=autoCam(clean(Kinema.partialJSON(String(t||''))),true);}catch(e){}return s&&Array.isArray(s.actors)&&s.actors.length?s:null;};
+function check(spec,strict){try{const bx=V15.box();const v=Kinema.validate(JSON.parse(JSON.stringify(spec)),{width:bx.w,height:bx.h});if(!v.ok)return (v.errors||[]).slice(0,5).join('；')||'沒通過檢查';
+  if(strict){const w=(v.warnings||[]).filter(x=>/重疊|蓋到|壓到|太擠|擁擠|超出/.test(x));if(w.length)return w.slice(0,4).join('；')+'（把東西分開擺、用滿整個畫面）';}return '';}catch(e){return '場景格式錯誤（'+e.message+'）';}}
 const lastKin=()=>[...document.querySelectorAll('#stage > .blk')].filter(x=>x.__kin&&!x.__gone&&x.isConnected).pop()||null;
+/* 3D 圖：右上角放大鈕 → 全螢幕檢視（可拖曳旋轉、滾輪或兩指放大）；Esc、返回鍵或關閉鈕回去 */
+const is3D=spec=>JSON.stringify((spec&&spec.actors)||[]).includes('"space3d"');
+const ICON_FS='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4"/></svg>';
+const ICON_X='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg>';
+(()=>{const st=document.createElement('style');st.textContent='.v15fs{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:12px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);background:color-mix(in srgb,var(--bg,#1e1e21) 78%,transparent);color:var(--ink,#e8e6e1);display:grid;place-items:center;cursor:pointer;opacity:.85;transition:opacity .2s,transform .2s;z-index:3}.v15fs:hover{opacity:1;transform:scale(1.06)}#v15ov{position:fixed;inset:0;z-index:2147483000;background:var(--bg,#1e1e21);color:var(--ink,#e8e6e1);opacity:0;transition:opacity .25s}#v15ov.on{opacity:1}#v15ov .v15fs{top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));width:48px;height:48px}#v15ov .cv{position:absolute;inset:0}';document.head.appendChild(st);})();
+let ov=null;
+function closeFs(){if(!ov)return false;const o=ov;ov=null;o.classList.remove('on');setTimeout(()=>{try{o.__p&&o.__p.destroy();}catch(e){}o.remove();},260);return true;}
+function openFs(spec){closeFs();const o=document.createElement('div');o.id='v15ov';const cv=document.createElement('div');cv.className='cv';o.append(cv);const b=document.createElement('button');b.type='button';b.className='v15fs';b.setAttribute('aria-label','關閉全螢幕');b.innerHTML=ICON_X;b.onclick=closeFs;o.append(b);document.body.append(o);ov=o;
+  try{const sp=JSON.parse(JSON.stringify(spec));(sp.actors||[]).forEach(a=>{if(a&&a.type==='space3d'){a.w=Math.round(innerWidth*0.92);a.ratio=+(Math.max(0.4,(innerHeight-110)/(innerWidth*0.92))).toFixed(3);}});const p=Kinema.play(cv,sp,{theme:'auto',width:innerWidth,height:innerHeight,autoplay:false,pauseOffscreen:false,print:false});p.seek(p.duration);o.__p=p;}catch(e){console.warn('[v15] fs',e);}
+  requestAnimationFrame(()=>o.classList.add('on'));}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&closeFs())e.preventDefault();});
+(()=>{const b0=window.__pkBack;window.__pkBack=()=>closeFs()||(b0?b0():false);})();
+function addFs(g){try{if(!g||!is3D(g.__kspec))return;const d=g.querySelector('foreignObject > div');if(!d||d.querySelector('.v15fs'))return;d.style.position='relative';const b=document.createElement('button');b.type='button';b.className='v15fs';b.setAttribute('aria-label','放大檢視');b.title='放大檢視';b.innerHTML=ICON_FS;
+  b.addEventListener('pointerdown',e=>e.stopPropagation(),true);b.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();openFs(g.__kspec);},true);d.append(b);}catch(e){console.warn('[v15] addFs',e);}}
+V15.openFs=openFs;V15.closeFs=closeFs;
 /* 把場景接到畫板上：第一次新開一塊（沿用電腦版畫板的 scene），之後在同一塊上換成更完整的場景、從目前的時間點接著演 */
-function mount(st,spec){const s=JSON.parse(JSON.stringify(spec));
-  if(!st.g){const r=String(Board.run('scene',{spec:s})||'');if(/^error/.test(r)){st.err=r;return false;}st.g=lastKin();if(st.g)st.p=st.g.__kin;return !!st.p;}
+function mount(st,spec){const s=JSON.parse(JSON.stringify(spec));(s.actors||[]).forEach(a=>{if(a&&a.type==='space3d'&&!a.w){const bx=V15.box();a.w=Math.round(bx.w*0.92);a.ratio=+Math.min(1.6,Math.max(0.4,(bx.h-30)/(bx.w*0.92))).toFixed(3);}});
+  if(!st.g){const r=String(Board.run('scene',{spec:s})||'');if(/^error/.test(r)){st.err=r;return false;}st.g=lastKin();if(st.g){st.p=st.g.__kin;addFs(st.g);}return !!st.p;}
   const p=st.p;if(!p)return false;try{const t=p.t,was=p.playing||p.wantPlay||p.t>=p.scene.duration-1e-3,rel=new Set(p.released||[]);p.load(s);p.released=rel;p.seek(t);if(was&&!p.playing)p.play();
-    st.g.__kspec=s;if(st.g.__op)st.g.__op[1]={spec:s};st.g.dataset.txt=String(s.title||'');return true;}catch(e){console.warn('[v15] load',e);return false;}}
+    st.g.__kspec=s;if(st.g.__op)st.g.__op[1]={spec:s};st.g.dataset.txt=String(s.title||'');addFs(st.g);return true;}catch(e){console.warn('[v15] load',e);return false;}}
 async function draw15(job){const id=++V15.n;noSync();V15.busy++;try{GT.status('畫圖中…');}catch(e){}const t0=Date.now();
   const base=job.edit?lastKin():null;
   const user=(base?'在現有的動畫上修改，不是畫新的。要求：'+job.req+'\n\n現有的場景（學生正在看）：\n'+JSON.stringify(base.__kspec||{})+'\n\n規則：原本的演員（id、類型、位置、屬性）與步驟全部照抄保留，只新增或修改要求裡說的那一件事；新的動作加在 steps 最後面。輸出完整的新場景。':'要講解的內容：'+job.req)
-    +'\n\n有語音老師在講解，畫面上不放字幕：steps 裡不要寫 caption，只寫 do。';
+    +'\n\n有語音老師在講解，畫面上不放字幕：steps 裡不要寫 caption，只寫 do。'+V15.shapeNote();
+  /* 學生剛上傳的照片（10 分鐘內）一起給畫圖的模型看，才能照著題目畫 */
+  const img=V15.lastImg&&Date.now()-V15.lastImg.t<600000?V15.lastImg.data:'';const ucontent=img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:'（上面是學生上傳的照片）\n'+user}]:user;
   const st={g:base,p:base?base.__kin:null,n:0,err:''};let first=0;
-  const onText=(d,text)=>{if(id!==V15.n&&!st.n)return;const spec=partial(text);if(!spec||!Array.isArray(spec.actors)||!spec.actors.length||!Array.isArray(spec.steps))return;
+  const onText=(d,text)=>{if(id!==V15.n&&!st.n)return;if(st.g&&!st.g.isConnected){st.g=null;st.p=null;st.n=0;}const spec=partial(text);if(!spec||!Array.isArray(spec.actors)||!spec.actors.length||!Array.isArray(spec.steps))return;
     let full=false;try{JSON.parse(text.slice(text.indexOf('{')));full=true;}catch(e){}if(!full)spec.steps=spec.steps.slice(0,-1);
     if(!spec.steps.length||spec.steps.length<=st.n)return;if(check(spec))return;
     if(mount(st,spec)){st.n=spec.steps.length;if(!first){first=Date.now()-t0;log('畫圖','第一步上畫板 '+(first/1000).toFixed(1)+' 秒');try{GT.status('');}catch(e){}}}};
   const call=messages=>Claude.call({system:drawSys15(),messages,m:'claude-haiku-5-5',effort:'low',max_tokens:3000,timeout:45000,task:'v15draw',onText});
-  try{let r=await call([{role:'user',content:user}]);let text=String(r&&r.text||'');let spec=fullSpec(text),err=spec?check(spec):'不是合法的 JSON 場景';
+  try{let r=await call([{role:'user',content:ucontent}]);let text=String(r&&r.text||'');let spec=fullSpec(text),err=spec?check(spec,true):'不是合法的 JSON 場景';
     if(err){console.warn('[v15] retry',err);log('畫圖','沒過檢查，重寫一次：'+err.slice(0,40));
-      r=await Claude.call({system:drawSys15(),messages:[{role:'user',content:user},{role:'assistant',content:text||'（空）'},{role:'user',content:'這份場景沒通過引擎檢查：'+err+'\n照訊息修正，只輸出修正後的完整 JSON 物件。'}],m:'claude-haiku-5-5',effort:'low',max_tokens:3000,timeout:45000,task:'v15draw'});
-      text=String(r&&r.text||'');spec=fullSpec(text);err=spec?check(spec):'不是合法的 JSON 場景';if(err)throw new Error('動畫沒畫成功');}
+      r=await Claude.call({system:drawSys15(),messages:[{role:'user',content:ucontent},{role:'assistant',content:text||'（空）'},{role:'user',content:'這份場景沒通過引擎檢查：'+err+'\n照訊息修正，只輸出修正後的完整 JSON 物件。'}],m:'claude-haiku-5-5',effort:'low',max_tokens:3000,timeout:45000,task:'v15draw'});
+      const t2=String(r&&r.text||'');const s2=fullSpec(t2);const e2=s2?check(s2):'不是合法的 JSON 場景';if(!e2){spec=s2;text=t2;}else if(!spec||check(spec))throw new Error('動畫沒畫成功');}
+    if(st.g&&!st.g.isConnected){st.g=null;st.p=null;}
     if(!mount(st,spec)&&!st.g)throw new Error(st.err||'動畫沒畫成功');
     log('畫圖','完成 '+((Date.now()-t0)/1000).toFixed(1)+' 秒（'+spec.steps.length+' 步）');try{GT.status('');}catch(e){}
   }catch(e){console.warn('[v15] draw',e);if(id===V15.n){try{GT.status(String(e&&e.message||'動畫沒畫成功').slice(0,30),'err');setTimeout(()=>{try{GT.status('');}catch(x){}},5000);}catch(x){}}}
@@ -7045,7 +7089,9 @@ async function draw15(job){const id=++V15.n;noSync();V15.busy++;try{GT.status('�
 V15.draw=draw15;
 
 /* 4. 連線：取代電腦版的 connect（介面、麥克風、播放、插話都沿用電腦版） */
-let spoke=0;
+let spoke=0,turnShow=false,autoFired=false,lastU='',showT=0;
+const AUTO_N=60;   /* 老師這一段講滿約 60 字（約三句）還沒叫畫圖 → 程式照他講的內容在背景補一張，不通知老師 */
+V15.autoN=AUTO_N;
 connect=function(){
   const key=store.get('key','');setupOK=false;noSync();
   ws=__evWS(new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(key)));
@@ -7056,15 +7102,17 @@ connect=function(){
     if(!noVad)setup.realtimeInputConfig={automaticActivityDetection:{prefixPaddingMs:300,silenceDurationMs:+store.get('wait','1100'),startOfSpeechSensitivity:'START_SENSITIVITY_HIGH',endOfSpeechSensitivity:'END_SENSITIVITY_LOW'}};
     my.gm=gmUsed;V15.setup=setup;ws.send(JSON.stringify({setup}));};
   ws.onmessage=async ev=>{if(ws!==my)return;const t=typeof ev.data==='string'?ev.data:await ev.data.text();let m;try{m=JSON.parse(t);}catch(e){return;}
-    if(m.setupComplete){try{window.__commAudio&&__commAudio(true);}catch(e){}try{GT.ready();}catch(e){}live=true;setupOK=true;retries=0;document.body.classList.add('live');hint('直接說話，問什麼都可以');if(pending){const p=pending;pending=null;setTimeout(()=>sendText(p),200);}return;}
+    if(m.setupComplete){try{window.__commAudio&&__commAudio(true);}catch(e){}try{GT.ready();}catch(e){}live=true;setupOK=true;retries=0;document.body.classList.add('live');hint('直接說話，問什麼都可以');if(pending){const p=pending;pending=null;setTimeout(()=>sendText(p),200);}setTimeout(()=>{try{flushOut();}catch(e){}},350);return;}
     if(m.sessionResumptionUpdate&&m.sessionResumptionUpdate.resumable&&m.sessionResumptionUpdate.newHandle)handle=m.sessionResumptionUpdate.newHandle;
     if(m.usageMetadata){try{Usage.add(m.usageMetadata);}catch(e){}}
     if(m.goAway){reconnect();return;}
-    if(m.toolCall&&m.toolCall.functionCalls){Player.end();const resp=m.toolCall.functionCalls.map(fc=>{const a=fc.args||{};try{Ev.add('工具',fc.name);}catch(e){}
+    if(m.toolCall&&m.toolCall.functionCalls){Player.end();const fcs=m.toolCall.functionCalls.slice().sort((x,y)=>(y.name==='topic')-(x.name==='topic'));const resp=fcs.map(fc=>{const a=fc.args||{};try{Ev.add('工具',fc.name);}catch(e){}
+        /* 左側標籤頁：老師換科目時在背景建立或切換（同一批先做，避免把剛開始畫的圖清掉） */
+        if(fc.name==='topic'){try{if(String(a.subject||'').trim())topicTool(a);}catch(e){console.warn('[v15] topic',e);}return {id:fc.id,name:fc.name,response:LSG('v15_nb_off')?{result:'ok'}:{result:'ok',scheduling:'SILENT'}};}
         if(fc.name!=='show')return {id:fc.id,name:fc.name,response:{result:'error: 沒有這個工具'}};
         const req=conv(a.request).slice(0,400);if(!req)return {id:fc.id,name:fc.name,response:{result:'error: request 是空的'}};
         if(!ckey())return {id:fc.id,name:fc.name,response:{result:'這台裝置還沒設定動畫功能，這次沒有動畫。直接用說的講清楚，不要提到動畫。'}};
-        drewThisTurn=true;draw15({req,edit:a.edit===true||a.edit==='true'});
+        if(V15.lastReq===req&&Date.now()-showT<8000)return {id:fc.id,name:fc.name,response:{result:'ok',scheduling:'SILENT'}};V15.lastReq=req;drewThisTurn=true;turnShow=true;showT=Date.now();draw15({req,edit:a.edit===true||a.edit==='true'});
         if(!LSG('v15_nb_off')){const n0=spoke;setTimeout(()=>{if(ws===my&&live&&spoke===n0&&!document.body.classList.contains('ai'))try{ws.send(JSON.stringify({realtimeInput:{text:'（系統：動畫已經在播放了。現在直接回答學生剛才的問題。）'}}));}catch(e){}},5000);
           return {id:fc.id,name:fc.name,response:{result:'ok',scheduling:'SILENT'}};}
         return {id:fc.id,name:fc.name,response:{result:'動畫製作中，幾秒後會自己出現。從你剛才停下的地方接著講，已經講過的話不要再講一遍，也不要說已經畫好。'}};});
@@ -7073,10 +7121,12 @@ connect=function(){
     if(sc.interrupted){try{Ev.add('打斷',String(capU||'').slice(-30));}catch(e){}stopPlay();}
     if(sc.modelTurn&&sc.modelTurn.parts)for(const p of sc.modelTurn.parts){if(p.inlineData&&p.inlineData.data){const r=+((p.inlineData.mimeType||'').match(/rate=(\d+)/)||[0,24000])[1];spoke++;play(p.inlineData.data,r);}}
     if(sc.generationComplete||sc.turnComplete)Player.end();
-    if(sc.inputTranscription&&sc.inputTranscription.text){capU+=sc.inputTranscription.text;$('cap').textContent='你：'+capU;}
-    if(sc.outputTranscription&&sc.outputTranscription.text){capMr+=sc.outputTranscription.text;capM=conv(capMr);$('cap').textContent='老師：'+Array.from(capM).slice(-80).join('');}
+    if(sc.inputTranscription&&sc.inputTranscription.text){capU+=sc.inputTranscription.text;lastU=conv(capU);$('cap').textContent='你：'+capU;}
+    if(sc.outputTranscription&&sc.outputTranscription.text){capMr+=sc.outputTranscription.text;capM=conv(capMr);$('cap').textContent='老師：'+Array.from(capM).slice(-80).join('');
+      if(!turnShow&&!autoFired&&V15.busy===0&&Date.now()-showT>(V15.showGap??25000)&&ckey()&&LSG('v15_auto')!=='0'&&Array.from(capM.replace(/\s/g,'')).length>=AUTO_N){autoFired=true;V15.autos=(V15.autos||0)+1;log('程式','老師講了一段沒畫圖→自動補一張');
+        draw15({req:(lastU?'學生剛才說：「'+lastU.slice(-80)+'」\n':'')+'老師正在講解：「'+capM.slice(-260)+'」\n畫一張配合這段講解、一眼看懂的圖或動畫（沿用畫面上已有的例子和名稱）。',edit:false,auto:1});}}
     if(sc.interrupted)drewThisTurn=false;
-    if(sc.turnComplete||sc.interrupted){try{Ev.turn(capU,capM,sc);}catch(e){}try{pushHist();}catch(e){}capU='';capM='';capMr='';}
+    if(sc.turnComplete||sc.interrupted){turnShow=false;if(sc.interrupted)autoFired=false;try{Ev.turn(capU,capM,sc);}catch(e){}try{pushHist();}catch(e){}if(capM.trim())autoFired=false;capU='';capM='';capMr='';}
   };
   ws.onclose=ev=>{if(ws!==my)return;live=false;ws=null;const why=ev.reason||'',keyBad=/API key|key not valid|permission/i.test(why),quota=/quota|exhaust|rate/i.test(why);
     if(wantLive&&!setupOK&&ev.code!==1000&&!keyBad&&!quota){
@@ -7088,6 +7138,155 @@ connect=function(){
     if(wantLive&&ev.code!==1000&&retries<3&&!keyBad&&!quota){retries++;hint('重新連線中…');try{Ev.add('連線','意外中斷（'+ev.code+'），自動接回');}catch(e){}setTimeout(connect,800);return;}
     if(wantLive)hint(ev.code===1000?'已結束':keyBad?'Gemini 金鑰無效':quota?'Gemini 額度用完了，晚點再試':'連線中斷：'+(why||ev.code)+'（按語音鍵重試）');stopAll();};
 };
+
+/* 5. 整個螢幕外框的光：連上線＝淡金色細框；老師講話＝暖金色光暈呼吸；你在講話＝青藍色光暈，跟著你的音量變亮。
+      取代電腦版原本那條很細、幾乎看不出來的框。App 外殼會用 __pkInsets 告訴網頁螢幕圓角，光暈跟著圓角走。
+      效能：三層光暈的陰影都是固定的（只畫一次），之後只改 opacity，交給 GPU 合成，不會每一格重畫整個螢幕。 */
+(()=>{const st=document.createElement('style');st.textContent=
+'#glow{display:none!important}'+
+'body[data-theme=ntd] #stage,body[data-theme=ntd] #v15ov{--c-blue:#58C4DD;--c-yellow:#F7D96F;--c-green:#83C167;--c-red:#FC6255;--c-teal:#5CD0B3;--c-gold:#F0AC5F;--c-purple:#B08BD0;--c-grey:#9aa3b5}'+
+'body[data-theme=ntl] #stage,body[data-theme=ntl] #v15ov{--c-blue:#1f6fd0;--c-yellow:#e0621c;--c-green:#2e9a44;--c-red:#d6372d;--c-teal:#12968a;--c-gold:#c27a12;--c-purple:#7f4fc0;--c-grey:#7d828c}'+
+'#v15glow,#v15glow i{position:fixed;inset:0;pointer-events:none;border-radius:var(--v15cr,0px)}'+
+'#v15glow{z-index:2147482000;contain:strict}'+
+'#v15glow i{opacity:0;will-change:opacity;transition:opacity .45s ease}'+
+'#v15glow .i{box-shadow:inset 0 0 0 1.5px rgba(201,169,106,.45),inset 0 0 46px rgba(201,169,106,.14)}'+
+'#v15glow .a{box-shadow:inset 0 0 0 2px rgba(222,184,110,.85),inset 0 0 70px rgba(222,184,110,.42),inset 0 0 180px rgba(222,184,110,.17)}'+
+'#v15glow .m{box-shadow:inset 0 0 0 2px rgba(88,196,221,.9),inset 0 0 80px rgba(88,196,221,.42),inset 0 0 190px rgba(88,196,221,.15);transition:opacity .12s linear}'+
+'body.v15conn #v15glow .i{animation:v15wait 1.6s ease-in-out infinite}'+
+'body.live #v15glow .i{opacity:1}'+
+'body.live.ai #v15glow .a{animation:v15br 2.6s ease-in-out infinite}'+
+'body.live.ai #v15glow .i{opacity:0}'+
+'@keyframes v15br{0%,100%{opacity:.72}50%{opacity:1}}@keyframes v15wait{0%,100%{opacity:.3}50%{opacity:.9}}'+
+'@media (prefers-reduced-motion:reduce){#v15glow i{animation:none!important}body.live.ai #v15glow .a{opacity:1}}';
+  document.head.appendChild(st);const g=document.createElement('div');g.id='v15glow';g.setAttribute('aria-hidden','true');g.innerHTML='<i class="i"></i><i class="a"></i><i class="m"></i>';document.body.appendChild(g);const M=g.querySelector('.m');
+  const b0=window.__pkInsets;window.__pkInsets=function(t,r,b,l,cr){try{document.documentElement.style.setProperty('--v15cr',(+cr||0)+'px');}catch(e){}if(b0)try{return b0.apply(this,arguments);}catch(e){}};
+  /* 連線中：按了語音鍵、還沒接通 */
+  let cn=false;setInterval(()=>{const c=!!wantLive&&!live;if(c!==cn){cn=c;document.body.classList.toggle('v15conn',c);}},300);
+  /* 你在講話：麥克風音量（setBars 每一小段都會被呼叫），只在數值變化夠大時才改 opacity */
+  let lv=0,shown=0,offT=0;const sb0=setBars;setBars=function(pk){try{const v=Math.min(1,Math.max(0,(+pk||0)*3));lv=lv*0.6+v*0.4;
+      const on=live&&!document.body.classList.contains('ai')&&lv>0.1;let o=on?Math.min(1,0.45+lv*0.6):0;
+      if(on){clearTimeout(offT);offT=0;}else if(shown>0&&!offT){o=shown;offT=setTimeout(()=>{offT=0;shown=0;M.style.opacity='0';},400);}
+      if(Math.abs(o-shown)>0.06){shown=o;M.style.opacity=o.toFixed(2);}}catch(e){}return sb0.apply(this,arguments);};})();
+/* 6. 動畫邊緣柔和淡出：動畫被畫框切到的地方（鏡頭推近、東西移到邊上）不再是一刀切，四邊用漸層淡掉。電腦、平板、手機、全螢幕都一樣。 */
+(()=>{const st=document.createElement('style');st.textContent=
+':root{--v15fade:30px}'+
+'#stage .blk foreignObject canvas,#v15ov .cv canvas{-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--v15fade),#000 calc(100% - var(--v15fade)),transparent),linear-gradient(180deg,transparent,#000 var(--v15fade),#000 calc(100% - var(--v15fade)),transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 var(--v15fade),#000 calc(100% - var(--v15fade)),transparent),linear-gradient(180deg,transparent,#000 var(--v15fade),#000 calc(100% - var(--v15fade)),transparent);mask-composite:intersect}'+
+'#stage .blk foreignObject canvas canvas{-webkit-mask-image:none;mask-image:none}';
+  document.head.appendChild(st);})();
+
+/* 7. 手機版面（參照口袋家教 1.5.0）：畫板鋪滿整個螢幕，所有按鈕收進底部一條浮動膠囊（橫拿時在右邊直排）；
+      左側標籤頁變成抽屜；對話紀錄變成底部面板；可以拍照、從相簿或檔案上傳；可以打字問。
+      App 外殼畫到整個螢幕（含系統列底下），系統列寬度與圓角由 __pkInsets 傳進來，按鈕和動畫往內縮、光暈貼著圓角。 */
+(()=>{const APP=/NoteThingsV15/.test(navigator.userAgent);const mq=matchMedia('(max-width:600px),(max-height:520px)');const B=document.body;
+const NP=()=>window.NativePocket||null;
+const svg=d=>'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+const IC={menu:svg('<path d="M4 7h16M4 12h16M4 17h10"/>'),kb:svg('<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M10.5 10h.01M14 10h.01M17 10h.01M8 14h8"/>'),
+  cam:svg('<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.5"/>'),
+  chat:svg('<path d="M4 5h16v11H9l-5 4z"/>'),send:svg('<path d="M5 12h13M13 6l6 6-6 6"/>'),
+  shot:svg('<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.5"/>'),
+  pic:svg('<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20 16l-4.5-4.5L7 20"/>'),
+  file:svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>')};
+const css=document.createElement('style');css.textContent=`
+:root{--v15st:env(safe-area-inset-top,0px);--v15sr:env(safe-area-inset-right,0px);--v15sb:env(safe-area-inset-bottom,0px);--v15sl:env(safe-area-inset-left,0px)}
+#v15bar,#v15kb,#v15sheet,#v15scrim{display:none}
+body.v15m{--v15fade:20px;overflow:hidden}
+body.v15m #rail{left:calc(var(--v15sl) + 10px)!important;top:calc(var(--v15st) + 10px)!important;bottom:calc(var(--v15sb) + 10px);transform:translateX(calc(-100% - 40px))!important;width:236px!important;opacity:0!important;overflow-y:auto!important;justify-content:flex-start;padding:12px 8px!important;z-index:40!important;border-radius:22px!important;transition:transform .42s cubic-bezier(.2,.9,.25,1),opacity .3s ease!important;background:var(--pane)!important;box-shadow:0 24px 60px rgba(0,0,0,.35)!important}
+body.v15m.v15rail #rail{transform:none!important;opacity:1!important}
+body.v15m #rail button{height:48px!important}
+body.v15m #rail button .nm{opacity:1!important;transform:none!important;font-size:15px}
+body.v15m #board{left:calc(var(--v15sl) + 6px)!important;top:calc(var(--v15st) + 6px)!important}
+body.v15m #label,body.v15m #cap,body.v15m #inkBar,body.v15m #qTog,body.v15m #cvBtn,body.v15m #dock{display:none!important}
+body.v15m #idle{left:calc(var(--v15sl) + 20px)!important;right:calc(var(--v15sr) + 20px)!important;top:calc(var(--v15st) + 24px)!important;bottom:calc(var(--v15sb) + 120px)!important;gap:22px!important}
+body.v15m #idle h1,body.v15m #idle .greet,body.v15m #idleSvg{max-width:100%}
+body.v15m #chips{flex-direction:column;align-items:center;gap:10px!important}
+body.v15m #chips button{font-size:15px!important;min-height:44px;padding:0 18px!important}
+body.v15m #cvBar{right:calc(var(--v15sr) + 12px)!important;top:calc(var(--v15st) + 12px)!important;bottom:auto!important}
+body.v15m #cvNow{position:static!important;width:auto!important;font-size:13px!important;padding:0 12px!important;gap:6px!important}
+body.v15m #cvPanel{left:calc(var(--v15sl) + 8px)!important;right:calc(var(--v15sr) + 8px)!important;width:auto!important;bottom:calc(var(--v15sb) + 92px)!important;max-height:calc(100% - var(--v15st) - var(--v15sb) - 120px)!important;border-radius:22px!important;z-index:41!important}
+body.v15m .pop{left:calc(var(--v15sl) + 8px)!important;right:calc(var(--v15sr) + 8px)!important;width:auto!important;max-width:none!important;top:calc(var(--v15st) + 8px)!important;bottom:auto!important;max-height:calc(100% - var(--v15st) - var(--v15sb) - 16px)!important;overflow-y:auto!important;border-radius:22px!important;z-index:42!important;transform:none}
+body.v15m #upPill{top:calc(var(--v15st) + 12px)!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;max-width:calc(100% - 32px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.v15m #gst{position:fixed!important;left:50%!important;right:auto!important;bottom:calc(var(--v15sb) + 98px)!important;transform:translateX(-50%)!important;z-index:30}
+body.v15m #v15bar{display:flex;position:fixed;left:50%;bottom:calc(var(--v15sb) + 14px);transform:translateX(-50%);z-index:30;align-items:center;gap:4px;padding:6px 10px;border-radius:40px;background:color-mix(in srgb,var(--pane,#f4f2ee) 92%,transparent);border:1px solid var(--line,rgba(0,0,0,.08));box-shadow:0 14px 40px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.06);transition:transform .45s cubic-bezier(.2,.9,.25,1),opacity .3s}
+body.v15m #v15bar>button{width:52px;height:52px;border-radius:26px;border:0;background:transparent;color:var(--mut,#777);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .2s,color .2s,transform .25s cubic-bezier(.3,1.4,.5,1)}
+body.v15m #v15bar>button:active{transform:scale(.9)}
+body.v15m #v15bar>button.on{color:var(--ink);background:var(--sel,rgba(0,0,0,.06))}
+body.v15m #v15bar #vbtn{width:60px!important;height:60px!important;min-width:0!important;padding:0!important;margin:0 6px!important;border-radius:50%!important;display:grid!important;place-items:center!important;gap:0!important;transform:none}
+body.v15m #v15bar #vbtn .bar{display:none!important}
+body.v15m #v15bar #vbtn svg{width:26px;height:26px}
+body.v15m.live #v15bar #vbtn{box-shadow:0 0 0 6px var(--accent-soft,rgba(0,0,0,.08)),0 0 22px rgba(201,169,106,.55)!important}
+body.v15m #v15kb{position:fixed;left:calc(var(--v15sl) + 10px);right:calc(var(--v15sr) + 10px);bottom:calc(var(--v15sb) + 88px);z-index:31;gap:8px;padding:8px;border-radius:26px;background:var(--pane);border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.2)}
+body.v15m.v15kb #v15kb{display:flex;animation:v15up .3s cubic-bezier(.2,.9,.25,1)}
+body.v15m #v15kb input{flex:1;min-width:0;height:44px;border:0;outline:0;background:transparent;color:var(--ink);font:16px var(--ui,var(--font));padding:0 12px}
+body.v15m #v15kb button{width:44px;height:44px;border-radius:22px;border:0;background:var(--accent,#9c7a3c);color:var(--on-accent,#fff);display:grid;place-items:center}
+body.v15m #v15sheet{position:fixed;left:50%;bottom:calc(var(--v15sb) + 88px);transform:translateX(-50%);z-index:31;flex-direction:column;min-width:270px;white-space:nowrap;padding:8px;border-radius:22px;background:var(--pane);border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.25)}
+body.v15m.v15sheet #v15sheet{display:flex;animation:v15up .28s cubic-bezier(.2,.9,.25,1)}
+body.v15m #v15sheet button{display:flex;align-items:center;gap:14px;height:52px;padding:0 16px;border:0;border-radius:14px;background:transparent;color:var(--ink);font:16px var(--ui,var(--font));text-align:left}
+body.v15m #v15sheet button:active{background:var(--sel)}
+body.v15m #v15sheet button svg{color:var(--mut)}
+body.v15m #v15scrim{position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.28);opacity:0;transition:opacity .3s}
+body.v15m:is(.v15rail,.v15sheet) #v15scrim{display:block;opacity:1}
+body.v15m.v15rail #v15scrim{z-index:39}
+@keyframes v15up{from{opacity:0;transform:translate(var(--tx,0),10px)}to{opacity:1;transform:translate(var(--tx,0),0)}}
+body.v15m #v15sheet{--tx:-50%}
+/* 橫拿：按鈕直排在右邊 */
+body.v15m.v15land #v15bar{left:auto;right:calc(var(--v15sr) + 12px);bottom:auto;top:50%;transform:translateY(-50%);flex-direction:column;padding:10px 6px}
+body.v15m.v15land #v15bar #vbtn{margin:6px 0!important}
+body.v15m.v15land #gst{bottom:calc(var(--v15sb) + 12px)!important}
+body.v15m.v15land #v15kb{right:calc(var(--v15sr) + 100px);bottom:calc(var(--v15sb) + 12px)}
+body.v15m.v15land #v15sheet{left:auto;right:calc(var(--v15sr) + 96px);bottom:auto;top:50%;transform:translateY(-50%);--tx:0}
+body.v15m.v15land #cvPanel{left:auto!important;width:min(420px,60vw)!important;right:calc(var(--v15sr) + 96px)!important;bottom:calc(var(--v15sb) + 12px)!important;max-height:calc(100% - var(--v15st) - var(--v15sb) - 24px)!important}
+body.v15m.v15land #idle{right:calc(var(--v15sr) + 100px)!important;bottom:calc(var(--v15sb) + 16px)!important;top:calc(var(--v15st) + 12px)!important}
+body.v15m.v15land #chips{flex-direction:row;flex-wrap:wrap;justify-content:center}
+body.v15m.v15land #cvBar{right:calc(var(--v15sr) + 100px)!important}
+`;document.head.appendChild(css);
+/* 按鈕列 */
+const bar=document.createElement('div');bar.id='v15bar';bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','主要按鈕');
+const mk=(k,label,ic)=>{const b=document.createElement('button');b.type='button';b.dataset.k=k;b.setAttribute('aria-label',label);b.title=label;b.innerHTML=ic;return b;};
+const bMenu=mk('menu','科目與設定',IC.menu),bKb=mk('kb','打字問',IC.kb),bCam=mk('cam','拍照或上傳',IC.cam),bChat=mk('chat','對話紀錄',IC.chat);
+const kb=document.createElement('div');kb.id='v15kb';kb.innerHTML='<input type="text" enterkeyhint="send" placeholder="輸入問題…" aria-label="輸入問題"><button type="button" aria-label="送出">'+IC.send+'</button>';
+const sheet=document.createElement('div');sheet.id='v15sheet';sheet.setAttribute('role','menu');
+sheet.innerHTML='<button type="button" data-u="cam">'+IC.shot+'拍照</button><button type="button" data-u="pic">'+IC.pic+'從相簿選照片</button><button type="button" data-u="file">'+IC.file+'選檔案（PDF、講義）</button>';
+const scrim=document.createElement('div');scrim.id='v15scrim';
+const inp=(acc,cap,multi)=>{const i=document.createElement('input');i.type='file';i.accept=acc;if(cap)i.setAttribute('capture','environment');if(multi)i.multiple=true;i.style.display='none';i.onchange=()=>{const f=[...(i.files||[])];i.value='';if(f.length)try{Up.take(f);}catch(e){console.warn('[v15] up',e);}};document.body.append(i);return i;};
+const fCam=inp('image/*',1,0),fPic=inp('image/*',0,1),fFile=inp('image/*,application/pdf,.pdf,.docx,.pptx,.txt,.md',0,1);
+document.body.append(scrim,bar,kb,sheet);
+const closeAll=()=>{let c=false;['v15rail','v15sheet','v15kb'].forEach(k=>{if(B.classList.contains(k)){B.classList.remove(k);c=true;}});const rl=$('rail');if(rl)rl.classList.remove('peek');sync();return c;};
+function sync(){bMenu.classList.toggle('on',B.classList.contains('v15rail'));bKb.classList.toggle('on',B.classList.contains('v15kb'));bCam.classList.toggle('on',B.classList.contains('v15sheet'));const cb=$('cvBtn');bChat.classList.toggle('on',!!cb&&cb.getAttribute('aria-expanded')==='true');}
+bMenu.onclick=()=>{const o=!B.classList.contains('v15rail');closeAll();if(o){B.classList.add('v15rail');}sync();};
+bKb.onclick=()=>{const o=!B.classList.contains('v15kb');closeAll();if(o){B.classList.add('v15kb');setTimeout(()=>kb.querySelector('input').focus(),60);}sync();};
+bCam.onclick=()=>{const o=!B.classList.contains('v15sheet');closeAll();if(o)B.classList.add('v15sheet');sync();};
+bChat.onclick=()=>{closeAll();try{$('cvBtn').click();}catch(e){}setTimeout(sync,50);};
+scrim.onclick=closeAll;
+sheet.onclick=e=>{const b=e.target.closest('button');if(!b)return;closeAll();({cam:fCam,pic:fPic,file:fFile})[b.dataset.u].click();};
+const send=()=>{const i=kb.querySelector('input');const t=i.value.trim();if(!t)return;i.value='';closeAll();try{window.__qsend(t);}catch(e){try{sendText(t);}catch(_){}}};
+kb.querySelector('button').onclick=send;kb.querySelector('input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();send();}});
+/* 標籤頁抽屜：點了科目就收起來 */
+try{$('rail').addEventListener('click',e=>{if(!B.classList.contains('v15m'))return;const b=e.target.closest('button');if(b&&(b.classList.contains('cat')||b.classList.contains('cat0')||/設定|主題/.test(b.getAttribute('aria-label')||'')))setTimeout(closeAll,120);},true);}catch(e){}
+/* 返回鍵：先收面板 */
+(()=>{const b0=window.__pkBack;window.__pkBack=()=>{if(closeAll())return true;const cb=$('cvBtn');if(cb&&cb.getAttribute('aria-expanded')==='true'){cb.click();setTimeout(sync,50);return true;}const op=[...document.querySelectorAll('.pop')].find(p=>getComputedStyle(p).display!=='none'&&getComputedStyle(p).visibility!=='hidden'&&+getComputedStyle(p).opacity>0.1&&p.getBoundingClientRect().width>0);if(op){const x=op.querySelector('#sclose,.x,[aria-label=關閉]');if(x){x.click();return true;}}return b0?b0():false;};})();
+/* 系統列／圓角：App 外殼給的優先，網頁用 safe-area */
+const probe=document.createElement('div');probe.style.cssText='position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';document.body.append(probe);
+let fromApp=false;
+function readEnv(){if(fromApp)return;const c=getComputedStyle(probe);V15.ins={t:parseFloat(c.paddingTop)||0,r:parseFloat(c.paddingRight)||0,b:parseFloat(c.paddingBottom)||0,l:parseFloat(c.paddingLeft)||0};}
+const b1=window.__pkInsets;window.__pkInsets=function(t,r,b,l,cr){fromApp=true;V15.ins={t:+t||0,r:+r||0,b:+b||0,l:+l||0};const R=document.documentElement.style;R.setProperty('--v15st',V15.ins.t+'px');R.setProperty('--v15sr',V15.ins.r+'px');R.setProperty('--v15sb',V15.ins.b+'px');R.setProperty('--v15sl',V15.ins.l+'px');
+  let res;if(b1)try{res=b1.apply(this,arguments);}catch(e){}apply();return res;};
+/* 手機排版開關 */
+let lastKey='';
+function apply(){readEnv();const m=APP||mq.matches;const land=innerWidth>innerHeight*1.1;
+  if(m!==V15.mob){V15.mob=m;B.classList.toggle('v15m',m);if(m){const vb=$('vbtn');if(vb&&vb.parentNode!==bar){bar.append(bMenu,bKb,vb,bCam,bChat);}}else{const vb=$('vbtn'),dk=$('dock');if(vb&&dk&&vb.parentNode===bar)dk.prepend(vb);closeAll();}}
+  B.classList.toggle('v15land',m&&land);
+  const k=[m,land,innerWidth,innerHeight,V15.ins.t,V15.ins.b,V15.ins.l,V15.ins.r].join(',');if(k!==lastKey){lastKey=k;try{dispatchEvent(new Event('resize'));}catch(e){}}}
+mq.addEventListener('change',apply);addEventListener('resize',()=>{clearTimeout(apply.t);apply.t=setTimeout(apply,80);});addEventListener('orientationchange',()=>setTimeout(apply,200));
+/* 對話紀錄面板開關時更新按鈕狀態 */
+try{new MutationObserver(sync).observe($('cvBtn'),{attributes:true,attributeFilter:['aria-expanded']});}catch(e){}
+/* App 外殼：系統列顏色跟著主題、上課時螢幕不熄 */
+const hex=c=>{const m=String(c).match(/\d+(\.\d+)?/g);if(!m||m.length<3)return null;const [r,g,b]=m.map(Number);return {h:'#'+[r,g,b].map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''),dark:(0.299*r+0.587*g+0.114*b)<140};};
+let lastTh='',lastAw=null;function native(){const n=NP();if(!n)return;try{const c=hex(getComputedStyle(B).backgroundColor);if(c&&c.h+c.dark!==lastTh){lastTh=c.h+c.dark;n.theme(c.h,c.dark);}}catch(e){}
+  try{const aw=B.classList.contains('live')||!!wantLive;if(aw!==lastAw){lastAw=aw;n.awake(aw);}}catch(e){}}
+new MutationObserver(()=>{native();}).observe(B,{attributes:true,attributeFilter:['class','data-theme']});
+V15.mobile={apply,closeAll};
+apply();setTimeout(apply,300);setTimeout(native,400);})();
+
 })();
 
 function reconnect(){if(!ws)return;const old=ws;ws=null;try{old.close(1000);}catch(e){}live=false;connect();}
