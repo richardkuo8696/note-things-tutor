@@ -195,6 +195,16 @@
   };
 
   /* ---------- 登錄表：演員（畫面上的東西）與動作（動詞） ---------- */
+  /* 表情符號（emoji）一律不畫：畫面要用引擎自己的向量圖形。把場景裡所有字串的 emoji 拿掉（保留 ✓ ★ → 這類一般符號）。
+     回傳拿掉了幾個；只剩 emoji 的字串會變成空字串 */
+  const EMO = /\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F|[\u{1F000}-\u{1FAFF}]|[\u{1F3FB}-\u{1F3FF}]|[\u200D\uFE0F\u20E3]/gu;
+  K.hasEmoji = s => typeof s === 'string' && (EMO.lastIndex = 0, EMO.test(s));
+  K.stripEmoji = function (v, cnt) {
+    cnt = cnt || { n: 0 };
+    const fix = s => { if (typeof s !== 'string') return s; EMO.lastIndex = 0; if (!EMO.test(s)) return s; cnt.n++; EMO.lastIndex = 0; return s.replace(EMO, '').replace(/\s{2,}/g, ' ').trim(); };
+    const walk = o => { if (Array.isArray(o)) { for (let i = 0; i < o.length; i++) { if (typeof o[i] === 'string') o[i] = fix(o[i]); else if (o[i] && typeof o[i] === 'object') walk(o[i]); } } else if (o && typeof o === 'object') { for (const k in o) { if (typeof o[k] === 'string') o[k] = fix(o[k]); else if (o[k] && typeof o[k] === 'object') walk(o[k]); } } };
+    if (typeof v === 'string') return fix(v); walk(v); return cnt.n;
+  };
   K.actors = {};
   K.verbs = {};
   /* def：{ subject, doc, props:{名:說明}, space:'world'|'flow', unit:'world'|'px', init(n,R), box(n,R), draw(n,pen), anchors(n), reveal(n) } */
@@ -818,6 +828,7 @@
       if (w0.yscale) this.ys = +w0.yscale; else if (ax && ax.x && ax.y) { const rx = ax.x[1] - ax.x[0], ry = ax.y[1] - ax.y[0], asp = ry / rx; if (rx > 0 && ry > 0 && (asp < 0.4 || asp > 0.9)) this.ys = 0.62 * rx / ry; }
       /* 系統節點：鏡頭、標題、字幕 */
       this.camNode = { id: '@cam', sys: true, base: { m: 0, ra: null, rb: null }, st: {}, logic: { m: 0, ra: null, rb: null }, tracks: {}, spans: [], activeAt: Node.prototype.activeAt };
+      try { if (K.stripEmoji && K.stripEmoji(spec)) this.warnings.push('場景裡有表情符號（emoji），已經拿掉：畫面一律用引擎的圖形，不用 emoji'); } catch (e) { }
       try { if (K.hoistSets) K.hoistSets(spec); } catch (e) { }
       (spec.actors || []).forEach(a => this.addNode(a));
       if (spec.title) { const n = this.addNode({ id: '@title', type: 'text', text: String(spec.title), size: 1.3, weight: 700, in: 'title' }); n.sys = true; }

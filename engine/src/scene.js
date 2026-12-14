@@ -188,6 +188,7 @@
       if (w0.yscale) this.ys = +w0.yscale; else if (ax && ax.x && ax.y) { const rx = ax.x[1] - ax.x[0], ry = ax.y[1] - ax.y[0], asp = ry / rx; if (rx > 0 && ry > 0 && (asp < 0.4 || asp > 0.9)) this.ys = 0.62 * rx / ry; }
       /* 系統節點：鏡頭、標題、字幕 */
       this.camNode = { id: '@cam', sys: true, base: { m: 0, ra: null, rb: null }, st: {}, logic: { m: 0, ra: null, rb: null }, tracks: {}, spans: [], activeAt: Node.prototype.activeAt };
+      try { if (K.stripEmoji && K.stripEmoji(spec)) this.warnings.push('場景裡有表情符號（emoji），已經拿掉：畫面一律用引擎的圖形，不用 emoji'); } catch (e) { }
       try { if (K.hoistSets) K.hoistSets(spec); } catch (e) { }
       (spec.actors || []).forEach(a => this.addNode(a));
       if (spec.title) { const n = this.addNode({ id: '@title', type: 'text', text: String(spec.title), size: 1.3, weight: 700, in: 'title' }); n.sys = true; }
