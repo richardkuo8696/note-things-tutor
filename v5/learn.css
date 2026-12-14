@@ -19,15 +19,8 @@ body.v5ink #inkBar{display:flex!important}
 #vbtn.live::before,body.live #vbtn::before{animation:v5pulse 1.6s infinite}
 @keyframes v5pulse{0%{inset:-6px;opacity:1}100%{inset:-26px;opacity:0}}
 #vbtn > :not(svg):not(.v15wv){display:none!important}
-/* 按下後：麥克風圖示換成 5 條波形跟著音量跳（engine.js 的 setBars 會設高度與抖動） */
-#vbtn .v15wv{position:absolute!important;inset:0;display:flex!important;align-items:center;justify-content:center;gap:3px;opacity:0;transition:opacity .2s;pointer-events:none}
-#vbtn .v15wv i{display:block;width:4px;height:26px;border-radius:2px;background:var(--v5on);transform:scaleY(.18);transition:transform .09s ease-out}
-#vbtn svg{transition:opacity .2s,transform .2s}
-body.live #vbtn svg{opacity:0;transform:scale(.6)}
-body.live #vbtn .v15wv{opacity:1}
-body.live.ai #vbtn .v15wv i{animation:v5wvai .5s ease-in-out infinite alternate}
-body.live.ai #vbtn .v15wv i:nth-child(2n){animation-delay:-.25s}
-@keyframes v5wvai{from{transform:scaleY(.25)}to{transform:scaleY(.7)}}
+/* 收音時圓鍵拉長成膠囊（engine.js），外圈也跟著變圓角膠囊 */
+body.live #vbtn::before{border-radius:44px}
 #vbtn svg{width:24px!important;height:24px!important;stroke:var(--v5on)!important;color:var(--v5on)!important}
 #dock{bottom:calc(env(safe-area-inset-bottom,0px) + 36px)!important}
 @media (prefers-reduced-motion:reduce){#vbtn::before{animation:none!important}}
