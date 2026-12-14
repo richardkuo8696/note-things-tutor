@@ -1,0 +1,36 @@
+name: Note Things 1.5 測試版 APK
+on:
+  push:
+    paths: ["android-v15/**", "v15.html", ".github/workflows/v15-apk.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.10.2" }
+      - name: Bundle web app
+        run: |
+          A=android-v15/app/src/main/assets
+          mkdir -p $A/vendor $A/music
+          cp v15.html $A/index.html
+          cp manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png $A/
+          cp vendor/three.min.js $A/vendor/
+          cp music/*.mp3 $A/music/ 2>/dev/null || true
+      - name: Build
+        env: { VERSION_CODE: "${{ github.run_number }}" }
+        run: |
+          # 這把金鑰只在這次打包的機器上臨時產生；正式簽章在下載後用固定金鑰重簽
+          export KS_PASS="$(openssl rand -hex 16)" KS_FILE="$RUNNER_TEMP/release.keystore"
+          keytool -genkeypair -keystore "$KS_FILE" -storepass "$KS_PASS" -keypass "$KS_PASS" -alias notes -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=V15, O=Personal, C=TW"
+          gradle -p android-v15 assembleRelease --no-daemon
+      - name: Release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cp android-v15/app/build/outputs/apk/release/app-release.apk v15-unsigned.apk
+          gh release create "v15-apk-build-${{ github.run_number }}" v15-unsigned.apk --target "${{ github.sha }}" --title "Note Things 1.5 測試版 APK build ${{ github.run_number }}" --notes "Note Things 1.5 測試版（電腦介面＋1.5 AI 引擎）的 Android 安裝檔，臨時金鑰簽章，正式版另外重簽。" --prerelease
