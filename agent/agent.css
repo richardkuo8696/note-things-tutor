@@ -1,0 +1,202 @@
+/* ===== Note Things 助理測試版：動畫卡、首頁「接下來」、打字列、手機重疊修正、切換動畫（agent/build.py 接在 head 結尾） ===== */
+:root{--ag-ez:cubic-bezier(.2,.9,.25,1);--ag-spring:cubic-bezier(.18,1.25,.3,1)}
+/* ---------- 動畫卡的位置：手機在上方狀態列與下方按鈕列之間，不蓋任何東西 ---------- */
+#agv{position:fixed;left:12px;right:12px;top:calc(var(--v15st,0px) + 64px);bottom:calc(var(--v15sb,0px) + 96px);z-index:29;display:flex;align-items:center;justify-content:center;pointer-events:none}
+body:not(.v15m) #agv{left:auto;right:28px;top:76px;bottom:120px;width:420px}
+body.v15m.v15land #agv{left:calc(var(--v15sl,0px) + 16px);right:calc(var(--v15sr,0px) + 100px);top:calc(var(--v15st,0px) + 12px);bottom:calc(var(--v15sb,0px) + 12px)}
+body.v15m.agnv #agv{bottom:calc(var(--v15sb,0px) + 96px + var(--agqp,0px))}
+body.v15m.v15land.agnv #agv{bottom:calc(var(--v15sb,0px) + 12px + var(--agqp,0px))}
+.agc{pointer-events:auto;position:relative;box-sizing:border-box;width:min(100%,440px);max-height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;padding:20px 20px 18px;border-radius:24px;background:var(--pane,#fff);color:var(--ink,#111);border:1px solid var(--line,rgba(0,0,0,.08));
+  box-shadow:0 24px 60px rgba(0,0,0,.18),0 3px 10px rgba(0,0,0,.06);font:15px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans TC',sans-serif;transform-origin:50% 60%;animation:agIn .5s var(--ag-ez) both}
+.agc::-webkit-scrollbar{display:none}
+.agc.out{animation:agOut .36s var(--ag-ez) both;pointer-events:none}
+@keyframes agIn{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes agOut{to{opacity:0;transform:translateY(10px) scale(.96)}}
+.agc h3{margin:0;font-size:18px;font-weight:650;letter-spacing:.01em;line-height:1.35}
+.agc header{display:flex;align-items:center;gap:10px;margin:0 34px 12px 0}
+.agc header h3{flex:1;min-width:0}
+.agn{color:var(--mut,#777);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.agx{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:16px;border:0;background:transparent;color:var(--mut,#777);display:grid;place-items:center;padding:0;cursor:pointer;transition:background .2s}
+.agx:hover,.agx:focus-visible{background:color-mix(in srgb,var(--ink,#000) 7%,transparent)}
+.agx .agi{width:16px;height:16px}
+.agi{width:22px;height:22px;flex:none}
+/* 線條「畫出來」：SVG 每條線 pathLength=1，從 0 畫到 1 */
+.agi.draw *{stroke-dasharray:1;stroke-dashoffset:1;animation:agDraw .9s var(--ag-ez) .1s forwards}
+@keyframes agDraw{to{stroke-dashoffset:0}}
+/* 文字「寫出來」：由左往右揭開 */
+.agw{animation:agWrite .7s var(--ag-ez) .15s both}
+.agw2{margin:4px 0 0;color:var(--mut,#777);font-size:14px;animation:agWrite .7s var(--ag-ez) .3s both}
+@keyframes agWrite{from{clip-path:inset(0 100% 0 0);opacity:.3}to{clip-path:inset(0 0 0 0);opacity:1}}
+.agsay{margin:14px 0 0;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--ink,#000) 5%,transparent);font-size:15px;animation:agUp .5s var(--ag-ez) both}
+@keyframes agUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.agbig{font-size:44px;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums;line-height:1.1;animation:agUp .6s var(--ag-spring) .5s both}
+.agbig.sm{font-size:30px;margin:4px 0 10px}
+.agsub{color:var(--mut,#777);font-size:14px;animation:agUp .5s var(--ag-ez) .65s both}
+/* 按鈕列 */
+.agrow{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.agrow button,.agopt button,.agtabs button{flex:1;min-width:0;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line,rgba(0,0,0,.12));background:transparent;color:var(--ink,#111);font:600 15px system-ui,-apple-system,'Noto Sans TC',sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:transform .18s var(--ag-ez),background .2s}
+.agrow button:active,.agopt button:active,.agtabs button:active{transform:scale(.96)}
+.agrow button.pri{background:var(--accent,#111);color:var(--on-accent,#fff);border-color:transparent}
+.agrow button .agi{width:18px;height:18px}
+.agrow.cf{animation:agUp .5s var(--ag-ez) .6s both}
+/* 處理中：三顆點繞圈 */
+.t-working{text-align:center;padding-top:26px}
+.agwk{position:relative;width:56px;height:56px;margin:0 auto 14px;animation:agSpin 1.6s linear infinite}
+.agwk span{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--accent,#111);left:22px;top:0;transform-origin:6px 28px;opacity:.9}
+.agwk span:nth-child(2){transform:rotate(120deg);opacity:.6}.agwk span:nth-child(3){transform:rotate(240deg);opacity:.35}
+@keyframes agSpin{to{transform:rotate(360deg)}}
+/* 時鐘：外框畫出、刻度依序出現、指針轉到時間 */
+.agclk{text-align:center;margin:0 0 12px}
+.agclk svg{width:132px;height:132px;display:block;margin:2px auto 8px;overflow:visible}
+.agclk .rim{fill:none;stroke:var(--ink,#111);stroke-width:2.4;stroke-dasharray:1;stroke-dashoffset:1;animation:agDraw 1s var(--ag-ez) forwards}
+.agclk .tk{stroke:var(--mut,#999);stroke-width:2;stroke-linecap:round;opacity:0;animation:agFade .3s ease forwards;animation-delay:calc(.25s + var(--i) * 40ms)}
+.agclk .hh,.agclk .mh{stroke-linecap:round;transform-origin:60px 60px;transform:rotate(0deg);animation:agHand 1.1s var(--ag-spring) .5s forwards}
+.agclk .hh{stroke:var(--ink,#111);stroke-width:4.5}.agclk .mh{stroke:var(--c-red,#e11d48);stroke-width:2.6}
+.agclk .hub{fill:var(--ink,#111)}
+@keyframes agHand{to{transform:rotate(var(--a))}}
+@keyframes agFade{to{opacity:1}}
+.t-reminder{text-align:center}.t-reminder .agw2{text-align:center}
+/* 時間軸：線往下長、點依序彈出 */
+.agtl{list-style:none;margin:0;padding:0 0 0 4px;position:relative}
+.agtl::before{content:'';position:absolute;left:62px;top:8px;bottom:8px;width:2px;background:var(--line,rgba(0,0,0,.12));transform-origin:top;animation:agGrow .8s var(--ag-ez) .1s both}
+@keyframes agGrow{from{transform:scaleY(0)}}
+.agtl li{display:grid;grid-template-columns:48px 20px 1fr;align-items:start;gap:4px;padding:7px 0;animation:agSlide .5s var(--ag-ez) both;animation-delay:calc(.25s + var(--i) * 90ms)}
+.agtl b{font-weight:650;font-variant-numeric:tabular-nums;font-size:14px;padding-top:1px;text-align:right;padding-right:6px}
+.agtl i{width:12px;height:12px;border-radius:50%;margin:4px 0 0 3px;background:var(--pane,#fff);border:2.5px solid var(--accent,#111);position:relative;z-index:1}
+.agtl span,.agls span{min-width:0;overflow-wrap:anywhere}
+.agtl small,.agls small,.agstops small{display:block;color:var(--mut,#777);font-size:13px}
+@keyframes agSlide{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+/* 清單 */
+.agls{list-style:none;margin:0;padding:0}
+.agls li{display:flex;gap:12px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line,rgba(0,0,0,.06));animation:agSlide .5s var(--ag-ez) both;animation-delay:calc(.2s + var(--i) * 90ms)}
+.agls li:first-child{border-top:0}
+.agls em{flex:none;width:24px;height:24px;border-radius:12px;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:700;background:var(--accent,#111);color:var(--on-accent,#fff)}
+.agls.del em{background:var(--c-red,#e11d48)}
+/* 字卡：翻面 */
+.agfc{perspective:900px;cursor:pointer;outline:0}
+.agfc .in{position:relative;height:170px;transform-style:preserve-3d;transition:transform .6s var(--ag-ez),opacity .18s}
+.agfc .in.fl{transform:rotateY(180deg)}
+.agfc .in.sw{opacity:0}
+.agfc .f,.agfc .b{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;border-radius:18px;backface-visibility:hidden;font-size:18px;font-weight:600;border:1px solid var(--line,rgba(0,0,0,.1));background:color-mix(in srgb,var(--ink,#000) 3%,var(--pane,#fff));overflow:auto}
+.agfc .b{transform:rotateY(180deg);font-weight:500;font-size:16px}
+/* 信封：外框畫出、信紙升起 */
+.agenv svg{display:block;width:170px;height:106px;margin:4px auto 10px;overflow:visible}
+.agenv .env,.agenv .flap{fill:none;stroke:var(--ink,#111);stroke-width:2.2;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:agDraw .9s var(--ag-ez) forwards}
+.agenv .flap{animation-delay:.35s}
+.agenv .ltr{transform:translateY(30px);opacity:0;animation:agLift .7s var(--ag-spring) .8s forwards}
+.agenv .ltr rect{fill:var(--pane,#fff);stroke:var(--line,rgba(0,0,0,.2));stroke-width:1.5}
+.agenv .ltr path{stroke:var(--mut,#999);stroke-width:3;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:agDraw .8s ease 1.2s forwards}
+@keyframes agLift{to{transform:none;opacity:1}}
+.t-email{text-align:center}
+.agmail{margin-top:12px;text-align:left;white-space:pre-wrap;font-size:14px;max-height:150px;overflow:auto;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--ink,#000) 4%,transparent);animation:agUp .5s var(--ag-ez) 1s both}
+/* 問他：選項 */
+.agopt{display:grid;gap:8px}
+.agopt button{animation:agUp .45s var(--ag-ez) both;animation-delay:calc(.25s + var(--i) * 80ms);justify-content:flex-start;text-align:left;border-radius:16px;padding:10px 14px;font-weight:500}
+/* 習慣：七天的點依序填滿 */
+.aghb{display:flex;justify-content:space-between;gap:6px;margin:6px 0 4px}
+.aghb div{display:grid;justify-items:center;gap:4px;animation:agUp .4s var(--ag-ez) both;animation-delay:calc(.2s + var(--i) * 70ms)}
+.aghb i{width:30px;height:30px;border-radius:50%;border:2px solid var(--line,rgba(0,0,0,.15))}
+.aghb .ok i{background:var(--c-green,#16a34a);border-color:transparent;animation:agPop .5s var(--ag-spring) both;animation-delay:calc(.4s + var(--i) * 70ms)}
+.aghb small{color:var(--mut,#777);font-size:12px}
+@keyframes agPop{from{transform:scale(.2)}to{transform:none}}
+.t-habit{text-align:center}.t-habit header{justify-content:center;margin-right:0}
+/* 完成：大勾勾畫出來 */
+.agok{display:grid;place-items:center;margin:6px 0 10px}
+.agi.big{width:64px;height:64px;color:var(--c-green,#16a34a)}
+.t-done{text-align:center}
+/* 旅遊行程：分頁、站點沿線出現、交通段虛線 */
+.agtabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-2px 0 10px}
+.agtabs button{flex:none;min-height:34px;font-size:13px;padding:0 12px}
+.agtabs button.on{background:var(--accent,#111);color:var(--on-accent,#fff);border-color:transparent}
+.agtrip{transition:opacity .2s,transform .2s var(--ag-ez)}
+.agtrip.sw{opacity:0;transform:translateX(-12px)}
+.agstops{list-style:none;margin:6px 0 0;padding:0}
+.agstops li{display:grid;grid-template-columns:48px 22px 1fr;gap:4px;align-items:start;animation:agSlide .45s var(--ag-ez) both;animation-delay:calc(.2s + var(--i) * 70ms)}
+.agstops li.st{padding:4px 0}
+.agstops li.st b{font-size:14px;font-variant-numeric:tabular-nums;text-align:right;padding:1px 6px 0 0}
+.agstops li.st i{width:14px;height:14px;border-radius:50%;background:var(--accent,#111);margin:3px 0 0 3px}
+.agstops li.st span{font-weight:600}
+.agstops li.mv{grid-template-columns:48px 22px 1fr;min-height:26px}
+.agstops li.mv i{grid-column:2;width:2px;height:100%;min-height:24px;margin-left:9px;background:repeating-linear-gradient(var(--mut,#999) 0 4px,transparent 4px 8px);transform-origin:top;animation:agGrow .5s var(--ag-ez) both;animation-delay:calc(.25s + var(--i) * 70ms)}
+.agstops li.mv small{grid-column:3;align-self:center;font-size:12px}
+/* 可打勾的清單 */
+.agbar{height:6px;border-radius:3px;background:var(--line,rgba(0,0,0,.08));overflow:hidden;margin:-4px 0 10px}
+.agbar i{display:block;height:100%;width:100%;background:var(--c-green,#16a34a);transform-origin:left;transform:scaleX(var(--p,0));transition:transform .5s var(--ag-ez)}
+.agck{list-style:none;margin:0;padding:0}
+.agck li{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;animation:agSlide .4s var(--ag-ez) both;animation-delay:calc(.15s + var(--i) * 50ms);-webkit-tap-highlight-color:transparent}
+.agck svg{width:24px;height:24px;flex:none;fill:none;stroke:var(--mut,#999);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.agck svg path{stroke:var(--on-accent,#fff);stroke-width:2.4;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .35s var(--ag-ez)}
+.agck svg rect{transition:fill .25s,stroke .25s}
+.agck li.ok svg rect{fill:var(--c-green,#16a34a);stroke:var(--c-green,#16a34a)}
+.agck li.ok svg path{stroke-dashoffset:0}
+.agck li span{transition:color .25s,opacity .25s}
+.agck li.ok span{opacity:.5;text-decoration:line-through}
+/* 花費：長條長出來 */
+.agsp{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.agsp li{display:grid;grid-template-columns:72px 1fr auto;gap:10px;align-items:center;font-size:14px;animation:agSlide .4s var(--ag-ez) both;animation-delay:calc(.3s + var(--i) * 80ms)}
+.agsp li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.agsp li i{height:10px;border-radius:5px;background:var(--c-blue,#2563eb);transform-origin:left;transform:scaleX(var(--p));animation:agBar .8s var(--ag-ez) both;animation-delay:calc(.45s + var(--i) * 80ms)}
+.agsp li b{font-variant-numeric:tabular-nums;font-weight:600}
+@keyframes agBar{from{transform:scaleX(0)}}
+/* 比較：卡片並排滑入，推薦的有框 */
+.agcmp{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
+.agcmp div{position:relative;padding:12px;border-radius:16px;border:1px solid var(--line,rgba(0,0,0,.1));animation:agUp .5s var(--ag-ez) both;animation-delay:calc(.2s + var(--i) * 110ms)}
+.agcmp div.pick{border:2px solid var(--accent,#111)}
+.agcmp b{display:block;font-size:15px}
+.agcmp em{display:block;font-style:normal;color:var(--mut,#777);font-size:13px;margin:2px 0 6px}
+.agcmp p{margin:4px 0 0;font-size:13px;line-height:1.4}
+.agcmp p.pro::before,.agcmp p.con::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--c-green,#16a34a)}
+.agcmp p.con::before{background:var(--c-red,#e11d48)}
+.agcmp small{position:absolute;top:-9px;right:10px;padding:0 8px;border-radius:9px;font-size:11px;background:var(--accent,#111);color:var(--on-accent,#fff)}
+/* 路線：線畫出來，小點沿線跑 */
+.agroute svg{display:block;width:100%;max-width:300px;height:auto;margin:0 auto 8px;overflow:visible}
+.agroute .rp{fill:none;stroke:var(--accent,#111);stroke-width:3;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:agDraw 1.2s var(--ag-ez) forwards}
+.agroute .a{fill:var(--pane,#fff);stroke:var(--ink,#111);stroke-width:2.5}
+.agroute .b{fill:var(--c-red,#e11d48);animation:agPop .5s var(--ag-spring) 1s both;transform-box:fill-box;transform-origin:center}
+.agroute .mv{fill:var(--c-blue,#2563eb)}
+.t-route{text-align:center}
+/* ---------- 首頁「接下來」膠囊 ---------- */
+#agToday{display:flex;align-items:center;gap:10px;margin:14px auto 0;max-width:min(92vw,380px);min-height:44px;padding:8px 16px 8px 12px;border-radius:22px;border:1px solid var(--line,rgba(0,0,0,.1));background:var(--pane,#fff);color:var(--ink,#111);
+  font:14px/1.35 system-ui,-apple-system,'Noto Sans TC',sans-serif;cursor:pointer;text-align:left;box-shadow:0 6px 20px rgba(0,0,0,.06);animation:agUp .6s var(--ag-ez) .3s both;transition:transform .2s var(--ag-ez)}
+#agToday:active{transform:scale(.97)}
+#agToday .agi{width:20px;height:20px;color:var(--accent,#111)}
+#agToday span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#agToday b{font-variant-numeric:tabular-nums;margin-right:8px}
+#agToday small{color:var(--mut,#777);white-space:nowrap}
+#agToday.empty{color:var(--mut,#777);box-shadow:none}
+body.v15m #idle{flex-direction:column}
+/* ---------- 打字列：多行、常用開頭 ---------- */
+body.v15m #v15kb{flex-wrap:wrap;align-items:flex-end}
+body.v15m #v15kb textarea{flex:1;min-width:0;min-height:44px;max-height:120px;resize:none;border:0;outline:0;background:transparent;color:var(--ink);font:16px/1.45 var(--ui,system-ui);padding:11px 12px;box-sizing:border-box;overflow-y:auto}
+body.v15m #v15kb>button{opacity:.35;transform:scale(.9);transition:opacity .2s,transform .25s var(--ag-spring)}
+body.v15m #v15kb.has>button{opacity:1;transform:none}
+.agchips{flex-basis:100%;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+.agchips::-webkit-scrollbar{display:none}
+.agchips button,body.v15m #v15kb .agchips button{flex:none;width:auto;height:32px;display:inline-flex;align-items:center;white-space:nowrap;padding:0 12px;border-radius:16px;border:1px solid var(--line,rgba(0,0,0,.1));background:transparent!important;color:var(--ink)!important;font:13px system-ui,-apple-system,'Noto Sans TC',sans-serif;animation:agUp .35s var(--ag-ez) both}
+.agchips button:nth-child(2){animation-delay:.04s}.agchips button:nth-child(3){animation-delay:.08s}.agchips button:nth-child(4){animation-delay:.12s}.agchips button:nth-child(5){animation-delay:.16s}.agchips button:nth-child(6){animation-delay:.2s}
+body.v15m #v15kb{transition:transform .25s var(--ag-ez)}
+/* ---------- 無語音模式：老師的話變成回答列上方的一段文字 ---------- */
+#agTx{display:none;max-height:5.2em;overflow:auto;padding:8px 12px 6px;font:15px/1.45 system-ui,-apple-system,'Noto Sans TC',sans-serif;color:var(--ink)}
+body.agnv #agTx:not(:empty){display:block;animation:agUp .35s var(--ag-ez) both}
+/* ---------- 設定頁助理區塊 ---------- */
+#agSet{margin:16px 0 8px;padding-top:14px;border-top:1px solid var(--line,rgba(0,0,0,.1))}
+#agSet h3{margin:0 0 8px;font-size:15px}
+#agSet .agsw{margin-top:8px;line-height:1.4}
+#agSet .agsw input{flex:none;width:18px;height:18px}
+#agSet small{display:block;color:var(--mut);margin-top:6px}
+/* ---------- 手機重疊修正（他 12/15 截圖）：上方狀態膠囊放在左上開關那一排的下面 ---------- */
+body.v15m #upPill{top:calc(var(--v15st) + 60px)!important}
+/* ---------- 切換動畫：抽屜、面板、上傳選單、設定、主題、對話紀錄（原本有的直接出現） ---------- */
+body.v15m #v15sheet{transform-origin:50% 100%}
+body.v15m.v15sheet #v15sheet{animation:agSheet .32s var(--ag-ez) both}
+@keyframes agSheet{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+#v15scrim{transition:opacity .3s}
+.pop{transform-origin:50% 30%}
+.pop.show,.pop.on,.pop[open],.pop.open{animation:agPop2 .34s var(--ag-ez) both}
+@keyframes agPop2{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+#cvPanel{transition:transform .38s var(--ag-ez),opacity .3s}
+#qTog span,#qTog .sw{transition:color .25s}
+@media (prefers-reduced-motion:reduce){.agc,.agc *,#agToday,.agchips button{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important}}
+/* 動畫卡出現時，首頁的問候與「接下來」淡出讓位（不重疊） */
+#idle{transition:opacity .35s var(--ag-ez),transform .45s var(--ag-ez)}
+body.agshow #idle{opacity:0;transform:scale(.97);pointer-events:none}

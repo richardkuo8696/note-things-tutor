@@ -1,0 +1,33 @@
+name: Note Things 助理測試版 APK（只做編譯檢查）
+# 目前不發佈 Release（等十輪實測做完再統一打包）；只在助理分支上確認原生程式能編譯，成品留在 Actions 的 artifact。
+on:
+  push:
+    branches: ["claude/project-thread-rkj81e"]
+    paths: ["android-agent/**", "agent.html", ".github/workflows/agent-apk.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.10.2" }
+      - name: Bundle web app
+        run: |
+          A=android-agent/app/src/main/assets
+          mkdir -p $A/vendor
+          cp agent.html $A/index.html
+          cp manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png $A/
+          cp vendor/three.min.js $A/vendor/
+      - name: Build
+        env: { VERSION_CODE: "${{ github.run_number }}" }
+        run: |
+          export KS_PASS="$(openssl rand -hex 16)" KS_FILE="$RUNNER_TEMP/release.keystore"
+          keytool -genkeypair -keystore "$KS_FILE" -storepass "$KS_PASS" -keypass "$KS_PASS" -alias notes -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Agent, O=Personal, C=TW"
+          gradle -p android-agent assembleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with: { name: agent-unsigned, path: android-agent/app/build/outputs/apk/release/app-release.apk, retention-days: 7 }

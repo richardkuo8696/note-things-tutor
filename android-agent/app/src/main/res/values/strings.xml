@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Note Things 助理</string>
+    <string name="widget_desc">接下來的事、今天的安排，一鍵說話或打字交代</string>
+    <string name="widget_name">今天與助理</string>
+    <string name="tile_name">問老師</string>
+    <string name="sc_voice">說話</string>
+    <string name="sc_type">打字</string>
+    <string name="sc_today">今天</string>
+</resources>
