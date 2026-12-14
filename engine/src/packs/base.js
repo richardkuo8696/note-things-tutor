@@ -128,10 +128,12 @@
      先把這些 set 收成「版本」放回演員（__vars），步驟裡換成 {set:id, ver:k}，畫圖器每個版本各畫一張，到那一步再切過去 */
   K.hoistSets = function (spec) {
     if (!spec || !Array.isArray(spec.actors) || !Array.isArray(spec.steps)) return spec;
-    const by = {}; spec.actors.forEach(a => { const d = a && K.actors[a.type]; if (d && d.isDiagram) by[a.id] = { a, d }; });
+    /* 示意圖自己排版：模型給的 at（世界座標）只會讓兩張圖疊在一起，一律交給版面配置 */
+    const by = {}; spec.actors.forEach(a => { const d = a && K.actors[a.type]; if (d && d.isDiagram) { by[a.id] = { a, d }; if (a.at != null && !(d.props && 'at' in d.props)) delete a.at; if ('shown' in a && !(d.props && 'shown' in d.props)) { a.step = a.shown; delete a.shown; } } });
     if (!Object.keys(by).length) return spec;
     const keep = { set: 1, dur: 1, ease: 1, delay: 1, step: 1, hl: 1, time: 1, ver: 1, speed: 1, color: 1, x: 1, y: 1, ro: 1, s: 1, op: 1, rot: 1 };
     const walk = acts => (acts || []).forEach(x => { if (!x || typeof x !== 'object') return; if (Array.isArray(x.do)) walk(x.do); const e = by[x.set]; if (!e) return;
+      if ('shown' in x && !(e.d.props && 'shown' in e.d.props)) { x.step = x.shown; delete x.shown; }   /* list 的 shown 用在示意圖上＝分段 step */
       const live = e.d.state ? Object.keys(e.d.state({ spec: e.a, scene: {} }) || {}) : [];
       const mv = Object.keys(x).filter(k => !keep[k] && !live.includes(k) && e.d.props && k in e.d.props); if (!mv.length) return;
       const v = {}; mv.forEach(k => { v[k] = x[k]; delete x[k]; }); e.a.__vars = (e.a.__vars || []).concat([v]); x.ver = e.a.__vars.length; });

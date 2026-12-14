@@ -336,18 +336,26 @@
         const s = Kinema.stream(容器, 選項);  每收到一段文字 s.push(片段)；寫完 s.end()
         規則：場景要照「title → actors → steps」的順序寫（預設就是）。每多一個「完整的步驟」就接著演，
         已經演過的不會重來。回傳物件上的 player 是目前的播放器，spec 是目前解析到的場景。 */
+  /* 解析還沒寫完（串流中）的 JSON：補上還沒關的括號。也順便修模型常犯的括號錯：
+     兩個右括號寫反（{"par":["b","c"}] → ]}）就對調；其他對不上的右括號先補上該關的；根本沒開過的右括號就丟掉 */
   K.partialJSON = function (txt) {
     const i0 = txt.indexOf('{'); if (i0 < 0) return null; txt = txt.slice(i0);
-    const st = []; let str = false, esc = false, cut = -1, cutSt = '';
+    const st = []; let str = false, esc = false, out = '', cut = -1, cutSt = '';
     for (let i = 0; i < txt.length; i++) {
       const ch = txt[i];
-      if (str) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') str = false; continue; }
-      if (ch === '"') str = true;
-      else if (ch === '{' || ch === '[') st.push(ch === '{' ? '}' : ']');
-      else if (ch === '}' || ch === ']') { st.pop(); cut = i + 1; cutSt = st.slice().reverse().join(''); if (!st.length) break; }
+      if (str) { out += ch; if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') str = false; continue; }
+      if (ch === '"') { str = true; out += ch; }
+      else if (ch === '{' || ch === '[') { st.push(ch === '{' ? '}' : ']'); out += ch; }
+      else if (ch === '}' || ch === ']') {
+        if (!st.includes(ch)) continue;
+        const top = st[st.length - 1];
+        if (top !== ch && st[st.length - 2] === ch) { let j = i + 1; while (j < txt.length && /\s/.test(txt[j])) j++; if (txt[j] === top) { out += top + ch; st.pop(); st.pop(); i = j; cut = out.length; cutSt = st.slice().reverse().join(''); if (!st.length) break; continue; } }   /* "c"}] 寫反成 "c"]} */
+        while (st.length && st[st.length - 1] !== ch) out += st.pop();
+        st.pop(); out += ch; cut = out.length; cutSt = st.slice().reverse().join(''); if (!st.length) break;
+      } else out += ch;
     }
     if (cut < 0) return null;
-    try { return JSON.parse(txt.slice(0, cut) + cutSt); } catch (e) { return null; }
+    try { return JSON.parse(out.slice(0, cut) + cutSt); } catch (e) { return null; }
   };
   K.stream = function (target, o) {
     o = o || {}; let buf = '', nSteps = 0, done = false;

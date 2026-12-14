@@ -760,7 +760,7 @@
   class Compiler {
     constructor(scene) { this.scene = scene; this.t0 = 0; this.end = 0; }
     warn(m) { this.scene.warn(m); }
-    node(id) { const n = this.scene.byId[id]; if (!n) this.warn('找不到演員「' + id + '」'); return n; }
+    node(id) { const n = this.scene.byId[id] || K.partOwner(this.scene, id); if (!n) this.warn('找不到演員「' + id + '」'); return n; }
     nodes(v) { if (v === 'all') return this.scene.nodes.filter(n => !n.sys); return U.arr(v).map(id => this.node(id)).filter(Boolean); }
     cur(n, prop) { return n.logic[prop]; }
     _push(n, prop, tr) { (n.tracks[prop] || (n.tracks[prop] = [])).push(tr); if (tr.t1 > this.end) this.end = tr.t1; if (tr.t1 > tr.t0) n.spans.push([tr.t0, tr.t1]); else n.spans.push([tr.t0, tr.t0 + 0.05]); }
@@ -1140,9 +1140,17 @@
   }
   K.indicate = indicate;
   /* 'id' 或 'id.部位'（部位＝樹／堆積的節點值、優先佇列的項目名稱）。框一定是照引擎算出來的真實外框畫的 */
+  /* 模型常把示意圖的「部位」當成演員（'plateA'、'pl.plateA'、'cell.葉綠體'）：找得到擁有這個部位的示意圖就用它，不要整張失敗 */
+  K.partOwner = function (scene, ref) {
+    ref = String(ref == null ? '' : ref); if (!ref) return null; const i = ref.indexOf('.');
+    if (i > 0 && scene.byId[ref.slice(0, i)]) return scene.byId[ref.slice(0, i)];
+    const key = i > 0 ? ref.slice(i + 1) : ref;
+    return scene.nodes.find(n => n.D && n.D.L && n.D.L.some(p => p.k === key)) || null;
+  };
   function partRef(C, ref) {
     ref = String(ref); let n = C.scene.byId[ref], part = null;
     if (!n) { const i = ref.indexOf('.'); if (i > 0) { n = C.scene.byId[ref.slice(0, i)]; part = ref.slice(i + 1); } }
+    if (!n) { n = K.partOwner(C.scene, ref); if (n) part = ref.indexOf('.') > 0 && C.scene.byId[ref.slice(0, ref.indexOf('.'))] ? ref.slice(ref.indexOf('.') + 1) : ref; }
     if (!n) { C.warn('找不到演員「' + ref + '」'); return null; }
     if (part != null && !n.def.partBox) { C.warn('「' + n.id + '」（' + n.type + '）不能指定部位，改框整個'); part = null; }
     return { n, part };
@@ -1510,18 +1518,26 @@
         const s = Kinema.stream(容器, 選項);  每收到一段文字 s.push(片段)；寫完 s.end()
         規則：場景要照「title → actors → steps」的順序寫（預設就是）。每多一個「完整的步驟」就接著演，
         已經演過的不會重來。回傳物件上的 player 是目前的播放器，spec 是目前解析到的場景。 */
+  /* 解析還沒寫完（串流中）的 JSON：補上還沒關的括號。也順便修模型常犯的括號錯：
+     兩個右括號寫反（{"par":["b","c"}] → ]}）就對調；其他對不上的右括號先補上該關的；根本沒開過的右括號就丟掉 */
   K.partialJSON = function (txt) {
     const i0 = txt.indexOf('{'); if (i0 < 0) return null; txt = txt.slice(i0);
-    const st = []; let str = false, esc = false, cut = -1, cutSt = '';
+    const st = []; let str = false, esc = false, out = '', cut = -1, cutSt = '';
     for (let i = 0; i < txt.length; i++) {
       const ch = txt[i];
-      if (str) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') str = false; continue; }
-      if (ch === '"') str = true;
-      else if (ch === '{' || ch === '[') st.push(ch === '{' ? '}' : ']');
-      else if (ch === '}' || ch === ']') { st.pop(); cut = i + 1; cutSt = st.slice().reverse().join(''); if (!st.length) break; }
+      if (str) { out += ch; if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') str = false; continue; }
+      if (ch === '"') { str = true; out += ch; }
+      else if (ch === '{' || ch === '[') { st.push(ch === '{' ? '}' : ']'); out += ch; }
+      else if (ch === '}' || ch === ']') {
+        if (!st.includes(ch)) continue;
+        const top = st[st.length - 1];
+        if (top !== ch && st[st.length - 2] === ch) { let j = i + 1; while (j < txt.length && /\s/.test(txt[j])) j++; if (txt[j] === top) { out += top + ch; st.pop(); st.pop(); i = j; cut = out.length; cutSt = st.slice().reverse().join(''); if (!st.length) break; continue; } }   /* "c"}] 寫反成 "c"]} */
+        while (st.length && st[st.length - 1] !== ch) out += st.pop();
+        st.pop(); out += ch; cut = out.length; cutSt = st.slice().reverse().join(''); if (!st.length) break;
+      } else out += ch;
     }
     if (cut < 0) return null;
-    try { return JSON.parse(txt.slice(0, cut) + cutSt); } catch (e) { return null; }
+    try { return JSON.parse(out.slice(0, cut) + cutSt); } catch (e) { return null; }
   };
   K.stream = function (target, o) {
     o = o || {}; let buf = '', nSteps = 0, done = false;
@@ -3636,10 +3652,12 @@
      先把這些 set 收成「版本」放回演員（__vars），步驟裡換成 {set:id, ver:k}，畫圖器每個版本各畫一張，到那一步再切過去 */
   K.hoistSets = function (spec) {
     if (!spec || !Array.isArray(spec.actors) || !Array.isArray(spec.steps)) return spec;
-    const by = {}; spec.actors.forEach(a => { const d = a && K.actors[a.type]; if (d && d.isDiagram) by[a.id] = { a, d }; });
+    /* 示意圖自己排版：模型給的 at（世界座標）只會讓兩張圖疊在一起，一律交給版面配置 */
+    const by = {}; spec.actors.forEach(a => { const d = a && K.actors[a.type]; if (d && d.isDiagram) { by[a.id] = { a, d }; if (a.at != null && !(d.props && 'at' in d.props)) delete a.at; if ('shown' in a && !(d.props && 'shown' in d.props)) { a.step = a.shown; delete a.shown; } } });
     if (!Object.keys(by).length) return spec;
     const keep = { set: 1, dur: 1, ease: 1, delay: 1, step: 1, hl: 1, time: 1, ver: 1, speed: 1, color: 1, x: 1, y: 1, ro: 1, s: 1, op: 1, rot: 1 };
     const walk = acts => (acts || []).forEach(x => { if (!x || typeof x !== 'object') return; if (Array.isArray(x.do)) walk(x.do); const e = by[x.set]; if (!e) return;
+      if ('shown' in x && !(e.d.props && 'shown' in e.d.props)) { x.step = x.shown; delete x.shown; }   /* list 的 shown 用在示意圖上＝分段 step */
       const live = e.d.state ? Object.keys(e.d.state({ spec: e.a, scene: {} }) || {}) : [];
       const mv = Object.keys(x).filter(k => !keep[k] && !live.includes(k) && e.d.props && k in e.d.props); if (!mv.length) return;
       const v = {}; mv.forEach(k => { v[k] = x[k]; delete x[k]; }); e.a.__vars = (e.a.__vars || []).concat([v]); x.ver = e.a.__vars.length; });

@@ -130,7 +130,7 @@
   class Compiler {
     constructor(scene) { this.scene = scene; this.t0 = 0; this.end = 0; }
     warn(m) { this.scene.warn(m); }
-    node(id) { const n = this.scene.byId[id]; if (!n) this.warn('找不到演員「' + id + '」'); return n; }
+    node(id) { const n = this.scene.byId[id] || K.partOwner(this.scene, id); if (!n) this.warn('找不到演員「' + id + '」'); return n; }
     nodes(v) { if (v === 'all') return this.scene.nodes.filter(n => !n.sys); return U.arr(v).map(id => this.node(id)).filter(Boolean); }
     cur(n, prop) { return n.logic[prop]; }
     _push(n, prop, tr) { (n.tracks[prop] || (n.tracks[prop] = [])).push(tr); if (tr.t1 > this.end) this.end = tr.t1; if (tr.t1 > tr.t0) n.spans.push([tr.t0, tr.t1]); else n.spans.push([tr.t0, tr.t0 + 0.05]); }
@@ -510,9 +510,17 @@
   }
   K.indicate = indicate;
   /* 'id' 或 'id.部位'（部位＝樹／堆積的節點值、優先佇列的項目名稱）。框一定是照引擎算出來的真實外框畫的 */
+  /* 模型常把示意圖的「部位」當成演員（'plateA'、'pl.plateA'、'cell.葉綠體'）：找得到擁有這個部位的示意圖就用它，不要整張失敗 */
+  K.partOwner = function (scene, ref) {
+    ref = String(ref == null ? '' : ref); if (!ref) return null; const i = ref.indexOf('.');
+    if (i > 0 && scene.byId[ref.slice(0, i)]) return scene.byId[ref.slice(0, i)];
+    const key = i > 0 ? ref.slice(i + 1) : ref;
+    return scene.nodes.find(n => n.D && n.D.L && n.D.L.some(p => p.k === key)) || null;
+  };
   function partRef(C, ref) {
     ref = String(ref); let n = C.scene.byId[ref], part = null;
     if (!n) { const i = ref.indexOf('.'); if (i > 0) { n = C.scene.byId[ref.slice(0, i)]; part = ref.slice(i + 1); } }
+    if (!n) { n = K.partOwner(C.scene, ref); if (n) part = ref.indexOf('.') > 0 && C.scene.byId[ref.slice(0, ref.indexOf('.'))] ? ref.slice(ref.indexOf('.') + 1) : ref; }
     if (!n) { C.warn('找不到演員「' + ref + '」'); return null; }
     if (part != null && !n.def.partBox) { C.warn('「' + n.id + '」（' + n.type + '）不能指定部位，改框整個'); part = null; }
     return { n, part };
