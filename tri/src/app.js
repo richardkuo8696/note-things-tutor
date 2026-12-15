@@ -28,7 +28,7 @@ const Dbg = (() => { const L = [], ST = {}, t0 = Date.now(); const NAMES = { stt
   function draw() { const g = $('dbgG'), l = $('dbgL'); if (!g) return;
     g.innerHTML = Object.keys(NAMES).map(k => `<div class="${ST[k] && ST[k].bad ? 'bad' : ''}"><b>${NAMES[k]}</b><span>${esc(ST[k] ? ST[k].msg : '—')}</span></div>`).join('');
     l.textContent = L.slice(-200).join('\n'); l.scrollTop = 1e9; }
-  function text() { const env = ['頁面 build @@BUILD@@', '瀏覽器 ' + navigator.userAgent, '聲音 ' + LS.get('tri_voice', DEF_VOICE), '停頓 ' + VAD() + ' 秒', 'ElevenLabs 金鑰 ' + (kE() ? '有' : '沒有'), 'Anthropic 金鑰 ' + (kC() ? '有' : '沒有'), '念稿 ' + LS.get('tri_tts', 'eleven_flash_v2_5'), '音訊 ' + (actx ? actx.state + ' ' + actx.sampleRate + 'Hz' : '未開'), '回音迴路 ' + (outNode ? '開' : '關')];
+  function text() { const env = ['頁面 build @@BUILD@@', '瀏覽器 ' + navigator.userAgent, '聲音 ' + LS.get('tri_voice', DEF_VOICE), '停頓 ' + VAD() + ' 秒', 'ElevenLabs 金鑰 ' + (kE() ? '有' : '沒有'), 'Anthropic 金鑰 ' + (kC() ? '有' : '沒有'), '轉簡體念 ' + LS.get('tri_simp', '1'), '念稿 ' + LS.get('tri_tts', 'eleven_multilingual_v2'), '音訊 ' + (actx ? actx.state + ' ' + actx.sampleRate + 'Hz' : '未開'), '回音迴路 ' + (outNode ? '開' : '關')];
     return ['== 狀態 ==', ...env, ...Object.keys(NAMES).map(k => NAMES[k] + '：' + (ST[k] ? (ST[k].bad ? '[錯] ' : '') + ST[k].msg : '—')), '== 紀錄 ==', ...L].join('\n'); }
   return { log, set, show(on) { open = on; $('dbg').classList.toggle('on', on); if (on) draw(); }, get open() { return open; }, text }; })();
 $('bDbg').innerHTML = ic('pulse'); $('bDbg').onclick = () => Dbg.show(!Dbg.open); $('dbgX').onclick = () => Dbg.show(false);
@@ -51,9 +51,9 @@ async function loadVoices() { if (!$('kE').value.trim()) { toast('先貼 ElevenL
     const zh = v => (v.verified_languages || []).some(l => l.language === 'zh') || (v.labels && v.labels.language === 'zh');
     const list = (j.voices || []).map(v => ({ id: v.voice_id, zh: zh(v), name: v.name + (v.labels && v.labels.gender ? '（' + (v.labels.gender === 'female' ? '女' : v.labels.gender === 'male' ? '男' : v.labels.gender) + '）' : '') + (zh(v) ? '・會中文' : '') })).sort((a, b) => b.zh - a.zh);
     LS.set('tri_voices', JSON.stringify(list)); voiceOpts(list); toast('載入 ' + list.length + ' 個聲音'); } catch (e) { toast('聲音清單載入失敗：' + e.message); } }
-function ttsSeg() { const v = LS.get('tri_tts', 'eleven_flash_v2_5'); document.querySelectorAll('#ttsSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === v)); }
+function ttsSeg() { const v = LS.get('tri_tts', 'eleven_multilingual_v2'); document.querySelectorAll('#ttsSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === v)); }
 document.querySelectorAll('#ttsSeg button').forEach(b => b.onclick = () => { LS.set('tri_tts', b.dataset.m); ttsSeg(); TTS.close(); });
-function openSet() { ttsSeg(); $('kE').value = kE(); $('kC').value = kC(); $('vad').value = VAD(); $('vadV').textContent = VAD().toFixed(2); voiceOpts(); setTheme(document.documentElement.dataset.ui); $('set').classList.add('on'); $('scrim').classList.add('on'); }
+function openSet() { ttsSeg(); $('simp').checked = LS.get('tri_simp', '1') === '1'; $('kE').value = kE(); $('kC').value = kC(); $('vad').value = VAD(); $('vadV').textContent = VAD().toFixed(2); voiceOpts(); setTheme(document.documentElement.dataset.ui); $('set').classList.add('on'); $('scrim').classList.add('on'); }
 function closeSet() { LS.set('tri_el_key', $('kE').value.trim()); LS.set('ntut_claude_key', $('kC').value.trim());
   const v0 = LS.get('tri_voice', DEF_VOICE), vad0 = VAD(); LS.set('tri_voice', $('vSel').value || DEF_VOICE); LS.set('tri_vad', $('vad').value);
   $('set').classList.remove('on'); $('scrim').classList.remove('on');
@@ -77,6 +77,7 @@ async function libSearch() { const key = $('kE').value.trim(); if (!key) { toast
       LS.set('tri_voice', id); voiceOpts(list); $('vSel').value = id; b.textContent = '已選用'; toast('已選用：' + v.name); }; }
   catch (e) { box.innerHTML = '<div class="note">搜尋失敗：' + esc(e.message) + '</div>'; } }
 $('vFind').onclick = libSearch; $('vQ').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); libSearch(); } };
+$('simp').onchange = () => LS.set('tri_simp', $('simp').checked ? '1' : '0');
 $('bSet').onclick = openSet; $('setOk').onclick = closeSet; $('scrim').onclick = closeSet; $('vLoad').onclick = loadVoices;
 $('vad').oninput = () => { $('vadV').textContent = (+$('vad').value).toFixed(2); };
 document.querySelectorAll('#seg button').forEach(b => b.onclick = () => setTheme(b.dataset.t));
@@ -144,7 +145,7 @@ const STT = (() => { let ws = null, wantOn = false, lastPartialAt = 0, retry = 0
 const TTS = (() => { let ws = null, opening = null, authed = false, ctxN = 0; const handlers = {};
   function open() { if (ws && ws.readyState === 1) return Promise.resolve(ws); if (opening) return opening;
     return opening = (async () => { const voice = LS.get('tri_voice', DEF_VOICE);
-    const q = new URLSearchParams({ model_id: LS.get('tri_tts', 'eleven_flash_v2_5'), output_format: 'pcm_24000', language_code: 'zh', inactivity_timeout: '180' });
+    const q = new URLSearchParams({ model_id: LS.get('tri_tts', 'eleven_multilingual_v2'), output_format: 'pcm_24000', language_code: 'zh', inactivity_timeout: '180' });
     authed = false; try { const r = await fetch(`https://${EL}/v1/single-use-token/tts_websocket`, { method: 'POST', headers: { 'xi-api-key': kE() } }); if (r.ok) { q.set('single_use_token', (await r.json()).token); authed = true; } else Dbg.log('tts', '通行證失敗 ' + r.status + '，改用金鑰', true); } catch (e) { Dbg.log('tts', '通行證連不到：' + e.message, true); }
     Dbg.set('tts', '連線中（聲音 ' + voice + '）');
     const w = new WebSocket(`wss://${EL}/v1/text-to-speech/${encodeURIComponent(voice)}/multi-stream-input?${q}`);
@@ -192,8 +193,10 @@ const SYS = `你是一位一對一的家教老師，正在跟學生「即時語�
 # 黑板
 - 要畫圖時，在講那張圖的話「前面」放 <draw>給畫圖師的說明</draw>。說明要具體、自給自足：畫什麼、哪些函數或數值、標籤、怎麼動。例：<draw>畫 y=x^2 的圖，在 x=1 放一條割線，第二個點從 x=2.5 慢慢靠近 x=1 變成切線，旁邊顯示斜率數值</draw>
 - 一個 <draw> 只講一件事。要在目前的圖上加東西或改，用 <edit>要改什麼</edit>。
-- 圖要一兩秒才出來：放完標籤先講一句鋪陳，再講圖上的東西。
-- 講新概念、有形狀、有變化、有步驟的東西就畫；閒聊、簡單確認不用畫。
+- 圖要一兩秒才出來：放完標籤先講一句鋪陳，再講圖上的東西。黑板上已經有圖、要接著加東西時用 <edit>，不要重畫。
+- 只要是在「教內容」，每一段都要畫：講新概念、定義、公式、有形狀、有變化、有步驟、有因果的東西都畫成會動的圖。只有寒暄、問學生程度、簡單確認時才不畫。
+- 開始教一個主題時，第一段就先畫一張「這個主題長什麼樣子」的圖，讓學生一開口就有畫面。
+- <draw> 盡量放在這一段的最開頭（第一句話之前），圖才能跟話同時出來。
 - 標籤裡的字不會被念出來，也不要在說話裡念出標籤內容。
 
 一律繁體中文、台灣用語。`;
@@ -202,7 +205,9 @@ let turn = null, contN = 0, contT = 0;
 function pushHist(role, text) { const last = hist[hist.length - 1];
   if (last && last.role === role) last.content += (role === 'user' ? '\n' : '') + text; else hist.push({ role, content: text });
   while (hist.length > 40 || (hist.length && hist[0].role !== 'user')) hist.shift(); }
-const speakable = t => t.replace(/[*_#`>|]/g, '').replace(/\$+/g, '').replace(/\\[a-zA-Z]+/g, '');
+const T2S = (() => { const m = new Map(), a = Array.from('@@T2S@@'); for (let i = 0; i + 1 < a.length; i += 2) m.set(a[i], a[i + 1]); return m; })();
+/* 念稿用：去掉符號；預設轉簡體（念稿模型對簡體字的聲調比較準，例如「電」不會念成「點」） */
+const speakable = t => { t = t.replace(/[*_#`>|]/g, '').replace(/\$+/g, '').replace(/\\[a-zA-Z]+/g, ''); return LS.get('tri_simp', '1') === '1' ? Array.from(t, c => T2S.get(c) || c).join('') : t; };
 const meaningful = t => t.replace(/[（(\[][^）)\]]*[）)\]]/g, '').replace(/[\s\p{P}\p{S}]/gu, '').length;
 function isEcho(t) { if (!turn || !turn.spoken) return false; const s = turn.spoken.slice(-120), cs = [...t.replace(/[\s\p{P}]/gu, '')]; if (!cs.length) return true;
   return cs.filter(c => s.includes(c)).length / cs.length >= 0.8 && cs.length <= 16; }
@@ -236,7 +241,7 @@ function startTurn(cont) {
   brain(T).catch(e => { if (T.cut) return; Dbg.set('brain', '失敗：' + (e.message || e), true); addMsg('sys', e.message || '大腦沒有回應'); T.llmDone = true; T.tts.end(); if (!T.saidText) { T.ttsDone = true; } checkTurnEnd(); });
 }
 function say(T, s) { if (!s) return; T.saidText += s; if (!T.el) T.el = addMsg('a', ''); T.el.textContent = T.saidText.trim(); log.scrollTop = 1e9;
-  const sp = speakable(s); T.spoken += sp; T.since += sp.length;
+  const sp = speakable(s); T.spoken += s; T.since += sp.length;   /* spoken 留原字（繁體），給回音判斷比對 */
   /* 斷句送念：第一句要快（第一個逗號或句號就送），之後累積到 40 字以上的句尾才送一次，
      讓念稿拿到整段話、語調連貫（切太碎會一個音一個音、銜接不順）；回合結束再把剩下的送出 */
   const end = /[。！？!?；;\n]/.test(sp), clause = /[，,、：:]/.test(sp);
@@ -269,7 +274,7 @@ async function brain(T) { const k = kC(); Dbg.set('brain', '送出（對話 ' + 
   catch (e) { if (!T.cut) throw e; } finally { clearTimeout(tmo); }
   if (T.cut) return;
   buf += '\n\n'; drain(); feed(T, '', true);
-  Dbg.set('brain', '回答完（' + T.raw.length + ' 字' + (T.tags.length ? '，畫圖 ' + T.tags.length : '') + (T.next ? '，接著講' : '') + '）'); T.llmDone = true; pushHist('assistant', (T.tags.join('') + T.saidText).trim() || '（畫圖）');
+  Dbg.log('brain', '內容：' + T.raw.replace(/\s+/g, ' ').slice(0, 160)); Dbg.set('brain', '回答完（' + T.raw.length + ' 字' + (T.tags.length ? '，畫圖 ' + T.tags.length : '') + (T.next ? '，接著講' : '') + '）'); T.llmDone = true; pushHist('assistant', (T.tags.join('') + T.saidText).trim() || '（畫圖）');
   if (T.spoken.trim()) T.tts.end(); else { T.tts.cancel(); T.ttsDone = true; }
   checkTurnEnd(); }
 function checkTurnEnd() { const T = turn; if (!T || T.over || !T.llmDone || !T.ttsDone || Player.busy()) return;
@@ -328,7 +333,8 @@ const Draw = (() => { let seq = 0, ac = null, cur = null, player = null; const s
     let st = null, broken = false, m = null;
     try {
       if (!base) { m = mount(); st = Kinema.stream(m, { theme: KT(), print: false }); }
-      const text = await haiku([{ role: 'user', content: user }], ch => { if (my !== seq || broken || !st) return; try { st.push(ch); } catch (e) { broken = true; } }, sig);
+      const td = now(); let fch = 0;
+      const text = await haiku([{ role: 'user', content: user }], ch => { if (!fch) { fch = 1; Dbg.log('draw', '開始收到圖（' + ((now() - td) / 1000).toFixed(2) + ' 秒）'); } if (my !== seq || broken || !st) return; try { st.push(ch); } catch (e) { broken = true; } }, sig);
       if (my !== seq) return;
       let spec = parseSpec(text), err = spec ? check(spec) : '不是合法的 JSON 場景';
       if (err) { const t2 = await haiku([{ role: 'user', content: user }, { role: 'assistant', content: text || '（空）' }, { role: 'user', content: '這份場景沒通過引擎檢查：' + err + '\n照訊息修正，只輸出修正後的完整 JSON 物件。' }], null, sig);
@@ -336,7 +342,7 @@ const Draw = (() => { let seq = 0, ac = null, cur = null, player = null; const s
       api.spec = spec;
       if (st && !broken) { try { st.end(); player = st.player; } catch (e) { broken = true; } }
       if (broken || !st) { try { st && st.player && st.player.destroy(); } catch (e) {} if (!m) m = mount(); else { m.innerHTML = ''; } player = Kinema.play(m, JSON.parse(JSON.stringify(spec)), { theme: KT(), print: false }); }
-      busy(false); Dbg.set('draw', '完成：' + (spec.title || '') + (broken ? '（修正後重播）' : ''));
+      busy(false); Dbg.set('draw', '完成：' + (spec.title || '') + '（' + ((now() - td) / 1000).toFixed(1) + ' 秒）' + (broken ? '（修正後重播）' : ''));
     } catch (e) { if (!sig.aborted && my === seq) Dbg.set('draw', '失敗：' + (e.message || e), true); if (sig.aborted || my !== seq) return; console.warn('draw', e); busy(true, e.message || '這張圖沒畫成功'); setTimeout(() => my === seq && busy(false), 3000); try { st && st.player && st.player.destroy(); } catch (x) {} }
   }
   const api = { spec: null, ask, replay() { if (!api.spec || !cur) return; try { player && player.destroy(); } catch (e) {} cur.innerHTML = ''; player = Kinema.play(cur, JSON.parse(JSON.stringify(api.spec)), { theme: KT(), print: false }); },
