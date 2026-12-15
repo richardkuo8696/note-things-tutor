@@ -483,11 +483,11 @@ const Text={hist:[],gen:0,img:null,
   put(t,wait){const b=Text.box();if(!b)return;b.classList.toggle('wait',!!wait);b.textContent=t;b.scrollTop=0;},
   async send(t){t=String(t||'').trim();if(!t)return;const my=++Text.gen;
     if(!ckey()){Text.put('還沒設定 Claude 金鑰，請到設定填好。');return;}
-    const img=Text.img&&Date.now()-Text.img.t<600000?Text.img.data:'';Text.img=null;
+    const img=(Text.img&&Date.now()-Text.img.t<600000?Text.img.data:'')||(()=>{try{return window.__solve&&__solve.imgFor?__solve.imgFor(t):'';}catch(e){return '';}})();Text.img=null;
     const uc=img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:t}]:t;
     const msgs=Text.hist.slice(-12).concat([{role:'user',content:uc}]);Text.put('…',true);document.body.classList.add('agthink');
     const m=MODEL(t,img);let say='';
-    try{for(let r=0;r<4;r++){const j=await api({model:m,max_tokens:900,output_config:{effort:'low'},system:[{type:'text',text:TSYS()+'\n'+ctx(),cache_control:{type:'ephemeral'}}],tools:PHONE?TTOOLS:TTOOLS.filter(t=>t.name!=='assistant'),messages:msgs});
+    try{for(let r=0;r<4;r++){const j=await api({model:m,max_tokens:900,output_config:{effort:'low'},system:[{type:'text',text:TSYS()+'\n'+ctx(),cache_control:{type:'ephemeral'}}],tools:(PHONE?TTOOLS:TTOOLS.filter(t=>t.name!=='assistant')).concat((()=>{try{return window.__solve&&__solve.ttools?__solve.ttools():[];}catch(e){return [];}})()),messages:msgs});
         addUsage(m,j.usage);if(my!==Text.gen)return;
         const tx=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('').trim();if(tx){say+=(say?'\n':'')+tx;Text.put(say);}
         const uses=(j.content||[]).filter(b=>b.type==='tool_use');if(!uses.length||j.stop_reason!=='tool_use')break;
@@ -495,6 +495,7 @@ const Text={hist:[],gen:0,img:null,
         for(const u of uses){let out='ok';const a=u.input||{};
           if(u.name==='show'){try{window.__v15draw&&__v15draw(a.request,a.edit===true);out='ok：動畫正在畫板上出現，文字只講重點。';}catch(e){out='error：'+e.message;}}
           else if(u.name==='assistant'){A.ask(String(a.task||t),{quiet:false}).catch(()=>{});out='ok：助理正在處理，結果會用動畫顯示。用一句話回應就好。';}
+          else if(u.name==='solve_step'&&window.__solve&&__solve.ttool){try{out=await __solve.ttool(u.name,a);}catch(e){out='error：'+e.message;}}
           else out='error：沒有這個工具';
           res.push({type:'tool_result',tool_use_id:u.id,content:out});}
         msgs.push({role:'user',content:res});}
