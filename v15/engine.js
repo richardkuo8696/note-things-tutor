@@ -437,6 +437,9 @@ function drawSys15x(ids){if(SYS&&!ids)return SYS;const K=window.Kinema;let cat='
 - 讓引擎算：碰撞寫 collide、拋體寫 launch、訊號寫 signal，不要自己用 move 假裝。
 - 先選最不容易出錯的呈現方式，依序：(1) 有剛好的專用演員就用它；(2) 通用圖解（process、cycle、timeline、mindmap、cards、table、venn 等，會自己排版）；(3) 文字卡（title＋list／cards／formula／text）。人物、動物、日常情境、對話、感受、抽象概念這類沒有專用演員、得用 line／box 拼湊的東西，一律用 (3) 文字卡：例句、對話直接寫成文字，不要用線拼人或物。自己組合只限簡單幾何（幾個框、圓、箭頭）。
 - 絕對不要用表情符號（emoji），畫面會把它拿掉。
+- 角度（夾角、轉過的角、入射角）一律用 angle 演員（vertex＋from＋to），程式會畫角弧並把 θ 貼在角上；轉動、角速度、圓周運動有 rotation 就用它。不要用箭頭連兩個點假裝角度（那是弦，不是角）。
+- 點的名稱（O、P、A）寫在那個 dot 的 label，不要另外放一段文字自己猜位置。
+- 畫面上的每段文字都要是意思完整的一句，不可只寫半句；要對比就兩邊都寫（例：「直線運動看位移，轉動看角位移」）。
 - 學生要 3D／立體／可以轉的東西時，一定用 space3d。
 - 風格要沉穩：不要用爆開、閃爍這類特效，東西平順地出現、移動、變化就好。
 ${V15.beta?`- 沒有函數圖形就不要放 axes（受力圖、流程圖、示意圖都不用座標軸）。
@@ -530,6 +533,7 @@ function clean(spec){if(!spec||typeof spec!=='object')return spec;if(Array.isArr
   /* 第 4 輪：spotlight 把其他東西壓到 0.22 亮度，學生看不清（Richard：要乾淨、看得清楚）→ 最暗 0.55 */
   if(B2&&Array.isArray(spec.steps))spec.steps.forEach(st=>{if(st&&Array.isArray(st.do))st.do.forEach(a=>{if(a&&typeof a==='object'&&a.spotlight&&a.spotlight!=='off')a.dim=Math.max(+a.dim||0.22,0.55);});});
   try{noEmoji(spec);}catch(e){}
+  if(V15.beta||V15.mob)try{pinLabels(spec);}catch(e){}
   if(B2)try{fixChain(spec);}catch(e){}if(B2)try{nestBoxes(spec);}catch(e){}if(B2)try{sepBoxes(spec);}catch(e){}if(B2)try{routeArrows(spec);}catch(e){}
   /* 第 5 輪（Richard：電路畫在座標軸上，要治本）：根因是模型拿 axes 當「放東西的座標系」。其實沒有 axes 時引擎本來就會把世界座標自動縮放置中；
      axes 只對函數圖形（plot 和黏在曲線上的點、切線、面積…）有意義，其他時候只會畫出刻度和軸線壓到東西。
@@ -570,6 +574,17 @@ function noEmoji(spec){const K=window.Kinema;if(!K||!K.stripEmoji||!Array.isArra
   (spec.steps||[]).forEach(st=>{if(!st||!Array.isArray(st.do))return;st.do=st.do.filter(a=>{if(!a||typeof a!=='object')return true;for(const k in a){const v=a[k];if(typeof v==='string'&&gone.has(ep(v)))return false;if(Array.isArray(v)&&v.some(x=>typeof x==='string'&&gone.has(ep(x)))){a[k]=v.filter(x=>!(typeof x==='string'&&gone.has(ep(x))));if(!a[k].length)return false;}}return true;});});
   try{log('畫圖','拿掉 emoji（'+gone.size+' 個只有 emoji 的演員）');}catch(e){}}
 V15.noEmoji=noEmoji;
+/* 12/15（Richard 截圖：「O」跑到 P 旁邊）：模型用一段短文字自己猜座標去標點，沒黏在點上 → 0 秒自動改成那個點的 label（引擎會貼在點旁、避開線）。
+   附近沒有點的就交給 lint 叫模型改。 */
+function pinLabels(spec){const A=spec.actors;if(!Array.isArray(A))return 0;const ax=A.find(a=>a&&a.type==='axes'),sc=ax&&Array.isArray(ax.x)?Math.max(0.5,(+ax.x[1]-+ax.x[0])/6):1;
+  const P=v=>Array.isArray(v)&&v.length>=2&&isFinite(+v[0])&&isFinite(+v[1])?[+v[0],+v[1]]:null,dots=A.filter(a=>a&&a.type==='dot'&&P(a.at)),gone=new Map();
+  A.forEach(a=>{if(!a||a.type!=='text'||!a.id||typeof a.text!=='string'||!P(a.at))return;const t=a.text.replace(/\$/g,'').trim();if(!t||t.length>3)return;
+    let best=null,bd=1e9;dots.forEach(d=>{if(d.label!=null&&d.label!=='')return;const q=P(d.at),p=P(a.at),dd=Math.hypot(p[0]-q[0],p[1]-q[1]);if(dd<bd){bd=dd;best=d;}});
+    if(best&&bd<=0.8*sc){best.label=a.text;gone.set(a.id,best.id);}});
+  if(!gone.size)return 0;spec.actors=A.filter(a=>!(a&&gone.has(a.id)));
+  (spec.steps||[]).forEach(st=>{if(!st||!Array.isArray(st.do))return;st.do=st.do.filter(a=>{if(!a||typeof a!=='object')return true;for(const k in a){const v=a[k];if(typeof v==='string'&&gone.has(v))return false;if(Array.isArray(v)&&v.some(x=>gone.has(x))){a[k]=v.filter(x=>!gone.has(x));if(!a[k].length)return false;}}return true;});});
+  return gone.size;}
+V15.pinLabels=pinLabels;
 const partial=t=>{try{return autoCam(clean(Kinema.partialJSON(String(t||''))),false);}catch(e){return null;}};
 const fullSpec=t=>{let s=null;try{s=autoCam(clean(Kinema.partialJSON(String(t||''))),true);}catch(e){}return s&&Array.isArray(s.actors)&&s.actors.length&&Array.isArray(s.steps)?s:null;};
 /* 程式檢查（不花 token）：引擎不支援、畫出來一定錯的寫法，不過關就交回去重畫（測試版先開） */
@@ -593,6 +608,8 @@ function lint(spec){if(!(V15.beta||V15.mob)||LSG('v15_lint')==='0')return '';try
     for(let i=0;i<R0.length;i++)for(let j=i+1;j<R0.length;j++){const a=R0[i].r,b=R0[j].r;const ix=Math.min(a[2],b[2])-Math.max(a[0],b[0]),iy=Math.min(a[3],b[3])-Math.max(a[1],b[1]);if(ix<=0||iy<=0)continue;
       const ar=(r)=>(r[2]-r[0])*(r[3]-r[1]),inside=(x,y)=>x[0]>=y[0]&&x[1]>=y[1]&&x[2]<=y[2]&&x[3]<=y[3];if(inside(a,b)||inside(b,a))continue;if(ix*iy>0.05*Math.min(ar(a),ar(b)))E.push('「'+R0[i].a.id+'」和「'+R0[j].a.id+'」兩個框互相壓到：拉開距離');}
     const Y=ax[0]&&Array.isArray(ax[0].y)?ax[0].y.map(Number):null;if(X&&Y)A.forEach(a=>{if(!a||a.type!=='plot'||typeof a.fn!=='string')return;try{const f=Kinema.parseFn(a.fn);const d=Array.isArray(a.domain)?a.domain.map(Number):X;let n=0,ok=0;for(let k=0;k<=40;k++){const x=d[0]+(d[1]-d[0])*k/40,y=f(x);if(!isFinite(y))continue;n++;if(y>=Y[0]&&y<=Y[1])ok++;}if(n>5&&ok<n*0.25)E.push(a.id+'（'+a.fn+'）幾乎整條在 y 範圍 ['+Y+'] 外面，看不到：調整 axes 的 y');}catch(e){}});}
+  {const P=v=>Array.isArray(v)&&v.length>=2&&isFinite(+v[0])&&isFinite(+v[1])?[+v[0],+v[1]]:null,dots=A.filter(a=>a&&a.type==='dot'&&P(a.at));
+    if(dots.length)A.forEach(a=>{if(a&&a.type==='text'&&typeof a.text==='string'&&P(a.at)){const t=a.text.replace(/\$/g,'').trim();if(t&&t.length<=3)E.push('「'+t+'」是點的名稱卻用文字自己放座標，會跟點分開：在那個 dot 上寫 label:"'+t+'"（引擎自動貼在點旁邊），刪掉這段文字');}});}
   if(V15.mob){if(A.length>6)E.push('手機畫面小：演員減到 6 個以內（合併標籤、刪掉裝飾）');A.forEach(a=>{if(a&&(a.type==='text'||a.type==='label')&&typeof a.text==='string'&&a.text.length>18)E.push(a.id+' 的文字太長（'+a.text.length+' 字），手機上會擠到別的東西：縮到 18 字內或拆兩行');});}
   return E.slice(0,5).join('；');}catch(e){return '';}}
 V15.lint=lint;
