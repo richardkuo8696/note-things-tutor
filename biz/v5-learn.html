@@ -29,7 +29,7 @@ function NW(u,p){u=String(u);if(u.indexOf('nt:voice')===0){var q=u.indexOf('?');
   var ws=p?new W(u,p):new W(u),sd=ws.send;ws.send=function(d){if(typeof d==='string'&&d.indexOf('"setup"')>=0)d=mp(d,V.map);return sd.call(ws,d);};return ws;}
   return p?new W(u,p):new W(u);}
 NW.prototype=W.prototype;['CONNECTING','OPEN','CLOSING','CLOSED'].forEach(function(k){NW[k]=W[k];});window.WebSocket=NW;
-})();</script><style id="ntHide">label[for="bridge"],#bridge,#bridge+small,#nqRuler,#nqProt,#v5Gear,button[aria-label="計算機"],.ib[aria-label="計算機"],button[aria-label="直尺"],button[aria-label="量角器"]{display:none!important}</style><script>window.__ntApk=1;try{if(parent!==window&&parent.__v5Bridge)window.NativeMode=parent.__v5Bridge(window);}catch(e){}</script>
+})();</script><style id="ntHide">label[for="bridge"],#bridge,#bridge+small,#nqRuler,#nqProt,#v5Gear,button[aria-label="計算機"],.ib[aria-label="計算機"],button[aria-label="直尺"],button[aria-label="量角器"],#nqMoreM [data-l="計算機"],#nqMoreM [data-l="直尺"],#nqMoreM [data-l="量角器"],#nqMoreM [data-l="__ruler"]{display:none!important}</style><script>window.__ntApk=1;try{if(parent!==window&&parent.__v5Bridge)window.NativeMode=parent.__v5Bridge(window);}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#000000">
@@ -445,8 +445,10 @@ const boot=()=>{panel();bar();};if(document.readyState==='loading')document.addE
   function fresh() { return { unit: PT_NTD, cap: CAP0, used: 0, voice: 0, draw: 0, usd: 0, first: 0, last: 0, liveMs: 0, warned: 0, full: 0, log: [] }; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
   const left = () => Math.max(0, S.cap - S.used);
-  const frac = () => Math.min(1, S.used / S.cap);
-  const isFull = () => S.used >= S.cap;
+  const frac = () => UNL ? 0 : Math.min(1, S.used / S.cap);
+  /* 12/15 12:45 他：「先把目前的用量都設到無上限」→ 預設不擋、不警告，只記錄用量；localStorage nt_quota_cap=on 才恢復額度 */
+  const UNL = (() => { try { return localStorage.getItem('nt_quota_cap') !== 'on'; } catch (e) { return true; } })();
+  const isFull = () => !UNL && S.used >= S.cap;
 
   function charge(kind, usd, detail) {
     if (!(usd > 0)) return;
@@ -613,7 +615,7 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
     const f = smooth(), pct = Math.round(f * 100);
     /* 12/15 他：圓圈在平板上看起來像「載入中」（用量 0 時只有一圈淡灰＋一個點）。
        中間寫百分比；12/15 10:11 他又說「不要剩下多少，而是以使用多少」→ 圓圈與數字都顯示已用 */
-    btn.innerHTML = ring(f, 30, 2.5) + '<b class="ntq-n">' + pct + '</b>';
+    btn.innerHTML = ring(f, 30, 2.5) + '<b class="ntq-n">' + (UNL ? (S.used < 10 ? S.used.toFixed(1) : Math.round(S.used)) : pct) + '</b>';
     btn.className = 'ntq-root' + (f >= 0.9 ? ' red' : '');
     btn.setAttribute('aria-label', 'AI 已用 ' + pct + '%，點一下看詳細');
     const lp = document.getElementById('ntqPct'); if (lp) lp.textContent = pct + '%';
@@ -628,7 +630,7 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
   }
   function warn() {
     const f = frac(), lv = f >= 1 ? 3 : f >= 0.9 ? 2 : f >= 0.75 ? 1 : 0;
-    if (lv <= (S.warned || 0)) return;
+    if (UNL || lv <= (S.warned || 0)) return;
     S.warned = lv; save();
     if (lv === 3) return;   // 用完另外跳「用量已滿」
     if (lv === 1) toast('AI 用量剩 25%，約可再上 ' + fmtMin(estMin() * 60000) + '。');
@@ -661,7 +663,7 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
       <div><small>${S.full ? '用完的時間' : '最近一次使用'}</small><b>${fmtT(S.full || S.last)}</b></div>
     </div>
     <details class="ntq-more"><summary>詳細</summary>
-      <p class="ntq-note">額度 ${S.cap} 點（1 點＝NT$${PT_NTD}），已用 ${S.used.toFixed(2)} 點，剩 ${left().toFixed(2)} 點。語音 ${S.voice.toFixed(2)} 點、畫圖整理 ${S.draw.toFixed(2)} 點。按實際 AI 用量扣：每段老師講話約 0.2～0.5 點，一般動畫不到 0.01 點，精細版動畫約 0.5～0.9 點。</p>
+      <p class="ntq-note">${UNL ? '目前無上限，只記錄用量（圓圈中間是已用點數）。' : ''}額度 ${UNL ? '無上限' : S.cap + ' 點'}（1 點＝NT$${PT_NTD}），已用 ${S.used.toFixed(2)} 點，剩 ${left().toFixed(2)} 點。語音 ${S.voice.toFixed(2)} 點、畫圖整理 ${S.draw.toFixed(2)} 點。按實際 AI 用量扣：每段老師講話約 0.2～0.5 點，一般動畫不到 0.01 點，精細版動畫約 0.5～0.9 點。</p>
     </details>`;
   }
   function showPanel() {
@@ -2268,7 +2270,7 @@ body.nt-split #inkBar{right:30px}body.nt-split #cvBar{right:30px!important}
 <div id="clov" class="pop" role="dialog" aria-label="AI 整理"><header><b id="clovT"></b><small id="clovS"></small><button class="x" id="clovX" aria-label="關閉">×</button></header><div class="bd" id="clovB"></div><div class="ft" id="clovF"></div></div>
 <div id="themes" class="pop" role="menu" aria-label="主題"></div>
 <div id="settings" class="pop" role="dialog" aria-label="設定">
-  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">Note Things 1.5・版本 12/15 19:03</small></h2>
+  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">Note Things 1.5・版本 12/15 20:46</small></h2>
   <label for="key">語音 AI 金鑰</label><input id="key" type="password" autocomplete="off" placeholder="貼上金鑰">
   <small>只存在這台電腦的瀏覽器，直接連到 AI 服務。</small>
   <label for="voice">老師的聲音</label><div style="display:flex;gap:8px"><select id="voice" style="flex:1"><option value="">預設</option><option value="Kore">Kore（女，沉穩）</option><option value="Aoede">Aoede（女，輕快）</option><option value="Leda">Leda（女，年輕）</option><option value="Zephyr">Zephyr（女，明亮）</option><option value="Puck">Puck（男，活潑）</option><option value="Charon">Charon（男，低沉）</option><option value="Fenrir">Fenrir（男，有精神）</option><option value="Orus">Orus（男，穩重）</option></select><button id="vtry" type="button" style="min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC',sans-serif;cursor:pointer;white-space:nowrap">試聽</button></div><small id="vmsg">選一個聲音按「試聽」，老師會用那個聲音說一句話（需要先填金鑰）。</small>
