@@ -71,6 +71,12 @@ body.on #mic{background:var(--bad);color:#fff}
 .vr{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}
 .vr>div{flex:1}.vr b{display:block;font-size:14px;font-weight:600}.vr small{color:var(--ink3);font-size:12px}.vr .btn{height:34px;padding:0 12px;font-size:13px}
 input[type=range]{width:100%;accent-color:var(--acc)}
+#dbg{position:fixed;right:10px;top:56px;width:min(440px,calc(100vw - 20px));max-height:calc(100dvh - 140px);display:none;flex-direction:column;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh);padding:12px;z-index:8}
+#dbg.on{display:flex}
+#dbg .dh{display:flex;align-items:center;gap:8px}#dbg .dh b{flex:1}#dbg .btn{height:34px;font-size:13px}
+#dbgG{display:grid;grid-template-columns:1fr;gap:4px;font-size:13px}#dbgG div{display:flex;gap:8px}#dbgG b{flex:none;width:52px;color:var(--ink2);font-weight:600}#dbgG span{flex:1;word-break:break-all}#dbgG .bad span{color:var(--bad)}
+#dbgL{flex:1;min-height:120px;overflow:auto;margin:0;background:var(--bg2);border-radius:10px;padding:8px;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all}
+#dbg .note{font-size:12px;color:var(--ink3)}
 #toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-80px);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:14px;transition:transform .3s var(--ez);z-index:9;max-width:90vw}
 #toast.on{transform:translate(-50%,0)}
 .katex{font-size:1.05em}
@@ -78,7 +84,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 </head>
 <body>
 <div id="app">
-  <div class="top"><div class="t">即時語音家教<small>三段式測試</small></div><button class="ib" id="bClr" aria-label="清空對話"></button><button class="ib" id="bSet" aria-label="設定"></button></div>
+  <div class="top"><div class="t">即時語音家教<small>三段式測試</small></div><button class="ib" id="bDbg" aria-label="檢查"></button><button class="ib" id="bClr" aria-label="清空對話"></button><button class="ib" id="bSet" aria-label="設定"></button></div>
   <div id="main">
     <div id="stage"><div class="empty" id="empty">按下麥克風直接說話，例如「教我什麼是導數」。<br>老師講到哪，這裡就畫到哪。說話時可以隨時插話。</div></div>
     <div id="side"><div id="log"></div><div id="lat"></div></div>
@@ -100,11 +106,12 @@ input[type=range]{width:100%;accent-color:var(--acc)}
   <label>中文聲音庫（公開聲音，只列會中文的）</label><div class="row"><input type="text" id="vQ" placeholder="名字，例如 Hank"><button class="btn g" id="vFind">搜尋</button></div>
   <label style="display:flex;align-items:center;gap:6px;margin-top:6px"><input type="checkbox" id="vTW" checked style="width:auto;height:auto">只看台灣口音</label>
   <div id="vLib"></div>
-  <div class="note">念稿一律用多語模型，中文聲音都能念。按「使用」會把聲音加到你的 ElevenLabs 帳號；若金鑰沒有新增聲音的權限，就到 ElevenLabs 網站 Voice Library 按 Add to my voices，再按上面的「載入聲音」。</div>
+  <div class="note">注意：ElevenLabs 免費方案不能用聲音庫的聲音（例如 Hank）念稿，要付費方案；免費方案請用「載入聲音」裡標「會中文」的內建聲音。念稿一律用多語模型。按「使用」會把聲音加到你的 ElevenLabs 帳號；若金鑰沒有新增聲音的權限，就到 ElevenLabs 網站 Voice Library 按 Add to my voices，再按上面的「載入聲音」。</div>
   <label>講完多久算說完：<span id="vadV"></span> 秒（越短越靈敏，太短會把一句話切成兩段）</label><input type="range" id="vad" min="0.3" max="1.5" step="0.05">
   <label>外觀</label><div class="seg" id="seg"><button data-t="light">淺色</button><button data-t="dark">深色</button></div>
   <div class="row" style="margin-top:16px"><span></span><button class="btn" id="setOk">完成</button></div>
 </div>
+<div id="dbg"><div class="dh"><b>檢查</b><button class="btn" id="dbgC">複製紀錄</button><button class="ib" id="dbgX" aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div id="dbgG"></div><pre id="dbgL"></pre><div class="note">紀錄不含金鑰。有問題就按「複製紀錄」貼給 Claude。</div></div>
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" defer></script>
 <script src="../m/s2t.js"></script>
