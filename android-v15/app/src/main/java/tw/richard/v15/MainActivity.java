@@ -20,6 +20,7 @@ import android.view.RoundedCorner;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.WindowInsets;
+import android.view.WindowInsetsAnimation;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -47,6 +48,14 @@ public class MainActivity extends Activity {
     FrameLayout root;
     PermissionRequest waiting;
     String insetJs = "";
+    boolean imeAnim = false;
+    int navB = 0, lastIme = -1;
+    void sendIme(int px) {
+        if (px == lastIme || web == null) return;
+        lastIme = px;
+        float d = getResources().getDisplayMetrics().density;
+        web.evaluateJavascript("window.__pkIme&&window.__pkIme(" + (px / d) + ")", null);
+    }
 
     @Override
     protected void onCreate(Bundle b) {
@@ -63,7 +72,9 @@ public class MainActivity extends Activity {
         root.setOnApplyWindowInsetsListener((v, i) -> {
             Insets a = i.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
             Insets k = i.getInsets(WindowInsets.Type.ime());
-            v.setPadding(0, 0, 0, k.bottom);
+            /* 12/15：鍵盤出現時不再把整個網頁縮短（打字列會一下跳上去、畫板重排），改成把鍵盤高度交給網頁，網頁用 translate 跟著滑 */
+            if (!imeAnim) sendIme(Math.max(0, k.bottom - a.bottom));
+            navB = a.bottom;
             float d = getResources().getDisplayMetrics().density;
             int rad = 0;
             if (Build.VERSION.SDK_INT >= 31) {
@@ -72,9 +83,24 @@ public class MainActivity extends Activity {
                     if (c != null) rad = Math.max(rad, c.getRadius());
                 }
             }
-            insetJs = "window.__pkInsets&&window.__pkInsets(" + (a.top / d) + "," + (a.right / d) + "," + ((k.bottom > 0 ? 0 : a.bottom) / d) + "," + (a.left / d) + "," + (k.bottom > 0 ? 0 : rad / d) + "," + (Build.VERSION.SDK_INT >= 31 ? 1 : 0) + ")";
+            insetJs = "window.__pkInsets&&window.__pkInsets(" + (a.top / d) + "," + (a.right / d) + "," + (a.bottom / d) + "," + (a.left / d) + "," + (rad / d) + "," + (Build.VERSION.SDK_INT >= 31 ? 1 : 0) + ")";
             web.evaluateJavascript(insetJs, null);
             return WindowInsets.CONSUMED;
+        });
+        /* 鍵盤滑出／收起的每一格都回報高度，網頁的打字列和鍵盤同步移動 */
+        root.setWindowInsetsAnimationCallback(new WindowInsetsAnimation.Callback(WindowInsetsAnimation.Callback.DISPATCH_MODE_STOP) {
+            @Override public void onPrepare(WindowInsetsAnimation an) { if ((an.getTypeMask() & WindowInsets.Type.ime()) != 0) imeAnim = true; }
+            @Override public WindowInsets onProgress(WindowInsets ins, java.util.List<WindowInsetsAnimation> list) {
+                if (imeAnim) sendIme(Math.max(0, ins.getInsets(WindowInsets.Type.ime()).bottom - navB));
+                return ins;
+            }
+            @Override public void onEnd(WindowInsetsAnimation an) {
+                if ((an.getTypeMask() & WindowInsets.Type.ime()) != 0) {
+                    imeAnim = false;
+                    WindowInsets ri = root.getRootWindowInsets();
+                    if (ri != null) sendIme(Math.max(0, ri.getInsets(WindowInsets.Type.ime()).bottom - navB));
+                }
+            }
         });
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this)).build();
