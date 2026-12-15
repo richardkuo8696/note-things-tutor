@@ -120,7 +120,9 @@ const ST={};I.forEach(r=>ST[r[0]]=r[2]);
 let LAB_GUARD=null;const LAB=window.LAB={I,enabled:LG('lab_all')!=='0'};
 /* 實測後預設關掉的（有害）：83 定義小字害右側爆版、39 字最小 13 讓側欄超出、2 邊講邊預畫上課 7 分鐘白畫 40 張、一張都沒用上；在「100 個點子」分頁可再打開 */
 const DEF_OFF=[83,39,2];LAB.defOff=DEF_OFF;
-LAB.on=n=>LAB.enabled&&ST[n]==='on'&&LG('lab_off_'+n)!=='1'&&!(DEF_OFF.includes(n)&&LG('lab_off_'+n)!=='0')&&!(LG('lab_save')==='1'&&[2,15,17,18,30].includes(n))&&!(n===64);
+/* 正式版／商業版只開挑過的幾項：window.__labOnly=[…]（這時不顯示實驗室面板） */
+const ONLY=Array.isArray(window.__labOnly)?window.__labOnly:null;LAB.only=ONLY;
+LAB.on=n=>ONLY?(LAB.enabled&&ONLY.includes(n)):LAB.enabled&&ST[n]==='on'&&LG('lab_off_'+n)!=='1'&&!(DEF_OFF.includes(n)&&LG('lab_off_'+n)!=='0')&&!(LG('lab_save')==='1'&&[2,15,17,18,30].includes(n))&&!(n===64);
 LAB.save=()=>LAB.enabled&&LG('lab_save')==='1';
 const M=window.__labM={draws:[],claude:[],gem:{inText:0,inAudio:0,inImg:0,outText:0,outAudio:0,turns:0},events:[],t0:Date.now(),ctx:0};
 const ev=(k,x)=>{M.events.push({t:+((Date.now()-M.t0)/1000).toFixed(1),k,x:String(x==null?'':x).slice(0,200)});if(M.events.length>800)M.events.shift();try{LAB.render&&LAB.render();}catch(e){}};LAB.ev=ev;
@@ -150,11 +152,11 @@ LAB.usage=u=>{try{const g=M.gem;g.turns++;(u.promptTokensDetails||[]).forEach(d=
   if(!(u.promptTokensDetails||[]).length)g.inText+=u.promptTokenCount||0;(u.responseTokensDetails||[]).forEach(d=>{const n=d.tokenCount||0;if(d.modality==='AUDIO')g.outAudio+=n;else g.outText+=n;});g.outText+=u.thoughtsTokenCount||0;M.ctx=u.promptTokenCount||M.ctx;}catch(e){}};
 /* ---------- 圖庫（4、17、18、94）＋預畫（2） ---------- */
 const CK='lab_cache';let CACHE=[];try{CACHE=JSON.parse(LG(CK)||'[]');}catch(e){CACHE=[];}
-const cacheSave=()=>{try{LS(CK,JSON.stringify(CACHE.slice(-150)));}catch(e){CACHE=CACHE.slice(-60);try{LS(CK,JSON.stringify(CACHE));}catch(x){}}};
+const cacheSave=()=>{try{LS(CK,JSON.stringify(CACHE.slice(-(ONLY?60:150))));}catch(e){CACHE=CACHE.slice(-60);try{LS(CK,JSON.stringify(CACHE));}catch(x){}}};
 LAB.cacheFind=(req,th,vec)=>{let best=null,bs=0;CACHE.forEach(c=>{if(!guard(req,c.req))return;const s=vec&&c.v?cos(vec,c.v):sim(req,c.req);if(s>bs){bs=s;best=c;}});return bs>=(vec?0.9:th)?{c:best,s:bs}:null;};
 const cos=(a,b)=>{let s=0,na=0,nb=0;for(let i=0;i<a.length&&i<b.length;i++){s+=a[i]*b[i];na+=a[i]*a[i];nb+=b[i]*b[i];}return na&&nb?s/Math.sqrt(na*nb):0;};
 /* 向量：Gemini embedding（256 維，約 0.35 秒）。拿不到就退回兩字詞 */
-const EMB={};LAB.embed=async t=>{t=String(t).slice(0,300);if(EMB[t])return EMB[t];const k=LG('ntut_key');if(!k||k.length<10)return null;try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-2:embedContent',{method:'POST',headers:{'x-goog-api-key':k,'content-type':'application/json'},body:JSON.stringify({content:{parts:[{text:t}]},outputDimensionality:256})});const j=await r.json();const v=j&&j.embedding&&j.embedding.values;if(v){EMB[t]=v.map(x=>+x.toFixed(4));M.emb=(M.emb||0)+1;}return EMB[t]||null;}catch(e){return null;}};
+const EMB={};LAB.embed=async t=>{t=String(t).slice(0,300);if(EMB[t])return EMB[t];const k=LG(window.__labGKey||'ntut_key');if(!k||k.length<10)return null;try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-2:embedContent',{method:'POST',headers:{'x-goog-api-key':k,'content-type':'application/json'},body:JSON.stringify({content:{parts:[{text:t}]},outputDimensionality:256})});const j=await r.json();const v=j&&j.embedding&&j.embedding.values;if(v){EMB[t]=v.map(x=>+x.toFixed(4));M.emb=(M.emb||0)+1;}return EMB[t]||null;}catch(e){return null;}};
 LAB.cachePut=(req,spec,src)=>{if(!spec||!req)return;req=String(req).slice(0,300);CACHE=CACHE.filter(c=>!(guard(c.req,req)&&sim(c.req,req)>=0.95));const e={req,spec,src:src||'ai',t:Date.now()};CACHE.push(e);cacheSave();LAB.embed(req).then(v=>{if(v){e.v=v;cacheSave();}});};
 LAB.cacheClear=()=>{CACHE=[];cacheSave();};
 const PRE=[];/* {key,spec,t,why,p} */
@@ -359,7 +361,7 @@ LAB.render=()=>{const P=document.getElementById('labP');if(!P||!P.classList.cont
     '<div>畫面第一次有東西：平均 '+(avg(fv)/1000).toFixed(2)+' 秒；圖完成：平均 '+(avg(ai.map(d=>d.done||0))/1000).toFixed(2)+' 秒；引擎警告平均 '+avg(w.map(d=>d.warn)).toFixed(2)+'</div>'+
     '<table><tr><th>#</th><th>要求</th><th>來源</th><th>第一個畫面</th><th>完成</th><th>警告</th><th>截圖分</th></tr>'+D.slice(-25).reverse().map(d=>{const f=d.ph!=null&&typeof d.ph==='number'?d.ph:d.first;return '<tr><td>'+d.id+'</td><td>'+d.req.replace(/</g,'&lt;').slice(0,34)+'</td><td>'+d.src+(d.ph&&typeof d.ph==='string'?'＋AI':'')+(d.err?' <span class=red>'+d.err+'</span>':'')+'</td><td class="'+(LAB.on(99)&&f>1500?'red':'')+'">'+(f==null?'…':(f/1000).toFixed(2))+'</td><td>'+(d.done==null?'…':(d.done/1000).toFixed(1))+'</td><td>'+(d.warn==null?'':d.warn)+'</td><td>'+(d.vis||'')+'</td></tr>';}).join('')+'</table>'+
     '<p style="color:#666">事件</p><div style="font-family:ui-monospace,monospace;font-size:11px">'+M.events.slice(-30).reverse().map(e=>e.t+'s ['+e.k+'] '+e.x.replace(/</g,'&lt;')).join('<br>')+'</div>';};
-function panel(){if(document.getElementById('labBtn'))return;const b=document.createElement('button');b.id='labBtn';b.type='button';b.innerHTML='實驗室<span id=labDot></span>';document.body.appendChild(b);
+function panel(){if(ONLY||document.getElementById('labBtn'))return;const b=document.createElement('button');b.id='labBtn';b.type='button';b.innerHTML='實驗室<span id=labDot></span>';document.body.appendChild(b);
   const P=document.createElement('div');P.id='labP';P.innerHTML='<div class=tb><button data-t=dash class=on>儀表</button><button data-t=ideas>100 個點子</button><button data-t=hist>歷史</button><button data-t=mem>記憶</button></div><div class=bd></div>';document.body.appendChild(P);
   P.querySelectorAll('.tb button').forEach(x=>x.onclick=()=>{tab=x.dataset.t;P.querySelectorAll('.tb button').forEach(y=>y.classList.toggle('on',y===x));LAB.render();});
   b.onclick=()=>{P.classList.toggle('on');LAB.render();};
