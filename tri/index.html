@@ -39,6 +39,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .m.a{align-self:flex-start;background:var(--bg2);border-bottom-left-radius:4px}
 .m.cut::after{content:"（被打斷）";color:var(--ink3);font-size:12px;margin-left:4px}
 .m.p{opacity:.55}
+.m .nh{opacity:.38;text-decoration:line-through;text-decoration-thickness:1px}
 .m.sys{align-self:center;background:none;color:var(--ink3);font-size:12px;padding:0}
 #lat{font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums;min-height:18px}
 .bot{display:flex;align-items:center;gap:10px;padding:10px 12px}
@@ -121,7 +122,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 <script src="../engine/dist/kinema.js"></script>
 <script>
 /* 三段式即時語音家教（測試）：ElevenLabs 即時辨識 → Claude 大腦（串流）→ ElevenLabs 串流念稿，同時 Kinema 畫動畫。
-   插話規則：辨識出「真的有字」才算插話，雜音、回音不算。 build 1215.1343 */
+   插話規則：辨識出「真的有字」才算插話，雜音、回音不算。 build 1215.1346 */
 'use strict';
 const $ = id => document.getElementById(id);
 const LS = { get(k, d = '') { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -150,7 +151,7 @@ const Dbg = (() => { const L = [], ST = {}, t0 = Date.now(); const NAMES = { stt
   function draw() { const g = $('dbgG'), l = $('dbgL'); if (!g) return;
     g.innerHTML = Object.keys(NAMES).map(k => `<div class="${ST[k] && ST[k].bad ? 'bad' : ''}"><b>${NAMES[k]}</b><span>${esc(ST[k] ? ST[k].msg : '—')}</span></div>`).join('');
     l.textContent = L.slice(-200).join('\n'); l.scrollTop = 1e9; }
-  function text() { const env = ['頁面 build 1215.1343', '瀏覽器 ' + navigator.userAgent, '聲音 ' + LS.get('tri_voice', DEF_VOICE), '停頓 ' + VAD() + ' 秒', 'ElevenLabs 金鑰 ' + (kE() ? '有' : '沒有'), 'Anthropic 金鑰 ' + (kC() ? '有' : '沒有'), '轉簡體念 ' + LS.get('tri_simp', '1'), '念稿 ' + LS.get('tri_tts', 'eleven_multilingual_v2'), '音訊 ' + (actx ? actx.state + ' ' + actx.sampleRate + 'Hz' : '未開'), '回音迴路 ' + (outNode ? '開' : '關')];
+  function text() { const env = ['頁面 build 1215.1346', '瀏覽器 ' + navigator.userAgent, '聲音 ' + LS.get('tri_voice', DEF_VOICE), '停頓 ' + VAD() + ' 秒', 'ElevenLabs 金鑰 ' + (kE() ? '有' : '沒有'), 'Anthropic 金鑰 ' + (kC() ? '有' : '沒有'), '轉簡體念 ' + LS.get('tri_simp', '1'), '念稿 ' + LS.get('tri_tts', 'eleven_multilingual_v2'), '音訊 ' + (actx ? actx.state + ' ' + actx.sampleRate + 'Hz' : '未開'), '回音迴路 ' + (outNode ? '開' : '關')];
     return ['== 狀態 ==', ...env, ...Object.keys(NAMES).map(k => NAMES[k] + '：' + (ST[k] ? (ST[k].bad ? '[錯] ' : '') + ST[k].msg : '—')), '== 紀錄 ==', ...L].join('\n'); }
   return { log, set, show(on) { open = on; $('dbg').classList.toggle('on', on); if (on) draw(); }, get open() { return open; }, text }; })();
 $('bDbg').innerHTML = ic('pulse'); $('bDbg').onclick = () => Dbg.show(!Dbg.open); $('dbgX').onclick = () => Dbg.show(false);
@@ -215,13 +216,13 @@ function refreshStatus() { if (!STT.on) { status('未連線', '點麥克風開�
 
 /* ---------- 音訊：播放、回音消除、收音 ---------- */
 let actx = null, outNode = null, micStream = null, micNode = null;
-const Player = (() => { let node = null, on = false;
+const Player = (() => { let node = null, on = false, gain = null;
   async function init(c) { node = null; on = false; try { let u = 'worklet.js'; try { const r = await fetch('worklet.js', { cache: 'no-cache' }); if (r.ok) u = URL.createObjectURL(new Blob([await r.text()], { type: 'text/javascript' })); } catch (e) {}
       await c.audioWorklet.addModule(u); node = new AudioWorkletNode(c, 'tutor-play', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1] });
-      node.port.onmessage = e => { if (e.data.t === 'on') { on = e.data.on; Dbg.set('play', on ? '開始播放' : '播完／停止（斷音 ' + (e.data.under || 0) + ' 次）'); if (on && turn && !turn.heard) { turn.heard = true; markLat('voice'); refreshStatus(); } if (!on) checkTurnEnd(); } };
-      node.connect(outNode || c.destination); Dbg.set('play', '播放器就緒（' + (outNode ? '經回音迴路' : '直接輸出') + '，' + c.state + '）'); return true; } catch (e) { Dbg.set('play', '播放器載入失敗：' + e.message, true); node = null; return false; } }
+      node.port.onmessage = e => { if (e.data.t === 'on') { on = e.data.on; Dbg.set('play', on ? '開始播放' : '播完／停止（斷音 ' + (e.data.under || 0) + ' 次）'); if (on && turn && !turn.heard) { turn.heard = true; turn.playT0 = now(); markLat('voice'); refreshStatus(); } if (!on) checkTurnEnd(); } };
+      gain = c.createGain(); node.connect(gain); gain.connect(outNode || c.destination); Dbg.set('play', '播放器就緒（' + (outNode ? '經回音迴路' : '直接輸出') + '，' + c.state + '）'); return true; } catch (e) { Dbg.set('play', '播放器載入失敗：' + e.message, true); node = null; return false; } }
   function push(b, rate) { if (!node) return; const bin = atob(b), n = bin.length >> 1, f = new Float32Array(n); for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; f[i] = v / 32768; } node.port.postMessage({ t: 'push', d: f, r: rate, pr: 1 }, [f.buffer]); on = true; }
-  return { init, push, busy: () => on, end() { node && node.port.postMessage({ t: 'end' }); }, flush() { node && node.port.postMessage({ t: 'flush' }); on = false; }, reset() { try { node && node.disconnect(); } catch (e) {} node = null; on = false; } }; })();
+  return { init, push, busy: () => on, duck(v) { try { gain && gain.gain.setTargetAtTime(v, gain.context.currentTime, 0.03); } catch (e) {} }, end() { node && node.port.postMessage({ t: 'end' }); }, flush() { node && node.port.postMessage({ t: 'flush' }); on = false; }, reset() { try { node && node.disconnect(); gain && gain.disconnect(); } catch (e) {} node = null; gain = null; on = false; } }; })();
 /* 讓瀏覽器的回音消除「聽得到」老師的聲音：播放經 WebRTC 迴路接到 <audio>（取自 lite） */
 const AEC = (() => { let el = null, pcs = [];
   async function setup() { try { teardown(); const dst = actx.createMediaStreamDestination(); const a = new RTCPeerConnection(), b = new RTCPeerConnection(); pcs = [a, b];
@@ -239,8 +240,16 @@ async function openMic() { Dbg.set('mic', '要求麥克風');
   micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
   if (await AEC.setup()) { Player.reset(); await Player.init(actx); }
   const src = actx.createMediaStreamSource(micStream); micNode = new AudioWorkletNode(actx, 'tutor-mic', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit' });
-  const mb = $('mic'); micNode.port.onmessage = e => { mb.style.setProperty('--lv', Math.min(1, e.data.peak * 3).toFixed(2)); STT.send(e.data.pcm); };
+  const mb = $('mic'); micNode.port.onmessage = e => { const pk = e.data.peak; mb.style.setProperty('--lv', Math.min(1, pk * 3).toFixed(2)); STT.send(e.data.pcm); Duck.feed(pk); };
   src.connect(micNode); Dbg.set('mic', '麥克風開啟（' + (micStream.getAudioTracks()[0] || {}).label + '）'); }
+/* 老師說話時你一出聲（音量明顯高於回音）就先把老師音量壓低；辨識出字才真的停（見 onPartial），沒字 1.2 秒後恢復 */
+const Duck = (() => { let hot = 0, ema = 0.01, on = false, t = 0;
+  function off() { if (on) { on = false; Player.duck(1); Dbg.log('play', '沒有辨識出字，恢復音量'); } }
+  return { feed(pk) { if (!Player.busy() || !turn || turn.over) { hot = 0; if (on) off(); return; }
+      const thr = Math.max(0.06, ema * 3);
+      if (pk > thr) { if (++hot >= 2 && !on) { on = true; Player.duck(0.15); Dbg.log('play', '聽到你出聲，先降低老師音量'); } if (on) { clearTimeout(t); t = setTimeout(off, 1200); } }
+      else { hot = 0; ema = ema * 0.95 + pk * 0.05; } },
+    reset() { clearTimeout(t); hot = 0; if (on) { on = false; } Player.duck(1); } }; })();
 function closeMic() { try { micNode && micNode.disconnect(); } catch (e) {} micNode = null; if (micStream) micStream.getTracks().forEach(t => t.stop()); micStream = null; AEC.teardown(); $('mic').style.setProperty('--lv', 0); }
 
 /* ---------- 第一段：即時辨識（Scribe realtime，VAD 自動斷句） ---------- */
@@ -275,7 +284,7 @@ const TTS = (() => { let ws = null, opening = null, authed = false, ctxN = 0; co
     w.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } const h = handlers[m.contextId || m.context_id];
       if (!m.audio) Dbg.log('tts', JSON.stringify(m).slice(0, 220), !!(m.error || m.message)); if (h && m.audio) h.n = (h.n || 0) + 1;
       if (m.error || m.message) { if (!h) addMsg('sys', m.error === 'voice_id_does_not_exist' ? '選的聲音還沒加到你的 ElevenLabs 帳號：到設定的「中文聲音庫」按使用，或到 ElevenLabs 網站 Voice Library 按 Add to my voices' : '念稿：' + (m.error || m.message)); }
-      if (!h) return; if (m.audio) h.audio(m.audio); if (m.isFinal || m.is_final) h.final(); };
+      if (!h) return; if (m.audio) h.audio(m.audio, m.alignment || m.normalizedAlignment); if (m.isFinal || m.is_final) h.final(); };
     w.onclose = ev => { Dbg.set('tts', '連線關閉 ' + ev.code + ' ' + (ev.reason || ''), ev.code !== 1000 && ev.code !== 1005); if (ws === w) ws = null; Object.values(handlers).forEach(h => h.final()); if (ev.code !== 1000 && ev.reason) addMsg('sys', /voice_id .* does not exist/.test(ev.reason) ? '選的聲音還沒加到你的 ElevenLabs 帳號：到設定的「中文聲音庫」按使用，或到 ElevenLabs 網站 Voice Library 按 Add to my voices' : '念稿連線關閉：' + ev.reason); };
     return p; })(); }
   /* 有送字卻沒有聲音：用一般 API 念一個字，拿到真正的錯誤原因 */
@@ -290,7 +299,7 @@ const TTS = (() => { let ws = null, opening = null, authed = false, ctxN = 0; co
   /* 開一段：回傳 { text(t, flush), end(), cancel() } */
   function begin(onAudio, onFinal) { const id = 'c' + (++ctxN) + '_' + Date.now().toString(36); let q = [], ready = false, dead = false;
     let got = 0, sent = '';
-    handlers[id] = { audio: a => { if (!dead) { if (!got) Dbg.set('tts', '收到第一段聲音'); got++; onAudio(a); } }, final: () => { if (dead) return; dead = true; delete handlers[id]; Dbg.set('tts', '這段念完（' + got + ' 包聲音）', !got && sent.trim()); if (!got && sent.trim()) probe(); onFinal(); } };
+    handlers[id] = { audio: (a, al) => { if (!dead) { if (!got) Dbg.set('tts', '收到第一段聲音'); got++; onAudio(a, al); } }, final: () => { if (dead) return; dead = true; delete handlers[id]; Dbg.set('tts', '這段念完（' + got + ' 包聲音）', !got && sent.trim()); if (!got && sent.trim()) probe(); onFinal(); } };
     open().then(() => { if (dead) return; const init = { text: ' ', context_id: id, voice_settings: { stability: 0.5, similarity_boost: 0.8, speed: 1.0 } }; if (!authed) { init.xi_api_key = kE(); authed = true; }
       snd(init); ready = true; q.forEach(snd); q = []; }).catch(e => { addMsg('sys', e.message); handlers[id] && handlers[id].final(); });
     const put = o => ready ? snd(o) : q.push(o);
@@ -331,8 +340,9 @@ const T2S = (() => { const m = new Map(), a = Array.from('傌㐷偑㐽㑳㑇倲�
 /* 念稿用：去掉符號；預設轉簡體（念稿模型對簡體字的聲調比較準，例如「電」不會念成「點」） */
 const speakable = t => { t = t.replace(/[*_#`>|]/g, '').replace(/\$+/g, '').replace(/\\[a-zA-Z]+/g, ''); return LS.get('tri_simp', '1') === '1' ? Array.from(t, c => T2S.get(c) || c).join('') : t; };
 const meaningful = t => t.replace(/[（(\[][^）)\]]*[）)\]]/g, '').replace(/[\s\p{P}\p{S}]/gu, '').length;
-function isEcho(t) { if (!turn || !turn.spoken) return false; const s = turn.spoken.slice(-120), cs = [...t.replace(/[\s\p{P}]/gu, '')]; if (!cs.length) return true;
-  return cs.filter(c => s.includes(c)).length / cs.length >= 0.8 && cs.length <= 16; }
+/* 回音：辨識出的字整串出現在老師剛講的話裡（連續的一段）才算回音。以前用「字有八成重疊」會把「等一下」這種常用字誤判成回音而不停 */
+const norm = t => t.replace(/[\s\p{P}\p{S}]/gu, '');
+function isEcho(t) { if (!turn || !turn.spoken) return false; const n = norm(t); if (!n) return true; return n.length >= 2 && norm(turn.spoken).includes(n); }
 
 /* 延遲量測：說完（最後一個字被辨識）→ 斷句 → 大腦第一個字 → 第一聲 */
 let lat = {};
@@ -351,14 +361,28 @@ function onCommit(t, lastPartialAt) { showPartial('');
 function userSay(t, voice) { clearTimeout(contT); contN = 0; if (turn && !turn.over) interrupt();
   addMsg('u', t); pushHist('user', t); if (!voice) lat = { t0: now() }; startTurn(); }
 function interrupt() { if (!turn || turn.over) return; Dbg.log('brain', '被打斷'); const T = turn; T.over = true; T.cut = true;
-  try { T.ac.abort(); } catch (e) {} T.tts.cancel(); Player.flush();
-  if (T.saidText.trim() || T.tags.length) { pushHist('assistant', (T.tags.join('') + T.saidText).trim() + '（講到這裡被學生打斷）'); T.el && T.el.classList.add('cut'); }
-  else if (T.el) T.el.remove();
+  try { T.ac.abort(); } catch (e) {} T.tts.cancel(); Player.flush(); Duck.reset();
+  const k = heardIndex(T), said = T.saidText, heard = said.slice(0, k).trim(), rest = said.slice(k).trim();
+  Dbg.log('brain', '學生聽到第 ' + norm(said.slice(0, k)).length + '／' + norm(said).length + ' 字');
+  if (heard || T.tags.length) { pushHist('assistant', (T.tags.join('') + heard).trim() + (rest ? '（學生聽到這裡就插話了。後面這段他沒聽到，之後需要的話再講：' + rest + '）' : '（講到這裡被學生打斷）'));
+    if (T.el) { T.el.innerHTML = esc(heard) + (rest ? '<span class="nh">' + esc(rest) + '</span>' : ''); T.el.classList.add('cut'); } }
+  else { if (rest) pushHist('assistant', '（還沒開口就被學生打斷。原本要講：' + rest + '）'); if (T.el) T.el.remove(); }
   refreshStatus(); }
 
+/* 算出學生實際聽到老師講到第幾個字（回傳 saidText 的位置） */
+function heardIndex(T) { const said = T.saidText; if (!T.heard || !T.playT0) return 0;
+  const el = now() - T.playT0 - 250; if (el <= 0) return 0;
+  let n;   /* 聽到的「非空白、非符號」字數 */
+  if (T.marks.length) n = norm(T.marks.filter(m => m.t <= el).map(m => m.c).join('')).length;
+  else n = Math.round(norm(said).length * Math.min(1, el / Math.max(1, T.aud)));
+  let c = 0; for (let i = 0; i < said.length; i++) { if (norm(said[i])) { if (c >= n) return i; c++; } } return said.length; }
 function startTurn(cont) {
-  const T = turn = { ac: new AbortController(), over: false, cut: false, heard: false, llmDone: false, ttsDone: false, next: false, raw: '', pend: '', saidText: '', spoken: '', tags: [], el: null, since: 0 };
-  T.tts = TTS.begin(a => { if (turn === T && !T.cut) Player.push(a, 24000); }, () => { T.ttsDone = true; Player.end(); checkTurnEnd(); });
+  const T = turn = { ac: new AbortController(), over: false, cut: false, heard: false, llmDone: false, ttsDone: false, next: false, raw: '', pend: '', saidText: '', spoken: '', tags: [], el: null, since: 0, marks: [], aud: 0, playT0: 0 };
+  Duck.reset();
+  T.tts = TTS.begin((a, al) => { if (turn !== T || T.cut) return; Player.push(a, 24000);
+    /* 記下每個字在這回合聲音裡的時間，被打斷時算出學生聽到哪裡 */
+    if (al && al.chars) al.chars.forEach((c, k) => T.marks.push({ t: T.aud + (al.charStartTimesMs[k] || 0), c }));
+    T.aud += (a.length * 3 / 4) / 2 / 24; }, () => { T.ttsDone = true; Player.end(); checkTurnEnd(); });
   refreshStatus();
   brain(T).catch(e => { if (T.cut) return; Dbg.set('brain', '失敗：' + (e.message || e), true); addMsg('sys', e.message || '大腦沒有回應'); T.llmDone = true; T.tts.end(); if (!T.saidText) { T.ttsDone = true; } checkTurnEnd(); });
 }
@@ -487,7 +511,7 @@ $('go').onclick = sendTyped; $('q').onkeydown = e => { if (e.key === 'Enter' && 
 $('bClr').onclick = () => { interrupt(); hist = []; log.innerHTML = ''; $('lat').textContent = ''; Draw.clear(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && STT.on) setTimeout(() => { if (document.hidden && STT.on) stopCall(); }, 60000); });
 setTheme(document.documentElement.dataset.ui); refreshStatus();
-window.TRI = { hist: () => hist, turn: () => turn, feed, Draw };
+window.TRI = { hist: () => hist, turn: () => turn, feed, Draw, onPartial, onCommit };
 
 </script>
 </body>
