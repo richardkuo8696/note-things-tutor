@@ -163,13 +163,14 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
     document.body.appendChild(btn); paint(); place();
     addEventListener('resize', place); setInterval(place, 700);
   }
-  /* 位置：手機放左上角（右上角是畫板工具列）；電腦、平板放在右上角「無語音模式」開關的左邊，不重疊 */
+  /* 位置：手機放右上角（畫板工具列往左讓）；電腦、平板放在右上角「無語音模式」開關的左邊，不重疊 */
   function place() {
     if (!btn) return;
     const mob = document.body.classList.contains('v15m');
     const q = document.getElementById('qTog'), r = q && q.getBoundingClientRect();
     let css = '';
-    if (mob) css = 'left:calc(var(--v15sl,env(safe-area-inset-left,0px)) + 12px);right:auto';
+    /* 12/15 他：手機圖標放右上角 → 放最右邊，畫板工具列（#cvBar）往左讓一格；橫拿時右邊是按鈕列，放在它左邊 */
+    if (mob) css = 'right:calc(var(--v15sr,env(safe-area-inset-right,0px)) + ' + (document.body.classList.contains('v15land') ? 100 : 12) + 'px);left:auto';
     else if (r && r.width && r.top < 80) css = 'right:' + Math.round(innerWidth - r.left + 8) + 'px;left:auto;top:' + Math.round(r.top + r.height / 2 - 18) + 'px';
     // 主題選單（左上角彈出）打開時先讓開
     const th = document.getElementById('themes');
@@ -11335,7 +11336,7 @@ body.v15m.v15land #qPanel:not(.moved),body.v15m.v15land #qMini:not(.moved){botto
 body.v15m.quiet #v15bar #vbtn{display:grid!important;width:0!important;margin:0 -2px!important;opacity:0;transform:scale(.6);pointer-events:none;overflow:hidden}body.v15m.quiet.v15land #v15bar #vbtn{width:54px!important;height:0!important}
 body.v15m #idle{left:calc(var(--v15sl) + 20px)!important;right:calc(var(--v15sr) + 20px)!important;top:calc(var(--v15st) + 24px)!important;bottom:calc(var(--v15sb) + 120px)!important;gap:22px!important}
 body.v15m #idle h1,body.v15m #idle .greet,body.v15m #idleSvg{max-width:100%}
-body.v15m #cvBar{right:calc(var(--v15sr) + 12px)!important;top:calc(var(--v15st) + 12px)!important;bottom:auto!important}
+body.v15m #cvBar{right:calc(var(--v15sr) + 12px)!important;top:calc(var(--v15st) + 96px)!important;bottom:auto!important}
 body.v15m #cvNow{position:static!important;width:auto!important;font-size:13px!important;padding:0 12px!important;gap:6px!important}
 body.v15m #cvPanel{left:calc(var(--v15sl) + 8px)!important;right:calc(var(--v15sr) + 8px)!important;width:auto!important;bottom:calc(var(--v15sb) + 92px)!important;max-height:calc(100% - var(--v15st) - var(--v15sb) - 120px)!important;border-radius:22px!important;z-index:41!important}
 body.v15m .pop{left:calc(var(--v15sl) + 8px)!important;right:calc(var(--v15sr) + 8px)!important;width:auto!important;max-width:none!important;top:calc(var(--v15st) + 8px)!important;bottom:auto!important;max-height:calc(100% - var(--v15st) - var(--v15sb) - 16px)!important;overflow-y:auto!important;border-radius:22px!important;z-index:42!important;transform:none}
@@ -11393,7 +11394,7 @@ body.v15m.v15land #v15sheet{left:auto;right:calc(var(--v15sr) + 96px);bottom:aut
 body.v15m.v15land #cvPanel{left:auto!important;width:min(420px,60vw)!important;right:calc(var(--v15sr) + 96px)!important;bottom:calc(var(--v15sb) + 12px)!important;max-height:calc(100% - var(--v15st) - var(--v15sb) - 24px)!important}
 body.v15m.v15land #idle{right:calc(var(--v15sr) + 100px)!important;bottom:calc(var(--v15sb) + 16px)!important;top:calc(var(--v15st) + 12px)!important}
 body.v15m.v15land #chips{flex-direction:row;flex-wrap:wrap;justify-content:center}
-body.v15m.v15land #cvBar{right:calc(var(--v15sr) + 100px)!important}
+body.v15m.v15land #cvBar{right:calc(var(--v15sr) + 100px)!important;top:calc(var(--v15st) + 56px)!important}
 `;document.head.appendChild(css);
 /* 首頁問候（手機）：電腦版那行手寫大字在手機上太大，改成光球＋小一號的標題與一行說明 */
 const hello=document.createElement('div');hello.id='v15hello';hello.innerHTML='<b>今天想搞懂什麼？</b>';

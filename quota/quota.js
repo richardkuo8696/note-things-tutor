@@ -156,13 +156,14 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
     document.body.appendChild(btn); paint(); place();
     addEventListener('resize', place); setInterval(place, 700);
   }
-  /* 位置：手機放左上角（右上角是畫板工具列）；電腦、平板放在右上角「無語音模式」開關的左邊，不重疊 */
+  /* 位置：手機放右上角（畫板工具列往左讓）；電腦、平板放在右上角「無語音模式」開關的左邊，不重疊 */
   function place() {
     if (!btn) return;
     const mob = document.body.classList.contains('v15m');
     const q = document.getElementById('qTog'), r = q && q.getBoundingClientRect();
     let css = '';
-    if (mob) css = 'left:calc(var(--v15sl,env(safe-area-inset-left,0px)) + 12px);right:auto';
+    /* 12/15 他：手機圖標放右上角 → 放最右邊，畫板工具列（#cvBar）往左讓一格；橫拿時右邊是按鈕列，放在它左邊 */
+    if (mob) css = 'right:calc(var(--v15sr,env(safe-area-inset-right,0px)) + ' + (document.body.classList.contains('v15land') ? 100 : 12) + 'px);left:auto';
     else if (r && r.width && r.top < 80) css = 'right:' + Math.round(innerWidth - r.left + 8) + 'px;left:auto;top:' + Math.round(r.top + r.height / 2 - 18) + 'px';
     // 主題選單（左上角彈出）打開時先讓開
     const th = document.getElementById('themes');
