@@ -245,7 +245,7 @@ document.head.appendChild(st);
 /* 12/15 他：「語音模式也簡潔化」。語音模式也用同一個 AI App 版面：底部一個輸入框，麥克風放在輸入框右邊（像 ChatGPT），
    打了字才換成送出鍵；開始講話時，＋和輸入框收起，麥克風沿著輸入框撐開成整條音量波形。兩種模式版面一樣，切換只差麥克風。 */
 (()=>{try{const B=document.body,E='cubic-bezier(.22,1,.36,1)',V='body.v15m:not(.agnv)';const st=document.createElement('style');st.textContent=
-'body.v15m #v15kb{display:flex!important}body.v15m #v15kb .agchips{display:none!important}body.v15m #hint{display:none!important}'+
+/* 12/15 他：送出鍵左邊一條灰色粗直線＝輸入框的捲軸（字多到超過最高高度時出現）→ 手機不顯示捲軸，照樣可以捲 */'body.v15m #v15kb textarea{scrollbar-width:none!important}body.v15m #v15kb textarea::-webkit-scrollbar{display:none!important;width:0!important}'+'body.v15m #v15kb{display:flex!important}body.v15m #v15kb .agchips{display:none!important}body.v15m #hint{display:none!important}'+
 'body.v15m #v15kb > button:last-child{transition:width .3s '+E+',opacity .2s ease,margin .3s '+E+'}'+
 V+' #v15kb:not(.has) > button:last-child{width:0!important;min-width:0!important;padding:0!important;margin:0 -2px!important;opacity:0;pointer-events:none;overflow:hidden;border:0!important}'+
 'body.v15m #v15kb #vbtn#vbtn{position:relative!important;left:auto!important;bottom:auto!important;top:auto!important;flex:none;width:44px!important;height:44px!important;min-width:0!important;margin:0!important;opacity:1;transform:none!important;translate:none!important;border-radius:22px!important;box-shadow:none!important;outline:0;'+
