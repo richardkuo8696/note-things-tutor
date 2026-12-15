@@ -98,14 +98,17 @@ def main():
     # 12/15 學科元件包：正式版與測試版都用 engine/dist/kinema.js（含 packs）
     s = kinema_beta(s)
     official = s
+    # 12/15 他：設定頁版本一直寫 12/14 17:35（那是 classic.html 封存的時間），看不出有沒有更新 → 改成這次產生的時間（台北）
+    import datetime as _dt
+    BV = (_dt.datetime.now(_dt.timezone(_dt.timedelta(hours=8)))).strftime('%-m/%-d %H:%M')
     s = sub1(s, '<title>Note Things</title><script>window.__v15beta=1</script>', '<title>Note Things・測試版 1.5</title><script>window.__v15beta=1</script>', 'title')
-    s, n = re.subn(r'(<small id="buildV"[^>]*>)版本 ', r'\1測試版・1.5 引擎・版本 ', s, count=1)
+    s, n = re.subn(r'(<small id="buildV"[^>]*>)版本 [^<]*', lambda m: m.group(1) + '測試版・1.5 引擎・版本 ' + BV, s, count=1)
     if n != 1:
         sys.exit('[v15] 找不到設定頁版本號')
     OUT.write_text(s, encoding='utf-8')
     print(f'[v15] 已產生 {OUT.name}（{len(s):,} 字元）')
     # 正式版（12/14 Richard：1.5 直接升級成正式版）：同一份內容，標題與版本字樣不寫「測試版」
-    o, n = re.subn(r'(<small id="buildV"[^>]*>)版本 ', r'\1Note Things 1.5・版本 ', official, count=1)
+    o, n = re.subn(r'(<small id="buildV"[^>]*>)版本 [^<]*', lambda m: m.group(1) + 'Note Things 1.5・版本 ' + BV, official, count=1)
     if n != 1:
         sys.exit('[v15] 正式版找不到設定頁版本號')
     OFFICIAL.write_text(o, encoding='utf-8')
