@@ -152,7 +152,8 @@ public class MainActivity extends Activity {
                 l = in.getSystemWindowInsetLeft(); t = in.getSystemWindowInsetTop(); r = in.getSystemWindowInsetRight(); bo = in.getSystemWindowInsetBottom();
             }
             int e = dp(6);
-            v.setPadding(l + e, t + e, r + e, bo + e);
+            /* 12/15 他：上方元素離狀態列太遠 → 頂端不再多留 6dp（網頁本身也只留 6～12px，且不再重複加瀏海的安全距離） */
+            v.setPadding(l + e, t, r + e, bo + e);
             return in;
         });
         root.requestApplyInsets();
