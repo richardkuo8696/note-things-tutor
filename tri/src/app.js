@@ -146,7 +146,7 @@ const STT = (() => { let ws = null, wantOn = false, lastPartialAt = 0, retry = 0
     w.onerror = null; }
   function onMsg(m) { const ty = m.message_type; if (ty === 'session_started') Dbg.set('stt', '辨識開始（語言 ' + ((m.config || {}).language_code || '自動') + '）'); else if (ty === 'committed_transcript') Dbg.set('stt', '一句講完：' + (s2t(m.text) || '（空）')); else if (ty !== 'partial_transcript') Dbg.log('stt', ty + ' ' + JSON.stringify(m).slice(0, 200), !!m.error);
     if (ty === 'partial_transcript') { const t = s2t(m.text || '').trim(); if (t) lastPartialAt = now(); onPartial(t); }
-    else if (ty === 'committed_transcript') { const t = s2t(m.text || '').trim(); onCommit(t, lastPartialAt); }
+    else if (ty === 'committed_transcript') { const t = s2t(m.text || '').trim(); onCommit(t, lastPartialAt); lastPartialAt = 0; }
     else if (ty && ty !== 'session_started' && ty !== 'committed_transcript_with_timestamps' && (m.error || /error|exceeded|limit|throttled|terms|invalid/.test(ty))) { console.warn('stt', m); if (/language/i.test(m.error || '') && LS.get('tri_nolang') !== '1') { LS.set('tri_nolang', '1'); STT.restart(); return; } addMsg('sys', '辨識：' + (m.error || ty)); } }
   function send(f) { if (!ws || ws.readyState !== 1) return; const o = new Int16Array(f.length); for (let k = 0; k < o.length; k++) { const v = Math.max(-1, Math.min(1, f[k])); o[k] = v < 0 ? v * 32768 : v * 32767; }
     ws.send(JSON.stringify({ message_type: 'input_audio_chunk', audio_base_64: b64(o.buffer), commit: false, sample_rate: 16000 })); }
@@ -214,15 +214,17 @@ const SYS = `你是一位一對一的家教老師，正在跟學生「即時語�
 一律繁體中文、台灣用語。`;
 let hist = [];              /* Claude 對話紀錄（user／assistant 交替） */
 let turn = null, contN = 0, contT = 0;
-function pushHist(role, text) { const last = hist[hist.length - 1];
-  if (last && last.role === role) last.content += (role === 'user' ? '\n' : '') + text; else hist.push({ role, content: text });
-  while (hist.length > 40 || (hist.length && hist[0].role !== 'user')) hist.shift(); }
+function pushHist(role, text) { let last = hist[hist.length - 1];
+  if (last && last.role === role) last.content += (role === 'user' ? '\n' : '') + text; else hist.push(last = { role, content: text });
+  while (hist.length > 40 || (hist.length && hist[0].role !== 'user')) hist.shift(); return last; }
 const T2S = (() => { const m = new Map(), a = Array.from('@@T2S@@'); for (let i = 0; i + 1 < a.length; i += 2) m.set(a[i], a[i + 1]); return m; })();
 /* 念稿用：去掉符號；預設轉簡體（念稿模型對簡體字的聲調比較準，例如「電」不會念成「點」） */
 const speakable = t => { t = t.replace(/[*_#`>|]/g, '').replace(/\$+/g, '').replace(/\\[a-zA-Z]+/g, ''); return LS.get('tri_simp', '1') === '1' ? Array.from(t, c => T2S.get(c) || c).join('') : t; };
 const meaningful = t => t.replace(/[（(\[][^）)\]]*[）)\]]/g, '').replace(/[\s\p{P}\p{S}]/gu, '').length;
 /* 回音：辨識出的字整串出現在老師剛講的話裡（連續的一段）才算回音。以前用「字有八成重疊」會把「等一下」這種常用字誤判成回音而不停 */
 const norm = t => t.replace(/[\s\p{P}\p{S}]/gu, '');
+/* 只有「嗯、對、好」這類附和詞：老師講話時不算插話（不中斷、不重問） */
+const isFiller = t => /^[嗯恩啊阿呃额欸诶哦喔噢唔哎對对好是喔]{1,4}$/.test(norm(t));
 function isEcho(t) { if (!turn || !turn.spoken) return false; const n = norm(t); if (!n) return true; return n.length >= 2 && norm(turn.spoken).includes(n); }
 
 /* 延遲量測：說完（最後一個字被辨識）→ 斷句 → 大腦第一個字 → 第一聲 */
@@ -234,9 +236,9 @@ function showLat() { const f = k => lat[k] ? ((lat[k] - lat.t0) / 1000).toFixed(
 function onPartial(t) { showPartial(t);
   if (!meaningful(t)) return;
   clearTimeout(contT);
-  if (turn && !turn.over && !isEcho(t)) interrupt();   /* 辨識出真的字才算插話 */ }
+  if (turn && !turn.over && !isEcho(t) && !isFiller(t)) interrupt();   /* 辨識出真的字才算插話 */ }
 function onCommit(t, lastPartialAt) { showPartial('');
-  if (!meaningful(t) || (turn && !turn.over && isEcho(t))) return;
+  if (!meaningful(t) || (turn && !turn.over && (isEcho(t) || isFiller(t)))) { if (meaningful(t)) Dbg.log('stt', '忽略（' + (isFiller(t) ? '附和詞' : '回音') + '）：' + t); return; }
   lat = { t0: now(), vad: lastPartialAt ? now() - lastPartialAt : null };
   userSay(t, true); }
 function userSay(t, voice) { clearTimeout(contT); contN = 0; if (turn && !turn.over) interrupt();
@@ -245,9 +247,10 @@ function interrupt() { if (!turn || turn.over) return; Dbg.log('brain', '被打�
   try { T.ac.abort(); } catch (e) {} T.tts.cancel(); Player.flush(); Duck.reset();
   const k = heardIndex(T), said = T.saidText, heard = said.slice(0, k).trim(), rest = said.slice(k).trim();
   Dbg.log('brain', '學生聽到第 ' + norm(said.slice(0, k)).length + '／' + norm(said).length + ' 字');
-  if (heard || T.tags.length) { pushHist('assistant', (T.tags.join('') + heard).trim() + (rest ? '（學生聽到這裡就插話了。後面這段他沒聽到，之後需要的話再講：' + rest + '）' : '（講到這裡被學生打斷）'));
+  const put = x => { if (T.histE && hist.includes(T.histE) && T.histE.content.endsWith(T.histTxt)) T.histE.content = T.histE.content.slice(0, -T.histTxt.length) + x; else pushHist('assistant', x); };   /* 大腦已經寫進紀錄的話改寫成「聽到／沒聽到」，不要再加一次 */
+  if (heard || T.tags.length) { put((T.tags.join('') + heard).trim() + (rest ? '（學生聽到這裡就插話了。後面這段他沒聽到，之後需要的話再講：' + rest + '）' : '（講到這裡被學生打斷）'));
     if (T.el) { T.el.innerHTML = esc(heard) + (rest ? '<span class="nh">' + esc(rest) + '</span>' : ''); T.el.classList.add('cut'); } }
-  else { if (rest) pushHist('assistant', '（還沒開口就被學生打斷。原本要講：' + rest + '）'); if (T.el) T.el.remove(); }
+  else { if (rest) put('（還沒開口就被學生打斷。原本要講：' + rest + '）'); if (T.el) T.el.remove(); }
   refreshStatus(); }
 
 /* 算出學生實際聽到老師講到第幾個字（回傳 saidText 的位置） */
@@ -273,7 +276,11 @@ function say(T, s) { if (!s) return; T.saidText += s; if (!T.el) T.el = addMsg('
      讓念稿拿到整段話、語調連貫（切太碎會一個音一個音、銜接不順）；回合結束再把剩下的送出 */
   const end = /[。！？!?；;\n]/.test(sp), clause = /[，,、：:]/.test(sp);
   const brk = !T.flushed && LS.get('tri_first', '1') === '1' && (end || clause) && T.since >= 6;   /* 之後不再切，回合結束一次送完：每切一刀就是一個斷句點 */
-  T.tts.text(sp, brk); if (brk) { T.since = 0; T.flushed = true; T.segs.push(T.spoken.length); } }
+  if (!brk) { T.tts.text(sp, false); return; }
+  /* 切在標點後面，不要把下一句的開頭（例如「導數就｜是」）黏進第一段 */
+  let i = -1; for (let k = sp.length - 1; k >= 0; k--) if (/[，,、：:。！？!?；;\n]/.test(sp[k])) { i = k; break; }
+  const head = sp.slice(0, i + 1), tail = sp.slice(i + 1);
+  T.tts.text(head, true); if (tail) T.tts.text(tail, false); T.since = tail.length; T.flushed = true; T.segs.push(T.spoken.length - tail.length); }
 /* 串流分流：一般文字→念稿；<draw>…</draw>／<edit>…</edit>→畫圖；<next/>→接著講 */
 function feed(T, chunk, final) { T.pend += chunk;
   for (;;) { const i = T.pend.indexOf('<'); if (i < 0) { say(T, T.pend); T.pend = ''; return; }
@@ -301,7 +308,7 @@ async function brain(T) { const k = kC(); Dbg.set('brain', '送出（' + (MODELS
   catch (e) { if (!T.cut) throw e; } finally { clearTimeout(tmo); }
   if (T.cut) return;
   buf += '\n\n'; drain(); feed(T, '', true);
-  Dbg.log('brain', '內容：' + T.raw.replace(/\s+/g, ' ').slice(0, 160)); Dbg.set('brain', '回答完（' + T.raw.length + ' 字' + (T.tags.length ? '，畫圖 ' + T.tags.length : '') + (T.next ? '，接著講' : '') + '）'); T.llmDone = true; pushHist('assistant', (T.tags.join('') + T.saidText).trim() || '（畫圖）');
+  Dbg.log('brain', '內容：' + T.raw.replace(/\s+/g, ' ').slice(0, 160)); Dbg.set('brain', '回答完（' + T.raw.length + ' 字' + (T.tags.length ? '，畫圖 ' + T.tags.length : '') + (T.next ? '，接著講' : '') + '）'); T.llmDone = true; T.histTxt = (T.tags.join('') + T.saidText).trim() || '（畫圖）'; T.histE = pushHist('assistant', T.histTxt);
   if (T.spoken.trim()) T.tts.end(); else { T.tts.cancel(); T.ttsDone = true; }
   checkTurnEnd(); }
 /* 斷句檢測：一回合念完後找出聽起來會斷的地方
