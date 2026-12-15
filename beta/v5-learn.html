@@ -30,7 +30,7 @@ function NW(u,p){u=String(u);if(u.indexOf('nt:voice')===0){var q=u.indexOf('?');
   return p?new W(u,p):new W(u);}
 NW.prototype=W.prototype;['CONNECTING','OPEN','CLOSING','CLOSED'].forEach(function(k){NW[k]=W[k];});window.WebSocket=NW;
 })();</script><!--tri-bridge--><script>
-/* Note Things Beta：三段式語音轉接層（build 1215.1602）
+/* Note Things Beta：三段式語音轉接層（build 1215.1603）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -430,7 +430,7 @@ setTimeout(() => UI.mount(), 1500);
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
-<title>Note Things</title><script id="fastdraw">window.__labOnly=[1,3,4,10,12,22];window.__labGKey="nqt_key";/* Note Things 實驗沙盒（lab.js）
+<title>Note Things</title><script id="fastdraw">window.__labOnly=[1,3,4,10,22];window.__labGKey="nqt_key";/* Note Things 實驗沙盒（lab.js）
    只給 sandbox/index.html 用：把「200 個點子」前 100 個（引擎與動畫）盡量全部加上去，每個一個開關，預設全開。
    不進正式版、不進商業版。開關存在 localStorage：lab_off_<編號>=1 關掉單一個；lab_all=0 全部關掉（等於原版）。
    所有量測寫在 window.__labM（測試台讀它）。 */
