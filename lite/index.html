@@ -290,7 +290,7 @@ body.ai #mic svg.i{opacity:0}body.ai .wave{display:flex}
    語音老師即時對話；黑板上的東西（單字卡、題目、步驟、修正、照片圈選）都是 App 內建模板，老師只填內容，所以立刻出現；
    動畫另外交給畫圖模型，幾秒後出現。所有東西都存進學習庫（這台裝置的 IndexedDB）。 */
 'use strict';
-const BUILD = '1215.1014';
+const BUILD = '1215.1043';
 const $ = id => document.getElementById(id);
 const LS = { get(k, d = '') { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 const s2t = t => { try { return window.S2T ? S2T.conv(String(t || '')) : String(t || ''); } catch (e) { return String(t || ''); } };
@@ -606,7 +606,8 @@ function sysPrompt() {
 
 怎麼教：
 1. 先開口：學生說完，你立刻用一句話回應（點出關鍵或反問），同時呼叫工具。不要讓學生在安靜中等。
-2. 能看的就給他看：概念、過程、圖形、公式的意思 → show（動畫幾秒後自己出現，不要等它，也不要說「畫好了」）；要背的詞、名詞、公式 → flashcards；確認懂不懂 → quiz；完整解法 → steps；整理一段內容 → keypoints；學生說錯或寫錯 → correct。
+2. 動畫優先：每講一個概念、過程、原理、圖形、公式的意思，都先呼叫 show 畫動畫（幾乎每個問題都要），邊畫邊講；動畫幾秒後自己出現，不要等它，也不要說「畫好了」。學生說「再加…／改成…」就 show 並設 edit。
+   文字模板只用在這些地方：要背的詞 → flashcards；確認懂不懂 → quiz；完整解題步驟 → steps；學生說錯或寫錯 → correct；學生要求整理時才用 keypoints。不要用文字模板代替動畫。
 3. 教學節奏：講一小段就問一個小問題（用說的或用 quiz），等他回答再往下。解題時先問他第一步怎麼想，他回答後才用 steps 寫出完整步驟。
 4. 學生答錯：第一次先給提示讓他再想；第二次用 correct 把錯的地方劃掉、寫出正確的，再解釋為什麼。答對就簡短肯定，接著往下。
 5. quiz 放上去之後等學生點選。他的作答會以「（學生作答：…）」傳給你；在那之前不要公布答案。
@@ -627,7 +628,7 @@ const S = d => ({ type: 'STRING', description: d });
 const SUBJ = S('科目，例如 英文、微積分、物理、生物；不確定填 一般');
 function tools() {
   return [
-    { name: 'show', ...(LS.get('ntl_nb_off') ? {} : { behavior: 'NON_BLOCKING' }), description: '在黑板上播放一段教學動畫或圖解。立刻回傳，動畫幾秒後自己出現。', parameters: O({ request: S('要演什麼，寫具體：主題、畫面上要有的東西、依序發生的步驟、要標出的數值或式子。60～150 字。'), subject: SUBJ, edit: { type: 'BOOLEAN', description: '學生要在目前這段動畫上增加或修改時設 true' } }, ['request']) },
+    { name: 'show', ...(LS.get('ntl_nb_off') ? {} : { behavior: 'NON_BLOCKING' }), description: '在黑板上播放一段教學動畫（主要的教學方式，每個概念都要用）。立刻回傳，動畫幾秒後自己出現。', parameters: O({ request: S('要演什麼，寫具體：主題、畫面上要有的東西、依序發生的步驟、要標出的數值或式子。60～150 字。'), subject: SUBJ, edit: { type: 'BOOLEAN', description: '學生要在目前這段動畫上增加或修改時設 true' } }, ['request']) },
     { name: 'flashcards', description: '把要背的詞做成一組單字卡放上黑板（學生左滑右滑背），並存進學習庫。', parameters: O({ title: S('這組卡的名稱，例如「Unit 3 單字」'), subject: SUBJ, cards: { type: 'ARRAY', description: '3～20 張', items: O({ front: S('正面：單字或名詞'), back: S('背面：意思（中文，詞性可寫在前面）'), example: S('例句或一句說明（可省略）') }, ['front', 'back']) } }, ['title', 'cards']) },
     { name: 'quiz', description: '在黑板上出一題選擇題，等學生點選。', parameters: O({ question: S('題目，數學式用 $…$'), options: { type: 'ARRAY', items: { type: 'STRING' }, description: '2～4 個選項' }, answer: { type: 'INTEGER', description: '正確選項的索引，從 0 開始' }, explain: S('作答後顯示的一句解析'), subject: SUBJ }, ['question', 'options', 'answer']) },
     { name: 'steps', description: '在黑板上一步一步寫出解題步驟（每步一行，會依序出現）。', parameters: O({ title: S('題目或標題'), steps: { type: 'ARRAY', items: { type: 'STRING' }, description: '2～8 步，每步一句，數學式用 $…$' }, subject: SUBJ }, ['title', 'steps']) },
@@ -791,7 +792,7 @@ function drawSys() { if (DSYS) return DSYS; const K = window.Kinema; let cat = '
 - 顏色要鮮明：不同角色用不同色名（blue、yellow、green、red、teal、gold、purple），只用色名。
 - 你寫多少字，學生就等多久：省略預設值，整份以 300～800 字為目標。不要自己算像素、圖表類演員不要給 at。
 - 先靜後動：第一步讓人看清楚有什麼，再開始動。會變的數值用 readout。
-- 沒有專用演員的題材（人物、情境、抽象概念）用文字卡（title＋list／cards／formula／text），不要用線拼人或物。
+- 一定要有會動的圖，不可以只放一張文字卡。抽象概念也畫成圖：用比喻的圖形（方塊、圓、箭頭、流程、左右對比、長條表示多少、數線、時間軸）讓東西出現、移動、變化；文字只當標籤。
 - 絕對不要用表情符號。風格沉穩，不要爆開、閃爍的特效。
 
 # 例
