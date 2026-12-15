@@ -1888,7 +1888,7 @@ body.nt-split #inkBar{right:30px}body.nt-split #cvBar{right:30px!important}
 <div id="clov" class="pop" role="dialog" aria-label="AI 整理"><header><b id="clovT"></b><small id="clovS"></small><button class="x" id="clovX" aria-label="關閉">×</button></header><div class="bd" id="clovB"></div><div class="ft" id="clovF"></div></div>
 <div id="themes" class="pop" role="menu" aria-label="主題"></div>
 <div id="settings" class="pop" role="dialog" aria-label="設定">
-  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">Note Things 1.5・版本 12/15 17:49</small></h2>
+  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">Note Things 1.5・版本 12/15 18:46</small></h2>
   <label for="key">語音 AI 金鑰</label><input id="key" type="password" autocomplete="off" placeholder="貼上金鑰">
   <small>只存在這台電腦的瀏覽器，直接連到 AI 服務。</small>
   <label for="voice">老師的聲音</label><div style="display:flex;gap:8px"><select id="voice" style="flex:1"><option value="">預設</option><option value="Kore">Kore（女，沉穩）</option><option value="Aoede">Aoede（女，輕快）</option><option value="Leda">Leda（女，年輕）</option><option value="Zephyr">Zephyr（女，明亮）</option><option value="Puck">Puck（男，活潑）</option><option value="Charon">Charon（男，低沉）</option><option value="Fenrir">Fenrir（男，有精神）</option><option value="Orus">Orus（男，穩重）</option></select><button id="vtry" type="button" style="min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC',sans-serif;cursor:pointer;white-space:nowrap">試聽</button></div><small id="vmsg">選一個聲音按「試聽」，老師會用那個聲音說一句話（需要先填金鑰）。</small>
@@ -11598,7 +11598,7 @@ function drawSys15x(ids){if(SYS&&!ids)return SYS;const K=window.Kinema;let cat='
 - 不要自己算像素、不要給色碼（只用色名）、圖表類演員不要給 at。
 - 先靜後動：第一步讓人看清楚有什麼，再開始動。會變的數值用 readout，不要寫死在文字裡。
 - 讓引擎算：碰撞寫 collide、拋體寫 launch、訊號寫 signal，不要自己用 move 假裝。
-- 先選最不容易出錯的呈現方式，依序：(1) 有剛好的專用演員就用它；(2) 通用圖解（process、cycle、timeline、mindmap、cards、table、venn 等，會自己排版）；(3) 文字卡（title＋list／cards／formula／text）。人物、動物、日常情境、對話、感受、抽象概念這類沒有專用演員、得用 line／box 拼湊的東西，一律用 (3) 文字卡：例句、對話直接寫成文字，不要用線拼人或物。自己組合只限簡單幾何（幾個框、圓、箭頭）。
+- 動畫優先：每個概念都畫成會動的圖，依序選：(1) 有剛好的專用演員就用它；(2) 用簡單幾何（框、圓、點、箭頭）加上比喻畫成會動的圖，讓東西移動、變化、流動來說明；(3) 通用圖解（process、cycle、timeline、mindmap、venn 等）也要一步一步動起來。人物、日常情境、對話、感受、抽象概念也要找比喻用圖形演出來（例如方塊代表物件、箭頭代表流動、大小代表多少），不要只放一張文字卡；例句、對話用短標籤放在圖旁邊，不要用線拼人臉或身體。
 - 絕對不要用表情符號（emoji），畫面會把它拿掉。
 - 角度（夾角、轉過的角、入射角）一律用 angle 演員（vertex＋from＋to），程式會畫角弧並把 θ 貼在角上；轉動、角速度、圓周運動有 rotation 就用它。不要用箭頭連兩個點假裝角度（那是弦，不是角）。
 - 點的名稱（O、P、A）寫在那個 dot 的 label，不要另外放一段文字自己猜位置。
@@ -11908,8 +11908,8 @@ async function draw15(job){const id=++V15.n;noSync();V15.busy++;try{GT.status('�
     if(err){console.warn('[v15] retry',err);log('畫圖','沒過檢查，重寫一次：'+err.slice(0,40));
       r=await NBrain.call({system:drawSys15(job.req,base),messages:[{role:'user',content:ucontent},{role:'assistant',content:text||'（空）'},{role:'user',content:'這份場景沒通過引擎檢查：'+err+'\n照訊息修正，只輸出修正後的完整 JSON 物件。'}],m:'nbrain-kfast-5-5',effort:'low',max_tokens:MT,timeout:45000,task:'v15draw'});
       const t2=String(r&&r.text||'');const s2=fullSpec(t2);const e2=s2?check(s2):'不是合法的 JSON 場景';
-      /* 12/15：重畫一次還是重疊、壓線、出界 → 不放壞圖，改成同內容的文字卡（最不容易出錯的呈現方式）。改圖模式不換；v15_card=0 關 */
-      const bad=s2?(e2||check(s2,true)):e2;if(!base&&V15.beta&&LSG('v15_card')!=='0'&&bad&&(!s2||/重疊|蓋到|壓到|穿過|戳進|超出|太擠|擁擠/.test(bad))){const cd=await textCard(job,s2||spec);if(cd){spec=cd;text='';st.card=1;log('畫圖','畫不好（'+String(bad).slice(0,30)+'），改用文字卡');}}
+      /* 12/15 晚（商業版動畫優先）：不再退回文字卡，重畫後的動畫照放；v15_card=1 才開文字卡 */
+      const bad=s2?(e2||check(s2,true)):e2;if(!base&&V15.beta&&LSG('v15_card')==='1'&&bad&&(!s2||/重疊|蓋到|壓到|穿過|戳進|超出|太擠|擁擠/.test(bad))){const cd=await textCard(job,s2||spec);if(cd){spec=cd;text='';st.card=1;log('畫圖','畫不好（'+String(bad).slice(0,30)+'），改用文字卡');}}
       if(st.card);else if(!e2||(s2&&!check(s2,false,true))){spec=s2;text=t2;if(e2)log('畫圖','重畫後仍有：'+e2.slice(0,40));}else if(!spec||check(spec,false,true))throw new Error('動畫沒畫成功');}
     if(st.g&&!st.g.isConnected){st.g=null;st.p=null;}
     /* 第 8 輪：換主題時，舊的那張比新的晚畫完，蓋掉新圖（學生在數位邏輯卻看到浮力）→ 已經有更新的要求時，還沒上畫板的舊圖就不放上去 */
