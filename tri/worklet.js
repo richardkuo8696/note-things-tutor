@@ -1,5 +1,5 @@
 /* 語音播放／收音的音訊執行緒（取自主程式 audio_snip） */
-const PRE=0.12,STEP=0.15,MAXT=1.2;
+const PRE=0.25,STEP=0.15,MAXT=1.2;
 class TutorPlay extends AudioWorkletProcessor{
   constructor(){super();this.N=1<<19;this.b=new Float32Array(this.N);this.w=0;this.r=0;this.st=0;this.end=false;this.tgt=PRE;this.sr=24000;this.pr=1;
     this.g=0;this.last=0;this.lastPush=0;this.bs=0;this.under=0;this.starts=0;this.maxBuf=0;this.on=false;
