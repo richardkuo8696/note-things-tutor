@@ -1,0 +1,392 @@
+/* Note Things Beta：三段式語音轉接層（build @@BUILD@@）
+   App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
+   App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
+   但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
+   App 的架構、畫圖、工具、介面都不動。金鑰只讀 localStorage（跟 /tri/ 同網域共用），不進 repo。 */
+(function () {
+'use strict';
+if (window.__triBridge) return;
+const LS = { get(k, d = '') { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const now = () => performance.now();
+const EL = 'api.elevenlabs.io';
+const DEF_VOICE = 'EXAVITQu4vr4xnSDxMaL';
+const VOICES = { EXAVITQu4vr4xnSDxMaL: 'Sarah（女）', FGY2WhTYpPnrIDTdsKH5: 'Laura（女）', cgSgspJ2msm6clMCkdW9: 'Jessica（女）', pFZP5JQG7iQjIQuC4Bku: 'Lily（女）', SAz9YHcvj6GT2YYXdXww: 'River（中性）', IKne3meq5aSn9XLyUdCD: 'Charlie（男）', bIHbv24MWmeRgasZH58o: 'Will（男）', nPczCjzI2devNBz1zQrb: 'Brian（男）', pqHfZKP75CyOlxlMGBBc: 'Bill（男）' };
+const BRAINS = { 'claude-sonnet-5-5': 'Sonnet 5.5', 'claude-opus-5-5': 'Opus 5.5', 'claude-haiku-5-5': 'Haiku 5.5' };
+const HAIKU = 'claude-haiku-5-5';
+const ON = () => LS.get('beta_tri', '1') !== '0';
+const kE = () => LS.get('tri_el_key').trim(), kD = () => LS.get('tri_dg_key').trim(), STT_P = () => LS.get('tri_stt', 'el');
+const VAD = () => +LS.get('tri_vad', '0.5') || 0.5;
+const BRAIN = () => { const m = LS.get('beta_brain', 'claude-sonnet-5-5'); return BRAINS[m] ? m : 'claude-sonnet-5-5'; };
+const OPENER = () => LS.get('beta_opener', '1') !== '0';
+function kC() { let k = LS.get('ntut_claude_key').trim(); if (k) return k;
+  k = LS.get('nqt_nbrain_key').trim(); if (/^sk-ant-/.test(k)) return k;
+  try { const c = JSON.parse(LS.get('nt_dev') || 'null'); if (c && c.text && /^sk-ant-/.test(c.text.key || '')) return c.text.key; } catch (e) {} return ''; }
+/* App 沒有語音金鑰就不讓按語音鍵；Beta 不用那把，放一個佔位值 */
+if (ON() && !LS.get('nqt_key')) LS.set('nqt_key', 'tri-bridge');
+
+/* ---------- 紀錄（設定面板可複製，金鑰遮掉） ---------- */
+const Log = (() => { const L = []; const t0 = Date.now();
+  function add(tag, msg, bad) { const line = ((Date.now() - t0) / 1000).toFixed(1).padStart(7) + 's ' + (bad ? '!' : ' ') + '[' + tag + '] ' + String(msg).replace(/sk-ant-[\w-]+/g, 'sk-ant-***').replace(/[0-9a-f]{32,}/gi, '***'); L.push(line); if (L.length > 600) L.shift(); if (bad) console.warn('[beta]', line); try { UI.tick(); } catch (e) {} }
+  return { add, text: () => L.join('\n'), get lines() { return L; } }; })();
+let lastErr = '';
+function err(msg) { lastErr = msg; Log.add('錯誤', msg, true); try { UI.toast(msg); } catch (e) {} }
+
+const s2t = t => { try { return window.S2T ? S2T.conv(String(t || '')) : String(t || ''); } catch (e) { return String(t || ''); } };
+const T2S = (() => { const m = new Map(), a = Array.from('@@T2S@@'); for (let i = 0; i + 1 < a.length; i += 2) m.set(a[i], a[i + 1]); return m; })();
+const speakable = t => { t = String(t).replace(/[*_#`>|~]/g, '').replace(/\$+/g, '').replace(/\\[a-zA-Z]+/g, '').replace(/[\u{1F000}-\u{1FAFF}☀-➿]/gu, ''); return LS.get('tri_simp', '1') === '1' ? Array.from(t, c => T2S.get(c) || c).join('') : t; };
+const norm = t => String(t).replace(/[\s\p{P}\p{S}]/gu, '');
+const meaningful = t => String(t).replace(/[（(\[][^）)\]]*[）)\]]/g, '').replace(/[\s\p{P}\p{S}]/gu, '').length;
+const isFiller = t => /^[嗯恩啊阿呃额欸诶哦喔噢唔哎對对好是喔]{1,4}$/.test(norm(t));
+const foreign = t => /[぀-ヿ가-힯Ѐ-ӿ؀-ۿ฀-๿]/.test(t) && !/[一-鿿]{2,}/.test(t);
+function b64ToBuf(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
+
+/* ---------- 聽寫：ElevenLabs Scribe realtime ---------- */
+function makeElStt(cb) { let ws = null, want = false, retry = 0;
+  async function open() { const r = await fetch(`https://${EL}/v1/single-use-token/realtime_scribe`, { method: 'POST', headers: { 'xi-api-key': kE() } }).catch(() => { throw new Error('連不到語音辨識服務'); });
+    if (!r.ok) throw new Error(r.status === 401 ? 'ElevenLabs 金鑰無效' : '語音辨識服務錯誤 ' + r.status);
+    const tok = (await r.json()).token;
+    const q = new URLSearchParams({ model_id: 'scribe_v2_realtime', token: tok, audio_format: 'pcm_16000', commit_strategy: 'vad', vad_silence_threshold_secs: String(VAD()), language_code: 'zh' });
+    const w = new WebSocket(`wss://${EL}/v1/speech-to-text/realtime?${q}`); ws = w;
+    await new Promise((res, rej) => { w.onopen = res; w.onerror = () => rej(new Error('語音辨識連線失敗')); setTimeout(() => rej(new Error('語音辨識連線逾時')), 8000); });
+    Log.add('聽寫', 'ElevenLabs 已連線');
+    w.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } const ty = m.message_type;
+      if (ty === 'partial_transcript') cb.partial(s2t(m.text || '').trim());
+      else if (ty === 'committed_transcript') cb.commit(s2t(m.text || '').trim());
+      else if (ty && ty !== 'session_started' && ty !== 'committed_transcript_with_timestamps' && (m.error || /error|exceeded|limit|throttled|invalid/.test(ty))) err('聽寫：' + (m.error || ty)); };
+    w.onerror = null;
+    w.onclose = ev => { Log.add('聽寫', '連線關閉 ' + ev.code + ' ' + (ev.reason || ''), ev.code !== 1000); if (ws !== w) return; ws = null; if (want && retry++ < 5) setTimeout(() => want && open().then(() => { retry = 0; }).catch(e => err(e.message)), 600); }; }
+  return { async start() { want = true; retry = 0; await open(); },
+    send(b64) { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ message_type: 'input_audio_chunk', audio_base_64: b64, commit: false, sample_rate: 16000 })); },
+    close() { want = false; const w = ws; ws = null; try { w && w.close(1000); } catch (e) {} } }; }
+/* ---------- 聽寫：Deepgram（金鑰走 subprotocol） ---------- */
+function makeDgStt(cb) { let ws = null, want = false, retry = 0, fin = '', ka = 0;
+  const cjk = t => s2t(t || '').replace(/([　-鿿＀-￯])\s+(?=[　-鿿＀-￯])/g, '$1').trim();
+  async function open() { if (!kD()) throw new Error('還沒設定 Deepgram 金鑰（Beta 設定）');
+    const q = new URLSearchParams({ model: LS.get('tri_dg_model', 'nova-3'), language: LS.get('tri_dg_lang', 'zh-TW'), encoding: 'linear16', sample_rate: '16000', channels: '1', interim_results: 'true', punctuate: 'true', endpointing: String(Math.round(VAD() * 1000)), utterance_end_ms: '1000', vad_events: 'true' });
+    const w = new WebSocket('wss://api.deepgram.com/v1/listen?' + q, ['token', kD()]); ws = w; fin = '';
+    await new Promise((res, rej) => { w.onopen = res; w.onerror = () => rej(new Error('Deepgram 連線失敗')); setTimeout(() => rej(new Error('Deepgram 連線逾時')), 8000); });
+    Log.add('聽寫', 'Deepgram 已連線'); clearInterval(ka); ka = setInterval(() => { try { ws === w && w.readyState === 1 && w.send('{"type":"KeepAlive"}'); } catch (e) {} }, 8000);
+    const commit = () => { const t = fin.trim(); fin = ''; cb.commit(t); };
+    w.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+      if (m.type === 'Results') { const t = cjk(((m.channel || {}).alternatives || [{}])[0].transcript);
+        if (m.is_final) { if (t) fin += t; cb.partial(fin); if (m.speech_final && fin.trim()) commit(); } else if (t) cb.partial(fin + t); }
+      else if (m.type === 'UtteranceEnd') { if (fin.trim()) commit(); }
+      else if (m.type === 'Error' || m.err_msg) err('聽寫：' + (m.description || m.err_msg || 'Deepgram 錯誤')); };
+    w.onerror = null;
+    w.onclose = ev => { Log.add('聽寫', 'Deepgram 關閉 ' + ev.code, ev.code !== 1000); if (ws !== w) return; ws = null; clearInterval(ka); if (want && retry++ < 5) setTimeout(() => want && open().then(() => { retry = 0; }).catch(e => err(e.message)), 600); }; }
+  return { async start() { want = true; retry = 0; await open(); },
+    send(b64) { if (ws && ws.readyState === 1) ws.send(b64ToBuf(b64)); },
+    close() { want = false; clearInterval(ka); const w = ws; ws = null; try { w && w.readyState === 1 && w.send('{"type":"CloseStream"}'); w && w.close(1000); } catch (e) {} } }; }
+
+/* ---------- 念稿：ElevenLabs multi-context WebSocket（一個回合一個 context） ---------- */
+const TTS = (() => { let ws = null, opening = null, authed = false, n = 0, voiceNow = ''; const H = {};
+  function open() { const voice = LS.get('tri_voice', DEF_VOICE);
+    if (ws && ws.readyState === 1 && voiceNow === voice) return Promise.resolve(ws);
+    if (ws && voiceNow !== voice) { try { ws.close(1000); } catch (e) {} ws = null; }
+    if (opening) return opening;
+    return opening = (async () => {
+      const q = new URLSearchParams({ model_id: LS.get('tri_tts', 'eleven_multilingual_v2'), output_format: 'pcm_24000', language_code: 'zh', inactivity_timeout: '180' });
+      authed = false; try { const r = await fetch(`https://${EL}/v1/single-use-token/tts_websocket`, { method: 'POST', headers: { 'xi-api-key': kE() } }); if (r.ok) { q.set('single_use_token', (await r.json()).token); authed = true; } } catch (e) {}
+      const w = new WebSocket(`wss://${EL}/v1/text-to-speech/${encodeURIComponent(voice)}/multi-stream-input?${q}`);
+      return await new Promise((res, rej) => {
+        w.onopen = () => { ws = w; voiceNow = voice; opening = null; Log.add('念稿', '已連線（聲音 ' + (VOICES[voice] || voice) + '）'); res(w); };
+        w.onerror = () => { opening = null; rej(new Error('念稿服務連線失敗')); };
+        setTimeout(() => { if (opening) { opening = null; rej(new Error('念稿服務連線逾時')); } }, 8000);
+        w.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } const h = H[m.contextId || m.context_id];
+          if (m.error || m.message) Log.add('念稿', JSON.stringify(m).slice(0, 200), true);
+          if (!h) return; if (m.audio) h.audio(m.audio, m.alignment || m.normalizedAlignment); if (m.isFinal || m.is_final) h.final(); };
+        w.onclose = ev => { if (ws === w) ws = null; Object.values(H).forEach(h => h.final()); if (ev.code !== 1000 && ev.code !== 1005) err('念稿連線關閉：' + (ev.reason || ev.code)); };
+      }); })(); }
+  const snd = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
+  function begin(onAudio, onFinal) { const id = 'b' + (++n) + '_' + Date.now().toString(36); let q = [], ready = false, dead = false, got = 0, sent = '';
+    H[id] = { audio: (a, al) => { if (!dead) { got++; onAudio(a, al); } }, final: () => { if (dead) return; dead = true; delete H[id]; if (!got && sent.trim()) err('念稿沒有聲音（聲音 id 不能用？到 Beta 設定換聲音）'); onFinal(); } };
+    open().then(() => { if (dead) return; const init = { text: ' ', context_id: id, voice_settings: { stability: 0.5, similarity_boost: 0.8, speed: +LS.get('tri_speed', '1') || 1 } }; if (!authed) { init.xi_api_key = kE(); authed = true; } snd(init); ready = true; q.forEach(snd); q = []; })
+      .catch(e => { err(e.message); H[id] && H[id].final(); });
+    const put = o => ready ? snd(o) : q.push(o);
+    return { text(t, flush) { if (dead) return; sent += t || ''; if (t) put({ text: t, context_id: id, flush: !!flush }); else if (flush) put({ context_id: id, flush: true }); },
+      end() { if (!dead) { put({ context_id: id, flush: true }); put({ context_id: id, close_context: true }); } },
+      cancel() { if (dead) return; dead = true; delete H[id]; put({ context_id: id, close_context: true }); } }; }
+  return { begin, warm() { return open().catch(e => err(e.message)); }, close() { const w = ws; ws = null; opening = null; try { w && w.close(1000); } catch (e) {} } }; })();
+
+/* ---------- Claude 串流（文字、工具呼叫都收） ---------- */
+function thinkingFor(model) { return /sonnet/.test(model) ? { type: 'between_tools' } : /haiku/.test(model) ? { type: 'disabled' } : null; }
+async function claude(o) {
+  const body = { model: o.model, max_tokens: o.max_tokens || 1200, stream: true, system: o.system, messages: o.messages, output_config: { effort: 'low' } };
+  const th = thinkingFor(o.model); if (th) body.thinking = th;
+  if (o.tools && o.tools.length) { body.tools = o.tools; if (o.tool_choice) body.tool_choice = o.tool_choice; }
+  if (o.cache) body.cache_control = { type: 'ephemeral' };
+  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal: o.signal,
+    headers: { 'x-api-key': kC(), 'anthropic-version': '2023-06-01', 'content-type': 'application/json', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify(body) });
+  if (!r.ok) { let d = ''; try { d = (await r.json()).error.message; } catch (e) {} throw new Error(r.status === 401 ? 'Anthropic 金鑰無效' : r.status === 429 ? '大腦服務忙線（429）' : '大腦錯誤 ' + r.status + ' ' + d); }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', stop = '', usage = {}; const blocks = [];
+  const drain = () => { let i; while ((i = buf.indexOf('\n\n')) >= 0) { const blk = buf.slice(0, i); buf = buf.slice(i + 2); const d = blk.split('\n').filter(l => l.startsWith('data:')).map(l => l.slice(5).trim()).join(''); if (!d) continue;
+      let j; try { j = JSON.parse(d); } catch (e) { continue; }
+      if (j.type === 'message_start' && j.message) usage = j.message.usage || {};
+      else if (j.type === 'content_block_start') { const b = JSON.parse(JSON.stringify(j.content_block)); if (b.type === 'tool_use') { b._json = ''; b.input = {}; } blocks[j.index] = b; }
+      else if (j.type === 'content_block_delta') { const b = blocks[j.index], dl = j.delta || {}; if (!b) continue;
+        if (dl.type === 'text_delta') { b.text = (b.text || '') + dl.text; o.onText && o.onText(dl.text); }
+        else if (dl.type === 'input_json_delta') b._json += dl.partial_json || '';
+        else if (dl.type === 'thinking_delta') b.thinking = (b.thinking || '') + (dl.thinking || '');
+        else if (dl.type === 'signature_delta') b.signature = dl.signature; }
+      else if (j.type === 'content_block_stop') { const b = blocks[j.index]; if (b && b.type === 'tool_use') { try { b.input = b._json ? JSON.parse(b._json) : {}; } catch (e) { b.input = {}; b._bad = 1; } delete b._json; o.onTool && o.onTool(b); } }
+      else if (j.type === 'message_delta') { if (j.delta && j.delta.stop_reason) stop = j.delta.stop_reason; if (j.usage) Object.assign(usage, j.usage); }
+      else if (j.type === 'error') throw new Error('大腦串流錯誤 ' + JSON.stringify(j.error).slice(0, 160)); } };
+  for (;;) { const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }).replace(/\r/g, ''); drain(); if (o.signal && o.signal.aborted) break; }
+  buf += '\n\n'; drain();
+  return { content: blocks.filter(Boolean), stop, usage }; }
+
+/* Live 的函式宣告（大寫型別）→ Claude 工具（JSON Schema） */
+function schema(p) { if (!p || typeof p !== 'object') return p; if (Array.isArray(p)) return p.map(schema); const o = {};
+  for (const k in p) { const v = p[k]; if (k === 'type' && typeof v === 'string') o.type = v.toLowerCase(); else if (k === 'nullable' || k === 'propertyOrdering' || k === 'example' || k === 'format' && typeof v === 'string' && !/^(date-time|enum)$/.test(v)) continue; else if (k === 'properties') { o.properties = {}; for (const q in v) o.properties[q] = schema(v[q]); } else o[k] = schema(v); } return o; }
+function toTools(setup) { const out = [], beh = {};
+  ((setup.tools || []).flatMap(t => t.functionDeclarations || t.function_declarations || [])).forEach(f => { if (!f || !f.name) return;
+    const s = schema(f.parameters || f.parametersJsonSchema || { type: 'OBJECT', properties: {} }); if (!s.type) s.type = 'object'; if (!s.properties) s.properties = {};
+    out.push({ name: f.name, description: String(f.description || f.name).slice(0, 4000), input_schema: s }); beh[f.name] = f.behavior || ''; });
+  return { tools: out, beh }; }
+
+const BRIDGE_SYS = `# 這次的通話方式（重要）
+- 你打出的每個字都會立刻被語音念給學生聽。用口語短句，像真人講話；不要用 markdown、條列、表情符號、LaTeX、括號註解；數學式用念的（例如「x 的平方」）。
+- 一次講一小段（2 到 4 句），講完就停，讓學生可以插話。問了學生問題就停下等他回答。
+- 需要畫面時呼叫工具（例如 show）。呼叫後不用等它畫完，接著講。要畫的話盡早呼叫（講完第一句就呼叫），不要拖到最後。
+- 以「（系統：」開頭的訊息是程式給你的提示，不是學生說的話：照做，但不要念出來、不要回應這則訊息本身。
+- 如果這次不需要開口（例如只是提醒），就什麼字都不要輸出。
+- 學生的話是語音辨識結果，可能有同音錯字，依上下文推測原意。
+- 一律繁體中文、台灣用語。`;
+const OPENER_SYS = '（開場）現在只說一句很短的話回應學生（6 到 18 個字），例如接住他的問題、說要帶他看什麼，讓他馬上聽到你開口。只說這一句：不要問問題、不要給結論或數字、不要打招呼、不要呼叫工具；後面的內容會由你接著講。如果這次不需要開口（例如只是系統提醒），只輸出一個字：略';
+const contSys = op => '你已經說出口的第一句是：「' + op + '」，學生已經聽到了。從下一句直接接著講完整的內容（需要畫面就呼叫工具），不要重複這句、不要再打招呼，也不要提到「剛剛那句」。';
+
+/* 對話紀錄（跨重連保留：App 用 sessionResumption 的 handle 接回同一段對話） */
+const G = { hist: [], sid: '', img: null };
+function lastMsg() { return G.hist[G.hist.length - 1]; }
+function addUser(blocks) { blocks = blocks.filter(Boolean); if (!blocks.length) return; const l = lastMsg();
+  if (l && l.role === 'user') { const tr = blocks.filter(b => b.type === 'tool_result'), rest = blocks.filter(b => b.type !== 'tool_result'); l.content = tr.concat(l.content, rest); }
+  else G.hist.push({ role: 'user', content: blocks }); trim(); }
+function addAssistant(blocks) { blocks = blocks.filter(b => b && (b.type !== 'text' || b.text)); if (!blocks.length) blocks = [{ type: 'text', text: '（沒有說話）' }];
+  const l = lastMsg(); if (l && l.role === 'assistant') l.content = l.content.concat(blocks); else G.hist.push({ role: 'assistant', content: blocks }); }
+function trim() { const H = G.hist; let guard = 0;
+  while ((H.length > 60 || (H.length && (H[0].role !== 'user' || H[0].content.some(b => b.type === 'tool_result')))) && guard++ < 200) H.shift(); }
+function userText(t) { const b = []; if (G.img) { b.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: G.img } }); G.img = null; } b.push({ type: 'text', text: t }); return b; }
+function sysText(sys) { return [{ type: 'text', text: sys, cache_control: { type: 'ephemeral' } }, { type: 'text', text: BRIDGE_SYS }]; }
+
+/* ---------- 假連線：對 App 來說就是原本的語音 AI ---------- */
+class TriLive extends EventTarget {
+  constructor(url) { super(); this.url = String(url); this.readyState = 0; this.protocol = ''; this.extensions = ''; this.bufferedAmount = 0; this.binaryType = 'blob';
+    this.onopen = this.onmessage = this.onclose = this.onerror = null;
+    this.sys = ''; this.tools = []; this.beh = {}; this.stt = null; this.turn = null; this.queue = []; this.playEnd = 0; this.lastSpoken = ''; this.lat = {};
+    window.__triLive = this; Log.add('連線', '開啟（Beta 三段式）');
+    setTimeout(() => { if (this.readyState !== 0) return; this.readyState = 1; const ev = new Event('open'); try { this.onopen && this.onopen(ev); } catch (e) { console.error(e); } this.dispatchEvent(ev); }, 0); }
+  emit(o) { if (this.readyState !== 1) return; const ev = new MessageEvent('message', { data: JSON.stringify(o) }); try { this.onmessage && this.onmessage(ev); } catch (e) { console.error(e); } this.dispatchEvent(ev); }
+  close(code, reason) { if (this.readyState >= 2) return; this.readyState = 3; this.abortTurn(); try { this.stt && this.stt.close(); } catch (e) {}
+    const ev = new CloseEvent('close', { code: code || 1000, reason: reason || '', wasClean: true }); Log.add('連線', '關閉 ' + (code || 1000));
+    setTimeout(() => { try { this.onclose && this.onclose(ev); } catch (e) { console.error(e); } this.dispatchEvent(ev); }, 0); if (window.__triLive === this) window.__triLive = null; }
+  fail(reason) { if (this.readyState >= 2) return; this.readyState = 3; this.abortTurn(); try { this.stt && this.stt.close(); } catch (e) {}
+    const ev = new CloseEvent('close', { code: 4000, reason, wasClean: false }); setTimeout(() => { try { this.onclose && this.onclose(ev); } catch (e) {} this.dispatchEvent(ev); }, 0); }
+  send(d) { if (this.readyState !== 1) return; let m; try { m = typeof d === 'string' ? JSON.parse(d) : null; } catch (e) { return; } if (!m) return;
+    if (m.setup) return this.onSetup(m.setup);
+    if (m.realtimeInput) { const ri = m.realtimeInput;
+      if (ri.audio && ri.audio.data) { this.stt && this.stt.send(ri.audio.data); return; }
+      if (ri.video && ri.video.data) { G.img = ri.video.data; return; }
+      if (typeof ri.text === 'string') return this.onText(ri.text);
+      if (ri.mediaChunks) { ri.mediaChunks.forEach(c => { if (/audio/.test(c.mimeType || '')) this.stt && this.stt.send(c.data); else if (/image/.test(c.mimeType || '')) G.img = c.data; }); return; }
+      return; }
+    if (m.clientContent) { const cc = m.clientContent; const txt = (cc.turns || []).flatMap(t => (t.parts || []).map(p => p.text).filter(Boolean)).join('\n');
+      if (txt) { if (cc.turnComplete) this.onText(txt); else if (this.turn) this.turn.later.push(txt); else addUser([{ type: 'text', text: txt }]); } else if (cc.turnComplete) this.onText('（系統：繼續。）'); return; }
+    if (m.toolResponse) { (m.toolResponse.functionResponses || []).forEach(fr => { const T = this.turn; const w = T && T.wait[fr.id]; const r = fr.response || {};
+        const out = typeof r.result === 'string' ? r.result : JSON.stringify(r.result !== undefined ? r.result : r);
+        if (w) w(out); }); return; } }
+
+  async onSetup(s) { this.sys = ((s.systemInstruction || {}).parts || []).map(p => p.text || '').join('\n');
+    const t = toTools(s); this.tools = t.tools; this.beh = t.beh;
+    const h = s.sessionResumption && s.sessionResumption.handle; if (!h || h !== G.sid) { G.hist = []; G.sid = 'tri-' + Date.now().toString(36); Log.add('連線', '新的一段對話'); } else Log.add('連線', '接回同一段對話（' + G.hist.length + ' 則）');
+    Log.add('連線', '系統提示 ' + this.sys.length + ' 字、工具 ' + this.tools.map(x => x.name).join('、'));
+    if (!kC()) { err('還沒有 Anthropic 金鑰：點左上「Beta」設定'); this.fail('還沒有 Anthropic 金鑰'); return; }
+    if (STT_P() === 'el' && !kE()) { err('還沒有 ElevenLabs 金鑰：點左上「Beta」設定'); this.fail('還沒有 ElevenLabs 金鑰'); return; }
+    const cb = { partial: t2 => this.onPartial(t2), commit: t2 => this.onCommit(t2) };
+    this.stt = STT_P() === 'dg' ? makeDgStt(cb) : makeElStt(cb);
+    TTS.warm();
+    try { await this.stt.start(); } catch (e) { err(e.message + '（還是可以打字）'); }
+    if (this.readyState !== 1) { try { this.stt.close(); } catch (e) {} return; }
+    this.emit({ setupComplete: {} }); this.emit({ sessionResumptionUpdate: { resumable: true, newHandle: G.sid } }); UI.tick(); }
+
+  /* ---- 聽寫 ---- */
+  playing() { return (this.turn && !this.turn.over) || now() < this.playEnd; }
+  isEcho(t) { const n = norm(t); if (!n) return true; const ref = norm((this.turn ? this.turn.spoken : '') + this.lastSpoken); return n.length >= 2 && ref.includes(n); }
+  onPartial(t) { if (!t || foreign(t) || !meaningful(t)) return; if (!this.lat.p0) this.lat.p0 = now(); this.lat.pLast = now();
+    if (this.playing() && !this.isEcho(t) && !isFiller(t)) this.interrupt('插話：' + t); }
+  onCommit(t) { if (!t || foreign(t) || !meaningful(t)) { this.lat = {}; return; }
+    if (this.playing() && (this.isEcho(t) || isFiller(t))) { Log.add('聽寫', '忽略（' + (isFiller(t) ? '附和詞' : '回音') + '）：' + t); this.lat = {}; return; }
+    const lat = { t0: now(), vad: this.lat.pLast ? now() - this.lat.pLast : null }; this.lat = {};
+    if (this.playing()) this.interrupt('說完一句：' + t);
+    Log.add('學生', t); this.emit({ serverContent: { inputTranscription: { text: t } } });
+    addUser(userText(t)); this.startTurn({ opener: true, lat, why: '學生說話' }); }
+  onText(t) { const sys = /^（(系統|這是提醒)/.test(t) || /（這是提醒/.test(t);
+    if (/不用回應|不要回應|不用回覆|不需要回應/.test(t) && sys) { if (this.turn) this.turn.later.push(t); else addUser([{ type: 'text', text: t }]); Log.add('程式', '備註（不回應）：' + t.slice(0, 40)); return; }
+    if (sys && this.turn && !this.turn.over) { this.queue.push(t); Log.add('程式', '排隊：' + t.slice(0, 40)); return; }
+    if (!sys && this.playing()) this.interrupt('打字');
+    Log.add(sys ? '程式' : '學生打字', t.slice(0, 80));
+    addUser(userText(t)); this.startTurn({ opener: true, lat: { t0: now() }, why: sys ? '程式提示' : '打字' }); }
+
+  /* ---- 一個回合：Haiku 搶先說第一句，同一時間 Sonnet 接手後面 ---- */
+  startTurn(o) { if (this.turn && !this.turn.over) this.interrupt('新回合');
+    const T = this.turn = { id: Date.now(), ac: new AbortController(), over: false, cut: false, spoken: '', said: '', since: 0, flushed: false, llmDone: false, ttsDone: false,
+      wait: {}, later: [], marks: [], aud: 0, a0: 0, curText: '', curTools: [], lat: o.lat || { t0: now() }, firstAudio: false };
+    T.tts = TTS.begin((a, al) => { if (this.turn !== T || T.cut) return;
+        if (!T.firstAudio) { T.firstAudio = true; T.lat.voice = now(); T.a0 = now(); this.playEnd = now(); }
+        if (al && al.chars) al.chars.forEach((c, k) => T.marks.push({ t: T.aud + (al.charStartTimesMs[k] || 0), c }));
+        const ms = (a.length * 3 / 4) / 48; T.aud += ms; this.playEnd = Math.max(this.playEnd, now()) + ms;
+        this.emit({ serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: a } }] } } }); },
+      () => { T.ttsDone = true; this.maybeEnd(T); });
+    this.run(T, o).catch(e => { if (T.cut) return; if (e.name === 'AbortError') return; err(e.message || String(e)); T.llmDone = true; if (T.spoken.trim()) T.tts.end(); else { T.tts.cancel(); T.ttsDone = true; } this.maybeEnd(T); }); }
+
+  say(T, s, flushNow) { if (!s || T.cut) return; T.said += s; T.curText += s; const sp = speakable(s); if (!sp) return; T.spoken += s; T.since += sp.length;
+    this.emit({ serverContent: { outputTranscription: { text: s } } });
+    let flush = !!flushNow; if (!flush && T.since >= 40 && /[。！？!?；;\n]\s*$/.test(sp)) flush = true;
+    if (!flush && !T.flushed && /[，,。！？!?：:]/.test(sp) && T.since >= 8) flush = true;
+    T.tts.text(sp, flush); if (flush) { T.since = 0; T.flushed = true; } }
+
+  async opener(T) { const t0 = now(); let txt = '', done = false; const ac = new AbortController(); const onAbort = () => ac.abort(); T.ac.signal.addEventListener('abort', onAbort);
+    return await new Promise(resolve => { const fin = why => { if (done) return; done = true; T.ac.signal.removeEventListener('abort', onAbort); try { ac.abort(); } catch (e) {}
+        txt = txt.trim(); if (/^略/.test(norm(txt))) txt = ''; T.lat.opDone = now(); Log.add('Haiku', '第一句（' + why + '，' + ((now() - t0) / 1000).toFixed(2) + ' 秒）：' + (txt || '（不開口）')); resolve(txt); };
+      const tmo = setTimeout(() => fin('逾時'), 2500);
+      let spokeUpTo = 0;
+      claude({ model: HAIKU, max_tokens: 80, system: sysText(this.sys), messages: G.hist.concat([{ role: 'system', content: OPENER_SYS }]), tools: this.tools, tool_choice: { type: 'none' }, signal: ac.signal,
+        onText: d => { if (done) return; if (!T.lat.opTok) T.lat.opTok = now(); txt += d;
+          const m = txt.match(/^[\s\S]*?[。！？!?]/); const cut = m ? m[0] : null; const body = cut || txt;
+          /* 「略」不要念；其他邊收邊念 */
+          if (!/^\s*略/.test(txt)) { const add = body.slice(spokeUpTo); if (add) { this.say(T, add, !!cut); spokeUpTo = body.length; } }
+          if (cut) { txt = cut; clearTimeout(tmo); fin('句尾'); } } })
+        .then(() => { clearTimeout(tmo); fin('寫完'); }).catch(e => { clearTimeout(tmo); if (!done && e.name !== 'AbortError') Log.add('Haiku', '失敗：' + e.message, true); fin('失敗'); }); }); }
+
+  async run(T, o) { let op = '';
+    if (o.opener && OPENER()) { op = await this.opener(T); if (T.cut) return; if (op) { T.tts.text('', true); T.flushed = true; T.since = 0; } }
+    else T.lat.opDone = now();
+    let extra = op ? [{ role: 'system', content: contSys(op) }] : [];
+    for (let step = 0; step < 6; step++) { if (T.cut) return;
+      T.curTools = []; const tAsk = now();
+      const res = await claude({ model: BRAIN(), max_tokens: 1500, system: sysText(this.sys), messages: G.hist.concat(extra), tools: this.tools, signal: T.ac.signal, cache: true,
+        onText: d => { if (T.cut) return; if (!T.lat.tok) { T.lat.tok = now(); T.lat.ask = tAsk; } this.say(T, d); },
+        onTool: b => { if (T.cut) return; T.tts.text('', true); T.since = 0; this.callTool(T, b); } });
+      if (T.cut) return;
+      const blocks = res.content.map(b => { const c = Object.assign({}, b); delete c._bad; return c; });
+      if (step === 0 && op) { const f = blocks[0]; if (f && f.type === 'text') f.text = op + f.text; else blocks.unshift({ type: 'text', text: op }); op = ''; }
+      extra = [];
+      const uses = blocks.filter(b => b.type === 'tool_use'); const ct = T.curTools;
+      addAssistant(blocks); T.curText = ''; T.curTools = [];
+      if (!uses.length) break;
+      T.pendUses = uses;
+      const outs = await Promise.all(uses.map(u => { const k = ct.find(x => x.id === u.id); return k ? k.p : Promise.resolve('（沒有執行）'); }));
+      if (T.cut) return; T.pendUses = null;
+      addUser(uses.map((u, i) => ({ type: 'tool_result', tool_use_id: u.id, content: String(outs[i] || 'ok').slice(0, 6000) })));
+      if (T.later.length) { addUser([{ type: 'text', text: T.later.join('\n') }]); T.later = []; } }
+    T.llmDone = true; T.curTools = [];
+    if (T.later.length) { addUser([{ type: 'text', text: T.later.join('\n') }]); T.later = []; }
+    const f = x => x ? ((x - T.lat.t0) / 1000).toFixed(2) : '—';
+    Log.add('延遲', '停頓判定 ' + (T.lat.vad != null ? (T.lat.vad / 1000).toFixed(2) : '—') + '｜Haiku 第一字 ' + f(T.lat.opTok) + '、第一句寫完 ' + f(T.lat.opDone) + '｜' + (BRAINS[BRAIN()] || '') + ' 第一字 ' + f(T.lat.tok) + '｜聽到聲音 ' + f(T.lat.voice) + ' 秒');
+    this.lastLat = T.lat; UI.tick();
+    if (T.spoken.trim()) T.tts.end(); else { T.tts.cancel(); T.ttsDone = true; }
+    this.maybeEnd(T); }
+
+  callTool(T, b) { let res; const p = new Promise(r => { res = r; }); T.wait[b.id] = out => { delete T.wait[b.id]; res(out); };
+    T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p });
+    Log.add('工具', b.name + ' ' + JSON.stringify(b.input).slice(0, 120));
+    this.emit({ toolCall: { functionCalls: [{ id: b.id, name: b.name, args: b.input || {} }] } });
+    /* App 的工具都有自己的時限；保險起見 60 秒還沒回就當作送出了 */
+    setTimeout(() => { if (T.wait[b.id]) T.wait[b.id]('（工具逾時，當作已送出）'); }, 60000); }
+
+  maybeEnd(T) { if (T !== this.turn || T.over || !T.llmDone || !T.ttsDone) return; T.over = true; this.lastSpoken = T.spoken.slice(-400);
+    this.emit({ serverContent: { generationComplete: true } }); this.emit({ serverContent: { turnComplete: true } });
+    this.emit({ sessionResumptionUpdate: { resumable: true, newHandle: G.sid } });
+    if (this.queue.length) { const q = this.queue.join('\n'); this.queue = []; addUser(userText(q)); setTimeout(() => { if (this.readyState === 1 && (!this.turn || this.turn.over)) this.startTurn({ opener: true, lat: { t0: now() }, why: '程式提示' }); }, 30); } }
+
+  /* 打斷：停大腦、停念稿、告訴 App（它會停掉播放），把學生沒聽到的部分記進對話 */
+  interrupt(why) { const T = this.turn; this.playEnd = 0; this.emit({ serverContent: { interrupted: true } });
+    if (!T || T.over) { Log.add('打斷', why + '（停播放）'); return; }
+    T.over = true; T.cut = true; try { T.ac.abort(); } catch (e) {} T.tts.cancel(); Log.add('打斷', why);
+    this.lastSpoken = T.spoken.slice(-400);
+    if (!T.llmDone && T.pendUses) { addUser(T.pendUses.map(u => ({ type: 'tool_result', tool_use_id: u.id, content: '（已送出；老師被打斷）' }))); T.pendUses = null; Object.values(T.wait).forEach(w => w('（被打斷）')); }
+    else if (!T.llmDone) { const txt = T.curText; let heard = txt;
+      if (T.a0 && T.aud > 0) { const el = now() - T.a0; const totalN = norm(T.said).length, curN = norm(txt).length, before = totalN - curN;
+        let n = T.marks.length ? norm(T.marks.filter(m => m.t <= el).map(m => m.c).join('')).length : Math.round(totalN * Math.min(1, el / T.aud));
+        n = Math.max(0, n - before); let c = 0, i = 0; for (; i < txt.length; i++) { if (norm(txt[i])) { if (c >= n) break; c++; } } heard = txt.slice(0, i); }
+      else heard = '';
+      const rest = txt.slice(heard.length).trim();
+      const blocks = [{ type: 'text', text: heard.trim() + (rest ? '（學生聽到這裡就插話了，後面沒聽到：' + rest.slice(0, 200) + '）' : '（講到這裡被學生打斷）') }];
+      /* 送出去的工具呼叫要配上結果，對話才合法 */
+      T.curTools.forEach(t => blocks.push({ type: 'tool_use', id: t.id, name: t.name, input: t.input }));
+      addAssistant(blocks);
+      if (T.curTools.length) addUser(T.curTools.map(t => ({ type: 'tool_result', tool_use_id: t.id, content: '（已送出；老師被打斷）' })));
+      Object.values(T.wait).forEach(w => w('（被打斷）')); }
+    if (T.later.length) addUser([{ type: 'text', text: T.later.join('\n') }]); }
+  abortTurn() { const T = this.turn; if (T && !T.over) { T.over = true; T.cut = true; try { T.ac.abort(); } catch (e) {} T.tts.cancel(); } }
+}
+TriLive.CONNECTING = 0; TriLive.OPEN = 1; TriLive.CLOSING = 2; TriLive.CLOSED = 3;
+
+/* 接上：App 開 nt:voice 連線時換成假連線 */
+const W0 = window.WebSocket;
+function BW(u, p) { if (ON() && String(u).indexOf('nt:voice') === 0) return new TriLive(u); return p ? new W0(u, p) : new W0(u); }
+BW.prototype = W0.prototype; ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'].forEach(k => { BW[k] = W0[k]; });
+window.WebSocket = BW;
+window.__triBridge = { G, Log, TTS, on: ON };
+
+/* ---------- Beta 小標籤＋設定面板（沒有表情符號） ---------- */
+const UI = (() => { let pill = null, panel = null, toastEl = null, tt = 0;
+  const css = `#btPill{position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:2147483000;font:600 11px/1 system-ui,sans-serif;padding:6px 10px;border-radius:999px;background:#111;color:#fff;border:0;opacity:.82;cursor:pointer;letter-spacing:.02em}
+#btPill.off{background:#888}
+#btPanel{position:fixed;inset:0;z-index:2147483001;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.35)}
+#btPanel.on{display:flex}
+#btPanel .bx{width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 40px);overflow:auto;background:#fff;color:#111;border-radius:14px;padding:16px;font:14px/1.45 system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+#btPanel h3{margin:0 0 8px;font-size:16px}
+#btPanel label{display:block;margin:10px 0 4px;font-weight:600;font-size:13px}
+#btPanel input[type=password],#btPanel input[type=text],#btPanel select{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #ccc;border-radius:8px;font:inherit;background:#fff;color:#111}
+#btPanel .row{display:flex;gap:8px;align-items:center;margin-top:8px}
+#btPanel .row label{margin:0;font-weight:500}
+#btPanel button.b{padding:8px 12px;border-radius:8px;border:1px solid #111;background:#111;color:#fff;font:inherit;cursor:pointer}
+#btPanel button.g{background:#fff;color:#111}
+#btPanel .note{color:#666;font-size:12px;margin-top:4px}
+#btPanel pre{white-space:pre-wrap;font:11px/1.4 ui-monospace,monospace;background:#f4f4f4;border-radius:8px;padding:8px;max-height:160px;overflow:auto}
+#btToast{position:fixed;left:50%;top:40px;transform:translateX(-50%);z-index:2147483002;background:#111;color:#fff;padding:8px 12px;border-radius:10px;font:13px/1.4 system-ui,sans-serif;max-width:86vw;display:none}
+@media (prefers-color-scheme: dark){#btPanel .bx{background:#1d1d1f;color:#eee}#btPanel input,#btPanel select{background:#2a2a2c!important;color:#eee!important;border-color:#444!important}#btPanel pre{background:#2a2a2c}#btPanel button.g{background:#2a2a2c;color:#eee;border-color:#666}}`;
+  function el(h) { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; }
+  function mount() { if (pill || !document.body) return; const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    pill = document.createElement('button'); pill.id = 'btPill'; pill.type = 'button'; pill.onclick = open; document.body.appendChild(pill);
+    toastEl = document.createElement('div'); toastEl.id = 'btToast'; document.body.appendChild(toastEl); tick(); }
+  function tick() { if (!pill) return; const on = ON(); pill.classList.toggle('off', !on);
+    pill.textContent = on ? 'Beta 三段式 · ' + (OPENER() ? 'Haiku→' : '') + (BRAINS[BRAIN()] || '').replace(' 5.5', '') : 'Beta（原本語音）';
+    if (panel && panel.classList.contains('on')) { const pre = panel.querySelector('pre'); if (pre) pre.textContent = Log.lines.slice(-40).join('\n'); } }
+  function toast(m) { if (!toastEl) return; toastEl.textContent = m; toastEl.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => { toastEl.style.display = 'none'; }, 5000); }
+  function open() { if (!panel) { panel = el(`<div id="btPanel"><div class="bx">
+<h3>Beta：三段式語音</h3>
+<div class="note">聽寫 → Claude 想（第一句 Haiku 搶先、後面 Sonnet 接手）→ 念稿。畫圖、工具、介面都跟原本一樣。設定改完，關掉語音再重開才生效。</div>
+<div class="row"><input type="checkbox" id="btOn"><label for="btOn">使用三段式（取消＝回到原本語音 AI）</label></div>
+<div class="row"><input type="checkbox" id="btOp"><label for="btOp">第一句用 Haiku 搶先開口</label></div>
+<label for="btBrain">後面的大腦</label><select id="btBrain"></select>
+<label for="btKC">Anthropic 金鑰</label><input type="password" id="btKC" placeholder="留空＝沿用已設定的" autocomplete="off">
+<label for="btKE">ElevenLabs 金鑰</label><input type="password" id="btKE" placeholder="跟 /tri/ 測試頁共用" autocomplete="off">
+<label for="btStt">聽寫</label><select id="btStt"><option value="el">ElevenLabs</option><option value="dg">Deepgram</option></select>
+<label for="btKD">Deepgram 金鑰（選 Deepgram 才要）</label><input type="password" id="btKD" autocomplete="off">
+<label for="btVoice">老師聲音</label><select id="btVoice"></select>
+<label for="btVad">停頓多久算講完：<span id="btVadV"></span> 秒</label><input type="range" id="btVad" min="0.3" max="1.5" step="0.05" style="width:100%">
+<label>最近紀錄</label><pre></pre>
+<div class="row"><button class="b g" type="button" id="btCopy">複製紀錄</button><span style="flex:1"></span><button class="b" type="button" id="btClose">完成</button></div>
+</div></div>`); document.body.appendChild(panel);
+      panel.addEventListener('click', e => { if (e.target === panel) close(); });
+      panel.querySelector('#btClose').onclick = close;
+      panel.querySelector('#btCopy').onclick = () => { const t = Log.text(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('紀錄已複製')).catch(() => { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('紀錄已複製'); } catch (e) {} ta.remove(); }); };
+      const vad = panel.querySelector('#btVad'); vad.oninput = () => { panel.querySelector('#btVadV').textContent = (+vad.value).toFixed(2); }; }
+    const q = s => panel.querySelector(s);
+    q('#btOn').checked = ON(); q('#btOp').checked = OPENER();
+    q('#btBrain').innerHTML = Object.keys(BRAINS).map(m => `<option value="${m}">${BRAINS[m]}</option>`).join(''); q('#btBrain').value = BRAIN();
+    q('#btKC').value = LS.get('ntut_claude_key'); q('#btKE').value = kE(); q('#btKD').value = kD(); q('#btStt').value = STT_P();
+    const cur = LS.get('tri_voice', DEF_VOICE); q('#btVoice').innerHTML = Object.keys(VOICES).map(v => `<option value="${v}">${VOICES[v]}</option>`).join('') + (VOICES[cur] ? '' : `<option value="${cur}">目前：${cur}</option>`); q('#btVoice').value = cur;
+    q('#btVad').value = VAD(); q('#btVadV').textContent = VAD().toFixed(2);
+    panel.classList.add('on'); tick(); }
+  function close() { const q = s => panel.querySelector(s);
+    LS.set('beta_tri', q('#btOn').checked ? '1' : '0'); LS.set('beta_opener', q('#btOp').checked ? '1' : '0'); LS.set('beta_brain', q('#btBrain').value);
+    LS.set('ntut_claude_key', q('#btKC').value.trim()); LS.set('tri_el_key', q('#btKE').value.trim()); LS.set('tri_dg_key', q('#btKD').value.trim()); LS.set('tri_stt', q('#btStt').value);
+    LS.set('tri_voice', q('#btVoice').value); LS.set('tri_vad', String(q('#btVad').value));
+    if (ON() && !LS.get('nqt_key')) LS.set('nqt_key', 'tri-bridge');
+    panel.classList.remove('on'); tick(); }
+  return { mount, tick, toast }; })();
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => UI.mount()); else UI.mount();
+setTimeout(() => UI.mount(), 1500);
+})();
