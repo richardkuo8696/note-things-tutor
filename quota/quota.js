@@ -238,7 +238,7 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
       <div><small>語音佔</small><b>${pv}%</b></div>
       <div><small>畫圖、整理佔</small><b>${S.used > 0 ? 100 - pv : 0}%</b></div>
       <div><small>語音連線總時間</small><b>${fmtMin(st.live)}</b></div>
-      <div><small>一小時約用掉</small><b>${st.perHour && S.cap ? Math.round(st.perHour / S.cap * 100) + '%' : '—'}</b></div>
+      <div><small>剩餘點數</small><b>${left().toFixed(2)} 點</b></div>
       <div><small>第一次使用</small><b>${fmtT(S.first)}</b></div>
       <div><small>${S.full ? '用完的時間' : '最近一次使用'}</small><b>${fmtT(S.full || S.last)}</b></div>
     </div>
