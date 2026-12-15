@@ -23,14 +23,14 @@ let tT = 0; function toast(m) { const t = $('toast'); t.textContent = m; t.class
 
 /* ---------- 檢查面板：各段狀態＋紀錄（不含金鑰），可複製 ---------- */
 const Dbg = (() => { const L = [], ST = {}, t0 = Date.now(); const NAMES = { stt: '聽寫', brain: '大腦', tts: '念稿', play: '播放', draw: '畫圖', mic: '麥克風' };
-  const clean = x => String(x).replace(/sk_[A-Za-z0-9]{10,}/g, 'sk_***').replace(/sk-ant-[\w-]+/g, 'sk-ant-***').replace(/sutkn_[\w-]+/g, 'sutkn_***').replace(/(token=|single_use_token=)[^&\s]+/g, '$1***');
+  const clean = x => String(x).replace(/sk_[A-Za-z0-9]{10,}/g, 'sk_***').replace(/sk-ant-[\w-]+/g, 'sk-ant-***').replace(/sutkn_[\w-]+/g, 'sutkn_***').replace(/(token=|single_use_token=)[^&\s]+/g, '$1***').replace(/\b[0-9a-f]{40}\b/g, '***');
   function log(k, msg, bad) { const line = ((Date.now() - t0) / 1000).toFixed(2).padStart(7) + 's [' + (NAMES[k] || k) + '] ' + clean(msg); L.push((bad ? '! ' : '  ') + line); if (L.length > 400) L.shift(); if (bad) console.warn(line); if (open) draw(); }
   function set(k, msg, bad) { ST[k] = { msg: clean(msg), bad: !!bad }; log(k, msg, bad); }
   let open = false;
   function draw() { const g = $('dbgG'), l = $('dbgL'); if (!g) return;
     g.innerHTML = Object.keys(NAMES).map(k => `<div class="${ST[k] && ST[k].bad ? 'bad' : ''}"><b>${NAMES[k]}</b><span>${esc(ST[k] ? ST[k].msg : '—')}</span></div>`).join('');
     l.textContent = L.slice(-200).join('\n'); l.scrollTop = 1e9; }
-  function text() { const env = ['頁面 build @@BUILD@@', '瀏覽器 ' + navigator.userAgent, '聲音 ' + LS.get('tri_voice', DEF_VOICE), '停頓 ' + VAD() + ' 秒', 'ElevenLabs 金鑰 ' + (kE() ? '有' : '沒有'), 'Anthropic 金鑰 ' + (kC() ? '有' : '沒有'), '轉簡體念 ' + LS.get('tri_simp', '1'), '大腦 ' + BRAIN_M(), '畫圖 ' + DRAW_M(), '第一句先念 ' + LS.get('tri_first', '1'), '念稿 ' + LS.get('tri_tts', 'eleven_multilingual_v2'), '音訊 ' + (actx ? actx.state + ' ' + actx.sampleRate + 'Hz' : '未開'), '回音迴路 ' + (outNode ? '開' : '關')];
+  function text() { const env = ['頁面 build @@BUILD@@', '瀏覽器 ' + navigator.userAgent, '聲音 ' + LS.get('tri_voice', DEF_VOICE), '停頓 ' + VAD() + ' 秒', 'ElevenLabs 金鑰 ' + (kE() ? '有' : '沒有'), 'Anthropic 金鑰 ' + (kC() ? '有' : '沒有'), '聽寫 ' + (STT_P() === 'dg' ? 'Deepgram ' + LS.get('tri_dg_model', 'nova-3') + ' ' + LS.get('tri_dg_lang', 'zh-TW') + '（金鑰' + (kD() ? '有' : '沒有') + '）' : 'ElevenLabs Scribe'), '轉簡體念 ' + LS.get('tri_simp', '1'), '大腦 ' + BRAIN_M(), '畫圖 ' + DRAW_M(), '第一句先念 ' + LS.get('tri_first', '1'), '念稿 ' + LS.get('tri_tts', 'eleven_multilingual_v2'), '音訊 ' + (actx ? actx.state + ' ' + actx.sampleRate + 'Hz' : '未開'), '回音迴路 ' + (outNode ? '開' : '關')];
     const conv = (typeof hist !== 'undefined' ? hist : []).map(m => (m.role === 'user' ? '學生：' : '老師：') + clean(m.content));
     return ['== 狀態 ==', ...env, ...Object.keys(NAMES).map(k => NAMES[k] + '：' + (ST[k] ? (ST[k].bad ? '[錯] ' : '') + ST[k].msg : '—')), '== 對話（完整） ==', ...conv, '== 紀錄 ==', ...L].join('\n'); }
   return { log, set, show(on) { open = on; $('dbg').classList.toggle('on', on); if (on) draw(); }, get open() { return open; }, text }; })();
@@ -41,6 +41,7 @@ window.addEventListener('error', e => Dbg.log('page', '程式錯誤：' + e.mess
 window.addEventListener('unhandledrejection', e => Dbg.log('page', '未處理錯誤：' + (e.reason && e.reason.message || e.reason), true));
 
 /* ---------- 設定 ---------- */
+const kD = () => LS.get('tri_dg_key').trim(), STT_P = () => LS.get('tri_stt', 'el');
 const kE = () => LS.get('tri_el_key').trim(), kC = () => LS.get('ntut_claude_key').trim();
 const VAD = () => +LS.get('tri_vad', '0.5') || 0.5;
 function setTheme(t) { document.documentElement.dataset.ui = t; LS.set('tri_theme', t); document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); if (Draw.spec) Draw.replay(); }
@@ -57,8 +58,10 @@ async function loadVoices() { if (!$('kE').value.trim()) { toast('先貼 ElevenL
     LS.set('tri_voices', JSON.stringify(list)); voiceOpts(list); toast('載入 ' + list.length + ' 個聲音'); } catch (e) { toast('聲音清單載入失敗：' + e.message); } }
 function ttsSeg() { const v = LS.get('tri_tts', 'eleven_multilingual_v2'); document.querySelectorAll('#ttsSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === v)); }
 document.querySelectorAll('#ttsSeg button').forEach(b => b.onclick = () => { LS.set('tri_tts', b.dataset.m); ttsSeg(); TTS.close(); });
-function openSet() { ttsSeg(); ['mBrain', 'mDraw'].forEach((id, i) => { const el = $(id), k = i ? 'tri_drawm' : 'tri_brain'; el.innerHTML = Object.keys(MODELS).map(m => `<option value="${m}">${MODELS[m]}</option>`).join(''); el.value = LS.get(k, 'claude-opus-5-5'); el.onchange = () => LS.set(k, el.value); }); $('first').checked = LS.get('tri_first', '1') === '1'; $('first').onchange = () => LS.set('tri_first', $('first').checked ? '1' : '0'); $('simp').checked = LS.get('tri_simp', '1') === '1'; $('kE').value = kE(); $('kC').value = kC(); $('vad').value = VAD(); $('vadV').textContent = VAD().toFixed(2); voiceOpts(); setTheme(document.documentElement.dataset.ui); $('set').classList.add('on'); $('scrim').classList.add('on'); }
-function closeSet() { LS.set('tri_el_key', $('kE').value.trim()); LS.set('ntut_claude_key', $('kC').value.trim());
+function sttSeg() { const v = STT_P(); document.querySelectorAll('#sttSeg button').forEach(b => b.classList.toggle('on', b.dataset.s === v)); }
+document.querySelectorAll('#sttSeg button').forEach(b => b.onclick = () => { LS.set('tri_stt', b.dataset.s); sttSeg(); if (STT.on) toast('下次開麥克風換成 ' + b.textContent); });
+function openSet() { ttsSeg(); sttSeg(); $('kD').value = kD(); $('dgM').value = LS.get('tri_dg_model', 'nova-3'); $('dgM').onchange = () => LS.set('tri_dg_model', $('dgM').value); ['mBrain', 'mDraw'].forEach((id, i) => { const el = $(id), k = i ? 'tri_drawm' : 'tri_brain'; el.innerHTML = Object.keys(MODELS).map(m => `<option value="${m}">${MODELS[m]}</option>`).join(''); el.value = LS.get(k, 'claude-opus-5-5'); el.onchange = () => LS.set(k, el.value); }); $('first').checked = LS.get('tri_first', '1') === '1'; $('first').onchange = () => LS.set('tri_first', $('first').checked ? '1' : '0'); $('simp').checked = LS.get('tri_simp', '1') === '1'; $('kE').value = kE(); $('kC').value = kC(); $('vad').value = VAD(); $('vadV').textContent = VAD().toFixed(2); voiceOpts(); setTheme(document.documentElement.dataset.ui); $('set').classList.add('on'); $('scrim').classList.add('on'); }
+function closeSet() { LS.set('tri_el_key', $('kE').value.trim()); LS.set('tri_dg_key', $('kD').value.trim()); LS.set('ntut_claude_key', $('kC').value.trim());
   const v0 = LS.get('tri_voice', DEF_VOICE), vad0 = VAD(); LS.set('tri_voice', $('vSel').value || DEF_VOICE); LS.set('tri_vad', $('vad').value);
   $('set').classList.remove('on'); $('scrim').classList.remove('on');
   if (v0 !== LS.get('tri_voice')) TTS.close(); if (vad0 !== VAD() && STT.on) STT.restart(); }
@@ -134,7 +137,7 @@ const Duck = (() => { let hot = 0, ema = 0.01, on = false, t = 0;
 function closeMic() { try { micNode && micNode.disconnect(); } catch (e) {} micNode = null; if (micStream) micStream.getTracks().forEach(t => t.stop()); micStream = null; AEC.teardown(); $('mic').style.setProperty('--lv', 0); }
 
 /* ---------- 第一段：即時辨識（Scribe realtime，VAD 自動斷句） ---------- */
-const STT = (() => { let ws = null, wantOn = false, lastPartialAt = 0, retry = 0;
+const EL_STT = (() => { let ws = null, wantOn = false, lastPartialAt = 0, retry = 0;
   async function token() { const r = await fetch(`https://${EL}/v1/single-use-token/realtime_scribe`, { method: 'POST', headers: { 'xi-api-key': kE() } }).catch(() => { throw new Error('連不到語音辨識服務'); });
     if (!r.ok) { const d = await r.text().catch(() => ''); Dbg.set('stt', '通行證失敗 ' + r.status + ' ' + d.slice(0, 200), true); throw new Error(r.status === 401 ? 'ElevenLabs 金鑰無效' : '語音辨識服務錯誤 ' + r.status); } return (await r.json()).token; }
   async function open() { Dbg.set('stt', '取得辨識通行證'); const t = await token(); Dbg.set('stt', '連線中');
@@ -152,6 +155,32 @@ const STT = (() => { let ws = null, wantOn = false, lastPartialAt = 0, retry = 0
     ws.send(JSON.stringify({ message_type: 'input_audio_chunk', audio_base_64: b64(o.buffer), commit: false, sample_rate: 16000 })); }
   function close() { wantOn = false; const w = ws; ws = null; try { w && w.close(1000); } catch (e) {} }
   return { get on() { return wantOn; }, async start() { wantOn = true; retry = 0; await open(); }, close, send, restart() { const w = ws; ws = null; try { w && w.close(1000); } catch (e) {} open().catch(e => addMsg('sys', e.message)); } }; })();
+/* Deepgram 即時辨識（nova-3、zh-TW 繁體）：瀏覽器 WebSocket 不能帶標頭，金鑰走 Sec-WebSocket-Protocol ['token', 金鑰]。
+   is_final 的片段累加，speech_final（停頓 endpointing 毫秒）或 UtteranceEnd 才算一句講完；中途結果當 partial，有字就能插話 */
+const DG_STT = (() => { let ws = null, wantOn = false, lastPartialAt = 0, retry = 0, fin = '', ka = 0;
+  const cjk = t => s2t(t || '').replace(/([　-鿿＀-￯])\s+(?=[　-鿿＀-￯])/g, '$1').trim();
+  async function open() { if (!kD()) throw new Error('還沒設定 Deepgram 金鑰（右上角設定）'); Dbg.set('stt', 'Deepgram 連線中');
+    const q = new URLSearchParams({ model: LS.get('tri_dg_model', 'nova-3'), language: LS.get('tri_dg_lang', 'zh-TW'), encoding: 'linear16', sample_rate: '16000', channels: '1', interim_results: 'true', punctuate: 'true', endpointing: String(Math.round(VAD() * 1000)), utterance_end_ms: '1000', vad_events: 'true' });
+    const w = new WebSocket('wss://api.deepgram.com/v1/listen?' + q, ['token', kD()]); ws = w; fin = '';
+    await new Promise((res, rej) => { w.onopen = res; w.onerror = () => rej(new Error('Deepgram 連線失敗（金鑰錯或沒有權限）')); setTimeout(() => rej(new Error('Deepgram 連線逾時')), 8000); });
+    Dbg.set('stt', 'Deepgram 已連線（' + q.get('model') + ' ' + q.get('language') + '）'); clearInterval(ka); ka = setInterval(() => { try { ws === w && w.readyState === 1 && w.send('{"type":"KeepAlive"}'); } catch (e) {} }, 8000);
+    w.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } onMsg(m); };
+    w.onclose = ev => { Dbg.set('stt', 'Deepgram 連線關閉 ' + ev.code + ' ' + (ev.reason || ''), ev.code !== 1000); if (ws !== w) return; ws = null; clearInterval(ka); if (wantOn) { if (retry++ < 5) { addMsg('sys', '辨識連線中斷，重新連線…'); setTimeout(() => wantOn && open().then(() => { retry = 0; }).catch(err => { addMsg('sys', err.message); }), 600); } else stopCall(); } };
+    w.onerror = null; }
+  function commit(why) { const t = fin.trim(); fin = ''; Dbg.set('stt', '一句講完（' + why + '）：' + (t || '（空）')); onCommit(t, lastPartialAt); lastPartialAt = 0; }
+  function onMsg(m) { if (m.type === 'Results') { const t = cjk(((m.channel || {}).alternatives || [{}])[0].transcript);
+      if (m.is_final) { if (t) { fin += t; lastPartialAt = now(); } onPartial(fin); if (m.speech_final && fin.trim()) commit('停頓'); }
+      else if (t) { lastPartialAt = now(); onPartial(fin + t); } }
+    else if (m.type === 'UtteranceEnd') { if (fin.trim()) commit('句尾'); }
+    else if (m.type === 'SpeechStarted') {}
+    else if (m.type === 'Metadata') Dbg.log('stt', 'Deepgram 開始 ' + (m.request_id || '').slice(0, 8));
+    else { Dbg.log('stt', 'Deepgram ' + JSON.stringify(m).slice(0, 200), true); if (m.type === 'Error' || m.err_msg) addMsg('sys', '辨識：' + (m.description || m.err_msg || m.message || 'Deepgram 錯誤')); } }
+  function send(f) { if (!ws || ws.readyState !== 1) return; const o = new Int16Array(f.length); for (let k = 0; k < o.length; k++) { const v = Math.max(-1, Math.min(1, f[k])); o[k] = v < 0 ? v * 32768 : v * 32767; } ws.send(o.buffer); }
+  function close() { wantOn = false; clearInterval(ka); const w = ws; ws = null; try { w && w.readyState === 1 && w.send('{"type":"CloseStream"}'); w && w.close(1000); } catch (e) {} }
+  return { get on() { return wantOn; }, async start() { wantOn = true; retry = 0; await open(); }, close, send, restart() { const w = ws; ws = null; try { w && w.close(1000); } catch (e) {} open().catch(e => addMsg('sys', e.message)); } }; })();
+/* 聽寫服務切換（設定裡選）：通話中途換會在下次開麥克風生效 */
+const STT = (() => { let cur = null; const pick = () => STT_P() === 'dg' ? DG_STT : EL_STT;
+  return { get on() { return !!cur && cur.on; }, async start() { cur = pick(); Dbg.log('stt', '聽寫服務：' + (cur === DG_STT ? 'Deepgram' : 'ElevenLabs')); await cur.start(); }, close() { cur && cur.close(); }, send(f) { cur && cur.send(f); }, restart() { cur && cur.restart(); } }; })();
 
 /* ---------- 第三段：串流念稿（multi-context WebSocket，一個回合一個 context） ---------- */
 const TTS = (() => { let ws = null, opening = null, authed = false, ctxN = 0; const handlers = {};
@@ -229,7 +258,7 @@ function isEcho(t) { if (!turn || !turn.spoken) return false; const n = norm(t);
 
 /* 延遲量測：說完（最後一個字被辨識）→ 斷句 → 大腦第一個字 → 第一聲 */
 let lat = {};
-function markLat(k) { if (!lat.t0) return; lat[k] = now(); if (k === 'voice') { showLat(); const f = x => lat[x] ? ((lat[x] - lat.t0) / 1000).toFixed(2) : '—'; Dbg.log('brain', '本輪延遲（' + (MODELS[BRAIN_M()] || BRAIN_M()) + '）：停頓判定 ' + (lat.vad != null ? (lat.vad / 1000).toFixed(2) : '—') + '　想→第一個字 ' + f('tok') + '　→出聲 ' + f('voice') + ' 秒'); } }
+function markLat(k) { if (!lat.t0) return; lat[k] = now(); if (k === 'voice') { showLat(); const f = x => lat[x] ? ((lat[x] - lat.t0) / 1000).toFixed(2) : '—'; Dbg.log('brain', '本輪延遲（聽寫 ' + (STT_P() === 'dg' ? 'Deepgram' : 'ElevenLabs') + '，' + (MODELS[BRAIN_M()] || BRAIN_M()) + '）：停頓判定 ' + (lat.vad != null ? (lat.vad / 1000).toFixed(2) : '—') + '　想→第一個字 ' + f('tok') + '　→出聲 ' + f('voice') + ' 秒'); } }
 function showLat() { const f = k => lat[k] ? ((lat[k] - lat.t0) / 1000).toFixed(2) + ' 秒' : '—';
   $('lat').textContent = `上一輪：停頓判定 ${lat.vad != null ? (lat.vad / 1000).toFixed(2) + ' 秒' : '—'}　開始想→第一個字 ${f('tok')}　→聽到聲音 ${f('voice')}`; }
 
@@ -438,6 +467,7 @@ const Draw = (() => { let seq = 0, ac = null, cur = null, player = null; const s
 /* ---------- 通話開關 ---------- */
 async function startCall() {
   if (!kE() || !kC()) { openSet(); toast('先貼上兩把金鑰'); return; }
+  if (STT_P() === 'dg' && !kD()) { openSet(); toast('聽寫選了 Deepgram，先貼上 Deepgram 金鑰'); return; }
   status('連線中', '');
   try { await openAudio(); await openMic(); TTS.warm(); await STT.start(); document.body.classList.add('on'); $('mic').innerHTML = ic('stop'); $('mic').setAttribute('aria-label', '結束通話'); refreshStatus();
     if (!hist.length) addMsg('sys', '已連線，直接說話'); }
