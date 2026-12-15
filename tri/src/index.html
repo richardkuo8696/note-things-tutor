@@ -108,7 +108,8 @@ input[type=range]{width:100%;accent-color:var(--acc)}
   <div id="vLib"></div>
   <div class="note">注意：ElevenLabs 免費方案不能用聲音庫的聲音（例如 Hank）念稿，要付費方案；免費方案請用「載入聲音」裡標「會中文」的內建聲音。念稿一律用多語模型。按「使用」會把聲音加到你的 ElevenLabs 帳號；若金鑰沒有新增聲音的權限，就到 ElevenLabs 網站 Voice Library 按 Add to my voices，再按上面的「載入聲音」。</div>
   <label>老師的聲音品質</label><div class="seg" id="ttsSeg"><button data-m="eleven_flash_v2_5">最快</button><button data-m="eleven_turbo_v2_5">平衡</button><button data-m="eleven_multilingual_v2">最自然</button></div>
-  <div class="note">實測第一聲：最快約 0.6 秒、平衡約 0.8 秒、最自然約 0.9 秒（冷連線）。覺得一個字一個字不順就換「最自然」。</div>
+  <div class="note">實測第一聲：最快約 0.6 秒、平衡約 0.8 秒、最自然約 0.9 秒（冷連線）。「最快」中文聲調錯比較多，預設用「最自然」。</div>
+  <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="simp" style="width:auto;height:auto">念之前先轉成簡體字（聲調比較準，畫面文字不變）</label>
   <label>講完多久算說完：<span id="vadV"></span> 秒（越短越靈敏，太短會把一句話切成兩段）</label><input type="range" id="vad" min="0.3" max="1.5" step="0.05">
   <label>外觀</label><div class="seg" id="seg"><button data-t="light">淺色</button><button data-t="dark">深色</button></div>
   <div class="row" style="margin-top:16px"><span></span><button class="btn" id="setOk">完成</button></div>
