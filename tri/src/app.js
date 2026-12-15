@@ -6,7 +6,9 @@ const LS = { get(k, d = '') { try { const v = localStorage.getItem(k); return v 
 const s2t = t => { try { return window.S2T ? S2T.conv(String(t || '')) : String(t || ''); } catch (e) { return String(t || ''); } };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const now = () => performance.now();
-const BRAIN = 'claude-sonnet-5-5', DRAWER = 'claude-haiku-5-5';
+/* 模型：Richard 12/15 21:49 要測試頁全部用 Opus 5.5（取代「畫圖用 Haiku」），設定可切換比較 */
+const MODELS = { 'claude-opus-5-5': 'Opus 5.5', 'claude-sonnet-5-5': 'Sonnet 5.5', 'claude-haiku-5-5': 'Haiku 5.5' };
+const BRAIN_M = () => LS.get('tri_brain', 'claude-opus-5-5'), DRAW_M = () => LS.get('tri_drawm', 'claude-opus-5-5');
 const EL = 'api.elevenlabs.io';
 const DEF_VOICE = 'EXAVITQu4vr4xnSDxMaL';   /* Sarah（內建、會中文）。聲音庫的聲音（如 Hank）免費方案不能用 API 念 */
 const LIB_PAID = 'Hank 這類聲音庫的聲音，ElevenLabs 免費方案不能透過 API 使用（要升級付費方案）；先改用內建、標「會中文」的聲音';
@@ -28,10 +30,11 @@ const Dbg = (() => { const L = [], ST = {}, t0 = Date.now(); const NAMES = { stt
   function draw() { const g = $('dbgG'), l = $('dbgL'); if (!g) return;
     g.innerHTML = Object.keys(NAMES).map(k => `<div class="${ST[k] && ST[k].bad ? 'bad' : ''}"><b>${NAMES[k]}</b><span>${esc(ST[k] ? ST[k].msg : '—')}</span></div>`).join('');
     l.textContent = L.slice(-200).join('\n'); l.scrollTop = 1e9; }
-  function text() { const env = ['頁面 build @@BUILD@@', '瀏覽器 ' + navigator.userAgent, '聲音 ' + LS.get('tri_voice', DEF_VOICE), '停頓 ' + VAD() + ' 秒', 'ElevenLabs 金鑰 ' + (kE() ? '有' : '沒有'), 'Anthropic 金鑰 ' + (kC() ? '有' : '沒有'), '轉簡體念 ' + LS.get('tri_simp', '1'), '念稿 ' + LS.get('tri_tts', 'eleven_multilingual_v2'), '音訊 ' + (actx ? actx.state + ' ' + actx.sampleRate + 'Hz' : '未開'), '回音迴路 ' + (outNode ? '開' : '關')];
+  function text() { const env = ['頁面 build @@BUILD@@', '瀏覽器 ' + navigator.userAgent, '聲音 ' + LS.get('tri_voice', DEF_VOICE), '停頓 ' + VAD() + ' 秒', 'ElevenLabs 金鑰 ' + (kE() ? '有' : '沒有'), 'Anthropic 金鑰 ' + (kC() ? '有' : '沒有'), '轉簡體念 ' + LS.get('tri_simp', '1'), '大腦 ' + BRAIN_M(), '畫圖 ' + DRAW_M(), '第一句先念 ' + LS.get('tri_first', '1'), '念稿 ' + LS.get('tri_tts', 'eleven_multilingual_v2'), '音訊 ' + (actx ? actx.state + ' ' + actx.sampleRate + 'Hz' : '未開'), '回音迴路 ' + (outNode ? '開' : '關')];
     return ['== 狀態 ==', ...env, ...Object.keys(NAMES).map(k => NAMES[k] + '：' + (ST[k] ? (ST[k].bad ? '[錯] ' : '') + ST[k].msg : '—')), '== 紀錄 ==', ...L].join('\n'); }
   return { log, set, show(on) { open = on; $('dbg').classList.toggle('on', on); if (on) draw(); }, get open() { return open; }, text }; })();
 $('bDbg').innerHTML = ic('pulse'); $('bDbg').onclick = () => Dbg.show(!Dbg.open); $('dbgX').onclick = () => Dbg.show(false);
+$('dbgW').onclick = () => { const b = Breaks.wav(); if (!b) { toast('還沒有老師的聲音'); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'teacher-' + Date.now() + '.wav'; a.click(); };
 $('dbgC').onclick = async () => { const t = Dbg.text(); try { await navigator.clipboard.writeText(t); toast('已複製，貼給 Claude 就好'); } catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); toast('已複製'); } catch (x) { toast('複製失敗，請長按紀錄全選'); } a.remove(); } };
 window.addEventListener('error', e => Dbg.log('page', '程式錯誤：' + e.message + ' @' + (e.lineno || ''), true));
 window.addEventListener('unhandledrejection', e => Dbg.log('page', '未處理錯誤：' + (e.reason && e.reason.message || e.reason), true));
@@ -53,7 +56,7 @@ async function loadVoices() { if (!$('kE').value.trim()) { toast('先貼 ElevenL
     LS.set('tri_voices', JSON.stringify(list)); voiceOpts(list); toast('載入 ' + list.length + ' 個聲音'); } catch (e) { toast('聲音清單載入失敗：' + e.message); } }
 function ttsSeg() { const v = LS.get('tri_tts', 'eleven_multilingual_v2'); document.querySelectorAll('#ttsSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === v)); }
 document.querySelectorAll('#ttsSeg button').forEach(b => b.onclick = () => { LS.set('tri_tts', b.dataset.m); ttsSeg(); TTS.close(); });
-function openSet() { ttsSeg(); $('simp').checked = LS.get('tri_simp', '1') === '1'; $('kE').value = kE(); $('kC').value = kC(); $('vad').value = VAD(); $('vadV').textContent = VAD().toFixed(2); voiceOpts(); setTheme(document.documentElement.dataset.ui); $('set').classList.add('on'); $('scrim').classList.add('on'); }
+function openSet() { ttsSeg(); ['mBrain', 'mDraw'].forEach((id, i) => { const el = $(id), k = i ? 'tri_drawm' : 'tri_brain'; el.innerHTML = Object.keys(MODELS).map(m => `<option value="${m}">${MODELS[m]}</option>`).join(''); el.value = LS.get(k, 'claude-opus-5-5'); el.onchange = () => LS.set(k, el.value); }); $('first').checked = LS.get('tri_first', '1') === '1'; $('first').onchange = () => LS.set('tri_first', $('first').checked ? '1' : '0'); $('simp').checked = LS.get('tri_simp', '1') === '1'; $('kE').value = kE(); $('kC').value = kC(); $('vad').value = VAD(); $('vadV').textContent = VAD().toFixed(2); voiceOpts(); setTheme(document.documentElement.dataset.ui); $('set').classList.add('on'); $('scrim').classList.add('on'); }
 function closeSet() { LS.set('tri_el_key', $('kE').value.trim()); LS.set('ntut_claude_key', $('kC').value.trim());
   const v0 = LS.get('tri_voice', DEF_VOICE), vad0 = VAD(); LS.set('tri_voice', $('vSel').value || DEF_VOICE); LS.set('tri_vad', $('vad').value);
   $('set').classList.remove('on'); $('scrim').classList.remove('on');
@@ -254,12 +257,12 @@ function heardIndex(T) { const said = T.saidText; if (!T.heard || !T.playT0) ret
   else n = Math.round(norm(said).length * Math.min(1, el / Math.max(1, T.aud)));
   let c = 0; for (let i = 0; i < said.length; i++) { if (norm(said[i])) { if (c >= n) return i; c++; } } return said.length; }
 function startTurn(cont) {
-  const T = turn = { ac: new AbortController(), over: false, cut: false, heard: false, llmDone: false, ttsDone: false, next: false, raw: '', pend: '', saidText: '', spoken: '', tags: [], el: null, since: 0, marks: [], aud: 0, playT0: 0 };
+  const T = turn = { ac: new AbortController(), over: false, cut: false, heard: false, llmDone: false, ttsDone: false, next: false, raw: '', pend: '', saidText: '', spoken: '', tags: [], el: null, since: 0, marks: [], aud: 0, playT0: 0, segs: [], pk: [], pcm: [] };
   Duck.reset();
   T.tts = TTS.begin((a, al) => { if (turn !== T || T.cut) return; Player.push(a, 24000);
-    /* 記下每個字在這回合聲音裡的時間，被打斷時算出學生聽到哪裡 */
-    if (al && al.chars) al.chars.forEach((c, k) => T.marks.push({ t: T.aud + (al.charStartTimesMs[k] || 0), c }));
-    T.aud += (a.length * 3 / 4) / 2 / 24; }, () => { T.ttsDone = true; Player.end(); checkTurnEnd(); });
+    /* 記下每個字在這回合聲音裡的時間，被打斷時算出學生聽到哪裡；也給斷句檢測用 */
+    if (al && al.chars) al.chars.forEach((c, k) => T.marks.push({ t: T.aud + (al.charStartTimesMs[k] || 0), d: (al.charDurationsMs || [])[k] || 0, c }));
+    const ms = (a.length * 3 / 4) / 2 / 24; T.pk.push({ at: now(), ms, from: T.aud }); T.pcm.push(a); T.aud += ms; }, () => { T.ttsDone = true; Player.end(); checkTurnEnd(); Breaks.check(T); });
   refreshStatus();
   brain(T).catch(e => { if (T.cut) return; Dbg.set('brain', '失敗：' + (e.message || e), true); addMsg('sys', e.message || '大腦沒有回應'); T.llmDone = true; T.tts.end(); if (!T.saidText) { T.ttsDone = true; } checkTurnEnd(); });
 }
@@ -268,8 +271,8 @@ function say(T, s) { if (!s) return; T.saidText += s; if (!T.el) T.el = addMsg('
   /* 斷句送念：第一句要快（第一個逗號或句號就送），之後累積到 40 字以上的句尾才送一次，
      讓念稿拿到整段話、語調連貫（切太碎會一個音一個音、銜接不順）；回合結束再把剩下的送出 */
   const end = /[。！？!?；;\n]/.test(sp), clause = /[，,、：:]/.test(sp);
-  const brk = !T.flushed ? ((end || clause) && T.since >= 6) : (end && T.since >= 40);
-  T.tts.text(sp, brk); if (brk) { T.since = 0; T.flushed = true; } }
+  const brk = !T.flushed && LS.get('tri_first', '1') === '1' && (end || clause) && T.since >= 6;   /* 之後不再切，回合結束一次送完：每切一刀就是一個斷句點 */
+  T.tts.text(sp, brk); if (brk) { T.since = 0; T.flushed = true; T.segs.push(T.spoken.length); } }
 /* 串流分流：一般文字→念稿；<draw>…</draw>／<edit>…</edit>→畫圖；<next/>→接著講 */
 function feed(T, chunk, final) { T.pend += chunk;
   for (;;) { const i = T.pend.indexOf('<'); if (i < 0) { say(T, T.pend); T.pend = ''; return; }
@@ -284,7 +287,7 @@ async function brain(T) { const k = kC(); Dbg.set('brain', '送出（對話 ' + 
   const tmo = setTimeout(() => T.ac.abort(), 60000);
   const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal: T.ac.signal,
     headers: { 'x-api-key': k, 'anthropic-version': '2023-06-01', 'content-type': 'application/json', 'anthropic-dangerous-direct-browser-access': 'true' },
-    body: JSON.stringify({ model: BRAIN, max_tokens: 700, stream: true, system: [{ type: 'text', text: SYS, cache_control: { type: 'ephemeral' } }], messages: hist.map(m => ({ role: m.role, content: m.content })), output_config: { effort: 'low' } }) })
+    body: JSON.stringify({ model: BRAIN_M(), max_tokens: 700, stream: true, system: [{ type: 'text', text: SYS, cache_control: { type: 'ephemeral' } }], messages: hist.map(m => ({ role: m.role, content: m.content })), output_config: { effort: 'low' } }) })
     .catch(e => { clearTimeout(tmo); if (T.cut) return null; throw new Error('連不到大腦服務'); });
   if (!r) return;
   if (!r.ok) { clearTimeout(tmo); let d = ''; try { d = (await r.json()).error.message; } catch (e) {} Dbg.set('brain', '錯誤 ' + r.status + ' ' + d, true); throw new Error(r.status === 401 ? 'Anthropic 金鑰無效' : r.status === 429 ? '大腦服務忙線，稍後再試' : '大腦服務錯誤 ' + r.status + ' ' + d); }
@@ -300,6 +303,25 @@ async function brain(T) { const k = kC(); Dbg.set('brain', '送出（對話 ' + 
   Dbg.log('brain', '內容：' + T.raw.replace(/\s+/g, ' ').slice(0, 160)); Dbg.set('brain', '回答完（' + T.raw.length + ' 字' + (T.tags.length ? '，畫圖 ' + T.tags.length : '') + (T.next ? '，接著講' : '') + '）'); T.llmDone = true; pushHist('assistant', (T.tags.join('') + T.saidText).trim() || '（畫圖）');
   if (T.spoken.trim()) T.tts.end(); else { T.tts.cancel(); T.ttsDone = true; }
   checkTurnEnd(); }
+/* 斷句檢測：一回合念完後找出聽起來會斷的地方
+   1. 切段點：送念稿時每切一刀，前後兩段是分開合成的，語調會斷
+   2. 字中間的空白：兩個字之間停頓太久（不是標點卻停 >250ms、標點停 >800ms）
+   3. 聲音供不上：下一包聲音到的時候，前面的聲音已經播完（會聽到空檔）
+   每回合留一份老師聲音，可在檢查面板下載回放對照 */
+const Breaks = (() => { let last = null;
+  function check(T) { if (!T.pk.length) return; const out = [], sp = T.spoken;
+    T.segs.forEach(i => out.push('切段：「…' + sp.slice(Math.max(0, i - 6), i) + '｜' + sp.slice(i, i + 6) + '…」'));
+    const P = /[，,。！？!?；;、：:\s]/;
+    for (let k = 0; k + 1 < T.marks.length; k++) { const a = T.marks[k], b = T.marks[k + 1]; const g = b.t - (a.t + a.d); const pu = P.test(a.c);
+      if ((!pu && g > 250) || (pu && g > 800)) out.push((pu ? '標點後停太久 ' : '字中間停頓 ') + Math.round(g) + 'ms：「' + T.marks.slice(Math.max(0, k - 4), k + 1).map(m => m.c).join('') + '｜' + T.marks.slice(k + 1, k + 5).map(m => m.c).join('') + '」'); }
+    const t0 = T.pk[0].at + 250; for (let k = 1; k < T.pk.length; k++) { const due = t0 + T.pk[k].from; const late = T.pk[k].at - due; if (late > 40) out.push('聲音供不上 ' + Math.round(late) + 'ms（第 ' + (k + 1) + ' 包）'); }
+    last = { pcm: T.pcm.slice(), text: sp };
+    Dbg.log('tts', '斷句檢測：' + (out.length ? out.length + ' 處' : '沒有發現'), out.length > 0); out.forEach(x => Dbg.log('tts', '　' + x, true)); }
+  function wav() { if (!last) return null; const parts = last.pcm.map(b => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; });
+    const n = parts.reduce((x, u) => x + u.length, 0), h = new DataView(new ArrayBuffer(44)); const w = (o, t) => { for (let i = 0; i < t.length; i++) h.setUint8(o + i, t.charCodeAt(i)); };
+    w(0, 'RIFF'); h.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt '); h.setUint32(16, 16, true); h.setUint16(20, 1, true); h.setUint16(22, 1, true); h.setUint32(24, 24000, true); h.setUint32(28, 48000, true); h.setUint16(32, 2, true); h.setUint16(34, 16, true); w(36, 'data'); h.setUint32(40, n, true);
+    return new Blob([h, ...parts], { type: 'audio/wav' }); }
+  return { check, wav }; })();
 function checkTurnEnd() { const T = turn; if (!T || T.over || !T.llmDone || !T.ttsDone || Player.busy()) return;
   T.over = true; refreshStatus();
   if (T.next && STT.on && contN < 6) { contT = setTimeout(() => { if (turn !== T) return; contN++; lat = {}; pushHist('user', '（學生在聽，沒有插話。接著講下一段。）'); startTurn(true); }, 250); } }
@@ -341,7 +363,7 @@ function drawSys(req) { const ids = packIds(req), key = ids ? ids.slice().sort()
 ${cat}`; DSYS[key] = t; Dbg.log('draw', '學科包：' + (ids ? ids.join('、') || '通用' : '全部') + '（提示詞 ' + t.length + ' 字）'); return t; }
 async function haiku(messages, onText, signal, sys) { const k = kC();
   const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal, headers: { 'x-api-key': k, 'anthropic-version': '2023-06-01', 'content-type': 'application/json', 'anthropic-dangerous-direct-browser-access': 'true' },
-    body: JSON.stringify({ model: DRAWER, max_tokens: 3000, stream: true, system: [{ type: 'text', text: sys, cache_control: { type: 'ephemeral' } }], messages, output_config: { effort: 'low' } }) });
+    body: JSON.stringify({ model: DRAW_M(), max_tokens: 3000, stream: true, system: [{ type: 'text', text: sys, cache_control: { type: 'ephemeral' } }], messages, output_config: { effort: 'low' } }) });
   if (!r.ok) throw new Error(r.status === 401 ? '金鑰無效' : r.status === 429 ? '畫圖服務忙線' : '畫圖服務錯誤 ' + r.status);
   const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', text = '';
   const drain = () => { let i; while ((i = buf.indexOf('\n\n')) >= 0) { const blk = buf.slice(0, i); buf = buf.slice(i + 2); const d = blk.split('\n').filter(l => l.startsWith('data:')).map(l => l.slice(5).trim()).join(''); if (!d) continue;
