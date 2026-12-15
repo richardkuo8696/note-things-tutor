@@ -3371,11 +3371,11 @@ const MJZ="H4sIANigHmsC/+y9C3vbNtIo/Fdsfvu6ZEMruvkmlfVJE2ebc5yLY213z6No89ISZHMjk
   A('box', {
     subject: 'common', ownText: true,
     doc: '方框（世界單位），字會自動縮到框內',
-    props: { at: '[x,y] 中心', w: '寬', h: '高', text: '框內文字', fill: '填色不透明度 0~1（預設 0.15；也可給色名。中性色 ink／grey 最多 0.18，不會變成一大塊白底）', radius: '圓角（世界單位）' },
+    props: { at: '[x,y] 中心', w: '寬', h: '高', text: '框內文字', tpos: "'top' 字放在框的上緣（框裡面還要放別的框時用；引擎在框裡有別的框時會自動改成 top）", fill: '填色不透明度 0~1（預設 0.15；也可給色名。中性色 ink／grey 最多 0.18，不會變成一大塊白底）', radius: '圓角（世界單位）' },
     state: n => ({ w: +n.spec.w || 2, h: +n.spec.h || 1 }),
     init: shapeText,
     box: n => [-n.st.w / 2, -n.st.h / 2, n.st.w / 2, n.st.h / 2],
-    draw(n, pen) { const w = n.st.w, h = n.st.h, fa = fillOf(n, 0.15), c = n.st.color || 'blue'; pen.part(G.rect(-w / 2, -h / 2, w, h, n.spec.radius != null ? n.spec.radius : pen.px(pen.T.radius * 0.6)), { stroke: c, fill: fa ? fillCol(n, c) : null, fa }, 0, 0.7); textIn(pen, n.tb, 0, 0, w, h, { raw: K.onColor(pen.T, pen.col(c), fa), a: 0.4, b: 1 }); }
+    draw(n, pen) { const w = n.st.w, h = n.st.h, fa = fillOf(n, 0.15), c = n.st.color || 'blue'; pen.part(G.rect(-w / 2, -h / 2, w, h, n.spec.radius != null ? n.spec.radius : pen.px(pen.T.radius * 0.6)), { stroke: c, fill: fa ? fillCol(n, c) : null, fa }, 0, 0.7); const tp = n.spec.tpos === 'top', sh = tp ? Math.min(h * 0.3, Math.max(0.45, h * 0.18)) : h; textIn(pen, n.tb, 0, tp ? -(h / 2 - sh / 2) * (pen.yflip || 1) : 0, w, sh, { raw: K.onColor(pen.T, pen.col(c), fa), a: 0.4, b: 1 }); }
   });
   A('circle', {
     subject: 'common',
@@ -10778,7 +10778,7 @@ V15.mob=false;V15.ins={t:0,r:0,b:0,l:0};
 /* 手機畫板上緣讓出左上「安靜模式」那一排（他回報標題被蓋住）；外框（v5）把安靜鍵藏起來時不用讓 */
 V15.topRes=()=>{try{const q=document.getElementById('qTog');return q&&getComputedStyle(q).display!=='none'?60:0;}catch(e){return 0;}};
 /* 安靜模式的回答列在畫面下方：開著時把畫板底部讓出它的高度，動畫不會被蓋住（拖走或收成小鍵時不用讓） */
-V15.botRes=()=>{try{for(const id of ['qPanel','qMini']){const q=document.getElementById(id);if(!q||q.classList.contains('moved'))continue;const c=getComputedStyle(q);if(c.display==='none'||c.visibility==='hidden'||+c.opacity<0.05)continue;const r=q.getBoundingClientRect();if(r.height>4)return Math.round(r.height+8);}}catch(e){}return 0;};
+V15.botRes=()=>{try{if(document.body.classList.contains('agnv')){let t=1e9,b=0;for(const id of ['qPanel','v15kb']){const q=document.getElementById(id);if(!q||q.classList.contains('moved'))continue;const c=getComputedStyle(q);if(c.display==='none'||c.visibility==='hidden')continue;const r=q.getBoundingClientRect();if(r.height>4){t=Math.min(t,r.top);b=Math.max(b,r.bottom);}}if(b)return Math.round(b-t+8);}for(const id of ['qPanel','qMini']){const q=document.getElementById(id);if(!q||q.classList.contains('moved'))continue;const c=getComputedStyle(q);if(c.display==='none'||c.visibility==='hidden'||+c.opacity<0.05)continue;const r=q.getBoundingClientRect();if(r.height>4)return Math.round(r.height+8);}}catch(e){}return 0;};
 setInterval(()=>{try{if(!V15.mob)return;const v=V15.botRes();if(v!==V15._br){V15._br=v;dispatchEvent(new Event('resize'));}}catch(e){}},400);
 V15.bs=()=>{if(!V15.mob)return null;const i=V15.ins,land=innerWidth>innerHeight*1.1,tr=V15.topRes(),br=V15.botRes();
   return {W:Math.max(240,Math.round(innerWidth-i.l-i.r-(land?100:0)-12)),H:Math.max(200,Math.round(innerHeight-i.t-i.b-(land?12:110)-10-tr-br)),land,tr,br};};
@@ -10875,10 +10875,37 @@ document.head.appendChild(st);
   const btn=l=>document.querySelector('#v15bar button[aria-label="'+l+'"]');
   const B=document.body;let pk=B.classList.contains('v15kb'),ps=B.classList.contains('v15sheet'),pq=B.classList.contains('qmin'),pQ=B.classList.contains('quiet');
   new MutationObserver(()=>{const c=B.classList;const k=c.contains('v15kb'),sh=c.contains('v15sheet'),qm=c.contains('qmin'),qu=c.contains('quiet');
-    if(k!==pk)morph($('v15kb'),btn('打字問'),k);if(sh!==ps)morph($('v15sheet'),btn('拍照或上傳'),sh);
+    if(k!==pk&&!c.contains('agnv'))morph($('v15kb'),btn('打字問'),k);if(sh!==ps)morph($('v15sheet'),btn('拍照或上傳'),sh);
     if(qu&&pQ&&qm!==pq){if(qm)morph($('qMini'),$('qPanel'),true);else morph($('qPanel'),$('qMini'),true);}
     pk=k;ps=sh;pq=qm;pQ=qu;}).observe(B,{attributes:true,attributeFilter:['class']});
   const cv=$('cvPanel');if(cv){let pc=cv.classList.contains('show');new MutationObserver(()=>{const o=cv.classList.contains('show');if(o!==pc)morph(cv,btn('對話紀錄'),o);pc=o;}).observe(cv,{attributes:true,attributeFilter:['class']});}}catch(e){console.warn('[v15] smooth',e);}})();
+/* 手機無語音模式（他 12/15 07:51）：打字框和下面的快捷選項卡重疊；無語音就不要那排選項卡，只在一開始讓他選科目，之後就打字。
+   做法（只在手機＋無語音）：打字列常駐在按鈕列上方；老師的文字回覆（#agTx）放在打字列上方，選項卡、回答列標題、小膠囊都不顯示；
+   一開始（老師還沒回過話）打字列上方列出科目讓他點，之後只剩打字。畫板讓出打字列＋回覆的高度。電腦、平板、有語音時都不變。 */
+(()=>{try{const st=document.createElement('style');st.textContent=
+'body.v15m.agnv #v15kb{display:flex!important;flex-wrap:wrap}'+
+'body.v15m.agnv #v15kb .agchips{display:none!important}'+
+'body.v15m.agnv :is(#qOpts,#qHead,#qRow,#qMini){display:none!important}'+
+'body.v15m.agnv #qPanel:not(.moved){display:flex!important;bottom:calc(var(--v15sb) + 84px + var(--v15kbh,64px) + 8px)!important}'+
+'body.v15m.v15land.agnv #qPanel:not(.moved){bottom:calc(var(--v15sb) + 12px + var(--v15kbh,64px) + 8px)!important}'+
+'body.v15m.agnv:not(:has(#agTx:not(:empty))) #qPanel{display:none!important}'+
+'body.v15m.agnv #agv{bottom:calc(var(--v15sb,0px) + 96px + var(--agqp,0px) + var(--v15kbh,0px))!important}'+
+'#v15kb .v15subj{display:none}body.v15m.agnv:not(:has(#agTx:not(:empty))) #v15kb .v15subj{display:flex}'+
+'#v15kb .v15subj{flex-basis:100%;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 4px;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent)}#v15kb .v15subj::-webkit-scrollbar{display:none}'+
+'#v15kb .v15subj b{font-weight:500;font-size:12px;color:var(--mut,#888);align-self:center;white-space:nowrap;padding:0 4px}'+
+'body.v15m #v15kb .v15subj button{all:unset;width:auto!important;height:auto!important;display:block!important;flex:none;padding:7px 13px;border-radius:16px;border:1px solid var(--line);font:14px var(--ui,system-ui);color:var(--ink);background:var(--pane);white-space:nowrap;transition:background .2s,color .2s,transform .15s}'+
+'body.v15m #v15kb .v15subj button:active{transform:scale(.95)}body.v15m #v15kb .v15subj button.on{background:var(--ink);color:var(--pane)}';
+document.head.appendChild(st);
+  setTimeout(()=>{try{const kb=document.getElementById('v15kb');if(!kb)return;
+  const setH=()=>{const v=getComputedStyle(kb).display!=='none'?Math.round(kb.getBoundingClientRect().height):0;document.body.style.setProperty('--v15kbh',v+'px');};
+  try{new ResizeObserver(setH).observe(kb);}catch(e){}new MutationObserver(setH).observe(document.body,{attributes:true,attributeFilter:['class']});
+  const subs=()=>{const r=document.getElementById('rail');if(!r)return [];const kids=[...r.children];const hr=kids.findIndex(k=>k.tagName==='HR');return (hr<0?[]:kids.slice(0,hr)).filter(k=>k.tagName==='BUTTON'&&!k.classList.contains('v15more'));};
+  const fill=()=>{try{let w=kb.querySelector('.v15subj');if(!w){w=document.createElement('div');w.className='v15subj';kb.prepend(w);}
+    const L=subs();const key=L.map(b=>(b.querySelector('.nm')||b).textContent.trim()+(b.classList.contains('on')?'*':'')).join('|');if(w.dataset.k===key)return;w.dataset.k=key;
+    w.innerHTML='<b>科目</b>';L.forEach(b=>{const n=(b.querySelector('.nm')||b).textContent.trim();if(!n)return;const x=document.createElement('button');x.type='button';x.textContent=n;if(b.classList.contains('on'))x.className='on';
+      x.onclick=e=>{e.stopPropagation();try{b.click();}catch(_){}document.body.classList.remove('v15rail');setTimeout(()=>{fill();const i=kb.querySelector('textarea,input');i&&i.focus();},60);};w.append(x);});}catch(e){}};
+  setInterval(()=>{if(V15.mob&&document.body.classList.contains('agnv'))fill();},800);setTimeout(fill,600);}catch(e){console.warn('[v15] nv kb2',e);}},0);
+}catch(e){console.warn('[v15] nv kb',e);}})();
 window.__v15bs=V15.bs;
 window.__v15box=(W,H)=>V15.mob?{w:Math.round(W-2),h:Math.round(H-2)}:null;
 V15.zoom=()=>{if(!V15.mob)return 1;const b=V15.bs();return b&&b.land?1.15:1.3;};window.__v15zoom=V15.zoom;
@@ -11002,6 +11029,24 @@ function routeArrows(spec){const A=spec.actors||[];const R={};A.forEach(a=>{cons
   try{if(Date.now()-(V15._ral||0)>5000){V15._ral=Date.now();log('畫圖','箭頭繞過中間的框');}}catch(e){}}
 V15.routeArrows=routeArrows;
 /* 第 9 輪：主動／被動對照圖兩個框互壓，重畫後仍壓著就上畫板 → 程式 0 秒推開：兩個方框部分重疊（不是一個包住另一個）時，把後面那個沿重疊較少的方向推開 */
+/* 12/15（Richard 截圖：「素材軌道」框放在「時間軸」框裡，兩個框的字都置中 → 字疊在一起、內框壓到外框線）：
+   框裡放框時，外框的字移到上緣（tpos:'top'），裡面的框整組縮放、搬進外框剩下的區域並留白。0 秒、不花 token */
+function nestBoxes(spec){const A=(spec.actors||[]).filter(a=>a&&(a.type==='box'||a.type==='circle')&&Array.isArray(a.at)&&isFinite(+a.at[0])&&isFinite(+a.at[1]));
+  const R=a=>{const x=+a.at[0],y=+a.at[1];if(a.type==='circle'){const r=+a.r||0.5;return [x-r,y-r,x+r,y+r];}const w=+a.w||2,h=+a.h||1;return [x-w/2,y-h/2,x+w/2,y+h/2];};
+  const ar=r=>(r[2]-r[0])*(r[3]-r[1]);let n=0;
+  A.filter(o=>o.type==='box').sort((p,q)=>ar(R(q))-ar(R(p))).forEach(o=>{const O=R(o);
+    const kids=A.filter(k=>{if(k===o)return false;const r=R(k);if(ar(r)>=ar(O)*0.8)return false;const cx=(r[0]+r[2])/2,cy=(r[1]+r[3])/2;if(!(cx>O[0]&&cx<O[2]&&cy>O[1]&&cy<O[3]))return false;
+      const ix=Math.min(r[2],O[2])-Math.max(r[0],O[0]),iy=Math.min(r[3],O[3])-Math.max(r[1],O[1]);return ix>0&&iy>0&&ix*iy>=0.6*ar(r);});
+    if(!kids.length)return;const W=O[2]-O[0],H=O[3]-O[1],pad=Math.max(0.12,0.08*Math.min(W,H));
+    const txt=o.text!=null&&String(o.text).trim();if(txt&&o.tpos!=='top'){o.tpos='top';n++;}
+    const sh=txt?Math.min(H*0.3,Math.max(0.45,H*0.18)):0;const Z=[O[0]+pad,O[1]+pad,O[2]-pad,O[3]-sh-pad*(txt?0.5:1)];
+    const U=kids.map(R).reduce((u,r)=>[Math.min(u[0],r[0]),Math.min(u[1],r[1]),Math.max(u[2],r[2]),Math.max(u[3],r[3])],[1e9,1e9,-1e9,-1e9]);
+    if(U[0]>=Z[0]-1e-6&&U[1]>=Z[1]-1e-6&&U[2]<=Z[2]+1e-6&&U[3]<=Z[3]+1e-6)return;
+    const k=Math.min(1,(Z[2]-Z[0])/Math.max(1e-6,U[2]-U[0]),(Z[3]-Z[1])/Math.max(1e-6,U[3]-U[1]));if(!(k>0.2))return;
+    const ucx=(U[0]+U[2])/2,ucy=(U[1]+U[3])/2,zcx=(Z[0]+Z[2])/2,zcy=(Z[1]+Z[3])/2;
+    kids.forEach(c=>{c.at=[+(zcx+(+c.at[0]-ucx)*k).toFixed(3),+(zcy+(+c.at[1]-ucy)*k).toFixed(3)];if(c.type==='circle')c.r=+((+c.r||0.5)*k).toFixed(3);else{c.w=+((+c.w||2)*k).toFixed(3);c.h=+((+c.h||1)*k).toFixed(3);}});n++;});
+  if(n)try{log('畫圖','框中框：外框字移到上緣、內框搬進外框留白（'+n+' 處）');}catch(e){}}
+V15.nestBoxes=nestBoxes;
 function sepBoxes(spec){const B=(spec.actors||[]).filter(a=>a&&a.type==='box'&&Array.isArray(a.at)&&isFinite(+a.at[0])&&isFinite(+a.at[1]));let moved=0;
   for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=geoR(B[i]),b=geoR(B[j]);const ix=Math.min(a[2],b[2])-Math.max(a[0],b[0]),iy=Math.min(a[3],b[3])-Math.max(a[1],b[1]);if(ix<=0||iy<=0)continue;
     const inside=(x,y)=>x[0]>=y[0]&&x[1]>=y[1]&&x[2]<=y[2]&&x[3]<=y[3];if(inside(a,b)||inside(b,a))continue;const ar=r=>(r[2]-r[0])*(r[3]-r[1]);if(ix*iy<=0.05*Math.min(ar(a),ar(b)))continue;
@@ -11019,7 +11064,7 @@ function clean(spec){if(!spec||typeof spec!=='object')return spec;if(Array.isArr
   /* 第 4 輪：spotlight 把其他東西壓到 0.22 亮度，學生看不清（Richard：要乾淨、看得清楚）→ 最暗 0.55 */
   if(B2&&Array.isArray(spec.steps))spec.steps.forEach(st=>{if(st&&Array.isArray(st.do))st.do.forEach(a=>{if(a&&typeof a==='object'&&a.spotlight&&a.spotlight!=='off')a.dim=Math.max(+a.dim||0.22,0.55);});});
   try{noEmoji(spec);}catch(e){}
-  if(B2)try{fixChain(spec);}catch(e){}if(B2)try{sepBoxes(spec);}catch(e){}if(B2)try{routeArrows(spec);}catch(e){}
+  if(B2)try{fixChain(spec);}catch(e){}if(B2)try{nestBoxes(spec);}catch(e){}if(B2)try{sepBoxes(spec);}catch(e){}if(B2)try{routeArrows(spec);}catch(e){}
   /* 第 5 輪（Richard：電路畫在座標軸上，要治本）：根因是模型拿 axes 當「放東西的座標系」。其實沒有 axes 時引擎本來就會把世界座標自動縮放置中；
      axes 只對函數圖形（plot 和黏在曲線上的點、切線、面積…）有意義，其他時候只會畫出刻度和軸線壓到東西。
      → 場景裡沒有任何「需要座標軸的演員」、卻有示意圖類的東西（方框、物體、彈簧…）時，程式直接拿掉 axes（0 秒、不花 token）。 */
