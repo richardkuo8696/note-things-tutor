@@ -2202,7 +2202,7 @@ html[data-nqstyle=aurora] :is(._bar_f8zd9_1,#nqCard){box-shadow:0 0 0 1px rgba(4
       ["quiet", window.__nqQuiet?.() ? "關安靜批改" : "安靜批改", I('<path d="M5 12.5 9.5 17 19 7.5"/><circle cx="19" cy="18" r="2.2" fill="currentColor" stroke="none"/>'), () => window.__nqQuiet?.(!window.__nqQuiet())],
       ["find", "搜尋", I('<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>'), () => window.__nqFind?.()],
       ["snip", "框選截圖", I('<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><circle cx="12" cy="12" r="3"/>'), () => window.__nqSnip?.()],
-      ["side", "講義並排", I('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M12 4.5v15M6.5 9h3M6.5 12h3M14.5 9h3.5"/>'), () => window.__nqSide?.()]];
+      ["side", "講義並排", I('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M12 4.5v15M6.5 9h3M6.5 12h3M14.5 9h3.5"/>'), () => window.__nqSide?.()]].filter((x) => !["anim", "exam", "quiet", "side", "ai", "pages", "mode"].includes(x[0]));
     const EASE_OUT = "cubic-bezier(.2,.9,.22,1)", EASE_IN = "cubic-bezier(.5,0,.75,.2)";
     const geom = () => { const r = aiBtn.getBoundingClientRect(); return { r, cx: r.left + r.width / 2, cy: r.top + r.height / 2, rad: r.width / 2 }; };
     /* 蓄力圈：按住時沿著球繞一圈，滿了就展開；中途放開或移動就消失 */
@@ -4396,7 +4396,7 @@ aside[class*="_sheet_"],#nqLook .sh,.nq3 .sh{contain:layout style}`;
     addEventListener("pointerout", (e) => { if (e.pointerType === "pen" && hEl && !hEl.contains(e.relatedTarget)) hide(); }, true);
     addEventListener("pointerdown", hide, true);
     /* 第一次使用：三個藏起來的好用操作，可以跳過，之後不再出現 */
-    const OK = "nq:onboard1"; if (!ls(OK)) setTimeout(() => { if (ls(OK) || document.hidden) return; const steps = [["長按右下角的 AI 球", "打開選單：動畫、頁面總覽、計時考試、安靜批改、弱點地圖、搜尋"], ["手指長按題目卡", "把題目貼到筆記頁上，直接在下面作答"], ["用筆轉圈圈塗", "擦掉底下的筆跡；停住不動半秒會變成形狀"]]; let i = 0;
+    const OK = "nq:onboard1"; if (!ls(OK)) setTimeout(() => { if (ls(OK) || document.hidden) return; const steps = [["長按右下角的 AI 球", "打開選單：搜尋、框選截圖"], ["手指長按題目卡", "把題目貼到筆記頁上，直接在下面作答"], ["用筆轉圈圈塗", "擦掉底下的筆跡；停住不動半秒會變成形狀"]]; let i = 0;
       const ob = document.createElement("div"); ob.id = "nqOnb"; document.body.appendChild(ob);
       const draw = () => { const [t, d] = steps[i]; ob.innerHTML = `<small>${i + 1} / ${steps.length}</small><b>${t}</b><p>${d}</p><div><button type="button" data-a="skip">跳過</button><button type="button" class="pri" data-a="next">${i < steps.length - 1 ? "下一個" : "開始使用"}</button></div>`; ob.classList.remove("in"); void ob.offsetWidth; ob.classList.add("in"); };
       const done = () => { try { localStorage.setItem(OK, "1"); } catch (e) {} ob.classList.add("out"); setTimeout(() => ob.remove(), 300); };

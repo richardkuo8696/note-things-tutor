@@ -268,7 +268,9 @@ const V={el:null,t:null,
 
 /* ---------------- 4. 說出來：有開語音就交給老師說；沒有就用手機內建語音 ---------------- */
 /* 無語音模式（原本的安靜模式）：不出聲，結果用動畫＋文字 */
-const NV=()=>!!(window.__quiet&&__quiet.on);window.__agMute=NV;
+/* 12/15 他：平板的安靜模式是老師照樣出聲（聽得到），只是學生不用說話 → 無語音（不連 Live、文字老師）只在手機；平板維持原本的安靜模式 */
+const PHONE=()=>{try{return /NoteThingsV15/.test(navigator.userAgent)||Math.min(screen.width,screen.height)<600;}catch(e){return false;}};
+const NV=()=>!!(window.__quiet&&__quiet.on)&&PHONE();window.__agMute=NV;
 setInterval(()=>{const nv=NV();if(nv&&!A._nv){try{const L=window.__qlive?__qlive():{};if(L.want&&window.__qstop)__qstop();}catch(e){}}A._nv=nv;document.body.classList.toggle('agnv',nv);let h=0;if(nv){const q=document.getElementById('qPanel');if(q&&!q.classList.contains('moved')){const c=getComputedStyle(q);if(c.display!=='none'&&c.visibility!=='hidden'){const r=q.getBoundingClientRect();if(r.height>4)h=Math.round(r.height+8);}}}
   if(h!==A._qp){A._qp=h;document.body.style.setProperty('--agqp',h+'px');}},400);
 /* 結果直接畫在動畫畫板上（12/15 Richard：計畫、行程這類不要另外跳出卡片，直接在原本的動畫視窗呈現）。
@@ -467,7 +469,7 @@ A.Focus=Focus;A.V=V;A.DB=DB;A.Mem=Mem;A.Sched=Sched;A.Home=Home;A.Widget=Widget;
    打字或點選 → 文字模型（簡單的用 Haiku；難的、有照片的用 Sonnet）回一小段文字（回答列上方的泡泡），
    要畫就呼叫 show（和語音老師同一條 Haiku 畫圖流程），生活瑣事交給助理。講完照樣由安靜模式產生可以點的回應。 */
 const TSYS=()=>'你是學生的一對一家教老師，同時也是他的生活助理。他現在開著「無語音模式」：不出聲，你的回覆會用文字顯示在畫面下方，動畫顯示在上方畫板。\n'
- +'1. 回覆要短：一次 1～4 句、120 字以內，口語、繁體中文（台灣用語）。不要 Markdown 符號，不要 LaTeX；式子寫成一般文字（例如 x² + 3x），複雜的式子交給動畫。\n'
+ +'1. 回覆要很短（12/15 他：文字要少、不佔空間）：一次 1～2 句、40 字以內；細節交給動畫，不要用文字重複畫面上的內容，口語、繁體中文（台灣用語）。不要 Markdown 符號，不要 LaTeX；式子寫成一般文字（例如 x² + 3x），複雜的式子交給動畫。\n'
  +'2. 要講概念、過程、圖形、推導、步驟時，先呼叫 show 在畫板上演一段動畫（request 寫具體：主題、畫面上的東西、依序發生的步驟、要標出的數值，60～150 字），文字只講重點並配合動畫。學生要改目前這張圖時 edit 設 true。不要說「畫好了」或報幕。\n'
  +'3. 一次只教一小段，新名詞先定義；講完一段才問一個確認的小問題，然後停下等他。他答錯就換個方法再講。\n'
  +'4. 他要記事、提醒、鬧鐘、行事曆、讀書計畫、旅遊、記帳、上網查、寄信草稿等生活瑣事 → 呼叫 assistant（task 寫完整需求，含時間地點），之後只用一句話回應，不要重複助理會顯示的內容。\n'
