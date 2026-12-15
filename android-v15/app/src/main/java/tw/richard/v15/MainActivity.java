@@ -387,6 +387,11 @@ public class MainActivity extends Activity {
                 web.performHapticFeedback(c);
             });
         }
+        /** 12/15 Richard：無語音模式只能直拿（鎖直向）；語音模式可以橫拿 */
+        @JavascriptInterface
+        public void orient(boolean portrait) {
+            runOnUiThread(() -> setRequestedOrientation(portrait ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER));
+        }
         /** 語音進行中不讓螢幕熄掉 */
         @JavascriptInterface
         public void awake(boolean on) {
