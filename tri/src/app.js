@@ -273,7 +273,11 @@ function say(T, s) { if (!s) return; T.saidText += s; if (!T.el) T.el = addMsg('
      讓念稿拿到整段話、語調連貫（切太碎會一個音一個音、銜接不順）；回合結束再把剩下的送出 */
   const end = /[。！？!?；;\n]/.test(sp), clause = /[，,、：:]/.test(sp);
   const brk = !T.flushed && LS.get('tri_first', '1') === '1' && (end || clause) && T.since >= 6;   /* 之後不再切，回合結束一次送完：每切一刀就是一個斷句點 */
-  T.tts.text(sp, brk); if (brk) { T.since = 0; T.flushed = true; T.segs.push(T.spoken.length); } }
+  if (!brk) { T.tts.text(sp, false); return; }
+  /* 切在標點後面，不要把下一句的開頭（例如「導數就｜是」）黏進第一段 */
+  let i = -1; for (let k = sp.length - 1; k >= 0; k--) if (/[，,、：:。！？!?；;\n]/.test(sp[k])) { i = k; break; }
+  const head = sp.slice(0, i + 1), tail = sp.slice(i + 1);
+  T.tts.text(head, true); if (tail) T.tts.text(tail, false); T.since = tail.length; T.flushed = true; T.segs.push(T.spoken.length - tail.length); }
 /* 串流分流：一般文字→念稿；<draw>…</draw>／<edit>…</edit>→畫圖；<next/>→接著講 */
 function feed(T, chunk, final) { T.pend += chunk;
   for (;;) { const i = T.pend.indexOf('<'); if (i < 0) { say(T, T.pend); T.pend = ''; return; }

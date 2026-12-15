@@ -129,7 +129,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 <script src="../engine/dist/kinema.js"></script>
 <script>
 /* 三段式即時語音家教（測試）：ElevenLabs 即時辨識 → Claude 大腦（串流）→ ElevenLabs 串流念稿，同時 Kinema 畫動畫。
-   插話規則：辨識出「真的有字」才算插話，雜音、回音不算。 build 1215.1352 */
+   插話規則：辨識出「真的有字」才算插話，雜音、回音不算。 build 1215.1354 */
 'use strict';
 const $ = id => document.getElementById(id);
 const LS = { get(k, d = '') { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -160,7 +160,7 @@ const Dbg = (() => { const L = [], ST = {}, t0 = Date.now(); const NAMES = { stt
   function draw() { const g = $('dbgG'), l = $('dbgL'); if (!g) return;
     g.innerHTML = Object.keys(NAMES).map(k => `<div class="${ST[k] && ST[k].bad ? 'bad' : ''}"><b>${NAMES[k]}</b><span>${esc(ST[k] ? ST[k].msg : '—')}</span></div>`).join('');
     l.textContent = L.slice(-200).join('\n'); l.scrollTop = 1e9; }
-  function text() { const env = ['頁面 build 1215.1352', '瀏覽器 ' + navigator.userAgent, '聲音 ' + LS.get('tri_voice', DEF_VOICE), '停頓 ' + VAD() + ' 秒', 'ElevenLabs 金鑰 ' + (kE() ? '有' : '沒有'), 'Anthropic 金鑰 ' + (kC() ? '有' : '沒有'), '轉簡體念 ' + LS.get('tri_simp', '1'), '大腦 ' + BRAIN_M(), '畫圖 ' + DRAW_M(), '第一句先念 ' + LS.get('tri_first', '1'), '念稿 ' + LS.get('tri_tts', 'eleven_multilingual_v2'), '音訊 ' + (actx ? actx.state + ' ' + actx.sampleRate + 'Hz' : '未開'), '回音迴路 ' + (outNode ? '開' : '關')];
+  function text() { const env = ['頁面 build 1215.1354', '瀏覽器 ' + navigator.userAgent, '聲音 ' + LS.get('tri_voice', DEF_VOICE), '停頓 ' + VAD() + ' 秒', 'ElevenLabs 金鑰 ' + (kE() ? '有' : '沒有'), 'Anthropic 金鑰 ' + (kC() ? '有' : '沒有'), '轉簡體念 ' + LS.get('tri_simp', '1'), '大腦 ' + BRAIN_M(), '畫圖 ' + DRAW_M(), '第一句先念 ' + LS.get('tri_first', '1'), '念稿 ' + LS.get('tri_tts', 'eleven_multilingual_v2'), '音訊 ' + (actx ? actx.state + ' ' + actx.sampleRate + 'Hz' : '未開'), '回音迴路 ' + (outNode ? '開' : '關')];
     const conv = (typeof hist !== 'undefined' ? hist : []).map(m => (m.role === 'user' ? '學生：' : '老師：') + clean(m.content));
     return ['== 狀態 ==', ...env, ...Object.keys(NAMES).map(k => NAMES[k] + '：' + (ST[k] ? (ST[k].bad ? '[錯] ' : '') + ST[k].msg : '—')), '== 對話（完整） ==', ...conv, '== 紀錄 ==', ...L].join('\n'); }
   return { log, set, show(on) { open = on; $('dbg').classList.toggle('on', on); if (on) draw(); }, get open() { return open; }, text }; })();
@@ -403,7 +403,11 @@ function say(T, s) { if (!s) return; T.saidText += s; if (!T.el) T.el = addMsg('
      讓念稿拿到整段話、語調連貫（切太碎會一個音一個音、銜接不順）；回合結束再把剩下的送出 */
   const end = /[。！？!?；;\n]/.test(sp), clause = /[，,、：:]/.test(sp);
   const brk = !T.flushed && LS.get('tri_first', '1') === '1' && (end || clause) && T.since >= 6;   /* 之後不再切，回合結束一次送完：每切一刀就是一個斷句點 */
-  T.tts.text(sp, brk); if (brk) { T.since = 0; T.flushed = true; T.segs.push(T.spoken.length); } }
+  if (!brk) { T.tts.text(sp, false); return; }
+  /* 切在標點後面，不要把下一句的開頭（例如「導數就｜是」）黏進第一段 */
+  let i = -1; for (let k = sp.length - 1; k >= 0; k--) if (/[，,、：:。！？!?；;\n]/.test(sp[k])) { i = k; break; }
+  const head = sp.slice(0, i + 1), tail = sp.slice(i + 1);
+  T.tts.text(head, true); if (tail) T.tts.text(tail, false); T.since = tail.length; T.flushed = true; T.segs.push(T.spoken.length - tail.length); }
 /* 串流分流：一般文字→念稿；<draw>…</draw>／<edit>…</edit>→畫圖；<next/>→接著講 */
 function feed(T, chunk, final) { T.pend += chunk;
   for (;;) { const i = T.pend.indexOf('<'); if (i < 0) { say(T, T.pend); T.pend = ''; return; }
