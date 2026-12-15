@@ -14,16 +14,19 @@
  */
 (function () {
   if (window.NTQuota) return;
-  const KEY = 'nt_quota', PT_NTD = 10, CAP0 = 6, RATE = 32 * 2.8 / PT_NTD, EST_PER_HOUR = 160 / PT_NTD;
+  /* 12/15 20:34 他：「手機版本的目前用量請你重置，改成六百個點數」→ 手機 App（UA 含 NoteThingsV15）額度 600 點，裝新版後第一次開啟自動歸零一次（g600 標記）；平板／網頁照舊 6 點 */
+  const PHONE = /NoteThingsV15/.test(navigator.userAgent || '');
+  const KEY = 'nt_quota', PT_NTD = 10, CAP0 = PHONE ? 600 : 6, RATE = 32 * 2.8 / PT_NTD, EST_PER_HOUR = 160 / PT_NTD;
   // 美元／百萬 token。Gemini Live：文字入、音訊入、文字出（含思考）、音訊出
   const GEM = { tin: 0.75, ain: 3, tout: 4.5, aout: 12 };
   // Claude：輸入、輸出、快取讀、快取寫
   const CL = { haiku: [0.10, 0.50, 0.01, 0.125], sonnet: [2, 10, 0.10, 2.5], opus: [4, 20, 0.20, 5] };
   const now = () => Date.now();
-  let S = load();
+  let S = load(); try { if (PHONE) localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(KEY));
+      if (s && s.cap && PHONE && s.g600 !== 1) return fresh();
       if (s && s.cap) {
         if (!s.unit) {   // 舊資料是 1 點＝NT$1：換成 1 點＝NT$10，金額不變
           s.cap /= 10; s.used /= 10; s.voice /= 10; s.draw /= 10; (s.log || []).forEach(x => { x.p = x.p / 10; }); s.unit = PT_NTD;
@@ -33,7 +36,7 @@
     } catch (e) {}
     return fresh();
   }
-  function fresh() { return { unit: PT_NTD, cap: CAP0, used: 0, voice: 0, draw: 0, usd: 0, first: 0, last: 0, liveMs: 0, warned: 0, full: 0, log: [] }; }
+  function fresh() { return { unit: PT_NTD, cap: CAP0, used: 0, voice: 0, draw: 0, usd: 0, first: 0, last: 0, liveMs: 0, warned: 0, full: 0, log: [], g600: PHONE ? 1 : 0 }; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
   const left = () => Math.max(0, S.cap - S.used);
   const frac = () => Math.min(1, S.used / S.cap);
@@ -1358,7 +1361,7 @@ body.v15m.v15land #agToday{margin-top:8px}
 <div id="clov" class="pop" role="dialog" aria-label="Claude 整理"><header><b id="clovT"></b><small id="clovS"></small><button class="x" id="clovX" aria-label="關閉">×</button></header><div class="bd" id="clovB"></div><div class="ft" id="clovF"></div></div>
 <div id="themes" class="pop" role="menu" aria-label="主題"></div>
 <div id="settings" class="pop" role="dialog" aria-label="設定">
-  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">Note Things 1.5・版本 12/15 14:31</small></h2>
+  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">Note Things 1.5・版本 12/15 20:35</small></h2>
   <label for="key">Gemini API 金鑰</label><input id="key" type="password" autocomplete="off" placeholder="AIza…">
   <small>只存在這台電腦的瀏覽器，直接連 Google，不經過其他地方。</small>
   <label for="voice">老師的聲音</label><div style="display:flex;gap:8px"><select id="voice" style="flex:1"><option value="">預設</option><option value="Kore">Kore（女，沉穩）</option><option value="Aoede">Aoede（女，輕快）</option><option value="Leda">Leda（女，年輕）</option><option value="Zephyr">Zephyr（女，明亮）</option><option value="Puck">Puck（男，活潑）</option><option value="Charon">Charon（男，低沉）</option><option value="Fenrir">Fenrir（男，有精神）</option><option value="Orus">Orus（男，穩重）</option></select><button id="vtry" type="button" style="min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC',sans-serif;cursor:pointer;white-space:nowrap">試聽</button></div><small id="vmsg">選一個聲音按「試聽」，老師會用那個聲音說一句話（需要先填金鑰）。</small>
