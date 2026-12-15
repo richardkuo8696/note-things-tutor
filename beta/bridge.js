@@ -31,7 +31,8 @@ const Log = (() => { const L = []; const t0 = Date.now();
 let lastErr = '';
 function err(msg) { lastErr = msg; Log.add('錯誤', msg, true); try { UI.toast(msg); } catch (e) {} }
 
-const s2t = t => { try { return window.S2T ? S2T.conv(String(t || '')) : String(t || ''); } catch (e) { return String(t || ''); } };
+/* App 的簡轉繁是頂層 const S2T（不在 window 上），要直接用名字取 */
+const s2t = t => { try { const C = typeof S2T !== 'undefined' ? S2T : window.S2T; return C && C.conv ? C.conv(String(t || '')) : String(t || ''); } catch (e) { return String(t || ''); } };
 const T2S = (() => { const m = new Map(), a = Array.from('@@T2S@@'); for (let i = 0; i + 1 < a.length; i += 2) m.set(a[i], a[i + 1]); return m; })();
 const speakable = t => { t = String(t).replace(/[*_#`>|~]/g, '').replace(/\$+/g, '').replace(/\\[a-zA-Z]+/g, '').replace(/[\u{1F000}-\u{1FAFF}☀-➿]/gu, ''); return LS.get('tri_simp', '1') === '1' ? Array.from(t, c => T2S.get(c) || c).join('') : t; };
 const norm = t => String(t).replace(/[\s\p{P}\p{S}]/gu, '');
@@ -147,7 +148,8 @@ function toTools(setup) { const out = [], beh = {};
 const BRIDGE_SYS = `# 這次的通話方式（重要）
 - 你打出的每個字都會立刻被語音念給學生聽。用口語短句，像真人講話；不要用 markdown、條列、表情符號、LaTeX、括號註解；數學式用念的（例如「x 的平方」）。
 - 一次講一小段（2 到 4 句），講完就停，讓學生可以插話。問了學生問題就停下等他回答。
-- 需要畫面時呼叫工具（例如 show）。呼叫後不用等它畫完，接著講。要畫的話盡早呼叫（講完第一句就呼叫），不要拖到最後。
+- 只要是在教內容（新概念、定義、公式、步驟、因果），每一段都要呼叫畫圖工具（例如 show），而且要在講那段之前先呼叫：先呼叫工具，再講畫面上的東西。只有寒暄、簡單確認時不畫。呼叫後不用等它畫完，接著講。
+- 工具的結果還沒回來之前，不要說「已經送出／已經畫好／已經傳到平板」；等結果回來，照結果說（失敗就老實說）。
 - 以「（系統：」開頭的訊息是程式給你的提示，不是學生說的話：照做，但不要念出來、不要回應這則訊息本身。
 - 如果這次不需要開口（例如只是提醒），就什麼字都不要輸出。
 - 學生的話是語音辨識結果，可能有同音錯字，依上下文推測原意。
