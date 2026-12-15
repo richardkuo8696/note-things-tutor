@@ -703,8 +703,12 @@ const PH={el:null,old:null,t:0,id:0};
    新圖還沒好之前舊圖不動（不變暗、不出現佔位圖），所以不會有一段空白。倒退用 Kinema 原本的 seek（不花 token）。 */
 V15.phOn=id=>{if(LSG('v15_ph')==='0')return;try{PH.id=id;PH.old=lastKin();}catch(e){}};
 V15.rewind=o=>new Promise(res=>{try{const p=o&&o.__kin;if(!p||!p.scene||!o.isConnected||LSG('v15_ph')==='0'){res();return;}
-  try{p.pause&&p.pause();}catch(e){}const t0=p.t||0;if(t0<=0.05){res();return;}const D=Math.min(900,Math.max(520,t0*90)),s0=performance.now();
-  const f=now=>{const k=Math.min(1,(now-s0)/D),e=k*k*(3-2*k);try{p.seek(t0*(1-e));}catch(x){}if(k<1)requestAnimationFrame(f);else res();};requestAnimationFrame(f);setTimeout(res,D+400);}catch(e){res();}});
+  try{p.pause&&p.pause();}catch(e){}const t0=p.t||0;if(t0<=0.05){res();return;}const D=1000,s0=performance.now();
+  /* 12/15 他：「好像沒有轉場動畫」。原本倒退時間平均分給整段動畫，後面幾步的參數變化吃掉大部分時間，真正擦掉線條的只剩約 0.1 秒。
+     線條和標題是在第一步之前的開場畫出來的（實測 seek 到 2.0 還是整張、1.0 只剩標題），所以倒著擦主要花在開場那段 */
+  let S0=0;try{const st=p.scene.steps||[];if(st[0])S0=Math.min(t0,st[0].t0||0);}catch(x){}if(!(S0>0.05))S0=t0;
+  const q=S0<t0-0.05?0.12:0;/* 第一步以後：前 12% 時間直線快退（不慢慢倒播參數變化）；開場：剩下 88% 用 smoothstep 倒著擦掉 */
+  const f=now=>{const k=Math.min(1,(now-s0)/D);let t;if(k<q)t=t0-(t0-S0)*(k/q);else{const a=q?(k-q)/(1-q):k,e=a*a*(3-2*a);t=S0*(1-e);}if(k>=1)t=0;try{p.seek(t);}catch(x){}if(k<1)requestAnimationFrame(f);else res();};requestAnimationFrame(f);setTimeout(res,D+400);}catch(e){res();}});
 V15.phOff=(now,keepOld)=>{try{clearTimeout(PH.t);const e=PH.el;PH.el=null;if(e){if(now)e.remove();else{e.classList.add('out');setTimeout(()=>e.remove(),420);}}
     if(PH.old&&!keepOld){PH.old.classList.remove('v15old','bl');}PH.old=null;}catch(e){}};
 
