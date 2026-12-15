@@ -71,6 +71,9 @@ def main():
     n = g['rep'](n, 'quiz: ["#f2760c", "242,118,12", "#ffb347", "#a64b08", "#ffa65c"]', 'quiz: ["#c9a96a", "201,169,106", "#dcc08a", "#8a6a3a", "#e3cfa5"]', 'v5 notes quiz accent')
     # 他 12/14 選的精簡：筆記頁右上角的頁首字（檔名・第幾週・日期）拿掉；日期改記在檔案頁每一列
     n = g['rep'](n, 'Hn(Ia);', 'Hn(()=>null);', 'v5 notes no page header')
+    # 12/15 他：平板去除安靜批改、講義並排、計時考試、動畫 → AI 球長按選單不再列出（程式留著，入口拿掉）
+    n = g['rep'](n, '() => window.__nqSide?.()]];', '() => window.__nqSide?.()]].filter((x) => !["anim", "exam", "quiet", "side"].includes(x[0]));', 'v5 notes menu trim')
+    n = g['rep'](n, '打開選單：動畫、頁面總覽、計時考試、安靜批改、弱點地圖、搜尋', '打開選單：頁面總覽、弱點地圖、搜尋', 'v5 notes onboard trim')
     n = g['rep'](n, "(n.pageCount || 1) + ' 頁・' + ago(n.updatedAt)", "(function (x) { var d = new Date(x); return isNaN(d) ? '' : '建立 ' + d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + '・'; })(n.createdAt) + (n.pageCount || 1) + ' 頁・最後書寫 ' + ago(n.updatedAt)", 'v5 files row dates')
     # 外框的設定頁用：從外面換風格、讀目前風格的顏色；筆記換色後通知外框一起換
     n = g['rep'](n, 'window.__nqLook = openLook;', 'window.__nqLook = openLook; window.__nqSetLook = (o) => { o = o || {}; const c = o.custom; Object.assign(LOOK, o); if (c) LOOK.custom = { ...DEF.custom, ...LOOK.custom, ...c }; if (LOOK.auto === "daily") LOOK.auto = "off"; saveLook(false); }; window.__nqLookGet = () => ({ ...LOOK }); window.__nqLookNow = () => { const st = curSty(); const dk = st.sc ? st.sc === "dark" : sysDark.matches; const sy = st.id === "system" && dk; return { id: st.id, dark: dk, d: sy ? st.dd : st.d, s: sy ? st.ds : st.s, i: sy ? st.di : st.i, sub: sy ? "" : (st.sub || ""), acc: st.acc || "" }; };', 'v5 notes look api')

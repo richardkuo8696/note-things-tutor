@@ -1356,7 +1356,7 @@ body.v15m.v15land #agToday{margin-top:8px}
 <div id="clov" class="pop" role="dialog" aria-label="Claude 整理"><header><b id="clovT"></b><small id="clovS"></small><button class="x" id="clovX" aria-label="關閉">×</button></header><div class="bd" id="clovB"></div><div class="ft" id="clovF"></div></div>
 <div id="themes" class="pop" role="menu" aria-label="主題"></div>
 <div id="settings" class="pop" role="dialog" aria-label="設定">
-  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">Note Things 1.5・版本 12/15 09:30</small></h2>
+  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">Note Things 1.5・版本 12/15 09:37</small></h2>
   <label for="key">Gemini API 金鑰</label><input id="key" type="password" autocomplete="off" placeholder="AIza…">
   <small>只存在這台電腦的瀏覽器，直接連 Google，不經過其他地方。</small>
   <label for="voice">老師的聲音</label><div style="display:flex;gap:8px"><select id="voice" style="flex:1"><option value="">預設</option><option value="Kore">Kore（女，沉穩）</option><option value="Aoede">Aoede（女，輕快）</option><option value="Leda">Leda（女，年輕）</option><option value="Zephyr">Zephyr（女，明亮）</option><option value="Puck">Puck（男，活潑）</option><option value="Charon">Charon（男，低沉）</option><option value="Fenrir">Fenrir（男，有精神）</option><option value="Orus">Orus（男，穩重）</option></select><button id="vtry" type="button" style="min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC',sans-serif;cursor:pointer;white-space:nowrap">試聽</button></div><small id="vmsg">選一個聲音按「試聽」，老師會用那個聲音說一句話（需要先填金鑰）。</small>
@@ -13199,7 +13199,9 @@ const V={el:null,t:null,
 
 /* ---------------- 4. 說出來：有開語音就交給老師說；沒有就用手機內建語音 ---------------- */
 /* 無語音模式（原本的安靜模式）：不出聲，結果用動畫＋文字 */
-const NV=()=>!!(window.__quiet&&__quiet.on);window.__agMute=NV;
+/* 12/15 他：平板的安靜模式是老師照樣出聲（聽得到），只是學生不用說話 → 無語音（不連 Live、文字老師）只在手機；平板維持原本的安靜模式 */
+const PHONE=()=>{try{return /NoteThingsV15/.test(navigator.userAgent)||Math.min(screen.width,screen.height)<600;}catch(e){return false;}};
+const NV=()=>!!(window.__quiet&&__quiet.on)&&PHONE();window.__agMute=NV;
 setInterval(()=>{const nv=NV();if(nv&&!A._nv){try{const L=window.__qlive?__qlive():{};if(L.want&&window.__qstop)__qstop();}catch(e){}}A._nv=nv;document.body.classList.toggle('agnv',nv);let h=0;if(nv){const q=document.getElementById('qPanel');if(q&&!q.classList.contains('moved')){const c=getComputedStyle(q);if(c.display!=='none'&&c.visibility!=='hidden'){const r=q.getBoundingClientRect();if(r.height>4)h=Math.round(r.height+8);}}}
   if(h!==A._qp){A._qp=h;document.body.style.setProperty('--agqp',h+'px');}},400);
 /* 結果直接畫在動畫畫板上（12/15 Richard：計畫、行程這類不要另外跳出卡片，直接在原本的動畫視窗呈現）。

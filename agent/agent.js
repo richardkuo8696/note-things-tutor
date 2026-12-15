@@ -268,7 +268,9 @@ const V={el:null,t:null,
 
 /* ---------------- 4. 說出來：有開語音就交給老師說；沒有就用手機內建語音 ---------------- */
 /* 無語音模式（原本的安靜模式）：不出聲，結果用動畫＋文字 */
-const NV=()=>!!(window.__quiet&&__quiet.on);window.__agMute=NV;
+/* 12/15 他：平板的安靜模式是老師照樣出聲（聽得到），只是學生不用說話 → 無語音（不連 Live、文字老師）只在手機；平板維持原本的安靜模式 */
+const PHONE=()=>{try{return /NoteThingsV15/.test(navigator.userAgent)||Math.min(screen.width,screen.height)<600;}catch(e){return false;}};
+const NV=()=>!!(window.__quiet&&__quiet.on)&&PHONE();window.__agMute=NV;
 setInterval(()=>{const nv=NV();if(nv&&!A._nv){try{const L=window.__qlive?__qlive():{};if(L.want&&window.__qstop)__qstop();}catch(e){}}A._nv=nv;document.body.classList.toggle('agnv',nv);let h=0;if(nv){const q=document.getElementById('qPanel');if(q&&!q.classList.contains('moved')){const c=getComputedStyle(q);if(c.display!=='none'&&c.visibility!=='hidden'){const r=q.getBoundingClientRect();if(r.height>4)h=Math.round(r.height+8);}}}
   if(h!==A._qp){A._qp=h;document.body.style.setProperty('--agqp',h+'px');}},400);
 /* 結果直接畫在動畫畫板上（12/15 Richard：計畫、行程這類不要另外跳出卡片，直接在原本的動畫視窗呈現）。
