@@ -106,6 +106,9 @@ input[type=range]{width:100%;accent-color:var(--acc)}
   <h3>設定</h3>
   <label>ElevenLabs 金鑰（聽與說）</label><input type="password" id="kE" autocomplete="off">
   <label>Anthropic 金鑰（思考與畫圖）</label><input type="password" id="kC" autocomplete="off">
+  <label>聽寫服務（聽你說話）</label><div class="seg" id="sttSeg"><button data-s="el">ElevenLabs</button><button data-s="dg">Deepgram</button></div>
+  <label>Deepgram 金鑰（選 Deepgram 才需要）</label><input type="password" id="kD" autocomplete="off">
+  <label>Deepgram 模型</label><select id="dgM"><option value="nova-3">nova-3（最新）</option><option value="nova-2">nova-2（實測「電」字較準）</option></select>
   <div class="note">金鑰只存在這台裝置的瀏覽器裡，不會上傳到別處。</div>
   <label>老師的聲音</label><div class="row"><select id="vSel"></select><button class="btn g" id="vLoad">載入聲音</button></div>
   <label>中文聲音庫（公開聲音，只列會中文的）</label><div class="row"><input type="text" id="vQ" placeholder="名字，例如 Hank"><button class="btn g" id="vFind">搜尋</button></div>
