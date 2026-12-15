@@ -185,7 +185,11 @@
       this.cam = { s: 1, z: 1, ox: 0, oy: 0 }; this.zones = {};
       /* ys：有座標軸而且 y 範圍跟 x 範圍差很多時，y 方向另外縮放（位置用資料座標，形狀不變形） */
       this.ys = 1; const w0 = spec.world || {}, ax = (spec.actors || []).find(a => a && a.type === 'axes');
-      if (w0.yscale) this.ys = +w0.yscale; else if (ax && ax.x && ax.y) { const rx = ax.x[1] - ax.x[0], ry = ax.y[1] - ax.y[0], asp = ry / rx; if (rx > 0 && ry > 0 && (asp < 0.4 || asp > 0.9)) this.ys = 0.62 * rx / ry; }
+      /* 12/15（Richard 截圖：半徑 2 的圓在 y 軸到 3）：只有「純函數圖」才可以壓 y 方向；
+         場上有圓、多邊形、箭頭、角度等幾何圖形時一律等比例，否則圓、角度、長度都會跟刻度對不上。
+         另外 x、y 範圍差不多（0.4～1.2 倍，含正方形）時不壓。 */
+      const FN = /^(axes|plot|point|tangent|secant|area|riemann|text|formula|list|table|readout|dot|brace)$/;
+      if (w0.yscale) this.ys = +w0.yscale; else if (ax && ax.x && ax.y && (spec.actors || []).every(a => !a || FN.test(a.type))) { const rx = ax.x[1] - ax.x[0], ry = ax.y[1] - ax.y[0], asp = ry / rx; if (rx > 0 && ry > 0 && (asp < 0.4 || asp > 1.2)) this.ys = 0.62 * rx / ry; }
       /* 系統節點：鏡頭、標題、字幕 */
       this.camNode = { id: '@cam', sys: true, base: { m: 0, ra: null, rb: null }, st: {}, logic: { m: 0, ra: null, rb: null }, tracks: {}, spans: [], activeAt: Node.prototype.activeAt };
       try { if (K.stripEmoji && K.stripEmoji(spec)) this.warnings.push('場景裡有表情符號（emoji），已經拿掉：畫面一律用引擎的圖形，不用 emoji'); } catch (e) { }
