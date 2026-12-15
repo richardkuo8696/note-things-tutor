@@ -30,6 +30,10 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 #stage .kin{position:absolute;inset:0;transition:opacity .35s var(--ez)}
 #stage .kin.old{opacity:0}
 #stage .empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--ink3);font-size:14px;padding:24px}
+#stage .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;animation:phIn .25s var(--ez)}
+#stage .ph b{font-size:22px;font-weight:600;text-align:center}
+.shim{width:60%;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--line) 0,color-mix(in srgb,var(--line) 40%,var(--bg2)) 50%,var(--line) 100%);background-size:200% 100%;animation:sh 1.2s infinite linear}
+@keyframes sh{to{background-position:-200% 0}}@keyframes phIn{from{opacity:0;transform:translateY(8px)}}
 #stage .busy{position:absolute;left:12px;top:12px;font-size:12px;color:var(--ink3);background:var(--card);border-radius:999px;padding:3px 10px;box-shadow:var(--sh)}
 #side{display:flex;flex-direction:column;gap:8px;min-height:0;max-height:34dvh}
 @media(min-width:820px){#side{max-height:none}}
@@ -122,7 +126,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 <script src="../engine/dist/kinema.js"></script>
 <script>
 /* 三段式即時語音家教（測試）：ElevenLabs 即時辨識 → Claude 大腦（串流）→ ElevenLabs 串流念稿，同時 Kinema 畫動畫。
-   插話規則：辨識出「真的有字」才算插話，雜音、回音不算。 build 1215.1346 */
+   插話規則：辨識出「真的有字」才算插話，雜音、回音不算。 build 1215.1348 */
 'use strict';
 const $ = id => document.getElementById(id);
 const LS = { get(k, d = '') { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -151,7 +155,7 @@ const Dbg = (() => { const L = [], ST = {}, t0 = Date.now(); const NAMES = { stt
   function draw() { const g = $('dbgG'), l = $('dbgL'); if (!g) return;
     g.innerHTML = Object.keys(NAMES).map(k => `<div class="${ST[k] && ST[k].bad ? 'bad' : ''}"><b>${NAMES[k]}</b><span>${esc(ST[k] ? ST[k].msg : '—')}</span></div>`).join('');
     l.textContent = L.slice(-200).join('\n'); l.scrollTop = 1e9; }
-  function text() { const env = ['頁面 build 1215.1346', '瀏覽器 ' + navigator.userAgent, '聲音 ' + LS.get('tri_voice', DEF_VOICE), '停頓 ' + VAD() + ' 秒', 'ElevenLabs 金鑰 ' + (kE() ? '有' : '沒有'), 'Anthropic 金鑰 ' + (kC() ? '有' : '沒有'), '轉簡體念 ' + LS.get('tri_simp', '1'), '念稿 ' + LS.get('tri_tts', 'eleven_multilingual_v2'), '音訊 ' + (actx ? actx.state + ' ' + actx.sampleRate + 'Hz' : '未開'), '回音迴路 ' + (outNode ? '開' : '關')];
+  function text() { const env = ['頁面 build 1215.1348', '瀏覽器 ' + navigator.userAgent, '聲音 ' + LS.get('tri_voice', DEF_VOICE), '停頓 ' + VAD() + ' 秒', 'ElevenLabs 金鑰 ' + (kE() ? '有' : '沒有'), 'Anthropic 金鑰 ' + (kC() ? '有' : '沒有'), '轉簡體念 ' + LS.get('tri_simp', '1'), '念稿 ' + LS.get('tri_tts', 'eleven_multilingual_v2'), '音訊 ' + (actx ? actx.state + ' ' + actx.sampleRate + 'Hz' : '未開'), '回音迴路 ' + (outNode ? '開' : '關')];
     return ['== 狀態 ==', ...env, ...Object.keys(NAMES).map(k => NAMES[k] + '：' + (ST[k] ? (ST[k].bad ? '[錯] ' : '') + ST[k].msg : '—')), '== 紀錄 ==', ...L].join('\n'); }
   return { log, set, show(on) { open = on; $('dbg').classList.toggle('on', on); if (on) draw(); }, get open() { return open; }, text }; })();
 $('bDbg').innerHTML = ic('pulse'); $('bDbg').onclick = () => Dbg.show(!Dbg.open); $('dbgX').onclick = () => Dbg.show(false);
@@ -431,9 +435,16 @@ function checkTurnEnd() { const T = turn; if (!T || T.over || !T.llmDone || !T.t
 const KT = () => document.documentElement.dataset.ui === 'dark'
   ? { dark: true, glow: 0.15, bg: '#27272b', ink: '#ececef', blue: '#86a8dc', yellow: '#d9c07a', green: '#86bf98', red: '#e09a92', teal: '#7cc0b4', gold: '#c9a052', purple: '#ab98cf', grey: '#8d8d96', font: 'system-ui,"Noto Sans TC",sans-serif', lw: 2.2, radius: 10 }
   : { dark: false, glow: 0, bg: '#f4f4f5', ink: '#111113', blue: '#2563eb', yellow: '#e8590c', green: '#0f9d58', red: '#dc2626', teal: '#0891b2', gold: '#ca8a04', purple: '#9333ea', grey: '#80838a', font: 'system-ui,"Noto Sans TC",sans-serif', lw: 2.2, radius: 10 };
-let DSYS = '';
-function drawSys() { if (DSYS) return DSYS; let cat = ''; try { cat = Kinema.describe().replace(/- \*\*burst\*\*[^\n]*\n[^\n]*\n?/, ''); } catch (e) {}
-  DSYS = `你是教學動畫的編劇。老師正在用語音講課，會給你一段要畫的說明，你寫一份 Kinema 場景，由動畫引擎邊寫邊演。你只決定「有什麼演員、每一步發生什麼」；長相、排版、取景、物理、配色、不重疊都由引擎負責。
+/* 畫圖提示詞：依這堂課的科目挑學科元件包（K.pickPacks），只把用得到的專用元件寫進提示詞；同一組包快取 */
+const DSYS = {}; let lastPacks = [];
+const PACK_TIP = '\n\n# 學科元件怎麼用\n上面的學科示意圖演員（科目專用元件）會自己排版、接線、避開重疊：優先用它們，只寫高階描述（元件、數值、名稱），不要自己擺位置。專用元件已經畫出來的東西（座標軸、標籤、公式、結論文字）不要再用 dot／line／formula／text 另外畫一次；側欄最多補一句重點。用 {set:id, step:k} 分段出現、{set:id, hl:\'部位\'} 強調。沒有剛好適合的專用元件時，用通用元件（mindmap、process、cycle、cards、timeline 等）或 box／circle／line／text 臨機組合，一樣要清楚、不重疊。';
+function packIds(req) { const K = window.Kinema; if (!K || !K.pickPacks || LS.get('tri_packs', '1') === '0') return null;
+  const ctx = hist.filter(m => m.role === 'user').slice(-3).map(m => m.content).join(' ');
+  try { return K.pickPacks(ctx + ' ' + req, { prefer: lastPacks }); } catch (e) { return null; } }
+function drawSys(req) { const ids = packIds(req), key = ids ? ids.slice().sort().join(',') : '*'; if (ids) lastPacks = ids;
+  if (DSYS[key]) return DSYS[key]; let cat = '';
+  try { cat = (ids ? Kinema.describe(['concept'].concat(ids)) : Kinema.describe()).replace(/- \*\*burst\*\*[^\n]*\n[^\n]*\n?/, '') + (ids ? PACK_TIP : ''); } catch (e) {}
+  const t = `你是教學動畫的編劇。老師正在用語音講課，會給你一段要畫的說明，你寫一份 Kinema 場景，由動畫引擎邊寫邊演。你只決定「有什麼演員、每一步發生什麼」；長相、排版、取景、物理、配色、不重疊都由引擎負責。
 
 # 輸出格式（嚴格）
 只輸出一個 JSON 物件：{"title":…,"actors":[…],"steps":[…]}，照這個順序寫（畫面會邊寫邊演）。不要任何說明文字，不要 markdown 程式碼框。
@@ -454,10 +465,10 @@ function drawSys() { if (DSYS) return DSYS; let cat = ''; try { cat = Kinema.des
 # 例
 {"title":"割線變切線","actors":[{"id":"ax","type":"axes","x":[-1,4],"y":[-1,9]},{"id":"f","type":"plot","fn":"x^2"},{"id":"s","type":"secant","a":1,"h":1.5}],"steps":[{"do":[{"show":"all"}]},{"do":[{"set":"s","h":0.01,"dur":2.5}]}]}
 
-${cat}`; return DSYS; }
-async function haiku(messages, onText, signal) { const k = kC();
+${cat}`; DSYS[key] = t; Dbg.log('draw', '學科包：' + (ids ? ids.join('、') || '通用' : '全部') + '（提示詞 ' + t.length + ' 字）'); return t; }
+async function haiku(messages, onText, signal, sys) { const k = kC();
   const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal, headers: { 'x-api-key': k, 'anthropic-version': '2023-06-01', 'content-type': 'application/json', 'anthropic-dangerous-direct-browser-access': 'true' },
-    body: JSON.stringify({ model: DRAWER, max_tokens: 3000, stream: true, system: [{ type: 'text', text: drawSys(), cache_control: { type: 'ephemeral' } }], messages, output_config: { effort: 'low' } }) });
+    body: JSON.stringify({ model: DRAWER, max_tokens: 3000, stream: true, system: [{ type: 'text', text: sys, cache_control: { type: 'ephemeral' } }], messages, output_config: { effort: 'low' } }) });
   if (!r.ok) throw new Error(r.status === 401 ? '金鑰無效' : r.status === 429 ? '畫圖服務忙線' : '畫圖服務錯誤 ' + r.status);
   const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', text = '';
   const drain = () => { let i; while ((i = buf.indexOf('\n\n')) >= 0) { const blk = buf.slice(0, i); buf = buf.slice(i + 2); const d = blk.split('\n').filter(l => l.startsWith('data:')).map(l => l.slice(5).trim()).join(''); if (!d) continue;
@@ -466,30 +477,56 @@ async function haiku(messages, onText, signal) { const k = kC();
   buf += '\n\n'; drain(); return text; }
 const parseSpec = t => { const s = Kinema.partialJSON(String(t || '')); return s && Array.isArray(s.actors) && s.actors.length ? s : null; };
 const check = spec => { try { const v = Kinema.validate(JSON.parse(JSON.stringify(spec))); return v.ok ? '' : (v.errors || []).slice(0, 5).join('；') || '沒通過檢查'; } catch (e) { return '場景格式錯誤'; } };
-const Draw = (() => { let seq = 0, ac = null, cur = null, player = null; const stage = $('stage');
+/* 本機修正（取自沙盒 PR 113 的 A）：演員名稱照引擎建議改、太長的算式按等號拆開、側欄文字移位縮小；修好就不重畫 */
+function splitTex(t) { const parts = String(t).split('='); if (parts.length <= 3) return null; const L = []; let cur = parts[0], n = 0; for (let i = 1; i < parts.length; i++) { if (n >= 2) { L.push(cur); cur = '=' + parts[i]; n = 1; } else { cur += '=' + parts[i]; n++; } } L.push(cur); return L.length > 1 ? L : null; }
+function addRef(steps, id, ids) { const walk = v => { if (Array.isArray(v)) { const i = v.indexOf(id); if (i >= 0) v.splice(i + 1, 0, ...ids); v.forEach(walk); return v; } if (v && typeof v === 'object') { for (const k in v) { if (v[k] === id && k !== 'id') v[k] = [id, ...ids]; else walk(v[k]); } } return v; }; walk(steps); }
+function quickFix(spec, err) { if (!spec || !Array.isArray(spec.actors) || !err || /不是合法|格式錯誤/.test(err)) return null; const s = JSON.parse(JSON.stringify(spec)); let n = 0;
+  String(err).replace(/actors\[(\d+)\][^「]*沒有「([^」]+)」這種演員，是不是\s*([A-Za-z0-9_]+)/g, (m, i, bad, good) => { const a = s.actors[+i]; if (a && a.type === bad) { a.type = good; n++; } return m; });
+  String(err).replace(/([A-Za-z0-9_\-]+) 的算式太長/g, (m, id) => { const k = s.actors.findIndex(a => a && a.id === id); const a = s.actors[k]; if (!a) return m; const key = a.tex != null ? 'tex' : (a.text != null ? 'text' : null); if (!key) return m; const L = splitTex(a[key]);
+    if (!L) { a.size = Math.max(0.7, (+a.size || 1) * 0.8); n++; return m; } a[key] = L[0]; const ids = []; L.slice(1).forEach((t, j) => { const b = JSON.parse(JSON.stringify(a)); b.id = id + '_' + (j + 2); b[key] = t; delete b.at; ids.push(b.id); s.actors.splice(k + 1 + j, 0, b); }); if (Array.isArray(s.steps)) addRef(s.steps, id, ids); n++; return m; });
+  (s.actors || []).forEach(a => { if (!a) return; if ((a.type === 'text' || a.type === 'formula' || a.type === 'list') && a.at && /超出|重疊|蓋到/.test(err)) { delete a.at; a.in = 'side'; n++; } });
+  return n && !check(s) ? s : null; }
+const keyPhrase = req => { let s = String(req || '').replace(/^(畫|請|幫我|用動畫)?(畫|展示|說明|講解|示範|呈現)?(一張|一個)?/, '').split(/[。，,；;\n]/)[0].trim(); if (s.length > 18) s = s.slice(0, 18) + '…'; return s || '下一張圖'; };
+const Draw = (() => { let seq = 0, ac = null, cur = null, player = null; const stage = $('stage'); const cache = new Map();
   function mount() { $('empty') && $('empty').remove(); const old = cur; const m = document.createElement('div'); m.className = 'kin'; stage.appendChild(m); cur = m;
     const op = player; player = null;
     if (old) { old.classList.add('old'); setTimeout(() => { try { op && op.destroy(); } catch (e) {} old.remove(); }, 400); } return m; }
   function busy(on, t) { let b = stage.querySelector('.busy'); if (!on) { b && b.remove(); return; } if (!b) { b = document.createElement('div'); b.className = 'busy'; stage.appendChild(b); } b.textContent = t; }
+  /* 佔位卡（沙盒 12）：叫圖的瞬間先出標題卡，畫面不空白；第一個演員寫完就先上板（沙盒 10／PR 113 的 B），步驟到了再換成正式播放 */
+  function early(m, req) { const ph = document.createElement('div'); ph.className = 'ph'; ph.innerHTML = '<b>' + esc(keyPhrase(req)) + '</b><div class="shim"></div><div class="shim" style="width:45%"></div>'; m.appendChild(ph);
+    let pv = null, pvBox = null, na = 0, lastT = 0, buf = '';
+    return { feed(ch, st) { buf += ch;
+        if (st.player) { if (ph.isConnected) ph.remove(); if (pvBox) { try { pv && pv.destroy(); } catch (e) {} pvBox.remove(); pvBox = null; pv = null; } return; }
+        const sp = Kinema.partialJSON(buf); if (!sp || !Array.isArray(sp.actors)) return;
+        const A = sp.actors.slice(0, -1).filter(a => a && a.type && a.type !== 'title'); if (!A.length || A.length <= na || now() - lastT < 250) return;
+        const spec = { title: sp.title || '', actors: sp.actors.slice(0, -1), steps: [{ do: [{ show: 'all' }] }] }; if (check(spec)) return;
+        try { if (!pvBox) { pvBox = document.createElement('div'); pvBox.className = 'kin'; stage.appendChild(pvBox); } else { try { pv && pv.destroy(); } catch (e) {} pvBox.innerHTML = ''; }
+          pv = Kinema.play(pvBox, spec, { theme: KT(), print: false }); na = A.length; lastT = now(); if (ph.isConnected) ph.remove(); if (!this.t) { this.t = 1; Dbg.log('draw', '第一個演員上板'); } } catch (e) {} },
+      done() { if (ph.isConnected) ph.remove(); if (pvBox) { try { pv && pv.destroy(); } catch (e) {} pvBox.remove(); pvBox = null; } } }; }
   async function ask(req, edit, T) { if (!kC()) return; const my = ++seq; try { ac && ac.abort(); } catch (e) {} ac = new AbortController(); const sig = ac.signal;
     const base = edit && api.spec ? api.spec : null;
+    const ckey = base ? '' : req.replace(/\s+/g, '');
+    if (ckey && cache.has(ckey)) { const spec = cache.get(ckey); const m = mount(); player = Kinema.play(m, JSON.parse(JSON.stringify(spec)), { theme: KT(), print: false }); api.spec = spec; Dbg.set('draw', '同一張圖，直接拿出來：' + (spec.title || '')); return; }
     const ctx = hist.slice(-4).map(m => (m.role === 'user' ? '學生：' : '老師：') + m.content.replace(/<[^>]+>[^<]*<\/[^>]+>/g, '')).join('\n').slice(-600);
     const user = (base ? '在現有的動畫上修改，不是畫新的。要求：' + req + '\n\n現有的場景：\n' + JSON.stringify(base) + '\n\n原本的演員與步驟照抄保留，只新增或修改要求裡說的；新的動作加在 steps 最後面。輸出完整的新場景。' : '要畫的內容：' + req) + (ctx ? '\n\n（參考：最近的對話）\n' + ctx : '');
     busy(true, base ? '改圖中' : '畫圖中'); Dbg.set('draw', (base ? '改圖：' : '畫圖：') + req.slice(0, 60));
-    let st = null, broken = false, m = null;
+    let st = null, broken = false, m = null, ea = null;
     try {
-      if (!base) { m = mount(); st = Kinema.stream(m, { theme: KT(), print: false }); }
+      const sys = drawSys(req);
+      if (!base) { m = mount(); st = Kinema.stream(m, { theme: KT(), print: false }); ea = early(m, req); }
       const td = now(); let fch = 0;
-      const text = await haiku([{ role: 'user', content: user }], ch => { if (!fch) { fch = 1; Dbg.log('draw', '開始收到圖（' + ((now() - td) / 1000).toFixed(2) + ' 秒）'); } if (my !== seq || broken || !st) return; try { st.push(ch); } catch (e) { broken = true; } }, sig);
+      const text = await haiku([{ role: 'user', content: user }], ch => { if (!fch) { fch = 1; Dbg.log('draw', '開始收到圖（' + ((now() - td) / 1000).toFixed(2) + ' 秒）'); } if (my !== seq || broken || !st) return; try { st.push(ch); } catch (e) { broken = true; } try { ea && ea.feed(ch, st); } catch (e) {} }, sig, sys);
       if (my !== seq) return;
       let spec = parseSpec(text), err = spec ? check(spec) : '不是合法的 JSON 場景';
-      if (err) { const t2 = await haiku([{ role: 'user', content: user }, { role: 'assistant', content: text || '（空）' }, { role: 'user', content: '這份場景沒通過引擎檢查：' + err + '\n照訊息修正，只輸出修正後的完整 JSON 物件。' }], null, sig);
+      if (err) { const f = quickFix(spec, err); if (f) { Dbg.log('draw', '本機修正，不重畫（' + err.slice(0, 40) + '）'); spec = f; err = ''; broken = true; } }
+      if (err) { Dbg.log('draw', '沒過檢查，重畫：' + err.slice(0, 80), true); const t2 = await haiku([{ role: 'user', content: user }, { role: 'assistant', content: text || '（空）' }, { role: 'user', content: '這份場景沒通過引擎檢查：' + err + '\n照訊息修正，只輸出修正後的完整 JSON 物件。' }], null, sig, sys);
         if (my !== seq) return; spec = parseSpec(t2); err = spec ? check(spec) : '不是合法的 JSON 場景'; broken = true; if (err) throw new Error('這張圖沒畫成功'); }
-      api.spec = spec;
+      api.spec = spec; if (ckey) cache.set(ckey, spec);
+      ea && ea.done();
       if (st && !broken) { try { st.end(); player = st.player; } catch (e) { broken = true; } }
-      if (broken || !st) { try { st && st.player && st.player.destroy(); } catch (e) {} if (!m) m = mount(); else { m.innerHTML = ''; } player = Kinema.play(m, JSON.parse(JSON.stringify(spec)), { theme: KT(), print: false }); }
+      if (broken || !st || !player) { try { st && st.player && st.player.destroy(); } catch (e) {} if (!m) m = mount(); else { m.innerHTML = ''; } player = Kinema.play(m, JSON.parse(JSON.stringify(spec)), { theme: KT(), print: false }); }
       busy(false); Dbg.set('draw', '完成：' + (spec.title || '') + '（' + ((now() - td) / 1000).toFixed(1) + ' 秒）' + (broken ? '（修正後重播）' : ''));
-    } catch (e) { if (!sig.aborted && my === seq) Dbg.set('draw', '失敗：' + (e.message || e), true); if (sig.aborted || my !== seq) return; console.warn('draw', e); busy(true, e.message || '這張圖沒畫成功'); setTimeout(() => my === seq && busy(false), 3000); try { st && st.player && st.player.destroy(); } catch (x) {} }
+    } catch (e) { try { ea && ea.done(); } catch (x) {} if (!sig.aborted && my === seq) Dbg.set('draw', '失敗：' + (e.message || e), true); if (sig.aborted || my !== seq) return; console.warn('draw', e); busy(true, e.message || '這張圖沒畫成功'); setTimeout(() => my === seq && busy(false), 3000); try { st && st.player && st.player.destroy(); } catch (x) {} }
   }
   const api = { spec: null, ask, replay() { if (!api.spec || !cur) return; try { player && player.destroy(); } catch (e) {} cur.innerHTML = ''; player = Kinema.play(cur, JSON.parse(JSON.stringify(api.spec)), { theme: KT(), print: false }); },
     clear() { seq++; try { ac && ac.abort(); } catch (e) {} try { player && player.destroy(); } catch (e) {} player = null; cur = null; api.spec = null; stage.innerHTML = '<div class="empty" id="empty">按下麥克風直接說話。</div>'; } };
