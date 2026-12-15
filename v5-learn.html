@@ -1857,7 +1857,7 @@ body.nt-split #inkBar{right:30px}body.nt-split #cvBar{right:30px!important}
 <div id="clov" class="pop" role="dialog" aria-label="Claude 整理"><header><b id="clovT"></b><small id="clovS"></small><button class="x" id="clovX" aria-label="關閉">×</button></header><div class="bd" id="clovB"></div><div class="ft" id="clovF"></div></div>
 <div id="themes" class="pop" role="menu" aria-label="主題"></div>
 <div id="settings" class="pop" role="dialog" aria-label="設定">
-  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">Note Things 1.5・版本 12/15 09:54</small></h2>
+  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">Note Things 1.5・版本 12/15 10:01</small></h2>
   <label for="key">Gemini API 金鑰</label><input id="key" type="password" autocomplete="off" placeholder="AIza…">
   <small>只存在這台電腦的瀏覽器，直接連 Google，不經過其他地方。</small>
   <label for="voice">老師的聲音</label><div style="display:flex;gap:8px"><select id="voice" style="flex:1"><option value="">預設</option><option value="Kore">Kore（女，沉穩）</option><option value="Aoede">Aoede（女，輕快）</option><option value="Leda">Leda（女，年輕）</option><option value="Zephyr">Zephyr（女，明亮）</option><option value="Puck">Puck（男，活潑）</option><option value="Charon">Charon（男，低沉）</option><option value="Fenrir">Fenrir（男，有精神）</option><option value="Orus">Orus（男，穩重）</option></select><button id="vtry" type="button" style="min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC',sans-serif;cursor:pointer;white-space:nowrap">試聽</button></div><small id="vmsg">選一個聲音按「試聽」，老師會用那個聲音說一句話（需要先填金鑰）。</small>
@@ -11301,7 +11301,7 @@ document.head.appendChild(st);
 /* 12/15 他：「語音模式也簡潔化」。語音模式也用同一個 AI App 版面：底部一個輸入框，麥克風放在輸入框右邊（像 ChatGPT），
    打了字才換成送出鍵；開始講話時，＋和輸入框收起，麥克風沿著輸入框撐開成整條音量波形。兩種模式版面一樣，切換只差麥克風。 */
 (()=>{try{const B=document.body,E='cubic-bezier(.22,1,.36,1)',V='body.v15m:not(.agnv)';const st=document.createElement('style');st.textContent=
-'body.v15m #v15kb{display:flex!important}body.v15m #v15kb .agchips{display:none!important}body.v15m #hint{display:none!important}'+
+/* 12/15 他：送出鍵左邊一條灰色粗直線＝輸入框的捲軸（字多到超過最高高度時出現）→ 手機不顯示捲軸，照樣可以捲 */'body.v15m #v15kb textarea{scrollbar-width:none!important}body.v15m #v15kb textarea::-webkit-scrollbar{display:none!important;width:0!important}'+'body.v15m #v15kb{display:flex!important}body.v15m #v15kb .agchips{display:none!important}body.v15m #hint{display:none!important}'+
 'body.v15m #v15kb > button:last-child{transition:width .3s '+E+',opacity .2s ease,margin .3s '+E+'}'+
 V+' #v15kb:not(.has) > button:last-child{width:0!important;min-width:0!important;padding:0!important;margin:0 -2px!important;opacity:0;pointer-events:none;overflow:hidden;border:0!important}'+
 'body.v15m #v15kb #vbtn#vbtn{position:relative!important;left:auto!important;bottom:auto!important;top:auto!important;flex:none;width:44px!important;height:44px!important;min-width:0!important;margin:0!important;opacity:1;transform:none!important;translate:none!important;border-radius:22px!important;box-shadow:none!important;outline:0;'+
