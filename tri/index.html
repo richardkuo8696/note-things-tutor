@@ -129,7 +129,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 <script src="../engine/dist/kinema.js"></script>
 <script>
 /* 三段式即時語音家教（測試）：ElevenLabs 即時辨識 → Claude 大腦（串流）→ ElevenLabs 串流念稿，同時 Kinema 畫動畫。
-   插話規則：辨識出「真的有字」才算插話，雜音、回音不算。 build 1215.1351 */
+   插話規則：辨識出「真的有字」才算插話，雜音、回音不算。 build 1215.1352 */
 'use strict';
 const $ = id => document.getElementById(id);
 const LS = { get(k, d = '') { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -160,8 +160,9 @@ const Dbg = (() => { const L = [], ST = {}, t0 = Date.now(); const NAMES = { stt
   function draw() { const g = $('dbgG'), l = $('dbgL'); if (!g) return;
     g.innerHTML = Object.keys(NAMES).map(k => `<div class="${ST[k] && ST[k].bad ? 'bad' : ''}"><b>${NAMES[k]}</b><span>${esc(ST[k] ? ST[k].msg : '—')}</span></div>`).join('');
     l.textContent = L.slice(-200).join('\n'); l.scrollTop = 1e9; }
-  function text() { const env = ['頁面 build 1215.1351', '瀏覽器 ' + navigator.userAgent, '聲音 ' + LS.get('tri_voice', DEF_VOICE), '停頓 ' + VAD() + ' 秒', 'ElevenLabs 金鑰 ' + (kE() ? '有' : '沒有'), 'Anthropic 金鑰 ' + (kC() ? '有' : '沒有'), '轉簡體念 ' + LS.get('tri_simp', '1'), '大腦 ' + BRAIN_M(), '畫圖 ' + DRAW_M(), '第一句先念 ' + LS.get('tri_first', '1'), '念稿 ' + LS.get('tri_tts', 'eleven_multilingual_v2'), '音訊 ' + (actx ? actx.state + ' ' + actx.sampleRate + 'Hz' : '未開'), '回音迴路 ' + (outNode ? '開' : '關')];
-    return ['== 狀態 ==', ...env, ...Object.keys(NAMES).map(k => NAMES[k] + '：' + (ST[k] ? (ST[k].bad ? '[錯] ' : '') + ST[k].msg : '—')), '== 紀錄 ==', ...L].join('\n'); }
+  function text() { const env = ['頁面 build 1215.1352', '瀏覽器 ' + navigator.userAgent, '聲音 ' + LS.get('tri_voice', DEF_VOICE), '停頓 ' + VAD() + ' 秒', 'ElevenLabs 金鑰 ' + (kE() ? '有' : '沒有'), 'Anthropic 金鑰 ' + (kC() ? '有' : '沒有'), '轉簡體念 ' + LS.get('tri_simp', '1'), '大腦 ' + BRAIN_M(), '畫圖 ' + DRAW_M(), '第一句先念 ' + LS.get('tri_first', '1'), '念稿 ' + LS.get('tri_tts', 'eleven_multilingual_v2'), '音訊 ' + (actx ? actx.state + ' ' + actx.sampleRate + 'Hz' : '未開'), '回音迴路 ' + (outNode ? '開' : '關')];
+    const conv = (typeof hist !== 'undefined' ? hist : []).map(m => (m.role === 'user' ? '學生：' : '老師：') + clean(m.content));
+    return ['== 狀態 ==', ...env, ...Object.keys(NAMES).map(k => NAMES[k] + '：' + (ST[k] ? (ST[k].bad ? '[錯] ' : '') + ST[k].msg : '—')), '== 對話（完整） ==', ...conv, '== 紀錄 ==', ...L].join('\n'); }
   return { log, set, show(on) { open = on; $('dbg').classList.toggle('on', on); if (on) draw(); }, get open() { return open; }, text }; })();
 $('bDbg').innerHTML = ic('pulse'); $('bDbg').onclick = () => Dbg.show(!Dbg.open); $('dbgX').onclick = () => Dbg.show(false);
 $('dbgW').onclick = () => { const b = Breaks.wav(); if (!b) { toast('還沒有老師的聲音'); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'teacher-' + Date.now() + '.wav'; a.click(); };
@@ -356,7 +357,7 @@ function isEcho(t) { if (!turn || !turn.spoken) return false; const n = norm(t);
 
 /* 延遲量測：說完（最後一個字被辨識）→ 斷句 → 大腦第一個字 → 第一聲 */
 let lat = {};
-function markLat(k) { if (!lat.t0) return; lat[k] = now(); if (k === 'voice') showLat(); }
+function markLat(k) { if (!lat.t0) return; lat[k] = now(); if (k === 'voice') { showLat(); const f = x => lat[x] ? ((lat[x] - lat.t0) / 1000).toFixed(2) : '—'; Dbg.log('brain', '本輪延遲（' + (MODELS[BRAIN_M()] || BRAIN_M()) + '）：停頓判定 ' + (lat.vad != null ? (lat.vad / 1000).toFixed(2) : '—') + '　想→第一個字 ' + f('tok') + '　→出聲 ' + f('voice') + ' 秒'); } }
 function showLat() { const f = k => lat[k] ? ((lat[k] - lat.t0) / 1000).toFixed(2) + ' 秒' : '—';
   $('lat').textContent = `上一輪：停頓判定 ${lat.vad != null ? (lat.vad / 1000).toFixed(2) + ' 秒' : '—'}　開始想→第一個字 ${f('tok')}　→聽到聲音 ${f('voice')}`; }
 
@@ -413,7 +414,7 @@ function feed(T, chunk, final) { T.pend += chunk;
     const maybe = /^<(d(r(aw?)?)?|e(d(it?)?)?|n(e(xt?)?)?)?$/.test(r) || /^<(draw|edit)>/.test(r) || /^<next\s*\/?$/.test(r);
     if (maybe && !final && r.length < 1200) return;
     say(T, r[0]); T.pend = r.slice(1); } }
-async function brain(T) { const k = kC(); Dbg.set('brain', '送出（對話 ' + hist.length + ' 則）'); if (!k) throw new Error('還沒設定 Anthropic 金鑰（右上角設定）');
+async function brain(T) { const k = kC(); Dbg.set('brain', '送出（' + (MODELS[BRAIN_M()] || BRAIN_M()) + '，對話 ' + hist.length + ' 則）'); if (!k) throw new Error('還沒設定 Anthropic 金鑰（右上角設定）');
   const tmo = setTimeout(() => T.ac.abort(), 60000);
   const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal: T.ac.signal,
     headers: { 'x-api-key': k, 'anthropic-version': '2023-06-01', 'content-type': 'application/json', 'anthropic-dangerous-direct-browser-access': 'true' },
@@ -520,13 +521,13 @@ const Draw = (() => { let seq = 0, ac = null, cur = null, player = null; const s
   /* 佔位卡（沙盒 12）：叫圖的瞬間先出標題卡，畫面不空白；第一個演員寫完就先上板（沙盒 10／PR 113 的 B），步驟到了再換成正式播放 */
   function early(m, req) { const ph = document.createElement('div'); ph.className = 'ph'; ph.innerHTML = '<b>' + esc(keyPhrase(req)) + '</b><div class="shim"></div><div class="shim" style="width:45%"></div>'; m.appendChild(ph);
     let pv = null, pvBox = null, na = 0, lastT = 0, buf = '';
-    return { feed(ch, st) { buf += ch;
+    return { t0: now(), feed(ch, st) { buf += ch;
         if (st.player) { if (ph.isConnected) ph.remove(); if (pvBox) { try { pv && pv.destroy(); } catch (e) {} pvBox.remove(); pvBox = null; pv = null; } return; }
         const sp = Kinema.partialJSON(buf); if (!sp || !Array.isArray(sp.actors)) return;
         const A = sp.actors.slice(0, -1).filter(a => a && a.type && a.type !== 'title'); if (!A.length || A.length <= na || now() - lastT < 250) return;
         const spec = { title: sp.title || '', actors: sp.actors.slice(0, -1), steps: [{ do: [{ show: 'all' }] }] }; if (check(spec)) return;
         try { if (!pvBox) { pvBox = document.createElement('div'); pvBox.className = 'kin'; stage.appendChild(pvBox); } else { try { pv && pv.destroy(); } catch (e) {} pvBox.innerHTML = ''; }
-          pv = Kinema.play(pvBox, spec, { theme: KT(), print: false }); na = A.length; lastT = now(); if (ph.isConnected) ph.remove(); if (!this.t) { this.t = 1; Dbg.log('draw', '第一個演員上板'); } } catch (e) {} },
+          pv = Kinema.play(pvBox, spec, { theme: KT(), print: false }); na = A.length; lastT = now(); if (ph.isConnected) ph.remove(); if (!this.t) { this.t = 1; Dbg.log('draw', '第一個演員上板（叫圖後 ' + ((now() - this.t0) / 1000).toFixed(2) + ' 秒）'); } } catch (e) {} },
       done() { if (ph.isConnected) ph.remove(); if (pvBox) { try { pv && pv.destroy(); } catch (e) {} pvBox.remove(); pvBox = null; } } }; }
   async function ask(req, edit, T) { if (!kC()) return; const my = ++seq; try { ac && ac.abort(); } catch (e) {} ac = new AbortController(); const sig = ac.signal;
     const base = edit && api.spec ? api.spec : null;
@@ -534,7 +535,7 @@ const Draw = (() => { let seq = 0, ac = null, cur = null, player = null; const s
     if (ckey && cache.has(ckey)) { const spec = cache.get(ckey); const m = mount(); player = Kinema.play(m, JSON.parse(JSON.stringify(spec)), { theme: KT(), print: false }); api.spec = spec; Dbg.set('draw', '同一張圖，直接拿出來：' + (spec.title || '')); return; }
     const ctx = hist.slice(-4).map(m => (m.role === 'user' ? '學生：' : '老師：') + m.content.replace(/<[^>]+>[^<]*<\/[^>]+>/g, '')).join('\n').slice(-600);
     const user = (base ? '在現有的動畫上修改，不是畫新的。要求：' + req + '\n\n現有的場景：\n' + JSON.stringify(base) + '\n\n原本的演員與步驟照抄保留，只新增或修改要求裡說的；新的動作加在 steps 最後面。輸出完整的新場景。' : '要畫的內容：' + req) + (ctx ? '\n\n（參考：最近的對話）\n' + ctx : '');
-    busy(true, base ? '改圖中' : '畫圖中'); Dbg.set('draw', (base ? '改圖：' : '畫圖：') + req.slice(0, 60));
+    busy(true, base ? '改圖中' : '畫圖中'); Dbg.set('draw', (base ? '改圖（' : '畫圖（') + (MODELS[DRAW_M()] || DRAW_M()) + '）：' + req.slice(0, 80));
     let st = null, broken = false, m = null, ea = null;
     try {
       const sys = drawSys(req);
@@ -550,7 +551,7 @@ const Draw = (() => { let seq = 0, ac = null, cur = null, player = null; const s
       ea && ea.done();
       if (st && !broken) { try { st.end(); player = st.player; } catch (e) { broken = true; } }
       if (broken || !st || !player) { try { st && st.player && st.player.destroy(); } catch (e) {} if (!m) m = mount(); else { m.innerHTML = ''; } player = Kinema.play(m, JSON.parse(JSON.stringify(spec)), { theme: KT(), print: false }); }
-      busy(false); Dbg.set('draw', '完成：' + (spec.title || '') + '（' + ((now() - td) / 1000).toFixed(1) + ' 秒）' + (broken ? '（修正後重播）' : ''));
+      busy(false); Dbg.set('draw', '完成：' + (spec.title || '') + '（叫圖後 ' + ((now() - td) / 1000).toFixed(1) + ' 秒）' + (broken ? '（修正後重播）' : ''));
     } catch (e) { try { ea && ea.done(); } catch (x) {} if (!sig.aborted && my === seq) Dbg.set('draw', '失敗：' + (e.message || e), true); if (sig.aborted || my !== seq) return; console.warn('draw', e); busy(true, e.message || '這張圖沒畫成功'); setTimeout(() => my === seq && busy(false), 3000); try { st && st.player && st.player.destroy(); } catch (x) {} }
   }
   const api = { spec: null, ask, replay() { if (!api.spec || !cur) return; try { player && player.destroy(); } catch (e) {} cur.innerHTML = ''; player = Kinema.play(cur, JSON.parse(JSON.stringify(api.spec)), { theme: KT(), print: false }); },
