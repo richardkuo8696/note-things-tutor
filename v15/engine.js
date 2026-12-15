@@ -268,6 +268,24 @@ function routeArrows(spec){const A=spec.actors||[];const R={};A.forEach(a=>{cons
   try{if(Date.now()-(V15._ral||0)>5000){V15._ral=Date.now();log('畫圖','箭頭繞過中間的框');}}catch(e){}}
 V15.routeArrows=routeArrows;
 /* 第 9 輪：主動／被動對照圖兩個框互壓，重畫後仍壓著就上畫板 → 程式 0 秒推開：兩個方框部分重疊（不是一個包住另一個）時，把後面那個沿重疊較少的方向推開 */
+/* 12/15（Richard 截圖：「素材軌道」框放在「時間軸」框裡，兩個框的字都置中 → 字疊在一起、內框壓到外框線）：
+   框裡放框時，外框的字移到上緣（tpos:'top'），裡面的框整組縮放、搬進外框剩下的區域並留白。0 秒、不花 token */
+function nestBoxes(spec){const A=(spec.actors||[]).filter(a=>a&&(a.type==='box'||a.type==='circle')&&Array.isArray(a.at)&&isFinite(+a.at[0])&&isFinite(+a.at[1]));
+  const R=a=>{const x=+a.at[0],y=+a.at[1];if(a.type==='circle'){const r=+a.r||0.5;return [x-r,y-r,x+r,y+r];}const w=+a.w||2,h=+a.h||1;return [x-w/2,y-h/2,x+w/2,y+h/2];};
+  const ar=r=>(r[2]-r[0])*(r[3]-r[1]);let n=0;
+  A.filter(o=>o.type==='box').sort((p,q)=>ar(R(q))-ar(R(p))).forEach(o=>{const O=R(o);
+    const kids=A.filter(k=>{if(k===o)return false;const r=R(k);if(ar(r)>=ar(O)*0.8)return false;const cx=(r[0]+r[2])/2,cy=(r[1]+r[3])/2;if(!(cx>O[0]&&cx<O[2]&&cy>O[1]&&cy<O[3]))return false;
+      const ix=Math.min(r[2],O[2])-Math.max(r[0],O[0]),iy=Math.min(r[3],O[3])-Math.max(r[1],O[1]);return ix>0&&iy>0&&ix*iy>=0.6*ar(r);});
+    if(!kids.length)return;const W=O[2]-O[0],H=O[3]-O[1],pad=Math.max(0.12,0.08*Math.min(W,H));
+    const txt=o.text!=null&&String(o.text).trim();if(txt&&o.tpos!=='top'){o.tpos='top';n++;}
+    const sh=txt?Math.min(H*0.3,Math.max(0.45,H*0.18)):0;const Z=[O[0]+pad,O[1]+pad,O[2]-pad,O[3]-sh-pad*(txt?0.5:1)];
+    const U=kids.map(R).reduce((u,r)=>[Math.min(u[0],r[0]),Math.min(u[1],r[1]),Math.max(u[2],r[2]),Math.max(u[3],r[3])],[1e9,1e9,-1e9,-1e9]);
+    if(U[0]>=Z[0]-1e-6&&U[1]>=Z[1]-1e-6&&U[2]<=Z[2]+1e-6&&U[3]<=Z[3]+1e-6)return;
+    const k=Math.min(1,(Z[2]-Z[0])/Math.max(1e-6,U[2]-U[0]),(Z[3]-Z[1])/Math.max(1e-6,U[3]-U[1]));if(!(k>0.2))return;
+    const ucx=(U[0]+U[2])/2,ucy=(U[1]+U[3])/2,zcx=(Z[0]+Z[2])/2,zcy=(Z[1]+Z[3])/2;
+    kids.forEach(c=>{c.at=[+(zcx+(+c.at[0]-ucx)*k).toFixed(3),+(zcy+(+c.at[1]-ucy)*k).toFixed(3)];if(c.type==='circle')c.r=+((+c.r||0.5)*k).toFixed(3);else{c.w=+((+c.w||2)*k).toFixed(3);c.h=+((+c.h||1)*k).toFixed(3);}});n++;});
+  if(n)try{log('畫圖','框中框：外框字移到上緣、內框搬進外框留白（'+n+' 處）');}catch(e){}}
+V15.nestBoxes=nestBoxes;
 function sepBoxes(spec){const B=(spec.actors||[]).filter(a=>a&&a.type==='box'&&Array.isArray(a.at)&&isFinite(+a.at[0])&&isFinite(+a.at[1]));let moved=0;
   for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=geoR(B[i]),b=geoR(B[j]);const ix=Math.min(a[2],b[2])-Math.max(a[0],b[0]),iy=Math.min(a[3],b[3])-Math.max(a[1],b[1]);if(ix<=0||iy<=0)continue;
     const inside=(x,y)=>x[0]>=y[0]&&x[1]>=y[1]&&x[2]<=y[2]&&x[3]<=y[3];if(inside(a,b)||inside(b,a))continue;const ar=r=>(r[2]-r[0])*(r[3]-r[1]);if(ix*iy<=0.05*Math.min(ar(a),ar(b)))continue;
@@ -285,7 +303,7 @@ function clean(spec){if(!spec||typeof spec!=='object')return spec;if(Array.isArr
   /* 第 4 輪：spotlight 把其他東西壓到 0.22 亮度，學生看不清（Richard：要乾淨、看得清楚）→ 最暗 0.55 */
   if(B2&&Array.isArray(spec.steps))spec.steps.forEach(st=>{if(st&&Array.isArray(st.do))st.do.forEach(a=>{if(a&&typeof a==='object'&&a.spotlight&&a.spotlight!=='off')a.dim=Math.max(+a.dim||0.22,0.55);});});
   try{noEmoji(spec);}catch(e){}
-  if(B2)try{fixChain(spec);}catch(e){}if(B2)try{sepBoxes(spec);}catch(e){}if(B2)try{routeArrows(spec);}catch(e){}
+  if(B2)try{fixChain(spec);}catch(e){}if(B2)try{nestBoxes(spec);}catch(e){}if(B2)try{sepBoxes(spec);}catch(e){}if(B2)try{routeArrows(spec);}catch(e){}
   /* 第 5 輪（Richard：電路畫在座標軸上，要治本）：根因是模型拿 axes 當「放東西的座標系」。其實沒有 axes 時引擎本來就會把世界座標自動縮放置中；
      axes 只對函數圖形（plot 和黏在曲線上的點、切線、面積…）有意義，其他時候只會畫出刻度和軸線壓到東西。
      → 場景裡沒有任何「需要座標軸的演員」、卻有示意圖類的東西（方框、物體、彈簧…）時，程式直接拿掉 axes（0 秒、不花 token）。 */
