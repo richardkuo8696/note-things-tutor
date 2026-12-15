@@ -14,7 +14,7 @@ const VOICES = { EXAVITQu4vr4xnSDxMaL: 'Sarah（女）', FGY2WhTYpPnrIDTdsKH5: '
 const BRAINS = { 'claude-sonnet-5-5': 'Sonnet 5.5', 'claude-opus-5-5': 'Opus 5.5', 'claude-haiku-5-5': 'Haiku 5.5' };
 const HAIKU = 'claude-haiku-5-5';
 const ON = () => LS.get('beta_tri', '1') !== '0';
-const kE = () => LS.get('tri_el_key').trim(), kD = () => LS.get('tri_dg_key').trim(), STT_P = () => LS.get('tri_stt', 'el');
+const kE = () => LS.get('tri_el_key').trim(), kD = () => LS.get('tri_dg_key').trim(), STT_P = () => LS.get('beta_stt', 'el');   /* 12/16 Richard 選 Scribe：beta 自己一個設定，不跟 tri 的聽寫選擇共用 */
 const VAD = () => +LS.get('tri_vad', '0.5') || 0.5;
 const BRAIN = () => { const m = LS.get('beta_brain', 'claude-sonnet-5-5'); return BRAINS[m] ? m : 'claude-sonnet-5-5'; };
 const OPENER = () => LS.get('beta_opener', '1') !== '0';
@@ -384,7 +384,7 @@ const UI = (() => { let pill = null, panel = null, toastEl = null, tt = 0;
     panel.classList.add('on'); tick(); }
   function close() { const q = s => panel.querySelector(s);
     LS.set('beta_tri', q('#btOn').checked ? '1' : '0'); LS.set('beta_opener', q('#btOp').checked ? '1' : '0'); LS.set('beta_brain', q('#btBrain').value);
-    LS.set('ntut_claude_key', q('#btKC').value.trim()); LS.set('tri_el_key', q('#btKE').value.trim()); LS.set('tri_dg_key', q('#btKD').value.trim()); LS.set('tri_stt', q('#btStt').value);
+    LS.set('ntut_claude_key', q('#btKC').value.trim()); LS.set('tri_el_key', q('#btKE').value.trim()); LS.set('tri_dg_key', q('#btKD').value.trim()); LS.set('beta_stt', q('#btStt').value);
     LS.set('tri_voice', q('#btVoice').value); LS.set('tri_vad', String(q('#btVad').value));
     if (ON() && !LS.get('nqt_key') && /\/beta\//.test(location.pathname)) LS.set('nqt_key', 'tri-bridge');
     panel.classList.remove('on'); tick(); }
