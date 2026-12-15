@@ -156,7 +156,7 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
   const fmtMin = ms => { const m = Math.round(ms / 60000); return m >= 60 ? Math.floor(m / 60) + ' 小時 ' + (m % 60) + ' 分' : m + ' 分鐘'; };
   const fmtT = t => { if (!t) return '—'; const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
   const ring = (f, size = 22, sw = 3) => { const r = (size - sw) / 2, c = 2 * Math.PI * r, d = Math.max(0, Math.min(1, f)) * c;
-    return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="${sw}"/><circle class="on" cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${d.toFixed(2)} ${c.toFixed(2)}" transform="rotate(-90 ${size / 2} ${size / 2})"/></svg>`; };
+    return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="${sw}"/><circle class="on"${d < 0.05 ? ' opacity="0"' : ''} cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${d.toFixed(2)} ${c.toFixed(2)}" transform="rotate(-90 ${size / 2} ${size / 2})"/></svg>`; };
   function mount() {
     if (btn || !document.body) return;
     const st = document.createElement('style'); st.id = 'ntqCss'; st.textContent = css; document.head.appendChild(st);
@@ -196,13 +196,13 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
     if (!btn) return;
     const f = smooth(), pct = Math.round(f * 100);
     /* 12/15 他：圓圈在平板上看起來像「載入中」（用量 0 時只有一圈淡灰＋一個點）。
-       改成顯示「剩下多少」：滿的時候是完整一圈，中間寫剩餘百分比，越用越短，一看就是電量表 */
-    btn.innerHTML = ring(1 - f, 30, 2.5) + '<b class="ntq-n">' + (100 - pct) + '</b>';
+       中間寫百分比；12/15 10:11 他又說「不要剩下多少，而是以使用多少」→ 圓圈與數字都顯示已用 */
+    btn.innerHTML = ring(f, 30, 2.5) + '<b class="ntq-n">' + pct + '</b>';
     btn.className = 'ntq-root' + (f >= 0.9 ? ' red' : '');
-    btn.setAttribute('aria-label', 'AI 用量剩 ' + (100 - pct) + '%，點一下看詳細');
-    const lp = document.getElementById('ntqPct'); if (lp) lp.textContent = (100 - pct) + '%';
+    btn.setAttribute('aria-label', 'AI 已用 ' + pct + '%，點一下看詳細');
+    const lp = document.getElementById('ntqPct'); if (lp) lp.textContent = pct + '%';
     const lb = document.getElementById('ntqBarI'); if (lb) lb.style.width = pct + '%';
-    btn.title = 'AI 用量剩 ' + (100 - pct) + '%';
+    btn.title = 'AI 已用 ' + pct + '%';
   }
   function toast(msg, err) {
     let el = document.querySelector('.ntq-toast');
@@ -240,7 +240,7 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
       <div><small>語音佔</small><b>${pv}%</b></div>
       <div><small>畫圖、整理佔</small><b>${S.used > 0 ? 100 - pv : 0}%</b></div>
       <div><small>語音連線總時間</small><b>${fmtMin(st.live)}</b></div>
-      <div><small>剩餘點數</small><b>${left().toFixed(2)} 點</b></div>
+      <div><small>已用點數</small><b>${S.used.toFixed(2)} 點</b></div>
       <div><small>第一次使用</small><b>${fmtT(S.first)}</b></div>
       <div><small>${S.full ? '用完的時間' : '最近一次使用'}</small><b>${fmtT(S.full || S.last)}</b></div>
     </div>
@@ -252,7 +252,7 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
     const f = smooth(), pct = Math.round(f * 100), m = estMin();
     const sc = card(`<h3>AI 用量<button type="button" data-x aria-label="關閉">×</button></h3>
       <div class="${f >= 0.9 ? 'ntq-red' : ''}">
-        <div class="ntq-h"><span>剩下</span><b id="ntqPct">${100 - pct}%</b></div>
+        <div class="ntq-h"><span>已使用</span><b id="ntqPct">${pct}%</b></div>
         <div class="ntq-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i id="ntqBarI" style="width:${pct}%"></i></div>
       </div>
       <p class="ntq-note">約可再上 ${fmtMin(m * 60000)}${stats().live > 10 * 60000 ? '（照你目前的用法估算）' : '（以老師一直講課估算）'}。</p>
