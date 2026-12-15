@@ -284,6 +284,20 @@ document.head.appendChild(st);
   let pk='';const regrow=()=>{const ta=document.querySelector('#v15kb textarea');if(!ta)return;ta.style.height='auto';ta.style.height=Math.min(120,ta.scrollHeight)+'px';};
   new MutationObserver(()=>{const c=B.classList;if(c.contains('agnv')&&c.contains('agtype'))c.remove('agtype');const k=['agnv','agtype','live'].map(x=>c.contains(x)?1:0).join('');if(k!==pk){pk=k;const ta=document.querySelector('#v15kb textarea');if(ta)ta.style.height='';setTimeout(regrow,480);}}).observe(B,{attributes:true,attributeFilter:['class']});
 }catch(e){console.warn('[v15] voice pill',e);}})();
+/* 12/15 他：「手機無語音模式不可橫向；語音模式可以，但麥克風放在右側」。
+   無語音時請外殼鎖直向（NativePocket.orient，舊外殼沒有就試 screen.orientation.lock）；語音模式橫拿時，＋和麥克風直排貼在右邊中間，講話時也不撐開（波形剛好放進圓鈕）。 */
+(()=>{try{const B=document.body,E='cubic-bezier(.22,1,.36,1)',L='body.v15m.v15land:not(.agnv)';const st=document.createElement('style');st.textContent=
+L+':not(.agtype) #v15kb{left:auto!important;right:calc(var(--v15sr) + 12px)!important;bottom:calc(50% - 62px)!important;width:max-content!important;margin:0!important;flex-direction:column!important;align-items:center!important}'+
+L+'.live:not(.agtype) #v15kb #vbtn#vbtn{flex-grow:0;width:52px!important;height:52px!important}'+
+L+'.live:not(.agtype) #v15kb #agPlus#agPlus{max-height:0!important;height:0!important;opacity:0}'+
+L+' #idle{right:calc(var(--v15sr) + 84px)!important}'+
+L+':not(.agtype) #v15kb #vbtn .v15wv{gap:3px!important;flex-direction:row!important}'+L+':not(.agtype) #v15kb textarea{min-height:0!important;max-height:0!important;height:0!important;margin:0!important}'+L+':not(.agtype) #v15kb{gap:8px!important;padding:6px!important}';
+document.head.appendChild(st);
+  let last=null;const apply=()=>{if(!V15.mob)return;const p=B.classList.contains('agnv');if(p===last)return;last=p;
+    try{if(window.NativePocket&&NativePocket.orient){NativePocket.orient(p);return;}}catch(e){}
+    try{if(p)screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{});else screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock();}catch(e){}};
+  new MutationObserver(apply).observe(B,{attributes:true,attributeFilter:['class']});setTimeout(apply,1200);
+}catch(e){console.warn('[v15] orient',e);}})();
 /* 12/15 他：「無語音模式的文字要少一點、不要佔空間、不要太多、不要遮擋」。老師的文字改成輸入框上方一條沒有外框的字幕：
    最多兩行（多的點一下才展開），不再是一張有陰影的大卡片；畫板照樣讓出這兩行的高度，不會蓋到動畫。提示詞同時改成 1～2 句、40 字內。 */
 (()=>{try{const S='body.v15m.agnv';const st=document.createElement('style');st.textContent=
