@@ -1857,7 +1857,7 @@ body.nt-split #inkBar{right:30px}body.nt-split #cvBar{right:30px!important}
 <div id="clov" class="pop" role="dialog" aria-label="Claude 整理"><header><b id="clovT"></b><small id="clovS"></small><button class="x" id="clovX" aria-label="關閉">×</button></header><div class="bd" id="clovB"></div><div class="ft" id="clovF"></div></div>
 <div id="themes" class="pop" role="menu" aria-label="主題"></div>
 <div id="settings" class="pop" role="dialog" aria-label="設定">
-  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">Note Things 1.5・版本 12/15 10:23</small></h2>
+  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">Note Things 1.5・版本 12/15 10:45</small></h2>
   <label for="key">Gemini API 金鑰</label><input id="key" type="password" autocomplete="off" placeholder="AIza…">
   <small>只存在這台電腦的瀏覽器，直接連 Google，不經過其他地方。</small>
   <label for="voice">老師的聲音</label><div style="display:flex;gap:8px"><select id="voice" style="flex:1"><option value="">預設</option><option value="Kore">Kore（女，沉穩）</option><option value="Aoede">Aoede（女，輕快）</option><option value="Leda">Leda（女，年輕）</option><option value="Zephyr">Zephyr（女，明亮）</option><option value="Puck">Puck（男，活潑）</option><option value="Charon">Charon（男，低沉）</option><option value="Fenrir">Fenrir（男，有精神）</option><option value="Orus">Orus（男，穩重）</option></select><button id="vtry" type="button" style="min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC',sans-serif;cursor:pointer;white-space:nowrap">試聽</button></div><small id="vmsg">選一個聲音按「試聽」，老師會用那個聲音說一句話（需要先填金鑰）。</small>
@@ -11199,7 +11199,8 @@ document.head.appendChild(st);
 'body.v15m #v15kb .v15subj button:active{transform:scale(.95)}body.v15m #v15kb .v15subj button.on{background:var(--ink);color:var(--pane)}';
 document.head.appendChild(st);
   setTimeout(()=>{try{const kb=document.getElementById('v15kb');if(!kb)return;
-  const setH=()=>{const v=getComputedStyle(kb).display!=='none'?Math.round(kb.getBoundingClientRect().height):0;document.body.style.setProperty('--v15kbh',v+'px');};
+  /* 12/15：只有高度真的變了才寫 --v15kbh（寫在 body 上會讓整頁重算樣式，按＋、開拍照選單時卡 40ms 以上） */
+  let hv=-1,hq=0;const setH0=()=>{hq=0;const v=getComputedStyle(kb).display!=='none'?Math.round(kb.getBoundingClientRect().height):0;if(v!==hv){hv=v;document.body.style.setProperty('--v15kbh',v+'px');}};const setH=()=>{if(!hq){hq=1;requestAnimationFrame(setH0);}};
   try{new ResizeObserver(setH).observe(kb);}catch(e){}new MutationObserver(setH).observe(document.body,{attributes:true,attributeFilter:['class']});
   const subs=()=>{const r=document.getElementById('rail');if(!r)return [];const kids=[...r.children];const hr=kids.findIndex(k=>k.tagName==='HR');return (hr<0?[]:kids.slice(0,hr)).filter(k=>k.tagName==='BUTTON'&&!k.classList.contains('v15more'));};
   const fill=()=>{try{let w=kb.querySelector('.v15subj');if(!w){w=document.createElement('div');w.className='v15subj';kb.prepend(w);}
@@ -11263,7 +11264,7 @@ document.head.appendChild(st);
     h+='<div class="gr">'+it.map((x,i)=>'<button type="button" data-a="'+x[0]+'" style="--i:'+i+'">'+x[1]+'<span>'+x[2].replace(/[<&]/g,'')+'</span></button>').join('')+'</div>';m.innerHTML=h;
     m.onclick=e=>{const b=e.target.closest('button');if(!b)return;try{navigator.vibrate&&navigator.vibrate(8);}catch(_){}
       if(b.dataset.s!=null){const t=subs()[+b.dataset.s];try{t&&t.click();}catch(_){}B.classList.remove('v15rail');m.querySelectorAll('.sj button').forEach(x=>x.classList.toggle('on',x===b));setTimeout(()=>{close();const ta=document.querySelector('#v15kb textarea');ta&&ta.focus();},160);return;}
-      const a=b.dataset.a;close();if(a==='type'){B.classList.add('agtype');setTimeout(()=>{const ta=document.querySelector('#v15kb textarea');ta&&ta.focus();},80);return;}setTimeout(()=>{if(a[0]==='m'){const t=document.querySelectorAll('#agModes button')[+a.slice(1)];t&&t.click();}else{const t=bar({cam:'拍照或上傳',chat:'對話紀錄',menu:'科目與設定'}[a]);t&&t.click();}},a==='cam'?0:120);};};
+      const a=b.dataset.a;close();if(a==='type'){B.classList.add('agtype');setTimeout(()=>{const ta=document.querySelector('#v15kb textarea');ta&&ta.focus();},80);return;}setTimeout(()=>{if(/^m\d/.test(a)){const t=document.querySelectorAll('#agModes button')[+a.slice(1)];t&&t.click();}else{const t=bar({cam:'拍照或上傳',chat:'對話紀錄',menu:'科目與設定'}[a]);t&&t.click();}},a==='cam'?0:120);};};
   const wire=()=>{const kb=$('v15kb');if(!kb||!kb.querySelector('textarea'))return false;if($('agPlus'))return true;
     const p=document.createElement('button');p.type='button';p.id='agPlus';p.setAttribute('aria-label','更多功能');p.innerHTML=X;kb.insertBefore(p,kb.querySelector('textarea'));
     const m=document.createElement('div');m.id='agMenu';m.setAttribute('role','menu');m.setAttribute('aria-label','更多功能');document.body.append(m);
@@ -11369,6 +11370,42 @@ document.head.appendChild(st);
     try{if(p)screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{});else screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock();}catch(e){}};
   new MutationObserver(apply).observe(B,{attributes:true,attributeFilter:['class']});setTimeout(apply,1200);
 }catch(e){console.warn('[v15] orient',e);}})();
+/* 12/15 他：「增加功能可以直接靜音，以免不小心吵到別人；不過不要太明顯；平板跟手機都要」。
+   靜音＝老師聲音輸出接一個 GainNode 設 0（連線、聽你說話、畫圖照常），提醒鈴聲也不響。
+   靜音時老師說的話用兩行小字幕顯示在麥克風上方，不然聽不到就跟不上。手機：右上用量圓圈左邊一顆小喇叭（無語音模式本來就沒聲音，不顯示）；
+   平板：外框右上工具列「靜音」（window.__v15mute）。狀態存 localStorage v15_mute */
+(()=>{try{
+  const B=document.body,K='v15_mute',$=id=>document.getElementById(id);
+  V15.muted=localStorage.getItem(K)==='1';
+  const G=new WeakMap();
+  const wire=()=>{try{const n=Player.node;if(!n)return;const c=n.context;let g=G.get(c);if(!g){g=c.createGain();G.set(c,g);}
+    try{g.disconnect();}catch(e){}g.connect(outNode||c.destination);try{n.disconnect();}catch(e){}n.connect(g);g.gain.value=V15.muted?0:1;V15._mg=g;}catch(e){console.warn('[v15] mute wire',e);}};
+  const i0=Player.init;Player.init=async function(){const r=await i0.apply(this,arguments);wire();return r;};
+  const r0=Player.route;Player.route=function(){r0.apply(this,arguments);wire();};
+  setTimeout(()=>{try{const c0=Chime.ring;Chime.ring=function(){if(V15.muted)return;return c0.apply(this,arguments);};}catch(e){}},0);
+  const SP='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/>',
+        ON=SP+'<path d="M15.5 9a4 4 0 010 6M18 6.5a7.5 7.5 0 010 11"/></svg>',OFF=SP+'<path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
+  const st=document.createElement('style');st.textContent=
+   '#v15mute{display:none}'+
+   'body.v15m:not(.agnv) #v15mute{all:unset;box-sizing:border-box;position:fixed;z-index:9;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;'+
+     'top:calc(var(--v15st,0px) + 14px);right:calc(var(--v15sr,0px) + 12px + 44px + 4px);color:var(--ink);opacity:.45;cursor:pointer;transition:opacity .2s,background .2s,scale .25s cubic-bezier(.2,.9,.3,1.3)}'+
+   'body.v15m:not(.agnv) #v15mute:active{scale:.88}body.v15mute.v15m:not(.agnv) #v15mute{opacity:.9;background:color-mix(in srgb,var(--ink) 8%,transparent)}'+
+   '#v15mcap{display:none}body.v15mute:not(.agnv) #v15mcap{display:block;position:fixed;z-index:8;left:50%;translate:-50% calc(-1 * var(--v15ime,0px));width:min(560px,calc(100% - 48px));'+
+     'bottom:calc(var(--v15sb,0px) + 12px + var(--v15kbh,64px) + 10px);text-align:center;font:14px/1.5 var(--ui,system-ui);color:var(--ink);opacity:0;transition:opacity .35s ease;pointer-events:none;'+
+     'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}'+
+   'body:not(.v15m).v15mute #v15mcap{bottom:110px}body.v15mute #v15mcap.on{opacity:.75}';
+  document.head.appendChild(st);
+  const b=document.createElement('button');b.type='button';b.id='v15mute';B.append(b);
+  const cap=document.createElement('div');cap.id='v15mcap';cap.setAttribute('aria-live','polite');B.append(cap);
+  let ct=0;V15.mcap=t=>{const s=String(t||'').trim();if(!s)return;cap.textContent=s.length>80?'…'+s.slice(-80):s;cap.classList.add('on');clearTimeout(ct);ct=setTimeout(()=>cap.classList.remove('on'),5000);};
+  const paint=()=>{B.classList.toggle('v15mute',V15.muted);b.innerHTML=V15.muted?OFF:ON;const l=V15.muted?'已靜音，點一下恢復老師聲音':'靜音';b.setAttribute('aria-label',l);b.title=l;b.setAttribute('aria-pressed',V15.muted?'true':'false');
+    if(!V15.muted){cap.classList.remove('on');}};
+  const set=v=>{V15.muted=!!v;try{localStorage.setItem(K,v?'1':'0');}catch(e){}if(V15._mg){try{const c=V15._mg.context;V15._mg.gain.setTargetAtTime(v?0:1,c.currentTime,.03);}catch(e){V15._mg.gain.value=v?0:1;}}paint();
+    try{(window.NativePocket&&NativePocket.haptic)?NativePocket.haptic():navigator.vibrate&&navigator.vibrate(8);}catch(e){}try{V15.toast&&V15.toast(v?'已靜音：老師的話改成字幕':'已恢復聲音');}catch(e){}};
+  window.__v15mute=v=>set(v==null?!V15.muted:v);window.__v15mcap=t=>V15.mcap(t);window.__v15muteChk=async()=>{const ac=new AudioContext();await Player.init(ac);return V15._mg?V15._mg.gain.value:'nog';};
+  b.onclick=e=>{e.stopPropagation();set(!V15.muted);};
+  paint();
+}catch(e){console.warn('[v15] mute',e);}})();
 /* 12/15 他：「無語音模式的文字要少一點、不要佔空間、不要太多、不要遮擋」。老師的文字改成輸入框上方一條沒有外框的字幕：
    最多兩行（多的點一下才展開），不再是一張有陰影的大卡片；畫板照樣讓出這兩行的高度，不會蓋到動畫。提示詞同時改成 1～2 句、40 字內。 */
 (()=>{try{const S='body.v15m.agnv';const st=document.createElement('style');st.textContent=
@@ -11889,7 +11926,7 @@ connect=function(){
     if(sc.turnComplete&&PR.list.length)flushR();
     if(sc.turnComplete&&V15.defer&&spoke>V15.defer.sp)V15.defer.go();
     if(sc.inputTranscription&&sc.inputTranscription.text){RG.prompted=true;capU+=sc.inputTranscription.text;lastU=conv(capU);V15.stu={t:Date.now(),x:lastU};try{V15.onStu&&V15.onStu();}catch(e){}$('cap').textContent='你：'+capU;}
-    if(sc.outputTranscription&&sc.outputTranscription.text){capMr+=sc.outputTranscription.text;capM=conv(capMr);
+    if(sc.outputTranscription&&sc.outputTranscription.text){capMr+=sc.outputTranscription.text;capM=conv(capMr);try{V15.muted&&V15.mcap&&V15.mcap(capM);}catch(e){}
       if(RG.hold&&!RG.hold.done){const a=nrm(capM),b=nrm(RG.prev);if(a.length>=8){if(b.indexOf(a.slice(0,Math.min(a.length,10)))>=0||simPrev(a)>=0.6){RG.hold.done=true;RG.hold.drop=true;clearTimeout(RG.hold.t);RG.hold.q=[];RG.drops=(RG.drops||0)+1;log('程式','擋掉重講：'+a.slice(0,16));}else rgRelease();}}$('cap').textContent='老師：'+Array.from(capM).slice(-80).join('');
       if(!turnShow&&!autoFired&&V15.busy===0&&Date.now()-showT>(V15.showGap??25000)&&ckey()&&LSG('v15_auto')!=='0'&&Array.from(capM.replace(/\s/g,'')).length>=AUTO_N){autoFired=true;V15.autos=(V15.autos||0)+1;log('程式','老師講了一段沒畫圖→自動補一張');
         draw15({req:(lastU?'學生剛才說：「'+lastU.slice(-80)+'」\n':'')+'老師正在講解：「'+capM.slice(-260)+'」\n畫一張配合這段講解、一眼看懂的圖或動畫（沿用畫面上已有的例子和名稱）。',edit:false,auto:1});}
@@ -14166,6 +14203,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     c.remove('v5rail');
     if (a === 'ink') { c.toggle('v5ink'); inkMode(c.contains('v5ink')); }
     else if (a === 'quiet') click('#qTog');
+    else if (a === 'mute') { if (window.__v15mute) window.__v15mute(); }
     else if (a === 'log') click('#cvBtn');
     else if (a === 'settings') { var b = railBtn('設定'); if (b) b.click(); }
   };
