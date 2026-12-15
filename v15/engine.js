@@ -811,7 +811,7 @@ body.v15m.v15land #qPanel:not(.moved),body.v15m.v15land #qMini:not(.moved){botto
 body.v15m.quiet #v15bar #vbtn{display:grid!important;width:0!important;margin:0 -2px!important;opacity:0;transform:scale(.6);pointer-events:none;overflow:hidden}body.v15m.quiet.v15land #v15bar #vbtn{width:54px!important;height:0!important}
 body.v15m #idle{left:calc(var(--v15sl) + 20px)!important;right:calc(var(--v15sr) + 20px)!important;top:calc(var(--v15st) + 24px)!important;bottom:calc(var(--v15sb) + 120px)!important;gap:22px!important}
 body.v15m #idle h1,body.v15m #idle .greet,body.v15m #idleSvg{max-width:100%}
-body.v15m #cvBar{right:calc(var(--v15sr) + 12px)!important;top:calc(var(--v15st) + 12px)!important;bottom:auto!important}
+body.v15m #cvBar{right:calc(var(--v15sr) + 12px)!important;top:calc(var(--v15st) + 96px)!important;bottom:auto!important}
 body.v15m #cvNow{position:static!important;width:auto!important;font-size:13px!important;padding:0 12px!important;gap:6px!important}
 body.v15m #cvPanel{left:calc(var(--v15sl) + 8px)!important;right:calc(var(--v15sr) + 8px)!important;width:auto!important;bottom:calc(var(--v15sb) + 92px)!important;max-height:calc(100% - var(--v15st) - var(--v15sb) - 120px)!important;border-radius:22px!important;z-index:41!important}
 body.v15m .pop{left:calc(var(--v15sl) + 8px)!important;right:calc(var(--v15sr) + 8px)!important;width:auto!important;max-width:none!important;top:calc(var(--v15st) + 8px)!important;bottom:auto!important;max-height:calc(100% - var(--v15st) - var(--v15sb) - 16px)!important;overflow-y:auto!important;border-radius:22px!important;z-index:42!important;transform:none}
@@ -869,7 +869,7 @@ body.v15m.v15land #v15sheet{left:auto;right:calc(var(--v15sr) + 96px);bottom:aut
 body.v15m.v15land #cvPanel{left:auto!important;width:min(420px,60vw)!important;right:calc(var(--v15sr) + 96px)!important;bottom:calc(var(--v15sb) + 12px)!important;max-height:calc(100% - var(--v15st) - var(--v15sb) - 24px)!important}
 body.v15m.v15land #idle{right:calc(var(--v15sr) + 100px)!important;bottom:calc(var(--v15sb) + 16px)!important;top:calc(var(--v15st) + 12px)!important}
 body.v15m.v15land #chips{flex-direction:row;flex-wrap:wrap;justify-content:center}
-body.v15m.v15land #cvBar{right:calc(var(--v15sr) + 100px)!important}
+body.v15m.v15land #cvBar{right:calc(var(--v15sr) + 100px)!important;top:calc(var(--v15st) + 56px)!important}
 `;document.head.appendChild(css);
 /* 首頁問候（手機）：電腦版那行手寫大字在手機上太大，改成光球＋小一號的標題與一行說明 */
 const hello=document.createElement('div');hello.id='v15hello';hello.innerHTML='<b>今天想搞懂什麼？</b>';
