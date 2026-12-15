@@ -1,23 +1,25 @@
-/* 拍照解題列（solve.js）：位置由 solve.js 依回答列／手機直橫式決定，這裡只管長相 */
-#solveBar{position:fixed;z-index:8;display:none;flex-direction:column;gap:6px;padding:8px 10px 10px;box-sizing:border-box;border-radius:18px;
-  background:var(--pane,#fff);color:var(--ink,#111);border:1px solid var(--line,rgba(0,0,0,.1));box-shadow:0 10px 28px rgba(0,0,0,.16);
-  font:13px/1.4 'Noto Sans TC','Microsoft JhengHei','PingFang TC',system-ui,sans-serif;opacity:0;translate:0 10px;
-  transition:opacity .28s ease,translate .36s cubic-bezier(.2,.9,.25,1)}
+/* 拍照解題列（solve.js）：輸入框上方一排細進度點＋三個小膠囊鍵＋結束小叉；位置由 solve.js 決定，這裡只管長相 */
+#solveBar{position:fixed;z-index:8;display:none;align-items:center;gap:8px;box-sizing:border-box;padding:0 2px;
+  font:13px/1 'Noto Sans TC','Microsoft JhengHei','PingFang TC',system-ui,sans-serif;color:var(--ink,#111);
+  opacity:0;translate:0 8px;transition:opacity .26s ease,translate .34s cubic-bezier(.2,.9,.25,1);pointer-events:none}
 #solveBar.on{display:flex}
 #solveBar.show{opacity:1;translate:0 0}
-#solveBar .sbHead{display:flex;align-items:center;gap:8px;min-width:0;padding:0 2px}
-#solveBar .sbDot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent,#111)}
-#solveBar.busy .sbDot{animation:sbPulse 1.1s ease-in-out infinite}
+#solveBar>*{pointer-events:auto}
+#solveBar .sbDots{display:flex;align-items:center;gap:4px;flex:none}
+#solveBar .sbDots i{display:block;width:6px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--ink,#111) 18%,transparent);transition:width .3s cubic-bezier(.2,.9,.25,1),background .3s}
+#solveBar .sbDots i.done{background:var(--ink,#111)}
+#solveBar .sbDots i.now{width:16px;background:var(--accent,var(--ink,#111))}
+#solveBar.busy .sbDots i{animation:sbPulse 1.2s ease-in-out infinite}
+#solveBar.busy .sbDots i:nth-child(2){animation-delay:.15s}#solveBar.busy .sbDots i:nth-child(3){animation-delay:.3s}#solveBar.busy .sbDots i:nth-child(4){animation-delay:.45s}
 @keyframes sbPulse{50%{opacity:.25}}
-#solveBar .sbTitle{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#solveBar .sbStage{flex:none;color:var(--mut,#777);font-size:12px}
-#solveBar .sbBtns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-#solveBar button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;height:38px;padding:0 6px;border-radius:12px;cursor:pointer;
-  border:1px solid var(--line,rgba(0,0,0,.12));background:transparent;color:var(--ink,#111);font:inherit;font-size:13px;white-space:nowrap;
-  -webkit-tap-highlight-color:transparent;transition:background .2s,transform .2s cubic-bezier(.3,1.4,.5,1),opacity .2s}
-#solveBar button:active{transform:scale(.94)}
-#solveBar button:disabled{opacity:.4;cursor:default}
-#solveBar button[data-k=hint]{background:var(--ink,#111);color:var(--pane,#fff);border-color:transparent}
-#solveBar button svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#solveBar button span{overflow:hidden;text-overflow:ellipsis}
-@media (max-width:360px){#solveBar button span{font-size:12px}#solveBar button{gap:3px}}
+#solveBar .sbStage{flex:1;min-width:0;color:var(--mut,#777);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#solveBar .sbBtns{display:flex;align-items:center;gap:6px;flex:none}
+#solveBar button{display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 12px;border-radius:17px;cursor:pointer;
+  border:1px solid var(--line,rgba(0,0,0,.12));background:var(--pane,#fff);color:var(--ink,#111);font:inherit;font-size:13px;white-space:nowrap;
+  box-shadow:0 2px 8px rgba(0,0,0,.06);-webkit-tap-highlight-color:transparent;transition:transform .2s cubic-bezier(.3,1.4,.5,1),opacity .2s,background .2s}
+#solveBar button:active{transform:scale(.93)}
+#solveBar button:disabled{opacity:.35;cursor:default}
+#solveBar button[data-k=next]{background:var(--ink,#111);color:var(--pane,#fff);border-color:transparent}
+#solveBar button.sbEnd{width:34px;padding:0;justify-content:center;color:var(--mut,#777)}
+#solveBar button svg{flex:none;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:380px){#solveBar button{padding:0 9px}#solveBar button[data-k] svg{display:none}#solveBar button.sbEnd svg{display:block}}
