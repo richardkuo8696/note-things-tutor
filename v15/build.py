@@ -50,6 +50,11 @@ def main():
     js = ENGINE.read_text(encoding='utf-8')
     if '</script' in js:
         sys.exit('[v15] engine.js 不可含 </script')
+    # 12/15 Richard：AI 用量限制（60 點、按實際用量扣、右上角圓圈、用完擋住）。放在 <head> 最前面，先包住 WebSocket 與 fetch
+    q = (ROOT / 'quota' / 'quota.js').read_text(encoding='utf-8')
+    if '</script' in q:
+        sys.exit('[v15] quota.js 不可含 </script')
+    s = sub1(s, '<title>Note Things</title>', '<title>Note Things</title><script id="ntQuota">' + q + '</script>', 'AI 用量限制')
     # 換掉 connect：放在主程式同一個作用域裡（連線、播放、畫板都在 window.__main 裡面）
     s = sub1(s, 'function reconnect(){if(!ws)return;', js + '\nfunction reconnect(){if(!ws)return;', '換引擎的位置')
     # 動畫一律佔滿整個畫板（原本最寬 900、高寬比 0.56，東西擠在一起容易重疊；3D 拖曳縮放也很擠）
