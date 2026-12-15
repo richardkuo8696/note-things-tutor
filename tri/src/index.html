@@ -117,7 +117,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
   <label>Deepgram 聲音</label><select id="dgV"></select>
   <label>Deepgram 先存多少聲音再播</label><select id="dgB"><option value="0.5">0.5 秒（最快開口，最容易斷）</option><option value="1.5">1.5 秒</option><option value="3">3 秒</option><option value="0">整段收完才播（不會斷，最慢開口）</option></select>
   <div class="note">Deepgram 中文念稿還在搶先體驗，實測聲音送來比播放慢；檢查紀錄每段會寫「跟得上播放」或「會斷音」。選 Deepgram 時不轉簡體。</div>
-  <label>老師的聲音（ElevenLabs）</label><div class="row"><select id="vSel"></select><button class="btn g" id="vLoad">載入聲音</button></div>
+  <label>老師的聲音（ElevenLabs）</label><div class="row"><select id="vSel"></select><button class="btn g" id="vTry">試聽</button><button class="btn g" id="vLoad">載入聲音</button></div>
   <label>中文聲音庫（公開聲音，只列會中文的）</label><div class="row"><input type="text" id="vQ" placeholder="名字，例如 Hank"><button class="btn g" id="vFind">搜尋</button></div>
   <label style="display:flex;align-items:center;gap:6px;margin-top:6px"><input type="checkbox" id="vTW" checked style="width:auto;height:auto">只看台灣口音</label>
   <div id="vLib"></div>

@@ -88,6 +88,12 @@ async function libSearch() { const key = $('kE').value.trim(); if (!key) { toast
 $('vFind').onclick = libSearch; $('vQ').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); libSearch(); } };
 $('simp').onchange = () => LS.set('tri_simp', $('simp').checked ? '1' : '0');
 $('bSet').onclick = openSet; $('setOk').onclick = closeSet; $('scrim').onclick = closeSet; $('vLoad').onclick = loadVoices;
+/* 試聽選單裡的聲音：用同一句家教台詞念一次（約 20 字點數），同一個聲音念過就留著不重念 */
+const tryCache = {};
+$('vTry').onclick = async () => { const v = $('vSel').value || DEF_VOICE, b = $('vTry'); if (!kE()) { toast('先貼上 ElevenLabs 金鑰'); return; }
+  try { prevA && prevA.pause(); b.textContent = '產生中'; if (!tryCache[v]) { const r = await fetch(`https://${EL}/v1/text-to-speech/${encodeURIComponent(v)}?output_format=mp3_22050_32`, { method: 'POST', headers: { 'xi-api-key': kE(), 'content-type': 'application/json' }, body: JSON.stringify({ text: speakable('我們來看導數，它就是曲線在這一點的斜率。'), model_id: LS.get('tri_tts', 'eleven_multilingual_v2'), language_code: 'zh' }) });
+      if (!r.ok) { const t = await r.text(); throw new Error(/library voices|paid_plan/.test(t) ? '這個聲音要付費方案才能念' : '試聽失敗 ' + r.status); } tryCache[v] = URL.createObjectURL(await r.blob()); }
+    prevA = new Audio(tryCache[v]); prevA.play(); } catch (e) { toast(e.message); } finally { b.textContent = '試聽'; } };
 $('vad').oninput = () => { $('vadV').textContent = (+$('vad').value).toFixed(2); };
 document.querySelectorAll('#seg button').forEach(b => b.onclick = () => setTheme(b.dataset.t));
 

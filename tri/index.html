@@ -117,7 +117,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
   <label>Deepgram 聲音</label><select id="dgV"></select>
   <label>Deepgram 先存多少聲音再播</label><select id="dgB"><option value="0.5">0.5 秒（最快開口，最容易斷）</option><option value="1.5">1.5 秒</option><option value="3">3 秒</option><option value="0">整段收完才播（不會斷，最慢開口）</option></select>
   <div class="note">Deepgram 中文念稿還在搶先體驗，實測聲音送來比播放慢；檢查紀錄每段會寫「跟得上播放」或「會斷音」。選 Deepgram 時不轉簡體。</div>
-  <label>老師的聲音（ElevenLabs）</label><div class="row"><select id="vSel"></select><button class="btn g" id="vLoad">載入聲音</button></div>
+  <label>老師的聲音（ElevenLabs）</label><div class="row"><select id="vSel"></select><button class="btn g" id="vTry">試聽</button><button class="btn g" id="vLoad">載入聲音</button></div>
   <label>中文聲音庫（公開聲音，只列會中文的）</label><div class="row"><input type="text" id="vQ" placeholder="名字，例如 Hank"><button class="btn g" id="vFind">搜尋</button></div>
   <label style="display:flex;align-items:center;gap:6px;margin-top:6px"><input type="checkbox" id="vTW" checked style="width:auto;height:auto">只看台灣口音</label>
   <div id="vLib"></div>
@@ -139,7 +139,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 <script src="../engine/dist/kinema.js"></script>
 <script>
 /* 三段式即時語音家教（測試）：ElevenLabs 即時辨識 → Claude 大腦（串流）→ ElevenLabs 串流念稿，同時 Kinema 畫動畫。
-   插話規則：辨識出「真的有字」才算插話，雜音、回音不算。 build 1215.1458 */
+   插話規則：辨識出「真的有字」才算插話，雜音、回音不算。 build 1215.1526 */
 'use strict';
 const $ = id => document.getElementById(id);
 const LS = { get(k, d = '') { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -170,7 +170,7 @@ const Dbg = (() => { const L = [], ST = {}, t0 = Date.now(); const NAMES = { stt
   function draw() { const g = $('dbgG'), l = $('dbgL'); if (!g) return;
     g.innerHTML = Object.keys(NAMES).map(k => `<div class="${ST[k] && ST[k].bad ? 'bad' : ''}"><b>${NAMES[k]}</b><span>${esc(ST[k] ? ST[k].msg : '—')}</span></div>`).join('');
     l.textContent = L.slice(-200).join('\n'); l.scrollTop = 1e9; }
-  function text() { const env = ['頁面 build 1215.1458', '瀏覽器 ' + navigator.userAgent, '聲音 ' + LS.get('tri_voice', DEF_VOICE), '停頓 ' + VAD() + ' 秒', 'ElevenLabs 金鑰 ' + (kE() ? '有' : '沒有'), 'Anthropic 金鑰 ' + (kC() ? '有' : '沒有'), '聽寫 ' + (STT_P() === 'dg' ? 'Deepgram ' + LS.get('tri_dg_model', 'nova-3') + ' ' + LS.get('tri_dg_lang', 'zh-TW') + '（金鑰' + (kD() ? '有' : '沒有') + '）' : 'ElevenLabs Scribe'), '轉簡體念 ' + LS.get('tri_simp', '1'), '大腦 ' + BRAIN_M(), '畫圖 ' + DRAW_M(), '第一句先念 ' + LS.get('tri_first', '1'), '念稿 ' + (TTS_P() === 'mm' ? 'MiniMax ' + LS.get('tri_mm_model', 'speech-2.8-turbo') + ' ' + LS.get('tri_mm_voice', 'Chinese (Mandarin)_Soft_Girl') + '（金鑰' + (kM() ? '有' : '沒有') + '）' : TTS_P() === 'dg' ? 'Deepgram ' + LS.get('tri_dg_voice', 'flux-yuting-zh') + ' 先存 ' + LS.get('tri_dg_buf', '1.5') + ' 秒' : LS.get('tri_tts', 'eleven_multilingual_v2')), '音訊 ' + (actx ? actx.state + ' ' + actx.sampleRate + 'Hz' : '未開'), '回音迴路 ' + (outNode ? '開' : '關')];
+  function text() { const env = ['頁面 build 1215.1526', '瀏覽器 ' + navigator.userAgent, '聲音 ' + LS.get('tri_voice', DEF_VOICE), '停頓 ' + VAD() + ' 秒', 'ElevenLabs 金鑰 ' + (kE() ? '有' : '沒有'), 'Anthropic 金鑰 ' + (kC() ? '有' : '沒有'), '聽寫 ' + (STT_P() === 'dg' ? 'Deepgram ' + LS.get('tri_dg_model', 'nova-3') + ' ' + LS.get('tri_dg_lang', 'zh-TW') + '（金鑰' + (kD() ? '有' : '沒有') + '）' : 'ElevenLabs Scribe'), '轉簡體念 ' + LS.get('tri_simp', '1'), '大腦 ' + BRAIN_M(), '畫圖 ' + DRAW_M(), '第一句先念 ' + LS.get('tri_first', '1'), '念稿 ' + (TTS_P() === 'mm' ? 'MiniMax ' + LS.get('tri_mm_model', 'speech-2.8-turbo') + ' ' + LS.get('tri_mm_voice', 'Chinese (Mandarin)_Soft_Girl') + '（金鑰' + (kM() ? '有' : '沒有') + '）' : TTS_P() === 'dg' ? 'Deepgram ' + LS.get('tri_dg_voice', 'flux-yuting-zh') + ' 先存 ' + LS.get('tri_dg_buf', '1.5') + ' 秒' : LS.get('tri_tts', 'eleven_multilingual_v2')), '音訊 ' + (actx ? actx.state + ' ' + actx.sampleRate + 'Hz' : '未開'), '回音迴路 ' + (outNode ? '開' : '關')];
     const conv = (typeof hist !== 'undefined' ? hist : []).map(m => (m.role === 'user' ? '學生：' : '老師：') + clean(m.content));
     return ['== 狀態 ==', ...env, ...Object.keys(NAMES).map(k => NAMES[k] + '：' + (ST[k] ? (ST[k].bad ? '[錯] ' : '') + ST[k].msg : '—')), '== 對話（完整） ==', ...conv, '== 紀錄 ==', ...L].join('\n'); }
   return { log, set, show(on) { open = on; $('dbg').classList.toggle('on', on); if (on) draw(); }, get open() { return open; }, text }; })();
@@ -228,6 +228,12 @@ async function libSearch() { const key = $('kE').value.trim(); if (!key) { toast
 $('vFind').onclick = libSearch; $('vQ').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); libSearch(); } };
 $('simp').onchange = () => LS.set('tri_simp', $('simp').checked ? '1' : '0');
 $('bSet').onclick = openSet; $('setOk').onclick = closeSet; $('scrim').onclick = closeSet; $('vLoad').onclick = loadVoices;
+/* 試聽選單裡的聲音：用同一句家教台詞念一次（約 20 字點數），同一個聲音念過就留著不重念 */
+const tryCache = {};
+$('vTry').onclick = async () => { const v = $('vSel').value || DEF_VOICE, b = $('vTry'); if (!kE()) { toast('先貼上 ElevenLabs 金鑰'); return; }
+  try { prevA && prevA.pause(); b.textContent = '產生中'; if (!tryCache[v]) { const r = await fetch(`https://${EL}/v1/text-to-speech/${encodeURIComponent(v)}?output_format=mp3_22050_32`, { method: 'POST', headers: { 'xi-api-key': kE(), 'content-type': 'application/json' }, body: JSON.stringify({ text: speakable('我們來看導數，它就是曲線在這一點的斜率。'), model_id: LS.get('tri_tts', 'eleven_multilingual_v2'), language_code: 'zh' }) });
+      if (!r.ok) { const t = await r.text(); throw new Error(/library voices|paid_plan/.test(t) ? '這個聲音要付費方案才能念' : '試聽失敗 ' + r.status); } tryCache[v] = URL.createObjectURL(await r.blob()); }
+    prevA = new Audio(tryCache[v]); prevA.play(); } catch (e) { toast(e.message); } finally { b.textContent = '試聽'; } };
 $('vad').oninput = () => { $('vadV').textContent = (+$('vad').value).toFixed(2); };
 document.querySelectorAll('#seg button').forEach(b => b.onclick = () => setTheme(b.dataset.t));
 
