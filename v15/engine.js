@@ -127,13 +127,13 @@ document.head.appendChild(st);
 'body.v15m.agnv #v15kb{display:flex!important;flex-wrap:wrap}'+
 'body.v15m.agnv #v15kb .agchips{display:none!important}'+
 'body.v15m.agnv :is(#qOpts,#qHead,#qRow,#qMini){display:none!important}'+
-'body.v15m.agnv #qPanel:not(.moved){display:flex!important;bottom:calc(var(--v15sb) + 84px + var(--v15kbh,64px) + 8px)!important}'+
+'body.v15m.agnv #qPanel:not(.moved){display:flex!important;bottom:calc(var(--v15sb) + 12px + var(--v15kbh,64px) + 6px)!important}'+
 'body.v15m.v15land.agnv #qPanel:not(.moved){bottom:calc(var(--v15sb) + 12px + var(--v15kbh,64px) + 8px)!important}'+
 'body.v15m.agnv:not(:has(#agTx:not(:empty))) #qPanel{display:none!important;opacity:0;scale:.97}'+
 'body.v15m.agnv #qPanel{opacity:1;scale:1;transform-origin:50% 100%;transition:opacity .3s ease,scale .4s cubic-bezier(.22,1,.36,1),bottom .38s cubic-bezier(.22,1,.36,1),display .4s allow-discrete!important}'+
 '@starting-style{body.v15m.agnv #qPanel{opacity:0;scale:.97}}'+
 'body.v15m.agnv #agTx{interpolate-size:allow-keywords;height:auto;transition:height .35s cubic-bezier(.22,1,.36,1)}'+
-'body.v15m.agnv #agv{bottom:calc(var(--v15sb,0px) + 96px + var(--agqp,0px) + var(--v15kbh,0px))!important}'+
+'body.v15m.agnv #agv{bottom:calc(var(--v15sb,0px) + 24px + var(--agqp,0px) + var(--v15kbh,0px))!important}'+
 '#v15kb .v15subj{display:none}body.v15m.agnv #v15kb .v15subj{display:flex;max-height:0;opacity:0;padding-top:0!important;padding-bottom:0!important;pointer-events:none;transition:max-height .38s cubic-bezier(.22,1,.36,1),opacity .25s ease,padding .38s cubic-bezier(.22,1,.36,1)}'+
 'body.v15m.agnv:not(:has(#agTx:not(:empty))) #v15kb .v15subj{max-height:52px;opacity:1;padding-top:2px!important;padding-bottom:4px!important;pointer-events:auto}'+
 '#v15kb .v15subj{flex-basis:100%;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 4px;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent)}#v15kb .v15subj::-webkit-scrollbar{display:none}'+
@@ -198,13 +198,13 @@ document.head.appendChild(st);
   const build=()=>{const m=$('agMenu');const L=subs();
     let h='';if(L.length){h+='<div class="sj"><b>科目</b>'+L.map((b,i)=>'<button type="button" data-s="'+i+'"'+(b.classList.contains('on')?' class="on"':'')+'>'+((b.querySelector('.nm')||b).textContent.trim().replace(/[<&]/g,''))+'</button>').join('')+'</div>';}
     const it=[];const bar=l=>document.querySelector('#v15bar button[aria-label="'+l+'"]');
-    const cam=bar('拍照或上傳');if(cam)it.push(['cam',cam.innerHTML,'拍照或上傳']);
+    const kbb=bar('打字問');if(kbb&&!B.classList.contains('agnv'))it.push(['type',kbb.innerHTML,'打字']);const cam=bar('拍照或上傳');if(cam)it.push(['cam',cam.innerHTML,'拍照或上傳']);
     document.querySelectorAll('#agModes button').forEach((b,i)=>{if(i===0&&cam)return;it.push(['m'+i,(b.querySelector('svg')||{}).outerHTML||'',(b.querySelector('span')||b).textContent]);});
     const ch=bar('對話紀錄');if(ch)it.push(['chat',ch.innerHTML,'對話紀錄']);const mn=bar('科目與設定');if(mn)it.push(['menu',mn.innerHTML,'科目與設定']);
     h+='<div class="gr">'+it.map((x,i)=>'<button type="button" data-a="'+x[0]+'" style="--i:'+i+'">'+x[1]+'<span>'+x[2].replace(/[<&]/g,'')+'</span></button>').join('')+'</div>';m.innerHTML=h;
     m.onclick=e=>{const b=e.target.closest('button');if(!b)return;try{navigator.vibrate&&navigator.vibrate(8);}catch(_){}
       if(b.dataset.s!=null){const t=subs()[+b.dataset.s];try{t&&t.click();}catch(_){}B.classList.remove('v15rail');m.querySelectorAll('.sj button').forEach(x=>x.classList.toggle('on',x===b));setTimeout(()=>{close();const ta=document.querySelector('#v15kb textarea');ta&&ta.focus();},160);return;}
-      const a=b.dataset.a;close();setTimeout(()=>{if(a[0]==='m'){const t=document.querySelectorAll('#agModes button')[+a.slice(1)];t&&t.click();}else{const t=bar({cam:'拍照或上傳',chat:'對話紀錄',menu:'科目與設定'}[a]);t&&t.click();}},a==='cam'?0:120);};};
+      const a=b.dataset.a;close();if(a==='type'){B.classList.add('agtype');setTimeout(()=>{const ta=document.querySelector('#v15kb textarea');ta&&ta.focus();},80);return;}setTimeout(()=>{if(a[0]==='m'){const t=document.querySelectorAll('#agModes button')[+a.slice(1)];t&&t.click();}else{const t=bar({cam:'拍照或上傳',chat:'對話紀錄',menu:'科目與設定'}[a]);t&&t.click();}},a==='cam'?0:120);};};
   const wire=()=>{const kb=$('v15kb');if(!kb||!kb.querySelector('textarea'))return false;if($('agPlus'))return true;
     const p=document.createElement('button');p.type='button';p.id='agPlus';p.setAttribute('aria-label','更多功能');p.innerHTML=X;kb.insertBefore(p,kb.querySelector('textarea'));
     const m=document.createElement('div');m.id='agMenu';m.setAttribute('role','menu');m.setAttribute('aria-label','更多功能');document.body.append(m);
@@ -264,6 +264,36 @@ document.head.appendChild(st);
     else if(home0&&v.parentNode===kb){home0.p.insertBefore(v,home0.n&&home0.n.parentNode===home0.p?home0.n:null);}};
   setInterval(put,1000);setTimeout(put,800);addEventListener('resize',()=>setTimeout(put,100));
 }catch(e){console.warn('[v15] voice home',e);}})();
+/* 12/15 他：「手機語音模式畫面收縮成語音按鍵與＋就好，不用有輸入框」。語音模式底部只剩一顆小膠囊：＋ 和麥克風，置中；
+   要打字從＋選單選「打字」，輸入框才從膠囊撐開（打完送出或點別處就收回）；講話時膠囊撐成整條波形。無語音模式照舊（只有輸入框）。 */
+(()=>{try{const B=document.body,E='cubic-bezier(.22,1,.36,1)',V='body.v15m:not(.agnv)';const st=document.createElement('style');st.textContent=
+'body.v15m #v15kb{interpolate-size:allow-keywords;transition:width .45s '+E+',left .45s '+E+',right .45s '+E+',padding .45s '+E+'}'+
+V+':not(.agtype):not(.live) #v15kb{width:max-content!important;margin-inline:auto!important;gap:8px!important}'+
+V+':not(.agtype) #v15kb textarea{max-height:44px!important;max-width:0!important;min-width:0!important;flex:0 0 0!important;opacity:0;padding-left:0!important;padding-right:0!important;pointer-events:none;overflow:hidden}'+
+V+':not(.agtype) #v15kb > button:last-child{display:none!important}'+
+V+':not(.agtype):not(.live) #v15kb #vbtn#vbtn{width:52px!important;height:52px!important;border-radius:26px!important}'+
+V+':not(.agtype):not(.live) #v15kb #agPlus#agPlus{width:52px!important;height:52px!important}'+
+V+'.live #v15kb{width:auto!important}';
+document.head.appendChild(st);
+  const off=()=>{const ta=document.querySelector('#v15kb textarea');if(ta&&!ta.value.trim())B.classList.remove('agtype');};
+  document.addEventListener('focusout',e=>{if(e.target&&e.target.matches&&e.target.matches('#v15kb textarea'))setTimeout(()=>{if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#v15kb'))return;off();},150);});
+  const sent=()=>setTimeout(()=>{const ta=document.querySelector('#v15kb textarea');if(ta&&!ta.value.trim()&&B.classList.contains('agtype')){B.classList.remove('agtype');try{ta.blur();}catch(_){}}},80);
+  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#v15kb > button:last-child'))sent();},true);
+  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.target.matches&&e.target.matches('#v15kb textarea'))sent();},true);
+  /* 輸入框收起時寬度是 0，自動長高會量成最高；版面一換就等寬度撐開後重量一次 */
+  let pk='';const regrow=()=>{const ta=document.querySelector('#v15kb textarea');if(!ta)return;ta.style.height='auto';ta.style.height=Math.min(120,ta.scrollHeight)+'px';};
+  new MutationObserver(()=>{const c=B.classList;if(c.contains('agnv')&&c.contains('agtype'))c.remove('agtype');const k=['agnv','agtype','live'].map(x=>c.contains(x)?1:0).join('');if(k!==pk){pk=k;const ta=document.querySelector('#v15kb textarea');if(ta)ta.style.height='';setTimeout(regrow,480);}}).observe(B,{attributes:true,attributeFilter:['class']});
+}catch(e){console.warn('[v15] voice pill',e);}})();
+/* 12/15 他：「無語音模式的文字要少一點、不要佔空間、不要太多、不要遮擋」。老師的文字改成輸入框上方一條沒有外框的字幕：
+   最多兩行（多的點一下才展開），不再是一張有陰影的大卡片；畫板照樣讓出這兩行的高度，不會蓋到動畫。提示詞同時改成 1～2 句、40 字內。 */
+(()=>{try{const S='body.v15m.agnv';const st=document.createElement('style');st.textContent=
+S+' #qPanel:not(.moved){background:transparent!important;border:0!important;box-shadow:none!important;padding:0 14px!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}'+
+S+' #agTx{font-size:14px!important;line-height:1.45!important;padding:2px 2px!important;color:var(--ink);max-height:none!important;overflow:hidden!important;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;cursor:pointer;text-shadow:0 0 8px var(--bg,#fff),0 0 2px var(--bg,#fff)}'+
+S+' #agTx.open{-webkit-line-clamp:6;overflow:auto!important}'+S+' #agTx.wait{-webkit-line-clamp:1}';
+document.head.appendChild(st);
+  document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#agTx');if(t&&document.body.classList.contains('agnv'))t.classList.toggle('open');},true);
+  const tx=()=>document.getElementById('agTx');setInterval(()=>{const t=tx();if(t&&!t.__o){t.__o=1;new MutationObserver(()=>t.classList.remove('open')).observe(t,{childList:true,characterData:true,subtree:true});}},1000);
+}catch(e){console.warn('[v15] nv caption',e);}})();
 /* 12/15 他：平板設定面板蓋到上方工具列 → 在新介面（外框裡）時設定面板上下各讓出工具列高度 */
 (()=>{try{if(window.top!==window){document.documentElement.classList.add('v15fr');const st=document.createElement('style');st.textContent='@media (min-width:761px) and (min-height:561px){html.v15fr body:not(.v15m) #settings{max-height:calc(100vh - 160px)!important}}';document.head.appendChild(st);}}catch(e){}})();
 /* 12/15 他：輸入框動畫不流暢。原因：App 在鍵盤出現時把整個網頁「縮短」（底部內縮鍵盤高度），
