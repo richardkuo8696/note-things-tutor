@@ -475,7 +475,7 @@ const TSYS=()=>'你是學生的一對一家教老師'+(PHONE?'，同時也是他
  +'2. 要講概念、過程、圖形、推導、步驟時，先呼叫 show 在畫板上演一段動畫（request 寫具體：主題、畫面上的東西、依序發生的步驟、要標出的數值，60～150 字），文字只講重點並配合動畫。學生要改目前這張圖時 edit 設 true。不要說「畫好了」或報幕。\n'
  +'3. 一次只教一小段，新名詞先定義；講完一段才問一個確認的小問題，然後停下等他。他答錯就換個方法再講。\n'
  +(PHONE?'4. 他要記事、提醒、鬧鐘、行事曆、讀書計畫、旅遊、記帳、上網查、寄信草稿等生活瑣事 → 呼叫 assistant（task 寫完整需求，含時間地點），之後只用一句話回應，不要重複助理會顯示的內容。\n':'')
- +'5. 不提到任何 AI 模型名稱。\n'+(()=>{try{return window.__quiet&&__quiet.sys?__quiet.sys():'';}catch(e){return '';}})()+(()=>{try{return window.__solve&&__solve.tsys?__solve.tsys():'';}catch(e){return '';}})();
+ +'5. 不提到任何 AI 模型名稱。\n'+(()=>{try{return window.__v15deep&&__v15deep.on?__v15deep.tsys():'';}catch(e){return '';}})()+(()=>{try{return window.__quiet&&__quiet.sys?__quiet.sys():'';}catch(e){return '';}})()+(()=>{try{return window.__solve&&__solve.tsys?__solve.tsys():'';}catch(e){return '';}})();
 const TTOOLS=[{name:'show',description:'在學生的畫板上播放一段教學動畫或圖解。立刻回傳，動畫會自己出現。',input_schema:{type:'object',properties:{request:{type:'string',description:'要演什麼，具體寫出主題、畫面上的東西、依序的步驟、要標的數值或式子。60～150 字。'},edit:{type:'boolean',description:'要在目前這張動畫上增加或修改時設 true。'}},required:['request']}},
  {name:'assistant',description:'交給生活助理處理日常瑣事（提醒、鬧鐘、行事曆、待辦、讀書計畫、旅遊、記帳、查資料、寄信草稿、字卡、記住他的資訊）。助理會自己用動畫顯示結果。',input_schema:{type:'object',properties:{task:{type:'string',description:'完整需求，含時間、地點、對象等細節。'}},required:['task']}}];
 const Text={hist:[],gen:0,img:null,
