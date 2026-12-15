@@ -8,7 +8,8 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const now = () => performance.now();
 const BRAIN = 'claude-sonnet-5-5', DRAWER = 'claude-haiku-5-5';
 const EL = 'api.elevenlabs.io';
-const DEF_VOICE = 'EXAVITQu4vr4xnSDxMaL';   /* Sarah：官方標示會中文 */
+const DEF_VOICE = 'WW0ysdew82hygCa5sit7';   /* Hank - Narrator（聲音庫，台灣口音男聲；要先加到帳號的「我的聲音」） */
+const ACC = { 'taiwan mandarin': '台灣口音', 'beijing mandarin': '北京口音', 'singapore mandarin': '新加坡口音', 'hong kong cantonese': '粵語', standard: '標準' };
 
 const IC = { mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', stop: '<rect x="7" y="7" width="10" height="10" rx="2"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
@@ -23,19 +24,39 @@ const VAD = () => +LS.get('tri_vad', '0.5') || 0.5;
 function setTheme(t) { document.documentElement.dataset.ui = t; LS.set('tri_theme', t); document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); if (Draw.spec) Draw.replay(); }
 function voiceOpts(list) { const cur = LS.get('tri_voice', DEF_VOICE); const s = $('vSel');
   if (!list) list = JSON.parse(LS.get('tri_voices', '[]') || '[]');
-  if (!list.length) list = [{ id: DEF_VOICE, name: '預設女聲' }];
+  if (!list.length) list = [{ id: DEF_VOICE, name: 'Hank（台灣口音男聲）' }];
   if (!list.some(v => v.id === cur)) list.unshift({ id: cur, name: '目前使用的聲音' });
   s.innerHTML = list.map(v => `<option value="${esc(v.id)}"${v.id === cur ? ' selected' : ''}>${esc(v.name)}</option>`).join(''); }
 async function loadVoices() { if (!$('kE').value.trim()) { toast('先貼 ElevenLabs 金鑰'); return; }
   try { const r = await fetch(`https://${EL}/v2/voices?page_size=100`, { headers: { 'xi-api-key': $('kE').value.trim() } });
     if (!r.ok) throw new Error('HTTP ' + r.status); const j = await r.json();
-    const list = (j.voices || []).map(v => ({ id: v.voice_id, name: v.name + (v.labels && v.labels.gender ? '（' + (v.labels.gender === 'female' ? '女' : v.labels.gender === 'male' ? '男' : v.labels.gender) + '）' : '') }));
+    const zh = v => (v.verified_languages || []).some(l => l.language === 'zh') || (v.labels && v.labels.language === 'zh');
+    const list = (j.voices || []).map(v => ({ id: v.voice_id, zh: zh(v), name: v.name + (v.labels && v.labels.gender ? '（' + (v.labels.gender === 'female' ? '女' : v.labels.gender === 'male' ? '男' : v.labels.gender) + '）' : '') + (zh(v) ? '・會中文' : '') })).sort((a, b) => b.zh - a.zh);
     LS.set('tri_voices', JSON.stringify(list)); voiceOpts(list); toast('載入 ' + list.length + ' 個聲音'); } catch (e) { toast('聲音清單載入失敗：' + e.message); } }
 function openSet() { $('kE').value = kE(); $('kC').value = kC(); $('vad').value = VAD(); $('vadV').textContent = VAD().toFixed(2); voiceOpts(); setTheme(document.documentElement.dataset.ui); $('set').classList.add('on'); $('scrim').classList.add('on'); }
 function closeSet() { LS.set('tri_el_key', $('kE').value.trim()); LS.set('ntut_claude_key', $('kC').value.trim());
   const v0 = LS.get('tri_voice', DEF_VOICE), vad0 = VAD(); LS.set('tri_voice', $('vSel').value || DEF_VOICE); LS.set('tri_vad', $('vad').value);
   $('set').classList.remove('on'); $('scrim').classList.remove('on');
   if (v0 !== LS.get('tri_voice')) TTS.close(); if (vad0 !== VAD() && STT.on) STT.restart(); }
+/* 聲音庫（公開聲音）：只找會中文的，可試聽、加到帳號 */
+let prevA = null;
+async function libSearch() { const key = $('kE').value.trim(); if (!key) { toast('先貼 ElevenLabs 金鑰'); return; } const box = $('vLib'); box.innerHTML = '<div class="note">搜尋中…</div>';
+  try { const q = new URLSearchParams({ page_size: '40', language: 'zh' }); const w = $('vQ').value.trim(); if (w) q.set('search', w); if ($('vTW').checked) q.set('accent', 'taiwan mandarin');
+    const r = await fetch(`https://${EL}/v1/shared-voices?${q}`, { headers: { 'xi-api-key': key } }); if (!r.ok) throw new Error('HTTP ' + r.status); const j = await r.json();
+    const vs = (j.voices || []).filter(v => v.free_users_allowed !== false);
+    box.innerHTML = vs.length ? vs.map((v, k) => `<div class="vr"><div><b>${esc(v.name)}</b><small>${v.gender === 'female' ? '女' : v.gender === 'male' ? '男' : ''}・${esc(ACC[v.accent] || v.accent || '')}</small></div><button class="btn g" data-p="${k}">試聽</button><button class="btn" data-a="${k}">使用</button></div>`).join('') : '<div class="note">找不到，換個關鍵字</div>';
+    box.onclick = async e => { const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.p) { const v = vs[+b.dataset.p]; try { prevA && prevA.pause(); prevA = new Audio(v.preview_url); prevA.play(); } catch (x) {} return; }
+      const v = vs[+b.dataset.a]; b.textContent = '加入中';
+      const r2 = await fetch(`https://${EL}/v1/voices/add/${v.public_owner_id}/${v.voice_id}`, { method: 'POST', headers: { 'xi-api-key': key, 'content-type': 'application/json' }, body: JSON.stringify({ new_name: v.name }) }).catch(() => null);
+      let id = v.voice_id;
+      if (r2 && r2.ok) { try { id = (await r2.json()).voice_id || id; } catch (x) {} }
+      else { const t = r2 ? await r2.text() : ''; b.textContent = '使用';
+        if (!/already|exists/i.test(t)) { toast(/voices_write|permission/.test(t) ? '這把金鑰沒有「新增聲音」權限：到 ElevenLabs 網站的 Voice Library 按 Add to my voices，再回來按「載入聲音」' : '加入失敗：' + (r2 ? r2.status : '連不到')); return; } }
+      const list = JSON.parse(LS.get('tri_voices', '[]') || '[]').filter(x => x.id !== id); list.unshift({ id, zh: true, name: v.name + '・會中文' }); LS.set('tri_voices', JSON.stringify(list));
+      LS.set('tri_voice', id); voiceOpts(list); $('vSel').value = id; b.textContent = '已選用'; toast('已選用：' + v.name); }; }
+  catch (e) { box.innerHTML = '<div class="note">搜尋失敗：' + esc(e.message) + '</div>'; } }
+$('vFind').onclick = libSearch; $('vQ').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); libSearch(); } };
 $('bSet').onclick = openSet; $('setOk').onclick = closeSet; $('scrim').onclick = closeSet; $('vLoad').onclick = loadVoices;
 $('vad').oninput = () => { $('vadV').textContent = (+$('vad').value).toFixed(2); };
 document.querySelectorAll('#seg button').forEach(b => b.onclick = () => setTheme(b.dataset.t));
@@ -108,9 +129,9 @@ const TTS = (() => { let ws = null, opening = null, authed = false, ctxN = 0; co
     const w = new WebSocket(`wss://${EL}/v1/text-to-speech/${encodeURIComponent(voice)}/multi-stream-input?${q}`);
     const p = new Promise((res, rej) => { w.onopen = () => { ws = w; opening = null; res(w); }; w.onerror = () => { opening = null; rej(new Error('念稿服務連線失敗')); }; setTimeout(() => { if (opening) { opening = null; rej(new Error('念稿服務連線逾時')); } }, 8000); });
     w.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } const h = handlers[m.contextId || m.context_id];
-      if (m.error || m.message) { console.warn('tts', m); if (!h) addMsg('sys', '念稿：' + (m.error || m.message)); }
+      if (m.error || m.message) { console.warn('tts', m); if (!h) addMsg('sys', m.error === 'voice_id_does_not_exist' ? '選的聲音還沒加到你的 ElevenLabs 帳號：到設定的「中文聲音庫」按使用，或到 ElevenLabs 網站 Voice Library 按 Add to my voices' : '念稿：' + (m.error || m.message)); }
       if (!h) return; if (m.audio) h.audio(m.audio); if (m.isFinal || m.is_final) h.final(); };
-    w.onclose = ev => { if (ws === w) ws = null; Object.values(handlers).forEach(h => h.final()); if (ev.code !== 1000 && ev.reason) addMsg('sys', '念稿連線關閉：' + ev.reason); };
+    w.onclose = ev => { if (ws === w) ws = null; Object.values(handlers).forEach(h => h.final()); if (ev.code !== 1000 && ev.reason) addMsg('sys', /voice_id .* does not exist/.test(ev.reason) ? '選的聲音還沒加到你的 ElevenLabs 帳號：到設定的「中文聲音庫」按使用，或到 ElevenLabs 網站 Voice Library 按 Add to my voices' : '念稿連線關閉：' + ev.reason); };
     return p; })(); }
   function snd(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
   /* 開一段：回傳 { text(t, flush), end(), cancel() } */

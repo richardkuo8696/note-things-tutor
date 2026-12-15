@@ -67,6 +67,9 @@ body.on #mic{background:var(--bad);color:#fff}
 .seg{display:flex;background:var(--bg2);border-radius:12px;padding:3px}
 .seg button{flex:1;height:36px;border-radius:10px;font-size:14px;color:var(--ink2)}
 .seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+#vLib{max-height:260px;overflow-y:auto;margin-top:6px}
+.vr{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}
+.vr>div{flex:1}.vr b{display:block;font-size:14px;font-weight:600}.vr small{color:var(--ink3);font-size:12px}.vr .btn{height:34px;padding:0 12px;font-size:13px}
 input[type=range]{width:100%;accent-color:var(--acc)}
 #toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-80px);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:14px;transition:transform .3s var(--ez);z-index:9;max-width:90vw}
 #toast.on{transform:translate(-50%,0)}
@@ -94,6 +97,10 @@ input[type=range]{width:100%;accent-color:var(--acc)}
   <label>Anthropic 金鑰（思考與畫圖）</label><input type="password" id="kC" autocomplete="off">
   <div class="note">金鑰只存在這台裝置的瀏覽器裡，不會上傳到別處。</div>
   <label>老師的聲音</label><div class="row"><select id="vSel"></select><button class="btn g" id="vLoad">載入聲音</button></div>
+  <label>中文聲音庫（公開聲音，只列會中文的）</label><div class="row"><input type="text" id="vQ" placeholder="名字，例如 Hank"><button class="btn g" id="vFind">搜尋</button></div>
+  <label style="display:flex;align-items:center;gap:6px;margin-top:6px"><input type="checkbox" id="vTW" checked style="width:auto;height:auto">只看台灣口音</label>
+  <div id="vLib"></div>
+  <div class="note">念稿一律用多語模型，中文聲音都能念。按「使用」會把聲音加到你的 ElevenLabs 帳號；若金鑰沒有新增聲音的權限，就到 ElevenLabs 網站 Voice Library 按 Add to my voices，再按上面的「載入聲音」。</div>
   <label>講完多久算說完：<span id="vadV"></span> 秒（越短越靈敏，太短會把一句話切成兩段）</label><input type="range" id="vad" min="0.3" max="1.5" step="0.05">
   <label>外觀</label><div class="seg" id="seg"><button data-t="light">淺色</button><button data-t="dark">深色</button></div>
   <div class="row" style="margin-top:16px"><span></span><button class="btn" id="setOk">完成</button></div>
