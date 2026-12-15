@@ -1888,7 +1888,7 @@ body.nt-split #inkBar{right:30px}body.nt-split #cvBar{right:30px!important}
 <div id="clov" class="pop" role="dialog" aria-label="AI 整理"><header><b id="clovT"></b><small id="clovS"></small><button class="x" id="clovX" aria-label="關閉">×</button></header><div class="bd" id="clovB"></div><div class="ft" id="clovF"></div></div>
 <div id="themes" class="pop" role="menu" aria-label="主題"></div>
 <div id="settings" class="pop" role="dialog" aria-label="設定">
-  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">Note Things 1.5・版本 12/15 18:46</small></h2>
+  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">Note Things 1.5・版本 12/15 19:03</small></h2>
   <label for="key">語音 AI 金鑰</label><input id="key" type="password" autocomplete="off" placeholder="貼上金鑰">
   <small>只存在這台電腦的瀏覽器，直接連到 AI 服務。</small>
   <label for="voice">老師的聲音</label><div style="display:flex;gap:8px"><select id="voice" style="flex:1"><option value="">預設</option><option value="Kore">Kore（女，沉穩）</option><option value="Aoede">Aoede（女，輕快）</option><option value="Leda">Leda（女，年輕）</option><option value="Zephyr">Zephyr（女，明亮）</option><option value="Puck">Puck（男，活潑）</option><option value="Charon">Charon（男，低沉）</option><option value="Fenrir">Fenrir（男，有精神）</option><option value="Orus">Orus（男，穩重）</option></select><button id="vtry" type="button" style="min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC',sans-serif;cursor:pointer;white-space:nowrap">試聽</button></div><small id="vmsg">選一個聲音按「試聽」，老師會用那個聲音說一句話（需要先填金鑰）。</small>
@@ -9138,7 +9138,7 @@ const Board=(()=>{
   /* --- tools --- */
   const R={
     clear(){CVI.archive(null);[...stage.children].forEach(c=>{c.__gone=1;if(anim){c.style.transition='none';c.animate([{opacity:getComputedStyle(c).opacity},{opacity:0}],{duration:450,easing:'ease-in',fill:'forwards'}).onfinish=()=>c.remove();}else c.remove();});
-      y=0;off=0;stage.style.transform='translateY(0)';ops=[];tq=performance.now()+450;return 'ok';},
+      y=0;off=0;stage.style.transform='translateY(0)';ops=[];tq=performance.now()+(window.__v15fastClear?0:450);return 'ok';},
     title({text,color}){const g=G();g.dataset.ttl=String(text||'');const r=rich(g,0,46,text,46,color||'ink',{weight:600});q(r.els,'write');const u=shape('path',{d:'M0 66 H'+Math.max(80,r.w)},g,'blue');u.setAttribute('stroke-width',2);q([u],'create',700);return place(g);},
     write({text,color,size}){const g=G();const fs={small:26,large:46}[size]||36;const r=rich(g,0,fs,text,fs,color||'ink');q(r.els,'write');return place(g);},
     math({tex,label,color,size}){const g=G();const fs={small:34,large:60}[size]||46;let top=0;
@@ -10529,7 +10529,7 @@ function catMatch(name){const n=catNorm(name);if(!n)return null;const pool=cats.
 function topicTool(args){let name=Array.from(S2T.conv(String(args.subject||'')).trim()).slice(0,12).join('')||'其他';if(/\uFFFD/.test(name))return '科目名稱有亂碼（�），請重新呼叫 topic，名稱重打一次';name=catMatch(name)||name;const kb=kbOf(name);let c=catBy(kb?kb.name:name);
   if(!c){c={id:'c'+Date.now().toString(36),name:kb?kb.name:name,glyph:(kb?kb.glyph:name[0]),kb:kb?kb.id:null};cats.push(c);saveCats();}
   const changed=!cur||cur.id!==c.id;const prevName=cur?cur.name:'';if(changed)REDIR.bump('topic → '+c.name);cur=c;store.set('cur',c.id);renderRail();
-  if(changed){Board.load(rec(c.id).ops);Board.run('clear');}
+  if(changed){const _st=document.getElementById('stage');if(window.__v15TopicKeep&&_st&&_st.children.length)window.__v15TopicKeep(c.name);else{Board.load(rec(c.id).ops);Board.run('clear');}}
   const r=rec(c.id);let out='已切到分類「'+c.name+'」。'+(!r.hist.length&&!(r.road&&r.road.items&&r.road.items.length)?'這一科在家教這裡沒有任何進度（第一次上，或他刪掉後重新開始）：不要說「上次學到…」，從頭帶他。下面的課程大綱是他學校上課的記錄，不代表他已經會了。':'')+(changed&&prevName?'前一科「'+prevName+'」的內容（包含還沒講完的、還沒畫的）全部停止，不要再講、不要再畫，也不要拿它當例子；現在只教「'+c.name+'」，照學生最新說的要求開始。':'');
   if(kb){out+='\n【考試與作業（00 總覽）】\n'+examShort(kb)+'\n【課程大綱：L編號｜日期｜主題｜一句話】\n'+outline(kb);}else out+='（資料庫沒有這一科的上課記錄，用你自己的知識教，並說明是補充。）';
   if(r.road&&r.road.items&&r.road.items.length)out+='\n【上次的章節地圖】'+r.road.title+'：'+r.road.items.map((t,i)=>(r.road.done.includes(i)?'✓':i===r.road.current?'→':'・')+(i)+' '+t).join('；');
@@ -11802,7 +11802,7 @@ function addFs(g){try{if(!g||!is3D(g.__kspec))return;const d=g.querySelector('fo
 V15.openFs=openFs;V15.closeFs=closeFs;
 /* 把場景接到畫板上：第一次新開一塊（沿用電腦版畫板的 scene），之後在同一塊上換成更完整的場景、從目前的時間點接著演 */
 function mount(st,spec){const s=JSON.parse(JSON.stringify(spec));(s.actors||[]).forEach(a=>{if(a&&a.type==='space3d'&&!a.w){const bx=V15.box();a.w=Math.round(bx.w*0.92);a.ratio=+Math.min(1.6,Math.max(0.4,(bx.h-30)/(bx.w*0.92))).toFixed(3);}});
-  if(!st.g){const r=String(Board.run('scene',{spec:s})||'');if(/^error/.test(r)){st.err=r;return false;}st.g=lastKin();if(st.g){try{st.g.classList.remove('v15old','bl');}catch(e){}st.p=st.g.__kin;addFs(st.g);st.g.__v15t=Date.now();st.g.__v15ed=0;}return !!st.p;}
+  if(!st.g){window.__v15fastClear=!!st.rwd;let r='';try{r=String(Board.run('scene',{spec:s})||'');}finally{window.__v15fastClear=0;}if(/^error/.test(r)){st.err=r;return false;}st.g=lastKin();if(st.g){try{st.g.classList.remove('v15old','bl');}catch(e){}st.p=st.g.__kin;addFs(st.g);st.g.__v15t=Date.now();st.g.__v15ed=0;}return !!st.p;}
   const p=st.p;if(!p)return false;try{const t=p.t,was=p.playing||p.wantPlay||p.t>=p.scene.duration-1e-3,rel=new Set(p.released||[]);p.load(s);p.released=rel;p.seek(t);if(was&&!p.playing)p.play();
     st.g.__kspec=s;if(st.g.__op)st.g.__op[1]={spec:s};st.g.dataset.txt=String(s.title||'');addFs(st.g);return true;}catch(e){console.warn('[v15] load',e);return false;}}
 V15.reqSim=(a,b)=>{a=String(a||'').replace(/\s/g,'');b=String(b||'').replace(/\s/g,'');const g=t=>{const o=new Set();for(let i=0;i+1<t.length;i++)o.add(t.slice(i,i+2));return o;};const A=g(a),B=g(b);if(!A.size||!B.size)return 0;let k=0;A.forEach(x=>{if(B.has(x))k++;});return k/Math.min(A.size,B.size);};
@@ -11864,6 +11864,10 @@ document.head.appendChild(phCss);
 const PH={el:null,old:null,t:0,id:0};
 /* 12/15 他改主意：不要小圖示轉場，要「筆畫」轉場：舊圖照當初畫的順序倒退擦掉變白頁，新圖再一筆一筆畫出來。
    新圖還沒好之前舊圖不動（不變暗、不出現佔位圖），所以不會有一段空白。倒退用 Kinema 原本的 seek（不花 token）。 */
+/* 12/15 晚（他：換圖時跳出「今天想搞懂什麼」）：上課中換科目不再把畫板當回首頁（不載入那一科的舊板、不出現問候），
+   舊圖留著，等新圖準備好時照常倒退擦掉，再清空畫板、畫新圖 */
+V15.topicPend=null;window.__v15TopicKeep=name=>{V15.topicPend=name||1;};
+V15.topicFlush=()=>{if(!V15.topicPend)return;V15.topicPend=null;try{Board.run('clear');}catch(e){console.warn('[v15] topic clear',e);}};
 V15.phOn=id=>{if(LSG('v15_ph')==='0')return;try{PH.id=id;PH.old=lastKin();}catch(e){}};
 V15.rewind=o=>new Promise(res=>{try{const p=o&&o.__kin;if(!p||!p.scene||!o.isConnected||LSG('v15_ph')==='0'){res();return;}
   try{p.pause&&p.pause();}catch(e){}const t0=p.t||0;if(t0<=0.05){res();return;}const D=1000,s0=performance.now();
@@ -11871,7 +11875,7 @@ V15.rewind=o=>new Promise(res=>{try{const p=o&&o.__kin;if(!p||!p.scene||!o.isCon
      線條和標題是在第一步之前的開場畫出來的（實測 seek 到 2.0 還是整張、1.0 只剩標題），所以倒著擦主要花在開場那段 */
   let S0=0;try{const st=p.scene.steps||[];if(st[0])S0=Math.min(t0,st[0].t0||0);}catch(x){}if(!(S0>0.05))S0=t0;
   const q=S0<t0-0.05?0.12:0;/* 第一步以後：前 12% 時間直線快退（不慢慢倒播參數變化）；開場：剩下 88% 用 smoothstep 倒著擦掉 */
-  const f=now=>{const k=Math.min(1,(now-s0)/D);let t;if(k<q)t=t0-(t0-S0)*(k/q);else{const a=q?(k-q)/(1-q):k,e=a*a*(3-2*a);t=S0*(1-e);}if(k>=1)t=0;try{p.seek(t);}catch(x){}if(k<1)requestAnimationFrame(f);else res();};requestAnimationFrame(f);setTimeout(res,D+400);}catch(e){res();}});
+  const f=now=>{const k=Math.min(1,(now-s0)/D);let t;if(k<q)t=t0-(t0-S0)*(k/q);else{const a=q?(k-q)/(1-q):k,e=a*a*(3-2*a);t=S0*(1-e);}if(k>=1)t=0;try{p.seek(t);}catch(x){}if(k>=0.8)res();/* 擦到八成就讓新圖開始畫，兩者接在一起 */if(k<1)requestAnimationFrame(f);else res();};requestAnimationFrame(f);setTimeout(res,D+400);}catch(e){res();}});
 V15.phOff=(now,keepOld)=>{try{clearTimeout(PH.t);const e=PH.el;PH.el=null;if(e){if(now)e.remove();else{e.classList.add('out');setTimeout(()=>e.remove(),420);}}
     if(PH.old&&!keepOld){PH.old.classList.remove('v15old','bl');}PH.old=null;}catch(e){}};
 
@@ -11897,7 +11901,7 @@ async function draw15(job){const id=++V15.n;noSync();V15.busy++;try{GT.status('�
   /* 學生剛上傳的照片（10 分鐘內）一起給畫圖的模型看，才能照著題目畫 */
   const img=V15.imgFor(job.req);const ucontent=img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:'（上面是學生上傳的照片）\n'+user}]:user;
   const st={g:base,p:base?base.__kin:null,n:0,err:''};let first=0;
-  const onText=(d,text)=>{if(id!==V15.n&&!st.n)return;if(!st.g&&!st.rwd){st.pend=text;if(!st.rw){const o=PH.id===id?PH.old:null;st.rw=V15.rewind(o).then(()=>{st.rwd=true;if(st.pend!=null&&!st.g)onText(null,st.pend);});}return;}if(st.g&&!st.g.isConnected){st.g=null;st.p=null;st.n=0;}const spec=partial(text);if(!spec||!Array.isArray(spec.actors)||!spec.actors.length||!Array.isArray(spec.steps))return;
+  const onText=(d,text)=>{if(id!==V15.n&&!st.n)return;if(!st.g&&!st.rwd){st.pend=text;if(!st.rw){/* 12/15 晚（他：轉場要連貫）：新圖第一步能上畫板了才開始倒退擦舊圖，擦完直接接著畫，中間不留白頁 */const sp=partial(text);if(!sp||!Array.isArray(sp.actors)||!sp.actors.length||!Array.isArray(sp.steps)||!sp.steps.length)return;const o=PH.id===id?PH.old:null;st.rw=V15.rewind(o).then(()=>{st.rwd=true;V15.topicFlush();if(st.pend!=null&&!st.g)onText(null,st.pend);});}return;}if(st.g&&!st.g.isConnected){st.g=null;st.p=null;st.n=0;}const spec=partial(text);if(!spec||!Array.isArray(spec.actors)||!spec.actors.length||!Array.isArray(spec.steps))return;
     let full=false;try{JSON.parse(text.slice(text.indexOf('{')));full=true;}catch(e){}if(!full)spec.steps=spec.steps.slice(0,-1);
     if(!spec.steps.length||spec.steps.length<=st.n)return;if(check(spec))return;
     if(mount(st,spec)){st.n=spec.steps.length;if(!first){if(PH.id===id)V15.phOff(false,true);first=Date.now()-t0;log('畫圖','第一步上畫板 '+(first/1000).toFixed(1)+' 秒');try{GT.status('');}catch(e){}}}};
@@ -11914,7 +11918,7 @@ async function draw15(job){const id=++V15.n;noSync();V15.busy++;try{GT.status('�
     if(st.g&&!st.g.isConnected){st.g=null;st.p=null;}
     /* 第 8 輪：換主題時，舊的那張比新的晚畫完，蓋掉新圖（學生在數位邏輯卻看到浮力）→ 已經有更新的要求時，還沒上畫板的舊圖就不放上去 */
     if(V15.beta&&!st.g&&id!==V15.n){log('畫圖','略過舊的一張：已經有新的要求');return;}
-    if(!st.g&&!st.rwd){const o=PH.id===id?PH.old:null;st.rw=st.rw||V15.rewind(o);await st.rw;st.rwd=true;}
+    if(!st.g&&!st.rwd){const o=PH.id===id?PH.old:null;st.rw=st.rw||V15.rewind(o);await st.rw;st.rwd=true;V15.topicFlush();}
     if(!mount(st,spec)&&!st.g)throw new Error(st.err||'動畫沒畫成功');
     if(st.card&&st.p)try{st.p.seek(0);st.p.play();}catch(e){}
     V15.drawDoneT=Date.now();
