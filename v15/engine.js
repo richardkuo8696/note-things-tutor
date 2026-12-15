@@ -113,7 +113,7 @@ document.head.appendChild(st);
     const ea=el.animate(open?[{opacity:0,translate:'0 10px'},{opacity:0,translate:'0 10px',offset:.45},{opacity:1,translate:'0 0'}]:[{opacity:1},{opacity:0,offset:.35},{opacity:0}],{duration:open?520:360,easing:'ease-out'});
     el.__v15m=[ga,ea];ga.onfinish=()=>{g.remove();if(el.__v15g===g)el.__v15g=null;};}catch(e){}};
   V15.morph=morph;
-  const btn=l=>document.querySelector('#v15bar button[aria-label="'+l+'"]');
+  const btn=l=>(document.body.classList.contains('agnv')&&document.getElementById('agPlus'))||document.querySelector('#v15bar button[aria-label="'+l+'"]');
   const B=document.body;let pk=B.classList.contains('v15kb'),ps=B.classList.contains('v15sheet'),pq=B.classList.contains('qmin'),pQ=B.classList.contains('quiet');
   new MutationObserver(()=>{const c=B.classList;const k=c.contains('v15kb'),sh=c.contains('v15sheet'),qm=c.contains('qmin'),qu=c.contains('quiet');
     if(k!==pk&&!c.contains('agnv'))morph($('v15kb'),btn('打字問'),k);if(sh!==ps)morph($('v15sheet'),btn('拍照或上傳'),sh);
@@ -151,6 +151,71 @@ document.head.appendChild(st);
       x.onclick=e=>{e.stopPropagation();try{b.click();}catch(_){}document.body.classList.remove('v15rail');setTimeout(()=>{fill();const i=kb.querySelector('textarea,input');i&&i.focus();},60);};w.append(x);});}catch(e){}};
   setInterval(()=>{if(V15.mob&&document.body.classList.contains('agnv'))fill();},800);setTimeout(fill,600);}catch(e){console.warn('[v15] nv kb2',e);}},0);
 }catch(e){console.warn('[v15] nv kb',e);}})();
+/* 12/15 他：「UI 大幅優化更簡潔，參考其他 AI 介面」（只限手機＋無語音）。像 ChatGPT／Claude App 的首頁：
+   中間一句問候、底部一個圓角輸入框；功能（拍照、考我、字卡、專注、科目、對話紀錄、設定）收進輸入框左邊的「＋」，
+   問候下面只留 3 個文字建議，一打字或鍵盤一開就收起；提醒縮成左上角鈴鐺（有事時一個小點）；下面的按鈕列併進輸入框。
+   功能全部保留，只是收起來；面板一樣從「＋」變形長出來。電腦、平板、有語音時都不變。 */
+(()=>{try{const E='cubic-bezier(.22,1,.36,1)',S='body.v15m.agnv';const st=document.createElement('style');st.textContent=
+S+' #v15bar{opacity:0;translate:0 24px;pointer-events:none;transition:opacity .25s ease,translate .4s '+E+'!important}'+
+S+' #v15kb{bottom:calc(var(--v15sb) + 12px)!important;flex-wrap:nowrap!important;align-items:flex-end!important;gap:4px!important;padding:6px!important;border-radius:28px!important;box-shadow:0 6px 24px rgba(0,0,0,.08)!important}'+
+'body.v15m.v15land.agnv #v15kb{right:calc(var(--v15sr) + 12px)!important}'+
+S+' #v15kb .v15subj{display:none!important}'+
+S+' #v15kb textarea{padding-left:4px!important}'+
+'#agPlus{display:none}'+S+' #v15kb #agPlus{all:unset;box-sizing:border-box;display:grid!important;place-items:center;flex:none;width:44px!important;height:44px!important;border-radius:50%;color:var(--ink);background:transparent;cursor:pointer;transition:background .2s,rotate .4s '+E+'}'+
+S+' #v15kb #agPlus svg{width:22px;height:22px}'+S+' #v15kb #agPlus:active{background:color-mix(in srgb,var(--ink) 8%,transparent)}'+
+S+'.agmenu #v15kb #agPlus{rotate:45deg;background:color-mix(in srgb,var(--ink) 8%,transparent)}'+
+S+' #qPanel:not(.moved){bottom:calc(var(--v15sb) + 12px + var(--v15kbh,64px) + 8px)!important}'+
+S+' #agv{bottom:calc(var(--v15sb,0px) + 24px + var(--agqp,0px) + var(--v15kbh,0px))!important}'+
+S+' #idle{top:calc(var(--v15st) + 64px)!important;bottom:calc(var(--v15sb) + 24px + var(--v15kbh,64px))!important;gap:0!important;transition:opacity .3s ease,translate .45s '+E+'}'+
+S+'.v15ime #idle,'+S+'.agmenu #idle{opacity:0;translate:0 -12px;pointer-events:none}'+
+S+' #v15hello b{font-size:24px!important;font-weight:600!important;letter-spacing:.02em!important}'+
+/* 建議：3 個文字小膠囊 */
+S+' #agModes{display:flex!important;flex-wrap:wrap;justify-content:center;gap:8px!important;width:auto!important;max-width:min(92vw,400px);margin:20px auto 0!important;transition:opacity .25s ease,translate .4s '+E+'}'+
+S+' #agModes button{aspect-ratio:auto!important;min-height:0!important;flex-direction:row!important;gap:0!important;padding:8px 14px!important;border-radius:18px!important;font-size:14px!important;box-shadow:none!important;background:transparent!important}'+
+S+' #agModes button:nth-child(n+4),'+S+' #agModes .agi{display:none!important}'+
+S+':is(:has(#v15kb.has),:has(#agTx:not(:empty))) #agModes{opacity:0;translate:0 8px;pointer-events:none}'+
+/* 提醒：左上角鈴鐺 */
+S+' #agToday{position:fixed!important;z-index:9;left:calc(var(--v15sl,0px) + 12px);top:calc(var(--v15st,0px) + 10px);margin:0!important;width:36px!important;height:36px!important;min-height:0!important;padding:0!important;border-radius:50%!important;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.08)!important}'+
+S+' #agToday :is(span,small){display:none!important}'+S+' #agToday .agi{width:18px;height:18px;color:var(--ink)}'+
+S+' #agToday:not(.empty)::after{content:"";position:absolute;top:6px;right:7px;width:7px;height:7px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px var(--pane,#fff)}'+
+/* ＋選單 */
+'#agMenu{display:none}'+S+' #agMenu{display:none;position:fixed;z-index:31;left:calc(var(--v15sl) + 10px);right:calc(var(--v15sr) + 10px);bottom:calc(var(--v15sb) + 12px + var(--v15kbh,64px) + 8px);translate:0 calc(-1 * var(--v15ime,0px));max-height:calc(100% - var(--v15st) - var(--v15sb) - var(--v15kbh,64px) - 90px);overflow:auto;box-sizing:border-box;padding:10px;border-radius:24px;background:var(--pane);border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.14);flex-direction:column;gap:6px;font-family:var(--ui,system-ui);transition:display .4s allow-discrete}'+
+'body.v15m.v15land.agnv #agMenu{right:calc(var(--v15sr) + 12px)}'+
+S+'.agmenu #agMenu{display:flex}'+
+'#agMenu .sj{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 8px;border-bottom:1px solid var(--line);margin-bottom:2px}#agMenu .sj::-webkit-scrollbar{display:none}'+
+'#agMenu .sj b{font-weight:500;font-size:12px;color:var(--mut,#888);align-self:center;white-space:nowrap;padding:0 4px}'+
+'#agMenu .sj button{all:unset;flex:none;padding:7px 13px;border-radius:16px;border:1px solid var(--line);font-size:14px;color:var(--ink);white-space:nowrap;cursor:pointer}#agMenu .sj button.on{background:var(--ink);color:var(--pane)}'+
+'#agMenu .gr{display:grid;grid-template-columns:1fr 1fr;gap:2px}body.v15land #agMenu .gr{grid-template-columns:repeat(3,1fr)}'+
+'#agMenu .gr button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;min-height:46px;padding:8px 12px;border-radius:14px;font-size:15px;color:var(--ink);cursor:pointer;transition:background .15s}'+
+'#agMenu .gr button:active{background:color-mix(in srgb,var(--ink) 7%,transparent)}#agMenu .gr svg{width:20px;height:20px;flex:none;opacity:.85}#agMenu .gr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+'#agMenu .gr button{opacity:0;translate:0 6px;transition:opacity .25s ease,translate .35s '+E+',background .15s}'+S+'.agmenu #agMenu .gr button{opacity:1;translate:0 0;transition-delay:calc(.12s + var(--i,0) * 18ms),calc(.12s + var(--i,0) * 18ms),0s}'+
+/* 對話紀錄：按鈕列收起後，面板上自己帶關閉 */
+'#agCvX{display:none}'+S+' #cvPanel #agCvX{display:grid;place-items:center;width:28px;height:28px;padding:0;margin-left:4px;border-radius:50%}';
+document.head.appendChild(st);
+  const B=document.body,X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  const subs=()=>{const r=$('rail');if(!r)return [];const k=[...r.children],hr=k.findIndex(x=>x.tagName==='HR');return (hr<0?[]:k.slice(0,hr)).filter(x=>x.tagName==='BUTTON'&&!x.classList.contains('v15more'));};
+  const close=()=>{if(!B.classList.contains('agmenu'))return;B.classList.remove('agmenu');const m=$('agMenu'),p=$('agPlus');V15.morph&&V15.morph(m,p,false);};
+  const build=()=>{const m=$('agMenu');const L=subs();
+    let h='';if(L.length){h+='<div class="sj"><b>科目</b>'+L.map((b,i)=>'<button type="button" data-s="'+i+'"'+(b.classList.contains('on')?' class="on"':'')+'>'+((b.querySelector('.nm')||b).textContent.trim().replace(/[<&]/g,''))+'</button>').join('')+'</div>';}
+    const it=[];const bar=l=>document.querySelector('#v15bar button[aria-label="'+l+'"]');
+    const cam=bar('拍照或上傳');if(cam)it.push(['cam',cam.innerHTML,'拍照或上傳']);
+    document.querySelectorAll('#agModes button').forEach((b,i)=>{if(i===0&&cam)return;it.push(['m'+i,(b.querySelector('svg')||{}).outerHTML||'',(b.querySelector('span')||b).textContent]);});
+    const ch=bar('對話紀錄');if(ch)it.push(['chat',ch.innerHTML,'對話紀錄']);const mn=bar('科目與設定');if(mn)it.push(['menu',mn.innerHTML,'科目與設定']);
+    h+='<div class="gr">'+it.map((x,i)=>'<button type="button" data-a="'+x[0]+'" style="--i:'+i+'">'+x[1]+'<span>'+x[2].replace(/[<&]/g,'')+'</span></button>').join('')+'</div>';m.innerHTML=h;
+    m.onclick=e=>{const b=e.target.closest('button');if(!b)return;try{navigator.vibrate&&navigator.vibrate(8);}catch(_){}
+      if(b.dataset.s!=null){const t=subs()[+b.dataset.s];try{t&&t.click();}catch(_){}B.classList.remove('v15rail');m.querySelectorAll('.sj button').forEach(x=>x.classList.toggle('on',x===b));setTimeout(()=>{close();const ta=document.querySelector('#v15kb textarea');ta&&ta.focus();},160);return;}
+      const a=b.dataset.a;close();setTimeout(()=>{if(a[0]==='m'){const t=document.querySelectorAll('#agModes button')[+a.slice(1)];t&&t.click();}else{const t=bar({cam:'拍照或上傳',chat:'對話紀錄',menu:'科目與設定'}[a]);t&&t.click();}},a==='cam'?0:120);};};
+  const wire=()=>{const kb=$('v15kb');if(!kb||!kb.querySelector('textarea'))return false;if($('agPlus'))return true;
+    const p=document.createElement('button');p.type='button';p.id='agPlus';p.setAttribute('aria-label','更多功能');p.innerHTML=X;kb.insertBefore(p,kb.querySelector('textarea'));
+    const m=document.createElement('div');m.id='agMenu';m.setAttribute('role','menu');m.setAttribute('aria-label','更多功能');document.body.append(m);
+    p.onclick=e=>{e.stopPropagation();if(B.classList.contains('agmenu')){close();return;}build();try{document.activeElement&&document.activeElement.blur();}catch(_){}B.classList.add('agmenu');requestAnimationFrame(()=>V15.morph&&V15.morph(m,p,true));};
+    document.addEventListener('pointerdown',e=>{if(B.classList.contains('agmenu')&&!e.target.closest('#agMenu,#agPlus'))close();},true);
+    kb.querySelector('textarea').addEventListener('focus',close);
+    const cv=$('cvPanel'),hd=cv&&cv.querySelector('header');if(hd&&!$('agCvX')){const x=document.createElement('button');x.type='button';x.id='agCvX';x.setAttribute('aria-label','關閉');x.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';x.onclick=()=>{try{$('cvBtn').click();}catch(_){}};hd.append(x);}
+    return true;};
+  if(!wire()){const iv=setInterval(()=>{if(wire())clearInterval(iv);},300);setTimeout(()=>clearInterval(iv),15000);}
+  new MutationObserver(()=>{if(!B.classList.contains('agnv')&&B.classList.contains('agmenu'))B.classList.remove('agmenu');}).observe(B,{attributes:true,attributeFilter:['class']});
+}catch(e){console.warn('[v15] nv home',e);}})();
 /* 12/15 他：輸入框動畫不流暢。原因：App 在鍵盤出現時把整個網頁「縮短」（底部內縮鍵盤高度），
    打字列、按鈕列一下子跳上去，畫板也跟著重排。改成網頁不縮，外殼逐格回報鍵盤高度（window.__pkIme），
    底部的打字列、按鈕列、回覆卡用 translate 跟著鍵盤一起滑（GPU 合成，不重排）。網頁版（瀏覽器）照舊。 */
