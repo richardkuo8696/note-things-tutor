@@ -7,16 +7,19 @@
  */
 (function () {
   if (window.NTQuota) return;
-  const KEY = 'nt_quota', PT_NTD = 10, CAP0 = 6, RATE = 32 * 2.8 / PT_NTD, EST_PER_HOUR = 160 / PT_NTD;
+  /* 12/15 20:34 他：「手機版本的目前用量請你重置，改成六百個點數」→ 手機 App（UA 含 NoteThingsV15）額度 600 點，裝新版後第一次開啟自動歸零一次（g600 標記）；平板／網頁照舊 6 點 */
+  const PHONE = /NoteThingsV15/.test(navigator.userAgent || '');
+  const KEY = 'nt_quota', PT_NTD = 10, CAP0 = PHONE ? 600 : 6, RATE = 32 * 2.8 / PT_NTD, EST_PER_HOUR = 160 / PT_NTD;
   // 美元／百萬 token。Gemini Live：文字入、音訊入、文字出（含思考）、音訊出
   const GEM = { tin: 0.75, ain: 3, tout: 4.5, aout: 12 };
   // Claude：輸入、輸出、快取讀、快取寫
   const CL = { haiku: [0.10, 0.50, 0.01, 0.125], sonnet: [2, 10, 0.10, 2.5], opus: [4, 20, 0.20, 5] };
   const now = () => Date.now();
-  let S = load();
+  let S = load(); try { if (PHONE) localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(KEY));
+      if (s && s.cap && PHONE && s.g600 !== 1) return fresh();
       if (s && s.cap) {
         if (!s.unit) {   // 舊資料是 1 點＝NT$1：換成 1 點＝NT$10，金額不變
           s.cap /= 10; s.used /= 10; s.voice /= 10; s.draw /= 10; (s.log || []).forEach(x => { x.p = x.p / 10; }); s.unit = PT_NTD;
@@ -26,7 +29,7 @@
     } catch (e) {}
     return fresh();
   }
-  function fresh() { return { unit: PT_NTD, cap: CAP0, used: 0, voice: 0, draw: 0, usd: 0, first: 0, last: 0, liveMs: 0, warned: 0, full: 0, log: [] }; }
+  function fresh() { return { unit: PT_NTD, cap: CAP0, used: 0, voice: 0, draw: 0, usd: 0, first: 0, last: 0, liveMs: 0, warned: 0, full: 0, log: [], g600: PHONE ? 1 : 0 }; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
   const left = () => Math.max(0, S.cap - S.used);
   const frac = () => Math.min(1, S.used / S.cap);
