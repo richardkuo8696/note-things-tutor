@@ -29,7 +29,7 @@ function NW(u,p){u=String(u);if(u.indexOf('nt:voice')===0){var q=u.indexOf('?');
   var ws=p?new W(u,p):new W(u),sd=ws.send;ws.send=function(d){if(typeof d==='string'&&d.indexOf('"setup"')>=0)d=mp(d,V.map);return sd.call(ws,d);};return ws;}
   return p?new W(u,p):new W(u);}
 NW.prototype=W.prototype;['CONNECTING','OPEN','CLOSING','CLOSED'].forEach(function(k){NW[k]=W[k];});window.WebSocket=NW;
-})();</script><style id="ntHide">label[for="bridge"],#bridge,#bridge+small,#nqRuler,#nqProt,#v5Gear,button[aria-label="計算機"],.ib[aria-label="計算機"],button[aria-label="直尺"],button[aria-label="量角器"],#nqMoreM [data-l="計算機"],#nqMoreM [data-l="直尺"],#nqMoreM [data-l="量角器"],#nqMoreM [data-l="__ruler"]{display:none!important}</style><script>window.__ntApk=1;try{if(parent!==window&&parent.__v5Bridge)window.NativeMode=parent.__v5Bridge(window);}catch(e){}</script>
+})();</script><style id="ntHide">label[for="bridge"],#bridge,#bridge+small,#nqRuler,#nqProt,button[aria-label="計算機"],.ib[aria-label="計算機"],button[aria-label="直尺"],button[aria-label="量角器"],#nqMoreM [data-l="計算機"],#nqMoreM [data-l="直尺"],#nqMoreM [data-l="量角器"],#nqMoreM [data-l="__ruler"]{display:none!important}</style><script>window.__ntApk=1;try{if(parent!==window&&parent.__v5Bridge)window.NativeMode=parent.__v5Bridge(window);}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#000000">
@@ -2270,7 +2270,7 @@ body.nt-split #inkBar{right:30px}body.nt-split #cvBar{right:30px!important}
 <div id="clov" class="pop" role="dialog" aria-label="AI 整理"><header><b id="clovT"></b><small id="clovS"></small><button class="x" id="clovX" aria-label="關閉">×</button></header><div class="bd" id="clovB"></div><div class="ft" id="clovF"></div></div>
 <div id="themes" class="pop" role="menu" aria-label="主題"></div>
 <div id="settings" class="pop" role="dialog" aria-label="設定">
-  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">Note Things 1.5・版本 12/15 20:46</small></h2>
+  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">Note Things 1.5・版本 12/15 20:58</small></h2>
   <label for="key">語音 AI 金鑰</label><input id="key" type="password" autocomplete="off" placeholder="貼上金鑰">
   <small>只存在這台電腦的瀏覽器，直接連到 AI 服務。</small>
   <label for="voice">老師的聲音</label><div style="display:flex;gap:8px"><select id="voice" style="flex:1"><option value="">預設</option><option value="Kore">Kore（女，沉穩）</option><option value="Aoede">Aoede（女，輕快）</option><option value="Leda">Leda（女，年輕）</option><option value="Zephyr">Zephyr（女，明亮）</option><option value="Puck">Puck（男，活潑）</option><option value="Charon">Charon（男，低沉）</option><option value="Fenrir">Fenrir（男，有精神）</option><option value="Orus">Orus（男，穩重）</option></select><button id="vtry" type="button" style="min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC',sans-serif;cursor:pointer;white-space:nowrap">試聽</button></div><small id="vmsg">選一個聲音按「試聽」，老師會用那個聲音說一句話（需要先填金鑰）。</small>
@@ -14580,7 +14580,7 @@ const TSYS=()=>'你是學生的一對一家教老師'+(PHONE?'，同時也是他
  +'2. 要講概念、過程、圖形、推導、步驟時，先呼叫 show 在畫板上演一段動畫（request 寫具體：主題、畫面上的東西、依序發生的步驟、要標出的數值，60～150 字），文字只講重點並配合動畫。學生要改目前這張圖時 edit 設 true。不要說「畫好了」或報幕。\n'
  +'3. 一次只教一小段，新名詞先定義；講完一段才問一個確認的小問題，然後停下等他。他答錯就換個方法再講。\n'
  +(PHONE?'4. 他要記事、提醒、鬧鐘、行事曆、讀書計畫、旅遊、記帳、上網查、寄信草稿等生活瑣事 → 呼叫 assistant（task 寫完整需求，含時間地點），之後只用一句話回應，不要重複助理會顯示的內容。\n':'')
- +'5. 不提到任何 AI 模型名稱。\n'+(()=>{try{return window.__v15deep&&__v15deep.on?__v15deep.tsys():'';}catch(e){return '';}})()+(()=>{try{return window.__quiet&&__quiet.sys?__quiet.sys():'';}catch(e){return '';}})()+(()=>{try{return window.__solve&&__solve.tsys?__solve.tsys():'';}catch(e){return '';}})();
+ +'5. 不提到任何 AI 模型名稱。\n'+(()=>{try{return window.__v15deep&&__v15deep.on?__v15deep.tsys():'';}catch(e){return '';}})()+(()=>{try{return window.__quiet&&__quiet.sys?__quiet.sys():'';}catch(e){return '';}})()+(()=>{try{return window.__solve&&__solve.tsys?__solve.tsys():'';}catch(e){return '';}})()+(()=>{try{return window.__mem&&__mem.tsys?__mem.tsys():'';}catch(e){return '';}})();
 const TTOOLS=[{name:'show',description:'在學生的畫板上播放一段教學動畫或圖解。立刻回傳，動畫會自己出現。',input_schema:{type:'object',properties:{request:{type:'string',description:'要演什麼，具體寫出主題、畫面上的東西、依序的步驟、要標的數值或式子。60～150 字。'},edit:{type:'boolean',description:'要在目前這張動畫上增加或修改時設 true。'}},required:['request']}},
  {name:'assistant',description:'交給生活助理處理日常瑣事（提醒、鬧鐘、行事曆、待辦、讀書計畫、旅遊、記帳、查資料、寄信草稿、字卡、記住他的資訊）。助理會自己用動畫顯示結果。',input_schema:{type:'object',properties:{task:{type:'string',description:'完整需求，含時間、地點、對象等細節。'}},required:['task']}}];
 const Text={hist:[],gen:0,img:null,
@@ -14588,11 +14588,11 @@ const Text={hist:[],gen:0,img:null,
   put(t,wait){const b=Text.box();if(!b)return;b.classList.toggle('wait',!!wait);b.textContent=t;b.scrollTop=0;},
   async send(t){t=String(t||'').trim();if(!t)return;const my=++Text.gen;
     if(!ckey()){Text.put('還沒設定 文字 AI 金鑰，請到設定填好。');return;}
-    const img=(Text.img&&Date.now()-Text.img.t<600000?Text.img.data:'')||(()=>{try{return window.__solve&&__solve.imgFor?__solve.imgFor(t):'';}catch(e){return '';}})();Text.img=null;
+    const img=(Text.img&&Date.now()-Text.img.t<600000?Text.img.data:'')||(()=>{try{return window.__solve&&__solve.imgFor?__solve.imgFor(t):'';}catch(e){return '';}})()||(()=>{try{return window.__mem&&__mem.imgFor?__mem.imgFor(t):'';}catch(e){return '';}})();Text.img=null;
     const uc=img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:t}]:t;
     const msgs=Text.hist.slice(-12).concat([{role:'user',content:uc}]);Text.put('…',true);document.body.classList.add('agthink');
     const m=MODEL(t,img);let say='';
-    try{for(let r=0;r<4;r++){const j=await api({model:m,max_tokens:900,output_config:{effort:'low'},system:[{type:'text',text:TSYS()+'\n'+ctx(),cache_control:{type:'ephemeral'}}],tools:(PHONE?TTOOLS:TTOOLS.filter(t=>t.name!=='assistant')).concat((()=>{try{return window.__solve&&__solve.ttools?__solve.ttools():[];}catch(e){return [];}})()),messages:msgs});
+    try{for(let r=0;r<4;r++){const j=await api({model:m,max_tokens:900,output_config:{effort:'low'},system:[{type:'text',text:TSYS()+'\n'+ctx(),cache_control:{type:'ephemeral'}}],tools:(PHONE?TTOOLS:TTOOLS.filter(t=>t.name!=='assistant')).concat((()=>{try{return window.__solve&&__solve.ttools?__solve.ttools():[];}catch(e){return [];}})()).concat((()=>{try{return window.__mem&&__mem.ttools?__mem.ttools():[];}catch(e){return [];}})()),messages:msgs});
         addUsage(m,j.usage);if(my!==Text.gen)return;
         const tx=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('').trim();if(tx){say+=(say?'\n':'')+tx;Text.put(say);}
         const uses=(j.content||[]).filter(b=>b.type==='tool_use');if(!uses.length||j.stop_reason!=='tool_use')break;
@@ -14601,13 +14601,16 @@ const Text={hist:[],gen:0,img:null,
           if(u.name==='show'){try{window.__v15draw&&__v15draw(a.request,a.edit===true);out='ok：動畫正在畫板上出現，文字只講重點。';}catch(e){out='error：'+e.message;}}
           else if(u.name==='assistant'){A.ask(String(a.task||t),{quiet:false}).catch(()=>{});out='ok：助理正在處理，結果會用動畫顯示。用一句話回應就好。';}
           else if(u.name==='solve_step'&&window.__solve&&__solve.ttool){try{out=await __solve.ttool(u.name,a);}catch(e){out='error：'+e.message;}}
+          else if(window.__mem&&__mem.has&&__mem.has(u.name)){try{out=__mem.ttool(u.name,a);}catch(e){out='error：'+e.message;}}
           else out='error：沒有這個工具';
           res.push({type:'tool_result',tool_use_id:u.id,content:out});}
         msgs.push({role:'user',content:res});}
     }catch(e){if(my===Text.gen)Text.put('連線出了點問題（'+String(e.message||e).slice(0,60)+'），再送一次試試。');document.body.classList.remove('agthink');return;}
     document.body.classList.remove('agthink');if(my!==Text.gen)return;
     if(!say)say='好。';Text.put(say);
-    Text.hist.push({role:'user',content:img?'（附了一張照片）'+t:t},{role:'assistant',content:say});if(Text.hist.length>16)Text.hist.splice(0,Text.hist.length-16);
+    Text.hist.push({role:'user',content:img?'（附了一張照片）'+t:t},{role:'assistant',content:say});try{window.__mem&&(__mem.note('學生',t),__mem.note('老師',say));}catch(e){}
+    /* 問答統整：太長時前面的對話先統整成重點保存（__mem.fold），不直接丟掉 */
+    if(Text.hist.length>16){const dr=Text.hist.splice(0,Text.hist.length-12);try{window.__mem&&__mem.fold&&__mem.fold(dr);}catch(e){}}
     try{window.__quiet&&__quiet.turn(say,t,{turnComplete:true});}catch(e){}}
 };
 A.Text=Text;
@@ -14753,7 +14756,7 @@ const SCENE='把照片裡這道題目描述的情境用動畫演出來：題目�
 /* ---------- 5. 解題期間畫圖放慢、只畫這一步 ---------- */
 (function hookDraw(k){const V=window.__v15;if(!V||!V.shapeNote){if(k<40)setTimeout(()=>hookDraw(k+1),250);return;}
   const n0=V.shapeNote;V.shapeNote=function(){let s='';try{s=n0.apply(this,arguments)||'';}catch(e){}
-    if((S.on||S.state==='solving')&&Date.now()-S.t<30*60000)s+='\n\n這是解題模式（學生正在一步一步解一道題目）：節奏放慢，讓他看得清楚。每個動作的 dur 設 1.5～2.5 秒，同一步的東西用 "seq": true 一樣一樣出現；只畫這次要求的內容，不要先畫出後面的步驟或答案。要求裡寫的數值與算式照抄，不要自己算、不要改。';
+    if(S.on||S.state==='solving')s+='\n\n這是解題模式（學生正在一步一步解一道題目）：節奏放慢，讓他看得清楚。每個動作的 dur 設 1.5～2.5 秒，同一步的東西用 "seq": true 一樣一樣出現；只畫這次要求的內容，不要先畫出後面的步驟或答案。要求裡寫的數值與算式照抄，不要自己算、不要改。';
     return s;};
   const b0=V.botRes;V.botRes=function(){let v=0;try{v=b0.apply(this,arguments)||0;}catch(e){}try{const el=document.getElementById('solveBar');if(el&&el.classList.contains('on')&&V.mob){const r=el.getBoundingClientRect();if(r.height>4)v+=Math.round(r.height+6);}}catch(e){}return v;};})(0);
 
@@ -14790,7 +14793,205 @@ function start(title){S.on=true;S.title=title||'';S.t=Date.now();const b=el();b.
 function stop(quiet){S.on=false;S.gen++;S.plan=null;S.state='';S.wait=null;S.auto=false;clearTimeout(S.autoT);const b=document.getElementById('solveBar');if(b){b.classList.remove('show');setTimeout(()=>{if(!S.on){b.classList.remove('on');try{dispatchEvent(new Event('resize'));}catch(e){}}},280);}if(!quiet)log('解題','結束解題');}
 S.start=start;S.stop=stop;S.solve=solve;S.act=act;S.step=step;
 addEventListener('resize',()=>{try{place();}catch(e){}});
-setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000)stop();},500);
+/* 商業版 12/15：解題進度全程保留，不再 40 分鐘自動結束（他按結束或傳新題目才換） */
+setInterval(()=>{try{if(S.on)place();}catch(e){}},500);
+})();
+
+</script>
+<script id="memJs">
+/* 商業版 AI 記憶（12/15 使用者 同意的修法：A 學習記憶、省錢版 B、D 讀筆記、問答統整、釘住目前這一題）
+   起因：他給老師題目、請它一步一步教，解到一半就跑掉、忘記題目。語音老師的對話視窗約 8000 token 就會被壓縮，
+   兩三分鐘前給的題目和照片會被擠掉；斷線重連沒有接續代碼時也只剩一句脈絡。
+
+   做法（不改 engine.js，全部在外層掛鉤）：
+   ・釘題：學生給一題要解的題目（照片、打字或口述），老師呼叫 pin_problem 記下題目全文；拍照解題的題目與進度也自動釘住。
+     釘住的題目（含照片）存在這台裝置，解完才放掉；沒解完的留著，下次上課老師會知道、可以接著教。
+   ・省錢版 B：不提高壓縮門檻。偵測到被壓縮（usageMetadata 的上下文 token 突然變少），就把「釘住的題目＋進度＋這堂課重點」
+     附在下一個工具回覆裡補回去（不多花一輪對話）；兩輪內都沒有工具呼叫才單獨送一句提醒。重連時系統提示本來就會重送，一起帶上。
+   ・A 學習記憶：每隔幾分鐘、離開或斷線時，用快速模型把這段上課整理進一份 600 字內的記憶（學過什麼、常錯、偏好、沒解完的題），
+     之後每次上課都帶給老師。設定裡可以看、改、清除。
+   ・D 讀筆記：老師知道他有哪些筆記本（名稱、科目、AI 整理過的摘要），可以呼叫 read_notes 找相關的筆記照著教。
+   ・問答統整：文字老師（安靜模式）對話太長時，前面的對話先統整成重點保存，不是直接丟掉。
+   localStorage mem_off=1 整個關掉。 */
+(()=>{
+const LSG=k=>{try{return localStorage.getItem(k)||'';}catch(e){return '';}};
+const LSS=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch(e){}};
+const J=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}};
+const JS=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+if(LSG('mem_off')==='1')return;
+const log=(a,b)=>{try{window.Ev&&Ev.add(a,b);}catch(e){}try{console.log('[mem]',a,b||'');}catch(e){}};
+const conv=t=>{try{return window.S2T?S2T.conv(String(t||'')):String(t||'');}catch(e){return String(t||'');}};
+const V=()=>window.__v15||{};
+const M={log:[],tok:0,lastTok:0,pend:'',pendTurns:0,turnsSince:0,lastSum:0,sumBusy:false,lesson:J('nt_lesson',null)};window.__mem=M;
+
+/* ---------- 釘題 ---------- */
+const PK='nt_pin',PI='nt_pin_img',OPEN='nt_pins_open';
+M.pin=()=>{const p=J(PK,null);return p&&!p.done?p:null;};
+M.pinImg=()=>LSG(PI);
+function setPin(p,img){const old=M.pin();
+  if(old&&p.text&&old.text&&old.text!==p.text&&!old.done)keepOpen(old);
+  const n=Object.assign({t:Date.now(),progress:'',done:false},old&&!p.fresh?old:{},p);delete n.fresh;JS(PK,n);
+  if(img!==undefined)LSS(PI,img||null);paintSet();return n;}
+function keepOpen(p){const L=J(OPEN,[]).filter(x=>x.text!==p.text);L.push({text:String(p.text).slice(0,400),progress:p.progress||'',t:p.t});JS(OPEN,L.slice(-5));}
+function donePin(){const p=M.pin();if(!p)return;p.done=true;p.endT=Date.now();JS(PK,p);LSS(PI,null);JS(OPEN,J(OPEN,[]).filter(x=>x.text!==p.text));paintSet();}
+M.clearPin=()=>{JS(PK,null);LSS(PI,null);JS(OPEN,[]);paintSet();};
+function pinText(){const p=M.pin();if(!p)return '';
+  let s='【釘住的題目】（解完之前一直以這題為準：不要換題、不要忘記、數字照這裡）\n'+p.text+(p.progress?'\n目前進度：'+p.progress:'');
+  const S=window.__solve;if(S&&S.on&&S.plan)s+='\n（這題的驗算過解法在 solve_step：用 action=check 可以再拿一次題目、解法和進度。）';
+  else if(p.sol)s+='\n之前整理好的解法：'+p.sol;
+  return s;}
+function lessonText(){const v=V(),L=M.lesson;let s='';
+  const tp=v.tpName||v.subj||'';if(tp)s+='目前主題：'+tp+'。';
+  const cv=(v.cov||[]).slice(-8);if(cv.length)s+='已經講過：'+cv.join('、')+'。';
+  if(L&&L.sum&&Date.now()-L.t<3*3600000)s+='這堂課到目前的重點：'+L.sum;
+  const lt=v.cont&&v.cont.lastT;if(lt)s+='你最後說到：「'+lt+'」。';
+  return s;}
+M.recap=()=>{const a=pinText(),b=lessonText();if(!a&&!b)return '';
+  return '（系統備忘：對話前面的部分已經被壓縮，這是你需要記得的內容。不要提到這段備忘，照常接著教。）\n'+(a?a+'\n':'')+b;};
+
+/* ---------- 給老師的規則與工具 ---------- */
+const RULE='\n\n【記憶】\n1. 學生給你一道要解的題目（拍照、打字或口述），在開始解之前先呼叫 pin_problem（action=set），把題目逐字完整寫進 problem（所有數字、單位、條件、選項都要）。每講完一步呼叫 pin_problem（action=progress）用一句話記下講到哪、他卡在哪、下一步是什麼。整題解完、他懂了才呼叫 action=done。\n'
+ +'2. 有【釘住的題目】時，他問的就是這題：照它的數字一步一步接著教，不要換題、不要重新開始、不要自己改數字。他明確說要換題才換。\n'
+ +'3. 他問到自己的筆記、講義或之前寫過的東西時，呼叫 read_notes 找相關的筆記本，照他的筆記內容教。\n';
+function books(){let ix=null;
+  try{const f=parent&&parent!==window&&parent.document.getElementById('fN');const L=f&&f.contentWindow&&f.contentWindow.__hnqLib&&f.contentWindow.__hnqLib();ix=L&&L.get().index;}catch(e){}
+  if(!ix)try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^notes\.kv\//.test(k))continue;const o=JSON.parse(localStorage.getItem(k)||'null');if(o&&Array.isArray(o.notebooks)){ix=o;break;}}}catch(e){}
+  if(!ix)return [];const sub=id=>((ix.subjects||[]).find(s=>s.id===id)||{}).name||'';
+  return (ix.notebooks||[]).filter(n=>!n.trashedAt).map(n=>({title:n.title||'未命名',subject:sub(n.subjectId),folder:n.folder||'',summary:n.ai&&n.ai.summary||'',kw:n.ai&&n.ai.keywords||[],pages:n.pageCount||0,u:+new Date(n.updatedAt||0)}));}
+function booksText(){const b=books().sort((x,y)=>y.u-x.u).slice(0,25);if(!b.length)return '';
+  return '\n他的筆記本（最近的在前）：'+b.map(x=>x.title+(x.subject?'（'+x.subject+(x.folder?'／'+x.folder:'')+'）':'')).join('、')+'。\n';}
+function readNotes(q){q=String(q||'').trim();const b=books();if(!b.length)return {result:'他還沒有筆記本。'};
+  const ws=q.split(/[\s，、,。]+/).filter(Boolean);
+  const sc=x=>{const h=(x.title+' '+x.subject+' '+x.folder+' '+x.summary+' '+x.kw.join(' ')).toLowerCase();return ws.reduce((k,w)=>k+(h.includes(w.toLowerCase())?1:0),0);};
+  const hit=b.map(x=>[sc(x),x]).filter(a=>a[0]>0||!ws.length).sort((a,c)=>c[0]-a[0]||c[1].u-a[1].u).slice(0,5).map(a=>a[1]);
+  if(!hit.length)return {result:'筆記裡找不到跟「'+q+'」有關的筆記本。照一般方式教，不要假裝看過他的筆記。'};
+  const none=hit.every(x=>!x.summary&&!x.kw.length);
+  return {result:hit.map(x=>'《'+x.title+'》'+(x.subject?'科目：'+x.subject+(x.folder?'／'+x.folder:'')+'；':'')+x.pages+' 頁；'+(x.summary?'內容：'+x.summary:'')+(x.kw.length?'；關鍵字：'+x.kw.join('、'):'')).join('\n')
+    +(none?'\n（這些筆記還沒有 AI 整理過的內容摘要，只知道名稱。可以請他打開那本筆記給你看，不要編造內容。）':'')};}
+function memText(){const m=J('nt_mem',null),op=J(OPEN,[]).filter(x=>!M.pin()||x.text!==M.pin().text);let s='';
+  if(m&&m.text)s+='\n【他的學習記憶】（之前上課整理的，參考就好，不要逐條唸出來）\n'+m.text+'\n';
+  if(op.length)s+='\n他之前還沒解完的題目（他提到時可以接著教）：'+op.map(x=>'「'+String(x.text).slice(0,120)+'」'+(x.progress?'（講到：'+x.progress+'）':'')).join('；')+'\n';
+  return s;}
+M.sys=()=>RULE+memText()+booksText()+(M.pin()?'\n'+pinText()+'\n':'')+(M.lesson&&M.lesson.sum&&Date.now()-M.lesson.t<3*3600000?'\n這堂課到目前的重點：'+M.lesson.sum+'\n':'');
+const TOOLS=[{name:'pin_problem',description:'釘住學生給的題目，解完之前一直記得。給題目時 set（problem 寫題目全文），每講完一步 progress，解完 done。',
+  parameters:{type:'OBJECT',properties:{action:{type:'STRING',description:'set（新題目）、progress（更新進度）、done（解完）'},problem:{type:'STRING',description:'set 時：題目逐字全文，含所有數字、單位、條件、選項'},progress:{type:'STRING',description:'講到哪、他卡在哪、下一步是什麼，一句話'}},required:['action']}},
+ {name:'read_notes',description:'找學生自己的筆記本（名稱、科目、內容摘要），照他的筆記教。',parameters:{type:'OBJECT',properties:{query:{type:'STRING',description:'要找的主題或關鍵字'}},required:['query']}}];
+function tool(name,a){a=a||{};
+  if(name==='read_notes')return readNotes(a.query);
+  const k=String(a.action||'set');
+  if(k==='done'){donePin();log('記憶','題目解完，放掉釘選');return {result:'好，這題解完了，釘選已放掉。'};}
+  if(k==='progress'){const p=M.pin();if(!p)return {result:'目前沒有釘住的題目。'};p.progress=conv(a.progress||'').slice(0,200);JS(PK,p);return {result:'進度已記下。'};}
+  const t=conv(a.problem||'').trim();if(!t)return {result:'problem 要寫題目全文。'};
+  const img=(()=>{const L=V().lastImg;return L&&Date.now()-L.t<10*60000?L.data:undefined;})();
+  setPin({text:t.slice(0,1500),progress:conv(a.progress||''),fresh:true,src:'teacher'},img);log('記憶','釘住題目：'+t.slice(0,30));
+  return {result:'題目已釘住，解完前會一直記得。照這題一步一步教，講完一步就停下來等他。'};}
+M.tool=tool;
+/* 文字老師（安靜模式，agent.js）用的工具格式 */
+M.ttools=()=>TOOLS.map(t=>({name:t.name,description:t.description,input_schema:{type:'object',properties:Object.fromEntries(Object.entries(t.parameters.properties).map(([k,v])=>[k,{type:'string',description:v.description}])),required:t.parameters.required}}));
+M.ttool=(name,a)=>{if(!TOOLS.some(t=>t.name===name))return null;const r=tool(name,a);return r.result;};
+M.has=n=>TOOLS.some(t=>t.name===n);
+M.tsys=()=>M.sys()+(M.qa&&M.qa.sum?'\n前面的對話統整：'+M.qa.sum+'\n':'');
+/* 釘住的題目有照片：文字老師問到題目時一起附上 */
+M.imgFor=t=>{const p=M.pin();if(!p)return '';const im=M.pinImg();return im&&/題|圖|照片|看不清|這一步|下一步|怎麼|為什麼|不懂|算/.test(String(t||''))?im:'';};
+
+/* 語音老師：系統提示＋工具（包 __agent 的掛鉤；engine.js 每次連線都會重新拿，重連也會帶上釘住的題目） */
+(function hookAgent(k){const A=window.__agent;if(!A||!A.sys){if(k<60)setTimeout(()=>hookAgent(k+1),250);return;}
+  const sys0=A.sys,tools0=A.tools,has0=A.has,call0=A.call;
+  A.sys=()=>sys0()+M.sys();A.tools=()=>tools0().concat(TOOLS);A.has=n=>M.has(n)||has0(n);
+  A.call=(fc,a)=>M.has(fc.name)?Promise.resolve({id:fc.id,name:fc.name,response:tool(fc.name,a)}):call0(fc,a);})(0);
+
+/* ---------- 拍照解題：題目和進度自動釘住 ---------- */
+(function hookImg(k){const g0=window.__agImg;if(typeof g0!=='function'){if(k<60)setTimeout(()=>hookImg(k+1),250);return;}
+  window.__agImg=function(items){try{const im=(items||[]).filter(it=>it&&it.v),tx=(items||[]).filter(it=>it&&it.t&&!it.v).map(it=>it.t).join('');
+      if(im.length>=1&&im.length<=3&&!/作答|批改|紙飛機|PDF《|講義《/.test(tx)){M.photoT=Date.now();M.photo=im[0].v;}}catch(e){}
+    return g0.apply(this,arguments);};})(0);
+setInterval(()=>{try{const S=window.__solve;if(!S)return;
+  if(S.on&&S.plan&&S.img){const p=S.plan,txt=(p.title?p.title+'：':'')+p.statement+(p.given&&p.given.length?'；已知：'+p.given.join('、'):'')+(p.find?'；求：'+p.find:'');
+    const prog='已給 '+S.hints+'/'+p.hints.length+' 個提示、已講 '+S.cur+'/'+p.steps.length+' 步'+(S.cur<p.steps.length?'，下一步：'+p.steps[S.cur].say:'，答案講完了');
+    const sol=p.steps.map((s,i)=>(i+1)+'. '+s.say).join(' ')+' 答案：'+p.answer;
+    const cur=J(PK,null);
+    if(!cur||cur.text!==txt){setPin({text:txt,progress:prog,sol,fresh:true,src:'photo'},S.img);log('記憶','拍照題目已釘住');}
+    else if(!cur.done&&cur.progress!==prog){cur.progress=prog;JS(PK,cur);}
+    if(S.cur>=p.steps.length&&!M.ansT)M.ansT=Date.now();}
+  else if(!S.on&&S.state===''&&M.photo&&M.photoT&&Date.now()-M.photoT<20000&&!M.pin()){/* 解題沒解出來：至少把照片釘住 */
+    setPin({text:'（學生拍的題目照片，內容請看照片）',fresh:true,src:'photo'},M.photo);M.photo='';}
+  /* 答案講完、又過了五分鐘沒再問這題 → 算解完 */
+  if(M.ansT&&Date.now()-M.ansT>5*60000){M.ansT=0;const p=M.pin();if(p&&p.src==='photo')donePin();}}catch(e){}},1500);
+
+/* ---------- 語音連線：記逐字稿、偵測壓縮、補回重點 ---------- */
+const RW=window.WebSocket;
+function NW(u,p){const ws=p===undefined?new RW(u):new RW(u,p);try{if(/BidiGenerate|nt:voice/i.test(String(u)))attach(ws);}catch(e){}return ws;}
+NW.prototype=RW.prototype;['CONNECTING','OPEN','CLOSING','CLOSED'].forEach(k=>{try{NW[k]=RW[k];}catch(e){}});window.WebSocket=NW;
+function add(r,t){t=conv(t);if(!t)return;const L=M.log,l=L[L.length-1];if(l&&l.r===r&&Date.now()-l.t<15000){l.x+=t;l.t=Date.now();}else L.push({r,x:t,t:Date.now()});if(L.length>400)L.splice(0,L.length-400);}
+M.note=add;
+function attach(ws){
+  const s0=ws.send.bind(ws);
+  /* 工具回覆經過這裡：有待補的重點就附在第一則回覆裡，不多花一輪 */
+  ws.send=d=>{if(typeof d==='string'&&M.pend&&d.indexOf('"toolResponse"')>=0){try{const o=JSON.parse(d),fr=o.toolResponse&&o.toolResponse.functionResponses;
+      if(fr&&fr.length){fr[0].response=Object.assign({},fr[0].response||{},{memo:M.pend});const im=M.pinImg();M.pend='';M.pendTurns=0;d=JSON.stringify(o);log('記憶','壓縮後補回重點（附在工具回覆）');
+        if(im)setTimeout(()=>{try{s0(JSON.stringify({realtimeInput:{video:{data:im,mimeType:'image/jpeg'}}}));}catch(e){}},50);}}catch(e){}}
+    return s0(d);};
+  M.ws=ws;M.tok=0;
+  ws.addEventListener('message',async ev=>{let m;try{const t=typeof ev.data==='string'?ev.data:await ev.data.text();m=JSON.parse(t);}catch(e){return;}
+    if(m.setupComplete){M.turnsSince=0;return;}
+    const u=m.usageMetadata;if(u){const n=+(u.promptTokenCount||u.totalTokenCount||0);
+      if(n>0){if(M.tok>3000&&n<M.tok*0.75){const r=M.recap();if(r){M.pend=r;M.pendTurns=0;log('記憶','偵測到對話被壓縮（'+M.tok+'→'+n+'）');}}M.tok=n;}}
+    const sc=m.serverContent;if(!sc)return;
+    if(sc.inputTranscription&&sc.inputTranscription.text)add('學生',sc.inputTranscription.text);
+    if(sc.outputTranscription&&sc.outputTranscription.text)add('老師',sc.outputTranscription.text);
+    if(sc.turnComplete){M.turnsSince++;
+      /* 有釘題時每 8 輪也補一次（防止沒收到用量資訊）；待補的重點兩輪都沒有工具呼叫，就單獨送一句 */
+      if(!M.pend&&M.pin()&&M.turnsSince>=8){M.pend=M.recap();M.pendTurns=0;}
+      if(M.pend&&++M.pendTurns>2&&ws.readyState===1){const r=M.pend;M.pend='';M.pendTurns=0;M.turnsSince=0;
+        try{const im=M.pinImg();if(im)s0(JSON.stringify({realtimeInput:{video:{data:im,mimeType:'image/jpeg'}}}));s0(JSON.stringify({realtimeInput:{text:r+'\n（這是提醒，不用回應；學生還沒說話就安靜等他。）'}}));log('記憶','壓縮後補回重點（單獨提醒）');}catch(e){}}
+      if(M.pend===''&&M.turnsSince>=8)M.turnsSince=0;
+      maybeSum(false);}});
+  ws.addEventListener('close',()=>{if(M.ws===ws)maybeSum(true);});}
+
+/* ---------- A 學習記憶＋這堂課重點（快速模型，幾分鐘一次） ---------- */
+const SUMSYS='你幫一位學生維護「學習記憶」。輸入是舊的記憶和最近一段上課逐字稿。只輸出一個 JSON：{"memory":"新的學習記憶","lesson":"這堂課到目前的重點"}。\n'
+ +'memory：600 字以內、條列（每條一行、開頭「- 」），合併舊記憶和這段新內容：學過哪些主題（學到哪）、常錯或不懂的地方、他的偏好（例如要慢一點、喜歡看動畫）、考試或目標、還沒解完的題目（題目重點＋講到哪）。舊記憶裡已經過時或重複的刪掉。不要寫逐字稿細節、不要寫寒暄。\n'
+ +'lesson：250 字以內，這堂課目前在教什麼、講到哪、他給過的題目或資料（數字照抄）、他答對答錯的地方、下一步要做什麼。\n一律繁體中文（台灣用語），不要提到任何 AI 或模型名稱。';
+async function maybeSum(force){const now=Date.now();if(M.sumBusy)return;
+  const fresh=M.log.filter(x=>x.t>M.lastSum);const chars=fresh.reduce((k,x)=>k+x.x.length,0);
+  if(chars<(force?150:500)||(!force&&now-M.lastSum<4*60000))return;
+  if(!(window.__nbrain&&__nbrain.call))return;
+  M.sumBusy=true;const upTo=now;
+  try{const old=J('nt_mem',null),p=M.pin(),L=M.lesson&&now-M.lesson.t<3*3600000?M.lesson.sum:'';
+    const tr=M.log.filter(x=>x.t>now-40*60000).map(x=>x.r+'：'+x.x).join('\n').slice(-7000);
+    const u='舊的學習記憶：\n'+(old&&old.text||'（還沒有）')+'\n\n'+(L?'這堂課之前整理的重點：'+L+'\n\n':'')+(p?'目前釘住、還沒解完的題目：'+p.text+(p.progress?'（'+p.progress+'）':'')+'\n\n':'')+'最近的上課逐字稿：\n'+tr;
+    const r=await __nbrain.call({system:SUMSYS,messages:[{role:'user',content:u}],m:'nbrain-kfast-5-5',max_tokens:1500,task:'memory'});
+    let t=String(r&&r.text||'');const a=t.indexOf('{'),b=t.lastIndexOf('}');const o=a>=0&&b>a?JSON.parse(t.slice(a,b+1)):null;
+    if(o&&o.memory){JS('nt_mem',{text:conv(o.memory).slice(0,900),t:now});}
+    if(o&&o.lesson){M.lesson={sum:conv(o.lesson).slice(0,400),t:now};JS('nt_lesson',M.lesson);}
+    M.lastSum=upTo;log('記憶','學習記憶已更新');paintSet();
+  }catch(e){log('記憶','更新失敗：'+String(e&&e.message||e).slice(0,60));M.lastSum=now-3*60000;}finally{M.sumBusy=false;}}
+M.sum=maybeSum;
+setInterval(()=>maybeSum(false),60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')maybeSum(true);});
+
+/* ---------- 問答統整（文字老師對話太長時，前面的先統整，不直接丟掉） ---------- */
+M.qa=J('nt_qa',null);if(M.qa&&Date.now()-M.qa.t>6*3600000)M.qa=null;
+M.fold=async dropped=>{if(!dropped||!dropped.length||!(window.__nbrain&&__nbrain.call))return;
+  const tx=dropped.map(x=>(x.role==='user'?'學生：':'老師：')+(typeof x.content==='string'?x.content:'（照片）')).join('\n').slice(-5000);
+  try{const r=await __nbrain.call({system:'把這段家教對話統整成 300 字內的重點：他問了什麼、老師教到哪、他給過的題目與數字（照抄）、他答對答錯的地方、還沒解決的問題。只輸出重點本身，繁體中文。',
+      messages:[{role:'user',content:(M.qa&&M.qa.sum?'之前的統整：'+M.qa.sum+'\n\n':'')+'接下來的對話：\n'+tx}],m:'nbrain-kfast-5-5',max_tokens:700,task:'qa-sum'});
+    const s=conv(String(r&&r.text||'').trim());if(s){M.qa={sum:s.slice(0,600),t:Date.now()};JS('nt_qa',M.qa);log('記憶','問答已統整');}}catch(e){}};
+
+/* ---------- 設定：看、改、清除記憶 ---------- */
+function paintSet(){const b=document.getElementById('memBox');if(!b)return;const m=J('nt_mem',null),p=M.pin();
+  const ta=document.getElementById('memTx');if(ta&&document.activeElement!==ta)ta.value=m&&m.text||'';
+  const pp=document.getElementById('memPin');if(pp)pp.textContent=p?'釘住的題目：'+String(p.text).slice(0,120)+(p.progress?'（'+p.progress+'）':''):'目前沒有釘住的題目。';}
+(function setUI(k){const st=document.getElementById('settings'),rs=document.getElementById('reset');if(!st||!rs){if(k<60)setTimeout(()=>setUI(k+1),500);return;}
+  if(document.getElementById('memBox'))return;
+  const d=document.createElement('div');d.id='memBox';
+  d.innerHTML='<label for="memTx">學習記憶（老師每次上課都會參考，可以自己改）</label><textarea id="memTx" rows="6" style="width:100%;box-sizing:border-box;resize:vertical;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);padding:10px;font:14px/1.6 inherit"></textarea>'
+   +'<small id="memPin"></small><div class="row" style="margin-top:6px"><button type="button" id="memSave">儲存記憶</button><button type="button" id="memPinX">放掉釘題</button><button type="button" id="memClr">清除記憶</button></div>';
+  const lab=rs.closest('label')||rs;lab.parentNode.insertBefore(d,lab);
+  d.querySelector('#memSave').onclick=()=>{JS('nt_mem',{text:String(document.getElementById('memTx').value||'').slice(0,1200),t:Date.now()});paintSet();};
+  d.querySelector('#memPinX').onclick=()=>{donePin();};
+  d.querySelector('#memClr').onclick=()=>{JS('nt_mem',null);JS('nt_lesson',null);JS('nt_qa',null);M.lesson=null;M.qa=null;M.clearPin();paintSet();};
+  paintSet();new MutationObserver(()=>{if(st.classList.contains('open')||st.style.display!=='none')paintSet();}).observe(st,{attributes:true,attributeFilter:['class','style']});})(0);
 })();
 
 </script>

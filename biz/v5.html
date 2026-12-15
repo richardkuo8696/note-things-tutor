@@ -27,7 +27,7 @@ function NW(u,p){u=String(u);if(u.indexOf('nt:voice')===0){var q=u.indexOf('?');
   var ws=p?new W(u,p):new W(u),sd=ws.send;ws.send=function(d){if(typeof d==='string'&&d.indexOf('"setup"')>=0)d=mp(d,V.map);return sd.call(ws,d);};return ws;}
   return p?new W(u,p):new W(u);}
 NW.prototype=W.prototype;['CONNECTING','OPEN','CLOSING','CLOSED'].forEach(function(k){NW[k]=W[k];});window.WebSocket=NW;
-})();</script><style id="ntHide">label[for="bridge"],#bridge,#bridge+small,#nqRuler,#nqProt,#v5Gear,button[aria-label="計算機"],.ib[aria-label="計算機"],button[aria-label="直尺"],button[aria-label="量角器"],#nqMoreM [data-l="計算機"],#nqMoreM [data-l="直尺"],#nqMoreM [data-l="量角器"],#nqMoreM [data-l="__ruler"]{display:none!important}</style><meta charset="utf-8">
+})();</script><style id="ntHide">label[for="bridge"],#bridge,#bridge+small,#nqRuler,#nqProt,button[aria-label="計算機"],.ib[aria-label="計算機"],button[aria-label="直尺"],button[aria-label="量角器"],#nqMoreM [data-l="計算機"],#nqMoreM [data-l="直尺"],#nqMoreM [data-l="量角器"],#nqMoreM [data-l="__ruler"]{display:none!important}</style><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#161618">
 <title>Note Things（新版介面測試）</title>
@@ -102,7 +102,12 @@ body.S #menu{right:calc(var(--b) + var(--side))}body.S.left #menu{right:var(--si
 #set.open #setp{transform:none}
 #seth{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
 #seth b{font-weight:600;font-size:15px;letter-spacing:.02em;color:var(--mut)}
-#stys{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+#stys{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+#dn,#set.cus #cus{display:none!important}
+#hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:16px;border-top:1px solid var(--hair);font-size:13px;letter-spacing:.06em}
+#hd b{flex:1 0 100%;font-weight:600;margin-bottom:4px}
+#hd button{height:40px;padding:0 16px;border-radius:12px;border:1px solid var(--hair);color:var(--mut);transition:background .2s,color .2s}
+#hd button.on{background:var(--s2);color:var(--ink);border-color:transparent}
 .sty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 4px 10px;border-radius:16px;color:var(--mut);font-size:13px;letter-spacing:.06em;transition:background .2s,color .2s}
 .sty:hover{background:var(--s2)}.sty.on{color:var(--ink);background:var(--s2)}
 .sw{position:relative;width:100%;aspect-ratio:4/3;border-radius:12px;overflow:hidden;border:1px solid var(--hair)}
@@ -142,6 +147,7 @@ body.S #menu{right:calc(var(--b) + var(--side))}body.S.left #menu{right:var(--si
 <div id="set"><div id="setp"><div id="seth"><b>外觀</b><button class="ic" id="setx" aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div id="stys"></div>
 <div id="dn"><button id="dnT"><i></i>日夜自動</button><label class="dnl"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6L18 18M6 18l1.4-1.4M16.6 7.4L18 6"/></svg><select id="dnD"></select></label><label class="dnl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14.5A7.5 7.5 0 019.5 5a7.5 7.5 0 109.5 9.5z"/></svg><select id="dnN"></select></label></div>
+<div id="hd"><b>慣用手（並排時）</b><button data-h="right">右手：左邊學習、右邊筆記</button><button data-h="left">左手：左邊筆記、右邊學習</button></div>
 <div id="cus"><label>背景<input type="color" id="cD"></label><label>紙面<input type="color" id="cS"></label><label>強調<input type="color" id="cA"></label><button id="cDark"></button></div>
 </div></div>
 <div id="cover"><b>NOTE THINGS</b></div>
@@ -229,10 +235,11 @@ const hookClose=k=>{try{win(k).addEventListener('pointerdown',close,true);}catch
 F.T.onload=()=>{hookClose('T');tell();applyLook();geo();setTimeout(geo,800);};F.N.onload=()=>{hookClose('N');tell();applyLook();setTimeout(()=>fuse(),600);setTimeout(()=>fuse(),1600);};
 /* 筆記那邊自己切了模式（例如家教送題目過來、檔案頁開檔）就跟著更新左上角 */
 setInterval(()=>{const w=win('N');if(!w)return;try{const fs=!!(w.__ntFiles&&w.__ntFiles.shown&&w.__ntFiles.shown());$('bFolder').classList.toggle('on',fs&&mode!=='L');
-  if(mode!=='L'){const m=nMode();if(m!==mode)set(m);}}catch(e){}fuse();},600);
+  if(mode!=='L'&&!fs){const m=nMode();if(m!==mode)set(m);}}catch(e){}fuse();},600);
 
 /* ===== 外觀：整個 App 用同一套風格（顏色來自筆記原本的風格系統） ===== */
-const STY=[['system','跟隨系統'],['light','明亮'],['dark','深色'],['paper','紙本'],['midnight','深夜藍'],['chalk','黑板'],['custom','自訂']];
+/* 商業版：只有淺色、深色（12/15 他：風格只留兩種，不提供其他風格切換） */
+const STY=[['system','跟隨系統'],['light','淺色'],['dark','深色']];
 const PAL={light:{d:'#ffffff',s:'#ffffff',i:'#0d0d0d',sub:'#6b6b6b',mono:1},dark:{d:'#111113',s:'#232326',i:'#f5f5f7'},paper:{d:'#e7dfcf',s:'#fbf7ee',i:'#2b261f',sub:'#7b705f'},
   midnight:{d:'#0a0f1f',s:'#161d35',i:'#e8ecff',sub:'#9aa6c9'},chalk:{d:'#1b2a22',s:'#26392f',i:'#eef4ec',sub:'#a7bba8'}};
 const rgb=h=>{h=String(h||'').replace('#','');if(h.length===3)h=h.replace(/./g,c=>c+c);const n=parseInt(h,16)||0;return [(n>>16)&255,(n>>8)&255,n&255];};
@@ -275,7 +282,9 @@ function drawSet(){const L=look(),cur=L.auto==='daynight'?'':(L.style||'system')
   $('set').classList.toggle('cus',cur==='custom');
   const auto=L.auto==='daynight';$('set').classList.toggle('dn',auto);
   const opt=v=>STY.filter(x=>x[0]!=='system').map(([id,n])=>'<option value="'+id+'"'+(id===v?' selected':'')+'>'+n+'</option>').join('');
-  $('dnD').innerHTML=opt(L.day||'paper');$('dnN').innerHTML=opt(L.night||'midnight');}
+  $('dnD').innerHTML=opt(L.day||'paper');$('dnN').innerHTML=opt(L.night||'midnight');
+  document.querySelectorAll('#hd [data-h]').forEach(b=>b.classList.toggle('on',b.dataset.h===hand()));}
+$('hd').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;try{localStorage.setItem('v5_hand',b.dataset.h);}catch(x){}B.classList.toggle('left',b.dataset.h==='left');drawSet();geo();};
 setInterval(()=>{if(look().auto==='daynight'){const p=P&&P.id;if(palOf(look()).id!==p)applyLook();}},60000);
 $('dnT').onclick=()=>{const L=look();setLook(L.auto==='daynight'?{auto:'off'}:{auto:'daynight',day:L.day||'paper',night:L.night||'midnight'});};
 $('dnD').onchange=()=>setLook({auto:'daynight',day:$('dnD').value});$('dnN').onchange=()=>setLook({auto:'daynight',night:$('dnN').value});
