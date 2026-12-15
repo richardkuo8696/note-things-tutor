@@ -34,7 +34,7 @@ NW.prototype=W.prototype;['CONNECTING','OPEN','CLOSING','CLOSED'].forEach(functi
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
-<title>Note Things</title><script id="fastdraw">window.__labOnly=[1,3,4,10,12];window.__labGKey="nqt_key";/* Note Things 實驗沙盒（lab.js）
+<title>Note Things</title><script id="fastdraw">window.__labOnly=[1,3,4,10,12,22];window.__labGKey="nqt_key";/* Note Things 實驗沙盒（lab.js）
    只給 sandbox/index.html 用：把「200 個點子」前 100 個（引擎與動畫）盡量全部加上去，每個一個開關，預設全開。
    不進正式版、不進商業版。開關存在 localStorage：lab_off_<編號>=1 關掉單一個；lab_all=0 全部關掉（等於原版）。
    所有量測寫在 window.__labM（測試台讀它）。 */
@@ -237,6 +237,23 @@ LAB.post=spec=>{if(!LAB.enabled||!spec||!Array.isArray(spec.actors))return;
 LAB.localFix=(spec,err,check)=>{if(!LAB.on(22)||!spec||!/重疊|蓋到|壓到|穿過|超出|太擠|擁擠|太長/.test(err))return null;const s=JSON.parse(JSON.stringify(spec));let n=0;
   (s.actors||[]).forEach(a=>{if(!a)return;if((a.type==='text'||a.type==='formula'||a.type==='list')&&a.at){delete a.at;a.in='side';n++;}if(+a.size>14){a.size=Math.max(13,Math.round(a.size*0.85));n++;}});
   if(!n)return null;const e=check(s,true);if(e){M.fix22no=(M.fix22no||0)+1;return null;}M.fix22=(M.fix22||0)+1;ev('本機修正','重疊在本機修好（'+n+' 處），不用再問模型');return s;};
+/* ---------- A（12/15 晚，Richard 同意）：沒過檢查不要整張重畫，本機修正後直接上畫板 ----------
+   實測 biz 6 成的圖第一次沒過檢查（算式太長、標籤重疊、演員名稱寫錯），整張重畫多花 1.7–2.5 秒。
+   這裡先在本機修：演員名稱照引擎建議改、太長的算式按等號拆成兩條、側欄文字移位縮小；
+   修完嚴格檢查過就用；只剩小瑕疵（重疊、超出等警告）但引擎能畫，也直接用（速度優先）；真的畫不出來才交回重畫。 */
+function splitTex(t){const parts=String(t).split('=');if(parts.length<=3)return null;const L=[];let cur=parts[0],n=0;for(let i=1;i<parts.length;i++){if(n>=2){L.push(cur);cur='='+parts[i];n=1;}else{cur+='='+parts[i];n++;}}L.push(cur);return L.length>1?L:null;}
+function addRef(steps,id,ids){const walk=v=>{if(Array.isArray(v)){const i=v.indexOf(id);if(i>=0)v.splice(i+1,0,...ids);v.forEach(walk);return v;}if(v&&typeof v==='object'){for(const k in v){if(v[k]===id&&k!=='id')v[k]=[id,...ids];else walk(v[k]);}}return v;};walk(steps);}
+LAB.quick=(spec,err,check)=>{if(!spec||!Array.isArray(spec.actors)||!err||/內容太少|沒有改|不是合法|格式錯誤/.test(err))return null;const s=JSON.parse(JSON.stringify(spec));let n=0;
+  /* 演員名稱寫錯：「actors[1]：沒有「pointer」這種演員，是不是 point？」 */
+  String(err).replace(/actors\[(\d+)\][^「]*沒有「([^」]+)」這種演員，是不是\s*([A-Za-z0-9_]+)/g,(m,i,bad,good)=>{const a=s.actors[+i];if(a&&a.type===bad){a.type=good;n++;}return m;});
+  /* 算式太長：「eq 的算式太長會超出畫面」 → 按等號拆成兩條以上，步驟裡一起出現 */
+  String(err).replace(/([A-Za-z0-9_\-]+) 的算式太長/g,(m,id)=>{const k=s.actors.findIndex(a=>a&&a.id===id);const a=s.actors[k];if(!a)return m;const key=a.tex!=null?'tex':(a.text!=null?'text':null);if(!key)return m;const L=splitTex(a[key]);
+    if(!L){a.size=Math.max(0.7,(+a.size||1)*0.8);n++;return m;}a[key]=L[0];const ids=[];L.slice(1).forEach((t,j)=>{const b=JSON.parse(JSON.stringify(a));b.id=id+'_'+(j+2);b[key]=t;delete b.at;ids.push(b.id);s.actors.splice(k+1+j,0,b);});if(Array.isArray(s.steps))addRef(s.steps,id,ids);n++;return m;});
+  /* 側欄、字太大（原本的 22） */
+  (s.actors||[]).forEach(a=>{if(!a)return;if((a.type==='text'||a.type==='formula'||a.type==='list')&&a.at&&/超出|重疊|蓋到/.test(err)){delete a.at;a.in='side';n++;}if(+a.size>14){a.size=Math.max(13,Math.round(a.size*0.85));n++;}});
+  if(!check(s,true)){M.fix22=(M.fix22||0)+1;ev('本機修正','修好 '+n+' 處，不重畫');return s;}
+  if(!check(s,false,true)){M.quick=(M.quick||0)+1;ev('本機修正','剩小瑕疵，直接用不重畫（'+String(err).slice(0,30)+'）');return s;}
+  return null;};
 /* ---------- 12、14 佔位卡 ---------- */
 function keyPhrase(req){let s=String(req||'').replace(/^(畫|請|幫我|用動畫|動畫)?(畫|展示|說明|講解|示範|呈現)?(一張|一個)?/,'').split(/[。，,；;\n]/)[0].trim();if(s.length>18)s=s.slice(0,18)+'…';return s||'下一張圖';}
 function placeholder(req){const prev=LAB.cur&&LAB.cur.spec&&LAB.cur.spec.title;const A=[{id:'k',type:'text',text:'**'+keyPhrase(req).replace(/[*$]/g,'')+'**'}];if(LAB.on(14)&&prev)A.push({id:'p',type:'text',text:'剛才：'+String(prev).replace(/[*$]/g,'').slice(0,20),color:'grey'});return {title:'',actors:A,steps:[{do:[]}]};}
@@ -11915,7 +11932,7 @@ const noSync=()=>{try{window.__sync=null;}catch(e){}};
 function sys15(){return `你是一對一家教，正在用語音教一位學生。一律用繁體中文、台灣用語，口語自然。
 1. 直接回答他最新這一句，不要複述問題。先講一句結論，再用兩三句講為什麼；他追問才展開。一次不要講超過半分鐘。`+(V15.beta?'說話時數學式用口語念，不要說出 LaTeX 或錢字號。':'')+`
 2. 把他當初學者：先直覺、後公式，不跳步。不確定就說不確定。`+(V15.beta?'新名詞第一次出現時，先用一句話說它是什麼。教一個新觀念時，分幾小段照這個順序教完（每段仍然簡短）：直覺一兩句 → 定義 → 公式（把式子念出來，說每個符號是什麼、為什麼長這樣）→ 一題具體數字的例題，一步一步算給他看 → 問他一個小問題確認。只講幾何意義或直覺、不講公式和算法，不算教完。這只是預設順序：他中途追問、要換章節或換主題，就先照他的，答完再回到原本的地方。':'')+`
-3. 每次回答都要有畫面：一開始就呼叫 show，然後照常講解（只有打招呼、道謝、聽不清楚時不用）。show 在背景執行，動畫幾秒內會自己出現在他的畫面上：不要等它、不要說「畫好了」、不要描述你沒看到的畫面細節。一題只呼叫一次。`+(V15.beta?'畫面上要出現的式子和例題數字由你決定：完整寫進 show 的 request（畫面只會出現你寫的式子），而且你講解時一定要講到它；系統會告訴你畫面上現在有什麼。':'')+`
+3. 每次回答都要有畫面：回答的第一個動作就是呼叫 show（在你開口講第一個字之前，不要先講一段再畫），然後照常講解（只有打招呼、道謝、聽不清楚時不用）。show 在背景執行，動畫幾秒內會自己出現在他的畫面上：不要等它、不要說「畫好了」、不要描述你沒看到的畫面細節。一題只呼叫一次。`+(V15.beta?'畫面上要出現的式子和例題數字由你決定：完整寫進 show 的 request（畫面只會出現你寫的式子），而且你講解時一定要講到它；系統會告訴你畫面上現在有什麼。':'')+`
 4. 他要在目前的動畫上加東西或修改（「再加…／把…改成…／讓它動」），呼叫 show 並把 edit 設成 true。`+(V15.beta?'講新的內容、繼續往下講、換題目、批改、講解答時一律畫新的一張（edit 不設）。他說畫面上沒看到東西或圖不對：不要找理由，直接再呼叫一次 show 畫新的一張。':'')+`
 5. `+(V15.beta?'講完一小段：如果最後是在問他問題，就停下來等他回答；不是在問問題，系統會在他沒開口時提醒你，你就接著講下一小步（不要重講、不要問要不要繼續、休息或練習；整個主題講完才問一次要不要練習）。問了問題就真的等他，不要幾秒後自己把答案講出來。他講到一半停下來想，不要搶話。':'他講到一半停下來想，不要搶話；沒有新的東西要講就安靜等他。')+`
 6. 同一句話只講一次。工具回傳之後從你停下的地方接著講，已經講過的不要再講一遍；沒有新的東西就安靜。`+(V15.beta?'括號裡的系統說明不要念出來，也不要道歉超過一句。':'')+`
@@ -12233,7 +12250,7 @@ V15.topicPend=null;window.__v15TopicKeep=name=>{V15.topicPend=name||1;};
 V15.topicFlush=()=>{if(!V15.topicPend)return;V15.topicPend=null;try{Board.run('clear');}catch(e){console.warn('[v15] topic clear',e);}};
 V15.phOn=id=>{if(LSG('v15_ph')==='0')return;try{PH.id=id;PH.old=lastKin();}catch(e){}};
 V15.rewind=o=>new Promise(res=>{try{const p=o&&o.__kin;if(!p||!p.scene||!o.isConnected||LSG('v15_ph')==='0'){res();return;}
-  try{p.pause&&p.pause();}catch(e){}const t0=p.t||0;if(t0<=0.05){res();return;}const D=1000,s0=performance.now();
+  try{p.pause&&p.pause();}catch(e){}const t0=p.t||0;if(t0<=0.05){res();return;}const D=(window.LAB&&LAB.on(10))?550:1000,s0=performance.now();
   /* 12/15 他：「好像沒有轉場動畫」。原本倒退時間平均分給整段動畫，後面幾步的參數變化吃掉大部分時間，真正擦掉線條的只剩約 0.1 秒。
      線條和標題是在第一步之前的開場畫出來的（實測 seek 到 2.0 還是整張、1.0 只剩標題），所以倒著擦主要花在開場那段 */
   let S0=0;try{const st=p.scene.steps||[];if(st[0])S0=Math.min(t0,st[0].t0||0);}catch(x){}if(!(S0>0.05))S0=t0;
@@ -12264,16 +12281,16 @@ async function draw15(job){const id=++V15.n;noSync();V15.busy++;try{GT.status('�
   /* 學生剛上傳的照片（10 分鐘內）一起給畫圖的模型看，才能照著題目畫 */
   const img=V15.imgFor(job.req);const ucontent=img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:'（上面是學生上傳的照片）\n'+user}]:user;
   const st={g:base,p:base?base.__kin:null,n:0,err:''};let first=0;
-  const onText=(d,text)=>{if(id!==V15.n&&!st.n)return;if(!st.g&&!st.rwd){st.pend=text;if(!st.rw){/* 12/15 晚（他：轉場要連貫）：新圖第一步能上畫板了才開始倒退擦舊圖，擦完直接接著畫，中間不留白頁 */const sp=partial(text);if(!sp||!Array.isArray(sp.actors)||!sp.actors.length||!Array.isArray(sp.steps)||!sp.steps.length)return;const o=PH.id===id?PH.old:null;st.rw=V15.rewind(o).then(()=>{st.rwd=true;V15.topicFlush();if(st.pend!=null&&!st.g)onText(null,st.pend);});}return;}if(st.g&&!st.g.isConnected){st.g=null;st.p=null;st.n=0;}const spec=partial(text);if(!spec||!Array.isArray(spec.actors)||!spec.actors.length)return;let syn=false;
-    if(!Array.isArray(spec.steps)){if(!(window.LAB&&LAB.on(10)))return;const A=spec.actors.slice(0,-1).filter(a=>a&&a.type&&a.type!=='title');if(A.length<2||A.length<=(st.na||0))return;spec.actors=spec.actors.slice(0,-1);spec.steps=[{do:[]}];syn=true;}
+  const onText=(d,text)=>{if(id!==V15.n&&!st.n)return;if(!st.g&&!st.rwd){st.pend=text;if(!st.rw){/* 12/15 晚（他：轉場要連貫）：新圖第一步能上畫板了才開始倒退擦舊圖，擦完直接接著畫，中間不留白頁 */const sp=partial(text);if(!(window.LAB&&LAB.on(10)&&sp&&Array.isArray(sp.actors)&&sp.actors.length>=1)&&(!sp||!Array.isArray(sp.actors)||!sp.actors.length||!Array.isArray(sp.steps)||!sp.steps.length))return;const o=PH.id===id?PH.old:null;st.rw=V15.rewind(o).then(()=>{st.rwd=true;V15.topicFlush();if(st.pend!=null&&!st.g)onText(null,st.pend);});}return;}if(st.g&&!st.g.isConnected){st.g=null;st.p=null;st.n=0;}const spec=partial(text);if(!spec||!Array.isArray(spec.actors)||!spec.actors.length)return;let syn=false;
+    if(!Array.isArray(spec.steps)){if(!(window.LAB&&LAB.on(10)))return;const A=spec.actors.slice(0,-1).filter(a=>a&&a.type&&a.type!=='title');if(A.length<(window.LAB&&LAB.on(22)?1:2)||A.length<=(st.na||0))return;spec.actors=spec.actors.slice(0,-1);spec.steps=[{do:[]}];syn=true;}
     let full=false;try{JSON.parse(text.slice(text.indexOf('{')));full=true;}catch(e){}if(!full&&!syn)spec.steps=spec.steps.slice(0,-1);
-    if(!spec.steps.length||(!syn&&spec.steps.length<=(st.syn?0:st.n)))return;if(check(spec))return;
+    if(!spec.steps.length||(!syn&&spec.steps.length<=(st.syn?0:st.n)))return;if(check(spec,false,!!(window.LAB&&LAB.on(22))))return;
     if(mount(st,spec)){st.n=spec.steps.length;st.syn=syn;if(syn)st.na=spec.actors.length;if(!first){if(PH.id===id)V15.phOff(false,true);first=Date.now()-t0;log('畫圖','第一步上畫板 '+(first/1000).toFixed(1)+' 秒');try{GT.status('');}catch(e){}}}};
   const MT=V15.beta&&base?5000:(V15.deep&&V15.deep.on?4000:3000);const call=messages=>NBrain.call({system:drawSys15(job.req,base),messages,m:'nbrain-kfast-5-5',effort:'low',max_tokens:MT,timeout:45000,task:'v15draw',onText});
   try{let r=await call([{role:'user',content:ucontent}]);let text=String(r&&r.text||'');let spec=fullSpec(text),err=spec?check(spec,true):'不是合法的 JSON 場景';if(!err&&spec&&(spec.actors||[]).filter(a=>a&&!/^(title|caption)$/.test(a.type)).length<2)err='畫面上只有標題或一個東西，內容太少：至少要有兩個實際的圖形或文字，把要講的內容畫出來';
     /* 第 4 輪：改圖（例如「把 Q 的波形改成紅色」）結果什麼都沒改，老師卻說改好了 → 沒改到就交回去重改一次 */
     if(!err&&A0&&V15.beta&&A0===JSON.stringify(spec.actors||[])&&!/動|播|演|跑|慢|快/.test(job.req))err='演員完全沒有改：要求是「'+job.req.slice(0,60)+'」。要改顏色就改那個演員的 color；引擎做不到的（例如時序圖裡單一條訊號的顏色），就在那個位置疊一個明顯的標示（box／line／text，用指定的顏色）來達成';
-    if(err){console.warn('[v15] retry',err);log('畫圖','沒過檢查，重寫一次：'+err.slice(0,40));
+    if(err&&window.LAB&&LAB.on(22)){const __f=LAB.quick(spec,err,check);if(__f){spec=__f;err='';}}if(err){console.warn('[v15] retry',err);log('畫圖','沒過檢查，重寫一次：'+err.slice(0,40));
       r=await NBrain.call({system:drawSys15(job.req,base),messages:[{role:'user',content:ucontent},{role:'assistant',content:text||'（空）'},{role:'user',content:'這份場景沒通過引擎檢查：'+err+'\n照訊息修正，只輸出修正後的完整 JSON 物件。'}],m:'nbrain-kfast-5-5',effort:'low',max_tokens:MT,timeout:45000,task:'v15draw'});
       const t2=String(r&&r.text||'');const s2=fullSpec(t2);const e2=s2?check(s2):'不是合法的 JSON 場景';
       /* 12/15 晚（商業版動畫優先）：不再退回文字卡，重畫後的動畫照放；v15_card=1 才開文字卡 */

@@ -201,6 +201,23 @@ LAB.post=spec=>{if(!LAB.enabled||!spec||!Array.isArray(spec.actors))return;
 LAB.localFix=(spec,err,check)=>{if(!LAB.on(22)||!spec||!/重疊|蓋到|壓到|穿過|超出|太擠|擁擠|太長/.test(err))return null;const s=JSON.parse(JSON.stringify(spec));let n=0;
   (s.actors||[]).forEach(a=>{if(!a)return;if((a.type==='text'||a.type==='formula'||a.type==='list')&&a.at){delete a.at;a.in='side';n++;}if(+a.size>14){a.size=Math.max(13,Math.round(a.size*0.85));n++;}});
   if(!n)return null;const e=check(s,true);if(e){M.fix22no=(M.fix22no||0)+1;return null;}M.fix22=(M.fix22||0)+1;ev('本機修正','重疊在本機修好（'+n+' 處），不用再問模型');return s;};
+/* ---------- A（12/15 晚，Richard 同意）：沒過檢查不要整張重畫，本機修正後直接上畫板 ----------
+   實測 biz 6 成的圖第一次沒過檢查（算式太長、標籤重疊、演員名稱寫錯），整張重畫多花 1.7–2.5 秒。
+   這裡先在本機修：演員名稱照引擎建議改、太長的算式按等號拆成兩條、側欄文字移位縮小；
+   修完嚴格檢查過就用；只剩小瑕疵（重疊、超出等警告）但引擎能畫，也直接用（速度優先）；真的畫不出來才交回重畫。 */
+function splitTex(t){const parts=String(t).split('=');if(parts.length<=3)return null;const L=[];let cur=parts[0],n=0;for(let i=1;i<parts.length;i++){if(n>=2){L.push(cur);cur='='+parts[i];n=1;}else{cur+='='+parts[i];n++;}}L.push(cur);return L.length>1?L:null;}
+function addRef(steps,id,ids){const walk=v=>{if(Array.isArray(v)){const i=v.indexOf(id);if(i>=0)v.splice(i+1,0,...ids);v.forEach(walk);return v;}if(v&&typeof v==='object'){for(const k in v){if(v[k]===id&&k!=='id')v[k]=[id,...ids];else walk(v[k]);}}return v;};walk(steps);}
+LAB.quick=(spec,err,check)=>{if(!spec||!Array.isArray(spec.actors)||!err||/內容太少|沒有改|不是合法|格式錯誤/.test(err))return null;const s=JSON.parse(JSON.stringify(spec));let n=0;
+  /* 演員名稱寫錯：「actors[1]：沒有「pointer」這種演員，是不是 point？」 */
+  String(err).replace(/actors\[(\d+)\][^「]*沒有「([^」]+)」這種演員，是不是\s*([A-Za-z0-9_]+)/g,(m,i,bad,good)=>{const a=s.actors[+i];if(a&&a.type===bad){a.type=good;n++;}return m;});
+  /* 算式太長：「eq 的算式太長會超出畫面」 → 按等號拆成兩條以上，步驟裡一起出現 */
+  String(err).replace(/([A-Za-z0-9_\-]+) 的算式太長/g,(m,id)=>{const k=s.actors.findIndex(a=>a&&a.id===id);const a=s.actors[k];if(!a)return m;const key=a.tex!=null?'tex':(a.text!=null?'text':null);if(!key)return m;const L=splitTex(a[key]);
+    if(!L){a.size=Math.max(0.7,(+a.size||1)*0.8);n++;return m;}a[key]=L[0];const ids=[];L.slice(1).forEach((t,j)=>{const b=JSON.parse(JSON.stringify(a));b.id=id+'_'+(j+2);b[key]=t;delete b.at;ids.push(b.id);s.actors.splice(k+1+j,0,b);});if(Array.isArray(s.steps))addRef(s.steps,id,ids);n++;return m;});
+  /* 側欄、字太大（原本的 22） */
+  (s.actors||[]).forEach(a=>{if(!a)return;if((a.type==='text'||a.type==='formula'||a.type==='list')&&a.at&&/超出|重疊|蓋到/.test(err)){delete a.at;a.in='side';n++;}if(+a.size>14){a.size=Math.max(13,Math.round(a.size*0.85));n++;}});
+  if(!check(s,true)){M.fix22=(M.fix22||0)+1;ev('本機修正','修好 '+n+' 處，不重畫');return s;}
+  if(!check(s,false,true)){M.quick=(M.quick||0)+1;ev('本機修正','剩小瑕疵，直接用不重畫（'+String(err).slice(0,30)+'）');return s;}
+  return null;};
 /* ---------- 12、14 佔位卡 ---------- */
 function keyPhrase(req){let s=String(req||'').replace(/^(畫|請|幫我|用動畫|動畫)?(畫|展示|說明|講解|示範|呈現)?(一張|一個)?/,'').split(/[。，,；;\n]/)[0].trim();if(s.length>18)s=s.slice(0,18)+'…';return s||'下一張圖';}
 function placeholder(req){const prev=LAB.cur&&LAB.cur.spec&&LAB.cur.spec.title;const A=[{id:'k',type:'text',text:'**'+keyPhrase(req).replace(/[*$]/g,'')+'**'}];if(LAB.on(14)&&prev)A.push({id:'p',type:'text',text:'剛才：'+String(prev).replace(/[*$]/g,'').slice(0,20),color:'grey'});return {title:'',actors:A,steps:[{do:[]}]};}
