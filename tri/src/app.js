@@ -149,7 +149,7 @@ const EL_STT = (() => { let ws = null, wantOn = false, lastPartialAt = 0, retry 
   async function token() { const r = await fetch(`https://${EL}/v1/single-use-token/realtime_scribe`, { method: 'POST', headers: { 'xi-api-key': kE() } }).catch(() => { throw new Error('連不到語音辨識服務'); });
     if (!r.ok) { const d = await r.text().catch(() => ''); Dbg.set('stt', '通行證失敗 ' + r.status + ' ' + d.slice(0, 200), true); throw new Error(r.status === 401 ? 'ElevenLabs 金鑰無效' : '語音辨識服務錯誤 ' + r.status); } return (await r.json()).token; }
   async function open() { Dbg.set('stt', '取得辨識通行證'); const t = await token(); Dbg.set('stt', '連線中');
-    const q = new URLSearchParams({ model_id: 'scribe_v2_realtime', token: t, audio_format: 'pcm_16000', commit_strategy: 'vad', vad_silence_threshold_secs: String(VAD()) }); if (LS.get('tri_nolang') !== '1') q.set('language_code', 'zh');
+    const q = new URLSearchParams({ model_id: 'scribe_v2_realtime', token: t, audio_format: 'pcm_16000', commit_strategy: 'vad', vad_silence_threshold_secs: String(VAD()) }); q.set('language_code', 'zh');   /* 一律鎖定中文（以前出錯會永久改成自動偵測，造成中文被認成外語，已拿掉） */
     const w = new WebSocket(`wss://${EL}/v1/speech-to-text/realtime?${q}`); ws = w;
     await new Promise((res, rej) => { w.onopen = res; w.onerror = () => rej(new Error('語音辨識連線失敗')); setTimeout(() => rej(new Error('語音辨識連線逾時')), 8000); });
     Dbg.set('stt', '已連線'); w.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } onMsg(m); };
@@ -158,7 +158,7 @@ const EL_STT = (() => { let ws = null, wantOn = false, lastPartialAt = 0, retry 
   function onMsg(m) { const ty = m.message_type; if (ty === 'session_started') Dbg.set('stt', '辨識開始（語言 ' + ((m.config || {}).language_code || '自動') + '）'); else if (ty === 'committed_transcript') Dbg.set('stt', '一句講完：' + (s2t(m.text) || '（空）')); else if (ty !== 'partial_transcript') Dbg.log('stt', ty + ' ' + JSON.stringify(m).slice(0, 200), !!m.error);
     if (ty === 'partial_transcript') { const t = s2t(m.text || '').trim(); if (t) lastPartialAt = now(); onPartial(t); }
     else if (ty === 'committed_transcript') { const t = s2t(m.text || '').trim(); onCommit(t, lastPartialAt); lastPartialAt = 0; }
-    else if (ty && ty !== 'session_started' && ty !== 'committed_transcript_with_timestamps' && (m.error || /error|exceeded|limit|throttled|terms|invalid/.test(ty))) { console.warn('stt', m); if (/language/i.test(m.error || '') && LS.get('tri_nolang') !== '1') { LS.set('tri_nolang', '1'); STT.restart(); return; } addMsg('sys', '辨識：' + (m.error || ty)); } }
+    else if (ty && ty !== 'session_started' && ty !== 'committed_transcript_with_timestamps' && (m.error || /error|exceeded|limit|throttled|terms|invalid/.test(ty))) { console.warn('stt', m); addMsg('sys', '辨識：' + (m.error || ty)); } }
   function send(f) { if (!ws || ws.readyState !== 1) return; const o = new Int16Array(f.length); for (let k = 0; k < o.length; k++) { const v = Math.max(-1, Math.min(1, f[k])); o[k] = v < 0 ? v * 32768 : v * 32767; }
     ws.send(JSON.stringify({ message_type: 'input_audio_chunk', audio_base_64: b64(o.buffer), commit: false, sample_rate: 16000 })); }
   function close() { wantOn = false; const w = ws; ws = null; try { w && w.close(1000); } catch (e) {} }
@@ -338,11 +338,13 @@ function markLat(k) { if (!lat.t0) return; lat[k] = now(); if (k === 'voice') { 
 function showLat() { const f = k => lat[k] ? ((lat[k] - lat.t0) / 1000).toFixed(2) + ' 秒' : '—';
   $('lat').textContent = `上一輪：停頓判定 ${lat.vad != null ? (lat.vad / 1000).toFixed(2) + ' 秒' : '—'}　開始想→第一個字 ${f('tok')}　→聽到聲音 ${f('voice')}`; }
 
-function onPartial(t) { showPartial(t);
+/* 鎖定中文後仍可能吐出日文假名、韓文等：這種不是他說的話，當雜音丟掉（英文術語保留） */
+const foreign = t => /[\u3040-\u30ff\uac00-\ud7af\u0400-\u04ff\u0600-\u06ff\u0e00-\u0e7f]/.test(t) && !/[\u4e00-\u9fff]{2,}/.test(t);
+function onPartial(t) { if (foreign(t)) { Dbg.log('stt', '丟掉外語辨識：' + t); return; } showPartial(t);
   if (!meaningful(t)) return;
   clearTimeout(contT);
   if (turn && !turn.over && !isEcho(t) && !isFiller(t)) interrupt();   /* 辨識出真的字才算插話 */ }
-function onCommit(t, lastPartialAt) { showPartial('');
+function onCommit(t, lastPartialAt) { showPartial(''); if (foreign(t)) { Dbg.log('stt', '丟掉外語辨識：' + t); return; }
   if (!meaningful(t) || (turn && !turn.over && (isEcho(t) || isFiller(t)))) { if (meaningful(t)) Dbg.log('stt', '忽略（' + (isFiller(t) ? '附和詞' : '回音') + '）：' + t); return; }
   lat = { t0: now(), vad: lastPartialAt ? now() - lastPartialAt : null };
   userSay(t, true); }
