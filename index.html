@@ -6,15 +6,15 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things</title><script>window.__v15beta=1</script><script id="ntQuota">/* Note Things 用量限制（實測用，12/15 Richard 要求）
- * - 按實際 AI 用量扣點：點數 ＝ 成本（美元）× 32 × 2.8，1 點＝NT$1（與商業版 demo 相同算法）
+ * - 按實際 AI 用量扣點：點數 ＝ 成本（美元）× 32 × 2.8 ÷ 10，1 點＝NT$10（12/15 他要提高每點價值；與商業版 demo 相同算法）
  * - 語音（Gemini Live）讀每回合的 usageMetadata；畫圖／整理（Claude）讀回應的 usage
- * - 額度 60 點；用完就擋住語音與畫圖，顯示「用量已滿，無法使用」
- * - 右上角圓圈：繞完一圈＝用完，用到 90% 變紅；點進去看長條、確切剩餘點數與用量紀錄
+ * - 額度 6 點（＝NT$60）；用完就擋住語音與畫圖，顯示「用量已滿，無法使用」
+ * - 用量圓圈：繞完一圈＝用完，90% 變紅。畫面只顯示百分比與約剩幾分鐘（他覺得看點數掉很快），圓圈平滑地走；確切點數收在「詳細」
  * 資料存在 localStorage nt_quota（只在這台裝置）。
  */
 (function () {
   if (window.NTQuota) return;
-  const KEY = 'nt_quota', CAP0 = 60, RATE = 32 * 2.8;
+  const KEY = 'nt_quota', PT_NTD = 10, CAP0 = 6, RATE = 32 * 2.8 / PT_NTD, EST_PER_HOUR = 160 / PT_NTD;
   // 美元／百萬 token。Gemini Live：文字入、音訊入、文字出（含思考）、音訊出
   const GEM = { tin: 0.75, ain: 3, tout: 4.5, aout: 12 };
   // Claude：輸入、輸出、快取讀、快取寫
@@ -22,10 +22,18 @@
   const now = () => Date.now();
   let S = load();
   function load() {
-    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.cap) return s; } catch (e) {}
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY));
+      if (s && s.cap) {
+        if (!s.unit) {   // 舊資料是 1 點＝NT$1：換成 1 點＝NT$10，金額不變
+          s.cap /= 10; s.used /= 10; s.voice /= 10; s.draw /= 10; (s.log || []).forEach(x => { x.p = x.p / 10; }); s.unit = PT_NTD;
+        }
+        return s;
+      }
+    } catch (e) {}
     return fresh();
   }
-  function fresh() { return { cap: CAP0, used: 0, voice: 0, draw: 0, usd: 0, first: 0, last: 0, liveMs: 0, warned: 0, full: 0, log: [] }; }
+  function fresh() { return { unit: PT_NTD, cap: CAP0, used: 0, voice: 0, draw: 0, usd: 0, first: 0, last: 0, liveMs: 0, warned: 0, full: 0, log: [] }; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
   const left = () => Math.max(0, S.cap - S.used);
   const frac = () => Math.min(1, S.used / S.cap);
@@ -37,7 +45,7 @@
     S.used += p; S.usd += usd; S[kind] += p;
     if (!S.first) S.first = t;
     S.last = t;
-    S.log.push({ t, k: kind === 'voice' ? 'v' : 'd', p: Math.round(p * 1000) / 1000, m: detail || '' });
+    S.log.push({ t, k: kind === 'voice' ? 'v' : 'd', p: Math.round(p * 10000) / 10000, m: detail || '' });
     if (S.log.length > 3000) S.log.splice(0, S.log.length - 3000);
     if (isFull() && !S.full) S.full = t;
     save(); paint(); warn();
@@ -144,6 +152,7 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
 .ntq-g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
 .ntq-g div{background:var(--ntq-soft);border-radius:12px;padding:10px}.ntq-g small{display:block;color:var(--ntq-mute);font-size:12px}.ntq-g b{font-size:15px;font-variant-numeric:tabular-nums}
 .ntq-note{color:var(--ntq-mute);font-size:13px;line-height:1.6;margin:8px 0 0}
+.ntq-more{margin-top:4px}.ntq-more summary{cursor:pointer;color:var(--ntq-mute);font-size:13px;padding:4px 0}
 .ntq-btns{display:flex;gap:8px;margin-top:14px}
 .ntq-btns button{flex:1;height:40px;border-radius:12px;border:1px solid var(--ntq-line);background:var(--ntq-bg);color:var(--ntq-ink);font:inherit;font-size:14px;cursor:pointer}
 .ntq-btns button.pri{background:var(--ntq-acc);color:var(--ntq-bg);border-color:var(--ntq-acc)}
@@ -177,13 +186,28 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
     if (mob && th && +getComputedStyle(th).opacity > 0.3) css += ';visibility:hidden';
     if (btn.dataset.pos !== css) { btn.dataset.pos = css; btn.style.cssText = css; }
   }
+  /* 顯示用的進度：每次扣點後不直接跳過去，而是每秒最多走 1.5%，看起來是慢慢用掉 */
+  let shown = -1, smoothT = 0;
+  function smooth() {
+    const f = frac();
+    if (shown < 0 || shown > f) shown = f;
+    if (shown < f) { shown = Math.min(f, shown + 0.0015); if (!smoothT) smoothT = setInterval(() => { paint(); if (shown >= frac()) { clearInterval(smoothT); smoothT = 0; } }, 100); }
+    return shown;
+  }
+  const leftPct = () => Math.max(0, Math.round((1 - smooth()) * 100));
+  function estMin() {
+    const st = stats(), rate = st.live > 10 * 60000 && st.perHour ? st.perHour : EST_PER_HOUR;
+    return Math.max(0, Math.round(left() / rate * 60));
+  }
   function paint() {
     if (!btn) return;
-    const f = frac(), pct = Math.round(f * 100);
+    const f = smooth(), pct = Math.round(f * 100);
     btn.innerHTML = ring(f);
     btn.className = 'ntq-root' + (f >= 0.9 ? ' red' : '');
-    btn.setAttribute('aria-label', 'AI 用量已用 ' + pct + '%，點一下看剩餘點數');
-    btn.title = 'AI 用量 ' + pct + '%';
+    btn.setAttribute('aria-label', 'AI 用量剩 ' + (100 - pct) + '%，點一下看詳細');
+    const lp = document.getElementById('ntqPct'); if (lp) lp.textContent = (100 - pct) + '%';
+    const lb = document.getElementById('ntqBarI'); if (lb) lb.style.width = pct + '%';
+    btn.title = 'AI 用量剩 ' + (100 - pct) + '%';
   }
   function toast(msg, err) {
     let el = document.querySelector('.ntq-toast');
@@ -196,8 +220,8 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
     if (lv <= (S.warned || 0)) return;
     S.warned = lv; save();
     if (lv === 3) return;   // 用完另外跳「用量已滿」
-    if (lv === 1) toast('AI 用量已用 75%，剩 ' + Math.floor(left()) + ' 點。');
-    if (lv === 2) toast('AI 用量已用 90%，剩 ' + Math.floor(left()) + ' 點，快用完了。', true);
+    if (lv === 1) toast('AI 用量剩 25%，約可再上 ' + fmtMin(estMin() * 60000) + '。');
+    if (lv === 2) toast('AI 用量剩 10%，快用完了。', true);
   }
   function stats() {
     const live = S.liveMs + (liveT0 ? now() - liveT0 : 0);
@@ -216,24 +240,27 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
   function close() { const s = document.getElementById('ntqScrim'); if (s) s.remove(); }
   function detail() {
     const st = stats();
+    const pv = S.used > 0 ? Math.round(S.voice / S.used * 100) : 0;
     return `<div class="ntq-g">
-      <div><small>語音用掉</small><b>${S.voice.toFixed(1)} 點</b></div>
-      <div><small>畫圖、整理用掉</small><b>${S.draw.toFixed(1)} 點</b></div>
+      <div><small>語音佔</small><b>${pv}%</b></div>
+      <div><small>畫圖、整理佔</small><b>${S.used > 0 ? 100 - pv : 0}%</b></div>
       <div><small>語音連線總時間</small><b>${fmtMin(st.live)}</b></div>
-      <div><small>平均每小時</small><b>${st.perHour ? Math.round(st.perHour) + ' 點' : '—'}</b></div>
+      <div><small>一小時約用掉</small><b>${st.perHour && S.cap ? Math.round(st.perHour / S.cap * 100) + '%' : '—'}</b></div>
       <div><small>第一次使用</small><b>${fmtT(S.first)}</b></div>
       <div><small>${S.full ? '用完的時間' : '最近一次使用'}</small><b>${fmtT(S.full || S.last)}</b></div>
-    </div>`;
+    </div>
+    <details class="ntq-more"><summary>詳細</summary>
+      <p class="ntq-note">額度 ${S.cap} 點（1 點＝NT$${PT_NTD}），已用 ${S.used.toFixed(2)} 點，剩 ${left().toFixed(2)} 點。語音 ${S.voice.toFixed(2)} 點、畫圖整理 ${S.draw.toFixed(2)} 點。按實際 AI 用量扣：每段老師講話約 0.2～0.5 點，一般動畫不到 0.01 點，精細版動畫約 0.5～0.9 點。</p>
+    </details>`;
   }
   function showPanel() {
-    const f = frac(), pct = Math.round(f * 100), st = stats();
-    const est = st.perHour ? Math.round(left() / st.perHour * 60) : 0;
+    const f = smooth(), pct = Math.round(f * 100), m = estMin();
     const sc = card(`<h3>AI 用量<button type="button" data-x aria-label="關閉">×</button></h3>
       <div class="${f >= 0.9 ? 'ntq-red' : ''}">
-        <div class="ntq-h"><span>已用 ${pct}%</span><b>剩 ${left().toFixed(1)} 點</b></div>
-        <div class="ntq-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>
+        <div class="ntq-h"><span>剩下</span><b id="ntqPct">${100 - pct}%</b></div>
+        <div class="ntq-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i id="ntqBarI" style="width:${pct}%"></i></div>
       </div>
-      <p class="ntq-note">額度 ${S.cap} 點（1 點＝NT$1），按實際 AI 用量扣。${est ? '照目前的速度大約還能用 ' + fmtMin(est * 60000) + '。' : ''}</p>
+      <p class="ntq-note">約可再上 ${fmtMin(m * 60000)}${stats().live > 10 * 60000 ? '（照你目前的用法估算）' : '（以老師一直講課估算）'}。</p>
       ${detail()}
       <div class="ntq-btns"><button type="button" id="ntqCopy">複製用量紀錄</button><button type="button" class="pri" data-x>好</button></div>`);
     sc.querySelector('#ntqCopy').onclick = copyLog;
@@ -243,20 +270,20 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
     if (document.getElementById('ntqScrim')) return;
     const sc = card(`<div class="ntq-full"><div style="color:var(--ntq-warn)">${ring(1, 56, 5)}</div>
       <div class="big">用量已滿，無法使用</div>
-      <p class="ntq-note">${S.cap} 點已經用完，語音老師和畫圖都已停止。之前的內容都還在。</p></div>
+      <p class="ntq-note">這次的 AI 用量已經用完，語音老師和畫圖都已停止。之前的內容都還在。</p></div>
       ${detail()}
       <div class="ntq-btns"><button type="button" id="ntqCopy">複製用量紀錄</button><button type="button" class="pri" data-x>知道了</button></div>`, 'ntq-red');
     sc.querySelector('#ntqCopy').onclick = copyLog;
   }
   function report() {
     const st = stats();
-    const lines = ['Note Things AI 用量紀錄', '額度 ' + S.cap + ' 點，已用 ' + S.used.toFixed(1) + ' 點（US$' + S.usd.toFixed(3) + '）',
-      '語音 ' + S.voice.toFixed(1) + ' 點、畫圖整理 ' + S.draw.toFixed(1) + ' 點',
-      '語音連線總時間 ' + fmtMin(st.live) + '，平均每小時 ' + (st.perHour ? Math.round(st.perHour) : '—') + ' 點',
+    const lines = ['Note Things AI 用量紀錄（1 點＝NT$' + PT_NTD + '）', '額度 ' + S.cap + ' 點，已用 ' + S.used.toFixed(2) + ' 點（US$' + S.usd.toFixed(3) + '）',
+      '語音 ' + S.voice.toFixed(2) + ' 點、畫圖整理 ' + S.draw.toFixed(2) + ' 點',
+      '語音連線總時間 ' + fmtMin(st.live) + '，平均每小時 ' + (st.perHour ? st.perHour.toFixed(1) : '—') + ' 點',
       '第一次使用 ' + fmtT(S.first) + '，' + (S.full ? '用完 ' + fmtT(S.full) : '最近 ' + fmtT(S.last)), '', '每 10 分鐘用量（點）：'];
     const b = {};
     S.log.forEach(x => { const k = Math.floor(x.t / 600000) * 600000; (b[k] = b[k] || { v: 0, d: 0 })[x.k] += x.p; });
-    Object.keys(b).sort().forEach(k => lines.push(fmtT(+k) + '  語音 ' + b[k].v.toFixed(2) + '  畫圖 ' + b[k].d.toFixed(2)));
+    Object.keys(b).sort().forEach(k => lines.push(fmtT(+k) + '  語音 ' + b[k].v.toFixed(3) + '  畫圖 ' + b[k].d.toFixed(3)));
     return lines.join('\n');
   }
   async function copyLog() {
@@ -266,7 +293,7 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
   }
 
   window.NTQuota = { state: () => JSON.parse(JSON.stringify(S)), left, report, open: showPanel,
-    // 測試／重新給點：NTQuota.reset(60)
+    // 測試／重新給點：NTQuota.reset(6)
     reset(cap) { S = fresh(); S.cap = cap || CAP0; save(); paint(); close(); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
   if (isFull()) setTimeout(showFull, 800);
