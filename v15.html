@@ -10661,8 +10661,8 @@ document.head.appendChild(st);
     el.parentNode.insertBefore(g,el);el.__v15g=g;
     const S={left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px',borderRadius:(b.height/2)+'px'},E={left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px',borderRadius:R+'px'};
     const ez='cubic-bezier(.22,1,.36,1)',ez2='cubic-bezier(.55,0,.35,1)';
-    const ga=g.animate(open?[{...S,opacity:1},{...E,opacity:1}]:[{...E,opacity:1},{...S,opacity:.9,offset:.85},{...S,opacity:0}],{duration:open?440:320,easing:open?ez:ez2,fill:'forwards'});
-    const ea=el.animate(open?[{opacity:0,translate:'0 10px'},{opacity:0,translate:'0 10px',offset:.4},{opacity:1,translate:'0 0'}]:[{opacity:1},{opacity:0,offset:.35},{opacity:0}],{duration:open?440:320,easing:'ease-out'});
+    const ga=g.animate(open?[{...S,opacity:1},{...E,opacity:1}]:[{...E,opacity:1},{...S,opacity:.9,offset:.85},{...S,opacity:0}],{duration:open?520:360,easing:open?ez:ez2,fill:'forwards'});
+    const ea=el.animate(open?[{opacity:0,translate:'0 10px'},{opacity:0,translate:'0 10px',offset:.45},{opacity:1,translate:'0 0'}]:[{opacity:1},{opacity:0,offset:.35},{opacity:0}],{duration:open?520:360,easing:'ease-out'});
     el.__v15m=[ga,ea];ga.onfinish=()=>{g.remove();if(el.__v15g===g)el.__v15g=null;};}catch(e){}};
   V15.morph=morph;
   const btn=l=>document.querySelector('#v15bar button[aria-label="'+l+'"]');
@@ -10681,9 +10681,13 @@ document.head.appendChild(st);
 'body.v15m.agnv :is(#qOpts,#qHead,#qRow,#qMini){display:none!important}'+
 'body.v15m.agnv #qPanel:not(.moved){display:flex!important;bottom:calc(var(--v15sb) + 84px + var(--v15kbh,64px) + 8px)!important}'+
 'body.v15m.v15land.agnv #qPanel:not(.moved){bottom:calc(var(--v15sb) + 12px + var(--v15kbh,64px) + 8px)!important}'+
-'body.v15m.agnv:not(:has(#agTx:not(:empty))) #qPanel{display:none!important}'+
+'body.v15m.agnv:not(:has(#agTx:not(:empty))) #qPanel{display:none!important;opacity:0;scale:.97}'+
+'body.v15m.agnv #qPanel{opacity:1;scale:1;transform-origin:50% 100%;transition:opacity .3s ease,scale .4s cubic-bezier(.22,1,.36,1),bottom .38s cubic-bezier(.22,1,.36,1),display .4s allow-discrete!important}'+
+'@starting-style{body.v15m.agnv #qPanel{opacity:0;scale:.97}}'+
+'body.v15m.agnv #agTx{interpolate-size:allow-keywords;height:auto;transition:height .35s cubic-bezier(.22,1,.36,1)}'+
 'body.v15m.agnv #agv{bottom:calc(var(--v15sb,0px) + 96px + var(--agqp,0px) + var(--v15kbh,0px))!important}'+
-'#v15kb .v15subj{display:none}body.v15m.agnv:not(:has(#agTx:not(:empty))) #v15kb .v15subj{display:flex}'+
+'#v15kb .v15subj{display:none}body.v15m.agnv #v15kb .v15subj{display:flex;max-height:0;opacity:0;padding-top:0!important;padding-bottom:0!important;pointer-events:none;transition:max-height .38s cubic-bezier(.22,1,.36,1),opacity .25s ease,padding .38s cubic-bezier(.22,1,.36,1)}'+
+'body.v15m.agnv:not(:has(#agTx:not(:empty))) #v15kb .v15subj{max-height:52px;opacity:1;padding-top:2px!important;padding-bottom:4px!important;pointer-events:auto}'+
 '#v15kb .v15subj{flex-basis:100%;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 4px;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent)}#v15kb .v15subj::-webkit-scrollbar{display:none}'+
 '#v15kb .v15subj b{font-weight:500;font-size:12px;color:var(--mut,#888);align-self:center;white-space:nowrap;padding:0 4px}'+
 'body.v15m #v15kb .v15subj button{all:unset;width:auto!important;height:auto!important;display:block!important;flex:none;padding:7px 13px;border-radius:16px;border:1px solid var(--line);font:14px var(--ui,system-ui);color:var(--ink);background:var(--pane);white-space:nowrap;transition:background .2s,color .2s,transform .15s}'+
@@ -10699,6 +10703,15 @@ document.head.appendChild(st);
       x.onclick=e=>{e.stopPropagation();try{b.click();}catch(_){}document.body.classList.remove('v15rail');setTimeout(()=>{fill();const i=kb.querySelector('textarea,input');i&&i.focus();},60);};w.append(x);});}catch(e){}};
   setInterval(()=>{if(V15.mob&&document.body.classList.contains('agnv'))fill();},800);setTimeout(fill,600);}catch(e){console.warn('[v15] nv kb2',e);}},0);
 }catch(e){console.warn('[v15] nv kb',e);}})();
+/* 12/15 他：輸入框動畫不流暢。原因：App 在鍵盤出現時把整個網頁「縮短」（底部內縮鍵盤高度），
+   打字列、按鈕列一下子跳上去，畫板也跟著重排。改成網頁不縮，外殼逐格回報鍵盤高度（window.__pkIme），
+   底部的打字列、按鈕列、回覆卡用 translate 跟著鍵盤一起滑（GPU 合成，不重排）。網頁版（瀏覽器）照舊。 */
+(()=>{try{const st=document.createElement('style');st.textContent=
+'body.v15m :is(#v15bar,#v15kb,#v15sheet,#agv,#qPanel:not(.moved),#qMini:not(.moved)){translate:0 calc(-1 * var(--v15ime,0px))}'+
+'body.v15m.v15ime #settings{padding-bottom:calc(var(--v15ime,0px) + 20px)!important}';document.head.appendChild(st);
+  window.__pkIme=h=>{h=Math.max(0,Math.round(+h||0));document.body.style.setProperty('--v15ime',h+'px');document.body.classList.toggle('v15ime',h>0);};
+  document.addEventListener('focusin',e=>{const t=e.target;if(!t||!t.closest||t.closest('#v15kb'))return;if(!/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;setTimeout(()=>{try{if(document.body.classList.contains('v15ime'))t.scrollIntoView({block:'center',behavior:'smooth'});}catch(x){}},320);});
+}catch(e){console.warn('[v15] ime',e);}})();
 window.__v15bs=V15.bs;
 window.__v15box=(W,H)=>V15.mob?{w:Math.round(W-2),h:Math.round(H-2)}:null;
 V15.zoom=()=>{if(!V15.mob)return 1;const b=V15.bs();return b&&b.land?1.15:1.3;};window.__v15zoom=V15.zoom;
