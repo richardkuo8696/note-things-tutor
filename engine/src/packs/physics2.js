@@ -375,4 +375,37 @@
       for (let k = 1; k <= N; k++) { const y = H - (k * k) / Emax * H * 0.88; D.key('n' + k); D.line(0, y, W, y, { c: 'grey', lw: 1, dash: [4, 4] }); D.text('$n=' + k + '$　$E_' + k + '=' + (k * k) + 'E_1$', W + S * 0.5, y, { size: 0.8, ax: 0, c: pk.col(k - 1) }); D.key(null); } },
     live(n, pen, t) { const B = n.bw, ctx = pen.ctx, S = n.R.S; for (let k = 1; k <= B.N; k++) { const y0 = B.H - (k * k) / B.Emax * B.H * 0.88, A = Math.min(S * 1.6, B.H * 0.88 / B.N * 0.42), ph = B.prob ? 1 : Math.cos(t * k * k * 0.8); ctx.strokeStyle = pen.col(pk.col(k - 1)); ctx.lineWidth = 2.2; ctx.beginPath(); for (let i = 0; i <= 80; i++) { const x = B.W * i / 80, ps = Math.sin(k * Math.PI * i / 80), v = B.prob ? ps * ps : ps * ph; i ? ctx.lineTo(x, y0 - v * A) : ctx.moveTo(x, y0 - v * A); } ctx.stroke(); } }
   });
+  /* ---------- rotation：轉動（角位移、角速度、弧長）。12/15 Richard 截圖：角度用箭頭拼成弦、θ 浮空 → 改由程式畫 ---------- */
+  D_('rotation', {
+    subject: 'physics', doc: '轉動／圓周運動：圓心 O、半徑從起始位置轉到終點位置，程式畫角弧與 Δθ（標在角平分線上）、點 P、可選弧長 s=rΔθ 與角速度 ω 弧形箭頭。{run:id} 讓半徑實際轉過去。角位移、角速度、角加速度、圓周運動、弧長都用它',
+    props: { dtheta: '轉過的角度（弧度，例 4；或寫 "pi/2"）', deg: '改用度數給轉過的角度（例 90）', theta0: '起始位置的角度（度，預設 0＝正右方）', r: '半徑數值（例 2，只用來標字）', unit: "半徑單位（預設 'm'）", omega: '角速度數值（rad/s，選用，會畫 ω 弧形箭頭）', t: '經過時間（秒，選用）', arc: 'true＝把走過的弧長標成 s＝rΔθ', point: "點的名稱（預設 'P'）" },
+    keys: "'start'、'end'、'angle'、'arc'、'omega'、'P'",
+    build(n, D, s) {
+      const S = D.S, R = S * 5, rad = v => { if (typeof v === 'string' && /pi|π/.test(v)) { const m = v.replace(/π/g, 'pi').match(/^\s*(-?[\d.]*)\s*\*?\s*pi\s*(?:\/\s*([\d.]+))?\s*$/); if (m) return (m[1] === '' || m[1] === '-' ? (m[1] === '-' ? -1 : 1) : +m[1]) * Math.PI / (m[2] ? +m[2] : 1); } return num(v, NaN); };
+      let dth = s.deg != null ? num(s.deg, 90) * Math.PI / 180 : rad(s.dtheta); if (!isFinite(dth)) dth = Math.PI / 2;
+      const a0 = num(s.theta0, 0) * Math.PI / 180, turns = Math.floor(Math.abs(dth) / (2 * Math.PI) + 1e-9), shown = Math.abs(dth) % (2 * Math.PI) < 1e-6 && dth !== 0 ? Math.sign(dth) * 2 * Math.PI * 0.999 : Math.sign(dth) * (Math.abs(dth) % (2 * Math.PI)), a1 = a0 + shown;
+      const P = a => [R * Math.cos(a), -R * Math.sin(a)], p0 = P(a0), p1 = P(a1), mid = a0 + shown / 2, unit = s.unit == null ? 'm' : String(s.unit), nm = s.point == null ? 'P' : String(s.point);
+      n.rot = { R, a0, shown };
+      D.circle(0, 0, R, { c: 'grey', lw: 1.6 });
+      D.dot(0, 0, S * 0.14, 'ink');
+      D.stage(); D.key('start'); D.line(0, 0, p0[0], p0[1], { c: 'grey', lw: 2, dash: [6, 5] }); D.dot(p0[0], p0[1], S * 0.14, 'grey'); D.key(null);
+      D.stage(); D.key('end'); D.line(0, 0, p1[0], p1[1], { c: 'ink', lw: 2.6 }); D.key(null);
+      D.key('angle'); const ra = S * 1.5; D.arc(0, 0, ra, -a0, -a1, { c: 'gold', lw: 2.4 });
+      { const e = -a1, sg = shown > 0 ? -1 : 1, tx = -Math.sin(e) * sg, ty = Math.cos(e) * sg, ex = ra * Math.cos(e), ey = ra * Math.sin(e); D.arrow(ex - tx * S * 0.5, ey - ty * S * 0.5, ex + tx * S * 0.15, ey + ty * S * 0.15, { c: 'gold', lw: 2.4, head: 11 }); }
+      const val = s.dtheta != null || s.deg != null ? (s.deg != null ? pk.fmt(num(s.deg, 90), 3) + '°' : (typeof s.dtheta === 'string' && /pi|π/.test(s.dtheta) ? String(s.dtheta).replace(/pi/g, 'π') : pk.fmt(dth, 3)) + ' rad') + (turns ? '（' + turns + ' 圈多）' : '') : '';
+      /* 角弧旁只標短的「Δθ」（緊貼角弧，不會被推到圓外）；數值寫在圖下方 */
+      const [lw0, lh0] = D.measure('Δθ', { size: 0.9 }), hd = Math.hypot(lw0, lh0) / 2, cands = []; [ra + hd + S * 0.1, ra + hd + S * 0.5, ra + hd + S * 1.0].forEach(k => [0, 0.2, -0.2, 0.4, -0.4].forEach(da => cands.push([k * Math.cos(mid + da), -k * Math.sin(mid + da)])));
+      D.label('Δθ', 0, 0, { size: 0.9, c: 'gold', cands }); D.key(null);
+      D.label('O', 0, 0, { size: 0.85, c: 'ink', dirs: [[-Math.cos(mid), Math.sin(mid)], [-Math.cos(mid + 0.6), Math.sin(mid + 0.6)], [-Math.cos(mid - 0.6), Math.sin(mid - 0.6)]], r: S * 0.25 });
+      if (s.r != null) { const m = [p1[0] / 2, p1[1] / 2]; D.label('r = ' + pk.fmt(num(s.r, 1), 3) + ' ' + unit, m[0], m[1], { size: 0.75, c: 'ink', dirs: [[-Math.sin(a1), -Math.cos(a1)], [Math.sin(a1), Math.cos(a1)]], r: S * 0.2 }); }
+      if (s.arc) { D.stage(); D.key('arc'); D.arc(0, 0, R, -a0, -a1, { c: 'blue', lw: 4.5 }); const am = P(mid); const sv = s.r != null ? ' = ' + pk.fmt(num(s.r, 1) * dth, 3) + ' ' + unit : ''; D.label('s = rΔθ' + sv, am[0], am[1], { size: 0.78, c: 'blue', dirs: [[Math.cos(mid), -Math.sin(mid)]], r: S * 0.35 }); D.key(null); }
+      if (s.omega != null) { D.stage(); D.key('omega'); const ro = R + S * 1.1, sg = shown >= 0 ? 1 : -1, b0 = mid + Math.PI - 0.55 * sg, b1 = mid + Math.PI + 0.55 * sg; D.arc(0, 0, ro, -b0, -b1, { c: 'teal', lw: 2.4 }); { const e = -b1, k = sg > 0 ? -1 : 1, tx = -Math.sin(e) * k, ty = Math.cos(e) * k, ex = ro * Math.cos(e), ey = ro * Math.sin(e); D.arrow(ex - tx * S * 0.5, ey - ty * S * 0.5, ex + tx * S * 0.15, ey + ty * S * 0.15, { c: 'teal', lw: 2.4, head: 11 }); }
+        const om = mid + Math.PI; D.label('ω = ' + pk.fmt(num(s.omega, 1), 3) + ' rad/s', ro * Math.cos(om), -ro * Math.sin(om), { size: 0.8, c: 'teal', dirs: [[Math.cos(om), -Math.sin(om)]], r: S * 0.3 }); D.key(null); }
+      D.key('P'); D.dot(p1[0], p1[1], S * 0.24, 'red'); D.label(nm, p1[0], p1[1], { size: 0.9, c: 'red', dirs: [[Math.cos(a1), -Math.sin(a1)], [Math.cos(a1 + 0.5), -Math.sin(a1 + 0.5)], [Math.cos(a1 - 0.5), -Math.sin(a1 - 0.5)]] }); D.key(null);
+      { const ft = [val ? 'Δθ = ' + val : '', s.t != null ? 't = ' + pk.fmt(num(s.t, 1), 3) + ' s' : ''].filter(Boolean).join('　'); if (ft) { D.stage(); D.key('angle'); D.foot(ft, { size: 0.82, c: 'gold' }); D.key(null); } }
+    },
+    /* {run:id}：半徑實際從起始位置轉到終點，重複播放 */
+    live(n, pen, t) { if (!t) return; const q = n.rot, per = 2.6, f = Math.min(1, (t % (per + 0.8)) / per), e = 1 - Math.pow(1 - f, 2), a = q.a0 + q.shown * e, x = q.R * Math.cos(a), y = -q.R * Math.sin(a), ctx = pen.ctx;
+      ctx.strokeStyle = pen.col('red'); ctx.lineWidth = 2.4; ctx.globalAlpha *= 0.85; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(x, y); ctx.stroke(); ctx.fillStyle = pen.col('red'); ctx.beginPath(); ctx.arc(x, y, n.R.S * 0.2, 0, 6.2832); ctx.fill(); }
+  });
 })(Kinema);
