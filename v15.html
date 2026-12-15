@@ -10351,7 +10351,9 @@ document.addEventListener('click',e=>{try{if(!V15.mob)return;const b=e.target.cl
 'body.v15m.v15kb #v15kb,body.v15m.v15sheet #v15sheet{animation:none!important}'+
 'body.v15m #cvPanel{transform:none!important}'+
 'body.v15m #v15bar #vbtn#vbtn{transition:width .34s cubic-bezier(.2,.9,.25,1),height .34s cubic-bezier(.2,.9,.25,1),margin .34s cubic-bezier(.2,.9,.25,1),opacity .22s ease,box-shadow .2s,transform .2s,background .3s!important}'+
-'@media (prefers-reduced-motion:reduce){body.v15m #v15scrim{transition:none}}';
+'@media (prefers-reduced-motion:reduce){body.v15m #v15scrim{transition:none}}'+
+/* 12/15 他：麥克風圓鈕上下不對稱 → 觸控螢幕點過後 :hover 會黏住，#vbtn:hover 的上移 2–3px 就一直留著。觸控裝置不做 hover 位移 */
+'@media (hover:none){#vbtn:hover:not(:active),body #v15bar #vbtn#vbtn:hover:not(:active){transform:none!important}}';
 document.head.appendChild(st);
   /* 變形（他 12/15：不要單純淡入淡出，要變形感與絲滑滑動）：面板從按下的那顆按鈕「長出來」——
      一開始只露出按鈕大小的膠囊、就在按鈕的位置，接著窗口滑開撐成整個面板；收起時反過來縮回按鈕。
