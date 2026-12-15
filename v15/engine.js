@@ -18,7 +18,8 @@ V15.mob=false;V15.ins={t:0,r:0,b:0,l:0};
 V15.topRes=()=>{try{const q=document.getElementById('qTog');return q&&getComputedStyle(q).display!=='none'?60:0;}catch(e){return 0;}};
 /* 安靜模式的回答列在畫面下方：開著時把畫板底部讓出它的高度，動畫不會被蓋住（拖走或收成小鍵時不用讓） */
 V15.botRes=()=>{try{if(document.body.classList.contains('agnv')){let t=1e9,b=0;for(const id of ['qPanel','v15kb']){const q=document.getElementById(id);if(!q||q.classList.contains('moved'))continue;const c=getComputedStyle(q);if(c.display==='none'||c.visibility==='hidden')continue;const r=q.getBoundingClientRect();if(r.height>4){t=Math.min(t,r.top);b=Math.max(b,r.bottom);}}if(b)return Math.round(b-t+8);}for(const id of ['qPanel','qMini']){const q=document.getElementById(id);if(!q||q.classList.contains('moved'))continue;const c=getComputedStyle(q);if(c.display==='none'||c.visibility==='hidden'||+c.opacity<0.05)continue;const r=q.getBoundingClientRect();if(r.height>4)return Math.round(r.height+8);}}catch(e){}return 0;};
-setInterval(()=>{try{if(!V15.mob)return;const v=V15.botRes();if(v!==V15._br){V15._br=v;dispatchEvent(new Event('resize'));}}catch(e){}},400);
+/* 12/15：切換語音／無語音的過場中不要觸發 resize（整張畫板重排會卡 60ms 以上、造成跳幀），等過場結束再排 */
+setInterval(()=>{try{if(!V15.mob||document.documentElement.classList.contains('v15vt')||performance.now()<(V15._vtHold||0))return;const v=V15.botRes();if(v!==V15._br){V15._br=v;dispatchEvent(new Event('resize'));}}catch(e){}},400);
 V15.bs=()=>{if(!V15.mob)return null;const i=V15.ins,land=innerWidth>innerHeight*1.1,tr=V15.topRes(),br=V15.botRes();
   return {W:Math.max(240,Math.round(innerWidth-i.l-i.r-(land?100:0)-12)),H:Math.max(200,Math.round(innerHeight-i.t-i.b-(land?12:110)-10-tr-br)),land,tr,br};};
 /* 手機：對話紀錄是從下面蓋上來的，不要像電腦版那樣把畫板往旁邊縮（原本整張圖縮成左上角一小塊） */
@@ -100,7 +101,7 @@ document.head.appendChild(st);
      一開始只露出按鈕大小的膠囊、就在按鈕的位置，接著窗口滑開撐成整個面板；收起時反過來縮回按鈕。
      只動 clip-path 與 translate（不縮放內容、不重排版面），收起時 display 由上面的 allow-discrete 撐住到動畫結束。 */
   const RM=matchMedia('(prefers-reduced-motion:reduce)');
-  const morph=(el,src,open)=>{try{if(!V15.mob||RM.matches||!el||!src)return;const a=el.getBoundingClientRect(),b=src.getBoundingClientRect();if(a.width<8||b.width<4)return;
+  const morph=(el,src,open)=>{try{if(!V15.mob||RM.matches||!el||!src||document.documentElement.classList.contains('v15vt')||performance.now()<(V15._vtHold||0))return;/* 切換模式的 View Transition 已經在做形變，不要再疊一層 */const a=el.getBoundingClientRect(),b=src.getBoundingClientRect();if(a.width<8||b.width<4)return;
     const cs=getComputedStyle(el),R=parseFloat(cs.borderTopLeftRadius)||22;(el.__v15m||[]).forEach(x=>{try{x.cancel();}catch(e){}});if(el.__v15g)el.__v15g.remove();
     /* 影子形狀：一個跟面板同底色、同框線、同陰影的空殼，從按鈕的位置與大小長成面板（只有它一個元素在動，不影響版面） */
     const g=document.createElement('div');g.setAttribute('aria-hidden','true');
@@ -181,11 +182,12 @@ S+' #agToday:not(.empty)::after{content:"";position:absolute;top:6px;right:7px;w
 /* ＋選單 */
 '#agMenu{display:none}'+S+' #agMenu{display:none;position:fixed;z-index:31;left:calc(var(--v15sl) + 10px);right:calc(var(--v15sr) + 10px);bottom:calc(var(--v15sb) + 12px + var(--v15kbh,64px) + 8px);translate:0 calc(-1 * var(--v15ime,0px));max-height:calc(100% - var(--v15st) - var(--v15sb) - var(--v15kbh,64px) - 90px);overflow:auto;box-sizing:border-box;padding:10px;border-radius:24px;background:var(--pane);border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.14);flex-direction:column;gap:6px;font-family:var(--ui,system-ui);transition:display .4s allow-discrete}'+
 'body.v15m.v15land #agMenu{right:calc(var(--v15sr) + 12px)}'+
+'body.v15m:not(.v15land) #agMenu{left:0;right:0;margin-inline:auto;width:min(240px,calc(100% - 20px))}body.v15m.v15land #agMenu{left:auto;width:240px}'+
 S+'.agmenu #agMenu{display:flex}'+
 '#agMenu .sj{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 8px;border-bottom:1px solid var(--line);margin-bottom:2px}#agMenu .sj::-webkit-scrollbar{display:none}'+
 '#agMenu .sj b{font-weight:500;font-size:12px;color:var(--mut,#888);align-self:center;white-space:nowrap;padding:0 4px}'+
 '#agMenu .sj button{all:unset;flex:none;padding:7px 13px;border-radius:16px;border:1px solid var(--line);font-size:14px;color:var(--ink);white-space:nowrap;cursor:pointer}#agMenu .sj button.on{background:var(--ink);color:var(--pane)}'+
-'#agMenu .gr{display:grid;grid-template-columns:1fr 1fr;gap:2px}body.v15land #agMenu .gr{grid-template-columns:repeat(3,1fr)}'+
+'#agMenu .gr{display:grid;grid-template-columns:1fr;gap:2px}'+
 '#agMenu .gr button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;min-height:46px;padding:8px 12px;border-radius:14px;font-size:15px;color:var(--ink);cursor:pointer;transition:background .15s}'+
 '#agMenu .gr button:active{background:color-mix(in srgb,var(--ink) 7%,transparent)}#agMenu .gr svg{width:20px;height:20px;flex:none;opacity:.85}#agMenu .gr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
 '#agMenu .gr button{opacity:0;translate:0 6px;transition:opacity .25s ease,translate .35s '+E+',background .15s}'+S+'.agmenu #agMenu .gr button{opacity:1;translate:0 0;transition-delay:calc(.12s + var(--i,0) * 18ms),calc(.12s + var(--i,0) * 18ms),0s}'+
@@ -196,11 +198,12 @@ document.head.appendChild(st);
   const subs=()=>{const r=$('rail');if(!r)return [];const k=[...r.children],hr=k.findIndex(x=>x.tagName==='HR');return (hr<0?[]:k.slice(0,hr)).filter(x=>x.tagName==='BUTTON'&&!x.classList.contains('v15more'));};
   const close=()=>{if(!B.classList.contains('agmenu'))return;B.classList.remove('agmenu');const m=$('agMenu'),p=$('agPlus');V15.morph&&V15.morph(m,p,false);};
   const build=()=>{const m=$('agMenu');const L=subs();
-    let h='';if(L.length){h+='<div class="sj"><b>科目</b>'+L.map((b,i)=>'<button type="button" data-s="'+i+'"'+(b.classList.contains('on')?' class="on"':'')+'>'+((b.querySelector('.nm')||b).textContent.trim().replace(/[<&]/g,''))+'</button>').join('')+'</div>';}
+    /* 12/15 他選「留 3 項，其他靠打字」：＋只剩打字（語音模式）、拍照或上傳、科目與設定；科目列、模式、對話紀錄不放進來 */
+    let h='';if(0&&L.length){h+='<div class="sj"><b>科目</b>'+L.map((b,i)=>'<button type="button" data-s="'+i+'"'+(b.classList.contains('on')?' class="on"':'')+'>'+((b.querySelector('.nm')||b).textContent.trim().replace(/[<&]/g,''))+'</button>').join('')+'</div>';}
     const it=[];const bar=l=>document.querySelector('#v15bar button[aria-label="'+l+'"]');
     const kbb=bar('打字問');if(kbb&&!B.classList.contains('agnv'))it.push(['type',kbb.innerHTML,'打字']);const cam=bar('拍照或上傳');if(cam)it.push(['cam',cam.innerHTML,'拍照或上傳']);
-    document.querySelectorAll('#agModes button').forEach((b,i)=>{if(i===0&&cam)return;it.push(['m'+i,(b.querySelector('svg')||{}).outerHTML||'',(b.querySelector('span')||b).textContent]);});
-    const ch=bar('對話紀錄');if(ch)it.push(['chat',ch.innerHTML,'對話紀錄']);const mn=bar('科目與設定');if(mn)it.push(['menu',mn.innerHTML,'科目與設定']);
+    if(0)document.querySelectorAll('#agModes button').forEach((b,i)=>{if(i===0&&cam)return;it.push(['m'+i,(b.querySelector('svg')||{}).outerHTML||'',(b.querySelector('span')||b).textContent]);});
+    const ch=0&&bar('對話紀錄');if(ch)it.push(['chat',ch.innerHTML,'對話紀錄']);const mn=bar('科目與設定');if(mn)it.push(['menu',mn.innerHTML,'科目與設定']);
     h+='<div class="gr">'+it.map((x,i)=>'<button type="button" data-a="'+x[0]+'" style="--i:'+i+'">'+x[1]+'<span>'+x[2].replace(/[<&]/g,'')+'</span></button>').join('')+'</div>';m.innerHTML=h;
     m.onclick=e=>{const b=e.target.closest('button');if(!b)return;try{navigator.vibrate&&navigator.vibrate(8);}catch(_){}
       if(b.dataset.s!=null){const t=subs()[+b.dataset.s];try{t&&t.click();}catch(_){}B.classList.remove('v15rail');m.querySelectorAll('.sj button').forEach(x=>x.classList.toggle('on',x===b));setTimeout(()=>{close();const ta=document.querySelector('#v15kb textarea');ta&&ta.focus();},160);return;}
@@ -225,7 +228,15 @@ document.head.appendChild(st);
 'body.v15m #v15hello{view-transition-name:v15hello}body.v15m #agToday{view-transition-name:v15today}body.v15m #ntq{view-transition-name:v15ntq}'+
 'html.v15vt::view-transition-group(*){animation-duration:.48s;animation-timing-function:cubic-bezier(.22,1,.36,1)}'+
 'html.v15vt::view-transition-old(*),html.v15vt::view-transition-new(*){animation-duration:.3s}'+
-'html.v15vt::view-transition-old(root),html.v15vt::view-transition-new(root){animation-duration:.32s}'+
+'html.v15vt::view-transition-old(root){display:none}html.v15vt::view-transition-new(root){animation:none}'+
+/* 12/15 10:1x 他：語音→無語音還是跳幀。原因：整條 #v15kb 是一張快照，膠囊→長條時舊圖（＋、麥克風）被拉大與新圖疊在一起，加上切換時 kb 自己的 transition 也在跑。改成：kb 只剩白底框在變形，＋、輸入框、麥克風↔送出各自有名字分開移動；過場中關掉 kb 內的 transition */
+'body.v15m #v15kb #agPlus{view-transition-name:v15plus!important}body.v15m #v15kb textarea{view-transition-name:v15ta}'+
+'body.v15m #vbtn,body.v15m #v15kb>button:last-child{view-transition-name:v15mic}'+
+'html.v15vt body.v15m #v15kb#v15kb,html.v15vt body.v15m #v15kb#v15kb *,html.v15vt body.v15m #v15kb#v15kb #vbtn#vbtn{transition:none!important}'+
+'html.v15vt::view-transition-old(v15kb),html.v15vt::view-transition-new(v15kb){height:100%}'+
+'html.v15vt::view-transition-old(v15mic),html.v15vt::view-transition-new(v15mic){height:100%}'+
+'html.v15vt::view-transition-old(v15ta),html.v15vt::view-transition-new(v15ta){width:auto;height:auto}'+
+'html.v15vt::view-transition-old(v15ta){animation-duration:.14s}html.v15vt::view-transition-new(v15ta){animation-delay:.16s;animation-duration:.26s}'+
 'body.v15m:has(#idle.off) > #agToday,body.v15m.agshow > #agToday{opacity:0;pointer-events:none}body.v15m > #agToday{transition:opacity .3s ease}';
 document.head.appendChild(st);
   const home=()=>{const t=$('agToday');if(!t)return;const want=V15.mob;
@@ -234,13 +245,17 @@ document.head.appendChild(st);
   setInterval(home,1000);setTimeout(home,700);
   /* 開關：在捕獲階段先接住，包一層 View Transition；舊的 onclick 照樣執行（關麥克風、告訴老師、存設定），
      只是 quiet 與 agnv 兩個 class 在同一格就套上，不再等舊淡出 190ms 與助理輪詢 400ms */
+  /* 12/15 10:2x：舊安靜模式的 set() 會先把麥克風、回到現在列淡出 190ms 再淡入 340ms（WAAPI），這段動畫跑在 View Transition 的新畫面裡，
+     看起來就是麥克風閃一下、輸入列跳一格。過場期間這幾個元素的 animate 直接略過（舊程式會接住錯誤、照樣換 class） */
+  if(!Element.prototype.__v15vtA){const oa=Element.prototype.animate;Element.prototype.__v15vtA=1;Element.prototype.animate=function(){if(document.documentElement.classList.contains('v15vt')&&this.closest&&this.closest('#v15kb,#vbtn,#hint,#cvBar,#qPanel,#qMini'))throw new Error('v15vt');return oa.apply(this,arguments);};}
+  st.textContent+='#upPill:not(.show) i{animation:none}';
   document.addEventListener('click',e=>{const tg=e.target.closest&&e.target.closest('#qTog');if(!tg||!V15.mob||RM.matches||!document.startViewTransition||tg.__vt)return;
-    e.stopImmediatePropagation();e.preventDefault();const H=document.documentElement;H.classList.add('v15vt');
+    e.stopImmediatePropagation();e.preventDefault();const H=document.documentElement;H.classList.add('v15vt');V15._vtHold=performance.now()+900;
     let vt;try{vt=document.startViewTransition(()=>{tg.__vt=1;try{tg.onclick&&tg.onclick({stopPropagation(){},preventDefault(){},target:tg});}finally{tg.__vt=0;}
       const v=localStorage.getItem('ntut_quiet')==='1';B.classList.toggle('quiet',v);B.classList.toggle('agnv',v);if(!v)B.classList.remove('agmenu');home();});}
     catch(_){H.classList.remove('v15vt');tg.onclick&&tg.onclick({stopPropagation(){}});return;}
     try{navigator.vibrate&&navigator.vibrate(8);}catch(_){}
-    vt.finished.finally(()=>H.classList.remove('v15vt'));},true);
+    vt.finished.finally(()=>{H.classList.remove('v15vt');V15._vtHold=Math.max(V15._vtHold||0,performance.now()+250);});},true);
 }catch(e){console.warn('[v15] nv vt',e);}})();
 /* 12/15 他：「語音模式也簡潔化」。語音模式也用同一個 AI App 版面：底部一個輸入框，麥克風放在輸入框右邊（像 ChatGPT），
    打了字才換成送出鍵；開始講話時，＋和輸入框收起，麥克風沿著輸入框撐開成整條音量波形。兩種模式版面一樣，切換只差麥克風。 */
@@ -281,8 +296,8 @@ document.head.appendChild(st);
   document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#v15kb > button:last-child'))sent();},true);
   document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.target.matches&&e.target.matches('#v15kb textarea'))sent();},true);
   /* 輸入框收起時寬度是 0，自動長高會量成最高；版面一換就等寬度撐開後重量一次 */
-  let pk='';const regrow=()=>{const ta=document.querySelector('#v15kb textarea');if(!ta)return;ta.style.height='auto';ta.style.height=Math.min(120,ta.scrollHeight)+'px';};
-  new MutationObserver(()=>{const c=B.classList;if(c.contains('agnv')&&c.contains('agtype'))c.remove('agtype');const k=['agnv','agtype','live'].map(x=>c.contains(x)?1:0).join('');if(k!==pk){pk=k;const ta=document.querySelector('#v15kb textarea');if(ta)ta.style.height='';setTimeout(regrow,480);}}).observe(B,{attributes:true,attributeFilter:['class']});
+  let pk='';const regrow=()=>{const ta=document.querySelector('#v15kb textarea');if(!ta||ta.clientWidth<40)return;ta.style.height='auto';ta.style.height=Math.min(120,ta.scrollHeight)+'px';};
+  new MutationObserver(()=>{const c=B.classList;if(c.contains('agnv')&&c.contains('agtype'))c.remove('agtype');const k=['agnv','agtype','live'].map(x=>c.contains(x)?1:0).join('');if(k!==pk){pk=k;const ta=document.querySelector('#v15kb textarea');if(ta)ta.style.height='';regrow();setTimeout(regrow,480);}}).observe(B,{attributes:true,attributeFilter:['class']});
 }catch(e){console.warn('[v15] voice pill',e);}})();
 /* 12/15 他：「手機無語音模式不可橫向；語音模式可以，但麥克風放在右側」。
    無語音時請外殼鎖直向（NativePocket.orient，舊外殼沒有就試 screen.orientation.lock）；語音模式橫拿時，＋和麥克風直排貼在右邊中間，講話時也不撐開（波形剛好放進圓鈕）。 */
