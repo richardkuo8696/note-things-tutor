@@ -31,9 +31,12 @@
   }
   function fresh() { return { unit: PT_NTD, cap: CAP0, used: 0, voice: 0, draw: 0, usd: 0, first: 0, last: 0, liveMs: 0, warned: 0, full: 0, log: [], g600: PHONE ? 1 : 0 }; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  /* 12/15 20:45 他：「請你先把目前的用量都設到無上限」（網頁、平板、手機都是）。只記錄用了多少，不擋、不提醒、不跳用量已滿。
+     要恢復額度：NOLIMIT 改回 false */
+  const NOLIMIT = true;
   const left = () => Math.max(0, S.cap - S.used);
   const frac = () => Math.min(1, S.used / S.cap);
-  const isFull = () => S.used >= S.cap;
+  const isFull = () => !NOLIMIT && S.used >= S.cap;
 
   function charge(kind, usd, detail) {
     if (!(usd > 0)) return;
@@ -197,6 +200,12 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
   }
   function paint() {
     if (!btn) return;
+    if (NOLIMIT) {   // 無上限：圓圈不填，中間寫已用點數
+      const u = S.used < 10 ? S.used.toFixed(1) : String(Math.round(S.used));
+      btn.innerHTML = ring(0, 30, 2.5) + '<b class="ntq-n">' + u + '</b>'; btn.className = 'ntq-root';
+      btn.setAttribute('aria-label', 'AI 已用 ' + u + ' 點（無上限），點一下看詳細'); btn.title = 'AI 已用 ' + u + ' 點（無上限）';
+      const lp = document.getElementById('ntqPct'); if (lp) lp.textContent = u + ' 點'; return;
+    }
     const f = smooth(), pct = Math.round(f * 100);
     /* 12/15 他：圓圈在平板上看起來像「載入中」（用量 0 時只有一圈淡灰＋一個點）。
        中間寫百分比；12/15 10:11 他又說「不要剩下多少，而是以使用多少」→ 圓圈與數字都顯示已用 */
@@ -214,6 +223,7 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
     clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 4200);
   }
   function warn() {
+    if (NOLIMIT) return;
     const f = frac(), lv = f >= 1 ? 3 : f >= 0.9 ? 2 : f >= 0.75 ? 1 : 0;
     if (lv <= (S.warned || 0)) return;
     S.warned = lv; save();
@@ -248,11 +258,19 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
       <div><small>${S.full ? '用完的時間' : '最近一次使用'}</small><b>${fmtT(S.full || S.last)}</b></div>
     </div>
     <details class="ntq-more"><summary>詳細</summary>
-      <p class="ntq-note">額度 ${S.cap} 點（1 點＝NT$${PT_NTD}），已用 ${S.used.toFixed(2)} 點，剩 ${left().toFixed(2)} 點。語音 ${S.voice.toFixed(2)} 點、畫圖整理 ${S.draw.toFixed(2)} 點。按實際 AI 用量扣：每段老師講話約 0.2～0.5 點，一般動畫不到 0.01 點，精細版動畫約 0.5～0.9 點。</p>
+      <p class="ntq-note">${NOLIMIT ? '目前無上限' : '額度 ' + S.cap + ' 點'}（1 點＝NT$${PT_NTD}），已用 ${S.used.toFixed(2)} 點${NOLIMIT ? '' : '，剩 ' + left().toFixed(2) + ' 點'}。語音 ${S.voice.toFixed(2)} 點、畫圖整理 ${S.draw.toFixed(2)} 點。按實際 AI 用量扣：每段老師講話約 0.2～0.5 點，一般動畫不到 0.01 點，精細版動畫約 0.5～0.9 點。</p>
     </details>`;
   }
   function showPanel() {
     const f = smooth(), pct = Math.round(f * 100), m = estMin();
+    if (NOLIMIT) {
+      const s2 = card(`<h3>AI 用量<button type="button" data-x aria-label="關閉">×</button></h3>
+        <div class="ntq-h"><span>已使用</span><b id="ntqPct">${S.used.toFixed(1)} 點</b></div>
+        <p class="ntq-note">目前沒有用量上限，只記錄用了多少（1 點＝NT$${PT_NTD}）。</p>
+        ${detail()}
+        <div class="ntq-btns"><button type="button" id="ntqCopy">複製用量紀錄</button><button type="button" class="pri" data-x>好</button></div>`);
+      s2.querySelector('#ntqCopy').onclick = copyLog; return;
+    }
     const sc = card(`<h3>AI 用量<button type="button" data-x aria-label="關閉">×</button></h3>
       <div class="${f >= 0.9 ? 'ntq-red' : ''}">
         <div class="ntq-h"><span>已使用</span><b id="ntqPct">${pct}%</b></div>
