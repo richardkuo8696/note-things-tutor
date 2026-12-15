@@ -30,7 +30,7 @@ function NW(u,p){u=String(u);if(u.indexOf('nt:voice')===0){var q=u.indexOf('?');
   return p?new W(u,p):new W(u);}
 NW.prototype=W.prototype;['CONNECTING','OPEN','CLOSING','CLOSED'].forEach(function(k){NW[k]=W[k];});window.WebSocket=NW;
 })();</script><!--tri-bridge--><script>
-/* Note Things Beta：三段式語音轉接層（build 1215.1602）
+/* Note Things Beta：三段式語音轉接層（build 1215.1604）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -54,7 +54,7 @@ function kC() { let k = LS.get('ntut_claude_key').trim(); if (k) return k;
   k = LS.get('nqt_nbrain_key').trim(); if (/^sk-ant-/.test(k)) return k;
   try { const c = JSON.parse(LS.get('nt_dev') || 'null'); if (c && c.text && /^sk-ant-/.test(c.text.key || '')) return c.text.key; } catch (e) {} return ''; }
 /* App 沒有語音金鑰就不讓按語音鍵；Beta 不用那把，放一個佔位值 */
-if (ON() && !LS.get('nqt_key')) LS.set('nqt_key', 'tri-bridge');
+if (ON() && !LS.get('nqt_key') && /\/beta\//.test(location.pathname)) LS.set('nqt_key', 'tri-bridge');
 
 /* ---------- 紀錄（設定面板可複製，金鑰遮掉） ---------- */
 const Log = (() => { const L = []; const t0 = Date.now();
@@ -357,14 +357,14 @@ TriLive.CONNECTING = 0; TriLive.OPEN = 1; TriLive.CLOSING = 2; TriLive.CLOSED = 
 
 /* 接上：App 開 nt:voice 連線時換成假連線 */
 const W0 = window.WebSocket;
-function BW(u, p) { if (ON() && String(u).indexOf('nt:voice') === 0) return new TriLive(u); return p ? new W0(u, p) : new W0(u); }
+function BW(u, p) { if (ON() && /^nt:voice|BidiGenerateContent/.test(String(u))) return new TriLive(u); return p ? new W0(u, p) : new W0(u); }
 BW.prototype = W0.prototype; ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'].forEach(k => { BW[k] = W0[k]; });
 window.WebSocket = BW;
 window.__triBridge = { G, Log, TTS, on: ON };
 
 /* ---------- Beta 小標籤＋設定面板（沒有表情符號） ---------- */
 const UI = (() => { let pill = null, panel = null, toastEl = null, tt = 0;
-  const css = `#btPill{position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:2147483000;font:600 11px/1 system-ui,sans-serif;padding:6px 10px;border-radius:999px;background:#111;color:#fff;border:0;opacity:.82;cursor:pointer;letter-spacing:.02em}
+  const css = `#btPill{position:fixed;left:50%;top:calc(6px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:2147483000;font:600 11px/1 system-ui,sans-serif;padding:6px 10px;border-radius:999px;background:#111;color:#fff;border:0;opacity:.82;cursor:pointer;letter-spacing:.02em}
 #btPill.off{background:#888}
 #btPanel{position:fixed;inset:0;z-index:2147483001;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.35)}
 #btPanel.on{display:flex}
@@ -418,7 +418,7 @@ const UI = (() => { let pill = null, panel = null, toastEl = null, tt = 0;
     LS.set('beta_tri', q('#btOn').checked ? '1' : '0'); LS.set('beta_opener', q('#btOp').checked ? '1' : '0'); LS.set('beta_brain', q('#btBrain').value);
     LS.set('ntut_claude_key', q('#btKC').value.trim()); LS.set('tri_el_key', q('#btKE').value.trim()); LS.set('tri_dg_key', q('#btKD').value.trim()); LS.set('tri_stt', q('#btStt').value);
     LS.set('tri_voice', q('#btVoice').value); LS.set('tri_vad', String(q('#btVad').value));
-    if (ON() && !LS.get('nqt_key')) LS.set('nqt_key', 'tri-bridge');
+    if (ON() && !LS.get('nqt_key') && /\/beta\//.test(location.pathname)) LS.set('nqt_key', 'tri-bridge');
     panel.classList.remove('on'); tick(); }
   return { mount, tick, toast }; })();
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => UI.mount()); else UI.mount();
@@ -430,7 +430,7 @@ setTimeout(() => UI.mount(), 1500);
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
-<title>Note Things</title><script id="fastdraw">window.__labOnly=[1,3,4,10,12,22];window.__labGKey="nqt_key";/* Note Things 實驗沙盒（lab.js）
+<title>Note Things</title><script id="fastdraw">window.__labOnly=[1,3,4,10,22];window.__labGKey="nqt_key";/* Note Things 實驗沙盒（lab.js）
    只給 sandbox/index.html 用：把「200 個點子」前 100 個（引擎與動畫）盡量全部加上去，每個一個開關，預設全開。
    不進正式版、不進商業版。開關存在 localStorage：lab_off_<編號>=1 關掉單一個；lab_all=0 全部關掉（等於原版）。
    所有量測寫在 window.__labM（測試台讀它）。 */
