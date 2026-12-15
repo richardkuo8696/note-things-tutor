@@ -172,7 +172,7 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
     const q = document.getElementById('qTog'), r = q && q.getBoundingClientRect();
     let css = '';
     /* 12/15 他：手機圖標放右上角 → 放最右邊，畫板工具列（#cvBar）往左讓一格；橫拿時右邊是按鈕列，放在它左邊 */
-    if (mob) css = 'right:calc(var(--v15sr,env(safe-area-inset-right,0px)) + ' + (document.body.classList.contains('v15land') ? 100 : 12) + 'px);left:auto';
+    if (mob) css = 'right:calc(var(--v15sr,env(safe-area-inset-right,0px)) + ' + 12 + 'px);left:auto';
     else if (r && r.width && r.top < 80) css = 'right:' + Math.round(innerWidth - r.left + 8) + 'px;left:auto;top:' + Math.round(r.top + r.height / 2 - 18) + 'px';
     // 主題選單（左上角彈出）打開時先讓開
     const th = document.getElementById('themes');
