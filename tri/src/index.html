@@ -30,6 +30,10 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 #stage .kin{position:absolute;inset:0;transition:opacity .35s var(--ez)}
 #stage .kin.old{opacity:0}
 #stage .empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--ink3);font-size:14px;padding:24px}
+#stage .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;animation:phIn .25s var(--ez)}
+#stage .ph b{font-size:22px;font-weight:600;text-align:center}
+.shim{width:60%;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--line) 0,color-mix(in srgb,var(--line) 40%,var(--bg2)) 50%,var(--line) 100%);background-size:200% 100%;animation:sh 1.2s infinite linear}
+@keyframes sh{to{background-position:-200% 0}}@keyframes phIn{from{opacity:0;transform:translateY(8px)}}
 #stage .busy{position:absolute;left:12px;top:12px;font-size:12px;color:var(--ink3);background:var(--card);border-radius:999px;padding:3px 10px;box-shadow:var(--sh)}
 #side{display:flex;flex-direction:column;gap:8px;min-height:0;max-height:34dvh}
 @media(min-width:820px){#side{max-height:none}}
