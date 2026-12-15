@@ -108,8 +108,9 @@ def build_tutor():
     t = rep(t, "const b64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));",
             "const b64=s=>{const b=atob(s.replace(/-/g,'+').replace(/_/g,'/')),n=b.length,u=new Uint8Array(n);for(let i=0;i<n;i++)u[i]=b.charCodeAt(i);return u;};", 'tutor b64')
     # 動畫引擎預熱原本做兩次（3.5 秒、4 秒各一次，第二次白做）：只留一次，而且等主執行緒有空檔才做，不跟剛開 App 時的點擊搶
-    t = rep(t, "setTimeout(()=>{try{Kinema.warm&&Kinema.warm();}catch(e){}},3500);}catch(e){}", "}catch(e){}", 'Kinema 預熱 1')
-    t = rep(t, "try{setTimeout(()=>{try{window.Kinema&&Kinema.warm&&Kinema.warm();}catch(e){}},4000);}catch(e){}",
+    if 'window.requestIdleCallback?requestIdleCallback(w,{timeout:4000})' not in t:  # 1.5 主程式（v15/build.py）已經改過就跳過
+     t = rep(t, "setTimeout(()=>{try{Kinema.warm&&Kinema.warm();}catch(e){}},3500);}catch(e){}", "}catch(e){}", 'Kinema 預熱 1')
+     t = rep(t, "try{setTimeout(()=>{try{window.Kinema&&Kinema.warm&&Kinema.warm();}catch(e){}},4000);}catch(e){}",
             "try{setTimeout(()=>{const w=()=>{try{window.Kinema&&Kinema.warm&&Kinema.warm();}catch(e){}};window.requestIdleCallback?requestIdleCallback(w,{timeout:4000}):w();},3500);}catch(e){}", 'Kinema 預熱 2')
     # 流暢度偵測每 10 秒連跑 1.5 秒動畫格（整個 App 被迫重畫 90 格）：App 裡改成每 30 秒
     t = rep(t, "setTimeout(probe,5000);setInterval(probe,10000);", "setTimeout(probe,5000);setInterval(probe,window.__ntApk?30000:10000);", 'tutor 流暢度偵測')

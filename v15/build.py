@@ -79,6 +79,11 @@ def main():
     s = sub1(s, "function route(o){o=o||{};const set=localStorage.getItem('ntut_claude_model')||'';", "function route(o){o=o||{};let set=localStorage.getItem('ntut_claude_model')||'';if(set==='claude-opus-5-5')set='claude-sonnet-5-5';", '不用 Opus（手動）')
     s = sub1(s, "task:'draw',m:fine?'claude-opus-5-5':undefined,", "task:'draw',m:fine?'claude-sonnet-5-5':undefined,", '精細版不用 Opus')
     s = sub1(s, '<option value="claude-opus-5-5">Opus 5.5（總結；畫圖一律 Haiku）</option>', '', '設定拿掉 Opus')
+    # 12/15：Kinema 預熱原本做兩次（3.5 秒、4 秒），手機每次約 100ms 長任務，剛好撞到第一次點按鈕就卡。
+    # 跟平板（android/bundle.py）一樣：只留一次，等主執行緒空閒才做。bundle.py 看到已經改過就跳過
+    s = sub1(s, "setTimeout(()=>{try{Kinema.warm&&Kinema.warm();}catch(e){}},3500);}catch(e){}", "}catch(e){}", 'Kinema 預熱 1')
+    s = sub1(s, "try{setTimeout(()=>{try{window.Kinema&&Kinema.warm&&Kinema.warm();}catch(e){}},4000);}catch(e){}",
+             "try{setTimeout(()=>{const w=()=>{try{window.Kinema&&Kinema.warm&&Kinema.warm();}catch(e){}};window.requestIdleCallback?requestIdleCallback(w,{timeout:4000}):w();},3500);}catch(e){}", 'Kinema 預熱 2')
     s = sub1(s, "if(typeof Claude!=='undefined'&&Claude&&Claude.tag)t=Claude.tag(t);const p=$('upPill');", "t=String(t||'').replace(/[・•]\\s*(Opus|Sonnet|Haiku)\\s*[\\d.]+/g,'').replace(/Claude\\s*/g,'');const p=$('upPill');", '膠囊不顯示模型名')
     s = sub1(s, 'Claude 正在讀整面畫布和對話，整理中…', '正在讀整面畫布和對話，整理中…', '總整理等待字')
     s = sub1(s, 'Claude 正在看你寫的…', '正在看你寫的…', '看筆記等待字')
