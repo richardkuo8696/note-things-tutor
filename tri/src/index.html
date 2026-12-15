@@ -110,7 +110,10 @@ input[type=range]{width:100%;accent-color:var(--acc)}
   <label>Deepgram 金鑰（選 Deepgram 才需要）</label><input type="password" id="kD" autocomplete="off">
   <label>Deepgram 模型</label><select id="dgM"><option value="nova-3">nova-3（最新）</option><option value="nova-2">nova-2（實測「電」字較準）</option></select>
   <div class="note">金鑰只存在這台裝置的瀏覽器裡，不會上傳到別處。</div>
-  <label>念稿服務（老師說話）</label><div class="seg" id="ttspSeg"><button data-s="el">ElevenLabs</button><button data-s="dg">Deepgram</button></div>
+  <label>念稿服務（老師說話）</label><div class="seg" id="ttspSeg"><button data-s="el">ElevenLabs</button><button data-s="dg">Deepgram</button><button data-s="mm">MiniMax</button></div>
+  <label>MiniMax 金鑰（選 MiniMax 才需要）</label><input type="password" id="kM" autocomplete="off">
+  <label>MiniMax 聲音</label><select id="mmV"></select>
+  <label>MiniMax 模型</label><select id="mmM"><option value="speech-2.8-turbo">speech-2.8-turbo（快）</option><option value="speech-2.8-hd">speech-2.8-hd（較自然）</option></select>
   <label>Deepgram 聲音</label><select id="dgV"></select>
   <label>Deepgram 先存多少聲音再播</label><select id="dgB"><option value="0.5">0.5 秒（最快開口，最容易斷）</option><option value="1.5">1.5 秒</option><option value="3">3 秒</option><option value="0">整段收完才播（不會斷，最慢開口）</option></select>
   <div class="note">Deepgram 中文念稿還在搶先體驗，實測聲音送來比播放慢；檢查紀錄每段會寫「跟得上播放」或「會斷音」。選 Deepgram 時不轉簡體。</div>
