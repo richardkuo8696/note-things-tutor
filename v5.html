@@ -169,10 +169,12 @@ let fuseKey='';
 function fuse(enter){const w=win('N');let fs=false;try{fs=!!(w.__ntFiles&&w.__ntFiles.shown&&w.__ntFiles.shown());}catch(e){}
   const on=(mode==='N'||mode==='Q')&&!split&&!fs;let sz=null;try{sz=w&&w.__v5BarSize&&w.__v5BarSize();}catch(e){}
   const n=$('nav'),side=parseFloat(getComputedStyle(n).left)||12,top=parseFloat(getComputedStyle(n).top)||12,nw=n.offsetWidth,nh=46;
-  let ok=on&&sz&&sz.w>0&&nw+sz.w<=innerWidth-2*side;let fx=0,x=0,fh=Math.max(nh,sz?sz.h:nh);
-  if(ok){x=Math.round((innerWidth-nw-sz.w)/2);fx=x-side;}
+  /* 12/15 他：膠囊和筆刷列的融合動畫很差 → 各自獨立：膠囊固定在左上不動；筆刷列是自己的一條，
+     同一排置中放得下（不碰到膠囊、右上工具）就放同一排，放不下才放下一排。不再接成一整條。 */
+  const ok=false;let fx=0,fh=Math.max(nh,sz?sz.h:nh);
+  let row=false;if(on&&sz&&sz.w>0){const L=(innerWidth-sz.w)/2,R=(innerWidth+sz.w)/2;const mo=$('more');let mr=innerWidth-side;try{const r=mo&&mo.getBoundingClientRect();if(r&&r.width>0&&getComputedStyle(mo).visibility!=='hidden'&&+getComputedStyle(mo).opacity>0.05)mr=r.left;}catch(e){}row=L>=side+nw+12&&R<=mr-12;}
   B.classList.toggle('fuse',!!ok);B.style.setProperty('--fx',fx+'px');B.style.setProperty('--fh',fh+'px');
-  const g=ok?{fuse:true,x:x+nw,top:Math.round(top),h:fh}:{fuse:false,x:0,top:Math.round(split?top:top+nh+10),h:fh};
+  const g={fuse:false,x:0,top:Math.round(split||row?top:top+nh+10),h:fh};
   const k=JSON.stringify(g);if(k===fuseKey&&!enter)return;fuseKey=k;try{w&&w.__v5Fuse&&w.__v5Fuse(Object.assign({enter:!!enter},g));}catch(e){}}
 addEventListener('resize',()=>{geo();fuse();setTimeout(()=>{geo();fuse();},300);});
 /* 並排中間線：拖曳調整寬度（學習佔 28%～72%），放開後兩邊重新排版 */
