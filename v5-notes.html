@@ -4409,7 +4409,7 @@ aside[class*="_sheet_"],#nqLook .sh,.nq3 .sh{contain:layout style}`;
     ["pointerdown", "pointerup", "touchstart", "wheel"].forEach((t) => FD.addEventListener(t, (e) => e.stopPropagation(), { passive: true }));
     const clickNav = (lab) => () => q(`button[aria-label="${lab}"]`)?.click();
     const CMDS = () => [["新增頁面", clickNav("新增頁面")], ["筆記庫", clickNav("筆記庫")], ["設定", clickNav("設定")], ["外觀與排版", () => window.__nqLook?.()], ["計算機", clickNav("計算機")], ["紙張與格線", clickNav("紙張")], ["插入圖片", clickNav("插入圖片")], ["框選截圖", () => window.__nqSnip?.()], ["印章", clickNav("印章")], ["複習面板", clickNav("複習")], ["匯出 PDF", clickNav("匯出 PDF")],
-      ["頁面總覽", () => window.__nqPages?.()], ["弱點地圖", () => window.__nqWeak?.()], ["講義並排", () => window.__nqSide?.()], ["計時考試", () => window.__nqExam?.()], ["安靜批改 開／關", () => window.__nqQuiet?.(!window.__nqQuiet?.())], ["安靜批改紀錄", () => window.__nqQuietLog?.()], 
+      ["頁面總覽", () => window.__nqPages?.()], ["弱點地圖", () => window.__nqWeak?.()], 
       ["插入表格", () => window.__nqInsert?.table?.()], ["插入座標軸", () => window.__nqInsert?.axes?.()], ["切換出題模式／筆記模式", () => window.__nqSetMode?.(root.classList.contains("nq-quiz") ? "note" : "quiz", true)], ["問 AI", () => setAI(true)], ["版本紀錄", () => window.__nqHistory?.()], ["存成圖片", () => window.__nqPageImage?.()], ["直尺", () => window.__nqToolbox?.("ruler")], ["手寫轉文字", () => window.__nqToolbox?.("text")]];
     const SETS = ["工具列", "筆", "螢光筆", "橡皮擦", "手勢", "紙張", "形狀", "每週筆記本", "手指模式", "減少動態", "常數", "行事曆"];
     const norm = (t) => String(t || "").toLowerCase();
@@ -6072,6 +6072,7 @@ html.nt-files-out #ntFiles{display:flex;pointer-events:none;animation:nfOut .22s
 })();
 
 </script>
+<script>setTimeout(function(){try{if(document.documentElement.classList.contains("nq-side")&&window.__nqSide)window.__nqSide(false);if(window.__nqQuiet&&window.__nqQuiet())window.__nqQuiet(false);}catch(e){}},2500);</script>
 <style id="v5Css">
 /* v5 新版介面：筆記／出題這一邊的外框（只改樣式，不動功能） */
 :root{--v5bg:#161618;--v5on:#2a2216;--v5s1:#202023;--v5s2:#2a2a2e;--v5hair:rgba(255,255,255,.07);--v5ink:#efede8;--v5mut:#8e8c87;--v5dim:#5d5c59;--v5g1:#dcc08a;--v5g2:#b48f55;
@@ -6135,6 +6136,10 @@ main > nav.glass button[aria-label="收起工具列"]{display:none!important}
 /* 題目卡：不再有「隱藏」鈕與螢幕邊細條把手；收起後的小膠囊至少 44px 高，好點 */
 #nqHide,#nqCTab{display:none!important}
 #nqCard.min .nqH{min-height:44px}
+/* 12/15 他：並排時題目卡變成一大塊深色、蓋住半張紙。原因：拉大過的題目卡記住的是全螢幕時的像素大小（nq:size），
+   並排後筆記只剩半邊寬，卡片照樣那麼大。改成卡片永遠不超過畫面；並排（窄）時最多 62% 寬、42% 高，內容自己捲動 */
+#nqCard.sized{max-width:calc(100vw - 24px)!important;max-height:calc(100vh - 150px)!important}
+html.nq-narrow #nqCard.sized{max-width:min(62vw,420px)!important;max-height:42vh!important}
 </style><script>(function(){var e=document.getElementById("v5Css");try{var s=new CSSStyleSheet();s.replaceSync(e.textContent);document.adoptedStyleSheets=document.adoptedStyleSheets.concat([s]);e.remove();}catch(x){}})();</script>
 <script>
 /* v5 新版介面：筆記這一邊。檔案頁右上角的「＋」選單（匯入 PDF／圖片、空白筆記本、匯入備份）。 */

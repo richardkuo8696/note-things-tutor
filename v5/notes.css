@@ -60,3 +60,7 @@ main > nav.glass button[aria-label="收起工具列"]{display:none!important}
 /* 題目卡：不再有「隱藏」鈕與螢幕邊細條把手；收起後的小膠囊至少 44px 高，好點 */
 #nqHide,#nqCTab{display:none!important}
 #nqCard.min .nqH{min-height:44px}
+/* 12/15 他：並排時題目卡變成一大塊深色、蓋住半張紙。原因：拉大過的題目卡記住的是全螢幕時的像素大小（nq:size），
+   並排後筆記只剩半邊寬，卡片照樣那麼大。改成卡片永遠不超過畫面；並排（窄）時最多 62% 寬、42% 高，內容自己捲動 */
+#nqCard.sized{max-width:calc(100vw - 24px)!important;max-height:calc(100vh - 150px)!important}
+html.nq-narrow #nqCard.sized{max-width:min(62vw,420px)!important;max-height:42vh!important}
