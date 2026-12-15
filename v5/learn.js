@@ -9,6 +9,7 @@
     c.remove('v5rail');
     if (a === 'ink') { c.toggle('v5ink'); inkMode(c.contains('v5ink')); }
     else if (a === 'quiet') click('#qTog');
+    else if (a === 'deep') { if (window.__v15deep) window.__v15deep.toggle(); }
     else if (a === 'mute') { if (window.__v15mute) window.__v15mute(); }
     else if (a === 'log') click('#cvBtn');
     else if (a === 'settings') { var b = railBtn('設定'); if (b) b.click(); }

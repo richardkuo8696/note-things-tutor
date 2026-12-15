@@ -31,6 +31,7 @@ ICON = {
     'doc': '<path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M10 13h5M10 16.5h3.5"/>',
     'img': '<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M4.5 17.5l4.5-4.5 3.5 3.5 2.5-2.5 4.5 4.5"/>',
     'note': '<rect x="5.5" y="3.5" width="13" height="17" rx="2"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/>',
+    'layers': '<path d="M12 3.5l8 4-8 4-8-4z"/><path d="M4 11.5l8 4 8-4"/><path d="M4 15.5l8 4 8-4"/>',
     'box': '<path d="M4.5 8L12 4l7.5 4v8.5L12 20.5l-7.5-4z"/><path d="M4.5 8L12 12l7.5-4M12 12v8.5"/>',
 }
 
