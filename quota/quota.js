@@ -129,7 +129,7 @@
 
   /* ───── 介面 ───── */
   const css = `
-#ntq{position:fixed;z-index:9;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 10px);right:calc(var(--v15sr,env(safe-area-inset-right,0px)) + 12px);width:36px;height:36px;border-radius:50%;border:1px solid var(--ntq-line);background:var(--ntq-bg);color:var(--ntq-ink);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.08);-webkit-tap-highlight-color:transparent}
+#ntq .ntq-n{position:absolute;inset:0;display:grid;place-items:center;font:600 10px/1 system-ui,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}#ntq{position:fixed;z-index:9;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 10px);right:calc(var(--v15sr,env(safe-area-inset-right,0px)) + 12px);width:36px;height:36px;border-radius:50%;border:1px solid var(--ntq-line);background:var(--ntq-bg);color:var(--ntq-ink);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.08);-webkit-tap-highlight-color:transparent}
 #ntq.red{color:var(--ntq-warn);border-color:var(--ntq-warn)}
 #ntq svg circle.on{transition:stroke-dasharray .6s cubic-bezier(.2,.7,.2,1)}
 .ntq-root{--ntq-bg:#fff;--ntq-ink:#111;--ntq-mute:#6b6b70;--ntq-line:#e6e6e9;--ntq-soft:#f4f4f5;--ntq-acc:#111;--ntq-warn:#b3261e;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
@@ -195,7 +195,9 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
   function paint() {
     if (!btn) return;
     const f = smooth(), pct = Math.round(f * 100);
-    btn.innerHTML = ring(f);
+    /* 12/15 他：圓圈在平板上看起來像「載入中」（用量 0 時只有一圈淡灰＋一個點）。
+       改成顯示「剩下多少」：滿的時候是完整一圈，中間寫剩餘百分比，越用越短，一看就是電量表 */
+    btn.innerHTML = ring(1 - f, 30, 2.5) + '<b class="ntq-n">' + (100 - pct) + '</b>';
     btn.className = 'ntq-root' + (f >= 0.9 ? ' red' : '');
     btn.setAttribute('aria-label', 'AI 用量剩 ' + (100 - pct) + '%，點一下看詳細');
     const lp = document.getElementById('ntqPct'); if (lp) lp.textContent = (100 - pct) + '%';

@@ -193,7 +193,7 @@ body.v15m.v15sheet #v15sheet{animation:agSheet .32s var(--ag-ez) both}
 #v15scrim{transition:opacity .3s}
 .pop{transform-origin:50% 30%}
 .pop.show,.pop.on,.pop[open],.pop.open{animation:agPop2 .34s var(--ag-ez) both}
-@keyframes agPop2{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes agPop2{from{opacity:0;translate:0 10px;scale:.97}to{opacity:1;translate:none;scale:none}}
 #cvPanel{transition:transform .38s var(--ag-ez),opacity .3s}
 #qTog span,#qTog .sw{transition:color .25s}
 @media (prefers-reduced-motion:reduce){.agc,.agc *,#agToday,.agchips button{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important}}
