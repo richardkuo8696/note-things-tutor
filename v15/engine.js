@@ -216,6 +216,8 @@ document.head.appendChild(st);
   if(!wire()){const iv=setInterval(()=>{if(wire())clearInterval(iv);},300);setTimeout(()=>clearInterval(iv),15000);}
   new MutationObserver(()=>{if(!B.classList.contains('agnv')&&B.classList.contains('agmenu'))B.classList.remove('agmenu');}).observe(B,{attributes:true,attributeFilter:['class']});
 }catch(e){console.warn('[v15] nv home',e);}})();
+/* 12/15 他：平板設定面板蓋到上方工具列 → 在新介面（外框裡）時設定面板上下各讓出工具列高度 */
+(()=>{try{if(window.top!==window){document.documentElement.classList.add('v15fr');const st=document.createElement('style');st.textContent='@media (min-width:761px) and (min-height:561px){html.v15fr body:not(.v15m) #settings{max-height:calc(100vh - 160px)!important}}';document.head.appendChild(st);}}catch(e){}})();
 /* 12/15 他：輸入框動畫不流暢。原因：App 在鍵盤出現時把整個網頁「縮短」（底部內縮鍵盤高度），
    打字列、按鈕列一下子跳上去，畫板也跟著重排。改成網頁不縮，外殼逐格回報鍵盤高度（window.__pkIme），
    底部的打字列、按鈕列、回覆卡用 translate 跟著鍵盤一起滑（GPU 合成，不重排）。網頁版（瀏覽器）照舊。 */
