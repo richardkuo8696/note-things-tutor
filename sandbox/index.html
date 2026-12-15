@@ -208,6 +208,23 @@ LAB.post=spec=>{if(!LAB.enabled||!spec||!Array.isArray(spec.actors))return;
 LAB.localFix=(spec,err,check)=>{if(!LAB.on(22)||!spec||!/重疊|蓋到|壓到|穿過|超出|太擠|擁擠|太長/.test(err))return null;const s=JSON.parse(JSON.stringify(spec));let n=0;
   (s.actors||[]).forEach(a=>{if(!a)return;if((a.type==='text'||a.type==='formula'||a.type==='list')&&a.at){delete a.at;a.in='side';n++;}if(+a.size>14){a.size=Math.max(13,Math.round(a.size*0.85));n++;}});
   if(!n)return null;const e=check(s,true);if(e){M.fix22no=(M.fix22no||0)+1;return null;}M.fix22=(M.fix22||0)+1;ev('本機修正','重疊在本機修好（'+n+' 處），不用再問模型');return s;};
+/* ---------- A（12/15 晚，Richard 同意）：沒過檢查不要整張重畫，本機修正後直接上畫板 ----------
+   實測 biz 6 成的圖第一次沒過檢查（算式太長、標籤重疊、演員名稱寫錯），整張重畫多花 1.7–2.5 秒。
+   這裡先在本機修：演員名稱照引擎建議改、太長的算式按等號拆成兩條、側欄文字移位縮小；
+   修完嚴格檢查過就用；只剩小瑕疵（重疊、超出等警告）但引擎能畫，也直接用（速度優先）；真的畫不出來才交回重畫。 */
+function splitTex(t){const parts=String(t).split('=');if(parts.length<=3)return null;const L=[];let cur=parts[0],n=0;for(let i=1;i<parts.length;i++){if(n>=2){L.push(cur);cur='='+parts[i];n=1;}else{cur+='='+parts[i];n++;}}L.push(cur);return L.length>1?L:null;}
+function addRef(steps,id,ids){const walk=v=>{if(Array.isArray(v)){const i=v.indexOf(id);if(i>=0)v.splice(i+1,0,...ids);v.forEach(walk);return v;}if(v&&typeof v==='object'){for(const k in v){if(v[k]===id&&k!=='id')v[k]=[id,...ids];else walk(v[k]);}}return v;};walk(steps);}
+LAB.quick=(spec,err,check)=>{if(!spec||!Array.isArray(spec.actors)||!err||/內容太少|沒有改|不是合法|格式錯誤/.test(err))return null;const s=JSON.parse(JSON.stringify(spec));let n=0;
+  /* 演員名稱寫錯：「actors[1]：沒有「pointer」這種演員，是不是 point？」 */
+  String(err).replace(/actors\[(\d+)\][^「]*沒有「([^」]+)」這種演員，是不是\s*([A-Za-z0-9_]+)/g,(m,i,bad,good)=>{const a=s.actors[+i];if(a&&a.type===bad){a.type=good;n++;}return m;});
+  /* 算式太長：「eq 的算式太長會超出畫面」 → 按等號拆成兩條以上，步驟裡一起出現 */
+  String(err).replace(/([A-Za-z0-9_\-]+) 的算式太長/g,(m,id)=>{const k=s.actors.findIndex(a=>a&&a.id===id);const a=s.actors[k];if(!a)return m;const key=a.tex!=null?'tex':(a.text!=null?'text':null);if(!key)return m;const L=splitTex(a[key]);
+    if(!L){a.size=Math.max(0.7,(+a.size||1)*0.8);n++;return m;}a[key]=L[0];const ids=[];L.slice(1).forEach((t,j)=>{const b=JSON.parse(JSON.stringify(a));b.id=id+'_'+(j+2);b[key]=t;delete b.at;ids.push(b.id);s.actors.splice(k+1+j,0,b);});if(Array.isArray(s.steps))addRef(s.steps,id,ids);n++;return m;});
+  /* 側欄、字太大（原本的 22） */
+  (s.actors||[]).forEach(a=>{if(!a)return;if((a.type==='text'||a.type==='formula'||a.type==='list')&&a.at&&/超出|重疊|蓋到/.test(err)){delete a.at;a.in='side';n++;}if(+a.size>14){a.size=Math.max(13,Math.round(a.size*0.85));n++;}});
+  if(!check(s,true)){M.fix22=(M.fix22||0)+1;ev('本機修正','修好 '+n+' 處，不重畫');return s;}
+  if(!check(s,false,true)){M.quick=(M.quick||0)+1;ev('本機修正','剩小瑕疵，直接用不重畫（'+String(err).slice(0,30)+'）');return s;}
+  return null;};
 /* ---------- 12、14 佔位卡 ---------- */
 function keyPhrase(req){let s=String(req||'').replace(/^(畫|請|幫我|用動畫|動畫)?(畫|展示|說明|講解|示範|呈現)?(一張|一個)?/,'').split(/[。，,；;\n]/)[0].trim();if(s.length>18)s=s.slice(0,18)+'…';return s||'下一張圖';}
 function placeholder(req){const prev=LAB.cur&&LAB.cur.spec&&LAB.cur.spec.title;const A=[{id:'k',type:'text',text:'**'+keyPhrase(req).replace(/[*$]/g,'')+'**'}];if(LAB.on(14)&&prev)A.push({id:'p',type:'text',text:'剛才：'+String(prev).replace(/[*$]/g,'').slice(0,20),color:'grey'});return {title:'',actors:A,steps:[{do:[]}]};}
@@ -377,16 +394,19 @@ const boot=()=>{panel();bar();};if(document.readyState==='loading')document.addE
  */
 (function () {
   if (window.NTQuota) return;
-  const KEY = 'nt_quota', PT_NTD = 10, CAP0 = 6, RATE = 32 * 2.8 / PT_NTD, EST_PER_HOUR = 160 / PT_NTD;
+  /* 12/15 20:34 他：「手機版本的目前用量請你重置，改成六百個點數」→ 手機 App（UA 含 NoteThingsV15）額度 600 點，裝新版後第一次開啟自動歸零一次（g600 標記）；平板／網頁照舊 6 點 */
+  const PHONE = /NoteThingsV15/.test(navigator.userAgent || '');
+  const KEY = 'nt_quota', PT_NTD = 10, CAP0 = PHONE ? 600 : 6, RATE = 32 * 2.8 / PT_NTD, EST_PER_HOUR = 160 / PT_NTD;
   // 美元／百萬 token。Gemini Live：文字入、音訊入、文字出（含思考）、音訊出
   const GEM = { tin: 0.75, ain: 3, tout: 4.5, aout: 12 };
   // Claude：輸入、輸出、快取讀、快取寫
   const CL = { haiku: [0.10, 0.50, 0.01, 0.125], sonnet: [2, 10, 0.10, 2.5], opus: [4, 20, 0.20, 5] };
   const now = () => Date.now();
-  let S = load();
+  let S = load(); try { if (PHONE) localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(KEY));
+      if (s && s.cap && PHONE && s.g600 !== 1) return fresh();
       if (s && s.cap) {
         if (!s.unit) {   // 舊資料是 1 點＝NT$1：換成 1 點＝NT$10，金額不變
           s.cap /= 10; s.used /= 10; s.voice /= 10; s.draw /= 10; (s.log || []).forEach(x => { x.p = x.p / 10; }); s.unit = PT_NTD;
@@ -396,7 +416,7 @@ const boot=()=>{panel();bar();};if(document.readyState==='loading')document.addE
     } catch (e) {}
     return fresh();
   }
-  function fresh() { return { unit: PT_NTD, cap: CAP0, used: 0, voice: 0, draw: 0, usd: 0, first: 0, last: 0, liveMs: 0, warned: 0, full: 0, log: [] }; }
+  function fresh() { return { unit: PT_NTD, cap: CAP0, used: 0, voice: 0, draw: 0, usd: 0, first: 0, last: 0, liveMs: 0, warned: 0, full: 0, log: [], g600: PHONE ? 1 : 0 }; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
   const left = () => Math.max(0, S.cap - S.used);
   const frac = () => Math.min(1, S.used / S.cap);
@@ -1721,7 +1741,7 @@ body.v15m.v15land #agToday{margin-top:8px}
 <div id="clov" class="pop" role="dialog" aria-label="Claude 整理"><header><b id="clovT"></b><small id="clovS"></small><button class="x" id="clovX" aria-label="關閉">×</button></header><div class="bd" id="clovB"></div><div class="ft" id="clovF"></div></div>
 <div id="themes" class="pop" role="menu" aria-label="主題"></div>
 <div id="settings" class="pop" role="dialog" aria-label="設定">
-  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">Note Things 1.5・版本 12/15 14:31</small></h2>
+  <h2>設定 <small id="buildV" style="font:12px 'Noto Sans TC',sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0">Note Things 1.5・版本 12/15 20:35</small></h2>
   <label for="key">Gemini API 金鑰</label><input id="key" type="password" autocomplete="off" placeholder="AIza…">
   <small>只存在這台電腦的瀏覽器，直接連 Google，不經過其他地方。</small>
   <label for="voice">老師的聲音</label><div style="display:flex;gap:8px"><select id="voice" style="flex:1"><option value="">預設</option><option value="Kore">Kore（女，沉穩）</option><option value="Aoede">Aoede（女，輕快）</option><option value="Leda">Leda（女，年輕）</option><option value="Zephyr">Zephyr（女，明亮）</option><option value="Puck">Puck（男，活潑）</option><option value="Charon">Charon（男，低沉）</option><option value="Fenrir">Fenrir（男，有精神）</option><option value="Orus">Orus（男，穩重）</option></select><button id="vtry" type="button" style="min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:15px 'Noto Sans TC',sans-serif;cursor:pointer;white-space:nowrap">試聽</button></div><small id="vmsg">選一個聲音按「試聽」，老師會用那個聲音說一句話（需要先填金鑰）。</small>
