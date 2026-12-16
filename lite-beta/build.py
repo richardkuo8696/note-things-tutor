@@ -24,7 +24,7 @@ old = "if (!LS.get('ntut_key').trim()) {"
 if old in h: h = h.replace(old, "if (!(window.__triBridge && __triBridge.on()) && !LS.get('ntut_key').trim()) {", 1)
 assert "__triBridge && __triBridge.on()" in h
 # 手機頂端放 Beta 標籤，原本的標題字讓位（不重疊）
-h = h.replace('</head>', '<style>#title{visibility:hidden}#btPill{top:calc(14px + env(safe-area-inset-top,0px))!important}</style></head>', 1)
+h = h.replace('</head>', '<style>#title{visibility:hidden}#btPill{left:50%!important;transform:translateX(-50%);bottom:auto!important;top:calc(14px + env(safe-area-inset-top,0px))!important}</style></head>', 1)
 h = re.sub(r'<title>[^<]*</title>', '<title>Note Things 手機 Beta</title>', h, count=1)
 p.write_text(h, encoding='utf8')
 print('lite-beta/index.html', len(h))
