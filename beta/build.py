@@ -21,8 +21,15 @@ assert h.count(anchor) == 1
 h = h.replace(anchor, blk + anchor)
 # 12/16 Richard：標題卡一出現就消失（佔位卡，實驗 12）太短太突然 → beta 拿掉，畫圖直接等正圖
 h = h.replace('window.__labOnly=[1,3,4,10,12,22]', 'window.__labOnly=[1,3,4,10,22]')
+# 12/16 介面更簡潔：首頁三個膠囊（ui-learn.html），工具列收進「更多」（ui-shell.html）
+h = re.sub(r'<!--beta-ui-->.*?<!--/beta-ui-->', '', h, flags=re.S)
+k = h.rfind('</body>'); assert k > 0
+h = h[:k] + (D / 'ui-learn.html').read_text(encoding='utf8') + h[k:]
 p.write_text(h, encoding='utf8')
 v = D / 'v5.html'; t = v.read_text(encoding='utf8')
+t = re.sub(r'<!--beta-ui-->.*?<!--/beta-ui-->', '', t, flags=re.S)
+assert t.count('</head>') == 1
+t = t.replace('</head>', (D / 'ui-shell.html').read_text(encoding='utf8') + '</head>', 1)
 t = re.sub(r'<title>[^<]*</title>', '<title>Note Things Beta</title>', t, count=1)
 v.write_text(t, encoding='utf8')
 print('beta/v5-learn.html', len(h), 't2s', len(R))

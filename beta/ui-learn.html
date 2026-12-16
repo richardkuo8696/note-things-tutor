@@ -1,0 +1,21 @@
+<!--beta-ui--><style>
+/* 平板 Beta 首頁（12/16 Richard「類這樣」，照手機 App）：問候語下面三個膠囊 */
+#btModes{order:99;display:flex;gap:10px;justify-content:center;margin-top:-4px;pointer-events:auto;transition:opacity .3s ease,translate .4s cubic-bezier(.22,1,.36,1)}
+#btModes button{padding:11px 22px;border-radius:999px;border:1px solid var(--hair,#d2d2d7);background:var(--s1,#fff);color:inherit;font-size:16px;font-weight:500;line-height:1.2;font-family:inherit;cursor:pointer;transition:transform .2s cubic-bezier(.22,1,.36,1),background .2s}
+#btModes button:active{transform:scale(.95)}
+@media (hover:hover){#btModes button:hover{background:var(--s2,#f4f4f5)}}
+</style>
+<script>
+addEventListener('DOMContentLoaded', () => setTimeout(function put() {
+  const idle = document.getElementById('idle'), hello = document.getElementById('v15hello');
+  if (!idle || !hello) return setTimeout(put, 500);
+  if (document.getElementById('btModes')) return;
+  const send = t => { try { window.__qsend(t); } catch (e) {} };
+  const M = [['拍照解題', () => { const b = document.querySelector('#v15sheet [data-u=cam]'); b && b.click(); }],
+    ['考我三題', () => send('考我：針對我最近在學的內容出 3 題，一題一題問我，等我回答再講解。')],
+    ['字卡複習', () => send('幫我複習最近做過的字卡；還沒有字卡的話，告訴我怎麼做。')]];
+  const g = document.createElement('div'); g.id = 'btModes';
+  M.forEach(([t, f]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = e => { e.stopPropagation(); f(); }; g.append(b); });
+  hello.after(g);
+}, 300));
+</script><!--/beta-ui-->

@@ -24,7 +24,12 @@ old = "if (!LS.get('ntut_key').trim()) {"
 if old in h: h = h.replace(old, "if (!(window.__triBridge && __triBridge.on()) && !LS.get('ntut_key').trim()) {", 1)
 assert "__triBridge && __triBridge.on()" in h
 # 手機頂端放 Beta 標籤，原本的標題字讓位（不重疊）
-h = h.replace('</head>', '<style>#title{visibility:hidden}#btPill{left:50%!important;transform:translateX(-50%);bottom:auto!important;top:calc(14px + env(safe-area-inset-top,0px))!important}</style></head>', 1)
+h = h.replace('</head>', '<style>#btPill{left:50%!important;transform:translateX(-50%);bottom:auto!important;top:calc(14px + env(safe-area-inset-top,0px))!important}</style></head>', 1)
 h = re.sub(r'<title>[^<]*</title>', '<title>Note Things 手機 Beta</title>', h, count=1)
+# 12/16 介面更簡潔流暢（首頁三個膠囊、底部＋／麥克風膠囊、＋選單），放在 App 程式之後
+h = re.sub(r'<!--beta-ui-->.*?<!--/beta-ui-js-->\n?', '', h, flags=re.S)
+ui = (D / 'ui.html').read_text(encoding='utf8')
+assert h.count('</body>') == 1
+h = h.replace('</body>', ui + '</body>', 1)
 p.write_text(h, encoding='utf8')
 print('lite-beta/index.html', len(h))

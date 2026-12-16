@@ -1,0 +1,19 @@
+<!--beta-ui--><style>
+/* 平板 Beta 工具列更簡潔（12/16 Richard）：常用的 科目、手寫、並排、設定 留在外面；
+   安靜、靜音、深度、對話 收進「更多」選單（功能都還在）。 */
+html{-webkit-tap-highlight-color:transparent}
+body:not(.nar) #more .tb[data-a=quiet],body:not(.nar) #more .tb[data-a=mute],body:not(.nar) #more .tb[data-a=deep],body:not(.nar) #more .tb[data-a=log]{display:none}
+body:not(.nar) #bMore{display:grid}
+body:not(.nar) #menu button[data-a=subjects],body:not(.nar) #menu button[data-a=ink],body:not(.nar) #menu button[data-a=split],body:not(.nar) #menu button[data-a=settings]{display:none}
+#menu{transform-origin:100% 0}
+</style>
+<script>
+addEventListener('DOMContentLoaded', () => {
+  const menu = document.getElementById('menu'), src = document.querySelector('#more .tb[data-a=mute]');
+  if (!menu || !src || menu.querySelector('[data-a=mute]')) return;
+  const b = document.createElement('button'); b.dataset.a = 'mute';
+  b.innerHTML = src.querySelector('svg').outerHTML + '<span>靜音</span>';
+  b.onclick = e => { e.stopPropagation(); menu.classList.remove('open'); src.click(); };
+  menu.insertBefore(b, menu.querySelector('[data-a=deep]'));
+});
+</script><!--/beta-ui-->
