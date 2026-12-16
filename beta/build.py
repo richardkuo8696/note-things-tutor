@@ -11,7 +11,10 @@ for k in range(0, len(ms) - 1, 2):
     a, b = ms[k], ms[k + 1]
     if a != b and b not in R: R[b] = a
 t2s = ''.join(k + v for k, v in R.items())
-js = (D / 'bridge.js').read_text(encoding='utf8').replace('@@BUILD@@', time.strftime('%m%d.%H%M')).replace('@@T2S@@', t2s)
+# 念稿字表與念法前處理跟 3D 版共用（cine/mk-t2s.py 產生的表含手動補的常用字）
+t2s = json.loads(re.search(r'T2S_PAIRS = (".*");', D.parent.joinpath('cine/cine-t2s.js').read_text(encoding='utf8')).group(1))
+speak = re.sub(r'^export ', '', D.parent.joinpath('cine/cine-speak.js').read_text(encoding='utf8'), flags=re.M)
+js = (D / 'bridge.js').read_text(encoding='utf8').replace('@@BUILD@@', time.strftime('%m%d.%H%M')).replace('@@T2S@@', t2s).replace('/*@@SPEAK@@*/', speak)
 assert '</script' not in js
 blk = '<!--tri-bridge--><script>\n' + js + '\n</script><!--/tri-bridge-->'
 p = D / 'v5-learn.html'; h = p.read_text(encoding='utf8')

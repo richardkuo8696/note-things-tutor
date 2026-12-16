@@ -4,6 +4,8 @@ import { Cine, partialJSON } from './cine3d.js';
 import { CINE_SYS, contextNote } from './cine-prompt.js';
 import { waterIntro, waterTopic } from './cine-water.js';
 import { warmLib } from './cine-lib.js';
+import { speakZH } from './cine-speak.js';
+import { T2S_PAIRS } from './cine-t2s.js';
 
 const LS = { get(k, d = '') { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 const $ = (s) => document.querySelector(s);
@@ -31,7 +33,9 @@ function bill(model, u, why) {
 const TTS_USD = 0.00005; // ElevenLabs Flash 約每字（估）
 function ring() { spent = (meter.usd + meter.ttsChars * TTS_USD) * 32; const el = $('#ring'); if (el) el.textContent = spent.toFixed(1); }
 const VOICE = () => LS.get('tri_voice', 'EXAVITQu4vr4xnSDxMaL');
-const TTSM = () => LS.get('cine_tts', 'eleven_flash_v2_5');
+/* 念稿模型：預設 v4 Turbo（ElevenLabs 最新、延遲跟 Flash 一樣約 0.1 秒）；舊設定鍵 cine_tts 存的是 Flash，所以換新鍵 */
+const TTS_MODELS = { eleven_v4_turbo: 'v4 Turbo（新、快、準）', eleven_v4: 'v4（最準，較慢）', eleven_flash_v2_5: 'Flash v2.5（舊・最快）', eleven_multilingual_v2: 'Multilingual v2（舊・自然）' };
+const TTSM = () => { const m = LS.get('cine_tts2', 'eleven_v4_turbo'); return TTS_MODELS[m] ? m : 'eleven_v4_turbo'; };
 
 /* 風格：12/16 收斂的 8 款（深1–4、淺1–4）。稜線不發光，只有自己會發光的東西才亮。 */
 const D = (grid, o = {}) => Object.assign({ set: 'grid', bg: '#020406', setOpts: { bg: '#020406', floor: o.floor || '#05080c', mirror: o.mirror ?? 0.8, grid, gridGlow: 1, gridOpacity: o.go ?? 0.35, lineW: 0.8, cell: o.cell ?? 0.25, major: o.major ?? 4, minor: o.minor ?? 0.45, cross: o.cross ?? true, sky: ['#020406', '#0c1218'], fogNear: 3, fogFar: 18 }, exposure: 1.0, envI: 0.3, sunI: 1.8, ink: 'light', line: '#f1f3f5', bloom: { strength: 0.12, threshold: 1.6 }, dof: 0.25, lockSet: true }, o);
@@ -52,30 +56,49 @@ const LOOK = () => { const k = LS.get('cine_look', 'a1'); return LOOKS[k] ? k : 
 let AC = null, GAIN = null; const ac = () => { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); GAIN = AC.createGain(); GAIN.connect(AC.destination); GAIN.gain.value = muted() ? 0 : 1; } if (AC.state === 'suspended') AC.resume(); return AC; };
 const muted = () => LS.get('cine_mute') === '1';
 const plain = (s) => Cine.plain(s);
+/* 念稿用的字：數字、單位、符號改成中文念法（cine-speak.js），再轉簡體（LS tri_simp=0 可關，跟 Beta 共用）。
+   map 記原字第幾個 → 念稿字第幾個，關鍵詞變色、動作才對得準。 */
+const T2S = (() => { const m = new Map(), a = Array.from(T2S_PAIRS); for (let i = 0; i + 1 < a.length; i += 2) m.set(a[i], a[i + 1]); return m; })();
+function toSpeech(say) { const r = speakZH(plain(say)); if (LS.get('tri_simp', '1') === '1') r.text = Array.from(r.text, ch => T2S.get(ch) || ch).join(''); return r; }
+/* 念稿請求：先用選的模型＋指定中文；不能用（例如方案不支援、模型不接受 language_code）就依序退回，記住能用的那組 */
+let ttsWorks = null;
+async function ttsPost(body) {
+  const want = TTSM(), tries = [];
+  const add = (model_id, lang) => { if (!tries.some(t => t.model_id === model_id && t.lang === lang)) tries.push({ model_id, lang }); };
+  if (ttsWorks && ttsWorks.want === want) add(ttsWorks.model_id, ttsWorks.lang);
+  add(want, true); add(want, false); add('eleven_flash_v2_5', true); add('eleven_flash_v2_5', false);
+  let last = '';
+  for (const t of tries) {
+    const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(VOICE())}/with-timestamps?output_format=mp3_44100_128`, { method: 'POST',
+      headers: { 'xi-api-key': kE(), 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({}, body, { model_id: t.model_id }, t.lang ? { language_code: 'zh' } : {})) });
+    if (r.ok) { if (!ttsWorks || ttsWorks.model_id !== t.model_id || ttsWorks.lang !== t.lang) { if (t.model_id !== want || !t.lang) log(`念稿：${want}${t.lang ? '' : '（不指定中文）'} 不能用（${last}），改用 ${t.model_id}${t.lang ? '＋指定中文' : ''}`); ttsWorks = { want, model_id: t.model_id, lang: t.lang }; } return r; }
+    let d = ''; try { d = JSON.stringify((await r.json()).detail || '').slice(0, 160); } catch (e) {}
+    last = r.status + ' ' + d;
+    if (r.status === 401 || r.status === 429 || r.status >= 500) break; }
+  throw new Error('念稿錯誤 ' + last); }
 async function ttsEL(b, prev, next) {
-  const text = plain(b.say); if (!text.trim()) return { buf: null, dur: 0 };
-  const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(VOICE())}/with-timestamps?output_format=mp3_44100_128`, { method: 'POST',
-    headers: { 'xi-api-key': kE(), 'content-type': 'application/json' }, body: JSON.stringify({ text, model_id: TTSM(), previous_text: prev || undefined, next_text: next || undefined }) });
-  if (!r.ok) throw new Error('念稿錯誤 ' + r.status);
+  const sp = toSpeech(b.say), text = sp.text; if (!text.trim()) return { buf: null, dur: 0 };
+  const r = await ttsPost({ text, previous_text: prev || undefined, next_text: next || undefined });
   const j = await r.json(); const bin = atob(j.audio_base64); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
   const buf = await ac().decodeAudioData(u8.buffer);
   const al = j.alignment || j.normalized_alignment; let at = null;
   if (al && al.character_start_times_seconds) { const st = al.character_start_times_seconds, n = st.length;
-    at = (i) => n === text.length ? st[i] : st[Math.min(n - 1, Math.round(i / Math.max(1, text.length) * n))]; }
+    at = (i) => { const k = sp.map[Math.max(0, Math.min(sp.map.length - 1, i))] ?? i; return n === text.length ? st[Math.min(n - 1, k)] : st[Math.min(n - 1, Math.round(k / Math.max(1, text.length) * n))]; }; }
   return { buf, dur: buf.duration, at };
 }
 function prepVoice(b, i, beats) {
   if (b._tts) return; const t0 = now();
   if (!kE()) { b._tts = 'web'; return; }
-  b._tts = 'wait'; const prev = i > 0 && beats[i - 1] ? plain(beats[i - 1].say) : '';
-  ttsEL(b, prev, '').then(v => { b._voice = v; b._audioDur = v.dur; if (v.at) b._at = v.at; b._tts = 'ok'; stat.tts.push(Math.round(now() - t0)); })
+  b._tts = 'wait'; const prev = i > 0 && beats[i - 1] ? toSpeech(beats[i - 1].say).text : '';
+  const nb = beats[i + 1], next = nb && typeof nb.say === 'string' ? toSpeech(nb.say).text : '';
+  ttsEL(b, prev, next).then(v => { b._voice = v; b._audioDur = v.dur; if (v.at) b._at = v.at; b._tts = 'ok'; stat.tts.push(Math.round(now() - t0)); })
     .catch(e => { b._tts = 'fail'; log('念稿失敗：' + e.message); });
   setTimeout(() => { if (b._tts === 'wait') { b._tts = 'fail'; log('念稿超過 6 秒，先不念這段'); } }, 6000);
 }
 function speak(b) {
   said.push(plain(b.say)); if (said.length > 4) said.shift();
   if (b._tts === 'ok' && b._voice && b._voice.buf) return new Promise(res => { const s = ac().createBufferSource(); s.buffer = b._voice.buf; ac(); s.connect(GAIN); s.onended = () => { lastTalk = now(); if (cur.src === s) cur.src = null; res(); }; s.start(); cur.src = s; });
-  if (b._tts === 'web' && !muted() && 'speechSynthesis' in window && plain(b.say).trim()) return new Promise(res => { const u = new SpeechSynthesisUtterance(plain(b.say)); u.lang = 'zh-TW'; u.rate = 1.05; u.onend = () => { lastTalk = now(); res(); }; u.onerror = res; speechSynthesis.speak(u); setTimeout(res, 20000); });
+  if (b._tts === 'web' && !muted() && 'speechSynthesis' in window && plain(b.say).trim()) return new Promise(res => { const u = new SpeechSynthesisUtterance(speakZH(plain(b.say)).text); u.lang = 'zh-TW'; u.rate = 1.05; u.onend = () => { lastTalk = now(); res(); }; u.onerror = res; speechSynthesis.speak(u); setTimeout(res, 20000); });
   return null;
 }
 const cur = { src: null };
@@ -270,7 +293,7 @@ function openSettings(msg) {
   $('#tts').value = TTSM(); $('#smsg').textContent = msg || ''; $('#set').classList.add('on');
 }
 function saveSettings() {
-  LS.set('ntut_claude_key', $('#kC').value.trim()); LS.set('tri_el_key', $('#kE').value.trim()); LS.set('cine_model3', $('#model').value); LS.set('cine_tts', $('#tts').value);
+  LS.set('ntut_claude_key', $('#kC').value.trim()); LS.set('tri_el_key', $('#kE').value.trim()); LS.set('cine_model3', $('#model').value); LS.set('cine_tts2', $('#tts').value);
   const lk = $('#look').value; const changed = lk !== LOOK(); LS.set('cine_look', lk); $('#set').classList.remove('on'); if (changed) location.reload();
 }
 
