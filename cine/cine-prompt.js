@@ -46,6 +46,8 @@ mat：wood darkwood steel aluminum copper gold chrome plastic rubber ceramic gla
   {t:'plot',fn:'x*x',xr:[a,b],yr:[c,d],box:[x,y,w,h]} {t:'table',rows:[[..],[..]],x,y,wd,hl:[列號]}
   {t:'svg',d:'M10 10 L30 10 …',x,y,sc,fill}（任意向量圖形，SVG path 語法、看板座標，x/y 位移、sc 縮放；描線一筆一筆畫出來。符號、圖示庫沒有的形狀、邏輯閘、電路符號、樂譜、筆畫、地圖輪廓、設計草圖都自己畫）
   {t:'icon',find:'英文描述',x,y,s:大小}（向量圖示，會一筆一筆畫出來，例 'brain'、'heart'、'user'、'clock'）
+  {t:'sym',sym:'nmos',id:'M1',x,y,s:大小,rot:0|90|180|270,flip,text:'標註'}（標準電路符號，畫電路圖一律用它：res cap ind diode led zener bat vsrc isrc ac gnd vdd nmos pmos npn pnp and nand or nor xor xnor not buf sw opamp lamp meter）
+  {t:'wire',from:'M1.d',to:'M2.s',via:[[x,y]],dot:true}（導線接符號的接腳，沒給 via 就走直角；接腳：兩端元件 a b；二極體 a k；電池、電源 p n；接地 t；vdd b；MOS g d s；BJT b c e；邏輯閘輸入 a b、輸出 y；運放 n p o；from／to 也可以寫 [x,y]；導線和它接的符號要寫在同一塊看板的 items 裡，每塊看板有自己的座標）
   {t:'hanzi',text:'永',x,y,s:字的邊長,by:'stroke',hl:[筆畫序號]}（漢字照真實字形與筆順一筆一筆寫出來，國文、書法、日文漢字都用它，不要自己用線畫字；by:'stroke' 時從第 k 步（預設 1）開始，step 每加 1 多寫一筆（照標準筆順，一筆是不提筆的一畫，橫折鉤這種轉折也只算一筆），搭配 step 逐筆講；hl 讓某幾筆變強調色）
   追問時要在已經有的看板上加東西（新的線、點、註解），寫同一個看板 id 加 append:true，items 只寫新的（座標照場景現況裡的看板內容）。
   每個 item 可加 id 與 color:'accent'。動詞變化表、時間軸、地圖、漫畫格、推導步驟都能畫在看板上。
@@ -64,7 +66,7 @@ look: id 或 [id...] 或 [x,y,z]（要看的東西，自動取景）；pos:[x,y,
 每次可以不一樣：推近、環繞、從上往下、貼地滑過、穿過物體、拉遠看全貌，依內容自己判斷。
 
 動作 do（每個可加 at:'關鍵詞'、delay、dur）：
-show/hide/remove:id或[id]；move:id along:路徑id（沿導線、管線、曲線移動，loop:true 一直繞）；flow:路徑id n:顆數 color speed（一串小亮點沿路徑流動：電子、血液、水流）；move:id to:[x,y,z]或by:[...] via:[[...]]；turn:id to:[度...]或by；scale:id to；grow:id
+show/hide/remove:id或[id]；move:id along:路徑id（沿導線、管線、曲線移動，loop:true 一直繞）；flow:路徑id n:顆數 color speed（一串小亮點沿路徑流動：電子、血液、水流；路徑id 寫看板 id 就沿看板上的導線流，only:[導線id] 只流那幾條，n:0 停）；move:id to:[x,y,z]或by:[...] via:[[...]]；turn:id to:[度...]或by；scale:id to；grow:id
 morph:A into:B（A 變形到 B 的位置大小再換成 B，做形狀轉場）
 set:id 加上要改的參數（例 {"set":"ramp","deg":35}、{"set":"bar1","value":8}、{"set":"box","size":[1,2,1]}）：物件的形狀參數平滑變到新值，放在上面的東西跟著動（斜面變陡、長條長高、彈簧變長）
 tint:id或[id]（強調這些，其他變暗；看板上的 item id 也可以，符號與物件一起亮）；untint:true；dim:id
