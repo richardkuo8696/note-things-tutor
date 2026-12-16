@@ -71,7 +71,7 @@ body.typing #bar{display:flex}
   <label>Anthropic 金鑰</label><input id="kC" type="password" autocomplete="off">
   <label>ElevenLabs 金鑰（念旁白；空白就用瀏覽器內建語音）</label><input id="kE" type="password" autocomplete="off">
   <label>寫動畫的模型</label><select id="model"></select>
-  <label>念稿</label><select id="tts"><option value="eleven_flash_v2_5">最快</option><option value="eleven_turbo_v2_5">平衡</option><option value="eleven_multilingual_v2">最自然</option></select>
+  <label>念稿</label><select id="tts"><option value="eleven_v4_turbo">v4 Turbo（新、快、準）</option><option value="eleven_v4">v4（最準，較慢）</option><option value="eleven_flash_v2_5">Flash v2.5（舊・最快）</option><option value="eleven_multilingual_v2">Multilingual v2（舊・自然）</option></select>
   <label>風格</label><select id="look"></select>
   <div style="font-size:11px;opacity:.6;margin-top:8px">素材：Poly Haven、Quaternius、Kenney（CC0）；人體模型 Open Anatomy 3D（CC BY 4.0）；圖示 Tabler Icons、Health Icons（MIT）</div>
   <div class="row"><button id="logbtn">紀錄</button><button id="close">取消</button><button id="save">儲存</button></div>
@@ -92,6 +92,6 @@ body.typing #bar{display:flex}
   addEventListener('unhandledrejection', (e) => { if (!window.__cineReady) say('程式載入失敗：' + ((e.reason && e.reason.message) || e.reason) + '。請重新整理頁面'); });
   setTimeout(() => { if (!window.__cineReady) say('程式還沒載入完成，請檢查網路後重新整理頁面'); }, 12000); })();
 </script>
-<script type="importmap" id="ver">{"imports":{"./cine-app.js":"./cine-app.js?v=202612161241","./cine3d.js":"./cine3d.js?v=202612161241","./cine-prompt.js":"./cine-prompt.js?v=202612161241","./cine-water.js":"./cine-water.js?v=202612161241","./cine-expr.js":"./cine-expr.js?v=202612161241","./cine-physics.js":"./cine-physics.js?v=202612161241","./cine-board.js":"./cine-board.js?v=202612161241","./cine-assets.js":"./cine-assets.js?v=202612161241","./vendor/three-cine.min.js":"./vendor/three-cine.min.js?v=202612161241","./vendor/rapier.mjs":"./vendor/rapier.mjs?v=202612161241","./cine-lib.js":"./cine-lib.js?v=202612161241","./cine-kit.js":"./cine-kit.js?v=202612161241"}}</script>
-<script type="module" src="./cine-app.js?v=202612161241"></script>
+<script type="importmap" id="ver">{"imports":{"./cine-app.js":"./cine-app.js?v=202612161255","./cine3d.js":"./cine3d.js?v=202612161255","./cine-prompt.js":"./cine-prompt.js?v=202612161255","./cine-water.js":"./cine-water.js?v=202612161255","./cine-expr.js":"./cine-expr.js?v=202612161255","./cine-physics.js":"./cine-physics.js?v=202612161255","./cine-board.js":"./cine-board.js?v=202612161255","./cine-assets.js":"./cine-assets.js?v=202612161255","./vendor/three-cine.min.js":"./vendor/three-cine.min.js?v=202612161255","./vendor/rapier.mjs":"./vendor/rapier.mjs?v=202612161255","./cine-lib.js":"./cine-lib.js?v=202612161255","./cine-kit.js":"./cine-kit.js?v=202612161255","./cine-speak.js":"./cine-speak.js?v=202612161255","./cine-t2s.js":"./cine-t2s.js?v=202612161255"}}</script>
+<script type="module" src="./cine-app.js?v=202612161255"></script>
 </body></html>

@@ -10,6 +10,8 @@ const LS = { get(k, d = '') { try { const v = localStorage.getItem(k); return v 
 const now = () => performance.now();
 const EL = 'api.elevenlabs.io';
 const DEF_VOICE = 'EXAVITQu4vr4xnSDxMaL';
+/* 念稿前處理 speakZH（數字、單位、符號改中文念法），build.py 從 cine/cine-speak.js 內嵌 */
+/*@@SPEAK@@*/
 const VOICES = { EXAVITQu4vr4xnSDxMaL: 'Sarah（女）', FGY2WhTYpPnrIDTdsKH5: 'Laura（女）', cgSgspJ2msm6clMCkdW9: 'Jessica（女）', pFZP5JQG7iQjIQuC4Bku: 'Lily（女）', SAz9YHcvj6GT2YYXdXww: 'River（中性）', IKne3meq5aSn9XLyUdCD: 'Charlie（男）', bIHbv24MWmeRgasZH58o: 'Will（男）', nPczCjzI2devNBz1zQrb: 'Brian（男）', pqHfZKP75CyOlxlMGBBc: 'Bill（男）' };
 const BRAINS = { 'claude-sonnet-5-5': 'Sonnet 5.5', 'claude-opus-5-5': 'Opus 5.5', 'claude-haiku-5-5': 'Haiku 5.5' };
 const HAIKU = 'claude-haiku-5-5';
@@ -44,8 +46,9 @@ function err(msg) { lastErr = msg; Log.add('錯誤', msg, true); try { UI.toast(
 /* App 的簡轉繁是頂層 const S2T（不在 window 上），要直接用名字取 */
 const s2t = t => { try { const C = typeof S2T !== 'undefined' ? S2T : window.S2T; return C && C.conv ? C.conv(String(t || '')) : String(t || ''); } catch (e) { return String(t || ''); } };
 const T2S = (() => { const m = new Map(), a = Array.from('@@T2S@@'); for (let i = 0; i + 1 < a.length; i += 2) m.set(a[i], a[i + 1]); return m; })();
-const speakable = t => { t = String(t).replace(/[*_#`>|~]/g, '').replace(/\$+/g, '').replace(/\\[a-zA-Z]+/g, '').replace(/[\u{1F000}-\u{1FAFF}☀-➿]/gu, ''); return LS.get('tri_simp', '1') === '1' ? Array.from(t, c => T2S.get(c) || c).join('') : t; };
+const speakable = t => { t = speakZH(String(t).replace(/[*#`|~]/g, '').replace(/\$+/g, '').replace(/\\[a-zA-Z]+/g, '').replace(/[\u{1F000}-\u{1FAFF}☀-➿]/gu, '')).text; return LS.get('tri_simp', '1') === '1' ? Array.from(t, c => T2S.get(c) || c).join('') : t; };
 const norm = t => String(t).replace(/[\s\p{P}\p{S}]/gu, '');
+const HOLD_RE = /[0-9A-Za-z.,^_{}()+\-−=<>*\/×÷·²³⁰-⁹ⁿ⁻₀-₉α-ωΑ-Ω°%℃√ ]+$/;
 const meaningful = t => String(t).replace(/[（(\[][^）)\]]*[）)\]]/g, '').replace(/[\s\p{P}\p{S}]/gu, '').length;
 const isFiller = t => /^[嗯恩啊阿呃额欸诶哦喔噢唔哎對对好是喔]{1,4}$/.test(norm(t));
 const foreign = t => /[぀-ヿ가-힯Ѐ-ӿ؀-ۿ฀-๿]/.test(t) && !/[一-鿿]{2,}/.test(t);
@@ -96,19 +99,40 @@ function makeDgStt(cb) { let ws = null, want = false, retry = 0, fin = '', ka = 
     close() { want = false; clearInterval(ka); const w = ws; ws = null; try { w && w.readyState === 1 && w.send('{"type":"CloseStream"}'); w && w.close(1000); } catch (e) {} } }; }
 
 /* ---------- 念稿：ElevenLabs multi-context WebSocket（一個回合一個 context） ---------- */
-const TTS = (() => { let ws = null, opening = null, authed = false, n = 0, voiceNow = ''; const H = {};
-  function open() { const voice = LS.get('tri_voice', DEF_VOICE);
-    if (ws && ws.readyState === 1 && voiceNow === voice) return Promise.resolve(ws);
-    if (ws && voiceNow !== voice) { try { ws.close(1000); } catch (e) {} ws = null; }
+/* 念稿模型：預設 v4 Turbo（12/16 ElevenLabs 最新、約 0.1 秒）；這台第一次用某個新模型會先試念一個字，沒聲音就記下來改回 Multilingual v2 */
+const TTS_MODELS = { eleven_v4_turbo: 'v4 Turbo（新、快、準）', eleven_v4: 'v4（最準，較慢）', eleven_multilingual_v2: 'Multilingual v2（舊・自然）', eleven_flash_v2_5: 'Flash v2.5（舊・最快）' };
+const TTS_OLD = 'eleven_multilingual_v2';
+const TTSM = () => { let m = LS.get('beta_tts', 'eleven_v4_turbo'); if (!TTS_MODELS[m]) m = 'eleven_v4_turbo'; return LS.get('beta_tts_bad_' + m) === '1' ? TTS_OLD : m; };
+const TTS = (() => { let ws = null, opening = null, authed = false, n = 0, voiceNow = '', modelNow = ''; const H = {};
+  function open() { const voice = LS.get('tri_voice', DEF_VOICE), model = TTSM();
+    if (ws && ws.readyState === 1 && voiceNow === voice && modelNow === model) return Promise.resolve(ws);
+    if (ws && (voiceNow !== voice || modelNow !== model)) { try { ws.close(1000); } catch (e) {} ws = null; }
     if (opening) return opening;
     return opening = (async () => {
-      const q = new URLSearchParams({ model_id: LS.get('tri_tts', 'eleven_multilingual_v2'), output_format: 'pcm_24000', language_code: 'zh', inactivity_timeout: '180' });
+      let w;
+      try { w = await connect(voice, model); }
+      catch (e) { if (model === TTS_OLD || model === 'eleven_flash_v2_5' || LS.get('beta_tts_ok_' + model) === '1') throw e;
+        LS.set('beta_tts_bad_' + model, '1'); Log.add('念稿', model + ' 連不上（' + e.message + '），改用 ' + TTS_OLD, true); return await connect(voice, TTS_OLD); }
+      if (model === TTS_OLD || model === 'eleven_flash_v2_5' || LS.get('beta_tts_ok_' + model) === '1') return w;
+      if (await probe(w)) { LS.set('beta_tts_ok_' + model, '1'); Log.add('念稿', model + ' 可以用'); return w; }
+      LS.set('beta_tts_bad_' + model, '1'); Log.add('念稿', model + ' 試念沒有聲音（方案不支援？），改用 ' + TTS_OLD, true);
+      try { w.onclose = null; w.close(1000); } catch (e) {} ws = null; return await connect(voice, TTS_OLD); })().finally(() => { opening = null; }); }
+  /* 試念一個字：3 秒內有聲音就算能用 */
+  function probe(w) { return new Promise(res => { const id = 'probe_' + Date.now().toString(36); let ok = false;
+    const done = v => { if (H[id]) { delete H[id]; clearTimeout(tm); res(v); } };
+    H[id] = { audio: () => { ok = true; done(true); }, final: () => done(ok) }; const tm = setTimeout(() => done(ok), 3000);
+    const init = { text: ' ', context_id: id }; if (!authed) { init.xi_api_key = kE(); authed = true; }
+    [init, { text: '好。', context_id: id, flush: true }, { context_id: id, close_context: true }].forEach(o => { try { w.send(JSON.stringify(o)); } catch (e) {} }); }); }
+  function connect(voice, model) {
+    return (async () => {
+      const q = new URLSearchParams({ model_id: model, output_format: 'pcm_24000', language_code: 'zh', inactivity_timeout: '180' });
       authed = false; try { const r = await fetch(`https://${EL}/v1/single-use-token/tts_websocket`, { method: 'POST', headers: { 'xi-api-key': kE() } }); if (r.ok) { q.set('single_use_token', (await r.json()).token); authed = true; } } catch (e) {}
       const w = new WebSocket(`wss://${EL}/v1/text-to-speech/${encodeURIComponent(voice)}/multi-stream-input?${q}`);
       return await new Promise((res, rej) => {
-        w.onopen = () => { ws = w; voiceNow = voice; opening = null; Log.add('念稿', '已連線（聲音 ' + (VOICES[voice] || voice) + '）'); res(w); };
-        w.onerror = () => { opening = null; rej(new Error('念稿服務連線失敗')); };
-        setTimeout(() => { if (opening) { opening = null; rej(new Error('念稿服務連線逾時')); } }, 8000);
+        let ok = false;
+        w.onopen = () => { ok = true; ws = w; voiceNow = voice; modelNow = model; Log.add('念稿', '已連線（' + model + '，聲音 ' + (VOICES[voice] || voice) + '）'); res(w); };
+        w.onerror = () => { if (!ok) rej(new Error('念稿服務連線失敗')); };
+        setTimeout(() => { if (!ok) rej(new Error('念稿服務連線逾時')); }, 8000);
         w.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } const h = H[m.contextId || m.context_id];
           if (m.error || m.message) Log.add('念稿', JSON.stringify(m).slice(0, 200), true);
           if (!h) return; if (m.audio) h.audio(m.audio, m.alignment || m.normalizedAlignment); if (m.isFinal || m.is_final) h.final(); };
@@ -310,7 +334,7 @@ class TriLive extends EventTarget {
         const g = T.gate; if (g && !g.open) { if (!g.buf.length) g.timer = setTimeout(() => g.release('等圖 1 秒到，先開口'), +LS.get('beta_waitdraw', '1000') || 1000); g.buf.push(() => this.playAudio(T, a, al)); return; }
         this.playAudio(T, a, al); },
       () => { const fin = () => { T.ttsDone = true; this.maybeEnd(T); }; const g = T.gate; if (g && !g.open) g.buf.push(fin); else fin(); });
-    this.run(T, o).catch(e => { if (T.cut) return; if (e.name === 'AbortError') return; err(e.message || String(e)); T.llmDone = true; if (T.spoken.trim()) T.tts.end(); else { T.tts.cancel(); T.ttsDone = true; } this.maybeEnd(T); }); }
+    this.run(T, o).catch(e => { if (T.cut) return; if (e.name === 'AbortError') return; err(e.message || String(e)); T.llmDone = true; this.say(T, '', true); if (T.spoken.trim()) T.tts.end(); else { T.tts.cancel(); T.ttsDone = true; } this.maybeEnd(T); }); }
 
   playAudio(T, a, al) { if (this.turn !== T || T.cut) return;
         if (!T.firstAudio) { T.firstAudio = true; T.lat.voice = now(); T.a0 = now(); this.playEnd = now(); if (T.lat.t0) { G.lastVoice = (T.lat.voice - T.lat.t0) / 1000; UI.tick(); } }
@@ -318,8 +342,11 @@ class TriLive extends EventTarget {
         const ms = (a.length * 3 / 4) / 48; T.aud += ms; this.playEnd = Math.max(this.playEnd, now()) + ms;
         this.emit({ serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: a } }] } } }); }
 
-  say(T, s, flushNow) { if (!s || T.cut) return; T.said += s; T.curText += s; const sp = speakable(s); if (!sp) return; T.spoken += s; T.since += sp.length;
-    this.emit({ serverContent: { outputTranscription: { text: s } } });
+  say(T, s, flushNow) { if (T.cut) return; if (s) { T.said += s; T.curText += s; this.emit({ serverContent: { outputTranscription: { text: s } } }); }
+    /* 串流是一小段一小段來的：結尾還在寫的數字或式子（例如「2」後面可能接「5 m/s」）先留著，下一段來了再一起轉成念法 */
+    let raw = (T.hold || '') + (s || ''); T.hold = '';
+    if (!flushNow) { const m = raw.match(HOLD_RE); if (m && m[0].length < 40) { T.hold = m[0]; raw = raw.slice(0, m.index); } }
+    if (!raw) return; const sp = speakable(raw); if (!sp) return; T.spoken += raw; T.since += sp.length; T.spN = (T.spN || 0) + norm(sp).length;
     /* 送念稿的時機：
        1. 這回合第一段、或 Haiku 那句之後 Sonnet 的第一個子句：一到逗號／句號就送（不讓第一句念完後出現空檔）
        2. 已排隊的聲音剩不到 1.8 秒：下一個子句一到就送（避免斷音）
@@ -424,7 +451,7 @@ class TriLive extends EventTarget {
     const f = x => x ? ((x - T.lat.t0) / 1000).toFixed(2) : '—';
     Log.add('延遲', '停頓判定 ' + (T.lat.vad != null ? (T.lat.vad / 1000).toFixed(2) : '—') + (T.lat.plan ? '｜第一張圖決定 ' + f(T.lat.plan) + '、上板 ' + f(T.lat.board) : '') + (T.lat.opTok ? '｜Haiku 第一字 ' + f(T.lat.opTok) + '、第一句寫完 ' + f(T.lat.opDone) : '') + '｜' + (BRAINS[BRAIN()] || '') + ' 第一字 ' + f(T.lat.tok) + '｜聽到聲音 ' + f(T.lat.voice) + ' 秒');
     this.lastLat = T.lat; G.lastVoice = T.lat.voice && T.lat.t0 ? (T.lat.voice - T.lat.t0) / 1000 : null; UI.tick();
-    if (T.spoken.trim()) T.tts.end(); else { T.tts.cancel(); T.ttsDone = true; }
+    this.say(T, '', true); if (T.spoken.trim()) T.tts.end(); else { T.tts.cancel(); T.ttsDone = true; }
     this.maybeEnd(T); }
 
   callTool(T, b) { let res; const p = new Promise(r => { res = r; }); T.wait[b.id] = out => { delete T.wait[b.id]; res(out); };
@@ -448,6 +475,7 @@ class TriLive extends EventTarget {
     else if (!T.llmDone) { const txt = T.curText; let heard = txt;
       if (T.a0 && T.aud > 0) { const el = now() - T.a0; const totalN = norm(T.said).length, curN = norm(txt).length, before = totalN - curN;
         let n = T.marks.length ? norm(T.marks.filter(m => m.t <= el).map(m => m.c).join('')).length : Math.round(totalN * Math.min(1, el / T.aud));
+        if (T.marks.length && T.spN) n = Math.round(n * norm(T.spoken).length / T.spN); /* 念稿字是轉過念法的（3→三、=→等於），換回原字數 */
         n = Math.max(0, n - before); let c = 0, i = 0; for (; i < txt.length; i++) { if (norm(txt[i])) { if (c >= n) break; c++; } } heard = txt.slice(0, i); }
       else heard = '';
       const rest = txt.slice(heard.length).trim();
@@ -531,7 +559,7 @@ ${ph ? '' : '<label for="btKC2">Anthropic 金鑰（老師的大腦）</label><in
 <label for="btStt">聽寫</label><select id="btStt"><option value="el">ElevenLabs</option><option value="dg">Deepgram</option></select>
 <label for="btKD">Deepgram 金鑰（選 Deepgram 才要）</label><input type="password" id="btKD" autocomplete="off">
 <label for="btVoice">老師聲音</label><select id="btVoice"></select>
-<label for="btTts">念稿</label><select id="btTts"><option value="eleven_flash_v2_5">最快（開口約 0.6 秒）</option><option value="eleven_turbo_v2_5">平衡</option><option value="eleven_multilingual_v2">最自然（開口約 0.9 秒）</option></select>
+<label for="btTts">念稿</label><select id="btTts"><option value="eleven_v4_turbo">v4 Turbo（新、快、準）</option><option value="eleven_v4">v4（最準，較慢）</option><option value="eleven_multilingual_v2">Multilingual v2（舊・自然）</option><option value="eleven_flash_v2_5">Flash v2.5（舊・最快）</option></select>
 <div class="row"><button class="b g" type="button" id="btTry">試聽這個聲音</button><span class="note" id="btTryN"></span></div>
 <label for="btVad">停頓多久算講完：<span id="btVadV"></span> 秒</label><input type="range" id="btVad" min="0.3" max="1.5" step="0.05" style="width:100%">
 <label>最近紀錄</label><pre></pre>
@@ -547,20 +575,20 @@ ${ph ? '' : '<label for="btKC2">Anthropic 金鑰（老師的大腦）</label><in
     q('#btBrain').innerHTML = Object.keys(BRAINS).map(m => `<option value="${m}">${BRAINS[m]}</option>`).join(''); q('#btBrain').value = BRAIN();
     q('#btKC').value = LS.get('ntut_claude_key'); q('#btKE').value = kE(); q('#btKD').value = kD(); q('#btStt').value = STT_P();
     const cur = LS.get('tri_voice', DEF_VOICE); q('#btVoice').innerHTML = Object.keys(VOICES).map(v => `<option value="${v}">${VOICES[v]}</option>`).join('') + (VOICES[cur] ? '' : `<option value="${cur}">目前：${cur}</option>`); q('#btVoice').value = cur;
-    q('#btTts').value = LS.get('tri_tts', 'eleven_multilingual_v2');
+    q('#btTts').value = LS.get('beta_tts', 'eleven_v4_turbo');
     q('#btVad').value = VAD(); q('#btVadV').textContent = VAD().toFixed(2);
     panel.classList.add('on'); tick(); }
   function close() { const q = s => panel.querySelector(s);
     LS.set('beta_tri', q('#btOn').checked ? '1' : '0'); LS.set('beta_opener2', q('#btOp').checked ? '1' : '0'); LS.set('beta_brain', q('#btBrain').value);
     setClaudeKey(q('#btKC').value); LS.set('tri_el_key', q('#btKE').value.trim()); LS.set('tri_dg_key', q('#btKD').value.trim()); LS.set('beta_stt', q('#btStt').value);
-    LS.set('tri_voice', q('#btVoice').value); LS.set('tri_tts', q('#btTts').value); LS.set('tri_vad', String(q('#btVad').value));
+    LS.set('tri_voice', q('#btVoice').value); LS.set('beta_tts', q('#btTts').value); LS.set('tri_vad', String(q('#btVad').value));
     if (ON() && !LS.get('nqt_key') && /\/beta\//.test(location.pathname)) LS.set('nqt_key', 'tri-bridge');
     panel.classList.remove('on'); tick(); }
   /* 試聽：用面板上目前選的聲音和念稿模型念一句（先存設定，念稿連線會照新設定重開） */
   let ac = null;
   function tryVoice() { const q = s => panel.querySelector(s), n = q('#btTryN');
     const ke = q('#btKE').value.trim(); if (!ke) { n.textContent = '先填 ElevenLabs 金鑰'; return; }
-    LS.set('tri_el_key', ke); LS.set('tri_voice', q('#btVoice').value); const m0 = LS.get('tri_tts', ''); LS.set('tri_tts', q('#btTts').value); if (m0 !== q('#btTts').value) TTS.close();
+    LS.set('tri_el_key', ke); LS.set('tri_voice', q('#btVoice').value); const m0 = LS.get('beta_tts', ''); LS.set('beta_tts', q('#btTts').value); LS.set('beta_tts_bad_' + q('#btTts').value, ''); if (m0 !== q('#btTts').value) TTS.close();
     try { ac = ac || new AudioContext(); ac.resume(); } catch (e) { n.textContent = '這個瀏覽器不能播放'; return; }
     n.textContent = '合成中…'; const t0 = now(); let at = 0, first = 0;
     const h = TTS.begin(a => { const b = atob(a), k = b.length >> 1, f = new Float32Array(k); for (let i = 0; i < k; i++) { let v = b.charCodeAt(2 * i) | (b.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; f[i] = v / 32768; }
