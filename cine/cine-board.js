@@ -4,6 +4,29 @@
 import * as T from './vendor/three-cine.min.js';
 import { roundedBox, makeMaterial } from './cine-assets.js';
 import { compileExpr } from './cine-expr.js';
+import { find2D } from './cine-lib.js';
+
+/* 2D 素材圖示：向量線條，一筆一筆畫出來（不貼圖片）。資料用到才載入。 */
+const ICONS = new Map();
+function icon(B, it) {
+  const q = String(it.find || it.name || '');
+  if (!ICONS.has(q)) ICONS.set(q, { st: 'wait', p: find2D(q).then(d => { const r = ICONS.get(q); r.d = d; r.st = d ? 'ok' : 'none'; r.parts = d ? iconParts(d) : null; }).catch(() => { ICONS.get(q).st = 'none'; }) });
+  const r = ICONS.get(q); if (r.st === 'wait') r.p.then(() => { B.dirty = true; }); return r;
+}
+let _svgPath = null;
+function pathLen(d) { try { if (!_svgPath) _svgPath = document.createElementNS('http://www.w3.org/2000/svg', 'path'); _svgPath.setAttribute('d', d); return _svgPath.getTotalLength() || 50; } catch (e) { return 60; } }
+function iconParts(d) {
+  const out = []; const P = (dd, fill) => out.push({ p: new Path2D(dd), L: pathLen(dd), fill });
+  if (d.k === 's') for (const [tag, a] of d.n) {
+    if (tag === 'path') P(a.d, false);
+    else if (tag === 'circle') P(`M${+a.cx - +a.r} ${a.cy}a${a.r} ${a.r} 0 1 0 ${2 * a.r} 0a${a.r} ${a.r} 0 1 0 ${-2 * a.r} 0`, false);
+    else if (tag === 'ellipse') P(`M${+a.cx - +a.rx} ${a.cy}a${a.rx} ${a.ry} 0 1 0 ${2 * a.rx} 0a${a.rx} ${a.ry} 0 1 0 ${-2 * a.rx} 0`, false);
+    else if (tag === 'line') P(`M${a.x1} ${a.y1}L${a.x2} ${a.y2}`, false);
+    else if (tag === 'rect') { const x = +a.x || 0, y = +a.y || 0, w = +a.width, h = +a.height, r = Math.min(+a.rx || 0, w / 2, h / 2); P(`M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${-(w - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${-r}v${-(h - 2 * r)}a${r} ${r} 0 0 1 ${r} ${-r}z`, false); }
+    else if (tag === 'polyline' || tag === 'polygon') P('M' + String(a.points).trim().replace(/\s+/g, ' ') + (tag === 'polygon' ? 'z' : ''), false);
+  } else { const re = /\sd="([^"]+)"/g; let m; while ((m = re.exec(d.b))) P(m[1], true); }
+  return out;
+}
 
 const FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei","Heiti TC",system-ui,sans-serif';
 const MATHF = '"Times New Roman","Noto Serif TC",serif';
@@ -115,7 +138,7 @@ function drawBoard(B, now) {
     if (!it || typeof it !== 'object') return;
     const step = it.k == null ? 0 : +it.k; if (step > B.stepTo) return;
     if (!B.reveal.has(i)) B.reveal.set(i, now);
-    const p = Math.min(1, (now - B.reveal.get(i)) / (it.t === 'text' || it.t === 'math' ? 0.45 : 0.7)); if (p < 1) anim = true;
+    const p = Math.min(1, (now - B.reveal.get(i)) / (it.t === 'text' || it.t === 'math' ? 0.45 : it.t === 'icon' ? 1.4 : 0.7)); if (p < 1) anim = true;
     const hl = B.hl.has(String(it.id)) || (it.ref != null && B.hl.has(String(it.ref)));
     const ink = hl || it.color === 'accent' ? B.accent : it.color === 'sub' ? st.sub : (it.color && /^#/.test(it.color) ? it.color : st.ink);
     // 有厚度與陰影：先畫一層柔和的影子，再畫本體
@@ -146,6 +169,15 @@ function drawBoard(B, now) {
         rows.forEach((r, ri) => { if (ri / rows.length > p) return; r.forEach((c, ci) => { g.font = `${ri === 0 ? 700 : 400} ${sz}px ${FONT}`; g.fillStyle = (it.hl || []).some(h => h[0] === ri && h[1] === ci) ? B.accent : ink; g.fillText(String(c), x + ci * cw2 + cw2 / 2, y + ri * rh + rh / 2); }); if (ri === 0) { g.lineWidth = 0.35; g.beginPath(); g.moveTo(x, y + rh); g.lineTo(x + r.length * cw2, y + rh); g.stroke(); } });
         break; }
       case 'img': break;
+      case 'icon': {
+        const r = icon(B, it); if (r.st !== 'ok') { if (r.st === 'wait') anim = true; else if (!B._icErr) { B._icErr = 1; B.err = '看板圖示「' + (it.find || it.name) + '」素材庫找不到，請換個英文說法或用線條畫'; } break; }
+        const S = it.s != null ? +it.s : 14, v = r.d.v || 24, k2 = S / v; g.save(); g.translate((+it.x || 50) - S / 2, (+it.y || 20) - S / 2); g.scale(k2, k2); g.globalAlpha = 1; g.shadowColor = 'transparent';
+        const tot = r.parts.reduce((a, q) => a + q.L, 0) || 1; let left = tot * Math.min(1, p / 0.85);
+        g.lineWidth = (it.w != null ? +it.w : (r.d.k === 's' ? 1.6 : 1.2)); g.strokeStyle = ink; g.fillStyle = ink;
+        for (const q of r.parts) { if (left <= 0) break; const f = Math.min(1, left / q.L); g.setLineDash(f < 1 ? [q.L * f, q.L] : []); g.stroke(q.p); left -= q.L; }
+        g.setLineDash([]); if (r.d.k === 'f' && p > 0.85) { g.globalAlpha = (p - 0.85) / 0.15 * 0.9; for (const q of r.parts) g.fill(q.p, 'evenodd'); }
+        g.restore(); break;
+      }
       default: break;
     }
     g.restore();

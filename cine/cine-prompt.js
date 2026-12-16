@@ -34,7 +34,10 @@ mat：wood darkwood steel aluminum copper gold chrome plastic rubber ceramic gla
   {t:'text',text,x,y,s,b:true粗體} {t:'math',tex:'f=mg\\\\sin\\\\hl{\\\\theta}',x,y,s}（\\\\hl{} 強調色，支援 \\\\frac \\\\sqrt \\\\vec 上下標 希臘字）
   {t:'line'|'arrow',pts:[[x,y]...],dash} {t:'rect',x,y,wd,ht,text,fill} {t:'circle',x,y,r,text} {t:'dot',x,y,r}
   {t:'plot',fn:'x*x',xr:[a,b],yr:[c,d],box:[x,y,w,h]} {t:'table',rows:[[..],[..]],x,y,wd,hl:[列號]}
+  {t:'icon',find:'英文描述',x,y,s:大小}（向量圖示，會一筆一筆畫出來，例 'brain'、'heart'、'user'、'clock'）
   每個 item 可加 id 與 color:'accent'。動詞變化表、時間軸、地圖、漫畫格、推導步驟都能畫在看板上。
+- 素材庫（真實 3D 模型，優先用）：{"id":"m","find":"英文具體描述","h":高(公尺)} 引擎自己去素材庫找最符合的模型，找不到會告訴你。描述要具體：例 "bunsen burner"、"compound microscope"、"office chair"、"potted plant"、"wooden table"。
+  有參數的內建物件也用 find：beaker、erlenmeyer flask、test tube rack、pipette、petri dish、molecule（formula:'H2O' 等，style:ballstick|space）、atom（el:'C'）、animal cell、plant cell、dna、resistor（ohm）、capacitor、led、battery、switch、transistor、ic chip、breadboard、smartphone、laptop、monitor、bar magnet、planet（kind:earth|mars|jupiter|saturn|moon）、sun、globe、thermometer、prism、lens
 - code：沒有現成形狀時，寫一小段 Three.js（可用 THREE、g、M('材質','#色')），把東西 add 進 g，例如花、齒輪、細胞。高度大約 0.2 公尺。
 
 # 段落 beats（一段 = 一句旁白＋同時發生的畫面）
@@ -62,6 +65,7 @@ step:看板id（看板顯示下一步 k）；to:數字
 字少：畫面上的字只用在標註（四字內）、一條關鍵式子、一個大數字；說明交給旁白。
 一個畫面一個重點；需要推導、比較、表格時，把看板放進空間裡，鏡頭推近看板，物件與符號同時變色對應。
 顏色克制：大部分中性，只有正在講的重點用強調色（accent）。節奏穩，動作至少 0.4 秒。
+抽象的科目（心理學、經濟、語文）適合用看板上的圖示、箭頭、流程圖一筆一筆畫出來，搭配少量 3D 物件。
 只要能演，就盡量用 3D 物件與動作讓學生「看懂」，而不是把文字貼上去。`;
 
 /* 對話脈絡：場景現況（引擎看得到的），每輪精簡送一次；歷史裡不再重送整份舊 JSON。
