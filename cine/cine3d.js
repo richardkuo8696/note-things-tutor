@@ -642,22 +642,28 @@ export class Cine {
   /* 同一個位置、差不多大的看板疊在一起（天空、星星、地面分開畫）：模型是在畫同一張圖的圖層，不是放錯位置。
      後來的看板變成透明圖層（沒有板子、沒有底色）貼在前一張的正前方，跟著它動 */
   _buildBoard(s, extra) { const dk = this.inkMode === 'light', bs = s.style; return buildBoard(Object.assign({}, s, { style: dk ? (!bs || /^(white|paper|frost)$/.test(bs) ? 'smoke' : bs) : (bs || 'white') }, extra || {}), this.accent); }
-  _boardLayer(o) {
+  /* 看板改回不裁切的原尺寸（當圖層的底圖時，座標要跟上面的圖層一致） */
+  _uncrop(o) { if (!o || !o.board || !o.board.crop) return; const old = o.board, B = this._buildBoard(o.spec, { nocrop: true }); const y0 = old.root.parent; y0 && y0.remove(old.root); o.mats = o.mats.filter(m => !old.mats.includes(m)); B.mats.forEach(m => o.mats.push(m)); for (const k of ['stepTo', 'reveal', 'hl', 'time', 'flow']) B[k] = old[k]; o.board = B; o.root.add(B.root); o.half = new T.Vector3(B.w / 2, B.h / 2, 0.01); o.cy = B.h / 2; this._setOpacity(o, o.opacity); }
+  _boardLayer(o, gone) {
     if (o.layerOf) return true;
-    const b0 = this._box(o), s0 = b0.getSize(new T.Vector3()), a0 = s0.x * s0.y; if (a0 <= 0) return false;
-    for (const p of this.objs.values()) { if (p === o || !p.board || p.zone !== o.zone || p.layerOf === o.id || p.dead) continue;
-      const q = this._box(p), sq = q.getSize(new T.Vector3()), ix = Math.min(b0.max.x, q.max.x) - Math.max(b0.min.x, q.min.x), iy = Math.min(b0.max.y, q.max.y) - Math.max(b0.min.y, q.min.y);
-      if (ix <= 0 || iy <= 0 || ix * iy < 0.6 * Math.min(a0, sq.x * sq.y)) continue; const cz = (b0.min.z + b0.max.z) / 2 - (q.min.z + q.max.z) / 2; if (Math.abs(cz) > 0.15 || Math.abs(o.root.rotation.y - p.root.rotation.y) > 0.2) continue;
+    if (o.spec && o.spec.hide && !o._shown) return false;   // 先藏著、之後才 show 的看板：等它出現那一段再判斷（那時舊看板可能已收起來，是換一張，不是圖層）
+    /* 用模型寫的板子大小比（不是裁切後的實際大小）：同一張圖的圖層本來就寫成一樣大 */
+    const R = (x) => { const sz = Array.isArray(x.spec && x.spec.size) ? x.spec.size.map(Number) : [0.8, 0.5], c = this._box(x).getCenter(new T.Vector3()), w = sz[0] || 0.8, h = sz[1] || 0.5; return { x0: c.x - w / 2, x1: c.x + w / 2, y0: c.y - h / 2, y1: c.y + h / 2, a: w * h, z: c.z }; };
+    const r0 = R(o); if (!(r0.a > 0)) return false;
+    for (const p of this.objs.values()) { if (p === o || !p.board || p.zone !== o.zone || p.layerOf === o.id || p.dead || (gone && gone.has(p.id)) || (p.spec && p.spec.hide && !p._shown && p.opacity < 0.05)) continue;
+      const rq = R(p), ix = Math.min(r0.x1, rq.x1) - Math.max(r0.x0, rq.x0), iy = Math.min(r0.y1, rq.y1) - Math.max(r0.y0, rq.y0);
+      if (ix <= 0 || iy <= 0 || ix * iy < 0.6 * Math.min(r0.a, rq.a) || r0.a / rq.a < 0.6 || r0.a / rq.a > 1.67) continue;   // 大小也要差不多（小卡片放在大看板前面是另一回事）
+      if (Math.abs(r0.z - rq.z) > 0.15 || Math.abs(o.root.rotation.y - p.root.rotation.y) > 0.2) continue;
       const base = p.layerOf ? this._get(p.layerOf) || p : p; const n = [...this.objs.values()].filter(x => x.layerOf === base.id).length + 1;
-      if (o.board.crop) { const old = o.board, B = this._buildBoard(o.spec, { nocrop: true }); old.root.parent && old.root.parent.remove(old.root); o.mats = o.mats.filter(m => !old.mats.includes(m)); B.mats.forEach(m => o.mats.push(m)); for (const k of ['stepTo', 'reveal', 'hl', 'time']) B[k] = old[k]; o.board = B; o.root.add(B.root); o.half = new T.Vector3(B.w / 2, B.h / 2, 0.01); o.cy = B.h / 2; this._setOpacity(o, o.opacity); }   // 圖層要跟底圖一樣大：不裁切
+      this._uncrop(base); if (o.board.crop) { const old = o.board, B = this._buildBoard(o.spec, { nocrop: true }); old.root.parent && old.root.parent.remove(old.root); o.mats = o.mats.filter(m => !old.mats.includes(m)); B.mats.forEach(m => o.mats.push(m)); for (const k of ['stepTo', 'reveal', 'hl', 'time']) B[k] = old[k]; o.board = B; o.root.add(B.root); o.half = new T.Vector3(B.w / 2, B.h / 2, 0.01); o.cy = B.h / 2; this._setOpacity(o, o.opacity); }   // 圖層要跟底圖一樣大：不裁切
       o.layerOf = base.id; o._att = base; o.board.layer = true; o.board.dirty = true; if (o.board.root.children[0]) o.board.root.children[0].visible = false;
       o.root.position.copy(base.root.position); o.root.rotation.copy(base.root.rotation); const nrm = new T.Vector3(0, 0, 1).applyEuler(base.root.rotation); o.root.position.addScaledVector(nrm, 0.012 + 0.004 * n); o.root.updateMatrixWorld(true); o._lastM = null;
       return true; }
     return false;
   }
   _boardGap(o, beat) {
-    if (this._boardLayer(o)) return;
     const gone = new Set(); for (const a of (beat && Array.isArray(beat.do) ? beat.do : [])) for (const k of ['hide', 'remove']) if (a && a[k] != null) for (const x of [].concat(a[k])) gone.add(String(x));   // 同一段會收起來的舊看板不算
+    if (this._boardLayer(o, gone)) return;
     const others = [...this.objs.values()].filter(p => p !== o && p.board && p.zone === o.zone && !p.layerOf && p.layerOf !== o.id && !gone.has(p.id) && !p.deferred && !(p.spec && p.spec.hide && p.opacity < 0.05)).map(p => ({ p, q: this._box(p) }));
     const b0 = this._box(o), gy = this.set && this.set.ground != null ? this.set.ground : 0;
     const clash = (b) => others.find(({ q }) => Math.min(b.max.x, q.max.x) - Math.max(b.min.x, q.min.x) > 0.02 && Math.min(b.max.y, q.max.y) - Math.max(b.min.y, q.min.y) > 0.02 && Math.min(b.max.z, q.max.z) - Math.max(b.min.z, q.min.z) > -0.35);
@@ -754,7 +760,9 @@ export class Cine {
     /* 看板項目寫了 k（第幾步出現）卻沒有任何一段用 step 帶出來：每進一段自動往下一步，不會整張圖一直缺一半 */
     { const stepped = new Set(); for (const bb of this.beats) for (const a of (bb && Array.isArray(bb.do) ? bb.do : [])) if (a && a.step != null) stepped.add(String(a.step));
       for (const o of this.objs.values()) { const B = o.board; if (!B || stepped.has(o.id) || o.deferred || !o.root.visible || !isFinite(B.stepTo)) continue; const ks = B.items.map(it => it && +it.k).filter(k => isNum(k) && k > B.stepTo); if (ks.length) { B.stepTo = Math.min(...ks); B.dirty = true; } } }
-    for (const a of (Array.isArray(b.do) ? b.do : [])) if (a && a.show != null && a.at == null && !a.delay) for (const id of [].concat(a.show).map(String)) { const o = this._get(id, b._zone); if (o && (SOLID.has(o.kind) || o.board) && !fresh.includes(id)) fresh.push(id); }   // 這一段一開始就 show 出來的也算新出現
+    for (const a of (Array.isArray(b.do) ? b.do : [])) if (a && a.show != null && a.at == null && !a.delay) for (const id of [].concat(a.show).map(String)) { const o = this._get(id, b._zone); if (o && (SOLID.has(o.kind) || o.board) && !fresh.includes(id)) fresh.push(id); }
+    /* 一開始藏著、這一段才 show 的看板：現在才看要不要當圖層或挪開（同一段收起來的舊看板不算） */
+    for (const a of (Array.isArray(b.do) ? b.do : [])) if (a && a.show != null) for (const id of [].concat(a.show).map(String)) { const o = this._get(id, b._zone); if (o && o.board && o.spec.hide && !o._shown) { o._shown = true; this._boardGap(o, b); } }   // 這一段一開始就 show 出來的也算新出現
     /* 這一段新出現的物件、看板一定要框進第一個鏡頭（學生要看得到剛拿出來的東西）；模型自己看的東西照樣在裡面 */
     if (b.cam && fresh.length) b.cam = (Array.isArray(b.cam) ? b.cam : [b.cam]).map((k, i) => { if (i !== 0 || !k || k.look == null) return k; if (this._isPointLook(k.look)) return Object.assign({}, k, { look: [k.look, ...fresh] });
       const cur = (Array.isArray(k.look) ? k.look : [k.look]); const add = fresh.filter(id => !cur.map(String).includes(id) && !this._lookIds(cur).includes(id)); return add.length ? Object.assign({}, k, { look: cur.concat(add) }) : k; });
@@ -951,6 +959,12 @@ export class Cine {
         const S = sbd.map(o => ({ r: scr(this._box(o)), d: this._box(o).getCenter(new T.Vector3()).distanceTo(p) }));
         for (const o of this.objs.values()) { if (!o.board || skip.has(o) || o.layerOf || !o.root.visible || o.opacity < 0.05 || sbd.some(x => x.layerOf === o.id)) continue; const b = this._box(o), d = b.getCenter(new T.Vector3()).distanceTo(p), r = scr(b), ar = (r[2] - r[0]) * (r[3] - r[1]);
           if (S.some(q => d > q.d + 0.15 && Math.max(0, Math.min(r[2], q.r[2]) - Math.max(r[0], q.r[0])) * Math.max(0, Math.min(r[3], q.r[3]) - Math.max(r[1], q.r[1])) > 0.12 * Math.min(ar, (q.r[2] - q.r[0]) * (q.r[3] - q.r[1])))) this._occ.add(o); } }
+      /* 畫面上方的式子／大數字是現在要讀的重點：不是主體的看板剛好在式子後面（字疊字），那張看板淡掉 */
+      if (this.overlay && (this.overlay.eq || this.overlay.num) && this.layout === 'center') { const cam = this.camera; cam.updateMatrixWorld(); const v = new T.Vector3(), tr = this.textRect();
+        const nL = this.overlay.eq ? this._eqLines(this.overlay.eq.text).length : 1, cy = (tr.y0 + tr.y1) / 2, ey0 = 1 - 2 * (cy + 0.045 * nL), ey1 = 1 - 2 * (cy - 0.045 * nL), ex0 = 2 * tr.x0 - 1, ex1 = 2 * tr.x1 - 1;
+        for (const o of this.objs.values()) { if (!o.board || skip.has(o) || !o.root.visible || o.opacity < 0.05 || (o.zone && o.zone.name !== this.zone)) continue; const b = this._box(o), r = [Infinity, Infinity, -Infinity, -Infinity];
+          for (let k = 0; k < 8; k++) { v.set(k & 1 ? b.max.x : b.min.x, k & 2 ? b.max.y : b.min.y, k & 4 ? b.max.z : b.min.z).project(cam); r[0] = Math.min(r[0], v.x); r[1] = Math.min(r[1], v.y); r[2] = Math.max(r[2], v.x); r[3] = Math.max(r[3], v.y); }
+          if (Math.min(r[2], ex1) - Math.max(r[0], ex0) > 0 && Math.min(r[3], ey1) - Math.max(r[1], ey0) > 0.02) this._occ.add(o); } }
       /* 包在裡面的東西：從鏡頭看過去真的被外殼擋住才把外殼變透明（碗裡的茶從上面看得到，就不用） */
       const rc = new T.Raycaster();
       for (const o of this.objs.values()) { if (!o._emb) continue; o._xrNeed = false; const ms = []; o.root.traverse(x => { if (x.isMesh) ms.push(x); });
@@ -1176,6 +1190,7 @@ export class Cine {
     if (o.wire) { this._updateWire(o); return o.pathPts && o.pathPts.length > 1 ? o.pathPts : null; }
     const OZ = this._origin(o);
     if (o.spec && Array.isArray(o.spec.pts) && o.spec.pts.length > 1) return o.spec.pts.map(V).filter(Boolean).map(v => v.add(OZ));
+    if (!o.link && o.spec && o.spec.from != null && o.spec.to != null) { const ep = (v) => (typeof v === 'string' ? this._resolveLook(v) : (V(v) || null) && V(v).add(OZ)); const A = ep(o.spec.from), B = ep(o.spec.to); if (A && B) return [A, B]; }   // 箭頭、力這類有起點終點的東西也能當路徑（受力沿著箭頭傳）
     if (o.link) { const ep = (v) => (typeof v === 'string' ? this._resolveLook(v) : (V(v) || new T.Vector3()).add(OZ)); const A = ep(o.link.a), B = ep(o.link.b); return A && B ? [A, B] : null; }
     if (o.curve && o.curve.pts) return o.curve.pts.map(v => v.clone().add(OZ));
     return null;

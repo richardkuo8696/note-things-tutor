@@ -265,15 +265,19 @@ function fitOnce(B, g, K, stack = false) {
   /* 電路符號是一整張圖的骨架，不會被推動：先佔位（含上方名字），前面寫的字碰到它就讓開（上面有空間先往上） */
   for (const it of B.items) if (it && it.t === 'sym' && SYMS[String(it.sym || '').toLowerCase()]) { const S = (it.s != null ? +it.s : 14) * K, x = it.x != null ? +it.x : 50, y = (it.y != null ? +it.y : 30) + (B.sdy || 0), top = SYMS[String(it.sym).toLowerCase()].txt ? Math.max(4, S / 4) : 0; const bx = [x - S / 2, y - S / 2 - top, x + S / 2, y + S / 2]; bx.sym = 1; boxes.push(bx); }
   /* 前面幾步已經畫好的線（時間軸、曲線、箭頭）：後面才出現的字、表格不可以蓋在上面 */
-  const segs = []; for (const it of B.items) if (it && Array.isArray(it.pts)) for (let j = 1; j < it.pts.length; j++) { const a = it.pts[j - 1], b = it.pts[j]; if (Array.isArray(a) && Array.isArray(b)) segs.push({ k: +it.k || 0, a: [+a[0], +a[1]], b: [+b[0], +b[1]] }); }
+  const segs = []; for (const it of B.items) if (it && it.t === 'circle' && isFinite(+it.r) && +it.r > 6) { const cx = +it.x || 0, cy = +it.y || 0, r = +it.r; for (let j = 0; j < 24; j++) { const a0 = j / 24 * Math.PI * 2, a1 = (j + 1) / 24 * Math.PI * 2; segs.push({ k: +it.k || 0, a: [cx + r * Math.cos(a0), cy + r * Math.sin(a0)], b: [cx + r * Math.cos(a1), cy + r * Math.sin(a1)] }); } }   // 大圓（五度圈、時鐘、軌道）也算畫好的線
+  for (const it of B.items) if (it && Array.isArray(it.pts)) for (let j = 1; j < it.pts.length; j++) { const a = it.pts[j - 1], b = it.pts[j]; if (Array.isArray(a) && Array.isArray(b)) segs.push({ k: +it.k || 0, a: [+a[0], +a[1]], b: [+b[0], +b[1]] }); }
   const segHit = (bx, k) => segs.find(q => { if (q.k >= k) return false; const [x0, y0, x1, y1] = bx; for (let t = 0; t <= 1.0001; t += 0.05) { const x = q.a[0] + (q.b[0] - q.a[0]) * t, y = q.a[1] + (q.b[1] - q.a[1]) * t; if (x > x0 - 0.3 && x < x1 + 0.3 && y > y0 - 0.3 && y < y1 + 0.3) return true; } return false; });
   const mw = (txt, fs, b) => { g.font = `${b ? 700 : 400} ${fs}px ${FONT}`; return g.measureText(txt).width; };
   B.items.forEach((it, i) => {
     if (!it || typeof it !== 'object') return; const sz = (it.s != null ? +it.s : 6) * K; let f = null;
     if (it.t === 'text') {
       let fs = sz, lines = String(it.text || '').split('\n'); const wid = () => Math.max(...lines.map(l => mw(l, fs, it.b)));
-      while (wid() > W - 2 * M && fs > sz * 0.7) fs *= 0.93;
-      if (wid() > W - 2 * M) { const out = []; for (const l of lines) { let cur = ''; for (const ch of l) { if (mw(cur + ch, fs, it.b) > W - 2 * M && cur) { out.push(cur); cur = ch; } else cur += ch; } out.push(cur); } lines = out; }
+      /* 字寫在方框裡（中心點落在前面畫的方框內）：方框就是它的邊界，字不可以超出方框 */
+      const tx0 = num(it.x, 50), ty0 = num(it.y, 10); let LW = W - 2 * M;
+      for (let j = 0; j < i; j++) { const q = B.fit[j]; if (q && q.box && !q.sym && q.ww && tx0 > q.b[0] && tx0 < q.b[2] && ty0 > q.b[1] && ty0 < q.b[3]) LW = Math.min(LW, (q.b[2] - q.b[0]) * 0.94); }
+      while (wid() > LW && fs > sz * 0.7) fs *= 0.93;
+      if (wid() > LW) { const out = []; for (const l of lines) { let cur = ''; for (const ch of l) { if (mw(cur + ch, fs, it.b) > LW && cur) { out.push(cur); cur = ch; } else cur += ch; } out.push(cur); } lines = out; }
       const w = wid(), h = fs * 1.3 * lines.length, al = it.align || 'center'; let x = num(it.x, 50), y = num(it.y, 10);
       let x0 = al === 'left' ? x : al === 'right' ? x - w : x - w / 2; const sh = Math.max(M - x0, 0) - Math.max(x0 + w - (W - M), 0); x += sh; x0 += sh;
       let y0 = y - fs * 0.65; const sv = Math.max(M - y0, 0) - Math.max(y0 + h - (H - M), 0); y += sv; y0 += sv;
@@ -307,7 +311,9 @@ function fitOnce(B, g, K, stack = false) {
       let fs = sz; if (it.text) while (mw(String(it.text), fs, it.b) > ww * 0.92 && fs > 1.5) fs *= 0.92;
       f = { x, y, ww, hh, fs, box: 1, b: [x, y, x + ww, y + hh] };
     } else if (it.t === 'table') {
-      const rows = it.rows || [], n = Math.max(1, ...rows.map(r => r.length)); let cw = +it.cw || 20; if (cw * n > W - 2 * M) cw = (W - 2 * M) / n; let fs = sz;
+      /* 欄寬：模型給 cw 用 cw，給整張表寬 wd 就平分，都沒給就照最長的格子 */
+      const rows = it.rows || [], n = Math.max(1, ...rows.map(r => r.length)); let fs = sz;
+      let cw = +it.cw || (+it.wd || +it.width ? (+it.wd || +it.width) / n : Math.max(12, ...rows.flat().map(c => mw(String(c), fs, 1) / 0.85))); if (cw * n > W - 2 * M) cw = (W - 2 * M) / n;
       rows.forEach(r => r.forEach(c => { while (mw(String(c), fs) > cw * 0.94 && fs > 1.5) fs *= 0.92; }));
       const rh = +it.rh || fs * 1.6; let x = Math.max(M, Math.min(W - M - cw * n, num(it.x, 10))), y = Math.max(M, Math.min(H - M - rh * rows.length, num(it.y, 10)));
       f = { x, y, cw, rh, fs, b: [x, y, x + cw * n, y + rh * rows.length] };
