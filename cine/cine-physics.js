@@ -15,7 +15,7 @@ export function loadPhysics() {
 }
 
 const DEF_MU = 0.5, STATIC_MU = 50, DEF_E = 0.15;
-const SOLIDS = new Set(['box', 'plank', 'ball', 'cyl', 'cone', 'torus', 'ramp', 'lathe', 'extrude', 'glb', 'code', 'bar']);
+const SOLIDS = new Set(['box', 'plank', 'ball', 'cyl', 'cone', 'torus', 'ramp', 'lathe', 'extrude', 'glb', 'code', 'bar', 'asset']);
 
 /* 物體在 root 座標裡的幾何：精確形狀（球、圓柱…）或頂點 */
 function partsOf(o) {

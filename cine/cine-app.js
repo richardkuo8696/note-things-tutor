@@ -3,6 +3,7 @@
 import { Cine, partialJSON } from './cine3d.js';
 import { CINE_SYS, contextNote } from './cine-prompt.js';
 import { waterIntro } from './cine-water.js';
+import { warmLib } from './cine-lib.js';
 
 const LS = { get(k, d = '') { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 const $ = (s) => document.querySelector(s);
@@ -243,4 +244,5 @@ addEventListener('DOMContentLoaded', () => {
   const q = new URLSearchParams(location.search).get('q'); if (q) ask(q);
 });
 window.cineAsk = ask;
+(window.requestIdleCallback || setTimeout)(() => warmLib(), 3000);
 window.__cineReady = true;

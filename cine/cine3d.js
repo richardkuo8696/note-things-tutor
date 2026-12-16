@@ -11,6 +11,8 @@ import { compileExpr } from './cine-expr.js';
 import { loadPhysics, physicsReady, PhysicsRun } from './cine-physics.js';
 import { makeMaterial, roundedBox, bevelCylinder, wedge, buildSet, SETS } from './cine-assets.js';
 import { buildBoard, drawMath } from './cine-board.js';
+import { find3D } from './cine-lib.js';
+import { KIT } from './cine-kit.js';
 
 const G = 9.8, DEG = Math.PI / 180;
 const FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei","Heiti TC",system-ui,sans-serif';
@@ -25,7 +27,7 @@ const EASE = {
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const V = (a) => Array.isArray(a) ? new T.Vector3(+a[0] || 0, +a[1] || 0, +a[2] || 0) : null;
 const isNum = v => typeof v === 'number' && isFinite(v);
-const SOLID = new Set(['box', 'ball', 'cyl', 'cone', 'ramp', 'lathe', 'extrude', 'glb', 'code', 'plank', 'torus', 'board']);
+const SOLID = new Set(['asset', 'box', 'ball', 'cyl', 'cone', 'ramp', 'lathe', 'extrude', 'glb', 'code', 'plank', 'torus', 'board']);
 
 /* 安全的數學式（只允許 Math 函式與 x y z t） */
 const MATHNAMES = ['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'sqrt', 'abs', 'exp', 'log', 'pow', 'PI', 'E', 'min', 'max', 'floor', 'ceil', 'round', 'hypot', 'log10', 'log2', 'cbrt', 'sinh', 'cosh', 'tanh', 'sign'];
@@ -278,7 +280,7 @@ export class Cine {
 
   /* 建立物件：統一的高品質積木。原點＝底面中心（方便放在桌上、斜面上）。 */
   _build(s) {
-    const shape = s.shape || (s.code ? 'code' : s.glb ? 'glb' : 'box');
+    const shape = s.shape || (s.find ? 'asset' : s.code ? 'code' : s.glb ? 'glb' : 'box');
     const root = new T.Group(); root.name = String(s.id);
     const o = { kind: shape, root, mats: [], mass: isNum(s.mass) ? s.mass : 1, opacity: 1, dim: 1, tint: 0, fadeIn: 1 };
     const mat = (name, color) => { const m = makeMaterial(name, color); o.mats.push(m); return m; };
@@ -308,6 +310,7 @@ export class Cine {
       case 'surface': { const f = mathFn(s.fn || '0', ['x', 'z']); const [x0, x1] = s.x || [-0.5, 0.5], [z0, z1] = s.z || [-0.5, 0.5], n = 80; const geo = new T.PlaneGeometry(1, 1, n, n); geo.rotateX(-Math.PI / 2); const p = geo.attributes.position;
         for (let i = 0; i < p.count; i++) { const x = x0 + (p.getX(i) + 0.5) * (x1 - x0), z = z0 + (p.getZ(i) + 0.5) * (z1 - z0); let y = +f(x, z); if (!isFinite(y)) y = 0; p.setXYZ(i, x, y, z); }
         geo.computeVertexNormals(); const m = mat(s.mat || 'plastic', col || '#d9dde2'); m.side = T.DoubleSide; mesh(geo, m, 0); o.free = true; break; }
+      case 'asset': { const h = +s.h || 0.25; o.half = new T.Vector3(h / 2, h / 2, h / 2); o.cy = h / 2; this._loadAsset(o, s, mat); break; }
       case 'glb': { const h = +s.h || 0.2; o.half = new T.Vector3(h / 2, h / 2, h / 2); o.cy = h / 2; this._loadGLB(o, s.glb || s.url, h, mat); break; }
       case 'code': { o.half = new T.Vector3(0.1, 0.1, 0.1); o.cy = 0.1; this._runCode(o, s.code, mat); break; }
       default: throw new Error('沒有「' + shape + '」這種形狀');
@@ -319,7 +322,7 @@ export class Cine {
       root.traverse(x => { if (x.isMesh && !x.userData.edge) { const e = new T.LineSegments(new T.EdgesGeometry(x.geometry, 28), lm); e.userData.edge = true; e.position.copy(x.position); e.rotation.copy(x.rotation); e.scale.copy(x.scale); x.parent.add(e); } }); }
     /* 轉向：轉在內層 pose 上，再把最低點對齊底部中心，所以放倒的圓柱、斜放的物體放到地上或斜面上都不會陷進去或浮起來 */
     if (Array.isArray(s.rot)) { const e = new T.Euler((+s.rot[0] || 0) * DEG, (+s.rot[1] || 0) * DEG, (+s.rot[2] || 0) * DEG, 'YXZ');
-      if (o.free || o.board || shape === 'glb' || shape === 'code') root.rotation.copy(e);
+      if (o.free || o.board || shape === 'glb' || shape === 'code' || shape === 'asset') root.rotation.copy(e);
       else { const pose = new T.Group(); pose.name = 'pose'; [...root.children].forEach(ch => pose.add(ch)); root.add(pose); pose.rotation.copy(e); pose.updateMatrixWorld(true);
         const bb = new T.Box3().setFromObject(pose); pose.position.set(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
         const sz = bb.getSize(new T.Vector3()); o.half = sz.multiplyScalar(0.5); o.cy = o.half.y; o.pose = pose; } }
@@ -342,10 +345,32 @@ export class Cine {
     shaft.scale.set(r, L - hl, r); shaft.position.set(0, (L - hl) / 2, 0); head.scale.set(r * 2.6, hl, r * 2.6); head.position.set(0, L - hl / 2, 0);
     g.position.copy(a); g.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize());
   }
-  _loadGLB(o, url, h, mat) {
-    const ph = new T.Mesh(roundedBox(h * 0.8, h, h * 0.8), mat('matte', '#9a9a9a')); ph.position.y = h / 2; o.root.add(ph);
+  /* 素材庫：模型用英文描述想要的東西（find），引擎找最像的一個。程式產生的教學物件（kit）直接建；其他載入模型檔。
+     找不到就回報，讓模型改用形狀或程式做。 */
+  _loadAsset(o, s, mat) {
+    const q = String(s.find || s.name || '');
+    find3D(q).then((r) => {
+      if (!r) { this._issue('素材庫找不到「' + q + '」，請換個英文說法，或改用形狀／code 做'); return; }
+      o.asset = r.id;
+      if (r.kit) {
+        const K = KIT[r.kit]; let g; try { g = K.b(T, (n, c) => mat(n, c || (s.color && s.color !== 'accent' ? s.color : null)), s); } catch (e) { this._issue('「' + o.id + '」做不出來：' + e.message); return; }
+        g.traverse(x => { if (x.isMesh) { x.castShadow = x.receiveShadow = true; } });
+        let bb = new T.Box3().setFromObject(g); const sz = bb.getSize(new T.Vector3());
+        if (s.h) g.scale.setScalar(+s.h / Math.max(1e-6, sz.y));
+        bb = new T.Box3().setFromObject(g); g.position.sub(new T.Vector3((bb.min.x + bb.max.x) / 2, bb.min.y, (bb.min.z + bb.max.z) / 2));
+        o.root.add(g); bb.setFromObject(g); const s2 = bb.getSize(new T.Vector3()); o.half = s2.multiplyScalar(0.5); o.cy = o.half.y; this._setOpacity(o, o.opacity); return;
+      }
+      this._loadGLB(o, r.url, +s.h || r.h || 0.3, mat, true);
+    });
+  }
+  _loadGLB(o, url, h, mat, noPh) {
+    const ph = new T.Mesh(roundedBox(h * 0.8, h, h * 0.8), mat('matte', '#9a9a9a')); ph.position.y = h / 2; ph.visible = !noPh; o.root.add(ph);
     if (!url) { this._issue('glb 沒有網址'); return; }
-    new T.GLTFLoader().load(url, (gl) => {
+    let L = new T.GLTFLoader(); if (T.MeshoptDecoder) L.setMeshoptDecoder(T.MeshoptDecoder);
+    // Poly Haven 的 gltf 寫 textures/xxx.jpg，但貼圖實際放在 Models/jpg/1k/<id>/ 底下
+    const phm = /dl\.polyhaven\.org\/file\/ph-assets\/Models\/gltf\/(\w+)\/([^/]+)\//.exec(url || '');
+    if (phm) { const M = new T.LoadingManager(); M.setURLModifier(u => { const m = /\/textures\/([^/?#]+)$/.exec(u); return m ? `https://dl.polyhaven.org/file/ph-assets/Models/jpg/${phm[1]}/${phm[2]}/${m[1]}` : u; }); L = new T.GLTFLoader(M); if (T.MeshoptDecoder) L.setMeshoptDecoder(T.MeshoptDecoder); }
+    L.load(url, (gl) => {
       const m = gl.scene; const bb = new T.Box3().setFromObject(m), sz = bb.getSize(new T.Vector3()), k = h / Math.max(1e-6, sz.y);
       m.scale.setScalar(k); bb.setFromObject(m); m.position.sub(new T.Vector3((bb.min.x + bb.max.x) / 2, bb.min.y, (bb.min.z + bb.max.z) / 2));
       m.traverse(x => { if (x.isMesh) { x.castShadow = x.receiveShadow = true; const ms = Array.isArray(x.material) ? x.material : [x.material]; ms.forEach(mm => o.mats.push(mm)); } });
