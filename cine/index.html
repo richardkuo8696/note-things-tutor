@@ -76,5 +76,13 @@ body.typing #bar{display:flex}
   <div class="row"><button id="logbtn">紀錄</button><button id="close">取消</button><button id="save">儲存</button></div>
 </div>
 <div class="pane" id="logp"><pre id="log"></pre><div class="row"><button id="copy">複製紀錄</button><button id="logx">關閉</button></div></div>
-<script type="module" src="./cine-app.js"></script>
+<script>
+/* 程式載入失敗時（例如舊快取、網路斷）把原因顯示在首頁，不要讓學生對著不會動的畫面 */
+(function () { const say = (m) => { const h = document.getElementById('heard'); if (h && !document.body.classList.contains('in3d')) h.textContent = m; };
+  addEventListener('error', (e) => { if (!window.__cineReady) say('程式載入失敗：' + (e.message || (e.target && e.target.src) || '') + '。請重新整理頁面'); }, true);
+  addEventListener('unhandledrejection', (e) => { if (!window.__cineReady) say('程式載入失敗：' + ((e.reason && e.reason.message) || e.reason) + '。請重新整理頁面'); });
+  setTimeout(() => { if (!window.__cineReady) say('程式還沒載入完成，請檢查網路後重新整理頁面'); }, 12000); })();
+</script>
+<script type="importmap" id="ver">{"imports":{"./cine-app.js":"./cine-app.js?v=202612161155","./cine3d.js":"./cine3d.js?v=202612161155","./cine-prompt.js":"./cine-prompt.js?v=202612161155","./cine-water.js":"./cine-water.js?v=202612161155","./cine-expr.js":"./cine-expr.js?v=202612161155","./cine-physics.js":"./cine-physics.js?v=202612161155","./cine-board.js":"./cine-board.js?v=202612161155","./cine-assets.js":"./cine-assets.js?v=202612161155","./vendor/three-cine.min.js":"./vendor/three-cine.min.js?v=202612161155","./vendor/rapier.mjs":"./vendor/rapier.mjs?v=202612161155"}}</script>
+<script type="module" src="./cine-app.js?v=202612161155"></script>
 </body></html>
