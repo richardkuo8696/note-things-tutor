@@ -6,6 +6,7 @@ const [out, model, ...qs] = process.argv.slice(2); fs.mkdirSync(out, { recursive
   const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, ignoreHTTPSErrors: true, serviceWorkers: 'block' });
   await ctx.addInitScript(([k, m]) => { localStorage.setItem('ntut_claude_key', k); localStorage.setItem('cine_model3', m); localStorage.setItem('cine_mute', '1'); }, [process.env.ANTHROPIC_API_KEY, model]);
   await ctx.route(/elevenlabs/, r => r.abort());
+  await ctx.route(/hanzi-writer-data/, async r => { const fs2 = require('fs'), ch = decodeURIComponent(r.request().url().split('/').pop()); const f = '/tmp/hz/package/' + ch; if (fs2.existsSync(f)) r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: fs2.readFileSync(f) }); else r.fulfill({ status: 404, body: '' }); });
   const p = await ctx.newPage(); const cons = [];
   p.on('console', m => cons.push(m.type() + ' ' + m.text())); p.on('pageerror', e => cons.push('PAGEERR ' + e.message));
   await p.goto('http://127.0.0.1:8800/cine/index.html?nosw=1', { waitUntil: 'load' });

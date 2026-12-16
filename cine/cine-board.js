@@ -13,6 +13,13 @@ function icon(B, it) {
   if (!ICONS.has(q)) ICONS.set(q, { st: 'wait', p: find2D(q).then(d => { const r = ICONS.get(q); r.d = d; r.st = d ? 'ok' : 'none'; r.parts = d ? iconParts(d) : null; }).catch(() => { ICONS.get(q).st = 'none'; }) });
   const r = ICONS.get(q); if (r.st === 'wait') r.p.then(() => { B.dirty = true; }); return r;
 }
+/* 漢字筆順：每個字的真實筆畫外形＋中心線（Make Me a Hanzi／hanzi-writer-data，Arphic Public License），
+   用到才從 CDN 載入單字檔，載不到就退回字型。書法、國文、日文漢字、筆順都能一筆一筆照真實字形寫出來 */
+const HZ = new Map(), HZ_URL = (ch) => 'https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/' + encodeURIComponent(ch) + '.json';
+function hanzi(B, ch) {
+  if (!HZ.has(ch)) { const r = { st: 'wait' }; HZ.set(ch, r); r.p = fetch(HZ_URL(ch)).then(x => x.ok ? x.json() : null).then(d => { if (d && Array.isArray(d.strokes)) { r.d = d; r.paths = d.strokes.map(x => new Path2D(x)); r.st = 'ok'; } else r.st = 'none'; }).catch(() => { r.st = 'none'; }); }
+  const r = HZ.get(ch); if (r.st === 'wait') r.p.then(() => { B.dirty = true; }); return r;
+}
 /* 2D 圖示說明書：找到哪一個、長什麼樣（白底黑線小縮圖），給模型生成前確認 */
 export async function iconSheet(q) {
   const d = await find2D(String(q || '')); const alts = (await find2DList(q, 4)).map(x => '@' + x.id);
@@ -140,6 +147,9 @@ export function buildBoard(s, accent) {
   let [w, h] = Array.isArray(s.size) ? s.size.map(Number) : [0.8, 0.5];
   /* 內容比板子高（模型常把 y 當成 0~100 來排）：板子長高到裝得下，而不是把內容擠扁、推亂 */
   { const ext = contentBottom(Array.isArray(s.items) ? s.items : []); if (ext > 100 * h / w + 1) h = Math.min(w * 1.35, w * (ext + 4) / 100); }
+  /* 先試排一次（避開重疊後的位置）：後面步驟的字、表格被推到下面時，板子先長高，不要等到放不下才叫模型重寫 */
+  try { const tmp = { items: Array.isArray(s.items) ? s.items : [], hu: 135 }, g = document.createElement('canvas').getContext('2d'); fitOnce(tmp, g, 1);
+    let bot = 0; for (const f of tmp.fit) if (f && f.b) bot = Math.max(bot, f.b[3]); if (bot > 100 * h / w - 2) h = Math.min(w * 1.35, Math.max(h, w * (bot + 4) / 100)); } catch (e) { }
   const root = new T.Group(); const mats = [];
   const slabMat = makeMaterial(st.slab[0], st.slab[1]); mats.push(slabMat); if (st.slabOpacity) { slabMat.transparent = true; slabMat.opacity = st.slabOpacity; slabMat.userData.op0 = st.slabOpacity; slabMat.roughness = 0.25; }
   const t = s.style === 'glass' ? 0.006 : 0.014;
@@ -162,6 +172,7 @@ function contentBottom(items) {
   for (const it of items) { if (!it || typeof it !== 'object') continue; const sz = it.s != null ? +it.s : 6;
     if (it.t === 'text' || it.t === 'math') Y((+it.y || 10) + sz * 0.7 * String(it.text || it.tex || '').split('\n').length);
     else if (it.t === 'icon') Y((+it.y || 20) + (it.s != null ? +it.s : 14) / 2);
+    else if (it.t === 'hanzi') Y((+it.y || 30) + (it.s != null ? +it.s : 30) / 2);
     else if (it.t === 'rect') Y((+it.y || 0) + +(it.ht || it.height || 10));
     else if (it.t === 'table') Y((+it.y || 10) + (+it.rh || sz * 1.6) * ((it.rows || []).length));
     else if (it.t === 'dot') Y((+it.y || 0) + (+it.r || 1));
@@ -181,6 +192,9 @@ function fitBoard(B, g) {
 }
 function fitOnce(B, g, K, stack = false) {
   const W = 100, H = B.hu, M = 2, boxes = []; B.fit = []; let yc = M;
+  /* 前面幾步已經畫好的線（時間軸、曲線、箭頭）：後面才出現的字、表格不可以蓋在上面 */
+  const segs = []; for (const it of B.items) if (it && Array.isArray(it.pts)) for (let j = 1; j < it.pts.length; j++) { const a = it.pts[j - 1], b = it.pts[j]; if (Array.isArray(a) && Array.isArray(b)) segs.push({ k: +it.k || 0, a: [+a[0], +a[1]], b: [+b[0], +b[1]] }); }
+  const segHit = (bx, k) => segs.find(q => { if (q.k >= k) return false; const [x0, y0, x1, y1] = bx; for (let t = 0; t <= 1.0001; t += 0.05) { const x = q.a[0] + (q.b[0] - q.a[0]) * t, y = q.a[1] + (q.b[1] - q.a[1]) * t; if (x > x0 - 0.3 && x < x1 + 0.3 && y > y0 - 0.3 && y < y1 + 0.3) return true; } return false; });
   const mw = (txt, fs, b) => { g.font = `${b ? 700 : 400} ${fs}px ${FONT}`; return g.measureText(txt).width; };
   B.items.forEach((it, i) => {
     if (!it || typeof it !== 'object') return; const sz = (it.s != null ? +it.s : 6) * K; let f = null;
@@ -202,6 +216,10 @@ function fitOnce(B, g, K, stack = false) {
     } else if (it.t === 'icon') {
       let S = (it.s != null ? +it.s : 14) * K; S = Math.min(S, W - 2 * M, H - 2 * M); let x = Math.max(M + S / 2, Math.min(W - M - S / 2, +it.x || 50)), y = Math.max(M + S / 2, Math.min(H - M - S / 2, +it.y || 20));
       f = { x, y, S, b: [x - S / 2, y - S / 2, x + S / 2, y + S / 2] };
+    } else if (it.t === 'hanzi') {   // 一個或幾個字並排，s 是每個字的邊長
+      const n = Math.max(1, [...String(it.text || it.ch || '')].length); let S = (it.s != null ? +it.s : 30) * K; S = Math.min(S, (W - 2 * M) / n, H - 2 * M);
+      const x = Math.max(M + S * n / 2, Math.min(W - M - S * n / 2, it.x != null ? +it.x : 50)), y = Math.max(M + S / 2, Math.min(H - M - S / 2, it.y != null ? +it.y : 30));
+      f = { x, y, S, n, b: [x - S * n / 2, y - S / 2, x + S * n / 2, y + S / 2] };
     } else if (it.t === 'svg') {
       const P = svgPath(it); if (P) { let sc = (it.sc != null ? +it.sc : 1) * K; let x = +it.x || 0, y = +it.y || 0; const bw = (P.b[2] - P.b[0]) * sc, bh = (P.b[3] - P.b[1]) * sc;
         const fitk = Math.min(1, (W - 2 * M) / Math.max(bw, 1e-6), (H - 2 * M) / Math.max(bh, 1e-6)); sc *= fitk;   // 太大就縮到看板裡
@@ -223,7 +241,8 @@ function fitOnce(B, g, K, stack = false) {
     // 跟前面的字、式子、圖示（含方框裡的字）壓到就往下移；方框本身是容器，不算
     for (let tries = 0; tries < 12; tries++) {
       const hit = boxes.find(o => { const ix = Math.min(o[2], f.b[2]) - Math.max(o[0], f.b[0]), iy = Math.min(o[3], f.b[3]) - Math.max(o[1], f.b[1]); if (ix <= 0.3 || iy <= 0.3) return false; return true; });
-      if (!hit) break; const dy = hit[3] + 1.2 - f.b[1]; if (f.b[3] + dy > H - M) { B.warn = '看板「' + (it.id || it.t) + '」跟其他內容重疊又放不下，請把看板加大或內容減少'; break; }
+      const sg = !hit && (+it.k || 0) > 0 && (it.t === 'table' || it.t === 'text') ? segHit(f.b, +it.k) : null;
+      if (!hit && !sg) break; const dy = hit ? hit[3] + 1.2 - f.b[1] : Math.max(sg.a[1], sg.b[1]) + 2 - f.b[1]; if (f.b[3] + dy > H - M) { B.warn = '看板「' + (it.id || it.t) + '」跟其他內容重疊又放不下，請把看板加大或內容減少'; break; }
       f.y += dy; f.b = [f.b[0], f.b[1] + dy, f.b[2], f.b[3] + dy];
     }
     boxes.push(f.b);
@@ -276,6 +295,24 @@ function drawBoard(B, now) {
         const f = Math.min(1, p / 0.85); g.setLineDash(f < 1 ? [P.L * f, P.L] : []); g.stroke(P.p); g.setLineDash([]);
         if (it.fill && p > 0.85) { g.globalAlpha = (p - 0.85) / 0.15 * (it.fill === true ? 0.2 : 1); g.fillStyle = it.fill === true ? ink : it.fill === 'accent' ? B.accent : it.fill; g.fill(P.p, 'evenodd'); }
         g.restore(); break; }
+      case 'hanzi': { /* 漢字：照真實筆順一筆一筆寫（筆刷沿中心線走、限制在筆畫外形裡）。by:'stroke' 時第 j 筆在第 k+j 步才寫；hl:[筆畫序號] 那幾筆用強調色 */
+        const F = B.fit[i], chars = [...String(it.text || it.ch || '')], byS = it.by === 'stroke', k0 = it.k == null ? (byS ? 1 : 0) : +it.k, hls = new Set((Array.isArray(it.hl) ? it.hl : it.hl != null ? [it.hl] : []).map(Number));
+        let sIdx = 0; const SPD = 0.55;   // 每筆約 0.55 秒
+        chars.forEach((ch, ci) => { const r = hanzi(B, ch), x0 = F.x - F.S * F.n / 2 + ci * F.S, y0 = F.y - F.S / 2;
+          if (r.st !== 'ok') { if (r.st === 'wait') anim = true; else { g.font = `400 ${F.S * 0.9}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, x0 + F.S / 2, F.y); } return; }
+          g.save(); g.translate(x0, y0); g.scale(F.S / 1024, -F.S / 1024); g.translate(0, -900); g.shadowColor = 'transparent'; g.globalAlpha = 1;
+          r.paths.forEach((P, j) => { const gi = sIdx + j; let q;
+            if (byS) { if (k0 + gi > B.stepTo) return; const key = i + ':' + gi; if (!B.reveal.has(key)) B.reveal.set(key, now); q = Math.min(1, (now - B.reveal.get(key)) / SPD); }
+            else q = Math.max(0, Math.min(1, ((now - B.reveal.get(i)) - gi * SPD) / SPD));
+            if (q <= 0) { anim = true; return; } if (q < 1) anim = true;
+            const col = hls.has(gi) ? B.accent : ink; g.fillStyle = col; g.strokeStyle = col;
+            if (q >= 1) { g.fill(P); return; }
+            const md = (r.d.medians || [])[j]; if (!md || md.length < 2) { g.globalAlpha = q; g.fill(P); g.globalAlpha = 1; return; }
+            let L = 0; for (let m = 1; m < md.length; m++) L += Math.hypot(md[m][0] - md[m - 1][0], md[m][1] - md[m - 1][1]);
+            g.save(); g.clip(P); g.lineWidth = 200; g.lineCap = 'round'; g.lineJoin = 'round'; g.setLineDash([L * q, L + 400]); g.beginPath(); g.moveTo(md[0][0], md[0][1]); for (let m = 1; m < md.length; m++) g.lineTo(md[m][0], md[m][1]); g.stroke(); g.restore(); });
+          sIdx += r.paths.length; g.restore(); });
+        if (!byS && B.reveal.has(i) && now - B.reveal.get(i) < sIdx * SPD + 0.1) anim = true;
+        break; }
       case 'img': break;
       case 'icon': {
         const r = icon(B, it); if (r.st !== 'ok') { if (r.st === 'wait') anim = true; else if (!B._icErr) { B._icErr = 1; B.err = '看板圖示「' + (it.find || it.name) + '」素材庫找不到，請換個英文說法或用線條畫'; } break; }

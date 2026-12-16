@@ -73,7 +73,7 @@ body.typing #bar{display:flex}
   <label>寫動畫的模型</label><select id="model"></select>
   <label>念稿</label><select id="tts"><option value="eleven_v4_turbo">v4 Turbo（新、快、準）</option><option value="eleven_v4">v4（最準，較慢）</option><option value="eleven_flash_v2_5">Flash v2.5（舊・最快）</option><option value="eleven_multilingual_v2">Multilingual v2（舊・自然）</option></select>
   <label>風格</label><select id="look"></select>
-  <div style="font-size:11px;opacity:.6;margin-top:8px">素材：Poly Haven、Quaternius、Kenney（CC0）；人體模型 Open Anatomy 3D（CC BY 4.0）；圖示 Tabler Icons、Health Icons（MIT）</div>
+  <div style="font-size:11px;opacity:.6;margin-top:8px">素材：Poly Haven、Quaternius、Kenney（CC0）；人體模型 Open Anatomy 3D（CC BY 4.0）；圖示 Tabler Icons、Health Icons（MIT）；漢字筆順 Make Me a Hanzi／hanzi-writer-data（Arphic Public License）</div>
   <div class="row"><button id="logbtn">紀錄</button><button id="close">取消</button><button id="save">儲存</button></div>
 </div>
 <div class="pane" id="logp"><pre id="log"></pre><div class="row"><button id="copy">複製紀錄</button><button id="logx">關閉</button></div></div>
@@ -92,6 +92,6 @@ body.typing #bar{display:flex}
   addEventListener('unhandledrejection', (e) => { if (!window.__cineReady) say('程式載入失敗：' + ((e.reason && e.reason.message) || e.reason) + '。請重新整理頁面'); });
   setTimeout(() => { if (!window.__cineReady) say('程式還沒載入完成，請檢查網路後重新整理頁面'); }, 12000); })();
 </script>
-<script type="importmap" id="ver">{"imports":{"./cine-app.js":"./cine-app.js?v=202612161620","./cine3d.js":"./cine3d.js?v=202612161620","./cine-prompt.js":"./cine-prompt.js?v=202612161620","./cine-water.js":"./cine-water.js?v=202612161620","./cine-expr.js":"./cine-expr.js?v=202612161620","./cine-physics.js":"./cine-physics.js?v=202612161620","./cine-board.js":"./cine-board.js?v=202612161620","./cine-assets.js":"./cine-assets.js?v=202612161620","./vendor/three-cine.min.js":"./vendor/three-cine.min.js?v=202612161620","./vendor/rapier.mjs":"./vendor/rapier.mjs?v=202612161620","./cine-lib.js":"./cine-lib.js?v=202612161620","./cine-kit.js":"./cine-kit.js?v=202612161620","./cine-speak.js":"./cine-speak.js?v=202612161620","./cine-t2s.js":"./cine-t2s.js?v=202612161620","./cine-kitcat.js":"./cine-kitcat.js?v=202612161620"}}</script>
-<script type="module" src="./cine-app.js?v=202612161620"></script>
+<script type="importmap" id="ver">{"imports":{"./cine-app.js":"./cine-app.js?v=202612161659","./cine3d.js":"./cine3d.js?v=202612161659","./cine-prompt.js":"./cine-prompt.js?v=202612161659","./cine-water.js":"./cine-water.js?v=202612161659","./cine-expr.js":"./cine-expr.js?v=202612161659","./cine-physics.js":"./cine-physics.js?v=202612161659","./cine-board.js":"./cine-board.js?v=202612161659","./cine-assets.js":"./cine-assets.js?v=202612161659","./vendor/three-cine.min.js":"./vendor/three-cine.min.js?v=202612161659","./vendor/rapier.mjs":"./vendor/rapier.mjs?v=202612161659","./cine-lib.js":"./cine-lib.js?v=202612161659","./cine-kit.js":"./cine-kit.js?v=202612161659","./cine-speak.js":"./cine-speak.js?v=202612161659","./cine-t2s.js":"./cine-t2s.js?v=202612161659","./cine-kitcat.js":"./cine-kitcat.js?v=202612161659"}}</script>
+<script type="module" src="./cine-app.js?v=202612161659"></script>
 </body></html>

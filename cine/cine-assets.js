@@ -98,7 +98,7 @@ export function makeMaterial(name, color) {
   if (p.transmission) { m.transmission = p.transmission; m.thickness = p.thickness; m.ior = p.ior; }
   if (p.clearcoat) { m.clearcoat = p.clearcoat; m.clearcoatRoughness = 0.1; }
   if (p.sheen) { m.sheen = p.sheen; m.sheenColor = new T.Color(color || p.color); }
-  if (p.emissive) { m.emissive = new T.Color(color || p.color); m.emissiveIntensity = 1.2; }
+  if (p.emissive) { m.emissive = new T.Color(color || p.color); m.emissiveIntensity = 1.2; m.fog = false; }   // 會發光的東西（太陽、燈）不被霧吃掉，遠遠也是亮的
   m.userData.matName = name;
   return m;
 }

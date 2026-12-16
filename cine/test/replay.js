@@ -6,10 +6,12 @@ const spec = JSON.parse(fs.readFileSync(specf, 'utf8'));
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist'], proxy: { server: process.env.HTTPS_PROXY, bypass: '127.0.0.1,localhost,api.anthropic.com' } });
   const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, ignoreHTTPSErrors: true, serviceWorkers: 'block' });
   await ctx.addInitScript(() => { localStorage.setItem('ntut_claude_key', 'x'); localStorage.setItem('cine_mute', '1'); localStorage.setItem('cine_look_check', '0'); });
+  await ctx.route(/hanzi-writer-data/, async r => { const fs2 = require('fs'), ch = decodeURIComponent(r.request().url().split('/').pop()); const f = '/tmp/hz/package/' + ch; if (fs2.existsSync(f)) r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: fs2.readFileSync(f) }); else r.fulfill({ status: 404, body: '' }); });
   const p = await ctx.newPage(); const cons = []; p.on('pageerror', e => cons.push('PAGEERR ' + e.message)); p.on('console', m => { if (m.type() === 'error') cons.push(m.text()); });
   await p.goto('http://127.0.0.1:8800/cine/index.html'); await p.waitForFunction(() => window.__cineReady === true, null, { timeout: 60000 });
   await p.evaluate((spec) => { const c = window.cine; document.body.classList.add('in3d'); c.gate = () => true; c.onBeat = () => null; cancelAnimationFrame(c._raf); c.running = false; c.opts.manual = true;
     if (!window.__noDescend) c.descend(9); c.load(spec, { patch: false, partial: false }); c.markFinal(); }, spec);
+  await p.waitForFunction(() => [...cine.objs.values()].every(o => o.kind !== 'asset' || o._ready), null, { timeout: 8000 }).catch(() => {});   // 素材在真實時間載入，先等到齊（重播是快轉，不等會量到空殼）
   const step = (s) => p.evaluate((s) => { cine.advance(s, 20); return { bi: cine.bi, n: cine.beats.length, e: !!cine._ended, t: cine.time }; }, s);
   let last = -2, k = 0;
   if (process.env.INTRO) for (let i = 0; i < 10; i++) { await p.screenshot({ path: `${out}/intro-${i}.jpg`, type: 'jpeg', quality: 70 }); await step(0.9); }
