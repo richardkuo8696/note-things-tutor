@@ -30,7 +30,7 @@ function NW(u,p){u=String(u);if(u.indexOf('nt:voice')===0){var q=u.indexOf('?');
   return p?new W(u,p):new W(u);}
 NW.prototype=W.prototype;['CONNECTING','OPEN','CLOSING','CLOSED'].forEach(function(k){NW[k]=W[k];});window.WebSocket=NW;
 })();</script><!--tri-bridge--><script>
-/* Note Things Beta：三段式語音轉接層（build 1216.0050）
+/* Note Things Beta：三段式語音轉接層（build 1216.0403）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -245,8 +245,8 @@ class TriLive extends EventTarget {
     const t = toTools(s); this.tools = t.tools; this.beh = t.beh;
     const h = s.sessionResumption && s.sessionResumption.handle; if (!h || h !== G.sid) { G.hist = []; G.sid = 'tri-' + Date.now().toString(36); Log.add('連線', '新的一段對話'); } else Log.add('連線', '接回同一段對話（' + G.hist.length + ' 則）');
     Log.add('連線', '系統提示 ' + this.sys.length + ' 字、工具 ' + this.tools.map(x => x.name).join('、'));
-    if (!kC()) { err('還沒有 Anthropic 金鑰：點左上「Beta」設定'); this.fail('還沒有 Anthropic 金鑰'); return; }
-    if (STT_P() === 'el' && !kE()) { err('還沒有 ElevenLabs 金鑰：點左上「Beta」設定'); this.fail('還沒有 ElevenLabs 金鑰'); return; }
+    if (!kC()) { err('還沒有 Anthropic 金鑰：已打開 Beta 設定，貼上後再按一次麥克風'); UI.open(); this.fail('還沒有 Anthropic 金鑰'); return; }
+    if (STT_P() === 'el' && !kE()) { err('還沒有 ElevenLabs 金鑰：已打開 Beta 設定，貼上後再按一次麥克風'); UI.open(); this.fail('還沒有 ElevenLabs 金鑰'); return; }
     const cb = { partial: t2 => this.onPartial(t2), commit: t2 => this.onCommit(t2) };
     this.stt = STT_P() === 'dg' ? makeDgStt(cb) : makeElStt(cb);
     TTS.warm();
@@ -391,8 +391,14 @@ window.__triBridge = { G, Log, TTS, on: ON };
 
 /* ---------- Beta 小標籤＋設定面板（沒有表情符號） ---------- */
 const UI = (() => { let pill = null, panel = null, toastEl = null, tt = 0;
-  const css = `#btPill{position:fixed;left:50%;top:calc(6px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:2147483000;font:600 11px/1 system-ui,sans-serif;padding:6px 10px;border-radius:999px;background:#111;color:#fff;border:0;opacity:.82;cursor:pointer;letter-spacing:.02em}
+  const css = `#btPill{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:2147483000;font:600 11px/1 system-ui,sans-serif;padding:6px 10px;border-radius:999px;background:#111;color:#fff;border:0;opacity:.82;cursor:pointer;letter-spacing:.02em}
 #btPill.off{background:#888}
+#btPill.need{background:#b3261e;opacity:1}
+#btSetBlk{margin:6px 0 12px;padding:10px 12px;border:1px solid rgba(127,127,127,.35);border-radius:12px}
+#btSetBlk b{display:block;font-size:14px;margin-bottom:4px}
+#btSetBlk label{display:block;font-size:13px;margin:8px 0 4px}
+#btSetBlk input{width:100%;box-sizing:border-box}
+#btSetBlk button{margin-top:10px;padding:8px 12px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;cursor:pointer}
 #btPanel{position:fixed;inset:0;z-index:2147483001;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.35)}
 #btPanel.on{display:flex}
 #btPanel .bx{width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 40px);overflow:auto;background:#fff;color:#111;border-radius:14px;padding:16px;font:14px/1.45 system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.25)}
@@ -411,9 +417,28 @@ const UI = (() => { let pill = null, panel = null, toastEl = null, tt = 0;
   function mount() { if (pill || !document.body) return; const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     pill = document.createElement('button'); pill.id = 'btPill'; pill.type = 'button'; pill.onclick = open; document.body.appendChild(pill);
     toastEl = document.createElement('div'); toastEl.id = 'btToast'; document.body.appendChild(toastEl); tick(); }
-  function tick() { if (!pill) return; const on = ON(); pill.classList.toggle('off', !on);
+  const needKey = () => ON() && (!kC() || (STT_P() === 'el' && !kE()));
+  function tick() { inject(); if (!pill) return; const on = ON(); pill.classList.toggle('off', !on); pill.classList.toggle('need', needKey());
+    if (needKey()) { pill.textContent = 'Beta：點這裡填語音金鑰'; return; }
     pill.textContent = on ? 'Beta 三段式 · ' + (OPENER() ? 'Haiku→' : '') + (BRAINS[BRAIN()] || '').replace(' 5.5', '') + (G.lastVoice != null ? ' · 開口 ' + G.lastVoice.toFixed(1) + ' 秒' : '') : 'Beta（原本語音）';
     if (panel && panel.classList.contains('on')) { const pre = panel.querySelector('pre'); if (pre) pre.textContent = Log.lines.slice(-40).join('\n'); } }
+  /* App 原本的設定裡直接放 Beta 的金鑰欄位；原本的「語音 AI 金鑰」（Gemini）Beta 用不到，先藏起來 */
+  function inject() { if (!ON() || !document.body) return;
+    const tab = document.getElementById('settings'), ph = document.getElementById('shSet'); const host = tab || ph; if (!host) return;
+    if (tab) ['label[for="key"]', '#key', '#key + small'].forEach(q => { const e = tab.querySelector(q); if (e) e.style.display = 'none'; });
+    if (ph) { const g = ph.querySelector('#kG'); if (g) g.style.display = 'none'; }
+    if (host.querySelector('#btSetBlk')) return;
+    const blk = el(`<div id="btSetBlk"><b>Beta 三段式語音的金鑰</b>
+<label for="btKE2">ElevenLabs 金鑰（聽你說話、老師念稿）</label><input type="password" id="btKE2" class="fld" autocomplete="off" placeholder="貼上 ElevenLabs 金鑰">
+${ph ? '' : '<label for="btKC2">Anthropic 金鑰（老師的大腦）</label><input type="password" id="btKC2" autocomplete="off" placeholder="留空＝沿用已設定的">'}
+<button type="button" id="btMore">更多 Beta 設定（聲音、模型、紀錄）</button></div>`);
+    const after = tab ? tab.querySelector('h2') : ph.querySelector('h3'); after ? after.insertAdjacentElement('afterend', blk) : host.prepend(blk);
+    const ke = blk.querySelector('#btKE2'), kc = blk.querySelector('#btKC2');
+    ke.value = kE(); ke.oninput = () => { LS.set('tri_el_key', ke.value.trim()); tick(); };
+    if (kc) { kc.value = LS.get('ntut_claude_key'); kc.oninput = () => { LS.set('ntut_claude_key', kc.value.trim()); tick(); }; }
+    blk.querySelector('#btMore').onclick = () => open();
+    /* 設定打開時重新帶入目前的值 */
+    new MutationObserver(() => { if (document.activeElement !== ke) ke.value = kE(); if (kc && document.activeElement !== kc) kc.value = LS.get('ntut_claude_key'); }).observe(host, { attributes: true, attributeFilter: ['class'] }); }
   function toast(m) { if (!toastEl) return; toastEl.textContent = m; toastEl.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => { toastEl.style.display = 'none'; }, 5000); }
   function open() { if (!panel) { panel = el(`<div id="btPanel"><div class="bx">
 <h3>Beta：三段式語音</h3>
@@ -462,9 +487,9 @@ const UI = (() => { let pill = null, panel = null, toastEl = null, tt = 0;
         const buf = ac.createBuffer(1, k, 24000); buf.copyToChannel(f, 0); const src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination); at = Math.max(at, ac.currentTime + 0.05); src.start(at); at += buf.duration;
         if (!first) { first = now(); n.textContent = '開口 ' + ((first - t0) / 1000).toFixed(2) + ' 秒'; } }, () => { if (!first) n.textContent = '沒有聲音（看最近紀錄）'; });
     h.text(speakable('你好，我是你的家教老師。我們今天來看導數，也就是切線的斜率。'), true); h.end(); }
-  return { mount, tick, toast }; })();
+  return { mount, tick, toast, open }; })();
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => UI.mount()); else UI.mount();
-setTimeout(() => UI.mount(), 1500);
+setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
 })();
 
 </script><!--/tri-bridge--><style id="ntHide">label[for="bridge"],#bridge,#bridge+small,#nqRuler,#nqProt,button[aria-label="計算機"],.ib[aria-label="計算機"],button[aria-label="直尺"],button[aria-label="量角器"],#nqMoreM [data-l="計算機"],#nqMoreM [data-l="直尺"],#nqMoreM [data-l="量角器"],#nqMoreM [data-l="__ruler"]{display:none!important}</style><script>window.__ntApk=1;try{if(parent!==window&&parent.__v5Bridge)window.NativeMode=parent.__v5Bridge(window);}catch(e){}</script>
