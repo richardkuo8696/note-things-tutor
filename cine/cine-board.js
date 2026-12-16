@@ -2,6 +2,7 @@
    看板本身是有厚度、有陰影的實物；內容畫在 canvas 上當貼圖（自帶發光，背景調暗時仍清楚）。
    座標：x 0~100（左到右），y 0~高（上到下，高 = 100 × 板高/板寬）。 */
 import * as T from './vendor/three-cine.min.js';
+const num = (v, d) => { v = v == null || v === '' ? NaN : +v; return isFinite(v) ? v : d; };   // 0 也是座標（x:0 不可以變成預設值）
 import { roundedBox, makeMaterial } from './cine-assets.js';
 import { compileExpr } from './cine-expr.js';
 import { find2D, find2DList } from './cine-lib.js';
@@ -115,7 +116,7 @@ function parseMath(s) {
   const seq = (end) => { const out = []; while (i < s.length && s[i] !== end) {
       const c = s[i];
       if (c === '\\') out.push(cmd());
-      else if (c === '^' || c === '_') { i++; const g = group(); const base = out.pop() || { t: 'ch', c: '' }; if (c === '^') { if (base.t === 'sup' || base.t === 'subsup') base.sup = g, base.t = 'subsup'; else out.push({ t: 'sup', base, sup: g }); continue; } if (base.t === 'sup') { out.push({ t: 'subsup', base: base.base, sup: base.sup, sub: g }); continue; } out.push({ t: 'sub', base, sub: g }); continue; }
+      else if (c === '^' || c === '_') { i++; const run = c === '_' && s.slice(i).match(/^[A-Za-z0-9]{2,3}(?![A-Za-z0-9])/); const g = run ? [...run[0]].map(ch => ({ t: 'ch', c: ch })) : group(); if (run) i += run[0].length;   /* V_GS、V_th、C_in：沒加大括號的多字下標當成一組（模型寫式子的習慣） */ const base = out.pop() || { t: 'ch', c: '' }; if (c === '^') { if (base.t === 'sup' || base.t === 'subsup') base.sup = g, base.t = 'subsup'; else out.push({ t: 'sup', base, sup: g }); continue; } if (base.t === 'sup') { out.push({ t: 'subsup', base: base.base, sup: base.sup, sub: g }); continue; } out.push({ t: 'sub', base, sub: g }); continue; }
       else if (c === '{') { i++; out.push({ t: 'grp', a: seq('}') }); i++; }
       else out.push({ t: 'ch', c: s[i++] });
       if (out.length && out[out.length - 1] === undefined) out.pop();
@@ -130,6 +131,12 @@ function measure(g, list, fs, opts) {
 function box(g, n, fs, opts) {
   const fontOf = (c) => /[A-Za-z]/.test(c) && !opts.upright ? `italic 400 ${fs}px ${MATHF}` : /[一-鿿]/.test(c) ? `400 ${fs}px ${FONT}` : `400 ${fs}px ${MATHF}`;
   const col = () => opts.color;
+  if ((n.t === 'ch' || n.t === 'sym') && /^[⊕⊗⊙⊖]$/.test(n.c)) {   // 圈加、圈乘：很多字型沒有，退回的字型會畫得特別大，直接用線畫
+    const r = fs * 0.27, pad = fs * 0.18, c = n.c;
+    return { w: 2 * r + 2 * pad, a: fs * 0.62, d: fs * 0.02, draw: (x, y) => { const cx = x + pad + r, cy = y - fs * 0.3; g.save(); g.strokeStyle = col(); g.lineWidth = Math.max(0.6, fs * 0.06); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2);
+      if (c === '⊕') { g.moveTo(cx - r, cy); g.lineTo(cx + r, cy); g.moveTo(cx, cy - r); g.lineTo(cx, cy + r); } else if (c === '⊗') { const k = r * 0.707; g.moveTo(cx - k, cy - k); g.lineTo(cx + k, cy + k); g.moveTo(cx + k, cy - k); g.lineTo(cx - k, cy + k); } else if (c === '⊖') { g.moveTo(cx - r, cy); g.lineTo(cx + r, cy); }
+      g.stroke(); if (c === '⊙') { g.fillStyle = col(); g.beginPath(); g.arc(cx, cy, r * 0.22, 0, Math.PI * 2); g.fill(); } g.restore(); } };
+  }
   if (n.t === 'ch' || n.t === 'sym') {
     let c = n.c; const op = /^[=+\-<>≤≥≠≈→⇒×·±]$/.test(c) || c === '-'; if (c === '-') c = '−';
     const fn = n.t === 'sym' && /^[a-zA-Z]{2,}$/.test(c); const f = fn ? `400 ${fs}px ${MATHF}` : fontOf(c); g.font = f;
@@ -232,13 +239,13 @@ export function buildBoard(s, accent) {
 function contentBottom(items) {
   let m = 0; const Y = (v) => { v = +v; if (isFinite(v)) m = Math.max(m, v); };
   for (const it of items) { if (!it || typeof it !== 'object') continue; const sz = it.s != null ? +it.s : 6;
-    if (it.t === 'text' || it.t === 'math') Y((+it.y || 10) + sz * 0.7 * String(it.text || it.tex || '').split('\n').length);
-    else if (it.t === 'icon') Y((+it.y || 20) + (it.s != null ? +it.s : 14) / 2);
-    else if (it.t === 'hanzi') Y((+it.y || 30) + (it.s != null ? +it.s : 30) / 2);
-    else if (it.t === 'sym') Y((+it.y || 30) + (it.s != null ? +it.s : 14) / 2 + 3);
-    else if (it.t === 'rect') Y((+it.y || 0) + +(it.ht || it.height || 10));
-    else if (it.t === 'table') Y((+it.y || 10) + (+it.rh || sz * 1.6) * ((it.rows || []).length));
-    else if (it.t === 'dot') Y((+it.y || 0) + (+it.r || 1));
+    if (it.t === 'text' || it.t === 'math') Y(num(it.y, 10) + sz * 0.7 * String(it.text || it.tex || '').split('\n').length);
+    else if (it.t === 'icon') Y(num(it.y, 20) + (it.s != null ? +it.s : 14) / 2);
+    else if (it.t === 'hanzi') Y(num(it.y, 30) + (it.s != null ? +it.s : 30) / 2);
+    else if (it.t === 'sym') Y(num(it.y, 30) + (it.s != null ? +it.s : 14) / 2 + 3);
+    else if (it.t === 'rect') Y(num(it.y, 0) + +(it.ht || it.height || 10));
+    else if (it.t === 'table') Y(num(it.y, 10) + (+it.rh || sz * 1.6) * ((it.rows || []).length));
+    else if (it.t === 'dot') Y(num(it.y, 0) + (+it.r || 1));
     if (Array.isArray(it.pts)) for (const p of it.pts) if (Array.isArray(p)) Y(p[1]);
     if (Array.isArray(it.box)) Y(+it.box[1] + +it.box[3]); }
   return m;
@@ -267,19 +274,19 @@ function fitOnce(B, g, K, stack = false) {
       let fs = sz, lines = String(it.text || '').split('\n'); const wid = () => Math.max(...lines.map(l => mw(l, fs, it.b)));
       while (wid() > W - 2 * M && fs > sz * 0.7) fs *= 0.93;
       if (wid() > W - 2 * M) { const out = []; for (const l of lines) { let cur = ''; for (const ch of l) { if (mw(cur + ch, fs, it.b) > W - 2 * M && cur) { out.push(cur); cur = ch; } else cur += ch; } out.push(cur); } lines = out; }
-      const w = wid(), h = fs * 1.3 * lines.length, al = it.align || 'center'; let x = +it.x || 50, y = +it.y || 10;
+      const w = wid(), h = fs * 1.3 * lines.length, al = it.align || 'center'; let x = num(it.x, 50), y = num(it.y, 10);
       let x0 = al === 'left' ? x : al === 'right' ? x - w : x - w / 2; const sh = Math.max(M - x0, 0) - Math.max(x0 + w - (W - M), 0); x += sh; x0 += sh;
       let y0 = y - fs * 0.65; const sv = Math.max(M - y0, 0) - Math.max(y0 + h - (H - M), 0); y += sv; y0 += sv;
       f = { x, y, fs, lines, b: [x0, y0, x0 + w, y0 + h] };
     } else if (it.t === 'math') {
       let fs = sz; const nodes = parseMath(String(it.tex || it.text || '')); let m; const maxw = Math.min(+it.maxw || 96, W - 2 * M);
       for (let k = 0; k < 14; k++) { m = measure(g, nodes, fs, { color: '#000' }); if (m.w <= maxw || fs < 1.5) break; fs *= 0.9; }
-      const al = it.align || 'center'; let x = +it.x || 50, y = +it.y || 10; let x0 = al === 'left' ? x : al === 'right' ? x - m.w : x - m.w / 2;
+      const al = it.align || 'center'; let x = num(it.x, 50), y = num(it.y, 10); let x0 = al === 'left' ? x : al === 'right' ? x - m.w : x - m.w / 2;
       const sh = Math.max(M - x0, 0) - Math.max(x0 + m.w - (W - M), 0); x += sh; x0 += sh; const hh = m.a + m.d; let y0 = y - hh / 2;
       const sv = Math.max(M - y0, 0) - Math.max(y0 + hh - (H - M), 0); y += sv; y0 += sv;
       f = { x, y, fs, b: [x0, y0, x0 + m.w, y0 + hh] };
     } else if (it.t === 'icon') {
-      let S = (it.s != null ? +it.s : 14) * K; S = Math.min(S, W - 2 * M, H - 2 * M); let x = Math.max(M + S / 2, Math.min(W - M - S / 2, +it.x || 50)), y = Math.max(M + S / 2, Math.min(H - M - S / 2, +it.y || 20));
+      let S = (it.s != null ? +it.s : 14) * K; S = Math.min(S, W - 2 * M, H - 2 * M); let x = Math.max(M + S / 2, Math.min(W - M - S / 2, num(it.x, 50))), y = Math.max(M + S / 2, Math.min(H - M - S / 2, num(it.y, 20)));
       f = { x, y, S, b: [x - S / 2, y - S / 2, x + S / 2, y + S / 2] };
     } else if (it.t === 'sym') {   // 電路符號：s 是符號邊長（看板座標），rot 0/90/180/270，flip 左右鏡射
       const k = String(it.sym || it.k2 || it.name || '').toLowerCase(); const S = (it.s != null ? +it.s : 14) * K, x = it.x != null ? +it.x : 50, y = (it.y != null ? +it.y : 30) + (B.sdy || 0);
@@ -291,18 +298,18 @@ function fitOnce(B, g, K, stack = false) {
       const x = Math.max(M + S * n / 2, Math.min(W - M - S * n / 2, it.x != null ? +it.x : 50)), y = Math.max(M + S / 2, Math.min(H - M - S / 2, it.y != null ? +it.y : 30));
       f = { x, y, S, n, b: [x - S * n / 2, y - S / 2, x + S * n / 2, y + S / 2] };
     } else if (it.t === 'svg') {
-      const P = svgPath(it); if (P) { let sc = (it.sc != null ? +it.sc : 1) * K; let x = +it.x || 0, y = +it.y || 0; const bw = (P.b[2] - P.b[0]) * sc, bh = (P.b[3] - P.b[1]) * sc;
+      const P = svgPath(it); if (P) { let sc = (it.sc != null ? +it.sc : 1) * K; let x = num(it.x, 0), y = num(it.y, 0); const bw = (P.b[2] - P.b[0]) * sc, bh = (P.b[3] - P.b[1]) * sc;
         const fitk = Math.min(1, (W - 2 * M) / Math.max(bw, 1e-6), (H - 2 * M) / Math.max(bh, 1e-6)); sc *= fitk;   // 太大就縮到看板裡
         let x0 = x + P.b[0] * sc, y0 = y + P.b[1] * sc; const dx = Math.max(M - x0, 0) - Math.max(x0 + bw * fitk - (W - M), 0), dy = Math.max(M - y0, 0) - Math.max(y0 + bh * fitk - (H - M), 0); x += dx; y += dy; x0 += dx; y0 += dy;
         f = { x, y, sc, b: [x0, y0, x0 + bw * fitk, y0 + bh * fitk] }; }
     } else if (it.t === 'rect') {
-      let ww = Math.min(+(it.wd || it.width || 20), W - 2 * M), hh = Math.min(+(it.ht || it.height || 10), H - 2 * M); let x = Math.max(M, Math.min(W - M - ww, +it.x || 0)), y = Math.max(M, Math.min(H - M - hh, +it.y || 0));
+      let ww = Math.min(+(it.wd || it.width || 20), W - 2 * M), hh = Math.min(+(it.ht || it.height || 10), H - 2 * M); let x = Math.max(M, Math.min(W - M - ww, num(it.x, 0))), y = Math.max(M, Math.min(H - M - hh, num(it.y, 0)));
       let fs = sz; if (it.text) while (mw(String(it.text), fs, it.b) > ww * 0.92 && fs > 1.5) fs *= 0.92;
       f = { x, y, ww, hh, fs, box: 1, b: [x, y, x + ww, y + hh] };
     } else if (it.t === 'table') {
       const rows = it.rows || [], n = Math.max(1, ...rows.map(r => r.length)); let cw = +it.cw || 20; if (cw * n > W - 2 * M) cw = (W - 2 * M) / n; let fs = sz;
       rows.forEach(r => r.forEach(c => { while (mw(String(c), fs) > cw * 0.94 && fs > 1.5) fs *= 0.92; }));
-      const rh = +it.rh || fs * 1.6; let x = Math.max(M, Math.min(W - M - cw * n, +it.x || 10)), y = Math.max(M, Math.min(H - M - rh * rows.length, +it.y || 10));
+      const rh = +it.rh || fs * 1.6; let x = Math.max(M, Math.min(W - M - cw * n, num(it.x, 10))), y = Math.max(M, Math.min(H - M - rh * rows.length, num(it.y, 10)));
       f = { x, y, cw, rh, fs, b: [x, y, x + cw * n, y + rh * rows.length] };
     }
     if (!f) return; B.fit[i] = f;

@@ -187,6 +187,7 @@ export class Cine {
     const mx = 0.06, top = 0.07 + this._ut(), bot = 0.17 + this._ub();   // 字幕最多三行，中心在操作列上方 9%，頂端約 16.5%
     let r = { x0: mx, x1: 1 - mx, y0: top, y1: 1 - bot };
     if (!raw && layout === 'center' && this.overlay && this.overlay.eq) r.y0 += 0.13 + 0.07 * (this._eqLines(this.overlay.eq.text).length - 1);   // 上方有式子：主體往下讓出位置，不被式子蓋住
+    if (!raw && layout === 'center' && this.overlay && this.overlay.num) r.y0 += this.overlay.eq ? 0.12 : 0.13;   // 跳動的大數字也在上方：一樣讓位
     if (layout === 'left') r.x1 = 0.56; else if (layout === 'top') r.y1 = top + (1 - bot - top) * 0.62;
     return r; // 以畫面比例表示，y 向下
   }
@@ -286,7 +287,13 @@ export class Cine {
   _partPoint(o, name) {
     if (!o || name == null) return null; name = String(name); let hit = null;
     if (o.board) { const B = o.board, j = B.items.findIndex(it => it && String(it.id) === name), f = j >= 0 && B.fit ? B.fit[j] : null;   // 看板上的項目：「看板id.項目id」指到那個符號、字的位置
-      if (f) { let [bx, by] = f.b ? [(f.b[0] + f.b[2]) / 2, (f.b[1] + f.b[3]) / 2] : [f.x, f.y]; if (B.crop) { bx = (bx - B.crop.x0) * B.crop.s; by = (by - B.crop.y0) * B.crop.s; }
+      let c0 = null; const it = j >= 0 ? B.items[j] : null;
+      if (f && f.b) c0 = [(f.b[0] + f.b[2]) / 2, (f.b[1] + f.b[3]) / 2]; else if (f && isNum(f.x) && isNum(f.y)) c0 = [f.x, f.y];
+      else if (it) { const ox = +it.x || 0, oy = +it.y || 0, sc = +it.sc || 1;   // 圓、點、svg、折線這些直接照項目自己的座標
+        if (typeof it.d === 'string') { const n = (it.d.match(/-?\d*\.?\d+/g) || []).map(Number); const xs = n.filter((_, k) => k % 2 === 0), ys = n.filter((_, k) => k % 2 === 1); if (xs.length && ys.length) c0 = [ox + sc * (Math.min(...xs) + Math.max(...xs)) / 2, oy + sc * (Math.min(...ys) + Math.max(...ys)) / 2]; }
+        else if (Array.isArray(it.pts) && it.pts.length) { const q = it.pts.filter(Array.isArray); c0 = [q.reduce((a, v) => a + +v[0], 0) / q.length, q.reduce((a, v) => a + +v[1], 0) / q.length]; }
+        else if (isNum(+it.wd) && isNum(+it.ht)) c0 = [ox + it.wd / 2, oy + it.ht / 2]; else if (it.x != null && it.y != null) c0 = [ox, oy]; }
+      if (c0) { let [bx, by] = c0; if (B.crop) { bx = (bx - B.crop.x0) * B.crop.s; by = (by - B.crop.y0) * B.crop.s; }
         B.root.updateMatrixWorld(true); return B.root.localToWorld(new T.Vector3((bx / 100 - 0.5) * B.w, B.h - by / 100 * B.w, 0.012)); } }
     o.root.traverse(x => { if (hit) return; if (x.name === 'a:' + name) hit = x; });
     if (!hit) o.root.traverse(x => { if (hit) return; if (x.name && x.name.toLowerCase() === name.toLowerCase()) hit = x; });
@@ -745,7 +752,9 @@ export class Cine {
     { const stepped = new Set(); for (const bb of this.beats) for (const a of (bb && Array.isArray(bb.do) ? bb.do : [])) if (a && a.step != null) stepped.add(String(a.step));
       for (const o of this.objs.values()) { const B = o.board; if (!B || stepped.has(o.id) || o.deferred || !o.root.visible || !isFinite(B.stepTo)) continue; const ks = B.items.map(it => it && +it.k).filter(k => isNum(k) && k > B.stepTo); if (ks.length) { B.stepTo = Math.min(...ks); B.dirty = true; } } }
     for (const a of (Array.isArray(b.do) ? b.do : [])) if (a && a.show != null && a.at == null && !a.delay) for (const id of [].concat(a.show).map(String)) { const o = this._get(id, b._zone); if (o && (SOLID.has(o.kind) || o.board) && !fresh.includes(id)) fresh.push(id); }   // 這一段一開始就 show 出來的也算新出現
-    if (b.cam && fresh.length) b.cam = (Array.isArray(b.cam) ? b.cam : [b.cam]).map((k, i) => i === 0 && k && this._isPointLook(k.look) ? Object.assign({}, k, { look: [k.look, ...fresh] }) : k);
+    /* 這一段新出現的物件、看板一定要框進第一個鏡頭（學生要看得到剛拿出來的東西）；模型自己看的東西照樣在裡面 */
+    if (b.cam && fresh.length) b.cam = (Array.isArray(b.cam) ? b.cam : [b.cam]).map((k, i) => { if (i !== 0 || !k || k.look == null) return k; if (this._isPointLook(k.look)) return Object.assign({}, k, { look: [k.look, ...fresh] });
+      const cur = (Array.isArray(k.look) ? k.look : [k.look]); const add = fresh.filter(id => !cur.map(String).includes(id) && !this._lookIds(cur).includes(id)); return add.length ? Object.assign({}, k, { look: cur.concat(add) }) : k; });
     if (b.cam) { const c = Array.isArray(b.cam) ? b.cam : [b.cam]; for (const k of c) { const d = this.keyTime(b, k.at) + (isNum(k.dur) ? k.dur : 1.6); end = Math.max(end, d); this._schedule(this.keyTime(b, k.at), () => this.camTo(k)); } }
     for (const a of (Array.isArray(b.do) ? b.do : [])) { if (!a || typeof a !== 'object') continue; const at = this.keyTime(b, a.at) + (+a.delay || 0); end = Math.max(end, at + (isNum(a.dur) ? a.dur : 0.6)); this._schedule(at, () => this.act(a, b)); }
     this.overlay.sub = { text: String(b.say || ''), t0, keys: this._keyTimes(b), beat: b };
