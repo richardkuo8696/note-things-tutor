@@ -14,6 +14,7 @@ self.onmessage = (e) => {
     let meshes = 0, verts = 0;
     g.traverse(x => { if (x.isMesh) { meshes++; verts += x.geometry.attributes.position ? x.geometry.attributes.position.count : 0; if (x.material && x.material.userData && x.material.userData.mat) { x.userData.mat = x.material.userData.mat; x.userData.color = x.material.userData.color; } } });
     if (meshes > LIMIT.meshes || verts > LIMIT.verts) throw new Error('太多網格或頂點（' + meshes + ' 個、' + verts + ' 點）');
+    g.updateMatrixWorld(true);   // toJSON 存的是 matrix：沒畫過的物件 matrix 還沒從 position／rotation 算出來，不更新的話子物件全部疊在原點
     self.postMessage({ ok: true, json: g.toJSON() });
   } catch (err) { self.postMessage({ ok: false, error: String(err && err.message || err) }); }
 };
