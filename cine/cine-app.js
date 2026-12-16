@@ -157,7 +157,7 @@ async function claudeOnce({ model, system, messages, onText, signal, tools }) {
 }
 
 /* 物件說明書工具：模型寫場景前先查它要用的素材與圖示——真的載入、量尺寸、找部位、拍縮圖，看清楚再擺 */
-const TOOLS = [{ name: 'look_up', description: '查物件說明書（只能查一次，之後就要直接寫場景）。寫場景前，把這次要用的素材庫物件（find）和看板圖示（icon）一次全部列上查好：回傳實際找到的是哪一個、真實尺寸、預設朝向、可指名的部位（接點、零件）與位置、縮圖。基本形狀（box、cyl…）不用查。',
+const TOOLS = [{ name: 'look_up', description: '查素材庫物件的說明書（只能查一次，之後就要直接寫場景；每查一次學生要多等約 5 秒）。只在要接線、指名部位、或擺放方向很重要時才查，把這些素材一次全部列上：回傳實際找到的是哪一個、真實尺寸、預設朝向、可指名的部位與位置、縮圖。內建物件、基本形狀、看板圖示都不用查，直接寫。',
   input_schema: { type: 'object', properties: { objects: { type: 'array', items: { type: 'object', properties: { find: { type: 'string', description: '英文具體描述，之後場景裡寫一樣的 find' }, h: { type: 'number', description: '打算用的高度（公尺），不寫用真實大小' }, params: { type: 'object', description: '內建物件參數，例如 {"formula":"H2O"}' } }, required: ['find'] } }, icons: { type: 'array', items: { type: 'string' } } } } }];
 /* 查過的說明書記下來（重點：找到哪個、尺寸、長軸、部位名稱），之後每輪附在問題前面，模型不用再查一次 */
 const sheetMem = new Map();
