@@ -98,6 +98,8 @@ function contrastInk(fill, ink) { try { const c = new T.Color(fill), L = 0.2126 
 function parseMath(s) {
   // 只影響大小的排版指令（\left \right \, \displaystyle 等）直接拿掉，不要變成字印出來
   s = String(s).replace(/\\(left|right|big|Big|bigg|Bigg|displaystyle|textstyle)(?![a-zA-Z])/g, '').replace(/\\[,;:! ]/g, ' ');
+  /* 直接打的組合符號（Q̄、x̂、ẋ）：數學排版是一個字一個字排，上面的橫線會跑到旁邊，先換成對應的指令 */
+  s = s.replace(/([A-Za-z0-9])[\u0304\u0305]/g, '\\overline{$1}').replace(/([A-Za-z0-9])\u0302/g, '\\hat{$1}').replace(/([A-Za-z0-9])\u0307/g, '\\dot{$1}').replace(/([A-Za-z0-9])\u0303/g, '\\tilde{$1}');
   let i = 0;
   const group = () => { if (s[i] === '{') { i++; const r = seq('}'); i++; return r; } if (s[i] === '\\') return [cmd()]; return [{ t: 'ch', c: s[i++] || '' }]; };
   const cmd = () => { i++; let name = ''; while (i < s.length && /[A-Za-z]/.test(s[i])) name += s[i++]; if (!name) return { t: 'ch', c: s[i++] || '' };
@@ -260,6 +262,8 @@ function fitBoard(B, g) {
   if (B.items.some(it => it && /^(line|dot|arrow|curve|plot|svg|circle|arc|poly|path)$/.test(it.t))) return;
   for (let k = 1; k > 0.3; k *= 0.86) { B.warn = null; fitOnce(B, g, k, true); if (!B.warn) return; }
 }
+/* 找電路符號的排版：先找自己這塊看板，再找同一張圖的其他圖層（底圖畫閘、上面一層畫導線） */
+function symFit(B, sid, g) { for (const X of [B, ...(B.peers || [])]) { if (!X || !X.items) continue; if (X !== B && g && (!X.fit || !X.fit.length)) fitBoard(X, g); const j = X.items.findIndex(x => x && String(x.id) === sid); if (j >= 0 && X.fit && X.fit[j]) return X.fit[j]; } return null; }
 function fitOnce(B, g, K, stack = false) {
   const W = 100, H = B.hu, M = 2, boxes = []; B.fit = []; let yc = M; if (!B._sdyDone) { B.sdy = 0; B._need = 0; }
   /* 電路符號是一整張圖的骨架，不會被推動：先佔位（含上方名字），前面寫的字碰到它就讓開（上面有空間先往上） */
@@ -399,8 +403,8 @@ function drawBoard(B, now) {
           if (S.txt) { const [tx, ty] = S.txt; g.fillText(lab, F.x + tx * F.u, F.y + (ty - (F.sym === 'vdd' ? 2 : 0)) * F.u); } else { const tr = /mos|np/.test(F.sym); if (tr && F.rot % 180 === 0) { g.textAlign = F.flip ? 'left' : 'right'; g.fillText(lab, F.x + (F.flip ? 4 : -4) * F.u, F.y - 6 * F.u); } else { const off = (F.rot % 180 === 0) ? [0, -8.5] : [8.5, 0]; g.fillText(lab, F.x + off[0] * F.u, F.y + off[1] * F.u); } } }
         break; }
       case 'wire': { /* 導線：from／to 寫「符號id.接腳」或 [x,y]；沒給 via 就走直角 */
-        const pt = (r) => { if (typeof r === 'string' && /^\s*\[?\s*-?[\d.]+\s*,\s*-?[\d.]+\s*\]?\s*$/.test(r)) r = r.replace(/[\[\]\s]/g, '').split(','); if (Array.isArray(r)) return [+r[0], +r[1] + (B.sdy || 0)]; const [sid, pin] = String(r || '').split('.'); const j = B.items.findIndex(x => x && String(x.id) === sid); const F = j >= 0 ? B.fit[j] : null; return F && F.sym ? symPin(F, pin) : null; };
-        const dirOf = (r) => { if (Array.isArray(r) || typeof r !== 'string') return null; const [sid, pin] = r.split('.'); const j = B.items.findIndex(x => x && String(x.id) === sid); const F = j >= 0 ? B.fit[j] : null; const c = F && F.sym ? symPin(F, pin) : null; return c ? (Math.abs(c[0] - F.x) >= Math.abs(c[1] - F.y) ? 'h' : 'v') : null; };
+        const pt = (r) => { if (typeof r === 'string' && /^\s*\[?\s*-?[\d.]+\s*,\s*-?[\d.]+\s*\]?\s*$/.test(r)) r = r.replace(/[\[\]\s]/g, '').split(','); if (Array.isArray(r)) return [+r[0], +r[1] + (B.sdy || 0)]; const [sid, pin] = String(r || '').split('.'); const F = symFit(B, sid, g); return F && F.sym ? symPin(F, pin) : null; };
+        const dirOf = (r) => { if (Array.isArray(r) || typeof r !== 'string') return null; const [sid, pin] = r.split('.'); const F = symFit(B, sid, g); const c = F && F.sym ? symPin(F, pin) : null; return c ? (Math.abs(c[0] - F.x) >= Math.abs(c[1] - F.y) ? 'h' : 'v') : null; };
         const a = pt(it.from), b = pt(it.to); if (!a || !b) { if (!B._wErr) { B._wErr = 1; const miss = [it.from, it.to].filter(r => !Array.isArray(r) && !pt(r)).map(r => { const [sid, pin] = String(r || '').split('.'); const j = B.items.findIndex(x => x && String(x.id) === sid); return j < 0 ? '「' + sid + '」不在這塊看板上（導線要和符號寫在同一塊看板的 items）' : '「' + sid + '」沒有接腳「' + pin + '」（' + (SYMS[(B.fit[j] || {}).sym] ? Object.keys(SYMS[B.fit[j].sym].pins).join(' ') : '') + '）'; }); B.err = '看板導線接不到：' + miss.join('；'); } break; }
         let q = [a]; if (Array.isArray(it.via)) { for (const v of it.via) if (Array.isArray(v)) q.push([+v[0], +v[1] + (B.sdy || 0)]); }
         else if (Math.abs(a[0] - b[0]) > 0.01 && Math.abs(a[1] - b[1]) > 0.01) { const dir = (r) => { if (Array.isArray(r)) return null; const [sid, pin] = String(r || '').split('.'); const j = B.items.findIndex(x => x && String(x.id) === sid); const F = j >= 0 ? B.fit[j] : null; const c = F && F.sym ? symPin(F, pin) : null; return c ? (Math.abs(c[0] - F.x) >= Math.abs(c[1] - F.y) ? 'h' : 'v') : null; };
