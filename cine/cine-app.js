@@ -10,8 +10,25 @@ const now = () => performance.now();
 function kC() { let k = LS.get('ntut_claude_key').trim(); if (k) return k; k = LS.get('nqt_nbrain_key').trim(); if (/^sk-ant-/.test(k)) return k;
   try { const c = JSON.parse(LS.get('nt_dev') || 'null'); if (c && c.text && /^sk-ant-/.test(c.text.key || '')) return c.text.key; } catch (e) {} return ''; }
 const kE = () => LS.get('tri_el_key').trim();
-const MODELS = { 'claude-sonnet-5-5': 'Sonnet 5.5（品質）', 'claude-haiku-5-5': 'Haiku 5.5（最快）', 'claude-opus-5-5': 'Opus 5.5（最強、慢）' };
-const MODEL = () => { const m = LS.get('cine_model', 'claude-sonnet-5-5'); return MODELS[m] ? m : 'claude-sonnet-5-5'; };
+const MODELS = { auto: '自動（Haiku 先寫，太難或檢查不過改 Sonnet）', 'claude-haiku-5-5': '只用 Haiku 5.5（最省）', 'claude-sonnet-5-5': '只用 Sonnet 5.5（品質）', 'claude-opus-5-5': '只用 Opus 5.5（最強、貴）' };
+const MODEL = () => { const m = LS.get('cine_model', 'auto'); return MODELS[m] ? m : 'auto'; };
+const HAIKU = 'claude-haiku-5-5', SONNET = 'claude-sonnet-5-5';
+/* Haiku 先寫：它自己判斷沒把握（多步推導、精確數值、複雜物理配置）就只回 {"hard":1}，改由 Sonnet 寫 */
+const HARD_NOTE = '\n\n（快速模式）如果這題需要多步推導、精確計算或複雜的物理配置，你沒把握畫對講對，就只輸出 {"hard":1}，交給更強的模型；否則照常輸出。';
+/* 用量表：每一輪實際的 token 與費用都記下來（設定裡的紀錄看得到，window.cineUsage 可讀） */
+const PRICE = (m) => /haiku/.test(m) ? [0.1, 0.5] : /opus/.test(m) ? [4, 20] : [2, 10];
+const meter = window.cineUsage = { t0: 0, calls: [], in: 0, cacheR: 0, cacheW: 0, out: 0, usd: 0, ttsChars: 0 };
+function bill(model, u, why) {
+  const p = PRICE(model), i = u.input_tokens || 0, r = u.cache_read_input_tokens || 0, w = u.cache_creation_input_tokens || 0, o = u.output_tokens || 0;
+  const usd = (i * p[0] + r * p[0] * 0.1 + w * p[0] * 1.25 + o * p[1]) / 1e6;
+  if (!meter.t0) meter.t0 = Date.now();
+  Object.assign(meter, { in: meter.in + i, cacheR: meter.cacheR + r, cacheW: meter.cacheW + w, out: meter.out + o, usd: meter.usd + usd });
+  meter.calls.push({ model: model.replace('claude-', ''), why, in: i, cacheR: r, cacheW: w, out: o, usd: +usd.toFixed(5) });
+  log(`用量 ${why}：${model.replace('claude-', '')} 輸入 ${i}＋快取讀 ${r}＋快取寫 ${w}，輸出 ${o}，US$${usd.toFixed(4)}（累計 US$${meter.usd.toFixed(3)}${(() => { const h = (Date.now() - meter.t0) / 36e5; return h > 0.03 ? '，照這速度每小時約 NT$' + ((meter.usd + meter.ttsChars * TTS_USD) * 32 / h).toFixed(0) : ''; })()}）`);
+  ring(); return usd;
+}
+const TTS_USD = 0.00005; // ElevenLabs Flash 約每字（估）
+function ring() { spent = (meter.usd + meter.ttsChars * TTS_USD) * 32; const el = $('#ring'); if (el) el.textContent = spent.toFixed(1); }
 const VOICE = () => LS.get('tri_voice', 'EXAVITQu4vr4xnSDxMaL');
 const TTSM = () => LS.get('cine_tts', 'eleven_flash_v2_5');
 
@@ -63,10 +80,13 @@ const cur = { src: null };
 
 /* ---------- Claude 串流 ---------- */
 async function claude({ model, system, messages, onText, signal }) {
-  const body = { model, max_tokens: 6000, stream: true, system, messages, output_config: { effort: 'low' } };
+  // 頂層 cache_control：對話歷史自動快取，下一輪只付新訊息的錢
+  const body = { model, max_tokens: 6000, stream: true, system, messages, output_config: { effort: 'low' }, cache_control: { type: 'ephemeral' } };
   if (/sonnet/.test(model)) body.thinking = { type: 'between_tools' }; else if (/haiku/.test(model)) body.thinking = { type: 'disabled' };
-  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal,
+  const go = () => fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal,
     headers: { 'x-api-key': kC(), 'anthropic-version': '2023-06-01', 'content-type': 'application/json', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify(body) });
+  let r = await go();
+  if (r.status === 400 && body.cache_control) { let d = ''; try { d = (await r.clone().json()).error.message; } catch (e) {} if (/cache_control/.test(d)) { delete body.cache_control; r = await go(); } }
   if (!r.ok) { let d = ''; try { d = (await r.json()).error.message; } catch (e) {} throw new Error(r.status === 401 ? 'Anthropic 金鑰無效' : '模型錯誤 ' + r.status + ' ' + d); }
   const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', usage = {};
   const drain = () => { let i; while ((i = buf.indexOf('\n\n')) >= 0) { const blk = buf.slice(0, i); buf = buf.slice(i + 2); const d = blk.split('\n').filter(l => l.startsWith('data:')).map(l => l.slice(5).trim()).join(''); if (!d) continue;
@@ -92,6 +112,16 @@ function makeCine() {
   c.cam.pos.set(0.2, 3.2, 1.6); c.cam.look.set(0, 0, 0); c.pause();
 }
 
+/* 歷史只留「講了什麼」：場景現況每輪由 contextNote 精簡送一次，不再重送整份舊 JSON（同場景只送變化） */
+function compact(text) {
+  const j = partialJSON(text); if (!j) return '{}';
+  const o = {}; for (const k of ['scene', 'plan', 'note', 'remove']) if (j[k] != null) o[k] = j[k];
+  const ids = (a) => (Array.isArray(a) ? a : []).map(x => x && x.id).filter(Boolean);
+  const objs = ids(j.objs); (j.beats || []).forEach(b => objs.push(...ids(b && b.objs))); if (objs.length) o.objs = objs;
+  if (Array.isArray(j.beats)) o.beats = j.beats.map(b => ({ say: b && b.say }));
+  return JSON.stringify(o);
+}
+
 /* ---------- 一問一答 ---------- */
 const hist = []; let turn = 0, busy = false, spent = 0;
 function show() { const p = []; if (stat.firstObj) p.push('第一個物件 ' + (stat.firstObj / 1000).toFixed(1) + ' 秒'); if (stat.firstVoice) p.push('開口 ' + (stat.firstVoice / 1000).toFixed(1) + ' 秒'); if (stat.done) p.push('寫完 ' + (stat.done / 1000).toFixed(1) + ' 秒'); $('#stat').textContent = p.join('　'); }
@@ -111,15 +141,24 @@ async function ask(q) {
     if (!stat.firstObj && c.objs.size > n0) { stat.firstObj = now() - stat.ask; show(); }
     const beats = Array.isArray(spec.beats) ? spec.beats : [];
     beats.forEach((b, i) => { const B = c.beats[base + i]; if (!B || typeof B.say !== 'string') return; const fin = !partial || i < beats.length - 1 || Object.keys(b).some(k => k !== 'say'); if (fin) prepVoice(B, base + i, c.beats); }); };
+  const sys = [{ type: 'text', text: CINE_SYS, cache_control: { type: 'ephemeral' } }];
+  const run = (model) => { text = ''; last = 0;
+    const msgs = model === HAIKU && MODEL() === 'auto' ? hist.concat([{ role: 'user', content: user + HARD_NOTE }]) : messages;
+    return claude({ model, system: sys, messages: msgs, onText: (d) => { text += d; if (!/"(objs|beats|scene)"/.test(text)) return; if (now() - last > 80) { last = now(); feed(true); } } }); };
   try {
-    const usage = await claude({ model: MODEL(), system: [{ type: 'text', text: CINE_SYS, cache_control: { type: 'ephemeral' } }], messages,
-      onText: (d) => { text += d; if (now() - last > 80) { last = now(); feed(true); } } });
+    let model = MODEL() === 'auto' ? HAIKU : MODEL();
+    let usage = await run(model); bill(model, usage, '寫場景');
+    const got = partialJSON(text);
+    // Haiku 說太難，或寫出來的東西連段落都沒有 → 換 Sonnet 重寫
+    if (model === HAIKU && MODEL() === 'auto' && (!got || got.hard || !Array.isArray(got.beats) || !got.beats.length)) {
+      log(got && got.hard ? 'Haiku 判斷這題太難，改由 Sonnet 寫' : 'Haiku 沒寫出可用的場景，改由 Sonnet 寫');
+      model = SONNET; usage = await run(model); bill(model, usage, '寫場景（升級）');
+    }
+    watch.model = model;
     feed(false); c.markFinal(); stat.done = now() - stat.ask; show();
-    const pr = /haiku/.test(MODEL()) ? [0.1, 0.5] : /opus/.test(MODEL()) ? [4, 20] : [2, 10]; spent += ((usage.input_tokens || 0) * pr[0] + (usage.cache_read_input_tokens || 0) * pr[0] * 0.1 + (usage.cache_creation_input_tokens || 0) * pr[0] * 1.25 + (usage.output_tokens || 0) * pr[1]) / 1e6 * 32;
-    for (const b of c.beats.slice(base)) if (b._tts === 'ok') spent += plain(b.say).length * 0.0001 * 32 * 0.5;
-    $('#ring').textContent = spent.toFixed(1);
-    log(`完成：${MODEL()} 輸入 ${usage.input_tokens || 0}（快取讀 ${usage.cache_read_input_tokens || 0}）輸出 ${usage.output_tokens || 0}；念稿 ${stat.tts.join('/')} ms；問題 ${c.issues.slice(-5).join('；') || '無'}`);
-    hist.push({ role: 'user', content: user }, { role: 'assistant', content: text }); while (hist.length > 8) hist.splice(0, 2);
+    for (const b of c.beats.slice(base)) if (b._tts === 'ok') meter.ttsChars += plain(b.say).length; ring();
+    log(`完成：${model} 念稿 ${stat.tts.join('/')} ms；問題 ${c.issues.slice(-5).join('；') || '無'}`);
+    hist.push({ role: 'user', content: '學生：' + q }, { role: 'assistant', content: compact(text) }); while (hist.length > 8) hist.splice(0, 2);
   } catch (e) { log('錯誤：' + e.message); $('#stat').textContent = e.message; }
   busy = false; document.body.classList.remove('busy');
 }
@@ -137,14 +176,16 @@ async function repair() {
   const msg = '（系統回報，不是學生說的）引擎在畫剛才的場景時發現：\n- ' + iss.join('\n- ') + '\n\n請只輸出一個修正用的 JSON：{"objs":[要重寫或補上的物件（同 id 會取代舊的）],"remove":[要拿掉的 id],"beats":[只有在剛才的旁白跟實際結果不一樣時，才加一兩段簡短改口或補充，格式同前，可放 play 等動作]}。不要重講整個場景。';
   const messages = hist.concat([{ role: 'user', content: msg }]); let text = '';
   try {
-    const usage = await claude({ model: MODEL(), system: [{ type: 'text', text: CINE_SYS, cache_control: { type: 'ephemeral' } }], messages, onText: (d) => { text += d; } });
+    // 檢查不過的修正一律交給 Sonnet（Haiku 寫錯的，由較強的模型補）
+    const model = MODEL() === 'auto' ? SONNET : MODEL();
+    const usage = await claude({ model, system: [{ type: 'text', text: CINE_SYS, cache_control: { type: 'ephemeral' } }], messages, onText: (d) => { text += d; } });
     const fix = partialJSON(text);
     if (fix) { const hasBeats = Array.isArray(fix.beats) && fix.beats.length; if (hasBeats) { c.final = false; c._ended = false; c.nextSegment(); }
       const base = c._beatBase || 0; c.load(Object.assign({ scene: c.zone }, fix), { patch: true });
       if (hasBeats) { c.beats.slice(base).forEach((b, i) => prepVoice(b, base + i, c.beats)); c.markFinal(); }
       log('已修正：' + (fix.objs || []).map(o => o.id).join('、') + (hasBeats ? '（加了 ' + fix.beats.length + ' 段說明）' : '')); }
-    hist.push({ role: 'user', content: msg }, { role: 'assistant', content: text || '{}' }); while (hist.length > 10) hist.splice(0, 2);
-    const pr = /haiku/.test(MODEL()) ? [0.1, 0.5] : /opus/.test(MODEL()) ? [4, 20] : [2, 10]; spent += ((usage.input_tokens || 0) * pr[0] + (usage.cache_read_input_tokens || 0) * pr[0] * 0.1 + (usage.output_tokens || 0) * pr[1]) / 1e6 * 32; $('#ring').textContent = spent.toFixed(1);
+    hist.push({ role: 'user', content: msg }, { role: 'assistant', content: compact(text) }); while (hist.length > 10) hist.splice(0, 2);
+    bill(model, usage, '修正');
   } catch (e) { log('修正失敗：' + e.message); }
   busy = false;
 }

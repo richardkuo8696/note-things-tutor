@@ -40,7 +40,8 @@ mat：wood darkwood steel aluminum copper gold chrome plastic rubber ceramic gla
 # 段落 beats（一段 = 一句旁白＋同時發生的畫面）
 {"say":"旁白，關鍵詞用【】包起來","cam":{...}或[{...},{...}],"do":[{...}],"dur":秒}
 - say 是口語，一段一兩句，約 8～30 字。【】裡的詞念到時會變強調色，動作也可以用 "at":"那個詞" 對準唸到它的瞬間。
-- 全部大約 3～7 段。第一段要快：物件少、馬上能看到東西。
+- 全部大約 3～6 段。第一段要快：物件少、馬上能看到東西。
+- 省字：數字最多兩位小數；預設值不用寫（rot:[0,0,0]、scale:1、color 中性時）；不要寫空陣列、空欄位或註解。追問時只寫新增或改變的東西，舊物件直接用 id。
 
 鏡頭 cam（你完全自由設計，引擎只保證平順、水平、不穿模、主體不出框）：
 look: id 或 [id...] 或 [x,y,z]（要看的東西，自動取景）；pos:[x,y,z] 或 yaw/pitch/dist（相對 look，度與公尺）；via:[[x,y,z]...]（經過的路徑點，做繞、穿越、俯衝）；fov；focus: id（景深對焦）；dof:0~1；dur 秒；ease:in|out|inout|linear；drift:{yaw:度/秒,dolly:比例/秒,rise:公尺/秒}（停下後的緩慢漂移）；layout:center|left|right|text（畫面留給文字的位置）；at:'關鍵詞'
@@ -63,9 +64,21 @@ step:看板id（看板顯示下一步 k）；to:數字
 顏色克制：大部分中性，只有正在講的重點用強調色（accent）。節奏穩，動作至少 0.4 秒。
 只要能演，就盡量用 3D 物件與動作讓學生「看懂」，而不是把文字貼上去。`;
 
-/* 對話脈絡：之前的場景摘要（引擎看得到的現況），讓模型追問時知道舊場景有什麼 */
+/* 對話脈絡：場景現況（引擎看得到的），每輪精簡送一次；歷史裡不再重送整份舊 JSON。
+   現在這個場景列出每個物件的形狀、位置、大小（追問時可直接沿用、移動、改色）；其他場景只列名字與物件 id。 */
+const KEEP = ['shape', 'at', 'rot', 'size', 'r', 'h', 'len', 'deg', 'tube', 'on', 's', 'color', 'mat', 'from', 'to', 'kind', 'value', 'fn', 'hide'];
+const r2 = (v) => typeof v === 'number' ? Math.round(v * 100) / 100 : Array.isArray(v) ? v.map(r2) : v;
+function brief(id, sp) {
+  const o = { id }; for (const k of KEEP) if (sp[k] != null && sp[k] !== '') o[k] = r2(sp[k]);
+  if (sp.shape === 'board' && Array.isArray(sp.items)) o.items = sp.items.map(it => it.id || it.t).slice(0, 12);
+  let t = JSON.stringify(o); if (t.length > 160) t = t.slice(0, 157) + '…'; return t;
+}
 export function contextNote(c) {
   const out = [];
-  for (const Z of c.zones.values()) out.push(`場景「${Z.name}」：${(Z.note || '').slice(0, 80)}；物件 ${[...Z.specs.keys()].slice(0, 24).join(', ')}`);
-  return out.length ? '目前空間裡已有的場景：\n' + out.join('\n') + `\n鏡頭現在在「${c.zone}」。` : '';
+  for (const Z of c.zones.values()) {
+    const ids = [...Z.specs.keys()];
+    if (Z.name === c.zone) out.push(`場景「${Z.name}」（鏡頭在這裡）：${(Z.note || '').slice(0, 80)}\n` + ids.slice(0, 30).map(id => brief(id, Z.specs.get(id) || {})).join('\n'));
+    else out.push(`場景「${Z.name}」：${(Z.note || '').slice(0, 60)}；物件 ${ids.slice(0, 20).join(', ')}`);
+  }
+  return out.length ? '目前空間裡已有的場景：\n' + out.join('\n') : '';
 }
