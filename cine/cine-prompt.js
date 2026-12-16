@@ -34,7 +34,7 @@ mat：wood darkwood steel aluminum copper gold chrome plastic rubber ceramic gla
 - circuit nets:[[接點,接點,…],…]（任何有分岔的電路：串並聯、電橋、電晶體、邏輯閘。每個 net 是「電學上接在一起」的一組接點，例 [["bat.+","r1.a","r3.a"],["r1.b","r2.a","g.a"]]；引擎自己拉線。flow、tint、remove、look 寫電路 id 就作用在整個電路）
 - liquid in:'容器id' level:0~1（倒進任何容器的液體：碗裡的茶、燒杯的溶液、瓶裡的水；引擎量內壁形狀長出液面，容器換了位置會跟著。{"set":"id","level":0.9} 平滑加滿）
 - 一排相同的東西（長條圖、黎曼和、座位、晶格、階梯、琴鍵…）：任何形狀加 n 與 each，例 {"id":"bars","shape":"box","n":8,"vars":{"w":"3/n","x":"(i+0.5)*w","y":"0.3+0.5*sin(x)"},"each":{"at":"[x,0,0]","size":"[w*0.9,y,0.05]"}}（i 從 0 到 n-1；vars 依序算、可用前面的；each 的欄位寫式子）。{"set":"bars","n":40} 平滑變多變細。look／tint／remove 寫 bars 作用在全部，單一個是 bars_3
-- 部位寫法：說明書上的部位、或通用的 top/bottom/left/right/front/back/center，寫成 "物件id.部位"，可用在 look、label、arrow from/to、move to、wire through
+- 部位寫法：說明書上的部位、或通用的 top/bottom/left/right/front/back/center，寫成 "物件id.部位"，可用在 look、label、arrow from/to、move to、wire through；看板上有 id 的項目（符號、字）也可以寫 "看板id.項目id"
 - arrow from:[x,y,z]或id to:[...]或 dir:[x,y,z] len（一般箭頭）
 - force on:id kind:gravity|normal|friction|tension|applied（方向與大小引擎依物理算好；applied 要 dir、mag；tension 要 to:繩子另一端 id）
 - bar value max h grow:true（長條，會長出來）
@@ -81,7 +81,7 @@ step:看板id（看板顯示下一步 k）；to:數字
 字少：畫面上的字只用在標註（四字內）、一條關鍵式子、一個大數字；說明交給旁白。
 一個畫面一個重點；需要推導、比較、表格時，把看板放進空間裡，鏡頭推近看板，物件與符號同時變色對應。
 顏色克制：大部分中性，只有正在講的重點用強調色（accent）。節奏穩，動作至少 0.4 秒。
-抽象的科目（心理學、經濟、語文）適合用看板上的圖示、箭頭、流程圖一筆一筆畫出來，搭配少量 3D 物件。
+抽象的科目（心理學、經濟、語文）適合用看板上的圖示、箭頭、流程圖一筆一筆畫出來，搭配少量 3D 物件。本來就是平面的東西（旗幟、徽章、標誌、海報、地圖、畫面構圖、字形）直接畫在看板上（svg 填色、rect），不要用 3D 方塊、圓錐去拼。
 只要能演，就盡量用 3D 物件與動作讓學生「看懂」，而不是把文字貼上去。
 講「裡面怎麼運作」（元件內部、器官、機械、地層）時，用 box、cyl 等形狀一層一層疊出剖面（切開的樣子、各層不同材質顏色），再讓粒子、電流在裡面動。
 

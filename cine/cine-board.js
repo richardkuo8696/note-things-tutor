@@ -54,7 +54,10 @@ export const SYMS = {
 };
 const _symP = new Map(); function symPath(k) { if (!_symP.has(k)) { const d = SYMS[k].d; _symP.set(k, { p: new Path2D(d), L: pathLen(d) }); } return _symP.get(k); }
 /* 接腳在看板上的位置（含旋轉、鏡射） */
-function symPin(f, pin) { const S = SYMS[f.sym]; const q = S && S.pins[pin]; if (!q) return null; let [x, y] = q; if (f.flip) x = -x; const a = f.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [f.x + (x * c - y * s) * f.u, f.y + (x * s + y * c) * f.u]; }
+/* 接腳別名：兩端元件的 a/b、p/n、+/-、1/2 通用；輸出 y/o/out、輸入 in；大小寫不分 */
+const PIN_AL = { a: ['p', '+', '1', 'in', 'pos', 'anode'], b: ['n', '-', '2', 'out', 'neg'], p: ['a', '+', 'pos', '1'], n: ['b', '-', 'neg', '2'], '+': ['p', 'a'], '-': ['n', 'b', 'k'], '1': ['a', 'p'], '2': ['b', 'n'], k: ['b', 'n', 'cathode', '-'], y: ['o', 'out', 'q'], o: ['y', 'out'], out: ['y', 'o', 'b'], in: ['a', 'i', 'p'], t: ['a', 'top', 'p'], top: ['t', 'a', 'b'], g: ['gate'], d: ['drain'], s: ['source'], c: ['collector'], e: ['emitter'] };
+function pinOf(S, pin) { if (!S) return null; const ps = S.pins; let k = String(pin == null ? '' : pin); if (ps[k]) return ps[k]; k = k.toLowerCase(); if (ps[k]) return ps[k]; for (const a of PIN_AL[k] || []) if (ps[a]) return ps[a]; for (const [n, al] of Object.entries(PIN_AL)) if (ps[n] && al.includes(k)) return ps[n]; return null; }
+function symPin(f, pin) { const S = SYMS[f.sym]; const q = pinOf(S, pin); if (!q) return null; let [x, y] = q; if (f.flip) x = -x; const a = f.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [f.x + (x * c - y * s) * f.u, f.y + (x * s + y * c) * f.u]; }
 /* 2D 圖示說明書：找到哪一個、長什麼樣（白底黑線小縮圖），給模型生成前確認 */
 export async function iconSheet(q) {
   const d = await find2D(String(q || '')); const alts = (await find2DList(q, 4)).map(x => '@' + x.id);
@@ -251,7 +254,9 @@ function fitBoard(B, g) {
   for (let k = 1; k > 0.3; k *= 0.86) { B.warn = null; fitOnce(B, g, k, true); if (!B.warn) return; }
 }
 function fitOnce(B, g, K, stack = false) {
-  const W = 100, H = B.hu, M = 2, boxes = []; B.fit = []; let yc = M;
+  const W = 100, H = B.hu, M = 2, boxes = []; B.fit = []; let yc = M; if (!B._sdyDone) { B.sdy = 0; B._need = 0; }
+  /* 電路符號是一整張圖的骨架，不會被推動：先佔位（含上方名字），前面寫的字碰到它就讓開（上面有空間先往上） */
+  for (const it of B.items) if (it && it.t === 'sym' && SYMS[String(it.sym || '').toLowerCase()]) { const S = (it.s != null ? +it.s : 14) * K, x = it.x != null ? +it.x : 50, y = (it.y != null ? +it.y : 30) + (B.sdy || 0), top = SYMS[String(it.sym).toLowerCase()].txt ? Math.max(4, S / 4) : 0; const bx = [x - S / 2, y - S / 2 - top, x + S / 2, y + S / 2]; bx.sym = 1; boxes.push(bx); }
   /* 前面幾步已經畫好的線（時間軸、曲線、箭頭）：後面才出現的字、表格不可以蓋在上面 */
   const segs = []; for (const it of B.items) if (it && Array.isArray(it.pts)) for (let j = 1; j < it.pts.length; j++) { const a = it.pts[j - 1], b = it.pts[j]; if (Array.isArray(a) && Array.isArray(b)) segs.push({ k: +it.k || 0, a: [+a[0], +a[1]], b: [+b[0], +b[1]] }); }
   const segHit = (bx, k) => segs.find(q => { if (q.k >= k) return false; const [x0, y0, x1, y1] = bx; for (let t = 0; t <= 1.0001; t += 0.05) { const x = q.a[0] + (q.b[0] - q.a[0]) * t, y = q.a[1] + (q.b[1] - q.a[1]) * t; if (x > x0 - 0.3 && x < x1 + 0.3 && y > y0 - 0.3 && y < y1 + 0.3) return true; } return false; });
@@ -277,8 +282,9 @@ function fitOnce(B, g, K, stack = false) {
       let S = (it.s != null ? +it.s : 14) * K; S = Math.min(S, W - 2 * M, H - 2 * M); let x = Math.max(M + S / 2, Math.min(W - M - S / 2, +it.x || 50)), y = Math.max(M + S / 2, Math.min(H - M - S / 2, +it.y || 20));
       f = { x, y, S, b: [x - S / 2, y - S / 2, x + S / 2, y + S / 2] };
     } else if (it.t === 'sym') {   // 電路符號：s 是符號邊長（看板座標），rot 0/90/180/270，flip 左右鏡射
-      const k = String(it.sym || it.k2 || it.name || '').toLowerCase(); const S = (it.s != null ? +it.s : 14) * K, x = it.x != null ? +it.x : 50, y = it.y != null ? +it.y : 30;
+      const k = String(it.sym || it.k2 || it.name || '').toLowerCase(); const S = (it.s != null ? +it.s : 14) * K, x = it.x != null ? +it.x : 50, y = (it.y != null ? +it.y : 30) + (B.sdy || 0);
       f = SYMS[k] ? { sym: k, x, y, u: S / 20, rot: ((+it.rot || 0) % 360 + 360) % 360, flip: !!it.flip, b: [x - S / 2, y - S / 2, x + S / 2, y + S / 2], box: 1 } : null;
+      if (f && (it.text != null || SYMS[k].txt)) f.fs = Math.max(4, S / 20 * 5);   // 符號旁的名字也要看得清楚：鏡頭距離照它算
       if (!f && !B._symErr) { B._symErr = 1; B.err = '看板電路符號「' + k + '」沒有，可用：' + Object.keys(SYMS).join(' '); }
     } else if (it.t === 'hanzi') {   // 一個或幾個字並排，s 是每個字的邊長
       const n = Math.max(1, [...String(it.text || it.ch || '')].length); let S = (it.s != null ? +it.s : 30) * K; S = Math.min(S, (W - 2 * M) / n, H - 2 * M);
@@ -301,16 +307,20 @@ function fitOnce(B, g, K, stack = false) {
     }
     if (!f) return; B.fit[i] = f;
     if (stack && !f.box) { const dy = yc - f.b[1]; f.y += dy; f.b = [f.b[0], f.b[1] + dy, f.b[2], f.b[3] + dy]; yc = f.b[3] + 1.2; if (f.b[3] > H - M + 0.01) B.warn = B.warn || '看板內容太多放不下，請把看板加大或內容減少'; }
-    if (f.box) { if (f.sym) { boxes.push(f.b.slice()); return; } if (it.text) { const tw = mw(String(it.text), f.fs, it.b) / 2, th = f.fs * 0.65, cx = f.x + f.ww / 2, cy = f.y + f.hh / 2; boxes.push([cx - tw, cy - th, cx + tw, cy + th]); } return; }
+    if (f.box) { if (f.sym) return; if (it.text) { const tw = mw(String(it.text), f.fs, it.b) / 2, th = f.fs * 0.65, cx = f.x + f.ww / 2, cy = f.y + f.hh / 2; boxes.push([cx - tw, cy - th, cx + tw, cy + th]); } return; }
     // 跟前面的字、式子、圖示（含方框裡的字）壓到就往下移；方框本身是容器，不算
     for (let tries = 0; tries < 12; tries++) {
       const hit = boxes.find(o => { const ix = Math.min(o[2], f.b[2]) - Math.max(o[0], f.b[0]), iy = Math.min(o[3], f.b[3]) - Math.max(o[1], f.b[1]); if (ix <= 0.3 || iy <= 0.3) return false; return true; });
       const sg = !hit && (+it.k || 0) > 0 && (it.t === 'table' || it.t === 'text') ? segHit(f.b, +it.k) : null;
-      if (!hit && !sg) break; const dy = hit ? hit[3] + 1.2 - f.b[1] : Math.max(sg.a[1], sg.b[1]) + 2 - f.b[1]; if (f.b[3] + dy > H - M) { B.warn = '看板「' + (it.id || it.t) + '」跟其他內容重疊又放不下，請把看板加大或內容減少'; break; }
+      if (!hit && !sg) break;
+      if (hit && hit.sym) { const up = hit[1] - 1.2 - f.b[3], nb = [f.b[0], f.b[1] + up, f.b[2], f.b[3] + up]; if (nb[1] >= M - 0.01 && !boxes.some(o => o !== hit && Math.min(o[2], nb[2]) - Math.max(o[0], nb[0]) > 0.3 && Math.min(o[3], nb[3]) - Math.max(o[1], nb[1]) > 0.3)) { f.y += up; f.b = nb; continue; } if (f.b[1] < hit[1] && !B._sdyDone) B._need = Math.max(B._need || 0, f.b[3] + 1.2 - hit[1]); }
+      const dy = hit ? hit[3] + 1.2 - f.b[1] : Math.max(sg.a[1], sg.b[1]) + 2 - f.b[1]; if (f.b[3] + dy > H - M) { B.warn = '看板「' + (it.id || it.t) + '」跟其他內容重疊又放不下，請把看板加大或內容減少'; break; }
       f.y += dy; f.b = [f.b[0], f.b[1] + dy, f.b[2], f.b[3] + dy];
     }
     boxes.push(f.b);
   });
+  /* 標題這類字寫在電路上方卻壓到電路、上面又沒空間：整個電路（符號和導線座標）往下移，再排一次 */
+  if (B._need > 0 && !B._sdyDone) { B.sdy = (B.sdy || 0) + B._need; B._need = 0; B._sdyDone = true; fitOnce(B, g, K, stack); B._sdyDone = false; }
 }
 function drawBoard(B, now) {
   const g = B.cv.getContext('2d'), k = B.cv.width / 100, st = B.st;
@@ -367,12 +377,14 @@ function drawBoard(B, now) {
           if (S.txt) { const [tx, ty] = S.txt; g.fillText(lab, F.x + tx * F.u, F.y + (ty - (F.sym === 'vdd' ? 2 : 0)) * F.u); } else { const tr = /mos|np/.test(F.sym); if (tr && F.rot % 180 === 0) { g.textAlign = F.flip ? 'left' : 'right'; g.fillText(lab, F.x + (F.flip ? 4 : -4) * F.u, F.y - 6 * F.u); } else { const off = (F.rot % 180 === 0) ? [0, -8.5] : [8.5, 0]; g.fillText(lab, F.x + off[0] * F.u, F.y + off[1] * F.u); } } }
         break; }
       case 'wire': { /* 導線：from／to 寫「符號id.接腳」或 [x,y]；沒給 via 就走直角 */
-        const pt = (r) => { if (typeof r === 'string' && /^\s*\[?\s*-?[\d.]+\s*,\s*-?[\d.]+\s*\]?\s*$/.test(r)) r = r.replace(/[\[\]\s]/g, '').split(','); if (Array.isArray(r)) return [+r[0], +r[1]]; const [sid, pin] = String(r || '').split('.'); const j = B.items.findIndex(x => x && String(x.id) === sid); const F = j >= 0 ? B.fit[j] : null; return F && F.sym ? symPin(F, pin) : null; };
+        const pt = (r) => { if (typeof r === 'string' && /^\s*\[?\s*-?[\d.]+\s*,\s*-?[\d.]+\s*\]?\s*$/.test(r)) r = r.replace(/[\[\]\s]/g, '').split(','); if (Array.isArray(r)) return [+r[0], +r[1] + (B.sdy || 0)]; const [sid, pin] = String(r || '').split('.'); const j = B.items.findIndex(x => x && String(x.id) === sid); const F = j >= 0 ? B.fit[j] : null; return F && F.sym ? symPin(F, pin) : null; };
+        const dirOf = (r) => { if (Array.isArray(r) || typeof r !== 'string') return null; const [sid, pin] = r.split('.'); const j = B.items.findIndex(x => x && String(x.id) === sid); const F = j >= 0 ? B.fit[j] : null; const c = F && F.sym ? symPin(F, pin) : null; return c ? (Math.abs(c[0] - F.x) >= Math.abs(c[1] - F.y) ? 'h' : 'v') : null; };
         const a = pt(it.from), b = pt(it.to); if (!a || !b) { if (!B._wErr) { B._wErr = 1; const miss = [it.from, it.to].filter(r => !Array.isArray(r) && !pt(r)).map(r => { const [sid, pin] = String(r || '').split('.'); const j = B.items.findIndex(x => x && String(x.id) === sid); return j < 0 ? '「' + sid + '」不在這塊看板上（導線要和符號寫在同一塊看板的 items）' : '「' + sid + '」沒有接腳「' + pin + '」（' + (SYMS[(B.fit[j] || {}).sym] ? Object.keys(SYMS[B.fit[j].sym].pins).join(' ') : '') + '）'; }); B.err = '看板導線接不到：' + miss.join('；'); } break; }
-        let q = [a]; if (Array.isArray(it.via)) { for (const v of it.via) if (Array.isArray(v)) q.push([+v[0], +v[1]]); }
+        let q = [a]; if (Array.isArray(it.via)) { for (const v of it.via) if (Array.isArray(v)) q.push([+v[0], +v[1] + (B.sdy || 0)]); }
         else if (Math.abs(a[0] - b[0]) > 0.01 && Math.abs(a[1] - b[1]) > 0.01) { const dir = (r) => { if (Array.isArray(r)) return null; const [sid, pin] = String(r || '').split('.'); const j = B.items.findIndex(x => x && String(x.id) === sid); const F = j >= 0 ? B.fit[j] : null; const c = F && F.sym ? symPin(F, pin) : null; return c ? (Math.abs(c[0] - F.x) >= Math.abs(c[1] - F.y) ? 'h' : 'v') : null; };
           const da = dir(it.from), db = dir(it.to); const hFirst = da ? da === 'h' : db ? db !== 'h' : true; q.push(hFirst ? [b[0], a[1]] : [a[0], b[1]]); }   // 從接腳伸出的方向先走（左右的接腳先橫走、上下的先直走）
-        q.push(b); if (p >= 1) B.wq.push({ q: q.slice(), id: it.id != null ? String(it.id) : null }); q = partial(q); g.lineWidth = it.w != null ? +it.w : 0.6; g.beginPath(); g.moveTo(q[0][0], q[0][1]); for (let j = 1; j < q.length; j++) g.lineTo(q[j][0], q[j][1]); g.stroke();
+        q.push(b); if (Array.isArray(it.via) && it.ortho !== false) { const r = [q[0]]; for (let j = 1; j < q.length; j++) { const u = r[r.length - 1], v = q[j]; if (Math.abs(u[0] - v[0]) > 0.4 && Math.abs(u[1] - v[1]) > 0.4) r.push(j === 1 && dirOf(it.from) === 'v' ? [u[0], v[1]] : j === q.length - 1 && dirOf(it.to) === 'h' ? [u[0], v[1]] : [v[0], u[1]]); r.push(v); } q = r; }   // 電路圖一律橫平豎直：via 之間沒對齊就補轉角
+        if (p >= 1) B.wq.push({ q: q.slice(), id: it.id != null ? String(it.id) : null }); q = partial(q); g.lineWidth = it.w != null ? +it.w : 0.6; g.beginPath(); g.moveTo(q[0][0], q[0][1]); for (let j = 1; j < q.length; j++) g.lineTo(q[j][0], q[j][1]); g.stroke();
         /* 接點：同一個接腳接了兩條以上的導線（三條以上導體交會）自動畫實心點 */
         if (p >= 1) { if (!B._jn) { B._jn = new Map(); for (const w of B.items) if (w && w.t === 'wire') for (const r of [w.from, w.to]) if (!Array.isArray(r)) B._jn.set(String(r), (B._jn.get(String(r)) || 0) + 1); }
           [[it.from, a], [it.to, b]].forEach(([r, e]) => { if (it.dot || (!Array.isArray(r) && (B._jn.get(String(r)) || 0) >= 2)) { g.beginPath(); g.arc(e[0], e[1], 0.9, 0, 7); g.fill(); } }); }
