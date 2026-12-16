@@ -688,7 +688,7 @@ export class Cine {
       /* 透明圖層的空白處不可寫入深度：否則先畫到它時，會把後面的底圖整塊擋掉（只剩露在圖層外面的一條） */
       o.board.face.depthWrite = false; if (o.board.root.children[1]) o.board.root.children[1].renderOrder = 2 + n;
       /* 同一張圖：上層的導線可以接底圖上的符號；兩層的上緣對齊（看板座標從上緣量起） */
-      const fam = [base, ...[...this.objs.values()].filter(x => x.layerOf === base.id), o]; for (const x of fam) { x.board.peers = fam.filter(y => y !== x).map(y => y.board); x.board.dirty = true; x.board._wErr = 0; x.board.err = null; }
+      base.board._lay = 0; o.board._lay = n; const fam = [base, ...[...this.objs.values()].filter(x => x.layerOf === base.id), o]; for (const x of fam) { x.board.peers = fam.filter(y => y !== x).map(y => y.board); x.board.dirty = true; x.board._wErr = 0; x.board.err = null; }
       o.root.position.copy(base.root.position); o.root.rotation.copy(base.root.rotation); const nrm = new T.Vector3(0, 0, 1).applyEuler(base.root.rotation); o.root.position.addScaledVector(nrm, 0.012 + 0.004 * n);
       o.root.position.addScaledVector(new T.Vector3(0, 1, 0).applyEuler(base.root.rotation), (base.board.h - o.board.h) * (base.root.scale.y || 1)); o.root.updateMatrixWorld(true); o._lastM = null;
       return true; }
@@ -1021,6 +1021,13 @@ export class Cine {
           if (!o.board || skip.has(o) || skip.has(ob) || !o.root.visible || o.opacity < 0.05 || (o.zone && o.zone.name !== this.zone)) continue; const b = this._box(ob), r = [Infinity, Infinity, -Infinity, -Infinity];
           for (let k = 0; k < 8; k++) { v.set(k & 1 ? b.max.x : b.min.x, k & 2 ? b.max.y : b.min.y, k & 4 ? b.max.z : b.min.z).project(cam); r[0] = Math.min(r[0], v.x); r[1] = Math.min(r[1], v.y); r[2] = Math.max(r[2], v.x); r[3] = Math.max(r[3], v.y); }
           if (Math.min(r[2], ex1) - Math.max(r[0], ex0) > 0 && Math.min(r[3], ey1) - Math.max(r[1], ey0) > 0.02) this._occ.add(o); } }
+      /* 不是主體的看板被畫面邊緣切掉一大塊（只露出半張、字讀不完整）：淡掉，不留半張殘字在畫面邊上。整張在畫面裡或整張在外面都不動 */
+      if (subj.length) { const cam = this.camera; cam.updateMatrixWorld(); const v = new T.Vector3();
+        for (const o of this.objs.values()) { const ob = o.layerOf ? this._get(o.layerOf) || o : o; if (!o.board || skip.has(o) || skip.has(ob) || !o.root.visible || o.opacity < 0.05 || (o.zone && o.zone.name !== this.zone)) continue;
+          const b = this._box(ob), r = [Infinity, Infinity, -Infinity, -Infinity]; let behind = false;
+          for (let k = 0; k < 8; k++) { v.set(k & 1 ? b.max.x : b.min.x, k & 2 ? b.max.y : b.min.y, k & 4 ? b.max.z : b.min.z).project(cam); if (v.z > 1) behind = true; r[0] = Math.min(r[0], v.x); r[1] = Math.min(r[1], v.y); r[2] = Math.max(r[2], v.x); r[3] = Math.max(r[3], v.y); }
+          if (behind) continue; const ar = (r[2] - r[0]) * (r[3] - r[1]); if (!(ar > 0)) continue; const inA = Math.max(0, Math.min(r[2], 1) - Math.max(r[0], -1)) * Math.max(0, Math.min(r[3], 1) - Math.max(r[1], -1));
+          if (inA > 0 && inA < 0.75 * ar) this._occ.add(o); } }
       /* 包在裡面的東西：從鏡頭看過去真的被外殼擋住才把外殼變透明（碗裡的茶從上面看得到，就不用） */
       const rc = new T.Raycaster();
       for (const o of this.objs.values()) { if (!o._emb) continue; o._xrNeed = false; const ms = []; o.root.traverse(x => { if (x.isMesh) ms.push(x); });

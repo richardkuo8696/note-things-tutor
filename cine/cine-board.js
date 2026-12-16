@@ -254,7 +254,7 @@ function contentBottom(items) {
 }
 /* 排版：每個字、式子、圖示先量出外框，超出看板就縮小或換行並推回板內；互相壓到就往下移（框住字的方框不算重疊） */
 function fitBoard(B, g) {
-  const key = B.items.length + ':' + JSON.stringify(B.items).length; if (B._fitKey === key) return; B._fitKey = key; B._jn = null;
+  const key = B.items.length + ':' + JSON.stringify(B.items).length + ':' + (B.peers || []).filter(X => (X._lay || 0) < (B._lay || 0)).length; if (B._fitKey === key) return; B._fitKey = key; B._jn = null;
   /* 放不下時整體等比例縮小再排一次（最多縮到四成）：字小一點總比疊在一起或叫模型重寫好 */
   for (let k = 1; k > 0.38; k *= 0.86) { B.warn = null; fitOnce(B, g, k); if (!B.warn) return; }
   /* 還是疊在一起：照模型寫的上下順序一行一行往下排（不管原本的 y），再不行才縮小 */
@@ -269,6 +269,9 @@ function fitOnce(B, g, K, stack = false) {
   /* 電路符號是一整張圖的骨架，不會被推動：先佔位（含上方名字），前面寫的字碰到它就讓開（上面有空間先往上） */
   for (const it of B.items) if (it && it.t === 'sym' && SYMS[String(it.sym || '').toLowerCase()]) { const S = (it.s != null ? +it.s : 14) * K, x = it.x != null ? +it.x : 50, y = (it.y != null ? +it.y : 30) + (B.sdy || 0), top = SYMS[String(it.sym).toLowerCase()].txt ? Math.max(4, S / 4) : 0; const bx = [x - S / 2, y - S / 2 - top, x + S / 2, y + S / 2]; bx.sym = 1; boxes.push(bx); }
   /* 前面幾步已經畫好的線（時間軸、曲線、箭頭）：後面才出現的字、表格不可以蓋在上面 */
+  /* 同一張圖的下層圖層（之前幾段畫的）：上面才寫的字、圖示不可以壓在下層的字、圖示、方框字上（肺靜脈標籤壓到肺的圖示） */
+  for (const X of (B.peers || [])) { if (!X || X === B || (X._lay || 0) >= (B._lay || 0)) continue; if (!X.fit || !X.fit.length) fitBoard(X, g);
+    (X.fit || []).forEach((q, j) => { if (!q || !q.b || q.sym) return; const it = X.items[j] || {}; if (q.box) { if (it.text) { const tw = (q.ww || 0) / 2 * 0.9, th = (q.fs || 4) * 0.65, cx = q.x + q.ww / 2, cy = q.y + q.hh / 2; boxes.push([cx - tw, cy - th, cx + tw, cy + th]); } return; } boxes.push(q.b.slice()); }); }
   const segs = []; for (const it of B.items) if (it && it.t === 'circle' && isFinite(+it.r) && +it.r > 6) { const cx = +it.x || 0, cy = +it.y || 0, r = +it.r; for (let j = 0; j < 24; j++) { const a0 = j / 24 * Math.PI * 2, a1 = (j + 1) / 24 * Math.PI * 2; segs.push({ k: +it.k || 0, a: [cx + r * Math.cos(a0), cy + r * Math.sin(a0)], b: [cx + r * Math.cos(a1), cy + r * Math.sin(a1)] }); } }   // 大圓（五度圈、時鐘、軌道）也算畫好的線
   for (const it of B.items) if (it && Array.isArray(it.pts)) for (let j = 1; j < it.pts.length; j++) { const a = it.pts[j - 1], b = it.pts[j]; if (Array.isArray(a) && Array.isArray(b)) segs.push({ k: +it.k || 0, a: [+a[0], +a[1]], b: [+b[0], +b[1]] }); }
   const segHit = (bx, k) => segs.find(q => { if (q.k >= k) return false; const [x0, y0, x1, y1] = bx; for (let t = 0; t <= 1.0001; t += 0.05) { const x = q.a[0] + (q.b[0] - q.a[0]) * t, y = q.a[1] + (q.b[1] - q.a[1]) * t; if (x > x0 - 0.3 && x < x1 + 0.3 && y > y0 - 0.3 && y < y1 + 0.3) return true; } return false; });
