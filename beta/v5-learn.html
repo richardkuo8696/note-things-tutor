@@ -30,7 +30,7 @@ function NW(u,p){u=String(u);if(u.indexOf('nt:voice')===0){var q=u.indexOf('?');
   return p?new W(u,p):new W(u);}
 NW.prototype=W.prototype;['CONNECTING','OPEN','CLOSING','CLOSED'].forEach(function(k){NW[k]=W[k];});window.WebSocket=NW;
 })();</script><!--tri-bridge--><script>
-/* Note Things Beta：三段式語音轉接層（build 1216.0845）
+/* Note Things Beta：三段式語音轉接層（build 1216.0930）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -228,12 +228,27 @@ window.fetch = function (u, init) {
       const b = JSON.parse(init.body);
       if (b && /haiku|kfast/.test(b.model || '') && /actors/.test(JSON.stringify(b.system || ''))) {
         const msgs = JSON.stringify(b.messages || '');
-        const first = FD.reqs.some(r => r && msgs.includes(r.slice(0, 40)));
+        const plain = (b.messages || []).map(m => typeof m.content === 'string' ? m.content : (Array.isArray(m.content) ? m.content.map(c => c.text || '').join(' ') : '')).join(' ');
+        /* App 會改寫字（回路→迴路、加說明），所以用雙字組相似度比，不用完全相同；認到一次就拿掉 */
+        const k = FD.reqs.findIndex(r => r && (msgs.includes(r.slice(0, 40)) || sameDraw(r, plain))); const first = k >= 0; if (first) FD.reqs.splice(k, 1);
         if (!first) { b.model = /kfast/.test(b.model) ? b.model.replace('kfast', 'ksmart') : 'claude-sonnet-5-5';
           b.thinking = { type: 'between_tools' }; if (b.output_config && /max|xhigh/.test(b.output_config.effort || '')) b.output_config.effort = 'high';
           init = Object.assign({}, init, { body: JSON.stringify(b) }); Log.add('畫圖', 'Sonnet 畫（後面的圖）'); }
         else Log.add('畫圖', 'Haiku 畫第一張'); } } } catch (e) {}
   return F0(u, init); };
+/* 畫面小修（只在 Beta）：模型常寫錯兩種東西，在交給動畫引擎前改掉
+   1. axes 加了 at 位移：plot／area 不會跟著移，曲線會跟座標軸錯開 → 拿掉 at
+   2. 電路元件寫成 'R=R'：畫出來變「R R」→ 改成 'R'（'V₀' 單獨寫會變成方塊，所以 V=V₀ 不動） */
+const fixSpec = sp => { try { if (!sp || !Array.isArray(sp.actors)) return sp;
+    const fx = /^(plot|area|riemann|tangent|secant|slope|point|dot|vline|hline|shade|fill|curve|param|polar)$/;
+    if (sp.actors.some(a => a && fx.test(a.type || ''))) sp.actors.forEach(a => { if (a && a.type === 'axes' && a.at) delete a.at; });
+    const comp = e => { if (typeof e === 'string') { const m = e.match(/^\s*([^=:]+?)\s*[=:]\s*(.+?)\s*$/); if (m) { if (m[2] === m[1]) return m[1]; } return e; }
+      if (Array.isArray(e)) return e.map(comp); if (e && typeof e === 'object' && Array.isArray(e.par)) return Object.assign({}, e, { par: e.par.map(comp) }); return e; };
+    sp.actors.forEach(a => { if (a && a.type === 'schematic') ['loop', 'elements', 'items'].forEach(k => { if (Array.isArray(a[k])) a[k] = a[k].map(comp); }); });
+  } catch (e) {} return sp; };
+(function hookKinema() { const K = window.Kinema; if (!K || !K.play) return setTimeout(hookKinema, 200); if (K.__btFix) return; K.__btFix = 1;
+  const pl = K.play; K.play = function (t, sp, o) { return pl.call(this, t, fixSpec(sp), o); };
+  const pj = K.partialJSON; if (pj) K.partialJSON = function (...a) { return fixSpec(pj.apply(this, a)); }; })();
 const PLAN_SYS = `你是白板助教，跟語音老師一起上課。學生剛說完話，老師正要開口回答。你的工作：決定要不要立刻在白板上畫「第一張圖」，讓圖跟老師的話同時出現。
 - 需要圖：教概念、解題、計算、受力分析、電路、函數圖形、流程、比較、學生說圖錯了要重畫。這時輸出一行：科目｜要畫的內容
   要畫的內容寫具體但精簡（40 到 80 字）：畫面上要有哪些東西、座標範圍、要標出的數值或式子、依序發生的步驟。只寫看得到的東西，不寫解說。內容一定要正確。
@@ -387,7 +402,7 @@ class TriLive extends EventTarget {
       T.lat.plan = now();
       if (!txt || /^略/.test(norm(txt))) { Log.add('第一張圖', '不用畫（' + ((now() - t0) / 1000).toFixed(2) + ' 秒）'); if (T.gate) T.gate.release(''); return; }
       let subject = '', req = txt.split('\n')[0]; const k = req.indexOf('｜'); if (k > 0 && k < 12) { subject = req.slice(0, k).trim(); req = req.slice(k + 1).trim(); }
-      Log.add('第一張圖', 'Haiku 決定（' + ((now() - t0) / 1000).toFixed(2) + ' 秒）：' + req.slice(0, 100)); go(req, subject); })();
+      Log.add('第一張圖', 'Haiku 決定（' + ((now() - t0) / 1000).toFixed(2) + ' 秒）：' + req.slice(0, 100)); go(req + '（第一張只畫圖形、箭頭與標籤，不要寫結論、平衡式或推導式，那些老師會講）', subject); })();
     return true; }
 
   /* 看白板（#stage）有沒有新東西出現：第一個東西上板，就放出 Sonnet 的聲音 */
@@ -15605,6 +15620,9 @@ window.__v5Geo = function (g) { var r = document.documentElement.style;
   var t = g.toolB + 6; if (window.__pkInsets && window.__v5InsT !== t) { window.__v5InsT = t; try { window.__pkInsets(t, 0, 0, 0, 0); } catch (e) {} } };
 
 </script>
+
+
+
 
 
 
