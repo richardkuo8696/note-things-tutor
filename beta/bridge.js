@@ -17,7 +17,10 @@ const ON = () => LS.get('beta_tri', '1') !== '0';
 const kE = () => LS.get('tri_el_key').trim(), kD = () => LS.get('tri_dg_key').trim(), STT_P = () => LS.get('beta_stt', 'el');   /* 12/16 Richard 選 Scribe：beta 自己一個設定，不跟 tri 的聽寫選擇共用 */
 const VAD = () => +LS.get('tri_vad', '0.5') || 0.5;
 const BRAIN = () => { const m = LS.get('beta_brain', 'claude-sonnet-5-5'); return BRAINS[m] ? m : 'claude-sonnet-5-5'; };
-const OPENER = () => LS.get('beta_opener', '1') !== '0';
+/* 12/16 Richard：「第一張 Haiku 畫、Sonnet 說」—— 學生一說完，Haiku 立刻決定並畫第一張圖，同時 Sonnet 開口；
+   後面的圖都改由 Sonnet 畫。Haiku 不再搶先講第一句（beta_opener2=1 才恢復）。beta_firstdraw=0 回到舊做法。 */
+const OPENER = () => LS.get('beta_opener2', '0') === '1';
+const FIRSTDRAW = () => LS.get('beta_firstdraw', '1') !== '0';
 function kC() { let k = LS.get('ntut_claude_key').trim(); if (k) return k;
   k = LS.get('nqt_nbrain_key').trim(); if (/^sk-ant-/.test(k)) return k;
   try { const c = JSON.parse(LS.get('nt_dev') || 'null'); if (c && c.text && /^sk-ant-/.test(c.text.key || '')) return c.text.key; } catch (e) {} return ''; }
@@ -127,7 +130,7 @@ async function claude1(o) {
   const th = o.noThinking ? null : thinkingFor(o.model); if (th) body.thinking = th;
   if (o.tools && o.tools.length) { body.tools = o.tools; if (o.tool_choice) body.tool_choice = o.tool_choice; }
   if (o.cache) body.cache_control = { type: 'ephemeral' };
-  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal: o.signal,
+  const r = await F0('https://api.anthropic.com/v1/messages', { method: 'POST', signal: o.signal,
     headers: { 'x-api-key': kC(), 'anthropic-version': '2023-06-01', 'content-type': 'application/json', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify(body) });
   if (!r.ok) { let d = ''; try { d = (await r.json()).error.message; } catch (e) {} const er = new Error(r.status === 401 ? 'Anthropic 金鑰無效' : r.status === 429 ? '大腦服務忙線（429）' : '大腦錯誤 ' + r.status + ' ' + d); er.status = r.status; er.detail = d; throw er; }
   const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', stop = '', usage = {}; const blocks = [];
@@ -179,6 +182,31 @@ const OPENER_SYS = '（開場）現在只說一句很短的話回應學生（6 �
 const contSys = op => '你已經說出口的第一句是：「' + op + '」，學生已經聽到了。從下一句直接接著講完整的內容（需要畫面就呼叫工具），不要重複這句、不要再打招呼，也不要提到「剛剛那句」。';
 
 /* 對話紀錄（跨重連保留：App 用 sessionResumption 的 handle 接回同一段對話） */
+/* ---------- 畫圖模型分工：第一張 Haiku、其他 Sonnet ----------
+   App 畫圖的請求（系統提示裡有 Kinema 的 actors 範例、模型是 Haiku）經過這裡：
+   內容是「第一張圖」的要求 → 照原本 Haiku；其他 → 改成 Sonnet（thinking 改 between_tools，Sonnet 5.5 不能 disabled）。
+   Bridge 自己呼叫 Claude 用 F0，不經過這層。 */
+const F0 = window.fetch.bind(window);
+const FD = { reqs: [] };
+window.fetch = function (u, init) {
+  try { const url = typeof u === 'string' ? u : (u && u.url) || '';
+    if (ON() && FIRSTDRAW() && init && typeof init.body === 'string' && (/^nt:text/.test(url) || /api\.anthropic\.com\/v1\/messages/.test(url))) {
+      const b = JSON.parse(init.body);
+      if (b && /haiku|kfast/.test(b.model || '') && /actors/.test(JSON.stringify(b.system || ''))) {
+        const msgs = JSON.stringify(b.messages || '');
+        const first = FD.reqs.some(r => r && msgs.includes(r.slice(0, 40)));
+        if (!first) { b.model = /kfast/.test(b.model) ? b.model.replace('kfast', 'ksmart') : 'claude-sonnet-5-5';
+          b.thinking = { type: 'between_tools' }; if (b.output_config && /max|xhigh/.test(b.output_config.effort || '')) b.output_config.effort = 'high';
+          init = Object.assign({}, init, { body: JSON.stringify(b) }); Log.add('畫圖', 'Sonnet 畫（後面的圖）'); }
+        else Log.add('畫圖', 'Haiku 畫第一張'); } } } catch (e) {}
+  return F0(u, init); };
+const PLAN_SYS = `你是白板助教，跟語音老師一起上課。學生剛說完話，老師正要開口回答。你的工作：決定要不要立刻在白板上畫「第一張圖」，讓圖跟老師的話同時出現。
+- 需要圖：教概念、解題、計算、受力分析、電路、函數圖形、流程、比較、學生說圖錯了要重畫。這時輸出一行：科目｜要畫的內容
+  要畫的內容寫具體但精簡（40 到 80 字）：畫面上要有哪些東西、座標範圍、要標出的數值或式子、依序發生的步驟。只寫看得到的東西，不寫解說。內容一定要正確。
+- 不需要圖：打招呼、閒聊、只回答「好」「對」、問要不要繼續、系統提醒。這時只輸出一個字：略
+只輸出那一行，不要其他字。`;
+function planTranscript() { const out = []; G.hist.slice(-8).forEach(m => { const t = (Array.isArray(m.content) ? m.content : [{ type: 'text', text: String(m.content || '') }]).filter(c => c.type === 'text').map(c => c.text).join(' ').trim();
+    if (t && m.role !== 'system') out.push((m.role === 'user' ? '學生：' : '老師：') + t.slice(0, 300)); }); return out.join('\n'); }
 const G = { hist: [], sid: '', img: null };
 function lastMsg() { return G.hist[G.hist.length - 1]; }
 function addUser(blocks) { blocks = blocks.filter(Boolean); if (!blocks.length) return; const l = lastMsg();
@@ -294,15 +322,40 @@ class TriLive extends EventTarget {
           if (cut) { txt = cut; clearTimeout(tmo); fin('句尾'); } } })
         .then(() => { clearTimeout(tmo); fin('寫完'); }).catch(e => { clearTimeout(tmo); if (!done && e.name !== 'AbortError') Log.add('Haiku', '失敗：' + e.message, true); fin('失敗'); }); }); }
 
+  /* 第一張圖：Haiku 決定畫什麼（約 0.6 秒），直接叫 App 的 show 開始畫；同時 Sonnet 準備開口 */
+  async firstDraw(T) { const t0 = now(); const tool = this.tools.find(t => t.name === 'show'); if (!tool) return null;
+    const ac = new AbortController(); const onAbort = () => ac.abort(); T.ac.signal.addEventListener('abort', onAbort);
+    const tmo = setTimeout(() => ac.abort(), 2500); let txt = '';
+    try { const r = await claude({ model: HAIKU, max_tokens: 160, system: [{ type: 'text', text: PLAN_SYS }], messages: [{ role: 'user', content: '最近的對話：\n' + (planTranscript() || '（剛開始）') + '\n\n請決定第一張圖。' }], signal: ac.signal });
+      txt = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim(); }
+    catch (e) { if (e.name !== 'AbortError') Log.add('第一張圖', '失敗：' + e.message, true); return null; }
+    finally { clearTimeout(tmo); T.ac.signal.removeEventListener('abort', onAbort); }
+    T.lat.plan = now();
+    if (!txt || /^略/.test(norm(txt))) { Log.add('第一張圖', '不用畫（' + ((now() - t0) / 1000).toFixed(2) + ' 秒）'); return null; }
+    let subject = '', req = txt.split('\n')[0]; const k = req.indexOf('｜'); if (k > 0 && k < 12) { subject = req.slice(0, k).trim(); req = req.slice(k + 1).trim(); }
+    if (T.cut || !req) return null;
+    FD.reqs.push(req); if (FD.reqs.length > 6) FD.reqs.shift();
+    const id = 'fd' + Date.now().toString(36), args = { request: req }; if (subject && tool.input_schema && tool.input_schema.properties && tool.input_schema.properties.subject) args.subject = subject;
+    Log.add('第一張圖', 'Haiku 決定（' + ((now() - t0) / 1000).toFixed(2) + ' 秒）：' + req.slice(0, 100));
+    T.wait[id] = () => { delete T.wait[id]; };
+    this.emit({ toolCall: { functionCalls: [{ id, name: 'show', args }] } });
+    return req; }
+
   async run(T, o) { let op = '';
+    /* 學生說話／打字的回合：Haiku 畫第一張與 Sonnet 開口同時開跑（不互等） */
+    let fdSys = null;
+    if (o.opener && FIRSTDRAW() && /學生|打字/.test(o.why || '')) { T.fdOn = true; T.fd = this.firstDraw(T);
+      fdSys = { role: 'system', content: '（白板）畫圖助手正依學生這句話畫「第一張圖」，幾秒內就出現在白板上。這張不用你畫：先不要呼叫 show，直接開口講解（可以說「我們看圖」）。講完第一段後，講到需要第二張圖（例如下一個步驟、旋轉、受力變化、推導的下一步）就呼叫 show 畫第二張，再接著講。' }; }
     if (o.opener && OPENER()) { op = await this.opener(T); if (T.cut) return; if (op) { T.tts.text('', true); T.flushed = true; T.since = 0; T.needSoon = true; } }
     else T.lat.opDone = now();
-    let extra = op ? [{ role: 'system', content: contSys(op) }] : [];
+    let extra = op ? [{ role: 'system', content: contSys(op) }] : []; if (fdSys) extra.push(fdSys);
     for (let step = 0; step < 6; step++) { if (T.cut) return;
       T.curTools = []; const tAsk = now(), len0 = T.curText.length;
       let res; const ask = model => claude({ model, max_tokens: 1500, system: sysText(this.sys), messages: G.hist.concat(extra), tools: this.tools, signal: T.ac.signal, cache: true,
         onText: d => { if (T.cut) return; if (!T.lat.tok) { T.lat.tok = now(); T.lat.ask = tAsk; } this.say(T, d); },
-        onTool: b => { if (T.cut) return; T.tts.text('', true); T.since = 0; T.needSoon = true; this.callTool(T, b); } });
+        onTool: b => { if (T.cut) return; T.tts.text('', true); T.since = 0; T.needSoon = true;
+          if (step === 0 && T.fdOn && b.name === 'show' && T.curText.length - len0 < 25) { Log.add('畫圖', 'Sonnet 想再畫第一張，略過（Haiku 已在畫）'); T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: Promise.resolve('第一張圖已經由畫圖助手畫好了，這次不重畫。接著講解；需要第二張圖再呼叫 show。') }); return; }
+          this.callTool(T, b); } });
       try { res = await ask(T.model || BRAIN()); }
       catch (e) { if (T.cut || e.name === 'AbortError' || T.model === HAIKU || T.curText.length > len0 || T.curTools.length) throw e; Log.add('大腦', (BRAINS[BRAIN()] || '') + ' 失敗（' + e.message + '），這回合改用 Haiku 接', true); T.model = HAIKU; res = await ask(HAIKU); }
       if (T.cut) return;
@@ -321,7 +374,7 @@ class TriLive extends EventTarget {
     T.llmDone = true; T.curTools = [];
     if (T.later.length) { addUser([{ type: 'text', text: T.later.join('\n') }]); T.later = []; }
     const f = x => x ? ((x - T.lat.t0) / 1000).toFixed(2) : '—';
-    Log.add('延遲', '停頓判定 ' + (T.lat.vad != null ? (T.lat.vad / 1000).toFixed(2) : '—') + '｜Haiku 第一字 ' + f(T.lat.opTok) + '、第一句寫完 ' + f(T.lat.opDone) + '｜' + (BRAINS[BRAIN()] || '') + ' 第一字 ' + f(T.lat.tok) + '｜聽到聲音 ' + f(T.lat.voice) + ' 秒');
+    Log.add('延遲', '停頓判定 ' + (T.lat.vad != null ? (T.lat.vad / 1000).toFixed(2) : '—') + (T.lat.plan ? '｜第一張圖決定 ' + f(T.lat.plan) : '') + (T.lat.opTok ? '｜Haiku 第一字 ' + f(T.lat.opTok) + '、第一句寫完 ' + f(T.lat.opDone) : '') + '｜' + (BRAINS[BRAIN()] || '') + ' 第一字 ' + f(T.lat.tok) + '｜聽到聲音 ' + f(T.lat.voice) + ' 秒');
     this.lastLat = T.lat; G.lastVoice = T.lat.voice && T.lat.t0 ? (T.lat.voice - T.lat.t0) / 1000 : null; UI.tick();
     if (T.spoken.trim()) T.tts.end(); else { T.tts.cancel(); T.ttsDone = true; }
     this.maybeEnd(T); }
@@ -399,7 +452,7 @@ const UI = (() => { let pill = null, panel = null, toastEl = null, tt = 0;
   const needKey = () => ON() && (!kC() || (STT_P() === 'el' && !kE()));
   function tick() { inject(); if (!pill) return; const on = ON(); pill.classList.toggle('off', !on); pill.classList.toggle('need', needKey());
     if (needKey()) { pill.textContent = 'Beta：點這裡填語音金鑰'; return; }
-    pill.textContent = on ? 'Beta 三段式 · ' + (OPENER() ? 'Haiku→' : '') + (BRAINS[BRAIN()] || '').replace(' 5.5', '') + (G.lastVoice != null ? ' · 開口 ' + G.lastVoice.toFixed(1) + ' 秒' : '') : 'Beta（原本語音）';
+    pill.textContent = on ? 'Beta 三段式 · ' + (FIRSTDRAW() ? 'Haiku 畫→' : '') + (OPENER() ? 'Haiku→' : '') + (BRAINS[BRAIN()] || '').replace(' 5.5', '') + (G.lastVoice != null ? ' · 開口 ' + G.lastVoice.toFixed(1) + ' 秒' : '') : 'Beta（原本語音）';
     if (panel && panel.classList.contains('on')) { const pre = panel.querySelector('pre'); if (pre) pre.textContent = Log.lines.slice(-40).join('\n'); } }
   /* App 原本的設定裡直接放 Beta 的金鑰欄位；原本的「語音 AI 金鑰」（Gemini）Beta 用不到，先藏起來 */
   function inject() { if (!ON() || !document.body) return;
@@ -450,7 +503,7 @@ ${ph ? '' : '<label for="btKC2">Anthropic 金鑰（老師的大腦）</label><in
     q('#btVad').value = VAD(); q('#btVadV').textContent = VAD().toFixed(2);
     panel.classList.add('on'); tick(); }
   function close() { const q = s => panel.querySelector(s);
-    LS.set('beta_tri', q('#btOn').checked ? '1' : '0'); LS.set('beta_opener', q('#btOp').checked ? '1' : '0'); LS.set('beta_brain', q('#btBrain').value);
+    LS.set('beta_tri', q('#btOn').checked ? '1' : '0'); LS.set('beta_opener2', q('#btOp').checked ? '1' : '0'); LS.set('beta_brain', q('#btBrain').value);
     setClaudeKey(q('#btKC').value); LS.set('tri_el_key', q('#btKE').value.trim()); LS.set('tri_dg_key', q('#btKD').value.trim()); LS.set('beta_stt', q('#btStt').value);
     LS.set('tri_voice', q('#btVoice').value); LS.set('tri_tts', q('#btTts').value); LS.set('tri_vad', String(q('#btVad').value));
     if (ON() && !LS.get('nqt_key') && /\/beta\//.test(location.pathname)) LS.set('nqt_key', 'tri-bridge');
