@@ -205,7 +205,37 @@ const STYLES = {
   smoke: { slab: ['plastic', '#1a1c20'], paper: 'rgba(28,30,35,0.0)', ink: '#f4f4f1', sub: '#a7abb3', slabOpacity: 0.88 },
   frost: { slab: ['plastic', '#ffffff'], paper: 'rgba(255,255,255,0.0)', ink: '#15161a', sub: '#62666e', slabOpacity: 0.9 },
 };
+/* 數位時序圖：模型只給每條訊號每一格的 0/1，或說這條是正反器輸出／邏輯式，引擎依規則算出波形再畫（數學交引擎：Q 何時變、閘輸出，不用模型自己對齊座標）。
+   {t:'wave',x,y,wd,ht,edges:'clk',rows:[{id:'clk',name:'CLK',v:'01010101'},{id:'d',name:'D',v:'00111001'},{id:'q',name:'Q',ff:'d',d:'d',clk:'clk'},{id:'y',name:'Y',expr:'a&!b'}]}
+   正反器在時脈上升緣（edge:'fall' 下降緣）取樣「緣之前那一格」的輸入；ff:'t' 用 t、ff:'jk' 用 j、k；q0 起始值。展開成一般的字與線，id 照樣可以 tint、step */
+function waveCalc(rows) {
+  const val = {}, N = Math.max(1, ...rows.map(r => String(r.v || '').length)); const bit = (c) => c === '1' || c === 'H' || c === 'h' ? 1 : 0;
+  const get = (id) => val[String(id).toLowerCase()];
+  const evalExpr = (ex, t) => { const src = String(ex).replace(/([A-Za-z_][A-Za-z0-9_]*)'/g, '!$1').replace(/[A-Za-z_][A-Za-z0-9_]*/g, (m) => { const v = get(m); return v ? String(v[t] || 0) : '0'; }).replace(/[·*]/g, '&').replace(/\+/g, '|').replace(/[¬~]/g, '!').replace(/[^01&|^!() ]/g, '');
+    try { return (+Function('"use strict";return +(' + src + ')')()) & 1; } catch (e) { return 0; } };
+  for (let pass = 0; pass < 3; pass++) for (const r of rows) { const id = String(r.id || r.name || '').toLowerCase(); if (!id) continue;
+    if (r.v != null) { val[id] = Array.from({ length: N }, (_, t) => bit(String(r.v)[t] != null ? String(r.v)[t] : String(r.v).slice(-1))); continue; }
+    if (r.expr) { val[id] = Array.from({ length: N }, (_, t) => evalExpr(r.expr, t)); continue; }
+    if (r.ff) { const c = get(r.clk || 'clk'); if (!c) continue; const fall = r.edge === 'fall'; let q = +r.q0 || 0; const out = [];
+      for (let t = 0; t < N; t++) { if (t > 0 && (fall ? c[t - 1] === 1 && c[t] === 0 : c[t - 1] === 0 && c[t] === 1)) { const at = (k) => { const v = get(k); return v ? v[t - 1] || 0 : 0; };
+          const ty = String(r.ff).toLowerCase(); if (ty === 't') q = at(r.t || 't') ? 1 - q : q; else if (ty === 'jk') { const j = at(r.j || 'j'), k = at(r.k || 'k'); q = j && k ? 1 - q : j ? 1 : k ? 0 : q; } else q = at(r.d || 'd'); }
+        out.push(q); } val[id] = out; } }
+  return { val, N };
+}
+function expandWave(items) {
+  if (!Array.isArray(items) || !items.some(it => it && it.t === 'wave')) return items;
+  const out = []; for (const it of items) { if (!it || it.t !== 'wave') { out.push(it); continue; }
+    const st0 = out.length; const rows = Array.isArray(it.rows) ? it.rows : []; const { val, N } = waveCalc(rows); const x = num(it.x, 8), y = num(it.y, 10), wd = num(it.wd, 86), ht = num(it.ht, 12 * rows.length), lw = num(it.lw, 12), rh = ht / Math.max(1, rows.length), sw = (wd - lw) / N, s = it.s != null ? +it.s : Math.min(7, rh * 0.5);
+    rows.forEach((r, i) => { const id = String(r.id || r.name || ('r' + i)).toLowerCase(), v = val[id] || [], hi = y + rh * i + rh * 0.18, lo = y + rh * i + rh * 0.78, k = r.k != null ? r.k : it.k;
+      out.push(Object.assign({ t: 'text', text: String(r.name || r.id || ''), x: x, y: (hi + lo) / 2, s, align: 'left' }, k != null ? { k } : {}, r.color ? { color: r.color } : {}));
+      const pts = []; let px = x + lw; for (let t = 0; t < N; t++) { const yy = v[t] ? hi : lo; if (t === 0) pts.push([px, yy]); else if (v[t] !== v[t - 1]) pts.push([px, v[t - 1] ? hi : lo], [px, yy]); px += sw; } pts.push([px, v[N - 1] ? hi : lo]);
+      out.push(Object.assign({ t: 'line', id: String(r.id || r.name || ('r' + i)), pts }, k != null ? { k } : {}, r.color ? { color: r.color } : {})); });
+    if (it.edges) { const c = val[String(it.edges).toLowerCase()] || []; let n = 0; for (let t = 1; t < N; t++) if (it.fall ? c[t - 1] === 1 && c[t] === 0 : c[t - 1] === 0 && c[t] === 1) { n++; const ex = x + lw + sw * t; out.push(Object.assign({ t: 'line', id: 'e' + n, dash: true, color: 'accent', pts: [[ex, y], [ex, y + ht]] }, it.ek != null ? { k: it.ek } : it.k != null ? { k: it.k } : {})); } }
+    if (it.id != null) for (let j = st0; j < out.length; j++) if (out[j].ref == null) out[j].ref = String(it.id); }   // tint 整張時序圖（寫 wave 的 id）：展開後的每條線、名字一起變色
+  return out;
+}
 export function buildBoard(s, accent) {
+  if (s && Array.isArray(s.items) && s.items.some(it => it && it.t === 'wave')) s = Object.assign({}, s, { items: expandWave(s.items) });
   const st = STYLES[s.style] || STYLES.white;
   let [w, h] = Array.isArray(s.size) ? s.size.map(Number) : [0.8, 0.5];
   /* 內容比板子高（模型常把 y 當成 0~100 來排）：板子長高到裝得下，而不是把內容擠扁、推亂 */
