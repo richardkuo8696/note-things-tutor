@@ -24,7 +24,7 @@ mat：wood darkwood steel aluminum copper gold chrome plastic rubber ceramic gla
 - arrow from:[x,y,z]或id to:[...]或 dir:[x,y,z] len（一般箭頭）
 - force on:id kind:gravity|normal|friction|tension|applied（方向與大小引擎依物理算好；applied 要 dir、mag；tension 要 to:繩子另一端 id）
 - bar value max h grow:true（長條，會長出來）
-- axes len；curve fn:"[x(t),y(t),z(t)]" t:[t0,t1] grow:true；surface fn:"y(x,z)" x:[a,b] z:[a,b]
+- axes len；curve fn:"[x(t),y(t),z(t)]" t:[t0,t1] grow:true；surface fn:"y(x,z)" x:[a,b] z:[a,b]（式子用 sin cos sqrt exp log PI 等，^ 是次方）
 - board（3D 空間裡的看板，上面畫清楚的 2D 內容）：size:[寬,高] style:white|paper|chalk|glass|dark|smoke|frost face:'cam'（永遠面向鏡頭）
   items（座標 x 0~100 左到右、y 0~(100×高/寬) 上到下，s 字級約 5~14，k:第幾步才出現）：
   {t:'text',text,x,y,s,b:true粗體} {t:'math',tex:'f=mg\\\\sin\\\\hl{\\\\theta}',x,y,s}（\\\\hl{} 強調色，支援 \\\\frac \\\\sqrt \\\\vec 上下標 希臘字）
@@ -50,7 +50,7 @@ spot:id（背景降到三成、聚焦這個物件或看板；spot:null 恢復）
 label:id text:'≤4字' side:left|right keep:true（白色引線標註）；unlabel:id
 eq:'式子'（畫面上的一條式子，短）；num:數字 unit:'單位'（大數字從 0 跳到結果）；title:'片頭標題'；tag:'左上小標題'；clear:true
 step:看板id（看板顯示下一步 k）；to:數字
-物理（數學由引擎算）：slide:id（沿斜面滑下，mu）；fall:id bounce；launch:id v:[vx,vy,vz]；swing:id pivot:[x,y,z] amp；oscillate:id axis amp period；orbit:id around:id period；spin:id axis rate；stop:id
+物理（數學由引擎算）：slide:id（沿斜面滑下，mu）；roll:id（球、圓柱、圓環在斜面上滾下，轉動慣量由形狀決定；空心圓柱加 hollow:true）；fall:id bounce；launch:id v:[vx,vy,vz]；swing:id pivot:[x,y,z] amp；oscillate:id axis amp period；orbit:id around:id period；spin:id axis rate；stop:id
 
 # 品味參考（不是規則，依內容自己判斷）
 寫實、乾淨、像紀錄片的一鏡到底：鏡頭連續移動，少切換；轉場盡量用形狀匹配、穿越、拉遠帶到下一個東西。

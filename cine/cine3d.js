@@ -7,6 +7,7 @@
    鏡頭與轉場不做成固定模組：模型直接給位置、目標、路徑點、焦點、視角、時間，自由設計。
    用法：const c = new Cine(div); c.load(spec); c.load(更多, {patch:true}) 只傳變化。 */
 import * as T from './vendor/three-cine.min.js';
+import { normExpr } from './cine-expr.js';
 import { makeMaterial, roundedBox, bevelCylinder, wedge, buildSet, SETS } from './cine-assets.js';
 import { buildBoard, drawMath } from './cine-board.js';
 
@@ -26,12 +27,12 @@ const isNum = v => typeof v === 'number' && isFinite(v);
 const SOLID = new Set(['box', 'ball', 'cyl', 'cone', 'ramp', 'lathe', 'extrude', 'glb', 'code', 'plank', 'torus', 'board']);
 
 /* 安全的數學式（只允許 Math 函式與 x y z t） */
-const MATHNAMES = ['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'sqrt', 'abs', 'exp', 'log', 'pow', 'PI', 'E', 'min', 'max', 'floor', 'sinh', 'cosh', 'tanh', 'sign'];
+const MATHNAMES = ['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'sqrt', 'abs', 'exp', 'log', 'pow', 'PI', 'E', 'min', 'max', 'floor', 'ceil', 'round', 'hypot', 'log10', 'log2', 'cbrt', 'sinh', 'cosh', 'tanh', 'sign'];
 function mathFn(expr, args) {
-  const s = String(expr || '0').replace(/\^/g, '**');
+  const s = normExpr(expr);
   const ids = s.match(/[A-Za-z_]\w*/g) || [];
-  for (const id of ids) if (!args.includes(id) && !MATHNAMES.includes(id)) throw new Error('式子裡不能用「' + id + '」');
-  return new Function(...args, 'const {' + MATHNAMES.join(',') + '}=Math; return (' + s + ');');
+  for (const id of ids) if (!args.includes(id) && !MATHNAMES.includes(id) && id !== '_sinc') throw new Error('式子裡不能用「' + id + '」');
+  return new Function(...args, 'const {' + MATHNAMES.join(',') + '}=Math; const _sinc = (v) => v === 0 ? 1 : Math.sin(v) / v; return (' + s + ');');
 }
 
 /* 寬鬆 JSON：串流到一半也能解析（補上沒關的括號與引號） */
@@ -71,7 +72,7 @@ export class Cine {
     this._resize(); new ResizeObserver(() => this._resize()).observe(host);
     this._last = performance.now(); this._perf = []; this.running = true;
     if (opts.manual) return;
-    const loop = () => { if (!this.running) return; this._frame(); this._raf = requestAnimationFrame(loop); };
+    const loop = this._loop = () => { if (!this.running) return; this._frame(); this._raf = requestAnimationFrame(loop); };
     this._raf = requestAnimationFrame(loop);
     document.addEventListener('visibilitychange', () => { this._last = performance.now(); });
   }
@@ -594,6 +595,7 @@ export class Cine {
     if (a.layout) this.layout = a.layout;
     /* 物理：語意交給模型，數學交給引擎 */
     if (a.slide != null) this._simSlide(get(a.slide), a);
+    if (a.roll != null) this._simRoll(get(a.roll), a);
     if (a.fall != null) this._simFall(get(a.fall), a);
     if (a.launch != null) this._simLaunch(get(a.launch), a);
     if (a.swing != null) this._simSwing(get(a.swing), a);
@@ -616,8 +618,22 @@ export class Cine {
       for (const o of this.objs.values()) { const want = !on || o === on ? 1 : 0.3; o.dim = o._d0 + (want - o._d0) * p; this._paint(o); if (o.board) o.board.face.emissiveIntensity = o === on ? 0.35 + 0.6 * (1 - f) / 0.7 : 0.35; } }, 'inout', null, null, () => { for (const o of this.objs.values()) o._d0 = o.dim; });
   }
   _unlabel(id) { for (const L of this.overlay.labels) if (L.id === String(id) || L.id.endsWith('/' + id)) L.end = Math.min(L.end, this.time); }
+  /* 滾下斜面（不打滑）：a = g sinθ / (1 + I/mr²)。球 2/5、圓盤／實心圓柱 1/2、圓環 1；引擎自己把圓柱放倒、邊滾邊轉 */
+  _simRoll(o, a) {
+    if (!o) return; const sp = o.support; if (!sp || !sp.ramp) { this._issue('roll 需要物件放在斜面上（on 斜面）'); return; }
+    const k = isNum(a.k) ? a.k : o.kind === 'ball' ? 0.4 : o.kind === 'torus' ? 1 : o.spec.hollow ? 1 : 0.5;
+    const r = o.kind === 'ball' ? (+o.spec.r || 0.08) : o.kind === 'torus' ? (+o.spec.r || 0.1) + (+o.spec.tube || 0.025) : (+o.spec.r || 0.08);
+    if (o.kind === 'cyl' && !o._laid) { o._laid = true; for (const ch of o.root.children) { ch.rotation.x = Math.PI / 2; ch.position.y = r; } o.half = new T.Vector3(r, r, (+o.spec.h || 0.16) / 2); o.cy = r; }
+    const acc = G * Math.sin(sp.th) / (1 + k), slow = isNum(a.slow) ? a.slow : 0.5, s0 = sp.s, L = sp.len; o.moving = { v: 0 }; let ang = 0;
+    const kids = o.root.children.slice(), base = kids.map(ch => ch.quaternion.clone()), piv = kids.map(ch => ch.position.clone());
+    this.sims.push({ o, t0: this.time, dur: 1e9, step: (dt, t) => { const tt = t * slow, d = 0.5 * acc * tt * tt; const f = s0 - d / L; o.moving.v = acc * tt;
+      ang = d / r; const q = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), ang); const c = new T.Vector3(0, r, 0);
+      kids.forEach((ch, i) => { ch.quaternion.copy(q).multiply(base[i]); ch.position.copy(piv[i]).sub(c).applyQuaternion(q).add(c); });
+      if (f <= 0) { o.spec.s = 0; this._place(o); o.moving = null; return true; } o.spec.s = f; this._place(o); } });
+  }
   _simSlide(o, a) {
     if (!o) return; const sp = o.support; if (!sp || !sp.ramp) { this._issue('slide 需要物件放在斜面上（on 斜面）'); return; }
+    if ((o.kind === 'ball' || o.kind === 'torus' || (o.kind === 'cyl' && a.roll !== false)) && a.roll !== false) return this._simRoll(o, a);
     const mu = isNum(a.mu) ? a.mu : (isNum(o.spec.mu) ? o.spec.mu : 0), th = sp.th, acc = G * (Math.sin(th) - mu * Math.cos(th));
     if (acc <= 0) { this._issue('μ=' + mu + ' 時「' + o.id + '」不會下滑（靜摩擦夠大）'); return; }
     const slow = isNum(a.slow) ? a.slow : 0.5, s0 = sp.s, L = sp.len; o.moving = { v: 0, mu };
@@ -846,6 +862,9 @@ export class Cine {
     this.objs.clear(); for (const Z of this.zones.values()) this.world.remove(Z.root); this.zones.clear(); this._nextSlot = 0; this.zone = null; this.camZone = null; this._loadZone = null; this.beats = []; this.bi = -1; this._beatBase = 0; this.tweens = []; this.sims = []; this.issues = []; this.final = false; this._ended = false;
     this.overlay = { labels: [], eq: null, num: null, title: null, sub: null }; this.layout = 'center';
   }
+  /* 首頁還沒進 3D 時先停（不佔顯卡）；進場時再開 */
+  pause() { this.running = false; cancelAnimationFrame(this._raf); }
+  resume() { if (this.running || this.opts.manual) return; this.running = true; this._last = performance.now(); this._raf = requestAnimationFrame(this._loop); }
   destroy() { this.running = false; cancelAnimationFrame(this._raf); this.renderer.dispose(); this.host.innerHTML = ''; }
 }
 export { SETS };

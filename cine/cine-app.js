@@ -2,6 +2,7 @@
    金鑰只讀 localStorage（跟 Beta 同網域共用），不進 repo。 */
 import { Cine, partialJSON } from './cine3d.js';
 import { CINE_SYS, contextNote } from './cine-prompt.js';
+import { waterIntro } from './cine-water.js';
 
 const LS = { get(k, d = '') { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 const $ = (s) => document.querySelector(s);
@@ -30,7 +31,8 @@ const LOOKS = {
 const LOOK = () => { const k = LS.get('cine_look', 'a1'); return LOOKS[k] ? k : 'a1'; };
 
 /* ---------- 聲音：每段旁白念出來；ElevenLabs 有逐字時間 → 關鍵詞、動作對準唸到的瞬間 ---------- */
-let AC = null; const ac = () => { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; };
+let AC = null, GAIN = null; const ac = () => { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); GAIN = AC.createGain(); GAIN.connect(AC.destination); GAIN.gain.value = muted() ? 0 : 1; } if (AC.state === 'suspended') AC.resume(); return AC; };
+const muted = () => LS.get('cine_mute') === '1';
 const plain = (s) => Cine.plain(s);
 async function ttsEL(b, prev, next) {
   const text = plain(b.say); if (!text.trim()) return { buf: null, dur: 0 };
@@ -53,8 +55,8 @@ function prepVoice(b, i, beats) {
   setTimeout(() => { if (b._tts === 'wait') { b._tts = 'fail'; log('念稿超過 6 秒，先不念這段'); } }, 6000);
 }
 function speak(b) {
-  if (b._tts === 'ok' && b._voice && b._voice.buf) return new Promise(res => { const s = ac().createBufferSource(); s.buffer = b._voice.buf; s.connect(ac().destination); s.onended = res; s.start(); cur.src = s; });
-  if (b._tts === 'web' && 'speechSynthesis' in window && plain(b.say).trim()) return new Promise(res => { const u = new SpeechSynthesisUtterance(plain(b.say)); u.lang = 'zh-TW'; u.rate = 1.05; u.onend = res; u.onerror = res; speechSynthesis.speak(u); setTimeout(res, 20000); });
+  if (b._tts === 'ok' && b._voice && b._voice.buf) return new Promise(res => { const s = ac().createBufferSource(); s.buffer = b._voice.buf; ac(); s.connect(GAIN); s.onended = res; s.start(); cur.src = s; });
+  if (b._tts === 'web' && !muted() && 'speechSynthesis' in window && plain(b.say).trim()) return new Promise(res => { const u = new SpeechSynthesisUtterance(plain(b.say)); u.lang = 'zh-TW'; u.rate = 1.05; u.onend = res; u.onerror = res; speechSynthesis.speak(u); setTimeout(res, 20000); });
   return null;
 }
 const cur = { src: null };
@@ -84,17 +86,20 @@ function log(s) { logs.push(new Date().toLocaleTimeString() + ' ' + s); if (logs
 let c = null;
 function makeCine() {
   c = window.cine = new Cine($('#stage'), { log, gate: (b) => !!b._tts && b._tts !== 'wait', onBeat: (b, i) => { if (i === stat.base && stat.ask && !stat.firstVoice) { stat.firstVoice = now() - stat.ask; show(); } return speak(b); } });
-  const ub = () => { const r = $('#bar').getBoundingClientRect(); c.uiBottom = innerHeight - r.top + 6; }; ub(); addEventListener('resize', ub);
+  const ub = () => { let top = $('#mic').getBoundingClientRect().top; const b = $('#bar'); if (getComputedStyle(b).display !== 'none') top = Math.min(top, b.getBoundingClientRect().top); c.uiBottom = innerHeight - top + 8; }; ub(); addEventListener('resize', ub); window._ub = ub;
   c.setLook(LOOKS[LOOK()][1]); if (LOOKS[LOOK()][1].ink === 'dark') document.body.classList.add('light'); else document.body.classList.remove('light');
+  // 還沒進 3D 前，鏡頭停在高處往下看；第一段鏡頭一動，就像從水面潛進這個世界
+  c.cam.pos.set(0.2, 3.2, 1.6); c.cam.look.set(0, 0, 0); c.pause();
 }
 
 /* ---------- 一問一答 ---------- */
-const hist = []; let turn = 0, busy = false;
+const hist = []; let turn = 0, busy = false, spent = 0;
 function show() { const p = []; if (stat.firstObj) p.push('第一個物件 ' + (stat.firstObj / 1000).toFixed(1) + ' 秒'); if (stat.firstVoice) p.push('開口 ' + (stat.firstVoice / 1000).toFixed(1) + ' 秒'); if (stat.done) p.push('寫完 ' + (stat.done / 1000).toFixed(1) + ' 秒'); $('#stat').textContent = p.join('　'); }
 async function ask(q) {
   q = String(q || '').trim(); if (!q || busy) return;
   if (!kC()) { openSettings('請先填 Anthropic 金鑰'); return; }
-  busy = true; ac(); document.body.classList.add('busy'); $('#q').value = ''; $('#hello').classList.add('gone');
+  busy = true; ac(); document.body.classList.add('busy'); $('#q').value = ''; $('#heard').textContent = q;
+  if (!document.body.classList.contains('in3d')) dive();
   Object.assign(stat, { ask: now(), firstObj: 0, firstVoice: 0, done: 0, tts: [] }); show();
   if (turn > 0) { try { cur.src && cur.src.stop(); } catch (e) {} if ('speechSynthesis' in window) speechSynthesis.cancel(); c.cut(); }
   const patch = turn > 0; turn++;
@@ -110,10 +115,24 @@ async function ask(q) {
     const usage = await claude({ model: MODEL(), system: [{ type: 'text', text: CINE_SYS, cache_control: { type: 'ephemeral' } }], messages,
       onText: (d) => { text += d; if (now() - last > 80) { last = now(); feed(true); } } });
     feed(false); c.markFinal(); stat.done = now() - stat.ask; show();
+    const pr = /haiku/.test(MODEL()) ? [0.1, 0.5] : /opus/.test(MODEL()) ? [4, 20] : [2, 10]; spent += ((usage.input_tokens || 0) * pr[0] + (usage.cache_read_input_tokens || 0) * pr[0] * 0.1 + (usage.cache_creation_input_tokens || 0) * pr[0] * 1.25 + (usage.output_tokens || 0) * pr[1]) / 1e6 * 32;
+    for (const b of c.beats.slice(base)) if (b._tts === 'ok') spent += plain(b.say).length * 0.0001 * 32 * 0.5;
+    $('#ring').textContent = spent.toFixed(1);
     log(`完成：${MODEL()} 輸入 ${usage.input_tokens || 0}（快取讀 ${usage.cache_read_input_tokens || 0}）輸出 ${usage.output_tokens || 0}；念稿 ${stat.tts.join('/')} ms；問題 ${c.issues.slice(-5).join('；') || '無'}`);
     hist.push({ role: 'user', content: user }, { role: 'assistant', content: text }); while (hist.length > 8) hist.splice(0, 2);
   } catch (e) { log('錯誤：' + e.message); $('#stat').textContent = e.message; }
   busy = false; document.body.classList.remove('busy');
+}
+
+/* 第一次發問：首頁像水面一樣被打散，底下的 3D 世界浮上來（模型同時在寫，水波剛好蓋掉等待） */
+function dive() {
+  if (document.body.classList.contains('diving')) return;
+  c.resume();
+  if (/[?&]nowater=1/.test(location.search)) { document.body.classList.add('in3d'); return; }
+  document.body.classList.add('diving');
+  const L = LOOKS[LOOK()][1], light = L.ink === 'dark';
+  waterIntro(document.body, { text: $('#hello').textContent, bg: light ? '#ffffff' : '#111214', ink: light ? '#121316' : '#ffffff', onReveal: () => document.body.classList.add('in3d') })
+    .then(() => document.body.classList.remove('diving'));
 }
 
 /* ---------- 麥克風（瀏覽器內建聽寫；說完才送） ---------- */
@@ -123,7 +142,7 @@ function mic() {
   if (rec) { rec.stop(); return; }
   rec = new SR(); rec.lang = 'zh-TW'; rec.interimResults = true; rec.continuous = false; let fin = '';
   document.body.classList.add('listening');
-  rec.onresult = (e) => { let t = ''; for (const r of e.results) { t += r[0].transcript; if (r.isFinal) fin = t; } $('#q').value = t; };
+  rec.onresult = (e) => { let t = ''; for (const r of e.results) { t += r[0].transcript; if (r.isFinal) fin = t; } $('#q').value = t; if (!document.body.classList.contains('in3d')) $('#heard').textContent = t; };
   rec.onend = () => { document.body.classList.remove('listening'); rec = null; const t = fin || $('#q').value; if (t.trim()) ask(t); };
   rec.onerror = () => {}; rec.start();
 }
@@ -143,8 +162,14 @@ function saveSettings() {
 addEventListener('DOMContentLoaded', () => {
   makeCine();
   $('#go').onclick = () => ask($('#q').value); $('#q').onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) ask($('#q').value); };
-  $('#mic').onclick = mic; $('#gear').onclick = () => openSettings(); $('#save').onclick = saveSettings; $('#close').onclick = () => $('#set').classList.remove('on');
-  $('#logbtn').onclick = () => $('#logp').classList.toggle('on'); $('#copy').onclick = () => navigator.clipboard && navigator.clipboard.writeText(logs.join('\n'));
+  $('#mic').onclick = mic; $('#gear').onclick = () => { $('#set').classList.contains('on') ? $('#set').classList.remove('on') : openSettings(); }; $('#save').onclick = saveSettings; $('#close').onclick = () => $('#set').classList.remove('on');
+  $('#logbtn').onclick = () => { $('#set').classList.remove('on'); $('#logp').classList.add('on'); }; $('#logx').onclick = () => $('#logp').classList.remove('on'); $('#copy').onclick = () => navigator.clipboard && navigator.clipboard.writeText(logs.join('\n'));
+  const toast = (t) => { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 1600); };
+  document.querySelectorAll('[data-na]').forEach(b => b.onclick = () => toast('3D 測試版只做「學習」的動畫，這個按鈕先不動作'));
+  const setMute = () => { $('#mute').classList.toggle('on', muted()); if (GAIN) GAIN.gain.value = muted() ? 0 : 1; }; setMute();
+  $('#mute').onclick = () => { LS.set('cine_mute', muted() ? '0' : '1'); setMute(); if (muted() && 'speechSynthesis' in window) speechSynthesis.cancel(); toast(muted() ? '靜音：只看字幕' : '開聲音'); };
+  const setChat = () => { const on = LS.get('cine_chat') === '1'; document.body.classList.toggle('typing', on); $('#chat').classList.toggle('on', on); window._ub && window._ub(); }; setChat();
+  $('#chat').onclick = () => { LS.set('cine_chat', LS.get('cine_chat') === '1' ? '0' : '1'); setChat(); if (LS.get('cine_chat') === '1') $('#q').focus(); };
   const q = new URLSearchParams(location.search).get('q'); if (q) ask(q);
 });
 window.cineAsk = ask;

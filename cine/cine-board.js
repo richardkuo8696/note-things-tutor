@@ -3,6 +3,7 @@
    座標：x 0~100（左到右），y 0~高（上到下，高 = 100 × 板高/板寬）。 */
 import * as T from './vendor/three-cine.min.js';
 import { roundedBox, makeMaterial } from './cine-assets.js';
+import { normExpr } from './cine-expr.js';
 
 const FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei","Heiti TC",system-ui,sans-serif';
 const MATHF = '"Times New Roman","Noto Serif TC",serif';
@@ -136,7 +137,7 @@ function drawBoard(B, now) {
         const [bx, by, bw, bh] = (it.box || [10, 10, 80, B.hu - 20]).map(Number), [x0, x1] = it.xr || [-5, 5], [y0, y1] = it.yr || [-5, 5];
         g.lineWidth = 0.35; g.strokeStyle = st.sub; g.beginPath(); const X = (x) => bx + (x - x0) / (x1 - x0) * bw, Y = (y) => by + bh - (y - y0) / (y1 - y0) * bh;
         if (x0 < 0 && x1 > 0) { g.moveTo(X(0), by); g.lineTo(X(0), by + bh); } if (y0 < 0 && y1 > 0) { g.moveTo(bx, Y(0)); g.lineTo(bx + bw, Y(0)); } g.stroke();
-        let f; try { f = new Function('x', 'const {sin,cos,tan,sqrt,abs,exp,log,pow,PI,E,min,max,floor}=Math; return (' + String(it.fn || 'x').replace(/\^/g, '**') + ');'); } catch (e) { break; }
+        let f; try { f = new Function('x', 'const {sin,cos,tan,asin,acos,atan,sqrt,abs,exp,log,log10,pow,PI,E,min,max,floor,ceil,round,sinh,cosh,tanh,sign,hypot,cbrt}=Math; const _sinc = (v) => v === 0 ? 1 : Math.sin(v) / v; return (' + normExpr(it.fn || 'x') + ');'); } catch (e) { break; }
         g.strokeStyle = ink; g.lineWidth = it.w != null ? +it.w : 0.8; g.beginPath(); let on = false; const N = 200;
         for (let j = 0; j <= N * p; j++) { const x = x0 + (x1 - x0) * j / N; let y; try { y = +f(x); } catch (e) { y = NaN; } if (!isFinite(y) || y < y0 - (y1 - y0) || y > y1 + (y1 - y0)) { on = false; continue; } const yy = Math.max(by, Math.min(by + bh, Y(y))); if (!on) { g.moveTo(X(x), yy); on = true; } else g.lineTo(X(x), yy); }
         g.stroke(); break; }
