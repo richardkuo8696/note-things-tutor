@@ -86,7 +86,7 @@ function log(s) { logs.push(new Date().toLocaleTimeString() + ' ' + s); if (logs
 let c = null;
 function makeCine() {
   c = window.cine = new Cine($('#stage'), { log, gate: (b) => !!b._tts && b._tts !== 'wait', onBeat: (b, i) => { if (i === stat.base && stat.ask && !stat.firstVoice) { stat.firstVoice = now() - stat.ask; show(); } return speak(b); } });
-  const ub = () => { let top = $('#mic').getBoundingClientRect().top; const b = $('#bar'); if (getComputedStyle(b).display !== 'none') top = Math.min(top, b.getBoundingClientRect().top); c.uiBottom = innerHeight - top + 8; }; ub(); addEventListener('resize', ub); window._ub = ub;
+  const ub = () => { let top = $('#mic').getBoundingClientRect().top; const b = $('#bar'); if (getComputedStyle(b).display !== 'none') top = Math.min(top, b.getBoundingClientRect().top); c.uiBottom = innerHeight - top + 8; c.uiTop = Math.max($('#tl').getBoundingClientRect().bottom, $('#tr').getBoundingClientRect().bottom, $('#ring').getBoundingClientRect().bottom) - innerHeight * 0.03; }; ub(); addEventListener('resize', ub); window._ub = ub;
   c.setLook(LOOKS[LOOK()][1]); if (LOOKS[LOOK()][1].ink === 'dark') document.body.classList.add('light'); else document.body.classList.remove('light');
   // 還沒進 3D 前，鏡頭停在高處往下看；第一段鏡頭一動，就像從水面潛進這個世界
   c.cam.pos.set(0.2, 3.2, 1.6); c.cam.look.set(0, 0, 0); c.pause();
@@ -100,7 +100,7 @@ async function ask(q) {
   if (!kC()) { openSettings('請先填 Anthropic 金鑰'); return; }
   busy = true; ac(); document.body.classList.add('busy'); $('#q').value = ''; $('#heard').textContent = q;
   if (!document.body.classList.contains('in3d')) dive();
-  Object.assign(stat, { ask: now(), firstObj: 0, firstVoice: 0, done: 0, tts: [] }); show();
+  Object.assign(stat, { ask: now(), firstObj: 0, firstVoice: 0, done: 0, tts: [] }); show(); watch.base = c.issues.length; watch.tries = 0;
   if (turn > 0) { try { cur.src && cur.src.stop(); } catch (e) {} if ('speechSynthesis' in window) speechSynthesis.cancel(); c.cut(); }
   const patch = turn > 0; turn++;
   const ctx = contextNote(c); const user = (ctx ? ctx + '\n\n' : '') + '學生：' + q;
@@ -122,6 +122,31 @@ async function ask(q) {
     hist.push({ role: 'user', content: user }, { role: 'assistant', content: text }); while (hist.length > 8) hist.splice(0, 2);
   } catch (e) { log('錯誤：' + e.message); $('#stat').textContent = e.message; }
   busy = false; document.body.classList.remove('busy');
+}
+
+/* 引擎發現問題（做不出來、找不到、物理結果跟預期不同…）就把原因回傳給模型，讓它當場修正或改口。
+   每一輪最多修 2 次，避免來回燒錢。 */
+const ACTIONABLE = /做不出來|找不到|沒有動|掉出畫面|靜摩擦|看板圖|式子|物理/;
+const watch = { base: 0, tries: 0, timer: null, sent: new Set() };
+function newIssues() { return c ? c.issues.slice(watch.base).filter(x => ACTIONABLE.test(x) && !watch.sent.has(x)) : []; }
+setInterval(() => { if (busy || !c || !hist.length || watch.tries >= 2) return; const iss = newIssues(); if (!iss.length) { clearTimeout(watch.timer); watch.timer = null; return; }
+  if (!watch.timer) watch.timer = setTimeout(() => { watch.timer = null; repair(); }, 1200); }, 500);
+async function repair() {
+  const iss = newIssues(); if (!iss.length || busy) return; iss.forEach(x => watch.sent.add(x)); watch.tries++;
+  busy = true; log('回報給模型修正：' + iss.join('；'));
+  const msg = '（系統回報，不是學生說的）引擎在畫剛才的場景時發現：\n- ' + iss.join('\n- ') + '\n\n請只輸出一個修正用的 JSON：{"objs":[要重寫或補上的物件（同 id 會取代舊的）],"remove":[要拿掉的 id],"beats":[只有在剛才的旁白跟實際結果不一樣時，才加一兩段簡短改口或補充，格式同前，可放 play 等動作]}。不要重講整個場景。';
+  const messages = hist.concat([{ role: 'user', content: msg }]); let text = '';
+  try {
+    const usage = await claude({ model: MODEL(), system: [{ type: 'text', text: CINE_SYS, cache_control: { type: 'ephemeral' } }], messages, onText: (d) => { text += d; } });
+    const fix = partialJSON(text);
+    if (fix) { const hasBeats = Array.isArray(fix.beats) && fix.beats.length; if (hasBeats) { c.final = false; c._ended = false; c.nextSegment(); }
+      const base = c._beatBase || 0; c.load(Object.assign({ scene: c.zone }, fix), { patch: true });
+      if (hasBeats) { c.beats.slice(base).forEach((b, i) => prepVoice(b, base + i, c.beats)); c.markFinal(); }
+      log('已修正：' + (fix.objs || []).map(o => o.id).join('、') + (hasBeats ? '（加了 ' + fix.beats.length + ' 段說明）' : '')); }
+    hist.push({ role: 'user', content: msg }, { role: 'assistant', content: text || '{}' }); while (hist.length > 10) hist.splice(0, 2);
+    const pr = /haiku/.test(MODEL()) ? [0.1, 0.5] : /opus/.test(MODEL()) ? [4, 20] : [2, 10]; spent += ((usage.input_tokens || 0) * pr[0] + (usage.cache_read_input_tokens || 0) * pr[0] * 0.1 + (usage.output_tokens || 0) * pr[1]) / 1e6 * 32; $('#ring').textContent = spent.toFixed(1);
+  } catch (e) { log('修正失敗：' + e.message); }
+  busy = false;
 }
 
 /* 第一次發問：首頁像水面一樣被打散，底下的 3D 世界浮上來（模型同時在寫，水波剛好蓋掉等待） */
