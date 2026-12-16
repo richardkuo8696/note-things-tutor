@@ -244,5 +244,5 @@ addEventListener('DOMContentLoaded', () => {
   const q = new URLSearchParams(location.search).get('q'); if (q) ask(q);
 });
 window.cineAsk = ask;
-(window.requestIdleCallback || setTimeout)(() => warmLib(), 3000);
+setTimeout(() => { try { warmLib(); } catch (e) {} }, 3000);
 window.__cineReady = true;
