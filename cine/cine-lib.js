@@ -41,6 +41,8 @@ function score(e, q, zq) {
   return s;
 }
 function best(list, query, n = 1) {
+  // "@素材id" 直接指定（模型看過說明書後想換成別的候選時用）
+  const at = /^@(\S+)/.exec(String(query).trim()); if (at) { const e = list.find(x => x.i === at[1] || x.i.replace(/^\w+\./, '') === at[1]); return e ? [e] : []; }
   const q = words(query), zq = /[一-鿿]/.test(query) ? String(query).replace(/[^一-鿿]/g, '') : '';
   const minScore = Math.max(2.5, q.length * 1.15);
   const r = [];
@@ -52,10 +54,16 @@ function best(list, query, n = 1) {
 /* 3D：回傳 { url, h, name } 或 null（找不到就由模型自己用形狀或程式做） */
 export async function find3D(query) {
   await load3(); const e = best(idx3, query)[0]; if (!e) return null;
-  if (e.s === 'kt') return { id: e.i, kit: e.i.slice(3), h: e.h, name: e.z };
+  return entry3(e);
+}
+function entry3(e) {
+  if (e.s === 'kt') return { id: e.i, kit: e.i.slice(3), h: e.h, name: e.z, note: e.o || '' };
   const url = e.s === 'ph' ? `https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/${e.o}/${e.o}_1k.gltf` : BASE + 'm/' + e.i + '.glb' + V;
   return { id: e.i, url, h: e.h || null, w: e.w || null, name: e.z || e.e, credit: e.s === 'an' ? 'Open Anatomy 3D（CC BY 4.0）' : '' };
 }
+/* 說明書用：前幾名候選（給模型挑） */
+export async function find3DList(query, n = 3) { await load3(); return best(idx3, query, n).map(e => ({ id: e.i, name: e.z || e.e })); }
+export async function find2DList(query, n = 3) { await load2(); return best(idx2, query, n).map(e => ({ id: e.i, name: e.e || e.i })); }
 /* 2D：回傳圖示資料 { v:寬, k:'s'線條|'f'外框填色, n:節點 或 b:svg 內容 } */
 export async function find2D(query) {
   await load2(); const e = best(idx2, query)[0]; if (!e) return null;

@@ -2,6 +2,7 @@
    金鑰只讀 localStorage（跟 Beta 同網域共用），不進 repo。 */
 import { Cine, partialJSON } from './cine3d.js';
 import { CINE_SYS, contextNote } from './cine-prompt.js';
+import { iconSheet } from './cine-board.js';
 import { waterIntro, waterTopic } from './cine-water.js';
 import { warmLib } from './cine-lib.js';
 import { speakZH } from './cine-speak.js';
@@ -53,7 +54,7 @@ const LOOKS = {
 const LOOK = () => { const k = LS.get('cine_look', 'a1'); return LOOKS[k] ? k : 'a1'; };
 
 /* ---------- 聲音：每段旁白念出來；ElevenLabs 有逐字時間 → 關鍵詞、動作對準唸到的瞬間 ---------- */
-let AC = null, GAIN = null; const ac = () => { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); GAIN = AC.createGain(); GAIN.connect(AC.destination); GAIN.gain.value = muted() ? 0 : 1; } if (AC.state === 'suspended') AC.resume(); return AC; };
+let AC = null, GAIN = null; const ac = () => { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); GAIN = AC.createGain(); GAIN.connect(AC.destination); GAIN.gain.value = muted() ? 0 : 1; } if (AC.state === 'suspended' && !held) AC.resume(); return AC; };
 const muted = () => LS.get('cine_mute') === '1';
 const plain = (s) => Cine.plain(s);
 /* 念稿用的字：數字、單位、符號改成中文念法（cine-speak.js），再轉簡體（LS tri_simp=0 可關，跟 Beta 共用）。
@@ -104,24 +105,59 @@ function speak(b) {
 const cur = { src: null };
 
 /* ---------- Claude 串流 ---------- */
-async function claude({ model, system, messages, onText, signal }) {
+async function claude({ model, system, messages, onText, signal, tools, onTool, onRound }) {
+  // 有工具（查物件說明書）時：模型先呼叫工具 → 這裡執行、把結果接回去 → 模型繼續寫，最多兩輪
+  messages = messages.slice(); const total = {};
+  for (let round = 0; round < 3; round++) {
+    const r = await claudeOnce({ model, system, messages, onText, signal, tools: round < 2 ? tools : undefined });
+    for (const [k, v] of Object.entries(r.usage)) if (typeof v === 'number') total[k] = (total[k] || 0) + v;
+    const calls = r.blocks.filter(b => b.type === 'tool_use');
+    if (r.stop !== 'tool_use' || !calls.length || !onTool) break;
+    messages.push({ role: 'assistant', content: r.blocks }); if (onRound) onRound();
+    const results = []; for (const c of calls) { let content; try { content = await onTool(c.name, c.input || {}); } catch (e) { content = [{ type: 'text', text: '查詢失敗：' + e.message }]; } results.push({ type: 'tool_result', tool_use_id: c.id, content }); }
+    messages.push({ role: 'user', content: results });
+  }
+  return total;
+}
+async function claudeOnce({ model, system, messages, onText, signal, tools }) {
   // 頂層 cache_control：對話歷史自動快取，下一輪只付新訊息的錢
   const body = { model, max_tokens: 6000, stream: true, system, messages, output_config: { effort: 'low' }, cache_control: { type: 'ephemeral' } };
+  if (tools) body.tools = tools;
   if (/sonnet/.test(model)) body.thinking = { type: 'between_tools' }; else if (/haiku/.test(model)) body.thinking = { type: 'disabled' };
   const go = () => fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal,
     headers: { 'x-api-key': kC(), 'anthropic-version': '2023-06-01', 'content-type': 'application/json', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify(body) });
   let r = await go();
   if (r.status === 400 && body.cache_control) { let d = ''; try { d = (await r.clone().json()).error.message; } catch (e) {} if (/cache_control/.test(d)) { delete body.cache_control; r = await go(); } }
   if (!r.ok) { let d = ''; try { d = (await r.json()).error.message; } catch (e) {} throw new Error(r.status === 401 ? 'Anthropic 金鑰無效' : '模型錯誤 ' + r.status + ' ' + d); }
-  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', usage = {};
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', usage = {}, stop = null; const blocks = [];
   const drain = () => { let i; while ((i = buf.indexOf('\n\n')) >= 0) { const blk = buf.slice(0, i); buf = buf.slice(i + 2); const d = blk.split('\n').filter(l => l.startsWith('data:')).map(l => l.slice(5).trim()).join(''); if (!d) continue;
     let j; try { j = JSON.parse(d); } catch (e) { continue; }
-    if (j.type === 'message_start' && j.message) usage = j.message.usage || {};
-    else if (j.type === 'content_block_delta' && j.delta && j.delta.type === 'text_delta') onText(j.delta.text);
-    else if (j.type === 'message_delta' && j.usage) Object.assign(usage, j.usage);
+    if (j.type === 'message_start' && j.message) usage = Object.assign({}, j.message.usage || {});
+    else if (j.type === 'content_block_start') { const cb = Object.assign({}, j.content_block); if (cb.type === 'tool_use') { cb._json = ''; } blocks[j.index] = cb; }
+    else if (j.type === 'content_block_delta' && j.delta) { const cb = blocks[j.index] || (blocks[j.index] = { type: 'text', text: '' }); const dl = j.delta;
+      if (dl.type === 'text_delta') { cb.text = (cb.text || '') + dl.text; onText(dl.text); }
+      else if (dl.type === 'input_json_delta') cb._json += dl.partial_json || '';
+      else if (dl.type === 'thinking_delta') cb.thinking = (cb.thinking || '') + dl.thinking;
+      else if (dl.type === 'signature_delta') cb.signature = (cb.signature || '') + dl.signature; }
+    else if (j.type === 'content_block_stop') { const cb = blocks[j.index]; if (cb && cb.type === 'tool_use') { try { cb.input = cb._json ? JSON.parse(cb._json) : {}; } catch (e) { cb.input = {}; } delete cb._json; } }
+    else if (j.type === 'message_delta') { if (j.usage) Object.assign(usage, j.usage); if (j.delta && j.delta.stop_reason) stop = j.delta.stop_reason; }
     else if (j.type === 'error') throw new Error('串流錯誤 ' + JSON.stringify(j.error).slice(0, 160)); } };
   for (;;) { const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }).replace(/\r/g, ''); drain(); }
-  buf += '\n\n'; drain(); return usage;
+  buf += '\n\n'; drain(); return { usage, stop, blocks: blocks.filter(Boolean) };
+}
+
+/* 物件說明書工具：模型寫場景前先查它要用的素材與圖示——真的載入、量尺寸、找部位、拍縮圖，看清楚再擺 */
+const TOOLS = [{ name: 'look_up', description: '查物件說明書。寫場景前，把這次要用的素材庫物件（find）和看板圖示（icon）一次查好：回傳實際找到的是哪一個、真實尺寸、預設朝向、可指名的部位（接點、零件）與位置、縮圖。基本形狀（box、cyl…）不用查。',
+  input_schema: { type: 'object', properties: { objects: { type: 'array', items: { type: 'object', properties: { find: { type: 'string', description: '英文具體描述，之後場景裡寫一樣的 find' }, h: { type: 'number', description: '打算用的高度（公尺），不寫用真實大小' }, params: { type: 'object', description: '內建物件參數，例如 {"formula":"H2O"}' } }, required: ['find'] } }, icons: { type: 'array', items: { type: 'string' } } } } }];
+async function lookUp(name, input) {
+  if (name !== 'look_up') return [{ type: 'text', text: '沒有這個工具' }];
+  const objs = (Array.isArray(input.objects) ? input.objects : []).slice(0, 12), icons = (Array.isArray(input.icons) ? input.icons : []).slice(0, 12);
+  const t0 = now(); const [S3, S2] = await Promise.all([Promise.all(objs.map(o => c.inspect(o.find, Object.assign({}, o.params || {}, o.h ? { h: o.h } : {})).catch(e => ({ find: o.find, error: e.message })))), Promise.all(icons.map(q => iconSheet(q).catch(e => ({ find: q, error: e.message }))))]);
+  const out = [{ type: 'text', text: '說明書（尺寸與部位位置單位：公分，位置相對物件底部中心；x 右、y 上、z 朝前（朝鏡頭）。縮圖都從前方偏右上看。部位可在 look、label、arrow、wire through、move to 等地方寫成 "物件id.部位"）' }];
+  for (const r of S3) { const { img, ...rest } = r; out.push({ type: 'text', text: JSON.stringify(rest) }); if (img) out.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: img.split(',')[1] } }); }
+  for (const r of S2) { const { img, ...rest } = r; out.push({ type: 'text', text: '圖示 ' + JSON.stringify(rest) }); if (img) out.push({ type: 'image', source: { type: 'base64', media_type: 'image/png', data: img.split(',')[1] } }); }
+  log('查說明書：' + objs.map(o => o.find).concat(icons).join('、') + '（' + ((now() - t0) / 1000).toFixed(1) + ' 秒）');
+  return out;
 }
 
 /* ---------- 引擎 ---------- */
@@ -172,7 +208,7 @@ async function ask(q) {
   const sys = [{ type: 'text', text: CINE_SYS, cache_control: { type: 'ephemeral' } }];
   const run = (model) => { text = ''; last = 0;
     const msgs = model === HAIKU && MODEL() === 'auto' ? hist.concat([{ role: 'user', content: user + HARD_NOTE }]) : messages;
-    return claude({ model, system: sys, messages: msgs, signal, onText: (d) => { text += d; if (!/"(objs|beats|scene)"/.test(text)) return; if (now() - last > 80) { last = now(); feed(true); } } }); };
+    return claude({ model, system: sys, messages: msgs, signal, tools: TOOLS, onTool: lookUp, onRound: () => { text = ''; }, onText: (d) => { text += d; if (!/"(objs|beats|scene)"/.test(text)) return; if (now() - last > 80) { last = now(); feed(true); } } }); };
   try {
     let model = MODEL() === 'auto' ? HAIKU : MODEL();
     let usage = await run(model); bill(model, usage, '寫場景');
@@ -216,7 +252,7 @@ async function repair(look) {
   try {
     // 檢查不過的修正一律交給 Sonnet（Haiku 寫錯的，由較強的模型補）
     const model = MODEL() === 'auto' ? SONNET : MODEL();
-    const usage = await claude({ model, system: [{ type: 'text', text: CINE_SYS, cache_control: { type: 'ephemeral' } }], messages, signal, onText: (d) => { text += d; } });
+    const usage = await claude({ model, system: [{ type: 'text', text: CINE_SYS, cache_control: { type: 'ephemeral' } }], messages, signal, tools: TOOLS, onTool: lookUp, onRound: () => { text = ''; }, onText: (d) => { text += d; } });
     const fix = partialJSON(text);
     if (look && fix && fix.ok) { log('看過截圖：畫面跟旁白相符'); bill(model, usage, '看圖檢查'); busy = false; abortC = null; if (pendingQ) { const p = pendingQ; pendingQ = ''; ask(p); } return; }
     if (fix) { const hasBeats = Array.isArray(fix.beats) && fix.beats.length; if (hasBeats) { c.final = false; c._ended = false; c.nextSegment(); }
@@ -262,19 +298,48 @@ function bigrams(t) { const s = String(t).replace(/[\s，。、！？,.!?「」�
 function isEcho(t) { const g = bigrams(t); if (!g.length) return true; const ref = new Set(said.concat(c ? c.beats.slice(stat.base || 0).map(b => plain(b.say || '')) : []).flatMap(bigrams)); const hit = g.filter(x => ref.has(x)).length; return hit / g.length >= 0.6; }
 let lastTalk = 0;
 function talking() { const on = !!(cur.src || ('speechSynthesis' in window && speechSynthesis.speaking)); if (on) lastTalk = now(); return on || now() - lastTalk < 2500; }   // 聽寫結果會比聲音晚到，老師停嘴後 2.5 秒內仍當作可能是回音
+/* 音量偵測（跟語音測試頁一樣）：老師講話時，麥克風一聽到學生出聲（約 0.15 秒），聲音和畫面立刻一起暫停；
+   接著等聽寫：真的是學生在說話就打斷、改答新問題；只是回音或雜音，約 1.8 秒後從停下的地方繼續講。 */
+let vad = null, held = false, holdT = null;
+function playing() { return !!((cur.src && AC && AC.state !== 'closed') || ('speechSynthesis' in window && speechSynthesis.speaking)); }
+async function startVad() {
+  if (vad || !navigator.mediaDevices) return;
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    if (!live) { st.getTracks().forEach(t => t.stop()); return; }
+    const A = new (window.AudioContext || window.webkitAudioContext)(), an = A.createAnalyser(); an.fftSize = 1024; A.createMediaStreamSource(st).connect(an);
+    const buf = new Float32Array(an.fftSize); let floor = 0.008, echo = 0, on = 0;
+    vad = { st, A, t: 0 };
+    const tick = () => { if (!vad) return; an.getFloatTimeDomainData(buf); let s2 = 0; for (let i = 0; i < buf.length; i++) s2 += buf[i] * buf[i]; const rms = Math.sqrt(s2 / buf.length);
+      const sp = playing() && !held;
+      if (!sp && !held) floor += (rms - floor) * (rms < floor ? 0.3 : 0.02);   // 安靜時慢慢學環境噪音
+      if (sp) echo += (rms - echo) * (rms < echo ? 0.1 : 0.03); else echo *= 0.9;   // 喇叭漏進來的聲音（回音）的平均大小
+      const loud = rms > Math.max(floor * (sp ? 4 : 3), sp ? echo * 2.5 : 0, 0.012);
+      on = loud ? on + 1 : 0;
+      if (sp && on >= 4) hold();
+      if (held && loud) extendHold();
+      vad.t = setTimeout(tick, 40); };
+    tick(); log('音量偵測已開');
+  } catch (e) { log('音量偵測開不起來：' + e.message); }
+}
+function stopVad() { if (!vad) return; clearTimeout(vad.t); vad.st.getTracks().forEach(t => t.stop()); try { vad.A.close(); } catch (e) {} vad = null; release(true); }
+function hold() { held = true; log('聽到學生出聲，老師先停'); if (AC && AC.state === 'running') AC.suspend(); if ('speechSynthesis' in window && speechSynthesis.speaking) speechSynthesis.pause(); if (c) c.pause(); extendHold(); }
+function extendHold() { clearTimeout(holdT); holdT = setTimeout(() => release(true, '只是雜音或回音，老師繼續'), 1800); }
+function release(go, why) { if (!held) return; held = false; clearTimeout(holdT); if (why) log(why); if (AC && AC.state === 'suspended') AC.resume(); if ('speechSynthesis' in window) speechSynthesis.resume(); if (c && go) c.resume(); }
 function mic() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) { $('#stat').textContent = '這個瀏覽器不支援語音輸入，請打字'; return; }
-  if (live) { live = false; document.body.classList.remove('listening'); try { rec && rec.abort(); } catch (e) {} rec = null; $('#stat').textContent = '麥克風已關'; return; }
-  live = true; ac(); document.body.classList.add('listening'); startRec(SR);
+  if (live) { live = false; stopVad(); document.body.classList.remove('listening'); try { rec && rec.abort(); } catch (e) {} rec = null; $('#stat').textContent = '麥克風已關'; return; }
+  live = true; ac(); document.body.classList.add('listening'); startRec(SR); startVad();
 }
 function startRec(SR) {
   if (!live) return; const r = rec = new SR(); r.lang = 'zh-TW'; r.interimResults = true; r.continuous = true;
   let used = 0, text = '', timer = null;
   const send = () => { timer = null; const t = text.trim(); text = ''; if (!t) return;
     const chars = t.replace(/[\s，。、！？,.!?]/g, '').length;
-    if (talking() || busy) { if (chars < 2 || isEcho(t)) { log('略過（像回音或太短）：' + t); return; } log('插話：' + t); }
-    ask(t); };
+    if (held || talking() || busy) { if (chars < 2 || isEcho(t)) { log('略過（像回音或太短）：' + t); release(true, '老師繼續'); return; } log('插話：' + t); }
+    release(true); ask(t); };
   r.onresult = (e) => { let t = ''; for (let i = used; i < e.results.length; i++) t += e.results[i][0].transcript; text = t;
+    if (held) extendHold();
     if (t.trim()) { $('#q').value = t; if (!document.body.classList.contains('in3d')) $('#heard').textContent = t; }
     clearTimeout(timer); timer = setTimeout(() => { used = e.results.length; send(); }, 1000); };
   r.onerror = (e) => { if (e.error === 'no-speech' || e.error === 'aborted') return;
