@@ -285,6 +285,9 @@ export class Cine {
   /* 部位：說明書上的接點（a:名字）、模型檔裡有名字的零件（例如 nucleus、screen、O1），或通用的 top/bottom/left/right/front/back/center */
   _partPoint(o, name) {
     if (!o || name == null) return null; name = String(name); let hit = null;
+    if (o.board) { const B = o.board, j = B.items.findIndex(it => it && String(it.id) === name), f = j >= 0 && B.fit ? B.fit[j] : null;   // 看板上的項目：「看板id.項目id」指到那個符號、字的位置
+      if (f) { let [bx, by] = f.b ? [(f.b[0] + f.b[2]) / 2, (f.b[1] + f.b[3]) / 2] : [f.x, f.y]; if (B.crop) { bx = (bx - B.crop.x0) * B.crop.s; by = (by - B.crop.y0) * B.crop.s; }
+        B.root.updateMatrixWorld(true); return B.root.localToWorld(new T.Vector3((bx / 100 - 0.5) * B.w, B.h - by / 100 * B.w, 0.012)); } }
     o.root.traverse(x => { if (hit) return; if (x.name === 'a:' + name) hit = x; });
     if (!hit) o.root.traverse(x => { if (hit) return; if (x.name && x.name.toLowerCase() === name.toLowerCase()) hit = x; });
     if (!hit) o.root.traverse(x => { if (hit) return; if (x.name && x.name.toLowerCase().startsWith(name.toLowerCase())) hit = x; });
@@ -418,12 +421,12 @@ export class Cine {
     const col = s.color === 'accent' ? this.accent : s.color;
     const sz = Array.isArray(s.size) ? s.size.map(Number) : null;
     switch (shape) {
-      case 'box': case 'plank': { const [w, h, d] = sz || (shape === 'plank' ? [0.6, 0.03, 0.15] : [0.2, 0.2, 0.2]); mesh(roundedBox(w, h, d, s.round), mat(s.mat || 'wood', col), h / 2); o.half = new T.Vector3(w / 2, h / 2, d / 2); break; }
+      case 'box': case 'plank': { const [w, h, d] = sz || (shape === 'plank' ? [0.6, 0.03, 0.15] : [0.2, 0.2, 0.2]); mesh(roundedBox(w, h, d, s.round), mat(s.mat || (col ? 'plastic' : 'wood'), col), h / 2); o.half = new T.Vector3(w / 2, h / 2, d / 2); break; }
       case 'ball': { const r = +s.r || 0.08; mesh(new T.SphereGeometry(r, 48, 32), mat(s.mat || 'steel', col), r); o.half = new T.Vector3(r, r, r); o.round = true; break; }
       case 'cyl': { const r = +s.r || 0.08, h = +s.h || 0.16; mesh(bevelCylinder(r, h, null, s.rTop != null ? +s.rTop : r), mat(s.mat || 'aluminum', col), h / 2); o.half = new T.Vector3(r, h / 2, r); break; }
       case 'cone': { const r = +s.r || 0.08, h = +s.h || 0.18; mesh(new T.ConeGeometry(r, h, 48), mat(s.mat || 'plastic', col), h / 2); o.half = new T.Vector3(r, h / 2, r); break; }
       case 'torus': { const r = +s.r || 0.1, t = +s.tube || 0.025; const m = mesh(new T.TorusGeometry(r, t, 24, 64), mat(s.mat || 'steel', col), r + t); o.ring = { r, t, m }; o.half = new T.Vector3(r + t, r + t, t); void m; break; }
-      case 'ramp': { const len = +s.len || 0.8, deg = clamp(+s.deg || 30, 3, 75), w = +s.w || 0.3; const { geo, h } = wedge(len, deg, w); mesh(geo, mat(s.mat || 'wood', col), 0); o.ramp = { len, deg, w, h }; o.half = new T.Vector3(len / 2, h / 2, w / 2); o.cy = h / 2; break; }
+      case 'ramp': { const len = +s.len || 0.8, deg = clamp(+s.deg || 30, 3, 75), w = +s.w || 0.3; const { geo, h } = wedge(len, deg, w); mesh(geo, mat(s.mat || (col ? 'plastic' : 'wood'), col), 0); o.ramp = { len, deg, w, h }; o.half = new T.Vector3(len / 2, h / 2, w / 2); o.cy = h / 2; break; }
       case 'liquid': { const x = mesh(new T.LatheGeometry([new T.Vector2(0, 0), new T.Vector2(0.01, 0), new T.Vector2(0, 0.01)], 8), mat(s.mat || 'water', col || '#7fb8e6'), 0); x.name = 'liquid'; o.free = true; o.liquid = true; o.half = new T.Vector3(0.01, 0.005, 0.01); break; }
       case 'lathe': { const pts = (s.pts || [[0.05, 0], [0.05, 0.1]]).map(p => new T.Vector2(Math.max(0, +p[0]), +p[1])); mesh(new T.LatheGeometry(pts, 64), mat(s.mat || 'ceramic', col), 0); const rx = Math.max(...pts.map(p => p.x)), hy = Math.max(...pts.map(p => p.y)); o.half = new T.Vector3(rx, hy / 2, rx); o.cy = hy / 2; break; }
       case 'extrude': { const pts = s.pts || [[0, 0], [0.2, 0], [0.1, 0.15]]; const sh = new T.Shape(pts.map(p => new T.Vector2(+p[0], +p[1]))); const d = +s.depth || 0.05, b = Math.min(0.006, d * 0.15); const geo = new T.ExtrudeGeometry(sh, { depth: d, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 3, curveSegments: 24 }); geo.computeBoundingBox(); const bb = geo.boundingBox; geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); mesh(geo, mat(s.mat || 'plastic', col), 0); o.half = new T.Vector3((bb.max.x - bb.min.x) / 2, (bb.max.y - bb.min.y) / 2, (bb.max.z - bb.min.z) / 2); o.cy = o.half.y; break; }
@@ -718,6 +721,7 @@ export class Cine {
     let end = Math.max(sayDur, isNum(b.dur) ? b.dur : 0, 1.2);
     /* 這一段新出現的東西（看板、物件）一定要在畫面裡：鏡頭只看一個點（全景）時，把新東西也框進去 */
     const fresh = (Array.isArray(b.objs) ? b.objs : []).filter(x => x && x.id != null && !x.hide && !(this.groups && this.groups.has(String(x.id)))).map(x => String(x.id)).filter(id => { const o = this._get(id, b._zone); return o && (SOLID.has(o.kind) || o.board); });
+    for (const a of (Array.isArray(b.do) ? b.do : [])) if (a && a.show != null && a.at == null && !a.delay) for (const id of [].concat(a.show).map(String)) { const o = this._get(id, b._zone); if (o && (SOLID.has(o.kind) || o.board) && !fresh.includes(id)) fresh.push(id); }   // 這一段一開始就 show 出來的也算新出現
     if (b.cam && fresh.length) b.cam = (Array.isArray(b.cam) ? b.cam : [b.cam]).map((k, i) => i === 0 && k && this._isPointLook(k.look) ? Object.assign({}, k, { look: [k.look, ...fresh] }) : k);
     if (b.cam) { const c = Array.isArray(b.cam) ? b.cam : [b.cam]; for (const k of c) { const d = this.keyTime(b, k.at) + (isNum(k.dur) ? k.dur : 1.6); end = Math.max(end, d); this._schedule(this.keyTime(b, k.at), () => this.camTo(k)); } }
     for (const a of (Array.isArray(b.do) ? b.do : [])) { if (!a || typeof a !== 'object') continue; const at = this.keyTime(b, a.at) + (+a.delay || 0); end = Math.max(end, at + (isNum(a.dur) ? a.dur : 0.6)); this._schedule(at, () => this.act(a, b)); }
