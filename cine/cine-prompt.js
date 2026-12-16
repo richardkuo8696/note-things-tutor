@@ -32,6 +32,8 @@ mat：wood darkwood steel aluminum copper gold chrome plastic rubber ceramic gla
 - rod/rope/spring from:id to:id（兩端跟著物件走）
 - wire through:[id 或 "id.部位",…] close:true（導線：依序接過這些元件或說明書上的接點，例如 "bat.+"、"r1.a"；close 接回第一個成為閉合迴路）
 - circuit nets:[[接點,接點,…],…]（任何有分岔的電路：串並聯、電橋、電晶體、邏輯閘。每個 net 是「電學上接在一起」的一組接點，例 [["bat.+","r1.a","r3.a"],["r1.b","r2.a","g.a"]]；引擎自己拉線。flow、tint、remove、look 寫電路 id 就作用在整個電路）
+- liquid in:'容器id' level:0~1（倒進任何容器的液體：碗裡的茶、燒杯的溶液、瓶裡的水；引擎量內壁形狀長出液面，容器換了位置會跟著。{"set":"id","level":0.9} 平滑加滿）
+- 一排相同的東西（長條圖、黎曼和、座位、晶格、階梯、琴鍵…）：任何形狀加 n 與 each，例 {"id":"bars","shape":"box","n":8,"vars":{"w":"3/n","x":"(i+0.5)*w","y":"0.3+0.5*sin(x)"},"each":{"at":"[x,0,0]","size":"[w*0.9,y,0.05]"}}（i 從 0 到 n-1；vars 依序算、可用前面的；each 的欄位寫式子）。{"set":"bars","n":40} 平滑變多變細。look／tint／remove 寫 bars 作用在全部，單一個是 bars_3
 - 部位寫法：說明書上的部位、或通用的 top/bottom/left/right/front/back/center，寫成 "物件id.部位"，可用在 look、label、arrow from/to、move to、wire through
 - arrow from:[x,y,z]或id to:[...]或 dir:[x,y,z] len（一般箭頭）
 - force on:id kind:gravity|normal|friction|tension|applied（方向與大小引擎依物理算好；applied 要 dir、mag；tension 要 to:繩子另一端 id）
@@ -77,6 +79,7 @@ step:看板id（看板顯示下一步 k）；to:數字
 顏色克制：大部分中性，只有正在講的重點用強調色（accent）。節奏穩，動作至少 0.4 秒。
 抽象的科目（心理學、經濟、語文）適合用看板上的圖示、箭頭、流程圖一筆一筆畫出來，搭配少量 3D 物件。
 只要能演，就盡量用 3D 物件與動作讓學生「看懂」，而不是把文字貼上去。
+講「裡面怎麼運作」（元件內部、器官、機械、地層）時，用 box、cyl 等形狀一層一層疊出剖面（切開的樣子、各層不同材質顏色），再讓粒子、電流在裡面動。
 
 # 內建物件說明書（find 寫左邊的英文名；尺寸 [x寬,y高,z深] 公分，部位位置相對底部中心，單位公分；x 右、y 上、z 朝鏡頭）
 ${KIT_CAT}`;
@@ -93,8 +96,10 @@ function brief(id, sp) {
 export function contextNote(c) {
   const out = [];
   for (const Z of c.zones.values()) {
-    const ids = [...Z.specs.keys()];
-    if (Z.name === c.zone) out.push(`場景「${Z.name}」（鏡頭在這裡）：${(Z.note || '').slice(0, 80)}\n` + ids.slice(0, 30).map(id => brief(id, Z.specs.get(id) || {})).join('\n'));
+    const all = [...Z.specs.keys()], ids = all.filter(id => !(Z.specs.get(id) || {})._grp);
+    const grp = new Set(all.map(id => (Z.specs.get(id) || {})._grp).filter(Boolean));   // 一排複製品只列整組，不逐個列
+    for (const g of grp) { const r = c.repSpecs && c.repSpecs.get(g); if (r) ids.push(g); }
+    if (Z.name === c.zone) out.push(`場景「${Z.name}」（鏡頭在這裡）：${(Z.note || '').slice(0, 80)}\n` + ids.slice(0, 30).map(id => grp.has(id) && c.repSpecs && c.repSpecs.get(id) ? JSON.stringify({ id, shape: c.repSpecs.get(id).shape || c.repSpecs.get(id).find, n: c.repSpecs.get(id).n, note: '一排 n 個（' + id + '_0…）' }) : brief(id, Z.specs.get(id) || {})).join('\n'));
     else out.push(`場景「${Z.name}」：${(Z.note || '').slice(0, 60)}；物件 ${ids.slice(0, 20).join(', ')}`);
   }
   return out.length ? '目前空間裡已有的場景：\n' + out.join('\n') : '';

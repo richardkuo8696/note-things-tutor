@@ -40,8 +40,14 @@ function iconParts(d) {
 const FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei","Heiti TC",system-ui,sans-serif';
 const MATHF = '"Times New Roman","Noto Serif TC",serif';
 const GREEK = { alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', theta: 'θ', lambda: 'λ', mu: 'μ', pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ', phi: 'φ', omega: 'ω', Delta: 'Δ', Sigma: 'Σ', Omega: 'Ω', Phi: 'Φ', Gamma: 'Γ', Theta: 'Θ', Lambda: 'Λ',
+  zeta: 'ζ', eta: 'η', iota: 'ι', kappa: 'κ', nu: 'ν', xi: 'ξ', omicron: 'ο', upsilon: 'υ', chi: 'χ', psi: 'ψ', Xi: 'Ξ', Pi: 'Π', Upsilon: 'Υ', Psi: 'Ψ',
+  varphi: 'φ', vartheta: 'ϑ', varepsilon: 'ε', varrho: 'ϱ', varsigma: 'ς', varpi: 'ϖ', ell: 'ℓ', hbar: 'ℏ', forall: '∀', exists: '∃', neg: '¬', land: '∧', lor: '∨', oplus: '⊕', otimes: '⊗',
+  cup: '∪', cap: '∩', subset: '⊂', subseteq: '⊆', supset: '⊃', notin: '∉', emptyset: '∅', propto: '∝', sim: '∼', equiv: '≡', cong: '≅', perp: '⊥', parallel: '∥', angle: '∠', triangle: '△',
+  ldots: '…', cdots: '⋯', dots: '…', mp: '∓', div: '÷', ast: '∗', star: '⋆', bullet: '•', leftrightarrow: '↔', Leftrightarrow: '⇔', iff: '⇔', implies: '⇒', uparrow: '↑', downarrow: '↓', mapsto: '↦', gets: '←', ne: '≠', ll: '≪', gg: '≫', prod: '∏', oint: '∮', sqrt: '√',
   cdot: '·', times: '×', pm: '±', to: '→', rightarrow: '→', leftarrow: '←', le: '≤', ge: '≥', leq: '≤', geq: '≥', neq: '≠', approx: '≈', infty: '∞', int: '∫', sum: 'Σ', partial: '∂', nabla: '∇', degree: '°', circ: '°', Rightarrow: '⇒', in: '∈', prime: '′' };
 
+/* 填色方塊上的字：依底色亮度自動選深字或淺字（淺底配白字會看不見） */
+function contrastInk(fill, ink) { try { const c = new T.Color(fill), L = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; const k = new T.Color(ink), Lk = 0.2126 * k.r + 0.7152 * k.g + 0.0722 * k.b; if (Math.abs(L - Lk) > 0.35) return ink; return L > 0.45 ? '#16181c' : '#f4f6f8'; } catch (e) { return ink; } }
 /* ---------- 迷你排版器：a^{2}、x_{1}、\frac{a}{b}、\sqrt{x}、\theta ---------- */
 function parseMath(s) {
   // 只影響大小的排版指令（\left \right \, \displaystyle 等）直接拿掉，不要變成字印出來
@@ -249,7 +255,7 @@ function drawBoard(B, now) {
       case 'line': case 'path': case 'arrow': { if (!pts) break; const q = partial(pts); g.beginPath(); g.moveTo(q[0][0], q[0][1]); for (let j = 1; j < q.length; j++) g.lineTo(q[j][0], q[j][1]); if (it.dash) g.setLineDash([2, 1.5]); if (it.close && p >= 1) g.closePath(); if (it.fill && p >= 1) { g.globalAlpha = p * 0.18; g.fill(); g.globalAlpha = p; } g.stroke();
         if (it.t === 'arrow' && q.length >= 2 && p > 0.85) { const a = q[q.length - 1], b = q[q.length - 2], ang = Math.atan2(a[1] - b[1], a[0] - b[0]), L = Math.max(2, g.lineWidth * 3.5); g.setLineDash([]); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(a[0] - L * Math.cos(ang - 0.42), a[1] - L * Math.sin(ang - 0.42)); g.lineTo(a[0] - L * Math.cos(ang + 0.42), a[1] - L * Math.sin(ang + 0.42)); g.closePath(); g.fill(); }
         break; }
-      case 'rect': { const F = B.fit[i], x = F.x, y = F.y, ww = F.ww, hh = F.hh; const r = it.r != null ? +it.r : 1.2; g.beginPath(); g.roundRect(x, y, ww, hh, r); if (it.fill) { g.globalAlpha = p * (it.fill === true ? 0.16 : 1); g.fillStyle = it.fill === true ? ink : it.fill; g.fill(); g.globalAlpha = p; } g.stroke(); if (it.text) { g.fillStyle = ink; g.font = `${it.b ? 700 : 400} ${F.fs}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(it.text, x + ww / 2, y + hh / 2); } break; }
+      case 'rect': { const F = B.fit[i], x = F.x, y = F.y, ww = F.ww, hh = F.hh; const r = it.r != null ? +it.r : 1.2; g.beginPath(); g.roundRect(x, y, ww, hh, r); if (it.fill) { g.globalAlpha = p * (it.fill === true ? 0.16 : 1); g.fillStyle = it.fill === true ? ink : it.fill; g.fill(); g.globalAlpha = p; } g.stroke(); if (it.text) { g.fillStyle = it.fill && it.fill !== true ? contrastInk(it.fill, ink) : ink; g.font = `${it.b ? 700 : 400} ${F.fs}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(it.text, x + ww / 2, y + hh / 2); } break; }
       case 'circle': { g.beginPath(); g.arc(+it.x, +it.y, +it.r || 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p); if (it.fill && p >= 1) { g.globalAlpha = 0.16; g.fill(); g.globalAlpha = 1; } g.stroke(); if (it.text) { g.font = `${sz}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(it.text, +it.x, +it.y); } break; }
       case 'dot': { g.beginPath(); g.arc(+it.x, +it.y, +it.r || 1, 0, 7); g.fill(); break; }
       case 'plot': { /* 函數圖：fn 用 x，範圍 xr、yr，畫在框 box=[x,y,w,h] */
