@@ -28,6 +28,8 @@ function loadGLTF(url) {
 }
 function cloneScene(src) { const m = src.clone(true); m.traverse(x => { if (x.isMesh) x.material = Array.isArray(x.material) ? x.material.map(q => q.clone()) : x.material.clone(); }); return m; }
 /* 內建物件：照 KIT 建好，把說明書上的接點（a）變成看不見的小節點，跟著縮放旋轉走 */
+const DIRS = { '+x': [1, 0, 0], '-x': [-1, 0, 0], '+y': [0, 1, 0], '-y': [0, -1, 0], '+z': [0, 0, 1], '-z': [0, 0, -1], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1], right: [1, 0, 0], left: [-1, 0, 0], up: [0, 1, 0], down: [0, -1, 0], front: [0, 0, 1], back: [0, 0, -1] };
+function dirVec(a) { if (Array.isArray(a) && a.length === 3) { const v = new T.Vector3(+a[0] || 0, +a[1] || 0, +a[2] || 0); return v.lengthSq() ? v.normalize() : null; } const d = DIRS[String(a).trim().toLowerCase()]; return d ? new T.Vector3(...d) : null; }
 function buildKit(K, mat, s) { const g = K.b(T, mat, s || {}); if (K.a) for (const [n, p] of Object.entries(K.a)) { const a = new T.Object3D(); a.name = 'a:' + n; a.position.set(p[0], p[1], p[2]); g.add(a); } return g; }
 const FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei","Heiti TC",system-ui,sans-serif';
 const MATHFONT = '"Times New Roman","Noto Serif TC",serif';
@@ -304,7 +306,8 @@ export class Cine {
     try { o = this._build(spec); } catch (e) { this._issue('物件「' + id + '」做不出來：' + e.message); return null; }
     if (!o) return null;
     o.id = id; o.fk = fk; o.key = key; o.spec = spec; o.zone = Z;
-    if (old) { o.opacity = old.opacity; o.root.position.copy(old.root.position); o.root.quaternion.copy(old.root.quaternion); this._dispose(old); Z.root.remove(old.root); if (spec.at || spec.on) this._place(o); }
+    if (old) { o.opacity = old.opacity; o.root.position.copy(old.root.position); if (spec.rot == null && spec.axis == null) o.root.quaternion.copy(old.root.quaternion);   // 重寫時以新寫的角度為準，沒寫才沿用舊的（物理轉過的角度）
+      this._dispose(old); Z.root.remove(old.root); if (spec.at || spec.on || spec.beside) this._place(o); }
     else { this._place(o); o.opacity = 0; if (defer) o.deferred = true; else if (!spec.hide) this.tween(0, 0.6, p => this._setOpacity(o, p), 'out', o); }
     this.objs.set(fk, o); Z.root.add(o.root); this._setOpacity(o, o.opacity || 0);
     if (!old && SOLID.has(o.kind)) this._resolveOverlap(o);
@@ -362,9 +365,10 @@ export class Cine {
     if (s.glow) { const gc = new T.Color(s.glow === 'accent' ? this.accent : s.glow).multiplyScalar(isNum(s.glowI) ? s.glowI : 1.5); const lm = new T.LineBasicMaterial({ color: gc, transparent: true }); o.mats.push(lm);
       root.traverse(x => { if (x.isMesh && !x.userData.edge) { const e = new T.LineSegments(new T.EdgesGeometry(x.geometry, 28), lm); e.userData.edge = true; e.position.copy(x.position); e.rotation.copy(x.rotation); e.scale.copy(x.scale); x.parent.add(e); } }); }
     /* 轉向：轉在內層 pose 上，再把最低點對齊底部中心，所以放倒的圓柱、斜放的物體放到地上或斜面上都不會陷進去或浮起來 */
-    if (Array.isArray(s.rot)) { const e = new T.Euler((+s.rot[0] || 0) * DEG, (+s.rot[1] || 0) * DEG, (+s.rot[2] || 0) * DEG, 'YXZ');
-      if (o.free || o.board || shape === 'glb' || shape === 'code' || shape === 'asset') root.rotation.copy(e);
-      else { const pose = new T.Group(); pose.name = 'pose'; [...root.children].forEach(ch => pose.add(ch)); root.add(pose); pose.rotation.copy(e); pose.updateMatrixWorld(true);
+    if (Array.isArray(s.rot) || s.axis != null) { const e = new T.Euler((+(s.rot || [])[0] || 0) * DEG, (+(s.rot || [])[1] || 0) * DEG, (+(s.rot || [])[2] || 0) * DEG, 'YXZ');
+      if (shape === 'glb' || shape === 'asset') { /* 素材載完後在 _pose 轉（轉完重新貼地） */ }
+      else if (o.free || o.board || shape === 'code') root.rotation.copy(e);
+      else { const pose = new T.Group(); pose.name = 'pose'; [...root.children].forEach(ch => pose.add(ch)); root.add(pose); pose.quaternion.copy(this._poseQ(o, pose)); pose.updateMatrixWorld(true);
         const bb = new T.Box3().setFromObject(pose); pose.position.set(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
         const sz = bb.getSize(new T.Vector3()); o.half = sz.multiplyScalar(0.5); o.cy = o.half.y; o.pose = pose; } }
     if (isNum(s.scale)) root.scale.setScalar(s.scale);
@@ -399,10 +403,26 @@ export class Cine {
         let bb = new T.Box3().setFromObject(g); const sz = bb.getSize(new T.Vector3());
         if (s.h) g.scale.setScalar(+s.h / Math.max(1e-6, sz.y));
         bb = new T.Box3().setFromObject(g); g.position.sub(new T.Vector3((bb.min.x + bb.max.x) / 2, bb.min.y, (bb.min.z + bb.max.z) / 2));
-        o.root.add(g); bb.setFromObject(g); const s2 = bb.getSize(new T.Vector3()); o.half = s2.multiplyScalar(0.5); o.cy = o.half.y; o._ready = true; this._setOpacity(o, o.opacity); return;
+        this._pose(o, g); o._ready = true; this._setOpacity(o, o.opacity); return;
       }
       this._loadGLB(o, r.url, +s.h || r.h || 0.3, mat, true);
     });
+  }
+  /* 素材的方向：axis 寫「長軸要朝哪裡」（例如 '+x'＝說明書長軸的正端朝右），引擎自己算旋轉；rot 是額外的角度。
+     轉完重新把最低點貼到底部中心，所以躺平的電池不會一半陷進地板。不用模型自己換算角度。 */
+  _pose(o, g) {
+    const s = o.spec || {}, pose = new T.Group(); pose.name = 'pose'; pose.add(g);
+    pose.quaternion.copy(this._poseQ(o, g)); pose.updateMatrixWorld(true);
+    const bb = new T.Box3().setFromObject(pose); pose.position.set(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
+    o.root.add(pose); const s2 = bb.getSize(new T.Vector3()); o.half = s2.multiplyScalar(0.5); o.cy = o.half.y; o.pose = pose;
+    if (o.spec && (o.spec.at || o.spec.on || o.spec.beside)) this._place(o);
+    this._replaceDeps(o);
+  }
+  _poseQ(o, g) {
+    const s = o.spec || {}, q = new T.Quaternion();
+    if (s.axis != null) { const sz = new T.Box3().setFromObject(g).getSize(new T.Vector3()), d = sz.toArray(), i = d.indexOf(Math.max(...d)); const from = new T.Vector3().setComponent(i, 1), to = dirVec(s.axis); if (to) q.setFromUnitVectors(from, to); else this._issue('「' + o.id + '」的 axis 看不懂：' + s.axis + '（用 +x -x +y -y +z -z）'); }
+    if (Array.isArray(s.rot)) q.premultiply(new T.Quaternion().setFromEuler(new T.Euler((+s.rot[0] || 0) * DEG, (+s.rot[1] || 0) * DEG, (+s.rot[2] || 0) * DEG, 'YXZ')));
+    return q;
   }
   _loadGLB(o, url, h, mat, noPh) {
     const ph = new T.Mesh(roundedBox(h * 0.8, h, h * 0.8), mat('matte', '#9a9a9a')); ph.position.y = h / 2; ph.visible = !noPh; o.root.add(ph);
@@ -412,7 +432,7 @@ export class Cine {
       const bb = new T.Box3().setFromObject(m), sz = bb.getSize(new T.Vector3()), k = h / Math.max(1e-6, sz.y);
       m.scale.setScalar(k); bb.setFromObject(m); m.position.sub(new T.Vector3((bb.min.x + bb.max.x) / 2, bb.min.y, (bb.min.z + bb.max.z) / 2));
       m.traverse(x => { if (x.isMesh) { x.castShadow = x.receiveShadow = true; const ms = Array.isArray(x.material) ? x.material : [x.material]; ms.forEach(mm => o.mats.push(mm)); } });
-      o.root.remove(ph); o.root.add(m); bb.setFromObject(m); const s2 = bb.getSize(new T.Vector3()); o.half = s2.multiplyScalar(0.5); o.cy = o.half.y; o._ready = true; this._setOpacity(o, o.opacity);
+      o.root.remove(ph); this._pose(o, m); o._ready = true; this._setOpacity(o, o.opacity);
     }, () => this._issue('模型 ' + url + ' 載入失敗，先用方塊代替'));
   }
   /* 模型自己寫的一小段 Three.js：放進 Web Worker 沙盒跑（拿掉網路、300ms 逾時、限制網格與頂點數），
@@ -436,6 +456,9 @@ export class Cine {
   /* 放置：on 支撐物（斜面算坡度位置與角度、平面算頂面高度）、否則放地面。數學交給引擎。 */
   _place(o) {
     const s = o.spec; if (o.free && !s.at) return;
+    /* 用關係擺放（引擎算座標）：at:"id.部位"（底部中心放到那個部位）、beside:{of:id, side:left|right|front|back, gap}（貼在旁邊） */
+    if (typeof s.at === 'string' || (s.beside && s.beside.of != null)) { const p = this._relPos(o); if (p) { const sup = s.on != null ? this._get(s.on, o.zone && o.zone.name) : null; if (sup && !sup.ramp) p.y = this._box(sup).max.y;
+      o.root.position.copy(p.sub(this._origin(o))); o.root.updateMatrixWorld(true); o.support = sup && !sup.ramp ? { id: sup.id, ramp: false, th: 0, sup } : null; return; } }
     const at = V(s.at) || new T.Vector3();
     const sup = s.on != null ? this._get(s.on, o.zone && o.zone.name) : null;
     o.support = null;
@@ -457,6 +480,17 @@ export class Cine {
     }
     o.root.updateMatrixWorld(true);
   }
+  _relPos(o) {
+    const s = o.spec;
+    if (typeof s.at === 'string') { const p = this._refPoint(s.at); if (!p) return null; return p; }
+    const of = this._get(s.beside.of); if (!of) { this._issue('「' + o.id + '」要放在「' + s.beside.of + '」旁邊，但找不到它'); return null; }
+    const side = dirVec(s.beside.side || 'right') || new T.Vector3(1, 0, 0); side.y = 0; if (side.lengthSq() < 1e-8) side.set(1, 0, 0); side.normalize();
+    const b = this._box(of), c = b.getCenter(new T.Vector3()), hs = b.getSize(new T.Vector3()).multiplyScalar(0.5), mine = o.half || new T.Vector3(0.05, 0.05, 0.05), gap = isNum(s.beside.gap) ? s.beside.gap : 0.015;
+    const reach = Math.abs(side.x) * (hs.x + mine.x) + Math.abs(side.z) * (hs.z + mine.z) + gap;
+    return new T.Vector3(c.x + side.x * reach, b.min.y, c.z + side.z * reach);
+  }
+  /* 有物件改了大小或位置（素材載完、轉向），跟著它擺的物件重新算位置 */
+  _replaceDeps(o) { for (const x of this.objs.values()) { if (x === o || x.zone !== o.zone || !x.spec) continue; const s = x.spec; if ((typeof s.at === 'string' && s.at.split('.')[0] === o.id) || (s.beside && s.beside.of === o.id) || (s.on === o.id)) this._place(x); } }
   _box(o) { o.root.updateWorldMatrix(true, true); const b = new T.Box3(); o.root.traverse(x => { if (x.isMesh && x.visible !== false) { x.geometry.computeBoundingBox(); b.union(x.geometry.boundingBox.clone().applyMatrix4(x.matrixWorld)); } }); if (b.isEmpty()) b.setFromCenterAndSize(o.root.position, new T.Vector3(0.01, 0.01, 0.01)); return b; }
   _center(o) { return this._box(o).getCenter(new T.Vector3()); }
   /* 不可穿模：新物件放下去如果跟別的實心物件重疊（又不是放在它上面），沿 x 推開。 */
@@ -575,12 +609,22 @@ export class Cine {
     const focusTo = k.focus != null ? (isNum(k.focus) ? k.focus : (this._resolveLook(k.focus) || look).distanceTo(pos)) : look.distanceTo(pos);
     const dofTo = isNum(k.dof) ? clamp(k.dof, 0, 1) : c.dof;
     const ox0 = c.ox, oy0 = c.oy, [ox1, oy1] = this._offsetFor(k.layout || this.layout);
+    let ease = k.ease || 'inout', dur2 = dur;
+    if (this._descending) { this._descending = false; ease = 'out'; dur2 = Math.max(dur, 2.8); }   // 開場還在往下降：直接順著速度接到第一個畫面，不先停下
     c.moving = true; if (this._camTw) this._camTw.dead = true;
     c.drift = Object.assign({ yaw: 1.0, dolly: 0.004, rise: 0 }, k.drift === 0 || k.drift === false ? { yaw: 0, dolly: 0, rise: 0 } : (k.drift || {}));
-    const tw = this._camTw = this.tween(0, dur, (p) => {
+    const tw = this._camTw = this.tween(0, dur2, (p) => {
       c.pos.copy(path.getPoint(p)); c.look.lerpVectors(l0, look, p); c.fov = f0 + (fov - f0) * p; c.focus = fc0 + (focusTo - fc0) * p; c.dof = d0 + (dofTo - d0) * p; c.ox = ox0 + (ox1 - ox0) * p; c.oy = oy0 + (oy1 - oy0) * p;
-    }, k.ease || 'inout', null, () => { if (this._camTw === tw) { c.moving = false; if (!k._auto) this._checkFrame(k); } });
+    }, ease, null, () => { if (this._camTw === tw) { c.moving = false; if (!k._auto) this._checkFrame(k); } });
     this._focusId = k.focus != null && !isNum(k.focus) ? k.focus : (ids.length ? ids[0] : null);
+  }
+  /* 開場：鏡頭從高空慢慢往下降到地面高度（一直在動、不原地轉）；第一段的鏡頭一來就順著接過去 */
+  descend(dur = 9) {
+    const c = this.cam, top = new T.Vector3(0.6, 9, 7.5), mid = new T.Vector3(0.9, 2.2, 3.2), low = new T.Vector3(0.9, 0.6, 1.4), l0 = new T.Vector3(0, 0, -1.5), l1 = new T.Vector3(0, 0.1, 0);
+    c.pos.copy(top); c.look.copy(l0); c.drift = { yaw: 0, dolly: 0, rise: 0 }; this._fit = null;
+    const path = new T.CatmullRomCurve3([top, mid, low], false, 'centripetal'); this._descending = true;
+    c.moving = true; if (this._camTw) this._camTw.dead = true;
+    const tw = this._camTw = this.tween(0, dur, (p) => { c.pos.copy(path.getPoint(p)); c.look.lerpVectors(l0, l1, p); c.focus = c.pos.distanceTo(c.look); }, 'out', null, () => { if (this._camTw === tw) { c.moving = false; this._descending = false; c.drift = { yaw: 0.6, dolly: 0.002, rise: 0 }; } });
   }
   /* 取景底線：鏡頭停下後量畫面。看得到的物件太小（主體不到畫面 4%）或畫面是空的，就自動推近到主體完整入鏡 */
   _checkFrame(k) {
@@ -809,7 +853,13 @@ export class Cine {
       const A = pick(i, cj), B = pick(j, ci), out = size * 0.12;
       const A1 = A.p.clone().addScaledVector(A.n, out), B1 = B.p.clone().addScaledVector(B.n, out);
       const lift = Math.max(A1.y, B1.y) + size * 0.06, M = A1.clone().lerp(B1, 0.5); M.y = Math.max(M.y, lift * 0.5 + Math.min(A1.y, B1.y) * 0.5); if (o.wire.close) M.addScaledVector(outw(M), size * 0.35);
-      const seg = [A.p, A1, M, B1, B.p]; const pts = seg.map(v => v.clone().sub(OZ));
+      // 接點朝外、但下一個元件在背後（例如電池左端的負極要接到右邊）：先沿元件側面繞過去，不穿過元件本身
+      const around = (E, E1, bx, other) => { const to = other.clone().sub(E1); to.y = 0; if (to.lengthSq() < 1e-10 || to.normalize().dot(new T.Vector3(E.n.x, 0, E.n.z)) > -0.2) return [];
+        const sz = bx.getSize(new T.Vector3()), side = new T.Vector3(-E.n.z, 0, E.n.x); if (side.lengthSq() < 1e-8) return []; side.normalize(); if (side.dot(to) < 0) side.negate();   // 從面向下一個元件的那一側繞
+        const half = Math.abs(side.x) * sz.x / 2 + Math.abs(side.z) * sz.z / 2 + out, c = bx.getCenter(new T.Vector3());
+        const w1 = E1.clone().addScaledVector(side, Math.max(0, half - side.dot(E1.clone().sub(c)))); return [w1, c.clone().setY(w1.y).addScaledVector(side, half)]; };
+      const Aw = around(A, A1, boxes[i], B1), Bw = around(B, B1, boxes[j], A1).reverse();
+      const seg = [A.p, A1, ...Aw, M, ...Bw, B1, B.p]; const pts = seg.map(v => v.clone().sub(OZ));
       const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts, false, 'centripetal'), 48, R, 10, false), o.linkMat); m.castShadow = true; o.root.add(m);
       const cv = new T.CatmullRomCurve3(seg.map(v => v.clone()), false, 'centripetal'); for (let k = 0; k <= 16; k++) { if (k === 0 && all.length) continue; all.push(cv.getPoint(k / 16)); }
     }
@@ -923,6 +973,7 @@ export class Cine {
     mats.forEach(m => m.dispose && m.dispose());
     const alts = (await find3DList(q, 4)).filter(x => x.id !== r.id).slice(0, 3).map(x => '@' + x.id + ' ' + x.name);
     const out = { find: q, found: true, id: r.id, name: r.name, alternatives: alts, size_cm: sh.size_cm, long_axis: sh.long_axis, parts: sh.parts, img };
+    out.orient = '長軸預設沿 ' + sh.long_axis + '（正端＝說明書上 ' + sh.long_axis + ' 值較大的那端）；要改方向寫 axis:"+x"/"-x"/"+z"/"-z"/"+y"，引擎依真實外形自己轉並貼地，不用自己算 rot';
     if (r.note) out.note = r.note; return out;
   }
   /* 給模型看的截圖：從斜上方取一個包住這個場景所有東西的全景，畫一次、縮成小 JPEG（只在檢查時用，不影響畫面） */
