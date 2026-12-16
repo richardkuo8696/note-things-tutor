@@ -19,6 +19,8 @@ const VAD = () => +LS.get('tri_vad', '0.5') || 0.5;
 const BRAIN = () => { const m = LS.get('beta_brain', 'claude-sonnet-5-5'); return BRAINS[m] ? m : 'claude-sonnet-5-5'; };
 /* 12/16 Richard：「第一張 Haiku 畫、Sonnet 說」—— 學生一說完，Haiku 立刻決定並畫第一張圖，同時 Sonnet 開口；
    後面的圖都改由 Sonnet 畫。Haiku 不再搶先講第一句（beta_opener2=1 才恢復）。beta_firstdraw=0 回到舊做法。 */
+/* 兩個畫圖要求內容幾乎一樣（雙字組重疊過半）＝重複 */
+const sameDraw = (a, b) => { a = String(a || '').replace(/\s/g, ''); b = String(b || '').replace(/\s/g, ''); if (a.length < 8 || b.length < 8) return false; const bg = x => { const m = new Set(); for (let i = 0; i < x.length - 1; i++) m.add(x.slice(i, i + 2)); return m; }; const A = bg(a), B = bg(b); let n = 0; A.forEach(x => { if (B.has(x)) n++; }); return n / Math.min(A.size, B.size) > 0.5; };
 const OPENER = () => LS.get('beta_opener2', '0') === '1';
 const FIRSTDRAW = () => LS.get('beta_firstdraw', '1') !== '0';
 function kC() { let k = LS.get('ntut_claude_key').trim(); if (k) return k;
@@ -276,25 +278,30 @@ class TriLive extends EventTarget {
     const lat = { t0: now(), vad: this.lat.pLast ? now() - this.lat.pLast : null }; this.lat = {};
     if (this.playing()) this.interrupt('說完一句：' + t);
     Log.add('學生', t); this.emit({ serverContent: { inputTranscription: { text: t } } });
-    addUser(userText(t)); this.startTurn({ opener: true, lat, why: '學生說話' }); }
+    addUser(userText(t)); this.startTurn({ opener: true, lat, why: '學生說話', text: t }); }
   onText(t) { const sys = /^（(系統|這是提醒)/.test(t) || /（這是提醒/.test(t);
     if (/不用回應|不要回應|不用回覆|不需要回應/.test(t) && sys) { if (this.turn) this.turn.later.push(t); else addUser([{ type: 'text', text: t }]); Log.add('程式', '備註（不回應）：' + t.slice(0, 40)); return; }
     if (sys && this.turn && !this.turn.over) { this.queue.push(t); Log.add('程式', '排隊：' + t.slice(0, 40)); return; }
     if (!sys && this.playing()) this.interrupt('打字');
     Log.add(sys ? '程式' : '學生打字', t.slice(0, 80));
-    addUser(userText(t)); this.startTurn({ opener: true, lat: { t0: now() }, why: sys ? '程式提示' : '打字' }); }
+    addUser(userText(t)); this.startTurn({ opener: true, lat: { t0: now() }, why: sys ? '程式提示' : '打字', text: t }); }
 
   /* ---- 一個回合：Haiku 搶先說第一句，同一時間 Sonnet 接手後面 ---- */
   startTurn(o) { if (this.turn && !this.turn.over) this.interrupt('新回合');
     const T = this.turn = { id: Date.now(), ac: new AbortController(), over: false, cut: false, spoken: '', said: '', since: 0, flushed: false, llmDone: false, ttsDone: false,
       wait: {}, later: [], marks: [], aud: 0, a0: 0, curText: '', curTools: [], lat: o.lat || { t0: now() }, firstAudio: false };
     T.tts = TTS.begin((a, al) => { if (this.turn !== T || T.cut) return;
+        /* 話等圖：第一張圖還沒上板，聲音先收著；從第一段聲音算起最多等 1 秒 */
+        const g = T.gate; if (g && !g.open) { if (!g.buf.length) g.timer = setTimeout(() => g.release('等圖 1 秒到，先開口'), +LS.get('beta_waitdraw', '1000') || 1000); g.buf.push(() => this.playAudio(T, a, al)); return; }
+        this.playAudio(T, a, al); },
+      () => { const fin = () => { T.ttsDone = true; this.maybeEnd(T); }; const g = T.gate; if (g && !g.open) g.buf.push(fin); else fin(); });
+    this.run(T, o).catch(e => { if (T.cut) return; if (e.name === 'AbortError') return; err(e.message || String(e)); T.llmDone = true; if (T.spoken.trim()) T.tts.end(); else { T.tts.cancel(); T.ttsDone = true; } this.maybeEnd(T); }); }
+
+  playAudio(T, a, al) { if (this.turn !== T || T.cut) return;
         if (!T.firstAudio) { T.firstAudio = true; T.lat.voice = now(); T.a0 = now(); this.playEnd = now(); if (T.lat.t0) { G.lastVoice = (T.lat.voice - T.lat.t0) / 1000; UI.tick(); } }
         if (al && al.chars) al.chars.forEach((c, k) => T.marks.push({ t: T.aud + (al.charStartTimesMs[k] || 0), c }));
         const ms = (a.length * 3 / 4) / 48; T.aud += ms; this.playEnd = Math.max(this.playEnd, now()) + ms;
-        this.emit({ serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: a } }] } } }); },
-      () => { T.ttsDone = true; this.maybeEnd(T); });
-    this.run(T, o).catch(e => { if (T.cut) return; if (e.name === 'AbortError') return; err(e.message || String(e)); T.llmDone = true; if (T.spoken.trim()) T.tts.end(); else { T.tts.cancel(); T.ttsDone = true; } this.maybeEnd(T); }); }
+        this.emit({ serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: a } }] } } }); }
 
   say(T, s, flushNow) { if (!s || T.cut) return; T.said += s; T.curText += s; const sp = speakable(s); if (!sp) return; T.spoken += s; T.since += sp.length;
     this.emit({ serverContent: { outputTranscription: { text: s } } });
@@ -323,28 +330,54 @@ class TriLive extends EventTarget {
         .then(() => { clearTimeout(tmo); fin('寫完'); }).catch(e => { clearTimeout(tmo); if (!done && e.name !== 'AbortError') Log.add('Haiku', '失敗：' + e.message, true); fin('失敗'); }); }); }
 
   /* 第一張圖：Haiku 決定畫什麼（約 0.6 秒），直接叫 App 的 show 開始畫；同時 Sonnet 準備開口 */
-  async firstDraw(T) { const t0 = now(); const tool = this.tools.find(t => t.name === 'show'); if (!tool) return null;
-    const ac = new AbortController(); const onAbort = () => ac.abort(); T.ac.signal.addEventListener('abort', onAbort);
-    const tmo = setTimeout(() => ac.abort(), 2500); let txt = '';
-    try { const r = await claude({ model: HAIKU, max_tokens: 160, system: [{ type: 'text', text: PLAN_SYS }], messages: [{ role: 'user', content: '最近的對話：\n' + (planTranscript() || '（剛開始）') + '\n\n請決定第一張圖。' }], signal: ac.signal });
-      txt = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim(); }
-    catch (e) { if (e.name !== 'AbortError') Log.add('第一張圖', '失敗：' + e.message, true); return null; }
-    finally { clearTimeout(tmo); T.ac.signal.removeEventListener('abort', onAbort); }
-    T.lat.plan = now();
-    if (!txt || /^略/.test(norm(txt))) { Log.add('第一張圖', '不用畫（' + ((now() - t0) / 1000).toFixed(2) + ' 秒）'); return null; }
-    let subject = '', req = txt.split('\n')[0]; const k = req.indexOf('｜'); if (k > 0 && k < 12) { subject = req.slice(0, k).trim(); req = req.slice(k + 1).trim(); }
-    if (T.cut || !req) return null;
-    FD.reqs.push(req); if (FD.reqs.length > 6) FD.reqs.shift();
-    const id = 'fd' + Date.now().toString(36), args = { request: req }; if (subject && tool.input_schema && tool.input_schema.properties && tool.input_schema.properties.subject) args.subject = subject;
-    Log.add('第一張圖', 'Haiku 決定（' + ((now() - t0) / 1000).toFixed(2) + ' 秒）：' + req.slice(0, 100));
-    T.wait[id] = () => { delete T.wait[id]; };
-    this.emit({ toolCall: { functionCalls: [{ id, name: 'show', args }] } });
-    return req; }
+  /* 第一張圖（12/16 08:22 改）：不再先叫 Haiku「決定畫什麼」，學生一說完就直接叫 App 的 show，
+     App 的 Haiku 邊寫邊畫（第一個東西約 1.5 秒上板）。打招呼、附和這種短句在本機就略過。 */
+  firstDraw(T, text) { const tool = this.tools.find(t => t.name === 'show'); text = String(text || '').trim(); if (!tool || !text) return null;
+    const n = norm(text);
+    if (n.length < 4 || /^(嗨|哈囉|hi|hello|你好|謝謝|好|對|嗯|ok|不用|沒有|可以|繼續|是|不是|懂了|知道了|了解)+$/i.test(n) || isFiller(text)) { Log.add('第一張圖', '短句不畫：' + text.slice(0, 20)); return null; }
+    const id = 'fd' + Date.now().toString(36); T.wait[id] = () => { delete T.wait[id]; };
+    const go = (req, subject) => { if (T.cut) return; T.fdReq = req; FD.reqs.push(req); if (FD.reqs.length > 6) FD.reqs.shift();
+      const args = { request: req }; const ps = tool.input_schema && tool.input_schema.properties; if (subject && ps && ps.subject) args.subject = subject;
+      this.emit({ toolCall: { functionCalls: [{ id, name: 'show', args }] } }); };
+    this.watchBoard(T);   /* 聲音從現在起等圖（最多等 1 秒） */
+    if (LS.get('beta_fdplan', '1') === '0') {
+      /* 邊寫邊畫：直接把學生原話交給 Haiku 畫（快，但 12/16 實測較容易畫錯） */
+      let prev = ''; for (let i = G.hist.length - 2; i >= 0; i--) { const m = G.hist[i]; if (m.role === 'assistant') { prev = (Array.isArray(m.content) ? m.content : []).filter(c => c.type === 'text').map(c => c.text).join(' ').slice(-160); break; } }
+      T.lat.plan = now(); Log.add('第一張圖', '直接交給 Haiku 畫：' + text.slice(0, 60));
+      go('學生剛說：「' + text.slice(0, 200) + '」' + (prev ? '（老師上一段講到：' + prev + '）' : '') + '。畫出最能幫他理解的第一張圖：要解題就畫題目的圖形與已知量，要學概念就畫概念的核心圖，學生說圖錯了就照他說的重畫。只畫看得到的東西，數值、式子、方向一定要正確。');
+      return true; }
+    /* 先想再畫（預設）：Haiku 先用約 1 秒寫出具體要畫什麼，再交給 App 畫；Sonnet 同時在想，聲音等圖上板 */
+    (async () => { const t0 = now(), ac = new AbortController(), onAbort = () => ac.abort(); T.ac.signal.addEventListener('abort', onAbort); const tmo = setTimeout(() => ac.abort(), 3000); let txt = '';
+      try { const r = await claude({ model: HAIKU, max_tokens: 160, system: [{ type: 'text', text: PLAN_SYS }], messages: [{ role: 'user', content: '最近的對話：\n' + (planTranscript() || '（剛開始）') + '\n\n請決定第一張圖。' }], signal: ac.signal });
+        txt = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim(); }
+      catch (e) { if (e.name !== 'AbortError') Log.add('第一張圖', '失敗：' + e.message, true); }
+      finally { clearTimeout(tmo); T.ac.signal.removeEventListener('abort', onAbort); }
+      T.lat.plan = now();
+      if (!txt || /^略/.test(norm(txt))) { Log.add('第一張圖', '不用畫（' + ((now() - t0) / 1000).toFixed(2) + ' 秒）'); if (T.gate) T.gate.release(''); return; }
+      let subject = '', req = txt.split('\n')[0]; const k = req.indexOf('｜'); if (k > 0 && k < 12) { subject = req.slice(0, k).trim(); req = req.slice(k + 1).trim(); }
+      Log.add('第一張圖', 'Haiku 決定（' + ((now() - t0) / 1000).toFixed(2) + ' 秒）：' + req.slice(0, 100)); go(req, subject); })();
+    return true; }
+
+  /* 看白板（#stage）有沒有新東西出現：第一個東西上板，就放出 Sonnet 的聲音 */
+  watchBoard(T) { const st = document.getElementById('stage'); T.gate = { open: false, buf: [], timer: 0 };
+    const open = why => { const g = T.gate; if (!g || g.open) return; g.open = true; clearTimeout(g.timer); try { clearInterval(g.iv); } catch (e) {}
+      if (why) { T.lat.board = now(); Log.add('第一張圖', why + '（' + ((now() - T.lat.t0) / 1000).toFixed(2) + ' 秒）'); }
+      const b = g.buf; g.buf = []; b.forEach(f => f()); };
+    T.gate.release = open;
+    /* 動畫畫在 #stage 裡的 canvas 上：把最新的那張 canvas 縮成 240×150 取樣（細線縮太小會淡到看不到），跟開始時比，有 30 點以上變了才算圖上板（標題是 SVG 字，不算） */
+    const SW = 240, SH = 150, SN = SW * SH;
+    const sc = document.createElement('canvas'); sc.width = SW; sc.height = SH; const cx = sc.getContext('2d', { willReadFrequently: true });
+    const snap = () => { const cs = st ? st.querySelectorAll('canvas') : []; const c = cs[cs.length - 1]; if (!c || !c.width || !c.height) return null;
+      try { cx.clearRect(0, 0, SW, SH); cx.drawImage(c, 0, 0, SW, SH); const d = cx.getImageData(0, 0, SW, SH).data, o = new Uint8Array(SN); for (let k = 0; k < SN; k++) o[k] = d[k * 4 + 3] > 6 ? 1 + ((d[k * 4] + d[k * 4 + 1] + d[k * 4 + 2]) >> 6) : 0; return { c, o }; } catch (e) { return null; } };
+    const base = snap();
+    if (st) { const iv = setInterval(() => { if (!T.gate || T.gate.open || T.cut) { clearInterval(iv); return; } const cur = snap(); if (!cur) return; const bo = base && base.c === cur.c ? base.o : null; let n = 0; for (let k = 0; k < SN; k++) if (cur.o[k] !== (bo ? bo[k] : 0)) n++; if (n >= 30) { clearInterval(iv); open('第一個圖形上板'); } }, 120); T.gate.iv = iv; }
+    setTimeout(() => { if (T.gate && !T.gate.open && !T.gate.buf.length) { /* 聲音還沒來，之後聲音來了最多等 1 秒 */ } }, 0);
+    setTimeout(() => open(T.lat.board ? '' : '等圖逾時（6 秒）'), 6000); }
 
   async run(T, o) { let op = '';
     /* 學生說話／打字的回合：Haiku 畫第一張與 Sonnet 開口同時開跑（不互等） */
     let fdSys = null;
-    if (o.opener && FIRSTDRAW() && /學生|打字/.test(o.why || '')) { T.fdOn = true; T.fd = this.firstDraw(T);
+    if (o.opener && FIRSTDRAW() && /學生|打字/.test(o.why || '') && this.firstDraw(T, o.text)) { T.fdOn = true;
       fdSys = { role: 'system', content: '（白板）畫圖助手正依學生這句話畫「第一張圖」，幾秒內就出現在白板上。這張不用你畫：先不要呼叫 show，直接開口講解（可以說「我們看圖」）。講完第一段後，講到需要第二張圖（例如下一個步驟、旋轉、受力變化、推導的下一步）就呼叫 show 畫第二張，再接著講。' }; }
     if (o.opener && OPENER()) { op = await this.opener(T); if (T.cut) return; if (op) { T.tts.text('', true); T.flushed = true; T.since = 0; T.needSoon = true; } }
     else T.lat.opDone = now();
@@ -354,7 +387,7 @@ class TriLive extends EventTarget {
       let res; const ask = model => claude({ model, max_tokens: 1500, system: sysText(this.sys), messages: G.hist.concat(extra), tools: this.tools, signal: T.ac.signal, cache: true,
         onText: d => { if (T.cut) return; if (!T.lat.tok) { T.lat.tok = now(); T.lat.ask = tAsk; } this.say(T, d); },
         onTool: b => { if (T.cut) return; T.tts.text('', true); T.since = 0; T.needSoon = true;
-          if (step === 0 && T.fdOn && b.name === 'show' && T.curText.length - len0 < 25) { Log.add('畫圖', 'Sonnet 想再畫第一張，略過（Haiku 已在畫）'); T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: Promise.resolve('第一張圖已經由畫圖助手畫好了，這次不重畫。接著講解；需要第二張圖再呼叫 show。') }); return; }
+          if (T.fdOn && b.name === 'show' && ((step === 0 && T.curText.length - len0 < 25) || sameDraw(T.fdReq, (b.input || {}).request))) { Log.add('畫圖', 'Sonnet 想再畫第一張，略過（Haiku 已在畫）'); T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: Promise.resolve('這張跟白板上的第一張圖重複（第一張畫的是：' + String(T.fdReq || '').slice(0, 120) + '），這次不重畫。接著講解；需要不同內容的第二張圖再呼叫 show。') }); return; }
           this.callTool(T, b); } });
       try { res = await ask(T.model || BRAIN()); }
       catch (e) { if (T.cut || e.name === 'AbortError' || T.model === HAIKU || T.curText.length > len0 || T.curTools.length) throw e; Log.add('大腦', (BRAINS[BRAIN()] || '') + ' 失敗（' + e.message + '），這回合改用 Haiku 接', true); T.model = HAIKU; res = await ask(HAIKU); }
@@ -374,7 +407,7 @@ class TriLive extends EventTarget {
     T.llmDone = true; T.curTools = [];
     if (T.later.length) { addUser([{ type: 'text', text: T.later.join('\n') }]); T.later = []; }
     const f = x => x ? ((x - T.lat.t0) / 1000).toFixed(2) : '—';
-    Log.add('延遲', '停頓判定 ' + (T.lat.vad != null ? (T.lat.vad / 1000).toFixed(2) : '—') + (T.lat.plan ? '｜第一張圖決定 ' + f(T.lat.plan) : '') + (T.lat.opTok ? '｜Haiku 第一字 ' + f(T.lat.opTok) + '、第一句寫完 ' + f(T.lat.opDone) : '') + '｜' + (BRAINS[BRAIN()] || '') + ' 第一字 ' + f(T.lat.tok) + '｜聽到聲音 ' + f(T.lat.voice) + ' 秒');
+    Log.add('延遲', '停頓判定 ' + (T.lat.vad != null ? (T.lat.vad / 1000).toFixed(2) : '—') + (T.lat.plan ? '｜第一張圖決定 ' + f(T.lat.plan) + '、上板 ' + f(T.lat.board) : '') + (T.lat.opTok ? '｜Haiku 第一字 ' + f(T.lat.opTok) + '、第一句寫完 ' + f(T.lat.opDone) : '') + '｜' + (BRAINS[BRAIN()] || '') + ' 第一字 ' + f(T.lat.tok) + '｜聽到聲音 ' + f(T.lat.voice) + ' 秒');
     this.lastLat = T.lat; G.lastVoice = T.lat.voice && T.lat.t0 ? (T.lat.voice - T.lat.t0) / 1000 : null; UI.tick();
     if (T.spoken.trim()) T.tts.end(); else { T.tts.cancel(); T.ttsDone = true; }
     this.maybeEnd(T); }

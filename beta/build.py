@@ -38,7 +38,7 @@ h = h[:k] + (D / 'ui-learn.html').read_text(encoding='utf8') + h[k:]
 p.write_text(h, encoding='utf8')
 v = D / 'v5.html'; t = v.read_text(encoding='utf8')
 t = re.sub(r'<!--beta-cfg-->.*?<!--/beta-cfg-->', '', t, flags=re.S); assert t.count(sh) == 1; t = t.replace(sh, pre + sh)
-t = re.sub(r'<!--beta-ui-->.*?<!--/beta-ui-->', '', t, flags=re.S)
+t = re.sub(r'\n*<!--beta-ui-->.*?<!--/beta-ui-->', '', t, flags=re.S)
 assert t.count('</head>') == 1
 t = t.replace('</head>', (D / 'ui-shell.html').read_text(encoding='utf8') + '</head>', 1)
 t = re.sub(r'<title>[^<]*</title>', '<title>Note Things Beta</title>', t, count=1)
