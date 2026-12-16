@@ -304,6 +304,12 @@ export class Cine {
     /* 寫法容錯：模型常把 shape 寫成 type／kind。認得就照它的意思做；真的看不懂（或把動作當成物件）就回報，不要默默變成一個方塊 */
     /* 參數包在 params／props／opts 裡（很多 API 的習慣）：攤平成物件自己的參數，模型原本寫在外層的優先 */
     if (spec) for (const k of ['params', 'props', 'opts', 'options']) if (spec[k] && typeof spec[k] === 'object' && !Array.isArray(spec[k])) { const { [k]: P, ...rest } = spec; spec = Object.assign({}, P, rest); }
+    /* 看板加內容：同一個看板 id 寫 append:true，新 items 接在原本的後面（追問時在同一張圖上加線、加註，不用重寫整張） */
+    /* 邊寫邊畫會把同一段重複套用好幾次：記住這次追加前的原稿，同一份追加（第一個新項目相同）就從原稿重新接，不會越疊越多 */
+    if (spec && spec.append && Array.isArray(spec.items) && Z.specs.has(String(spec.id))) { const id = String(spec.id), prev = Z.specs.get(id) || {}; const { append, ...rest } = spec;
+      const A = Z.appends || (Z.appends = new Map()), was = A.get(id), first = JSON.stringify(spec.items[0] || null);
+      const base = was && was.first === first ? was.base : (Array.isArray(prev.items) ? prev.items : []); A.set(id, { first, base });
+      spec = Object.assign({}, prev, rest, { items: base.concat(spec.items), shape: prev.shape || 'board' }); }
     /* 一排相同的東西（長條、座位、晶格、階梯、琴鍵…）：n 個複製品，each 裡的欄位用式子算（變數 i、n 與 vars） */
     if (spec && spec.each && typeof spec.each === 'object' && spec.n != null) { this._repeat(spec, Z, defer); return null; }
     /* 欄位本身就說明了是什麼：有 nets 是電路、有 items 是看板、有 through 是導線（就算模型把它寫成 find 或別的 shape） */
@@ -323,6 +329,7 @@ export class Cine {
     if (!o) return null;
     o.id = id; o.fk = fk; o.key = key; o.spec = spec; o.zone = Z;
     if (old) { o.opacity = old.opacity; o.root.position.copy(old.root.position); if (spec.rot == null && spec.axis == null) o.root.quaternion.copy(old.root.quaternion);   // 重寫時以新寫的角度為準，沒寫才沿用舊的（物理轉過的角度）
+      if (old.board && o.board) { o.board.stepTo = old.board.stepTo; o.board.reveal = old.board.reveal; o.board.hl = old.board.hl; o.board.time = old.board.time; }   // 看板重寫（加內容）：已經出現的不重畫一次
       this._dispose(old); Z.root.remove(old.root); if (spec.at || spec.on || spec.beside) this._place(o); }
     else { this._place(o); o.opacity = 0; if (defer) o.deferred = true; else if (!spec.hide) this.tween(0, 0.6, p => this._setOpacity(o, p), 'out', o); }
     this.objs.set(fk, o); Z.root.add(o.root); this._setOpacity(o, o.opacity || 0);
@@ -568,6 +575,8 @@ export class Cine {
       if (!hit) return; const hb = this._box(hit), c = b.getCenter(new T.Vector3()), hc = hb.getCenter(new T.Vector3());
       /* 整個放在另一個物體裡面（電子在半導體裡、通道在基板表層、細胞核在細胞裡）是刻意的：不推開，外面那個變半透明讓裡面看得到 */
       if (hb.clone().expandByScalar(0.002).containsBox(b) && !o.board && !hit.board) { hit._emb = hit._emb || new Set(); hit._emb.add(o); return; }
+      /* 比對方小很多、一部分嵌在表面上（身上的脈輪光點、臉上的眼睛、面板上的按鈕、牆上的釘子）：是貼上去的，不推開 */
+      if (!o.board && !hit.board && b.getSize(new T.Vector3()).length() < 0.5 * hb.getSize(new T.Vector3()).length()) return;
       // 最小穿透方向：往旁邊（±x、±z）或往上疊（不往下：地板以下沒有空間）。例：底座上的斜面只陷進去幾公分 → 往上墊高，不是被推到旁邊
       const opts = [['x', hb.max.x - b.min.x], ['x', -(b.max.x - hb.min.x)], ['z', hb.max.z - b.min.z], ['z', -(b.max.z - hb.min.z)], ['y', hb.max.y - b.min.y]];
       if (o.free || o.spec.float) opts.pop();   // 懸空、自由的東西不墊高
@@ -1207,6 +1216,7 @@ export class Cine {
       const bb = this._box(o); const tip = o.arrow && o.arrow.visible ? new T.Vector3(0, o.arrow.userData.shaft.scale.y + o.arrow.userData.head.scale.y * 0.5, 0).applyMatrix4(o.arrow.matrixWorld) : null;
       const pp = L.part ? this._refPoint(L.part) : null; const p = (pp || (L.pt ? V(L.pt).add(this._origin(o)) : null) || tip || this._surfaceAnchor(o, bb)).project(this.camera);
       if (p.z > 1) continue; const x = (p.x + 1) / 2 * W, y = (1 - p.y) / 2 * H;
+      if (y > H * (safe.y1 + 0.05) || y < H * 0.03 || x < W * 0.02 || x > W * 0.98) continue;   // 指的東西已經不在畫面（或在字幕底下）：標籤先不畫，免得一堆線從畫面外拉進來
       const a = fade(L.t0, L.end), e = t - L.t0, fs = H * 0.0425;
       g.font = `500 ${fs}px ${FONT}`; const tw = g.measureText(L.text).width;
       /* 不出框、不重疊、不壓字幕與上方按鈕：依序試「右上、左上、右下、左下」與往外推，找第一個不和已放的標籤相撞的位置 */

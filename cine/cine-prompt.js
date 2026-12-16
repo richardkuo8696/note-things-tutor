@@ -46,6 +46,7 @@ mat：wood darkwood steel aluminum copper gold chrome plastic rubber ceramic gla
   {t:'plot',fn:'x*x',xr:[a,b],yr:[c,d],box:[x,y,w,h]} {t:'table',rows:[[..],[..]],x,y,wd,hl:[列號]}
   {t:'svg',d:'M10 10 L30 10 …',x,y,sc,fill}（任意向量圖形，SVG path 語法、看板座標，x/y 位移、sc 縮放；描線一筆一筆畫出來。符號、圖示庫沒有的形狀、邏輯閘、電路符號、樂譜、筆畫、地圖輪廓、設計草圖都自己畫）
   {t:'icon',find:'英文描述',x,y,s:大小}（向量圖示，會一筆一筆畫出來，例 'brain'、'heart'、'user'、'clock'）
+  追問時要在已經有的看板上加東西（新的線、點、註解），寫同一個看板 id 加 append:true，items 只寫新的（座標照場景現況裡的看板內容）。
   每個 item 可加 id 與 color:'accent'。動詞變化表、時間軸、地圖、漫畫格、推導步驟都能畫在看板上。
 - 素材庫（真實 3D 模型，優先用）：{"id":"m","find":"英文具體描述","h":高(公尺)} 引擎自己去素材庫找最符合的模型，找不到會告訴你。描述要具體：例 "bunsen burner"、"compound microscope"、"office chair"、"potted plant"、"wooden table"。
   有參數的內建物件也用 find：beaker、erlenmeyer flask、test tube rack、pipette、petri dish、molecule（formula:'H2O' 等，style:ballstick|space）、atom（el:'C'）、animal cell、plant cell、dna、resistor（ohm）、capacitor、led、battery、switch、transistor、ic chip、breadboard、smartphone、laptop、monitor、bar magnet、planet（kind:earth|mars|jupiter|saturn|moon）、sun、globe、thermometer、prism、lens
@@ -90,7 +91,9 @@ const KEEP = ['shape', 'at', 'rot', 'size', 'r', 'h', 'len', 'deg', 'tube', 'on'
 const r2 = (v) => typeof v === 'number' ? Math.round(v * 100) / 100 : Array.isArray(v) ? v.map(r2) : v;
 function brief(id, sp) {
   const o = { id }; for (const k of KEEP) if (sp[k] != null && sp[k] !== '') o[k] = r2(sp[k]);
-  if (sp.shape === 'board' && Array.isArray(sp.items)) o.board = sp.items.length + ' 項：' + sp.items.slice(0, 10).map(it => (it && it.t || '?') + (it && it.id ? '#' + it.id : '')).join(' ');   // 只是摘要（不是 items 的寫法）
+  /* 看板：附上每個項目的類型、id 與位置（追問時要在同一張圖上加東西，得知道軸、線、點在哪裡） */
+  if (sp.shape === 'board' && Array.isArray(sp.items)) { const it2 = sp.items.filter(Boolean).slice(0, 24).map(it => { const q = { t: it.t }; for (const k of ['id', 'x', 'y', 'pts', 'text', 'tex', 'k']) if (it[k] != null) q[k] = k === 'text' || k === 'tex' ? String(it[k]).slice(0, 16) : r2(it[k]); return q; });
+    let t = JSON.stringify(o); if (t.length > 160) t = t.slice(0, 157) + '…'; let bi = JSON.stringify(it2); if (bi.length > 900) bi = bi.slice(0, 897) + '…'; return t + '\n  看板內容（座標）：' + bi; }
   let t = JSON.stringify(o); if (t.length > 160) t = t.slice(0, 157) + '…'; return t;
 }
 export function contextNote(c) {
