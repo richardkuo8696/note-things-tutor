@@ -116,7 +116,7 @@ const cur = { src: null };
 
 /* ---------- Claude 串流 ---------- */
 async function claude({ model, system, messages, onText, signal, tools, onTool, onRound }) {
-  // 有工具（查物件說明書）時：模型先呼叫工具 → 這裡執行、把結果接回去 → 模型繼續寫，最多兩輪
+  // 有工具（查物件說明書）時：模型先呼叫工具 → 這裡執行、把結果接回去 → 模型繼續寫。只給查一輪（每多一輪就多等一次模型，約 5 秒）：查完的結果後面直接請它寫，再查就回「已經查過」
   messages = messages.slice(); const total = {};
   for (let round = 0; round < 3; round++) {
     const r = await claudeOnce({ model, system, messages, onText, signal, tools: round < 2 ? tools : undefined });
@@ -124,7 +124,7 @@ async function claude({ model, system, messages, onText, signal, tools, onTool, 
     const calls = r.blocks.filter(b => b.type === 'tool_use');
     if (r.stop !== 'tool_use' || !calls.length || !onTool) break;
     messages.push({ role: 'assistant', content: r.blocks }); if (onRound) onRound();
-    const results = []; for (const c of calls) { let content; try { content = await onTool(c.name, c.input || {}); } catch (e) { content = [{ type: 'text', text: '查詢失敗：' + e.message }]; } results.push({ type: 'tool_result', tool_use_id: c.id, content }); }
+    const results = []; for (const c of calls) { let content; try { content = round >= 1 ? [{ type: 'text', text: '說明書只能查一次，已經查過了。請直接輸出場景 JSON（沒查到的用基本形狀自己做）。' }] : await onTool(c.name, c.input || {}); if (round === 0) content = content.concat([{ type: 'text', text: '（查好了，接著直接輸出完整的場景 JSON，不要再查。）' }]); } catch (e) { content = [{ type: 'text', text: '查詢失敗：' + e.message }]; } results.push({ type: 'tool_result', tool_use_id: c.id, content }); }
     messages.push({ role: 'user', content: results });
   }
   return total;
@@ -157,7 +157,7 @@ async function claudeOnce({ model, system, messages, onText, signal, tools }) {
 }
 
 /* 物件說明書工具：模型寫場景前先查它要用的素材與圖示——真的載入、量尺寸、找部位、拍縮圖，看清楚再擺 */
-const TOOLS = [{ name: 'look_up', description: '查物件說明書。寫場景前，把這次要用的素材庫物件（find）和看板圖示（icon）一次查好：回傳實際找到的是哪一個、真實尺寸、預設朝向、可指名的部位（接點、零件）與位置、縮圖。基本形狀（box、cyl…）不用查。',
+const TOOLS = [{ name: 'look_up', description: '查物件說明書（只能查一次，之後就要直接寫場景）。寫場景前，把這次要用的素材庫物件（find）和看板圖示（icon）一次全部列上查好：回傳實際找到的是哪一個、真實尺寸、預設朝向、可指名的部位（接點、零件）與位置、縮圖。基本形狀（box、cyl…）不用查。',
   input_schema: { type: 'object', properties: { objects: { type: 'array', items: { type: 'object', properties: { find: { type: 'string', description: '英文具體描述，之後場景裡寫一樣的 find' }, h: { type: 'number', description: '打算用的高度（公尺），不寫用真實大小' }, params: { type: 'object', description: '內建物件參數，例如 {"formula":"H2O"}' } }, required: ['find'] } }, icons: { type: 'array', items: { type: 'string' } } } } }];
 /* 查過的說明書記下來（重點：找到哪個、尺寸、長軸、部位名稱），之後每輪附在問題前面，模型不用再查一次 */
 const sheetMem = new Map();
