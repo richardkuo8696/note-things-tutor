@@ -210,7 +210,7 @@ export function buildBoard(s, accent) {
       if (it.t === 'circle' || it.t === 'dot') { const r = +it.r || (it.t === 'dot' ? 1 : 5); P(+it.x - r, +it.y - r); P(+it.x + r, +it.y + r); }
       if (Array.isArray(it.box)) { P(+it.box[0], +it.box[1]); P(+it.box[0] + +it.box[2], +it.box[1] + +it.box[3]); }
       if (it.t === 'text' && f && f.lines) { P(f.x, f.y - f.fs); P(f.x, f.y + f.fs * 1.3 * f.lines.length); } });
-    if (isFinite(bb[0])) { const m = 5, x0 = Math.max(0, bb[0] - m), x1 = Math.min(100, bb[2] + m), y0 = Math.max(0, bb[1] - m), y1 = Math.min(hu, bb[3] + m), cw = x1 - x0, chh = y1 - y0;
+    if (!s.nocrop && isFinite(bb[0])) { const m = 5, x0 = Math.max(0, bb[0] - m), x1 = Math.min(100, bb[2] + m), y0 = Math.max(0, bb[1] - m), y1 = Math.min(hu, bb[3] + m), cw = x1 - x0, chh = y1 - y0;
       if (cw > 20 && chh > 10 && (cw < 80 || chh < hu * 0.8)) { crop = { x0, y0, s: 100 / cw }; huL = hu; const w2 = w * cw / 100; h = w2 * chh / cw; w = w2; } } } catch (e) { crop = null; }
   const root = new T.Group(); const mats = [];
   const slabMat = makeMaterial(st.slab[0], st.slab[1]); mats.push(slabMat); if (st.slabOpacity) { slabMat.transparent = true; slabMat.opacity = st.slabOpacity; slabMat.userData.op0 = st.slabOpacity; slabMat.roughness = 0.25; }
@@ -325,7 +325,7 @@ function fitOnce(B, g, K, stack = false) {
 function drawBoard(B, now) {
   const g = B.cv.getContext('2d'), k = B.cv.width / 100, st = B.st;
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, B.cv.width, B.cv.height);
-  if (st.paper && !/0\.0\)$/.test(st.paper)) { g.fillStyle = st.paper; g.fillRect(0, 0, B.cv.width, B.cv.height); }
+  if (st.paper && !B.layer && !/0\.0\)$/.test(st.paper)) { g.fillStyle = st.paper; g.fillRect(0, 0, B.cv.width, B.cv.height); }
   g.setTransform(k, 0, 0, k, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round';
   if (B.crop) g.transform(B.crop.s, 0, 0, B.crop.s, -B.crop.x0 * B.crop.s, -B.crop.y0 * B.crop.s);
   fitBoard(B, g);

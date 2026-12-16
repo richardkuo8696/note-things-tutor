@@ -435,7 +435,7 @@ export class Cine {
         const thr = (Array.isArray(s.through) ? s.through : [s.from, s.to]).filter(x => x != null).map(String);
         o.wire = { thr, close: !!s.close, r: +s.r || 0 }; o.linkMat = mat(s.mat || 'copper', col); o.free = true; break; }
       case 'rod': case 'rope': case 'spring': { o.link = { a: s.from, b: s.to, r: +s.r || (shape === 'rope' ? 0.004 : shape === 'spring' ? 0.03 : 0.008), turns: +s.turns || 10, wire: +s.wire || 0.004 }; o.linkMat = mat(s.mat || (shape === 'rope' ? 'fabric' : 'steel'), col || (shape === 'rope' ? '#c9b48a' : null)); o.free = true; break; }
-      case 'board': { const dk = this.inkMode === 'light', bs = s.style; const B = buildBoard(Object.assign({}, s, { style: dk ? (!bs || /^(white|paper|frost)$/.test(bs) ? 'smoke' : bs) : (bs || 'white') }), this.accent); o.board = B; root.add(B.root); B.mats.forEach(m => o.mats.push(m)); o.half = new T.Vector3(B.w / 2, B.h / 2, 0.01); o.cy = B.h / 2; o.face = s.face; break; }
+      case 'board': { const B = this._buildBoard(s); o.board = B; root.add(B.root); B.mats.forEach(m => o.mats.push(m)); o.half = new T.Vector3(B.w / 2, B.h / 2, 0.01); o.cy = B.h / 2; o.face = s.face; break; }
       case 'arrow': { o.arrow = this._arrowMesh(mat(s.mat || 'ink', col || (this.look && this.look.line) || '#f3f3f1'), +s.r || 0.012, true); root.add(o.arrow); o.vec = { from: s.from, to: s.to, dir: s.dir, len: s.len }; o.free = true; break; }
       case 'force': { o.arrow = this._arrowMesh(mat('ink', col || (this.look && this.look.line) || '#f3f3f1'), +s.r || 0, true); root.add(o.arrow); o.force = { on: s.on, kind: s.kind || 'applied', dir: s.dir, mag: s.mag, to: s.to, mu: s.mu }; o.free = true; break; }
       case 'bar': { const w = +s.w || 0.06, hmax = +s.h || 0.3, frac = clamp((+s.value || 0) / (+s.max || 1), 0, 1.5); const m = mesh(roundedBox(w, 1, w, w * 0.12), mat(s.mat || 'matte', col || '#f3f3f1'), 0.5); o.bar = { w, h: hmax * frac, mesh: m, k: s.grow === false ? 1 : 0, from: s.from }; m.scale.y = Math.max(1e-3, o.bar.h * o.bar.k); m.position.y = m.scale.y / 2; o.half = new T.Vector3(w / 2, o.bar.h / 2, w / 2); o.cy = o.bar.h / 2; break; }
@@ -608,6 +608,7 @@ export class Cine {
   /* 不可穿模：新物件放下去如果跟別的實心物件重疊（又不是放在它上面），沿 x 推開。 */
   _resolveOverlap(o) {
     const skip = new Set(); o._lastM = null;
+    if (o.board && this._boardLayer(o)) return;
     if (o.board && !o.deferred) this._boardGap(o);   // 後面段落才出現的看板，等它出現時再看（那一段可能會把舊看板收起來）
     for (let k = 0; k < 12; k++) {
       const b = this._box(o).expandByScalar(-0.002); let hit = null;
@@ -629,9 +630,26 @@ export class Cine {
     }
   }
   /* 看板跟看板：兩張只差幾公分前後、上下左右又疊在一起，從鏡頭看就是字疊字。沿看板平面（上下或左右）挪開，不是往前推 */
+  /* 同一個位置、差不多大的看板疊在一起（天空、星星、地面分開畫）：模型是在畫同一張圖的圖層，不是放錯位置。
+     後來的看板變成透明圖層（沒有板子、沒有底色）貼在前一張的正前方，跟著它動 */
+  _buildBoard(s, extra) { const dk = this.inkMode === 'light', bs = s.style; return buildBoard(Object.assign({}, s, { style: dk ? (!bs || /^(white|paper|frost)$/.test(bs) ? 'smoke' : bs) : (bs || 'white') }, extra || {}), this.accent); }
+  _boardLayer(o) {
+    if (o.layerOf) return true;
+    const b0 = this._box(o), s0 = b0.getSize(new T.Vector3()), a0 = s0.x * s0.y; if (a0 <= 0) return false;
+    for (const p of this.objs.values()) { if (p === o || !p.board || p.zone !== o.zone || p.layerOf === o.id || p.dead) continue;
+      const q = this._box(p), sq = q.getSize(new T.Vector3()), ix = Math.min(b0.max.x, q.max.x) - Math.max(b0.min.x, q.min.x), iy = Math.min(b0.max.y, q.max.y) - Math.max(b0.min.y, q.min.y);
+      if (ix <= 0 || iy <= 0 || ix * iy < 0.6 * Math.min(a0, sq.x * sq.y)) continue; const cz = (b0.min.z + b0.max.z) / 2 - (q.min.z + q.max.z) / 2; if (Math.abs(cz) > 0.15 || Math.abs(o.root.rotation.y - p.root.rotation.y) > 0.2) continue;
+      const base = p.layerOf ? this._get(p.layerOf) || p : p; const n = [...this.objs.values()].filter(x => x.layerOf === base.id).length + 1;
+      if (o.board.crop) { const old = o.board, B = this._buildBoard(o.spec, { nocrop: true }); old.root.parent && old.root.parent.remove(old.root); o.mats = o.mats.filter(m => !old.mats.includes(m)); B.mats.forEach(m => o.mats.push(m)); for (const k of ['stepTo', 'reveal', 'hl', 'time']) B[k] = old[k]; o.board = B; o.root.add(B.root); o.half = new T.Vector3(B.w / 2, B.h / 2, 0.01); o.cy = B.h / 2; this._setOpacity(o, o.opacity); }   // 圖層要跟底圖一樣大：不裁切
+      o.layerOf = base.id; o._att = base; o.board.layer = true; o.board.dirty = true; if (o.board.root.children[0]) o.board.root.children[0].visible = false;
+      o.root.position.copy(base.root.position); o.root.rotation.copy(base.root.rotation); const nrm = new T.Vector3(0, 0, 1).applyEuler(base.root.rotation); o.root.position.addScaledVector(nrm, 0.012 + 0.004 * n); o.root.updateMatrixWorld(true); o._lastM = null;
+      return true; }
+    return false;
+  }
   _boardGap(o, beat) {
+    if (this._boardLayer(o)) return;
     const gone = new Set(); for (const a of (beat && Array.isArray(beat.do) ? beat.do : [])) for (const k of ['hide', 'remove']) if (a && a[k] != null) for (const x of [].concat(a[k])) gone.add(String(x));   // 同一段會收起來的舊看板不算
-    const others = [...this.objs.values()].filter(p => p !== o && p.board && p.zone === o.zone && !gone.has(p.id) && !p.deferred && !(p.spec && p.spec.hide && p.opacity < 0.05)).map(p => ({ p, q: this._box(p) }));
+    const others = [...this.objs.values()].filter(p => p !== o && p.board && p.zone === o.zone && !p.layerOf && p.layerOf !== o.id && !gone.has(p.id) && !p.deferred && !(p.spec && p.spec.hide && p.opacity < 0.05)).map(p => ({ p, q: this._box(p) }));
     const b0 = this._box(o), gy = this.set && this.set.ground != null ? this.set.ground : 0;
     const clash = (b) => others.find(({ q }) => Math.min(b.max.x, q.max.x) - Math.max(b.min.x, q.min.x) > 0.02 && Math.min(b.max.y, q.max.y) - Math.max(b.min.y, q.min.y) > 0.02 && Math.min(b.max.z, q.max.z) - Math.max(b.min.z, q.min.z) > -0.35);
     const first = clash(b0); if (!first) return;
@@ -692,7 +710,9 @@ export class Cine {
   _issue(msg) { if (!this.issues.includes(msg)) { this.issues.push(msg); this.log('[檢查] ' + msg); } }
 
   /* 旁白時間：中文約每秒 4.3 字；英文一個字算 2 字。關鍵字出現在念到的瞬間。 */
-  static plain(say) { return String(say || '').replace(/[【】]/g, ''); }
+  /* 英文字緊貼著強調括號（If I【were】you）：括號拿掉後單字會黏在一起，先補空格 */
+  static spaced(say) { return String(say || '').replace(/([A-Za-z0-9.,!?'])【/g, '$1 【').replace(/】([A-Za-z0-9])/g, '】 $1'); }
+  static plain(say) { return Cine.spaced(say).replace(/[【】]/g, ''); }
   static speakLen(str) { const s = String(str || ''); const en = (s.match(/[A-Za-z0-9]+/g) || []).length; return s.replace(/[A-Za-z0-9]+/g, '').replace(/[\s，。、！？：；,.!?]/g, '').length + en * 2 + (s.match(/[，。、！？：；,.!?]/g) || []).length * 0.6; }
   keyTime(beat, key) {
     if (key == null) return 0; if (isNum(key)) return key;
@@ -721,6 +741,9 @@ export class Cine {
     let end = Math.max(sayDur, isNum(b.dur) ? b.dur : 0, 1.2);
     /* 這一段新出現的東西（看板、物件）一定要在畫面裡：鏡頭只看一個點（全景）時，把新東西也框進去 */
     const fresh = (Array.isArray(b.objs) ? b.objs : []).filter(x => x && x.id != null && !x.hide && !(this.groups && this.groups.has(String(x.id)))).map(x => String(x.id)).filter(id => { const o = this._get(id, b._zone); return o && (SOLID.has(o.kind) || o.board); });
+    /* 看板項目寫了 k（第幾步出現）卻沒有任何一段用 step 帶出來：每進一段自動往下一步，不會整張圖一直缺一半 */
+    { const stepped = new Set(); for (const bb of this.beats) for (const a of (bb && Array.isArray(bb.do) ? bb.do : [])) if (a && a.step != null) stepped.add(String(a.step));
+      for (const o of this.objs.values()) { const B = o.board; if (!B || stepped.has(o.id) || o.deferred || !o.root.visible || !isFinite(B.stepTo)) continue; const ks = B.items.map(it => it && +it.k).filter(k => isNum(k) && k > B.stepTo); if (ks.length) { B.stepTo = Math.min(...ks); B.dirty = true; } } }
     for (const a of (Array.isArray(b.do) ? b.do : [])) if (a && a.show != null && a.at == null && !a.delay) for (const id of [].concat(a.show).map(String)) { const o = this._get(id, b._zone); if (o && (SOLID.has(o.kind) || o.board) && !fresh.includes(id)) fresh.push(id); }   // 這一段一開始就 show 出來的也算新出現
     if (b.cam && fresh.length) b.cam = (Array.isArray(b.cam) ? b.cam : [b.cam]).map((k, i) => i === 0 && k && this._isPointLook(k.look) ? Object.assign({}, k, { look: [k.look, ...fresh] }) : k);
     if (b.cam) { const c = Array.isArray(b.cam) ? b.cam : [b.cam]; for (const k of c) { const d = this.keyTime(b, k.at) + (isNum(k.dur) ? k.dur : 1.6); end = Math.max(end, d); this._schedule(this.keyTime(b, k.at), () => this.camTo(k)); } }
@@ -928,6 +951,9 @@ export class Cine {
     const dur = isNum(a.dur) ? Math.max(0.4, a.dur) : 0.6, ease = a.ease || 'inout';
     const G = this.groups; if (a.flow != null && G && G.has(String(a.flow))) { for (const w of G.get(String(a.flow))) this.act(Object.assign({}, a, { flow: w, n: undefined }), beat); return; }   // 每條分線依自己的長度分配點數   // 整個電路一起流
     const ids = (v) => (Array.isArray(v) ? v : [v]).flatMap(x => G && G.has(String(x)) ? G.get(String(x)) : [String(x)]);
+    /* 動作寫的是一群複製品（n 個電子、整個電路）或一串 id：每一個都做一次 */
+    for (const k of ['move', 'turn', 'scale', 'grow', 'spin', 'orbit', 'oscillate', 'swing', 'stop', 'morph', 'set']) { const v = a[k]; if (v == null || typeof v === 'object' && !Array.isArray(v)) continue;
+      if (Array.isArray(v) ? v.length > 1 || (v.length === 1 && G && G.has(String(v[0]))) : G && G.has(String(v))) { const list = ids(v); if (list.length) { const MAIN = /^(show|hide|remove|tint|untint|undim|dim|label|unlabel|eq|title|num|step|flow|spot|tag|move|turn|scale|grow|spin|orbit|oscillate|swing|stop|morph|set|play|arrow)$/, one = {}; for (const [x, y] of Object.entries(a)) if (!MAIN.test(x)) one[x] = y; list.forEach(id => this.act(Object.assign({}, one, { [k]: id }), beat)); a = Object.assign({}, a); delete a[k]; } } }
     const get = (id) => { const o = this._get((id)); if (!o) this._issue('找不到物件「' + id + '」'); return o; };
     if (a.show != null) for (const id of ids(a.show)) { const o = get(id); if (o) { const v0 = o.opacity; this.tween(0, dur, p => this._setOpacity(o, v0 + (1 - v0) * p), ease); } }
     if (a.hide != null) for (const id of ids(a.hide)) { const o = get(id); if (o) { const v0 = o.opacity; this.tween(0, dur, p => this._setOpacity(o, v0 * (1 - p)), ease); this._unlabel(o.id); } }
@@ -1344,7 +1370,7 @@ export class Cine {
     if (sb && sb.text) {
       const a = clamp((t - sb.t0) / 0.3, 0, 1) * (this.time > this.beatEnd + 0.4 && !this.beats[this.bi + 1] && this.final ? clamp(1 - (this.time - this.beatEnd - 0.4) / 0.5, 0, 1) : 1);
       g.globalAlpha = a; const fs = H * 0.04; g.font = `400 ${fs}px ${FONT}`; g.textAlign = 'left';
-      const segs = []; const re = /【([^】]*)】|([^【]+)/g; let m; while ((m = re.exec(sb.text))) segs.push(m[1] != null ? { s: m[1], key: true } : { s: m[2], key: false });
+      const segs = []; const re = /【([^】]*)】|([^【]+)/g; let m; const stx = Cine.spaced(sb.text); while ((m = re.exec(stx))) segs.push(m[1] != null ? { s: m[1], key: true } : { s: m[2], key: false });
       const lines = [[]]; let lw = 0; const maxW = W * 0.84;
       for (const sg of segs) for (const ch of (sg.key ? [sg.s] : [...sg.s])) { const w = g.measureText(ch).width; if (lw + w > maxW && lines[lines.length - 1].length) { lines.push([]); lw = 0; } lines[lines.length - 1].push({ ch, w, key: sg.key }); lw += w; }
       const lh = fs * 1.35, y0 = H * (1 - 0.09 - this._ub()) - (lines.length - 1) * lh / 2;
