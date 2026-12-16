@@ -329,6 +329,15 @@ function fitOnce(B, g, K, stack = false) {
   /* 標題這類字寫在電路上方卻壓到電路、上面又沒空間：整個電路（符號和導線座標）往下移，再排一次 */
   if (B._need > 0 && !B._sdyDone) { B.sdy = (B.sdy || 0) + B._need; B._need = 0; B._sdyDone = true; fitOnce(B, g, K, stack); B._sdyDone = false; }
 }
+/* 字和線的顏色要跟它底下的顏色有對比：模型在深色看板上鋪了一塊淺色底（牌面、紙），上面的字就改用深色，反過來也一樣 */
+const lum = (c) => { const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(c || '').trim()); if (!m) return null; let h = m[1]; if (h.length === 3) h = [...h].map(x => x + x).join(''); const v = [0, 2, 4].map(k => parseInt(h.slice(k, k + 2), 16) / 255).map(x => x <= 0.04 ? x / 12.9 : Math.pow((x + 0.055) / 1.055, 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+function inkOn(B, i, ink) {
+  const it = B.items[i], f = B.fit && B.fit[i]; let cx, cy; if (f && f.b) { cx = (f.b[0] + f.b[2]) / 2; cy = (f.b[1] + f.b[3]) / 2; } else if (f && isFinite(f.x)) { cx = f.x; cy = f.y; } else if (it && it.x != null) { cx = +it.x; cy = +it.y; } else return ink;
+  let bg = null; for (let j = i - 1; j >= 0; j--) { const q = B.items[j]; if (!q || !q.fill || (+q.k || 0) > B.stepTo) continue; const L = lum(q.fill); if (L == null) continue;
+    const qx = +q.x || 0, qy = +q.y || 0; let inside = false; if (q.t === 'rect') { const w = +(q.wd || q.w || 0), h = +(q.ht || q.h || 0); inside = cx >= qx && cx <= qx + w && cy >= qy && cy <= qy + h; } else if (q.t === 'circle') inside = Math.hypot(cx - qx, cy - qy) <= (+q.r || 5);
+    if (inside) { bg = L; break; } }
+  if (bg == null) return ink; const li = lum(ink); if (li == null) return ink; if (Math.abs(bg - li) > 0.3) return ink; return bg > 0.35 ? '#15161a' : '#f3f3f0';
+}
 function drawBoard(B, now) {
   const g = B.cv.getContext('2d'), k = B.cv.width / 100, st = B.st;
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, B.cv.width, B.cv.height);
@@ -343,7 +352,7 @@ function drawBoard(B, now) {
     if (!B.reveal.has(i)) B.reveal.set(i, now);
     const p = Math.min(1, (now - B.reveal.get(i)) / (it.t === 'text' || it.t === 'math' ? 0.45 : it.t === 'icon' || it.t === 'svg' ? 1.4 : 0.7)); if (p < 1) anim = true;
     const hl = B.hl.has(String(it.id)) || (it.ref != null && B.hl.has(String(it.ref)));
-    const ink = hl || it.color === 'accent' ? B.accent : it.color === 'sub' ? st.sub : (it.color && /^#/.test(it.color) ? it.color : st.ink);
+    const ink = hl || it.color === 'accent' ? B.accent : it.color === 'sub' ? inkOn(B, i, st.sub) : (it.color && /^#/.test(it.color) ? it.color : inkOn(B, i, st.ink));
     // 有厚度與陰影：先畫一層柔和的影子，再畫本體
     g.save(); g.globalAlpha = p; g.shadowColor = 'rgba(0,0,0,0.22)'; g.shadowBlur = 0.8; g.shadowOffsetX = 0.25; g.shadowOffsetY = 0.35;
     g.strokeStyle = ink; g.fillStyle = ink; g.lineWidth = it.w != null ? +it.w : 0.7;
