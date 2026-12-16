@@ -4,7 +4,7 @@
 import * as T from './vendor/three-cine.min.js';
 import { roundedBox, makeMaterial } from './cine-assets.js';
 import { compileExpr } from './cine-expr.js';
-import { find2D } from './cine-lib.js';
+import { find2D, find2DList } from './cine-lib.js';
 
 /* 2D 素材圖示：向量線條，一筆一筆畫出來（不貼圖片）。資料用到才載入。 */
 const ICONS = new Map();
@@ -12,6 +12,15 @@ function icon(B, it) {
   const q = String(it.find || it.name || '');
   if (!ICONS.has(q)) ICONS.set(q, { st: 'wait', p: find2D(q).then(d => { const r = ICONS.get(q); r.d = d; r.st = d ? 'ok' : 'none'; r.parts = d ? iconParts(d) : null; }).catch(() => { ICONS.get(q).st = 'none'; }) });
   const r = ICONS.get(q); if (r.st === 'wait') r.p.then(() => { B.dirty = true; }); return r;
+}
+/* 2D 圖示說明書：找到哪一個、長什麼樣（白底黑線小縮圖），給模型生成前確認 */
+export async function iconSheet(q) {
+  const d = await find2D(String(q || '')); const alts = (await find2DList(q, 4)).map(x => '@' + x.id);
+  if (!d) return { find: q, found: false, alternatives: alts };
+  const parts = iconParts(d), v = d.v || 24, S = 96, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, S, S); g.translate(8, 8); g.scale((S - 16) / v, (S - 16) / v); g.lineWidth = d.k === 's' ? 1.6 : 1.2; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = g.fillStyle = '#111';
+  for (const q2 of parts) { g.stroke(q2.p); if (d.k === 'f') g.fill(q2.p, 'evenodd'); }
+  return { find: q, found: true, id: d.id, alternatives: alts.filter(x => x !== '@' + d.id).slice(0, 3), img: cv.toDataURL('image/png') };
 }
 let _svgPath = null;
 function pathLen(d) { try { if (!_svgPath) _svgPath = document.createElementNS('http://www.w3.org/2000/svg', 'path'); _svgPath.setAttribute('d', d); return _svgPath.getTotalLength() || 50; } catch (e) { return 60; } }
