@@ -87,14 +87,24 @@ async function ttsEL(b, prev, next) {
     at = (i) => { const k = sp.map[Math.max(0, Math.min(sp.map.length - 1, i))] ?? i; return n === text.length ? st[Math.min(n - 1, k)] : st[Math.min(n - 1, Math.round(k / Math.max(1, text.length) * n))]; }; }
   return { buf, dur: buf.duration, at };
 }
+/* 念稿排隊：ElevenLabs 方案有「同時連線數」上限，一次全送會被拒絕（429）。照段落順序最多同時 2 個；
+   被拒絕或伺服器忙就稍等重試；真的念不出來改用瀏覽器朗讀，不會只有字沒有聲音。 */
+const ttsQ = []; let ttsRun = 0;
+function pumpTTS() { while (ttsRun < 2 && ttsQ.length) { const job = ttsQ.shift(); ttsRun++; job().catch(() => {}).finally(() => { ttsRun--; pumpTTS(); }); } }
 function prepVoice(b, i, beats) {
-  if (b._tts) return; const t0 = now();
+  if (b._tts) return;
   if (!kE()) { b._tts = 'web'; return; }
-  b._tts = 'wait'; const prev = i > 0 && beats[i - 1] ? toSpeech(beats[i - 1].say).text : '';
+  b._tts = 'wait'; b._turn = turn; const prev = i > 0 && beats[i - 1] ? toSpeech(beats[i - 1].say).text : '';
   const nb = beats[i + 1], next = nb && typeof nb.say === 'string' ? toSpeech(nb.say).text : '';
-  ttsEL(b, prev, next).then(v => { b._voice = v; b._audioDur = v.dur; if (v.at) b._at = v.at; b._tts = 'ok'; stat.tts.push(Math.round(now() - t0)); })
-    .catch(e => { b._tts = 'fail'; log('念稿失敗：' + e.message); });
-  setTimeout(() => { if (b._tts === 'wait') { b._tts = 'fail'; log('念稿超過 6 秒，先不念這段'); } }, 6000);
+  ttsQ.push(async () => { const t0 = now();
+    for (let k = 0; ; k++) {
+      if (b._tts !== 'wait' || b._turn !== turn) return;
+      try { const v = await ttsEL(b, prev, next); if (b._tts !== 'wait') return; b._voice = v; b._audioDur = v.dur; if (v.at) b._at = v.at; b._tts = 'ok'; stat.tts.push(Math.round(now() - t0)); return; }
+      catch (e) { const busyErr = /429|5\d\d|Failed to fetch|network/i.test(e.message);
+        if (busyErr && k < 3) { await new Promise(r => setTimeout(r, 350 * (k + 1))); continue; }
+        if (b._tts === 'wait') { b._tts = 'web'; log('念稿失敗，這段改用瀏覽器朗讀：' + e.message.slice(0, 90)); } return; } } });
+  pumpTTS();
+  setTimeout(() => { if (b._tts === 'wait') { b._tts = 'web'; log('念稿超過 8 秒，這段改用瀏覽器朗讀'); } }, 8000);
 }
 function speak(b) {
   said.push(plain(b.say)); if (said.length > 4) said.shift();
@@ -149,19 +159,28 @@ async function claudeOnce({ model, system, messages, onText, signal, tools }) {
 /* 物件說明書工具：模型寫場景前先查它要用的素材與圖示——真的載入、量尺寸、找部位、拍縮圖，看清楚再擺 */
 const TOOLS = [{ name: 'look_up', description: '查物件說明書。寫場景前，把這次要用的素材庫物件（find）和看板圖示（icon）一次查好：回傳實際找到的是哪一個、真實尺寸、預設朝向、可指名的部位（接點、零件）與位置、縮圖。基本形狀（box、cyl…）不用查。',
   input_schema: { type: 'object', properties: { objects: { type: 'array', items: { type: 'object', properties: { find: { type: 'string', description: '英文具體描述，之後場景裡寫一樣的 find' }, h: { type: 'number', description: '打算用的高度（公尺），不寫用真實大小' }, params: { type: 'object', description: '內建物件參數，例如 {"formula":"H2O"}' } }, required: ['find'] } }, icons: { type: 'array', items: { type: 'string' } } } } }];
+/* 查過的說明書記下來（重點：找到哪個、尺寸、長軸、部位名稱），之後每輪附在問題前面，模型不用再查一次 */
+const sheetMem = new Map();
+function memNote() { if (!sheetMem.size) return ''; return '之前查過的說明書（直接用，不用再查；位置單位公分、相對底部中心）：\n' + [...sheetMem.values()].slice(-16).join('\n'); }
+function remember(r) { if (!r || !r.find || r.error || r.found === false) return; const parts = r.parts ? Object.entries(r.parts).map(([k, v]) => k + JSON.stringify(v)).slice(0, 10).join(' ') : ''; sheetMem.delete(r.find.toLowerCase()); sheetMem.set(r.find.toLowerCase(), '- find "' + r.find + '" → ' + (r.name || r.id || '') + '，尺寸 ' + JSON.stringify(r.size_cm || '') + '，長軸 ' + (r.long_axis || '') + (parts ? '，部位 ' + parts : '') + (r.note ? '，' + r.note : '')); }
 async function lookUp(name, input) {
   if (name !== 'look_up') return [{ type: 'text', text: '沒有這個工具' }];
-  const objs = (Array.isArray(input.objects) ? input.objects : []).slice(0, 12), icons = (Array.isArray(input.icons) ? input.icons : []).slice(0, 12);
+  let objs = (Array.isArray(input.objects) ? input.objects : []).slice(0, 12), icons = (Array.isArray(input.icons) ? input.icons : []).slice(0, 12);
+  const known = objs.filter(o => o && o.find && sheetMem.has(String(o.find).toLowerCase()) && !o.params); objs = objs.filter(o => !known.includes(o));
   const t0 = now(); const [S3, S2] = await Promise.all([Promise.all(objs.map(o => c.inspect(o.find, Object.assign({}, o.params || {}, o.h ? { h: o.h } : {})).catch(e => ({ find: o.find, error: e.message })))), Promise.all(icons.map(q => iconSheet(q).catch(e => ({ find: q, error: e.message }))))]);
   const out = [{ type: 'text', text: '說明書（尺寸與部位位置單位：公分，位置相對物件底部中心；x 右、y 上、z 朝前（朝鏡頭）。縮圖都從前方偏右上看。部位可在 look、label、arrow、wire through、move to 等地方寫成 "物件id.部位"）' }];
-  for (const r of S3) { const { img, ...rest } = r; out.push({ type: 'text', text: JSON.stringify(rest) }); if (img) out.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: img.split(',')[1] } }); }
+  for (const o of known) out.push({ type: 'text', text: '（之前查過）' + sheetMem.get(String(o.find).toLowerCase()) });
+  for (const r of S3) { remember(r); const { img, ...rest } = r; out.push({ type: 'text', text: JSON.stringify(rest) }); if (img) out.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: img.split(',')[1] } }); }
   for (const r of S2) { const { img, ...rest } = r; out.push({ type: 'text', text: '圖示 ' + JSON.stringify(rest) }); if (img) out.push({ type: 'image', source: { type: 'base64', media_type: 'image/png', data: img.split(',')[1] } }); }
-  log('查說明書：' + objs.map(o => o.find).concat(icons).join('、') + '（' + ((now() - t0) / 1000).toFixed(1) + ' 秒）');
+  log('查說明書：' + (objs.map(o => o.find).concat(icons).join('、') || '（都查過了）') + (known.length ? '；沿用 ' + known.length + ' 份' : '') + '（' + ((now() - t0) / 1000).toFixed(1) + ' 秒）');
   return out;
 }
 
 /* ---------- 引擎 ---------- */
 const stat = { tts: [] };
+/* 模型的原始輸出存起來（設定→紀錄→複製會一起帶），出錯時分得出是模型寫錯、還是引擎做錯 */
+const raws = window.cineRaw = [];
+function raw(kind, text) { raws.push(new Date().toLocaleTimeString() + ' ' + kind + '：\n' + text); if (raws.length > 6) raws.shift(); }
 const logs = [];
 function log(s) { logs.push(new Date().toLocaleTimeString() + ' ' + s); if (logs.length > 200) logs.shift(); const el = $('#log'); if (el) el.textContent = logs.slice(-60).join('\n'); }
 let c = null;
@@ -170,7 +189,7 @@ function makeCine() {
   const ub = () => { let top = $('#mic').getBoundingClientRect().top; const b = $('#bar'); if (getComputedStyle(b).display !== 'none') top = Math.min(top, b.getBoundingClientRect().top); c.uiBottom = innerHeight - top + 8; c.uiTop = Math.max($('#tl').getBoundingClientRect().bottom, $('#tr').getBoundingClientRect().bottom, $('#ring').getBoundingClientRect().bottom) - innerHeight * 0.03; }; ub(); addEventListener('resize', ub); window._ub = ub;
   c.setLook(LOOKS[LOOK()][1]); if (LOOKS[LOOK()][1].ink === 'dark') document.body.classList.add('light'); else document.body.classList.remove('light');
   // 還沒進 3D 前，鏡頭停在高處往下看；第一段鏡頭一動，就像從水面潛進這個世界
-  c.cam.pos.set(0.2, 3.2, 1.6); c.cam.look.set(0, 0, 0); c.pause();
+  c.cam.pos.set(0.6, 9, 7.5); c.cam.look.set(0, 0, -1.5); c.pause();
 }
 
 /* 歷史只留「講了什麼」：場景現況每輪由 contextNote 精簡送一次，不再重送整份舊 JSON（同場景只送變化） */
@@ -196,7 +215,8 @@ async function ask(q) {
   abortC = new AbortController(); const signal = abortC.signal;
   if (turn > 0) { try { cur.src && cur.src.stop(); } catch (e) {} cur.src = null; if ('speechSynthesis' in window) speechSynthesis.cancel(); c.cut(); }
   const patch = turn > 0; turn++;
-  const ctx = contextNote(c); const user = (ctx ? ctx + '\n\n' : '') + '學生：' + q;
+  ttsQ.length = 0;
+  const ctx = [contextNote(c), memNote()].filter(Boolean).join('\n\n'); const user = (ctx ? ctx + '\n\n' : '') + '學生：' + q;
   const messages = hist.concat([{ role: 'user', content: user }]);
   let text = '', last = 0, n0 = c.objs.size;
   const base = c._beatBase || 0; stat.base = base;
@@ -218,7 +238,7 @@ async function ask(q) {
       log(got && got.hard ? 'Haiku 判斷這題太難，改由 Sonnet 寫' : 'Haiku 沒寫出可用的場景，改由 Sonnet 寫');
       model = SONNET; usage = await run(model); bill(model, usage, '寫場景（升級）');
     }
-    watch.model = model;
+    watch.model = model; raw('寫場景', text);
     feed(false); c.markFinal(); stat.done = now() - stat.ask; show();
     for (const b of c.beats.slice(base)) if (b._tts === 'ok') meter.ttsChars += plain(b.say).length; ring();
     log(`完成：${model} 念稿 ${stat.tts.join('/')} ms；問題 ${c.issues.slice(-5).join('；') || '無'}`);
@@ -237,23 +257,23 @@ function newIssues() { return c ? c.issues.slice(watch.base).filter(x => ACTIONA
 setInterval(() => { if (busy || !c || !hist.length || watch.tries >= 2) return; const iss = newIssues(); if (!iss.length) { clearTimeout(watch.timer); watch.timer = null; return; }
   if (!watch.timer) watch.timer = setTimeout(() => { watch.timer = null; repair(); }, 1200); }, 500);
 /* 模型看得到畫面：每個新場景搭好、素材載完之後截一張全景小圖給模型，對照自己的重點與旁白找出畫錯的地方（不分科目） */
-const LOOK_MSG = '（系統，不是學生說的）這是你剛才搭好的場景的全景截圖。對照你的 plan 和旁白檢查：該有的東西有沒有出現、該接上的有沒有接上、方向與位置對不對、比例是否看得清楚、有沒有東西擋住或重疊。全部相符只回 {"ok":1}；有不符就只輸出修正 JSON：{"objs":[要重寫或補上的物件（同 id 取代舊的）],"remove":[要拿掉的 id]}，必要時加一兩段簡短的 beats 改口。';
+const LOOK_MSG = '（系統，不是學生說的）這是你剛才搭好的場景的全景截圖。對照你的 plan 和旁白檢查：該有的東西有沒有出現、該接上的有沒有接上、方向與位置對不對、比例是否看得清楚、有沒有東西擋住或重疊。全部相符只回 {"ok":1}；有不符就只輸出修正 JSON：{"objs":[只放真的錯的或缺的物件（同 id 取代舊的），對的不要重寫],"remove":[要拿掉的 id]}，必要時加一兩段簡短的 beats 改口。方向寫 axis、位置盡量用關係（"id.部位"、beside），不要自己算角度。';
 function lookCheck() {
   if (!c || LS.get('cine_look_check') === '0') return; const t0 = turn; const shot = c.snapshot(512); if (!shot) return;
   const go = () => { if (turn !== t0) return; if (busy) return setTimeout(go, 800); repair(shot); }; go();
 }
 async function repair(look) {
   const iss = look ? [] : newIssues(); if ((!look && !iss.length) || busy) return; iss.forEach(x => watch.sent.add(x)); if (!look) watch.tries++;
-  busy = true; abortC = new AbortController(); const signal = abortC.signal; log('回報給模型修正：' + iss.join('；'));
+  busy = true; abortC = new AbortController(); const signal = abortC.signal; if (iss.length) log('回報給模型修正：' + iss.join('；'));
   const msg = '（系統回報，不是學生說的）引擎在畫剛才的場景時發現：\n- ' + iss.join('\n- ') + '\n\n請只輸出一個修正用的 JSON：{"objs":[要重寫或補上的物件（同 id 會取代舊的）],"remove":[要拿掉的 id],"beats":[只有在剛才的旁白跟實際結果不一樣時，才加一兩段簡短改口或補充，格式同前，可放 play 等動作]}。不要重講整個場景。';
-  const content = look ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: look.split(',')[1] } }, { type: 'text', text: (contextNote(c) || '') + '\n\n' + LOOK_MSG }] : msg;
+  const content = look ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: look.split(',')[1] } }, { type: 'text', text: [contextNote(c), memNote(), LOOK_MSG].filter(Boolean).join('\n\n') }] : [memNote(), msg].filter(Boolean).join('\n\n');
   if (look) log('把場景截圖給模型檢查畫面跟旁白合不合');
   const messages = hist.concat([{ role: 'user', content }]); let text = '';
   try {
     // 檢查不過的修正一律交給 Sonnet（Haiku 寫錯的，由較強的模型補）
     const model = MODEL() === 'auto' ? SONNET : MODEL();
     const usage = await claude({ model, system: [{ type: 'text', text: CINE_SYS, cache_control: { type: 'ephemeral' } }], messages, signal, tools: TOOLS, onTool: lookUp, onRound: () => { text = ''; }, onText: (d) => { text += d; } });
-    const fix = partialJSON(text);
+    raw(look ? '看圖檢查' : '修正', text); const fix = partialJSON(text);
     if (look && fix && fix.ok) { log('看過截圖：畫面跟旁白相符'); bill(model, usage, '看圖檢查'); busy = false; abortC = null; if (pendingQ) { const p = pendingQ; pendingQ = ''; ask(p); } return; }
     if (fix) { const hasBeats = Array.isArray(fix.beats) && fix.beats.length; if (hasBeats) { c.final = false; c._ended = false; c.nextSegment(); }
       const base = c._beatBase || 0; c.load(Object.assign({ scene: c.zone }, fix), { patch: true });
@@ -269,7 +289,7 @@ async function repair(look) {
 /* 第一次發問：首頁像水面一樣被打散，底下的 3D 世界浮上來（模型同時在寫，水波剛好蓋掉等待） */
 function dive() {
   if (document.body.classList.contains('diving')) return;
-  c.resume();
+  c.descend(9); c.resume();   // 穿過水面後鏡頭從高空慢慢降下來，第一段的鏡頭一來就順著接到畫面
   if (/[?&]nowater=1/.test(location.search)) { document.body.classList.add('in3d'); return; }
   document.body.classList.add('diving');
   const L = LOOKS[LOOK()][1], light = L.ink === 'dark';
@@ -302,6 +322,8 @@ function talking() { const on = !!(cur.src || ('speechSynthesis' in window && sp
    接著等聽寫：真的是學生在說話就打斷、改答新問題；只是回音或雜音，約 1.8 秒後從停下的地方繼續講。 */
 let vad = null, held = false, holdT = null;
 function playing() { return !!((cur.src && AC && AC.state !== 'closed') || ('speechSynthesis' in window && speechSynthesis.speaking)); }
+/* 老師這一輪還在進行：在寫、在念、或動畫還在演，任何一個都算（以前只看「有沒有聲音在播」，念稿失敗沒聲音時就偵測不到） */
+function teaching() { return playing() || busy || !!(c && c.beats.length && c.bi >= 0 && !c._ended); }
 async function startVad() {
   if (vad || !navigator.mediaDevices) return;
   try {
@@ -316,14 +338,21 @@ async function startVad() {
       if (sp) echo += (rms - echo) * (rms < echo ? 0.1 : 0.03); else echo *= 0.9;   // 喇叭漏進來的聲音（回音）的平均大小
       const loud = rms > Math.max(floor * (sp ? 4 : 3), sp ? echo * 2.5 : 0, 0.012);
       on = loud ? on + 1 : 0;
-      if (sp && on >= 4) hold();
+      if (!held && on >= 3 && teaching()) hold();
       if (held && loud) extendHold();
       vad.t = setTimeout(tick, 40); };
     tick(); log('音量偵測已開');
   } catch (e) { log('音量偵測開不起來：' + e.message); }
 }
 function stopVad() { if (!vad) return; clearTimeout(vad.t); vad.st.getTracks().forEach(t => t.stop()); try { vad.A.close(); } catch (e) {} vad = null; release(true); }
-function hold() { held = true; log('聽到學生出聲，老師先停'); if (AC && AC.state === 'running') AC.suspend(); if ('speechSynthesis' in window && speechSynthesis.speaking) speechSynthesis.pause(); if (c) c.pause(); extendHold(); }
+/* 聽寫一出現前幾個字、而且不是回音：確定是學生在插話，老師立刻停（聲音、動畫、還在寫的那一輪都停），等學生講完再回答 */
+let cutDone = false;
+function interrupt(t) {
+  if (cutDone) return; cutDone = true; held = false; clearTimeout(holdT); log('插話（聽到「' + t + '」）：老師停下來聽');
+  try { cur.src && cur.src.stop(); } catch (e) {} cur.src = null; if ('speechSynthesis' in window) speechSynthesis.cancel(); if (AC && AC.state === 'suspended') AC.resume();
+  ttsQ.length = 0; if (c) { c.cut(); c.resume(); } if (abortC) abortC.abort();
+}
+function hold() { held = true; log('聽到學生出聲，老師先停'); if (AC && AC.state === 'running') AC.suspend(); if ('speechSynthesis' in window && speechSynthesis.speaking) speechSynthesis.pause(); if (c && c.bi >= 0 && !c._ended) c.pause(); extendHold(); }
 function extendHold() { clearTimeout(holdT); holdT = setTimeout(() => release(true, '只是雜音或回音，老師繼續'), 1800); }
 function release(go, why) { if (!held) return; held = false; clearTimeout(holdT); if (why) log(why); if (AC && AC.state === 'suspended') AC.resume(); if ('speechSynthesis' in window) speechSynthesis.resume(); if (c && go) c.resume(); }
 function mic() {
@@ -336,12 +365,13 @@ function startRec(SR) {
   let used = 0, text = '', timer = null;
   const send = () => { timer = null; const t = text.trim(); text = ''; if (!t) return;
     const chars = t.replace(/[\s，。、！？,.!?]/g, '').length;
-    if (held || talking() || busy) { if (chars < 2 || isEcho(t)) { log('略過（像回音或太短）：' + t); release(true, '老師繼續'); return; } log('插話：' + t); }
-    release(true); ask(t); };
+    if (!cutDone && (held || talking() || busy)) { if (chars < 2 || isEcho(t)) { log('略過（像回音或太短）：' + t); release(true, '老師繼續'); return; } log('插話：' + t); }
+    cutDone = false; release(true); ask(t); };
   r.onresult = (e) => { let t = ''; for (let i = used; i < e.results.length; i++) t += e.results[i][0].transcript; text = t;
     if (held) extendHold();
+    if (!cutDone && (held || teaching())) { const ch = t.replace(/[\s，。、！？,.!?]/g, '').length; if (ch >= 2 && !isEcho(t)) interrupt(t.trim()); }
     if (t.trim()) { $('#q').value = t; if (!document.body.classList.contains('in3d')) $('#heard').textContent = t; }
-    clearTimeout(timer); timer = setTimeout(() => { used = e.results.length; send(); }, 1000); };
+    clearTimeout(timer); timer = setTimeout(() => { used = e.results.length; send(); }, 800); };
   r.onerror = (e) => { if (e.error === 'no-speech' || e.error === 'aborted') return;
     const m = { 'not-allowed': '麥克風權限被擋住了，請在瀏覽器網址列旁允許麥克風', 'service-not-allowed': '這個瀏覽器不讓網頁用語音辨識，請按右上「對話」打字', network: '語音辨識連不上網路，請再試一次或改用打字', 'audio-capture': '找不到麥克風' };
     const msg = m[e.error] || ('語音辨識出錯：' + e.error); log(msg); if (e.error !== 'network') { live = false; document.body.classList.remove('listening'); } if (!document.body.classList.contains('in3d')) $('#heard').textContent = msg; else $('#stat').textContent = msg; };
@@ -366,7 +396,7 @@ addEventListener('DOMContentLoaded', () => {
   makeCine();
   $('#go').onclick = () => ask($('#q').value); $('#q').onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) ask($('#q').value); };
   $('#mic').onclick = mic; $('#gear').onclick = () => { $('#set').classList.contains('on') ? $('#set').classList.remove('on') : openSettings(); }; $('#save').onclick = saveSettings; $('#close').onclick = () => $('#set').classList.remove('on');
-  $('#logbtn').onclick = () => { $('#set').classList.remove('on'); $('#logp').classList.add('on'); }; $('#logx').onclick = () => $('#logp').classList.remove('on'); $('#copy').onclick = () => navigator.clipboard && navigator.clipboard.writeText(logs.join('\n'));
+  $('#logbtn').onclick = () => { $('#set').classList.remove('on'); $('#logp').classList.add('on'); }; $('#logx').onclick = () => $('#logp').classList.remove('on'); $('#copy').onclick = () => navigator.clipboard && navigator.clipboard.writeText(logs.join('\n') + (raws.length ? '\n\n===== 模型原始輸出（最近幾次）=====\n' + raws.join('\n\n') : ''));
   const toast = (t) => { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 1600); };
   document.querySelectorAll('[data-na]').forEach(b => b.onclick = () => toast('3D 測試版只做「學習」的動畫，這個按鈕先不動作'));
   const setMute = () => { $('#mute').classList.toggle('on', muted()); if (GAIN) GAIN.gain.value = muted() ? 0 : 1; }; setMute();
