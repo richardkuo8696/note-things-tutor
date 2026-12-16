@@ -199,13 +199,14 @@ export function buildSet(name, scene, opt = {}) {
     const o = Object.assign({ bg: '#030507', floor: '#05070a', mirror: 0.5, grid: '#47c7ff', gridGlow: 2.2, cell: 0.25, frame: null, fogNear: 4, fogFar: 22 }, opt);
     bg = o.bg; envI = o.envI != null ? o.envI : 0.25; sunI = o.sunI != null ? o.sunI : 1.6; sunColor = o.sunColor || '#e8f2ff'; sun = [1.5, 4, 2.5];
     fog = new T.Fog(o.bg, o.fogNear, o.fogFar);
-    const R = 60;
+    const R = 60;   // 地板夠大：開場從高空往下看也看不到邊
     if (o.mirror > 0) {
       const ref = new T.Reflector(new T.PlaneGeometry(R, R), { textureWidth: 512, textureHeight: 512, color: new T.Color(o.floor).lerp(new T.Color('#ffffff'), 0).multiplyScalar(1) });
       ref.rotation.x = -Math.PI / 2; ref.position.y = -0.002; g.add(ref); ref.userData.setPart = 'mirror';
       const film = new T.Mesh(new T.PlaneGeometry(R, R), new T.MeshStandardMaterial({ color: o.floor, roughness: 0.35, metalness: 0, transparent: true, opacity: 1 - o.mirror * 0.55 }));
       film.rotation.x = -Math.PI / 2; film.receiveShadow = true; g.add(film); film.userData.setPart = 'top';
     } else { const fl = add(new T.PlaneGeometry(R, R), new T.MeshStandardMaterial({ color: o.floor, roughness: 0.85 }), 0, 0, 0); fl.rotation.x = -Math.PI / 2; fl.castShadow = false; fl.userData.setPart = 'top'; }
+    // 鏡頭越高，格線淡出的距離越遠（高空俯瞰時格線鋪滿大地）
     // 格線：一張平面上用著色器算線（抗鋸齒、遠處淡出），比幾百條線段省；顏色乘倍數變 HDR，配合輝光就會發光
     // major＝每幾格一條粗主線（紋路更清楚），cross＝主線交點的小十字（科技感），細線用 op×minor
     const gridMat = (axis) => new T.ShaderMaterial({ transparent: true, depthWrite: false, fog: false,
@@ -217,7 +218,7 @@ export function buildSet(name, scene, opt = {}) {
         void main(){ vec2 p = ${axis ? 'vW.xy' : 'vW.xz'}; vec2 g = p / cell; float l = ln(g, w) * minor;
           if (major > 0.5) { vec2 G = g / major; l = max(l, ln(G, w * 1.9));
             if (cross > 0.5) { vec2 q = abs(fract(G + 0.5) - 0.5) * major; float c = step(min(q.x, q.y), 0.035) * step(max(q.x, q.y), 0.12); l = max(l, c * 1.2); } }
-          float dist = length(vW - cameraPosition); float f = 1.0 - smoothstep(fadeFar * 0.35, fadeFar, dist);
+          float dist = length(vW - cameraPosition); float hc = max(cameraPosition.y - 1.5, 0.0); float f = 1.0 - smoothstep(fadeFar * 0.35 + hc * 0.9, fadeFar + hc * 2.2, dist);
           float a = l * op * f * k; if (a < 0.003) discard; gl_FragColor = vec4(col, min(a, 1.0));
           #include <tonemapping_fragment>
           #include <colorspace_fragment>

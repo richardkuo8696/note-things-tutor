@@ -71,6 +71,21 @@ function resistor(T, mat, opt) {
 }
 function box(T, g, m, w, h, d, x = 0, y = 0, z = 0, r) { const geo = r ? new T.BoxGeometry(w, h, d) : new T.BoxGeometry(w, h, d); return add(T, g, geo, m, x, y + h / 2, z); }
 function cyl(T, g, m, r, h, x = 0, y = 0, z = 0, seg = 32) { return add(T, g, new T.CylinderGeometry(r, r, h, seg), m, x, y + h / 2, z); }
+/* 指針式電表（檢流計 G、電壓表 V、電流表 A、歐姆表 Ω）：錶面朝 +z，指針角度 read：-1 最左、0 中間、1 最右（set 可以平滑改它，做偏轉） */
+function meter(T, mat, opt) {
+  const g = G(T), W = 0.07, H = 0.055, D = 0.035, read = Math.max(-1, Math.min(1, +opt.read || 0)), sym = String(opt.kind || opt.label || 'G').slice(0, 2);
+  box(T, g, mat('plastic', '#2a2d33'), W, H, D, 0, 0, 0);
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 200; const x = cv.getContext('2d');
+  x.fillStyle = '#f4f2ea'; x.fillRect(0, 0, 256, 200); x.strokeStyle = '#222'; x.lineWidth = 3; x.beginPath(); x.arc(128, 170, 120, Math.PI * 1.2, Math.PI * 1.8); x.stroke();
+  for (let i = 0; i <= 10; i++) { const a = Math.PI * (1.2 + 0.06 * i); x.lineWidth = i % 5 ? 2 : 4; x.beginPath(); x.moveTo(128 + Math.cos(a) * 120, 170 + Math.sin(a) * 120); x.lineTo(128 + Math.cos(a) * (i % 5 ? 106 : 98), 170 + Math.sin(a) * (i % 5 ? 106 : 98)); x.stroke(); }
+  x.fillStyle = '#222'; x.font = 'bold 56px sans-serif'; x.textAlign = 'center'; x.fillText(sym, 128, 150);
+  const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; const fm = new T.MeshStandardMaterial({ map: tex, roughness: 0.6 });
+  const face = add(T, g, new T.PlaneGeometry(W * 0.86, H * 0.78), fm, 0, H * 0.5, D / 2 + 0.0006);
+  const piv = new T.Group(); piv.position.set(0, H * 0.5 - H * 0.39 + H * 0.78 * (30 / 200), D / 2 + 0.0012); g.add(piv);
+  const nd = add(T, piv, new T.BoxGeometry(0.0012, H * 0.62, 0.0008), mat('plastic', '#d62828'), 0, H * 0.31, 0); piv.rotation.z = -read * 0.94;
+  for (const sx of [-1, 1]) { cyl(T, g, mat('plastic', sx < 0 ? '#1b1b1b' : '#c92a2a'), 0.0045, 0.008, sx * W * 0.32, H, -D * 0.1); cyl(T, g, mat('aluminum'), 0.0022, 0.004, sx * W * 0.32, H + 0.008, -D * 0.1); }
+  return g;
+}
 /* 細胞：半透明細胞膜＋細胞核＋胞器 */
 function cell(T, mat, opt) {
   const plant = /plant|植物/.test(opt.kind || opt.type || ''), g = G(T), R = 0.12;
@@ -116,6 +131,7 @@ export const KIT = {
   resistor: { z: '電阻 色環電阻', e: 'resistor electronic component circuit', h: 0.025, a: { a: [-0.033, 0, 0], b: [0.033, 0, 0] }, o: '本體橫躺、長軸沿 x，兩腳在左右兩端往下；接點 a（-x 端腳底）、b（+x 端腳底）', p: 'ohm:220', b: resistor },
   capacitor: { z: '電容', e: 'capacitor electrolytic electronic component circuit', h: 0.04, a: { '+': [0.0025, 0, 0], '-': [-0.0025, 0, 0] }, o: '直立圓柱，兩腳在底下；+ 腳在 +x 側', b: (T, m) => { const g = G(T); cyl(T, g, m('aluminum', '#1f4fa8'), 0.007, 0.02, 0, 0.012); cyl(T, g, m('aluminum'), 0.0072, 0.001, 0, 0.032); for (const x of [-0.0025, 0.0025]) cyl(T, g, m('aluminum'), 0.0004, 0.012, x); return g; } },
   led: { z: 'LED 發光二極體', e: 'led light emitting diode electronic component', h: 0.03, a: { anode: [0.0012, 0, 0], cathode: [-0.0012, 0, 0], light: [0, 0.021, 0] }, o: '直立，燈頭在上、兩腳在下；anode（正，+x 側）、cathode（負，-x 側）', p: 'color:"#ff4040"', b: (T, m, o) => { const g = G(T); const c = o.color || '#ff4040'; cyl(T, g, m('glass', c), 0.0028, 0.006, 0, 0.012); const d = add(T, g, new T.SphereGeometry(0.0028, 16, 10, 0, 6.283, 0, Math.PI / 2), m('emissive', c)); d.position.y = 0.018; d.name = 'light'; for (const x of [-0.0012, 0.0012]) cyl(T, g, m('aluminum'), 0.0003, 0.012, x); return g; } },
+  meter: { z: '電表 檢流計 電壓表 電流表 伏特計 安培計 歐姆表', e: 'meter galvanometer voltmeter ammeter multimeter gauge dial needle', h: 0.067, a: { a: [-0.0224, 0.067, -0.0035], b: [0.0224, 0.067, -0.0035] }, o: '錶面朝 +z（朝鏡頭），兩個接線柱在頂上：a（-x 黑）、b（+x 紅）；kind 寫錶面上的字（G／V／A／Ω），read 指針位置 -1～1（0 置中），用 {"set":"id","read":0.6} 讓指針偏轉', p: 'kind:G read:0', b: meter },
   battery: { z: '電池 乾電池', e: 'battery cell aa electric', h: 0.05, a: { '+': [0, 0.0485, 0], '-': [0, 0, 0] }, o: '直立圓柱、長軸沿 y，正極（+，有凸點）在上端、負極（-）在底面；要躺平寫 axis:"+x"（正極朝右）或 axis:"-x"（正極朝左），引擎自己轉', b: (T, m) => { const g = G(T); cyl(T, g, m('aluminum', '#2b2b2b'), 0.007, 0.046); cyl(T, g, m('aluminum', '#e8590c'), 0.00705, 0.012, 0, 0.034); cyl(T, g, m('aluminum'), 0.0025, 0.0025, 0, 0.046); return g; } },
   switch: { z: '開關 閘刀開關', e: 'knife switch electric circuit', h: 0.03, a: { a: [-0.02, 0.018, 0], b: [0.02, 0.018, 0] }, o: '平放在木底座上，兩個接點沿 x；閘刀 lever', b: (T, m) => { const g = G(T); box(T, g, m('wood'), 0.06, 0.006, 0.03); for (const x of [-0.02, 0.02]) box(T, g, m('copper'), 0.004, 0.012, 0.01, x, 0.006); const k = box(T, g, m('copper'), 0.045, 0.002, 0.006, 0, 0.016); k.rotation.z = 0.35; k.name = 'lever'; return g; } },
   transistor: { z: '電晶體', e: 'transistor electronic component', h: 0.025, a: { e: [-0.0013, 0, 0], b: [0, 0, 0], c: [0.0013, 0, 0] }, o: '直立，三支腳在下，沿 x 依序 e、b、c', b: (T, m) => { const g = G(T); const b = add(T, g, new T.CylinderGeometry(0.0025, 0.0025, 0.005, 24, 1, false, 0, Math.PI), m('plastic', '#222')); b.position.y = 0.015; b.rotation.x = Math.PI / 2; for (const x of [-0.0013, 0, 0.0013]) cyl(T, g, m('aluminum'), 0.0002, 0.013, x); return g; } },

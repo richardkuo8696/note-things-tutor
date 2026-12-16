@@ -6,7 +6,7 @@ import os, re, time
 
 D = os.path.dirname(os.path.abspath(__file__))
 FILES = ['cine-app.js', 'cine3d.js', 'cine-prompt.js', 'cine-water.js', 'cine-expr.js', 'cine-physics.js',
-         'cine-board.js', 'cine-assets.js', 'vendor/three-cine.min.js', 'vendor/rapier.mjs', 'cine-lib.js', 'cine-kit.js', 'cine-speak.js', 'cine-t2s.js']
+         'cine-board.js', 'cine-assets.js', 'vendor/three-cine.min.js', 'vendor/rapier.mjs', 'cine-lib.js', 'cine-kit.js', 'cine-speak.js', 'cine-t2s.js', 'cine-kitcat.js']
 v = time.strftime('%Y%m%d%H%M')
 imap = '{"imports":{' + ','.join(f'"./{f}":"./{f}?v={v}"' for f in FILES) + '}}'
 p = os.path.join(D, 'index.html')
