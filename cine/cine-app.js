@@ -209,8 +209,12 @@ function mic() {
   rec = new SR(); rec.lang = 'zh-TW'; rec.interimResults = true; rec.continuous = false; let fin = '';
   document.body.classList.add('listening');
   rec.onresult = (e) => { let t = ''; for (const r of e.results) { t += r[0].transcript; if (r.isFinal) fin = t; } $('#q').value = t; if (!document.body.classList.contains('in3d')) $('#heard').textContent = t; };
-  rec.onend = () => { document.body.classList.remove('listening'); rec = null; const t = fin || $('#q').value; if (t.trim()) ask(t); };
-  rec.onerror = () => {}; rec.start();
+  let err = '';
+  rec.onend = () => { document.body.classList.remove('listening'); rec = null; const t = fin || $('#q').value;
+    if (t.trim()) ask(t); else if (!document.body.classList.contains('in3d')) $('#heard').textContent = err || '沒有聽到聲音，請再按一次麥克風說說看（或按右上「對話」打字）'; };
+  // 麥克風被擋、沒網路等原因要講出來，不要讓畫面停在首頁不動
+  rec.onerror = (e) => { const m = { 'not-allowed': '麥克風權限被擋住了，請在瀏覽器網址列旁允許麥克風', 'service-not-allowed': '這個瀏覽器不讓網頁用語音辨識，請按右上「對話」打字', network: '語音辨識連不上網路，請再試一次或改用打字', 'no-speech': '沒有聽到聲音，請再按一次麥克風', 'audio-capture': '找不到麥克風' }; err = m[e.error] || ('語音辨識出錯：' + e.error); log(err); };
+  try { rec.start(); } catch (e) { document.body.classList.remove('listening'); rec = null; $('#heard').textContent = '語音辨識無法啟動，請按右上「對話」打字'; }
 }
 
 /* ---------- 設定 ---------- */
@@ -239,3 +243,4 @@ addEventListener('DOMContentLoaded', () => {
   const q = new URLSearchParams(location.search).get('q'); if (q) ask(q);
 });
 window.cineAsk = ask;
+window.__cineReady = true;

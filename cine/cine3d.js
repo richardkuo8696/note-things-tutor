@@ -355,7 +355,7 @@ export class Cine {
   /* 模型自己寫的一小段 Three.js：放進 Web Worker 沙盒跑（拿掉網路、300ms 逾時、限制網格與頂點數），
      做好的幾何用 JSON 傳回主執行緒；材質寫 M('wood') 就套用引擎的 PBR 材質。（借自 Three-Live 的沙盒設計） */
   _runCode(o, code, mat) {
-    const w = new Worker(new URL('./cine-sandbox.js', import.meta.url), { type: 'module' });
+    const w = new Worker(new URL('./cine-sandbox.js' + new URL(import.meta.url).search, import.meta.url), { type: 'module' });
     const kill = setTimeout(() => { w.terminate(); this._issue('「' + o.id + '」的程式超過時間，已停止'); }, 1500);
     w.onmessage = (e) => {
       clearTimeout(kill); w.terminate(); const r = e.data;
