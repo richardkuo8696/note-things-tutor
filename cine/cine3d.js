@@ -629,17 +629,18 @@ export class Cine {
     const skip = new Set(); o._lastM = null;
     if (o.board && o.spec.hide && !o._shown) return;   // 先藏著的看板（下一頁投影片）：等它 show 的那一段再看，那時同位置的舊看板通常已收起來
     const gone = new Set(); for (const a of (beat && Array.isArray(beat.do) ? beat.do : [])) for (const k of ['hide', 'remove']) if (a && a[k] != null) for (const x of [].concat(a[k])) gone.add(String(x));
+    if (o.board && o.deferred) return;   // 後面段落才出現的看板（先畫好藏著）：圖層、避讓都等它出現那一段再判斷（那一段可能會把同位置的舊看板收起來，是換一張不是圖層）
     if (o.board && this._boardLayer(o, gone)) return;
-    if (o.board && !o.deferred) this._boardGap(o, beat);   // 後面段落才出現的看板，等它出現時再看（那一段可能會把舊看板收起來）
+    if (o.board) this._boardGap(o, beat);   // 後面段落才出現的看板，等它出現時再看（那一段可能會把舊看板收起來）
     for (let k = 0; k < 12; k++) {
       const b = this._box(o).expandByScalar(-0.002); let hit = null;
       /* 坐在別人頂面上、只是陷進去一點（桌子被抬到地面上，原本放在桌面高度的東西就陷進桌子）：抬到頂面上，不當成嵌在裡面。
          用外框判斷：底部低於對方頂面、但陷進去不到自己高度的 45%，而且整個腳印都在對方頂面範圍裡（碗裡的茶筅陷得深，不算） */
-      if (!o.board && !o.free && !o.spec.float) { let sit = null; for (const p of this.objs.values()) { if (p === o || skip.has(p) || p.board || p.free || p._hidden || p.zone !== o.zone || !SOLID.has(p.kind) || (p.spec && (p.spec.hollow || p.spec.mat === 'glass' || p.spec.mat === 'water')) || (p.spec && p.spec.hide && p.opacity < 0.05)) continue;
+      if (!o.board && !o.free && !o.spec.float) { let sit = null; for (const p of this.objs.values()) { if (p === o || skip.has(p) || p.board || p.free || p._hidden || p.deferred || p.zone !== o.zone || !SOLID.has(p.kind) || (p.spec && (p.spec.hollow || p.spec.mat === 'glass' || p.spec.mat === 'water')) || (p.spec && p.spec.hide && p.opacity < 0.05)) continue;
           const hb = this._box(p), pen = hb.max.y - b.min.y, hh = b.max.y - b.min.y;
           if (pen > 0.001 && pen < 0.45 * hh && b.min.y > hb.min.y && b.min.x >= hb.min.x - 0.002 && b.max.x <= hb.max.x + 0.002 && b.min.z >= hb.min.z - 0.002 && b.max.z <= hb.max.z + 0.002) { sit = { p, pen }; break; } }
         if (sit) { o.root.position.y += sit.pen + 0.003; o.root.updateMatrixWorld(true); if (k === 0) this._issue('「' + o.id + '」陷進「' + sit.p.id + '」，已放到它上面'); continue; } }
-      for (const p of this.objs.values()) { if (p === o || skip.has(p) || gone.has(p.id) || p._hidden || p.zone !== o.zone || !SOLID.has(p.kind) || (p.spec && p.spec.hide && p.opacity < 0.05) || (o.spec && o.spec._grp && p.spec && p.spec._grp === o.spec._grp) || (o.support && o.support.id === p.id) || (p.support && p.support.id === o.id)) continue; if (this._box(p).intersectsBox(b) && this._solidHit(p, o, b)) { hit = p; break; } }
+      for (const p of this.objs.values()) { if (p === o || skip.has(p) || gone.has(p.id) || p._hidden || p.deferred || p.layerOf === o.id || o.layerOf === p.id || p.zone !== o.zone || !SOLID.has(p.kind) || (p.spec && p.spec.hide && p.opacity < 0.05) || (o.spec && o.spec._grp && p.spec && p.spec._grp === o.spec._grp) || (o.support && o.support.id === p.id) || (p.support && p.support.id === o.id)) continue; if (this._box(p).intersectsBox(b) && this._solidHit(p, o, b)) { hit = p; break; } }
       if (!hit) return; const hb = this._box(hit), c = b.getCenter(new T.Vector3()), hc = hb.getCenter(new T.Vector3());
       /* 整個放在另一個物體裡面（電子在半導體裡、通道在基板表層、細胞核在細胞裡）是刻意的：不推開，外面那個變半透明讓裡面看得到 */
       if (hb.clone().expandByScalar(0.002).containsBox(b) && !o.board && !hit.board) { hit._emb = hit._emb || new Set(); hit._emb.add(o); o._att = hit; skip.add(hit); continue; }   // 嵌在這個裡面，但還要看有沒有撞到別的
@@ -677,8 +678,9 @@ export class Cine {
     if (o.spec && o.spec.hide && !o._shown) return false;   // 先藏著、之後才 show 的看板：等它出現那一段再判斷（那時舊看板可能已收起來，是換一張，不是圖層）
     /* 用模型寫的板子大小比（不是裁切後的實際大小）：同一張圖的圖層本來就寫成一樣大 */
     const R = (x) => { const sz = Array.isArray(x.spec && x.spec.size) ? x.spec.size.map(Number) : [0.8, 0.5], c = this._box(x).getCenter(new T.Vector3()), w = sz[0] || 0.8, h = sz[1] || 0.5; return { x0: c.x - w / 2, x1: c.x + w / 2, y0: c.y - h / 2, y1: c.y + h / 2, a: w * h, z: c.z }; };
-    const r0 = R(o); if (!(r0.a > 0)) return false;
-    for (const p of this.objs.values()) { if (p === o || !p.board || p.zone !== o.zone || p.layerOf === o.id || p.dead || p._hidden || (gone && gone.has(p.id)) || (p.spec && p.spec.hide && !p._shown && p.opacity < 0.05)) continue;
+    const r0 = R(o); if (!(r0.a > 0)) return false; const order = [...this.objs.values()], mine = order.indexOf(o);
+    for (const p of this.objs.values()) { if (order.indexOf(p) > mine) continue;   // 圖層一定疊在先畫的那張上面（後來的不會變成底圖）
+      if (p === o || !p.board || p.zone !== o.zone || p.layerOf === o.id || p.dead || p._hidden || p.deferred || (gone && gone.has(p.id)) || (p.spec && p.spec.hide && !p._shown && p.opacity < 0.05)) continue;
       const rq = R(p), ix = Math.min(r0.x1, rq.x1) - Math.max(r0.x0, rq.x0), iy = Math.min(r0.y1, rq.y1) - Math.max(r0.y0, rq.y0);
       if (ix <= 0 || iy <= 0 || ix * iy < 0.6 * Math.min(r0.a, rq.a) || r0.a / rq.a < 0.6 || r0.a / rq.a > 1.67) continue;   // 大小也要差不多（小卡片放在大看板前面是另一回事）
       if (Math.abs(r0.z - rq.z) > 0.15 || Math.abs(o.root.rotation.y - p.root.rotation.y) > 0.2) continue;
@@ -778,7 +780,7 @@ export class Cine {
     if (this.bi >= 0 && this.bi !== i && this.onBeatDone && this.beats[this.bi]) try { this.onBeatDone(this.beats[this.bi], this.bi); } catch (e) {}
     const b = this.beats[i]; this.bi = i; const t0 = this.time; b._t0 = t0;
     for (const ob of (Array.isArray(b.objs) ? b.objs : [])) if (ob && ob.append) this.upsert(ob, b._zone ? this._zoneOf(b._zone) : undefined);
-    for (const ob of (Array.isArray(b.objs) ? b.objs : []).flatMap(x => x && this.groups && this.groups.has(String(x.id)) ? this.groups.get(String(x.id)).map(id => ({ id })) : [x])) { const o = ob && this._get(ob.id, b._zone); if (o && o.deferred) { o.deferred = false; if (o.board && !o.spec.hide) this._boardGap(o, b); if (!o.spec.hide) { const v0 = o.opacity; this.tween(0, 0.6, p => this._setOpacity(o, v0 + (1 - v0) * p), 'out', o); } } }
+    for (const ob of (Array.isArray(b.objs) ? b.objs : []).flatMap(x => x && this.groups && this.groups.has(String(x.id)) ? this.groups.get(String(x.id)).map(id => ({ id })) : [x])) { const o = ob && this._get(ob.id, b._zone); if (o && o.deferred) { o.deferred = false; if (o.board && !o.spec.hide) this._resolveOverlap(o, b); if (!o.spec.hide) { const v0 = o.opacity; this.tween(0, 0.6, p => this._setOpacity(o, v0 + (1 - v0) * p), 'out', o); } } }
     if (b.layout) this.layout = b.layout;
     /* 換場景：鏡頭從目前場景飛過去（弧線、短而平順），被卸下的場景先重建 */
     const zn = b._zone || this.zone || 'A', Z = this.zones.get(zn); this.zone = zn; if (Z) this._reload(Z);
@@ -1035,7 +1037,7 @@ export class Cine {
     for (const o of this.objs.values()) {
       if (o._emb) { const xw = o._xrNeed ? 0.42 : 1, xc = o.xray == null ? 1 : o.xray;
         if (xc !== xw) { o.xray = xw > xc ? Math.min(xw, xc + dt / 0.5) : Math.max(xw, xc - dt / 0.5); this._setOpacity(o, o.opacity); } }
-      if (!SOLID.has(o.kind)) continue; const b = this._box(o).expandByScalar(0.04 * this.set.scale);
+      if (!SOLID.has(o.kind)) continue; const b0 = this._box(o), b = b0.clone().expandByScalar(Math.min(0.04 * this.set.scale, 0.15 * b0.getSize(new T.Vector3()).length()));   // 鏡頭快穿進去才淡掉；邊距跟物件大小走（幾公分的電晶體，鏡頭本來就只離它幾公分，固定 4 公分會把主體整個淡掉）
       const want = b.containsPoint(p) ? 0 : (this._occ && this._occ.has(o) ? 0.15 : 1), cur = o.camFade == null ? 1 : o.camFade;
       if (cur !== want) { const nv = cur + Math.sign(want - cur) * dt / 0.25; o.camFade = want > cur ? Math.min(nv, want) : Math.max(nv, want); this._setOpacity(o, o.opacity); }
     }
@@ -1085,7 +1087,7 @@ export class Cine {
     if (a.label != null) { const o = get(a.label); if (o) { const txt = String(a.text || o.autoLabel || o.id); if ([...txt].length > 4) this._issue('標籤「' + txt + '」超過 4 個字'); this._unlabel(o.id); this.overlay.labels.push({ id: o.fk, text: txt, t0: this.time, end: a.keep ? Infinity : this.time + (isNum(a.fade) ? a.fade : Math.max(3, (this.beatEnd || 0) - this.time)), accent: false, side: a.side, pt: a.pt, part: typeof a.label === 'string' && a.label.indexOf('.') > 0 && a.label !== o.id ? a.label : null }); } }
     if (a.unlabel != null) for (const id of ids(a.unlabel)) this._unlabel(id);
     if (a.eq != null) { const t = String(a.eq); if (t.split(/\s*[，；;]\s*|\n/).some(x => x.length > 40)) this._issue('式子太長：' + t); this.overlay.eq = t ? { text: t, t0: this.time, end: isNum(a.fade) ? this.time + a.fade : Infinity } : null; }
-    if (a.num != null) this.overlay.num = { value: +a.num, unit: a.unit || '', dec: isNum(a.dec) ? a.dec : (String(a.num).split('.')[1] || '').length, t0: this.time, dur: isNum(a.dur) ? a.dur : 1.1, end: isNum(a.fade) ? this.time + a.fade : Infinity };
+    if (a.num != null) this.overlay.num = { raw: isFinite(+a.num) && String(a.num).trim() !== '' ? null : String(a.num), value: +a.num || 0, unit: a.unit || '', dec: isNum(a.dec) ? a.dec : (String(a.num).split('.')[1] || '').length, t0: this.time, dur: isNum(a.dur) ? a.dur : 1.1, end: isNum(a.fade) ? this.time + a.fade : Infinity };
     if (a.title != null) this.overlay.title = a.title ? { text: String(a.title), t0: this.time, end: this.time + (isNum(a.fade) ? a.fade : 2.6) } : null;
     if (a.tag !== undefined) this.overlay.tag = a.tag ? { text: String(a.tag), t0: this.time } : null;
     if (a.clear) { this.overlay.eq = null; this.overlay.num = null; this.overlay.title = null; for (const L of this.overlay.labels) L.end = Math.min(L.end, this.time); }
@@ -1454,7 +1456,7 @@ export class Cine {
     // 大數字配小單位，從 0 跳到結果
     const nm = this.overlay.num;
     if (nm) { const a = fade(nm.t0, nm.end); if (t > nm.end + 0.5) this.overlay.num = null; else {
-      const p = EASE.out(clamp((t - nm.t0) / nm.dur, 0, 1)), v = (nm.value * p).toFixed(nm.dec); g.globalAlpha = a;
+      const p = EASE.out(clamp((t - nm.t0) / nm.dur, 0, 1)), v = nm.raw != null ? nm.raw : (nm.value * p).toFixed(nm.dec);   // 不是數字的（「-」「×10」）照原字顯示，不印 NaN g.globalAlpha = a;
       const cx = W * (tr.x0 + tr.x1) / 2, cy = eqY != null ? eqY + H * 0.12 : (this.layout === 'center' ? H * (tr.y0 + tr.y1) / 2 : H * (tr.y0 + tr.y1) / 2);
       g.font = `700 ${H * 0.09}px ${FONT}`; const w1 = g.measureText(v).width; g.font = `400 ${H * 0.045}px ${FONT}`; const w2 = nm.unit ? g.measureText(' ' + nm.unit).width : 0;
       const x0 = cx - (w1 + w2) / 2; g.textAlign = 'left'; g.fillStyle = acc; g.font = `700 ${H * 0.09}px ${FONT}`; this._ft(g, v, x0, cy);

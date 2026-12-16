@@ -212,7 +212,7 @@ export function buildSet(name, scene, opt = {}) {
     } else { const fl = add(new T.PlaneGeometry(R, R), new T.MeshStandardMaterial({ color: o.floor, roughness: 0.85 }), 0, 0, 0); fl.rotation.x = -Math.PI / 2; fl.castShadow = false; fl.userData.setPart = 'top'; }
     // 鏡頭越高，格線淡出的距離越遠（高空俯瞰時格線鋪滿大地）
     // 格線：一張平面上用著色器算線（抗鋸齒、遠處淡出），比幾百條線段省；顏色乘倍數變 HDR，配合輝光就會發光
-    // major＝每幾格一條粗主線（紋路更清楚），cross＝主線交點的小十字（科技感），細線用 op×minor
+    // major＝每幾格一條粗主線（紋路更清楚），cross＝主線交點的小十字（科技感），細線用 op×minor。十字是裝飾：鏡頭貼很近（拍幾公分的小零件）時十字在畫面上會變成一大塊，寬度超過幾個像素就淡掉
     const gridMat = (axis) => new T.ShaderMaterial({ transparent: true, depthWrite: false, fog: false,
       uniforms: { col: { value: new T.Color(o.grid).multiplyScalar(o.gridGlow) }, op: { value: o.gridOpacity != null ? o.gridOpacity : 0.8 }, cell: { value: o.cell }, fadeFar: { value: o.fogFar * 0.8 }, w: { value: o.lineW || 1.2 },
         major: { value: o.major || 0 }, minor: { value: o.minor != null ? o.minor : 1 }, cross: { value: o.cross ? 1 : 0 }, k: { value: 1 } },
@@ -221,7 +221,7 @@ export function buildSet(name, scene, opt = {}) {
         float ln(vec2 g, float wd){ vec2 d = abs(fract(g - 0.5) - 0.5) / fwidth(g); return 1.0 - min(min(d.x, d.y) / wd, 1.0); }
         void main(){ vec2 p = ${axis ? 'vW.xy' : 'vW.xz'}; vec2 g = p / cell; float l = ln(g, w) * minor;
           if (major > 0.5) { vec2 G = g / major; l = max(l, ln(G, w * 1.9));
-            if (cross > 0.5) { vec2 q = abs(fract(G + 0.5) - 0.5) * major; float c = step(min(q.x, q.y), 0.035) * step(max(q.x, q.y), 0.12); l = max(l, c * 1.2); } }
+            if (cross > 0.5) { vec2 q = abs(fract(G + 0.5) - 0.5) * major; float c = step(min(q.x, q.y), 0.035) * step(max(q.x, q.y), 0.12) * (1.0 - smoothstep(4.0, 10.0, 0.035 / max(fwidth(g).x, 1e-5))); l = max(l, c * 1.2); } }
           float dist = length(vW - cameraPosition); float hc = max(cameraPosition.y - 1.5, 0.0); float f = 1.0 - smoothstep(fadeFar * 0.35 + hc * 0.9, fadeFar + hc * 2.2, dist);
           float a = l * op * f * k; if (a < 0.003) discard; gl_FragColor = vec4(col, min(a, 1.0));
           #include <tonemapping_fragment>
