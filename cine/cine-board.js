@@ -110,6 +110,15 @@ export function drawMath(g, src, cx, cy, maxW, fs, color, align = 'center', acce
   m.draw(x, cy + (m.a - m.d) / 2); g.textBaseline = 'middle'; return m.w;
 }
 
+/* SVG path：用瀏覽器自己的 SVG 解析量長度與外框（取樣），結果快取在 item 上 */
+const SVGNS = 'http://www.w3.org/2000/svg';
+function svgPath(it) {
+  const d = String(it.d || ''); if (it._svg && it._svg.d === d) return it._svg.r;
+  let r = null; try { const el = document.createElementNS(SVGNS, 'path'); el.setAttribute('d', d); const L = el.getTotalLength(); if (d && isFinite(L) && L > 0) { const b = [Infinity, Infinity, -Infinity, -Infinity];
+      for (let j = 0; j <= 80; j++) { const q = el.getPointAtLength(L * j / 80); b[0] = Math.min(b[0], q.x); b[1] = Math.min(b[1], q.y); b[2] = Math.max(b[2], q.x); b[3] = Math.max(b[3], q.y); }
+      r = { p: new Path2D(d), L, b }; } } catch (e) { r = null; }
+  Object.defineProperty(it, '_svg', { value: { d, r }, enumerable: false, configurable: true, writable: true }); return r;
+}
 /* ---------- 看板 ---------- */
 const STYLES = {
   white: { slab: ['plastic', '#f4f4f2'], paper: '#fbfbf8', ink: '#1c1d20', sub: '#6b6e74' },
@@ -122,7 +131,9 @@ const STYLES = {
 };
 export function buildBoard(s, accent) {
   const st = STYLES[s.style] || STYLES.white;
-  const [w, h] = Array.isArray(s.size) ? s.size.map(Number) : [0.8, 0.5];
+  let [w, h] = Array.isArray(s.size) ? s.size.map(Number) : [0.8, 0.5];
+  /* 內容比板子高（模型常把 y 當成 0~100 來排）：板子長高到裝得下，而不是把內容擠扁、推亂 */
+  { const ext = contentBottom(Array.isArray(s.items) ? s.items : []); if (ext > 100 * h / w + 1) h = Math.min(w * 1.35, w * (ext + 4) / 100); }
   const root = new T.Group(); const mats = [];
   const slabMat = makeMaterial(st.slab[0], st.slab[1]); mats.push(slabMat); if (st.slabOpacity) { slabMat.transparent = true; slabMat.opacity = st.slabOpacity; slabMat.userData.op0 = st.slabOpacity; slabMat.roughness = 0.25; }
   const t = s.style === 'glass' ? 0.006 : 0.014;
@@ -139,14 +150,31 @@ export function buildBoard(s, accent) {
   B.redraw = (now) => drawBoard(B, now);
   return B;
 }
+/* 所有內容最低到看板座標多少（y 往下）：字、式子算到字底，線、點、方框、表格、圖示都算 */
+function contentBottom(items) {
+  let m = 0; const Y = (v) => { v = +v; if (isFinite(v)) m = Math.max(m, v); };
+  for (const it of items) { if (!it || typeof it !== 'object') continue; const sz = it.s != null ? +it.s : 6;
+    if (it.t === 'text' || it.t === 'math') Y((+it.y || 10) + sz * 0.7 * String(it.text || it.tex || '').split('\n').length);
+    else if (it.t === 'icon') Y((+it.y || 20) + (it.s != null ? +it.s : 14) / 2);
+    else if (it.t === 'rect') Y((+it.y || 0) + +(it.ht || it.height || 10));
+    else if (it.t === 'table') Y((+it.y || 10) + (+it.rh || sz * 1.6) * ((it.rows || []).length));
+    else if (it.t === 'dot') Y((+it.y || 0) + (+it.r || 1));
+    if (Array.isArray(it.pts)) for (const p of it.pts) if (Array.isArray(p)) Y(p[1]);
+    if (Array.isArray(it.box)) Y(+it.box[1] + +it.box[3]); }
+  return m;
+}
 /* 排版：每個字、式子、圖示先量出外框，超出看板就縮小或換行並推回板內；互相壓到就往下移（框住字的方框不算重疊） */
 function fitBoard(B, g) {
   const key = B.items.length + ':' + JSON.stringify(B.items).length; if (B._fitKey === key) return; B._fitKey = key;
   /* 放不下時整體等比例縮小再排一次（最多縮到四成）：字小一點總比疊在一起或叫模型重寫好 */
   for (let k = 1; k > 0.38; k *= 0.86) { B.warn = null; fitOnce(B, g, k); if (!B.warn) return; }
+  /* 還是疊在一起：照模型寫的上下順序一行一行往下排（不管原本的 y），再不行才縮小 */
+  /* 有線、點、箭頭、圖形的看板是一張圖：字的位置跟圖綁在一起，不能改成一行一行排，只能縮小 */
+  if (B.items.some(it => it && /^(line|dot|arrow|curve|plot|svg|circle|arc|poly|path)$/.test(it.t))) return;
+  for (let k = 1; k > 0.3; k *= 0.86) { B.warn = null; fitOnce(B, g, k, true); if (!B.warn) return; }
 }
-function fitOnce(B, g, K) {
-  const W = 100, H = B.hu, M = 2, boxes = []; B.fit = [];
+function fitOnce(B, g, K, stack = false) {
+  const W = 100, H = B.hu, M = 2, boxes = []; B.fit = []; let yc = M;
   const mw = (txt, fs, b) => { g.font = `${b ? 700 : 400} ${fs}px ${FONT}`; return g.measureText(txt).width; };
   B.items.forEach((it, i) => {
     if (!it || typeof it !== 'object') return; const sz = (it.s != null ? +it.s : 6) * K; let f = null;
@@ -168,6 +196,11 @@ function fitOnce(B, g, K) {
     } else if (it.t === 'icon') {
       let S = (it.s != null ? +it.s : 14) * K; S = Math.min(S, W - 2 * M, H - 2 * M); let x = Math.max(M + S / 2, Math.min(W - M - S / 2, +it.x || 50)), y = Math.max(M + S / 2, Math.min(H - M - S / 2, +it.y || 20));
       f = { x, y, S, b: [x - S / 2, y - S / 2, x + S / 2, y + S / 2] };
+    } else if (it.t === 'svg') {
+      const P = svgPath(it); if (P) { let sc = (it.sc != null ? +it.sc : 1) * K; let x = +it.x || 0, y = +it.y || 0; const bw = (P.b[2] - P.b[0]) * sc, bh = (P.b[3] - P.b[1]) * sc;
+        const fitk = Math.min(1, (W - 2 * M) / Math.max(bw, 1e-6), (H - 2 * M) / Math.max(bh, 1e-6)); sc *= fitk;   // 太大就縮到看板裡
+        let x0 = x + P.b[0] * sc, y0 = y + P.b[1] * sc; const dx = Math.max(M - x0, 0) - Math.max(x0 + bw * fitk - (W - M), 0), dy = Math.max(M - y0, 0) - Math.max(y0 + bh * fitk - (H - M), 0); x += dx; y += dy; x0 += dx; y0 += dy;
+        f = { x, y, sc, b: [x0, y0, x0 + bw * fitk, y0 + bh * fitk] }; }
     } else if (it.t === 'rect') {
       let ww = Math.min(+(it.wd || it.width || 20), W - 2 * M), hh = Math.min(+(it.ht || it.height || 10), H - 2 * M); let x = Math.max(M, Math.min(W - M - ww, +it.x || 0)), y = Math.max(M, Math.min(H - M - hh, +it.y || 0));
       let fs = sz; if (it.text) while (mw(String(it.text), fs, it.b) > ww * 0.92 && fs > 1.5) fs *= 0.92;
@@ -179,6 +212,7 @@ function fitOnce(B, g, K) {
       f = { x, y, cw, rh, fs, b: [x, y, x + cw * n, y + rh * rows.length] };
     }
     if (!f) return; B.fit[i] = f;
+    if (stack && !f.box) { const dy = yc - f.b[1]; f.y += dy; f.b = [f.b[0], f.b[1] + dy, f.b[2], f.b[3] + dy]; yc = f.b[3] + 1.2; if (f.b[3] > H - M + 0.01) B.warn = B.warn || '看板內容太多放不下，請把看板加大或內容減少'; }
     if (f.box) { if (it.text) { const tw = mw(String(it.text), f.fs, it.b) / 2, th = f.fs * 0.65, cx = f.x + f.ww / 2, cy = f.y + f.hh / 2; boxes.push([cx - tw, cy - th, cx + tw, cy + th]); } return; }
     // 跟前面的字、式子、圖示（含方框裡的字）壓到就往下移；方框本身是容器，不算
     for (let tries = 0; tries < 12; tries++) {
@@ -200,7 +234,7 @@ function drawBoard(B, now) {
     if (!it || typeof it !== 'object') return;
     const step = it.k == null ? 0 : +it.k; if (step > B.stepTo) return;
     if (!B.reveal.has(i)) B.reveal.set(i, now);
-    const p = Math.min(1, (now - B.reveal.get(i)) / (it.t === 'text' || it.t === 'math' ? 0.45 : it.t === 'icon' ? 1.4 : 0.7)); if (p < 1) anim = true;
+    const p = Math.min(1, (now - B.reveal.get(i)) / (it.t === 'text' || it.t === 'math' ? 0.45 : it.t === 'icon' || it.t === 'svg' ? 1.4 : 0.7)); if (p < 1) anim = true;
     const hl = B.hl.has(String(it.id)) || (it.ref != null && B.hl.has(String(it.ref)));
     const ink = hl || it.color === 'accent' ? B.accent : it.color === 'sub' ? st.sub : (it.color && /^#/.test(it.color) ? it.color : st.ink);
     // 有厚度與陰影：先畫一層柔和的影子，再畫本體
@@ -230,6 +264,12 @@ function drawBoard(B, now) {
         const F = B.fit[i], rows = it.rows || [], x = F.x, y = F.y, cw2 = F.cw, rh = F.rh, fz = F.fs; g.font = `400 ${fz}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
         rows.forEach((r, ri) => { if (ri / rows.length > p) return; r.forEach((c, ci) => { g.font = `${ri === 0 ? 700 : 400} ${fz}px ${FONT}`; g.fillStyle = (it.hl || []).some(h => h[0] === ri && h[1] === ci) ? B.accent : ink; g.fillText(String(c), x + ci * cw2 + cw2 / 2, y + ri * rh + rh / 2); }); if (ri === 0) { g.lineWidth = 0.35; g.beginPath(); g.moveTo(x, y + rh); g.lineTo(x + r.length * cw2, y + rh); g.stroke(); } });
         break; }
+      case 'svg': { /* 任意向量圖形：SVG path d（看板座標，x/y 是位移、sc 是縮放），一筆一筆描出來，fill 才在描完後填色 */
+        const P = svgPath(it); if (!P) { if (!B._svgErr) { B._svgErr = 1; B.err = '看板圖形「' + (it.id || 'svg') + '」的 d 看不懂（要 SVG path，例 "M10 10 L30 10 A5 5 0 0 1 30 20 Z"）'; } break; }
+        const F = B.fit[i]; g.save(); g.translate(F.x, F.y); g.scale(F.sc, F.sc); g.shadowColor = 'transparent'; g.lineWidth = (it.w != null ? +it.w : 0.7) / F.sc;
+        const f = Math.min(1, p / 0.85); g.setLineDash(f < 1 ? [P.L * f, P.L] : []); g.stroke(P.p); g.setLineDash([]);
+        if (it.fill && p > 0.85) { g.globalAlpha = (p - 0.85) / 0.15 * (it.fill === true ? 0.2 : 1); g.fillStyle = it.fill === true ? ink : it.fill === 'accent' ? B.accent : it.fill; g.fill(P.p, 'evenodd'); }
+        g.restore(); break; }
       case 'img': break;
       case 'icon': {
         const r = icon(B, it); if (r.st !== 'ok') { if (r.st === 'wait') anim = true; else if (!B._icErr) { B._icErr = 1; B.err = '看板圖示「' + (it.find || it.name) + '」素材庫找不到，請換個英文說法或用線條畫'; } break; }

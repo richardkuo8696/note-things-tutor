@@ -186,7 +186,7 @@ function log(s) { logs.push(new Date().toLocaleTimeString() + ' ' + s); if (logs
 let c = null;
 function makeCine() {
   c = window.cine = new Cine($('#stage'), { log, onBeatDone: beatDone, onEnd: () => setTimeout(lookCheck, 600), gate: (b) => !topicHold && !!b._tts && b._tts !== 'wait', onBeat: (b, i) => { if (i === stat.base && stat.ask && !stat.firstVoice) { stat.firstVoice = now() - stat.ask; show(); } return speak(b); } });
-  const ub = () => { let top = $('#mic').getBoundingClientRect().top; const b = $('#bar'); if (getComputedStyle(b).display !== 'none') top = Math.min(top, b.getBoundingClientRect().top); c.uiBottom = innerHeight - top + 8; c.uiTop = Math.max($('#tl').getBoundingClientRect().bottom, $('#tr').getBoundingClientRect().bottom, $('#ring').getBoundingClientRect().bottom) - innerHeight * 0.03; }; ub(); addEventListener('resize', ub); window._ub = ub;
+  const ub = () => { let top = $('#mic').getBoundingClientRect().top; const b = $('#bar'); if (getComputedStyle(b).display !== 'none') top = Math.min(top, b.getBoundingClientRect().top); c.uiBottom = innerHeight - top + 8; const rg = $('#ring').getBoundingClientRect(); c.uiTop = Math.max($('#tl').getBoundingClientRect().bottom, $('#tr').getBoundingClientRect().bottom, rg.left < innerWidth * 0.94 ? rg.bottom : 0) - innerHeight * 0.03; /* 右上角的用量圈若在左右留邊（6%）外面，不用讓整個畫面往下 */ }; ub(); addEventListener('resize', ub); window._ub = ub;
   c.setLook(LOOKS[LOOK()][1]); if (LOOKS[LOOK()][1].ink === 'dark') document.body.classList.add('light'); else document.body.classList.remove('light');
   // 還沒進 3D 前，鏡頭停在高處往下看；第一段鏡頭一動，就像從水面潛進這個世界
   c.cam.pos.set(3, 48, 30); c.cam.look.set(0, 0, -1.5); c.pause();
