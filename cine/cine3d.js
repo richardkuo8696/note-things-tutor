@@ -171,14 +171,15 @@ export class Cine {
   /* 頁面下方的操作列（輸入框、麥克風）佔掉的高度：字幕與取景都避開它 */
   _ub() { return clamp((+this.uiBottom || 0) / Math.max(1, this.H || 1), 0, 0.3); }
   _ut() { return clamp((+this.uiTop || 0) / Math.max(1, this.H || 1), 0, 0.3); }
-  safeRect(layout = this.layout) {
-    const mx = 0.06, top = 0.07 + this._ut(), bot = 0.18 + 0.03 + this._ub();
+  safeRect(layout = this.layout, raw = false) {
+    const mx = 0.06, top = 0.07 + this._ut(), bot = 0.17 + this._ub();   // 字幕最多三行，中心在操作列上方 9%，頂端約 16.5%
     let r = { x0: mx, x1: 1 - mx, y0: top, y1: 1 - bot };
+    if (!raw && layout === 'center' && this.overlay && this.overlay.eq) r.y0 += 0.13;   // 上方有式子：主體往下讓出位置，不被式子蓋住
     if (layout === 'left') r.x1 = 0.56; else if (layout === 'top') r.y1 = top + (1 - bot - top) * 0.62;
     return r; // 以畫面比例表示，y 向下
   }
   textRect(layout = this.layout) {
-    const s = this.safeRect('center');
+    const s = this.safeRect('center', true);
     if (layout === 'left') return { x0: 0.6, x1: s.x1, y0: s.y0, y1: s.y1 };
     if (layout === 'top') { const a = this.safeRect('top'); return { x0: s.x0, x1: s.x1, y0: a.y1 + 0.01, y1: s.y1 }; }
     if (layout === 'text') return s;
@@ -301,6 +302,10 @@ export class Cine {
   upsert(spec, Z, defer = false) {
     Z = Z || this._zoneOf(this._loadZone || 'A');
     /* 寫法容錯：模型常把 shape 寫成 type／kind。認得就照它的意思做；真的看不懂（或把動作當成物件）就回報，不要默默變成一個方塊 */
+    /* 欄位本身就說明了是什麼：有 nets 是電路、有 items 是看板、有 through 是導線（就算模型把它寫成 find 或別的 shape） */
+    if (spec && Array.isArray(spec.nets) && spec.shape !== 'circuit') { const { find, ...rest } = spec; spec = Object.assign(rest, { shape: 'circuit' }); }
+    else if (spec && Array.isArray(spec.items) && !spec.shape) { const { find, ...rest } = spec; spec = Object.assign(rest, { shape: 'board' }); }
+    else if (spec && Array.isArray(spec.through) && !spec.shape) { const { find, ...rest } = spec; spec = Object.assign(rest, { shape: 'wire' }); }
     if (spec && !spec.shape && !spec.find && !spec.code && !spec.glb) { const alt = typeof spec.type === 'string' ? spec.type : null;
       if (alt) spec = Object.assign({}, spec, { shape: alt });
       else if (!spec.size) { this._issue('物件「' + spec.id + '」沒有寫 shape（或 find／code），不知道要做什麼'); return null; } }
@@ -602,22 +607,28 @@ export class Cine {
   camTo(k) {
     const c = this.cam, dur = isNum(k.dur) ? Math.max(0.4, k.dur) : 1.6;
     if (k.layout) this.layout = k.layout;
-    const look = this._resolveLook(k.look) || c.look.clone();
-    const ids = this._lookIds(k.look);
+    const ids = this._frameIds(this._lookIds(k.look));
+    const look = (ids.length && !this._isPointLook(k.look) ? this._resolveLook(ids) : this._resolveLook(k.look)) || c.look.clone();
     let dir = new T.Vector3().subVectors(c.pos, c.look); if (dir.lengthSq() < 1e-8) dir.set(0, 0.3, 1); dir.normalize();
     if (isNum(k.yaw) || isNum(k.pitch)) {
       const cy = Math.atan2(dir.x, dir.z) / DEG, cp = Math.asin(clamp(dir.y, -1, 1)) / DEG;
       const yaw = (isNum(k.yaw) ? k.yaw : cy) * DEG, pit = clamp(isNum(k.pitch) ? k.pitch : cp, -10, 80) * DEG;
       dir.set(Math.sin(yaw) * Math.cos(pit), Math.sin(pit), Math.cos(yaw) * Math.cos(pit));
     }
+    const boards = ids.map(id => this._get(id)).filter(o => o && o.board);
+    if (boards.length && !k.pos) this._faceBoard(dir, boards[0]);
     const fov = clamp(isNum(k.fov) ? k.fov : c.fov, 14, 70);
     const ZO = this._zoneOrigin(); let pos = V(k.pos); if (pos) pos.add(ZO);
-    /* 模型指定的距離當作「想要多近」，但主體（含掛在上面的箭頭）一定要完整入鏡：比完整入鏡還近就退到剛好入鏡 */
-    this._fit = !pos && ids.length ? { look: k.look, fov, layout: k.layout || this.layout, tight: k.tight || isNum(k.dist), min: isNum(k.dist) ? k.dist : 0, t: 0 } : null;
+    /* 距離由引擎決定：主體（含箭頭，不含底下的底座）剛好完整入鏡是最近；模型給的 dist 只當「想鬆一點」的提示，最多退到 1.6 倍。
+       看板在畫面裡時，最小的字至少要有畫面高度的 3%，不然推近到看得清楚（但看板仍完整入鏡） */
+    this._fit = null;
     if (!pos) {
-      const fd = ids.length ? this._fitDist(ids, look, dir, fov, k.layout || this.layout, k.tight || isNum(k.dist)) : 1.5;
-      const dist = isNum(k.dist) ? Math.max(k.dist, fd) : fd;
+      const tight = k.tight || isNum(k.dist) || (boards.length && boards.length === ids.length);   // 看板是平的、邊界確定，可以框緊一點
+      const fd = ids.length ? this._fitDist(ids, look, dir, fov, k.layout || this.layout, tight) : 1.5;
+      let dist = isNum(k.dist) ? clamp(k.dist, fd, fd * 1.6) : fd;
+      const cap = this._boardCap(boards, fov); if (cap) dist = Math.min(dist, Math.max(cap, fd));
       pos = look.clone().addScaledVector(dir, dist);
+      if (ids.length) this._fit = { ids, fov, layout: k.layout || this.layout, tight, ratio: dist / fd, boards, t: 0 };
     }
     if (this.set.ground != null) pos.y = Math.max(pos.y, this.set.ground + 0.03 * this.set.scale);
     // 俯仰限制：不翻滾、不倒立
@@ -632,7 +643,7 @@ export class Cine {
     let ease = k.ease || 'inout', dur2 = dur;
     if (this._descending) { this._descending = false; ease = 'out'; dur2 = Math.max(dur, 2.8); }   // 開場還在往下降：直接順著速度接到第一個畫面，不先停下
     c.moving = true; if (this._camTw) this._camTw.dead = true;
-    c.drift = Object.assign({ yaw: 1.0, dolly: 0.004, rise: 0 }, k.drift === 0 || k.drift === false ? { yaw: 0, dolly: 0, rise: 0 } : (k.drift || {}));
+    c.drift = Object.assign({ yaw: boards.length ? 0.25 : 1.0, dolly: 0.004, rise: 0 }, k.drift === 0 || k.drift === false ? { yaw: 0, dolly: 0, rise: 0 } : (k.drift || {}));
     const tw = this._camTw = this.tween(0, dur2, (p) => {
       c.pos.copy(path.getPoint(p)); c.look.lerpVectors(l0, look, p); c.fov = f0 + (fov - f0) * p; c.focus = fc0 + (focusTo - fc0) * p; c.dof = d0 + (dofTo - d0) * p; c.ox = ox0 + (ox1 - ox0) * p; c.oy = oy0 + (oy1 - oy0) * p;
     }, ease, null, () => { if (this._camTw === tw) { c.moving = false; if (!k._auto) this._checkFrame(k); } });
@@ -661,6 +672,28 @@ export class Cine {
     const look = this._resolveLook(subj), dir = new T.Vector3().subVectors(this.cam.pos, this.cam.look).normalize();
     const fd = look ? this._fitDist(subj, look, dir, this.cam.fov, k.layout || this.layout, false) : 1.5;
     this.camTo({ look: subj, dist: fd * 1.9, dur: 1.1, ease: 'inout', layout: k.layout, _auto: true });
+  }
+  _isPointLook(look) { return Array.isArray(look) && look.length === 3 && look.every(isNum) || (typeof look === 'string' && look.indexOf('.') > 0 && !this.objs.has(this.zone + '/' + look)); }
+  /* 取景主體：同時看「東西」和它底下的底座（桌子、平台、斜面…）時，底座不算進取景，免得主體被底座撐小。只看底座本身就照看 */
+  _frameIds(ids) {
+    if (ids.length < 2) return ids; const set = new Set(ids);
+    const bases = new Set(); for (const id of ids) { const o = this._get(id); const s = o && o.support; if (s && s.id && set.has(s.id) && !o.board) bases.add(s.id); }
+    const out = ids.filter(id => !bases.has(id)); return out.length ? out : ids;
+  }
+  /* 鏡頭轉到看板正面附近（左右最多偏 25 度、俯仰 -5~18 度）：斜看或從背面看，字就讀不清 */
+  _faceBoard(dir, o) {
+    if (o.face === 'cam') { const p = Math.asin(clamp(dir.y, -1, 1)); const q = clamp(p, -5 * DEG, 18 * DEG); if (q !== p) { const h = Math.hypot(dir.x, dir.z) || 1; dir.set(dir.x / h * Math.cos(q), Math.sin(q), dir.z / h * Math.cos(q)); } return; }
+    const n = o.root.getWorldDirection(new T.Vector3()); n.y = 0; if (n.lengthSq() < 1e-6) return; n.normalize();
+    const ny = Math.atan2(n.x, n.z); let dy = Math.atan2(dir.x, dir.z) - ny; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    const yaw = ny + clamp(dy, -25 * DEG, 25 * DEG), pit = clamp(Math.asin(clamp(dir.y, -1, 1)), -5 * DEG, 18 * DEG);
+    dir.set(Math.sin(yaw) * Math.cos(pit), Math.sin(pit), Math.cos(yaw) * Math.cos(pit));
+  }
+  /* 看板上最小的字要在畫面上夠大：回傳鏡頭最遠可以離多遠（公尺），沒看板回 0 */
+  _boardCap(boards, fov) {
+    let cap = 0; for (const o of boards || []) { const B = o.board; if (!B || !B.fit || !B.fit.length) continue;
+      let fs = Infinity; for (const f of B.fit) if (f && f.fs) fs = Math.min(fs, f.fs); if (!isFinite(fs)) continue;
+      const h = fs / 100 * B.w * (o.root.scale ? o.root.scale.x : 1); const d = h / (0.03 * 2 * Math.tan(fov * DEG / 2)); cap = cap ? Math.min(cap, d) : d; }
+    return cap;
   }
   /* 看某物件時，掛在它身上、看得見的受力箭頭也算主體（箭頭不會被切出畫面） */
   _lookIds(look) { let ids = []; if (look == null) return ids; if (typeof look === 'string') ids = [look]; else if (Array.isArray(look) && look.length && typeof look[0] === 'string') ids = look.slice(); else return ids; if (this.groups) ids = ids.flatMap(x => this.groups.has(x) ? this.groups.get(x) : [x]);
@@ -700,14 +733,15 @@ export class Cine {
   _keepFramed(dt) {
     const f = this._fit, c = this.cam; if (!f || c.moving) return;
     f.t += dt; if (f.t < 0.2) return; f.t = 0;
-    const ids = this._lookIds(f.look), look = this._resolveLook(f.look); if (!look || !ids.length) return;
+    const ids = f.ids.filter(id => this._get(id)), look = this._resolveLook(ids); if (!look || !ids.length) return;
     const dir = new T.Vector3().subVectors(c.pos, c.look).normalize();
-    const want = Math.max(f.min || 0, this._fitDist(ids, look, dir, c.fov, f.layout, f.tight));
-    f.target = { look, dist: want };
+    const fd = this._fitDist(ids, look, dir, c.fov, f.layout, f.tight); let want = fd * f.ratio;
+    const cap = this._boardCap(f.boards, c.fov); if (cap) want = Math.min(want, Math.max(cap, fd));
+    const [ox, oy] = this._offsetFor(f.layout); f.target = { look, dist: want, ox, oy };
   }
   _drift(dt) {
     const c = this.cam; if (c.moving) return; const d = c.drift || {};
-    const f = this._fit; if (f && f.target) { const k = 1 - Math.exp(-dt * 2.2); const dir = new T.Vector3().subVectors(c.pos, c.look); const L = dir.length(); dir.normalize(); c.look.lerp(f.target.look, k); const nd = L + (f.target.dist - L) * k; c.pos.copy(c.look).addScaledVector(dir, nd); c.focus = nd; }
+    const f = this._fit; if (f && f.target) { const k = 1 - Math.exp(-dt * 2.2); const dir = new T.Vector3().subVectors(c.pos, c.look); const L = dir.length(); dir.normalize(); c.look.lerp(f.target.look, k); const nd = L + (f.target.dist - L) * k; c.pos.copy(c.look).addScaledVector(dir, nd); c.focus = nd; if (isNum(f.target.ox)) { c.ox += (f.target.ox - c.ox) * k; c.oy += (f.target.oy - c.oy) * k; } }
     if (d.yaw) { const v = new T.Vector3().subVectors(c.pos, c.look); v.applyAxisAngle(new T.Vector3(0, 1, 0), d.yaw * DEG * dt); c.pos.copy(c.look).add(v); }
     if (d.dolly && !(f && f.target)) { const v = new T.Vector3().subVectors(c.pos, c.look); const L = v.length(); if (L > 0.15) c.pos.copy(c.look).addScaledVector(v, 1 - d.dolly * dt); }
     if (d.rise) { c.pos.y += d.rise * dt; c.look.y += d.rise * dt; }
