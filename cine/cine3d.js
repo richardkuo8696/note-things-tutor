@@ -292,13 +292,16 @@ export class Cine {
       case 'ball': { const r = +s.r || 0.08; mesh(new T.SphereGeometry(r, 48, 32), mat(s.mat || 'steel', col), r); o.half = new T.Vector3(r, r, r); o.round = true; break; }
       case 'cyl': { const r = +s.r || 0.08, h = +s.h || 0.16; mesh(bevelCylinder(r, h, null, s.rTop != null ? +s.rTop : r), mat(s.mat || 'aluminum', col), h / 2); o.half = new T.Vector3(r, h / 2, r); break; }
       case 'cone': { const r = +s.r || 0.08, h = +s.h || 0.18; mesh(new T.ConeGeometry(r, h, 48), mat(s.mat || 'plastic', col), h / 2); o.half = new T.Vector3(r, h / 2, r); break; }
-      case 'torus': { const r = +s.r || 0.1, t = +s.tube || 0.025; const m = mesh(new T.TorusGeometry(r, t, 24, 64), mat(s.mat || 'steel', col), r + t); o.half = new T.Vector3(r + t, r + t, t); void m; break; }
+      case 'torus': { const r = +s.r || 0.1, t = +s.tube || 0.025; const m = mesh(new T.TorusGeometry(r, t, 24, 64), mat(s.mat || 'steel', col), r + t); o.ring = { r, t, m }; o.half = new T.Vector3(r + t, r + t, t); void m; break; }
       case 'ramp': { const len = +s.len || 0.8, deg = clamp(+s.deg || 30, 3, 75), w = +s.w || 0.3; const { geo, h } = wedge(len, deg, w); mesh(geo, mat(s.mat || 'wood', col), 0); o.ramp = { len, deg, w, h }; o.half = new T.Vector3(len / 2, h / 2, w / 2); o.cy = h / 2; break; }
       case 'lathe': { const pts = (s.pts || [[0.05, 0], [0.05, 0.1]]).map(p => new T.Vector2(Math.max(0, +p[0]), +p[1])); mesh(new T.LatheGeometry(pts, 64), mat(s.mat || 'ceramic', col), 0); const rx = Math.max(...pts.map(p => p.x)), hy = Math.max(...pts.map(p => p.y)); o.half = new T.Vector3(rx, hy / 2, rx); o.cy = hy / 2; break; }
       case 'extrude': { const pts = s.pts || [[0, 0], [0.2, 0], [0.1, 0.15]]; const sh = new T.Shape(pts.map(p => new T.Vector2(+p[0], +p[1]))); const d = +s.depth || 0.05, b = Math.min(0.006, d * 0.15); const geo = new T.ExtrudeGeometry(sh, { depth: d, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 3, curveSegments: 24 }); geo.computeBoundingBox(); const bb = geo.boundingBox; geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); mesh(geo, mat(s.mat || 'plastic', col), 0); o.half = new T.Vector3((bb.max.x - bb.min.x) / 2, (bb.max.y - bb.min.y) / 2, (bb.max.z - bb.min.z) / 2); o.cy = o.half.y; break; }
-      case 'tube': { const pts = (s.pts || [[0, 0, 0], [0.2, 0.1, 0]]).map(V); const cur = new T.CatmullRomCurve3(pts); mesh(new T.TubeGeometry(cur, Math.max(16, pts.length * 12), +s.r || 0.01, 16, false), mat(s.mat || 'steel', col), 0); o.free = true; break; }
+      case 'tube': { const pts = (s.pts || [[0, 0, 0], [0.2, 0.1, 0]]).map(V); const cur = new T.CatmullRomCurve3(pts); mesh(new T.TubeGeometry(cur, Math.max(16, pts.length * 12), +s.r || 0.01, 16, false), mat(s.mat || 'steel', col), 0); o.free = true; o.looseCheck = 1.5; break; }
+      case 'wire': { /* 導線：依序接過 through 的元件（close:true 接回第一個），端點由引擎找接頭，保證接好 */
+        const thr = (Array.isArray(s.through) ? s.through : [s.from, s.to]).filter(x => x != null).map(String);
+        o.wire = { thr, close: !!s.close, r: +s.r || 0 }; o.linkMat = mat(s.mat || 'copper', col); o.free = true; break; }
       case 'rod': case 'rope': case 'spring': { o.link = { a: s.from, b: s.to, r: +s.r || (shape === 'rope' ? 0.004 : shape === 'spring' ? 0.03 : 0.008), turns: +s.turns || 10, wire: +s.wire || 0.004 }; o.linkMat = mat(s.mat || (shape === 'rope' ? 'fabric' : 'steel'), col || (shape === 'rope' ? '#c9b48a' : null)); o.free = true; break; }
-      case 'board': { const B = buildBoard(s, this.accent); o.board = B; root.add(B.root); B.mats.forEach(m => o.mats.push(m)); o.half = new T.Vector3(B.w / 2, B.h / 2, 0.01); o.cy = B.h / 2; o.face = s.face; break; }
+      case 'board': { const dk = this.inkMode === 'light', bs = s.style; const B = buildBoard(Object.assign({}, s, { style: dk ? (!bs || /^(white|paper|frost)$/.test(bs) ? 'smoke' : bs) : (bs || 'white') }), this.accent); o.board = B; root.add(B.root); B.mats.forEach(m => o.mats.push(m)); o.half = new T.Vector3(B.w / 2, B.h / 2, 0.01); o.cy = B.h / 2; o.face = s.face; break; }
       case 'arrow': { o.arrow = this._arrowMesh(mat(s.mat || 'ink', col || (this.look && this.look.line) || '#f3f3f1'), +s.r || 0.012, true); root.add(o.arrow); o.vec = { from: s.from, to: s.to, dir: s.dir, len: s.len }; o.free = true; break; }
       case 'force': { o.arrow = this._arrowMesh(mat('ink', col || (this.look && this.look.line) || '#f3f3f1'), +s.r || 0, true); root.add(o.arrow); o.force = { on: s.on, kind: s.kind || 'applied', dir: s.dir, mag: s.mag, to: s.to, mu: s.mu }; o.free = true; break; }
       case 'bar': { const w = +s.w || 0.06, hmax = +s.h || 0.3, frac = clamp((+s.value || 0) / (+s.max || 1), 0, 1.5); const m = mesh(roundedBox(w, 1, w, w * 0.12), mat(s.mat || 'matte', col || '#f3f3f1'), 0.5); o.bar = { w, h: hmax * frac, mesh: m, k: s.grow === false ? 1 : 0, from: s.from }; m.scale.y = Math.max(1e-3, o.bar.h * o.bar.k); m.position.y = m.scale.y / 2; o.half = new T.Vector3(w / 2, o.bar.h / 2, w / 2); o.cy = o.bar.h / 2; break; }
@@ -425,12 +428,20 @@ export class Cine {
   _resolveOverlap(o) {
     for (let k = 0; k < 12; k++) {
       const b = this._box(o).expandByScalar(-0.002); let hit = null;
-      for (const p of this.objs.values()) { if (p === o || p.zone !== o.zone || !SOLID.has(p.kind) || (o.support && o.support.id === p.id) || (p.support && p.support.id === o.id)) continue; if (this._box(p).intersectsBox(b)) { hit = p; break; } }
+      for (const p of this.objs.values()) { if (p === o || p.zone !== o.zone || !SOLID.has(p.kind) || (o.support && o.support.id === p.id) || (p.support && p.support.id === o.id)) continue; if (this._box(p).intersectsBox(b) && this._solidHit(p, o, b)) { hit = p; break; } }
       if (!hit) return; const hb = this._box(hit), c = b.getCenter(new T.Vector3()), hc = hb.getCenter(new T.Vector3());
       const dx = c.x >= hc.x ? hb.max.x - b.min.x + 0.01 : -(b.max.x - hb.min.x + 0.01);
       o.root.position.x += dx; o.root.updateMatrixWorld(true);
       if (k === 0) this._issue('「' + o.id + '」和「' + hit.id + '」重疊，已自動推開');
     }
+  }
+  /* 外框相交之後再看真正的形狀：圓環（軌道）中間是空的，東西在環內或穿過環心不算撞；空心或玻璃容器把東西整個裝在裡面也不算 */
+  _solidHit(p, o, b) {
+    for (const [A, Bo, bb] of [[p, o, b], [o, p, this._box(p)]]) {
+      if (A.ring) { const inv = new T.Matrix4().copy(A.ring.m.matrixWorld).invert(), bl = bb.clone().applyMatrix4(inv), c = bl.getCenter(new T.Vector3()), sz = bl.getSize(new T.Vector3()); const rad = Math.hypot(c.x, c.y), rr = Math.max(sz.x, sz.y) / 2; if (Math.abs(rad - A.ring.r) > A.ring.t + rr || Math.abs(c.z) > A.ring.t + sz.z / 2) return false; }
+      const hollow = A.spec && (A.spec.hollow || A.spec.mat === 'glass' || A.spec.mat === 'water'); if (hollow && this._box(A).containsBox(bb)) return false;
+    }
+    return true;
   }
   _setOpacity(o, v) {
     o.opacity = v; const eff = v * (o.fadeIn == null ? 1 : o.fadeIn) * (o.camFade == null ? 1 : o.camFade);
@@ -533,8 +544,24 @@ export class Cine {
     c.drift = Object.assign({ yaw: 1.0, dolly: 0.004, rise: 0 }, k.drift === 0 || k.drift === false ? { yaw: 0, dolly: 0, rise: 0 } : (k.drift || {}));
     const tw = this._camTw = this.tween(0, dur, (p) => {
       c.pos.copy(path.getPoint(p)); c.look.lerpVectors(l0, look, p); c.fov = f0 + (fov - f0) * p; c.focus = fc0 + (focusTo - fc0) * p; c.dof = d0 + (dofTo - d0) * p; c.ox = ox0 + (ox1 - ox0) * p; c.oy = oy0 + (oy1 - oy0) * p;
-    }, k.ease || 'inout', null, () => { if (this._camTw === tw) c.moving = false; });
+    }, k.ease || 'inout', null, () => { if (this._camTw === tw) { c.moving = false; if (!k._auto) this._checkFrame(k); } });
     this._focusId = k.focus != null && !isNum(k.focus) ? k.focus : (ids.length ? ids[0] : null);
+  }
+  /* 取景底線：鏡頭停下後量畫面。看得到的物件太小（主體不到畫面 4%）或畫面是空的，就自動推近到主體完整入鏡 */
+  _checkFrame(k) {
+    const cam = this.camera; this._applyCam(); cam.updateMatrixWorld();
+    const vis = [...this.objs.values()].filter(o => SOLID.has(o.kind) && o.root.visible && o.opacity > 0.3 && (!o.zone || o.zone.name === this.zone));
+    if (!vis.length) return;
+    const area = (list) => { let x0 = 1, y0 = 1, x1 = -1, y1 = -1, any = false; for (const o of list) { const b = this._box(o); for (let i = 0; i < 8; i++) { const q = new T.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(cam); if (q.z > 1) continue; any = true; x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); } } if (!any) return 0; x0 = Math.max(x0, -1); y0 = Math.max(y0, -1); x1 = Math.min(x1, 1); y1 = Math.min(y1, 1); return x1 > x0 && y1 > y0 ? (x1 - x0) * (y1 - y0) / 4 : 0; };
+    const ids = this._lookIds(k.look).filter(id => vis.some(o => o.id === id));
+    const subj = ids.length ? ids : vis.map(o => o.id);
+    const a = area(subj.map(id => this._get(id)).filter(Boolean));
+    if (a >= 0.012) return;
+    this._issue(a === 0 ? '鏡頭停下時畫面上看不到主體，已自動對準' : '主體在畫面上太小，已自動推近');
+    // 推到主體約佔畫面三分之一（不是塞滿），保留模型原本的角度
+    const look = this._resolveLook(subj), dir = new T.Vector3().subVectors(this.cam.pos, this.cam.look).normalize();
+    const fd = look ? this._fitDist(subj, look, dir, this.cam.fov, k.layout || this.layout, false) : 1.5;
+    this.camTo({ look: subj, dist: fd * 1.9, dur: 1.1, ease: 'inout', layout: k.layout, _auto: true });
   }
   /* 看某物件時，掛在它身上、看得見的受力箭頭也算主體（箭頭不會被切出畫面） */
   _lookIds(look) { let ids = []; if (look == null) return ids; if (typeof look === 'string') ids = [look]; else if (Array.isArray(look) && look.length && typeof look[0] === 'string') ids = look.slice(); else return ids;
@@ -640,7 +667,7 @@ export class Cine {
     this._bt = (this._bt || 0) + dt;
     for (const o of this.objs.values()) { if (!o.board) continue;
       if (o.face === 'cam') { const p = o.root.getWorldPosition(new T.Vector3()), c = this.camera.position; o.root.rotation.set(0, Math.atan2(c.x - p.x, c.z - p.z), 0); }
-      if (o.board.dirty) { o.board.redraw(this._bt); if (o.board.err && !o.board._errSent) { o.board._errSent = true; this._issue(o.board.err); } } }
+      if (o.board.dirty) { o.board.redraw(this._bt); if (o.board.err && !o.board._errSent) { o.board._errSent = true; this._issue(o.board.err); } if (o.board.warn && !o.board._warnSent) { o.board._warnSent = true; this._issue(o.board.warn); } } }
   }
   _spot(id, dur) {
     const on = id ? this._get(id) : null, f0 = this.envDim, f1 = on ? 0.3 : 1;
@@ -715,8 +742,41 @@ export class Cine {
       if (hasG && list.length >= 3 && sum.length() > 0.06 * o.mass * G) this._issue('「' + o.id + '」靜止但畫出的力合力不為零（' + sum.length().toFixed(1) + ' N），少畫了力？');
     }
   }
+  /* 物件的接頭：盒子六個面的中心（電池正負極、電阻兩腳都落在這些點上或附近），往外留一點點 */
+  _ports(o) { const b = this._box(o), c = b.getCenter(new T.Vector3()), h = b.getSize(new T.Vector3()).multiplyScalar(0.5);
+    return [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]].map(d => { const v = new T.Vector3(...d); return { p: c.clone().add(new T.Vector3(v.x * h.x, v.y * h.y, v.z * h.z)), n: v }; }).filter(q => q.n.y >= 0); }
+  _updateWire(o) {
+    const objs = o.wire.thr.map(id => this._get(id)).filter(Boolean);
+    if (objs.length < 2) { if (!o._wErr) { o._wErr = 1; this._issue('導線「' + o.id + '」找不到要接的元件：' + o.wire.thr.join('、')); } return; }
+    const boxes = objs.map(x => this._box(x)); const key = boxes.map(b => b.min.toArray().concat(b.max.toArray()).map(v => v.toFixed(3)).join()).join('|'); if (key === o._lk) return; o._lk = key;
+    const OZ = this._origin(o), pairs = []; for (let i = 0; i < objs.length - 1; i++) pairs.push([i, i + 1]); if (o.wire.close && objs.length > 2) pairs.push([objs.length - 1, 0]);
+    const used = objs.map(() => new Set()), size = boxes.reduce((a, b) => a + b.getSize(new T.Vector3()).length(), 0) / boxes.length, R = o.wire.r || clamp(size * 0.035, 0.0012, 0.008);
+    // 迴路中心：接頭盡量選朝外的面、線往外繞，不會在中間交叉
+    const C = boxes.reduce((a, b) => a.add(b.getCenter(new T.Vector3())), new T.Vector3()).multiplyScalar(1 / boxes.length);
+    const outw = (v) => { const d = new T.Vector3(v.x - C.x, 0, v.z - C.z); return d.lengthSq() > 1e-8 ? d.normalize() : new T.Vector3(); };
+    const pick = (i, toward) => { const ps = this._ports(objs[i]), oc = outw(boxes[i].getCenter(new T.Vector3())); let best = null, bd = Infinity; ps.forEach((q, k) => { if (used[i].has(k)) return; const d = q.p.distanceTo(toward) - (o.wire.close ? q.n.dot(oc) * size * 0.25 : 0) + (q.n.y > 0 ? size * 0.15 : 0); if (d < bd) { bd = d; best = k; } }); if (best == null) best = 0; used[i].add(best); return ps[best]; };
+    o.root.clear(); o.root.position.set(0, 0, 0); o.root.quaternion.identity();
+    for (const [i, j] of pairs) {
+      const ci = boxes[i].getCenter(new T.Vector3()), cj = boxes[j].getCenter(new T.Vector3());
+      const A = pick(i, cj), B = pick(j, ci), out = size * 0.12;
+      const A1 = A.p.clone().addScaledVector(A.n, out), B1 = B.p.clone().addScaledVector(B.n, out);
+      const lift = Math.max(A1.y, B1.y) + size * 0.06, M = A1.clone().lerp(B1, 0.5); M.y = Math.max(M.y, lift * 0.5 + Math.min(A1.y, B1.y) * 0.5); if (o.wire.close) M.addScaledVector(outw(M), size * 0.35);
+      const pts = [A.p, A1, M, B1, B.p].map(v => v.clone().sub(OZ));
+      const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts, false, 'centripetal'), 48, R, 10, false), o.linkMat); m.castShadow = true; o.root.add(m);
+    }
+  }
+  /* 管線、導線的兩端應該接在東西上：端點離所有實心物件都超過 1.5 公分就是懸空，回報模型（電路斷了就跟旁白不符） */
+  _checkLoose(o) {
+    const sp = o.spec || {}; const pts = (sp.pts || []).map(V).filter(Boolean); if (pts.length < 2) return; const OZ = this._origin(o);
+    const ends = [pts[0], pts[pts.length - 1]].map(v => v.clone().add(OZ)); if (ends[0].distanceTo(ends[1]) < 0.005) return;
+    const others = [...this.objs.values()].filter(p => p !== o && SOLID.has(p.kind) && p.zone === o.zone).map(p => this._box(p).expandByScalar(0.015));
+    const loose = ends.filter(e => !others.some(b => b.containsPoint(e))).length;
+    if (loose) this._issue('管線「' + o.id + '」有 ' + loose + ' 端懸空沒接到東西；要接元件、畫電路請改用 {"shape":"wire","through":[元件id…],"close":true}');
+  }
   _updateLinks() {
     for (const o of this.objs.values()) {
+      if (o.wire) this._updateWire(o);
+      if (o.looseCheck != null && (o.looseCheck -= 1 / 30) <= 0) { o.looseCheck = null; this._checkLoose(o); }
       if (o.link) {
         const OZ = this._origin(o), ep = (v) => (typeof v === 'string' || (Array.isArray(v) && typeof v[0] === 'string')) ? (this._resolveLook(v) || new T.Vector3()).sub(OZ) : (V(v) || new T.Vector3()); const A = ep(o.link.a), B = ep(o.link.b);
         if (o.kind === 'spring') { const key = A.toArray().map(x => x.toFixed(3)).join() + B.toArray().map(x => x.toFixed(3)).join(); if (key !== o._lk) { o._lk = key; o.root.clear(); const L = A.distanceTo(B), turns = o.link.turns, R = o.link.r; const pts = []; for (let i = 0; i <= turns * 24; i++) { const t = i / (turns * 24); const e = t < 0.05 || t > 0.95 ? 0 : 1; pts.push(new T.Vector3(Math.cos(t * turns * 2 * Math.PI) * R * e, t * L, Math.sin(t * turns * 2 * Math.PI) * R * e)); } const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), turns * 24, o.link.wire, 8), o.linkMat); m.castShadow = true; o.root.add(m); o.root.position.copy(A); o.root.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.clone().sub(A).normalize()); } }
@@ -760,6 +820,18 @@ export class Cine {
     this._render();
     this._drawOverlay();
     this._perf.push(dt); if (this._perf.length > 90) { const avg = this._perf.reduce((a, b) => a + b, 0) / this._perf.length; this._perf = []; this.fps = 1 / avg; if (this.opts.autoQuality !== false && avg > 0.034 && this.quality !== 'low') this.setQuality(this.quality === 'high' ? 'mid' : 'low'); }
+  }
+  /* 給模型看的截圖：從斜上方取一個包住這個場景所有東西的全景，畫一次、縮成小 JPEG（只在檢查時用，不影響畫面） */
+  snapshot(w = 512) {
+    const vis = [...this.objs.values()].filter(o => (SOLID.has(o.kind) || o.wire || o.link || o.arrow) && o.root.visible && o.opacity > 0.3 && (!o.zone || o.zone.name === this.zone));
+    if (!vis.length) return null;
+    const ids = vis.map(o => o.id), look = this._resolveLook(ids); if (!look) return null;
+    const yaw = 25 * DEG, pit = 32 * DEG, dir = new T.Vector3(Math.sin(yaw) * Math.cos(pit), Math.sin(pit), Math.cos(yaw) * Math.cos(pit));
+    const cam = this.camera.clone(); cam.fov = 40; cam.clearViewOffset(); const ut = this.uiTop, ub = this.uiBottom; this.uiTop = this.uiBottom = 0; const d = this._fitDist(ids, look, dir, 40, 'center', true) * 1.08; this.uiTop = ut; this.uiBottom = ub;
+    cam.position.copy(look).addScaledVector(dir, d); cam.up.set(0, 1, 0); cam.lookAt(look); cam.aspect = this.W / this.H; cam.updateProjectionMatrix();
+    const fz = this.scene.fog; this.scene.fog = null; this.renderer.render(this.scene, cam); this.scene.fog = fz;
+    const src = this.renderer.domElement, h = Math.round(w * src.height / src.width), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    cv.getContext('2d').drawImage(src, 0, 0, w, h); this._render(); return cv.toDataURL('image/jpeg', 0.72);
   }
   _render() {
     const r = this.renderer, c = this.cam, bl = this.look && this.look.bloom;
