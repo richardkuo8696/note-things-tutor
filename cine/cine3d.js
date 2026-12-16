@@ -333,6 +333,8 @@ export class Cine {
     if (spec) for (const k of ['params', 'props', 'opts', 'options']) if (spec[k] && typeof spec[k] === 'object' && !Array.isArray(spec[k])) { const { [k]: P, ...rest } = spec; spec = Object.assign({}, P, rest); }
     /* 看板加內容：同一個看板 id 寫 append:true，新 items 接在原本的後面（追問時在同一張圖上加線、加註，不用重寫整張） */
     /* 邊寫邊畫會把同一段重複套用好幾次：記住這次追加前的原稿，同一份追加（第一個新項目相同）就從原稿重新接，不會越疊越多 */
+    /* 後面段落才追加的看板內容：等那一段開始才加上去（不然會提早露出，而且換掉正在畫的看板） */
+    if (spec && spec.append && defer && Z.specs.has(String(spec.id))) return this.objs.get(Z.name + '/' + String(spec.id)) || null;
     if (spec && spec.append && Array.isArray(spec.items) && Z.specs.has(String(spec.id))) { const id = String(spec.id), prev = Z.specs.get(id) || {}; const { append, ...rest } = spec;
       const A = Z.appends || (Z.appends = new Map()), was = A.get(id), first = JSON.stringify(spec.items[0] || null);
       const base = was && was.first === first ? was.base : (Array.isArray(prev.items) ? prev.items : []); A.set(id, { first, base });
@@ -730,6 +732,7 @@ export class Cine {
   _startBeat(i) {
     if (this.bi >= 0 && this.bi !== i && this.onBeatDone && this.beats[this.bi]) try { this.onBeatDone(this.beats[this.bi], this.bi); } catch (e) {}
     const b = this.beats[i]; this.bi = i; const t0 = this.time; b._t0 = t0;
+    for (const ob of (Array.isArray(b.objs) ? b.objs : [])) if (ob && ob.append) this.upsert(ob, b._zone ? this._zoneOf(b._zone) : undefined);
     for (const ob of (Array.isArray(b.objs) ? b.objs : []).flatMap(x => x && this.groups && this.groups.has(String(x.id)) ? this.groups.get(String(x.id)).map(id => ({ id })) : [x])) { const o = ob && this._get(ob.id, b._zone); if (o && o.deferred) { o.deferred = false; if (o.board && !o.spec.hide) this._boardGap(o, b); if (!o.spec.hide) { const v0 = o.opacity; this.tween(0, 0.6, p => this._setOpacity(o, v0 + (1 - v0) * p), 'out', o); } } }
     if (b.layout) this.layout = b.layout;
     /* 換場景：鏡頭從目前場景飛過去（弧線、短而平順），被卸下的場景先重建 */
@@ -942,6 +945,12 @@ export class Cine {
           /* 只淡掉「大到會擋住畫面」的前景（看板、牆、別的大物件）；跟主體碰在一起的小東西（碗裡的茶筅、手上的工具）是戲的一部分，不淡 */
           if (sb.some(x => x.intersectsBox(b))) continue; if (b.getSize(hitP).length() < sd * 0.6) continue;
           if (ray.intersectBox(b, hitP) && hitP.distanceTo(p) < L - 0.02) this._occ.add(o); } }
+      /* 正在看的看板後面還有別的看板，從鏡頭看過去疊在一起（字疊字讀不了）：後面那張也淡掉 */
+      const sbd = subj.filter(o => o.board); if (sbd.length) { const cam = this.camera; cam.updateMatrixWorld(); const v = new T.Vector3();
+        const scr = (b) => { const r = [Infinity, Infinity, -Infinity, -Infinity]; for (let k = 0; k < 8; k++) { v.set(k & 1 ? b.max.x : b.min.x, k & 2 ? b.max.y : b.min.y, k & 4 ? b.max.z : b.min.z).project(cam); r[0] = Math.min(r[0], v.x); r[1] = Math.min(r[1], v.y); r[2] = Math.max(r[2], v.x); r[3] = Math.max(r[3], v.y); } return r; };
+        const S = sbd.map(o => ({ r: scr(this._box(o)), d: this._box(o).getCenter(new T.Vector3()).distanceTo(p) }));
+        for (const o of this.objs.values()) { if (!o.board || skip.has(o) || o.layerOf || !o.root.visible || o.opacity < 0.05 || sbd.some(x => x.layerOf === o.id)) continue; const b = this._box(o), d = b.getCenter(new T.Vector3()).distanceTo(p), r = scr(b), ar = (r[2] - r[0]) * (r[3] - r[1]);
+          if (S.some(q => d > q.d + 0.15 && Math.max(0, Math.min(r[2], q.r[2]) - Math.max(r[0], q.r[0])) * Math.max(0, Math.min(r[3], q.r[3]) - Math.max(r[1], q.r[1])) > 0.12 * Math.min(ar, (q.r[2] - q.r[0]) * (q.r[3] - q.r[1])))) this._occ.add(o); } }
       /* 包在裡面的東西：從鏡頭看過去真的被外殼擋住才把外殼變透明（碗裡的茶從上面看得到，就不用） */
       const rc = new T.Raycaster();
       for (const o of this.objs.values()) { if (!o._emb) continue; o._xrNeed = false; const ms = []; o.root.traverse(x => { if (x.isMesh) ms.push(x); });
