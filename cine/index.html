@@ -78,12 +78,20 @@ body.typing #bar{display:flex}
 </div>
 <div class="pane" id="logp"><pre id="log"></pre><div class="row"><button id="copy">複製紀錄</button><button id="logx">關閉</button></div></div>
 <script>
+/* 改用 cine/ 自己的 Service Worker（見 cine/sw.js）。第一次換過來時重新整理一次，之後都直接拿最新程式。 */
+(function () { if (!('serviceWorker' in navigator)) return;
+  const mine = () => { const c = navigator.serviceWorker.controller; return !!c && /\/cine\/sw\.js/.test(c.scriptURL); };
+  if (mine()) return;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (mine() && !sessionStorage.getItem('cine_sw_reload')) { sessionStorage.setItem('cine_sw_reload', '1'); location.reload(); } });
+  navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {}); })();
+</script>
+<script>
 /* 程式載入失敗時（例如舊快取、網路斷）把原因顯示在首頁，不要讓學生對著不會動的畫面 */
 (function () { const say = (m) => { const h = document.getElementById('heard'); if (h && !document.body.classList.contains('in3d')) h.textContent = m; };
   addEventListener('error', (e) => { if (!window.__cineReady) say('程式載入失敗：' + (e.message || (e.target && e.target.src) || '') + '。請重新整理頁面'); }, true);
   addEventListener('unhandledrejection', (e) => { if (!window.__cineReady) say('程式載入失敗：' + ((e.reason && e.reason.message) || e.reason) + '。請重新整理頁面'); });
   setTimeout(() => { if (!window.__cineReady) say('程式還沒載入完成，請檢查網路後重新整理頁面'); }, 12000); })();
 </script>
-<script type="importmap" id="ver">{"imports":{"./cine-app.js":"./cine-app.js?v=202612161229","./cine3d.js":"./cine3d.js?v=202612161229","./cine-prompt.js":"./cine-prompt.js?v=202612161229","./cine-water.js":"./cine-water.js?v=202612161229","./cine-expr.js":"./cine-expr.js?v=202612161229","./cine-physics.js":"./cine-physics.js?v=202612161229","./cine-board.js":"./cine-board.js?v=202612161229","./cine-assets.js":"./cine-assets.js?v=202612161229","./vendor/three-cine.min.js":"./vendor/three-cine.min.js?v=202612161229","./vendor/rapier.mjs":"./vendor/rapier.mjs?v=202612161229","./cine-lib.js":"./cine-lib.js?v=202612161229","./cine-kit.js":"./cine-kit.js?v=202612161229"}}</script>
-<script type="module" src="./cine-app.js?v=202612161229"></script>
+<script type="importmap" id="ver">{"imports":{"./cine-app.js":"./cine-app.js?v=202612161231","./cine3d.js":"./cine3d.js?v=202612161231","./cine-prompt.js":"./cine-prompt.js?v=202612161231","./cine-water.js":"./cine-water.js?v=202612161231","./cine-expr.js":"./cine-expr.js?v=202612161231","./cine-physics.js":"./cine-physics.js?v=202612161231","./cine-board.js":"./cine-board.js?v=202612161231","./cine-assets.js":"./cine-assets.js?v=202612161231","./vendor/three-cine.min.js":"./vendor/three-cine.min.js?v=202612161231","./vendor/rapier.mjs":"./vendor/rapier.mjs?v=202612161231","./cine-lib.js":"./cine-lib.js?v=202612161231","./cine-kit.js":"./cine-kit.js?v=202612161231"}}</script>
+<script type="module" src="./cine-app.js?v=202612161231"></script>
 </body></html>

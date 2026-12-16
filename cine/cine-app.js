@@ -12,7 +12,7 @@ function kC() { let k = LS.get('ntut_claude_key').trim(); if (k) return k; k = L
   try { const c = JSON.parse(LS.get('nt_dev') || 'null'); if (c && c.text && /^sk-ant-/.test(c.text.key || '')) return c.text.key; } catch (e) {} return ''; }
 const kE = () => LS.get('tri_el_key').trim();
 const MODELS = { auto: '自動（Haiku 先寫，太難或檢查不過改 Sonnet）', 'claude-haiku-5-5': '只用 Haiku 5.5（最省）', 'claude-sonnet-5-5': '只用 Sonnet 5.5（品質）', 'claude-opus-5-5': '只用 Opus 5.5（最強、貴）' };
-const MODEL = () => { const m = LS.get('cine_model', 'auto'); return MODELS[m] ? m : 'auto'; };
+const MODEL = () => { const m = LS.get('cine_model2', 'auto'); return MODELS[m] ? m : 'auto'; };
 const HAIKU = 'claude-haiku-5-5', SONNET = 'claude-sonnet-5-5';
 /* Haiku 先寫：它自己判斷沒把握（多步推導、精確數值、複雜物理配置）就只回 {"hard":1}，改由 Sonnet 寫 */
 const HARD_NOTE = '\n\n（快速模式）如果這題需要多步推導、精確計算或複雜的物理配置，你沒把握畫對講對，就只輸出 {"hard":1}，交給更強的模型；否則照常輸出。';
@@ -226,7 +226,7 @@ function openSettings(msg) {
   $('#tts').value = TTSM(); $('#smsg').textContent = msg || ''; $('#set').classList.add('on');
 }
 function saveSettings() {
-  LS.set('ntut_claude_key', $('#kC').value.trim()); LS.set('tri_el_key', $('#kE').value.trim()); LS.set('cine_model', $('#model').value); LS.set('cine_tts', $('#tts').value);
+  LS.set('ntut_claude_key', $('#kC').value.trim()); LS.set('tri_el_key', $('#kE').value.trim()); LS.set('cine_model2', $('#model').value); LS.set('cine_tts', $('#tts').value);
   const lk = $('#look').value; const changed = lk !== LOOK(); LS.set('cine_look', lk); $('#set').classList.remove('on'); if (changed) location.reload();
 }
 
