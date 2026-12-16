@@ -42,7 +42,7 @@ mat：wood darkwood steel aluminum copper gold chrome plastic rubber ceramic gla
 - board（3D 空間裡的看板，上面畫清楚的 2D 內容）：size:[寬,高] style:white|paper|chalk|glass|dark|smoke|frost face:'cam'（永遠面向鏡頭）
   items（座標 x 0~100 左到右、y 0~(100×高/寬) 上到下，s 字級約 5~14，k:第幾步才出現）：
   {t:'text',text,x,y,s,b:true粗體} {t:'math',tex:'f=mg\\\\sin\\\\hl{\\\\theta}',x,y,s}（\\\\hl{} 強調色，支援 \\\\frac \\\\sqrt \\\\vec 上下標 希臘字）
-  {t:'wave',x,y,wd,ht,edges:'clk',rows:[{id:'clk',name:'CLK',v:'01010101'},{id:'d',name:'D',v:'00111100'},{id:'q',name:'Q',ff:'d',d:'d',clk:'clk'},{id:'y',name:'Y',expr:'d&!q'}]}（數位時序圖：只寫每格 0/1，正反器輸出 ff:'d'|'t'|'jk'、閘輸出 expr 由引擎依規則算出，不要自己畫波形座標；edges 畫出時脈上升緣虛線 e1、e2…）
+  {t:'wave',x,y,wd,ht,edges:'clk',rows:[{id:'clk',name:'CLK',v:'01010101'},{id:'d',name:'D',v:'00111100'},{id:'q',name:'Q',ff:'d',d:'d',clk:'clk'},{id:'y',name:'Y',expr:'d&!q'}]}（數位時序圖：只有外部輸入寫每格 0/1；正反器、計數器的輸出一律寫 ff:'d'|'t'|'jk'（計數器每一位是 T 正反器，t 接前級條件用 expr 列）、閘輸出寫 expr，由引擎依規則算出，不要自己寫輸出的 0/1 或畫波形座標；edges 畫出時脈上升緣虛線 e1、e2…）
   {t:'line'|'arrow',pts:[[x,y]...],dash} {t:'rect',x,y,wd,ht,text,fill} {t:'circle',x,y,r,text} {t:'dot',x,y,r}
   {t:'plot',fn:'x*x',xr:[a,b],yr:[c,d],box:[x,y,w,h]} {t:'table',rows:[[..],[..]],x,y,wd,hl:[列號]}
   {t:'svg',d:'M10 10 L30 10 …',x,y,sc,fill}（任意向量圖形，SVG path 語法、看板座標，x/y 位移、sc 縮放；描線一筆一筆畫出來。符號、圖示庫沒有的形狀、邏輯閘、電路符號、樂譜、筆畫、地圖輪廓、設計草圖都自己畫）
