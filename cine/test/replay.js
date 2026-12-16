@@ -1,0 +1,25 @@
+// 免費重播：node replay.js spec.json out [秒數間隔]  — 不呼叫模型，直接把 JSON 餵給引擎，逐段截圖
+const { chromium } = require('playwright'); const fs = require('fs');
+const [specf, out] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
+const spec = JSON.parse(fs.readFileSync(specf, 'utf8'));
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist'], proxy: { server: process.env.HTTPS_PROXY, bypass: '127.0.0.1,localhost,api.anthropic.com' } });
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, ignoreHTTPSErrors: true, serviceWorkers: 'block' });
+  await ctx.addInitScript(() => { localStorage.setItem('ntut_claude_key', 'x'); localStorage.setItem('cine_mute', '1'); localStorage.setItem('cine_look_check', '0'); });
+  const p = await ctx.newPage(); const cons = []; p.on('pageerror', e => cons.push('PAGEERR ' + e.message)); p.on('console', m => { if (m.type() === 'error') cons.push(m.text()); });
+  await p.goto('http://127.0.0.1:8800/cine/index.html'); await p.waitForFunction(() => window.__cineReady === true, null, { timeout: 60000 });
+  await p.evaluate((spec) => { const c = window.cine; document.body.classList.add('in3d'); c.gate = () => true; c.onBeat = () => null; cancelAnimationFrame(c._raf); c.running = false; c.opts.manual = true;
+    if (!window.__noDescend) c.descend(9); c.load(spec, { patch: false, partial: false }); c.markFinal(); }, spec);
+  const step = (s) => p.evaluate((s) => { cine.advance(s, 20); return { bi: cine.bi, n: cine.beats.length, e: !!cine._ended, t: cine.time }; }, s);
+  let last = -2, k = 0;
+  if (process.env.INTRO) for (let i = 0; i < 10; i++) { await p.screenshot({ path: `${out}/intro-${i}.jpg`, type: 'jpeg', quality: 70 }); await step(0.9); }
+  for (let i = 0; i < 400; i++) { const st = await step(0.25);
+    if (st.bi !== last) { last = st.bi; k = 0; }
+    if (k === 6 || k === 16) await p.screenshot({ path: `${out}/b${st.bi}-${(st.t).toFixed(1)}.jpg`, type: 'jpeg', quality: 70 });
+    k++; if (st.e) break; }
+  await step(2);
+ await p.screenshot({ path: `${out}/end.jpg`, type: 'jpeg', quality: 70 });
+  const dbg = await p.evaluate(() => ({ issues: cine.issues, objs: [...cine.objs.values()].map(o => ({ id: o.id, kind: o.kind, vis: o.root.visible, op: o.opacity, mass: o.mass, arrowVis: o.arrow ? o.arrow.visible : undefined })) }));
+  fs.writeFileSync(out + '/dbg.json', JSON.stringify({ dbg, cons }, null, 1)); console.log(JSON.stringify(dbg.issues), cons.slice(0, 5));
+  await b.close();
+})();

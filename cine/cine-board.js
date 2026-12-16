@@ -130,7 +130,7 @@ export function buildBoard(s, accent) {
   const res = 1; const cw = 1024, ch = Math.round(1024 * h / w);
   const cv = document.createElement('canvas'); cv.width = cw * res; cv.height = ch * res;
   const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
-  const face = new T.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.7, metalness: 0, emissive: new T.Color('#ffffff'), emissiveMap: tex, emissiveIntensity: 0.35, polygonOffset: true, polygonOffsetFactor: -2 });
+  const face = new T.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.7, metalness: 0, emissive: new T.Color('#ffffff'), emissiveMap: tex, emissiveIntensity: new T.Color(st.ink).getHSL({}).l > 0.5 ? 0.95 : 0.35, polygonOffset: true, polygonOffsetFactor: -2 });
   mats.push(face);
   const plane = new T.Mesh(new T.PlaneGeometry(w * 0.985, h * 0.985), face); plane.position.z = t / 2 + 0.0008; plane.receiveShadow = true; root.add(plane);
   // 原點在底邊中心：把板子往上抬半個高度
@@ -142,10 +142,14 @@ export function buildBoard(s, accent) {
 /* 排版：每個字、式子、圖示先量出外框，超出看板就縮小或換行並推回板內；互相壓到就往下移（框住字的方框不算重疊） */
 function fitBoard(B, g) {
   const key = B.items.length + ':' + JSON.stringify(B.items).length; if (B._fitKey === key) return; B._fitKey = key;
+  /* 放不下時整體等比例縮小再排一次（最多縮到四成）：字小一點總比疊在一起或叫模型重寫好 */
+  for (let k = 1; k > 0.38; k *= 0.86) { B.warn = null; fitOnce(B, g, k); if (!B.warn) return; }
+}
+function fitOnce(B, g, K) {
   const W = 100, H = B.hu, M = 2, boxes = []; B.fit = [];
   const mw = (txt, fs, b) => { g.font = `${b ? 700 : 400} ${fs}px ${FONT}`; return g.measureText(txt).width; };
   B.items.forEach((it, i) => {
-    if (!it || typeof it !== 'object') return; const sz = it.s != null ? +it.s : 6; let f = null;
+    if (!it || typeof it !== 'object') return; const sz = (it.s != null ? +it.s : 6) * K; let f = null;
     if (it.t === 'text') {
       let fs = sz, lines = String(it.text || '').split('\n'); const wid = () => Math.max(...lines.map(l => mw(l, fs, it.b)));
       while (wid() > W - 2 * M && fs > sz * 0.7) fs *= 0.93;
@@ -162,7 +166,7 @@ function fitBoard(B, g) {
       const sv = Math.max(M - y0, 0) - Math.max(y0 + hh - (H - M), 0); y += sv; y0 += sv;
       f = { x, y, fs, b: [x0, y0, x0 + m.w, y0 + hh] };
     } else if (it.t === 'icon') {
-      let S = it.s != null ? +it.s : 14; S = Math.min(S, W - 2 * M, H - 2 * M); let x = Math.max(M + S / 2, Math.min(W - M - S / 2, +it.x || 50)), y = Math.max(M + S / 2, Math.min(H - M - S / 2, +it.y || 20));
+      let S = (it.s != null ? +it.s : 14) * K; S = Math.min(S, W - 2 * M, H - 2 * M); let x = Math.max(M + S / 2, Math.min(W - M - S / 2, +it.x || 50)), y = Math.max(M + S / 2, Math.min(H - M - S / 2, +it.y || 20));
       f = { x, y, S, b: [x - S / 2, y - S / 2, x + S / 2, y + S / 2] };
     } else if (it.t === 'rect') {
       let ww = Math.min(+(it.wd || it.width || 20), W - 2 * M), hh = Math.min(+(it.ht || it.height || 10), H - 2 * M); let x = Math.max(M, Math.min(W - M - ww, +it.x || 0)), y = Math.max(M, Math.min(H - M - hh, +it.y || 0));

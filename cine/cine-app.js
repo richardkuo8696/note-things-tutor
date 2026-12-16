@@ -185,11 +185,11 @@ const logs = [];
 function log(s) { logs.push(new Date().toLocaleTimeString() + ' ' + s); if (logs.length > 200) logs.shift(); const el = $('#log'); if (el) el.textContent = logs.slice(-60).join('\n'); }
 let c = null;
 function makeCine() {
-  c = window.cine = new Cine($('#stage'), { log, gate: (b) => !topicHold && !!b._tts && b._tts !== 'wait', onBeat: (b, i) => { if (i === stat.base && stat.ask && !stat.firstVoice) { stat.firstVoice = now() - stat.ask; show(); } return speak(b); } });
+  c = window.cine = new Cine($('#stage'), { log, onBeatDone: beatDone, onEnd: () => setTimeout(lookCheck, 600), gate: (b) => !topicHold && !!b._tts && b._tts !== 'wait', onBeat: (b, i) => { if (i === stat.base && stat.ask && !stat.firstVoice) { stat.firstVoice = now() - stat.ask; show(); } return speak(b); } });
   const ub = () => { let top = $('#mic').getBoundingClientRect().top; const b = $('#bar'); if (getComputedStyle(b).display !== 'none') top = Math.min(top, b.getBoundingClientRect().top); c.uiBottom = innerHeight - top + 8; c.uiTop = Math.max($('#tl').getBoundingClientRect().bottom, $('#tr').getBoundingClientRect().bottom, $('#ring').getBoundingClientRect().bottom) - innerHeight * 0.03; }; ub(); addEventListener('resize', ub); window._ub = ub;
   c.setLook(LOOKS[LOOK()][1]); if (LOOKS[LOOK()][1].ink === 'dark') document.body.classList.add('light'); else document.body.classList.remove('light');
   // 還沒進 3D 前，鏡頭停在高處往下看；第一段鏡頭一動，就像從水面潛進這個世界
-  c.cam.pos.set(0.6, 9, 7.5); c.cam.look.set(0, 0, -1.5); c.pause();
+  c.cam.pos.set(3, 48, 30); c.cam.look.set(0, 0, -1.5); c.pause();
 }
 
 /* 歷史只留「講了什麼」：場景現況每輪由 contextNote 精簡送一次，不再重送整份舊 JSON（同場景只送變化） */
@@ -214,7 +214,7 @@ async function ask(q) {
   Object.assign(stat, { ask: now(), firstObj: 0, firstVoice: 0, done: 0, tts: [] }); show(); watch.base = c.issues.length; watch.tries = 0;
   abortC = new AbortController(); const signal = abortC.signal;
   if (turn > 0) { try { cur.src && cur.src.stop(); } catch (e) {} cur.src = null; if ('speechSynthesis' in window) speechSynthesis.cancel(); c.cut(); }
-  const patch = turn > 0; turn++;
+  const patch = turn > 0; turn++; look.shots = []; look.want = false; look.turn = turn;
   ttsQ.length = 0;
   const ctx = [contextNote(c), memNote()].filter(Boolean).join('\n\n'); const user = (ctx ? ctx + '\n\n' : '') + '學生：' + q;
   const messages = hist.concat([{ role: 'user', content: user }]);
@@ -243,7 +243,7 @@ async function ask(q) {
     for (const b of c.beats.slice(base)) if (b._tts === 'ok') meter.ttsChars += plain(b.say).length; ring();
     log(`完成：${model} 念稿 ${stat.tts.join('/')} ms；問題 ${c.issues.slice(-5).join('；') || '無'}`);
     hist.push({ role: 'user', content: '學生：' + q }, { role: 'assistant', content: compact(text) }); while (hist.length > 8) hist.splice(0, 2);
-    const got2 = partialJSON(text); if (got2 && (Array.isArray(got2.objs) && got2.objs.length || (got2.beats || []).some(b => b && Array.isArray(b.objs) && b.objs.length))) setTimeout(lookCheck, 2500);   // 等素材載完再截圖
+    const got2 = partialJSON(text); look.want = !!(got2 && (Array.isArray(got2.objs) && got2.objs.length || (got2.beats || []).some(b => b && Array.isArray(b.objs) && b.objs.length)));   // 有搭東西才檢查：播完最後一段時把每段畫面一起給模型看
   } catch (e) { if (signal.aborted) log('學生插話，停掉這一輪'); else { log('錯誤：' + e.message); $('#stat').textContent = e.message; } }
   busy = false; abortC = null; document.body.classList.remove('busy');
   if (pendingQ) { const p = pendingQ; pendingQ = ''; ask(p); }
@@ -251,23 +251,34 @@ async function ask(q) {
 
 /* 引擎發現問題（做不出來、找不到、物理結果跟預期不同…）就把原因回傳給模型，讓它當場修正或改口。
    每一輪最多修 2 次，避免來回燒錢。 */
-const ACTIONABLE = /做不出來|找不到|放不下|懸空|沒有動|掉出畫面|靜摩擦|看板圖|式子|物理/;
+const ACTIONABLE = /做不出來|找不到|放不下|懸空|沒有動|掉出畫面|靜摩擦|看板圖|式子|物理|沒有寫 shape|是動作|沒有 nets|部位|接點|看不懂/;
 const watch = { base: 0, tries: 0, timer: null, sent: new Set() };
 function newIssues() { return c ? c.issues.slice(watch.base).filter(x => ACTIONABLE.test(x) && !watch.sent.has(x)) : []; }
 setInterval(() => { if (busy || !c || !hist.length || watch.tries >= 2) return; const iss = newIssues(); if (!iss.length) { clearTimeout(watch.timer); watch.timer = null; return; }
   if (!watch.timer) watch.timer = setTimeout(() => { watch.timer = null; repair(); }, 1200); }, 500);
 /* 模型看得到畫面：每個新場景搭好、素材載完之後截一張全景小圖給模型，對照自己的重點與旁白找出畫錯的地方（不分科目） */
-const LOOK_MSG = '（系統，不是學生說的）這是你剛才搭好的場景的全景截圖。對照你的 plan 和旁白檢查：該有的東西有沒有出現、該接上的有沒有接上、方向與位置對不對、比例是否看得清楚、有沒有東西擋住或重疊。全部相符只回 {"ok":1}；有不符就只輸出修正 JSON：{"objs":[只放真的錯的或缺的物件（同 id 取代舊的），對的不要重寫],"remove":[要拿掉的 id]}，必要時加一兩段簡短的 beats 改口。方向寫 axis、位置盡量用關係（"id.部位"、beside），不要自己算角度。';
+/* 模型看得到畫面：每一段播完的那一刻，拍下學生實際看到的畫面（3D＋標籤＋字幕）；整輪播完後把每段畫面排成一張對照表，
+   連同每段旁白一起給模型檢查。為什麼逐段：物件是一段一段搭進來的，只拍某一刻會把「還沒出現」或「後面才移除」的東西誤判成畫錯。 */
+const LOOK_MSG = '（系統，不是學生說的）上圖是剛才每一段播完那一刻學生實際看到的畫面（左上角是段號），下面列出每段的旁白。逐段對照：旁白講到的東西畫面上有沒有、方向位置大小對不對、該接上的有沒有接上、有沒有擋住重疊、標籤指的是不是對的東西、字看不看得清楚。全部相符只回 {"ok":1}。有錯就只輸出修正 JSON：{"objs":[只放錯的或缺的物件，同 id 取代舊的],"remove":[要拿掉的 id],"beats":[一兩段簡短補充，用新畫面把剛才講錯或沒演到的地方演一次]}。修正後的物件會立刻出現（不要寫 hide），對的不要重寫。方向寫 axis、位置用關係（"id.部位"、beside、on）。';
+const look = { shots: [], want: false, turn: 0, done: 0 };
+function beatDone(b, i) { if (!look.want || look.done === look.turn || LS.get('cine_look_check') === '0' || look.shots.length >= 8 || typeof b.say !== 'string') return;
+  const cv = c.viewShot(384); if (cv) look.shots.push({ i: look.shots.length + 1, say: plain(b.say), cv }); }
+function lookSheet() {
+  const S = look.shots; if (!S.length) return null; const w = S[0].cv.width, h = S[0].cv.height, cols = S.length > 1 ? 2 : 1, rows = Math.ceil(S.length / cols);
+  const cv = document.createElement('canvas'); cv.width = w * cols; cv.height = h * rows; const g = cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height);
+  S.forEach((s, k) => { const x = (k % cols) * w, y = Math.floor(k / cols) * h; g.drawImage(s.cv, x, y); g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(x, y, 34, 26); g.fillStyle = '#ffd34d'; g.font = 'bold 18px sans-serif'; g.fillText(String(s.i), x + 10, y + 19); g.strokeStyle = '#555'; g.strokeRect(x + .5, y + .5, w - 1, h - 1); });
+  return { img: cv.toDataURL('image/jpeg', 0.75), says: S.map(s => s.i + '. ' + s.say).join('\n') };
+}
 function lookCheck() {
-  if (!c || LS.get('cine_look_check') === '0') return; const t0 = turn; const shot = c.snapshot(512); if (!shot) return;
-  const go = () => { if (turn !== t0) return; if (busy) return setTimeout(go, 800); repair(shot); }; go();
+  if (!c || !look.want || look.done === look.turn || LS.get('cine_look_check') === '0') return; const t0 = turn; const sh = lookSheet(); if (!sh) return; look.done = look.turn;
+  const go = () => { if (turn !== t0) return; if (busy) return setTimeout(go, 800); repair(sh); }; go();
 }
 async function repair(look) {
   const iss = look ? [] : newIssues(); if ((!look && !iss.length) || busy) return; iss.forEach(x => watch.sent.add(x)); if (!look) watch.tries++;
   busy = true; abortC = new AbortController(); const signal = abortC.signal; if (iss.length) log('回報給模型修正：' + iss.join('；'));
   const msg = '（系統回報，不是學生說的）引擎在畫剛才的場景時發現：\n- ' + iss.join('\n- ') + '\n\n請只輸出一個修正用的 JSON：{"objs":[要重寫或補上的物件（同 id 會取代舊的）],"remove":[要拿掉的 id],"beats":[只有在剛才的旁白跟實際結果不一樣時，才加一兩段簡短改口或補充，格式同前，可放 play 等動作]}。不要重講整個場景。';
-  const content = look ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: look.split(',')[1] } }, { type: 'text', text: [contextNote(c), memNote(), LOOK_MSG].filter(Boolean).join('\n\n') }] : [memNote(), msg].filter(Boolean).join('\n\n');
-  if (look) log('把場景截圖給模型檢查畫面跟旁白合不合');
+  const content = look ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: look.img.split(',')[1] } }, { type: 'text', text: [contextNote(c), memNote(), LOOK_MSG, '每段旁白：\n' + look.says].filter(Boolean).join('\n\n') }] : [memNote(), msg].filter(Boolean).join('\n\n');
+  if (look) log('把每段畫面（' + look.says.split('\n').length + ' 張）給模型檢查跟旁白合不合');
   const messages = hist.concat([{ role: 'user', content }]); let text = '';
   try {
     // 檢查不過的修正一律交給 Sonnet（Haiku 寫錯的，由較強的模型補）
