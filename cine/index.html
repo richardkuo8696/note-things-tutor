@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Note Things 3D 測試版</title>
+<style>
+:root{--ink:#f2f3f5;--sub:rgba(242,243,245,.6);--pane:rgba(18,20,24,.82);--line:rgba(255,255,255,.14);--acc:#f2c14e}
+body.light{--ink:#16181c;--sub:rgba(22,24,28,.55);--pane:rgba(255,255,255,.88);--line:rgba(0,0,0,.12)}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:var(--ink)}
+#stage{position:absolute;inset:0}
+#hello{position:absolute;left:0;right:0;top:40%;text-align:center;font-size:clamp(22px,3.4vw,40px);font-weight:600;letter-spacing:.04em;transition:opacity .9s,filter .9s,transform .9s;pointer-events:none}
+#hello.gone{opacity:0;filter:blur(10px);transform:scale(1.06)}
+#bar{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(720px,92vw);display:flex;gap:8px;align-items:center;background:var(--pane);border:1px solid var(--line);border-radius:999px;padding:6px;backdrop-filter:blur(12px)}
+#q{flex:1;background:transparent;border:0;outline:0;color:var(--ink);font:inherit;font-size:16px;padding:8px 12px}
+.ib{width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.ib svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#go{background:var(--ink);color:#000}body.light #go{color:#fff}
+body.listening #mic{background:var(--acc);color:#000}
+body.busy #go{opacity:.4}
+#top{position:absolute;right:14px;top:12px;display:flex;gap:6px}
+#stat{position:absolute;right:112px;top:22px;font-size:12px;color:var(--sub);white-space:nowrap}
+.pane{position:absolute;right:14px;top:60px;width:min(380px,92vw);background:var(--pane);border:1px solid var(--line);border-radius:14px;padding:14px;display:none;backdrop-filter:blur(12px);font-size:14px}
+.pane.on{display:block}
+.pane label{display:block;margin:10px 0 4px;color:var(--sub);font-size:12px}
+.pane input,.pane select{width:100%;box-sizing:border-box;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
+.pane option{color:#000}
+.row{display:flex;gap:8px;margin-top:12px}.row button{flex:1;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:8px;padding:8px;font:inherit;cursor:pointer}
+#log{white-space:pre-wrap;font-size:11px;max-height:50vh;overflow:auto;margin:0}
+#smsg{color:var(--acc);font-size:13px;min-height:1em}
+</style></head><body>
+<div id="stage"></div>
+<div id="hello">今天想搞懂什麼？</div>
+<div id="top">
+  <button class="ib" id="logbtn" title="紀錄"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/></svg></button>
+  <button class="ib" id="gear" title="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+</div>
+<div id="stat"></div>
+<div id="bar">
+  <button class="ib" id="mic" title="說話"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  <input id="q" placeholder="問一個問題，例如：斜面上的木塊為什麼會滑下來？" autocomplete="off">
+  <button class="ib" id="go" title="送出"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
+</div>
+<div class="pane" id="set">
+  <div id="smsg"></div>
+  <label>Anthropic 金鑰</label><input id="kC" type="password" autocomplete="off">
+  <label>ElevenLabs 金鑰（念旁白；空白就用瀏覽器內建語音）</label><input id="kE" type="password" autocomplete="off">
+  <label>寫動畫的模型</label><select id="model"></select>
+  <label>念稿</label><select id="tts"><option value="eleven_flash_v2_5">最快</option><option value="eleven_turbo_v2_5">平衡</option><option value="eleven_multilingual_v2">最自然</option></select>
+  <label>風格</label><select id="look"></select>
+  <div class="row"><button id="close">取消</button><button id="save">儲存</button></div>
+</div>
+<div class="pane" id="logp"><pre id="log"></pre><div class="row"><button id="copy">複製紀錄</button></div></div>
+<script type="module" src="./cine-app.js"></script>
+</body></html>

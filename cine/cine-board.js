@@ -1,0 +1,153 @@
+/* Cine3D 看板：3D 空間裡的白板／紙／玻璃／黑板，上面畫清晰的 2D 內容（式子、圖、表、時間軸、地圖、漫畫格…）。
+   看板本身是有厚度、有陰影的實物；內容畫在 canvas 上當貼圖（自帶發光，背景調暗時仍清楚）。
+   座標：x 0~100（左到右），y 0~高（上到下，高 = 100 × 板高/板寬）。 */
+import * as T from './vendor/three-cine.min.js';
+import { roundedBox, makeMaterial } from './cine-assets.js';
+
+const FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei","Heiti TC",system-ui,sans-serif';
+const MATHF = '"Times New Roman","Noto Serif TC",serif';
+const GREEK = { alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', theta: 'θ', lambda: 'λ', mu: 'μ', pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ', phi: 'φ', omega: 'ω', Delta: 'Δ', Sigma: 'Σ', Omega: 'Ω', Phi: 'Φ', Gamma: 'Γ', Theta: 'Θ', Lambda: 'Λ',
+  cdot: '·', times: '×', pm: '±', to: '→', rightarrow: '→', leftarrow: '←', le: '≤', ge: '≥', leq: '≤', geq: '≥', neq: '≠', approx: '≈', infty: '∞', int: '∫', sum: 'Σ', partial: '∂', nabla: '∇', degree: '°', circ: '°', Rightarrow: '⇒', in: '∈', prime: '′' };
+
+/* ---------- 迷你排版器：a^{2}、x_{1}、\frac{a}{b}、\sqrt{x}、\theta ---------- */
+function parseMath(s) {
+  let i = 0;
+  const group = () => { if (s[i] === '{') { i++; const r = seq('}'); i++; return r; } if (s[i] === '\\') return [cmd()]; return [{ t: 'ch', c: s[i++] || '' }]; };
+  const cmd = () => { i++; let name = ''; while (i < s.length && /[A-Za-z]/.test(s[i])) name += s[i++]; if (!name) return { t: 'ch', c: s[i++] || '' };
+    if (name === 'frac') { const a = group(), b = group(); return { t: 'frac', a, b }; }
+    if (name === 'sqrt') return { t: 'sqrt', a: group() };
+    if (name === 'vec') return { t: 'vec', a: group() };
+    if (name === 'text') return { t: 'text', a: group() };
+    if (name === 'hl') return { t: 'hl', a: group() };
+    return { t: 'sym', c: GREEK[name] || name }; };
+  const seq = (end) => { const out = []; while (i < s.length && s[i] !== end) {
+      const c = s[i];
+      if (c === '\\') out.push(cmd());
+      else if (c === '^' || c === '_') { i++; const g = group(); const base = out.pop() || { t: 'ch', c: '' }; if (c === '^') { if (base.t === 'sup' || base.t === 'subsup') base.sup = g, base.t = 'subsup'; else out.push({ t: 'sup', base, sup: g }); continue; } if (base.t === 'sup') { out.push({ t: 'subsup', base: base.base, sup: base.sup, sub: g }); continue; } out.push({ t: 'sub', base, sub: g }); continue; }
+      else if (c === '{') { i++; out.push({ t: 'grp', a: seq('}') }); i++; }
+      else out.push({ t: 'ch', c: s[i++] });
+      if (out.length && out[out.length - 1] === undefined) out.pop();
+    } return out; };
+  return seq(undefined);
+}
+function measure(g, list, fs, opts) {
+  const boxes = list.map(n => box(g, n, fs, opts)); let w = 0, a = fs * 0.72, d = fs * 0.24;
+  for (const b of boxes) { w += b.w; a = Math.max(a, b.a); d = Math.max(d, b.d); }
+  return { w, a, d, draw: (x, y) => { for (const b of boxes) { b.draw(x, y); x += b.w; } } };
+}
+function box(g, n, fs, opts) {
+  const fontOf = (c) => /[A-Za-z]/.test(c) && !opts.upright ? `italic 400 ${fs}px ${MATHF}` : /[一-鿿]/.test(c) ? `400 ${fs}px ${FONT}` : `400 ${fs}px ${MATHF}`;
+  const col = () => opts.color;
+  if (n.t === 'ch' || n.t === 'sym') {
+    let c = n.c; const op = /^[=+\-<>≤≥≠≈→⇒×·±]$/.test(c) || c === '-'; if (c === '-') c = '−';
+    const fn = n.t === 'sym' && /^[a-zA-Z]{2,}$/.test(c); const f = fn ? `400 ${fs}px ${MATHF}` : fontOf(c); g.font = f;
+    const ital = !fn && /[A-Za-z]/.test(c) && !opts.upright, pad = op ? fs * 0.18 : fn ? fs * 0.12 : 0;
+    const w = g.measureText(c).width + pad * 2 + (ital ? fs * 0.06 : 0);
+    return { w, a: fs * 0.72, d: fs * 0.24, draw: (x, y) => { g.font = f; g.fillStyle = col(); g.fillText(c, x + pad, y); } };
+  }
+  if (n.t === 'text') { const s = n.a.map(x => x.c || '').join(''); g.font = `400 ${fs}px ${FONT}`; const w = g.measureText(s).width; const f = g.font; return { w, a: fs * 0.72, d: fs * 0.24, draw: (x, y) => { g.font = f; g.fillStyle = col(); g.fillText(s, x, y); } }; }
+  if (n.t === 'grp') return measure(g, n.a, fs, opts);
+  if (n.t === 'hl') return measure(g, n.a, fs, Object.assign({}, opts, { color: opts.accent || '#e8a33d' }));
+  if (n.t === 'sup' || n.t === 'sub' || n.t === 'subsup') {
+    const b = box(g, n.base, fs, opts), sp = n.sup ? measure(g, n.sup, fs * 0.66, opts) : null, sb = n.sub ? measure(g, n.sub, fs * 0.66, opts) : null;
+    const w = b.w + Math.max(sp ? sp.w : 0, sb ? sb.w : 0) + fs * 0.04;
+    return { w, a: Math.max(b.a, sp ? fs * 0.42 + sp.a : 0), d: Math.max(b.d, sb ? fs * 0.22 + sb.d : 0), draw: (x, y) => { b.draw(x, y); if (sp) sp.draw(x + b.w + fs * 0.03, y - fs * 0.42); if (sb) sb.draw(x + b.w + fs * 0.03, y + fs * 0.22); } };
+  }
+  if (n.t === 'frac') {
+    const A = measure(g, n.a, fs * 0.82, opts), B = measure(g, n.b, fs * 0.82, opts), w = Math.max(A.w, B.w) + fs * 0.3, axis = fs * 0.3;
+    return { w, a: axis + A.a + A.d + fs * 0.1, d: B.a + B.d - axis + fs * 0.1, draw: (x, y) => { A.draw(x + (w - A.w) / 2, y - axis - A.d - fs * 0.08); B.draw(x + (w - B.w) / 2, y - axis + B.a + fs * 0.12); g.fillStyle = col(); g.fillRect(x + fs * 0.08, y - axis - fs * 0.03, w - fs * 0.16, Math.max(1, fs * 0.055)); } };
+  }
+  if (n.t === 'sqrt') {
+    const A = measure(g, n.a, fs, opts), w = A.w + fs * 0.62;
+    return { w, a: A.a + fs * 0.14, d: A.d, draw: (x, y) => { g.strokeStyle = col(); g.lineWidth = Math.max(1, fs * 0.055); g.beginPath(); g.moveTo(x, y - fs * 0.2); g.lineTo(x + fs * 0.14, y - fs * 0.26); g.lineTo(x + fs * 0.3, y + A.d * 0.8); g.lineTo(x + fs * 0.5, y - A.a - fs * 0.08); g.lineTo(x + w, y - A.a - fs * 0.08); g.stroke(); A.draw(x + fs * 0.55, y); } };
+  }
+  if (n.t === 'vec') {
+    const A = measure(g, n.a, fs, opts);
+    return { w: A.w, a: A.a + fs * 0.2, d: A.d, draw: (x, y) => { A.draw(x, y); const yy = y - A.a - fs * 0.08; g.strokeStyle = col(); g.lineWidth = Math.max(1, fs * 0.05); g.beginPath(); g.moveTo(x + fs * 0.05, yy); g.lineTo(x + A.w, yy); g.moveTo(x + A.w - fs * 0.15, yy - fs * 0.08); g.lineTo(x + A.w, yy); g.lineTo(x + A.w - fs * 0.15, yy + fs * 0.08); g.stroke(); } };
+  }
+  return { w: 0, a: 0, d: 0, draw: () => {} };
+}
+/* 給外部（例如畫面上的單一式子）共用：在 (x,y) 置中畫一條式子，超寬自動縮小 */
+export function drawMath(g, src, cx, cy, maxW, fs, color, align = 'center', accent) {
+  const nodes = parseMath(String(src)); let m;
+  for (let k = 0; k < 12; k++) { m = measure(g, nodes, fs, { color, accent }); if (m.w <= maxW || fs < 8) break; fs *= 0.9; }
+  g.textBaseline = 'alphabetic'; g.textAlign = 'left'; const x = align === 'left' ? cx : align === 'right' ? cx - m.w : cx - m.w / 2;
+  m.draw(x, cy + (m.a - m.d) / 2); g.textBaseline = 'middle'; return m.w;
+}
+
+/* ---------- 看板 ---------- */
+const STYLES = {
+  white: { slab: ['plastic', '#f4f4f2'], paper: '#fbfbf8', ink: '#1c1d20', sub: '#6b6e74' },
+  paper: { slab: ['paper', '#f3efe6'], paper: '#f6f1e6', ink: '#24221f', sub: '#7a746a' },
+  chalk: { slab: ['darkwood', null], paper: '#253029', ink: '#f2f1ea', sub: '#aab4ac' },
+  glass: { slab: ['glass', null], paper: null, ink: '#f6f6f3', sub: '#c9ccd0' },
+  dark: { slab: ['matte', '#1c1e22'], paper: '#17191c', ink: '#f3f3f0', sub: '#9da1a8' },
+  smoke: { slab: ['plastic', '#1a1c20'], paper: 'rgba(28,30,35,0.0)', ink: '#f4f4f1', sub: '#a7abb3', slabOpacity: 0.88 },
+  frost: { slab: ['plastic', '#ffffff'], paper: 'rgba(255,255,255,0.0)', ink: '#15161a', sub: '#62666e', slabOpacity: 0.9 },
+};
+export function buildBoard(s, accent) {
+  const st = STYLES[s.style] || STYLES.white;
+  const [w, h] = Array.isArray(s.size) ? s.size.map(Number) : [0.8, 0.5];
+  const root = new T.Group(); const mats = [];
+  const slabMat = makeMaterial(st.slab[0], st.slab[1]); mats.push(slabMat); if (st.slabOpacity) { slabMat.transparent = true; slabMat.opacity = st.slabOpacity; slabMat.userData.op0 = st.slabOpacity; slabMat.roughness = 0.25; }
+  const t = s.style === 'glass' ? 0.006 : 0.014;
+  const slab = new T.Mesh(roundedBox(w, h, t, Math.min(w, h) * 0.02), slabMat); slab.castShadow = slab.receiveShadow = true; root.add(slab);
+  const res = 1; const cw = 1024, ch = Math.round(1024 * h / w);
+  const cv = document.createElement('canvas'); cv.width = cw * res; cv.height = ch * res;
+  const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
+  const face = new T.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.7, metalness: 0, emissive: new T.Color('#ffffff'), emissiveMap: tex, emissiveIntensity: 0.35, polygonOffset: true, polygonOffsetFactor: -2 });
+  mats.push(face);
+  const plane = new T.Mesh(new T.PlaneGeometry(w * 0.985, h * 0.985), face); plane.position.z = t / 2 + 0.0008; plane.receiveShadow = true; root.add(plane);
+  // 原點在底邊中心：把板子往上抬半個高度
+  slab.position.y = h / 2; plane.position.y = h / 2;
+  const B = { root, mats, w, h, cv, tex, face, st, items: Array.isArray(s.items) ? s.items : [], stepTo: s.step != null ? +s.step : (Array.isArray(s.items) && s.items.some(it => it && +it.k > 0) ? 0 : Infinity), reveal: new Map(), hl: new Set(), accent, dirty: true, units: 100 / w, hu: 100 * h / w, time: 0 };
+  B.redraw = (now) => drawBoard(B, now);
+  return B;
+}
+function drawBoard(B, now) {
+  const g = B.cv.getContext('2d'), k = B.cv.width / 100, st = B.st;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, B.cv.width, B.cv.height);
+  if (st.paper && !/0\.0\)$/.test(st.paper)) { g.fillStyle = st.paper; g.fillRect(0, 0, B.cv.width, B.cv.height); }
+  g.setTransform(k, 0, 0, k, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round';
+  let anim = false;
+  B.items.forEach((it, i) => {
+    if (!it || typeof it !== 'object') return;
+    const step = it.k == null ? 0 : +it.k; if (step > B.stepTo) return;
+    if (!B.reveal.has(i)) B.reveal.set(i, now);
+    const p = Math.min(1, (now - B.reveal.get(i)) / (it.t === 'text' || it.t === 'math' ? 0.45 : 0.7)); if (p < 1) anim = true;
+    const hl = B.hl.has(String(it.id)) || (it.ref != null && B.hl.has(String(it.ref)));
+    const ink = hl || it.color === 'accent' ? B.accent : it.color === 'sub' ? st.sub : (it.color && /^#/.test(it.color) ? it.color : st.ink);
+    // 有厚度與陰影：先畫一層柔和的影子，再畫本體
+    g.save(); g.globalAlpha = p; g.shadowColor = 'rgba(0,0,0,0.22)'; g.shadowBlur = 0.8; g.shadowOffsetX = 0.25; g.shadowOffsetY = 0.35;
+    g.strokeStyle = ink; g.fillStyle = ink; g.lineWidth = it.w != null ? +it.w : 0.7;
+    const sz = it.s != null ? +it.s : 6;
+    const pts = Array.isArray(it.pts) ? it.pts : null;
+    const partial = (arr) => { const n = arr.length; if (n < 2) return arr; let L = 0; const seg = []; for (let j = 1; j < n; j++) { const d = Math.hypot(arr[j][0] - arr[j - 1][0], arr[j][1] - arr[j - 1][1]); seg.push(d); L += d; } let left = L * p; const out = [arr[0]]; for (let j = 1; j < n; j++) { if (left >= seg[j - 1]) { out.push(arr[j]); left -= seg[j - 1]; } else { const f = left / seg[j - 1]; out.push([arr[j - 1][0] + (arr[j][0] - arr[j - 1][0]) * f, arr[j - 1][1] + (arr[j][1] - arr[j - 1][1]) * f]); break; } } return out; };
+    switch (it.t) {
+      case 'text': { g.font = `${it.b ? 700 : 400} ${sz}px ${FONT}`; g.textBaseline = 'middle'; g.textAlign = it.align || 'center'; const lines = String(it.text || '').split('\n'); lines.forEach((ln, j) => g.fillText(ln, +it.x || 50, (+it.y || 10) + j * sz * 1.3)); break; }
+      case 'math': { g.globalAlpha = p; drawMath(g, it.tex || it.text || '', +it.x || 50, +it.y || 10, it.maxw || 96, sz, ink, it.align || 'center', B.accent); break; }
+      case 'line': case 'path': case 'arrow': { if (!pts) break; const q = partial(pts); g.beginPath(); g.moveTo(q[0][0], q[0][1]); for (let j = 1; j < q.length; j++) g.lineTo(q[j][0], q[j][1]); if (it.dash) g.setLineDash([2, 1.5]); if (it.close && p >= 1) g.closePath(); if (it.fill && p >= 1) { g.globalAlpha = p * 0.18; g.fill(); g.globalAlpha = p; } g.stroke();
+        if (it.t === 'arrow' && q.length >= 2 && p > 0.85) { const a = q[q.length - 1], b = q[q.length - 2], ang = Math.atan2(a[1] - b[1], a[0] - b[0]), L = Math.max(2, g.lineWidth * 3.5); g.setLineDash([]); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(a[0] - L * Math.cos(ang - 0.42), a[1] - L * Math.sin(ang - 0.42)); g.lineTo(a[0] - L * Math.cos(ang + 0.42), a[1] - L * Math.sin(ang + 0.42)); g.closePath(); g.fill(); }
+        break; }
+      case 'rect': { const [x, y, ww, hh] = [it.x, it.y, it.wd || it.width || 20, it.ht || it.height || 10].map(Number); const r = it.r != null ? +it.r : 1.2; g.beginPath(); g.roundRect(x, y, ww, hh, r); if (it.fill) { g.globalAlpha = p * (it.fill === true ? 0.16 : 1); g.fillStyle = it.fill === true ? ink : it.fill; g.fill(); g.globalAlpha = p; } g.stroke(); if (it.text) { g.fillStyle = ink; g.font = `${it.b ? 700 : 400} ${sz}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(it.text, x + ww / 2, y + hh / 2); } break; }
+      case 'circle': { g.beginPath(); g.arc(+it.x, +it.y, +it.r || 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p); if (it.fill && p >= 1) { g.globalAlpha = 0.16; g.fill(); g.globalAlpha = 1; } g.stroke(); if (it.text) { g.font = `${sz}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(it.text, +it.x, +it.y); } break; }
+      case 'dot': { g.beginPath(); g.arc(+it.x, +it.y, +it.r || 1, 0, 7); g.fill(); break; }
+      case 'plot': { /* 函數圖：fn 用 x，範圍 xr、yr，畫在框 box=[x,y,w,h] */
+        const [bx, by, bw, bh] = (it.box || [10, 10, 80, B.hu - 20]).map(Number), [x0, x1] = it.xr || [-5, 5], [y0, y1] = it.yr || [-5, 5];
+        g.lineWidth = 0.35; g.strokeStyle = st.sub; g.beginPath(); const X = (x) => bx + (x - x0) / (x1 - x0) * bw, Y = (y) => by + bh - (y - y0) / (y1 - y0) * bh;
+        if (x0 < 0 && x1 > 0) { g.moveTo(X(0), by); g.lineTo(X(0), by + bh); } if (y0 < 0 && y1 > 0) { g.moveTo(bx, Y(0)); g.lineTo(bx + bw, Y(0)); } g.stroke();
+        let f; try { f = new Function('x', 'const {sin,cos,tan,sqrt,abs,exp,log,pow,PI,E,min,max,floor}=Math; return (' + String(it.fn || 'x').replace(/\^/g, '**') + ');'); } catch (e) { break; }
+        g.strokeStyle = ink; g.lineWidth = it.w != null ? +it.w : 0.8; g.beginPath(); let on = false; const N = 200;
+        for (let j = 0; j <= N * p; j++) { const x = x0 + (x1 - x0) * j / N; let y; try { y = +f(x); } catch (e) { y = NaN; } if (!isFinite(y) || y < y0 - (y1 - y0) || y > y1 + (y1 - y0)) { on = false; continue; } const yy = Math.max(by, Math.min(by + bh, Y(y))); if (!on) { g.moveTo(X(x), yy); on = true; } else g.lineTo(X(x), yy); }
+        g.stroke(); break; }
+      case 'table': { /* 表格：rows=[[...],[...]]，第一列當標題 */
+        const rows = it.rows || [], x = +it.x || 10, y = +it.y || 10, cw2 = +it.cw || 20, rh = +it.rh || sz * 1.6; g.font = `400 ${sz}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        rows.forEach((r, ri) => { if (ri / rows.length > p) return; r.forEach((c, ci) => { g.font = `${ri === 0 ? 700 : 400} ${sz}px ${FONT}`; g.fillStyle = (it.hl || []).some(h => h[0] === ri && h[1] === ci) ? B.accent : ink; g.fillText(String(c), x + ci * cw2 + cw2 / 2, y + ri * rh + rh / 2); }); if (ri === 0) { g.lineWidth = 0.35; g.beginPath(); g.moveTo(x, y + rh); g.lineTo(x + r.length * cw2, y + rh); g.stroke(); } });
+        break; }
+      case 'img': break;
+      default: break;
+    }
+    g.restore();
+  });
+  B.tex.needsUpdate = true; B.dirty = anim; return anim;
+}
