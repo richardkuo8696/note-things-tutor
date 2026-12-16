@@ -21,6 +21,11 @@ const OPENER = () => LS.get('beta_opener', '1') !== '0';
 function kC() { let k = LS.get('ntut_claude_key').trim(); if (k) return k;
   k = LS.get('nqt_nbrain_key').trim(); if (/^sk-ant-/.test(k)) return k;
   try { const c = JSON.parse(LS.get('nt_dev') || 'null'); if (c && c.text && /^sk-ant-/.test(c.text.key || '')) return c.text.key; } catch (e) {} return ''; }
+/* 12/16 測試發現：App 畫圖用的是 nqt_nbrain_key（文字 AI 金鑰），新裝的 APK 只填 Beta 的 Anthropic 金鑰就畫不出圖。
+   Beta 的 Anthropic 金鑰一改，就同步給畫圖用（畫圖那把是空的、或原本就跟 Beta 同一把時才寫，不蓋掉你另外設的）。 */
+function setClaudeKey(v) { const old = LS.get('ntut_claude_key').trim(); v = (v || '').trim(); LS.set('ntut_claude_key', v);
+  ['nqt_nbrain_key', 'nqp:key'].forEach(k => { const cur = LS.get(k).trim(); if (v && (!cur || cur === old)) LS.set(k, v); }); }
+if (/\/beta\//.test(location.pathname) && LS.get('ntut_claude_key').trim()) setClaudeKey(LS.get('ntut_claude_key'));
 /* App 沒有語音金鑰就不讓按語音鍵；Beta 不用那把，放一個佔位值 */
 if (ON() && !LS.get('nqt_key') && /\/beta\//.test(location.pathname)) LS.set('nqt_key', 'tri-bridge');
 
@@ -409,7 +414,7 @@ ${ph ? '' : '<label for="btKC2">Anthropic 金鑰（老師的大腦）</label><in
     const after = tab ? tab.querySelector('h2') : ph.querySelector('h3'); after ? after.insertAdjacentElement('afterend', blk) : host.prepend(blk);
     const ke = blk.querySelector('#btKE2'), kc = blk.querySelector('#btKC2');
     ke.value = kE(); ke.oninput = () => { LS.set('tri_el_key', ke.value.trim()); tick(); };
-    if (kc) { kc.value = LS.get('ntut_claude_key'); kc.oninput = () => { LS.set('ntut_claude_key', kc.value.trim()); tick(); }; }
+    if (kc) { kc.value = LS.get('ntut_claude_key'); kc.oninput = () => { setClaudeKey(kc.value); tick(); }; }
     blk.querySelector('#btMore').onclick = () => open();
     /* 設定打開時重新帶入目前的值 */
     new MutationObserver(() => { if (document.activeElement !== ke) ke.value = kE(); if (kc && document.activeElement !== kc) kc.value = LS.get('ntut_claude_key'); }).observe(host, { attributes: true, attributeFilter: ['class'] }); }
@@ -446,7 +451,7 @@ ${ph ? '' : '<label for="btKC2">Anthropic 金鑰（老師的大腦）</label><in
     panel.classList.add('on'); tick(); }
   function close() { const q = s => panel.querySelector(s);
     LS.set('beta_tri', q('#btOn').checked ? '1' : '0'); LS.set('beta_opener', q('#btOp').checked ? '1' : '0'); LS.set('beta_brain', q('#btBrain').value);
-    LS.set('ntut_claude_key', q('#btKC').value.trim()); LS.set('tri_el_key', q('#btKE').value.trim()); LS.set('tri_dg_key', q('#btKD').value.trim()); LS.set('beta_stt', q('#btStt').value);
+    setClaudeKey(q('#btKC').value); LS.set('tri_el_key', q('#btKE').value.trim()); LS.set('tri_dg_key', q('#btKD').value.trim()); LS.set('beta_stt', q('#btStt').value);
     LS.set('tri_voice', q('#btVoice').value); LS.set('tri_tts', q('#btTts').value); LS.set('tri_vad', String(q('#btVad').value));
     if (ON() && !LS.get('nqt_key') && /\/beta\//.test(location.pathname)) LS.set('nqt_key', 'tri-bridge');
     panel.classList.remove('on'); tick(); }
