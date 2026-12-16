@@ -77,8 +77,10 @@ export const MATS = {
   plastic:  { color: '#e9e6e1', roughness: 0.42, metalness: 0, rmap: () => noiseTex('plastic') },
   rubber:   { color: '#2b2b2b', roughness: 0.85, metalness: 0 },
   ceramic:  { color: '#f1eee8', roughness: 0.18, metalness: 0, clearcoat: 0.6 },
-  glass:    { color: '#ffffff', roughness: 0.04, metalness: 0, transmission: 1, thickness: 0.4, ior: 1.5 },
-  water:    { color: '#cfe7ff', roughness: 0.05, metalness: 0, transmission: 0.95, thickness: 0.6, ior: 1.33 },
+  /* 玻璃、水：用半透明＋亮面塗層，不用折射（transmission）。折射每一格要多畫一次整個場景（耗顯卡），
+     而且小東西、深色背景下會折射到黑色，整顆變黑 */
+  glass:    { color: '#ffffff', roughness: 0.04, metalness: 0, clearcoat: 1, opacity: 0.22, glassy: true },
+  water:    { color: '#9fd0ff', roughness: 0.05, metalness: 0, clearcoat: 1, opacity: 0.5, glassy: true },
   paper:    { color: '#f4f1ea', roughness: 0.9, metalness: 0 },
   stone:    { color: '#9b9790', roughness: 0.8, metalness: 0, rmap: () => noiseTex('concrete') },
   concrete: { color: '#a3a19c', roughness: 0.9, metalness: 0, map: () => noiseTex('concrete', 2) },
@@ -96,6 +98,8 @@ export function makeMaterial(name, color) {
   if (p.map) m.map = p.map();
   if (p.rmap) m.roughnessMap = p.rmap();
   if (p.transmission) { m.transmission = p.transmission; m.thickness = p.thickness; m.ior = p.ior; }
+  if (p.opacity != null) { m.transparent = true; m.opacity = p.opacity; m.depthWrite = false; }
+  if (p.glassy) { m.side = T.DoubleSide; m.envMapIntensity = 1.6; m.specularIntensity = 1; }
   if (p.clearcoat) { m.clearcoat = p.clearcoat; m.clearcoatRoughness = 0.1; }
   if (p.sheen) { m.sheen = p.sheen; m.sheenColor = new T.Color(color || p.color); }
   if (p.emissive) { m.emissive = new T.Color(color || p.color); m.emissiveIntensity = 1.2; m.fog = false; }   // 會發光的東西（太陽、燈）不被霧吃掉，遠遠也是亮的

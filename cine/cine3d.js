@@ -558,6 +558,8 @@ export class Cine {
         if (bb.min.y < -0.002 || bb.min.y > Math.max(sz0.y, 0.02)) off.y = bb.min.y;
         obj.position.sub(off); }
       o.root.add(obj); const s = bb.getSize(new T.Vector3()); o.half = s.multiplyScalar(0.5); o.cy = o.half.y; this._setOpacity(o, o.opacity);
+      /* 程式畫的東西是晚一點才有真正的形狀（建立時只是 10 公分的佔位）：形狀到了再檢查一次有沒有跟別的東西撞在一起（兩個齒輪疊在一起） */
+      if (this.objs.get(o.fk) === o) { o.root.updateMatrixWorld(true); this._resolveOverlap(o); this._replaceDeps(o); }
     };
     w.onerror = (e) => { clearTimeout(kill); this._issue('「' + o.id + '」沙盒錯誤：' + (e.message || '')); };
     w.postMessage({ code: String(code || '') });
@@ -631,23 +633,34 @@ export class Cine {
     if (o.board && !o.deferred) this._boardGap(o, beat);   // 後面段落才出現的看板，等它出現時再看（那一段可能會把舊看板收起來）
     for (let k = 0; k < 12; k++) {
       const b = this._box(o).expandByScalar(-0.002); let hit = null;
+      /* 坐在別人頂面上、只是陷進去一點（桌子被抬到地面上，原本放在桌面高度的東西就陷進桌子）：抬到頂面上，不當成嵌在裡面。
+         用外框判斷：底部低於對方頂面、但陷進去不到自己高度的 45%，而且整個腳印都在對方頂面範圍裡（碗裡的茶筅陷得深，不算） */
+      if (!o.board && !o.free && !o.spec.float) { let sit = null; for (const p of this.objs.values()) { if (p === o || skip.has(p) || p.board || p.free || p._hidden || p.zone !== o.zone || !SOLID.has(p.kind) || (p.spec && (p.spec.hollow || p.spec.mat === 'glass' || p.spec.mat === 'water')) || (p.spec && p.spec.hide && p.opacity < 0.05)) continue;
+          const hb = this._box(p), pen = hb.max.y - b.min.y, hh = b.max.y - b.min.y;
+          if (pen > 0.001 && pen < 0.45 * hh && b.min.y > hb.min.y && b.min.x >= hb.min.x - 0.002 && b.max.x <= hb.max.x + 0.002 && b.min.z >= hb.min.z - 0.002 && b.max.z <= hb.max.z + 0.002) { sit = { p, pen }; break; } }
+        if (sit) { o.root.position.y += sit.pen + 0.003; o.root.updateMatrixWorld(true); if (k === 0) this._issue('「' + o.id + '」陷進「' + sit.p.id + '」，已放到它上面'); continue; } }
       for (const p of this.objs.values()) { if (p === o || skip.has(p) || gone.has(p.id) || p._hidden || p.zone !== o.zone || !SOLID.has(p.kind) || (p.spec && p.spec.hide && p.opacity < 0.05) || (o.spec && o.spec._grp && p.spec && p.spec._grp === o.spec._grp) || (o.support && o.support.id === p.id) || (p.support && p.support.id === o.id)) continue; if (this._box(p).intersectsBox(b) && this._solidHit(p, o, b)) { hit = p; break; } }
       if (!hit) return; const hb = this._box(hit), c = b.getCenter(new T.Vector3()), hc = hb.getCenter(new T.Vector3());
       /* 整個放在另一個物體裡面（電子在半導體裡、通道在基板表層、細胞核在細胞裡）是刻意的：不推開，外面那個變半透明讓裡面看得到 */
-      if (hb.clone().expandByScalar(0.002).containsBox(b) && !o.board && !hit.board) { hit._emb = hit._emb || new Set(); hit._emb.add(o); o._att = hit; return; }
+      if (hb.clone().expandByScalar(0.002).containsBox(b) && !o.board && !hit.board) { hit._emb = hit._emb || new Set(); hit._emb.add(o); o._att = hit; skip.add(hit); continue; }   // 嵌在這個裡面，但還要看有沒有撞到別的
       /* 比對方小很多、一部分嵌在表面上（身上的脈輪光點、臉上的眼睛、面板上的按鈕、牆上的釘子）：是貼上去的，不推開 */
       /* 看大小用對角線或體積（細長的地軸、插在蛋糕上的蠟燭對角線不小，但體積小很多）；先放的小東西被後來的大東西包住也一樣（先畫脈輪、後畫身體） */
       /* 同一根軸上、一個的上下範圍整個落在另一個裡面（柱頭的葉片套在倒錐上、燈罩套著燈泡）：是用幾個形狀組一個東西，不推開。
          杯子放在盤子上那種（兩個都從底部開始、杯子高出盤子）不算，照樣疊上去 */
       if (!o.board && !hit.board) { const cb = b.getCenter(new T.Vector3()), r = Math.min(b.max.x - b.min.x, b.max.z - b.min.z, hb.max.x - hb.min.x, hb.max.z - hb.min.z) / 2;
         const inY = (u, w) => u.min.y > w.min.y + 0.005 && u.max.y < w.max.y - 0.005;
-        if (Math.hypot(cb.x - hc.x, cb.z - hc.z) < 0.15 * r + 0.002 && (inY(b, hb) || inY(hb, b))) { o._att = hit; o._lastM = null; return; } }
-      if (!o.board && !hit.board) { const vol = x => { const v = x.getSize(new T.Vector3()); return v.x * v.y * v.z; }, db = b.getSize(new T.Vector3()).length(), dh = hb.getSize(new T.Vector3()).length();
-        if (db < 0.5 * dh || vol(b) < 0.25 * vol(hb)) { o._att = hit; o._lastM = null; return; }
-        if (dh < 0.5 * db || vol(hb) < 0.25 * vol(b)) { hit._att = o; skip.add(hit); continue; } }
+        if (Math.hypot(cb.x - hc.x, cb.z - hc.z) < 0.15 * r + 0.002 && (inY(b, hb) || inY(hb, b))) { o._att = hit; o._lastM = null; skip.add(hit); continue; } }
+      /* 兩個都站在同一個平面上（底部一樣高：桌上的兩個齒輪、地上的兩個箱子）卻疊在一起：是擺太近，不是貼上去的小零件，推開 */
+      const vol = x => { const v = x.getSize(new T.Vector3()); return v.x * v.y * v.z; }, db = b.getSize(new T.Vector3()).length(), dh = hb.getSize(new T.Vector3()).length();
+      const small = db < 0.5 * dh || vol(b) < 0.25 * vol(hb), big = dh < 0.5 * db || vol(hb) < 0.25 * vol(b);
+      const inFoot = (u, w) => u.min.x >= w.min.x - 0.002 && u.max.x <= w.max.x + 0.002 && u.min.z >= w.min.z - 0.002 && u.max.z <= w.max.z + 0.002;
+      const sameFloor = Math.abs(b.min.y - hb.min.y) < 0.006 && !(small && inFoot(b, hb));   // 整個腳印都在對方範圍裡的小東西（地板上的地基塊）才疊上去，其他（兩個齒輪）往旁邊推
+      if (!o.board && !hit.board && Math.abs(b.min.y - hb.min.y) >= 0.006) {
+        if (small) { o._att = hit; o._lastM = null; skip.add(hit); continue; }
+        if (big) { hit._att = o; skip.add(hit); continue; } }
       // 最小穿透方向：往旁邊（±x、±z）或往上疊（不往下：地板以下沒有空間）。例：底座上的斜面只陷進去幾公分 → 往上墊高，不是被推到旁邊
       const opts = [['x', hb.max.x - b.min.x], ['x', -(b.max.x - hb.min.x)], ['z', hb.max.z - b.min.z], ['z', -(b.max.z - hb.min.z)], ['y', hb.max.y - b.min.y]];
-      if (o.free || o.spec.float) opts.pop();   // 懸空、自由的東西不墊高
+      if (o.free || o.spec.float || sameFloor) opts.pop();   // 懸空、自由的東西不墊高；站在同一平面上的往旁邊推，不疊上去
       let best = opts[0]; for (const q of opts) if (Math.abs(q[1]) < Math.abs(best[1])) best = q;
       o.root.position[best[0]] += best[1] + Math.sign(best[1]) * (best[0] === 'y' ? 0.001 : 0.01); o.root.updateMatrixWorld(true);
       if (k === 0) this._issue('「' + o.id + '」和「' + hit.id + '」重疊，已自動' + (best[0] === 'y' ? '疊到上面' : '推開'));
@@ -709,7 +722,9 @@ export class Cine {
     if (!mp.length || !mo.length) return true;
     const sides = []; for (const m of [...mp, ...mo]) for (const mt of (Array.isArray(m.material) ? m.material : [m.material])) if (mt) { sides.push([mt, mt.side]); mt.side = T.DoubleSide; }
     const rc = new T.Raycaster(), up = new T.Vector3(0, 1, 0), dn = new T.Vector3(0, -1, 0), q = new T.Vector3();
-    const inside = (ms, pt) => { rc.set(pt, up); const a = rc.intersectObjects(ms, false).length; if (!(a & 1)) return false; rc.set(pt, dn); return (rc.intersectObjects(ms, false).length & 1) === 1; };
+    /* 一個物體由好幾塊組成（齒輪＝圓盤＋一圈齒，齒有一半埋在圓盤裡）：整組一起數穿過幾次會被互相抵銷，要一塊一塊判斷 */
+    const in1 = (ms, pt) => { rc.set(pt, up); const a = rc.intersectObjects(ms, false).length; if (!(a & 1)) return false; rc.set(pt, dn); return (rc.intersectObjects(ms, false).length & 1) === 1; };
+    const inside = (ms, pt) => ms.length > 1 && ms.length <= 40 ? ms.some(m => in1([m], pt)) : in1(ms, pt);
     let hit = false; const N = 4;
     try { for (let i = 0; i < N && !hit; i++) for (let j = 0; j < N && !hit; j++) for (let k = 0; k < N && !hit; k++) {
       q.set(ib.min.x + (ib.max.x - ib.min.x) * (i + 0.5) / N, ib.min.y + (ib.max.y - ib.min.y) * (j + 0.5) / N, ib.min.z + (ib.max.z - ib.min.z) * (k + 0.5) / N);
@@ -727,7 +742,7 @@ export class Cine {
     for (const m of o.mats) {
       if (m.userData.op0 == null) { m.userData.op0 = m.opacity; m.userData.tr0 = m.transparent; }
       const want = eff < 0.999 || !!m.userData.tr0 || m.userData.op0 < 1; if (m.transparent !== want && !m.transmission) { m.transparent = want; m.needsUpdate = true; }
-      m.opacity = m.userData.op0 * eff; m.depthWrite = eff > 0.6;
+      m.opacity = m.userData.op0 * eff; m.depthWrite = eff > 0.6 && m.userData.op0 >= 0.6;   // 本來就半透明的（玻璃、水）不寫深度，裡面的燈絲、液體才看得到
     }
   }
   _paint(o) {
