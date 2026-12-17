@@ -42,6 +42,10 @@ function lex(s) {
     if (/[0-9.]/.test(c)) { const m = /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(s.slice(i)); if (!m) throw new Error('看不懂的數字：' + s.slice(i, i + 6)); out.push({ t: 'num', v: m[0] }); i += m[0].length; continue; }
     if (/[A-Za-zα-ωΑ-Ωπτ∞_]/.test(c)) { const m = /^[A-Za-zα-ωΑ-Ωπτ∞_][A-Za-z0-9_]*/.exec(s.slice(i)); out.push({ t: 'id', v: m[0] }); i += m[0].length; continue; }
     if (s.startsWith('**', i)) { out.push({ t: 'op', v: '^' }); i += 2; continue; }
+    /* 比較、且／或、條件（c<3?1:0）：each 裡依條件換顏色、大小 */
+    { const m = /^(<=|>=|==|!=|&&|\|\||≤|≥|≠|<|>)/.exec(s.slice(i)); if (m) { const v = { '≤': '<=', '≥': '>=', '≠': '!=', '==': '===', '!=': '!==' }[m[0]] || m[0]; out.push({ t: v === '&&' || v === '||' ? 'log' : 'cmp', v }); i += m[0].length; continue; } }
+    if (c === '?' || c === ':') { out.push({ t: c }); i++; continue; }
+    if (c === "'" || c === '"') { const j = s.indexOf(c, i + 1); if (j < 0) throw new Error('字串少了結尾的引號'); const v = s.slice(i + 1, j); if (!/^[#\w\s.,%()-]*$/.test(v)) throw new Error('字串裡只能放顏色或名字：' + v); out.push({ t: 'str', v }); i = j + 1; continue; }
     if ('+-*/^(),[]|!%'.includes(c)) { out.push({ t: c === '(' || c === ')' || c === '[' || c === ']' || c === ',' || c === '|' ? c : 'op', v: c }); i++; continue; }
     throw new Error('式子裡有看不懂的符號「' + c + '」');
   }
@@ -64,6 +68,10 @@ export function compileExpr(src, args = ['x']) {
   const startsAtom = (t) => t && (t.t === 'num' || t.t === 'id' || t.t === '(' || t.t === '[' || (t.t === '|' && !absDepth));
   let absDepth = 0;
   const expect = (k) => { const t = next(); if (!t || t.t !== k) throw new Error('式子少了「' + k + '」'); };
+  function full() { const c = orx(); if (peek() && peek().t === '?') { next(); const a = full(); expect(':'); const b = full(); return `(${c}?${a}:${b})`; } return c; }
+  function orx() { let a = andx(); while (peek() && peek().t === 'log' && peek().v === '||') { next(); a = `(${a}||${andx()})`; } return a; }
+  function andx() { let a = cmp(); while (peek() && peek().t === 'log' && peek().v === '&&') { next(); a = `(${a}&&${cmp()})`; } return a; }
+  function cmp() { let a = expr(); while (peek() && peek().t === 'cmp') { const o = next().v; a = `(${a}${o}${expr()})`; } return a; }
   function expr() { let a = term(); while (peek() && peek().t === 'op' && (peek().v === '+' || peek().v === '-')) { const o = next().v; a = `(${a}${o}${term()})`; } return a; }
   function term() { let a = unary();
     for (;;) { const t = peek(); if (t && t.t === 'op' && (t.v === '*' || t.v === '/' || t.v === '%')) { next(); const b = unary(); a = t.v === '%' ? `_F.mod(${a},${b})` : `(${a}${t.v}${b})`; }
@@ -72,12 +80,13 @@ export function compileExpr(src, args = ['x']) {
   function unary() { const t = peek(); if (t && t.t === 'op' && (t.v === '-' || t.v === '+')) { next(); const a = unary(); return t.v === '-' ? `(-${a})` : a; } return power(); }
   function power() { let a = postfix(); const t = peek(); if (t && t.t === 'op' && t.v === '^') { next(); const b = unary(); a = `Math.pow(${a},${b})`; } return a; }
   function postfix() { let a = atom(); while (peek() && peek().t === 'op' && peek().v === '!') { next(); a = `_F.fact(${a})`; } return a; }
-  function callArgs() { expect('('); const xs = []; if (peek() && peek().t === ')') { next(); return xs; } xs.push(expr()); while (peek() && peek().t === ',') { next(); xs.push(expr()); } expect(')'); return xs; }
+  function callArgs() { expect('('); const xs = []; if (peek() && peek().t === ')') { next(); return xs; } xs.push(full()); while (peek() && peek().t === ',') { next(); xs.push(full()); } expect(')'); return xs; }
   function atom() {
     const t = next(); if (!t) throw new Error('式子沒寫完');
     if (t.t === 'num') return '(' + t.v + ')';
-    if (t.t === '(') { const a = expr(); expect(')'); return a; }
-    if (t.t === '[') { const xs = [expr()]; while (peek() && peek().t === ',') { next(); xs.push(expr()); } expect(']'); return '[' + xs.join(',') + ']'; }
+    if (t.t === 'str') return JSON.stringify(t.v);
+    if (t.t === '(') { const a = full(); expect(')'); return a; }
+    if (t.t === '[') { const xs = [full()]; while (peek() && peek().t === ',') { next(); xs.push(full()); } expect(']'); return '[' + xs.join(',') + ']'; }
     if (t.t === '|') { absDepth++; const a = expr(); absDepth--; expect('|'); return `Math.abs(${a})`; }
     if (t.t === 'id') {
       const v = t.v;
@@ -92,7 +101,7 @@ export function compileExpr(src, args = ['x']) {
     }
     throw new Error('式子在「' + (t.v || t.t) + '」這裡看不懂');
   }
-  const code = expr(); if (i < toks.length) throw new Error('式子在「' + (toks[i].v || toks[i].t) + '」之後多了東西');
+  const code = full(); if (i < toks.length) throw new Error('式子在「' + (toks[i].v || toks[i].t) + '」之後多了東西');
   const F = Object.assign({ fact: (n) => { let r = 1; for (let k = 2; k <= Math.round(n); k++) r *= k; return r; } }, _F);
   const f = new Function('_F', ...args, '"use strict"; return (' + code + ');');
   return (...a) => f(F, ...a);

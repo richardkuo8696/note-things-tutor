@@ -71,6 +71,9 @@ function overlapAll() { return (() => { const c = cine, S = [...c.objs.values()]
     { const i = B.items.findIndex(x => x.text === 'Vo'), f = B.fit[i]; if (!f || (f.b[0] + f.b[2]) / 2 < sf.x) out.push('Vo 不在輸出那一側'); }
     const BG = cine._get('g').board, gi = BG.items.findIndex(x => x.t === 'graph'), G = BG.fit[gi]; if (!G) return out.concat(['流程圖沒排']); const N = G.GL.N, sc = G.sc; if (G.GL.h * sc < 8) out.push('六個節點還排成一長條');
     for (let i = 0; i < N.length; i++) for (let j = i + 1; j < N.length; j++) { const a = N[i], b = N[j]; if (Math.abs(a.x - b.x) * 2 < (a.w + b.w) && Math.abs(a.y - b.y) * 2 < (a.h + b.h)) out.push('節點相疊 ' + a.id + b.id); } return out; }, 1);
+  await T('表格長格子要折行、標題欄窄、字不被一格撐小', 'board-table.json', () => { const out = [], B = cine._get('b').board, i = B.items.findIndex(x => x.t === 'table'), f = B.fit[i]; if (!f) return ['表格沒排'];
+    if (!f.L || !f.L[1] || f.L[1][1].length < 2) out.push('長格子沒折行'); if (!f.cws || f.cws[0] >= f.cws[1]) out.push('標題欄沒比內容欄窄 ' + JSON.stringify(f.cws)); if (f.fs < 2.2) out.push('表格字太小（舊版 1.36）' + f.fs.toFixed(2));
+    const W = 100; if (f.b[2] > W + 0.01 || f.b[0] < -0.01) out.push('表格出界'); return out; }, 1);
   await T('兩個元件的迴路（LC）沒寫座標：引擎要排開成一個框、不疊在一起', 'board-lc.json', () => { const B = cine._get('b').board; if (!B._sch) return ['沒有自動排版']; const a = B._sch.sym.get('C1'), c = B._sch.sym.get('L1'); if (!a || !c) return ['符號沒排']; return Math.hypot(a.x - c.x, a.y - c.y) < 20 ? ['兩個符號疊在一起'] : []; }, 1);
   await T('修正回合拿掉又重建同名物件：新物件要留著', 'patch-redefine.json', () => { cine.load({ remove: ['cyl'], objs: [{ id: 'cyl', shape: 'cyl', r: 0.1, h: 0.2, at: [0, 0, 0] }], beats: [] }, { patch: true }); cine.advance(2, 20); const o = cine._get('cyl'); return !o ? ['圓柱不見了'] : o.opacity < 0.5 ? ['圓柱淡掉了 ' + o.opacity] : []; }, 1);
   await T('從畫出來的圖反推電路：模型畫得交叉、壓到接腳要回報', 'board-drawcheck.json', () => { const iss = cine.issues.join('\n'); return /電路圖：/.test(iss) ? [] : ['沒有回報：' + iss.slice(0, 200)]; }, 1);

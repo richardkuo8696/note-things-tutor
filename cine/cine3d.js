@@ -69,9 +69,24 @@ function fixJSON(s) {
     out += c; if (!/\s/.test(c)) prev = c; }
   return out;
 }
+/* 模型多關了一層（objs 只寫完第一個就把整個物件關掉，後面「,{下一個物件}…,"beats":[…]}」全被丟掉、畫面全空）：
+   最外層提早關掉、後面還接著「,」時，把「最後關掉的那一層」到「最外層結尾」之間多出來的關括號（連同夾在中間的雜項）拿掉，讓後面的內容接回去 */
+function reopenJSON(s) {
+  for (let round = 0; round < 3; round++) {
+    let inStr = false, esc = false, depth = 0, top = -1; const closes = [];
+    for (let i = 0; i < s.length; i++) { const c = s[i];
+      if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
+      if (c === '"') inStr = true; else if (c === '{' || c === '[') depth++; else if (c === '}' || c === ']') { depth--; closes.push([i, c, depth]); if (depth === 0) { top = i; break; } } }
+    if (top < 0) return null; const rest = s.slice(top + 1); if (!/^\s*,/.test(rest)) return null;
+    const arr = !/^\s*,\s*"[^"]*"\s*:/.test(rest), want = arr ? ']' : '}';
+    const C = closes.filter(([i, c, d]) => d === 1 && c === want && i < top).pop(); if (!C) return null;
+    s = s.slice(0, C[0]) + rest;
+    try { return JSON.parse(fixJSON(s)); } catch (e) { /* 再試一層 */ } }
+  return null;
+}
 export function partialJSON(s) {
   s = String(s || ''); const a = s.indexOf('{'); if (a < 0) return null; s = s.slice(a);
-  try { return JSON.parse(s); } catch (e) { s = fixJSON(s); try { return JSON.parse(s); } catch (e2) { /* 補括號 */ } }
+  try { return JSON.parse(s); } catch (e) { s = fixJSON(s); try { return JSON.parse(s); } catch (e2) { const r = reopenJSON(s); if (r) return r; } }
   const st = []; let inStr = false, esc = false, lastSafe = -1;
   for (let i = 0; i < s.length; i++) {
     const c = s[i];
@@ -193,7 +208,7 @@ export class Cine {
     const mx = 0.06, top = 0.07 + this._ut(), bot = 0.17 + this._ub();   // 字幕最多三行，中心在操作列上方 9%，頂端約 16.5%
     let r = { x0: mx, x1: 1 - mx, y0: top, y1: 1 - bot };
     if (!raw && layout === 'center' && this.overlay && this.overlay.eq) r.y0 += 0.13 + 0.07 * (this._eqLines(this.overlay.eq.text).length - 1);   // 上方有式子：主體往下讓出位置，不被式子蓋住
-    if (!raw && layout === 'center' && this.overlay && this.overlay.num) r.y0 += this.overlay.eq ? 0.12 : 0.13;   // 跳動的大數字也在上方：一樣讓位
+    if (!raw && layout === 'center' && this.overlay && this.overlay.num && !this._numBeside()) r.y0 += this.overlay.eq ? 0.12 : 0.13;   // 跳動的大數字也在上方：一樣讓位（跟一行式子並排時不用再讓）
     if (layout === 'left') r.x1 = 0.56; else if (layout === 'right') r.x0 = 0.44; else if (layout === 'top') r.y1 = top + (1 - bot - top) * 0.62;
     /* 上面的式子、大數字、按鈕列和下面的字幕、麥克風都要讓位時，矮的畫面（橫放平板、小視窗）只剩兩成高度給主體，
        取景距離就會暴增（2 公尺的座標軸退到 29 公尺外，什麼都看不到）。主體至少留四成五的高度：不夠就上下各往外撐，寧可讓字幕壓到一點邊 */
@@ -217,10 +232,11 @@ export class Cine {
     if (this.set && this.set.sig === sig) return;
     if (this.set) { this.scene.remove(this.set.group); }
     const s = this.set = buildSet(name, this.scene, opt); s.sig = sig;
-    /* 鏡面地板只倒映「放在地上、桌上」的東西；懸在半空的（太陽、星球、飄著的粒子）倒影會像多出一顆東西，不倒映 */
+    /* 鏡面地板只倒映「放在地上、桌上」的實物；看板和懸在半空的（太陽、星球、飄著的粒子）倒影會像多出一顆東西，不倒映 */
     s.group.traverse(x => { if (x.userData && x.userData.setPart === 'mirror' && x.onBeforeRender && !x._cineWrap) { const orig = x.onBeforeRender; x._cineWrap = true;
       x.onBeforeRender = (...a) => { const hid = []; const gy = this.set && this.set.ground != null ? this.set.ground : 0;
-        for (const o of this.objs.values()) { if (!o.root.visible || o.support || o.board) continue; const b = this._box(o); if (b.min.y - gy > Math.max(0.08, 0.25 * (b.max.y - b.min.y))) { o.root.visible = false; hid.push(o); } }
+        for (const o of this.objs.values()) { if (!o.root.visible || o.support) continue; if (o.board) { o.root.visible = false; hid.push(o); continue; }   // 看板（字、式子、圖表）也不倒映：左右顛倒的字在字幕旁邊像一堆亂碼，等於畫面多一份看不懂的內容
+        const b = this._box(o); if (b.min.y - gy > Math.max(0.08, 0.25 * (b.max.y - b.min.y))) { o.root.visible = false; hid.push(o); } }
         try { orig.apply(x, a); } finally { for (const o of hid) o.root.visible = true; } }; } });
     if (this.zones) for (const Z of this.zones.values()) s.slot(Z.slot);
     this.scene.background = new T.Color(s.bg); this.scene.fog = s.fog;
@@ -1080,7 +1096,7 @@ export class Cine {
       let dist = isNum(k.dist) && !onlyBoards ? clamp(k.dist, fd, fd * 1.6) : fd;
       const cap = this._boardCap(boards, fov); if (cap) dist = Math.min(dist, Math.max(cap, fd));
       pos = look.clone().addScaledVector(dir, dist);
-      if (ids.length) this._fit = { ids, look: k.look, fov, layout: k.layout || this.layout, tight, ratio: dist / fd, boards, t: 0 };
+      if (ids.length) this._fit = { ids, look: k.look, fov, layout: k.layout || this.layout, tight, ratio: dist / fd, d0: isNum(k.dist) && !onlyBoards ? k.dist : null, boards, t: 0 };
     }
     if (this.set.ground != null) pos.y = Math.max(pos.y, this.set.ground + 0.03 * this.set.scale);
     // 俯仰限制：不翻滾、不倒立
@@ -1213,8 +1229,9 @@ export class Cine {
     f.t += dt; if (f.t < 0.2) return; f.t = 0;
     const ids = (f.look != null ? this._frameIds(this._lookIds(f.look)) : f.ids).filter(id => this._get(id)), fp = this._lookPts(f.look), look = this._resolveLook(fp.length ? [...ids, ...(f.look.filter(x => Array.isArray(x)))] : ids); f.ids = ids; if (!look || !ids.length) return;
     const dir = new T.Vector3().subVectors(c.pos, c.look).normalize();
-    const fd = this._fitDist(ids, look, dir, c.fov, f.layout, f.tight, this._lookPts(f.look)); let want = fd * f.ratio;
+    const fd = this._fitDist(ids, look, dir, c.fov, f.layout, f.tight, this._lookPts(f.look)); let want = f.d0 != null ? clamp(f.d0, fd, fd * 1.6) : fd * f.ratio;   // 模型寫的是「大約多遠」：主體後來變大（開始繞圈、長出來）時照那個距離、最少完整入鏡，不要把當初的倍數乘到新的距離上（越拉越遠）
     const cap = this._boardCap(f.boards, c.fov); if (cap) want = Math.min(want, Math.max(cap, fd));
+    if (f.hold) want = Math.max(c.pos.distanceTo(c.look), fd);
     const [ox, oy] = this._offsetFor(f.layout); f.target = { look, dist: want, ox, oy };
   }
   _drift(dt) {
@@ -1312,7 +1329,8 @@ export class Cine {
         let lastP = -1; const Z = o.zone;
         this.tween(0, Math.max(0.4, dur), p => { if (p < 1 && p - lastP < 0.08) return; lastP = p; const sp = Object.assign({}, s0); for (const k of keys) sp[k] = lerp(s0[k], s1[k], p); sp.hide = false; const n = this.upsert(sp, Z); if (n) { this._setOpacity(n, Math.max(n.opacity, 1)); this._replaceDeps(n); } this._ct = 0; }, ease);   // 改了參數（開關、電阻值）：下一格就重解電路
         if (!keys.length) this._issue('set：「' + a.set + '」沒有寫要改哪個參數'); } }
-    if (a.scale != null) { const o = get(a.scale); if (o) { const s0 = o.root.scale.clone(), s1 = Array.isArray(a.to) ? V(a.to) : new T.Vector3(1, 1, 1).multiplyScalar(isNum(a.to) ? a.to : 1); this.tween(0, dur, p => o.root.scale.lerpVectors(s0, s1, p), ease); } }
+    if (a.scale != null) { const o = get(a.scale); if (o && this._fit && (this._fit.ids || []).includes(o.id)) this._fit.hold = true;   // 主體在變大變小：鏡頭不跟著縮放（不然畫面上看起來一樣大，看不出變化），只在超出畫面時退後
+      if (o) { const s0 = o.root.scale.clone(), s1 = Array.isArray(a.to) ? V(a.to) : new T.Vector3(1, 1, 1).multiplyScalar(isNum(a.to) ? a.to : 1); this.tween(0, dur, p => o.root.scale.lerpVectors(s0, s1, p), ease); } }
     if (a.morph != null) { /* 形狀匹配轉場：A 變形移到 B 的位置大小，然後交棒給 B */
       const A = get(a.morph), B = get(a.into); if (A && B) { const pa = A.root.position.clone(), pb = B.root.position.clone(), ba = this._box(A).getSize(new T.Vector3()), bb = this._box(B).getSize(new T.Vector3()); const sa = A.root.scale.clone(), k = new T.Vector3(bb.x / Math.max(ba.x, 1e-4), bb.y / Math.max(ba.y, 1e-4), bb.z / Math.max(ba.z, 1e-4)).multiply(sa);
         this._setOpacity(B, 0); this.tween(0, dur, p => { A.root.position.lerpVectors(pa, pb, p); A.root.scale.lerpVectors(sa, k, p); if (p > 0.6) { const q = (p - 0.6) / 0.4; this._setOpacity(B, q); this._setOpacity(A, 1 - q); } }, ease, null, () => { A.root.position.copy(pa); A.root.scale.copy(sa); }); } }
@@ -1812,12 +1830,17 @@ export class Cine {
     const ti = this.overlay.title; if (ti) { const a = fade(ti.t0, ti.end); if (a <= 0 && t > ti.end) this.overlay.title = null; else { g.globalAlpha = a; g.font = `700 ${H * 0.09}px ${FONT}`; g.textAlign = 'center'; g.fillStyle = white + '1)'; this._fitText(g, ti.text, W / 2, H * 0.42, W * 0.84, H * 0.09, 700, FONT); } }
     // 式子 7%（一個畫面最多一條）
     const eq = this.overlay.eq; let eqY = null;
-    if (eq) { const a = fade(eq.t0, eq.end); if (t > eq.end + 0.5) this.overlay.eq = null; else { g.globalAlpha = a; g.textAlign = 'center'; const cx = W * (tr.x0 + tr.x1) / 2; eqY = this.layout === 'left' || this.layout === 'right' || this.layout === 'text' ? H * ((tr.y0 + tr.y1) / 2 - 0.06) : H * (tr.y0 + tr.y1) / 2; const L = this._eqLines(eq.text); L.forEach((x, i) => this._drawEq(g, x, cx, eqY + (i - (L.length - 1) / 2) * H * 0.075, W * (tr.x1 - tr.x0), H * (L.length > 1 ? 0.06 : 0.07))); } }
+    let numX = null; const nm0 = this.overlay.num, beside = this._numBeside();
+    if (eq) { const a = fade(eq.t0, eq.end); if (t > eq.end + 0.5) this.overlay.eq = null; else { g.globalAlpha = a; g.textAlign = 'center'; const cx = W * (tr.x0 + tr.x1) / 2; eqY = this.layout === 'left' || this.layout === 'right' || this.layout === 'text' ? H * ((tr.y0 + tr.y1) / 2 - 0.06) : H * (tr.y0 + tr.y1) / 2; const L = this._eqLines(eq.text);
+      if (beside && nm0) { const v = nm0.raw != null ? nm0.raw : nm0.value.toFixed(nm0.dec); g.font = `700 ${H * 0.09}px ${FONT}`; let wn = g.measureText(v).width; g.font = `400 ${H * 0.045}px ${FONT}`; if (nm0.unit) wn += g.measureText(' ' + nm0.unit).width;
+        const gap = H * 0.05, Wav = W * (tr.x1 - tr.x0) * 0.95, col = (this._ink || 'rgba(245,245,242,') + '1)'; g.save(); g.globalAlpha = 0; const we = drawMath(g, L[0], 0, eqY, Math.max(W * 0.2, Wav - wn - gap), H * 0.07, col, 'left', this.accent); g.restore();
+        const x0 = cx - (we + gap + wn) / 2; drawMath(g, L[0], x0, eqY, Math.max(W * 0.2, Wav - wn - gap), H * 0.07, col, 'left', this.accent); numX = x0 + we + gap + wn / 2; }
+      else L.forEach((x, i) => this._drawEq(g, x, cx, eqY + (i - (L.length - 1) / 2) * H * 0.075, W * (tr.x1 - tr.x0), H * (L.length > 1 ? 0.06 : 0.07))); } }
     // 大數字配小單位，從 0 跳到結果
     const nm = this.overlay.num;
     if (nm) { const a = fade(nm.t0, nm.end); if (t > nm.end + 0.5) this.overlay.num = null; else {
       const p = EASE.out(clamp((t - nm.t0) / nm.dur, 0, 1)), v = nm.raw != null ? nm.raw : (nm.value * p).toFixed(nm.dec);   // 不是數字的（「-」「×10」）照原字顯示，不印 NaN g.globalAlpha = a;
-      const cx = W * (tr.x0 + tr.x1) / 2, cy = eqY != null ? eqY + H * 0.12 : (this.layout === 'center' ? H * (tr.y0 + tr.y1) / 2 : H * (tr.y0 + tr.y1) / 2);
+      const cx = numX != null ? numX : W * (tr.x0 + tr.x1) / 2, cy = numX != null ? eqY : eqY != null ? eqY + H * 0.12 : (this.layout === 'center' ? H * (tr.y0 + tr.y1) / 2 : H * (tr.y0 + tr.y1) / 2);
       g.font = `700 ${H * 0.09}px ${FONT}`; const w1 = g.measureText(v).width; g.font = `400 ${H * 0.045}px ${FONT}`; const w2 = nm.unit ? g.measureText(' ' + nm.unit).width : 0;
       const x0 = cx - (w1 + w2) / 2; g.textAlign = 'left'; g.fillStyle = acc; g.font = `700 ${H * 0.09}px ${FONT}`; this._ft(g, v, x0, cy);
       if (nm.unit) { g.fillStyle = white + '0.92)'; g.font = `400 ${H * 0.045}px ${FONT}`; this._ft(g, ' ' + nm.unit, x0 + w1, cy + H * 0.018); } } }
@@ -1845,6 +1868,8 @@ export class Cine {
   /* 式子：變數斜體襯線、數字與符號正體；超寬自動縮小（數學在 3D 裡怎麼呈現之後再談，這裡先用平面版） */
   /* 兩條以上的式子（用，；分開）太長時分行，一行一條，不要擠成一行縮到看不清 */
   _eqLines(t) { t = String(t); return t.length > 28 || t.includes('\n') ? t.split(/\s*[，；;]\s*|\n/).filter(Boolean).slice(0, 3) : [t]; }
+  /* 式子只有一行時，大數字放在式子同一行的右邊（不再往下疊一行，主體才不會被擠到上面跟大數字疊在一起） */
+  _numBeside() { const eq = this.overlay && this.overlay.eq; return !!(eq && this.overlay.num && this._eqLines(eq.text).length === 1); }
   _drawEq(g, s, cx, cy, maxW, size) { drawMath(g, s, cx, cy, maxW * 0.95, size, (this._ink || 'rgba(245,245,242,') + '1)', 'center', this.accent); }
 
   /* ---------------- 給模型讀的畫面現況（只傳變化時用） ---------------- */
