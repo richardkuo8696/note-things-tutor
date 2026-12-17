@@ -6152,7 +6152,7 @@ html.nq-narrow #nqCard.sized{max-width:min(62vw,420px)!important;max-height:42vh
       pop = document.createElement('div'); pop.id = 'v5Pop';
       pop.innerHTML = '<button data-a="pdf">' + IC.doc + '匯入 PDF</button><button data-a="img">' + IC.img + '匯入圖片</button>' +
         '<button data-a="new">' + IC.note + '空白筆記本</button><button data-a="bak">' + IC.box + '匯入備份</button>';
-      document.body.appendChild(pop);
+      (document.getElementById('ntFiles') || document.body).appendChild(pop);
       pop.addEventListener('click', function (e) {
         var b = e.target.closest('button[data-a]'); if (!b) return; close();
         var f = document.getElementById('nfFile'), a = b.dataset.a;
