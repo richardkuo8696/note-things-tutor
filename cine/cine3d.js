@@ -914,7 +914,8 @@ export class Cine {
       if (Math.abs(r0.z - rq.z) > 0.15 || Math.abs(o.root.rotation.y - p.root.rotation.y) > 0.2) continue;
       const base = p.layerOf ? this._get(p.layerOf) || p : p;
       /* 新看板的字和舊看板的字擠在同一個位置：這是「換一張」（模型想取代舊的），不是疊上去的圖層 → 舊的那組收起來 */
-      const fam0 = [base, ...[...this.objs.values()].filter(x => x.layerOf === base.id)]; if (fam0.some(x => x.board && x.root.visible && x.opacity > 0.05 && boardClash(o.board, x.board))) { for (const x of fam0) { x._hidden = true; const v0 = x.opacity; this.tween(0, 0.6, q => this._setOpacity(x, v0 * (1 - q)), 'inout'); this._unlabel(x.id); if (gone) gone.add(String(x.id)); } continue; }
+      const fam0 = [base, ...[...this.objs.values()].filter(x => x.layerOf === base.id)]; if (fam0.some(x => x.board && x.root.visible && x.opacity > 0.05 && boardClash(o.board, x.board))) { if (gone && gone.size && !gone.has(String(base.id))) continue;   /* 這一段模型自己寫了要收哪幾張、卻沒收這張：它是要留著的 → 不當成換一張，也不當圖層（字會疊），交給看板避讓挪到旁邊 */
+        for (const x of fam0) { x._hidden = true; const v0 = x.opacity; this.tween(0, 0.6, q => this._setOpacity(x, v0 * (1 - q)), 'inout'); this._unlabel(x.id); if (gone) gone.add(String(x.id)); } continue; }
       const n = [...this.objs.values()].filter(x => x.layerOf === base.id).length + 1;
       this._uncrop(base); if (o.board.crop) { const old = o.board, B = this._buildBoard(o.spec, { nocrop: true }); old.root.parent && old.root.parent.remove(old.root); o.mats = o.mats.filter(m => !old.mats.includes(m)); B.mats.forEach(m => o.mats.push(m)); for (const k of ['stepTo', 'reveal', 'hl', 'time']) B[k] = old[k]; o.board = B; o.root.add(B.root); o.half = new T.Vector3(B.w / 2, B.h / 2, 0.01); o.cy = B.h / 2; this._setOpacity(o, o.opacity); }   // 圖層要跟底圖一樣大：不裁切
       o.layerOf = base.id; o._att = base; o.board.layer = true; o.board.dirty = true; if (o.board.root.children[0]) o.board.root.children[0].visible = false;
@@ -950,7 +951,7 @@ export class Cine {
     const mine = new Set(bs), fam = (o) => [o, ...[...this.objs.values()].filter(x => x.layerOf === o.id)];
     const hitOther = (dz) => want.some(({ x, p }) => [...this.objs.values()].some(q => q.board && !mine.has(q) && !q.layerOf && q.root.visible && q.opacity > 0.05 && !q._hidden && (() => { const b = this._box(q), c = p.clone().addScaledVector(fw, -dz); return Math.abs(b.getCenter(new T.Vector3()).dot(r) - c.dot(r)) * 2 < (Math.abs(b.getSize(new T.Vector3()).x * r.x) + Math.abs(b.getSize(new T.Vector3()).z * r.z)) + x.w && Math.abs(b.getCenter(new T.Vector3()).y - c.y) * 2 < b.getSize(new T.Vector3()).y + x.h && Math.abs(b.getCenter(new T.Vector3()).dot(fw) - c.dot(fw)) < 0.3; })()));
     let dz = 0; while (dz < 1.5 && hitOther(dz)) dz += 0.3;
-    for (const { x, p } of want) { const d = p.clone().addScaledVector(fw, -dz).sub(x.c); for (const o of fam(x.o)) { const p0 = o.root.position.clone(); this.tween(0, 0.8, q => { o.root.position.copy(p0).addScaledVector(d, q); o._lastM = null; }, 'inout'); } }
+    for (const { x, p } of want) { const d = p.clone().addScaledVector(fw, -dz).sub(x.c); const B0 = x.o, p0 = B0.root.position.clone(), ly = fam(B0).filter(o => o !== B0); this.tween(0, 0.8, q => { const pv = B0.root.position.clone(); B0.root.position.copy(p0).addScaledVector(d, q); B0._lastM = null; const dd = B0.root.position.clone().sub(pv); for (const o of ly) { o.root.position.add(dd); o._lastM = null; } }, 'inout'); }   // 圖層跟著底圖挪同樣的量（疊加，不蓋掉圖層自己正在做的 move）
     return true;
   }
   _boardGap(o, beat) {
@@ -1067,6 +1068,11 @@ export class Cine {
     { const stepped = new Set(); for (const bb of this.beats) for (const a of (bb && Array.isArray(bb.do) ? bb.do : [])) if (a && a.step != null) stepped.add(String(a.step));
       for (const o of this.objs.values()) { const B = o.board; if (!B || stepped.has(o.id) || o.deferred || !o.root.visible || !isFinite(B.stepTo)) continue; const ks = B.items.flatMap(itemKs).filter(k => isNum(k) && k > B.stepTo); if (ks.length) { B.stepTo = Math.min(...ks); B.dirty = true; } } }
     for (const a of (Array.isArray(b.do) ? b.do : [])) if (a && a.show != null && a.at == null && !a.delay) for (const id of [].concat(a.show).map(String)) { const o = this._get(id, b._zone); if (o && (SOLID.has(o.kind) || o.board) && !fresh.includes(id)) fresh.push(id); }
+    /* 新出現的看板上面一個字都還沒有（每個項目都寫了 k，要等 step）：這一段又沒人 step 它，畫面就是一張空板子。
+       先帶到第一步，空板子不會上鏡 */
+    { const st = new Set(); for (const a of (Array.isArray(b.do) ? b.do : [])) if (a && a.step != null) st.add(String(a.step));
+      for (const id of fresh) { const o = this._get(id, b._zone), B = o && o.board; if (!B || st.has(String(o.id)) || !isFinite(B.stepTo) || !Array.isArray(B.items) || !B.items.length) continue;
+        const kk = B.items.map(it => itemKs(it).filter(isNum)); if (kk.some(ks => !ks.length || Math.min(...ks) <= B.stepTo)) continue; B.stepTo = Math.min(...kk.flat()); B.dirty = true; } }
     /* 曲線（軌道、函數圖）預設從 0 畫出來，等 grow 帶；沒有任何一段 grow 它，就在它出現時自己畫出來，不會一直看不見 */
     { const grown = new Set(); for (const bb of this.beats) for (const a of (bb && Array.isArray(bb.do) ? bb.do : [])) if (a && a.grow != null) for (const x of [].concat(a.grow)) grown.add(String(x));
       for (const o of this.objs.values()) if (o.bar && o.bar.k === 0 && !o._autoGrow && !grown.has(o.id) && !o.deferred && !(o.spec.hide && !o._shown) && !o._hidden && (!o.zone || o.zone.name === this.zone)) { o._autoGrow = true; this.tween(0.3, 1.0, p => { o.bar.k = Math.max(o.bar.k, p); }, 'out'); }   // 長條一樣：沒人 grow 就在出現時長到它的值，不會一直是扁的
@@ -1080,6 +1086,10 @@ export class Cine {
     /* 這一段新出現的物件、看板一定要框進第一個鏡頭（學生要看得到剛拿出來的東西）；模型自己看的東西照樣在裡面 */
     if (b.cam && fresh.length) b.cam = (Array.isArray(b.cam) ? b.cam : [b.cam]).map((k, i) => { if (i !== 0 || !k || k.look == null) return k; if (this._isPointLook(k.look)) return Object.assign({}, k, { look: [k.look, ...fresh] });
       const cur = (Array.isArray(k.look) ? k.look : [k.look]); const add = fresh.filter(id => !cur.map(String).includes(id) && !this._lookIds(cur).includes(id)); return add.length ? Object.assign({}, k, { look: cur.concat(add) }) : k; });
+    /* 新看板跟一個小小的實物一起看（3 公分的分子旁邊放 60 公分的看板）：鏡頭要把兩個都框進來，實物就只剩一個點。
+       記下來，等實物真正的形狀載入後（素材、程式物件一開始只是佔位）由 _scaleBoards 把看板縮到配合主體的尺度 */
+    { const k0 = Array.isArray(b.cam) ? b.cam[0] : b.cam; if (k0 && k0.look != null && !this._isPointLook(k0.look)) { const ids0 = this._lookIds(k0.look), S = ids0.filter(id => { const o = this._get(id, b._zone); return o && !o.board && SOLID.has(o.kind) && !o.deferred && !(o.spec && o.spec.hide); });
+      if (S.length) for (const id of fresh) { const o = this._get(id, b._zone); if (o && o.board && !o.layerOf && ids0.includes(id)) { o._scaleWith = S; o._swUntil = this.time + 5; o._swBeat = b; } } } }
     if (b.cam) { const c = Array.isArray(b.cam) ? b.cam : [b.cam]; for (const k of c) { const d = this.keyTime(b, k.at) + (isNum(k.dur) ? k.dur : 1.6); end = Math.max(end, d); this._schedule(this.keyTime(b, k.at), () => this.camTo(k)); } }
     for (const a of (Array.isArray(b.do) ? b.do : [])) { if (!a || typeof a !== 'object') continue; const at = this.keyTime(b, a.at) + (+a.delay || 0); end = Math.max(end, at + (isNum(a.dur) ? a.dur : 0.6)); this._schedule(at, () => this.act(a, b)); }
     this.overlay.sub = { text: String(b.say || ''), t0, keys: this._keyTimes(b), beat: b };
@@ -1214,6 +1224,12 @@ export class Cine {
           const q = sb.find(q => d < q.d * 0.8 && q.b.clone().expandByScalar(0.02).intersectsBox(b) && !(q.o.support && q.o.support.id === o.id));
           if (q) { ids.push(o.id); sb.push({ o, b, d: q.d }); added = true; } }
         if (!added) break; } }
+    /* 看的是已經收起來的看板（模型換了一張新的放在同一個位置，鏡頭還寫舊的 id）：改看現在在那個位置的看板。
+       不換的話，新看板夾在鏡頭和舊看板中間，被前景遮擋規則當成擋路的淡掉，畫面只剩空的 */
+    const R = (o) => { const b = this._box(o); return b; };
+    for (let i = 0; i < ids.length; i++) { const o = this._get(ids[i]); if (!o || !o.board || !o._hidden) continue; const b = R(o), sb = b.getSize(new T.Vector3()), ab = sb.x * sb.y || sb.z * sb.y;
+      const rep = [...this.objs.values()].filter(q => q !== o && q.board && !q.layerOf && !q._hidden && !q.dead && !(q.spec && q.spec.hide && !q._shown) && !q.deferred && (!q.zone || !o.zone || q.zone === o.zone) && !ids.includes(q.id) && (() => { const c = R(q), sc = c.getSize(new T.Vector3()), ac = sc.x * sc.y || sc.z * sc.y, ix = Math.max(0, Math.min(b.max.x, c.max.x) - Math.max(b.min.x, c.min.x)) || Math.max(0, Math.min(b.max.z, c.max.z) - Math.max(b.min.z, c.min.z)), iy = Math.max(0, Math.min(b.max.y, c.max.y) - Math.max(b.min.y, c.min.y)); return ix * iy > 0.5 * Math.min(ab, ac); })());
+      if (rep.length) { ids.splice(i, 1, ...rep.map(q => q.id)); i += rep.length - 1; } }
     return ids; }
   _resolveLook(look) {
     if (look == null) return null;
@@ -1269,9 +1285,19 @@ export class Cine {
     if (d.dolly && !(f && f.target)) { const v = new T.Vector3().subVectors(c.pos, c.look); const L = v.length(); if (L > 0.15) c.pos.copy(c.look).addScaledVector(v, 1 - d.dolly * dt); }
     if (d.rise) { c.pos.y += d.rise * dt; c.look.y += d.rise * dt; }
   }
+  /* 看板配合主體尺度：看板比一起看的實物大 4 倍以上，縮到實物的 1.5 倍（字跟著縮，鏡頭靠近後在畫面上一樣大），縮完再避開主體 */
+  _scaleBoards() {
+    for (const o of this.objs.values()) { if (!o._scaleWith || !o.board) continue; if (this.time > o._swUntil) { o._scaleWith = null; continue; }
+      const S = o._scaleWith.map(id => this._get(id)).filter(Boolean); if (S.length < o._scaleWith.length) continue;
+      const sz = S.reduce((u, x) => u.union(this._box(x)), new T.Box3()).getSize(new T.Vector3()), sMax = Math.max(sz.x, sz.y, sz.z), h = this._box(o).getSize(new T.Vector3()).y / (o.root.scale.y || 1);
+      if (!(sMax > 0) || h < 4 * sMax) continue; o._scaleWith = null; const s0 = o.root.scale.x, s1 = Math.max(0.15, 1.5 * sMax / h), bt = o._swBeat, cS = S.reduce((u, x) => u.union(this._box(x)), new T.Box3()).getCenter(new T.Vector3()).sub(this._origin(o)), p0 = o.root.position.clone();
+      /* 連看板離主體的距離也一起縮（以主體為中心縮放整個構圖）：只縮板子、位置不動，板子還是飄在遠處，鏡頭一樣要拉遠 */
+      this.tween(0, 0.5, q => { const k = (s0 + (s1 - s0) * q) / s0; o.root.scale.setScalar(s0 * k); o.root.position.copy(cS).addScaledVector(p0.clone().sub(cS), k); o._lastM = null; if (q >= 1) { o.root.updateMatrixWorld(true); this._resolveOverlap(o, bt); } }, 'inout'); }
+  }
   /* 鏡頭進到物體裡（穿越轉場）：把那個物體淡掉，看不到內面 */
   _camCollide(dt) {
     const p = this.camera.position;
+    this._scaleBoards();
     /* 擋住主體的東西淡掉（電影的前景遮擋處理）：從鏡頭到正在看的主體拉一條線，線先穿過的其他物件（看板、大物件）變半透明，不再擋 */
     this._occT = (this._occT || 0) + dt; if (this._occT > 0.15) { this._occT = 0; this._occ = new Set();
       const subj = this._fit && this._fit.ids ? this._fit.ids.map(id => this._get(id)).filter(Boolean) : [];
@@ -1340,7 +1366,7 @@ export class Cine {
         else if (a.only) { const ids = new Set(ws.map(it => String(it.id))), miss = [].concat(a.only).map(String).filter(x => !ids.has(x)); if (miss.length) this._issue('看板「' + bo.id + '」找不到導線「' + miss.join('、') + '」（flow 的 only 要寫看板上 wire 的 id）'); } }
       B.flow = a.n === 0 ? null : { t0: this._bt || 0, color: a.color, speed: +a.speed ? +a.speed * 14 : 0, only: a.only ? new Set([].concat(a.only).map(String)) : null }; B.dirty = true; }
     else if (a.flow != null) { const pth = get(a.flow), pts = pth && this._pathPts(pth); if (pts) this._flow(pth, pts, a, dur); else this._issue('flow：找不到「' + a.flow + '」這條路徑'); }
-    else if (a.move != null) { const o = get(a.move); if (o) { const p0 = o.root.position.clone(), rp = typeof a.to === 'string' ? this._resolveLook(a.to) : null, to = (rp ? rp.sub(this._origin(o)) : null) || V(a.to) || (a.by ? p0.clone().add(V(a.by)) : p0); const via = Array.isArray(a.via) ? a.via.map(V).filter(Boolean) : this._detour(o, p0, to); const path = new T.CatmullRomCurve3([p0, ...via, to]); o.support = null; o._mvUntil = this.time + dur; o._mvGoal = to.clone(); this.tween(0, dur, p => { o.root.position.copy(path.getPoint(p)); }, ease); } }
+    else if (a.move != null) { const o = get(a.move); if (o) { const p0 = o.root.position.clone(), rp = typeof a.to === 'string' ? this._resolveLook(a.to) : null, to = (rp ? rp.sub(this._origin(o)) : null) || V(a.to) || (a.by ? p0.clone().add(V(a.by)) : p0); const via = Array.isArray(a.via) ? a.via.map(V).filter(Boolean) : this._detour(o, p0, to); const path = new T.CatmullRomCurve3([p0, ...via, to]); o.support = null; o._mvUntil = this.time + dur; o._mvGoal = to.clone(); let lp = p0.clone(); this.tween(0, dur, p => { const q = path.getPoint(p); o.root.position.add(q.clone().sub(lp)); lp = q; }, ease); } }   /* 疊加位移（不是直接設位置）：同一時間引擎在排版（看板並排、靠攏）也在挪它時，兩個動作加在一起，不會互相蓋掉 */
     if (a.turn != null) { const o = get(a.turn); if (o) { const q0 = o.root.quaternion.clone(); const e = a.to ? new T.Euler(...V(a.to).multiplyScalar(DEG).toArray(), 'YXZ') : null; const q1 = e ? new T.Quaternion().setFromEuler(e) : q0.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(...V(a.by || [0, 90, 0]).multiplyScalar(DEG).toArray(), 'YXZ'))); const pvL = this._pivotL(o), c = pvL ? pvL.clone().add(this._origin(o)) : this._box(o).getCenter(new T.Vector3()), P0 = o.root.position.clone(), OZ = o.root.parent ? o.root.parent.getWorldPosition(new T.Vector3()) : new T.Vector3(), cl = c.clone().sub(OZ), r0 = P0.clone().sub(cl), qi = q0.clone().invert(), qt = new T.Quaternion();
         /* 繞物體自己的中心轉（不是繞底部）：翻面的牌、轉動的齒輪不會轉進地板 */
         this.tween(0, dur, p => { o.root.quaternion.slerpQuaternions(q0, q1, p); qt.copy(o.root.quaternion).multiply(qi); o.root.position.copy(cl).add(r0.clone().applyQuaternion(qt)); }, ease); } }

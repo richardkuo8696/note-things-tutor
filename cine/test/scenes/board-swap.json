@@ -1,0 +1,5 @@
+{"topic":"測試","scene":"換一張看板","beats":[
+{"say":"第一張。","objs":[{"id":"b","shape":"board","size":[1.6,1.0],"style":"dark","face":"cam","at":[0,0.8,0],"items":[{"t":"text","text":"第一張","x":50,"y":20,"s":9}]}],"cam":{"look":"b","dist":2.2}},
+{"say":"換第二張。","objs":[{"id":"b2","shape":"board","size":[1.6,1.0],"style":"dark","face":"cam","at":[0,0.8,0],"hide":true,"items":[{"t":"text","text":"第二張","x":50,"y":20,"s":9}]}],"do":[{"hide":"b"},{"show":"b2"}],"cam":{"look":"b","dist":2.2}},
+{"say":"再看一次。","do":[{"eq":"a = b"}],"cam":{"look":"b","dist":2.4}},
+{"say":"表格要等一步。","objs":[{"id":"m","shape":"board","size":[1.6,0.5],"style":"dark","face":"cam","at":[2.5,0.1,0],"items":[{"t":"array","vals":[0,1,1,2],"k":1}]}],"cam":{"look":"m","dist":2}}]}
