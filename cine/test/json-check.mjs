@@ -10,6 +10,10 @@ const cases = [
   ['{"objs":[{"id":"a","items":[1]}],"cam":{"look":"a"}},{"id":"b"}],"beats":[{"say":"x"}]}', (r) => r.objs.length === 2 && r.beats.length === 1],
   // 最外層關掉後又多一個 ] 才接 beats（第 103 題）
   ['{"topic":"t","objs":[{"id":"bd","items":[{"t":"text"}]}]}],"beats":[{"say":"x"}]}', (r) => r.objs.length === 1 && r.beats.length === 1],
+  // 寫完一份又「重新給完整的版本」（第 153 題）：用最後一份
+  ['{"topic":"t","beats":[{"say":"a","objs":[{"id":"b1","shape":"box"}]}]}\n\n等一下，上面的格式不對，我重新給完整的版本。\n\n{"topic":"t","beats":[{"say":"a","objs":[{"id":"bd","shape":"board"}]},{"say":"b"}]}', (r) => r.beats.length === 2 && r.beats[0].objs[0].id === 'bd'],
+  // 重寫的那一份還在串流中
+  ['{"topic":"t","beats":[{"say":"a"}]}\n重來：\n{"topic":"t","beats":[{"say":"x"},{"say":"y"', (r) => r.beats.length === 2 && r.beats[0].say === 'x'],
 ];
 let bad = 0; for (const [s, ok] of cases) { let r; try { r = partialJSON(s); } catch (e) { r = null; } if (!r || !ok(r)) { bad++; console.log('✗', s, '→', JSON.stringify(r)); } }
 console.log(bad ? bad + ' 項失敗' : '全部通過（' + cases.length + ' 項）'); process.exit(bad ? 1 : 0);

@@ -88,8 +88,19 @@ function reopenJSON(s) {
     try { return JSON.parse(fixJSON(s)); } catch (e) { /* 再試一層 */ } }
   return null;
 }
+/* 模型寫完一份又說「格式不對，我重新給完整的版本」再寫第二份：用最後一份重寫的。
+   只認最外層關掉之後、另起一個以場景欄位（topic／scene／plan／beats）開頭的新物件，不碰「最外層提早關掉後接逗號」那種（reopenJSON 處理） */
+function lastRewrite(s) {
+  let inStr = false, esc = false, depth = 0, top = -1;
+  for (let i = 0; i < s.length; i++) { const c = s[i];
+    if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
+    if (c === '"') inStr = true; else if (c === '{' || c === '[') depth++; else if (c === '}' || c === ']') { depth--; if (depth === 0) { top = i; break; } } }
+  if (top < 0) return s; const rest = s.slice(top + 1); if (/^\s*,/.test(rest)) return s;
+  const re = /\{\s*"(topic|scene|plan|beats)"\s*:/g; let m, last = -1; while ((m = re.exec(rest))) last = m.index;
+  return last < 0 ? s : lastRewrite(rest.slice(last));
+}
 export function partialJSON(s) {
-  s = String(s || ''); const a = s.indexOf('{'); if (a < 0) return null; s = s.slice(a);
+  s = String(s || ''); const a = s.indexOf('{'); if (a < 0) return null; s = lastRewrite(s.slice(a));
   try { return JSON.parse(s); } catch (e) { s = fixJSON(s); try { return JSON.parse(s); } catch (e2) { const r = reopenJSON(s); if (r) return r; } }
   const st = []; let inStr = false, esc = false, lastSafe = -1;
   for (let i = 0; i < s.length; i++) {
