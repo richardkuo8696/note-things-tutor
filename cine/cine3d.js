@@ -13,6 +13,7 @@ import { makeMaterial, roundedBox, bevelCylinder, wedge, buildSet, SETS } from '
 import { buildBoard, drawMath } from './cine-board.js';
 import { find3D, find3DList } from './cine-lib.js';
 import { KIT } from './cine-kit.js';
+import { PARTS, pinOf, checkCircuit, solveCircuit } from './cine-circuit.js';
 
 const G = 9.8, DEG = Math.PI / 180;
 /* 同一個模型檔只下載解析一次（說明書先載過，場景再用時就是立刻出現） */
@@ -315,6 +316,8 @@ export class Cine {
     return { size_cm: dims.map(v => Math.round(v * 1000) / 10), long_axis: long, parts };
   }
   _origin(o) { return o && o.zone ? o.zone.origin : (this.zones.get(this.zone) || { origin: new T.Vector3() }).origin; }
+  /* 轉軸（pivot）：曲柄、槓桿、門、擺臂繞固定點轉，不是繞自己的中心。回傳場景座標（跟 root.position 同一套） */
+  _pivotL(o) { const v = o && o.spec && o.spec.pivot; if (v == null) return null; if (typeof v === 'string') { const w = this._resolveLook(v); return w ? w.sub(this._origin(o)) : null; } return V(v); }
   _zoneOrigin(zn = this.zone) { const Z = this.zones.get(zn); return Z ? Z.origin : new T.Vector3(); }
   /* 場景多時把遠的卸下（只留描述，飛回來再重建），省記憶體 */
   _unloadFar(keep) {
@@ -393,7 +396,7 @@ export class Cine {
     const id = String(spec.id), nets = (Array.isArray(spec.nets) ? spec.nets : []).filter(n => Array.isArray(n) && n.length >= 2);
     if (!nets.length) { this._issue('電路「' + id + '」沒有 nets（每個 net 是至少兩個接點，例 ["bat.+","r1.a"]）'); return; }
     const ids = []; nets.forEach((n, k) => { for (let j = 0; j < n.length - 1; j++) { const wid = id + '_' + (k + 1) + '_' + (j + 1); ids.push(wid);
-      const w = { id: wid, shape: 'wire', through: [String(n[j]), String(n[j + 1])] }; for (const key of ['color', 'r', 'emit', 'hide', 'mat']) if (spec[key] != null) w[key] = spec[key]; this.upsert(w, Z, defer); } });
+      const w = { id: wid, shape: 'wire', through: [String(n[j]), String(n[j + 1])], _net: true };   /* 接點清單展開的導線：同一個元件的兩支腳寫在同一組＝短路，不是「穿過元件」 */ for (const key of ['color', 'r', 'emit', 'hide', 'mat']) if (spec[key] != null) w[key] = spec[key]; this.upsert(w, Z, defer); } });
     this.groups = this.groups || new Map(); this.groups.set(id, ids);
   }
   _repeat(spec, Z, defer = false) {
@@ -504,7 +507,7 @@ export class Cine {
       o.asset = r.id;
       if (r.kit) {
         const K = KIT[r.kit]; let g; try { g = buildKit(K, (n, c) => mat(n, c || (s.color && s.color !== 'accent' ? s.color : null)), s); } catch (e) { this._issue('「' + o.id + '」做不出來：' + e.message); return; }
-        o.kitName = r.kit; g.traverse(x => { if (x.isMesh) { x.castShadow = x.receiveShadow = true; } });
+        o.kitName = r.kit; if (g.userData.gear) { o._gearG = g; o._gang = o._gang || 0; o._gearSeq = o._gearSeq || (this._gearN = (this._gearN || 0) + 1); } g.traverse(x => { if (x.isMesh) { x.castShadow = x.receiveShadow = true; } });
         let bb = new T.Box3().setFromObject(g); const sz = bb.getSize(new T.Vector3());
         if (s.h) g.scale.setScalar(+s.h / Math.max(1e-6, sz.y));
         bb = new T.Box3().setFromObject(g); g.position.sub(new T.Vector3((bb.min.x + bb.max.x) / 2, bb.min.y, (bb.min.z + bb.max.z) / 2));
@@ -516,6 +519,7 @@ export class Cine {
   /* 素材的方向：axis 寫「長軸要朝哪裡」（例如 '+x'＝說明書長軸的正端朝右），引擎自己算旋轉；rot 是額外的角度。
      轉完重新把最低點貼到底部中心，所以躺平的電池不會一半陷進地板。不用模型自己換算角度。 */
   _pose(o, g) {
+    o._gv = (o._gv || 0) + 1;   // 形狀換了（素材載完）：每格的不穿模檢查要重新看它
     const s = o.spec || {}, pose = new T.Group(); pose.name = 'pose'; pose.add(g);
     pose.quaternion.copy(this._poseQ(o, g)); pose.updateMatrixWorld(true);
     const bb = new T.Box3().setFromObject(pose); pose.position.set(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
@@ -559,7 +563,7 @@ export class Cine {
         obj.position.sub(off); }
       o.root.add(obj); const s = bb.getSize(new T.Vector3()); o.half = s.multiplyScalar(0.5); o.cy = o.half.y; this._setOpacity(o, o.opacity);
       /* 程式畫的東西是晚一點才有真正的形狀（建立時只是 10 公分的佔位）：形狀到了再檢查一次有沒有跟別的東西撞在一起（兩個齒輪疊在一起） */
-      if (this.objs.get(o.fk) === o) { o.root.updateMatrixWorld(true); this._resolveOverlap(o); this._replaceDeps(o); }
+      o._gv = (o._gv || 0) + 1; if (this.objs.get(o.fk) === o) { o.root.updateMatrixWorld(true); this._resolveOverlap(o); this._replaceDeps(o); }
     };
     w.onerror = (e) => { clearTimeout(kill); this._issue('「' + o.id + '」沙盒錯誤：' + (e.message || '')); };
     w.postMessage({ code: String(code || '') });
@@ -567,7 +571,7 @@ export class Cine {
 
   /* 放置：on 支撐物（斜面算坡度位置與角度、平面算頂面高度）、否則放地面。數學交給引擎。 */
   _place(o) {
-    o._lastM = null;   // 擺放是「設定位置」不是「移動」：附在上面的東西由 _replaceDeps 重擺，不要再跟著位移一次
+    o._lastM = null; o._placed = true;   // 擺放是「設定位置」不是「移動」：附在上面的東西由 _replaceDeps 重擺，不要再跟著位移一次
     const s = o.spec; if (o.free && !s.at) return;
     /* 用關係擺放（引擎算座標）：at:"id.部位"（底部中心放到那個部位）、beside:{of:id, side:left|right|front|back, gap}（貼在旁邊） */
     if (typeof s.at === 'string' || (s.beside && s.beside.of != null)) { const p = this._relPos(o); if (p) { const sup = s.on != null ? this._get(s.on, o.zone && o.zone.name) : null; if (sup && !sup.ramp) p.y = this._box(sup).max.y;
@@ -624,6 +628,135 @@ export class Cine {
         x.root.updateMatrix(); const m = d.clone().multiply(x.root.matrix); m.decompose(x.root.position, x.root.quaternion, x.root.scale); x.root.updateMatrix(); } } }
   _box(o) { o.root.updateWorldMatrix(true, true); const b = new T.Box3(); o.root.traverse(x => { if (x.isMesh && x.visible !== false) { x.geometry.computeBoundingBox(); b.union(x.geometry.boundingBox.clone().applyMatrix4(x.matrixWorld)); } }); if (b.isEmpty()) b.setFromCenterAndSize(o.root.position, new T.Vector3(0.01, 0.01, 0.01)); return b; }
   _center(o) { return this._box(o).getCenter(new T.Vector3()); }
+  /* 電路的通用規則（不分題目）：場景裡所有導線（circuit nets 展開的、wire through 寫接點的）合成一張接線圖，
+     檢查短路、電源短路、斷路、沒有回路，回報模型；能解的電路用節點分析算出每段導線的電流，
+     flow 的方向與快慢、電表指針都照算出來的電流（數學交引擎，模型寫的方向不算數）。 */
+  _netlist(zn) {
+    const comps = new Map(), segs = [], nets = []; let unknown = false;
+    for (const w of this.objs.values()) { if (!w.wire || (w.zone && w.zone.name !== zn) || w.dead) continue; const thr = w.wire.thr;
+      const ref = (r) => { const d = String(r).indexOf('.'); if (d < 0) return null; const id = r.slice(0, d), o = this._get(id, zn); if (!o) return null; const kn = o.kitName || ''; const P = PARTS[kn];
+        if (!P) { unknown = true; if (!comps.has(id)) comps.set(id, { type: 'X', pins: [] }); const c = comps.get(id); const pn = r.slice(d + 1); if (!c.pins.includes(pn)) c.pins.push(pn); return id + '.' + pn; }
+        const pn = pinOf(kn, r.slice(d + 1)); if (!pn) return null;
+        if (!comps.has(id)) { const s = o.spec || {}; comps.set(id, { type: P.t, pins: P.pins.slice(), vf: P.vf, kind: s.kind, val: P.t === 'R' ? +(s.ohm || s.ohms || s.r || 0) : P.t === 'V' ? +(s.v || s.volt || s.volts || s.voltage || 1.5) : P.t === 'S' ? (s.open === true || s.closed === false || s.on === false ? 0 : 1) : 0 }); }
+        return id + '.' + pn; };
+      for (let i = 0; i < thr.length - 1; i++) { const a = ref(thr[i]), b = ref(thr[i + 1]); if (!a || !b) { if (String(thr[i]).indexOf('.') < 0 || String(thr[i + 1]).indexOf('.') < 0) unknown = true; continue; } if (a.split('.')[0] === b.split('.')[0] && !(w.spec && w.spec._net)) continue; nets.push([a, b]); segs.push({ w, i, a, b }); }
+      if (w.wire.close && thr.length > 2) { const a = ref(thr[thr.length - 1]), b = ref(thr[0]); if (a && b && a.split('.')[0] !== b.split('.')[0]) { nets.push([a, b]); segs.push({ w, i: thr.length - 1, a, b }); } } }
+    for (const [, c] of comps) if (c.type === 'X') c.pins.sort();
+    return { comps, nets, segs, unknown };
+  }
+  _circuitTick() {
+    if ((this._ct || 0) > this.time) return; this._ct = this.time + 0.5; const zn = this.zone; if (!zn) return;
+    if ([...this.objs.values()].some(o => o.wire && o.zone && o.zone.name === zn && o.wire.thr.some(r => { const x = this._get(String(r).split('.')[0], zn); return x && x.spec && x.spec.find && !x._ready; }))) return;   // 元件還在載入
+    const L = this._netlist(zn); if (!L.nets.length) { this._csol = null; return; }
+    const sig = zn + JSON.stringify(L.nets) + JSON.stringify([...L.comps]); if (sig === this._csig) return; this._csig = sig;
+    const chk = checkCircuit(new Map([...L.comps].filter(([, c]) => c.type !== 'X')), L.nets, { lenient: L.unknown });
+    for (const e of chk.errs) this._issue('電路' + e);
+    const sol = L.unknown || chk.errs.length ? null : solveCircuit(L.comps, L.nets); this._csol = null;
+    if (!sol || !sol.ok) return;
+    /* 每段導線的電流：同一個接點組裡的導線是一棵樹，從某一側流進來的電流總和就是這段的電流（沿 through 的順序為正） */
+    const inj = (pin) => { const [id, pn] = pin.split('.'), c = L.comps.get(id), I = sol.I.get(id) || 0; if (!c) return 0; const k = c.pins.indexOf(pn); return k === 0 ? I : k === 1 ? -I : 0; };   // 從導線流進元件的電流
+    const adj = new Map(); for (const g of L.segs) { for (const [x, y] of [[g.a, g.b], [g.b, g.a]]) { if (!adj.has(x)) adj.set(x, []); adj.get(x).push({ to: y, g }); } }
+    const side = (from, block) => { let sum = 0; const seen = new Set([block]), st = [from]; seen.add(from); while (st.length) { const x = st.pop(); sum += inj(x); for (const e of adj.get(x) || []) if (!seen.has(e.to)) { seen.add(e.to); st.push(e.to); } } return sum; };
+    const cur = new Map(); for (const g of L.segs) { const I = -side(g.a, g.b); cur.set(g, I); }   // a 那一側元件流進導線的電流總和 ＝ 從 a 流向 b
+    const maxI = Math.max(1e-12, ...[...cur.values()].map(Math.abs));
+    this._csol = { cur, maxI, sol, L };
+    /* 電表：模型沒寫 read 的，指針照算出來的電流偏轉（電橋平衡時檢流計停在中間） */
+    for (const [id, c] of L.comps) if (c.type === 'M') { const o = this._get(id, zn); if (!o || (o.spec && o.spec.read != null)) continue; let nd = null; o.root.traverse(x => { if (x.name === 'needle') nd = x; }); if (!nd) continue; const I = sol.I.get(id) || 0; nd.rotation.z = -Math.max(-1, Math.min(1, I / (0.5 * maxI))) * 0.94; }
+  }
+  /* 看板上的電路圖（sym＋wire）也走同一套電路規則：同一張圖的圖層合起來看，元件兩腳接在一起（短路）、電源被導線直接接通、電源沒有回路都回報。
+     電路圖常把端點留給文字標註（Vin、輸出），所以沒接的接腳不報；邏輯閘、電晶體只看接法 */
+  _boardCircuit(o) {
+    const fam = o.layerOf ? [this._get(o.layerOf), ...[...this.objs.values()].filter(x => x.layerOf === o.layerOf)] : [o, ...[...this.objs.values()].filter(x => x.layerOf === o.id)];
+    const items = fam.filter(Boolean).flatMap(x => (x.board && x.board.items) || []); const key = JSON.stringify(items.filter(it => it && (it.t === 'sym' || it.t === 'wire')));
+    if (key === o._bcKey) return; o._bcKey = key; if (!items.some(it => it && it.t === 'wire')) return;
+    const comps = new Map(); for (const it of items) if (it && it.t === 'sym' && it.id != null) { const sy = String(it.sym || '').toLowerCase(), P = PARTS[sy]; comps.set(String(it.id), P ? { type: P.t, pins: P.pins.slice(), vf: P.vf, label: it.text } : { type: 'X', pins: [] }); }
+    const nets = []; for (const it of items) if (it && it.t === 'wire' && typeof it.from === 'string' && typeof it.to === 'string') { const r = (x) => { const [id, pn] = x.split('.'), c = comps.get(id); if (!c || c.type === 'X') return null; const sy = String((items.find(q => q && q.t === 'sym' && String(q.id) === id) || {}).sym || '').toLowerCase(); const p = pinOf(sy, pn); return p ? id + '.' + p : null; }; const a = r(it.from), b = r(it.to); if (a && b) nets.push([a, b]); }
+    if (!nets.length) return;
+    const chk = checkCircuit(new Map([...comps].filter(([, c]) => c.type !== 'X')), nets, { lenient: true });
+    for (const e of chk.errs) if (!/沒有形成回路/.test(e) || ![...comps.values()].some(c => c.type === 'X' || c.type === 'G' || c.type === 'P')) this._issue('看板「' + o.id + '」電路' + e);
+  }
+  /* 某條導線（through 順序）上的電流：+ 是順著 through 流，0 是沒有電流；不能解就回 null（照模型寫的） */
+  _wireCurrent(w) { const C = this._csol; if (!C) return null; let best = null; for (const [g, I] of C.cur) if (g.w === w && (best == null || Math.abs(I) > Math.abs(best))) best = I; return best == null ? null : { I: Math.abs(best) < 1e-9 * Math.max(1, C.maxI) ? 0 : best, rel: Math.abs(best) / C.maxI }; }
+  /* 齒輪咬合由引擎算：中心距、相位（齒對齒縫）、轉速比。角度一律用「從上往下看逆時針」α＝atan2(−z, x)，齒輪 rotation.y＝θ 時第 k 齒在 α＝θ＋2πk/z。
+     外咬合（B 在 A 的 β 方向）：θB＝β＋π−π/zB−(zA/zB)(θA−β)；內咬合（行星 P 在齒圈 R 裡的 β 方向）：θP＝β−π/zP＋(zR/zP)(θR−β)。
+     行星齒輪：行星架轉角 ψ＝(zS·θS＋zR·θR)/(zS＋zR)（Willis），行星中心 β＝β0＋ψ，上面兩式用當下的 β 就自動包含公轉。
+     沒寫 mesh、但節圓剛好相切（外切 rA＋rB、內切 rR−rP，誤差小於 0.6 個模數）的齒輪，照齒輪的定義就是咬合，自動補上 */
+  _driveGears() {
+    const gs = [...this.objs.values()].filter(o => o._gearG && this.objs.get(o.fk) === o); if (!gs.length) return; const done = new Set();
+    const info = (o) => { const g = o._gearG, u = g.userData.gear, sc = g.getWorldScale(new T.Vector3()).x; return { z: u.z, r: u.r * sc, m: u.m * sc, th: u.th * sc, int: !!u.internal }; };
+    const ctr = (o) => o._gearG.getWorldPosition(new T.Vector3()), axis = (o) => new T.Vector3(0, 1, 0).transformDirection(o._gearG.matrixWorld);
+    const ang = (o) => (o._gang || 0) + (o._gph || 0);
+    for (const o of gs) { if (o._meshInf || !o._ready) continue; o._meshInf = true; const s = o.spec || {}; if (s.mesh != null) continue; o.root.updateMatrixWorld(true);
+      const io = info(o), Po = ctr(o), n = axis(o), lead = [];
+      for (const p of gs) { if (p === o || !p._ready || p.zone !== o.zone) continue; const ip = info(p); if (Math.abs(ip.m - io.m) > 1e-5 || Math.abs(n.dot(axis(p))) < 0.99) continue;
+        const d = ctr(p).sub(Po), al = d.dot(n); if (Math.abs(al) > Math.max(io.th, ip.th)) continue; const rad = d.addScaledVector(n, -al).length();
+        const want = io.int || ip.int ? Math.abs(io.r - ip.r) : io.r + ip.r; if (io.int || Math.abs(rad - want) > 0.6 * io.m) continue;
+        if (ip.int || (p._gearSeq || 0) < (o._gearSeq || 0)) lead.push(p); }
+      if (lead.length) { lead.sort((a, b) => info(a).int - info(b).int); s.mesh = lead.length === 1 ? lead[0].id : lead.map(p => p.id); o._meshAuto = true; } }
+    const run = (o, depth = 0) => { if (done.has(o) || depth > 12) return; done.add(o); const s = o.spec || {};
+      const ms = s.mesh == null ? [] : [].concat(s.mesh).map(id => this._get(id, o.zone && o.zone.name)).filter(A => A && A !== o && A._gearG && A.pose);
+      const iB = info(o), A = iB.int ? null : ms.find(x => !info(x).int), R = iB.int ? null : ms.find(x => info(x).int), H = A || R;
+      if (H && o.pose) { ms.forEach(x => run(x, depth + 1));
+        o.root.quaternion.copy(H.root.quaternion); o.pose.quaternion.copy(H.pose.quaternion); o.root.updateMatrixWorld(true); H.root.updateMatrixWorld(true);
+        const iH = info(H), PH = ctr(H), par = H.pose.matrixWorld, inv = new T.Matrix4().copy(par).invert();
+        if (o._beta0 == null) { let u = s.side ? dirVec(s.side) : null; if (!u) { u = ctr(o).sub(PH); if (u.length() < 1e-5) u = new T.Vector3(1, 0, 0); }
+          const ul = u.clone().transformDirection(inv); o._beta0 = Math.atan2(-ul.z, ul.x); }
+        let psi = 0; if (A && R) { const iR = info(R); psi = (iH.z * (A._gang || 0) + iR.z * (R._gang || 0)) / (iH.z + iR.z); }
+        const beta = o._beta0 + psi, dist = A ? iH.r + iB.r : iH.r - iB.r;
+        const u = new T.Vector3(Math.cos(beta), 0, -Math.sin(beta)).transformDirection(par);
+        const tgt = PH.clone().addScaledVector(u, dist), d = tgt.sub(ctr(o));
+        if (o.root.parent) { const ip = new T.Matrix4().copy(o.root.parent.matrixWorld).invert(); o.root.position.copy(o.root.position.clone().applyMatrix4(o.root.parent.matrixWorld).add(d).applyMatrix4(ip)); } else o.root.position.add(d);
+        o._gang = A ? beta + Math.PI - Math.PI / iB.z - (iH.z / iB.z) * (ang(A) - beta) : beta - Math.PI / iB.z + (iH.z / iB.z) * (ang(R) - beta); o._gph = 0;
+        if (A && R && R._gph == null) { const iR = info(R); R._gph = beta + (iB.z / iR.z) * (o._gang - beta + Math.PI / iB.z) - (R._gang || 0); R._gearG.rotation.y = ang(R); }
+        o.support = H.support; }
+      o._gearG.rotation.y = ang(o); };
+    for (const o of gs) if (!info(o).int) run(o); for (const o of gs) run(o);
+  }
+  /* 兩個物件「可以碰在一起」只有模型寫明的關係：放在上面（on、被引擎放上去的支撐）、at 它的部位、裝在裡面 in、是它的零件 part（同一個組合）、
+     齒輪咬合 mesh、同一排複製品、同一張圖的圖層。其餘任何實心物件，任何時刻都不可相交（不分科目、不看大小） */
+  _related(o, p) {
+    const r = (a, b) => { const s = a.spec || {}; if (a.support && !a.support.ground && a.support.id === b.id) return true;
+      if (s.on === b.id || (s.in != null && [].concat(s.in).map(String).includes(b.id)) || String(s.part) === b.id || (s.mesh != null && [].concat(s.mesh).map(String).includes(b.id)) || a.layerOf === b.id) return true;
+      return typeof s.at === 'string' && s.at.split('.')[0] === b.id; };
+    if (r(o, p) || r(p, o)) return true;
+    if (o.spec && o.spec._grp && p.spec && p.spec._grp === o.spec._grp) return true;
+    const top = (x) => { for (let k = 0; k < 8 && x && x.spec && x.spec.part != null; k++) { const y = this._get(x.spec.part, x.zone && x.zone.name); if (!y || y === x) break; x = y; } return x; };
+    return !!((o.spec && o.spec.part != null) || (p.spec && p.spec.part != null)) && top(o) === top(p);
+  }
+  /* 明寫的關係：in 的外殼看得透（裡面的東西被擋住時變半透明）、part／in 跟著主體動 */
+  _bindRels() { for (const o of this.objs.values()) { const s = o.spec; if (!s || (s.in == null && s.part == null) || o.liquid) continue; const zn = o.zone && o.zone.name;
+      /* in 可以寫好幾個容器（血液從心房流進心室：in:["la","lv"]）：第一個是跟著動的主體，每個容器都看得透 */
+      const hs = (s.part != null ? [s.part] : [].concat(s.in)).map(id => this._get(id, zn)).filter(h => h && h !== o); if (!hs.length) continue; o._att = hs[0];
+      if (s.in != null && s.part == null) for (const h of hs) { h._emb = h._emb || new Set(); h._emb.add(o); } } }
+  _boxFast(o) { const b = new T.Box3(); o.root.traverse(x => { if (x.isMesh && x.visible !== false && x.geometry) { if (!x.geometry.boundingBox) x.geometry.computeBoundingBox(); b.union(x.geometry.boundingBox.clone().applyMatrix4(x.matrixWorld)); } }); return b; }
+  /* 不穿模是每一格都成立的規則，不是只在建立時檢查一次：
+     任何實心物件只要這一格有變（被移動、轉動、自轉、繞行、物理、改參數重建、剛出現），就跟其他實心物件比一次。
+     - 是動作把它帶進別人裡面（上一格還沒撞到）：退回上一格的位置，停在碰到的地方，並回報模型（會穿過）
+     - 剛出現、剛擺放、形狀剛變：照放置規則推開 */
+  _guardSolids() {
+    this._bindRels();
+    const ok = (x) => SOLID.has(x.kind) && !x.board && !x.dead && !x._hidden && !x.deferred && x.root.visible && x.opacity > 0.05 && this.objs.get(x.fk) === x;
+    const list = [...this.objs.values()].filter(ok);
+    const K = (o) => o.root.matrixWorld.elements.join(',') + '|' + (o._gv || 0) + '|' + (o._gang || 0).toFixed(5);
+    for (const o of list) { o.root.updateMatrixWorld(true); const key = K(o);
+      const was = o._gk; if (was === key) continue; o._gk = key;
+      const fresh = !was || o._placed || o._gvSeen !== (o._gv || 0); o._placed = false; o._gvSeen = o._gv || 0;
+      const hitNow = () => { o.root.updateMatrixWorld(true); const b = this._boxFast(o).expandByScalar(-0.002); if (b.isEmpty()) return null;
+        for (const p of list) { if (p === o || p.zone !== o.zone || this._related(o, p)) continue; if (this._boxFast(p).intersectsBox(b) && this._solidHit(p, o, b)) return p; } return null; };
+      const save = () => { o._safe = { p: o.root.position.clone(), q: o.root.quaternion.clone(), s: o.root.scale.clone(), ang: o._gang }; o._gk = K(o); };
+      if (!fresh && o._safe) {
+        /* 動作：從上一格安全的位置一小步一小步掃到現在的位置（不只看終點，快速移動也不會一步跳過牆） */
+        const S = o._safe, P = o.root.position.clone(), Q = o.root.quaternion.clone(), Sc = o.root.scale.clone(), sz = this._boxFast(o).getSize(new T.Vector3());
+        const minD = Math.max(0.004, Math.min(sz.x, sz.y, sz.z)), n = Math.min(24, Math.max(1, Math.ceil(P.distanceTo(S.p) / (0.33 * minD)), Math.ceil(S.q.angleTo(Q) / (12 * DEG))));
+        let hit = null, i = 1; for (; i <= n; i++) { const f = i / n; o.root.position.lerpVectors(S.p, P, f); o.root.quaternion.slerpQuaternions(S.q, Q, f); o.root.scale.lerpVectors(S.s, Sc, f); hit = hitNow(); if (hit) break; save(); }
+        if (!hit) continue;
+        o.root.position.copy(o._safe.p); o.root.quaternion.copy(o._safe.q); o.root.scale.copy(o._safe.s); if (o._gearG && o._safe.ang != null) { o._gang = o._safe.ang; o._gearG.rotation.y = o._gang + (o._gph || 0); } o.root.updateMatrixWorld(true);
+        if (hitNow()) { this._resolveOverlap(o); o.root.updateMatrixWorld(true); }   /* 上一格安全位置後來被別的東西占了（對方後出現、或被推過來）：退回去也還是相交，就照新放下的物件推開 */
+        save();
+        this._issue('「' + o.id + '」動的時候會穿過「' + hit.id + '」，已停在碰到的地方（要碰在一起請寫明關係：part／in／on／mesh，從一個容器流到另一個寫 in:["甲","乙"]；否則改路徑或位置）'); continue; }
+      if (!hitNow()) { save(); continue; }
+      this._resolveOverlap(o); o.root.updateMatrixWorld(true); save(); }
+  }
   /* 不可穿模：新物件放下去如果跟別的實心物件重疊（又不是放在它上面），沿 x 推開。 */
   _resolveOverlap(o, beat) {
     const skip = new Set(); o._lastM = null;
@@ -640,31 +773,27 @@ export class Cine {
           const hb = this._box(p), pen = hb.max.y - b.min.y, hh = b.max.y - b.min.y;
           if (pen > 0.001 && pen < 0.45 * hh && b.min.y > hb.min.y && b.min.x >= hb.min.x - 0.002 && b.max.x <= hb.max.x + 0.002 && b.min.z >= hb.min.z - 0.002 && b.max.z <= hb.max.z + 0.002) { sit = { p, pen }; break; } }
         if (sit) { o.root.position.y += sit.pen + 0.003; o.root.updateMatrixWorld(true); if (k === 0) this._issue('「' + o.id + '」陷進「' + sit.p.id + '」，已放到它上面'); continue; } }
-      for (const p of this.objs.values()) { if (p === o || skip.has(p) || gone.has(p.id) || p._hidden || p.deferred || p.layerOf === o.id || o.layerOf === p.id || p.zone !== o.zone || !SOLID.has(p.kind) || (p.spec && p.spec.hide && p.opacity < 0.05) || (o.spec && o.spec._grp && p.spec && p.spec._grp === o.spec._grp) || (o.support && o.support.id === p.id) || (p.support && p.support.id === o.id)) continue; if (this._box(p).intersectsBox(b) && this._solidHit(p, o, b)) { hit = p; break; } }
-      if (!hit) return; const hb = this._box(hit), c = b.getCenter(new T.Vector3()), hc = hb.getCenter(new T.Vector3());
-      /* 整個放在另一個物體裡面（電子在半導體裡、通道在基板表層、細胞核在細胞裡）是刻意的：不推開，外面那個變半透明讓裡面看得到 */
-      if (hb.clone().expandByScalar(0.002).containsBox(b) && !o.board && !hit.board) { hit._emb = hit._emb || new Set(); hit._emb.add(o); o._att = hit; skip.add(hit); continue; }   // 嵌在這個裡面，但還要看有沒有撞到別的
-      /* 比對方小很多、一部分嵌在表面上（身上的脈輪光點、臉上的眼睛、面板上的按鈕、牆上的釘子）：是貼上去的，不推開 */
-      /* 看大小用對角線或體積（細長的地軸、插在蛋糕上的蠟燭對角線不小，但體積小很多）；先放的小東西被後來的大東西包住也一樣（先畫脈輪、後畫身體） */
-      /* 同一根軸上、一個的上下範圍整個落在另一個裡面（柱頭的葉片套在倒錐上、燈罩套著燈泡）：是用幾個形狀組一個東西，不推開。
-         杯子放在盤子上那種（兩個都從底部開始、杯子高出盤子）不算，照樣疊上去 */
-      if (!o.board && !hit.board) { const cb = b.getCenter(new T.Vector3()), r = Math.min(b.max.x - b.min.x, b.max.z - b.min.z, hb.max.x - hb.min.x, hb.max.z - hb.min.z) / 2;
-        const inY = (u, w) => u.min.y > w.min.y + 0.005 && u.max.y < w.max.y - 0.005;
-        if (Math.hypot(cb.x - hc.x, cb.z - hc.z) < 0.15 * r + 0.002 && (inY(b, hb) || inY(hb, b))) { o._att = hit; o._lastM = null; skip.add(hit); continue; } }
-      /* 兩個都站在同一個平面上（底部一樣高：桌上的兩個齒輪、地上的兩個箱子）卻疊在一起：是擺太近，不是貼上去的小零件，推開 */
-      const vol = x => { const v = x.getSize(new T.Vector3()); return v.x * v.y * v.z; }, db = b.getSize(new T.Vector3()).length(), dh = hb.getSize(new T.Vector3()).length();
-      const small = db < 0.5 * dh || vol(b) < 0.25 * vol(hb), big = dh < 0.5 * db || vol(hb) < 0.25 * vol(b);
+      for (const p of this.objs.values()) { if (p === o || skip.has(p) || gone.has(p.id) || p._hidden || p.deferred || p.layerOf === o.id || o.layerOf === p.id || p.zone !== o.zone || !SOLID.has(p.kind) || (p.spec && p.spec.hide && p.opacity < 0.05) || this._related(o, p)) continue; if (this._box(p).intersectsBox(b) && this._solidHit(p, o, b)) { hit = p; break; } }
+      if (!hit) return; const hb = this._box(hit);
+      /* 不再用大小、同軸、整個包住去猜「是不是故意嵌進去的」（猜錯就讓兩個齒輪疊在一起）。
+         可以碰在一起的只有模型寫明的關係（on／at／in／part／mesh，見 _related，已在上面排除）；其他任何實心物件相交都推開 */
       const inFoot = (u, w) => u.min.x >= w.min.x - 0.002 && u.max.x <= w.max.x + 0.002 && u.min.z >= w.min.z - 0.002 && u.max.z <= w.max.z + 0.002;
-      const sameFloor = Math.abs(b.min.y - hb.min.y) < 0.006 && !(small && inFoot(b, hb));   // 整個腳印都在對方範圍裡的小東西（地板上的地基塊）才疊上去，其他（兩個齒輪）往旁邊推
-      if (!o.board && !hit.board && Math.abs(b.min.y - hb.min.y) >= 0.006) {
-        if (small) { o._att = hit; o._lastM = null; skip.add(hit); continue; }
-        if (big) { hit._att = o; skip.add(hit); continue; } }
+      const sameFloor = Math.abs(b.min.y - hb.min.y) < 0.006 && !inFoot(b, hb);   // 站在同一個平面上（桌上的兩個齒輪）：往旁邊推，不疊上去
       // 最小穿透方向：往旁邊（±x、±z）或往上疊（不往下：地板以下沒有空間）。例：底座上的斜面只陷進去幾公分 → 往上墊高，不是被推到旁邊
       const opts = [['x', hb.max.x - b.min.x], ['x', -(b.max.x - hb.min.x)], ['z', hb.max.z - b.min.z], ['z', -(b.max.z - hb.min.z)], ['y', hb.max.y - b.min.y]];
       if (o.free || o.spec.float || sameFloor) opts.pop();   // 懸空、自由的東西不墊高；站在同一平面上的往旁邊推，不疊上去
-      let best = opts[0]; for (const q of opts) if (Math.abs(q[1]) < Math.abs(best[1])) best = q;
-      o.root.position[best[0]] += best[1] + Math.sign(best[1]) * (best[0] === 'y' ? 0.001 : 0.01); o.root.updateMatrixWorld(true);
-      if (k === 0) this._issue('「' + o.id + '」和「' + hit.id + '」重疊，已自動' + (best[0] === 'y' ? '疊到上面' : '推開'));
+      /* 不只看這一個相交的：沿每個方向一路走到「跟誰都不相交」為止，選總距離最短的方向。
+         只推開眼前這一個，會在兩個相鄰物件之間來回彈（夾在源極和閘極中間的電洞），最後停在原地還是相交 */
+      const firstHit = (bb) => { for (const p of this.objs.values()) { if (p === o || skip.has(p) || gone.has(p.id) || p._hidden || p.deferred || p.layerOf === o.id || o.layerOf === p.id || p.zone !== o.zone || !SOLID.has(p.kind) || (p.spec && p.spec.hide && p.opacity < 0.05) || this._related(o, p)) continue; if (this._box(p).intersectsBox(bb) && this._solidHit(p, o, bb)) return p; } return null; };
+      const P0 = o.root.position.clone(); let best = null;
+      for (const [ax, d0] of opts) { const sg = Math.sign(d0) || 1, pad = ax === 'y' ? 0.001 : 0.01; let tot = d0 + sg * pad, okp = false;
+        for (let s = 0; s < 10; s++) { o.root.position.copy(P0); o.root.position[ax] += tot; o.root.updateMatrixWorld(true); const bb = this._box(o).expandByScalar(-0.002), h2 = firstHit(bb); if (!h2) { okp = true; break; }
+          const hb2 = this._box(h2); tot += sg > 0 ? (hb2.max[ax] - bb.min[ax]) + pad : -((bb.max[ax] - hb2.min[ax]) + pad); }
+        if (okp && (!best || Math.abs(tot) < Math.abs(best[1]))) best = [ax, tot]; }
+      o.root.position.copy(P0);
+      if (!best) { best = opts[0]; for (const q of opts) if (Math.abs(q[1]) < Math.abs(best[1])) best = q; best = [best[0], best[1] + Math.sign(best[1]) * (best[0] === 'y' ? 0.001 : 0.01)]; }
+      o.root.position[best[0]] += best[1]; o.root.updateMatrixWorld(true);
+      if (k === 0) this._issue('「' + o.id + '」和「' + hit.id + '」重疊，已自動' + (best[0] === 'y' ? '疊到上面' : '推開（如果本來就是一起的：是零件就在零件那個寫 part:"主體id"，裝在裡面就在裡面那個寫 in:"容器id"）'));
     }
   }
   /* 看板跟看板：兩張只差幾公分前後、上下左右又疊在一起，從鏡頭看就是字疊字。沿看板平面（上下或左右）挪開，不是往前推 */
@@ -715,7 +844,7 @@ export class Cine {
   _solidHit(p, o, b) {
     for (const [A, Bo, bb] of [[p, o, b], [o, p, this._box(p)]]) {
       if (A.ring) { const inv = new T.Matrix4().copy(A.ring.m.matrixWorld).invert(), bl = bb.clone().applyMatrix4(inv), c = bl.getCenter(new T.Vector3()), sz = bl.getSize(new T.Vector3()); const rad = Math.hypot(c.x, c.y), rr = Math.max(sz.x, sz.y) / 2; if (Math.abs(rad - A.ring.r) > A.ring.t + rr || Math.abs(c.z) > A.ring.t + sz.z / 2) return false; }
-      const hollow = A.spec && (A.spec.hollow || A.spec.mat === 'glass' || A.spec.mat === 'water'); if (hollow && this._box(A).containsBox(bb)) return false;
+      const hollow = A.spec && (A.spec.hollow || A.spec.mat === 'glass' || A.spec.mat === 'water'); if (hollow && this._box(A).expandByScalar(0.003).containsBox(bb)) return false;   // 放在玻璃容器裡（剛好貼著底面也算）；兩個方向判斷要一致
     }
     /* 外框重疊不代表真的撞在一起（茶筅伸進碗裡、球在杯中、手放在門把上）：在兩個外框重疊的區域取點，
        同時落在兩個物體「實體裡面」的點才算真的穿進去 */
@@ -733,8 +862,13 @@ export class Cine {
       if (inside(mp, q) && inside(mo, q)) hit = true; }
       /* 細長斜放的東西（傾斜的地軸、斜插的筷子）：外框重疊區很大、實體很細，格點會全部漏掉。再拿它自己的頂點測：頂點在另一個物體裡面就是穿進去了 */
       const rod = (ms) => { const bx = new T.Box3(); for (const m of ms) if (m.geometry) { m.geometry.computeBoundingBox(); bx.union(m.geometry.boundingBox); } const d = bx.getSize(new T.Vector3()).toArray().sort((a, b) => b - a); return d[0] > 6 * Math.max(d[1], 1e-6); };   // 只有細長的桿子才這樣測（平板、三角形共用一個頂點不算穿進去）
-      for (const [ms, other] of [[mo, mp], [mp, mo]]) { if (hit || !rod(ms)) continue; let n = 0; for (const m of ms) { const pa = m.geometry && m.geometry.attributes.position; if (!pa) continue; const st = Math.max(1, Math.floor(pa.count / 120));
-        for (let i = 0; i < pa.count && !hit && n < 240; i += st, n++) { q.fromBufferAttribute(pa, i).applyMatrix4(m.matrixWorld); if (ib.containsPoint(q) && inside(other, q)) hit = true; } } } }
+      const ibv = this._box(p).intersect(this._box(o));   // 頂點測試用沒縮小的重疊區（頂點多半在表面上，往內挪一點再測）
+      for (const [ms, other] of [[mo, mp], [mp, mo]]) { if (hit) continue;   // 任何形狀都測頂點：格點太粗，會漏掉齒輪的齒、細桿、尖角這種小體積的穿插（rod 只決定要不要再多測）
+        void rod; let n = 0; for (const m of ms) { const pa = m.geometry && m.geometry.attributes.position; if (!pa) continue; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); const mc = m.geometry.boundingBox.getCenter(new T.Vector3()); const st = Math.max(1, Math.floor(pa.count / 120));
+        /* 頂點在表面上，要往「實體裡面」挪一點再測：沿法線反方向挪 0.3mm（換成本地單位）。
+           不能往外框中心挪：齒圈、墊圈這種環狀的中心是空的，內齒尖往中心挪就跑進行星輪裡，誤判成穿插 */
+        const nm = m.geometry.attributes.normal, ws = m.getWorldScale(new T.Vector3()), eps = 0.0003 / Math.max(1e-6, Math.max(ws.x, ws.y, ws.z)), nv = new T.Vector3();
+        for (let i = 0; i < pa.count && !hit && n < 240; i += st, n++) { q.fromBufferAttribute(pa, i); if (nm) q.addScaledVector(nv.fromBufferAttribute(nm, i), -eps); else q.lerp(mc, 0.03); q.applyMatrix4(m.matrixWorld); if (ibv.containsPoint(q) && inside(other, q)) hit = true; } } } }
     finally { for (const [mt, sd] of sides) mt.side = sd; }
     return hit;
   }
@@ -1057,10 +1191,16 @@ export class Cine {
     if (a.remove != null) for (const id of ids(a.remove)) this.remove(id, dur);
     if ((a.move != null && a.along != null) || a.flow != null) { const pth = get(a.along != null ? a.along : a.flow); if (pth && !pth.board && !this._pathPts(pth) && !(a._tries > 25)) { a._tries = (a._tries || 0) + 1; this._schedule(0.2, () => this.act(a, beat)); return; } }   // 路徑上的素材還在載入：稍等再做
     if (a.move != null && a.along != null) { const o = get(a.move), pth = get(a.along); const pts = pth && this._pathPts(pth); if (o && pts) { const OZ = this._origin(o), curve = new T.CatmullRomCurve3(pts.map(v => v.clone().sub(OZ)), !!(pth.wire && pth.wire.close)); const lift = o.half ? o.half.y : 0; o.support = null; o.free = true; const loops = a.loop ? (a.loop === true ? 99 : +a.loop) : 1; this.tween(0, dur * loops, p => { const q = (p * loops) % 1; o.root.position.copy(curve.getPointAt(q)); o.root.position.y -= lift; }, 'linear'); } else this._issue('沿路徑移動：找不到「' + a.along + '」這條路徑（要用 wire、tube 或 curve 的 id）'); }
-    else if (a.flow != null && get(a.flow) && get(a.flow).board) { const B = get(a.flow).board; B.flow = a.n === 0 ? null : { t0: this._bt || 0, color: a.color, speed: +a.speed ? +a.speed * 14 : 0, only: a.only ? new Set([].concat(a.only).map(String)) : null }; B.dirty = true; }
+    else if (a.flow != null && get(a.flow) && get(a.flow).board) { const bo = get(a.flow), B = bo.board;
+      /* 電流動畫只能沿畫出來的導線走：看板（含同一張圖的圖層）上沒有 wire、或 only 指名的導線不存在，畫面上就什麼都不會動，要告訴模型 */
+      if (a.n !== 0) { const fam = [bo, ...[...this.objs.values()].filter(x => x.board && (x.layerOf === bo.id || (bo.layerOf && (x.id === bo.layerOf || x.layerOf === bo.layerOf))))];
+        const ws = fam.flatMap(x => (x.spec && Array.isArray(x.spec.items) ? x.spec.items : []).concat(x.spec && Array.isArray(x.spec.append) ? x.spec.append : [])).filter(it => it && it.t === 'wire');
+        if (!ws.length) this._issue('看板「' + bo.id + '」上沒有導線，flow 沒有路可走：電路圖要用 {"t":"wire","id":"w1","from":"D1.a","to":"R.b"} 把符號的接腳接起來，電流才會沿導線流');
+        else if (a.only) { const ids = new Set(ws.map(it => String(it.id))), miss = [].concat(a.only).map(String).filter(x => !ids.has(x)); if (miss.length) this._issue('看板「' + bo.id + '」找不到導線「' + miss.join('、') + '」（flow 的 only 要寫看板上 wire 的 id）'); } }
+      B.flow = a.n === 0 ? null : { t0: this._bt || 0, color: a.color, speed: +a.speed ? +a.speed * 14 : 0, only: a.only ? new Set([].concat(a.only).map(String)) : null }; B.dirty = true; }
     else if (a.flow != null) { const pth = get(a.flow), pts = pth && this._pathPts(pth); if (pts) this._flow(pth, pts, a, dur); else this._issue('flow：找不到「' + a.flow + '」這條路徑'); }
     else if (a.move != null) { const o = get(a.move); if (o) { const p0 = o.root.position.clone(), rp = typeof a.to === 'string' ? this._resolveLook(a.to) : null, to = (rp ? rp.sub(this._origin(o)) : null) || V(a.to) || (a.by ? p0.clone().add(V(a.by)) : p0); const via = Array.isArray(a.via) ? a.via.map(V).filter(Boolean) : []; const path = new T.CatmullRomCurve3([p0, ...via, to]); o.support = null; o._mvUntil = this.time + dur; this.tween(0, dur, p => { o.root.position.copy(path.getPoint(p)); }, ease); } }
-    if (a.turn != null) { const o = get(a.turn); if (o) { const q0 = o.root.quaternion.clone(); const e = a.to ? new T.Euler(...V(a.to).multiplyScalar(DEG).toArray(), 'YXZ') : null; const q1 = e ? new T.Quaternion().setFromEuler(e) : q0.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(...V(a.by || [0, 90, 0]).multiplyScalar(DEG).toArray(), 'YXZ'))); const c = this._box(o).getCenter(new T.Vector3()), P0 = o.root.position.clone(), OZ = o.root.parent ? o.root.parent.getWorldPosition(new T.Vector3()) : new T.Vector3(), cl = c.clone().sub(OZ), r0 = P0.clone().sub(cl), qi = q0.clone().invert(), qt = new T.Quaternion();
+    if (a.turn != null) { const o = get(a.turn); if (o) { const q0 = o.root.quaternion.clone(); const e = a.to ? new T.Euler(...V(a.to).multiplyScalar(DEG).toArray(), 'YXZ') : null; const q1 = e ? new T.Quaternion().setFromEuler(e) : q0.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(...V(a.by || [0, 90, 0]).multiplyScalar(DEG).toArray(), 'YXZ'))); const pvL = this._pivotL(o), c = pvL ? pvL.clone().add(this._origin(o)) : this._box(o).getCenter(new T.Vector3()), P0 = o.root.position.clone(), OZ = o.root.parent ? o.root.parent.getWorldPosition(new T.Vector3()) : new T.Vector3(), cl = c.clone().sub(OZ), r0 = P0.clone().sub(cl), qi = q0.clone().invert(), qt = new T.Quaternion();
         /* 繞物體自己的中心轉（不是繞底部）：翻面的牌、轉動的齒輪不會轉進地板 */
         this.tween(0, dur, p => { o.root.quaternion.slerpQuaternions(q0, q1, p); qt.copy(o.root.quaternion).multiply(qi); o.root.position.copy(cl).add(r0.clone().applyQuaternion(qt)); }, ease); } }
     /* 改參數：任何物件的數值欄位（斜面角度 deg、長度 len、半徑 r、高 h、size、長條 value…）平滑變到新值，物件跟著重建，放在它上面的東西跟著走 */
@@ -1107,14 +1247,15 @@ export class Cine {
     if (a.swing != null) this._simSwing(get(a.swing), a);
     if (a.oscillate != null) this._simOsc(get(a.oscillate), a);
     if (a.orbit != null) this._simOrbit(get(a.orbit), a);
-    if (a.spin != null) { const o = get(a.spin); if (o) { const ax = V(a.axis) || new T.Vector3(0, 1, 0); ax.normalize(); const rate = (isNum(a.rate) ? a.rate : 90) * DEG; this.sims.push({ o, t0: this.time, dur: isNum(a.dur) ? a.dur : 1e9, step: (dt) => o.root.rotateOnWorldAxis(ax, rate * dt) }); } }
+    if (a.spin != null && get(a.spin) && get(a.spin)._gearG) { const o = get(a.spin), rate = (isNum(a.rate) ? a.rate : 90) * DEG; o._gearDrive = true; this.sims.push({ o, t0: this.time, dur: isNum(a.dur) ? a.dur : 1e9, step: (dt) => { o._gang = (o._gang || 0) + rate * dt; } }); }   // 齒輪繞自己的軸轉；咬合的齒輪由引擎帶著轉
+    else if (a.spin != null) { const o = get(a.spin); if (o) { const ax = V(a.axis) || new T.Vector3(0, 1, 0); ax.normalize(); const rate = (isNum(a.rate) ? a.rate : 90) * DEG; this.sims.push({ o, t0: this.time, dur: isNum(a.dur) ? a.dur : 1e9, step: (dt) => { const pv = this._pivotL(o); if (pv) o.root.position.sub(pv).applyAxisAngle(ax, rate * dt).add(pv); o.root.rotateOnWorldAxis(ax, rate * dt); } }); } }   // 有 pivot 就繞那個點轉（曲柄繞軸心）
     if (a.stop != null) { const set = new Set(ids(a.stop)); this.sims = this.sims.filter(s => { const hit = set.has(s.o.id) || (s.ids && [...s.ids].some(i => set.has(i))); if (hit && s.run) s.run.finish(); return !hit; }); }
   }
   _updateBoards(dt) {
     this._bt = (this._bt || 0) + dt;
     for (const o of this.objs.values()) { if (!o.board) continue;
       if (o.face === 'cam') { const p = o.root.getWorldPosition(new T.Vector3()), c = this.camera.position; o.root.rotation.set(0, Math.atan2(c.x - p.x, c.z - p.z), 0); }
-      if (o.board.dirty) { o.board.redraw(this._bt); if (o.board.err && !o.board._errSent) { o.board._errSent = true; this._issue(o.board.err); } if (o.board.warn && !o.board._warnSent) { o.board._warnSent = true; this._issue(o.board.warn); } } }
+      if (o.board.dirty) { o.board.redraw(this._bt); this._boardCircuit(o); if (o.board.err && !o.board._errSent) { o.board._errSent = true; this._issue(o.board.err); } if (o.board.warn && !o.board._warnSent) { o.board._warnSent = true; this._issue(o.board.warn); } } }
   }
   _spot(id, dur) {
     const on = id ? this._get(id) : null, f0 = this.envDim, f1 = on ? 0.3 : 1;
@@ -1218,9 +1359,12 @@ export class Cine {
     const refs = o.wire.thr.map(r => { const ob = this._get(r); const dot = r.indexOf('.'); const part = ob && dot > 0 && !this.objs.has(this.zone + '/' + r) && ob.id !== r ? r.slice(dot + 1) : null; return ob ? { ob, part } : null; }).filter(Boolean);
     if (refs.length < 2) { if (!o._wErr && this._bt > 3) { o._wErr = 1; this._issue('導線「' + o.id + '」找不到要接的元件：' + o.wire.thr.join('、')); } return; }
     if (refs.some(r => r.ob.spec && r.ob.spec.find && !r.ob._ready)) return;   // 素材還在載入，等它好了再接（接點要等模型載完才知道）
-    const boxes = refs.map(r => this._box(r.ob)); const key = boxes.map(b => b.min.toArray().concat(b.max.toArray()).map(v => v.toFixed(3)).join()).join('|'); if (key === o._lk) return; o._lk = key;
+    const boxes = refs.map(r => this._box(r.ob));
+    /* 走線要繞開的東西（出現、淡入、移動）一變就重拉：不然淡入中的元件會被當成不存在，線從它中間穿過 */
+    if (this._obsT !== this.time) { this._obsT = this.time; let h = ''; for (const p of this.objs.values()) if (SOLID.has(p.kind) && !p.board && p.root.visible && p.opacity >= 0.05) { const b = this._boxFast(p); h += p.id + b.min.toArray().concat(b.max.toArray()).map(v => v.toFixed(3)).join() + ';'; } this._obsSig = h; }
+    const key = boxes.map(b => b.min.toArray().concat(b.max.toArray()).map(v => v.toFixed(3)).join()).join('|') + '#' + this._obsSig; if (key === o._lk) return; o._lk = key;
     const OZ = this._origin(o), pairs = []; for (let i = 0; i < refs.length - 1; i++) pairs.push([i, i + 1]); if (o.wire.close && refs.length > 2) pairs.push([refs.length - 1, 0]);
-    const used = refs.map(() => new Set()), size = boxes.reduce((a, b) => a + b.getSize(new T.Vector3()).length(), 0) / boxes.length, R = o.wire.r || clamp(size * 0.035, 0.0012, 0.008);
+    const used = refs.map(() => new Set()), size = boxes.reduce((a, b) => a + b.getSize(new T.Vector3()).length(), 0) / boxes.length, R = o.wire.r || clamp(size * 0.018, 0.0007, 0.006);
     const C = boxes.reduce((a, b) => a.add(b.getCenter(new T.Vector3())), new T.Vector3()).multiplyScalar(1 / boxes.length);
     const outw = (v) => { const d = new T.Vector3(v.x - C.x, 0, v.z - C.z); return d.lengthSq() > 1e-8 ? d.normalize() : new T.Vector3(); };
     const pick = (i, toward) => {
@@ -1229,7 +1373,7 @@ export class Cine {
       const ps = this._ports(r.ob), oc = outw(boxes[i].getCenter(new T.Vector3())); let best = null, bd = Infinity;
       ps.forEach((q, k) => { if (used[i].has(k)) return; const d = q.p.distanceTo(toward) - (o.wire.close ? q.n.dot(oc) * size * 0.25 : 0) + (q.n.y > 0 ? size * 0.15 : 0); if (d < bd) { bd = d; best = k; } });
       if (best == null) best = 0; used[i].add(best); return ps[best]; };
-    o.root.clear(); o.root.position.set(0, 0, 0); o.root.quaternion.identity(); const all = []; o.wire.R = R;
+    o.root.clear(); o.root.position.set(0, 0, 0); o.root.quaternion.identity(); const all = []; o.wire.R = R; if (this._wireSegs) this._wireSegs.delete(o);
     for (const [i, j] of pairs) {
       if (refs[i].ob === refs[j].ob) { // 同一個元件的兩個接點：電流從元件裡穿過，不畫線，只把路徑接上（流動粒子會穿過元件）
         const P = refs[i].part ? this._partPoint(refs[i].ob, refs[i].part) : null, Q = refs[j].part ? this._partPoint(refs[j].ob, refs[j].part) : null;
@@ -1237,18 +1381,98 @@ export class Cine {
       const ci = boxes[i].getCenter(new T.Vector3()), cj = boxes[j].getCenter(new T.Vector3());
       const A = pick(i, cj), B = pick(j, ci), out = size * 0.12;
       const A1 = A.p.clone().addScaledVector(A.n, out), B1 = B.p.clone().addScaledVector(B.n, out);
-      const lift = Math.max(A1.y, B1.y) + size * 0.06, M = A1.clone().lerp(B1, 0.5); M.y = Math.max(M.y, lift * 0.5 + Math.min(A1.y, B1.y) * 0.5); if (o.wire.close) M.addScaledVector(outw(M), size * 0.35);
-      // 接點朝外、但下一個元件在背後（例如電池左端的負極要接到右邊）：先沿元件側面繞過去，不穿過元件本身
-      const around = (E, E1, bx, other) => { const to = other.clone().sub(E1); to.y = 0; if (to.lengthSq() < 1e-10 || to.normalize().dot(new T.Vector3(E.n.x, 0, E.n.z)) > -0.2) return [];
-        const sz = bx.getSize(new T.Vector3()), side = new T.Vector3(-E.n.z, 0, E.n.x); if (side.lengthSq() < 1e-8) return []; side.normalize(); if (side.dot(to) < 0) side.negate();   // 從面向下一個元件的那一側繞
-        const half = Math.abs(side.x) * sz.x / 2 + Math.abs(side.z) * sz.z / 2 + out, c = bx.getCenter(new T.Vector3());
-        const w1 = E1.clone().addScaledVector(side, Math.max(0, half - side.dot(E1.clone().sub(c)))); return [w1, c.clone().setY(w1.y).addScaledVector(side, half)]; };
-      const Aw = around(A, A1, boxes[i], B1), Bw = around(B, B1, boxes[j], A1).reverse();
-      const seg = [A.p, A1, ...Aw, M, ...Bw, B1, B.p]; const pts = seg.map(v => v.clone().sub(OZ));
-      const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts, false, 'centripetal'), 48, R, 10, false), o.linkMat); m.castShadow = true; o.root.add(m);
-      const cv = new T.CatmullRomCurve3(seg.map(v => v.clone()), false, 'centripetal'); for (let k = 0; k <= 16; k++) { if (k === 0 && all.length) continue; all.push(cv.getPoint(k / 16)); }
+      /* 直角走線（像麵包板、實驗桌上的接線）：從接腳伸出去之後只走橫平豎直，先試「先 x 後 z」「先 z 後 x」，
+         再試中間轉兩次彎；都會撞到其他元件就整條抬高從上面跨過去。轉角做小圓角，跟已經拉好的導線重疊就平移錯開 */
+      const pts = this._routeOrtho(o, A, A1, B, B1, R, out, boxes[i], boxes[j]);
+      const cp = new T.CurvePath(); for (let k = 0; k < pts.length - 1; k++) { const P0 = pts[k], P1 = pts[k + 1]; if (P0.distanceTo(P1) < 1e-6) continue; cp.add(new T.LineCurve3(P0.clone().sub(OZ), P1.clone().sub(OZ))); }
+      if (!cp.curves.length) continue;
+      const m = new T.Mesh(new T.TubeGeometry(cp, Math.max(24, cp.curves.length * 12), R, 10, false), o.linkMat); m.castShadow = true; o.root.add(m);
+      for (let k = 0; k <= 32; k++) { if (k === 0 && all.length) continue; all.push(cp.getPointAt(k / 32).add(OZ)); }
     }
     o.pathPts = all;
+  }
+  /* 兩段水平直線（同一高度、一條沿 x 一條沿 z）在中間交叉：回傳交叉點 */
+  _segCross(P, Q, U, V, R) {
+    if (Math.abs(P.y - Q.y) > 1e-6 || Math.abs(U.y - V.y) > 1e-6 || Math.abs(P.y - U.y) > R * 2) return null;
+    const px = Math.abs(P.z - Q.z) < 1e-6, ux = Math.abs(U.z - V.z) < 1e-6, pz = Math.abs(P.x - Q.x) < 1e-6, uz = Math.abs(U.x - V.x) < 1e-6;
+    let x, z; if (px && uz) { x = U.x; z = P.z; if (!(x > Math.min(P.x, Q.x) + R && x < Math.max(P.x, Q.x) - R && z > Math.min(U.z, V.z) + R && z < Math.max(U.z, V.z) - R)) return null; }
+    else if (pz && ux) { x = P.x; z = U.z; if (!(z > Math.min(P.z, Q.z) + R && z < Math.max(P.z, Q.z) - R && x > Math.min(U.x, V.x) + R && x < Math.max(U.x, V.x) - R)) return null; }
+    else return null; return new T.Vector3(x, P.y, z);
+  }
+  /* 直角走線：回傳世界座標折線（含小圓角取樣點）。障礙＝同場景裡比走線高度高的實心物件（桌子、底板這種在下面的不算） */
+  _routeOrtho(w, A, A1, B, B1, R, out, bA, bB) {
+    const zn = w.zone && w.zone.name, h0 = Math.max(A1.y, B1.y), obs = [];
+    for (const p of this.objs.values()) { if (!SOLID.has(p.kind) || p.board || (zn && p.zone && p.zone.name !== zn) || !p.root.visible || p.opacity < 0.05) continue; const b = this._box(p); if (b.max.y <= Math.min(A1.y, B1.y) + R * 0.5) continue; /* 在最低那層走線底下的（桌子、底板）不算障礙 */ obs.push(b.expandByScalar(R * 1.5)); }
+    const busy = this._wireSegs = this._wireSegs || new Map(); for (const [k] of busy) if (!this.objs.has(k.fk) || k.dead) busy.delete(k);
+    const others = [...busy.entries()].filter(([k]) => k !== w).flatMap(([, v]) => v);
+    const clear = (P, Q, skip) => { const bb = new T.Box3().setFromPoints([P, Q]).expandByScalar(R * 0.9); return !obs.some(b => !skip.includes(b) && b.intersectsBox(bb)); };
+    const near = (P, Q) => others.some(([U, V]) => { const d = (a, b) => Math.abs(a - b) < R * 2.6; if (d(P.y, U.y) && d(Q.y, V.y)) { if (d(P.x, Q.x) && d(U.x, V.x) && d(P.x, U.x)) return Math.min(Math.max(P.z, Q.z), Math.max(U.z, V.z)) - Math.max(Math.min(P.z, Q.z), Math.min(U.z, V.z)) > R; if (d(P.z, Q.z) && d(U.z, V.z) && d(P.z, U.z)) return Math.min(Math.max(P.x, Q.x), Math.max(U.x, V.x)) - Math.max(Math.min(P.x, Q.x), Math.min(U.x, V.x)) > R; } return false; });
+    const ownA = obs.find(b => b.containsPoint(A.p)), ownB = obs.find(b => b.containsPoint(B.p)), inA = obs.filter(b => b.distanceToPoint(A1) < R), inB = obs.filter(b => b.distanceToPoint(B1) < R);   /* 伸出去的那一小段起點還在外框裡，只有那一段不算撞 */
+    const tryPath = (mid) => { const P = [A1, ...mid, B1].filter((v, k, arr) => k === 0 || v.distanceTo(arr[k - 1]) > 1e-7); for (let k = 0; k < P.length - 1; k++) if (!clear(P[k], P[k + 1], k === 0 ? inA : k === P.length - 2 ? inB : [])) return null; return P; };
+    const H = (v, y) => new T.Vector3(v.x, y, v.z);
+    /* 候選路線：走線高度（兩個接點較低的、較高的那一層）×從元件側面先出來的方向（接腳在元件頂上時，要先橫移出元件外框再往下）×轉彎方式，
+       全部檢查不撞到東西、不跟別的導線重疊，挑最短的（往上爬的長度加倍計，越貼桌面越好） */
+    const exits = (E, E1, own) => { const r = [[]]; if (!own) return r; for (const [ax, sg] of [['x', 1], ['x', -1], ['z', 1], ['z', -1]]) { const v = E1.clone(); v[ax] = sg > 0 ? own.max[ax] + R : own.min[ax] - R; r.push([v]); } return r; };
+    const hs = [...new Set([Math.min(A1.y, B1.y), Math.max(A1.y, B1.y)].map(v => +v.toFixed(5)))];
+    let best = null, bestL = Infinity;
+    /* 平面上的直角尋路（A*，格子大小跟導線粗細走）：障礙是那個高度上的元件外框，已經拉好的導線不能並排疊在一起、交叉要多付代價（交叉處之後會拱起跨過），轉彎也要付代價，
+       所以會自己繞到元件外圈、走整齊的矩形，而不是只會 L 形 */
+    const grid = (h, a, b) => {
+      const ob = obs.filter(x => x.min.y <= h + R && x.max.y >= h - R), lo = new T.Vector3(Math.min(a.x, b.x), 0, Math.min(a.z, b.z)), hi = new T.Vector3(Math.max(a.x, b.x), 0, Math.max(a.z, b.z));
+      for (const x of ob) { lo.x = Math.min(lo.x, x.min.x); lo.z = Math.min(lo.z, x.min.z); hi.x = Math.max(hi.x, x.max.x); hi.z = Math.max(hi.z, x.max.z); }
+      const pad = Math.max(R * 8, 0.01); lo.x -= pad; lo.z -= pad; hi.x += pad; hi.z += pad;
+      const cs = Math.max(R * 2.2, Math.max(hi.x - lo.x, hi.z - lo.z) / 180), nx = Math.ceil((hi.x - lo.x) / cs) + 1, nz = Math.ceil((hi.z - lo.z) / cs) + 1;
+      const I = (x) => Math.max(0, Math.min(nx - 1, Math.round((x - lo.x) / cs))), K = (z) => Math.max(0, Math.min(nz - 1, Math.round((z - lo.z) / cs)));
+      const blk = new Uint8Array(nx * nz), wire = new Uint8Array(nx * nz);
+      for (const x of ob) for (let i = I(x.min.x); i <= I(x.max.x); i++) for (let k = K(x.min.z); k <= K(x.max.z); k++) blk[k * nx + i] = 1;
+      for (const [U, V] of others) { if (Math.abs(U.y - h) > R * 2 || Math.abs(V.y - h) > R * 2) continue; const dirx = Math.abs(U.z - V.z) < 1e-6; for (let i = Math.min(I(U.x), I(V.x)); i <= Math.max(I(U.x), I(V.x)); i++) for (let k = Math.min(K(U.z), K(V.z)); k <= Math.max(K(U.z), K(V.z)); k++) wire[k * nx + i] |= dirx ? 1 : 2; }
+      const s0 = K(a.z) * nx + I(a.x), g0 = K(b.z) * nx + I(b.x);
+      /* 接點就在元件旁邊：起點、終點附近一小圈（伸出去那段的長度）不算障礙，才走得出來 */
+      const fr = Math.max(1, Math.ceil(out / cs) + 1); for (const c of [s0, g0]) { const ci = c % nx, ck = (c - ci) / nx; for (let di = -fr; di <= fr; di++) for (let dk = -fr; dk <= fr; dk++) { const i = ci + di, k = ck + dk; if (i >= 0 && k >= 0 && i < nx && k < nz && Math.abs(di) + Math.abs(dk) <= fr) blk[k * nx + i] = 0; } }
+      /* 狀態＝格子×方向（0 x、1 z），代價：一步 1、轉彎 4、跨過導線 10、沿著導線走（並排疊在一起）不行 */
+      const N = nx * nz, dist = new Float64Array(N * 2).fill(Infinity), prev = new Int32Array(N * 2).fill(-1), heap = [];
+      const push = (st, d) => { heap.push([d + (Math.abs((st >> 1) % nx - (g0 % nx)) + Math.abs(Math.floor((st >> 1) / nx) - Math.floor(g0 / nx))), st]); let j = heap.length - 1; while (j > 0) { const q = (j - 1) >> 1; if (heap[q][0] <= heap[j][0]) break; [heap[q], heap[j]] = [heap[j], heap[q]]; j = q; } };
+      const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let j = 0; for (;;) { const l = 2 * j + 1, r = l + 1; let m = j; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === j) break; [heap[m], heap[j]] = [heap[j], heap[m]]; j = m; } } return top; };
+      for (const dd of [0, 1]) { dist[s0 * 2 + dd] = 0; push(s0 * 2 + dd, 0); }
+      let goal = -1, it = 0;
+      while (heap.length && it++ < 400000) { const [, st] = pop(), c = st >> 1, dd = st & 1, d = dist[st]; if (c === g0) { goal = st; break; }
+        const ci = c % nx, ck = (c - ci) / nx;
+        for (const [di, dk, nd] of [[1, 0, 0], [-1, 0, 0], [0, 1, 1], [0, -1, 1]]) { const ni = ci + di, nk = ck + dk; if (ni < 0 || nk < 0 || ni >= nx || nk >= nz) continue; const nc = nk * nx + ni; if (blk[nc]) continue;
+          const wv = wire[nc]; if (wv & (nd === 0 ? 1 : 2) && nc !== g0) continue; const cost = d + 1 + (nd !== dd ? 4 : 0) + (wv ? 10 : 0), ns = nc * 2 + nd; if (cost < dist[ns]) { dist[ns] = cost; prev[ns] = st; push(ns, cost); } } }
+      if (goal < 0) return null;
+      const cells = []; for (let st = goal; st >= 0; st = prev[st]) cells.push(st >> 1); cells.reverse();
+      const pts = cells.map(c => new T.Vector3(lo.x + (c % nx) * cs, h, lo.z + Math.floor(c / nx) * cs)); pts[0] = a.clone(); pts[pts.length - 1] = b.clone();
+      /* 起終點對齊格子：第一段、最後一段保持直角 */
+      if (pts.length > 2) { pts[1].x = Math.abs(pts[1].x - pts[2].x) < 1e-9 ? pts[1].x : pts[1].x; }
+      const Q = [pts[0]]; for (let k = 1; k < pts.length - 1; k++) { const u = pts[k].clone().sub(Q[Q.length - 1]), v = pts[k + 1].clone().sub(pts[k]); if (u.lengthSq() < 1e-14) continue; u.normalize(); v.normalize(); if (u.dot(v) > 0.999) continue; Q.push(pts[k]); } Q.push(pts[pts.length - 1]);
+      /* 格子取整會讓第一、最後一段微斜：補成直角 */
+      const R2 = [Q[0]]; for (let k = 1; k < Q.length; k++) { const u = R2[R2.length - 1], v = Q[k]; if (Math.abs(u.x - v.x) > 1e-6 && Math.abs(u.z - v.z) > 1e-6) R2.push(k === 1 ? new T.Vector3(u.x, h, v.z) : new T.Vector3(v.x, h, u.z)); R2.push(v); }
+      return { P: R2, c: dist[goal] };
+    };
+    for (const h of hs) { for (const ea of exits(A, A1, A1.y > h + 1e-6 ? ownA : null)) for (const eb of exits(B, B1, B1.y > h + 1e-6 ? ownB : null)) {
+        const a0 = ea.length ? ea[0] : A1, b0 = eb.length ? eb[0] : B1, a = H(a0, h), b = H(b0, h);
+        /* 垂直的那幾段（接點到走線高度）要先確定沒撞到東西 */
+        const vert = [A1, ...ea, a].filter((v, k, arr) => k === 0 || v.distanceTo(arr[k - 1]) > 1e-7), vert2 = [b, ...eb.slice().reverse(), B1].filter((v, k, arr) => k === 0 || v.distanceTo(arr[k - 1]) > 1e-7);
+        let ok = true; for (let k = 0; k < vert.length - 1; k++) if (!clear(vert[k], vert[k + 1], k === 0 ? inA : [])) ok = false; for (let k = 0; k < vert2.length - 1; k++) if (!clear(vert2[k], vert2[k + 1], k === vert2.length - 2 ? inB : [])) ok = false; if (!ok) continue;
+        const g = grid(h, a, b); if (!g) continue; const L = g.c * 1 + (vert.length + vert2.length) * 2 + Math.abs(h - Math.min(A1.y, B1.y)) * 1000;
+        if (L < bestL) { bestL = L; best = [...vert, ...g.P.slice(1, -1), ...vert2]; } }
+      if (best) break; }
+    if (!best) {   // 從上面跨過去：抬到所有障礙之上
+      const top = Math.max(h0, ...obs.map(b => b.max.y)) + R * 3, a = H(A1, top), b = H(B1, top);
+      best = [A1, a, new T.Vector3(b.x, top, a.z), b, B1]; }
+    const P = [A.p, ...best, B.p].filter((v, k, arr) => k === 0 || v.distanceTo(arr[k - 1]) > 1e-6);
+    /* 去掉共線的中間點，轉角做圓角 */
+    const Q = [P[0]]; for (let k = 1; k < P.length - 1; k++) { const u = P[k].clone().sub(Q[Q.length - 1]).normalize(), v = P[k + 1].clone().sub(P[k]).normalize(); if (u.dot(v) > 0.9999) continue; Q.push(P[k]); } Q.push(P[P.length - 1]);
+    const out2 = [Q[0]]; for (let k = 1; k < Q.length - 1; k++) { const r = Math.min(R * 3, Q[k].distanceTo(Q[k - 1]) / 2, Q[k].distanceTo(Q[k + 1]) / 2); const a = Q[k].clone().addScaledVector(Q[k - 1].clone().sub(Q[k]).normalize(), r), b = Q[k].clone().addScaledVector(Q[k + 1].clone().sub(Q[k]).normalize(), r), cv = new T.QuadraticBezierCurve3(a, Q[k], b); for (let t = 0; t <= 4; t++) out2.push(cv.getPoint(t / 4)); } out2.push(Q[Q.length - 1]);
+    const segs = []; for (let k = 0; k < Q.length - 1; k++) segs.push([Q[k], Q[k + 1]]); busy.set(w, (busy.get(w) || []).concat(segs));
+    /* 跟別的導線在同一高度交叉：這條在交叉處拱起來跨過去（不然看起來像接在一起＝短路） */
+    const fin = [out2[0]]; for (let k = 1; k < out2.length; k++) { const P0 = out2[k - 1], P1 = out2[k], hits = [];
+      for (const [U, V] of others) { const c = this._segCross(P0, P1, U, V, R); if (c) hits.push(c); }
+      hits.sort((a, b) => a.distanceTo(P0) - b.distanceTo(P0)); const d = P1.clone().sub(P0), len = d.length(); d.normalize();
+      for (const c of hits) { const t = c.clone().sub(P0).dot(d), r = R * 3.5; if (t < r || t > len - r) continue; const up = new T.Vector3(0, R * 3.2, 0);
+        fin.push(P0.clone().addScaledVector(d, t - r), P0.clone().addScaledVector(d, t - r * 0.4).add(up), P0.clone().addScaledVector(d, t + r * 0.4).add(up), P0.clone().addScaledVector(d, t + r)); }
+      fin.push(P1); }
+    return fin;
   }
   /* 路徑物件（導線、管線、繩、曲線）上的一串世界座標點：給「沿路徑移動」與「流動粒子」用 */
   _pathPts(o) {
@@ -1262,8 +1486,8 @@ export class Cine {
   }
   /* 流動粒子：電子在導線裡跑、血液在血管裡流、水在管子裡流——一串小亮點沿路徑一直走 */
   _flow(pth, pts, a, dur) {
-    const closed = !!(pth.wire && pth.wire.close), OZ = this._origin(pth), cv = new T.CatmullRomCurve3(pts.map(v => v.clone().sub(OZ)), closed, 'centripetal');
-    const L = cv.getLength(), WR = pth.wire && pth.wire.R, n = Math.max(2, Math.min(60, +a.n || Math.round(L / (WR ? Math.max(0.012, WR * 7) : 0.03)))), r = +a.r || (WR ? WR * 1.15 : clamp(L / n * 0.12, 0.0015, 0.015));   // 點的密度跟大小依導線粗細：小電路不會變成一串大燈泡
+    const closed = !!(pth.wire && pth.wire.close), OZ = this._origin(pth); let cv = new T.CatmullRomCurve3(pts.map(v => v.clone().sub(OZ)), closed, 'centripetal'), seen = pth.pathPts;
+    let L = cv.getLength(); const WR = pth.wire && pth.wire.R, n = Math.max(2, Math.min(60, +a.n || Math.round(L / (WR ? Math.max(0.012, WR * 7) : 0.03)))), r = +a.r || (WR ? WR * 1.15 : clamp(L / n * 0.12, 0.0015, 0.015));   // 點的密度跟大小依導線粗細：小電路不會變成一串大燈泡
     const id = a.id || (pth.id + '_flow'); const old = this._get(id); if (old && old.kind === 'flow') { old.dead = true; old.root.parent && old.root.parent.remove(old.root); this.objs.delete(old.fk); }
     const spec = { id, shape: 'flow' };
     const g = new T.Group(), m = makeMaterial('emissive', a.color && a.color !== 'accent' ? a.color : (a.color === 'accent' ? this.accent : '#4dabf7')), geo = new T.SphereGeometry(r, 14, 10), dots = [];
@@ -1271,8 +1495,10 @@ export class Cine {
     const Z = pth.zone || this.zones.get(this.zone); Z.root.add(g);
     const f = { kind: 'flow', id, fk: (Z.name || this.zone) + '/' + id, root: g, mats: [m], opacity: 1, dim: 1, tint: 0, fadeIn: 1, zone: Z, spec, free: true, mass: 0 };
     this.objs.set(f.fk, f);
-    const dir = a.dir === -1 || a.reverse ? -1 : 1, speed = +a.speed || 0.06, total = a.loop === false ? dur : Math.max(dur, 600);
-    this.tween(0, total, (p) => { const t = p * total; for (let i = 0; i < n; i++) { let q = ((i / n) + dir * t * speed / L) % 1; if (q < 0) q += 1; dots[i].position.copy(cv.getPointAt(closed ? q : q)); } }, 'linear', f);
+    let dir = a.dir === -1 || a.reverse ? -1 : 1, speed = +a.speed || 0.06; const total = a.loop === false ? dur : Math.max(dur, 600);
+    if (pth.wire) { this._ct = 0; this._csig = null; this._circuitTick(); const wc = this._wireCurrent(pth); if (wc) { if (wc.I === 0) { g.visible = false; this._issue('flow：「' + pth.id + '」這段導線算出來沒有電流（例如電橋平衡、開關打開、二極體反接），已不顯示流動'); } else { dir = Math.sign(wc.I) * (a.electron ? -1 : 1); speed *= 0.35 + 0.65 * wc.rel; } } }   // 方向與快慢由引擎解電路算（傳統電流方向；electron:true 畫電子流）
+    this.tween(0, total, (p) => { const t = p * total; if (pth.pathPts && pth.pathPts !== seen && pth.pathPts.length > 1) { seen = pth.pathPts; cv = new T.CatmullRomCurve3(seen.map(v => v.clone().sub(OZ)), closed, 'centripetal'); L = cv.getLength(); }   /* 導線重拉（繞開新出現的東西）時，流動的點跟著新路線 */
+      for (let i = 0; i < n; i++) { let q = ((i / n) + dir * t * speed / L) % 1; if (q < 0) q += 1; dots[i].position.copy(cv.getPointAt(closed ? q : q)); } }, 'linear', f);
   }
 
   /* 管線、導線的兩端應該接在東西上：端點離所有實心物件都超過 1.5 公分就是懸空，回報模型（電路斷了就跟旁白不符） */
@@ -1285,12 +1511,29 @@ export class Cine {
     const loose = touch.filter(t => !t.length).length, elec = touch.some(t => t.some(q => q.elec));
     if (loose && elec) this._issue('管線「' + o.id + '」有 ' + loose + ' 端懸空沒接到東西；要接元件、畫電路請改用 {"shape":"wire","through":[元件id…],"close":true}');
   }
+  /* 連桿是剛體（長度不變）：連桿另一端接的物件如果寫了 slide（只能沿某方向滑：活塞、滑塊）或 pivot（繞軸擺：搖桿、四連桿），
+     引擎每一格解出它該在的位置，曲柄一轉，滑塊、搖桿就被帶著動（曲柄滑塊、四連桿、活塞引擎，不分科目）。長度＝建立時兩端的距離，或寫 len */
+  _linkSolve(o, A, B, ep) {
+    const tid = typeof o.link.b === 'string' ? o.link.b.split('.')[0] : null, Tt = tid ? this._get(tid, o.zone && o.zone.name) : null; if (!Tt || Tt === o) return null; const ts = Tt.spec || {};
+    if (ts.slide == null && ts.pivot == null) return null; if (o.link.L == null) o.link.L = isNum(o.spec && o.spec.len) ? +o.spec.len : A.distanceTo(B); const L = o.link.L;
+    if (ts.slide != null) { const d = dirVec(ts.slide); if (!d) return null; const w = B.clone().sub(A), bq = w.dot(d), cq = w.lengthSq() - L * L, disc = bq * bq - cq;
+      let sMove; if (disc < 0) { sMove = -bq; if (!o._lkWarn) { o._lkWarn = 1; this._issue('連桿「' + o.id + '」太短，搆不到「' + Tt.id + '」的滑動方向（長度 ' + L.toFixed(3) + '）'); } } else { const r = Math.sqrt(disc), s1 = -bq + r, s2 = -bq - r; sMove = Math.abs(s1) < Math.abs(s2) ? s1 : s2; }
+      if (Math.abs(sMove) > 1e-7) { Tt.root.position.addScaledVector(d, sMove); Tt.root.updateMatrixWorld(true); } return ep(o.link.b); }
+    const C = this._pivotL(Tt); if (!C) return null; const n = (dirVec(ts.pivotAxis || ts.hinge || 'z') || new T.Vector3(0, 0, 1)).normalize();
+    const pl = (v) => v.clone().sub(C).addScaledVector(n, -v.clone().sub(C).dot(n)), q = pl(B), R = q.length(), a2 = pl(A), D = a2.length(); if (R < 1e-6 || D < 1e-6) return null;
+    const u = a2.clone().divideScalar(D), v = new T.Vector3().crossVectors(n, u), x = (R * R - L * L + D * D) / (2 * D), h2 = R * R - x * x;
+    if (h2 < 0) { if (!o._lkWarn) { o._lkWarn = 1; this._issue('連桿「' + o.id + '」的長度接不上「' + Tt.id + '」的擺動範圍'); } return null; }
+    const h = Math.sqrt(h2), c1 = u.clone().multiplyScalar(x).addScaledVector(v, h), c2 = u.clone().multiplyScalar(x).addScaledVector(v, -h), qn = c1.distanceTo(q) < c2.distanceTo(q) ? c1 : c2;
+    const ang = Math.atan2(new T.Vector3().crossVectors(q, qn).dot(n), q.dot(qn)); if (Math.abs(ang) > 1e-7) { Tt.root.position.sub(C).applyAxisAngle(n, ang).add(C); Tt.root.rotateOnWorldAxis(n, ang); Tt.root.updateMatrixWorld(true); }
+    return ep(o.link.b);
+  }
   _updateLinks() {
     for (const o of this.objs.values()) {
       if (o.wire) this._updateWire(o);
       if (o.looseCheck != null && (o.looseCheck -= 1 / 30) <= 0) { o.looseCheck = null; this._checkLoose(o); }
       if (o.link) {
-        const OZ = this._origin(o), ep = (v) => (typeof v === 'string' || (Array.isArray(v) && typeof v[0] === 'string')) ? (this._resolveLook(v) || new T.Vector3()).sub(OZ) : (V(v) || new T.Vector3()); const A = ep(o.link.a), B = ep(o.link.b);
+        const OZ = this._origin(o), ep = (v) => (typeof v === 'string' || (Array.isArray(v) && typeof v[0] === 'string')) ? (this._resolveLook(v) || new T.Vector3()).sub(OZ) : (V(v) || new T.Vector3()); const A = ep(o.link.a); let B = ep(o.link.b);
+        if (o.kind !== 'spring' && o.kind !== 'rope') B = this._linkSolve(o, A, B, ep) || B;
         if (o.kind === 'spring') { const key = A.toArray().map(x => x.toFixed(3)).join() + B.toArray().map(x => x.toFixed(3)).join(); if (key !== o._lk) { o._lk = key; o.root.clear(); const L = A.distanceTo(B), turns = o.link.turns, R = o.link.r; const pts = []; for (let i = 0; i <= turns * 24; i++) { const t = i / (turns * 24); const e = t < 0.05 || t > 0.95 ? 0 : 1; pts.push(new T.Vector3(Math.cos(t * turns * 2 * Math.PI) * R * e, t * L, Math.sin(t * turns * 2 * Math.PI) * R * e)); } const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), turns * 24, o.link.wire, 8), o.linkMat); m.castShadow = true; o.root.add(m); o.root.position.copy(A); o.root.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.clone().sub(A).normalize()); } }
         else { if (!o._rod) { o._rod = new T.Mesh(new T.CylinderGeometry(1, 1, 1, 16), o.linkMat); o._rod.castShadow = true; o.root.add(o._rod); } const L = A.distanceTo(B); o._rod.scale.set(o.link.r, L, o.link.r); o.root.position.copy(A).lerp(B, 0.5); o.root.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.clone().sub(A).normalize()); }
       }
@@ -1323,8 +1566,8 @@ export class Cine {
     }
     this.tweens = keep.concat(this.tweens.filter(t => !keep.includes(t) && !t.started && t.t0 > this.time && false));
     this.sims = this.sims.filter(s => { const t = this.time - s.t0; if (t > s.dur) return false; return !s.step(dt, t); });
-    this._carryRiders(); this._follow();
-    this._updateLinks(); this._updateForces();
+    this._carryRiders(); this._driveGears(); this._guardSolids(); this._follow();
+    this._updateLinks(); this._updateForces(); this._circuitTick();
     this.set.update(dt, this.cam.look.x); this._keepFramed(dt); this._drift(dt); this._applyCam(); this._camCollide(dt);
     { const F = this.scene.fog; if (F && F.isFog) { if (this._fogObj !== F) { this._fogObj = F; this._fog0 = [F.near, F.far]; } const hc = Math.max(0, this.cam.pos.y - 1.5); F.near = this._fog0[0] + hc * 0.9; F.far = this._fog0[1] + hc * 2.2; } }   // 霧跟著高度退遠：高空看得到整片大地，降到桌面高度恢復原本的景深感
     // 影子跟著鏡頭看的地方（陰影貼圖只涵蓋目前場景，省解析度）

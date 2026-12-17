@@ -278,6 +278,7 @@ function contentBottom(items) {
     else if (it.t === 'hanzi') Y(num(it.y, 30) + (it.s != null ? +it.s : 30) / 2);
     else if (it.t === 'sym') Y(num(it.y, 30) + (it.s != null ? +it.s : 14) / 2 + 3);
     else if (it.t === 'rect') Y(num(it.y, 0) + +(it.ht || it.height || 10));
+    else if (it.t === 'svg') { const P = svgPath(it); if (P) Y(num(it.y, 0) + P.b[3] * (it.sc != null ? +it.sc : 1)); }   // 自畫圖形（盾徽、器官輪廓）也算：超出就長高，不要各自縮放（縮了大的、沒縮小的，圖就拆散了）
     else if (it.t === 'table') Y(num(it.y, 10) + (+it.rh || sz * 1.6) * ((it.rows || []).length));
     else if (it.t === 'dot') Y(num(it.y, 0) + (+it.r || 1));
     if (Array.isArray(it.pts)) for (const p of it.pts) if (Array.isArray(p)) Y(p[1]);
@@ -297,7 +298,7 @@ function fitBoard(B, g) {
 /* 找電路符號的排版：先找自己這塊看板，再找同一張圖的其他圖層（底圖畫閘、上面一層畫導線） */
 function symFit(B, sid, g) { for (const X of [B, ...(B.peers || [])]) { if (!X || !X.items) continue; if (X !== B && g && (!X.fit || !X.fit.length)) fitBoard(X, g); const j = X.items.findIndex(x => x && String(x.id) === sid); if (j >= 0 && X.fit && X.fit[j]) return X.fit[j]; } return null; }
 function fitOnce(B, g, K, stack = false) {
-  const W = 100, H = B.hu, M = 2, boxes = []; B.fit = []; let yc = M; if (!B._sdyDone) { B.sdy = 0; B._need = 0; }
+  const W = 100, H = B.hu, M = 2, boxes = []; B.fit = []; B._svgG = null; let yc = M; if (!B._sdyDone) { B.sdy = 0; B._need = 0; }
   /* 電路符號是一整張圖的骨架，不會被推動：先佔位（含上方名字），前面寫的字碰到它就讓開（上面有空間先往上） */
   for (const it of B.items) if (it && it.t === 'sym' && SYMS[String(it.sym || '').toLowerCase()]) { const S = (it.s != null ? +it.s : 14) * K, x = it.x != null ? +it.x : 50, y = (it.y != null ? +it.y : 30) + (B.sdy || 0), top = SYMS[String(it.sym).toLowerCase()].txt ? Math.max(4, S / 4) : 0; const bx = [x - S / 2, y - S / 2 - top, x + S / 2, y + S / 2]; bx.sym = 1; boxes.push(bx); }
   /* 前面幾步已經畫好的線（時間軸、曲線、箭頭）：後面才出現的字、表格不可以蓋在上面 */
@@ -341,10 +342,13 @@ function fitOnce(B, g, K, stack = false) {
       const x = Math.max(M + S * n / 2, Math.min(W - M - S * n / 2, it.x != null ? +it.x : 50)), y = Math.max(M + S / 2, Math.min(H - M - S / 2, it.y != null ? +it.y : 30));
       f = { x, y, S, n, b: [x - S * n / 2, y - S / 2, x + S * n / 2, y + S / 2] };
     } else if (it.t === 'svg') {
-      const P = svgPath(it); if (P) { let sc = (it.sc != null ? +it.sc : 1) * K; let x = num(it.x, 0), y = num(it.y, 0); const bw = (P.b[2] - P.b[0]) * sc, bh = (P.b[3] - P.b[1]) * sc;
-        const fitk = Math.min(1, (W - 2 * M) / Math.max(bw, 1e-6), (H - 2 * M) / Math.max(bh, 1e-6)); sc *= fitk;   // 太大就縮到看板裡
-        let x0 = x + P.b[0] * sc, y0 = y + P.b[1] * sc; const dx = Math.max(M - x0, 0) - Math.max(x0 + bw * fitk - (W - M), 0), dy = Math.max(M - y0, 0) - Math.max(y0 + bh * fitk - (H - M), 0); x += dx; y += dy; x0 += dx; y0 += dy;
-        f = { x, y, sc, b: [x0, y0, x0 + bw * fitk, y0 + bh * fitk] }; }
+      /* 所有自畫圖形是同一張圖（盾＋盾上的獅子、輪廓＋裡面的器官）：放不下時整組用同一個縮放與平移，不各自縮、各自推，否則上下層就錯開了 */
+      if (!B._svgG || B._svgG.k !== K || B._svgG.H !== H) { const u = [Infinity, Infinity, -Infinity, -Infinity];
+        for (const q of B.items) if (q && q.t === 'svg') { const Q = svgPath(q); if (!Q) continue; const s0 = (q.sc != null ? +q.sc : 1) * K, qx = num(q.x, 0), qy = num(q.y, 0); u[0] = Math.min(u[0], qx + Q.b[0] * s0); u[1] = Math.min(u[1], qy + Q.b[1] * s0); u[2] = Math.max(u[2], qx + Q.b[2] * s0); u[3] = Math.max(u[3], qy + Q.b[3] * s0); }
+        const k = Math.min(1, (W - 2 * M) / Math.max(u[2] - u[0], 1e-6), (H - 2 * M) / Math.max(u[3] - u[1], 1e-6)), w0 = u[0] * k, h0 = u[1] * k, w1 = u[2] * k, h1 = u[3] * k;
+        B._svgG = { k: K, H, f: k, dx: Math.max(M - w0, 0) - Math.max(w1 - (W - M), 0), dy: Math.max(M - h0, 0) - Math.max(h1 - (H - M), 0) }; }
+      const P = svgPath(it); if (P) { const G = B._svgG, sc = (it.sc != null ? +it.sc : 1) * K * G.f, x = num(it.x, 0) * G.f + G.dx, y = num(it.y, 0) * G.f + G.dy;
+        f = { x, y, sc, b: [x + P.b[0] * sc, y + P.b[1] * sc, x + P.b[2] * sc, y + P.b[3] * sc], box: 1 }; }   // 自畫圖形用絕對座標、本來就會互相疊（盾上的圖案、輪廓裡的器官）：不推它，也不擋別的字（跟方框一樣當底圖）
     } else if (it.t === 'rect') {
       let ww = Math.min(+(it.wd || it.width || 20), W - 2 * M), hh = Math.min(+(it.ht || it.height || 10), H - 2 * M); let x = Math.max(M, Math.min(W - M - ww, num(it.x, 0))), y = Math.max(M, Math.min(H - M - hh, num(it.y, 0)));
       let fs = sz; if (it.text) while (mw(String(it.text), fs, it.b) > ww * 0.92 && fs > 1.5) fs *= 0.92;
