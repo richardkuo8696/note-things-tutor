@@ -219,6 +219,9 @@ export class Cine {
   /* 頁面下方的操作列（輸入框、麥克風）佔掉的高度：字幕與取景都避開它 */
   _ub() { return clamp((+this.uiBottom || 0) / Math.max(1, this.H || 1), 0, 0.3); }
   _ut() { return clamp((+this.uiTop || 0) / Math.max(1, this.H || 1), 0, 0.3); }
+  /* 目前的版面。text 只在畫面上沒有正在取景的主體時成立（例如 do 裡才切成 text、鏡頭還停在看板上）：否則當置中，式子不蓋主體 */
+  get layout() { const l = this._layout || 'center'; if (l !== 'text') return l; const f = this._fit; return f && Array.isArray(f.ids) && f.ids.some(id => { const o = this._get(id); return o && o.root && o.root.visible; }) ? 'center' : l; }
+  set layout(v) { this._layout = v; }
   safeRect(layout = this.layout, raw = false) {
     const mx = 0.06, top = 0.07 + this._ut(), bot = 0.17 + this._ub();   // 字幕最多三行，中心在操作列上方 9%，頂端約 16.5%
     let r = { x0: mx, x1: 1 - mx, y0: top, y1: 1 - bot };
@@ -1126,6 +1129,8 @@ export class Cine {
     const c = this.cam, dur = isNum(k.dur) ? Math.max(0.4, k.dur) : 1.6; if (!k._auto && !k._refit) this._lastCamK = k;
     if (k.layout) this.layout = k.layout;
     const ids = this._frameIds(this._lookIds(k.look));
+    /* layout:text＝畫面整塊留給文字（式子放正中央）。同時又要看一個主體時，兩者一定疊在一起（式子壓在表格看板上）：有主體就改成置中，式子在上、主體往下讓位 */
+    if ((k.layout || this._layout) === 'text' && ids.length) { k = Object.assign({}, k, { layout: 'center' }); this.layout = 'center'; }
     const lp = Array.isArray(k.look) && !this._isPointLook(k.look) ? k.look.filter(x => Array.isArray(x) && x.length === 3 && x.every(isNum)) : [];
     const look = (ids.length && !this._isPointLook(k.look) ? this._resolveLook(lp.length ? [...ids, ...lp] : ids) : this._resolveLook(k.look)) || c.look.clone();
     let dir = new T.Vector3().subVectors(c.pos, c.look); if (dir.lengthSq() < 1e-8) dir.set(0, 0.3, 1); dir.normalize();

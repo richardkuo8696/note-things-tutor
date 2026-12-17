@@ -94,4 +94,7 @@ function overlapAll() { return (() => { const c = cine, S = [...c.objs.values()]
     let bad = 0; for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) if (segs[i].n !== segs[j].n && hit(segs[i], segs[j])) bad++; if (bad) out.push(bad + ' 處不同接點的導線交叉或碰在一起');
     if (!B.wcur) out.push('看板電路沒有解出電流'); else for (const [it, c] of B.wcur) if (/^G\./.test(it.from) || /^G\./.test(it.to)) { if (c.I !== 0) out.push('平衡電橋的檢流計導線有電流 ' + c.I); }
     return out; }, 2);
+  await T('鏡頭看著看板又寫 layout:text 時，式子不能蓋在看板上', 'eq-text-board.json', () => { const c = cine, out = []; if (c.layout !== 'center') out.push('版面還是 ' + c.layout); const tr = c.textRect(), cam = c.camera; cam.updateMatrixWorld(); const bx = c._box(c._get('tb')); let top = 1;
+    for (const x of [bx.min.x, bx.max.x]) for (const y of [bx.min.y, bx.max.y]) for (const z of [bx.min.z, bx.max.z]) { const v = new cam.position.constructor(x, y, z).project(cam); top = Math.min(top, (1 - v.y) / 2); }
+    const sr = c.safeRect(); if (!c.overlay.eq) out.push('式子沒出現'); if (top < sr.y0 - 0.02) out.push('看板頂端 ' + top.toFixed(2) + ' 跑進式子讓出的區域（' + sr.y0.toFixed(2) + ' 以上）'); return out; }, 4);
   await b.close(); console.log(fails.length ? fails.length + ' 項失敗' : '全部通過'); process.exit(fails.length ? 1 : 0); })();
