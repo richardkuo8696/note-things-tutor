@@ -1,0 +1,6 @@
+{"topic":"t","scene":"logic","objs":[{"id":"bd","shape":"board","size":[1.8,1.0],"style":"dark","at":[0,0.9,0],"items":[
+{"t":"sym","sym":"xor","id":"X1","x":30,"y":20,"s":10},{"t":"sym","sym":"and","id":"A1","x":30,"y":40,"s":10},{"t":"sym","sym":"or","id":"O1","x":60,"y":30,"s":10},
+{"t":"sym","sym":"nand","id":"legend","x":88,"y":50,"s":8},
+{"t":"wire","from":[10,18],"to":"X1.a"},{"t":"wire","from":[10,22],"to":"X1.b"},{"t":"wire","from":[10,18],"to":"A1.a"},
+{"t":"wire","from":"X1.y","to":"O1.a"},{"t":"wire","from":"A1.y","to":"O1.b"}]}],
+"beats":[{"say":"測試","cam":{"look":"bd"}}]}

@@ -58,6 +58,23 @@ const _symP = new Map(); function symPath(k) { if (!_symP.has(k)) { const d = SY
 /* 接腳別名：兩端元件的 a/b、p/n、+/-、1/2 通用；輸出 y/o/out、輸入 in；大小寫不分 */
 const PIN_AL = { a: ['p', '+', '1', 'in', 'pos', 'anode'], b: ['n', '-', '2', 'out', 'neg'], p: ['a', '+', 'pos', '1'], n: ['b', '-', 'neg', '2'], '+': ['p', 'a'], '-': ['n', 'b', 'k'], '1': ['a', 'p'], '2': ['b', 'n'], k: ['b', 'n', 'cathode', '-'], y: ['o', 'out', 'q'], o: ['y', 'out'], out: ['y', 'o', 'b'], in: ['a', 'i', 'p'], t: ['a', 'top', 'p'], top: ['t', 'a', 'b'], g: ['gate'], d: ['drain'], s: ['source'], c: ['collector'], e: ['emitter'] };
 function pinOf(S, pin) { if (!S) return null; const ps = S.pins; let k = String(pin == null ? '' : pin); if (ps[k]) return ps[k]; k = k.toLowerCase(); if (ps[k]) return ps[k]; for (const a of PIN_AL[k] || []) if (ps[a]) return ps[a]; for (const [n, al] of Object.entries(PIN_AL)) if (ps[n] && al.includes(k)) return ps[n]; return null; }
+/* 邏輯閘電路圖檢查：每個閘的輸入腳都要有導線接到（接到別的腳或接到外面的輸入點都算），兩個閘的輸出不可直接接在一起。
+   跟 3D 電路一樣是「數學交引擎」：模型畫的圖漏接一條線，學生就看不懂訊號從哪來 */
+const GATES = new Set(['and', 'nand', 'or', 'nor', 'xor', 'xnor', 'not', 'buf']);
+export function logicCheck(B) {
+  const out = [], items = B && B.items, fit = B && B.fit; if (!Array.isArray(items) || !Array.isArray(fit)) return out;
+  const syms = new Map(); items.forEach((it, i) => { if (it && it.t === 'sym' && it.id != null && fit[i] && fit[i].sym) syms.set(String(it.id), fit[i]); });
+  const gates = [...syms].filter(([, f]) => GATES.has(f.sym)); if (!gates.length) return out;
+  const ends = [], outs = new Map(), P = (v) => { if (Array.isArray(v) && v.length >= 2 && isFinite(+v[0]) && isFinite(+v[1])) return [+v[0], +v[1] + (B.sdy || 0)]; if (typeof v !== 'string') return null; const [id, pn] = v.split('.'); const f = syms.get(id); return f && pn != null ? symPin(f, pn) : null; };
+  let nw = 0; for (const it of items) if (it && it.t === 'wire') { nw++; const pts = [P(it.from), ...(Array.isArray(it.via) ? it.via.map(P) : []), P(it.to)].filter(Boolean); for (const q of pts) ends.push(q);
+    for (let j = 1; j < pts.length; j++) ends.push([(pts[j - 1][0] + pts[j][0]) / 2, (pts[j - 1][1] + pts[j][1]) / 2, pts[j - 1], pts[j]]); }
+  if (!nw) return out;
+  const near = (q, r) => ends.some(e => e.length === 2 ? Math.hypot(e[0] - q[0], e[1] - q[1]) < r : (() => { const [a, b] = [e[2], e[3]], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L2)); return Math.hypot(a[0] + dx * t - q[0], a[1] + dy * t - q[1]) < r; })());
+  /* 完全沒接任何線的閘是「單獨展示這個符號」（符號表、圖例），不算漏接；只要有一隻腳接進電路，其他輸入腳就都要接 */
+  for (const [id, f] of gates) { const S = SYMS[f.sym], r = Math.max(0.8, 2.2 * f.u); if (!Object.keys(S.pins).some(pn => { const q = symPin(f, pn); return q && near(q, r); })) continue; for (const pn of Object.keys(S.pins)) { const q = symPin(f, pn); if (!q) continue; if (pn === 'y') { outs.set(id, q); continue; } if (!near(q, r)) out.push('邏輯閘「' + id + '」的輸入 ' + pn + ' 沒有接線（用 wire 從訊號來源或輸入點接到 "' + id + '.' + pn + '"）'); } }
+  const ol = [...outs]; for (let i = 0; i < ol.length; i++) for (let j = i + 1; j < ol.length; j++) for (const it of items) if (it && it.t === 'wire') { const a = P(it.from), b = P(it.to); if (!a || !b) continue; const hit = (q) => Math.hypot(q[0] - a[0], q[1] - a[1]) < 1 || Math.hypot(q[0] - b[0], q[1] - b[1]) < 1; if (hit(ol[i][1]) && hit(ol[j][1])) out.push('邏輯閘「' + ol[i][0] + '」和「' + ol[j][0] + '」的輸出直接接在一起（兩個輸出互相打架）'); }
+  return out;
+}
 function symPin(f, pin) { const S = SYMS[f.sym]; const q = pinOf(S, pin); if (!q) return null; let [x, y] = q; if (f.flip) x = -x; const a = f.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [f.x + (x * c - y * s) * f.u, f.y + (x * s + y * c) * f.u]; }
 /* 2D 圖示說明書：找到哪一個、長什麼樣（白底黑線小縮圖），給模型生成前確認 */
 export async function iconSheet(q) {

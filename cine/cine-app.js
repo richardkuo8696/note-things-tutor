@@ -251,7 +251,7 @@ async function ask(q) {
 
 /* 引擎發現問題（做不出來、找不到、物理結果跟預期不同…）就把原因回傳給模型，讓它當場修正或改口。
    每一輪最多修 2 次，避免來回燒錢。 */
-const ACTIONABLE = /做不出來|會穿過|重疊|陷進|短路|斷路|回路|找不到|沒有導線|放不下|懸空|沒有動|掉出畫面|靜摩擦|看板圖|式子|物理|沒有寫 shape|是動作|沒有 nets|部位|接點|看不懂/;
+const ACTIONABLE = /做不出來|會穿過|重疊|陷進|短路|斷路|回路|找不到|沒有導線|沒有接線|打架|放不下|懸空|沒有動|掉出畫面|靜摩擦|看板圖|式子|物理|沒有寫 shape|是動作|沒有 nets|部位|接點|看不懂/;
 const watch = { base: 0, tries: 0, timer: null, sent: new Set() };
 function newIssues() { return c ? c.issues.slice(watch.base).filter(x => ACTIONABLE.test(x) && !watch.sent.has(x)) : []; }
 setInterval(() => { if (busy || !c || !hist.length || watch.tries >= 2) return; const iss = newIssues(); if (!iss.length) { clearTimeout(watch.timer); watch.timer = null; return; }

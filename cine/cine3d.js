@@ -10,7 +10,7 @@ import * as T from './vendor/three-cine.min.js';
 import { compileExpr } from './cine-expr.js';
 import { loadPhysics, physicsReady, PhysicsRun } from './cine-physics.js';
 import { makeMaterial, roundedBox, bevelCylinder, wedge, buildSet, SETS } from './cine-assets.js';
-import { buildBoard, drawMath } from './cine-board.js';
+import { buildBoard, drawMath, logicCheck } from './cine-board.js';
 import { find3D, find3DList } from './cine-lib.js';
 import { KIT } from './cine-kit.js';
 import { PARTS, pinOf, checkCircuit, solveCircuit } from './cine-circuit.js';
@@ -59,7 +59,12 @@ function fixJSON(s) {
     if (inStr) { out += c; if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
     if (c === '"') { inStr = true; out += c; prev = c; continue; }
     if ((prev === '{' || prev === ',') && /[A-Za-z_$]/.test(c)) { let j = i; while (j < s.length && /[\w$]/.test(s[j])) j++; let k = j; while (k < s.length && /\s/.test(s[k])) k++;
-      if (s[k] === ':') { out += '"' + s.slice(i, j) + '"'; i = j - 1; prev = '"'; continue; } }
+      if (s[k] === ':') { out += '"' + s.slice(i, j) + '"'; i = j - 1; prev = '"'; continue; }
+      /* 只漏了前面的引號（k":2）：補上，跳過多出來的那個引號。不補的話從這裡開始整段字串錯位，後面所有段落都讀不到 */
+      if (s[j] === '"') { let m = j + 1; while (m < s.length && /\s/.test(s[m])) m++; if (s[m] === ':') { out += '"' + s.slice(i, j) + '"'; i = j; prev = '"'; continue; } } }
+    /* 值忘了加引號（"side":right）：不是 true／false／null 的英文字就補上引號，否則整段讀不下去、後面的段落全部不見 */
+    if ((prev === ':' || prev === '[') && /[A-Za-z_]/.test(c)) { let j = i; while (j < s.length && /[\w$]/.test(s[j])) j++; const w = s.slice(i, j); let k = j; while (k < s.length && /\s/.test(s[k])) k++;
+      if (!/^(true|false|null)$/.test(w) && /[,}\]]/.test(s[k] || '')) { out += '"' + w + '"'; i = j - 1; prev = '"'; continue; } }
     if ((c === '}' || c === ']') && /,\s*$/.test(out)) out = out.replace(/,\s*$/, '');
     out += c; if (!/\s/.test(c)) prev = c; }
   return out;
@@ -190,6 +195,9 @@ export class Cine {
     if (!raw && layout === 'center' && this.overlay && this.overlay.eq) r.y0 += 0.13 + 0.07 * (this._eqLines(this.overlay.eq.text).length - 1);   // 上方有式子：主體往下讓出位置，不被式子蓋住
     if (!raw && layout === 'center' && this.overlay && this.overlay.num) r.y0 += this.overlay.eq ? 0.12 : 0.13;   // 跳動的大數字也在上方：一樣讓位
     if (layout === 'left') r.x1 = 0.56; else if (layout === 'top') r.y1 = top + (1 - bot - top) * 0.62;
+    /* 上面的式子、大數字、按鈕列和下面的字幕、麥克風都要讓位時，矮的畫面（橫放平板、小視窗）只剩兩成高度給主體，
+       取景距離就會暴增（2 公尺的座標軸退到 29 公尺外，什麼都看不到）。主體至少留四成五的高度：不夠就上下各往外撐，寧可讓字幕壓到一點邊 */
+    const minH = layout === 'top' ? 0.3 : 0.45, hh = r.y1 - r.y0; if (!raw && hh < minH) { const g = (minH - hh) / 2; r.y0 = Math.max(0.03, r.y0 - g); r.y1 = Math.min(0.97, r.y1 + g); }
     return r; // 以畫面比例表示，y 向下
   }
   textRect(layout = this.layout) {
@@ -669,6 +677,7 @@ export class Cine {
     const fam = o.layerOf ? [this._get(o.layerOf), ...[...this.objs.values()].filter(x => x.layerOf === o.layerOf)] : [o, ...[...this.objs.values()].filter(x => x.layerOf === o.id)];
     const items = fam.filter(Boolean).flatMap(x => (x.board && x.board.items) || []); const key = JSON.stringify(items.filter(it => it && (it.t === 'sym' || it.t === 'wire')));
     if (key === o._bcKey) return; o._bcKey = key; if (!items.some(it => it && it.t === 'wire')) return;
+    if (fam.filter(Boolean).length === 1) for (const m of logicCheck(o.board)) this._issue('看板「' + o.id + '」' + m);
     const comps = new Map(); for (const it of items) if (it && it.t === 'sym' && it.id != null) { const sy = String(it.sym || '').toLowerCase(), P = PARTS[sy]; comps.set(String(it.id), P ? { type: P.t, pins: P.pins.slice(), vf: P.vf, label: it.text } : { type: 'X', pins: [] }); }
     const nets = []; for (const it of items) if (it && it.t === 'wire' && typeof it.from === 'string' && typeof it.to === 'string') { const r = (x) => { const [id, pn] = x.split('.'), c = comps.get(id); if (!c || c.type === 'X') return null; const sy = String((items.find(q => q && q.t === 'sym' && String(q.id) === id) || {}).sym || '').toLowerCase(); const p = pinOf(sy, pn); return p ? id + '.' + p : null; }; const a = r(it.from), b = r(it.to); if (a && b) nets.push([a, b]); }
     if (!nets.length) return;
