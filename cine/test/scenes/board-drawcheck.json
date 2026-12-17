@@ -1,0 +1,8 @@
+{"topic":"測試","scene":"畫錯的電路","beats":[{"say":"模型自己指定路線、畫得交叉。","objs":[{"id":"x","shape":"board","size":[1.6,1.0],"style":"dark","face":"cam","at":[0,0.9,0],"items":[
+ {"t":"sym","sym":"bat","id":"B","x":12,"y":30,"s":10,"rot":90,"text":"6V"},
+ {"t":"sym","sym":"res","id":"R1","x":50,"y":12,"s":10,"text":"R1"},
+ {"t":"sym","sym":"res","id":"R2","x":50,"y":50,"s":10,"text":"R2"},
+ {"t":"wire","from":"B.p","to":"R1.a","via":[[12,12]]},
+ {"t":"wire","from":"R1.b","to":"B.n","via":[[80,12],[80,30],[30,30],[30,55],[12,55]]},
+ {"t":"wire","from":"B.p","to":"R2.a","via":[[20,20],[20,50]]},
+ {"t":"wire","from":"R2.b","to":"B.n","via":[[70,50],[70,62],[12,62]]}]}],"cam":{"look":"x"}}]}
