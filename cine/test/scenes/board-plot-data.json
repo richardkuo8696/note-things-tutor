@@ -1,0 +1,4 @@
+{"topic":"t","scene":"s","beats":[{"say":"切線。","objs":[{"id":"b","shape":"board","size":[1.6,0.9],"style":"dark","face":"cam","at":[0,0.9,0],"items":[
+{"t":"plot","id":"f","fn":"x*x","xr":[0,3],"yr":[0,9],"box":[10,6,60,44]},
+{"t":"dot","in":"f","x":1,"id":"P"},{"t":"line","in":"f","pts":[[1],[2.5]],"id":"sec"},{"t":"line","in":"f","tan":1,"id":"tan"},{"t":"plot","in":"f","id":"g","fn":"2*x-1","k":1},{"t":"dot","in":"g","x":2.5,"id":"R"}]}],"cam":{"look":"b"}},
+{"say":"再加一層。","objs":[{"id":"b2","shape":"board","size":[1.6,0.9],"style":"dark","face":"cam","at":[0,0.9,0.01],"append":true,"items":[{"t":"dot","in":"f","x":2,"id":"Q"},{"t":"text","text":"Q","in":"f","x":2,"dx":-4}]}]}]}

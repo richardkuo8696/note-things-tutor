@@ -1,0 +1,1 @@
+{"topic":"測試","scene":"重建","objs":[{"id":"cyl","shape":"cyl","r":0.06,"h":0.3,"at":[0,0,0]}],"beats":[{"say":"一個圓柱。","cam":{"look":"cyl"}},{"say":"還在嗎。","cam":{"look":"cyl"}}]}

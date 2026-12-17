@@ -8,7 +8,7 @@ const spec = JSON.parse(fs.readFileSync(specf, 'utf8'));
   await ctx.addInitScript(() => { localStorage.setItem('ntut_claude_key', 'x'); localStorage.setItem('cine_mute', '1'); localStorage.setItem('cine_look_check', '0'); });
   await ctx.route(/hanzi-writer-data/, async r => { const fs2 = require('fs'), ch = decodeURIComponent(r.request().url().split('/').pop()); const f = '/tmp/hz/package/' + ch; if (fs2.existsSync(f)) r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: fs2.readFileSync(f) }); else r.fulfill({ status: 404, body: '' }); });
   const p = await ctx.newPage(); const cons = []; p.on('pageerror', e => cons.push('PAGEERR ' + e.message)); p.on('console', m => { if (m.type() === 'error') cons.push(m.text()); });
-  await p.goto('http://127.0.0.1:8800/cine/index.html'); await p.waitForFunction(() => window.__cineReady === true, null, { timeout: 60000 });
+  await p.goto((process.env.CINE_URL || 'http://127.0.0.1:8800') + '/cine/index.html'); await p.waitForFunction(() => window.__cineReady === true, null, { timeout: 60000 });
   await p.evaluate((spec) => { const c = window.cine; document.body.classList.add('in3d'); c.gate = () => true; c.onBeat = () => null; cancelAnimationFrame(c._raf); c.running = false; c.opts.manual = true;
     if (!window.__noDescend) c.descend(9); c.load(spec, { patch: false, partial: false }); c.markFinal(); }, spec);
   await p.waitForFunction(() => [...cine.objs.values()].every(o => o.kind !== 'asset' || o._ready), null, { timeout: 8000 }).catch(() => {});   // 素材在真實時間載入，先等到齊（重播是快轉，不等會量到空殼）
@@ -17,7 +17,8 @@ const spec = JSON.parse(fs.readFileSync(specf, 'utf8'));
   if (process.env.INTRO) for (let i = 0; i < 10; i++) { await p.screenshot({ path: `${out}/intro-${i}.jpg`, type: 'jpeg', quality: 70 }); await step(0.9); }
   for (let i = 0; i < 400; i++) { const st = await step(0.25);
     if (st.bi !== last) { last = st.bi; k = 0; }
-    if (k === 6 || k === 16) await p.screenshot({ path: `${out}/b${st.bi}-${(st.t).toFixed(1)}.jpg`, type: 'jpeg', quality: 70 });
+    if (k === 6 || k === 16) { await p.screenshot({ path: `${out}/b${st.bi}-${(st.t).toFixed(1)}.jpg`, type: 'jpeg', quality: 70 });
+      if (process.env.DBG) console.log('b' + st.bi, JSON.stringify(await p.evaluate(() => ({ cam: cine.camera.position.toArray().map(v => +v.toFixed(2)), look: cine._lastCamK && cine._lastCamK.look, layout: cine.layout, boards: [...cine.objs.values()].filter(o => o.board).map(o => [o.id, +o.opacity.toFixed(2), o.layerOf || '', o.root.position.toArray().map(v => +v.toFixed(2))]) })))); }
     k++; if (st.e) break; }
   await step(2);
  await p.screenshot({ path: `${out}/end.jpg`, type: 'jpeg', quality: 70 });

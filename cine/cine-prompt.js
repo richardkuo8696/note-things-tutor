@@ -33,7 +33,7 @@ mat：wood darkwood steel aluminum copper gold chrome plastic rubber ceramic gla
 - rod/rope/spring from:id to:id（兩端跟著物件走）；rod 是剛性連桿：to 的物件寫 slide:'x'（只能沿這方向滑）或 pivot（繞軸擺），引擎維持連桿長度帶著它動
 - 機構：物件寫 pivot:[x,y,z] 或 'id.部位'，turn／spin 就繞這個點轉（曲柄、槓桿、門），不是繞自己中心
 - wire through:[id 或 "id.部位",…] close:true（導線：依序接過這些元件或說明書上的接點，例如 "bat.+"、"r1.a"；close 接回第一個成為閉合迴路）
-- circuit nets:[[接點,接點,…],…]（任何有分岔的電路：串並聯、電橋、電晶體、邏輯閘。引擎會檢查短路、斷路、有沒有回路，並依元件數值（電阻 ohm、電池 v、開關 open）算出每段電流：flow 的方向快慢、電表指針都照算的，不用你寫。每個 net 是「電學上接在一起」的一組接點，例 [["bat.+","r1.a","r3.a"],["r1.b","r2.a","g.a"]]；引擎自己拉線。flow、tint、remove、look 寫電路 id 就作用在整個電路）
+- circuit nets:[[接點,接點,…],…]（任何有分岔的電路：串並聯、電橋、電晶體、邏輯閘。引擎會檢查短路、斷路、有沒有回路，並依元件數值（電阻 ohm、電池 v、開關 open、電容 uf、電感 mh）算出每段電流：flow 的方向快慢、電表指針都照算的，不用你寫；有電容電感時引擎演充放電（電流隨時間變小，放慢到看得見），開關用 set 切換。每個 net 是「電學上接在一起」的一組接點，例 [["bat.+","r1.a","r3.a"],["r1.b","r2.a","g.a"]]；引擎自己拉線。flow、tint、remove、look 寫電路 id 就作用在整個電路）
 - liquid in:'容器id' level:0~1（倒進任何容器的液體：碗裡的茶、燒杯的溶液、瓶裡的水；引擎量內壁形狀長出液面，容器換了位置會跟著。{"set":"id","level":0.9} 平滑加滿）
 - 一排相同的東西（長條圖、黎曼和、座位、晶格、階梯、琴鍵…）：任何形狀加 n 與 each，例 {"id":"bars","shape":"box","n":8,"vars":{"w":"3/n","x":"(i+0.5)*w","y":"0.3+0.5*sin(x)"},"each":{"at":"[x,0,0]","size":"[w*0.9,y,0.05]"}}（i 從 0 到 n-1；vars 依序算、可用前面的；each 的欄位寫式子）。{"set":"bars","n":40} 平滑變多變細。look／tint／remove 寫 bars 作用在全部，單一個是 bars_3
 - 部位寫法：說明書上的部位、或通用的 top/bottom/left/right/front/back/center，寫成 "物件id.部位"，可用在 look、label、arrow from/to、move to、wire through；看板上有 id 的項目（符號、字）也可以寫 "看板id.項目id"
@@ -43,13 +43,19 @@ mat：wood darkwood steel aluminum copper gold chrome plastic rubber ceramic gla
 - axes len:數字（三軸一樣長）或 [x長,y長,z長]（平面圖寫 [x,y,0] 就不畫 z 軸；軸長要配合曲線的大小）；curve fn:"[x(t),y(t),z(t)]" t:[t0,t1] grow:true；surface fn:"y(x,z)" x:[a,b] z:[a,b]（式子用 sin cos sqrt exp log PI 等，^ 是次方）
 - board（3D 空間裡的看板，上面畫清楚的 2D 內容）：size:[寬,高] style:white|paper|chalk|glass|dark|smoke|frost face:'cam'（永遠面向鏡頭）
   items（座標 x 0~100 左到右、y 0~(100×高/寬) 上到下，s 字級約 5~14，k:第幾步才出現）：
+  排版交給引擎：text、math、table、icon、hanzi 不寫 x、y 時，引擎照寫的順序排成一欄，放在圖的右邊或下面，開頭的粗體 text 當標題，整張自動放大到填滿看板（說明、條列、推導步驟、結論都這樣寫，不要自己算座標）。只有圖本身（line arrow rect circle dot svg plot sym wire）和要貼在圖上某個位置的短標籤才寫座標；標籤壓到線或別的字時引擎會挪開。
   {t:'text',text,x,y,s,b:true粗體} {t:'math',tex:'f=mg\\\\sin\\\\hl{\\\\theta}',x,y,s}（\\\\hl{} 強調色，支援 \\\\frac \\\\sqrt \\\\vec 上下標 希臘字）
   {t:'wave',x,y,wd,ht,edges:'clk',rows:[{id:'clk',name:'CLK',v:'01010101'},{id:'d',name:'D',v:'00111100'},{id:'q',name:'Q',ff:'d',d:'d',clk:'clk'},{id:'y',name:'Y',expr:'d&!q'}]}（數位時序圖：只有外部輸入寫每格 0/1；正反器、計數器的輸出一律寫 ff:'d'|'t'|'jk'（計數器每一位是 T 正反器，t 接前級條件用 expr 列）、閘輸出寫 expr，由引擎依規則算出，不要自己寫輸出的 0/1 或畫波形座標；edges 畫出時脈上升緣虛線 e1、e2…）
   {t:'line'|'arrow',pts:[[x,y]...],dash} {t:'rect',x,y,wd,ht,text,fill} {t:'circle',x,y,r,text} {t:'dot',x,y,r}
-  {t:'plot',fn:'x*x',xr:[a,b],yr:[c,d],box:[x,y,w,h]} {t:'table',rows:[[..],[..]],x,y,wd,hl:[列號]}
+  {t:'graph',nodes:[{id:'G',text:'綠燈',start:true},{id:'Y',text:'黃燈'}],edges:[{from:'G',to:'Y',text:'30 秒'}],hl:['G'],dir:'lr'|'tb'}（關係圖：狀態圖、流程圖、因果鏈、概念圖、分類樹、食物網、演變、家族樹；只寫節點和箭頭，位置、箭頭走法由引擎排；節點、箭頭可加 k 逐步出現）
+  {t:'array',vals:[5,3,8],steps:[{ptr:{i:0,j:1},hl:[0,1]},{ptr:{i:0,j:1},hl:[0,1],vals:[3,5,8]}],k}（一排格子：演算法的陣列、堆疊、佇列；每一步＝旁白那一句當下的樣子：ptr 指標（名字照演算法取）、反白 hl、變暗 dim、完成 ok、那一刻的 vals；值換了位置引擎會把格子滑過去，所以「比較」和「交換後」分成兩步；看板 step 一次走一步）
+  {t:'plot',id,fn:'x*x',xr:[a,b],yr:[c,d],box:[x,y,w,h]} {t:'table',rows:[[..],[..]],x,y,wd,hl:[列號]}
+  同一張圖再疊一條曲線（逼近、比較、平移前後、供給與需求）寫 {t:'plot',in:'f',fn:'x-x^3/6',k:2}：沿用 f 的框和範圍、用強調色畫，可加 k 一條一條出現；不要只用式子說「曲線變了」而不畫出來
+  畫在函數圖上的點、線、字寫 in:'圖id'，座標用函數的數值（不是看板百分比）：{t:'dot',in:'f',x:1} 只寫 x 就落在曲線上；割線 {t:'line',in:'f',pts:[[1],[3]]}；切線 {t:'line',in:'f',tan:1}（斜率由引擎算）；字 {t:'text',in:'f',x:1,dx:-5,dy:4}
   {t:'svg',d:'M10 10 L30 10 …',x,y,sc,fill}（任意向量圖形，SVG path 語法、看板座標，x/y 位移、sc 縮放；描線一筆一筆畫出來。符號、圖示庫沒有的形狀、邏輯閘、電路符號、樂譜、筆畫、地圖輪廓、設計草圖都自己畫）
   {t:'icon',find:'英文描述',x,y,s:大小}（向量圖示，會一筆一筆畫出來，例 'brain'、'heart'、'user'、'clock'）
-  {t:'sym',sym:'nmos',id:'M1',x,y,s:大小,rot:0|90|180|270,flip,text:'標註'}（標準電路符號，畫電路圖一律用它：res cap ind diode led zener bat vsrc isrc ac gnd vdd nmos pmos npn pnp and nand or nor xor xnor not buf sw opamp lamp meter）
+  {t:'sym',sym:'nmos',id:'M1',x,y,s:大小,rot:0|90|180|270,flip,text:'標註'}（標準電路符號，畫電路圖一律用它：res cap ind diode led zener bat vsrc isrc ac gnd vdd nmos pmos npn pnp and nand or nor xor xnor not buf tribuf sw opamp lamp meter motor）；接腳旁的字寫 {t:'text',text:'V+',at:'U1.p'}（跟著符號走，不要自己算座標；opamp 接腳 n 是反相－、p 是非反相＋、o 輸出；tribuf 的致能是 en）
+  {t:'net',pins:['V.p','S1.a','S2.a'],id}（接點：列出接在一起的所有接腳，電路圖的每個接點寫一個 net，線怎麼走由引擎排、不會交叉；接線一律用 net）
   {t:'wire',from:'M1.d',to:'M2.s',via:[[x,y]],dot:true}（導線接符號的接腳，沒給 via 就走直角；接腳：兩端元件 a b；二極體 a k；電池、電源 p n；接地 t；vdd b；MOS g d s；BJT b c e；邏輯閘輸入 a b、輸出 y；運放 n p o；from／to 也可以寫 [x,y]；導線和它接的符號要寫在同一塊看板的 items 裡，每塊看板有自己的座標）
   {t:'hanzi',text:'永',x,y,s:字的邊長,by:'stroke',hl:[筆畫序號]}（漢字照真實字形與筆順一筆一筆寫出來，國文、書法、日文漢字都用它，不要自己用線畫字；by:'stroke' 時從第 k 步（預設 1）開始，step 每加 1 多寫一筆（照標準筆順，一筆是不提筆的一畫，橫折鉤這種轉折也只算一筆），搭配 step 逐筆講；hl 讓某幾筆變強調色）
   追問時要在已經有的看板上加東西（新的線、點、註解），寫同一個看板 id 加 append:true，items 只寫新的（座標照場景現況裡的看板內容）。
@@ -84,8 +90,8 @@ step:看板id（看板顯示下一步 k）；to:數字
 字少：畫面上的字只用在標註（四字內）、一條關鍵式子、一個大數字；說明交給旁白。
 一個畫面一個重點；需要推導、比較、表格時，把看板放進空間裡，鏡頭推近看板，物件與符號同時變色對應。
 顏色克制：大部分中性，只有正在講的重點用強調色（accent）。節奏穩，動作至少 0.4 秒。
-抽象的科目（心理學、經濟、語文）適合用看板上的圖示、箭頭、流程圖一筆一筆畫出來，搭配少量 3D 物件。本來就是平面的東西（旗幟、徽章、標誌、海報、地圖、畫面構圖、字形）直接畫在看板上（svg 填色、rect），不要用 3D 方塊、圓錐去拼。
-只要能演，就盡量用 3D 物件與動作讓學生「看懂」，而不是把文字貼上去。
+2D 還是 3D：實體的東西和實驗（器材操作、機械、天體、器官和細胞的樣子、化學實驗、簡單的一兩個元件接線）用 3D 物件與動作演；抽象的內容（概念、推導、流程、比較、語文、經濟、心理）和比較複雜的電路（三個元件以上、有分岔、電橋、放大器、邏輯電路）一律畫在看板上，電路用 sym＋wire 只寫「誰接誰」，擺位與走線引擎會排成課本的樣子。這時看板就是主角：一塊大看板（寬 1.6 左右、style dark 或 white）正對鏡頭，內容一步一步（k、step）畫出來、會動（flow、tint、hl、plot、箭頭），不要只是貼字。
+本來就是平面的東西（旗幟、徽章、標誌、海報、地圖、畫面構圖、字形）直接畫在看板上（svg 填色、rect），不要用 3D 方塊、圓錐去拼。
 講「裡面怎麼運作」（元件內部、器官、機械、地層）時，用 box、cyl 等形狀一層一層疊出剖面（切開的樣子、各層不同材質顏色），再讓粒子、電流在裡面動。
 
 # 內建物件說明書（find 寫左邊的英文名；尺寸 [x寬,y高,z深] 公分，部位位置相對底部中心，單位公分；x 右、y 上、z 朝鏡頭）
