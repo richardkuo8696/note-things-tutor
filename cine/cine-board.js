@@ -124,6 +124,8 @@ function parseMath(s) {
   s = s.replace(/([A-Za-z0-9])[\u0304\u0305]/g, '\\overline{$1}').replace(/([A-Za-z0-9])\u0302/g, '\\hat{$1}').replace(/([A-Za-z0-9])\u0307/g, '\\dot{$1}').replace(/([A-Za-z0-9])\u0303/g, '\\tilde{$1}');
   /* 單一個變數字母後面直接接數字（ω0、R1、x2、V0）是下標的寫法：排成下標。前面是字母（CO2、MP3）或後面還接字母、小數點的不動 */
   s = s.replace(/(^|[^A-Za-z\u0370-\u03ff\\_^{])([A-Za-z\u03b1-\u03c9\u0391-\u03a9])(\d{1,2})(?![\dA-Za-z.\u0370-\u03ff])/g, '$1$2_{$3}');
+  /* 2^(7/12)、e^(-t/τ)：模型用小括號包整個指數（計算機寫法），整組當成上標；只認對得起來的括號 */
+  for (let k = s.indexOf('^('); k >= 0; k = s.indexOf('^(', k + 1)) { let d = 0, j = k + 1; for (; j < s.length; j++) { if (s[j] === '(') d++; else if (s[j] === ')' && --d === 0) break; } if (j < s.length && j - k <= 40) s = s.slice(0, k) + '^{' + s.slice(k + 2, j) + '}' + s.slice(j + 1); }
   let i = 0;
   const group = () => { if (s[i] === '{') { i++; const r = seq('}'); i++; return r; } if (s[i] === '\\') return [cmd()]; return [{ t: 'ch', c: s[i++] || '' }]; };
   const cmd = () => { i++; let name = ''; while (i < s.length && /[A-Za-z]/.test(s[i])) name += s[i++]; if (!name) return { t: 'ch', c: s[i++] || '' };
