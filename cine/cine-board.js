@@ -127,7 +127,8 @@ function parseMath(s) {
   let i = 0;
   const group = () => { if (s[i] === '{') { i++; const r = seq('}'); i++; return r; } if (s[i] === '\\') return [cmd()]; return [{ t: 'ch', c: s[i++] || '' }]; };
   const cmd = () => { i++; let name = ''; while (i < s.length && /[A-Za-z]/.test(s[i])) name += s[i++]; if (!name) return { t: 'ch', c: s[i++] || '' };
-    if (name === 'frac') { const a = group(), b = group(); return { t: 'frac', a, b }; }
+    if (name === 'frac' || name === 'dfrac' || name === 'tfrac' || name === 'cfrac') { const a = group(), b = group(); return { t: 'frac', a, b }; }
+    if (name === 'binom' || name === 'dbinom' || name === 'tbinom') { const a = group(), b = group(); return { t: 'mat', env: 'pmatrix', rows: [[a], [b]] }; }   // 二項係數、直行向量 (1,1)ᵀ：上下兩格加括號，不再印出 binom 字樣
     if (name === 'sqrt') return { t: 'sqrt', a: group() };
     if (name === 'vec') return { t: 'vec', a: group() };
     if (name === 'overline' || name === 'bar' || name === 'widebar') return { t: 'over', a: group() };   // 反相（邏輯的 NOT）、平均值
