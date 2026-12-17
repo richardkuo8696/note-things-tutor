@@ -1,0 +1,1 @@
+{"topic":"測試","scene":"導線接不到","beats":[{"say":"導線接到不存在的符號。","objs":[{"id":"b","shape":"board","size":[1.6,1.0],"style":"dark","face":"cam","at":[0,0.8,0],"items":[{"t":"sym","sym":"and","id":"g1","x":40,"y":40,"s":12},{"t":"wire","from":"zz.y","to":"g1.a"}]}],"cam":{"look":"b","dist":2.2}},{"say":"第二段還要播得到。","do":[{"eq":"a = b"}]}]}

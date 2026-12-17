@@ -78,7 +78,10 @@ function reopenJSON(s) {
     for (let i = 0; i < s.length; i++) { const c = s[i];
       if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
       if (c === '"') inStr = true; else if (c === '{' || c === '[') depth++; else if (c === '}' || c === ']') { depth--; closes.push([i, c, depth]); if (depth === 0) { top = i; break; } } }
-    if (top < 0) return null; const rest = s.slice(top + 1); if (!/^\s*,/.test(rest)) return null;
+    if (top < 0) return null; let rest = s.slice(top + 1);
+    /* 最外層關掉後還多一個關括號才接「,"beats":…」（…}]}]}],"beats"）：最外層那個 } 和多出來的關括號都拿掉，回到最外層裡面接著讀 */
+    const xs = rest.match(/^\s*[\]}][\s\]}]*(?=\s*,\s*"[^"]*"\s*:)/); if (xs) { s = s.slice(0, top) + rest.slice(xs[0].length); try { return JSON.parse(fixJSON(s)); } catch (e) { continue; } }
+    if (!/^\s*,/.test(rest)) return null;
     const arr = !/^\s*,\s*"[^"]*"\s*:/.test(rest), want = arr ? ']' : '}';
     const C = closes.filter(([i, c, d]) => d === 1 && c === want && i < top).pop(); if (!C) return null;
     s = s.slice(0, C[0]) + rest;
@@ -1330,7 +1333,8 @@ export class Cine {
           const b = this._box(ob), r = [Infinity, Infinity, -Infinity, -Infinity]; let behind = false;
           for (let k = 0; k < 8; k++) { v.set(k & 1 ? b.max.x : b.min.x, k & 2 ? b.max.y : b.min.y, k & 4 ? b.max.z : b.min.z).project(cam); if (v.z > 1) behind = true; r[0] = Math.min(r[0], v.x); r[1] = Math.min(r[1], v.y); r[2] = Math.max(r[2], v.x); r[3] = Math.max(r[3], v.y); }
           if (behind) continue; const ar = (r[2] - r[0]) * (r[3] - r[1]); if (!(ar > 0)) continue; const S = this.safeRect('center', true), X0 = 2 * S.x0 - 1, X1 = 2 * S.x1 - 1, Y0 = 1 - 2 * S.y1, Y1 = 1 - 2 * S.y0, inA = Math.max(0, Math.min(r[2], X1) - Math.max(r[0], X0)) * Math.max(0, Math.min(r[3], Y1) - Math.max(r[1], Y0));   // 可讀範圍＝扣掉上方按鈕與下方字幕（被字幕壓住一半也算看不完整）
-          if (inA > 0 && inA < 0.75 * ar) this._occ.add(o); } }
+          const onS = Math.max(0, Math.min(r[2], 1) - Math.max(r[0], -1)) * Math.max(0, Math.min(r[3], 1) - Math.max(r[1], -1));   // 只露在字幕後面、畫面最下緣（可讀範圍外）的半張看板也算：原本只看可讀範圍，整張都在範圍外就不管，殘字留在字幕旁
+          if (onS > 0.02 * ar && inA < 0.75 * ar) this._occ.add(o); } }
       /* 包在裡面的東西：從鏡頭看過去真的被外殼擋住才把外殼變透明（碗裡的茶從上面看得到，就不用） */
       const rc = new T.Raycaster();
       for (const o of this.objs.values()) { if (!o._emb) continue; o._xrNeed = false; const ms = []; o.root.traverse(x => { if (x.isMesh) ms.push(x); });
