@@ -107,7 +107,7 @@ const FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei","Heiti TC",syste
 const MATHF = '"Times New Roman","Noto Serif TC",serif';
 const GREEK = { alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', theta: 'θ', lambda: 'λ', mu: 'μ', pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ', phi: 'φ', omega: 'ω', Delta: 'Δ', Sigma: 'Σ', Omega: 'Ω', Phi: 'Φ', Gamma: 'Γ', Theta: 'Θ', Lambda: 'Λ',
   zeta: 'ζ', eta: 'η', iota: 'ι', kappa: 'κ', nu: 'ν', xi: 'ξ', omicron: 'ο', upsilon: 'υ', chi: 'χ', psi: 'ψ', Xi: 'Ξ', Pi: 'Π', Upsilon: 'Υ', Psi: 'Ψ',
-  varphi: 'φ', vartheta: 'ϑ', varepsilon: 'ε', varrho: 'ϱ', varsigma: 'ς', varpi: 'ϖ', ell: 'ℓ', hbar: 'ℏ', forall: '∀', exists: '∃', neg: '¬', land: '∧', lor: '∨', oplus: '⊕', otimes: '⊗',
+  varphi: 'φ', vartheta: 'ϑ', varepsilon: 'ε', varrho: 'ϱ', varsigma: 'ς', varpi: 'ϖ', ell: 'ℓ', hbar: 'ℏ', forall: '∀', exists: '∃', neg: '¬', land: '∧', lor: '∨', oplus: '⊕', odot: '⊙', ominus: '⊖', otimes: '⊗',
   cup: '∪', cap: '∩', subset: '⊂', subseteq: '⊆', supset: '⊃', notin: '∉', emptyset: '∅', propto: '∝', sim: '∼', equiv: '≡', cong: '≅', perp: '⊥', parallel: '∥', angle: '∠', triangle: '△',
   ldots: '…', cdots: '⋯', dots: '…', mp: '∓', div: '÷', ast: '∗', star: '⋆', bullet: '•', leftrightarrow: '↔', Leftrightarrow: '⇔', iff: '⇔', implies: '⇒', uparrow: '↑', downarrow: '↓', mapsto: '↦', gets: '←', ne: '≠', ll: '≪', gg: '≫', prod: '∏', oint: '∮', sqrt: '√',
   cdot: '·', times: '×', pm: '±', to: '→', rightarrow: '→', leftarrow: '←', le: '≤', ge: '≥', leq: '≤', geq: '≥', neq: '≠', approx: '≈', infty: '∞', int: '∫', sum: 'Σ', partial: '∂', nabla: '∇', degree: '°', circ: '°', Rightarrow: '⇒', in: '∈', prime: '′',
@@ -119,7 +119,7 @@ function contrastInk(fill, ink) { try { const c = new T.Color(fill), L = 0.2126 
 /* ---------- 迷你排版器：a^{2}、x_{1}、\frac{a}{b}、\sqrt{x}、\theta ---------- */
 function parseMath(s) {
   // 只影響大小的排版指令（\left \right \, \displaystyle 等）直接拿掉，不要變成字印出來
-  s = String(s).replace(/\\(left|right|big|Big|bigg|Bigg|displaystyle|textstyle)(?![a-zA-Z])/g, '').replace(/\\[,;:! ]/g, ' ');
+  s = String(s).replace(/\\(left|right|big|Big|bigg|Bigg|displaystyle|textstyle)(?![a-zA-Z])/g, '').replace(/(?<!\\)\\[,;:! ]/g, ' ');   // 換列的 \\ 後面接空白不能被當成「\ 空白」吃掉
   /* 直接打的組合符號（Q̄、x̂、ẋ）：數學排版是一個字一個字排，上面的橫線會跑到旁邊，先換成對應的指令 */
   s = s.replace(/([A-Za-z0-9])[\u0304\u0305]/g, '\\overline{$1}').replace(/([A-Za-z0-9])\u0302/g, '\\hat{$1}').replace(/([A-Za-z0-9])\u0307/g, '\\dot{$1}').replace(/([A-Za-z0-9])\u0303/g, '\\tilde{$1}');
   /* 單一個變數字母後面直接接數字（ω0、R1、x2、V0）是下標的寫法：排成下標。前面是字母（CO2、MP3）或後面還接字母、小數點的不動 */
@@ -141,6 +141,13 @@ function parseMath(s) {
       if (s[i] !== '{') return { t: 'sym', c: '' }; let d = 0, j = i; for (; j < s.length; j++) { if (s[j] === '{') d++; else if (s[j] === '}' && --d === 0) break; }
       const src = s.slice(i + 1, j).replace(/<=>|<->|<=>>|<<=>/g, ' ⇌ ').replace(/->/g, ' → ').replace(/<-/g, ' ← ').replace(/([A-Za-z\)\]])(\d+)/g, '$1_{$2}').replace(/\^\{?([0-9]*[+-])\}?/g, '^{$1}');
       s = s.slice(0, i) + '{' + src + '}' + s.slice(j + 1); return { t: 'grp', a: group() }; }
+    if (name === 'bmod' || name === 'mod') return { t: 'sym', c: 'mod' };
+    if (name === 'pmod') return { t: 'grp', a: [{ t: 'ch', c: '(' }, { t: 'sym', c: 'mod' }, { t: 'ch', c: ' ' }, ...group(), { t: 'ch', c: ')' }] };
+    if (name === 'begin') {   /* 矩陣、聯立、分段函數：\begin{pmatrix} a & b \\ c & d \end{pmatrix}。列用 \\ 分、格用 & 分，每格各自排版，引擎對齊欄寬與括號高度 */
+      let env = ''; if (s[i] === '{') { const k = s.indexOf('}', i); env = s.slice(i + 1, k < 0 ? s.length : k).trim(); i = k < 0 ? s.length : k + 1; }
+      const endTag = '\\end{' + env + '}'; let k = s.indexOf(endTag, i); if (k < 0) k = s.length; const body = s.slice(i, k); i = Math.min(s.length, k + endTag.length);
+      const rows = body.split(/\\\\/).map(r => r.trim()).filter((r, j, a) => r || j < a.length - 1).map(r => r.split('&').map(c => parseMath(c.trim())));
+      return { t: 'mat', env: env.replace('*', ''), rows }; }
     if (name === 'text') return { t: 'text', a: group() };
     if (name === 'hl') return { t: 'hl', a: group() };
     return { t: 'sym', c: GREEK[name] || name }; };
@@ -154,6 +161,7 @@ function parseMath(s) {
     } return out; };
   return seq(undefined);
 }
+if (typeof globalThis !== 'undefined') globalThis.__cineParseMath = parseMath;   // 給自動驗收用（test/invariants.js 檢查式子解析）
 function measure(g, list, fs, opts) {
   const boxes = list.map(n => box(g, n, fs, opts)); let w = 0, a = fs * 0.72, d = fs * 0.24;
   for (const b of boxes) { w += b.w; a = Math.max(a, b.a); d = Math.max(d, b.d); }
@@ -190,6 +198,24 @@ function box(g, n, fs, opts) {
   if (n.t === 'sqrt') {
     const A = measure(g, n.a, fs, opts), w = A.w + fs * 0.62;
     return { w, a: A.a + fs * 0.14, d: A.d, draw: (x, y) => { g.strokeStyle = col(); g.lineWidth = Math.max(1, fs * 0.055); g.beginPath(); g.moveTo(x, y - fs * 0.2); g.lineTo(x + fs * 0.14, y - fs * 0.26); g.lineTo(x + fs * 0.3, y + A.d * 0.8); g.lineTo(x + fs * 0.5, y - A.a - fs * 0.08); g.lineTo(x + w, y - A.a - fs * 0.08); g.stroke(); A.draw(x + fs * 0.55, y); } };
+  }
+  if (n.t === 'mat') {
+    const cf = fs * 0.92, R = n.rows.map(r => r.map(c => measure(g, c, cf, opts))), nc = Math.max(1, ...R.map(r => r.length)), gap = fs * 0.8, rg = fs * 0.28;
+    const cw = []; for (let j = 0; j < nc; j++) cw.push(Math.max(0, ...R.map(r => r[j] ? r[j].w : 0)));
+    const ra = R.map(r => Math.max(cf * 0.72, ...r.map(c => c.a))), rd = R.map(r => Math.max(cf * 0.24, ...r.map(c => c.d)));
+    const H = ra.reduce((a, b) => a + b, 0) + rd.reduce((a, b) => a + b, 0) + rg * Math.max(0, R.length - 1), IW = cw.reduce((a, b) => a + b, 0) + gap * Math.max(0, nc - 1);
+    const L = { pmatrix: '(', bmatrix: '[', vmatrix: '|', Vmatrix: '‖', Bmatrix: '{', cases: '{', dcases: '{' }[n.env] || '', Rt = { pmatrix: ')', bmatrix: ']', vmatrix: '|', Vmatrix: '‖', Bmatrix: '}' }[n.env] || '';
+    const left = /cases|aligned|align|array|gathered|split/.test(n.env), dw = fs * 0.42, pad = fs * 0.15, axis = fs * 0.3, w = (L ? dw : 0) + (Rt ? dw : 0) + IW + 2 * pad;
+    const delim = (c, x0, y0, y1, right) => { const s = right ? -1 : 1, xm = right ? x0 + dw * 0.35 : x0 + dw * 0.65, xe = right ? x0 + dw * 0.75 : x0 + dw * 0.25; g.beginPath();
+      if (c === '(' || c === ')') { g.moveTo(xm, y0); g.quadraticCurveTo(xe - s * dw * 0.05, (y0 + y1) / 2, xm, y1); }
+      else if (c === '[' || c === ']') { g.moveTo(xm, y0); g.lineTo(xe, y0); g.lineTo(xe, y1); g.lineTo(xm, y1); }
+      else if (c === '|') { g.moveTo(xe + s * dw * 0.15, y0); g.lineTo(xe + s * dw * 0.15, y1); }
+      else if (c === '‖') { g.moveTo(xe, y0); g.lineTo(xe, y1); g.moveTo(xe + s * dw * 0.25, y0); g.lineTo(xe + s * dw * 0.25, y1); }
+      else if (c === '{' || c === '}') { const ym = (y0 + y1) / 2, q = (y1 - y0) / 4; g.moveTo(xm, y0); g.quadraticCurveTo(xe, y0, xe, y0 + q); g.lineTo(xe, ym - q * 0.4); g.quadraticCurveTo(xe, ym, xe - s * dw * 0.35, ym); g.quadraticCurveTo(xe, ym, xe, ym + q * 0.4); g.lineTo(xe, y1 - q); g.quadraticCurveTo(xe, y1, xm, y1); }
+      g.stroke(); };
+    return { w, a: axis + H / 2, d: H / 2 - axis, draw: (x, y) => { const top = y - axis - H / 2; let yy = top; const x0 = x + pad + (L ? dw : 0);
+      R.forEach((r, ri) => { const base = yy + ra[ri]; let xx = x0; for (let j = 0; j < nc; j++) { const c = r[j]; if (c) c.draw(left ? xx : xx + (cw[j] - c.w) / 2, base); xx += cw[j] + gap; } yy = base + rd[ri] + rg; });
+      g.save(); g.strokeStyle = col(); g.lineWidth = Math.max(0.6, fs * 0.06); if (L) delim(L, x + pad, top - fs * 0.05, top + H + fs * 0.05, false); if (Rt) delim(Rt, x + w - pad - dw, top - fs * 0.05, top + H + fs * 0.05, true); g.restore(); } };
   }
   if (n.t === 'over') {
     const A = measure(g, n.a, fs, opts);
@@ -536,6 +562,8 @@ function schematic(B) {
     if (!bad) for (const sg of segs) { for (const id of used) { if (sg.ends.includes(id)) continue; const f = fitOf(id), r = f.S * 0.35, x0 = Math.min(sg.a[0], sg.b[0]), x1 = Math.max(sg.a[0], sg.b[0]), y0 = Math.min(sg.a[1], sg.b[1]), y1 = Math.max(sg.a[1], sg.b[1]); if (x1 > f.x - r && x0 < f.x + r && y1 > f.y - r && y0 < f.y + r) { bad++; break; } } if (bad) break; }
     /* 符號疊在一起（模型沒寫座標，全部擠在預設位置）也不算乾淨 */
     { const U2 = [...used].map(fitOf); for (let i = 0; i < U2.length && !crowd; i++) for (let j = i + 1; j < U2.length; j++) { const a = U2[i], b = U2[j], r = (a.S + b.S) * 0.4; if (Math.abs(a.x - b.x) < r && Math.abs(a.y - b.y) < r) { crowd = true; break; } } }
+    /* 符號斜著擺（菱形電橋的 45°）：引擎的導線只走直角，斜的接腳接不乾淨，原地重走也會繞成一團。整張照接法重新排 */
+    if ([...used].some(id => fitOf(id).rot % 90 > 1e-6)) crowd = true;
     if (!bad && !crowd) return null;
   /* 第二步：符號留在模型畫的位置（旁白的「左邊」「右上」才對得上），只把導線重新走：方格上找直角路線，
      繞開符號、不碰別的接點組的線（同一組的線可以共用），轉彎越少越好。全部走得通就用這個；走不通才整張重新排 */
