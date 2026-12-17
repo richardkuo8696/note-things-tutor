@@ -40,7 +40,7 @@ mat：wood darkwood steel aluminum copper gold chrome plastic rubber ceramic gla
 - arrow from:[x,y,z]或id to:[...]或 dir:[x,y,z] len（一般箭頭）
 - force on:id kind:gravity|normal|friction|tension|applied（方向與大小引擎依物理算好；applied 要 dir、mag；tension 要 to:繩子另一端 id）
 - bar value max h grow:true（長條，會長出來）
-- axes len；curve fn:"[x(t),y(t),z(t)]" t:[t0,t1] grow:true；surface fn:"y(x,z)" x:[a,b] z:[a,b]（式子用 sin cos sqrt exp log PI 等，^ 是次方）
+- axes len:數字（三軸一樣長）或 [x長,y長,z長]（平面圖寫 [x,y,0] 就不畫 z 軸；軸長要配合曲線的大小）；curve fn:"[x(t),y(t),z(t)]" t:[t0,t1] grow:true；surface fn:"y(x,z)" x:[a,b] z:[a,b]（式子用 sin cos sqrt exp log PI 等，^ 是次方）
 - board（3D 空間裡的看板，上面畫清楚的 2D 內容）：size:[寬,高] style:white|paper|chalk|glass|dark|smoke|frost face:'cam'（永遠面向鏡頭）
   items（座標 x 0~100 左到右、y 0~(100×高/寬) 上到下，s 字級約 5~14，k:第幾步才出現）：
   {t:'text',text,x,y,s,b:true粗體} {t:'math',tex:'f=mg\\\\sin\\\\hl{\\\\theta}',x,y,s}（\\\\hl{} 強調色，支援 \\\\frac \\\\sqrt \\\\vec 上下標 希臘字）

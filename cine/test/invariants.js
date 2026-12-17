@@ -42,4 +42,5 @@ function overlapAll() { return (() => { const c = cine, S = [...c.objs.values()]
     for (const [g, I] of C.cur) { const w = g.w.id; if (/^ckt_(2_2|3_2)$/.test(w) && Math.abs(I) > 1e-9) out.push(w + ' 有電流 ' + I); }
     const Ib = Math.abs(C.sol.I.get('bat')); if (Math.abs(Ib - 0.015) > 1e-6) out.push('電池電流 ' + Ib + '，應為 0.015'); return out.concat(overlapAll()); }, 14);
   await T('接錯的電路要回報', 'circuit-faults.json', () => { const iss = cine.issues.join('\n'), out = []; if (!/短路：「r1」/.test(iss)) out.push('沒抓到 r1 短路'); if (!/斷路：「led」/.test(iss)) out.push('沒抓到 LED 懸空'); return out; }, 3);
+  await T('邏輯閘漏接要回報、單獨的符號不算', 'logic-faults.json', () => { const iss = cine.issues.join('\n'), out = []; if (!/「A1」的輸入 b 沒有接線/.test(iss)) out.push('沒抓到 A1.b 漏接'); if (/legend/.test(iss)) out.push('單獨展示的符號被誤判'); if (/「X1」|「O1」/.test(iss)) out.push('接好的閘被誤判'); return out; }, 3);
   await b.close(); console.log(fails.length ? fails.length + ' 項失敗' : '全部通過'); process.exit(fails.length ? 1 : 0); })();
