@@ -728,7 +728,11 @@ function fitOnce(B, g, K, stack = false) {
         f = { x, y, sc, b: [x + P.b[0] * sc, y + P.b[1] * sc, x + P.b[2] * sc, y + P.b[3] * sc], box: 1 }; }   // 自畫圖形用絕對座標、本來就會互相疊（盾上的圖案、輪廓裡的器官）：不推它，也不擋別的字（跟方框一樣當底圖）
     } else if (it.t === 'rect') {
       let ww = Math.min(+(it.wd || it.width || 20), W - 2 * M), hh = Math.min(+(it.ht || it.height || 10), H - 2 * M); let x = Math.max(M, Math.min(W - M - ww, num(it.x, 0))), y = Math.max(M, Math.min(H - M - hh, num(it.y, 0)));
-      let fs = sz; if (it.text) while (mw(String(it.text), fs, it.b) > ww * 0.92 && fs > 1.5) fs *= 0.92;
+      let fs = sz; if (it.text) { const T = String(it.text);
+        while (mw(T, fs, it.b) > ww * 0.92 && fs > sz * 0.8) fs *= 0.92;   // 方框裡的字先小縮一點
+        if (mw(T, fs, it.b) > ww * 0.92) { const cx = x + ww / 2, nw = Math.min(W - 2 * M, mw(T, fs, it.b) / 0.92 + 0.5); ww = nw; x = Math.max(M, Math.min(W - M - ww, cx - ww / 2)); }   // 還放不下就把方框往兩邊加寬（中心不動），不把字縮到看不見
+        while (mw(T, fs, it.b) > ww * 0.92 && fs > 1.5) fs *= 0.92;
+        if (hh < fs * 1.35) { const cy = y + hh / 2; hh = Math.min(H - 2 * M, fs * 1.35); y = Math.max(M, Math.min(H - M - hh, cy - hh / 2)); } }
       f = { x, y, ww, hh, fs, box: 1, b: [x, y, x + ww, y + hh] };
     } else if (it.t === 'graph') {
       const GL = graphLayout(it, mw); let sc = Math.min(1, (W - 2 * M) / GL.w, (H - 2 * M) / GL.h); if (it.wd) sc = Math.min((W - 2 * M) / GL.w, (H - 2 * M) / GL.h, +it.wd / GL.w);   /* 給了寬度（引擎排版）就放大到那個寬 */ const w = GL.w * sc, h = GL.h * sc;

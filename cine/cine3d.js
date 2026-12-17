@@ -239,7 +239,7 @@ export class Cine {
     /* 鏡面地板只倒映「放在地上、桌上」的實物；看板和懸在半空的（太陽、星球、飄著的粒子）倒影會像多出一顆東西，不倒映 */
     s.group.traverse(x => { if (x.userData && x.userData.setPart === 'mirror' && x.onBeforeRender && !x._cineWrap) { const orig = x.onBeforeRender; x._cineWrap = true;
       x.onBeforeRender = (...a) => { const hid = []; const gy = this.set && this.set.ground != null ? this.set.ground : 0;
-        for (const o of this.objs.values()) { if (!o.root.visible || o.support) continue; if (o.board) { o.root.visible = false; hid.push(o); continue; }   // 看板（字、式子、圖表）也不倒映：左右顛倒的字在字幕旁邊像一堆亂碼，等於畫面多一份看不懂的內容
+        for (const o of this.objs.values()) { if (!o.root.visible) continue; if (o.board) { o.root.visible = false; hid.push(o); continue; } if (o.support) continue;   // 看板（字、式子、圖表）也不倒映：左右顛倒的字在字幕旁邊像一堆亂碼，等於畫面多一份看不懂的內容
         const b = this._box(o); if (b.min.y - gy > Math.max(0.08, 0.25 * (b.max.y - b.min.y))) { o.root.visible = false; hid.push(o); } }
         try { orig.apply(x, a); } finally { for (const o of hid) o.root.visible = true; } }; } });
     if (this.zones) for (const Z of this.zones.values()) s.slot(Z.slot);
@@ -502,7 +502,11 @@ export class Cine {
       case 'curve': { const f = mathFn(s.fn || '[t, 0, 0]', ['t']); const [t0, t1] = s.t || [0, 1]; const pts = []; for (let i = 0; i <= 160; i++) { const t = t0 + (t1 - t0) * i / 160, p = f(t); if (Array.isArray(p) && p.every(isFinite)) pts.push(new T.Vector3(+p[0], +p[1], +p[2])); }
         if (pts.length < 2) throw new Error('曲線算不出點'); const cur = new T.CatmullRomCurve3(pts); const m = mesh(new T.TubeGeometry(cur, 240, +s.r || 0.008, 12, false), mat(s.mat || 'ink', col || '#f3f3f1'), 0); o.curve = { mesh: m, k: s.grow === false ? 1 : 0, pts: pts.map(v => v.clone()) }; m.geometry.setDrawRange(0, o.curve.k >= 1 ? Infinity : 0); o.free = true; break; }
       case 'surface': { const f = mathFn(s.fn || '0', ['x', 'z']); const [x0, x1] = s.x || [-0.5, 0.5], [z0, z1] = s.z || [-0.5, 0.5], n = 80; const geo = new T.PlaneGeometry(1, 1, n, n); geo.rotateX(-Math.PI / 2); const p = geo.attributes.position;
-        for (let i = 0; i < p.count; i++) { const x = x0 + (p.getX(i) + 0.5) * (x1 - x0), z = z0 + (p.getZ(i) + 0.5) * (z1 - z0); let y = +f(x, z); if (!isFinite(y)) y = 0; p.setXYZ(i, x, y, z); }
+        for (let i = 0; i < p.count; i++) { const x = x0 + (p.getX(i) + 0.5) * (x1 - x0), z = z0 + (p.getZ(i) + 0.5) * (z1 - z0); let y = +f(x, z); if (!isFinite(y)) y = NaN; p.setXYZ(i, x, y, z); }
+        /* 值域裁切（像畫函數圖設 zlim）：給了 y:[下,上] 照它；沒給就以所有點的中位數為準（中心剛好是奇點也不怕）、上下各 1.5 倍定義域寬，1/x 這類爆掉的地方不會把整張圖撐到幾百公尺。超出的三角形不畫 */
+        { const ys = []; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (isFinite(y)) ys.push(y); } ys.sort((a, b) => a - b); const yc = ys.length ? ys[ys.length >> 1] : NaN, sp = 1.5 * Math.max(x1 - x0, z1 - z0), [ya, yb] = Array.isArray(s.y) && s.y.length === 2 ? [+s.y[0], +s.y[1]] : isFinite(yc) ? [yc - sp, yc + sp] : [-sp, sp];
+          const bad = (i) => { const y = p.getY(i); return !(y >= ya - 1e-6 && y <= yb + 1e-6); }; const idx = geo.index.array; let cut = false; for (let i = 0; i < p.count; i++) if (bad(i)) { cut = true; break; }
+          if (cut) { const keep = []; for (let t = 0; t < idx.length; t += 3) if (!bad(idx[t]) && !bad(idx[t + 1]) && !bad(idx[t + 2])) keep.push(idx[t], idx[t + 1], idx[t + 2]); for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setY(i, isFinite(y) ? Math.min(Math.max(y, ya), yb) : Math.min(Math.max(0, ya), yb)); } geo.setIndex(keep); /* 沒畫的點也收進值域，外框才不會被它們撐大 */ } }
         geo.computeVertexNormals(); const m = mat(s.mat || 'plastic', col || '#d9dde2'); m.side = T.DoubleSide; mesh(geo, m, 0); o.free = true; break; }
       case 'asset': { const h = +s.h || 0.25; o.half = new T.Vector3(h / 2, h / 2, h / 2); o.cy = h / 2; this._loadAsset(o, s, mat); break; }
       case 'glb': { const h = +s.h || 0.2; o.half = new T.Vector3(h / 2, h / 2, h / 2); o.cy = h / 2; this._loadGLB(o, s.glb || s.url, h, mat); break; }
@@ -862,6 +866,7 @@ export class Cine {
     if (o.board && o.spec.hide && !o._shown) return;   // 先藏著的看板（下一頁投影片）：等它 show 的那一段再看，那時同位置的舊看板通常已收起來
     const gone = new Set(); for (const a of (beat && Array.isArray(beat.do) ? beat.do : [])) for (const k of ['hide', 'remove']) if (a && a[k] != null) for (const x of [].concat(a[k])) gone.add(String(x));
     if (o.board && o.deferred) return;   // 後面段落才出現的看板（先畫好藏著）：圖層、避讓都等它出現那一段再判斷（那一段可能會把同位置的舊看板收起來，是換一張不是圖層）
+    if (o.board && this.set && this.set.ground != null && !o.layerOf) { const gy = this.set.ground, b = this._box(o); if (b.min.y < gy + 0.02) { o.root.position.y += gy + 0.02 - b.min.y; o.root.updateMatrixWorld(true); } }   // 看板不鑽到地板下（模型把中心寫在地面或負的 y：下半截埋進地板、鏡面地板映出倒過來的字）；抬上來之後撞到別的看板，下面 _boardGap 會挪開
     if (o.board && this._boardLayer(o, gone)) return;
     if (o.board) this._boardGap(o, beat);   // 後面段落才出現的看板，等它出現時再看（那一段可能會把舊看板收起來）
     for (let k = 0; k < 12; k++) {
@@ -1172,6 +1177,9 @@ export class Cine {
   _checkFrame(k) {
     const cam = this.camera; this._applyCam(); cam.updateMatrixWorld();
     const vis = [...this.objs.values()].filter(o => SOLID.has(o.kind) && o.root.visible && o.opacity > 0.3 && (!o.zone || o.zone.name === this.zone));
+    /* 主體不一定是實心物件：曲面、曲線、座標軸、箭頭也是畫面內容。只看實心的會把「看三個平面」當成畫面空的，改去推近旁邊一顆小球 */
+    const shown = (o) => o.root.visible && o.opacity > 0.3 && (!o.zone || o.zone.name === this.zone) && !this._box(o).isEmpty();
+    const lk = this._lookIds(k.look); for (const id of lk) { const o = this._get(id); if (o && !vis.includes(o) && shown(o)) vis.push(o); }
     if (!vis.length) return;
     const area = (list) => { let x0 = 1, y0 = 1, x1 = -1, y1 = -1, any = false; for (const o of list) { const b = this._box(o); for (let i = 0; i < 8; i++) { const q = new T.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(cam); if (q.z > 1) continue; any = true; x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); } } if (!any) return 0; x0 = Math.max(x0, -1); y0 = Math.max(y0, -1); x1 = Math.min(x1, 1); y1 = Math.min(y1, 1); return x1 > x0 && y1 > y0 ? (x1 - x0) * (y1 - y0) / 4 : 0; };
     const ids = this._lookIds(k.look).filter(id => vis.some(o => o.id === id));
@@ -1241,16 +1249,18 @@ export class Cine {
     const ids = this._lookIds(look); const pts = this._lookPts(look); if (!ids.length && !pts.length) return null;
     /* 一起看的東西有的在繞圈（地球繞太陽）、有的不動：把整個軌道範圍框進來，不然一轉就出框 */
     const b = new T.Box3(), os = ids.map(id => this._get(id)).filter(Boolean), mixed = os.some(o => !this._isMoving(o));
-    for (const o of os) { b.union(this._box(o)); if (mixed && o._range) b.union(o._range); } for (const q of pts) b.expandByPoint(q);
+    for (const o of os) { b.union(this._box(o)); if (mixed && o._range) b.union(o._range); } for (const q of pts) b.expandByPoint(q); this._aboveGround(b);
     return b.isEmpty() ? null : b.getCenter(new T.Vector3());
   }
   /* look 陣列裡混寫的座標點（[[0,0.3,0],"earth"]：太陽所在的點加上地球） */
   _lookPts(look) { return Array.isArray(look) && !(look.length === 3 && look.every(isNum)) ? look.filter(x => Array.isArray(x) && x.length === 3 && x.every(isNum)).map(x => V(x).add(this._zoneOrigin())) : []; }
   _offsetFor(layout) { const r = this.safeRect(layout); return [0.5 - (r.x0 + r.x1) / 2, 0.5 - (r.y0 + r.y1) / 2]; }
   /* 自動取景：找最近的距離，讓看的物件完整落在安全區（不被圓角、外框、字幕切到） */
+  /* 地板下面的部分看不到（不透明地板擋住）：取景只算地面以上，不然一張從地底穿上來的曲面會讓鏡頭退到很遠、對準地底 */
+  _aboveGround(b) { const gy = this.set && this.set.ground; if (gy == null || b.isEmpty() || b.max.y <= gy + 0.01) return b; if (b.min.y < gy) b.min.y = gy; return b; }
   _fitDist(ids, look, dir, fov, layout, tight, extra) {
     const b = new T.Box3(), os = ids.map(id => this._get(id)).filter(Boolean), mixed = (extra && extra.length) || os.some(o => !this._isMoving(o));
-    for (const o of os) { b.union(this._box(o)); if (mixed && o._range) b.union(o._range); } for (const q of extra || []) b.expandByPoint(q);
+    for (const o of os) { b.union(this._box(o)); if (mixed && o._range) b.union(o._range); } for (const q of extra || []) b.expandByPoint(q); this._aboveGround(b);
     if (b.isEmpty()) return Math.max(0.6, look.distanceTo(this.cam.pos)) || 1.5;
     const cam = this.camera.clone(); cam.fov = fov; const r = this.safeRect(layout), [ox, oy] = this._offsetFor(layout);
     cam.setViewOffset(this.W, this.H, this.W * ox, this.H * oy, this.W, this.H);
@@ -1391,7 +1401,7 @@ export class Cine {
     if (a.scale != null) { const o = get(a.scale); if (o && this._fit && (this._fit.ids || []).includes(o.id)) this._fit.hold = true;   // 主體在變大變小：鏡頭不跟著縮放（不然畫面上看起來一樣大，看不出變化），只在超出畫面時退後
       if (o) { const s0 = o.root.scale.clone(), s1 = Array.isArray(a.to) ? V(a.to) : new T.Vector3(1, 1, 1).multiplyScalar(isNum(a.to) ? a.to : 1); this.tween(0, dur, p => o.root.scale.lerpVectors(s0, s1, p), ease); } }
     if (a.morph != null) { /* 形狀匹配轉場：A 變形移到 B 的位置大小，然後交棒給 B */
-      const A = get(a.morph), B = get(a.into); if (A && B) { const pa = A.root.position.clone(), pb = B.root.position.clone(), ba = this._box(A).getSize(new T.Vector3()), bb = this._box(B).getSize(new T.Vector3()); const sa = A.root.scale.clone(), k = new T.Vector3(bb.x / Math.max(ba.x, 1e-4), bb.y / Math.max(ba.y, 1e-4), bb.z / Math.max(ba.z, 1e-4)).multiply(sa);
+      const A = get(a.morph), B = get(a.into); if (A && B && A === B) this._issue('「' + a.morph + '」morph 成自己，沒有變化：要變成別的形狀請先建另一個物件當 into'); if (A && B && A !== B) { const pa = A.root.position.clone(), pb = B.root.position.clone(), ba = this._box(A).getSize(new T.Vector3()), bb = this._box(B).getSize(new T.Vector3()); const sa = A.root.scale.clone(), k = new T.Vector3(bb.x / Math.max(ba.x, 1e-4), bb.y / Math.max(ba.y, 1e-4), bb.z / Math.max(ba.z, 1e-4)).multiply(sa);
         this._setOpacity(B, 0); this.tween(0, dur, p => { A.root.position.lerpVectors(pa, pb, p); A.root.scale.lerpVectors(sa, k, p); if (p > 0.6) { const q = (p - 0.6) / 0.4; this._setOpacity(B, q); this._setOpacity(A, 1 - q); } }, ease, null, () => { A.root.position.copy(pa); A.root.scale.copy(sa); }); } }
     if (a.tint != null) { const on = new Set(ids(a.tint)); for (const x of [...on]) { const k = x.indexOf('.'); if (k > 0 && this._get(x.slice(0, k)) && this._get(x.slice(0, k)).board) on.add(x.slice(k + 1)); }   /* 「看板id.項目id」：看板上用項目 id 比對 */
       for (const o of this.objs.values()) if (o.board) { o.board.hl = on; o.board.dirty = true; if (o.board.items.some(it => it && (on.has(String(it.id)) || on.has(String(it.ref))))) on.add(o.id); } for (const o of this.objs.values()) { if (o.free && o.kind !== 'force' && o.kind !== 'arrow' && o.kind !== 'bar' && !on.has(o.id)) continue; const t0 = o.tint, t1 = on.has(o.id) && !o.board ? 1 : 0, d0 = o.dim, d1 = on.has(o.id) ? 1 : (a.dim === false ? 1 : 0.3); this.tween(0, Math.max(0.4, dur), p => { o.tint = t0 + (t1 - t0) * p; o.dim = d0 + (d1 - d0) * p; this._paint(o); }, ease); } for (const L of this.overlay.labels) L.accent = on.has(L.id.split('/').pop()); }
