@@ -1,0 +1,7 @@
+{"topic":"電路","scene":"faults","beats":[{"say":"接錯的電路","objs":[
+{"id":"bat","find":"battery","at":[-0.08,0,0]},
+{"id":"r1","find":"resistor","at":[0,0,-0.04]},
+{"id":"r2","find":"resistor","at":[0,0,0.04]},
+{"id":"led","find":"led","at":[0.07,0,0]},
+{"id":"ckt","shape":"circuit","nets":[["bat.+","r1.a","r1.b"],["r2.a","bat.-"],["led.anode","bat.+"]]}
+]}]}

@@ -1,0 +1,7 @@
+{"topic":"機械","scene":"crank","beats":[{"say":"曲柄滑塊","objs":[
+{"id":"hub","shape":"cyl","r":0.02,"h":0.04,"rot":[90,0,0],"at":[0,0.3,0],"float":true},
+{"id":"crank","shape":"box","size":[0.15,0.02,0.02],"at":[0.075,0.3,0.04],"float":true,"pivot":[0,0.3,0.04]},
+{"id":"pin","shape":"cyl","r":0.01,"h":0.03,"rot":[90,0,0],"at":[0.15,0.3,0.06],"float":true,"part":"crank"},
+{"id":"slider","shape":"box","size":[0.08,0.06,0.06],"at":[0.5,0.3,0.06],"float":true,"slide":"x"},
+{"id":"rod","shape":"rod","from":"pin","to":"slider","r":0.006}
+],"do":[{"spin":"crank","axis":[0,0,1],"rate":90}]}]}

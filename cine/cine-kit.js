@@ -8,7 +8,9 @@ const lathe = (T, pts, seg = 48) => new T.LatheGeometry(pts.map(p => new T.Vecto
 function glassware(T, mat, prof, liquid, opt) {
   const g = G(T), w = 0.0018;
   const outer = prof, inner = prof.map(([r, y]) => [Math.max(0, r - w), Math.max(w, y)]).reverse();
-  add(T, g, lathe(T, outer.concat(inner)), mat('glass'));
+  /* 外壁從軸心的杯底開始、內壁收回軸心：杯底是封閉的（不然從低角度看杯子沒有底） */
+  const close = (a, b) => (a[0] > 0 ? [b] : []);
+  add(T, g, lathe(T, close(outer[0], [0, outer[0][1]]).concat(outer, inner, close(inner[inner.length - 1], [0, inner[inner.length - 1][1]]))), mat('glass'));
   const lv = opt.level != null ? +opt.level : liquid;
   if (lv > 0) { const top = prof[prof.length - 1][1] * lv; const pts = [[0, w]]; for (const [r, y] of prof) { if (y > top) { pts.push([Math.max(0, interp(prof, top) - w * 1.6), top]); break; } pts.push([Math.max(0, r - w * 1.6), Math.max(w, y)]); } pts.push([0, top]); add(T, g, lathe(T, pts), mat('water', opt.color || '#7fc3ff')); }
   return g;
@@ -53,7 +55,7 @@ function molecule(T, mat, opt) {
 const ZN = { H: 1, He: 2, Li: 3, Be: 4, B: 5, C: 6, N: 7, O: 8, F: 9, Ne: 10, Na: 11, Mg: 12, Al: 13, Si: 14, P: 15, S: 16, Cl: 17, Ar: 18, K: 19, Ca: 20 };
 function atom(T, mat, opt) {
   const Z = Math.max(1, Math.min(20, +opt.z || ZN[opt.el] || 6)), g = G(T);
-  const nuc = G(T); g.add(nuc);
+  const nuc = G(T); nuc.name = 'nucleus'; g.add(nuc);   // 部位用名字找（殼層數不同，原子核高度不同，不寫死座標）
   for (let i = 0; i < Z * 2; i++) { const u = Math.random() * 2 - 1, t = Math.random() * 6.283, r = 0.012 * Math.cbrt(Z * 2) * Math.cbrt(Math.random()); add(T, nuc, new T.SphereGeometry(0.0055, 16, 10), mat('plastic', i % 2 ? '#e03131' : '#adb5bd'), r * Math.sqrt(1 - u * u) * Math.cos(t), r * u, r * Math.sqrt(1 - u * u) * Math.sin(t)); }
   let left = Z, sh = 0; const caps = [2, 8, 8, 18];
   while (left > 0) { const n = Math.min(left, caps[sh]), R = 0.04 + sh * 0.03; const ring = add(T, g, new T.TorusGeometry(R, 0.0009, 8, 96), mat('ink', '#9aa4b2')); ring.rotation.x = Math.PI / 2; for (let i = 0; i < n; i++) { const t = i / n * 6.283; add(T, g, new T.SphereGeometry(0.0045, 16, 10), mat('emissive', '#4dabf7'), R * Math.cos(t), 0, R * Math.sin(t)).name = 'e' + (sh + 1) + '_' + (i + 1); } left -= n; sh++; }
@@ -80,8 +82,8 @@ function meter(T, mat, opt) {
   for (let i = 0; i <= 10; i++) { const a = Math.PI * (1.2 + 0.06 * i); x.lineWidth = i % 5 ? 2 : 4; x.beginPath(); x.moveTo(128 + Math.cos(a) * 120, 170 + Math.sin(a) * 120); x.lineTo(128 + Math.cos(a) * (i % 5 ? 106 : 98), 170 + Math.sin(a) * (i % 5 ? 106 : 98)); x.stroke(); }
   x.fillStyle = '#222'; x.font = 'bold 56px sans-serif'; x.textAlign = 'center'; x.fillText(sym, 128, 150);
   const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; const fm = new T.MeshStandardMaterial({ map: tex, roughness: 0.6 });
-  const face = add(T, g, new T.PlaneGeometry(W * 0.86, H * 0.78), fm, 0, H * 0.5, D / 2 + 0.0006);
-  const piv = new T.Group(); piv.position.set(0, H * 0.5 - H * 0.39 + H * 0.78 * (30 / 200), D / 2 + 0.0012); g.add(piv);
+  const face = add(T, g, new T.PlaneGeometry(W * 0.86, H * 0.78), fm, 0, H * 0.5, D / 2 + 0.0001);
+  const piv = new T.Group(); piv.name = 'needle'; piv.position.set(0, H * 0.5 - H * 0.39 + H * 0.78 * (30 / 200), D / 2 + 0.0006); g.add(piv);
   const nd = add(T, piv, new T.BoxGeometry(0.0012, H * 0.62, 0.0008), mat('plastic', '#d62828'), 0, H * 0.31, 0); piv.rotation.z = -read * 0.94;
   for (const sx of [-1, 1]) { cyl(T, g, mat('plastic', sx < 0 ? '#1b1b1b' : '#c92a2a'), 0.0045, 0.008, sx * W * 0.32, H, -D * 0.1); cyl(T, g, mat('aluminum'), 0.0022, 0.004, sx * W * 0.32, H + 0.008, -D * 0.1); }
   return g;
@@ -108,7 +110,7 @@ function dna(T, mat, opt) {
 }
 function screenDevice(T, mat, w, h, d, r, opt) {
   const g = G(T); const body = add(T, g, new T.BoxGeometry(w, h, d), mat('aluminum', opt.color || '#2b2f36')); body.position.y = h / 2;
-  const scr = add(T, g, new T.PlaneGeometry(w * 0.92, h * 0.94), mat('emissive', opt.screen || '#1c7ed6')); scr.position.set(0, h / 2, d / 2 + 0.0005); scr.name = 'screen';
+  const scr = add(T, g, new T.PlaneGeometry(w * 0.92, h * 0.94), mat('emissive', opt.screen || '#1c7ed6')); scr.position.set(0, h / 2, d / 2 + 0.0001); scr.name = 'screen';
   return g;
 }
 
@@ -119,12 +121,12 @@ export const KIT = {
   test_tube: { z: '試管', e: 'test tube chemistry lab', h: 0.15, a: { mouth: [0, 0.15, 0], bottom: [0, 0, 0] }, o: '直立，管口朝上', b: (T, m, o) => glassware(T, m, Array.from({ length: 8 }, (_, i) => { const a = -Math.PI / 2 + i / 7 * Math.PI / 2; return [Math.max(0.0001, 0.008 * Math.cos(a)), 0.008 + 0.008 * Math.sin(a)]; }).concat([[0.008, 0.145], [0.0095, 0.15]]), 0.35, o) },
   test_tube_rack: { z: '試管架 試管', e: 'test tube rack chemistry lab', h: 0.15, a: { tube1: [-0.06, 0.16, 0], tube2: [-0.02, 0.16, 0], tube3: [0.02, 0.16, 0], tube4: [0.06, 0.16, 0] }, o: '長邊沿 x，四支試管直立排在 x 方向', b: (T, m, o) => { const g = G(T), w = m('wood'); box(T, g, w, 0.2, 0.01, 0.05); box(T, g, w, 0.2, 0.01, 0.05, 0, 0.07); for (const x of [-0.095, 0.095]) box(T, g, w, 0.01, 0.07, 0.05, x); const cs = ['#ff6b6b', '#4dabf7', '#51cf66', '#fcc419']; for (let i = 0; i < 4; i++) { const t = KIT.test_tube.b(T, m, { color: cs[i], level: 0.4 + i * 0.1 }); t.position.set(-0.06 + i * 0.04, 0.012, 0); g.add(t); } return g; } },
   graduated_cylinder: { z: '量筒', e: 'graduated cylinder measuring chemistry lab', h: 0.25, a: { mouth: [0, 0.25, 0] }, o: '直立，開口朝上', b: (T, m, o) => { const g = G(T); cyl(T, g, m('plastic', '#4dabf7'), 0.03, 0.008); const t = glassware(T, m, [[0.012, 0], [0.012, 0.235], [0.015, 0.242]], 0.6, o); t.position.y = 0.008; g.add(t); return g; } },
-  pipette: { z: '滴管 吸管', e: 'pipette dropper chemistry lab', h: 0.15, a: { tip: [0, 0, 0], bulb: [0, 0.135, 0] }, o: '直立，尖端（tip）朝下，紅色橡皮球在上', b: (T, m, o) => { const g = G(T); const t = glassware(T, m, [[0.0001, 0], [0.0025, 0.01], [0.004, 0.03], [0.004, 0.11]], 0, o); g.add(t); const bulb = add(T, g, new T.SphereGeometry(0.009, 24, 16), m('rubber', '#c92a2a')); bulb.position.y = 0.125; bulb.scale.y = 1.6; return g; } },
+  pipette: { z: '滴管 吸管', e: 'pipette dropper chemistry lab', h: 0.15, a: { tip: [0, 0, 0], bulb: [0, 0.135, 0] }, o: '直立，尖端（tip）朝下，紅色橡皮球在上', b: (T, m, o) => { const g = G(T); const t = glassware(T, m, [[0.0001, 0], [0.0025, 0.01], [0.004, 0.03], [0.004, 0.11]], 0, o); g.add(t); const bulb = add(T, g, new T.SphereGeometry(0.009, 24, 16), m('rubber', '#c92a2a')); bulb.position.y = 0.122; bulb.scale.y = 1.6; return g; } },
   petri_dish: { z: '培養皿', e: 'petri dish biology lab culture', h: 0.015, a: { center: [0, 0.008, 0] }, o: '扁平圓盤，平放', b: (T, m, o) => glassware(T, m, [[0.045, 0], [0.046, 0.002], [0.046, 0.014], [0.047, 0.015]], 0.4, Object.assign({ color: '#f3d9a4' }, o)) },
   alcohol_lamp: { z: '酒精燈', e: 'alcohol lamp spirit burner chemistry lab', h: 0.1, a: { flame: [0, 0.11, 0] }, o: '直立，火焰在頂端', b: (T, m, o) => { const g = glassware(T, m, [[0.035, 0], [0.037, 0.004], [0.035, 0.04], [0.012, 0.065], [0.01, 0.07]], 0.5, o); cyl(T, g, m('aluminum'), 0.011, 0.012, 0, 0.068); cyl(T, g, m('fabric', '#f8f0e0'), 0.003, 0.02, 0, 0.078); const f = add(T, g, new T.ConeGeometry(0.006, 0.025, 16), m('emissive', '#ffa94d')); f.position.y = 0.11; f.name = 'flame'; return g; } },
   tripod_stand: { z: '鐵架 三腳架 石棉網', e: 'tripod stand wire gauze lab', h: 0.15, a: { top: [0, 0.152, 0] }, o: '三腳架，頂端是平的石棉網（top），可把燒杯放 on 它', b: (T, m, o) => { const g = G(T), s = m('steel'); for (let i = 0; i < 3; i++) { const a = i * 2.094; const l = add(T, g, new T.CylinderGeometry(0.003, 0.003, 0.15, 8), s); l.position.set(0.05 * Math.cos(a), 0.075, 0.05 * Math.sin(a)); l.rotation.set(Math.sin(a) * 0.2, 0, -Math.cos(a) * 0.2); } const r = add(T, g, new T.TorusGeometry(0.055, 0.003, 8, 48), s); r.rotation.x = Math.PI / 2; r.position.y = 0.148; box(T, g, m('matte', '#9aa0a6'), 0.11, 0.002, 0.11, 0, 0.15); return g; } },
   molecule: { z: '分子 分子模型 球棍模型 水分子 二氧化碳 甲烷 氨 苯 乙醇 葡萄糖 氯化鈉 晶格', e: 'molecule molecular model ball stick water h2o co2 methane ammonia benzene ethanol glucose oxygen hydrogen nitrogen salt crystal lattice', h: 0.12, a: {}, o: '原子以 元素＋編號 命名（例如 O1、H2），可直接指名', p: 'formula:"H2O"（可 CO2 CH4 NH3 O2 H2 N2 HCl C2H6 C2H4 C2H2 ethanol benzene glucose NaCl）, style:"ballstick"|"space"', b: molecule },
-  atom: { z: '原子 原子模型 電子 殼層 原子核 質子 中子', e: 'atom atomic model bohr electron shell nucleus proton neutron', h: 0.2, a: { nucleus: [0, 0.04, 0] }, o: '原子核在中心，電子軌道是水平圓環（在 xz 平面），電子名稱 e殼層_第幾個（例如 e2_3）', p: 'el:"C"（或 z:原子序 1–20）', b: atom },
+  atom: { loose: true, z: '原子 原子模型 電子 殼層 原子核 質子 中子', e: 'atom atomic model bohr electron shell nucleus proton neutron', h: 0.2, a: {}, o: '原子核（部位 nucleus）在中心，電子軌道是水平圓環（在 xz 平面），電子名稱 e殼層_第幾個（例如 e2_3）', p: 'el:"C"（或 z:原子序 1–20）', b: atom },
   animal_cell: { z: '細胞 動物細胞 細胞核 粒線體 細胞膜', e: 'cell animal cell biology nucleus mitochondria membrane organelle', h: 0.2, a: {}, o: '半透明細胞膜包著胞器；可指名的部位：nucleus 細胞核、nucleolus 核仁、mitochondria 粒線體、er 內質網、ribosome 核糖體', b: (T, m, o) => cell(T, m, Object.assign({}, o, { kind: 'animal' })) },
   plant_cell: { z: '植物細胞 葉綠體 細胞壁 液泡', e: 'plant cell biology chloroplast cell wall vacuole', h: 0.17, a: {}, o: '方形細胞壁；部位：nucleus、vacuole 液泡、chloroplast 葉綠體、mitochondria', b: (T, m, o) => cell(T, m, Object.assign({}, o, { kind: 'plant' })) },
   dna: { z: 'DNA 去氧核糖核酸 雙螺旋 基因', e: 'dna double helix gene genetics', h: 0.32, a: { top: [0, 0.31, 0], bottom: [0, 0.01, 0] }, o: '直立的雙螺旋，長軸沿 y', b: dna },
@@ -132,9 +134,14 @@ export const KIT = {
   capacitor: { z: '電容', e: 'capacitor electrolytic electronic component circuit', h: 0.04, a: { '+': [0.0025, 0, 0], '-': [-0.0025, 0, 0] }, o: '直立圓柱，兩腳在底下；+ 腳在 +x 側', b: (T, m) => { const g = G(T); cyl(T, g, m('aluminum', '#1f4fa8'), 0.007, 0.02, 0, 0.012); cyl(T, g, m('aluminum'), 0.0072, 0.001, 0, 0.032); for (const x of [-0.0025, 0.0025]) cyl(T, g, m('aluminum'), 0.0004, 0.012, x); return g; } },
   led: { z: 'LED 發光二極體', e: 'led light emitting diode electronic component', h: 0.03, a: { anode: [0.0012, 0, 0], cathode: [-0.0012, 0, 0], light: [0, 0.021, 0] }, o: '直立，燈頭在上、兩腳在下；anode（正，+x 側）、cathode（負，-x 側）', p: 'color:"#ff4040"', b: (T, m, o) => { const g = G(T); const c = o.color || '#ff4040'; cyl(T, g, m('glass', c), 0.0028, 0.006, 0, 0.012); const d = add(T, g, new T.SphereGeometry(0.0028, 16, 10, 0, 6.283, 0, Math.PI / 2), m('emissive', c)); d.position.y = 0.018; d.name = 'light'; for (const x of [-0.0012, 0.0012]) cyl(T, g, m('aluminum'), 0.0003, 0.012, x); return g; } },
   meter: { z: '電表 檢流計 電壓表 電流表 伏特計 安培計 歐姆表', e: 'meter galvanometer voltmeter ammeter multimeter gauge dial needle', h: 0.067, a: { a: [-0.0224, 0.067, -0.0035], b: [0.0224, 0.067, -0.0035] }, o: '錶面朝 +z（朝鏡頭），兩個接線柱在頂上：a（-x 黑）、b（+x 紅）；kind 寫錶面上的字（G／V／A／Ω），read 指針位置 -1～1（0 置中），用 {"set":"id","read":0.6} 讓指針偏轉', p: 'kind:G read:0', b: meter },
-  battery: { z: '電池 乾電池', e: 'battery cell aa electric', h: 0.05, a: { '+': [0, 0.0485, 0], '-': [0, 0, 0] }, o: '直立圓柱、長軸沿 y，正極（+，有凸點）在上端、負極（-）在底面；要躺平寫 axis:"+x"（正極朝右）或 axis:"-x"（正極朝左），引擎自己轉', b: (T, m) => { const g = G(T); cyl(T, g, m('aluminum', '#2b2b2b'), 0.007, 0.046); cyl(T, g, m('aluminum', '#e8590c'), 0.00705, 0.012, 0, 0.034); cyl(T, g, m('aluminum'), 0.0025, 0.0025, 0, 0.046); return g; } },
-  switch: { z: '開關 閘刀開關', e: 'knife switch electric circuit', h: 0.03, a: { a: [-0.02, 0.018, 0], b: [0.02, 0.018, 0] }, o: '平放在木底座上，兩個接點沿 x；閘刀 lever', b: (T, m) => { const g = G(T); box(T, g, m('wood'), 0.06, 0.006, 0.03); for (const x of [-0.02, 0.02]) box(T, g, m('copper'), 0.004, 0.012, 0.01, x, 0.006); const k = box(T, g, m('copper'), 0.045, 0.002, 0.006, 0, 0.016); k.rotation.z = 0.35; k.name = 'lever'; return g; } },
-  transistor: { z: '電晶體', e: 'transistor electronic component', h: 0.025, a: { e: [-0.0013, 0, 0], b: [0, 0, 0], c: [0.0013, 0, 0] }, o: '直立，三支腳在下，沿 x 依序 e、b、c', b: (T, m) => { const g = G(T); const b = add(T, g, new T.CylinderGeometry(0.0025, 0.0025, 0.005, 24, 1, false, 0, Math.PI), m('plastic', '#222')); b.position.y = 0.015; b.rotation.x = Math.PI / 2; for (const x of [-0.0013, 0, 0.0013]) cyl(T, g, m('aluminum'), 0.0002, 0.013, x); return g; } },
+  battery: { z: '電池 乾電池', e: 'battery cell aa electric', h: 0.05, a: { '+': [0, 0.0485, 0], '-': [0, 0, 0] }, o: '直立圓柱、長軸沿 y，正極（+，有凸點）在上端、負極（-）在底面；要躺平寫 axis:"+x"（正極朝右）或 axis:"-x"（正極朝左），引擎自己轉', p: 'v:電壓（預設 1.5）', b: (T, m) => { const g = G(T); cyl(T, g, m('aluminum', '#2b2b2b'), 0.007, 0.046); cyl(T, g, m('aluminum', '#e8590c'), 0.00705, 0.012, 0, 0.034); cyl(T, g, m('aluminum'), 0.0025, 0.0025, 0, 0.046); return g; } },
+  switch: { z: '開關 閘刀開關', e: 'knife switch electric circuit', h: 0.03, a: { a: [-0.02, 0.018, 0], b: [0.02, 0.018, 0] }, p: 'open:true 打開（斷路）', o: '平放在木底座上，兩個接點沿 x；閘刀 lever', b: (T, m, o) => { const g = G(T); box(T, g, m('wood'), 0.06, 0.006, 0.03); for (const x of [-0.02, 0.02]) box(T, g, m('copper'), 0.004, 0.012, 0.01, x, 0.006);
+      /* 閘刀繞左邊的接點轉：閉合時平放壓在兩個接點上（通路），open:true 時掀起來（斷路）；跟電路解算用同一個參數 */
+      const pv = new T.Group(); pv.name = 'lever'; pv.position.set(-0.02, 0.018, 0); g.add(pv); box(T, pv, m('copper'), 0.046, 0.002, 0.006, 0.022, -0.001); pv.rotation.z = o.open === true || o.closed === false || o.on === false ? 0.9 : 0; return g; } },
+  transistor: { z: '電晶體', e: 'transistor electronic component to-92', h: 0.0175, a: { e: [-0.00127, 0, -0.0012], b: [0, 0, -0.0012], c: [0.00127, 0, -0.0012] }, o: '直立 TO-92：黑色半圓柱本體在上、平面（有字的那面）朝 +z，三支腳在下，沿 x 依序 e、b、c', b: (T, m) => { const g = G(T), R = 0.0023, H = 0.0045, y0 = 0.013, pm = m('plastic', '#222');
+      /* 本體：軸線直立的半圓柱，圓背朝 -z、平面朝 +z（平面補一片，不是空的），底面坐在腳上 */
+      add(T, g, new T.CylinderGeometry(R, R, H, 24, 1, false, Math.PI / 2, Math.PI), pm, 0, y0 + H / 2, 0); add(T, g, new T.BoxGeometry(2 * R, H, 0.0003), pm, 0, y0 + H / 2, -0.00015);
+      for (const x of [-0.00127, 0, 0.00127]) cyl(T, g, m('aluminum'), 0.0002, y0 + 0.0005, x, 0, -0.0012); return g; } },
   ic_chip: { z: 'IC 晶片 積體電路', e: 'ic chip integrated circuit microchip', h: 0.006, a: { pin1: [-0.0088, 0.001, -0.0048] }, o: '平放，長邊沿 x，兩排腳在 ±z', b: (T, m) => { const g = G(T); box(T, g, m('plastic', '#1e1e1e'), 0.02, 0.003, 0.008, 0, 0.002); for (let i = 0; i < 8; i++) for (const z of [-0.0048, 0.0048]) box(T, g, m('aluminum'), 0.0006, 0.002, 0.0016, -0.0088 + i * 0.0025, 0, z); return g; } },
   inductor: { z: '電感 線圈', e: 'inductor coil wire electromagnet', h: 0.03, a: { a: [-0.02, 0.012, 0], b: [0.02, 0.012, 0] }, o: '線圈長軸沿 x（橫躺），兩端 a（-x）、b（+x）', b: (T, m) => { const g = G(T); const pts = Array.from({ length: 241 }, (_, i) => { const t = i / 240 * 12 * 6.283; return new T.Vector3(-0.02 + i / 240 * 0.04, 0.012 + 0.01 * Math.sin(t), 0.01 * Math.cos(t)); }); add(T, g, new T.TubeGeometry(new T.CatmullRomCurve3(pts), 480, 0.0012, 8), m('copper')); const c = add(T, g, new T.CylinderGeometry(0.007, 0.007, 0.046, 24), m('steel', '#555')); c.rotation.z = Math.PI / 2; c.position.y = 0.012; return g; } },
   breadboard: { z: '麵包板', e: 'breadboard prototyping electronics', h: 0.01, a: { center: [0, 0.009, 0] }, o: '平放，長邊沿 x，插孔面朝上', b: (T, m) => { const g = G(T); box(T, g, m('plastic', '#f1f3f5'), 0.165, 0.009, 0.055); for (let i = 0; i < 30; i++) for (let j = 0; j < 10; j++) box(T, g, m('rubber'), 0.0012, 0.0002, 0.0012, -0.075 + i * 0.0052, 0.009, -0.023 + j * 0.0052 + (j > 4 ? 0.003 : 0)); return g; } },
@@ -152,6 +159,27 @@ export const KIT = {
   globe: { z: '地球儀', e: 'globe earth world map', h: 0.35, a: { center: [0, 0.21, 0] }, o: '地球儀，地軸傾斜', b: (T, m, o) => { const g = G(T); cyl(T, g, m('wood', null), 0.07, 0.02); cyl(T, g, m('gold'), 0.006, 0.12, 0, 0.02); const p = KIT.planet.b(T, m, { kind: 'earth' }); p.scale.setScalar(0.7); p.position.y = 0.11; p.rotation.z = 0.41; g.add(p); return g; } },
   thermometer: { z: '溫度計', e: 'thermometer temperature', h: 0.2, a: { bulb: [0, 0.006, 0], top: [0, 0.2, 0] }, o: '直立，紅色液泡在下', b: (T, m) => { const g = glassware(T, m, [[0.0001, 0], [0.006, 0.006], [0.004, 0.014], [0.004, 0.2]], 0, {}); add(T, g, new T.SphereGeometry(0.005, 16, 10), m('plastic', '#e03131'), 0, 0.006, 0); cyl(T, g, m('plastic', '#e03131'), 0.0015, 0.1, 0, 0.008).name = 'mercury'; return g; } },
   prism: { z: '三稜鏡 稜鏡', e: 'prism triangular glass optics light', h: 0.08, a: { center: [0, 0.05, 0] }, o: '三角柱橫躺、長軸沿 z，光從 ±x 方向射入射出', b: (T, m) => { const g = G(T); const geo = new T.CylinderGeometry(0.05, 0.05, 0.08, 3); const p = add(T, g, geo, m('glass')); p.rotation.x = Math.PI / 2; p.rotation.y = Math.PI / 2; p.position.y = 0.025; return g; } },
-  lens: { z: '透鏡 凸透鏡 放大鏡片', e: 'lens convex optics', h: 0.1, a: { center: [0, 0.05, 0] }, o: '直立的雙凸透鏡，鏡面朝 ±x（光沿 x 方向穿過）', b: (T, m) => { const g = G(T); const l = add(T, g, new T.SphereGeometry(0.1, 48, 24, 0, 6.283, 0, 0.5), m('glass')); const l2 = l.clone(); l2.rotation.x = Math.PI; g.add(l2); [l, l2].forEach(x => { x.scale.set(1, 0.35, 1); x.rotation.z = Math.PI / 2; x.position.y = 0.05; }); l.position.x = -0.03; l2.position.x = 0.03; return g; } },
+  /* 齒輪：teeth 齒數、module 模數（公尺；節圓半徑＝module×teeth/2）、thick 厚度。平放、軸沿 y。
+     兩個齒輪要咬合寫 mesh:'另一個齒輪id'（可加 side）：中心距、齒對齒縫、轉速比與方向都由引擎算，只要讓其中一個 spin */
+  gear: { z: '齒輪 正齒輪 傳動齒輪', e: 'gear spur gear cog wheel mechanical transmission', h: 0.012, a: { center: [0, 0.012, 0] }, o: '平放的正齒輪，軸沿 y；要咬合寫 mesh:"另一個齒輪id"（或節圓剛好相切擺放），引擎自己算中心距、相位、轉速比；internal:true 是內齒輪（齒圈，齒朝內）；行星齒輪：行星輪寫 mesh:["太陽輪id","齒圈id"]，引擎讓行星輪一邊自轉一邊繞太陽輪公轉（行星架轉角＝(太陽齒數×太陽轉角＋齒圈齒數×齒圈轉角)÷(兩者齒數和)），齒圈齒數要＝太陽＋2×行星', p: 'teeth:齒數（預設 20） module:模數公尺（預設 0.003，節圓半徑＝module×teeth/2；咬合的齒輪 module 要一樣） thick:厚度 internal:true 內齒輪', b: (T, m, o) => {
+      const z = Math.max(6, Math.min(200, Math.round(+o.teeth || +o.z || 20))), md = +o.module > 0 ? +o.module : 0.003, th = +o.thick > 0 ? +o.thick : 0.012;
+      const r = md * z / 2, ra = r + md, rf = Math.max(r - 1.25 * md, md), pa = 2 * Math.PI / z, bore = Math.min(rf * 0.35, Math.max(md, 0.004));
+      const sh = new T.Shape(), P = (rr, a) => [rr * Math.cos(a), rr * Math.sin(a)];
+      if (o.internal) {   // 內齒輪（齒圈）：外圈是實心環，齒朝內；齒中心在角度 k×(2π/z)，齒尖半徑 r−m、齒根 r+1.25m
+        const ri = r - md, rr = r + 1.25 * md, ro = rr + Math.max(2 * md, 0.004);
+        sh.absarc(0, 0, ro, 0, Math.PI * 2, false); const hp = new T.Path();
+        for (let k = 0; k < z; k++) { const c = k * pa; const pts = [P(rr, c - 0.5 * pa), P(rr, c - 0.27 * pa), P(ri, c - 0.12 * pa), P(ri, c + 0.12 * pa), P(rr, c + 0.27 * pa)]; pts.forEach(([x, y], i) => (k === 0 && i === 0 ? hp.moveTo(x, y) : hp.lineTo(x, y))); }
+        hp.closePath(); sh.holes.push(hp);
+        const geo = new T.ExtrudeGeometry(sh, { depth: th, bevelEnabled: false, curveSegments: 48 }); geo.rotateX(-Math.PI / 2);
+        const g = G(T); add(T, g, geo, m('steel', o.color && o.color !== 'accent' ? o.color : null)); g.userData.gear = { z, m: md, r, th, internal: true }; return g; }
+      /* 齒形：齒尖 ±0.12、齒根 ±0.27 個齒距（2D 模擬 12–12、8–24、6–40、內齒 36–12、40–10 全程不相交；原本 ±0.15／±0.30 是直線齒腹，嚙合中途會互相吃進去） */
+      for (let k = 0; k < z; k++) { const c = k * pa; const pts = [P(rf, c - 0.5 * pa), P(rf, c - 0.27 * pa), P(ra, c - 0.12 * pa), P(ra, c + 0.12 * pa), P(rf, c + 0.27 * pa)]; pts.forEach(([x, y], i) => (k === 0 && i === 0 ? sh.moveTo(x, y) : sh.lineTo(x, y))); }
+      sh.closePath(); const hole = new T.Path(); hole.absarc(0, 0, bore, 0, Math.PI * 2, true); sh.holes.push(hole);
+      const geo = new T.ExtrudeGeometry(sh, { depth: th, bevelEnabled: false, curveSegments: 24 }); geo.rotateX(-Math.PI / 2);   // 擠出方向轉成朝上（y），齒在 xz 平面
+      const g = G(T); add(T, g, geo, m('steel', o.color && o.color !== 'accent' ? o.color : null)); g.userData.gear = { z, m: md, r, th }; return g; } },
+  lens: { z: '透鏡 凸透鏡 放大鏡片', e: 'lens convex optics', h: 0.1, a: { center: [0, 0.05, 0] }, o: '直立的雙凸透鏡，鏡面朝 ±x（光沿 x 方向穿過）', b: (T, m) => { const g = G(T), R = 0.05, t = 0.012, pts = [];
+      /* 一整塊雙凸透鏡（車床旋轉體，兩面球冠接在邊緣），軸轉到 x */
+      for (let i = 0; i <= 16; i++) { const a = -Math.PI / 2 + Math.PI * i / 16; pts.push([R * Math.cos(a), t * Math.sin(a)]); }
+      const l = add(T, g, lathe(T, pts, 64), m('glass')); l.rotation.z = Math.PI / 2; l.position.y = 0.05; return g; } },
 };
 export const KIT_INDEX = Object.entries(KIT).map(([k, v]) => ({ i: 'kt.' + k, z: v.z, e: k.replace(/_/g, ' ') + ' ' + v.e, s: 'kt', h: v.h, p: v.p, o: v.o }));

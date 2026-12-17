@@ -1,0 +1,9 @@
+// 齒形 2D 檢查：外咬合、內咬合在整個轉動過程中齒形不相交（node cine/test/gear-profile.js）
+const md=0.003,P=(r,a)=>[r*Math.cos(a),r*Math.sin(a)];
+const inPoly=(pt,poly)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[xi,yi]=poly[i],[xj,yj]=poly[j];if(((yi>pt[1])!=(yj>pt[1]))&&(pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi))c=!c;}return c;};
+function ext(z,th,cx,cy,tip,root){const r=md*z/2,ra=r+md,rf=r-1.25*md,pa=2*Math.PI/z,pts=[];for(let k=0;k<z;k++){const c=k*pa+th;pts.push(P(rf,c-0.5*pa),P(rf,c-root*pa),P(ra,c-tip*pa),P(ra,c+tip*pa),P(rf,c+root*pa));}return pts.map(([x,y])=>[x+cx,y+cy]);}
+function hole(z,th,tip,root){const r=md*z/2,ri=r-md,rr=r+1.25*md,pa=2*Math.PI/z,pts=[];for(let k=0;k<z;k++){const c=k*pa+th;pts.push(P(rr,c-0.5*pa),P(rr,c-root*pa),P(ri,c-tip*pa),P(ri,c+tip*pa),P(rr,c+root*pa));}return pts;}
+const dens=(pl)=>{const o=[];for(let i=0;i<pl.length;i++){const a=pl[i],b=pl[(i+1)%pl.length];for(let t=0;t<1;t+=0.05)o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);}return o;};
+function testExt(zA,zB,tip,root){let bad=0;const rc=md*(zA+zB)/2;for(let s=0;s<300;s++){const thA=s*0.013,beta=0.3;const thB=beta+Math.PI-Math.PI/zB-(zA/zB)*(thA-beta);const B=ext(zB,thB,rc*Math.cos(beta),rc*Math.sin(beta),tip,root),A=ext(zA,thA,0,0,tip,root);if(dens(B).some(q=>inPoly(q,A)))bad++;}return bad;}
+function testInt(zR,zB,tip,root){let bad=0;const rc=md*(zR-zB)/2;for(let s=0;s<300;s++){const thR=s*0.013,beta=0.3;const thB=beta-Math.PI/zB+(zR/zB)*(thR-beta);const B=ext(zB,thB,rc*Math.cos(beta),rc*Math.sin(beta),tip,root),H=hole(zR,thR,tip,root);if(dens(B).some(q=>!inPoly(q,H)))bad++;}return bad;}
+for(const [t,r] of [[0.15,0.30],[0.12,0.27],[0.10,0.25],[0.10,0.28],[0.08,0.25]]) console.log(t,r,'ext',[[12,12],[8,24],[6,40],[20,20],[13,8]].map(([a,b])=>testExt(a,b,t,r)).join(','),'int',[[36,12],[40,10],[30,12],[60,20]].map(([a,b])=>testInt(a,b,t,r)).join(','));

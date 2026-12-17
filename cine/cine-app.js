@@ -251,7 +251,7 @@ async function ask(q) {
 
 /* 引擎發現問題（做不出來、找不到、物理結果跟預期不同…）就把原因回傳給模型，讓它當場修正或改口。
    每一輪最多修 2 次，避免來回燒錢。 */
-const ACTIONABLE = /做不出來|找不到|放不下|懸空|沒有動|掉出畫面|靜摩擦|看板圖|式子|物理|沒有寫 shape|是動作|沒有 nets|部位|接點|看不懂/;
+const ACTIONABLE = /做不出來|會穿過|重疊|陷進|短路|斷路|回路|找不到|沒有導線|放不下|懸空|沒有動|掉出畫面|靜摩擦|看板圖|式子|物理|沒有寫 shape|是動作|沒有 nets|部位|接點|看不懂/;
 const watch = { base: 0, tries: 0, timer: null, sent: new Set() };
 function newIssues() { return c ? c.issues.slice(watch.base).filter(x => ACTIONABLE.test(x) && !watch.sent.has(x)) : []; }
 setInterval(() => { if (busy || !c || !hist.length || watch.tries >= 2) return; const iss = newIssues(); if (!iss.length) { clearTimeout(watch.timer); watch.timer = null; return; }
@@ -276,7 +276,7 @@ function lookCheck() {
 async function repair(look) {
   const iss = look ? [] : newIssues(); if ((!look && !iss.length) || busy) return; iss.forEach(x => watch.sent.add(x)); if (!look) watch.tries++;
   busy = true; abortC = new AbortController(); const signal = abortC.signal; if (iss.length) log('回報給模型修正：' + iss.join('；'));
-  const msg = '（系統回報，不是學生說的）引擎在畫剛才的場景時發現：\n- ' + iss.join('\n- ') + '\n\n請只輸出一個修正用的 JSON：{"objs":[要重寫或補上的物件（同 id 會取代舊的）],"remove":[要拿掉的 id],"beats":[只有在剛才的旁白跟實際結果不一樣時，才加一兩段簡短改口或補充，格式同前，可放 play 等動作]}。不要重講整個場景。';
+  const msg = '（系統回報，不是學生說的）引擎在畫剛才的場景時發現：\n- ' + iss.join('\n- ') + '\n\n請只輸出一個修正用的 JSON：{"objs":[要重寫或補上的物件（同 id 只寫要改的欄位，其他照舊；要拿掉某個欄位寫 null）],"remove":[要拿掉的 id],"beats":[只有在剛才的旁白跟實際結果不一樣時，才加一兩段簡短改口或補充，格式同前，可放 play 等動作]}。不要重講整個場景。';
   const content = look ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: look.img.split(',')[1] } }, { type: 'text', text: [contextNote(c), memNote(), LOOK_MSG, '每段旁白：\n' + look.says].filter(Boolean).join('\n\n') }] : [memNote(), msg].filter(Boolean).join('\n\n');
   if (look) log('把每段畫面（' + look.says.split('\n').length + ' 張）給模型檢查跟旁白合不合');
   const messages = hist.concat([{ role: 'user', content }]); let text = '';
@@ -287,6 +287,11 @@ async function repair(look) {
     raw(look ? '看圖檢查' : '修正', text); const fix = partialJSON(text);
     if (look && fix && fix.ok) { log('看過截圖：畫面跟旁白相符'); bill(model, usage, '看圖檢查'); busy = false; abortC = null; if (pendingQ) { const p = pendingQ; pendingQ = ''; ask(p); } return; }
     if (fix) { const hasBeats = Array.isArray(fix.beats) && fix.beats.length; if (hasBeats) { c.final = false; c._ended = false; c.nextSegment(); }
+      /* 修正是「改這幾個欄位」不是「從零重寫」：同 id 的物件把新欄位併進原本的設定（模型重寫時常漏掉原本的 pivot、slide、mesh、part，修好重疊卻把機構弄壞）。
+         換了形狀（shape／find 不同）才整個取代；要拿掉某個欄位就寫成 null */
+      if (Array.isArray(fix.objs)) fix.objs = fix.objs.map(o => { const old = o && o.id != null && c._get(String(o.id)); const os = old && old.spec; if (!os) return o;
+        const sameKind = (o.shape == null || o.shape === os.shape) && (o.find == null || o.find === os.find); if (!sameKind) return o;
+        const m = Object.assign({}, os, o); for (const k of Object.keys(m)) if (m[k] === null) delete m[k]; if (o.hide == null && (old._shown || (old.root && old.root.visible))) delete m.hide; return m; });   // 已經出現的物件不要因為併回舊設定又藏起來
       const base = c._beatBase || 0; c.load(Object.assign({ scene: c.zone }, fix), { patch: true });
       if (hasBeats) { c.beats.slice(base).forEach((b, i) => prepVoice(b, base + i, c.beats)); c.markFinal(); }
       log('已修正：' + (fix.objs || []).map(o => o.id).join('、') + (hasBeats ? '（加了 ' + fix.beats.length + ' 段說明）' : '')); }

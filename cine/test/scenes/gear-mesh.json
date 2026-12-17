@@ -1,0 +1,5 @@
+{"topic":"機械","scene":"gears","beats":[{"say":"大齒輪帶小齒輪","objs":[
+{"id":"big","find":"gear","teeth":24,"at":[0,0,0]},
+{"id":"small","find":"gear","teeth":8,"mesh":"big","side":"right","color":"#c9a227"},
+{"id":"blk","shape":"box","size":[0.03,0.03,0.03],"at":[-0.2,0,0]}
+],"do":[{"spin":"big","rate":60}]}]}
