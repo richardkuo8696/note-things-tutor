@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>分鏡引擎試玩 v2</title>
+<meta name="claude:search" content="即時版教學動畫試玩：輸入任何科目的問題，第一段動畫邊寫邊播，幾秒內出現第一個畫面；後面的段落在前一段播放時於背景寫好並檢查。頁面顯示每段第一格出現的秒數與等待時間。像會邊講邊畫的白板老師。">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#151515,#ece9e4);--pan:light-dark(#fff,#211f1c);--mut:light-dark(#5c5852,#a29d96);--acc:#c8371e;--ln:light-dark(#cfcac2,#3a3631);--ok:light-dark(#1d7a3a,#6fd08f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:18px 16px 40px}
+h1{font-size:32px;line-height:1.1;margin:4px 0 12px}
+#ask{display:flex;gap:8px;flex-wrap:wrap}
+#q{flex:1 1 320px;font:inherit;font-size:17px;padding:12px 14px;border:1.5px solid var(--ln);border-radius:10px;background:var(--pan);color:var(--ink);min-height:52px;resize:vertical}
+button{font:inherit;font-size:16px;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--ink);background:var(--pan);color:var(--ink);cursor:pointer}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,#q:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:12px 0}
+#bar label{display:flex;gap:6px;align-items:center;color:var(--mut)}
+#big{font-size:20px;font-weight:700}
+#wrap{position:relative;width:100%;aspect-ratio:1280/800;background:#fff;border-radius:12px;overflow:hidden}
+#eng{position:absolute;left:0;top:0;width:1280px;height:800px;border:0;transform-origin:0 0}
+#chk{position:fixed;left:0;top:0;width:1280px;height:800px;border:0;opacity:0;pointer-events:none;z-index:-1}
+#busy{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(255,255,255,.8);color:#151515;font-size:20px;text-align:center;padding:20px}
+#segs{display:grid;gap:8px;margin-top:14px}
+.seg{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:10px;align-items:baseline;background:var(--pan);border-radius:10px;padding:10px 14px}
+.seg b{font-size:15px}.seg .st{color:var(--mut);font-size:15px}.seg .tm{font-weight:700;white-space:nowrap}
+.seg.on{outline:2px solid var(--acc)}
+#log{margin-top:14px;font-size:14px;color:var(--mut);display:grid;gap:2px}
+.note{font-size:14px;color:var(--mut);margin-top:10px}
+</style></head><body><main>
+<h1>分鏡引擎試玩 v2：即時版</h1>
+<div id="ask"><textarea id="q" rows="2" placeholder="隨便問一題，例如：為什麼天空是藍色的？"></textarea>
+<button class="go" id="go" type="button" disabled>開始上課</button></div>
+<div id="bar"><span id="big">等候中</span><label><input type="checkbox" id="tts"> 朗讀旁白</label><button id="stopb" type="button" disabled>停止</button> <button id="cpy" type="button">複製紀錄</button></div>
+<div id="wrap"><iframe id="eng" src="engine.html" title="動畫畫面"></iframe><div id="busy"></div></div>
+<iframe id="chk" src="engine.html" title="背景檢查用畫面" aria-hidden="true" tabindex="-1"></iframe>
+<div id="segs"></div>
+<div id="log"></div>
+<p class="note">第 1 段邊寫邊播；第 2、3 段在前一段播放時，於背景用比較慢、比較準的流程寫好並看圖檢查。畫圖用你登入的 Claude 帳號（Sonnet），第一次會問你同不同意。</p>
+</main>
+<script>
+{
+const AP="你是一位會畫教學動畫的老師。學生問一個問題，你用「分鏡」回答：一格一格講，每格有一句旁白，畫面上有 1～3 塊面板。\n你只輸出一個 JSON（不要其他文字、不要 ```）。你只決定「要教什麼、每塊面板裡是什麼」；面板放哪、多大、字多大、怎麼動、怎麼避開重疊，全部由引擎決定，你不用也不能寫面板位置。\n\n格式：\n{\"title\":\"主題（2–8 字）\",\"frames\":[{\"say\":\"這格的旁白（口語、一兩句）\",\"show\":{\"面板id\":{面板內容}},\"hide\":[\"要收掉的面板id\"],\"focus\":[\"面板id:要框起來的文字\"]}, ...]}\n- 4～8 格。面板會一直留著，直到你 hide 它；同一個 id 再 show 一次＝更新內容，引擎會自動把「同一個東西」平滑移過去、新東西一筆一筆畫出來，所以要演變化就重複 show 同一個 id、只改一部分。\n- focus 讓引擎把那段文字框起來、其他面板變淡；寫「面板id:文字」，文字必須真的出現在那塊面板裡。\n- 每塊面板可加 \"cap\":\"小標題\"。\n\n面板種類（用你最熟的標準語言寫，引擎用成熟的繪圖器畫）：\n1. tex：式子。{\"kind\":\"tex\",\"src\":[\"一行 LaTeX\",\"第二行\"]}。化學方程式用 \\ce{...}（mhchem）。中文寫在 \\text{} 裡。\n2. text：重點條列。{\"kind\":\"text\",\"src\":[\"一句\",\"**強調**的一句\"]}\n3. table：表格。{\"kind\":\"table\",\"head\":[\"欄1\",\"欄2\"],\"rows\":[[\"a\",\"b\"]],\"hl\":[[列,欄]]}（hl 從 0 起算，標出重點格）\n4. graph：Mermaid 語法（flowchart、stateDiagram-v2、sequenceDiagram、timeline、mindmap、樹也用 flowchart TD）。{\"kind\":\"graph\",\"src\":\"flowchart LR\\n A[...] --> B[...]\"}。節點 id 前後格保持一樣，引擎才知道是同一個節點。\n5. plot：函數與座標圖，你只給式子和語意，座標由引擎算。\n   {\"kind\":\"plot\",\"x\":[xmin,xmax],\"y\":[ymin,ymax]（可省，引擎自己算）,\"xlabel\":\"\",\"ylabel\":\"\",\n    \"curves\":[{\"id\":\"f\",\"f\":\"JS 式子用 x，例 0.5*x^2+1、npdf(x,70,10)、sin(x)\",\"label\":\"\",\"dash\":false}],\n    \"points\":[{\"on\":\"曲線id\",\"x\":數值,\"label\":\"A\",\"drop\":true}  或 {\"on\":\"曲線1\",\"on2\":\"曲線2\",\"label\":\"均衡\"}（兩曲線交點，引擎算） 或 {\"at\":[x,y],\"label\":\"\"}],\n    \"lines\":[{\"through\":[\"A\",\"B\"],\"label\":\"割線\"}（過兩個已命名點的直線；只要兩點之間的線段加 \"extend\":false）, {\"tangent\":\"f\",\"x\":數值,\"label\":\"切線\"}, {\"tangent\":\"f\",\"slopeOf\":[\"A\",\"B\"],\"mark\":\"c\"}（找斜率等於 AB 的切點，引擎算）, {\"x\":數值,\"label\":\"垂直線\"}, {\"y\":數值,\"label\":\"水平線\"}],\n    \"shade\":[{\"under\":\"曲線id\",\"from\":a,\"to\":b,\"label\":\"面積\"}],\"xticks\":{\"數值\":\"文字\"}（可省）,\"equal\":true（兩軸一單位一樣長：要畫圓、角度、幾何形狀時加）}\n   要讓曲線移動（例如需求線右移）：下一格 show 同一個面板，同一個 curve id 改式子，引擎會補動畫。\n6. cells：一排格子（陣列、序列、時刻、編碼、步驟）。{\"kind\":\"cells\",\"cells\":[\"50\",\"30\"],\"hl\":{\"0\":\"hot|ok|dim|key\"},\"marks\":{\"0\":\"指標文字\"},\"groups\":[{\"span\":[0,2],\"label\":\"一組\"}],\"index\":true}\n7. music：ABC notation 樂譜。{\"kind\":\"music\",\"src\":\"X:1\\nK:C\\n...\"}（和弦名可用 \"C\" 標在音符前）\n8. chem：分子結構 SMILES。{\"kind\":\"chem\",\"src\":\"CCO\"}\n9. circuit：SPICE 風格網表，一行一個元件「名稱 節點1 節點2 數值」，名稱字首決定種類：R 電阻、C 電容、L 電感、V 電壓源、I 電流源、D 二極體、B 電池、X 燈泡、S 開關、G 檢流計、A 安培計、M 伏特計；接地節點寫 0。引擎自動排出直角接線圖。{\"kind\":\"circuit\",\"src\":\"V1 n1 0 9V\\nR1 n1 n2 100Ω\\n...\"}\n10. map：世界地圖。{\"kind\":\"map\",\"highlight\":[\"Serbia\",{\"name\":\"Germany\",\"color\":\"#c9d8f0\",\"label\":\"德國\"}],\"places\":[{\"name\":\"Sarajevo\",\"label\":\"塞拉耶佛\",\"lon\":18.4,\"lat\":43.9}],\"routes\":[{\"from\":\"地名\",\"to\":\"地名\",\"label\":\"\"}]}（國名用英文 Natural Earth 名稱）\n11. svg：以上都不適合時（實物示意：蹺蹺板、月相、引擎剖面、心臟、透視圖…）自己畫 SVG 內容（不含外層 \u003csvg>），座標隨意，引擎會自動裁切邊界、縮放、讓字不重疊。要動的東西給 id，下一格改它的屬性，引擎會補動畫。\n\n數值交給引擎算：任何文字（旁白、表格、式子、標籤）裡寫 {=算式} 或 {=算式|小數位}，引擎會算好代入，例如 「pH 約 {=-log10(0.5*0.1/49.5)|2}」。要算的數字一律這樣寫，不要自己心算。\n\n顏色：旁白要說「藍線、紅點」時，就在那個 curve／point／line／route 加 \"color\":\"藍\"（紅、橘、黃、綠、青、藍、紫、灰、黑），svg 裡也用同一個顏色；沒給顏色就不要在旁白提顏色。\n\n畫面要演出旁白：旁白說到的每個東西、動作、變化、方向、數量分布和前後狀態，畫面上都要看得到，而且用圖演（箭頭、移動、長條、形狀改變、顏色改變），只寫在文字框裡不算。同一個東西前後狀態要一致（拿走了就不在原處、變大了就真的變大）。實物要畫成它真正的形狀與排列，不要用一排格子或一行字代替。\n\n面板：畫面同時最多 3 塊，新 show 的優先，放不下時引擎會收掉最舊的；不再需要的面板自己 hide。一張關係圖的線多到 8 條以上就很難看懂，分幾格逐步加。\n\n實物（svg）：東西之間的位置關係要真實，桿子、湯匙、線不可穿過另一個實體的邊（除非它本來就在裡面）。\n\n原則：先想清楚學生要懂的 2～4 個重點，再決定每格要畫什麼。能用 1～10 的就不要用 svg（標準語言你寫得最準）。數字、交點、切點這類能交給引擎算的就交給引擎。\n", CP="你是分鏡的「內容檢查」步驟。作者模型已經寫好一份分鏡 JSON（規格見 sb-prompt-v5.md），引擎畫出來了。你拿到：\n- question：學生的問題\n- 分鏡 JSON\n- report.json：引擎回報的每一格「旁白（say）」、「畫面上實際有的東西（on_screen：每塊面板的文字、字的顏色、線與色塊的顏色）」、「顏色對不上（color_issues）」、「版面問題（layout_issues）」，以及 engine_issues（算式、解析、焦點找不到等）\n- 每一格的截圖（00.jpg 起）\n\n逐格檢查，只看這幾類問題：\n1. 旁白提到的東西（只用文字框交代一個過程、用一排格子或一行字代替實物的形狀與排列、前後狀態矛盾，都算沒畫出來）（物件、部位、標籤、數值、箭頭方向、動作），畫面上沒有畫出來，或畫的跟旁白說的不一樣。\n2. 旁白說的顏色跟畫面上那個東西的顏色不一樣（含 color_issues）。\n3. 實物互相穿過（桿子、線穿過另一個實體的邊）、明顯的事實或方向錯誤（力、電流、光線、傾斜方向、正負號、數值）。\n4. 引擎回報的版面問題或 engine_issues。\n\n修法：只改有問題的那幾格、那幾個欄位，其餘一字不改。能用標準面板（tex/table/graph/plot/cells/circuit/map…）就不要改成 svg；顏色用 \"color\":\"藍\" 這種寫法；要算的數字用 {=算式}。旁白提到但畫不出來的，可以改旁白讓它跟畫面一致。\n你可能是第二次檢查：上一次的修改已經畫出來了，report 與截圖是修改後的結果；確認上次的修改有沒有真的出現在畫面上、有沒有弄壞別的東西。\n輸出：修好的完整分鏡 JSON（沒問題就原樣輸出）。\n";
+const SEG1='\n\n【這次的特別要求】這是一堂課的第 1 段，要幾秒內開始播。請在 "title" 之後、"frames" 之前，先輸出 "plan":["第1段：…","第2段：…","第3段：…"]（2～3 段，每段一句話說要教什麼，由淺到深）。第 1 段只講直覺與整體輪廓，3～5 格，最後一格的旁白預告下一段。第一格要簡單，馬上就能畫。';
+const SEGK=(k,n,plan,prev)=>'\n\n【這次的特別要求】這是一堂課的第 '+k+' 段（共 '+n+' 段）。整堂課的計畫：\n'+plan.map((p,i)=>(i+1)+'. '+p).join('\n')+'\n前面已經講過的旁白：\n'+prev.join('\n')+'\n這段只講計畫裡第 '+k+' 段的內容，接著前面講，不要重講開場；4～6 格；'+(k<n?'最後一格預告下一段。':'最後一格做總結。')+'輸出格式照上面規定（不用 plan）。';
+const $=i=>document.getElementById(i), eng=$('eng'), chk=$('chk'), wrap=$('wrap');
+let sample=null, ready={eng:false,chk:false}, rid=0; const pend=new Map();
+const fit=()=>{eng.style.transform='scale('+(wrap.clientWidth/1280)+')'}; const ro=new ResizeObserver(fit); ro.observe(wrap); fit();
+const T=()=>performance.now(); let T0=0, run=0;
+const sec=ms=>(ms/1000).toFixed(1)+' 秒';
+const log=t=>{const d=document.createElement('div'); d.textContent='['+sec(T()-T0)+'] '+t; $('log').appendChild(d)};
+const big=t=>$('big').textContent=t;
+function canGo(){ $('go').disabled=!(ready.eng&&ready.chk&&sample) }
+addEventListener('message',e=>{ const m=e.data||{}; const who=e.source===eng.contentWindow?'eng':e.source===chk.contentWindow?'chk':null; if(!who) return;
+  if(m.ev==='ready'){ ready[who]=true; canGo(); return }
+  if(who==='eng'&&m.ev==='frame') onFrame(m);
+  if(who==='eng'&&m.ev==='end'){ if(window.__dbg) log('（畫面到盡頭）'); onEnd(); }
+  if(m.id&&pend.has(m.id)){ const p=pend.get(m.id); pend.delete(m.id); m.error?p.rej(new Error(m.error)):p.res(m) } });
+const rpc=(fr,cmd,spec)=>new Promise((res,rej)=>{ const id=++rid; pend.set(id,{res,rej}); fr.contentWindow.postMessage({cmd,spec,id},'*') });
+/* 播放畫面的指令一個一個來；連續的 extend 只送最新一份 */
+let engQ=Promise.resolve(), extPend=null;
+const engCmd=(cmd,spec)=>{ if(cmd==='extend'){ if(extPend){ extPend.spec=spec; return extPend.p } const o={spec}; o.p=engQ.then(()=>{ extPend=null; return rpc(eng,'extend',o.spec) }); extPend=o; engQ=o.p.catch(()=>{}); return o.p }
+  if(cmd!=='extend') extPend=null; const p=engQ.then(()=>rpc(eng,cmd,spec)); engQ=p.catch(()=>{}); return p };
+let chkQ=Promise.resolve(); const inspect=spec=>{ const p=chkQ.then(()=>rpc(chk,'inspect',spec)); chkQ=p.catch(()=>{}); return p };
+(async()=>{ try{ sample=window.claude? await window.claude.use('sample'):null }catch(e){ sample=null } if(!sample) big('這個畫面沒辦法呼叫 Claude，請在 claude.ai 開這個網頁'); else big('準備好了，輸入問題'); canGo(); })();
+function parseAll(t){ t=t.replace(/```\w*|```/g,''); const b=t.lastIndexOf('}'); const re=/\{\s*"/g; let m; while((m=re.exec(t))){ try{ return JSON.parse(t.slice(m.index,b+1)) }catch(e){} } throw new Error('回傳的不是 JSON') }
+function scan(t){ /* 串流中：抓已寫完的 title、plan、每一格 */ const out={title:'',plan:null,frames:[]}; const mt=t.match(/"title"\s*:\s*"((?:[^"\\]|\\.)*)"/); if(mt) try{ out.title=JSON.parse('"'+mt[1]+'"') }catch(e){}
+  const mp=t.match(/"plan"\s*:\s*(\[(?:[^\[\]"]|"(?:[^"\\]|\\.)*")*\])/); if(mp) try{ out.plan=JSON.parse(mp[1]) }catch(e){}
+  const fi=t.search(/"frames"\s*:\s*\[/); if(fi<0) return out; let i=t.indexOf('[',fi)+1, d=0, s=-1, ins=false, esc=false;
+  for(;i<t.length;i++){ const c=t[i]; if(ins){ if(esc) esc=false; else if(c==='\\') esc=true; else if(c==='"') ins=false; continue }
+    if(c==='"') ins=true; else if(c==='{'||c==='['){ if(d===0&&c==='{') s=i; d++ } else if(c==='}'||c===']'){ d--; if(d===0&&c==='}'&&s>=0){ try{ out.frames.push(JSON.parse(t.slice(s,i+1))) }catch(e){} s=-1 } if(d<0) break } }
+  return out }
+/* ---------- 一堂課 ---------- */
+let L=null;
+function segRow(k){ const s=L.segs[k]; let el=$('seg'+k); if(!el){ el=document.createElement('div'); el.className='seg'; el.id='seg'+k; el.innerHTML='<b></b><span class="st"></span><span class="tm"></span>'; $('segs').appendChild(el) }
+  el.children[0].textContent='第 '+(k+1)+' 段'; el.children[1].textContent=(s.plan?s.plan+'｜':'')+s.status; el.children[2].textContent=s.tm||''; el.classList.toggle('on',L.cur===k) }
+function setSeg(k,o){ if(!L||!L.segs[k]) return; Object.assign(L.segs[k],o); segRow(k) }
+async function ask(input,opts){ return (await sample(input,Object.assign({model:'claude-sonnet-5-5',cache:false},opts))).text }
+async function checkSpec(q,spec,effort){ const {rep,imgs}=await inspect(spec); let canImg=false; try{ canImg=!!(await sample.limits()).images }catch(e){}
+  const txt=await ask(CP+'\n\nquestion：'+q+'\n\n分鏡 JSON：\n'+JSON.stringify(spec)+'\n\nreport.json：\n'+JSON.stringify(rep)+(canImg&&imgs.length?'\n\n附上每一格截圖，依序是第 0 格起。':''),Object.assign({effort},canImg&&imgs.length?{images:imgs}:{}));
+  try{ const f=parseAll(txt); if(f&&Array.isArray(f.frames)&&f.frames.length) return f }catch(e){} return spec }
+async function start(){ const q=$('q').value.trim(); if(!q) return; stop(); const my=++run; T0=T(); $('segs').innerHTML=''; $('log').innerHTML=''; $('stopb').disabled=false;
+  L={q,my,segs:[{status:'寫分鏡中（邊寫邊播）'}],cur:0,plan:null,s1done:false,frames1:0,waitStart:0,playing:false}; segRow(0); big('寫第 1 段…'); log('送出問題');
+  let started=false, lastN=0, title='';
+  try{
+    const txt=await ask(AP+SEG1+'\n\n學生的問題：\n'+q,{effort:'low',onText:({text})=>{ if(run!==my) return; const s=scan(text); title=s.title||title;
+      if(s.plan&&!L.plan){ L.plan=s.plan.slice(0,3); log('拿到整堂課計畫：'+L.plan.length+' 段'); setSeg(0,{plan:L.plan[0]}); for(let k=1;k<L.plan.length;k++){ L.segs[k]={status:'等前一段',plan:L.plan[k]}; segRow(k) } kick(1) }
+      if(s.frames.length>lastN){ lastN=s.frames.length; const spec={title:title||'',frames:s.frames};
+        if(!started){ started=true; const ms=T()-T0; setSeg(0,{status:'播放中（後面的格還在寫）',tm:'第一格 '+sec(ms)}); big('第一格出現：'+sec(ms)); log('第 1 段第一格出現'); L.playing=true; engCmd('play',spec) }
+        else engCmd('extend',spec) } } });
+    if(run!==my) return;
+    let spec=parseAll(txt); L.spec1=spec; L.s1done=true; log('第 1 段寫完（'+spec.frames.length+' 格）');
+    if(!started){ started=true; setSeg(0,{tm:'第一格 '+sec(T()-T0)}); L.playing=true; await engCmd('play',spec) } else await engCmd('extend',spec);
+    if(!L.plan){ L.plan=[spec.title||q]; }
+    setSeg(0,{status:'播放中，背景檢查還沒播的格'});
+    const fixed=await checkSpec(q,spec,'low'); if(run!==my) return;
+    L.spec1=fixed; if(L.cur===0&&L.playing){ await engCmd('extend',fixed); log('第 1 段背景檢查回來：已更新還沒播的格') } else log('第 1 段背景檢查回來時已播完'); setSeg(0,{status:L.cur===0?'播放中（已檢查）':'播完'});
+  }catch(err){ log('出錯：'+(err.message||err.code||err)); setSeg(0,{status:'出錯'}) } }
+/* 第 k 段：前一段在播時，用慢而準的流程（先想＋看圖檢查一次） */
+async function kick(k){ if(!L||!L.plan||k>=L.plan.length||L.segs[k].job) return; const my=L.my, t=T(); L.segs[k].job=true; setSeg(k,{status:'背景寫作中（先想再寫）'});
+  try{ const prev=[]; for(let j=0;j<k;j++){ const sp=j===0?(L.spec1||null):L.segs[j].spec; if(sp) prev.push(...sp.frames.map(f=>f.say)) } if(!prev.length) prev.push('（第 1 段：'+L.plan[0]+'）');
+    let spec=parseAll(await ask(AP+SEGK(k+1,L.plan.length,L.plan,prev)+'\n\n學生的問題：\n'+L.q,{effort:'high'})); if(run!==my) return;
+    setSeg(k,{status:'背景看圖檢查中'}); spec=await checkSpec(L.q,spec,'medium'); if(run!==my) return;
+    L.segs[k].spec=spec; L.segs[k].readyAt=T(); setSeg(k,{status:'準備好了（花 '+sec(T()-t)+'）'}); log('第 '+(k+1)+' 段準備好');
+    if(L.waitStart&&L.cur===k-1) playSeg(k);
+    kick(k+1);
+  }catch(err){ setSeg(k,{status:'出錯：'+(err.message||err.code||err)}); log('第 '+(k+1)+' 段出錯') } }
+function playSeg(k){ const s=L.segs[k]; const w=L.waitStart?T()-L.waitStart:0; L.waitStart=0; L.cur=k; L.playing=true;
+  setSeg(k,{status:'播放中',tm:w>50?'等了 '+sec(w):'無縫接上'}); for(let j=0;j<L.segs.length;j++) segRow(j); big('第 '+(k+1)+' 段'+(w>50?'（等了 '+sec(w)+'）':'（無縫接上）')); log('開始播第 '+(k+1)+' 段'); engCmd('play',s.spec) }
+function onEnd(){ if(!L) return; if(L.cur===0&&!L.s1done) return; /* 第 1 段後面的格還沒寫來 */
+  L.playing=false; setSeg(L.cur,{status:'播完'}); const k=L.cur+1;
+  if(!L.plan||k>=L.plan.length){ big('整堂課播完，共 '+sec(T()-T0)); log('整堂課播完'); $('stopb').disabled=true; return }
+  if(L.segs[k].spec) playSeg(k); else { L.waitStart=T(); setSeg(k,{status:'還在準備，等待中…'}); big('第 '+(k+1)+' 段還在準備…'); log('等第 '+(k+1)+' 段') } }
+function onFrame(m){ if($('tts').checked&&m.say){ try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(m.say.replace(/\{=[^}]*\}/g,'')); u.lang='zh-TW'; u.rate=1.1; speechSynthesis.speak(u)}catch(x){} } }
+function stop(){ run++; try{speechSynthesis.cancel()}catch(e){} if(ready.eng) engCmd('stop').catch(()=>{}); $('stopb').disabled=true; if(L) big('已停止'); L=null }
+$('go').addEventListener('click',start);
+$('stopb').addEventListener('click',stop);
+$('cpy').addEventListener('click',async()=>{ const t='題目：'+$('q').value+'\n'+$('big').textContent+'\n'+[...document.querySelectorAll('.seg')].map(x=>x.innerText.replace(/\n/g,' ')).join('\n')+'\n'+$('log').innerText; try{ await navigator.clipboard.writeText(t); $('cpy').textContent='已複製' }catch(e){ $('cpy').textContent='複製失敗' } setTimeout(()=>$('cpy').textContent='複製紀錄',1500) });
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#q,#tts').forEach(e=>{was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body></html>

@@ -1,0 +1,7 @@
+{
+  "name": "engine-lab-v2-test",
+  "private": true,
+  "description": "分鏡引擎 v2 即時版真 Sonnet 實測",
+  "scripts": { "run": "node run-v2.js questions-n201.json", "judge": "node judge.js" },
+  "dependencies": { "playwright": "^1.50.0" }
+}
