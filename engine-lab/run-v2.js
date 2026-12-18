@@ -32,7 +32,7 @@ function serve(root) {
 
 async function callClaude(input, effort, imgs, onText) {
   const content = [{ type: 'text', text: input }];
-  (imgs || []).forEach(d => content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d } }));
+  (imgs || []).forEach(d => content.push({ type: 'image', source: { type: 'base64', media_type: d.type, data: d.data } }));
   const body = { model: MODEL, max_tokens: 16000, stream: true, output_config: { effort: effort || 'high' }, messages: [{ role: 'user', content }] };
   let r, tries = 0;
   for (;;) {
@@ -73,7 +73,7 @@ async function runOne(browser, url, q) {
   await p.addInitScript(() => {
     if (!window.__real) return; let n = 0; const cbs = {};
     window.__push = (id, t) => { cbs[id] && cbs[id]({ text: t }); };
-    const toB64 = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result.split(',')[1]); fr.readAsDataURL(b); });
+    const toB64 = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r({ type: b.type || 'image/png', data: fr.result.split(',')[1] }); fr.readAsDataURL(b); });
     const s = async (inp, o) => { const id = ++n; cbs[id] = o.onText; const imgs = o.images ? await Promise.all(o.images.map(toB64)) : []; return { text: await window.__real(id, inp, o.effort, imgs) }; };
     s.limits = async () => ({ images: true }); window.claude = { use: async k => k === 'sample' ? s : null };
   });
@@ -94,6 +94,8 @@ async function runOne(browser, url, q) {
     }
     status = st ? st.big : status;
     if (/整堂課播完|出錯/.test(status)) done = true;
+    const rows = await p.evaluate(() => [...document.querySelectorAll('.seg')].map(x => x.innerText)).catch(() => []);
+    if (rows.some(r => /出錯/.test(r)) && /還在準備|出錯/.test(status)) { status = '出錯'; done = true; }
   }
   const logTxt = await p.evaluate(() => document.getElementById('log').innerText).catch(() => '');
   const segs = await p.evaluate(() => [...document.querySelectorAll('.seg')].map(x => x.innerText.replace(/\n/g, ' '))).catch(() => []);
