@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Note Things 2D</title>
+<style>
+:root{--bg:#fff;--ink:#111;--mut:#6b6b6b;--ln:#e3e3e3;--soft:#f4f4f4;--acc:#111;--bad:#c62828;color-scheme:light}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Noto Sans TC","PingFang TC",sans-serif}
+body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+#top{display:flex;align-items:center;gap:8px;padding:10px 14px 6px;flex:none}
+#top b{font-size:16px;letter-spacing:.2px}
+#top .sp{flex:1}
+.ib{width:40px;height:40px;border-radius:12px;display:grid;place-items:center}
+.ib:active{background:var(--soft)}
+#cost{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+/* 首頁 */
+#home{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0 22px 12vh;gap:10px;text-align:center}
+#home h1{font-size:26px;font-weight:600;margin:0}
+#home p{margin:0;color:var(--mut);font-size:15px}
+#chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px;max-width:520px}
+#chips button{border:1px solid var(--ln);border-radius:999px;padding:7px 14px;font-size:14px;color:#333}
+#chips button:active{background:var(--soft)}
+/* 上課 */
+#lesson{flex:1;display:none;flex-direction:column;gap:8px;padding:0 10px;overflow:hidden}
+body.on #home{display:none}body.on #lesson{display:flex}
+#wrap{position:relative;width:100%;aspect-ratio:1280/800;background:#fff;border:1px solid var(--ln);border-radius:14px;overflow:hidden;flex:none}
+#eng{position:absolute;left:0;top:0;width:1280px;height:800px;border:0;transform-origin:0 0}
+#chk{position:fixed;left:0;top:0;width:1280px;height:800px;border:0;opacity:0;pointer-events:none;z-index:-1}
+#wait{position:absolute;inset:0;display:none;place-items:center;background:rgba(255,255,255,.86);font-size:15px;color:#333;text-align:center;padding:16px}
+#wait.v{display:grid}
+.dots{display:inline-flex;gap:5px;margin-left:6px;vertical-align:middle}.dots i{width:6px;height:6px;border-radius:50%;background:#111;animation:dt 1s infinite ease-in-out}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes dt{0%,80%,100%{opacity:.2}40%{opacity:1}}
+#say{font-size:17px;line-height:1.6;min-height:3.2em;padding:2px 4px;color:#111;overflow:auto}
+#st{font-size:13px;color:var(--mut);display:flex;gap:10px;flex-wrap:wrap;padding:0 4px}
+#hint{font-size:13px;color:var(--mut);padding:0 4px}
+/* 底部輸入 */
+#bar{flex:none;padding:8px 12px 12px;display:flex;gap:8px;align-items:flex-end}
+#box{flex:1;display:flex;align-items:flex-end;gap:6px;border:1px solid var(--ln);border-radius:22px;padding:5px 5px 5px 14px;background:#fff}
+#q{flex:1;border:0;resize:none;font:inherit;font-size:16px;line-height:1.45;padding:7px 0;max-height:7.5em;background:none;color:inherit;outline:none}
+#send{width:36px;height:36px;border-radius:50%;background:#111;color:#fff;display:grid;place-items:center;flex:none}
+#send:disabled{background:#cfcfcf}
+#send svg.i{width:18px;height:18px}
+#mic{width:46px;height:46px;border-radius:50%;border:1px solid var(--ln);display:grid;place-items:center;flex:none;position:relative}
+#mic.live{background:#111;color:#fff;border-color:#111}
+#mic.live::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid #111;opacity:var(--lv,.0);transition:opacity .08s}
+#stop{width:46px;height:46px;border-radius:50%;border:1px solid var(--ln);display:none;place-items:center;flex:none}
+body.on #stop{display:grid}
+/* 橫放：畫面佔滿高度，右邊放字幕與按鈕 */
+@media (orientation:landscape) and (max-height:600px){
+  #top{display:none}
+  body.on{flex-direction:row}
+  body.on #lesson{flex-direction:row;padding:6px;gap:10px}
+  body.on #wrap{height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));width:auto;max-width:72vw}
+  body.on #side{display:flex;flex-direction:column;flex:1;gap:6px;min-width:0}
+  body.on #bar{position:fixed;right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);width:28vw;padding:6px}
+  body.on #box{display:none}
+  body.on #bar{justify-content:flex-end}
+  body.on #hint{display:none}
+}
+#side{display:contents}
+/* 設定 */
+#set{position:fixed;inset:0;background:rgba(0,0,0,.3);display:none;align-items:flex-end;justify-content:center;z-index:20}
+#set.v{display:flex}
+#set>div{background:#fff;width:min(560px,100%);max-height:88dvh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom))}
+#set h2{font-size:18px;margin:0 0 10px;display:flex;align-items:center}
+#set h2 span{flex:1}
+#set label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+#set input[type=password],#set input[type=text],#set select{width:100%;font:inherit;font-size:15px;padding:10px 12px;border:1px solid var(--ln);border-radius:10px;background:#fff;color:inherit}
+#set .row{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:15px}
+#set .btn{border:1px solid #111;border-radius:10px;padding:9px 14px;font-size:15px}
+#set .btn.k{background:#111;color:#fff}
+#set small{color:var(--mut);font-size:12px;display:block;margin-top:4px}
+#toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);background:#111;color:#fff;padding:9px 16px;border-radius:12px;font-size:14px;display:none;z-index:30;max-width:90vw}
+#toast.v{display:block}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5"/></symbol>
+<symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 10l4 4M21 10l-4 4"/></symbol>
+</defs></svg>
+<div id="top"><button class="ib" id="homeb" aria-label="回首頁" hidden><svg class="i"><use href="#i-home"/></svg></button><b>Note Things 2D</b><span class="sp"></span><span id="cost"></span>
+<button class="ib" id="muteb" aria-label="靜音"><svg class="i"><use href="#i-vol"/></svg></button>
+<button class="ib" id="gear" aria-label="設定"><svg class="i"><use href="#i-gear"/></svg></button></div>
+<main id="home"><h1>今天想弄懂什麼？</h1><p>按麥克風用說的，或直接打字。老師會邊講邊畫。</p>
+<div id="chips"><button>為什麼天空是藍色的？</button><button>電容充電的過程</button><button>連鎖律在做什麼</button><button>二元搜尋樹怎麼插入</button></div></main>
+<section id="lesson"><div id="wrap"><iframe id="eng" src="engine.html" title="動畫畫面"></iframe><div id="wait"></div></div>
+<div id="side"><div id="say" aria-live="polite"></div><div id="st"></div><div id="hint">橫放手機，畫面會更大。</div></div></section>
+<iframe id="chk" src="engine.html" title="背景檢查用畫面" aria-hidden="true" tabindex="-1"></iframe>
+<div id="bar"><button id="stop" aria-label="停止"><svg class="i"><use href="#i-stop"/></svg></button>
+<div id="box"><textarea id="q" rows="1" placeholder="問任何問題"></textarea><button id="send" aria-label="送出" disabled><svg class="i"><use href="#i-up"/></svg></button></div>
+<button id="mic" aria-label="用說的"><svg class="i"><use href="#i-mic"/></svg></button></div>
+<div id="set"><div><h2><span>設定</span><button class="ib" id="setx" aria-label="關閉"><svg class="i"><use href="#i-x"/></svg></button></h2>
+<label for="kC">Anthropic 金鑰（畫分鏡、講課）</label><input id="kC" type="password" autocomplete="off" placeholder="sk-ant-…">
+<label for="kE">ElevenLabs 金鑰（聽你說話、念旁白）</label><input id="kE" type="password" autocomplete="off">
+<label for="voice">念稿聲音</label><select id="voice"></select>
+<label for="ttsm">念稿模型</label><select id="ttsm"><option value="eleven_v4_turbo">v4 Turbo（快）</option><option value="eleven_v4">v4（最準，較慢）</option><option value="eleven_multilingual_v2">Multilingual v2（舊、自然）</option><option value="eleven_flash_v2_5">Flash v2.5（最快）</option></select>
+<label for="spd">語速</label><select id="spd"><option value="0.9">慢</option><option value="1">正常</option><option value="1.1">稍快</option><option value="1.2">快</option></select>
+<label for="vad">說完多久算講完（秒）</label><select id="vad"><option value="0.4">0.4</option><option value="0.6">0.6</option><option value="0.9">0.9</option><option value="1.3">1.3</option></select>
+<div class="row"><button class="btn k" id="save">儲存</button><button class="btn" id="cpy">複製紀錄</button></div>
+<small>金鑰只存在這台手機。每堂課約 US$0.2–0.3（Sonnet 寫分鏡與看圖檢查），念稿另計。</small>
+<small id="ver"></small></div></div>
+<div id="toast" role="status"></div>
+<script src="speak.js"></script>
+<script src="prompts.js"></script>
+<script src="app.js"></script>
+</body></html>
