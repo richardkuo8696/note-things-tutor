@@ -21,6 +21,8 @@ node run-v2.js questions-n201.json          # 16 題全跑，每題約 3～4 分
 node run-v2.js questions-n201.json n201 n202 # 只跑某幾題
 node judge.js                               # 每題每段評一次過（評審預設 claude-opus-5-5）
 ```
+若連線逾時（Node 的 fetch 走 IPv6 連不上）：先設 `$env:NODE_OPTIONS="--dns-result-order=ipv4first"` 再跑。
+
 macOS／Linux：`export ANTHROPIC_API_KEY=...`，其餘相同。想看畫面：設 `HEADED=1`。
 
 ## 輸出（out-v2/）
