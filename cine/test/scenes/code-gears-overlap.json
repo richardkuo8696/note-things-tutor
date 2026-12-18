@@ -1,0 +1,4 @@
+{"topic":"機械","scene":"gears","beats":[{"say":"大齒輪和小齒輪","objs":[
+{"id":"big","code":"const R=0.1,n=24;const d=new THREE.Mesh(new THREE.CylinderGeometry(R,R,0.02,48),M('steel'));d.position.y=0.01;g.add(d);for(let i=0;i<n;i++){const t=new THREE.Mesh(new THREE.BoxGeometry(0.012,0.02,0.016),M('steel'));const a=i/n*Math.PI*2;t.position.set(Math.cos(a)*(R+0.006),0.01,Math.sin(a)*(R+0.006));t.rotation.y=-a;g.add(t);}","at":[0,0,0]},
+{"id":"small","code":"const R=0.035,n=8;const d=new THREE.Mesh(new THREE.CylinderGeometry(R,R,0.03,32),M('gold'));d.position.y=0.015;g.add(d);for(let i=0;i<n;i++){const t=new THREE.Mesh(new THREE.BoxGeometry(0.012,0.03,0.016),M('gold'));const a=i/n*Math.PI*2;t.position.set(Math.cos(a)*(R+0.006),0.015,Math.sin(a)*(R+0.006));t.rotation.y=-a;g.add(t);}","at":[0.09,0,0]}
+],"do":[{"spin":"big","rate":60}]}]}

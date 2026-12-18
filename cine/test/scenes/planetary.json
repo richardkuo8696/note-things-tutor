@@ -1,0 +1,7 @@
+{"topic":"機械","scene":"planetary","beats":[{"say":"行星齒輪","objs":[
+{"id":"sun","find":"gear","teeth":12,"at":[0,0,0]},
+{"id":"ring","find":"gear","teeth":36,"internal":true,"at":[0,0,0]},
+{"id":"p1","find":"gear","teeth":12,"mesh":["sun","ring"],"at":[0.036,0,0]},
+{"id":"p2","find":"gear","teeth":12,"at":[-0.018,0,0.03118]},
+{"id":"p3","find":"gear","teeth":12,"at":[-0.018,0,-0.03118]}
+],"do":[{"spin":"sun","rate":90}]}]}

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Note Things 3D 測試版</title>
+<style>
+:root{--bg:#111214;--ink:#f2f3f5;--sub:rgba(242,243,245,.62);--pane:rgba(30,31,34,.86);--line:rgba(255,255,255,.10);--sel:rgba(255,255,255,.08);--mic:#b8915a;--micink:#fff;--acc:#f2c14e}
+body.light{--bg:#ffffff;--ink:#121316;--sub:rgba(18,19,22,.6);--pane:rgba(255,255,255,.92);--line:rgba(0,0,0,.09);--sel:rgba(0,0,0,.05);--mic:#0d0e10;--micink:#fff}
+html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent}
+#stage{position:absolute;inset:0}
+#cover{position:absolute;inset:0;background:var(--bg);transition:opacity .5s;pointer-events:none}
+body.in3d #cover{opacity:0}
+#hello{position:absolute;left:0;right:0;top:43.3%;transform:translateY(-50%);text-align:center;font-size:clamp(26px,3.4vw,46px);font-weight:700;letter-spacing:.02em;pointer-events:none}
+body.in3d #hello,body.diving #hello{visibility:hidden}
+#heard{position:absolute;left:0;right:0;top:calc(43.3% + 48px);text-align:center;color:var(--sub);font-size:16px;min-height:1.2em;pointer-events:none;padding:0 10vw}
+body.in3d #heard{display:none}
+.pill{position:absolute;top:16px;display:flex;align-items:center;gap:2px;background:var(--pane);border:1px solid var(--line);border-radius:18px;padding:6px;box-shadow:0 6px 24px rgba(0,0,0,.18);backdrop-filter:blur(14px);z-index:10}
+#tl{left:18px}#tr{right:18px}
+.pill button{border:0;background:transparent;color:var(--sub);font:inherit;font-size:16px;display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:12px;cursor:pointer;white-space:nowrap}
+.pill button.on{background:var(--sel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.pill button:hover{color:var(--ink)}
+.pill .sep{width:1px;height:24px;background:var(--line);margin:0 6px}
+.pill svg,.mic svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#ring{position:absolute;right:20px;top:92px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;background:var(--bg);color:var(--ink);box-shadow:0 0 0 3px var(--line),0 2px 8px rgba(0,0,0,.2);z-index:10}
+.mic{position:absolute;left:50%;bottom:max(46px,calc(env(safe-area-inset-bottom) + 30px));transform:translateX(-50%);width:78px;height:78px;border-radius:50%;border:0;background:var(--mic);color:var(--micink);display:grid;place-items:center;cursor:pointer;z-index:10;transition:transform .2s}
+.mic svg{width:28px;height:28px}
+body.listening .mic{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(184,145,90,.5)}50%{box-shadow:0 0 0 16px rgba(184,145,90,0)}}
+#bar{position:absolute;left:50%;bottom:max(140px,calc(env(safe-area-inset-bottom) + 124px));transform:translateX(-50%);width:min(640px,88vw);display:none;gap:6px;align-items:center;background:var(--pane);border:1px solid var(--line);border-radius:999px;padding:5px;backdrop-filter:blur(12px);z-index:10}
+body.typing #bar{display:flex}
+#q{flex:1;background:transparent;border:0;outline:0;color:var(--ink);font:inherit;font-size:16px;padding:8px 12px}
+#go{width:38px;height:38px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);display:grid;place-items:center;cursor:pointer}
+#go svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#stat{position:absolute;right:72px;top:104px;font-size:12px;color:var(--sub);white-space:nowrap;z-index:10}
+#toast{position:absolute;left:50%;top:96px;transform:translateX(-50%);background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:20}
+#toast.on{opacity:1}
+.pane{position:absolute;right:18px;top:96px;width:min(380px,92vw);background:var(--pane);border:1px solid var(--line);border-radius:16px;padding:16px;display:none;backdrop-filter:blur(14px);font-size:14px;z-index:20}
+.pane.on{display:block}
+.pane label{display:block;margin:10px 0 4px;color:var(--sub);font-size:12px}
+.pane input,.pane select{width:100%;box-sizing:border-box;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
+.pane option{color:#000}
+.row{display:flex;gap:8px;margin-top:12px}.row button{flex:1;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:8px;padding:8px;font:inherit;cursor:pointer}
+#log{white-space:pre-wrap;font-size:11px;max-height:50vh;overflow:auto;margin:0}
+#smsg{color:var(--acc);font-size:13px;min-height:1em}
+@media (max-width:1100px){.pill button span{display:none}.pill button{padding:10px}}
+</style></head><body>
+<div id="stage"></div><div id="cover"></div>
+<div id="hello">今天想搞懂什麼？</div>
+<div id="heard"></div>
+<div class="pill" id="tl">
+  <button data-na title="檔案"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+  <div class="sep"></div>
+  <button class="on" title="學習">學習</button><button data-na title="筆記">筆記</button><button data-na title="出題">出題</button>
+</div>
+<div class="pill" id="tr">
+  <button data-na><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span>科目</span></button>
+  <div class="sep"></div>
+  <button data-na><svg viewBox="0 0 24 24"><path d="M16.5 3.5l4 4L8 20H4v-4z"/></svg><span>手寫</span></button>
+  <button data-na><svg viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg><span>安靜</span></button>
+  <button id="mute"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M16 9l5 6M21 9l-5 6"/></svg><span>靜音</span></button>
+  <button data-na><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg><span>深度</span></button>
+  <button id="chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span>對話</span></button>
+  <button data-na><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg><span>並排</span></button>
+  <button id="gear"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>設定</span></button>
+</div>
+<div id="ring" title="這次大約花費（新台幣）">0.0</div>
+<div id="stat"></div>
+<div id="toast"></div>
+<div id="bar"><input id="q" placeholder="打字問問題" autocomplete="off"><button id="go" title="送出"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></div>
+<button class="mic" id="mic" title="說話"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+<div class="pane" id="set">
+  <div id="smsg"></div>
+  <label>Anthropic 金鑰</label><input id="kC" type="password" autocomplete="off">
+  <label>ElevenLabs 金鑰（念旁白；空白就用瀏覽器內建語音）</label><input id="kE" type="password" autocomplete="off">
+  <label>寫動畫的模型</label><select id="model"></select>
+  <label>念稿</label><select id="tts"><option value="eleven_v4_turbo">v4 Turbo（新、快、準）</option><option value="eleven_v4">v4（最準，較慢）</option><option value="eleven_flash_v2_5">Flash v2.5（舊・最快）</option><option value="eleven_multilingual_v2">Multilingual v2（舊・自然）</option></select>
+  <label>風格</label><select id="look"></select>
+  <div style="font-size:11px;opacity:.6;margin-top:8px">素材：Poly Haven、Quaternius、Kenney（CC0）；人體模型 Open Anatomy 3D（CC BY 4.0）；圖示 Tabler Icons、Health Icons（MIT）；漢字筆順 Make Me a Hanzi／hanzi-writer-data（Arphic Public License）</div>
+  <div class="row"><button id="logbtn">紀錄</button><button id="close">取消</button><button id="save">儲存</button></div>
+</div>
+<div class="pane" id="logp"><pre id="log"></pre><div class="row"><button id="copy">複製紀錄</button><button id="logx">關閉</button></div></div>
+<script>
+/* 改用 cine/ 自己的 Service Worker（見 cine/sw.js）。第一次換過來時重新整理一次，之後都直接拿最新程式。 */
+(function () { if (!('serviceWorker' in navigator)) return;
+  const mine = () => { const c = navigator.serviceWorker.controller; return !!c && /\/cine\/sw\.js/.test(c.scriptURL); };
+  if (mine()) return;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (mine() && !sessionStorage.getItem('cine_sw_reload')) { sessionStorage.setItem('cine_sw_reload', '1'); location.reload(); } });
+  navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {}); })();
+</script>
+<script>
+/* 程式載入失敗時（例如舊快取、網路斷）把原因顯示在首頁，不要讓學生對著不會動的畫面 */
+(function () { const say = (m) => { const h = document.getElementById('heard'); if (h && !document.body.classList.contains('in3d')) h.textContent = m; };
+  addEventListener('error', (e) => { if (!window.__cineReady) say('程式載入失敗：' + (e.message || (e.target && e.target.src) || '') + '。請重新整理頁面'); }, true);
+  addEventListener('unhandledrejection', (e) => { if (!window.__cineReady) say('程式載入失敗：' + ((e.reason && e.reason.message) || e.reason) + '。請重新整理頁面'); });
+  setTimeout(() => { if (!window.__cineReady) say('程式還沒載入完成，請檢查網路後重新整理頁面'); }, 12000); })();
+</script>
+<script type="importmap" id="ver">{"imports":{"./cine-app.js":"./cine-app.js?v=202612170816","./cine3d.js":"./cine3d.js?v=202612170816","./cine-prompt.js":"./cine-prompt.js?v=202612170816","./cine-water.js":"./cine-water.js?v=202612170816","./cine-expr.js":"./cine-expr.js?v=202612170816","./cine-physics.js":"./cine-physics.js?v=202612170816","./cine-board.js":"./cine-board.js?v=202612170816","./cine-assets.js":"./cine-assets.js?v=202612170816","./vendor/three-cine.min.js":"./vendor/three-cine.min.js?v=202612170816","./vendor/rapier.mjs":"./vendor/rapier.mjs?v=202612170816","./cine-lib.js":"./cine-lib.js?v=202612170816","./cine-kit.js":"./cine-kit.js?v=202612170816","./cine-speak.js":"./cine-speak.js?v=202612170816","./cine-t2s.js":"./cine-t2s.js?v=202612170816","./cine-kitcat.js":"./cine-kitcat.js?v=202612170816"}}</script>
+<script type="module" src="./cine-app.js?v=202612170816"></script>
+</body></html>

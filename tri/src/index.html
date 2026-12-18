@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#ffffff">
+<title>即時語音家教（三段式測試）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script>try{document.documentElement.dataset.ui=localStorage.getItem('tri_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){document.documentElement.dataset.ui='light'}</script>
+<style>
+:root{--bg:#fff;--bg2:#f4f4f5;--card:#fff;--line:#e6e6e9;--ink:#111113;--ink2:#53535a;--ink3:#86868e;--acc:#111113;--onacc:#fff;--bad:#c62828;--ok:#15803d;
+  --sh:0 1px 2px rgba(0,0,0,.05),0 10px 30px rgba(0,0,0,.08);--ez:cubic-bezier(.22,1,.36,1);color-scheme:light}
+:root[data-ui=dark]{--bg:#1e1e21;--bg2:#27272b;--card:#2a2a2f;--line:#36363c;--ink:#ececef;--ink2:#acacb4;--ink3:#7f7f88;--acc:#c9a052;--onacc:#1e1e21;--bad:#e58a8a;--ok:#72c08e;
+  --sh:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.4);color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+input,select{font:inherit;color:inherit}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+#app{height:100dvh;display:grid;grid-template-rows:auto 1fr auto;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+.top{display:flex;align-items:center;gap:8px;padding:6px 12px}
+.top .t{flex:1;font-weight:600;font-size:15px}
+.top .t small{font-weight:400;color:var(--ink3);font-size:12px;margin-left:6px}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--ink2)}
+.ib:active{background:var(--bg2)}
+#main{display:grid;grid-template-columns:1fr;grid-template-rows:1fr auto;gap:10px;padding:0 12px;min-height:0}
+@media(min-width:820px){#main{grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:1fr}}
+#stage{position:relative;border-radius:22px;background:var(--bg2);overflow:hidden;min-height:0}
+#stage .kin{position:absolute;inset:0;transition:opacity .35s var(--ez)}
+#stage .kin.old{opacity:0}
+#stage .empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--ink3);font-size:14px;padding:24px}
+#stage .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;animation:phIn .25s var(--ez)}
+#stage .ph b{font-size:22px;font-weight:600;text-align:center}
+.shim{width:60%;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--line) 0,color-mix(in srgb,var(--line) 40%,var(--bg2)) 50%,var(--line) 100%);background-size:200% 100%;animation:sh 1.2s infinite linear}
+@keyframes sh{to{background-position:-200% 0}}@keyframes phIn{from{opacity:0;transform:translateY(8px)}}
+#stage .busy{position:absolute;left:12px;top:12px;font-size:12px;color:var(--ink3);background:var(--card);border-radius:999px;padding:3px 10px;box-shadow:var(--sh)}
+#side{display:flex;flex-direction:column;gap:8px;min-height:0;max-height:34dvh}
+@media(min-width:820px){#side{max-height:none}}
+#log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px}
+.m{max-width:92%;padding:7px 11px;border-radius:14px;font-size:15px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.m.u{align-self:flex-end;background:var(--acc);color:var(--onacc);border-bottom-right-radius:4px}
+.m.a{align-self:flex-start;background:var(--bg2);border-bottom-left-radius:4px}
+.m.cut::after{content:"（被打斷）";color:var(--ink3);font-size:12px;margin-left:4px}
+.m.p{opacity:.55}
+.m .nh{opacity:.38;text-decoration:line-through;text-decoration-thickness:1px}
+.m.sys{align-self:center;background:none;color:var(--ink3);font-size:12px;padding:0}
+#lat{font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums;min-height:18px}
+.bot{display:flex;align-items:center;gap:10px;padding:10px 12px}
+#mic{position:relative;width:64px;height:64px;border-radius:50%;background:var(--acc);color:var(--onacc);display:grid;place-items:center;flex:none;box-shadow:var(--sh);transition:transform .15s}
+#mic:active{transform:scale(.94)}
+#mic svg{width:28px;height:28px}
+#mic::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:3px solid var(--acc);opacity:calc(var(--lv,0)*1.2);transform:scale(calc(1 + var(--lv,0)*.25));transition:opacity .08s,transform .08s}
+body.on #mic{background:var(--bad);color:#fff}
+.st{flex:none;width:130px;font-size:13px;color:var(--ink2);line-height:1.35}
+.st b{display:block;font-size:14px;color:var(--ink)}
+#q{flex:1;height:46px;border-radius:23px;border:1px solid var(--line);background:var(--card);padding:0 16px;outline:none}
+#q:focus{border-color:var(--acc)}
+#go{width:46px;height:46px;border-radius:50%;background:var(--bg2);display:grid;place-items:center;flex:none}
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s}
+#scrim.on{opacity:1;pointer-events:auto}
+#set{position:fixed;left:50%;bottom:0;width:min(520px,100%);transform:translate(-50%,105%);background:var(--card);border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0));box-shadow:var(--sh);transition:transform .35s var(--ez);max-height:90dvh;overflow-y:auto}
+#set.on{transform:translate(-50%,0)}
+#set h3{margin:0 0 12px;font-size:17px}
+#set label{display:block;font-size:13px;color:var(--ink2);margin:12px 0 4px}
+#set input[type=password],#set input[type=text],#set select{width:100%;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px}
+#set .row{display:flex;gap:8px;align-items:center}
+#set .row>*{flex:1}
+#set .note{font-size:12px;color:var(--ink3);margin-top:4px}
+.btn{height:42px;border-radius:12px;background:var(--acc);color:var(--onacc);padding:0 16px;font-weight:600;flex:none!important}
+.btn.g{background:var(--bg2);color:var(--ink)}
+.seg{display:flex;background:var(--bg2);border-radius:12px;padding:3px}
+.seg button{flex:1;height:36px;border-radius:10px;font-size:14px;color:var(--ink2)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+#vLib{max-height:260px;overflow-y:auto;margin-top:6px}
+.vr{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}
+.vr>div{flex:1}.vr b{display:block;font-size:14px;font-weight:600}.vr small{color:var(--ink3);font-size:12px}.vr .btn{height:34px;padding:0 12px;font-size:13px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+#dbg{position:fixed;right:10px;top:56px;width:min(440px,calc(100vw - 20px));max-height:calc(100dvh - 140px);display:none;flex-direction:column;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh);padding:12px;z-index:8}
+#dbg.on{display:flex}
+#dbg .dh{display:flex;align-items:center;gap:8px}#dbg .dh b{flex:1}#dbg .btn{height:34px;font-size:13px}
+#dbgG{display:grid;grid-template-columns:1fr;gap:4px;font-size:13px}#dbgG div{display:flex;gap:8px}#dbgG b{flex:none;width:52px;color:var(--ink2);font-weight:600}#dbgG span{flex:1;word-break:break-all}#dbgG .bad span{color:var(--bad)}
+#dbgL{flex:1;min-height:120px;overflow:auto;margin:0;background:var(--bg2);border-radius:10px;padding:8px;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all}
+#dbg .note{font-size:12px;color:var(--ink3)}
+#toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-80px);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:14px;transition:transform .3s var(--ez);z-index:9;max-width:90vw}
+#toast.on{transform:translate(-50%,0)}
+.katex{font-size:1.05em}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top"><div class="t">即時語音家教<small>三段式測試</small></div><button class="ib" id="bDbg" aria-label="檢查"></button><button class="ib" id="bClr" aria-label="清空對話"></button><button class="ib" id="bSet" aria-label="設定"></button></div>
+  <div id="main">
+    <div id="stage"><div class="empty" id="empty">按下麥克風直接說話，例如「教我什麼是導數」。<br>老師講到哪，這裡就畫到哪。說話時可以隨時插話。</div></div>
+    <div id="side"><div id="log"></div><div id="lat"></div></div>
+  </div>
+  <div class="bot">
+    <button id="mic" aria-label="開始通話"></button>
+    <div class="st"><b id="stB">未連線</b><span id="stS">點麥克風開始</span></div>
+    <input id="q" placeholder="也可以打字" autocomplete="off" enterkeyhint="send">
+    <button id="go" aria-label="送出"></button>
+  </div>
+</div>
+<div id="scrim"></div>
+<div id="set">
+  <h3>設定</h3>
+  <label>ElevenLabs 金鑰（聽與說）</label><input type="password" id="kE" autocomplete="off">
+  <label>Anthropic 金鑰（思考與畫圖）</label><input type="password" id="kC" autocomplete="off">
+  <label>聽寫服務（聽你說話）</label><div class="seg" id="sttSeg"><button data-s="el">ElevenLabs</button><button data-s="dg">Deepgram</button></div>
+  <label>Deepgram 金鑰（選 Deepgram 才需要）</label><input type="password" id="kD" autocomplete="off">
+  <label>Deepgram 模型</label><select id="dgM"><option value="nova-3">nova-3（最新）</option><option value="nova-2">nova-2（實測「電」字較準）</option></select>
+  <div class="note">金鑰只存在這台裝置的瀏覽器裡，不會上傳到別處。</div>
+  <label>念稿服務（老師說話）</label><div class="seg" id="ttspSeg"><button data-s="el">ElevenLabs</button><button data-s="dg">Deepgram</button><button data-s="mm">MiniMax</button></div>
+  <label>MiniMax 金鑰（選 MiniMax 才需要）</label><input type="password" id="kM" autocomplete="off">
+  <label>MiniMax 聲音</label><select id="mmV"></select>
+  <label>MiniMax 模型</label><select id="mmM"><option value="speech-2.8-turbo">speech-2.8-turbo（快）</option><option value="speech-2.8-hd">speech-2.8-hd（較自然）</option></select>
+  <label>Deepgram 聲音</label><select id="dgV"></select>
+  <label>Deepgram 先存多少聲音再播</label><select id="dgB"><option value="0.5">0.5 秒（最快開口，最容易斷）</option><option value="1.5">1.5 秒</option><option value="3">3 秒</option><option value="0">整段收完才播（不會斷，最慢開口）</option></select>
+  <div class="note">Deepgram 中文念稿還在搶先體驗，實測聲音送來比播放慢；檢查紀錄每段會寫「跟得上播放」或「會斷音」。選 Deepgram 時不轉簡體。</div>
+  <label>老師的聲音（ElevenLabs）</label><div class="row"><select id="vSel"></select><button class="btn g" id="vTry">試聽</button><button class="btn g" id="vLoad">載入聲音</button></div>
+  <label>中文聲音庫（公開聲音，只列會中文的）</label><div class="row"><input type="text" id="vQ" placeholder="名字，例如 Hank"><button class="btn g" id="vFind">搜尋</button></div>
+  <label style="display:flex;align-items:center;gap:6px;margin-top:6px"><input type="checkbox" id="vTW" checked style="width:auto;height:auto">只看台灣口音</label>
+  <div id="vLib"></div>
+  <div class="note">注意：ElevenLabs 免費方案不能用聲音庫的聲音（例如 Hank）念稿，要付費方案；免費方案請用「載入聲音」裡標「會中文」的內建聲音。念稿一律用多語模型。按「使用」會把聲音加到你的 ElevenLabs 帳號；若金鑰沒有新增聲音的權限，就到 ElevenLabs 網站 Voice Library 按 Add to my voices，再按上面的「載入聲音」。</div>
+  <label>大腦模型</label><select id="mBrain"></select>
+  <label>畫圖模型</label><select id="mDraw"></select>
+  <label style="display:flex;align-items:center;gap:6px;margin-top:10px"><input type="checkbox" id="first" style="width:auto;height:auto">第一句先念（較快開口；關掉就等整段寫完一次念，完全沒有切段點）</label>
+  <label>老師的聲音品質</label><div class="seg" id="ttsSeg"><button data-m="eleven_flash_v2_5">最快</button><button data-m="eleven_turbo_v2_5">平衡</button><button data-m="eleven_multilingual_v2">最自然</button></div>
+  <div class="note">實測第一聲：最快約 0.6 秒、平衡約 0.8 秒、最自然約 0.9 秒（冷連線）。「最快」中文聲調錯比較多，預設用「最自然」。</div>
+  <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="simp" style="width:auto;height:auto">念之前先轉成簡體字（聲調比較準，畫面文字不變）</label>
+  <label>講完多久算說完：<span id="vadV"></span> 秒（越短越靈敏，太短會把一句話切成兩段）</label><input type="range" id="vad" min="0.3" max="1.5" step="0.05">
+  <label>外觀</label><div class="seg" id="seg"><button data-t="light">淺色</button><button data-t="dark">深色</button></div>
+  <div class="row" style="margin-top:16px"><span></span><button class="btn" id="setOk">完成</button></div>
+</div>
+<div id="dbg"><div class="dh"><b>檢查</b><button class="btn g" id="dbgW">下載老師聲音</button><button class="btn" id="dbgC">複製紀錄</button><button class="ib" id="dbgX" aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div id="dbgG"></div><pre id="dbgL"></pre><div class="note">紀錄不含金鑰。每段念完會自動做「斷句檢測」，找出切段點、字中間停頓、聲音供不上的位置。聽到斷句就按「下載老師聲音」回放對照，再按「複製紀錄」貼給 Claude。</div></div>
+<div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" defer></script>
+<script src="../m/s2t.js"></script>
+<script src="../engine/dist/kinema.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
