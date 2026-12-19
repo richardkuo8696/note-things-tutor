@@ -606,6 +606,29 @@
     if (p.expr && p.showExpr !== false) txt(sv, (p.outLabel || 'Y') + ' = ' + p.expr, 0, bot + det * 12 + 40, { anchor: 'start', size: 20, fill: SUB, k: 'lex' });
     return sv; };
 
+  /* ---------- kmap：卡諾圖（2～4 變數）：格雷碼排列、1/0/X 自動填，groups 畫成圈（跨邊界的圈會從兩邊各畫一半），下面列出化簡結果 ---------- */
+  R.kmap = async p => {
+    const vs = arr(p.vars).map(String).slice(0, 4), n = Math.max(2, vs.length || 4), V0 = vs.length ? vs : 'ABCD'.slice(0, n).split(''), rb = Math.floor(n / 2), cb = n - rb, G2 = k => k === 1 ? ['0', '1'] : ['00', '01', '11', '10'];
+    const RL = G2(rb), CL = G2(cb), ones = new Set(arr(p.ones || p.m || p.minterms).map(Number)), dc = new Set(arr(p.dc || p.x || p.dontcare).map(Number)), zeros = p.zeros !== false;
+    const S = 66, sv = el('svg', {}), idx = (r, c) => parseInt(RL[r] + CL[c], 2), ox = 0, oy = 0;
+    const LA = el('g', {}, sv), LB = el('g', {}, sv), LC = el('g', {}, sv);   /* 格子 → 圈 → 字：圈畫在字下面，不會蓋住 1 */
+    el('path', { d: `M${-58},${-58} L0,0`, stroke: INK, 'stroke-width': 2 }, sv); txt(sv, V0.slice(0, rb).join(''), -44, -10, { size: 20, weight: 800, anchor: 'end' }); txt(sv, V0.slice(rb).join(''), -30, -50, { size: 20, weight: 800, anchor: 'start' });
+    CL.forEach((g, c) => txt(sv, g, ox + c * S + S / 2, -26, { size: 19, fill: SUB, weight: 700 })); RL.forEach((g, r) => txt(sv, g, -26, oy + r * S + S / 2 + 7, { size: 19, fill: SUB, weight: 700, anchor: 'end' }));   /* 標頭離格子遠一點：跨邊界的圈會伸出格子外 */
+    RL.forEach((_, r) => CL.forEach((_, c) => { const m = idx(r, c), v = ones.has(m) ? '1' : dc.has(m) ? 'X' : zeros ? '0' : '', g = el('g', { 'data-k': 'km:' + m }, sv);
+      el('rect', { x: c * S, y: r * S, width: S, height: S, fill: '#fff', stroke: '#b9b9c2', 'stroke-width': 1.4, 'data-k': 'kc:' + m }, LA); g.remove(); LC.appendChild(g);
+      if (v) txt(g, v, c * S + S / 2, r * S + S / 2 + 9, { size: 26, weight: v === '1' ? 800 : 500, fill: v === '1' ? INK : v === 'X' ? '#8b4fc9' : '#b0b0b8' }); if (p.index === true || (p.index == null && !arr(p.groups).length)) txt(g, String(m), c * S + S - 7, r * S + 15, { size: 12, fill: '#b0b0b8', anchor: 'end' }); }));
+    el('rect', { x: 0, y: 0, width: CL.length * S, height: RL.length * S, fill: 'none', stroke: INK, 'stroke-width': 2.2 }, LA);
+    const spans = (set, N) => { const L = [...set].sort((a, b) => a - b); if (!L.length) return []; if (L.length === N) return [[0, N - 1, 0]]; const runs = []; let a = L[0], b = L[0]; for (let i = 1; i < L.length; i++) { if (L[i] === b + 1) b = L[i]; else { runs.push([a, b]); a = b = L[i]; } } runs.push([a, b]);
+      if (runs.length === 2 && runs[0][0] === 0 && runs[1][1] === N - 1) return [[runs[1][0], N - 1, 1], [0, runs[0][1], -1]]; return runs.map(r => [r[0], r[1], 0]); };
+    const terms = []; arr(p.groups).forEach((gp0, gi) => { const gp = Array.isArray(gp0) ? { cells: gp0 } : gp0, cells = arr(gp.cells || gp.m).map(Number), c0 = col(gp.color, gi), rs = new Set(), cs = new Set(), g = el('g', { 'data-k': 'kg:' + (gp.label || gi) }, LB);
+      RL.forEach((_, r) => CL.forEach((_, c) => { if (cells.includes(idx(r, c))) { rs.add(r); cs.add(c); } })); const ins = 5 + (gi % 4) * 4;
+      spans(rs, RL.length).forEach(([r0, r1, rw]) => spans(cs, CL.length).forEach(([c0_, c1, cw]) => { let x = c0_ * S + ins, y = r0 * S + ins, w = (c1 - c0_ + 1) * S - 2 * ins, h = (r1 - r0 + 1) * S - 2 * ins; if (cw === 1) w += ins + 10; if (cw === -1) { x -= ins + 10; w += ins + 10; } if (rw === 1) h += ins + 10; if (rw === -1) { y -= ins + 10; h += ins + 10; }
+        el('rect', { x, y, width: w, height: h, rx: 20, fill: c0, 'fill-opacity': .1, stroke: c0, 'stroke-width': 3 }, g); }));
+      if (gp.label) terms.push([gp.label, c0]); });
+    if (terms.length || p.result) { let x = 0; const y = RL.length * S + 46, g = el('g', { 'data-k': 'kres' }, sv); const t0 = txt(g, (p.out || 'F') + ' = ', x, y, { anchor: 'start', size: 26, weight: 800 }); void t0; x += W((p.out || 'F') + ' = ', 26) + 4;
+      if (terms.length) terms.forEach(([s, c], i) => { if (i) { txt(g, '+', x + 8, y, { anchor: 'start', size: 26, fill: SUB }); x += 34; } txt(g, s, x, y, { anchor: 'start', size: 26, weight: 800, fill: c }); x += W(s, 26) + 6; }); else txt(g, p.result, x, y, { anchor: 'start', size: 26, weight: 800 }); }
+    return sv; };
+
   /* ---------- scene（sb.js）的箭頭：小點沿箭頭方向跑，看得出「誰傳給誰」 ---------- */
   const scene0 = R.scene;
   /* 一排放不下（手機直式、東西多）：先照原樣排，量實際寬度；太寬就折成幾排（給 at 格子位置）重排，不要整排被縮很小或裁掉 */
@@ -705,7 +728,7 @@
   /* ---------- 別名：模型偶爾會寫不存在的種類名（barchart、equation、list…），對到最接近的元件，不要變成「畫不出來」 ---------- */
   const AL = { barchart: 'bars', bar: 'bars', chart: 'bars', histogram: 'bars', piechart: 'pie', donut: 'pie', equation: 'tex', latex: 'tex', math: 'tex', eq: 'tex', list: 'text', bullets: 'text', points: 'text', note: 'text', vs: 'compare', versus: 'compare', comparison: 'compare',
     process: 'steps', procedure: 'steps', hierarchy: 'pyramid', levels: 'pyramid', checklist: 'check', conditions: 'check', calc: 'derive', derivation: 'derive', steps_math: 'derive', dialogue: 'chat', conversation: 'chat', grammar: 'sentence', ratio: 'fraction', number_line: 'numline', numberline: 'numline',
-    function: 'plot', graph2d: 'plot', linechart: 'plot', flowchart: 'graph', mindmap: 'graph', definition: 'card', concept: 'card', keyword: 'card', loop: 'cycle', events: 'timeline', history: 'timeline', molecule: 'chem', smiles: 'chem', piano: 'keys', array: 'cells', layer: 'layers', determinant: 'matrix', program: 'code', snippet: 'code', source: 'code', pseudocode: 'code', fbd: 'forces', freebody: 'forces', force: 'forces', vectors: 'forces', tapes: 'tape', bar_model: 'tape', segment: 'tape', gates: 'logic', logicgate: 'logic', logic_gate: 'logic', boolean: 'logic', digital: 'logic' };
+    function: 'plot', graph2d: 'plot', linechart: 'plot', flowchart: 'graph', mindmap: 'graph', definition: 'card', concept: 'card', keyword: 'card', loop: 'cycle', events: 'timeline', history: 'timeline', molecule: 'chem', smiles: 'chem', piano: 'keys', array: 'cells', layer: 'layers', determinant: 'matrix', program: 'code', snippet: 'code', source: 'code', pseudocode: 'code', fbd: 'forces', freebody: 'forces', force: 'forces', vectors: 'forces', tapes: 'tape', bar_model: 'tape', segment: 'tape', gates: 'logic', logicgate: 'logic', logic_gate: 'logic', boolean: 'logic', digital: 'logic', karnaugh: 'kmap', 'k-map': 'kmap', kmaps: 'kmap' };
   const toSrc = p => p.src != null ? p.src : arr(p.items || p.points || p.lines || p.text || p.list).map(x => typeof x === 'string' ? x : (x && (x.label || x.t || x.text)) || '');
   Object.entries(AL).forEach(([k, t]) => { if (R[k] || !R[t]) return; R[k] = p => { const q = { ...p, kind: t };
       if (t === 'text' || t === 'tex') q.src = toSrc(p); if (t === 'graph' && !p.src) return R.text({ ...p, src: toSrc(p) }); if (t === 'plot' && !p.curves && p.f) q.curves = [{ id: 'f', f: p.f, label: p.label }];
