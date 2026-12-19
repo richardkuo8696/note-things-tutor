@@ -373,7 +373,13 @@
 
   /* ---------- scene（sb.js）的箭頭：小點沿箭頭方向跑，看得出「誰傳給誰」 ---------- */
   const scene0 = R.scene;
-  if (scene0) R.scene = async p => { const sv = await scene0(p); try { if (p.flow === false) return sv;
+  /* 一排放不下（手機直式、東西多）：先照原樣排，量實際寬度；太寬就折成幾排（給 at 格子位置）重排，不要整排被縮很小或裁掉 */
+  const bw = sv => { try { const h = document.createElement('div'); h.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden'; document.body.appendChild(h); h.appendChild(sv); const b = sv.getBBox ? null : null; let w = 0; const gs = sv.querySelectorAll('g[data-k^="it:"],g[data-k^="gp:"]'); let x0 = 1e9, x1 = -1e9; (gs.length ? [...gs] : [sv]).forEach(g => { const r = g.getBBox(); x0 = Math.min(x0, r.x); x1 = Math.max(x1, r.x + r.width); }); w = x1 - x0; h.remove(); return w; } catch (e) { return 0; } };
+  const sceneWrap = async p => { const sv = await scene0(p); try { const its = (p.items || []).filter(Boolean), lay = p.layout || 'row'; if (its.length < 3 || its.some(it => Array.isArray(it.at)) || !(lay === 'row' || !['cycle', 'column', 'grid'].includes(lay))) return sv;
+      const w = bw(sv), lim = AW(); if (!(w > lim)) return sv; const c0 = Math.max(1, Math.min(its.length - 1, Math.floor(its.length * lim / w))), rows = Math.ceil(its.length / c0), cols = Math.ceil(its.length / rows); if (rows < 2) return sv;
+      const ar = new Set((p.arrows || []).map(a => a && a.from + '>' + a.to)), snake = [...Array(rows - 1)].every((_, r) => { const a = its[(r + 1) * cols - 1], b = its[(r + 1) * cols]; return a && b && ar.has(a.id + '>' + b.id); });   /* 一條鏈（每排最後一個指到下一排第一個）：蛇形排，箭頭才是直的 */
+      return await scene0({ ...p, items: its.map((it, i) => { const r = Math.floor(i / cols), c = i % cols; return { ...it, at: [snake && r % 2 ? cols - 1 - c : c, r] }; }) }); } catch (e) { return sv; } };
+  if (scene0) R.scene = async p => { const sv = await sceneWrap(p); try { if (p.flow === false) return sv;
       [...sv.querySelectorAll('g[data-k^="ar:"]')].slice(0, 8).forEach((g, i) => { const pth = g.querySelector('path[marker-end]'); if (!pth) return; const d = pth.getAttribute('d'); if (!d) return;
         const lg = live(sv, 'sa' + i); mover(lg, d, 1.7, pth.getAttribute('stroke') || '#6b6b75', i * .35, 5); }); } catch (e) { } return sv; };
 

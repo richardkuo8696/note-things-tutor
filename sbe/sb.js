@@ -358,10 +358,10 @@
       const hgt = Math.max(cnt === 1 ? sz : sz * 1.05 * Math.ceil(cnt / per), hotR * 2 + 10);   /* 強調的圓底比圖示大：標籤放在圓底外面 */
       if (!ic && !isDot && cnt === 1) { const t = el('text', { x, y: y + 7, 'text-anchor': 'middle', 'font-size': 20, fill: col }, g); t.textContent = it.label || it.id; }
       else if (it.label) { const t = el('text', { x, y: y + hgt / 2 + 28, 'text-anchor': 'middle', 'font-size': 21, fill: col === INK ? INK : col, 'font-weight': 600 }, g); t.textContent = it.label; }
-      if (it.note) { const t = el('text', { x, y: y + hgt / 2 + 54, 'text-anchor': 'middle', 'font-size': 17, fill: '#555' }, g); t.textContent = it.note; }
+      const card = !ic && !isDot && cnt === 1; if (it.note) { const t = el('text', { x, y: card ? y + sz * .32 + 26 : y + hgt / 2 + 54, 'text-anchor': 'middle', 'font-size': 18, fill: '#555' }, g); t.textContent = it.note; }   /* 卡片（沒圖示）的小字緊貼卡片下面 */
       const tw = t => [...String(t || '')].reduce((q, c) => q + (c.charCodeAt(0) > 255 ? 1 : .55), 0);
       const hw = Math.max(sz * (cnt === 1 ? 1 : Math.ceil(Math.sqrt(cnt)) * 1.05) / 2, tw(it.label) * 11, tw(it.note) * 9) + 8;
-      const bot = !ic && !isDot && cnt === 1 ? sz * .32 : hgt / 2 + (it.note ? 60 : it.label ? 34 : 4);
+      const bot = card ? sz * .32 + (it.note ? 34 : 0) : hgt / 2 + (it.note ? 60 : it.label ? 34 : 4);
       Object.assign(pos[it.id], { x0: x - hw, x1: x + hw, y0: y - hgt / 2 - 6, y1: y + bot + 4 }); }
     // 群組：把幾個東西框在一起（CPU 裡有快取、葉綠體裡有類囊體），框也能當箭頭端點
     (p.groups || []).forEach((gp, gi) => { const mem = (gp.items || []).map(id => pos[id]).filter(Boolean); if (!mem.length) { SB.issues.push({ kind: 'scene', panel: p.id, msg: '群組 ' + (gp.id || gi) + ' 沒有成員' }); return; }
