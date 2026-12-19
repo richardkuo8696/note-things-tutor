@@ -923,9 +923,11 @@
       } else allDraw.push(e);
     }
     // 沒對到的：依文件順序一筆一筆畫出來
-    const loose = [...node.querySelectorAll('path,line,polyline,polygon,circle,ellipse,rect,text,.texl,td,th,div[data-k]')].filter(e => !e.closest('defs,marker') && ![...newMap.values()].some(m => oldPos.has(m.dataset ? m.dataset.k : '') && m.contains(e)));
+    const loose = [...node.querySelectorAll('path,line,polyline,polygon,circle,ellipse,rect,text,.texl,td,th,div[data-k]')].filter(e => !e.closest('defs,marker,[data-late]') && ![...newMap.values()].some(m => oldPos.has(m.dataset ? m.dataset.k : '') && m.contains(e)));
     const nItems = loose.length; const span = Math.min(2.2, .5 + nItems * .03);
     loose.forEach((e, i) => { const d = order * .3 + span * i / Math.max(1, nItems); drawOn(e, d); });
+    /* data-late：畫完才淡入的一層（例如電路的電流流動小點），不跟著描線 */
+    node.querySelectorAll('[data-late]').forEach(e => { if ([...newMap.values()].some(m => oldPos.has(m.dataset ? m.dataset.k : '') && m.contains(e))) return; e.style.opacity = 0; tween(.6, p => e.style.opacity = p >= 1 ? '' : p, order * .3 + span + .15, out); });
   }
   const opT = e => { const a = e.getAttribute && e.getAttribute('opacity'); const v = a == null ? 1 : parseFloat(a); return isNaN(v) ? 1 : v; };
   const fopT = e => { const a = e.getAttribute && e.getAttribute('fill-opacity'); const v = a == null ? 1 : parseFloat(a); return isNaN(v) ? 1 : v; };
