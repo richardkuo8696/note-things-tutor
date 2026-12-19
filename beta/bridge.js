@@ -23,6 +23,9 @@ const BRAIN = () => { const m = LS.get('beta_brain', 'claude-sonnet-5-5'); retur
    後面的圖都改由 Sonnet 畫。Haiku 不再搶先講第一句（beta_opener2=1 才恢復）。beta_firstdraw=0 回到舊做法。 */
 /* 兩個畫圖要求內容幾乎一樣（雙字組重疊過半）＝重複 */
 const sameDraw = (a, b) => { a = String(a || '').replace(/\s/g, ''); b = String(b || '').replace(/\s/g, ''); if (a.length < 8 || b.length < 8) return false; const bg = x => { const m = new Set(); for (let i = 0; i < x.length - 1; i++) m.add(x.slice(i, i + 2)); return m; }; const A = bg(a), B = bg(b); let n = 0; A.forEach(x => { if (B.has(x)) n++; }); return n / Math.min(A.size, B.size) > 0.5; };
+/* 12/19 Richard（語音對照版）：一開口就停。原本要等聽寫出字（0.5–1.5 秒、至少 2 字）才打斷，App 只先壓到 15% 音量；
+   改成麥克風聽到人聲約 0.25 秒就直接停老師，1.5 秒內沒聽到任何字（雜音）才從停的地方接著講。只在 window.__vlab 的頁面開（vk/vs），vc_barge=0 關。 */
+const BARGE = () => !!window.__vlab && LS.get('vc_barge', '1') !== '0';
 const OPENER = () => LS.get('beta_opener2', '0') === '1';
 const FIRSTDRAW = () => LS.get('beta_firstdraw', '1') !== '0';
 function kC() { let k = LS.get('ntut_claude_key').trim(); if (k) return k;
@@ -48,19 +51,34 @@ async function elErr(r, what) { let d = null; try { d = (await r.json()).detail;
 const Log = (() => { const L = []; const t0 = Date.now();
   function add(tag, msg, bad) { const line = ((Date.now() - t0) / 1000).toFixed(1).padStart(7) + 's ' + (bad ? '!' : ' ') + '[' + tag + '] ' + String(msg).replace(/sk-ant-[\w-]+/g, 'sk-ant-***').replace(/[0-9a-f]{32,}/gi, '***'); L.push(line); if (L.length > 600) L.shift(); if (bad) console.warn('[beta]', line); try { UI.tick(); } catch (e) {} }
   return { add, text: () => L.join('\n'), get lines() { return L; } }; })();
+window.__triLog = Log;
 let lastErr = '';
 function err(msg) { lastErr = msg; Log.add('錯誤', msg, true); try { UI.toast(msg); } catch (e) {} }
 
 /* App 的簡轉繁是頂層 const S2T（不在 window 上），要直接用名字取 */
 const s2t = t => { try { const C = typeof S2T !== 'undefined' ? S2T : window.S2T; return C && C.conv ? C.conv(String(t || '')) : String(t || ''); } catch (e) { return String(t || ''); } };
 const T2S = (() => { const m = new Map(), a = Array.from('@@T2S@@'); for (let i = 0; i + 1 < a.length; i += 2) m.set(a[i], a[i + 1]); return m; })();
-const speakable = t => { t = speakZH(String(t).replace(/[*#`|~]/g, '').replace(/\$+/g, '').replace(/\\[a-zA-Z]+/g, '').replace(/[\u{1F000}-\u{1FAFF}☀-➿]/gu, '')).text; return LS.get('tri_simp', '1') === '1' ? Array.from(t, c => T2S.get(c) || c).join('') : t; };
+/* 語音實驗版（window.__vlab）：念稿預設不轉簡體（逐字轉會丟資訊：髮／發都變发）、LaTeX 指令先換成念得出來的字再刪、可自訂念法字典（vlab_alias，一行「詞=念法」） */
+const LTX = { sin: ' sin ', cos: ' cos ', tan: ' tan ', ln: ' ln ', log: ' log ', lim: ' 極限 ', theta: 'θ', alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', Delta: 'Δ', omega: 'ω', Omega: 'Ω', pi: 'π', lambda: 'λ', mu: 'μ', phi: 'φ', sigma: 'σ', times: '×', cdot: '×', pm: '±', infty: '無限大', approx: '約等於', neq: '不等於', le: '≤', ge: '≥', leq: '≤', geq: '≥', to: '趨近', rightarrow: '變成' };
+const ALIAS = () => { const o = []; String(LS.get('vlab_alias', '')).split('\n').forEach(l => { const k = l.indexOf('='); if (k > 0) { const a = l.slice(0, k).trim(), b = l.slice(k + 1).trim(); if (a && b) o.push([a, b]); } }); return o.sort((x, y) => y[0].length - x[0].length); };
+const speakable = t => { t = String(t); if (window.__vlab) { t = t.replace(/\\([a-zA-Z]+)/g, (m, c) => LTX[c] !== undefined ? LTX[c] : ''); ALIAS().forEach(([a, b]) => { t = t.split(a).join(b); }); }
+  t = speakZH(t.replace(/[*#`|~]/g, '').replace(/\$+/g, '').replace(/\\[a-zA-Z]+/g, '').replace(/[\u{1F000}-\u{1FAFF}☀-➿]/gu, '')).text;
+  return (window.__vlab ? LS.get('vlab_simp', '0') : LS.get('tri_simp', '1')) === '1' ? Array.from(t, c => T2S.get(c) || c).join('') : t; };
 const norm = t => String(t).replace(/[\s\p{P}\p{S}]/gu, '');
 const HOLD_RE = /[0-9A-Za-z.,^_{}()+\-−=<>*\/×÷·²³⁰-⁹ⁿ⁻₀-₉α-ωΑ-Ω°%℃√ ]+$/;
 const meaningful = t => String(t).replace(/[（(\[][^）)\]]*[）)\]]/g, '').replace(/[\s\p{P}\p{S}]/gu, '').length;
 const isFiller = t => /^[嗯恩啊阿呃额欸诶哦喔噢唔哎對对好是喔]{1,4}$/.test(norm(t));
 const foreign = t => /[぀-ヿ가-힯Ѐ-ӿ؀-ۿ฀-๿]/.test(t) && !/[一-鿿]{2,}/.test(t);
 function b64ToBuf(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
+
+/* ---------- 語音實驗版：關鍵詞（這堂課的專有名詞） ----------
+   每回合講完，Haiku 在背景從最近對話抽出學生可能會說的專有名詞（中英都可），加上你在設定裡自己填的（vlab_kt_user，一行一個），
+   有變才在安靜時重連聽寫套用。來源：ElevenLabs keyterm prompting（realtime 最多 100 個、合計 1000 字）。 */
+const KT = (() => { let auto = []; try { auto = JSON.parse(sessionStorage.getItem('vlab_kt') || '[]'); } catch (e) {}
+  const clean = a => { const out = [], seen = new Set(); let tot = 0; for (let k of a) { k = String(k || '').replace(/\s+/g, ' ').trim(); if (!k || k.length > 30 || seen.has(k)) continue; if (tot + k.length > 950 || out.length >= 100) break; seen.add(k); out.push(k); tot += k.length; } return out; };
+  const user = () => String(LS.get('vlab_kt_user', '')).split(/[\n,，、]/).map(x => x.trim()).filter(Boolean);
+  return { list: () => LS.get('vlab_kt', '1') === '0' ? [] : clean(user().concat(auto)), get auto() { return auto; },
+    set(a) { const n = clean(a.concat(auto)).slice(0, 80); const ch = n.join('|') !== auto.join('|'); auto = n; try { sessionStorage.setItem('vlab_kt', JSON.stringify(auto)); } catch (e) {} return ch; } }; })();
 
 /* ---------- 聽寫：ElevenLabs Scribe realtime ---------- */
 function makeElStt(cb) { let ws = null, want = false, retry = 0, lastSend = 0, ka = null, buf = [];
@@ -71,7 +89,9 @@ function makeElStt(cb) { let ws = null, want = false, retry = 0, lastSend = 0, k
   async function open() { const r = await fetch(`https://${EL}/v1/single-use-token/realtime_scribe`, { method: 'POST', headers: { 'xi-api-key': kE() } }).catch(() => { throw new Error('連不到語音辨識服務'); });
     if (!r.ok) throw new Error(await elErr(r, '語音辨識'));
     const tok = (await r.json()).token;
-    const q = new URLSearchParams({ model_id: 'scribe_v2_realtime', token: tok, audio_format: 'pcm_16000', commit_strategy: 'vad', vad_silence_threshold_secs: String(VAD()), language_code: 'zh' });
+    const q = new URLSearchParams({ model_id: window.__vlab ? LS.get('vlab_stt_model', 'scribe_v2_realtime') : 'scribe_v2_realtime', token: tok, audio_format: 'pcm_16000', commit_strategy: 'vad', vad_silence_threshold_secs: String(VAD()), language_code: 'zh' });
+    /* 語音實驗版：這堂課的專有名詞當關鍵詞提示（最多 100 個、合計 1000 字以內），聽寫會優先寫成這些詞 */
+    const kts = window.__vlab ? KT.list() : []; kts.forEach(k => q.append('keyterms', k)); if (kts.length) Log.add('聽寫', '關鍵詞 ' + kts.length + ' 個：' + kts.slice(0, 8).join('、') + (kts.length > 8 ? '…' : ''));
     const w = new WebSocket(`wss://${EL}/v1/speech-to-text/realtime?${q}`); ws = w;
     await new Promise((res, rej) => { w.onopen = res; w.onerror = () => rej(new Error('語音辨識連線失敗')); setTimeout(() => rej(new Error('語音辨識連線逾時')), 8000); });
     Log.add('聽寫', 'ElevenLabs 已連線'); lastSend = Date.now();
@@ -84,6 +104,8 @@ function makeElStt(cb) { let ws = null, want = false, retry = 0, lastSend = 0, k
     w.onerror = null;
     w.onclose = ev => { Log.add('聽寫', '連線關閉 ' + ev.code + ' ' + (ev.reason || ''), ev.code !== 1000); if (ws !== w) return; ws = null; clearInterval(ka); if (want && retry++ < 5) setTimeout(() => want && open().then(() => { retry = 0; }).catch(e => err(e.message)), retry > 1 ? 600 : 0); }; }
   return { async start() { want = true; retry = 0; await open(); },
+    /* 換關鍵詞要重連：先開新的、連上才關舊的（中間的聲音先存著，連上補送） */
+    async refresh() { if (!want) return; const old = ws; try { await open(); } catch (e) { Log.add('聽寫', '換關鍵詞重連失敗：' + e.message, true); return; } try { old && old !== ws && old.close(1000); } catch (e) {} },
     send(b64) { if (ws && ws.readyState === 1) { raw(ws, b64); lastSend = Date.now(); } else if (want) { buf.push(b64); if (buf.length > 50) buf.shift(); } },
     close() { want = false; clearInterval(ka); buf = []; const w = ws; ws = null; try { w && w.close(1000); } catch (e) {} } }; }
 /* ---------- 聽寫：Deepgram（金鑰走 subprotocol） ---------- */
@@ -286,10 +308,10 @@ class TriLive extends EventTarget {
   send(d) { if (this.readyState !== 1) return; let m; try { m = typeof d === 'string' ? JSON.parse(d) : null; } catch (e) { return; } if (!m) return;
     if (m.setup) return this.onSetup(m.setup);
     if (m.realtimeInput) { const ri = m.realtimeInput;
-      if (ri.audio && ri.audio.data) { this.stt && this.stt.send(ri.audio.data); return; }
+      if (ri.audio && ri.audio.data) { if (BARGE()) this.vad(ri.audio.data); this.stt && this.stt.send(ri.audio.data); return; }
       if (ri.video && ri.video.data) { G.img = ri.video.data; return; }
       if (typeof ri.text === 'string') return this.onText(ri.text);
-      if (ri.mediaChunks) { ri.mediaChunks.forEach(c => { if (/audio/.test(c.mimeType || '')) this.stt && this.stt.send(c.data); else if (/image/.test(c.mimeType || '')) G.img = c.data; }); return; }
+      if (ri.mediaChunks) { ri.mediaChunks.forEach(c => { if (/audio/.test(c.mimeType || '')) { if (BARGE()) this.vad(c.data); this.stt && this.stt.send(c.data); } else if (/image/.test(c.mimeType || '')) G.img = c.data; }); return; }
       return; }
     if (m.clientContent) { const cc = m.clientContent; const txt = (cc.turns || []).flatMap(t => (t.parts || []).map(p => p.text).filter(Boolean)).join('\n');
       if (txt) { if (cc.turnComplete) this.onText(txt); else if (this.turn) this.turn.later.push(txt); else addUser([{ type: 'text', text: txt }]); } else if (cc.turnComplete) this.onText('（系統：繼續。）'); return; }
@@ -318,10 +340,64 @@ class TriLive extends EventTarget {
     if (n.length >= 2 && ref.includes(n)) return true;
     if (n.length >= 4) { let hit = 0, tot = 0; for (let i = 0; i + 1 < n.length; i++) { tot++; if (ref.includes(n.substr(i, 2))) hit++; } if (tot && hit / tot >= 0.6) return true; }
     return false; }
-  onPartial(t) { if (!t || foreign(t) || !meaningful(t)) return; if (!this.lat.p0) this.lat.p0 = now(); this.lat.pLast = now();
+  /* ---- 語音實驗版：搶先回答 ----
+     你停下來（本機聽不到聲音 0.25 秒、聽寫的字 0.3 秒沒變）就先用目前聽到的字開始想、開始合成，但聲音先收著；
+     聽寫確認整句（committed）跟剛才一樣才放出來，省掉「確認講完」的 0.5 秒＋大腦第一字的時間；不一樣就作廢重來。vlab_spec=0 關。 */
+  specOn() { return !!window.__vlab && LS.get('vlab_spec', '1') !== '0'; }
+  specArm(t) { this.specT = t; clearTimeout(this.specTm); this.specTm = setTimeout(() => this.specGo(), +LS.get('vlab_spec_ms', '300') || 300); }
+  specGo() { const t = this.specT; if (!t || this.vc || this.playing()) return;
+    if (this.V && now() - this.V.loud < 250) { this.specTm = setTimeout(() => this.specGo(), 120); return; }
+    const n = norm(t); if (n.length < 3 || isFiller(t)) return;
+    const h0 = G.hist.length, img = G.img; addUser(userText(t)); Log.add('搶先', '先照聽到的開始想：' + t.slice(0, 40));
+    this.startTurn({ opener: true, lat: { t0: (this.lat && this.lat.pLast) || now() }, why: '學生說話', text: t, spec: { n, h0, img, text: t } });
+    const T = this.turn; setTimeout(() => { if (this.turn === T && T.spec) this.specOk(T, '聽寫 2.5 秒沒確認，直接開口'); }, 2500); }
+  specOk(T, why) { const S = T.spec; if (!S) return; T.spec = null; Log.add('搶先', why + '（省 ' + ((now() - S.t) / 1000).toFixed(2) + ' 秒）');
+    S.buf.forEach(([a, al]) => T.out(a, al)); if (S.fin) T.endTts(); }
+  specDrop(T, why) { const S = T.spec; if (!S) return; this.abortTurn(); G.hist.length = S.h0; if (S.img && !G.img) G.img = S.img; Log.add('搶先', '作廢：' + why); }
+  /* ---- 語音實驗版：關鍵詞（每回合講完在背景更新，有變就在安靜時重連聽寫） ---- */
+  ktUpdate() { if (!window.__vlab || LS.get('vlab_kt', '1') === '0' || this.ktBusy) return; this.ktBusy = true;
+    const txt = G.hist.slice(-10).map(m => (m.role === 'user' ? '學生：' : '老師：') + (typeof m.content === 'string' ? m.content : (m.content || []).filter(c => c.type === 'text').map(c => c.text).join(' '))).join('\n').slice(-2500);
+    (async () => { try { const r = await claude({ model: HAIKU, max_tokens: 400, system: [{ type: 'text', text: '你幫語音辨識準備「關鍵詞提示」。看家教課的最近對話，列出學生接下來說話時可能會講到、而且容易被聽錯的專有名詞、術語、人名、公式或符號的念法（中文為主，可含英文縮寫），最多 30 個，每個 2 到 12 字。只輸出 JSON 字串陣列，不要其他文字。' }], messages: [{ role: 'user', content: txt || '（剛開始）' }] });
+        const raw = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join(''); const m = raw.match(/\[[\s\S]*\]/); const arr = m ? JSON.parse(m[0]) : [];
+        if (Array.isArray(arr) && KT.set(arr.map(String))) { Log.add('聽寫', '關鍵詞更新：' + KT.auto.slice(0, 10).join('、')); this.ktApply(0); } }
+      catch (e) { Log.add('聽寫', '關鍵詞更新失敗：' + (e.message || e)); } finally { this.ktBusy = false; } })(); }
+  ktApply(n) { if (!this.stt || !this.stt.refresh || this.readyState !== 1) return; const busy = this.vc || (this.V && now() - this.V.loud < 1500) || (this.turn && !this.turn.over && !this.turn.firstAudio);
+    if (busy && n < 8) { setTimeout(() => this.ktApply(n + 1), 1500); return; } this.stt.refresh(); }
+  /* 回音（嚴格版）：整句都在老師最後約 120 字裡出現才算 */
+  tailEcho(t) { const n = norm(t); if (!n) return true; const ref = norm(((this.turn ? this.turn.spoken : '') + this.lastSpoken).slice(-160)); return n.length >= 2 && ref.slice(-120).includes(n); }
+  /* 本機人聲偵測：瀏覽器已做回音消除，再用「老師出聲時的殘餘音量」當底，超過 3 倍且累積 0.25 秒＝你開口 */
+  vad(b64) { let bin; try { bin = atob(b64); } catch (e) { return; } const n = bin.length >> 1; if (!n) return;
+    let s = 0; for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; s += v * v; }
+    const rms = Math.sqrt(s / n) / 32768, ms = n / 16; const V = this.V || (this.V = { quiet: 0.004, echo: 0.006, run: 0, loud: 0 });
+    const audible = now() < this.playEnd + 150 && !!(this.turn && this.turn.firstAudio || this.playEnd);
+    const th = Math.max(+LS.get('vc_barge_min', '0.012') || 0.012, (audible ? Math.max(V.quiet, V.echo) : V.quiet) * (+LS.get('vc_barge_k', '3') || 3));
+    if (audible && !V.was) V.aStart = now(); V.was = audible;
+    /* 老師剛開口的 0.5 秒先學回音大小，不判斷（擴音的殘餘回音一開始會比較大） */
+    if (audible && now() - V.aStart < 500) { V.echo = Math.max(V.echo * 0.8 + Math.min(rms, 0.05) * 0.2, V.echo * 0.9); V.run = 0; return; }
+    if (rms > th) { V.run += ms; V.loud = now(); }
+    else { V.run = Math.max(0, V.run - ms * 2); if (audible) V.echo = V.echo * 0.93 + rms * 0.07; else V.quiet = Math.min(0.02, V.quiet * 0.98 + rms * 0.02); }
+    if (audible && !this.vc && V.run >= (+LS.get('vc_barge_ms', '250') || 250)) { V.run = 0; this.vadCut(rms, th); } }
+  vadCut(rms, th) { this.vc = { at: now(), timer: 0, ext: 0 }; Log.add('打斷', '聽到你開口（音量 ' + rms.toFixed(3) + '＞' + th.toFixed(3) + '），立刻停');
+    this.interrupt('開口');
+    const wait = +LS.get('vc_barge_wait', '1500') || 1500;
+    const chk = () => { if (!this.vc) return; /* 你還在出聲就再等一下（聽寫可能慢一點），最多 4 秒 */
+      if (now() - (this.V ? this.V.loud : 0) < 400 && now() - this.vc.at < 4000) { this.vc.timer = setTimeout(chk, 400); return; } this.vadResume(); };
+    this.vc.timer = setTimeout(chk, wait); }
+  vadResume() { if (!this.vc) return; this.vc = null; if (this.turn && !this.turn.over) return;
+    Log.add('打斷', '沒聽到字（雜音），接著講'); this.onText('（系統：剛才是雜音，不是學生說話。從被打斷的地方自然接著講下去，不要重講已經講過的、也不要提到雜音。）'); }
+  onPartial(t) { if (!t || foreign(t) || !meaningful(t)) return; if (!this.lat.p0) this.lat.p0 = now(); this.lat.pLast = now(); window.__triHeard = t;
+    if (this.specOn()) { const T = this.turn; if (T && !T.over && T.spec) { if (norm(t) === T.spec.n) return; this.specDrop(T, '你還在說：' + t.slice(-20)); } if (!this.vc && !this.playing()) { this.specArm(t); return; } }
+    if (this.vc && !this.tailEcho(t) && !isFiller(t)) { clearTimeout(this.vc.timer); this.vc = null; Log.add('聽寫', '聽到你說話：' + t.slice(0, 30)); }
     if (this.playing() && norm(t).length >= 2 && !this.isEcho(t) && !isFiller(t)) this.interrupt('插話：' + t); }
-  onCommit(t) { if (!t || foreign(t) || !meaningful(t)) { this.lat = {}; return; }
-    if (this.playing() && (this.isEcho(t) || isFiller(t))) { Log.add('聽寫', '忽略（' + (isFiller(t) ? '附和詞' : '回音') + '）：' + t); this.lat = {}; return; }
+  onCommit(t) { clearTimeout(this.specTm); this.specT = ''; if (t) window.__triHeard = t;
+    { const T = this.turn; if (T && !T.over && T.spec) { const a = norm(t), b = T.spec.n;
+        if (a === b || (a.startsWith(b) && a.length - b.length <= 1)) { this.specOk(T, '聽寫確認一樣，開口'); this.lat = {}; this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); return; }
+        this.specDrop(T, '確認的字不一樣：' + t.slice(0, 30)); } }
+    if (!t || foreign(t) || !meaningful(t)) { this.lat = {}; return; }
+    if (BARGE()) { /* 停下後聽到的不會是回音：只有老師還在出聲時，才擋「整句都是老師最後幾秒講過的話」 */
+      if ((this.vc || this.playing()) && (this.tailEcho(t) || isFiller(t))) { Log.add('聽寫', '忽略（' + (isFiller(t) ? '附和詞' : '回音') + '）：' + t); this.lat = {}; if (this.vc) { clearTimeout(this.vc.timer); this.vadResume(); } return; }
+      if (this.vc) { clearTimeout(this.vc.timer); this.vc = null; } }
+    else if (this.playing() && (this.isEcho(t) || isFiller(t))) { Log.add('聽寫', '忽略（' + (isFiller(t) ? '附和詞' : '回音') + '）：' + t); this.lat = {}; return; }
     const lat = { t0: now(), vad: this.lat.pLast ? now() - this.lat.pLast : null }; this.lat = {};
     if (this.playing()) this.interrupt('說完一句：' + t);
     Log.add('學生', t); this.emit({ serverContent: { inputTranscription: { text: t } } });
@@ -337,11 +413,15 @@ class TriLive extends EventTarget {
   startTurn(o) { if (this.turn && !this.turn.over) this.interrupt('新回合');
     const T = this.turn = { id: Date.now(), ac: new AbortController(), over: false, cut: false, spoken: '', said: '', since: 0, flushed: false, llmDone: false, ttsDone: false,
       wait: {}, later: [], marks: [], aud: 0, a0: 0, curText: '', curTools: [], lat: o.lat || { t0: now() }, firstAudio: false };
-    T.tts = TTS.begin((a, al) => { if (this.turn !== T || T.cut) return;
+    const out = (a, al) => {
         /* 話等圖：第一張圖還沒上板，聲音先收著；從第一段聲音算起最多等 1 秒 */
         const g = T.gate; if (g && !g.open) { if (!g.buf.length) g.timer = setTimeout(() => g.release('等圖 1 秒到，先開口'), +LS.get('beta_waitdraw', '1000') || 1000); g.buf.push(() => this.playAudio(T, a, al)); return; }
-        this.playAudio(T, a, al); },
-      () => { const fin = () => { T.ttsDone = true; this.maybeEnd(T); }; const g = T.gate; if (g && !g.open) g.buf.push(fin); else fin(); });
+        this.playAudio(T, a, al); };
+    const endTts = () => { const fin = () => { T.ttsDone = true; this.maybeEnd(T); }; const g = T.gate; if (g && !g.open) g.buf.push(fin); else fin(); };
+    /* 語音實驗版「搶先回答」：還沒確認你講完時，聲音先收著（T.spec），確認聽到的字一樣才放出來 */
+    T.out = out; T.endTts = endTts; if (o.spec) T.spec = Object.assign({ buf: [], fin: false, t: now() }, o.spec);
+    T.tts = TTS.begin((a, al) => { if (this.turn !== T || T.cut) return; if (T.spec) { T.spec.buf.push([a, al]); return; } out(a, al); },
+      () => { if (T.spec) { T.spec.fin = true; return; } endTts(); });
     this.run(T, o).catch(e => { if (T.cut) return; if (e.name === 'AbortError') return; err(e.message || String(e)); T.llmDone = true; this.say(T, '', true); if (T.spoken.trim()) T.tts.end(); else { T.tts.cancel(); T.ttsDone = true; } this.maybeEnd(T); }); }
 
   playAudio(T, a, al) { if (this.turn !== T || T.cut) return;
@@ -469,7 +549,7 @@ class TriLive extends EventTarget {
     /* App 的工具都有自己的時限；保險起見 60 秒還沒回就當作送出了 */
     setTimeout(() => { if (T.wait[b.id]) T.wait[b.id]('（工具逾時，當作已送出）'); }, 60000); }
 
-  maybeEnd(T) { if (T !== this.turn || T.over || !T.llmDone || !T.ttsDone) return; T.over = true; this.lastSpoken = T.spoken.slice(-400);
+  maybeEnd(T) { if (T !== this.turn || T.over || !T.llmDone || !T.ttsDone) return; T.over = true; this.lastSpoken = T.spoken.slice(-400); if (window.__vlab) setTimeout(() => this.ktUpdate(), 300);
     this.emit({ serverContent: { generationComplete: true } }); this.emit({ serverContent: { turnComplete: true } });
     this.emit({ sessionResumptionUpdate: { resumable: true, newHandle: G.sid } });
     if (this.queue.length) { const q = this.queue.join('\n'); this.queue = []; addUser(userText(q)); setTimeout(() => { if (this.readyState === 1 && (!this.turn || this.turn.over)) this.startTurn({ opener: true, lat: { t0: now() }, why: '程式提示' }); }, 30); } }
@@ -570,6 +650,15 @@ ${ph ? '' : '<label for="btKC2">Anthropic 金鑰（老師的大腦）</label><in
 <label for="btTts">念稿</label><select id="btTts"><option value="eleven_v4_turbo">v4 Turbo（新、快、準）</option><option value="eleven_v4">v4（最準，較慢）</option><option value="eleven_multilingual_v2">Multilingual v2（舊・自然）</option><option value="eleven_flash_v2_5">Flash v2.5（舊・最快）</option></select>
 <div class="row"><button class="b g" type="button" id="btTry">試聽這個聲音</button><span class="note" id="btTryN"></span></div>
 <label for="btVad">停頓多久算講完：<span id="btVadV"></span> 秒</label><input type="range" id="btVad" min="0.3" max="1.5" step="0.05" style="width:100%">
+${window.__vlab ? `<div style="margin-top:14px;padding-top:10px;border-top:1px solid rgba(127,127,127,.35)"><b>語音實驗版</b>
+<div class="row"><input type="checkbox" id="vlBarge"><label for="vlBarge">一開口就停（聽到聲音就停，不等字）</label></div>
+<div class="row"><input type="checkbox" id="vlSpec"><label for="vlSpec">搶先回答（你一停下就先開始想）</label></div>
+<div class="row"><input type="checkbox" id="vlKt"><label for="vlKt">專有名詞提示給聽寫（自動抽＋下面自己填的）</label></div>
+<div class="row"><input type="checkbox" id="vlSimp"><label for="vlSimp">念稿前轉成簡體（舊做法）</label></div>
+<label for="vlStt">聽寫模型</label><select id="vlStt"><option value="scribe_v2_realtime">Scribe v2 Realtime（原本）</option><option value="scribe_v3_live">Scribe v3 Live（較新，若連不上改回 v2）</option></select>
+<label for="vlKtU">自己加的專有名詞（一行一個，例如：RC 相移振盪器）</label><textarea id="vlKtU" rows="3" style="width:100%;box-sizing:border-box"></textarea>
+<label for="vlAlias">念法修正（一行一個「詞=念法」，例如：垃圾=樂色）</label><textarea id="vlAlias" rows="3" style="width:100%;box-sizing:border-box"></textarea>
+<div class="note">目前自動抽到的詞：<span id="vlKtA"></span></div></div>` : ''}
 <label>最近紀錄</label><pre></pre>
 <div class="row"><button class="b g" type="button" id="btCopy">複製紀錄</button><span style="flex:1"></span><button class="b" type="button" id="btClose">完成</button></div>
 </div></div>`); document.body.appendChild(panel);
@@ -585,11 +674,15 @@ ${ph ? '' : '<label for="btKC2">Anthropic 金鑰（老師的大腦）</label><in
     const cur = LS.get('tri_voice', DEF_VOICE); q('#btVoice').innerHTML = Object.keys(VOICES).map(v => `<option value="${v}">${VOICES[v]}</option>`).join('') + (VOICES[cur] ? '' : `<option value="${cur}">目前：${cur}</option>`); q('#btVoice').value = cur;
     q('#btTts').value = LS.get('beta_tts', 'eleven_v4_turbo');
     q('#btVad').value = VAD(); q('#btVadV').textContent = VAD().toFixed(2);
+    if (window.__vlab) { q('#vlBarge').checked = LS.get('vc_barge', '1') !== '0'; q('#vlSpec').checked = LS.get('vlab_spec', '1') !== '0'; q('#vlKt').checked = LS.get('vlab_kt', '1') !== '0'; q('#vlSimp').checked = LS.get('vlab_simp', '0') === '1';
+      q('#vlStt').value = LS.get('vlab_stt_model', 'scribe_v2_realtime'); q('#vlKtU').value = LS.get('vlab_kt_user', ''); q('#vlAlias').value = LS.get('vlab_alias', ''); q('#vlKtA').textContent = KT.auto.join('、') || '（還沒有，上一回合講完後會自動抽）'; }
     panel.classList.add('on'); tick(); }
   function close() { const q = s => panel.querySelector(s);
     LS.set('beta_tri', q('#btOn').checked ? '1' : '0'); LS.set('beta_opener2', q('#btOp').checked ? '1' : '0'); LS.set('beta_brain', q('#btBrain').value);
     setClaudeKey(q('#btKC').value); LS.set('tri_el_key', q('#btKE').value.trim()); LS.set('tri_dg_key', q('#btKD').value.trim()); LS.set('beta_stt', q('#btStt').value);
     LS.set('tri_voice', q('#btVoice').value); LS.set('beta_tts', q('#btTts').value); LS.set('tri_vad', String(q('#btVad').value));
+    if (window.__vlab) { LS.set('vc_barge', q('#vlBarge').checked ? '1' : '0'); LS.set('vlab_spec', q('#vlSpec').checked ? '1' : '0'); LS.set('vlab_kt', q('#vlKt').checked ? '1' : '0'); LS.set('vlab_simp', q('#vlSimp').checked ? '1' : '0');
+      LS.set('vlab_stt_model', q('#vlStt').value); LS.set('vlab_kt_user', q('#vlKtU').value); LS.set('vlab_alias', q('#vlAlias').value); }
     if (ON() && !LS.get('nqt_key') && /\/beta\//.test(location.pathname)) LS.set('nqt_key', 'tri-bridge');
     panel.classList.remove('on'); tick(); }
   /* 試聽：用面板上目前選的聲音和念稿模型念一句（先存設定，念稿連線會照新設定重開） */
