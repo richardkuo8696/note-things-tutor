@@ -61,6 +61,11 @@ def page():
     s = sub1(s, '<script id="ntQuota">', blk + '<script id="ntQuota">', '插入語音轉接')
     s = sub1(s, "const store={get(k,d){try{const v=localStorage.getItem('ntut_'+k);return v===null?d:v}catch(e){return d}}",
              "const store={get(k,d){try{const v=localStorage.getItem('ntut_'+k);if(k==='key'&&!v)return 'tri-bridge';return v===null?d:v}catch(e){return d}}", 'Gemini 金鑰')
+    # 「沒問問題就接著教」改由 bridge 依分鏡的 ask 欄位與人聲偵測判斷（mixa_cont=0 才用回 App 原本那套）
+    s = sub1(s, "setInterval(()=>{try{const now=Date.now();if((typeof aiOn!=='undefined'&&aiOn)||Player.busy()){C.busyT=now;return;}",
+             "setInterval(()=>{try{const now=Date.now();if(window.__mixCont&&window.__mixCont())return;if((typeof aiOn!=='undefined'&&aiOn)||Player.busy()){C.busyT=now;return;}", '接著教交給 bridge')
+    # 工具回覆後幾秒沒出聲，App 會送「動畫已經在播放了，直接回答」：同步時旁白在念、bridge 自己會接著教，這句會讓老師把同一段再講一次
+    s = sub1(s, "if(!LSG('v15_nb_off')){const n0=spoke,", "if(!LSG('v15_nb_off')&&!(window.__mixCont&&window.__mixCont())){const n0=spoke,", '同步時不催回答')
     js = (D / 'mix-voice.js').read_text(encoding='utf8')
     p = vb.sb_prompts()
     js = js.replace('__SB_AP__', p['AP']).replace('__SB_FIRST__', p['FIRST']).replace('__SB_RP__', p['RP'])

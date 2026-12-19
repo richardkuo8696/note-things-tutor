@@ -16,7 +16,8 @@ const SBV=(()=>{
      語音那邊（bridge.js）掛 window.__mixHub；沒有就照舊自己計時。localStorage mixa_sync=0 關。 */
   const SYNC=()=>!!window.__mixSync&&LSG('mixa_sync')!=='0'&&!!window.__mixHub;
   const VOICE_SYNC='\n\n【這次的情況】你就是正在用說的上課的老師：每格的 say 會用你的聲音念給學生聽，畫面念到這格才換過去，所以 say 講什麼，這格畫面就要有什麼（say 提到的東西一定要畫在這格或前面的格）。'+
-    'say 要像真人口語講課：每格 1～3 句、完整講清楚這段要教的內容（定義、數值、步驟、結論），數學式用念的（例如「x 的平方」），不要 LaTeX、不要括號註解、不要打招呼、不要說「如圖所示」；最後一格可以問學生一個簡短的確認問題。'+
+    'say 要像真人口語講課：每格 1～3 句、完整講清楚這段要教的內容（定義、數值、步驟、結論），數學式用念的（例如「x 的平方」），不要 LaTeX、不要括號註解、不要打招呼、不要說「如圖所示」。say 裡不要寫舞台說明（例如「（等學生回答）」「（停頓）」），也不要在 say 裡問學生問題（自問自答的設問可以，但下一句就回答）。'+
+    '這段講完時如果真的需要學生回答（確認他懂、讓他算下一步），在 JSON 最外層 frames 後面加 "ask":"一句簡短的問題"：會在最後一格念完後念出來，然後停下等他回答；不需要他回答就不要寫 ask，老師會自動接著教下一段。'+
     '依照「要畫的內容」與最近的對話來講，沿用畫面上已有的例子和名稱，不要重講學生已經聽過的。';
   const T=()=>performance.now();
   let E=null,fr=null,ov=null,ready=false,rid=0,run=0,A=null,engQ=Promise.resolve(),extPend=null;const pend=new Map(),H=[];
@@ -106,10 +107,25 @@ const SBV=(()=>{
   /* 逐字讀出還在寫的 say（不用等整格寫完就能開始念） */
   const SAYRE=/"say"\s*:\s*"((?:[^"\\]|\\.)*)("?)/g;
   const unq=x=>{x=x.replace(/\\(u[0-9a-fA-F]{0,3})?$/,'');try{return JSON.parse('"'+x+'"');}catch(e){return x.replace(/\\n/g,' ').replace(/\\(.)/g,'$1');}};
+  /* say 裡的 {=算式|位數} 要先算成數字再念（不然會把算式原樣念出來）；變數取 spec.vars 與各格 set，跟引擎同一套函式 */
+  const HELP='const {sin,cos,tan,asin,acos,atan,atan2,exp,log,log10,log2,sqrt,cbrt,abs,pow,min,max,round,floor,ceil,hypot,sign,PI,E}=Math,pi=Math.PI,ln=Math.log,deg=x=>x*Math.PI/180,sind=x=>Math.sin(x*Math.PI/180),cosd=x=>Math.cos(x*Math.PI/180),tand=x=>Math.tan(x*Math.PI/180),asind=x=>Math.asin(x)*180/Math.PI,acosd=x=>Math.acos(x)*180/Math.PI,atand=x=>Math.atan(x)*180/Math.PI,fact=n=>{let r=1;for(let i=2;i<=n;i++)r*=i;return r},C=(n,k)=>{let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return r},P=(n,k)=>{let r=1;for(let i=0;i<k;i++)r*=n-i;return r},sum=(a,b,f)=>{let r=0;for(let i=a;i<=b&&i-a<1e6;i++)r+=f(i);return r},prod=(a,b,f)=>{let r=1;for(let i=a;i<=b&&i-a<1e6;i++)r*=f(i);return r};';
+  function varsOf(text,upto){const V={};const pre=()=>Object.entries(V).map(([a,b])=>'const '+a+'='+b+';').join('');
+    const one=o=>{for(const [k,v] of Object.entries(o||{})){if(!/^[A-Za-z_]\w*$/.test(k))continue;try{const val=typeof v==='number'?v:new Function(HELP+'return (()=>{'+pre()+'return ('+String(v).replace(/^\{=|\}$/g,'').replace(/\^/g,'**')+');})();')();if(typeof val==='number'&&isFinite(val))V[k]=val;}catch(e){}}};
+    const vm=text.match(/"vars"\s*:\s*(\{[^{}]*\})/);if(vm)try{one(JSON.parse(vm[1]));}catch(e){}
+    const re=/"set"\s*:\s*(\{[^{}]*\})/g;let m;while((m=re.exec(text))&&m.index<upto){try{one(JSON.parse(m[1]));}catch(e){}}
+    return pre();}
+  function calcSay(str,vs){if(!str.includes('{='))return str;let out='',i=0;
+    while(i<str.length){const j=str.indexOf('{=',i);if(j<0){out+=str.slice(i);break;}out+=str.slice(i,j);let d=1,k=j+2;for(;k<str.length&&d>0;k++){if(str[k]==='{')d++;else if(str[k]==='}')d--;}if(d)break;
+      let body=str.slice(j+2,k-1),dg=null;const mm=body.match(/\|(\d+)\s*$/);if(mm){dg=+mm[1];body=body.slice(0,mm.index);}
+      try{const val=new Function(HELP+'return (()=>{'+(vs||'')+'return ('+body.replace(/\^/g,'**')+');})();')();if(typeof val!=='number'||!isFinite(val))throw 0;out+=dg!=null?val.toFixed(dg):(+val.toPrecision(4)).toString();}catch(e){}
+      i=k;}
+    return out;}
   function says(a,text){if(!a.h)return;const fi=text.search(/"frames"\s*:\s*\[/);if(fi<0)return;SAYRE.lastIndex=fi;let m,k=0;
-    while((m=SAYRE.exec(text))){const full=unq(m[1]),done=!!m[2];const had=a.said[k]||'';
+    while((m=SAYRE.exec(text))){const raw=unq(m[1]),done=!!m[2];let full=raw.includes('{')?calcSay(raw.replace(/\{(?!=)[^}]*$/,''),varsOf(text,m.index)):raw;if(!done)full=full.replace(/\{[^}]*$/,'');const had=a.said[k]||'';
       if(full.length>had.length&&full.startsWith(had)){a.h.say(k,full.slice(had.length));a.said[k]=full;}
-      if(!done)break;k++;}}
+      if(!done)break;k++;}
+    /* 最後要問學生的問題（ask）：寫完整才念，接在最後一格後面；有 ask＝這段念完要停下等他 */
+    if(!a.askSaid&&a.said.length){const am=text.slice(fi).match(/\]\s*,\s*"ask"\s*:\s*"((?:[^"\\]|\\.)*)"/);if(am){const q=unq(am[1]).trim();if(q){a.askSaid=q;a.h.say(a.said.length-1,(/[。！？!?]$/.test(a.said[a.said.length-1]||'')?'':'。')+q);}}}}
   async function draw(job){mount();
     if(job.auto&&SYNC()){log('MIX A','語音同步中：畫面跟著老師的話走，不另外自動補圖');return;}const id=++V15.n,my=++run;V15.busy++;try{GT.status('畫圖中…');}catch(e){}
     const prevA=A;if(prevA&&prevA.frames.length)H.push({q:prevA.q,says:prevA.frames.map(x=>(x.final||x.raw).say)});while(H.length>3)H.shift();
@@ -129,7 +145,7 @@ const SBV=(()=>{
           try{const sp=parseAll(String(r&&r.text||''));if(sp.title)A.title=sp.title;(sp.frames||[]).slice(seen).forEach(f=>{if(okFrame(f))A.frames.push({raw:tag(f,a)});});push(my);}catch(e){if(!A.frames.length)throw e;}
           if(A.frames.length)break;throw new Error('沒有任何一格');
         }catch(e){if(A!==a)return;log('MIX A','寫分鏡出錯（'+String(e.message||e).slice(0,40)+'）'+(tryN||A.frames.length?'':'，重寫一次'));if(tryN||A.frames.length){if(!A.frames.length)try{GT.status('動畫沒畫成功','err');setTimeout(()=>{try{GT.status('');}catch(x){}},5000);}catch(x){}break;}}}
-      A.done=true;V15.drawDoneT=Date.now();if(a.h)try{a.h.end({ok:a.frames.length>0,n:a.frames.length,text:a.said.join(' ')});}catch(e){}log('MIX A','寫完 '+((T()-A.t0)/1000).toFixed(1)+' 秒（'+A.frames.length+' 格）');try{GT.status('');}catch(e){}
+      A.done=true;V15.drawDoneT=Date.now();if(a.h)try{a.h.end({ok:a.frames.length>0,n:a.frames.length,text:a.said.join(' ')+(a.askSaid?' '+a.askSaid:''),ask:a.askSaid||''});}catch(e){}log('MIX A','寫完 '+((T()-A.t0)/1000).toFixed(1)+' 秒（'+A.frames.length+' 格）');try{GT.status('');}catch(e){}
     }finally{V15.busy--;void id;if(a&&a.h&&!a.done)try{a.h.end({ok:false,n:a.frames.length,text:a.said.join(' ')});}catch(e){}}}
   /* 畫板被清掉（回到首頁問候）時把分鏡畫面收起來 */
   setInterval(()=>{try{if(!ov||ov.style.display==='none'||!A||T()-A.t0<4000)return;const i=document.getElementById('idle');if(i&&!i.classList.contains('off')){ov.style.display='none';engCmd('stop').catch(()=>{});}}catch(e){}},800);
