@@ -599,6 +599,51 @@
     if (p.note) txt(sv, p.note, cx, cy + ry + Rr + 74, { size: 19, fill: SUB, k: 'fsn' });
     sv.dataset.minf = '19'; return sv; };
 
+  /* ---------- optics：透鏡／面鏡成像光路圖（凸透鏡、凹透鏡、凹面鏡、凸面鏡）。以前只能用 geo 一條條手畫，
+     模型常算錯像的位置、三條主光線交不到同一點。→ 只給 f、物距、物高，程式用 1/p + 1/q = 1/f 算出像，
+     三條主光線（平行→過焦點、過光心直走、過焦點→平行）由幾何直接畫，一定交在像的頂端；虛像用虛線延長。
+     x、y 分開縮放（仿射變換保留直線和交點，作圖仍然正確），物體很矮也看得清楚 ---------- */
+  R.optics = async p => {
+    const sv = el('svg', {}), tp = String(p.type || p.lens || p.mirror || 'convex').toLowerCase(), mir = /mirror|鏡面|面鏡/.test(tp) || p.mirror != null && p.lens == null && !/lens/.test(tp), conc = /concave|凹|diverg/.test(tp);
+    let f = Math.abs(num(p.f != null ? p.f : p.focal != null ? p.focal : 10)) || 10; f = mir ? (conc ? f : -f) : (conc ? -f : f);
+    const d = Math.abs(num(p.d != null ? p.d : p.do != null ? p.do : p.u != null ? p.u : p.object != null && typeof p.object !== 'object' ? p.object : 2.5 * Math.abs(f))) || 2.5 * Math.abs(f), h = num(p.h != null ? p.h : p.height != null ? p.height : 1) || 1;
+    const inf = Math.abs(d - f) < 1e-9, di = inf ? Infinity : 1 / (1 / f - 1 / d), far = !isFinite(di) || Math.abs(di) > 8 * Math.max(d, Math.abs(f)), m = far ? 0 : -di / d, hi = m * h, real = !far && di > 0;
+    const sx = x => mir ? -x : x;   /* 鏡子：穿過鏡面之後的路徑在透鏡座標裡算，再左右翻回來 */
+    const imgX = far ? null : sx(di), af = Math.abs(f), xsAll = (mir ? [-d, 0, conc ? -af : af, conc ? -2 * af : 2 * af] : [-d, 0, f, -f, 2 * f, -2 * f]).concat(far ? [] : [imgX]), x0 = Math.min(...xsAll) - Math.abs(f) * .35, x1 = Math.max(...xsAll) + Math.abs(f) * .35;
+    const Wd = Math.max(360, Math.min(900, AW() - 40)), kx = Wd / (x1 - x0), ymx = Math.max(Math.abs(h), far ? 0 : Math.abs(hi)) * 1.35, Hh = Math.max(150, Math.min(200, Wd * .24)), ky = Hh / ymx;
+    const X = x => (x - x0) * kx, Y = y => Hh - y * ky, P = (x, y) => X(x).toFixed(1) + ',' + Y(y).toFixed(1), xL = x0, xR = x1;
+    el('line', { x1: X(x0), y1: Y(0), x2: X(x1), y2: Y(0), stroke: '#b8b8c2', 'stroke-width': 1.4, 'stroke-dasharray': '7 5', 'data-k': 'op:axis' }, sv);
+    /* 鏡片／鏡面 */
+    const lg = el('g', { 'data-k': 'op:lens' }, sv), LH = Math.max(Math.abs(h), far ? 0 : Math.abs(hi), Math.abs(h * f / (f - d)) || 0) * 1.12 * ky, Lh = Math.min(Hh * 1.05, Math.max(LH, Hh * .8)), cx0 = X(0);
+    if (!mir) { const bw = 12; el('path', { d: conc ? `M${cx0 - bw},${Hh - Lh} Q${cx0 - 2},${Hh} ${cx0 - bw},${Hh + Lh} L${cx0 + bw},${Hh + Lh} Q${cx0 + 2},${Hh} ${cx0 + bw},${Hh - Lh} Z` : `M${cx0},${Hh - Lh} Q${cx0 + bw * 2},${Hh} ${cx0},${Hh + Lh} Q${cx0 - bw * 2},${Hh} ${cx0},${Hh - Lh} Z`, fill: 'rgba(80,150,230,.16)', stroke: '#3d7fd0', 'stroke-width': 2 }, lg); }
+    else { const bow = conc ? 16 : -16; el('path', { d: `M${cx0 + bow},${Hh - Lh} Q${cx0 - bow},${Hh} ${cx0 + bow},${Hh + Lh}`, fill: 'none', stroke: '#3d7fd0', 'stroke-width': 3 }, lg); for (let yy = Hh - Lh + 8; yy < Hh + Lh; yy += 14) { const t = (yy - (Hh - Lh)) / (2 * Lh), xb = (1 - t) * (1 - t) * (cx0 + bow) + 2 * t * (1 - t) * (cx0 - bow) + t * t * (cx0 + bow); el('line', { x1: xb + 2, y1: yy, x2: xb + 11, y2: yy - 8, stroke: '#9bb8dc', 'stroke-width': 1.3 }, lg); } }
+    /* 焦點、2F（曲率中心） */
+    const pts = mir ? [[-Math.abs(f), 'F'], [-2 * Math.abs(f), 'C']].map(([x, n]) => [conc ? x : -x, n]) : [[-Math.abs(f), 'F'], [Math.abs(f), "F'"], [-2 * Math.abs(f), '2F'], [2 * Math.abs(f), "2F'"]];
+    pts.forEach(([x, n]) => { if (x < x0 || x > x1) return; const g = el('g', { 'data-k': 'op:pt:' + n }, sv); el('circle', { cx: X(x), cy: Y(0), r: 4.5, fill: INK }, g); txt(g, n, X(x), Y(0) + 26, { size: 18, weight: 700, fill: SUB }); });
+    /* 三條主光線：在透鏡座標算「打到鏡片前」與「穿過之後」，之後的部分翻回（鏡子） */
+    const C3 = ['#d1453b', '#2e9d55', '#2f6fd6'], rays = [], fx = -f, y3 = h * f / (f - d);
+    rays.push({ hit: [0, h], dir: f > 0 ? [f, -h] : [-f, h], back: [f, 0] });          /* 1. 平行主軸 → 折向（或好像來自）焦點 */
+    rays.push({ hit: [0, 0], dir: [d, -h], back: null });                               /* 2. 過光心（鏡子：打到頂點，對稱反射） */
+    if (isFinite(y3) && Math.abs(y3) * ky < Hh * 1.25) rays.push({ hit: [0, y3], dir: [1, 0], back: null });   /* 3. 朝焦點 → 平行射出 */
+    const rg = el('g', { 'data-k': 'op:rays' }, sv); let yLow = Hh + Lh;
+    rays.forEach((r, i) => { const c = C3[i], g = el('g', { 'data-k': 'op:r' + i }, rg), mk = marker(sv, c);
+      el('path', { d: `M${P(-d, h)} L${P((r.hit[0] - d) / 2, (r.hit[1] + h) / 2)}`, stroke: c, 'stroke-width': 2.2, fill: 'none', 'marker-end': mk }, g);
+      el('path', { d: `M${P((r.hit[0] - d) / 2, (r.hit[1] + h) / 2)} L${P(r.hit[0], r.hit[1])}`, stroke: c, 'stroke-width': 2.2, fill: 'none' }, g);
+      /* 穿出：延伸到畫面邊（鏡子是往左邊）；在中途加一個箭頭 */
+      const [dx, dy] = r.dir, lim = Math.max(Lh / ky, Math.abs(r.hit[1]) * 1.7), xe = mir ? -x0 : x1; let t = (xe - r.hit[0]) / dx, ye = r.hit[1] + dy * t; if (Math.abs(ye) > lim) { t = (Math.sign(ye) * lim - r.hit[1]) / dy; ye = r.hit[1] + dy * t; }
+      const ex = [sx(r.hit[0] + dx * t), ye]; yLow = Math.max(yLow, Y(ye)); const mid = [(r.hit[0] + ex[0]) / 2, (r.hit[1] + ex[1]) / 2];
+      el('path', { d: `M${P(r.hit[0], r.hit[1])} L${P(mid[0], mid[1])}`, stroke: c, 'stroke-width': 2.2, fill: 'none', 'marker-end': mk }, g);
+      el('path', { d: `M${P(mid[0], mid[1])} L${P(ex[0], ex[1])}`, stroke: c, 'stroke-width': 2.2, fill: 'none' }, g);
+      /* 虛像：反向延長線（虛線）回到像的頂端 */
+      if (!far && !real) el('path', { d: `M${P(r.hit[0], r.hit[1])} L${P(imgX, hi)}`, stroke: c, 'stroke-width': 1.6, fill: 'none', 'stroke-dasharray': '5 5', opacity: .8 }, g); });
+    /* 物體、像：直立箭頭 */
+    const arrow = (x, y, c, k, dash, lb) => { const g = el('g', { 'data-k': k }, sv); el('path', { d: `M${P(x, 0)} L${P(x, y)}`, stroke: c, 'stroke-width': 4, fill: 'none', 'stroke-dasharray': dash ? '7 5' : null, 'marker-end': marker(sv, c), 'data-k': k + ':a' }, g); if (lb) txt(g, lb, X(x), y > 0 ? Y(y) - 14 : Y(y) + 30, { size: 19, weight: 700, fill: c, k: k + ':t' }); };
+    arrow(-d, h, ACC, 'op:obj', false, p.objLabel || '物');
+    if (!far) arrow(imgX, hi, '#8b4fc9', 'op:img', !real, p.imgLabel || (real ? '實像' : '虛像'));
+    const auto = far ? '物體在焦點上：不成像（光線平行射出）' : `${real ? '實像' : '虛像'}、${hi * h < 0 ? '倒立' : '正立'}、${Math.abs(Math.abs(m) - 1) < .03 ? '等大' : Math.abs(m) > 1 ? '放大' : '縮小'}（放大率 ${(Math.round(m * 100) / 100)}）`;
+    const nt = p.note != null ? p.note : p.auto === false ? '' : auto; if (nt) txt(sv, nt, X(x0), yLow + 40, { anchor: 'start', size: 19, fill: SUB, k: 'op:n' });
+    sv.dataset.minf = '18'; return sv; };
+
   /* ---------- music：五線譜（abcjs）。原本固定 520 寬、比例 1 → 手機上音符很小、兩小節也拉滿整條。
      改成依舞台寬放大（scale），小節多就自動換行（每行最多 4 小節），音符大小跟其他元件的字一樣看得清楚 ---------- */
   if (R.music && window.ABCJS) R.music = async p => {
@@ -848,7 +893,7 @@
   /* ---------- 別名：模型偶爾會寫不存在的種類名（barchart、equation、list…），對到最接近的元件，不要變成「畫不出來」 ---------- */
   const AL = { barchart: 'bars', bar: 'bars', chart: 'bars', histogram: 'bars', piechart: 'pie', donut: 'pie', equation: 'tex', latex: 'tex', math: 'tex', eq: 'tex', list: 'text', bullets: 'text', points: 'text', note: 'text', vs: 'compare', versus: 'compare', comparison: 'compare',
     process: 'steps', procedure: 'steps', hierarchy: 'pyramid', levels: 'pyramid', checklist: 'check', conditions: 'check', calc: 'derive', derivation: 'derive', steps_math: 'derive', dialogue: 'chat', conversation: 'chat', grammar: 'sentence', ratio: 'fraction', number_line: 'numline', numberline: 'numline',
-    function: 'plot', graph2d: 'plot', linechart: 'plot', flowchart: 'graph', mindmap: 'graph', definition: 'card', concept: 'card', keyword: 'card', loop: 'cycle', events: 'timeline', history: 'timeline', molecule: 'chem', smiles: 'chem', piano: 'keys', array: 'cells', layer: 'layers', determinant: 'matrix', program: 'code', snippet: 'code', source: 'code', pseudocode: 'code', fbd: 'forces', freebody: 'forces', force: 'forces', vectors: 'forces', tapes: 'tape', bar_model: 'tape', segment: 'tape', gates: 'logic', logicgate: 'logic', logic_gate: 'logic', boolean: 'logic', digital: 'logic', karnaugh: 'kmap', 'k-map': 'kmap', kmaps: 'kmap', phasors: 'phasor', vector_diagram: 'phasor', polar: 'phasor', timing_diagram: 'timing', timingdiagram: 'timing', wavedrom: 'timing', waves: 'timing', digital_wave: 'timing', clock: 'timing', state: 'fsm', states: 'fsm', state_diagram: 'fsm', statediagram: 'fsm', state_machine: 'fsm', automaton: 'fsm', dfa: 'fsm', nfa: 'fsm', moore: 'fsm', mealy: 'fsm' };
+    function: 'plot', graph2d: 'plot', linechart: 'plot', flowchart: 'graph', mindmap: 'graph', definition: 'card', concept: 'card', keyword: 'card', loop: 'cycle', events: 'timeline', history: 'timeline', molecule: 'chem', smiles: 'chem', piano: 'keys', array: 'cells', layer: 'layers', determinant: 'matrix', program: 'code', snippet: 'code', source: 'code', pseudocode: 'code', fbd: 'forces', freebody: 'forces', force: 'forces', vectors: 'forces', tapes: 'tape', bar_model: 'tape', segment: 'tape', gates: 'logic', logicgate: 'logic', logic_gate: 'logic', boolean: 'logic', digital: 'logic', karnaugh: 'kmap', 'k-map': 'kmap', kmaps: 'kmap', phasors: 'phasor', vector_diagram: 'phasor', polar: 'phasor', timing_diagram: 'timing', timingdiagram: 'timing', wavedrom: 'timing', waves: 'timing', digital_wave: 'timing', clock: 'timing', state: 'fsm', states: 'fsm', state_diagram: 'fsm', statediagram: 'fsm', state_machine: 'fsm', automaton: 'fsm', dfa: 'fsm', nfa: 'fsm', moore: 'fsm', mealy: 'fsm', lens: 'optics', mirror: 'optics', ray_diagram: 'optics', raydiagram: 'optics', optic: 'optics', light_rays: 'optics' };
   const toSrc = p => p.src != null ? p.src : arr(p.items || p.points || p.lines || p.text || p.list).map(x => typeof x === 'string' ? x : (x && (x.label || x.t || x.text)) || '');
   Object.entries(AL).forEach(([k, t]) => { if (R[k] || !R[t]) return; R[k] = p => { const q = { ...p, kind: t };
       if (t === 'text' || t === 'tex') q.src = toSrc(p); if (t === 'graph' && !p.src) return R.text({ ...p, src: toSrc(p) }); if (t === 'plot' && !p.curves && p.f) q.curves = [{ id: 'f', f: p.f, label: p.label }];
