@@ -502,6 +502,38 @@
   if (svg0) R.svg = async p => { const sv = await svg0(p); try { sv.setAttribute('stroke-linecap', 'round'); sv.setAttribute('stroke-linejoin', 'round');
       sv.querySelectorAll('[fill],[stroke]').forEach(e => ['fill', 'stroke'].forEach(a => { const v = (e.getAttribute(a) || '').trim().toLowerCase(); if (PALMAP[v]) e.setAttribute(a, PALMAP[v]); })); } catch (e) { } return sv; };
 
+  /* ---------- 欄位別名（根因：模型串流時常把 items 寫成 data／events／slices、label 寫成 name／title、v 寫成 value…，
+     每個元件只認一種寫法就會畫出空框）→ 進元件前統一整理成元件要的格式，所有通用元件共用這一層 ---------- */
+  const LISTK = { bars: 'items', pie: 'items', steps: 'items', timeline: 'items', cycle: 'items', quad: 'items', stat: 'items', pyramid: 'items', fraction: 'items', check: 'items', chat: 'msgs', derive: 'steps', sentence: 'words', venn: 'sets', compare: 'cols', formula: 'parts', dots: 'groups', io: 'in' };
+  const ALTK = ['items', 'data', 'list', 'steps', 'events', 'slices', 'values', 'points', 'entries', 'messages', 'msgs', 'dialogue', 'lines', 'words', 'tokens', 'parts', 'levels', 'layers', 'stages', 'phases', 'options', 'groups', 'sets', 'cols', 'columns', 'conditions', 'facts'];
+  const pick = (o, ks) => { for (const k of ks) if (o[k] != null && o[k] !== '') return o[k]; };
+  const OKY = /^(ok|yes|y|true|pass|done|成立|對|是|✓|v)$/i, OKN = /^(no|n|false|fail|x|✗|不成立|錯|否)$/i;
+  const normIt = (kind, x) => { if (!x || typeof x !== 'object' || Array.isArray(x)) return x; const o = { ...x };
+    if (o.label == null) { const l = pick(o, ['title', 'name', 'text', 'term', 'item', 'key']); if (l != null) o.label = String(l); }
+    if (o.v == null) { const v = pick(o, ['value', 'val', 'count', 'amount', 'percent', 'y', 'n']); if (v != null && kind !== 'fraction') o.v = v; }
+    if (o.note == null) { const n = pick(o, ['desc', 'description', 'detail', 'sub', 'subtitle', 'info']); if (n != null) o.note = String(n); }
+    if (kind === 'timeline' && o.t == null) { const t = pick(o, ['year', 'date', 'time', 'when', 'period']); if (t != null) o.t = String(t); }
+    if (kind === 'check' && o.ok == null) { let k = pick(o, ['done', 'checked', 'pass', 'status', 'state', 'result', 'value']); if (typeof k === 'string') k = OKY.test(k.trim()) ? true : OKN.test(k.trim()) ? false : null; if (k != null) o.ok = !!k; }
+    if (kind === 'chat') { if (o.who == null) { const w = pick(o, ['speaker', 'role', 'name', 'from', 'by']); if (w != null) o.who = String(w); } if (o.t == null) { const t = pick(o, ['text', 'msg', 'message', 'content', 'say', 'line', 'label']); if (t != null) o.t = String(t); } if (o.tr == null && o.translation != null) o.tr = o.translation; }
+    if (kind === 'sentence' && o.t == null) { const t = pick(o, ['word', 'text', 'label', 'w']); if (t != null) o.t = String(t); if (o.tag == null && o.pos != null) o.tag = o.pos; if (o.tag == null && o.role != null) o.tag = o.role; }
+    return o; };
+  const side = c => { if (c == null) return null; if (Array.isArray(c)) return { items: c }; if (typeof c !== 'object') return { title: String(c), items: [] }; const o = { ...c }; if (o.title == null) { const t = pick(o, ['label', 'name', 'term', 'heading']); if (t != null) o.title = String(t); } if (!o.items) { const L = pick(o, ['points', 'list', 'features', 'traits', 'facts', 'values', 'data']); if (L) o.items = arr(L); } return o; };
+  const normP = (kind, p0) => { if (!p0 || typeof p0 !== 'object') return p0; const p = { ...p0 }, LK = LISTK[kind];
+    if (kind === 'compare' && !Array.isArray(p.cols)) { const L = [pick(p, ['left', 'a', 'A', 'first', 'x']), pick(p, ['right', 'b', 'B', 'second', 'y']), pick(p, ['third', 'c', 'C'])].filter(v => v != null); if (L.length >= 2) p.cols = L.map(side); else if (Array.isArray(p.columns)) p.cols = p.columns.map(side); }
+    else if (kind === 'compare') p.cols = p.cols.map(side);
+    if (kind === 'venn') { if (!Array.isArray(p.sets)) { const L = [pick(p, ['a', 'A', 'left', 'first']), pick(p, ['b', 'B', 'right', 'second']), pick(p, ['c', 'C', 'third'])].filter(v => v != null); if (L.length >= 2) p.sets = L; }
+      if (Array.isArray(p.sets)) p.sets = p.sets.map(sv => { const o = side(sv) || {}; return { ...o, label: o.label != null ? o.label : o.title }; });
+      if (p.both == null) { const b = pick(p, ['inter', 'intersection', 'common', 'overlap', 'shared', 'middle', 'ab']); if (b != null) p.both = arr(b); } }
+    if (kind === 'card') { if (p.def == null) { const d = pick(p, ['definition', 'desc', 'description', 'meaning', 'explain', 'text', 'body']); if (d != null) p.def = String(d); } if (p.eg == null) { const e = pick(p, ['example', 'examples', 'ex']); if (e != null) p.eg = Array.isArray(e) ? e.join('；') : String(e); } if (p.points == null) { const q = pick(p, ['items', 'facts', 'notes', 'list']); if (q != null) p.points = arr(q).map(x => typeof x === 'object' && x ? String(x.label || x.t || x.text || '') : String(x)); } if (p.term == null && p.title == null) { const t = pick(p, ['word', 'name', 'label', 'concept']); if (t != null) p.term = String(t); } }
+    if (kind === 'gauge' && p.v == null && p.value != null) p.v = p.value;
+    if (kind === 'sentence' && !Array.isArray(p.words)) { const t = pick(p, ['words', 'text', 'sentence', 'src']); if (typeof t === 'string') p.words = t.split(/\s+/).filter(Boolean).map(w => ({ t: w })); }
+    if (kind === 'io') { if (p.in == null) { const v = pick(p, ['inputs', 'input', 'reactants', 'from']); if (v != null) p.in = arr(v); } if (p.out == null) { const v = pick(p, ['outputs', 'output', 'products', 'to']); if (v != null) p.out = arr(v); } if (p.box == null) { const v = pick(p, ['process', 'label', 'name', 'title', 'f']); if (v != null) p.box = String(v); } }
+    if (LK && LK !== 'in' && !Array.isArray(p[LK]) && !(kind === 'stat' && p.v != null) && !(kind === 'fraction' && p.d != null) && !(kind === 'dots' && p.groups == null && (p.hl != null || p.k != null))) { for (const k of ALTK) if (k !== LK && Array.isArray(p[k])) { p[LK] = p[k]; break; } }
+    if (LK && Array.isArray(p[LK]) && LK !== 'in') p[LK] = p[LK].map(x => normIt(kind, x));
+    if (kind === 'derive' && Array.isArray(p.steps)) p.steps = p.steps.map(st => typeof st === 'string' && /^\s*=/.test(st) ? { r: st.replace(/^\s*=\s*/, '') } : st && typeof st === 'object' && st.r == null && st.l == null && (st.t != null || st.label != null || st.text != null) ? { ...st, r: String(st.t != null ? st.t : st.label != null ? st.label : st.text).replace(/^\s*=\s*/, '') } : st);
+    return p; };
+  Object.keys(LISTK).concat(['card', 'gauge']).forEach(k => { const f = R[k]; if (f) R[k] = p => f(normP(k, p)); });
+
   /* ---------- 別名：模型偶爾會寫不存在的種類名（barchart、equation、list…），對到最接近的元件，不要變成「畫不出來」 ---------- */
   const AL = { barchart: 'bars', bar: 'bars', chart: 'bars', histogram: 'bars', piechart: 'pie', donut: 'pie', equation: 'tex', latex: 'tex', math: 'tex', eq: 'tex', list: 'text', bullets: 'text', points: 'text', note: 'text', vs: 'compare', versus: 'compare', comparison: 'compare',
     process: 'steps', procedure: 'steps', hierarchy: 'pyramid', levels: 'pyramid', checklist: 'check', conditions: 'check', calc: 'derive', derivation: 'derive', steps_math: 'derive', dialogue: 'chat', conversation: 'chat', grammar: 'sentence', ratio: 'fraction', number_line: 'numline', numberline: 'numline',
