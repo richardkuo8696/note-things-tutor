@@ -246,8 +246,11 @@
   };
   R.chem = async (p) => {   // 分子結構：SMILES
     const s = el('svg', { width: 420, height: 300 }); meas.appendChild(s);
-    await new Promise((res) => { const sd = new SmilesDrawer.SvgDrawer({ width: 420, height: 300, bondThickness: 1.6, fontSizeLarge: 14, fontSizeSmall: 10, padding: 10 });
+    await new Promise((res) => { const sd = new SmilesDrawer.SvgDrawer({ width: 420, height: 300, bondThickness: 1.6, fontSizeLarge: 14, fontSizeSmall: 10, padding: 10, compactDrawing: false });
       SmilesDrawer.parse(p.src, tree => { try { sd.draw(tree, s, 'light'); } catch (e) { SB.issues.push({ kind: 'parse', panel: p.id, msg: String(e) }); } res(); }, err => { SB.issues.push({ kind: 'parse', panel: p.id, msg: String(err) }); res(); }); });
+    /* SmilesDrawer 用 CSS style 的 translate 擺原子字（O、OH、CH₃）；畫面動畫會改寫 style.transform → 字全擠到原點。換成 SVG transform 屬性 */
+    s.querySelectorAll('[style*="translate"]').forEach(e => { const t = e.style.transform || '', x = t.match(/translateX\((-?[\d.e-]+)px\)/), y = t.match(/translateY\((-?[\d.e-]+)px\)/), m = t.match(/translate\((-?[\d.e-]+)px,\s*(-?[\d.e-]+)px\)/);
+      const dx = m ? +m[1] : x ? +x[1] : 0, dy = m ? +m[2] : y ? +y[1] : 0; e.style.transform = ''; e.setAttribute('transform', `translate(${dx},${dy}) ` + (e.getAttribute('transform') || '')); });
     s.remove(); s.setAttribute('data-boost', 4); return s;
   };
   // 電路：模型寫它最熟的 SPICE 網表，引擎用 ELK 自動排成直角接線的電路圖
