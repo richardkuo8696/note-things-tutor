@@ -84,7 +84,7 @@
     return new Function('x', 'const {' + names.join(',') + '}=Math,PI=Math.PI,E=Math.E,pi=Math.PI;const npdf=(x,m,s)=>Math.exp(-((x-m)**2)/(2*s*s))/(s*Math.sqrt(2*Math.PI));const e=Math.E;return (' + s + ');');
   }
   R.plot = async (p) => {
-    const stp = document.getElementById('stage'); let pw = 620, ph = stp && stp.clientHeight > stp.clientWidth * 1.15 ? 500 : 400; const m = { l: 70, r: 30, t: 24, b: 56 };   // 直式手機：圖高一點，不浪費下面的空間
+    let pw = Math.max(420, Math.min(620, AREA.w - 2 * PAD - 6)), ph = 400; const m = { l: 70, r: 30, t: 24, b: 56 };   // 窄舞台（手機直式）：圖寬跟著舞台，不然字縮到太小就被整塊收起
     const sv = el('svg', {}); const curves = {};
     // 路徑（循環、狀態變化路線）：一串點，或「沿著某條函數走到 x=…」，引擎取樣；可閉合、中段加方向箭頭
     const pathCache = new Map(); const pathOf = (P) => { if (pathCache.has(P)) return pathCache.get(P); const out = []; let cur = null;
