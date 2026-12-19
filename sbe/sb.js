@@ -3,7 +3,7 @@
    引擎負責：各語言的成熟繪圖器 → 自動貼合邊界 → 螢幕空間排版（保證不疊、字夠大）→ 兩格之間自動補動畫（同一個東西平滑移動、新東西一筆一筆畫出）→ 上屏前檢查。 */
 (function () {
   /* 畫面大小：預設 1280×800；外層可用 ?w=&h= 指定（MIX A：跟著畫板的長寬比，整個畫板就是一頁大畫面）。沒有字幕（nosub=1）時下方不用留字幕區 */
-  const QS = new URLSearchParams(location.search), W = Math.max(960, Math.min(2600, +QS.get('w') || 1280)), H = Math.max(600, Math.min(2000, +QS.get('h') || 800));
+  const QS = new URLSearchParams(location.search), W = Math.max(560, Math.min(2600, +QS.get('w') || 1280)), H = Math.max(400, Math.min(2000, +QS.get('h') || 800));
   const AREA = { x: 28, y: 74, w: W - 56, h: H - 74 - (QS.get('nosub') === '1' ? 40 : 126) }, GAP = 30, PAD = 14;
   const MIN_FONT = 18, SOFT_MIN = 16, MAX_SCALE = 2.4, ACC = '#e0662b', INK = '#111';
   const stage = document.getElementById('stage'), hl = document.getElementById('hl'), sub = document.getElementById('sub');
@@ -12,6 +12,9 @@
   const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   /* 出現、描線用「先快後慢」（一開始就看得到東西在動，同樣秒數感覺更快更俐落）；搬移、縮放維持前後都慢 */
   const out = t => 1 - Math.pow(1 - t, 3);
+  /* 彈出：先快、稍微衝過頭一點點再回來（新東西「放上去」的手感）；搬移：快出慢停（比前後都慢的 ease 俐落） */
+  const back = t => { const c = 1.45; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+  const glide = t => 1 - Math.pow(1 - t, 4);
   function tween(dur, fn, delay = 0, ez) { SB.tweens.push({ t0: SB.time + delay, dur, fn, ez }); fn(0); }
   SB.advance = function (dt) {
     const steps = Math.max(1, Math.round(dt / (1 / 30)));
@@ -858,7 +861,7 @@
   function enterFrame(fi) {
     SB.fi = fi; const F = SB.frames[fi]; sub.textContent = F.say; hl.innerHTML = '';
     // 收掉不在這一格的面板
-    for (const [id, P] of SB.panels) if (!F.vis.includes(id)) { SB.panels.delete(id); const e = P.el; tween(.35, p => e.style.opacity = 1 - p); setTimeout(() => e.remove(), 0); P.dead = true; e.dataset.dead = 1; }
+    for (const [id, P] of SB.panels) if (!F.vis.includes(id)) { SB.panels.delete(id); const e = P.el; tween(.35, p => { e.style.opacity = 1 - p; e.style.transform = `translateY(${-8 * p}px) scale(${1 - .03 * p})`; }, 0, out); setTimeout(() => e.remove(), 0); P.dead = true; e.dataset.dead = 1; }
     F.vis.forEach((id, order) => {
       const L = F.lay[id]; const r = F.rendered[id] || SB.frames[frameOf(id, fi)].rendered[id]; const s = L.s;
       const bw = (L.zoom ? Math.min(r.w * s, L.cell.w - 2 * PAD) : r.w * s) + 2 * PAD, bh = (L.zoom ? Math.min(r.h * s, L.cell.h - 2 * PAD) : r.h * s) + 2 * PAD; const ox = L.zoom ? L.ox : 0, oy = L.zoom ? L.oy : 0; const bx = L.cell.x + (L.cell.w - bw) / 2, by = L.cell.y + (L.cell.h - bh) / 2;
@@ -866,9 +869,9 @@
       if (!P) { const e = document.createElement('div'); e.className = 'panel'; const inner = document.createElement('div'); inner.className = 'inner'; e.appendChild(inner);
         const cap = F.cur.get(id) && F.cur.get(id).cap; if (cap) { const c = document.createElement('div'); c.className = 'cap'; c.textContent = cap; e.appendChild(c); }
         stage.insertBefore(e, hl); P = { el: e, inner, box: { x: bx, y: by, w: bw, h: bh }, s, ox, oy, node: null }; SB.panels.set(id, P);
-        Object.assign(e.style, { left: bx + 'px', top: by + 'px', width: bw + 'px', height: bh + 'px' }); tween(.45, p => { e.style.opacity = p; e.style.transform = p >= 1 ? '' : `translateY(${(1 - p) * 10}px) scale(${.985 + .015 * p})`; }, order * .25, out); }   /* 新面板：淡入＋微微浮上來 */
-      else { const b0 = { ...P.box }, s0 = P.s; tween(.7, p => { const L2 = k => b0[k] + (({ x: bx, y: by, w: bw, h: bh })[k] - b0[k]) * p;
-          Object.assign(P.el.style, { left: L2('x') + 'px', top: L2('y') + 'px', width: L2('w') + 'px', height: L2('h') + 'px' }); const ox0 = P.ox || 0, oy0 = P.oy || 0; P.inner.style.transform = tf(s0 + (s - s0) * p, ox0 + (ox - ox0) * p, oy0 + (oy - oy0) * p); });
+        Object.assign(e.style, { left: bx + 'px', top: by + 'px', width: bw + 'px', height: bh + 'px' }); e.style.opacity = 0; tween(.55, p => { e.style.opacity = Math.min(1, p * 1.6); e.style.transform = p >= 1 ? '' : `translateY(${(1 - p) * 18}px) scale(${.95 + .05 * back(p)})`; }, order * .22, out); }   /* 新面板：淡入＋微微浮上來 */
+      else { const b0 = { ...P.box }, s0 = P.s; tween(.65, p => { const L2 = k => b0[k] + (({ x: bx, y: by, w: bw, h: bh })[k] - b0[k]) * p;
+          Object.assign(P.el.style, { left: L2('x') + 'px', top: L2('y') + 'px', width: L2('w') + 'px', height: L2('h') + 'px' }); const ox0 = P.ox || 0, oy0 = P.oy || 0; P.inner.style.transform = tf(s0 + (s - s0) * p, ox0 + (ox - ox0) * p, oy0 + (oy - oy0) * p); }, 0, glide);
         P.box = { x: bx, y: by, w: bw, h: bh }; P.s = s; P.ox = ox; P.oy = oy;
         const cap2 = F.cur.get(id) && F.cur.get(id).cap; let ce = P.el.querySelector('.cap');   // 同一塊面板換了標題：標題跟著換
         if ((cap2 || '') !== (ce ? ce.textContent : '')) { if (!cap2) { if (ce) ce.remove(); } else { if (!ce) { ce = document.createElement('div'); ce.className = 'cap'; P.el.appendChild(ce); } const c3 = ce; c3.style.opacity = 0; c3.textContent = cap2; tween(.4, p => c3.style.opacity = p, .2); } } }
@@ -886,7 +889,7 @@
   }
   function settle(F) {
     for (const [id, P] of SB.panels) { if (P.dead) continue; [...P.inner.children].forEach(c => { if (c !== P.node) c.remove(); });   // 上一版的殘影
-      if (P.node) P.node.querySelectorAll('*').forEach(e => { if (e.closest('[data-kin]')) return;   /* 外掛面板（Kinema）自己管畫面 */ const st = e.style; if (!st) return; if (st.strokeDasharray || st.strokeDashoffset) { st.strokeDasharray = ''; st.strokeDashoffset = ''; } if (st.fillOpacity !== '') st.fillOpacity = ''; if (st.opacity !== '') st.opacity = ''; if (st.transform && e instanceof HTMLElement) st.transform = '';
+      if (P.node) P.node.querySelectorAll('*').forEach(e => { if (e.closest('[data-kin]')) return;   /* 外掛面板（Kinema）自己管畫面 */ const st = e.style; if (!st) return; if (st.strokeDasharray || st.strokeDashoffset) { st.strokeDasharray = ''; st.strokeDashoffset = ''; } if (st.fillOpacity !== '') st.fillOpacity = ''; if (st.opacity !== '') st.opacity = ''; if (st.transform && (e instanceof HTMLElement || e.__anim)) st.transform = '';
         const tr = e.getAttribute && e.getAttribute('transform'); if (tr && /^translate\([^)]*\)\s/.test(tr) && e.__baseTf !== undefined) e.setAttribute('transform', e.__baseTf); }); }
     [...stage.querySelectorAll('.panel[data-dead]')].forEach(e => e.remove());
     const c = SB.check(); const fi = SB.frames.indexOf(F); F.stageOv = c.overlap; if (c.overlap.length) SB.issues.push({ kind: 'stage-ov', frame: fi, msg: c.overlap.map(x => x.join('／')).join('；') });
@@ -904,15 +907,17 @@
     const newMap = keyed(node); let k2 = 0;
     const allDraw = [];
     for (const [k, e] of newMap) {
-      if (oldPos.has(k)) { const r0 = oldPos.get(k), r1 = e.getBoundingClientRect(); const dx = r0.left - r1.left, dy = r0.top - r1.top;
+      if (oldPos.has(k)) { const r0 = oldPos.get(k), r1 = e.getBoundingClientRect(); let dx = r0.left - r1.left, dy = r0.top - r1.top; const op0 = old && oldMap.get(k);
+        if (op0 && morphShape(op0, e)) { dx = 0; dy = 0; }   /* 同一個長條／圓／框換了大小：直接把尺寸變過去（長條長高、圓變大），不是整塊平移再淡入 */
+        if (op0 && countUp(op0, e)) { dx = dx; }
         if (Math.abs(dx) + Math.abs(dy) > 1) {
           if (e instanceof SVGElement) {   // SVG 元素：把位移疊在原本的 transform 屬性前面（不能用 CSS transform，會蓋掉原本的位置）
             const pm = e.parentNode.getScreenCTM(); const kk = pm ? Math.hypot(pm.a, pm.b) : s; const base = e.getAttribute('transform') || ''; e.__baseTf = base;
-            tween(.8, p => e.setAttribute('transform', `translate(${dx / kk * (1 - p)},${dy / kk * (1 - p)}) ${base}`));
-          } else { const kk = s; tween(.8, p => e.style.transform = `translate(${dx / kk * (1 - p)}px,${dy / kk * (1 - p)}px)`); } }
+            tween(.75, p => e.setAttribute('transform', `translate(${dx / kk * (1 - p)},${dy / kk * (1 - p)}) ${base}`), 0, glide);
+          } else { const kk = s; tween(.75, p => e.style.transform = `translate(${dx / kk * (1 - p)}px,${dy / kk * (1 - p)}px)`, 0, glide); } }
         const pth = e.tagName === 'path' ? e : e.querySelector && e.querySelector('path[data-pts]'); const op = old && oldMap.get(k); const opth = op && (op.tagName === 'path' ? op : op.querySelector && op.querySelector('path[data-pts]'));
         if (pth && opth && pth.dataset.pts && opth.dataset.pts && pth.dataset.pts !== opth.dataset.pts) morphPath(pth, JSON.parse(opth.dataset.pts), JSON.parse(pth.dataset.pts));
-        else if (oldSig.get(k) !== e.outerHTML && !(Math.abs(dx) + Math.abs(dy) > 1)) { const ot = opT(e); e.style.opacity = 0; tween(.6, p => e.style.opacity = p * ot, .15, out); }
+        else if (oldSig.get(k) !== e.outerHTML && !(Math.abs(dx) + Math.abs(dy) > 1) && !e.__morphed) { const ot = opT(e); e.style.opacity = 0; tween(.6, p => e.style.opacity = p * ot, .15, out); }
       } else allDraw.push(e);
     }
     // 沒對到的：依文件順序一筆一筆畫出來
@@ -922,8 +927,34 @@
   }
   const opT = e => { const a = e.getAttribute && e.getAttribute('opacity'); const v = a == null ? 1 : parseFloat(a); return isNaN(v) ? 1 : v; };
   const fopT = e => { const a = e.getAttribute && e.getAttribute('fill-opacity'); const v = a == null ? 1 : parseFloat(a); return isNaN(v) ? 1 : v; };
+  /* 同一個 key 的形狀換了尺寸：x/y/width/height/r 直接補間（長條長高、圓變大、框變寬） */
+  const SHAPE = { rect: ['x', 'y', 'width', 'height'], circle: ['cx', 'cy', 'r'], ellipse: ['cx', 'cy', 'rx', 'ry'] };
+  function morphShape(a, b) { const tg = b.tagName && b.tagName.toLowerCase(), ks = SHAPE[tg]; if (!ks || !a.tagName || a.tagName.toLowerCase() !== tg) return false;
+    const fr = ks.map(k => parseFloat(a.getAttribute(k)) || 0), to = ks.map(k => parseFloat(b.getAttribute(k)) || 0); if (fr.every((v, i) => Math.abs(v - to[i]) < .5)) return false;
+    b.__morphed = 1; const f0 = a.getAttribute('fill'), f1 = b.getAttribute('fill');
+    tween(.7, p => { ks.forEach((k, i) => b.setAttribute(k, (fr[i] + (to[i] - fr[i]) * p).toFixed(2))); }, 0, glide);
+    if (f0 && f1 && f0 !== f1) { b.style.transition = 'fill .5s'; b.setAttribute('fill', f0); requestAnimationFrame(() => b.setAttribute('fill', f1)); }
+    return true; }
+  /* 同一個 key 的字只改了數字（例如 120 → 180、35% → 60%）：數字一路數過去，不是整段閃一下 */
+  function countUp(a, b) { const tg = b.tagName && b.tagName.toLowerCase(); if (!(tg === 'text' || tg === 'td' || tg === 'div') || b.children.length) return false;
+    const s0 = a.textContent, s1 = b.textContent; if (s0 === s1) return false; const re = /-?\d[\d,]*\.?\d*/g, n0 = s0.match(re), n1 = s1.match(re);
+    if (!n0 || !n1 || n0.length !== n1.length || s0.replace(re, '#') !== s1.replace(re, '#')) return false;
+    const v0 = n0.map(x => parseFloat(x.replace(/,/g, ''))), v1 = n1.map(x => parseFloat(x.replace(/,/g, ''))), dg = n1.map(x => (x.split('.')[1] || '').length), cm = n1.map(x => x.includes(','));
+    b.__morphed = 1; const parts = s1.split(re);
+    tween(.8, p => { let o = parts[0]; v1.forEach((v, i) => { const x = v0[i] + (v - v0[i]) * p; let t = p >= 1 ? n1[i] : x.toFixed(dg[i]); if (cm[i] && p < 1) t = (+t).toLocaleString('en-US', { minimumFractionDigits: dg[i], maximumFractionDigits: dg[i] }); o += t + parts[i + 1]; }); b.textContent = o; }, .05, glide);
+    return true; }
   function drawOn(e, delay) {
     const tag = e.tagName.toLowerCase();
+    const gr = e.getAttribute && e.getAttribute('data-grow');
+    if (gr && e instanceof SVGElement) {   /* 長條：從基線長出來 */ const ax = gr[0] === 'x'; e.style.transformBox = 'fill-box'; e.style.transformOrigin = ax ? 'left center' : gr === 'y-' ? 'center top' : 'center bottom'; e.style.transform = ax ? 'scaleX(0)' : 'scaleY(0)'; e.__anim = 1;
+      tween(.7, p => { e.style.transform = p >= 1 ? '' : (ax ? `scaleX(${back(p)})` : `scaleY(${back(p)})`); }, delay, x => x); return; }
+    const fill0 = e.getAttribute && e.getAttribute('fill'), solid = fill0 && fill0 !== 'none' && !(e.getAttribute('stroke') && e.getAttribute('stroke') !== 'none' && (tag === 'path' || tag === 'polygon'));
+    if (solid && ['circle', 'ellipse', 'rect', 'path', 'polygon'].includes(tag) && !e.getAttribute('transform') && e instanceof SVGGraphicsElement) { let bb = null; try { bb = e.getBBox(); } catch (_) { }
+      if (bb && bb.width * bb.height < 90000 && bb.width > 4 && bb.height > 4) {   /* 實心小東西（點、圓、方塊、扇形）：輕輕彈出來，比描邊再填色更像「放上去」 */
+        const ft = fopT(e); e.style.transformBox = 'fill-box'; e.style.transformOrigin = 'center'; e.style.transform = 'scale(.4)'; e.style.opacity = 0; e.__anim = 1;
+        const ot = opT(e); tween(.5, p => { e.style.opacity = p >= 1 ? '' : String(Math.min(1, p * 2.2) * ot); e.style.transform = p >= 1 ? '' : `scale(${.4 + .6 * back(p)})`; }, delay, x => x); void ft; return; } }
+    if (tag === 'text' && !e.getAttribute('transform') && e instanceof SVGGraphicsElement) {   /* 字：淡入＋往上浮一點 */
+      const ot = opT(e); e.style.opacity = 0; e.style.transform = 'translateY(8px)'; e.__anim = 1; tween(.45, p => { e.style.opacity = p * ot; e.style.transform = p >= 1 ? '' : `translateY(${8 * (1 - p)}px)`; }, delay, out); return; }
     if (['path', 'line', 'polyline', 'polygon', 'circle', 'ellipse', 'rect'].includes(tag) && e.getTotalLength) { let L = 0; try { L = e.getTotalLength(); } catch (_) { }
       const fill = e.getAttribute('fill'); const hasFill = fill && fill !== 'none';
       if (L > 0 && L < 6000) { e.style.strokeDasharray = L; e.style.strokeDashoffset = L; if (hasFill) e.style.fillOpacity = 0;
