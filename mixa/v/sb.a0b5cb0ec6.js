@@ -609,7 +609,9 @@
       const pad = 10; node.setAttribute('viewBox', `${bb.x - pad} ${bb.y - pad} ${bb.width + 2 * pad} ${bb.height + 2 * pad}`);
       node.setAttribute('width', bb.width + 2 * pad); node.setAttribute('height', bb.height + 2 * pad); }
     const r = box.getBoundingClientRect(); let minF = 99;
-    box.querySelectorAll('text, .texl, td, th, div[data-k], span.nodeLabel').forEach(t => { const fs = parseFloat(getComputedStyle(t).fontSize) || 16; if (t.textContent.trim()) minF = Math.min(minF, fs * svgScale(t)); });
+    const fz = []; box.querySelectorAll('text, .texl, td, th, div[data-k], span.nodeLabel').forEach(t => { const fs = parseFloat(getComputedStyle(t).fontSize) || 16, n = t.textContent.trim().length; if (n) { const f = fs * svgScale(t); minF = Math.min(minF, f); fz.push([f, n]); } });
+    /* window.__minfPct（MIX A 開）：主字級＝依字數加權的第 p 百分位，零星的小標註（殼層數字、角標）不再卡住整張圖不准縮 → 不會因此被自動收起 */
+    if (window.__minfPct && fz.length > 2) { fz.sort((a, b) => a[0] - b[0]); const tot = fz.reduce((q, a) => q + a[1], 0); let acc = 0; for (const [f, n] of fz) { acc += n; if (acc >= tot * window.__minfPct) { minF = Math.max(minF, Math.min(f, minF * 1.5)); break; } } }
     box.remove(); const boost = +(node.getAttribute && node.getAttribute('data-boost')) || 1;
     if (boost !== 1) { node.setAttribute('width', r.width * boost); node.setAttribute('height', r.height * boost); }
     const mf = node.dataset && node.dataset.minf ? +node.dataset.minf : 0;   /* 外掛面板自己保證字夠大（例如 Kinema 畫在實際像素上）：給一個字級讓排版可以縮放 */
