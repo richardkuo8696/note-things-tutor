@@ -175,6 +175,9 @@
 
   /* ---------- numline：數線／真實比例的時間軸（位置照數值算） ---------- */
   R.numline = async p => {
+    p = { ...p }; if (p.from == null && p.min != null) p.from = p.min; if (p.to == null && p.max != null) p.to = p.max;   /* 別名：min/max、標記的 v/value 也接受 */
+    p.marks = arr(p.marks || p.points).map(m => m && typeof m === 'object' ? { ...m, x: m.x != null ? m.x : m.at != null ? m.at : m.v != null ? m.v : m.value } : { x: m });
+    if (p.from == null || p.to == null || num(p.from) === num(p.to)) { const xs = p.marks.map(m => num(m.x)).concat(arr(p.range || p.ranges).flatMap(g => [num(g.from), num(g.to)])), lo = Math.min(0, ...xs), hi = Math.max(1, ...xs), pad = Math.max(1, Math.ceil((hi - lo) * .15)); p.from = Math.floor(lo) - pad; p.to = Math.ceil(hi) + pad; }
     const sv = el('svg', {}), a = num(p.from), b = num(p.to), Wd = Math.max(380, Math.min(900, num(p.width) || 720, AW() - 80)), X = v => (num(v) - a) / ((b - a) || 1) * Wd;
     const span = b - a, nice = x => { const e = Math.pow(10, Math.floor(Math.log10(x))), f = x / e; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * e; }, st = p.step ? num(p.step) : nice(span / 10);
     const am = marker(sv, '#6b6b75');
@@ -190,7 +193,7 @@
       el('path', { d: `M${x0},${yb} Q${(x0 + x1) / 2},${yb - hgt * 2} ${x1},${yb - 2}`, fill: 'none', stroke: c, 'stroke-width': 2.8, 'marker-end': marker(sv, c) }, gg);
       if (g.label) txt(gg, g.label, (x0 + x1) / 2, yb - 8 - hgt, { size: 20, weight: 700, fill: c }); });
     const rows = [];
-    arr(p.marks || p.points).forEach((m, i) => { const x = X(m.x != null ? m.x : m.at), c = col(m.color, i + 1), id = m.id || m.label || i; const g = el('g', { 'data-k': 'nm:' + id }, sv);
+    p.marks.forEach((m, i) => { const x = X(m.x), c = col(m.color, i + 1), id = m.id || m.label || i; const g = el('g', { 'data-k': 'nm:' + id }, sv);
       el('circle', { cx: x, cy: 0, r: 9, fill: c, stroke: '#fff', 'stroke-width': 2.5 }, g);
       if (m.label) { const w = W(m.label, 21) / 2 + 8; let row = 0; while ((rows[row] || []).some(([a, b]) => x + w > a && x - w < b)) row++; (rows[row] = rows[row] || []).push([x - w, x + w]); txt(g, m.label, x, 68 + row * 28, { size: 21, weight: 700, fill: c }); }
       if (m.note) txt(g, m.note, x, 96 + (i % 2) * 28, { size: 18, fill: SUB }); });
