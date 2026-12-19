@@ -541,6 +541,71 @@
   /* ---------- atom：殼層圖很大、字很小（17px 殼層數字是配角）→ 主字級當 26，兩顆原子並排（Na⁺ 和 Cl⁻）手機上可以一起縮小，不會被自動收起一顆 ---------- */
   const atom0 = R.atom; if (atom0) R.atom = async p => { const sv = await atom0(p); try { sv.dataset.minf = '26'; } catch (e) { } return sv; };
 
+  /* ---------- logic：邏輯閘電路（數位邏輯）：給布林式 expr 或 gates 清單，引擎排成由左到右的閘電路（課本 ANSI 外形），
+     values 給輸入 0/1 → 自動算每條線的值：1 的線橘色加粗、0 的線灰色，輸出旁邊標結果；下一格只改 values，線的顏色會換過去 ---------- */
+  const lgParse = src => { const T = String(src).replace(/[·∙⋅*&]/g, ' AND ').replace(/[+|∨]/g, ' OR ').replace(/[⊕^]/g, ' XOR ').replace(/[¬!~]/g, ' NOT ').replace(/([()'’])/g, ' $1 ').split(/\s+/).filter(Boolean).flatMap(t => /^(AND|OR|NOT|XOR|NAND|NOR|XNOR)$/i.test(t) || /^[()'’]$/.test(t) || /^[01]$/.test(t) ? [t] : /^[A-Za-z]+$/.test(t) && t === t.toUpperCase() && t.length > 1 && t.length <= 4 ? t.split('') : [t]);
+    let i = 0; const pk = () => T[i], nx = () => T[i++], up = t => String(t || '').toUpperCase();
+    const atom = () => { let t = nx(), n; if (t === '(') { n = orE(); if (pk() === ')') nx(); } else if (up(t) === 'NOT') n = { op: 'NOT', a: [atom()] }; else n = { v: t }; while (pk() === "'" || pk() === '’') { nx(); n = { op: 'NOT', a: [n] }; } return n; };
+    const andE = () => { let a = atom(); for (;;) { const t = up(pk()); if (t === 'AND' || t === 'NAND') { nx(); a = { op: t, a: [a, atom()] }; } else if (pk() != null && pk() !== ')' && !/^(OR|XOR|NOR|XNOR)$/.test(t)) a = { op: 'AND', a: [a, atom()] }; else return a; } };
+    const xorE = () => { let a = andE(); while (/^(XOR|XNOR)$/.test(up(pk()))) { const o = up(nx()); a = { op: o, a: [a, andE()] }; } return a; };
+    const orE = () => { let a = xorE(); while (/^(OR|NOR)$/.test(up(pk()))) { const o = up(nx()); a = { op: o, a: [a, xorE()] }; } return a; };
+    const tree = orE(), gates = [], key = {}; let k = 0;   /* 同一種運算連在一起（A AND B AND C）合成一顆多輸入閘 */
+    const flat = n => { if (!n.op || n.op === 'NOT') return n; const a = n.a.flatMap(c => c.op === n.op && (n.op === 'AND' || n.op === 'OR') ? flat(c).a : [flat(c)]); return { op: n.op, a }; };
+    const emit = n => { if (!n.op) return n.v; const ins = n.a.map(emit), sig = n.op + '(' + ins.join(',') + ')'; if (key[sig]) return key[sig]; const id = 'g' + (++k); key[sig] = id; gates.push({ id, type: n.op, in: ins }); return id; };
+    const out = emit(flat(tree)); return { gates, out }; };
+  R.logic = async p => {
+    const sv = el('svg', {}); let G = arr(p.gates).map(g => ({ ...g, type: String(g.type || g.op || 'AND').toUpperCase(), in: arr(g.in || g.inputs).map(String) })), out = p.out != null ? String(p.out) : null;
+    if (!G.length && (p.expr || p.src)) { const r = lgParse(p.expr || p.src); G = r.gates; out = r.out; }
+    if (!G.length) return sv; if (out == null) out = G[G.length - 1].id;
+    const byId = Object.fromEntries(G.map(g => [g.id, g])), inputs = []; G.forEach(g => g.in.forEach(s => { if (!byId[s] && !inputs.includes(s)) inputs.push(s); }));
+    const lv = {}; const L = id => lv[id] != null ? lv[id] : (lv[id] = byId[id] ? 1 + Math.max(0, ...byId[id].in.map(L)) : 0); G.forEach(g => L(g.id));
+    const vals = p.values || {}, has = Object.keys(vals).length > 0, V = {}; inputs.forEach(s => { V[s] = /^[01]$/.test(s) ? +s : vals[s] != null ? (+vals[s] ? 1 : 0) : null; });
+    const ev = id => { if (V[id] !== undefined && !byId[id]) return V[id]; if (V[id] !== undefined) return V[id]; const g = byId[id], a = g.in.map(ev); if (a.some(x => x == null)) return (V[id] = null); const t = g.type, s = a.reduce((q, x) => q + x, 0);
+      const r = t === 'AND' ? +(s === a.length) : t === 'OR' ? +(s > 0) : t === 'NOT' ? 1 - a[0] : t === 'NAND' ? 1 - +(s === a.length) : t === 'NOR' ? +(s === 0) : t === 'XOR' ? s % 2 : t === 'XNOR' ? 1 - s % 2 : a[0]; return (V[id] = r); };
+    G.forEach(g => ev(g.id));
+    const DX = AW() < 760 ? 156 : 190, GH = 60, Y = {}, nameW = Math.max(...inputs.map(s => W(s, 24)), 20);
+    inputs.forEach((s, i) => { Y[s] = i * 74; });
+    const maxL = Math.max(...G.map(g => lv[g.id]));
+    for (let l = 1; l <= maxL; l++) { const row = G.filter(g => lv[g.id] === l).map(g => ({ g, y: g.in.reduce((q, s) => q + (Y[s] != null ? Y[s] : 0), 0) / g.in.length })).sort((a, b) => a.y - b.y);
+      for (let i = 1; i < row.length; i++) row[i].y = Math.max(row[i].y, row[i - 1].y + Math.max(GH + 30, 40 + row[i - 1].g.in.length * 14)); row.forEach(r => { Y[r.g.id] = r.y; }); }
+    const X = id => byId[id] ? lv[id] * DX : 0, on = c => c === 1 ? ACC : c === 0 ? '#9a9aa3' : INK, sw = c => c === 1 ? 4 : 2.6;
+    const outX = g => { const t = g.type, b = /^(NAND|NOR|XNOR|NOT)$/.test(t) ? 12 : 0; return X(g.id) + (t === 'NOT' || t === 'BUF' ? 22 : t === 'AND' || t === 'NAND' ? 30 : 34) + b; };
+    const srcPt = s => byId[s] ? [outX(byId[s]), Y[s]] : [0, Y[s]];
+    const wl = el('g', { 'data-k': 'lwires' }, sv), gl = el('g', {}, sv);
+    /* 線路：每一欄閘前面的空隙分成好幾條「垂直通道」，每條線用自己的通道（不會兩條線疊在同一條直線上）；水平段會穿過中間閘的就從下方繞過去 */
+    const boxes = G.map(g => [X(g.id) - 48, X(g.id) + 48, Y[g.id] - 34, Y[g.id] + 34, g.id]), bot = Math.max(...Object.values(Y)) + 50;
+    const pins = []; G.forEach(g => { const n = g.in.length, x = X(g.id), y = Y[g.id], sp = Math.min(18, 40 / Math.max(1, n - 1)), t = g.type, back = /OR$/.test(t) && t !== 'XOR' ? true : t === 'XOR' || t === 'XNOR';
+      g.in.forEach((s, j) => { const py = n === 1 ? y : y + (j - (n - 1) / 2) * sp * 1.15, px = t === 'NOT' || t === 'BUF' ? x - 30 : back ? x - 30 + 6 * (1 - Math.pow((py - y) / 30, 2)) : x - 36; pins.push({ s, g, j, px, py, sp: srcPt(s) }); }); });
+    let det = 0, nds = 0; const dsrc = {}; const hit = (y, x0, x1, own) => boxes.some(b => b[4] !== own && y > b[2] && y < b[3] && x1 > b[0] && x0 < b[1]);
+    for (let l = 1; l <= maxL; l++) { const W0 = pins.filter(q => lv[q.g.id] === l).sort((a, b) => Math.abs(a.sp[1] - a.py) - Math.abs(b.sp[1] - b.py)), right = l * DX - 52, left = (l - 1) * DX + (l > 1 ? 50 : 16), step = Math.max(7, Math.min(12, (right - left) / Math.max(1, W0.length)));
+      W0.forEach((q, k) => { q.mx = right - k * step; }); }
+    const fan = {}; pins.forEach(q => { (fan[q.s] = fan[q.s] || []).push(q); });
+    pins.forEach(q => { const [sx, sy] = q.sp, c = V[q.s]; let d;
+      if (Math.abs(sy - q.py) < .5 && !hit(sy, sx + 2, q.px, byId[q.s] ? q.s : null)) d = `M${sx},${sy} H${q.px}`;
+      else if (!hit(sy, sx + 2, q.mx, byId[q.s] ? q.s : null)) d = `M${sx},${sy} H${q.mx} V${q.py} H${q.px}`;
+      else { const own = byId[q.s] ? q.s : null; if (dsrc[q.s] == null) dsrc[q.s] = nds++; const x1 = sx + 16 + dsrc[q.s] * 10;
+        /* 找一條最接近目標腳位、不穿過中間任何閘的水平高度（課本的「輸入匯流排」走法），都不行才從最下面繞 */
+        const cand = [q.py].concat(boxes.flatMap(b => [b[2] - 10 - (det % 3) * 6, b[3] + 10 + (det % 3) * 6])).sort((u, v) => Math.abs(u - q.py) - Math.abs(v - q.py)); let yf = cand.find(y => !hit(y, x1, q.mx, own) && !hit(y, x1, x1 + 1, own));
+        if (yf == null) { yf = bot + det * 12; det++; }
+        d = Math.abs(yf - q.py) < .5 ? `M${sx},${sy} H${x1} V${q.py} H${q.px}` : `M${sx},${sy} H${x1} V${yf} H${q.mx} V${q.py} H${q.px}`; q.dx = x1; }
+      el('path', { d, fill: 'none', stroke: on(c), 'stroke-width': sw(c), 'stroke-linejoin': 'round', 'data-k': `lw:${q.s}>${q.g.id}:${q.j}` }, wl); });
+    Object.entries(fan).forEach(([s, L0]) => { if (L0.length < 2) return; const xs = L0.map(q => q.dx != null ? q.dx : q.mx).sort((a, b) => a - b), c = V[s], y = srcPt(s)[1]; xs.slice(0, -1).forEach(x => el('circle', { cx: x, cy: y, r: 4.5, fill: on(c) }, wl)); });
+    G.forEach(g => { const x = X(g.id), y = Y[g.id], t = g.type, back = t === 'OR' || t === 'NOR' || t === 'XOR' || t === 'XNOR';
+      const gg = el('g', { 'data-k': 'lg:' + g.id, transform: `translate(${x},${y})` }, gl), st = { fill: '#fff', stroke: INK, 'stroke-width': 2.6, 'stroke-linejoin': 'round' };
+      if (t === 'AND' || t === 'NAND') el('path', { d: 'M-36,-30 H0 A30,30 0 0 1 0,30 H-36 Z', ...st }, gg);
+      else if (back) { if (t === 'XOR' || t === 'XNOR') el('path', { d: 'M-42,-30 Q-26,0 -42,30', fill: 'none', stroke: INK, 'stroke-width': 2.6 }, gg); el('path', { d: 'M-34,-30 Q-18,0 -34,30 Q10,30 34,0 Q10,-30 -34,-30 Z', ...st }, gg); }
+      else el('path', { d: 'M-30,-26 L22,0 L-30,26 Z', ...st }, gg);
+      if (/^(NAND|NOR|XNOR|NOT)$/.test(t)) el('circle', { cx: (t === 'NOT' ? 22 : t === 'NAND' ? 30 : 34) + 6, cy: 0, r: 6, ...st }, gg);
+      if (p.names === true || (p.names == null && G.length <= 4)) txt(gg, t, -4, 50, { size: 15, weight: 700, fill: SUB }); });   /* 閘多時不寫名字（外形就看得出來，名字會被走線壓到） */
+    inputs.forEach(s => { const g = el('g', { 'data-k': 'li:' + s }, sv); txt(g, s, -14, Y[s] + 8, { anchor: 'end', size: 24, weight: 800 }); el('circle', { cx: 0, cy: Y[s], r: 4, fill: on(V[s]) }, g); if (has && V[s] != null) txt(g, String(V[s]), -nameW - 30, Y[s] + 7, { anchor: 'end', size: 20, weight: 800, fill: on(V[s]), k: 'lvi:' + s + V[s] }); });
+    /* 輸出：out 可以是一個、陣列或 {"S":"x2","Cout":"o1"}；沒給就是沒有被別的閘用到的每一顆 */
+    const used = new Set(G.flatMap(g => g.in)), OUT = p.out && typeof p.out === 'object' && !Array.isArray(p.out) ? Object.entries(p.out).map(([k, v]) => [String(v), k]) : Array.isArray(p.out) ? p.out.map((v, i) => [String(v), p.out.length > 1 ? 'Y' + (i + 1) : (p.outLabel || 'Y')]) : (() => { const sk = G.filter(g => !used.has(g.id)).map(g => g.id); if (out && !sk.includes(out)) sk.unshift(out); return sk.map((v, i) => [v, sk.length > 1 ? (v === out && p.outLabel ? p.outLabel : 'Y' + (i + 1)) : (p.outLabel || 'Y')]); })();
+    const xEnd = Math.max(...OUT.map(([v]) => srcPt(v)[0])) + 50;
+    OUT.forEach(([v, nm]) => { if (!byId[v]) return; const [sx, sy] = srcPt(v), c = V[v]; el('path', { d: `M${sx},${sy} H${xEnd}`, stroke: on(c), 'stroke-width': sw(c), 'data-k': 'lwo:' + v }, wl); txt(sv, nm, xEnd + 10, sy + 8, { anchor: 'start', size: 24, weight: 800, k: 'lo:' + nm }); if (has && c != null) txt(sv, '= ' + c, xEnd + 16 + W(nm, 24), sy + 8, { anchor: 'start', size: 24, weight: 800, fill: on(c), k: 'lov:' + nm + c }); });
+    { const wd = xEnd + 120 + nameW + 40, aw = AW(); if (wd > aw) sv.dataset.minf = String(Math.min(34, Math.ceil(22 * wd / aw) + 1)); }   /* 手機上閘電路比舞台寬：整張一起縮，不要把輸出裁掉 */
+    if (p.expr && p.showExpr !== false) txt(sv, (p.outLabel || 'Y') + ' = ' + p.expr, 0, bot + det * 12 + 40, { anchor: 'start', size: 20, fill: SUB, k: 'lex' });
+    return sv; };
+
   /* ---------- scene（sb.js）的箭頭：小點沿箭頭方向跑，看得出「誰傳給誰」 ---------- */
   const scene0 = R.scene;
   /* 一排放不下（手機直式、東西多）：先照原樣排，量實際寬度；太寬就折成幾排（給 at 格子位置）重排，不要整排被縮很小或裁掉 */
@@ -640,7 +705,7 @@
   /* ---------- 別名：模型偶爾會寫不存在的種類名（barchart、equation、list…），對到最接近的元件，不要變成「畫不出來」 ---------- */
   const AL = { barchart: 'bars', bar: 'bars', chart: 'bars', histogram: 'bars', piechart: 'pie', donut: 'pie', equation: 'tex', latex: 'tex', math: 'tex', eq: 'tex', list: 'text', bullets: 'text', points: 'text', note: 'text', vs: 'compare', versus: 'compare', comparison: 'compare',
     process: 'steps', procedure: 'steps', hierarchy: 'pyramid', levels: 'pyramid', checklist: 'check', conditions: 'check', calc: 'derive', derivation: 'derive', steps_math: 'derive', dialogue: 'chat', conversation: 'chat', grammar: 'sentence', ratio: 'fraction', number_line: 'numline', numberline: 'numline',
-    function: 'plot', graph2d: 'plot', linechart: 'plot', flowchart: 'graph', mindmap: 'graph', definition: 'card', concept: 'card', keyword: 'card', loop: 'cycle', events: 'timeline', history: 'timeline', molecule: 'chem', smiles: 'chem', piano: 'keys', array: 'cells', layer: 'layers', determinant: 'matrix', program: 'code', snippet: 'code', source: 'code', pseudocode: 'code', fbd: 'forces', freebody: 'forces', force: 'forces', vectors: 'forces', tapes: 'tape', bar_model: 'tape', segment: 'tape' };
+    function: 'plot', graph2d: 'plot', linechart: 'plot', flowchart: 'graph', mindmap: 'graph', definition: 'card', concept: 'card', keyword: 'card', loop: 'cycle', events: 'timeline', history: 'timeline', molecule: 'chem', smiles: 'chem', piano: 'keys', array: 'cells', layer: 'layers', determinant: 'matrix', program: 'code', snippet: 'code', source: 'code', pseudocode: 'code', fbd: 'forces', freebody: 'forces', force: 'forces', vectors: 'forces', tapes: 'tape', bar_model: 'tape', segment: 'tape', gates: 'logic', logicgate: 'logic', logic_gate: 'logic', boolean: 'logic', digital: 'logic' };
   const toSrc = p => p.src != null ? p.src : arr(p.items || p.points || p.lines || p.text || p.list).map(x => typeof x === 'string' ? x : (x && (x.label || x.t || x.text)) || '');
   Object.entries(AL).forEach(([k, t]) => { if (R[k] || !R[t]) return; R[k] = p => { const q = { ...p, kind: t };
       if (t === 'text' || t === 'tex') q.src = toSrc(p); if (t === 'graph' && !p.src) return R.text({ ...p, src: toSrc(p) }); if (t === 'plot' && !p.curves && p.f) q.curves = [{ id: 'f', f: p.f, label: p.label }];
