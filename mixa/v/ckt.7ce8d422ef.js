@@ -12,7 +12,7 @@
   const W = (s, px) => [...String(s)].reduce((q, c) => q + (c.charCodeAt(0) > 255 ? 1 : .58), 0) * px;
   const SRC = new Set(['V', 'B', 'I']);
   /* 窄舞台（手機直放）：電路橫向排得緊一點、串聯元件的標籤改兩行，整張圖不用縮到字太小或被裁掉 */
-  let NAR = false; const narrow = () => { const st = document.getElementById('stage'); NAR = ((st && st.clientWidth) || 1280) < 900; };
+  let NAR = false, BR = false; const narrow = () => { const st = document.getElementById('stage'); NAR = ((st && st.clientWidth) || 1280) < 900; };
   const lwS = e => NAR ? Math.max(W(e.ref, 20), W(nice(e), 18)) : W(e.ref, 20) + (nice(e) ? 10 + W(nice(e), 18) : 0);
   const KIND = { R: 'R', C: 'C', L: 'L', V: 'V', I: 'I', D: 'D', B: 'B', X: 'X', S: 'S', G: 'M', A: 'M', M: 'M' };
   const HALF = { R: 30, C: 7, L: 32, V: 24, I: 24, D: 13, B: 7, X: 17, S: 20, M: 21 };   // 元件本體沿著導線方向的半長
@@ -87,7 +87,8 @@
   }
   function label(par, e, x, y, anchor) {
     const t = el('text', { x, y, 'font-size': 20, 'font-weight': 700, fill: INK, 'text-anchor': anchor || 'start' }, par);
-    const m = e.ref.match(/^([A-Za-z]+)(\w*)$/); t.appendChild(document.createTextNode(m ? m[1] : e.ref));
+    /* 課本寫法：第一個字母是元件、後面全是下標（R1→R₁、RC→R_C、Vin→V_in、VCC→V_CC）；LED、SW 這類整個字是名稱的不拆 */
+    const m = /^(LED|SW|OUT|IN|GND)/i.test(e.ref) ? e.ref.match(/^([A-Za-z]+)(\d*)$/) : e.ref.match(/^([A-Za-z])([A-Za-z0-9]{1,4})$/) || e.ref.match(/^([A-Za-z]+)(\w*)$/); t.appendChild(document.createTextNode(m ? m[1] : e.ref));
     if (m && m[2]) { const s = el('tspan', { 'font-size': 14, dy: 5 }, t); s.textContent = m[2]; }
     return t;
   }
@@ -153,6 +154,7 @@
     const len = x2 - x1, g = el('g', { 'data-k': 'ck:' + e.ref, transform: `translate(${(x1 + x2) / 2},${y})` }, C.sv);
     C.addPt(x1, y); C.addPt(x2, y); sym(g, e, len, false, !aLeft); C.els && C.els.push({ e, pa: aLeft ? [x1, y] : [x2, y], pb: aLeft ? [x2, y] : [x1, y] });
     const v = nice(e), w = W(e.ref, 20) + (v ? 10 + W(v, 18) : 0), y0 = e.k === 'C' || e.k === 'V' || e.k === 'M' ? -32 : -26;
+    if (BR) { const x0 = HALF[e.k] + 8; label(g, e, x0, 34, 'start'); if (v) { const t = el('text', { x: x0, y: 56, 'font-size': 18, fill: SUB }, g); t.textContent = v; } return; }
     if (NAR && v) { label(g, e, 0, y0 - 22, 'middle'); const t = el('text', { x: 0, y: y0, 'font-size': 18, fill: SUB, 'text-anchor': 'middle' }, g); t.textContent = v; return; }
     label(g, e, -w / 2, y0, 'start'); if (v) { const t = el('text', { x: -w / 2 + W(e.ref, 20) + 10, y: y0, 'font-size': 18, fill: SUB }, g); t.textContent = v; } }
   function vt(C, e, x, y1, y2, aTop) {    // 直放的元件（y1 到 y2）＋右側標籤
@@ -214,6 +216,24 @@
       while (q.length) { const n = q.shift(); rest.forEach(e => { if (!touch(e, n) || got.has(e)) return; got.add(e); const m = e.a === n ? e.b : e.a; if (m !== '0' && !seen.has(m)) { if (m === u.n || m === u.p || m === u.o) return; seen.add(m); q.push(m); } }); }
       return [...got]; };
     const SN = side(u.n), SP = side(u.p); if (SN.some(e => SP.includes(e))) return null; if (SN.length + SP.length !== rest.length) return null;
+    /* 非反相放大器（訊號從 + 腳進、− 腳只接回授＋一個到地的電阻）：課本畫法是 + 腳在上、− 腳在下，
+       − 腳往下接到一個節點，回授電阻從那個節點橫著接到輸出那一欄，到地的電阻從同一個節點直直往下 */
+    if (FB.length === 1 && SN.length >= 1 && SN.length <= 2 && SN.every(e => touch(e, u.n) && touch(e, '0')) && SP.some(e => SRC.has(e.k)) && u.p !== '0' && u.n !== u.o) {
+      const LPn = plan(SP.slice(), u.p); if (LPn) {
+        const C = ctxNew(), RY = 34, ob = 110, Hb = 190, xPin = -40, yN = RY + 84, yG = RY + Hb; C.flow = null;
+        const w = Math.max(measure(LPn) + 30, measure(LPn, 1) + 24), topL = ladder(C, LPn, xPin - w, -RY, 2 * RY + Hb, { end: 1, topOnly: 1 }); C.wire(topL.xEnd, -RY, 0, -RY);
+        const g = el('g', { 'data-k': 'ck:' + u.ref }, C.sv);
+        el('path', { d: `M0,${-RY - 26} L${ob},0 L0,${RY + 26} Z`, fill: '#fff', stroke: INK, 'stroke-width': 2.6, 'stroke-linejoin': 'round' }, g);
+        const tx = (x, y, c) => { const q = el('text', { x, y, 'font-size': 22, 'font-weight': 700, fill: INK, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, g); q.textContent = c; };
+        tx(14, -RY, '+'); tx(14, RY, '−'); label(g, { ref: u.ref }, ob * .42, -RY - 2, 'start').setAttribute('font-size', 18);
+        C.addPt(0, -RY); C.addPt(0, RY);
+        C.wire(0, RY, xPin, RY); C.wire(xPin, RY, xPin, yN);
+        SN.forEach((e, j) => { const x = xPin - j * 120; if (j) C.wire(x + 120, yN, x, yN); vt(C, e, x, yN, yG, e.a === u.n); gndSym(C, x, yG); });
+        const xo = ob + 70 + Math.max(0, lwS(FB[0]) - 60); C.wire(ob, 0, xo, 0); C.wire(xo, 0, xo, yN); hz(C, FB[0], xPin, xo, yN, FB[0].a === u.n);
+        let xr = xo; OUT.forEach(e => { xr += 110; C.wire(xr - 110, 0, xr, 0); vt(C, e, xr, 0, RY + Hb, e.a === u.o); gndSym(C, xr, RY + Hb); });
+        term(C, xr + 50, 0, u.o, 1, 'o'); C.wire(xr, 0, xr + 50, 0);
+        return ctxEnd(C);
+      } }
     const planEnd = (S, pin) => { if (!S.length) return null; const L = plan(S.concat([]), pin); return L || false; };
     const LN = planEnd(SN, u.n), LP = planEnd(SP, u.p); if (LN === false || LP === false) return null;
     const C = ctxNew(), RY = 34, ob = 110; C.flow = null;            // 兩腳在 y=-RY、+RY；三角形寬 ob
@@ -260,6 +280,89 @@
     const nm = (n, x, y, anc) => { if (/^\d+$/.test(n)) return; const q = el('text', { x, y, 'font-size': 18, 'font-style': 'italic', fill: SUB, 'text-anchor': anc, 'data-k': 'cn:' + n }, C.sv); q.textContent = n; };
     nm(b, xl - 12, ym + 6, 'end'); nm(c, xr + 12, ym - 12, 'start');
     if (nets.has('0')) gndSym(C, xs, H);
+    return ctxEnd(C);
+  }
+
+  /* 一般網狀電路（梯形、電橋都排不出來時，例如電橋外又接一段、兩個迴路共用好幾個節點）：
+     地線在最下面，其他節點分到上面幾層；同一層相鄰節點之間的元件橫放，跨層的元件直放。
+     窮舉「每個節點放哪一層、每層節點左右順序」，直放元件的左右位置由各層順序推出（拓撲排序），
+     排不出來（會交叉）的組合丟掉，剩下的挑最窄、層數最少、電源在最左邊的那個。 */
+  const permsOf = a => a.length <= 1 ? [a.slice()] : a.flatMap((x, i) => permsOf(a.slice(0, i).concat(a.slice(i + 1))).map(p => [x].concat(p)));
+  function meshTry(E, N, gnd, row, ord, R) {
+    const pos = {}; ord.forEach(o => o.forEach((n, i) => pos[n] = i));
+    const Hs = [], S = [];
+    for (const e of E) { if (row[e.a] === row[e.b]) { if (Math.abs(pos[e.a] - pos[e.b]) !== 1) return null; Hs.push(e); }
+      else { const t = row[e.a] < row[e.b] ? e.a : e.b, b = t === e.a ? e.b : e.a; S.push({ e, t, b, rt: row[t], rb: row[b] }); } }
+    const hp = new Map(); Hs.forEach(e => { const k = row[e.a] + ':' + Math.min(pos[e.a], pos[e.b]); hp.set(k, (hp.get(k) || []).concat([e])); });
+    for (const [k, l] of hp) if (l.length > 1 && !k.startsWith('0:')) return null;
+    N.forEach(n => { if (!S.some(s => s.t === n || s.b === n)) S.push({ e: null, t: n, b: n, rt: row[n], rb: row[n] }); });
+    const passes = []; S.forEach((s, si) => { for (let r = s.rt + 1; r < Math.min(s.rb, R); r++) passes.push({ si, r }); });
+    if (passes.length > 5) return null;
+    const opts = passes.map(p => { const L = ord[p.r].length, o = []; for (let g = 0; g <= L; g++) if (g === 0 || g === L || !hp.has(p.r + ':' + (g - 1))) o.push(g); return o; });
+    if (opts.some(o => !o.length)) return null;
+    let best = null; const gi = passes.map(() => 0);
+    for (let guard = 0; guard < 300; guard++) {
+      const key = S.map((s, si) => { const k = []; for (let r = 0; r < R; r++) { if (s.rt === r) k[r] = pos[s.t] * 2 + 1; else if (s.rb === r) k[r] = pos[s.b] * 2 + 1; else { const q = passes.findIndex(p => p.si === si && p.r === r); k[r] = q < 0 ? null : opts[q][gi[q]] * 2; } } return k; });
+      const n = S.length, indeg = new Array(n).fill(0), out = S.map(() => []);
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i !== j) { let lt = false; for (let r = 0; r < R; r++) { const a = key[i][r], b = key[j][r]; if (a != null && b != null && a < b) { lt = true; break; } } if (lt) { out[i].push(j); indeg[j]++; } }
+      const pri = i => (S[i].e && SRC.has(S[i].e.k) ? -100 : 0) + key[i].reduce((a, v, r) => v == null ? a : a + v / (2 * ord[r].length + 1), 0) / Math.max(1, key[i].filter(v => v != null).length);
+      const pi = [], ready = []; for (let i = 0; i < n; i++) if (!indeg[i]) ready.push(i);
+      while (ready.length) { ready.sort((a, b) => pri(a) - pri(b)); const i = ready.shift(); pi.push(i); out[i].forEach(j => { if (!--indeg[j]) ready.push(j); }); }
+      if (pi.length === n) {
+        /* 座標：直放元件之間留標籤的空間；同一層兩個節點之間有橫放元件時，後面整段往右推到放得下 */
+        const x = new Array(n).fill(0); let cx = 0; pi.forEach((i, k) => { if (k) { const p = S[pi[k - 1]]; cx += p.e ? Math.max(NAR ? 88 : 120, lw(p.e) + (NAR ? 46 : 64)) : 50; } x[i] = cx; });
+        const bus = (r, nd) => { const xs = S.map((s, i) => (s.rt === r && s.t === nd) || (s.rb === r && s.b === nd) ? x[i] : null).filter(v => v != null); return [Math.min(...xs), Math.max(...xs)]; };
+        for (let r = 0; r < R; r++) for (let i = 0; i + 1 < ord[r].length; i++) { const [, x1] = bus(r, ord[r][i]), [x2] = bus(r, ord[r][i + 1]), he = hp.get(r + ':' + i);
+          const need = he ? Math.max(NAR ? 104 : 150, ...he.map(e => NAR ? Math.max(lwS(e) + 28, 2 * HALF[e.k] + 60) : lwS(e) + 2 * HALF[e.k] + 70)) : 60;
+          if (x2 - x1 < need) { const d = need - (x2 - x1); S.forEach((s, j) => { if (x[j] >= x2) x[j] += d; }); } }
+        const width = Math.max(...x) - Math.min(...x) + (S[pi[n - 1]].e ? lw(S[pi[n - 1]].e) : 0);
+        const span = S.reduce((a, s) => a + Math.max(0, Math.min(s.rb, R) - s.rt - 1), 0);
+        const first = S[pi[0]], srcOk = first.e && SRC.has(first.e.k) ? 0 : 1;
+        const flipPen = S.filter(s => s.e && SRC.has(s.e.k) && s.e.a !== s.t).length;
+        /* 標籤會不會壓到別的標籤或導線（估計框）：壓到一次扣很多分，逼它選別的排法 */
+        const HB = NAR ? 180 : 200, boxes = [], lines = [];
+        S.forEach((s, i) => { const y1 = s.rt * HB, y2 = Math.min(s.rb, R) * HB; if (s.rt !== s.rb) lines.push([x[i], y1, x[i], y2, i]); if (!s.e) return; const ym = (y1 + y2) / 2, lx = HALF[s.e.k] > 15 || s.e.k === 'C' || s.e.k === 'B' ? 30 : 22;
+          boxes.push([x[i] + lx, ym - 26, x[i] + lx + lw(s.e), ym + 28, i]); });
+        for (let r = 0; r < R; r++) ord[r].forEach((nd, i) => { const [b0, b1] = bus(r, nd); if (b1 > b0) lines.push([b0, r * HB, b1, r * HB, -1]); const he = hp.get(r + ':' + i); if (!he) return; const [, x1] = bus(r, nd), [x2] = bus(r, ord[r][i + 1]), m = (x1 + x2) / 2;
+          he.forEach((e, j) => { const y = r * HB - j * 92, y0 = y + (e.k === 'C' || e.k === 'V' || e.k === 'M' ? -32 : -26), w = NAR ? Math.max(W(e.ref, 20), W(nice(e), 18)) : lwS(e); boxes.push([m - w / 2, NAR && nice(e) ? y0 - 42 : y0 - 20, m + w / 2, y0 + 5, -2]); lines.push([x1, y, x2, y, -1]); }); });
+        let hit = 0; const ov = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+        for (let i = 0; i < boxes.length; i++) { for (let j = i + 1; j < boxes.length; j++) if (ov(boxes[i], boxes[j])) hit++;
+          for (const L of lines) if (L[4] !== boxes[i][4] && ov(boxes[i], [Math.min(L[0], L[2]) - 3, Math.min(L[1], L[3]) - 3, Math.max(L[0], L[2]) + 3, Math.max(L[1], L[3]) + 3])) hit++; }
+        const score = width * (NAR ? 1.7 : 1) + (NAR ? 120 : 260) * (R - 2) + 90 * span + 220 * srcOk + 60 * flipPen + 900 * hit;
+        if (!best || score < best.score) best = { score, S, x, pi, ord, row, R, gnd, hp, bus };
+      }
+      let k = 0; while (k < gi.length && ++gi[k] >= opts[k].length) { gi[k] = 0; k++; } if (k === gi.length) break;
+    }
+    return best;
+  }
+  function mesh(E) {
+    const nets = new Set(); E.forEach(e => { nets.add(e.a); nets.add(e.b); });
+    if (E.length > 14 || nets.size > 8 || E.some(e => e.a === e.b)) return null;
+    let gnd = nets.has('0') ? '0' : null; if (!gnd) { const s = E.find(e => SRC.has(e.k)); if (!s) return null; gnd = s.b; }
+    const N = [...nets].filter(n => n !== gnd); if (N.length < 2) return null;
+    let best = null, budget = 60000;
+    for (const R of [2, 3]) { if (R > N.length) break;
+      const total = R ** N.length;
+      for (let code = 0; code < total && budget > 0; code++) {
+        const row = { [gnd]: R }; let c = code; N.forEach(n => { row[n] = c % R; c = Math.floor(c / R); });
+        let ok = true; for (let r = 0; r < R; r++) if (!N.some(n => row[n] === r)) ok = false; if (!ok) continue;
+        if (E.some(e => row[e.a] === row[e.b] && SRC.has(e.k))) continue;
+        const rows = []; for (let r = 0; r < R; r++) rows.push(N.filter(n => row[n] === r));
+        if (rows.some(rw => rw.length > 5)) continue;
+        const perms = rows.map(permsOf), ix = rows.map(() => 0);
+        while (budget-- > 0) { const L = meshTry(E, N, gnd, row, rows.map((_, r) => perms[r][ix[r]]), R); if (L && (!best || L.score < best.score)) best = L;
+          let k = 0; while (k < R && ++ix[k] >= perms[k].length) { ix[k] = 0; k++; } if (k === R) break; } }
+      if (best && !NAR && best.score < 2000) break; }
+    if (!best) return null;
+    const { S, x, pi, ord, row, R, gnd: g, hp, bus } = best, HB = NAR ? 180 : 200, Y = r => r * HB, C = ctxNew();
+    S.forEach((s, i) => { if (s.e) vt(C, s.e, x[i], Y(s.rt), Y(s.rb), s.e.a === s.t); });
+    for (let r = 0; r < R; r++) ord[r].forEach((nd, i) => { const xs = S.map((s, j) => (s.rt === r && s.t === nd) || (s.rb === r && s.b === nd) ? x[j] : null).filter(v => v != null).sort((a, b) => a - b);
+      for (let j = 1; j < xs.length; j++) C.wire(xs[j - 1], Y(r), xs[j], Y(r));
+      const he = hp.get(r + ':' + i); if (he) { const [, x1] = bus(r, nd), [x2] = bus(r, ord[r][i + 1]); he.forEach((e, j) => { const y = Y(r) - j * 92; if (j) { C.wire(x1, Y(r), x1, y); C.wire(x2, Y(r), x2, y); } hz(C, e, x1, x2, y, e.a === nd); }); }
+      if (!/^\d+$/.test(nd)) { const q = el('text', { x: xs[xs.length - 1] + 8, y: Y(r) - 12, 'font-size': 18, 'font-style': 'italic', fill: SUB, 'data-k': 'cn:' + nd }, C.sv); q.textContent = nd; } });
+    const gx = S.map((s, i) => s.b === g ? x[i] : null).filter(v => v != null).sort((a, b) => a - b);
+    for (let j = 1; j < gx.length; j++) C.wire(gx[j - 1], Y(R), gx[j], Y(R));
+    if (g === '0' && gx.length) { const sx = S.findIndex(s => s.e && SRC.has(s.e.k) && s.b === g); gndSym(C, sx >= 0 ? x[sx] : gx[Math.floor((gx.length - 1) / 2)], Y(R)); }
     return ctxEnd(C);
   }
 
@@ -324,7 +427,8 @@
         ladder(C, L, Math.min(x0 - 40 - w, x0 - 24 - wl), y0, YG - y0, { end: 1, topOnly: 1 }).xEnd; const lad = { xEnd: Math.min(x0 - 40 - w, x0 - 24 - wl) + w }; C.wire(lad.xEnd, y0, x0, y0); }
       else { const L = plan(S, null, n); if (!L) return null; const ox = lastX.get(n);
         const right = Math.max(0, ...occ.filter(o => o.y1 > y0 && o.x0 >= ox - 1).map(o => o.x1)) + (NAR ? 22 : 40);
-        ladder(C, L, ox, y0, YG - y0, { begin: 1, topOnly: 1, minFirst: right - ox }); } }
+        /* 手機上橫放元件的標籤是兩行、比較高，寫在上方會壓到 R_C／電晶體的標籤：改寫在元件右下方（那裡是空的） */
+        BR = NAR; try { ladder(C, L, ox, y0, YG - y0, { begin: 1, topOnly: 1, minFirst: right - ox }); } finally { BR = false; } } }
     return ctxEnd(C);
   }
 
@@ -332,7 +436,7 @@
 
   R.circuit = async p => {
     narrow(); FLOW = p.flow ? (p.flow === 'electron' ? 'electron' : 'conv') : null;
-    try { const E = parse(p.src); if (E) { const b = bridge(E); if (b) return b; const L = plan(E); if (L) { const s = draw(p, E, L); if (s) return s; } }
+    try { const E = parse(p.src); if (E) { const b = bridge(E); if (b) return b; const L = plan(E); if (L) { const s = draw(p, E, L); if (s) return s; } const m = mesh(E); if (m) return m; }
       else { const s = opamp(null, p.src) || bjt(p.src); if (s) return s; } }
     catch (e) { console.warn('[ckt]', e); }
     const sv = await orig(p); try { sv.querySelectorAll('text').forEach(t => { t.style.fontFamily = 'system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif'; t.style.fontWeight = '600'; }); } catch (e) {}
