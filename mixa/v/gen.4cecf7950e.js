@@ -381,6 +381,25 @@
     return sv;
   };
 
+  /* ---------- derive：推導（每一步在「=」對齊，右邊寫這步做了什麼；下一格多一行就只畫新的那行） ---------- */
+  const K = (t, o) => { try { return katex.renderToString(String(t), { throwOnError: false, strict: false, trust: true, ...(o || {}) }); } catch (e) { return String(t); } };
+  R.derive = async p => {
+    const d = document.createElement('div'); d.className = 'drv'; const L = arr(p.steps || p.lines || p.items), hl = new Set(arr(p.hl).map(Number)), tb = document.createElement('table'); d.appendChild(tb);
+    L.forEach((st0, i) => { let st = st0; if (typeof st === 'string') { const k = st.indexOf('='); st = k > 0 ? { l: st.slice(0, k), r: st.slice(k + 1) } : { r: st }; } st = st || {};
+      const tr = tb.insertRow(); tr.dataset.k = 'dv:' + i; if (hl.has(i)) tr.className = 'hot'; const rel = st.op || (st.l != null || i > 0 ? '=' : '');
+      const c1 = tr.insertCell(), c2 = tr.insertCell(), c3 = tr.insertCell(), c4 = tr.insertCell(); c1.className = 'l'; c2.className = 'op'; c3.className = 'r'; c4.className = 'n';
+      c1.innerHTML = st.l != null ? K(st.l) : ''; c2.innerHTML = rel ? K(rel) : ''; c3.innerHTML = K(st.r != null ? st.r : st.t != null ? st.t : ''); c4.textContent = st.note || st.why || ''; });
+    return d;
+  };
+  /* ---------- matrix：矩陣／行列式（KaTeX），可強調某列、某行、某格；name 寫在左邊 ---------- */
+  R.matrix = async p => {
+    const rows = arr(p.rows || p.m).map(r => arr(r)), hl = p.hl || {}, hr = new Set(arr(hl.row).map(Number)), hc = new Set(arr(hl.col).map(Number)), hcell = new Set(arr(hl.cells || hl.cell).map(String)), env = { '(': 'pmatrix', '|': 'vmatrix', '{': 'Bmatrix', '': 'matrix' }[p.bracket != null ? String(p.bracket) : '['] || 'bmatrix';
+    const body = rows.map((r, i) => r.map((v, j) => { const t = String(v); return hr.has(i) || hc.has(j) || hcell.has(i + ',' + j) ? `\\textcolor{#e0662b}{\\boldsymbol{${t}}}` : t; }).join(' & ')).join(' \\\\ ');
+    const d = document.createElement('div'); d.className = 'mtx'; d.dataset.k = 'mx'; d.innerHTML = K((p.name ? p.name + ' = ' : '') + `\\begin{${env}} ${body} \\end{${env}}` + (p.after ? ' ' + p.after : ''), { displayMode: true });
+    if (p.note) { const n = document.createElement('div'); n.className = 'mtn'; n.textContent = p.note; d.appendChild(n); }
+    return d;
+  };
+
   /* ---------- scene（sb.js）的箭頭：小點沿箭頭方向跑，看得出「誰傳給誰」 ---------- */
   const scene0 = R.scene;
   /* 一排放不下（手機直式、東西多）：先照原樣排，量實際寬度；太寬就折成幾排（給 at 格子位置）重排，不要整排被縮很小或裁掉 */
@@ -431,6 +450,9 @@
     '@keyframes ttlbar{from{width:0}to{width:44px}}' +
     '.mxl>div{position:relative;padding-left:24px}.mxl>div:before{content:"";position:absolute;left:5px;top:.8em;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#e0662b}' +
     '.mx1{font-weight:600}' +
+    '.drv{display:inline-block;padding:10px 14px}.drv table{border-collapse:collapse}.drv td{padding:7px 6px;font-size:30px;vertical-align:middle;white-space:nowrap}.drv td.l{text-align:right}.drv td.op{text-align:center;padding:7px 10px}.drv td.r{text-align:left}.drv td.n{font-size:19px;color:#6b6b75;padding-left:26px;font-weight:500}' +
+    '.drv tr.hot td{background:#fdeee4}.drv tr.hot td.l{border-radius:10px 0 0 10px}.drv tr.hot td.n{border-radius:0 10px 10px 0;color:#c0501d;font-weight:700}' +
+    '.mtx{display:inline-block;padding:6px 14px;font-size:30px;text-align:center}.mtx .katex-display{margin:.2em 0}.mtn{font-size:19px;color:#6b6b75;margin-top:4px}' +
     'html.dk #stage svg.realc{filter:invert(1) hue-rotate(180deg)}' +
     '.panel .cap{font-size:17px!important;color:#55555f!important;font-weight:600}' +
     /* 表格：課本／簡報風格（外框圓角、表頭淡底、只留細橫線、隔列淡底），取代黑色粗格線 */

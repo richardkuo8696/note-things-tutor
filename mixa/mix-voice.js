@@ -33,8 +33,10 @@ const SBV=(()=>{
     '35. check：條件清單 ✓✗（判斷條件、檢查步驟、性質是否成立）。{"kind":"check","items":[{"label":"連續","ok":true},{"label":"可微","ok":false},{"label":"有界"}],"result":"不可微"}\n'+
     '36. sentence：句子拆解（文法、詞性、句型），每個字下面標角色。{"kind":"sentence","words":[{"t":"The cat","tag":"主詞"},{"t":"ate","tag":"動詞"},{"t":"the fish","tag":"受詞"}],"hl":1,"tr":"貓吃了魚"}\n'+
     '37. chat：對話泡泡（語言會話、角色對話、問答情境）。{"kind":"chat","msgs":[{"who":"A","t":"¿Cómo estás?","tr":"你好嗎？"},{"who":"B","t":"Muy bien.","tr":"很好。"}]}\n'+
+    '38. derive：推導／計算過程，每步在 = 對齊、右邊寫這步做了什麼；下一格同一個 derive 多加一行，只會畫新的那行。{"kind":"derive","steps":[{"l":"V","r":"IR","note":"歐姆定律"},{"r":"2 \\\\times 5","note":"代入"},{"r":"10\\\\,\\\\text{V}"}],"hl":2}：l、r 是 LaTeX；只寫 r 就是接著上一行的「= …」；op 可換成 ≈、<、⇒。\n'+
+    '39. matrix：矩陣、行列式（線性代數、聯立方程的係數）。{"kind":"matrix","name":"A","rows":[[2,-1],[1,3]],"hl":{"row":0,"col":1,"cells":["1,0"]},"bracket":"[|(|\\|","after":"= ad-bc","note":"小字"}\n'+
     '\n座標圖（5. plot）補充：講斜率怎麼變、運動、沿著曲線走時加 "trace":"曲線id"，會有一個點沿曲線來回走。\n電路圖（9. circuit）補充：也可以寫 U 運算放大器「U1 正輸入 負輸入 輸出」、Q 電晶體「Q1 集極 基極 射極」（pnp 在最後加 pnp）；一端接地的直流電源會自動畫成頂端的電源線（+12 V），輸出節點取名 out、輸入取名 in 會畫成端點。引擎會排成課本的樣子（電源在左、上排串聯、往下並聯、回授在運放上方）。講到電流怎麼流、哪條支路電流大、電橋平衡時，加 "flow":true：引擎會真的把電路解出來，讓小點沿電流方向流動（電流越大流越快、沒電流的支路不動）；講電子移動方向時寫 "flow":"electron"（反方向、藍色）。只支援沒有運放和電晶體的電路。\n'+
-    '\n每一格都要有「圖」當主角（1～37 裡 text 以外的種類，或 kin）：旁白說「畫板上是…／你看這個…」的東西一定要真的畫出來，不能只寫成文字。text 只能當配角（旁邊補一兩行重點），不能單獨成為一格的畫面。找不到更合適的圖時，名詞用 card、步驟用 steps、比較用 compare 或 bars、組成用 pie、順序用 timeline、循環用 cycle、公式用 formula、層級用 pyramid、等式用 balance、條件用 check、句子用 sentence、會話用 chat、關係用 graph 或 scene。';
+    '\n每一格都要有「圖」當主角（1～39 裡 text 以外的種類，或 kin）：旁白說「畫板上是…／你看這個…」的東西一定要真的畫出來，不能只寫成文字。text 只能當配角（旁邊補一兩行重點），不能單獨成為一格的畫面。找不到更合適的圖時，名詞用 card、步驟用 steps、比較用 compare 或 bars、組成用 pie、順序用 timeline、循環用 cycle、公式用 formula、層級用 pyramid、等式用 balance、條件用 check、句子用 sentence、會話用 chat、計算過程用 derive、矩陣用 matrix、關係用 graph 或 scene。';
   const AP=__SB_AP__+GEN, FIRST0=__SB_FIRST__, RP=__SB_RP__;
   const FIRST='\n\n【回答方式】這是即時回答：學生剛問，你寫好一格畫面就立刻播。第 0 格是開場：一句話點出等一下要看什麼，畫面放一張最基本、不可能錯、馬上畫得出來的「圖」（scene、card、steps、compare、bars、cells、graph… 選最貼切的，最多 3～5 個東西），不要只放文字。之後逐格展開，每格只加一點新東西，像老師邊講邊畫。整個回答 4～6 格，最後一格收尾。';void FIRST0;
   const VOICE='\n\n【這次的情況】有一位語音老師正在用說的講解，你的分鏡是配合老師講解的畫面：畫面上不顯示旁白字幕，say 只用來決定每格停多久，寫成老師這格大約會講的一兩句話就好。依照「要畫的內容」畫，沿用畫面上已有的例子和名稱。';
