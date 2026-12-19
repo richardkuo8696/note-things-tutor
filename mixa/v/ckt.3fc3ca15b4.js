@@ -10,6 +10,16 @@
   const INK = '#1d1d22', SUB = '#5d5d68';
   const el = (tag, a, par) => { const e = document.createElementNS(NS, tag); for (const k in a) if (a[k] != null) e.setAttribute(k, a[k]); if (par) par.appendChild(e); return e; };
   const W = (s, px) => [...String(s)].reduce((q, c) => q + (c.charCodeAt(0) > 255 ? 1 : .58), 0) * px;
+  /* 排不出課本排法、交回 netlistsvg 的電路（例如兩顆電晶體的電流鏡）：把它的符號庫改成課本樣子
+     （電阻鋸齒、電壓源畫 ＋／−、電流源畫箭頭、線條粗細一致、非等寬字），只在 MIX A 生效 */
+  try { let A = window.__ANALOG; if (A && !window.__ANALOG_TB) { const rep = (a, b) => { if (A.includes(a)) A = A.split(a).join(b); };
+    rep('<path d="M10,0 H40 V10 H10 Z" class="symbol $cell_id"/>', '<path d="M10,5 L12.5,0 L17.5,10 L22.5,0 L27.5,10 L32.5,0 L37.5,10 L40,5" class="symbol $cell_id"/>');
+    rep('<path d="M0,10 V40 H10 V10 Z" class="symbol $cell_id"/>', '<path d="M5,10 L0,12.5 L10,17.5 L0,22.5 L10,27.5 L0,32.5 L10,37.5 L5,40" class="symbol $cell_id"/>');
+    rep('<path d="M16,10 V42" class="detail $cell_id"/>', '<path d="M16,14 V24 M11,19 H21 M11,34 H21" class="symbol $cell_id"/>');
+    rep('<path d="M0,26 H32" class="detail $cell_id"/>', '<path d="M16,36 V15 M11,21 L16,15 L21,21" class="symbol $cell_id"/>');
+    rep('font-family: "Courier New", monospace;', 'font-family: system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif;');
+    rep('svg {\n  stroke: #000;\n  fill: none;\n}', 'svg {\n  stroke: #1d1d22;\n  fill: none;\n  stroke-width: 1.6;\n  stroke-linecap: round;\n}');
+    window.__ANALOG = A; window.__ANALOG_TB = 1; } } catch (e) {}
   const SRC = new Set(['V', 'B', 'I']);
   /* 窄舞台（手機直放）：電路橫向排得緊一點、串聯元件的標籤改兩行，整張圖不用縮到字太小或被裁掉 */
   let NAR = false, BR = false; const narrow = () => { const st = document.getElementById('stage'); NAR = ((st && st.clientWidth) || 1280) < 900; };
@@ -366,6 +376,37 @@
     return ctxEnd(C);
   }
 
+  /* 橋式整流：四顆二極體排成菱形（課本畫法）。交流接上下兩個頂點、從左邊的電源繞過來；
+     直流 + 在右頂點（兩個陰極相接）、− 在左頂點（兩個陽極相接），負載放右邊；
+     − 那條線往下繞到負載底部時會跨過交流的下引線，用小半圓「跨線」表示沒有相接。 */
+  function rectBridge(E) {
+    const D = E.filter(e => e.k === 'D'); if (D.length !== 4) return null;
+    const S = E.filter(e => SRC.has(e.k)); if (S.length !== 1) return null; const s = S[0];
+    const loads = E.filter(e => e.k !== 'D' && e !== s); if (!loads.length || loads.length > 3) return null;
+    const nets = new Set(); D.forEach(e => { nets.add(e.a); nets.add(e.b); }); if (nets.size !== 4) return null;
+    const cat = n => D.filter(e => e.b === n).length, ano = n => D.filter(e => e.a === n).length;
+    const p = [...nets].find(n => cat(n) === 2 && ano(n) === 0), n = [...nets].find(n => ano(n) === 2 && cat(n) === 0); if (!p || !n) return null;
+    const ac = [...nets].filter(x => x !== p && x !== n); if (ac.length !== 2 || ac.some(x => cat(x) !== 1 || ano(x) !== 1)) return null;
+    if (!((s.a === ac[0] && s.b === ac[1]) || (s.a === ac[1] && s.b === ac[0]))) return null;
+    if (loads.some(e => !((e.a === p && e.b === n) || (e.a === n && e.b === p)))) return null;
+    const C = ctxNew(), R = NAR ? 84 : 110, top = s.a, bot = s.b, P = { [top]: [0, -R], [bot]: [0, R], [p]: [R, 0], [n]: [-R, 0] };
+    D.forEach(e => { const [x1, y1] = P[e.a], [x2, y2] = P[e.b], mx = (x1 + x2) / 2, my = (y1 + y2) / 2, len = Math.hypot(x2 - x1, y2 - y1), ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+      const g = el('g', { 'data-k': 'ck:' + e.ref, transform: `translate(${mx},${my}) rotate(${ang})` }, C.sv); sym(g, e, len, false, false); C.addPt(x1, y1); C.addPt(x2, y2); C.els.push({ e, pa: [x1, y1], pb: [x2, y2] });
+      const ox = Math.sign(mx) * 30, oy = Math.sign(my) * 26, lb = label(C.sv, e, mx > 0 ? mx + ox : my > 0 ? Math.min(mx + ox, -R - 12) : mx + ox, my + oy + 7, mx > 0 ? 'start' : 'end');   /* 左下那顆的標籤讓開往下走的 − 線 */ lb.setAttribute('data-k', 'cl:' + e.ref); });
+    const xs = -R - (NAR ? 100 : 160), yT = -R - 46, yB = R + 46;
+    C.wire(0, -R, 0, yT); C.wire(0, yT, xs, yT); C.wire(xs, yT, xs, -70); vt(C, s, xs, -70, 70, true); C.wire(xs, 70, xs, yB); C.wire(xs, yB, 0, yB); C.wire(0, yB, 0, R);
+    let xl = R + (NAR ? 90 : 150); const yL = R + 110, xsL = [];
+    loads.forEach((e, j) => { xsL.push(xl); vt(C, e, xl, 0, yL, e.a === p); xl += Math.max(NAR ? 96 : 120, lw(e) + (NAR ? 46 : 70)); });
+    C.wire(R, 0, xsL[xsL.length - 1], 0); for (let j = 1; j < xsL.length; j++) C.wire(xsL[j - 1], yL, xsL[j], yL);
+    /* − 線：左頂點往下（在交流下引線那裡跨線）再往右接到負載底部 */
+    C.wire(-R, 0, -R, yB - 12); el('path', { d: `M${-R},${yB - 12} A12,12 0 0 0 ${-R},${yB + 12}`, stroke: INK, 'stroke-width': 2.4, fill: 'none', 'stroke-linecap': 'round', 'data-k': 'chop' }, C.sv);
+    C.wire(-R, yB + 12, -R, yL); C.wire(-R, yL, xsL[0], yL);
+    const pm = (x, y, c) => { const q = el('text', { x, y, 'font-size': 22, 'font-weight': 700, fill: SUB, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'data-k': 'cpm' + c }, C.sv); q.textContent = c; };
+    pm(xsL[0] - 22, 22, '+'); pm(xsL[0] - 22, yL - 22, '−');
+    if (n === '0' || p === '0') gndSym(C, n === '0' ? (xsL[0] - R) / 2 : xsL[0], yL);
+    return ctxEnd(C);
+  }
+
 
   /* 電晶體（一顆）放大／開關電路：電源改畫成頂端的 VCC 電源線，三隻腳各自往上（接電源）、往下（接地）、往旁邊（耦合電容、輸入輸出）排 */
   function bjt(src) {
@@ -436,7 +477,7 @@
 
   R.circuit = async p => {
     narrow(); FLOW = p.flow ? (p.flow === 'electron' ? 'electron' : 'conv') : null;
-    try { const E = parse(p.src); if (E) { const b = bridge(E); if (b) return b; const L = plan(E); if (L) { const s = draw(p, E, L); if (s) return s; } const m = mesh(E); if (m) return m; }
+    try { const E = parse(p.src); if (E) { const b = bridge(E) || rectBridge(E); if (b) return b; const L = plan(E); if (L) { const s = draw(p, E, L); if (s) return s; } const m = mesh(E); if (m) return m; }
       else { const s = opamp(null, p.src) || bjt(p.src); if (s) return s; } }
     catch (e) { console.warn('[ckt]', e); }
     const sv = await orig(p); try { sv.querySelectorAll('text').forEach(t => { t.style.fontFamily = 'system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif'; t.style.fontWeight = '600'; }); } catch (e) {}
