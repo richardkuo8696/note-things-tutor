@@ -456,9 +456,10 @@
     // 先算範圍與比例（兩軸同比例）
     const all = Object.values(P).slice(); (p.circles || []).forEach(c => { const o = pt(c.c); if (o) { all.push([o[0] - num(c.r), o[1] - num(c.r)], [o[0] + num(c.r), o[1] + num(c.r)]); } });
     (p.vecs || []).forEach(v => { const o = pt(v.from); if (o && v.len != null) { const a = num(v.ang || 0) * Math.PI / 180; all.push([o[0] + num(v.len) * Math.cos(a), o[1] + num(v.len) * Math.sin(a)]); } });
+    (p.shadows || []).forEach(h => { const L0 = pt(h.light), O0 = pt(h.obj); if (L0 && O0) { const d = sub(O0, L0), u = unit(d), ln = num(h.len) || len(d); all.push(add(O0, mul(u, ln))); } });   /* 影子的範圍也要算進去（不然地球被裁掉） */
     if (!all.length) { SB.issues.push({ kind: 'geo', panel: p.id, msg: '沒有任何點' }); return sv; }
     const xs = all.map(q => q[0]), ys = all.map(q => q[1]); const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 1e-6);
-    const k = (+p.size || 520) / span; const X = x => x * k, Y = y => -y * k;
+    const k = (+p.size || Math.min(520, AREA.w - 2 * PAD - 90)) / span;   /* 手機窄舞台：圖跟著縮，字維持大小 */ const X = x => x * k, Y = y => -y * k;
     const g0 = el('g', {}, sv); const col = c => CN[c] || c || INK; let mi = 0;
     const marker = c => { const id = 'gm' + (++uid) + '_' + (mi++); const mk = el('marker', { id, viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse' }, g0); el('path', { d: 'M0,0 L10,5 L0,10 z', fill: c }, mk); return `url(#${id})`; };
     const lab = (text, x, y, c, key) => { if (!text) return; const t = el('text', { x, y: y + 6, 'text-anchor': 'middle', 'font-size': 20, fill: c === INK ? '#222' : c, 'data-label': 1, 'data-ax': x, 'data-ay': y }, sv); t.textContent = text; if (key) t.setAttribute('data-k', key); };
