@@ -10,13 +10,15 @@
   const meas = document.createElement('div'); meas.style.cssText = 'position:absolute;left:-9000px;top:0;visibility:hidden'; document.body.appendChild(meas);
   const SB = window.SB = { time: 0, tweens: [], panels: new Map(), frames: [], fi: -1, issues: [], log: [], done: false };
   const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-  function tween(dur, fn, delay = 0) { SB.tweens.push({ t0: SB.time + delay, dur, fn }); fn(0); }
+  /* 出現、描線用「先快後慢」（一開始就看得到東西在動，同樣秒數感覺更快更俐落）；搬移、縮放維持前後都慢 */
+  const out = t => 1 - Math.pow(1 - t, 3);
+  function tween(dur, fn, delay = 0, ez) { SB.tweens.push({ t0: SB.time + delay, dur, fn, ez }); fn(0); }
   SB.advance = function (dt) {
     const steps = Math.max(1, Math.round(dt / (1 / 30)));
     for (let k = 0; k < steps; k++) { SB.time += dt / steps; tick(); }
   };
   function tick() {
-    const cur = SB.tweens; SB.tweens = []; const keep = cur.filter(tw => { const p = Math.min(1, Math.max(0, (SB.time - tw.t0) / tw.dur)); tw.fn(ease(p)); return p < 1; }); SB.tweens = keep.concat(SB.tweens);
+    const cur = SB.tweens; SB.tweens = []; const keep = cur.filter(tw => { if (SB.time < tw.t0) return true;   /* 還沒開始的（排隊等著一筆一筆畫的）不要每格重寫樣式：建立時已經設好起點，每格重寫會讓整頁重算樣式 */ const p = Math.min(1, (SB.time - tw.t0) / tw.dur); tw.fn((tw.ez || ease)(p)); return p < 1; }); SB.tweens = keep.concat(SB.tweens);
     const f = SB.frames[SB.fi];
     if (!SB.done && (SB.fi < 0 || SB.time >= f._end)) { if (SB.fi + 1 < SB.frames.length) enterFrame(SB.fi + 1); else SB.done = true; }
   }
@@ -26,6 +28,10 @@
 
   /* ---------- 繪圖器：每種圖一個，輸入是模型熟悉的語言 ---------- */
   let uid = 0;
+  /* 讓出主執行緒：引擎跟 App 在同一條執行緒，算版面（擺字、重疊修正）一次算太久整個 App 會卡住。每 12ms 讓一次，讓畫面和按鈕先動 */
+  const yld = (() => { let t = performance.now(); const mc = new MessageChannel(), q = []; mc.port1.onmessage = () => { const r = q.shift(); if (r) r(); };
+    return () => { if (performance.now() - t < 12) return null; return new Promise(r => { q.push(() => { t = performance.now(); r(); }); mc.port2.postMessage(0); }); }; })();
+  SB.yld = yld;
   const R = {}; SB.R = R;   /* 外掛面板（MIX A 的 kin＝Kinema 元件）從這裡加 */
   R.tex = async (p) => {   // 式子：LaTeX（含 \ce 化學式），每行一個 key
     const d = document.createElement('div'); d.style.cssText = 'display:inline-block;padding:6px 10px';
@@ -556,7 +562,18 @@
   };
 
   /* ---------- 渲染一個面板：繪圖 → 貼合邊界 → 標籤避讓 → 量字級 ---------- */
+  /* 畫過的面板記起來（內容一樣就直接沿用）：邊寫邊播時每多一格就會 extend 一次、整段重載，
+     以前每次都把前面所有面板重畫一遍（電路排版、流程圖、重疊修正），一次 1 秒以上卡住整個 App（12/19 量：降速 4 倍時每次 1.1–1.4 秒）。 */
+  const RC = new Map();
   async function renderPanel(p) {
+    if (p.kind === 'kin') return renderPanel0(p);
+    let key; try { key = JSON.stringify(p); } catch (e) { return renderPanel0(p); }
+    const hit = RC.get(key); if (hit) { RC.delete(key); RC.set(key, hit); hit.iss.forEach(x => SB.issues.push(x)); return { ...hit.res }; }
+    const n0 = SB.issues.length; const res = await renderPanel0(p); const iss = SB.issues.slice(n0);
+    if (!iss.some(x => x.kind === 'render')) { RC.set(key, { res, iss }); while (RC.size > 80) RC.delete(RC.keys().next().value); }
+    return { ...res };
+  }
+  async function renderPanel0(p) {
     const known = !!R[p.kind]; if (!known) { SB.issues.push({ kind: 'unknown-kind', panel: p.id, msg: '不認得的面板種類 ' + p.kind }); p = { ...p, src: [].concat(p.src ?? p.want ?? p.text ?? p.label ?? (p.cap || '（這塊畫不出來）')).map(x => typeof x === 'string' ? x : JSON.stringify(x)) }; }   /* 不認得的種類：顯示它要畫的內容，不印 undefined */
     let node; try { node = await Promise.race([(known ? R[p.kind] : R.text)(p), new Promise((_, no) => setTimeout(() => no(new Error('畫太久（超過 6 秒）')), 6000))]); }   /* 任何一塊畫不出來都不能卡住整段播放 */ catch (e) { SB.issues.push({ kind: 'render', panel: p.id, msg: String(e.message || e) }); node = document.createElement('div'); node.className = 'err'; node.textContent = '（畫不出來）'; }
     if (node.querySelectorAll) { const ns = 'p' + (++uid) + '_'; const ids = new Map(); node.querySelectorAll('[id]').forEach(e => { if (e.closest('[data-noid]')) return; const o = e.id; if (!o || ids.has(o)) return; ids.set(o, ns + o); e.id = ns + o; });   // 每塊面板自己的 id：兩塊面板（或換格時新舊兩版）都用 id="arrow" 時，箭頭頭不會互相搶、消失
@@ -641,6 +658,7 @@
         if (!t.hasAttribute('data-label') && !t.hasAttribute('data-tick')) { let bb; try { bb = t.getBBox(); } catch (_) { return; } t.setAttribute('data-label', 1); t.setAttribute('data-ax', bb.x + bb.width / 2); t.setAttribute('data-ay', bb.y + bb.height / 2); moved++; }   // 散落的字：交給擺字器重新找位置
         else if (t.hasAttribute('data-label')) moved++; }); });
       if (moved) { s.setAttribute('data-placelabels', '1'); await placeLabels(s); }
+      { const w = yld(); if (w) await w; }
       ov = await overlapCheck(s); }
     // 還是壓到線的字：加白邊（線從字底下穿過，字看得清楚）
     ov.filter(o => o.kind === 'ink').forEach(o => { const t = o.t; t.setAttribute('paint-order', 'stroke'); t.setAttribute('stroke', '#fff'); t.setAttribute('stroke-width', 5); t.setAttribute('stroke-linejoin', 'round'); });
@@ -711,14 +729,17 @@
           const tx = it.ax + ux * (w / 2 + d) , ty = it.ay + uy * (h / 2 + d * .7); out.push([tx - cx0, ty - cy0]); } }
       for (const r of [6, 12, 20, 30, 42, 56, 72, 90]) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; out.push([Math.cos(a) * r, Math.sin(a) * r * .8]); }
       if (it.model) return out.filter(([dx, dy]) => Math.hypot(dx, dy) <= 64);   // 模型自己放的字：只允許小幅挪動
-      for (let y = ry; y < ry + rh - h; y += 8) for (let x = rx; x < rx + rw - w; x += 8) out.push([x - it.b.x, y - it.b.y]);   // 整張圖粗掃：近處都被佔滿時也找得到空位
       return out; };
+    const grid = it => { const out = [], w = it.b.width, h = it.b.height; for (let y = ry; y < ry + rh - h; y += 8) for (let x = rx; x < rx + rw - w; x += 8) out.push([x - it.b.x, y - it.b.y]); return out; };   // 整張圖粗掃：近處都被佔滿時也找得到空位
     // 原位就乾淨的字不動（只在真的撞到時才搬）；模型自己放的字容忍碰到線（角度標在扇形裡、原子字母在鍵的端點），兩個字以內的永遠不搬
     const core = it => { const b = it.b; const x0 = b.x + b.width * .12, x1 = b.x + b.width * .88, y0 = b.y + b.height * .3, y1 = b.y + b.height * .85; return [sum(x0, y0, x1, y1), (x1 - x0) * (y1 - y0)]; };
     const okAt0 = (it, r) => { const A = it.b.width * it.b.height; if (r.ov > 0 || r.bad) return false; if (it.model) { const [ci, ca] = core(it); return ci <= Math.max(3, ca * .02); } return r.ink <= Math.max(4, A * .03); };
     for (let pass = 0; pass < 3; pass++) for (const it of items) { let best = null; const placed = pass === 0 ? items.slice(0, items.indexOf(it)) : items;
       const r0 = cost(it, 0, 0, placed); if (okAt0(it, r0) || (it.model && it.t.textContent.trim().length <= 2 && r0.ov === 0 && core(it)[0] <= Math.max(3, core(it)[1] * .05))) { it.dx = 0; it.dy = 0; it.ink = r0.ink > (it.model ? 1e9 : 6) ? r0.ink : 0; continue; }
       for (const [dx, dy] of cands(it)) { const r = cost(it, dx, dy, placed); if (!best || r.c < best.c) best = { ...r, dx, dy }; }
+      /* 近處已經有乾淨的位置就不必整張掃（以前每個字都掃整張圖，一張圖要算幾萬次）；近處都被佔滿才粗掃 */
+      if (!it.model && !(best.ov === 0 && !best.bad && best.ink <= Math.max(4, it.b.width * it.b.height * .03))) for (const [dx, dy] of grid(it)) { const r = cost(it, dx, dy, placed); if (r.c < best.c) best = { ...r, dx, dy }; }
+      { const w = yld(); if (w) await w; }
       it.dx = best.dx; it.dy = best.dy; it.ink = best.ink; }
     for (const it of items) { const t = it.t; if (it.dx || it.dy) { t.setAttribute('x', it.ox + it.dx / (it.pm.a || 1)); t.setAttribute('y', it.oy + it.dy / (it.pm.d || 1)); }
       const nb = { x: it.b.x + it.dx, y: it.b.y + it.dy, width: it.b.width, height: it.b.height };
@@ -796,7 +817,7 @@
     for (let fi = 0; fi < spec.frames.length; fi++) {
       const f = spec.frames[fi]; const F = { say: f.say || '', focus: f.focus || [], states: {}, rendered: {} };
       (f.hide || []).forEach(id => cur.delete(id));
-      for (const [id, p] of Object.entries(f.show || {})) { const P = { ...p, id }; if (!('cap' in p) && cur.get(id) && cur.get(id).cap && cur.get(id).kind === p.kind) P.cap = cur.get(id).cap;   /* 換了種類＝換了內容，舊標題不留 */ cur.set(id, P); touched.set(id, fi); F.rendered[id] = await renderPanel(P); }
+      for (const [id, p] of Object.entries(f.show || {})) { const P = { ...p, id }; if (!('cap' in p) && cur.get(id) && cur.get(id).cap && cur.get(id).kind === p.kind) P.cap = cur.get(id).cap;   /* 換了種類＝換了內容，舊標題不留 */ cur.set(id, P); touched.set(id, fi); F.rendered[id] = await renderPanel(P); { const w = yld(); if (w) await w; } }
       // 引擎自動收畫面：同時最多 3 塊；放不下就收掉最久沒動的（不是焦點的）
       const focusIds = new Set(F.focus.map(s => String(s).split(':')[0]));
       let vis = [...cur.keys()];
@@ -845,7 +866,7 @@
       if (!P) { const e = document.createElement('div'); e.className = 'panel'; const inner = document.createElement('div'); inner.className = 'inner'; e.appendChild(inner);
         const cap = F.cur.get(id) && F.cur.get(id).cap; if (cap) { const c = document.createElement('div'); c.className = 'cap'; c.textContent = cap; e.appendChild(c); }
         stage.insertBefore(e, hl); P = { el: e, inner, box: { x: bx, y: by, w: bw, h: bh }, s, ox, oy, node: null }; SB.panels.set(id, P);
-        Object.assign(e.style, { left: bx + 'px', top: by + 'px', width: bw + 'px', height: bh + 'px' }); tween(.4, p => e.style.opacity = p, order * .25); }
+        Object.assign(e.style, { left: bx + 'px', top: by + 'px', width: bw + 'px', height: bh + 'px' }); tween(.45, p => { e.style.opacity = p; e.style.transform = p >= 1 ? '' : `translateY(${(1 - p) * 10}px) scale(${.985 + .015 * p})`; }, order * .25, out); }   /* 新面板：淡入＋微微浮上來 */
       else { const b0 = { ...P.box }, s0 = P.s; tween(.7, p => { const L2 = k => b0[k] + (({ x: bx, y: by, w: bw, h: bh })[k] - b0[k]) * p;
           Object.assign(P.el.style, { left: L2('x') + 'px', top: L2('y') + 'px', width: L2('w') + 'px', height: L2('h') + 'px' }); const ox0 = P.ox || 0, oy0 = P.oy || 0; P.inner.style.transform = tf(s0 + (s - s0) * p, ox0 + (ox - ox0) * p, oy0 + (oy - oy0) * p); });
         P.box = { x: bx, y: by, w: bw, h: bh }; P.s = s; P.ox = ox; P.oy = oy;
@@ -859,7 +880,7 @@
     });
     // 焦點：其他面板變淡、被點名的元素加框
     const fids = new Set(F.focus.map(x => String(x).split(':')[0]));
-    for (const [id, P] of SB.panels) { const target = 1; const o0 = +(P.el.dataset.op || 1); P.el.dataset.op = target; tween(.5, p => P.el.style.filter = `opacity(${o0 + (target - o0) * p})`, .2); }
+    for (const [id, P] of SB.panels) { const target = 1; const o0 = +(P.el.dataset.op || 1); P.el.dataset.op = target; if (o0 !== target) tween(.5, p => P.el.style.filter = p >= 1 && target === 1 ? '' : `opacity(${o0 + (target - o0) * p})`, .2); else if (target === 1) P.el.style.filter = ''; }   /* 不透明度 1 時拿掉 filter：每塊面板一直掛著 filter 會各自多一層合成、動畫時整塊重畫 */
     const tSettle = Math.max(1.2, Math.min(F.dur - .35, 3.3)); SB.tweens.push({ t0: SB.time + tSettle, dur: .01, fn: p => { if (p >= 1 && SB.frames[SB.fi] === F) settle(F); } });   // 每格定格後重畫成最終狀態：清殘影、補完沒跑完的描線，再查一次重疊
     SB.tweens.push({ t0: SB.time + 1.0, dur: .01, fn: p => { if (p >= 1) drawFocus(F); } }); [1.8, 2.6].forEach(d => SB.tweens.push({ t0: SB.time + d, dur: .01, fn: p => { if (p >= 1 && SB.frames[SB.fi] === F) drawFocus(F, true); } }));   // 面板還在移動／縮放時框會錯位：之後再對齊兩次（不重播動畫）
   }
@@ -891,7 +912,7 @@
           } else { const kk = s; tween(.8, p => e.style.transform = `translate(${dx / kk * (1 - p)}px,${dy / kk * (1 - p)}px)`); } }
         const pth = e.tagName === 'path' ? e : e.querySelector && e.querySelector('path[data-pts]'); const op = old && oldMap.get(k); const opth = op && (op.tagName === 'path' ? op : op.querySelector && op.querySelector('path[data-pts]'));
         if (pth && opth && pth.dataset.pts && opth.dataset.pts && pth.dataset.pts !== opth.dataset.pts) morphPath(pth, JSON.parse(opth.dataset.pts), JSON.parse(pth.dataset.pts));
-        else if (oldSig.get(k) !== e.outerHTML && !(Math.abs(dx) + Math.abs(dy) > 1)) { const ot = opT(e); e.style.opacity = 0; tween(.6, p => e.style.opacity = p * ot, .15); }
+        else if (oldSig.get(k) !== e.outerHTML && !(Math.abs(dx) + Math.abs(dy) > 1)) { const ot = opT(e); e.style.opacity = 0; tween(.6, p => e.style.opacity = p * ot, .15, out); }
       } else allDraw.push(e);
     }
     // 沒對到的：依文件順序一筆一筆畫出來
@@ -906,9 +927,9 @@
     if (['path', 'line', 'polyline', 'polygon', 'circle', 'ellipse', 'rect'].includes(tag) && e.getTotalLength) { let L = 0; try { L = e.getTotalLength(); } catch (_) { }
       const fill = e.getAttribute('fill'); const hasFill = fill && fill !== 'none';
       if (L > 0 && L < 6000) { e.style.strokeDasharray = L; e.style.strokeDashoffset = L; if (hasFill) e.style.fillOpacity = 0;
-        tween(.6, p => { e.style.strokeDashoffset = L * (1 - p); if (p >= 1) { e.style.strokeDasharray = ''; } }, delay);
-        if (hasFill) { const ft = fopT(e); tween(.4, p => e.style.fillOpacity = p * ft, delay + .4); } return; } }
-    const ot = opT(e); e.style.opacity = 0; tween(.45, p => e.style.opacity = p * ot, delay);
+        tween(.6, p => { e.style.strokeDashoffset = L * (1 - p); if (p >= 1) { e.style.strokeDasharray = ''; } }, delay, out);
+        if (hasFill) { const ft = fopT(e); tween(.4, p => e.style.fillOpacity = p * ft, delay + .4, out); } return; } }
+    const ot = opT(e); e.style.opacity = 0; tween(.45, p => e.style.opacity = p * ot, delay, out);
   }
   function morphPath(pth, a, b) { const n = Math.min(a.length, b.length); if (n < 2) return; tween(.9, p => { const pts = []; for (let i = 0; i < n; i++) pts.push([a[i][0] + (b[i][0] - a[i][0]) * p, a[i][1] + (b[i][1] - a[i][1]) * p]); pth.setAttribute('d', 'M' + pts.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' L')); if (p >= 1) pth.setAttribute('d', 'M' + b.map(q => q.join(',')).join(' L')); }); }
   function drawFocus(F, quiet) {

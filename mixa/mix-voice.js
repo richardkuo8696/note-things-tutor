@@ -28,12 +28,20 @@ const SBV=(()=>{
   let SW=1280,SH=800;
   function place(){if(!ov)return;const b=box(),k=Math.min(b.w/SW,b.h/SH),w=SW*k,h=SH*k;
     ov.style.left=Math.round(b.l)+'px';ov.style.top=Math.round(b.t)+'px';ov.style.width=Math.round(b.w)+'px';ov.style.height=Math.round(b.h)+'px';fr.style.left=Math.round((b.w-w)/2)+'px';fr.style.top=Math.round((b.h-h)/2)+'px';fr.style.transform='scale('+k+')';}
-  function mount(){if(ov)return;
+  /* 動畫畫面（iframe：分鏡引擎＋Kinema＋排版函式庫，約 6 MB 程式）開 App 閒下來就先載好；以前第一次畫圖才開始載，
+     平板上第一格要多等 1–2 秒（12/19 量：降速 6 倍時光載入就 1.9 秒）。畫板長寬比跟預載時差很多（轉橫直）才重建 */
+  let mAR=0;
+  function arNow(){const b=box();return b.w/Math.max(1,b.h);}
+  function remountIfNeeded(){if(!ov||!mAR)return;const ar=arNow();if(Math.abs(ar-mAR)/mAR<.12||(A&&A.sent))return;
+    try{ov.remove();}catch(e){}ov=null;fr=null;ready=false;mount();}
+  const pre=()=>{try{if(!ov)mount();}catch(e){}};
+  setTimeout(()=>{(window.requestIdleCallback||(f=>setTimeout(f,1)))(pre,{timeout:4000});},1500);
+  function mount(){if(ov)return;mAR=arNow();
     ov=document.createElement('div');ov.id='sbOv';ov.style.cssText='position:fixed;display:none;overflow:hidden;background:#fff;pointer-events:none';
     {const b=box(),ar=b.w/b.h;if(ar>=1.6){SH=800;SW=Math.round(Math.min(2600,800*ar));}else{SW=1280;SH=Math.round(Math.min(2000,1280/Math.max(.5,ar)));}}
     fr=document.createElement('iframe');fr.src='mixa/engine.html?nosub=1&w='+SW+'&h='+SH;fr.title='分鏡動畫';fr.setAttribute('tabindex','-1');fr.style.cssText='position:absolute;left:0;top:0;width:'+SW+'px;height:'+SH+'px;border:0;transform-origin:0 0;pointer-events:none';
     ov.appendChild(fr);const bd=document.getElementById('board');(bd&&bd.parentNode?bd:document.body.lastChild).after(ov);
-    addEventListener('resize',place);place();
+    place();if(mount.on)return;mount.on=1;addEventListener('resize',place);
     addEventListener('message',e=>{if(!fr||e.source!==fr.contentWindow)return;const m=e.data||{};
       if(m.ev==='ready'){ready=true;return;}
       if(m.ev==='frame'&&A){A.fi=m.fi;}
@@ -126,7 +134,7 @@ const SBV=(()=>{
       if(!done)break;k++;}
     /* 最後要問學生的問題（ask）：寫完整才念，接在最後一格後面；有 ask＝這段念完要停下等他 */
     if(!a.askSaid&&a.said.length){const am=text.slice(fi).match(/\]\s*,\s*"ask"\s*:\s*"((?:[^"\\]|\\.)*)"/);if(am){const q=unq(am[1]).trim();if(q){a.askSaid=q;a.h.say(a.said.length-1,(/[。！？!?]$/.test(a.said[a.said.length-1]||'')?'':'。')+q);}}}}
-  async function draw(job){mount();
+  async function draw(job){remountIfNeeded();mount();
     if(job.auto&&SYNC()){log('MIX A','語音同步中：畫面跟著老師的話走，不另外自動補圖');return;}const id=++V15.n,my=++run;V15.busy++;try{GT.status('畫圖中…');}catch(e){}
     const prevA=A;if(prevA&&prevA.frames.length)H.push({q:prevA.q,says:prevA.frames.map(x=>(x.final||x.raw).say)});while(H.length>3)H.shift();
     try{const L=(window.__drawReqs=window.__drawReqs||[]);L.push({t:Date.now(),req:String(job.req||''),src:/^(學生剛才說|老師正在講解)/.test(String(job.req||''))?'自動補圖':job.fine?'精細版':'老師要求'});while(L.length>12)L.shift();}catch(e){}
