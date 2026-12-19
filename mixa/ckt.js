@@ -40,6 +40,9 @@
   function nice(e) {
     const v = e.val.trim(); if (!v || v === e.ref) return '';
     if (isAC(e) && !/\d/.test(v)) return '';
+    /* SPICE 的正弦源 SIN(偏移 振幅 頻率) 以前原樣印出來（又長又看不懂、手機上壓到元件）→ 寫成「10 V  60 Hz」；齊納二極體寫成 V_Z = 5.1 V */
+    { const sm = v.match(/sin\s*\(\s*[-+\d.e]+\s*[a-zμ]*\s+([-+\d.e]+)\s*(meg|[munkμ])?v?\s+([\d.e+]+)\s*(meg|k|m|g)?/i); if (sm) { const pf = { k: 'k', m: 'm', meg: 'M', g: 'G', u: 'μ', 'μ': 'μ', n: 'n' }, ap = sm[2] ? pf[sm[2].toLowerCase()] || '' : '', fp = sm[4] ? (sm[4].toLowerCase() === 'meg' ? 'M' : pf[sm[4].toLowerCase()] || '') : ''; return `${sm[1]} ${ap}V  ${sm[3]} ${fp}Hz`; } }
+    if (e.k === 'D') { const z = v.match(/z(?:ener)?\D*([\d.]+)\s*v?/i); if (z && /z/i.test(v)) return 'Vz = ' + z[1] + ' V'; if (/^(1n\d+|d|diode|led)$/i.test(v)) return /led/i.test(v) ? 'LED' : ''; }
     if (e.k === 'S' || e.k === 'M' || e.k === 'X') return '';
     const m = v.match(/^([-+]?[\d.]+)\s*(meg|[pnuµμmkKMG])?\s*(.*)$/i); if (!m) return v;
     const pre = { u: 'μ', 'µ': 'μ', meg: 'M', K: 'k' }[m[2]] ?? (m[2] || ''), rest = m[3];
@@ -86,7 +89,7 @@
       else { const t = (x, c) => { const q = el('text', { x: 0, y: 0, 'font-size': 20, 'font-weight': 700, fill: INK, 'text-anchor': 'middle', 'dominant-baseline': 'central', transform: `translate(${x},0)` + (vert ? ' rotate(-90)' : '') }, G); q.textContent = c; };
         t(-11 * s, '+'); t(11 * s, '−'); } }
     else if (e.k === 'B') { el('path', Object.assign({ d: `M${-6 * s},-22 V22` }, st), G); el('path', Object.assign({}, st, { d: `M${6 * s},-11 V11`, 'stroke-width': 5 }), G); }
-    else if (e.k === 'D') { el('path', { d: `M${-12 * s},-12 L${12 * s},0 L${-12 * s},12 Z`, fill: INK, stroke: INK, 'stroke-width': 2, 'stroke-linejoin': 'round' }, G); P(`M${12 * s},-13 V13`); }
+    else if (e.k === 'D') { el('path', { d: `M${-12 * s},-12 L${12 * s},0 L${-12 * s},12 Z`, fill: INK, stroke: INK, 'stroke-width': 2, 'stroke-linejoin': 'round' }, G); P(/z/i.test(e.val || '') && !/^\s*$/.test(e.val) && /zener|^\s*z|dz|bz/i.test(e.val) ? `M${12 * s - 7},${-18} L${12 * s},-13 V13 L${12 * s + 7},18` : `M${12 * s},-13 V13`); }
     else if (e.k === 'X') { el('circle', Object.assign({ r: 17 }, st), G); P('M-11,-11 L11,11 M11,-11 L-11,11'); }
     else if (e.k === 'S') { const on = /^(closed?|on|1|閉合?|接通|導通|按下)$/i.test(e.val.trim());
       el('circle', { cx: -20, cy: 0, r: 3.5, fill: '#fff', stroke: INK, 'stroke-width': 2.2 }, G); el('circle', { cx: 20, cy: 0, r: 3.5, fill: '#fff', stroke: INK, 'stroke-width': 2.2 }, G);
@@ -185,7 +188,8 @@
       cs.forEach(e => { cols.push({ x, e, n }); x += Math.max(NAR ? 88 : 130, lw(e) + (NAR ? 46 : 70)); });
       const xe = cs.length ? cols[cols.length - 1].x : xs; netX.push({ n, xs, xe, has: cs.length > 0 });
       if (i < order.length - 1) { const se = pairs.get([n, order[i + 1]].sort().join('|'));
-        x = xe + Math.max(NAR ? 104 : 150, ...se.map(e => NAR ? Math.max(lwS(e) + 28, 2 * HALF[e.k] + 60) : lwS(e) + 2 * HALF[e.k] + 70)); if (i === 0 && opt.minFirst) x = Math.max(x, ox + opt.minFirst); }
+        x = xe + Math.max(NAR ? 104 : 150, ...se.map(e => NAR ? Math.max(lwS(e) + 28, 2 * HALF[e.k] + 60) : lwS(e) + 2 * HALF[e.k] + 70)); if (i === 0 && opt.minFirst) x = Math.max(x, ox + opt.minFirst);
+        /* 上一欄直放元件的標籤寫在它右邊：數值長（10 V  60 Hz）時，下一欄要讓開，不然標籤壓到下一個元件 */ if (cs.length) { const pc = cols[cols.length - 1]; x = Math.max(x, pc.x + (HALF[pc.e.k] > 15 || pc.e.k === 'C' || pc.e.k === 'B' ? 30 : 22) + lw(pc.e) + (NAR ? 30 : 40)); } }
     });
     netX.forEach(nx => { const cx = cols.filter(c => c.n === nx.n).map(c => c.x); for (let j = 1; j < cx.length; j++) C.wire(cx[j - 1], oy, cx[j], oy); });
     for (let i = 0; i < order.length - 1; i++) {
