@@ -466,6 +466,17 @@
       const dot = el('g', {}, lg); el('circle', { r: 13, fill: c, opacity: .18 }, dot); el('circle', { r: 7.5, fill: c, stroke: '#fff', 'stroke-width': 2.5 }, dot);
       el('animateMotion', { path: d, dur: '5s', repeatCount: 'indefinite', keyPoints: '0;1;0', keyTimes: '0;.5;1', calcMode: 'spline', keySplines: '.45 0 .55 1;.45 0 .55 1' }, dot); } catch (e) { } return sv; };
 
+  /* ---------- tree：模型常寫成 root 是字、children 放在外層，或節點用 t／text／name 當名字 → 整理成引擎要的巢狀格式（不然只畫出一個根） ---------- */
+  const tree0 = R.tree;
+  if (tree0) R.tree = async p => { const fix = n => { if (n == null || typeof n !== 'object') return n; const o = { ...n }; if (o.label == null) { const l = o.t != null ? o.t : o.text != null ? o.text : o.name; if (l != null) o.label = String(l); } if (Array.isArray(o.children)) o.children = o.children.map(fix); return o; };
+    let root = p.root; if (root == null || typeof root !== 'object') root = { label: String(root == null ? (p.title || p.label || '') : root), children: p.children || p.items || [] }; const r2 = fix(root), sv = await tree0({ ...p, root: r2 });
+    /* 葉子很多、手機放不下：整棵縮小一點（不要被裁掉右半邊） */
+    try { let lv = 0; (function w(n) { const k = (n && n.children) || []; if (!k.length) lv++; k.forEach(w); })(r2); const est = lv * 112, aw = AW(); if (p.dir !== 'LR' && est > aw) sv.setAttribute('data-minf', String(Math.min(30, Math.ceil(20 * est / aw)))); } catch (e) { }
+    return sv; };
+  /* ---------- table：窄舞台上欄位多、字長 → 格子內換行（每欄限寬），不要整張被裁掉 ---------- */
+  const table0 = R.table;
+  if (table0) R.table = async p => { const d = await table0(p); try { const nc = Math.max(1, ...[p.head || []].concat(p.rows || []).map(r => (r || []).length)), aw = AW(); if (aw < 900 && nc >= 3) d.querySelectorAll('td,th').forEach(c => { c.style.whiteSpace = 'normal'; c.style.minWidth = '64px'; c.style.maxWidth = Math.max(84, Math.floor((aw - 40) / nc) - 18) + 'px'; c.style.padding = '9px 10px'; c.style.wordBreak = 'break-word'; }); if (aw < 900 && nc >= 3) { const t = d.querySelector('table'); if (t) t.style.width = Math.min(aw - 60, nc * 170) + 'px'; } } catch (e) { } return d; };
+
   /* ---------- 鋼琴（實物）：深色模式也維持白鍵白、黑鍵黑（反相回來） ---------- */
   const keys0 = R.keys;
   if (keys0) R.keys = async p => { const sv = await keys0(p); try { sv.classList.add('realc'); sv.setAttribute('data-minf', '30'); } catch (e) { } return sv; };
