@@ -229,6 +229,21 @@
       if (c0 === 'Q' || ps.length < 3) return null; E.push({ ref: ps[0], k: KIND[c0] || 'R', c0, a: nn(ps[1]), b: nn(ps[2]), val: ps.slice(3).join(' ') }); }
     if (U.length !== 1) return null; const u = U[0]; if (u.o === '0' || u.n === u.p) return null;
     const touch = (e, n) => e.a === n || e.b === n;
+    /* RC 相移振盪器（反相放大器＋從輸出繞回 − 腳的 RC 梯形網路）：輸出那一端接的不是只有到地的負載，原本整個放棄。
+       → 運放在上、Rf 從上面跨過；RC 梯形排在下面一列，右端接輸出、左端接回 − 腳，每個節點的電阻直直往下接地 */
+    { const FB1 = E.filter(e => touch(e, u.n) && touch(e, u.o)); const net = E.filter(e => !FB1.includes(e));
+      if (FB1.length === 1 && u.p === '0' && net.length >= 3 && net.some(e => touch(e, u.o)) && net.every(e => !SRC.has(e.k))) { const L = plan(net.slice(), u.o, u.n);
+        if (L && L.order && L.order[0] === u.n && L.order[L.order.length - 1] === u.o) {
+          const C = ctxNew(), RY = 34, ob = 110, xPin = -40, yF = -RY - 96, yL = RY + 120, H = 190; C.flow = null;
+          const g = el('g', { 'data-k': 'ck:' + u.ref }, C.sv); el('path', { d: `M0,${-RY - 26} L${ob},0 L0,${RY + 26} Z`, fill: '#fff', stroke: INK, 'stroke-width': 2.6, 'stroke-linejoin': 'round' }, g);
+          const tx = (x, y, c) => { const q = el('text', { x, y, 'font-size': 22, 'font-weight': 700, fill: INK, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, g); q.textContent = c; }; tx(14, -RY, '−'); tx(14, RY, '+'); label(g, { ref: u.ref }, ob * .42, -RY - 2, 'start').setAttribute('font-size', 18);
+          C.wire(0, RY, xPin, RY); C.wire(xPin, RY, xPin, RY + 30); gndSym(C, xPin, RY + 30);
+          /* 梯形由左（− 腳那端）到右（輸出那端）排在運放下面一列 */
+          const w = measure(L), xn = Math.min(xPin - 70, ob + 90 - w), lad = ladder(C, L, xn, yL, H, { begin: 1, end: 1, topOnly: 1 }), xR = Math.max(lad.xEnd, ob + 70);
+          if (xR > lad.xEnd) C.wire(lad.xEnd, yL, xR, yL); C.wire(ob, 0, xR, 0); C.wire(xR, 0, xR, yL);
+          C.wire(xn, yL, xn, -RY); C.wire(xn, -RY, 0, -RY); C.wire(xn, -RY, xn, yF); const xo = ob + 50; C.wire(xo, 0, xo, yF); hz(C, FB1[0], xn, xo, yF, FB1[0].a === u.n);
+          term(C, xR + 60, 0, u.o, 1, 'o'); C.wire(xR, 0, xR + 60, 0);
+          return ctxEnd(C); } } }
     const FB = E.filter(e => (touch(e, u.n) && touch(e, u.o))); if (E.some(e => touch(e, u.p) && touch(e, u.o))) return null;
     const OUT = E.filter(e => touch(e, u.o) && !FB.includes(e));
     if (OUT.some(e => !touch(e, '0'))) return null;   // 輸出只接負載到地
@@ -256,6 +271,23 @@
         term(C, xr + 50, 0, u.o, 1, 'o'); C.wire(xr, 0, xr + 50, 0);
         return ctxEnd(C);
       } }
+    /* 加法器（反相加法）：好幾個輸入電阻都接到 − 腳。以前 plan 只會排一條鏈，排不出來就交給自動排版（運放倒過來、線亂交叉）。
+       → 每個輸入一列（上到下），電阻靠近匯流點、電源各自往左錯開（越上面的越左，直線不交叉），回授電阻從上面繞到輸出 */
+    if (FB.length === 1 && u.p === '0' && SP.length === 0 && SN.length >= 2) {
+      const ser = SN.filter(e => touch(e, u.n) && !touch(e, '0')), oth = SN.filter(e => !ser.includes(e)), ends = ser.map(e => e.a === u.n ? e.b : e.a);
+      if (ser.length >= 2 && new Set(ends).size === ser.length && oth.every(e => SRC.has(e.k) && touch(e, '0') && ends.some(n => touch(e, n))) && !ends.includes(u.o)) {
+        const k = ser.length, C = ctxNew(), RY = 34, ob = 110, xPin = -40, xJ = NAR ? -86 : -110, gap = NAR ? 96 : 100, yF = -RY - 96, rowY = i => -RY + i * gap, yG = rowY(k - 1) + 130, lenR = NAR ? 100 : 180; C.flow = null;
+        const g = el('g', { 'data-k': 'ck:' + u.ref }, C.sv); el('path', { d: `M0,${-RY - 26} L${ob},0 L0,${RY + 26} Z`, fill: '#fff', stroke: INK, 'stroke-width': 2.6, 'stroke-linejoin': 'round' }, g);
+        const tx = (x, y, c) => { const q = el('text', { x, y, 'font-size': 22, 'font-weight': 700, fill: INK, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, g); q.textContent = c; }; tx(14, -RY, '−'); tx(14, RY, '+'); label(g, { ref: u.ref }, ob * .42, RY + 30, 'start').setAttribute('font-size', 18);
+        C.wire(0, -RY, xJ, -RY); C.wire(0, RY, xPin, RY); C.wire(xPin, RY, xPin, RY + 30); gndSym(C, xPin, RY + 30); if (k > 1) C.wire(xJ, -RY, xJ, rowY(k - 1));
+        const srcW = Math.max(...oth.map(e => 30 + lw(e) + (NAR ? 14 : 30)), NAR ? 84 : 110); let gx = [];
+        ser.forEach((e, i) => { const y = rowY(i), n = ends[i], xr0 = xJ - 30 - lenR, src = oth.find(q => touch(q, n)), xs = xr0 - (NAR ? 24 : 40) - (k - 1 - i) * srcW;
+          hz(C, e, xr0, xJ - 30, y, e.a === n); C.wire(xJ - 30, y, xJ, y); C.wire(xs, y, xr0, y);
+          if (src) { vt(C, src, xs, y, yG, src.a === n); gx.push(xs); } else term(C, xs, y, n, -1, 'i' + i); });
+        if (gx.length) { gx.sort((a, b) => a - b); for (let j = 1; j < gx.length; j++) C.wire(gx[j - 1], yG, gx[j], yG); gndSym(C, gx[0], yG); }
+        const xo = ob + (NAR ? 34 : 70); C.wire(ob, 0, xo, 0); C.wire(xJ, -RY, xJ, yF); C.wire(xo, 0, xo, yF); hz(C, FB[0], xJ, xo, yF, FB[0].a === u.n);
+        let xr = xo; OUT.forEach(e => { xr += 110; C.wire(xr - 110, 0, xr, 0); vt(C, e, xr, 0, yG, e.a === u.o); gndSym(C, xr, yG); }); const tl = NAR ? 30 : 50; term(C, xr + tl, 0, u.o, 1, 'o'); C.wire(xr, 0, xr + tl, 0);
+        return ctxEnd(C); } }
     const planEnd = (S, pin) => { if (!S.length) return null; const L = plan(S.concat([]), pin); return L || false; };
     const LN = planEnd(SN, u.n), LP = planEnd(SP, u.p); if (LN === false || LP === false) return null;
     const C = ctxNew(), RY = 34, ob = 110; C.flow = null;            // 兩腳在 y=-RY、+RY；三角形寬 ob
