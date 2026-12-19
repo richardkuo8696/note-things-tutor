@@ -56,7 +56,7 @@ const SBV=(()=>{
     '58. orbitals：電子組態軌域圖（構築原理、洪德定則、包立、離子、Cr／Cu 例外），由引擎填電子。{"kind":"orbitals","element":"Fe"}｜{"element":"Fe3+"}（離子）｜{"Z":24}；"core":true 把內層收成 [Ar]；也可直接給 "config":"1s2 2s2 2p4"。\n'+
     '59. projectile：拋體運動（斜拋、水平拋射、從高處拋），射程、最高點、時間由引擎算，球會沿軌跡飛，畫等時間點與 vx（不變）vy（變）分量。{"kind":"projectile","v0":20,"angle":45}｜{"v0":15,"angle":0,"h":20}（從 20 m 高水平拋）；g 預設 9.8。\n'+
     '60. lintrans：線性變換（線性代數：矩陣把平面拉歪、旋轉、剪切、行列式＝面積倍數、特徵向量），格線會從方格平滑變形，î ĵ 跑到矩陣兩行。{"kind":"lintrans","matrix":[[2,1],[0,1]],"v":[1,1]}；"eigen":true 畫特徵向量方向與 λ。\n'+
-    '61. shm：簡諧運動（彈簧振子、單擺），物體真的來回動，旁邊 x–t 圖的點同步走，週期由引擎算。{"kind":"shm","m":1,"k":4,"A":0.1}｜{"kind":"shm","type":"pendulum","L":1,"A":15}（A 是角度）。\n'+
+    '61. shm：簡諧運動（彈簧振子、單擺），物體真的來回動，旁邊 x–t 圖的點同步走，週期由引擎算。{"kind":"shm","m":1,"k":4,"A":0.1}｜{"kind":"shm","type":"pendulum","L":1,"A":15}（A 是角度）；加 "energy":true 顯示動能／位能／總能條同步變化。\n'+
     '62. ds：資料結構。{"kind":"ds","type":"bst","insert":[50,30,70],"search":30}｜type:"max_heap"(values, build:true)｜"linked_list"(values, hl)｜"stack"(values, push)｜"queue"(values)。\n'+
     '63. field：電場線（點電荷、偶極、同號電荷、等位線），引擎沿電場積分畫線與方向箭頭。{"kind":"field","charges":[{"q":2,"x":-1.5,"y":0},{"q":-1,"x":1.5,"y":0}],"equi":true}；簡寫 {"kind":"field","type":"dipole"}｜"same"（兩個正電荷）。\n'+
     '64. bfield：載流導線的磁場（⊙ 流出、⊗ 流入、兩條平行同向／反向電流），引擎算磁力線圈與右手定則方向。{"kind":"bfield","wires":[{"I":1,"x":-1.4,"y":0},{"I":-1,"x":1.4,"y":0}]}；I 正＝流出紙面；簡寫 "type":"anti"｜"same"。\n'+

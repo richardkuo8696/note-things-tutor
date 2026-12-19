@@ -1100,6 +1100,10 @@
     const dot = el('circle', { r: 7, fill: ACC, 'data-k': 'sh:dot' }, sv); el('animateMotion', { path: cd, dur: (2 * dur) + 's', repeatCount: 'indefinite', calcMode: 'linear' }, dot);
     const fm = pend ? `T = 2π√(L/g) = ${fmt(T)} s` : `T = 2π√(m/k) = ${fmt(T)} s`; txt(sv, p.formula || fm, gx + 30, gy + gh + 70, { anchor: 'start', size: 18, weight: 700, fill: INK, k: 'sh:fm' });
     if (p.note) txt(sv, p.note, gx + 30, gy + gh + 100, { anchor: 'start', size: 17, fill: SUB, k: 'sh:n' });
+    /* energy：動能、位能、總能三條橫條跟著物體同步長短（動能 ∝ sin²、位能 ∝ cos²，總和不變） */
+    if (p.energy || /energy|能量/.test(String(p.as || '') + String(p.show || ''))) { const ex = gx + 30, ey = gy + gh + (p.note ? 130 : 104), bw = Math.min(260, gw - 120), rows = [['動能 K', '#2e9d55', t => Math.sin(t) ** 2], ['位能 U', '#2f6fd6', t => Math.cos(t) ** 2], ['總能 E', ACC, () => 1]];
+      rows.forEach(([nm, c, f], i) => { const y = ey + i * 30; txt(sv, nm, ex, y + 14, { anchor: 'start', size: 16, weight: 700, fill: c, k: 'sh:en' + i }); el('rect', { x: ex + 70, y, width: bw, height: 18, rx: 4, fill: '#f0f0f4' }, sv); const r = el('rect', { x: ex + 70, y, width: (f(0) * bw).toFixed(1), height: 18, rx: 4, fill: c, 'data-k': 'sh:eb' + i }, sv); if (i < 2) el('animate', { attributeName: 'width', values: vals(t => (f(t) * bw).toFixed(1)), dur: dur + 's', repeatCount: 'indefinite' }, r); });
+      txt(sv, pend ? '最低點動能最大、兩端位能最大' : '平衡點動能最大、兩端（最大形變）位能最大', ex, ey + 104, { anchor: 'start', size: 15, fill: SUB, k: 'sh:ent' }); }
     sv.dataset.minf = '16'; return sv; };
 
   /* ---------- ds：資料結構（BST、堆積、鏈結串列、堆疊、佇列）。以前用 graph／cells 拼，BST 左右放錯、堆積的陣列索引對不上；
