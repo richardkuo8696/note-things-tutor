@@ -20,12 +20,12 @@
     rep('font-family: "Courier New", monospace;', 'font-family: system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif;');
     rep('svg {\n  stroke: #000;\n  fill: none;\n}', 'svg {\n  stroke: #1d1d22;\n  fill: none;\n  stroke-width: 1.6;\n  stroke-linecap: round;\n}');
     window.__ANALOG = A; window.__ANALOG_TB = 1; } } catch (e) {}
-  const SRC = new Set(['V', 'B', 'I']);
+  const SRC = new Set(['V', 'B', 'I', 'EV', 'EI']);
   /* 窄舞台（手機直放）：電路橫向排得緊一點、串聯元件的標籤改兩行，整張圖不用縮到字太小或被裁掉 */
   let NAR = false, BR = false; const narrow = () => { const st = document.getElementById('stage'); NAR = ((st && st.clientWidth) || 1280) < 900; };
   const lwS = e => NAR ? Math.max(W(e.ref, 20), W(nice(e), 18)) : W(e.ref, 20) + (nice(e) ? 10 + W(nice(e), 18) : 0);
   const KIND = { R: 'R', C: 'C', L: 'L', V: 'V', I: 'I', D: 'D', B: 'B', X: 'X', S: 'S', G: 'M', A: 'M', M: 'M' };
-  const HALF = { R: 30, C: 7, L: 32, V: 24, I: 24, D: 13, B: 7, X: 17, S: 20, M: 21 };   // 元件本體沿著導線方向的半長
+  const HALF = { EV: 26, EI: 26, R: 30, C: 7, L: 32, V: 24, I: 24, D: 13, B: 7, X: 17, S: 20, M: 21 };   // 元件本體沿著導線方向的半長
 
   function parse(src) {
     const out = [];
@@ -33,6 +33,11 @@
       const ps = ln.split(/\s+/), c0 = ps[0][0].toUpperCase();
       if (c0 === 'U' || c0 === 'Q' || ps.length < 3) return null;   // 三隻腳的元件：交回 netlistsvg
       const k = KIND[c0] || 'R', nn = n => { n = String(n).toLowerCase(); return n === 'gnd' ? '0' : n; };
+      /* 相依電源（電路學）：E 電壓控電壓、G 電壓控電流、F 電流控電流、H 電流控電壓。以前沒有這幾種，E／F／H 被畫成電阻、G 被畫成電表。
+         → 菱形符號（電壓型有 ＋−、電流型有箭頭），數值寫成「2 v₂」「3 i(V1)」 */
+      if ((c0 === 'E' || c0 === 'G') && ps.length >= 6 || (c0 === 'F' || c0 === 'H') && ps.length >= 5) { const sub = t => /^\d+$/.test(t) ? [...t].map(d => '₀₁₂₃₄₅₆₇₈₉'[d]).join('') : '(' + t + ')';
+        const ctl = c0 === 'E' || c0 === 'G' ? 'v' + (nn(ps[4]) === '0' ? sub(nn(ps[3])) : sub(nn(ps[3])) + (/^\d+$/.test(nn(ps[3])) && /^\d+$/.test(nn(ps[4])) ? sub(nn(ps[4])) : '')) : 'i(' + ps[3] + ')', gain = ps[c0 === 'E' || c0 === 'G' ? 5 : 4];
+        out.push({ ref: ps[0], k: c0 === 'E' || c0 === 'H' ? 'EV' : 'EI', c0, a: nn(ps[1]), b: nn(ps[2]), val: gain + ' ' + ctl, dep: 1 }); continue; }
       out.push({ ref: ps[0], k, c0, a: nn(ps[1]), b: nn(ps[2]), val: ps.slice(3).join(' ') }); }
     return out.length ? out : null;
   }
@@ -44,6 +49,7 @@
     { const sm = v.match(/sin\s*\(\s*[-+\d.e]+\s*[a-zμ]*\s+([-+\d.e]+)\s*(meg|[munkμ])?v?\s+([\d.e+]+)\s*(meg|k|m|g)?/i); if (sm) { const pf = { k: 'k', m: 'm', meg: 'M', g: 'G', u: 'μ', 'μ': 'μ', n: 'n' }, ap = sm[2] ? pf[sm[2].toLowerCase()] || '' : '', fp = sm[4] ? (sm[4].toLowerCase() === 'meg' ? 'M' : pf[sm[4].toLowerCase()] || '') : ''; return `${sm[1]} ${ap}V  ${sm[3]} ${fp}Hz`; } }
     if (e.k === 'D') { const z = v.match(/z(?:ener)?\D*([\d.]+)\s*v?/i); if (z && /z/i.test(v)) return 'Vz = ' + z[1] + ' V'; if (/^(1n\d+|d|diode|led)$/i.test(v)) return /led/i.test(v) ? 'LED' : ''; }
     if (e.k === 'S' || e.k === 'M' || e.k === 'X') return '';
+    if (e.dep) return v;
     const m = v.match(/^([-+]?[\d.]+)\s*(meg|[pnuµμmkKMG])?\s*(.*)$/i); if (!m) return v;
     const pre = { u: 'μ', 'µ': 'μ', meg: 'M', K: 'k' }[m[2]] ?? (m[2] || ''), rest = m[3];
     const unit = { R: 'Ω', C: 'F', L: 'H', V: 'V', B: 'V', I: 'A', D: '' }[e.k] || '';
@@ -83,6 +89,8 @@
     if (e.k === 'R') P('M-30,0 L-25,-10 L-15,10 L-5,-10 L5,10 L15,-10 L25,10 L30,0');
     else if (e.k === 'C') P('M-7,-20 V20 M7,-20 V20');
     else if (e.k === 'L') P('M-32,0 a8,8 0 0 1 16,0 a8,8 0 0 1 16,0 a8,8 0 0 1 16,0 a8,8 0 0 1 16,0');
+    else if (e.k === 'EV' || e.k === 'EI') { el('path', Object.assign({ d: 'M-26,0 L0,-26 L26,0 L0,26 Z' }, st), G);
+      if (e.k === 'EI') P(`M${-12 * s},0 H${12 * s} M${6 * s},-6 L${13 * s},0 L${6 * s},6`); else { const t = (x, c) => { const q = el('text', { x: 0, y: 0, 'font-size': 19, 'font-weight': 700, fill: INK, 'text-anchor': 'middle', 'dominant-baseline': 'central', transform: `translate(${x},0)` + (vert ? ' rotate(-90)' : '') }, G); q.textContent = c; }; t(-10 * s, '+'); t(10 * s, '−'); } }
     else if (e.k === 'V' || e.k === 'I') { el('circle', Object.assign({ r: 24 }, st), G);
       if (e.k === 'I') { P(`M${-12 * s},0 H${12 * s} M${6 * s},-6 L${13 * s},0 L${6 * s},6`); }
       else if (isAC(e)) P('M-13,0 C-9,-12 -4,-12 0,0 C4,12 9,12 13,0');
@@ -624,7 +632,20 @@
 
   function draw(p, E, L) { const C = ctxNew(); ladder(C, L, 0, 0, 220, {}); return ctxEnd(C); }
 
+  /* 只靠地線相連的兩塊電路（例：相依電源控制端在左、被控制的在右）：以前塞進同一個網目，一塊畫在另一塊的圈圈裡。
+     → 拆成幾塊各自排版，左右並排（各自接地），中間留空 */
+  function splitParts(src) { const L = String(src || '').split('\n').map(x => x.trim()).filter(x => x && x[0] !== '*' && x[0] !== '.'); if (L.length < 4) return null;
+    const nn = n => { n = String(n).toLowerCase(); return n === 'gnd' ? '0' : n; }, nodes = l => { const ps = l.split(/\s+/), c0 = ps[0][0].toUpperCase(); const k = c0 === 'Q' || c0 === 'M' && ps.length >= 5 ? 3 : c0 === 'U' ? 3 : 2; return ps.slice(1, 1 + k).map(nn); };
+    const par = new Map(), f = x => { while (par.get(x) !== x) x = par.get(x); return x; }; L.forEach(l => nodes(l).forEach(n => { if (n !== '0' && !par.has(n)) par.set(n, n); }));
+    L.forEach(l => { const ns = nodes(l).filter(n => n !== '0'); for (let i = 1; i < ns.length; i++) par.set(f(ns[i]), f(ns[0])); });
+    /* 電流控制的相依電源（F、H）提到的電壓源名稱不算連線；控制端節點（E、G 的第 3、4 個）也不算 */
+    const groups = new Map(); L.forEach(l => { const ns = nodes(l).filter(n => n !== '0'); const r = ns.length ? f(ns[0]) : '_'; if (!groups.has(r)) groups.set(r, []); groups.get(r).push(l); });
+    if (groups.size < 2 || [...groups.values()].some(g => g.length < 2)) return null; return [...groups.values()].map(g => g.join('\n')); }
   R.circuit = async p => {
+    if (!p.__part) { const parts = splitParts(p.src); if (parts) { try { const S = []; for (const q of parts) S.push(await R.circuit({ ...p, src: q, __part: 1 }));
+        const box = s => { const h = document.createElementNS(NS, 'svg'); h.style.cssText = 'position:absolute;left:-9999px;top:0'; document.body.appendChild(h); h.appendChild(s); const b = s.getBBox(); h.remove(); return b; };
+        const sv = el('svg', {}), BX = S.map(box), HM = Math.max(...BX.map(b => b.height)); let x = 0; S.forEach((s, i) => { const b = BX[i], g = el('g', { 'data-k': 'pt' + i, transform: `translate(${x - b.x},${HM - b.height - b.y})` }, sv); [...s.childNodes].forEach(n => { const k = n.getAttribute && n.getAttribute('data-k'); if (k && i) n.setAttribute('data-k', i + k); g.appendChild(n); }); x += b.width + (NAR ? 60 : 90); });
+        return sv; } catch (e) { console.warn('[ckt parts]', e); } } }
     narrow(); FLOW = p.flow ? (p.flow === 'electron' ? 'electron' : 'conv') : null;
     const MP = mosPre(p.src); if (MP.mos.size) p = { ...p, src: MP.src };
     try { const E = parse(p.src); if (E) { const b = bridge(E) || rectBridge(E); if (b) return b; const L = plan(E); if (L) { const s = draw(p, E, L); if (s) return s; } const m = mesh(E); if (m) return m; }
