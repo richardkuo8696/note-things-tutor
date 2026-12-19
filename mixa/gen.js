@@ -169,8 +169,10 @@
       [[x0, op[0]], [x1, op[1]]].forEach(([x, o]) => el('circle', { cx: x, cy: -35 - i * 34, r: 8, fill: o ? '#fff' : c, stroke: c, 'stroke-width': 3 }, gg));
       if (g.label) txt(gg, g.label, (x0 + x1) / 2, -52 - i * 34, { size: 20, weight: 700, fill: c }); });
     arr(p.arrows).forEach((g, i) => { const x0 = X(g.from), x1 = X(g.to), y = -22 - (arr(p.range || p.ranges).length) * 34 - 40, c = col(g.color, i + 1), hgt = Math.min(70, Math.abs(x1 - x0) * .35 + 20); const gg = el('g', { 'data-k': 'na:' + (g.id || g.label || i) }, sv);
-      el('path', { d: `M${x0},-6 Q${(x0 + x1) / 2},${-6 - hgt * 2} ${x1},-8`, fill: 'none', stroke: c, 'stroke-width': 2.8, 'marker-end': marker(sv, c) }, gg);
-      if (g.label) txt(gg, g.label, (x0 + x1) / 2, -14 - hgt, { size: 20, weight: 700, fill: c }); });
+      const nR = arr(p.range || p.ranges).length, yb = nR ? -(nR * 34 + 34) : -6;   /* 有區間時，跳躍弧從區間上方起跳（虛線落到數線），不要穿過區間條 */
+      if (nR) [x0, x1].forEach(x => el('line', { x1: x, y1: -10, x2: x, y2: yb, stroke: c, 'stroke-width': 1.5, 'stroke-dasharray': '3 4', opacity: .7 }, gg));
+      el('path', { d: `M${x0},${yb} Q${(x0 + x1) / 2},${yb - hgt * 2} ${x1},${yb - 2}`, fill: 'none', stroke: c, 'stroke-width': 2.8, 'marker-end': marker(sv, c) }, gg);
+      if (g.label) txt(gg, g.label, (x0 + x1) / 2, yb - 8 - hgt, { size: 20, weight: 700, fill: c }); });
     const rows = [];
     arr(p.marks || p.points).forEach((m, i) => { const x = X(m.x != null ? m.x : m.at), c = col(m.color, i + 1), id = m.id || m.label || i; const g = el('g', { 'data-k': 'nm:' + id }, sv);
       el('circle', { cx: x, cy: 0, r: 9, fill: c, stroke: '#fff', 'stroke-width': 2.5 }, g);
