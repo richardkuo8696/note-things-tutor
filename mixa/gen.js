@@ -379,13 +379,21 @@
 
   /* ---------- plot（sb.js）加 "trace":"曲線id"（或 true＝第一條）：一個點沿著曲線來回走（切線斜率、速度、極值時用） ---------- */
   const plot0 = R.plot;
-  if (plot0) R.plot = async p => { const sv = await plot0(p); try { if (!p.trace) return sv;
+  const grid = (sv, p) => { try { if (p.grid === false) return; const cr = sv.querySelector('clipPath rect'); if (!cr) return; const x0 = +cr.getAttribute('x'), y0 = +cr.getAttribute('y'), x1 = x0 + +cr.getAttribute('width'), y1 = y0 + +cr.getAttribute('height');
+      const g = el('g', { 'data-k': 'grid', stroke: '#ebebf0', 'stroke-width': 1.2 }); [...sv.querySelectorAll('path')].forEach(q => { const d = q.getAttribute('d') || '', m = d.match(/^M([-\d.]+),([-\d.]+) (v6|h-6)$/); if (!m) return; const a = +m[1], b = +m[2];
+        if (m[3] === 'v6' && a > x0 + 1 && a < x1 - 1) el('line', { x1: a, y1: y0, x2: a, y2: y1 }, g); else if (m[3] === 'h-6' && b > y0 + 1 && b < y1 - 1) el('line', { x1: x0, y1: b, x2: x1, y2: b }, g); });
+      if (g.childNodes.length) { const df = sv.querySelector('defs'); sv.insertBefore(g, df ? df.nextSibling : sv.firstChild); } } catch (e) { } };
+  if (plot0) R.plot = async p => { const sv = await plot0(p); grid(sv, p); try { if (!p.trace) return sv;
       const g = sv.querySelector(p.trace === true ? 'g[data-k^="curve:"]' : `g[data-k="curve:${String(p.trace).replace(/"/g, '')}"]`) || sv.querySelector('g[data-k^="curve:"]'); const pth = g && g.querySelector('path[data-pts]'); if (!pth) return sv;
       const cr = sv.querySelector('clipPath rect'); const bx = cr ? [+cr.getAttribute('x'), +cr.getAttribute('y'), +cr.getAttribute('width'), +cr.getAttribute('height')] : null;
       const pts = JSON.parse(pth.dataset.pts).filter(q => !bx || (q[0] >= bx[0] && q[0] <= bx[0] + bx[2] && q[1] >= bx[1] && q[1] <= bx[1] + bx[3])); if (pts.length < 4) return sv;
       const d = 'M' + pts.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' L'), c = pth.getAttribute('stroke') || ACC, lg = live(sv, 'tr');
       const dot = el('g', {}, lg); el('circle', { r: 13, fill: c, opacity: .18 }, dot); el('circle', { r: 7.5, fill: c, stroke: '#fff', 'stroke-width': 2.5 }, dot);
       el('animateMotion', { path: d, dur: '5s', repeatCount: 'indefinite', keyPoints: '0;1;0', keyTimes: '0;.5;1', calcMode: 'spline', keySplines: '.45 0 .55 1;.45 0 .55 1' }, dot); } catch (e) { } return sv; };
+
+  /* ---------- 鋼琴（實物）：深色模式也維持白鍵白、黑鍵黑（反相回來） ---------- */
+  const keys0 = R.keys;
+  if (keys0) R.keys = async p => { const sv = await keys0(p); try { sv.classList.add('realc'); } catch (e) { } return sv; };
 
   /* ---------- text（sb.js）：兩行以上自動變條列（左邊小圓點對齊），一行的當重點句（字粗一點） ---------- */
   const text0 = R.text;
@@ -404,6 +412,7 @@
     '@keyframes ttlbar{from{width:0}to{width:44px}}' +
     '.mxl>div{position:relative;padding-left:24px}.mxl>div:before{content:"";position:absolute;left:5px;top:.8em;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#e0662b}' +
     '.mx1{font-weight:600}' +
+    'html.dk #stage svg.realc{filter:invert(1) hue-rotate(180deg)}' +
     '.panel .cap{font-size:17px!important;color:#55555f!important;font-weight:600}' +
     /* 表格：課本／簡報風格（外框圓角、表頭淡底、只留細橫線、隔列淡底），取代黑色粗格線 */
     'table.sbt{border-collapse:separate!important;border-spacing:0;font-size:21px;border:1.5px solid #d2d2da;border-radius:12px;overflow:hidden;background:#fff}' +

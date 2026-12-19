@@ -84,7 +84,7 @@
     return new Function('x', 'const {' + names.join(',') + '}=Math,PI=Math.PI,E=Math.E,pi=Math.PI;const npdf=(x,m,s)=>Math.exp(-((x-m)**2)/(2*s*s))/(s*Math.sqrt(2*Math.PI));const e=Math.E;return (' + s + ');');
   }
   R.plot = async (p) => {
-    let pw = 620, ph = 400; const m = { l: 70, r: 30, t: 24, b: 56 };
+    const stp = document.getElementById('stage'); let pw = 620, ph = stp && stp.clientHeight > stp.clientWidth * 1.15 ? 500 : 400; const m = { l: 70, r: 30, t: 24, b: 56 };   // 直式手機：圖高一點，不浪費下面的空間
     const sv = el('svg', {}); const curves = {};
     // 路徑（循環、狀態變化路線）：一串點，或「沿著某條函數走到 x=…」，引擎取樣；可閉合、中段加方向箭頭
     const pathCache = new Map(); const pathOf = (P) => { if (pathCache.has(P)) return pathCache.get(P); const out = []; let cur = null;
@@ -508,17 +508,17 @@
       el('circle', { cx: 0, cy: 0, r, fill: 'none', stroke: hot ? '#e0662b' : '#9aa7b8', 'stroke-width': hot ? 3 : 1.8, 'stroke-dasharray': hot ? 'none' : '5 5', 'data-k': 'sh' + i }, sv);
       if (p.labels !== false) { const lt = el('text', { x: r * .72 + 6, y: -r * .72 - 4, 'font-size': 17, fill: hot ? '#c0501d' : '#556', 'data-label': 1, 'data-ax': r * .7, 'data-ay': -r * .7 }, sv); lt.textContent = (p.shellNames ? 'KLMNOP'[i] + ' ' : '') + n; }
       for (let j = 0; j < n; j++) { const a = -Math.PI / 2 + j * 2 * Math.PI / n + i * .3; const g = el('g', { 'data-k': 'e' + i + '_' + j }, sv); el('circle', { cx: r * Math.cos(a), cy: r * Math.sin(a), r: 8, fill: hot ? '#e0662b' : col, stroke: '#fff', 'stroke-width': 1.5 }, g); ei++; } });
-    if (p.lost) { const r = R0 + sh.length * dR + 30; const g = el('g', { 'data-k': 'lost' }, sv); for (let j = 0; j < +p.lost; j++) el('circle', { cx: r + 30 + j * 26, cy: -r * .55, r: 8, fill: '#e0662b', stroke: '#fff' }, g); const lt = el('text', { x: r + 30, y: -r * .55 - 18, 'font-size': 17, fill: '#c0501d' }, g); lt.textContent = '失去的電子'; }
+    if (p.lost) { const r = R0 + sh.length * dR + 30; const g = el('g', { 'data-k': 'lost' }, sv); const ro = R0 + (sh.length - 1) * dR, a0 = -Math.PI / 6; el('path', { d: `M${ro * Math.cos(a0) + 10},${ro * Math.sin(a0) - 4} Q${(ro + r) / 2 + 20},${-r * .55 + 8} ${r + 18},${-r * .55}`, stroke: '#e0662b', 'stroke-width': 2, 'stroke-dasharray': '5 5', fill: 'none' }, g); for (let j = 0; j < +p.lost; j++) el('circle', { cx: r + 30 + j * 26, cy: -r * .55, r: 8, fill: '#e0662b', stroke: '#fff' }, g); const lt = el('text', { x: r + 30, y: -r * .55 - 18, 'font-size': 19, fill: '#c0501d' }, g); lt.textContent = '失去的電子'; }
     sv.setAttribute('data-placelabels', '1'); return sv; };
   // 分層結構：stack＝由上到下一層層（網路分層、大氣、地層），ring＝同心圓（地球內部、細胞膜、洋蔥）
   R.layers = async (p) => {
     const sv = el('svg', {}); const L = (p.items || []).map(x => typeof x === 'string' ? { label: x } : x); const pal = ['#dce8fb', '#fde4cf', '#dff3e4', '#f6e3f3', '#fff3c4', '#e3e3e3', '#d6f1f1', '#f9d9d6'];
     const tw = t => [...String(t || '')].reduce((q, c) => q + (c.charCodeAt(0) > 255 ? 1 : .55), 0);
-    if (p.style === 'ring') { const n = L.length, R1 = 60 + n * 50; L.forEach((it, i) => { const r = R1 - i * (R1 - 30) / n * (1); const c = CN[it.color] || it.color || pal[i % pal.length]; const hot = (p.hl || []).includes(i);
+    if (p.style === 'ring') { const n = L.length, R1 = 50 + n * 40, LS = 54; L.forEach((it, i) => { const r = R1 - i * (R1 - 30) / n * (1); const c = CN[it.color] || it.color || pal[i % pal.length]; const hot = (p.hl || []).includes(i);
         el('circle', { cx: 0, cy: 0, r, fill: c, stroke: hot ? '#e0662b' : '#777', 'stroke-width': hot ? 4 : 1.5, 'data-k': 'L' + i }, sv); });
-      L.forEach((it, i) => { const r = R1 - i * (R1 - 30) / n, rn = i + 1 < n ? R1 - (i + 1) * (R1 - 30) / n : 0, rm = (r + rn) / 2; const y = -rm; const lx = R1 + 40, ly = -R1 + 20 + i * 46;
+      L.forEach((it, i) => { const r = R1 - i * (R1 - 30) / n, rn = i + 1 < n ? R1 - (i + 1) * (R1 - 30) / n : 0, rm = (r + rn) / 2; const y = -rm; const lx = R1 + 44, ly = -R1 * .75 + i * LS + 8;
         el('path', { d: `M${rm * .5},${-rm * .866} L${lx - 8},${ly - 6}`, stroke: '#666', 'stroke-width': 1.5, fill: 'none' }, sv); el('circle', { cx: rm * .5, cy: -rm * .866, r: 3.5, fill: '#444' }, sv);
-        const t = el('text', { x: lx, y: ly, 'font-size': 20, fill: '#222', 'font-weight': (p.hl || []).includes(i) ? 700 : 400 }, sv); t.textContent = it.label + (it.note ? '  ' : ''); if (it.note) { const t2 = el('tspan', { fill: '#666', 'font-size': 16 }, t); t2.textContent = it.note; } }); }
+        const t = el('text', { x: lx, y: ly, 'font-size': 25, fill: (p.hl || []).includes(i) ? '#c0501d' : '#222', 'font-weight': (p.hl || []).includes(i) ? 800 : 500 }, sv); t.textContent = it.label + (it.note ? '  ' : ''); if (it.note) { const t2 = el('tspan', { fill: '#666', 'font-size': 19 }, t); t2.textContent = it.note; } }); }
     else { const W = Math.max(260, ...L.map(it => tw(it.label) * 21 + 40)), NW = Math.max(0, ...L.map(it => tw(it.note) * 17)); let y = 0;
       L.forEach((it, i) => { const h = 52 * (+it.thick || 1); const c = CN[it.color] || it.color || pal[i % pal.length]; const hot = (p.hl || []).includes(i); const g = el('g', { 'data-k': 'L' + (it.id || i) }, sv);
         el('rect', { x: 0, y, width: W, height: h - 6, rx: 8, fill: c, stroke: hot ? '#e0662b' : '#999', 'stroke-width': hot ? 4 : 1.2 }, g);
