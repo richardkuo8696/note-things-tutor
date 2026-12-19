@@ -437,6 +437,11 @@
   const text0 = R.text;
   if (text0) R.text = async p => { const d = await text0(p); try { const n = d.children.length; d.classList.add(n > 1 ? 'mxl' : 'mx1'); } catch (e) { } return d; };
 
+  /* ---------- svg（模型自己畫的）：刺眼的純色（red、#00f…）換成同一套調色盤，線條端點圓角，跟其他元件同一個風格 ---------- */
+  const svg0 = R.svg, PALMAP = { red: '#d1453b', '#ff0000': '#d1453b', '#f00': '#d1453b', blue: '#2f6fd6', '#0000ff': '#2f6fd6', '#00f': '#2f6fd6', green: '#2e9d55', '#00ff00': '#2e9d55', '#0f0': '#2e9d55', '#008000': '#2e9d55', lime: '#2e9d55', orange: '#e0662b', '#ffa500': '#e0662b', yellow: '#e5b000', '#ffff00': '#e5b000', '#ff0': '#e5b000', gold: '#e5b000', purple: '#8a4fd0', '#800080': '#8a4fd0', magenta: '#c04aa8', '#ff00ff': '#c04aa8', cyan: '#1a9fb0', '#00ffff': '#1a9fb0', gray: '#8a8a93', grey: '#8a8a93', black: '#111', '#000': '#111', '#000000': '#111', brown: '#8a5a33', pink: '#e07aa0', navy: '#23468f', darkblue: '#23468f', darkgreen: '#1f6e3b', lightblue: '#bcd3f5', lightgreen: '#cdebd6', lightgray: '#e4e4ea', lightgrey: '#e4e4ea' };
+  if (svg0) R.svg = async p => { const sv = await svg0(p); try { sv.setAttribute('stroke-linecap', 'round'); sv.setAttribute('stroke-linejoin', 'round');
+      sv.querySelectorAll('[fill],[stroke]').forEach(e => ['fill', 'stroke'].forEach(a => { const v = (e.getAttribute(a) || '').trim().toLowerCase(); if (PALMAP[v]) e.setAttribute(a, PALMAP[v]); })); } catch (e) { } return sv; };
+
   /* ---------- 別名：模型偶爾會寫不存在的種類名（barchart、equation、list…），對到最接近的元件，不要變成「畫不出來」 ---------- */
   const AL = { barchart: 'bars', bar: 'bars', chart: 'bars', histogram: 'bars', piechart: 'pie', donut: 'pie', equation: 'tex', latex: 'tex', math: 'tex', eq: 'tex', list: 'text', bullets: 'text', points: 'text', note: 'text', vs: 'compare', versus: 'compare', comparison: 'compare',
     process: 'steps', procedure: 'steps', hierarchy: 'pyramid', levels: 'pyramid', checklist: 'check', conditions: 'check', calc: 'derive', derivation: 'derive', steps_math: 'derive', dialogue: 'chat', conversation: 'chat', grammar: 'sentence', ratio: 'fraction', number_line: 'numline', numberline: 'numline',
