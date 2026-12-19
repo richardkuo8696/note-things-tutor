@@ -117,8 +117,11 @@
     const pal = ['#1f5fbf', ACC, '#2e9b57', '#8a3fbf', '#c2185b'];
     (p.shade || []).forEach((s, i) => { const o = curves[s.under]; if (!o) return; const a = s.from ?? x0, b = s.to ?? x1; const pts = []; for (let k = 0; k <= 80; k++) { const x = a + (b - a) * k / 80; pts.push([X(x), Y(o.f(x))]); }
       const g = el('g', { 'data-k': 'shade:' + (s.label || i) }, sv);
-      el('path', { d: `M${X(a)},${Y(Math.max(y0, 0))} L${pts.map(q => q.join(',')).join(' L')} L${X(b)},${Y(Math.max(y0, 0))} Z`, fill: s.color || ACC, 'fill-opacity': .22, stroke: 'none' }, g);
-      if (s.label) { const t = el('text', { x: X((a + b) / 2), y: Y(o.f((a + b) / 2) / 2.2), 'text-anchor': 'middle', 'font-size': 18, fill: '#a0441a', 'data-label': 1 }, g); t.textContent = s.label; } });
+      /* 下緣：預設 x 軸；base＝水平線（消費者剩餘＝需求線和價格線之間）；lower＝另一條曲線（兩曲線之間的面積） */
+      const lo = s.lower && curves[s.lower] ? x => curves[s.lower].f(x) : s.base != null ? () => +s.base : null;
+      if (lo) { const bt = []; for (let k = 80; k >= 0; k--) { const x = a + (b - a) * k / 80; bt.push([X(x), Y(lo(x))]); } el('path', { d: `M${pts.map(q => q.join(',')).join(' L')} L${bt.map(q => q.join(',')).join(' L')} Z`, fill: s.color || ACC, 'fill-opacity': .22, stroke: 'none' }, g); }
+      else el('path', { d: `M${X(a)},${Y(Math.max(y0, 0))} L${pts.map(q => q.join(',')).join(' L')} L${X(b)},${Y(Math.max(y0, 0))} Z`, fill: s.color || ACC, 'fill-opacity': .22, stroke: 'none' }, g);
+      if (s.label) { const xm = lo ? a + (b - a) * .35 : (a + b) / 2, ym = lo ? (o.f(xm) + lo(xm)) / 2 : o.f(xm) / 2.2; const t = el('text', { x: X(xm), y: Y(ym), 'text-anchor': 'middle', 'font-size': 18, fill: '#a0441a', 'data-label': 1 }, g); t.textContent = s.label; } });
     Object.entries(curves).forEach(([id, o], i) => { const col = o.c.color || pal[i % pal.length]; const g = el('g', { 'data-k': 'curve:' + id }, sv);
       const segs = []; let cur = []; o.pts.forEach(([x, y]) => { if (!isFinite(y) || y < y0 - (y1 - y0) * .5 || y > y1 + (y1 - y0) * .5) { if (cur.length) segs.push(cur); cur = []; } else cur.push([X(x), Y(y)]); }); if (cur.length) segs.push(cur);
       const path = el('path', { 'clip-path': `url(#${clipId})`, d: segs.map(s => 'M' + s.map(q => q.map(v => v.toFixed(1)).join(',')).join(' L')).join(' '), stroke: col, 'stroke-width': 3.2, fill: 'none', 'stroke-dasharray': o.c.dash ? '9 7' : '' }, g);
