@@ -332,7 +332,7 @@
   // 實物場景：模型只寫「有哪些東西（英文圖示名＋中文標籤）、誰指向誰」，位置、大小、箭頭避讓都由引擎算
   R.scene = async (p) => {
     const sv = el('svg', {}); const items = (p.items || []).filter(Boolean); const n = items.length || 1; const lay = p.layout || 'row';
-    const CW = 210, CH = 200, IC = 104; const pos = {};
+    const CW = 210, CH = 200 + Math.max(0, Math.min(160, +p.vgap || 0)), IC = 104;   /* vgap：列與列之間加高（上下兩列之間有箭頭＋說明字時才放得下） */ const pos = {};
     const anyAt = items.some(it => Array.isArray(it.at));
     const tw0 = t => [...String(t || '')].reduce((q, c) => q + (c.charCodeAt(0) > 255 ? 1 : .55), 0);
     const hwE = it => Math.max(IC * (+it.size || 1) * (+it.count > 1 ? 1.3 : 1) / 2, tw0(it.label) * 11, tw0(it.note) * 9) + 8;
