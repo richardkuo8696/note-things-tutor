@@ -21,7 +21,7 @@
   const num = v => { const n = typeof v === 'number' ? v : parseFloat(String(v).replace(/[, ]/g, '')); return isFinite(n) ? n : 0; };
   const fmt = v => { const a = Math.abs(v); return (a >= 1000 || Number.isInteger(v)) ? Math.round(v).toLocaleString('en-US') : (+v.toPrecision(3)).toString(); };
   const arr = v => Array.isArray(v) ? v : v == null ? [] : [v];
-  const items = v => arr(v).map((x, i) => typeof x === 'object' && x ? x : { label: String(x) });
+  const items = v => arr(v).map((x, i) => typeof x === 'object' && x ? (x.label == null && (x.t != null || x.text != null || x.name != null) ? { ...x, label: String(x.t != null ? x.t : x.text != null ? x.text : x.name) } : x) : { label: String(x) });
   const marker = (sv, c) => { const id = 'gm' + Math.random().toString(36).slice(2, 8); let d = sv.querySelector('defs') || el('defs', {}, sv); const m = el('marker', { id, viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse', markerUnits: 'strokeWidth' }, d); el('path', { d: 'M0,0 L10,5 L0,10 z', fill: c }, m); return `url(#${id})`; };
 
   /* 會一直動的小動畫（畫完才淡入，sb.js 的 data-late）：現在這一步的脈衝光圈、沿著路徑跑的小點 */
@@ -281,6 +281,93 @@
       const vs = String(it.v != null ? it.v : it.value != null ? it.value : ''), fs = Math.min(52, (cw - 30) / Math.max(1, W(vs + (it.unit || ''), 1)));
       const t = txt(g, vs, x + cw / 2 - (it.unit ? W(it.unit, 22) / 2 : 0), 78, { size: Math.max(28, fs), weight: 800, fill: c, k: 'sv:' + id }); if (it.unit) { const u = el('tspan', { 'font-size': 22, fill: SUB, dx: 6 }, t); u.textContent = it.unit; }
       wrap(it.label || '', 19, cw - 24).slice(0, 2).forEach((s, j) => txt(g, s, x + cw / 2, 116 + j * 24, { size: 19, fill: '#45454d' })); });
+    return sv;
+  };
+
+  /* ---------- pyramid：金字塔層級（需求層次、食物鏈、能量塔、學習金字塔）：上窄下寬，items 由上到下 ---------- */
+  R.pyramid = async p => {
+    const sv = el('svg', {}), L = items(p.items || p.levels), n = Math.max(1, L.length), hl = new Set(arr(p.hl).map(Number)), H = 62, Bw = Math.max(360, Math.min(560, AW() - (L.some(x => x.note) ? 260 : 40)));
+    L.forEach((it, i) => { const y0 = i * (H + 6), w0 = Bw * (i + .35) / (n + .35), w1 = Bw * (i + 1.35) / (n + .35), c = col(it.color, i), id = it.id || it.label || i, hot = hl.has(i), g = el('g', { 'data-k': 'py:' + id }, sv);
+      el('path', { d: `M${-w0 / 2},${y0} L${w0 / 2},${y0} L${w1 / 2},${y0 + H} L${-w1 / 2},${y0 + H} Z`, fill: hot ? c : soft(c, .2), stroke: c, 'stroke-width': hot ? 3 : 1.6, 'stroke-linejoin': 'round' }, g);
+      txt(g, it.label, 0, y0 + H / 2 + 1, { size: W(it.label, 22) > w0 - 16 ? 19 : 22, weight: 700, base: 'central', fill: hot ? '#fff' : INK });
+      if (it.note) { const xr = Bw / 2 + 30; el('line', { x1: w1 / 2 - (w1 - w0) / 4 + 6, y1: y0 + H / 2, x2: xr - 8, y2: y0 + H / 2, stroke: '#c5c5cd', 'stroke-width': 1.5, 'stroke-dasharray': '3 4' }, g); txt(g, it.note, xr, y0 + H / 2 + 1, { anchor: 'start', size: 19, fill: SUB, base: 'central' }); } });
+    if (p.up || p.down) { const ah = marker(sv, SUB), x = -Bw / 2 - 34, yb = n * (H + 6) - 6; el('line', { x1: x, y1: p.up ? yb : 0, x2: x, y2: p.up ? 6 : yb - 6, stroke: SUB, 'stroke-width': 2.5, 'marker-end': ah, 'data-k': 'pya' }, sv);
+      const t = txt(sv, p.up || p.down, x - 14, yb / 2, { anchor: 'middle', size: 19, fill: SUB, k: 'pyt' }); t.setAttribute('transform', `rotate(-90 ${x - 14} ${yb / 2})`); }
+    return sv;
+  };
+
+  /* ---------- balance：天平（等式兩邊、比較輕重）：左右放東西，傾斜由兩邊重量算；相等就水平並顯示＝ ---------- */
+  R.balance = async p => {
+    const sv = el('svg', {}), Lf = items(p.left), Rt = items(p.right), wsum = (A, v) => v != null ? num(v) : A.reduce((q, it) => q + (it.w != null ? num(it.w) : 1), 0);
+    const anyW = p.lw != null || p.rw != null || Lf.concat(Rt).some(it => it.w != null), lw = anyW ? wsum(Lf, p.lw) : 1, rw = anyW ? wsum(Rt, p.rw) : 1, mx = Math.max(lw, rw, 1e-9), ang = Math.max(-14, Math.min(14, (rw - lw) / mx * 14)), eq = Math.abs(rw - lw) < 1e-9;
+    const half = Math.max(170, Math.min(260, (AW() - 120) / 2)), r = ang * Math.PI / 180, ly = -half * Math.sin(r), ry = half * Math.sin(r), top = 0;
+    el('path', { d: `M-46,230 L46,230 L0,${top + 6} Z`, fill: '#ececf1', stroke: '#9a9aa3', 'stroke-width': 2, 'stroke-linejoin': 'round', 'data-k': 'bst' }, sv);
+    el('rect', { x: -80, y: 228, width: 160, height: 10, rx: 5, fill: '#b9b9c2', 'data-k': 'bbs' }, sv);
+    el('line', { x1: -half * Math.cos(r), y1: top + ly, x2: half * Math.cos(r), y2: top + ry, stroke: INK, 'stroke-width': 6, 'stroke-linecap': 'round', 'data-k': 'bbm' }, sv);
+    el('circle', { cx: 0, cy: top, r: 9, fill: INK, 'data-k': 'bpv' }, sv);
+    const pan = (A, sx, sy, side) => { const pw = Math.max(150, Math.min(half * 1.1, 60 + Math.max(...A.map(it => W(it.label, 27) + 34), 0) * Math.min(3, A.length))), py = sy + 120;
+      el('path', { d: `M${sx},${sy} L${sx - pw / 2 + 10},${py} M${sx},${sy} L${sx + pw / 2 - 10},${py}`, stroke: '#9a9aa3', 'stroke-width': 1.6, fill: 'none', 'data-k': 'bstr' + side }, sv);
+      el('path', { d: `M${sx - pw / 2},${py} Q${sx},${py + 34} ${sx + pw / 2},${py}`, fill: '#f4f4f7', stroke: '#6b6b75', 'stroke-width': 2.4, 'data-k': 'bpan' + side }, sv);
+      const per = Math.min(3, Math.max(1, A.length)), bw = (pw - 24) / per; A.forEach((it, i) => { const row = Math.floor(i / per), k = i % per, n0 = Math.min(per, A.length - row * per), x = sx - n0 * bw / 2 + k * bw + bw / 2, y = py - 32 - row * 62, c = col(it.color, side === 'L' ? 0 : 1), id = it.id || it.label + i, g = el('g', { 'data-k': 'bi' + side + ':' + id }, sv);
+        el('rect', { x: x - bw / 2 + 4, y: y - 27, width: bw - 8, height: 54, rx: 12, fill: soft(c, .18), stroke: c, 'stroke-width': 2.4 }, g); txt(g, it.label, x, y + 1, { size: 27, weight: 800, base: 'central' }); }); };
+    pan(Lf, -half * Math.cos(r), top + ly, 'L'); pan(Rt, half * Math.cos(r), top + ry, 'R');
+    if (eq && p.sign !== false) txt(sv, '=', 0, 120, { size: 44, weight: 800, fill: ACC, k: 'beq', base: 'central' });
+    if (p.label) txt(sv, p.label, 0, 282, { size: 24, weight: 600, fill: SUB, k: 'blb' });
+    return sv;
+  };
+
+  /* ---------- fraction：分數（長條或圓）：n/d 塗幾格；items 多個就上下對齊比大小或看等值 ---------- */
+  R.fraction = async p => {
+    const sv = el('svg', {}), L = p.items ? items(p.items) : [{ n: p.n, d: p.d, label: p.label, color: p.color }], circ = String(p.style || '') === 'circle', Bw = Math.max(320, Math.min(560, AW() - 160));
+    L.forEach((it, i) => { const n = Math.max(0, Math.round(num(it.n))), d = Math.max(1, Math.min(48, Math.round(num(it.d)))), c = col(it.color, i), id = it.id || i, g = el('g', { 'data-k': 'fr:' + id }, sv), lab = it.label != null ? String(it.label) : `${n}/${d}`;
+      if (!circ) { const y = i * 92, sw = Bw / d; for (let k = 0; k < d; k++) el('rect', { x: k * sw, y, width: sw, height: 56, fill: k < n ? c : '#fff', 'fill-opacity': k < n ? .85 : 1, stroke: '#6b6b75', 'stroke-width': 1.8, 'data-k': `fc:${id}:${k}` }, g);
+        el('rect', { x: 0, y, width: Bw, height: 56, rx: 4, fill: 'none', stroke: INK, 'stroke-width': 2.6 }, g); txt(g, lab, Bw + 26, y + 29, { anchor: 'start', size: 28, weight: 800, fill: c, base: 'central' }); }
+      else { const R0 = 110, cx = i * (R0 * 2 + 90); for (let k = 0; k < d; k++) { const a0 = -Math.PI / 2 + k / d * 2 * Math.PI, a1 = a0 + 2 * Math.PI / d, P = a => [cx + R0 * Math.cos(a), R0 * Math.sin(a)], [x0, y0] = P(a0), [x1, y1] = P(a1);
+          el('path', { d: d === 1 ? `M${cx - R0},0 A${R0},${R0} 0 1 1 ${cx + R0},0 A${R0},${R0} 0 1 1 ${cx - R0},0 Z` : `M${cx},0 L${x0},${y0} A${R0},${R0} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1},${y1} Z`, fill: k < n ? c : '#fff', 'fill-opacity': k < n ? .85 : 1, stroke: '#6b6b75', 'stroke-width': 1.8, 'stroke-linejoin': 'round', 'data-k': `fc:${id}:${k}` }, g); }
+        el('circle', { cx, cy: 0, r: R0, fill: 'none', stroke: INK, 'stroke-width': 2.6 }, g); txt(g, lab, cx, R0 + 44, { size: 28, weight: 800, fill: c }); } });
+    return sv;
+  };
+
+  /* ---------- check：條件清單（✓ 成立、✗ 不成立、空的＝還沒判斷）：判斷題、條件、檢查步驟 ---------- */
+  R.check = async p => {
+    const sv = el('svg', {}), L = items(p.items), Wd = Math.max(300, Math.min(AW() - 40, 60 + Math.max(...L.map(it => Math.max(W(it.label, 23), W(it.note || '', 19))), 160) + 40)); let y = 0;
+    if (p.title) { txt(sv, p.title, 0, 6, { anchor: 'start', size: 25, weight: 800, k: 'ckt' }); y = 36; }
+    L.forEach((it, i) => { const st = it.ok === true || it.ok === 'ok' || it.ok === 1 ? 'ok' : it.ok === false || it.ok === 'no' || it.ok === 0 ? 'no' : 'q', id = it.id || it.label || i, g = el('g', { 'data-k': 'ck:' + id }, sv), h = it.note ? 72 : 56, c = st === 'ok' ? '#2e9d55' : st === 'no' ? '#d1453b' : '#a5a5ad';
+      el('rect', { x: 0, y, width: Wd, height: h - 8, rx: 12, fill: st === 'q' ? '#fafafc' : soft(c, .1), stroke: st === 'q' ? '#e3e3e8' : soft(c, .45), 'stroke-width': 1.5 }, g);
+      const cy = y + (h - 8) / 2; el('circle', { cx: 30, cy, r: 15, fill: st === 'q' ? '#fff' : c, stroke: c, 'stroke-width': 2 }, g);
+      if (st === 'ok') el('path', { d: `M22,${cy} L28,${cy + 6} L39,${cy - 6}`, stroke: '#fff', 'stroke-width': 3.4, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
+      else if (st === 'no') el('path', { d: `M24,${cy - 6} L36,${cy + 6} M36,${cy - 6} L24,${cy + 6}`, stroke: '#fff', 'stroke-width': 3.4, fill: 'none', 'stroke-linecap': 'round' }, g);
+      txt(g, it.label, 58, it.note ? cy - 9 : cy + 1, { anchor: 'start', size: 23, weight: st === 'q' ? null : 700, base: 'central', fill: st === 'no' ? '#8a8a93' : INK });
+      if (it.note) txt(g, it.note, 58, cy + 18, { anchor: 'start', size: 19, base: 'central', fill: st === 'q' ? SUB : c });
+      y += h; });
+    if (p.result) { const ok = L.every(it => it.ok === true || it.ok === 'ok' || it.ok === 1); el('rect', { x: 0, y: y + 4, width: Wd, height: 54, rx: 12, fill: ok ? '#2e9d55' : '#d1453b', 'data-k': 'ckr' }, sv); txt(sv, p.result, Wd / 2, y + 32, { size: 24, weight: 800, fill: '#fff', base: 'central', k: 'ckrt' }); }
+    return sv;
+  };
+
+  /* ---------- sentence：句子拆解（文法、詞性、句型、翻譯對照）：每個字下面標詞性，hl 強調 ---------- */
+  R.sentence = async p => {
+    const sv = el('svg', {}), Wd = items(p.words).map(x => ({ ...x, t: String(x.t != null ? x.t : x.label) })), hl = new Set(arr(p.hl).map(Number)), maxW = Math.max(420, AW() - 40), FS = 34;
+    const lines = []; let line = [], x = 0; Wd.forEach((w, i) => { const tw = Math.max(W(w.t, FS) + 10, w.tag ? W(w.tag, 18) + 14 : 0); if (x + tw > maxW && line.length) { lines.push(line); line = []; x = 0; } line.push({ ...w, i, x, tw }); x += tw + (/^[\x00-\x7f]+$/.test(w.t) ? 18 : 6); }); if (line.length) lines.push(line);
+    let y = 0; const tags = Wd.some(w => w.tag);
+    lines.forEach(L => { L.forEach(w => { const c = w.color ? col(w.color, 0) : w.tag ? PAL[(['主', '動', '受', '形', '副', '介', '連', '補'].findIndex(k => String(w.tag).includes(k)) + 8) % 8] : INK, hot = hl.has(w.i), g = el('g', { 'data-k': 'sw:' + w.i }, sv), cx = w.x + w.tw / 2;
+        if (hot) el('rect', { x: w.x - 4, y: y - FS + 2, width: w.tw + 8, height: FS + 14, rx: 8, fill: soft(ACC, .18) }, g);
+        txt(g, w.t, cx, y, { size: FS, weight: hot ? 800 : 600, fill: hot ? ACC : INK });
+        if (w.tag) { el('path', { d: `M${w.x + 2},${y + 14} V${y + 20} H${w.x + w.tw - 2} V${y + 14}`, stroke: c, 'stroke-width': 2.4, fill: 'none', 'stroke-linecap': 'round' }, g); txt(g, w.tag, cx, y + 44, { size: 18, weight: 700, fill: c }); } });
+      y += tags ? 96 : 58; });
+    if (p.tr) wrap(p.tr, 22, maxW).forEach((s, j) => txt(sv, s, 0, y + j * 30 - 6, { anchor: 'start', size: 22, fill: SUB, k: 'str' + j }));
+    return sv;
+  };
+
+  /* ---------- chat：對話泡泡（語言會話、角色對話、歷史人物對話）：第一個說話的人在左邊 ---------- */
+  R.chat = async p => {
+    const sv = el('svg', {}), M = arr(p.msgs || p.lines).map(m => typeof m === 'object' && m ? m : { t: String(m) }), who0 = M.length ? M[0].who : null, maxB = Math.max(260, Math.min(460, AW() * .62)), Wd = Math.max(420, Math.min(AW() - 40, 640)); let y = 0;
+    M.forEach((m, i) => { const left = (m.side ? m.side === 'left' : m.who === who0), c = left ? '#2f6fd6' : '#e0662b', ls = wrap(m.t || '', 24, maxB - 36), tr = m.tr ? wrap(m.tr, 19, maxB - 36) : [], bw = Math.min(maxB, Math.max(...ls.map(s => W(s, 24)), ...tr.map(s => W(s, 19)), 40) + 36), bh = ls.length * 32 + tr.length * 26 + 26, x = left ? 0 : Wd - bw, g = el('g', { 'data-k': 'ch:' + i }, sv);
+      if (m.who) { txt(g, m.who, left ? x + 6 : x + bw - 6, y + 4, { anchor: left ? 'start' : 'end', size: 18, weight: 700, fill: c }); y += 12; }
+      el('rect', { x, y, width: bw, height: bh, rx: 18, fill: left ? '#eef3fd' : '#fdf0e8', stroke: left ? '#c9d8f5' : '#f3cfb8', 'stroke-width': 1.5 }, g);
+      el('path', { d: left ? `M${x + 14},${y + bh - 2} L${x - 6},${y + bh + 10} L${x + 30},${y + bh - 2}` : `M${x + bw - 14},${y + bh - 2} L${x + bw + 6},${y + bh + 10} L${x + bw - 30},${y + bh - 2}`, fill: left ? '#eef3fd' : '#fdf0e8', stroke: 'none' }, g);
+      ls.forEach((s, j) => txt(g, s, x + 18, y + 34 + j * 32, { anchor: 'start', size: 24, fill: INK }));
+      tr.forEach((s, j) => txt(g, s, x + 18, y + 34 + ls.length * 32 + j * 26 - 4, { anchor: 'start', size: 19, fill: SUB }));
+      y += bh + 26; });
     return sv;
   };
 
