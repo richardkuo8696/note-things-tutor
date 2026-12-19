@@ -34,10 +34,10 @@ def engine_html():
     n = s.count('src="lib/')
     s = s.replace('src="lib/', 'src="../sbe/lib/')
     s = sub1(s, '<script src="sb.js"></script>',
-             f'<script src="{versioned(ROOT / "engine/dist/kinema.js", "kinema")}"></script><script src="{versioned(ROOT / "sbe/sb.js", "sb")}"></script><script src="{versioned(D / "kin-host.js", "kin-host")}"></script>', 'sb.js')
+             f'<script src="{versioned(ROOT / "engine/dist/kinema.js", "kinema")}"></script><script src="{versioned(ROOT / "sbe/sb.js", "sb")}"></script><script src="{versioned(D / "kin-host.js", "kin-host")}"></script><script src="{versioned(D / "gen.js", "gen")}"></script>', 'sb.js')
     s = sub1(s, '<title>分鏡引擎畫面</title>', '<title>MIX A 引擎畫面</title>', '標題')
     # 畫面大小跟著外層畫板（?w=&h=）：舞台 CSS 也要跟著變
-    s = sub1(s, '<div id="stage"', '<script>{const q=new URLSearchParams(location.search),w=+q.get("w")||1280,h=+q.get("h")||800;document.write("<style>#stage{width:"+Math.max(960,Math.min(2600,w))+"px!important;height:"+Math.max(600,Math.min(2000,h))+"px!important}</style>");}</script><div id="stage"', '舞台大小')
+    s = sub1(s, '<div id="stage"', '<script>{const q=new URLSearchParams(location.search),w=+q.get("w")||1280,h=+q.get("h")||800;document.write("<style>#stage{width:"+Math.max(560,Math.min(2600,w))+"px!important;height:"+Math.max(400,Math.min(2000,h))+"px!important}</style>");}</script><div id="stage"', '舞台大小')
     if 'src="lib/' in s or n < 5:
         sys.exit('[mixa] engine.html 路徑沒改乾淨')
     (D / 'engine.html').write_text(s, encoding='utf8')

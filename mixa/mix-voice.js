@@ -9,7 +9,19 @@
 const SBV=(()=>{
   const TECH=new Set(['calculus','physics','logic','cs','linalg','circuits','electronics','em','optics','thermo','modern','chem','bio','math','stats','fluids','aero','engmath','mech','earth','astro','cs2']);
   const KW=800,KH=500;const KF=new Map();
-  const AP=__SB_AP__, FIRST=__SB_FIRST__, RP=__SB_RP__;
+  /* 通用圖（mixa/gen.js，任何科目都能用）＋「每格都要有圖」。Richard 12/20 手機截圖：開場只放一張小文字卡（說「畫板上是三個基本閘」卻沒畫閘）。
+     根因＝開場規則寫「一個 scene 或 text」，而且除了 text 沒有通用的圖可選；現在開場一定要有圖，text 只能當配角。 */
+  const GEN='\n\n更多通用的圖（任何科目都能用，引擎排版、算比例、補動畫）：\n'+
+    '17. bars：數量比較長條圖。{"kind":"bars","items":[{"label":"台北","v":120,"color":"藍","note":"小字"}],"unit":"萬人","dir":"v|h","hl":[0]}：高度比例由引擎算；同一個 label 下一格改 v，長條會長高、數字會數過去。\n'+
+    '18. compare：兩三樣東西並排對照。{"kind":"compare","cols":[{"title":"有絲分裂","color":"藍","items":["產生 2 個細胞","染色體數不變"]},{"title":"減數分裂","color":"橘","items":["產生 4 個細胞","染色體數減半"]}],"rows":["產物","染色體"],"hl":["0:1"]}：rows 可省（有寫時各欄同一列對齊），hl 寫「欄:列」。\n'+
+    '19. steps：流程、步驟、演算法、操作順序。{"kind":"steps","items":[{"label":"讀題","note":"小字"},"列式","計算"],"hl":1,"dir":"row|col"}：hl＝現在講到第幾步（從 0 起），之前的自動打勾變淡；下一格只改 hl 就會往下走。\n'+
+    '20. venn：集合、共同點與差異。{"kind":"venn","sets":[{"label":"貓","items":["會爬樹"]},{"label":"狗","items":["會看門"]}],"both":["哺乳類","寵物"]}（最多 3 個集合）\n'+
+    '21. card：新名詞、定義、概念。{"kind":"card","term":"光合作用","en":"Photosynthesis","def":"植物用光把二氧化碳和水變成葡萄糖和氧氣","points":["在葉綠體進行"],"eg":"例：白天葉子冒出的氣泡是氧氣"}：比 text 大、清楚，介紹新名詞一律用 card。\n'+
+    '22. pie：比例、組成（加起來是整體）。{"kind":"pie","items":[{"label":"氮","v":78},{"label":"氧","v":21},{"label":"其他","v":1}],"center":"空氣","hl":[1]}：百分比由引擎算。\n'+
+    '23. numline：數線、區間、真實比例的時間軸（年代、數值的距離要準）。{"kind":"numline","from":-5,"to":5,"marks":[{"x":2,"label":"A"}],"range":[{"from":-1,"to":3,"label":"解","open":[true,false]}],"arrows":[{"from":0,"to":3,"label":"+3"}]}\n'+
+    '\n每一格都要有「圖」當主角（1～23 裡 text 以外的種類，或 kin）：旁白說「畫板上是…／你看這個…」的東西一定要真的畫出來，不能只寫成文字。text 只能當配角（旁邊補一兩行重點），不能單獨成為一格的畫面。找不到更合適的圖時，名詞用 card、步驟用 steps、比較用 compare 或 bars、組成用 pie、關係用 graph 或 scene。';
+  const AP=__SB_AP__+GEN, FIRST0=__SB_FIRST__, RP=__SB_RP__;
+  const FIRST='\n\n【回答方式】這是即時回答：學生剛問，你寫好一格畫面就立刻播。第 0 格是開場：一句話點出等一下要看什麼，畫面放一張最基本、不可能錯、馬上畫得出來的「圖」（scene、card、steps、compare、bars、cells、graph… 選最貼切的，最多 3～5 個東西），不要只放文字。之後逐格展開，每格只加一點新東西，像老師邊講邊畫。整個回答 4～6 格，最後一格收尾。';void FIRST0;
   const VOICE='\n\n【這次的情況】有一位語音老師正在用說的講解，你的分鏡是配合老師講解的畫面：畫面上不顯示旁白字幕，say 只用來決定每格停多久，寫成老師這格大約會講的一兩句話就好。依照「要畫的內容」畫，沿用畫面上已有的例子和名稱。';
   /* 語音同步（Richard 12/19 要：語音講什麼、畫面就顯示什麼）：一個作者＋一個時鐘。
      分鏡每格的 say 就是老師要念的話（交給語音那邊用老師的聲音念），畫面不自己計時，念到第 k 格才換到第 k 格。
@@ -36,12 +48,19 @@ const SBV=(()=>{
     try{ov.remove();}catch(e){}ov=null;fr=null;ready=false;mount();}
   const pre=()=>{try{if(!ov)mount();}catch(e){}};
   setTimeout(()=>{(window.requestIdleCallback||(f=>setTimeout(f,1)))(pre,{timeout:4000});},1500);
+  /* App 現在是不是深色：看畫板（或往上找到的第一個有底色的元素）的底色亮度 */
+  function dkNow(){try{let e=document.getElementById('board')||document.body,c='';for(;e&&e.nodeType===1;e=e.parentElement){c=getComputedStyle(e).backgroundColor;const m=c.match(/[\d.]+/g);if(m&&(m.length<4||+m[3]>.5))break;c='';}
+    if(!c)c=getComputedStyle(document.body).backgroundColor;const m=(c.match(/[\d.]+/g)||[255,255,255]).map(Number),lum=(0.2126*m[0]+0.7152*m[1]+0.0722*m[2])/255;return {dark:lum<.42,lum,bg:'rgb('+m[0]+','+m[1]+','+m[2]+')'};}catch(e){return {dark:false,lum:1,bg:'#fff'};}}
   function mount(){if(ov)return;mAR=arNow();
     ov=document.createElement('div');ov.id='sbOv';ov.style.cssText='position:fixed;display:none;overflow:hidden;background:#fff;pointer-events:none';
-    {const b=box(),ar=b.w/b.h;if(ar>=1.6){SH=800;SW=Math.round(Math.min(2600,800*ar));}else{SW=1280;SH=Math.round(Math.min(2000,1280/Math.max(.5,ar)));}}
-    fr=document.createElement('iframe');fr.src='mixa/engine.html?nosub=1&w='+SW+'&h='+SH;fr.title='分鏡動畫';fr.setAttribute('tabindex','-1');fr.style.cssText='position:absolute;left:0;top:0;width:'+SW+'px;height:'+SH+'px;border:0;transform-origin:0 0;pointer-events:none';
+    /* 舞台（引擎的邏輯畫面）大小跟著畫板的實際大小：以前一律 1280 寬，手機畫板約 400 寬 → 整個畫面縮成 0.3 倍，字只剩 6–8px（12/20 截圖「字太小」的根因）。
+       現在縮放最多到 0.62 倍（字級底線 18px → 實際至少約 11px），平板、電腦不變 */
+    {const b=box(),k0=Math.min(1,Math.max(.62,Math.min(b.w/1280,b.h/800)));SW=Math.round(Math.max(600,Math.min(2600,b.w/k0)));SH=Math.round(Math.max(420,Math.min(2000,b.h/k0)));}
+    const th=dkNow();fr=document.createElement('iframe');fr.src='mixa/engine.html?nosub=1&w='+SW+'&h='+SH+(th.dark?'&dk=1&lum='+th.lum.toFixed(3)+'&bg='+encodeURIComponent(th.bg):'');ov.style.background=th.bg||'#fff';fr.title='分鏡動畫';fr.setAttribute('tabindex','-1');fr.style.cssText='position:absolute;left:0;top:0;width:'+SW+'px;height:'+SH+'px;border:0;transform-origin:0 0;pointer-events:none';
     ov.appendChild(fr);const bd=document.getElementById('board');(bd&&bd.parentNode?bd:document.body.lastChild).after(ov);
     place();if(mount.on)return;mount.on=1;addEventListener('resize',place);
+    /* 換主題（深色／淺色）：告訴畫面換顏色、底色跟著 App */
+    try{new MutationObserver(()=>{const t=dkNow();if(ov)ov.style.background=t.bg||'#fff';try{fr&&fr.contentWindow.postMessage(Object.assign({cmd:'theme'},t),'*');}catch(e){}}).observe(document.body,{attributes:true,attributeFilter:['data-theme','class']});}catch(e){}
     addEventListener('message',e=>{if(!fr||e.source!==fr.contentWindow)return;const m=e.data||{};
       if(m.ev==='ready'){ready=true;return;}
       if(m.ev==='frame'&&A){A.fi=m.fi;}
