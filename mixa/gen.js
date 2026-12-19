@@ -222,9 +222,11 @@
   /* ---------- cycle：循環（水循環、細胞週期、PDCA…）：節點排一圈，弧形箭頭依序接回起點 ---------- */
   R.cycle = async p => {
     const sv = el('svg', {}), L = items(p.items || p.steps), n = Math.max(2, L.length), cur = p.hl == null ? -1 : num(p.hl);
-    const bw = Math.max(110, Math.min(200, Math.max(...L.map(it => W(it.label, 22))) + 34)), R0 = Math.max(150, (bw + 30) * n / (2 * Math.PI) + 40), am = marker(sv, '#9a9aa3');
+    const bw = Math.max(110, Math.min(200, Math.max(...L.map(it => W(it.label, 22))) + 34)), R0 = Math.max(150, (bw + 30) * n / (2 * Math.PI) + 40, n > 5 ? (bw * .75 + 64) * n / (2 * Math.PI) : 0), am = marker(sv, '#9a9aa3');
     const pos = L.map((_, i) => { const a = -Math.PI / 2 + i / n * Math.PI * 2; return [R0 * Math.cos(a), R0 * Math.sin(a), a]; });
-    L.forEach((_, i) => { const a0 = pos[i][2], a1 = pos[(i + 1) % n][2] + (i + 1 === n ? Math.PI * 2 : 0), pad = (bw * .55 + 16) / R0, s0 = a0 + pad, s1 = a1 - pad; if (s1 <= s0) return;
+    /* 箭頭弧從框的邊緣出發：沿圓周方向，框在頂／底是橫的（半寬 bw/2）、在兩側是直的（半高 h/2），所以每個節點的留白角度不一樣 */
+    const hh = L.map(it => it.note ? 32 : 24), padA = (i, a) => { const sx = Math.abs(Math.sin(a)), cx = Math.abs(Math.cos(a)); return (Math.min(sx > .01 ? bw / 2 / sx : 1e9, cx > .01 ? hh[i] / cx : 1e9) + 12) / R0; };
+    L.forEach((_, i) => { const a0 = pos[i][2], a1 = pos[(i + 1) % n][2] + (i + 1 === n ? Math.PI * 2 : 0), s0 = a0 + padA(i, a0), s1 = a1 - padA((i + 1) % n, a1) - 4 / R0; if (s1 - s0 < 10 / R0) return;
       const P = t => [R0 * Math.cos(t), R0 * Math.sin(t)], [x0, y0] = P(s0), [x1, y1] = P(s1);
       el('path', { d: `M${x0},${y0} A${R0},${R0} 0 ${s1 - s0 > Math.PI ? 1 : 0} 1 ${x1},${y1}`, fill: 'none', stroke: '#9a9aa3', 'stroke-width': 2.5, 'marker-end': am, 'data-k': 'ca:' + i }, sv); });
     L.forEach((it, i) => { const [x, y] = pos[i], c = col(it.color, i), now = i === cur, id = it.id || it.label || i, g = el('g', { 'data-k': 'cn:' + id }, sv), h = it.note ? 64 : 48;
@@ -238,16 +240,18 @@
 
   /* ---------- quad：四象限（兩個軸各分高低），東西放進對應象限 ---------- */
   R.quad = async p => {
-    const sv = el('svg', {}), S = Math.min(240, (AW() - 120) / 2), it = items(p.items), xl = arr(p.x || ['低', '高']).map(String), yl = arr(p.y || ['低', '高']).map(String), q = arr(p.names || p.quads).map(String);
+    const sv = el('svg', {}), S = Math.min(270, (AW() - 120) / 2), it = items(p.items), xl = arr(p.x || ['低', '高']).map(String), yl = arr(p.y || ['低', '高']).map(String), q = arr(p.names || p.quads).map(String);
     const fills = ['#2f6fd6', '#2e9d55', '#d9a400', '#e0662b'];
     [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([cx, cy], k) => { const x = cx * S, y = (1 - cy) * S; el('rect', { x: x + 3, y: y + 3, width: S - 6, height: S - 6, rx: 14, fill: soft(fills[k], .1), 'data-k': 'qq' + k }, sv); if (q[k]) txt(sv, q[k], x + S / 2, y + 32, { size: 20, weight: 700, fill: fills[k], k: 'qn' + k }); });
     el('line', { x1: 0, y1: S * 2 + 6, x2: S * 2 + 24, y2: S * 2 + 6, stroke: '#6b6b75', 'stroke-width': 2.5, 'marker-end': marker(sv, '#6b6b75') }, sv);
     el('line', { x1: -6, y1: S * 2, x2: -6, y2: -24, stroke: '#6b6b75', 'stroke-width': 2.5, 'marker-end': marker(sv, '#6b6b75') }, sv);
     if (p.xlabel) txt(sv, p.xlabel, S, S * 2 + 62, { size: 21, weight: 700, k: 'qxl' }); if (p.ylabel) txt(sv, p.ylabel, -18, -36, { size: 21, weight: 700, anchor: 'start', k: 'qyl' });
     xl.forEach((s, i) => txt(sv, s, i * S + S / 2, S * 2 + 32, { size: 18, fill: SUB })); yl.forEach((s, i) => txt(sv, s, -16, (1 - i) * S + S / 2, { size: 18, fill: SUB, anchor: 'end', base: 'central' }));
-    const slot = {}; it.forEach((o, i) => { const k = Math.max(0, Math.min(3, Math.round(num(o.q != null ? o.q : o.quad)) - 1 >= 0 ? Math.round(num(o.q != null ? o.q : o.quad)) - 1 : 0)), cx = k % 2, cy = k > 1 ? 1 : 0;
-      /* q：1＝左下、2＝右下、3＝左上、4＝右上（x 高在右、y 高在上） */ const j = slot[k] = (slot[k] || 0) + 1, x = cx * S + S / 2, y = (1 - cy) * S + 34 + j * 40, c = col(o.color, k);
-      const g = el('g', { 'data-k': 'qi:' + (o.id || o.label) }, sv); el('circle', { cx: x - W(o.label, 20) / 2 - 14, cy: y - 6, r: 6, fill: c }, g); txt(g, o.label, x + 2, y, { size: 22 }); });
+    /* 每個象限的項目：整塊置中、項目靠左對齊（圓點對齊成一條直線），圓點用象限的顏色；太多太長就縮字 */
+    const byQ = [[], [], [], []]; it.forEach(o => { const qv = Math.round(num(o.q != null ? o.q : o.quad)); byQ[Math.max(0, Math.min(3, (qv || 1) - 1))].push(o); });
+    byQ.forEach((L, k) => { if (!L.length) return; const cx = k % 2, cy = k > 1 ? 1 : 0, c = fills[k], fs = Math.max(17, Math.min(22, (S - 60) / Math.max(1, ...L.map(o => W(o.label, 1))), (S - 60) / L.length / 1.75));
+      const lh = fs * 1.75, bwid = Math.max(...L.map(o => W(o.label, fs))) + 20, x0 = cx * S + Math.max(14, (S - bwid) / 2), y0 = (1 - cy) * S + (q[k] ? 66 : 30);
+      L.forEach((o, j) => { const y = y0 + j * lh, g = el('g', { 'data-k': 'qi:' + (o.id || o.label) }, sv); el('circle', { cx: x0 + 5, cy: y - fs * .32, r: 5.5, fill: o.color ? col(o.color, k) : c }, g); txt(g, o.label, x0 + 18, y, { size: fs, anchor: 'start' }); }); });
     return sv;
   };
 
@@ -285,9 +289,29 @@
   };
 
   /* ---------- io：輸入 → 過程 → 輸出（反應、函數機器、系統、光合作用…） ---------- */
+  /* io 的直式版：輸入一排在上、過程框在中、輸出一排在下（窄舞台用） */
+  const ioV = (sv, I, O, box, p, am) => {
+    const c = col(p.color, 1), lim = AW() - 40, pw = s => W(s, 21) + 34;
+    const rows = L => { const R2 = [[]]; let w = 0; L.forEach(s => { const x = pw(s); if (w + x > lim && R2[R2.length - 1].length) { R2.push([]); w = 0; } R2[R2.length - 1].push(s); w += x + 14; }); return R2.filter(r => r.length); };
+    const place = (L, y0) => { const out = []; rows(L).forEach((r, ri) => { const tw = r.reduce((a, s) => a + pw(s) + 14, -14); let x = -tw / 2; r.forEach(s => { out.push({ s, x, w: pw(s), y: y0 + ri * 52 }); x += pw(s) + 14; }); }); return out; };
+    const PI = place(I, 0), ih = PI.length ? PI[PI.length - 1].y + 40 : 0, bw = Math.max(220, W(box, 26) + 60), bh = p.note ? 96 : 76, by = ih + 64;
+    const PO = place(O, by + bh + 64);
+    el('rect', { x: -bw / 2, y: by, width: bw, height: bh, rx: 18, fill: soft(c, .14), stroke: c, 'stroke-width': 2.5, 'data-k': 'iob' }, sv);
+    txt(sv, box, 0, by + bh / 2 + (p.note ? -12 : 1), { size: 26, weight: 800, base: 'central', k: 'iot' }); if (p.note) txt(sv, p.note, 0, by + bh / 2 + 22, { size: 18, fill: SUB, base: 'central', k: 'ion' });
+    const pill = (o, side, i, n) => { const g = el('g', { 'data-k': (side ? 'io+' : 'io-') + o.s }, sv);
+      el('rect', { x: o.x, y: o.y, width: o.w, height: 40, rx: 20, fill: '#fff', stroke: '#b9b9c2', 'stroke-width': 1.6 }, g); txt(g, o.s, o.x + o.w / 2, o.y + 21, { size: 21, base: 'central' });
+      const cx = o.x + o.w / 2, bxp = (i - (n - 1) / 2) * Math.min(46, (bw - 40) / Math.max(1, n - 1));
+      const [x0, y0, x1, y1] = side ? [bxp, by + bh + 8, cx, o.y - 10] : [cx, o.y + 48, bxp, by - 10];
+      el('line', { x1: x0, y1: y0, x2: x1, y2: y1, stroke: '#6b6b75', 'stroke-width': 2.2, 'marker-end': am }, g);
+      if (p.flow !== false) mover(live(sv, (side ? 'o' : 'i') + i), `M${x0},${y0} L${x1},${y1}`, 1.4, side ? c : '#6b6b75', side ? .8 + i * .2 : i * .2, 4.5); };
+    PI.forEach((o, i) => pill(o, 0, i, PI.length)); PO.forEach((o, i) => pill(o, 1, i, PO.length));
+    if (p.inLabel) txt(sv, p.inLabel, 0, -16, { size: 18, fill: SUB, k: 'iol' }); if (p.outLabel) txt(sv, p.outLabel, 0, PO.length ? PO[PO.length - 1].y + 66 : by + bh + 40, { size: 18, fill: SUB, k: 'ior' });
+    return sv;
+  };
   R.io = async p => {
     const sv = el('svg', {}), I = arr(p.in || p.inputs).map(String), O = arr(p.out || p.outputs).map(String), box = String(p.box || p.process || ''), am = marker(sv, '#6b6b75');
     const iw = Math.max(90, ...I.map(s => W(s, 21) + 30)), ow = Math.max(90, ...O.map(s => W(s, 21) + 30)), bw = Math.max(150, W(box, 26) + 50), bh = Math.max(100, Math.max(I.length, O.length) * 52 + 20), gap = Math.max(60, Math.min(110, (AW() - iw - ow - bw) / 2));
+    if (iw + ow + bw + 120 > AW()) return ioV(sv, I, O, box, p, am);   /* 手機上三欄排不下（會被裁掉）：改成上→中→下 */
     const bx = iw + gap, ox = bx + bw + gap, c = col(p.color, 1);
     el('rect', { x: bx, y: -bh / 2, width: bw, height: bh, rx: 18, fill: soft(c, .14), stroke: c, 'stroke-width': 2.5, 'data-k': 'iob' }, sv); txt(sv, box, bx + bw / 2, p.note ? -10 : 1, { size: 26, weight: 800, base: 'central', k: 'iot' }); if (p.note) txt(sv, p.note, bx + bw / 2, 24, { size: 18, fill: SUB, base: 'central', k: 'ion' });
     const col0 = (L, x0, w, side) => L.forEach((s, i) => { const y = (i - (L.length - 1) / 2) * 52, g = el('g', { 'data-k': (side ? 'io+' : 'io-') + s }, sv);
