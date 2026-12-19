@@ -163,9 +163,10 @@
     arr(p.arrows).forEach((g, i) => { const x0 = X(g.from), x1 = X(g.to), y = -22 - (arr(p.range || p.ranges).length) * 34 - 40, c = col(g.color, i + 1), hgt = Math.min(70, Math.abs(x1 - x0) * .35 + 20); const gg = el('g', { 'data-k': 'na:' + (g.id || g.label || i) }, sv);
       el('path', { d: `M${x0},-6 Q${(x0 + x1) / 2},${-6 - hgt * 2} ${x1},-8`, fill: 'none', stroke: c, 'stroke-width': 2.8, 'marker-end': marker(sv, c) }, gg);
       if (g.label) txt(gg, g.label, (x0 + x1) / 2, -14 - hgt, { size: 20, weight: 700, fill: c }); });
+    const rows = [];
     arr(p.marks || p.points).forEach((m, i) => { const x = X(m.x != null ? m.x : m.at), c = col(m.color, i + 1), id = m.id || m.label || i; const g = el('g', { 'data-k': 'nm:' + id }, sv);
       el('circle', { cx: x, cy: 0, r: 9, fill: c, stroke: '#fff', 'stroke-width': 2.5 }, g);
-      if (m.label) txt(g, m.label, x, 70 + (i % 2) * 28, { size: 21, weight: 700, fill: c });
+      if (m.label) { const w = W(m.label, 21) / 2 + 8; let row = 0; while ((rows[row] || []).some(([a, b]) => x + w > a && x - w < b)) row++; (rows[row] = rows[row] || []).push([x - w, x + w]); txt(g, m.label, x, 68 + row * 28, { size: 21, weight: 700, fill: c }); }
       if (m.note) txt(g, m.note, x, 96 + (i % 2) * 28, { size: 18, fill: SUB }); });
     sv.setAttribute('data-placelabels', '1'); return sv;
   };
@@ -289,6 +290,16 @@
       [...sv.querySelectorAll('g[data-k^="ar:"]')].slice(0, 8).forEach((g, i) => { const pth = g.querySelector('path[marker-end]'); if (!pth) return; const d = pth.getAttribute('d'); if (!d) return;
         const lg = live(sv, 'sa' + i); mover(lg, d, 1.7, pth.getAttribute('stroke') || '#6b6b75', i * .35, 5); }); } catch (e) { } return sv; };
 
+  /* ---------- plot（sb.js）加 "trace":"曲線id"（或 true＝第一條）：一個點沿著曲線來回走（切線斜率、速度、極值時用） ---------- */
+  const plot0 = R.plot;
+  if (plot0) R.plot = async p => { const sv = await plot0(p); try { if (!p.trace) return sv;
+      const g = sv.querySelector(p.trace === true ? 'g[data-k^="curve:"]' : `g[data-k="curve:${String(p.trace).replace(/"/g, '')}"]`) || sv.querySelector('g[data-k^="curve:"]'); const pth = g && g.querySelector('path[data-pts]'); if (!pth) return sv;
+      const cr = sv.querySelector('clipPath rect'); const bx = cr ? [+cr.getAttribute('x'), +cr.getAttribute('y'), +cr.getAttribute('width'), +cr.getAttribute('height')] : null;
+      const pts = JSON.parse(pth.dataset.pts).filter(q => !bx || (q[0] >= bx[0] && q[0] <= bx[0] + bx[2] && q[1] >= bx[1] && q[1] <= bx[1] + bx[3])); if (pts.length < 4) return sv;
+      const d = 'M' + pts.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' L'), c = pth.getAttribute('stroke') || ACC, lg = live(sv, 'tr');
+      const dot = el('g', {}, lg); el('circle', { r: 13, fill: c, opacity: .18 }, dot); el('circle', { r: 7.5, fill: c, stroke: '#fff', 'stroke-width': 2.5 }, dot);
+      el('animateMotion', { path: d, dur: '5s', repeatCount: 'indefinite', keyPoints: '0;1;0', keyTimes: '0;.5;1', calcMode: 'spline', keySplines: '.45 0 .55 1;.45 0 .55 1' }, dot); } catch (e) { } return sv; };
+
   /* ---------- 深色模式：外層頁面告訴我們 App 的底色 ---------- */
   const css = document.createElement('style');
   css.textContent = 'html.dk,html.dk body{background:var(--dkbg,#1c1c1f)!important}' +
@@ -296,6 +307,11 @@
     /* 照片、圖示圖片要再反相回來（不然人臉、地圖會變底片） */
     'html.dk #stage img,html.dk #stage image,html.dk #stage video{filter:saturate(1.087) contrast(var(--dki,1.28)) hue-rotate(180deg) invert(1)}' +
     'html.dk .panel{box-shadow:none!important;border-color:#dcdce2!important}' +
+    /* 標題：大一點、橘色底線畫出來；面板小標題字放大 */
+    '#title{font-size:25px!important;font-weight:750!important;letter-spacing:.3px!important}' +
+    '#title:after{width:44px!important;height:3px!important;border-radius:2px;background:#e0662b!important;animation:ttlbar .7s cubic-bezier(.2,.8,.2,1) both .15s}' +
+    '@keyframes ttlbar{from{width:0}to{width:44px}}' +
+    '.panel .cap{font-size:17px!important;color:#55555f!important;font-weight:600}' +
     /* 表格：課本／簡報風格（外框圓角、表頭淡底、只留細橫線、隔列淡底），取代黑色粗格線 */
     'table.sbt{border-collapse:separate!important;border-spacing:0;font-size:21px;border:1.5px solid #d2d2da;border-radius:12px;overflow:hidden;background:#fff}' +
     'table.sbt td,table.sbt th{border:none!important;padding:11px 20px;line-height:1.35}' +
