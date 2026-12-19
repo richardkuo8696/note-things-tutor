@@ -328,8 +328,8 @@
     const sv = el('svg', {}), L = items(p.items || [p]).slice(0, 4), per = L.length > 2 && (AW() - 20) / L.length - 16 < 190 ? 2 : L.length, cw = Math.max(190, Math.min(260, (AW() - 20) / Math.max(1, per) - 16));   /* 手機上三四個放不下一排：改兩個一排 */
     L.forEach((it, i) => { const x = (i % per) * (cw + 18), y0 = Math.floor(i / per) * 168, c = col(it.color, i), id = it.id || it.label || i, g = el('g', { 'data-k': 'sx:' + id, transform: y0 ? `translate(0,${y0})` : null }, sv);
       el('rect', { x, y: 0, width: cw, height: 150, rx: 18, fill: soft(c, .1), 'data-k': 'sb:' + id }, g);
-      const vs = String(it.v != null ? it.v : it.value != null ? it.value : ''), fs = Math.min(52, (cw - 30) / Math.max(1, W(vs + (it.unit || ''), 1)));
-      const t = txt(g, vs, x + cw / 2 - (it.unit ? W(it.unit, 22) / 2 : 0), 78, { size: Math.max(28, fs), weight: 800, fill: c, k: 'sv:' + id }); if (it.unit) { const u = el('tspan', { 'font-size': 22, fill: SUB, dx: 6 }, t); u.textContent = it.unit; }
+      const vs = String(it.v != null ? it.v : it.value != null ? it.value : ''), us = it.unit ? Math.max(15, Math.min(22, 22 * cw * .5 / W(it.unit, 22))) : 0, uw = it.unit ? W(it.unit, us) + 6 : 0, fs = Math.max(24, Math.min(52, (cw - 32 - uw) / Math.max(1, W(vs, 1))));   /* 數字＋單位一起量，放不下先縮單位再縮數字，不會超出卡片 */
+      const vw = W(vs, fs), t = txt(g, vs, x + (cw - vw - uw) / 2, 78, { anchor: 'start', size: fs, weight: 800, fill: c, k: 'sv:' + id }); if (it.unit) { const u = el('tspan', { 'font-size': us, fill: SUB, dx: 6 }, t); u.textContent = it.unit; }
       wrap(it.label || '', 19, cw - 24).slice(0, 2).forEach((s, j) => txt(g, s, x + cw / 2, 116 + j * 24, { size: 19, fill: '#45454d' })); });
     return sv;
   };
@@ -337,10 +337,11 @@
   /* ---------- pyramid：金字塔層級（需求層次、食物鏈、能量塔、學習金字塔）：上窄下寬，items 由上到下 ---------- */
   R.pyramid = async p => {
     const sv = el('svg', {}), L = items(p.items || p.levels), n = Math.max(1, L.length), hl = new Set(arr(p.hl).map(Number)), H = 62, Bw = Math.max(360, Math.min(560, AW() - (L.some(x => x.note) ? 260 : 40)));
-    L.forEach((it, i) => { const y0 = i * (H + 6), w0 = Bw * (i + .35) / (n + .35), w1 = Bw * (i + 1.35) / (n + .35), c = col(it.color, i), id = it.id || it.label || i, hot = hl.has(i), g = el('g', { 'data-k': 'py:' + id }, sv);
+    L.forEach((it, i) => { const y0 = i * (H + 6), w0 = Bw * (i + .8) / (n + .8), w1 = Bw * (i + 1.8) / (n + .8), mw = (w0 + w1) / 2 - 18, fz = Math.max(15, Math.min(22, 22 * mw / Math.max(1, W(it.label, 22)))), c = col(it.color, i), id = it.id || it.label || i, hot = hl.has(i), g = el('g', { 'data-k': 'py:' + id }, sv);
       el('path', { d: `M${-w0 / 2},${y0} L${w0 / 2},${y0} L${w1 / 2},${y0 + H} L${-w1 / 2},${y0 + H} Z`, fill: hot ? c : soft(c, .2), stroke: c, 'stroke-width': hot ? 3 : 1.6, 'stroke-linejoin': 'round' }, g);
-      txt(g, it.label, 0, y0 + H / 2 + 1, { size: W(it.label, 22) > w0 - 16 ? 19 : 22, weight: 700, base: 'central', fill: hot ? '#fff' : INK });
+      txt(g, it.label, 0, y0 + H / 2 + 1, { size: fz, weight: 700, base: 'central', fill: hot ? '#fff' : INK });
       if (it.note) { const xr = Bw / 2 + 30; el('line', { x1: w1 / 2 - (w1 - w0) / 4 + 6, y1: y0 + H / 2, x2: xr - 8, y2: y0 + H / 2, stroke: '#c5c5cd', 'stroke-width': 1.5, 'stroke-dasharray': '3 4' }, g); txt(g, it.note, xr, y0 + H / 2 + 1, { anchor: 'start', size: 19, fill: SUB, base: 'central' }); } });
+    sv.dataset.minf = 20;   /* 塔尖的小字不算主字級：整張可以照 20px 縮，不要因為塔尖字小就被裁掉右邊說明 */
     if (p.up || p.down) { const ah = marker(sv, SUB), x = -Bw / 2 - 34, yb = n * (H + 6) - 6; el('line', { x1: x, y1: p.up ? yb : 0, x2: x, y2: p.up ? 6 : yb - 6, stroke: SUB, 'stroke-width': 2.5, 'marker-end': ah, 'data-k': 'pya' }, sv);
       const t = txt(sv, p.up || p.down, x - 14, yb / 2, { anchor: 'middle', size: 19, fill: SUB, k: 'pyt' }); t.setAttribute('transform', `rotate(-90 ${x - 14} ${yb / 2})`); }
     return sv;
