@@ -647,6 +647,32 @@
       return sv; }
     return null; }
 
+  /* ---------- 多級運放（串接：第一級輸出接到第二級的輸入，例：兩級反相放大、緩衝＋RC 濾波、三級串接）。以前兩顆以上 U 一律交給 netlistsvg，
+     腳位上下顛倒、元件疊成一直條，有的直接「畫不出來」。→ 在級與級之間的節點（前一級的輸出）切開，各級用單顆運放的教科書排版畫，再並排、輸出接到下一級輸入 ---------- */
+  function opamp2(src, inner) {
+    const lines = String(src || '').split('\n').map(s => s.trim()).filter(s => s && s[0] !== '*' && s[0] !== '.'), nn = n => { n = String(n).toLowerCase(); return n === 'gnd' ? '0' : n; };
+    const U = lines.filter(l => /^u/i.test(l)).map(l => { const ps = l.split(/\s+/); return { l, p: nn(ps[1]), n: nn(ps[2]), o: nn(ps[3]) }; }); if (U.length !== 2 || lines.some(l => /^q/i.test(l))) return null;
+    const E = lines.filter(l => !/^u/i.test(l)).map(l => { const ps = l.split(/\s+/); return { l, a: nn(ps[1]), b: nn(ps[2]) }; });
+    /* 找第一級：它的輸出節點連到別顆運放那一群，但別顆的輸出不會回到它 */
+    const own = (u, cut) => { const S = new Set([u.p, u.n, u.o].filter(n => n !== '0' && n !== cut)), st = [...S]; while (st.length) { const x = st.pop(); E.forEach(e => { if (e.a !== x && e.b !== x) return; const m = e.a === x ? e.b : e.a; if (m === '0' || m === cut || S.has(m)) return; S.add(m); st.push(m); }); U.forEach(v => { if (v === u) return; [v.p, v.n, v.o].forEach(q => { if (q === x) [v.p, v.n, v.o].forEach(r => { if (r !== '0' && r !== cut && !S.has(r)) { S.add(r); st.push(r); } }); }); }); } return S; };
+    for (const u1 of U) { const X = u1.o, rest = U.filter(v => v !== u1);
+      /* 後面那群：從其他運放出發、不穿過 X */ const N2 = new Set(); rest.forEach(v => own(v, X).forEach(n => N2.add(n))); if (N2.has(u1.p) || N2.has(u1.n)) continue;
+      const N1 = own(u1, '__none__'); const touches2 = e => N2.has(e.a) || N2.has(e.b); if (![...E].some(e => (e.a === X || e.b === X) && touches2(e)) && !rest.some(v => v.p === X || v.n === X)) continue;
+      const s1 = [u1.l].concat(E.filter(e => !touches2(e) && (N1.has(e.a) || N1.has(e.b)) ).map(e => e.l)), s2 = rest.map(v => v.l).concat(E.filter(e => touches2(e)).map(e => e.l));
+      if (E.some(e => !s1.includes(e.l) && !s2.includes(e.l))) continue;
+      /* 第二級直接從 X 進＋腳／−腳（隨耦器接在後面）：加一段「導線」元件讓它有輸入端 */
+      const A = opamp(null, s1.join('\n')); let B = rest.length === 1 ? opamp(null, s2.join('\n')) : opamp2(s2.join('\n'), 1); if (!A || !B) return null;
+      const box = s => { const h = document.createElementNS(NS, 'svg'); h.style.cssText = 'position:absolute;left:-9999px;top:0'; document.body.appendChild(h); h.appendChild(s); const b = s.getBBox(); h.remove(); return b; };
+      const pick = (S, n) => { const c = [...S.querySelectorAll(`circle[data-k^="ct:${n}"]`)]; return c.length ? c : null; };
+      const ta = pick(A, X), tb = pick(B, X); if (!ta || !tb) return null; const ca = ta[ta.length - 1], cb = tb[0], ax = +ca.getAttribute('cx'), ay = +ca.getAttribute('cy'), bx0 = +cb.getAttribute('cx'), by0 = +cb.getAttribute('cy');
+      ca.remove(); cb.remove(); B.querySelectorAll(`text[data-k^="cn:${X}"]`).forEach(n => n.remove()); A.querySelectorAll(`text[data-k^="cn:${X}"]`).forEach(n => { n.setAttribute('y', +n.getAttribute('y') - 22); n.setAttribute('x', +n.getAttribute('x') - 4); });
+      /* 手機（窄）：第二級放在第一級下面，輸出線往下繞到第二級輸入；平板：並排 */ const ba = box(A), bb = box(B), stack = NAR || (!inner && ba.width + bb.width + 64 > 1150), dy = stack ? Math.ceil(ba.y + ba.height - bb.y + 50) : ay - by0, dx = stack ? Math.ceil(Math.max(0, ba.x - bb.x) + 30) : Math.ceil(ba.x + ba.width - bb.x + 64), sv = el('svg', {});
+      const ga = el('g', { 'data-k': 'os1' }, sv), gb = el('g', { 'data-k': 'os2', transform: `translate(${dx},${dy})` }, sv); [...A.childNodes].forEach(n => ga.appendChild(n)); [...B.childNodes].forEach(n => { const k = n.getAttribute && n.getAttribute('data-k'); if (k && /^c/.test(k)) n.setAttribute('data-k', '2' + k); gb.appendChild(n); });
+      if (!stack) el('path', { d: `M${ax},${ay} L${bx0 + dx},${ay}`, stroke: INK, 'stroke-width': 2.4, 'stroke-linecap': 'round', fill: 'none', 'data-k': 'cj:o' + X }, sv);
+      else { const ym = ba.y + ba.height + 22, xr = Math.max(ax + 16, ba.x + ba.width + 4), xl = Math.min(bx0 + dx - 24, bb.x + dx - 14), yb = by0 + dy; el('path', { d: `M${ax},${ay} H${xr} V${ym} H${xl} V${yb} H${bx0 + dx}`, stroke: INK, 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', fill: 'none', 'data-k': 'cj:o' + X }, sv); }
+      return sv; }
+    return null; }
+
   /* ---------- MOSFET：SPICE 的 M 是 MOSFET（M1 汲極 閘極 源極 [基體] nmos/pmos），以前被當成 2 隻腳的「電表」（畫成圓圈 V，CMOS 反相器整個亂掉）。
      → 先把 M 轉成同樣三隻腳的 Q（汲極＝集極、閘極＝基極、源極＝射極，pmos 當 pnp），沿用電晶體的教科書排版；畫完再把符號換成 MOSFET（閘極板、通道、箭頭） ---------- */
   const isMos = ps => ps.length >= 4 && /^m/i.test(ps[0]) && (/n?p?mos|nch|pch|nfet|pfet|enh|dep/i.test(ps.slice(4).join(' ')) || ps.length >= 5 && !/^[\d.]+[a-z]*$/i.test(ps[ps.length - 1]) && ps.length >= 6);
@@ -695,7 +721,7 @@
     narrow(); FLOW = p.flow ? (p.flow === 'electron' ? 'electron' : 'conv') : null;
     const MP = mosPre(p.src); if (MP.mos.size) p = { ...p, src: MP.src };
     try { const E = parse(p.src); if (E) { const b = bridge(E) || rectBridge(E); if (b) return b; const L = plan(E); if (L) { const s = draw(p, E, L); if (s) return s; } const m = mesh(E); if (m) return m; }
-      else { const s = opamp(null, p.src) || bjt(p.src) || bjt2(p.src) || cmos(p.src) || pushPull(p.src) || meshQ(p.src); if (s) return mosPost(s, MP.mos); } }
+      else { const s = opamp(null, p.src) || opamp2(p.src) || bjt(p.src) || bjt2(p.src) || cmos(p.src) || pushPull(p.src) || meshQ(p.src); if (s) return mosPost(s, MP.mos); } }
     catch (e) { console.warn('[ckt]', e); }
     const sv = await orig(p); try { sv.querySelectorAll('text').forEach(t => { t.style.fontFamily = 'system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif'; t.style.fontWeight = '600'; }); } catch (e) {}
     return sv;
