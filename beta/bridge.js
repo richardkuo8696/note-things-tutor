@@ -36,6 +36,14 @@ if (/\/beta\//.test(location.pathname) && LS.get('ntut_claude_key').trim()) setC
 /* App 沒有語音金鑰就不讓按語音鍵；Beta 不用那把，放一個佔位值 */
 if (ON() && !LS.get('nqt_key') && /\/beta\//.test(location.pathname)) LS.set('nqt_key', 'tri-bridge');
 
+/* ElevenLabs 的錯誤講清楚：金鑰本身錯 vs. 金鑰沒勾權限（12/19 Richard 的金鑰是對的，但建立時沒勾 Speech to Text／Text to Speech 權限，原本只顯示「金鑰無效」） */
+const EL_PERM = { speech_to_text: '語音轉文字（Speech to Text）', text_to_speech: '文字轉語音（Text to Speech）', voices_read: '讀取聲音（Voices）', user_read: '讀取帳號（User）' };
+async function elErr(r, what) { let d = null; try { d = (await r.json()).detail; } catch (e) {}
+  if (d && d.status === 'missing_permissions') { const m = String(d.message || '').match(/permission (\w+)/); const p = m ? (EL_PERM[m[1]] || m[1]) : '';
+    return 'ElevenLabs 金鑰沒有開「' + p + '」權限：到 ElevenLabs 網站 Developers → API Keys，編輯這把金鑰，把 Speech to Text 和 Text to Speech 設成可用（或建立新金鑰時權限選全部）'; }
+  if (r.status === 401) return 'ElevenLabs 金鑰無效（貼錯或已刪除）';
+  if (r.status === 402 || (d && /quota|credit/i.test(String(d.status || d.message || '')))) return 'ElevenLabs 額度用完或方案不支援：' + String((d && d.message) || r.status).slice(0, 80);
+  return what + '服務錯誤 ' + r.status + (d && d.message ? '：' + String(d.message).slice(0, 80) : ''); }
 /* ---------- 紀錄（設定面板可複製，金鑰遮掉） ---------- */
 const Log = (() => { const L = []; const t0 = Date.now();
   function add(tag, msg, bad) { const line = ((Date.now() - t0) / 1000).toFixed(1).padStart(7) + 's ' + (bad ? '!' : ' ') + '[' + tag + '] ' + String(msg).replace(/sk-ant-[\w-]+/g, 'sk-ant-***').replace(/[0-9a-f]{32,}/gi, '***'); L.push(line); if (L.length > 600) L.shift(); if (bad) console.warn('[beta]', line); try { UI.tick(); } catch (e) {} }
@@ -61,7 +69,7 @@ function makeElStt(cb) { let ws = null, want = false, retry = 0, lastSend = 0, k
   const SIL = btoa(String.fromCharCode.apply(null, new Uint8Array(3200)));
   const raw = (w, b64) => w.send(JSON.stringify({ message_type: 'input_audio_chunk', audio_base_64: b64, commit: false, sample_rate: 16000 }));
   async function open() { const r = await fetch(`https://${EL}/v1/single-use-token/realtime_scribe`, { method: 'POST', headers: { 'xi-api-key': kE() } }).catch(() => { throw new Error('連不到語音辨識服務'); });
-    if (!r.ok) throw new Error(r.status === 401 ? 'ElevenLabs 金鑰無效' : '語音辨識服務錯誤 ' + r.status);
+    if (!r.ok) throw new Error(await elErr(r, '語音辨識'));
     const tok = (await r.json()).token;
     const q = new URLSearchParams({ model_id: 'scribe_v2_realtime', token: tok, audio_format: 'pcm_16000', commit_strategy: 'vad', vad_silence_threshold_secs: String(VAD()), language_code: 'zh' });
     const w = new WebSocket(`wss://${EL}/v1/speech-to-text/realtime?${q}`); ws = w;
@@ -126,7 +134,7 @@ const TTS = (() => { let ws = null, opening = null, authed = false, n = 0, voice
   function connect(voice, model) {
     return (async () => {
       const q = new URLSearchParams({ model_id: model, output_format: 'pcm_24000', language_code: 'zh', inactivity_timeout: '180' });
-      authed = false; try { const r = await fetch(`https://${EL}/v1/single-use-token/tts_websocket`, { method: 'POST', headers: { 'xi-api-key': kE() } }); if (r.ok) { q.set('single_use_token', (await r.json()).token); authed = true; } } catch (e) {}
+      authed = false; try { const r = await fetch(`https://${EL}/v1/single-use-token/tts_websocket`, { method: 'POST', headers: { 'xi-api-key': kE() } }); if (r.ok) { q.set('single_use_token', (await r.json()).token); authed = true; } else if (r.status === 401 || r.status === 402) { err(await elErr(r, '念稿')); } } catch (e) {}
       const w = new WebSocket(`wss://${EL}/v1/text-to-speech/${encodeURIComponent(voice)}/multi-stream-input?${q}`);
       return await new Promise((res, rej) => {
         let ok = false;
