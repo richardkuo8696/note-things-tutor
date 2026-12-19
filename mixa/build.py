@@ -44,6 +44,9 @@ def engine_html():
     print('mixa/engine.html', len(s))
 
 
+TEACH = '【引入新概念的順序】（Richard 12/20）預設先讓學生觀察、再命名：先擺出具體的東西或現象（例如「這是一顆球，從這裡放手…」），帶他看到發生什麼、鋪陳出規律，最後才說「這個就叫做…」「這就是…定理」，名詞和符號是對已經看懂的東西取名字。不要一開始就先定義符號或丟名詞。這是彈性的原則，不是死規定：學生直接問定義、複習、或內容本來就該先給定義時，照最自然的方式教。'
+
+
 def page():
     s = (ROOT / 'index.html').read_text(encoding='utf8')
     # 外層頁面內嵌的 Kinema 換成最新的 engine/dist/kinema.js（Haiku 的元件說明、K.validate 要跟 iframe 裡畫圖的同一版；正式主線不動）
@@ -66,6 +69,8 @@ def page():
              "setInterval(()=>{try{const now=Date.now();if(window.__mixCont&&window.__mixCont())return;if((typeof aiOn!=='undefined'&&aiOn)||Player.busy()){C.busyT=now;return;}", '接著教交給 bridge')
     # 工具回覆後幾秒沒出聲，App 會送「動畫已經在播放了，直接回答」：同步時旁白在念、bridge 自己會接著教，這句會讓老師把同一段再講一次
     s = sub1(s, "if(!LSG('v15_nb_off')){const n0=spoke,", "if(!LSG('v15_nb_off')&&!(window.__mixCont&&window.__mixCont())){const n0=spoke,", '同步時不催回答')
+    # 教法（Richard 12/20）：先觀察與鋪陳，再命名與定義；只改 MIX A 的老師提示詞
+    s = sub1(s, '先直覺、後公式，不跳步。', '先直覺、後公式，不跳步。'+TEACH, '先觀察再命名')
     js = (D / 'mix-voice.js').read_text(encoding='utf8')
     p = vb.sb_prompts()
     js = js.replace('__SB_AP__', p['AP']).replace('__SB_FIRST__', p['FIRST']).replace('__SB_RP__', p['RP'])
