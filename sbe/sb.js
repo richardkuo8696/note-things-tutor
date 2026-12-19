@@ -919,7 +919,7 @@
     const allDraw = [];
     for (const [k, e] of newMap) {
       if (oldPos.has(k)) { const r0 = oldPos.get(k), r1 = e.getBoundingClientRect(); let dx = r0.left - r1.left, dy = r0.top - r1.top; const op0 = old && oldMap.get(k);
-        if (op0 && morphShape(op0, e)) { dx = 0; dy = 0; hideOld(k); }   /* 同一個長條／圓／框換了大小：直接把尺寸變過去（長條長高、圓變大），不是整塊平移再淡入 */
+        if (op0 && (morphShape(op0, e) || morphD(op0, e))) { dx = 0; dy = 0; hideOld(k); }   /* 同一個長條／圓／框換了大小：直接把尺寸變過去（長條長高、圓變大），不是整塊平移再淡入 */
         if (op0 && countUp(op0, e)) hideOld(k);
         if (Math.abs(dx) + Math.abs(dy) > 1) { hideOld(k);
           if (e instanceof SVGElement) {   // SVG 元素：把位移疊在原本的 transform 屬性前面（不能用 CSS transform，會蓋掉原本的位置）
@@ -941,10 +941,26 @@
   const opT = e => { const a = e.getAttribute && e.getAttribute('opacity'); const v = a == null ? 1 : parseFloat(a); return isNaN(v) ? 1 : v; };
   const fopT = e => { const a = e.getAttribute && e.getAttribute('fill-opacity'); const v = a == null ? 1 : parseFloat(a); return isNaN(v) ? 1 : v; };
   /* 同一個 key 的形狀換了尺寸：x/y/width/height/r 直接補間（長條長高、圓變大、框變寬） */
-  const SHAPE = { rect: ['x', 'y', 'width', 'height'], circle: ['cx', 'cy', 'r'], ellipse: ['cx', 'cy', 'rx', 'ry'] };
+  const SHAPE = { rect: ['x', 'y', 'width', 'height'], circle: ['cx', 'cy', 'r'], ellipse: ['cx', 'cy', 'rx', 'ry'], line: ['x1', 'y1', 'x2', 'y2'] };
+  /* 同一個 key 的 path（曲線平移、天平傾斜、形狀變形）：指令結構一樣、只有數字不同 → 數字逐一補間，曲線會「滑」過去而不是淡出淡入 */
+  const NUMRE = /-?\d*\.?\d+(?:e[-+]?\d+)?/gi;
+  function morphD(a, b) { if (!a.tagName || a.tagName.toLowerCase() !== 'path' || b.tagName.toLowerCase() !== 'path') return false; const d0 = a.getAttribute('d') || '', d1 = b.getAttribute('d') || ''; if (d0 === d1 || d1.length > 20000 || /[Aa]/.test(d0 + d1)) return false;   /* 圓弧的旗標（0/1）不能補間 */
+    const n0 = d0.match(NUMRE), n1 = d1.match(NUMRE); if (!n0 || !n1 || n0.length !== n1.length || d0.replace(NUMRE, '#') !== d1.replace(NUMRE, '#')) return false;
+    let v0 = n0.map(Number); const v1 = n1.map(Number), parts = d1.split(NUMRE);
+    const M = ctmMap(a, b); if (M) { if (!/^[\sMLQCTSZ0-9.,eE+-]*$/.test(d0) || v0.length % 2) return false; const q = []; for (let i = 0; i < v0.length; i += 2) q.push(...mapPt(M, v0[i], v0[i + 1])); v0 = q; }   /* 只有絕對座標成對的 path 才能換算 */
+    if (v0.every((v, i) => Math.abs(v - v1[i]) < .5)) return false; b.__morphed = 1;
+    tween(.7, p => { if (p >= 1) { b.setAttribute('d', d1); return; } let o = parts[0]; v1.forEach((v, i) => { o += (v0[i] + (v - v0[i]) * p).toFixed(2) + parts[i + 1]; }); b.setAttribute('d', o); }, 0, glide); return true; }
   const rgbOf = c => { if (!c) return null; c = String(c).trim(); let m = c.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i); if (m) { let h = m[1]; if (h.length === 3) h = h.replace(/./g, x => x + x); const n = parseInt(h, 16); return [n >> 16, n >> 8 & 255, n & 255]; } m = c.match(/^rgba?\(([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)/i); return m ? [+m[1], +m[2], +m[3]] : null; };
+  /* 舊元素的座標換算到新元素的座標系（面板換格時常會重新縮放、搬位置：不換算的話變形會先跳一下，跟旁邊平移過去的東西對不上） */
+  const ctmMap = (a, b) => { try { const A = a.getScreenCTM && a.getScreenCTM(), B = b.getScreenCTM && b.getScreenCTM(); if (!A || !B) return null; const M = B.inverse().multiply(A); if (Math.abs(M.a - 1) < 1e-3 && Math.abs(M.d - 1) < 1e-3 && Math.abs(M.b) < 1e-3 && Math.abs(M.c) < 1e-3 && Math.abs(M.e) < .3 && Math.abs(M.f) < .3) return null; return M; } catch (_) { return null; } };
+  const mapPt = (M, x, y) => M ? [M.a * x + M.c * y + M.e, M.b * x + M.d * y + M.f] : [x, y];
+  const mapShape = (tg, M, v) => { if (!M) return v; const k = Math.hypot(M.a, M.b);
+    if (tg === 'rect') { const [x0, y0] = mapPt(M, v[0], v[1]), [x1, y1] = mapPt(M, v[0] + v[2], v[1] + v[3]); return [Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0)]; }
+    if (tg === 'circle') { const [x, y] = mapPt(M, v[0], v[1]); return [x, y, v[2] * k]; }
+    if (tg === 'ellipse') { const [x, y] = mapPt(M, v[0], v[1]); return [x, y, v[2] * k, v[3] * k]; }
+    if (tg === 'line') { const [x0, y0] = mapPt(M, v[0], v[1]), [x1, y1] = mapPt(M, v[2], v[3]); return [x0, y0, x1, y1]; } return v; };
   function morphShape(a, b) { const tg = b.tagName && b.tagName.toLowerCase(), ks = SHAPE[tg]; if (!ks || !a.tagName || a.tagName.toLowerCase() !== tg) return false;
-    const fr = ks.map(k => parseFloat(a.getAttribute(k)) || 0), to = ks.map(k => parseFloat(b.getAttribute(k)) || 0); if (fr.every((v, i) => Math.abs(v - to[i]) < .5) && a.getAttribute('fill') === b.getAttribute('fill') && a.getAttribute('stroke') === b.getAttribute('stroke')) return false;
+    const fr = mapShape(tg, ctmMap(a, b), ks.map(k => parseFloat(a.getAttribute(k)) || 0)), to = ks.map(k => parseFloat(b.getAttribute(k)) || 0); if (fr.every((v, i) => Math.abs(v - to[i]) < .5) && a.getAttribute('fill') === b.getAttribute('fill') && a.getAttribute('stroke') === b.getAttribute('stroke')) return false;
     b.__morphed = 1; const f0 = a.getAttribute('fill'), f1 = b.getAttribute('fill');
     tween(.7, p => { ks.forEach((k, i) => b.setAttribute(k, (fr[i] + (to[i] - fr[i]) * p).toFixed(2))); }, 0, glide);
     [['fill', a.getAttribute('fill'), b.getAttribute('fill')], ['stroke', a.getAttribute('stroke'), b.getAttribute('stroke')]].forEach(([at, c0, c1]) => { const A = rgbOf(c0), B = rgbOf(c1); if (!A || !B || c0 === c1) return; tween(.55, p => b.setAttribute(at, p >= 1 ? c1 : `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * p)).join(',')})`), 0, out); });   /* 顏色也補間（強調的那條從淡變深），不靠 CSS transition */
