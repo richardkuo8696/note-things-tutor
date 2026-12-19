@@ -464,6 +464,36 @@
     return ctxEnd(C);
   }
 
+  /* 互補推挽（B 類／AB 類輸出級）：npn 在上、pnp 在下，兩個射極接在中間＝輸出，兩個基極接在左邊＝輸入；
+     兩個集極分別接到 +V、−V 電源線（電源畫成線端標籤，不畫電池），負載從輸出接地 */
+  function pushPull(src) {
+    const Q = [], E = [], nn = n => { n = String(n).toLowerCase(); return n === 'gnd' ? '0' : n; };
+    for (let ln of String(src || '').split('\n')) { ln = ln.trim(); if (!ln || ln[0] === '*' || ln[0] === '.') continue; const ps = ln.split(/\s+/), c0 = ps[0][0].toUpperCase();
+      if (c0 === 'Q') { if (ps.length < 4) return null; Q.push({ ref: ps[0], c: nn(ps[1]), b: nn(ps[2]), e: nn(ps[3]), pnp: /pnp/i.test(ps.slice(4).join(' ')) }); continue; }
+      if (c0 === 'U' || ps.length < 3) return null; E.push({ ref: ps[0], k: KIND[c0] || 'R', c0, a: nn(ps[1]), b: nn(ps[2]), val: ps.slice(3).join(' ') }); }
+    if (Q.length !== 2) return null; const qn = Q.find(q => !q.pnp), qp = Q.find(q => q.pnp); if (!qn || !qp) return null;
+    const out = qn.e, inp = qn.b; if (qp.e !== out || qp.b !== inp || out === inp || [out, inp].includes('0')) return null;
+    const rail = n => E.find(e => (e.k === 'V' || e.k === 'B') && !isAC(e) && ((e.a === n && e.b === '0') || (e.b === n && e.a === '0')));
+    const rp = rail(qn.c), rn = rail(qp.c); if (!rp || !rn) return null;
+    const used = new Set([rp, rn]), loads = E.filter(e => !used.has(e) && ((e.a === out && e.b === '0') || (e.b === out && e.a === '0')));
+    const ins = E.filter(e => !used.has(e) && !loads.includes(e)); if (ins.some(e => !(e.a === inp || e.b === inp))) return null;
+    const insrc = ins.find(e => SRC.has(e.k) && (e.a === '0' || e.b === '0')); if (ins.length > 1 || (ins.length && !insrc)) return null;
+    const C = ctxNew(), yT = -200, yB = 200, x = 0; C.flow = null;   /* x＝兩顆的集極射極那條線 */
+    const rv = (e, sign) => { const v = nice(e); return v ? (sign > 0 ? '+' : '−') + v.replace(/^[-+−]/, '') : sign > 0 ? '+V' : '−V'; };
+    qsym(C, x, -90, qn, false); qsym(C, x, 90, qp, false);
+    C.wire(x, yT, x, -116); C.wire(x, -64, x, 64); C.wire(x, 116, x, yB);
+    const rl = (y, t, k) => { C.wire(x - 30, y, x + 30, y); C.skip.add(x + ',' + y); const q = el('text', { x: x + 40, y: y + 7, 'font-size': 20, 'font-weight': 700, fill: INK, 'data-k': 'cr:' + k }, C.sv); q.textContent = t; };
+    rl(yT, rv(rp, 1), 'p'); rl(yB, rv(rn, -1), 'n');
+    /* 基極：兩個基極往左接到同一條直線，中間是輸入 */
+    const xb = x - 54, xi = x - 110; C.wire(xb, -90, xi, -90); C.wire(xb, 90, xi, 90); C.wire(xi, -90, xi, 0); C.wire(xi, 0, xi, 90); C.wire(xi, 0, xi - 100, 0);
+    if (insrc) { const xs = xi - 100; vt(C, insrc, xs, 0, 160, insrc.a === inp); gndSym(C, xs, 160); }
+    else term(C, xi - 100, 0, inp, -1, 'i');
+    /* 輸出：兩個射極中間往右 */
+    let xo = x + 140; C.wire(x, 0, xo, 0); loads.forEach((e, j) => { if (j) { C.wire(xo, 0, xo + 110, 0); xo += 110; } vt(C, e, xo, 0, 160, e.a === out); gndSym(C, xo, 160); });
+    if (!/^\d+$/.test(out)) { const q = el('text', { x: x + 50, y: -12, 'font-size': 18, 'font-style': 'italic', fill: SUB, 'data-k': 'cn:' + out }, C.sv); q.textContent = out; }
+    return ctxEnd(C);
+  }
+
 
   /* 電晶體（一顆）放大／開關電路：電源改畫成頂端的 VCC 電源線，三隻腳各自往上（接電源）、往下（接地）、往旁邊（耦合電容、輸入輸出）排 */
   function bjt(src) {
@@ -535,7 +565,7 @@
   R.circuit = async p => {
     narrow(); FLOW = p.flow ? (p.flow === 'electron' ? 'electron' : 'conv') : null;
     try { const E = parse(p.src); if (E) { const b = bridge(E) || rectBridge(E); if (b) return b; const L = plan(E); if (L) { const s = draw(p, E, L); if (s) return s; } const m = mesh(E); if (m) return m; }
-      else { const s = opamp(null, p.src) || bjt(p.src) || meshQ(p.src); if (s) return s; } }
+      else { const s = opamp(null, p.src) || bjt(p.src) || pushPull(p.src) || meshQ(p.src); if (s) return s; } }
     catch (e) { console.warn('[ckt]', e); }
     const sv = await orig(p); try { sv.querySelectorAll('text').forEach(t => { t.style.fontFamily = 'system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif'; t.style.fontWeight = '600'; }); } catch (e) {}
     return sv;
