@@ -38,8 +38,11 @@ const SBV=(()=>{
   const VOICE_SYNC='\n\n【這次的情況】你就是正在用說的上課的老師：每格的 say 會用你的聲音念給學生聽，畫面念到這格才換過去，所以 say 講什麼，這格畫面就要有什麼（say 提到的東西一定要畫在這格或前面的格）。'+
     'say 要像真人口語講課：每格 1～3 句、完整講清楚這段要教的內容（定義、數值、步驟、結論），數學式用念的（例如「x 的平方」），不要 LaTeX、不要括號註解、不要打招呼、不要說「如圖所示」。say 裡不要寫舞台說明（例如「（等學生回答）」「（停頓）」），也不要在 say 裡問學生問題（自問自答的設問可以，但下一句就回答）。'+
     '這段講完時如果真的需要學生回答（確認他懂、讓他算下一步），在 JSON 最外層 frames 後面加 "ask":"一句簡短的問題"：會在最後一格念完後念出來，然後停下等他回答；不需要他回答就不要寫 ask，老師會自動接著教下一段。'+
-    '引入新概念時，預設順序是「先觀察、後命名」：前幾格先畫出具體的東西或現象（一顆球、一個電路、一段對話），讓學生看到發生什麼、鋪陳出規律，接著才說「這就叫做…」「這就是…定理」，最後才出現符號或公式（名詞用 card、公式用 formula 放在後面的格）；不要第一格就先定義符號。這是彈性原則：學生直接問定義、或在複習時，照最自然的方式教。'+
     '依照「要畫的內容」與最近的對話來講，沿用畫面上已有的例子和名稱，不要重講學生已經聽過的。';
+  /* 教法（設定裡選，localStorage mixa_teach）：化繁為簡（預設，先觀察後命名）／暴力破解（先給定理、直接拆解、快速解題、連到相似觀念）。每次畫圖時才讀，改了不用重開 */
+  const TEACH_SB=()=>(window.__mixBrute&&window.__mixBrute())?
+    '引入新概念時用「暴力破解」順序（學生在設定選的，他要快）：第一格就直接給定理、公式或結論（formula 或 card，say 一句話說它在講什麼），接著幾格直接拆解（每個符號、每一項是什麼、為什麼長這樣），馬上下結論；過程只留關鍵的一兩步，不鋪陳情境。要點出看這類問題的觀點（從哪裡下手、抓哪個量），並主動連到相似的觀念（例如萬有引力和庫侖定律都和距離平方成反比，可用 compare 並排），最後用一題例題快速解完。':
+    '引入新概念時，預設順序是「先觀察、後命名」：前幾格先畫出具體的東西或現象（一顆球、一個電路、一段對話），讓學生看到發生什麼、鋪陳出規律，接著才說「這就叫做…」「這就是…定理」，最後才出現符號或公式（名詞用 card、公式用 formula 放在後面的格）；不要第一格就先定義符號。這是彈性原則：學生直接問定義、或在複習時，照最自然的方式教。';
   const T=()=>performance.now();
   let E=null,fr=null,ov=null,ready=false,rid=0,run=0,A=null,engQ=Promise.resolve(),extPend=null;const pend=new Map(),H=[];
   function box(){try{if(V15.mob){const b=V15.bs(),i=V15.ins;if(b)return {l:i.l+6+(b.land?0:0),t:i.t+(b.tr||0)+6,w:b.W,h:b.H};}}catch(e){}
@@ -174,7 +177,7 @@ const SBV=(()=>{
       const img=V15.imgFor?V15.imgFor(job.req):null;const user='要畫的內容（老師的要求）：\n'+A.q+ctx+(h&&h.ctx?'\n\n最近的對話：\n'+String(h.ctx).slice(-1200):'');
       const content=img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:'（上面是學生上傳的照片）\n'+user}]:user;
       for(let tryN=0;tryN<2;tryN++){let seen=0;
-        try{const r=await Claude.call({system:AP+FIRST+(h?VOICE_SYNC:VOICE)+kinSec(a.kids),messages:[{role:'user',content}],m:'claude-sonnet-5-5',effort:job.fine?'medium':'low',max_tokens:job.fine?9000:6000,timeout:job.fine?120000:60000,task:'sbdraw',
+        try{const r=await Claude.call({system:AP+FIRST+(h?VOICE_SYNC+TEACH_SB():VOICE)+kinSec(a.kids),messages:[{role:'user',content}],m:'claude-sonnet-5-5',effort:job.fine?'medium':'low',max_tokens:job.fine?9000:6000,timeout:job.fine?120000:60000,task:'sbdraw',
             onText:(d,text)=>{if(A!==a)return;says(a,String(text||''));const s=scan(String(text||''));if(s.title)A.title=s.title;while(seen<s.frames.length){const f=s.frames[seen++];if(okFrame(f)){A.frames.push({raw:tag(f,a)});push(my);}}}});
           if(A!==a)return;
           says(a,String(r&&r.text||''));

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
-<title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixSync=1;</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1219.1714）
+<title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
+/* Note Things Beta：三段式語音轉接層（build 1219.1726）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -993,6 +993,34 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
       if (/學生|打字/.test(T.why || '')) { if (cur) { hist.push(cur); while (hist.length > 20) hist.shift(); } cur = { t0: (T.lat && T.lat.t0) || now(), voice: null, first: null, T }; } }
     if (cur && cur.T && cur.T.lat) { const l = cur.T.lat; if (cur.voice == null && l.voice) cur.voice = (l.voice - cur.t0) / 1000; }
     draw(); }, 200);
+})();
+
+</script><script id="mxTeach">
+/* MIX A 教法切換（Richard 12/20）：設定裡選「化繁為簡」（預設，先觀察再命名）或「暴力破解」（先給定理、直接拆解、快速解題、連到相似觀念）。
+   存 localStorage mixa_teach（simple｜brute）；老師提示詞、分鏡、教學路線每次呼叫時才讀，切換後下一句就生效。 */
+(()=>{
+  const K='mixa_teach',get=()=>{try{return localStorage.getItem(K)==='brute'?'brute':'simple';}catch(e){return 'simple';}};
+  const css=document.createElement('style');
+  /* App 的設定頁對 label、input 有自己的大樣式（整行、很高），這裡用 !important 蓋掉 */
+  css.textContent='.mxTeachBlk{margin:6px 0 12px;padding:10px 12px;border:1px solid rgba(127,127,127,.35);border-radius:12px}'+
+    '.mxTeachBlk b{display:block;font-size:14px;font-weight:700!important;margin-bottom:4px}'+
+    '.mxTeachBlk label{display:flex!important;gap:10px;align-items:flex-start;font-size:14px!important;margin:8px 0!important;padding:0!important;cursor:pointer;text-align:left}'+
+    '.mxTeachBlk input[type=radio]{width:18px!important;height:18px!important;min-height:0!important;margin:2px 0 0!important;padding:0!important;flex:none;accent-color:currentColor;box-shadow:none!important}'+
+    '.mxTeachBlk small{display:block;font-size:12px;opacity:.65;margin-top:2px}';
+  const mk=n=>{const d=document.createElement('div');d.className='mxTeachBlk';
+    d.innerHTML='<b>教法</b>'+
+      '<label><input type="radio" name="'+n+'" value="simple"><span>化繁為簡（預設）<small>先看具體的例子和現象，再帶出名詞和定理</small></span></label>'+
+      '<label><input type="radio" name="'+n+'" value="brute"><span>暴力破解<small>先給定理，直接拆解、下結論、快速解題，並連到相似的觀念</small></span></label>';
+    d.querySelectorAll('input').forEach(r=>{r.onchange=()=>{if(!r.checked)return;try{localStorage.setItem(K,r.value);}catch(e){}sync();};});
+    return d;};
+  const sync=()=>document.querySelectorAll('.mxTeachBlk input').forEach(r=>{r.checked=r.value===get();});
+  const inject=()=>{if(!document.body)return;if(!css.parentNode)document.head.appendChild(css);
+    ['settings','shSet'].forEach(id=>{const host=document.getElementById(id);if(!host||host.querySelector('.mxTeachBlk'))return;
+      const d=mk('mxTeach_'+id),after=host.querySelector('#btSetBlk')||host.querySelector(id==='settings'?'h2':'h3');
+      after?after.insertAdjacentElement('afterend',d):host.prepend(d);});
+    sync();};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',inject);else inject();
+  setInterval(inject,1500);
 })();
 
 </script><script id="ntQuota">/* Note Things 用量限制（實測用，12/15 Richard 要求）
@@ -12186,7 +12214,7 @@ const noSync=()=>{try{window.__sync=null;}catch(e){}};
 /* 2. 老師的提示詞（1.5.0 原文，拿掉手機、科目與課堂記錄的部分） */
 function sys15(){return `你是一對一家教，正在用語音教一位學生。一律用繁體中文、台灣用語，口語自然。
 1. 直接回答他最新這一句，不要複述問題。先講一句結論，再用兩三句講為什麼；他追問才展開。一次不要講超過半分鐘。`+(V15.beta?'說話時數學式用口語念，不要說出 LaTeX 或錢字號。':'')+`
-2. 把他當初學者：先直覺、後公式，不跳步。【引入新概念的順序】（Richard 12/20）預設先讓學生觀察、再命名：先擺出具體的東西或現象（例如「這是一顆球，從這裡放手…」），帶他看到發生什麼、鋪陳出規律，最後才說「這個就叫做…」「這就是…定理」，名詞和符號是對已經看懂的東西取名字。不要一開始就先定義符號或丟名詞。這是彈性的原則，不是死規定：學生直接問定義、複習、或內容本來就該先給定義時，照最自然的方式教。不確定就說不確定。`+(V15.beta?'新名詞第一次出現時，要用一句白話說清楚它是什麼（通常在他看過現象之後才取名）。教一個新觀念時，分幾小段照這個順序教完（每段仍然簡短）：先擺出具體的東西或現象讓他觀察 → 鋪陳出規律 → 這時才命名、給定義（「這就叫做…」「這就是…定理」） → 公式（把式子念出來，說每個符號是什麼、為什麼長這樣）→ 一題具體數字的例題，一步一步算給他看 → 問他一個小問題確認。只講幾何意義或直覺、不講公式和算法，不算教完。這只是預設順序：他中途追問、要換章節或換主題，就先照他的，答完再回到原本的地方。':'')+`
+2. 把他當初學者：${window.__mixBrute()?"【教法：暴力破解模式（學生在設定選的）】這位學生要快：引入新概念時直接先給定理、公式或結論（一句話說它在講什麼），接著直接拆解（每個符號、每一項代表什麼、為什麼長這樣），馬上下結論；過程只留關鍵的一兩步，不鋪陳情境、不慢慢引導觀察。重點是幫他快速建立思路：點出看這類問題的觀點（從哪裡下手、抓哪個量），並主動連到他可能學過的相似觀念（例如講萬有引力時說它和庫侖定律長得一樣，都和距離平方成反比，差在質量換成電荷），再用一題例題快速解給他看。仍然要正確、關鍵步驟不能跳；名詞第一次出現時一句話說它是什麼。這是彈性原則：他說聽不懂或要慢一點，就放慢、補直覺。":"先直覺、後公式，不跳步。【引入新概念的順序】（Richard 12/20）預設先讓學生觀察、再命名：先擺出具體的東西或現象（例如「這是一顆球，從這裡放手…」），帶他看到發生什麼、鋪陳出規律，最後才說「這個就叫做…」「這就是…定理」，名詞和符號是對已經看懂的東西取名字。不要一開始就先定義符號或丟名詞。這是彈性的原則，不是死規定：學生直接問定義、複習、或內容本來就該先給定義時，照最自然的方式教。"}不確定就說不確定。`+(V15.beta?''+(window.__mixBrute()?"教一個新觀念時，分幾小段照這個順序教完（每段仍然簡短）：直接給定理或公式（把式子念出來，一句話說它在講什麼）→ 拆解每個符號、每一項、為什麼長這樣 → 直接下結論、點出看這類題目的觀點 → 連到相似的觀念（兩者哪裡一樣、哪裡不同）→ 一題具體數字的例題，快速算給他看，只留關鍵步驟 → 問他一個小問題確認。":"新名詞第一次出現時，要用一句白話說清楚它是什麼（通常在他看過現象之後才取名）。教一個新觀念時，分幾小段照這個順序教完（每段仍然簡短）：先擺出具體的東西或現象讓他觀察 → 鋪陳出規律 → 這時才命名、給定義（「這就叫做…」「這就是…定理」） → 公式（把式子念出來，說每個符號是什麼、為什麼長這樣）→ 一題具體數字的例題，一步一步算給他看 → 問他一個小問題確認。只講幾何意義或直覺、不講公式和算法，不算教完。")+'這只是預設順序：他中途追問、要換章節或換主題，就先照他的，答完再回到原本的地方。':'')+`
 3. 每次回答都要有畫面：一開始就呼叫 show，然後照常講解（只有打招呼、道謝、聽不清楚時不用）。show 在背景執行，動畫幾秒內會自己出現在他的畫面上：不要等它、不要說「畫好了」、不要描述你沒看到的畫面細節。一題只呼叫一次。`+(V15.beta?'畫面上要出現的式子和例題數字由你決定：完整寫進 show 的 request（畫面只會出現你寫的式子），而且你講解時一定要講到它；系統會告訴你畫面上現在有什麼。':'')+`
 4. 他要在目前的動畫上加東西或修改（「再加…／把…改成…／讓它動」），呼叫 show 並把 edit 設成 true。`+(V15.beta?'講新的內容、繼續往下講、換題目、批改、講解答時一律畫新的一張（edit 不設）。他說畫面上沒看到東西或圖不對：不要找理由，直接再呼叫一次 show 畫新的一張。':'')+`
 5. `+(V15.beta?'講完一小段：如果最後是在問他問題，就停下來等他回答；不是在問問題，系統會在他沒開口時提醒你，你就接著講下一小步（不要重講、不要問要不要繼續、休息或練習；整個主題講完才問一次要不要練習）。問了問題就真的等他，不要幾秒後自己把答案講出來。他講到一半停下來想，不要搶話。':'他講到一半停下來想，不要搶話；沒有新的東西要講就安靜等他。')+`
@@ -12550,8 +12578,11 @@ const SBV=(()=>{
   const VOICE_SYNC='\n\n【這次的情況】你就是正在用說的上課的老師：每格的 say 會用你的聲音念給學生聽，畫面念到這格才換過去，所以 say 講什麼，這格畫面就要有什麼（say 提到的東西一定要畫在這格或前面的格）。'+
     'say 要像真人口語講課：每格 1～3 句、完整講清楚這段要教的內容（定義、數值、步驟、結論），數學式用念的（例如「x 的平方」），不要 LaTeX、不要括號註解、不要打招呼、不要說「如圖所示」。say 裡不要寫舞台說明（例如「（等學生回答）」「（停頓）」），也不要在 say 裡問學生問題（自問自答的設問可以，但下一句就回答）。'+
     '這段講完時如果真的需要學生回答（確認他懂、讓他算下一步），在 JSON 最外層 frames 後面加 "ask":"一句簡短的問題"：會在最後一格念完後念出來，然後停下等他回答；不需要他回答就不要寫 ask，老師會自動接著教下一段。'+
-    '引入新概念時，預設順序是「先觀察、後命名」：前幾格先畫出具體的東西或現象（一顆球、一個電路、一段對話），讓學生看到發生什麼、鋪陳出規律，接著才說「這就叫做…」「這就是…定理」，最後才出現符號或公式（名詞用 card、公式用 formula 放在後面的格）；不要第一格就先定義符號。這是彈性原則：學生直接問定義、或在複習時，照最自然的方式教。'+
     '依照「要畫的內容」與最近的對話來講，沿用畫面上已有的例子和名稱，不要重講學生已經聽過的。';
+  /* 教法（設定裡選，localStorage mixa_teach）：化繁為簡（預設，先觀察後命名）／暴力破解（先給定理、直接拆解、快速解題、連到相似觀念）。每次畫圖時才讀，改了不用重開 */
+  const TEACH_SB=()=>(window.__mixBrute&&window.__mixBrute())?
+    '引入新概念時用「暴力破解」順序（學生在設定選的，他要快）：第一格就直接給定理、公式或結論（formula 或 card，say 一句話說它在講什麼），接著幾格直接拆解（每個符號、每一項是什麼、為什麼長這樣），馬上下結論；過程只留關鍵的一兩步，不鋪陳情境。要點出看這類問題的觀點（從哪裡下手、抓哪個量），並主動連到相似的觀念（例如萬有引力和庫侖定律都和距離平方成反比，可用 compare 並排），最後用一題例題快速解完。':
+    '引入新概念時，預設順序是「先觀察、後命名」：前幾格先畫出具體的東西或現象（一顆球、一個電路、一段對話），讓學生看到發生什麼、鋪陳出規律，接著才說「這就叫做…」「這就是…定理」，最後才出現符號或公式（名詞用 card、公式用 formula 放在後面的格）；不要第一格就先定義符號。這是彈性原則：學生直接問定義、或在複習時，照最自然的方式教。';
   const T=()=>performance.now();
   let E=null,fr=null,ov=null,ready=false,rid=0,run=0,A=null,engQ=Promise.resolve(),extPend=null;const pend=new Map(),H=[];
   function box(){try{if(V15.mob){const b=V15.bs(),i=V15.ins;if(b)return {l:i.l+6+(b.land?0:0),t:i.t+(b.tr||0)+6,w:b.W,h:b.H};}}catch(e){}
@@ -12686,7 +12717,7 @@ const SBV=(()=>{
       const img=V15.imgFor?V15.imgFor(job.req):null;const user='要畫的內容（老師的要求）：\n'+A.q+ctx+(h&&h.ctx?'\n\n最近的對話：\n'+String(h.ctx).slice(-1200):'');
       const content=img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:'（上面是學生上傳的照片）\n'+user}]:user;
       for(let tryN=0;tryN<2;tryN++){let seen=0;
-        try{const r=await Claude.call({system:AP+FIRST+(h?VOICE_SYNC:VOICE)+kinSec(a.kids),messages:[{role:'user',content}],m:'claude-sonnet-5-5',effort:job.fine?'medium':'low',max_tokens:job.fine?9000:6000,timeout:job.fine?120000:60000,task:'sbdraw',
+        try{const r=await Claude.call({system:AP+FIRST+(h?VOICE_SYNC+TEACH_SB():VOICE)+kinSec(a.kids),messages:[{role:'user',content}],m:'claude-sonnet-5-5',effort:job.fine?'medium':'low',max_tokens:job.fine?9000:6000,timeout:job.fine?120000:60000,task:'sbdraw',
             onText:(d,text)=>{if(A!==a)return;says(a,String(text||''));const s=scan(String(text||''));if(s.title)A.title=s.title;while(seen<s.frames.length){const f=s.frames[seen++];if(okFrame(f)){A.frames.push({raw:tag(f,a)});push(my);}}}});
           if(A!==a)return;
           says(a,String(r&&r.text||''));
@@ -12764,9 +12795,9 @@ V15.boardNote=()=>{const b=V15.board;if(!b||Date.now()-b.t>10*60000)return '';re
    教學路線排細一點（一樣是 Sonnet、換主題才排一次）；畫圖照樣 Haiku，推導可以多行一步一步出現。學生優先：他問什麼、想換什麼都照他。
    記在 localStorage v15_deep=1；body.v15deep 給樣式用；平板外框（v5）右上工具列的「深度」按鈕呼叫 window.__v15deep.toggle() */
 V15.deep={get on(){return LSG('v15_deep')==='1';},
-  rules(){return '每個新觀念照這個順序：為什麼需要它（它解決什麼問題）→ 先觀察一個具體例子或現象 → 命名、定義 → 完整推導或證明，每一步說為什麼可以這樣做，不跳步 → 兩題例題：一題基本題一步一步算，一題變化題（換條件、特殊情況或反例）→ 常見錯誤 → 問他一個「為什麼」的問題確認他真的懂。推導到關鍵的一步，先問他下一步會是什麼，停下來等他回答再接著講。每段可以講到一分鐘左右，但仍然分小段、每段配一張圖；推導那張的 show 要把每一步的式子依序寫進 request。他問問題、想跳過、想換主題就照他的。';},
+  rules(){return '每個新觀念照這個順序：'+(window.__mixBrute()?"先給定理或定義，一句話說它解決什麼問題 → 連到相似的觀念 →":"為什麼需要它（它解決什麼問題）→ 先觀察一個具體例子或現象 → 命名、定義 →")+' 完整推導或證明，每一步說為什麼可以這樣做，不跳步 → 兩題例題：一題基本題一步一步算，一題變化題（換條件、特殊情況或反例）→ 常見錯誤 → 問他一個「為什麼」的問題確認他真的懂。推導到關鍵的一步，先問他下一步會是什麼，停下來等他回答再接著講。每段可以講到一分鐘左右，但仍然分小段、每段配一張圖；推導那張的 show 要把每一步的式子依序寫進 request。他問問題、想跳過、想換主題就照他的。';},
   sys(){return '\n\n【深度模式（學生自己打開的）】他要學得深、學得透，不只直覺和結論。'+this.rules()+'他說太難或要簡單一點，就呼叫 depth 關掉。這段規則比上面「一次不要講超過半分鐘」「他追問才展開」優先。';},
-  tsys(){return '\n【深度模式（學生自己打開的）】他要學得深：照「為什麼需要它→觀察具體例子→命名定義→完整推導（每步說為什麼）→基本題→變化題→常見錯誤→問他為什麼」的順序教，一次只走一步；推導的每一步式子都放進 show 的動畫，文字仍然很短。推導到關鍵處先問他下一步。\n';},
+  tsys(){return '\n【深度模式（學生自己打開的）】他要學得深：照「'+(window.__mixBrute()?"定理→相似觀念":"為什麼需要它→觀察具體例子→命名定義")+'→完整推導（每步說為什麼）→基本題→變化題→常見錯誤→問他為什麼」的順序教，一次只走一步；推導的每一步式子都放進 show 的動畫，文字仍然很短。推導到關鍵處先問他下一步。\n';},
   drawNote(){return '\n\n深度模式：如果要求是推導、證明或例題的計算，把步驟寫成好幾條式子（最多 5 條，每條一步，可以在式子旁邊用很短的字寫這步的理由），每條一個 step 依序出現，不要一次全部出現；這種推導畫面不受「側欄最多一條式子」限制。圖形仍然只畫要求裡有的東西。';},
   set(on,src){on=!!on;if(on===this.on){this.ui();return;}try{localStorage.setItem('v15_deep',on?'1':'0');}catch(e){}this.ui();log('程式','深度模式'+(on?'打開':'關掉')+'（'+(src==='teacher'?'老師':'學生按鈕')+'）');
     try{GT.status(on?'深度模式：推導、例題講完整':'回到一般模式');setTimeout(()=>{try{GT.status('');}catch(x){}},2600);}catch(e){}
@@ -12803,7 +12834,7 @@ window.__v15deep=V15.deep;
    只在催老師接著教、重連時當參考給老師，不會擋老師換主題或回答問題。v15_route=0 關 */
 V15.plan=(topic,why)=>{if(!V15.beta||LSG('v15_route')==='0'||!ckey()||!topic)return;const dp=!!(V15.deep&&V15.deep.on);if(V15.route&&V15.route.topic===topic&&!!V15.route.deep===dp)return;
   const r={topic,secs:null,t:Date.now(),deep:dp};V15.route=r;log('程式','排教學路線：'+topic+(dp?'（深度）':''));
-  const sys='你替一對一家教排一條教學路線。學生是初學者，老師用語音加動畫教。輸出 JSON：{"secs":["…"]}，'+(dp?'6～9 節，每節一行 60 字內，寫「這節要教的觀念＋為什麼需要它＋要完整推導或證明的式子＋一題基本例題和一題變化題＋一個常見錯誤」。學生選了深度模式，要學得透，推導不可省略。':'5～7 節，每節一行 40 字內，寫「這節要教的觀念＋要講的公式或算法＋一個例題」。')+'前後要接得起來（後一節用到前一節），盡量用同一個貫穿例子；每節先用具體例子或現象鋪陳、再命名新名詞，名詞在拿來用之前一定已經講清楚；最後一節是綜合練習。一律繁體中文、台灣用語。只輸出 JSON。';
+  const sys='你替一對一家教排一條教學路線。學生是初學者，老師用語音加動畫教。輸出 JSON：{"secs":["…"]}，'+(dp?'6～9 節，每節一行 60 字內，寫「這節要教的觀念＋為什麼需要它＋要完整推導或證明的式子＋一題基本例題和一題變化題＋一個常見錯誤」。學生選了深度模式，要學得透，推導不可省略。':'5～7 節，每節一行 40 字內，寫「這節要教的觀念＋要講的公式或算法＋一個例題」。')+'前後要接得起來（後一節用到前一節），盡量用同一個貫穿例子；'+(window.__mixBrute()?"每節直接先給這節的定理或公式，再拆解與例題，並標出可以連到的相似觀念；":"每節先用具體例子或現象鋪陳、再命名新名詞，名詞在拿來用之前一定已經講清楚；")+'最後一節是綜合練習。一律繁體中文、台灣用語。只輸出 JSON。';
   Claude.call({system:sys,messages:[{role:'user',content:'主題：'+topic+(why?'\n學生剛才說：「'+String(why).slice(0,120)+'」':'')}],m:'claude-sonnet-5-5',effort:'low',max_tokens:dp?1400:800,timeout:40000,task:'v15route'}).then(x=>{
     if(V15.route!==r)return;const t=String(x&&x.text||'');const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
     if(Array.isArray(j.secs)&&j.secs.length){r.secs=j.secs.slice(0,dp?10:8).map(y=>conv(String(y)).slice(0,dp?80:60));log('程式','教學路線 '+r.secs.length+' 節（'+((Date.now()-r.t)/1000).toFixed(1)+' 秒）');}}).catch(e=>{log('程式','排路線失敗：'+String(e&&e.message||e).slice(0,30));});};
