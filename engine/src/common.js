@@ -143,11 +143,11 @@
   A('box', {
     subject: 'common', ownText: true,
     doc: '方框（世界單位），字會自動縮到框內',
-    props: { at: '[x,y] 中心', w: '寬', h: '高', text: '框內文字', fill: '填色不透明度 0~1（預設 0.15；也可給色名。中性色 ink／grey 最多 0.18，不會變成一大塊白底）', radius: '圓角（世界單位）' },
+    props: { at: '[x,y] 中心', w: '寬', h: '高', text: '框內文字', tpos: "'top' 字放在框的上緣（框裡面還要放別的框時用；引擎在框裡有別的框時會自動改成 top）", fill: '填色不透明度 0~1（預設 0.15；也可給色名。中性色 ink／grey 最多 0.18，不會變成一大塊白底）', radius: '圓角（世界單位）' },
     state: n => ({ w: +n.spec.w || 2, h: +n.spec.h || 1 }),
     init: shapeText,
     box: n => [-n.st.w / 2, -n.st.h / 2, n.st.w / 2, n.st.h / 2],
-    draw(n, pen) { const w = n.st.w, h = n.st.h, fa = fillOf(n, 0.15), c = n.st.color || 'blue'; pen.part(G.rect(-w / 2, -h / 2, w, h, n.spec.radius != null ? n.spec.radius : pen.px(pen.T.radius * 0.6)), { stroke: c, fill: fa ? fillCol(n, c) : null, fa }, 0, 0.7); textIn(pen, n.tb, 0, 0, w, h, { raw: K.onColor(pen.T, pen.col(c), fa), a: 0.4, b: 1 }); }
+    draw(n, pen) { const w = n.st.w, h = n.st.h, fa = fillOf(n, 0.15), c = n.st.color || 'blue'; pen.part(G.rect(-w / 2, -h / 2, w, h, n.spec.radius != null ? n.spec.radius : pen.px(pen.T.radius * 0.6)), { stroke: c, fill: fa ? fillCol(n, c) : null, fa }, 0, 0.7); const tp = n.spec.tpos === 'top', sh = tp ? Math.min(h * 0.3, Math.max(0.45, h * 0.18)) : h; textIn(pen, n.tb, 0, tp ? -(h / 2 - sh / 2) * (pen.yflip || 1) : 0, w, sh, { raw: K.onColor(pen.T, pen.col(c), fa), a: 0.4, b: 1 }); }
   });
   A('circle', {
     subject: 'common',
@@ -180,6 +180,45 @@
   };
   A('line', Object.assign({ doc: '線段。端點可以是座標或演員（會跟著演員動）' }, lineDef));
   A('arrow', Object.assign({ doc: '箭頭。端點寫演員 id 時自動停在外框邊緣', arrow: true }, lineDef, { props: Object.assign({ both: 'true 雙向箭頭' }, lineDef.props) }));
+  /* angle：角度記號（12/15 Richard 截圖：θ 浮在空白處、沒有角弧）。頂點＋兩邊上的點 → 程式畫角弧、θ 放在角平分線上、90° 自動畫直角記號 */
+  function angleGeo(n) {
+    const sc = n.scene, s = n.spec, V = sc.point(s.vertex || s.at || [0, 0]), P = sc.point(s.from || [1, 0]);
+    let Q = s.to != null ? sc.point(s.to) : null;
+    const a1 = Math.atan2(P[1] - V[1], P[0] - V[0]);
+    let d;
+    if (s.deg != null && Q == null) d = +s.deg * Math.PI / 180;
+    else { if (!Q) Q = [V[0], V[1] + 1]; const a2 = Math.atan2(Q[1] - V[1], Q[0] - V[0]); d = a2 - a1; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; if (s.reflex) d = d > 0 ? d - 2 * Math.PI : d + 2 * Math.PI; }
+    const L1 = Math.hypot(P[0] - V[0], P[1] - V[1]) || 1, L2 = Q ? Math.hypot(Q[0] - V[0], Q[1] - V[1]) || 1 : L1;
+    const r = s.r != null ? +s.r : Math.min(L1, L2) * (Math.abs(d) < 0.6 ? 0.45 : 0.28);
+    const a2 = a1 + d, Q2 = Q || [V[0] + L1 * Math.cos(a2), V[1] + L1 * Math.sin(a2)];
+    return { V, P, Q: Q2, a1, a2, d, r, mid: a1 + d / 2, right: Math.abs(Math.abs(d) - Math.PI / 2) < 0.01 && !s.arrow };
+  }
+  K.angleGeo = angleGeo;
+  A('angle', {
+    subject: 'common', soft: true, ownLabel: true, z: 1,
+    doc: '角度記號：給頂點和兩邊上的點，程式畫角弧（90° 畫直角記號），標籤自動放在角平分線上、緊貼角弧。轉過的角、夾角、入射角都用它，不要用箭頭或文字自己拼',
+    props: { vertex: "頂點 [x,y] 或演員 id", from: '第一邊上的點（起始邊）', to: '第二邊上的點（終邊）', deg: '沒有 to 時：從起始邊逆時針轉幾度（負的＝順時針）', label: "標籤（預設 'θ'；'' 不標）", rays: 'true 也畫出兩條邊', arrow: 'true 角弧加箭頭（表示轉動方向 from→to）', r: '角弧半徑（世界單位，預設自動）', reflex: 'true 畫大於 180° 的那一邊' },
+    deps: n => refIds(n.spec.vertex || n.spec.at, n.spec.from, n.spec.to),
+    init(n, R) { const lb = n.spec.label == null ? 'θ' : String(n.spec.label); n.tb = lb ? R.text(lb, { size: R.S * 0.95 }) : null; n.pad = [14, 14, 14, 14]; },
+    org(n) { return [n.st.x + n.st.dx, n.st.y * n.scene.ys + n.st.dy]; },
+    box(n) { const g = angleGeo(n), o = n.def.org(n), xs = [g.V[0], g.P[0], g.Q[0], g.V[0] + g.r * Math.cos(g.mid) * 1.6], ys = [g.V[1], g.P[1], g.Q[1], g.V[1] + g.r * Math.sin(g.mid) * 1.6];
+      if (!n.spec.rays) { xs.length = 1; ys.length = 1; [-1, 0, 1].forEach(k => { const a = g.mid + k * g.d / 2; xs.push(g.V[0] + g.r * 1.6 * Math.cos(a)); ys.push(g.V[1] + g.r * 1.6 * Math.sin(a)); }); }
+      return [Math.min(...xs) - o[0], -(Math.max(...ys) - o[1]), Math.max(...xs) - o[0], -(Math.min(...ys) - o[1])]; },
+    obstacles(n) { const g = angleGeo(n), out = []; for (let i = 0; i <= 8; i++) { const a = g.a1 + g.d * i / 8; out.push({ x0: g.V[0] + g.r * Math.cos(a), x1: g.V[0] + g.r * Math.cos(a), y0: g.V[1] + g.r * Math.sin(a), y1: g.V[1] + g.r * Math.sin(a), l: -5, t: -5, r: 5, b: 5 }); }
+      if (n.spec.rays) out.push(...K.segItems(g.V[0], g.V[1], g.P[0], g.P[1], 8), ...K.segItems(g.V[0], g.V[1], g.Q[0], g.Q[1], 8));
+      if (n.tb) { const k = g.r + 0.0001, lx = g.V[0] + k * Math.cos(g.mid), ly = g.V[1] + k * Math.sin(g.mid); out.push({ x0: lx, x1: lx, y0: ly, y1: ly, l: -n.tb.w / 2 - 10, r: n.tb.w / 2 + 10, t: -n.tb.h / 2 - 10, b: n.tb.h / 2 + 10 }); }
+      return out; }, selfObs: false,
+    reveal: () => 1.0,
+    draw(n, pen) {
+      const g = angleGeo(n), o = n.def.org(n), X = x => x - o[0], Y = y => -(y - o[1]), c = n.st.color || 'gold', vx = X(g.V[0]), vy = Y(g.V[1]);
+      if (n.spec.rays) { pen.line(vx, vy, X(g.P[0]), Y(g.P[1]), { stroke: 'ink' }, 0, 0.35); pen.line(vx, vy, X(g.Q[0]), Y(g.Q[1]), { stroke: 'ink' }, 0.1, 0.45); }
+      if (g.right) { const k = g.r * 0.55, u1 = [Math.cos(g.a1), Math.sin(g.a1)], u2 = [Math.cos(g.a2), Math.sin(g.a2)];
+        pen.part(G.poly([[vx + u1[0] * k, vy - u1[1] * k], [vx + (u1[0] + u2[0]) * k, vy - (u1[1] + u2[1]) * k], [vx + u2[0] * k, vy - u2[1] * k]]), { stroke: c, lw: 2 }, 0.35, 0.8); }
+      else { const sh = G.arc(vx, vy, g.r, -g.a1, -g.a2); pen.part(sh, { stroke: c, lw: 2.2 }, 0.35, 0.85);
+        if (n.spec.arrow) { const e = -g.a2, sg = g.d > 0 ? -1 : 1, t = [-Math.sin(e) * sg, Math.cos(e) * sg], ex = vx + g.r * Math.cos(e), ey = vy + g.r * Math.sin(e), h = pen.px(4); pen.arrow(ex - t[0] * h, ey - t[1] * h, ex, ey, { stroke: c, lw: 2.2, head: 10 }, 0.75, 0.9); } }
+      if (n.tb) { const off = g.r + pen.px(6 + Math.max(n.tb.w, n.tb.h) / 2); pen.text(n.tb, vx + off * Math.cos(g.mid), vy - off * Math.sin(g.mid), { ax: 0.5, ay: 0.5, color: c }, 0.7, 1); }
+    }
+  });
   A('polygon', {
     subject: 'common', soft: true,
     doc: '多邊形（世界座標的點）',

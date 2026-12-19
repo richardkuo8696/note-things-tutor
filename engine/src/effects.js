@@ -57,6 +57,6 @@
     }
   });
 
-  V('run', { subject: 'physics', doc: '讓會自己動的演員（wave、flowfield）的時間往前走', args: { run: 'id 或 id 陣列', dur: '跑幾秒（預設 4）', speed: '時間流速（預設 1；0.5 慢動作）' },
-    compile(a, C) { C.nodes(a.run).forEach(n => { if (!('time' in n.base)) { C.warn('run：「' + n.id + '」不是會自己動的演員（wave、flowfield）'); return; } const dur = a.dur == null ? 4 : +a.dur; C.tween(n, 'time', (n.logic.time || 0) + dur * (a.speed == null ? 1 : +a.speed), dur, { ease: 'linear' }); }); } });
+  V('run', { subject: 'common', doc: '讓會自己動的演員（wave、flowfield、電流、流體、軌道…說明裡寫「會動」的）的時間往前走', args: { run: 'id 或 id 陣列', dur: '跑幾秒（預設 4）', speed: '時間流速（預設 1；0.5 慢動作）' },
+    compile(a, C) { C.nodes(a.run).forEach(n => { if (!('time' in n.base)) { C.warn('run：「' + n.id + '」不是會自己動的演員'); return; } const dur = a.dur == null ? 4 : +a.dur; C.tween(n, 'time', (n.logic.time || 0) + dur * (a.speed == null ? 1 : +a.speed), dur, { ease: 'linear' }); }); } });
 })(Kinema);

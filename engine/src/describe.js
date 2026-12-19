@@ -11,7 +11,9 @@
   K.subjects = SUBJECTS;
 
   K.catalog = function (subject) {
-    const pick = d => !d.internal && (!subject || d.subject === subject || d.subject === 'common' || !d.subject);
+    /* subject 可以是一科（字串）或好幾科（陣列，學科元件包按需載入用）；通用演員一律包含 */
+    const subs = subject == null || subject === '' ? null : [].concat(subject);
+    const pick = d => !d.internal && (!subs || subs.includes(d.subject || 'common') || d.subject === 'common' || !d.subject || (d.also || []).some(x => subs.includes(x)));
     const actors = {}, verbs = {};
     Object.keys(K.actors).forEach(k => { const d = K.actors[k]; if (pick(d)) actors[k] = { subject: d.subject || 'common', doc: d.doc || '', props: d.props || {}, layout: d.space === 'flow' ? 'auto' : 'world' }; });
     Object.keys(K.verbs).forEach(k => { const d = K.verbs[k]; if (pick(d)) verbs[k] = { subject: d.subject || 'common', doc: d.doc || '', args: d.args || {} }; });
@@ -26,8 +28,12 @@
       '- 沒被 show 點名的演員開場自動依序進場；要晚點出現就寫 "show": false，再用 {"show":"id"}。',
       '- 同一步的動作同時進行（自動錯開 0.14 秒）；步驟加 "seq": true 則一個接一個。步驟加 "wait":"cue" 會停住等 player.next()。',
       '- 顏色只能用色名：' + c.colors.join(' ') + '、accent。文字可用 $TeX$ 與 **強調**。', '');
+    /* 學科元件包的用法提示（只放挑中的包） */
+    const subs2 = subject == null ? Object.keys(K.packs || {}) : [].concat(subject);
+    const tips = subs2.map(id => K.packs && K.packs[id] && K.packs[id].tip ? '- ' + K.packs[id].name + '：' + K.packs[id].tip : '').filter(Boolean);
+    if (tips.length) out.push('## 學科元件包提示', ...tips, '');
     /* 學科表裡沒有的 subject 也要列出來（歸到「其他」），不能因為少登記一個學科就讓整組演員從說明書消失 */
-    const bySub = (obj, title, fmt) => { const subs = Object.keys(SUBJECTS); Object.keys(obj).forEach(k => { const sb = obj[k].subject; if (!subs.includes(sb)) subs.push(sb); }); subs.forEach(s => { const ks = Object.keys(obj).filter(k => obj[k].subject === s); if (!ks.length) return; out.push('## ' + title + '：' + (SUBJECTS[s] || '其他')); ks.forEach(k => out.push(fmt(k, obj[k]))); out.push(''); }); };
+    const bySub = (obj, title, fmt) => { const subs = Object.keys(SUBJECTS); Object.keys(K.packs || {}).forEach(k => { if (!subs.includes(k)) subs.push(k); }); Object.keys(obj).forEach(k => { const sb = obj[k].subject; if (!subs.includes(sb)) subs.push(sb); }); subs.forEach(s => { const ks = Object.keys(obj).filter(k => obj[k].subject === s); if (!ks.length) return; out.push('## ' + title + '：' + (SUBJECTS[s] || (K.packs && K.packs[s] && K.packs[s].name) || '其他')); ks.forEach(k => out.push(fmt(k, obj[k]))); out.push(''); }); };
     bySub(c.actors, '演員', (k, d) => '- **' + k + '**（' + (d.layout === 'auto' ? '自動排版' : '世界座標') + '）' + d.doc + '\n  ' + Object.keys(d.props).map(p => p + ': ' + d.props[p]).join('；'));
     bySub(c.verbs, '動作', (k, d) => '- **' + k + '** ' + d.doc + '\n  ' + Object.keys(d.args).map(p => p + ': ' + d.args[p]).join('；'));
     return out.join('\n');
@@ -40,6 +46,7 @@
   K.validate = function (spec, o) {
     o = o || {}; const errors = [], warnings = [];
     if (!spec || typeof spec !== 'object') return { ok: false, errors: ['場景必須是物件 {title, actors, steps}'], warnings };
+    try { if (K.hoistSets) K.hoistSets(spec); } catch (e) { }   /* 先做和 Scene 一樣的整理（hl 動作、設定變版本、示意圖不吃 at） */
     if (!Array.isArray(spec.actors) || !spec.actors.length) errors.push('actors 必須是非空陣列');
     const ids = new Set(), types = Object.keys(K.actors).filter(k => !K.actors[k].internal), verbs = Object.keys(K.verbs);
     (spec.actors || []).forEach((a, i) => {
@@ -47,7 +54,7 @@
       const t = a.type || 'text', d = K.actors[t];
       if (!d) { const s = near(String(t), types); errors.push('actors[' + i + ']：沒有「' + t + '」這種演員' + (s ? '，是不是 ' + s + '？' : '')); return; }
       if (a.id != null) { if (ids.has(a.id)) errors.push('演員 id 重複：' + a.id); ids.add(a.id); }
-      Object.keys(a).forEach(k => { if (!(k in COMMON) && !(d.props && k in d.props)) { const s = near(k, Object.keys(d.props || {}).concat(Object.keys(COMMON))); warnings.push('演員「' + (a.id || t) + '」（' + t + '）沒有屬性 ' + k + (s ? '，是不是 ' + s + '？' : '') + '（會被忽略）'); } });
+      Object.keys(a).forEach(k => { if (k !== '__vars' && !(k in COMMON) && !(d.props && k in d.props)) { const s = near(k, Object.keys(d.props || {}).concat(Object.keys(COMMON))); warnings.push('演員「' + (a.id || t) + '」（' + t + '）沒有屬性 ' + k + (s ? '，是不是 ' + s + '？' : '') + '（會被忽略）'); } });
       if (a.color && !/^#|^rgb/.test(a.color) && !K.colorNames.includes(String(a.color).toLowerCase()) && !['accent', 'accent2', 'white', 'black', 'muted', 'gray', 'orange', 'pink', 'cyan'].includes(String(a.color).toLowerCase())) warnings.push('演員「' + (a.id || t) + '」的顏色「' + a.color + '」不是主題色名（會用墨色）');
     });
     (spec.steps || []).forEach((s, si) => {

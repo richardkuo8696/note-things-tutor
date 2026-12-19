@@ -15,7 +15,7 @@
       this.zone = this.space === 'flow' ? (spec.in || null) : 'stage';
       this.z = spec.z != null ? spec.z : (def.z || 0);
       const at = spec.at || [0, 0];
-      this.base = { x: +at[0] || 0, y: +at[1] || 0, rot: +spec.rot || 0, s: spec.scale == null ? 1 : +spec.scale, op: spec.opacity == null ? 1 : +spec.opacity, p: 0, dx: 0, dy: 0, glow: 0, bk: 0, gpart: null, color: spec.color || def.color || null };
+      this.base = { x: +at[0] || 0, y: +at[1] || 0, rot: +spec.rot || 0, s: isFinite(+spec.scale) && spec.scale !== null && spec.scale !== "" ? +spec.scale : 1, op: spec.opacity == null ? 1 : +spec.opacity, p: 0, dx: 0, dy: 0, glow: 0, bk: 0, gpart: null, color: spec.color || def.color || null };
       if (def.state) Object.assign(this.base, def.state(this));
       this.st = Object.assign({}, this.base); this.logic = Object.assign({}, this.base);
       this.tracks = {}; this.spans = []; this.fx = 0; this.fy = 0; this.fk = 1; this.maxW = Infinity; this.pad = null;
@@ -130,7 +130,7 @@
   class Compiler {
     constructor(scene) { this.scene = scene; this.t0 = 0; this.end = 0; }
     warn(m) { this.scene.warn(m); }
-    node(id) { const n = this.scene.byId[id]; if (!n) this.warn('找不到演員「' + id + '」'); return n; }
+    node(id) { const n = this.scene.byId[id] || K.partOwner(this.scene, id); if (!n) this.warn('找不到演員「' + id + '」'); return n; }
     nodes(v) { if (v === 'all') return this.scene.nodes.filter(n => !n.sys); return U.arr(v).map(id => this.node(id)).filter(Boolean); }
     cur(n, prop) { return n.logic[prop]; }
     _push(n, prop, tr) { (n.tracks[prop] || (n.tracks[prop] = [])).push(tr); if (tr.t1 > this.end) this.end = tr.t1; if (tr.t1 > tr.t0) n.spans.push([tr.t0, tr.t1]); else n.spans.push([tr.t0, tr.t0 + 0.05]); }
@@ -185,9 +185,15 @@
       this.cam = { s: 1, z: 1, ox: 0, oy: 0 }; this.zones = {};
       /* ys：有座標軸而且 y 範圍跟 x 範圍差很多時，y 方向另外縮放（位置用資料座標，形狀不變形） */
       this.ys = 1; const w0 = spec.world || {}, ax = (spec.actors || []).find(a => a && a.type === 'axes');
-      if (w0.yscale) this.ys = +w0.yscale; else if (ax && ax.x && ax.y) { const rx = ax.x[1] - ax.x[0], ry = ax.y[1] - ax.y[0], asp = ry / rx; if (rx > 0 && ry > 0 && (asp < 0.4 || asp > 0.9)) this.ys = 0.62 * rx / ry; }
+      /* 12/15（Richard 截圖：半徑 2 的圓在 y 軸到 3）：只有「純函數圖」才可以壓 y 方向；
+         場上有圓、多邊形、箭頭、角度等幾何圖形時一律等比例，否則圓、角度、長度都會跟刻度對不上。
+         另外 x、y 範圍差不多（0.4～1.2 倍，含正方形）時不壓。 */
+      const FN = /^(axes|plot|point|tangent|secant|area|riemann|text|formula|list|table|readout|dot|brace)$/;
+      if (w0.yscale) this.ys = +w0.yscale; else if (ax && ax.x && ax.y && (spec.actors || []).every(a => !a || FN.test(a.type))) { const rx = ax.x[1] - ax.x[0], ry = ax.y[1] - ax.y[0], asp = ry / rx; if (rx > 0 && ry > 0 && (asp < 0.4 || asp > 1.2)) this.ys = 0.62 * rx / ry; }
       /* 系統節點：鏡頭、標題、字幕 */
       this.camNode = { id: '@cam', sys: true, base: { m: 0, ra: null, rb: null }, st: {}, logic: { m: 0, ra: null, rb: null }, tracks: {}, spans: [], activeAt: Node.prototype.activeAt };
+      try { if (K.stripEmoji && K.stripEmoji(spec)) this.warnings.push('場景裡有表情符號（emoji），已經拿掉：畫面一律用引擎的圖形，不用 emoji'); } catch (e) { }
+      try { if (K.hoistSets) K.hoistSets(spec); } catch (e) { }
       (spec.actors || []).forEach(a => this.addNode(a));
       if (spec.title) { const n = this.addNode({ id: '@title', type: 'text', text: String(spec.title), size: 1.3, weight: 700, in: 'title' }); n.sys = true; }
       this.caps = [];
@@ -509,9 +515,17 @@
   }
   K.indicate = indicate;
   /* 'id' 或 'id.部位'（部位＝樹／堆積的節點值、優先佇列的項目名稱）。框一定是照引擎算出來的真實外框畫的 */
+  /* 模型常把示意圖的「部位」當成演員（'plateA'、'pl.plateA'、'cell.葉綠體'）：找得到擁有這個部位的示意圖就用它，不要整張失敗 */
+  K.partOwner = function (scene, ref) {
+    ref = String(ref == null ? '' : ref); if (!ref) return null; const i = ref.indexOf('.');
+    if (i > 0 && scene.byId[ref.slice(0, i)]) return scene.byId[ref.slice(0, i)];
+    const key = i > 0 ? ref.slice(i + 1) : ref;
+    return scene.nodes.find(n => n.D && n.D.L && n.D.L.some(p => p.k === key)) || null;
+  };
   function partRef(C, ref) {
     ref = String(ref); let n = C.scene.byId[ref], part = null;
     if (!n) { const i = ref.indexOf('.'); if (i > 0) { n = C.scene.byId[ref.slice(0, i)]; part = ref.slice(i + 1); } }
+    if (!n) { n = K.partOwner(C.scene, ref); if (n) part = ref.indexOf('.') > 0 && C.scene.byId[ref.slice(0, ref.indexOf('.'))] ? ref.slice(ref.indexOf('.') + 1) : ref; }
     if (!n) { C.warn('找不到演員「' + ref + '」'); return null; }
     if (part != null && !n.def.partBox) { C.warn('「' + n.id + '」（' + n.type + '）不能指定部位，改框整個'); part = null; }
     return { n, part };
