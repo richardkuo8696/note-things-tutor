@@ -24,6 +24,14 @@
   const items = v => arr(v).map((x, i) => typeof x === 'object' && x ? x : { label: String(x) });
   const marker = (sv, c) => { const id = 'gm' + Math.random().toString(36).slice(2, 8); let d = sv.querySelector('defs') || el('defs', {}, sv); const m = el('marker', { id, viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse', markerUnits: 'strokeWidth' }, d); el('path', { d: 'M0,0 L10,5 L0,10 z', fill: c }, m); return `url(#${id})`; };
 
+  /* 會一直動的小動畫（畫完才淡入，sb.js 的 data-late）：現在這一步的脈衝光圈、沿著路徑跑的小點 */
+  const live = (sv, k) => el('g', { 'data-k': 'lv:' + k, 'data-late': 1, 'pointer-events': 'none' }, sv);
+  const pulse = (g, x, y, r, c) => { const ci = el('circle', { cx: x, cy: y, r, fill: 'none', stroke: c || ACC, 'stroke-width': 3, opacity: 0 }, g);
+    el('animate', { attributeName: 'r', values: `${r};${r + 16}`, dur: '1.8s', repeatCount: 'indefinite' }, ci); el('animate', { attributeName: 'opacity', values: '.55;0', dur: '1.8s', repeatCount: 'indefinite' }, ci); return ci; };
+  const mover = (g, d, dur, c, begin, r) => { const ci = el('circle', { r: r || 5.5, fill: c || ACC, opacity: 0 }, g);
+    el('animateMotion', { path: d, dur: dur + 's', begin: (begin || 0) + 's', repeatCount: 'indefinite', rotate: 'auto' }, ci);
+    el('animate', { attributeName: 'opacity', values: '0;.9;.9;0', keyTimes: '0;.12;.85;1', dur: dur + 's', begin: (begin || 0) + 's', repeatCount: 'indefinite' }, ci); return ci; };
+
   /* ---------- bars：數量比較（長條圖），比例由引擎算 ---------- */
   R.bars = async p => {
     const sv = el('svg', {}), L = items(p.items), hl = new Set(arr(p.hl).map(Number)), unit = p.unit ? String(p.unit) : '';
@@ -81,6 +89,7 @@
         txt(g, st === 'done' ? '✓' : i + 1, cx, R0 + 1, { size: 24, weight: 700, base: 'central', fill: st === 'now' ? '#fff' : st === 'done' ? '#9a9aa3' : INK });
         wrap(it.label, 22, cw - 20).forEach((s, j) => txt(g, s, cx, R0 * 2 + 34 + j * 28, { size: 22, weight: st === 'now' ? 700 : null, fill: st === 'done' ? '#8a8a93' : INK }));
         if (it.note) wrap(it.note, 18, cw - 20).forEach((s, j) => txt(g, s, cx, R0 * 2 + 34 + (wrap(it.label, 22, cw - 20).length) * 28 + 4 + j * 24, { size: 18, fill: SUB }));
+        if (st === 'now') pulse(live(sv, 'st' + id), cx, R0, R0);
         if (i < L.length - 1) el('line', { x1: cx + R0 + 10, y1: R0, x2: cx + cw - R0 - 12, y2: R0, stroke: '#a5a5ad', 'stroke-width': 2.5, 'marker-end': am, 'data-k': 'sa:' + i }, sv); }); }
     else { const gy = 92;
       L.forEach((it, i) => { const cy = i * gy + R0, st = i < cur ? 'done' : i === cur ? 'now' : 'todo', id = it.id || i; const g = el('g', { 'data-k': 'st:' + id }, sv);
@@ -88,6 +97,7 @@
         txt(g, st === 'done' ? '✓' : i + 1, R0, cy + 1, { size: 24, weight: 700, base: 'central', fill: st === 'now' ? '#fff' : st === 'done' ? '#9a9aa3' : INK });
         txt(g, it.label, R0 * 2 + 22, it.note ? cy - 6 : cy + 1, { anchor: 'start', size: 23, weight: st === 'now' ? 700 : null, base: 'central', fill: st === 'done' ? '#8a8a93' : INK });
         if (it.note) txt(g, it.note, R0 * 2 + 22, cy + 22, { anchor: 'start', size: 18, fill: SUB, base: 'central' });
+        if (st === 'now') pulse(live(sv, 'st' + id), R0, cy, R0);
         if (i < L.length - 1) el('line', { x1: R0, y1: cy + R0 + 6, x2: R0, y2: cy + gy - R0 - 8, stroke: '#a5a5ad', 'stroke-width': 2.5, 'marker-end': am, 'data-k': 'sa:' + i }, sv); }); }
     return sv;
   };
@@ -170,13 +180,15 @@
         const ls = wrap(it.label, 21, gap - 16), y0 = up ? -48 - ls.length * 27 - (it.t != null ? 28 : 0) : 56;
         if (it.t != null) txt(g, it.t, x, up ? y0 + 22 : y0 + 2, { size: 20, weight: 800, fill: c });
         ls.forEach((s, j) => txt(g, s, x, (up ? y0 + 22 + (it.t != null ? 28 : 0) : y0 + 2 + (it.t != null ? 28 : 0)) + j * 27, { size: 21, weight: i === cur ? 700 : null }));
-        if (it.note) txt(g, it.note, x, up ? y0 - 6 : y0 + 2 + (it.t != null ? 28 : 0) + ls.length * 27, { size: 18, fill: SUB }); }); }
+        if (it.note) txt(g, it.note, x, up ? y0 - 6 : y0 + 2 + (it.t != null ? 28 : 0) + ls.length * 27, { size: 18, fill: SUB });
+        if (i === cur) pulse(live(sv, 'tl' + id), x, 0, 10); }); }
     else { el('line', { x1: 0, y1: -20, x2: 0, y2: n * 78, stroke: '#9a9aa3', 'stroke-width': 3, 'stroke-linecap': 'round' }, sv);
       L.forEach((it, i) => { const y = i * 78 + 10, c = i === cur ? ACC : col(it.color, 0), id = it.id || it.label || i, g = el('g', { 'data-k': 'tl:' + id }, sv);
         el('circle', { cx: 0, cy: y, r: i === cur ? 10 : 7, fill: c, stroke: '#fff', 'stroke-width': 3 }, g);
         if (it.t != null) txt(g, it.t, -22, y + 1, { anchor: 'end', size: 20, weight: 800, fill: c, base: 'central' });
         txt(g, it.label, 24, it.note ? y - 8 : y + 1, { anchor: 'start', size: 22, weight: i === cur ? 700 : null, base: 'central' });
-        if (it.note) txt(g, it.note, 24, y + 20, { anchor: 'start', size: 18, fill: SUB, base: 'central' }); }); }
+        if (it.note) txt(g, it.note, 24, y + 20, { anchor: 'start', size: 18, fill: SUB, base: 'central' });
+        if (i === cur) pulse(live(sv, 'tl' + id), 0, y, 10); }); }
     return sv;
   };
 
@@ -193,6 +205,7 @@
       txt(g, it.label, x, it.note ? y - 9 : y + 1, { size: 22, weight: 700, base: 'central', fill: now ? '#fff' : INK });
       if (it.note) txt(g, it.note, x, y + 16, { size: 18, base: 'central', fill: now ? '#fff' : SUB }); });
     if (p.center) txt(sv, p.center, 0, 1, { size: 26, weight: 800, base: 'central', fill: SUB, k: 'cc' });
+    if (p.flow !== false) { const lg = live(sv, 'cy'); sv.insertBefore(lg, sv.firstChild); mover(lg, `M0,${-R0} A${R0},${R0} 0 1 1 -0.01,${-R0}`, Math.max(5, n * 1.6), ACC, 0, 6); }
     return sv;
   };
 
@@ -252,7 +265,8 @@
     el('rect', { x: bx, y: -bh / 2, width: bw, height: bh, rx: 18, fill: soft(c, .14), stroke: c, 'stroke-width': 2.5, 'data-k': 'iob' }, sv); txt(sv, box, bx + bw / 2, p.note ? -10 : 1, { size: 26, weight: 800, base: 'central', k: 'iot' }); if (p.note) txt(sv, p.note, bx + bw / 2, 24, { size: 18, fill: SUB, base: 'central', k: 'ion' });
     const col0 = (L, x0, w, side) => L.forEach((s, i) => { const y = (i - (L.length - 1) / 2) * 52, g = el('g', { 'data-k': (side ? 'io+' : 'io-') + s }, sv);
       el('rect', { x: x0, y: y - 20, width: w, height: 40, rx: 20, fill: '#fff', stroke: '#b9b9c2', 'stroke-width': 1.6 }, g); txt(g, s, x0 + w / 2, y + 1, { size: 21, base: 'central' });
-      const ax0 = side ? bx + bw + 8 : x0 + w + 8, ax1 = side ? x0 - 10 : bx - 10; el('line', { x1: ax0, y1: side ? y * .3 : y, x2: ax1, y2: side ? y : y * .3, stroke: '#6b6b75', 'stroke-width': 2.2, 'marker-end': am }, g); });
+      const ax0 = side ? bx + bw + 8 : x0 + w + 8, ax1 = side ? x0 - 10 : bx - 10, ya = side ? y * .3 : y, yb = side ? y : y * .3; el('line', { x1: ax0, y1: ya, x2: ax1, y2: yb, stroke: '#6b6b75', 'stroke-width': 2.2, 'marker-end': am }, g);
+      if (p.flow !== false) mover(live(sv, (side ? 'o' : 'i') + i), `M${ax0},${ya} L${ax1 - 8},${yb}`, 1.6, side ? col(p.color, 1) : '#6b6b75', side ? .8 + i * .2 : i * .2, 4.5); });
     col0(I, 0, iw, 0); col0(O, ox, ow, 1);
     if (p.inLabel) txt(sv, p.inLabel, iw / 2, -bh / 2 - 18, { size: 18, fill: SUB, k: 'iol' }); if (p.outLabel) txt(sv, p.outLabel, ox + ow / 2, -bh / 2 - 18, { size: 18, fill: SUB, k: 'ior' });
     return sv;
@@ -268,6 +282,12 @@
       wrap(it.label || '', 19, cw - 24).slice(0, 2).forEach((s, j) => txt(g, s, x + cw / 2, 116 + j * 24, { size: 19, fill: '#45454d' })); });
     return sv;
   };
+
+  /* ---------- scene（sb.js）的箭頭：小點沿箭頭方向跑，看得出「誰傳給誰」 ---------- */
+  const scene0 = R.scene;
+  if (scene0) R.scene = async p => { const sv = await scene0(p); try { if (p.flow === false) return sv;
+      [...sv.querySelectorAll('g[data-k^="ar:"]')].slice(0, 8).forEach((g, i) => { const pth = g.querySelector('path[marker-end]'); if (!pth) return; const d = pth.getAttribute('d'); if (!d) return;
+        const lg = live(sv, 'sa' + i); mover(lg, d, 1.7, pth.getAttribute('stroke') || '#6b6b75', i * .35, 5); }); } catch (e) { } return sv; };
 
   /* ---------- 深色模式：外層頁面告訴我們 App 的底色 ---------- */
   const css = document.createElement('style');
