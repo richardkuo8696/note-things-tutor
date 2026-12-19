@@ -825,7 +825,12 @@
     }
     let t = 0; SB.frames.forEach(F => { F._start = t; F.dur = Math.max(3.2, F.say.replace(/\s/g, '').length / 4.6 + 1.2); t += F.dur; F._end = t; });
     SB.total = t; SB.fi = -1; SB.time = 0; SB.done = false;
+    /* 跟著語音換格（MIX A）：spec.cue＝不自己計時，第 k 格在外層說「念到第 k 格了」（SB.cue）那一刻才出現 */
+    SB.cueOn = !!spec.cue; if (SB.cueOn) cueTimes();
   };
+  SB.cueT = [];
+  function cueTimes() { SB.frames.forEach((F, k) => { F._start = k === 0 ? 0 : (SB.cueT[k] ?? Infinity); F._end = SB.cueT[k + 1] ?? Infinity; }); SB.total = Infinity; }
+  SB.cue = function (k) { for (let j = 1; j <= k; j++) if (SB.cueT[j] == null) SB.cueT[j] = SB.time; if (SB.cueOn) cueTimes(); };
   function frameOf(id, fi) { for (let k = fi; k >= 0; k--) if (SB.frames[k].rendered[id]) return k; return -1; }
 
   /* ---------- 進入一格：排版補間 + 內容差異動畫 + 焦點 ---------- */
