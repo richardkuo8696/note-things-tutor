@@ -589,12 +589,42 @@
       return sv; }
     return null; }
 
+  /* ---------- MOSFET：SPICE 的 M 是 MOSFET（M1 汲極 閘極 源極 [基體] nmos/pmos），以前被當成 2 隻腳的「電表」（畫成圓圈 V，CMOS 反相器整個亂掉）。
+     → 先把 M 轉成同樣三隻腳的 Q（汲極＝集極、閘極＝基極、源極＝射極，pmos 當 pnp），沿用電晶體的教科書排版；畫完再把符號換成 MOSFET（閘極板、通道、箭頭） ---------- */
+  const isMos = ps => ps.length >= 4 && /^m/i.test(ps[0]) && (/n?p?mos|nch|pch|nfet|pfet|enh|dep/i.test(ps.slice(4).join(' ')) || ps.length >= 5 && !/^[\d.]+[a-z]*$/i.test(ps[ps.length - 1]) && ps.length >= 6);
+  function mosPre(src) { const mos = new Map(); const out = String(src || '').split('\n').map(l => { const ps = l.trim().split(/\s+/); if (!isMos(ps)) return l; const pm = /pmos|pch|pfet|\bp\b/i.test(ps.slice(4).join(' ')), ref = 'Q' + ps[0]; mos.set(ref, { pm, ref0: ps[0] }); return `${ref} ${ps[1]} ${ps[2]} ${ps[3]}${pm ? ' pnp' : ''}`; }).join('\n'); return { src: out, mos }; }
+  function mosPost(sv, mos) { if (!sv || !mos.size) return sv; for (const [ref, m] of mos) sv.querySelectorAll(`[data-k="ck:${ref}"]`).forEach(g => { const c = g.querySelector('circle[r="31"]'); if (!c) return; const par = c.parentNode, sy = m.pm ? -1 : 1, st = { fill: 'none', stroke: INK, 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+      let longL = false; [...par.children].forEach(e => { if (e.tagName === 'path') { const d = e.getAttribute('d') || ''; if (/M-40,0/.test(d)) { longL = /V-?80/.test(d); e.remove(); } else if (e.getAttribute('fill') === INK) e.remove(); } }); c.remove();
+      /* 閘極板與通道（增強型：通道斷成三段），汲極、源極從通道兩端水平拉出再轉直；基體箭頭：nmos 指向通道、pmos 指出 */
+      el('path', Object.assign({ d: `M-40,0 H-17 M-17,-20 V20 M-8,-24 V-13 M-8,-6 V6 M-8,13 V24 M-8,${-18 * sy} H14 V${(longL ? -80 : -26) * sy} M-8,${18 * sy} H14 V${(longL ? 80 : 26) * sy} M-8,0 H14 V${18 * sy}` }, st), par);
+      const ax = m.pm ? 8 : -7, dir = m.pm ? 1 : -1; el('path', { d: `M${ax},0 L${ax - dir * 9},-5 L${ax - dir * 9},5 Z`, fill: INK, stroke: INK, 'stroke-width': 1.2, 'stroke-linejoin': 'round' }, par);
+      g.querySelectorAll('text').forEach(t => { if (t.textContent.replace(/\s/g, '').toUpperCase() === ref.toUpperCase()) { const mm = m.ref0.match(/^([A-Za-z])(.*)$/); t.textContent = ''; t.appendChild(document.createTextNode(mm[1])); if (mm[2]) { const s2 = el('tspan', { 'font-size': 14, dy: 5 }, t); s2.textContent = mm[2]; } } }); });
+    return sv; }
+  /* CMOS 反相器：pmos 在上（源極接 VDD）、nmos 在下（源極接地），兩個汲極接在一起是輸出、閘極接在一起是輸入 */
+  function cmos(src) {
+    const Q = [], E = [], nn = n => { n = String(n).toLowerCase(); return n === 'gnd' ? '0' : n; };
+    for (let ln of String(src || '').split('\n')) { ln = ln.trim(); if (!ln || ln[0] === '*' || ln[0] === '.') continue; const ps = ln.split(/\s+/), c0 = ps[0][0].toUpperCase();
+      if (c0 === 'Q') { Q.push({ ref: ps[0], c: nn(ps[1]), b: nn(ps[2]), e: nn(ps[3]), pnp: /pnp/i.test(ps.slice(4).join(' ')) }); continue; } if (c0 === 'U' || ps.length < 3) return null; E.push({ ref: ps[0], k: KIND[c0] || 'R', c0, a: nn(ps[1]), b: nn(ps[2]), val: ps.slice(3).join(' ') }); }
+    if (Q.length !== 2) return null; const qp = Q.find(q => q.pnp), qn = Q.find(q => !q.pnp); if (!qp || !qn || qp.b !== qn.b || qp.c !== qn.c || qn.e !== '0') return null;
+    const out = qn.c, inp = qn.b, rp = E.find(e => (e.k === 'V' || e.k === 'B') && !isAC(e) && ((e.a === qp.e && e.b === '0') || (e.b === qp.e && e.a === '0'))); if (!rp || out === inp) return null;
+    const used = new Set([rp]), loads = E.filter(e => !used.has(e) && ((e.a === out && e.b === '0') || (e.b === out && e.a === '0'))), ins = E.filter(e => !used.has(e) && !loads.includes(e));
+    if (ins.some(e => !((e.a === inp && e.b === '0') || (e.b === inp && e.a === '0'))) || ins.length > 1) return null; const insrc = ins[0];
+    const C = ctxNew(), yT = -200, yB = 200, x = 0; C.flow = null;
+    qsym(C, x, -90, qp, false); qsym(C, x, 90, qn, false); C.wire(x, yT, x, -116); C.wire(x, -64, x, 64); C.wire(x, 116, x, yB); gndSym(C, x, yB);
+    C.wire(x - 30, yT, x + 30, yT); C.skip.add(x + ',' + yT); { const v = nice(rp), q = el('text', { x: x + 40, y: yT + 7, 'font-size': 20, 'font-weight': 700, fill: INK, 'data-k': 'cr:p' }, C.sv); q.textContent = '+' + (v ? v.replace(/^[-+−]/, '') : 'VDD'); }
+    const xb = x - 54, xi = x - 110; C.wire(xb, -90, xi, -90); C.wire(xb, 90, xi, 90); C.wire(xi, -90, xi, 0); C.wire(xi, 0, xi, 90); C.wire(xi, 0, xi - 100, 0);
+    if (insrc) { const xs = xi - 100; vt(C, insrc, xs, 0, 160, insrc.a === inp); gndSym(C, xs, 160); } else term(C, xi - 100, 0, inp, -1, 'i');
+    let xo = x + 140; C.wire(x, 0, xo, 0); if (loads.length) loads.forEach((e, j) => { if (j) { C.wire(xo, 0, xo + 110, 0); xo += 110; } vt(C, e, xo, 0, 160, e.a === out); gndSym(C, xo, 160); }); else term(C, xo, 0, out, 1, 'o');
+    if (loads.length && !/^\d+$/.test(out)) { const q = el('text', { x: x + 50, y: -12, 'font-size': 18, 'font-style': 'italic', fill: SUB, 'data-k': 'cn:' + out }, C.sv); q.textContent = out; }
+    return ctxEnd(C); }
+
   function draw(p, E, L) { const C = ctxNew(); ladder(C, L, 0, 0, 220, {}); return ctxEnd(C); }
 
   R.circuit = async p => {
     narrow(); FLOW = p.flow ? (p.flow === 'electron' ? 'electron' : 'conv') : null;
+    const MP = mosPre(p.src); if (MP.mos.size) p = { ...p, src: MP.src };
     try { const E = parse(p.src); if (E) { const b = bridge(E) || rectBridge(E); if (b) return b; const L = plan(E); if (L) { const s = draw(p, E, L); if (s) return s; } const m = mesh(E); if (m) return m; }
-      else { const s = opamp(null, p.src) || bjt(p.src) || bjt2(p.src) || pushPull(p.src) || meshQ(p.src); if (s) return s; } }
+      else { const s = opamp(null, p.src) || bjt(p.src) || bjt2(p.src) || cmos(p.src) || pushPull(p.src) || meshQ(p.src); if (s) return mosPost(s, MP.mos); } }
     catch (e) { console.warn('[ckt]', e); }
     const sv = await orig(p); try { sv.querySelectorAll('text').forEach(t => { t.style.fontFamily = 'system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif'; t.style.fontWeight = '600'; }); } catch (e) {}
     return sv;
