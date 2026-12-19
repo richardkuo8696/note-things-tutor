@@ -132,10 +132,12 @@
   const OPF = { inverting: 'V_{out}=-\\frac{R_f}{R_{in}}V_{in}', noninverting: 'V_{out}=\\left(1+\\frac{R_f}{R_{in}}\\right)V_{in}', follower: 'V_{out}=V_{in}', integrator: 'V_{out}=-\\frac{1}{RC}\\int V_{in}\\,dt', differentiator: 'V_{out}=-RC\\frac{dV_{in}}{dt}', summing: 'V_{out}=-R_f\\left(\\frac{V_1}{R_1}+\\frac{V_2}{R_2}\\right)', comparator: 'V_{out}=+V_{sat}\\ \\text{若}\\ V_+>V_-' };
   D_('opamp', {
     subject: 'electronics', doc: '運算放大器電路（自動畫好輸入電阻、回授、接地與公式；有數值時算出增益）',
-    props: { mode: "'inverting' 反相｜'noninverting' 非反相｜'follower' 電壓隨耦｜'integrator' 積分器｜'differentiator' 微分器｜'summing' 加法器｜'comparator' 比較器", rin: "輸入電阻，例 '10k'", rf: "回授電阻，例 '100k'", vin: '輸入電壓（選用，數字）', formula: 'false＝不顯示公式' },
-    keys: "'in' 輸入、'fb' 回授、'out' 輸出、'amp' 放大器",
+    props: { mode: "'inverting' 反相｜'noninverting' 非反相｜'follower' 電壓隨耦｜'integrator' 積分器｜'differentiator' 微分器｜'summing' 加法器｜'comparator' 比較器", rin: "輸入電阻，例 '10k'", rf: "回授電阻，例 '100k'", vin: '輸入電壓（選用，數字）', formula: 'false＝不顯示公式',
+      ladder: "反相放大器前加 RC 梯形網路，並從輸出接回網路起點（RC 相移振盪器、RC 濾波串）：{stages:3, series:'C', c:'10nF', r:'10k'}（series 'C'＝串聯電容、並聯電阻接地；'R' 反過來）。只用在 mode 'inverting'" },
+    keys: "'in' 輸入、'fb' 回授、'out' 輸出、'amp' 放大器、'ladder' RC 梯形網路（也可 'ladder1'～'ladder4' 單節）",
     build(n, D, s) {
       const S = D.S, mode = String(s.mode || 'inverting').toLowerCase(), c = 'ink', inv = !/^(noninverting|follower|comparator)$/.test(mode) || mode === 'comparator';
+      const lad = s.ladder && mode === 'inverting' ? (L0 => { const sk = String(L0.series || 'C').toUpperCase() === 'R' ? 'R' : 'C'; return Object.assign({}, L0, { n: Math.max(1, Math.min(4, Math.round(+L0.stages || 3))), sk, hk: sk === 'C' ? 'R' : 'C', seg: S * 4.6 }); })(typeof s.ladder === 'object' ? s.ladder : {}) : null;
       const ax = S * 9, ay = 0, aw = S * 4.2, ah = S * 4.6; /* 三角形：左邊 x=ax，尖端 x=ax+aw */
       const minus = [ax, ay - ah * 0.25], plus = [ax, ay + ah * 0.25], out = [ax + aw, ay];
       D.key('amp'); D.poly([[ax, ay - ah / 2], [ax, ay + ah / 2], [ax + aw, ay]], true, { c: 'blue', f: 'blue', fa: 0.08, lw: 2.4 }); D.text('−', ax + S * 0.6, minus[1], { weight: 700 }); D.text('+', ax + S * 0.6, plus[1], { weight: 700 }); D.key(null);
@@ -156,15 +158,24 @@
         else {
           const ik = mode === 'differentiator' ? 'C' : 'R';
           if (mode === 'summing') { [0, 1].forEach(i => { const yy = minus[1] - S * 1.6 + i * S * 3.2; R_(inX + S * 1.2, yy, nodeX - S * 0.8, '$R_' + (i + 1) + '$', 'in' + (i + 1)); W(inX, yy, inX + S * 1.2, yy); W(nodeX - S * 0.8, yy, nodeX, yy); D.text('$V_' + (i + 1) + '$', inX - S * 0.3, yy, { ax: 1, c: 'gold' }); }); W(nodeX, minus[1] - S * 1.6, nodeX, minus[1] + S * 1.6); }
-          else { R_(inX + S * 1.2, minus[1], nodeX - S * 0.6, ik === 'C' ? '$C$' : rinTxt, 'rin', ik); W(inX, minus[1], inX + S * 1.2, minus[1]); W(nodeX - S * 0.6, minus[1], nodeX, minus[1]); D.key('in'); D.text('$V_{in}$', inX - S * 0.3, minus[1], { ax: 1, c: 'gold' }); D.key(null); }
+          else { R_(inX + S * 1.2, minus[1], nodeX - S * 0.6, ik === 'C' ? '$C$' : rinTxt, 'rin', ik); W(inX, minus[1], inX + S * 1.2, minus[1]); W(nodeX - S * 0.6, minus[1], nodeX, minus[1]);
+            if (lad) { /* RC 梯形網路：串聯元件一路往右接到 R_in，每節後面一個並聯元件接地；輸出從下方繞回網路起點 */
+              const y = minus[1], x0 = inX - lad.n * lad.seg, yG = y + S * 3.8, yB = y + S * 6.4, lk = k => (lad[k.toLowerCase()] ? ' ' + lad[k.toLowerCase()] : '');
+              for (let i = 0; i < lad.n; i++) { const xa = x0 + i * lad.seg, xb = xa + S * 3.4, nx = xa + lad.seg - (lad.seg - S * 3.4) / 2;
+                D.key('ladder' + (i + 1)); symbol(D, lad.sk, xb - xa, (a, q) => [xa + a, y + q], S, c); D.text('$' + lad.sk + '_' + (i + 1) + '$' + lk(lad.sk), (xa + xb) / 2, y - S * 0.95, { size: 0.82, c: 'blue', ay: 1 });
+                W(xb, y, xa + lad.seg, y); symbol(D, lad.hk, yG - y, (a, q) => [nx - q, y + a], S, c); D.text('$' + lad.hk + '_' + (i + 1) + '$' + lk(lad.hk), nx + S * 0.9, (y + yG) / 2, { size: 0.82, c: 'blue', ax: 0 }); D.key(null);
+                D.dot(nx, y, S * 0.14, 'ink'); gnd(nx, yG); }
+              D.key('fb'); W(ox, out[1], ox, yB); W(ox, yB, x0 - S * 0.8, yB); W(x0 - S * 0.8, yB, x0 - S * 0.8, y); W(x0 - S * 0.8, y, x0, y); D.key(null); D.dot(ox, out[1], S * 0.15, 'ink'); }
+            else { D.key('in'); D.text('$V_{in}$', inX - S * 0.3, minus[1], { ax: 1, c: 'gold' }); D.key(null); } }
           W(ax - S * 0.8, plus[1], ax, plus[1]); gnd(ax - S * 0.8, plus[1]);
         }
         void other;
       }
       if (s.formula !== false && OPF[mode]) {
-        D.stage(); let t = '$' + OPF[mode] + '$'; const ri = val(s.rin), rf = val(s.rf);
+        D.stage(); let t = '$' + OPF[mode] + '$';
+        if (lad) t = lad.n === 3 ? (lad.sk === 'C' ? '$f=\\frac{1}{2\\pi RC\\sqrt{6}}$' : '$f=\\frac{\\sqrt{6}}{2\\pi RC}$') + '\n起振：$R_f/R_{in}\\ge 29$' : '迴路相移 360°、增益 ≥ 1 才會起振'; const ri = val(s.rin), rf = val(s.rf);
         if (isFinite(ri) && isFinite(rf) && ri > 0 && (mode === 'inverting' || mode === 'noninverting')) { const g = mode === 'inverting' ? -rf / ri : 1 + rf / ri; t += '\n增益 = ' + pk.fmt(g, 2); const vi = val(s.vin); if (isFinite(vi)) t += '，$V_{out}$ = ' + pk.fmt(g * vi, 2) + ' V'; }
-        D.key('formula'); D.text(t, ax + aw / 2, ay + ah / 2 + S * 2.0, { ay: 0, c: 'teal', align: 'center' }); D.key(null);
+        D.key('formula'); D.text(t, ax + aw / 2, ay + ah / 2 + S * (lad ? 5.4 : 2.0), { ay: 0, c: 'teal', align: 'center' }); D.key(null);
       }
       void inv;
     }

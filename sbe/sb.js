@@ -2,7 +2,9 @@
    模型只寫「每一格要出現哪些面板、面板裡是什麼（用它最熟的語言：LaTeX、Mermaid、ABC 樂譜、SMILES、SPICE 網表、函數式子…）」
    引擎負責：各語言的成熟繪圖器 → 自動貼合邊界 → 螢幕空間排版（保證不疊、字夠大）→ 兩格之間自動補動畫（同一個東西平滑移動、新東西一筆一筆畫出）→ 上屏前檢查。 */
 (function () {
-  const W = 1280, H = 800, AREA = { x: 28, y: 74, w: 1224, h: 600 }, GAP = 30, PAD = 14;
+  /* 畫面大小：預設 1280×800；外層可用 ?w=&h= 指定（MIX A：跟著畫板的長寬比，整個畫板就是一頁大畫面）。沒有字幕（nosub=1）時下方不用留字幕區 */
+  const QS = new URLSearchParams(location.search), W = Math.max(960, Math.min(2600, +QS.get('w') || 1280)), H = Math.max(600, Math.min(2000, +QS.get('h') || 800));
+  const AREA = { x: 28, y: 74, w: W - 56, h: H - 74 - (QS.get('nosub') === '1' ? 40 : 126) }, GAP = 30, PAD = 14;
   const MIN_FONT = 18, SOFT_MIN = 16, MAX_SCALE = 2.4, ACC = '#e0662b', INK = '#111';
   const stage = document.getElementById('stage'), hl = document.getElementById('hl'), sub = document.getElementById('sub');
   const meas = document.createElement('div'); meas.style.cssText = 'position:absolute;left:-9000px;top:0;visibility:hidden'; document.body.appendChild(meas);
@@ -35,7 +37,7 @@
   };
   R.text = async (p) => {  // 重點條列（純文字）
     const d = document.createElement('div'); d.style.cssText = 'display:inline-block;padding:8px 12px;font-size:24px;line-height:1.6;color:#111';
-    for (const s of (Array.isArray(p.src) ? p.src : [p.src])) { const r = document.createElement('div'); r.dataset.k = 'T:' + s; r.style.whiteSpace = 'nowrap';
+    for (const s of (Array.isArray(p.src) ? p.src : [p.src]).filter(x => x != null)) { const r = document.createElement('div'); r.dataset.k = 'T:' + s; r.style.whiteSpace = 'nowrap';
       r.innerHTML = esc(s).replace(/\*\*(.+?)\*\*/g, `<b style="color:${ACC}">$1</b>`); d.appendChild(r); }
     return d;
   };
@@ -241,6 +243,8 @@
 <circle cx="16" cy="26" r="15" class="symbol $cell_id"/><path d="M5,15 L27,37 M27,15 L5,37" class="symbol $cell_id"/><path d="M16,0 V11 M16,41 V52" class="connect $cell_id"/><g s:x="16" s:y="0" s:pid="A" s:position="top"/><g s:x="16" s:y="52" s:pid="B" s:position="bottom"/></g>
 <g s:type="switch" s:width="20" s:height="52"><s:alias val="switch"/><text x="26" y="28" s:attribute="ref" class="$cell_id">S</text>
 <path d="M10,0 V14 M10,38 V52" class="connect $cell_id"/><path d="M10,38 L20,16" class="symbol $cell_id"/><circle cx="10" cy="14" r="2.5" class="symbol $cell_id"/><circle cx="10" cy="38" r="2.5" class="symbol $cell_id"/><g s:x="10" s:y="0" s:pid="A" s:position="top"/><g s:x="10" s:y="52" s:pid="B" s:position="bottom"/></g>
+<g s:type="opamp3" s:width="52" s:height="60"><s:alias val="opamp3"/><text x="44" y="34" s:attribute="ref" class="$cell_id">U</text>
+<path d="M2,8 L50,8 L26,52 Z" class="symbol $cell_id"/><path d="M14,0 V8 M38,0 V8 M26,52 V60 M10,15 H18 M34,15 H42 M38,11 V19" class="connect $cell_id"/><g s:x="14" s:y="0" s:pid="-" s:position="top"/><g s:x="38" s:y="0" s:pid="+" s:position="top"/><g s:x="26" s:y="60" s:pid="OUT" s:position="bottom"/></g>
 <g s:type="switch_c" s:width="20" s:height="52"><s:alias val="switch_c"/><text x="26" y="28" s:attribute="ref" class="$cell_id">S</text>
 <path d="M10,0 V14 M10,38 V52" class="connect $cell_id"/><path d="M10,38 L11,15" class="symbol $cell_id"/><circle cx="10" cy="14" r="2.5" class="symbol $cell_id"/><circle cx="10" cy="38" r="2.5" class="symbol $cell_id"/><g s:x="10" s:y="0" s:pid="A" s:position="top"/><g s:x="10" s:y="52" s:pid="B" s:position="bottom"/></g>`;
   let skinCache = null;
@@ -249,7 +253,13 @@
   R.circuit = async (p) => {
     const cells = {}; const nets = {}; let nid = 2; const net = n => { n = String(n).toLowerCase(); if (n === '0' || n === 'gnd') n = '0'; return nets[n] ??= nid++; };
     const lines = String(p.src).split('\n').map(s => s.trim()).filter(s => s && !s.startsWith('*') && !s.startsWith('.'));
-    for (const ln of lines) { const [ref, a, b, ...rest] = ln.split(/\s+/); const val = rest.join(' '); const c0 = ref[0].toUpperCase();
+    for (const ln of lines) { const parts = ln.split(/\s+/); const c0 = parts[0][0].toUpperCase();
+      if (c0 === 'U' || (c0 === 'Q' && parts.length >= 4 && !/^[\d.]/.test(parts[3]))) {   /* 三隻腳：運算放大器 U 名稱 正輸入 負輸入 輸出；電晶體 Q 名稱 C B E [pnp] */
+        const [ref, x, y, z, ...rest] = parts; const val = rest.join(' ');
+        if (c0 === 'U') cells[ref] = { type: 'opamp3', port_directions: { '+': 'input', '-': 'input', OUT: 'output' }, connections: { '+': [net(x)], '-': [net(y)], OUT: [net(z)] }, attributes: { ref, value: val } };
+        else cells[ref] = { type: /pnp/i.test(val) ? 'q_pnp' : 'q_npn', port_directions: { B: 'input', C: 'output', E: 'output' }, connections: { C: [net(x)], B: [net(y)], E: [net(z)] }, attributes: { ref, value: val.replace(/\b[np]np\b/i, '').trim() } };
+        continue; }
+      const [ref, a, b, ...rest] = parts; const val = rest.join(' ');
       const type = { R: 'r_v', C: 'c_v', L: 'l_v', V: 'v', I: 'i', D: 'd_v', G: 'meter', A: 'meter', M: 'meter', B: 'battery', X: 'lamp', S: 'switch', Q: 'q_npn' }[c0] || 'r_v';
       let type2 = type; if (type === 'switch') { if (/^(closed?|on|1|閉合?|接通|導通|按下)$/i.test(val.trim())) type2 = 'switch_c'; }
       const pins = { v: ['+', '-'], i: ['+', '-'], battery: ['+', '-'], d_v: ['+', '-'] }[type] || ['A', 'B'];
@@ -547,7 +557,8 @@
 
   /* ---------- 渲染一個面板：繪圖 → 貼合邊界 → 標籤避讓 → 量字級 ---------- */
   async function renderPanel(p) {
-    let node; try { node = await Promise.race([(R[p.kind] || R.text)(p), new Promise((_, no) => setTimeout(() => no(new Error('畫太久（超過 6 秒）')), 6000))]); }   /* 任何一塊畫不出來都不能卡住整段播放 */ catch (e) { SB.issues.push({ kind: 'render', panel: p.id, msg: String(e.message || e) }); node = document.createElement('div'); node.className = 'err'; node.textContent = '（畫不出來）'; }
+    const known = !!R[p.kind]; if (!known) { SB.issues.push({ kind: 'unknown-kind', panel: p.id, msg: '不認得的面板種類 ' + p.kind }); p = { ...p, src: [].concat(p.src ?? p.want ?? p.text ?? p.label ?? (p.cap || '（這塊畫不出來）')).map(x => typeof x === 'string' ? x : JSON.stringify(x)) }; }   /* 不認得的種類：顯示它要畫的內容，不印 undefined */
+    let node; try { node = await Promise.race([(known ? R[p.kind] : R.text)(p), new Promise((_, no) => setTimeout(() => no(new Error('畫太久（超過 6 秒）')), 6000))]); }   /* 任何一塊畫不出來都不能卡住整段播放 */ catch (e) { SB.issues.push({ kind: 'render', panel: p.id, msg: String(e.message || e) }); node = document.createElement('div'); node.className = 'err'; node.textContent = '（畫不出來）'; }
     if (node.querySelectorAll) { const ns = 'p' + (++uid) + '_'; const ids = new Map(); node.querySelectorAll('[id]').forEach(e => { if (e.closest('[data-noid]')) return; const o = e.id; if (!o || ids.has(o)) return; ids.set(o, ns + o); e.id = ns + o; });   // 每塊面板自己的 id：兩塊面板（或換格時新舊兩版）都用 id="arrow" 時，箭頭頭不會互相搶、消失
       if (ids.size) node.querySelectorAll('*').forEach(e => { for (const a of [...e.attributes]) { if (a.name === 'id' || a.name === 'data-k') continue; let v = a.value; if (!v.includes('#')) continue; const nv = v.replace(/url\(\s*['"]?#([^'")\s]+)['"]?\s*\)/g, (m0, id) => ids.has(id) ? `url(#${ids.get(id)})` : m0).replace(/^#(.+)$/, (m0, id) => ids.has(id) ? '#' + ids.get(id) : m0); if (nv !== v) e.setAttribute(a.name, nv); } }); }
     const box = document.createElement('div'); box.style.cssText = 'position:absolute;left:0;top:0;display:inline-block'; box.appendChild(node); meas.appendChild(box);

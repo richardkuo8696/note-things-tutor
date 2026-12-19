@@ -25,7 +25,9 @@
     if (list.classList.contains('on')) { list.innerHTML = '<b>' + NAME + '：最近幾回合（從你講完起算）</b>';
       const all = hist.concat(cur && hist[hist.length - 1] !== cur ? [cur] : []).slice(-8);
       if (!all.length) list.append('還沒有紀錄');
-      all.forEach((h, i) => { const d = document.createElement('div'); d.textContent = (i + 1) + '. 開口 ' + f(h.voice) + '　第一格 ' + f(h.first); list.appendChild(d); }); } }
+      all.forEach((h, i) => { const d = document.createElement('div'); d.textContent = (i + 1) + '. 開口 ' + f(h.voice) + '　第一格 ' + f(h.first); list.appendChild(d); });
+      const R = window.__drawReqs; if (R && R.length) { const b = document.createElement('b'); b.style.marginTop = '8px'; b.textContent = '畫圖收到的要求（最近 6 張，新的在下面）'; list.appendChild(b);
+        R.slice(-6).forEach(r => { const d = document.createElement('div'); d.style.cssText = 'max-width:560px;white-space:normal;opacity:.92'; d.textContent = new Date(r.t).toLocaleTimeString().slice(0, 8) + '［' + r.src + '］' + String(r.req).replace(/\s+/g, ' ').slice(0, 140); list.appendChild(d); }); } } }
   setInterval(() => { mount(); const T = window.__triT;
     if (T && T !== seen) { seen = T;
       if (/學生|打字/.test(T.why || '')) { if (cur) { hist.push(cur); while (hist.length > 20) hist.shift(); } cur = { t0: (T.lat && T.lat.t0) || now(), voice: null, first: null, T }; } }

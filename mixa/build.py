@@ -8,7 +8,7 @@ index.html、vk.html、vs.html 都不動。正式版或 sbe/ 更新後重跑一�
 
 用法（在 repo 根目錄）：python3 mixa/build.py
 """
-import importlib.util, pathlib, sys
+import hashlib, importlib.util, pathlib, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 D = ROOT / 'mixa'
@@ -17,13 +17,27 @@ vb = importlib.util.module_from_spec(spec); spec.loader.exec_module(vb)
 sub1 = vb.sub1
 
 
+def versioned(src, name):
+    """App 的離線快取（sw.js）對同網域的 js 先給舊的、而且忽略 ?v=，所以 MIX A 用的程式一律複製成「內容雜湊」檔名（mixa/v/），
+    內容一變檔名就變，不會拿到 vs.html 存下的舊版（12/19 實測「undefined」的根因）。"""
+    b = src.read_bytes(); h = hashlib.sha1(b).hexdigest()[:10]
+    V = D / 'v'; V.mkdir(exist_ok=True)
+    for old in V.glob(name + '.*.js'):
+        if old.name != f'{name}.{h}.js':
+            old.unlink()
+    (V / f'{name}.{h}.js').write_bytes(b)
+    return f'v/{name}.{h}.js'
+
+
 def engine_html():
     s = (ROOT / 'sbe' / 'engine.html').read_text(encoding='utf8')
     n = s.count('src="lib/')
     s = s.replace('src="lib/', 'src="../sbe/lib/')
     s = sub1(s, '<script src="sb.js"></script>',
-             '<script src="../engine/dist/kinema.js"></script><script src="../sbe/sb.js"></script><script src="kin-host.js"></script>', 'sb.js')
+             f'<script src="{versioned(ROOT / "engine/dist/kinema.js", "kinema")}"></script><script src="{versioned(ROOT / "sbe/sb.js", "sb")}"></script><script src="{versioned(D / "kin-host.js", "kin-host")}"></script>', 'sb.js')
     s = sub1(s, '<title>分鏡引擎畫面</title>', '<title>MIX A 引擎畫面</title>', '標題')
+    # 畫面大小跟著外層畫板（?w=&h=）：舞台 CSS 也要跟著變
+    s = sub1(s, '<div id="stage"', '<script>{const q=new URLSearchParams(location.search),w=+q.get("w")||1280,h=+q.get("h")||800;document.write("<style>#stage{width:"+Math.max(960,Math.min(2600,w))+"px!important;height:"+Math.max(600,Math.min(2000,h))+"px!important}</style>");}</script><div id="stage"', '舞台大小')
     if 'src="lib/' in s or n < 5:
         sys.exit('[mixa] engine.html 路徑沒改乾淨')
     (D / 'engine.html').write_text(s, encoding='utf8')
@@ -32,6 +46,10 @@ def engine_html():
 
 def page():
     s = (ROOT / 'index.html').read_text(encoding='utf8')
+    # 外層頁面內嵌的 Kinema 換成最新的 engine/dist/kinema.js（Haiku 的元件說明、K.validate 要跟 iframe 裡畫圖的同一版；正式主線不動）
+    spec2 = importlib.util.spec_from_file_location('v15_build', ROOT / 'v15' / 'build.py')
+    v15b = importlib.util.module_from_spec(spec2); spec2.loader.exec_module(v15b)
+    s = v15b.kinema_beta(s)
     s = sub1(s, '<title>Note Things</title>', '<title>Note Things：MIX A 引擎</title>', '標題')
     hud = (ROOT / 'vcmp' / 'hud.js').read_text(encoding='utf8').replace('@@ENGINE@@', 'MIX A')
     br = vb.bridge_js('sb').replace("'語音對照 · '", "'MIX A · '").replace("'分鏡引擎＋'", "'MIX A＋'")
@@ -48,6 +66,9 @@ def page():
     if '</script' in js:
         sys.exit('[mixa] mix-voice.js 不可含 </script')
     s = sub1(s, 'async function draw15(job){const id=++V15.n;', js + '\nasync function draw15(job){if(window.__sbv)return window.__sbv.draw(job);const id=++V15.n;', '換畫圖引擎')
+    # 精細版（深度模式時老師會問要不要換精細版）也走 MIX A，不另外把 Kinema 畫在底下的畫板上
+    s = sub1(s, "c.querySelector('.go').onclick=()=>{clearTimeout(t);close();fine15(job);};}",
+             "c.querySelector('.go').onclick=()=>{clearTimeout(t);close();if(window.__sbv)window.__sbv.draw({req:job.req,fine:1});else fine15(job);};}", '精細版走 MIX A')
     (ROOT / 'mixa.html').write_text(s, encoding='utf8')
     print('mixa.html', len(s))
 

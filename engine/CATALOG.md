@@ -188,7 +188,7 @@
 
 ## 演員：電子學
 - **opamp**（自動排版）運算放大器電路（自動畫好輸入電阻、回授、接地與公式；有數值時算出增益）
-  mode: 'inverting' 反相｜'noninverting' 非反相｜'follower' 電壓隨耦｜'integrator' 積分器｜'differentiator' 微分器｜'summing' 加法器｜'comparator' 比較器；rin: 輸入電阻，例 '10k'；rf: 回授電阻，例 '100k'；vin: 輸入電壓（選用，數字）；formula: false＝不顯示公式；step: 分段出現：先只顯示第 1 段，之後 {set:id, step:2}…（預設全部顯示）；hl: 強調某部分：'in' 輸入、'fb' 回授、'out' 輸出、'amp' 放大器
+  mode: 'inverting' 反相｜'noninverting' 非反相｜'follower' 電壓隨耦｜'integrator' 積分器｜'differentiator' 微分器｜'summing' 加法器｜'comparator' 比較器；rin: 輸入電阻，例 '10k'；rf: 回授電阻，例 '100k'；vin: 輸入電壓（選用，數字）；formula: false＝不顯示公式；ladder: 反相放大器前加 RC 梯形網路，並從輸出接回網路起點（RC 相移振盪器、RC 濾波串）：{stages:3, series:'C', c:'10nF', r:'10k'}（series 'C'＝串聯電容、並聯電阻接地；'R' 反過來）。只用在 mode 'inverting'；step: 分段出現：先只顯示第 1 段，之後 {set:id, step:2}…（預設全部顯示）；hl: 強調某部分：'in' 輸入、'fb' 回授、'out' 輸出、'amp' 放大器、'ladder' RC 梯形網路（也可 'ladder1'～'ladder4' 單節）
 - **pnjunction**（自動排版）PN 接面：P 區電洞、N 區電子、中間空乏區（偏壓改變寬度）。會動：{run:id} 載子移動（順偏時電流流過）
   bias: 'none' 無偏壓｜'forward' 順偏｜'reverse' 逆偏；battery: true 畫出外接電池；step: 分段出現：先只顯示第 1 段，之後 {set:id, step:2}…（預設全部顯示）；hl: 強調某部分：'p'、'n'、'depletion'；speed: 動畫速度倍率（預設 1）
 - **rectifier**（自動排版）整流波形：上面輸入正弦波、下面輸出（半波／全波，可加電容濾波看漣波）。會動：{run:id} 掃描線

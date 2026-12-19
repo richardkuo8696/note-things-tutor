@@ -14,12 +14,16 @@ const SBV=(()=>{
   const T=()=>performance.now();
   let fr=null,ov=null,ready=false,rid=0,run=0,A=null,engQ=Promise.resolve(),extPend=null;const pend=new Map(),H=[];
   function box(){try{if(V15.mob){const b=V15.bs(),i=V15.ins;if(b)return {l:i.l+6+(b.land?0:0),t:i.t+(b.tr||0)+6,w:b.W,h:b.H};}}catch(e){}
-    return {l:110+30,t:64,w:Math.max(320,innerWidth-110-60),h:Math.max(240,innerHeight-64-170)};}
-  function place(){if(!ov)return;const b=box(),k=Math.min(b.w/1280,b.h/800),w=Math.round(1280*k),h=Math.round(800*k);
-    ov.style.left=Math.round(b.l+(b.w-w)/2)+'px';ov.style.top=Math.round(b.t+(b.h-h)/2)+'px';ov.style.width=w+'px';ov.style.height=h+'px';fr.style.transform='scale('+k+')';}
+    try{const bd=document.getElementById('board');const r=bd&&bd.getBoundingClientRect();if(r&&r.width>200&&r.height>150)return {l:r.left,t:r.top,w:r.width,h:r.height};}catch(e){}
+    return {l:110,t:64,w:Math.max(320,innerWidth-110-60),h:Math.max(240,innerHeight-64-170)};}
+  /* Richard 12/19：不要小視窗，一律大頁面 → 畫面蓋滿整個畫板（底下其他路線畫的圖也被蓋住），分鏡畫面等比放大置中 */
+  let SW=1280,SH=800;
+  function place(){if(!ov)return;const b=box(),k=Math.min(b.w/SW,b.h/SH),w=SW*k,h=SH*k;
+    ov.style.left=Math.round(b.l)+'px';ov.style.top=Math.round(b.t)+'px';ov.style.width=Math.round(b.w)+'px';ov.style.height=Math.round(b.h)+'px';fr.style.left=Math.round((b.w-w)/2)+'px';fr.style.top=Math.round((b.h-h)/2)+'px';fr.style.transform='scale('+k+')';}
   function mount(){if(ov)return;
-    ov=document.createElement('div');ov.id='sbOv';ov.style.cssText='position:fixed;display:none;overflow:hidden;border-radius:14px;background:#fff;box-shadow:0 4px 24px rgba(0,0,0,.18);pointer-events:none';
-    fr=document.createElement('iframe');fr.src='mixa/engine.html?nosub=1';fr.title='分鏡動畫';fr.setAttribute('tabindex','-1');fr.style.cssText='position:absolute;left:0;top:0;width:1280px;height:800px;border:0;transform-origin:0 0;pointer-events:none';
+    ov=document.createElement('div');ov.id='sbOv';ov.style.cssText='position:fixed;display:none;overflow:hidden;background:#fff;pointer-events:none';
+    {const b=box(),ar=b.w/b.h;if(ar>=1.6){SH=800;SW=Math.round(Math.min(2600,800*ar));}else{SW=1280;SH=Math.round(Math.min(2000,1280/Math.max(.5,ar)));}}
+    fr=document.createElement('iframe');fr.src='mixa/engine.html?nosub=1&w='+SW+'&h='+SH;fr.title='分鏡動畫';fr.setAttribute('tabindex','-1');fr.style.cssText='position:absolute;left:0;top:0;width:'+SW+'px;height:'+SH+'px;border:0;transform-origin:0 0;pointer-events:none';
     ov.appendChild(fr);const bd=document.getElementById('board');(bd&&bd.parentNode?bd:document.body.lastChild).after(ov);
     addEventListener('resize',place);place();
     addEventListener('message',e=>{if(!fr||e.source!==fr.contentWindow)return;const m=e.data||{};
@@ -47,6 +51,7 @@ const SBV=(()=>{
     return '\n\n14. kin：專業學科元件（Kinema 元件庫：畫得精準、自己排版、會一步一步動）。這次可以用的元件：\n'+L.join('\n')+
       '\n   寫法：{"kind":"kin","pack":"上面的 pack 名","want":"要畫什麼：用哪個元件、元件的數值與名稱、怎麼接、依序發生的步驟（60–150 字，不寫位置）","cap":"小標題"}'+
       '\n   - 畫面主體剛好是上面某個元件（電路圖、運算放大器、波形、受力、透鏡、邏輯閘…）就用 kin，不要自己用 circuit、geo、svg 拼；上面沒有對應元件的（人物、日常情境、抽象概念、作畫步驟）用前面的面板。'+
+      '\n   - 元件畫不出整張圖的接法時（多迴路、橋式、多級放大、自己設計的回授網路），改用 circuit 面板（網表，任何接法都能畫），不要用 kin 只畫一部分。'+
       '\n   - kin 面板由另一位畫圖員照 want 畫，大約 2–3 秒後才出現：第 0 格不要用 kin，從第 1 格開始用。'+
       '\n   - 一塊 kin 會自己照 want 的步驟一步一步演，通常 show 一次、留著講好幾格；要換成另一張圖才再 show 同一個 id 並改 want。一格最多一塊 kin，旁邊可以放 tex 或 text 補式子。focus 不能框 kin 裡面的字。';}
   /* kin 面板：給它一個 key（引擎用來對上播放器），並馬上平行請 Haiku 畫 */
@@ -88,13 +93,14 @@ const SBV=(()=>{
     }catch(e){log('MIX A','第 '+(k+1)+' 格重寫失敗');}}
   async function draw(job){mount();const id=++V15.n,my=++run;V15.busy++;try{GT.status('畫圖中…');}catch(e){}
     const prevA=A;if(prevA&&prevA.frames.length)H.push({q:prevA.q,says:prevA.frames.map(x=>(x.final||x.raw).say)});while(H.length>3)H.shift();
+    try{const L=(window.__drawReqs=window.__drawReqs||[]);L.push({t:Date.now(),req:String(job.req||''),src:/^(學生剛才說|老師正在講解)/.test(String(job.req||''))?'自動補圖':job.fine?'精細版':'老師要求'});while(L.length>12)L.shift();}catch(e){}
     A={q:String(job.req||''),my,frames:[],sent:0,title:'',done:false,fi:-1,t0:T(),kids:kinPacks(job.req)};const a=A;
     try{await waitReady();if(A!==a)return;if(a.kids.length)log('MIX A','可用 Kinema 學科包：'+a.kids.join('、'));
       const ctx=H.length?'\n\n畫面上剛才已經畫過（這次是接著講或換題；不要重畫一樣的，直接畫新的內容）：\n'+H.map(h=>'畫過：'+h.q.slice(0,120)+'\n旁白：'+h.says.join(' / ').slice(0,300)).join('\n'):'';
       const img=V15.imgFor?V15.imgFor(job.req):null;const user='要畫的內容（老師的要求）：\n'+A.q+ctx;
       const content=img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:'（上面是學生上傳的照片）\n'+user}]:user;
       for(let tryN=0;tryN<2;tryN++){let seen=0;
-        try{const r=await Claude.call({system:AP+FIRST+VOICE+kinSec(a.kids),messages:[{role:'user',content}],m:'claude-sonnet-5-5',effort:'low',max_tokens:6000,timeout:60000,task:'sbdraw',
+        try{const r=await Claude.call({system:AP+FIRST+VOICE+kinSec(a.kids),messages:[{role:'user',content}],m:'claude-sonnet-5-5',effort:job.fine?'medium':'low',max_tokens:job.fine?9000:6000,timeout:job.fine?120000:60000,task:'sbdraw',
             onText:(d,text)=>{if(A!==a)return;const s=scan(String(text||''));if(s.title)A.title=s.title;while(seen<s.frames.length){const f=s.frames[seen++];if(okFrame(f)){A.frames.push({raw:tag(f,a)});push(my);}}}});
           if(A!==a)return;
           try{const sp=parseAll(String(r&&r.text||''));if(sp.title)A.title=sp.title;(sp.frames||[]).slice(seen).forEach(f=>{if(okFrame(f))A.frames.push({raw:tag(f,a)});});push(my);}catch(e){if(!A.frames.length)throw e;}

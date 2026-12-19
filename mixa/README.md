@@ -20,6 +20,13 @@ Kinema 元件的精準、精緻 ＋ 分鏡引擎的流暢、什麼科目都能�
 - `sbe/sb.js` 只加了三個掛鉤（`SB.R`、`SB.onPanel`、`data-minf`），`vs.html` 行為不變。
 - Beta 規則「後面的圖改 Sonnet 畫」不套用在 kin 面板（`build.py` 改 bridge 的判斷），照計畫用 Haiku。
 
+## 12/19 實測後修正（PR 189）
+
+- 快取：App 的離線快取對同網域 js 先給舊檔、忽略 `?v=`，第一次開 mixa 拿到 vs 存的舊 `sb.js` → kin 面板印出「undefined」。現在 `build.py` 把 kinema、sb、kin-host 複製成內容雜湊檔名（`mixa/v/`）。引擎遇到不認得的面板改顯示它要畫的內容。
+- 大頁面：MIX A 畫面蓋滿整個畫板，舞台大小跟著畫板長寬比（`engine.html?w=&h=`），沒有小視窗；深度模式的「精細版」也走 MIX A（Sonnet effort medium）。
+- 電路：Kinema `opamp` 加 `ladder`（RC 梯形網路＋從輸出回授，RC 相移振盪器）；分鏡 circuit 網表加運放 `U 名稱 正 負 輸出`、電晶體 `Q 名稱 C B E`；提示詞：元件畫不出整張接法時改用 circuit。外層頁面內嵌的 Kinema 也換成最新 dist（Haiku 才看得到新屬性）。
+- 秒數標籤點開：列出畫圖收到的要求原文與來源（老師要求／自動補圖／精細版），離題時看得出是誰送的。
+
 ## 開關
 
 - `localStorage.mixa_kin = '0'`：關掉 kin（變回純分鏡引擎，方便對照）。
