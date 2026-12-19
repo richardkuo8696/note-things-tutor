@@ -387,6 +387,10 @@
       const dot = el('g', {}, lg); el('circle', { r: 13, fill: c, opacity: .18 }, dot); el('circle', { r: 7.5, fill: c, stroke: '#fff', 'stroke-width': 2.5 }, dot);
       el('animateMotion', { path: d, dur: '5s', repeatCount: 'indefinite', keyPoints: '0;1;0', keyTimes: '0;.5;1', calcMode: 'spline', keySplines: '.45 0 .55 1;.45 0 .55 1' }, dot); } catch (e) { } return sv; };
 
+  /* ---------- text（sb.js）：兩行以上自動變條列（左邊小圓點對齊），一行的當重點句（字粗一點） ---------- */
+  const text0 = R.text;
+  if (text0) R.text = async p => { const d = await text0(p); try { const n = d.children.length; d.classList.add(n > 1 ? 'mxl' : 'mx1'); } catch (e) { } return d; };
+
   /* ---------- 深色模式：外層頁面告訴我們 App 的底色 ---------- */
   const css = document.createElement('style');
   css.textContent = 'html.dk,html.dk body{background:var(--dkbg,#1c1c1f)!important}' +
@@ -398,6 +402,8 @@
     '#title{font-size:25px!important;font-weight:750!important;letter-spacing:.3px!important}' +
     '#title:after{width:44px!important;height:3px!important;border-radius:2px;background:#e0662b!important;animation:ttlbar .7s cubic-bezier(.2,.8,.2,1) both .15s}' +
     '@keyframes ttlbar{from{width:0}to{width:44px}}' +
+    '.mxl>div{position:relative;padding-left:24px}.mxl>div:before{content:"";position:absolute;left:5px;top:.8em;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#e0662b}' +
+    '.mx1{font-weight:600}' +
     '.panel .cap{font-size:17px!important;color:#55555f!important;font-weight:600}' +
     /* 表格：課本／簡報風格（外框圓角、表頭淡底、只留細橫線、隔列淡底），取代黑色粗格線 */
     'table.sbt{border-collapse:separate!important;border-spacing:0;font-size:21px;border:1.5px solid #d2d2da;border-radius:12px;overflow:hidden;background:#fff}' +
