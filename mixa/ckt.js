@@ -298,82 +298,139 @@
      窮舉「每個節點放哪一層、每層節點左右順序」，直放元件的左右位置由各層順序推出（拓撲排序），
      排不出來（會交叉）的組合丟掉，剩下的挑最窄、層數最少、電源在最左邊的那個。 */
   const permsOf = a => a.length <= 1 ? [a.slice()] : a.flatMap((x, i) => permsOf(a.slice(0, i).concat(a.slice(i + 1))).map(p => [x].concat(p)));
-  function meshTry(E, N, gnd, row, ord, R) {
+  function meshTry(E, N, gnd, row, ord, R, Q) {
     const pos = {}; ord.forEach(o => o.forEach((n, i) => pos[n] = i));
-    const Hs = [], S = [];
+    const Hs = [], S = [], HB = NAR ? 180 : 200;
     for (const e of E) { if (row[e.a] === row[e.b]) { if (Math.abs(pos[e.a] - pos[e.b]) !== 1) return null; Hs.push(e); }
-      else { const t = row[e.a] < row[e.b] ? e.a : e.b, b = t === e.a ? e.b : e.a; S.push({ e, t, b, rt: row[t], rb: row[b] }); } }
+      else { const t = row[e.a] < row[e.b] ? e.a : e.b, b = t === e.a ? e.b : e.a; S.push({ e, t, b, rt: row[t], rb: row[b], att: [[row[t], t, 0], [row[b], b, 0]] }); } }
     const hp = new Map(); Hs.forEach(e => { const k = row[e.a] + ':' + Math.min(pos[e.a], pos[e.b]); hp.set(k, (hp.get(k) || []).concat([e])); });
     for (const [k, l] of hp) if (l.length > 1 && !k.startsWith('0:')) return null;
-    N.forEach(n => { if (!S.some(s => s.t === n || s.b === n)) S.push({ e: null, t: n, b: n, rt: row[n], rb: row[n] }); });
-    const passes = []; S.forEach((s, si) => { for (let r = s.rt + 1; r < Math.min(s.rb, R); r++) passes.push({ si, r }); });
+    /* 電晶體：集極在上、射極在下（pnp 相反）的一根直線；基極從左邊接出去：
+       基極節點那一層剛好在集極和射極之間 → 電晶體中心對齊那一層、基極直接接上；
+       基極節點跟集極（或射極）同一層 → 從基極往左再往上（下）接到那一層 */
+    for (const q of Q) { const top = q.pnp ? q.e : q.c, bot = q.pnp ? q.c : q.e, rt = row[top], rb = row[bot], rB = row[q.b], fl = !!q.fl, sg = fl ? 1 : -1; if (!(rt < rb)) return null;
+      /* fl＝鏡像（基極在右邊）：差動對右邊那顆、互補推挽…課本都畫成左右對稱 */
+      const side = n => fl ? pos[q.b] === pos[n] + 1 : pos[n] === pos[q.b] + 1;
+      let mode, yc; if (rB > rt && rB < rb) { mode = 'M'; yc = rB * HB; if (hp.has(rB + ':' + (fl ? pos[q.b] - 1 : pos[q.b]))) return null; }
+      else if (rB === rt) { mode = 'T'; yc = rt * HB + HB / 2; if (q.b !== top && (!side(top) || hp.has(rt + ':' + Math.min(pos[top], pos[q.b])))) return null; }
+      else if (rB === rb) { mode = 'B'; yc = rb * HB - HB / 2; if (q.b !== bot && (!side(bot) || hp.has(rb + ':' + Math.min(pos[bot], pos[q.b])))) return null; }
+      else return null;
+      S.push({ e: { ref: q.ref, k: 'Q' }, q, fl, t: top, b: bot, rt, rb, rB, mode, yc, att: [[rt, top, 0], [rb, bot, 0], [rB, q.b, sg * (mode === 'M' ? 54 : 74)]] }); }
+    N.forEach(n => { if (!S.some(s => s.att.some(a => a[1] === n))) S.push({ e: null, t: n, b: n, rt: row[n], rb: row[n], att: [[row[n], n, 0]] }); });
+    /* 基極和集極（射極）分屬左右相鄰兩個節點的電晶體，會佔掉那兩個節點之間的空隙：同一個空隙只能有一顆，也不能有別的線穿過 */
+    const bnd = new Set(); for (const s of S) if (s.q) for (let r = 0; r < R; r++) { const ps = [...new Set(s.att.filter(a => a[0] === r).map(a => pos[a[1]]))]; if (ps.length === 2) { const k = r + ':' + Math.max(...ps); if (bnd.has(k)) return null; bnd.add(k); } }
+    const passes = []; S.forEach((s, si) => { for (let r = s.rt + 1; r < Math.min(s.rb, R); r++) if (!(s.q && s.mode === 'M' && r === s.rB)) passes.push({ si, r }); });
     if (passes.length > 5) return null;
-    const opts = passes.map(p => { const L = ord[p.r].length, o = []; for (let g = 0; g <= L; g++) if (g === 0 || g === L || !hp.has(p.r + ':' + (g - 1))) o.push(g); return o; });
+    const opts = passes.map(p => { const L = ord[p.r].length, o = []; for (let g = 0; g <= L; g++) if ((g === 0 || g === L || !hp.has(p.r + ':' + (g - 1))) && !bnd.has(p.r + ':' + g)) o.push(g); return o; });
     if (opts.some(o => !o.length)) return null;
+    /* 每個直放元件在每一層的排序鍵：接在第 i 個節點＝2i+1；夾在兩個節點中間（穿過或基極／集極分屬左右兩個節點）＝2i+2 */
+    const baseKey = (s, r) => { const at = s.att.filter(a => a[0] === r && a[1] !== gnd || (a[0] === r && r === R)); if (!at.length) return null; if (r === R) return null;
+      const ps = [...new Set(at.map(a => pos[a[1]]))]; if (ps.length === 2) return Math.min(...ps) * 2 + 2; return ps[0] * 2 + (s.q && s.mode === 'M' && r === s.rB ? (s.fl ? .5 : 1.5) : 1); };
     let best = null; const gi = passes.map(() => 0);
     for (let guard = 0; guard < 300; guard++) {
-      const key = S.map((s, si) => { const k = []; for (let r = 0; r < R; r++) { if (s.rt === r) k[r] = pos[s.t] * 2 + 1; else if (s.rb === r) k[r] = pos[s.b] * 2 + 1; else { const q = passes.findIndex(p => p.si === si && p.r === r); k[r] = q < 0 ? null : opts[q][gi[q]] * 2; } } return k; });
+      const key = S.map((s, si) => { const k = []; for (let r = 0; r < R; r++) { const b = baseKey(s, r); if (b != null) k[r] = b; else { const q = passes.findIndex(p => p.si === si && p.r === r); k[r] = q < 0 ? null : opts[q][gi[q]] * 2; } } return k; });
       const n = S.length, indeg = new Array(n).fill(0), out = S.map(() => []);
       for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i !== j) { let lt = false; for (let r = 0; r < R; r++) { const a = key[i][r], b = key[j][r]; if (a != null && b != null && a < b) { lt = true; break; } } if (lt) { out[i].push(j); indeg[j]++; } }
       const pri = i => (S[i].e && SRC.has(S[i].e.k) ? -100 : 0) + key[i].reduce((a, v, r) => v == null ? a : a + v / (2 * ord[r].length + 1), 0) / Math.max(1, key[i].filter(v => v != null).length);
       const pi = [], ready = []; for (let i = 0; i < n; i++) if (!indeg[i]) ready.push(i);
       while (ready.length) { ready.sort((a, b) => pri(a) - pri(b)); const i = ready.shift(); pi.push(i); out[i].forEach(j => { if (!--indeg[j]) ready.push(j); }); }
       if (pi.length === n) {
-        /* 座標：直放元件之間留標籤的空間；同一層兩個節點之間有橫放元件時，後面整段往右推到放得下 */
-        const x = new Array(n).fill(0); let cx = 0; pi.forEach((i, k) => { if (k) { const p = S[pi[k - 1]]; cx += p.e ? Math.max(NAR ? 88 : 120, lw(p.e) + (NAR ? 46 : 64)) : 50; } x[i] = cx; });
-        const bus = (r, nd) => { const xs = S.map((s, i) => (s.rt === r && s.t === nd) || (s.rb === r && s.b === nd) ? x[i] : null).filter(v => v != null); return [Math.min(...xs), Math.max(...xs)]; };
+        /* 座標：直放元件之間留標籤的空間（電晶體左邊再留基極引線）；同一層兩個節點之間有橫放元件時，後面整段往右推到放得下 */
+        const qw = s => 26 + W(s.e.ref, 20), wOf = s => !s.e ? 50 : s.q ? (s.fl ? Math.max(NAR ? 96 : 120, (s.mode === 'M' ? 54 : 74) + (NAR ? 40 : 56)) : Math.max(NAR ? 96 : 120, qw(s) + (NAR ? 34 : 50))) : Math.max(NAR ? 88 : n > 9 ? 100 : 120, lw(s.e) + (NAR ? 46 : n > 9 ? 50 : 64));
+        const pre = s => !s.q ? 0 : s.fl ? qw(s) + 10 : (s.mode === 'M' ? 44 : 64);
+        const x = new Array(n).fill(0); let cx = 0; pi.forEach((i, k) => { if (k) cx += wOf(S[pi[k - 1]]) + pre(S[i]); x[i] = cx; });
+        const ax = (r, nd) => { const xs = []; S.forEach((s, i) => s.att.forEach(a => { if (a[0] === r && a[1] === nd) xs.push(x[i] + a[2]); })); return xs; };
+        const bus = (r, nd) => { const xs = ax(r, nd); return [Math.min(...xs), Math.max(...xs)]; };
         for (let r = 0; r < R; r++) for (let i = 0; i + 1 < ord[r].length; i++) { const [, x1] = bus(r, ord[r][i]), [x2] = bus(r, ord[r][i + 1]), he = hp.get(r + ':' + i);
           const need = he ? Math.max(NAR ? 104 : 150, ...he.map(e => NAR ? Math.max(lwS(e) + 28, 2 * HALF[e.k] + 60) : lwS(e) + 2 * HALF[e.k] + 70)) : 60;
-          if (x2 - x1 < need) { const d = need - (x2 - x1); S.forEach((s, j) => { if (x[j] >= x2) x[j] += d; }); } }
-        const width = Math.max(...x) - Math.min(...x) + (S[pi[n - 1]].e ? lw(S[pi[n - 1]].e) : 0);
+          if (x2 - x1 < need) { const d = need - (x2 - x1); S.forEach((s, j) => { if (Math.min(...s.att.map(a => x[j] + a[2])) >= x2 - .5) x[j] += d; }); } }
+        const last = S[pi[n - 1]], width = Math.max(...x) - Math.min(...S.map((s, i) => x[i] + Math.min(0, ...s.att.map(a => a[2])))) + (last.e ? wOf(last) - 40 : 0);
         const span = S.reduce((a, s) => a + Math.max(0, Math.min(s.rb, R) - s.rt - 1), 0);
         const first = S[pi[0]], srcOk = first.e && SRC.has(first.e.k) ? 0 : 1;
         const flipPen = S.filter(s => s.e && SRC.has(s.e.k) && s.e.a !== s.t).length;
         /* 標籤會不會壓到別的標籤或導線（估計框）：壓到一次扣很多分，逼它選別的排法 */
-        const HB = NAR ? 180 : 200, boxes = [], lines = [];
-        S.forEach((s, i) => { const y1 = s.rt * HB, y2 = Math.min(s.rb, R) * HB; if (s.rt !== s.rb) lines.push([x[i], y1, x[i], y2, i]); if (!s.e) return; const ym = (y1 + y2) / 2, lx = HALF[s.e.k] > 15 || s.e.k === 'C' || s.e.k === 'B' ? 30 : 22;
-          boxes.push([x[i] + lx, ym - 26, x[i] + lx + lw(s.e), ym + 28, i]); });
+        const boxes = [], lines = [];
+        S.forEach((s, i) => { const y1 = s.rt * HB, y2 = Math.min(s.rb, R) * HB; if (s.rt !== s.rb) lines.push([x[i], y1, x[i], y2, i]); if (!s.e) return;
+          if (s.q) { const sg = s.fl ? -1 : 1; boxes.push([Math.min(x[i] - 54 * sg, x[i] + 20 * sg), s.yc - 31, Math.max(x[i] - 54 * sg, x[i] + 20 * sg), s.yc + 31, i]); const lx0 = x[i] + 26 * sg, lx1 = x[i] + (30 + W(s.e.ref, 20)) * sg; boxes.push([Math.min(lx0, lx1), s.yc - 12, Math.max(lx0, lx1), s.yc + 14, i]);
+            const xb = x[i] - sg * (s.mode === 'M' ? 54 : 74), yb = s.rB * HB; if (s.mode !== 'M') lines.push([xb, Math.min(s.yc, yb), xb, Math.max(s.yc, yb), i]); return; }
+          const ym = (y1 + y2) / 2, lx = HALF[s.e.k] > 15 || s.e.k === 'C' || s.e.k === 'B' ? 30 : 22; boxes.push([x[i] + lx, ym - 26, x[i] + lx + lw(s.e), ym + 28, i]); });
         for (let r = 0; r < R; r++) ord[r].forEach((nd, i) => { const [b0, b1] = bus(r, nd); if (b1 > b0) lines.push([b0, r * HB, b1, r * HB, -1]); const he = hp.get(r + ':' + i); if (!he) return; const [, x1] = bus(r, nd), [x2] = bus(r, ord[r][i + 1]), m = (x1 + x2) / 2;
           he.forEach((e, j) => { const y = r * HB - j * 92, y0 = y + (e.k === 'C' || e.k === 'V' || e.k === 'M' ? -32 : -26), w = NAR ? Math.max(W(e.ref, 20), W(nice(e), 18)) : lwS(e); boxes.push([m - w / 2, NAR && nice(e) ? y0 - 42 : y0 - 20, m + w / 2, y0 + 5, -2]); lines.push([x1, y, x2, y, -1]); }); });
         let hit = 0; const ov = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
-        for (let i = 0; i < boxes.length; i++) { for (let j = i + 1; j < boxes.length; j++) if (ov(boxes[i], boxes[j])) hit++;
+        for (let i = 0; i < boxes.length; i++) { for (let j = i + 1; j < boxes.length; j++) if (boxes[i][4] !== boxes[j][4] && ov(boxes[i], boxes[j])) hit++;
           for (const L of lines) if (L[4] !== boxes[i][4] && ov(boxes[i], [Math.min(L[0], L[2]) - 3, Math.min(L[1], L[3]) - 3, Math.max(L[0], L[2]) + 3, Math.max(L[1], L[3]) + 3])) hit++; }
-        const score = width * (NAR ? 1.7 : 1) + (NAR ? 120 : 260) * (R - 2) + 90 * span + 220 * srcOk + 60 * flipPen + 900 * hit;
-        if (!best || score < best.score) best = { score, S, x, pi, ord, row, R, gnd, hp, bus };
+        const qlong = S.filter(s => s.q && s.mode !== 'M' && s.rb - s.rt > 1).length, qflip = S.filter(s => s.fl).length;
+        const qx = S.map((s, i) => s.q ? [s.q.ref, x[i]] : null).filter(Boolean), qinv = qx.reduce((a, [r1, x1]) => a + qx.filter(([r2, x2]) => r1.localeCompare(r2, 'en', { numeric: true }) < 0 && x2 < x1).length, 0);   /* Q1 在 Q2 左邊（照編號由左到右讀） */
+        const qband = Math.max(0, new Set(S.filter(s => s.q).map(s => s.rt + ':' + s.rb)).size - 1);   /* 幾顆電晶體排在同樣的上下層（多級放大、差動對、電流鏡都是這樣），看起來才整齊 */
+        const score = width * (NAR ? 1.7 : 1) + (NAR ? 120 : 260) * (R - 2) + 90 * span + 220 * srcOk + 60 * flipPen + 900 * hit + 150 * qlong + 20 * qflip + 260 * qband + 120 * qinv;
+        if (!best || score < best.score) best = { score, S, x, pi, ord, row, R, gnd, hp, bus, ax };
       }
       let k = 0; while (k < gi.length && ++gi[k] >= opts[k].length) { gi[k] = 0; k++; } if (k === gi.length) break;
     }
     return best;
   }
-  function mesh(E) {
-    const nets = new Set(); E.forEach(e => { nets.add(e.a); nets.add(e.b); });
-    if (E.length > 14 || nets.size > 8 || E.some(e => e.a === e.b)) return null;
+  function qsym(C, x, yc, q, fl) {   /* x＝集極／射極那條線的位置，電晶體中心在 x-14（鏡像時在 x+14、基極朝右） */
+    const cx = fl ? x + 14 : x - 14, sy = q.pnp ? -1 : 1, g0 = el('g', { 'data-k': 'ck:' + q.ref, transform: `translate(${cx},${yc})` }, C.sv), g = el('g', { transform: fl ? 'scale(-1,1)' : null }, g0), st = { fill: 'none', stroke: INK, 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+    el('circle', Object.assign({ cx: 2, cy: 0, r: 31 }, st), g);
+    el('path', Object.assign({ d: `M-40,0 H-12 M-12,-17 V17 M-12,${-7 * sy} L14,${-26 * sy} M-12,${7 * sy} L14,${26 * sy}` }, st), g);
+    const ax = 14, ay = 26 * sy, bx0 = -12, by0 = 7 * sy, dx = ax - bx0, dy = ay - by0, L0 = Math.hypot(dx, dy), ux = dx / L0, uy = dy / L0;
+    const tip = q.pnp ? [bx0 + ux * 7, by0 + uy * 7] : [bx0 + ux * 22, by0 + uy * 22], dir = q.pnp ? -1 : 1, hx = tip[0] - dir * ux * 11, hy = tip[1] - dir * uy * 11;
+    el('path', { d: `M${tip[0]},${tip[1]} L${hx - uy * 5.5},${hy + ux * 5.5} L${hx + uy * 5.5},${hy - ux * 5.5} Z`, fill: INK, stroke: INK, 'stroke-width': 1.5, 'stroke-linejoin': 'round' }, g);
+    label(g0, { ref: q.ref }, fl ? -40 : 40, 7, fl ? 'end' : 'start');
+  }
+  function mesh(E, Q) {
+    Q = Q || []; const nets = new Set(); E.forEach(e => { nets.add(e.a); nets.add(e.b); }); Q.forEach(q => { nets.add(q.c); nets.add(q.b); nets.add(q.e); });
+    if (E.length + Q.length > 14 || nets.size > 8 || E.some(e => e.a === e.b) || Q.length > 3) return null;
     let gnd = nets.has('0') ? '0' : null; if (!gnd) { const s = E.find(e => SRC.has(e.k)); if (!s) return null; gnd = s.b; }
     const N = [...nets].filter(n => n !== gnd); if (N.length < 2) return null;
-    let best = null, budget = 60000;
-    for (const R of [2, 3]) { if (R > N.length) break;
-      const total = R ** N.length;
-      for (let code = 0; code < total && budget > 0; code++) {
+    let best = null, budget = 60000; const t0 = performance.now(), late = () => performance.now() - t0 > 450;   /* 窮舉有時間上限，排不完就用目前最好的 */
+    for (const R of [2, 3, 4]) { if (R > N.length || (R === 4 && !Q.length) || (best && late())) break;
+      const total = R ** N.length; if (total > 70000) continue;
+      for (let code = 0; code < total && budget > 0 && !(best && late()); code++) {
         const row = { [gnd]: R }; let c = code; N.forEach(n => { row[n] = c % R; c = Math.floor(c / R); });
         let ok = true; for (let r = 0; r < R; r++) if (!N.some(n => row[n] === r)) ok = false; if (!ok) continue;
         if (E.some(e => row[e.a] === row[e.b] && SRC.has(e.k))) continue;
+        if (Q.some(q => { const t = q.pnp ? q.e : q.c, b = q.pnp ? q.c : q.e; return !(row[t] < row[b]) || row[q.b] < row[t] || row[q.b] > row[b] || row[q.b] === R; })) continue;
+        { const hn = new Map(); let bad = false; E.forEach(e => { if (row[e.a] !== row[e.b]) return; for (const [u, v] of [[e.a, e.b], [e.b, e.a]]) { if (!hn.has(u)) hn.set(u, new Set()); hn.get(u).add(v); if (hn.get(u).size > 2) bad = true; } }); if (bad) continue; }
         const rows = []; for (let r = 0; r < R; r++) rows.push(N.filter(n => row[n] === r));
-        if (rows.some(rw => rw.length > 5)) continue;
-        const perms = rows.map(permsOf), ix = rows.map(() => 0);
-        while (budget-- > 0) { const L = meshTry(E, N, gnd, row, rows.map((_, r) => perms[r][ix[r]]), R); if (L && (!best || L.score < best.score)) best = L;
+        if (rows.some(rw => rw.length > 6)) continue;
+        /* 每一層「一定要相鄰」的節點對（橫放元件兩端、基極和集極分屬兩個節點的電晶體）先串成鏈，只排鏈的順序與方向，不用排全部節點 */
+        const req = rows.map(() => []); E.forEach(e => { if (row[e.a] === row[e.b] && e.a !== e.b) req[row[e.a]].push([e.a, e.b]); });
+        Q.forEach(q => { const t = q.pnp ? q.e : q.c, b = q.pnp ? q.c : q.e; if (row[q.b] === row[t] && q.b !== t) req[row[t]].push([q.b, t]); if (row[q.b] === row[b] && q.b !== b) req[row[b]].push([q.b, b]); });
+        const perms = []; let dead = false;
+        rows.forEach((rw, r) => { const nb = new Map(rw.map(n => [n, new Set()])); req[r].forEach(([u, v]) => { nb.get(u).add(v); nb.get(v).add(u); }); if ([...nb.values()].some(x => x.size > 2)) { dead = true; return; }
+          const seen = new Set(), chains = []; rw.forEach(n => { if (seen.has(n) || nb.get(n).size === 2) return; const ch = [n]; seen.add(n); let cur = n; for (;;) { const nx = [...nb.get(cur)].find(m => !seen.has(m)); if (!nx) break; ch.push(nx); seen.add(nx); cur = nx; } chains.push(ch); });
+          if (seen.size !== rw.length) { dead = true; return; }   /* 有環 */
+          const out = []; permsOf(chains).forEach(pc => { const k = pc.filter(c => c.length > 1).length; for (let m = 0; m < 1 << k; m++) { let j = 0; out.push(pc.flatMap(c => c.length > 1 ? ((m >> j++) & 1 ? c.slice().reverse() : c) : c)); } }); perms.push(out); });
+        if (dead) continue;
+        const ix = rows.map(() => 0);
+        while (budget-- > 0) { for (let mk = 0; mk < 1 << Q.length; mk++) { const L = meshTry(E, N, gnd, row, rows.map((_, r) => perms[r][ix[r]]), R, Q.map((q, j) => Object.assign({}, q, { fl: (mk >> j) & 1 }))); if (L && (!best || L.score < best.score)) best = L; }
           let k = 0; while (k < R && ++ix[k] >= perms[k].length) { ix[k] = 0; k++; } if (k === R) break; } }
-      if (best && !NAR && best.score < 2000) break; }
+      }
     if (!best) return null;
-    const { S, x, pi, ord, row, R, gnd: g, hp, bus } = best, HB = NAR ? 180 : 200, Y = r => r * HB, C = ctxNew();
-    S.forEach((s, i) => { if (s.e) vt(C, s.e, x[i], Y(s.rt), Y(s.rb), s.e.a === s.t); });
-    for (let r = 0; r < R; r++) ord[r].forEach((nd, i) => { const xs = S.map((s, j) => (s.rt === r && s.t === nd) || (s.rb === r && s.b === nd) ? x[j] : null).filter(v => v != null).sort((a, b) => a - b);
+    const { S, x, ord, R, gnd: g, hp, bus, ax } = best, HB = NAR ? 180 : 200, Y = r => r * HB, C = ctxNew(); if (Q.length) C.flow = null;
+    S.forEach((s, i) => { if (!s.e) return; if (!s.q) { vt(C, s.e, x[i], Y(s.rt), Y(s.rb), s.e.a === s.t); return; }
+      const sg = s.fl ? 1 : -1; qsym(C, x[i], s.yc, s.q, s.fl); C.wire(x[i], Y(s.rt), x[i], s.yc - 26); C.wire(x[i], s.yc + 26, x[i], Y(s.rb));
+      const xp = x[i] + 54 * sg; if (s.mode === 'M') C.addPt(xp, s.yc); else { const xb = x[i] + 74 * sg; C.wire(xp, s.yc, xb, s.yc); C.wire(xb, s.yc, xb, Y(s.rB)); } });
+    for (let r = 0; r < R; r++) ord[r].forEach((nd, i) => { const xs = ax(r, nd).sort((a, b) => a - b);
       for (let j = 1; j < xs.length; j++) C.wire(xs[j - 1], Y(r), xs[j], Y(r));
       const he = hp.get(r + ':' + i); if (he) { const [, x1] = bus(r, nd), [x2] = bus(r, ord[r][i + 1]); he.forEach((e, j) => { const y = Y(r) - j * 92; if (j) { C.wire(x1, Y(r), x1, y); C.wire(x2, Y(r), x2, y); } hz(C, e, x1, x2, y, e.a === nd); }); }
       if (!/^\d+$/.test(nd)) { const q = el('text', { x: xs[xs.length - 1] + 8, y: Y(r) - 12, 'font-size': 18, 'font-style': 'italic', fill: SUB, 'data-k': 'cn:' + nd }, C.sv); q.textContent = nd; } });
-    const gx = S.map((s, i) => s.b === g ? x[i] : null).filter(v => v != null).sort((a, b) => a - b);
+    const gx = ax(R, g).sort((a, b) => a - b);
     for (let j = 1; j < gx.length; j++) C.wire(gx[j - 1], Y(R), gx[j], Y(R));
     if (g === '0' && gx.length) { const sx = S.findIndex(s => s.e && SRC.has(s.e.k) && s.b === g); gndSym(C, sx >= 0 ? x[sx] : gx[Math.floor((gx.length - 1) / 2)], Y(R)); }
+    /* 很大的電路（多級放大）比舞台還寬：寧可整張縮小一點（字變小），也不要被裁掉一半 */
+    { const st = document.getElementById('stage'), aw = ((st && st.clientWidth) || 1280) - 110, wd = Math.max(...x) - Math.min(...x) + 170; if (wd > aw) C.sv.dataset.minf = Math.min(30, Math.ceil(18 * wd / aw) + 1); }
     return ctxEnd(C);
+  }
+  /* 有電晶體（不只一顆、單顆排法也排不出來）時：拆成兩端元件＋電晶體交給 mesh */
+  function meshQ(src) {
+    const Q = [], E = [], nn = n => { n = String(n).toLowerCase(); return n === 'gnd' ? '0' : n; };
+    for (let ln of String(src || '').split('\n')) { ln = ln.trim(); if (!ln || ln[0] === '*' || ln[0] === '.') continue; const ps = ln.split(/\s+/), c0 = ps[0][0].toUpperCase();
+      if (c0 === 'Q') { if (ps.length < 4) return null; Q.push({ ref: ps[0], c: nn(ps[1]), b: nn(ps[2]), e: nn(ps[3]), pnp: /pnp/i.test(ps.slice(4).join(' ')) }); continue; }
+      if (c0 === 'U' || ps.length < 3) return null; E.push({ ref: ps[0], k: KIND[c0] || 'R', c0, a: nn(ps[1]), b: nn(ps[2]), val: ps.slice(3).join(' ') }); }
+    if (!Q.length || Q.some(q => new Set([q.c, q.b, q.e]).size < 2 || q.c === q.e)) return null;
+    return mesh(E, Q);
   }
 
   /* 橋式整流：四顆二極體排成菱形（課本畫法）。交流接上下兩個頂點、從左邊的電源繞過來；
@@ -478,7 +535,7 @@
   R.circuit = async p => {
     narrow(); FLOW = p.flow ? (p.flow === 'electron' ? 'electron' : 'conv') : null;
     try { const E = parse(p.src); if (E) { const b = bridge(E) || rectBridge(E); if (b) return b; const L = plan(E); if (L) { const s = draw(p, E, L); if (s) return s; } const m = mesh(E); if (m) return m; }
-      else { const s = opamp(null, p.src) || bjt(p.src); if (s) return s; } }
+      else { const s = opamp(null, p.src) || bjt(p.src) || meshQ(p.src); if (s) return s; } }
     catch (e) { console.warn('[ckt]', e); }
     const sv = await orig(p); try { sv.querySelectorAll('text').forEach(t => { t.style.fontFamily = 'system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif'; t.style.fontWeight = '600'; }); } catch (e) {}
     return sv;
