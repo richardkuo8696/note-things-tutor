@@ -554,6 +554,51 @@
     if (p.note) txt(sv, p.note, labW, yEnd + 30, { anchor: 'start', size: 19, fill: SUB, k: 'tmn' });
     sv.dataset.minf = '18'; return sv; };
 
+  /* ---------- fsm：狀態圖（有限狀態機、Moore／Mealy、序列偵測器、自動機）。以前只能交給流程圖（Mermaid），
+     自己轉圈（self-loop）會畫成很遠的繞線、來回兩條箭頭疊在一起、接受狀態沒有雙圈。
+     → 狀態排在橢圓上，來回的箭頭各自往外彎、自己轉圈朝外、標籤放在弧線外側；current 標出目前狀態（下一格換掉就會亮到下一個） ---------- */
+  R.fsm = async p => {
+    const sv = el('svg', {}), sid = s => String(s && typeof s === 'object' ? (s.id != null ? s.id : s.label) : s);
+    const T0 = arr(p.transitions || p.edges || p.arrows || p.links).map(t => { if (Array.isArray(t)) return { from: sid(t[0]), to: sid(t[1]), label: t[2] }; if (typeof t === 'string') { const m = t.match(/^\s*(.+?)\s*(?:-+>|→)\s*(.+?)\s*(?:[:：]\s*(.*))?$/); return m ? { from: m[1], to: m[2], label: m[3] } : null; } return t && { from: sid(t.from != null ? t.from : t.a != null ? t.a : t.source), to: sid(t.to != null ? t.to : t.b != null ? t.b : t.target), label: t.label != null ? t.label : t.on != null ? t.on : t.input != null ? (t.output != null ? t.input + '/' + t.output : t.input) : '' }; }).filter(t => t && t.from && t.to);
+    let S = arr(p.states || p.nodes).map(s => typeof s === 'object' && s ? { ...s, id: sid(s) } : { id: String(s) });
+    T0.forEach(t => [t.from, t.to].forEach(x => { if (!S.some(s => s.id === x)) S.push({ id: x }); }));
+    const acc = new Set(arr(p.accept || p.final || p.accepting).map(String)), st0 = String(p.start != null ? p.start : (S.find(s => s.start) || S[0] || {}).id);
+    const n = S.length; if (!n) return sv; const Rr = 36, aw = AW();
+    /* 同一對狀態的多條轉換合成一條，標籤用逗號接起來 */
+    const E = []; T0.forEach(t => { const e = E.find(q => q.from === t.from && q.to === t.to); const lb = t.label == null ? '' : String(t.label); if (e) { if (lb) e.label = e.label ? e.label + ', ' + lb : lb; } else E.push({ from: t.from, to: t.to, label: lb }); });
+    const rx = n <= 2 ? Math.min(aw / 2 - 90, 170) : Math.max(130, Math.min(aw / 2 - 110, 70 + n * 48)), ry = n <= 2 ? 0 : Math.max(95, Math.min(170, rx * .62)), cx = rx + 110, cy = ry + 90;
+    const P = {}; S.forEach((s, i) => { const th = Math.PI + 2 * Math.PI * i / n + (n >= 4 && n % 2 === 0 ? Math.PI / n : 0); P[s.id] = [cx + rx * Math.cos(th), cy + ry * Math.sin(th)]; });
+    const C = [cx, cy], hit = (a, b, ex) => S.some(s => { if (ex.includes(s.id)) return false; const [x, y] = P[s.id], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L2)); return Math.hypot(a[0] + u * dx - x, a[1] + u * dy - y) < Rr + 14; });
+    const eg = el('g', { 'data-k': 'fsm:e' }, sv), cur = new Set(arr(p.current || p.active || p.highlight).map(String)), hot = new Set(arr(p.hot || p.fire || p.taken).map(t => Array.isArray(t) ? t.join('>') : String(t).replace(/\s*(?:-+>|→)\s*/, '>')));
+    const LB = []; E.forEach((e, k) => { const a = P[e.from], b = P[e.to], on = hot.has(e.from + '>' + e.to), c = on ? ACC : '#55555f', mk = marker(sv, c), g = el('g', { 'data-k': `ft:${e.from}>${e.to}` }, eg);
+      let lx, ly, d;
+      if (e.from === e.to) { /* 自己轉圈：朝離中心最遠的方向（只有一個狀態就朝上） */ let ph = n === 1 || (Math.hypot(a[0] - cx, a[1] - cy) < 1) ? -Math.PI / 2 : Math.atan2(a[1] - cy, a[0] - cx); if (n === 2) ph = -Math.PI / 2;
+        const p1 = [a[0] + Rr * Math.cos(ph - .55), a[1] + Rr * Math.sin(ph - .55)], p2 = [a[0] + (Rr + 3) * Math.cos(ph + .55), a[1] + (Rr + 3) * Math.sin(ph + .55)], L = Rr * 3.1, c1 = [a[0] + L * Math.cos(ph - .78), a[1] + L * Math.sin(ph - .78)], c2 = [a[0] + L * Math.cos(ph + .78), a[1] + L * Math.sin(ph + .78)];
+        d = `M${p1[0].toFixed(1)},${p1[1].toFixed(1)} C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`; const rl = Rr * 1.86 + 16 + W(e.label, 19) * .5 * Math.abs(Math.cos(ph)); lx = a[0] + rl * Math.cos(ph); ly = a[1] + rl * Math.sin(ph); }
+      else { const rev = E.some(q => q.from === e.to && q.to === e.from), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; let nx = -dy / L, ny = dx / L;
+        /* 彎的方向：來回兩條各往自己的左手邊彎；擋到別的狀態時往離中心遠的那邊彎 */
+        let bend = rev ? .2 : hit(a, b, [e.from, e.to]) ? .32 : 0; if (!rev && bend) { const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; if ((mx - cx) * nx + (my - cy) * ny < 0) { nx = -nx; ny = -ny; } }
+        const q = [(a[0] + b[0]) / 2 + nx * bend * L, (a[1] + b[1]) / 2 + ny * bend * L], u1 = Math.atan2(q[1] - a[1], q[0] - a[0]), u2 = Math.atan2(q[1] - b[1], q[0] - b[0]), s1 = [a[0] + Rr * Math.cos(u1), a[1] + Rr * Math.sin(u1)], s2 = [b[0] + (Rr + 3) * Math.cos(u2), b[1] + (Rr + 3) * Math.sin(u2)];
+        d = `M${s1[0].toFixed(1)},${s1[1].toFixed(1)} Q${q[0].toFixed(1)},${q[1].toFixed(1)} ${s2[0].toFixed(1)},${s2[1].toFixed(1)}`;
+        const mxp = .25 * s1[0] + .5 * q[0] + .25 * s2[0], myp = .25 * s1[1] + .5 * q[1] + .25 * s2[1]; let ox = nx, oy = ny; if (!bend) { if ((mxp - cx) * ox + (myp - cy) * oy < 0 && !(n <= 2)) { ox = -ox; oy = -oy; } if (n <= 2) { ox = 0; oy = -1; } }
+        const off = 14 + W(e.label, 19) * .5 * Math.abs(ox), bz = t => [(1 - t) * (1 - t) * s1[0] + 2 * t * (1 - t) * q[0] + t * t * s2[0], (1 - t) * (1 - t) * s1[1] + 2 * t * (1 - t) * q[1] + t * t * s2[1]];
+        /* 兩條線在中點交叉時（四個狀態的對角線）兩個標籤會疊在一起 → 沿著線往兩頭試，挑不碰到別的標籤、別的狀態的位置 */
+        const lw = W(e.label, 19) + 10; let best = null; for (const t of [.5, .36, .64, .26, .74]) { const m = bz(t), X0 = m[0] + ox * off, Y0 = m[1] + oy * (off - 2) + 6, bad = LB.some(B => Math.abs(B[0] - X0) < (B[2] + lw) / 2 && Math.abs(B[1] - Y0) < 26) || S.some(s2_ => Math.hypot(P[s2_.id][0] - X0, P[s2_.id][1] - Y0) < Rr + 14); if (!bad) { best = [X0, Y0]; break; } if (!best) best = [X0, Y0]; }
+        lx = best[0]; ly = best[1]; }
+      if (e.label) LB.push([lx, ly, W(e.label, 19) + 10]);
+      el('path', { d, fill: 'none', stroke: c, 'stroke-width': on ? 3.2 : 2.2, 'marker-end': mk, 'data-k': `fte:${e.from}>${e.to}` }, g);
+      if (e.label) { const t = txt(g, e.label, lx, ly, { size: 19, weight: 700, fill: on ? ACC : INK, base: 'central', k: `ftl:${e.from}>${e.to}` }); t.setAttribute('paint-order', 'stroke'); t.setAttribute('stroke', '#fff'); t.setAttribute('stroke-width', 5); t.setAttribute('stroke-linejoin', 'round'); } });
+    /* 起始箭頭：從外側指進起始狀態 */
+    if (P[st0] && p.start !== false) { const a = P[st0]; let ph = n <= 2 ? Math.PI : Math.atan2(a[1] - cy, a[0] - cx); const self = E.some(e => e.from === st0 && e.to === st0); if (self && n > 2) ph += 1.45; const s1 = [a[0] + (Rr + 42) * Math.cos(ph), a[1] + (Rr + 42) * Math.sin(ph)], s2 = [a[0] + (Rr + 3) * Math.cos(ph), a[1] + (Rr + 3) * Math.sin(ph)];
+      el('path', { d: `M${s1[0].toFixed(1)},${s1[1].toFixed(1)} L${s2[0].toFixed(1)},${s2[1].toFixed(1)}`, stroke: INK, 'stroke-width': 2.4, fill: 'none', 'marker-end': marker(sv, INK), 'data-k': 'fsm:start' }, sv); if (p.startLabel !== false) txt(sv, p.startLabel || 'start', s1[0] + 18 * Math.cos(ph), s1[1] + 18 * Math.sin(ph) + 6, { size: 16, fill: SUB, anchor: Math.cos(ph) < -.3 ? 'end' : Math.cos(ph) > .3 ? 'start' : 'middle', k: 'fsm:sl' }); }
+    S.forEach((s, i) => { const [x, y] = P[s.id], on = cur.has(s.id), isA = s.accept || s.final || acc.has(s.id), c = on ? ACC : s.color ? col(s.color, i) : INK, g = el('g', { 'data-k': 'fs:' + s.id }, sv);
+      el('circle', { cx: x, cy: y, r: Rr, fill: on ? soft(ACC, .22) : '#fff', stroke: c, 'stroke-width': on ? 3.4 : 2.4, 'data-k': 'fsc:' + s.id }, g); if (isA) el('circle', { cx: x, cy: y, r: Rr - 6, fill: 'none', stroke: c, 'stroke-width': 2, 'data-k': 'fsa:' + s.id }, g);
+      const nm = String(s.label != null ? s.label : s.id), out = s.out != null ? String(s.out) : s.output != null ? String(s.output) : '';
+      const fs = Math.min(22, (2 * Rr - 16) / Math.max(1, W(nm, 1))); txt(g, nm, x, out ? y - 8 : y + 1, { size: fs, weight: 700, base: 'central', fill: on ? ACC : INK });
+      if (out) { el('line', { x1: x - Rr * .62, y1: y + 6, x2: x + Rr * .62, y2: y + 6, stroke: '#c8c8d0', 'stroke-width': 1.2 }, g); txt(g, out, x, y + 19, { size: 16, weight: 700, base: 'central', fill: SUB }); } });
+    if (p.note) txt(sv, p.note, cx, cy + ry + Rr + 74, { size: 19, fill: SUB, k: 'fsn' });
+    sv.dataset.minf = '19'; return sv; };
+
   /* ---------- music：五線譜（abcjs）。原本固定 520 寬、比例 1 → 手機上音符很小、兩小節也拉滿整條。
      改成依舞台寬放大（scale），小節多就自動換行（每行最多 4 小節），音符大小跟其他元件的字一樣看得清楚 ---------- */
   if (R.music && window.ABCJS) R.music = async p => {
@@ -803,7 +848,7 @@
   /* ---------- 別名：模型偶爾會寫不存在的種類名（barchart、equation、list…），對到最接近的元件，不要變成「畫不出來」 ---------- */
   const AL = { barchart: 'bars', bar: 'bars', chart: 'bars', histogram: 'bars', piechart: 'pie', donut: 'pie', equation: 'tex', latex: 'tex', math: 'tex', eq: 'tex', list: 'text', bullets: 'text', points: 'text', note: 'text', vs: 'compare', versus: 'compare', comparison: 'compare',
     process: 'steps', procedure: 'steps', hierarchy: 'pyramid', levels: 'pyramid', checklist: 'check', conditions: 'check', calc: 'derive', derivation: 'derive', steps_math: 'derive', dialogue: 'chat', conversation: 'chat', grammar: 'sentence', ratio: 'fraction', number_line: 'numline', numberline: 'numline',
-    function: 'plot', graph2d: 'plot', linechart: 'plot', flowchart: 'graph', mindmap: 'graph', definition: 'card', concept: 'card', keyword: 'card', loop: 'cycle', events: 'timeline', history: 'timeline', molecule: 'chem', smiles: 'chem', piano: 'keys', array: 'cells', layer: 'layers', determinant: 'matrix', program: 'code', snippet: 'code', source: 'code', pseudocode: 'code', fbd: 'forces', freebody: 'forces', force: 'forces', vectors: 'forces', tapes: 'tape', bar_model: 'tape', segment: 'tape', gates: 'logic', logicgate: 'logic', logic_gate: 'logic', boolean: 'logic', digital: 'logic', karnaugh: 'kmap', 'k-map': 'kmap', kmaps: 'kmap', phasors: 'phasor', vector_diagram: 'phasor', polar: 'phasor', timing_diagram: 'timing', timingdiagram: 'timing', wavedrom: 'timing', waves: 'timing', digital_wave: 'timing', clock: 'timing' };
+    function: 'plot', graph2d: 'plot', linechart: 'plot', flowchart: 'graph', mindmap: 'graph', definition: 'card', concept: 'card', keyword: 'card', loop: 'cycle', events: 'timeline', history: 'timeline', molecule: 'chem', smiles: 'chem', piano: 'keys', array: 'cells', layer: 'layers', determinant: 'matrix', program: 'code', snippet: 'code', source: 'code', pseudocode: 'code', fbd: 'forces', freebody: 'forces', force: 'forces', vectors: 'forces', tapes: 'tape', bar_model: 'tape', segment: 'tape', gates: 'logic', logicgate: 'logic', logic_gate: 'logic', boolean: 'logic', digital: 'logic', karnaugh: 'kmap', 'k-map': 'kmap', kmaps: 'kmap', phasors: 'phasor', vector_diagram: 'phasor', polar: 'phasor', timing_diagram: 'timing', timingdiagram: 'timing', wavedrom: 'timing', waves: 'timing', digital_wave: 'timing', clock: 'timing', state: 'fsm', states: 'fsm', state_diagram: 'fsm', statediagram: 'fsm', state_machine: 'fsm', automaton: 'fsm', dfa: 'fsm', nfa: 'fsm', moore: 'fsm', mealy: 'fsm' };
   const toSrc = p => p.src != null ? p.src : arr(p.items || p.points || p.lines || p.text || p.list).map(x => typeof x === 'string' ? x : (x && (x.label || x.t || x.text)) || '');
   Object.entries(AL).forEach(([k, t]) => { if (R[k] || !R[t]) return; R[k] = p => { const q = { ...p, kind: t };
       if (t === 'text' || t === 'tex') q.src = toSrc(p); if (t === 'graph' && !p.src) return R.text({ ...p, src: toSrc(p) }); if (t === 'plot' && !p.curves && p.f) q.curves = [{ id: 'f', f: p.f, label: p.label }];
