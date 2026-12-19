@@ -307,7 +307,7 @@
   };
   let world = null;
   R.map = async (p) => {   // 地圖：地名與經緯度，投影、縮放、標籤避讓由引擎做
-    if (!world) world = topojson.feature(await new Promise((ok, no) => { if (window.__WORLD) return ok(window.__WORLD); const sc = document.createElement('script'); sc.src = 'lib/world.js'; sc.onload = () => ok(window.__WORLD); sc.onerror = no; document.head.appendChild(sc); }), 'countries');
+    if (!world) world = topojson.feature(await new Promise((ok, no) => { if (window.__WORLD) return ok(window.__WORLD); const sc = document.createElement('script'); sc.src = '../sbe/lib/world.js'; sc.onload = () => ok(window.__WORLD); sc.onerror = no; document.head.appendChild(sc); }), 'countries');
     const pw = 640, ph = 420; const sv = el('svg', {});
     const pts = (p.places || []).map(q => ({ ...q })); const hlc = new Set((p.highlight || []).map(h => (h.name || h).toLowerCase()));
     const feats = world.features.filter(f => hlc.has((f.properties.name || '').toLowerCase()));
