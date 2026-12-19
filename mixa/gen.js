@@ -462,7 +462,9 @@
       const g = el('g', { 'data-k': 'grid', stroke: '#ebebf0', 'stroke-width': 1.2 }); [...sv.querySelectorAll('path')].forEach(q => { const d = q.getAttribute('d') || '', m = d.match(/^M([-\d.]+),([-\d.]+) (v6|h-6)$/); if (!m) return; const a = +m[1], b = +m[2];
         if (m[3] === 'v6' && a > x0 + 1 && a < x1 - 1) el('line', { x1: a, y1: y0, x2: a, y2: y1 }, g); else if (m[3] === 'h-6' && b > y0 + 1 && b < y1 - 1) el('line', { x1: x0, y1: b, x2: x1, y2: b }, g); });
       if (g.childNodes.length) { const df = sv.querySelector('defs'); sv.insertBefore(g, df ? df.nextSibling : sv.firstChild); } } catch (e) { } };
-  if (plot0) R.plot = async p => { const sv = await plot0(p); grid(sv, p); try { if (!p.trace) return sv;
+  /* 屬性別名：曲線寫成 fns／functions／f（字或陣列）也接受，不要畫出空座標 */
+  const plotFix = p => { if (p.curves) return p; const L = arr(p.fns || p.functions || p.lines || p.f); if (!L.length) return p; return { ...p, curves: L.map((c, i) => typeof c === 'string' ? { id: 'f' + i, f: c } : { id: c.id || 'f' + i, ...c, f: c.f || c.fn || c.expr || c.y }) }; };
+  if (plot0) R.plot = async p => { p = plotFix(p); const sv = await plot0(p); grid(sv, p); try { if (!p.trace) return sv;
       const g = sv.querySelector(p.trace === true ? 'g[data-k^="curve:"]' : `g[data-k="curve:${String(p.trace).replace(/"/g, '')}"]`) || sv.querySelector('g[data-k^="curve:"]'); const pth = g && g.querySelector('path[data-pts]'); if (!pth) return sv;
       const cr = sv.querySelector('clipPath rect'); const bx = cr ? [+cr.getAttribute('x'), +cr.getAttribute('y'), +cr.getAttribute('width'), +cr.getAttribute('height')] : null;
       const pts = JSON.parse(pth.dataset.pts).filter(q => !bx || (q[0] >= bx[0] && q[0] <= bx[0] + bx[2] && q[1] >= bx[1] && q[1] <= bx[1] + bx[3])); if (pts.length < 4) return sv;
@@ -486,11 +488,14 @@
   if (keys0) R.keys = async p => { const sv = await keys0(p); try { sv.classList.add('realc'); sv.setAttribute('data-minf', '30'); } catch (e) { } return sv; };
   /* 陣列格子很多（手機直式放不下）：格子裡的數字才是主角（24px），上面的索引小字可以跟著縮一點，不要整排被裁掉 */
   const cells0 = R.cells;
-  if (cells0) R.cells = async p => { const sv = await cells0(p); try { if ((p.cells || []).length > 7) sv.setAttribute('data-minf', '26'); } catch (e) { } return sv; };
+  if (cells0) R.cells = async p => { const I = arr(p.items); if (!p.cells && I.length && I.every(x => x && x.r != null && x.c != null) && R.matrix) {   /* 給了列、行座標＝二維格子 → 用矩陣畫，不要排成一排 */
+      const nr = Math.max(num(p.rows) || 0, ...I.map(x => num(x.r) + 1)), nc = Math.max(num(p.cols) || 0, ...I.map(x => num(x.c) + 1)), M = [...Array(Math.min(12, nr))].map(() => Array(Math.min(12, nc)).fill(p.fill != null ? String(p.fill) : '0'));
+      I.forEach(x => { if (M[num(x.r)] && num(x.c) < M[0].length) M[num(x.r)][num(x.c)] = String(x.t != null ? x.t : x.v != null ? x.v : x.label != null ? x.label : ''); }); return R.matrix({ rows: M, name: p.name, note: p.title || p.note, bracket: p.bracket != null ? p.bracket : '' }); }
+    if (!p.cells) { const L = arr(p.items || p.values || p.array || p.data); if (L.length) p = { ...p, cells: L.map(x => x && typeof x === 'object' ? String(x.t != null ? x.t : x.v != null ? x.v : x.label != null ? x.label : '') : String(x)) }; } const sv = await cells0(p); try { if ((p.cells || []).length > 7) sv.setAttribute('data-minf', '26'); } catch (e) { } return sv; };
 
   /* ---------- text（sb.js）：兩行以上自動變條列（左邊小圓點對齊），一行的當重點句（字粗一點） ---------- */
   const text0 = R.text;
-  if (text0) R.text = async p => { const d = await text0(p); try { const n = d.children.length; d.classList.add(n > 1 ? 'mxl' : 'mx1'); } catch (e) { } return d; };
+  if (text0) R.text = async p => { if (p.src == null) p = { ...p, src: arr(p.items || p.points || p.lines || p.text || p.list).map(x => typeof x === 'string' ? x : (x && (x.label || x.t || x.text)) || '') }; const d = await text0(p); try { const n = d.children.length; d.classList.add(n > 1 ? 'mxl' : 'mx1'); } catch (e) { } return d; };
 
   /* ---------- svg（模型自己畫的）：刺眼的純色（red、#00f…）換成同一套調色盤，線條端點圓角，跟其他元件同一個風格 ---------- */
   const svg0 = R.svg, PALMAP = { red: '#d1453b', '#ff0000': '#d1453b', '#f00': '#d1453b', blue: '#2f6fd6', '#0000ff': '#2f6fd6', '#00f': '#2f6fd6', green: '#2e9d55', '#00ff00': '#2e9d55', '#0f0': '#2e9d55', '#008000': '#2e9d55', lime: '#2e9d55', orange: '#e0662b', '#ffa500': '#e0662b', yellow: '#e5b000', '#ffff00': '#e5b000', '#ff0': '#e5b000', gold: '#e5b000', purple: '#8a4fd0', '#800080': '#8a4fd0', magenta: '#c04aa8', '#ff00ff': '#c04aa8', cyan: '#1a9fb0', '#00ffff': '#1a9fb0', gray: '#8a8a93', grey: '#8a8a93', black: '#111', '#000': '#111', '#000000': '#111', brown: '#8a5a33', pink: '#e07aa0', navy: '#23468f', darkblue: '#23468f', darkgreen: '#1f6e3b', lightblue: '#bcd3f5', lightgreen: '#cdebd6', lightgray: '#e4e4ea', lightgrey: '#e4e4ea' };
