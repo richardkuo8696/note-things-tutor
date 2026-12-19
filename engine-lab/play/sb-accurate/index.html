@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>分鏡引擎試玩</title>
+<meta name="claude:search" content="輸入任何科目的問題，由 Claude 寫出教學分鏡，2D 分鏡引擎畫成一格一格的動畫並自動檢查修正。可以比較原始版與檢查後版本、看每一步花的時間、複製或貼上分鏡 JSON 重播。像教學動畫產生器或白板講解影片。">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#151515,#ece9e4);--pan:light-dark(#fff,#211f1c);--mut:light-dark(#5c5852,#a29d96);--acc:#c8371e;--ln:light-dark(#cfcac2,#3a3631)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:18px 16px 40px}
+h1{font-size:32px;line-height:1.1;margin:4px 0 12px}
+#ask{display:flex;gap:8px;flex-wrap:wrap}
+#q{flex:1 1 320px;font:inherit;font-size:17px;padding:12px 14px;border:1.5px solid var(--ln);border-radius:10px;background:var(--pan);color:var(--ink);min-height:52px;resize:vertical}
+button,select{font:inherit;font-size:16px;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--ink);background:var(--pan);color:var(--ink);cursor:pointer}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,#q:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+#bar label{display:flex;gap:6px;align-items:center;color:var(--mut)}
+#wrap{position:relative;width:100%;aspect-ratio:1280/800;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 0 var(--ln)}
+#eng{position:absolute;left:0;top:0;width:1280px;height:800px;border:0;transform-origin:0 0}
+#busy{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(255,255,255,.82);color:#151515;font-size:20px;text-align:center;padding:20px}
+#log{margin-top:14px;display:grid;gap:4px;font-size:15px;color:var(--mut)}
+#log b{color:var(--ink)}
+.vers{display:flex;gap:0}.vers button{border-radius:0;margin-left:-1.5px}.vers button:first-child{border-radius:10px 0 0 10px}.vers button:last-child{border-radius:0 10px 10px 0}
+.vers button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+details{margin-top:16px}summary{cursor:pointer;color:var(--mut)}
+#js{width:100%;min-height:200px;font:13px/1.4 ui-monospace,monospace;background:var(--pan);color:var(--ink);border:1.5px solid var(--ln);border-radius:10px;padding:10px;margin:8px 0}
+.note{font-size:14px;color:var(--mut);margin-top:10px}
+</style></head><body><main>
+<h1>分鏡引擎試玩</h1>
+<div id="ask"><textarea id="q" rows="2" placeholder="隨便問一題，例如：卡諾循環為什麼效率只跟兩個溫度有關？"></textarea>
+<button class="go" id="go" type="button" disabled>產生動畫</button></div>
+<div id="bar">
+<select id="mode" aria-label="流程"><option value="full">完整：出分鏡＋檢查兩次</option><option value="fast">快速：只出分鏡</option></select>
+<div class="vers" id="vers"></div>
+<button id="replay" type="button" disabled>重播</button>
+<label><input type="checkbox" id="tts"> 朗讀旁白</label>
+</div>
+<div id="wrap"><iframe id="eng" src="engine.html" title="動畫畫面"></iframe><div id="busy"></div></div>
+<div id="log"><div>載入引擎中…</div></div>
+<details><summary>分鏡 JSON（可複製、可貼上自己的來播）</summary>
+<textarea id="js" spellcheck="false"></textarea>
+<button id="copy" type="button">複製</button> <button id="play" type="button">播放這份 JSON</button></details>
+<p class="note">畫圖用你目前登入的 Claude 帳號（Sonnet），第一次會問你同不同意。完整流程每題約 1–2 分鐘。</p>
+</main>
+<script>
+{
+const AP="你是一位會畫教學動畫的老師。學生問一個問題，你用「分鏡」回答：一格一格講，每格有一句旁白，畫面上有 1～3 塊面板。\n你只輸出一個 JSON（不要其他文字、不要 ```）。你只決定「要教什麼、每塊面板裡是什麼」；面板放哪、多大、字多大、怎麼動、怎麼避開重疊，全部由引擎決定，你不用也不能寫面板位置。\n\n格式：\n{\"title\":\"主題（2–8 字）\",\"frames\":[{\"say\":\"這格的旁白（口語、一兩句）\",\"show\":{\"面板id\":{面板內容}},\"hide\":[\"要收掉的面板id\"],\"focus\":[\"面板id:要框起來的文字\"]}, ...]}\n- 4～8 格。面板會一直留著，直到你 hide 它；同一個 id 再 show 一次＝更新內容，引擎會自動把「同一個東西」平滑移過去、新東西一筆一筆畫出來，所以要演變化就重複 show 同一個 id、只改一部分。\n- focus 讓引擎把那段文字框起來、其他面板變淡；寫「面板id:文字」，文字必須真的出現在那塊面板裡。\n- 每塊面板可加 \"cap\":\"小標題\"。\n\n面板種類（用你最熟的標準語言寫，引擎用成熟的繪圖器畫）：\n1. tex：式子。{\"kind\":\"tex\",\"src\":[\"一行 LaTeX\",\"第二行\"]}。化學方程式用 \\ce{...}（mhchem）。中文寫在 \\text{} 裡。\n2. text：重點條列。{\"kind\":\"text\",\"src\":[\"一句\",\"**強調**的一句\"]}\n3. table：表格。{\"kind\":\"table\",\"head\":[\"欄1\",\"欄2\"],\"rows\":[[\"a\",\"b\"]],\"hl\":[[列,欄]]}（hl 從 0 起算，標出重點格）\n4. graph：Mermaid 語法（flowchart、stateDiagram-v2、sequenceDiagram、timeline、mindmap、樹也用 flowchart TD）。{\"kind\":\"graph\",\"src\":\"flowchart LR\\n A[...] --> B[...]\"}。節點 id 前後格保持一樣，引擎才知道是同一個節點。\n5. plot：函數與座標圖，你只給式子和語意，座標由引擎算。\n   {\"kind\":\"plot\",\"x\":[xmin,xmax],\"y\":[ymin,ymax]（可省，引擎自己算）,\"xlabel\":\"\",\"ylabel\":\"\",\n    \"curves\":[{\"id\":\"f\",\"f\":\"JS 式子用 x，例 0.5*x^2+1、npdf(x,70,10)、sin(x)\",\"label\":\"\",\"dash\":false}],\n    \"points\":[{\"on\":\"曲線id\",\"x\":數值,\"label\":\"A\",\"drop\":true}  或 {\"on\":\"曲線1\",\"on2\":\"曲線2\",\"label\":\"均衡\"}（兩曲線交點，引擎算） 或 {\"at\":[x,y],\"label\":\"\"}],\n    \"lines\":[{\"through\":[\"A\",\"B\"],\"label\":\"割線\"}（過兩個已命名點的直線；只要兩點之間的線段加 \"extend\":false）, {\"tangent\":\"f\",\"x\":數值,\"label\":\"切線\"}, {\"tangent\":\"f\",\"slopeOf\":[\"A\",\"B\"],\"mark\":\"c\"}（找斜率等於 AB 的切點，引擎算）, {\"x\":數值,\"label\":\"垂直線\"}, {\"y\":數值,\"label\":\"水平線\"}],\n    \"shade\":[{\"under\":\"曲線id\",\"from\":a,\"to\":b,\"label\":\"面積\"}],\"xticks\":{\"數值\":\"文字\"}（可省）,\"equal\":true（兩軸一單位一樣長：要畫圓、角度、幾何形狀時加）}\n   要讓曲線移動（例如需求線右移）：下一格 show 同一個面板，同一個 curve id 改式子，引擎會補動畫。\n6. cells：一排格子（陣列、序列、時刻、編碼、步驟）。{\"kind\":\"cells\",\"cells\":[\"50\",\"30\"],\"hl\":{\"0\":\"hot|ok|dim|key\"},\"marks\":{\"0\":\"指標文字\"},\"groups\":[{\"span\":[0,2],\"label\":\"一組\"}],\"index\":true}\n7. music：ABC notation 樂譜。{\"kind\":\"music\",\"src\":\"X:1\\nK:C\\n...\"}（和弦名可用 \"C\" 標在音符前）\n8. chem：分子結構 SMILES。{\"kind\":\"chem\",\"src\":\"CCO\"}\n9. circuit：SPICE 風格網表，一行一個元件「名稱 節點1 節點2 數值」，名稱字首決定種類：R 電阻、C 電容、L 電感、V 電壓源、I 電流源、D 二極體、B 電池、X 燈泡、S 開關、G 檢流計、A 安培計、M 伏特計；接地節點寫 0。引擎自動排出直角接線圖。{\"kind\":\"circuit\",\"src\":\"V1 n1 0 9V\\nR1 n1 n2 100Ω\\n...\"}\n10. map：世界地圖。{\"kind\":\"map\",\"highlight\":[\"Serbia\",{\"name\":\"Germany\",\"color\":\"#c9d8f0\",\"label\":\"德國\"}],\"places\":[{\"name\":\"Sarajevo\",\"label\":\"塞拉耶佛\",\"lon\":18.4,\"lat\":43.9}],\"routes\":[{\"from\":\"地名\",\"to\":\"地名\",\"label\":\"\"}]}（國名用英文 Natural Earth 名稱）\n11. svg：以上都不適合時（實物示意：蹺蹺板、月相、引擎剖面、心臟、透視圖…）自己畫 SVG 內容（不含外層 \u003csvg>），座標隨意，引擎會自動裁切邊界、縮放、讓字不重疊。要動的東西給 id，下一格改它的屬性，引擎會補動畫。\n\n數值交給引擎算：任何文字（旁白、表格、式子、標籤）裡寫 {=算式} 或 {=算式|小數位}，引擎會算好代入，例如 「pH 約 {=-log10(0.5*0.1/49.5)|2}」。要算的數字一律這樣寫，不要自己心算。\n\n顏色：旁白要說「藍線、紅點」時，就在那個 curve／point／line／route 加 \"color\":\"藍\"（紅、橘、黃、綠、青、藍、紫、灰、黑），svg 裡也用同一個顏色；沒給顏色就不要在旁白提顏色。\n\n畫面要演出旁白：旁白說到的每個東西、動作、變化、方向、數量分布和前後狀態，畫面上都要看得到，而且用圖演（箭頭、移動、長條、形狀改變、顏色改變），只寫在文字框裡不算。同一個東西前後狀態要一致（拿走了就不在原處、變大了就真的變大）。實物要畫成它真正的形狀與排列，不要用一排格子或一行字代替。\n\n面板：畫面同時最多 3 塊，新 show 的優先，放不下時引擎會收掉最舊的；不再需要的面板自己 hide。一張關係圖的線多到 8 條以上就很難看懂，分幾格逐步加。\n\n實物（svg）：東西之間的位置關係要真實，桿子、湯匙、線不可穿過另一個實體的邊（除非它本來就在裡面）。\n\n原則：先想清楚學生要懂的 2～4 個重點，再決定每格要畫什麼。能用 1～10 的就不要用 svg（標準語言你寫得最準）。數字、交點、切點這類能交給引擎算的就交給引擎。\n", CP="你是分鏡的「內容檢查」步驟。作者模型已經寫好一份分鏡 JSON（規格見 sb-prompt-v5.md），引擎畫出來了。你拿到：\n- question：學生的問題\n- 分鏡 JSON\n- report.json：引擎回報的每一格「旁白（say）」、「畫面上實際有的東西（on_screen：每塊面板的文字、字的顏色、線與色塊的顏色）」、「顏色對不上（color_issues）」、「版面問題（layout_issues）」，以及 engine_issues（算式、解析、焦點找不到等）\n- 每一格的截圖（00.jpg 起）\n\n逐格檢查，只看這幾類問題：\n1. 旁白提到的東西（只用文字框交代一個過程、用一排格子或一行字代替實物的形狀與排列、前後狀態矛盾，都算沒畫出來）（物件、部位、標籤、數值、箭頭方向、動作），畫面上沒有畫出來，或畫的跟旁白說的不一樣。\n2. 旁白說的顏色跟畫面上那個東西的顏色不一樣（含 color_issues）。\n3. 實物互相穿過（桿子、線穿過另一個實體的邊）、明顯的事實或方向錯誤（力、電流、光線、傾斜方向、正負號、數值）。\n4. 引擎回報的版面問題或 engine_issues。\n\n修法：只改有問題的那幾格、那幾個欄位，其餘一字不改。能用標準面板（tex/table/graph/plot/cells/circuit/map…）就不要改成 svg；顏色用 \"color\":\"藍\" 這種寫法；要算的數字用 {=算式}。旁白提到但畫不出來的，可以改旁白讓它跟畫面一致。\n你可能是第二次檢查：上一次的修改已經畫出來了，report 與截圖是修改後的結果；確認上次的修改有沒有真的出現在畫面上、有沒有弄壞別的東西。\n輸出：修好的完整分鏡 JSON（沒問題就原樣輸出）。\n";
+const $=i=>document.getElementById(i), eng=$('eng'), wrap=$('wrap');
+let sample=null, engReady=false, versions=[], cur=-1, rid=0; const pend=new Map();
+const fit=()=>{eng.style.transform='scale('+(wrap.clientWidth/1280)+')'}; const ro=new ResizeObserver(fit); ro.observe(wrap); fit();
+const log=(h,clear)=>{const d=document.createElement('div'); d.textContent=h; if(clear)$('log').innerHTML=''; $('log').appendChild(d); return d};
+const busy=t=>{$('busy').style.display=t?'flex':'none'; $('busy').textContent=t||''};
+const sec=t=>((performance.now()-t)/1000).toFixed(1)+' 秒';
+function ready(){ $('go').disabled=!(engReady&&sample); }
+addEventListener('message',e=>{ if(e.source!==eng.contentWindow) return; const m=e.data||{};
+  if(m.ev==='ready'){ engReady=true; log('引擎就緒。',true); if(!sample) log('等候 Claude 連線…'); ready(); }
+  else if(m.ev==='frame'){ if($('tts').checked&&m.say){ try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(m.say.replace(/\{=[^}]*\}/g,'')); u.lang='zh-TW'; u.rate=1.1; speechSynthesis.speak(u);}catch(x){} } }
+  else if(m.id&&pend.has(m.id)){ const p=pend.get(m.id); pend.delete(m.id); m.error?p.rej(new Error(m.error)):p.res(m); } });
+const rpc=(cmd,spec)=>new Promise((res,rej)=>{ const id=++rid; pend.set(id,{res,rej}); eng.contentWindow.postMessage({cmd,spec,id},'*'); });
+(async()=>{ try{ sample=window.claude? await window.claude.use('sample'):null }catch(e){ sample=null }
+  if(!sample) log('這個畫面沒辦法呼叫 Claude（請在 claude.ai 上開這個網頁）。仍可在下面貼 JSON 播放。'); ready(); })();
+function parse(t){ t=t.replace(/```\w*|```/g,''); const b=t.lastIndexOf('}'); const re=/\{\s*"/g; let m; while((m=re.exec(t))){ try{ return JSON.parse(t.slice(m.index,b+1)) }catch(e){} } throw new Error('沒有 JSON'); }
+async function play(spec){ try{speechSynthesis.cancel()}catch(e){} busy('排版中…'); try{ await rpc('play',spec) }catch(e){ log('播放出錯：'+e.message) } busy(''); }
+const inspect=spec=>rpc('inspect',spec);
+function setVers(){ const v=$('vers'); v.innerHTML=''; versions.forEach((x,i)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=x.name; b.setAttribute('aria-pressed',i===cur); b.onclick=()=>{cur=i; setVers(); show()}; v.appendChild(b)}); $('replay').disabled=!versions.length }
+function show(){ const s=versions[cur].spec; $('js').value=JSON.stringify(s,null,1); play(s) }
+async function ask(input,opts,line){ const t=performance.now();
+  const r=await sample(input,Object.assign({model:'claude-sonnet-5-5',cache:false,onText:({text})=>{ line.textContent=line.dataset.l+'… 已收到 '+text.length+' 字' }},opts));
+  line.textContent=line.dataset.l+'：'+sec(t); return r.text; }
+$('go').addEventListener('click',async()=>{ const q=$('q').value.trim(); if(!q||!sample) return;
+  if(!engReady) return; $('go').disabled=true; versions=[]; cur=-1; setVers(); const T=performance.now(); log('題目：'+q,true);
+  try{
+    const l1=log('1. 寫分鏡'); l1.dataset.l='1. 寫分鏡'; busy('Claude 正在寫分鏡…');
+    let spec=parse(await ask(AP+'\n\n學生的問題：\n'+q,{modelTier:'default'},l1));
+    versions.push({name:'原始',spec}); cur=0; setVers();
+    if($('mode').value==='full'){ let canImg=false; try{ canImg=!!(await sample.limits()).images }catch(e){}
+      for(const k of [1,2]){ const lr=log((k===1?'2':'4')+'. 引擎畫出＋回報'); const t=performance.now(); busy('引擎畫出並截圖，準備第 '+k+' 次檢查…');
+        const {rep,imgs}=await inspect(spec); lr.textContent+='：'+sec(t)+'，'+imgs.length+' 張截圖';
+        const lc=log(''); lc.dataset.l=(k===1?'3':'5')+'. 第 '+k+' 次內容檢查'; busy('Claude 第 '+k+' 次檢查畫面…');
+        const txt=await ask(CP+'\n\nquestion：'+q+'\n\n分鏡 JSON：\n'+JSON.stringify(spec)+'\n\nreport.json：\n'+JSON.stringify(rep)+(canImg&&imgs.length?'\n\n附上每一格截圖，依序是第 0 格起。':'\n\n（這次沒有截圖，只看 report）'),canImg&&imgs.length?{images:imgs}:{},lc);
+        try{ spec=parse(txt); versions.push({name:'檢查 '+k,spec}); cur=versions.length-1; setVers(); }catch(err){ lc.textContent+='（回傳格式錯，沿用上一版）'; } } }
+    busy(''); log('總共 '+sec(T)+'。上面可以切換版本比較。'); show();
+  }catch(err){ busy(''); log('出錯：'+(err.message||err.code||err)); }
+  $('go').disabled=false; });
+$('replay').onclick=()=>{ if(cur>=0) play(versions[cur].spec) };
+$('copy').onclick=async()=>{ try{ await navigator.clipboard.writeText($('js').value); $('copy').textContent='已複製' }catch(e){ $('js').select() } };
+$('play').onclick=()=>{ try{ const s=parse($('js').value); versions.push({name:'貼上',spec:s}); cur=versions.length-1; setVers(); play(s) }catch(e){ log('JSON 格式錯：'+e.message) } };
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#q,#mode,#tts').forEach(e=>{was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body></html>
