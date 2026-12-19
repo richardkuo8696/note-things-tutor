@@ -12,11 +12,11 @@
 <script src="../sbe/lib/netlistsvg.bundle.js"></script>
 <script src="../sbe/lib/mermaid.min.js"></script>
 <style>
-html,body{margin:0;overflow:hidden;background:#fff;font-family:"Noto Sans CJK TC","Noto Sans TC","PingFang TC",system-ui,sans-serif}
+html,body{margin:0;overflow:hidden;background:#fff;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-family:"Noto Sans CJK TC","Noto Sans TC","PingFang TC",system-ui,sans-serif}
 #stage{position:relative;width:1280px;height:800px;overflow:hidden;background:#fff}
 #title{position:absolute;left:32px;top:18px;font-size:22px;font-weight:600;color:#111;letter-spacing:.5px}
 #title:after{content:"";display:block;width:40px;height:2px;background:#111;margin-top:6px}
-.panel{position:absolute;box-sizing:border-box;border-radius:14px;background:#fff;border:1.5px solid #e6e6e6;overflow:visible}
+.panel{position:absolute;box-sizing:border-box;border-radius:14px;background:#fff;border:1px solid #e9e9ec;box-shadow:0 1px 2px rgba(17,17,26,.04),0 6px 20px rgba(17,17,26,.05);overflow:visible;contain:layout style}
 .panel .cap{position:absolute;left:14px;top:-11px;background:#fff;padding:0 8px;font-size:15px;color:#555;white-space:nowrap}
 .panel.zoom{clip-path:inset(0 round 14px)}
 .panel.zoom .cap{top:6px;z-index:2;box-shadow:0 0 0 4px #fff}
@@ -35,7 +35,7 @@ table.sbt th{background:#f2f2f2}
 <script src="../sbe/lib/html-to-image.js"></script>
 <script src="../sbe/lib/analog.js"></script>
 <script src="../sbe/lib/icons.js"></script>
-<script src="v/kinema.bc3444276b.js"></script><script src="v/sb.287167ea4f.js"></script><script src="v/kin-host.89950109af.js"></script>
+<script src="v/kinema.bc3444276b.js"></script><script src="v/sb.c9c5509d2b.js"></script><script src="v/kin-host.89950109af.js"></script>
 <script>
 {
 let raf=0, playing=false, lastFi=-1, fontCSS=null;

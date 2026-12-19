@@ -54,3 +54,10 @@ Kinema 元件的精準、精緻 ＋ 分鏡引擎的流暢、什麼科目都能�
 - 中轉站：qwen-relay/worker.js（Cloudflare Worker，部署步驟見 qwen-relay/README.md）。千問即時 WS 只吃 Authorization 標頭，瀏覽器加不了。
 - bridge.js：makeQwStt（qwen-audio-3.1-asr-flash-streaming，run-task＋16k PCM 二進位，sentence_end 判斷一句結束）、QTTS（qwen-audio-3.1-tts-flash＋複製聲音代號，每回合一個 task、事先備好一條連線）、TTS 依 beta_ttsp 切換。MIX A 預設聽寫 mixa_stt=qw、念稿 beta_ttsp=qw；ElevenLabs 可在設定切回。
 - 千問沒有逐字時間 → 語音同步改用語速估算（每念完一回合用實際字數／音訊長度校正，存 qw_rate），比 ElevenLabs 逐字時間粗。
+
+## 流暢度（12/19，Richard：動畫更快、質感更好、UI 不卡）
+- 根因：引擎 iframe 跟 App 同一條執行緒。邊寫邊播每多一格就 `extend` 整段重載，以前每次都把前面所有面板重畫（電路排版、擺字、重疊修正），降速 4 倍時每次凍住整個 App 1.1–1.5 秒。
+- `sbe/sb.js`：畫過的面板依內容記起來直接沿用（kin 除外）；擺字先找近處、近處沒乾淨位置才整張粗掃（以前每個字都掃整張圖）；排版長計算每 12ms 讓出一次（`SB.yld`）；還沒開始的補間不每格重寫樣式；不透明度回到 1 就拿掉 filter；面板 `contain:layout style`。
+- `mixa/mix-voice.js`：開 App 閒下來（約 1.5 秒後）就先載好動畫 iframe，第一次畫圖不用再等約 6 MB 程式載入；畫板長寬比差很多（轉向）才重建。
+- 質感（秒數不變）：出現、描線改先快後慢（ease-out）、新面板淡入＋微微浮上、面板柔和陰影、字體反鋸齒。
+- 量測（假模型、無頭 Chromium 降速 4 倍、平板 1280×800）：第一格 2.3→1.2 秒、最長凍住 1.6→0.4 秒、凍住總時間 3.5→1.5 秒；擺字結果與舊版相同或差幾 px。腳本在 /tmp/pf（會消失）。
