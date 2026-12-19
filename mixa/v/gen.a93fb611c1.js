@@ -501,6 +501,16 @@
     if (p.note) txt(sv, p.note, labW, y + 6, { anchor: 'start', size: 19, fill: SUB, k: 'tpn' });
     return sv; };
 
+  /* ---------- music：五線譜（abcjs）。原本固定 520 寬、比例 1 → 手機上音符很小、兩小節也拉滿整條。
+     改成依舞台寬放大（scale），小節多就自動換行（每行最多 4 小節），音符大小跟其他元件的字一樣看得清楚 ---------- */
+  if (R.music && window.ABCJS) R.music = async p => {
+    const src = String(p.src || ''), body = src.split('\n').filter(l => !/^[A-Za-z]:/.test(l)).join(' '), nm = Math.max(1, (body.match(/\|/g) || []).length), aw = AW(), ph = aw < 760, per = ph ? 2 : 4, sc = ph ? 1.5 : nm > 4 ? 1.4 : 1.8, perLine = Math.min(per, nm), sw = Math.max(260, Math.min(aw / sc - 40, perLine * 160 + 80));
+    const h = document.createElement('div'); h.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden'; document.body.appendChild(h);
+    const o = { add_classes: true, staffwidth: p.width || sw, scale: sc, paddingtop: 4, paddingbottom: 4, paddingleft: 4, paddingright: 4 }; if (nm > per) o.wrap = { minSpacing: 1.4, maxSpacing: 2.8, preferredMeasuresPerLine: per };
+    ABCJS.renderAbc(h, src, o); const sv = h.querySelector('svg'); h.remove(); if (!sv) return document.createElement('div');
+    sv.querySelectorAll('.abcjs-note, .abcjs-chord, .abcjs-annotation').forEach((n, i) => n.setAttribute('data-k', 'note' + i)); sv.dataset.minf = '18';
+    return sv; };
+
   /* ---------- scene（sb.js）的箭頭：小點沿箭頭方向跑，看得出「誰傳給誰」 ---------- */
   const scene0 = R.scene;
   /* 一排放不下（手機直式、東西多）：先照原樣排，量實際寬度；太寬就折成幾排（給 at 格子位置）重排，不要整排被縮很小或裁掉 */
