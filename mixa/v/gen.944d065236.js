@@ -6,6 +6,7 @@
    畫法跟 sb.js 其他面板一樣：回傳 SVG，同一個東西給同一個 data-k（下一格會平滑變過去）；
    data-grow="y|x" 的長條會從底長出來、數值字會從舊數字數到新數字（sb.js 的轉場處理）。 */
 (function () {
+  window.__minfPct = .2;
   const R = SB.R, NS = 'http://www.w3.org/2000/svg';
   const el = (tag, a, par) => { const e = document.createElementNS(NS, tag); for (const k in a) if (a[k] != null) e.setAttribute(k, a[k]); if (par) par.appendChild(e); return e; };
   const txt = (par, s, x, y, o) => { o = o || {}; const t = el('text', { x, y, 'font-size': o.size || 22, fill: o.fill || INK, 'text-anchor': o.anchor || 'middle', 'font-weight': o.weight || null, 'data-k': o.k || null, 'dominant-baseline': o.base || null }, par); t.textContent = String(s == null ? '' : s); return t; };
