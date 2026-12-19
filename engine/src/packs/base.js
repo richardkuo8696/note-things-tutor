@@ -87,7 +87,7 @@
       o = o || {}; const S = this.S, [w, h] = this.measure(str, o), r0 = o.r == null ? S * 0.35 : o.r;
       let cands = o.cands;
       if (!cands) { cands = []; const dirs = o.dirs || [[0, -1], [0, 1], [1, 0], [-1, 0], [1, -1], [-1, -1], [1, 1], [-1, 1]]; for (let ring = 0; ring < 5; ring++) dirs.forEach(d => { const L = Math.hypot(d[0], d[1]) || 1, dx = d[0] / L, dy = d[1] / L, rr = r0 + ring * S * 0.55; cands.push([x + dx * (rr + w / 2), y + dy * (rr + h / 2)]); }); }
-      const obs = this.obstacles(o.skip), c = K.placeText(this, str, cands, obs, o);
+      const obs = this.obstacles(o.skip).concat(o.avoid || []), c = K.placeText(this, str, cands, obs, o);   /* o.avoid：之後才會畫的線段／外框，先讓開 */
       /* 實在找不到乾淨的位置（只壓到線）：字底下墊一塊背景色，線從字後面穿過，仍然看得清楚 */
       this.text(str, c[0], c[1], Object.assign({}, o, { ax: c[2] == null ? 0.5 : c[2], ay: c[3] == null ? 0.5 : c[3], bg: o.bg || (K._placeCost > 0 && K._placeCost < 25) }));
       return c;

@@ -27,6 +27,16 @@ KPX('electronics', 'pn-forward', { title: '順向偏壓', actors: [{ id: 'p', ty
 KPX('electronics', 'pn-reverse', { title: '逆向偏壓', actors: [{ id: 'p', type: 'pnjunction', bias: 'reverse' }], steps: [{ do: [{ show: 'p' }] }] });
 KPX('electronics', 'rectifier', { title: '全波整流加濾波', actors: [{ id: 'r', type: 'rectifier', mode: 'full', filter: true }], steps: [{ do: [{ show: 'r' }] }, { do: [{ run: 'r', dur: 3 }] }] });
 KPX('electronics', 'bands', { title: '能帶比較', actors: [{ id: 'b', type: 'bands', gap: '1.1 eV' }], steps: [{ do: [{ show: 'b' }] }, { do: [{ run: 'b', dur: 3 }] }] });
+KPX('electronics', 'iv-diode', { title: '二極體 I-V 特性', actors: [{ id: 'd', type: 'ivcurve', mode: 'diode', vt: 0.7 }], steps: [{ do: [{ show: 'd' }] }] });
+KPX('electronics', 'iv-zener', { title: '齊納二極體', actors: [{ id: 'd', type: 'ivcurve', mode: 'zener', vz: 5.1 }], steps: [{ do: [{ show: 'd' }] }] });
+KPX('electronics', 'iv-bjt', { title: 'BJT 輸出特性與負載線', actors: [{ id: 'q', type: 'ivcurve', mode: 'bjt', beta: 100, ib: [10, 20, 30, 40], vcc: 12, rc: '2kΩ', q: 30 }], steps: [{ do: [{ show: 'q' }] }, { do: [{ run: 'q', dur: 3 }] }] });
+KPX('electronics', 'iv-nmos', { title: 'MOSFET 輸出特性', actors: [{ id: 'm', type: 'ivcurve', mode: 'nmos', vt: 1, k: 0.5, vgs: [2, 3, 4], vdd: 10, rd: '2kΩ', q: 3 }], steps: [{ do: [{ show: 'm' }] }] });
+KPX('electronics', 'rc-charge', { title: 'RC 充電', actors: [{ id: 't', type: 'transient', mode: 'rc', action: 'charge', r: '1kΩ', c: '10μF', v: '5V' }], steps: [{ do: [{ show: 't' }] }, { do: [{ run: 't', dur: 3 }] }] });
+KPX('electronics', 'rc-discharge', { title: 'RC 放電', actors: [{ id: 't', type: 'transient', mode: 'rc', action: 'discharge', r: '2kΩ', c: '100μF', v: '9V' }], steps: [{ do: [{ show: 't' }] }] });
+KPX('electronics', 'rl-rise', { title: 'RL 電流上升', actors: [{ id: 't', type: 'transient', mode: 'rl', r: '100Ω', l: '50mH', v: '10V' }], steps: [{ do: [{ show: 't' }] }] });
+KPX('electronics', 'bode-lp', { title: 'RC 低通濾波器', actors: [{ id: 'b', type: 'bode', filter: 'lowpass', r: '1kΩ', c: '100nF', phase: true }], steps: [{ do: [{ show: 'b' }] }] });
+KPX('electronics', 'bode-hp', { title: 'RC 高通濾波器', actors: [{ id: 'b', type: 'bode', filter: 'highpass', r: '10kΩ', c: '10nF', phase: false }], steps: [{ do: [{ show: 'b' }] }] });
+KPX('electronics', 'transistors', { title: '電晶體符號', actors: [{ id: 'c', type: 'schematic', loop: ['V=9V', 'R=1kΩ', 'Q1', 'PNP1', 'NMOS1', 'PMOS1'] }], steps: [{ do: [{ show: 'c' }] }] });
 /* ---- 電磁、光學、熱學、近代 ---- */
 KPX('em', 'dipole', { title: '電偶極的電場', actors: [{ id: 'e', type: 'efield', charges: [{ q: 1, at: [-1.5, 0] }, { q: -1, at: [1.5, 0] }] }], steps: [{ do: [{ show: 'e' }] }] });
 KPX('em', 'like', { title: '兩個正電荷', actors: [{ id: 'e', type: 'efield', charges: [{ q: 1, at: [-1.3, 0], label: '$q_1$' }, { q: 2, at: [1.3, 0], label: '$q_2$' }] }], steps: [{ do: [{ show: 'e' }] }] });
