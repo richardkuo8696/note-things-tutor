@@ -557,9 +557,10 @@
     for (let ln of String(src || '').split('\n')) { ln = ln.trim(); if (!ln || ln[0] === '*' || ln[0] === '.') continue; const ps = ln.split(/\s+/), c0 = ps[0][0].toUpperCase();
       if (c0 === 'Q') { if (ps.length < 4) return null; Q.push({ ref: ps[0], c: nn(ps[1]), b: nn(ps[2]), e: nn(ps[3]), pnp: /pnp/i.test(ps.slice(4).join(' ')) }); continue; }
       if (c0 === 'U' || ps.length < 3) return null; E.push({ ref: ps[0], k: KIND[c0] || 'R', c0, a: nn(ps[1]), b: nn(ps[2]), val: ps.slice(3).join(' ') }); }
-    if (Q.length !== 1) return null; const q = Q[0]; if (new Set([q.c, q.b, q.e]).size < 3 || q.b === '0') return null;
+    if (Q.length !== 1) return null; const q = Q[0]; if (new Set([q.c, q.b, q.e]).size < 3) return null;   /* 基極接地＝共基極放大器（以前直接放棄） */
     const touch = (e, n) => e.a === n || e.b === n, other = (e, n) => e.a === n ? e.b : e.a;
-    const rails = new Map(); E.forEach(e => { if ((e.k === 'V' || e.k === 'B') && !isAC(e) && touch(e, '0') && other(e, '0') !== q.b) rails.set(other(e, '0'), e); });
+    const rails = new Map(), negR = new Set(); E.forEach(e => { if ((e.k === 'V' || e.k === 'B') && !isAC(e) && touch(e, '0') && other(e, '0') !== q.b) { rails.set(other(e, '0'), e); if ((numv(e.val, 1) < 0) !== (e.a === '0')) negR.add(other(e, '0')); } });
+    /* 負電源（VEE −12 V）：以前也當成上面的電源線 → 改成往下接、底端寫 −12 V */
     if (rails.has(q.b)) return null;
     const used = new Set([...rails.values()]), T = [q.c, q.b, q.e], QN = new Set(T.filter(n => n !== '0' && !rails.has(n)));
     const sy = q.pnp ? -1 : 1, pos = { [q.c]: [14, -80 * sy], [q.e]: [14, 80 * sy], [q.b]: [NAR ? -112 : -150, 0] };
@@ -572,7 +573,7 @@
       return { L, end: m }; }
     const ups = new Map(), downs = new Map(), sides = new Map(); for (const n of QN) { ups.set(n, []); downs.set(n, []); sides.set(n, []); }
     for (const n of QN) E.forEach(e => { if (used.has(e) || !touch(e, n)) return; const m = other(e, n); if (QN.has(m)) return; const ch = chain(n, e); if (!ch) return;
-      ch.L.forEach(x => used.add(x)); (ch.end === '0' ? downs : ups).get(n).push(ch); });
+      ch.L.forEach(x => used.add(x)); (ch.end === '0' || negR.has(ch.end) ? downs : ups).get(n).push(ch); });
     for (const n of QN) { const seen = new Set([n]), qq = [n], got = [];
       while (qq.length) { const x = qq.shift(); E.forEach(e => { if (used.has(e) || !touch(e, x)) return; const m = other(e, x); if (T.includes(m) && m !== n && m !== '0') return; if (rails.has(m)) return; used.add(e); got.push(e); if (m !== '0' && !seen.has(m)) { seen.add(m); qq.push(m); } }); }
       sides.set(n, got); }
@@ -585,7 +586,7 @@
     const tip = q.pnp ? [bx0 + ux * 7, by0 + uy * 7] : [bx0 + ux * 22, by0 + uy * 22], dir = q.pnp ? -1 : 1, hx = tip[0] - dir * ux * 11, hy = tip[1] - dir * uy * 11;
     el('path', { d: `M${tip[0]},${tip[1]} L${hx - uy * 5.5},${hy + ux * 5.5} L${hx + uy * 5.5},${hy - ux * 5.5} Z`, fill: INK, stroke: INK, 'stroke-width': 1.5, 'stroke-linejoin': 'round' }, g);
     label(g, { ref: q.ref }, 40, 7, 'start');
-    C.addPt(14, -80); C.addPt(14, 80); C.wire(pos[q.b][0], 0, -40, 0);
+    C.addPt(14, -80); C.addPt(14, 80); C.wire(pos[q.b][0], 0, -40, 0); if (q.b === '0') gndSym(C, pos[q.b][0], 0);
     /* 直接接地／接電源的腳 */
     for (const t of [q.c, q.e]) { const [x, y] = pos[t]; if (t === '0') gndSym(C, x, y); else if (rails.has(t)) { C.wire(x, y, x, YR); railX.push({ x, r: t }); } }
     /* 垂直鏈：往上到電源、往下到地；同一腳有好幾條就往右並排 */
@@ -596,7 +597,8 @@
         ch.L.forEach((e, i) => { const ya = y0 + seg * i, yb = y0 + seg * (i + 1); const [lo, hi] = ya < yb ? [ya, yb] : [yb, ya]; const aIsCur = e.a === cur; const aTop = (ya < yb) === aIsCur; vt(C, e, x, lo, hi, aTop); cur = other(e, cur); });
         occ.push({ x0: x, x1: x + 30 + Math.max(...ch.L.map(lw)), y0: Math.min(y0, yEnd), y1: Math.max(y0, yEnd) });
         if (isUp) railX.push({ x, r: ch.end }); });
-      if (!isUp && xs.length) { for (let j = 1; j < xs.length; j++) C.wire(xs[j - 1], yEnd, xs[j], yEnd); gndSym(C, xs[0], yEnd); }
+      if (!isUp && xs.length) { if (list.some(ch => negR.has(ch.end))) list.forEach((ch, j) => { if (negR.has(ch.end)) { const se = rails.get(ch.end), v = nice(se); C.wire(xs[j] - 22, yEnd, xs[j] + 22, yEnd); C.skip.add(xs[j] + ',' + yEnd); const t = el('text', { x: xs[j] + 30, y: yEnd + 7, 'font-size': 20, 'font-weight': 700, fill: INK, 'data-k': 'cr:' + ch.end }, C.sv); t.textContent = v ? (/^[-−]/.test(v) ? v.replace(/^-/, '−') : '−' + v) : ch.end.toUpperCase(); } else gndSym(C, xs[j], yEnd); });
+        else { for (let j = 1; j < xs.length; j++) C.wire(xs[j - 1], yEnd, xs[j], yEnd); gndSym(C, xs[0], yEnd); } }
       return xs.length ? xs[xs.length - 1] : x0; }
     const lastX = new Map(); for (const n of QN) { stack(n, ups.get(n), YR, true); lastX.set(n, stack(n, downs.get(n), YG, false)); }
     /* 電源線 */
