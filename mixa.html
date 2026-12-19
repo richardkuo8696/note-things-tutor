@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixSync=1;</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1219.1240）
+/* Note Things Beta：三段式語音轉接層（build 1219.1411）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -99,7 +99,7 @@ const VOICES = { EXAVITQu4vr4xnSDxMaL: 'Sarah（女）', FGY2WhTYpPnrIDTdsKH5: '
 const BRAINS = { 'claude-sonnet-5-5': 'Sonnet 5.5', 'claude-opus-5-5': 'Opus 5.5', 'claude-haiku-5-5': 'Haiku 5.5' };
 const HAIKU = 'claude-haiku-5-5';
 const ON = () => LS.get('beta_tri', '1') !== '0';
-const kE = () => LS.get('tri_el_key').trim(), kD = () => LS.get('tri_dg_key').trim(), STT_P = () => LS.get('beta_stt', 'el');   /* 12/16 Richard 選 Scribe：beta 自己一個設定，不跟 tri 的聽寫選擇共用 */
+const kE = () => LS.get('tri_el_key').trim(), kD = () => LS.get('tri_dg_key').trim(), STT_P = () => window.__mixSync ? LS.get('mixa_stt', 'qw') : LS.get('beta_stt', 'el');   /* 12/16 Richard 選 Scribe：beta 自己一個設定，不跟 tri 的聽寫選擇共用 */
 const VAD = () => +LS.get('tri_vad', '0.5') || 0.5;
 const BRAIN = () => { const m = LS.get('beta_brain', 'claude-sonnet-5-5'); return BRAINS[m] ? m : 'claude-sonnet-5-5'; };
 /* 12/16 Richard：「第一張 Haiku 畫、Sonnet 說」—— 學生一說完，Haiku 立刻決定並畫第一張圖，同時 Sonnet 開口；
@@ -216,7 +216,7 @@ function makeDgStt(cb) { let ws = null, want = false, retry = 0, fin = '', ka = 
 const TTS_MODELS = { eleven_v4_turbo: 'v4 Turbo（新、快、準）', eleven_v4: 'v4（最準，較慢）', eleven_multilingual_v2: 'Multilingual v2（舊・自然）', eleven_flash_v2_5: 'Flash v2.5（舊・最快）' };
 const TTS_OLD = 'eleven_multilingual_v2';
 const TTSM = () => { let m = LS.get('beta_tts', 'eleven_v4_turbo'); if (!TTS_MODELS[m]) m = 'eleven_v4_turbo'; return LS.get('beta_tts_bad_' + m) === '1' ? TTS_OLD : m; };
-const TTS = (() => { let ws = null, opening = null, authed = false, n = 0, voiceNow = '', modelNow = ''; const H = {};
+const TTS_EL = (() => { let ws = null, opening = null, authed = false, n = 0, voiceNow = '', modelNow = ''; const H = {};
   function open() { const voice = LS.get('tri_voice', DEF_VOICE), model = TTSM();
     if (ws && ws.readyState === 1 && voiceNow === voice && modelNow === model) return Promise.resolve(ws);
     if (ws && (voiceNow !== voice || modelNow !== model)) { try { ws.close(1000); } catch (e) {} ws = null; }
@@ -261,6 +261,77 @@ const TTS = (() => { let ws = null, opening = null, authed = false, n = 0, voice
       end() { if (!dead) { put({ context_id: id, flush: true }); put({ context_id: id, close_context: true }); } },
       cancel() { if (dead) return; dead = true; delete H[id]; put({ context_id: id, close_context: true }); } }; }
   return { begin, warm() { return open().catch(e => err(e.message)); }, close() { const w = ws; ws = null; opening = null; try { w && w.close(1000); } catch (e) {} } }; })();
+
+/* ---------- 千問（阿里雲百煉國際站）聽寫與念稿（Richard 12/19：MIX A 換千問、念稿用他複製的聲音；ElevenLabs 留著可切換） ----------
+   千問即時 WebSocket 只吃 Authorization 標頭，瀏覽器加不了 → 經他自己的 Cloudflare 中轉站（qwen-relay/worker.js），金鑰存在中轉站。
+   協定（DashScope inference）：run-task → task-started → continue-task…（念稿）／二進位音訊（聽寫）→ finish-task → task-finished，同一個 task_id。 */
+const QW_VOICE0 = 'qwen-audio-3.1-tts-flash-richard-bb12bcf338764896ad440cb2e0d8a9b6';
+const TTSP = () => LS.get('beta_ttsp', window.__mixSync ? 'qw' : 'el');
+const QW = { relay: () => LS.get('qw_relay', '').trim().replace(/\/+$/, ''), pass: () => LS.get('qw_pass', '').trim(),
+  ttsModel: () => LS.get('qw_tts_model', 'qwen-audio-3.1-tts-flash'), voice: () => LS.get('qw_voice', QW_VOICE0).trim(),
+  asrModel: () => LS.get('qw_asr_model', 'qwen-audio-3.1-asr-flash-streaming'), vol: () => +LS.get('qw_vol', '40') || 40,
+  ready: () => !!(QW.relay() && QW.pass()),
+  url: () => QW.relay().replace(/^http/, 'ws') + '/ws?p=' + encodeURIComponent(QW.pass()),
+  tid: () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).replace(/-/g, '').slice(0, 32).padEnd(32, '0'),
+  hdr: (action, id) => ({ action, task_id: id, streaming: 'duplex' }),
+  why: ev => ev.code >= 4000 ? (ev.reason || '中轉站錯誤 ' + ev.code) : (ev.reason || ''),
+  open() { return new Promise((res, rej) => { if (!QW.ready()) { rej(new Error('還沒設定千問中轉站網址和通行密碼（Beta 設定）')); return; }
+    let w; try { w = new WebSocket(QW.url()); } catch (e) { rej(new Error('千問中轉站網址不對')); return; } w.binaryType = 'arraybuffer';
+    const tm = setTimeout(() => { try { w.close(); } catch (e) {} rej(new Error('千問中轉站連線逾時')); }, 8000);
+    w.onopen = () => { clearTimeout(tm); res(w); }; w.onerror = () => { clearTimeout(tm); rej(new Error('連不到千問中轉站（網址或密碼？）')); }; }); },
+  async ping() { const r = await fetch(QW.relay() + '/ping?p=' + encodeURIComponent(QW.pass())); let j = {}; try { j = await r.json(); } catch (e) {} return j; } };
+const b64ToBytes = b => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+const bytesToB64 = u => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+/* 聽寫：qwen-audio-asr 串流（16k PCM 二進位）；句子沒結束＝邊講邊出字，結束＝一句確定 */
+function makeQwStt(cb) { let ws = null, want = false, retry = 0, tid = '', buf = [], ka = null, lastSend = 0, started = false, noVad = false;
+  const SILB = new Uint8Array(3200);
+  async function open() { const w = await QW.open(); ws = w; tid = QW.tid(); started = false;
+    const pm = { sample_rate: 16000, format: 'pcm' }; if (!noVad) pm.max_sentence_silence = Math.round(VAD() * 1000);
+    await new Promise((res, rej) => { const tm = setTimeout(() => rej(new Error('千問聽寫沒回應（task-started 逾時）')), 8000);
+      w.onmessage = e => { if (typeof e.data !== 'string') return; let m; try { m = JSON.parse(e.data); } catch (x) { return; } const h = m.header || {}, ev = h.event;
+        if (ev === 'task-started') { clearTimeout(tm); started = true; res(); }
+        else if (ev === 'result-generated') { const st = ((m.payload || {}).output || {}).sentence; if (!st || st.heartbeat || ws !== w) return; const t = s2t(String(st.text || '')).trim(); if (!t) return;
+          const fin = st.sentence_end === true || (st.sentence_end === undefined && st.end_time != null); if (fin) cb.commit(t); else cb.partial(t); }
+        else if (ev === 'task-failed') { clearTimeout(tm); const msg = (h.error_code || '') + ' ' + (h.error_message || ''); Log.add('聽寫', '千問失敗：' + msg, true);
+          if (!noVad && /param|silence/i.test(msg)) { noVad = true; } else err('千問聽寫：' + msg.slice(0, 80)); rej(new Error(msg)); try { w.close(1000); } catch (x) {} } };
+      w.send(JSON.stringify({ header: QW.hdr('run-task', tid), payload: { task_group: 'audio', task: 'asr', function: 'recognition', model: QW.asrModel(), parameters: pm, input: {} } })); });
+    Log.add('聽寫', '千問已連線（' + QW.asrModel() + '）'); lastSend = Date.now();
+    if (buf.length) { try { buf.forEach(b => w.send(b64ToBytes(b))); } catch (e) {} buf = []; }
+    clearInterval(ka); ka = setInterval(() => { try { if (ws === w && w.readyState === 1 && Date.now() - lastSend > 3000) { w.send(SILB); lastSend = Date.now(); } } catch (e) {} }, 1000);
+    w.onclose = ev => { Log.add('聽寫', '千問連線關閉 ' + ev.code + ' ' + QW.why(ev), ev.code !== 1000); if (ws !== w) return; ws = null; clearInterval(ka);
+      if (want && retry++ < 5) setTimeout(() => want && open().then(() => { retry = 0; }).catch(e => err(e.message)), retry > 1 ? 600 : 0); }; }
+  const openTry = async () => { try { await open(); } catch (e) { if (noVad && want) { await open(); return; } throw e; } };
+  return { async start() { want = true; retry = 0; await openTry(); },
+    async refresh() {},
+    send(b64) { if (ws && ws.readyState === 1 && started) { ws.send(b64ToBytes(b64)); lastSend = Date.now(); } else if (want) { buf.push(b64); if (buf.length > 50) buf.shift(); } },
+    close() { want = false; clearInterval(ka); buf = []; const w = ws; ws = null; try { if (w && w.readyState === 1) w.send(JSON.stringify({ header: QW.hdr('finish-task', tid), payload: { input: {} } })); } catch (e) {} setTimeout(() => { try { w && w.close(1000); } catch (e) {} }, 300); } }; }
+/* 念稿：qwen-audio-tts 串流（每回合一個 task；先備好一條連線，開口不用等連線） */
+const QTTS = (() => { let warmP = null, n = 0; let rate = +LS.get('qw_rate', '0') || 0;   /* 每毫秒念幾個字（每次念完校正，語音同步用） */
+  const take = () => { const p = warmP || QW.open(); warmP = null; return p; };
+  const prewarm = () => { if (warmP || !QW.ready()) return; const p = QW.open(); warmP = p; p.then(w => { w.onclose = () => { if (warmP === p) warmP = null; }; }).catch(() => { if (warmP === p) warmP = null; }); };
+  function begin(onAudio, onFinal) { const id = QW.tid(); let w = null, ready = false, dead = false, q = [], got = 0, sent = '', ended = false, odd = null, ms = 0, chars = 0;
+    const fin = () => { if (dead) return; dead = true; if (got && ms > 800 && chars > 4) { const r = chars / ms; rate = rate ? rate * 0.6 + r * 0.4 : r; LS.set('qw_rate', String(rate)); }
+      if (!got && sent.trim()) err('千問念稿沒有聲音（聲音代號和念稿模型要配對）'); try { w && w.close(1000); } catch (e) {} onFinal(); };
+    const snd = o => { try { w.send(JSON.stringify(o)); } catch (e) {} };
+    const put = o => ready ? snd(o) : q.push(o);
+    take().then(sock => { w = sock; if (dead) { try { w.close(1000); } catch (e) {} return; } prewarm();
+      w.onmessage = e => { if (dead) return;
+        if (typeof e.data !== 'string') { let u = new Uint8Array(e.data); if (odd) { const v = new Uint8Array(u.length + 1); v[0] = odd; v.set(u, 1); u = v; odd = null; } if (u.length & 1) { odd = u[u.length - 1]; u = u.subarray(0, u.length - 1); } if (!u.length) return;
+          got++; ms += u.length / 48; onAudio(bytesToB64(u), null); return; }
+        let m; try { m = JSON.parse(e.data); } catch (x) { return; } const h = m.header || {};
+        if (h.event === 'task-started') { ready = true; q.forEach(snd); q = []; }
+        else if (h.event === 'task-finished') fin();
+        else if (h.event === 'task-failed') { Log.add('念稿', '千問失敗：' + (h.error_code || '') + ' ' + (h.error_message || ''), true); err('千問念稿：' + String(h.error_message || h.error_code || '').slice(0, 80)); fin(); } };
+      w.onclose = ev => { if (!dead) { if (ev.code !== 1000) Log.add('念稿', '千問連線關閉 ' + ev.code + ' ' + QW.why(ev), true); fin(); } };
+      snd({ header: QW.hdr('run-task', id), payload: { task_group: 'audio', task: 'tts', function: 'SpeechSynthesizer', model: QW.ttsModel(),
+        parameters: { text_type: 'PlainText', voice: QW.voice(), format: 'pcm', sample_rate: 24000, volume: QW.vol(), rate: +LS.get('tri_speed', '1') || 1, pitch: 1, enable_ssml: false }, input: {} } }); })
+      .catch(e => { err(e.message); fin(); });
+    return { text(t, flush) { if (dead || !t) return; sent += t; chars += t.replace(/\s/g, '').length; put({ header: QW.hdr('continue-task', id), payload: { input: { text: t } } }); void flush; },
+      end() { if (dead || ended) return; ended = true; put({ header: QW.hdr('finish-task', id), payload: { input: {} } }); },
+      cancel() { if (dead) return; dead = true; try { w && w.close(1000); } catch (e) {} } }; }
+  return { begin, warm() { prewarm(); return Promise.resolve(); }, close() { const p = warmP; warmP = null; p && p.then(w => { try { w.close(1000); } catch (e) {} }).catch(() => {}); }, rate: () => rate }; })();
+const TTS = { begin: (a, b) => (TTSP() === 'qw' ? QTTS : TTS_EL).begin(a, b), warm: () => TTSP() === 'qw' ? QTTS.warm() : TTS_EL.warm(), close() { TTS_EL.close(); QTTS.close(); },
+  rate: () => TTSP() === 'qw' ? QTTS.rate() : 0 };
 
 /* ---------- Claude 串流（文字、工具呼叫都收） ---------- */
 function thinkingFor(model) { return /sonnet/.test(model) ? { type: 'between_tools' } : /haiku/.test(model) ? { type: 'disabled' } : null; }
@@ -423,9 +494,11 @@ class TriLive extends EventTarget {
     const h = s.sessionResumption && s.sessionResumption.handle; if (!h || h !== G.sid) { G.hist = []; G.sid = 'tri-' + Date.now().toString(36); Log.add('連線', '新的一段對話'); } else Log.add('連線', '接回同一段對話（' + G.hist.length + ' 則）');
     Log.add('連線', '系統提示 ' + this.sys.length + ' 字、工具 ' + this.tools.map(x => x.name).join('、'));
     if (!kC()) { err('還沒有 Anthropic 金鑰：已打開 Beta 設定，貼上後再按一次麥克風'); UI.open(); this.fail('還沒有 Anthropic 金鑰'); return; }
+    if ((STT_P() === 'qw' || TTSP() === 'qw') && !QW.ready()) { err('還沒設定千問中轉站：已打開 Beta 設定，填好網址和通行密碼後再按一次麥克風'); UI.open(); this.fail('還沒設定千問中轉站'); return; }
+    if (TTSP() === 'el' && !kE()) { err('還沒有 ElevenLabs 金鑰：已打開 Beta 設定，貼上後再按一次麥克風'); UI.open(); this.fail('還沒有 ElevenLabs 金鑰'); return; }
     if (STT_P() === 'el' && !kE()) { err('還沒有 ElevenLabs 金鑰：已打開 Beta 設定，貼上後再按一次麥克風'); UI.open(); this.fail('還沒有 ElevenLabs 金鑰'); return; }
     const cb = { partial: t2 => this.onPartial(t2), commit: t2 => this.onCommit(t2) };
-    this.stt = STT_P() === 'dg' ? makeDgStt(cb) : makeElStt(cb);
+    this.stt = STT_P() === 'dg' ? makeDgStt(cb) : STT_P() === 'qw' ? makeQwStt(cb) : makeElStt(cb);
     TTS.warm();
     try { await this.stt.start(); } catch (e) { err(e.message + '（還是可以打字）'); }
     if (this.readyState !== 1) { try { this.stt.close(); } catch (e) {} return; }
@@ -562,7 +635,7 @@ class TriLive extends EventTarget {
     const fire = (c, at) => setTimeout(() => { if (T.cut || T.cueStop || this.turn !== T) return; c.N.cur = Math.max(c.N.cur, c.k); if (c.end) c.N.audDone = true; try { window.__sbv && window.__sbv.cue(c.N.id, c.k); } catch (e) {} }, Math.max(0, at - now()));
     if (al && al.chars && al.chars.length) al.chars.forEach((ch, i) => { if (/\s/.test(ch)) return; const idx = T.alC || 0; T.alC = idx + 1;
       while (T.cues.length && T.cues[0].pos <= idx) { const c = T.cues.shift(); fire(c, cs + (al.charStartTimesMs[i] || 0) + (c.extra || 0)); } });
-    else { const a0 = T.alC || 0; T.alC = a0 + ms * 0.0045; while (T.cues.length && T.cues[0].pos <= T.alC) { const c = T.cues.shift(); fire(c, cs + Math.max(0, (c.pos - a0) / 0.0045) + (c.extra || 0)); } } }
+    else { const rt = (TTS.rate && TTS.rate()) || 0.0045, a0 = T.alC || 0; T.alC = a0 + ms * rt; while (T.cues.length && T.cues[0].pos <= T.alC) { const c = T.cues.shift(); fire(c, cs + Math.max(0, (c.pos - a0) / rt) + (c.extra || 0)); } } }
 
   async opener(T) { const t0 = now(); let txt = '', done = false; const ac = new AbortController(); const onAbort = () => ac.abort(); T.ac.signal.addEventListener('abort', onAbort);
     return await new Promise(resolve => { const fin = why => { if (done) return; done = true; T.ac.signal.removeEventListener('abort', onAbort); try { ac.abort(); } catch (e) {}
@@ -746,7 +819,7 @@ const UI = (() => { let pill = null, panel = null, toastEl = null, tt = 0;
   function mount() { if (pill || !document.body) return; const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     pill = document.createElement('button'); pill.id = 'btPill'; pill.type = 'button'; pill.onclick = open; document.body.appendChild(pill);
     toastEl = document.createElement('div'); toastEl.id = 'btToast'; document.body.appendChild(toastEl); tick(); }
-  const needKey = () => ON() && (!kC() || (STT_P() === 'el' && !kE()));
+  const needKey = () => ON() && (!kC() || ((STT_P() === 'el' || TTSP() === 'el') && !kE()) || ((STT_P() === 'qw' || TTSP() === 'qw') && !QW.ready()));
   function tick() { inject(); if (!pill) return; const on = ON(); pill.classList.toggle('off', !on); pill.classList.toggle('need', needKey());
     if (needKey()) { pill.textContent = '點這裡填語音金鑰'; return; }
     pill.textContent = on ? 'MIX A · ' + (FIRSTDRAW() ? 'MIX A＋' : '') + (OPENER() ? 'Haiku→' : '') + (BRAINS[BRAIN()] || '').replace(' 5.5', '') + (G.lastVoice != null ? ' · 開口 ' + G.lastVoice.toFixed(1) + ' 秒' : '') : 'Beta（原本語音）';
@@ -777,7 +850,16 @@ ${ph ? '' : '<label for="btKC2">Anthropic 金鑰（老師的大腦）</label><in
 <label for="btBrain">後面的大腦</label><select id="btBrain"></select>
 <label for="btKC">Anthropic 金鑰</label><input type="password" id="btKC" placeholder="留空＝沿用已設定的" autocomplete="off">
 <label for="btKE">ElevenLabs 金鑰</label><input type="password" id="btKE" placeholder="跟 /tri/ 測試頁共用" autocomplete="off">
-<label for="btStt">聽寫</label><select id="btStt"><option value="el">ElevenLabs</option><option value="dg">Deepgram</option></select>
+<label for="btStt">聽寫</label><select id="btStt"><option value="el">ElevenLabs</option><option value="dg">Deepgram</option><option value="qw">千問（要中轉站）</option></select>
+<label for="btTtsP">念稿服務</label><select id="btTtsP"><option value="el">ElevenLabs（下面的聲音與模型）</option><option value="qw">千問（你複製的聲音，要中轉站）</option></select>
+<div style="margin:10px 0;padding:8px 10px;border:1px solid rgba(127,127,127,.35);border-radius:8px"><b>千問</b><div class="note">金鑰放在你的 Cloudflare 中轉站，這裡只填中轉站網址和通行密碼。</div>
+<label for="qwRelay">中轉站網址</label><input type="text" id="qwRelay" placeholder="https://xxx.你的帳號.workers.dev" autocomplete="off">
+<label for="qwPass">通行密碼</label><input type="password" id="qwPass" autocomplete="off">
+<label for="qwVoice">聲音代號</label><input type="text" id="qwVoice" autocomplete="off">
+<label for="qwModel">念稿模型（要跟聲音代號配對）</label><input type="text" id="qwModel" autocomplete="off">
+<label for="qwAsr">聽寫模型</label><input type="text" id="qwAsr" autocomplete="off">
+<label for="qwVol">音量（破音就調低）：<span id="qwVolV"></span></label><input type="range" id="qwVol" min="10" max="100" step="5" style="width:100%">
+<div class="row"><button class="b g" type="button" id="qwPing">測試中轉站</button><span class="note" id="qwPingN"></span></div></div>
 <label for="btKD">Deepgram 金鑰（選 Deepgram 才要）</label><input type="password" id="btKD" autocomplete="off">
 <label for="btVoice">老師聲音</label><select id="btVoice"></select>
 <label for="btTts">念稿</label><select id="btTts"><option value="eleven_v4_turbo">v4 Turbo（新、快、準）</option><option value="eleven_v4">v4（最準，較慢）</option><option value="eleven_multilingual_v2">Multilingual v2（舊・自然）</option><option value="eleven_flash_v2_5">Flash v2.5（舊・最快）</option></select>
@@ -799,6 +881,9 @@ ${window.__vlab ? `<div style="margin-top:14px;padding-top:10px;border-top:1px s
       panel.querySelector('#btClose').onclick = close;
       panel.querySelector('#btCopy').onclick = () => { const t = Log.text(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('紀錄已複製')).catch(() => { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('紀錄已複製'); } catch (e) {} ta.remove(); }); };
       panel.querySelector('#btTry').onclick = tryVoice;
+      const qv = panel.querySelector('#qwVol'); qv.oninput = () => { panel.querySelector('#qwVolV').textContent = qv.value; };
+      panel.querySelector('#qwPing').onclick = async () => { const n = panel.querySelector('#qwPingN'); saveQw(); if (!QW.ready()) { n.textContent = '先填網址和通行密碼'; return; } n.textContent = '測試中…';
+        try { const j = await QW.ping(); n.textContent = j.ok ? '中轉站和金鑰都正常（連千問 ' + j.ms + ' 毫秒）' : (j.error || '失敗'); } catch (e) { n.textContent = '連不到中轉站（網址不對？）'; } };
       const vad = panel.querySelector('#btVad'); vad.oninput = () => { panel.querySelector('#btVadV').textContent = (+vad.value).toFixed(2); }; }
     const q = s => panel.querySelector(s);
     q('#btOn').checked = ON(); q('#btOp').checked = OPENER();
@@ -806,22 +891,25 @@ ${window.__vlab ? `<div style="margin-top:14px;padding-top:10px;border-top:1px s
     q('#btKC').value = LS.get('ntut_claude_key'); q('#btKE').value = kE(); q('#btKD').value = kD(); q('#btStt').value = STT_P();
     const cur = LS.get('tri_voice', DEF_VOICE); q('#btVoice').innerHTML = Object.keys(VOICES).map(v => `<option value="${v}">${VOICES[v]}</option>`).join('') + (VOICES[cur] ? '' : `<option value="${cur}">目前：${cur}</option>`); q('#btVoice').value = cur;
     q('#btTts').value = LS.get('beta_tts', 'eleven_v4_turbo');
+    q('#btTtsP').value = TTSP(); q('#qwRelay').value = QW.relay(); q('#qwPass').value = QW.pass(); q('#qwVoice').value = QW.voice(); q('#qwModel').value = QW.ttsModel(); q('#qwAsr').value = QW.asrModel(); q('#qwVol').value = QW.vol(); q('#qwVolV').textContent = QW.vol();
     q('#btVad').value = VAD(); q('#btVadV').textContent = VAD().toFixed(2);
     if (window.__vlab) { q('#vlBarge').checked = LS.get('vc_barge', '1') !== '0'; q('#vlSpec').checked = LS.get('vlab_spec', '1') !== '0'; q('#vlKt').checked = LS.get('vlab_kt', '1') !== '0'; q('#vlSimp').checked = LS.get('vlab_simp', '0') === '1';
       q('#vlStt').value = LS.get('vlab_stt_model', 'scribe_v2_realtime'); q('#vlKtU').value = LS.get('vlab_kt_user', ''); q('#vlAlias').value = LS.get('vlab_alias', ''); q('#vlKtA').textContent = KT.auto.join('、') || '（還沒有，上一回合講完後會自動抽）'; }
     panel.classList.add('on'); tick(); }
   function close() { const q = s => panel.querySelector(s);
     LS.set('beta_tri', q('#btOn').checked ? '1' : '0'); LS.set('beta_opener2', q('#btOp').checked ? '1' : '0'); LS.set('beta_brain', q('#btBrain').value);
-    setClaudeKey(q('#btKC').value); LS.set('tri_el_key', q('#btKE').value.trim()); LS.set('tri_dg_key', q('#btKD').value.trim()); LS.set('beta_stt', q('#btStt').value);
+    setClaudeKey(q('#btKC').value); LS.set('tri_el_key', q('#btKE').value.trim()); LS.set('tri_dg_key', q('#btKD').value.trim()); LS.set(window.__mixSync ? 'mixa_stt' : 'beta_stt', q('#btStt').value); LS.set('beta_ttsp', q('#btTtsP').value); saveQw();
     LS.set('tri_voice', q('#btVoice').value); LS.set('beta_tts', q('#btTts').value); LS.set('tri_vad', String(q('#btVad').value));
     if (window.__vlab) { LS.set('vc_barge', q('#vlBarge').checked ? '1' : '0'); LS.set('vlab_spec', q('#vlSpec').checked ? '1' : '0'); LS.set('vlab_kt', q('#vlKt').checked ? '1' : '0'); LS.set('vlab_simp', q('#vlSimp').checked ? '1' : '0');
       LS.set('vlab_stt_model', q('#vlStt').value); LS.set('vlab_kt_user', q('#vlKtU').value); LS.set('vlab_alias', q('#vlAlias').value); }
     if (ON() && !LS.get('nqt_key') && /\/beta\//.test(location.pathname)) LS.set('nqt_key', 'tri-bridge');
     panel.classList.remove('on'); tick(); }
+  function saveQw() { const q = s => panel.querySelector(s); const o = { qw_relay: q('#qwRelay').value.trim(), qw_pass: q('#qwPass').value.trim(), qw_voice: q('#qwVoice').value.trim(), qw_tts_model: q('#qwModel').value.trim(), qw_asr_model: q('#qwAsr').value.trim(), qw_vol: q('#qwVol').value };
+    Object.keys(o).forEach(k => { if (o[k] || k === 'qw_relay' || k === 'qw_pass') LS.set(k, o[k]); }); LS.set('beta_ttsp', q('#btTtsP').value); TTS.close(); }
   /* 試聽：用面板上目前選的聲音和念稿模型念一句（先存設定，念稿連線會照新設定重開） */
   let ac = null;
   function tryVoice() { const q = s => panel.querySelector(s), n = q('#btTryN');
-    const ke = q('#btKE').value.trim(); if (!ke) { n.textContent = '先填 ElevenLabs 金鑰'; return; }
+    saveQw(); const ke = q('#btKE').value.trim(); if (TTSP() === 'qw') { if (!QW.ready()) { n.textContent = '先填千問中轉站網址和通行密碼'; return; } } else if (!ke) { n.textContent = '先填 ElevenLabs 金鑰'; return; }
     LS.set('tri_el_key', ke); LS.set('tri_voice', q('#btVoice').value); const m0 = LS.get('beta_tts', ''); LS.set('beta_tts', q('#btTts').value); LS.set('beta_tts_bad_' + q('#btTts').value, ''); if (m0 !== q('#btTts').value) TTS.close();
     try { ac = ac || new AudioContext(); ac.resume(); } catch (e) { n.textContent = '這個瀏覽器不能播放'; return; }
     n.textContent = '合成中…'; const t0 = now(); let at = 0, first = 0;

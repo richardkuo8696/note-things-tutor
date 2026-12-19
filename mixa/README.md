@@ -49,3 +49,8 @@ Kinema 元件的精準、精緻 ＋ 分鏡引擎的流暢、什麼科目都能�
   - 老師在念上一段時又叫 show：新分鏡先寫好，第一格等念到它的第一個字才換上（不會講著舊的、看著新的）。
   - 同步時不另外自動補圖；背景重寫重疊格時保留原本的 say（已經在念了）。一回合最多兩段分鏡，第三次 show 回「先停下問學生」。
 - 測試（假 API、假 ElevenLabs 每字 0.3 秒，/tmp/mt/sync1.js）：換格時間＝念到那格第一個字的時間（誤差 <0.05 秒）；第二段等第一段念完才上；插話後不再換格。
+
+## 千問聽寫與念稿（12/19，Richard 通話要求；念稿用他複製的聲音）
+- 中轉站：qwen-relay/worker.js（Cloudflare Worker，部署步驟見 qwen-relay/README.md）。千問即時 WS 只吃 Authorization 標頭，瀏覽器加不了。
+- bridge.js：makeQwStt（qwen-audio-3.1-asr-flash-streaming，run-task＋16k PCM 二進位，sentence_end 判斷一句結束）、QTTS（qwen-audio-3.1-tts-flash＋複製聲音代號，每回合一個 task、事先備好一條連線）、TTS 依 beta_ttsp 切換。MIX A 預設聽寫 mixa_stt=qw、念稿 beta_ttsp=qw；ElevenLabs 可在設定切回。
+- 千問沒有逐字時間 → 語音同步改用語速估算（每念完一回合用實際字數／音訊長度校正，存 qw_rate），比 ElevenLabs 逐字時間粗。
