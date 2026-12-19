@@ -537,6 +537,9 @@
       for (let k = 3; k <= flat.length - 3; k++) tries.push(flat.slice(0, k) + ' ' + flat.slice(k)); const ws = raw.split(/[^a-z0-9]+/).filter(Boolean); if (ws.length > 1) tries.push(ws[ws.length - 1]); if (/s$/.test(raw)) tries.push(raw.slice(0, -1));
       for (const t of tries) { r = await f0(t); if (r) return r; } return null; }; }
 
+  /* ---------- atom：殼層圖很大、字很小（17px 殼層數字是配角）→ 主字級當 26，兩顆原子並排（Na⁺ 和 Cl⁻）手機上可以一起縮小，不會被自動收起一顆 ---------- */
+  const atom0 = R.atom; if (atom0) R.atom = async p => { const sv = await atom0(p); try { sv.dataset.minf = '26'; } catch (e) { } return sv; };
+
   /* ---------- scene（sb.js）的箭頭：小點沿箭頭方向跑，看得出「誰傳給誰」 ---------- */
   const scene0 = R.scene;
   /* 一排放不下（手機直式、東西多）：先照原樣排，量實際寬度；太寬就折成幾排（給 at 格子位置）重排，不要整排被縮很小或裁掉 */
