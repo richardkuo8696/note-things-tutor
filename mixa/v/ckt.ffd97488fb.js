@@ -560,12 +560,41 @@
     return ctxEnd(C);
   }
 
+  /* 兩級串接放大器（第一級集極／射極經耦合電容接到第二級基極）：bjt() 只會排一顆電晶體，整個交給自動排版就擠成一團、手機上被裁掉。
+     → 從耦合元件切成兩級，各自用 bjt() 排成教科書樣子，第二級放在右邊；兩條 VCC 電源線接成同一條，耦合電容的出口接到第二級基極 */
+  function bjt2(src) {
+    const lines = String(src || '').split('\n').map(s => s.trim()).filter(s => s && s[0] !== '*' && s[0] !== '.'), nn = n => { n = String(n).toLowerCase(); return n === 'gnd' ? '0' : n; };
+    const Q = lines.filter(l => /^q/i.test(l)).map(l => { const ps = l.split(/\s+/); return { l, c: nn(ps[1]), b: nn(ps[2]), e: nn(ps[3]) }; }); if (Q.length !== 2 || lines.some(l => /^u/i.test(l))) return null;
+    const P = l => { const ps = l.split(/\s+/); return { l, c0: ps[0][0].toUpperCase(), a: nn(ps[1]), b: nn(ps[2]) }; }, E = lines.filter(l => !/^q/i.test(l)).map(P);
+    const rails = new Set(E.filter(e => e.c0 === 'V' && (e.a === '0' || e.b === '0') && !/sin|ac|pulse/i.test(e.l)).map(e => e.a === '0' ? e.b : e.a));
+    for (const [q1, q2] of [[Q[0], Q[1]], [Q[1], Q[0]]]) {
+      const K = E.find(e => /[CR]/.test(e.c0) && ((([q1.c, q1.e].includes(e.a) && e.b === q2.b) || ([q1.c, q1.e].includes(e.b) && e.a === q2.b)))); if (!K) continue;
+      /* 每個節點歸哪一級：從電晶體三隻腳出發，不經過地、電源、耦合元件 */
+      const own = q => { const S = new Set([q.c, q.b, q.e].filter(n => n !== '0' && !rails.has(n))), st = [...S]; while (st.length) { const x = st.pop(); E.forEach(e => { if (e === K) return; if (e.a !== x && e.b !== x) return; const m = e.a === x ? e.b : e.a; if (m === '0' || rails.has(m) || S.has(m)) return; S.add(m); st.push(m); }); } return S; };
+      const N1 = own(q1), N2 = own(q2); if ([...N1].some(n => N2.has(n))) continue;
+      const railL = E.filter(e => e.c0 === 'V' && rails.has(e.a === '0' ? e.b : e.a)).map(e => e.l), inS = (e, N) => N.has(e.a) || N.has(e.b);
+      const s1 = [q1.l].concat(E.filter(e => e !== K && inS(e, N1)).map(e => e.l), [K.l], railL), s2 = [q2.l].concat(E.filter(e => e !== K && inS(e, N2)).map(e => e.l), railL);
+      if (E.some(e => e !== K && !inS(e, N1) && !inS(e, N2) && !railL.includes(e.l))) continue;
+      const A = bjt(s1.join('\n')), B = bjt(s2.join('\n')); if (!A || !B) return null;
+      const box = s => { const h = document.createElementNS(NS, 'svg'); h.style.cssText = 'position:absolute;left:-9999px;top:0'; document.body.appendChild(h); h.appendChild(s); const b = s.getBBox(); h.remove(); return b; };
+      const ba = box(A), bb = box(B), sv = el('svg', {});
+      /* 第一級：拿掉耦合出口的端點圈與名字、VCC 標籤（接到第二級那條） */
+      const tq = A.querySelector(`[data-k^="ct:${q2.b}"]`); if (!tq) return null; const tx = +tq.getAttribute('cx'), ty = +tq.getAttribute('cy'); tq.remove(); A.querySelectorAll(`[data-k^="cn:${q2.b}"]`).forEach(n => n.remove());
+      const ra = [...A.querySelectorAll('text[data-k^="cr:"]')]; const rEnd = ra.length ? +ra[0].getAttribute('x') - 10 : null; ra.forEach(n => n.remove());
+      const bxB = NAR ? -112 : -150, dx = Math.ceil(ba.x + ba.width - (bb.x) + (NAR ? 50 : 70));
+      const ga = el('g', { 'data-k': 's1' }, sv), gb = el('g', { 'data-k': 's2', transform: `translate(${dx},0)` }, sv); [...A.childNodes].forEach(n => ga.appendChild(n)); [...B.childNodes].forEach(n => { if (n.getAttribute && /^c[wdgr]:/.test(n.getAttribute('data-k') || '')) n.setAttribute('data-k', '2' + n.getAttribute('data-k')); gb.appendChild(n); });
+      const w = (x1, y1, x2, y2, k) => el('path', { d: `M${x1},${y1} L${x2},${y2}`, stroke: INK, 'stroke-width': 2.4, 'stroke-linecap': 'round', fill: 'none', 'data-k': 'cj:' + k }, sv);
+      const xb = dx + bxB, xm = Math.max(tx + 20, xb - (NAR ? 30 : 44)); w(tx, ty, xm, ty, 'a'); if (ty !== 0) w(xm, ty, xm, 0, 'b'); w(xm, 0, xb, 0, 'c'); el('circle', { cx: xb, cy: 0, r: 5, fill: INK }, sv);
+      if (rEnd != null) { w(rEnd, -250, xb, -250, 'r'); el('circle', { cx: xb, cy: -250, r: 5, fill: INK }, sv); }
+      return sv; }
+    return null; }
+
   function draw(p, E, L) { const C = ctxNew(); ladder(C, L, 0, 0, 220, {}); return ctxEnd(C); }
 
   R.circuit = async p => {
     narrow(); FLOW = p.flow ? (p.flow === 'electron' ? 'electron' : 'conv') : null;
     try { const E = parse(p.src); if (E) { const b = bridge(E) || rectBridge(E); if (b) return b; const L = plan(E); if (L) { const s = draw(p, E, L); if (s) return s; } const m = mesh(E); if (m) return m; }
-      else { const s = opamp(null, p.src) || bjt(p.src) || pushPull(p.src) || meshQ(p.src); if (s) return s; } }
+      else { const s = opamp(null, p.src) || bjt(p.src) || bjt2(p.src) || pushPull(p.src) || meshQ(p.src); if (s) return s; } }
     catch (e) { console.warn('[ckt]', e); }
     const sv = await orig(p); try { sv.querySelectorAll('text').forEach(t => { t.style.fontFamily = 'system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif'; t.style.fontWeight = '600'; }); } catch (e) {}
     return sv;
