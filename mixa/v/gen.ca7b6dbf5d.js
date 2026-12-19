@@ -511,6 +511,25 @@
     sv.querySelectorAll('.abcjs-note, .abcjs-chord, .abcjs-annotation').forEach((n, i) => n.setAttribute('data-k', 'note' + i)); sv.dataset.minf = '18';
     return sv; };
 
+  /* ---------- geo：標籤擺位。根因：點名一律放在點的右上（+14,−16），三角形左下角的 A 就落在三角形裡、壓到角弧，
+     角的標籤再被擠到外面；線段標籤正好壓在線上。→ 點名放在「進出這個點的線之間最大的空隙」正中間；線段標籤往圖形外側（離所有點的重心遠的那邊）推開 ---------- */
+  const geo0 = R.geo;
+  /* 標籤字色：亮的橘、黃、綠字放在淡色填色（三角形內部）上對比不到 3，排字時會被判成看不清楚而搬到圖外（角 α 跑到外面）→ 字色加深到對比夠，線條顏色不變 */
+  const deep = c => { const m = String(c || '').match(/^#([0-9a-f]{6})$/i); if (!m) return c; let n = parseInt(m[1], 16), r = n >> 16, g = n >> 8 & 255, b = n & 255; const L = (.2126 * r + .7152 * g + .0722 * b) / 255; if (L < .42) return c; const k = .42 / L; return '#' + [r, g, b].map(v => Math.round(v * k).toString(16).padStart(2, '0')).join(''); };
+  if (geo0) R.geo = async p => { const sv = await geo0(p); try { sv.querySelectorAll('text[data-label]').forEach(t => { const f = t.getAttribute('fill'); const d = deep(f); if (d !== f) t.setAttribute('fill', d); }); } catch (e) { } try {
+      const segs = [...sv.querySelectorAll('path[data-k^="seg:"],path[data-k^="vec:"],polygon[data-k^="poly:"]')].flatMap(e => { const ps = e.tagName === 'polygon' ? e.getAttribute('points').trim().split(/\s+/).map(q => q.split(',').map(Number)) : (e.getAttribute('d').match(/-?[\d.]+,-?[\d.]+/g) || []).map(q => q.split(',').map(Number)); const out = []; for (let i = 0; i + 1 < ps.length; i++) out.push([ps[i], ps[i + 1]]); if (e.tagName === 'polygon' && ps.length > 2) out.push([ps[ps.length - 1], ps[0]]); return out; });
+      const pts = [...sv.querySelectorAll('circle[data-k^="pt:"]')].map(c => [c.dataset.k.slice(3), +c.getAttribute('cx'), +c.getAttribute('cy')]); if (!pts.length) return sv;
+      const gx = pts.reduce((q, a) => q + a[1], 0) / pts.length, gy = pts.reduce((q, a) => q + a[2], 0) / pts.length, near = (a, b) => Math.abs(a[0] - b[0]) < .8 && Math.abs(a[1] - b[1]) < .8;
+      pts.forEach(([nm, x, y]) => { const t = sv.querySelector(`text[data-k="pl:${nm}"]`); if (!t) return; const dirs = [];
+        segs.forEach(([a, b]) => { if (near(a, [x, y])) dirs.push(Math.atan2(b[1] - y, b[0] - x)); else if (near(b, [x, y])) dirs.push(Math.atan2(a[1] - y, a[0] - x)); else { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, u = ((x - a[0]) * dx + (y - a[1]) * dy) / L2; if (u > .02 && u < .98 && Math.abs((x - a[0]) * dy - (y - a[1]) * dx) / Math.sqrt(L2) < .8) { dirs.push(Math.atan2(dy, dx), Math.atan2(-dy, -dx)); } } });
+        let th; if (!dirs.length) th = Math.atan2(y - gy, x - gx) || -Math.PI / 4; else { dirs.sort((a, b) => a - b); let best = -1; for (let i = 0; i < dirs.length; i++) { const a = dirs[i], b = i + 1 < dirs.length ? dirs[i + 1] : dirs[0] + 2 * Math.PI, g = b - a; if (g > best + 1e-6) { best = g; th = a + g / 2; } } if (dirs.length === 1) th = dirs[0] + Math.PI; }
+        const rr = 22 + 6 * Math.abs(Math.sin(th)), nx = x + rr * Math.cos(th), ny = y + rr * Math.sin(th); t.setAttribute('x', nx.toFixed(1)); t.setAttribute('y', (ny + 7).toFixed(1)); t.setAttribute('data-ax', nx.toFixed(1)); t.setAttribute('data-ay', ny.toFixed(1)); });
+      [...sv.querySelectorAll('path[data-k^="seg:"]')].forEach(e => { const m = (e.getAttribute('d').match(/-?[\d.]+,-?[\d.]+/g) || []).map(q => q.split(',').map(Number)); if (m.length < 2) return; const [a, b] = m, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+        const t = [...sv.querySelectorAll('text[data-label]:not([data-k])')].find(q => Math.abs(+q.getAttribute('data-ax') - mx) < .6 && Math.abs(+q.getAttribute('data-ay') - my) < .6); if (!t) return;
+        const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; let nx = -dy / L, ny = dx / L; if ((mx - gx) * nx + (my - gy) * ny < 0) { nx = -nx; ny = -ny; } const off = 14 + 9 * Math.abs(nx);
+        const X = mx + nx * off, Y = my + ny * off; t.setAttribute('x', X.toFixed(1)); t.setAttribute('y', (Y + 7).toFixed(1)); t.setAttribute('data-ax', X.toFixed(1)); t.setAttribute('data-ay', Y.toFixed(1)); });
+    } catch (e) { } return sv; };
+
   /* ---------- scene（sb.js）的箭頭：小點沿箭頭方向跑，看得出「誰傳給誰」 ---------- */
   const scene0 = R.scene;
   /* 一排放不下（手機直式、東西多）：先照原樣排，量實際寬度；太寬就折成幾排（給 at 格子位置）重排，不要整排被縮很小或裁掉 */
