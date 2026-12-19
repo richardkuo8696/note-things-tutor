@@ -184,7 +184,7 @@ const TTS_EL = (() => { let ws = null, opening = null, authed = false, n = 0, vo
    協定（DashScope inference）：run-task → task-started → continue-task…（念稿）／二進位音訊（聽寫）→ finish-task → task-finished，同一個 task_id。 */
 const QW_VOICE0 = 'qwen-audio-3.1-tts-flash-richard-bb12bcf338764896ad440cb2e0d8a9b6';
 const TTSP = () => LS.get('beta_ttsp', window.__mixSync ? 'qw' : 'el');
-const QW = { relay: () => LS.get('qw_relay', '').trim().replace(/\/+$/, ''), pass: () => LS.get('qw_pass', '').trim(),
+const QW = { relay: () => LS.get('qw_relay', 'https://qwen-relay.richardkuo8696.workers.dev').trim().replace(/\/+$/, ''), pass: () => LS.get('qw_pass', '').trim(),
   ttsModel: () => LS.get('qw_tts_model', 'qwen-audio-3.1-tts-flash'), voice: () => LS.get('qw_voice', QW_VOICE0).trim(),
   asrModel: () => LS.get('qw_asr_model', 'qwen-audio-3.1-asr-flash-streaming'), vol: () => +LS.get('qw_vol', '40') || 40,
   ready: () => !!(QW.relay() && QW.pass()),
@@ -822,7 +822,7 @@ ${window.__vlab ? `<div style="margin-top:14px;padding-top:10px;border-top:1px s
     if (ON() && !LS.get('nqt_key') && /\/beta\//.test(location.pathname)) LS.set('nqt_key', 'tri-bridge');
     panel.classList.remove('on'); tick(); }
   function saveQw() { const q = s => panel.querySelector(s); const o = { qw_relay: q('#qwRelay').value.trim(), qw_pass: q('#qwPass').value.trim(), qw_voice: q('#qwVoice').value.trim(), qw_tts_model: q('#qwModel').value.trim(), qw_asr_model: q('#qwAsr').value.trim(), qw_vol: q('#qwVol').value };
-    Object.keys(o).forEach(k => { if (o[k] || k === 'qw_relay' || k === 'qw_pass') LS.set(k, o[k]); }); LS.set('beta_ttsp', q('#btTtsP').value); TTS.close(); }
+    Object.keys(o).forEach(k => { if (o[k] || k === 'qw_pass') LS.set(k, o[k]); }); LS.set('beta_ttsp', q('#btTtsP').value); TTS.close(); }
   /* 試聽：用面板上目前選的聲音和念稿模型念一句（先存設定，念稿連線會照新設定重開） */
   let ac = null;
   function tryVoice() { const q = s => panel.querySelector(s), n = q('#btTryN');
