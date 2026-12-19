@@ -275,7 +275,16 @@
     'html.dk #stage{filter:invert(1) hue-rotate(180deg) contrast(var(--dkc,.78)) saturate(.92)}' +
     /* 照片、圖示圖片要再反相回來（不然人臉、地圖會變底片） */
     'html.dk #stage img,html.dk #stage image,html.dk #stage video{filter:saturate(1.087) contrast(var(--dki,1.28)) hue-rotate(180deg) invert(1)}' +
-    'html.dk .panel{box-shadow:none!important;border-color:#dcdce2!important}';
+    'html.dk .panel{box-shadow:none!important;border-color:#dcdce2!important}' +
+    /* 表格：課本／簡報風格（外框圓角、表頭淡底、只留細橫線、隔列淡底），取代黑色粗格線 */
+    'table.sbt{border-collapse:separate!important;border-spacing:0;font-size:21px;border:1.5px solid #d2d2da;border-radius:12px;overflow:hidden;background:#fff}' +
+    'table.sbt td,table.sbt th{border:none!important;padding:11px 20px;line-height:1.35}' +
+    'table.sbt th{background:#f0f0f4!important;font-weight:750;color:#1d1d22;border-bottom:1.5px solid #d2d2da!important}' +
+    'table.sbt td{border-top:1px solid #ececf1!important;color:#26262c}' +
+    'table.sbt tr:nth-child(2) td{border-top:none!important}' +
+    'table.sbt td+td,table.sbt th+th{border-left:1px solid #ececf1!important}' +
+    'table.sbt tr:nth-child(odd) td:not([data-hl]){background:#fafafc}' +
+    'table.sbt td[data-hl]{box-shadow:inset 0 0 0 2px #e0662b}';
   document.head.appendChild(css);
   function theme(m) { const d = document.documentElement; d.classList.toggle('dk', !!m.dark);
     if (m.dark) { const L = Math.min(.3, Math.max(.04, +m.lum || .11)); const c = 1 - 2 * L; d.style.setProperty('--dkc', c.toFixed(3)); d.style.setProperty('--dki', (1 / c).toFixed(3)); if (m.bg) d.style.setProperty('--dkbg', m.bg); } }
