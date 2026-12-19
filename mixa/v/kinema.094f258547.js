@@ -4235,7 +4235,7 @@
         D.stage(); let t = '$' + OPF[mode] + '$';
         if (lad) t = lad.n === 3 ? (lad.sk === 'C' ? '$f=\\frac{1}{2\\pi RC\\sqrt{6}}$' : '$f=\\frac{\\sqrt{6}}{2\\pi RC}$') + '\n起振：$R_f/R_{in}\\ge 29$' : '迴路相移 360°、增益 ≥ 1 才會起振'; const ri = val(s.rin), rf = val(s.rf);
         if (isFinite(ri) && isFinite(rf) && ri > 0 && (mode === 'inverting' || mode === 'noninverting')) { const g = mode === 'inverting' ? -rf / ri : 1 + rf / ri; t += '\n增益 = ' + pk.fmt(g, 2); const vi = val(s.vin); if (isFinite(vi)) t += '，$V_{out}$ = ' + pk.fmt(g * vi, 2) + ' V'; }
-        D.key('formula'); { const fl = 'τ = ' + (rl ? 'L/R' : 'RC') + ' = ' + pk.eng(tau, 's'), yA = Math.abs(peak) / ysc[0]; D.label(fl, fr.W * 0.62, fr.H / 2, { size: 0.85, c: 'teal', cands: [[fr.W * 0.62, fr.Y(neg ? -yA * 0.25 : yA * 0.3), 0.5, 0.5], [fr.W * 0.62, fr.Y(neg ? -yA * 0.75 : yA * 0.75), 0.5, 0.5], [fr.W * 0.62, fr.Y(neg ? -yA * 0.5 : yA * 0.5), 0.5, 0.5], [fr.W * 0.85, fr.Y(neg ? -yA * 0.5 : yA * 0.5), 0.5, 0.5]] }); } D.key(null);
+        D.key('formula'); D.text(t, ax + aw / 2, ay + ah / 2 + S * (lad ? 5.4 : 2.0), { ay: 0, c: 'teal', align: 'center' }); D.key(null);
       }
       void inv;
     }
@@ -4414,7 +4414,7 @@
       const t1lab = '1τ：' + pk.fmt(Math.abs(y1), 3) + ' ' + ysc[1] + '（' + (dis || (showI && !rl) ? '剩 36.8%' : pct + '%') + '）', rising = neg || !(dis || (showI && !rl));   /* 上升曲線：字放點的右下；下降曲線：放右上（曲線不在那邊） */
       { const bl = [fr.X(t1) + S * 0.35, fr.Y(y1) + S * 0.35, 0, 0], ab = [fr.X(t1) + S * 0.35, fr.Y(y1) - S * 0.35, 0, 1], lf = [fr.X(t1) - S * 0.35, fr.Y(y1) - S * 0.35, 1, 1]; D.label(t1lab, fr.X(t1), fr.Y(y1), { size: 0.72, c: 'gold', cands: rising ? [bl, lf, ab] : [ab, bl, lf] }); } D.key(null); D.stage();
       D.key('five'); D.dot(fr.X(5 * t1), fr.Y(y5), S * 0.15, 'teal'); D.label('5τ ≈ 完成', fr.X(5 * t1), fr.Y(y5), { size: 0.7, c: 'teal', cands: [[fr.X(5 * t1), fr.Y(y5) + (neg ? S * 0.45 : -S * 0.45), 0.5, neg ? 0 : 1], [fr.X(5 * t1), fr.Y(y5) + (neg ? -S * 0.45 : S * 0.45), 0.5, neg ? 1 : 0], [fr.X(5 * t1) - S * 0.3, fr.Y(y5) + (neg ? S * 0.45 : -S * 0.45), 1, neg ? 0 : 1]] }); D.key(null); D.stage();
-      D.key('formula'); D.text('τ = ' + (rl ? 'L/R' : 'RC') + ' = ' + pk.eng(tau, 's'), fr.W * 0.62, neg ? fr.Y(-Math.abs(peak) / ysc[0] * 0.25) : fr.Y(Math.abs(peak) / ysc[0] * (dis || (showI && !rl) ? 0.75 : 0.3)), { size: 0.85, c: 'teal', bg: true }); D.key(null);
+      D.key('formula'); { const fl = 'τ = ' + (rl ? 'L/R' : 'RC') + ' = ' + pk.eng(tau, 's'), yA = Math.abs(peak) / ysc[0]; D.label(fl, fr.W * 0.62, fr.H / 2, { size: 0.85, c: 'teal', cands: [[fr.W * 0.62, fr.Y(neg ? -yA * 0.25 : yA * 0.3), 0.5, 0.5], [fr.W * 0.62, fr.Y(neg ? -yA * 0.75 : yA * 0.75), 0.5, 0.5], [fr.W * 0.62, fr.Y(neg ? -yA * 0.5 : yA * 0.5), 0.5, 0.5], [fr.W * 0.85, fr.Y(neg ? -yA * 0.5 : yA * 0.5), 0.5, 0.5]] }); } D.key(null);
       n.tr = { fr, g, tmax: tmax / tu[0] };
     },
     live(n, pen, t) { const r = n.tr; if (!r || !t) return; const ctx = pen.ctx, S = n.R.S, x = ((t * 0.18) % 1) * r.tmax; ctx.fillStyle = pen.col('accent'); ctx.beginPath(); ctx.arc(r.fr.X(x), r.fr.Y(r.g(x)), S * 0.2, 0, 6.283); ctx.fill(); }
