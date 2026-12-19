@@ -11,9 +11,10 @@
   const el = (tag, a, par) => { const e = document.createElementNS(NS, tag); for (const k in a) if (a[k] != null) e.setAttribute(k, a[k]); if (par) par.appendChild(e); return e; };
   const txt = (par, s, x, y, o) => { o = o || {}; const t = el('text', { x, y, 'font-size': o.size || 22, fill: o.fill || INK, 'text-anchor': o.anchor || 'middle', 'font-weight': o.weight || null, 'data-k': o.k || null, 'dominant-baseline': o.base || null }, par); t.textContent = String(s == null ? '' : s); return t; };
   const INK = '#1d1d22', SUB = '#6b6b75', ACC = '#e0662b';
-  const CN = { '紅': '#d1453b', '橘': '#e0662b', '橙': '#e0662b', '黃': '#d9a400', '綠': '#2e9d55', '青': '#1aa3a3', '藍': '#2f6fd6', '紫': '#8b4fc9', '灰': '#8a8a8a', '黑': '#1d1d22' };
+  const CN = { '紅': '#d1453b', '橘': '#e0662b', '橙': '#e0662b', '黃': '#d9a400', '綠': '#2e9d55', '青': '#1aa3a3', '藍': '#2f6fd6', '紫': '#8b4fc9', '灰': '#8a8a8a', '黑': '#1d1d22', red: '#d1453b', orange: '#e0662b', yellow: '#d9a400', gold: '#d9a400', green: '#2e9d55', teal: '#1aa3a3', cyan: '#1aa3a3', blue: '#2f6fd6', purple: '#8b4fc9', violet: '#8b4fc9', gray: '#8a8a8a', grey: '#8a8a8a', black: '#1d1d22', pink: '#d4508a', brown: '#9a6a3a' };
+  /* 顏色名：模型常寫英文 gray／red，以前只認中文，英文名會被當成「沒指定」而換成色盤下一色（CLK 寫 gray 卻變藍） */
   const PAL = ['#2f6fd6', '#e0662b', '#2e9d55', '#8b4fc9', '#1aa3a3', '#d9a400', '#d1453b', '#8a8a8a'];
-  const col = (c, i) => { const s = String(c || '').replace(/色$/, ''); return CN[s] || (/^#|^rgb/.test(s) ? s : PAL[i % PAL.length]); };
+  const col = (c, i) => { const s = String(c || '').replace(/色$/, '').trim(); return CN[s] || CN[s.toLowerCase()] || (/^#|^rgb/.test(s) ? s : PAL[i % PAL.length]); };
   const soft = (hex, a) => { const m = String(hex).match(/^#([0-9a-f]{6})$/i); if (!m) return '#f1f1f4'; const n = parseInt(m[1], 16), r = n >> 16, g = n >> 8 & 255, b = n & 255, k = a == null ? .14 : a; return `rgb(${Math.round(255 - (255 - r) * k)},${Math.round(255 - (255 - g) * k)},${Math.round(255 - (255 - b) * k)})`; };
   const W = (s, px) => [...String(s == null ? '' : s)].reduce((q, c) => q + (c.charCodeAt(0) > 255 ? 1 : .56), 0) * px;   // 估字寬
   /* 換行：標點不放行首、最後一行不只剩一個字（「亮」單獨一行很醜）、英文單字不從中間切 */
@@ -503,6 +504,56 @@
     if (p.note) txt(sv, p.note, labW, y + 6, { anchor: 'start', size: 19, fill: SUB, k: 'tpn' });
     return sv; };
 
+  /* ---------- timing：數位時序圖（CLK、D、Q 的高低電位隨時間）。數位邏輯／正反器／計數器都靠它，
+     以前只能用 plot 畫折線（沒有斜邊、沒有 X 未知區、沒有時脈邊緣對齊線）。
+     wave 字元：0 1 低高、p/n 時脈（正／負緣）、x 未知（斜線）、z 高阻抗（中線）、. 延續前一格、= 或 2–9 資料段（data 給字） ---------- */
+  R.timing = async p => {
+    const sv = el('svg', {}), S = items(p.signals || p.rows || p.items || p.waves).map((s, i) => typeof s === 'string' ? { name: 'S' + i, wave: s } : s);
+    const wv = s => { let w = String(s.wave != null ? s.wave : s.values != null ? (Array.isArray(s.values) ? s.values.join('') : s.values) : s.clock || /^(clk|clock)$/i.test(s.name || s.label || '') ? 'p'.repeat(+s.cycles || 0) : '').replace(/[\s,|]/g, ''); return w; };
+    let n = Math.max(1, ...S.map(s => wv(s).length), +p.cycles || 0); S.forEach(s => { if (!wv(s).length && (s.clock || /^(clk|clock)$/i.test(s.name || s.label || ''))) s.wave = 'p'.repeat(n); });
+    n = Math.max(1, ...S.map(s => wv(s).length));
+    const nm = s => String(s.name != null ? s.name : s.label != null ? s.label : ''), labW = Math.max(40, ...S.map(s => W(nm(s), 22))) + 22;
+    const T = Math.max(26, Math.min(76, (AW() - labW - 30) / n)), H = 34, GAP = 26, sl = Math.min(5, T * .14), top = p.marks ? 30 : 6, X = c => labW + c * T;
+    const rowY = i => top + i * (H + GAP), y1 = i => rowY(i), y0 = i => rowY(i) + H, ym = i => rowY(i) + H / 2, yEnd = rowY(S.length - 1) + H + 8;
+    /* 格線：每個週期一條淡線；有時脈時，正緣（上升）位置用比較明顯的虛線，讓人一眼看出「D 在這一刻被取樣」 */
+    const gg = el('g', { 'data-k': 'tm:grid' }, sv), ck = S.find(s => /p|n/i.test(wv(s)) || s.clock);
+    for (let c = 0; c <= n; c++) el('line', { x1: X(c), y1: top - 4, x2: X(c), y2: yEnd, stroke: '#e6e6ec', 'stroke-width': 1 }, gg);
+    if (ck && p.edges !== false) { const w = wv(ck); for (let c = 0; c < n; c++) { const ch = w[c] === '.' ? 'p' : w[c]; const ex = ch === 'n' || ch === 'N' ? X(c) + T / 2 : X(c); if (/[pPnN.]/.test(w[c] || '')) el('line', { x1: ex, y1: top - 4, x2: ex, y2: yEnd, stroke: '#c9c9d4', 'stroke-width': 1.2, 'stroke-dasharray': '3 4' }, gg); } }
+    let hid = 0; const hatch = c => { const id = 'th' + Math.random().toString(36).slice(2, 7) + hid++; const d = sv.querySelector('defs') || el('defs', {}, sv), pt = el('pattern', { id, width: 7, height: 7, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, d); el('line', { x1: 0, y1: 0, x2: 0, y2: 7, stroke: c, 'stroke-width': 1.4, 'stroke-opacity': .55 }, pt); return `url(#${id})`; };
+    S.forEach((s, i) => { const c = s.color ? col(s.color, i) : ck === s ? SUB : col(null, i), id = nm(s) || i, g = el('g', { 'data-k': 'tm:' + id }, sv), w = wv(s), D = items(s.data || s.labels);
+      txt(g, nm(s), labW - 16, ym(i), { anchor: 'end', size: 22, weight: 700, base: 'central', fill: c });
+      /* 把字元轉成「段」：每段 {k: 'lv'(0/1)|'x'|'z'|'d'(資料), v, c0, c1}；時脈每格拆成兩個半格 */
+      const seg = []; let prev = null, di = 0; const push = (k, v, a, b, lab) => { const L = seg[seg.length - 1]; if (L && L.k === k && L.v === v && L.c1 === a && k !== 'd') L.c1 = b; else seg.push({ k, v, c0: a, c1: b, lab }); };
+      for (let k = 0; k < n; k++) { let ch = w[k] == null ? '.' : w[k]; if (ch === '.') ch = prev == null ? 'x' : prev === 'd' ? '.d' : prev; 
+        if (ch === '.d') { seg[seg.length - 1].c1 = k + 1; continue; }
+        prev = ch; const lc = ch.toLowerCase();
+        if (lc === 'p') { push('lv', 1, k, k + .5); push('lv', 0, k + .5, k + 1); }
+        else if (lc === 'n') { push('lv', 0, k, k + .5); push('lv', 1, k + .5, k + 1); }
+        else if (ch === '0' || ch === 'l' || ch === 'L') push('lv', 0, k, k + 1);
+        else if (ch === '1' || ch === 'h' || ch === 'H') push('lv', 1, k, k + 1);
+        else if (lc === 'x') push('x', 0, k, k + 1);
+        else if (lc === 'z') push('z', 0, k, k + 1);
+        else { const lab = D[di++]; seg.push({ k: 'd', v: 0, c0: k, c1: k + 1, lab: lab == null ? '' : (typeof lab === 'object' ? (lab.label || lab.t || '') : lab) }); prev = 'd'; } }
+      /* 高電位底下鋪一層淡色，看得出「什麼時候是 1」；畫線全用 M/L 點，前後兩格同樣點數時會變形過去 */
+      seg.forEach((q, j) => { if (q.k !== 'lv' || q.v !== 1) return; const a = X(q.c0), b = X(q.c1), s0 = j && seg[j - 1].k !== 'd' && seg[j - 1].k !== 'x' ? sl : 0, s1 = j + 1 < seg.length ? sl : 0; /* 淡色跟著斜邊走（不是方塊），上下緣跟線貼齊 */
+        el('path', { d: `M${a},${y0(i)} L${a + s0},${y1(i)} L${b},${y1(i)} L${b + s1},${y0(i)} Z`, fill: soft(c, .13), 'data-k': `tmf:${id}:${j}`, 'data-grow': 'y' }, g); });
+      const pts = []; let part = 0; const flush = () => { if (pts.length > 1) el('path', { d: 'M' + pts.map(q2 => q2.map(v => v.toFixed(1)).join(',')).join(' L'), fill: 'none', stroke: c, 'stroke-width': 2.6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'data-k': `tmw:${id}:${part++}` }, g); pts.length = 0; };
+      seg.forEach((q, j) => { const a = X(q.c0), b = X(q.c1);
+        if (q.k === 'lv' || q.k === 'z') { const yy = q.k === 'z' ? ym(i) : q.v ? y1(i) : y0(i), pk = j ? seg[j - 1].k : null;
+          /* 電位之間的轉換做成小斜邊（示波器上也不是直角）；從 x／資料段出來時由中線斜出去 */
+          if (!pts.length) { if (pk === 'x' || pk === 'd') { pts.push([a, ym(i)]); pts.push([a + sl, yy]); } else pts.push([a, yy]); } else pts.push([a + sl, yy]);
+          pts.push([b, yy]); }
+        else { flush(); const e = Math.min(sl, (b - a) / 3); /* x、資料段：六角形（兩頭斜角），資料寫字、未知畫斜線 */
+          el('path', { d: `M${a},${ym(i)} L${a + e},${y1(i)} L${b - e},${y1(i)} L${b},${ym(i)} L${b - e},${y0(i)} L${a + e},${y0(i)} Z`, fill: q.k === 'x' ? hatch(SUB) : soft(c, .16), stroke: q.k === 'x' ? SUB : c, 'stroke-width': 2, 'data-k': `tmd:${id}:${j}` }, g);
+          if (q.k === 'd' && q.lab !== '') { const s2 = String(q.lab), fs = Math.min(20, Math.max(12, (b - a - 2 * e - 4) / Math.max(1, s2.length) * 1.7)); txt(g, s2, (a + b) / 2, ym(i) + 1, { size: fs, weight: 700, base: 'central', fill: INK, k: `tml:${id}:${j}` }); } } });
+      flush();
+      if (s.note) txt(g, s.note, X(n) + 12, ym(i), { anchor: 'start', size: 17, fill: SUB, base: 'central' }); });
+    /* 標記：某一刻（第幾格，可小數）畫一條橘色直線＋上方標字，例如「t1」「Q 改變」 */
+    items(p.marks || p.markers).forEach((m, k) => { const at = num(typeof m === 'object' ? (m.at != null ? m.at : m.t != null ? m.t : m.x) : m), lb = typeof m === 'object' ? (m.label || m.text || '') : '', c = typeof m === 'object' && m.color ? col(m.color, 0) : ACC;
+      if (!isFinite(at)) return; const x = X(Math.max(0, Math.min(n, at))), g = el('g', { 'data-k': 'tmm:' + k }, sv); el('line', { x1: x, y1: top - 6, x2: x, y2: yEnd, stroke: c, 'stroke-width': 2 }, g); if (lb) txt(g, lb, x, top - 12, { size: 18, weight: 700, fill: c }); });
+    if (p.note) txt(sv, p.note, labW, yEnd + 30, { anchor: 'start', size: 19, fill: SUB, k: 'tmn' });
+    sv.dataset.minf = '18'; return sv; };
+
   /* ---------- music：五線譜（abcjs）。原本固定 520 寬、比例 1 → 手機上音符很小、兩小節也拉滿整條。
      改成依舞台寬放大（scale），小節多就自動換行（每行最多 4 小節），音符大小跟其他元件的字一樣看得清楚 ---------- */
   if (R.music && window.ABCJS) R.music = async p => {
@@ -752,7 +803,7 @@
   /* ---------- 別名：模型偶爾會寫不存在的種類名（barchart、equation、list…），對到最接近的元件，不要變成「畫不出來」 ---------- */
   const AL = { barchart: 'bars', bar: 'bars', chart: 'bars', histogram: 'bars', piechart: 'pie', donut: 'pie', equation: 'tex', latex: 'tex', math: 'tex', eq: 'tex', list: 'text', bullets: 'text', points: 'text', note: 'text', vs: 'compare', versus: 'compare', comparison: 'compare',
     process: 'steps', procedure: 'steps', hierarchy: 'pyramid', levels: 'pyramid', checklist: 'check', conditions: 'check', calc: 'derive', derivation: 'derive', steps_math: 'derive', dialogue: 'chat', conversation: 'chat', grammar: 'sentence', ratio: 'fraction', number_line: 'numline', numberline: 'numline',
-    function: 'plot', graph2d: 'plot', linechart: 'plot', flowchart: 'graph', mindmap: 'graph', definition: 'card', concept: 'card', keyword: 'card', loop: 'cycle', events: 'timeline', history: 'timeline', molecule: 'chem', smiles: 'chem', piano: 'keys', array: 'cells', layer: 'layers', determinant: 'matrix', program: 'code', snippet: 'code', source: 'code', pseudocode: 'code', fbd: 'forces', freebody: 'forces', force: 'forces', vectors: 'forces', tapes: 'tape', bar_model: 'tape', segment: 'tape', gates: 'logic', logicgate: 'logic', logic_gate: 'logic', boolean: 'logic', digital: 'logic', karnaugh: 'kmap', 'k-map': 'kmap', kmaps: 'kmap', phasors: 'phasor', vector_diagram: 'phasor', polar: 'phasor' };
+    function: 'plot', graph2d: 'plot', linechart: 'plot', flowchart: 'graph', mindmap: 'graph', definition: 'card', concept: 'card', keyword: 'card', loop: 'cycle', events: 'timeline', history: 'timeline', molecule: 'chem', smiles: 'chem', piano: 'keys', array: 'cells', layer: 'layers', determinant: 'matrix', program: 'code', snippet: 'code', source: 'code', pseudocode: 'code', fbd: 'forces', freebody: 'forces', force: 'forces', vectors: 'forces', tapes: 'tape', bar_model: 'tape', segment: 'tape', gates: 'logic', logicgate: 'logic', logic_gate: 'logic', boolean: 'logic', digital: 'logic', karnaugh: 'kmap', 'k-map': 'kmap', kmaps: 'kmap', phasors: 'phasor', vector_diagram: 'phasor', polar: 'phasor', timing_diagram: 'timing', timingdiagram: 'timing', wavedrom: 'timing', waves: 'timing', digital_wave: 'timing', clock: 'timing' };
   const toSrc = p => p.src != null ? p.src : arr(p.items || p.points || p.lines || p.text || p.list).map(x => typeof x === 'string' ? x : (x && (x.label || x.t || x.text)) || '');
   Object.entries(AL).forEach(([k, t]) => { if (R[k] || !R[t]) return; R[k] = p => { const q = { ...p, kind: t };
       if (t === 'text' || t === 'tex') q.src = toSrc(p); if (t === 'graph' && !p.src) return R.text({ ...p, src: toSrc(p) }); if (t === 'plot' && !p.curves && p.f) q.curves = [{ id: 'f', f: p.f, label: p.label }];
