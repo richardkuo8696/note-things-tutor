@@ -15,7 +15,12 @@
   const col = (c, i) => { const s = String(c || '').replace(/色$/, ''); return CN[s] || (/^#|^rgb/.test(s) ? s : PAL[i % PAL.length]); };
   const soft = (hex, a) => { const m = String(hex).match(/^#([0-9a-f]{6})$/i); if (!m) return '#f1f1f4'; const n = parseInt(m[1], 16), r = n >> 16, g = n >> 8 & 255, b = n & 255, k = a == null ? .14 : a; return `rgb(${Math.round(255 - (255 - r) * k)},${Math.round(255 - (255 - g) * k)},${Math.round(255 - (255 - b) * k)})`; };
   const W = (s, px) => [...String(s == null ? '' : s)].reduce((q, c) => q + (c.charCodeAt(0) > 255 ? 1 : .56), 0) * px;   // 估字寬
-  const wrap = (s, px, maxW) => { const out = []; let line = ''; for (const ch of String(s == null ? '' : s)) { if (W(line + ch, px) > maxW && line) { out.push(line); line = ''; } line += ch; } if (line) out.push(line); return out; };
+  /* 換行：標點不放行首、最後一行不只剩一個字（「亮」單獨一行很醜）、英文單字不從中間切 */
+  const wrap = (s, px, maxW) => { const out = []; let line = ''; const str = String(s == null ? '' : s);
+    for (const ch of str) { if (W(line + ch, px) > maxW && line) { if (/^[，。、；：！？）」』,.;:!?)]$/.test(ch)) { line += ch; continue; } const m = /[A-Za-z0-9]$/.test(line) && /[A-Za-z0-9]/.test(ch) ? line.match(/^(.*\s)([A-Za-z0-9]+)$/) : null; if (m && m[1].trim()) { out.push(m[1].trimEnd()); line = m[2]; } else { out.push(line); line = ''; } } line += ch; }
+    if (line) out.push(line);
+    if (out.length > 1 && [...out[out.length - 1]].length === 1 && [...out[out.length - 2]].length >= 4) { const pv = [...out[out.length - 2]]; out[out.length - 1] = pv.pop() + out[out.length - 1]; out[out.length - 2] = pv.join(''); }
+    return out.map(x => x.trim()).filter(Boolean); };
   /* 舞台可用寬度（手機上舞台較窄）：面板太寬會被迫縮小到字級底線以下、改成鏡頭推近只看一部分，所以寬的圖先照舞台寬度排 */
   const AW = () => { const st = document.getElementById('stage'); return Math.max(480, ((st && st.clientWidth) || 1280) - 100); };
   const num = v => { const n = typeof v === 'number' ? v : parseFloat(String(v).replace(/[, ]/g, '')); return isFinite(n) ? n : 0; };
@@ -45,11 +50,14 @@
         if (it.note) txt(sv, it.note, lw + w + 12 + W(fmt(v) + unit, 21) + 14, y + bh / 2, { anchor: 'start', base: 'central', size: 18, fill: SUB, k: 'bn:' + (it.id || it.label) }); });
       el('line', { x1: lw, y1: -8, x2: lw, y2: L.length * (bh + gap) - gap + 8, stroke: '#9a9aa3', 'stroke-width': 2 }, sv);
     } else {
-      const H = 280, bw = Math.max(56, Math.min(120, Math.max(...L.map(it => W(it.label, 21))) + 4)), gap = Math.max(26, bw * .45), base = hasNeg ? H * Math.max(...vals) / (Math.max(...vals) - Math.min(...vals) || 1) : H;
+      const H = 280; let bw = Math.max(56, Math.min(120, Math.max(...L.map(it => W(it.label, 21))) + 4)), gap = Math.max(26, bw * .45); { const per = (AW() + 20) / L.length; if (bw + gap > per) { gap = Math.max(14, per * .3); bw = Math.max(34, per - gap); } }   /* 窄舞台（手機）：長條變細，不要整張被裁掉 */
+      const base = hasNeg ? H * Math.max(...vals) / (Math.max(...vals) - Math.min(...vals) || 1) : H;
       const sc = hasNeg ? H / ((Math.max(...vals, 0) - Math.min(...vals, 0)) || 1) : H / mx;
+      const uOnce = unit && Math.max(...vals.map(v => W(fmt(v) + unit, 21))) > bw + gap * .7;   /* 數字＋單位比長條寬（會跟隔壁疊）：單位只在左上寫一次 */
+      if (uOnce) txt(sv, '單位：' + unit, -10, (hasNeg ? 0 : base - H) - 48, { anchor: 'start', size: 19, fill: SUB, k: 'bu' });
       L.forEach((it, i) => { const x = i * (bw + gap), v = vals[i], h = Math.max(3, Math.abs(v) * sc), y = v >= 0 ? base - h : base, c = col(it.color, i), id = it.id || it.label;
         el('rect', { x, y, width: bw, height: h, rx: 8, fill: hl.size && !hl.has(i) ? soft(c, .45) : c, 'data-k': 'b:' + id, 'data-grow': v >= 0 ? 'y' : 'y-' }, sv);
-        txt(sv, fmt(v) + unit, x + bw / 2, v >= 0 ? y - 12 : y + h + 26, { size: 21, weight: 600, fill: hl.has(i) ? ACC : SUB, k: 'bv:' + id });
+        txt(sv, fmt(v) + (uOnce ? '' : unit), x + bw / 2, v >= 0 ? y - 12 : y + h + 26, { size: 21, weight: 600, fill: hl.has(i) ? ACC : SUB, k: 'bv:' + id });
         txt(sv, it.label, x + bw / 2, (hasNeg ? H : base) + 34, { size: 22, weight: hl.has(i) ? 700 : null, k: 'bl:' + id });
         if (it.note) txt(sv, it.note, x + bw / 2, (hasNeg ? H : base) + 62, { size: 18, fill: SUB, k: 'bn:' + id }); });
       el('line', { x1: -10, y1: base, x2: L.length * (bw + gap) - gap + 10, y2: base, stroke: '#9a9aa3', 'stroke-width': 2 }, sv);
@@ -60,10 +68,10 @@
 
   /* ---------- compare：兩三樣東西並排對照（可加列名讓同一項對齊） ---------- */
   R.compare = async p => {
-    const sv = el('svg', {}), C = items(p.cols || p.items), rows = arr(p.rows).map(String), hl = arr(p.hl).map(String);
+    const sv = el('svg', {}), C = items(p.cols || p.items || [p.left, p.right, p.third].filter(Boolean)), rows = arr(p.rows).map(String), hl = arr(p.hl).map(String);
     const n = Math.max(1, ...C.map(c => arr(c.items || c.points).length), rows.length), rl0 = rows.length ? Math.max(...rows.map(r => W(r, 20))) + 30 : 0, natural = Math.max(...C.map(c => Math.max(W(c.title, 26), ...arr(c.items || c.points).map(s => Math.min(W(s, 21), 300))))) + 40,
       cw = Math.max(170, Math.min(340, natural, (AW() - rl0 - 22 * (C.length - 1)) / Math.max(1, C.length))), rl = rows.length ? Math.max(...rows.map(r => W(r, 20))) + 30 : 0, gap = 22;
-    const lines = C.map(c => arr(c.items || c.points).map(s => wrap(s, 21, cw - 36)));
+    const lines = C.map(c => arr(c.items || c.points).map(s => wrap(s, 21, cw - 40)));
     const rh = []; for (let r = 0; r < n; r++) rh.push(Math.max(1, ...lines.map(L => (L[r] || ['']).length)) * 30 + 26);
     const HH = 64; let y = HH + 14; const ys = rh.map(h => { const a = y; y += h + 8; return a; });
     C.forEach((c, i) => { const x = rl + i * (cw + gap), cc = col(c.color, i), id = c.id || c.title || i;
