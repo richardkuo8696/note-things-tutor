@@ -530,14 +530,24 @@
         const X = mx + nx * off, Y = my + ny * off; t.setAttribute('x', X.toFixed(1)); t.setAttribute('y', (Y + 7).toFixed(1)); t.setAttribute('data-ax', X.toFixed(1)); t.setAttribute('data-ay', Y.toFixed(1)); });
     } catch (e) { } return sv; };
 
+  /* ---------- 圖示找不到（lightbulb、earth、beaker…）就畫成方框：根因是圖示庫名字是 bulb、world、flask。
+     查不到時再試：同義詞 → 把連在一起的英文字拆開（lightbulb→light bulb）→ 只用最後一個字 → 去掉複數 s ---------- */
+  if (window.ICONS && !ICONS.__mx) { const f0 = ICONS.find.bind(ICONS), SY2 = { lightbulb: 'bulb', 'light bulb': 'bulb', lamp: 'bulb', idea: 'bulb', earth: 'world', planetearth: 'world', beaker: 'flask', 'test tube': 'test-pipe', testtube: 'test-pipe', gear: 'settings', cog: 'settings', smartphone: 'device-mobile', cellphone: 'device-mobile', mobile: 'device-mobile', laptop: 'device-laptop', tv: 'device-tv', television: 'device-tv', student: 'school', students: 'school', money: 'cash', coins: 'coin', factory: 'building-factory', people: 'users', crowd: 'users', man: 'user', woman: 'user', boy: 'user', girl: 'user', flower: 'flower', seed: 'seeding', cell: 'circle-dot', bacterium: 'bacteria', germ: 'virus', magnifier: 'search', magnifyingglass: 'search', thermostat: 'thermometer', ruler: 'ruler', scale: 'scale', balance: 'scale', clock: 'clock', timer: 'clock', boat: 'ship', airplane: 'plane', aeroplane: 'plane', bike: 'bike', bicycle: 'bike' };
+    ICONS.__mx = 1; ICONS.find = async q => { const raw = String(q || '').toLowerCase().trim(); let r = await f0(raw); if (r) return r; const tries = []; if (SY2[raw]) tries.push(SY2[raw]); const flat = raw.replace(/[^a-z]/g, ''); if (SY2[flat]) tries.push(SY2[flat]);
+      for (let k = 3; k <= flat.length - 3; k++) tries.push(flat.slice(0, k) + ' ' + flat.slice(k)); const ws = raw.split(/[^a-z0-9]+/).filter(Boolean); if (ws.length > 1) tries.push(ws[ws.length - 1]); if (/s$/.test(raw)) tries.push(raw.slice(0, -1));
+      for (const t of tries) { r = await f0(t); if (r) return r; } return null; }; }
+
   /* ---------- scene（sb.js）的箭頭：小點沿箭頭方向跑，看得出「誰傳給誰」 ---------- */
   const scene0 = R.scene;
   /* 一排放不下（手機直式、東西多）：先照原樣排，量實際寬度；太寬就折成幾排（給 at 格子位置）重排，不要整排被縮很小或裁掉 */
   const bw = sv => { try { const h = document.createElement('div'); h.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden'; document.body.appendChild(h); h.appendChild(sv); const b = sv.getBBox ? null : null; let w = 0; const gs = sv.querySelectorAll('g[data-k^="it:"],g[data-k^="gp:"]'); let x0 = 1e9, x1 = -1e9; (gs.length ? [...gs] : [sv]).forEach(g => { const r = g.getBBox(); x0 = Math.min(x0, r.x); x1 = Math.max(x1, r.x + r.width); }); w = x1 - x0; h.remove(); return w; } catch (e) { return 0; } };
-  const sceneWrap = async p => { const sv = await scene0(p); try { const its = (p.items || []).filter(Boolean), lay = p.layout || 'row'; if (its.length < 3 || its.some(it => Array.isArray(it.at)) || !(lay === 'row' || !['cycle', 'column', 'grid'].includes(lay))) return sv;
+  /* 上下兩列之間有箭頭（直的或斜的）：列距加高，箭頭才看得出方向、標籤不會和上一列的說明字疊在一起 */
+  const vg = p => { const its = (p.items || []).filter(Boolean), lay = p.layout || 'row', n = its.length, cols = Math.ceil(Math.sqrt(n)), row = (it, i) => Array.isArray(it.at) ? +it.at[1] || 0 : lay === 'column' ? i : lay === 'grid' ? Math.floor(i / cols) : 0, R0 = {}; its.forEach((it, i) => R0[it.id] = row(it, i));
+    const cross = (p.arrows || []).filter(a => a && R0[a.from] != null && R0[a.to] != null && R0[a.from] !== R0[a.to]); if (!cross.length || p.vgap != null) return p; const extra = (cross.some(a => a.label) ? 46 : 20) + (its.some(it => it.note) ? 26 : 0); return { ...p, vgap: extra }; };
+  const sceneWrap = async p0 => { const p = vg(p0); const sv = await scene0(p); try { const its = (p.items || []).filter(Boolean), lay = p.layout || 'row'; if (its.length < 3 || its.some(it => Array.isArray(it.at)) || !(lay === 'row' || !['cycle', 'column', 'grid'].includes(lay))) return sv;
       const w = bw(sv), lim = AW(); if (!(w > lim)) return sv; const c0 = Math.max(1, Math.min(its.length - 1, Math.floor(its.length * lim / w))), rows = Math.ceil(its.length / c0), cols = Math.ceil(its.length / rows); if (rows < 2) return sv;
       const ar = new Set((p.arrows || []).map(a => a && a.from + '>' + a.to)), snake = [...Array(rows - 1)].every((_, r) => { const a = its[(r + 1) * cols - 1], b = its[(r + 1) * cols]; return a && b && ar.has(a.id + '>' + b.id); });   /* 一條鏈（每排最後一個指到下一排第一個）：蛇形排，箭頭才是直的 */
-      return await scene0({ ...p, items: its.map((it, i) => { const r = Math.floor(i / cols), c = i % cols; return { ...it, at: [snake && r % 2 ? cols - 1 - c : c, r] }; }) }); } catch (e) { return sv; } };
+      return await scene0(vg({ ...p, vgap: undefined, items: its.map((it, i) => { const r = Math.floor(i / cols), c = i % cols; return { ...it, at: [snake && r % 2 ? cols - 1 - c : c, r] }; }) })); } catch (e) { return sv; } };
   if (scene0) R.scene = async p => { const sv = await sceneWrap(p); try { if (p.flow === false) return sv;
       [...sv.querySelectorAll('g[data-k^="ar:"]')].slice(0, 8).forEach((g, i) => { const pth = g.querySelector('path[marker-end]'); if (!pth) return; const d = pth.getAttribute('d'); if (!d) return;
         const lg = live(sv, 'sa' + i); mover(lg, d, 1.7, pth.getAttribute('stroke') || '#6b6b75', i * .35, 5); }); } catch (e) { } return sv; };
