@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1219.2004）
+/* Note Things Beta：三段式語音轉接層（build 1219.2006）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -12588,8 +12588,8 @@ const SBV=(()=>{
     '50. wave：會動的波。{"kind":"wave","type":"travel"}（行進波，自動標 λ、A、v）｜{"kind":"wave","type":"standing","n":3}（駐波，第 n 諧音，自動標節點 N、腹點 A）｜{"kind":"wave","type":"longitudinal"}（縱波／聲波，疏密＋壓力曲線）；可加 note。\n'+
     '51. levels：能階圖／半導體能帶。{"kind":"levels","levels":[{"label":"n=1","E":-13.6},{"label":"n=2","E":-3.4},{"label":"n=3","E":-1.51}],"transitions":[["n=3","n=2","656 nm"]],"unit":"eV"}（能階照能量比例放，往下的躍遷自動畫放出的光子）｜{"kind":"levels","type":"n-type","Eg":1.12}（能帶：intrinsic／n-type／p-type，自動畫 Ec、Ev、EF、電子電洞、施體受體能階）。\n'+
     '52. profile：反應能量圖（活化能、放熱吸熱、催化劑、多步反應）。{"kind":"profile","reactants":{"label":"A + B","E":50},"products":{"label":"C","E":10},"Ea":60,"catalyst":true}：只給能量數字，曲線、Ea 與 ΔH 箭頭程式畫；多步反應用 "peaks":[60,75],"intermediates":[40]。\n'+
-    '53. dist：機率分布與統計圖（常態、二項、卜瓦松、直方圖、盒鬚圖），面積／機率由引擎算。{"kind":"dist","mu":70,"sigma":10,"shade":{"from":60,"to":80},"marks":[{"x":85,"label":"小明"}]}（shade 也可 {"gt":1.96}／{"lt":x}；"rule":true＝68-95-99.7；items:[{mu,sigma,label}] 疊幾條比較）｜{"kind":"dist","type":"binomial","n":10,"p":0.5,"shade":{"gt":7}}｜{"type":"poisson","lambda":3}｜{"type":"histogram","data":[數字…]}｜{"type":"boxplot","data":[…]}（或 items:[{label,data}] 比較幾組）。\n'+
-    '54. ptree：機率樹狀圖（條件機率、抽球、丟硬幣、篩檢偽陽性、決策樹），葉子的整條路徑機率由引擎乘（分數會約分）。{"kind":"ptree","branches":[{"label":"紅","p":"3/5","branches":[{"label":"紅","p":"2/4"},{"label":"白","p":"2/4"}]},{"label":"白","p":"2/5","branches":[…]}],"hl":["紅","白"]}；每層都一樣時用 "levels":[[{"label":"H","p":0.5},{"label":"T","p":0.5}],[…]]；"root":"篩檢" 給起點名稱。\n'+
+    '53. dist：機率統計（面積由引擎算）。{"kind":"dist","mu":70,"sigma":10,"shade":{"from":60,"to":80}}（shade 可 {"gt":x}；rule:true＝68-95-99.7；items:[{mu,sigma,label}] 疊幾條）｜type:"binomial"(n,p)｜"poisson"(lambda)｜"histogram"(data)｜"boxplot"(data 或 items:[{label,data}])。\n'+
+    '54. ptree：機率樹（條件機率、抽球、篩檢），葉子路徑機率由引擎乘。{"kind":"ptree","branches":[{"label":"紅","p":"3/5","branches":[{"label":"白","p":"2/4"},…]},…],"hl":["紅","白"]}；每層一樣用 levels:[[{label,p},…],…]；root 起點名。\n'+
     '55. unitcircle：單位圓三角函數（sin、cos、tan、特殊角、弧度、象限正負），精確值由引擎算。{"kind":"unitcircle","angle":"3π/4","show":["sin","cos","tan"],"signs":"astc"}；angle 可寫 30、"π/6"、"135°"；"special":true 標出所有特殊角弧度（"deg" 標度數）；signs:true 標各象限 (±,±)。\n'+
     '56. punnett：遺傳棋盤方格（孟德爾、單基因／雙基因雜交、X 性聯遺傳），配子、格子、基因型與表現型比例由引擎算。{"kind":"punnett","p1":"AaBb","p2":"AaBb","traits":{"A":["圓","皺"],"B":["黃","綠"]}}（traits＝[顯性名, 隱性名]）；性聯：{"p1":"XAXa","p2":"XAY","traits":{"A":["正常","色盲"]}}；hl:["aa"] 只亮某些格。\n'+
     '57. market：供需圖（經濟學：均衡、需求／供給移動、價格上下限、消費者與生產者剩餘），均衡點由引擎算。{"kind":"market","shift":{"demand":"right"}}｜{"kind":"market","demand":"P = 100 - 2Q","supply":"P = 20 + 2Q","ceiling":40}（短缺量自動算）｜"floor":數字（過剩）｜"surplus":true（塗剩餘）；不給 demand／supply 就畫示意圖。\n'+
@@ -12597,7 +12597,7 @@ const SBV=(()=>{
     '59. projectile：拋體運動（斜拋、水平拋射、從高處拋），射程、最高點、時間由引擎算，球會沿軌跡飛，畫等時間點與 vx（不變）vy（變）分量。{"kind":"projectile","v0":20,"angle":45}｜{"v0":15,"angle":0,"h":20}（從 20 m 高水平拋）；g 預設 9.8。\n'+
     '60. lintrans：線性變換（線性代數：矩陣把平面拉歪、旋轉、剪切、行列式＝面積倍數、特徵向量），格線會從方格平滑變形，î ĵ 跑到矩陣兩行。{"kind":"lintrans","matrix":[[2,1],[0,1]],"v":[1,1]}；"eigen":true 畫特徵向量方向與 λ。\n'+
     '61. shm：簡諧運動（彈簧振子、單擺），物體真的來回動，旁邊 x–t 圖的點同步走，週期由引擎算。{"kind":"shm","m":1,"k":4,"A":0.1}｜{"kind":"shm","type":"pendulum","L":1,"A":15}（A 是角度）。\n'+
-    '62. ds：資料結構（程式設計、資料結構課）。{"kind":"ds","type":"bst","insert":[50,30,70,20,40],"search":40}（引擎建樹、搜尋路徑上色）｜{"type":"max_heap","values":[…],"build":true}（樹＋陣列索引對齊；不給 build 就照陣列畫）｜{"type":"linked_list","values":[…],"hl":["9"]}｜{"type":"stack","values":["A","B"],"push":"C"}｜{"type":"queue","values":[…]}。\n'+
+    '62. ds：資料結構。{"kind":"ds","type":"bst","insert":[50,30,70],"search":30}｜type:"max_heap"(values, build:true)｜"linked_list"(values, hl)｜"stack"(values, push)｜"queue"(values)。\n'+
     '63. field：電場線（點電荷、偶極、同號電荷、等位線），引擎沿電場積分畫線與方向箭頭。{"kind":"field","charges":[{"q":2,"x":-1.5,"y":0},{"q":-1,"x":1.5,"y":0}],"equi":true}；簡寫 {"kind":"field","type":"dipole"}｜"same"（兩個正電荷）。\n'+
     '64. bfield：載流導線的磁場（⊙ 流出、⊗ 流入、兩條平行同向／反向電流），引擎算磁力線圈與右手定則方向。{"kind":"bfield","wires":[{"I":1,"x":-1.4,"y":0},{"I":-1,"x":1.4,"y":0}]}；I 正＝流出紙面；簡寫 "type":"anti"｜"same"。\n'+
     '\n座標圖（5. plot）補充：講斜率怎麼變、運動、沿著曲線走時加 "trace":"曲線id"，會有一個點沿曲線來回走。黎曼和加 "riemann":{"under":"曲線id","from":0,"to":2,"n":6,"rule":"left|right|mid","label":"n = 6"}（下一格把 n 加大，長方形會變細變多）。shade 可加 "base":數值（塗到那條水平線為止，例如消費者剩餘＝需求線和價格線之間）或 "lower":"曲線id"（兩條曲線之間）。\n電路圖（9. circuit）補充：也可以寫 U 運算放大器「U1 正輸入 負輸入 輸出」、Q 電晶體「Q1 集極 基極 射極」（pnp 在最後加 pnp）、M MOSFET「M1 汲極 閘極 源極 nmos」（或 pmos；CMOS 反相器直接寫兩顆）、相依電源 E（電壓控電壓「E1 正 負 控制正 控制負 增益」）、G（電壓控電流，同格式）、F／H（電流控電流／電壓「F1 正 負 V1 增益」）；一端接地的直流電源會自動畫成頂端的電源線（+12 V），輸出節點取名 out、輸入取名 in 會畫成端點。引擎會排成課本的樣子（電源在左、上排串聯、往下並聯、回授在運放上方）。講到電流怎麼流、哪條支路電流大、電橋平衡時，加 "flow":true：引擎會真的把電路解出來，讓小點沿電流方向流動（電流越大流越快、沒電流的支路不動）；講電子移動方向時寫 "flow":"electron"（反方向、藍色）。只支援沒有運放和電晶體的電路。\n'+
