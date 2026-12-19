@@ -58,7 +58,8 @@ async function inspect(spec){ stop(); await SB.load(spec); const H=window.htmlTo
   rep.engine_issues=SB.issues.slice(); return {rep,imgs}; }
 addEventListener('message',async e=>{ const m=e.data||{}; if(!m.cmd) return; const reply=x=>parent.postMessage(Object.assign({id:m.id},x),'*');
   try{
-    if(m.cmd==='play'){ stop(); await SB.load(m.spec); loop(); reply({ok:1,ov:SB.frames.map(F=>F.ovLeft||[])}); }
+    if(m.cmd==='goto'){ SB.cue(m.fi); if(!playing&&!SB.done) loopKeep(); return; }
+    if(m.cmd==='play'){ stop(); SB.cueT=[]; await SB.load(m.spec); loop(); reply({ok:1,ov:SB.frames.map(F=>F.ovLeft||[])}); }
     else if(m.cmd==='extend'){ const t=SB.time, was=playing; stop(); await SB.load(m.spec); while(SB.time<t-0.05&&!SB.done) SB.advance(Math.min(.1,t-SB.time)); lastFi=SB.fi; if(!SB.done){ loopKeep(); } else parent.postMessage({ev:'end'},'*'); reply({ok:1,ov:SB.frames.map(F=>F.ovLeft||[])}); }
     else if(m.cmd==='inspect'){ reply(await inspect(m.spec)); }
     else if(m.cmd==='describe'){ stop(); await SB.load(m.spec); const k=SB.frames.length-1; const end=SB.frames[k]._end; while(SB.time<end-.15&&!SB.done) SB.advance(.1); await new Promise(r=>setTimeout(r,30));

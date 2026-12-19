@@ -290,7 +290,23 @@ function trim() { const H = G.hist; let guard = 0;
   let imgs = 0; for (let i = H.length - 1; i >= 0; i--) { const c = H[i].content; if (!Array.isArray(c)) continue; for (let j = c.length - 1; j >= 0; j--) if (c[j].type === 'image' && ++imgs > 2) c[j] = { type: 'text', text: '（這裡原本有一張圖片／畫面截圖）' }; }
   while ((H.length > 60 || (H.length && (H[0].role !== 'user' || H[0].content.some(b => b.type === 'tool_result')))) && guard++ < 200) H.shift(); }
 function userText(t) { const b = []; if (G.img) { b.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: G.img } }); G.img = null; } b.push({ type: 'text', text: t }); return b; }
-function sysText(sys) { return [{ type: 'text', text: sys, cache_control: { type: 'ephemeral' } }, { type: 'text', text: BRIDGE_SYS }]; }
+function sysText(sys) { return [{ type: 'text', text: sys, cache_control: { type: 'ephemeral' } }, { type: 'text', text: BRIDGE_SYS + (MSYNC() ? SYNC_SYS : '') }]; }
+/* ---------- MIX A 語音同步（Richard 12/19：語音講什麼，畫面就顯示什麼）----------
+   根因是兩個作者＋兩個時鐘：老師的話和分鏡畫面由不同模型各寫各的，分鏡又照字數自己計時換格。
+   改成：show 一叫，分鏡老師（mixa/mix-voice.js）寫的每格 say 就是要念的話，經這裡的念稿管線用老師的聲音念；
+   念稿送出時記下每格第一個字的位置，ElevenLabs 回逐字時間後算出那個字開始播的時刻，才叫畫面換到那一格（window.__sbv.cue）。
+   只在 window.__mixSync（mixa.html）開；localStorage mixa_sync=0 關。 */
+const MSYNC = () => !!window.__mixSync && LS.get('mixa_sync', '1') !== '0';
+const SYNC_SYS = `
+- （畫圖與講解一起）呼叫 show 時，畫圖助手會照你的 request 一起寫好這段的講解，並用你的聲音邊畫邊念，畫面跟著念到的地方換。所以要教內容就先呼叫 show：request 寫清楚這段要教什麼、用哪個例子與數值、講到哪裡、最後要不要問學生問題；呼叫前最多說一句很短的過場。工具結果回來後不要重講那段講解，只做下一步（問學生、或下一段再呼叫 show）。不要自己長篇講解而不呼叫 show。`;
+const SYNC_AFTER = '（系統：上面那段是你剛才配合白板分鏡講的話，學生正在聽，畫面跟著念到的地方換。不要重講那段。如果那段最後已經問了學生問題，或這段已經講完，就什麼字都不要輸出、停下等學生；需要接著教下一段，就先呼叫 show（request 寫清楚下一段要教什麼），不要自己講內容。）';
+const HUB = { cur: null, n: 0 };
+window.__mixHub = { begin(meta) { const self = HUB.cur, T = self && self.turn; if (!MSYNC() || !T || T.over || T.cut || !T.narQ || !T.narQ.length) return null;
+  const q = T.narQ.shift(); clearTimeout(q.tm); const N = { id: 'n' + (++HUB.n), k: -1, text: '', frames: [], q: [], res: q.res, imm: !(T.narList || []).some(x => !x.audDone) };
+  N.cur = N.imm ? 0 : -1; (T.narList = T.narList || []).push(N);
+  if (N.imm) setTimeout(() => { try { window.__sbv && window.__sbv.cue(N.id, 0); } catch (e) {} }, 0);
+  Log.add('同步', '分鏡旁白接上語音' + (N.imm ? '（第一格馬上播）' : '（等前一段念完才換圖）'));
+  return { id: N.id, ctx: planTranscript(), say: (k, d) => self.narSay(T, N, k, d), end: r => self.narEnd(T, N, r || {}) }; } };
 
 /* ---------- 假連線：對 App 來說就是原本的語音 AI ---------- */
 class TriLive extends EventTarget {
@@ -427,14 +443,14 @@ class TriLive extends EventTarget {
   playAudio(T, a, al) { if (this.turn !== T || T.cut) return;
         if (!T.firstAudio) { T.firstAudio = true; T.lat.voice = now(); T.a0 = now(); this.playEnd = now(); if (T.lat.t0) { G.lastVoice = (T.lat.voice - T.lat.t0) / 1000; UI.tick(); } }
         if (al && al.chars) al.chars.forEach((c, k) => T.marks.push({ t: T.aud + (al.charStartTimesMs[k] || 0), c }));
-        const ms = (a.length * 3 / 4) / 48; T.aud += ms; this.playEnd = Math.max(this.playEnd, now()) + ms;
+        const ms = (a.length * 3 / 4) / 48; if (MSYNC()) this.cueScan(T, Math.max(this.playEnd, now()), al, ms); T.aud += ms; this.playEnd = Math.max(this.playEnd, now()) + ms;
         this.emit({ serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: a } }] } } }); }
 
   say(T, s, flushNow) { if (T.cut) return; if (s) { T.said += s; T.curText += s; this.emit({ serverContent: { outputTranscription: { text: s } } }); }
     /* 串流是一小段一小段來的：結尾還在寫的數字或式子（例如「2」後面可能接「5 m/s」）先留著，下一段來了再一起轉成念法 */
     let raw = (T.hold || '') + (s || ''); T.hold = '';
     if (!flushNow) { const m = raw.match(HOLD_RE); if (m && m[0].length < 40) { T.hold = m[0]; raw = raw.slice(0, m.index); } }
-    if (!raw) return; const sp = speakable(raw); if (!sp) return; T.spoken += raw; T.since += sp.length; T.spN = (T.spN || 0) + norm(sp).length;
+    if (!raw) return; const sp = speakable(raw); if (!sp) return; T.spC = (T.spC || 0) + sp.replace(/\s/g, '').length; T.spoken += raw; T.since += sp.length; T.spN = (T.spN || 0) + norm(sp).length;
     /* 送念稿的時機：
        1. 這回合第一段、或 Haiku 那句之後 Sonnet 的第一個子句：一到逗號／句號就送（不讓第一句念完後出現空檔）
        2. 已排隊的聲音剩不到 1.8 秒：下一個子句一到就送（避免斷音）
@@ -445,6 +461,25 @@ class TriLive extends EventTarget {
     if (!flush && clause && T.since >= 6 && (!T.flushed || T.needSoon || (T.firstAudio && left < 1800))) flush = true;
     if (flush) T.needSoon = false;
     T.tts.text(sp, flush); if (flush) { T.since = 0; T.flushed = true; } }
+
+  /* ---- MIX A 語音同步 ---- */
+  narExpect(T) { let q; const p = new Promise(res => { q = { res }; (T.narQ = T.narQ || []).push(q); q.tm = setTimeout(() => q.drop(), 8000); });
+    q.drop = () => { const i = T.narQ.indexOf(q); if (i >= 0) { T.narQ.splice(i, 1); clearTimeout(q.tm); q.res(''); } }; p.q = q; return p; }
+  narSay(T, N, k, d) { if (T.cut || this.turn !== T || N.ended) return; if (!T.narOpen) { N.q.push([k, d]); return; }
+    if (k !== N.k) { this.say(T, '', true); if (!(k === 0 && N.imm)) (T.cues = T.cues || []).push({ N, k, pos: T.spC || 0 }); N.k = k; N.frames[k] = ''; }
+    N.frames[k] += d; N.text += d; const c0 = T.curText.length; this.say(T, d); T.curText = T.curText.slice(0, c0); }
+  narEnd(T, N, r) { if (N.ended) return; const fin = () => { if (N.ended) return; N.ended = true; this.say(T, '', true);
+      if (N.text) (T.cues = T.cues || []).push({ N, k: Math.max(r.n || 0, N.k + 1), pos: Math.max(0, (T.spC || 0) - 1), extra: 900, end: true }); else N.audDone = true;
+      Log.add('同步', '分鏡旁白寫完（' + (N.k + 1) + ' 格、' + N.text.length + ' 字）'); N.res(N.text); };
+    if (T.cut || this.turn !== T) { N.ended = true; N.audDone = true; N.res(N.text); return; } if (!T.narOpen) N.q.push(fin); else fin(); }
+  narFlush(T) { T.narOpen = true; (T.narList || []).forEach(N => { const q = N.q; N.q = []; q.forEach(x => typeof x === 'function' ? x() : this.narSay(T, N, x[0], x[1])); }); }
+  heardOf(N) { return N ? N.frames.slice(0, Math.max(0, N.cur) + 1).join('') : ''; }
+  /* 念稿逐字時間 → 每格第一個字開始播的時刻 → 叫畫面換格（沒有逐字時間就用每秒約 4.5 字估） */
+  cueScan(T, cs, al, ms) { T.cues = T.cues || [];
+    const fire = (c, at) => setTimeout(() => { if (T.cut || T.cueStop || this.turn !== T) return; c.N.cur = Math.max(c.N.cur, c.k); if (c.end) c.N.audDone = true; try { window.__sbv && window.__sbv.cue(c.N.id, c.k); } catch (e) {} }, Math.max(0, at - now()));
+    if (al && al.chars && al.chars.length) al.chars.forEach((ch, i) => { if (/\s/.test(ch)) return; const idx = T.alC || 0; T.alC = idx + 1;
+      while (T.cues.length && T.cues[0].pos <= idx) { const c = T.cues.shift(); fire(c, cs + (al.charStartTimesMs[i] || 0) + (c.extra || 0)); } });
+    else { const a0 = T.alC || 0; T.alC = a0 + ms * 0.0045; while (T.cues.length && T.cues[0].pos <= T.alC) { const c = T.cues.shift(); fire(c, cs + Math.max(0, (c.pos - a0) / 0.0045) + (c.extra || 0)); } } }
 
   async opener(T) { const t0 = now(); let txt = '', done = false; const ac = new AbortController(); const onAbort = () => ac.abort(); T.ac.signal.addEventListener('abort', onAbort);
     return await new Promise(resolve => { const fin = why => { if (done) return; done = true; T.ac.signal.removeEventListener('abort', onAbort); try { ac.abort(); } catch (e) {}
@@ -470,6 +505,10 @@ class TriLive extends EventTarget {
       const args = { request: req }; const ps = tool.input_schema && tool.input_schema.properties; if (subject && ps && ps.subject) args.subject = subject;
       this.emit({ toolCall: { functionCalls: [{ id, name: 'show', args }] } }); };
     this.watchBoard(T);   /* 聲音從現在起等圖（最多等 1 秒） */
+    if (MSYNC()) { /* 語音同步：不先叫 Haiku 想畫什麼，學生原話＋最近對話直接交給分鏡老師一邊畫一邊講（省掉約 1 秒） */
+      T.fdNar = this.narExpect(T); T.fdSync = true; T.shows = 1; T.lat.plan = now(); Log.add('第一張圖', '語音同步：直接交給分鏡老師邊畫邊講：' + text.slice(0, 60));
+      go('學生剛說：「' + text.slice(0, 200) + '」。由你一邊畫一邊講這一段（每格的 say 會用老師的聲音念給學生聽）：要解題就從題目的圖形與已知量開始一步一步講，要學概念就從核心圖開始；學生說圖錯了就照他說的重畫；學生在回答問題就先講他答得對不對再往下。');
+      return true; }
     if (LS.get('beta_fdplan', '1') === '0') {
       /* 邊寫邊畫：直接把學生原話交給 Haiku 畫（快，但 12/16 實測較容易畫錯） */
       let prev = ''; for (let i = G.hist.length - 2; i >= 0; i--) { const m = G.hist[i]; if (m.role === 'assistant') { prev = (Array.isArray(m.content) ? m.content : []).filter(c => c.type === 'text').map(c => c.text).join(' ').slice(-160); break; } }
@@ -507,17 +546,22 @@ class TriLive extends EventTarget {
   async run(T, o) { let op = '';
     /* 學生說話／打字的回合：Haiku 畫第一張與 Sonnet 開口同時開跑（不互等） */
     let fdSys = null;
+    HUB.cur = this;
     if (o.opener && FIRSTDRAW() && /學生|打字/.test(o.why || '') && this.firstDraw(T, o.text)) { T.fdOn = true;
-      fdSys = { role: 'system', content: '（白板）畫圖助手正依學生這句話畫「第一張圖」，幾秒內就出現在白板上。這張不用你畫：先不要呼叫 show，直接開口講解（可以說「我們看圖」）。講完第一段後，講到需要第二張圖（例如下一個步驟、旋轉、受力變化、推導的下一步）就呼叫 show 畫第二張，再接著講。' }; }
+      if (!T.fdSync) fdSys = { role: 'system', content: '（白板）畫圖助手正依學生這句話畫「第一張圖」，幾秒內就出現在白板上。這張不用你畫：先不要呼叫 show，直接開口講解（可以說「我們看圖」）。講完第一段後，講到需要第二張圖（例如下一個步驟、旋轉、受力變化、推導的下一步）就呼叫 show 畫第二張，再接著講。' }; }
     if (o.opener && OPENER()) { op = await this.opener(T); if (T.cut) return; if (op) { T.tts.text('', true); T.flushed = true; T.since = 0; T.needSoon = true; } }
     else T.lat.opDone = now();
+    T.narOpen = true; this.narFlush(T);
+    if (T.fdNar) { const nt = await T.fdNar; T.fdNar = null; if (T.cut) return;
+      if (nt) { addAssistant([{ type: 'text', text: (op || '') + nt }]); op = ''; T.fdAdded = true; addUser([{ type: 'text', text: SYNC_AFTER }]); }
+      else { T.fdOn = false; T.fdSync = false; Log.add('同步', '分鏡沒接上，老師照舊自己講'); } }
     let extra = op ? [{ role: 'system', content: contSys(op) }] : []; if (fdSys) extra.push(fdSys);
     for (let step = 0; step < 6; step++) { if (T.cut) return;
       T.curTools = []; const tAsk = now(), len0 = T.curText.length;
       let res; const ask = model => claude({ model, max_tokens: 1500, system: sysText(this.sys), messages: G.hist.concat(extra), tools: this.tools, signal: T.ac.signal, cache: true,
         onText: d => { if (T.cut) return; if (!T.lat.tok) { T.lat.tok = now(); T.lat.ask = tAsk; } this.say(T, d); },
         onTool: b => { if (T.cut) return; T.tts.text('', true); T.since = 0; T.needSoon = true;
-          if (T.fdOn && b.name === 'show' && ((step === 0 && T.curText.length - len0 < 25) || sameDraw(T.fdReq, (b.input || {}).request))) { Log.add('畫圖', 'Sonnet 想再畫第一張，略過（Haiku 已在畫）'); T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: Promise.resolve('這張跟白板上的第一張圖重複（第一張畫的是：' + String(T.fdReq || '').slice(0, 120) + '），這次不重畫。接著講解；需要不同內容的第二張圖再呼叫 show。') }); return; }
+          if (T.fdOn && b.name === 'show' && ((step === 0 && !T.fdSync && T.curText.length - len0 < 25) || sameDraw(T.fdReq, (b.input || {}).request))) { Log.add('畫圖', 'Sonnet 想再畫第一張，略過（Haiku 已在畫）'); T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: Promise.resolve('這張跟白板上的第一張圖重複（第一張畫的是：' + String(T.fdReq || '').slice(0, 120) + '），這次不重畫。接著講解；需要不同內容的第二張圖再呼叫 show。') }); return; }
           this.callTool(T, b); } });
       try { res = await ask(T.model || BRAIN()); }
       catch (e) { if (T.cut || e.name === 'AbortError' || T.model === HAIKU || T.curText.length > len0 || T.curTools.length) throw e; Log.add('大腦', (BRAINS[BRAIN()] || '') + ' 失敗（' + e.message + '），這回合改用 Haiku 接', true); T.model = HAIKU; res = await ask(HAIKU); }
@@ -542,7 +586,11 @@ class TriLive extends EventTarget {
     this.say(T, '', true); if (T.spoken.trim()) T.tts.end(); else { T.tts.cancel(); T.ttsDone = true; }
     this.maybeEnd(T); }
 
-  callTool(T, b) { let res; const p = new Promise(r => { res = r; }); T.wait[b.id] = out => { delete T.wait[b.id]; res(out); };
+  callTool(T, b) { let res; let p = new Promise(r => { res = r; }); T.wait[b.id] = out => { delete T.wait[b.id]; res(out); };
+    if (MSYNC() && b.name === 'show') { T.shows = (T.shows || 0) + 1;
+      if (T.shows > 2) { delete T.wait[b.id]; T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: Promise.resolve('（這回合已經講了兩段，先不畫：停下來問學生一個問題或等學生回應，下一回合再畫。）') }); Log.add('同步', '這回合第 3 段，先停下等學生'); return; }
+      const np = this.narExpect(T), ap = p.then(out => { np.q.drop(); return out; });   /* App 回覆時還沒開始畫（被 App 擋掉）就不用等旁白 */
+      p = Promise.all([ap, np]).then(([out, nt]) => nt ? '（畫面和講解已經在播：畫圖助手照你的 request 寫好這段講解，正用你的聲音念給學生聽，畫面跟著念到的地方換。學生會聽到：「' + nt.slice(0, 1500) + '」。不要重講這段；接著做下一步：問學生問題，或需要下一段時再呼叫 show。）' : out); }
     T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p });
     Log.add('工具', b.name + ' ' + JSON.stringify(b.input).slice(0, 120));
     this.emit({ toolCall: { functionCalls: [{ id: b.id, name: b.name, args: b.input || {} }] } });
@@ -555,11 +603,13 @@ class TriLive extends EventTarget {
     if (this.queue.length) { const q = this.queue.join('\n'); this.queue = []; addUser(userText(q)); setTimeout(() => { if (this.readyState === 1 && (!this.turn || this.turn.over)) this.startTurn({ opener: true, lat: { t0: now() }, why: '程式提示' }); }, 30); } }
 
   /* 打斷：停大腦、停念稿、告訴 App（它會停掉播放），把學生沒聽到的部分記進對話 */
-  interrupt(why) { const T = this.turn; this.playEnd = 0; this.emit({ serverContent: { interrupted: true } });
+  interrupt(why) { const T = this.turn; this.playEnd = 0; if (T) T.cueStop = true;   /* 語音同步：聲音停了，畫面也停在這格 */ this.emit({ serverContent: { interrupted: true } });
     if (!T || T.over) { Log.add('打斷', why + '（停播放）'); return; }
     T.over = true; T.cut = true; try { T.ac.abort(); } catch (e) {} T.tts.cancel(); Log.add('打斷', why);
     this.lastSpoken = T.spoken.slice(-400);
-    if (!T.llmDone && T.pendUses) { addUser(T.pendUses.map(u => ({ type: 'tool_result', tool_use_id: u.id, content: '（已送出；老師被打斷）' }))); T.pendUses = null; Object.values(T.wait).forEach(w => w('（被打斷）')); }
+    const nl = T.narList || [], nN = nl[nl.length - 1], nh = this.heardOf(nN);
+    if (MSYNC() && T.fdSync && !T.fdAdded && nl.length && !T.pendUses) { T.llmDone = true; addAssistant([{ type: 'text', text: T.curText.trim() + this.heardOf(nl[0]) + '（學生聽到這裡就插話了，白板停在這格）' }]); Object.values(T.wait).forEach(w => w('（被打斷）')); }
+    if (!T.llmDone && T.pendUses) { addUser(T.pendUses.map(u => ({ type: 'tool_result', tool_use_id: u.id, content: u.name === 'show' && nN && MSYNC() ? '（畫面和講解播到一半被學生打斷，白板停在那格；學生聽到的是：「' + nh.slice(0, 1200) + '」）' : '（已送出；老師被打斷）' }))); T.pendUses = null; Object.values(T.wait).forEach(w => w('（被打斷）')); }
     else if (!T.llmDone) { const txt = T.curText; let heard = txt;
       if (T.a0 && T.aud > 0) { const el = now() - T.a0; const totalN = norm(T.said).length, curN = norm(txt).length, before = totalN - curN;
         let n = T.marks.length ? norm(T.marks.filter(m => m.t <= el).map(m => m.c).join('')).length : Math.round(totalN * Math.min(1, el / T.aud));

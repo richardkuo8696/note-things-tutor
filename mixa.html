@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
-<title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1219.1039）
+<title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixSync=1;</script><script id="vcBridge">
+/* Note Things Beta：三段式語音轉接層（build 1219.1240）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -373,7 +373,23 @@ function trim() { const H = G.hist; let guard = 0;
   let imgs = 0; for (let i = H.length - 1; i >= 0; i--) { const c = H[i].content; if (!Array.isArray(c)) continue; for (let j = c.length - 1; j >= 0; j--) if (c[j].type === 'image' && ++imgs > 2) c[j] = { type: 'text', text: '（這裡原本有一張圖片／畫面截圖）' }; }
   while ((H.length > 60 || (H.length && (H[0].role !== 'user' || H[0].content.some(b => b.type === 'tool_result')))) && guard++ < 200) H.shift(); }
 function userText(t) { const b = []; if (G.img) { b.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: G.img } }); G.img = null; } b.push({ type: 'text', text: t }); return b; }
-function sysText(sys) { return [{ type: 'text', text: sys, cache_control: { type: 'ephemeral' } }, { type: 'text', text: BRIDGE_SYS }]; }
+function sysText(sys) { return [{ type: 'text', text: sys, cache_control: { type: 'ephemeral' } }, { type: 'text', text: BRIDGE_SYS + (MSYNC() ? SYNC_SYS : '') }]; }
+/* ---------- MIX A 語音同步（Richard 12/19：語音講什麼，畫面就顯示什麼）----------
+   根因是兩個作者＋兩個時鐘：老師的話和分鏡畫面由不同模型各寫各的，分鏡又照字數自己計時換格。
+   改成：show 一叫，分鏡老師（mixa/mix-voice.js）寫的每格 say 就是要念的話，經這裡的念稿管線用老師的聲音念；
+   念稿送出時記下每格第一個字的位置，ElevenLabs 回逐字時間後算出那個字開始播的時刻，才叫畫面換到那一格（window.__sbv.cue）。
+   只在 window.__mixSync（mixa.html）開；localStorage mixa_sync=0 關。 */
+const MSYNC = () => !!window.__mixSync && LS.get('mixa_sync', '1') !== '0';
+const SYNC_SYS = `
+- （畫圖與講解一起）呼叫 show 時，畫圖助手會照你的 request 一起寫好這段的講解，並用你的聲音邊畫邊念，畫面跟著念到的地方換。所以要教內容就先呼叫 show：request 寫清楚這段要教什麼、用哪個例子與數值、講到哪裡、最後要不要問學生問題；呼叫前最多說一句很短的過場。工具結果回來後不要重講那段講解，只做下一步（問學生、或下一段再呼叫 show）。不要自己長篇講解而不呼叫 show。`;
+const SYNC_AFTER = '（系統：上面那段是你剛才配合白板分鏡講的話，學生正在聽，畫面跟著念到的地方換。不要重講那段。如果那段最後已經問了學生問題，或這段已經講完，就什麼字都不要輸出、停下等學生；需要接著教下一段，就先呼叫 show（request 寫清楚下一段要教什麼），不要自己講內容。）';
+const HUB = { cur: null, n: 0 };
+window.__mixHub = { begin(meta) { const self = HUB.cur, T = self && self.turn; if (!MSYNC() || !T || T.over || T.cut || !T.narQ || !T.narQ.length) return null;
+  const q = T.narQ.shift(); clearTimeout(q.tm); const N = { id: 'n' + (++HUB.n), k: -1, text: '', frames: [], q: [], res: q.res, imm: !(T.narList || []).some(x => !x.audDone) };
+  N.cur = N.imm ? 0 : -1; (T.narList = T.narList || []).push(N);
+  if (N.imm) setTimeout(() => { try { window.__sbv && window.__sbv.cue(N.id, 0); } catch (e) {} }, 0);
+  Log.add('同步', '分鏡旁白接上語音' + (N.imm ? '（第一格馬上播）' : '（等前一段念完才換圖）'));
+  return { id: N.id, ctx: planTranscript(), say: (k, d) => self.narSay(T, N, k, d), end: r => self.narEnd(T, N, r || {}) }; } };
 
 /* ---------- 假連線：對 App 來說就是原本的語音 AI ---------- */
 class TriLive extends EventTarget {
@@ -510,14 +526,14 @@ class TriLive extends EventTarget {
   playAudio(T, a, al) { if (this.turn !== T || T.cut) return;
         if (!T.firstAudio) { T.firstAudio = true; T.lat.voice = now(); T.a0 = now(); this.playEnd = now(); if (T.lat.t0) { G.lastVoice = (T.lat.voice - T.lat.t0) / 1000; UI.tick(); } }
         if (al && al.chars) al.chars.forEach((c, k) => T.marks.push({ t: T.aud + (al.charStartTimesMs[k] || 0), c }));
-        const ms = (a.length * 3 / 4) / 48; T.aud += ms; this.playEnd = Math.max(this.playEnd, now()) + ms;
+        const ms = (a.length * 3 / 4) / 48; if (MSYNC()) this.cueScan(T, Math.max(this.playEnd, now()), al, ms); T.aud += ms; this.playEnd = Math.max(this.playEnd, now()) + ms;
         this.emit({ serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: a } }] } } }); }
 
   say(T, s, flushNow) { if (T.cut) return; if (s) { T.said += s; T.curText += s; this.emit({ serverContent: { outputTranscription: { text: s } } }); }
     /* 串流是一小段一小段來的：結尾還在寫的數字或式子（例如「2」後面可能接「5 m/s」）先留著，下一段來了再一起轉成念法 */
     let raw = (T.hold || '') + (s || ''); T.hold = '';
     if (!flushNow) { const m = raw.match(HOLD_RE); if (m && m[0].length < 40) { T.hold = m[0]; raw = raw.slice(0, m.index); } }
-    if (!raw) return; const sp = speakable(raw); if (!sp) return; T.spoken += raw; T.since += sp.length; T.spN = (T.spN || 0) + norm(sp).length;
+    if (!raw) return; const sp = speakable(raw); if (!sp) return; T.spC = (T.spC || 0) + sp.replace(/\s/g, '').length; T.spoken += raw; T.since += sp.length; T.spN = (T.spN || 0) + norm(sp).length;
     /* 送念稿的時機：
        1. 這回合第一段、或 Haiku 那句之後 Sonnet 的第一個子句：一到逗號／句號就送（不讓第一句念完後出現空檔）
        2. 已排隊的聲音剩不到 1.8 秒：下一個子句一到就送（避免斷音）
@@ -528,6 +544,25 @@ class TriLive extends EventTarget {
     if (!flush && clause && T.since >= 6 && (!T.flushed || T.needSoon || (T.firstAudio && left < 1800))) flush = true;
     if (flush) T.needSoon = false;
     T.tts.text(sp, flush); if (flush) { T.since = 0; T.flushed = true; } }
+
+  /* ---- MIX A 語音同步 ---- */
+  narExpect(T) { let q; const p = new Promise(res => { q = { res }; (T.narQ = T.narQ || []).push(q); q.tm = setTimeout(() => q.drop(), 8000); });
+    q.drop = () => { const i = T.narQ.indexOf(q); if (i >= 0) { T.narQ.splice(i, 1); clearTimeout(q.tm); q.res(''); } }; p.q = q; return p; }
+  narSay(T, N, k, d) { if (T.cut || this.turn !== T || N.ended) return; if (!T.narOpen) { N.q.push([k, d]); return; }
+    if (k !== N.k) { this.say(T, '', true); if (!(k === 0 && N.imm)) (T.cues = T.cues || []).push({ N, k, pos: T.spC || 0 }); N.k = k; N.frames[k] = ''; }
+    N.frames[k] += d; N.text += d; const c0 = T.curText.length; this.say(T, d); T.curText = T.curText.slice(0, c0); }
+  narEnd(T, N, r) { if (N.ended) return; const fin = () => { if (N.ended) return; N.ended = true; this.say(T, '', true);
+      if (N.text) (T.cues = T.cues || []).push({ N, k: Math.max(r.n || 0, N.k + 1), pos: Math.max(0, (T.spC || 0) - 1), extra: 900, end: true }); else N.audDone = true;
+      Log.add('同步', '分鏡旁白寫完（' + (N.k + 1) + ' 格、' + N.text.length + ' 字）'); N.res(N.text); };
+    if (T.cut || this.turn !== T) { N.ended = true; N.audDone = true; N.res(N.text); return; } if (!T.narOpen) N.q.push(fin); else fin(); }
+  narFlush(T) { T.narOpen = true; (T.narList || []).forEach(N => { const q = N.q; N.q = []; q.forEach(x => typeof x === 'function' ? x() : this.narSay(T, N, x[0], x[1])); }); }
+  heardOf(N) { return N ? N.frames.slice(0, Math.max(0, N.cur) + 1).join('') : ''; }
+  /* 念稿逐字時間 → 每格第一個字開始播的時刻 → 叫畫面換格（沒有逐字時間就用每秒約 4.5 字估） */
+  cueScan(T, cs, al, ms) { T.cues = T.cues || [];
+    const fire = (c, at) => setTimeout(() => { if (T.cut || T.cueStop || this.turn !== T) return; c.N.cur = Math.max(c.N.cur, c.k); if (c.end) c.N.audDone = true; try { window.__sbv && window.__sbv.cue(c.N.id, c.k); } catch (e) {} }, Math.max(0, at - now()));
+    if (al && al.chars && al.chars.length) al.chars.forEach((ch, i) => { if (/\s/.test(ch)) return; const idx = T.alC || 0; T.alC = idx + 1;
+      while (T.cues.length && T.cues[0].pos <= idx) { const c = T.cues.shift(); fire(c, cs + (al.charStartTimesMs[i] || 0) + (c.extra || 0)); } });
+    else { const a0 = T.alC || 0; T.alC = a0 + ms * 0.0045; while (T.cues.length && T.cues[0].pos <= T.alC) { const c = T.cues.shift(); fire(c, cs + Math.max(0, (c.pos - a0) / 0.0045) + (c.extra || 0)); } } }
 
   async opener(T) { const t0 = now(); let txt = '', done = false; const ac = new AbortController(); const onAbort = () => ac.abort(); T.ac.signal.addEventListener('abort', onAbort);
     return await new Promise(resolve => { const fin = why => { if (done) return; done = true; T.ac.signal.removeEventListener('abort', onAbort); try { ac.abort(); } catch (e) {}
@@ -553,6 +588,10 @@ class TriLive extends EventTarget {
       const args = { request: req }; const ps = tool.input_schema && tool.input_schema.properties; if (subject && ps && ps.subject) args.subject = subject;
       this.emit({ toolCall: { functionCalls: [{ id, name: 'show', args }] } }); };
     this.watchBoard(T);   /* 聲音從現在起等圖（最多等 1 秒） */
+    if (MSYNC()) { /* 語音同步：不先叫 Haiku 想畫什麼，學生原話＋最近對話直接交給分鏡老師一邊畫一邊講（省掉約 1 秒） */
+      T.fdNar = this.narExpect(T); T.fdSync = true; T.shows = 1; T.lat.plan = now(); Log.add('第一張圖', '語音同步：直接交給分鏡老師邊畫邊講：' + text.slice(0, 60));
+      go('學生剛說：「' + text.slice(0, 200) + '」。由你一邊畫一邊講這一段（每格的 say 會用老師的聲音念給學生聽）：要解題就從題目的圖形與已知量開始一步一步講，要學概念就從核心圖開始；學生說圖錯了就照他說的重畫；學生在回答問題就先講他答得對不對再往下。');
+      return true; }
     if (LS.get('beta_fdplan', '1') === '0') {
       /* 邊寫邊畫：直接把學生原話交給 Haiku 畫（快，但 12/16 實測較容易畫錯） */
       let prev = ''; for (let i = G.hist.length - 2; i >= 0; i--) { const m = G.hist[i]; if (m.role === 'assistant') { prev = (Array.isArray(m.content) ? m.content : []).filter(c => c.type === 'text').map(c => c.text).join(' ').slice(-160); break; } }
@@ -590,17 +629,22 @@ class TriLive extends EventTarget {
   async run(T, o) { let op = '';
     /* 學生說話／打字的回合：Haiku 畫第一張與 Sonnet 開口同時開跑（不互等） */
     let fdSys = null;
+    HUB.cur = this;
     if (o.opener && FIRSTDRAW() && /學生|打字/.test(o.why || '') && this.firstDraw(T, o.text)) { T.fdOn = true;
-      fdSys = { role: 'system', content: '（白板）畫圖助手正依學生這句話畫「第一張圖」，幾秒內就出現在白板上。這張不用你畫：先不要呼叫 show，直接開口講解（可以說「我們看圖」）。講完第一段後，講到需要第二張圖（例如下一個步驟、旋轉、受力變化、推導的下一步）就呼叫 show 畫第二張，再接著講。' }; }
+      if (!T.fdSync) fdSys = { role: 'system', content: '（白板）畫圖助手正依學生這句話畫「第一張圖」，幾秒內就出現在白板上。這張不用你畫：先不要呼叫 show，直接開口講解（可以說「我們看圖」）。講完第一段後，講到需要第二張圖（例如下一個步驟、旋轉、受力變化、推導的下一步）就呼叫 show 畫第二張，再接著講。' }; }
     if (o.opener && OPENER()) { op = await this.opener(T); if (T.cut) return; if (op) { T.tts.text('', true); T.flushed = true; T.since = 0; T.needSoon = true; } }
     else T.lat.opDone = now();
+    T.narOpen = true; this.narFlush(T);
+    if (T.fdNar) { const nt = await T.fdNar; T.fdNar = null; if (T.cut) return;
+      if (nt) { addAssistant([{ type: 'text', text: (op || '') + nt }]); op = ''; T.fdAdded = true; addUser([{ type: 'text', text: SYNC_AFTER }]); }
+      else { T.fdOn = false; T.fdSync = false; Log.add('同步', '分鏡沒接上，老師照舊自己講'); } }
     let extra = op ? [{ role: 'system', content: contSys(op) }] : []; if (fdSys) extra.push(fdSys);
     for (let step = 0; step < 6; step++) { if (T.cut) return;
       T.curTools = []; const tAsk = now(), len0 = T.curText.length;
       let res; const ask = model => claude({ model, max_tokens: 1500, system: sysText(this.sys), messages: G.hist.concat(extra), tools: this.tools, signal: T.ac.signal, cache: true,
         onText: d => { if (T.cut) return; if (!T.lat.tok) { T.lat.tok = now(); T.lat.ask = tAsk; } this.say(T, d); },
         onTool: b => { if (T.cut) return; T.tts.text('', true); T.since = 0; T.needSoon = true;
-          if (T.fdOn && b.name === 'show' && ((step === 0 && T.curText.length - len0 < 25) || sameDraw(T.fdReq, (b.input || {}).request))) { Log.add('畫圖', 'Sonnet 想再畫第一張，略過（Haiku 已在畫）'); T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: Promise.resolve('這張跟白板上的第一張圖重複（第一張畫的是：' + String(T.fdReq || '').slice(0, 120) + '），這次不重畫。接著講解；需要不同內容的第二張圖再呼叫 show。') }); return; }
+          if (T.fdOn && b.name === 'show' && ((step === 0 && !T.fdSync && T.curText.length - len0 < 25) || sameDraw(T.fdReq, (b.input || {}).request))) { Log.add('畫圖', 'Sonnet 想再畫第一張，略過（Haiku 已在畫）'); T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: Promise.resolve('這張跟白板上的第一張圖重複（第一張畫的是：' + String(T.fdReq || '').slice(0, 120) + '），這次不重畫。接著講解；需要不同內容的第二張圖再呼叫 show。') }); return; }
           this.callTool(T, b); } });
       try { res = await ask(T.model || BRAIN()); }
       catch (e) { if (T.cut || e.name === 'AbortError' || T.model === HAIKU || T.curText.length > len0 || T.curTools.length) throw e; Log.add('大腦', (BRAINS[BRAIN()] || '') + ' 失敗（' + e.message + '），這回合改用 Haiku 接', true); T.model = HAIKU; res = await ask(HAIKU); }
@@ -625,7 +669,11 @@ class TriLive extends EventTarget {
     this.say(T, '', true); if (T.spoken.trim()) T.tts.end(); else { T.tts.cancel(); T.ttsDone = true; }
     this.maybeEnd(T); }
 
-  callTool(T, b) { let res; const p = new Promise(r => { res = r; }); T.wait[b.id] = out => { delete T.wait[b.id]; res(out); };
+  callTool(T, b) { let res; let p = new Promise(r => { res = r; }); T.wait[b.id] = out => { delete T.wait[b.id]; res(out); };
+    if (MSYNC() && b.name === 'show') { T.shows = (T.shows || 0) + 1;
+      if (T.shows > 2) { delete T.wait[b.id]; T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: Promise.resolve('（這回合已經講了兩段，先不畫：停下來問學生一個問題或等學生回應，下一回合再畫。）') }); Log.add('同步', '這回合第 3 段，先停下等學生'); return; }
+      const np = this.narExpect(T), ap = p.then(out => { np.q.drop(); return out; });   /* App 回覆時還沒開始畫（被 App 擋掉）就不用等旁白 */
+      p = Promise.all([ap, np]).then(([out, nt]) => nt ? '（畫面和講解已經在播：畫圖助手照你的 request 寫好這段講解，正用你的聲音念給學生聽，畫面跟著念到的地方換。學生會聽到：「' + nt.slice(0, 1500) + '」。不要重講這段；接著做下一步：問學生問題，或需要下一段時再呼叫 show。）' : out); }
     T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p });
     Log.add('工具', b.name + ' ' + JSON.stringify(b.input).slice(0, 120));
     this.emit({ toolCall: { functionCalls: [{ id: b.id, name: b.name, args: b.input || {} }] } });
@@ -638,11 +686,13 @@ class TriLive extends EventTarget {
     if (this.queue.length) { const q = this.queue.join('\n'); this.queue = []; addUser(userText(q)); setTimeout(() => { if (this.readyState === 1 && (!this.turn || this.turn.over)) this.startTurn({ opener: true, lat: { t0: now() }, why: '程式提示' }); }, 30); } }
 
   /* 打斷：停大腦、停念稿、告訴 App（它會停掉播放），把學生沒聽到的部分記進對話 */
-  interrupt(why) { const T = this.turn; this.playEnd = 0; this.emit({ serverContent: { interrupted: true } });
+  interrupt(why) { const T = this.turn; this.playEnd = 0; if (T) T.cueStop = true;   /* 語音同步：聲音停了，畫面也停在這格 */ this.emit({ serverContent: { interrupted: true } });
     if (!T || T.over) { Log.add('打斷', why + '（停播放）'); return; }
     T.over = true; T.cut = true; try { T.ac.abort(); } catch (e) {} T.tts.cancel(); Log.add('打斷', why);
     this.lastSpoken = T.spoken.slice(-400);
-    if (!T.llmDone && T.pendUses) { addUser(T.pendUses.map(u => ({ type: 'tool_result', tool_use_id: u.id, content: '（已送出；老師被打斷）' }))); T.pendUses = null; Object.values(T.wait).forEach(w => w('（被打斷）')); }
+    const nl = T.narList || [], nN = nl[nl.length - 1], nh = this.heardOf(nN);
+    if (MSYNC() && T.fdSync && !T.fdAdded && nl.length && !T.pendUses) { T.llmDone = true; addAssistant([{ type: 'text', text: T.curText.trim() + this.heardOf(nl[0]) + '（學生聽到這裡就插話了，白板停在這格）' }]); Object.values(T.wait).forEach(w => w('（被打斷）')); }
+    if (!T.llmDone && T.pendUses) { addUser(T.pendUses.map(u => ({ type: 'tool_result', tool_use_id: u.id, content: u.name === 'show' && nN && MSYNC() ? '（畫面和講解播到一半被學生打斷，白板停在那格；學生聽到的是：「' + nh.slice(0, 1200) + '」）' : '（已送出；老師被打斷）' }))); T.pendUses = null; Object.values(T.wait).forEach(w => w('（被打斷）')); }
     else if (!T.llmDone) { const txt = T.curText; let heard = txt;
       if (T.a0 && T.aud > 0) { const el = now() - T.a0; const totalN = norm(T.said).length, curN = norm(txt).length, before = totalN - curN;
         let n = T.marks.length ? norm(T.marks.filter(m => m.t <= el).map(m => m.c).join('')).length : Math.round(totalN * Math.min(1, el / T.aud));
@@ -12206,8 +12256,15 @@ const SBV=(()=>{
   const KW=800,KH=500;const KF=new Map();
   const AP="你是一位會畫教學動畫的老師。學生問一個問題，你用「分鏡」回答：一格一格講，每格有一句旁白，畫面上有 1～3 塊面板。\n你只輸出一個 JSON（不要其他文字、不要 ```）。你只決定「要教什麼、每塊面板裡是什麼」；面板放哪、多大、字多大、怎麼動、怎麼避開重疊，全部由引擎決定，你不用也不能寫面板位置。\n\n格式：\n{\"title\":\"主題（2–8 字）\",\"frames\":[{\"say\":\"這格的旁白（口語、一兩句）\",\"show\":{\"面板id\":{面板內容}},\"hide\":[\"要收掉的面板id\"],\"focus\":[\"面板id:要框起來的文字\"]}, ...]}\n- 4～6 格。面板會一直留著，直到你 hide 它；同一個 id 再 show 一次＝更新內容，引擎會自動把「同一個東西」平滑移過去、新東西一筆一筆畫出來，所以要演變化就重複 show 同一個 id、只改一部分。\n- focus 讓引擎把那段文字框起來、其他面板變淡；寫「面板id:文字」，文字必須真的出現在那塊面板裡。\n- 每塊面板可加 \"cap\":\"小標題\"。\n\n面板種類（用你最熟的標準語言寫，引擎用成熟的繪圖器畫）：\n1. tex：式子。{\"kind\":\"tex\",\"src\":[\"一行 LaTeX\",\"第二行\"]}。化學方程式用 \\ce{...}（mhchem）。中文寫在 \\text{} 裡。\n2. text：重點條列。{\"kind\":\"text\",\"src\":[\"一句\",\"**強調**的一句\"]}\n3. table：表格。{\"kind\":\"table\",\"head\":[\"欄1\",\"欄2\"],\"rows\":[[\"a\",\"b\"]],\"hl\":[[列,欄]]}（hl 從 0 起算，標出重點格）\n4. graph：Mermaid 語法（flowchart、stateDiagram-v2、sequenceDiagram、timeline、mindmap、樹也用 flowchart TD）。{\"kind\":\"graph\",\"src\":\"flowchart LR\\n A[...] --> B[...]\"}。節點 id 前後格保持一樣，引擎才知道是同一個節點。\n5. plot：函數與座標圖，你只給式子和語意，座標由引擎算。\n   {\"kind\":\"plot\",\"x\":[xmin,xmax],\"y\":[ymin,ymax]（可省，引擎自己算）,\"xlabel\":\"\",\"ylabel\":\"\",\n    \"curves\":[{\"id\":\"f\",\"f\":\"JS 式子用 x，例 0.5*x^2+1、npdf(x,70,10)、sin(x)\",\"label\":\"\",\"dash\":false}],\n    \"points\":[{\"on\":\"曲線id\",\"x\":數值,\"label\":\"A\",\"drop\":true}  或 {\"on\":\"曲線1\",\"on2\":\"曲線2\",\"label\":\"均衡\"}（兩曲線交點，引擎算） 或 {\"at\":[x,y],\"label\":\"\"}],\n    \"lines\":[{\"through\":[\"A\",\"B\"],\"label\":\"割線\"}（過兩個已命名點的直線；只要兩點之間的線段加 \"extend\":false）, {\"tangent\":\"f\",\"x\":數值,\"label\":\"切線\"}, {\"tangent\":\"f\",\"slopeOf\":[\"A\",\"B\"],\"mark\":\"c\"}（找斜率等於 AB 的切點，引擎算）, {\"x\":數值,\"label\":\"垂直線\"}, {\"y\":數值,\"label\":\"水平線\"}],\n    \"shade\":[{\"under\":\"曲線id\",\"from\":a,\"to\":b,\"label\":\"面積\"}],\"xticks\":{\"數值\":\"文字\"}（可省）,\"equal\":true（兩軸一單位一樣長：要畫圓、角度、幾何形狀時加）}\n   要讓曲線移動（例如需求線右移）：下一格 show 同一個面板，同一個 curve id 改式子，引擎會補動畫。\n6. cells：一排格子（陣列、序列、時刻、編碼、步驟）。{\"kind\":\"cells\",\"cells\":[\"50\",\"30\"],\"hl\":{\"0\":\"hot|ok|dim|key\"},\"marks\":{\"0\":\"指標文字\"},\"groups\":[{\"span\":[0,2],\"label\":\"一組\"}],\"index\":true}\n7. music：ABC notation 樂譜。{\"kind\":\"music\",\"src\":\"X:1\\nK:C\\n...\"}（和弦名可用 \"C\" 標在音符前）\n8. chem：分子結構 SMILES。{\"kind\":\"chem\",\"src\":\"CCO\"}\n9. circuit：SPICE 風格網表，一行一個元件「名稱 節點1 節點2 數值」，名稱字首決定種類：R 電阻、C 電容、L 電感、V 電壓源、I 電流源、D 二極體、B 電池、X 燈泡、S 開關（數值寫 closed＝閉合、open＝斷開，旁白說開關狀態時一定要寫）、G 檢流計、A 安培計、M 伏特計；接地節點寫 0。引擎自動排出直角接線圖。{\"kind\":\"circuit\",\"src\":\"V1 n1 0 9V\\nR1 n1 n2 100Ω\\n...\"}\n10. map：世界地圖。{\"kind\":\"map\",\"highlight\":[\"Serbia\",{\"name\":\"Germany\",\"color\":\"#c9d8f0\",\"label\":\"德國\"}],\"places\":[{\"name\":\"Sarajevo\",\"label\":\"塞拉耶佛\",\"lon\":18.4,\"lat\":43.9}],\"routes\":[{\"from\":\"地名\",\"to\":\"地名\",\"label\":\"\"}]}（國名用英文 Natural Earth 名稱）\n11. scene：實物、角色、過程（誰對誰做了什麼、東西怎麼移動或變化）。你只寫有哪些東西和箭頭，位置、大小由引擎排。\n   {\"kind\":\"scene\",\"layout\":\"row|cycle|column|grid\",\"items\":[{\"id\":\"dog\",\"icon\":\"dog\",\"label\":\"狗\",\"note\":\"小字說明\",\"color\":\"藍\",\"count\":3,\"state\":\"hot|dim\",\"at\":[欄,列]},{\"id\":\"na\",\"dot\":\"Na⁺\",\"color\":\"藍\",\"count\":3}],\"arrows\":[{\"from\":\"bell\",\"to\":\"dog\",\"label\":\"聲音\",\"color\":\"藍\",\"dash\":false}]}\n   icon 寫一兩個英文字（dog、bell、factory、virus、sun、globe、plane、gear、person、battery、flame…），引擎從 6000 個向量圖示裡找；icon 只給「一看就認得形狀」的實物，抽象的東西（快取、記憶體、程序、能量、權利、概念）不要給 icon，引擎畫成有字的卡片，不要拿比喻圖示（咖啡杯、工廠）代替；count 畫幾個（3 個鈉離子就 count:3）；state hot＝強調、dim＝淡掉；at 指定格子位置（不寫就依 layout 排，cycle＝排成一圈）。同一個 id 下一格改 at、color、state、count、label，引擎會補動畫。「A 裡面有 B」用 \"groups\":[{\"id\":\"cpu\",\"label\":\"CPU\",\"items\":[\"core\",\"l1\"]}]，引擎畫外框把它們框起來，框的 id 也能當箭頭端點。粒子（離子、電子、原子、分子、細胞這類小東西）不要用 icon，改寫 \"dot\":\"圈裡的字\"（例 Na⁺、e⁻、H₂O），引擎畫成帶字的圓圈。圖示只用在常見實物（人、動物、建築、交通工具、工具、天氣、天體）；有位置、角度、長度關係的（光線、受力、軌道、三角形、透視）用 geo；其他畫不像的東西才用 svg。找不到圖示時引擎會改畫方框並回報。\n12. geo：幾何與相對位置（三角形、光線折射反射、受力圖、軌道、日地月位置、透視線、帆與風的角度…）。你只給點和要連什麼，座標比例、角度弧、標籤位置由引擎算；x 向右、y 向上、角度從 +x 逆時針（度）。\n   {\"kind\":\"geo\",\"points\":{\"A\":[0,0],\"B\":[4,0],\"C\":{\"from\":\"A\",\"len\":3,\"ang\":60},\"M\":{\"mid\":[\"A\",\"B\"]},\"S\":{\"at\":[6,2],\"r\":0.5,\"label\":\"太陽\",\"color\":\"黃\"}},\"labels\":{\"M\":\"\"},\"segs\":[[\"A\",\"B\"],{\"from\":\"B\",\"to\":\"C\",\"label\":\"a\",\"color\":\"藍\",\"dash\":false,\"arrow\":false,\"extend\":0}],\"polys\":[{\"pts\":[\"A\",\"B\",\"C\"],\"fill\":\"藍\"}],\"circles\":[{\"c\":\"A\",\"r\":2,\"dash\":true,\"label\":\"軌道\"}],\"vecs\":[{\"from\":\"A\",\"len\":2,\"ang\":90,\"label\":\"N\",\"color\":\"藍\"}],\"angles\":[{\"at\":\"A\",\"from\":\"B\",\"to\":\"C\",\"label\":\"60°\"},{\"at\":\"B\",\"from\":\"A\",\"to\":\"C\",\"right\":true}]}\n   大寫單字母的點自動標名字，其他點要顯示就給 label；不想顯示的點在 labels 給空字串。座標可以直接寫算式字串（\"4*cosd(30)\"）。不要自己算座標，交給引擎：{\"foot\":[\"P\",\"A\",\"B\"]}＝P 到直線 AB 的垂足、{\"inter\":[\"A\",\"B\",\"C\",\"D\"]}＝兩直線交點、{\"rot\":[\"P\",\"O\",90]}＝P 繞 O 轉 90°、{\"mirror\":[\"P\",\"A\",\"B\"]}＝對 AB 鏡射、{\"on\":[\"O\",半徑,角度]}＝圓上一點、{\"from\":\"A\",\"len\":2,\"perp\":[\"A\",\"B\"]} 或 \"along\"/\"toward\"＝沿某方向走。vecs 的方向也可以寫 \"dir\":\"down|up|left|right\" 或 \"perp\"/\"along\":[\"A\",\"B\"]，長度可省。\n   影子（日食、月食、本影半影）：points 裡光源與物體給 r，再加 \"shadows\":[{\"light\":\"S\",\"obj\":\"M\",\"len\":4}]，切線與影子範圍由引擎算。\n   斜面受力直接寫 {\"kind\":\"geo\",\"incline\":{\"ang\":30,\"forces\":[\"mg\",\"N\",\"f\"],\"components\":true,\"block\":\"m\",\"slide\":\"down|up\"}}：坡、木塊、各力方向與重力分解由引擎畫（f 方向與 slide 相反；可再加自己的 points/segs）。\n12b. tree：樹（二元樹、分類、族譜、機率樹、決策樹、句法樹），位置由引擎排。{\"kind\":\"tree\",\"root\":{\"label\":\"8\",\"children\":[{\"label\":\"3\",\"edge\":\"左\",\"hl\":\"hot|ok|dim|key\",\"note\":\"小字\"},null]},\"dir\":\"TD|LR\"}：二元樹缺的孩子寫 null（引擎留位置），edge 是連線上的字（機率樹寫機率），同一節點前後格給同一個 id。\n13. atom：原子（波耳模型）。{\"kind\":\"atom\",\"el\":\"Na\",\"ion\":1,\"lost\":1,\"hl\":\"valence\"}：殼層電子數由引擎算，ion＝帶幾價（+1 少一個電子），lost＝畫出失去的電子，hl valence＝強調最外層。\n14. layers：分層結構。{\"kind\":\"layers\",\"style\":\"stack|ring\",\"items\":[{\"label\":\"地殼\",\"note\":\"小字\"},\"地函\"],\"hl\":[0],\"arrow\":\"down\",\"arrowLabel\":\"\"}：stack 由上到下（網路分層、大氣層、食物鏈階層），ring 同心圓由外到內（地球內部、細胞、洋蔥）。\n15. keys：鋼琴鍵盤。{\"kind\":\"keys\",\"from\":\"C4\",\"to\":\"C5\",\"hl\":{\"C4\":\"1\",\"E4\":\"3\",\"G4\":\"5\"}}：hl 標出要按的鍵，值是寫在鍵旁的字。\n16. svg：以上都不適合時（實物示意：蹺蹺板、月相、引擎剖面、心臟、透視圖…）自己畫 SVG 內容（不含外層 <svg>），座標隨意，引擎會自動裁切邊界、縮放、讓字不重疊。要動的東西給 id，下一格改它的屬性，引擎會補動畫。\n\n數值交給引擎算：任何文字（旁白、表格、式子、標籤）裡寫 {=算式} 或 {=算式|小數位}，引擎會算好代入，例如 「pH 約 {=-log10(0.5*0.1/49.5)|2}」。要算的數字一律這樣寫，不要自己心算；可用 sin/cos（弧度）、sind/cosd/asind（度）、sqrt、log、C(n,k)、fact(n)、sum(a,b,i=>…)、prod(a,b,i=>…)。\n\n顏色：旁白要說「藍線、紅點」時，就在那個 curve／point／line／route 加 \"color\":\"藍\"（紅、橘、黃、綠、青、藍、紫、灰、黑），svg 裡也用同一個顏色；沒給顏色就不要在旁白提顏色。\n\n畫面要演出旁白：旁白說到的每個東西、動作、變化、方向、數量分布和前後狀態，畫面上都要看得到，而且用圖演（箭頭、移動、長條、形狀改變、顏色改變），只寫在文字框裡不算。同一個東西前後狀態要一致（拿走了就不在原處、變大了就真的變大）。實物要畫成它真正的形狀與排列，不要用一排格子或一行字代替。\n\n面板：畫面同時最多 3 塊，新 show 的優先，放不下時引擎會收掉最舊的；不再需要的面板自己 hide。一張關係圖的線多到 8 條以上就很難看懂，分幾格逐步加。\n\n實物（svg）：東西之間的位置關係要真實，桿子、湯匙、線不可穿過另一個實體的邊（除非它本來就在裡面）。\n\n原則：先想清楚學生要懂的 2～4 個重點，再決定每格要畫什麼。實物與過程優先用 scene、有幾何關係的用 geo；能用 1～15 的就不要用 svg（標準語言你寫得最準）。數字、交點、切點這類能交給引擎算的就交給引擎。\n", FIRST="\n\n【回答方式】這是即時回答：學生剛問，你寫好一格畫面就立刻播。第 0 格是開場：一句話點出等一下要看什麼，畫面只放最基本、不可能錯的東西（一個 scene 或 text，最多 3 個東西），要能馬上畫。之後逐格展開，每格只加一點新東西，像老師邊講邊畫。整個回答 4～6 格，最後一格收尾。", RP="引擎畫這一格時，下面這些字疊在一起，引擎自己挪不開（列出的是「面板id：互相疊到的字」）：\n{OV}\n請重寫這一格，讓畫面不重疊：同一塊面板裡少放幾個標籤、把字寫短、把東西分散（scene 改 layout 或 at、geo 把點拉開），或換更合適的面板種類。旁白意思與內容正確性不變，跟前後格一致。只輸出 {\"frame\":重寫後的這一格}（格式同作者：say/show/hide/focus）。";
   const VOICE='\n\n【這次的情況】有一位語音老師正在用說的講解，你的分鏡是配合老師講解的畫面：畫面上不顯示旁白字幕，say 只用來決定每格停多久，寫成老師這格大約會講的一兩句話就好。依照「要畫的內容」畫，沿用畫面上已有的例子和名稱。';
+  /* 語音同步（Richard 12/19 要：語音講什麼、畫面就顯示什麼）：一個作者＋一個時鐘。
+     分鏡每格的 say 就是老師要念的話（交給語音那邊用老師的聲音念），畫面不自己計時，念到第 k 格才換到第 k 格。
+     語音那邊（bridge.js）掛 window.__mixHub；沒有就照舊自己計時。localStorage mixa_sync=0 關。 */
+  const SYNC=()=>!!window.__mixSync&&LSG('mixa_sync')!=='0'&&!!window.__mixHub;
+  const VOICE_SYNC='\n\n【這次的情況】你就是正在用說的上課的老師：每格的 say 會用你的聲音念給學生聽，畫面念到這格才換過去，所以 say 講什麼，這格畫面就要有什麼（say 提到的東西一定要畫在這格或前面的格）。'+
+    'say 要像真人口語講課：每格 1～3 句、完整講清楚這段要教的內容（定義、數值、步驟、結論），數學式用念的（例如「x 的平方」），不要 LaTeX、不要括號註解、不要打招呼、不要說「如圖所示」；最後一格可以問學生一個簡短的確認問題。'+
+    '依照「要畫的內容」與最近的對話來講，沿用畫面上已有的例子和名稱，不要重講學生已經聽過的。';
   const T=()=>performance.now();
-  let fr=null,ov=null,ready=false,rid=0,run=0,A=null,engQ=Promise.resolve(),extPend=null;const pend=new Map(),H=[];
+  let E=null,fr=null,ov=null,ready=false,rid=0,run=0,A=null,engQ=Promise.resolve(),extPend=null;const pend=new Map(),H=[];
   function box(){try{if(V15.mob){const b=V15.bs(),i=V15.ins;if(b)return {l:i.l+6+(b.land?0:0),t:i.t+(b.tr||0)+6,w:b.W,h:b.H};}}catch(e){}
     try{const bd=document.getElementById('board');const r=bd&&bd.getBoundingClientRect();if(r&&r.width>200&&r.height>150)return {l:r.left,t:r.top,w:r.width,h:r.height};}catch(e){}
     return {l:110,t:64,w:Math.max(320,innerWidth-110-60),h:Math.max(240,innerHeight-64-170)};}
@@ -12270,42 +12327,58 @@ const SBV=(()=>{
   const shown=()=>A.frames.map(x=>x.final||x.raw);
   function setBoard(){try{const f=[],w=[];shown().forEach(x=>{Object.values(x.show||{}).forEach(p=>{if(p&&p.kind==='tex')[].concat(p.src||[]).forEach(s=>f.push(String(s).slice(0,60)));if(p&&p.kind==='kin'&&p.want)w.push(String(p.want).slice(0,60));});if(x.say)w.push(String(x.say).slice(0,40));});
     V15.board={t:Date.now(),title:A.title||'',f:f.slice(-4),w:w.slice(-4)};}catch(e){}}
-  function push(my){if(!A||A.my!==my)return;const n=A.frames.length;if(n<=A.sent)return;const spec={title:A.title||'',frames:shown()};const first=!A.sent;A.sent=n;const a=A;
-    if(first){ov.style.display='block';place();try{Idle.hide();}catch(e){}const ms=T()-A.t0;log('MIX A','第一格上畫板 '+(ms/1000).toFixed(1)+' 秒');try{GT.status('');}catch(e){}
+  function push(my){if(!A||A.my!==my)return;if(A.h&&!A.go)return;const n=A.frames.length;if(n<=A.sent)return;const spec={title:A.title||'',frames:shown(),cue:!!A.h};const first=!A.sent;A.sent=n;const a=A;
+    if(first){E=a;ov.style.display='block';place();try{Idle.hide();}catch(e){}const ms=T()-A.t0;log('MIX A','第一格上畫板 '+(ms/1000).toFixed(1)+' 秒');try{GT.status('');}catch(e){}
       try{window.__cmpFirst&&window.__cmpFirst();}catch(e){}try{window.__triGateOpen&&window.__triGateOpen();}catch(e){}
       engCmd('play',spec).then(r=>onOv(r,my,a)).catch(e=>log('MIX A','播放失敗：'+String(e.message||e).slice(0,40)));}
     else engCmd('extend',spec).then(r=>onOv(r,my,a)).catch(()=>{});
+    if(first&&A.h)A.cues.forEach(k=>gotoF(k));
     setBoard();}
+  /* 語音念到第 k 格（bridge 用逐字時間算出來）：k＝0 開始播；之後換格 */
+  const gotoF=k=>{if(k>0)engQ=engQ.then(()=>{try{fr.contentWindow.postMessage({cmd:'goto',fi:k},'*');}catch(e){}});};
+  function cue(hid,k){const a=A;if(!a||!a.h||a.h.id!==hid){if(E&&E.h&&E.h.id===hid&&k>0)gotoF(k);return;}
+    if(k===0){if(!a.go){a.go=true;push(a.my);}return;}if(!a.sent){a.cues.push(k);return;}gotoF(k);}
   function onOv(r,my,a){if(!r||!r.ov||A!==a||A.my!==my)return;
     r.ov.forEach((list,k)=>{if(!list||!list.length||k===0)return;const f=A.frames[k];if(!f||f.redo||(A.fi??0)>=k)return;f.redo=1;redo(k,list,my,a);});}
   async function redo(k,list,my,a){const t=T(),f=A.frames[k];log('MIX A','第 '+(k+1)+' 格有重疊，背景重寫');
     try{const prev=A.frames.slice(0,k).map(x=>x.final||x.raw);
       const r=await Claude.call({system:AP+kinSec(a.kids),messages:[{role:'user',content:RP.replace('{OV}',list.join('\n'))+'\n\n要畫的內容：'+A.q+'\n\n前面幾格：\n'+JSON.stringify(prev)+'\n\n這一格（第 '+k+' 格）：\n'+JSON.stringify(f.final||f.raw)}],m:'claude-sonnet-5-5',effort:'low',max_tokens:2500,timeout:40000,task:'sbredo'});
       if(A!==a||A.my!==my)return;let o=null;try{o=parseAll(String(r&&r.text||''));}catch(e){}
-      const nf=o&&okFrame(o.frame)?tag(o.frame,a):null;
+      const nf=o&&okFrame(o.frame)?tag(o.frame,a):null;if(nf&&a.h)nf.say=(f.final||f.raw).say;   /* 語音同步時旁白已經在念了，重寫只換畫面 */
       if(!nf||(A.fi??0)>=k){log('MIX A','第 '+(k+1)+' 格重寫'+(nf?'來不及（已經播到）':'失敗'));return;}
       f.final=nf;log('MIX A','第 '+(k+1)+' 格重寫好了（'+((T()-t)/1000).toFixed(1)+' 秒）');if(k<A.sent)engCmd('extend',{title:A.title||'',frames:shown()}).then(r2=>onOv(r2,my,a)).catch(()=>{});
     }catch(e){log('MIX A','第 '+(k+1)+' 格重寫失敗');}}
-  async function draw(job){mount();const id=++V15.n,my=++run;V15.busy++;try{GT.status('畫圖中…');}catch(e){}
+  /* 逐字讀出還在寫的 say（不用等整格寫完就能開始念） */
+  const SAYRE=/"say"\s*:\s*"((?:[^"\\]|\\.)*)("?)/g;
+  const unq=x=>{x=x.replace(/\\(u[0-9a-fA-F]{0,3})?$/,'');try{return JSON.parse('"'+x+'"');}catch(e){return x.replace(/\\n/g,' ').replace(/\\(.)/g,'$1');}};
+  function says(a,text){if(!a.h)return;const fi=text.search(/"frames"\s*:\s*\[/);if(fi<0)return;SAYRE.lastIndex=fi;let m,k=0;
+    while((m=SAYRE.exec(text))){const full=unq(m[1]),done=!!m[2];const had=a.said[k]||'';
+      if(full.length>had.length&&full.startsWith(had)){a.h.say(k,full.slice(had.length));a.said[k]=full;}
+      if(!done)break;k++;}}
+  async function draw(job){mount();
+    if(job.auto&&SYNC()){log('MIX A','語音同步中：畫面跟著老師的話走，不另外自動補圖');return;}const id=++V15.n,my=++run;V15.busy++;try{GT.status('畫圖中…');}catch(e){}
     const prevA=A;if(prevA&&prevA.frames.length)H.push({q:prevA.q,says:prevA.frames.map(x=>(x.final||x.raw).say)});while(H.length>3)H.shift();
     try{const L=(window.__drawReqs=window.__drawReqs||[]);L.push({t:Date.now(),req:String(job.req||''),src:/^(學生剛才說|老師正在講解)/.test(String(job.req||''))?'自動補圖':job.fine?'精細版':'老師要求'});while(L.length>12)L.shift();}catch(e){}
-    A={q:String(job.req||''),my,frames:[],sent:0,title:'',done:false,fi:-1,t0:T(),kids:kinPacks(job.req)};const a=A;
+    let h=null;if(SYNC())try{h=window.__mixHub.begin({req:String(job.req||'')});}catch(e){h=null;}
+    A={q:String(job.req||''),my,frames:[],sent:0,title:'',done:false,fi:-1,t0:T(),kids:kinPacks(job.req),h,go:false,cues:[],said:[]};const a=A;
+    if(h)log('MIX A','語音同步：旁白就是老師念的話，念到哪格畫面才換到哪格');
     try{await waitReady();if(A!==a)return;if(a.kids.length)log('MIX A','可用 Kinema 學科包：'+a.kids.join('、'));
       const ctx=H.length?'\n\n畫面上剛才已經畫過（這次是接著講或換題；不要重畫一樣的，直接畫新的內容）：\n'+H.map(h=>'畫過：'+h.q.slice(0,120)+'\n旁白：'+h.says.join(' / ').slice(0,300)).join('\n'):'';
-      const img=V15.imgFor?V15.imgFor(job.req):null;const user='要畫的內容（老師的要求）：\n'+A.q+ctx;
+      const img=V15.imgFor?V15.imgFor(job.req):null;const user='要畫的內容（老師的要求）：\n'+A.q+ctx+(h&&h.ctx?'\n\n最近的對話：\n'+String(h.ctx).slice(-1200):'');
       const content=img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:'（上面是學生上傳的照片）\n'+user}]:user;
       for(let tryN=0;tryN<2;tryN++){let seen=0;
-        try{const r=await Claude.call({system:AP+FIRST+VOICE+kinSec(a.kids),messages:[{role:'user',content}],m:'claude-sonnet-5-5',effort:job.fine?'medium':'low',max_tokens:job.fine?9000:6000,timeout:job.fine?120000:60000,task:'sbdraw',
-            onText:(d,text)=>{if(A!==a)return;const s=scan(String(text||''));if(s.title)A.title=s.title;while(seen<s.frames.length){const f=s.frames[seen++];if(okFrame(f)){A.frames.push({raw:tag(f,a)});push(my);}}}});
+        try{const r=await Claude.call({system:AP+FIRST+(h?VOICE_SYNC:VOICE)+kinSec(a.kids),messages:[{role:'user',content}],m:'claude-sonnet-5-5',effort:job.fine?'medium':'low',max_tokens:job.fine?9000:6000,timeout:job.fine?120000:60000,task:'sbdraw',
+            onText:(d,text)=>{if(A!==a)return;says(a,String(text||''));const s=scan(String(text||''));if(s.title)A.title=s.title;while(seen<s.frames.length){const f=s.frames[seen++];if(okFrame(f)){A.frames.push({raw:tag(f,a)});push(my);}}}});
           if(A!==a)return;
+          says(a,String(r&&r.text||''));
           try{const sp=parseAll(String(r&&r.text||''));if(sp.title)A.title=sp.title;(sp.frames||[]).slice(seen).forEach(f=>{if(okFrame(f))A.frames.push({raw:tag(f,a)});});push(my);}catch(e){if(!A.frames.length)throw e;}
           if(A.frames.length)break;throw new Error('沒有任何一格');
         }catch(e){if(A!==a)return;log('MIX A','寫分鏡出錯（'+String(e.message||e).slice(0,40)+'）'+(tryN||A.frames.length?'':'，重寫一次'));if(tryN||A.frames.length){if(!A.frames.length)try{GT.status('動畫沒畫成功','err');setTimeout(()=>{try{GT.status('');}catch(x){}},5000);}catch(x){}break;}}}
-      A.done=true;V15.drawDoneT=Date.now();log('MIX A','寫完 '+((T()-A.t0)/1000).toFixed(1)+' 秒（'+A.frames.length+' 格）');try{GT.status('');}catch(e){}
-    }finally{V15.busy--;void id;}}
+      A.done=true;V15.drawDoneT=Date.now();if(a.h)try{a.h.end({ok:a.frames.length>0,n:a.frames.length,text:a.said.join(' ')});}catch(e){}log('MIX A','寫完 '+((T()-A.t0)/1000).toFixed(1)+' 秒（'+A.frames.length+' 格）');try{GT.status('');}catch(e){}
+    }finally{V15.busy--;void id;if(a&&a.h&&!a.done)try{a.h.end({ok:false,n:a.frames.length,text:a.said.join(' ')});}catch(e){}}}
   /* 畫板被清掉（回到首頁問候）時把分鏡畫面收起來 */
   setInterval(()=>{try{if(!ov||ov.style.display==='none'||!A||T()-A.t0<4000)return;const i=document.getElementById('idle');if(i&&!i.classList.contains('off')){ov.style.display='none';engCmd('stop').catch(()=>{});}}catch(e){}},800);
-  return {draw};
+  return {draw,cue};
 })();
 window.__sbv=SBV;window.__mixa=SBV;
 
