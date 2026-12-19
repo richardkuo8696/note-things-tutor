@@ -1,0 +1,295 @@
+/* MIX A 電路圖：課本排法（Richard 12/20「電路複雜排版要非常規整、高質感」）
+   根因：circuit 面板原本把網表交給 netlistsvg＋ELK，那是給數位邏輯「資料流」用的分層排版：
+   電源會被排到圖中間、地線拉長繞一圈、標籤壓在線上、等寬粗體小字，看起來不像課本。
+   課本上的電路幾乎都是「梯形」：電源在最左邊，上面一條線串過去（串聯元件橫放），
+   每個節點往下垂直接到底下的地線（並聯／對地元件直放），所有線都對齊在格子上。
+   這裡自己排這種梯形：只要網表是「上排節點連成一條線、其他元件都接地」就用課本排法，
+   排不出來（橋式、有電晶體或運放）才交回原本的 netlistsvg。 */
+(function () {
+  const R = SB.R, orig = R.circuit, NS = 'http://www.w3.org/2000/svg';
+  const INK = '#1d1d22', SUB = '#5d5d68';
+  const el = (tag, a, par) => { const e = document.createElementNS(NS, tag); for (const k in a) if (a[k] != null) e.setAttribute(k, a[k]); if (par) par.appendChild(e); return e; };
+  const W = (s, px) => [...String(s)].reduce((q, c) => q + (c.charCodeAt(0) > 255 ? 1 : .58), 0) * px;
+  const SRC = new Set(['V', 'B', 'I']);
+  /* 窄舞台（手機直放）：電路橫向排得緊一點、串聯元件的標籤改兩行，整張圖不用縮到字太小或被裁掉 */
+  let NAR = false; const narrow = () => { const st = document.getElementById('stage'); NAR = ((st && st.clientWidth) || 1280) < 900; };
+  const lwS = e => NAR ? Math.max(W(e.ref, 20), W(nice(e), 18)) : W(e.ref, 20) + (nice(e) ? 10 + W(nice(e), 18) : 0);
+  const KIND = { R: 'R', C: 'C', L: 'L', V: 'V', I: 'I', D: 'D', B: 'B', X: 'X', S: 'S', G: 'M', A: 'M', M: 'M' };
+  const HALF = { R: 30, C: 7, L: 32, V: 24, I: 24, D: 13, B: 7, X: 17, S: 20, M: 21 };   // 元件本體沿著導線方向的半長
+
+  function parse(src) {
+    const out = [];
+    for (let ln of String(src || '').split('\n')) { ln = ln.trim(); if (!ln || ln[0] === '*' || ln[0] === '.') continue;
+      const ps = ln.split(/\s+/), c0 = ps[0][0].toUpperCase();
+      if (c0 === 'U' || c0 === 'Q' || ps.length < 3) return null;   // 三隻腳的元件：交回 netlistsvg
+      const k = KIND[c0] || 'R', nn = n => { n = String(n).toLowerCase(); return n === 'gnd' ? '0' : n; };
+      out.push({ ref: ps[0], k, c0, a: nn(ps[1]), b: nn(ps[2]), val: ps.slice(3).join(' ') }); }
+    return out.length ? out : null;
+  }
+  /* 數值加單位：1k→1 kΩ、10u→10 μF、12→12 V */
+  function nice(e) {
+    const v = e.val.trim(); if (!v || v === e.ref) return '';
+    if (isAC(e) && !/\d/.test(v)) return '';
+    if (e.k === 'S' || e.k === 'M' || e.k === 'X') return '';
+    const m = v.match(/^([-+]?[\d.]+)\s*(meg|[pnuµμmkKMG])?\s*(.*)$/i); if (!m) return v;
+    const pre = { u: 'μ', 'µ': 'μ', meg: 'M', K: 'k' }[m[2]] ?? (m[2] || ''), rest = m[3];
+    const unit = { R: 'Ω', C: 'F', L: 'H', V: 'V', B: 'V', I: 'A', D: '' }[e.k] || '';
+    if (rest && !/^(ohms?|Ω|f|h|v|a)$/i.test(rest)) return v;
+    return m[1] + ' ' + pre + unit;
+  }
+  const isAC = e => /sin|ac|~|交流/i.test(e.val);
+
+  /* 試著排成梯形；排不出來回傳 null */
+  function plan(E, end, begin) {
+    let gnd = null, hasG = false; const nets = new Set(); E.forEach(e => { nets.add(e.a); nets.add(e.b); });
+    if (nets.has('0')) { gnd = '0'; hasG = true; } else { const s = E.find(e => SRC.has(e.k)); if (!s) { if (!end && !begin) return null; gnd = '\u0000'; } else gnd = s.b; }
+    const sh = new Map(), pairs = new Map(), adj = new Map();
+    for (const e of E) { const ga = e.a === gnd, gb = e.b === gnd; if (ga && gb) continue;
+      if (ga || gb) { const n = ga ? e.b : e.a; if (!sh.has(n)) sh.set(n, []); sh.get(n).push(e); continue; }
+      const key = [e.a, e.b].sort().join('|'); if (!pairs.has(key)) { pairs.set(key, []); for (const [x, y] of [[e.a, e.b], [e.b, e.a]]) { if (!adj.has(x)) adj.set(x, []); adj.get(x).push(y); } } pairs.get(key).push(e); }
+    const top = [...nets].filter(n => n !== gnd); if (!top.length) return null;
+    if (top.some(n => (adj.get(n) || []).length > 2)) return null;
+    if (pairs.size !== top.length - 1) return null;                    // 有迴圈（橋式）或斷開
+    const ends = top.filter(n => (adj.get(n) || []).length <= 1);
+    const hasSrc = n => (sh.get(n) || []).some(e => SRC.has(e.k));
+    if (end && top.length > 1 && !ends.includes(end)) return null;
+    if (begin && top.length > 1 && !ends.includes(begin)) return null;
+    let start = begin ? begin : end ? (top.length === 1 ? end : ends.find(n => n !== end)) : ends.find(hasSrc) || ends.find(n => /^(in|vin|vi|vs|s)$/.test(n)) || ends[0];
+    if (!ends.find(hasSrc) && top.some(hasSrc)) { /* 電源在中間的節點：仍可排，只是電源不在最左 */ }
+    const order = [start]; const seen = new Set(order);
+    while (order.length < top.length) { const nx = (adj.get(order[order.length - 1]) || []).find(n => !seen.has(n)); if (!nx) return null; order.push(nx); seen.add(nx); }
+    return { gnd, hasG, sh, pairs, order };
+  }
+
+  function sym(g, e, len, vert, flip) {
+    /* 在本地座標畫：沿 x 軸從 -len/2 到 len/2，元件本體置中；vert＝轉成垂直；flip＝a 端在右（或下） */
+    const h = HALF[e.k], st = { fill: 'none', stroke: INK, 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+    const G = el('g', { transform: vert ? `rotate(90)` : null }, g), P = d => el('path', Object.assign({ d }, st), G);
+    P(`M${-len / 2},0 H${-h} M${h},0 H${len / 2}`);
+    const s = flip ? -1 : 1;   // a 端（正端、陽極）在 -x 側；flip 時在 +x 側
+    if (e.k === 'R') P('M-30,0 L-25,-10 L-15,10 L-5,-10 L5,10 L15,-10 L25,10 L30,0');
+    else if (e.k === 'C') P('M-7,-20 V20 M7,-20 V20');
+    else if (e.k === 'L') P('M-32,0 a8,8 0 0 1 16,0 a8,8 0 0 1 16,0 a8,8 0 0 1 16,0 a8,8 0 0 1 16,0');
+    else if (e.k === 'V' || e.k === 'I') { el('circle', Object.assign({ r: 24 }, st), G);
+      if (e.k === 'I') { P(`M${-12 * s},0 H${12 * s} M${6 * s},-6 L${13 * s},0 L${6 * s},6`); }
+      else if (isAC(e)) P('M-13,0 C-9,-12 -4,-12 0,0 C4,12 9,12 13,0');
+      else { const t = (x, c) => { const q = el('text', { x: 0, y: 0, 'font-size': 20, 'font-weight': 700, fill: INK, 'text-anchor': 'middle', 'dominant-baseline': 'central', transform: `translate(${x},0)` + (vert ? ' rotate(-90)' : '') }, G); q.textContent = c; };
+        t(-11 * s, '+'); t(11 * s, '−'); } }
+    else if (e.k === 'B') { el('path', Object.assign({ d: `M${-6 * s},-22 V22` }, st), G); el('path', Object.assign({}, st, { d: `M${6 * s},-11 V11`, 'stroke-width': 5 }), G); }
+    else if (e.k === 'D') { el('path', { d: `M${-12 * s},-12 L${12 * s},0 L${-12 * s},12 Z`, fill: INK, stroke: INK, 'stroke-width': 2, 'stroke-linejoin': 'round' }, G); P(`M${12 * s},-13 V13`); }
+    else if (e.k === 'X') { el('circle', Object.assign({ r: 17 }, st), G); P('M-11,-11 L11,11 M11,-11 L-11,11'); }
+    else if (e.k === 'S') { const on = /^(closed?|on|1|閉合?|接通|導通|按下)$/i.test(e.val.trim());
+      el('circle', { cx: -20, cy: 0, r: 3.5, fill: '#fff', stroke: INK, 'stroke-width': 2.2 }, G); el('circle', { cx: 20, cy: 0, r: 3.5, fill: '#fff', stroke: INK, 'stroke-width': 2.2 }, G);
+      P(on ? 'M-17,-1 L17,-3' : 'M-17,-2 L15,-18'); }
+    else if (e.k === 'M') { el('circle', Object.assign({ r: 21 }, st), G); const q = el('text', { x: 0, y: 0, 'font-size': 21, 'font-weight': 800, fill: INK, 'text-anchor': 'middle', 'dominant-baseline': 'central', transform: vert ? 'rotate(-90)' : null }, G);
+      q.textContent = { G: 'G', A: 'A', M: 'V' }[e.c0] || 'G'; }
+    return G;
+  }
+  function label(par, e, x, y, anchor) {
+    const t = el('text', { x, y, 'font-size': 20, 'font-weight': 700, fill: INK, 'text-anchor': anchor || 'start' }, par);
+    const m = e.ref.match(/^([A-Za-z]+)(\w*)$/); t.appendChild(document.createTextNode(m ? m[1] : e.ref));
+    if (m && m[2]) { const s = el('tspan', { 'font-size': 14, dy: 5 }, t); s.textContent = m[2]; }
+    return t;
+  }
+  function lw(e) { return Math.max(W(e.ref, 20), W(nice(e), 18)); }
+
+  /* 共用畫布：導線記在全域座標，最後統一畫線、算 T 字接點 */
+  function ctxNew() { const sv = el('svg', {}), wires = [], pts = new Map(), skip = new Set();
+    const addPt = (x, y) => { const k = Math.round(x) + ',' + Math.round(y); pts.set(k, (pts.get(k) || 0) + 1); };
+    return { sv, wires, pts, skip, addPt, wire(x1, y1, x2, y2) { if (Math.abs(x1 - x2) < .5 && Math.abs(y1 - y2) < .5) return; wires.push([x1, y1, x2, y2]); addPt(x1, y1); addPt(x2, y2); } }; }
+  function ctxEnd(C) {
+    C.wires.forEach(([x1, y1, x2, y2]) => el('path', { d: `M${x1},${y1} L${x2},${y2}`, stroke: INK, 'stroke-width': 2.4, 'stroke-linecap': 'round', fill: 'none', 'data-k': `cw:${Math.round(x1)},${Math.round(y1)},${Math.round(x2)},${Math.round(y2)}` }, C.sv));
+    for (const [k, n] of C.pts) if (n >= 3 && !C.skip.has(k)) { const [px, py] = k.split(',').map(Number); el('circle', { cx: px, cy: py, r: 5, fill: INK, 'data-k': 'cd:' + k }, C.sv); }
+    return C.sv; }
+  function gndSym(C, gx, gy) { C.wire(gx, gy, gx, gy + 18); C.skip.add(Math.round(gx) + ',' + Math.round(gy));
+    el('path', { d: `M${gx - 18},${gy + 18} H${gx + 18} M${gx - 11},${gy + 25} H${gx + 11} M${gx - 4},${gy + 32} H${gx + 4}`, stroke: INK, 'stroke-width': 2.4, 'stroke-linecap': 'round', fill: 'none', 'data-k': 'cg:' + Math.round(gx) + ',' + Math.round(gy) }, C.sv); }
+  function hz(C, e, x1, x2, y, aLeft) {   // 橫放的元件（x1 到 x2）＋上方標籤
+    const len = x2 - x1, g = el('g', { 'data-k': 'ck:' + e.ref, transform: `translate(${(x1 + x2) / 2},${y})` }, C.sv);
+    C.addPt(x1, y); C.addPt(x2, y); sym(g, e, len, false, !aLeft);
+    const v = nice(e), w = W(e.ref, 20) + (v ? 10 + W(v, 18) : 0), y0 = e.k === 'C' || e.k === 'V' || e.k === 'M' ? -32 : -26;
+    if (NAR && v) { label(g, e, 0, y0 - 22, 'middle'); const t = el('text', { x: 0, y: y0, 'font-size': 18, fill: SUB, 'text-anchor': 'middle' }, g); t.textContent = v; return; }
+    label(g, e, -w / 2, y0, 'start'); if (v) { const t = el('text', { x: -w / 2 + W(e.ref, 20) + 10, y: y0, 'font-size': 18, fill: SUB }, g); t.textContent = v; } }
+  function vt(C, e, x, y1, y2, aTop) {    // 直放的元件（y1 到 y2）＋右側標籤
+    const g = el('g', { 'data-k': 'ck:' + e.ref, transform: `translate(${x},${(y1 + y2) / 2})` }, C.sv);
+    C.addPt(x, y1); C.addPt(x, y2); sym(g, e, y2 - y1, true, !aTop);
+    const v = nice(e), lx = (HALF[e.k] > 15 || e.k === 'C' || e.k === 'B' ? 30 : 22);
+    label(g, e, lx, v ? -4 : 7); if (v) { const t = el('text', { x: lx, y: 21, 'font-size': 18, fill: SUB }, g); t.textContent = v; } }
+  function term(C, x, y, n, side, k) { el('circle', { cx: x, cy: y, r: 5, fill: '#fff', stroke: INK, 'stroke-width': 2.2, 'data-k': 'ct:' + n + k }, C.sv);
+    if (n && !/^\d+$/.test(n)) { const q = el('text', { x: x + 14 * side, y: y + 7, 'font-size': 20, 'font-style': 'italic', fill: INK, 'text-anchor': side > 0 ? 'start' : 'end', 'data-k': 'cn:' + n + k }, C.sv); q.textContent = n; } }
+
+  /* 梯形：order 的節點由左到右；上排 y=oy，地線 y=oy+H；回傳各節點 x 範圍。opt.end＝最右邊的節點接到別的東西（運放腳），不畫端點圈 */
+  function ladder(C, L, ox, oy, H, opt) {
+    opt = opt || {}; const { gnd, hasG, sh, pairs, order } = L;
+    const colsOf = (n, i) => { const s = (sh.get(n) || []).slice(); const src = s.filter(e => SRC.has(e.k)), oth = s.filter(e => !SRC.has(e.k)); return i === 0 ? src.concat(oth) : oth.concat(src); };
+    let x = ox; const cols = [], netX = [];
+    order.forEach((n, i) => {
+      const cs = colsOf(n, i), xs = x;
+      cs.forEach(e => { cols.push({ x, e, n }); x += Math.max(NAR ? 88 : 130, lw(e) + (NAR ? 46 : 70)); });
+      const xe = cs.length ? cols[cols.length - 1].x : xs; netX.push({ n, xs, xe, has: cs.length > 0 });
+      if (i < order.length - 1) { const se = pairs.get([n, order[i + 1]].sort().join('|'));
+        x = xe + Math.max(NAR ? 104 : 150, ...se.map(e => NAR ? Math.max(lwS(e) + 28, 2 * HALF[e.k] + 60) : lwS(e) + 2 * HALF[e.k] + 70)); if (i === 0 && opt.minFirst) x = Math.max(x, ox + opt.minFirst); }
+    });
+    netX.forEach(nx => { const cx = cols.filter(c => c.n === nx.n).map(c => c.x); for (let j = 1; j < cx.length; j++) C.wire(cx[j - 1], oy, cx[j], oy); });
+    for (let i = 0; i < order.length - 1; i++) {
+      const a = netX[i], b = netX[i + 1], se = pairs.get([a.n, b.n].sort().join('|')), x1 = a.xe, x2 = b.xs;
+      se.forEach((e, j) => { const y = oy - j * 92; if (j > 0) { C.wire(x1, oy, x1, y); C.wire(x2, oy, x2, y); } hz(C, e, x1, x2, y, e.a === a.n); });
+    }
+    cols.forEach(c => vt(C, c.e, c.x, oy, oy + H, c.e.a !== gnd));
+    const cx = cols.map(c => c.x), terms = [], first = netX[0], last = netX[netX.length - 1];
+    if (!first.has && !opt.begin && !(opt.end && order.length === 1)) terms.push({ x: first.xs, n: first.n, side: -1 });
+    if (!last.has && order.length > 1 && !opt.end) terms.push({ x: last.xs, n: last.n, side: 1 });
+    const bx = cx.concat(opt.topOnly ? [] : terms.map(t => t.x)).sort((a, b) => a - b);
+    for (let j = 1; j < bx.length; j++) C.wire(bx[j - 1], oy + H, bx[j], oy + H);
+    terms.forEach(t => { term(C, t.x, oy, t.n, t.side, 'a'); if (opt.topOnly) return; term(C, t.x, oy + H, '', t.side, 'b');
+      const pm = (y, c) => { const q = el('text', { x: t.x + 14 * t.side, y, 'font-size': 20, fill: SUB, 'text-anchor': t.side > 0 ? 'start' : 'end', 'dominant-baseline': 'central' }, C.sv); q.textContent = c; };
+      pm(oy + 26, '+'); pm(oy + H - 22, '−'); });
+    netX.forEach((nx, i) => { if (/^\d+$/.test(nx.n) || terms.some(t => t.n === nx.n) || !nx.has || order.length < 2 || (opt.end && i === order.length - 1)) return;
+      const q = el('text', { x: nx.xe + 8, y: oy - 12, 'font-size': 18, 'font-style': 'italic', fill: SUB, 'data-k': 'cn:' + nx.n }, C.sv); q.textContent = nx.n; });
+    if (hasG && bx.length) { const sc = cols.find(c => SRC.has(c.e.k)); gndSym(C, sc ? sc.x : bx[Math.floor((bx.length - 1) / 2)], oy + H); }
+    const xLab = Math.max(last.has ? last.xe : last.xs, ...cols.map(c => c.x + 30 + lw(c.e)));
+    return { netX, xEnd: last.has ? last.xe : last.xs, xLab, xMin: ox, xMax: Math.max(x, last.xe) };
+  }
+
+  /* 運算放大器（一顆）：三角形朝右，回授元件畫在上方，兩個輸入各自往左排成梯形 */
+  function opamp(E0, src) {
+    const U = []; const E = [];
+    for (let ln of String(src || '').split('\n')) { ln = ln.trim(); if (!ln || ln[0] === '*' || ln[0] === '.') continue; const ps = ln.split(/\s+/), c0 = ps[0][0].toUpperCase();
+      const nn = n => { n = String(n).toLowerCase(); return n === 'gnd' ? '0' : n; };
+      if (c0 === 'U') { if (ps.length < 4) return null; U.push({ ref: ps[0], p: nn(ps[1]), n: nn(ps[2]), o: nn(ps[3]) }); continue; }
+      if (c0 === 'Q' || ps.length < 3) return null; E.push({ ref: ps[0], k: KIND[c0] || 'R', c0, a: nn(ps[1]), b: nn(ps[2]), val: ps.slice(3).join(' ') }); }
+    if (U.length !== 1) return null; const u = U[0]; if (u.o === '0' || u.n === u.p) return null;
+    const touch = (e, n) => e.a === n || e.b === n;
+    const FB = E.filter(e => (touch(e, u.n) && touch(e, u.o))); if (E.some(e => touch(e, u.p) && touch(e, u.o))) return null;
+    const OUT = E.filter(e => touch(e, u.o) && !FB.includes(e));
+    if (OUT.some(e => !touch(e, '0'))) return null;   // 輸出只接負載到地
+    const rest = E.filter(e => !FB.includes(e) && !OUT.includes(e));
+    /* 分成接在 − 腳那一側、+ 腳那一側（不經過地的連通塊） */
+    const side = pin => { if (pin === '0') return []; const seen = new Set([pin]), q = [pin], got = new Set();
+      while (q.length) { const n = q.shift(); rest.forEach(e => { if (!touch(e, n) || got.has(e)) return; got.add(e); const m = e.a === n ? e.b : e.a; if (m !== '0' && !seen.has(m)) { if (m === u.n || m === u.p || m === u.o) return; seen.add(m); q.push(m); } }); }
+      return [...got]; };
+    const SN = side(u.n), SP = side(u.p); if (SN.some(e => SP.includes(e))) return null; if (SN.length + SP.length !== rest.length) return null;
+    const planEnd = (S, pin) => { if (!S.length) return null; const L = plan(S.concat([]), pin); return L || false; };
+    const LN = planEnd(SN, u.n), LP = planEnd(SP, u.p); if (LN === false || LP === false) return null;
+    const C = ctxNew(), RY = 34, ob = 110;            // 兩腳在 y=-RY、+RY；三角形寬 ob
+    const pinTop = '−', topNet = u.n, botNet = u.p;
+    const Hb = 190;                                    // 底下地線離輸入列的距離
+    /* + 腳那一側（下排）貼著運放，− 腳那一側（上排）往左讓開，地線都在 y=RY+Hb */
+    const xPin = -40; let xL = xPin;
+    let bot = null; if (LP) { const w = measure(LP); bot = ladder(C, LP, xPin - 30 - w, RY, Hb, { end: 1, topOnly: 1 }); C.wire(bot.xEnd, RY, 0, RY); xL = Math.min(xL, bot.xMin); }
+    else if (u.p === '0') { C.wire(0, RY, xPin, RY); C.wire(xPin, RY, xPin, RY + 30); gndSym(C, xPin, RY + 30); }
+    else { term(C, xPin - 20, RY, u.p, -1, 'p'); C.wire(xPin - 20, RY, 0, RY); }
+    let top = null; if (LN) { const w = measure(LN); const wl = measure(LN, 1), right = bot ? Math.min(xPin - 30 - w, bot.xMin - 40 - wl) : xPin - 30 - w; top = ladder(C, LN, right, -RY, 2 * RY + Hb, { end: 1, topOnly: 1 }); C.wire(top.xEnd, -RY, xPin, -RY); }
+    if (u.n !== u.o) C.wire(xPin, -RY, 0, -RY);
+    if (u.n === '0') { C.wire(xPin, -RY, xPin, -RY + 26); gndSym(C, xPin, -RY + 26); }
+    /* 三角形 */
+    const g = el('g', { 'data-k': 'ck:' + u.ref }, C.sv);
+    el('path', { d: `M0,${-RY - 26} L${ob},0 L0,${RY + 26} Z`, fill: '#fff', stroke: INK, 'stroke-width': 2.6, 'stroke-linejoin': 'round' }, g);
+    const tx = (x, y, c) => { const q = el('text', { x, y, 'font-size': 22, 'font-weight': 700, fill: INK, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, g); q.textContent = c; };
+    tx(14, -RY, pinTop); tx(14, RY, '+'); label(g, { ref: u.ref }, ob * .42, RY + 4, 'start').setAttribute('font-size', 18);
+    C.addPt(0, -RY); C.addPt(0, RY);
+    /* 輸出與回授 */
+    const xo = ob + 60; C.wire(ob, 0, xo, 0);
+    const xn = xPin;
+    FB.forEach((e, j) => { const y = -RY - 90 - j * 92; C.wire(xn, -RY, xn, y); C.wire(xo, 0, xo, y); hz(C, e, xn, xo, y, e.a === u.n); });
+    if (u.n === u.o) { /* 跟隨器：− 腳直接接輸出 */ C.wire(xPin, -RY, 0, -RY); C.wire(xPin, -RY, xPin, -RY - 70); C.wire(xPin, -RY - 70, xo, -RY - 70); C.wire(xo, -RY - 70, xo, 0); }
+    let xr = xo; OUT.forEach(e => { xr += 110; C.wire(xr - 110, 0, xr, 0); vt(C, e, xr, 0, RY + Hb, e.a === u.o); gndSym(C, xr, RY + Hb); });
+    term(C, xr + 50, 0, u.o, 1, 'o'); C.wire(xr, 0, xr + 50, 0);
+    return ctxEnd(C);
+  }
+  function measure(L, lab) { const C = ctxNew(); const r = ladder(C, L, 0, 0, 100, { end: 1, topOnly: 1 }); return lab ? r.xLab : r.xEnd; }
+
+  /* 惠斯登電橋：電源在左，兩條直的支路，中間橫跨一個元件 */
+  function bridge(E) {
+    const nets = new Set(); E.forEach(e => { nets.add(e.a); nets.add(e.b); }); if (nets.size !== 4) return null;
+    const src = E.filter(e => SRC.has(e.k)); if (src.length !== 1) return null; const s = src[0];
+    const g = nets.has('0') ? '0' : s.b, a = s.a === g ? s.b : s.a; if (!(s.a === g || s.b === g)) return null;
+    const mids = [...nets].filter(n => n !== a && n !== g); const [b, c] = mids;
+    const one = (x, y) => E.filter(e => e !== s && ((e.a === x && e.b === y) || (e.a === y && e.b === x)));
+    const ab = one(a, b), ac = one(a, c), bg = one(b, g), cg = one(c, g), bc = one(b, c);
+    if ([ab, ac, bg, cg, bc].some(l => l.length !== 1) || E.length !== 6) return null;
+    const C = ctxNew(), H = 360, xs = 0, xl = 190, xr = xl + 300, ym = H / 2;
+    vt(C, s, xs, 0, H, s.a === a); C.wire(xs, 0, xl, 0); C.wire(xl, 0, xr, 0); C.wire(xs, H, xl, H); C.wire(xl, H, xr, H);
+    vt(C, ab[0], xl, 0, ym, ab[0].a === a); vt(C, bg[0], xl, ym, H, bg[0].a === b); vt(C, ac[0], xr, 0, ym, ac[0].a === a); vt(C, cg[0], xr, ym, H, cg[0].a === c);
+    const x1 = xl, x2 = xr; hz(C, bc[0], x1, x2, ym, bc[0].a === b);
+    const nm = (n, x, y, anc) => { if (/^\d+$/.test(n)) return; const q = el('text', { x, y, 'font-size': 18, 'font-style': 'italic', fill: SUB, 'text-anchor': anc, 'data-k': 'cn:' + n }, C.sv); q.textContent = n; };
+    nm(b, xl - 12, ym + 6, 'end'); nm(c, xr + 12, ym - 12, 'start');
+    if (nets.has('0')) gndSym(C, xs, H);
+    return ctxEnd(C);
+  }
+
+
+  /* 電晶體（一顆）放大／開關電路：電源改畫成頂端的 VCC 電源線，三隻腳各自往上（接電源）、往下（接地）、往旁邊（耦合電容、輸入輸出）排 */
+  function bjt(src) {
+    const Q = [], E = [], nn = n => { n = String(n).toLowerCase(); return n === 'gnd' ? '0' : n; };
+    for (let ln of String(src || '').split('\n')) { ln = ln.trim(); if (!ln || ln[0] === '*' || ln[0] === '.') continue; const ps = ln.split(/\s+/), c0 = ps[0][0].toUpperCase();
+      if (c0 === 'Q') { if (ps.length < 4) return null; Q.push({ ref: ps[0], c: nn(ps[1]), b: nn(ps[2]), e: nn(ps[3]), pnp: /pnp/i.test(ps.slice(4).join(' ')) }); continue; }
+      if (c0 === 'U' || ps.length < 3) return null; E.push({ ref: ps[0], k: KIND[c0] || 'R', c0, a: nn(ps[1]), b: nn(ps[2]), val: ps.slice(3).join(' ') }); }
+    if (Q.length !== 1) return null; const q = Q[0]; if (new Set([q.c, q.b, q.e]).size < 3 || q.b === '0') return null;
+    const touch = (e, n) => e.a === n || e.b === n, other = (e, n) => e.a === n ? e.b : e.a;
+    const rails = new Map(); E.forEach(e => { if ((e.k === 'V' || e.k === 'B') && !isAC(e) && touch(e, '0') && other(e, '0') !== q.b) rails.set(other(e, '0'), e); });
+    if (rails.has(q.b)) return null;
+    const used = new Set([...rails.values()]), T = [q.c, q.b, q.e], QN = new Set(T.filter(n => n !== '0' && !rails.has(n)));
+    const sy = q.pnp ? -1 : 1, pos = { [q.c]: [14, -80 * sy], [q.e]: [14, 80 * sy], [q.b]: [NAR ? -112 : -150, 0] };
+    const C = ctxNew(), YR = -250, YG = 250, railX = [], occ = [];
+    /* 一條串到電源或地的元件鏈（中間的節點只接這條鏈） */
+    const deg = n => E.filter(e => touch(e, n)).length;
+    function chain(n, e0) { const L = [e0]; let m = other(e0, n), prev = n;
+      if (L.length && SRC.has(e0.k)) return null;
+      while (!(m === '0' || rails.has(m))) { if (QN.has(m) || T.includes(m) || deg(m) !== 2 || /^(v?in|v?out|vo|vi|vs|o|i)\d*$/.test(m)) return null; const nx = E.find(e => !L.includes(e) && touch(e, m)); if (!nx || used.has(nx)) return null; if (SRC.has(nx.k)) return null; L.push(nx); prev = m; m = other(nx, m); }
+      return { L, end: m }; }
+    const ups = new Map(), downs = new Map(), sides = new Map(); for (const n of QN) { ups.set(n, []); downs.set(n, []); sides.set(n, []); }
+    for (const n of QN) E.forEach(e => { if (used.has(e) || !touch(e, n)) return; const m = other(e, n); if (QN.has(m)) return; const ch = chain(n, e); if (!ch) return;
+      ch.L.forEach(x => used.add(x)); (ch.end === '0' ? downs : ups).get(n).push(ch); });
+    for (const n of QN) { const seen = new Set([n]), qq = [n], got = [];
+      while (qq.length) { const x = qq.shift(); E.forEach(e => { if (used.has(e) || !touch(e, x)) return; const m = other(e, x); if (T.includes(m) && m !== n && m !== '0') return; if (rails.has(m)) return; used.add(e); got.push(e); if (m !== '0' && !seen.has(m)) { seen.add(m); qq.push(m); } }); }
+      sides.set(n, got); }
+    if (E.some(e => !used.has(e))) return null;
+    /* 電晶體符號 */
+    const g = el('g', { 'data-k': 'ck:' + q.ref }, C.sv), st = { fill: 'none', stroke: INK, 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+    el('circle', Object.assign({ cx: 2, cy: 0, r: 31 }, st), g);
+    el('path', Object.assign({ d: `M-40,0 H-12 M-12,-17 V17 M-12,${-7 * sy} L14,${-26 * sy} V${-80 * sy} M-12,${7 * sy} L14,${26 * sy} V${80 * sy}` }, st), g);
+    const ax = 14, ay = 26 * sy, bx0 = -12, by0 = 7 * sy, dx = ax - bx0, dy = ay - by0, L0 = Math.hypot(dx, dy), ux = dx / L0, uy = dy / L0;
+    const tip = q.pnp ? [bx0 + ux * 7, by0 + uy * 7] : [bx0 + ux * 22, by0 + uy * 22], dir = q.pnp ? -1 : 1, hx = tip[0] - dir * ux * 11, hy = tip[1] - dir * uy * 11;
+    el('path', { d: `M${tip[0]},${tip[1]} L${hx - uy * 5.5},${hy + ux * 5.5} L${hx + uy * 5.5},${hy - ux * 5.5} Z`, fill: INK, stroke: INK, 'stroke-width': 1.5, 'stroke-linejoin': 'round' }, g);
+    label(g, { ref: q.ref }, 40, 7, 'start');
+    C.addPt(14, -80); C.addPt(14, 80); C.wire(pos[q.b][0], 0, -40, 0);
+    /* 直接接地／接電源的腳 */
+    for (const t of [q.c, q.e]) { const [x, y] = pos[t]; if (t === '0') gndSym(C, x, y); else if (rails.has(t)) { C.wire(x, y, x, YR); railX.push({ x, r: t }); } }
+    /* 垂直鏈：往上到電源、往下到地；同一腳有好幾條就往右並排 */
+    const colW = ch => Math.max(NAR ? 88 : 110, Math.max(...ch.L.map(lw)) + (NAR ? 46 : 60));
+    function stack(n, list, yEnd, isUp) { const [x0, y0] = pos[n]; let x = x0; const xs = [];
+      list.forEach((ch, j) => { if (j > 0) { const nx = x + colW(list[j - 1]); C.wire(x, y0, nx, y0); x = nx; } xs.push(x);
+        const k = ch.L.length, seg = (yEnd - y0) / k; let cur = n;
+        ch.L.forEach((e, i) => { const ya = y0 + seg * i, yb = y0 + seg * (i + 1); const [lo, hi] = ya < yb ? [ya, yb] : [yb, ya]; const aIsCur = e.a === cur; const aTop = (ya < yb) === aIsCur; vt(C, e, x, lo, hi, aTop); cur = other(e, cur); });
+        occ.push({ x0: x, x1: x + 30 + Math.max(...ch.L.map(lw)), y0: Math.min(y0, yEnd), y1: Math.max(y0, yEnd) });
+        if (isUp) railX.push({ x, r: ch.end }); });
+      if (!isUp && xs.length) { for (let j = 1; j < xs.length; j++) C.wire(xs[j - 1], yEnd, xs[j], yEnd); gndSym(C, xs[0], yEnd); }
+      return xs.length ? xs[xs.length - 1] : x0; }
+    const lastX = new Map(); for (const n of QN) { stack(n, ups.get(n), YR, true); lastX.set(n, stack(n, downs.get(n), YG, false)); }
+    /* 電源線 */
+    const byR = new Map(); railX.forEach(r => { if (!byR.has(r.r)) byR.set(r.r, []); byR.get(r.r).push(r.x); });
+    for (const [r, xs0] of byR) { const xs = xs0.sort((a, b) => a - b), x1 = xs[0] - 30, x2 = xs[xs.length - 1] + 30;
+      for (let j = 1; j < xs.length; j++) C.wire(xs[j - 1], YR, xs[j], YR); C.wire(xs[xs.length - 1], YR, x2, YR); void x1;
+      const se = rails.get(r), v = nice(se), nm = /^\d+$/.test(r) ? 'VCC' : r.toUpperCase();
+      const t = el('text', { x: x2 + 10, y: YR + 7, 'font-size': 20, 'font-weight': 700, fill: INK, 'data-k': 'cr:' + r }, C.sv); t.textContent = '+' + (v || nm); }
+    /* 旁支：基極往左、集極／射極往右（讓開別的腳往下排的元件） */
+    for (const n of QN) { const S = sides.get(n); if (!S.length) continue; const [x0, y0] = pos[n];
+      if (n === q.b) { const L = plan(S, n); if (!L) return null; const w = measure(L), wl = measure(L, 1);
+        ladder(C, L, Math.min(x0 - 40 - w, x0 - 24 - wl), y0, YG - y0, { end: 1, topOnly: 1 }).xEnd; const lad = { xEnd: Math.min(x0 - 40 - w, x0 - 24 - wl) + w }; C.wire(lad.xEnd, y0, x0, y0); }
+      else { const L = plan(S, null, n); if (!L) return null; const ox = lastX.get(n);
+        const right = Math.max(0, ...occ.filter(o => o.y1 > y0 && o.x0 >= ox - 1).map(o => o.x1)) + (NAR ? 22 : 40);
+        ladder(C, L, ox, y0, YG - y0, { begin: 1, topOnly: 1, minFirst: right - ox }); } }
+    return ctxEnd(C);
+  }
+
+  function draw(p, E, L) { const C = ctxNew(); ladder(C, L, 0, 0, 220, {}); return ctxEnd(C); }
+
+  R.circuit = async p => {
+    narrow();
+    try { const E = parse(p.src); if (E) { const b = bridge(E); if (b) return b; const L = plan(E); if (L) { const s = draw(p, E, L); if (s) return s; } }
+      else { const s = opamp(null, p.src) || bjt(p.src); if (s) return s; } }
+    catch (e) { console.warn('[ckt]', e); }
+    const sv = await orig(p); try { sv.querySelectorAll('text').forEach(t => { t.style.fontFamily = 'system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif'; t.style.fontWeight = '600'; }); } catch (e) {}
+    return sv;
+  };
+})();
