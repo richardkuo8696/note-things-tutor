@@ -37,7 +37,7 @@ export default {
     try { const r = await connect(env); up = r.webSocket; if (!up) { server.close(4000 + Math.min(999, r.status || 0), '千問拒絕連線 ' + r.status); return new Response(null, { status: 101, webSocket: client }); } }
     catch (e) { server.close(4000, '連不到千問'); return new Response(null, { status: 101, webSocket: client }); }
     up.accept();
-    const closeBoth = (code, reason) => { try { server.close(safeCode(code), String(reason || '').slice(0, 100)); } catch (e) {} try { up.close(safeCode(code), String(reason || '').slice(0, 100)); } catch (e) {} };
+    const closeBoth = (code, reason) => { try { server.close(safeCode(code), String(reason || '').slice(0, 30)); } catch (e) {} try { up.close(safeCode(code), String(reason || '').slice(0, 30)); } catch (e) {} };
     server.addEventListener('message', e => { try { up.send(e.data); } catch (x) { closeBoth(4001, '轉送失敗'); } });
     up.addEventListener('message', e => { try { server.send(e.data); } catch (x) {} });
     server.addEventListener('close', e => closeBoth(e.code, e.reason));
