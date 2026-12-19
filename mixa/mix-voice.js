@@ -19,7 +19,15 @@ const SBV=(()=>{
     '21. card：新名詞、定義、概念。{"kind":"card","term":"光合作用","en":"Photosynthesis","def":"植物用光把二氧化碳和水變成葡萄糖和氧氣","points":["在葉綠體進行"],"eg":"例：白天葉子冒出的氣泡是氧氣"}：比 text 大、清楚，介紹新名詞一律用 card。\n'+
     '22. pie：比例、組成（加起來是整體）。{"kind":"pie","items":[{"label":"氮","v":78},{"label":"氧","v":21},{"label":"其他","v":1}],"center":"空氣","hl":[1]}：百分比由引擎算。\n'+
     '23. numline：數線、區間、真實比例的時間軸（年代、數值的距離要準）。{"kind":"numline","from":-5,"to":5,"marks":[{"x":2,"label":"A"}],"range":[{"from":-1,"to":3,"label":"解","open":[true,false]}],"arrows":[{"from":0,"to":3,"label":"+3"}]}\n'+
-    '\n每一格都要有「圖」當主角（1～23 裡 text 以外的種類，或 kin）：旁白說「畫板上是…／你看這個…」的東西一定要真的畫出來，不能只寫成文字。text 只能當配角（旁邊補一兩行重點），不能單獨成為一格的畫面。找不到更合適的圖時，名詞用 card、步驟用 steps、比較用 compare 或 bars、組成用 pie、關係用 graph 或 scene。';
+    '24. timeline：歷史事件、發展順序、里程碑（不需真實比例時用它，比 numline 好看）。{"kind":"timeline","items":[{"t":"1914","label":"一戰爆發","note":"小字"}],"hl":0}：hl＝現在講的那一個。\n'+
+    '25. cycle：循環、週期、反覆的過程（水循環、細胞週期、PDCA）。{"kind":"cycle","items":["蒸發","凝結",{"label":"逕流","note":"小字"}],"center":"水循環","hl":1}\n'+
+    '26. quad：2×2 分類、四象限（兩個維度高低）。{"kind":"quad","xlabel":"重要","ylabel":"緊急","names":["左下","右下","左上","右上"],"items":[{"label":"期末考","q":4}]}：q 1 左下、2 右下、3 左上、4 右上。\n'+
+    '27. dots：機率、比例、多少個中有幾個（100 個點裡 23 個紅）。{"kind":"dots","n":100,"groups":[{"v":23,"label":"抽到紅球","color":"紅"}]}\n'+
+    '28. gauge：數值落在哪個區段（pH、溫度、血壓、分數等級）。{"kind":"gauge","min":0,"max":14,"v":3,"label":"pH","zones":[{"to":7,"label":"酸性","color":"紅"},{"to":14,"label":"鹼性","color":"藍"}]}\n'+
+    '29. formula：公式拆解，每個符號下面寫意義與單位。{"kind":"formula","parts":[{"t":"F","label":"力","unit":"N"},{"t":"="},{"t":"m","label":"質量","unit":"kg"},{"t":"a","label":"加速度"}]}：t 是 LaTeX。\n'+
+    '30. io：輸入→過程→輸出（化學反應、函數、機器、程式）。{"kind":"io","in":["CO₂","H₂O","光"],"box":"光合作用","note":"葉綠體","out":["葡萄糖","O₂"]}\n'+
+    '31. stat：重要數字、常數、統計結果的大字卡。{"kind":"stat","items":[{"v":"9.8","unit":"m/s²","label":"重力加速度"}]}\n'+
+    '\n每一格都要有「圖」當主角（1～31 裡 text 以外的種類，或 kin）：旁白說「畫板上是…／你看這個…」的東西一定要真的畫出來，不能只寫成文字。text 只能當配角（旁邊補一兩行重點），不能單獨成為一格的畫面。找不到更合適的圖時，名詞用 card、步驟用 steps、比較用 compare 或 bars、組成用 pie、順序用 timeline、循環用 cycle、公式用 formula、關係用 graph 或 scene。';
   const AP=__SB_AP__+GEN, FIRST0=__SB_FIRST__, RP=__SB_RP__;
   const FIRST='\n\n【回答方式】這是即時回答：學生剛問，你寫好一格畫面就立刻播。第 0 格是開場：一句話點出等一下要看什麼，畫面放一張最基本、不可能錯、馬上畫得出來的「圖」（scene、card、steps、compare、bars、cells、graph… 選最貼切的，最多 3～5 個東西），不要只放文字。之後逐格展開，每格只加一點新東西，像老師邊講邊畫。整個回答 4～6 格，最後一格收尾。';void FIRST0;
   const VOICE='\n\n【這次的情況】有一位語音老師正在用說的講解，你的分鏡是配合老師講解的畫面：畫面上不顯示旁白字幕，say 只用來決定每格停多久，寫成老師這格大約會講的一兩句話就好。依照「要畫的內容」畫，沿用畫面上已有的例子和名稱。';
