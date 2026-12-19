@@ -24,7 +24,7 @@
 
   /* ---------- 繪圖器：每種圖一個，輸入是模型熟悉的語言 ---------- */
   let uid = 0;
-  const R = {};
+  const R = {}; SB.R = R;   /* 外掛面板（MIX A 的 kin＝Kinema 元件）從這裡加 */
   R.tex = async (p) => {   // 式子：LaTeX（含 \ce 化學式），每行一個 key
     const d = document.createElement('div'); d.style.cssText = 'display:inline-block;padding:6px 10px';
     const lines = Array.isArray(p.src) ? p.src : String(p.src).split('\n');
@@ -565,7 +565,8 @@
     box.querySelectorAll('text, .texl, td, th, div[data-k], span.nodeLabel').forEach(t => { const fs = parseFloat(getComputedStyle(t).fontSize) || 16; if (t.textContent.trim()) minF = Math.min(minF, fs * svgScale(t)); });
     box.remove(); const boost = +(node.getAttribute && node.getAttribute('data-boost')) || 1;
     if (boost !== 1) { node.setAttribute('width', r.width * boost); node.setAttribute('height', r.height * boost); }
-    return { node, w: Math.max(40, r.width * boost), h: Math.max(30, r.height * boost), minF: (minF === 99 ? 18 : minF) * boost };
+    const mf = node.dataset && node.dataset.minf ? +node.dataset.minf : 0;   /* 外掛面板自己保證字夠大（例如 Kinema 畫在實際像素上）：給一個字級讓排版可以縮放 */
+    return { node, w: Math.max(40, r.width * boost), h: Math.max(30, r.height * boost), minF: mf || (minF === 99 ? 18 : minF) * boost };
   }
   // 方框裡的字放不下：把框撐寬（不縮字），框裡的字也不當作可以搬走的標籤
   function fitTextInBoxes(s) {
@@ -838,6 +839,7 @@
       P.inner.style.width = r.w + 'px';   // 內層寬度固定成量的時候的寬度：縮小顯示時 HTML 字才不會換行變高、跑出面板
       if (F.rendered[id]) swapContent(P, F.rendered[id].node.cloneNode(true), s, order);
       else P.inner.style.transform = tf(s, ox, oy);
+      if (SB.onPanel) try { SB.onPanel(P, s, id); } catch (e) { }   /* 外掛面板：放進畫面、縮放改變時通知 */
     });
     // 焦點：其他面板變淡、被點名的元素加框
     const fids = new Set(F.focus.map(x => String(x).split(':')[0]));
@@ -847,7 +849,7 @@
   }
   function settle(F) {
     for (const [id, P] of SB.panels) { if (P.dead) continue; [...P.inner.children].forEach(c => { if (c !== P.node) c.remove(); });   // 上一版的殘影
-      if (P.node) P.node.querySelectorAll('*').forEach(e => { const st = e.style; if (!st) return; if (st.strokeDasharray || st.strokeDashoffset) { st.strokeDasharray = ''; st.strokeDashoffset = ''; } if (st.fillOpacity !== '') st.fillOpacity = ''; if (st.opacity !== '') st.opacity = ''; if (st.transform && e instanceof HTMLElement) st.transform = '';
+      if (P.node) P.node.querySelectorAll('*').forEach(e => { if (e.closest('[data-kin]')) return;   /* 外掛面板（Kinema）自己管畫面 */ const st = e.style; if (!st) return; if (st.strokeDasharray || st.strokeDashoffset) { st.strokeDasharray = ''; st.strokeDashoffset = ''; } if (st.fillOpacity !== '') st.fillOpacity = ''; if (st.opacity !== '') st.opacity = ''; if (st.transform && e instanceof HTMLElement) st.transform = '';
         const tr = e.getAttribute && e.getAttribute('transform'); if (tr && /^translate\([^)]*\)\s/.test(tr) && e.__baseTf !== undefined) e.setAttribute('transform', e.__baseTf); }); }
     [...stage.querySelectorAll('.panel[data-dead]')].forEach(e => e.remove());
     const c = SB.check(); const fi = SB.frames.indexOf(F); F.stageOv = c.overlap; if (c.overlap.length) SB.issues.push({ kind: 'stage-ov', frame: fi, msg: c.overlap.map(x => x.join('／')).join('；') });
