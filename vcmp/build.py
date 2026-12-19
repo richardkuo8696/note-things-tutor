@@ -33,7 +33,7 @@ def bridge_js(engine='kinema'):
     # 分鏡版的圖畫在 iframe 裡，看 #stage 的 canvas 看不到 → 分鏡第一格上板時直接放出老師的聲音
     js = sub1(js, 'T.gate.release = open;', "T.gate.release = open; window.__triGateOpen = () => open('第一個圖形上板');", '話等圖掛鉤')
     # 標籤文字：這裡不叫 Beta
-    js = js.replace("'Beta 三段式 · '", "'語音對照 · '").replace("'Beta：點這裡填語音金鑰'", "'點這裡填語音金鑰'")
+    js = js.replace("'Beta 三段式 · '", "'語音實驗 · '" if engine == 'vlab' else "'語音對照 · '").replace("'Beta：點這裡填語音金鑰'", "'點這裡填語音金鑰'")
     if engine == 'sb':   # 分鏡版的第一張圖是 Haiku 決定要畫什麼、分鏡引擎（Sonnet）畫，標籤不寫「Haiku 畫」
         js = sub1(js, "(FIRSTDRAW() ? 'Haiku 畫→' : '')", "(FIRSTDRAW() ? '分鏡引擎＋' : '')", '標籤')
     if '</script' in js:
@@ -56,10 +56,10 @@ def sb_prompts():
 
 def build(engine):
     s = (ROOT / 'index.html').read_text(encoding='utf8')
-    name = 'Kinema 版' if engine == 'kinema' else '分鏡引擎版'
+    name = {'kinema': 'Kinema 版', 'sb': '分鏡引擎版', 'vlab': '語音實驗版'}[engine]
     s = sub1(s, '<title>Note Things</title>', f'<title>Note Things 語音對照：{name}</title>', '標題')
     hud = (D / 'hud.js').read_text(encoding='utf8').replace('@@ENGINE@@', name)
-    blk = '<script id="vcBridge">\n' + bridge_js(engine) + '\n</script><script id="vcHud">\n' + hud + '\n</script>'
+    blk = ('<script>window.__vlab=1;</script>' if engine == 'vlab' else '') + '<script id="vcBridge">\n' + bridge_js(engine) + '\n</script><script id="vcHud">\n' + hud + '\n</script>'
     s = sub1(s, '<script id="ntQuota">', blk + '<script id="ntQuota">', '插入語音轉接')
     # 這兩頁不用 Gemini 金鑰：沒填時當作有（App 才不會一直跳設定、不讓按語音鍵）；不寫進 localStorage，正式版不受影響
     s = sub1(s, "const store={get(k,d){try{const v=localStorage.getItem('ntut_'+k);return v===null?d:v}catch(e){return d}}",
@@ -76,11 +76,12 @@ def build(engine):
         if '</script' in js:
             sys.exit('[vcmp] sb-voice.js 不可含 </script')
         s = sub1(s, 'async function draw15(job){const id=++V15.n;', js + '\nasync function draw15(job){if(window.__sbv)return window.__sbv.draw(job);const id=++V15.n;', '換畫圖引擎')
-    out = ROOT / ('vk.html' if engine == 'kinema' else 'vs.html')
+    out = ROOT / {'kinema': 'vk.html', 'sb': 'vs.html', 'vlab': 'vlab.html'}[engine]
     out.write_text(s, encoding='utf8')
     print(out.name, len(s))
 
 
 if __name__ == '__main__':
-    build('kinema')
-    build('sb')
+    which = sys.argv[1:] or ['kinema', 'sb', 'vlab']
+    for e in which:
+        build(e)

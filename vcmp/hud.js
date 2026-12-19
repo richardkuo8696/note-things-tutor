@@ -21,6 +21,7 @@
     el.onclick = () => { list.classList.toggle('on'); draw(); }; draw(); }
   function draw() { if (!el) return; const L = cur || hist[hist.length - 1];
     el.textContent = NAME + (L ? ' · 開口 ' + f(L.voice) + ' · 第一格 ' + f(L.first) : ' · 講一句話開始計時');
+    if (window.__vlab && window.__triHeard) el.textContent += ' · 聽到：' + String(window.__triHeard).slice(-18);
     if (list.classList.contains('on')) { list.innerHTML = '<b>' + NAME + '：最近幾回合（從你講完起算）</b>';
       const all = hist.concat(cur && hist[hist.length - 1] !== cur ? [cur] : []).slice(-8);
       if (!all.length) list.append('還沒有紀錄');
