@@ -244,7 +244,16 @@
           C.wire(xn, yL, xn, -RY); C.wire(xn, -RY, 0, -RY); C.wire(xn, -RY, xn, yF); const xo = ob + 50; C.wire(xo, 0, xo, yF); hz(C, FB1[0], xn, xo, yF, FB1[0].a === u.n);
           term(C, xR + 60, 0, u.o, 1, 'o'); C.wire(xR, 0, xR + 60, 0);
           return ctxEnd(C); } } }
-    const FB = E.filter(e => (touch(e, u.n) && touch(e, u.o))); if (E.some(e => touch(e, u.p) && touch(e, u.o))) return null;
+    /* 電壓隨耦器（− 腳直接接輸出）：以前把輸出到地的負載當成回授，畫成跨在運放上面 */
+    if (u.n === u.o) { const ins = E.filter(e => !touch(e, u.o)), loads = E.filter(e => touch(e, u.o)); if (loads.every(e => touch(e, '0')) && ins.length) { const LP0 = plan(ins.slice(), u.p); if (LP0) {
+      const C = ctxNew(), RY = 34, ob = 110, xPin = -40, Hb = 190; C.flow = null; const w = Math.max(measure(LP0) + 30, measure(LP0, 1) + 24), bl = ladder(C, LP0, xPin - w, RY, Hb, { end: 1, topOnly: 1 }); C.wire(bl.xEnd, RY, 0, RY);
+      const g = el('g', { 'data-k': 'ck:' + u.ref }, C.sv); el('path', { d: `M0,${-RY - 26} L${ob},0 L0,${RY + 26} Z`, fill: '#fff', stroke: INK, 'stroke-width': 2.6, 'stroke-linejoin': 'round' }, g);
+      const tx = (x, y, c) => { const q = el('text', { x, y, 'font-size': 22, 'font-weight': 700, fill: INK, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, g); q.textContent = c; }; tx(14, -RY, '−'); tx(14, RY, '+'); label(g, { ref: u.ref }, ob * .42, RY + 30, 'start').setAttribute('font-size', 18);
+      const xo = ob + 60, yT = -RY - 60; C.wire(0, -RY, xPin, -RY); C.wire(xPin, -RY, xPin, yT); C.wire(xPin, yT, xo, yT); C.wire(xo, yT, xo, 0); C.wire(ob, 0, xo, 0);
+      let xr = xo; loads.forEach(e => { xr += 110; C.wire(xr - 110, 0, xr, 0); vt(C, e, xr, 0, RY + Hb, e.a === u.o); gndSym(C, xr, RY + Hb); }); term(C, xr + 50, 0, u.o, 1, 'o'); C.wire(xr, 0, xr + 50, 0);
+      return ctxEnd(C); } } return null; }
+    const FBp = E.filter(e => touch(e, u.p) && touch(e, u.o)); if (FBp.length > 1 || (FBp.length && E.some(e => touch(e, u.n) && touch(e, u.o)))) return null;
+    const FB = FBp.length ? FBp : E.filter(e => (touch(e, u.n) && touch(e, u.o)));
     const OUT = E.filter(e => touch(e, u.o) && !FB.includes(e));
     if (OUT.some(e => !touch(e, '0'))) return null;   // 輸出只接負載到地
     const rest = E.filter(e => !FB.includes(e) && !OUT.includes(e));
@@ -255,18 +264,21 @@
     const SN = side(u.n), SP = side(u.p); if (SN.some(e => SP.includes(e))) return null; if (SN.length + SP.length !== rest.length) return null;
     /* 非反相放大器（訊號從 + 腳進、− 腳只接回授＋一個到地的電阻）：課本畫法是 + 腳在上、− 腳在下，
        − 腳往下接到一個節點，回授電阻從那個節點橫著接到輸出那一欄，到地的電阻從同一個節點直直往下 */
-    if (FB.length === 1 && SN.length >= 1 && SN.length <= 2 && SN.every(e => touch(e, u.n) && touch(e, '0')) && SP.some(e => SRC.has(e.k)) && u.p !== '0' && u.n !== u.o) {
-      const LPn = plan(SP.slice(), u.p); if (LPn) {
+    /* 史密特觸發器（正回授接到 + 腳）：幾何和非反相放大器一樣，只是上下兩腳對調（訊號進 − 腳、+ 腳接分壓與回授） */
+    const pos = FBp.length === 1, TP = pos ? u.n : u.p, BP = pos ? u.p : u.n, ST = pos ? SN : SP, SB = pos ? SP : SN;
+    if (!pos && FBp.length) return null;
+    if (FB.length === 1 && SB.length >= 1 && SB.length <= 2 && SB.every(e => touch(e, BP) && touch(e, '0')) && ST.some(e => SRC.has(e.k)) && TP !== '0' && u.n !== u.o) {
+      const LPn = plan(ST.slice(), TP); if (LPn) {
         const C = ctxNew(), RY = 34, ob = 110, Hb = 190, xPin = -40, yN = RY + 84, yG = RY + Hb; C.flow = null;
         const w = Math.max(measure(LPn) + 30, measure(LPn, 1) + 24), topL = ladder(C, LPn, xPin - w, -RY, 2 * RY + Hb, { end: 1, topOnly: 1 }); C.wire(topL.xEnd, -RY, 0, -RY);
         const g = el('g', { 'data-k': 'ck:' + u.ref }, C.sv);
         el('path', { d: `M0,${-RY - 26} L${ob},0 L0,${RY + 26} Z`, fill: '#fff', stroke: INK, 'stroke-width': 2.6, 'stroke-linejoin': 'round' }, g);
         const tx = (x, y, c) => { const q = el('text', { x, y, 'font-size': 22, 'font-weight': 700, fill: INK, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, g); q.textContent = c; };
-        tx(14, -RY, '+'); tx(14, RY, '−'); label(g, { ref: u.ref }, ob * .42, -RY - 2, 'start').setAttribute('font-size', 18);
+        tx(14, -RY, pos ? '−' : '+'); tx(14, RY, pos ? '+' : '−'); label(g, { ref: u.ref }, ob * .42, -RY - 2, 'start').setAttribute('font-size', 18);
         C.addPt(0, -RY); C.addPt(0, RY);
         C.wire(0, RY, xPin, RY); C.wire(xPin, RY, xPin, yN);
-        SN.forEach((e, j) => { const x = xPin - j * 120; if (j) C.wire(x + 120, yN, x, yN); vt(C, e, x, yN, yG, e.a === u.n); gndSym(C, x, yG); });
-        const xo = ob + 70 + Math.max(0, lwS(FB[0]) - 60); C.wire(ob, 0, xo, 0); C.wire(xo, 0, xo, yN); hz(C, FB[0], xPin, xo, yN, FB[0].a === u.n);
+        SB.forEach((e, j) => { const x = xPin - j * 120; if (j) C.wire(x + 120, yN, x, yN); vt(C, e, x, yN, yG, e.a === BP); gndSym(C, x, yG); });
+        const xo = ob + 70 + Math.max(0, lwS(FB[0]) - 60); C.wire(ob, 0, xo, 0); C.wire(xo, 0, xo, yN); hz(C, FB[0], xPin, xo, yN, FB[0].a === BP);
         let xr = xo; OUT.forEach(e => { xr += 110; C.wire(xr - 110, 0, xr, 0); vt(C, e, xr, 0, RY + Hb, e.a === u.o); gndSym(C, xr, RY + Hb); });
         term(C, xr + 50, 0, u.o, 1, 'o'); C.wire(xr, 0, xr + 50, 0);
         return ctxEnd(C);
