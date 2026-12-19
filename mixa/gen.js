@@ -399,7 +399,10 @@
 
   /* ---------- 鋼琴（實物）：深色模式也維持白鍵白、黑鍵黑（反相回來） ---------- */
   const keys0 = R.keys;
-  if (keys0) R.keys = async p => { const sv = await keys0(p); try { sv.classList.add('realc'); } catch (e) { } return sv; };
+  if (keys0) R.keys = async p => { const sv = await keys0(p); try { sv.classList.add('realc'); sv.setAttribute('data-minf', '30'); } catch (e) { } return sv; };
+  /* 陣列格子很多（手機直式放不下）：格子裡的數字才是主角（24px），上面的索引小字可以跟著縮一點，不要整排被裁掉 */
+  const cells0 = R.cells;
+  if (cells0) R.cells = async p => { const sv = await cells0(p); try { if ((p.cells || []).length > 7) sv.setAttribute('data-minf', '26'); } catch (e) { } return sv; };
 
   /* ---------- text（sb.js）：兩行以上自動變條列（左邊小圓點對齊），一行的當重點句（字粗一點） ---------- */
   const text0 = R.text;
