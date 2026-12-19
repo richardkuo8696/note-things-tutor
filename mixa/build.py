@@ -17,10 +17,12 @@ vb = importlib.util.module_from_spec(spec); spec.loader.exec_module(vb)
 sub1 = vb.sub1
 
 
-def versioned(src, name):
+def versioned(src, name, fix=None):
     """App 的離線快取（sw.js）對同網域的 js 先給舊的、而且忽略 ?v=，所以 MIX A 用的程式一律複製成「內容雜湊」檔名（mixa/v/），
     內容一變檔名就變，不會拿到 vs.html 存下的舊版（12/19 實測「undefined」的根因）。"""
-    b = src.read_bytes(); h = hashlib.sha1(b).hexdigest()[:10]
+    b = src.read_bytes()
+    if fix: b = fix(b)
+    h = hashlib.sha1(b).hexdigest()[:10]
     V = D / 'v'; V.mkdir(exist_ok=True)
     for old in V.glob(name + '.*.js'):
         if old.name != f'{name}.{h}.js':
@@ -29,12 +31,20 @@ def versioned(src, name):
     return f'v/{name}.{h}.js'
 
 
+def sb_fix(b):
+    """sb.js 執行時才載入的 lib 檔（地圖 world.js）是相對 engine.html 的路徑；MIX A 的 engine.html 在 mixa/ 底下，
+    靜態 <script src="lib/"> 有改成 ../sbe/lib/，動態載入的沒改 → MIX A 的地圖面板一直載不到（12/20 回歸測試發現）。"""
+    t = b.decode('utf8'); n = t.count("'lib/world.js'")
+    assert n == 1, 'sb.js world.js 路徑變了'
+    return t.replace("'lib/world.js'", "'../sbe/lib/world.js'").encode('utf8')
+
+
 def engine_html():
     s = (ROOT / 'sbe' / 'engine.html').read_text(encoding='utf8')
     n = s.count('src="lib/')
     s = s.replace('src="lib/', 'src="../sbe/lib/')
     s = sub1(s, '<script src="sb.js"></script>',
-             f'<script src="{versioned(ROOT / "engine/dist/kinema.js", "kinema")}"></script><script src="{versioned(ROOT / "sbe/sb.js", "sb")}"></script><script src="{versioned(D / "kin-host.js", "kin-host")}"></script><script src="{versioned(D / "gen.js", "gen")}"></script><script src="{versioned(D / "ckt.js", "ckt")}"></script>', 'sb.js')
+             f'<script src="{versioned(ROOT / "engine/dist/kinema.js", "kinema")}"></script><script src="{versioned(ROOT / "sbe/sb.js", "sb", sb_fix)}"></script><script src="{versioned(D / "kin-host.js", "kin-host")}"></script><script src="{versioned(D / "gen.js", "gen")}"></script><script src="{versioned(D / "ckt.js", "ckt")}"></script>', 'sb.js')
     s = sub1(s, '<title>分鏡引擎畫面</title>', '<title>MIX A 引擎畫面</title>', '標題')
     # 畫面大小跟著外層畫板（?w=&h=）：舞台 CSS 也要跟著變
     s = sub1(s, '<div id="stage"', '<script>{const q=new URLSearchParams(location.search),w=+q.get("w")||1280,h=+q.get("h")||800;document.write("<style>#stage{width:"+Math.max(560,Math.min(2600,w))+"px!important;height:"+Math.max(400,Math.min(2000,h))+"px!important}</style>");}</script><div id="stage"', '舞台大小')
