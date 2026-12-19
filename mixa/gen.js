@@ -160,6 +160,115 @@
     sv.setAttribute('data-placelabels', '1'); return sv;
   };
 
+  /* ---------- timeline：事件依先後排成一條線（卡片上下交錯，不重疊） ---------- */
+  R.timeline = async p => {
+    const sv = el('svg', {}), L = items(p.items || p.events), cur = p.hl == null ? -1 : num(p.hl), n = L.length;
+    const gap = Math.max(130, Math.min(220, (AW() - 40) / Math.max(1, Math.ceil(n / 2) + .5))), vert = n * gap / 2 > AW() * 1.05 || String(p.dir || '') === 'col';
+    if (!vert) { const len = (n - 1) * gap / 2 + 60; el('line', { x1: -30, y1: 0, x2: len + 10, y2: 0, stroke: '#9a9aa3', 'stroke-width': 3, 'stroke-linecap': 'round' }, sv);
+      L.forEach((it, i) => { const x = i * gap / 2, up = i % 2 === 0, c = i === cur ? ACC : col(it.color, 0), id = it.id || it.label || i, g = el('g', { 'data-k': 'tl:' + id }, sv);
+        el('line', { x1: x, y1: 0, x2: x, y2: up ? -34 : 34, stroke: soft(c, .6), 'stroke-width': 2 }, g); el('circle', { cx: x, cy: 0, r: i === cur ? 10 : 7, fill: c, stroke: '#fff', 'stroke-width': 3 }, g);
+        const ls = wrap(it.label, 21, gap - 16), y0 = up ? -48 - ls.length * 27 - (it.t != null ? 28 : 0) : 56;
+        if (it.t != null) txt(g, it.t, x, up ? y0 + 22 : y0 + 2, { size: 20, weight: 800, fill: c });
+        ls.forEach((s, j) => txt(g, s, x, (up ? y0 + 22 + (it.t != null ? 28 : 0) : y0 + 2 + (it.t != null ? 28 : 0)) + j * 27, { size: 21, weight: i === cur ? 700 : null }));
+        if (it.note) txt(g, it.note, x, up ? y0 - 6 : y0 + 2 + (it.t != null ? 28 : 0) + ls.length * 27, { size: 18, fill: SUB }); }); }
+    else { el('line', { x1: 0, y1: -20, x2: 0, y2: n * 78, stroke: '#9a9aa3', 'stroke-width': 3, 'stroke-linecap': 'round' }, sv);
+      L.forEach((it, i) => { const y = i * 78 + 10, c = i === cur ? ACC : col(it.color, 0), id = it.id || it.label || i, g = el('g', { 'data-k': 'tl:' + id }, sv);
+        el('circle', { cx: 0, cy: y, r: i === cur ? 10 : 7, fill: c, stroke: '#fff', 'stroke-width': 3 }, g);
+        if (it.t != null) txt(g, it.t, -22, y + 1, { anchor: 'end', size: 20, weight: 800, fill: c, base: 'central' });
+        txt(g, it.label, 24, it.note ? y - 8 : y + 1, { anchor: 'start', size: 22, weight: i === cur ? 700 : null, base: 'central' });
+        if (it.note) txt(g, it.note, 24, y + 20, { anchor: 'start', size: 18, fill: SUB, base: 'central' }); }); }
+    return sv;
+  };
+
+  /* ---------- cycle：循環（水循環、細胞週期、PDCA…）：節點排一圈，弧形箭頭依序接回起點 ---------- */
+  R.cycle = async p => {
+    const sv = el('svg', {}), L = items(p.items || p.steps), n = Math.max(2, L.length), cur = p.hl == null ? -1 : num(p.hl);
+    const bw = Math.max(110, Math.min(200, Math.max(...L.map(it => W(it.label, 22))) + 34)), R0 = Math.max(150, (bw + 30) * n / (2 * Math.PI) + 40), am = marker(sv, '#9a9aa3');
+    const pos = L.map((_, i) => { const a = -Math.PI / 2 + i / n * Math.PI * 2; return [R0 * Math.cos(a), R0 * Math.sin(a), a]; });
+    L.forEach((_, i) => { const a0 = pos[i][2], a1 = pos[(i + 1) % n][2] + (i + 1 === n ? Math.PI * 2 : 0), pad = (bw * .55 + 16) / R0, s0 = a0 + pad, s1 = a1 - pad; if (s1 <= s0) return;
+      const P = t => [R0 * Math.cos(t), R0 * Math.sin(t)], [x0, y0] = P(s0), [x1, y1] = P(s1);
+      el('path', { d: `M${x0},${y0} A${R0},${R0} 0 ${s1 - s0 > Math.PI ? 1 : 0} 1 ${x1},${y1}`, fill: 'none', stroke: '#9a9aa3', 'stroke-width': 2.5, 'marker-end': am, 'data-k': 'ca:' + i }, sv); });
+    L.forEach((it, i) => { const [x, y] = pos[i], c = col(it.color, i), now = i === cur, id = it.id || it.label || i, g = el('g', { 'data-k': 'cn:' + id }, sv), h = it.note ? 64 : 48;
+      el('rect', { x: x - bw / 2, y: y - h / 2, width: bw, height: h, rx: h / 2, fill: now ? ACC : soft(c, .16), stroke: now ? ACC : c, 'stroke-width': 2 }, g);
+      txt(g, it.label, x, it.note ? y - 9 : y + 1, { size: 22, weight: 700, base: 'central', fill: now ? '#fff' : INK });
+      if (it.note) txt(g, it.note, x, y + 16, { size: 18, base: 'central', fill: now ? '#fff' : SUB }); });
+    if (p.center) txt(sv, p.center, 0, 1, { size: 26, weight: 800, base: 'central', fill: SUB, k: 'cc' });
+    return sv;
+  };
+
+  /* ---------- quad：四象限（兩個軸各分高低），東西放進對應象限 ---------- */
+  R.quad = async p => {
+    const sv = el('svg', {}), S = Math.min(240, (AW() - 120) / 2), it = items(p.items), xl = arr(p.x || ['低', '高']).map(String), yl = arr(p.y || ['低', '高']).map(String), q = arr(p.names || p.quads).map(String);
+    const fills = ['#2f6fd6', '#2e9d55', '#d9a400', '#e0662b'];
+    [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([cx, cy], k) => { const x = cx * S, y = (1 - cy) * S; el('rect', { x: x + 3, y: y + 3, width: S - 6, height: S - 6, rx: 14, fill: soft(fills[k], .1), 'data-k': 'qq' + k }, sv); if (q[k]) txt(sv, q[k], x + S / 2, y + 32, { size: 20, weight: 700, fill: fills[k], k: 'qn' + k }); });
+    el('line', { x1: 0, y1: S * 2 + 6, x2: S * 2 + 24, y2: S * 2 + 6, stroke: '#6b6b75', 'stroke-width': 2.5, 'marker-end': marker(sv, '#6b6b75') }, sv);
+    el('line', { x1: -6, y1: S * 2, x2: -6, y2: -24, stroke: '#6b6b75', 'stroke-width': 2.5, 'marker-end': marker(sv, '#6b6b75') }, sv);
+    if (p.xlabel) txt(sv, p.xlabel, S, S * 2 + 62, { size: 21, weight: 700, k: 'qxl' }); if (p.ylabel) txt(sv, p.ylabel, -18, -36, { size: 21, weight: 700, anchor: 'start', k: 'qyl' });
+    xl.forEach((s, i) => txt(sv, s, i * S + S / 2, S * 2 + 32, { size: 18, fill: SUB })); yl.forEach((s, i) => txt(sv, s, -16, (1 - i) * S + S / 2, { size: 18, fill: SUB, anchor: 'end', base: 'central' }));
+    const slot = {}; it.forEach((o, i) => { const k = Math.max(0, Math.min(3, Math.round(num(o.q != null ? o.q : o.quad)) - 1 >= 0 ? Math.round(num(o.q != null ? o.q : o.quad)) - 1 : 0)), cx = k % 2, cy = k > 1 ? 1 : 0;
+      /* q：1＝左下、2＝右下、3＝左上、4＝右上（x 高在右、y 高在上） */ const j = slot[k] = (slot[k] || 0) + 1, x = cx * S + S / 2, y = (1 - cy) * S + 34 + j * 40, c = col(o.color, k);
+      const g = el('g', { 'data-k': 'qi:' + (o.id || o.label) }, sv); el('circle', { cx: x - W(o.label, 20) / 2 - 14, cy: y - 6, r: 6, fill: c }, g); txt(g, o.label, x + 2, y, { size: 22 }); });
+    return sv;
+  };
+
+  /* ---------- dots：圖示格（100 個點裡塗幾個）＝機率、比例、統計的直覺 ---------- */
+  R.dots = async p => {
+    const sv = el('svg', {}), n = Math.max(1, Math.min(400, Math.round(num(p.n || p.total || 100)))), cols = Math.round(num(p.cols)) || (n <= 20 ? n : n <= 100 ? 10 : 20), r = n > 100 ? 9 : 13, g = r * 2 + 8;
+    const groups = arr(p.groups).length ? items(p.groups) : [{ v: num(p.hl != null ? p.hl : p.k), label: p.label, color: p.color || '橘' }];
+    let at = 0; const owner = []; groups.forEach((gp, gi) => { for (let k = 0; k < Math.round(num(gp.v)); k++) owner[at++] = gi; });
+    for (let i = 0; i < n; i++) { const o = owner[i], c = o == null ? '#d5d5dc' : col(groups[o].color, o + 1); el('circle', { cx: (i % cols) * g, cy: Math.floor(i / cols) * g, r, fill: c, 'data-k': 'd' + i }, sv); }
+    const rows = Math.ceil(n / cols); let ly = rows * g + 22;
+    groups.forEach((gp, gi) => { if (!gp.label && gp.v == null) return; const c = col(gp.color, gi + 1), gg = el('g', { 'data-k': 'dl' + gi }, sv); el('circle', { cx: 6, cy: ly - 7, r: 8, fill: c }, gg); txt(gg, (gp.label ? gp.label + '　' : '') + fmt(num(gp.v)) + ' / ' + n, 22, ly, { anchor: 'start', size: 21, weight: 700, fill: c }); ly += 32; });
+    return sv;
+  };
+
+  /* ---------- gauge：刻度尺（pH、溫度、分數、風險…）：區段上色，指針指到數值 ---------- */
+  R.gauge = async p => {
+    const sv = el('svg', {}), a = num(p.min), b = p.max != null ? num(p.max) : 100, v = num(p.v != null ? p.v : p.value), Wd = Math.max(380, Math.min(680, AW() - 80)), X = t => (Math.max(a, Math.min(b, t)) - a) / ((b - a) || 1) * Wd;
+    const Z = arr(p.zones).length ? items(p.zones) : [{ to: b, color: '藍' }]; let from = a;
+    Z.forEach((z, i) => { const to = z.to != null ? num(z.to) : b, c = col(z.color, i); el('rect', { x: X(from), y: 0, width: Math.max(1, X(to) - X(from)), height: 22, fill: c, 'fill-opacity': .85, rx: i === 0 || i === Z.length - 1 ? 11 : 0, 'data-k': 'gz' + i }, sv); if (z.label) txt(sv, z.label, (X(from) + X(to)) / 2, 56, { size: 19, fill: c, weight: 700, k: 'gzl' + i }); from = to; });
+    const st = (() => { const s = (b - a) / 8, e = Math.pow(10, Math.floor(Math.log10(s))), f = s / e; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * e; })();
+    for (let t = Math.ceil(a / st) * st, k = 0; t <= b + 1e-9 && k < 30; t += st, k++) txt(sv, fmt(+t.toFixed(6)), X(t), 86, { size: 18, fill: SUB });
+    const g = el('g', { 'data-k': 'gp' }, sv), x = X(v); el('path', { d: `M${x},-6 l-11,-20 h22 z`, fill: INK }, g); txt(g, (p.label ? p.label + ' ' : '') + fmt(v) + (p.unit || ''), x, -38, { size: 24, weight: 800 });
+    return sv;
+  };
+
+  /* ---------- formula：式子拆解（每個符號下面寫它是什麼），任何公式都能用 ---------- */
+  R.formula = async p => {
+    const d = document.createElement('div'); d.style.cssText = 'display:inline-flex;align-items:flex-start;gap:6px;padding:10px 14px 4px';
+    const parts = arr(p.parts).length ? arr(p.parts) : [{ t: p.tex || p.src || '' }];
+    parts.forEach((pt, i) => { const o = typeof pt === 'string' ? { t: pt } : pt, c = o.label ? col(o.color, i) : null; const box = document.createElement('div'); box.style.cssText = 'display:flex;flex-direction:column;align-items:center;min-width:16px'; box.dataset.k = 'fp' + i + ':' + o.t;
+      const m = document.createElement('div'); m.className = 'texl'; m.style.cssText = 'font-size:40px;padding:2px 2px;line-height:1.3' + (c ? ';color:' + c : ''); try { m.innerHTML = katex.renderToString(String(o.t), { throwOnError: false, strict: false }); } catch (e) { m.textContent = o.t; } box.appendChild(m);
+      if (o.label) { const ln = document.createElement('div'); ln.style.cssText = `width:70%;height:3px;border-radius:2px;background:${c};margin:4px 0 6px`; box.appendChild(ln); const lb = document.createElement('div'); lb.style.cssText = `font-size:19px;color:${c};font-weight:700;white-space:nowrap;line-height:1.35`; lb.textContent = o.label; box.appendChild(lb); if (o.unit) { const u = document.createElement('div'); u.style.cssText = 'font-size:18px;color:#6b6b75;white-space:nowrap'; u.textContent = o.unit; box.appendChild(u); } }
+      d.appendChild(box); });
+    return d;
+  };
+
+  /* ---------- io：輸入 → 過程 → 輸出（反應、函數機器、系統、光合作用…） ---------- */
+  R.io = async p => {
+    const sv = el('svg', {}), I = arr(p.in || p.inputs).map(String), O = arr(p.out || p.outputs).map(String), box = String(p.box || p.process || ''), am = marker(sv, '#6b6b75');
+    const iw = Math.max(90, ...I.map(s => W(s, 21) + 30)), ow = Math.max(90, ...O.map(s => W(s, 21) + 30)), bw = Math.max(150, W(box, 26) + 50), bh = Math.max(100, Math.max(I.length, O.length) * 52 + 20), gap = Math.max(60, Math.min(110, (AW() - iw - ow - bw) / 2));
+    const bx = iw + gap, ox = bx + bw + gap, c = col(p.color, 1);
+    el('rect', { x: bx, y: -bh / 2, width: bw, height: bh, rx: 18, fill: soft(c, .14), stroke: c, 'stroke-width': 2.5, 'data-k': 'iob' }, sv); txt(sv, box, bx + bw / 2, p.note ? -10 : 1, { size: 26, weight: 800, base: 'central', k: 'iot' }); if (p.note) txt(sv, p.note, bx + bw / 2, 24, { size: 18, fill: SUB, base: 'central', k: 'ion' });
+    const col0 = (L, x0, w, side) => L.forEach((s, i) => { const y = (i - (L.length - 1) / 2) * 52, g = el('g', { 'data-k': (side ? 'io+' : 'io-') + s }, sv);
+      el('rect', { x: x0, y: y - 20, width: w, height: 40, rx: 20, fill: '#fff', stroke: '#b9b9c2', 'stroke-width': 1.6 }, g); txt(g, s, x0 + w / 2, y + 1, { size: 21, base: 'central' });
+      const ax0 = side ? bx + bw + 8 : x0 + w + 8, ax1 = side ? x0 - 10 : bx - 10; el('line', { x1: ax0, y1: side ? y * .3 : y, x2: ax1, y2: side ? y : y * .3, stroke: '#6b6b75', 'stroke-width': 2.2, 'marker-end': am }, g); });
+    col0(I, 0, iw, 0); col0(O, ox, ow, 1);
+    if (p.inLabel) txt(sv, p.inLabel, iw / 2, -bh / 2 - 18, { size: 18, fill: SUB, k: 'iol' }); if (p.outLabel) txt(sv, p.outLabel, ox + ow / 2, -bh / 2 - 18, { size: 18, fill: SUB, k: 'ior' });
+    return sv;
+  };
+
+  /* ---------- stat：大數字（關鍵數值一眼看到）：一到四個並排 ---------- */
+  R.stat = async p => {
+    const sv = el('svg', {}), L = items(p.items || [p]).slice(0, 4), per = L.length > 2 && (AW() - 20) / L.length - 16 < 190 ? 2 : L.length, cw = Math.max(190, Math.min(260, (AW() - 20) / Math.max(1, per) - 16));   /* 手機上三四個放不下一排：改兩個一排 */
+    L.forEach((it, i) => { const x = (i % per) * (cw + 18), y0 = Math.floor(i / per) * 168, c = col(it.color, i), id = it.id || it.label || i, g = el('g', { 'data-k': 'sx:' + id, transform: y0 ? `translate(0,${y0})` : null }, sv);
+      el('rect', { x, y: 0, width: cw, height: 150, rx: 18, fill: soft(c, .1), 'data-k': 'sb:' + id }, g);
+      const vs = String(it.v != null ? it.v : it.value != null ? it.value : ''), fs = Math.min(52, (cw - 30) / Math.max(1, W(vs + (it.unit || ''), 1)));
+      const t = txt(g, vs, x + cw / 2 - (it.unit ? W(it.unit, 22) / 2 : 0), 78, { size: Math.max(28, fs), weight: 800, fill: c, k: 'sv:' + id }); if (it.unit) { const u = el('tspan', { 'font-size': 22, fill: SUB, dx: 6 }, t); u.textContent = it.unit; }
+      wrap(it.label || '', 19, cw - 24).slice(0, 2).forEach((s, j) => txt(g, s, x + cw / 2, 116 + j * 24, { size: 19, fill: '#45454d' })); });
+    return sv;
+  };
+
   /* ---------- 深色模式：外層頁面告訴我們 App 的底色 ---------- */
   const css = document.createElement('style');
   css.textContent = 'html.dk,html.dk body{background:var(--dkbg,#1c1c1f)!important}' +

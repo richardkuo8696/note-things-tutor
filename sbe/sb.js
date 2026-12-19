@@ -889,7 +889,7 @@
   }
   function settle(F) {
     for (const [id, P] of SB.panels) { if (P.dead) continue; [...P.inner.children].forEach(c => { if (c !== P.node) c.remove(); });   // 上一版的殘影
-      if (P.node) P.node.querySelectorAll('*').forEach(e => { if (e.closest('[data-kin]')) return;   /* 外掛面板（Kinema）自己管畫面 */ const st = e.style; if (!st) return; if (st.strokeDasharray || st.strokeDashoffset) { st.strokeDasharray = ''; st.strokeDashoffset = ''; } if (st.fillOpacity !== '') st.fillOpacity = ''; if (st.opacity !== '') st.opacity = ''; if (st.transform && (e instanceof HTMLElement || e.__anim)) st.transform = '';
+      if (P.node) P.node.querySelectorAll('*').forEach(e => { if (e.closest('[data-kin]')) return;   /* 外掛面板（Kinema）自己管畫面 */ const st = e.style; if (!st) return; if (st.strokeDasharray || st.strokeDashoffset) { st.strokeDasharray = ''; st.strokeDashoffset = ''; } if (e.__mk) { e.__mk.forEach(([a, v]) => e.setAttribute(a, v)); e.__mk = null; } if (st.fillOpacity !== '') st.fillOpacity = ''; if (st.opacity !== '') st.opacity = ''; if (st.transform && (e instanceof HTMLElement || e.__anim)) st.transform = '';
         const tr = e.getAttribute && e.getAttribute('transform'); if (tr && /^translate\([^)]*\)\s/.test(tr) && e.__baseTf !== undefined) e.setAttribute('transform', e.__baseTf); }); }
     [...stage.querySelectorAll('.panel[data-dead]')].forEach(e => e.remove());
     const c = SB.check(); const fi = SB.frames.indexOf(F); F.stageOv = c.overlap; if (c.overlap.length) SB.issues.push({ kind: 'stage-ov', frame: fi, msg: c.overlap.map(x => x.join('／')).join('；') });
@@ -900,24 +900,26 @@
   function swapContent(P, node, s, order) {
     const old = P.node; const oldMap = old ? keyed(old) : new Map(); const oldPos = new Map();
     for (const [k, e] of oldMap) { const r = e.getBoundingClientRect(); oldPos.set(k, r); }
-    const oldSig = new Map([...oldMap].map(([k, e]) => [k, e.outerHTML]));
+    const sig = e => e.outerHTML.replace(/ style="[^"]*"/g, '');   /* 比內容不比動畫殘留的 style，不然沒變的東西也會閃一下 */ const oldSig = new Map([...oldMap].map(([k, e]) => [k, sig(e)]));
     const inner = P.inner; const ghost = old; if (ghost) { ghost.style.position = 'absolute'; ghost.style.left = 0; ghost.style.top = 0; }
     inner.appendChild(node); P.node = node; inner.style.transform = tf(s, P.ox || 0, P.oy || 0);
     if (ghost) { const g = ghost; tween(.3, p => g.style.opacity = 1 - p); SB.tweens.push({ t0: SB.time + .32, dur: .01, fn: p => { if (p >= 1) g.remove(); } }); }
     const newMap = keyed(node); let k2 = 0;
+    /* 新舊兩版都有的東西：新版會從舊位置／舊尺寸接著動，舊版那份立刻藏起來（不然淡出的 0.3 秒會看到兩份疊在一起，數字疊字、長條有殘影） */
+    const hideOld = k => { const o = oldMap.get(k); if (o) try { o.style.visibility = 'hidden'; } catch (_) { } };
     const allDraw = [];
     for (const [k, e] of newMap) {
       if (oldPos.has(k)) { const r0 = oldPos.get(k), r1 = e.getBoundingClientRect(); let dx = r0.left - r1.left, dy = r0.top - r1.top; const op0 = old && oldMap.get(k);
-        if (op0 && morphShape(op0, e)) { dx = 0; dy = 0; }   /* 同一個長條／圓／框換了大小：直接把尺寸變過去（長條長高、圓變大），不是整塊平移再淡入 */
-        if (op0 && countUp(op0, e)) { dx = dx; }
-        if (Math.abs(dx) + Math.abs(dy) > 1) {
+        if (op0 && morphShape(op0, e)) { dx = 0; dy = 0; hideOld(k); }   /* 同一個長條／圓／框換了大小：直接把尺寸變過去（長條長高、圓變大），不是整塊平移再淡入 */
+        if (op0 && countUp(op0, e)) hideOld(k);
+        if (Math.abs(dx) + Math.abs(dy) > 1) { hideOld(k);
           if (e instanceof SVGElement) {   // SVG 元素：把位移疊在原本的 transform 屬性前面（不能用 CSS transform，會蓋掉原本的位置）
             const pm = e.parentNode.getScreenCTM(); const kk = pm ? Math.hypot(pm.a, pm.b) : s; const base = e.getAttribute('transform') || ''; e.__baseTf = base;
             tween(.75, p => e.setAttribute('transform', `translate(${dx / kk * (1 - p)},${dy / kk * (1 - p)}) ${base}`), 0, glide);
           } else { const kk = s; tween(.75, p => e.style.transform = `translate(${dx / kk * (1 - p)}px,${dy / kk * (1 - p)}px)`, 0, glide); } }
         const pth = e.tagName === 'path' ? e : e.querySelector && e.querySelector('path[data-pts]'); const op = old && oldMap.get(k); const opth = op && (op.tagName === 'path' ? op : op.querySelector && op.querySelector('path[data-pts]'));
         if (pth && opth && pth.dataset.pts && opth.dataset.pts && pth.dataset.pts !== opth.dataset.pts) morphPath(pth, JSON.parse(opth.dataset.pts), JSON.parse(pth.dataset.pts));
-        else if (oldSig.get(k) !== e.outerHTML && !(Math.abs(dx) + Math.abs(dy) > 1) && !e.__morphed) { const ot = opT(e); e.style.opacity = 0; tween(.6, p => e.style.opacity = p * ot, .15, out); }
+        else if (oldSig.get(k) !== sig(e) && !(Math.abs(dx) + Math.abs(dy) > 1) && !e.__morphed) { const ot = opT(e); e.style.opacity = 0; tween(.4, p => e.style.opacity = p * ot, 0, out); }
       } else allDraw.push(e);
     }
     // 沒對到的：依文件順序一筆一筆畫出來
@@ -929,11 +931,12 @@
   const fopT = e => { const a = e.getAttribute && e.getAttribute('fill-opacity'); const v = a == null ? 1 : parseFloat(a); return isNaN(v) ? 1 : v; };
   /* 同一個 key 的形狀換了尺寸：x/y/width/height/r 直接補間（長條長高、圓變大、框變寬） */
   const SHAPE = { rect: ['x', 'y', 'width', 'height'], circle: ['cx', 'cy', 'r'], ellipse: ['cx', 'cy', 'rx', 'ry'] };
+  const rgbOf = c => { if (!c) return null; c = String(c).trim(); let m = c.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i); if (m) { let h = m[1]; if (h.length === 3) h = h.replace(/./g, x => x + x); const n = parseInt(h, 16); return [n >> 16, n >> 8 & 255, n & 255]; } m = c.match(/^rgba?\(([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)/i); return m ? [+m[1], +m[2], +m[3]] : null; };
   function morphShape(a, b) { const tg = b.tagName && b.tagName.toLowerCase(), ks = SHAPE[tg]; if (!ks || !a.tagName || a.tagName.toLowerCase() !== tg) return false;
-    const fr = ks.map(k => parseFloat(a.getAttribute(k)) || 0), to = ks.map(k => parseFloat(b.getAttribute(k)) || 0); if (fr.every((v, i) => Math.abs(v - to[i]) < .5)) return false;
+    const fr = ks.map(k => parseFloat(a.getAttribute(k)) || 0), to = ks.map(k => parseFloat(b.getAttribute(k)) || 0); if (fr.every((v, i) => Math.abs(v - to[i]) < .5) && a.getAttribute('fill') === b.getAttribute('fill') && a.getAttribute('stroke') === b.getAttribute('stroke')) return false;
     b.__morphed = 1; const f0 = a.getAttribute('fill'), f1 = b.getAttribute('fill');
     tween(.7, p => { ks.forEach((k, i) => b.setAttribute(k, (fr[i] + (to[i] - fr[i]) * p).toFixed(2))); }, 0, glide);
-    if (f0 && f1 && f0 !== f1) { b.style.transition = 'fill .5s'; b.setAttribute('fill', f0); requestAnimationFrame(() => b.setAttribute('fill', f1)); }
+    [['fill', a.getAttribute('fill'), b.getAttribute('fill')], ['stroke', a.getAttribute('stroke'), b.getAttribute('stroke')]].forEach(([at, c0, c1]) => { const A = rgbOf(c0), B = rgbOf(c1); if (!A || !B || c0 === c1) return; tween(.55, p => b.setAttribute(at, p >= 1 ? c1 : `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * p)).join(',')})`), 0, out); });   /* 顏色也補間（強調的那條從淡變深），不靠 CSS transition */
     return true; }
   /* 同一個 key 的字只改了數字（例如 120 → 180、35% → 60%）：數字一路數過去，不是整段閃一下 */
   function countUp(a, b) { const tg = b.tagName && b.tagName.toLowerCase(); if (!(tg === 'text' || tg === 'td' || tg === 'div') || b.children.length) return false;
@@ -958,7 +961,9 @@
     if (['path', 'line', 'polyline', 'polygon', 'circle', 'ellipse', 'rect'].includes(tag) && e.getTotalLength) { let L = 0; try { L = e.getTotalLength(); } catch (_) { }
       const fill = e.getAttribute('fill'); const hasFill = fill && fill !== 'none';
       if (L > 0 && L < 6000) { e.style.strokeDasharray = L; e.style.strokeDashoffset = L; if (hasFill) e.style.fillOpacity = 0;
-        tween(.6, p => { e.style.strokeDashoffset = L * (1 - p); if (p >= 1) { e.style.strokeDasharray = ''; } }, delay, out);
+        /* 箭頭頭（marker）不跟著描線：先拿掉，線畫到底再出現（不然線還沒畫，箭頭頭已經浮在終點） */
+        const mk = ['marker-end', 'marker-start', 'marker-mid'].map(a => [a, e.getAttribute(a)]).filter(x => x[1]); if (mk.length && !e.__mk) { e.__mk = mk; mk.forEach(([a]) => e.removeAttribute(a)); }
+        tween(.6, p => { e.style.strokeDashoffset = L * (1 - p); if (p >= 1) { e.style.strokeDasharray = ''; if (e.__mk) { e.__mk.forEach(([a, v]) => e.setAttribute(a, v)); e.__mk = null; } } }, delay, out);
         if (hasFill) { const ft = fopT(e); tween(.4, p => e.style.fillOpacity = p * ft, delay + .4, out); } return; } }
     const ot = opT(e); e.style.opacity = 0; tween(.45, p => e.style.opacity = p * ot, delay, out);
   }
