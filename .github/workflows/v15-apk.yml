@@ -1,7 +1,7 @@
 name: Note Things 1.5 測試版 APK
 on:
   push:
-    paths: ["android-v15/**", "v15.html", ".github/workflows/v15-apk.yml"]
+    paths: ["android-v15/**", "v15.html", "app/**", ".github/workflows/v15-apk.yml"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -18,7 +18,16 @@ jobs:
         run: |
           A=android-v15/app/src/main/assets
           mkdir -p $A/vendor
-          cp v15.html $A/index.html
+          # 12/20 正式版：首頁＝MIX A（app/build.py 的 app-phone.html：mixa.html＋老師聲音走媒體音量）
+          # 上一版手機首頁（v15.html）留在 App 裡 v15-prev.html；網頁上的 v15.html、mixa-v1 等都不動
+          python3 app/build.py
+          cp app-phone.html $A/index.html
+          cp v15.html $A/v15-prev.html
+          cp login.html $A/
+          mkdir -p $A/mixa/v $A/sbe
+          cp mixa/engine.html $A/mixa/
+          cp mixa/v/*.js $A/mixa/v/
+          cp -r sbe/lib $A/sbe/
           cp manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png $A/
           cp vendor/three.min.js $A/vendor/
       - name: Build
