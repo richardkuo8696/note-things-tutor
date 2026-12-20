@@ -1236,4 +1236,42 @@
     const yn = noteAt(sv, p.note || `光從${lt < 0 ? '左' : '右'}上來：先用直線抓出形體與透視，再分三大面（亮、灰、暗），最後加投影把形體「放」在桌面上`, 20, yb + Math.ceil(5 / per) * 26 + 4, W - 20, 'fm:n');
     paper(sv, Math.max(W, small ? 360 : 0), yn + 6, 0, 0); return fin(sv, Math.max(W, small ? 360 : 0), yn + 6, 0, 0); };
 
+
+  /* ======== 電路求解：跟 circuit 面板同一份 SPICE 網表，引擎用節點分析（MNA）算出每個節點電壓、每個元件的電流與功率 ======== */
+  const siv = s => { const m = String(s == null ? '' : s).trim().replace(/[ΩVAWF]|ohm/gi, '').match(/^([-+]?[\d.]+(?:e[-+]?\d+)?)\s*(meg|[kKmMuμnpG])?/); if (!m) return NaN; const k = { meg: 1e6, M: 1e6, G: 1e9, k: 1e3, K: 1e3, m: 1e-3, u: 1e-6, μ: 1e-6, n: 1e-9, p: 1e-12 }[m[2]] || 1; return +m[1] * k; };
+  const mna = lines => { const els = [], nodes = new Set(), warn = [];
+    lines.forEach(l => { const t = String(l).trim().split(/\s+/); if (t.length < 3 || /^[*#]/.test(t[0])) return; const nm = t[0], ty = nm[0].toUpperCase(), a = t[1], b = t[2], vs = t.slice(3).join(' ');
+      let kind = null, val = siv(vs);
+      if (ty === 'R' || ty === 'X') { kind = 'R'; if (!(val > 0)) { val = ty === 'X' ? 10 : NaN; } } else if (ty === 'V' || ty === 'B') kind = 'V'; else if (ty === 'I') kind = 'I'; else if (ty === 'L' || ty === 'A') { kind = 'V'; val = 0; } else if (ty === 'C' || ty === 'M') kind = 'open'; else if (ty === 'S') { kind = /open|斷|off/i.test(vs) ? 'open' : 'V'; val = 0; } else { warn.push(nm); return; }
+      if (kind === 'R' && !(val > 0)) { warn.push(nm); return; } if (kind !== 'open' && !isFinite(val)) { warn.push(nm); return; }
+      els.push({ nm, ty, kind, a, b, val }); [a, b].forEach(n => { if (n !== '0' && !/^gnd$/i.test(n)) nodes.add(n); }); });
+    const N = [...nodes], idx = n => (n === '0' || /^gnd$/i.test(n)) ? -1 : N.indexOf(n), vsrc = els.filter(e => e.kind === 'V'), sz = N.length + vsrc.length;
+    const A = Array.from({ length: sz }, () => Array(sz).fill(0)), z = Array(sz).fill(0);
+    els.forEach(e => { const i = idx(e.a), j = idx(e.b); if (e.kind === 'R') { const g = 1 / e.val; if (i >= 0) A[i][i] += g; if (j >= 0) A[j][j] += g; if (i >= 0 && j >= 0) { A[i][j] -= g; A[j][i] -= g; } }
+      else if (e.kind === 'I') { if (i >= 0) z[i] -= e.val; if (j >= 0) z[j] += e.val; }
+      else if (e.kind === 'V') { const k = N.length + vsrc.indexOf(e); if (i >= 0) { A[i][k] += 1; A[k][i] += 1; } if (j >= 0) { A[j][k] -= 1; A[k][j] -= 1; } z[k] = e.val; } });
+    for (let c = 0; c < sz; c++) { let pr = c; for (let r = c + 1; r < sz; r++) if (Math.abs(A[r][c]) > Math.abs(A[pr][c])) pr = r; if (Math.abs(A[pr][c]) < 1e-14) return { err: '電路有浮接或短路迴路（矩陣奇異），檢查網表', N, els }; [A[c], A[pr]] = [A[pr], A[c]]; [z[c], z[pr]] = [z[pr], z[c]];
+      for (let r = 0; r < sz; r++) if (r !== c) { const f = A[r][c] / A[c][c]; if (f) { for (let k = c; k < sz; k++) A[r][k] -= f * A[c][k]; z[r] -= f * z[c]; } } }
+    const x = z.map((v, i) => v / A[i][i]), V = n => { const i = idx(n); return i < 0 ? 0 : x[i]; };
+    els.forEach(e => { e.v = V(e.a) - V(e.b); if (e.kind === 'R') e.i = e.v / e.val; else if (e.kind === 'V') e.i = -x[N.length + vsrc.indexOf(e)]; else if (e.kind === 'I') e.i = e.val; else e.i = 0; e.p = e.kind === 'R' || e.kind === 'I' ? e.v * e.i : e.kind === 'open' ? 0 : -e.v * e.i; });  /* 吸收功率：電流 a→b 流過元件時 = V_ab·I */
+    return { N, V, els, warn }; };
+  window.__MNA = mna;
+  R.dcsolve = async p => {
+    const sv = el('svg', {}), small = ph(), lines = Array.isArray(p.netlist) ? p.netlist : String(p.netlist || p.net || p.circuit || 'V1 1 0 12\nR1 1 2 4k\nR2 2 0 12k').split(/\n|;/), S = mna(lines);
+    if (S.err) { T(sv, S.err, 20, 40, { size: 16, weight: 800, fill: RED, anchor: 'start', k: 'dc:e' }); return fin(sv, 500, 60, 0, 0); }
+    const nodes = ['0'].concat(S.N), vs = nodes.map(S.V), vmax = Math.max(0, ...vs), vmin = Math.min(0, ...vs), gx = 70, gy = 30, gh = 260, gw = small ? 110 : 150, Y = v => gy + gh - (v - vmin) / ((vmax - vmin) || 1) * gh;
+    const ax = el('g', { 'data-k': 'dc:ax' }, sv); el('line', { x1: gx, x2: gx, y1: gy - 6, y2: gy + gh + 6, stroke: SUB, 'stroke-width': 1.6 }, ax); txt(ax, '電位（V）', gx, gy - 14, { size: 13, fill: SUB, weight: 700 }); niceTicks(vmin, vmax, 4).forEach(v => { el('line', { x1: gx - 5, x2: gx, y1: Y(v), y2: Y(v), stroke: SUB }, ax); txt(ax, f2(v), gx - 8, Y(v) + 4, { size: 12, fill: SUB, anchor: 'end' }); });
+    const used = []; nodes.forEach((n, i) => { const v = vs[i], g = el('g', { 'data-k': 'dc:n' + n }, sv), y = Y(v); let ly = y; while (used.some(u => Math.abs(u - ly) < 18)) ly += 18; used.push(ly);
+      const ln = el('line', { x1: gx, x2: gx + gw, y1: y, y2: y, stroke: n === '0' ? GRY : PAL[i % PAL.length], 'stroke-width': 3 }, g); el('animate', { attributeName: 'y1', from: Y(0), to: y, dur: '.8s', begin: (.3 + i * .12) + 's', fill: 'freeze' }, ln); el('animate', { attributeName: 'y2', from: Y(0), to: y, dur: '.8s', begin: (.3 + i * .12) + 's', fill: 'freeze' }, ln);
+      txt(g, `${n === '0' ? '接地 0' : '節點 ' + n} = ${f2(v)} V`, gx + gw + 8, ly + 5, { size: 14, weight: 800, fill: n === '0' ? SUB : PAL[i % PAL.length], anchor: 'start' }); fadeIn(g, .3 + i * .12); });
+    const tx = small ? 20 : gx + gw + 170, ty = small ? gy + gh + 50 : gy, cw = small ? [60, 90, 90, 90] : [70, 100, 110, 110], hd = ['元件', '電壓', '電流', '功率'];
+    const tb = el('g', { 'data-k': 'dc:t' }, sv); let xx = tx; hd.forEach((h, i) => { txt(tb, h, xx, ty + 6, { size: 13, weight: 800, fill: SUB, anchor: 'start' }); xx += cw[i]; }); fadeIn(tb, .8);
+    const fmtI = i => Math.abs(i) < 1 ? f2(i * 1000) + ' mA' : f2(i) + ' A', fmtP = w => Math.abs(w) < 1 ? f2(w * 1000) + ' mW' : f2(w) + ' W';
+    const show = S.els.slice(0, 12); show.forEach((e, r) => { const g = el('g', { 'data-k': 'dc:r' + r }, sv), y = ty + 32 + r * 26; let x = tx; const sup = e.kind === 'V' || e.kind === 'I', cells = [e.nm, f2(e.v) + ' V', e.kind === 'open' ? '—' : fmtI(Math.abs(e.i)) + (e.kind === 'R' ? (e.i >= 0 ? ` ${e.a}→${e.b}` : ` ${e.b}→${e.a}`) : ''), e.kind === 'open' ? '—' : (e.p < -1e-12 ? '供給 ' : '吸收 ') + fmtP(Math.abs(e.p))];
+      cells.forEach((c, i) => { txt(g, c, x, y, { size: 13, weight: i ? 600 : 800, fill: i === 3 && e.p < -1e-12 ? GRN : i === 0 && sup ? ORG : INK, anchor: 'start' }); x += cw[i]; }); fadeIn(g, 1 + r * .12); });
+    const tot = S.els.reduce((s, e) => s + e.p, 0), yb = ty + 40 + show.length * 26;
+    T(sv, `功率檢查：供給 = 吸收（總和 ${f2(Math.abs(tot) < 1e-9 ? 0 : tot)} W）${S.warn.length ? '　未計入：' + S.warn.join('、') : ''}`, tx, yb, { size: 13, weight: 700, fill: Math.abs(tot) < 1e-6 ? GRN : RED, anchor: 'start', k: 'dc:pw', begin: 1.6 });
+    const yy = noteAt(sv, p.note || '節點電壓法：選接地當 0 V，對每個節點寫 KCL（流進 = 流出）；電流由高電位流向低電位', tx, yb + 26, small ? 330 : 400, 'dc:nt');
+    return fin(sv, small ? 380 : tx + 420, Math.max(gy + gh + 40, yy + 6), 0, 0); };
+
 })();

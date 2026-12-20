@@ -114,14 +114,15 @@ const SBV=(()=>{
       '• blockdiag：方塊圖（回授），方塊寫 s 的式子時引擎算出閉迴路 T(s)、極點、穩定與否。{"kind":"blockdiag","forward":["10/(s+1)","1/s"],"feedback":"1","sign":"-"}；方塊也可寫文字 "G1(s)"。\n'+
       '• rootlocus：根軌跡，引擎掃 K 畫軌跡、算臨界 K 與穿越虛軸頻率；給 K 標出當時閉迴路極點。{"kind":"rootlocus","G":"1/(s(s+2)(s+4))","K":10}。\n'+
       '• pid：同一個受控體比較 P、PI、PID 閉迴路步階響應（超越量、安定時間、穩態誤差、不穩定由引擎模擬）。{"kind":"pid","G":"1/((s+1)(s+2))","Kp":10,"Ki":8,"Kd":2}｜自訂 {"controllers":[{"Kp":5},{"Kp":5,"Kd":1}]}。\n'],
-    elec:[/電路|電子|戴維寧|thevenin|諾頓|norton|最大功率|共振|resonan|RLC|阻抗|impedance|二極體|diode|整流|rectif|漣波|ripple|截波|clip|PWM|示波器|波形|電容|RC|RL|放大|運放|op ?amp|電晶體|調變|AM|濾波|filter|方波|BJT|偏壓|bias|工作點|Q ?點|負載線|MOSFET|場效|飽和區|三極區|截止區|NMOS|共射|反相|非反相|隨耦|運算放大|三相|Y ?接|Δ ?接|線電壓|相電壓|three.?phase/i,
+    elec:[/電路|電子|戴維寧|thevenin|諾頓|norton|最大功率|共振|resonan|RLC|阻抗|impedance|二極體|diode|整流|rectif|漣波|ripple|截波|clip|PWM|示波器|波形|電容|RC|RL|放大|運放|op ?amp|電晶體|調變|AM|濾波|filter|方波|BJT|偏壓|bias|工作點|Q ?點|負載線|MOSFET|場效|飽和區|三極區|截止區|NMOS|共射|反相|非反相|隨耦|運算放大|三相|Y ?接|Δ ?接|線電壓|相電壓|three.?phase|節點|nodal|網目|mesh|KCL|KVL|克希荷夫|kirchhoff|分壓|分流|串聯|並聯|求電流|求電壓|功率/i,
       '• scope：示波器波形（引擎算真實波形）。preset：halfwave 半波整流｜fullwave／bridge 全波｜filter 整流加電容（R、C 算漣波）｜clip 截波（Vref）｜pwm（duty）｜am（fc、m）｜rc 方波進 RC（R、C 或 tau）｜phase（phase 度數）。{"kind":"scope","preset":"filter","Vp":12,"f":60,"R":1000,"C":0.0001}｜自訂 {"traces":[{"f":"5*sin(2*pi*60*t)","label":"vin"}],"t":0.05}。RC/RLC 暫態用 step、濾波器頻率響應用 bode。\n'+
       '• thevenin：戴維寧等效（Vs–R1 分壓 R2、再串 R3 到 a、b；Vth、Rth、負載電流功率、最大功率轉移曲線由引擎算）。{"kind":"thevenin","Vs":12,"R1":4000,"R2":12000,"R3":1000,"RL":4000}。\n'+
       '• rlc：串聯 RLC 共振（I–f 曲線、f₀、Q、頻寬；給 f 算 XL、XC、Z、相位）。{"kind":"rlc","R":10,"L":0.01,"C":1e-6,"V":10,"f":2000}。\n'+
       '• bjtbias：BJT 分壓偏壓（引擎算 VBB、RB、IB、IC、VCE、工作區，畫輸出特性曲線＋直流負載線＋Q 點）。{"kind":"bjtbias","VCC":12,"R1":47000,"R2":10000,"RC":2200,"RE":1000,"beta":100}。\n'+
       '• mosfet：NMOS ID–VDS 特性（三極區／飽和區邊界；給 VDD、RD 由引擎解 Q 點與工作區）。{"kind":"mosfet","Vt":1,"k":0.002,"VGS":3,"VDD":10,"RD":2000}。\n'+
       '• opgain：運算放大器（"type":"inverting|noninverting|follower"；增益、輸入輸出波形、超過電源被削平由引擎算）。{"kind":"opgain","type":"inverting","Rf":10000,"R1":1000,"Vin":1,"Vsat":12}。\n'+
-      '• threephase：三相交流（三相量旋轉＋波形游標同步；Y／Δ 線電壓、線電流、功率）。{"kind":"threephase","conn":"Y|delta","Vphase":220,"Z":10,"pf":0.8}。\n'],
+      '• threephase：三相交流（三相量旋轉＋波形游標同步；Y／Δ 線電壓、線電流、功率）。{"kind":"threephase","conn":"Y|delta","Vphase":220,"Z":10,"pf":0.8}。\n'+
+      '• dcsolve：直流電路求解（跟 circuit 一樣的網表，引擎用節點分析算每個節點電壓、每個元件電壓電流功率、功率平衡檢查）。{"kind":"dcsolve","netlist":"V1 1 0 12\\nR1 1 2 4k\\nR2 2 0 12k"}；要算數字的電路題，畫 circuit 之後下一格（或同格另一塊）放 dcsolve，數值以它為準。\n'],
     em:[/電磁|磁場|磁通|電場|感應|法拉第|faraday|冷次|lenz|勞侖茲|lorentz|電磁波|馬克士威|maxwell|電容|capacit|線圈|螺線管|帶電粒子|迴旋|光速|高斯定律|高斯面|gauss|電通量|通量|安培|ampere|長直導線|右手定則|載流導線/i,
       '• induction：法拉第感應＋冷次定律（磁鐵進出線圈，Φ(t) 與 ε 同步、檢流計擺動）。{"kind":"induction","N":100}。\n'+
       '• capacitor：平行板電容（引擎算 C、Q、E、U，電荷數依 Q）。{"kind":"capacitor","A":0.02,"d":0.002,"V":12,"k":3}（A m²、d m、k 介電常數）。\n'+
