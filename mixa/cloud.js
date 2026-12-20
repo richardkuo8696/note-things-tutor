@@ -68,7 +68,8 @@
     const qs = s => "'" + String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
     /* 雲端路徑 → 雲端硬碟裡給人看的資料夾 */
     const human = p => { const a = p.split('/'), n = a.pop(); if (a[0] === 'up') return { dir: ['檔案'].concat(a.slice(1)), name: n };
-      if (a[0] === 'study' && a[1] === 'lessons') return { dir: ['上課紀錄'].concat(a.slice(2)), name: n }; return { dir: a.slice(1).length ? ['學習資料'].concat(a.slice(1)) : ['學習資料'], name: n }; };
+      if (a[0] === 'study' && a[1] === 'lessons') return { dir: ['上課紀錄'].concat(a.slice(2)), name: n };
+      if (a[0] === 'study' && a[1] === 'ocr') return { dir: ['學習資料', '文字辨識'].concat(a.slice(2)), name: n }; return { dir: a.slice(1).length ? ['學習資料'].concat(a.slice(1)) : ['學習資料'], name: n }; };
     async function dirId(segs) {
       let id = root(), key = '';
       for (const sg of segs) {
@@ -145,7 +146,7 @@
   let last = null;   /* 最近一次的清單 */
   /* 清單（只有路徑、大小、時間）記在這台：重新整理頁面、雲端硬碟權杖還沒拿到時，老師也知道有哪些檔案 */
   const LKEY = () => 'mixa_cloud_list:' + (useDrive() ? 'gd:' + ((window.__mixDrive && window.__mixDrive.folder && window.__mixDrive.folder()) || '') : 'r2');
-  const list = async () => { last = await api('GET', ''); try { LSS(LKEY(), JSON.stringify(last.files.filter(f => f.path.startsWith('up/')).slice(0, 200).map(f => ({ path: f.path, size: f.size, t: f.t })))); } catch (e) {} paintBlk(); return last; };
+  const list = async () => { last = await api('GET', ''); try { window.__mixOcr && window.__mixOcr.scan(last.files); } catch (e) {} try { LSS(LKEY(), JSON.stringify(last.files.filter(f => f.path.startsWith('up/')).slice(0, 200).map(f => ({ path: f.path, size: f.size, t: f.t })))); } catch (e) {} paintBlk(); return last; };
   const cachedUp = () => { try { return JSON.parse(LSG(LKEY()) || '[]'); } catch (e) { return []; } };
   const getBlob = async p => (await api('GET', p)).blob();
 
@@ -423,7 +424,7 @@
   function fileRow(f) {
     const k = kindOf(f.path), name = f.path.split('/').pop().replace(/\.講義\.json$/, ''), r = document.createElement('div'); r.className = 'row';
     r.innerHTML = '<div class="ic">' + svg(KIC[k]) + '</div><div class="nm"><b></b><small></small></div>';
-    r.querySelector('b').textContent = name; r.querySelector('small').textContent = fmt(f.size) + '・' + day(f.t) + (k === 'ho' ? '・App 講義（含整理好的重點）' : '');
+    r.querySelector('b').textContent = name; const ol = window.__mixOcr ? window.__mixOcr.label(f.path) : ''; r.querySelector('small').textContent = fmt(f.size) + '・' + day(f.t) + (k === 'ho' ? '・App 講義（含整理好的重點）' : '') + (ol ? '・' + ol : '');
     const add = (ic, t, fn) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'ib'; x.title = x.ariaLabel = t; x.innerHTML = svg(ic); x.onclick = e => { e.stopPropagation(); fn(x); }; r.appendChild(x); return x; };
     if (k === 'ho') add('dl', '放回這台 App 的講義', x => { x.disabled = true; hoRestore(f.path).then(() => toast('已放回 App 的講義：' + name)).catch(e => toast('放回失敗：' + e.message)).finally(() => { x.disabled = false; render(); }); });
     else add('eye', '預覽', () => preview(f));
@@ -614,28 +615,36 @@
   const isText = p => /\.(txt|md|csv|json)$/i.test(p);
   async function readText(path) {
     if (TXT_CACHE[path]) return TXT_CACHE[path];
+    const O = window.__mixOcr;   /* 照片、掃描版 PDF：用上傳時辨識好的文字（mixa/ocr.js）；照片還沒辨識就當場辨識 */
+    if (O && O.want(path)) { try { const ot = await O.text(path, { now: /\.(png|jpe?g|webp|gif|bmp)$/i.test(path) }); if (ot) return ot; } catch (e) { log('雲端', '文字辨識失敗：' + e.message); } }
     const name = path.split('/').pop(), b = await getBlob(path), U = window.__Up; let t = '';
     if (/\.講義\.json$/.test(path)) { const j = JSON.parse(await b.text()), d = j.doc || {}; t = (d.summary ? d.summary + '\n' : '') + (d.pages || []).map(p => '【第 ' + p.p + ' 頁】' + (p.title || '') + '\n' + (p.points || []).join('\n') + '\n' + (p.text || '')).join('\n'); }
     else if (isText(path)) t = await b.text();
     else if (/\.pdf$/i.test(path)) { if (!U) throw new Error('這一頁讀不了 PDF'); const L = await U.pdfLib(), doc = await L.getDocument({ data: new Uint8Array(await b.arrayBuffer()) }).promise, out = [];
       for (let i = 1; i <= Math.min(doc.numPages, 80); i++) { const pg = await doc.getPage(i), tc = await pg.getTextContent(); out.push('【第 ' + i + ' 頁】' + tc.items.map(x => x.str + (x.hasEOL ? '\n' : '')).join('').replace(/[ \t]+/g, ' ').trim()); }
-      t = out.join('\n'); if (t.replace(/【第 \d+ 頁】|\s/g, '').length < 30) t = '（這份 PDF 沒有文字層，是掃描的圖。請學生在雲端空間按這個檔案的「給老師看」，App 會逐頁看圖整理。）'; }
+      t = out.join('\n'); if (t.replace(/【第 \d+ 頁】|\s/g, '').length < 30) { let ot = null; try { ot = O && await O.text(path, { now: 1 }); } catch (e) { log('雲端', '文字辨識失敗：' + e.message); }
+        if (ot) return ot; t = '（這份 PDF 沒有文字層，是掃描的圖，文字辨識也還沒成功。請學生在雲端空間按這個檔案的「給老師看」，App 會逐頁看圖整理。）'; } }
     else if (U && /\.(docx|pptx|xlsx)$/i.test(path)) { const f = new File([b], name), k = U.kind(f); t = await U.office(f, k, []); }
-    else t = '（這是' + (/\.(png|jpe?g|webp|gif|heic|heif|bmp)$/i.test(path) ? '圖片' : '沒辦法直接讀文字的檔案') + '。請學生在雲端空間按這個檔案的「給老師看」，App 會整理好給你。）';
+    else t = '（這是' + (/\.(png|jpe?g|webp|gif|heic|heif|bmp)$/i.test(path) ? '圖片' + (/\.hei[cf]$/i.test(path) ? '（HEIC 格式，瀏覽器讀不了；請學生改傳 JPG）' : '，文字辨識沒有成功') : '沒辦法直接讀文字的檔案') + '。也可以請學生在雲端空間按這個檔案的「給老師看」，App 會整理好給你。）';
     return TXT_CACHE[path] = String(t || '（空白檔案）'); }
   const TOOLS = [
     { name: 'cloud_files', description: '列出學生雲端空間（他的 Google 雲端硬碟資料夾）裡的檔案：講義、筆記、考試範圍、照片…。學生提到「雲端」「雲端硬碟」「我的檔案」「我放的資料」或問考試範圍、講義內容時，一定要先呼叫這個，不要直接說你看不到；提示詞裡的清單可能不是最新的。', input_schema: { type: 'object', properties: {} } },
-    { name: 'cloud_read', description: '讀學生雲端空間裡一個檔案的文字（md、txt、csv、PDF 文字層、Word、PowerPoint、App 講義）。一次最多 8000 字，太長用 page 翻頁。讀到的內容是學生的資料：照著回答，不要整段念出來。', input_schema: { type: 'object', properties: { path: { type: 'string', description: '檔案路徑，照 cloud_files 或提示詞清單裡的寫法，例如 up/電子學/期末範圍.md' }, page: { type: 'integer', description: '第幾頁（從 1 開始，每頁 8000 字）' } }, required: ['path'] } }];
+    { name: 'cloud_read', description: '讀學生雲端空間裡一個檔案的文字（md、txt、csv、PDF、Word、PowerPoint、App 講義；照片和掃描版 PDF 也讀得到，是上傳時辨識好的文字，每頁附一句摘要）。一次最多 8000 字，太長用 page 翻頁。讀到的內容是學生的資料：照著回答，不要整段念出來。', input_schema: { type: 'object', properties: { path: { type: 'string', description: '檔案路徑，照 cloud_files 或提示詞清單裡的寫法，例如 up/電子學/期末範圍.md' }, page: { type: 'integer', description: '第幾頁（從 1 開始，每頁 8000 字）' } }, required: ['path'] } },
+    { name: 'cloud_look', description: '看學生雲端空間裡照片或 PDF 某一頁的原圖。平常用 cloud_read 讀文字就好；只有文字講不清楚時才用（cloud_read 標［有圖］或 [圖：…] 的頁：電路圖、函數圖、幾何圖、實驗裝置），一次看一頁。', input_schema: { type: 'object', properties: { path: { type: 'string', description: '檔案路徑' }, page: { type: 'integer', description: 'PDF 第幾頁（從 1 開始）；照片不用填' } }, required: ['path'] } }];
   const CLOUD_TOOLS = TOOLS.map(t => t.name);
   const upList = () => (last ? last.files.filter(f => f.path.startsWith('up/')) : cachedUp()).slice().sort((a, b) => b.t - a.t);
   function block() {
     const L = upList(); if (!L.length) return '\n\n【雲端空間】學生可以把講義、筆記、考試範圍放在雲端空間（存在他的 Google 雲端硬碟），你用 cloud_files／cloud_read 讀。目前這台沒看到任何檔案：他問到考試範圍或「我放的資料」時先呼叫 cloud_files；還是沒有，就請他到設定的「雲端空間」按「從雲端硬碟加入」勾選檔案（資料夾裡原本的檔案要這樣加，App 才看得到）。不要說你沒辦法連雲端。';
-    return '\n\n【學生雲端空間裡的檔案（他自己放的講義、筆記、考試範圍；問到相關內容就用 cloud_read 讀，不要說你看不到）】\n' +
-      L.slice(0, 40).map(f => '- ' + f.path + '（' + fmt(f.size) + '）').join('\n') + (L.length > 40 ? '\n…還有 ' + (L.length - 40) + ' 個，用 cloud_files 看全部' : ''); }
+    return '\n\n【學生雲端空間裡的檔案（他自己放的講義、筆記、考試範圍；問到相關內容就用 cloud_read 讀，不要說你看不到。照片和掃描檔已辨識成文字，冒號後面是摘要；只有文字講不清楚的圖才用 cloud_look 看那一頁）】\n' +
+      L.slice(0, 40).map(f => { const b = window.__mixOcr ? window.__mixOcr.brief(f.path) : ''; return '- ' + f.path + '（' + fmt(f.size) + '）' + (b ? '：' + b : ''); }).join('\n') + (L.length > 40 ? '\n…還有 ' + (L.length - 40) + ' 個，用 cloud_files 看全部' : ''); }
   async function call(n, a) {
     try {
       if (n === 'cloud_files') { const L = await list(), up = L.files.filter(f => f.path.startsWith('up/'));
         return up.length ? '雲端空間的檔案（' + up.length + ' 個）：\n' + up.map(f => f.path + '｜' + fmt(f.size) + '｜' + day(f.t)).join('\n').slice(0, 6000) : '（學生的雲端空間還沒有檔案。可以請他在設定的「雲端空間」上傳，或按「從雲端硬碟加入」選他雲端硬碟裡原本的檔案。）'; }
+      if (n === 'cloud_look') { const O = window.__mixOcr; if (!O) return '（這一頁沒有看圖功能）';
+        let p = String(a.path || '').trim().replace(/^\/+/, ''); if (!last) await list(); const all = last ? last.files.filter(f => f.path.startsWith('up/')) : [];
+        if (!all.some(f => f.path === p)) { const k = p.split('/').pop().toLowerCase(), hit = all.find(f => f.path.split('/').pop().toLowerCase() === k) || all.find(f => f.path.toLowerCase().includes(k)); if (hit) p = hit.path; else return '（找不到「' + p + '」）'; }
+        return await O.look(p, a.page); }
       if (n === 'cloud_read') {
         let p = String(a.path || '').trim().replace(/^\/+/, ''); if (!p) return '（要給 path）';
         if (!last) await list();
@@ -672,6 +681,7 @@
     if (!useDrive()) return; try { await list(); } catch (e) { return; }
     if (!upList().length) { const d = window.__mixDrive; try { document.querySelectorAll('.mxDrvSt').forEach(x => { x.textContent = '已連上，但老師還看不到任何檔案：資料夾裡原本的檔案要到「雲端空間」按「從雲端硬碟加入」勾選。'; }); } catch (e) {} } }
   setTimeout(() => { if (canRun()) list().catch(() => {}); }, 2500);
+  { let t = 0; window.addEventListener('mixocr', () => { clearTimeout(t); t = setTimeout(() => { if (R && R.style.display === 'flex' && last) try { render(); } catch (e) {} paintBlk(); }, 400); }); }
 
   window.__mixCloud = { block, tools, own, call, readText, afterConnect, askReconnect, heard, open, close, sync, dirty, handout, list, upload, api, gd: GD, state: () => state, _pack: pack, _unpack: unpack, _zip: zip };
 })();

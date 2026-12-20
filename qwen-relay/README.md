@@ -18,6 +18,7 @@
 - `GET /me` → 通行證是否有效、今天花了多少
 - `POST /claude/v1/messages` → Anthropic（只放行 opus/sonnet/haiku 5.5；串流原樣回傳）
 - `GET /ping`、`/ws`（`?p=通行證或通行密碼`）→ 千問即時語音
+- `POST /ocr`（一頁圖 → 文字，qwen-vl-ocr）、`POST /ocr/sum`（逐頁文字 → 整份摘要、每頁一句、目錄，qwen-flash）→ 文字辨識；金鑰同 `DASHSCOPE_KEY`，花費算進同一個每日上限（`ocr.js`）
 
 ## 網站
 Cloudflare Pages 專案接同一個 repo（根目錄 `/`、沒有建置指令）。`functions/_middleware.js` 讓整個網站要先登入（cookie `nt_sess`，向這台伺服器的 `/me` 確認），沒登入只看得到 `login.html`。
