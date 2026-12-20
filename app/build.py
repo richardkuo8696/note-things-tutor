@@ -144,6 +144,9 @@ SNAPCSS = ('#sx{display:none!important}'
            '#sdiv i{transition:background .2s,height .25s cubic-bezier(.34,1.56,.64,1),width .2s}'
            'body.snapT #sdiv i,body.snapN #sdiv i{background:var(--g1)!important;height:96px!important;width:6px!important}\n</style>')
 sh = rep(sh, '#bSplit.on svg{color:var(--g2)}' + UI2CSS, '#bSplit.on svg{color:var(--g2)}' + UI2CSS.replace('\n</style>', '') + SNAPCSS, 'app 並排吸附樣式')
+# 淺色預設風格（12/20 Richard：筆記頁桌面調暗後，工具列、面板、檔案頁還是太亮）：不要純白，改淡灰＋半透明（不是黑）
+sh = rep(sh, "function applyLook(){const L=look();P=palOf(L);",
+         "function applyLook(){const L=look();P=palOf(L);if(!P.dark&&['system','light','dark'].includes(P.id)){P.s1='rgba(234,233,229,.86)';P.s2='rgba(214,213,209,.9)';P.bg='#d5d4d0';P.hair='rgba(0,0,0,.07)';}", 'app 淺色不要純白')
 # 筆記、出題合併（12/20 Richard：不要再分筆記跟出題，全部在筆記裡解決；出題變成檔案頁左側的「出題」主資料夾，AI 出的題目也放那裡）。
 # 分頁只留「學習」「筆記」；按「筆記」回到目前打開的那本（筆記或出題庫都可以，不再強制切回筆記庫），選取框在出題庫時也停在「筆記」。
 import re as _re
