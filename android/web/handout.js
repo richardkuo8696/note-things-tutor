@@ -228,14 +228,15 @@
       '你是一位非常會教的家教，要照「深度階梯」為學生寫一份學習講義。目標只有一個：學生照著讀、照著寫完，就真的學會。不在乎頁數，在乎有沒有學會。',
       '',
       '深度：',
-      '- 嚴格照階梯的順序與數量寫，每一階一個 ##，標題寫成「第 k 階　標題」（k 照階梯編號）。不要多加、不要合併、不要跳階。',
+      '- 嚴格照階梯的順序與數量寫，每一階一個 ##，標題寫成「第 k 階　標題」（k 照階梯編號；程式會拿掉「第 k 階」，學生只看到標題）。不要多加、不要合併、不要跳階。',
+      '- 階梯只是你內部的順序：內文、方框、題目、總整理都不要寫出「階」「階梯」「第幾階」「深度」這些字，學生只會看到一節一節自然往上的講義。',
       '- 每一階只講階梯上寫的那「一個」新東西；每一階的篇幅和難度增加量要差不多，讓學生感覺每一步爬的高度都一樣。',
       '- 第一個 ## 是「起點」：用三到五句話確認學生已經會的東西（不要重教），並說這份講義會爬到哪裡。',
       '',
       '用簡單的方式講難的東西：',
       '- 先具體、再一般：先用一個真的數字或真的東西算一次、看一次，再寫成一般式子。',
       '- 先觀察、鋪陳（「這是一顆球，然後…」），再帶出名詞與定理（「而這就是…」）。新名詞、新符號第一次出現就用一句白話說它是什麼。',
-      '- 每一階開頭用一句話接上一階：「上一階我們會了 A，現在只多一件事：B。」',
+      '- 每一節開頭用一句話接上一節：「前面我們會了 A，現在只多一件事：B。」',
       '- 難的地方配一個比喻或生活例子，但比喻之後一定回到正式的說法，不要只停在比喻。',
       '- 句子短、一句只講一件事、推導不跳步；不要用「顯然」「易知」「不難看出」。',
       '- 依據學生給的資料寫；資料殘缺（PDF 抽出來的公式壞掉）就用原理推回正確的式子。',
@@ -263,7 +264,7 @@
       '**粗體**；其他沒有標記的行就是一般段落（一行一段）。',
       '',
       '每一階的順序：接上一階的一句話 → [觀察] → 觀念與 [定義] → 為什麼成立 → [例題] → ?練習 → [學會了嗎]。',
-      '最後兩節：## 解答與詳解（每題一個 =n）、## 總整理（一張表：每一階學到的那一件事＋自我檢查；還沒到頂時最後一句說下一份從哪裡接著往上）。'
+      '最後兩節：## 解答與詳解（每題一個 =n）、## 總整理（一張表：每一節學到的那一件事＋自我檢查；還沒到頂時最後一句說下一份會接著學什麼）。'
     ].join('\n');
     var OPT_TXT = {
       detail: '【詳細】每一階都完整講解，推導要寫出來，例題至少兩題（一題基本、一題變化），不要省略步驟。',
@@ -305,7 +306,7 @@
     var fromMark = function (txt) {
       var E = function (t) { return esc(t).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>'); };
       var BOX = { '觀察': 'idea', '定義': 'def', '例題': 'ex', '注意': 'tip', '深入一點': 'tip', '學會了嗎': 'key' };
-      var BT = { '觀察': '先觀察', '學會了嗎': '這一階學會了嗎？' };
+      var BT = { '觀察': '先觀察', '學會了嗎': '學會了嗎？' };
       var out = [], box = null, list = null, tbl = null, step = 0, qn = 0, lead = false;
       var endList = function () { if (list) { out.push('</' + list + '>'); list = null; } };
       var endTbl = function () { if (tbl) { out.push('<table><thead><tr>' + tbl[0].map(function (c) { return '<th>' + E(c) + '</th>'; }).join('') + '</tr></thead><tbody>' + tbl.slice(1).map(function (row) { return '<tr>' + row.map(function (c) { return '<td>' + E(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>'); tbl = null; } };
@@ -329,7 +330,7 @@
         }
         if ((m = l.match(/^\?\s*(\d{0,2})\s*(.+)$/))) {
           endBox(); qn++; qh = Math.max(2, Math.min(12, +m[1] || 4)); box = 'q';
-          out.push('<div class="q"><p><b>練習 ' + qn + '</b>' + (step ? '（第 ' + step + ' 階）' : '') + ' ' + E(m[2]) + '</p>'); return;
+          out.push('<div class="q"><p><b>練習 ' + qn + '</b> ' + E(m[2]) + '</p>'); return;
         }
         if ((m = l.match(/^=\s*(\d+)\s*(.*)$/))) { endBox(); box = 'ans'; out.push('<div class="ans"><p><b>練習 ' + m[1] + '</b> ' + E(m[2]) + '</p>'); return; }
         if (l.charAt(0) === '|') {
@@ -625,48 +626,33 @@
       return new Blob(parts, { type: 'application/pdf' });
     };
     /* HTML → 每頁 JPEG（給筆記）＋PDF（給雲端／下載） */
-    /* 階梯在版面上：封面一條線性的階梯（每階一樣高），每一階的標題前有「第 k 階」標記，標題下一條進度格（爬到第幾格） */
-    var decorate = function (root, doc, plan) {
-      var hs = Array.from(root.querySelectorAll('h2')), RX = /^\s*第\s*(\d+)\s*階[\s\u3000：:、.．]*/;
-      var ks = hs.map(function (h) { var m = RX.exec(h.textContent); return m ? +m[1] : null; });
-      var nums = ks.filter(function (k) { return k != null; }); if (!nums.length) return;
-      var lo = plan && plan.steps.length ? plan.steps[0].k : Math.min.apply(null, nums), hi = plan && plan.steps.length ? plan.steps[plan.steps.length - 1].k : Math.max.apply(null, nums);
-      hs.forEach(function (h, i) {
-        var k = ks[i]; if (k == null) return;
+    /* 12/20 Richard：講義上不要特別強調階梯（第 k 階、階梯圖、進度格都不畫）。內容照樣一節一節線性往上；
+       這裡只把標題前的「第 k 階」拿掉，留 data-k 給「階梯導航」款的側邊導覽用 */
+    var decorate = function (root, doc) {
+      var RX = /^\s*第\s*(\d+)\s*階[\s\u3000：:、.．]*/;
+      Array.from(root.querySelectorAll('h2')).forEach(function (h) {
+        var m = RX.exec(h.textContent); if (!m) return;
         var tw = doc.createTreeWalker(h, NodeFilter.SHOW_TEXT), tn; while ((tn = tw.nextNode())) { if (tn.nodeValue.trim()) { tn.nodeValue = tn.nodeValue.replace(RX, ''); break; } }
-        h.className = 'st'; var b = doc.createElement('span'); b.className = 'lvb'; b.textContent = '第 ' + k + ' 階'; h.insertBefore(b, h.firstChild);
-        var bar = doc.createElement('span'); bar.className = 'lvbar';
-        for (var j = lo; j <= hi; j++) { var c = doc.createElement('i'); if (j <= k) c.className = j === k ? 'f c' : 'f'; bar.appendChild(c); }
-        h.appendChild(bar);
+        h.setAttribute('data-k', m[1]);
       });
-      var lead = root.querySelector('.lead');
-      if (plan && plan.steps.length > 1 && lead && !plan.noLad) {
-        var N = plan.steps.length, box = doc.createElement('div'); box.className = 'ladc';
-        var st = '<div class="lsH"><b>這份講義的深度階梯</b><span>從你現在的程度開始，每一階往上一樣多</span></div><div class="lsS">' +
-          plan.steps.map(function (x, i) { return '<div class="lsB" style="height:' + Math.round(16 + 84 * (i + 1) / N) + '%"><em>' + x.k + '</em></div>'; }).join('') + '</div>' +
-          '<ol class="lsT" start="' + plan.steps[0].k + '">' + plan.steps.map(function (x) { return '<li>' + esc(x.title) + '</li>'; }).join('') + '</ol>' +
-          (plan.start ? '<p class="lsF"><b>起點</b>' + esc(plan.start) + '</p>' : '');
-        box.innerHTML = st; lead.parentNode.insertBefore(box, lead.nextSibling);
-      }
     };
-    /* opt：{ lay: 排版模板 id（預設看設定）, first: 只畫第一頁（預覽）, scale } */
     var layout = async function (html, title, onp, plan, opt) {
       opt = opt || {};
       var L0 = layOf(opt.lay || getSet().lay), lay = { id: L0.id, css: L0.css, tab: L0.tab, rail: L0.rail, font: L0.font, fc: '' };
       if (lay.font) {
-        var txt = new DOMParser().parseFromString('<div>' + html + '</div>', 'text/html').body.textContent + title + '先觀察定義例題注意深入一點這一階學會了嗎？練習起點第階0123456789 /NOTETHINGS學習講義' + (plan && plan.steps ? plan.steps.map(function (x) { return x.title; }).join('') + (plan.start || '') + '這份講義的深度階梯從你現在的程度開始，每一階往上一樣多' : '');
+        var txt = new DOMParser().parseFromString('<div>' + html + '</div>', 'text/html').body.textContent + title + '先觀察定義例題注意深入一點學會了嗎？練習起點0123456789 /NOTETHINGS學習講義' + (plan && plan.steps ? plan.steps.map(function (x) { return x.title; }).join('') : '');
         try { lay.fc = await fontCss(L0, txt); } catch (e) { lay.fc = ''; }
       }
       var f = await frame(lay);
       try {
         var d = f.contentDocument, root = d.getElementById('doc');
-        root.appendChild(clean(html, d)); math(root, d); try { decorate(root, d, plan); } catch (e) { console.warn('ladder decorate', e); }
+        root.appendChild(clean(html, d)); math(root, d); try { decorate(root, d); } catch (e) { console.warn('ladder decorate', e); }
         try { await d.fonts.ready; } catch (e) {}
         await new Promise(function (r) { setTimeout(r, 60); });
         /* 畫質（12/20 Richard 說太糊）：筆記頁的講義底圖最長邊 2560（bundle.py 調的），這裡就畫到剛好 2560，不再被縮一次 */
         var pages = paginate(d), out = [], sc = opt.scale || 2560 / 1123, kNow = 0, N = opt.first ? 1 : pages.length;
         for (var i = 0; i < N; i++) {
-          var ph = pages[i].join(''), ks = ph.match(/class="lvb">第 (\d+) 階/g); if (ks) kNow = +ks[ks.length - 1].match(/\d+/)[0];
+          var ph = pages[i].join(''), ks = ph.match(/data-k="(\d+)"/g); if (ks) kNow = +ks[ks.length - 1].match(/\d+/)[0];
           onp && onp(i + 1, pages.length);
           out.push(await renderPage(ph, i + 1, pages.length, title, sc, lay, lay.rail ? railHtml(plan, kNow) : ''));
         }
@@ -711,7 +697,7 @@
       var drawLv = function () {
         var cont = getLad($('hoTopic').value.trim()), off = cont && useCont;
         $('hoLvWrap').innerHTML = '<div class="hoLv' + (off ? ' off' : '') + '">' + LEVELS.map(function (L0) { return '<button type="button" data-lv="' + L0.k + '" title="' + L0.d + '" class="' + (!off && L0.k === lvSel ? 'on' : '') + (!off && L0.k < lvSel ? ' past' : '') + '"><i></i><b>' + L0.n + '</b></button>'; }).join('') + '</div>' +
-          (cont ? '<button type="button" class="hoCont' + (useCont ? ' on' : '') + '" data-cont title="' + esc(cont.next || '') + '"><b>接著第 ' + cont.k + ' 階往上</b><span>' + esc(cont.title) + '</span></button>' : '');
+          (cont ? '<button type="button" class="hoCont' + (useCont ? ' on' : '') + '" data-cont title="' + esc(cont.next || '') + '"><b>接著上一份往下學</b><span>' + esc(cont.title) + '</span></button>' : '');
         var n = $('hoLvNote'); if (n) n.hidden = !!off;
       };
       var cnt = function () { var k = el.querySelectorAll('#hoAdv input[type=checkbox]:checked').length; $('hoCnt').textContent = k ? k + ' 份' : ''; };
