@@ -1,5 +1,5 @@
 name: AEC test APK
-# 回音消除測試版（tw.richard.notes.aec，和正式版並存，不會蓋掉）。只在測試分支或手動觸發，不發佈網頁更新、不動正式版流程。
+# 回音消除版：aec/build.json official=false 時是獨立測試 App（.aec），true 時用正式版套件蓋過正式版（Richard 12/21 07:23 要）。只在這個分支觸發，不發佈網頁更新、不動正式版流程。
 on:
   push:
     branches: ["claude/project-thread-c7zu7x"]
@@ -49,25 +49,29 @@ jobs:
           curl -fsSL -o $A/aec/dtln_aec_128_2.tflite $R/dtln_aec_128_2.tflite
           printf '%s  %s\n%s  %s\n' 8d241b3a732af8ca140b2e30043e56a6c3c7800c46e22c26f4eea2f70974ad1e $A/aec/dtln_aec_128_1.tflite 350bb01a1152ae3cabe09fe5e868ef2f7d8b988a9f22aae44f140195f6493126 $A/aec/dtln_aec_128_2.tflite | sha256sum -c -
           cp aec/android/NTAec.java aec/android/Dtln.java $J/
-          # 另一個套件名稱：和正式版 Note Things 並存
-          sed -i "s/applicationId 'tw.richard.notes'/applicationId 'tw.richard.notes.aec'/" android/app/build.gradle
+          # aec/build.json official=false：另一個套件名稱，和正式版並存；true：正式版套件，蓋過正式版（資料保留）
+          OFF=$(python3 -c "import json;print('1' if json.load(open('aec/build.json'))['official'] else '0')")
+          if [ "$OFF" = 0 ]; then
+            sed -i "s/applicationId 'tw.richard.notes'/applicationId 'tw.richard.notes.aec'/" android/app/build.gradle
+            sed -i 's/android:label="Note Things"/android:label="Note Things 回音測試"/' android/app/src/main/AndroidManifest.xml
+          fi
           sed -i "s#implementation 'androidx.webkit:webkit:1.12.1'#implementation 'androidx.webkit:webkit:1.12.1'\n    implementation 'org.tensorflow:tensorflow-lite:2.16.1'#" android/app/build.gradle
           sed -i "s#buildTypes { release { minifyEnabled false } }#buildTypes { release { minifyEnabled false } }\n    defaultConfig { ndk { abiFilters 'arm64-v8a' } }\n    packaging { jniLibs { useLegacyPackaging true } }\n    androidResources { noCompress 'tflite' }#" android/app/build.gradle
-          sed -i 's/android:label="Note Things"/android:label="Note Things 回音測試"/' android/app/src/main/AndroidManifest.xml
           # 首頁＝正式版 app.html（MIX A）
           M=$J/MainActivity.java
           sed -i 's#"/assets/home/index.html"#"/assets/app.html"#' $M
           sed -i 's#web.addJavascriptInterface(new Mode(who), "NativeMode");#if (!"home".equals(who)) web.addJavascriptInterface(new Mode(who), "NativeMode");\n        NTAec.attach(this, web);#' $M
           # 回音消除開著時，不切通話模式（老師聲音維持媒體音量）
           sed -i 's#    void comm(boolean on) {#    void comm(boolean on) {\n        if (on \&\& NTAec.active()) return;#' $M
-          grep -q "tw.richard.notes.aec" android/app/build.gradle
           grep -q "NTAec.attach(this, web);" $M
           grep -q "NTAec.active()" $M
           grep -q "/assets/app.html" $M
           grep -n "tensorflow\|abiFilters\|useLegacyPackaging\|noCompress" android/app/build.gradle
       - name: Build (unsigned)
-        env: { VERSION_CODE: "${{ github.run_number }}" }
-        run: gradle -p android assembleRelease --no-daemon
+        run: |
+          export VERSION_CODE=$(python3 -c "import json;j=json.load(open('aec/build.json'));print(j['vc_tablet'] if j['official'] else ${{ github.run_number }})")
+          echo "versionCode $VERSION_CODE"
+          gradle -p android assembleRelease --no-daemon
       - name: Upload build
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
@@ -122,20 +126,22 @@ jobs:
           printf '%s  %s\n%s  %s\n' 8d241b3a732af8ca140b2e30043e56a6c3c7800c46e22c26f4eea2f70974ad1e $A/aec/dtln_aec_128_1.tflite 350bb01a1152ae3cabe09fe5e868ef2f7d8b988a9f22aae44f140195f6493126 $A/aec/dtln_aec_128_2.tflite | sha256sum -c -
           cp aec/android/NTAec.java aec/android/Dtln.java $V/app/src/main/java/tw/richard/notes/
           G=$V/app/build.gradle
-          sed -i "s/applicationId 'tw.richard.v15'/applicationId 'tw.richard.v15.aec'/" $G
+          OFF=$(python3 -c "import json;print('1' if json.load(open('aec/build.json'))['official'] else '0')")
+          if [ "$OFF" = 0 ]; then
+            sed -i "s/applicationId 'tw.richard.v15'/applicationId 'tw.richard.v15.aec'/" $G
+            sed -i 's/android:label="Note Things 1.5"/android:label="Note Things 回音測試"/' $V/app/src/main/AndroidManifest.xml
+          fi
+          python3 -c "import json;j=json.load(open('aec/build.json'));print(j['vc_phone'] if j['official'] else ${{ github.run_number }})" > $RUNNER_TEMP/vc_phone
           sed -i "s#implementation 'androidx.webkit:webkit:1.12.1'#implementation 'androidx.webkit:webkit:1.12.1'\n    implementation 'org.tensorflow:tensorflow-lite:2.16.1'#" $G
           sed -i "s#androidResources { noCompress 'enc' }#androidResources { noCompress 'enc', 'tflite' }\n    defaultConfig { ndk { abiFilters 'arm64-v8a' } }\n    packaging { jniLibs { useLegacyPackaging true } }#" $G
-          sed -i 's/android:label="Note Things 1.5"/android:label="Note Things 回音測試"/' $V/app/src/main/AndroidManifest.xml
           M=$V/app/src/main/java/tw/richard/v15/MainActivity.java
           sed -i 's#web.addJavascriptInterface(new NTAuth(this, web), "NTAuth");#web.addJavascriptInterface(new NTAuth(this, web), "NTAuth");\n        tw.richard.notes.NTAec.attach(this, web);#' $M
-          grep -q "tw.richard.v15.aec" $G
           grep -q "tflite" $G
           grep -q "NTAec.attach" $M
-          grep -q "回音測試" $V/app/src/main/AndroidManifest.xml
       - name: Build
         working-directory: ${{ runner.temp }}/v15
-        env: { VERSION_CODE: "${{ github.run_number }}" }
         run: |
+          export VERSION_CODE=$(cat $RUNNER_TEMP/vc_phone); echo "versionCode $VERSION_CODE"
           export KS_PASS="$(openssl rand -hex 16)" KS_FILE="$RUNNER_TEMP/release.keystore"
           keytool -genkeypair -keystore "$KS_FILE" -storepass "$KS_PASS" -keypass "$KS_PASS" -alias notes -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AEC, O=Personal, C=TW"
           gradle -p android-v15 assembleRelease --no-daemon

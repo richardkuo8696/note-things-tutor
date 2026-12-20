@@ -157,9 +157,11 @@ public final class NTAec {
     Thread th;
     final Object lk = new Object();
 
-    int mode() { return sp.getInt("mode", 0); }  // 0 完整（AEC3＋神經網路）1 只有 AEC3 2 關閉（原始聲音）
+    int mode() { return sp.getInt("mode", 0); }  // 0 完整（AEC3＋神經網路）1 只有 AEC3 2 外殼收音但不處理 3 原版（完全照以前：網頁自己收音、不經過外殼）
 
     void start(JavaScriptReplyProxy reply) {
+        // 原版模式：告訴網頁改用原本的收音（aec-shim.js 收到 error 就退回原本的 getUserMedia）
+        if (mode() == 3) { reply.postMessage("{\"t\":\"error\",\"m\":\"off\"}"); return; }
         if (running) { client = reply; reply.postMessage("{\"t\":\"started\"}"); return; }
         // 上一次剛關、收音執行緒還在收尾：等它結束再重開（最多 1 秒）
         if (th != null && th.isAlive()) { try { th.join(1000); } catch (InterruptedException e) { } }
@@ -335,14 +337,15 @@ public final class NTAec {
                 FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
                 lp.bottomMargin = dp(90);
                 ((FrameLayout) act.findViewById(android.R.id.content)).addView(badge, lp);
-                badge.setOnClickListener(v -> { sp.edit().putInt("mode", (mode() + 1) % 3).apply(); paint(); });
+                badge.setOnClickListener(v -> { sp.edit().putInt("mode", (mode() + 1) % 4).apply(); paint(); });
                 badge.setOnLongClickListener(v -> { sp.edit().putBoolean("mini", !sp.getBoolean("mini", false)).apply(); paint(); return true; });
             }
             badge.bringToFront();
-            String[] M = {"完整（AEC3＋神經網路）", "只有 AEC3", "關閉（原始聲音）"};
+            String[] M = {"完整（AEC3＋神經網路）", "只有 AEC3", "不處理（原始聲音）", "原版（跟以前完全一樣）"};
             String s;
             if (!why.isEmpty() && !running) s = "回音消除不能用：" + why;
-            else if (!running) s = "回音消除測試版・" + M[mode()] + "・還沒開麥克風";
+            else if (mode() == 3) s = "回音消除・原版（跟以前完全一樣）\n點一下換回回音消除・重新按語音鍵後生效";
+            else if (!running) s = "回音消除・" + M[mode()] + "・還沒開麥克風（點一下換模式）";
             else if (sp.getBoolean("mini", false)) s = "回音消除・" + M[mode()];
             else s = String.format(Locale.TAIWAN, "回音消除・%s（點一下換）\n每 10 ms 處理 %.2f ms（AEC3 %.2f＋神經網路 %.2f），佔一核 %.0f%%\n回音延遲 %s・等參考 %.0f ms・麥克風 %.0f dB → 送出 %.0f dB",
                     M[mode()], totMs, aecMs, dtMs, loadPct, lagMs < 0 ? "估算中" : String.format(Locale.TAIWAN, "%.0f ms", lagMs - LEAD / 16f), waitMs, micDb, outDb);
