@@ -267,6 +267,9 @@
     };
     el.addEventListener('click', function (e) { e.stopPropagation(); });
     document.addEventListener('click', function () { el.classList.remove('on'); });
+    /* 按別的鍵（有些會 stopPropagation，例如左欄「筆記」）或 Esc 也要收，免得兩個面板疊在一起 */
+    document.addEventListener('pointerdown', function (e) { if (el.classList.contains('on') && !el.contains(e.target) && !(e.target.closest && e.target.closest('#ntAgentBtn'))) el.classList.remove('on'); }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') el.classList.remove('on'); });
     document.body.appendChild(el); return el;
   };
   var openPanel = function () { var p = panel(); p.__chips(); requestAnimationFrame(function () { p.classList.add('on'); }); };
