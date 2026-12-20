@@ -134,6 +134,25 @@
     R.setProperty('--u2bg', P.bg); R.setProperty('--u2acc', P.g2);
     R.setProperty('--u2c1', hex(P.g1, P.dark ? .2 : .24)); R.setProperty('--u2c2', hex(P.g2, P.dark ? .16 : .2)); R.setProperty('--u2c3', hex(P.ink, P.dark ? .07 : .06));
   };
+  /* 分鏡舞台跟著風格（12/20 Richard 截圖：米色風格上課時舞台還是一大塊白）。
+     根因：分鏡畫面是另一頁（mixa/engine.html，在 #sbOv 的 iframe 裡），它的 html、body、#stage 寫死 background:#fff，
+     只有深色時才會被反相調暗；外面 #sbOv 底色其實已經跟著 App 變米色，只是被這塊白底整個蓋住。
+     做法：有自訂風格（html[data-u2look]）時，讓舞台本身透明，露出 #sbOv 的風格底色；面板（白卡片）照舊，在米色上像一張張卡片。
+     不改 sb.js／gen.js；換風格時 body 換一下 class，讓 mix-voice 原本的主題同步重新讀底色。 */
+  const STG = 'html.u2t,html.u2t body,html.u2t #stage{background:transparent!important}';
+  const stg = () => {
+    const on = !!document.documentElement.dataset.u2look;
+    document.querySelectorAll('iframe[src*="engine.html"]').forEach(f => {
+      try {
+        const d = f.contentDocument; if (!d || !d.documentElement) return;
+        if (!d.getElementById('u2stg')) { const st = d.createElement('style'); st.id = 'u2stg'; st.textContent = STG; (d.head || d.documentElement).appendChild(st); }
+        d.documentElement.classList.toggle('u2t', on);
+      } catch (e) {}
+    });
+  };
+  const look0 = window.__ntLook;
+  window.__ntLook = P => { look0(P); stg(); try { document.body.classList.toggle('u2lkT'); } catch (e) {} };
+  setInterval(stg, 1000);
 
   /* 主題選單貼在左欄「主題」鍵旁邊：原本用 bottom 固定在畫面下半（是給一長串舊主題排的），現在只剩深色／淺色，會離按鈕很遠 */
   const thPos = () => {
