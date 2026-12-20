@@ -38,7 +38,15 @@
     return ch; }
   const log = (a, b) => { try { const B = window.__mixBr; B && B.log ? B.log(a, b) : console.log('[' + a + ']', b); } catch (e) {} };
   const tab = () => { try { return (window.__qcur && window.__qcur()) || null; } catch (e) { return null; } };
-  const name = () => { const c = tab(); if (c && c.name) return String(c.name); try { return String((window.__v15 || {}).subj || '').trim(); } catch (e) { return ''; } };
+  /* 12/20 晚 Richard：打開 App 自動停在上次的標籤（資料結構），他說「教我竹枝詞」，老師卻一直跳回中序走訪。
+     根因：上次的標籤一打開就被當成「這堂課的科目」：V15.subj 被設好（App 擋換科目的規則把他新說的主題擋掉）、提示詞說「沒明確說要換就不要換」、
+     上次進度塞給老師和分鏡老師、判斷科目的 Haiku 也被告知目前是資料結構 → 新的話被舊進度蓋過。
+     現在：上次的標籤只是「停在那裡」，不算這堂課的科目；只有學生點標籤（或說要學的東西剛好就是這個標籤）、或明說「接著上次」，才帶入舊進度。 */
+  let armed = false, sbN = 0;
+  const RESUME_RE = /接著上次|接續上次|繼續上次|上次(上|教|學|講)到|接著上課|繼續上課|上次的(內容|進度|課)|從上次/;
+  const stuX = () => { try { return String(((window.__v15 || {}).stu || {}).x || ''); } catch (e) { return ''; } };
+  const isArmed = () => { if (!armed && tab() && RESUME_RE.test(stuX())) { armed = true; sbN = 0; } return armed; };
+  const name = () => { const c = tab(); if (c && c.name && isArmed()) return String(c.name); try { return String((window.__v15 || {}).subj || '').trim(); } catch (e) { return ''; } };
   const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; };
   const txt = c => (Array.isArray(c) ? c : [{ type: 'text', text: String(c || '') }]).filter(b => b && b.type === 'text').map(b => b.text).join(' ').replace(/\s+/g, ' ').trim();
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); if (m < 2) return '剛剛'; if (m < 60) return m + ' 分鐘前'; const h = Math.round(m / 60); if (h < 36) return '約 ' + h + ' 小時前'; return '約 ' + Math.round(h / 24) + ' 天前'; };
@@ -94,24 +102,26 @@
   const thaw = () => { frozen = null; };
   const reset = () => { thaw(); sbN = 0; };
   function block() {
-    if (off()) return ''; const n = name(); const c = tab(); const k = (c ? c.id : '') + '|' + n;
+    if (off()) return ''; const n = name(); const c = tab(); const A = isArmed(); const k = (c ? c.id : '') + '|' + n + '|' + (A ? 1 : 0);
     if (frozen !== null && frozenFor === k) return frozen; frozenFor = k;
+    if (!A) {   /* 沒點標籤、也沒說接著上次：不帶舊進度，以學生這次說的為準 */
+      frozen = c && c.name ? '\n\n【左側標籤】畫面左側目前停在上次用過的「' + c.name + '」，但學生這次還沒說要接著上它。以學生這次說的話為準：他要學什麼就教什麼（不同科目就呼叫 topic 換過去），不要主動提起或接回「' + c.name + '」以前的內容；他說「接著上次」才接回去。' : '';
+      return frozen; }
     if (!n) { frozen = ''; return ''; }
     loadLessons(n);
     const b = body(n);
-    frozen = '\n\n【目前的課程標籤】學生左側選的是「' + n + '」：這堂課就是教這一科。他沒有明確說要換科目，就繼續教這一科，不要換成別科。' +
+    frozen = '\n\n【目前的課程標籤】學生選了左側的「' + n + '」，要上這一科。他這次說要學別的東西，就以他說的為準（呼叫 topic 換過去），不要拉回這一科。' +
       (b ? '\n【這個標籤之前上到哪裡（程式記下的上課進度，給你接續用；不要念出來）】\n' + b +
-        '\n接續方式：教過的不要從頭重教。剛開始上課、學生說「繼續」「接著上」或剛點這個標籤時，先用一兩句說上次學到哪，再直接接著教下一步；上次最後問了問題還沒回答，就先把那題接回來。學生要學別的，就照他說的。'
+        '\n接續方式：教過的不要從頭重教。剛開始上課、學生說「繼續」「接著上」或剛點這個標籤時，先用一兩句說上次學到哪，再直接接著教下一步；上次最後問了問題還沒回答，就先把那題接回來。'
         : '\n這個標籤還沒有上課紀錄：這是第一次上這一科，不要說「上次學到…」，從他想學的地方開始。');
     return frozen;
   }
-  function ctx() { const n = name(); if (!n || off()) return ''; loadLessons(n); const b = body(n); return '目前標籤：「' + n + '」。' + (b ? '這個標籤之前的進度：\n' + b + '\n教過的不要重教，從上次停下的地方接著教。' : '這個標籤還沒有上課紀錄，從頭帶。'); }
+  function ctx() { const n = name(); if (!n || off() || !isArmed()) return ''; loadLessons(n); const b = body(n); return '目前標籤：「' + n + '」。' + (b ? '這個標籤之前的進度：\n' + b + '\n教過的不要重教，從上次停下的地方接著教。' : '這個標籤還沒有上課紀錄，從頭帶。'); }
   /* 分鏡老師（MIX A 語音同步時，每格的 say 就是老師念的話）也要知道：剛開課或剛換標籤的前 3 段給完整進度，之後只給科目名（最近的對話它本來就有） */
-  let sbN = 0;
-  function sbNote() { const n = name(); if (!n || off()) return ''; if (sbN++ >= 3) return '\n\n目前的課程標籤（科目）：' + n + '。'; return '\n\n' + ctx(); }
+  function sbNote() { const n = name(); if (!n || off() || !isArmed()) return ''; if (sbN++ >= 3) return '\n\n目前的課程標籤（科目）：' + n + '。'; return '\n\n' + ctx(); }
   /* 換標籤：App 已經切好畫板與 V15.subj；這裡丟掉舊快照、先讀上次的上課紀錄 */
-  function picked() { thaw(); sbN = 0; lesFor = ''; loadLessons(name()); }
+  function picked() { armed = true; thaw(); sbN = 0; lesFor = ''; loadLessons(name()); }
   setTimeout(() => { try { loadLessons(name()); } catch (e) {} }, 1500);
 
-  window.__mixResume = { block, ctx, sbNote, turn, show, picked, thaw, reset, gone, exportR, mergeR, name, _data: () => D };
+  window.__mixResume = { armed: () => armed, block, ctx, sbNote, turn, show, picked, thaw, reset, gone, exportR, mergeR, name, _data: () => D };
 })();
