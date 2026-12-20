@@ -140,7 +140,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.0902）
+/* Note Things Beta：三段式語音轉接層（build 1220.0904）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -18046,9 +18046,12 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     /* ---- 光圈貼著語音鍵，不凸出膠囊（兩種方向都一樣） ---- */
     'html body.ux.v15m #v15kb #vbtn#vbtn#vbtn .uxR{inset:-1px!important;transform:none!important;--sx:1.07!important;--sy:1.07!important}',
     'html body.ux.v15m #v15kb #vbtn#vbtn#vbtn .uxR::before,html body.ux.v15m #v15kb #vbtn#vbtn#vbtn .uxR::after{inset:-1px!important}',
-    /* ＋鈕跟麥克風同一套黑白（淺色＝白底黑按鈕），不再一綠一黑 */
-    `html body.ux.v15m:not(.agnv):not(.agtype) #v15kb #agPlus#agPlus{background:color-mix(in srgb,var(--ink,#111) 7%,var(--pane,#fff))!important;color:var(--ink,#111)!important}`,
-    'html body.ux.v15m:not(.agnv):not(.agtype) #v15kb #agPlus#agPlus svg{stroke:var(--ink,#111)!important}',
+    /* ＋鈕跟麥克風同一套黑白（淺色＝白底黑按鈕），不再一綠一黑；文字輸入模式的輸入列也一樣（12/20 檢查：原本只套首頁膠囊，打字時＋又變綠） */
+    `html body.ux.v15m #v15kb #agPlus#agPlus{background:color-mix(in srgb,var(--ink,#111) 7%,var(--pane,#fff))!important;color:var(--ink,#111)!important}`,
+    'html body.ux.v15m #v15kb #agPlus#agPlus svg{stroke:var(--ink,#111)!important}',
+    /* 12/20 檢查：左下測試用標籤（#btPill，App 裡已藏）在網頁手機直向會蓋住置中膠囊的＋鍵與文字輸入列（窄螢幕膠囊延伸到左下角）
+       → 直向改放上排左上（圖層鈕右邊、靜音鈕左邊的空位）；橫向膠囊在右側，左下不衝突，照舊 */
+    'html body.v15m:not(.v15land) #btPill#btPill{top:calc(18px + env(safe-area-inset-top,0px))!important;bottom:auto!important;left:calc(58px + env(safe-area-inset-left,0px))!important;max-width:calc(100vw - 170px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
     /* 膠囊外框剪掉往外擴的水波，形狀永遠對稱 */
     'html body.v15m:not(.agnv):not(.agtype) #v15kb#v15kb{overflow:hidden!important}'
   ].join('\n');

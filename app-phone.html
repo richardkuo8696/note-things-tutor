@@ -140,7 +140,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.0900）
+/* Note Things Beta：三段式語音轉接層（build 1220.0904）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -341,12 +341,12 @@ const SV = (() => {
   let lvl = +LS.get('mic_lvl', '0') || 0;
   const floor = () => lvl ? lvl * sens().k : 0.0012;
   const mine = f => f.p >= sens().thr && f.r >= floor();
-  const WK = `let ort=null,s=null,st=null,sr=null,ctx=new Float32Array(64);
+  const WK = `let O=null,s=null,st=null,sr=null,ctx=new Float32Array(64);
 onmessage=async e=>{const d=e.data;try{
-  if(d.init){importScripts(d.ort);ort=self.ort;ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths={mjs:d.mjs};ort.env.wasm.wasmBinary=d.wasm;
-    s=await ort.InferenceSession.create(d.model);st=new ort.Tensor('float32',new Float32Array(256),[2,1,128]);sr=new ort.Tensor('int64',[16000n]);postMessage({ready:1});return;}
+  if(d.init){importScripts(d.ort);O=self.ort;O.env.wasm.numThreads=1;O.env.wasm.wasmPaths={mjs:d.mjs};O.env.wasm.wasmBinary=d.wasm;
+    s=await O.InferenceSession.create(d.model);st=new O.Tensor('float32',new Float32Array(256),[2,1,128]);sr=new O.Tensor('int64',[16000n]);postMessage({ready:1});return;}
   if(d.f&&s){const out=[];for(const f of d.f){const x=new Float32Array(64+f.length);x.set(ctx);x.set(f,64);ctx=f.slice(-64);
-    const r=await s.run({input:new ort.Tensor('float32',x,[1,x.length]),state:st,sr});st=r.stateN;let q=0;for(let i=0;i<f.length;i++)q+=f[i]*f[i];out.push([r.output.data[0],Math.sqrt(q/f.length)]);}
+    const r=await s.run({input:new O.Tensor('float32',x,[1,x.length]),state:st,sr});st=r.stateN;let q=0;for(let i=0;i<f.length;i++)q+=f[i]*f[i];out.push([r.output.data[0],Math.sqrt(q/f.length)]);}
     postMessage({o:out,t:d.t});}
 }catch(err){postMessage({err:String(err&&err.message||err)});}};`;
   async function load() { if (loading || ready || failed) return; loading = true;
@@ -1387,7 +1387,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   const LSg=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v;}catch(e){return d;}},LSs=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
   LSs('mic_pause','0');
   window.__micPaused=()=>LSg('mic_pause','0')==='1';
-  const $=id=>document.getElementById(id),B=document.body;
+  const $=id=>document.getElementById(id);let B=document.body;
   const css=document.createElement('style');
   css.textContent='.mxMicBlk{margin:6px 0 12px;padding:10px 12px;border:1px solid rgba(127,127,127,.35);border-radius:12px}'+
     '.mxMicBlk b{display:block;font-size:14px;font-weight:700!important;margin-bottom:4px}'+
@@ -1404,7 +1404,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   const ICON_ON='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6" y="3" width="7" height="11" rx="3.5"/><path d="M3.5 11a6 6 0 0 0 12 0M9.5 17v3"/><path d="M18 5v6M21 5v6"/></svg>';
   const ICON_OFF='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="8.5" y="3" width="7" height="11" rx="3.5"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3M4 3l16 18"/></svg>';
   const setPause=v=>{LSs('mic_pause',v?'1':'0');sync();};
-  const sync=()=>{const p=window.__micPaused();B.classList.toggle('mxMicPaused',p);const b=$('mxMicP');
+  const sync=()=>{const p=window.__micPaused();if(!B)return;B.classList.toggle('mxMicPaused',p);const b=$('mxMicP');
     if(b){b.innerHTML=p?ICON_OFF:ICON_ON;const t=p?'暫停收音中：老師照講，麥克風聽到的都不算。按一下恢復':'暫停收音：老師照講，但麥克風先不聽';b.title=t;b.setAttribute('aria-label',t);b.setAttribute('aria-pressed',p?'true':'false');}
     document.querySelectorAll('.mxMicBlk').forEach(d=>{d.querySelectorAll('input[type=radio]').forEach(r=>{r.checked=r.value===LSg('mic_sens','mid');});
       const c=d.querySelector('input[data-k=sv]');if(c)c.checked=LSg('mic_sv','1')!=='0';const q=d.querySelector('input[data-k=pause]');if(q)q.checked=p;
@@ -1423,13 +1423,13 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
     d.querySelector('input[data-k=pause]').onchange=e=>setPause(e.target.checked);
     d.querySelector('[data-a=reset]').onclick=()=>{try{window.__sv&&window.__sv.reset();}catch(e){}sync();};
     return d;};
-  const inject=()=>{if(!document.body)return;if(!css.parentNode)document.head.appendChild(css);
+  const inject=()=>{if(!document.body)return;B=document.body;if(!css.parentNode)document.head.appendChild(css);
     ['settings','shSet'].forEach(id=>{const host=$(id);if(!host||host.querySelector('.mxMicBlk'))return;const d=mk('mxMic_'+id);
       const after=host.querySelector('.mxTiBlk')||host.querySelector('.mxTeachBlk');if(after)after.after(d);else{const h=host.querySelector('h2,h3');h?h.after(d):host.prepend(d);}});
     if(!$('mxMicP')&&$('vbtn')){const b=document.createElement('button');b.type='button';b.id='mxMicP';b.onclick=e=>{e.stopPropagation();setPause(!window.__micPaused());};B.append(b);}
     place();sync();};
   /* 平板：放在語音鍵右邊（小鍵盤在左邊，左右對稱） */
-  const place=()=>{const b=$('mxMicP'),v=$('vbtn');if(!b||!v||B.classList.contains('v15m'))return;const r=v.getBoundingClientRect();
+  const place=()=>{const b=$('mxMicP'),v=$('vbtn');if(!b||!v||!B||B.classList.contains('v15m'))return;const r=v.getBoundingClientRect();
     if(!r.width){b.style.visibility='hidden';return;}const L=Math.round(r.right+14)+'px',T=Math.round(r.top+r.height/2-22)+'px';if(b.style.left!==L)b.style.left=L;if(b.style.top!==T)b.style.top=T;b.style.visibility='';};
   const boot=()=>{inject();setInterval(inject,500);addEventListener('resize',place);};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
@@ -18046,9 +18046,12 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     /* ---- 光圈貼著語音鍵，不凸出膠囊（兩種方向都一樣） ---- */
     'html body.ux.v15m #v15kb #vbtn#vbtn#vbtn .uxR{inset:-1px!important;transform:none!important;--sx:1.07!important;--sy:1.07!important}',
     'html body.ux.v15m #v15kb #vbtn#vbtn#vbtn .uxR::before,html body.ux.v15m #v15kb #vbtn#vbtn#vbtn .uxR::after{inset:-1px!important}',
-    /* ＋鈕跟麥克風同一套黑白（淺色＝白底黑按鈕），不再一綠一黑 */
-    `html body.ux.v15m:not(.agnv):not(.agtype) #v15kb #agPlus#agPlus{background:color-mix(in srgb,var(--ink,#111) 7%,var(--pane,#fff))!important;color:var(--ink,#111)!important}`,
-    'html body.ux.v15m:not(.agnv):not(.agtype) #v15kb #agPlus#agPlus svg{stroke:var(--ink,#111)!important}',
+    /* ＋鈕跟麥克風同一套黑白（淺色＝白底黑按鈕），不再一綠一黑；文字輸入模式的輸入列也一樣（12/20 檢查：原本只套首頁膠囊，打字時＋又變綠） */
+    `html body.ux.v15m #v15kb #agPlus#agPlus{background:color-mix(in srgb,var(--ink,#111) 7%,var(--pane,#fff))!important;color:var(--ink,#111)!important}`,
+    'html body.ux.v15m #v15kb #agPlus#agPlus svg{stroke:var(--ink,#111)!important}',
+    /* 12/20 檢查：左下測試用標籤（#btPill，App 裡已藏）在網頁手機直向會蓋住置中膠囊的＋鍵與文字輸入列（窄螢幕膠囊延伸到左下角）
+       → 直向改放上排左上（圖層鈕右邊、靜音鈕左邊的空位）；橫向膠囊在右側，左下不衝突，照舊 */
+    'html body.v15m:not(.v15land) #btPill#btPill{top:calc(18px + env(safe-area-inset-top,0px))!important;bottom:auto!important;left:calc(58px + env(safe-area-inset-left,0px))!important;max-width:calc(100vw - 170px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
     /* 膠囊外框剪掉往外擴的水波，形狀永遠對稱 */
     'html body.v15m:not(.agnv):not(.agtype) #v15kb#v15kb{overflow:hidden!important}'
   ].join('\n');
