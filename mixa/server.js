@@ -16,7 +16,7 @@
   const tok = () => (sess() || {}).token || '';
   /* Cloudflare 網站（functions/_middleware.js）看 cookie nt_sess 決定給不給看網頁：登入時一起寫，登出時清掉。GitHub Pages 上寫了也沒影響。 */
   const cookie = (t, exp) => { try { document.cookie = 'nt_sess=' + (t ? encodeURIComponent(t) : '') + '; path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '') + '; max-age=' + (t ? Math.floor((exp - Date.now()) / 1000) : 0); } catch (e) {} };
-  const LOGIN = /\/login\.html$/.test(location.pathname);
+  const LOGIN = /\/login(\.html)?$/.test(location.pathname);
   { const s0 = sess(); if (s0 && !/(?:^|;\s*)nt_sess=/.test(document.cookie)) cookie(s0.token, s0.exp); }
 
   /* ---- 3＋4：這一頁讀到的值 ---- */
