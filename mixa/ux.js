@@ -149,7 +149,7 @@
     let cvSet = false;
     function placeCv() { const cv = document.getElementById('cvBar'); if (!cv) return; const c = document.body.classList;
       if (!c.contains('quiet') || c.contains('v15m')) { if (cvSet) { cv.style.removeProperty('right'); cv.style.removeProperty('top'); cvSet = false; } return; }
-      let L = null; ['v15depth', 'ntq', 'qTog', 'v15mute'].forEach(id => { const e = document.getElementById(id); if (!e) return; const r = e.getBoundingClientRect(); if (!r.width || r.top > 80) return; if (!L || r.left < L.left) L = r; });
+      let L = null; ['mxVidBtn', 'v15depth', 'ntq', 'qTog', 'v15mute'].forEach(id => { const e = document.getElementById(id); if (!e) return; const r = e.getBoundingClientRect(); if (!r.width || r.top > 80) return; if (!L || r.left < L.left) L = r; });
       if (!L) return; const h = cv.offsetHeight || 36;
       cv.style.setProperty('right', Math.round(innerWidth - L.left + 8) + 'px'); cv.style.setProperty('top', Math.round(L.top + (L.height - h) / 2) + 'px'); cvSet = true; }
     /* 手機：深度模式圓鈕原本排在「今日」鈕右邊，MIX A 沒有今日鈕 → 退回排在靜音鈕左邊，剛好壓在置中的無語音模式開關上（12/20 截圖）。
