@@ -77,14 +77,22 @@
     /* ---------- 畫布下方：回到現在、對話紀錄、全覽、總整理 ---------- */
     tile('#cvNow', C.pen), tile('#cvBtn', C.chat), tile('#cvAll', C.set),
     `html body.ux #cvSum{background:${C.note}!important;color:#fff!important;border-color:${C.note}!important}html body.ux #cvSum svg{stroke:#fff!important}`,
-    /* ---------- 上方開關：關＝淡色，開＝實心（不用看字也知道開了沒） ---------- */
-    tile('#v15depth', C.deep),
-    `html body.ux.v15deep #v15depth{background:${C.deep}!important;color:#fff!important;border-color:${C.deep}!important}html body.ux.v15deep #v15depth svg{stroke:#fff!important}`,
-    `html body.ux.v15deep #v15depth .sw{background:#fff!important}html body.ux.v15deep #v15depth .sw::after{background:${C.deep}!important}`,
-    `html body.ux #qTog svg{stroke:${C.del}!important}`,
-    `html body.ux.quiet #qTog{background:${C.del}!important;color:#fff!important;border-color:${C.del}!important}html body.ux.quiet #qTog svg{stroke:#fff!important}`,
-    `html body.ux.quiet #qTog .sw{background:#fff!important}html body.ux.quiet #qTog .sw::after{background:${C.del}!important}`,
-    `html body.ux #v15mute svg{stroke:${C.speak}!important}`,
+    /* ---------- 上方開關與用量圓圈：黑白風格（12/20 Richard 截圖：深度模式變紫、用量圓圈跟旁邊不一樣）
+       App 規則是淺色＝白底黑按鈕、深色＝灰底亮按鈕；功能色只留在工具列，右上角這排一律黑白：
+       關＝白底（深色時灰底）＋細框；開＝整顆實心 var(--ink)（淺色是黑、深色是亮白），開關小圓點反過來。
+       用量圓圈跟兩個開關同高、同框、同陰影，排成一整排。 ---------- */
+    'html body.ux :is(#v15depth,#qTog){background:var(--pane)!important;color:var(--ink)!important;border:1px solid var(--line)!important;box-shadow:0 2px 10px rgba(0,0,0,.08)!important;transition:background-color .28s ease,color .28s ease,border-color .28s ease,box-shadow .28s ease,scale .08s ease!important}',
+    'html body.ux :is(#v15depth,#qTog) svg{stroke:currentColor!important;transition:stroke .28s ease}',
+    'html body.ux :is(#v15depth,#qTog) .sw{background:color-mix(in srgb,var(--ink) 18%,transparent)!important;transition:background-color .28s ease!important}',
+    'html body.ux :is(#v15depth,#qTog) .sw::after{background:var(--pane)!important;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:translate .32s cubic-bezier(.3,1.4,.5,1),background-color .28s ease!important}',
+    'html body.ux:is(.v15deep) #v15depth,html body.ux.quiet #qTog{background:var(--ink)!important;color:var(--pane)!important;border-color:var(--ink)!important;box-shadow:0 4px 14px color-mix(in srgb,var(--ink) 28%,transparent)!important}',
+    'html body.ux:is(.v15deep) #v15depth .sw,html body.ux.quiet #qTog .sw{background:color-mix(in srgb,var(--pane) 35%,transparent)!important}',
+    'html body.ux:is(.v15deep) #v15depth .sw::after,html body.ux.quiet #qTog .sw::after{background:var(--pane)!important}',
+    'html body.ux #v15mute svg{stroke:currentColor!important}',
+    'html body.ux #ntq{background:var(--pane)!important;color:var(--ink)!important;border:1px solid var(--line)!important;box-shadow:0 2px 10px rgba(0,0,0,.08)!important;transition:color .28s ease,border-color .28s ease,background-color .28s ease,scale .08s ease!important}',
+    'html body.ux #ntq .ntq-n{font-weight:600!important}',
+    'html body.ux.uxDeepL #v15depth{left:calc(var(--v15sl,0px) + 12px)!important;right:auto!important}',
+    'html body.ux #ntq.red{color:var(--ntq-warn)!important;border-color:var(--ntq-warn)!important}',
     /* ---------- 還沒填金鑰：鑰匙圖示＋一閃一閃 ---------- */
     `html body.ux #btPill.need{padding-left:30px!important;background-image:${svg(KEY, '#fff')}!important;background-repeat:no-repeat!important;background-size:16px!important;background-position:9px 50%!important;animation:uxNeed 1.8s ease-in-out infinite}`,
     '@keyframes uxNeed{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.55)}50%{box-shadow:0 0 0 7px rgba(220,38,38,0)}}',
@@ -115,6 +123,19 @@
       if (T && !T.over && !T.cut && !T.firstAudio) return 'think';
       if (c.contains('live')) return 'listen';
       return 'idle'; };
+    /* 無語音模式（電腦／平板）把「對話」鈕搬到右上角，原本固定 right:186px，剛好壓在深度模式開關底下（12/20 截圖）。
+       改成排在右上角那排（深度模式、用量圓圈、無語音模式）最左邊再往左 8px，跟它們同一條中線。 */
+    let cvSet = false;
+    function placeCv() { const cv = document.getElementById('cvBar'); if (!cv) return; const c = document.body.classList;
+      if (!c.contains('quiet') || c.contains('v15m')) { if (cvSet) { cv.style.removeProperty('right'); cv.style.removeProperty('top'); cvSet = false; } return; }
+      let L = null; ['v15depth', 'ntq', 'qTog', 'v15mute'].forEach(id => { const e = document.getElementById(id); if (!e) return; const r = e.getBoundingClientRect(); if (!r.width || r.top > 80) return; if (!L || r.left < L.left) L = r; });
+      if (!L) return; const h = cv.offsetHeight || 36;
+      cv.style.setProperty('right', Math.round(innerWidth - L.left + 8) + 'px'); cv.style.setProperty('top', Math.round(L.top + (L.height - h) / 2) + 'px'); cvSet = true; }
+    /* 手機：深度模式圓鈕原本排在「今日」鈕右邊，MIX A 沒有今日鈕 → 退回排在靜音鈕左邊，剛好壓在置中的無語音模式開關上（12/20 截圖）。
+       沒有今日鈕時改放左上角（用樣式表 !important，App 每 0.5 秒重排也不會被拉回去而閃動）。 */
+    function placeDeep() { const c = document.body.classList, t = document.getElementById('agToday');
+      const on = c.contains('v15m') && !(t && t.getClientRects().length && getComputedStyle(t).display !== 'none');
+      if (on !== c.contains('uxDeepL')) c.toggle('uxDeepL', on); }
     let hand = null;
     const coachOn = () => !LS.get('mixa_ux_seen');
     function placeHand(v) { if (!coachOn() || state !== 'idle') { if (hand) hand.classList.remove('on'); return; }
@@ -130,7 +151,7 @@
         fit(v, r);
         if (s === 'listen') { lv = lv * 0.5 + barLevel(v) * 0.5; const k = Math.round(lv * 20) / 20; if (k !== shown) { shown = k; const g = k * 16, w = +r.dataset.w || 80, h = +r.dataset.h || 80;
           r.style.transform = 'scale(' + ((w + 2 * g) / w).toFixed(3) + ',' + ((h + 2 * g) / h).toFixed(3) + ')'; } }
-        placeHand(v); } catch (e) {} }, 100);
+        placeHand(v); placeCv(); placeDeep(); } catch (e) {} }, 100);
   }
   if (document.body) boot(); else document.addEventListener('DOMContentLoaded', boot);
 })();

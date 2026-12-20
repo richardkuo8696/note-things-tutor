@@ -107,7 +107,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.0500）
+/* Note Things Beta：三段式語音轉接層（build 1220.0521）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -17077,14 +17077,22 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     /* ---------- 畫布下方：回到現在、對話紀錄、全覽、總整理 ---------- */
     tile('#cvNow', C.pen), tile('#cvBtn', C.chat), tile('#cvAll', C.set),
     `html body.ux #cvSum{background:${C.note}!important;color:#fff!important;border-color:${C.note}!important}html body.ux #cvSum svg{stroke:#fff!important}`,
-    /* ---------- 上方開關：關＝淡色，開＝實心（不用看字也知道開了沒） ---------- */
-    tile('#v15depth', C.deep),
-    `html body.ux.v15deep #v15depth{background:${C.deep}!important;color:#fff!important;border-color:${C.deep}!important}html body.ux.v15deep #v15depth svg{stroke:#fff!important}`,
-    `html body.ux.v15deep #v15depth .sw{background:#fff!important}html body.ux.v15deep #v15depth .sw::after{background:${C.deep}!important}`,
-    `html body.ux #qTog svg{stroke:${C.del}!important}`,
-    `html body.ux.quiet #qTog{background:${C.del}!important;color:#fff!important;border-color:${C.del}!important}html body.ux.quiet #qTog svg{stroke:#fff!important}`,
-    `html body.ux.quiet #qTog .sw{background:#fff!important}html body.ux.quiet #qTog .sw::after{background:${C.del}!important}`,
-    `html body.ux #v15mute svg{stroke:${C.speak}!important}`,
+    /* ---------- 上方開關與用量圓圈：黑白風格（12/20 Richard 截圖：深度模式變紫、用量圓圈跟旁邊不一樣）
+       App 規則是淺色＝白底黑按鈕、深色＝灰底亮按鈕；功能色只留在工具列，右上角這排一律黑白：
+       關＝白底（深色時灰底）＋細框；開＝整顆實心 var(--ink)（淺色是黑、深色是亮白），開關小圓點反過來。
+       用量圓圈跟兩個開關同高、同框、同陰影，排成一整排。 ---------- */
+    'html body.ux :is(#v15depth,#qTog){background:var(--pane)!important;color:var(--ink)!important;border:1px solid var(--line)!important;box-shadow:0 2px 10px rgba(0,0,0,.08)!important;transition:background-color .28s ease,color .28s ease,border-color .28s ease,box-shadow .28s ease,scale .08s ease!important}',
+    'html body.ux :is(#v15depth,#qTog) svg{stroke:currentColor!important;transition:stroke .28s ease}',
+    'html body.ux :is(#v15depth,#qTog) .sw{background:color-mix(in srgb,var(--ink) 18%,transparent)!important;transition:background-color .28s ease!important}',
+    'html body.ux :is(#v15depth,#qTog) .sw::after{background:var(--pane)!important;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:translate .32s cubic-bezier(.3,1.4,.5,1),background-color .28s ease!important}',
+    'html body.ux:is(.v15deep) #v15depth,html body.ux.quiet #qTog{background:var(--ink)!important;color:var(--pane)!important;border-color:var(--ink)!important;box-shadow:0 4px 14px color-mix(in srgb,var(--ink) 28%,transparent)!important}',
+    'html body.ux:is(.v15deep) #v15depth .sw,html body.ux.quiet #qTog .sw{background:color-mix(in srgb,var(--pane) 35%,transparent)!important}',
+    'html body.ux:is(.v15deep) #v15depth .sw::after,html body.ux.quiet #qTog .sw::after{background:var(--pane)!important}',
+    'html body.ux #v15mute svg{stroke:currentColor!important}',
+    'html body.ux #ntq{background:var(--pane)!important;color:var(--ink)!important;border:1px solid var(--line)!important;box-shadow:0 2px 10px rgba(0,0,0,.08)!important;transition:color .28s ease,border-color .28s ease,background-color .28s ease,scale .08s ease!important}',
+    'html body.ux #ntq .ntq-n{font-weight:600!important}',
+    'html body.ux.uxDeepL #v15depth{left:calc(var(--v15sl,0px) + 12px)!important;right:auto!important}',
+    'html body.ux #ntq.red{color:var(--ntq-warn)!important;border-color:var(--ntq-warn)!important}',
     /* ---------- 還沒填金鑰：鑰匙圖示＋一閃一閃 ---------- */
     `html body.ux #btPill.need{padding-left:30px!important;background-image:${svg(KEY, '#fff')}!important;background-repeat:no-repeat!important;background-size:16px!important;background-position:9px 50%!important;animation:uxNeed 1.8s ease-in-out infinite}`,
     '@keyframes uxNeed{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.55)}50%{box-shadow:0 0 0 7px rgba(220,38,38,0)}}',
@@ -17115,6 +17123,19 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
       if (T && !T.over && !T.cut && !T.firstAudio) return 'think';
       if (c.contains('live')) return 'listen';
       return 'idle'; };
+    /* 無語音模式（電腦／平板）把「對話」鈕搬到右上角，原本固定 right:186px，剛好壓在深度模式開關底下（12/20 截圖）。
+       改成排在右上角那排（深度模式、用量圓圈、無語音模式）最左邊再往左 8px，跟它們同一條中線。 */
+    let cvSet = false;
+    function placeCv() { const cv = document.getElementById('cvBar'); if (!cv) return; const c = document.body.classList;
+      if (!c.contains('quiet') || c.contains('v15m')) { if (cvSet) { cv.style.removeProperty('right'); cv.style.removeProperty('top'); cvSet = false; } return; }
+      let L = null; ['v15depth', 'ntq', 'qTog', 'v15mute'].forEach(id => { const e = document.getElementById(id); if (!e) return; const r = e.getBoundingClientRect(); if (!r.width || r.top > 80) return; if (!L || r.left < L.left) L = r; });
+      if (!L) return; const h = cv.offsetHeight || 36;
+      cv.style.setProperty('right', Math.round(innerWidth - L.left + 8) + 'px'); cv.style.setProperty('top', Math.round(L.top + (L.height - h) / 2) + 'px'); cvSet = true; }
+    /* 手機：深度模式圓鈕原本排在「今日」鈕右邊，MIX A 沒有今日鈕 → 退回排在靜音鈕左邊，剛好壓在置中的無語音模式開關上（12/20 截圖）。
+       沒有今日鈕時改放左上角（用樣式表 !important，App 每 0.5 秒重排也不會被拉回去而閃動）。 */
+    function placeDeep() { const c = document.body.classList, t = document.getElementById('agToday');
+      const on = c.contains('v15m') && !(t && t.getClientRects().length && getComputedStyle(t).display !== 'none');
+      if (on !== c.contains('uxDeepL')) c.toggle('uxDeepL', on); }
     let hand = null;
     const coachOn = () => !LS.get('mixa_ux_seen');
     function placeHand(v) { if (!coachOn() || state !== 'idle') { if (hand) hand.classList.remove('on'); return; }
@@ -17130,9 +17151,156 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
         fit(v, r);
         if (s === 'listen') { lv = lv * 0.5 + barLevel(v) * 0.5; const k = Math.round(lv * 20) / 20; if (k !== shown) { shown = k; const g = k * 16, w = +r.dataset.w || 80, h = +r.dataset.h || 80;
           r.style.transform = 'scale(' + ((w + 2 * g) / w).toFixed(3) + ',' + ((h + 2 * g) / h).toFixed(3) + ')'; } }
-        placeHand(v); } catch (e) {} }, 100);
+        placeHand(v); placeCv(); placeDeep(); } catch (e) {} }, 100);
   }
   if (document.body) boot(); else document.addEventListener('DOMContentLoaded', boot);
+})();
+
+</script>
+<script id="mixaMotion">
+/* MIX A 過渡動畫層（12/20 Richard：「很多 UI 都沒有過渡動畫，非常怪」）
+   根因：App 的彈出物（面板、遮罩、提示卡、清單、小通知）是十幾個人在不同時間各自加的，
+   多數用 display:none ↔ 顯示、或直接 appendChild／remove 來開關。CSS 的 transition 對「從 display:none 變出來」
+   和「整個被移除」都不會動，所以就算寫了 transition 也是「啪」一下出現、「啪」一下消失。逐個補只會越補越多（每多一個新面板又要補）。
+   改法（一層通用的，不動任何面板的程式、位置或流程）：
+   1. 進場：盯著畫面上「浮在上面」的東西（position fixed／absolute、或 role=dialog），一變成看得見、而且它自己沒有在動，
+      就幫它淡入＋輕微放大／上移（遮罩只淡入，裡面的卡片放大）。本來就有自己動畫的不碰。
+   2. 退場：被移除或被藏起來的浮動物，留一個「影子」（外觀快照，不能按、沒有 id／class，程式找不到它）淡出 0.16 秒。
+      真正的元素照原本時間移除，程式行為完全不變。
+   3. 狀態變化：沒寫 transition 的按鈕，顏色／框線／陰影的改變補上 0.2 秒漸變（零優先權，任何原本的設定都蓋得過它）。
+   不碰：畫板、動畫舞台（分鏡 iframe、Kinema）、字幕這種一秒變好幾次的東西。系統設定「減少動態」時只淡入淡出。
+   localStorage mixa_motion=0 關掉。 */
+(() => {
+  try { if (localStorage.getItem('mixa_motion') === '0') return; } catch (e) {}
+  if (!window.MutationObserver || !Element.prototype.animate) return;
+  const RM = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+  const EASE = 'cubic-bezier(.2,.8,.2,1)';
+  /* 不幫它們做進退場：畫板、待機畫面、光暈、動畫舞台、字幕、手勢提示、拖放區（自己有動畫）、計時標籤 */
+  const SKIP_ID = /^(board|idle|glow|glx|grid|gst|uxHand|v15glow|sbOv|cap|label|drop|cmpHud|triThink|v15ph)$/;
+  const SKIP_IN = '#board,#idle,#sbOv,iframe,canvas,svg,video,[data-kin],#cap,#label';
+
+  const st = document.createElement('style'); st.id = 'mixaMotion';
+  /* 3. 按鈕狀態漸變：:where() 是零優先權，有寫 transition 的元件維持自己的 */
+  st.textContent = ':where(button,[role=button],[role=switch],[role=tab],.pill,.chip){transition:background-color .2s ease,color .2s ease,border-color .2s ease,box-shadow .2s ease,opacity .2s ease,scale .08s ease}' +
+    ':where(input,select,textarea){transition:border-color .2s ease,box-shadow .2s ease,background-color .2s ease}';
+  (document.head || document.documentElement).appendChild(st);
+
+  const vis = e => { if (!e.isConnected) return false; const s = getComputedStyle(e); return s.display !== 'none' && s.visibility !== 'hidden' && e.getClientRects().length > 0; };
+  const floating = e => { if (!(e instanceof HTMLElement)) return false; if (e.getAttribute('role') === 'dialog' || e.tagName === 'DIALOG') return true;
+    const p = getComputedStyle(e).position; return p === 'fixed' || p === 'absolute'; };
+  const skip = e => SKIP_ID.test(e.id || '') || !!(e.closest && e.closest(SKIP_IN)) || e.dataset.moGhost === '1';
+  const area = e => { const r = e.getBoundingClientRect(); return r.width * r.height; };
+  const bigScrim = e => { const r = e.getBoundingClientRect(); return r.width >= innerWidth * 0.9 && r.height >= innerHeight * 0.9; };
+  /* 正在動（自己的 transition／animation，或我們剛幫它做的）就不另外加 */
+  const moving = e => { try { return e.getAnimations().some(a => a.playState === 'running' || a.playState === 'pending'); } catch (x) { return false; } };
+  const shown = new WeakSet();   // 目前看得見、已經處理過進場的浮動物
+  const at = new WeakMap();      // 最後一次進場的時間（避免同一個東西一秒內反覆開關時一直抖）
+
+  function enter(e) {
+    if (moving(e)) return;
+    const now = performance.now(); if (now - (at.get(e) || -1e9) < 120) return; at.set(e, now);
+    const rm = RM(), cs = getComputedStyle(e);
+    if (bigScrim(e)) {
+      /* 遮罩：只淡入；裡面最大的那張卡片放大進來 */
+      e.animate([{ opacity: 0 }, { opacity: cs.opacity }], { duration: 180, easing: 'ease-out' });
+      let card = null, best = 0;
+      for (const c of e.children) { if (!(c instanceof HTMLElement) || !vis(c)) continue; const a = area(c); if (a > best && a < innerWidth * innerHeight * 0.85) { best = a; card = c; } }
+      if (card && !rm && !moving(card)) card.animate(lift(card, 0.94, 12), { duration: 260, easing: EASE });
+      return;
+    }
+    if (rm) { e.animate([{ opacity: 0 }, { opacity: cs.opacity }], { duration: 160, easing: 'ease-out' }); return; }
+    const r = e.getBoundingClientRect(), dy = r.top > innerHeight * 0.6 ? 10 : r.bottom < innerHeight * 0.3 ? -8 : 6;
+    e.animate(lift(e, 0.97, dy), { duration: 220, easing: EASE });
+  }
+  /* 用獨立的 scale／translate 屬性（不動元素原本的 transform，例如置中的 translateX(-50%)）；元素自己有用到就只淡入 */
+  function lift(e, s, dy) {
+    const cs = getComputedStyle(e), op = cs.opacity, k0 = { opacity: 0 }, k1 = { opacity: op };
+    if (cs.scale === 'none') { k0.scale = String(s); k1.scale = '1'; }
+    if (cs.translate === 'none' || cs.translate === '0px') { k0.translate = '0 ' + dy + 'px'; k1.translate = '0 0'; }
+    /* 不透明度先到（前 40%），放大／位移慢慢停：卡片半透明的時間短，看不到後面的東西透上來 */
+    const mid = { opacity: op, offset: 0.4 }; if (k0.scale) mid.scale = String(s + (1 - s) * 0.75); if (k0.translate) mid.translate = '0 ' + (dy * 0.25).toFixed(1) + 'px';
+    return [k0, mid, k1];
+  }
+
+  /* 2. 退場影子：外觀快照（每個元素的計算後樣式寫成行內樣式），不能按、沒有 id／class；太大的面板不做（快照要時間） */
+  const PROPS = ['position', 'display', 'box-sizing', 'top', 'left', 'width', 'height', 'margin', 'padding', 'border', 'border-radius', 'background', 'background-color', 'background-image', 'color',
+    'font', 'letter-spacing', 'line-height', 'text-align', 'white-space', 'box-shadow', 'opacity', 'transform', 'translate', 'scale', 'flex-direction', 'align-items', 'justify-content', 'gap',
+    'flex', 'grid-template-columns', 'grid-template-rows', 'place-items', 'overflow', 'z-index', 'fill', 'stroke', 'stroke-width', 'object-fit', 'vertical-align', 'text-overflow', 'backdrop-filter', 'outline'];
+  function ghost(e, parent, next) {
+    if (RM() || !parent || !parent.isConnected) return;
+    if (e.querySelector && e.querySelector('iframe,video,audio,canvas')) return;
+    const all = [e, ...e.querySelectorAll('*')]; if (all.length > 160) return;
+    const r = e.getBoundingClientRect(); if (!r.width || !r.height) return;
+    const g = e.cloneNode(true), gl = [g, ...g.querySelectorAll('*')];
+    for (let i = 0; i < all.length; i++) { const s = getComputedStyle(all[i]), d = gl[i]; if (!d || !d.style) continue;
+      let t = ''; for (const p of PROPS) { const v = s.getPropertyValue(p); if (v) t += p + ':' + v + ';'; }
+      if (s.display === 'none') t += 'display:none;';
+      d.removeAttribute('id'); d.removeAttribute('class'); d.removeAttribute('name'); d.removeAttribute('for');
+      d.setAttribute('style', t + 'transition:none;animation:none;pointer-events:none'); }
+    /* 外層：固定在原本的位置（不管原本在哪一層），保持原本的疊放高度 */
+    const z = getComputedStyle(e).zIndex;
+    g.style.position = 'fixed'; g.style.left = r.left + 'px'; g.style.top = r.top + 'px'; g.style.width = r.width + 'px'; g.style.height = r.height + 'px';
+    g.style.margin = '0'; g.style.right = 'auto'; g.style.bottom = 'auto'; g.style.transform = getComputedStyle(e).transform; g.style.translate = 'none';
+    if (/(-?\d+)/.test(z)) g.style.zIndex = z;
+    g.dataset.moGhost = '1'; g.setAttribute('aria-hidden', 'true'); g.inert = true;
+    document.body.appendChild(g);
+    const sc = bigScrim(e);
+    const a = g.animate(sc ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.97' }], { duration: sc ? 180 : 150, easing: 'ease-in', fill: 'forwards' });
+    const done = () => { try { g.remove(); } catch (x) {} }; a.onfinish = done; setTimeout(done, 400);
+  }
+
+  /* 觀察：新加進來的、或改了 class／style／hidden 之後變得看得見／看不見的浮動物 */
+  let busy = false;
+  function look(e) {
+    if (!(e instanceof HTMLElement) || skip(e)) return;
+    if (!floating(e)) return;
+    if (vis(e)) { if (shown.has(e)) return; if (area(e) < 900) return;
+      for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) if (shown.has(a) && performance.now() - (at.get(a) || 0) < 60) { shown.add(e); return; }
+      shown.add(e); enter(e); }
+  }
+  /* 藏起來：用 attributeOldValue 把舊的 class／style 放回去一瞬間拍快照，再改回新的（同一個微任務內，畫面不會閃、程式看到的結果不變） */
+  function hid(e, attr, old) {
+    if (!shown.has(e)) return; shown.delete(e); e.querySelectorAll('*').forEach(c => shown.delete(c));
+    if (skip(e) || busy || !e.isConnected) return;
+    const cur = e.getAttribute(attr);
+    busy = true;
+    try { old === null ? e.removeAttribute(attr) : e.setAttribute(attr, old);
+      if (vis(e) && area(e) >= 900) ghost(e, e.parentNode, e.nextSibling); }
+    catch (x) {} finally { cur === null ? e.removeAttribute(attr) : e.setAttribute(attr, cur); busy = false; }
+  }
+  /* 被移除：同樣的方法，先放回原位拍快照再拿掉 */
+  function gone(n, parent, next) {
+    if (!(n instanceof HTMLElement) || !shown.has(n)) return; shown.delete(n); n.querySelectorAll('*').forEach(c => shown.delete(c));
+    if (busy || !parent || !parent.isConnected || n.isConnected || skip(n)) return;
+    if (n.querySelector('iframe,video,audio,canvas')) return;
+    busy = true;
+    try { parent.insertBefore(n, next && next.parentNode === parent ? next : null); if (vis(n) && area(n) >= 900) ghost(n, parent, next); }
+    catch (x) {} finally { try { n.remove(); } catch (x) {} busy = false; }
+  }
+  const mo = new MutationObserver(ms => {
+    if (busy) return;
+    const seen = new Set();
+    for (const m of ms) {
+      if (m.type !== 'childList') { if (seen.has(m.target)) continue; seen.add(m.target); }
+      if (m.type === 'childList') {
+        m.removedNodes.forEach(n => { if (n instanceof HTMLElement) { gone(n, m.target, m.nextSibling); } });
+        m.addedNodes.forEach(n => { if (n instanceof HTMLElement && n.dataset.moGhost !== '1') look(n); });
+      } else {
+        const e = m.target; if (!(e instanceof HTMLElement) || e.dataset.moGhost === '1') continue;
+        if (shown.has(e) && !vis(e)) hid(e, m.attributeName, m.oldValue);
+        else look(e);
+        /* 父層一打開，裡面浮著的子元件（例如遮罩裡的卡片）也算進來 */
+        if (vis(e)) for (const c of e.children) if (c instanceof HTMLElement && !shown.has(c) && floating(c) && vis(c)) shown.add(c);
+      }
+    }
+    mo.takeRecords();   // 我們自己放回去又拿掉造成的紀錄丟掉
+  });
+  function boot() {
+    /* 一開始就在畫面上的先記起來（不幫它們做進場，免得一打開頁面全部在飄） */
+    document.querySelectorAll('body *').forEach(e => { if (e instanceof HTMLElement && floating(e) && vis(e)) shown.add(e); });
+    mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ['class', 'style', 'hidden', 'open'] });
+  }
+  if (document.body) setTimeout(boot, 0); else document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 0));
 })();
 
 </script>

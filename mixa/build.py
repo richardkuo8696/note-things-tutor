@@ -211,7 +211,7 @@ def page():
     s = sub1(s, "return {take,tool,prompt,load,docs:()=>docs,_db:db};})();", "return {take,tool,prompt,load,docs:()=>docs,_db:db};})();window.Handout=Handout;", '講義給雲端頁用')
     s = sub1(s, "docs.push(d);await putDoc(d);", "docs.push(d);await putDoc(d);try{window.__mixCloud&&window.__mixCloud.handout(J.files,d);}catch(e){}", '講義存雲端')
     # 連線預熱＋看圖就會用的介面層（Richard 12/20：更即時、更流暢；看不懂字也 0.3 秒知道怎麼按）。只加在 mixa.html，功能與流程不變。
-    for nm in ('speed', 'ux'):
+    for nm in ('speed', 'ux', 'motion'):
         code = (D / (nm + '.js')).read_text(encoding='utf8')
         if '</script' in code:
             sys.exit('[mixa] ' + nm + '.js 不可含 </script')
