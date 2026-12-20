@@ -64,3 +64,7 @@ main > nav.glass button[aria-label="收起工具列"]{display:none!important}
    並排後筆記只剩半邊寬，卡片照樣那麼大。改成卡片永遠不超過畫面；並排（窄）時最多 62% 寬、42% 高，內容自己捲動 */
 #nqCard.sized{max-width:calc(100vw - 24px)!important;max-height:calc(100vh - 150px)!important}
 html.nq-narrow #nqCard.sized{max-width:min(62vw,420px)!important;max-height:42vh!important}
+/* 紙張外圍的桌面（12/20 Richard：淺色太刺眼）：預設風格（跟隨系統／淺色／深色）一律深灰底＋中間一點暖金光暈，
+   和學習模式深色同一種質感；自訂風格（data-nqstyle）照它自己的顏色。 */
+html:not([data-nqstyle]){--desk:#1e1c19!important}
+html:not([data-nqstyle]) body{background:radial-gradient(110% 90% at 50% 38%,#2f2a22 0%,#211f1b 48%,#161514 100%) fixed!important}
