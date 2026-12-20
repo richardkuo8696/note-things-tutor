@@ -1,0 +1,9 @@
+{"title":"ds levels logic","frames":[
+{"say":"a","show":{"a":{"kind":"ds","type":"bst","insert":[50,30,70,20,40,60,80],"search":60}}},
+{"say":"b","show":{"a":{"kind":"ds","type":"heap","array":[90,70,80,30,40,50]}}},
+{"say":"c","show":{"a":{"kind":"ds","type":"linkedlist","items":[3,7,9]},"b":{"kind":"ds","type":"stack","items":[1,2,3]}}},
+{"say":"d","show":{"a":{"kind":"levels","levels":[{"n":1,"E":-13.6},{"n":2,"E":-3.4},{"n":3,"E":-1.51}],"transitions":[{"from":3,"to":2}]}}},
+{"say":"e","show":{"a":{"kind":"levels","type":"band n-type"}}},
+{"say":"f","show":{"a":{"kind":"logic","expr":"(A AND B) OR NOT C"}}},
+{"say":"g","show":{"a":{"kind":"heating","substance":"水"}}}
+]}
