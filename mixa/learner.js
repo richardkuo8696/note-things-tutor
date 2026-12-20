@@ -20,7 +20,8 @@
   let D = blank();
   try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.v === 1) D = Object.assign(blank(), j); if (!Array.isArray(D.skills)) D.skills = []; if (!D.dead || typeof D.dead !== 'object') D.dead = { skills: {}, subjects: {} }; D.dead.skills = D.dead.skills || {}; D.dead.subjects = D.dead.subjects || {}; } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} try { window.__mixDrive && window.__mixDrive.dirty(); } catch (e) {} try { window.__mixCloud && window.__mixCloud.dirty(); } catch (e) {} };
-  const subj = () => { try { return String((window.__v15 || {}).subj || '').trim(); } catch (e) { return ''; } };
+  /* 科目＝左側目前的標籤（mixa/resume.js 負責；以前只看 V15.subj，App 剛打開時是空的）*/
+  const subj = () => { try { const n = window.__mixResume && window.__mixResume.name(); if (n) return n; return String((window.__v15 || {}).subj || '').trim(); } catch (e) { return ''; } };
   const txt = c => (Array.isArray(c) ? c : [{ type: 'text', text: String(c || '') }]).filter(b => b && b.type === 'text').map(b => b.text).join(' ').replace(/\s+/g, ' ').trim();
   const cap = (s, n) => { s = String(s || '').trim(); return s.length > n ? s.slice(0, n) : s; };
   let busy = false, shows = [], sinceTurns = 0;
