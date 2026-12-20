@@ -53,7 +53,18 @@ open(os.path.join(ROOT, 'app-learn.html'), 'w', encoding='utf-8').write(t)
 # 手機正式版（tw.richard.v15，android-v15 外殼的 assets/index.html）：MIX A 原樣＋老師聲音走媒體音量
 m = R('mixa.html')
 j = m.find('<head>') + len('<head>')
-open(os.path.join(ROOT, 'app-phone.html'), 'w', encoding='utf-8').write(m[:j] + MEDIA + m[j:])
+m = m[:j] + MEDIA + m[j:]
+# 快問要把「照片＋問題」一次交給老師（跟上傳同一條 feed），feed 在 App 主程式的閉包裡 → 開一個出口
+A = 'window.__board=Board;window.__tablet=Tablet;window.__up=Up;'
+if m.count(A) != 1:
+    sys.exit('app/build.py: 找不到 window.__up=Up（快問的 feed 出口）')
+m = m.replace(A, A + 'window.__feed=x=>feed(x);')
+# 手機桌面小工具＋一鍵快問（12/20 Richard，只在手機）：app/phone-widgets.js，外殼 android-v15 的 W.java／QuickWidget 等配合
+k = m.rfind('</body>')
+if k < 0:
+    sys.exit('app/build.py: mixa.html 找不到 </body>')
+m = m[:k] + '<script id="mxWidgets">\n' + R('app/phone-widgets.js') + '\n</script>' + m[k:]
+open(os.path.join(ROOT, 'app-phone.html'), 'w', encoding='utf-8').write(m)
 
 # 外框
 sh = vg['icons'](R('v5/shell.html'))

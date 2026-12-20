@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="quick" android:enabled="true" android:icon="@drawable/ic_sc_quick" android:shortcutShortLabel="@string/sc_quick">
+        <intent android:action="tw.richard.v15.OPEN.quick" android:targetPackage="tw.richard.v15" android:targetClass="tw.richard.v15.MainActivity" />
+    </shortcut>
     <shortcut android:shortcutId="voice" android:enabled="true" android:icon="@drawable/ic_sc_mic" android:shortcutShortLabel="@string/sc_voice">
         <intent android:action="tw.richard.v15.OPEN.voice" android:targetPackage="tw.richard.v15" android:targetClass="tw.richard.v15.MainActivity" />
     </shortcut>

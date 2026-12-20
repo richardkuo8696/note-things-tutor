@@ -7,4 +7,15 @@
     <string name="sc_voice">說話</string>
     <string name="sc_type">打字</string>
     <string name="sc_today">今天</string>
+    <string name="wn_quick">快問</string>
+    <string name="wd_quick">按一下直接拍照，說出問題，馬上用動畫教你</string>
+    <string name="wn_card">單字／公式卡</string>
+    <string name="wd_card">點卡片翻面看答案，右下換下一張</string>
+    <string name="wn_exam">考試倒數</string>
+    <string name="wd_exam">最近一場考試還有幾天</string>
+    <string name="wn_class">今日課表</string>
+    <string name="wd_class">今天的課，正在上的會標出來</string>
+    <string name="wn_week">本週學習</string>
+    <string name="wd_week">這週學了多久、哪幾天有學、學了什麼</string>
+    <string name="sc_quick">快問</string>
 </resources>

@@ -6,4 +6,5 @@
     <color name="w_btn">#111111</color>
     <color name="w_on">#FFFFFF</color>
     <color name="w_line">#14000000</color>
+    <color name="w_card">#F3F3F4</color>
 </resources>
