@@ -374,7 +374,7 @@ def page():
     s = sub1(s, '<script id="ntQuota">', '<script id="mxResume">\n' + rs + '\n</script><script id="ntQuota">', '課程標籤接續')
     s = sub1(s, '<script id="ntQuota">', '<script id="mxLearner">\n' + lp + '\n</script><script id="mxDrive">\n' + dv + '\n</script><script id="ntQuota">', '學習檔案')
     # 上課紀錄＋精華影片重播（mixa/lessons.js，Richard 12/20）
-    ls = (D / 'lessons.js').read_text(encoding='utf8')
+    ls = (D / 'lessons.js').read_text(encoding='utf8').replace('@@MP4MUX@@', 'mixa/' + versioned(D / 'lib' / 'mp4-muxer.js', 'mp4-muxer'))   # 存成影片才載入
     if '</script' in ls:
         sys.exit('[mixa] lessons.js 不可含 </script')
     s = sub1(s, '<script id="ntQuota">', '<script id="mxLessons">\n' + ls + '\n</script><script id="ntQuota">', '上課紀錄')
