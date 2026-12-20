@@ -93,6 +93,21 @@ def mishear_fix(s):
     s = sub1(s, '聽不清楚他的答案就請他再說一次。', '他的答案看起來像辨識錯字時，先照最可能的意思判斷；推不出來才說出你猜的答案問他對不對。', '聽錯：答案')
     return s
 
+
+def mic_sv(s):
+    """12/20 Richard：麥克風太靈敏（一點點外界聲音就收進去、打斷老師），要小聲講也聽得到、插話立刻停、他有最大控制權。
+    根因：App 的閘門和語音轉接層都只看音量，分不出人聲。這裡把原始麥克風（閘門歸零之前）送給轉接層的人聲偵測（SV），
+    閘門的門檻在人聲偵測開著時放低（小聲也能插話），但要人聲偵測說「是你在講話」才開始算（雜音不會讓老師變小聲）；暫停收音時一律擋掉。"""
+    s = sub1(s, "Gate.feed=function(acc,raw,ms){const now=performance.now(),r=rms(raw),d=ms||100;",
+             "Gate.feed=function(acc,raw,ms){try{window.__sv&&window.__sv.feed(acc instanceof Float32Array?acc:Float32Array.from(acc));}catch(e){}if(window.__micPaused&&window.__micPaused())return true;const now=performance.now(),r=rms(raw),d=ms||100;", '人聲偵測：原始麥克風')
+    s = sub1(s, "const base=()=>{try{return +store.get('bargein','0.035')||0.035;}catch(e){return 0.035;}};",
+             "const svOn=()=>{try{return !!(window.__sv&&window.__sv.on());}catch(e){return false;}};const base=()=>{try{return svOn()?(+store.get('bargein_sv','0.006')||0.006):(+store.get('bargein','0.035')||0.035);}catch(e){return 0.035;}};", '人聲偵測：閘門門檻')
+    s = sub1(s, "if(r>thr){G.hot+=d;if(G.hot>=200)",
+             "if(r>thr&&(!svOn()||performance.now()-window.__sv.lastMine()<400)){G.hot+=d;if(G.hot>=200)", '人聲偵測：閘門只認人聲')
+    ui = (D / 'mic-ui.js').read_text(encoding='utf8')
+    s = sub1(s, '<script id="ntQuota">', '<script id="mxMicUi">\n' + ui + '\n</script><script id="ntQuota">', '麥克風設定')
+    return s
+
 def teach_modes(s):
     # 執行時判斷：設定裡選暴力破解 → true
     s = sub1(s, '<script id="vcBridge">', "<script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id=\"vcBridge\">", '教法開關')
@@ -223,6 +238,7 @@ def page():
     s = sub1(s, "renderThemes();};p.append(o);\n  if(open)THEMES.filter(t=>!isNt(t[0])).forEach(item);", "renderThemes();};p.append(o);}", '拿掉舊主題清單')
     s = teach_modes(s)
     s = mishear_fix(s)
+    s = mic_sv(s)
     lp = (D / 'learner.js').read_text(encoding='utf8')
     if '</script' in lp:
         sys.exit('[mixa] learner.js 不可含 </script')
