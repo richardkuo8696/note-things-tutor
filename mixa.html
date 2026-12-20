@@ -125,7 +125,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.0617）
+/* Note Things Beta：三段式語音轉接層（build 1220.0625）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -13867,6 +13867,7 @@ S+' #agToday:not(.empty)::after{content:"";position:absolute;top:6px;right:7px;w
 'body.v15m.v15land #agMenu{right:calc(var(--v15sr) + 12px)}'+
 'body.v15m:not(.v15land) #agMenu{left:0;right:0;margin-inline:auto;width:min(240px,calc(100% - 20px))}body.v15m.v15land #agMenu{left:auto;width:240px}'+
 S+'.agmenu #agMenu{display:flex}'+
+'#agMenu[data-q]{display:none!important;transition:none!important}'+
 '#agMenu .sj{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 8px;border-bottom:1px solid var(--line);margin-bottom:2px}#agMenu .sj::-webkit-scrollbar{display:none}'+
 '#agMenu .sj b{font-weight:500;font-size:12px;color:var(--mut,#888);align-self:center;white-space:nowrap;padding:0 4px}'+
 '#agMenu .sj button{all:unset;flex:none;padding:7px 13px;border-radius:16px;border:1px solid var(--line);font-size:14px;color:var(--ink);white-space:nowrap;cursor:pointer}#agMenu .sj button.on{background:var(--ink);color:var(--pane)}'+
@@ -13879,23 +13880,43 @@ S+'.agmenu #agMenu{display:flex}'+
 document.head.appendChild(st);
   const B=document.body,X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
   const subs=()=>{const r=$('rail');if(!r)return [];const k=[...r.children],hr=k.findIndex(x=>x.tagName==='HR');return (hr<0?[]:k.slice(0,hr)).filter(x=>x.tagName==='BUTTON'&&!x.classList.contains('v15more'));};
-  const close=()=>{if(!B.classList.contains('agmenu'))return;B.classList.remove('agmenu');const m=$('agMenu'),p=$('agPlus');V15.morph&&V15.morph(m,p,false);};
-  const build=()=>{const m=$('agMenu');const L=subs();
+  /* 12/20 他：按＋→「拍照或上傳」，會在原本的選單上再疊一層畫面把舊的蓋住，很亂。
+     根因：同一條路有兩個獨立的面板——＋選單（#agMenu）和舊按鈕列留下的上傳選單（#v15sheet），各自有開關動畫、彼此不知道對方：
+     點「拍照或上傳」時＋選單一邊縮回＋（影子殼＋介面淡出快照），上傳選單一邊從看不見的舊按鈕長出來，同一時間畫面上有兩三層殼疊著；
+     兩個面板也沒有互斥（上傳選單開著時再按＋，＋選單直接疊在上面）。
+     修法：＋選單是手機首頁唯一的選單。「拍照或上傳」在同一個框裡換成第二層（拍照、從相簿選、選檔案、返回），框只做高度變形，不再開第二個面板；
+     ＋選單打開時先關掉其他底部面板，其他面板（上傳選單、側欄）打開時＋選單立刻收起（不跑縮回動畫，免得兩層同時在動）。 */
+  const close=quick=>{if(!B.classList.contains('agmenu'))return;const m=$('agMenu'),p=$('agPlus');if(quick&&m){m.dataset.q='1';(m.__v15m||[]).forEach(x=>{try{x.cancel();}catch(_){}});if(m.__v15g){m.__v15g.remove();m.__v15g=null;}}B.classList.remove('agmenu');if(m&&m.dataset.q){requestAnimationFrame(()=>{delete m.dataset.q;});}else V15.morph&&V15.morph(m,p,false);};
+  const build=lv=>{const m=$('agMenu');const L=subs();m.dataset.lv=lv||'';
     /* 12/15 他選「留 3 項，其他靠打字」：＋只剩打字（語音模式）、拍照或上傳、科目與設定；科目列、模式、對話紀錄不放進來 */
     let h='';if(0&&L.length){h+='<div class="sj"><b>科目</b>'+L.map((b,i)=>'<button type="button" data-s="'+i+'"'+(b.classList.contains('on')?' class="on"':'')+'>'+((b.querySelector('.nm')||b).textContent.trim().replace(/[<&]/g,''))+'</button>').join('')+'</div>';}
     const it=[];const bar=l=>document.querySelector('#v15bar button[aria-label="'+l+'"]');
+    if(lv==='cam'){/* 第二層：直接用上傳選單裡的三顆（拍照、相簿、檔案），外加返回 */
+      it.push(['back','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>','返回']);
+      document.querySelectorAll('#v15sheet button[data-u]').forEach(b=>{const sv=b.querySelector('svg');it.push(['u:'+b.dataset.u,sv?sv.outerHTML:'',b.textContent.trim()]);});}else{
     const kbb=bar('打字問');if(kbb&&!B.classList.contains('agnv'))it.push(['type',kbb.innerHTML,'打字']);const cam=bar('拍照或上傳');if(cam)it.push(['cam',cam.innerHTML,'拍照或上傳']);
     if(0)document.querySelectorAll('#agModes button').forEach((b,i)=>{if(i===0&&cam)return;it.push(['m'+i,(b.querySelector('svg')||{}).outerHTML||'',(b.querySelector('span')||b).textContent]);});
-    const ch=0&&bar('對話紀錄');if(ch)it.push(['chat',ch.innerHTML,'對話紀錄']);const mn=bar('科目與設定');if(mn)it.push(['menu',mn.innerHTML,'科目與設定']);
+    const ch=0&&bar('對話紀錄');if(ch)it.push(['chat',ch.innerHTML,'對話紀錄']);const mn=bar('科目與設定');if(mn)it.push(['menu',mn.innerHTML,'科目與設定']);}
     h+='<div class="gr">'+it.map((x,i)=>'<button type="button" data-a="'+x[0]+'" style="--i:'+i+'">'+x[1]+'<span>'+x[2].replace(/[<&]/g,'')+'</span></button>').join('')+'</div>';m.innerHTML=h;
     m.onclick=e=>{const b=e.target.closest('button');if(!b)return;try{navigator.vibrate&&navigator.vibrate(8);}catch(_){}
       if(b.dataset.s!=null){const t=subs()[+b.dataset.s];try{t&&t.click();}catch(_){}B.classList.remove('v15rail');m.querySelectorAll('.sj button').forEach(x=>x.classList.toggle('on',x===b));setTimeout(()=>{close();const ta=document.querySelector('#v15kb textarea');ta&&ta.focus();},160);return;}
-      const a=b.dataset.a;close();if(a==='type'){B.classList.add('agtype');setTimeout(()=>{const ta=document.querySelector('#v15kb textarea');ta&&ta.focus();},80);return;}setTimeout(()=>{if(/^m\d/.test(a)){const t=document.querySelectorAll('#agModes button')[+a.slice(1)];t&&t.click();}else{const t=bar({cam:'拍照或上傳',chat:'對話紀錄',menu:'科目與設定'}[a]);t&&t.click();}},a==='cam'?0:120);};};
+      const a=b.dataset.a;
+      if(a==='cam'||a==='back'){swap(a==='cam'?'cam':'');return;}
+      if(a&&a.startsWith('u:')){const t=document.querySelector('#v15sheet button[data-u="'+a.slice(2)+'"]');close(true);try{t&&t.click();}catch(_){}return;}/* 同一個點擊裡直接開檔案選擇（瀏覽器要求要在使用者的點擊當下） */
+      close(a==='menu');if(a==='type'){B.classList.add('agtype');setTimeout(()=>{const ta=document.querySelector('#v15kb textarea');ta&&ta.focus();},80);return;}setTimeout(()=>{if(/^m\d/.test(a)){const t=document.querySelectorAll('#agModes button')[+a.slice(1)];t&&t.click();}else{const t=bar({cam:'拍照或上傳',chat:'對話紀錄',menu:'科目與設定'}[a]);t&&t.click();}},a==='cam'?0:120);};};
+  /* 換層：框從舊高度平滑變到新高度，新的選項依序淡入；同一個框，不會出現第二層殼 */
+  const swap=lv=>{const m=$('agMenu');if(!m)return;const h0=m.getBoundingClientRect().height,y0=m.getBoundingClientRect().bottom;build(lv);const r=m.getBoundingClientRect(),h1=r.height;
+    if(!RM.matches&&Math.abs(h1-h0)>1){try{(m.__v15sw||{}).cancel&&m.__v15sw.cancel();m.__v15sw=m.animate([{height:h0+'px',overflow:'hidden'},{height:h1+'px',overflow:'hidden'}],{duration:320,easing:'cubic-bezier(.22,1,.36,1)'});}catch(_){}}
+    m.querySelectorAll('.gr button').forEach((b,i)=>{try{b.animate([{opacity:0,translate:(lv?'12px':'-12px')+' 0'},{opacity:1,translate:'0 0'}],{duration:260,delay:60+i*25,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'});}catch(_){}});
+    const f=m.querySelector('.gr button'+(lv?':not([data-a="back"])':''));try{f&&f.focus({preventScroll:true});}catch(_){}};
+  const RM=matchMedia('(prefers-reduced-motion:reduce)');
   const wire=()=>{const kb=$('v15kb');if(!kb||!kb.querySelector('textarea'))return false;if($('agPlus'))return true;
     const p=document.createElement('button');p.type='button';p.id='agPlus';p.setAttribute('aria-label','更多功能');p.innerHTML=X;kb.insertBefore(p,kb.querySelector('textarea'));
     const m=document.createElement('div');m.id='agMenu';m.setAttribute('role','menu');m.setAttribute('aria-label','更多功能');document.body.append(m);
-    p.onclick=e=>{e.stopPropagation();if(B.classList.contains('agmenu')){close();return;}build();try{document.activeElement&&document.activeElement.blur();}catch(_){}B.classList.add('agmenu');requestAnimationFrame(()=>V15.morph&&V15.morph(m,p,true));};
+    p.onclick=e=>{e.stopPropagation();if(B.classList.contains('agmenu')){close();return;}['v15sheet','v15rail','v15kb'].forEach(k=>B.classList.remove(k));build('');try{document.activeElement&&document.activeElement.blur();}catch(_){}B.classList.add('agmenu');requestAnimationFrame(()=>V15.morph&&V15.morph(m,p,true));};
     document.addEventListener('pointerdown',e=>{if(B.classList.contains('agmenu')&&!e.target.closest('#agMenu,#agPlus'))close();},true);
+    /* 互斥：別的底部面板（上傳選單、側欄）一打開，＋選單就立刻收起 */
+    new MutationObserver(()=>{if(B.classList.contains('agmenu')&&(B.classList.contains('v15sheet')||B.classList.contains('v15rail')))close(true);}).observe(B,{attributes:true,attributeFilter:['class']});
     kb.querySelector('textarea').addEventListener('focus',close);
     const cv=$('cvPanel'),hd=cv&&cv.querySelector('header');if(hd&&!$('agCvX')){const x=document.createElement('button');x.type='button';x.id='agCvX';x.setAttribute('aria-label','關閉');x.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';x.onclick=()=>{try{$('cvBtn').click();}catch(_){}};hd.append(x);}
     return true;};
