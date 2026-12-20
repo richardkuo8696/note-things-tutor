@@ -95,7 +95,7 @@ Kinema 元件的精準、精緻 ＋ 分鏡引擎的流暢、什麼科目都能�
 
 ## 上課紀錄＋精華影片重播（mixa/lessons.js，12/20）
 - 上課時每段分鏡（每格畫面、老師念的話、每格出現的時間）、Kinema 元件場景、學生說的話存進 IndexedDB `mixa_study`（路徑當鍵：`lessons/日期.json`）。`window.__mixStudy` 是這個學習資料夾（put/get/del/keys），雲端同步用。
-- 下課（掛斷語音）、學生說要下課、或老師呼叫 `end_lesson` → 問要不要整理成精華影片（會多花一點 token）。按整理：Sonnet 挑段落、重排、改寫講稿＋串場 → 千問複製聲音逐格配音 → WebCodecs Opus 約 28 kbps 存 `lessons/日期.hl.audio`，精華稿 `lessons/日期.hl.json`。
+- 學生說要下課、或老師呼叫 `end_lesson`，而且已經上了約 4 段、4 分鐘以上 →（關語音鍵只是暫停：只存檔、不問） 問要不要整理成精華影片（會多花一點 token）。按整理：Sonnet 挑段落、重排、改寫講稿＋串場 → 千問複製聲音逐格配音 → WebCodecs Opus 約 28 kbps 存 `lessons/日期.hl.audio`，精華稿 `lessons/日期.hl.json`。
 - 上課紀錄頁：設定裡「上課紀錄」或網址 `#lessons`。精華版（有聲音）／原版（無聲、照原本換格時間），上一格／下一格、點進度條或段落跳、字幕開關。
 - 開關：localStorage `mixa_rec=0` 不記錄；`mixa_rec_cc=0` 關字幕。之後可加匯出 MP4。
 
