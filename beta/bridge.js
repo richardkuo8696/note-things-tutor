@@ -261,7 +261,7 @@ const QTTS = (() => { let warmP = null, n = 0; let rate = +LS.get('qw_rate', '0'
     let pend = '';
     const ship = () => { if (!pend) return; const t = pend; pend = ''; sent += t; chars += t.replace(/\s/g, '').length; put({ header: QW.hdr('continue-task', id), payload: { input: { text: t } } }); };
     return { text(t, flush) { if (dead) return; if (t) pend += t; if (!pend) return;
-        if (flush || /[。！？!?；;\n]\s*$/.test(pend) || (/[，,、：:]\s*$/.test(pend) && pend.replace(/\s/g, '').length >= 12) || pend.length > 120) ship(); },
+        if (flush || /[。！？!?；;\n]\s*$/.test(pend) || (/[，,：:]\s*$/.test(pend) && pend.replace(/\s/g, '').length >= 8) || pend.length > 120) ship(); },
       end() { if (dead || ended) return; ship(); ended = true; put({ header: QW.hdr('finish-task', id), payload: { input: {} } }); },
       cancel() { if (dead) return; dead = true; try { w && w.close(1000); } catch (e) {} } }; }
   return { begin, warm() { prewarm(); return Promise.resolve(); }, close() { const p = warmP; warmP = null; p && p.then(w => { try { w.close(1000); } catch (e) {} }).catch(() => {}); }, rate: () => rate }; })();
