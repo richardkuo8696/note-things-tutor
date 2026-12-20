@@ -130,7 +130,7 @@ def cloud_hooks(br):
 
 
 def lesson_hooks(br):
-    """上課紀錄＋精華影片（mixa/lessons.js，Richard 12/20）：記學生說的話、老師判斷下課的 end_lesson 工具、掛斷語音＝下課；
+    """上課紀錄＋精華影片（mixa/lessons.js，Richard 12/20）：記學生說的話、老師判斷下課的 end_lesson 工具、關語音只存檔（暫停不算下課）；
     精華版配音要用 bridge 裡的千問念稿（QTTS），所以把它借給 lessons.js。要在 learner_hooks 之後跑（錨點是它插的字）。"""
     br = sub1(br, "window.__mixBr = { claude: o => claude(o), HAIKU, log: (a, b) => Log.add(a, b) };",
               "window.__mixBr = { claude: o => claude(o), HAIKU, log: (a, b) => Log.add(a, b), qtts: () => QTTS, qwReady: () => QW.ready() };", '上課紀錄：借千問念稿')

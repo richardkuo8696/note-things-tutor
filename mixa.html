@@ -107,7 +107,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.0412）
+/* Note Things Beta：三段式語音轉接層（build 1220.0432）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -1589,7 +1589,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
    做法（不存影片，只存「重新播出來」需要的東西）：
    - 上課時：每段分鏡（每格畫面＋老師念的 say＋每格出現的時間）和學生說的話，存進學習資料夾 lessons/日期.json
      （IndexedDB「mixa_study」，路徑當鍵，之後雲端硬碟同步就是同步這個資料夾）。Kinema 元件畫好的場景也存，重播不用再叫 AI 畫。
-   - 下課（掛斷語音）、學生說要下課、或老師判斷這堂課教完（end_lesson 工具）：先問要不要整理成精華影片，並說明會多花一點 token。
+   - 學生說要下課、或老師判斷這堂課教完（end_lesson 工具），而且已經上了一段內容（約 4 段、4 分鐘以上）時（關語音＝暫停，不問）：先問要不要整理成精華影片，並說明會多花一點 token。
      他按「整理」才開始：Sonnet 讀整堂課，挑出重點段落、重排成連貫的順序、每格改寫成較短的講稿並補上串場
      → 用現在的千問複製聲音重新配音 → 每格一段 Opus（約 28 kbps，WebCodecs 壓縮）存進 lessons/日期.hl.audio。動畫沿用原本的分鏡。
      長期只存精華版的聲音（原本上課的聲音本來就沒存）。
@@ -1652,8 +1652,11 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
     L.talk.push({ t: Date.now() - L.start, u: u.slice(0, 300) }); while (L.talk.length > 200) L.talk.shift(); save();
     if (END_RE.test(u)) setTimeout(() => offer('學生說要下課'), 1500);
   }
-  /* 下課（語音連線關掉）：存檔並問要不要整理 */
-  function end(why) { if (!L) return; snap(); if (!L.segs.length) return; L.end = Date.now(); flushNow(); offer(why || '下課'); }
+  /* 語音連線關掉：只存檔，不算下課、不問。
+     12/20 Richard：「不用每次暫停都問」。根因：App 的語音鍵關掉（暫停）就會關連線，以前把關連線當成下課 → 每次暫停都問，
+     而且下一段還被切成另一堂課。現在只有學生說要下課、或老師判斷教完（end_lesson），而且這堂課已經有一段像樣的內容，才問。
+     同一堂課以隔 30 分鐘沒有新畫面為界。 */
+  function end() { if (!L) return; snap(); flushNow(); }
   const TOOLS = [{ name: 'end_lesson', description: '這堂課的內容已經教完、或學生說要下課／今天先到這裡時呼叫。程式會在畫面上問學生要不要把這堂課整理成精華影片（你不用自己問）。呼叫後用一兩句話總結今天學了什麼並道別。學生只是暫停、還要繼續上，就不要呼叫。',
     input_schema: { type: 'object', properties: { why: { type: 'string', description: '為什麼判斷這堂課結束，一句話' } } } }];
   const tools = () => on() ? TOOLS : [];
@@ -1668,7 +1671,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   function offer(why) {
     if (!on() || !L) return; snap();
     if (L.asked === 1 || (L.asked === 2 && !L.hlStale)) return;
-    if (L.segs.length < 2 || spoken(L) < 200) { log('上課紀錄', '這堂課太短，不問精華影片（' + why + '）'); return; }
+    if (L.segs.length < 4 || spoken(L) < 1200) { log('上課紀錄', '這堂課太短，不問精華影片（' + why + '）'); return; }
     L.asked = 1; flushNow(); log('上課紀錄', '問要不要整理精華影片（' + why + '）');
     const m = mins(L), id = L.id;
     showCard('這堂課要整理成精華影片嗎？',
