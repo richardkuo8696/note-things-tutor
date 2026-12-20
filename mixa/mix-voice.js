@@ -113,8 +113,10 @@ const SBV=(()=>{
       '• bode：波德圖（大小 dB＋相位、漸近線、轉角頻率、dB/dec 斜率）。{"kind":"bode","tf":"100/((s+1)(s+100))"}｜RC 濾波器 {"kind":"bode","filter":"lowpass|highpass","R":1000,"C":1e-6,"hz":true}。\n'+
       '• blockdiag：方塊圖（回授），方塊寫 s 的式子時引擎算出閉迴路 T(s)、極點、穩定與否。{"kind":"blockdiag","forward":["10/(s+1)","1/s"],"feedback":"1","sign":"-"}；方塊也可寫文字 "G1(s)"。\n'+
       '• rootlocus：根軌跡，引擎掃 K 畫軌跡、算臨界 K 與穿越虛軸頻率；給 K 標出當時閉迴路極點。{"kind":"rootlocus","G":"1/(s(s+2)(s+4))","K":10}。\n'],
-    elec:[/電路|電子|二極體|diode|整流|rectif|漣波|ripple|截波|clip|PWM|示波器|波形|電容|RC|RL|放大|運放|op ?amp|電晶體|調變|AM|濾波|filter|方波/i,
-      '• scope：示波器波形（引擎算真實波形）。preset：halfwave 半波整流｜fullwave／bridge 全波｜filter 整流加電容（R、C 算漣波）｜clip 截波（Vref）｜pwm（duty）｜am（fc、m）｜rc 方波進 RC（R、C 或 tau）｜phase（phase 度數）。{"kind":"scope","preset":"filter","Vp":12,"f":60,"R":1000,"C":0.0001}｜自訂 {"traces":[{"f":"5*sin(2*pi*60*t)","label":"vin"}],"t":0.05}。RC/RLC 暫態用 step、濾波器頻率響應用 bode。\n'],
+    elec:[/電路|電子|戴維寧|thevenin|諾頓|norton|最大功率|共振|resonan|RLC|阻抗|impedance|二極體|diode|整流|rectif|漣波|ripple|截波|clip|PWM|示波器|波形|電容|RC|RL|放大|運放|op ?amp|電晶體|調變|AM|濾波|filter|方波/i,
+      '• scope：示波器波形（引擎算真實波形）。preset：halfwave 半波整流｜fullwave／bridge 全波｜filter 整流加電容（R、C 算漣波）｜clip 截波（Vref）｜pwm（duty）｜am（fc、m）｜rc 方波進 RC（R、C 或 tau）｜phase（phase 度數）。{"kind":"scope","preset":"filter","Vp":12,"f":60,"R":1000,"C":0.0001}｜自訂 {"traces":[{"f":"5*sin(2*pi*60*t)","label":"vin"}],"t":0.05}。RC/RLC 暫態用 step、濾波器頻率響應用 bode。\n'+
+      '• thevenin：戴維寧等效（Vs–R1 分壓 R2、再串 R3 到 a、b；Vth、Rth、負載電流功率、最大功率轉移曲線由引擎算）。{"kind":"thevenin","Vs":12,"R1":4000,"R2":12000,"R3":1000,"RL":4000}。\n'+
+      '• rlc：串聯 RLC 共振（I–f 曲線、f₀、Q、頻寬；給 f 算 XL、XC、Z、相位）。{"kind":"rlc","R":10,"L":0.01,"C":1e-6,"V":10,"f":2000}。\n'],
     em:[/電磁|磁場|磁通|電場|感應|法拉第|faraday|冷次|lenz|勞侖茲|lorentz|電磁波|馬克士威|maxwell|電容|capacit|線圈|螺線管|帶電粒子|迴旋|光速/i,
       '• induction：法拉第感應＋冷次定律（磁鐵進出線圈，Φ(t) 與 ε 同步、檢流計擺動）。{"kind":"induction","N":100}。\n'+
       '• capacitor：平行板電容（引擎算 C、Q、E、U，電荷數依 Q）。{"kind":"capacitor","A":0.02,"d":0.002,"V":12,"k":3}（A m²、d m、k 介電常數）。\n'+
@@ -134,7 +136,11 @@ const SBV=(()=>{
       '• kinetics：反應速率 0／1／2 級（[A]–t 曲線＋線性化直線＋半衰期）。{"kind":"kinetics","order":1,"k":0.0693,"A0":1}。\n'+
       '• mccabe：McCabe-Thiele 蒸餾理論板數（平衡線、操作線、q 線、階梯、進料板、最小回流比）。{"kind":"mccabe","alpha":2.5,"xD":0.95,"xB":0.05,"zF":0.5,"R":2,"q":1}。\n'+
       '• pvcycle：熱力循環 P–V 圖（面積＝淨功、吸放熱、效率由引擎算）。{"kind":"pvcycle","type":"carnot","TH":600,"TC":300}｜{"type":"otto","r":8}｜{"type":"diesel","r":18,"rc":2}。\n'],
-    phys:[/物理|physics|力學|電學|熱學|光學|近代/i,'@em','@chem'],
+    phys:[/物理|physics|力學|電學|熱學|光學|近代|浮力|阿基米德|密度|流體|白努利|bernoulli|連續方程|光電|功函數|光子|普朗克|量子|駐波|諧音|諧波|弦|管柱|開管|閉管|共鳴|聲波|音調/i,'@em',
+      '• buoyancy：浮力（阿基米德；物體落進液體停在平衡位置，浮／沉／懸浮、浸入比例、F浮、W、正向力由引擎算）。{"kind":"buoyancy","rho":1000,"m":0.6,"V":0.001}（kg、m³）。\n'+
+      '• bernoulli：白努利＋連續方程式（粗管→細管，粒子在細管跑更快，壓力計液柱由 P 決定）。{"kind":"bernoulli","A1":0.02,"A2":0.005,"v1":2,"P1":150000}；可給 d1、d2（直徑）或 dh（高度差 m）。\n'+
+      '• photoelectric：光電效應（KE_max = hf − φ 圖、截止頻率、截止電壓；頻率不夠時電子打不出來）。{"kind":"photoelectric","metal":"Na","nm":400}（metal 可寫 Na K Cs Ca Zn Cu Al Ag Pt Fe 或中文；或直接給 "phi" eV、"f" Hz）。\n'+
+      '• standing：駐波（弦、開管、閉管；每個諧音的 λ、f、波節由引擎算，弦會振動）。{"kind":"standing","type":"string|open|closed","L":1,"v":340,"ns":[1,2,3]}（閉管只會有奇數諧音）。\n'],
     lang:[/國文|語文|文言|古文|詩|詞|曲|李白|杜甫|蘇軾|唐|宋|課文|完成式|進行式|簡單式|過去式|現在式|未來式|被動式|成語|修辭|論語|孟子|英文|english|grammar|文法|時態|tense|單字|字根|字首|字尾|vocab|閱讀|翻譯/i,
       '• poem：詩詞（一句句出現、韻腳自動圈在偶數句末，可給 rhyme 指定第幾句押韻、pairs 標對仗、notes 加註，vertical 直書）。{"kind":"poem","title":"靜夜思","author":"李白","lines":["床前明月光","疑是地上霜","舉頭望明月","低頭思故鄉"],"rhyme":[0,1,3],"notes":{"疑":"好像"}}。\n'+
       '• gloss：文言文逐詞解釋（每個詞一格、下面寫意思、tag 寫詞性或通假，hl 標現在講的詞，最後白話翻譯）。{"kind":"gloss","words":[{"t":"學","n":"學習"},{"t":"而","n":"表承接","tag":"連詞"}],"hl":[1],"tr":"學了又按時溫習它"}。\n'+
