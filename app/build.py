@@ -50,6 +50,33 @@ css = ('<style id="appCss">#ntGoNotes,#ntGoSplit,.mxDrv{display:none!important}'
 t = t.replace('</head>', css + '</head>', 1)
 open(os.path.join(ROOT, 'app-learn.html'), 'w', encoding='utf-8').write(t)
 
+# 筆記頁（12/20 Richard：右下角 AI 球點一下就開下方對話框直接問；不要長按選單（搜尋、框選）；走學習頁同一台伺服器、模型用 Sonnet 5.5）
+# 根本原因：筆記的 AI（window.claude.use("sample")）只在 localStorage 有 nqp:key 時才存在，網頁版又不能再有金鑰 → 對話框根本不會出現。
+# 做法：v5-notes.html 再接上和學習頁同一份 mixa/server.js（從 mixa.html 取出），金鑰判斷回答「有」、請求改走伺服器、帶登入通行證。
+# 筆記頁不一進來就擋登入畫面（__ntSrvLazy）：要問 AI 時才請登入；同一個網站和學習頁共用登入。
+m0 = R('mixa.html')
+a = m0.find('<script id="ntSrv">'); b = m0.find('</script>', a)
+if a < 0 or b < 0:
+    sys.exit('app/build.py: mixa.html 找不到 ntSrv（先跑 python3 mixa/build.py）')
+srv = m0[a:b + len('</script>')]
+srv = rep(srv, "if (!sess() || LOGIN) Gate.show(); else Gate.build();", "if ((!sess() && !window.__ntSrvLazy) || LOGIN) Gate.show(); else Gate.build();", 'app 筆記登入不擋')
+n = R('v5-notes.html')
+if n.count(vg['BRIDGE']) != 1:
+    sys.exit('app/build.py: v5-notes.html 的 BRIDGE 不是一個')
+NMODEL = ('<script>(function(){var S=window.localStorage,g=Storage.prototype.getItem,s=Storage.prototype.setItem;'
+          'var O={"nqp:model":"claude-sonnet-5-5","nqp:quick":"same"};'
+          'Storage.prototype.getItem=function(k){if(this===S&&O.hasOwnProperty(k))return O[k];return g.call(this,k);};'
+          'Storage.prototype.setItem=function(k,v){if(this===S&&O.hasOwnProperty(k))return;return s.call(this,k,v);};})();</script>')
+n = n.replace(vg['BRIDGE'], vg['BRIDGE'] + '<script>window.__ntSrvLazy=1;</script>' + srv + NMODEL, 1)
+# AI 球只剩點一下：長按不再展開選單（搜尋、框選截圖、題目卡入口拿掉），開場教學也拿掉那一步
+n = rep(n, 'aiBtn.addEventListener("pointerdown", (e) => { if (open) return; startP =', 'aiBtn.addEventListener("pointerdown", (e) => { if (open || 1) return; startP =', 'app 筆記 AI 球不長按')
+n = rep(n, '["長按右下角的 AI 球", "打開選單：搜尋、框選截圖"], ', '', 'app 筆記開場教學')
+# 設定裡的金鑰與模型欄位藏起來（金鑰在伺服器、模型固定 Sonnet 5.5）
+NCSS = ('<style id="appNotesCss">h3:has(+#nqpKey),#nqpKey,#nqpKey+small,.row:has(#nqpSave),#nqpKs,h3:has(+#nqpModel),#nqpModel,#nqpQuickL,'
+        '#nqpModel+small{display:none!important}</style>')
+n = n.replace('</head>', NCSS + '</head>', 1)
+open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(n)
+
 # 手機正式版（tw.richard.v15，android-v15 外殼的 assets/index.html）：MIX A 原樣＋老師聲音走媒體音量
 m = R('mixa.html')
 j = m.find('<head>') + len('<head>')
@@ -59,6 +86,7 @@ open(os.path.join(ROOT, 'app-phone.html'), 'w', encoding='utf-8').write(m[:j] + 
 sh = vg['icons'](R('v5/shell.html'))
 sh = rep(sh, '<title>Note Things（新版介面測試）</title>', '<title>Note Things</title>', 'app 標題')
 sh = rep(sh, "F.T.src='v5-learn.html';", "F.T.src='app-learn.html';", 'app 學習頁')
+sh = rep(sh, "F.N.src='v5-notes.html';", "F.N.src='app-notes.html';", 'app 筆記頁')
 # MIX A 右上角有自己的開關（深度、點數、無語音），外框的右上工具列整條拿掉，免得疊在一起
 APPCSS = ('#more,#menu{display:none!important}'
           '#vmenu{position:fixed;top:calc(var(--top) + 56px);left:var(--side);min-width:230px;background:var(--s1);border:1px solid var(--hair);border-radius:16px;padding:6px;'
