@@ -85,6 +85,10 @@
       d.querySelector('form').onsubmit = e => { e.preventDefault(); const v = d.querySelector('input').value; d.querySelector('input').value = ''; this.login('/auth/pass', { pass: v }); };
     },
     google() { const box = this.el.querySelector('.gbtn'); if (box.dataset.ok) return; box.dataset.ok = '1';
+      /* 12/20 Richard 在平板 APK 按 Google 登入跳 400 origin_mismatch：App 的網頁來源是 appassets.androidplatform.net（不在 Google 允許清單），
+         而且 Google 本來就不讓 App 內嵌的網頁登入。App 裡不顯示 Google 鈕，直接給通行密碼。 */
+      if (location.hostname === 'appassets.androidplatform.net' || window.__ntApk) { box.style.display = 'none'; const a = this.el.querySelector('.alt'); if (a) a.style.display = 'none';
+        this.el.querySelector('form').classList.add('on'); this.msg('App 裡請用通行密碼登入'); return; }
       const init = () => { try { google.accounts.id.initialize({ client_id: CID, callback: r => this.login('/auth/google', { credential: r.credential }), auto_select: true, ux_mode: 'popup' });
         google.accounts.id.renderButton(box, { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'zh-TW' }); google.accounts.id.prompt(); } catch (e) { this.msg('Google 登入載入失敗，可改用通行密碼'); } };
       if (window.google && google.accounts && google.accounts.id) return init();
