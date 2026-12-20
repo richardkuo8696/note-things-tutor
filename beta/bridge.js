@@ -69,12 +69,24 @@ const Log = (() => { const L = []; const t0 = Date.now();
   return { add, text: () => L.join('\n'), get lines() { return L; } }; })();
 window.__triLog = Log;
 /* 12/20：檢測報告以前只看 App 那邊（MIX A 走這座橋，所以「你說了 0 句」、沒有開口秒數、被丟掉的話也看不到）。這裡把語音橋自己的紀錄整理給報告 */
+/* 12/20 用量量測（Richard：輸出費用能不能降）：每次 Claude 呼叫按用途記輸出 token，和實際拿到的文字比，估出思考用了多少（思考算輸出、看不到內容）。
+   估法：中日韓字約 1 token、其他約 4 字元 1 token。存 localStorage nt_use（當天），報告裡看。 */
+(() => { const K = 'nt_use', day = () => new Date().toLocaleDateString('sv');
+  let D; try { D = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) { D = null; } if (!D || D.day !== day()) D = { day: day(), r: {} };
+  const est = t => { t = String(t || ''); const cjk = (t.match(/[\u3000-\u9fff\uff00-\uffef]/g) || []).length; return Math.round(cjk + (t.length - cjk) / 4); };
+  const NAME = { sbdraw: '分鏡（畫面＋旁白）', v15route: '排教學路線', mixkin: 'Kinema 元件', index: '講義索引', handout_sum: '講義摘要' };
+  window.__useTap = (task, model, u, text) => { if (!u) return; if (D.day !== day()) D = { day: day(), r: {} };
+    const k = (NAME[task] || task || '其他') + '｜' + (/haiku/.test(model || '') ? 'Haiku' : /sonnet/.test(model || '') ? 'Sonnet' : String(model || '')), R = D.r[k] || (D.r[k] = { n: 0, out: 0, txt: 0, cw: 0, cr: 0, inp: 0 });
+    R.n++; R.out += u.output_tokens || 0; R.txt += Math.min(u.output_tokens || 0, est(text)); R.cw += u.cache_creation_input_tokens || 0; R.cr += u.cache_read_input_tokens || 0; R.inp += u.input_tokens || 0;
+    try { localStorage.setItem(K, JSON.stringify(D)); } catch (e) {} };
+  window.__useText = () => { const rows = Object.entries(D.r).sort((a, b) => b[1].out - a[1].out); if (!rows.length) return '今天各用途 Claude 用量：還沒有紀錄';
+    return '今天各用途 Claude 用量（' + D.day + '；思考＝輸出減掉看得到的文字，估計值）：\n' + rows.map(([k, r]) => k + '：' + r.n + ' 次｜輸出 ' + r.out + '（文字約 ' + r.txt + '、思考約 ' + Math.max(0, r.out - r.txt) + '）｜快取寫 ' + r.cw + '｜快取讀 ' + r.cr + '｜一般輸入 ' + r.inp).join('\n'); }; })();
 window.__triReport = () => { try { const L = Log.lines, pick = re => L.filter(x => re.test(x));
     const stu = pick(/\[學生\]/), lat = pick(/\[延遲\]/), drop = pick(/\[聽寫\] 忽略/), cut = pick(/\[打斷\]/), errs = pick(/^\s*[\d.]+s !/);
     const v = lat.map(x => { const m = x.match(/聽到聲音 ([\d.]+) 秒/); return m ? +m[1] : null; }).filter(x => x != null).sort((a, b) => a - b);
     const med = v.length ? v[Math.floor(v.length / 2)].toFixed(1) : '—', mx = v.length ? v[v.length - 1].toFixed(1) : '—';
     return '語音橋（MIX A 實際走的路）：你說了 ' + stu.length + ' 句；說完到聽到老師聲音 中位數 ' + med + ' 秒、最慢 ' + mx + ' 秒；被丟掉的話 ' + drop.length + ' 句；打斷 ' + cut.length + ' 次；錯誤 ' + errs.length + ' 個\n' +
-      (drop.length ? '被丟掉的話（最近 15）：\n' + drop.slice(-15).join('\n') + '\n' : '') + '每回合延遲（最近 15）：\n' + (lat.slice(-15).join('\n') || '（還沒有）') + '\n\n語音橋紀錄（最近 150 行）：\n' + L.slice(-150).join('\n'); } catch (e) { return '語音橋紀錄讀取失敗：' + e.message; } };
+      (drop.length ? '被丟掉的話（最近 15）：\n' + drop.slice(-15).join('\n') + '\n' : '') + '每回合延遲（最近 15）：\n' + (lat.slice(-15).join('\n') || '（還沒有）') + '\n\n' + (window.__useText ? window.__useText() : '') + '\n\n語音橋紀錄（最近 150 行）：\n' + L.slice(-150).join('\n'); } catch (e) { return '語音橋紀錄讀取失敗：' + e.message; } };
 let lastErr = '';
 function err(msg) { lastErr = msg; Log.add('錯誤', msg, true); try { UI.toast(msg); } catch (e) {} }
 
@@ -385,6 +397,7 @@ async function claude1(o) {
   for (;;) { const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }).replace(/\r/g, ''); drain(); if (o.signal && o.signal.aborted) break; }
   buf += '\n\n'; drain();
   if (o.onUsage) o.onUsage(usage, o.model);
+  try { window.__useTap && window.__useTap(o.tag || (o.tools && o.tools.length ? '老師（大腦）' : '其他'), o.model, usage, blocks.filter(b => b && b.type === 'text').map(b => b.text || '').join('') + blocks.filter(b => b && b.type === 'tool_use').map(b => JSON.stringify(b.input || {})).join('')); } catch (e) {}
   return { content: blocks.filter(Boolean), stop, usage }; }
 /* 包一層：忙線（429／5xx／529）自動重試兩次；thinking 設定被拒就拿掉再試；有字出來之後就不重試（避免重講） */
 async function claude(o) { let got = false; const on = o.onText, ot = o.onTool;
