@@ -140,7 +140,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.1043）
+/* Note Things Beta：三段式語音轉接層（build 1220.1044）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -18233,6 +18233,11 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     /* 手機「科目與設定」抽屜：原本從頂端拉到語音鍵上方（566px 高只放三個鍵，大片空白）→ 依內容高度、貼在＋鍵上方，從下往上長 */
     'html body.ui2.v15m.v15rail #rail{top:auto!important;height:auto!important;max-height:calc(100% - 110px)!important;overflow:auto;transform-origin:left bottom;animation:u2Drawer .32s cubic-bezier(.2,.8,.2,1) both}',
     '@keyframes u2Drawer{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}',
+    /* App 外框裡：風格統一在筆記設定調，學習頁左欄的主題鍵收掉；自訂風格的底色、首頁光暈、強調色 */
+    'html.u2shell body.ui2 #rail button[title=主題]{display:none!important}',
+    'html[data-u2look] body.ui2{background:var(--u2bg)!important}html[data-u2look] body.ui2 #idle{background:transparent!important}',
+    'html[data-u2look] #u2Aur i:nth-child(1){background:radial-gradient(closest-side,var(--u2c1),transparent)!important}html[data-u2look] #u2Aur i:nth-child(2){background:radial-gradient(closest-side,var(--u2c2),transparent)!important}html[data-u2look] #u2Aur i:nth-child(3){background:radial-gradient(closest-side,var(--u2c3),transparent)!important}',
+    'html[data-u2look] body.ui2 #idle h1::after,html[data-u2look] body.ui2 .ntTitle::after{background:var(--u2acc)!important}',
     /* 深色時設定裡的勾選框、單選、下拉、捲軸用深色原生樣式（原本白方塊很刺眼）；只套面板，不套整頁以免 iframe 底色變不透明 */
     'body[data-theme=ntd] :is(#settings,#clov,#mxSkEd,#shSet){color-scheme:dark}',
     /* 對話鍵原本青綠色：跟右上角開關一樣黑白（淺色黑字白底、深色亮字灰底） */
@@ -18260,6 +18265,22 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   };
   aur();
   setTimeout(aur, 1500);
+
+  /* 風格跟筆記同步（12/20 Richard）：在 App 外框裡，風格只在筆記頁的設定（外觀）調；學習頁拿掉自己的主題鍵，
+     外框把整個 App 的配色 P 交給 __ntLook：深淺色照 P.dark；自訂風格再換底色、首頁光暈與強調色，每種風格看起來不一樣。 */
+  let inShell = false;
+  try { inShell = parent !== window && !!parent.__v5Look; } catch (e) {}
+  if (inShell) document.documentElement.classList.add('u2shell');
+  const hex = (c, a) => { const m = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!m) return 'rgba(220,192,138,' + a + ')'; const n = parseInt(m[1], 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; };
+  window.__ntLook = P => {
+    if (!P) return;
+    try { window.__ntTheme && window.__ntTheme(P.dark ? 'dark' : 'light'); } catch (e) {}
+    const H = document.documentElement, R = H.style, base = ['system', 'light', 'dark'].includes(P.id);
+    if (base) { delete H.dataset.u2look; ['--u2bg', '--u2acc', '--u2c1', '--u2c2', '--u2c3'].forEach(k => R.removeProperty(k)); return; }
+    H.dataset.u2look = P.id;
+    R.setProperty('--u2bg', P.bg); R.setProperty('--u2acc', P.g2);
+    R.setProperty('--u2c1', hex(P.g1, P.dark ? .2 : .24)); R.setProperty('--u2c2', hex(P.g2, P.dark ? .16 : .2)); R.setProperty('--u2c3', hex(P.ink, P.dark ? .07 : .06));
+  };
 
   /* 主題選單貼在左欄「主題」鍵旁邊：原本用 bottom 固定在畫面下半（是給一長串舊主題排的），現在只剩深色／淺色，會離按鈕很遠 */
   const thPos = () => {
