@@ -107,7 +107,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.0405）
+/* Note Things Beta：三段式語音轉接層（build 1220.0409）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -737,7 +737,7 @@ class TriLive extends EventTarget {
     if (this.playing() && norm(t).length >= 2 && !this.isEcho(t) && !isFiller(t)) this.interrupt('插話：' + t); }
   onCommit(t) { clearTimeout(this.specTm); this.specT = ''; if (t) window.__triHeard = t;
     { const T = this.turn; if (T && !T.over && T.spec) { const a = norm(t), b = T.spec.n;
-        if (a === b || (a.startsWith(b) && a.length - b.length <= 1)) { this.specOk(T, '聽寫確認一樣，開口'); this.lat = {}; this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); return; }
+        if (a === b || (a.startsWith(b) && a.length - b.length <= 1)) { this.specOk(T, '聽寫確認一樣，開口'); this.lat = {}; this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); try { window.__mixCloud && window.__mixCloud.heard(t); } catch (e) {} return; }
         this.specDrop(T, '確認的字不一樣：' + t.slice(0, 30)); } }
     if (!t || foreign(t) || !meaningful(t)) { this.lat = {}; return; }
     if (BARGE()) { /* 停下後聽到的不會是回音：只有老師還在出聲時，才擋「整句都是老師最後幾秒講過的話」 */
@@ -746,7 +746,7 @@ class TriLive extends EventTarget {
     else if (this.playing() && (this.isEcho(t) || isFiller(t))) { Log.add('聽寫', '忽略（' + (isFiller(t) ? '附和詞' : '回音') + '）：' + t); this.lat = {}; return; }
     const lat = { t0: now(), vad: this.lat.pLast ? now() - this.lat.pLast : null }; this.lat = {};
     if (this.playing()) this.interrupt('說完一句：' + t);
-    Log.add('學生', t); this.emit({ serverContent: { inputTranscription: { text: t } } });
+    try { window.__mixCloud && window.__mixCloud.heard(t); } catch (e) {} Log.add('學生', t); this.emit({ serverContent: { inputTranscription: { text: t } } });
     addUser(userText(t)); this.startTurn({ opener: true, lat, why: '學生說話', text: t }); }
   onText(t) { const sys = /^（(系統|這是提醒)/.test(t) || /（這是提醒/.test(t);
     if (/不用回應|不要回應|不用回覆|不需要回應/.test(t) && sys) { if (this.turn) this.turn.later.push(t); else addUser([{ type: 'text', text: t }]); Log.add('程式', '備註（不回應）：' + t.slice(0, 40)); return; }
@@ -2576,21 +2576,31 @@ says 的數量要等於那一段的格數。不要其他文字。`;
   const tools = () => TOOLS, own = n => CLOUD_TOOLS.includes(n);
   /* Google 的登入視窗要使用者按一下才能開：上課中讀檔失敗就跳一張小卡，按了連上再讀 */
   let rc = null;
+  function card(text, btn, fn) {
+    addCss();
+    if (!rc) { rc = document.createElement('div'); rc.className = 'mxCloudRc'; rc.innerHTML = '<span></span><button type="button" class="go"></button><button type="button" class="no" aria-label="關閉">' + svg('x', 16) + '</button>';
+      rc.querySelector('.no').onclick = () => { rc.style.display = 'none'; }; document.body.appendChild(rc); }
+    rc.querySelector('span').textContent = text; const g = rc.querySelector('.go'); g.textContent = btn;
+    g.onclick = async () => { rc.style.display = 'none'; try { await fn(); } catch (e) { log('雲端', e.message || String(e)); } };
+    rc.style.display = 'flex'; clearTimeout(rc._t); rc._t = setTimeout(() => { rc.style.display = 'none'; }, 40000); }
   function askReconnect() {
-    const d = window.__mixDrive; if (!d || !d.ok || !d.ok() || d.inApp) return; addCss();
-    if (!rc) { rc = document.createElement('div'); rc.className = 'mxCloudRc';
-      rc.innerHTML = '<span>老師要讀你的雲端檔案，需要重新連接 Google 雲端硬碟</span><button type="button" class="go">連接雲端硬碟</button><button type="button" class="no" aria-label="關閉">' + svg('x', 16) + '</button>';
-      rc.querySelector('.no').onclick = () => { rc.style.display = 'none'; };
-      rc.querySelector('.go').onclick = async () => { rc.style.display = 'none'; try { if (d.folder()) await d.token(true); else await d.pick(); await list(); afterConnect(); } catch (e) { log('雲端', '連接失敗：' + e.message); } };
-      document.body.appendChild(rc); }
-    rc.style.display = 'flex'; }
+    const d = window.__mixDrive; if (!useDrive() || !d || !d.ok || !d.ok() || d.inApp) return;
+    card('老師要讀你的雲端檔案，需要' + (d.folder() ? '重新' : '先') + '連接 Google 雲端硬碟', '連接雲端硬碟', async () => { if (d.folder()) await d.token(true); else await d.pick(); await list(); afterConnect(); }); }
+  /* 學生一提到雲端、考試範圍、講義：檢查老師到底看不看得到，看不到就在畫面上直接給下一步的按鈕（不靠老師解釋） */
+  const ASK_RE = /雲端|硬碟|考試範圍|考試|段考|期末|期中|範圍|我的檔案|我放的|講義|筆記|資料夾/;
+  let hintAt = 0;
+  function heard(t) {
+    if (!ASK_RE.test(String(t || '')) || Date.now() - hintAt < 60000) return;
+    const d = window.__mixDrive, n = upList().length;
+    if (useDrive() && d && d.ok && d.ok() && !d.inApp && (!d.folder() || !canRun())) { hintAt = Date.now(); askReconnect(); return; }
+    if (!n) { hintAt = Date.now(); card('老師現在看不到你任何雲端檔案。資料夾裡原本的檔案，要在雲端空間按「從雲端硬碟加入」勾選才看得到', '打開雲端空間', async () => { open(); setTimeout(() => { const b = R && R.querySelector('[data-a=imp]'); if (b) { b.classList.add('pri'); b.scrollIntoView({ block: 'center' }); } }, 900); }); } }
   /* 雲端硬碟一連上：抓清單；老師一個檔案都看不到就提醒「從雲端硬碟加入」 */
   async function afterConnect() {
     if (!useDrive()) return; try { await list(); } catch (e) { return; }
     if (!upList().length) { const d = window.__mixDrive; try { document.querySelectorAll('.mxDrvSt').forEach(x => { x.textContent = '已連上，但老師還看不到任何檔案：資料夾裡原本的檔案要到「雲端空間」按「從雲端硬碟加入」勾選。'; }); } catch (e) {} } }
   setTimeout(() => { if (canRun()) list().catch(() => {}); }, 2500);
 
-  window.__mixCloud = { block, tools, own, call, readText, afterConnect, askReconnect, open, close, sync, dirty, handout, list, upload, api, gd: GD, state: () => state, _pack: pack, _unpack: unpack, _zip: zip };
+  window.__mixCloud = { block, tools, own, call, readText, afterConnect, askReconnect, heard, open, close, sync, dirty, handout, list, upload, api, gd: GD, state: () => state, _pack: pack, _unpack: unpack, _zip: zip };
 })();
 
 </script><script id="ntQuota">/* Note Things 用量限制（實測用，12/15 Richard 要求）

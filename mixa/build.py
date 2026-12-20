@@ -122,6 +122,8 @@ def cloud_hooks(br):
               "(window.__mixLearner ? window.__mixLearner.block() : '') + (window.__mixCloud ? window.__mixCloud.block() : '')", '雲端：檔案清單放進提示詞')
     br = sub1(br, "if (window.__mixLesson) this.tools = this.tools.concat(window.__mixLesson.tools());",
               "if (window.__mixLesson) this.tools = this.tools.concat(window.__mixLesson.tools()); if (window.__mixCloud) this.tools = this.tools.concat(window.__mixCloud.tools());", '雲端：老師的讀檔工具')
+    br = sub1(br, "Log.add('學生', t); this.emit", "try { window.__mixCloud && window.__mixCloud.heard(t); } catch (e) {} Log.add('學生', t); this.emit", '雲端：學生提到雲端就檢查')
+    br = sub1(br, "this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); return;", "this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); try { window.__mixCloud && window.__mixCloud.heard(t); } catch (e) {} return;", '雲端：學生提到雲端就檢查（搶先回答路徑）')
     br = sub1(br, "Log.add('工具', b.name + '（上課紀錄）'); return; }",
               "Log.add('工具', b.name + '（上課紀錄）'); return; } if (window.__mixCloud && window.__mixCloud.own(b.name)) { T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: window.__mixCloud.call(b.name, b.input || {}) }); Log.add('工具', b.name + '（雲端）'); return; }", '雲端：讀檔在這裡處理')
     return br
