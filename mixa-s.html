@@ -140,7 +140,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：A 測試版（Sonnet＋先接話）</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixVar='s';window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.1634）
+/* Note Things Beta：三段式語音轉接層（build 1220.1637）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -18878,6 +18878,23 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   home();
   setInterval(home, 700);
   new MutationObserver(home).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+  /* 畫板大小變了（例如直向平板進並排，學習頁從 1280 高變 640 高）時，分鏡畫面（#sbOv）是照 resize 當下的 #board 量的，
+     畫板晚一步才縮 → 分鏡停在舊高度、蓋到語音鍵。畫板尺寸一變就再發一次 resize，讓分鏡照新的畫板重新擺 */
+  const bdWatch = () => {
+    const bd = document.getElementById('board');
+    if (!bd || bd.__u2ro || !window.ResizeObserver) return;
+    bd.__u2ro = 1;
+    let lk = '', t = 0;
+    new ResizeObserver(() => {
+      const r = bd.getBoundingClientRect(), k = Math.round(r.width) + 'x' + Math.round(r.height);
+      if (k === lk) return;
+      lk = k; clearTimeout(t);
+      t = setTimeout(() => { try { dispatchEvent(new Event('resize')); } catch (e) {} }, 120);
+    }).observe(bd);
+  };
+  bdWatch();
+  setTimeout(bdWatch, 2000);
 
   if (RM) return;
   /* 換深色／淺色：App 本來就用 View Transition 換主題，這裡只告訴它從按的位置畫圓擴散 */
