@@ -35,3 +35,41 @@
 @media(max-width:640px){#ntHo .hoChips{grid-template-columns:repeat(2,1fr)}#ntHo{padding:10px}#ntHo .hoSheet{padding:16px}}
 #ntHo #hoGo,#ntHo #hoSave,#ntFiles .hoBar .nfBtn.pri{background:var(--ink)!important;color:var(--pane)!important;font-weight:700}
 #ntHo #hoGo span,#ntFiles .hoBar .nfBtn span{display:inline!important}
+/* 第二輪（12/20）：程度選擇（一條直線上的五格，越往右越深）、接著上一份、生成進度（三步驟＋深度階梯） */
+#ntHo .hoLv{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding-top:14px;transition:opacity .25s}
+#ntHo .hoLv::before{content:"";position:absolute;left:10%;right:10%;top:20px;height:2px;background:var(--line)}
+#ntHo .hoLv.off{opacity:.35;pointer-events:none}
+#ntHo .hoLv button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 4px 8px;border:0;background:none;color:var(--ink);cursor:pointer;text-align:center}
+#ntHo .hoLv button i{width:14px;height:14px;border-radius:50%;background:var(--pane);border:2px solid var(--line);margin-bottom:6px;transition:transform .25s cubic-bezier(.34,1.56,.64,1),background .2s,border-color .2s}
+#ntHo .hoLv button.past i{background:var(--mut);border-color:var(--mut)}
+#ntHo .hoLv button.on i{background:var(--ink);border-color:var(--ink);transform:scale(1.35)}
+#ntHo .hoLv button b{font-size:13.5px}#ntHo .hoLv button small{font-size:11px;line-height:1.35;color:var(--mut)}
+#ntHo .hoLv button.on b{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+#ntHo #hoLvNote{margin-top:8px}
+#ntHo .hoCont{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;margin-bottom:6px;padding:11px 14px;border:0;border-radius:14px;background:var(--fill);color:var(--ink);text-align:left;cursor:pointer;transition:box-shadow .2s,background .2s}
+#ntHo .hoCont.on{box-shadow:inset 0 0 0 2px var(--ink)}
+#ntHo .hoCont b{font-size:14.5px}#ntHo .hoCont span{font-size:12.5px;color:var(--mut);line-height:1.5}
+#ntHo .hoChips button.on{box-shadow:inset 0 0 0 2px var(--ink);background:var(--fill)}
+#ntHo .hoStg{display:flex;gap:8px;margin:14px 0 0;padding:0;list-style:none;counter-reset:s}
+#ntHo .hoStg li{flex:1;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);counter-increment:s}
+#ntHo .hoStg li i{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:11px}
+#ntHo .hoStg li i::before{content:counter(s)}
+#ntHo .hoStg li.on{color:var(--ink);font-weight:700}#ntHo .hoStg li.on i{border-color:var(--ink);animation:hoPulse 1.4s ease-in-out infinite}
+#ntHo .hoStg li.done{color:var(--ink)}#ntHo .hoStg li.done i{background:var(--ink);border-color:var(--ink);color:var(--pane)}
+#ntHo .hoStg li.done i::before{content:"";width:8px;height:4px;border:solid currentColor;border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
+@keyframes hoPulse{50%{box-shadow:0 0 0 5px rgba(127,127,127,.18)}}
+#ntHo .hoNow{margin:4px 0 0;font-size:13.5px}
+#ntHo .hoLad:empty{display:none}
+#ntHo .hoLad{margin-top:12px;padding:12px;border-radius:14px;background:var(--fill);max-height:300px;overflow-y:auto}
+#ntHo .hoLadS{font-size:12.5px;color:var(--mut);margin-bottom:8px}#ntHo .hoLadS b{color:var(--ink);margin-right:8px}
+#ntHo .hoStep{position:relative;display:flex;align-items:center;gap:10px;padding:5px 8px;border-radius:8px;font-size:13.5px;opacity:0;animation:hoIn .35s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i) * 60ms);overflow:hidden}
+#ntHo .hoStep em{flex:none;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;border:1.5px solid var(--line);position:relative;z-index:1}
+#ntHo .hoStep span{flex:1;position:relative;z-index:1}
+#ntHo .hoStep u{position:absolute;left:0;top:0;bottom:0;background:var(--fill);border-radius:8px;text-decoration:none;opacity:.7}
+#ntHo .hoStep.done em{background:var(--ink);border-color:var(--ink);color:var(--pane)}
+#ntHo .hoStep.on{font-weight:700}#ntHo .hoStep.on em{border-color:var(--ink);animation:hoPulse 1.4s ease-in-out infinite}
+@keyframes hoIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+@media(max-width:640px){#ntHo .hoLv button small{display:none}#ntHo .hoStg li{font-size:11.5px}}
+#ntHo .hoSheet>.nfRow{position:sticky;bottom:-22px;margin:18px -22px -22px;padding:14px 22px 22px;background:linear-gradient(transparent,var(--sheet) 30%)}
+#ntHo [data-stop]{background:transparent!important;color:var(--danger)!important;box-shadow:inset 0 0 0 1.5px var(--danger);font-weight:700}
+#ntHo .hoStep.done span{color:var(--mut)}
