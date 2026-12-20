@@ -140,7 +140,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.1055）
+/* Note Things Beta：三段式語音轉接層（build 1220.1057）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -1432,6 +1432,12 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   /* 語音鍵的「排版位置」：不含 hover 上浮、按下縮小等 transform，旁邊的鍵照這個放才不會跟著晃（12/20 Richard：滑鼠移到麥克風，旁邊按鈕會晃） */const vbox=v=>{const p=v.offsetParent;if(!p)return v.getBoundingClientRect();const q=p.getBoundingClientRect(),l=q.left+p.clientLeft+v.offsetLeft,t=q.top+p.clientTop+v.offsetTop;return{left:l,top:t,width:v.offsetWidth,height:v.offsetHeight,right:l+v.offsetWidth,bottom:t+v.offsetHeight};};
   const place=()=>{const b=$('mxMicP'),v=$('vbtn');if(!b||!v||!B||B.classList.contains('v15m'))return;const r=vbox(v);
     if(!r.width){b.style.visibility='hidden';return;}const L=Math.round(r.right+14)+'px',T=Math.round(r.top+r.height/2-22)+'px';if(b.style.left!==L)b.style.left=L;if(b.style.top!==T)b.style.top=T;b.style.visibility='';};
+  /* 12/20 Richard：學習模式切到檔案管理或筆記時，語音上課直接結束：老師停講、這回合中斷、麥克風關掉（跟按語音鍵結束一樣）。
+     並排（學習還看得到）不結束。外框切換時會呼叫 __ntMode('notes'|'tutor'|'split')，App 內的 NativeMode 也是同一個事件。 */
+  /* 老師的聲音用約 0.45 秒淡出再停（Richard：切頁時要漸漸變小，不要直接斷音；插話仍是立刻停） */
+  let fading=0;const fadeStop=()=>{if(fading)return;fading=1;let k=0;const N=9;const step=()=>{k++;try{window.__voiceGain(Math.max(0,1-k/N));}catch(_){}
+      if(k<N){setTimeout(step,50);return;}fading=0;try{window.__voiceStop('已切到筆記，語音上課先結束；回來按一下麥克風再開始');}catch(_){}try{window.__voiceGain(1);}catch(_){}};step();};
+  document.addEventListener('nt-mode',e=>{if(e.detail!=='notes')return;try{if(window.__voiceOn&&window.__voiceOn()){fadeStop();}}catch(err){console.warn('[mixa] 切到筆記結束語音',err);}});
   const boot=()=>{inject();setInterval(inject,500);addEventListener('resize',place);};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
@@ -16075,7 +16081,7 @@ async function start(){
   try{Ev.add('語音鍵','麥克風開了');}catch(e){}try{Lean.reset();}catch(e){}hint('連線中，可以直接開始說');handle=null;store.set('gm_fb','');connect();
 }
 function stopAll(){try{window.__commAudio&&__commAudio(false);}catch(e){}try{window.__flow&&__flow.drop();}catch(e){}try{Pre.reset();}catch(e){}try{GT.stop();}catch(e){}try{AEC.teardown();}catch(e){}if(wantLive)Claude.end();wantLive=false;live=false;document.body.classList.remove('live','ai');stopPlay();try{ws&&ws.close(1000);}catch(e){}ws=null;try{stream&&stream.getTracks().forEach(t=>t.stop());}catch(e){}try{actx&&actx.close();if(pctx&&pctx!==actx)pctx.close();}catch(e){}Player.reset();actx=pctx=null;stream=null;setBars(0);}
-$('vbtn').onclick=()=>{if(wantLive){stopAll();hint('按一下開始，問什麼都可以');}else start();};
+$('vbtn').onclick=()=>{if(wantLive){stopAll();hint('按一下開始，問什麼都可以');}else start();};window.__voiceOn=()=>wantLive;window.__voiceStop=msg=>{if(!wantLive)return false;stopAll();hint(msg||'按一下開始，問什麼都可以');return true;};window.__voiceGain=g=>{try{Player.duck(g);}catch(e){}};
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|SELECT|TEXTAREA|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();$('vbtn').click();}});
 function pickCat(id){const c=cats.find(x=>x.id===id);if(!c)return;if(cur&&cur.id===id)return;cur=c;store.set('cur',id);renderRail();const r=rec(id);Board.load(r.ops);
   if(live)sendText('（我點了左側的「'+c.name+'」）請用 topic 切到「'+c.name+'」，簡短說我們上次學到哪，然後接著帶我。');}
