@@ -106,3 +106,6 @@ Kinema 元件的精準、精緻 ＋ 分鏡引擎的流暢、什麼科目都能�
 - 網頁：設定「雲端空間」或網址 `#cloud`。容量條（80% 提醒、滿了擋上傳＋清理建議）、分頁（講義／文件／圖片／上課紀錄）、依科目分組、預覽／下載／刪除（按兩下）、全部下載（zip）、這台裝置的 App 講義一鍵上傳、雲端的 App 講義放回這台。
 - 自動同步：學習檔案改了、上課紀錄存檔／刪檔 5 秒後；開頁 4 秒後；每 5 分鐘；切到背景。`mixa_cloud=0` 關。上傳講義時原檔一起存雲端，`mixa_cloud_ho=0` 關。
 - 開通：Cloudflare 建 R2 儲存桶 → `qwen-relay/wrangler.jsonc` 加 `"r2_buckets": [{ "binding": "FILES", "bucket_name": "…" }]`。
+- **12/20 改：先存在使用者自己的 Google 雲端硬碟**（R2 要綁付款方式，Richard 決定先不開）。預設 `mixa_cloud_be` 不是 `r2` 就用雲端硬碟：用 drive.js 的權杖和他選的資料夾，子資料夾「檔案／科目」「上課紀錄」「學習資料」；檔案描述欄記 `nt:路徑`、appProperties `nt=1, r=資料夾 ID`。規則同伺服器（300MB、20MB、50 堂＋釘選），刪除＝移到雲端硬碟垃圾桶。
+- **從雲端硬碟加入**：drive.file 看不到資料夾裡原有的檔案 → 用 Picker 多選（選了才有權限），只加標記（appProperties `k=up, s=科目`），原地不搬；在雲端頁「移出」只拿掉標記，原檔不動。Google 文件格式要先下載成 PDF／Word。
+- **老師讀得到**：提示詞第二段放雲端檔案清單（最多 40 個），老師工具 `cloud_files`、`cloud_read`（md／txt／csv／json、PDF 文字層、Word／PowerPoint／Excel、App 講義；一頁 8000 字）。掃描 PDF 和圖片請學生按「給老師看」（交給講義功能逐頁整理）。build.py `cloud_hooks()`；`window.__Up` 給讀 PDF／Office 用。

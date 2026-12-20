@@ -107,6 +107,18 @@ def learner_hooks(br):
     return br
 
 
+def cloud_hooks(br):
+    """雲端空間（mixa/cloud.js）：老師看得到學生雲端裡有哪些檔案（提示詞只放清單），要內容用 cloud_read 讀（md、txt、PDF 文字、Word…）。
+    根因（12/20 Richard 截圖）：老師沒有讀雲端的工具、也不知道有哪些檔案，只能說「我連不到你的檔案」。要在 lesson_hooks 之後跑。"""
+    br = sub1(br, "(window.__mixLearner ? window.__mixLearner.block() : '')",
+              "(window.__mixLearner ? window.__mixLearner.block() : '') + (window.__mixCloud ? window.__mixCloud.block() : '')", '雲端：檔案清單放進提示詞')
+    br = sub1(br, "if (window.__mixLesson) this.tools = this.tools.concat(window.__mixLesson.tools());",
+              "if (window.__mixLesson) this.tools = this.tools.concat(window.__mixLesson.tools()); if (window.__mixCloud) this.tools = this.tools.concat(window.__mixCloud.tools());", '雲端：老師的讀檔工具')
+    br = sub1(br, "Log.add('工具', b.name + '（上課紀錄）'); return; }",
+              "Log.add('工具', b.name + '（上課紀錄）'); return; } if (window.__mixCloud && window.__mixCloud.own(b.name)) { T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: window.__mixCloud.call(b.name, b.input || {}) }); Log.add('工具', b.name + '（雲端）'); return; }", '雲端：讀檔在這裡處理')
+    return br
+
+
 def lesson_hooks(br):
     """上課紀錄＋精華影片（mixa/lessons.js，Richard 12/20）：記學生說的話、老師判斷下課的 end_lesson 工具、掛斷語音＝下課；
     精華版配音要用 bridge 裡的千問念稿（QTTS），所以把它借給 lessons.js。要在 learner_hooks 之後跑（錨點是它插的字）。"""
@@ -138,6 +150,7 @@ def page():
     # 語音靈敏版（vlab.html 那套：0.25 秒人聲即停、搶先回答、專有名詞提示、不轉簡＋念法修正、即時顯示聽到的字）也開在 MIX A（Richard 12/19 10:38）
     br = learner_hooks(br)
     br = lesson_hooks(br)
+    br = cloud_hooks(br)
     blk = '<script>window.__vlab=1;window.__mixSync=1;</script><script id="vcBridge">\n' + br + '\n</script><script id="vcHud">\n' + hud + '\n</script>'
     s = sub1(s, '<script id="ntQuota">', blk + '<script id="ntQuota">', '插入語音轉接')
     s = sub1(s, "const store={get(k,d){try{const v=localStorage.getItem('ntut_'+k);return v===null?d:v}catch(e){return d}}",
@@ -180,6 +193,7 @@ def page():
         sys.exit('[mixa] cloud.js 不可含 </script')
     s = sub1(s, '<script id="ntQuota">', '<script id="mxCloudJs">\n' + cl + '\n</script><script id="ntQuota">', '雲端空間')
     # 平板 App 上傳講義時，原檔一起存到雲端（設定可關）
+    s = sub1(s, "return {take,pill,kind,pdfLib,office};})();", "return {take,pill,kind,pdfLib,office};})();window.__Up=Up;", '雲端讀 PDF／Office 文字用')
     s = sub1(s, "return {take,tool,prompt,load,docs:()=>docs,_db:db};})();", "return {take,tool,prompt,load,docs:()=>docs,_db:db};})();window.Handout=Handout;", '講義給雲端頁用')
     s = sub1(s, "docs.push(d);await putDoc(d);", "docs.push(d);await putDoc(d);try{window.__mixCloud&&window.__mixCloud.handout(J.files,d);}catch(e){}", '講義存雲端')
     # 連線預熱＋看圖就會用的介面層（Richard 12/20：更即時、更流暢；看不懂字也 0.3 秒知道怎麼按）。只加在 mixa.html，功能與流程不變。
