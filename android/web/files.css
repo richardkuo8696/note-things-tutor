@@ -92,13 +92,13 @@ html.nt-files-out #ntFiles{display:flex;pointer-events:none;animation:nfOut .22s
 #nfFolders button.sub i svg{width:15px;height:15px}
 @media (max-width:760px){#nfFolders button.sub{padding-left:18px}}
 /* 進出動畫重做（12/20 Richard：檔案頁的過渡不好看）
-   進來：底色從筆記桌面色淡入，上方按鈕列、左側資料夾、右側清單分三層依序滑進（不是整頁一起跳）。
+   進來：整頁直接淡入（12/20 夜：原本底色從深色桌面色開始，但畫面大多是淺色紙，中間會閃一格灰濁），上方按鈕列、左側資料夾、右側清單分三層依序滑進（不是整頁一起跳）。
    離開（開檔）：內容先往前縮一點淡掉，底色同時變成桌面色，最後才整片淡出 → 不會出現白頁疊深色桌面的灰濁中間格。 */
 html.nt-files #ntFiles{animation:nfIn2 .34s cubic-bezier(.22,1,.36,1) both}
 html.nt-files #ntFiles header{animation:nfHdIn .44s cubic-bezier(.22,1,.36,1) .03s both}
 html.nt-files #nfFolders{animation:nfSdIn .5s cubic-bezier(.22,1,.36,1) .07s both}
 html.nt-files #ntFiles .nfBody > main{animation:nfMnIn .5s cubic-bezier(.22,1,.36,1) .11s both}
-@keyframes nfIn2{from{opacity:0;background-color:var(--desk,#1e1c19)}to{opacity:1}}
+@keyframes nfIn2{from{opacity:0}to{opacity:1}}
 @keyframes nfHdIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 @keyframes nfSdIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
 @keyframes nfMnIn{from{opacity:0;transform:translateY(12px) scale(.992)}to{opacity:1;transform:none}}
