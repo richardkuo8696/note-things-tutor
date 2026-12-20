@@ -114,7 +114,8 @@ def mic_sv(s):
     s = sub1(s, "const base=()=>{try{return +store.get('bargein','0.035')||0.035;}catch(e){return 0.035;}};",
              "const svOn=()=>{try{return !!(window.__sv&&window.__sv.on());}catch(e){return false;}};const base=()=>{try{return svOn()?(+store.get('bargein_sv','0.006')||0.006):(+store.get('bargein','0.035')||0.035);}catch(e){return 0.035;}};", '人聲偵測：閘門門檻')
     s = sub1(s, "if(r>thr){G.hot+=d;if(G.hot>=200)",
-             "if(r>thr){if(svOn()&&performance.now()-window.__sv.lastMine()>=400)return true;G.hot+=d;if(G.hot>=(svOn()?100:200))", '人聲偵測：閘門只認人聲')
+             "if(r>thr){if(svOn()){if(performance.now()-window.__sv.lastMine()>=300)return true;G.open=now+1200;Gate.pre=G.ring.slice(0);G.ring=[];G.hot=0;G.chk=null;try{Ev.add('麥克風開啟','人聲偵測：你在說話，直接停老師');}catch(e){}return false;}G.hot+=d;if(G.hot>=200)", '人聲偵測：閘門只認人聲')
+    # 12/20 18:05 Richard：不要先壓低老師音量，偵測到他說話就直接停 → 人聲偵測開著時，超過回音門檻＋確認是人聲就直接開閘（不壓低、不做 0.5 秒回音檢查），轉接層收到聲音就停老師。
     # 12/20 19:00 Richard：「我一說話老師完全不停」。根因：上面那行原本寫成 r>thr 且「人聲偵測已確認」才累計，否則落到下一行的 else，
     # 那裡會把這一格的音量當成回音學起來（eco＝音量×1.5）。人聲偵測要約 0.1～0.3 秒才確認，你一開口的那幾格就被當回音，
     # 門檻立刻被墊到比你的聲音還高，之後怎麼講都過不了 → 老師永遠不停。現在：人聲偵測還沒確認時先等（不累計、也不學成回音）。
