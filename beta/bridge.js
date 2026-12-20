@@ -15,8 +15,10 @@ const DEF_VOICE = 'EXAVITQu4vr4xnSDxMaL';
 const VOICES = { EXAVITQu4vr4xnSDxMaL: 'Sarah（女）', FGY2WhTYpPnrIDTdsKH5: 'Laura（女）', cgSgspJ2msm6clMCkdW9: 'Jessica（女）', pFZP5JQG7iQjIQuC4Bku: 'Lily（女）', SAz9YHcvj6GT2YYXdXww: 'River（中性）', IKne3meq5aSn9XLyUdCD: 'Charlie（男）', bIHbv24MWmeRgasZH58o: 'Will（男）', nPczCjzI2devNBz1zQrb: 'Brian（男）', pqHfZKP75CyOlxlMGBBc: 'Bill（男）' };
 const BRAINS = { 'claude-sonnet-5-5': 'Sonnet 5.5', 'claude-opus-5-5': 'Opus 5.5', 'claude-haiku-5-5': 'Haiku 5.5' };
 const HAIKU = 'claude-haiku-5-5';
-const ON = () => LS.get('beta_tri', '1') !== '0';
-const kE = () => LS.get('tri_el_key').trim(), kD = () => LS.get('tri_dg_key').trim(), STT_P = () => window.__mixSync ? LS.get('mixa_stt', 'qw') : LS.get('beta_stt', 'el');   /* 12/16 Richard 選 Scribe：beta 自己一個設定，不跟 tri 的聽寫選擇共用 */
+/* 正式版（MIX A，window.__mixOnly）：只走千問（聽寫、念稿）＋Claude，都經伺服器（12/20 Richard：Gemini、ElevenLabs 等其他選項和填金鑰的地方全部拿掉） */
+const ONLY = () => !!window.__mixOnly;
+const ON = () => ONLY() || LS.get('beta_tri', '1') !== '0';
+const kE = () => LS.get('tri_el_key').trim(), kD = () => LS.get('tri_dg_key').trim(), STT_P = () => ONLY() ? 'qw' : window.__mixSync ? LS.get('mixa_stt', 'qw') : LS.get('beta_stt', 'el');   /* 12/16 Richard 選 Scribe：beta 自己一個設定，不跟 tri 的聽寫選擇共用 */
 const VAD = () => +LS.get('tri_vad', '0.5') || 0.5;
 const BRAIN = () => { const m = LS.get('beta_brain', 'claude-sonnet-5-5'); return BRAINS[m] ? m : 'claude-sonnet-5-5'; };
 /* 12/16 Richard：「第一張 Haiku 畫、Sonnet 說」—— 學生一說完，Haiku 立刻決定並畫第一張圖，同時 Sonnet 開口；
@@ -198,7 +200,7 @@ const TTS_EL = (() => { let ws = null, opening = null, authed = false, n = 0, vo
    千問即時 WebSocket 只吃 Authorization 標頭，瀏覽器加不了 → 經他自己的 Cloudflare 中轉站（qwen-relay/worker.js），金鑰存在中轉站。
    協定（DashScope inference）：run-task → task-started → continue-task…（念稿）／二進位音訊（聽寫）→ finish-task → task-finished，同一個 task_id。 */
 const QW_VOICE0 = 'qwen-audio-3.1-tts-flash-richard-bb12bcf338764896ad440cb2e0d8a9b6';
-const TTSP = () => LS.get('beta_ttsp', window.__mixSync ? 'qw' : 'el');
+const TTSP = () => ONLY() ? 'qw' : LS.get('beta_ttsp', window.__mixSync ? 'qw' : 'el');
 const QW = { relay: () => LS.get('qw_relay', 'https://qwen-relay.richardkuo8696.workers.dev').trim().replace(/\/+$/, ''), pass: () => LS.get('qw_pass', '').trim(),
   ttsModel: () => LS.get('qw_tts_model', 'qwen-audio-3.1-tts-flash'), voice: () => LS.get('qw_voice', QW_VOICE0).trim(),
   asrModel: () => LS.get('qw_asr_model', 'qwen-audio-3.1-asr-flash-streaming'), vol: () => +LS.get('qw_vol', '40') || 40,
@@ -874,13 +876,17 @@ const UI = (() => { let pill = null, panel = null, toastEl = null, tt = 0;
   function mount() { if (pill || !document.body) return; const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     pill = document.createElement('button'); pill.id = 'btPill'; pill.type = 'button'; pill.onclick = open; document.body.appendChild(pill);
     toastEl = document.createElement('div'); toastEl.id = 'btToast'; document.body.appendChild(toastEl); tick(); }
-  const needKey = () => ON() && (!kC() || ((STT_P() === 'el' || TTSP() === 'el') && !kE()) || ((STT_P() === 'qw' || TTSP() === 'qw') && !QW.ready()));
+  const needKey = () => !ONLY() && ON() && (!kC() || ((STT_P() === 'el' || TTSP() === 'el') && !kE()) || ((STT_P() === 'qw' || TTSP() === 'qw') && !QW.ready()));
   function tick() { inject(); if (!pill) return; const on = ON(); pill.classList.toggle('off', !on); pill.classList.toggle('need', needKey());
     if (needKey()) { pill.textContent = 'Beta：點這裡填語音金鑰'; return; }
     pill.textContent = on ? 'Beta 三段式 · ' + (FIRSTDRAW() ? 'Haiku 畫→' : '') + (OPENER() ? 'Haiku→' : '') + (BRAINS[BRAIN()] || '').replace(' 5.5', '') + (G.lastVoice != null ? ' · 開口 ' + G.lastVoice.toFixed(1) + ' 秒' : '') : 'Beta（原本語音）';
     if (panel && panel.classList.contains('on')) { const pre = panel.querySelector('pre'); if (pre) pre.textContent = Log.lines.slice(-40).join('\n'); } }
   /* App 原本的設定裡直接放 Beta 的金鑰欄位；原本的「語音 AI 金鑰」（Gemini）Beta 用不到，先藏起來 */
   function inject() { if (!ON() || !document.body) return;
+    if (ONLY()) { if (!document.getElementById('btOnlyCss')) { const st = document.createElement('style'); st.id = 'btOnlyCss';
+        const ids = ['key', 'voice', 'vtry', 'vmsg', 'speed', 'wait', 'model', 'gmsg', 'ckey', 'btKC', 'btKE', 'btStt', 'btTtsP', 'qwRelay', 'qwPass', 'qwVoice', 'qwModel', 'qwAsr', 'btKD', 'btVoice', 'btTts', 'vlStt'];
+        st.textContent = ids.map(i => `#${i},label[for="${i}"]`).join(',') + ',#key+small,#ckey+small,#settings div:has(>#voice),#settings .row:has(#ctest),#btPanel .row:has(#btOn),#btPanel .row:has(#qwPing),#btPanel .row:has(#btTry),#btPanel .row:has(#vlSimp),#btPanel div:has(>#qwRelay)>.note,#btSetBlk,#kG{display:none!important}';
+        document.head.appendChild(st); } return; }
     const tab = document.getElementById('settings'), ph = document.getElementById('shSet'); const host = tab || ph; if (!host) return;
     if (tab) ['label[for="key"]', '#key', '#key + small'].forEach(q => { const e = tab.querySelector(q); if (e) e.style.display = 'none'; });
     if (ph) { const g = ph.querySelector('#kG'); if (g) g.style.display = 'none'; }
