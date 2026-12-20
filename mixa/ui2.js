@@ -253,6 +253,23 @@
   setInterval(home, 700);
   new MutationObserver(home).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
+  /* 畫板大小變了（例如直向平板進並排，學習頁從 1280 高變 640 高）時，分鏡畫面（#sbOv）是照 resize 當下的 #board 量的，
+     畫板晚一步才縮 → 分鏡停在舊高度、蓋到語音鍵。畫板尺寸一變就再發一次 resize，讓分鏡照新的畫板重新擺 */
+  const bdWatch = () => {
+    const bd = document.getElementById('board');
+    if (!bd || bd.__u2ro || !window.ResizeObserver) return;
+    bd.__u2ro = 1;
+    let lk = '', t = 0;
+    new ResizeObserver(() => {
+      const r = bd.getBoundingClientRect(), k = Math.round(r.width) + 'x' + Math.round(r.height);
+      if (k === lk) return;
+      lk = k; clearTimeout(t);
+      t = setTimeout(() => { try { dispatchEvent(new Event('resize')); } catch (e) {} }, 120);
+    }).observe(bd);
+  };
+  bdWatch();
+  setTimeout(bdWatch, 2000);
+
   if (RM) return;
   /* 換深色／淺色：App 本來就用 View Transition 換主題，這裡只告訴它從按的位置畫圓擴散 */
   addEventListener('pointerdown', e => {
