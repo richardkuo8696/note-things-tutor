@@ -188,8 +188,19 @@ def page():
     # 精細版（深度模式時老師會問要不要換精細版）也走 MIX A，不另外把 Kinema 畫在底下的畫板上
     s = sub1(s, "c.querySelector('.go').onclick=()=>{clearTimeout(t);close();fine15(job);};}",
              "c.querySelector('.go').onclick=()=>{clearTimeout(t);close();if(window.__sbv)window.__sbv.draw({req:job.req,fine:1});else fine15(job);};}", '精細版走 MIX A')
+    # 金鑰只放伺服器、網頁先登入（mixa/server.js，Richard 12/20）：放在 <head> 最前面，App 和 bridge 讀金鑰、發請求之前就接手
+    sv = (D / 'server.js').read_text(encoding='utf8').replace('@@GDRIVE_CID@@', GDRIVE_CID)
+    if '</script' in sv:
+        sys.exit('[mixa] server.js 不可含 </script')
+    i = s.index('<head>') + len('<head>')
+    s = s[:i] + '\n<script id="ntSrv">\n' + sv + '\n</script>' + s[i:]
+    if 'ntSrv' not in s[:20000]:
+        sys.exit('[mixa] server.js 沒放在最前面')
     (ROOT / 'mixa.html').write_text(s, encoding='utf8')
     print('mixa.html', len(s))
+    # Cloudflare 網站的登入頁（functions/_middleware.js 沒登入一律轉到這裡）：只有登入畫面，沒有 App 內容
+    (ROOT / 'login.html').write_text('<!DOCTYPE html>\n<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+        '<meta name="robots" content="noindex"><title>登入 Note Things</title><link rel="icon" href="icon-192.png">\n<script>\n' + sv + '\n</script></head><body></body></html>\n', encoding='utf8')
 
 
 if __name__ == '__main__':
