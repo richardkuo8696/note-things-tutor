@@ -140,7 +140,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.1537）
+/* Note Things Beta：三段式語音轉接層（build 1220.1553）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -18727,6 +18727,8 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
       `html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn .uxR,html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn .uxR::before,html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn .uxR::after{border-color:color-mix(in srgb,var(--accent) 55%,transparent)}`),
     'html body.ux.ui2:is([data-ux=conn],[data-ux=listen],[data-ux=think],[data-ux=speak]) #vbtn#vbtn#vbtn.uxHov{box-shadow:0 0 0 7px color-mix(in srgb,var(--accent) 16%,transparent),0 10px 26px color-mix(in srgb,var(--accent) 40%,transparent)!important}',
     'html body.ux.ui2[data-ux=conn] #vbtn#vbtn#vbtn .uxR{background:conic-gradient(from var(--uxA),var(--accent) 0 22%,transparent 30% 50%,var(--accent) 50% 72%,transparent 80%)}',
+    /* 外框把學習頁藏起來（在寫筆記、看檔案）時暫停所有常駐動畫；上課中不停，免得回來時狀態不同步 */
+    'html.u2off body:not(.live) *,html.u2off body:not(.live) *::before,html.u2off body:not(.live) *::after{animation-play-state:paused!important}',
     /* ---------- 換主題：圓形擴散 ---------- */
     'html.u2wipe::view-transition-old(root),html.u2wipe::view-transition-new(root){animation:none;mix-blend-mode:normal}',
     'html.u2wipe::view-transition-new(root){animation:u2Wipe .6s ' + EZ + ' both}',
