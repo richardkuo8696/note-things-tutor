@@ -105,6 +105,34 @@ def mishear_fix(s):
     return s
 
 
+ASR_NOTE = '學生的話是語音辨識的文字，專有名詞常被聽成同音或近音的詞（例如「相移」變「香依」、「拉普拉斯」變「拉不拉斯」）：照科目和上下文推回最可能的正確詞再處理，不要照字面當成別的東西。'
+
+
+def asr_aware(s):
+    """12/20 Richard：專有名詞辨識不準時老師就答錯或卡住，像不知道學生的話是語音辨識來的。
+    根因（PR 369 只修了開口說話的那一層）：
+    1. 主線老師規則「主題照他的原話……轉達時一個字都不要換」、工具說明「request／question／goal 寫學生的原話」，
+       逼前台老師把辨識錯的字原封不動交給後面的大腦、畫圖、教學規劃，蓋過「先推原意」那條。
+    2. 後面的大腦（ask_brain／做事的 agent）系統提示完全沒提到語音辨識，還寫「篇名、題目、主題照他的原話」→ 照錯字去查、去教。
+    3. 驗算（check_answer）只拿到題目和原話，不知道這堂課在講哪些專有名詞，無從把同音字對回去。"""
+    s = sub1(s, '- 主題照他的原話：他說的篇名、題目、東西，轉達時一個字都不要換；聽不清楚就只問一次「你是說…嗎？」。',
+             '- 主題照他的原話：他說的篇名、題目、東西，轉達時不要自己換成別的主題；但他的話是語音辨識的文字，明顯是辨識錯的專有名詞（同音、近音）要照科目和上下文改回正確的詞再轉達；真的推不出來才只問一次「你是說…嗎？」，而且說出你猜的詞。', '辨識：轉達改正確詞')
+    n = s.count('request 寫學生的原話')
+    if n != 2:
+        sys.exit('[mixa] request 寫學生的原話 出現 %d 次' % n)
+    s = s.replace('request 寫學生的原話', 'request 寫學生的原話（辨識錯的專有名詞先改回正確的詞）')
+    s = sub1(s, 'question 寫他的原話；', 'question 寫他的原話（辨識錯的專有名詞先改回正確的詞）；', '辨識：ask_brain')
+    s = sub1(s, 'goal 寫他的原話；', 'goal 寫他的原話（辨識錯的專有名詞先改回正確的詞）；', '辨識：plan_lesson')
+    s = sub1(s, 'student_answer 寫他的原話（不要幫他修正）',
+             'student_answer 寫他的原話（數字、正負號、單位照他說的，不要幫他改；看起來是語音辨識錯字的詞，在後面括號寫你猜的正確詞）', '辨識：check_answer')
+    s = sub1(s, "'\\n規則：學生先前說過的偏好和限制一定要遵守。他指定的篇名、題目、主題照他的原話；",
+             "'\\n'+" + json.dumps(ASR_NOTE, ensure_ascii=False).replace('"', "'") + "+((window.__asrTerms&&window.__asrTerms())?'這堂課的專有名詞：'+window.__asrTerms()+'。':'')+"
+             "'\\n規則：學生先前說過的偏好和限制一定要遵守。他指定的篇名、題目、主題照他的原話（像辨識錯字的名稱，先推回最接近的真實名稱，並在回報裡說你理解成什麼）；", '辨識：大腦')
+    s = sub1(s, "content:(cur?'科目：'+cur.name+'\\n':'')+'題目：'",
+             "content:(cur?'科目：'+cur.name+'\\n':'')+((window.__asrTerms&&window.__asrTerms())?'這堂課的專有名詞（學生的答案若有同音或近音字，照這些詞判斷）：'+window.__asrTerms()+'\\n':'')+'題目：'", '辨識：驗算帶專有名詞')
+    return s
+
+
 def mic_sv(s):
     """12/20 Richard：麥克風太靈敏（一點點外界聲音就收進去、打斷老師），要小聲講也聽得到、插話立刻停、他有最大控制權。
     根因：App 的閘門和語音轉接層都只看音量，分不出人聲。這裡把原始麥克風（閘門歸零之前）送給轉接層的人聲偵測（SV），
@@ -150,8 +178,8 @@ def learner_hooks(br):
     """學生學習檔案（mixa/learner.js，Richard 12/20）：上課時把檔案放進老師的系統提示詞、每回合結束記一筆、下課時整理。"""
     br = sub1(br, "const G = { hist: [], sid: '', img: null };",
               "const G = { hist: [], sid: '', img: null }; window.__mixBr = { claude: o => claude(o), HAIKU, log: (a, b) => Log.add(a, b) };", '學習檔案：給 learner 用的 claude')
-    br = sub1(br, "{ type: 'text', text: BRIDGE_SYS + (MSYNC() ? SYNC_SYS : '') }]; }",
-              "{ type: 'text', text: BRIDGE_SYS + (MSYNC() ? SYNC_SYS : '') + (window.__mixLearner ? window.__mixLearner.block() : ''), cache_control: { type: 'ephemeral' } }]; }", '學習檔案：放進老師提示詞')
+    br = sub1(br, "{ type: 'text', text: BRIDGE_SYS + (MSYNC() ? SYNC_SYS : '') }].concat(",
+              "{ type: 'text', text: BRIDGE_SYS + (MSYNC() ? SYNC_SYS : '') + (window.__mixLearner ? window.__mixLearner.block() : ''), cache_control: { type: 'ephemeral' } }].concat(", '學習檔案：放進老師提示詞')
     br = sub1(br, "maybeEnd(T) { if (T !== this.turn || T.over || !T.llmDone || !T.ttsDone) return; T.over = true;",
               "maybeEnd(T) { if (T !== this.turn || T.over || !T.llmDone || !T.ttsDone) return; T.over = true; try { window.__mixLearner && window.__mixLearner.turn(T, G.hist); } catch (e) {}", '學習檔案：每回合記一筆')
     br = sub1(br, "callTool(T, b) { if (b.name === 'topic') T.topicCalled = true;",
@@ -257,6 +285,7 @@ def page():
     s = sub1(s, "renderThemes();};p.append(o);\n  if(open)THEMES.filter(t=>!isNt(t[0])).forEach(item);", "renderThemes();};p.append(o);}", '拿掉舊主題清單')
     s = teach_modes(s)
     s = mishear_fix(s)
+    s = asr_aware(s)
     s = compute_lock(s)
     s = mic_sv(s)
     lp = (D / 'learner.js').read_text(encoding='utf8')
