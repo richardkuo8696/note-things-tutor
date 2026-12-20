@@ -157,7 +157,7 @@ const SBV=(()=>{
       document.addEventListener('transitionend',e=>{if(/background/.test(e.propertyName||''))sync();},true);}catch(e){}
     addEventListener('message',e=>{if(!fr||e.source!==fr.contentWindow)return;const m=e.data||{};
       if(m.ev==='ready'){ready=true;return;}
-      if(m.ev==='frame'&&A){A.fi=m.fi;}
+      if(m.ev==='frame'&&A){A.fi=m.fi;}if(m.ev==='frame'){const z=E||A;if(z&&z.cueAt&&z.cueAt[m.fi]==null)z.cueAt[m.fi]=Date.now();}
       if(m.ev==='end'&&A&&!(A.sent<A.frames.length||!A.done))log('MIX A','播完（'+A.frames.length+' 格）');
       if(m.id&&pend.has(m.id)){const p=pend.get(m.id);pend.delete(m.id);m.error?p.rej(new Error(m.error)):p.res(m);}});}
   const rpc=(cmd,spec)=>new Promise((res,rej)=>{const id=++rid;pend.set(id,{res,rej});fr.contentWindow.postMessage({cmd,spec,id},'*');});
@@ -205,7 +205,7 @@ const SBV=(()=>{
     const ok0=s=>{try{const v=K.validate(JSON.parse(JSON.stringify(s)),{width:KW,height:KH,theme:'print'});return v.ok?'':(v.errors||[]).slice(0,5).join('；')||'沒通過檢查';}catch(e){return '場景格式錯誤（'+e.message+'）';}};
     /* ok＝引擎檢查＋圖形互壓檢查（kinAudit）。互壓檢查沒過會請 Haiku 重寫一次，重寫後還是只差互壓就照樣顯示（不讓整塊變成文字） */
     const ok=s=>ok0(s)||kinAudit(K,s);
-    const send=s=>{rec.spec=s;kpost(key,{spec:s});if(!first){first=T()-t;log('MIX A','Kinema 元件第一步 '+(first/1000).toFixed(1)+' 秒（'+(ids.join('、')||'通用')+'）');}};
+    const send=s=>{rec.spec=s;kpost(key,{spec:s});try{window.__mixLesson&&window.__mixLesson.kin(key,s);}catch(e){}if(!first){first=T()-t;log('MIX A','Kinema 元件第一步 '+(first/1000).toFixed(1)+' 秒（'+(ids.join('、')||'通用')+'）');}};
     const onText=(d,text)=>{const s=partial(text);if(!s||!Array.isArray(s.actors)||!s.actors.length||!Array.isArray(s.steps))return;let full=false;try{JSON.parse(text.slice(text.indexOf('{')));full=true;}catch(e){}if(!full)s.steps=s.steps.slice(0,-1);
       if(!s.steps.length||s.steps.length<=sent)return;if(ok(s))return;sent=s.steps.length;send(s);};
     const call=(messages,stream)=>Claude.call({system:sys,messages,m:'claude-haiku-5-5',effort:'low',max_tokens:3000,timeout:45000,task:'mixkin',...(stream?{onText}:{})});
@@ -267,7 +267,7 @@ const SBV=(()=>{
     const prevA=A;if(prevA&&prevA.frames.length)H.push({q:prevA.q,says:prevA.frames.map(x=>(x.final||x.raw).say)});while(H.length>3)H.shift();
     try{const L=(window.__drawReqs=window.__drawReqs||[]);L.push({t:Date.now(),req:String(job.req||''),src:/^(學生剛才說|老師正在講解)/.test(String(job.req||''))?'自動補圖':job.fine?'精細版':'老師要求'});while(L.length>12)L.shift();}catch(e){}
     let h=null;if(SYNC())try{h=window.__mixHub.begin({req:String(job.req||'')});}catch(e){h=null;}
-    A={q:String(job.req||''),my,frames:[],sent:0,title:'',done:false,fi:-1,t0:T(),kids:kinPacks(job.req),h,go:false,cues:[],said:[]};const a=A;
+    A={q:String(job.req||''),my,frames:[],sent:0,title:'',done:false,fi:-1,t0:T(),kids:kinPacks(job.req),h,go:false,cues:[],said:[],w0:Date.now(),cueAt:[]};const a=A;try{window.__mixLesson&&window.__mixLesson.seg(a);}catch(e){}
     if(h)log('MIX A','語音同步：旁白就是老師念的話，念到哪格畫面才換到哪格');
     try{await waitReady();if(A!==a)return;if(a.kids.length)log('MIX A','可用 Kinema 學科包：'+a.kids.join('、'));
       const ctx=H.length?'\n\n畫面上剛才已經畫過（這次是接著講或換題；不要重畫一樣的，直接畫新的內容）：\n'+H.map(h=>'畫過：'+h.q.slice(0,120)+'\n旁白：'+h.says.join(' / ').slice(0,300)).join('\n'):'';
