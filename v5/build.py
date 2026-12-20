@@ -97,7 +97,7 @@ def main():
         if a not in n: sys.exit('v5/build.py: 找不到 ' + a[:40])
         n = n.replace(a, b)
     n = n.replace('bbT = setTimeout(() => bbSet(false), 6000)', 'bbT = 0')
-    # 預設紙張（12/20 Richard）：不要點點紙，改淺灰方格；格距大一點、格線淡一點。「純白」範本仍是原本的白底點點。
+    # 預設紙張（12/20 Richard）：不要點點紙，改方格；格距大一點、格線淡一點。「純白」範本仍是原本的白底點點。
     n = g['rep'](n, '{id:`white`,name:`純白`,paper:{...be()}}', '{id:`white`,name:`純白`,paper:{color:`#ffffff`,pattern:`dots`,spacing:28,lineColor:`#8e8e99`,lineOpacity:.35}}', 'v5 notes white preset')
     n = g['rep'](n, 'function be(){return{color:`#ffffff`,pattern:`dots`,spacing:28,lineColor:`#8e8e99`,lineOpacity:.35}}',
                  'function be(){return{color:`#f3f3f1`,pattern:`grid`,spacing:36,lineColor:`#a6a6ad`,lineOpacity:.2}}', 'v5 notes default grid paper')
