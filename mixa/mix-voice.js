@@ -150,7 +150,11 @@ const SBV=(()=>{
     ov.appendChild(fr);const bd=document.getElementById('board');(bd&&bd.parentNode?bd:document.body.lastChild).after(ov);
     place();if(mount.on)return;mount.on=1;addEventListener('resize',place);
     /* 換主題（深色／淺色）：告訴畫面換顏色、底色跟著 App */
-    try{new MutationObserver(()=>{const t=dkNow();if(ov)ov.style.background=t.bg||'#fff';try{fr&&fr.contentWindow.postMessage(Object.assign({cmd:'theme'},t),'*');}catch(e){}}).observe(document.body,{attributes:true,attributeFilter:['data-theme','class']});}catch(e){}
+    try{/* 換主題時 body 背景有 0.6 秒轉場（還有 view transition），當下讀到的是舊的淺色 → 轉場中多讀幾次、轉場結束再讀一次，讀到的才是新顏色 */
+      let lk='';const sync=()=>{const t=dkNow(),k=t.dark+t.bg;if(k===lk)return;lk=k;if(ov)ov.style.background=t.bg||'#fff';try{fr&&fr.contentWindow.postMessage(Object.assign({cmd:'theme'},t),'*');}catch(e){}};
+      const kick=()=>{lk='';sync();[120,350,700,1100,1600].forEach(ms=>setTimeout(sync,ms));};
+      new MutationObserver(kick).observe(document.body,{attributes:true,attributeFilter:['data-theme','class']});
+      document.addEventListener('transitionend',e=>{if(/background/.test(e.propertyName||''))sync();},true);}catch(e){}
     addEventListener('message',e=>{if(!fr||e.source!==fr.contentWindow)return;const m=e.data||{};
       if(m.ev==='ready'){ready=true;return;}
       if(m.ev==='frame'&&A){A.fi=m.fi;}

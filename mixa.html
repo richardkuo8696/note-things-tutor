@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.0227）
+/* Note Things Beta：三段式語音轉接層（build 1220.0229）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -9367,7 +9367,7 @@ const store={get(k,d){try{const v=localStorage.getItem('ntut_'+k);if(k==='key'&&
 const THEMES=[['deep','深空','#000000'],['paper','方格紙','#fbfbf8'],['blueprint','藍圖','#0f3a68'],['soft','柔光','#efecf7'],['chalk','黑板','#1e3a33'],['ink','水墨','#f4efe4'],['aurora','極光','#07111a'],['terminal','終端機','#050805'],['latte','暖陽','#f6eee3'],['mono','極簡','#ffffff'],['ntd','深色','#28282b'],['ntl','淺色','#ececef']];
 /*uni1*/const ntSys=()=>{try{if(window.NativeMode&&NativeMode.themeNow)return NativeMode.themeNow()==='light'?'ntl':'ntd';}catch(e){}const v=localStorage.getItem('nt_theme');if(v)return v==='light'?'ntl':'ntd';return matchMedia('(prefers-color-scheme: light)').matches?'ntl':'ntd';};
 if(store.get('uni1','')!=='1'){store.set('uni1','1');store.set('theme_old',store.get('theme','deep'));store.set('theme',ntSys());}
-let theme=store.get('theme','ntd');
+let theme=store.get('theme','ntd');if(!/^nt/.test(theme))theme='ntd';
 document.body.dataset.theme=theme;
 
 /* ---------- 簡→繁（台灣）：模型偶爾吐出簡體字（例如分類變成「电子学」）。所有會上畫板／介面的模型文字都過一次。
@@ -9470,9 +9470,7 @@ function renderThemes(){
   const p=$('themes');p.innerHTML='';const isNt=id=>/^nt/.test(id);const open=!!renderThemes.old||!isNt(theme);
   const item=([id,n,c])=>{const b=document.createElement('button');b.setAttribute('role','menuitem');if(id===theme)b.className='on';b.innerHTML='<span class="sw"></span><span></span>';b.firstChild.style.background=c;b.lastChild.textContent=n;b.onclick=()=>pickTheme(id);p.append(b);};
   THEMES.filter(t=>isNt(t[0])).forEach(item);
-  const sep=document.createElement('div');sep.className='ntSep';p.append(sep);
-  const o=document.createElement('button');o.type='button';o.className='ntOld'+(open?' open':'');o.setAttribute('aria-expanded',open?'true':'false');o.innerHTML='<span>舊版風格</span><i>›</i>';o.onclick=e=>{e.stopPropagation();renderThemes.old=!open;renderThemes();};p.append(o);
-  if(open)THEMES.filter(t=>!isNt(t[0])).forEach(item);
+  if(0){const o=document.createElement('button');o.type='button';o.className='ntOld'+(open?' open':'');o.setAttribute('aria-expanded',open?'true':'false');o.innerHTML='<span>舊版風格</span><i>›</i>';o.onclick=e=>{e.stopPropagation();renderThemes.old=!open;renderThemes();};p.append(o);}
 }
 function pickTheme(id,fromApp){theme=id;store.set('theme',id);const sw=()=>{document.body.dataset.theme=id;renderThemes();};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(sw);else sw();setTimeout(()=>{if(window.__mixShowing&&window.__mixShowing())return;Board.load(null);Idle.draw(false);},300);
   if(!fromApp&&/^nt/.test(id)){try{if(window.NativeMode&&NativeMode.theme)NativeMode.theme(id==='ntl'?'light':'dark');}catch(e){}try{localStorage.setItem('nt_theme',id==='ntl'?'light':'dark');}catch(e){}}}
@@ -12784,7 +12782,11 @@ const SBV=(()=>{
     ov.appendChild(fr);const bd=document.getElementById('board');(bd&&bd.parentNode?bd:document.body.lastChild).after(ov);
     place();if(mount.on)return;mount.on=1;addEventListener('resize',place);
     /* 換主題（深色／淺色）：告訴畫面換顏色、底色跟著 App */
-    try{new MutationObserver(()=>{const t=dkNow();if(ov)ov.style.background=t.bg||'#fff';try{fr&&fr.contentWindow.postMessage(Object.assign({cmd:'theme'},t),'*');}catch(e){}}).observe(document.body,{attributes:true,attributeFilter:['data-theme','class']});}catch(e){}
+    try{/* 換主題時 body 背景有 0.6 秒轉場（還有 view transition），當下讀到的是舊的淺色 → 轉場中多讀幾次、轉場結束再讀一次，讀到的才是新顏色 */
+      let lk='';const sync=()=>{const t=dkNow(),k=t.dark+t.bg;if(k===lk)return;lk=k;if(ov)ov.style.background=t.bg||'#fff';try{fr&&fr.contentWindow.postMessage(Object.assign({cmd:'theme'},t),'*');}catch(e){}};
+      const kick=()=>{lk='';sync();[120,350,700,1100,1600].forEach(ms=>setTimeout(sync,ms));};
+      new MutationObserver(kick).observe(document.body,{attributes:true,attributeFilter:['data-theme','class']});
+      document.addEventListener('transitionend',e=>{if(/background/.test(e.propertyName||''))sync();},true);}catch(e){}
     addEventListener('message',e=>{if(!fr||e.source!==fr.contentWindow)return;const m=e.data||{};
       if(m.ev==='ready'){ready=true;return;}
       if(m.ev==='frame'&&A){A.fi=m.fi;}
