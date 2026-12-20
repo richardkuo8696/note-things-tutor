@@ -44,7 +44,7 @@ def engine_html():
     n = s.count('src="lib/')
     s = s.replace('src="lib/', 'src="../sbe/lib/')
     s = sub1(s, '<script src="sb.js"></script>',
-             f'<script src="{versioned(ROOT / "engine/dist/kinema.js", "kinema")}"></script><script src="{versioned(ROOT / "sbe/sb.js", "sb", sb_fix)}"></script><script src="{versioned(D / "kin-host.js", "kin-host")}"></script><script src="{versioned(D / "gen.js", "gen")}"></script><script src="{versioned(D / "ckt.js", "ckt")}"></script>', 'sb.js')
+             f'<script src="{versioned(ROOT / "engine/dist/kinema.js", "kinema")}"></script><script src="{versioned(ROOT / "sbe/sb.js", "sb", sb_fix)}"></script><script src="{versioned(D / "kin-host.js", "kin-host")}"></script><script src="{versioned(D / "gen.js", "gen")}"></script><script src="{versioned(D / "gen2.js", "gen2")}"></script><script src="{versioned(D / "ckt.js", "ckt")}"></script>', 'sb.js')
     s = sub1(s, '<title>分鏡引擎畫面</title>', '<title>MIX A 引擎畫面</title>', '標題')
     # 畫面大小跟著外層畫板（?w=&h=）：舞台 CSS 也要跟著變
     s = sub1(s, '<div id="stage"', '<script>{const q=new URLSearchParams(location.search),w=+q.get("w")||1280,h=+q.get("h")||800;document.write("<style>#stage{width:"+Math.max(560,Math.min(2600,w))+"px!important;height:"+Math.max(400,Math.min(2000,h))+"px!important}#hl{width:100%!important;height:100%!important}</style>");}</script><div id="stage"', '舞台大小')
@@ -83,6 +83,15 @@ BRUTE = '【教法：暴力破解模式（學生在設定選的）】這位學�
 SIMPLE_ORDER = '新名詞第一次出現時，要用一句白話說清楚它是什麼（通常在他看過現象之後才取名）。教一個新觀念時，分幾小段照這個順序教完（每段仍然簡短）：先擺出具體的東西或現象讓他觀察 → 鋪陳出規律 → 這時才命名、給定義（「這就叫做…」「這就是…定理」） → 公式（把式子念出來，說每個符號是什麼、為什麼長這樣）→ 一題具體數字的例題，一步一步算給他看 → 問他一個小問題確認。只講幾何意義或直覺、不講公式和算法，不算教完。'
 BRUTE_ORDER = '教一個新觀念時，分幾小段照這個順序教完（每段仍然簡短）：直接給定理或公式（把式子念出來，一句話說它在講什麼）→ 拆解每個符號、每一項、為什麼長這樣 → 直接下結論、點出看這類題目的觀點 → 連到相似的觀念（兩者哪裡一樣、哪裡不同）→ 一題具體數字的例題，快速算給他看，只留關鍵步驟 → 問他一個小問題確認。'
 
+
+
+def mishear_fix(s):
+    """12/20 Richard：老師很常說「沒聽清楚」。學生的話是千問語音辨識的文字，常有同音字、半句、語助詞；
+    主線提示詞寫「只聽到半句就問、不要猜」「聽不清楚就請他再說一次」→ 老師一看不懂就問。改成先照上下文推原意，推不出來才問、而且說出猜測。"""
+    s = sub1(s, '3. 只有真的聽不清楚、只聽到半句時，才簡短問一句「你是說…還是…？」，不要猜。',
+             '3. 學生的話是語音辨識的文字，常有同音錯字、斷成半句或夾雜語助詞：先照上下文推出最可能的意思直接回答，不要說「沒聽清楚」；真的推不出來才問一句，而且要說出你猜的意思（「你是說…嗎？」）。', '聽錯：先推原意')
+    s = sub1(s, '聽不清楚他的答案就請他再說一次。', '他的答案看起來像辨識錯字時，先照最可能的意思判斷；推不出來才說出你猜的答案問他對不對。', '聽錯：答案')
+    return s
 
 def teach_modes(s):
     # 執行時判斷：設定裡選暴力破解 → true
@@ -213,6 +222,7 @@ def page():
     s = sub1(s, "  const o=document.createElement('button');o.type='button';o.className='ntOld'", "  if(0){const o=document.createElement('button');o.type='button';o.className='ntOld'", '拿掉舊版風格按鈕')
     s = sub1(s, "renderThemes();};p.append(o);\n  if(open)THEMES.filter(t=>!isNt(t[0])).forEach(item);", "renderThemes();};p.append(o);}", '拿掉舊主題清單')
     s = teach_modes(s)
+    s = mishear_fix(s)
     lp = (D / 'learner.js').read_text(encoding='utf8')
     if '</script' in lp:
         sys.exit('[mixa] learner.js 不可含 </script')
@@ -248,12 +258,16 @@ def page():
              "const NVL=()=>!!(window.__quiet&&__quiet.on)&&PHONE_NV();const NV=()=>false;window.__agMute=NV;", '文字輸入模式老師照樣出聲')
     s = sub1(s, "setInterval(()=>{const nv=NV();if(nv&&!A._nv){try{const L=window.__qlive?__qlive():{};if(L.want&&window.__qstop)__qstop();}catch(e){}}A._nv=nv;",
              "setInterval(()=>{const nv=NVL();A._nv=nv;", '文字輸入模式不關語音連線')
-    for nm in ('speed', 'ux', 'motion', 'textmode', 'mobile'):
+    for nm in ('speed', 'ux', 'motion', 'textmode', 'mobile', 'ui2'):
         code = (D / (nm + '.js')).read_text(encoding='utf8')
         if '</script' in code:
             sys.exit('[mixa] ' + nm + '.js 不可含 </script')
         i = s.rindex('</body>')   # 頁面裡有兩個 </body>（一個在字串裡），放在真正的最後一個前面
         s = s[:i] + '<script id="mixa' + nm.capitalize() + '">\n' + code + '\n</script>\n' + s[i:]
+    # 點擊回饋（外框、學習、筆記共用，app/tap.js）
+    tap = (ROOT / 'app' / 'tap.js').read_text(encoding='utf8')
+    i = s.rindex('</body>')
+    s = s[:i] + '<script id="ntTap">\n' + tap + '\n</script>\n' + s[i:]
     js = (D / 'mix-voice.js').read_text(encoding='utf8')
     p = vb.sb_prompts()
     js = js.replace('__SB_AP__', p['AP']).replace('__SB_FIRST__', p['FIRST']).replace('__SB_RP__', p['RP'])

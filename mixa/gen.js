@@ -1360,7 +1360,8 @@
        secant：固定 x₀，割線的第二點 Q 往 P 靠（h → 0），割線斜率逼近切線斜率 ---------- */
   const tgCompile = (src, vs) => { let s = String(src || 'x^2').replace(/^\s*[a-zA-Z]\s*\(\s*x\s*\)\s*=/, '').replace(/^\s*y\s*=/, '').replace(/[−–]/g, '-').replace(/·|×/g, '*').replace(/π/g, 'PI').replace(/\^/g, '**').replace(/\bln\b/g, 'log').replace(/√\s*\(/g, 'sqrt(').replace(/\be\*\*/g, 'E**');
     s = s.replace(/(?<![a-zA-Z_\d.])(\d+(?:\.\d+)?)\s*(?=[a-zA-Z(])/g, '$1*').replace(/\)\s*(?=[\w(])/g, ')*').replace(/\b([xy])\s*(?=[a-zA-Z(]|\d)/g, '$1*');
-    if (/[^0-9a-zA-Z_+\-*/(). ,]/.test(s) || !(window.SB && SB.exprOk ? SB.exprOk(s, new Set(vs || ['x'])) : false)) throw new Error('式子看不懂：' + src);   // 12/20 稽核：只准算式，不准變成程式 const names = ['sin', 'cos', 'tan', 'exp', 'log', 'sqrt', 'abs', 'atan', 'sinh', 'cosh', 'tanh', 'cbrt', 'log10', 'log2'];
+    if (/[^0-9a-zA-Z_+\-*/(). ,]/.test(s) || !(window.SB && SB.exprOk ? SB.exprOk(s, new Set(vs || ['x'])) : false)) throw new Error('式子看不懂：' + src);   /* 12/20 稽核：只准算式，不准變成程式 */
+    const names = ['sin', 'cos', 'tan', 'exp', 'log', 'sqrt', 'abs', 'atan', 'sinh', 'cosh', 'tanh', 'cbrt', 'log10', 'log2'];
     return new Function(...(vs || ['x']), 'const {' + names.join(',') + '}=Math,PI=Math.PI,E=Math.E;return (' + s + ');'); };
   R.tangent = async p => {
     const sv = el('svg', {}), aw = AW(), ph = aw < 760; let f; try { f = tgCompile(p.f || p.fn || p.expr || p.src || 'x^2'); f(1); } catch (e) { txt(sv, String(e.message || e), 10, 30, { anchor: 'start', size: 18, fill: '#d1453b' }); return sv; }
@@ -2616,6 +2617,8 @@
   document.head.appendChild(css);
   function theme(m) { const d = document.documentElement; d.classList.toggle('dk', !!m.dark);
     if (m.dark) { const L = Math.min(.3, Math.max(.04, +m.lum || .11)); const c = 1 - 2 * L; d.style.setProperty('--dkc', c.toFixed(3)); d.style.setProperty('--dki', (1 / c).toFixed(3)); if (m.bg) d.style.setProperty('--dkbg', m.bg); } }
+  /* 給 gen2.js（12/20 晚各科元件）共用的小工具 */
+  window.__GEN = { el, txt, INK, SUB, ACC, PAL, col, soft, W, wrap, AW, num, fmt, arr, items, marker, live, pulse, mover, mixC, tgCompile, normP };
   addEventListener('message', ev => { const m = ev.data || {}; if (m.cmd === 'theme') theme(m); });
   try { const q = new URLSearchParams(location.search); if (q.get('dk') === '1') theme({ dark: 1, lum: +q.get('lum') || .11, bg: q.get('bg') || '' }); } catch (e) { }
 })();
