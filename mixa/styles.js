@@ -83,11 +83,11 @@
     const Rr = Math.max(150, Math.min(240, (maxW + 30) * n / (2 * Math.PI) + 40)), rx = Math.max(100, Math.min(Rr * 1.25, (AW() - maxW) / 2 - 50)), ry = AW() < 700 ? Math.max(Rr, 170) : Math.max(Rr * .92, rx * .8), am = marker(sv, '#8f8f99');   /* 手機窄：橢圓不比舞台寬（以前左右兩格被切掉） */
     const pos = L.map((_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [rx * Math.cos(a), ry * Math.sin(a), a]; });
     const bw = maxW, bh = 58;
-    L.forEach((it, i) => { const [x0, y0] = pos[i], [x1, y1] = pos[(i + 1) % n];
+    const arc = i => { const [x0, y0] = pos[i], [x1, y1] = pos[(i + 1) % n];   /* 一站、一段箭頭依序出現（以前四段弧線先全部畫好、空等站名） */
       const am2 = (pos[i][2] + (i === n - 1 ? pos[0][2] + 2 * Math.PI : pos[i + 1][2])) / 2, mx = rx * 1.1 * Math.cos(am2), my = ry * 1.1 * Math.sin(am2);
       const sh = (x, y, tx, ty) => { const dx = tx - x, dy = ty - y, L0 = Math.hypot(dx, dy) || 1, t = Math.min(bw / 2 / Math.abs(dx / L0 || 1e-9), bh / 2 / Math.abs(dy / L0 || 1e-9)) + 8; return [x + dx / L0 * t, y + dy / L0 * t]; };
       const [ax, ay] = sh(x0, y0, mx, my), [bx, by] = sh(x1, y1, mx, my);
-      el('path', { d: `M${ax},${ay} Q${2 * mx - (ax + bx) / 2},${2 * my - (ay + by) / 2} ${bx},${by}`, fill: 'none', stroke: '#8f8f99', 'stroke-width': 2.5, 'marker-end': am, 'data-k': 'sa:' + i }, sv); });
+      el('path', { d: `M${ax},${ay} Q${2 * mx - (ax + bx) / 2},${2 * my - (ay + by) / 2} ${bx},${by}`, fill: 'none', stroke: '#8f8f99', 'stroke-width': 2.5, 'marker-end': am, 'data-k': 'sa:' + i }, sv); };
     L.forEach((it, i) => { const st = stState(i, cur), id = it.id || i, [x, y] = pos[i], c = col(it.color, i), g = el('g', { 'data-k': 'st:' + id }, sv);
       const ls = wrap(it.label, 21, bw - 20).slice(0, 2), h = bh + (ls.length - 1) * 24;
       el('rect', { x: x - bw / 2, y: y - h / 2, width: bw, height: h, rx: h / 2, fill: st === 'now' ? ACC : st === 'done' ? DONE : soft(c, .14), stroke: st === 'now' ? ACC : soft(c, .6), 'stroke-width': 2 }, g);
@@ -95,7 +95,7 @@
       el('circle', { cx: x - bw / 2 + 4, cy: y - h / 2 + 4, r: 14, fill: st === 'now' ? '#fff' : c, stroke: st === 'now' ? ACC : 'none', 'stroke-width': 2 }, g);
       txt(g, i + 1, x - bw / 2 + 4, y - h / 2 + 5, { size: 15, weight: 800, base: 'central', fill: st === 'now' ? ACC : '#fff' });
       if (it.note) { const out = Math.sign(Math.cos(pos[i][2])) || 0, nx = out ? x + out * (bw / 2 + 12) : x, ny = out ? y : y + (Math.sin(pos[i][2]) > 0 ? h / 2 + 26 : -h / 2 - 14); wrap(it.note, 17, 160).slice(0, 2).forEach((s, j) => txt(g, s, nx, ny + j * 21, { size: 17, fill: SUB, anchor: out > 0 ? 'start' : out < 0 ? 'end' : 'middle' })); }
-      if (st === 'now') pulse(live(sv, 'st' + id), x, y, h / 2); });
+      if (st === 'now') pulse(live(sv, 'st' + id), x, y, h / 2); arc(i); });
     const ctr = p.center || p.title; if (ctr) wrap(ctr, 22, rx * 1.1).slice(0, 2).forEach((s, j, a) => txt(sv, s, 0, 8 + (j - (a.length - 1) / 2) * 28, { size: 22, weight: 700, fill: SUB, k: 'stc' + j }));
     return sv;
   };
@@ -150,8 +150,9 @@
       return f0(s === 'col' ? { ...p, dir: 'col' } : p); }; }
 
   /* ================= card：名詞卡 ================= */
-  const pickCard = p => { const s = STY(p); if (/hero|big|大/.test(s)) return 'hero'; if (/split|side|左右/.test(s)) return 'split'; if (/tile|grid|格/.test(s)) return 'tiles'; if (/classic|plain|list/.test(s)) return null;
+  const pickCard = p => { const s = STY(p); if (/hero|big|大/.test(s)) return 'hero'; if (/split|side|左右/.test(s)) return 'split'; if (/tile|grid|格/.test(s)) return 'tiles'; if (/quote|名句|引/.test(s)) return 'quote'; if (/classic|plain|list/.test(s)) return null;
     if (!auto()) return null; const pts = arr(p.points), term = String(p.term || p.title || '');
+    if (isQuote(term)) return 'quote';
     if (pts.length >= 3 && pts.length <= 6 && pts.every(x => W(x, 20) <= 260)) return pickBy(term, ['tiles', 'split', null]);
     if (!pts.length && String(p.def || '').length <= 40 && !p.eg) return pickBy(term, ['hero', null]);
     if (pts.length >= 1) return pickBy(term, ['split', null]);
@@ -190,6 +191,29 @@
       else if (r[0] === 'p') { if (!r[4]) el('circle', { cx: x + 6, cy: r[2] - 7, r: 5, fill: c }, g); txt(g, r[1], x + 22, r[2], { anchor: 'start', size: 21, k: 'cdp' + r[3] + (r[4] ? '_' + r[4] : '') }); }
       else { el('rect', { x: x - 6, y: r[2], width: rw - 40, height: r[1].length * 28 + 16, rx: 10, fill: soft(c, .12), 'data-k': 'cdeg' }, g); r[1].forEach((s, j) => txt(g, s, x + 8, r[2] + 27 + j * 28, { anchor: 'start', size: 19, fill: '#45454d', k: 'cdg' + j })); } });
     return sv; };
+  /* 名句卡：名詞是一整句話（詩句、名言、定理的一句話敘述）時，用大引號＋置中的句子，下面才是解釋與出處 */
+  const QPUNCT = /[，。；！？、「」『』,;!?]/;
+  const isQuote = term => { const n = [...term].length; return n >= 8 && n <= 48 && QPUNCT.test(term); };
+  /* 依標點斷行：整個子句放得下就不拆（以前「奔流到海／不復回。」「憑空消／失。」只剩一兩個字掉到下一行） */
+  const qwrap = (t, z, mw) => { const cl = String(t).match(/[^，。；！？,;!?]+[，。；！？,;!?]*/g) || [String(t)], out = []; let cur = '';
+    cl.forEach(c => { if (!cur) cur = c; else if (W(cur + c, z) <= mw) cur += c; else { out.push(cur); cur = c; } if (W(cur, z) > mw) { const ch = [...cur], k = Math.ceil(W(cur, z) / mw), per = Math.ceil(ch.length / k); for (let a = 0; a < ch.length; a += per) { let b = Math.min(ch.length, a + per); while (b < ch.length && /[，。；！？、,;!?」』）)]/.test(ch[b])) b++; out.push(ch.slice(a, b).join('')); a = b - per; } cur = out.pop(); } });   /* 一個子句太長：平均切成幾段（不要最後剩一個字），標點不放行首 */
+    if (cur) out.push(cur); return out; };
+  const cardQuote = p => {
+    const sv = el('svg', {}), term = String(p.term || p.title || '').replace(/^[「『“"]|[」』”"]$/g, ''), c = col(p.color, 1), qc = soft(c, .6), src = p.from || p.source || p.author || p.en || '';
+    const Wd = Math.max(400, Math.min(680, AW() - 20, Math.max(Math.min(W(term, 36), 600), Math.min(W(p.def, 23), 560)) + 120));
+    const g = el('g', {}, sv); let y = 0;
+    el('rect', { x: 0, y: 0, width: Wd, height: 10, rx: 18, fill: soft(c, .07), stroke: soft(c, .4), 'stroke-width': 1.6, 'data-k': 'cdbox' }, g);
+    /* 引號畫成線（不是字）：重疊檢查不會把它當成字去推開句子 */
+    el('path', { d: 'M60,26 H36 V66', fill: 'none', stroke: qc, 'stroke-width': 6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-k': 'cdq0' }, g);
+    const ls = qwrap(term, 36, Wd - 130); y = 36;
+    ls.forEach((t, j) => { y += 50; txt(g, t, Wd / 2, y, { size: 36, weight: 800, fill: INK, k: 'cdt' + (j || '') }); });
+    y += 44; el('path', { d: `M${Wd - 36},${y - 40} V${y} H${Wd - 60}`, fill: 'none', stroke: qc, 'stroke-width': 6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-k': 'cdq1' }, g);
+    if (src) txt(g, '—— ' + src, Wd - 76, y - 4, { size: 20, fill: c, weight: 700, anchor: 'end', k: 'cde' });
+    const dl = wrap(p.def || '', 23, Wd - 90); if (dl.length) { y += 22; el('line', { x1: 50, y1: y, x2: Wd - 50, y2: y, stroke: soft(c, .35), 'stroke-width': 1.5, 'stroke-dasharray': '5 5' }, g); dl.forEach((t, j) => { y += 36; txt(g, t, Wd / 2, y, { size: 23, fill: '#3a3a42', k: 'cdd' + j }); }); }
+    arr(p.points).forEach((t, j) => { y += 32; txt(g, '· ' + t, Wd / 2, y, { size: 20, fill: '#55555d', k: 'cdp' + j }); });
+    if (p.eg) { y += 18; const el2 = wrap(p.eg, 19, Wd - 100); el('rect', { x: 40, y, width: Wd - 80, height: el2.length * 28 + 20, rx: 12, fill: soft(c, .12), 'data-k': 'cdeg' }, g); el2.forEach((t, j) => txt(g, t, Wd / 2, y + 30 + j * 28, { size: 19, fill: '#45454d', k: 'cdg' + j })); y += el2.length * 28 + 20; }
+    g.querySelector('rect').setAttribute('height', y + 30);
+    return sv; };
   const cardTiles = p => {
     const sv = el('svg', {}), term = String(p.term || p.title || ''), c = col(p.color, 1), P = arr(p.points), n = P.length, cols = n <= 3 ? n : n === 4 ? 2 : 3, gap = 16;
     const tw = Math.max(170, Math.min(250, (Math.min(AW(), 760) - gap * (cols - 1)) / cols)), Wd = cols * tw + gap * (cols - 1);
@@ -207,7 +231,7 @@
     if (p.eg) { const el2 = wrap(p.eg, 19, Wd - 30); el('rect', { x: 0, y, width: Wd, height: el2.length * 28 + 20, rx: 10, fill: '#f4f4f7', 'data-k': 'cdeg' }, sv); el2.forEach((s, j) => txt(sv, s, 16, y + 28 + j * 28, { anchor: 'start', size: 19, fill: '#45454d', k: 'cdg' + j })); }
     return sv; };
   { const f0 = R.card; R.card = async p => { p = G.normP('card', p || {}) || {}; const s = keep('card', p, String(p.term || p.title || ''), () => pickCard(p));
-      try { if (s === 'hero') return cardHero(p); if (s === 'split') return cardSplit(p); if (s === 'tiles') return cardTiles(p); } catch (e) { console.warn('card style', s, e); }
+      try { if (s === 'quote') return cardQuote(p); if (s === 'hero') return cardHero(p); if (s === 'split') return cardSplit(p); if (s === 'tiles') return cardTiles(p); } catch (e) { console.warn('card style', s, e); }
       return f0(p); }; }
 
   /* ================= compare：對照 ================= */
