@@ -107,7 +107,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.0440）
+/* Note Things Beta：三段式語音轉接層（build 1220.0456）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -14527,7 +14527,7 @@ window.__v15deep=V15.deep;
   if(document.body)add();else addEventListener('DOMContentLoaded',add);addEventListener('resize',()=>setTimeout(place,60));setInterval(place,500);})();
 /* 12/15 教學路線：換科目或章節時，背景請 Sonnet 排一條 5～7 節的連貫路線（同一個貫穿例子；每節含定義、公式、例題）。
    只在催老師接著教、重連時當參考給老師，不會擋老師換主題或回答問題。v15_route=0 關 */
-V15.plan=(topic,why)=>{if(!V15.beta||LSG('v15_route')==='0'||!ckey()||!topic)return;const dp=!!(V15.deep&&V15.deep.on);if(V15.route&&V15.route.topic===topic&&!!V15.route.deep===dp)return;
+V15.plan=(topic,why)=>{if(!V15.beta||LSG('v15_route')==='0'||!ckey()||!topic)return;const dp=!!(V15.deep&&V15.deep.on);if(V15.route&&V15.route.topic===topic&&!!V15.route.deep===dp)return;if(V15.route&&!!V15.route.deep===dp&&String(V15.route.topic).split('：')[0]===String(topic).split('：')[0]&&Date.now()-V15.route.t<180000)return;
   const r={topic,secs:null,t:Date.now(),deep:dp};V15.route=r;log('程式','排教學路線：'+topic+(dp?'（深度）':''));
   const sys='你替一對一家教排一條教學路線。學生是初學者，老師用語音加動畫教。輸出 JSON：{"secs":["…"]}，'+(dp?'6～9 節，每節一行 60 字內，寫「這節要教的觀念＋為什麼需要它＋要完整推導或證明的式子＋一題基本例題和一題變化題＋一個常見錯誤」。學生選了深度模式，要學得透，推導不可省略。':'5～7 節，每節一行 40 字內，寫「這節要教的觀念＋要講的公式或算法＋一個例題」。')+'前後要接得起來（後一節用到前一節），盡量用同一個貫穿例子；'+(window.__mixBrute()?"每節直接先給這節的定理或公式，再拆解與例題，並標出可以連到的相似觀念；":"每節先用具體例子或現象鋪陳、再命名新名詞，名詞在拿來用之前一定已經講清楚；")+'最後一節是綜合練習。一律繁體中文、台灣用語。只輸出 JSON。';
   Claude.call({system:sys,messages:[{role:'user',content:'主題：'+topic+(why?'\n學生剛才說：「'+String(why).slice(0,120)+'」':'')}],m:'claude-sonnet-5-5',effort:'low',max_tokens:dp?5000:4000,timeout:60000,task:'v15route'}).then(x=>{
