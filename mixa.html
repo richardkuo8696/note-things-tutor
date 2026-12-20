@@ -140,7 +140,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.1237）
+/* Note Things Beta：三段式語音轉接層（build 1220.1308）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -2209,7 +2209,11 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
     '.mxBtn.pri{background:var(--mxfg,#111);color:var(--mxbg,#fff);border-color:transparent}.mxBtn:disabled{opacity:.45;cursor:default}' +
     '.mxBar{height:6px;border-radius:3px;background:rgba(127,127,127,.25);overflow:hidden;margin:4px 0 12px}.mxBar i{display:block;height:100%;width:0;background:var(--mxfg,#111);transition:width .3s}' +
     '#mxRec{position:fixed;inset:0;z-index:2147483600;display:none;flex-direction:column;background:var(--mxbg,#fff);color:var(--mxfg,#111);font:14px/1.5 -apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;text-align:left}' +
-    '#mxRec .hd{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid rgba(127,127,127,.25)}#mxRec .hd b{flex:1;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    /* 12/20 Richard 截圖「不知道怎麼退出」：根因是在 App 外框裡，外框的「學習／筆記」工具列浮在左上、蓋住了這裡的返回鍵和標題。
+       現在右上有一顆寫著「關閉」的鍵（外框不會蓋到），Esc 也能關；在外框裡左邊讓出工具列的位置。 */
+    '#mxRec .hd{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid rgba(127,127,127,.25)}html.u2shell #mxRec .hd{padding-left:min(340px,42vw)}' +
+    '#mxRec .mxX{flex:none;display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px 0 10px;border-radius:10px;border:1px solid rgba(127,127,127,.45);background:var(--mxfg,#111);color:var(--mxbg,#fff);font:inherit;font-weight:600;cursor:pointer}' +
+    '#mxRec .mxX svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}#mxRec .hd b{flex:1;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
     '#mxRec .ib{width:40px;height:40px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;cursor:pointer;padding:0}' +
     '#mxRec .ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#mxRec .ib.on{background:var(--mxfg,#111);color:var(--mxbg,#fff)}' +
     '#mxRec .ls{flex:1;overflow:auto;padding:12px 14px}#mxRec .it{padding:12px 14px;border:1px solid rgba(127,127,127,.3);border-radius:12px;margin:0 0 10px;cursor:pointer}' +
@@ -2335,10 +2339,11 @@ says 的數量要等於那一段的格數。不要其他文字。`;
   let R = null, PL = null;
   function root() {
     if (R) return R; addCss(); R = document.createElement('div'); R.id = 'mxRec';
-    R.innerHTML = '<div class="hd">' + ib('back', '返回') + '<b>上課紀錄</b></div><div class="cs"></div><div class="ls"></div>' +
+    R.innerHTML = '<div class="hd">' + ib('back', '返回') + '<b>上課紀錄</b><button type="button" class="mxX" data-a="x" title="關閉（Esc）" aria-label="關閉上課紀錄"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><span>關閉</span></button></div><div class="cs"></div><div class="ls"></div>' +
       '<div class="pl"><div class="stg"></div><div class="sub"></div><div class="ctl">' + ib('prev', '上一格') + ib('play', '播放') + ib('next', '下一格') +
       '<div class="prog"><i></i><u></u></div><span class="tm">0:00 / 0:00</span>' + ib('cc', '字幕') + ib('dl', '存成影片') + '<div class="seg"><button type="button" data-v="hl">精華版</button><button type="button" data-v="raw">原版</button></div></div><div class="ch"></div></div>';
     document.body.appendChild(R);
+    R.querySelector('[data-a=x]').onclick = () => close();
     R.querySelector('[data-a=back]').onclick = () => { if (PL) { stopPl(); showList(); } else close(); };
     R.querySelector('[data-a=play]').onclick = () => PL && (PL.playing ? pause() : resume());
     R.querySelector('[data-a=prev]').onclick = () => PL && seek(Math.max(0, PL.n - 1), true);
@@ -2346,7 +2351,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
     R.querySelector('[data-a=cc]').onclick = () => { const off = LSG('mixa_rec_cc') === '0'; try { localStorage.setItem('mixa_rec_cc', off ? '1' : '0'); } catch (e) {} ccSync(); };
     R.querySelector('.prog').onclick = e => { if (!PL) return; const r = e.currentTarget.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * PL.total; let a = 0; for (let j = 0; j < PL.clips.length; j++) { if (a + PL.clips[j].dur > x) { seek(j, true); return; } a += PL.clips[j].dur; } };
     R.querySelectorAll('.seg button').forEach(b => b.onclick = () => { if (PL && b.dataset.v !== PL.mode && !b.disabled) openPl(PL.id, b.dataset.v); });
-    addEventListener('resize', place); addEventListener('keydown', e => { if (!R || R.style.display !== 'flex' || !PL) return; if (e.key === ' ') { e.preventDefault(); PL.playing ? pause() : resume(); } else if (e.key === 'ArrowRight') seek(Math.min(PL.clips.length - 1, PL.n + 1), true); else if (e.key === 'ArrowLeft') seek(Math.max(0, PL.n - 1), true); });
+    addEventListener('resize', place); addEventListener('keydown', e => { if (!R || R.style.display !== 'flex') return; if (e.key === 'Escape') { e.preventDefault(); close(); return; } if (!PL) return; if (e.key === ' ') { e.preventDefault(); PL.playing ? pause() : resume(); } else if (e.key === 'ArrowRight') seek(Math.min(PL.clips.length - 1, PL.n + 1), true); else if (e.key === 'ArrowLeft') seek(Math.max(0, PL.n - 1), true); });
     addEventListener('message', onMsg);
     return R; }
   const ccSync = () => { if (!R) return; const on2 = LSG('mixa_rec_cc') !== '0'; R.querySelector('.sub').classList.toggle('off', !on2); R.querySelector('[data-a=cc]').classList.toggle('on', on2); };
