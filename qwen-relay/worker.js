@@ -34,20 +34,22 @@
      POST /claude/v1/messages          → 轉給 Anthropic（串流原樣回傳）
      GET  /ping?p=通行證 ／ /ws?p=通行證  → 千問
      GET/PUT/DELETE /files…            → 雲端空間（R2，綁定 FILES；做法在 files.js）
-     POST /ocr ／ /ocr/sum              → 文字辨識（千問 qwen-vl-ocr／qwen-flash，金鑰同 DASHSCOPE_KEY；做法在 ocr.js），花費算進 Claude 同一個每日上限 */
+     POST /ocr ／ /ocr/sum              → 文字辨識（千問 qwen-vl-ocr／qwen-flash，金鑰同 DASHSCOPE_KEY；做法在 ocr.js），花費算進 Claude 同一個每日上限
+     GET  /usage                        → 這個帳號今天／本月的 AI 用量點數與各項明細（usage.js 的說明）
+
+   AI 用量點數（12/20 Richard：「一點就當作一塊錢的費用」）：
+     每一筆實際花費（Claude 各模型 token 含快取、網路搜尋、千問聽寫、念稿、OCR）照帳號、日期、項目記在 D1 的 ledger 表，
+     點數＝美元 × 匯率（USD_TWD，預設見 usage.js 的 USD_TWD）÷ 每點台幣（1）。上限開關：USER_DAY_PTS／USER_MONTH_PTS（不填或 0＝無上限，目前測試期不填）。 */
 
 import { files } from './files.js';
 import { ocr } from './ocr.js';
+import { record, usageReport, pointsOver, claudeItem, CLAUDE_PRICE, SEARCH_USD, QW_PRICE } from './usage.js';
 
 const DEF_CID = '728866418475-m7dno0bq9hv88nf3kot4150eru8gsl8h.apps.googleusercontent.com';
 const DEF_ORIGINS = ['https://richardkuo8696.github.io', '*.note-things-tutor.pages.dev', 'https://appassets.androidplatform.net', 'http://localhost', 'http://127.0.0.1'];
-const MODELS = {   // 美元／百萬 token：輸入、輸出、快取讀；快取寫＝輸入 × 1.25。只放行這幾個。
-  'claude-opus-5-5': [4, 20, 0.2], 'claude-sonnet-5-5': [2, 10, 0.1], 'claude-haiku-5-5': [0.1, 0.5, 0.01] };
-const SEARCH_USD = 0.01;   // 網路搜尋每次
+const MODELS = CLAUDE_PRICE;   // 只放行這幾個；單價在 usage.js
 const MAX_TOKENS = 32000;
 const SESSION_DAYS = 30;
-/* 千問單價（新加坡區，12/19 查）：聽寫 0.00009/秒（16k PCM＝每秒 32000 位元組）；念稿官方約 0.000013/字，複製聲音價格沒公開，保守用 0.00003/字 */
-const QW_ASR_USD_PER_BYTE = 0.00009 / 32000, QW_TTS_USD_PER_CHAR = 0.00003;
 const QW_MAX_MS = 2 * 3600e3, QW_FLUSH_MS = 15000, QW_MAX_SOCKETS = 12;
 /* Claude 請求只轉送這些欄位（App 實際用到的）；其他欄位一律拒絕，免得開到計價沒算到的功能 */
 const BODY_KEYS = new Set(['model', 'max_tokens', 'messages', 'system', 'stream', 'tools', 'tool_choice', 'thinking', 'temperature', 'top_p', 'top_k', 'stop_sequences', 'metadata', 'output_config', 'output_format', 'cache_control']);
@@ -103,14 +105,11 @@ async function today(env, key) {
   const D = await db(env); if (!D) { const m = MEM[key] || { usd: 0, n: 0 }; return { usd: m.usd, n: m.n }; }
   const r = await D.prepare('SELECT usd, n FROM spend WHERE day = ?').bind(key).first(); return { usd: r ? +r.usd : 0, n: r ? +r.n : 0 };
 }
-function costOf(model, u) { const p = MODELS[model]; if (!p || !u) return 0;
-  const cw = u.cache_creation_input_tokens || 0, cr = u.cache_read_input_tokens || 0;
-  return ((u.input_tokens || 0) * p[0] + cw * p[0] * 1.25 + cr * p[2] + (u.output_tokens || 0) * p[1]) / 1e6
-    + ((u.server_tool_use && u.server_tool_use.web_search_requests) || 0) * SEARCH_USD; }
-/* 預扣額：輸入以「字數」當 token（中文大約一字一 token，偏保守），全部當快取寫入價；輸出以 max_tokens 計；網路搜尋以 max_uses 計 */
+const costOf = (model, u) => claudeItem(model, u).usd;
+/* 預扣額：輸入以「字數」當 token（中文大約一字一 token，偏保守），全部當快取寫入價（1 小時快取＝輸入 × 2）；輸出以 max_tokens 計；網路搜尋以 max_uses 計。Haiku 超過 10 萬 token 用長文單價 */
 function reserveOf(body, rawLen) {
-  const p = MODELS[body.model]; const inTok = Math.min(400000, rawLen / 1.5);
-  let s = (inTok * p[0] * 1.25 + (+body.max_tokens || 4096) * p[1]) / 1e6;
+  const P = MODELS[body.model]; const inTok = Math.min(400000, rawLen / 1.5), p = P.long && inTok > P.long.over ? P.long : P;
+  let s = (inTok * p.i * 2 + (+body.max_tokens || 4096) * p.o) / 1e6;
   (body.tools || []).forEach(t => { if (t && /^web_search/.test(t.type || '')) s += (+t.max_uses || 5) * SEARCH_USD; });
   return s;
 }
@@ -121,7 +120,7 @@ async function meter(stream, model) { const rd = stream.getReader(); let buf = '
     if (j.type === 'message_start' && j.message && j.message.usage) u = { ...u, ...j.message.usage };
     else if (j.type === 'message_delta' && j.usage) u = { ...u, ...j.usage }; };
   try { for (;;) { const { done, value } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); let i; while ((i = buf.indexOf('\n\n')) >= 0) { take(buf.slice(0, i)); buf = buf.slice(i + 2); } } } catch (e) {}
-  if (buf) take(buf); return costOf(model, u); }
+  if (buf) take(buf); return u; }
 
 /* ---------- 通行證：v1.<內容>.<簽章>（HMAC-SHA256）；內容 {w 誰, x 到期, i 發出時間, j 編號} ---------- */
 let hk = null, hkFor = '';
@@ -190,7 +189,7 @@ function cleanBody(body) {
     const ty = t.type || 'custom'; if (ty !== 'custom' && !/^web_search_\d+$/.test(ty)) return '不開放的工具：' + ty; }
   return '';
 }
-async function claude(req, env, ctx, c, path, gate) {
+async function claude(req, env, ctx, c, path, gate, who) {
   if (path !== '/v1/messages') return json(c, { error: { type: 'not_allowed', message: '伺服器只開放 /v1/messages' } }, 404);
   if (!env.ANTHROPIC_KEY) return json(c, { error: { type: 'server', message: '伺服器還沒設定 ANTHROPIC_KEY' } }, 500);
   const raw = await req.text(); let body = {}; try { body = JSON.parse(raw || '{}'); } catch (e) { return json(c, { error: { type: 'invalid_request_error', message: '內容不是 JSON' } }, 400); }
@@ -209,11 +208,13 @@ async function claude(req, env, ctx, c, path, gate) {
   /* 預扣、撤銷檢查跟上游請求同時跑（不多等）；任何一個不通過就取消上游 */
   const ac = new AbortController();
   const resP = warm ? Promise.resolve(0) : bump(env, day, reserve, 0);
+  const capP = warm ? Promise.resolve('') : pointsOver(env, who.w).catch(() => '');   // 點數上限（預設關，關著就不查）
   const upP = fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: h, body: warm ? raw : JSON.stringify(body), signal: ac.signal });
   const refund = () => warm ? null : ctx.waitUntil(bump(env, day, -reserve, 0).catch(() => {}));
-  let tot = 0, ok = true;
-  try { [tot, ok] = await Promise.all([resP, gate]); } catch (e) { ac.abort(); refund(); return json(c, { error: { type: 'server', message: '伺服器記帳失敗，稍後再試' } }, 503); }
+  let tot = 0, ok = true, capMsg = '';
+  try { [tot, ok, capMsg] = await Promise.all([resP, gate, capP]); } catch (e) { ac.abort(); refund(); return json(c, { error: { type: 'server', message: '伺服器記帳失敗，稍後再試' } }, 503); }
   if (!ok) { ac.abort(); refund(); return json(c, { ok: false, error: '登入已失效，請重新登入', login: true }, 401); }
+  if (capMsg) { ac.abort(); refund(); return json(c, { error: { type: 'rate_limit_error', message: capMsg }, points: true }, 429); }
   if (!warm && tot > claudeCap(env)) { ac.abort(); refund(); return json(c, { error: { type: 'rate_limit_error', message: '今天的 AI 花費已到上限（US$' + claudeCap(env) + '），明天再用或到伺服器調高 DAILY_USD' } }, 429); }
   let up; try { up = await upP; } catch (e) { refund(); return json(c, { error: { type: 'api_error', message: '連不到 Anthropic：' + e.message } }, 502); }
   if (up.status === 401 || up.status === 403) { try { up.body && up.body.cancel(); } catch (e) {} refund(); return json(c, { error: { type: 'server_key', message: '伺服器上的 Claude 金鑰無效或沒有權限（' + up.status + '），請到 Cloudflare 檢查 ANTHROPIC_KEY' } }, 502); }   // 不回 401：401 只代表「你沒登入」
@@ -221,9 +222,11 @@ async function claude(req, env, ctx, c, path, gate) {
   const rid = up.headers.get('request-id'); if (rid) out['request-id'] = rid;
   if (warm) return new Response(up.body, { status: up.status, headers: out });
   if (!up.ok || !up.body) { refund(); return new Response(up.body, { status: up.status, headers: out }); }
-  if (body.stream) { const [a, b] = up.body.tee(); ctx.waitUntil(meter(b, body.model).then(usd => bump(env, day, usd - reserve, 1)).catch(() => {})); return new Response(a, { status: up.status, headers: out }); }
-  const t = await up.text(); let usd = reserve; try { usd = costOf(body.model, JSON.parse(t).usage); } catch (e) {}
-  ctx.waitUntil(bump(env, day, usd - reserve, 1).catch(() => {}));
+  /* 結算：每日上限那筆改成實際金額；點數帳本（ledger）記一筆實際用量 */
+  const settle = u => { const it = claudeItem(body.model, u); return Promise.all([bump(env, day, it.usd - reserve, 1), record(env, who.w, it.rows)]); };
+  if (body.stream) { const [a, b] = up.body.tee(); ctx.waitUntil(meter(b, body.model).then(settle).catch(() => {})); return new Response(a, { status: up.status, headers: out }); }
+  const t = await up.text(); let usg = null; try { usg = JSON.parse(t).usage; } catch (e) {}
+  ctx.waitUntil((usg ? settle(usg) : bump(env, day, 0, 1)).catch(() => {}));
   return new Response(t, { status: up.status, headers: out });
 }
 
@@ -237,7 +240,7 @@ const connect = env => fetch(upstream(env), { headers: { Upgrade: 'websocket', A
 const safeCode = c => (c === 1000 || (c >= 3000 && c <= 4999)) ? c : 1000;
 let sockets = 0;
 const qwFull = msg => { const pair = new WebSocketPair(); pair[1].accept(); pair[1].close(4429, msg); return new Response(null, { status: 101, webSocket: pair[0] }); };
-async function qwen(req, env, ctx, c, u) {
+async function qwen(req, env, ctx, c, u, who) {
   if (!env.DASHSCOPE_KEY) return json(c, { ok: false, error: '伺服器還沒設定 DASHSCOPE_KEY' }, 500);
   const day = 'qw:' + twDay();
   if (u.pathname === '/ping') {
@@ -248,6 +251,7 @@ async function qwen(req, env, ctx, c, u) {
   }
   if ((req.headers.get('Upgrade') || '').toLowerCase() !== 'websocket') return json(c, { ok: false, error: '/ws 要用 WebSocket 連' }, 426);
   if ((await today(env, day)).usd >= qwenCap(env)) return qwFull('今日語音額度用完');
+  const capMsg = await pointsOver(env, who.w).catch(() => ''); if (capMsg) return qwFull('今日點數用完');
   if (sockets >= QW_MAX_SOCKETS) return qwFull('語音連線太多');
   const pair = new WebSocketPair(); const client = pair[0], server = pair[1]; server.accept();
   let up = null;
@@ -255,21 +259,35 @@ async function qwen(req, env, ctx, c, u) {
   catch (e) { server.close(4000, '連不到千問'); return new Response(null, { status: 101, webSocket: client }); }
   up.accept(); sockets++;
   const t0 = Date.now(); let owe = 0, lastFlush = t0, closed = false;
+  /* 點數帳本：聽寫（asr）、念稿（tts）各記一項。先用估計（聽寫按音訊秒數、念稿按字數），
+     千問的 task-finished 如果帶 usage（token、秒數或字數），就用實際數字取代這段估計（差額補正，可能是負的）。 */
+  const L = { asr: { usd: 0, n: 0, sec: 0, chars: 0, tin: 0, tout: 0 }, tts: { usd: 0, n: 0, sec: 0, chars: 0, tin: 0, tout: 0 } };
+  const est = { asr: 0, tts: 0 }, model = { asr: '', tts: '' }, taskKind = new Map();
+  const kindOf = m => /asr|paraformer|gummy/i.test(m || '') ? 'asr' : 'tts';
   const closeBoth = (code, reason) => { if (!closed) { closed = true; sockets = Math.max(0, sockets - 1); ctx.waitUntil(flush(true)); }
     try { server.close(safeCode(code), String(reason || '').slice(0, 30)); } catch (e) {} try { up.close(safeCode(code), String(reason || '').slice(0, 30)); } catch (e) {} };
   /* 累積的花費每 15 秒（和斷線時）寫進 D1；超過上限就斷線 */
   async function flush(final) {
     if (!owe && !final) return; const usd = owe; owe = 0; lastFlush = Date.now();
-    try { const tot = await bump(env, day, usd, final ? 1 : 0); if (!final && tot >= qwenCap(env)) closeBoth(4429, '今日語音額度用完'); } catch (e) {}
+    const rows = ['asr', 'tts'].filter(k => L[k].usd || L[k].n || L[k].sec || L[k].chars).map(k => ({ item: k, ...L[k] }));
+    rows.forEach(r => { L[r.item] = { usd: 0, n: 0, sec: 0, chars: 0, tin: 0, tout: 0 }; });
+    try { const [tot] = await Promise.all([bump(env, day, usd, final ? 1 : 0), record(env, who.w, rows)]); if (!final && tot >= qwenCap(env)) closeBoth(4429, '今日語音額度用完'); } catch (e) {}
   }
   const tick = () => { const now = Date.now();
     if (now - t0 > QW_MAX_MS) { closeBoth(4408, '語音連線超過 2 小時'); return; }
     if (now - lastFlush > QW_FLUSH_MS) ctx.waitUntil(flush(false)); };
+  const add = (k, usd, f) => { owe += usd; L[k].usd += usd; for (const x in f) L[k][x] += f[x]; };
   server.addEventListener('message', e => {
-    if (typeof e.data === 'string') { try { const j = JSON.parse(e.data), t = j && j.payload && j.payload.input && j.payload.input.text; if (typeof t === 'string') owe += t.replace(/\s/g, '').length * QW_TTS_USD_PER_CHAR; } catch (x) {} }
-    else owe += (e.data.byteLength || 0) * QW_ASR_USD_PER_BYTE;
+    if (typeof e.data === 'string') { try { const j = JSON.parse(e.data), h = (j && j.header) || {}, pl = (j && j.payload) || {};
+      if (h.action === 'run-task') { const k = kindOf(pl.model); model[k] = String(pl.model || ''); if (h.task_id) taskKind.set(h.task_id, k); L[k].n++; }
+      const t = pl.input && pl.input.text; if (typeof t === 'string') { const n = t.replace(/\s/g, '').length, usd = n * QW_PRICE.estTtsChar; est.tts += usd; add('tts', usd, { chars: n }); } } catch (x) {} }
+    else { const b = e.data.byteLength || 0, sec = b / 32000, usd = sec * QW_PRICE.estAsrSec; est.asr += usd; add('asr', usd, { sec }); }   // 16k 16 位元 PCM＝每秒 32000 位元組
     try { up.send(e.data); } catch (x) { closeBoth(4001, '轉送失敗'); return; } tick(); });
-  up.addEventListener('message', e => { try { server.send(e.data); } catch (x) {} });
+  up.addEventListener('message', e => {
+    if (typeof e.data === 'string' && e.data.indexOf('"usage"') >= 0) { try { const j = JSON.parse(e.data), h = j.header || {}, us = j.payload && j.payload.usage;
+      if (h.event === 'task-finished' && us) { const k = taskKind.get(h.task_id) || 'asr', real = QW_PRICE.of(model[k], k, us);
+        if (real) { add(k, real.usd - est[k], { tin: real.tin, tout: real.tout }); est[k] = 0; } } } catch (x) {} }
+    try { server.send(e.data); } catch (x) {} });
   server.addEventListener('close', e => closeBoth(e.code, e.reason));
   up.addEventListener('close', e => closeBoth(e.code, e.reason));
   server.addEventListener('error', () => closeBoth(4002, '網頁端錯誤'));
@@ -305,7 +323,7 @@ export default {
       if (!who && env.LEGACY_PASS_URL === '1' && pass && q && await same(q, pass)) who = { w: 'pass', x: 0, legacy: 1 };
       if (!who) return json(c, { ok: false, error: '請先登入', login: true }, 401);
       const gate = who.legacy ? Promise.resolve(true) : notRevoked(env, who);
-      if (u.pathname.startsWith('/claude/') && req.method === 'POST') return await claude(req, env, ctx, c, u.pathname.slice(7), gate);
+      if (u.pathname.startsWith('/claude/') && req.method === 'POST') return await claude(req, env, ctx, c, u.pathname.slice(7), gate, who);
       if (!await gate) return json(c, { ok: false, error: '登入已失效，請重新登入', login: true }, 401);
       if (u.pathname === '/auth/logout' && req.method === 'POST') {
         const { all } = await req.json().catch(() => ({})); const D = await db(env);
@@ -318,11 +336,12 @@ export default {
         const [a, b] = await Promise.all([today(env, twDay()), today(env, 'qw:' + twDay())]);
         return json(c, { ok: true, who: who.w, exp: who.x || 0, today: { usd: +a.usd.toFixed(4), n: a.n, cap: claudeCap(env) }, voice: { usd: +b.usd.toFixed(4), cap: qwenCap(env) }, d1: !!env.DB, claude: !!env.ANTHROPIC_KEY, qwen: !!env.DASHSCOPE_KEY });
       }
-      if (u.pathname === '/ping' || u.pathname === '/ws') return await qwen(req, env, ctx, c, u);
+      if (u.pathname === '/usage') return json(c, await usageReport(env, who.w, u));   // AI 用量點數（usage.js）
+      if (u.pathname === '/ping' || u.pathname === '/ws') return await qwen(req, env, ctx, c, u, who);
       if (u.pathname === '/files' || u.pathname.startsWith('/files/')) return await files(req, env, c, u, who);   // 雲端空間（files.js）
       if (u.pathname === '/ocr' || u.pathname === '/ocr/sum') return await ocr(req, env, c, u, {   // 文字辨識（ocr.js）：跟 Claude 共用每日花費上限（D1 全域）
-        over: async () => (await today(env, twDay())).usd >= claudeCap(env) ? claudeCap(env) : 0,
-        add: usd => usd > 0 ? ctx.waitUntil(bump(env, twDay(), usd, 1).catch(() => {})) : null });
+        over: async () => (await pointsOver(env, who.w).catch(() => '')) || ((await today(env, twDay())).usd >= claudeCap(env) ? '今天的 AI 花費已到上限（US$' + claudeCap(env) + '），明天再辨識' : ''),
+        add: (usd, row) => usd > 0 ? ctx.waitUntil(Promise.all([bump(env, twDay(), usd, 1), row ? record(env, who.w, [{ ...row, usd }]) : null]).catch(() => {})) : null });
       return json(c, { ok: false, error: '沒有這個網址' }, 404);
     } catch (e) { console.error(e); return json(c, { ok: false, error: '伺服器錯誤，稍後再試' }, 500); }
   }

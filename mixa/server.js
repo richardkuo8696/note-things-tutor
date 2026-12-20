@@ -66,16 +66,16 @@
       const st = document.createElement('style');
       st.textContent = `#ntGate{position:fixed;inset:0;z-index:2147483600;display:none;align-items:center;justify-content:center;background:rgba(255,255,255,.96);font:15px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;color:#111}
 #ntGate .bx{width:min(360px,88vw);padding:28px 24px;border:1px solid #e5e5e5;border-radius:16px;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.08);text-align:center}
-#ntGate h2{margin:0 0 6px;font-size:20px}#ntGate .sub{color:#666;font-size:13px;margin-bottom:18px}
+#ntGate .ntLogo{display:block;margin:0 auto 12px;color:#111}#ntGate h2{margin:0 0 6px;font-size:20px}#ntGate .sub{color:#666;font-size:13px;margin-bottom:18px}
 #ntGate .gbtn{display:flex;justify-content:center;min-height:44px}#ntGate .ntgM{min-height:20px;margin-top:12px;color:#b00020;font-size:13px}
 #ntGate .alt{margin-top:14px;font-size:13px;color:#555;background:none;border:0;text-decoration:underline;cursor:pointer}
 #ntGate form{display:none;margin-top:10px;gap:8px}#ntGate form.on{display:flex}#ntGate input{flex:1;padding:10px;border:1px solid #ccc;border-radius:10px;font-size:15px}
 #ntGate form button{padding:10px 14px;border:0;border-radius:10px;background:#111;color:#fff;font-size:15px}
-@media (prefers-color-scheme: dark){#ntGate{background:rgba(20,20,22,.96);color:#eee}#ntGate .bx{background:#1d1d1f;border-color:#333}#ntGate .sub,#ntGate .alt{color:#aaa}#ntGate input{background:#2a2a2c;color:#eee;border-color:#444}}
+@media (prefers-color-scheme: dark){#ntGate{background:rgba(20,20,22,.96);color:#eee}#ntGate .bx{background:#1d1d1f;border-color:#333}#ntGate .sub,#ntGate .alt{color:#aaa}#ntGate input{background:#2a2a2c;color:#eee;border-color:#444}#ntGate .ntLogo{color:#f1ece2}#ntGate .ntLs{fill:#c9a052}}
 #key,label[for="key"],#key+small,#ckey,label[for="ckey"],#ckey+small,#kG,#btKE2,label[for="btKE2"],#btKC2,label[for="btKC2"],#btKC,label[for="btKC"],#btKE,label[for="btKE"],#btKD,label[for="btKD"],#qwRelay,label[for="qwRelay"],#qwPass,label[for="qwPass"],#btStt option[value="el"],#btStt option[value="dg"],#btTtsP option[value="el"],#btSetBlk>b{display:none!important}`;
       document.head.appendChild(st);
       const d = document.createElement('div'); d.id = 'ntGate';
-      d.innerHTML = '<div class="bx"><h2>登入 Note Things</h2><div class="sub">登入後才能使用 AI 老師</div><div class="gbtn"></div><div class="ntgM"></div>' +
+      d.innerHTML = '<div class="bx"><svg class="ntLogo" viewBox="70 70 380 380" width="64" height="64" aria-hidden="true"><defs><mask id="ntLm"><rect x="0" y="0" width="512" height="512" fill="#fff"/><circle cx="388" cy="124" r="50"/></mask></defs><g mask="url(#ntLm)" fill="currentColor"><circle cx="256" cy="256" r="176" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="256" cy="256" r="160" fill="none" stroke="currentColor" stroke-width="2"/><g transform="translate(176 168)"><rect width="8" height="176"/><rect x="152" width="8" height="176"/><polygon points="0,0 30,0 160,176 130,176"/><rect x="-20" y="-4" width="50" height="6"/><rect x="-20" y="174" width="48" height="6"/><rect x="132" y="-4" width="48" height="6"/></g></g><path d="M388 78 Q388 124 434 124 Q388 124 388 170 Q388 124 342 124 Q388 124 388 78Z" fill="#b08a3e" class="ntLs"/></svg><h2>登入 Note Things</h2><div class="sub">登入後才能使用 AI 老師</div><div class="gbtn"></div><div class="ntgM"></div>' +
         '<button type="button" class="alt">用通行密碼登入</button><form><input type="password" autocomplete="current-password" aria-label="通行密碼" placeholder="通行密碼"><button type="submit">登入</button></form></div>';
       document.body.appendChild(d); this.el = d;
       d.querySelector('.alt').onclick = () => { d.querySelector('form').classList.add('on'); d.querySelector('input').focus(); };
