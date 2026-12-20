@@ -228,6 +228,7 @@ function makeQwStt(cb) { let ws = null, want = false, retry = 0, tid = '', buf =
     if (buf.length) { try { buf.forEach(b => w.send(b64ToBytes(b))); } catch (e) {} buf = []; }
     clearInterval(ka); ka = setInterval(() => { try { if (ws === w && w.readyState === 1 && Date.now() - lastSend > 3000) { w.send(SILB); lastSend = Date.now(); } } catch (e) {} }, 1000);
     w.onclose = ev => { Log.add('聽寫', '千問連線關閉 ' + ev.code + ' ' + QW.why(ev), ev.code !== 1000); if (ws !== w) return; ws = null; clearInterval(ka);
+      if (ev.code === 4429 || ev.code === 4408) { want = false; err('語音：' + QW.why(ev) + '（伺服器的每日語音上限）'); return; }   /* 12/20：伺服器的每日語音額度用完，不要一直重連 */
       if (want && retry++ < 5) setTimeout(() => want && open().then(() => { retry = 0; }).catch(e => err(e.message)), retry > 1 ? 600 : 0); }; }
   const openTry = async () => { try { await open(); } catch (e) { if (noVad && want) { await open(); return; } throw e; } };
   return { async start() { want = true; retry = 0; await openTry(); },
@@ -251,7 +252,7 @@ const QTTS = (() => { let warmP = null, n = 0; let rate = +LS.get('qw_rate', '0'
         if (h.event === 'task-started') { ready = true; q.forEach(snd); q = []; }
         else if (h.event === 'task-finished') fin();
         else if (h.event === 'task-failed') { Log.add('念稿', '千問失敗：' + (h.error_code || '') + ' ' + (h.error_message || ''), true); err('千問念稿：' + String(h.error_message || h.error_code || '').slice(0, 80)); fin(); } };
-      w.onclose = ev => { if (!dead) { if (ev.code !== 1000) Log.add('念稿', '千問連線關閉 ' + ev.code + ' ' + QW.why(ev), true); fin(); } };
+      w.onclose = ev => { if (!dead) { if (ev.code !== 1000) Log.add('念稿', '千問連線關閉 ' + ev.code + ' ' + QW.why(ev), true); if (ev.code === 4429) { err('語音：' + QW.why(ev) + '（伺服器的每日語音上限）'); sent = ''; } fin(); } };
       snd({ header: QW.hdr('run-task', id), payload: { task_group: 'audio', task: 'tts', function: 'SpeechSynthesizer', model: QW.ttsModel(),
         parameters: { text_type: 'PlainText', voice: QW.voice(), format: 'pcm', sample_rate: 24000, volume: QW.vol(), rate: +LS.get('tri_speed', '1') || 1, pitch: 1, enable_ssml: false }, input: {} } }); })
       .catch(e => { err(e.message); fin(); });

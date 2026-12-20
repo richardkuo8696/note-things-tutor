@@ -50,8 +50,22 @@ def engine_html():
     s = sub1(s, '<div id="stage"', '<script>{const q=new URLSearchParams(location.search),w=+q.get("w")||1280,h=+q.get("h")||800;document.write("<style>#stage{width:"+Math.max(560,Math.min(2600,w))+"px!important;height:"+Math.max(400,Math.min(2000,h))+"px!important}</style>");}</script><div id="stage"', '舞台大小')
     if 'src="lib/' in s or n < 5:
         sys.exit('[mixa] engine.html 路徑沒改乾淨')
+    s = engine_csp(s)
     (D / 'engine.html').write_text(s, encoding='utf8')
     print('mixa/engine.html', len(s))
+
+
+def engine_csp(s):
+    """12/20 稽核（模型輸出能變成程式偷通行證）：動畫畫面 iframe 跟 App 同網域，所以加內容安全政策：
+    只准跑本網站的 js 檔和這頁本身兩段內嵌程式（用雜湊認），不准 onerror=…、javascript: 這類模型可能寫進圖裡的程式。
+    'unsafe-eval' 留著：引擎算式要 new Function（算式另外有白名單，sb.js exprOk）。"""
+    import base64, re
+    hs = ["'sha256-" + base64.b64encode(hashlib.sha256(m.encode('utf8')).digest()).decode() + "'" for m in re.findall(r'<script>(.*?)</script>', s, re.S)]
+    assert len(hs) >= 2, 'engine.html 內嵌程式數量變了'
+    csp = ("default-src 'self'; script-src 'self' 'unsafe-eval' " + ' '.join(hs) + "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; "
+           "font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'")
+    i = s.index('<head>') + len('<head>') if '<head>' in s else s.index('>', s.index('<html')) + 1
+    return s[:i] + '<meta http-equiv="Content-Security-Policy" content="' + csp + '">' + s[i:]
 
 
 TEACH = '【引入新概念的順序】（Richard 12/20）預設先讓學生觀察、再命名：先擺出具體的東西或現象（例如「這是一顆球，從這裡放手…」），帶他看到發生什麼、鋪陳出規律，最後才說「這個就叫做…」「這就是…定理」，名詞和符號是對已經看懂的東西取名字。不要一開始就先定義符號或丟名詞。這是彈性的原則，不是死規定：學生直接問定義、複習、或內容本來就該先給定義時，照最自然的方式教。'
@@ -176,9 +190,11 @@ def page():
     # 分鏡顯示中只換顏色（分鏡引擎自己收主題訊息換色），不重建畫板。
     s = sub1(s, "setTimeout(()=>{Board.load(null);Idle.draw(false);},300);",
              "setTimeout(()=>{if(window.__mixShowing&&window.__mixShowing())return;Board.load(null);Idle.draw(false);},300);", '換主題不重置分鏡')
-    # 教學路線：同一科、3 分鐘內不重排；但上次排完之後學生說了要改方向（直接看例題、跳過、換另一個…）就一定重排（12/20 上課紀錄：老師每次 show 都順手呼叫 topic、章節名字每次都改一點，一分鐘重排四次，每次一個 Sonnet 呼叫）
+    # 教學路線：同一科、3 分鐘內不重排；但上次排完之後學生說了要改方向（直接看例題、跳過、換另一個…）就一定重排
+    # 12/20 稽核：以前的判斷字太寬（我想、我要、直接、例題、聽不懂…幾乎每句都中），每句話都觸發一次 Sonnet 重排、路線一直變。
+    # 現在只認「換主題、改講別的、跳過、從頭、回到…」這種明確改方向；聽不懂、要例題、快慢由老師當場調整，不重排整條路線。（12/20 上課紀錄：老師每次 show 都順手呼叫 topic、章節名字每次都改一點，一分鐘重排四次，每次一個 Sonnet 呼叫）
     s = sub1(s, "if(V15.route&&V15.route.topic===topic&&!!V15.route.deep===dp)return;",
-             "const rdir=!!(V15.route&&V15.stu&&V15.stu.t>V15.route.t&&/換|改成|改講|改教|直接|跳過|先講|先教|我想|我要|想看|想學|例題|練習|出題|考我|下一|別的|另一|其他|不要講|不要教|回到|回去|重新|從頭|太難|太簡單|聽不懂|看不懂|深入|詳細|快一點|慢一點/.test(String(V15.stu.x||'')));if(!rdir&&V15.route&&V15.route.topic===topic&&!!V15.route.deep===dp)return;if(!rdir&&V15.route&&!!V15.route.deep===dp&&String(V15.route.topic).split('：')[0]===String(topic).split('：')[0]&&Date.now()-V15.route.t<180000)return;if(rdir)log('程式','學生要求改方向，重排教學路線');", '教學路線不重複排；學生要求改方向時一定重排')
+             "const rdir=!!(V15.route&&V15.stu&&V15.stu.t>V15.route.t&&/換(個|一個)?(主題|單元|章節?|題目|方向|內容|科目?)|改(講|教|成|學)|跳過|先(講|教|學)|不要(講|教)|回到|回去(講|教)|重新(講|教|開始)|從頭|(講|教|學)(別的|另一|其他)|換別的|下一(章|節|個主題|單元)/.test(String(V15.stu.x||'')));if(!rdir&&V15.route&&V15.route.topic===topic&&!!V15.route.deep===dp)return;if(!rdir&&V15.route&&!!V15.route.deep===dp&&String(V15.route.topic).split('：')[0]===String(topic).split('：')[0]&&Date.now()-V15.route.t<180000)return;if(rdir)log('程式','學生要求改方向，重排教學路線');", '教學路線不重複排；學生要求改方向時一定重排')
     # 簡轉繁表 S2T 宣告在 App 的 __main 函式裡面，語音 bridge 的 s2t() 找 window.S2T 找不到，就原樣放行 → 千問聽寫的簡體字直接顯示、送給老師（12/20 截圖「档案之类」）
     s = sub1(s, "let cats=store.getJ('cats',[]),cur=null;", "window.S2T=S2T;let cats=store.getJ('cats',[]),cur=null;", '簡轉繁表給語音 bridge 用')
     # 主題只留統一的淺色／深色：拿掉「舊版風格」收合與舊主題；存過舊主題的人退回深色

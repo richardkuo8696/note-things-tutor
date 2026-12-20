@@ -27,7 +27,43 @@
   }
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const NS = 'http://www.w3.org/2000/svg';
-  const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+  const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) { if (/^on/i.test(k) || (/href$/i.test(k) && /^\s*javascript:/i.test(String(attrs[k])))) continue; e.setAttribute(k, attrs[k]); } if (parent) parent.appendChild(e); return e; };
+  /* ---------- 安全（12/20 稽核）：模型寫的東西只能是「圖」和「算式」，不能變成會執行的程式 ----------
+     根因：以前模型寫的 SVG 直接塞進 innerHTML、只用正規式刪雙引號的 on…=""（單引號、沒引號都能繞過），算式直接丟 new Function；
+     而引擎和 App 同網域，模型被講義或對話裡夾帶的內容誘導寫出一段程式，就能讀走登入通行證。
+     現在：SVG 先在不會執行任何東西的文件裡解析，只留白名單標籤與屬性；算式只准數字、運算子、括號、已知函式與變數名。 */
+  const SVG_OK = new Set(['svg', 'g', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'text', 'tspan', 'textpath', 'defs', 'marker', 'lineargradient', 'radialgradient', 'stop', 'pattern', 'clippath', 'mask', 'use', 'symbol', 'title', 'desc', 'image', 'style', 'filter', 'fegaussianblur', 'feoffset', 'feblend', 'fecolormatrix', 'fecomposite', 'feflood', 'femerge', 'femergenode', 'fedropshadow', 'femorphology', 'feturbulence', 'fedisplacementmap']);
+  const okUrl = v => /^\s*#/.test(v) || /^\s*data:image\/(png|jpe?g|gif|webp);/i.test(v);
+  function cleanSvgTree(root) {
+    const bad = []; const walk = n => { for (const c of [...n.children]) { const t = c.localName.toLowerCase();
+        if (!SVG_OK.has(t)) { bad.push(c); continue; }
+        for (const a of [...c.attributes]) { const nm = a.name.toLowerCase(), v = a.value;
+          if (/^on/.test(nm) || nm === 'formaction' || ((nm === 'href' || nm === 'xlink:href' || nm === 'src') && !okUrl(v)) || (nm === 'style' && /url\s*\(\s*['"]?\s*(?!#)|expression\s*\(|@import/i.test(v)) || (/^(fill|stroke|filter|clip-path|mask|marker-(start|mid|end))$/.test(nm) && /url\s*\(\s*['"]?\s*(?!#)/i.test(v))) c.removeAttribute(a.name); }
+        if (t === 'style') c.textContent = c.textContent.replace(/@import[^;]*;?/gi, '').replace(/url\s*\(\s*['"]?\s*(?!#)[^)]*\)/gi, 'none');
+        walk(c); } };
+    walk(root); bad.forEach(b => b.remove()); return root;
+  }
+  /* 字串 → 乾淨的 <svg> 元素（解析在不會載入圖片、不會跑程式的文件裡做） */
+  function safeSvg(src, wrap) {
+    const doc = new DOMParser().parseFromString('<!DOCTYPE html><html><body>' + (wrap ? '<svg xmlns="' + NS + '">' + src + '</svg>' : src) + '</body></html>', 'text/html');
+    const sv = doc.querySelector('svg'); if (!sv) return document.createElementNS(NS, 'svg');
+    for (const a of [...sv.attributes]) if (/^on/i.test(a.name)) sv.removeAttribute(a.name);
+    return document.importNode(cleanSvgTree(sv), true);
+  }
+  SB.safeSvg = safeSvg;
+  /* 算式白名單：數字、運算子、括號、逗號、?: 與比較；識別字只能是已知函式／常數、宣告過的變數、或單一字母（箭頭函式參數） */
+  const EXPR_NAMES = new Set(['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'exp', 'log', 'log10', 'log2', 'sqrt', 'cbrt', 'abs', 'pow', 'min', 'max', 'round', 'floor', 'ceil', 'hypot', 'sign', 'sinh', 'cosh', 'tanh', 'PI', 'pi', 'E', 'ln', 'deg', 'sind', 'cosd', 'tand', 'asind', 'acosd', 'atand', 'fact', 'sum', 'prod', 'npdf', 'Infinity', 'NaN', 'true', 'false']);
+  function exprOk(s, vars) {
+    s = String(s).replace(/\bMath\.([A-Za-z0-9_]+)\b/g, (m, n) => EXPR_NAMES.has(n) || /^(LN2|LN10|LOG2E|LOG10E|SQRT2|SQRT1_2)$/.test(n) ? 'PI' : '#');   // Math.PI、Math.sin 這種寫法照收
+    if (/[^0-9a-zA-Z_+\-*/%(). ,<>=?:!&|\s]/.test(s)) return false;          // 沒有引號、反引號、方括號、大括號、分號、反斜線
+    if (/\.(?!\d)|(?<!\d)\.(?!\d)/.test(s.replace(/\d*\.\d+(e[+-]?\d+)?|\d+\.(?!\w)/gi, '0'))) return false;   // 點只能在數字裡（不能取屬性）
+    for (const id of s.match(/[A-Za-z_$][\w$]*/g) || []) { if (/^\d/.test(id)) continue;
+      if (id.length === 1 || EXPR_NAMES.has(id) || (vars && vars.has(id))) continue;
+      if (/^e[+-]?\d*$/i.test(id)) continue;
+      return false; }
+    return true;
+  }
+  SB.exprOk = exprOk;
 
   /* ---------- 繪圖器：每種圖一個，輸入是模型熟悉的語言 ---------- */
   let uid = 0;
@@ -40,7 +76,7 @@
     const d = document.createElement('div'); d.style.cssText = 'display:inline-block;padding:6px 10px';
     const lines = Array.isArray(p.src) ? p.src : String(p.src).split('\n');
     for (const ln of lines) { const s = typeof ln === 'string' ? ln : ln.t; const row = document.createElement('div'); row.className = 'texl' + (ln.small ? ' small' : '');
-      row.dataset.k = 'L:' + s; row.innerHTML = katex.renderToString(s, { throwOnError: false, trust: true, strict: false, displayMode: false }); d.appendChild(row);
+      row.dataset.k = 'L:' + s; row.innerHTML = katex.renderToString(s, { throwOnError: false, trust: false, strict: false, displayMode: false }); d.appendChild(row);
       if (row.querySelector('.katex-error')) SB.issues.push({ kind: 'parse', panel: p.id, msg: s }); }
     return d;
   };
@@ -78,7 +114,7 @@
   // 函數與資料圖：模型只給式子與語意點，座標、交點、曲線上的 y 都由引擎算
   function compile(expr) {
     const s = String(expr).replace(/\^/g, '**').replace(/\bln\b/g, 'log');
-    if (/[^0-9a-zA-Z_+\-*/(). ,<>=?:!&|]/.test(s)) throw new Error('bad expr ' + expr);
+    if (/[^0-9a-zA-Z_+\-*/(). ,<>=?:!&|]/.test(s) || !exprOk(s)) throw new Error('bad expr ' + expr);
     const names = ['sin', 'cos', 'tan', 'exp', 'log', 'sqrt', 'abs', 'min', 'max', 'pow', 'floor', 'ceil', 'atan', 'asin', 'acos', 'sign', 'log10', 'log2', 'cbrt', 'round', 'atan2', 'sinh', 'cosh', 'tanh', 'hypot'];   // 跟 {=算式} 用同一套函式
     // eslint-disable-next-line no-new-func
     return new Function('x', 'const {' + names.join(',') + '}=Math,PI=Math.PI,E=Math.E,pi=Math.PI;const npdf=(x,m,s)=>Math.exp(-((x-m)**2)/(2*s*s))/(s*Math.sqrt(2*Math.PI));const e=Math.E;return (' + s + ');');
@@ -240,7 +276,7 @@
     let svg = null, best = -1;
     for (const src of tries) { const id = 'mm' + (++uid); let out; try { out = (await mermaid.render(id, src)).svg; } catch (e) { if (!svg && src === tries[tries.length - 1]) throw e; continue; }
       const vb = out.match(/viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"/); const sc = vb ? Math.min(1180 / +vb[3], 560 / +vb[4]) : 1; if (sc > best * 1.15) { best = sc; svg = out; } }
-    const d = document.createElement('div'); d.innerHTML = svg; const s = d.querySelector('svg'); s.style.maxWidth = 'none'; s.removeAttribute('width');
+    const d = document.createElement('div'); d.appendChild(safeSvg(svg)); const s = d.querySelector('svg'); s.style.maxWidth = 'none'; s.removeAttribute('width');
     s.querySelectorAll('[data-id]').forEach(n => n.setAttribute('data-k', (n.classList.contains('edge') || /^L_/.test(n.dataset.id) ? 'e:' : 'n:') + n.dataset.id));
     s.querySelectorAll('g.node:not([data-id]), g.section, g.mindmap-node').forEach(n => n.setAttribute('data-k', 'n:' + n.textContent.trim()));
     return s;
@@ -298,7 +334,7 @@
     if (nets['0'] !== undefined) cells['GND'] = { type: 'gnd', port_directions: { A: 'input' }, connections: { A: [nets['0']] }, attributes: {} };
     const nl = { modules: { top: { ports: {}, cells } } };
     let svgTxt; try { svgTxt = await netlistsvg.render(await skin(), nl); } catch (e) { SB.issues.push({ kind: 'parse', panel: p.id, msg: String(e) }); svgTxt = '<svg></svg>'; }
-    const d = document.createElement('div'); d.innerHTML = svgTxt; const s = d.querySelector('svg'); s.removeAttribute('width'); s.removeAttribute('height');
+    const d = document.createElement('div'); d.appendChild(safeSvg(svgTxt)); const s = d.querySelector('svg'); s.removeAttribute('width'); s.removeAttribute('height');
     // 電路圖內建的 <style> 會套到整頁（讓別的面板的字變成粗體等寬小字）→ 只限定在這張圖裡
     const sc = 'ckt' + (++uid); s.classList.add(sc); s.querySelectorAll('style').forEach(st => { st.textContent = st.textContent.replace(/([^{}]+)\{/g, (m0, sel) => sel.split(',').map(x => { x = x.trim(); if (!x || x.startsWith('@')) return x; return /^svg\b/.test(x) ? x.replace(/^svg/, 'svg.' + sc) : `.${sc} ${x}`; }).join(', ') + ' {'); });
     s.querySelectorAll('g[s\\:type], g').forEach(g => { const m = [...g.classList].find(c => c.startsWith('cell_')); if (m) g.setAttribute('data-k', m); });
@@ -407,7 +443,7 @@
   R.geo = async (p) => {
     const sv = el('svg', {}); const P = {}; const raw = { ...(p.points || {}) };
     // 數值可以是數字、"3*cosd(30)" 這種算式、"{=…}"（已先算好）；全部交給引擎算
-    const num = v => { if (typeof v === 'number') return v; if (v == null || v === '') return 0; const t = String(v).trim(); if (/^-?[\d.]+(e-?\d+)?$/.test(t)) return +t; try { const r = new Function(HELP + 'return (' + t.replace(/\^/g, '**') + ');')(); return typeof r === 'number' ? r : NaN; } catch (_) { return NaN; } };
+    const num = v => { if (typeof v === 'number') return v; if (v == null || v === '') return 0; const t = String(v).trim(); if (/^-?[\d.]+(e-?\d+)?$/.test(t)) return +t; try { if (!exprOk(t.replace(/\^/g, '**'))) return NaN; const r = new Function(HELP + 'return (' + t.replace(/\^/g, '**') + ');')(); return typeof r === 'number' ? r : NaN; } catch (_) { return NaN; } };
     const sub = (a, b) => [a[0] - b[0], a[1] - b[1]], add = (a, b) => [a[0] + b[0], a[1] + b[1]], mul = (a, k) => [a[0] * k, a[1] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1], len = a => Math.hypot(a[0], a[1]) || 1e-12, unit = a => mul(a, 1 / len(a));
     // ---- 常見情境由引擎算：斜面（坡、木塊、受力分解）----
     const extraSegs = [], extraPolys = [], extraVecs = [], extraAngles = [], extraLabels = {};
@@ -576,7 +612,7 @@
       if (n.note) { const t2 = el('text', { x: n.x, y: n.y + (LR ? n.h / 2 + 20 : n.h / 2 + 22), 'text-anchor': 'middle', 'font-size': 16, fill: '#666', 'data-label': 1, 'data-ax': n.x, 'data-ay': n.y + n.h / 2 }, g); t2.textContent = n.note; } });
     sv.setAttribute('data-placelabels', '1'); return sv; };
   R.svg = async (p) => {   // 逃生口：模型自己畫的示意圖（引擎仍負責貼合邊界、字不疊、排版）
-    const d = document.createElement('div'); d.innerHTML = `<svg xmlns="${NS}">${String(p.src).replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son\w+="[^"]*"/gi, '')}</svg>`;
+    const d = document.createElement('div'); d.appendChild(safeSvg(String(p.src).replace(/^\s*<\?xml[^>]*>/i, '').replace(/^\s*<svg\b[^>]*>|<\/svg>\s*$/gi, ''), true));
     const s = d.querySelector('svg'); s.querySelectorAll('svg svg').forEach(x => { while (x.firstChild) x.parentNode.insertBefore(x.firstChild, x); x.remove(); });
     s.querySelectorAll('[id]').forEach(e => e.setAttribute('data-k', 'id:' + e.id)); s.querySelectorAll('text').forEach(t => { t.setAttribute('data-label', 1); t.setAttribute('data-model', 1); if (!t.getAttribute('font-size') && !t.style.fontSize) t.setAttribute('font-size', 18); const fz = parseFloat(t.getAttribute('font-size') || t.style.fontSize); if (fz && fz < 16) { t.setAttribute('font-size', 16); t.style.fontSize = ''; } });   /* 模型的小字統一拉到 16：不然整張圖要推近、裁掉邊 */ s.querySelectorAll('[font-size]').forEach(e => { const fz = parseFloat(e.getAttribute('font-size')); if (fz && fz < 16) e.setAttribute('font-size', 16); });
     // 模型用了 marker-end="url(#a)" 卻沒定義 marker：引擎補一個同名箭頭頭（顏色跟線一樣）
@@ -810,14 +846,15 @@
   // 整段共用的數值：spec.vars（每格可用 set 改），算式裡直接用名字，前後格、旁白與圖保證是同一個數
   let VARS = '';
   function setVars(obj, base) { const out = { ...(base || {}) }; for (const [k, v] of Object.entries(obj || {})) { if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(k)) { SB.issues.push({ kind: 'calc', msg: '變數名稱只能用英文字母：' + k }); continue; }
-      const pre = Object.entries(out).map(([a, b]) => `const ${a}=${b};`).join(''); try { const val = typeof v === 'number' ? v : new Function(HELP + 'return (() => { ' + pre + ' return (' + String(v).replace(/^\{=|\}$/g, '').replace(/\^/g, '**') + '); })();')(); if (typeof val !== 'number' || !isFinite(val)) throw 0; out[k] = val; }
+      const pre = Object.entries(out).map(([a, b]) => `const ${a}=${b};`).join(''); try { if (typeof v !== 'number' && !exprOk(String(v).replace(/^\{=|\}$/g, '').replace(/\^/g, '**'), new Set(Object.keys(out)))) throw 0; const val = typeof v === 'number' ? v : new Function(HELP + 'return (() => { ' + pre + ' return (' + String(v).replace(/^\{=|\}$/g, '').replace(/\^/g, '**') + '); })();')(); if (typeof val !== 'number' || !isFinite(val)) throw 0; out[k] = val; }
       catch (e) { SB.issues.push({ kind: 'calc', msg: '變數 ' + k + ' 算不出來：' + String(v).slice(0, 60) }); } } return out; }
-  const varsSrc = o => Object.entries(o).map(([a, b]) => `const ${a}=${b};`).join('');
+  let VARSET = new Set();
+  const varsSrc = o => { VARSET = new Set(Object.keys(o)); return Object.entries(o).map(([a, b]) => `const ${a}=${b};`).join(''); };
   function calcStr(str) { let out = '', i = 0;
     while (i < str.length) { const j = str.indexOf('{=', i); if (j < 0) { out += str.slice(i); break; } out += str.slice(i, j);
       let d = 1, k = j + 2; for (; k < str.length && d > 0; k++) { if (str[k] === '{') d++; else if (str[k] === '}') d--; } if (d) { out += str.slice(j); break; }
       let body = str.slice(j + 2, k - 1), dg = null; const m = body.match(/\|(\d+)\s*$/); if (m) { dg = +m[1]; body = body.slice(0, m.index); }
-      let rep; try { const val = new Function(HELP + 'return (() => { ' + VARS + ' return (' + body.replace(/\^/g, '**') + '); })();')(); if (typeof val !== 'number' || !isFinite(val)) throw 0; rep = dg != null ? val.toFixed(dg) : (+val.toPrecision(6)).toString(); }
+      let rep; try { if (!exprOk(body.replace(/\^/g, '**'), VARSET)) throw 0; const val = new Function(HELP + 'return (() => { ' + VARS + ' return (' + body.replace(/\^/g, '**') + '); })();')(); if (typeof val !== 'number' || !isFinite(val)) throw 0; rep = dg != null ? val.toFixed(dg) : (+val.toPrecision(6)).toString(); }
       catch (e) { SB.issues.push({ kind: 'calc', msg: '算式算不出來：' + body.slice(0, 80) }); rep = '（算式錯）'; }
       out += rep; i = k; }
     return out; }

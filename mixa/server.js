@@ -5,19 +5,32 @@
    3. App 各處「有沒有金鑰」的判斷，在這一頁一律回答「有」（只在這一頁的讀取上回答，localStorage 裡原本的值不動、也不讀出來，其他頁面不受影響）。
    4. 千問聽寫／念稿：中轉站網址＝伺服器，通行密碼欄＝通行證；ElevenLabs、Deepgram 這一頁不用（要金鑰）。
    5. 設定裡所有金鑰、密碼欄位藏起來，改顯示「已登入」與登出。
-   localStorage nt_srv 可改伺服器網址（預設 qwen-relay）。 */
+   localStorage nt_srv 可改伺服器網址（預設 qwen-relay），只接受 richardkuo8696 的 workers.dev 或本機網址（12/20 稽核：以前任何網址都收，
+   同網域的其他頁面寫一個值就能把所有 AI 請求連同通行證導到別的伺服器）。
+   12/20 稽核也改了：網站閘門的 cookie 改由 Cloudflare 網站本身（/auth/session）發 HttpOnly cookie，網頁程式讀不到；登入後的 next 只能轉到同一個網站；
+   登出會通知伺服器讓這張通行證失效；在 pages.dev 上清掉以前存的真金鑰（github.io 上其他頁面還在用，所以那邊不動）。 */
 (() => {
   const S = window.localStorage, gi = Storage.prototype.getItem, si = Storage.prototype.setItem, ri = Storage.prototype.removeItem;
   const raw = k => { try { return gi.call(S, k); } catch (e) { return null; } };
   const put = (k, v) => { try { si.call(S, k, v); } catch (e) {} }, del = k => { try { ri.call(S, k); } catch (e) {} };
-  const BASE = (raw('nt_srv') || 'https://qwen-relay.richardkuo8696.workers.dev').trim().replace(/\/+$/, '');
+  const DEF = 'https://qwen-relay.richardkuo8696.workers.dev';
+  const BASE = (() => { const v = String(raw('nt_srv') || '').trim().replace(/\/+$/, '');
+    return /^https:\/\/[a-z0-9-]+\.richardkuo8696\.workers\.dev$/.test(v) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(v) ? v : DEF; })();
+  const PAGES = /\.pages\.dev$/.test(location.hostname);
+  if (PAGES) ['ntut_claude_key', 'nqt_nbrain_key', 'nqp:key', 'tri_el_key', 'tri_dg_key', 'qw_pass', 'nt_dev', 'mixa_gdrive_tok'].forEach(k => { if (raw(k) != null) del(k); });
   const CID = '@@GDRIVE_CID@@';
   const sess = () => { try { const o = JSON.parse(raw('nt_srv_sess') || 'null'); return o && o.token && o.exp > Date.now() + 60e3 ? o : null; } catch (e) { return null; } };
   const tok = () => (sess() || {}).token || '';
-  /* Cloudflare 網站（functions/_middleware.js）看 cookie nt_sess 決定給不給看網頁：登入時一起寫，登出時清掉。GitHub Pages 上寫了也沒影響。 */
-  const cookie = (t, exp) => { try { document.cookie = 'nt_sess=' + (t ? encodeURIComponent(t) : '') + '; path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '') + '; max-age=' + (t ? Math.floor((exp - Date.now()) / 1000) : 0); } catch (e) {} };
+  /* Cloudflare 網站（functions/_middleware.js）看 cookie nt_sess 決定給不給看網頁。cookie 由網站的 /auth/session 發（HttpOnly，網頁程式讀不到）；
+     GitHub Pages 上沒有這個網址，送了也沒影響。舊版用 document.cookie 寫的那個也一起清掉。 */
+  const cookie = (t) => { if (!PAGES) return Promise.resolve(); try { document.cookie = 'nt_sess=; path=/; max-age=0'; } catch (e) {}
+    return F0('/auth/session', { method: t ? 'POST' : 'DELETE', headers: { 'content-type': 'application/json' }, body: t ? JSON.stringify({ token: t }) : undefined, credentials: 'same-origin' }).catch(() => {}); };
   const LOGIN = /\/login(\.html)?$/.test(location.pathname);
-  { const s0 = sess(); if (s0 && !/(?:^|;\s*)nt_sess=/.test(document.cookie)) cookie(s0.token, s0.exp); }
+  const F0 = window.fetch.bind(window);
+  if (PAGES && sess() && !LOGIN) { try { if (!sessionStorage.getItem('nt_ck')) { sessionStorage.setItem('nt_ck', '1'); cookie(sess().token); } } catch (e) {} }
+  /* 登出：通知伺服器讓這張（或這個帳號全部的）通行證失效，再清本機 */
+  const logout = async all => { const t = tok(); if (t) { try { await F0(BASE + '/auth/logout', { method: 'POST', headers: { authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify({ all: !!all }) }); } catch (e) {} }
+    del('nt_srv_sess'); await cookie(''); try { google.accounts.id.disableAutoSelect(); } catch (e) {} };
 
   /* ---- 3＋4：這一頁讀到的值 ---- */
   const FAKE = 'sk-ant-server';   // 不是金鑰，只是讓 App 的「有金鑰嗎」判斷通過；真正的請求由下面的 fetch 改走伺服器
@@ -29,7 +42,7 @@
   Storage.prototype.removeItem = function (k) { if (this === S && Object.prototype.hasOwnProperty.call(OVR, k)) return; return ri.call(this, k); };
 
   /* ---- 2：Claude 請求改走伺服器 ---- */
-  const F = window.fetch.bind(window), API = 'https://api.anthropic.com/';
+  const F = F0, API = 'https://api.anthropic.com/';
   window.fetch = function (input, init) {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : (input && input.url) || '';
     if (!url.startsWith(API)) return F(input, init);
@@ -76,11 +89,14 @@
     async login(path, body) { this.msg('登入中…');
       try { const r = await F(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({}));
         if (!r.ok || !j.token) { this.msg(j.error || ('登入失敗（' + r.status + '）')); return; }
-        put('nt_srv_sess', JSON.stringify({ token: j.token, exp: j.exp, who: j.email || '通行密碼' })); cookie(j.token, j.exp); this.msg('');
-        if (LOGIN) { const n = new URLSearchParams(location.search).get('next') || '/'; location.replace(/^\/(?!\/)/.test(n) ? n : '/'); return; }
+        put('nt_srv_sess', JSON.stringify({ token: j.token, exp: j.exp, who: j.email || '通行密碼' })); await cookie(j.token); this.msg('');
+        if (LOGIN) { location.replace(safeNext(new URLSearchParams(location.search).get('next'))); return; }
         this.hide(); Info.render();
       } catch (e) { this.msg('連不到伺服器，請檢查網路'); } }
   };
+
+  /* 登入後要回去的頁面：只能是同一個網站的路徑（12/20 稽核：「/\evil.com」會被瀏覽器當成 //evil.com，變成登入後跳到假網站） */
+  function safeNext(n) { try { const u = new URL(n || '/', location.origin); return u.origin === location.origin ? u.pathname + u.search + u.hash : '/'; } catch (e) { return '/'; } }
 
   /* ---- 5：設定裡顯示登入狀態 ---- */
   const Info = {
@@ -90,9 +106,11 @@
       const s = sess(); b.innerHTML = ''; const t = document.createElement('span');
       t.textContent = s ? '已登入：' + (s.who || '') + '。AI 金鑰都放在伺服器，這裡不用填。' : '還沒登入。'; b.appendChild(t);
       const x = document.createElement('button'); x.type = 'button'; x.textContent = s ? '登出' : '登入'; x.style.cssText = 'margin-left:8px;padding:2px 10px;border-radius:8px;border:1px solid #888;background:none;color:inherit';
-      x.onclick = () => { if (s) { del('nt_srv_sess'); cookie(''); try { google.accounts.id.disableAutoSelect(); } catch (e) {} } Gate.show(); Info.render(); }; b.appendChild(x); }); }
+      x.onclick = async () => { if (s) await logout(false); Gate.show(); Info.render(); }; b.appendChild(x);
+      if (s) { const y = document.createElement('button'); y.type = 'button'; y.textContent = '登出所有裝置'; y.style.cssText = x.style.cssText; y.title = '手機遺失或密碼外流時用：所有裝置上的登入都會失效';
+        let arm = 0; y.onclick = async () => { if (Date.now() - arm > 4000) { arm = Date.now(); y.textContent = '再按一次確定'; return; } await logout(true); Gate.show(); Info.render(); }; b.appendChild(y); } }); }
   };
   const mo = new MutationObserver(() => { if (document.getElementById('btPanel') && !document.querySelector('#btPanel .ntSrvInfo')) Info.render(); });
   document.addEventListener('DOMContentLoaded', () => { mo.observe(document.body, { childList: true }); Info.render(); if (!sess() || LOGIN) Gate.show(); else Gate.build(); });
-  window.__ntSrv = { base: BASE, token: tok, logout: () => { del('nt_srv_sess'); cookie(''); Gate.show(); }, me: () => F(BASE + '/me', { headers: { authorization: 'Bearer ' + tok() } }).then(r => r.json()) };
+  window.__ntSrv = { base: BASE, token: tok, logout: async all => { await logout(all); Gate.show(); }, me: () => F(BASE + '/me', { headers: { authorization: 'Bearer ' + tok() } }).then(r => r.json()) };
 })();
