@@ -591,4 +591,133 @@
     st.forEach((q, i) => { const d0 = el('circle', { cx: A.X(q[0]), cy: A.Y(q[1]), r: 5, fill: INK, 'data-k': 'pv:p' + i }, sv); void d0; txt(sv, String(i + 1), A.X(q[0]) - 8, A.Y(q[1]) - 8, { size: 14, weight: 800, anchor: 'end' }); });
     T(sv, nm, x0, y0 + Hd + 40, { size: small ? 13 : 15, weight: 700, anchor: 'start', k: 'pv:t1' }); T(sv, eff, x0, y0 + Hd + 66, { size: 16, weight: 800, fill: GRN, anchor: 'start', begin: 2.4, k: 'pv:t2' }); T(sv, p.note || '紅＝吸熱、藍＝放熱、紫＝絕熱（不吸放熱）；順時針繞一圈＝對外作功', x0, y0 + Hd + 90, { size: 13, fill: SUB, anchor: 'start', k: 'pv:t3' });
     return fin(sv, x0 + Wd + 190, y0 + Hd + 100, -10, 0); };
+
+  /* ======== 語文 ======== */
+  /* ---------- poem：詩詞（絕句、律詩、詞）。一句一句像寫字一樣出現；韻腳自動圈在偶數句末（也可自己給 rhyme），pairs 標對仗的兩句、字對字連線；
+     notes 在字旁加註；vertical:true 直書右到左 ---------- */
+  R.poem = async p => {
+    const sv = el('svg', {}), small = ph(), lines = arr(p.lines || p.text || []).map(String).map(t => t.replace(/[，。！？、；：,.!?]/g, '').trim()).filter(Boolean).slice(0, 12), vert = !!p.vertical && !small;
+    if (!lines.length) return sv; const maxL = Math.max(...lines.map(l => [...l].length)), fs = small ? (maxL > 7 ? 24 : 28) : (maxL > 9 ? 28 : 34), gap = fs * 1.25, lg = fs * (vert ? 1.6 : 1.9);
+    const rhyme = p.rhyme ? new Set(arr(p.rhyme).map(Number)) : new Set(lines.map((_, i) => i).filter(i => i % 2 === 1 || (i === 0 && lines.length >= 4 && p.firstRhyme))), notes = p.notes || {}, pairs = arr(p.pairs).map(q => Array.isArray(q) ? q.map(Number) : [num(q.a), num(q.b)]);
+    const top = (p.title ? 56 : 10) + (p.author ? 0 : 0); if (p.title) { T(sv, p.title, 0, 28, { size: 24, weight: 800, anchor: 'start', k: 'pm:t' }); if (p.author) T(sv, p.author, [...p.title].length * 25 + 14, 28, { size: 16, fill: SUB, anchor: 'start', k: 'pm:a' }); }
+    const pos = (i, j) => vert ? [(lines.length - 1 - i) * lg + fs / 2, top + j * gap + fs] : [j * gap + fs / 2, top + i * lg + fs];
+    const pairSet = new Map(); pairs.forEach(([a, b], k) => { pairSet.set(a, k); pairSet.set(b, k); });
+    lines.forEach((l, i) => { const ch = [...l], b0 = .2 + i * .4; if (pairSet.has(i)) { const [x1, y1] = pos(i, 0), [x2, y2] = pos(i, ch.length - 1), bg = el('rect', vert ? { x: x1 - fs * .7, y: y1 - fs * 1.05, width: fs * 1.4, height: y2 - y1 + fs * 1.5, rx: 10 } : { x: x1 - fs * .7, y: y1 - fs * 1.05, width: x2 - x1 + fs * 1.4, height: fs * 1.5, rx: 10 }, sv); bg.setAttribute('fill', soft([TEAL, PUR, GOLD][pairSet.get(i) % 3], .14)); bg.setAttribute('data-k', 'pm:bg' + i); fadeIn(bg, b0); }
+      ch.forEach((c, j) => { const [x, y] = pos(i, j), last = j === ch.length - 1, rh = last && rhyme.has(i), t = txt(sv, c, x, y, { size: fs, weight: rh ? 800 : 500, fill: rh ? ORG : INK, k: 'pm:' + i + ':' + j }); t.setAttribute('font-family', '"Noto Serif TC","Songti TC","PMingLiU",serif'); fadeIn(t, b0 + j * .06, .3);
+        if (rh) { const ci = el('circle', { cx: x, cy: y - fs * .36, r: fs * .62, fill: 'none', stroke: ORG, 'stroke-width': 2, 'data-k': 'pm:r' + i }, sv); fadeIn(ci, b0 + ch.length * .06 + .2); } }); });
+    /* 對仗：字對字連線 */
+    pairs.forEach(([a, b], k) => { if (!lines[a] || !lines[b]) return; const n = Math.min([...lines[a]].length, [...lines[b]].length), g = el('g', { 'data-k': 'pm:pr' + k }, sv); for (let j = 0; j < n; j++) { const [x1, y1] = pos(a, j), [x2, y2] = pos(b, j); el('line', vert ? { x1: x1 - fs * .55, y1: y1 - fs * .35, x2: x2 + fs * .55, y2: y2 - fs * .35 } : { x1, y1: y1 + fs * .22, x2, y2: y2 - fs * .95, stroke: '' }, g).setAttribute('stroke', soft([TEAL, PUR, GOLD][k % 3], .9)); } g.setAttribute('stroke-width', 1.6); g.setAttribute('stroke-dasharray', '3 3'); fadeIn(g, .4 + lines.length * .4); });
+    /* 註解：找出字的位置 */
+    let ny = vert ? top + maxL * gap + 40 : top + lines.length * lg + 24, nW = 0; Object.entries(notes).slice(0, 5).forEach(([w, n], k) => { lines.forEach((l, i) => { const j = l.indexOf(w); if (j < 0) return; const [x, y] = pos(i, j); const u = el('line', vert ? { x1: x + fs * .62, y1: y - fs * .9, x2: x + fs * .62, y2: y - fs * .9 + [...w].length * gap - gap * .2 } : { x1: x - fs * .5, y1: y + fs * .22, x2: x - fs * .5 + [...w].length * gap - gap * .2, y2: y + fs * .22 }, sv); u.setAttribute('stroke', BLUE); u.setAttribute('stroke-width', 2.4); u.setAttribute('data-k', 'pm:u' + k); fadeIn(u, 1 + lines.length * .4 + k * .25); });
+      const t = T(sv, `「${w}」${n}`, 0, ny + k * 26, { size: 15, fill: BLUE, weight: 600, anchor: 'start', begin: 1 + lines.length * .4 + k * .25, k: 'pm:n' + k }); void t; nW = Math.max(nW, ([...w].length + [...String(n)].length + 2) * 15); });
+    const nN = Math.min(5, Object.keys(notes).length), yy = ny + nN * 26 + (nN ? 8 : 0), info = p.note || (rhyme.size ? `韻腳：${[...rhyme].filter(i => lines[i]).map(i => [...lines[i]].pop()).join('、')}` + (pairs.length ? '；同色底的兩句對仗（字字相對）' : '') : '');
+    if (info) T(sv, info, 0, yy + 8, { size: 15, weight: 700, fill: ORG, anchor: 'start', k: 'pm:i', begin: .6 + lines.length * .4 });
+    const W1 = vert ? lines.length * lg : maxL * gap; return fin(sv, Math.max(W1, nW, info.length * 15, p.title ? 260 : 0), yy + 20, -10, 0); };
+
+  /* ---------- gloss：文言文逐字解釋。原文每個詞一格、底下小字寫意思（詞性、通假、古今異義），hl 標現在講的詞，最後翻成白話 ---------- */
+  R.gloss = async p => {
+    const sv = el('svg', {}), small = ph(), ws = arr(p.words || p.items).map(w => typeof w === 'string' ? { t: w } : { t: String(w.t || w.w || w.word || ''), n: String(w.n || w.note || w.m || w.mean || ''), tag: w.tag || w.type || '' }), hl = new Set(arr(p.hl).map(Number)), fs = small ? 28 : 34, maxW = small ? AW() - 30 : 820;
+    let x = 0, y = 40, rowH = 0; const cells = ws.map((w, i) => { const cw = Math.max([...w.t].length * fs * 1.05, Math.min(130, Math.max(...G.wrap(w.n, 14, 120).map(l => [...l].length * 14.2)) || 0)) + 18; if (x + cw > maxW && x) { x = 0; y += rowH + 30; rowH = 0; } const nl = w.n ? G.wrap(w.n, 14, cw - 6) : [], h = fs + 18 + nl.length * 19 + (w.tag ? 20 : 0); const c = { x, y, cw, nl, w, i, h }; x += cw + 8; rowH = Math.max(rowH, h); return c; });
+    let W1 = 0; cells.forEach(({ x, y, cw, nl, w, i, h }) => { const g = el('g', { 'data-k': 'gl:' + i }, sv), on = hl.has(i); el('rect', { x, y: y - fs, width: cw, height: h, rx: 10, fill: on ? soft(ORG, .16) : w.n ? soft(BLUE, .06) : 'none', stroke: on ? ORG : 'none', 'stroke-width': 2 }, g);
+      const t = txt(g, w.t, x + cw / 2, y + 4, { size: fs, weight: 700, fill: on ? ORG : INK }); t.setAttribute('font-family', '"Noto Serif TC","Songti TC","PMingLiU",serif');
+      if (w.tag) txt(g, w.tag, x + cw / 2, y + 24, { size: 12, weight: 700, fill: PUR }); nl.forEach((l, k) => txt(g, l, x + cw / 2, y + (w.tag ? 44 : 26) + k * 19, { size: 14, fill: on ? ORG : BLUE, weight: 600 })); fadeIn(g, .2 + i * .22); W1 = Math.max(W1, x + cw); });
+    const yb = y + rowH + 6; let ln = 0; if (p.tr || p.translation) G.wrap('白話：' + (p.tr || p.translation), 17, Math.min(maxW, Math.max(W1, 420))).forEach((l, k) => { T(sv, l, 0, yb + 10 + k * 26, { size: 17, weight: 700, fill: GRN, anchor: 'start', begin: .4 + ws.length * .22, k: 'gl:tr' + k }); ln++; });
+    if (p.note) T(sv, p.note, 0, yb + 16 + ln * 26, { size: 14, fill: SUB, anchor: 'start', k: 'gl:n' });
+    return fin(sv, Math.max(W1, 300), yb + 26 + ln * 26 + (p.note ? 18 : 0), -4, 0); };
+
+  /* ---------- tense：英文時態時間線。依時態名稱由引擎畫課本的標準示意（點、持續、到現在為止、在另一件事之前…）並寫出公式；
+     sentence 是例句（可在 hl 標動詞部分） ---------- */
+  const TENSE = { 'simple present': ['repeat', 'V / V-s', '習慣、事實、常態'], 'present simple': ['repeat', 'V / V-s', '習慣、事實、常態'], 'simple past': ['past', 'V-ed（過去式）', '過去某時已經結束'], 'past simple': ['past', 'V-ed（過去式）', '過去某時已經結束'], 'simple future': ['future', 'will + V', '未來會發生'], 'future simple': ['future', 'will + V', '未來會發生'],
+    'present progressive': ['nowp', 'am/is/are + V-ing', '說話的此刻正在進行'], 'present continuous': ['nowp', 'am/is/are + V-ing', '說話的此刻正在進行'], 'past progressive': ['pastp', 'was/were + V-ing', '過去某一刻正在進行'], 'past continuous': ['pastp', 'was/were + V-ing', '過去某一刻正在進行'], 'future progressive': ['futp', 'will be + V-ing', '未來某一刻正在進行'], 'future continuous': ['futp', 'will be + V-ing', '未來某一刻正在進行'],
+    'present perfect': ['tonow', 'have/has + p.p.', '從過去持續到現在，或過去發生、影響到現在'], 'past perfect': ['before', 'had + p.p.', '過去某件事「之前」就已經完成（過去的過去）'], 'future perfect': ['futdone', 'will have + p.p.', '到未來某時為止已經完成'],
+    'present perfect progressive': ['tonowp', 'have/has been + V-ing', '從過去一直做到現在（還在做）'], 'present perfect continuous': ['tonowp', 'have/has been + V-ing', '從過去一直做到現在（還在做）'], 'past perfect progressive': ['beforep', 'had been + V-ing', '過去某時之前一直在做'], 'past perfect continuous': ['beforep', 'had been + V-ing', '過去某時之前一直在做'] };
+  const TZH = { '現在簡單式': 'simple present', '簡單現在式': 'simple present', '過去簡單式': 'simple past', '簡單過去式': 'simple past', '未來簡單式': 'simple future', '現在進行式': 'present progressive', '過去進行式': 'past progressive', '未來進行式': 'future progressive', '現在完成式': 'present perfect', '過去完成式': 'past perfect', '未來完成式': 'future perfect', '現在完成進行式': 'present perfect progressive', '過去完成進行式': 'past perfect progressive' };
+  R.tense = async p => {
+    const sv = el('svg', {}), small = ph(), raw = String(p.tense || p.name || 'present perfect').trim(), key = TZH[raw] || raw.toLowerCase().replace(/tense/, '').trim(), D = TENSE[key] || TENSE['present perfect'], ty = D[0];
+    const Wd = small ? Math.min(AW() - 30, 520) : 640, y = 120, X = t => 20 + (t + 1) * (Wd - 40) / 2;   /* t: −1 過去 … 0 現在 … 1 未來 */
+    const g = el('g', { 'data-k': 'tn:ax' }, sv); el('line', { x1: 10, x2: Wd, y1: y, y2: y, stroke: INK, 'stroke-width': 2.4 }, g); arrowHead(g, Wd - 20, y, Wd, y, INK, 12);
+    [[-0.85, 'Past 過去'], [0, 'Now 現在'], [0.85, 'Future 未來']].forEach(([t, l]) => { el('line', { x1: X(t), x2: X(t), y1: y - 8, y2: y + 8, stroke: INK, 'stroke-width': 2 }, g); txt(g, l, X(t), y + 30, { size: 15, weight: 700, fill: t === 0 ? ORG : SUB }); });
+    el('line', { x1: X(0), x2: X(0), y1: 30, y2: y + 8, stroke: ORG, 'stroke-width': 1.6, 'stroke-dasharray': '5 4' }, g);
+    const dot = (t, c, k, b) => { const d = el('circle', { cx: X(t), cy: y - 28, r: 9, fill: c, 'data-k': 'tn:' + k }, sv); fadeIn(d, b); return d; }, cross = (t, c, k, b) => { const d = el('path', { d: `M${X(t) - 8},${y - 36} L${X(t) + 8},${y - 20} M${X(t) - 8},${y - 20} L${X(t) + 8},${y - 36}`, stroke: c, 'stroke-width': 3.4, 'data-k': 'tn:' + k }, sv); fadeIn(d, b); };
+    const bar = (t0, t1, c, k, b, wavy, arr2) => { let d; if (wavy) { d = `M${X(t0)},${y - 28}`; const n = Math.max(4, Math.round((X(t1) - X(t0)) / 14)); for (let i = 1; i <= n; i++) d += ` Q${X(t0) + (X(t1) - X(t0)) * (i - .5) / n},${y - 28 + (i % 2 ? -10 : 10)} ${X(t0) + (X(t1) - X(t0)) * i / n},${y - 28}`; } else d = `M${X(t0)},${y - 28} L${X(t1)},${y - 28}`; const pa = el('path', { d, fill: 'none', stroke: c, 'stroke-width': 5, 'stroke-linecap': 'round', 'data-k': 'tn:' + k }, sv); drawIn(pa, b, .9); if (arr2) { const h = arrowHead(sv, X(t1) - 10, y - 28, X(t1) + 4, y - 28, c, 14); fadeIn(h, b + .9); } };
+    const lab = (t, s2, c, k, b, dy) => T(sv, s2, X(t), y - 50 - (dy || 0), { size: 14, weight: 700, fill: c, begin: b, k: 'tn:l' + k });
+    if (ty === 'repeat') { [-0.8, -0.45, -0.1, 0.25, 0.6].forEach((t, i) => cross(t, BLUE, 'x' + i, .3 + i * .15)); lab(0, '一再發生／一直是如此', BLUE, 0, 1.1, 18); }
+    else if (ty === 'past') { dot(-0.5, BLUE, 'd', .4); lab(-0.5, '發生並結束', BLUE, 0, .6); }
+    else if (ty === 'future') { dot(0.55, BLUE, 'd', .4); lab(0.55, '將會發生', BLUE, 0, .6); }
+    else if (ty === 'nowp') { bar(-0.18, 0.18, BLUE, 'b', .3, 1); lab(0, '此刻正在做', BLUE, 0, 1.1, 14); }
+    else if (ty === 'pastp') { bar(-0.7, -0.3, BLUE, 'b', .3, 1); cross(-0.5, RED, 'x', 1.1); lab(-0.5, '那時正在做（被另一件事打斷）', BLUE, 0, 1.2, 14); }
+    else if (ty === 'futp') { bar(0.35, 0.75, BLUE, 'b', .3, 1); cross(0.55, RED, 'x', 1.1); lab(0.55, '那時會正在做', BLUE, 0, 1.2, 14); }
+    else if (ty === 'tonow') { bar(-0.6, 0, BLUE, 'b', .3, 0, 1); lab(-0.3, '從過去 → 到現在（for / since）', BLUE, 0, 1.2, 14); }
+    else if (ty === 'tonowp') { bar(-0.6, 0, BLUE, 'b', .3, 1, 1); lab(-0.3, '從過去一直做到現在、還在做', BLUE, 0, 1.2, 14); }
+    else if (ty === 'before') { dot(-0.7, BLUE, 'd1', .3); dot(-0.3, RED, 'd2', .8); lab(-0.7, '先完成（had p.p.）', BLUE, 0, .5, 34); lab(-0.3, '過去的另一件事（V-ed）', RED, 1, 1, 0); const a = arrow(sv, X(-0.68), y - 6, X(-0.32), y - 6, GRY, 1.6, 'tn:ar'); fadeIn(a, 1.3); }
+    else if (ty === 'beforep') { bar(-0.85, -0.35, BLUE, 'b', .3, 1, 1); dot(-0.3, RED, 'd2', 1.1); lab(-0.6, '一直在做', BLUE, 0, 1, 14); lab(-0.3, '過去某時', RED, 1, 1.2, 0); }
+    else if (ty === 'futdone') { dot(0.4, BLUE, 'd', .3); el('line', { x1: X(0.7), x2: X(0.7), y1: y - 48, y2: y + 8, stroke: RED, 'stroke-width': 2.4, 'data-k': 'tn:dl' }, sv); lab(0.4, '在那之前完成', BLUE, 0, .5, 14); lab(0.7, 'by + 未來時間', RED, 1, .9, -6); }
+    const by = y + 70; T(sv, `${raw}${TZH[raw] ? '（' + TZH[raw] + '）' : ''}`, 0, by, { size: 18, weight: 800, anchor: 'start', k: 'tn:n' }); T(sv, '公式：' + D[1], 0, by + 30, { size: 17, weight: 700, fill: ORG, anchor: 'start', k: 'tn:f' }); T(sv, '用法：' + D[2], 0, by + 58, { size: 15, fill: INK, anchor: 'start', k: 'tn:u' });
+    let yy = by + 58; if (p.sentence || p.example) { yy += 34; const sx = String(p.sentence || p.example), hlw = arr(p.hl).map(String); const t = T(sv, '例：' + sx, 0, yy, { size: 17, weight: 600, fill: BLUE, anchor: 'start', k: 'tn:s', begin: 1.4 }); void t; if (p.tr) { yy += 26; T(sv, p.tr, 22, yy, { size: 15, fill: SUB, anchor: 'start', k: 'tn:tr', begin: 1.5 }); } void hlw; }
+    if (p.note) { yy += 26; T(sv, p.note, 0, yy, { size: 14, fill: SUB, anchor: 'start', k: 'tn:no' }); }
+    return fin(sv, Wd + 10, yy + 12, 0, 20); };
+
+  /* ---------- morph：英文字根字首字尾拆解。每一塊依種類上色（字首藍、字根橘、字尾綠），下面寫意思，再「加起來」得到整個字的意思；family 列同字根的字 ---------- */
+  R.morph = async p => {
+    const sv = el('svg', {}), small = ph(), parts = arr(p.parts).map(q => typeof q === 'string' ? { t: q } : { t: String(q.t || q.part || ''), type: String(q.type || q.kind || ''), m: String(q.m || q.mean || q.meaning || '') }), word = String(p.word || parts.map(q => q.t).join(''));
+    const C2 = t => /pre|字首/.test(t) ? BLUE : /suf|字尾/.test(t) ? GRN : ORG, N2 = t => /pre|字首/.test(t) ? '字首' : /suf|字尾/.test(t) ? '字尾' : '字根', fs = small ? 30 : 40;
+    let x = 0; const y = 60; parts.forEach((q, i) => { const w = Math.max([...q.t].length * fs * .6 + 24, [...q.m].length * 16 + 16), g = el('g', { 'data-k': 'mo:' + i }, sv), c = C2(q.type); el('rect', { x, y: y - fs, width: w, height: fs + 16, rx: 10, fill: soft(c, .15), stroke: c, 'stroke-width': 2 }, g); txt(g, q.t, x + w / 2, y, { size: fs, weight: 700, fill: c }); txt(g, N2(q.type), x + w / 2, y - fs - 10, { size: 13, weight: 700, fill: c }); txt(g, q.m, x + w / 2, y + 42, { size: 16, weight: 700, fill: INK }); if (i < parts.length - 1) txt(g, '+', x + w + 12, y + 42, { size: 18, fill: SUB }); fadeIn(g, .2 + i * .4); x += w + 24; });
+    const W1 = x, sumY = y + 92; T(sv, `${parts.map(q => q.m).filter(Boolean).join(' + ')}  →  ${word}${p.mean ? '：' + p.mean : ''}`, 0, sumY, { size: 19, weight: 800, fill: PUR, anchor: 'start', begin: .4 + parts.length * .4, k: 'mo:sum' });
+    let yy = sumY; const fam = arr(p.family || p.related); if (fam.length) { yy += 36; T(sv, '同字根：', 0, yy, { size: 15, weight: 700, fill: SUB, anchor: 'start', k: 'mo:fh' }); let fx = 72; fam.slice(0, 6).forEach((f, i) => { const s2 = typeof f === 'string' ? f : (f.w || f.word || '') + (f.m ? '（' + f.m + '）' : ''); T(sv, s2, fx, yy, { size: 15, weight: 600, fill: ORG, anchor: 'start', begin: 1 + parts.length * .4 + i * .15, k: 'mo:f' + i }); fx += [...s2].reduce((a, c) => a + (c.charCodeAt(0) > 255 ? 15 : 8.6), 0) + 20; }); }
+    if (p.note) { yy += 28; T(sv, p.note, 0, yy, { size: 14, fill: SUB, anchor: 'start', k: 'mo:n' }); }
+    return fin(sv, Math.max(W1, 360), yy + 14, 0, 10); };
+
+  /* ======== 素描 ======== */
+  /* ---------- shading：球體明暗五調子（素描基礎）。依光源方向算出高光、亮面、明暗交界線、反光、投影的位置，一層層標出，下面 9 階明度尺 ---------- */
+  R.shading = async p => {
+    const sv = el('svg', {}), small = ph(), lt = String(p.light || 'left-top'), ang = /right/.test(lt) ? (/bottom|下/.test(lt) ? -40 : 40) : (/bottom|下/.test(lt) ? -140 : 140), a = ang * Math.PI / 180, lx = Math.cos(a), ly = -Math.sin(a), Rr = small ? 90 : 105, cx = 170, cy = 150;
+    const id = 'sh' + Math.random().toString(36).slice(2, 7), defs = el('defs', {}, sv), rg = el('radialGradient', { id, cx: (50 + lx * 28) + '%', cy: (50 + ly * 28) + '%', r: '78%', fx: (50 + lx * 34) + '%', fy: (50 + ly * 34) + '%' }, defs);
+    [[0, '#ffffff'], [.12, '#ececec'], [.42, '#a9a9ab'], [.66, '#4a4a4e'], [.78, '#3a3a3e'], [.92, '#6b6b70'], [1, '#7d7d82']].forEach(([o, c]) => el('stop', { offset: o, 'stop-color': c }, rg));
+    const sh = el('ellipse', { cx: cx - lx * Rr * 1.1, cy: cy + Rr * .92, rx: Rr * 1.25, ry: Rr * .26, fill: '#3a3a3e', opacity: .55, 'data-k': 'sd:cast' }, sv); fadeIn(sh, .3); el('line', { x1: 10, x2: 340, y1: cy + Rr * .95, y2: cy + Rr * .95, stroke: '#c9c9cf', 'stroke-width': 1.2, 'data-k': 'sd:gr' }, sv);
+    const ball = el('circle', { cx, cy, r: Rr, fill: `url(#${id})`, 'data-k': 'sd:ball' }, sv); fadeIn(ball, .1, .8);
+    /* 光源 */ const sx = cx + lx * Rr * 1.9, sy = cy + ly * Rr * 1.5, sun = el('g', { 'data-k': 'sd:sun' }, sv); el('circle', { cx: sx, cy: sy, r: 14, fill: GOLD }, sun); for (let k = 0; k < 8; k++) { const t = k * Math.PI / 4; el('line', { x1: sx + 18 * Math.cos(t), y1: sy + 18 * Math.sin(t), x2: sx + 25 * Math.cos(t), y2: sy + 25 * Math.sin(t), stroke: GOLD, 'stroke-width': 2.4 }, sun); } fadeIn(sun, .2); const la = arrow(sv, sx - lx * 26, sy - ly * 26, cx + lx * Rr * .9, cy + ly * Rr * .9, GOLD, 2, 'sd:ray'); fadeIn(la, .4);
+    /* 明暗交界線（垂直光線方向的大圓，斜看成弧） */ const tx = -ly, ty2 = lx, term = el('path', { d: `M${cx + tx * Rr},${cy + ty2 * Rr} A${Rr},${Rr * .38} ${Math.atan2(ty2, tx) * 180 / Math.PI} 0 0 ${cx - tx * Rr},${cy - ty2 * Rr}`, fill: 'none', stroke: RED, 'stroke-width': 2, 'stroke-dasharray': '6 4', 'data-k': 'sd:term' }, sv); fadeIn(term, 1.2);
+    const zones = [['高光', cx + lx * Rr * .5, cy + ly * Rr * .5, '最亮的一點，留白'], ['亮面', cx + lx * Rr * .15, cy + ly * Rr * .15, '受光面'], ['明暗交界線', cx - lx * Rr * .35, cy - ly * Rr * .35, '最暗的地方，決定立體感'], ['反光', cx - lx * Rr * .86, cy - ly * Rr * .86, '地面反射的微光，比亮面暗'], ['投影', cx - lx * Rr * 1.1, cy + Rr * .92, '最貼近物體處最黑']];
+    const tx0 = small ? 10 : 400, lyy = small ? cy + Rr + 80 : 40; zones.forEach(([n, x, y, d], i) => { const g = el('g', { 'data-k': 'sd:z' + i }, sv), yt = lyy + i * (small ? 26 : 50); el('circle', { cx: x, cy: y, r: 6, fill: ORG, stroke: '#fff', 'stroke-width': 2 }, g); txt(g, String(i + 1), x, y - 10, { size: 13, weight: 800, fill: ORG }); txt(g, `${i + 1}. ${n}`, tx0, yt, { size: 16, weight: 800, anchor: 'start' }); txt(g, d, tx0 + (small ? 130 : 0), yt + (small ? 0 : 20), { size: 13, fill: SUB, anchor: 'start' }); fadeIn(g, 1 + i * .45); });
+    /* 明度尺 */ const vy = small ? lyy + 5 * 26 + 20 : cy + Rr + 70; for (let i = 0; i < 9; i++) { const v = Math.round(255 - i * 255 / 8), r = el('rect', { x: 10 + i * 36, y: vy, width: 36, height: 30, fill: `rgb(${v},${v},${v})`, stroke: '#b9b9c2', 'stroke-width': .8, 'data-k': 'sd:v' + i }, sv); fadeIn(r, 2.6 + i * .05); } T(sv, p.note || '明度 1（白）→ 9（黑）：先分大塊亮暗，再畫中間調', 10, vy + 52, { size: 13, fill: SUB, anchor: 'start', k: 'sd:vt' });
+    return fin(sv, small ? 340 : 680, vy + 62, 0, 20); };
+
+  /* ---------- proportion：人臉或全身比例（素描、人物畫）。輔助線一條條畫出：臉＝眼睛在頭高一半、三庭五眼；全身＝8 頭身各節點 ---------- */
+  R.proportion = async p => {
+    const sv = el('svg', {}), small = ph(), ty = String(p.type || p.subject || 'face');
+    if (/figure|body|全身|身體/.test(ty)) { const n = num(p.heads || 8), hh = small ? 40 : 46, H = n * hh, cx = 140, y0 = 20, g = el('g', { 'data-k': 'pp:fig' }, sv);
+      const marks = [[0, '頭頂'], [1, '下巴'], [2, '乳頭'], [3, '肚臍'], [4, '胯下（身高一半）'], [5, '大腿中'], [6, '膝蓋'], [7, '小腿中'], [8, '腳底']].filter(m => m[0] <= n);
+      marks.forEach(([k, s2], i) => { const y = y0 + k * hh, l = el('line', { x1: cx - 90, x2: cx + 90, y1: y, y2: y, stroke: '#d0d0d8', 'stroke-width': 1.2, 'stroke-dasharray': '5 4' }, g); void l; T(sv, `${k}　${s2}`, cx + 100, y + 5, { size: 14, weight: k === 4 ? 800 : 600, fill: k === 4 ? ORG : SUB, anchor: 'start', begin: .2 + i * .15, k: 'pp:m' + i }); });
+      const fig = el('g', { 'data-k': 'pp:body', fill: 'none', stroke: INK, 'stroke-width': 2.4, 'stroke-linecap': 'round' }, sv), Y = k => y0 + k * hh;
+      el('ellipse', { cx, cy: Y(.5), rx: hh * .36, ry: hh * .5 }, fig); el('path', { d: `M${cx},${Y(1)} L${cx},${Y(1.15)} M${cx - hh * .95},${Y(1.4)} L${cx + hh * .95},${Y(1.4)} M${cx - hh * .95},${Y(1.4)} L${cx - hh * .6},${Y(3)} L${cx - hh * .55},${Y(4)} L${cx + hh * .55},${Y(4)} L${cx + hh * .6},${Y(3)} L${cx + hh * .95},${Y(1.4)}` }, fig);
+      el('path', { d: `M${cx - hh * .95},${Y(1.4)} L${cx - hh * 1.15},${Y(2.8)} L${cx - hh * 1.2},${Y(4.1)} M${cx + hh * .95},${Y(1.4)} L${cx + hh * 1.15},${Y(2.8)} L${cx + hh * 1.2},${Y(4.1)}` }, fig);
+      el('path', { d: `M${cx - hh * .35},${Y(4)} L${cx - hh * .4},${Y(6)} L${cx - hh * .38},${Y(Math.min(n, 8) - .05)} M${cx + hh * .35},${Y(4)} L${cx + hh * .4},${Y(6)} L${cx + hh * .38},${Y(Math.min(n, 8) - .05)}` }, fig); drawIn(fig, .4, 2);
+      [...Array(n)].forEach((_, i) => { const r = el('rect', { x: 20, y: y0 + i * hh + 2, width: 16, height: hh - 4, rx: 3, fill: i % 2 ? soft(BLUE, .35) : soft(ORG, .35), 'data-k': 'pp:h' + i }, sv); fadeIn(r, .2 + i * .1); });
+      T(sv, p.note || `成人約 ${n} 個頭高；胯下在身高一半，手臂垂下指尖到大腿中`, 20, y0 + H + 34, { size: 14, weight: 700, fill: INK, anchor: 'start', k: 'pp:n' });
+      return fin(sv, 400, y0 + H + 44, 0, 0); }
+    const W0 = small ? 220 : 250, H0 = W0 * 1.35, cx = 40 + W0 / 2, top = 30, g = el('g', { 'data-k': 'pp:face' }, sv), Y = f => top + H0 * f;
+    const head = el('path', { d: `M${cx},${top} C${cx + W0 * .62},${top} ${cx + W0 * .56},${Y(.62)} ${cx + W0 * .34},${Y(.86)} Q${cx},${Y(1.04)} ${cx - W0 * .34},${Y(.86)} C${cx - W0 * .56},${Y(.62)} ${cx - W0 * .62},${top} ${cx},${top}Z`, fill: '#fff', stroke: INK, 'stroke-width': 2.4 }, g); drawIn(head, .2, 1);
+    const ew = W0 / 5, guides = [[.5, '眼睛在頭高的一半', BLUE], [.36, '眉毛（上庭／中庭分界）', PUR], [.66, '鼻底（中庭／下庭分界）', GRN], [.78, '嘴巴在鼻底到下巴的 1/3', ORG]];
+    guides.forEach(([f, s2, c], i) => { const l = el('line', { x1: cx - W0 * .62, x2: cx + W0 * .62, y1: Y(f), y2: Y(f), stroke: c, 'stroke-width': 1.4, 'stroke-dasharray': '6 4', 'data-k': 'pp:g' + i }, sv); fadeIn(l, 1 + i * .5); T(sv, s2, cx + W0 * .66, Y(f) + 5, { size: 14, weight: 700, fill: c, anchor: 'start', begin: 1 + i * .5, k: 'pp:gt' + i }); });
+    for (let k = 0; k < 6; k++) { const x = cx - 2.5 * ew + k * ew, l = el('line', { x1: x, x2: x, y1: Y(.44), y2: Y(.56), stroke: GRY, 'stroke-width': 1 }, sv); fadeIn(l, 3); }
+    const fe = el('g', { 'data-k': 'pp:feat', fill: 'none', stroke: INK, 'stroke-width': 2, 'stroke-linecap': 'round' }, sv); [-1, 1].forEach(sg => { el('path', { d: `M${cx + sg * 1.5 * ew - ew * .45},${Y(.5)} Q${cx + sg * 1.5 * ew},${Y(.47)} ${cx + sg * 1.5 * ew + ew * .45},${Y(.5)} Q${cx + sg * 1.5 * ew},${Y(.525)} ${cx + sg * 1.5 * ew - ew * .45},${Y(.5)}` }, fe); el('path', { d: `M${cx + sg * 1.5 * ew - ew * .5},${Y(.37)} Q${cx + sg * 1.5 * ew},${Y(.34)} ${cx + sg * 1.5 * ew + ew * .55},${Y(.37)}` }, fe); el('path', { d: `M${cx + sg * W0 * .47},${Y(.38)} q${sg * 14},10 ${sg * 2},${H0 * .27}` }, fe); });
+    el('path', { d: `M${cx - ew * .2},${Y(.52)} L${cx - ew * .45},${Y(.65)} Q${cx},${Y(.68)} ${cx + ew * .45},${Y(.65)}` }, fe); el('path', { d: `M${cx - ew * .75},${Y(.78)} Q${cx},${Y(.81)} ${cx + ew * .75},${Y(.78)}` }, fe); drawIn(fe, 3.2, 1.4);
+    const nl = G.wrap(p.note || '三庭五眼：髮際→眉、眉→鼻底、鼻底→下巴三段等長；臉寬約 5 個眼睛寬，兩眼間距 = 1 個眼睛；耳朵在眉到鼻底之間', small ? 13 : 14, small ? W0 + 200 : W0 + 300); nl.forEach((t, i) => T(sv, t, 0, Y(1.04) + 36 + i * 22, { size: small ? 13 : 14, weight: 700, fill: INK, anchor: 'start', k: 'pp:n' + i }));
+    return fin(sv, small ? W0 + 260 : W0 + 330, Y(1.04) + 46 + (nl.length - 1) * 22, 0, 0); };
+
+  /* ---------- hatching：素描筆觸（排線、交叉排線、點描、塗抹漸層）。每一格由淺到深一筆筆畫出來，示範怎麼用線的疏密做出明度 ---------- */
+  R.hatching = async p => {
+    const sv = el('svg', {}), small = ph(), types = arr(p.types || ['hatch', 'cross', 'stipple', 'blend']).map(String).slice(0, 4), S = small ? 130 : 150, gp = 24, names = { hatch: '排線', cross: '交叉排線', stipple: '點描', blend: '塗抹漸層', contour: '環繞線' };
+    let rnd = 7; const R2 = () => { rnd = (rnd * 16807) % 2147483647; return rnd / 2147483647; };
+    types.forEach((ty, i) => { const x0 = (i % (small ? 2 : 4)) * (S + gp), y0 = Math.floor(i / (small ? 2 : 4)) * (S + 60), g = el('g', { 'data-k': 'ht:' + i }, sv); el('rect', { x: x0, y: y0, width: S, height: S, fill: '#fff', stroke: '#c9c9cf', rx: 4 }, g);
+      const cpth = clip(sv, x0, y0, S, S), lay = el('g', { 'clip-path': cpth }, g); let d = '';
+      if (ty === 'stipple') { for (let k = 0; k < 520; k++) { const u = Math.pow(R2(), .55); const x = x0 + u * S, y = y0 + R2() * S; el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 1.3, fill: '#2a2a2e' }, lay); } }
+      else if (ty === 'blend') { const id = 'hb' + i + Math.random().toString(36).slice(2, 5), lgd = el('linearGradient', { id }, sv.querySelector('defs') || el('defs', {}, sv)); el('stop', { offset: 0, 'stop-color': '#f4f4f4' }, lgd); el('stop', { offset: 1, 'stop-color': '#2f2f33' }, lgd); el('rect', { x: x0, y: y0, width: S, height: S, fill: `url(#${id})` }, lay); }
+      else if (ty === 'contour') { for (let k = 0; k < 14; k++) d += `M${x0 - 10},${y0 + 10 + k * 11} Q${x0 + S / 2},${y0 - 14 + k * 11} ${x0 + S + 10},${y0 + 10 + k * 11}`; }
+      else { for (let k = -S; k < S * 2; k += 0) { const t = Math.max(0, Math.min(1, (k + S * .2) / (S * 1.4))), sp = 14 - 11 * t; d += `M${x0 + k},${y0 + S + 4} L${x0 + k + S * .7},${y0 - 4}`; k += sp; }
+        if (ty === 'cross') { for (let k = 0; k < S * 1.6; k += 0) { const t = k / (S * 1.6), sp = 16 - 12 * t; if (t > .35) d += `M${x0 + k - S * .4},${y0 - 4} L${x0 + k + S * .3},${y0 + S + 4}`; k += sp; } } }
+      if (d) { const pa = el('path', { d, fill: 'none', stroke: '#2a2a2e', 'stroke-width': 1.3, 'stroke-linecap': 'round' }, lay); drawIn(pa, .3 + i * .5, 1.6); } else fadeIn(lay, .3 + i * .5, 1);
+      txt(g, names[ty] || ty, x0 + S / 2, y0 + S + 26, { size: 16, weight: 800 }); txt(g, '淺 → 深', x0 + S / 2, y0 + S + 46, { size: 12, fill: SUB }); fadeIn(g, .1 + i * .5, .3); });
+    const rows = small ? Math.ceil(types.length / 2) : 1, yb = rows * (S + 60) + 14; T(sv, p.note || '線越密、越多層交叉 → 越暗；順著物體的形狀排線會更有立體感', 0, yb, { size: 14, weight: 700, fill: INK, anchor: 'start', k: 'ht:n' });
+    return fin(sv, (small ? 2 : Math.min(4, types.length)) * (S + gp), yb + 12, 0, 0); };
 })();
