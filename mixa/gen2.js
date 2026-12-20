@@ -1274,4 +1274,42 @@
     const yy = noteAt(sv, p.note || '節點電壓法：選接地當 0 V，對每個節點寫 KCL（流進 = 流出）；電流由高電位流向低電位', tx, yb + 26, small ? 330 : 400, 'dc:nt');
     return fin(sv, small ? 380 : tx + 420, Math.max(gy + gh + 40, yy + 6), 0, 0); };
 
+
+  /* ======== 語文第二批：英文句構（clause）與國文修辭（rhetoric），共用「分塊＋底下標角色」的排版 ======== */
+  const chunkRow = (sv, parts, x0, y0, maxW, colOf, labOf, k, FS) => { FS = FS || 26; let x = x0, y = y0; const pos = [];
+    parts.forEach((pt, i) => { const tw = Math.max(G.W ? G.W(pt.t, FS) : String(pt.t).length * FS * .55, labOf(pt) ? String(labOf(pt)).length * 13 + 10 : 0) + 12; if (x + tw > x0 + maxW && x > x0) { x = x0; y += FS + 64; }
+      const c = colOf(pt), g = el('g', { 'data-k': k + i }, sv); txt(g, pt.t, x + tw / 2, y, { size: FS, weight: 700, fill: c }); el('path', { d: `M${x + 3},${y + 8} v6 h${tw - 6} v-6`, fill: 'none', stroke: c, 'stroke-width': 2.2 }, g); if (labOf(pt)) txt(g, labOf(pt), x + tw / 2, y + 32, { size: 13, weight: 800, fill: c }); fadeIn(g, .2 + i * .22);
+      pos.push({ x, y, w: tw }); x += tw + 8; }); return { pos, yEnd: y + 40 }; };
+
+  const ROLE = { S: ['主詞 S', BLUE], V: ['動詞 V', RED], O: ['受詞 O', ORG], IO: ['間接受詞', ORG], DO: ['直接受詞', ORG], C: ['補語 C', GRN], OC: ['受詞補語', GRN], M: ['修飾語', GRY], rel: ['關係子句', PUR], adv: ['副詞子句', TEAL], noun: ['名詞子句', GOLD], conj: ['連接詞', GRY], prep: ['介系詞片語', GRY] };
+  R.clause = async p => {
+    const sv = el('svg', {}), small = ph(), parts = arr(p.parts || p.chunks || []).map(q => typeof q === 'string' ? { t: q } : { ...q, t: String(q.t || q.text || ''), r: String(q.r || q.role || '') }).filter(q => q.t);
+    const maxW = small ? 330 : 720, { pos, yEnd } = chunkRow(sv, parts, 10, 50, maxW, q => (ROLE[q.r] || [0, INK])[1], q => (ROLE[q.r] || [q.r])[0], 'cl:', small ? 22 : 26);
+    parts.forEach((q, i) => { if (q.to == null || !pos[+q.to]) return; const a = pos[i], b = pos[+q.to], x1 = a.x + 14, x2 = b.x + b.w / 2; /* 先行詞在上一行：從子句頂端往上連到先行詞標籤下方，不穿過字 */
+      if (b.y < a.y) { const yb = b.y + 44, pa = el('path', { d: `M${x1},${a.y - 26} C${x1},${yb + 18} ${x2},${yb + 22} ${x2},${yb}`, fill: 'none', stroke: PUR, 'stroke-width': 2, 'data-k': 'cl:ar' + i }, sv); drawIn(pa, 1 + i * .2, .6); arrowHead(sv, x2, yb + 14, x2, yb, PUR, 9); return; }
+      const yt = Math.min(a.y, b.y) - 34, pa = el('path', { d: `M${x1},${a.y - 24} C${x1},${yt - 20} ${x2},${yt - 20} ${x2},${b.y - 26}`, fill: 'none', stroke: PUR, 'stroke-width': 2, 'data-k': 'cl:ar' + i }, sv); drawIn(pa, 1 + i * .2, .6); arrowHead(sv, x2 + .1, b.y - 40, x2, b.y - 26, PUR, 9); });
+    const core = parts.filter(q => /^(S|V|O|IO|DO|C|OC)$/.test(q.r)).map(q => q.r === 'IO' || q.r === 'DO' ? 'O' : q.r === 'OC' ? 'C' : q.r), sig = core.join('');
+    const PAT = { SV: ['S + V', '第一句型（完全不及物）'], SVC: ['S + V + C', '第二句型（不完全不及物：連綴動詞）'], SVO: ['S + V + O', '第三句型（完全及物）'], SVOO: ['S + V + O + O', '第四句型（授與動詞：間接＋直接受詞）'], SVOC: ['S + V + O + C', '第五句型（不完全及物：受詞補語）'] }[sig];
+    const rows = []; if (PAT) rows.push(['句型', `${PAT[0]}　${PAT[1]}`, INK, BLUE]); if (parts.some(q => q.r === 'rel')) rows.push(['關係子句', '紫色箭頭指向它修飾的先行詞', INK, PUR]); if (p.tr) rows.push(['翻譯', String(p.tr), INK, GRN]);
+    let yy = rowsAt(sv, rows, 10, yEnd + 34, { k: 'cl:r', gap: 30, size: 15, begin: 1.2, kx: 90, stack: small });
+    if (p.note) yy = noteAt(sv, p.note, 10, yy + 4, maxW, 'cl:n');
+    return fin(sv, maxW + 20, yy + 6, 0, 0); };
+
+  const RH = { 譬喻: '用相似的東西來比方說明（喻體＋喻詞＋喻依）', 轉化: '把甲事物的特性轉給乙：擬人、擬物、形象化', 誇飾: '故意誇大或縮小事實，加強印象', 映襯: '把兩種相反的觀念或事物並列，互相對照', 排比: '三個以上結構相似、語氣一致的句子連著用', 對偶: '字數相等、句法相同、平仄相對的兩句', 層遞: '依大小、輕重、先後一層一層推進', 設問: '心中有答案卻故意提問（提問＋回答）', 激問: '答案在問題的反面，用問句加強語氣', 頂真: '前一句的結尾當下一句的開頭', 類疊: '同一個字詞或語句重複使用', 借代: '不直說本名，借相關的東西來代替' };
+  const RR = { 喻體: BLUE, 喻詞: RED, 喻依: GRN, 本體: BLUE, 轉化: PUR, 誇飾: ORG, 正: BLUE, 反: RED, 問: PUR, 答: GRN, 重複: ORG, 借: ORG, 代: TEAL };
+  R.rhetoric = async p => {
+    const sv = el('svg', {}), small = ph(), ty = String(p.type || '譬喻'), parts = arr(p.parts || []).map(q => typeof q === 'string' ? { t: q } : { ...q, t: String(q.t || ''), r: String(q.r || q.role || '') }).filter(q => q.t), lines = arr(p.lines || []).map(String);
+    const maxW = small ? 330 : 720; let y = 30;
+    T(sv, `${ty}`, 10, y, { size: 22, weight: 800, fill: ACC, anchor: 'start', k: 'rh:t' }); T(sv, RH[ty] || '', 10 + ty.length * 23 + 14, y, { size: 14, fill: SUB, anchor: 'start', k: 'rh:d' }); y += 56;
+    if (parts.length) { const r = chunkRow(sv, parts, 10, y, maxW, q => RR[q.r] || INK, q => q.r || '', 'rh:', small ? 22 : 28); y = r.yEnd + 6; }
+    if (lines.length) { lines.slice(0, 6).forEach((l, i) => { const g = el('g', { 'data-k': 'rh:l' + i }, sv); txt(g, l, 24, y + i * 40, { size: small ? 20 : 24, weight: 700, anchor: 'start' }); el('rect', { x: 10, y: y + i * 40 - 22, width: 5, height: 28, fill: PAL[i % PAL.length], rx: 2 }, g); fadeIn(g, .3 + i * .35); }); y += lines.length * 40 + 6; }
+    const rows = [];
+    if (ty === '譬喻' && parts.length) { const has = r => parts.some(q => q.r === r), w = (parts.find(q => q.r === '喻詞') || {}).t || '';
+      const sub = !has('喻體') && has('喻依') ? ['借喻', '只剩喻依（喻體、喻詞都省略）'] : !has('喻詞') ? ['略喻', '省略喻詞'] : /是|為|成|變成|當作/.test(w) ? ['暗喻（隱喻）', '喻詞是「是、為、成」這類'] : ['明喻', '喻詞是「像、如、似、彷彿」這類'];
+      rows.push(['判斷', `${sub[0]}：${sub[1]}`, INK, GRN]); }
+    if (p.explain) rows.push(['說明', String(p.explain), INK, INK]);
+    let yy = rowsAt(sv, rows, 10, y + 10, { k: 'rh:r', gap: 30, size: 15, begin: 1.2, kx: 60, stack: small });
+    if (p.note) yy = noteAt(sv, p.note, 10, yy + 4, maxW, 'rh:n');
+    return fin(sv, maxW + 20, yy + 6, 0, 0); };
+
 })();
