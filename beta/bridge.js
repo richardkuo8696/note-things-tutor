@@ -798,7 +798,9 @@ class TriLive extends EventTarget {
         if (qq) { const segs = sp.slice(0, sp.length - m[0].length).match(/[^。！!；;]+[。！!；;]/g) || []; let cue = -1; for (let k = segs.length - 1; k >= 0 && k >= segs.length - 3; k--) if (/換你|試一題|試試看|考考你|考你|來練習|練習一下|問你一個|來算一題|例題|題目|請你|你來/.test(segs[k])) { cue = k; break; }
           if (cue >= 0) { const g = segs.slice(cue).join('').replace(/^.*?(換你了?|來試一題|試一題|試試看|考考你|考你|來練習一下?|練習一下|問你一個問題|問你一個|來算一題)[，,：:！!。\s]*/, '').trim(); if ((g + qq).length <= 160) qq = g + qq; }
           else if (/這|它|此|上面|剛才|以上/.test(qq) && segs.length) { const g = segs[segs.length - 1].trim(); if (!/[？?]/.test(g) && (g + qq).length <= 110) qq = g + qq; } }
-        if (qq.length >= 4 && window.__mixQ) window.__mixQ(qq); } catch (e) {} }
+        /* 12/20 Richard：「語音並沒有問問題，可是它卻有問題卡」。根因：這裡在念稿「合成完」就跑，但千問合成比播放快，
+           問句的聲音還排在後面好幾秒，卡片就先出現了。現在等聲音真的播到最後（playEnd）才顯示，期間換了回合或學生開口就不顯示 */
+        if (qq.length >= 4 && window.__mixQ) { const show = () => { if (this.turn !== T || this.vc) return; const left = this.playEnd - now(); if (left > 50) { setTimeout(show, Math.min(left + 150, 1000)); return; } window.__mixQ(qq); }; show(); } } catch (e) {} }
     if (wait) { Log.add('接著教', '老師問了問題，等你回答'); const t0 = now(); const chk = () => { if (this.turn !== T || this.vc) return; const quiet = now() - Math.max(this.playEnd, (this.V && this.V.loud) || 0, this.lat.pLast || 0);
         if (now() - t0 > 600000) return; if (quiet < 35000) { this.contTm = setTimeout(chk, 1000); return; }
         if (this.cont.nudges >= 1) return; this.cont.nudges = (this.cont.nudges || 0) + 1; this.onText('（系統：學生大約 30 秒沒有回答。用一句話換個方式再問，或給一個小提示；不要說出答案、不要換主題。）'); };
