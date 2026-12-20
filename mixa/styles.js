@@ -259,10 +259,13 @@
   /* ================= text：重點文字卡（模型最常拿來當備案的一種） ================= */
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, `<b style="color:${ACC}">$1</b>`);
+  const CH_RE = /^\s*([^：:]{1,10})\s*[：:]\s*([-+]?\d[\d,]*(?:\.\d+)?)\s*([%a-zA-Z\u4e00-\u9fff°μΩ/²³]{0,6})\s*$/;
   const KV_RE = /^\s*([^：:，,。]{1,12})\s*[：:]\s*(.+)$/, NUM_RE = /^\s*(?:(\d{1,2})[.、)）]|([①②③④⑤⑥⑦⑧⑨⑩])|第([一二三四五六七八九十]{1,2})[步點個]?[，,：:、]?)\s*(.+)$/;
   const pickText = (p, L) => { const s = STY(p); if (/callout|big|強調/.test(s)) return 'callout'; if (/def|kv|名詞/.test(s)) return 'kv'; if (/num|list|編號/.test(s)) return 'num'; if (/plain|classic/.test(s)) return null;
     if (!auto() || !L.length || L.length > 8) return null;
     if (L.length <= 3 && L.some(l => l.split(/\s*(?:→|->|⟶|⇒)\s*/).length >= 3 || L.length > 1) && L.every(l => { const q = l.split(/\s*(?:→|->|⟶|⇒)\s*/); return q.length >= 2 && q.length <= 7 && q.every(x => x && [...x].length <= 12); })) return 'flow';   /* 「蒸發 → 凝結 → 降水」：畫成一串箭頭 */
+    { const m = L.map(l => l.replace(/\*\*/g, '').match(CH_RE)); if (L.length >= 3 && L.length <= 8 && m.every(Boolean) && new Set(m.map(x => (x[3] || '').trim())).size === 1) return 'chart'; }   /* 「台北：120 萬」一行一個數字、單位相同：畫成長條（加起來約 100% 就畫比例） */
+    if (L.length >= 3 && L.filter(l => YEAR_RE.test(l) && /^\s*(?:西元前|公元前|前)?\s*\d{3,4}\s*年/.test(l)).length >= L.length - 0) return 'years';   /* 每行開頭都是年份：畫成時間軸 */
     if (L.length >= 2 && L.every(l => NUM_RE.test(l))) return 'num';
     if (L.length >= 2 && L.filter(l => KV_RE.test(l) && !/^\s*https?$/i.test(l.match(KV_RE)[1])).length >= Math.max(2, L.length - 1)) return 'kv';
     if (L.length === 1 && [...L[0].replace(/\*\*/g, '')].length <= 24) return 'callout';
@@ -271,6 +274,9 @@
   { const f0 = R.text; R.text = async p => { p = p || {}; const L = (Array.isArray(p.src) ? p.src : [p.src]).filter(x => x != null && String(x).trim()).map(String); let s = keep('text', p, L[0] || '', () => pickText(p, L)); if (s === 'flow' && !L.every(l => l.split(/\s*(?:→|->|⟶|⇒)\s*/).length >= 2)) s = 'dots'; if (s === 'callout' && L.length > 1) s = L.length >= 2 ? 'dots' : null; if (s === 'kv' && !L.some(l => KV_RE.test(l))) s = 'dots'; if (s === 'num' && !L.some(l => NUM_RE.test(l))) s = 'dots'; if (!s || !L.length || L.length > 10) return f0(p);
       const d = document.createElement('div'); d.style.cssText = 'display:inline-block;padding:10px 14px;font-size:24px;line-height:1.55;color:#111';
       const row = (s0, html, css) => { const r = document.createElement('div'); r.dataset.k = 'T:' + s0; r.style.cssText = 'white-space:nowrap;' + (css || ''); r.innerHTML = html; d.appendChild(r); return r; };
+      if (s === 'chart') { const m = L.map(l => l.replace(/\*\*/g, '').match(CH_RE)); if (m.every(Boolean)) { const its = m.map(x => ({ label: x[1].trim(), v: +x[2].replace(/,/g, '') })), u = (m[0][3] || '').trim(), sum = its.reduce((a, b) => a + b.v, 0);
+          if (u === '%' && sum > 90 && sum < 110) return R.pie({ ...p, kind: 'pie', items: its }); return R.bars({ ...p, kind: 'bars', items: its, unit: u }); } s = 'dots'; }
+      if (s === 'years') return R.steps({ ...p, kind: 'steps', items: L.map(l => l.replace(/\*\*/g, '')), style: 'timeline' });
       if (s === 'callout') { d.style.cssText = `display:inline-block;padding:16px 26px 16px 22px;border-left:8px solid ${ACC};background:${soft(ACC, .08)};border-radius:6px 14px 14px 6px;color:#111`; row(L[0], md(L[0]), 'font-size:34px;font-weight:800;line-height:1.35'); return d; }
       if (s === 'kv') { const t = document.createElement('div'); t.style.cssText = 'display:grid;grid-template-columns:auto auto;column-gap:16px;row-gap:12px;align-items:center'; d.appendChild(t);
         L.forEach((l, i) => { const m = l.match(KV_RE), c = col(null, i); const k = document.createElement('div'); k.dataset.k = 'TK:' + l; k.style.cssText = `white-space:nowrap;justify-self:end;font-weight:800;font-size:22px;color:#fff;background:${c};padding:3px 14px;border-radius:999px`; k.textContent = m ? m[1] : '•';

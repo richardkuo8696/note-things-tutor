@@ -370,7 +370,7 @@
     const bbox = { type: 'FeatureCollection', features: [...fitFeats, ...pts.map(q => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [q.lon, q.lat] } }))] };
     const proj = d3.geoMercator().fitExtent([[30, 30], [pw - 30, ph - 30]], bbox.features.length > 1 ? bbox : { type: 'Sphere' });
     if (p.zoomOut) proj.scale(proj.scale() / p.zoomOut);
-    const path = d3.geoPath(proj);
+    const path = d3.geoPath(proj).digits(1);   /* 座標只留 1 位小數：路徑字串小一半以上，量測、點陣化都快 */
     el('rect', { x: 0, y: 0, width: pw, height: ph, fill: '#eef5fb', rx: 8 }, sv);
     const cdefs = el('defs', {}, sv); const cp = el('clipPath', { id: 'mclip' + (++uid) }, cdefs); el('rect', { x: 0, y: 0, width: pw, height: ph, rx: 8 }, cp);
     const gl = el('g', { 'data-k': 'land', 'clip-path': `url(#${cp.id})` }, sv);
@@ -704,14 +704,16 @@
       let b0; try { b0 = t.getBBox(); } catch (_) { return; } if (!b0.width) return; const pm = inv && t.getScreenCTM() ? inv.multiply(t.getScreenCTM()) : { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
       const xs = [b0.x, b0.x + b0.width], ys = [b0.y, b0.y + b0.height]; const P = []; xs.forEach(x => ys.forEach(y => P.push([x * pm.a + y * pm.c + pm.e, x * pm.b + y * pm.d + pm.f])));
       const x = Math.min(...P.map(q => q[0])), y = Math.min(...P.map(q => q[1])); out.push({ t, x, y, w: Math.max(...P.map(q => q[0])) - x, h: Math.max(...P.map(q => q[1])) - y }); }); return out; }
+  const INKC = new Map();
   async function inkMap(s) { const cb = fullBBox(s); const M = 20; const rx = Math.floor(cb.x - M), ry = Math.floor(cb.y - M), rw = Math.ceil(cb.width + 2 * M), rh = Math.ceil(cb.height + 2 * M);
     if (rw * rh > 6e6) return null; const cl = s.cloneNode(true); cl.querySelectorAll('text').forEach(t => t.remove());
     cl.setAttribute('xmlns', NS); cl.setAttribute('viewBox', `${rx} ${ry} ${rw} ${rh}`); cl.setAttribute('width', rw); cl.setAttribute('height', rh); cl.removeAttribute('style');
-    const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(cl)); try { await img.decode(); } catch (e) { return null; }
-    const cv = document.createElement('canvas'); cv.width = rw; cv.height = rh; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, rw, rh); g.drawImage(img, 0, 0); const D = g.getImageData(0, 0, rw, rh).data;
+    const src = new XMLSerializer().serializeToString(cl), hit = INKC.get(src); if (hit) return hit;   /* 12/21 效能：重疊檢查每一輪都把整張圖重新點陣化（地圖、地球儀一次 40–80 ms）；圖形（不含字）沒變就用上一次的結果 */
+    const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src); try { await img.decode(); } catch (e) { return null; }
+    const cv = document.createElement('canvas'); cv.width = rw; cv.height = rh; const g = cv.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, rw, rh); g.drawImage(img, 0, 0); const D = g.getImageData(0, 0, rw, rh).data;
     const E = new Uint32Array((rw + 1) * (rh + 1)); const px = (x, y) => (y * rw + x) * 4; const diff = (i, j) => Math.max(Math.abs(D[i] - D[j]), Math.abs(D[i + 1] - D[j + 1]), Math.abs(D[i + 2] - D[j + 2]));
     for (let y = 0; y < rh; y++) { let row = 0; for (let x = 0; x < rw; x++) { const i = px(x, y); let e = 0; if (x + 2 < rw && diff(i, px(x + 2, y)) > 60) e = 1; else if (y + 2 < rh && diff(i, px(x, y + 2)) > 60) e = 1; row += e; E[(y + 1) * (rw + 1) + x + 1] = E[y * (rw + 1) + x + 1] + row; } }
-    return { sum: (x0, y0, x1, y1) => { x0 = Math.max(0, Math.min(rw, Math.round(x0 - rx))); x1 = Math.max(0, Math.min(rw, Math.round(x1 - rx))); y0 = Math.max(0, Math.min(rh, Math.round(y0 - ry))); y1 = Math.max(0, Math.min(rh, Math.round(y1 - ry))); if (x1 <= x0 || y1 <= y0) return 0; return E[y1 * (rw + 1) + x1] - E[y0 * (rw + 1) + x1] - E[y1 * (rw + 1) + x0] + E[y0 * (rw + 1) + x0]; } }; }
+    const out = { sum: (x0, y0, x1, y1) => { x0 = Math.max(0, Math.min(rw, Math.round(x0 - rx))); x1 = Math.max(0, Math.min(rw, Math.round(x1 - rx))); y0 = Math.max(0, Math.min(rh, Math.round(y0 - ry))); y1 = Math.max(0, Math.min(rh, Math.round(y1 - ry))); if (x1 <= x0 || y1 <= y0) return 0; return E[y1 * (rw + 1) + x1] - E[y0 * (rw + 1) + x1] - E[y1 * (rw + 1) + x0] + E[y0 * (rw + 1) + x0]; } }; INKC.set(src, out); if (INKC.size > 6) INKC.delete(INKC.keys().next().value); return out; }
   async function overlapCheck(s) { const res = []; const B = textBoxes(s); const ink = await inkMap(s);
     B.forEach(b => { if (!ink) return; const ix = Math.min(3, b.w * .08), iy = b.h * .22; const n = ink.sum(b.x + ix, b.y + iy, b.x + b.w - ix, b.y + b.h - iy); const area = (b.w - 2 * ix) * (b.h - 2 * iy);
       if (n > Math.max(8, area * .012)) res.push({ kind: 'ink', t: b.t, text: b.t.textContent.trim().slice(0, 14), n, halo: b.t.getAttribute('paint-order') === 'stroke' || /paint-order:\s*stroke/.test(b.t.getAttribute('style') || '') }); });
@@ -752,6 +754,7 @@
   // 標籤擺放（障礙圖版）：把「除了標籤以外」畫出來的所有東西（線、箭頭頭、色塊邊、別的字、框）點成一張邊緣圖，
   // 所有標籤一起在這張圖上找位置：不壓任何墨水、彼此留空隙、不出固定框；兩輪（先各自放，再逐一重放看有沒有更好），
   // 找不到乾淨位置的才加白色描邊保底，並記進 issues。
+  const PLC = new Map();
   async function placeLabels(s) {
     const hid = t => { for (let q = t; q && q !== s; q = q.parentNode) { const o = q.getAttribute && q.getAttribute('opacity'); if ((o != null && parseFloat(o) < .05) || (q.getAttribute && q.getAttribute('display') === 'none') || (q.getAttribute && q.getAttribute('visibility') === 'hidden')) return true; } return false; };   // 透明（還沒出現）的字不算障礙，也不搬
     const labs = [...s.querySelectorAll('text[data-label]')].filter(t => t.textContent.trim() && !hid(t)); if (!labs.length) return;
@@ -766,9 +769,10 @@
     // 1) 畫障礙圖（不含標籤）
     const cl = s.cloneNode(true); cl.querySelectorAll('text[data-label]').forEach(t => t.remove());
     cl.setAttribute('xmlns', NS); cl.setAttribute('viewBox', `${rx} ${ry} ${rw} ${rh}`); cl.setAttribute('width', rw); cl.setAttribute('height', rh); cl.removeAttribute('style');
-    const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(cl));
+    const srcL = new XMLSerializer().serializeToString(cl); let RC = PLC.get(srcL);   /* 12/21 效能：障礙圖（不含標籤）沒變就沿用上一次點陣化的結果（重疊修正每輪都會再擺一次字） */
+    if (!RC) { const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(srcL);
     try { await img.decode(); } catch (e) { SB.issues.push({ kind: 'label-raster', msg: String(e) }); return; }
-    const cv = document.createElement('canvas'); cv.width = rw; cv.height = rh; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, rw, rh); g.drawImage(img, 0, 0);
+    const cv = document.createElement('canvas'); cv.width = rw; cv.height = rh; const g = cv.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, rw, rh); g.drawImage(img, 0, 0);
     if (window.__dbgRaster) window.__dbgRaster.push(cv.toDataURL()); const D = g.getImageData(0, 0, rw, rh).data; const E = new Uint32Array((rw + 1) * (rh + 1));   // 邊緣的積分圖
     const px = (x, y) => (y * rw + x) * 4; const diff = (i, j) => Math.max(Math.abs(D[i] - D[j]), Math.abs(D[i + 1] - D[j + 1]), Math.abs(D[i + 2] - D[j + 2]));
     for (let y = 0; y < rh; y++) { let row = 0; for (let x = 0; x < rw; x++) { const i = px(x, y); let e = 0;
@@ -777,6 +781,8 @@
     // 底色積分圖（算字和底色的對比，白字不能搬到白底上）
     const IR = new Float64Array((rw + 1) * (rh + 1)), IG = new Float64Array((rw + 1) * (rh + 1)), IB = new Float64Array((rw + 1) * (rh + 1));
     for (let y = 0; y < rh; y++) { let a = 0, b2 = 0, c2 = 0; for (let x = 0; x < rw; x++) { const i = px(x, y); a += D[i]; b2 += D[i + 1]; c2 += D[i + 2]; const k = (y + 1) * (rw + 1) + x + 1, k0 = y * (rw + 1) + x + 1; IR[k] = IR[k0] + a; IG[k] = IG[k0] + b2; IB[k] = IB[k0] + c2; } }
+    RC = { D, E, IR, IG, IB }; PLC.set(srcL, RC); if (PLC.size > 4) PLC.delete(PLC.keys().next().value); }
+    const { D, E, IR, IG, IB } = RC; const px = (x, y) => (y * rw + x) * 4;
     const avg = (b) => { let x0 = Math.max(0, Math.min(rw, Math.round(b.x - rx))), x1 = Math.max(0, Math.min(rw, Math.round(b.x + b.width - rx))), y0 = Math.max(0, Math.min(rh, Math.round(b.y - ry))), y1 = Math.max(0, Math.min(rh, Math.round(b.y + b.height - ry)));
       if (x1 <= x0 || y1 <= y0) return [255, 255, 255]; const n = (x1 - x0) * (y1 - y0); const f = I => (I[y1 * (rw + 1) + x1] - I[y0 * (rw + 1) + x1] - I[y1 * (rw + 1) + x0] + I[y0 * (rw + 1) + x0]) / n; return [f(IR), f(IG), f(IB)]; };
     const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
