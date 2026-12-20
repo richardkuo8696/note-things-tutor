@@ -140,7 +140,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.1149）
+/* Note Things Beta：三段式語音轉接層（build 1220.1152）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -1513,6 +1513,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
    - 老師的系統提示詞多一段「目前標籤＋上次上到哪」（block()）：標籤名、上次上課時間、教過的主題、章節地圖、最後講到的地方、上次上課紀錄（lessons/）的段落；
      一個標籤拍一張快照（換標籤或下課才換），不會每回合打壞提示快取。
    - 換標籤時（學生點、或老師／程式呼叫 topic），topic 工具的回覆直接帶這一段給老師（ctx()）。
+   - 雲端：跟著學習檔案同步（每個標籤的進度＋左側標籤清單），換裝置點同一個標籤也接得上。
    localStorage mixa_resume_off=1 整個關掉。 */
 (() => {
   'use strict';
@@ -1521,7 +1522,23 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   const off = () => { try { return localStorage.getItem('mixa_resume_off') === '1'; } catch (e) { return false; } };
   let D = {};
   try { const j = JSON.parse(localStorage.getItem(KEY) || '{}'); if (j && typeof j === 'object') D = j; } catch (e) {}
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} };
+  /* 雲端同步（Richard 12/20：裝置和雲端都有，雲端自己決定要不要）：跟著學習檔案那份 JSON 一起同步（learner exportData／mergeData），
+     不另開檔案；有連雲端（自己的空間或 Google 雲端硬碟）就會同步，沒連就只存這台。 */
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} try { window.__mixCloud && window.__mixCloud.dirty(); } catch (e) {} try { window.__mixDrive && window.__mixDrive.dirty(); } catch (e) {} };
+  /* 刪掉的標籤（名稱 → 刪除時間）：別台同步過來時不再補回來。存在 D 的保留鍵 '\u0000gone' */
+  const G0 = '\u0000gone'; const goneMap = () => (D[G0] = D[G0] && typeof D[G0] === 'object' ? D[G0] : {});
+  const tabs = () => Object.keys(D).filter(k => k !== G0);
+  function gone(n) { n = String(n || ''); if (!n) return; goneMap()[n] = Date.now(); delete D[n]; save(); }
+  function exportR() { let cats = []; try { cats = ((window.__qcats && window.__qcats()) || []).map(c => ({ name: String(c.name || ''), glyph: String(c.glyph || '') })).filter(c => c.name); } catch (e) {}
+    return { v: 1, tabs: Object.fromEntries(tabs().map(k => [k, D[k]])), gone: goneMap(), cats }; }
+  function mergeR(R) { if (!R || R.v !== 1) return false; let ch = false; const gm = goneMap();
+    Object.entries(R.gone || {}).forEach(([n, t]) => { if (+t > (gm[n] || 0)) { gm[n] = +t; ch = true; if (D[n] && (D[n].t || 0) <= +t) delete D[n]; } });
+    Object.entries(R.tabs || {}).forEach(([n, r]) => { if (!r || typeof r !== 'object' || n === G0) return; if ((gm[n] || 0) >= (r.t || 0)) return; const l = D[n];
+      if (!l || (r.t || 0) > (l.t || 0)) { D[n] = { t: +r.t || 0, top: Array.isArray(r.top) ? r.top.slice(-TOP_MAX).map(String) : [], last: Array.isArray(r.last) ? r.last.slice(-LAST_MAX) : [] }; ch = true; } });
+    /* 這台沒有的標籤：補進左側（換裝置點同一個標籤就能接著上） */
+    try { (R.cats || []).forEach(c => { const n = String(c && c.name || '').trim(); if (!n) return; const rt = ((R.tabs || {})[n] || {}).t || 0; if (gm[n] && rt <= gm[n]) return; window.__qaddCat && window.__qaddCat(n, String(c.glyph || '')); }); } catch (e) {}
+    if (ch) { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} thaw(); }
+    return ch; }
   const log = (a, b) => { try { const B = window.__mixBr; B && B.log ? B.log(a, b) : console.log('[' + a + ']', b); } catch (e) {} };
   const tab = () => { try { return (window.__qcur && window.__qcur()) || null; } catch (e) { return null; } };
   const name = () => { const c = tab(); if (c && c.name) return String(c.name); try { return String((window.__v15 || {}).subj || '').trim(); } catch (e) { return ''; } };
@@ -1529,7 +1546,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   const txt = c => (Array.isArray(c) ? c : [{ type: 'text', text: String(c || '') }]).filter(b => b && b.type === 'text').map(b => b.text).join(' ').replace(/\s+/g, ' ').trim();
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); if (m < 2) return '剛剛'; if (m < 60) return m + ' 分鐘前'; const h = Math.round(m / 60); if (h < 36) return '約 ' + h + ' 小時前'; return '約 ' + Math.round(h / 24) + ' 天前'; };
   const when = t => { try { const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + '（' + ago(t) + '）'; } catch (e) { return ''; } };
-  const slot = n => (D[n] = D[n] || { t: 0, top: [], last: [] });
+  const slot = n => { const r = D[n] = D[n] || { t: 0, top: [], last: [] }; try { delete goneMap()[n]; } catch (e) {} return r; };
 
   /* ---------- 上課時記錄（bridge 呼叫） ---------- */
   let shows = [];
@@ -1599,7 +1616,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   function picked() { thaw(); sbN = 0; lesFor = ''; loadLessons(name()); }
   setTimeout(() => { try { loadLessons(name()); } catch (e) {} }, 1500);
 
-  window.__mixResume = { block, ctx, sbNote, turn, show, picked, thaw, reset, name, _data: () => D };
+  window.__mixResume = { block, ctx, sbNote, turn, show, picked, thaw, reset, gone, exportR, mergeR, name, _data: () => D };
 })();
 
 </script><script id="mxLearner">
@@ -1879,9 +1896,11 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   function call(n, a, hist, T) { if (T) T.skillCalled = true; hist0 = hist || hist0; return makeSkill(a, hist); }
 
   /* 雲端硬碟同步用（mixa/drive.js）：匯出要同步的部分、把雲端那份合併進來（各項以較新的為準） */
-  function exportData() { return { v: 1, profile: D.profile, pupd: D.pupd || D.upd || 0, subjects: D.subjects, skills: D.skills, upd: D.upd || 0, dead: D.dead, clr: D.clr || 0 }; }
+  function exportData() { return { v: 1, profile: D.profile, pupd: D.pupd || D.upd || 0, subjects: D.subjects, skills: D.skills, upd: D.upd || 0, dead: D.dead, clr: D.clr || 0, resume: (() => { try { return window.__mixResume ? window.__mixResume.exportR() : undefined; } catch (e) { return undefined; } })() }; }
   function mergeData(R) {
     if (!R || R.v !== 1) return false; let ch = false;
+    /* 左側標籤的進度（mixa/resume.js）跟著這份一起同步 */
+    try { if (R.resume && window.__mixResume && window.__mixResume.mergeR(R.resume)) ch = true; } catch (e) {}
     /* 先合併刪除紀錄：別台按過「清除全部」或刪過的，這台也清掉比那個時間早的 */
     const RD = R.dead || {}, dS = D.dead.skills, dJ = D.dead.subjects;
     Object.entries(RD.skills || {}).forEach(([n, t]) => { if (+t > (dS[n] || 0)) dS[n] = +t; });
@@ -14031,7 +14050,7 @@ window.__qmicOff=function(){try{stream&&stream.getTracks().forEach(t=>t.stop());
 window.__qcur=function(){return cur;};
 window.__qcats=function(){return cats;};
 window.__qrec=function(id){return rec(id);};
-window.__qpick=function(id){pickCat(id);};
+window.__qpick=function(id){pickCat(id);};window.__qaddCat=function(n,g){n=String(n||'').trim();if(!n||cats.some(c=>c.name===n))return;cats.push({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:n,glyph:g||Array.from(n)[0],kb:null});saveCats();try{renderRail();}catch(e){}};
 function GM(){if(!store.get('g4mig','')){store.set('g4mig','1');if(store.get('model','')==='gemini-3.8-live'||!store.get('model',''))store.set('model','gemini-4-live');}return store.get('gm_fb','')||store.get('model','gemini-4-live');}
 /* ---------- Gemini 工具呼叫保護＋等待監看（edit_snip）----------
    ・每個工具都有時限（畫板／計算 8 秒、Claude 45 秒、平板 15 秒）：逾時就回錯誤結果給 Gemini，它不會卡在那裡等
@@ -15886,7 +15905,7 @@ const SetTools=(()=>{const KEEP=30*864e5;
   function flash(c){const b=btnOf(c);if(b){b.classList.remove('catFlash');void b.offsetWidth;b.classList.add('catFlash');}}
   function trash(c,why){const raw=localStorage.getItem('ntut_rec_'+c.id),cvr=localStorage.getItem('ntut_cv_'+c.id),t=trashGet();t.push({t:Date.now(),why,idx:cats.indexOf(c),cat:Object.assign({},c),rec:raw,cv:cvr});
     try{localStorage.setItem('ntut_trash',JSON.stringify(t.slice(-20)));}catch(e){return false;}try{localStorage.removeItem('ntut_rec_'+c.id);localStorage.removeItem('ntut_cv_'+c.id);}catch(e){}return true;}
-  function drop(c,then){const b=btnOf(c);peek();const go=()=>{cats=cats.filter(x=>x!==c);saveCats();if(cur&&cur.id===c.id){cur=null;store.set('cur','');Board.load([]);}renderRail();then&&then();};
+  function drop(c,then){const b=btnOf(c);peek();const go=()=>{cats=cats.filter(x=>x!==c);saveCats();try{window.__mixResume&&__mixResume.gone(c.name);}catch(e){}if(cur&&cur.id===c.id){cur=null;store.set('cur','');Board.load([]);}renderRail();then&&then();};
     if(b&&!matchMedia('(prefers-reduced-motion: reduce)').matches){b.classList.add('catOut');setTimeout(go,400);}else go();}
   function manage(a){const act=String(a.action||'').trim().toLowerCase();
     if(act==='create'){const n=clean(a.name||a.new_name);if(!n)return '請給新分類的名稱';const ex=find(n);if(ex&&catNorm(ex.name)===catNorm(n))return '「'+ex.name+'」已經有了，不用新增。';

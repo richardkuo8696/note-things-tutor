@@ -262,6 +262,10 @@ def resume_app(s):
     s = sub1(s, "if(sj)topicTool(a);try{V15.plan(V15.tpName||sj,(V15.stu||{}).x);}catch(e){}}catch(e){console.warn('[v15] topic',e);}return {id:fc.id,name:fc.name,response:LSG('v15_nb_off')?{result:'ok'}:{result:'ok',scheduling:'SILENT'}};}",
              "let tres='';if(sj){const pc=cur&&cur.id;topicTool(a);try{if(window.__mixResume&&cur&&cur.id!==pc){__mixResume.picked(cur);tres=__mixResume.ctx();}}catch(e){}}try{V15.plan(V15.tpName||sj,(V15.stu||{}).x);}catch(e){}}catch(e){console.warn('[v15] topic',e);}const tr=tres?'ok。'+tres:'ok';return {id:fc.id,name:fc.name,response:LSG('v15_nb_off')?{result:tr}:{result:tr,scheduling:'SILENT'}};}",
              '接續：換標籤時告訴老師上次的進度')
+    # 雲端同步（mixa/resume.js 跟著學習檔案同步）：別台有、這台沒有的標籤補進左側；這台刪掉的標籤記下來，別台不再補回
+    s = sub1(s, "window.__qpick=function(id){pickCat(id);};",
+             "window.__qpick=function(id){pickCat(id);};window.__qaddCat=function(n,g){n=String(n||'').trim();if(!n||cats.some(c=>c.name===n))return;cats.push({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:n,glyph:g||Array.from(n)[0],kb:null});saveCats();try{renderRail();}catch(e){}};", '接續：雲端補回標籤')
+    s = sub1(s, "const go=()=>{cats=cats.filter(x=>x!==c);saveCats();", "const go=()=>{cats=cats.filter(x=>x!==c);saveCats();try{window.__mixResume&&__mixResume.gone(c.name);}catch(e){}", '接續：刪標籤記下來')
     return s
 
 
