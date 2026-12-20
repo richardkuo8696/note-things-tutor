@@ -247,8 +247,14 @@ const QTTS = (() => { let warmP = null, n = 0; let rate = +LS.get('qw_rate', '0'
       snd({ header: QW.hdr('run-task', id), payload: { task_group: 'audio', task: 'tts', function: 'SpeechSynthesizer', model: QW.ttsModel(),
         parameters: { text_type: 'PlainText', voice: QW.voice(), format: 'pcm', sample_rate: 24000, volume: QW.vol(), rate: +LS.get('tri_speed', '1') || 1, pitch: 1, enable_ssml: false }, input: {} } }); })
       .catch(e => { err(e.message); fin(); });
-    return { text(t, flush) { if (dead || !t) return; sent += t; chars += t.replace(/\s/g, '').length; put({ header: QW.hdr('continue-task', id), payload: { input: { text: t } } }); void flush; },
-      end() { if (dead || ended) return; ended = true; put({ header: QW.hdr('finish-task', id), payload: { input: {} } }); },
+    /* 12/20 Richard：偶爾一個字一個字念、中間空很久。根因：以前大腦串流出來的每一小段（常常只有一兩個字）都立刻送給千問，
+       大腦中途停下來（例如在寫畫圖的 JSON）時，千問等不到後文，就先把手上那一兩個字念掉，後面的字來了再念 → 字和字之間斷開。
+       現在先存著，湊成完整的句子或子句（或 bridge 說要送 flush）才一次送出，千問每次拿到的都是能連著念的一句。 */
+    let pend = '';
+    const ship = () => { if (!pend) return; const t = pend; pend = ''; sent += t; chars += t.replace(/\s/g, '').length; put({ header: QW.hdr('continue-task', id), payload: { input: { text: t } } }); };
+    return { text(t, flush) { if (dead) return; if (t) pend += t; if (!pend) return;
+        if (flush || /[。！？!?；;\n]\s*$/.test(pend) || (/[，,、：:]\s*$/.test(pend) && pend.replace(/\s/g, '').length >= 12) || pend.length > 120) ship(); },
+      end() { if (dead || ended) return; ship(); ended = true; put({ header: QW.hdr('finish-task', id), payload: { input: {} } }); },
       cancel() { if (dead) return; dead = true; try { w && w.close(1000); } catch (e) {} } }; }
   return { begin, warm() { prewarm(); return Promise.resolve(); }, close() { const p = warmP; warmP = null; p && p.then(w => { try { w.close(1000); } catch (e) {} }).catch(() => {}); }, rate: () => rate }; })();
 const TTS = { begin: (a, b) => (TTSP() === 'qw' ? QTTS : TTS_EL).begin(a, b), warm: () => TTSP() === 'qw' ? QTTS.warm() : TTS_EL.warm(), close() { TTS_EL.close(); QTTS.close(); },
