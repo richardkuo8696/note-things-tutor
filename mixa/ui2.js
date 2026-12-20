@@ -83,6 +83,9 @@
     '@keyframes u2Tick{0%{transform:scale(.6)}100%{transform:none}}',
     /* AI 用量：說明長句收掉，只看數字 */
     'body.ui2 .ntq-note{display:none!important}',
+    /* 手機「科目與設定」抽屜：原本從頂端拉到語音鍵上方（566px 高只放三個鍵，大片空白）→ 依內容高度、貼在＋鍵上方，從下往上長 */
+    'html body.ui2.v15m.v15rail #rail{top:auto!important;height:auto!important;max-height:calc(100% - 110px)!important;overflow:auto;transform-origin:left bottom;animation:u2Drawer .32s cubic-bezier(.2,.8,.2,1) both}',
+    '@keyframes u2Drawer{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}',
     /* 深色時設定裡的勾選框、單選、下拉、捲軸用深色原生樣式（原本白方塊很刺眼）；只套面板，不套整頁以免 iframe 底色變不透明 */
     'body[data-theme=ntd] :is(#settings,#clov,#mxSkEd,#shSet){color-scheme:dark}',
     /* 對話鍵原本青綠色：跟右上角開關一樣黑白（淺色黑字白底、深色亮字灰底） */
