@@ -1019,4 +1019,133 @@
     yy = noteAt(sv, p.note || '光速對每個人都一樣，所以移動中的時鐘在我們看來走得比較慢；速度越接近 c，γ 越大', rx, yy + 4, small ? 330 : 330, 'rv:n');
     return fin(sv, small ? 380 : rx + 340, Math.max(y0 + Hc + 60, yy + 6), 0, 0); };
 
+
+  /* ======== 第三批之三：PID、運放增益、三相電、安培定律、熱交換器、極座標 ======== */
+  /* ---------- pid：同一個受控體配 P、PI、PID（或自訂 Kp Ki Kd）比較閉迴路步階響應；超越量、安定時間、穩態誤差由引擎模擬量出 ---------- */
+  R.pid = async p => {
+    const sv = el('svg', {}), small = ph(), Gs = getTF({ tf: p.G || p.plant || p.tf || '1/((s+1)(s+2))' });
+    let cs = Array.isArray(p.controllers) ? p.controllers : Array.isArray(p.items) ? p.items : null;
+    if (!cs) { const Kp = num(p.Kp || 10), Ki = num(p.Ki || 8), Kd = num(p.Kd || 2); cs = [{ Kp }, { Kp, Ki }, { Kp, Ki, Kd }]; }
+    const list = cs.slice(0, 4).map(c => { const Kp = num(c.Kp || 0), Ki = num(c.Ki || 0), Kd = num(c.Kd || 0), Cn = P.trim([Kd, Kp, Ki]), Cd = Ki ? [1, 0] : [1];
+      const Cn2 = Ki ? Cn : P.trim([Kd, Kp]), num_ = P.mul(Cn2, Gs.n), den = P.add(P.mul(Cd, Gs.d), num_), nm = c.name || [Kp ? 'P' : '', Ki ? 'I' : '', Kd ? 'D' : ''].join('') || '—';
+      return { tf: { n: num_, d: den }, nm, Kp, Ki, Kd }; });
+    let tEnd = num(p.t || 0); if (!tEnd) { const sl = list.map(q => slowest(q.tf)).filter(v => v && isFinite(v)); tEnd = sl.length ? Math.min(40, Math.max(3, Math.max(...sl) * 6)) : 10; }
+    const N = 300, data = list.map(q => stepResp(q.tf, tEnd, N)), yr = [0, Math.min(2.2, Math.max(1.3, ...data.flat().map(d => d[1]).filter(isFinite)) * 1.08)];
+    const gx = 60, gy = 20, gw = small ? 270 : 420, gh = small ? 220 : 270, A = axes(sv, { x: gx, y: gy, w: gw, h: gh, xr: [0, tEnd], yr, xticks: niceTicks(0, tEnd, small ? 4 : 6), yticks: niceTicks(0, yr[1], 5), xl: 't（s）', yl: 'y(t)', k: 'pd' });
+    const ref = el('line', { x1: A.X(0), x2: A.X(tEnd), y1: A.Y(1), y2: A.Y(1), stroke: GRY, 'stroke-dasharray': '6 4', 'stroke-width': 1.4, 'data-k': 'pd:ref' }, sv); fadeIn(ref, .1); T(sv, '目標 = 1', A.X(tEnd) - 4, A.Y(1) - 6, { size: 12, fill: SUB, anchor: 'end', k: 'pd:rt' });
+    const rows = [];
+    data.forEach((d, i) => { const c = PAL[i % PAL.length], pa = el('path', { d: pathD(d.map(q => [A.X(q[0]), A.Y(Math.max(yr[0], Math.min(yr[1], q[1])))])), fill: 'none', stroke: c, 'stroke-width': 3, 'data-k': 'pd:c' + i }, sv); drawIn(pa, .3 + i * .45, 1.8);
+      const rts = P.roots(list[i].tf.d), uns = rts.some(r => r[0] >= -1e-9), fv = d[N][1], pk = Math.max(...d.map(q => q[1])), Mp = Math.max(0, (pk - 1) * 100); let ts = null; if (!uns) for (let k = N; k >= 0; k--) if (Math.abs(d[k][1] - fv) > .02 * Math.abs(fv || 1)) { ts = d[Math.min(N, k + 1)][0]; break; }
+      const q = list[i], gains = [q.Kp ? `Kp=${f2(q.Kp)}` : '', q.Ki ? `Ki=${f2(q.Ki)}` : '', q.Kd ? `Kd=${f2(q.Kd)}` : ''].filter(Boolean).join(' ');
+      rows.push([`${q.nm}（${gains}）`, uns ? '不穩定（閉迴路極點在右半平面）' : `超越 ${f2(Mp, 1)}%，安定 ${ts != null ? f2(ts) + ' s' : '—'}，穩態誤差 ${f2(Math.abs(1 - fv) * 100, 1)}%`, c, uns ? RED : INK]); });
+    const rx = small ? 20 : gx + gw + 30, ry = small ? gy + gh + 60 : gy + 20;
+    let yy = rowsAt(sv, [[`受控體 G(s) = ${p.G || p.plant || p.tf || '1/((s+1)(s+2))'}`, null, SUB]].concat(rows), rx, ry, { k: 'pd:r', gap: 28, size: 14, begin: 1, stack: true });
+    yy = noteAt(sv, p.note || 'P：反應快但有穩態誤差；I：把穩態誤差消掉但容易晃；D：看變化率提前煞車，減少超越', rx, yy + 4, small ? 330 : 330, 'pd:n');
+    return fin(sv, small ? 380 : rx + 350, Math.max(gy + gh + 50, yy + 6), 0, 0); };
+
+  /* ---------- opgain：運算放大器反相／非反相／隨耦器。增益、輸出波形（超過電源會被削平）由引擎算 ---------- */
+  R.opgain = async p => {
+    const sv = el('svg', {}), small = ph(), ty = /non|非反相|同相/.test(String(p.type || '')) ? 'non' : /follow|隨耦|buffer/.test(String(p.type || '')) ? 'fol' : 'inv';
+    const Rf = num(p.Rf || 10000), R1 = num(p.R1 || p.Rin || 1000), Vp = num(p.Vin || p.Vp || 1), Vs = num(p.Vsat || p.Vcc || 12), Av = ty === 'inv' ? -Rf / R1 : ty === 'non' ? 1 + Rf / R1 : 1;
+    const g = el('g', { 'data-k': 'og:s' }, sv), ox = 150, oy = 110; el('path', { d: `M${ox},${oy - 50} L${ox},${oy + 50} L${ox + 90},${oy} Z`, fill: '#fff', stroke: INK, 'stroke-width': 2.4 }, g); txt(g, '−', ox + 14, oy - 22, { size: 18, weight: 800 }); txt(g, '+', ox + 14, oy + 32, { size: 18, weight: 800 });
+    const inm = [ox, oy - 26], inp = [ox, oy + 26], out = [ox + 90, oy], vo = [ox + 140, oy]; wire(g, [out, vo]); el('circle', { cx: vo[0], cy: vo[1], r: 4, fill: INK }, g); txt(g, 'Vout', vo[0] + 8, vo[1] + 5, { size: 14, weight: 800, anchor: 'start' });
+    const gnd = (x, y) => { el('path', { d: `M${x},${y} v10 M${x - 10},${y + 10} h20 M${x - 6},${y + 15} h12`, stroke: INK, 'stroke-width': 2, fill: 'none' }, g); };
+    if (ty === 'fol') { wire(g, [inm, [ox - 20, inm[1]], [ox - 20, oy - 70], [ox + 115, oy - 70], [ox + 115, oy]]); wire(g, [inp, [20, inp[1]]]); txt(g, 'Vin', 16, inp[1] + 5, { size: 14, weight: 800, anchor: 'end' }); }
+    else { wire(g, [[ox - 20, inm[1]], inm]); wire(g, [[ox - 20, inm[1]], [ox - 20, oy - 80]]); resZ(g, ox - 20, oy - 80, ox + 115, oy - 80); wire(g, [[ox + 115, oy - 80], [ox + 115, oy]]); rlab(g, 'Rf ' + fR(Rf), ox + 48, oy - 94);
+      if (ty === 'inv') { resZ(g, 20, inm[1], ox - 20, inm[1]); rlab(g, 'R₁ ' + fR(R1), (20 + ox - 20) / 2, inm[1] - 14); txt(g, 'Vin', 16, inm[1] + 5, { size: 14, weight: 800, anchor: 'end' }); wire(g, [inp, [ox - 30, inp[1]], [ox - 30, inp[1] + 14]]); gnd(ox - 30, inp[1] + 14); }
+      else { resZ(g, ox - 20, inm[1], ox - 20, oy + 70); rlab(g, 'R₁ ' + fR(R1), ox - 30, oy + 40, 'end'); gnd(ox - 20, oy + 70); wire(g, [inp, [20, inp[1]]]); txt(g, 'Vin', 16, inp[1] + 5, { size: 14, weight: 800, anchor: 'end' }); } }
+    fadeIn(g, .1);
+    const gx = small ? 50 : 380, gy = small ? 230 : 30, gw = small ? 280 : 320, gh = 180, ym = Math.max(Vs, Math.abs(Av * Vp), Vp) * 1.15, A = axes(sv, { x: gx, y: gy, w: gw, h: gh, xr: [0, 2], yr: [-ym, ym], k: 'og', zero: true, xticks: [0, .5, 1, 1.5, 2], xfmt: v => v + 'T', yticks: niceTicks(-ym, ym, 4), xl: 't', yl: 'V' });
+    const wv = (fn, c, k, b) => { const pa = el('path', { d: pathD(Array.from({ length: 161 }, (_, i) => { const t = i / 80; return [A.X(t), A.Y(fn(t))]; })), fill: 'none', stroke: c, 'stroke-width': 3, 'data-k': k }, sv); drawIn(pa, b, 1.2); };
+    const sat = Math.abs(Av * Vp) > Vs; [Vs, -Vs].forEach((v, i) => { const l = el('line', { x1: gx, x2: gx + gw, y1: A.Y(v), y2: A.Y(v), stroke: soft(RED, .6), 'stroke-dasharray': '4 4', 'stroke-width': 1.2, 'data-k': 'og:s' + i }, sv); fadeIn(l, .3); });
+    wv(t => Vp * Math.sin(2 * Math.PI * t), BLUE, 'og:i', .4); wv(t => Math.max(-Vs, Math.min(Vs, Av * Vp * Math.sin(2 * Math.PI * t))), ORG, 'og:o', 1.2);
+    T(sv, 'Vin', gx + 8, gy + 16, { size: 13, weight: 800, fill: BLUE, anchor: 'start', k: 'og:li' }); T(sv, 'Vout', gx + 44, gy + 16, { size: 13, weight: 800, fill: ORG, anchor: 'start', k: 'og:lo' }); T(sv, `±${f2(Vs)} V 電源`, gx + gw - 4, A.Y(Vs) - 6, { size: 12, fill: RED, anchor: 'end', k: 'og:ls' });
+    const fm = ty === 'inv' ? 'Av = −Rf/R₁' : ty === 'non' ? 'Av = 1 + Rf/R₁' : 'Av = 1（隨耦器）', nm = ty === 'inv' ? '反相放大器' : ty === 'non' ? '非反相放大器' : '電壓隨耦器';
+    const rx = small ? 20 : 30, ry = small ? gy + gh + 60 : 250;
+    let yy = rowsAt(sv, [[nm, null], [fm, `= ${f2(Av)}${ty === 'inv' ? '（負號＝反相 180°）' : ''}`], ['Vout 峰值', sat ? `${f2(Math.abs(Av * Vp))} V 超過電源 → 被削平在 ±${f2(Vs)} V` : `= ${f2(Math.abs(Av * Vp))} V`, INK, sat ? RED : GRN]], rx, ry, { k: 'og:r', gap: 28, size: 15, begin: 1.4, stack: small, kx: 150 });
+    yy = noteAt(sv, p.note || '理想運放：兩輸入端電壓相等（虛短路）、不吃電流（虛斷路），用這兩點就能推出增益', rx, yy + 4, small ? 330 : 640, 'og:n');
+    return fin(sv, small ? 380 : gx + gw + 30, yy + 6, 0, 0); };
+
+  /* ---------- threephase：三相交流（三個相量同步旋轉＋右邊波形的游標同步掃過；Y／Δ 的線電壓、線電流、功率由引擎算） ---------- */
+  R.threephase = async p => {
+    const sv = el('svg', {}), small = ph(), dl = /delta|Δ|三角/.test(String(p.conn || p.type || '')), Vp = num(p.Vphase || p.Vp || (p.VL ? num(p.VL) / (dl ? 1 : Math.sqrt(3)) : 220)), Z = p.Z != null ? num(p.Z) : null, pf = num(p.pf || 0.8);
+    const VL = dl ? Vp : Vp * Math.sqrt(3), cx = 120, cy = 150, Rr = 95, dur = '3s', cl = [RED, GOLD, BLUE], nm = ['A', 'B', 'C'];
+    const ring = el('circle', { cx, cy, r: Rr, fill: 'none', stroke: '#e0e0e6', 'stroke-width': 1.4, 'data-k': 'tp:c' }, sv); void ring;
+    const rg = el('g', { 'data-k': 'tp:ph' }, sv); [0, -120, 120].forEach((a, i) => { const t = a * Math.PI / 180, x = cx + Rr * Math.cos(t), y = cy - Rr * Math.sin(t); arrow(rg, cx, cy, x, y, cl[i], 3.2); txt(rg, nm[i], cx + (Rr + 16) * Math.cos(t), cy - (Rr + 16) * Math.sin(t) + 5, { size: 15, weight: 800, fill: cl[i] }); });
+    el('animateTransform', { attributeName: 'transform', type: 'rotate', values: `0 ${cx} ${cy};-360 ${cx} ${cy}`, dur, begin: '1s', repeatCount: 'indefinite' }, rg);
+    const gx = small ? 50 : 280, gy = small ? 280 : 50, gw = small ? 280 : 340, gh = 200, A = axes(sv, { x: gx, y: gy, w: gw, h: gh, xr: [0, 1], yr: [-1.2, 1.2], k: 'tp', zero: true, xticks: [0, 1 / 3, 2 / 3, 1], xfmt: v => ['0', '120°', '240°', '360°'][Math.round(v * 3)], yticks: [], xl: 'ωt' });
+    [0, -1 / 3, 1 / 3].forEach((ph0, i) => { const pa = el('path', { d: pathD(Array.from({ length: 121 }, (_, j) => { const t = j / 120; return [A.X(t), A.Y(Math.sin(2 * Math.PI * (t + ph0) + Math.PI / 2))]; })), fill: 'none', stroke: cl[i], 'stroke-width': 2.6, 'data-k': 'tp:w' + i }, sv); drawIn(pa, .2 + i * .25, .8); });
+    const cur = el('line', { x1: A.X(0), x2: A.X(0), y1: gy, y2: gy + gh, stroke: INK, 'stroke-width': 1.6, 'data-k': 'tp:cur' }, sv); el('animate', { attributeName: 'x1', values: `${A.X(0)};${A.X(1)}`, dur, begin: '1s', repeatCount: 'indefinite' }, cur); el('animate', { attributeName: 'x2', values: `${A.X(0)};${A.X(1)}`, dur, begin: '1s', repeatCount: 'indefinite' }, cur);
+    T(sv, '任何時刻三相加起來 = 0', gx + gw, gy - 12, { size: 13, weight: 700, fill: SUB, anchor: 'end', k: 'tp:z', begin: 1 });
+    const rows = [[dl ? 'Δ 接：V線 = V相' : 'Y 接：V線 = √3 V相', `= ${f2(VL)} V（相電壓 ${f2(Vp)} V）`]];
+    if (Z) { const Ip = Vp / Z, IL = dl ? Ip * Math.sqrt(3) : Ip, Pw = Math.sqrt(3) * VL * IL * pf; rows.push([dl ? 'Δ 接：I線 = √3 I相' : 'Y 接：I線 = I相', `= ${f2(IL)} A（每相 Z = ${f2(Z)} Ω）`], ['P = √3 V線 I線 cosθ', `= ${f2(Pw / 1000)} kW（pf = ${f2(pf)}）`, INK, GRN]); }
+    const rx = small ? 20 : 30, ry = small ? gy + gh + 70 : 300;
+    let yy = rowsAt(sv, rows, rx, ry, { k: 'tp:r', gap: 28, size: 15, begin: 1.4, stack: small, kx: 200 });
+    yy = noteAt(sv, p.note || '三個相差 120°，台灣配電相電壓 220 V、線電壓 380 V；三相送電用的導線比單相省', rx, yy + 4, small ? 330 : 600, 'tp:n');
+    return fin(sv, small ? 380 : gx + gw + 30, yy + 6, 0, 0); };
+
+  /* ---------- ampere：安培定律（長直導線：同心磁力線在流動、安培迴路、B(r) 圖；螺線管：內部均勻 B = μ₀nI） ---------- */
+  R.ampere = async p => {
+    const sv = el('svg', {}), small = ph(), mu = 4 * Math.PI * 1e-7, I = num(p.I || 5), sol = /sol|螺線|coil/.test(String(p.type || p.shape || ''));
+    if (sol) { const n = num(p.n || (p.N && p.L ? num(p.N) / num(p.L) : 1000)), B = mu * n * I, g = el('g', { 'data-k': 'am:s' }, sv), x0 = 40, w = small ? 280 : 340, y0 = 70, h = 100;
+      for (let i = 0; i < 12; i++) { const x = x0 + 14 + i * (w - 28) / 11; el('ellipse', { cx: x, cy: y0 + h / 2, rx: 8, ry: h / 2, fill: 'none', stroke: '#c8763a', 'stroke-width': 3 }, g); }
+      for (let j = 0; j < 4; j++) { const y = y0 + 20 + j * 20, l = el('line', { x1: x0, x2: x0 + w, y1: y, y2: y, stroke: BLUE, 'stroke-width': 2, 'stroke-dasharray': '10 8' }, g); el('animate', { attributeName: 'stroke-dashoffset', values: '18;0', dur: '.8s', repeatCount: 'indefinite' }, l); arrowHead(g, x0 + w - 10, y, x0 + w + 4, y, BLUE, 9); }
+      const lp = el('rect', { x: x0 + w * .35, y: y0 + 30, width: w * .3, height: h + 40, fill: 'none', stroke: GRN, 'stroke-width': 2, 'stroke-dasharray': '6 4' }, g); void lp; txt(g, '安培迴路', x0 + w * .5, y0 + h + 90, { size: 13, weight: 700, fill: GRN }); fadeIn(g, .1);
+      const rx = small ? 20 : x0 + w + 50, ry = small ? y0 + h + 130 : 70;
+      let yy = rowsAt(sv, [['∮B·dl = μ₀ I_enc', null], ['B·L = μ₀(nL)I', null], ['B = μ₀ n I', `= ${f2(B * 1000)} mT（n = ${f2(n)} 匝/m，I = ${f2(I)} A）`, INK, GRN]], rx, ry, { k: 'am:r', gap: 28, size: 15, begin: 1, stack: true });
+      yy = noteAt(sv, p.note || '螺線管內部磁場均勻、外面幾乎是 0；只跟每公尺匝數與電流有關，和半徑無關', rx, yy + 4, small ? 330 : 330, 'am:n');
+      return fin(sv, small ? 380 : rx + 350, Math.max(y0 + h + 110, yy + 6), 0, 0); }
+    const r = num(p.r || 0.02), Bf = x => mu * I / (2 * Math.PI * x), cx = 140, cy = 150, g = el('g', { 'data-k': 'am:w' }, sv);
+    el('circle', { cx, cy, r: 12, fill: soft(ORG, .5), stroke: ORG, 'stroke-width': 2 }, g); el('circle', { cx, cy, r: 3.5, fill: ORG }, g); txt(g, `I = ${f2(I)} A（流出紙面）`, cx, cy + 140, { size: 13, weight: 700, fill: ORG });
+    [36, 66, 100].forEach((rr, i) => { const c = el('circle', { cx, cy, r: rr, fill: 'none', stroke: BLUE, 'stroke-width': 2 - i * .3, 'stroke-dasharray': '12 9' }, g); el('animate', { attributeName: 'stroke-dashoffset', values: `0;${21}`, dur: (0.6 + i * .3) + 's', repeatCount: 'indefinite' }, c); arrowHead(g, cx + rr, cy + 6, cx + rr, cy - 6, BLUE, 9); });
+    const lp = el('circle', { cx, cy, r: 66, fill: 'none', stroke: GRN, 'stroke-width': 3, opacity: .55 }, g); void lp; txt(g, '安培迴路（半徑 r）', cx, cy - 76, { size: 12, weight: 700, fill: GRN }); fadeIn(g, .1);
+    const gx = small ? 60 : 320, gy = small ? 320 : 50, gw = small ? 270 : 300, gh = 190, rm = r * 4, Bm = Bf(r / 3), A = axes(sv, { x: gx, y: gy, w: gw, h: gh, xr: [0, rm], yr: [0, Bm * 1.1], k: 'am', xticks: niceTicks(0, rm, 4), yticks: niceTicks(0, Bm, 4), yfmt: v => f2(v * 1e6), xl: 'r（m）', yl: 'B（μT）' });
+    const pts = []; for (let i = 1; i <= 120; i++) { const x = i / 120 * rm; if (Bf(x) <= Bm * 1.1) pts.push([A.X(x), A.Y(Bf(x))]); } const cv = el('path', { d: pathD(pts), fill: 'none', stroke: BLUE, 'stroke-width': 3, 'data-k': 'am:c' }, sv); drawIn(cv, .5, .9);
+    const dt = el('circle', { cx: A.X(r), cy: A.Y(Bf(r)), r: 6.5, fill: GRN, 'data-k': 'am:pt' }, sv); fadeIn(dt, 1.3);
+    const rx = small ? 20 : gx, ry = gy + gh + 60;
+    let yy = rowsAt(sv, [['∮B·dl = B·2πr = μ₀I', null], ['B = μ₀I/(2πr)', `= ${f2(Bf(r) * 1e6)} μT（r = ${f2(r)} m）`, INK, GRN]], rx, ry, { k: 'am:r', gap: 28, size: 15, begin: 1.2, stack: true });
+    yy = noteAt(sv, p.note || '右手定則：拇指指電流方向，四指彎的方向就是磁力線方向；距離加倍，B 變一半', rx, yy + 4, small ? 330 : 320, 'am:n');
+    return fin(sv, small ? 380 : gx + gw + 40, Math.max(cy + 160, yy + 6), 0, 0); };
+
+  /* ---------- heatx：雙套管熱交換器（順流／逆流），沿管長的冷熱流溫度曲線、LMTD、Q＝UA·LMTD 由引擎算 ---------- */
+  R.heatx = async p => {
+    const sv = el('svg', {}), small = ph(), ctr = !/par|順/.test(String(p.flow || p.type || 'counter')), Thi = num(p.Thi || 150), Tho = num(p.Tho || 90), Tci = num(p.Tci || 30), Tco = num(p.Tco || 70), U = p.U != null ? num(p.U) : null, Ar = p.A != null ? num(p.A) : null;
+    const d1 = ctr ? Thi - Tco : Thi - Tci, d2 = ctr ? Tho - Tci : Tho - Tco, ok = d1 > 0 && d2 > 0, lm = !ok ? NaN : Math.abs(d1 - d2) < 1e-9 ? d1 : (d1 - d2) / Math.log(d1 / d2);
+    const g = el('g', { 'data-k': 'hx:p' }, sv), x0 = 74, w = small ? 270 : 380, y0 = 30;
+    el('rect', { x: x0, y: y0, width: w, height: 60, rx: 8, fill: soft(BLUE, .22), stroke: BLUE, 'stroke-width': 2 }, g); el('rect', { x: x0, y: y0 + 18, width: w, height: 24, fill: soft(RED, .45), stroke: RED, 'stroke-width': 2 }, g);
+    const fl = (y, c, rev) => { const l = el('line', { x1: x0 + 6, x2: x0 + w - 6, y1: y, y2: y, stroke: c, 'stroke-width': 2.4, 'stroke-dasharray': '12 10' }, g); el('animate', { attributeName: 'stroke-dashoffset', values: rev ? '0;22' : '22;0', dur: '.9s', repeatCount: 'indefinite' }, l); };
+    fl(y0 + 30, RED, false); fl(y0 + 8, BLUE, ctr); fl(y0 + 52, BLUE, ctr);
+    txt(g, `熱 ${f2(Thi)}°C →`, x0 - 4, y0 + 35, { size: 12, weight: 800, fill: RED, anchor: 'end' }); txt(g, ctr ? `← 冷 ${f2(Tci)}°C 從右邊進` : `冷 ${f2(Tci)}°C 從左邊進 →`, ctr ? x0 + w : x0, y0 + 78, { size: 12, weight: 800, fill: BLUE, anchor: ctr ? 'end' : 'start' }); fadeIn(g, .1);
+    const gx = x0, gy = y0 + 120, gh = 200, Tm = Math.max(Thi, Tco) + 10, Tn = Math.min(Tci, Tho) - 10, A = axes(sv, { x: gx, y: gy, w, h: gh, xr: [0, 1], yr: [Tn, Tm], k: 'hx', xticks: [0, .5, 1], xfmt: v => v ? (v === 1 ? 'L' : '') : '0', yticks: niceTicks(Tn, Tm, 4), xl: '管長位置', yl: 'T（°C）' });
+    if (ok) { const dT = x => Math.abs(d1 - d2) < 1e-9 ? d1 : d1 * Math.pow(d2 / d1, x), Th = x => Thi - (Thi - Tho) * (d1 - dT(x)) / ((d1 - d2) || 1e-9) * (Math.abs(d1 - d2) < 1e-9 ? 0 : 1) - (Math.abs(d1 - d2) < 1e-9 ? (Thi - Tho) * x : 0), Tc = x => Th(x) - dT(x);
+      const mk = (fn, c, k, b) => { const pa = el('path', { d: pathD(Array.from({ length: 61 }, (_, i) => [A.X(i / 60), A.Y(fn(i / 60))])), fill: 'none', stroke: c, 'stroke-width': 3, 'data-k': k }, sv); drawIn(pa, b, 1); };
+      mk(Th, RED, 'hx:h', .4); mk(Tc, BLUE, 'hx:c', .7);
+      [[0, d1, 'ΔT₁'], [1, d2, 'ΔT₂']].forEach(([x, d, l], i) => { const gg = el('g', { 'data-k': 'hx:d' + i }, sv); el('line', { x1: A.X(x) + (i ? -8 : 8), x2: A.X(x) + (i ? -8 : 8), y1: A.Y(Th(x)), y2: A.Y(Tc(x)), stroke: PUR, 'stroke-width': 2.4 }, gg); txt(gg, `${l} = ${f2(d)}`, A.X(x) + (i ? -14 : 14), (A.Y(Th(x)) + A.Y(Tc(x))) / 2 + 5, { size: 13, weight: 800, fill: PUR, anchor: i ? 'end' : 'start' }); fadeIn(gg, 1.6); }); }
+    const rx = small ? 20 : x0 + w + 50, ry = small ? gy + gh + 60 : 50, rows = [[ctr ? '逆流' : '順流', `熱 ${f2(Thi)}→${f2(Tho)}°C，冷 ${f2(Tci)}→${f2(Tco)}°C`, INK, INK]];
+    if (!ok) rows.push(['溫度交叉', '這組溫度在' + (ctr ? '逆' : '順') + '流做不到（ΔT ≤ 0）', INK, RED]);
+    else { rows.push(['LMTD = (ΔT₁ − ΔT₂)/ln(ΔT₁/ΔT₂)', `= ${f2(lm)} °C`, INK, GRN]); if (U && Ar) rows.push(['Q = U·A·LMTD', `= ${f2(U * Ar * lm / 1000)} kW`, INK, GRN]); else if (U && p.Q) rows.push(['需要面積 A = Q/(U·LMTD)', `= ${f2(num(p.Q) / (U * lm))} m²`, INK, GRN]); }
+    const d1p = Thi - Tci, d2p = Tho - Tco; if (ctr && d2p > 0) rows.push(['同樣溫度改順流', `LMTD = ${f2((d1p - d2p) / Math.log(d1p / d2p))} °C（比較小 → 要更大面積）`, SUB, SUB]); else if (ctr && ok) rows.push(['同樣溫度改順流', '做不到：冷流出口高於熱流出口（只有逆流可以）', SUB, RED]);
+    let yy = rowsAt(sv, rows, rx, ry, { k: 'hx:r', gap: 28, size: 15, begin: 1.4, stack: true });
+    yy = noteAt(sv, p.note || '逆流時兩流體溫差沿管長比較平均，平均溫差較大、效率較高，所以工廠多用逆流', rx, yy + 4, small ? 330 : 330, 'hx:n');
+    return fin(sv, small ? 380 : rx + 360, Math.max(gy + gh + 50, yy + 6), 0, 0); };
+
+  /* ---------- polar：極座標曲線 r = f(θ)，隨 θ 掃描畫出、標出目前的 θ 射線；給 area 由引擎算 ½∫r²dθ 並塗色 ---------- */
+  R.polar = async p => {
+    const sv = el('svg', {}), small = ph(), src = String(p.r || p.f || '1+cos(t)').replace(/θ|theta/g, 't'), f = cmp(src, ['t']) || (t => 1 + Math.cos(t)), ang = v => typeof v === 'string' && /π|pi/.test(v) ? (cmp(v.replace(/pi/g, 'π'), ['t']) || (() => NaN))(0) : num(v), t1 = p.t1 != null ? ang(p.t1) : 2 * Math.PI, t0 = p.t0 != null ? ang(p.t0) : 0; let Ar = null, ab = null;
+    const N = 360, pts = Array.from({ length: N + 1 }, (_, i) => { const t = t0 + (t1 - t0) * i / N, r = f(t); return [r * Math.cos(t), r * Math.sin(t)]; }).filter(q => isFinite(q[0]) && isFinite(q[1]));
+    const m = Math.max(1, ...pts.map(q => Math.max(Math.abs(q[0]), Math.abs(q[1])))) * 1.12, S = small ? 300 : 340, sc = S / 2 / m, cx = S / 2 + 10, cy = S / 2 + 10, X = x => cx + x * sc, Y = y => cy - y * sc;
+    const gg = el('g', { 'data-k': 'pl:g' }, sv); const st = niceTicks(0, m, 3).filter(v => v > 0); st.forEach(v => { el('circle', { cx, cy, r: v * sc, fill: 'none', stroke: '#e4e4ea', 'stroke-width': 1 }, gg); txt(gg, f2(v), cx + v * sc + 2, cy - 4, { size: 11, fill: SUB, anchor: 'start' }); });
+    for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; el('line', { x1: cx, y1: cy, x2: cx + m * sc * Math.cos(a), y2: cy - m * sc * Math.sin(a), stroke: '#ececf1', 'stroke-width': 1 }, gg); }
+    [['0', 0], ['π/2', Math.PI / 2], ['π', Math.PI], ['3π/2', 3 * Math.PI / 2]].forEach(([l, a]) => txt(gg, l, cx + (m * sc + 14) * Math.cos(a), cy - (m * sc + 14) * Math.sin(a) + 5, { size: 13, fill: SUB, weight: 700 }));
+    if (p.area) { const [a, b] = arr(p.area).map(ang), M = 400; Ar = 0; const ap = [[X(0), Y(0)]]; for (let i = 0; i <= M; i++) { const t = a + (b - a) * i / M, r = f(t); if (i) { const rm = f(t - (b - a) / M / 2); Ar += .5 * rm * rm * (b - a) / M; } ap.push([X(r * Math.cos(t)), Y(r * Math.sin(t))]); }
+      const sh = el('path', { d: pathD(ap) + 'Z', fill: soft(GRN, .35), stroke: 'none', 'data-k': 'pl:a' }, sv); fadeIn(sh, 3); ab = [a, b]; }
+    const cv = el('path', { d: pathD(pts.map(q => [X(q[0]), Y(q[1])])), fill: 'none', stroke: BLUE, 'stroke-width': 3.2, 'data-k': 'pl:c' }, sv); drawIn(cv, .4, 2.4);
+    const ray = el('line', { x1: cx, y1: cy, x2: cx, y2: cy, stroke: ORG, 'stroke-width': 2, 'data-k': 'pl:ray' }, sv), kt = Array.from({ length: 41 }, (_, i) => i / 40), endp = kt.map(u => { const t = t0 + (t1 - t0) * u, r = f(t); return [X(r * Math.cos(t)), Y(r * Math.sin(t))]; });
+    el('animate', { attributeName: 'x2', values: endp.map(q => q[0].toFixed(1)).join(';'), dur: '2.4s', begin: '.4s', fill: 'freeze' }, ray); el('animate', { attributeName: 'y2', values: endp.map(q => q[1].toFixed(1)).join(';'), dur: '2.4s', begin: '.4s', fill: 'freeze' }, ray);
+    const rx = small ? 20 : S + 60, ry = small ? S + 50 : 50, rows = [[`r = ${String(p.r || p.f || '1+cos(θ)').replace(/\bt\b/g, 'θ')}`, `θ 從 ${f2(t0)} 到 ${f2(t1)}`, INK, SUB], ['x = r cosθ，y = r sinθ', null, SUB]];
+    if (Ar != null) rows.push(['面積 = ½∫ r² dθ', `= ${f2(Ar)}（θ ∈ [${f2(ab[0])}, ${f2(ab[1])}]）`, INK, GRN]);
+    let yy = rowsAt(sv, rows, rx, ry, { k: 'pl:r', gap: 28, size: 15, begin: 1, stack: true });
+    yy = noteAt(sv, p.note || '橘色射線轉到哪裡，r 就是那個角度離原點多遠；面積用「很多小扇形 ½r²dθ」加起來', rx, yy + 4, small ? 330 : 330, 'pl:n');
+    return fin(sv, small ? 380 : rx + 350, Math.max(S + 30, yy + 6), 0, 0); };
+
 })();
