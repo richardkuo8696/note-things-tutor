@@ -249,20 +249,24 @@ def resume_hooks(br):
 
 def resume_app(s):
     """App 端的根因修正（mixa/resume.js 開頭有完整說明）：
-    1. 打開 App 時把上次的標籤接回來（以前 cur 只存不讀，一打開就是空的），V15.subj 跟著標籤 → 學習檔案、上課紀錄、學科元件包都用對科目。
+    1. 打開 App 時左側停在上次的標籤（以前 cur 只存不讀）；但不當成這堂課的科目（12/20 晚：會蓋過學生新說的主題），點標籤或說接著上次才算。
     2. 點標籤：V15 切到這一科；上課中請老師說上次學到哪再接著教；還沒上課就排好這句，按麥克風（或打字）時第一個送出。
     3. topic 換標籤時，回給老師的不再只是 'ok'，而是這個標籤上次的進度。"""
     s = sub1(s, "const V15={on:true,n:0,busy:0,conns:0,beta:!!window.__v15beta};window.__v15=V15;",
-             "const V15={on:true,n:0,busy:0,conns:0,beta:!!window.__v15beta};window.__v15=V15;try{const ci=localStorage.getItem('ntut_cur')||'';if(!cur&&ci&&localStorage.getItem('mixa_resume_off')!=='1'){cur=cats.find(c=>c.id===ci)||null;if(cur)setTimeout(()=>{try{renderRail();}catch(e){}},0);}if(cur)V15.subj=cur.name;}catch(e){}", '接續：打開 App 接回上次的標籤')
+             "const V15={on:true,n:0,busy:0,conns:0,beta:!!window.__v15beta};window.__v15=V15;try{const ci=localStorage.getItem('ntut_cur')||'';if(!cur&&ci&&localStorage.getItem('mixa_resume_off')!=='1'){cur=cats.find(c=>c.id===ci)||null;if(cur)setTimeout(()=>{try{renderRail();}catch(e){}},0);}}catch(e){}", '接續：打開 App 停在上次的標籤（不當成這堂課的科目，V15.subj 等學生說或點標籤才設）')
     s = sub1(s, "function pickCat(id){const c=cats.find(x=>x.id===id);if(!c)return;if(cur&&cur.id===id)return;cur=c;store.set('cur',id);renderRail();const r=rec(id);Board.load(r.ops);\n  if(live)sendText('（我點了左側的「'+c.name+'」）請用 topic 切到「'+c.name+'」，簡短說我們上次學到哪，然後接著帶我。');}",
              "function pickCat(id){const c=cats.find(x=>x.id===id);if(!c)return;if(cur&&cur.id===id)return;cur=c;store.set('cur',id);renderRail();const r=rec(id);Board.load(r.ops);\n  try{const V15=window.__v15||{};if(V15.subj!==c.name){V15.cov=[];V15.packs=[];V15.lastImg=null;V15.route=null;}V15.subj=c.name;V15.tpName=c.name;V15.stuSince=false;window.__mixResume&&__mixResume.picked(c);}catch(e){}\n  const ask='（我點了左側的「'+c.name+'」標籤，要接著上次繼續上）先用一兩句說我們上次學到哪，然後直接接著教下一步。';if(live)sendText(ask);else{pending=ask;try{hint('按麥克風或打字，從上次接著上「'+c.name+'」');}catch(e){}}}",
              '接續：點標籤接著上')
     s = sub1(s, "function sendText(t){try{GT.userText();}catch(e){}window.__stuTx=t;if(!wantLive){pending=t;start();return;}",
              "function sendText(t){try{GT.userText();}catch(e){}window.__stuTx=t;if(!wantLive){pending=(pending&&pending!==t&&/^（我點了左側/.test(pending)?pending+'\\n':'')+t;start();return;}", '接續：點標籤後第一句一起送')
     s = sub1(s, "if(sj)topicTool(a);try{V15.plan(V15.tpName||sj,(V15.stu||{}).x);}catch(e){}}catch(e){console.warn('[v15] topic',e);}return {id:fc.id,name:fc.name,response:LSG('v15_nb_off')?{result:'ok'}:{result:'ok',scheduling:'SILENT'}};}",
-             "let tres='';if(sj){const pc=cur&&cur.id;topicTool(a);try{if(window.__mixResume&&cur&&cur.id!==pc){__mixResume.picked(cur);tres=__mixResume.ctx();}}catch(e){}}try{V15.plan(V15.tpName||sj,(V15.stu||{}).x);}catch(e){}}catch(e){console.warn('[v15] topic',e);}const tr=tres?'ok。'+tres:'ok';return {id:fc.id,name:fc.name,response:LSG('v15_nb_off')?{result:tr}:{result:tr,scheduling:'SILENT'}};}",
+             "let tres='';if(sj){const pc=cur&&cur.id;topicTool(a);try{if(window.__mixResume&&cur&&(cur.id!==pc||!__mixResume.armed())){__mixResume.picked(cur);tres=__mixResume.ctx();}}catch(e){}}try{V15.plan(V15.tpName||sj,(V15.stu||{}).x);}catch(e){}}catch(e){console.warn('[v15] topic',e);}const tr=tres?'ok。'+tres:'ok';return {id:fc.id,name:fc.name,response:LSG('v15_nb_off')?{result:tr}:{result:tr,scheduling:'SILENT'}};}",
              '接續：換標籤時告訴老師上次的進度')
     # 雲端同步（mixa/resume.js 跟著學習檔案同步）：別台有、這台沒有的標籤補進左側；這台刪掉的標籤記下來，別台不再補回
+    # 擋換科目的規則（學生上次換主題後沒開口就不准換）是防老師自己亂換；程式依學生的話判斷的科目（autotopic-）不受它擋。
+    # 12/20 晚紀錄：學生說「教我竹枝詞」的搶先回答回合還沒送出聽寫，判斷出的新科目被擋，留在上次的資料結構
+    s = sub1(s, "if(V15.beta&&sj&&V15.subj&&sj!==V15.subj&&!V15.stuSince&&LSG('v15_topicgate')!=='0'){",
+             "if(V15.beta&&sj&&V15.subj&&sj!==V15.subj&&!V15.stuSince&&!/^autotopic-/.test(String(fc.id||''))&&LSG('v15_topicgate')!=='0'){", '接續：程式判斷的科目不被擋')
     s = sub1(s, "window.__qpick=function(id){pickCat(id);};",
              "window.__qpick=function(id){pickCat(id);};window.__qaddCat=function(n,g){n=String(n||'').trim();if(!n||cats.some(c=>c.name===n))return;cats.push({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:n,glyph:g||Array.from(n)[0],kb:null});saveCats();try{renderRail();}catch(e){}};", '接續：雲端補回標籤')
     s = sub1(s, "const go=()=>{cats=cats.filter(x=>x!==c);saveCats();", "const go=()=>{cats=cats.filter(x=>x!==c);saveCats();try{window.__mixResume&&__mixResume.gone(c.name);}catch(e){}", '接續：刪標籤記下來')
