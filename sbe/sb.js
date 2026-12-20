@@ -59,7 +59,7 @@
   const EXPR_NAMES = new Set(['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'exp', 'log', 'log10', 'log2', 'sqrt', 'cbrt', 'abs', 'pow', 'min', 'max', 'round', 'floor', 'ceil', 'hypot', 'sign', 'sinh', 'cosh', 'tanh', 'PI', 'pi', 'E', 'ln', 'deg', 'sind', 'cosd', 'tand', 'asind', 'acosd', 'atand', 'fact', 'sum', 'prod', 'npdf', 'Infinity', 'NaN', 'true', 'false']);
   function exprOk(s, vars) {
     s = String(s).replace(/\bMath\.([A-Za-z0-9_]+)\b/g, (m, n) => EXPR_NAMES.has(n) || /^(LN2|LN10|LOG2E|LOG10E|SQRT2|SQRT1_2)$/.test(n) ? 'PI' : '#');   // Math.PI、Math.sin 這種寫法照收
-    if (/[^0-9a-zA-Z_+\-*/%(). ,<>=?:!&|\s]/.test(s)) return false;          // 沒有引號、反引號、方括號、大括號、分號、反斜線
+    if (/[^0-9a-zA-Z_+\-*/%(). ,<>=?:!&|\s]/.test(s)) return false; if (/(^|[^=!<>])=(?![=>])/.test(s)) return false;   // 12/20 資安：不准指定（x=…），算式只能算、不能改頁面上的變數          // 沒有引號、反引號、方括號、大括號、分號、反斜線
     if (/\.(?!\d)|(?<!\d)\.(?!\d)/.test(s.replace(/\d*\.\d+(e[+-]?\d+)?|\d+\.(?!\w)/gi, '0'))) return false;   // 點只能在數字裡（不能取屬性）
     for (const id of s.match(/[A-Za-z_$][\w$]*/g) || []) { if (/^\d/.test(id)) continue;
       if (id.length === 1 || EXPR_NAMES.has(id) || (vars && vars.has(id))) continue;
@@ -846,7 +846,7 @@
 
   /* ---------- 載入分鏡：先全部畫好、排好、檢查（上屏前），再播放 ---------- */
   // 數值交給引擎算：任何字串裡的 {=式子} 或 {=式子|小數位} 由引擎計算後代入（旁白也一樣，保證畫面與旁白一致）
-  const HELP = 'const {sin,cos,tan,asin,acos,atan,atan2,exp,log,log10,log2,sqrt,cbrt,abs,pow,min,max,round,floor,ceil,hypot,sign,PI,E}=Math,pi=Math.PI,ln=Math.log,deg=x=>x*Math.PI/180,sind=x=>Math.sin(x*Math.PI/180),cosd=x=>Math.cos(x*Math.PI/180),tand=x=>Math.tan(x*Math.PI/180),asind=x=>Math.asin(x)*180/Math.PI,acosd=x=>Math.acos(x)*180/Math.PI,atand=x=>Math.atan(x)*180/Math.PI,fact=n=>{let r=1;for(let i=2;i<=n;i++)r*=i;return r},C=(n,k)=>{let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return r},P=(n,k)=>{let r=1;for(let i=0;i<k;i++)r*=n-i;return r},sum=(a,b,f)=>{let r=0;for(let i=a;i<=b&&i-a<1e6;i++)r+=f(i);return r},prod=(a,b,f)=>{let r=1;for(let i=a;i<=b&&i-a<1e6;i++)r*=f(i);return r};';
+  const HELP = 'let __B=2e6;const {sin,cos,tan,asin,acos,atan,atan2,exp,log,log10,log2,sqrt,cbrt,abs,pow,min,max,round,floor,ceil,hypot,sign,PI,E}=Math,pi=Math.PI,ln=Math.log,deg=x=>x*Math.PI/180,sind=x=>Math.sin(x*Math.PI/180),cosd=x=>Math.cos(x*Math.PI/180),tand=x=>Math.tan(x*Math.PI/180),asind=x=>Math.asin(x)*180/Math.PI,acosd=x=>Math.acos(x)*180/Math.PI,atand=x=>Math.atan(x)*180/Math.PI,fact=n=>{let r=1;for(let i=2;i<=n;i++)r*=i;return r},C=(n,k)=>{let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return r},P=(n,k)=>{let r=1;for(let i=0;i<k;i++)r*=n-i;return r},sum=(a,b,f)=>{let r=0;for(let i=a;i<=b&&i-a<1e6;i++){if(--__B<0)throw 0;r+=f(i);}return r},prod=(a,b,f)=>{let r=1;for(let i=a;i<=b&&i-a<1e6;i++){if(--__B<0)throw 0;r*=f(i);}return r};';
   // 整段共用的數值：spec.vars（每格可用 set 改），算式裡直接用名字，前後格、旁白與圖保證是同一個數
   let VARS = '';
   function setVars(obj, base) { const out = { ...(base || {}) }; for (const [k, v] of Object.entries(obj || {})) { if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(k)) { SB.issues.push({ kind: 'calc', msg: '變數名稱只能用英文字母：' + k }); continue; }

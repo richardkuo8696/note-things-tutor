@@ -140,7 +140,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.0905）
+/* Note Things Beta：三段式語音轉接層（build 1220.0913）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -13053,7 +13053,7 @@ const Board=(()=>{
 
 /* ---------- compute：模型自己寫 JavaScript 算數值、擬合、矩陣，或用程式產生 svg／graph（沙盒 Web Worker：沒有 DOM、沒有網路、1.5 秒逾時） ---------- */
 const Compute=(()=>{const LIB=`"use strict";const __post=self.postMessage.bind(self);
-for(const k of ['fetch','XMLHttpRequest','WebSocket','EventSource','importScripts','indexedDB','caches','BroadcastChannel','Worker','SharedWorker'])try{self[k]=undefined;}catch(e){}
+{const K=['fetch','XMLHttpRequest','WebSocket','WebSocketStream','WebTransport','EventSource','importScripts','indexedDB','caches','BroadcastChannel','Worker','SharedWorker','navigator','FileReaderSync','requestFileSystem','webkitRequestFileSystem'];const L=(o,k)=>{try{Object.defineProperty(o,k,{value:undefined,writable:false,configurable:false});}catch(e){}};for(let o=self;o;o=Object.getPrototypeOf(o))for(const k of K)if(Object.prototype.hasOwnProperty.call(o,k))L(o,k);for(const k of K)if(self[k]!==undefined)L(self,k);}
 const range=(a,b,s)=>{if(b===undefined){b=a;a=0;}s=s||1;const r=[];for(let x=a;s>0?x<b-1e-12:x>b+1e-12;x+=s){r.push(x);if(r.length>1e6)break;}return r;};
 const linspace=(a,b,n)=>{n=n||50;return Array.from({length:n},(_,i)=>n===1?a:a+(b-a)*i/(n-1));};
 const sum=a=>a.reduce((s,x)=>s+x,0),mean=a=>sum(a)/a.length,std=a=>{const m=mean(a);return Math.sqrt(sum(a.map(x=>(x-m)**2))/a.length);};
@@ -14703,38 +14703,44 @@ const SBV=(()=>{
   /* 各科專用圖（mixa/gen2.js，12/20 晚 Richard 要大幅優化電子、控制、電磁、線代、微積分、化學化工、物理、語文、素描）：
      不全部塞進提示詞（會拖慢第一格、也更貴），依「科目＋這次的要求＋最近的對話」挑相關的幾組加在最後。答案一律由引擎算，模型只給題目數字。 */
   const GX={
-    ctrl:[/控制|自控|轉移函數|傳遞函數|transfer|波德|bode|根軌跡|root ?locus|步階|step|阻尼|damp|回授|feedback|PID|穩定|極點|零點|超越量|安定時間|方塊圖|閉迴路|開迴路|頻率響應|拉普拉斯/i,
+    ctrl:[/控制|自控|轉移函數|傳遞函數|transfer|波德|bode|根軌跡|root ?locus|步階|step|阻尼|damp|回授|feedback|PID|穩定|極點|零點|超越量|安定時間|方塊圖|閉迴路|開迴路|頻率響應|拉普拉斯|PID|比例控制|積分控制|微分控制|控制器|Kp|Ki|Kd/i,
       '• step：步階響應（自動控制、RC/RL/RLC 暫態），曲線、最大超越量 Mp、峰值時間、2% 安定時間由引擎模擬量出。{"kind":"step","wn":3,"zeta":0.3}｜一階 {"tau":0.5}｜串聯 RLC {"R":10,"L":0.1,"C":0.0001}｜任何轉移函數 {"tf":"10/(s^2+2s+10)"}｜比較阻尼 {"zetas":[0.2,0.5,1,2],"wn":2}。\n'+
       '• bode：波德圖（大小 dB＋相位、漸近線、轉角頻率、dB/dec 斜率）。{"kind":"bode","tf":"100/((s+1)(s+100))"}｜RC 濾波器 {"kind":"bode","filter":"lowpass|highpass","R":1000,"C":1e-6,"hz":true}。\n'+
       '• blockdiag：方塊圖（回授），方塊寫 s 的式子時引擎算出閉迴路 T(s)、極點、穩定與否。{"kind":"blockdiag","forward":["10/(s+1)","1/s"],"feedback":"1","sign":"-"}；方塊也可寫文字 "G1(s)"。\n'+
-      '• rootlocus：根軌跡，引擎掃 K 畫軌跡、算臨界 K 與穿越虛軸頻率；給 K 標出當時閉迴路極點。{"kind":"rootlocus","G":"1/(s(s+2)(s+4))","K":10}。\n'],
-    elec:[/電路|電子|戴維寧|thevenin|諾頓|norton|最大功率|共振|resonan|RLC|阻抗|impedance|二極體|diode|整流|rectif|漣波|ripple|截波|clip|PWM|示波器|波形|電容|RC|RL|放大|運放|op ?amp|電晶體|調變|AM|濾波|filter|方波|BJT|偏壓|bias|工作點|Q ?點|負載線|MOSFET|場效|飽和區|三極區|截止區|NMOS|共射/i,
+      '• rootlocus：根軌跡，引擎掃 K 畫軌跡、算臨界 K 與穿越虛軸頻率；給 K 標出當時閉迴路極點。{"kind":"rootlocus","G":"1/(s(s+2)(s+4))","K":10}。\n'+
+      '• pid：同一個受控體比較 P、PI、PID 閉迴路步階響應（超越量、安定時間、穩態誤差、不穩定由引擎模擬）。{"kind":"pid","G":"1/((s+1)(s+2))","Kp":10,"Ki":8,"Kd":2}｜自訂 {"controllers":[{"Kp":5},{"Kp":5,"Kd":1}]}。\n'],
+    elec:[/電路|電子|戴維寧|thevenin|諾頓|norton|最大功率|共振|resonan|RLC|阻抗|impedance|二極體|diode|整流|rectif|漣波|ripple|截波|clip|PWM|示波器|波形|電容|RC|RL|放大|運放|op ?amp|電晶體|調變|AM|濾波|filter|方波|BJT|偏壓|bias|工作點|Q ?點|負載線|MOSFET|場效|飽和區|三極區|截止區|NMOS|共射|反相|非反相|隨耦|運算放大|三相|Y ?接|Δ ?接|線電壓|相電壓|three.?phase/i,
       '• scope：示波器波形（引擎算真實波形）。preset：halfwave 半波整流｜fullwave／bridge 全波｜filter 整流加電容（R、C 算漣波）｜clip 截波（Vref）｜pwm（duty）｜am（fc、m）｜rc 方波進 RC（R、C 或 tau）｜phase（phase 度數）。{"kind":"scope","preset":"filter","Vp":12,"f":60,"R":1000,"C":0.0001}｜自訂 {"traces":[{"f":"5*sin(2*pi*60*t)","label":"vin"}],"t":0.05}。RC/RLC 暫態用 step、濾波器頻率響應用 bode。\n'+
       '• thevenin：戴維寧等效（Vs–R1 分壓 R2、再串 R3 到 a、b；Vth、Rth、負載電流功率、最大功率轉移曲線由引擎算）。{"kind":"thevenin","Vs":12,"R1":4000,"R2":12000,"R3":1000,"RL":4000}。\n'+
       '• rlc：串聯 RLC 共振（I–f 曲線、f₀、Q、頻寬；給 f 算 XL、XC、Z、相位）。{"kind":"rlc","R":10,"L":0.01,"C":1e-6,"V":10,"f":2000}。\n'+
       '• bjtbias：BJT 分壓偏壓（引擎算 VBB、RB、IB、IC、VCE、工作區，畫輸出特性曲線＋直流負載線＋Q 點）。{"kind":"bjtbias","VCC":12,"R1":47000,"R2":10000,"RC":2200,"RE":1000,"beta":100}。\n'+
-      '• mosfet：NMOS ID–VDS 特性（三極區／飽和區邊界；給 VDD、RD 由引擎解 Q 點與工作區）。{"kind":"mosfet","Vt":1,"k":0.002,"VGS":3,"VDD":10,"RD":2000}。\n'],
-    em:[/電磁|磁場|磁通|電場|感應|法拉第|faraday|冷次|lenz|勞侖茲|lorentz|電磁波|馬克士威|maxwell|電容|capacit|線圈|螺線管|帶電粒子|迴旋|光速|高斯定律|高斯面|gauss|電通量|通量/i,
+      '• mosfet：NMOS ID–VDS 特性（三極區／飽和區邊界；給 VDD、RD 由引擎解 Q 點與工作區）。{"kind":"mosfet","Vt":1,"k":0.002,"VGS":3,"VDD":10,"RD":2000}。\n'+
+      '• opgain：運算放大器（"type":"inverting|noninverting|follower"；增益、輸入輸出波形、超過電源被削平由引擎算）。{"kind":"opgain","type":"inverting","Rf":10000,"R1":1000,"Vin":1,"Vsat":12}。\n'+
+      '• threephase：三相交流（三相量旋轉＋波形游標同步；Y／Δ 線電壓、線電流、功率）。{"kind":"threephase","conn":"Y|delta","Vphase":220,"Z":10,"pf":0.8}。\n'],
+    em:[/電磁|磁場|磁通|電場|感應|法拉第|faraday|冷次|lenz|勞侖茲|lorentz|電磁波|馬克士威|maxwell|電容|capacit|線圈|螺線管|帶電粒子|迴旋|光速|高斯定律|高斯面|gauss|電通量|通量|安培|ampere|長直導線|右手定則|載流導線/i,
       '• induction：法拉第感應＋冷次定律（磁鐵進出線圈，Φ(t) 與 ε 同步、檢流計擺動）。{"kind":"induction","N":100}。\n'+
       '• capacitor：平行板電容（引擎算 C、Q、E、U，電荷數依 Q）。{"kind":"capacitor","A":0.02,"d":0.002,"V":12,"k":3}（A m²、d m、k 介電常數）。\n'+
       '• lorentz：帶電粒子在均勻磁場繞圓（r＝mv/|q|B、週期、正負電荷繞的方向由引擎算）。{"kind":"lorentz","q":1.6e-19,"m":1.67e-27,"v":2e5,"B":0.5,"dir":"in|out"}。\n'+
       '• emwave：電磁波（E、B 垂直同相往前跑，c＝fλ）。{"kind":"emwave","f":1e8} 或 {"lambda":500e-9}。\n'+
-      '• gauss：高斯定律（"shape":"solid" 實心絕緣球｜"conductor" 導體球｜"line" 無限長線｜"plane" 無限大平面；高斯面掃過、E(r) 圖同步，給 r 算該點 E）。{"kind":"gauss","shape":"solid","R":0.1,"Q":1e-9,"r":0.05}；線用 lambda、平面用 sigma。\n'],
+      '• gauss：高斯定律（"shape":"solid" 實心絕緣球｜"conductor" 導體球｜"line" 無限長線｜"plane" 無限大平面；高斯面掃過、E(r) 圖同步，給 r 算該點 E）。{"kind":"gauss","shape":"solid","R":0.1,"Q":1e-9,"r":0.05}；線用 lambda、平面用 sigma。\n'+
+      '• ampere：安培定律（長直導線：流動的同心磁力線＋B(r) 圖；"type":"solenoid" 螺線管內部均勻 B = μ₀nI）。{"kind":"ampere","I":5,"r":0.02}｜{"kind":"ampere","type":"solenoid","n":1000,"I":2}。\n'],
     la:[/線性代數|線代|矩陣|matrix|向量|vector|高斯消去|消去|gauss|rref|rank|秩|span|張成|內積|dot|投影|project|方程組|聯立|行列式|det|特徵|基底|獨立/i,
       '• rref：高斯消去／列運算（引擎用分數精確算每一步、標軸元，判斷唯一解、無限多解、無解或 rank）。{"kind":"rref","rows":[[1,2,-1,3],[2,-1,3,1],[3,1,1,4]],"aug":true}；"mode":"ref" 只做到列梯形；"upto":2 只顯示前兩步（下一格加大）。列運算一律交給它，不要自己算分數。\n'+
       '• vectors：二維向量（add、sub、scale k、dot 內積夾角、proj 投影、span 張成）。{"kind":"vectors","u":[3,1],"v":[1,2],"op":"dot"}。\n'],
-    calc:[/微積分|極限|limit|導數|微分|積分|旋轉體|體積|級數|收斂|發散|series|梯度|gradient|偏微分|多變數|等高線|contour|泰勒|ε|epsilon|連續/i,
+    calc:[/微積分|極限|limit|導數|微分|積分|旋轉體|體積|級數|收斂|發散|series|梯度|gradient|偏微分|多變數|等高線|contour|泰勒|ε|epsilon|連續|極座標|polar|心臟線|玫瑰線|cardioid/i,
       '• limit：極限（左右兩點逼近、數值表、洞、左右極限不同時判斷不存在）。{"kind":"limit","f":"(x^2-1)/(x-1)","a":1}｜分段 {"left":"x+1","right":"x^2","a":1}。\n'+
       '• revolution：旋轉體體積（圓盤／墊圈法，立體切片，V 由引擎積分）。{"kind":"revolution","f":"sqrt(x)","a":0,"b":4}；墊圈加 "g":"x/2"。\n'+
       '• contour：二變數函數等高線＋梯度箭頭（給 point 算 ∇f）。{"kind":"contour","f":"x^2 + 2*y^2","range":[-3,3],"point":[1,1]}。\n'+
-      '• series：無窮級數（項長條＋部分和折線＋極限線，用正確的檢定判斷收斂）。{"kind":"series","type":"geometric","a":1,"r":0.5}｜{"type":"p","p":2}｜"harmonic"｜"alternating"｜自訂 {"an":"1/n^2"}。\n'],
-    chem:[/化學|化工|反應|配平|balance|莫耳|mol|計量|stoich|限量|產率|相圖|三相點|臨界點|沸點|昇華|速率|rate|半衰期|級反應|蒸餾|distill|McCabe|回流|塔板|單元操作|熱力|循環|卡諾|carnot|奧圖|otto|狄賽爾|diesel|熱機|效率|PV|絕熱|等溫|電化學|電池|伽凡尼|galvanic|氧化還原|redox|電極|陽極|陰極|能斯特|nernst|還原電位|鋅銅/i,
+      '• series：無窮級數（項長條＋部分和折線＋極限線，用正確的檢定判斷收斂）。{"kind":"series","type":"geometric","a":1,"r":0.5}｜{"type":"p","p":2}｜"harmonic"｜"alternating"｜自訂 {"an":"1/n^2"}。\n'+
+      '• polar：極座標曲線（射線掃過畫出 r = f(θ)；給 area 由引擎算 ½∫r²dθ 並塗色）。{"kind":"polar","r":"1+cos(θ)","area":[0,"pi"]}（玫瑰線 "2*sin(3*θ)"、t0、t1 可寫 "2pi"）。\n'],
+    chem:[/化學|化工|反應|配平|balance|莫耳|mol|計量|stoich|限量|產率|相圖|三相點|臨界點|沸點|昇華|速率|rate|半衰期|級反應|蒸餾|distill|McCabe|回流|塔板|單元操作|熱力|循環|卡諾|carnot|奧圖|otto|狄賽爾|diesel|熱機|效率|PV|絕熱|等溫|電化學|電池|伽凡尼|galvanic|氧化還原|redox|電極|陽極|陰極|能斯特|nernst|還原電位|鋅銅|熱交換|heat ?exchang|LMTD|對數平均溫差|逆流|順流|套管|熱傳/i,
       '• rxn：化學反應式配平＋計量（係數由引擎解原子守恆，原子數檢查表；給 given 算每個物質的莫耳、質量、限量試劑與剩餘）。{"kind":"rxn","eq":"C3H8 + O2 -> CO2 + H2O","given":{"C3H8":"44 g","O2":"128 g"}}（given 可寫 g、kg 或 mol）。配平與計量一律交給它。\n'+
       '• phase：相圖（水或 CO2，log P；給 point 由引擎判斷固液氣或超臨界）。{"kind":"phase","substance":"water|CO2","point":[50,0.05]}（°C, atm）。\n'+
       '• kinetics：反應速率 0／1／2 級（[A]–t 曲線＋線性化直線＋半衰期）。{"kind":"kinetics","order":1,"k":0.0693,"A0":1}。\n'+
       '• mccabe：McCabe-Thiele 蒸餾理論板數（平衡線、操作線、q 線、階梯、進料板、最小回流比）。{"kind":"mccabe","alpha":2.5,"xD":0.95,"xB":0.05,"zF":0.5,"R":2,"q":1}。\n'+
       '• pvcycle：熱力循環 P–V 圖（面積＝淨功、吸放熱、效率由引擎算）。{"kind":"pvcycle","type":"carnot","TH":600,"TC":300}｜{"type":"otto","r":8}｜{"type":"diesel","r":18,"rc":2}。\n'+
-      '• galvanic：伽凡尼電池（引擎查標準還原電位判斷陽極陰極、E°cell、半反應、電子流向、能斯特修正、ΔG）。{"kind":"galvanic","anode":"Zn","cathode":"Cu","ca":0.1,"cc":1}（金屬可寫中文，順序寫反引擎會自己換）。\n'],
+      '• galvanic：伽凡尼電池（引擎查標準還原電位判斷陽極陰極、E°cell、半反應、電子流向、能斯特修正、ΔG）。{"kind":"galvanic","anode":"Zn","cathode":"Cu","ca":0.1,"cc":1}（金屬可寫中文，順序寫反引擎會自己換）。\n'+
+      '• heatx：雙套管熱交換器（順流／逆流的沿管長溫度曲線、ΔT₁ΔT₂、LMTD、Q = UA·LMTD，溫度交叉自動判斷）。{"kind":"heatx","flow":"counter|parallel","Thi":150,"Tho":90,"Tci":30,"Tco":70,"U":500,"A":2}（°C、W/m²K、m²）。\n'],
     phys:[/物理|physics|力學|電學|熱學|光學|近代|浮力|阿基米德|密度|流體|白努利|bernoulli|連續方程|光電|功函數|光子|普朗克|量子|駐波|諧音|諧波|弦|管柱|開管|閉管|共鳴|聲波|音調|轉動|轉動慣量|滾動|rolling|角動量|相對論|relativ|時間膨脹|長度收縮|光鐘/i,'@em',
       '• buoyancy：浮力（阿基米德；物體落進液體停在平衡位置，浮／沉／懸浮、浸入比例、F浮、W、正向力由引擎算）。{"kind":"buoyancy","rho":1000,"m":0.6,"V":0.001}（kg、m³）。\n'+
       '• bernoulli：白努利＋連續方程式（粗管→細管，粒子在細管跑更快，壓力計液柱由 P 決定）。{"kind":"bernoulli","A1":0.02,"A2":0.005,"v1":2,"P1":150000}；可給 d1、d2（直徑）或 dh（高度差 m）。\n'+
@@ -14952,9 +14958,9 @@ const SBV=(()=>{
   const SAYRE=/"say"\s*:\s*"((?:[^"\\]|\\.)*)("?)/g;
   const unq=x=>{x=x.replace(/\\(u[0-9a-fA-F]{0,3})?$/,'');try{return JSON.parse('"'+x+'"');}catch(e){return x.replace(/\\n/g,' ').replace(/\\(.)/g,'$1');}};
   /* say 裡的 {=算式|位數} 要先算成數字再念（不然會把算式原樣念出來）；變數取 spec.vars 與各格 set，跟引擎同一套函式 */
-  const HELP='const {sin,cos,tan,asin,acos,atan,atan2,exp,log,log10,log2,sqrt,cbrt,abs,pow,min,max,round,floor,ceil,hypot,sign,PI,E}=Math,pi=Math.PI,ln=Math.log,deg=x=>x*Math.PI/180,sind=x=>Math.sin(x*Math.PI/180),cosd=x=>Math.cos(x*Math.PI/180),tand=x=>Math.tan(x*Math.PI/180),asind=x=>Math.asin(x)*180/Math.PI,acosd=x=>Math.acos(x)*180/Math.PI,atand=x=>Math.atan(x)*180/Math.PI,fact=n=>{let r=1;for(let i=2;i<=n;i++)r*=i;return r},C=(n,k)=>{let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return r},P=(n,k)=>{let r=1;for(let i=0;i<k;i++)r*=n-i;return r},sum=(a,b,f)=>{let r=0;for(let i=a;i<=b&&i-a<1e6;i++)r+=f(i);return r},prod=(a,b,f)=>{let r=1;for(let i=a;i<=b&&i-a<1e6;i++)r*=f(i);return r};';
+  const HELP='let __B=2e6;const {sin,cos,tan,asin,acos,atan,atan2,exp,log,log10,log2,sqrt,cbrt,abs,pow,min,max,round,floor,ceil,hypot,sign,PI,E}=Math,pi=Math.PI,ln=Math.log,deg=x=>x*Math.PI/180,sind=x=>Math.sin(x*Math.PI/180),cosd=x=>Math.cos(x*Math.PI/180),tand=x=>Math.tan(x*Math.PI/180),asind=x=>Math.asin(x)*180/Math.PI,acosd=x=>Math.acos(x)*180/Math.PI,atand=x=>Math.atan(x)*180/Math.PI,fact=n=>{let r=1;for(let i=2;i<=n;i++)r*=i;return r},C=(n,k)=>{let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return r},P=(n,k)=>{let r=1;for(let i=0;i<k;i++)r*=n-i;return r},sum=(a,b,f)=>{let r=0;for(let i=a;i<=b&&i-a<1e6;i++){if(--__B<0)throw 0;r+=f(i);}return r},prod=(a,b,f)=>{let r=1;for(let i=a;i<=b&&i-a<1e6;i++){if(--__B<0)throw 0;r*=f(i);}return r};';
   /* 12/20 稽核：{=算式} 跟引擎用同一套白名單，只准數字、運算子與已知函式／變數，不能變成程式（這裡是主頁面，能碰到通行證） */
-  const EXPR_NAMES = new Set(['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'exp', 'log', 'log10', 'log2', 'sqrt', 'cbrt', 'abs', 'pow', 'min', 'max', 'round', 'floor', 'ceil', 'hypot', 'sign', 'sinh', 'cosh', 'tanh', 'PI', 'pi', 'E', 'ln', 'deg', 'sind', 'cosd', 'tand', 'asind', 'acosd', 'atand', 'fact', 'sum', 'prod', 'npdf', 'Infinity', 'NaN', 'true', 'false']); function exprOk(s, vars) { s = String(s).replace(/\bMath\.([A-Za-z0-9_]+)\b/g, (m, n) => EXPR_NAMES.has(n) || /^(LN2|LN10|LOG2E|LOG10E|SQRT2|SQRT1_2)$/.test(n) ? 'PI' : '#'); if (/[^0-9a-zA-Z_+\-*/%(). ,<>=?:!&|\s]/.test(s)) return false; if (/\.(?!\d)|(?<!\d)\.(?!\d)/.test(s.replace(/\d*\.\d+(e[+-]?\d+)?|\d+\.(?!\w)/gi, '0'))) return false; for (const id of s.match(/[A-Za-z_$][\w$]*/g) || []) { if (/^\d/.test(id)) continue; if (id.length === 1 || EXPR_NAMES.has(id) || (vars && vars.has(id))) continue; if (/^e[+-]?\d*$/i.test(id)) continue; return false; } return true; }
+  const EXPR_NAMES = new Set(['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'exp', 'log', 'log10', 'log2', 'sqrt', 'cbrt', 'abs', 'pow', 'min', 'max', 'round', 'floor', 'ceil', 'hypot', 'sign', 'sinh', 'cosh', 'tanh', 'PI', 'pi', 'E', 'ln', 'deg', 'sind', 'cosd', 'tand', 'asind', 'acosd', 'atand', 'fact', 'sum', 'prod', 'npdf', 'Infinity', 'NaN', 'true', 'false']); function exprOk(s, vars) { s = String(s).replace(/\bMath\.([A-Za-z0-9_]+)\b/g, (m, n) => EXPR_NAMES.has(n) || /^(LN2|LN10|LOG2E|LOG10E|SQRT2|SQRT1_2)$/.test(n) ? 'PI' : '#'); if (/[^0-9a-zA-Z_+\-*/%(). ,<>=?:!&|\s]/.test(s)) return false; if (/(^|[^=!<>])=(?![=>])/.test(s)) return false; /* 12/20 資安：不准指定（x=…） */ if (/\.(?!\d)|(?<!\d)\.(?!\d)/.test(s.replace(/\d*\.\d+(e[+-]?\d+)?|\d+\.(?!\w)/gi, '0'))) return false; for (const id of s.match(/[A-Za-z_$][\w$]*/g) || []) { if (/^\d/.test(id)) continue; if (id.length === 1 || EXPR_NAMES.has(id) || (vars && vars.has(id))) continue; if (/^e[+-]?\d*$/i.test(id)) continue; return false; } return true; }
   function varsOf(text,upto){const V={};const pre=()=>Object.entries(V).map(([a,b])=>'const '+a+'='+b+';').join('');
     const one=o=>{for(const [k,v] of Object.entries(o||{})){if(!/^[A-Za-z_]\w*$/.test(k))continue;try{if(typeof v!=='number'&&!exprOk(String(v).replace(/^\{=|\}$/g,'').replace(/\^/g,'**'),new Set(Object.keys(V))))throw 0;const val=typeof v==='number'?v:new Function(HELP+'return (()=>{'+pre()+'return ('+String(v).replace(/^\{=|\}$/g,'').replace(/\^/g,'**')+');})();')();if(typeof val==='number'&&isFinite(val))V[k]=val;}catch(e){}}};
     const vm=text.match(/"vars"\s*:\s*(\{[^{}]*\})/);if(vm)try{one(JSON.parse(vm[1]));}catch(e){}
