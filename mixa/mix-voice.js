@@ -119,7 +119,7 @@ const SBV=(()=>{
       '• rlc：串聯 RLC 共振（I–f 曲線、f₀、Q、頻寬；給 f 算 XL、XC、Z、相位）。{"kind":"rlc","R":10,"L":0.01,"C":1e-6,"V":10,"f":2000}。\n'+
       '• bjtbias：BJT 分壓偏壓（引擎算 VBB、RB、IB、IC、VCE、工作區，畫輸出特性曲線＋直流負載線＋Q 點）。{"kind":"bjtbias","VCC":12,"R1":47000,"R2":10000,"RC":2200,"RE":1000,"beta":100}。\n'+
       '• mosfet：NMOS ID–VDS 特性（三極區／飽和區邊界；給 VDD、RD 由引擎解 Q 點與工作區）。{"kind":"mosfet","Vt":1,"k":0.002,"VGS":3,"VDD":10,"RD":2000}。\n'],
-    em:[/電磁|磁場|磁通|電場|感應|法拉第|faraday|冷次|lenz|勞侖茲|lorentz|電磁波|馬克士威|maxwell|電容|capacit|線圈|螺線管|帶電粒子|迴旋|光速|高斯|gauss|電通量|通量/i,
+    em:[/電磁|磁場|磁通|電場|感應|法拉第|faraday|冷次|lenz|勞侖茲|lorentz|電磁波|馬克士威|maxwell|電容|capacit|線圈|螺線管|帶電粒子|迴旋|光速|高斯定律|高斯面|gauss|電通量|通量/i,
       '• induction：法拉第感應＋冷次定律（磁鐵進出線圈，Φ(t) 與 ε 同步、檢流計擺動）。{"kind":"induction","N":100}。\n'+
       '• capacitor：平行板電容（引擎算 C、Q、E、U，電荷數依 Q）。{"kind":"capacitor","A":0.02,"d":0.002,"V":12,"k":3}（A m²、d m、k 介電常數）。\n'+
       '• lorentz：帶電粒子在均勻磁場繞圓（r＝mv/|q|B、週期、正負電荷繞的方向由引擎算）。{"kind":"lorentz","q":1.6e-19,"m":1.67e-27,"v":2e5,"B":0.5,"dir":"in|out"}。\n'+
