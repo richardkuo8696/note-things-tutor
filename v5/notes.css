@@ -53,6 +53,8 @@ main > nav.glass button[aria-label="收起工具列"]{display:none!important}
 @media (max-width:999px){#ntFiles header{padding-left:24px!important;padding-top:calc(var(--v5top) + 56px)!important}}
 #ntFiles #nfAI span,#ntFiles #nfSplit span{display:none}
 #ntFiles #nfAI,#ntFiles #nfSplit{width:44px;padding:0;justify-content:center}
+/* 外框左上已有「並排」：檔案頁同一顆並排鍵重複，收起（12/20 夜 簡化） */
+#ntFiles #nfSplit{display:none!important}
 /* 第一次使用提示卡：跟著 v5 配色（淺色黑鍵、深色金鍵），並往上讓出右下角 AI 球，窄的並排畫面也不會壓到 */
 #nqOnb{bottom:calc(124px + env(safe-area-inset-bottom,0px))!important;background:var(--v5s1)!important;color:var(--v5ink)!important;box-shadow:0 0 0 1px var(--v5hair),var(--v5sh)!important}
 #nqOnb small{color:var(--v5mut)!important}
