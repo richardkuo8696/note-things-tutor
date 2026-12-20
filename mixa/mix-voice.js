@@ -174,7 +174,7 @@ const SBV=(()=>{
       '• standing：駐波（弦、開管、閉管；每個諧音的 λ、f、波節由引擎算，弦會振動）。{"kind":"standing","type":"string|open|closed","L":1,"v":340,"ns":[1,2,3]}（閉管只會有奇數諧音）。\n'+
       '• rolling：斜面滾動比賽（ring 圓環、disk 圓盤、cylinder、shell 空心球、sphere 實心球、block 無摩擦滑塊；a、到底時間、名次由引擎算，物體邊滾邊轉）。{"kind":"rolling","angle":30,"L":2,"objects":["ring","disk","sphere"]}。\n'+
       '• relativity：狹義相對論光鐘（靜止與移動的鐘並排，γ、時間膨脹、長度收縮由引擎算）。{"kind":"relativity","beta":0.8,"t0":1,"L0":1}。\n'],
-    lang:[/國文|被動|passive|主動|條件句|conditional|假設語氣|與事實相反|if 子句|語文|文言|古文|詩|詞|曲|李白|杜甫|蘇軾|唐|宋|課文|完成式|進行式|簡單式|過去式|現在式|未來式|被動式|成語|修辭|論語|孟子|英文|english|grammar|文法|時態|tense|單字|字根|字首|字尾|vocab|閱讀|翻譯|修辭|譬喻|明喻|暗喻|借喻|略喻|轉化|擬人|誇飾|映襯|排比|對偶|層遞|設問|激問|頂真|類疊|借代|句型|子句|clause|關係代名詞|先行詞|補語|受詞|五大句型/i,
+    lang:[/國文|被動|passive|主動|條件句|conditional|假設語氣|與事實相反|if 子句|語文|文言|古文|詩|詞|曲|李白|杜甫|蘇軾|唐|宋|課文|完成式|進行式|簡單式|過去式|現在式|未來式|被動式|成語|修辭|論語|孟子|英文|english|grammar|文法|時態|tense|單字|字根|字首|字尾|vocab|閱讀|翻譯|修辭|譬喻|明喻|暗喻|借喻|略喻|轉化|擬人|誇飾|映襯|排比|對偶|層遞|設問|激問|頂真|類疊|借代|句型|子句|clause|關係代名詞|先行詞|補語|受詞|五大句型/i,'@geo',
       '• poem：詩詞（一句句出現、韻腳自動圈在偶數句末，可給 rhyme 指定第幾句押韻、pairs 標對仗、notes 加註，vertical 直書）。{"kind":"poem","title":"靜夜思","author":"李白","lines":["床前明月光","疑是地上霜","舉頭望明月","低頭思故鄉"],"rhyme":[0,1,3],"notes":{"疑":"好像"}}。\n'+
       '• gloss：文言文逐詞解釋（每個詞一格、下面寫意思、tag 寫詞性或通假，hl 標現在講的詞，最後白話翻譯）。{"kind":"gloss","words":[{"t":"學","n":"學習"},{"t":"而","n":"表承接","tag":"連詞"}],"hl":[1],"tr":"學了又按時溫習它"}。\n'+
       '• tense：英文時態時間線（依時態名稱畫標準示意圖、寫公式與用法）。{"kind":"tense","tense":"present perfect","sentence":"I have lived here for five years.","tr":"我住這裡五年了"}；中文名也可（現在完成式）。\n'+
@@ -191,7 +191,24 @@ const SBV=(()=>{
       '• proportion：比例（"type":"face" 三庭五眼輔助線；"figure" 8 頭身各節點，可給 heads）。{"kind":"proportion","type":"face"}。\n'+
       '• hatching：筆觸示範（排線、交叉排線、點描、塗抹漸層，由淺到深）。{"kind":"hatching","types":["hatch","cross","stipple","blend"]}。\n'+
       '• forms：基本形體素描（立方體、圓柱、圓錐、球：先結構線與看不見的虛線，再亮灰暗三面與投影）。{"kind":"forms","types":["cube","cylinder","cone","sphere"],"light":"left|right"}。\n'+
-      '• valuescale：素描明度階（白到黑 steps 階）＋立方體亮面／灰面／暗面／投影對應幾階、瞇眼看步驟。{"kind":"valuescale","steps":9}。\n']};
+      '• valuescale：素描明度階（白到黑 steps 階）＋立方體亮面／灰面／暗面／投影對應幾階、瞇眼看步驟。{"kind":"valuescale","steps":9}。\n'],
+    geo:[/地圖|地理|世界地圖|世界各地|首都|大陸|大洲|亞洲|歐洲|非洲|美洲|中東|東南亞|海洋|太平洋|大西洋|海峽|運河|河流|長江|黃河|絲路|絲綢之路|航線|航海|貶謫|被貶|流放|出塞|邊塞|西域|江南|嶺南|塞外|長安|洛陽|汴京|金陵|戰役|戰爭|二戰|一戰|殖民|帝國|朝代|疆域|版圖|遷徙|遊歷|出使|探險|大航海|哥倫布|鄭和|玄奘|經緯|緯度|經度|赤道|回歸線|時區|地球儀|globe|\bmap\b|geograph|countries|continent|voyage/i,
+      '• map：地圖（國文詩人行跡、歷史、地理都用）。國名、地名直接寫中文（古今都可：長安、汴京、金陵、黃州、赤壁、潯陽、敦煌、君士坦丁堡、巴黎…），引擎內建座標，不要自己給經緯度（內建查不到才給 lon、lat）。'+
+      '{"kind":"map","region":"中國古代","routes":[{"path":["汴京","黃州","惠州","儋州"],"label":"蘇軾被貶"}],"places":[{"name":"長安","type":"capital"},{"name":"泰山","type":"mountain"},{"name":"赤壁","type":"battle"},{"name":"玉門關","type":"pass"}],"rivers":["長江","黃河"]}｜'+
+      '陣營上色 {"kind":"map","groups":[{"label":"同盟國","names":["美國","英國","蘇聯","法國"]},{"label":"軸心國","names":["德國","日本","義大利"]}]}｜單純亮國家 {"highlight":["日本","韓國"]}。'+
+      'region 可寫：世界、亞洲、東亞、中國、中國古代、江南、臺灣、日本、朝鮮半島、東南亞、南亞、中東、中亞、歐洲、西歐、東歐、地中海、非洲、北美、美國、南美、大洋洲、絲路、太平洋、大西洋、印度洋；不寫就依地點自動取景。'+
+      'path 依序列出經過的地點，引擎畫大圓弧路線、一段一段畫出來並編號；海路加 "sea":true。海洋名稱、比例尺、指北、中國範圍的長江黃河由引擎自動加。\n'+
+      '• globe：地球儀（立體地球，經緯線、赤道、回歸線、極圈；可亮國家、標地點、畫晝夜）。{"kind":"globe","center":"臺灣","highlight":["日本"],"places":["東京"],"season":"夏至","axis":true}。講經緯度、時區、晝夜、地球是圓的時用。\n'],
+    astro:[/太陽系|行星|恆星|衛星|月相|月亮|月球|盈虧|上弦|下弦|日食|月食|日蝕|月蝕|季節|四季|夏至|冬至|春分|秋分|晝夜|晝長|太陽高度|正午|日出方位|地軸|自轉|公轉|銀河|宇宙|太空|天文|地科|地球科學|赫羅|HR ?圖|星系|超新星|黑洞|白矮星|中子星|紅巨星|主序星|光度|地球內部|地殼|地函|地核|內核|外核|地震波|P ?波|S ?波|影區|planet|solar ?system|moon ?phase|eclipse|season|stellar|galaxy|supernova|black hole/i,
+      '• solar：太陽系（行星照真實週期比例公轉、小行星帶、類地／類木行星；highlight 的行星列出距離、週期、大小）。{"kind":"solar","highlight":["地球","木星"]}｜只看內行星（距離真實比例）{"inner":true}。\n'+
+      '• seasons：四季成因（地軸傾斜 23.5° 方向固定、二分二至位置、直射緯度；右邊算出某地正午太陽高度角與晝長）。{"kind":"seasons","lat":"臺北","highlight":"夏至"}（lat 可寫城市或緯度數字）。\n'+
+      '• sunpath：一天中太陽在天空的路徑（夏至、春秋分、冬至三條弧，正午高度角、日出方位、晝長由引擎算）。{"kind":"sunpath","lat":"臺北","highlight":"冬至"}。\n'+
+      '• moonphase：月相（月球繞地球八個位置、陽光方向、從地球看到的樣子＋農曆日期，旁邊大月亮會跟著變）。{"kind":"moonphase","highlight":["上弦月"]}。\n'+
+      '• eclipse：日食／月食（本影、半影由切線算，下方動畫是從地球看到的過程）。{"kind":"eclipse","type":"solar|lunar"}。\n'+
+      '• starlife：恆星的一生（依質量走不同分支：白矮星／中子星／黑洞；壽命由質量算）。{"kind":"starlife","mass":1}。\n'+
+      '• hr：赫羅圖（主序帶、巨星、超巨星、白矮星；內建常見恆星位置：太陽、天狼星、參宿四、參宿七、心宿二、織女星、北極星、比鄰星…）。{"kind":"hr","stars":["太陽","參宿四","天狼星B"]}。\n'+
+      '• earthlayers：地球內部構造（地殼、地函、外核、內核，深度真實比例）。{"kind":"earthlayers"}｜地震波與 P 波、S 波影區 {"waves":true}。\n'+
+      '• globe（見上）也可以畫晝夜：{"kind":"globe","season":"冬至"}。\n']};
   function genx(txt){if(LSG('mixa_genx')==='0')return '';const t=String(txt||''),on=new Set();Object.entries(GX).forEach(([k,v])=>{if(v[0].test(t)){on.add(k);v.slice(1).forEach(x=>{if(x[0]==='@')on.add(x.slice(1));});}});
     if(!on.size)return '';let out='\n\n這一科還可以用這些專用的圖（答案、比例、曲線都由引擎算，你只給題目的數字或式子；畫面上的數值以引擎算的為準）：\n';on.forEach(k=>{GX[k].slice(1).forEach(x=>{if(x[0]!=='@')out+=x;});});return out;}
   function gxTxt(req){let t=String(req||'');try{t+=' '+(V15.subj||'')+' '+(V15.packs||[]).join(' ');}catch(e){}try{t+=' '+H.slice(-4).map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ').slice(-600);}catch(e){}return t;}
