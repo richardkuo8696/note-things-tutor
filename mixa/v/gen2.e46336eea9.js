@@ -3,6 +3,8 @@
    共用工具來自 gen.js 的 window.__GEN。新元件的提示詞說明在 mixa/mix-voice.js 的 GENX（依科目只給相關的幾組）。 */
 (function () {
   const G = window.__GEN; if (!G || !window.SB) return;
+  /* 安全網只包 gen.js、gen2.js 自己的元件（分鏡原生面板不動） */
+  const NET0 = G.preKinds || new Set(Object.keys(SB.R));
   const R = SB.R, { el, txt, INK, SUB, ACC, col, soft, AW, num, arr, mixC } = G;
   const BLUE = '#2f6fd6', ORG = '#e0662b', GRN = '#2e9d55', PUR = '#8b4fc9', RED = '#d1453b', TEAL = '#1aa3a3', GOLD = '#d9a400', GRY = '#8a8a96';
   const PAL = [BLUE, ORG, GRN, PUR, TEAL, RED, GOLD];
@@ -17,6 +19,10 @@
   const arrowHead = (sv, x1, y1, x2, y2, c, s) => { const a = Math.atan2(y2 - y1, x2 - x1), L = s || 9; return el('path', { d: `M${x2},${y2} L${(x2 - L * Math.cos(a - .42)).toFixed(1)},${(y2 - L * Math.sin(a - .42)).toFixed(1)} L${(x2 - L * Math.cos(a + .42)).toFixed(1)},${(y2 - L * Math.sin(a + .42)).toFixed(1)}z`, fill: c }, sv); };
   const arrow = (sv, x1, y1, x2, y2, c, w, k) => { const g = el('g', { 'data-k': k || null }, sv); el('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': w || 2.2, 'stroke-linecap': 'round' }, g); arrowHead(g, x1, y1, x2, y2, c); return g; };
   const ph = () => AW() < 760;
+  /* 二維向量容錯：少一個分量或全是 0 就用預設 */
+  const v2d = (v, d) => { const a = arr(v).map(num); return a.length >= 2 && (a[0] || a[1]) ? a.slice(0, 2) : d; };
+  /* 區間容錯：a、b 一樣或反了 */
+  const ivl = (a, b, da, db) => { a = num(a != null ? a : da); b = num(b != null ? b : db); if (a > b) [a, b] = [b, a]; if (!(b - a > 1e-9)) b = a + (db - da || 1); return [a, b]; };
   const clip = (sv, x, y, w, h) => { const id = 'cl' + Math.random().toString(36).slice(2, 8), d = sv.querySelector('defs') || el('defs', {}, sv), c = el('clipPath', { id }, d); el('rect', { x, y, width: w, height: h }, c); return `url(#${id})`; };
   /* 素描類 realc 不反相：深色模式下要墊一張「畫紙」，黑字黑線才看得到 */
   const paper = (sv, w, h, x0, y0) => { const r = el('rect', { x: (x0 || 0) - 8, y: (y0 || 0) - 8, width: w + 16, height: h + 16, rx: 12, fill: '#f7f6f2', 'data-k': 'paper' }); sv.insertBefore(r, sv.firstChild); sv.classList.add('realc'); };
@@ -248,7 +254,7 @@
      preset 由引擎算真正的波形（例如濾波電容的漣波照放電時間常數算），或 traces 自己給 v(t) 式子；每條線從左掃到右 ---------- */
   R.scope = async p => {
     const sv = el('svg', {}), small = ph(), Wd = Math.min(small ? AW() - 60 : 640, 680), Hd = small ? 230 : 270, x0 = 52, y0 = 14;
-    const ty = String(p.preset || p.type || p.circuit || ''), Vp = num(p.Vp || p.Vm || p.amp || 10), fq = num(p.f || p.freq || 60), Tp = 1 / fq, Vd = p.Vd != null ? num(p.Vd) : .7, cyc = num(p.cycles || 3);
+    const ty = String(p.preset || p.type || p.circuit || ''), Vp = num(p.Vp || p.Vm || p.amp || 10), fq = num(p.f || p.freq || 60) > 0 ? num(p.f || p.freq || 60) : 60, Tp = 1 / fq, Vd = p.Vd != null ? num(p.Vd) : .7, cyc = num(p.cycles || 3);
     let tr = [], tEnd = cyc * Tp, note = p.note || '', yl = p.yl || 'v (V)';
     const sinv = t => Vp * Math.sin(2 * Math.PI * fq * t);
     if (/half/.test(ty)) { tr = [{ f: sinv, label: 'vᵢₙ', c: GRY, dash: 1 }, { f: t => Math.max(0, sinv(t) - Vd), label: 'vₒᵤₜ（半波）', c: BLUE }]; note = note || `二極體只在正半週導通，輸出峰值 = Vp − 0.7 = ${f2(Vp - Vd)} V，頻率仍是 ${fq} Hz`; }
@@ -362,10 +368,11 @@
     T(sv, l1, x0, y0 + 108, { size: small ? 14 : 16, weight: 700, anchor: 'start', k: 'em:t1' }); T(sv, p.note || '變化的電場產生磁場、變化的磁場產生電場，互相帶著往前跑（不需要介質）', x0, y0 + 132, { size: small ? 13 : 14, fill: SUB, anchor: 'start', k: 'em:t2' });
     return fin(sv, x0 + L + 90, y0 + 142, 0, 20); };
 
-  const cmp = (src, vs) => { try { const f = G.tgCompile(String(src).replace(/\bpi\b/g, 'π'), vs); return f; } catch (e) { return null; } };
+  /* 式子編譯：用錯變數（例如 polar 寫成 x）或算不出來時回 null，元件改用預設，不會整張圖 NaN */
+  const cmp = (src, vs) => { try { const f = G.tgCompile(String(src).replace(/\bpi\b/g, 'π'), vs); if (!f) return null; const t = [.731, 1.37].map(a => { try { return f(...vs.map((_, i) => a + i * .29)); } catch (e) { return NaN; } }); if (!t.some(isFinite)) return null; return (...a) => { try { return f(...a); } catch (e) { return NaN; } }; } catch (e) { return null; } };
   /* ---------- vectors：二維向量運算（加減、純量倍、內積與夾角、投影、張成 span）。座標、角度、投影長度都由引擎算 ---------- */
   R.vectors = async p => {
-    const sv = el('svg', {}), small = ph(), u = arr(p.u || p.a || [3, 1]).map(num), v = arr(p.v || p.b || [1, 2]).map(num), op = String(p.op || 'add'), k = num(p.k != null ? p.k : 2);
+    const sv = el('svg', {}), small = ph(), u = v2d(p.u || p.a, [3, 1]), v = v2d(p.v || p.b, [1, 2]), op = String(p.op || 'add'), k = num(p.k != null ? p.k : 2);
     const dot = u[0] * v[0] + u[1] * v[1], nu = Math.hypot(...u), nv = Math.hypot(...v), ang = Math.acos(Math.max(-1, Math.min(1, dot / (nu * nv || 1)))) * 180 / Math.PI, pc = dot / (nv * nv || 1), pr = [v[0] * pc, v[1] * pc];
     const res = op === 'sub' ? [u[0] - v[0], u[1] - v[1]] : op === 'scale' ? [u[0] * k, u[1] * k] : op === 'proj' ? pr : [u[0] + v[0], u[1] + v[1]];
     const pts = [u, v, res, [0, 0], pr], m = Math.max(3, ...pts.flat().map(Math.abs)) + 1, Sz = small ? 300 : 340, sc = Sz / 2 / m, cx = Sz / 2, cy = Sz / 2, X = x => cx + x * sc, Y = y => cy - y * sc;
@@ -461,7 +468,7 @@
     else if (/alt/.test(ty)) { an = k => Math.pow(-1, k + 1) / k; lim = Math.log(2); name = 'Σ (−1)ⁿ⁺¹/n'; why = '交錯級數：項的絕對值遞減到 0 → 收斂（到 ln 2 ≈ 0.6931），但 Σ1/n 發散 → 條件收斂'; }
     else if (/harm/.test(ty)) { an = k => 1 / k; name = 'Σ 1/n'; why = '調和級數：項 → 0 但部分和會慢慢無限長大 → 發散（p = 1）'; }
     else if (/^p/.test(ty)) { const pp = num(p.p != null ? p.p : 2); an = k => 1 / Math.pow(k, pp); name = `Σ 1/n^${pp}`; if (pp > 1) { lim = pp === 2 ? Math.PI * Math.PI / 6 : pp === 4 ? Math.pow(Math.PI, 4) / 90 : null; if (lim == null) { let s2 = 0; for (let k = 1; k < 2e5; k++) s2 += an(k); lim = s2 + 1 / ((pp - 1) * Math.pow(2e5, pp - 1)); } why = `p 級數 p = ${pp} > 1 → 收斂` + (pp === 2 ? '（到 π²/6 ≈ 1.6449）' : `（≈ ${f2(lim, 4)}）`); } else why = `p 級數 p = ${pp} ≤ 1 → 發散`; }
-    else { const fz = cmp(String(p.an || p.term || '1/n^2').replace(/\bn\b/g, 'x'), ['x']); an = k => { try { return fz(k); } catch (e) { return 0; } }; name = 'Σ ' + (p.an || p.term); let s1 = 0, s2 = 0; for (let k = 1; k <= 1000; k++) s1 += an(k); s2 = s1; for (let k = 1001; k <= 4000; k++) s2 += an(k); why = Math.abs(s2 - s1) < 1e-3 * Math.max(1, Math.abs(s1)) ? `數值觀察：S₁₀₀₀ ≈ ${f2(s1, 4)}、S₄₀₀₀ ≈ ${f2(s2, 4)}，看起來收斂（要用檢定證明）` : `數值觀察：部分和還在明顯變化（S₁₀₀₀ ≈ ${f2(s1, 3)}、S₄₀₀₀ ≈ ${f2(s2, 3)}）→ 可能發散，要用檢定判斷`; }
+    else { const fz = cmp(String(p.an || p.term || '1/n^2').replace(/\bn\b/g, 'x'), ['x']); an = k => { try { return fz(k); } catch (e) { return 0; } }; name = 'Σ ' + (p.an || p.term || '1/n²'); let s1 = 0, s2 = 0; for (let k = 1; k <= 1000; k++) s1 += an(k); s2 = s1; for (let k = 1001; k <= 4000; k++) s2 += an(k); why = Math.abs(s2 - s1) < 1e-3 * Math.max(1, Math.abs(s1)) ? `數值觀察：S₁₀₀₀ ≈ ${f2(s1, 4)}、S₄₀₀₀ ≈ ${f2(s2, 4)}，看起來收斂（要用檢定證明）` : `數值觀察：部分和還在明顯變化（S₁₀₀₀ ≈ ${f2(s1, 3)}、S₄₀₀₀ ≈ ${f2(s2, 3)}）→ 可能發散，要用檢定判斷`; }
     const terms = [], S = []; let acc = 0; for (let k = 1; k <= n; k++) { const t = an(k); terms.push(t); acc += t; S.push(acc); }
     const all = terms.concat(S, lim != null ? [lim] : [], [0]), ymx = Math.max(...all), ymn = Math.min(...all), pad = (ymx - ymn) * .1 || 1, Wd = small ? Math.min(AW() - 60, 380) : 560, Hd = 250, x0 = 50, y0 = 16;
     const A = axes(sv, { x: x0, y: y0, w: Wd, h: Hd, xr: [0, n + 1], yr: [ymn - (ymn < 0 ? pad : 0), ymx + pad], xticks: niceTicks(0, n, 5).filter(v => v > 0), yticks: niceTicks(ymn, ymx + pad, 4), xl: 'n', k: 'sr', zero: true });
@@ -553,7 +560,7 @@
   /* ---------- mccabe：McCabe-Thiele 蒸餾塔板數（化工單元操作）。相對揮發度 α 的平衡線、精餾段／提餾段操作線、q 線，
      引擎從塔頂 (xD, xD) 一階一階畫到 xB 以下，數出理論板數、進料板與最小回流比 ---------- */
   R.mccabe = async p => {
-    const sv = el('svg', {}), small = ph(), a = num(p.alpha || p.a || 2.5), xD = num(p.xD || .95), xB = num(p.xB || .05), zF = num(p.zF || p.xF || .5), q = num(p.q != null ? p.q : 1), Rr = num(p.R || p.reflux || 2);
+    const sv = el('svg', {}), small = ph(), a = num(p.alpha || p.a || 2.5) > 1 ? num(p.alpha || p.a || 2.5) : 2.5, xD = num(p.xD || .95), xB = num(p.xB || .05), zF = num(p.zF || p.xF || .5), q = num(p.q != null ? p.q : 1), Rr = num(p.R || p.reflux || 2);
     const eqy = x => a * x / (1 + (a - 1) * x), eqx = y => y / (a - (a - 1) * y), rect = x => Rr / (Rr + 1) * x + xD / (Rr + 1);
     /* q 線與精餾線交點 */
     let xi, yi; if (Math.abs(q - 1) < 1e-9) { xi = zF; yi = rect(zF); } else { const mq = q / (q - 1), bq = -zF / (q - 1); xi = (bq - xD / (Rr + 1)) / (Rr / (Rr + 1) - mq); yi = rect(xi); }
@@ -1174,7 +1181,7 @@
 
   /* ---------- lsq：最小平方法直線擬合（散佈點、擬合線、殘差線段依序長出來；正規方程 AᵀA x = Aᵀb、a、b、R² 由引擎算） ---------- */
   R.lsq = async p => {
-    const sv = el('svg', {}), small = ph(), pts = arr(p.points || p.data || [[1, 2], [2, 3], [3, 5], [4, 4], [5, 6]]).map(q => arr(q).map(num)).filter(q => q.length >= 2 && isFinite(q[0]) && isFinite(q[1])).slice(0, 30);
+    const sv = el('svg', {}), small = ph(), pts = arr(p.points || p.data || [[1, 2], [2, 3], [3, 5], [4, 4], [5, 6]]).map(q => arr(q).map(num)).filter(q => q.length >= 2 && isFinite(q[0]) && isFinite(q[1])).slice(0, 30); if (pts.length < 2 || new Set(pts.map(q => q[0])).size < 2) pts.splice(0, pts.length, [1, 2], [2, 3], [3, 5], [4, 4], [5, 6]);
     const n = pts.length, Sx = pts.reduce((s, q) => s + q[0], 0), Sy = pts.reduce((s, q) => s + q[1], 0), Sxx = pts.reduce((s, q) => s + q[0] * q[0], 0), Sxy = pts.reduce((s, q) => s + q[0] * q[1], 0), det = n * Sxx - Sx * Sx;
     const b = det ? (n * Sxy - Sx * Sy) / det : 0, a = (Sy - b * Sx) / n, my = Sy / n, SSE = pts.reduce((s, q) => s + (q[1] - a - b * q[0]) ** 2, 0), SST = pts.reduce((s, q) => s + (q[1] - my) ** 2, 0), R2 = SST ? 1 - SSE / SST : 1;
     const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), xa = Math.min(0, ...xs), xb = Math.max(...xs) * 1.1 + .5, ya = Math.min(0, ...ys, a + b * xa, a + b * xb), yb = Math.max(...ys, a + b * xb) * 1.12 + .3;
@@ -1370,7 +1377,7 @@
 
   /* ---------- mvt：均值定理（割線斜率；切點從 a 滑到 c，切線轉到和割線平行；所有 c 由引擎數值找出） ---------- */
   R.mvt = async p => {
-    const sv = el('svg', {}), small = ph(), src = String(p.f || 'x^3-3x'), f = cmp(src, ['x']) || (x => x * x * x - 3 * x), a = num(p.a != null ? p.a : -2), b = num(p.b != null ? p.b : 2), df = x => (f(x + 1e-5) - f(x - 1e-5)) / 2e-5, m = (f(b) - f(a)) / (b - a);
+    const sv = el('svg', {}), small = ph(), src = String(p.f || 'x^3-3x'), f = cmp(src, ['x']) || (x => x * x * x - 3 * x), [a, b] = ivl(p.a, p.b, -2, 2), df = x => (f(x + 1e-5) - f(x - 1e-5)) / 2e-5, m = (f(b) - f(a)) / (b - a);
     const cs = []; const N = 600; let prev = df(a) - m; for (let i = 1; i <= N; i++) { const x = a + (b - a) * i / N, d = df(x) - m; if (Math.sign(d) !== Math.sign(prev) && i < N) { let lo = x - (b - a) / N, hi = x; for (let k = 0; k < 50; k++) { const md = (lo + hi) / 2; if (Math.sign(df(md) - m) === Math.sign(df(lo) - m)) lo = md; else hi = md; } cs.push((lo + hi) / 2); } prev = d; }
     const pad = (b - a) * .15, xa = a - pad, xb = b + pad, pts = Array.from({ length: 201 }, (_, i) => { const x = xa + (xb - xa) * i / 200; return [x, f(x)]; }).filter(q => isFinite(q[1])), ylo = Math.min(...pts.map(q => q[1])), yhi = Math.max(...pts.map(q => q[1])), yp = (yhi - ylo) * .12 || 1;
     const gx = 60, gy = 30, gw = small ? 270 : 400, gh = 260, A = axes(sv, { x: gx, y: gy, w: gw, h: gh, xr: [xa, xb], yr: [ylo - yp, yhi + yp], k: 'mv', zero: true, xticks: niceTicks(xa, xb, 5), yticks: niceTicks(ylo - yp, yhi + yp, 4), xl: 'x', yl: 'f(x)' });
@@ -1387,7 +1394,7 @@
 
   /* ---------- gramschmidt：格拉姆–施密特正交化（二維：v₂ 減掉在 u₁ 上的投影 → 垂直的 u₂，再正規化成 e₁、e₂），步驟依序出現 ---------- */
   R.gramschmidt = async p => {
-    const sv = el('svg', {}), small = ph(), v1 = arr(p.v1 || p.a || [3, 1]).map(num), v2 = arr(p.v2 || p.b || [2, 2]).map(num), dot = (x, y) => x[0] * y[0] + x[1] * y[1], nrm = x => Math.hypot(x[0], x[1]);
+    const sv = el('svg', {}), small = ph(), v1 = v2d(p.v1 || p.a, [3, 1]), v2 = v2d(p.v2 || p.b, [2, 2]), dot = (x, y) => x[0] * y[0] + x[1] * y[1], nrm = x => Math.hypot(x[0], x[1]);
     const u1 = v1, c = dot(v2, u1) / dot(u1, u1), pr = [u1[0] * c, u1[1] * c], u2 = [v2[0] - pr[0], v2[1] - pr[1]], e1 = u1.map(x => x / nrm(u1)), e2 = nrm(u2) > 1e-12 ? u2.map(x => x / nrm(u2)) : [0, 0];
     const m = Math.max(2, ...[v1, v2, pr, u2].flat().map(Math.abs)) + .8, Sz = small ? 300 : 340, sc = Sz / 2 / m, cx = Sz / 2, cy = Sz / 2, X = x => cx + x * sc, Y = y => cy - y * sc;
     const g = el('g', { 'data-k': 'gs2:g' }, sv); for (let i = -Math.floor(m); i <= Math.floor(m); i++) { el('line', { x1: X(i), x2: X(i), y1: 0, y2: Sz, stroke: i ? '#ececf1' : '#9a9aa3', 'stroke-width': i ? 1 : 1.6 }, g); el('line', { y1: Y(i), y2: Y(i), x1: 0, x2: Sz, stroke: i ? '#ececf1' : '#9a9aa3', 'stroke-width': i ? 1 : 1.6 }, g); }
@@ -1473,7 +1480,7 @@
   /* ---------- rectifier：半波／全波（中心抽頭）／橋式整流＋電容濾波（引擎逐點模擬電容充放電、量漣波） ---------- */
   R.rectifier = async p => {
     const sv = el('svg', {}), small = ph(), ty = /半|half/i.test(p.type || '') ? 'half' : /橋|bridge/i.test(p.type || '') ? 'bridge' : /全|full|center/i.test(p.type || '') ? 'full' : 'bridge';
-    const Vm = num(p.Vm || p.Vp || 17), f = num(p.f || 60), RL = num(p.RL || 1000), Cf = p.C != null ? num(p.C) : 470e-6, Vd = p.Vd != null ? num(p.Vd) : .7, nd = ty === 'bridge' ? 2 : 1, Vp = Math.max(0, Vm - nd * Vd), fr = ty === 'half' ? f : 2 * f;
+    const Vm = num(p.Vm || p.Vp || 17) > 0 ? num(p.Vm || p.Vp || 17) : 17, f = num(p.f || 60) > 0 ? num(p.f || 60) : 60, RL = num(p.RL || 1000), Cf = p.C != null ? num(p.C) : 470e-6, Vd = p.Vd != null ? num(p.Vd) : .7, nd = ty === 'bridge' ? 2 : 1, Vp = Math.max(0, Vm - nd * Vd), fr = ty === 'half' ? f : 2 * f;
     const cyc = 3, Tt = cyc / f, N = 900, dt = Tt / N, rect = t => { const s = Vm * Math.sin(2 * Math.PI * f * t), r = ty === 'half' ? Math.max(0, s) : Math.abs(s); return Math.max(0, r - nd * Vd); };
     const tauC = RL * Cf; let v = 0; const out = [], inp = []; for (let i = 0; i <= N; i++) { const t = i * dt, r = rect(t); v = Cf > 0 ? Math.max(r, v * Math.exp(-dt / tauC)) : r; out.push([t, v]); inp.push([t, Vm * Math.sin(2 * Math.PI * f * t)]); }
     const tail = out.slice(Math.floor(N / cyc)), vmax = Math.max(...tail.map(q => q[1])), vmin = Math.min(...tail.map(q => q[1])), Vr = vmax - vmin, Vdc = tail.reduce((s, q) => s + q[1], 0) / tail.length, VrA = Cf > 0 ? Vp / (fr * RL * Cf) : null;
@@ -1520,7 +1527,7 @@
 
   /* ---------- doubleint：二重積分（區域 g₁(x) ≤ y ≤ g₂(x)、a ≤ x ≤ b；細長條掃過去累加；也給換序後的 y 範圍）數值由引擎算 ---------- */
   R.doubleint = async p => {
-    const sv = el('svg', {}), small = ph(), s1 = String(p.g1 || p.lower || 'x^2'), s2 = String(p.g2 || p.upper || 'x'), fs = String(p.f || '1'), a = num(p.a != null ? p.a : 0), b = num(p.b != null ? p.b : 1);
+    const sv = el('svg', {}), small = ph(), s1 = String(p.g1 || p.lower || 'x^2'), s2 = String(p.g2 || p.upper || 'x'), fs = String(p.f || '1'), [a, b] = ivl(p.a, p.b, 0, 1);
     const g1 = cmp(s1, ['x']) || (x => x * x), g2 = cmp(s2, ['x']) || (x => x), F = cmp(fs, ['x', 'y']) || (() => 1);
     const lo = x => Math.min(g1(x), g2(x)), hi = x => Math.max(g1(x), g2(x)), n = 80, m = 60, pr = q => String(q).replace(/\^\(?(-?\d+)\)?/g, (_, e) => sup(e)).replace(/\*/g, '·').replace(/sqrt/g, '√'); let I = 0, Ar = 0;
     let xm = a, dm = -1; for (let i = 0; i <= 60; i++) { const x = a + (b - a) * (.15 + .7 * i / 60), d = hi(x) - lo(x); if (d > dm) { dm = d; xm = x; } }
@@ -1737,5 +1744,15 @@
     ['1. 瞇眼看：細節消失，只剩大塊明暗', '2. 先分兩大塊：受光（亮、灰）和背光（暗、投影）', '3. 同一面的明度要統一，別東一塊西一塊', '4. 交界線最暗、反光不能比亮面亮'].forEach((t, i) => { yy = noteAt(sv, t, rx, yy, small ? 340 : W - rx + 10, 'vs:n' + i) + 6; });
     paper(sv, small ? 360 : W + 10, Math.max(cy + s + 20, yy), 0, 0);
     return fin(sv, small ? 360 : W + 10, Math.max(cy + s + 20, yy), 0, 0); };
+
+  /* ======== 安全網：元件畫出 NaN（參數看不懂）時，一次拿掉一個參數重畫，找到是哪個參數壞掉；
+     重畫成功就在圖下方註明「某參數看不懂、改用預設」，都不行就丟錯讓分鏡改顯示文字，不會給學生看一張壞圖 ======== */
+  const NETK = Object.keys(R).filter(k => !NET0.has(k));
+  NETK.forEach(k => { const f0 = R[k]; if (typeof f0 !== 'function' || f0.__net) return;
+    const bad = sv => !sv || /NaN|undefined/.test(sv.outerHTML.replace(/data-k="[^"]*"/g, ''));
+    const w = async (p, ...rest) => { p = p && typeof p === 'object' ? p : {}; let sv = null; try { sv = await f0(p, ...rest); } catch (e) { sv = null; } if (!(sv instanceof Element)) { if (sv) return sv; } else if (!bad(sv)) return sv;
+      for (const key of Object.keys(p).filter(x => x !== 'kind' && x !== 'note')) { const q = Object.assign({}, p); delete q[key]; let s2 = null; try { s2 = await f0(q, ...rest); } catch (e) { s2 = null; } if (s2 instanceof Element && !bad(s2)) { try { const fx = (s2.getAttribute('data-fixed') || '0 0 400 300').split(' ').map(Number); const t = txt(s2, `（${key} = ${JSON.stringify(p[key]).slice(0, 24)} 看不懂，這張圖用預設值）`, fx[0] + 10, fx[1] + fx[3] + 18, { size: 13, fill: RED, anchor: 'start', weight: 700 }); void t; s2.setAttribute('data-fixed', `${fx[0]} ${fx[1]} ${fx[2]} ${fx[3] + 28}`); } catch (e) { } return s2; } }
+      throw new Error(k + '：參數無法畫圖'); };
+    w.__net = 1; R[k] = w; });
 
 })();
