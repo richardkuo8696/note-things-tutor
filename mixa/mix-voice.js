@@ -182,23 +182,38 @@ const SBV=(()=>{
       '\n   - 畫面主體剛好是上面某個元件（電路圖、運算放大器、波形、受力、透鏡、邏輯閘…）就用 kin，不要自己用 circuit、geo、svg 拼；上面沒有對應元件的（人物、日常情境、抽象概念、作畫步驟）用前面的面板。'+
       '\n   - 元件畫不出整張圖的接法時（多迴路、橋式、多級放大、自己設計的回授網路），改用 circuit 面板（網表，任何接法都能畫），不要用 kin 只畫一部分。'+
       '\n   - kin 面板由另一位畫圖員照 want 畫，大約 2–3 秒後才出現：第 0 格不要用 kin，從第 1 格開始用。'+
-      '\n   - 一塊 kin 會自己照 want 的步驟一步一步演，通常 show 一次、留著講好幾格；要換成另一張圖才再 show 同一個 id 並改 want。一格最多一塊 kin，旁邊可以放 tex 或 text 補式子。focus 不能框 kin 裡面的字。';}
+      '\n   - 一塊 kin 會自己照 want 的步驟一步一步演，通常 show 一次、留著講好幾格；要換成另一張圖才再 show 同一個 id 並改 want。一格最多一塊 kin，旁邊可以放 tex 或 text 補式子。簡諧運動、碰撞、斜面這類前面通用元件已經有的（shm、collision、incline：情境和圖由程式並排、同步），優先用通用元件，不要用 kin。focus 不能框 kin 裡面的字。';}
   /* kin 面板：給它一個 key（引擎用來對上播放器），並馬上平行請 Haiku 畫 */
   function tag(f,a){try{Object.entries(f.show||{}).forEach(([id,p])=>{if(!p||p.kind!=='kin')return;p.key=hash(String(p.pack||'')+'|'+String(p.want||''));kinFill(p,a);});}catch(e){}return f;}
   const kpost=(key,o)=>{try{fr.contentWindow.postMessage(Object.assign({cmd:'kin',key},o),'*');}catch(e){}};
+  /* 圖形互壓檢查（12/20 截圖：彈簧木塊壓在座標軸上）。根因：Kinema 只有一組世界座標，木塊、彈簧和座標圖都畫在同一組座標裡；
+     Haiku 把木塊放在 (0,1)、座標軸原點也在 0 → 兩者疊在一起。引擎的檢查只管「字和字」重疊（字蓋到圖只是建議），圖和圖互壓完全沒檢查，所以照樣上畫面。
+     這裡補上：座標軸的範圍裡，不准出現不屬於這張圖的東西（木塊、彈簧、牆、箭頭…）；曲線、點、標在圖上的字、明寫掛在這組座標上的不算。 */
+  const KG=/^(axes|plot|point|dot|text|tex|label|brace|area|line|tangent|asymptote|riemann|shade)$/;
+  function kinAudit(K,s){try{const sc=new K.Scene(JSON.parse(JSON.stringify(s)),{T:K.resolveTheme('print'),Q:K.tiers.high});sc.layout(KW,KH);
+      const ar=(a,b)=>{const g=4,w=Math.min(a[2]+g,b[2]+g)-Math.max(a[0]-g,b[0]-g),h=Math.min(a[3]+g,b[3]+g)-Math.max(a[1]-g,b[1]-g);return w>0&&h>0?w*h:0;},bad=new Set();
+      for(const t of sc.sampleTimes(24)){sc.evaluate(t);const cam=sc.camAt(),ax=[],ot=[];
+        sc.nodes.forEach(n=>{if(!n.visible()||n.space!=='world'||!n.spec)return;const ty=String(n.spec.type||'');if(ty==='axes')ax.push({n,r:sc.rectOf(n,cam)});else if(!KG.test(ty))ot.push({n,r:sc.rectOf(n,cam)});});
+        ax.forEach(a=>ot.forEach(o=>{if(JSON.stringify(o.n.spec).includes('"'+a.n.id+'"'))return;const r=o.r,ia=ar(a.r,r),ow=Math.max(1,(r[2]-r[0]+8)*(r[3]-r[1]+8));if(ia>60&&ia/ow>.15)bad.add('「'+o.n.id+'」壓在座標圖「'+a.n.id+'」上');}));}
+      if(!bad.size)return '';
+      return [...bad].slice(0,3).join('；')+'。情境（木塊、彈簧、牆、箭頭…）和座標圖共用同一組世界座標，會疊在一起：情境不需要座標圖就拿掉 axes／plot；真的要對照，就把整個情境移到座標圖旁邊、x 範圍完全不重疊（例如情境放在 x 是負的那一側，座標圖從 x=0 往右）';}catch(e){return '';}}
   async function kinFill(p,a){const key=p.key;if(KF.has(key)){const v=KF.get(key);if(v.spec)kpost(key,{spec:v.spec});return;}const rec={spec:null};KF.set(key,rec);while(KF.size>40)KF.delete(KF.keys().next().value);
     const K=window.Kinema,t=T();let ids=[];if(p.pack&&K.packs[p.pack])ids.push(p.pack);(a.kids||[]).forEach(x=>{if(!ids.includes(x))ids.push(x);});
     try{K.pickPacks(String(p.want||''),{}).forEach(x=>{if(TECH.has(x)&&!ids.includes(x))ids.push(x);});}catch(e){}ids=ids.slice(0,3);
     const sys=drawSys15x(ids);let sent=0,first=0;
-    const user='要講解的內容：'+String(p.want||'')+'\n\n（這張圖是一段講解裡的一塊面板，大約 '+KW+'×'+KH+' 的橫式空間，只畫這一塊。整段在教：'+String(a.q||'').slice(0,240)+'）\n有語音老師在講解，畫面上不放字幕：steps 裡不要寫 caption，只寫 do。title 寫 2–8 字就好（畫面不顯示）。';
-    const ok=s=>{try{const v=K.validate(JSON.parse(JSON.stringify(s)),{width:KW,height:KH,theme:'print'});return v.ok?'':(v.errors||[]).slice(0,5).join('；')||'沒通過檢查';}catch(e){return '場景格式錯誤（'+e.message+'）';}};
+    const user='要講解的內容：'+String(p.want||'')+'\n\n（這張圖是一段講解裡的一塊面板，大約 '+KW+'×'+KH+' 的橫式空間，只畫這一塊。整段在教：'+String(a.q||'').slice(0,240)+'）\n有語音老師在講解，畫面上不放字幕：steps 裡不要寫 caption，只寫 do。要講解的內容沒有要座標圖時，不要自己加 axes／plot；要同時畫情境和座標圖，兩者的 x 範圍要完全分開（情境在一側、座標圖在另一側）。title 寫 2–8 字就好（畫面不顯示）。';
+    const ok0=s=>{try{const v=K.validate(JSON.parse(JSON.stringify(s)),{width:KW,height:KH,theme:'print'});return v.ok?'':(v.errors||[]).slice(0,5).join('；')||'沒通過檢查';}catch(e){return '場景格式錯誤（'+e.message+'）';}};
+    /* ok＝引擎檢查＋圖形互壓檢查（kinAudit）。互壓檢查沒過會請 Haiku 重寫一次，重寫後還是只差互壓就照樣顯示（不讓整塊變成文字） */
+    const ok=s=>ok0(s)||kinAudit(K,s);
     const send=s=>{rec.spec=s;kpost(key,{spec:s});if(!first){first=T()-t;log('MIX A','Kinema 元件第一步 '+(first/1000).toFixed(1)+' 秒（'+(ids.join('、')||'通用')+'）');}};
     const onText=(d,text)=>{const s=partial(text);if(!s||!Array.isArray(s.actors)||!s.actors.length||!Array.isArray(s.steps))return;let full=false;try{JSON.parse(text.slice(text.indexOf('{')));full=true;}catch(e){}if(!full)s.steps=s.steps.slice(0,-1);
       if(!s.steps.length||s.steps.length<=sent)return;if(ok(s))return;sent=s.steps.length;send(s);};
     const call=(messages,stream)=>Claude.call({system:sys,messages,m:'claude-haiku-5-5',effort:'low',max_tokens:3000,timeout:45000,task:'mixkin',...(stream?{onText}:{})});
     try{const u=[{role:'user',content:user}];let r=await call(u,true);let text=String(r&&r.text||'');let s=fullSpec(text),err=s?ok(s):'不是合法的 JSON 場景';
       if(err){log('MIX A','Kinema 元件沒過檢查，重寫一次：'+err.slice(0,40));r=await call(u.concat([{role:'assistant',content:text||'（空）'},{role:'user',content:'這份場景沒通過引擎檢查：'+err+'\n照訊息修正，只輸出修正後的完整 JSON 物件。'}]),false);
-        const s2=fullSpec(String(r&&r.text||''));const e2=s2?ok(s2):'不是合法的 JSON 場景';if(!e2){s=s2;err='';}else if(!sent){kpost(key,{fail:e2});log('MIX A','Kinema 元件畫不出來（改顯示文字）：'+e2.slice(0,40));return;}}
+        const s2=fullSpec(String(r&&r.text||''));const e2=s2?ok(s2):'不是合法的 JSON 場景';
+        if(!e2){s=s2;err='';}else if(s2&&!ok0(s2)){s=s2;err='';}else if(s&&!ok0(s)){err='';}
+        else if(!sent){kpost(key,{fail:e2});log('MIX A','Kinema 元件畫不出來（改顯示文字）：'+e2.slice(0,40));return;}}
       if(!err)send(s);log('MIX A','Kinema 元件完成 '+((T()-t)/1000).toFixed(1)+' 秒');
     }catch(e){console.warn('[mixa] kin',e);if(!sent)kpost(key,{fail:String(e.message||e)});log('MIX A','Kinema 元件失敗：'+String(e.message||e).slice(0,40));}}
   const shown=()=>A.frames.map(x=>x.final||x.raw);
