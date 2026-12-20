@@ -140,7 +140,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.0842）
+/* Note Things Beta：三段式語音轉接層（build 1220.0848）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -1441,7 +1441,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
       '<label class="sw"><input type="checkbox" data-k="on"><span>開啟學習檔案</span></label>' +
       '<span>學生檔案（教法偏好、深度、常犯的錯）</span><textarea data-k="profile" maxlength="2400"></textarea>' +
       '<span>科目</span><select data-k="subj"></select><textarea data-k="stext" maxlength="4000"></textarea>' +
-      '<span>教學 skill（上課時跟老師說「我喜歡這堂課的教法」「把這堂課的更正做成 skill」就會新增）</span><div data-k="skills"></div>' +
+      '<span>教學 skill</span><div data-k="skills"></div>' +
       '<div class="row"><button type="button" data-a="save">儲存修改</button><button type="button" data-a="now">現在整理</button>' +
       '<button type="button" data-a="exp">匯出</button><button type="button" data-a="imp">匯入</button><button type="button" data-a="clr">清除全部</button></div>' +
       '<small data-k="st"></small>';
@@ -17931,6 +17931,172 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   const st = document.createElement('style'); st.id = 'mixaMobile'; st.textContent = css;
   const put = () => document.head.appendChild(st);
   if (document.head) put(); else document.addEventListener('DOMContentLoaded', put);
+})();
+
+</script>
+<script id="mixaUi2">
+/* MIX A 介面 2（12/20 Richard 16:30 台灣：全面 UI 優化；保留現有風格，加特色視覺、所有互動都有動畫、0.3 秒看懂、不識字也能用、少說明文字；功能一個都不少）
+   只加樣式和小段動畫程式，不改任何按鈕的功能或流程：
+   1. 點擊光圈與語音鍵光點在 app/tap.js（外框、學習、筆記共用）。
+   2. 首頁：背景一層慢慢流動的柔光（淺色多彩、深色金色；只用 transform 動，上課時停掉）、標題浮上來、建議按鈕依序彈出並顯示圖示。
+   3. 左側欄圖示改黑白（功能色只留右側工具列）；右側工具列沒筆跡時收起橡皮擦和清除（有筆跡才滑出來）。
+   4. 設定：說明小字收起來，點到那一項才展開；拿掉舊版本字樣；每一區塊依序浮上來。
+   5. 換深色／淺色：從按的位置畫一個圓擴散過去（借 App 原本換主題的 View Transition）。
+   localStorage nt_ui2=0 關掉（回到原本外觀），設定最下面有開關。 */
+(() => {
+  const LS = { get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  const off = LS.get('nt_ui2') === '0';
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const B = document.body;
+  /* 設定裡的開關（關掉時也要能開回來，所以先放） */
+  const addToggle = () => {
+    const s = document.getElementById('settings');
+    if (!s || s.querySelector('#u2Tog')) return;
+    const l = document.createElement('label');
+    l.id = 'u2Tog';
+    l.style.cssText = 'display:flex;align-items:center;gap:10px;margin:14px 0 4px;font-size:14px;cursor:pointer';
+    l.innerHTML = '<input type="checkbox" style="width:auto;height:auto;margin:0;flex:none"' + (off ? '' : ' checked') + '><span style="flex:1">新版介面動畫</span>';
+    l.querySelector('input').onchange = e => { LS.set('nt_ui2', e.target.checked ? '1' : '0'); location.reload(); };
+    const end = s.querySelector('#sclose');
+    if (end && end.parentElement && end.parentElement !== s) end.parentElement.before(l); else s.appendChild(l);
+  };
+  setTimeout(addToggle, 1200);
+  if (off) return;
+  B.classList.add('ui2');
+  const SP = 'cubic-bezier(.34,1.56,.64,1)';   /* 彈一下 */
+  const EZ = 'cubic-bezier(.2,.8,.2,1)';
+  const css = [
+    /* ---------- 首頁柔光 ---------- */
+    '#u2Aur{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;opacity:0;transition:opacity 1.2s ease}',
+    'body.ui2 #idle:not(.off) #u2Aur{opacity:1}',
+    '#u2Aur i{position:absolute;width:62%;aspect-ratio:1;border-radius:50%;will-change:transform;animation:u2Drift 18s ease-in-out infinite alternate}',
+    '#u2Aur i:nth-child(1){left:2%;top:4%;background:radial-gradient(closest-side,rgba(125,170,255,.20),transparent)}',
+    '#u2Aur i:nth-child(2){right:0;top:18%;background:radial-gradient(closest-side,rgba(255,160,120,.17),transparent);animation-duration:22s;animation-delay:-6s}',
+    '#u2Aur i:nth-child(3){left:24%;bottom:-6%;background:radial-gradient(closest-side,rgba(170,130,255,.15),transparent);animation-duration:26s;animation-delay:-12s}',
+    '[data-theme=ntd] #u2Aur i:nth-child(1){background:radial-gradient(closest-side,rgba(227,196,141,.14),transparent)}',
+    '[data-theme=ntd] #u2Aur i:nth-child(2){background:radial-gradient(closest-side,rgba(200,150,90,.11),transparent)}',
+    '[data-theme=ntd] #u2Aur i:nth-child(3){background:radial-gradient(closest-side,rgba(255,230,180,.08),transparent)}',
+    '@keyframes u2Drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(8%,-6%) scale(1.12)}100%{transform:translate(-6%,7%) scale(.94)}}',
+    '#idle.off #u2Aur i,body.live #u2Aur i,body.ai #u2Aur i{animation-play-state:paused}',
+    /* 標題浮上來、建議按鈕依序彈出 */
+    `body.ui2 #idle:not(.off) :is(#idleSvg,#v15hello){animation:u2Rise .7s ${EZ} both}`,
+    `body.ui2 #idle:not(.off) #agModes button{animation:u2Pop .5s ${SP} both}`,
+    'body.ui2 #agModes button:nth-child(2){animation-delay:.08s!important}body.ui2 #agModes button:nth-child(3){animation-delay:.16s!important}body.ui2 #agModes button:nth-child(4){animation-delay:.24s!important}',
+    `body.ui2 #idle:not(.off) #chips button{animation:u2Pop .5s ${SP} both}`,
+    'body.ui2 #chips button:nth-child(2){animation-delay:.06s}body.ui2 #chips button:nth-child(3){animation-delay:.12s}body.ui2 #chips button:nth-child(4){animation-delay:.18s}body.ui2 #chips button:nth-child(5){animation-delay:.24s}',
+    '@keyframes u2Rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}',
+    '@keyframes u2Pop{from{opacity:0;transform:translateY(10px) scale(.86)}to{opacity:1;transform:none}}',
+    /* 建議按鈕顯示圖示（看圖就懂） */
+    'body.ui2 #agModes .agi{display:inline-block!important;width:18px!important;height:18px!important;margin-right:6px;vertical-align:-3px;flex:none}',
+    'body.ui2 #agModes button{display:inline-flex!important;align-items:center}',
+    /* 語音鍵與所有按鈕：按下有彈性 */
+    `body.ui2 button,body.ui2 [role=button]{transition-timing-function:${EZ}}`,
+    `body.ui2 #dock #vbtn:hover,body.ui2 #v15kb #vbtn:hover{scale:1.05}`,
+    /* ＋選單、側欄展開：一項一項彈出；建議按鈕滑鼠移上去浮起 */
+    `body.ui2 #agMenu .gr button{animation:u2Pop .38s ${SP} both}`,
+    ...[2, 3, 4, 5, 6].map(n => `body.ui2 #agMenu .gr button:nth-child(${n}){animation-delay:${(n - 1) * 0.04}s}`),
+    `@media (hover:hover){body.ui2 :is(#agModes,#chips) button{transition:translate .25s ${SP},box-shadow .25s ease!important}body.ui2 :is(#agModes,#chips) button:hover{translate:0 -2px;box-shadow:0 6px 16px rgba(0,0,0,.08)}}`,
+    /* ---------- 左側欄：黑白圖示 ---------- */
+    'html body.ux.ui2 #rail button[title] .ic{color:var(--ink,#111)!important;background:transparent!important}',
+    'html body.ux.ui2 #rail button[title] .ic svg{stroke:var(--ink,#111)!important}',
+    'html body.ux.ui2 #rail button[title] .ic .dots i{background:var(--ink,#111)!important}html body.ux.ui2 #rail .dots i:nth-child(2),html body.ux.ui2 #rail .dots i:nth-child(3){opacity:.45}',
+    'html body.ui2 #rail button:hover .ic{transform:scale(1.12);transition:transform .25s ' + SP + '}',
+    /* ---------- 右側工具列：沒筆跡時收起橡皮擦和清除 ---------- */
+    `html body.ui2 #inkBar button:is([data-t=eraser],[data-t=clear]){transition:max-height .35s ${EZ},margin .35s ${EZ},opacity .25s ease,transform .35s ${SP}!important;max-height:52px;overflow:hidden}`,
+    'html body.ui2 #inkBar:has(button[data-t=clear]:disabled):not(:has(button[data-t=eraser].act)) button:is([data-t=eraser],[data-t=clear]){max-height:0!important;margin:0!important;opacity:0!important;transform:scale(.4)!important;pointer-events:none}',
+    /* ---------- 設定：說明小字收起來，點到那一項才展開 ---------- */
+    'html body.ui2 #settings #buildV{display:none!important}',
+    `html body.ui2 #settings small:not([class]):not([id]){display:block;max-height:0;overflow:hidden;opacity:0;margin:0!important;transition:max-height .35s ${EZ},opacity .25s ease,margin .35s ${EZ}}`,
+    'html body.ui2 #settings :is(label,div):is(:hover,:focus-within)>small:not([class]):not([id]),html body.ui2 #settings label:is(:hover,:focus-within) small:not([class]):not([id]){max-height:120px;opacity:1;margin-top:3px!important}',
+    `html body.ui2 #settings.show>*{animation:u2Rise .45s ${EZ} both}`,
+    ...[2, 3, 4, 5, 6, 7, 8].map(n => `html body.ui2 #settings.show>*:nth-child(${n}){animation-delay:${(n - 1) * 0.035}s}`),
+    /* 設定開著時，打字鍵和第一次的手勢提示不要蓋在設定上；底下一排按鈕字不折行 */
+    'body.ui2:has(#settings.show) :is(#mxKb,#uxHand){opacity:0!important;pointer-events:none!important}',
+    'html body.ui2 #settings .mxLpBlk div:has(>button){display:flex!important;flex-wrap:wrap;gap:6px}html body.ui2 #settings .mxLpBlk div>button{white-space:nowrap;flex:1 0 auto;width:auto!important}',
+    /* 勾選框、單選：黑白（深色金）＋勾下去彈一下 */
+    'body.ui2 :is(#settings,.pop) input:is([type=checkbox],[type=radio]){accent-color:var(--ink,#111)}[data-theme=ntd] :is(#settings,.pop) input:is([type=checkbox],[type=radio]){accent-color:#e3c48d}',
+    `body.ui2 :is(#settings,.pop) input:is([type=checkbox],[type=radio]):checked{animation:u2Tick .35s ${SP}}`,
+    '@keyframes u2Tick{0%{transform:scale(.6)}100%{transform:none}}',
+    /* AI 用量：說明長句收掉，只看數字 */
+    'body.ui2 .ntq-note{display:none!important}',
+    /* ---------- 換主題：圓形擴散 ---------- */
+    'html.u2wipe::view-transition-old(root),html.u2wipe::view-transition-new(root){animation:none;mix-blend-mode:normal}',
+    'html.u2wipe::view-transition-new(root){animation:u2Wipe .6s ' + EZ + ' both}',
+    '@keyframes u2Wipe{from{clip-path:circle(0 at var(--u2x,50%) var(--u2y,50%))}to{clip-path:circle(var(--u2r,150vmax) at var(--u2x,50%) var(--u2y,50%))}}',
+    '@media (prefers-reduced-motion:reduce){#u2Aur i,body.ui2 *{animation:none!important}}'
+  ].join('\n');
+  const st = document.createElement('style');
+  st.id = 'ui2Css';
+  st.textContent = css;
+  document.head.appendChild(st);
+
+  /* 首頁柔光 */
+  const aur = () => {
+    const idle = document.getElementById('idle');
+    if (!idle || idle.querySelector('#u2Aur')) return;
+    const a = document.createElement('div');
+    a.id = 'u2Aur';
+    a.setAttribute('aria-hidden', 'true');
+    a.innerHTML = '<i></i><i></i><i></i>';
+    idle.prepend(a);
+  };
+  aur();
+  setTimeout(aur, 1500);
+
+  if (RM) return;
+  /* 換深色／淺色：App 本來就用 View Transition 換主題，這裡只告訴它從按的位置畫圓擴散 */
+  addEventListener('pointerdown', e => {
+    const t = e.target.closest && e.target.closest('button');
+    const tx = t && (t.textContent || '').trim();
+    if (tx !== '深色' && tx !== '淺色') return;
+    const H = document.documentElement, R = H.style;
+    R.setProperty('--u2x', e.clientX + 'px');
+    R.setProperty('--u2y', e.clientY + 'px');
+    R.setProperty('--u2r', Math.hypot(Math.max(e.clientX, innerWidth - e.clientX), Math.max(e.clientY, innerHeight - e.clientY)) + 'px');
+    H.classList.add('u2wipe');
+    clearTimeout(H.__u2w);
+    H.__u2w = setTimeout(() => H.classList.remove('u2wipe'), 1500);
+  }, true);
+})();
+
+</script>
+<script id="ntTap">
+/* 點擊回饋（12/20 Richard：所有互動都有動畫、按下去就感覺得到）：外框、學習（MIX A）、筆記三頁共用。
+   點任何按鈕，從手指位置擴散一圈淡光；語音鍵按下再往外噴一圈小光點。
+   只用一個共用的固定元素＋Web Animations，不改按鈕本身、不加樣式表（筆記頁會改寫樣式表）、不碰畫布與畫板。
+   localStorage nt_ui2=0 或系統「減少動態效果」時不做。 */
+(() => {
+  try { if (localStorage.getItem('nt_ui2') === '0') return; } catch (e) {}
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return;
+  const EZ = 'cubic-bezier(.2,.8,.2,1)';
+  const FIX = 'position:fixed;left:0;top:0;border-radius:50%;pointer-events:none;z-index:2147483000;';
+  let rip = null;
+  const dot = (x0, y0, x1, y1, c) => {
+    const s = document.createElement('i');
+    s.style.cssText = FIX + 'width:6px;height:6px;margin:-3px 0 0 -3px;background:' + c;
+    document.body.appendChild(s);
+    s.animate([{ transform: `translate(${x0}px,${y0}px)`, opacity: .85 }, { transform: `translate(${x1}px,${y1}px) scale(.2)`, opacity: 0 }],
+      { duration: 520 + Math.random() * 160, easing: EZ }).onfinish = () => s.remove();
+  };
+  addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    const t = e.target.closest && e.target.closest('button,[role=button],a[href],summary,select');
+    if (!t || t.disabled || t.closest('canvas,#sbOv')) return;
+    if (!rip) { rip = document.createElement('div'); rip.style.cssText = FIX + 'opacity:0'; document.body.appendChild(rip); }
+    const r = t.getBoundingClientRect(), c = getComputedStyle(t).color;
+    const d = Math.min(160, Math.max(48, Math.hypot(r.width, r.height) * 1.1)), x = e.clientX - d / 2, y = e.clientY - d / 2;
+    rip.style.width = rip.style.height = d + 'px';
+    rip.style.background = c;
+    rip.animate([{ transform: `translate(${x}px,${y}px) scale(.15)`, opacity: .22 }, { transform: `translate(${x}px,${y}px) scale(1)`, opacity: 0 }], { duration: 480, easing: EZ });
+    if (t.id === 'vbtn') {
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = Math.max(r.width, r.height) / 2;
+      const dark = (document.body.dataset.theme || document.documentElement.dataset.theme) === 'ntd';
+      for (let i = 0; i < 10; i++) {
+        const a = i / 10 * Math.PI * 2 + Math.random() * .3, d1 = R + 22 + Math.random() * 14;
+        dot(cx + Math.cos(a) * (R + 2), cy + Math.sin(a) * (R + 2), cx + Math.cos(a) * d1, cy + Math.sin(a) * d1, dark ? '#e3c48d' : 'currentColor');
+      }
+    }
+  }, { capture: true, passive: true });
 })();
 
 </script>
