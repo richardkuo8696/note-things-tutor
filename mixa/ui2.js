@@ -18,7 +18,7 @@
     const l = document.createElement('label');
     l.id = 'u2Tog';
     l.style.cssText = 'display:flex;align-items:center;gap:10px;margin:14px 0 4px;font-size:14px;cursor:pointer';
-    l.innerHTML = '<input type="checkbox"' + (off ? '' : ' checked') + '><span>新版介面動畫</span>';
+    l.innerHTML = '<input type="checkbox" style="width:auto;height:auto;margin:0;flex:none"' + (off ? '' : ' checked') + '><span style="flex:1">新版介面動畫</span>';
     l.querySelector('input').onchange = e => { LS.set('nt_ui2', e.target.checked ? '1' : '0'); location.reload(); };
     const end = s.querySelector('#sclose');
     if (end && end.parentElement && end.parentElement !== s) end.parentElement.before(l); else s.appendChild(l);
@@ -76,6 +76,10 @@
     /* 設定開著時，打字鍵和第一次的手勢提示不要蓋在設定上；底下一排按鈕字不折行 */
     'body.ui2:has(#settings.show) :is(#mxKb,#uxHand){opacity:0!important;pointer-events:none!important}',
     'html body.ui2 #settings .mxLpBlk div:has(>button){display:flex!important;flex-wrap:wrap;gap:6px}html body.ui2 #settings .mxLpBlk div>button{white-space:nowrap;flex:1 0 auto;width:auto!important}',
+    /* 勾選框、單選：黑白（深色金）＋勾下去彈一下 */
+    'body.ui2 :is(#settings,.pop) input:is([type=checkbox],[type=radio]){accent-color:var(--ink,#111)}[data-theme=ntd] :is(#settings,.pop) input:is([type=checkbox],[type=radio]){accent-color:#e3c48d}',
+    `body.ui2 :is(#settings,.pop) input:is([type=checkbox],[type=radio]):checked{animation:u2Tick .35s ${SP}}`,
+    '@keyframes u2Tick{0%{transform:scale(.6)}100%{transform:none}}',
     /* AI 用量：說明長句收掉，只看數字 */
     'body.ui2 .ntq-note{display:none!important}',
     /* ---------- 換主題：圓形擴散 ---------- */
