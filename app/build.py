@@ -127,12 +127,10 @@ document.documentElement.classList.toggle('noui2',!ui2On());$('ui2N').textConten
 $('bUi2').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_ui2',ui2On()?'0':'1');}catch(x){}location.reload();};
 """
 sh = rep(sh, "F.T.src='app-learn.html';", UI2JS + "F.T.src='app-learn.html';", 'app 介面 2 程式')
-# 外框跟著學習頁的深色／淺色（12/20 介面重測：學習是深色時左上工具列還是白的）。根因：外框「跟隨系統」看手機系統，學習頁有自己的深淺設定，兩個各管各的。
-# 外框風格是預設「跟隨系統」時，改看學習頁 body[data-theme]（ntd／ntl）；使用者在外框挑了別的風格就照舊。
-sh = rep(sh, "else if(id==='system')b=PAL[sysDark.matches?'dark':'light'];",
-         "else if(id==='system')b=PAL[(window.__ntLD!=null?window.__ntLD:sysDark.matches)?'dark':'light'];", 'app 外框跟學習深淺')
-THEMEJS = "setInterval(()=>{let t='';try{t=win('T').document.body.dataset.theme||'';}catch(e){}if(!/^nt[dl]$/.test(t))return;const d=t==='ntd';if(d===window.__ntLD)return;window.__ntLD=d;try{applyLook();}catch(e){}},400);\n"
-sh = rep(sh, "F.T.src='app-learn.html';", THEMEJS + "F.T.src='app-learn.html';", 'app 外框跟學習深淺程式')
+# 風格（12/20 Richard 第二次）：所有風格只在筆記頁的設定（外觀）調，學習模式跟著同步；學習頁不再有自己的主題鍵。
+# 外框 applyLook 算出整個 App 的配色 P 後交給學習頁 __ntLook（深淺色＋自訂風格的底色、光暈、強調色）。
+sh = rep(sh, "['T','N'].forEach(k=>{try{const w=win(k);w&&w.__v5Pal&&w.__v5Pal(P);}catch(e){}});",
+         "['T','N'].forEach(k=>{try{const w=win(k);w&&w.__v5Pal&&w.__v5Pal(P);}catch(e){}});try{const w=win('T');w&&w.__ntLook&&w.__ntLook(P);}catch(e){}", 'app 學習跟筆記風格')
 # 並排（12/20 Richard）：拿掉「結束並排」鈕；分隔軸拖到最左／最右就吸附收起那一側（結束並排）。
 # 拖過門檻時那一側先變淡、分隔軸亮起，放手才收；沒過門檻照舊只調寬度。學習那邊的比例 x：x<12 收學習（只留筆記），x>88 收筆記（只留學習）。
 sh = rep(sh, "d.addEventListener('pointermove',e=>{if(!on)return;let x=e.clientX/innerWidth*100;if(B.classList.contains('left'))x=100-x;spv=SP(Math.round(x*10)/10);geo();});",

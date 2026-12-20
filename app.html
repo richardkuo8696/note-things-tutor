@@ -215,7 +215,7 @@ const CDEF={d:'#e6e1d6',s:'#fbfaf6',a:'#e8590c',dark:'light'};
 const effId=L=>{if(L.auto==='daynight'){const d=new Date(),h=d.getHours()+d.getMinutes()/60,a=+(L.dayFrom??7),z=+(L.dayTo??18);const day=a<=z?h>=a&&h<z:h>=a||h<z;return day?(L.day||'paper'):(L.night||'midnight');}return L.style||'system';};
 function palOf(L){const id=effId(L);let b;
   if(id==='custom'){const c=Object.assign({},CDEF,L.custom||{});b={d:c.d,s:c.s,i:lum(c.s)>.35?'#1d1d1f':'#f5f5f7',a:c.a};}
-  else if(id==='system')b=PAL[(window.__ntLD!=null?window.__ntLD:sysDark.matches)?'dark':'light'];
+  else if(id==='system')b=PAL[sysDark.matches?'dark':'light'];
   else if(PAL[id])b=PAL[id];
   else{let n=null;try{n=win('N').__nqLookNow();}catch(e){}b=n?{d:n.d,s:n.s,i:n.i,sub:n.sub}:PAL.dark;}
   const dark=lum(b.s)<.3;const a=b.a||null;
@@ -232,7 +232,7 @@ function applyLook(){const L=look();P=palOf(L);const r=document.documentElement.
   try{document.querySelector('meta[name=theme-color]').content=P.bg;}catch(e){}
   /* App 外殼：狀態列、導覽列、螢幕最外圈跟著目前風格的底色 */
   try{const h=/^#[0-9a-f]{6}$/i.test(P.bg)?P.bg:null;if(h&&window.NativeEdge)NativeEdge.color(h);}catch(e){}
-  ['T','N'].forEach(k=>{try{const w=win(k);w&&w.__v5Pal&&w.__v5Pal(P);}catch(e){}});
+  ['T','N'].forEach(k=>{try{const w=win(k);w&&w.__v5Pal&&w.__v5Pal(P);}catch(e){}});try{const w=win('T');w&&w.__ntLook&&w.__ntLook(P);}catch(e){}
   drawSet();}
 window.__v5Look=applyLook;window.__v5PalNow=()=>P;
 sysDark.addEventListener('change',applyLook);
@@ -283,7 +283,6 @@ addEventListener('resize',segPos);
 const ui2On=()=>{try{return localStorage.getItem('nt_ui2')!=='0';}catch(e){return true;}};
 document.documentElement.classList.toggle('noui2',!ui2On());$('ui2N').textContent=ui2On()?'開':'關';
 $('bUi2').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_ui2',ui2On()?'0':'1');}catch(x){}location.reload();};
-setInterval(()=>{let t='';try{t=win('T').document.body.dataset.theme||'';}catch(e){}if(!/^nt[dl]$/.test(t))return;const d=t==='ntd';if(d===window.__ntLD)return;window.__ntLD=d;try{applyLook();}catch(e){}},400);
 document.querySelectorAll('#seg button').forEach(b=>{if(b.dataset.m==='N')b.onclick=()=>set(nMode());});
 F.T.src='app-learn.html';F.N.src='v5-notes.html';
 }
