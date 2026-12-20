@@ -125,7 +125,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.0633）
+/* Note Things Beta：三段式語音轉接層（build 1220.0634）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -16850,8 +16850,8 @@ const V={el:null,t:null,
 /* 無語音模式（原本的安靜模式）：不出聲，結果用動畫＋文字 */
 /* 12/15 他：平板的安靜模式是老師照樣出聲（聽得到），只是學生不用說話 → 無語音（不連 Live、文字老師）只在手機；平板維持原本的安靜模式 */
 const PHONE_NV=()=>{try{return /NoteThingsV15/.test(navigator.userAgent)||Math.min(screen.width,screen.height)<600;}catch(e){return false;}};
-const NV=()=>!!(window.__quiet&&__quiet.on)&&PHONE_NV();window.__agMute=NV;
-setInterval(()=>{const nv=NV();if(nv&&!A._nv){try{const L=window.__qlive?__qlive():{};if(L.want&&window.__qstop)__qstop();}catch(e){}}A._nv=nv;document.body.classList.toggle('agnv',nv);let h=0;if(nv){const q=document.getElementById('qPanel');if(q&&!q.classList.contains('moved')){const c=getComputedStyle(q);if(c.display!=='none'&&c.visibility!=='hidden'){const r=q.getBoundingClientRect();if(r.height>4)h=Math.round(r.height+8);}}}
+const NVL=()=>!!(window.__quiet&&__quiet.on)&&PHONE_NV();const NV=()=>false;window.__agMute=NV;
+setInterval(()=>{const nv=NVL();A._nv=nv;document.body.classList.toggle('agnv',nv);let h=0;if(nv){const q=document.getElementById('qPanel');if(q&&!q.classList.contains('moved')){const c=getComputedStyle(q);if(c.display!=='none'&&c.visibility!=='hidden'){const r=q.getBoundingClientRect();if(r.height>4)h=Math.round(r.height+8);}}}
   if(h!==A._qp){A._qp=h;document.body.style.setProperty('--agqp',h+'px');}},400);
 /* 結果直接畫在動畫畫板上（12/15 Richard：計畫、行程這類不要另外跳出卡片，直接在原本的動畫視窗呈現）。
    要點按的（寄信／刪除確認、選項、清單打勾、翻字卡、專注計時）才留在卡片。 */
@@ -17533,7 +17533,9 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   const shown = new WeakSet();   // 目前看得見、已經處理過進場的浮動物
   const at = new WeakMap();      // 最後一次進場的時間（避免同一個東西一秒內反覆開關時一直抖）
 
-  function enter(e) {
+  /* 手機切換模式的 View Transition 進行中，App 會讓輸入列裡的 animate() 丟錯（故意擋住，免得疊兩層動畫）→ 這裡接住，不要讓觀察器整批中斷 */
+  function enter(e) { try { enter0(e); } catch (x) {} }
+  function enter0(e) {
     if (moving(e)) return;
     const now = performance.now(); if (now - (at.get(e) || -1e9) < 120) return; at.set(e, now);
     const rm = RM(), cs = getComputedStyle(e);
@@ -17638,6 +17640,124 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ['class', 'style', 'hidden', 'open'] });
   }
   if (document.body) setTimeout(boot, 0); else document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 0));
+})();
+
+</script>
+<script id="mixaTextmode">
+/* MIX A 文字輸入模式＋靜音鍵（Richard 12/20 14:2x 台灣，手機和平板都要）
+   1. 「無語音模式」改名「文字輸入模式」：麥克風關掉，老師照樣出聲念、照樣畫。
+      （老師不出聲的根因在 agent.js：手機開安靜模式時 NV() 為真 → 打字改走另一個不連語音的文字老師、play() 直接丟掉老師的聲音、
+       還會主動把語音連線關掉。build.py 在 MIX A 把這三處拿掉，手機和平板都走同一個語音老師，只是不開麥克風。）
+   2. 不再有右上角的開關：手機按「＋」→「打字」、平板按麥克風旁的小鍵盤，就進入文字輸入模式；按語音鍵就回到語音模式。
+      文字輸入模式時，語音鍵（小麥克風）放在輸入處，角上亮一個小鍵盤表示現在是打字。設定裡可選「預設用文字輸入」。
+   3. 靜音鍵：右上角一顆小喇叭（平板放在原本開關的位置）。靜音時老師不出聲，說的話改成字幕。
+   狀態：文字輸入沿用 ntut_quiet（安靜模式那套），預設 mixa_ti_default，靜音 v15_mute。 */
+(() => {
+  const B = document.body, $ = id => document.getElementById(id);
+  const DEF = 'mixa_ti_default';
+  const LSg = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
+  const quiet = () => B.classList.contains('quiet');
+  const tog = () => $('qTog');
+  const I = (d, w) => '<svg aria-hidden="true" width="' + (w || 18) + '" height="' + (w || 18) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
+  const MIC = I('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>');
+  const KB = I('<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8"/>', 11);
+  const KBL = I('<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8"/>', 18);
+
+  const st = document.createElement('style'); st.id = 'mxTextModeCss';
+  st.textContent =
+    /* 開關不見了，但留在原位（看不見、按不到），其他右上角元件照舊以它排位置 */
+    'html body #qTog{visibility:hidden!important;pointer-events:none!important}' +
+    'html body:not(.v15m) #qTog{width:36px!important;min-width:0!important;padding:0!important;overflow:hidden}' +
+    /* 靜音鍵：手機原本就在右上（用量圓圈左邊），文字輸入模式也要看得到；平板放在原本開關的位置 */
+    'body.v15m.agnv #v15mute{all:unset;box-sizing:border-box;position:fixed;z-index:9;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;' +
+      'top:calc(var(--v15st,0px) + 14px);right:calc(var(--v15sr,0px) + 12px + 44px + 4px);color:var(--ink);opacity:.45;cursor:pointer;transition:opacity .2s,background .2s,scale .25s cubic-bezier(.2,.9,.3,1.3)}' +
+    'body.v15mute.v15m.agnv #v15mute{opacity:.9;background:color-mix(in srgb,var(--ink) 8%,transparent)}' +
+    'body:not(.v15m) #v15mute{all:unset;box-sizing:border-box;position:fixed;z-index:30;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;top:16px;right:20px;' +
+      'background:var(--pane);color:var(--ink);border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.08);cursor:pointer;transition:background-color .2s,color .2s,scale .25s cubic-bezier(.2,.9,.3,1.3)}' +
+    'body:not(.v15m) #v15mute:active{scale:.9}body.v15mute:not(.v15m) #v15mute{background:var(--ink);color:var(--pane);border-color:var(--ink)}' +
+    /* 靜音字幕：文字輸入模式（手機）也顯示，放在輸入列上方 */
+    'body.v15mute.agnv #v15mcap{display:-webkit-box;position:fixed;z-index:8;left:50%;translate:-50% calc(-1 * var(--v15ime,0px));width:min(560px,calc(100% - 48px));' +
+      'bottom:calc(var(--v15sb,0px) + 12px + var(--v15kbh,64px) + 10px);text-align:center;font:14px/1.5 var(--ui,system-ui);color:var(--ink);opacity:0;transition:opacity .35s ease;pointer-events:none;' +
+      '-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}body.v15mute.agnv #v15mcap.on{opacity:.75}' +
+    /* 平板：麥克風左邊的小鍵盤（進入文字輸入模式） */
+    '#mxKb{display:none}body:not(.v15m):not(.quiet) #mxKb{all:unset;box-sizing:border-box;position:fixed;z-index:20;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;' +
+      'background:var(--pane);color:var(--ink);border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.08);cursor:pointer;transition:opacity .2s,scale .25s cubic-bezier(.2,.9,.3,1.3),background-color .2s}' +
+    'body:not(.v15m):not(.quiet) #mxKb:active{scale:.9}body.ai #mxKb,body.live #mxKb{opacity:.5}' +
+    /* 文字輸入模式的語音鍵：小麥克風，角上一個亮著的小鍵盤 */
+    'html body .mxVoice{all:unset;box-sizing:border-box;position:relative;display:grid;place-items:center;flex:none;width:40px!important;height:40px!important;min-width:0!important;padding:0!important;border-radius:50%!important;cursor:pointer;color:var(--pane)!important;' +
+      'background:var(--ink)!important;box-shadow:none!important;opacity:1!important;transition:background-color .2s,scale .25s cubic-bezier(.2,.9,.3,1.3),opacity .2s}' +
+    'html body .mxVoice svg{width:18px;height:18px}' +
+    '.mxVoice:active{scale:.88}.mxVoice i{position:absolute;right:-4px;bottom:-4px;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--pane);color:var(--ink);box-shadow:0 0 0 1.5px var(--ink)}' +
+    '.mxVoice i svg{width:11px;height:11px}' +
+    /* 手機：輸入框空的時候右邊是語音鍵，有字才換成送出 */
+    'body.v15m #v15kb .mxVoice{display:none}body.v15m.agnv #v15kb:not(.has) .mxVoice{display:grid;margin-left:4px}' +
+    'body.v15m.agnv #v15kb:not(.has)>button:last-child{display:none!important}' +
+    /* 平板：回答列標題那排的最前面 */
+    'html body #qHead .mxVoice{width:34px!important;height:34px!important;margin-right:8px}#qHead .mxVoice svg{width:16px;height:16px}#qHead .mxVoice i{width:15px;height:15px;right:-4px;bottom:-4px}#qHead .mxVoice i svg{width:9px;height:9px}' +
+    '.mxTiBlk{margin:6px 0 12px;padding:10px 12px;border:1px solid rgba(127,127,127,.35);border-radius:12px}.mxTiBlk b{display:block;font-size:14px;font-weight:700!important;margin-bottom:4px}' +
+    '.mxTiBlk label{display:flex!important;gap:10px;align-items:flex-start;font-size:14px!important;margin:8px 0!important;padding:0!important;cursor:pointer;text-align:left}' +
+    '.mxTiBlk input{width:18px!important;height:18px!important;min-height:0!important;margin:2px 0 0!important;padding:0!important;flex:none;accent-color:currentColor;box-shadow:none!important}' +
+    '.mxTiBlk small{display:block;font-size:12px;opacity:.65;margin-top:2px}';
+  document.head.appendChild(st);
+
+  const hap = () => { try { (window.NativePocket && NativePocket.haptic) ? NativePocket.haptic() : navigator.vibrate && navigator.vibrate(8); } catch (e) {} };
+  const toast = t => { try { window.V15 && V15.toast && V15.toast(t); } catch (e) {} };
+  const focusIn = () => setTimeout(() => { try { const t = document.querySelector('body.v15m #v15kb textarea'); if (t) { t.focus(); return; } const k = $('qKb'); if (k && !k.classList.contains('on')) k.click(); else { const i = document.querySelector('#qPanel input,#qPanel textarea'); i && i.focus(); } } catch (e) {} }, 380);
+
+  /* 進入／離開文字輸入模式（沿用安靜模式的切換，它會處理麥克風、提示詞、畫面變形） */
+  function enter(focus) {
+    if (!quiet()) { const t = tog(); if (!t) return; t.click(); hap(); toast('文字輸入模式：打字回答，老師照樣出聲'); }
+    if (focus) focusIn();
+  }
+  function leave(talk) {
+    if (quiet()) { const t = tog(); if (t) t.click(); hap(); }
+    if (talk) setTimeout(() => { try { const L = window.__qlive ? __qlive() : {}; if (!L.want) { const v = $('vbtn'); v && v.click(); } } catch (e) {} }, 420);
+  }
+  window.__mixText = { enter, leave, on: quiet };
+
+  /* 手機：「＋」選單的「打字」＝進入文字輸入模式（文字輸入模式時選單裡本來就沒有「打字」） */
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('#agMenu button[data-a="type"]'); if (!b) return;
+    e.stopPropagation(); e.preventDefault();
+    B.classList.remove('agmenu'); enter(true);
+  }, true);
+
+  /* 語音鍵（小麥克風）：建好後放進輸入處 */
+  const mkVoice = () => { const b = document.createElement('button'); b.type = 'button'; b.className = 'mxVoice'; b.setAttribute('aria-label', '改用語音'); b.title = '改用語音（現在是文字輸入）';
+    b.innerHTML = MIC + '<i aria-hidden="true">' + KB + '</i>'; b.addEventListener('click', e => { e.stopPropagation(); leave(true); }); return b; };
+  const wire = () => {
+    const kb = $('v15kb'); if (kb && !kb.querySelector('.mxVoice')) { const send = kb.querySelector(':scope>button:last-child'); kb.insertBefore(mkVoice(), send || null); }
+    const qh = $('qHead'); if (qh && !qh.querySelector('.mxVoice')) qh.insertBefore(mkVoice(), qh.firstChild);
+    if (!$('mxKb') && $('vbtn')) { const k = document.createElement('button'); k.type = 'button'; k.id = 'mxKb'; k.setAttribute('aria-label', '改用打字（文字輸入模式）'); k.title = '改用打字：麥克風關掉，老師照樣出聲';
+      k.innerHTML = KBL; k.onclick = e => { e.stopPropagation(); enter(true); }; B.append(k); }
+    /* 改名：開關本身看不見了，但讀螢幕的人和提示還會讀到它 */
+    const t = tog(); if (t && !t.dataset.mxn) { t.dataset.mxn = '1'; t.title = '文字輸入模式：不開麥克風，用打字或點選回答，老師照樣出聲'; const s = t.querySelector('span'); if (s) s.textContent = '文字輸入模式'; t.setAttribute('tabindex', '-1'); t.setAttribute('aria-hidden', 'true'); }
+    const p = $('qPanel'); if (p) p.setAttribute('aria-label', '文字輸入模式：點選或打字回答');
+  };
+  /* 平板的小鍵盤跟著麥克風，放在它左邊；靜音鍵放在原本開關的位置 */
+  const place = () => {
+    if (B.classList.contains('v15m')) return;
+    const k = $('mxKb'), v = $('vbtn');
+    if (k && v && !quiet()) { const r = v.getBoundingClientRect(); if (r.width) { const L = Math.round(r.left - 44 - 14) + 'px', T = Math.round(r.top + r.height / 2 - 22) + 'px'; if (k.style.left !== L) k.style.left = L; if (k.style.top !== T) k.style.top = T; k.style.visibility = ''; } else k.style.visibility = 'hidden'; }
+    const m = $('v15mute'), t = tog();
+    if (m && t) { const r = t.getBoundingClientRect(); if (r.width && r.top < 120) { const R = Math.round(innerWidth - r.right) + 'px', T = Math.round(r.top + (r.height - 36) / 2) + 'px'; if (m.style.right !== R) m.style.right = R; if (m.style.top !== T) m.style.top = T; } }
+  };
+  /* 設定：預設用文字輸入 */
+  const settings = () => {
+    ['settings', 'shSet'].forEach(id => { const host = $(id); if (!host || host.querySelector('.mxTiBlk')) return;
+      const d = document.createElement('div'); d.className = 'mxTiBlk';
+      d.innerHTML = '<b>輸入方式</b><label><input type="checkbox"><span>預設用文字輸入<small>打開 App 就是文字輸入模式（麥克風關著，打字回答，老師照樣出聲）。在圖書館或人多的地方用</small></span></label>';
+      const c = d.querySelector('input'); c.checked = LSg(DEF, '0') === '1';
+      c.onchange = () => { try { localStorage.setItem(DEF, c.checked ? '1' : '0'); } catch (e) {} if (c.checked) enter(false); };
+      const tb = host.querySelector('.mxTeachBlk'); if (tb) tb.after(d); else { const h = host.querySelector('h2'); h ? h.after(d) : host.prepend(d); } });
+  };
+  const tick = () => { try { wire(); place(); settings(); } catch (e) { console.warn('[mixa] textmode', e); } };
+  const boot = () => { tick(); setInterval(tick, 300);
+    /* 預設：打開時照「預設用文字輸入」；沒勾就從語音模式開始（上次留在文字輸入也回到語音，免得以為壞了沒聲音） */
+    const go = k => { const t = tog(); if (!t) { if (k < 40) setTimeout(() => go(k + 1), 250); return; }
+      const want = LSg(DEF, '0') === '1'; if (want !== quiet()) t.click(); };
+    setTimeout(() => go(0), 600); };
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot); else boot();
 })();
 
 </script>

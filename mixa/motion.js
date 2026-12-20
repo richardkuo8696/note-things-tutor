@@ -36,7 +36,9 @@
   const shown = new WeakSet();   // 目前看得見、已經處理過進場的浮動物
   const at = new WeakMap();      // 最後一次進場的時間（避免同一個東西一秒內反覆開關時一直抖）
 
-  function enter(e) {
+  /* 手機切換模式的 View Transition 進行中，App 會讓輸入列裡的 animate() 丟錯（故意擋住，免得疊兩層動畫）→ 這裡接住，不要讓觀察器整批中斷 */
+  function enter(e) { try { enter0(e); } catch (x) {} }
+  function enter0(e) {
     if (moving(e)) return;
     const now = performance.now(); if (now - (at.get(e) || -1e9) < 120) return; at.set(e, now);
     const rm = RM(), cs = getComputedStyle(e);

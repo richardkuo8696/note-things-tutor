@@ -241,7 +241,14 @@ def page():
     s = sub1(s, "return {take,tool,prompt,load,docs:()=>docs,_db:db};})();", "return {take,tool,prompt,load,docs:()=>docs,_db:db};})();window.Handout=Handout;", '講義給雲端頁用')
     s = sub1(s, "docs.push(d);await putDoc(d);", "docs.push(d);await putDoc(d);try{window.__mixCloud&&window.__mixCloud.handout(J.files,d);}catch(e){}", '講義存雲端')
     # 連線預熱＋看圖就會用的介面層（Richard 12/20：更即時、更流暢；看不懂字也 0.3 秒知道怎麼按）。只加在 mixa.html，功能與流程不變。
-    for nm in ('speed', 'ux', 'motion'):
+    # 文字輸入模式（Richard 12/20 14:2x）：老師不出聲的根因＝agent.js 在手機安靜模式時 NV() 為真 →
+    # 打字改走不連語音的文字老師、play() 丟掉老師聲音、還主動關掉語音連線。MIX A 拿掉這三處（手機版面 agnv 照舊），
+    # 手機和平板都走同一個語音老師，只是不開麥克風；切換、靜音鍵、預設設定在 mixa/textmode.js。
+    s = sub1(s, "const NV=()=>!!(window.__quiet&&__quiet.on)&&PHONE_NV();window.__agMute=NV;",
+             "const NVL=()=>!!(window.__quiet&&__quiet.on)&&PHONE_NV();const NV=()=>false;window.__agMute=NV;", '文字輸入模式老師照樣出聲')
+    s = sub1(s, "setInterval(()=>{const nv=NV();if(nv&&!A._nv){try{const L=window.__qlive?__qlive():{};if(L.want&&window.__qstop)__qstop();}catch(e){}}A._nv=nv;",
+             "setInterval(()=>{const nv=NVL();A._nv=nv;", '文字輸入模式不關語音連線')
+    for nm in ('speed', 'ux', 'motion', 'textmode'):
         code = (D / (nm + '.js')).read_text(encoding='utf8')
         if '</script' in code:
             sys.exit('[mixa] ' + nm + '.js 不可含 </script')
