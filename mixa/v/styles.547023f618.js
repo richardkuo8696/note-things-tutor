@@ -393,4 +393,93 @@
   { const f0 = R.pie; R.pie = async p => { p = G.normP('pie', p || {}) || {}; const L = items(p.items); if (!L.length) return f0(p); const vals = L.map(it => Math.max(0, num(it.v != null ? it.v : it.value))), tot = vals.reduce((a, b) => a + b, 0); if (!(tot > 0)) return f0(p);
       const s = keep('pie', p, String(L[0].label), () => pickPie(p, L)); try { if (s === 'waffle') return pieWaffle(p, L, vals, tot); if (s === 'bar100') return pieBar(p, L, vals, tot); } catch (e) { console.warn('pie style', s, e); }
       return f0(p); }; }
+
+  /* ================= timeline：時間軸（第七批） =================
+     根因：原本只有一種「一上一下」橫線；事件一多就變成一條細長直線，每張歷史圖都一樣。
+     zig：平板直式時事件卡左右交錯排在中線兩側（像年表牆），一張卡一個事件，字不擠；
+     ribbon：事件 ≤6 個且多數有年份時，畫成一條分段色帶（每段一個時期），年份寫在色帶裡、事件卡掛在下面。 */
+  const tlId = (it, i) => it.id || it.label || i;
+  const pickTimeline = (p, L) => {
+    const s = STY(p); if (/zig|alt|交錯|牆/.test(s)) return 'zig'; if (/ribbon|band|era|色帶|時期/.test(s)) return 'ribbon'; if (/plain|classic/.test(s)) return null;
+    if (!auto()) return null; const n = L.length; if (n < 3) return null;
+    const gap = Math.max(130, Math.min(220, (AW() - 40) / Math.max(1, Math.ceil(n / 2) + .5))), vert = n * gap / 2 > AW() * 1.05 || String(p.dir || '') === 'col';
+    if (vert) return AW() >= 700 && n <= 14 ? 'zig' : null;
+    if (n <= 6 && L.filter(it => it.t != null && String(it.t).trim()).length >= n * .6 && (AW() - 20) / n >= 120) return pickBy(String(L[0].label), [null, 'ribbon']);
+    return null; };
+  const tlZig = (p, L, cur) => {
+    const n = L.length, cw = Math.max(220, Math.min(320, (AW() * .78 - 70) / 2)), sv = el('svg', {}); let y = 0; const rows = [];
+    /* 卡片寬鬆排太高（事件多）：改精簡卡＝年份和事件同一行、補充一行，左右交錯每格只往下 40（同側兩張相隔 80，不會疊） */
+    const full = L.map(it => { const ls = wrap(String(it.label || ''), 21, cw - 30).slice(0, 3), nt = it.note ? wrap(String(it.note), 17, cw - 30).slice(0, 2) : []; return { ls, nt, h: 22 + (it.t != null ? 30 : 0) + ls.length * 27 + nt.length * 23 + 8 }; });
+    const tall = full.reduce((a, r, i) => a + (i < n - 1 ? Math.max(r.h * .62, 70) : r.h), 0) > 620;
+    L.forEach((it, i) => { if (!tall) { rows.push({ y, ...full[i] }); y += Math.max(full[i].h * .62, 70); return; }
+      const head = (it.t != null ? it.t + '  ' : '') + String(it.label || ''), nt = it.note ? wrap(String(it.note), 17, cw - 30).slice(0, 1) : [];
+      rows.push({ y, ls: [head], nt, h: nt.length ? 70 : 48, cmp: 1 }); y += 41; });
+    const end = rows[n - 1].y + rows[n - 1].h;
+    el('line', { x1: 0, y1: -14, x2: 0, y2: end + 10, stroke: '#c7c7cf', 'stroke-width': 4, 'stroke-linecap': 'round', 'data-k': 'tl:ax' }, sv);
+    L.forEach((it, i) => { const { y: y0, h, ls, nt, cmp } = rows[i], left = i % 2 === 0, c = i === cur ? ACC : col(it.color, i), id = tlId(it, i), g = el('g', { 'data-k': 'tl:' + id }, sv), cy = y0 + (cmp ? 24 : 26), bx = left ? -36 - cw : 36;
+      el('line', { x1: left ? -12 : 12, y1: cy, x2: left ? -36 : 36, y2: cy, stroke: soft(c, .6), 'stroke-width': 2 }, g);
+      el('circle', { cx: 0, cy, r: i === cur ? 11 : 8, fill: c, stroke: '#fff', 'stroke-width': 3 }, g);
+      el('rect', { x: bx, y: y0, width: cw, height: h, rx: 14, fill: i === cur ? soft(ACC, .1) : '#fff', stroke: i === cur ? ACC : soft(c, .45), 'stroke-width': i === cur ? 2.4 : 1.5 }, g);
+      el('rect', { x: left ? bx + cw - 6 : bx, y: y0 + 10, width: 6, height: h - 20, rx: 3, fill: c }, g);
+      const tx = bx + (left ? cw - 22 : 22), an = left ? 'end' : 'start';
+      if (cmp) { const t0 = it.t != null ? String(it.t) : '', lb = String(it.label || ''), fs = W(ls[0], 20) > cw - 34 ? 17 : 20;
+        if (t0) { txt(g, left ? lb : t0, left ? tx - W(t0 + '  ', fs) : tx, y0 + 31, { anchor: an, size: fs, weight: left ? (i === cur ? 800 : 600) : 800, fill: left ? INK : c }); txt(g, left ? t0 : lb, left ? tx : tx + W(t0 + '  ', fs), y0 + 31, { anchor: an, size: fs, weight: left ? 800 : (i === cur ? 800 : 600), fill: left ? c : INK }); }
+        else txt(g, lb, tx, y0 + 31, { anchor: an, size: fs, weight: i === cur ? 800 : 600, fill: INK });
+        nt.forEach(s2 => txt(g, s2, tx, y0 + 55, { anchor: an, size: 17, fill: SUB })); }
+      else { let ty = y0 + 30;
+        if (it.t != null) { txt(g, it.t, tx, ty, { anchor: an, size: 21, weight: 800, fill: c }); ty += 30; }
+        ls.forEach((s2, j) => txt(g, s2, tx, ty + j * 27, { anchor: an, size: 21, weight: i === cur ? 700 : 600, fill: INK })); ty += ls.length * 27;
+        nt.forEach((s2, j) => txt(g, s2, tx, ty + j * 23, { anchor: an, size: 17, fill: SUB })); }
+      if (i === cur) pulse(live(sv, 'tl' + id), 0, cy, 11); });
+    if (p.title) txt(sv, p.title, 0, -34, { size: 21, weight: 700, fill: SUB, k: 'tlt' });
+    return sv; };
+  const tlRibbon = (p, L, cur) => {
+    const n = L.length, sw = Math.max(120, Math.min(220, (AW() - 20) / n)), H = 46, sv = el('svg', {}), am = marker(sv, '#b5b5bd');
+    el('line', { x1: n * sw + 4, y1: H / 2, x2: n * sw + 30, y2: H / 2, stroke: '#b5b5bd', 'stroke-width': 3, 'marker-end': am, 'data-k': 'tl:ax' }, sv);
+    L.forEach((it, i) => { const c = col(it.color, i), id = tlId(it, i), x = i * sw, g = el('g', { 'data-k': 'tl:' + id }, sv), now = i === cur, dim = cur >= 0 && !now;
+      el('path', { d: `M${x + (i ? 0 : 10)},0 H${x + sw - 2} l12,${H / 2} l-12,${H / 2} H${x + (i ? 0 : 10)} ${i ? `l12,${-H / 2} z` : `a10,10 0 0 1 -10,-10 V10 a10,10 0 0 1 10,-10 z`}`, fill: dim ? soft(c, .45) : c }, g);
+      const tt = it.t != null ? String(it.t) : String(i + 1); txt(g, tt, x + sw / 2 + 6, H / 2 + 1, { size: W(tt, 21) > sw - 30 ? 17 : 21, weight: 800, fill: '#fff', base: 'central' });
+      const ls = wrap(String(it.label || ''), 20, sw - 18).slice(0, 3), nt = it.note ? wrap(String(it.note), 17, sw - 18).slice(0, 2) : [];
+      el('line', { x1: x + sw / 2 + 6, y1: H + 4, x2: x + sw / 2 + 6, y2: H + 20, stroke: soft(c, .7), 'stroke-width': 2 }, g);
+      ls.forEach((s2, j) => txt(g, s2, x + sw / 2 + 6, H + 46 + j * 26, { size: 20, weight: now ? 800 : 600, fill: now ? ACC : INK }));
+      nt.forEach((s2, j) => txt(g, s2, x + sw / 2 + 6, H + 46 + ls.length * 26 + j * 22, { size: 17, fill: SUB }));
+      if (now) el('path', { d: `M${x + 14},${H + 10} H${x + sw - 2}`, stroke: ACC, 'stroke-width': 4, 'stroke-linecap': 'round' }, g); });
+    if (p.title) txt(sv, p.title, 0, -22, { anchor: 'start', size: 20, fill: SUB, k: 'tlt' });
+    return sv; };
+  { const f0 = R.timeline; if (f0) R.timeline = async p => { p = p || {}; const L = items(p.items || p.events); if (!L.length) return f0(p); const cur = p.hl == null ? -1 : num(p.hl);
+      const s = keep('timeline', p, String(L[0].label || ''), () => pickTimeline(p, L)); try { if (s === 'zig' && AW() >= 600) return tlZig(p, L, cur); if (s === 'ribbon' && (AW() - 20) / L.length >= 120) return tlRibbon(p, L, cur); } catch (e) { console.warn('timeline style', s, e); }
+      return f0(p); }; }
+
+  /* ================= tree：心智圖（第七批） =================
+     根因：概念分類（「三種岩石，各有…」）也被畫成由上往下的樹，葉子一多就橫向擠爆、手機要縮小。
+     mind：根在中間、分支放射排一圈、子項接在分支外側。只用在「概念分類」：兩層以內、根下 3～8 支、沒有邊上文字、沒有空節點、
+     不是短字（二元樹、決策樹、資料結構維持原本的樹）。 */
+  const pickTree = (p, root) => {
+    const s = STY(p); if (/mind|radial|放射|心智/.test(s)) return 'mind'; if (!auto() || /plain|classic|tree|樹/.test(s) || p.dir === 'LR') return null;
+    const K = (root && root.children) || []; if (K.length < 3 || K.length > 8) return null;
+    let bad = false, leaves = 0; K.forEach(k => { if (k == null || typeof k !== 'object') { if (k == null) bad = true; leaves++; return; } if (k.edge != null && k.edge !== '') bad = true; (k.children || []).forEach(g => { if (g == null || (typeof g === 'object' && ((g.children || []).length || (g.edge != null && g.edge !== '')))) bad = true; leaves++; }); if (!(k.children || []).length) leaves++; });
+    if (bad) return null; const lab = n => String(n == null ? '' : typeof n === 'object' ? (n.label != null ? n.label : n.t != null ? n.t : n.text != null ? n.text : n.name || '') : n);
+    if (K.filter(k => [...lab(k)].length <= 3 && /^[\w\d.+\-]+$/.test(lab(k))).length >= K.length * .6) return null;   /* 數字／代號節點＝資料結構樹 */
+    return leaves >= 5 || K.length >= 4 ? 'mind' : null; };
+  const treeMind = (p, root) => {
+    const lab = n => String(n == null ? '' : typeof n === 'object' ? (n.label != null ? n.label : n.t != null ? n.t : n.text != null ? n.text : n.name || '') : n);
+    const K = (root.children || []).map((k, i) => ({ n: k, l: lab(k), key: (k && k.id) || 'r.' + i, kids: ((k && k.children) || []).map((g, j) => ({ l: lab(g), key: (g && g.id) || 'r.' + i + '.' + j, hl: g && g.hl })), hl: k && k.hl }));
+    const m = K.length, sv = el('svg', {}), maxK = Math.max(1, ...K.map(k => k.kids.length)), small = AW() < 700;
+    const R1 = small ? 150 : 190 + Math.max(0, m - 5) * 12, R2 = R1 + (small ? 120 : 150), rootL = wrap(lab(root), 24, 150).slice(0, 2), rr = Math.max(62, Math.min(84, Math.max(...rootL.map(s2 => W(s2, 24))) / 2 + 22));
+    const HL = { hot: '#e0662b', ok: '#2e9d55', key: '#2f6fd6' };
+    K.forEach((k, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / m, c = HL[k.hl] || col(k.n && k.n.color, i), cx = Math.cos(a) * R1, cy = Math.sin(a) * R1 * .78, kl = wrap(k.l, 21, 150).slice(0, 2), bw = Math.max(96, Math.min(170, Math.max(...kl.map(s2 => W(s2, 21))) + 30)), bh = 26 + kl.length * 25;
+      const e = el('g', { 'data-k': 'te:' + (root.id || 'r') + '>' + k.key }, sv); el('path', { d: `M${Math.cos(a) * rr * .9},${Math.sin(a) * rr * .9 * .78} Q${Math.cos(a) * R1 * .55 + Math.cos(a + 1.2) * 14},${Math.sin(a) * R1 * .55 * .78 + Math.sin(a + 1.2) * 14} ${cx},${cy}`, fill: 'none', stroke: c, 'stroke-width': 4, 'stroke-linecap': 'round', opacity: .75 }, e);
+      const spread = Math.min(2 * Math.PI / m * .8, .34 * Math.max(1, k.kids.length - 1) + .001), kk = k.kids.length;
+      k.kids.forEach((g, j) => { const b = a + (kk > 1 ? (j / (kk - 1) - .5) * spread : 0), gx = Math.cos(b) * R2, gy = Math.sin(b) * R2 * .78 + (kk > 3 ? (j % 2 ? 14 : -14) : 0), gl = wrap(g.l, 19, 150).slice(0, 2), right = Math.cos(b) > .25, lefty = Math.cos(b) < -.25, an = right ? 'start' : lefty ? 'end' : 'middle';
+        const ge = el('g', { 'data-k': 'te:' + k.key + '>' + g.key }, sv); el('path', { d: `M${cx + Math.cos(b) * bw * .45},${cy + Math.sin(b) * bh * .5} L${gx - (right ? 8 : lefty ? -8 : 0)},${gy - (an === 'middle' ? (Math.sin(b) > 0 ? 18 : -10) : 0)}`, stroke: soft(c, .7), 'stroke-width': 2, fill: 'none' }, ge);
+        const gn = el('g', { 'data-k': 'tn:' + g.key }, sv); el('circle', { cx: gx - (right ? 8 : lefty ? -8 : 0), cy: gy - (an === 'middle' ? (Math.sin(b) > 0 ? 18 : -10) : 0), r: 4.5, fill: c }, gn);
+        gl.forEach((s2, q) => txt(gn, s2, gx + (right ? 2 : lefty ? -2 : 0), gy + 7 + (an === 'middle' && Math.sin(b) > 0 ? 6 : an === 'middle' ? -20 : 0) + (q - (gl.length - 1) / 2) * 24, { anchor: an, size: 19, weight: HL[g.hl] ? 800 : 500, fill: HL[g.hl] || INK })); });
+      const kn = el('g', { 'data-k': 'tn:' + k.key }, sv); el('rect', { x: cx - bw / 2, y: cy - bh / 2, width: bw, height: bh, rx: bh / 2, fill: soft(c, .14), stroke: c, 'stroke-width': HL[k.hl] ? 3 : 2 }, kn);
+      kl.forEach((s2, q) => txt(kn, s2, cx, cy + 8 + (q - (kl.length - 1) / 2) * 25, { size: 21, weight: 700, fill: INK })); });
+    const rn = el('g', { 'data-k': 'tn:' + (root.id || 'r') }, sv); el('circle', { cx: 0, cy: 0, r: rr, fill: ACC }, rn);
+    rootL.forEach((s2, q) => txt(rn, s2, 0, 9 + (q - (rootL.length - 1) / 2) * 28, { size: 24, weight: 800, fill: '#fff' }));
+    return sv; };
+  { const f0 = R.tree; if (f0) R.tree = async p => { p = p || {}; let root = p.root; if (root == null || typeof root !== 'object') root = { label: String(root == null ? (p.title || p.label || '') : root), children: p.children || p.items || [] };
+      const s = keep('tree', p, String(root.label || root.t || root.text || root.name || ''), () => pickTree(p, root)); const nk = (root.children || []).filter(k => k != null).length; if (s === 'mind' && nk >= 2 && nk <= 10) { root = { ...root, children: root.children.filter(k => k != null).map(k => k && typeof k === 'object' && Array.isArray(k.children) ? { ...k, children: k.children.filter(g => g != null) } : k) }; try { return treeMind(p, root); } catch (e) { console.warn('tree mind', e); } }
+      return f0(p); }; }
 })();
