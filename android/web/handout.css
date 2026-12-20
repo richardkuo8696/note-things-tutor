@@ -33,8 +33,8 @@
 #ntFiles .hoInfo ul{margin:4px 0 10px;padding-left:22px}
 #ntFiles .hoInfo .hoSub{font-size:12.5px;color:var(--mut)}
 @media(max-width:640px){#ntHo .hoChips{grid-template-columns:repeat(2,1fr)}#ntHo{padding:10px}#ntHo .hoSheet{padding:16px}}
-#ntHo #hoGo,#ntHo #hoSave,#ntFiles .hoBar .nfBtn.pri{background:var(--ink)!important;color:var(--pane)!important;font-weight:700}
-#ntHo #hoGo span,#ntFiles .hoBar .nfBtn span{display:inline!important}
+#ntHo #hoGo,#ntHo #hoSave,#ntFiles #ntHo .hoPkTop .nfBtn.pri,#ntFiles .hoBar .nfBtn.pri{background:var(--ink)!important;color:var(--pane)!important;font-weight:700}
+#ntHo #hoGo span,#ntHo [data-pkok] span,#ntFiles .hoBar .nfBtn span{display:inline!important}
 /* 第二輪（12/20）：程度選擇（一條直線上的五格，越往右越深）、接著上一份、生成進度（三步驟＋深度階梯） */
 #ntHo .hoLv{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding-top:14px;transition:opacity .25s}
 #ntHo .hoLv::before{content:"";position:absolute;left:10%;right:10%;top:20px;height:2px;background:var(--line)}
@@ -138,3 +138,26 @@
 @media(max-width:640px){#ntHo .hoMini .hoLv button b{font-size:11px}}
 #ntFiles #ntHo .nfBtn:not(.pri):not([data-stop]){background:var(--fill)!important;color:var(--ink)!important;border-color:var(--line)!important;box-shadow:none!important}
 #ntFiles #ntHo .nfBtn span{display:inline}#ntFiles #ntHo #hoAdd{width:auto;padding:0 16px}
+/* 排版選擇（12/20 九款模板） */
+#ntHo .hoLayB{display:flex;align-items:center;gap:10px;width:100%;margin:10px 0 0;padding:10px 12px;border:0;border-radius:14px;background:var(--fill);color:var(--ink);font:500 14px/1.2 'Noto Sans TC','Microsoft JhengHei','PingFang TC',system-ui,sans-serif;cursor:pointer;text-align:left;transition:transform .15s}
+#ntHo .hoLayB:active{transform:scale(.98)}
+#ntHo .hoLayB>span:nth-child(2){color:var(--mut)}#ntHo .hoLayB b{flex:1;font-weight:700}#ntHo .hoLayB .hoSub{flex:none;margin:0}
+#ntHo .hoLayB>i{width:8px;height:8px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);margin-right:4px;color:var(--mut)}
+#ntHo .hoSw{display:flex;width:30px;height:20px;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px var(--line);flex:none}#ntHo .hoSw i{flex:1}
+#ntHo .hoPick{position:absolute;inset:16px;max-width:980px;margin:auto;display:flex;flex-direction:column;border-radius:20px;background:var(--sheet);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35);opacity:0;transform:translateY(16px) scale(.98);transition:opacity .26s ease,transform .32s cubic-bezier(.2,.8,.2,1);z-index:2}
+#ntHo .hoPick.on{opacity:1;transform:none}
+#ntHo .hoPkTop{display:flex;align-items:center;gap:10px;padding:14px 16px 10px}#ntHo .hoPkTop h2{flex:1;margin:0;font-size:18px}
+#ntHo .hoPkBody{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;padding:0 16px 16px}
+#ntHo .hoPkBig{min-height:0;display:flex;flex-direction:column;align-items:center;gap:8px}
+#ntHo .hoPkBig img{flex:1;min-height:0;max-width:100%;aspect-ratio:794/1123;object-fit:contain;border-radius:8px;background:var(--fill);box-shadow:0 0 0 1px var(--line);opacity:0;transform:scale(.985);transition:opacity .28s ease,transform .32s cubic-bezier(.2,.8,.2,1)}
+#ntHo .hoPkBig img.in{opacity:1;transform:none}#ntHo .hoPkBig p{margin:0;font-size:13px;color:var(--mut)}
+#ntHo .hoPkGrid{min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-content:start;padding:2px}
+#ntHo .hoPkGrid button{display:flex;flex-direction:column;gap:4px;padding:6px;border:0;border-radius:12px;background:none;color:var(--ink);cursor:pointer;text-align:left;font:inherit;transition:background .2s,box-shadow .2s,transform .15s}
+#ntHo .hoPkGrid button:active{transform:scale(.97)}#ntHo .hoPkGrid button.on{box-shadow:inset 0 0 0 2px var(--ink);background:var(--fill)}
+#ntHo .hoPkGrid b{font-size:13px}#ntHo .hoPkGrid small{font-size:11px;color:var(--mut)}
+#ntHo .hoPkTh{position:relative;display:block;aspect-ratio:794/1123;border-radius:6px;overflow:hidden;background:var(--fill);box-shadow:0 0 0 1px var(--line)}
+#ntHo .hoPkTh img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s ease}#ntHo .ok .hoPkTh img{opacity:1}
+#ntHo .hoPkLd{position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(127,127,127,.18) 50%,transparent 70%) -100% 0/200% 100%;animation:hoPkLd 1.2s linear infinite}#ntHo .ok .hoPkLd{display:none}
+@keyframes hoPkLd{to{background-position:100% 0}}
+@media(max-width:700px){#ntHo .hoPick{inset:8px}#ntHo .hoPkBody{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}#ntHo .hoPkBig img{height:38vh;flex:none}}
+#ntFiles #ntHo .hoPkTop .nfBtn:not(.pri){background:var(--fill)!important;color:var(--ink)!important}

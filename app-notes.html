@@ -5713,8 +5713,8 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
 #ntFiles .hoInfo ul{margin:4px 0 10px;padding-left:22px}
 #ntFiles .hoInfo .hoSub{font-size:12.5px;color:var(--mut)}
 @media(max-width:640px){#ntHo .hoChips{grid-template-columns:repeat(2,1fr)}#ntHo{padding:10px}#ntHo .hoSheet{padding:16px}}
-#ntHo #hoGo,#ntHo #hoSave,#ntFiles .hoBar .nfBtn.pri{background:var(--ink)!important;color:var(--pane)!important;font-weight:700}
-#ntHo #hoGo span,#ntFiles .hoBar .nfBtn span{display:inline!important}
+#ntHo #hoGo,#ntHo #hoSave,#ntFiles #ntHo .hoPkTop .nfBtn.pri,#ntFiles .hoBar .nfBtn.pri{background:var(--ink)!important;color:var(--pane)!important;font-weight:700}
+#ntHo #hoGo span,#ntHo [data-pkok] span,#ntFiles .hoBar .nfBtn span{display:inline!important}
 /* 第二輪（12/20）：程度選擇（一條直線上的五格，越往右越深）、接著上一份、生成進度（三步驟＋深度階梯） */
 #ntHo .hoLv{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding-top:14px;transition:opacity .25s}
 #ntHo .hoLv::before{content:"";position:absolute;left:10%;right:10%;top:20px;height:2px;background:var(--line)}
@@ -5818,6 +5818,29 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
 @media(max-width:640px){#ntHo .hoMini .hoLv button b{font-size:11px}}
 #ntFiles #ntHo .nfBtn:not(.pri):not([data-stop]){background:var(--fill)!important;color:var(--ink)!important;border-color:var(--line)!important;box-shadow:none!important}
 #ntFiles #ntHo .nfBtn span{display:inline}#ntFiles #ntHo #hoAdd{width:auto;padding:0 16px}
+/* 排版選擇（12/20 九款模板） */
+#ntHo .hoLayB{display:flex;align-items:center;gap:10px;width:100%;margin:10px 0 0;padding:10px 12px;border:0;border-radius:14px;background:var(--fill);color:var(--ink);font:500 14px/1.2 'Noto Sans TC','Microsoft JhengHei','PingFang TC',system-ui,sans-serif;cursor:pointer;text-align:left;transition:transform .15s}
+#ntHo .hoLayB:active{transform:scale(.98)}
+#ntHo .hoLayB>span:nth-child(2){color:var(--mut)}#ntHo .hoLayB b{flex:1;font-weight:700}#ntHo .hoLayB .hoSub{flex:none;margin:0}
+#ntHo .hoLayB>i{width:8px;height:8px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);margin-right:4px;color:var(--mut)}
+#ntHo .hoSw{display:flex;width:30px;height:20px;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px var(--line);flex:none}#ntHo .hoSw i{flex:1}
+#ntHo .hoPick{position:absolute;inset:16px;max-width:980px;margin:auto;display:flex;flex-direction:column;border-radius:20px;background:var(--sheet);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35);opacity:0;transform:translateY(16px) scale(.98);transition:opacity .26s ease,transform .32s cubic-bezier(.2,.8,.2,1);z-index:2}
+#ntHo .hoPick.on{opacity:1;transform:none}
+#ntHo .hoPkTop{display:flex;align-items:center;gap:10px;padding:14px 16px 10px}#ntHo .hoPkTop h2{flex:1;margin:0;font-size:18px}
+#ntHo .hoPkBody{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;padding:0 16px 16px}
+#ntHo .hoPkBig{min-height:0;display:flex;flex-direction:column;align-items:center;gap:8px}
+#ntHo .hoPkBig img{flex:1;min-height:0;max-width:100%;aspect-ratio:794/1123;object-fit:contain;border-radius:8px;background:var(--fill);box-shadow:0 0 0 1px var(--line);opacity:0;transform:scale(.985);transition:opacity .28s ease,transform .32s cubic-bezier(.2,.8,.2,1)}
+#ntHo .hoPkBig img.in{opacity:1;transform:none}#ntHo .hoPkBig p{margin:0;font-size:13px;color:var(--mut)}
+#ntHo .hoPkGrid{min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-content:start;padding:2px}
+#ntHo .hoPkGrid button{display:flex;flex-direction:column;gap:4px;padding:6px;border:0;border-radius:12px;background:none;color:var(--ink);cursor:pointer;text-align:left;font:inherit;transition:background .2s,box-shadow .2s,transform .15s}
+#ntHo .hoPkGrid button:active{transform:scale(.97)}#ntHo .hoPkGrid button.on{box-shadow:inset 0 0 0 2px var(--ink);background:var(--fill)}
+#ntHo .hoPkGrid b{font-size:13px}#ntHo .hoPkGrid small{font-size:11px;color:var(--mut)}
+#ntHo .hoPkTh{position:relative;display:block;aspect-ratio:794/1123;border-radius:6px;overflow:hidden;background:var(--fill);box-shadow:0 0 0 1px var(--line)}
+#ntHo .hoPkTh img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s ease}#ntHo .ok .hoPkTh img{opacity:1}
+#ntHo .hoPkLd{position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(127,127,127,.18) 50%,transparent 70%) -100% 0/200% 100%;animation:hoPkLd 1.2s linear infinite}#ntHo .ok .hoPkLd{display:none}
+@keyframes hoPkLd{to{background-position:100% 0}}
+@media(max-width:700px){#ntHo .hoPick{inset:8px}#ntHo .hoPkBody{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}#ntHo .hoPkBig img{height:38vh;flex:none}}
+#ntFiles #ntHo .hoPkTop .nfBtn:not(.pri){background:var(--fill)!important;color:var(--ink)!important}
 </style>
 <script>(function(){var e=document.getElementById("ntCss");try{var s=new CSSStyleSheet();s.replaceSync(e.textContent);document.adoptedStyleSheets=document.adoptedStyleSheets.concat([s]);e.remove();}catch(x){}})();</script>
 <script>
@@ -6459,7 +6482,7 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
      __mixDrive／__mixCloud（雲端硬碟權杖與檔案）、__mixStudy（上課紀錄）、__mixLearner（學生檔案）、MathJax（數學式轉 SVG）、__Up（讀 PDF、Word）。
    - 講義：Sonnet 寫成限定標籤的 HTML（數學用 LaTeX）→ 在不跑程式的隔離 iframe 排版、量高度、分頁（A4）
      → 每頁用 SVG foreignObject 畫成 JPEG → 交給筆記程式原本的「匯入講義」做成新筆記本；同一批圖片另外包成 PDF 存雲端硬碟／下載。
-   localStorage nt_ho_set：{ opts: ['detail','quiz'], prompt: '' }。 */
+   localStorage nt_ho_set：{ opts: ['detail','quiz'], prompt: '', lay: 排版模板 id }。 */
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -6469,7 +6492,7 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
   var SONNET = 'claude-sonnet-5-5';
   var OPTS = [{ k: 'detail', n: '詳細', d: '完整講解、推導、多個例題' }, { k: 'sum', n: '摘要', d: '精簡整理，一章一兩頁' }, { k: 'key', n: '重點', d: '公式、觀念、易錯點、考前速讀' }, { k: 'quiz', n: '題目', d: '由淺到深的練習題＋詳解' }];
   var SK = 'nt_ho_set';
-  var getSet = function () { try { var o = JSON.parse(localStorage.getItem(SK) || 'null'); if (o && Array.isArray(o.opts)) return { opts: o.opts.filter(function (k) { return OPTS.some(function (x) { return x.k === k; }); }), prompt: String(o.prompt || '') }; } catch (e) {} return { opts: ['detail', 'quiz'], prompt: '' }; };
+  var getSet = function () { try { var o = JSON.parse(localStorage.getItem(SK) || 'null'); if (o && Array.isArray(o.opts)) return { opts: o.opts.filter(function (k) { return OPTS.some(function (x) { return x.k === k; }); }), prompt: String(o.prompt || ''), lay: String(o.lay || 'emt') }; } catch (e) {} return { opts: ['detail', 'quiz'], prompt: '', lay: 'emt' }; };
   var putSet = function (o) { try { localStorage.setItem(SK, JSON.stringify(o)); } catch (e) {} };
   var svg = function (p) { return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>'; };
   var IC = {
@@ -6703,6 +6726,7 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
       '[定義] 正式說法、名詞、公式',
       '[例題] 題目，下一行起寫完整步驟',
       '[注意] 容易錯的地方',
+      '[深入一點] 想多懂一點的人看的延伸（選用）',
       '[學會了嗎] 階梯上的 check 問題',
       '[/]　方框結束（方框後面還要寫一般段落時才需要；下一個標記會自動結束方框）',
       '?5 練習題題目　（? 後面的數字＝留給學生寫的空白行數 2～12；題號程式自動編）',
@@ -6739,7 +6763,7 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
 
     /* ---------- HTML 清洗＋數學 ---------- */
     var TAGS = 'h1 h2 h3 h4 p ul ol li b strong i em u table thead tbody tr th td div span sub sup hr br blockquote section'.split(' ');
-    var CLS = 'lead box idea def ex tip key q space ans'.split(' ');
+    var CLS = 'lead box idea def ex tip key q space ans bt'.split(' ');
     /* 版型標記 → HTML（12/20 Richard：先用程式建好固定版型，AI 只填文字；省掉 HTML 標籤的 token、版面不會被寫壞） */
     /* 真實用量：每份講義的 token 數與費用記在 localStorage nt_ho_use（最近 20 份）。Sonnet 5.5：輸入 US$2、輸出 US$10／百萬 token */
     var logUse = function (us, chars) {
@@ -6753,7 +6777,8 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
     };
     var fromMark = function (txt) {
       var E = function (t) { return esc(t).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>'); };
-      var BOX = { '觀察': 'idea', '定義': 'def', '例題': 'ex', '注意': 'tip', '學會了嗎': 'key' };
+      var BOX = { '觀察': 'idea', '定義': 'def', '例題': 'ex', '注意': 'tip', '深入一點': 'tip', '學會了嗎': 'key' };
+      var BT = { '觀察': '先觀察', '學會了嗎': '這一階學會了嗎？' };
       var out = [], box = null, list = null, tbl = null, step = 0, qn = 0, lead = false;
       var endList = function () { if (list) { out.push('</' + list + '>'); list = null; } };
       var endTbl = function () { if (tbl) { out.push('<table><thead><tr>' + tbl[0].map(function (c) { return '<th>' + E(c) + '</th>'; }).join('') + '</tr></thead><tbody>' + tbl.slice(1).map(function (row) { return '<tr>' + row.map(function (c) { return '<td>' + E(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>'); tbl = null; } };
@@ -6771,8 +6796,9 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
         }
         if (!lead && (m = l.match(/^>\s*(.+)$/))) { endBox(); lead = true; out.push('<p class="lead">' + E(m[1]) + '</p>'); return; }
         if ((m = l.match(/^\[([^\]\/]{1,6})\]\s*(.*)$/)) && BOX[m[1]]) {
-          endBox(); box = BOX[m[1]]; var hd = box === 'ex' ? '<b>例題</b> ' : box === 'key' ? '<b>這一階學會了嗎？</b> ' : '';
-          out.push('<div class="box ' + box + '">' + (hd || m[2] ? '<p>' + hd + E(m[2]) + '</p>' : '')); return;
+          /* 方框標題（.bt）：排版模板用它做標題列、色條、螢光筆 */
+          endBox(); box = BOX[m[1]];
+          out.push('<div class="box ' + box + '"><div class="bt">' + esc(BT[m[1]] || m[1]) + '</div>' + (m[2] ? '<p>' + E(m[2]) + '</p>' : '')); return;
         }
         if ((m = l.match(/^\?\s*(\d{0,2})\s*(.+)$/))) {
           endBox(); qn++; qh = Math.max(2, Math.min(12, +m[1] || 4)); box = 'q';
@@ -6835,9 +6861,139 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
       });
     };
 
+    /* ---------- 排版模板（12/20 Richard 從 50 款預覽挑的九款） ----------
+       每款＝一段蓋在基本樣式上的 CSS。tab：右側直書章名標籤；rail：左側進度軌；font：要內嵌的字型（畫成圖片時不能載外部字型，見 fontCss）。
+       sub／sample：設定裡預覽用的示範科目（他要九款各用一科示範）。 */
+    var SERIF = '"Noto Serif TC","Noto Serif CJK TC","Source Han Serif TC","Songti TC",serif';
+    var HN = '"NTHn","Noto Sans TC","Noto Sans CJK TC",sans-serif';
+    var LAYS = [
+      { id: 'emt', n: '電子大小事', sub: '電學', tab: 1, sw: ['#fff', '#1f2d4d', '#b8902f'], css:
+        '.pg{color:#22252b}.hd{color:#5a6070;border-bottom:0}.hd span:last-child{color:#1f2d4d;font-weight:700}' +
+        '.tab{display:flex;position:absolute;right:0;top:96px;width:26px;min-height:92px;padding:10px 0;background:#1f2d4d;color:#fff;writing-mode:vertical-rl;font-size:11px;font-weight:700;align-items:center;justify-content:center;letter-spacing:.2em}' +
+        'h1{color:#1f2d4d}.lead{border-bottom:2px solid #1f2d4d}h2{color:#1f2d4d;border-left:0;padding-left:0}h3{color:#1f2d4d}' +
+        '.lvb{background:none;color:#1f2d4d;padding:0;font-size:20px;font-weight:800;letter-spacing:0}.lvbar i.f{background:#9fb0cc}.lvbar i.c{background:#1f2d4d}' +
+        '.box{border-radius:10px}.box .bt{color:#1f2d4d}.box.idea{background:#f3f6fb;border:1px solid #e2e8f2}.box.def{background:#eef2f8;border:0}' +
+        '.box.ex{background:#fff;border:1px solid #e3e6ec;padding:0 16px 12px}.box.ex>.bt{background:#f7f8fa;border-bottom:1px solid #e3e6ec;padding:9px 16px;margin:0 -16px 8px;border-radius:10px 10px 0 0}' +
+        '.box.tip{background:#fbf6ea;border:0;border-left:4px solid #b8902f;border-radius:0}.box.tip .bt{color:#a07818}.box.key{background:#f3f6fb;border:1px dashed #9fb0cc}' +
+        '.q{border-left-color:#1f2d4d;background:#f3f6fb}.space{border:1px solid #e6e8ee}th{color:#1f2d4d;background:#eef2f8}.lsB{background:#1f2d4d}.lsS{border-color:#1f2d4d}' },
+      { id: 'card', n: '模組卡片', sub: '生物', sw: ['#f4f5f8', '#3b82f6', '#10b981'], css:
+        '.pg{background:#f4f5f8;--spb:#fff}.hd{border-bottom:0}.lead{border-bottom:0;background:#fff;border-radius:16px;padding:14px 18px;box-shadow:0 2px 0 #e3e5ea}' +
+        'h2{border-left:0;padding-left:0}.lvb{border-radius:20px}.lvbar i{background:#e3e5ea}.lvbar i.f{background:#9cc3f7}.lvbar i.c{background:#3b82f6}' +
+        '.box{background:#fff;border:0;border-top:5px solid;border-radius:16px;box-shadow:0 2px 0 #e3e5ea}' +
+        '.box.idea{border-color:#3b82f6}.box.def{border-color:#8b5cf6}.box.ex{border-color:#10b981}.box.tip{border-color:#f59e0b}.box.key{border-color:#111}' +
+        '.idea .bt{color:#3b82f6}.def .bt{color:#8b5cf6}.ex .bt{color:#0e9f6e}.tip .bt{color:#d97706}' +
+        '.q{background:#fff;border-left:0;border-radius:14px;box-shadow:0 2px 0 #e3e5ea}.space{border:0;border-radius:14px}.ans{background:#fff;border:0;border-radius:14px}' +
+        'table{background:#fff}th{background:#eef0f5}th,td{border-color:#e6e8ee}.ladc{background:#fff;border:0;box-shadow:0 2px 0 #e3e5ea}' },
+      { id: 'luxe', n: '黑金精品', sub: '哲學', dark: 1, sw: ['#0e0e10', '#c9a45c', '#efece4'], css:
+        '.pg{background:#0e0e10;color:#efece4;--spb:#141416;--spl:#25242a}.hd{color:#a39e92;border-color:#2c2a26}.ft{color:#a39e92}' +
+        'h1{font-family:' + SERIF + ';color:#e6c98c;font-size:34px;letter-spacing:.06em;text-align:center}.lead{text-align:center;color:#a39e92;border-bottom:1px solid #c9a45c}' +
+        'h2,h3{font-family:' + SERIF + ';color:#e6c98c}h2{border-left:0;padding-left:0}.lvb{background:none;border:1px solid #c9a45c;color:#c9a45c;border-radius:0;font-family:"Noto Sans TC",sans-serif}' +
+        '.lvbar i{background:#2c2a26}.lvbar i.f{background:#7a6738}.lvbar i.c{background:#c9a45c}' +
+        '.box{background:#18171a;border:1px solid #2c2a26;border-radius:4px}.box .bt{color:#c9a45c;letter-spacing:.08em}.box.def,.box.key{border-color:#c9a45c}' +
+        '.q{background:#18171a;border-left-color:#c9a45c}.space{border-color:#2c2a26}.ans{background:#18171a;border-color:#2c2a26}' +
+        'th,td{border-color:#2c2a26}th{background:#18171a;color:#e6c98c}blockquote{color:#a39e92;border-color:#c9a45c}hr{border-color:#2c2a26}' +
+        '.ladc{border-color:#2c2a26}.lsH span,.lsF{color:#a39e92}.lsS{border-color:#c9a45c}.lsB{background:linear-gradient(#e6c98c,#9c7c3c)}.lsB em{color:#0e0e10}.lsF b{border-color:#c9a45c;color:#c9a45c}.mth.raw{color:#bbb}' },
+      { id: 'rail', n: '進度軌道', sub: '微積分', rail: 1, sw: ['#fff', '#2563eb', '#f3f6ff'], css:
+        '.in{left:170px}#doc{width:' + (794 - 170 - 64) + 'px}' +
+        '.rail{position:absolute;left:30px;top:92px;width:118px;display:flex;flex-direction:column}' +
+        '.rail i{font-style:normal;display:flex;flex-direction:column;align-items:flex-start;padding:0 0 22px;position:relative;font-size:11px;line-height:1.35;color:#6b6b72}' +
+        '.rail i:not(:last-child)::after{content:"";position:absolute;left:12px;top:27px;bottom:2px;width:2px;background:#e3e4e8}' +
+        '.rail em{font-style:normal;width:26px;height:26px;border-radius:50%;border:2px solid #d5d7de;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;background:#fff}' +
+        '.rail span{margin-top:4px;max-height:30px;overflow:hidden}.rail .done em{background:#2563eb;border-color:#2563eb;color:#fff}.rail .on em{border-color:#2563eb;color:#2563eb;box-shadow:0 0 0 4px #c9d8fb}.rail .on span{color:#1d1d1f;font-weight:700}' +
+        'h2{border-left:0;padding-left:0}.lvb{background:#2563eb}.lvbar i.f{background:#a8c0f5}.lvbar i.c{background:#2563eb}.lead{border-bottom-color:#2563eb}' +
+        '.box{background:#fff;border:1px solid #e3e7f0}.box .bt{color:#2563eb}.box.def{background:#f3f6ff;border-color:#f3f6ff}.box.tip{border:0;border-left:3px solid #2563eb;border-radius:0 10px 10px 0}' +
+        '.box.key{background:#2563eb;color:#fff;border:0}.box.key .bt{color:#fff}.q{border-left-color:#2563eb;background:#f3f6ff}.space{border-color:#c9d3ea}.lsB{background:#2563eb}.lsS{border-color:#2563eb}' },
+      { id: 'flow', n: '流程圖解題', sub: '化學', sw: ['#fff', '#7c3aed', '#f5f3ff'], css:
+        'h2{border-left:0;padding-left:0}.lvb{background:#7c3aed}.lvbar i.f{background:#c4b5fd}.lvbar i.c{background:#7c3aed}.lead{border-bottom-color:#7c3aed}' +
+        '.box{background:#fff;border:1px solid #e9e5f7}.box .bt{color:#7c3aed}.box.def{background:#f5f3ff;border-color:#f5f3ff}.box.tip{border:0;border-left:3px solid #7c3aed;border-radius:0}' +
+        '.box.ex ol{list-style:none;padding-left:0;counter-reset:fs}.box.ex ol li{counter-increment:fs;position:relative;border:1.5px solid #7c3aed;border-radius:10px;padding:6px 12px;margin:0 0 18px;background:#fff}' +
+        '.box.ex ol li:not(:last-child)::after{content:"";position:absolute;left:50%;bottom:-17px;width:2px;height:14px;background:#7c3aed}' +
+        '.box.ex ol li::before{content:counter(fs);display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#7c3aed;color:#fff;font-size:12px;font-weight:700;margin-right:8px}' +
+        '.ans{background:#7c3aed;color:#fff;border:0}.q{border-left-color:#7c3aed;background:#f5f3ff}.space{border-color:#d8cff5}.box.key{background:#f5f3ff;border-color:#d8cff5}.lsB{background:#7c3aed}.lsS{border-color:#7c3aed}' },
+      { id: 'muji', n: '無印極簡', sub: '國文', sw: ['#f5efe3', '#7b5b3a', '#efe6d6'], css:
+        '.pg{background:#f5efe3;color:#3b3026;--spb:#f9f5ec;--spl:#e9dfcd}.hd{color:#8a7a66;border-color:#d8ccb6}.ft{color:#8a7a66}' +
+        'h1{font-weight:500;font-size:30px}.lead{border-bottom:1px solid #7b5b3a;color:#6e5f4e}h2{font-weight:500;border-left:0;padding-left:0}' +
+        '.lvb{background:#7b5b3a;border-radius:0}.lvbar i{background:#e3d8c4}.lvbar i.f{background:#bfa684}.lvbar i.c{background:#7b5b3a}' +
+        '.box{border-radius:0;background:transparent;border:1px solid #cdbfa6}.box .bt{color:#7b5b3a;font-weight:500;letter-spacing:.15em}.box.ex{background:#efe6d6;border:0}.box.key{border:0;border-left:3px solid #7b5b3a}' +
+        '.q{background:transparent;border-left:2px solid #7b5b3a;border-radius:0}.space{border:1px solid #d8ccb6;border-radius:0}.ans{background:#efe6d6;border:0;border-radius:0}' +
+        'th{background:#efe6d6;color:#7b5b3a;font-weight:500}th,td{border-color:#d8ccb6}.ladc{border-color:#d8ccb6;border-radius:0}.lsB{background:#7b5b3a;border-radius:0}.lsS{border-color:#7b5b3a}.lsF b{border-color:#7b5b3a;color:#7b5b3a}' },
+      { id: 'kissa', n: '昭和喫茶', sub: '歷史', font: 'hn', sw: ['#faf1e4', '#7a3e16', '#c26a2b'], css:
+        '.pg{background:#faf1e4;color:#3a2a1e;font-family:' + HN + ';--spb:#fffaf2;--spl:#f1e4d0}.hd{color:#a1501b;border-color:#e3cfb3}.ft{color:#a1501b}' +
+        'h1{color:#7a3e16}.lead{background:#7a3e16;color:#faf1e4;border:0;border-radius:18px;padding:14px 20px}h2{color:#7a3e16;border-left:0;padding-left:0}h3{color:#7a3e16}' +
+        '.lvb{background:#c26a2b;border-radius:20px}.lvbar i{background:#ecdcc4}.lvbar i.f{background:#e0a77a}.lvbar i.c{background:#c26a2b}' +
+        '.box{border-radius:14px;background:#f3e6d3;border:2px solid #e3cfb3}.box .bt{color:#a1501b}.box.ex{background:#fffaf2}.box.key{background:#fff7ec;border-color:#c26a2b}' +
+        '.q{background:#f3e6d3;border-left-color:#c26a2b;border-radius:14px}.space{border:2px dashed #e3cfb3;border-radius:14px}.ans{background:#fffaf2;border-color:#e3cfb3}' +
+        'th{background:#f3e6d3}th,td{border-color:#e3cfb3}.ladc{border-color:#e3cfb3;background:#fffaf2}.lsB{background:#c26a2b}.lsS{border-color:#7a3e16}' },
+      { id: 'marker', n: '螢光筆重點', sub: '英文', font: 'hn', sw: ['#fff', '#fff176', '#ffd1dc'], css:
+        '.pg{font-family:' + HN + '}.lead{border-bottom:2px solid #1d1d1f}' +
+        'h2{border-left:0;padding-left:0;background:linear-gradient(transparent 55%,#ffd1dc 55%,#ffd1dc 85%,transparent 85%) no-repeat 0 0/100% 1.45em}.lvb{background:none;color:#1d1d1f;padding:0;font-size:21px;font-weight:800;letter-spacing:0}' +
+        'b,strong,.box .bt{background:linear-gradient(transparent 55%,var(--hl,#fff176) 55%,var(--hl,#fff176) 92%,transparent 92%)}.box .bt{display:inline-block;padding:0 2px}' +
+        '.box{background:transparent;border:0;padding:4px 0;border-radius:0}.box.def{--hl:#b9f6ca}.box.tip{--hl:#ffd1dc}.box.key{--hl:#b3e5fc}.box.ex{border:1.5px solid #1d1d1f;border-radius:10px;padding:12px 16px}' +
+        '.q{background:transparent;border-left:3px solid #1d1d1f;border-radius:0}.space{border:1.5px dashed #ccc}.lsB{background:#1d1d1f}' },
+      { id: 'kuma', n: '小熊奶茶', sub: '物理', font: 'hn', sw: ['#fffaf5', '#9c6b4e', '#f6ebe1'], css:
+        '.pg{background:#fffaf5;font-family:' + HN + ';--spl:#f3e6da}h1,h2,h3{color:#7a4f37}.lead{border-bottom:3px dotted #c9a389}h2{border-left:0;padding-left:0}' +
+        '.lvb{background:#9c6b4e;border-radius:20px}.lvbar i{background:#f0e2d5}.lvbar i.f{background:#d5b199}.lvbar i.c{background:#9c6b4e}' +
+        '.box{background:#f6ebe1;border:0;border-radius:22px;position:relative;margin-top:22px}' +
+        '.box::before,.box::after{content:"";position:absolute;top:-10px;width:22px;height:22px;border-radius:50%;background:#f6ebe1}.box::before{left:18px}.box::after{left:46px}' +
+        '.box.ex{background:#fff;box-shadow:0 0 0 2px #ead8c6}.box.ex::before,.box.ex::after{background:#ead8c6}' +
+        '.box.key{background:#9c6b4e;color:#fff}.box.key::before,.box.key::after{background:#9c6b4e}.box.key .bt{color:#ffe7cf}.box .bt{color:#9c6b4e}' +
+        '.q{background:#f6ebe1;border-left:0;border-radius:18px}.space{border:2px dashed #ead8c6;border-radius:20px}.ans{background:#fff;border-color:#ead8c6;border-radius:18px}' +
+        'th{background:#f6ebe1}th,td{border-color:#ead8c6}.ladc{border-color:#ead8c6;border-radius:20px}.lsB{background:#9c6b4e}.lsS{border-color:#9c6b4e}' }
+    ];
+    var layOf = function (id) { return LAYS.filter(function (x) { return x.id === id; })[0] || LAYS[0]; };
+    /* 內嵌字型：SVG 畫成圖片時不會載外部字型，所以把這份講義用到的字向 Google Fonts 要「只含這些字」的小字型（text= 參數），轉成 data URL 放進樣式。
+       只送出排序後的不重複單字（看不出原文）。抓不到就用系統字，照樣能生成。 */
+    var FAM = { hn: 'Huninn' }, faces = {};
+    var fontCss = async function (lay, text) {
+      if (!lay.font) return '';
+      var fam = FAM[lay.font], have = faces[fam] || (faces[fam] = []), seen = {};
+      have.forEach(function (f) { f.chars.forEach(function (c) { seen[c] = 1; }); });
+      var need = Array.from(new Set(Array.from(String(text).replace(/\s/g, '')))).filter(function (c) { return !seen[c]; }).sort();
+      var chunks = []; for (var i = 0; i < need.length; i += 120) chunks.push(need.slice(i, i + 120));
+      var one = async function (cs) {
+        var ac = new AbortController(), to = setTimeout(function () { ac.abort(); }, 12000);
+        try {
+          var css = await (await fetch('https://fonts.googleapis.com/css2?family=' + fam + '&text=' + encodeURIComponent(cs.join('')), { signal: ac.signal })).text();
+          var m = css.match(/url\((https:[^)]+)\)/); if (!m) return;
+          var b = await (await fetch(m[1], { signal: ac.signal })).blob();
+          var du = await new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = rej; r.readAsDataURL(b); });
+          have.push({ chars: cs, css: '@font-face{font-family:"NTHn";font-weight:400 800;src:url(' + du + ');unicode-range:' + cs.map(function (c) { return 'U+' + c.codePointAt(0).toString(16); }).join(',') + '}' });
+        } catch (e) { console.warn('講義字型', e); } finally { clearTimeout(to); }
+      };
+      for (var j = 0; j < chunks.length; j += 4) await Promise.all(chunks.slice(j, j + 4).map(one));
+      var inText = {}; Array.from(String(text)).forEach(function (c) { inText[c] = 1; });
+      return have.filter(function (f) { return f.chars.some(function (c) { return inText[c]; }); }).map(function (f) { return f.css; }).join('');
+    };
+    /* 進度軌（rail 款）：每頁標出這一頁在第幾階 */
+    var railHtml = function (plan, k) {
+      if (!plan || !plan.steps || !plan.steps.length) return '';
+      var st = [{ k: 0, title: '起點' }].concat(plan.steps.slice(0, 11));
+      return '<div class="rail">' + st.map(function (x) { var c = x.k === k ? 'on' : x.k < k ? 'done' : ''; return '<i class="' + c + '"><em>' + x.k + '</em><span>' + esc(x.title) + '</span></i>'; }).join('') + '</div>';
+    };
+    /* 設定裡的排版預覽：九款各用一科示範（12/20 Richard：國文、英文、微積分、電學、化學、物理、哲學、歷史…） */
+    var SAMPLE = {
+      emt: { t: '電學・節點電壓法', s: ['節點與參考點', '用 KCL 列方程式', '解聯立', '加入電壓源'], m:
+        '# 節點電壓法\n> 從「會用 KCL」爬到「任何電路都能一次列完方程式」\n## 第 1 階　節點與參考點\n[觀察]\n導線連在一起的地方電壓都一樣，所以整塊導線可以當成「一個點」。\n[/]\n[定義]\n**節點電壓**：某個節點相對於參考點的電壓，寫成 $v_1, v_2$。**參考點**：自己選一個節點當 0 V。\n[/]\n[例題] 兩個節點、三個電阻，列出節點 1 的方程式。\n1. 每條支路都寫「流出」：$\\frac{v_1}{4}+\\frac{v_1-v_2}{2}=2$\n2. 整理：$3v_1-2v_2=8$\n[/]\n[注意]\n一律寫流出，就不用先猜方向；算出負號代表其實是流進。\n[/]\n?3 把 2 Ω 換成 4 Ω，重新列出節點 1 的方程式。' },
+      card: { t: '生物・細胞呼吸', s: ['葡萄糖拆開', '糖解作用', '克氏循環', '電子傳遞鏈'], m:
+        '# 細胞呼吸\n> 從「吃進去的糖」一路追到「細胞拿到的能量」\n## 第 1 階　葡萄糖拆開\n[觀察]\n跑步時呼吸變快、肌肉發熱：身體正在把糖「燒」掉，換成能用的能量。\n[/]\n[定義]\n**細胞呼吸**：細胞把葡萄糖分解成二氧化碳和水，同時產生 **ATP**（細胞的能量貨幣）。\n[/]\n[例題] 一分子葡萄糖完全分解，總反應式是什麼？\n1. 反應物：葡萄糖＋氧氣\n2. 產物：二氧化碳＋水＋能量\n3. $C_6H_{12}O_6+6O_2\\to6CO_2+6H_2O$\n[/]\n[學會了嗎]\n你能說出細胞呼吸「吃進什麼、吐出什麼」嗎？\n[/]' },
+      luxe: { t: '哲學・笛卡兒的懷疑', s: ['懷疑一切', '我思故我在', '心物二元', '對後世的影響'], m:
+        '# 笛卡兒：我思故我在\n> 從「什麼都可以懷疑」走到「唯一不能懷疑的那一件事」\n## 第 1 階　懷疑一切\n[觀察]\n夢裡的一切都很真實，醒來才知道是假的。那你怎麼確定現在不是在做夢？\n[/]\n[定義]\n**方法論的懷疑**：把所有「有可能是錯的」想法先放一邊，只留下完全確定的東西。\n[/]\n[例題] 用笛卡兒的方法檢查「我有一隻手」。\n1. 感官會騙人（例如幻肢）\n2. 我可能在做夢\n3. 所以這句話「可以被懷疑」，先放一邊\n[/]\n[深入一點]\n懷疑不是目的，而是工具：先拆掉所有地基，才能找到最穩的那一塊。\n[/]\n?3 舉一個你覺得「絕對不可能懷疑」的例子，並試著懷疑它。' },
+      rail: { t: '微積分・連鎖律', s: ['函數套函數', '連鎖律公式', '多層套用', '隱函數微分'], m:
+        '# 連鎖律\n> 從「會微分單一函數」爬到「任何套在一起的函數都會微分」\n## 第 1 階　函數套函數\n[觀察]\n$y=(3x+1)^5$ 不是單純的 $x^5$，而是「先算 $3x+1$，再五次方」：外面一層、裡面一層。\n[/]\n[定義]\n**合成函數**：$y=f(g(x))$，$g$ 是內層、$f$ 是外層。\n[/]\n[例題] 求 $y=(3x+1)^5$ 的導數。\n1. 內層 $u=3x+1$，$\\frac{du}{dx}=3$\n2. 外層 $y=u^5$，$\\frac{dy}{du}=5u^4$\n3. 相乘：$\\frac{dy}{dx}=15(3x+1)^4$\n[/]\n?4 求 $y=\\sin(x^2)$ 的導數。' },
+      flow: { t: '化學・莫耳計算', s: ['莫耳是什麼', '質量換莫耳', '化學計量', '限量試劑'], m:
+        '# 莫耳與化學計量\n> 從「一打＝12 個」的想法，爬到算出反應要放多少藥品\n## 第 1 階　莫耳是什麼\n[觀察]\n一打雞蛋是 12 顆。原子太小，化學家用一個很大的「打」來數它們。\n[/]\n[定義]\n**莫耳 (mol)**：$6.02\\times10^{23}$ 個粒子。**莫耳質量**：1 莫耳的質量，數值等於原子量（g/mol）。\n[/]\n[例題] 36 g 的水是幾莫耳？\n1. 水的莫耳質量：$2\\times1+16=18$ g/mol\n2. 莫耳數＝質量÷莫耳質量\n3. $36\\div18=2$ mol\n[/]\n?3 88 g 的二氧化碳是幾莫耳？' },
+      muji: { t: '國文・〈出師表〉', s: ['寫作背景', '危急存亡之秋', '親賢臣遠小人', '鞠躬盡瘁'], m:
+        '# 諸葛亮〈出師表〉\n> 從「為什麼要寫這封信」讀到「一句話看出一個人的忠誠」\n## 第 1 階　寫作背景\n[觀察]\n出兵前，一位老臣寫信給年輕的皇帝。他擔心的不是打仗，而是自己離開後朝廷會不會變。\n[/]\n[定義]\n**表**：臣子寫給君主的奏章，用來陳述心意、提出請求。\n[/]\n[例題] 「今天下三分，益州疲弊，此誠危急存亡之秋也」在說什麼？\n1. 天下分成魏、蜀、吳三國\n2. 蜀漢（益州）國力疲弱\n3. 正是生死關頭，所以要奮起\n[/]\n[學會了嗎]\n你能用一句話說出諸葛亮寫這篇的目的嗎？\n[/]' },
+      kissa: { t: '歷史・工業革命', s: ['為什麼在英國', '蒸汽機', '工廠與城市', '影響全世界'], m:
+        '# 工業革命\n> 從「一台機器」看懂世界怎麼變成現在的樣子\n## 第 1 階　為什麼在英國\n[觀察]\n十八世紀的英國有煤、有鐵、有殖民地市場，還有很多想賺錢的商人。\n[/]\n[定義]\n**工業革命**：大約 1760 年起，用機器取代手工生產，帶來經濟與社會的大轉變。\n[/]\n[例題] 為什麼工業革命先發生在英國？\n1. 資源：煤礦與鐵礦豐富\n2. 市場：海外殖民地需要大量商品\n3. 資金：海外貿易累積大量財富\n[/]\n[深入一點]\n「圈地運動」讓很多農民失去土地，只好進城當工人，工廠因此不缺人手。\n[/]' },
+      marker: { t: '英文・現在完成式', s: ['時間軸上的兩個點', 'have + p.p.', 'for 和 since', '和過去式比較'], m:
+        '# Present Perfect 現在完成式\n> 從「過去發生、現在還有影響」這個感覺，學會什麼時候用它\n## 第 1 階　時間軸上的兩個點\n[觀察]\n「I have lost my key.」鑰匙在過去弄丟，**現在**還找不到，所以進不了家門。\n[/]\n[定義]\n**現在完成式**：**have / has + 過去分詞**，表示過去的事和現在有關。\n[/]\n[例題] 選對的句子：I ___ (finish) my homework, so I can play now.\n1. 重點是「現在可以玩」\n2. 過去做完、影響到現在\n3. 答案：**have finished**\n[/]\n?3 用現在完成式寫一句和你今天有關的句子。' },
+      kuma: { t: '物理・牛頓第二定律', s: ['力讓速度改變', 'F = ma', '多個力', '摩擦力'], m:
+        '# 牛頓第二定律\n> 從「推一下東西會動」爬到「算出它加速多快」\n## 第 1 階　力讓速度改變\n[觀察]\n推空的購物車很輕鬆，裝滿東西就很難推動：一樣的力，東西越重越難加速。\n[/]\n[定義]\n**牛頓第二定律**：$F=ma$，合力等於質量乘上加速度。\n[/]\n[例題] 2 kg 的箱子受 10 N 的力，加速度多少？\n1. 寫下公式：$a=\\frac{F}{m}$\n2. 代入：$a=\\frac{10}{2}$\n3. 答案：$5\\ \\text{m/s}^2$\n[/]\n[學會了嗎]\n同一個力推兩倍重的箱子，加速度會變幾倍？\n[/]' }
+    };
     /* ---------- 排版、分頁、畫成圖 ---------- */
     var PW = 794, PH = 1123, MX = 64, MT = 70, MB = 64;
-    var CSS = function () {
+    var CSS = function (lay) {
       return '*{box-sizing:border-box}html,body{margin:0;background:#fff}' +
         '.pg{width:' + PW + 'px;height:' + PH + 'px;position:relative;overflow:hidden;background:#fff;color:#1d1d1f;font:15.5px/1.75 "Noto Sans TC","Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}' +
         '.in{position:absolute;left:' + MX + 'px;right:' + MX + 'px;top:' + MT + 'px}' +
@@ -6852,22 +7008,23 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
         'table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14.5px}th,td{border:1px solid #d9d9dc;padding:6px 9px;text-align:left;vertical-align:top}th{background:#f4f2ec;font-weight:700}' +
         'blockquote{margin:8px 0;padding:6px 14px;border-left:3px solid #ccc;color:#555}hr{border:0;border-top:1px solid #e3e3e3;margin:16px 0}' +
         '.box{margin:12px 0;padding:12px 16px;border-radius:12px;border:1.5px solid #e2e2e2;background:#fafafa}' +
-        '.box.idea{background:#f2f7ff;border-color:#cfe0fb}.box.def{background:#fbf7ee;border-color:#e6d6ae}.box.ex{background:#fff;border-color:#d4d4d8}' +
-        '.box.tip{background:#fff5f2;border-color:#f3cfc4}.box.key{background:#f3f8f1;border-color:#cfe3c6}' +
+        '.box:where(.idea){background:#f2f7ff;border-color:#cfe0fb}.box:where(.def){background:#fbf7ee;border-color:#e6d6ae}.box:where(.ex){background:#fff;border-color:#d4d4d8}' +
+        '.box:where(.tip){background:#fff5f2;border-color:#f3cfc4}.box:where(.key){background:#f3f8f1;border-color:#cfe3c6}' +
         '.q{margin:14px 0 4px;padding:10px 14px;border-radius:10px;background:#f6f6f7;border-left:4px solid #111}' +
-        '.space{border:1.5px dashed #d0d0d4;border-radius:10px;margin:4px 0 12px;background:repeating-linear-gradient(#fff,#fff 29px,#eeeef0 29px,#eeeef0 30px)}' +
+        '.space{border:1.5px dashed #d0d0d4;border-radius:10px;margin:4px 0 12px;background:repeating-linear-gradient(var(--spb,#fff),var(--spb,#fff) 29px,var(--spl,#eeeef0) 29px,var(--spl,#eeeef0) 30px)}' +
+        '.box .bt{font-weight:700;font-size:13.5px;margin-bottom:4px;color:#55555a;letter-spacing:.04em}.tab,.rail{display:none}' +
         '.ans{margin:10px 0;padding:10px 14px;border-radius:10px;background:#fafafa;border:1px solid #e5e5e8}' +
         'h2.st{border-left:0;padding-left:0;display:flex;flex-wrap:wrap;align-items:center;gap:10px}.lvb{display:inline-block;padding:3px 10px;border-radius:7px;background:#111;color:#fff;font-size:13px;font-weight:700;letter-spacing:.06em;line-height:1.5}' +
         '.lvbar{display:flex;gap:3px;flex-basis:100%;margin-top:2px}.lvbar i{flex:1;height:4px;border-radius:2px;background:#ececee}.lvbar i.f{background:#c9b48a}.lvbar i.c{background:#111}' +
         '.ladc{margin:4px 0 18px;padding:16px 18px;border:1.5px solid #e4e4e6;border-radius:14px}.lsH{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}.lsH b{font-size:15px}.lsH span{font-size:12px;color:#8a8a8e}' +
         '.lsS{display:flex;align-items:flex-end;gap:4px;height:92px;border-bottom:1.5px solid #111;padding:0 2px}.lsB{flex:1;background:linear-gradient(#2a2a2d,#111);border-radius:5px 5px 0 0;display:flex;justify-content:center}.lsB em{font-style:normal;color:#fff;font-size:11.5px;font-weight:700;margin-top:4px}' +
         '.lsT{columns:2;column-gap:24px;margin:10px 0 4px;padding-left:24px;font-size:13.5px;line-height:1.6}.lsT li{margin:1px 0;break-inside:avoid}.lsF{margin:6px 0 0;font-size:13px;color:#55555a}.lsF b{display:inline-block;margin-right:8px;padding:0 7px;border-radius:5px;border:1px solid #111;color:#111;font-size:12px}' +
-        '.mth svg{vertical-align:middle;max-width:100%}.mth.d{display:block;text-align:center;margin:8px 0;overflow:hidden}.mth.raw{font-family:ui-monospace,Consolas,monospace;font-size:13.5px;color:#444}';
+        '.mth svg{vertical-align:middle;max-width:100%}.mth.d{display:block;text-align:center;margin:8px 0;overflow:hidden}.mth.raw{font-family:ui-monospace,Consolas,monospace;font-size:13.5px;color:#444}' + (lay && lay.css || '') + (lay && lay.fc || '');
     };
-    var frame = function () {
+    var frame = function (lay) {
       var f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-same-origin'); f.setAttribute('aria-hidden', 'true');
       f.style.cssText = 'position:fixed;left:-10000px;top:0;width:' + PW + 'px;height:' + PH + 'px;border:0;visibility:hidden';
-      f.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><style>' + CSS() + '</style></head><body><div class="pg"><div class="in"><div id="doc"></div></div></div></body></html>';
+      f.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><style>' + CSS(lay) + '</style></head><body><div class="pg"><div class="in"><div id="doc"></div></div></div></body></html>';
       document.body.appendChild(f);
       return new Promise(function (res) { f.onload = function () { res(f); }; });
     };
@@ -6906,12 +7063,14 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
       if (cur.length) pages.push(cur);
       return pages;
     };
-    var renderPage = async function (html, n, total, title, scale) {
-      var inner = '<div class="pg" xmlns="http://www.w3.org/1999/xhtml"><div class="hd"><span>' + esc(title) + '</span><span>NOTE THINGS 學習講義</span></div><div class="in"><div id="doc">' + html + '</div></div><div class="ft">' + n + ' / ' + total + '</div></div>';
+    var renderPage = async function (html, n, total, title, scale, lay, extra) {
+      var inner = '<div class="pg" xmlns="http://www.w3.org/1999/xhtml"><div class="hd"><span>' + esc(title) + '</span><span>NOTE THINGS 學習講義</span></div>' +
+        (lay && lay.tab ? '<div class="tab">' + esc(String(title).split(/[・·\s]/)[0].slice(0, 8)) + '</div>' : '') + (extra || '') +
+        '<div class="in"><div id="doc">' + html + '</div></div><div class="ft">' + n + ' / ' + total + '</div></div>';
       /* foreignObject 要 XHTML：先用 XMLSerializer 轉一次 */
       var tmp = new DOMParser().parseFromString('<!doctype html><html><body>' + inner + '</body></html>', 'text/html');
       var xhtml = new XMLSerializer().serializeToString(tmp.body.firstChild);
-      var s = '<svg xmlns="http://www.w3.org/2000/svg" width="' + PW + '" height="' + PH + '"><foreignObject x="0" y="0" width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml"><style>' + CSS() + '</style>' + xhtml + '</div></foreignObject></svg>';
+      var s = '<svg xmlns="http://www.w3.org/2000/svg" width="' + PW + '" height="' + PH + '"><foreignObject x="0" y="0" width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml"><style>' + CSS(lay) + '</style>' + xhtml + '</div></foreignObject></svg>';
       var url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
       var im = await new Promise(function (res, rej) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { rej(new Error('第 ' + n + ' 頁畫不出來')); }; i.src = url; });
       var c = document.createElement('canvas'); c.width = Math.round(PW * scale); c.height = Math.round(PH * scale);
@@ -6954,7 +7113,7 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
         h.appendChild(bar);
       });
       var lead = root.querySelector('.lead');
-      if (plan && plan.steps.length > 1 && lead) {
+      if (plan && plan.steps.length > 1 && lead && !plan.noLad) {
         var N = plan.steps.length, box = doc.createElement('div'); box.className = 'ladc';
         var st = '<div class="lsH"><b>這份講義的深度階梯</b><span>從你現在的程度開始，每一階往上一樣多</span></div><div class="lsS">' +
           plan.steps.map(function (x, i) { return '<div class="lsB" style="height:' + Math.round(16 + 84 * (i + 1) / N) + '%"><em>' + x.k + '</em></div>'; }).join('') + '</div>' +
@@ -6963,17 +7122,37 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
         box.innerHTML = st; lead.parentNode.insertBefore(box, lead.nextSibling);
       }
     };
-    var layout = async function (html, title, onp, plan) {
-      var f = await frame();
+    /* opt：{ lay: 排版模板 id（預設看設定）, first: 只畫第一頁（預覽）, scale } */
+    var layout = async function (html, title, onp, plan, opt) {
+      opt = opt || {};
+      var L0 = layOf(opt.lay || getSet().lay), lay = { id: L0.id, css: L0.css, tab: L0.tab, rail: L0.rail, font: L0.font, fc: '' };
+      if (lay.font) {
+        var txt = new DOMParser().parseFromString('<div>' + html + '</div>', 'text/html').body.textContent + title + '先觀察定義例題注意深入一點這一階學會了嗎？練習起點第階0123456789 /NOTETHINGS學習講義' + (plan && plan.steps ? plan.steps.map(function (x) { return x.title; }).join('') + (plan.start || '') + '這份講義的深度階梯從你現在的程度開始，每一階往上一樣多' : '');
+        try { lay.fc = await fontCss(L0, txt); } catch (e) { lay.fc = ''; }
+      }
+      var f = await frame(lay);
       try {
         var d = f.contentDocument, root = d.getElementById('doc');
         root.appendChild(clean(html, d)); math(root, d); try { decorate(root, d, plan); } catch (e) { console.warn('ladder decorate', e); }
+        try { await d.fonts.ready; } catch (e) {}
         await new Promise(function (r) { setTimeout(r, 60); });
         /* 畫質（12/20 Richard 說太糊）：筆記頁的講義底圖最長邊 2560（bundle.py 調的），這裡就畫到剛好 2560，不再被縮一次 */
-        var pages = paginate(d), out = [], sc = 2560 / 1123;
-        for (var i = 0; i < pages.length; i++) { onp && onp(i + 1, pages.length); out.push(await renderPage(pages[i].join(''), i + 1, pages.length, title, sc)); }
+        var pages = paginate(d), out = [], sc = opt.scale || 2560 / 1123, kNow = 0, N = opt.first ? 1 : pages.length;
+        for (var i = 0; i < N; i++) {
+          var ph = pages[i].join(''), ks = ph.match(/class="lvb">第 (\d+) 階/g); if (ks) kNow = +ks[ks.length - 1].match(/\d+/)[0];
+          onp && onp(i + 1, pages.length);
+          out.push(await renderPage(ph, i + 1, pages.length, title, sc, lay, lay.rail ? railHtml(plan, kNow) : ''));
+        }
+        if (opt.first) return { jpgs: out };
         return { jpgs: out, pdf: await makePdf(out, sc) };
       } finally { f.remove(); }
+    };
+    /* 預覽：用這款的示範科目畫第一頁（快取） */
+    var prevCache = {};
+    var preview = function (id) {
+      if (prevCache[id]) return prevCache[id];
+      var S0 = SAMPLE[id], plan = { start: '', noLad: 1, steps: S0.s.map(function (t, i) { return { k: i + 1, title: t }; }) };
+      return (prevCache[id] = layout(fromMark(S0.m), S0.t, null, plan, { lay: id, first: true, scale: 1 }).then(function (r) { return URL.createObjectURL(r.jpgs[0]); }).catch(function (e) { delete prevCache[id]; throw e; }));
     };
 
     /* ---------- 面板 ---------- */
@@ -6990,6 +7169,7 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
         '<input id="hoTopic" class="hoBig" type="text" maxlength="60" placeholder="主題，例如：連鎖律" value="' + esc(subj) + '">' +
         '<div id="hoLvWrap"></div>' +
         '<div class="hoChips">' + OPTS.map(function (o) { return '<button type="button" data-o="' + o.k + '" title="' + o.d + '" class="' + (S.opts.indexOf(o.k) >= 0 ? 'on' : '') + '"><b>' + o.n + '</b></button>'; }).join('') + '</div>' +
+        '<button type="button" class="hoLayB" id="hoLayB" aria-label="選排版"><span class="hoSw" id="hoLaySw"></span><span>排版</span><b id="hoLayN"></b><i></i></button>' +
         '<button type="button" class="hoMoreB" id="hoMoreB" aria-expanded="false"><span>資料與要求</span><em id="hoCnt"></em><i></i></button>' +
         '<div class="hoAdv" id="hoAdv"><div>' +
         '<div id="hoSrc" class="hoSrc"><p class="hoSub">讀取中…</p></div>' +
@@ -7010,6 +7190,8 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
       var cnt = function () { var k = el.querySelectorAll('#hoAdv input[type=checkbox]:checked').length; $('hoCnt').textContent = k ? k + ' 份' : ''; };
       $('hoMoreB').onclick = function () { var o = el.classList.toggle('adv'); this.setAttribute('aria-expanded', o ? 'true' : 'false'); };
       el.addEventListener('change', function (e) { if (e.target.type === 'checkbox') cnt(); });
+      var drawLay = function () { var L1 = layOf(getSet().lay); $('hoLayN').textContent = L1.n; $('hoLaySw').innerHTML = L1.sw.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join(''); };
+      drawLay(); $('hoLayB').onclick = function () { picker(drawLay); };
       drawLv(); var tT = 0; $('hoTopic').addEventListener('input', function () { clearTimeout(tT); tT = setTimeout(drawLv, 250); });
       el.onclick = function (e) {
         if (e.target === el || e.target.closest('[data-x]')) return close();
@@ -7152,6 +7334,29 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
     var LADK = 'nt_ho_lad', normT = function (t) { return String(t || '').replace(/\s+/g, '').toLowerCase().slice(0, 40); };
     var getLad = function (t) { try { return (JSON.parse(localStorage.getItem(LADK) || '{}'))[normT(t)] || null; } catch (e) { return null; } };
     var saveLad = function (t, v) { try { var o = JSON.parse(localStorage.getItem(LADK) || '{}'); o[normT(t)] = v; var ks = Object.keys(o); if (ks.length > 60) delete o[ks[0]]; localStorage.setItem(LADK, JSON.stringify(o)); } catch (e) {} };
+    /* 排版選擇：九款的第一頁預覽（用各自的示範科目即時畫），點一下選、大圖看清楚 */
+    var picker = function (done) {
+      var sh = el.querySelector('.hoSheet'); if (!sh) return;
+      var cur = getSet().lay, pk = document.createElement('div'); pk.className = 'hoPick';
+      pk.innerHTML = '<div class="hoPkTop"><button type="button" class="nfBtn ico" data-pkx aria-label="返回"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2>排版</h2><button type="button" class="nfBtn pri" data-pkok><span>用這款</span></button></div>' +
+        '<div class="hoPkBody"><div class="hoPkBig"><img alt="" id="hoPkImg"><p id="hoPkCap"></p></div><div class="hoPkGrid">' +
+        LAYS.map(function (L1) { return '<button type="button" data-ly="' + L1.id + '" class="' + (L1.id === cur ? 'on' : '') + '"><span class="hoPkTh"><img alt=""><i class="hoPkLd"></i></span><b>' + esc(L1.n) + '</b><small>' + esc(L1.sub) + (L1.dark ? '・深色' : '') + '</small></button>'; }).join('') + '</div></div>';
+      el.appendChild(pk); requestAnimationFrame(function () { pk.classList.add('on'); });
+      var show = function (id) {
+        var L1 = layOf(id); $('hoPkCap').textContent = L1.n + '｜示範：' + L1.sub;
+        pk.querySelectorAll('[data-ly]').forEach(function (b) { b.classList.toggle('on', b.dataset.ly === id); });
+        var big = $('hoPkImg'); big.classList.remove('in'); preview(id).then(function (u) { if (cur === id) { big.src = u; big.classList.add('in'); } }).catch(function () {});
+      };
+      var shut = function () { pk.classList.remove('on'); setTimeout(function () { pk.remove(); }, 260); };
+      show(cur);
+      (async function () { for (var i = 0; i < LAYS.length; i++) { var id = LAYS[i].id, b = pk.querySelector('[data-ly="' + id + '"]'); try { var u = await preview(id); if (b) { b.querySelector('img').src = u; b.classList.add('ok'); } } catch (e) { if (b) b.classList.add('ok'); } if (!pk.isConnected) return; } })();
+      pk.onclick = function (e) {
+        e.stopPropagation();
+        var b = e.target.closest('[data-ly]'); if (b) { cur = b.dataset.ly; show(cur); return; }
+        if (e.target.closest('[data-pkx]')) return shut();
+        if (e.target.closest('[data-pkok]')) { var S2 = getSet(); S2.lay = cur; putSet(S2); done && done(); shut(); }
+      };
+    };
     /* 設定：預設形式＋講義提示詞 */
     var settings = function () {
       var host = $('ntFiles'); if (!host) return;
@@ -7160,15 +7365,18 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
       var S = getSet();
       el.innerHTML = '<div class="hoSheet" role="dialog" aria-label="一鍵生成學習講義設定"><div class="hoTop"><h2>一鍵生成學習講義設定</h2></div>' +
         '<label class="hoL">預設形式（可複選）</label><div class="hoChips">' + OPTS.map(function (o) { return '<button type="button" data-o="' + o.k + '" class="' + (S.opts.indexOf(o.k) >= 0 ? 'on' : '') + '"><b>' + o.n + '</b><small>' + o.d + '</small></button>'; }).join('') + '</div>' +
+        '<label class="hoL">排版</label><button type="button" class="hoLayB" id="hoLayB"><span class="hoSw" id="hoLaySw"></span><b id="hoLayN"></b><span class="hoSub">看九款預覽</span><i></i></button>' +
         '<label class="hoL">講義提示詞（每次生成都會帶上）</label><textarea id="hoSetP" rows="6" placeholder="寫你要的講義風格與特色，例如：&#10;- 每節開頭先用生活例子&#10;- 公式旁邊寫一句白話解釋&#10;- 題目偏考試題型、配分標出來">' + esc(S.prompt) + '</textarea>' +
         (lastPdf ? '<button type="button" class="nfBtn" id="hoDl">' + IC.save + '<span>下載上一份講義 PDF</span></button>' : '') +
         '<div class="nfRow"><button type="button" class="nfBtn" data-x>取消</button><button type="button" class="nfBtn pri" id="hoSave">儲存</button></div></div>';
       el.classList.add('on');
       el.onclick = function (e) { if (e.target === el || e.target.closest('[data-x]')) return close(); var c = e.target.closest('.hoChips button'); if (c) c.classList.toggle('on'); };
-      $('hoSave').onclick = function () { var o = Array.from(el.querySelectorAll('.hoChips button.on')).map(function (b) { return b.dataset.o; }); putSet({ opts: o.length ? o : ['detail'], prompt: $('hoSetP').value.trim() }); close(); toast('已儲存講義設定'); };
+      var drawLay = function () { var L1 = layOf(getSet().lay); $('hoLayN').textContent = L1.n; $('hoLaySw').innerHTML = L1.sw.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join(''); };
+      drawLay(); $('hoLayB').onclick = function () { picker(drawLay); };
+      $('hoSave').onclick = function () { var o = Array.from(el.querySelectorAll('.hoChips button.on')).map(function (b) { return b.dataset.o; }); putSet({ opts: o.length ? o : ['detail'], prompt: $('hoSetP').value.trim(), lay: getSet().lay }); close(); toast('已儲存講義設定'); };
       if ($('hoDl')) $('hoDl').onclick = function () { if (window.__hnqDl) window.__hnqDl(lastPdf.name, lastPdf.blob); };
     };
-    return { open: open, settings: settings, running: function () { return running; }, _layout: layout, _clean: clean, _mark: fromMark, usage: function () { try { return JSON.parse(localStorage.getItem('nt_ho_use') || '[]'); } catch (e) { return []; } } };
+    return { open: open, settings: settings, running: function () { return running; }, _layout: layout, _clean: clean, _mark: fromMark, _preview: preview, LAYS: LAYS, usage: function () { try { return JSON.parse(localStorage.getItem('nt_ho_use') || '[]'); } catch (e) { return []; } } };
   })();
 
 
