@@ -140,7 +140,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.1225）
+/* Note Things Beta：三段式語音轉接層（build 1220.1229）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -19087,7 +19087,12 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
      只有深色時才會被反相調暗；外面 #sbOv 底色其實已經跟著 App 變米色，只是被這塊白底整個蓋住。
      做法：有自訂風格（html[data-u2look]）時，讓舞台本身透明，露出 #sbOv 的風格底色；面板（白卡片）照舊，在米色上像一張張卡片。
      不改 sb.js／gen.js；換風格時 body 換一下 class，讓 mix-voice 原本的主題同步重新讀底色。 */
-  const STG = 'html.u2t,html.u2t body,html.u2t #stage{background:transparent!important}';
+  /* 外層大白卡（.panel）也跟著風格（他 12/20 20:27 截圖）：淺色＝半透明白（米色上變成略淺的米色），深色＝反相前的淡黑（顯示成略亮的風格色）；
+     小標題 .cap 原本用白底蓋住邊框線，半透明後蓋不住 → 改放在卡片上緣外面。 */
+  const STG = 'html.u2t,html.u2t body,html.u2t #stage{background:transparent!important}' +
+    'html.u2t .panel{background:rgba(255,255,255,.42)!important;border-color:rgba(70,55,30,.13)!important;box-shadow:0 1px 2px rgba(40,30,10,.04),0 10px 28px rgba(40,30,10,.05)!important}' +
+    'html.u2t.dk .panel{background:rgba(0,0,0,.06)!important}' +
+    'html.u2t .panel .cap{background:transparent!important;top:-25px!important;left:6px!important;padding:0!important}';
   const stg = () => {
     const on = !!document.documentElement.dataset.u2look;
     document.querySelectorAll('iframe[src*="engine.html"]').forEach(f => {
