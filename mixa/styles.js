@@ -482,4 +482,50 @@
   { const f0 = R.tree; if (f0) R.tree = async p => { p = p || {}; let root = p.root; if (root == null || typeof root !== 'object') root = { label: String(root == null ? (p.title || p.label || '') : root), children: p.children || p.items || [] };
       const s = keep('tree', p, String(root.label || root.t || root.text || root.name || ''), () => pickTree(p, root)); const nk = (root.children || []).filter(k => k != null).length; if (s === 'mind' && nk >= 2 && nk <= 10) { root = { ...root, children: root.children.filter(k => k != null).map(k => k && typeof k === 'object' && Array.isArray(k.children) ? { ...k, children: k.children.filter(g => g != null) } : k) }; try { return treeMind(p, root); } catch (e) { console.warn('tree mind', e); } }
       return f0(p); }; }
+
+  /* ================= venn：文氏圖（第八批） =================
+     根因：只有一種「圓疊圓、字寫在圓裡」；項目一多或字一長，字就擠出圓外、和中間的共同項疊在一起，只好整張縮小。
+     cols：兩個集合、項目多或字長 → 上面兩個小圓交疊當標頭，下面三欄「只有 A｜兩者都有｜只有 B」逐項列出（字不會擠出圓）。
+     nest：包含關係（自然數⊂整數⊂有理數…）→ 由外到內的同心橢圓，每一圈寫名字與例子；sets 由外到內，最多 6 層。 */
+  const sa = v => arr(v).filter(t => t != null && String(t).trim()).map(String);
+  const pickVenn = (p, S, both) => {
+    const s = STY(p); if (/nest|euler|包含|子集/.test(s)) return 'nest'; if (/col|list|table|欄/.test(s)) return 'cols'; if (/plain|classic|circle/.test(s)) return null;
+    if (!auto()) return null;
+    if (p.nested || p.subset || /包含|⊂|⊃|⊆|⊇|子集|真子集|subset/i.test(String(p.title || '') + ' ' + String(p.relation || ''))) return S.length >= 2 && S.length <= 6 ? 'nest' : null;
+    if (S.length !== 2) return null; const own = S.map(x => sa(x.items)), all = own.flat().concat(both);
+    return Math.max(...own.map(o => o.length), both.length) >= 5 || all.some(t => W(t, 23) > 170) ? 'cols' : null; };
+  const vennCols = (p, S, both, hl) => {
+    const sv = el('svg', {}), cw = Math.max(180, Math.min(260, (AW() * .8 - 40) / 3)), gap = 20, X = [0, cw + gap, 2 * (cw + gap)], C = S.map((x, i) => col(x.color, i)), r = 48, mid = X[1] + cw / 2;
+    S.forEach((x, i) => { const hot = hl.includes(String(i)) || hl.includes(x.label), cx = mid + (i ? 1 : -1) * r * .62, id = x.id || x.label || i;
+      el('circle', { cx, cy: 0, r, fill: C[i], 'fill-opacity': hot ? .3 : .16, stroke: C[i], 'stroke-width': hot ? 4 : 2.5, 'data-k': 'vs:' + id }, sv);
+      txt(sv, x.label || '', i ? X[2] + cw / 2 : X[0] + cw / 2, 8, { size: 25, weight: 800, fill: C[i], k: 'vl:' + id });
+      el('path', { d: i ? `M${X[2] + cw / 2 - W(x.label || '', 25) / 2 - 10},0 H${cx + r + 6}` : `M${X[0] + cw / 2 + W(x.label || '', 25) / 2 + 10},0 H${cx - r - 6}`, stroke: soft(C[i], .5), 'stroke-width': 2, 'stroke-dasharray': '4 4' }, sv); });
+    const heads = ['只有' + (S[0].label || 'A'), '兩者都有', '只有' + (S[1].label || 'B')], cols = [sa(S[0].items), both, sa(S[1].items)], cc = [C[0], INK, C[1]];
+    let maxH = 0; const rows = cols.map(L => L.map(t => wrap(t, 21, cw - 28).slice(0, 3)));
+    rows.forEach((R2, k) => { let y = 92; R2.forEach(ls => { y += ls.length * 26 + 22; }); maxH = Math.max(maxH, y); });
+    rows.forEach((R2, k) => { const x = X[k], c = cc[k];
+      el('rect', { x, y: 66, width: cw, height: maxH - 50, rx: 16, fill: k === 1 ? '#f3f3f6' : soft(c, .07), stroke: k === 1 ? '#dcdce2' : soft(c, .35), 'stroke-width': 1.4, 'data-k': 'vcol' + k }, sv);
+      txt(sv, heads[k], x + cw / 2, 96, { size: 18, weight: 700, fill: k === 1 ? SUB : c, k: 'vch' + k });
+      let y = 112; R2.forEach((ls, j) => { const t = cols[k][j], h = ls.length * 26 + 12, hot = hl.includes(t);
+        el('rect', { x: x + 12, y, width: cw - 24, height: h, rx: h / 2 > 20 ? 14 : h / 2, fill: hot ? ACC : '#fff', stroke: k === 1 ? '#cfcfd6' : soft(c, .45), 'stroke-width': 1.2, 'data-k': (k === 1 ? 'vbb:' : 'vib:' + (k ? 1 : 0) + ':') + t }, sv);
+        ls.forEach((q, m) => txt(sv, q, x + cw / 2, y + 25 + m * 26, { size: 21, weight: k === 1 ? 700 : 500, fill: hot ? '#fff' : INK, k: (k === 1 ? 'vb:' + t : 'vi:' + (k ? 1 : 0) + ':' + t) + (m ? '~' + m : '') }));
+        y += h + 10; }); });
+    if (p.title) txt(sv, p.title, 0, -62, { anchor: 'start', size: 20, fill: SUB, k: 'vt' });
+    return sv; };
+  const vennNest = (p, S, hl) => {
+    /* 同心橢圓：底部稍微錯開（不全擠在同一條線上）；每一圈的名字和例子寫在「這圈有、裡面那圈沒有」的上方帶狀區，兩行 */
+    const n = Math.min(6, S.length), sv = el('svg', {}), RX = Math.max(236, Math.min(420, AW() * .42)), step = Math.min(66, (RX - 100) / n), G2 = [];
+    for (let i = 0; i < n; i++) { const rx = RX - i * step * 1.3, h = rx * .6, bot = -i * step * .22; G2.push({ rx, h, cy: bot - h, top: bot - 2 * h }); }
+    for (let i = 0; i < n; i++) { const x = S[i], c = col(x.color, i), { rx, h, cy, top } = G2[i], id = x.id || x.label || i, hot = hl.includes(String(i)) || hl.includes(x.label), last = i === n - 1;
+      el('ellipse', { cx: 0, cy, rx, ry: h, fill: c, 'fill-opacity': hot ? .26 : .08 + i * .02, stroke: c, 'stroke-width': hot ? 4 : 2.2, 'data-k': 'vs:' + id }, sv);
+      const ex = sa(x.items).slice(0, 4), band = last ? 0 : G2[i + 1].top - top;
+      if (last) { txt(sv, x.label || '', 0, ex.length ? cy - 4 : cy + 9, { size: 27, weight: 800, fill: c, k: 'vl:' + id }); if (ex.length) txt(sv, ex.join('、'), 0, cy + 26, { size: 18, fill: SUB, k: 'vi:' + i }); continue; }
+      const two = ex.length && band >= 52, ly = top + (two ? band * .42 : band * .5 + 8);
+      txt(sv, String(x.label || '') + (ex.length && !two ? '  ' + ex.slice(0, 2).join('、') : ''), 0, ly, { size: 23, weight: 800, fill: c, k: 'vl:' + id });
+      if (two) txt(sv, '例：' + ex.join('、'), 0, ly + Math.min(24, band * .42), { size: 17, fill: SUB, k: 'vi:' + i }); }
+    if (p.title) txt(sv, p.title, -RX, G2[0].top - 18, { anchor: 'start', size: 20, fill: SUB, k: 'vt' });
+    return sv; };
+  { const f0 = R.venn; if (f0) R.venn = async p => { p = p || {}; const S = items(p.sets); if (S.length < 2) return f0(p); const both = sa(p.both || p.common), hl = arr(p.hl).map(String);
+      const s = keep('venn', p, String(S[0].label || ''), () => pickVenn(p, S, both)); try { if (s === 'cols' && S.length === 2) return vennCols(p, S, both, hl); if (s === 'nest') return vennNest(p, S, hl); } catch (e) { console.warn('venn style', s, e); }
+      return f0(p); }; }
 })();
