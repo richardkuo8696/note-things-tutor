@@ -125,6 +125,8 @@
     'html :is(#settings,#shSet) .mxCloudBlk input[type=checkbox]{width:18px!important;height:18px!important;min-width:0!important;flex:none;margin:0 2px 0 0!important;padding:0!important;accent-color:var(--ink,#111)}',
     /* 設定底部「關閉／儲存」黏在底部，但設定框有 20px 下內距，捲動時內容從按鈕下面露出來：黏到最底並把底色延伸下去 */
     'html body.ui2 #settings>.row:has(#sclose){bottom:-24px!important;padding-bottom:36px!important;margin-bottom:-24px!important}',
+    /* 手機橫向：＋選單原本靠右下 12px，正好蓋住右側直立的語音膠囊 → 改放在膠囊左邊、垂直置中 */
+    'body.ui2.v15m.v15land #agMenu{right:92px!important;left:auto!important;top:50%!important;bottom:auto!important;translate:0 -50%;transform-origin:right center!important}',
     '#u2Adv{margin:14px 0 6px;border:1px solid rgba(127,127,127,.28);border-radius:14px;padding:0 12px}',
     '#u2Adv>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:12px 0;font-weight:600;font-size:14px}',
     '#u2Adv>summary::-webkit-details-marker{display:none}',
