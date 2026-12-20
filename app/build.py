@@ -1,6 +1,7 @@
 # Note Things 正式版（12/20 Richard：MIX A 當正式版，平板裝新版就蓋過舊版、筆記保留，之前的版本都留著）
 # 產生：
 #   app.html        正式版外框（v5 外框改：學習＝MIX A、右上工具列拿掉（MIX A 自己有）、左上加「並排」「版本」）
+#   app-phone.html  手機正式版＝mixa.html＋老師聲音走媒體音量（手機 APK 的首頁）
 #   app-learn.html  學習＝mixa.html 套上 App 接線（android/bundle.py 的 build_tutor：題目送進筆記、並排、代理人）
 # 筆記／出題沿用 v5-notes.html（v5/build.py 產生），所以先跑 python3 mixa/build.py、python3 v5/build.py 再跑這支。
 # 舊版都不動：v5.html（上一版平板介面）、index.html、classic.html、mixa.html、mixa-v1.html、versions/。
@@ -45,6 +46,11 @@ css = ('<style id="appCss">#ntGoNotes,#ntGoSplit{display:none!important}'
        'html body.v15m.v15m #v15depth,html body.v15m.v15m #qTog,html body.v15m.v15m #v15mute,html body.v15m.v15m #ntq{top:66px!important}html body.v15m.v15m #cmpHud{top:112px!important}</style>')
 t = t.replace('</head>', css + '</head>', 1)
 open(os.path.join(ROOT, 'app-learn.html'), 'w', encoding='utf-8').write(t)
+
+# 手機正式版（tw.richard.v15，android-v15 外殼的 assets/index.html）：MIX A 原樣＋老師聲音走媒體音量
+m = R('mixa.html')
+j = m.find('<head>') + len('<head>')
+open(os.path.join(ROOT, 'app-phone.html'), 'w', encoding='utf-8').write(m[:j] + MEDIA + m[j:])
 
 # 外框
 sh = vg['icons'](R('v5/shell.html'))
