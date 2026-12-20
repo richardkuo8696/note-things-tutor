@@ -16,7 +16,14 @@
   const SS = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} } };
   try { localStorage.removeItem('mixa_gdrive_tok'); } catch (e) {}
   const ready = () => !!CID && !/@@/.test(CID);
-  const inApp = /; wv\)|NoteThingsApp/i.test(navigator.userAgent);
+  /* App 外殼有原生雲端硬碟授權（NTAuth.drive，Android AuthorizationClient）就用它拿權杖（12/20 Richard：App 裡也要用自己的雲端硬碟）。
+     平板正式版的學習頁在 iframe 裡，外殼的物件和回呼都在最上層頁面。沒有的舊版 APK 才算「App 裡不能用」。 */
+  const NAT = (() => { try { const n = window.NTAuth || (top !== window && top.NTAuth); return n && typeof n.drive === 'function' ? n : null; } catch (e) { return null; } })();
+  const inApp = !NAT && /; wv\)|NoteThingsApp/i.test(navigator.userAgent);
+  function natToken(interactive) { return new Promise((ok, no) => {
+    const cb = (good, v) => { if (good && v) { tok = v; exp = Date.now() + 55 * 60e3; LS.set('mixa_gdrive', '1'); SS.set('mixa_gdrive_tok', JSON.stringify({ t: tok, exp })); ok(tok); } else no(new Error(v || '沒有授權')); };
+    try { window.__ntDriveResult = cb; if (top !== window) top.__ntDriveResult = cb; } catch (e) {}
+    try { NAT.drive(!!interactive); } catch (e) { no(new Error('雲端硬碟授權無法使用')); } }); }
   let tok = '', exp = 0;
   try { const o = JSON.parse(SS.get('mixa_gdrive_tok') || 'null'); if (o && o.exp > Date.now() + 120e3) { tok = o.t; exp = o.exp; } } catch (e) {}
   let  tc = null, fileId = LS.get('mixa_gdrive_file') || '', folder = LS.get('mixa_gdrive_folder') || '', timer = 0, state = '', busy = false;
@@ -28,6 +35,7 @@
   async function token(interactive) {
     if (tok && Date.now() < exp - 60000) return tok;
     if (!ready()) throw new Error('還沒設定 Google 用戶端 ID');
+    if (NAT) return natToken(interactive);
     if (inApp) throw new Error('App 裡不能登入 Google，請用瀏覽器開網頁版');
     await loadGis();
     return new Promise((ok, no) => {
@@ -51,6 +59,10 @@
   function loadPicker() { pickerOnTop(); return new Promise((ok, no) => { const go = () => window.gapi.load('picker', { callback: ok, onerror: () => no(new Error('載入資料夾選擇器失敗')) });
     if (window.gapi && gapi.load) return go(); const s = document.createElement('script'); s.src = 'https://apis.google.com/js/api.js'; s.onload = go; s.onerror = () => no(new Error('載入資料夾選擇器失敗')); document.head.appendChild(s); }); }
   async function pickFolder() {
+    /* App 裡跑不動 Google 的資料夾選擇器（它只認網站網址）：改成用（或建立）雲端硬碟最上層的「Note Things」資料夾 */
+    if (NAT) { await token(true); try { const ff = await (await api(API + '/files?q=' + q("name='Note Things' and mimeType='application/vnd.google-apps.folder' and trashed=false") + '&fields=files(id,name)&spaces=drive')).json();
+        const f = ff.files && ff.files[0]; if (f) { folder = f.id; fileId = ''; LS.set('mixa_gdrive_folder', f.id); LS.set('mixa_gdrive_fname', f.name); LS.set('mixa_gdrive_file', ''); render(); return f; } } catch (e) {}
+      const id = await mkFolder(); return { id, name: 'Note Things' }; }
     const t = await token(true); await loadPicker();
     return new Promise((ok, no) => {
       const P = google.picker, v = new P.DocsView(P.ViewId.FOLDERS).setIncludeFolders(true).setSelectFolderEnabled(true).setMimeTypes('application/vnd.google-apps.folder');
@@ -66,6 +78,7 @@
     folder = id; fileId = ''; LS.set('mixa_gdrive_folder', id); LS.set('mixa_gdrive_fname', 'Note Things'); LS.set('mixa_gdrive_file', ''); render(); return id; }
   /* 雲端空間「從雲端硬碟加入」：讓使用者在選擇器裡勾自己原本的檔案（選了 App 才有權限讀） */
   async function pickFiles(parent) {
+    if (NAT) throw new Error('App 裡不能挑雲端硬碟原有的檔案：請用「上傳」把檔案加進來，或用網頁版挑選');
     const t = await token(true); await loadPicker();
     return new Promise((ok, no) => {
       const P = google.picker, v = new P.DocsView(P.ViewId.DOCS).setIncludeFolders(true).setSelectFolderEnabled(false).setMode(P.DocsViewMode.LIST);
