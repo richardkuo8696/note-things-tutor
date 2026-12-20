@@ -30,6 +30,7 @@ jobs:
           cp -r sbe/lib $A/sbe/
           cp manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png $A/
           cp vendor/three.min.js $A/vendor/
+          mkdir -p $A/vendor/silero && cp vendor/silero/* $A/vendor/silero/   # 12/20 人聲偵測（Silero VAD，PR 375）
       - name: Build
         env: { VERSION_CODE: "${{ github.run_number }}" }
         run: |
