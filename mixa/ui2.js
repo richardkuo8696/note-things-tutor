@@ -83,6 +83,10 @@
     '@keyframes u2Tick{0%{transform:scale(.6)}100%{transform:none}}',
     /* AI 用量：說明長句收掉，只看數字 */
     'body.ui2 .ntq-note{display:none!important}',
+    /* 深色時設定裡的勾選框、單選、下拉、捲軸用深色原生樣式（原本白方塊很刺眼）；只套面板，不套整頁以免 iframe 底色變不透明 */
+    'body[data-theme=ntd] :is(#settings,#clov,#mxSkEd,#shSet){color-scheme:dark}',
+    /* 對話鍵原本青綠色：跟右上角開關一樣黑白（淺色黑字白底、深色亮字灰底） */
+    'html body.ui2 #cvBtn{color:var(--ink)!important;background:var(--pane,#fff)!important;border:1px solid rgba(127,127,127,.22)!important;box-shadow:0 4px 14px rgba(0,0,0,.08)!important;transition:transform .2s,box-shadow .2s!important}html body.ui2 #cvBtn:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(0,0,0,.12)!important}html body.ui2 #cvBtn svg,html body.ui2 #cvBtn svg *{stroke:currentColor!important}html body.ui2 #cvAll{color:var(--ink)!important;opacity:.65;transition:opacity .2s}html body.ui2 #cvAll:hover{opacity:1}',
     /* ---------- 換主題：圓形擴散 ---------- */
     'html.u2wipe::view-transition-old(root),html.u2wipe::view-transition-new(root){animation:none;mix-blend-mode:normal}',
     'html.u2wipe::view-transition-new(root){animation:u2Wipe .6s ' + EZ + ' both}',
@@ -106,6 +110,24 @@
   };
   aur();
   setTimeout(aur, 1500);
+
+  /* 主題選單貼在左欄「主題」鍵旁邊：原本用 bottom 固定在畫面下半（是給一長串舊主題排的），現在只剩深色／淺色，會離按鈕很遠 */
+  const thPos = () => {
+    const th = document.getElementById('themes');
+    if (!th || th.__u2) return;
+    th.__u2 = 1;
+    new MutationObserver(() => {
+      if (!document.body.classList.contains('ui2') || !th.classList.contains('show')) return;
+      const t = [...document.querySelectorAll('#rail button')].find(b => b.title === '主題');
+      const r = t && t.getBoundingClientRect();
+      if (!r || !r.width) return;
+      const h = th.offsetHeight || 120;
+      th.style.setProperty('bottom', 'auto', 'important');
+      th.style.setProperty('top', Math.round(Math.max(12, Math.min(innerHeight - h - 12, r.top - 6))) + 'px', 'important');
+    }).observe(th, { attributes: true, attributeFilter: ['class'] });
+  };
+  thPos();
+  setTimeout(thPos, 1500);
 
   if (RM) return;
   /* 換深色／淺色：App 本來就用 View Transition 換主題，這裡只告訴它從按的位置畫圓擴散 */
