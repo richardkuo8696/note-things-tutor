@@ -45,7 +45,7 @@ MEDIA = MEDIA + HIDE
 t = t[:i] + vg['BRIDGE'] + MEDIA + t[i:]
 # 外框左上已有「並排」：學習頁左側欄裡 App 加的「主畫面」「並排」藏起來（「交辦 Claude」留著）
 # 學習頁變窄（並排或直拿，MIX A 換成手機版面 body.v15m）時，它最上面一排開關會跑到左上角、被外框的膠囊蓋住 → 往下移一排
-css = ('<style id="appCss">#ntGoNotes,#ntGoSplit{display:none!important}'
+css = ('<style id="appCss">#ntGoNotes,#ntGoSplit,.mxDrv{display:none!important}'
        'html body.v15m.v15m #v15depth,html body.v15m.v15m #qTog,html body.v15m.v15m #v15mute,html body.v15m.v15m #ntq{top:66px!important}html body.v15m.v15m #cmpHud{top:112px!important}</style>')
 t = t.replace('</head>', css + '</head>', 1)
 open(os.path.join(ROOT, 'app-learn.html'), 'w', encoding='utf-8').write(t)
@@ -117,7 +117,7 @@ sh = rep(sh, '#bSplit.on svg{color:var(--g2)}\n</style>', '#bSplit.on svg{color:
 sh = rep(sh, '<small>12/15 的平板介面，筆記資料共用；重開 App 回到正式版</small></button></div>',
          '<small>12/15 的平板介面，筆記資料共用；重開 App 回到正式版</small></button><button id="bUi2">新版介面動畫：<span id="ui2N"></span></button></div>', 'app 介面 2 開關')
 UI2JS = """
-function segPos(){const g=$('segi');if(!g)return;const fo=$('bFolder').classList.contains('on'),k={L:0,N:1,Q:2}[mode],bs=document.querySelectorAll('#seg button');
+function segPos(){const g=$('segi');if(!g)return;const fo=$('bFolder').classList.contains('on'),k={L:0,N:1,Q:1}[mode],bs=document.querySelectorAll('#seg button');
   if(fo){const a=$('seg').getBoundingClientRect(),f=$('bFolder').getBoundingClientRect();g.style.width=f.width+'px';g.style.transform='translateX('+Math.round(f.left-a.left)+'px)';}
   else if(bs[k]){g.style.width=bs[k].offsetWidth+'px';g.style.transform='translateX('+bs[k].offsetLeft+'px)';}
   bs.forEach((b,i)=>b.classList.toggle('on',!fo&&i===k));}
@@ -127,6 +127,15 @@ document.documentElement.classList.toggle('noui2',!ui2On());$('ui2N').textConten
 $('bUi2').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_ui2',ui2On()?'0':'1');}catch(x){}location.reload();};
 """
 sh = rep(sh, "F.T.src='app-learn.html';", UI2JS + "F.T.src='app-learn.html';", 'app 介面 2 程式')
+# 筆記、出題合併（12/20 Richard：不要再分筆記跟出題，全部在筆記裡解決；出題變成檔案頁左側的「出題」主資料夾，AI 出的題目也放那裡）。
+# 分頁只留「學習」「筆記」；按「筆記」回到目前打開的那本（筆記或出題庫都可以，不再強制切回筆記庫），選取框在出題庫時也停在「筆記」。
+import re as _re
+_n = len(_re.findall(r'<button data-m="Q">.*?出題</button>', sh))
+if _n != 1:
+    sys.exit('app/build.py: 找不到出題分頁（%d）' % _n)
+sh = _re.sub(r'<button data-m="Q">.*?出題</button>', '', sh)
+MERGEJS = "document.querySelectorAll('#seg button').forEach(b=>{if(b.dataset.m==='N')b.onclick=()=>set(nMode());});\n"
+sh = rep(sh, "F.T.src='app-learn.html';", MERGEJS + "F.T.src='app-learn.html';", 'app 筆記分頁不切庫')
 sh = sh.replace('</body>', '<script>\n' + R('app/tap.js') + '\n</script>\n</body>', 1) if sh.count('</body>') == 1 else sys.exit('app/build.py: 外框 </body> 不是一個')
 open(os.path.join(ROOT, 'app.html'), 'w', encoding='utf-8').write(sh)
 print('app: shell %d, learn %d chars' % (len(sh), len(t)))

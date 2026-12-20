@@ -4446,7 +4446,7 @@ body.v15m.v15land #agToday{margin-top:8px}
 @media (max-width:380px){#solveBar button{padding:0 9px}#solveBar button[data-k] svg{display:none}#solveBar button.sbEnd svg{display:block}}
 
 </style>
-<style id="appCss">#ntGoNotes,#ntGoSplit{display:none!important}html body.v15m.v15m #v15depth,html body.v15m.v15m #qTog,html body.v15m.v15m #v15mute,html body.v15m.v15m #ntq{top:66px!important}html body.v15m.v15m #cmpHud{top:112px!important}</style></head>
+<style id="appCss">#ntGoNotes,#ntGoSplit,.mxDrv{display:none!important}html body.v15m.v15m #v15depth,html body.v15m.v15m #qTog,html body.v15m.v15m #v15mute,html body.v15m.v15m #ntq{top:66px!important}html body.v15m.v15m #cmpHud{top:112px!important}</style></head>
 <body data-theme="ntd"><style id="ntCss">
 #rail #ntGoSplit.on{background:var(--sel);color:var(--ink)}
 /* 並排時省電：背景裝飾動畫暫停，把效能留給手寫與語音 */
@@ -13950,7 +13950,7 @@ const Tablet=(()=>{let since=0,until=0,timer=0,busy=false;
     const data={subject:cur?cur.name:'家教練習',title:cl(a.title||'家教練習'),id:'tutor-'+Date.now(),start:0,updatedAt:new Date().toISOString(),items};
     if(window.__ntApk&&window.__ntSend){const er=await window.__ntSend(data);if(er)return '送出失敗：'+er;}else{try{const r=await fetch(url(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({s:sec(),op:'push',data})});const j=await r.json();if(!j.ok)return '送出失敗：'+(j.err||r.status);}catch(e){return '送出失敗：'+e.message;}}
     if(!window.__ntApk){since=Date.now()-3000;until=Date.now()+40*60000;first=true;poll();}Board.run('quiz',{title:(data.title||'練習')+'（也送到平板了）',items:items.slice(0,window.__ntApk?3:99).map(x=>({tag:x.tag,q:x.q}))});
-    return figNote+(window.__ntApk?'已在筆記的出題頁建立新檔案「'+data.title+'」（'+items.length+' 題），畫面已並排顯示手寫頁。':'已送到平板（約 10～20 秒後出現在手寫筆記 App 出題模式）。')+'請學生寫完按紙飛機，你會自動收到作答圖片。現在先停下來等他。';}
+    return figNote+(window.__ntApk?'已在檔案頁「出題」資料夾建立新檔案「'+data.title+'」（'+items.length+' 題），畫面已並排顯示手寫頁。':'已送到平板（約 10～20 秒後出現在手寫筆記 App 出題模式）。')+'請學生寫完按紙飛機，你會自動收到作答圖片。現在先停下來等他。';}
   let first=false;function poll(){clearTimeout(timer);if(Date.now()>until)return;timer=setTimeout(async()=>{if(busy)return poll();busy=true;
     try{const r=await fetch(url()+'?op=poll&s='+encodeURIComponent(sec())+'&since='+since);const j=await r.json();if(j&&j.b64){since=j.t;await got(j);}}catch(e){}busy=false;poll();},first?0:2000);first=false;}
   async function got(j){hint('收到平板作答，批改中…');let J;try{J=await toJpeg('data:'+(j.mime||'image/png')+';base64,'+j.b64,1024);}catch(e){hint('平板作答圖片讀不出來');return;}
