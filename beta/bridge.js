@@ -572,12 +572,13 @@ class TriLive extends EventTarget {
     this.run(T, o).catch(e => { if (T.cut) return; if (e.name === 'AbortError') return; err(e.message || String(e)); T.llmDone = true; this.say(T, '', true); if (T.spoken.trim()) T.tts.end(); else { T.tts.cancel(); T.ttsDone = true; } this.maybeEnd(T); }); }
 
   playAudio(T, a, al) { if (this.turn !== T || T.cut) return;
+        if (!T.firstAudio && /學生|打字/.test(T.why) && window.__mixQ) try { window.__mixQ(null); } catch (e) {}
         if (!T.firstAudio) { T.firstAudio = true; T.lat.voice = now(); T.a0 = now(); this.playEnd = now(); if (T.lat.t0) { G.lastVoice = (T.lat.voice - T.lat.t0) / 1000; UI.tick(); } }
         if (al && al.chars) al.chars.forEach((c, k) => T.marks.push({ t: T.aud + (al.charStartTimesMs[k] || 0), c }));
         const ms = (a.length * 3 / 4) / 48; if (MSYNC()) this.cueScan(T, Math.max(this.playEnd, now()), al, ms, a); T.aud += ms; this.playEnd = Math.max(this.playEnd, now()) + ms;
         this.emit({ serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: a } }] } } }); }
 
-  say(T, s, flushNow) { if (T.cut) return; if (s) { T.said += s; T.curText += s; this.emit({ serverContent: { outputTranscription: { text: s } } }); }
+  say(T, s, flushNow) { if (T.cut) return; if (s) s = s.replace(/\uFEFF|ï»¿/g, '');   /* 模型被要求「不要輸出」時偶爾吐出 BOM（或被當成 Latin-1 的 ï»¿），不能念出來，也會擋到問句判斷 */ if (s) { T.said += s; T.curText += s; this.emit({ serverContent: { outputTranscription: { text: s } } }); }
     /* 串流是一小段一小段來的：結尾還在寫的數字或式子（例如「2」後面可能接「5 m/s」）先留著，下一段來了再一起轉成念法 */
     let raw = (T.hold || '') + (s || ''); T.hold = '';
     if (!flushNow) { const m = raw.match(HOLD_RE); if (m && m[0].length < 40) { T.hold = m[0]; raw = raw.slice(0, m.index); } }
@@ -777,6 +778,10 @@ class TriLive extends EventTarget {
     if (prog && !String(T.spoken || '').trim()) { this.cont.empty = (this.cont.empty || 0) + 1; if (this.cont.empty >= 2) { Log.add('接著教', '老師連續兩次沒開口，先停下等你'); return; } } else this.cont.empty = 0;
     const wait = T.narAsk || ownAsk || (prog && this.cont.pending);
     if (wait) this.cont.pending = true;
+    /* 問題要留在畫面上：取這段話最後的問句（最後一個句號之後、以問號結尾的那一兩句） */
+    if (wait && !(prog && !String(T.spoken || '').trim())) { try { const sp = String(T.spoken || '').replace(/\s+/g, ' ').replace(/[^\u3000-\u9fff\uff00-\uffefA-Za-z0-9）)」』]+$/, '').trim(), m = sp.match(/([^。！!；;]*[？?])\s*$/); let qq = m ? m[1].replace(/^[，,、\s]+/, '').trim() : '';
+        /* 題目的條件常在問句前面幾句（「一顆石頭從靜止落下，3 秒後落地，取 g＝10。請問…？」）：往前多帶最多兩句，遇到「換你了／來試一題」這種開頭就停 */
+        if (qq) { const segs = sp.slice(0, sp.length - m[0].length).match(/[^。！!；;]+[。！!；;]/g) || []; for (let k = segs.length - 1, n = 0; k >= 0 && n < 2; k--, n++) { const g = segs[k].trim(); if (/換你|試一題|試試看|考考你|考你|來練習|練習一下|問你一個|來算一題/.test(g) || /[？?]/.test(g) || (g + qq).length > 150) break; if (!/這|它|此|上面|剛才|以上/.test(qq) && !/\d/.test(g)) break; qq = g + qq; } } if (qq.length >= 4 && window.__mixQ) window.__mixQ(qq); } catch (e) {} }
     if (wait) { Log.add('接著教', '老師問了問題，等你回答'); const t0 = now(); const chk = () => { if (this.turn !== T || this.vc) return; const quiet = now() - Math.max(this.playEnd, (this.V && this.V.loud) || 0, this.lat.pLast || 0);
         if (now() - t0 > 600000) return; if (quiet < 35000) { this.contTm = setTimeout(chk, 1000); return; }
         if (this.cont.nudges >= 1) return; this.cont.nudges = (this.cont.nudges || 0) + 1; this.onText('（系統：學生大約 30 秒沒有回答。用一句話換個方式再問，或給一個小提示；不要說出答案、不要換主題。）'); };

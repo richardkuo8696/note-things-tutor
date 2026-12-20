@@ -141,6 +141,15 @@ const SBV=(()=>{
   function dkNow(){try{let e=document.getElementById('board')||document.body,c='';for(;e&&e.nodeType===1;e=e.parentElement){c=getComputedStyle(e).backgroundColor;const m=c.match(/[\d.]+/g);if(m&&(m.length<4||+m[3]>.5))break;c='';}
     if(!c)c=getComputedStyle(document.body).backgroundColor;const m=(c.match(/[\d.]+/g)||[255,255,255]).map(Number),lum=(0.2126*m[0]+0.7152*m[1]+0.0722*m[2])/255;return {dark:lum<.42,lum,bg:'rgb('+m[0]+','+m[1]+','+m[2]+')'};}catch(e){return {dark:false,lum:1,bg:'#fff'};}}
   window.__mixShowing=()=>!!ov&&ov.style.display!=='none';
+  /* 老師的問題卡（12/20 Richard：老師口頭出題，畫面上沒有，聽完就忘了題目）。
+     根因：分鏡的 ask 只念不畫；大腦自己講的問題、分鏡 say 最後一句的問題也都只有聲音。
+     現在老師這段講完、停下來等學生回答時（bridge contArm 判斷「問了問題」），把問題本身固定顯示在畫板上方，直到下一段新畫面開始或學生回答完老師開口。 */
+  let qEl=null;
+  window.__mixQ=t=>{try{t=String(t||'').trim();if(!t){if(qEl){qEl.classList.remove('on');}return;}
+    if(!qEl){const st=document.createElement('style');st.textContent='#mixQ{position:fixed;z-index:40;display:flex;gap:10px;align-items:flex-start;max-width:min(760px,calc(100vw - 40px));padding:12px 18px;border-radius:16px;background:var(--pane,#fff);color:var(--ink,#111);border:1.5px solid var(--ink,#111);box-shadow:0 8px 28px rgba(0,0,0,.16);font:600 19px/1.45 "Noto Sans TC",system-ui,sans-serif;opacity:0;transform:translate(-50%,-8px);transition:opacity .28s ease,transform .32s cubic-bezier(.2,.8,.2,1);pointer-events:none}#mixQ.on{opacity:1;transform:translate(-50%,0)}#mixQ b{flex:none;font:700 12px/1 system-ui,sans-serif;letter-spacing:.08em;padding:6px 8px;border-radius:8px;background:var(--ink,#111);color:var(--pane,#fff);margin-top:3px}@media (prefers-reduced-motion:reduce){#mixQ{transition:none}}';document.head.appendChild(st);
+      qEl=document.createElement('div');qEl.id='mixQ';qEl.setAttribute('role','status');qEl.innerHTML='<b>問題</b><span></span>';document.body.appendChild(qEl);}
+    qEl.lastChild.textContent=t;const b=box();qEl.style.left=(b.l+b.w/2)+'px';qEl.style.top=(b.t+12)+'px';requestAnimationFrame(()=>qEl.classList.add('on'));}catch(e){}};
+
   function mount(){if(ov)return;mAR=arNow();
     ov=document.createElement('div');ov.id='sbOv';ov.style.cssText='position:fixed;display:none;overflow:hidden;background:#fff;pointer-events:none';
     /* 舞台（引擎的邏輯畫面）大小跟著畫板的實際大小：以前一律 1280 寬，手機畫板約 400 寬 → 整個畫面縮成 0.3 倍，字只剩 6–8px（12/20 截圖「字太小」的根因）。
@@ -220,7 +229,7 @@ const SBV=(()=>{
   function setBoard(){try{const f=[],w=[];shown().forEach(x=>{Object.values(x.show||{}).forEach(p=>{if(p&&p.kind==='tex')[].concat(p.src||[]).forEach(s=>f.push(String(s).slice(0,60)));if(p&&p.kind==='kin'&&p.want)w.push(String(p.want).slice(0,60));});if(x.say)w.push(String(x.say).slice(0,40));});
     V15.board={t:Date.now(),title:A.title||'',f:f.slice(-4),w:w.slice(-4)};}catch(e){}}
   function push(my){if(!A||A.my!==my)return;if(A.h&&!A.go)return;const n=A.frames.length;if(n<=A.sent)return;const spec={title:A.title||'',frames:shown(),cue:!!A.h};const first=!A.sent;A.sent=n;const a=A;
-    if(first){E=a;ov.style.display='block';place();try{Idle.hide();}catch(e){}const ms=T()-A.t0;log('MIX A','第一格上畫板 '+(ms/1000).toFixed(1)+' 秒');try{GT.status('');}catch(e){}
+    if(first){try{window.__mixQ(null);}catch(e){}E=a;ov.style.display='block';place();try{Idle.hide();}catch(e){}const ms=T()-A.t0;log('MIX A','第一格上畫板 '+(ms/1000).toFixed(1)+' 秒');try{GT.status('');}catch(e){}
       try{window.__cmpFirst&&window.__cmpFirst();}catch(e){}try{window.__triGateOpen&&window.__triGateOpen();}catch(e){}
       engCmd('play',spec).then(r=>onOv(r,my,a)).catch(e=>log('MIX A','播放失敗：'+String(e.message||e).slice(0,40)));}
     else engCmd('extend',spec).then(r=>onOv(r,my,a)).catch(()=>{});
