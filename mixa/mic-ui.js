@@ -48,7 +48,8 @@
     if(!$('mxMicP')&&$('vbtn')){const b=document.createElement('button');b.type='button';b.id='mxMicP';b.onclick=e=>{e.stopPropagation();setPause(!window.__micPaused());};B.append(b);}
     place();sync();};
   /* 平板：放在語音鍵右邊（小鍵盤在左邊，左右對稱） */
-  const place=()=>{const b=$('mxMicP'),v=$('vbtn');if(!b||!v||!B||B.classList.contains('v15m'))return;const r=v.getBoundingClientRect();
+  /* 語音鍵的「排版位置」：不含 hover 上浮、按下縮小等 transform，旁邊的鍵照這個放才不會跟著晃（12/20 Richard：滑鼠移到麥克風，旁邊按鈕會晃） */const vbox=v=>{const p=v.offsetParent;if(!p)return v.getBoundingClientRect();const q=p.getBoundingClientRect(),l=q.left+p.clientLeft+v.offsetLeft,t=q.top+p.clientTop+v.offsetTop;return{left:l,top:t,width:v.offsetWidth,height:v.offsetHeight,right:l+v.offsetWidth,bottom:t+v.offsetHeight};};
+  const place=()=>{const b=$('mxMicP'),v=$('vbtn');if(!b||!v||!B||B.classList.contains('v15m'))return;const r=vbox(v);
     if(!r.width){b.style.visibility='hidden';return;}const L=Math.round(r.right+14)+'px',T=Math.round(r.top+r.height/2-22)+'px';if(b.style.left!==L)b.style.left=L;if(b.style.top!==T)b.style.top=T;b.style.visibility='';};
   const boot=()=>{inject();setInterval(inject,500);addEventListener('resize',place);};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
