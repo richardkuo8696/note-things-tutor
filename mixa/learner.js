@@ -89,7 +89,8 @@
         const log = groups[k].map(r => (r.u ? '學生：' + r.u + '\n' : '') + (r.d.length ? '（畫面：' + r.d.join('；') + '）\n' : '') + (r.a ? '老師：' + r.a : '')).join('\n---\n');
         const old = D.subjects[k] ? D.subjects[k].text : '';
         const msg = '舊的學生檔案：\n' + (D.profile || '（還沒有）') + '\n\n科目：' + k + '\n舊的科目檔案：\n' + (old || '（還沒有）') + '\n\n最近上課的紀錄：\n' + log;
-        const r = await B.claude({ model: B.HAIKU, max_tokens: 3000, system: [{ type: 'text', text: SYS }], messages: [{ role: 'user', content: msg }] });
+        const r = await B.claude({ model: B.HAIKU, max_tokens: 8000, system: [{ type: 'text', text: SYS }], messages: [{ role: 'user', content: msg }] });
+        if (r.stop === 'max_tokens') throw new Error('寫太長被截斷（' + k + '）');   /* 12/20：以前上限 3000，檔案變長後每次都寫到一半被切，JSON 沒收尾 →「格式不對」 */
         const raw = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join(''), m = raw.match(/\{[\s\S]*\}/);
         const o = m ? JSON.parse(m[0]) : null; if (!o) throw new Error('格式不對');
         /* 學生自己寫的行（我：）就算 AI 漏了也補回來 */

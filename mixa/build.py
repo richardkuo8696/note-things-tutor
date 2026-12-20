@@ -294,8 +294,7 @@ def report_fix(s):
 def variant_fix(s):
     """12/20 晚兩個測試版（mixa-s.html／mixa-h.html，window.__mixVar）要的 call0 小改；正式版沒有 __mixVar，行為不變。
     A 版：先接話的請求（task sback）不思考（Sonnet 5.5 只能用 between_tools 關），寫完一句就停（meta.abort）。
-    B 版：所有 Sonnet 呼叫（教學路線、精細版…）都換 Haiku。"""
-    s = sub1(s, "if(/opus/.test(m))m='claude-sonnet-5-5';", "if(/opus/.test(m))m='claude-sonnet-5-5';if(window.__mixVar==='h'&&/sonnet/.test(m))m='claude-haiku-5-5';", '測試版 B：全部 Haiku')
+    （B 版全部 Haiku 12/20 試過後放棄）"""
     s = sub1(s, "const ac=timeout?new AbortController():null,tmo=ac?setTimeout(()=>ac.abort(),timeout):0;",
              "const ac=timeout?new AbortController():null,tmo=ac?setTimeout(()=>ac.abort(),timeout):0;if(meta&&ac)meta.abort=()=>{try{ac.abort();}catch(e){}};", '測試版 A：接話寫完就停')
     s = sub1(s, "else if(/sonnet/.test(m)&&task==='draw'&&", "else if(/sonnet/.test(m)&&task==='sback')body.thinking={type:'between_tools'};else if(/sonnet/.test(m)&&task==='draw'&&", '測試版 A：接話不思考')
@@ -457,7 +456,7 @@ def page():
     (ROOT / 'mixa.html').write_text(s, encoding='utf8')
     print('mixa.html', len(s))
     # 兩個測試版（Richard 12/20 晚）：跟 mixa.html 完全同一份，只多一個 window.__mixVar；正式版不受影響
-    for var, fn, ttl in (('s', 'mixa-s.html', 'A 測試版（Sonnet＋先接話）'), ('h', 'mixa-h.html', 'B 測試版（全部 Haiku）')):
+    for var, fn, ttl in (('s', 'mixa-s.html', 'A 測試版（Sonnet＋先接話）'),):
         v = sub1(s, 'window.__vlab=1;', "window.__vlab=1;window.__mixVar='" + var + "';", '測試版旗標 ' + var)
         v = sub1(v, '<title>Note Things：MIX A 引擎</title>', '<title>Note Things：' + ttl + '</title>', '測試版標題 ' + var)
         (ROOT / fn).write_text(v, encoding='utf8')

@@ -816,8 +816,15 @@
   }
 
   /* ---------- 螢幕空間排版：保證不疊、不出框、字夠大 ---------- */
+  /* 縮到角落的面板（pin）：12/20 晚 Richard「前一張動畫一閃就消失，來不及看」。
+     面板加 "pin":true（或因為放不下被引擎收掉時），不刪掉，改縮小放在右邊一條（窄舞台放上面一條）當參考，最多 2 塊；主畫面只用剩下的區域排。
+     同一個 id 再 show 一次、沒寫 pin → 回到主畫面；hide 才真的收掉。 */
+  let LAYA = null; const PIN_MAX = 2;
+  const pinArea = n => { if (!n) return null; if (AREA.w >= 760) { const sw = Math.round(AREA.w * .24); return { main: { x: AREA.x, y: AREA.y, w: AREA.w - sw - GAP, h: AREA.h }, strip: { x: AREA.x + AREA.w - sw, y: AREA.y, w: sw, h: AREA.h }, dir: 'col' }; }
+    const sh = Math.round(AREA.h * .22); return { main: { x: AREA.x, y: AREA.y + sh + GAP, w: AREA.w, h: AREA.h - sh - GAP }, strip: { x: AREA.x, y: AREA.y, w: AREA.w, h: sh }, dir: 'row' }; };
+  const pinCells = (n, pa) => { const S = pa.strip, g = 14, out = []; for (let i = 0; i < n; i++) out.push(pa.dir === 'col' ? { x: S.x, y: S.y + i * ((S.h - g * (n - 1)) / n + g), w: S.w, h: (S.h - g * (n - 1)) / n } : { x: S.x + i * ((S.w - g * (n - 1)) / n + g), y: S.y, w: (S.w - g * (n - 1)) / n, h: S.h }); return out; };
   function arrangements(n) {
-    const A = AREA, g = GAP; const out = [];
+    const A = LAYA || AREA, g = GAP; const out = [];
     const row = (ws) => { let x = A.x; const tot = ws.reduce((a, b) => a + b, 0); return ws.map(w => { const cw = (A.w - g * (ws.length - 1)) * w / tot; const r = { x, y: A.y, w: cw, h: A.h }; x += cw + g; return r; }); };
     const col = (hs) => { let y = A.y; const tot = hs.reduce((a, b) => a + b, 0); return hs.map(h => { const ch = (A.h - g * (hs.length - 1)) * h / tot; const r = { x: A.x, y, w: A.w, h: ch }; y += ch + g; return r; }); };
     if (n === 1) out.push({ name: '1', cells: [{ ...A }] });
@@ -887,15 +894,22 @@
       for (let [id, p] of Object.entries(f.show && typeof f.show === 'object' ? f.show : {})) { if (!p || typeof p !== 'object') { if (p == null || p === false) continue; p = { kind: 'text', src: [String(p)] }; SB.issues.push({ kind: 'show-str', panel: id, msg: '面板內容不是物件，改當文字顯示' }); }   /* 模型偶爾把面板寫成一串字（"a":"說明…"）：以前 'cap' in 字串 直接丟錯，整段播放失敗（12/20 上課紀錄） */ const P = { ...p, id }; if (!('cap' in p) && cur.get(id) && cur.get(id).cap && cur.get(id).kind === p.kind) P.cap = cur.get(id).cap;   /* 換了種類＝換了內容，舊標題不留 */ cur.set(id, P); touched.set(id, fi); F.rendered[id] = await renderPanel(P); { const w = yld(); if (w) await w; } }
       // 引擎自動收畫面：同時最多 3 塊；放不下就收掉最久沒動的（不是焦點的）
       const focusIds = new Set(F.focus.map(s => String(s).split(':')[0]));
-      let vis = [...cur.keys()];
+      /* 縮到角落的面板不算在主畫面的 3 塊裡 */
+      let pins = [...cur.keys()].filter(id => cur.get(id) && cur.get(id).pin).sort((a, b) => touched.get(b) - touched.get(a));
+      while (pins.length > PIN_MAX) { const d = pins.pop(); cur.delete(d); }
+      let vis = [...cur.keys()].filter(id => !pins.includes(id));
+      const setLA = () => { const pa = pinArea(pins.length); LAYA = pa ? pa.main : null; };
+      /* 放不下要收掉一塊時：這塊至少已經看過一格、角落還有位子 → 縮到角落留著，不直接消失 */
+      const dropOrPin = d => { if (pins.length < PIN_MAX && touched.get(d) < fi && !(F.rendered[d] && touched.get(d) === fi)) { cur.set(d, { ...cur.get(d), pin: true }); pins.unshift(d); setLA(); SB.log.push('f' + fi + ' ' + d + ' 縮到角落'); } else cur.delete(d); };
+      setLA();
       const sizeOf = id => { for (let k = fi; k >= 0; k--) if (SB.frames[k] && SB.frames[k].rendered[id]) return SB.frames[k].rendered[id]; return F.rendered[id]; };
       let lay;
       while (true) {
-        if (vis.length > 3) { vis.sort((a, b) => ((touched.get(b) === fi) - (touched.get(a) === fi)) || (focusIds.has(b) - focusIds.has(a)) || touched.get(b) - touched.get(a)); const drop = vis.pop(); cur.delete(drop); SB.issues.push({ kind: 'auto-hide', frame: fi, msg: drop + ' 放不下被自動收起' }); SB.log.push(`f${fi} 自動收起 ${drop}`); continue; }
+        if (vis.length > 3) { vis.sort((a, b) => ((touched.get(b) === fi) - (touched.get(a) === fi)) || (focusIds.has(b) - focusIds.has(a)) || touched.get(b) - touched.get(a)); const drop = vis.pop(); dropOrPin(drop); if (!pins.includes(drop)) SB.issues.push({ kind: 'auto-hide', frame: fi, msg: drop + ' 放不下被自動收起' }); SB.log.push(`f${fi} 自動收起 ${drop}`); continue; }
         const items = vis.map(id => { const r = F.rendered[id] || sizeOf(id); return { id, w: r.w, h: r.h, minF: r.minF, focus: focusIds.has(id) }; });
         lay = layout(items, lastLay);
         if (lay.ok || vis.length <= 1) break;
-        vis.sort((a, b) => ((touched.get(b) === fi) - (touched.get(a) === fi)) || (focusIds.has(b) - focusIds.has(a)) || touched.get(b) - touched.get(a)); const drop = vis.pop(); cur.delete(drop); SB.issues.push({ kind: 'auto-hide', frame: fi, msg: drop + ' 放不下被自動收起' }); SB.log.push(`f${fi} 放不下、自動收起 ${drop}`);
+        vis.sort((a, b) => ((touched.get(b) === fi) - (touched.get(a) === fi)) || (focusIds.has(b) - focusIds.has(a)) || touched.get(b) - touched.get(a)); const drop = vis.pop(); dropOrPin(drop); if (!pins.includes(drop)) SB.issues.push({ kind: 'auto-hide', frame: fi, msg: drop + ' 放不下被自動收起' }); SB.log.push(`f${fi} 放不下、自動收起 ${drop}`);
       }
       if (!lay.ok && lay.res.length === 1 && lay.res[0].s * (F.rendered[lay.res[0].id] || sizeOf(lay.res[0].id)).minF >= SOFT_MIN) { lay.ok = true; SB.log.push(`f${fi} ${lay.res[0].id} 整塊稍縮（字 ${(lay.res[0].s * (F.rendered[lay.res[0].id] || sizeOf(lay.res[0].id)).minF).toFixed(1)}px），不裁切`); }   // 只差一點：寧可字小一點點，也不要裁掉整張圖的頭尾
       if (!lay.ok) { // 字級是硬底線：單一面板放到最大也達不到 → 不再縮小，改用鏡頭推近「正在講的那一塊」
@@ -907,6 +921,8 @@
         let ox, oy; if (reg) { ox = reg.w <= vw ? reg.x + reg.w / 2 - vw / 2 : reg.x; oy = reg.h <= vh ? reg.y + reg.h / 2 - vh / 2 : reg.y; } else if (prevV) { ox = prevV.ox; oy = prevV.oy; } else { ox = 0; oy = 0; }
         r0.ox = cl(ox, 0, Math.max(0, rr.w - vw)); r0.oy = cl(oy, 0, Math.max(0, rr.h - vh)); r0.vw = vw; r0.vh = vh;
         SB.log.push(`f${fi} ${r0.id} 推近 ×${r0.s.toFixed(2)} 看 (${r0.ox | 0},${r0.oy | 0})`); }
+      LAYA = null;
+      { const pa = pinArea(pins.length); if (pa) { const cs = pinCells(pins.length, pa); pins.forEach((id, i) => { const rr = F.rendered[id] || sizeOf(id); if (!rr) return; const c = cs[i]; lay.res.push({ id, cell: c, s: Math.min((c.w - 2 * PAD) / rr.w, (c.h - 2 * PAD) / rr.h, 1), pin: true }); vis.push(id); }); } }
       F.ovLeft = Object.entries(F.rendered).flatMap(([id, R]) => (R.node.__ov || []).map(o => id + '：' + o.text));   // 引擎重畫後還留著的重疊（回報給上層，請模型重寫這格）
       F.lay = {}; lay.res.forEach(r => F.lay[r.id] = r); lastLay = F.lay; F.vis = vis.slice(); F.cur = new Map(cur);
       SB.frames.push(F);
@@ -939,7 +955,7 @@
         P.box = { x: bx, y: by, w: bw, h: bh }; P.s = s; P.ox = ox; P.oy = oy;
         const cap2 = F.cur.get(id) && F.cur.get(id).cap; let ce = P.el.querySelector('.cap');   // 同一塊面板換了標題：標題跟著換
         if ((cap2 || '') !== (ce ? ce.textContent : '')) { if (!cap2) { if (ce) ce.remove(); } else { if (!ce) { ce = document.createElement('div'); ce.className = 'cap'; P.el.appendChild(ce); } const c3 = ce; c3.style.opacity = 0; c3.textContent = cap2; tween(.4, p => c3.style.opacity = p, .2); } } }
-      P.el.classList.toggle('zoom', !!L.zoom);
+      P.el.classList.toggle('zoom', !!L.zoom); P.el.classList.toggle('pin', !!L.pin);
       P.inner.style.width = r.w + 'px';   // 內層寬度固定成量的時候的寬度：縮小顯示時 HTML 字才不會換行變高、跑出面板
       /* 內容完全沒變（邊寫邊播時每多一格就整段重載、同一塊又被 show 一次）：留著原本那份，不換新的。
          以前一律換成新複製的 svg → 裡面的 SMIL 動畫（彈簧木塊、單擺、軌道…）每次都從第 0 秒重來，
@@ -1085,7 +1101,7 @@
   /* ---------- 上屏前檢查：直接從畫出來的畫面量 ---------- */
   SB.check = function () {
     const sr = stage.getBoundingClientRect(); const out = { overlap: [], small: [], outside: [] };
-    const texts = [...stage.querySelectorAll('.panel:not([data-dead]) text, .panel:not([data-dead]) .texl, .panel:not([data-dead]) td, .panel:not([data-dead]) th, #sub')].filter(t => t.textContent.trim() && !t.closest('[style*="opacity: 0"]'));
+    const texts = [...stage.querySelectorAll('.panel:not([data-dead]) text, .panel:not([data-dead]) .texl, .panel:not([data-dead]) td, .panel:not([data-dead]) th, #sub')].filter(t => t.textContent.trim() && !t.closest('[style*="opacity: 0"]') && !t.closest('.panel.pin'));   /* 縮到角落的參考圖本來就小，不算字太小 */
     const boxes = texts.map(t => ({ t, r: t.getBoundingClientRect() })).filter(b => b.r.width > 1);
     for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) { const a = boxes[i].r, b = boxes[j].r; if (boxes[i].t.contains(boxes[j].t) || boxes[j].t.contains(boxes[i].t)) continue;
       const ix = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)), iy = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));

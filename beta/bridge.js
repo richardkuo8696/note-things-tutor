@@ -15,7 +15,7 @@ const DEF_VOICE = 'EXAVITQu4vr4xnSDxMaL';
 const VOICES = { EXAVITQu4vr4xnSDxMaL: 'Sarah（女）', FGY2WhTYpPnrIDTdsKH5: 'Laura（女）', cgSgspJ2msm6clMCkdW9: 'Jessica（女）', pFZP5JQG7iQjIQuC4Bku: 'Lily（女）', SAz9YHcvj6GT2YYXdXww: 'River（中性）', IKne3meq5aSn9XLyUdCD: 'Charlie（男）', bIHbv24MWmeRgasZH58o: 'Will（男）', nPczCjzI2devNBz1zQrb: 'Brian（男）', pqHfZKP75CyOlxlMGBBc: 'Bill（男）' };
 const BRAINS = { 'claude-sonnet-5-5': 'Sonnet 5.5', 'claude-opus-5-5': 'Opus 5.5', 'claude-haiku-5-5': 'Haiku 5.5' };
 const HAIKU = 'claude-haiku-5-5';
-/* 12/20 晚 Richard：平行做兩個測試版比較，正式版（mixa.html）完全不動。window.__mixVar＝'s'（mixa-s.html，A 版：Sonnet 畫，先接一句話再思考、畫分鏡）／'h'（mixa-h.html，B 版：全部 Haiku、直接做）；正式版沒有這個值，下面所有改動都不生效。 */
+/* 12/20 晚 Richard：平行做兩個測試版比較，正式版（mixa.html）完全不動。window.__mixVar＝'s'（mixa-s.html，A 版：Sonnet 畫，先接一句話再思考、畫分鏡）（B 版全部 Haiku 12/20 試過後放棄）；正式版沒有這個值，下面所有改動都不生效。 */
 const VAR = () => window.__mixVar || '';
 /* 正式版（MIX A，window.__mixOnly）：只走千問（聽寫、念稿）＋Claude，都經伺服器（12/20 Richard：Gemini、ElevenLabs 等其他選項和填金鑰的地方全部拿掉） */
 const ONLY = () => !!window.__mixOnly;
@@ -28,7 +28,7 @@ const QVAD = () => Math.max(0.3, +LS.get('qw_vad', '0.9') || 0.9);
 const MERGE = () => LS.get('mixa_merge', '1') !== '0';
 /* 雜音：只有語助詞、或不像回答的單一個字（老師沒在等回答時才擋；在等回答時「好」「對」「嗯」都照樣送） */
 const isNoise = t => { const n = norm(t); if (!n) return true; if (n.length <= 4 && /^[啊阿呃额欸诶哦喔噢唔哎嗯恩呀哈嘿呵]+$/.test(n)) return true; return n.length === 1 && !/[好對对是懂會会要不行可沒没錯错]/.test(n); };
-const BRAIN = () => { if (VAR() === 'h') return 'claude-haiku-5-5'; const m = LS.get('beta_brain', 'claude-sonnet-5-5'); return BRAINS[m] ? m : 'claude-sonnet-5-5'; };
+const BRAIN = () => { const m = LS.get('beta_brain', 'claude-sonnet-5-5'); return BRAINS[m] ? m : 'claude-sonnet-5-5'; };
 /* 12/16 Richard：「第一張 Haiku 畫、Sonnet 說」—— 學生一說完，Haiku 立刻決定並畫第一張圖，同時 Sonnet 開口；
    後面的圖都改由 Sonnet 畫。Haiku 不再搶先講第一句（beta_opener2=1 才恢復）。beta_firstdraw=0 回到舊做法。 */
 /* 兩個畫圖要求內容幾乎一樣（雙字組重疊過半）＝重複 */
@@ -454,7 +454,7 @@ const F0 = window.fetch.bind(window);
 const FD = { reqs: [] };
 window.fetch = function (u, init) {
   try { const url = typeof u === 'string' ? u : (u && u.url) || '';
-    if (VAR() !== 'h' && ON() && FIRSTDRAW() && init && typeof init.body === 'string' && (/^nt:text/.test(url) || /api\.anthropic\.com\/v1\/messages/.test(url))) {
+    if (ON() && FIRSTDRAW() && init && typeof init.body === 'string' && (/^nt:text/.test(url) || /api\.anthropic\.com\/v1\/messages/.test(url))) {
       const b = JSON.parse(init.body);
       if (b && /haiku|kfast/.test(b.model || '') && /actors/.test(JSON.stringify(b.system || ''))) {
         const msgs = JSON.stringify(b.messages || '');
@@ -524,7 +524,7 @@ window.__mixHub = { begin(meta) { const self = HUB.cur, T = self && self.turn; i
   N.cur = N.imm ? 0 : -1; (T.narList = T.narList || []).push(N);
   if (N.imm) setTimeout(() => { try { window.__sbv && window.__sbv.cue(N.id, 0); } catch (e) {} }, 0);
   Log.add('同步', '分鏡旁白接上語音' + (N.imm ? '（第一格馬上播）' : '（等前一段念完才換圖）'));
-  return { id: N.id, ctx: planTranscript(), say: (k, d) => self.narSay(T, N, k, d), ack: (d, done) => self.narAck(T, N, d, done), end: r => self.narEnd(T, N, r || {}) }; },
+  return { id: N.id, ctx: planTranscript(), say: (k, d) => self.narSay(T, N, k, d), ack: (d, done) => self.narAck(T, N, d, done), note: m => Log.add('接話', m), end: r => self.narEnd(T, N, r || {}) }; },
   cut: () => HUB.cut || null };
 
 /* ---------- 「思考中」提示（12/20 Richard：AI 還沒開口時要看得出來在想，不要讓人白等） ----------
@@ -542,7 +542,7 @@ window.__mixHub = { begin(meta) { const self = HUB.cur, T = self && self.turn; i
      老師被你打斷、正在等你講完的字，顯示「在聽你說」；聽寫的字被丟掉或沒出字時短暫提示。 */
   let hintT = '', hintUntil = 0;
   window.__triHint = (t, ms) => { hintT = String(t || ''); hintUntil = now() + (ms || 2500); };
-  const label = (L, T) => { const u = (T && T.pendUses) || []; if (u.some(x => /^cloud_/.test(x.name))) return '讀資料中'; if (u.some(x => x.name === 'show')) return '畫圖中'; return '思考中'; };
+  const label = (L, T) => { const u = (T && T.pendUses) || []; if (u.some(x => /^cloud_/.test(x.name))) return '讀資料中'; if (u.some(x => x.name === 'show')) return '畫圖中'; if (VAR() === 's' && T && T.lat && T.lat.ack) return '畫圖中'; return '思考中'; };
   setInterval(() => { try { const L = window.__triLive, T = L && L.turn, off = LS.get('tri_think', '1') === '0';
       const busy = !!T && !T.over && !T.cut && !(L.heardNow && L.heardNow()), hint = now() < hintUntil, lis = !!(L && L.vc);
       const on = !off && (busy || hint || lis);
@@ -658,7 +658,7 @@ class TriLive extends EventTarget {
       catch (e) { Log.add('科目', '自動歸類失敗：' + (e.message || e)); } finally { this.topicBusy = false; } })(); }
   ktUpdate() { if (!window.__vlab || LS.get('vlab_kt', '1') === '0' || this.ktBusy) return; this.ktBusy = true;
     const txt = G.hist.slice(-10).map(m => (m.role === 'user' ? '學生：' : '老師：') + (typeof m.content === 'string' ? m.content : (m.content || []).filter(c => c.type === 'text').map(c => c.text).join(' '))).join('\n').slice(-2500);
-    (async () => { try { const r = await claude({ model: HAIKU, max_tokens: 400, system: [{ type: 'text', text: '你幫語音辨識準備「關鍵詞提示」。看家教課的最近對話，列出學生接下來說話時可能會講到、而且容易被聽錯的專有名詞、術語、篇名、人名、公式或符號的念法（中文為主，可含英文縮寫），最多 30 個，每個 2 到 12 字。對話裡學生的話是語音辨識的文字，有同音錯字的名稱要列正確的寫法（例如聽成「竹子舞退寢師」就列「燭之武退秦師」「燭之武」「秦師」）。只輸出 JSON 字串陣列，不要其他文字。' }], messages: [{ role: 'user', content: txt || '（剛開始）' }] });
+    (async () => { try { const r = await claude({ model: HAIKU, max_tokens: 400, system: [{ type: 'text', text: '你幫語音辨識準備「關鍵詞提示」。看家教課的最近對話，列出學生接下來說話時可能會講到、而且容易被聽錯的專有名詞、術語、篇名、人名、公式或符號的念法（中文為主，可含英文縮寫），最多 30 個，每個 2 到 12 字。對話裡學生的話是語音辨識的文字，有同音錯字的名稱要列正確的寫法。只列這段對話真的講到、或這個主題接下來會用到的詞，不要列跟這堂課無關的詞。只輸出 JSON 字串陣列，不要其他文字。' }], messages: [{ role: 'user', content: txt || '（剛開始）' }] });
         const raw = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join(''); const m = raw.match(/\[[\s\S]*\]/); const arr = m ? JSON.parse(m[0]) : [];
         if (Array.isArray(arr) && KT.set(arr.map(String))) { Log.add('聽寫', '關鍵詞更新：' + KT.auto.slice(0, 10).join('、')); this.ktApply(0); } }
       catch (e) { Log.add('聽寫', '關鍵詞更新失敗：' + (e.message || e)); } finally { this.ktBusy = false; } })(); }
@@ -795,14 +795,16 @@ class TriLive extends EventTarget {
   narExpect(T) { let q; const p = new Promise(res => { q = { res }; (T.narQ = T.narQ || []).push(q); q.tm = setTimeout(() => q.drop(), 8000); });
     q.drop = () => { const i = T.narQ.indexOf(q); if (i >= 0) { T.narQ.splice(i, 1); clearTimeout(q.tm); q.res(''); } }; p.q = q; return p; }
   narSay(T, N, k, d) { if (T.cut || this.turn !== T || N.ended) return; if (!T.narOpen) { N.q.push([k, d]); return; }
+    if (N.ack0 && !N.ackDone) { (N.hold = N.hold || []).push([k, d]); if (!N.holdT) N.holdT = setTimeout(() => this.ackFlush(T, N), 1500); return; }   /* A 版：接話還沒念完，第一格的話先等（最多 1.5 秒），不把接話砍半 */
     if (k !== N.k) { this.say(T, '', true); if (!(k === 0 && N.imm)) (T.cues = T.cues || []).push({ N, k, pos: T.spC || 0 }); N.k = k; N.frames[k] = ''; }
     N.frames[k] += d; N.text += d; const c0 = T.curText.length; this.say(T, d); T.curText = T.curText.slice(0, c0); }
   /* A 版：分鏡還在思考、畫第一格前，先念的那句接話。第一格的話已經開始就不念（太晚了）；一出聲就不等圖。 */
-  narAck(T, N, d, done) { if (T.cut || this.turn !== T || N.ended || N.k >= 0) return; if (!T.narOpen) { N.q.push(() => this.narAck(T, N, d, done)); return; }
+  narAck(T, N, d, done) { if (T.cut || this.turn !== T || N.ended) return; if (N.k >= 0) { if (d && !N.ackLate) { N.ackLate = true; Log.add('接話', '太晚，第一格已經開始念，這句不念：' + d); } return; } if (!T.narOpen) { N.q.push(() => this.narAck(T, N, d, done)); return; }
     if (d) { if (!N.ack0) { N.ack0 = true; if (T.gate && !T.gate.open) T.gate.release('先接話，不等圖'); T.lat.ack = now(); }
       N.ackText = (N.ackText || '') + d; N.text += d; const c0 = T.curText.length; this.say(T, d); T.curText = T.curText.slice(0, c0); }
-    if (done && N.ackText) { this.say(T, '', true); Log.add('接話', ((now() - T.lat.t0) / 1000).toFixed(2) + ' 秒：' + N.ackText); } }
-  narEnd(T, N, r) { if (N.ended) return; if (r.ask) { T.narAsk = true; N.ask = true; } else if (N.text) T.narAsk = false; const fin = () => { if (N.ended) return; N.ended = true; this.say(T, '', true);
+    if (done && N.ackText) { this.say(T, '', true); Log.add('接話', ((now() - T.lat.t0) / 1000).toFixed(2) + ' 秒：' + N.ackText); this.ackFlush(T, N); } }
+  ackFlush(T, N) { clearTimeout(N.holdT); if (N.ackDone) return; N.ackDone = true; const h = N.hold || []; N.hold = []; h.forEach(x => this.narSay(T, N, x[0], x[1])); }
+  narEnd(T, N, r) { if (N.ended) return; if (N.ack0 && !N.ackDone) { setTimeout(() => this.narEnd(T, N, r), 100); return; } if (r.ask) { T.narAsk = true; N.ask = true; } else if (N.text) T.narAsk = false; const fin = () => { if (N.ended) return; N.ended = true; this.say(T, '', true);
       if (N.text) (T.cues = T.cues || []).push({ N, k: Math.max(r.n || 0, N.k + 1), pos: Math.max(0, (T.spC || 0) - 1), extra: 900, end: true }); else N.audDone = true;
       Log.add('同步', '分鏡旁白寫完（' + (N.k + 1) + ' 格、' + N.text.length + ' 字）'); N.res(N.text); };
     if (T.cut || this.turn !== T) { N.ended = true; N.audDone = true; N.res(N.text); return; } if (!T.narOpen) N.q.push(fin); else fin(); }
