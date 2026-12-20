@@ -83,6 +83,21 @@ def teach_modes(s):
     return s
 
 
+def learner_hooks(br):
+    """學生學習檔案（mixa/learner.js，Richard 12/20）：上課時把檔案放進老師的系統提示詞、每回合結束記一筆、下課時整理。"""
+    br = sub1(br, "const G = { hist: [], sid: '', img: null };",
+              "const G = { hist: [], sid: '', img: null }; window.__mixBr = { claude: o => claude(o), HAIKU, log: (a, b) => Log.add(a, b) };", '學習檔案：給 learner 用的 claude')
+    br = sub1(br, "{ type: 'text', text: BRIDGE_SYS + (MSYNC() ? SYNC_SYS : '') }]; }",
+              "{ type: 'text', text: BRIDGE_SYS + (MSYNC() ? SYNC_SYS : '') + (window.__mixLearner ? window.__mixLearner.block() : '') }]; }", '學習檔案：放進老師提示詞')
+    br = sub1(br, "maybeEnd(T) { if (T !== this.turn || T.over || !T.llmDone || !T.ttsDone) return; T.over = true;",
+              "maybeEnd(T) { if (T !== this.turn || T.over || !T.llmDone || !T.ttsDone) return; T.over = true; try { window.__mixLearner && window.__mixLearner.turn(T, G.hist); } catch (e) {}", '學習檔案：每回合記一筆')
+    br = sub1(br, "callTool(T, b) { if (b.name === 'topic') T.topicCalled = true;",
+              "callTool(T, b) { if (b.name === 'topic') T.topicCalled = true; if (b.name === 'show') try { window.__mixLearner && window.__mixLearner.show(b.input); } catch (e) {}", '學習檔案：記畫了什麼')
+    br = sub1(br, "close(code, reason) { if (this.readyState >= 2) return;",
+              "close(code, reason) { if (this.readyState >= 2) return; try { window.__mixLearner && window.__mixLearner.flush('下課'); } catch (e) {}", '學習檔案：下課整理')
+    return br
+
+
 def page():
     s = (ROOT / 'index.html').read_text(encoding='utf8')
     # 外層頁面內嵌的 Kinema 換成最新的 engine/dist/kinema.js（Haiku 的元件說明、K.validate 要跟 iframe 裡畫圖的同一版；正式主線不動）
@@ -96,6 +111,7 @@ def page():
     br = sub1(br, "if (b && /haiku|kfast/.test(b.model || '') && /actors/.test(JSON.stringify(b.system || ''))) {",
               "if (b && /haiku|kfast/.test(b.model || '') && /actors/.test(JSON.stringify(b.system || '')) && !/一段講解裡的一塊面板/.test(JSON.stringify(b.messages || ''))) {", 'kin 用 Haiku')
     # 語音靈敏版（vlab.html 那套：0.25 秒人聲即停、搶先回答、專有名詞提示、不轉簡＋念法修正、即時顯示聽到的字）也開在 MIX A（Richard 12/19 10:38）
+    br = learner_hooks(br)
     blk = '<script>window.__vlab=1;window.__mixSync=1;</script><script id="vcBridge">\n' + br + '\n</script><script id="vcHud">\n' + hud + '\n</script>'
     s = sub1(s, '<script id="ntQuota">', blk + '<script id="ntQuota">', '插入語音轉接')
     s = sub1(s, "const store={get(k,d){try{const v=localStorage.getItem('ntut_'+k);return v===null?d:v}catch(e){return d}}",
@@ -118,6 +134,10 @@ def page():
     s = sub1(s, "  const o=document.createElement('button');o.type='button';o.className='ntOld'", "  if(0){const o=document.createElement('button');o.type='button';o.className='ntOld'", '拿掉舊版風格按鈕')
     s = sub1(s, "renderThemes();};p.append(o);\n  if(open)THEMES.filter(t=>!isNt(t[0])).forEach(item);", "renderThemes();};p.append(o);}", '拿掉舊主題清單')
     s = teach_modes(s)
+    lp = (D / 'learner.js').read_text(encoding='utf8')
+    if '</script' in lp:
+        sys.exit('[mixa] learner.js 不可含 </script')
+    s = sub1(s, '<script id="ntQuota">', '<script id="mxLearner">\n' + lp + '\n</script><script id="ntQuota">', '學習檔案')
     # 連線預熱＋看圖就會用的介面層（Richard 12/20：更即時、更流暢；看不懂字也 0.3 秒知道怎麼按）。只加在 mixa.html，功能與流程不變。
     for nm in ('speed', 'ux'):
         code = (D / (nm + '.js')).read_text(encoding='utf8')
