@@ -291,6 +291,17 @@ def report_fix(s):
     return s
 
 
+def variant_fix(s):
+    """12/20 晚兩個測試版（mixa-s.html／mixa-h.html，window.__mixVar）要的 call0 小改；正式版沒有 __mixVar，行為不變。
+    A 版：先接話的請求（task sback）不思考（Sonnet 5.5 只能用 between_tools 關），寫完一句就停（meta.abort）。
+    B 版：所有 Sonnet 呼叫（教學路線、精細版…）都換 Haiku。"""
+    s = sub1(s, "if(/opus/.test(m))m='claude-sonnet-5-5';", "if(/opus/.test(m))m='claude-sonnet-5-5';if(window.__mixVar==='h'&&/sonnet/.test(m))m='claude-haiku-5-5';", '測試版 B：全部 Haiku')
+    s = sub1(s, "const ac=timeout?new AbortController():null,tmo=ac?setTimeout(()=>ac.abort(),timeout):0;",
+             "const ac=timeout?new AbortController():null,tmo=ac?setTimeout(()=>ac.abort(),timeout):0;if(meta&&ac)meta.abort=()=>{try{ac.abort();}catch(e){}};", '測試版 A：接話寫完就停')
+    s = sub1(s, "else if(/sonnet/.test(m)&&task==='draw'&&", "else if(/sonnet/.test(m)&&task==='sback')body.thinking={type:'between_tools'};else if(/sonnet/.test(m)&&task==='draw'&&", '測試版 A：接話不思考')
+    return s
+
+
 def usage_fix(s):
     """12/20 降費用：Claude.call 接受分段的系統提示詞（分鏡把不變的部分單獨快取）；每次呼叫按用途記下用量（輸出、估計思考），給檢測報告看。"""
     s = sub1(s, "system:[{type:'text',text:system,cache_control:{type:'ephemeral'}}],messages,output_config:{effort:effort||'low'}};",
@@ -368,6 +379,7 @@ def page():
     s = resume_app(s)
     s = report_fix(s)
     s = usage_fix(s)
+    s = variant_fix(s)
     lp = (D / 'learner.js').read_text(encoding='utf8')
     if '</script' in lp:
         sys.exit('[mixa] learner.js 不可含 </script')
@@ -444,6 +456,12 @@ def page():
         sys.exit('[mixa] server.js 沒放在最前面')
     (ROOT / 'mixa.html').write_text(s, encoding='utf8')
     print('mixa.html', len(s))
+    # 兩個測試版（Richard 12/20 晚）：跟 mixa.html 完全同一份，只多一個 window.__mixVar；正式版不受影響
+    for var, fn, ttl in (('s', 'mixa-s.html', 'A 測試版（Sonnet＋先接話）'), ('h', 'mixa-h.html', 'B 測試版（全部 Haiku）')):
+        v = sub1(s, 'window.__vlab=1;', "window.__vlab=1;window.__mixVar='" + var + "';", '測試版旗標 ' + var)
+        v = sub1(v, '<title>Note Things：MIX A 引擎</title>', '<title>Note Things：' + ttl + '</title>', '測試版標題 ' + var)
+        (ROOT / fn).write_text(v, encoding='utf8')
+        print(fn, len(v))
     # Cloudflare 網站的登入頁（functions/_middleware.js 沒登入一律轉到這裡）：只有登入畫面，沒有 App 內容
     (ROOT / 'login.html').write_text('<!DOCTYPE html>\n<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
         '<meta name="robots" content="noindex"><title>登入 Note Things</title><link rel="icon" href="icon-192.png">\n<script>\n' + sv + '\n</script></head><body></body></html>\n', encoding='utf8')
