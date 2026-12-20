@@ -44,7 +44,7 @@ def engine_html():
     n = s.count('src="lib/')
     s = s.replace('src="lib/', 'src="../sbe/lib/')
     s = sub1(s, '<script src="sb.js"></script>',
-             f'<script src="{versioned(ROOT / "engine/dist/kinema.js", "kinema")}"></script><script src="{versioned(ROOT / "sbe/sb.js", "sb", sb_fix)}"></script><script src="{versioned(D / "kin-host.js", "kin-host")}"></script><script src="{versioned(D / "gen.js", "gen")}"></script><script src="{versioned(D / "gen2.js", "gen2")}"></script><script src="{versioned(D / "ckt.js", "ckt")}"></script>', 'sb.js')
+             f'<script src="{versioned(ROOT / "engine/dist/kinema.js", "kinema")}"></script><script src="{versioned(ROOT / "sbe/sb.js", "sb", sb_fix)}"></script><script src="{versioned(D / "kin-host.js", "kin-host")}"></script><script src="{versioned(D / "gen.js", "gen")}"></script><script src="{versioned(D / "geo.js", "geo")}"></script><script src="{versioned(D / "gen2.js", "gen2")}"></script><script src="{versioned(D / "ckt.js", "ckt")}"></script>', 'sb.js')
     s = sub1(s, '<title>分鏡引擎畫面</title>', '<title>MIX A 引擎畫面</title>', '標題')
     # 畫面大小跟著外層畫板（?w=&h=）：舞台 CSS 也要跟著變
     s = sub1(s, '<div id="stage"', '<script>{const q=new URLSearchParams(location.search),w=+q.get("w")||1280,h=+q.get("h")||800;document.write("<style>#stage{width:"+Math.max(560,Math.min(2600,w))+"px!important;height:"+Math.max(400,Math.min(2000,h))+"px!important}#hl{width:100%!important;height:100%!important}</style>");}</script><div id="stage"', '舞台大小')
@@ -306,6 +306,12 @@ def page():
     s = s[:i] + '<script id="ntTap">\n' + tap + '\n</script>\n' + s[i:]
     js = (D / 'mix-voice.js').read_text(encoding='utf8')
     p = vb.sb_prompts()
+    # 地圖（Richard 12/20 19:32）：舊說明要模型給英文國名、自己給經緯度（常錯）→ 改成寫中文名字、座標由引擎內建（mixa/geo.js）
+    import json as _j
+    for _o, _n in [('10. map：世界地圖。', '10. map：地圖（世界或區域；國文詩人行跡、歷史、地理都用）。國名、地名直接寫中文，古今地名（長安、汴京、黃州、赤壁…）座標由引擎內建，不用給經緯度；路線用 {"path":[地名…]} 依序列出。'),
+                   ('（國名用英文 Natural Earth 名稱）', '（國名中英文都可；內建查不到的地名才給 lon、lat）')]:
+        assert p['AP'].count(_o) == 1, '地圖說明錨點變了：' + _o
+        p['AP'] = p['AP'].replace(_o, _j.dumps(_n, ensure_ascii=False)[1:-1])
     js = js.replace('__SB_AP__', p['AP']).replace('__SB_FIRST__', p['FIRST']).replace('__SB_RP__', p['RP'])
     if '</script' in js:
         sys.exit('[mixa] mix-voice.js 不可含 </script')
