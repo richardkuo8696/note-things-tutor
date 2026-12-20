@@ -1,0 +1,350 @@
+package tw.richard.notes;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.media.AudioFormat;
+import android.media.AudioRecord;
+import android.media.AudioTimestamp;
+import android.media.MediaRecorder;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Process;
+import android.util.Base64;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.WebView;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+
+import androidx.webkit.JavaScriptReplyProxy;
+import androidx.webkit.WebMessageCompat;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.ArrayDeque;
+import java.util.Collections;
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * 回音消除測試版（tw.richard.notes.aec）：App 外殼自己收音，走媒體音量（不切通話模式），
+ * 先扣掉老師的聲音再交給網頁。網頁的人聲偵測、千問聽寫、老師 AI 都不變，只是收到的聲音變乾淨。
+ *
+ * 流程（每 10 ms）：
+ *   AudioRecord（VOICE_RECOGNITION，16 kHz）→ WebRTC AEC3（參考＝網頁真正送去喇叭的聲音，依播出時間對齊）
+ *   → DTLN-aec 神經網路（吃 AEC3 線性輸出＋對齊後的參考，把殘留回音清掉、保留學生聲音）
+ *   → AGC2 自動增益 → 網頁（getUserMedia 被換成這條聲音）
+ * AEC3 剛開始還沒收斂的前幾秒，輸出 AEC3 完整結果（回音壓最乾淨），收斂後淡入神經網路那條（雙講時學生聲音保留最多）。
+ *
+ * 網頁那邊的程式在 assets/aec/aec-shim.js，於每個頁面（含 iframe）載入前注入：
+ *   - 換掉 getUserMedia；
+ *   - 監聽所有接到喇叭的聲音節點，把播出的聲音（含壓低音量、停止）連同「播出時間」傳回來當參考。
+ */
+final class NTAec {
+    static final String ORIGIN = "https://appassets.androidplatform.net";
+    static final int RATE = 16000, FRAME = 160;
+    static boolean libOk;
+    static { try { System.loadLibrary("ntaec"); libOk = true; } catch (Throwable t) { libOk = false; } }
+
+    static native long nCreate(int lead, int transparent);
+    static native void nDestroy(long h);
+    static native void nPushRef(long h, long idx, short[] a, int n);
+    static native void nPushSilence(long h, long idx, int n);
+    static native long nKnown(long h);
+    static native void nProcess(long h, long cap, short[] in, short[] out, float[] lin, float[] refal);
+    static native float[] nStats(long h);
+    static native void nReset(long h);
+    static native long nAgcCreate();
+    static native void nAgcDestroy(long h);
+    static native void nAgc(long h, short[] a);
+
+    static NTAec I;
+    static boolean active() { return I != null && I.running; }
+
+    /** MainActivity.make() 每建一個 WebView 就呼叫一次 */
+    static void attach(Activity a, WebView w) {
+        if (I == null) I = new NTAec(a);
+        I.hook(w);
+    }
+
+    final Activity act;
+    final Handler ui = new Handler(Looper.getMainLooper());
+    final SharedPreferences sp;
+    final boolean ab = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_ARRAY_BUFFER);
+    String shim = "";
+    TextView badge;
+    String why = "";
+
+    NTAec(Activity a) {
+        act = a;
+        sp = a.getSharedPreferences("aec", 0);
+        try (InputStream in = a.getAssets().open("aec/aec-shim.js")) {
+            ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[8192]; int n;
+            while ((n = in.read(b)) > 0) o.write(b, 0, n);
+            shim = o.toString("UTF-8");
+        } catch (Exception e) { why = "缺少 aec-shim.js"; }
+        if (!libOk) why = "原生程式庫載入失敗";
+    }
+
+    void hook(WebView w) {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) || !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            why = "WebView 版本太舊（請更新 Android System WebView）"; showBadge(); return;
+        }
+        if (!why.isEmpty()) { showBadge(); return; }
+        Set<String> o = Collections.singleton(ORIGIN);
+        WebViewCompat.addWebMessageListener(w, "NTAecPort", o, this::onMsg);
+        WebViewCompat.addDocumentStartJavaScript(w, shim, o);
+        showBadge();
+    }
+
+    /* ======================= 網頁 → 原生 ======================= */
+    JavaScriptReplyProxy client;
+    double offMs = Double.NaN; long offT = 0; double offMin = Double.MAX_VALUE;
+    volatile long lastRefNs = 0;
+
+    void onMsg(WebView v, WebMessageCompat m, Uri origin, boolean main, JavaScriptReplyProxy reply) {
+        try {
+            if (m.getType() == WebMessageCompat.TYPE_ARRAY_BUFFER) { onRef(ByteBuffer.wrap(m.getArrayBuffer()), System.nanoTime()); return; }
+            String s = m.getData();
+            if (s == null) return;
+            JSONObject j = new JSONObject(s);
+            String t = j.optString("t");
+            if ("hi".equals(t)) reply.postMessage("{\"t\":\"hello\",\"ab\":" + ab + ",\"mode\":" + mode() + "}");
+            else if ("start".equals(t)) start(reply);
+            else if ("stop".equals(t)) { if (reply == client) stop(); }
+            else if ("ref".equals(t)) onRef(ByteBuffer.wrap(Base64.decode(j.getString("b"), Base64.NO_WRAP)), System.nanoTime());
+        } catch (Exception e) { }
+    }
+
+    /** 參考聲音：[種類 1=有聲 2=靜音, 播出時間 perf ms, 送出時 perf ms, 點數] 四個 double＋16-bit 聲音 */
+    void onRef(ByteBuffer b, long recvNs) {
+        b.order(ByteOrder.LITTLE_ENDIAN);
+        int kind = (int) b.getDouble(0);
+        double playPerf = b.getDouble(8), sendPerf = b.getDouble(16);
+        int n = (int) b.getDouble(24);
+        // performance.now() 和 System.nanoTime() 都是開機以來的單調時鐘，只差一個固定值；取「送達最快」那次當基準
+        double d = recvNs / 1e6 - sendPerf;
+        long now = System.nanoTime();
+        if (d < offMin || now - offT > 20_000_000_000L) { offMin = d; offT = now; }
+        if (Double.isNaN(offMs) || Math.abs(offMin - offMs) > 0.5) offMs = offMin;
+        long idx = Math.round((playPerf + offMs) * 16.0);
+        lastRefNs = now;
+        long h = eng;
+        if (h == 0 || n <= 0) return;
+        if (kind == 2) { nPushSilence(h, idx, n); return; }
+        short[] a = new short[n];
+        b.position(32);
+        b.asShortBuffer().get(a, 0, Math.min(n, (b.capacity() - 32) / 2));
+        nPushRef(h, idx, a, n);
+    }
+
+    /* ======================= 收音與處理 ======================= */
+    volatile boolean running;
+    volatile long eng;
+    Thread th;
+    final Object lk = new Object();
+
+    int mode() { return sp.getInt("mode", 0); }  // 0 完整（AEC3＋神經網路）1 只有 AEC3 2 關閉（原始聲音）
+
+    void start(JavaScriptReplyProxy reply) {
+        if (running) { client = reply; reply.postMessage("{\"t\":\"started\"}"); return; }
+        if (act.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            act.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 43);
+            final long t0 = System.currentTimeMillis();
+            ui.postDelayed(new Runnable() { public void run() {
+                if (act.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) start(reply);
+                else if (System.currentTimeMillis() - t0 < 60000) ui.postDelayed(this, 300);
+                else reply.postMessage("{\"t\":\"error\",\"m\":\"沒有麥克風權限\"}");
+            } }, 300);
+            return;
+        }
+        client = reply;
+        running = true;
+        th = new Thread(() -> loop(reply), "ntaec");
+        th.start();
+    }
+
+    void stop() { running = false; client = null; }
+
+    void loop(JavaScriptReplyProxy reply) {
+        Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO);
+        AudioRecord rec = null; Dtln dt = null; long h = 0, agc = 0;
+        try {
+            int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+            rec = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, RATE / 5 * 2));
+            if (rec.getState() != AudioRecord.STATE_INITIALIZED) throw new Exception("麥克風開不起來");
+            h = nCreate(LEAD, 0);
+            agc = nAgcCreate();
+            eng = h;
+            try { dt = new Dtln(act, "aec/dtln_aec_128"); } catch (Throwable e) { dt = null; why = "神經網路載入失敗：" + e.getMessage(); }
+            rec.startRecording();
+            ui.post(() -> reply.postMessage("{\"t\":\"started\"}"));
+            run(rec, h, agc, dt, reply);
+        } catch (Throwable e) {
+            String m = String.valueOf(e.getMessage());
+            ui.post(() -> reply.postMessage("{\"t\":\"error\",\"m\":" + JSONObject.quote(m) + "}"));
+        } finally {
+            running = false;
+            eng = 0;
+            try { if (rec != null) { rec.stop(); rec.release(); } } catch (Exception e) { }
+            if (h != 0) nDestroy(h);
+            if (agc != 0) nAgcDestroy(agc);
+            if (dt != null) dt.close();
+            ui.post(this::paint);
+        }
+    }
+
+    static final int LEAD = 800;          // 參考領先 50 ms
+    static final long MAX_WAIT_NS = 150_000_000L;  // 參考遲到最多等 150 ms
+    static final int DT_DELAY = 384 + 64 - 128;    // AEC3 完整輸出要延後幾點，才跟「線性→神經網路」對齊
+    // 量測（給畫面上的小字）
+    volatile float aecMs, dtMs, totMs, waitMs, loadPct, micDb, outDb, lagMs;
+    volatile int sent;
+
+    void run(AudioRecord rec, long h, long agc, Dtln dt, JavaScriptReplyProxy reply) {
+        short[] buf = new short[FRAME];
+        ArrayDeque<long[]> capQ = new ArrayDeque<>();  // [capIdx, readNs]
+        ArrayDeque<short[]> pcmQ = new ArrayDeque<>();
+        AudioTimestamp ts = new AudioTimestamp();
+        long frames = 0, tsFrame = -1, tsNs = 0;
+        short[] full = new short[FRAME], outS = new short[FRAME];
+        float[] lin = new float[FRAME], refal = new float[FRAME];
+        float[] hopIn = new float[128], hopRef = new float[128], hopOut = new float[128];
+        int hopN = 0;
+        float[] dtFifo = new float[RATE]; int dtW = 0, dtR = 0;          // 神經網路輸出
+        float[] fullFifo = new float[RATE]; int fW = 0, fR = 0;          // 延後的 AEC3 完整輸出
+        for (int i = 0; i < DT_DELAY; i++) fullFifo[fW++] = 0;
+        float w = 0; long convSince = -1;
+        short[] batch = new short[FRAME * 2]; int bn = 0;
+        long lastPaint = 0; double busy = 0, span = 0; long tLoop = System.nanoTime();
+        while (running) {
+            int r = rec.read(buf, 0, FRAME);
+            long readNs = System.nanoTime();
+            if (r <= 0) continue;
+            if (r < FRAME) continue;
+            frames += FRAME;
+            // 每 0.5 秒更新一次「第幾個取樣點是什麼時候收進來的」
+            if (frames % (RATE / 2) < FRAME || tsFrame < 0) {
+                if (rec.getTimestamp(ts, AudioTimestamp.TIMEBASE_MONOTONIC) == AudioRecord.SUCCESS) { tsFrame = ts.framePosition; tsNs = ts.nanoTime; }
+            }
+            long capNs = tsFrame >= 0 ? tsNs + (frames - FRAME - tsFrame) * 1_000_000_000L / RATE : readNs - 10_000_000L - 20_000_000L;
+            capQ.add(new long[]{Math.round(capNs / 1e6 * 16.0), readNs});
+            pcmQ.add(buf.clone());
+            // 參考到了（或確定沒在播、或等太久）才處理
+            while (!capQ.isEmpty()) {
+                long[] c = capQ.peek();
+                boolean refReady = nKnown(h) >= c[0] + LEAD + FRAME;
+                boolean idle = System.nanoTime() - lastRefNs > 250_000_000L;
+                boolean late = System.nanoTime() - c[1] > MAX_WAIT_NS;
+                if (!(refReady || idle || late)) break;
+                capQ.poll(); short[] in = pcmQ.poll();
+                long t0 = System.nanoTime();
+                waitMs = waitMs * 0.98f + (t0 - c[1]) / 1e6f * 0.02f;
+                int md = mode();
+                nProcess(h, c[0], in, full, lin, refal);
+                long t1 = System.nanoTime();
+                aecMs = aecMs * 0.98f + (t1 - t0) / 1e6f * 0.02f;
+                float[] st = nStats(h);
+                boolean conv = st[8] > 0;
+                if (conv) { if (convSince < 0) convSince = frames; } else convSince = -1;
+                // 神經網路：128 點一跳
+                for (int i = 0; i < FRAME; i++) {
+                    fullFifo[fW] = full[i] / 32768f; fW = (fW + 1) % RATE;
+                    if (dt != null && md == 0) {
+                        hopIn[hopN] = lin[i]; hopRef[hopN] = refal[i]; hopN++;
+                        if (hopN == 128) {
+                            dt.hop(hopIn, hopRef, hopOut); hopN = 0;
+                            for (int k = 0; k < 128; k++) { dtFifo[dtW] = hopOut[k]; dtW = (dtW + 1) % RATE; }
+                        }
+                    }
+                }
+                if (dt != null) dtMs = dt.avgMs * 1.25f;  // 每 10 ms 平均 1.25 跳
+                // 混合：收斂滿 1 秒後 200 ms 淡入神經網路那條；發散時 50 ms 退回
+                boolean useDt = dt != null && md == 0 && convSince >= 0 && frames - convSince >= RATE;
+                float step = useDt ? 1f / 3200 : -1f / 800;
+                double eIn = 0, eOut = 0;
+                for (int i = 0; i < FRAME; i++) {
+                    float f = fullFifo[fR]; fR = (fR + 1) % RATE;
+                    float d = 0;
+                    if (md == 0 && dt != null && dtR != dtW) { d = dtFifo[dtR]; dtR = (dtR + 1) % RATE; }
+                    w = Math.max(0, Math.min(1, w + step));
+                    float y = md == 2 ? in[i] / 32768f : md == 1 ? full[i] / 32768f : (1 - w) * f + w * d;
+                    outS[i] = (short) Math.max(-32768, Math.min(32767, Math.round(y * 32767)));
+                    eIn += (double) in[i] * in[i];
+                }
+                if (md != 2) nAgc(agc, outS);
+                for (int i = 0; i < FRAME; i++) eOut += (double) outS[i] * outS[i];
+                micDb = (float) (10 * Math.log10(eIn / FRAME + 1) - 90.3);
+                outDb = (float) (10 * Math.log10(eOut / FRAME + 1) - 90.3);
+                lagMs = st[0];
+                long t2 = System.nanoTime();
+                totMs = totMs * 0.98f + (t2 - t0) / 1e6f * 0.02f;
+                busy += (t2 - t0); 
+                System.arraycopy(outS, 0, batch, bn, FRAME); bn += FRAME;
+                if (bn == batch.length) { send(reply, batch.clone()); bn = 0; }
+            }
+            long now = System.nanoTime();
+            span = now - tLoop;
+            if (span > 1e9) { loadPct = (float) (busy / span * 100); busy = 0; tLoop = now; }
+            if (now - lastPaint > 500_000_000L) { lastPaint = now; ui.post(this::paint); }
+        }
+    }
+
+    void send(JavaScriptReplyProxy reply, short[] s) {
+        ui.post(() -> {
+            if (!running || client != reply) return;
+            try {
+                ByteBuffer b = ByteBuffer.allocate(s.length * 2).order(ByteOrder.LITTLE_ENDIAN);
+                b.asShortBuffer().put(s);
+                if (ab) reply.postMessage(b.array());
+                else reply.postMessage("{\"t\":\"pcm\",\"b\":\"" + Base64.encodeToString(b.array(), Base64.NO_WRAP) + "\"}");
+                sent++;
+            } catch (Exception e) { }
+        });
+    }
+
+    /* ======================= 畫面上的小字（點一下換模式，長按收起） ======================= */
+    void showBadge() { ui.post(this::paint); }
+
+    void paint() {
+        try {
+            if (badge == null) {
+                badge = new TextView(act);
+                badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+                badge.setTextColor(Color.WHITE);
+                badge.setPadding(dp(10), dp(5), dp(10), dp(5));
+                GradientDrawable g = new GradientDrawable(); g.setColor(0xB0000000); g.setCornerRadius(dp(10));
+                badge.setBackground(g);
+                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+                lp.bottomMargin = dp(90);
+                ((FrameLayout) act.findViewById(android.R.id.content)).addView(badge, lp);
+                badge.setOnClickListener(v -> { sp.edit().putInt("mode", (mode() + 1) % 3).apply(); paint(); });
+                badge.setOnLongClickListener(v -> { sp.edit().putBoolean("mini", !sp.getBoolean("mini", false)).apply(); paint(); return true; });
+            }
+            badge.bringToFront();
+            String[] M = {"完整（AEC3＋神經網路）", "只有 AEC3", "關閉（原始聲音）"};
+            String s;
+            if (!why.isEmpty() && !running) s = "回音消除不能用：" + why;
+            else if (!running) s = "回音消除測試版・" + M[mode()] + "・還沒開麥克風";
+            else if (sp.getBoolean("mini", false)) s = "回音消除・" + M[mode()];
+            else s = String.format(Locale.TAIWAN, "回音消除・%s（點一下換）\n每 10 ms 處理 %.2f ms（AEC3 %.2f＋神經網路 %.2f），佔一核 %.0f%%\n回音延遲 %s・等參考 %.0f ms・麥克風 %.0f dB → 送出 %.0f dB",
+                    M[mode()], totMs, aecMs, dtMs, loadPct, lagMs < 0 ? "估算中" : String.format(Locale.TAIWAN, "%.0f ms", lagMs - LEAD / 16f), waitMs, micDb, outDb);
+            badge.setText(s);
+        } catch (Exception e) { }
+    }
+
+    int dp(int v) { return Math.round(v * act.getResources().getDisplayMetrics().density); }
+}

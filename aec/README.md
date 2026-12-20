@@ -1,0 +1,17 @@
+# 回音消除測試版（外放上課不會被自己的聲音打斷）
+
+獨立測試 App：`tw.richard.notes.aec`（名稱「Note Things 回音測試」），和正式版 `tw.richard.notes` 並存。
+只有 GitHub Actions「AEC test APK」（`.github/workflows/aec-apk.yml`）會用到這個資料夾；正式版流程、main、網頁檔都不受影響。
+
+## 做法
+- App 外殼自己收音（AudioRecord，VOICE_RECOGNITION，16 kHz），維持 MODE_NORMAL → 老師聲音走媒體音量。
+- `native/ntaec.cc`：WebRTC AEC3（webrtc-audio-processing 1.3）。參考訊號＝網頁真正送去喇叭的聲音，依「播出時間」寫進時間軸，麥克風每格依「收音時間」取對應那段（參考領先 50 ms，剩下交給 AEC3 自己估延遲，可涵蓋約 0–600 ms）。
+- `android/Dtln.java`：DTLN-aec 128（MIT）神經網路，吃 AEC3「線性」輸出＋對齊後的參考，清殘留回音、保留學生聲音。
+- AEC3 收斂前（老師講話的前約 3 秒）輸出 AEC3 完整結果；收斂滿 1 秒後 200 ms 淡入「線性→DTLN」。
+- 最後 AGC2 自動增益，交給網頁。
+- `android/aec-shim.js`：App 在每個頁面（含 iframe）載入前注入。換掉 getUserMedia；把所有接到喇叭的聲音節點多接一條「參考」回傳外殼。網頁的人聲偵測、千問聽寫、老師 AI 都不改。
+- 畫面下方小字：點一下換模式（完整／只有 AEC3／關閉＝原始聲音），長按收起。
+
+## 電腦模擬（`sim/`）
+`scene.py` 產生外放場景（老師＝複製聲音、學生＝他本人的錄音、房間迴響、小喇叭失真），`evalaec.py` 用 App 同一個 Silero VAD 評分：
+誤觸發（只有回音時 VAD 連續 ≥200 ms 的次數）、插話偵測率與延遲、ERLE、每格運算時間。`build.sh` 編電腦版 `aecsim`。
