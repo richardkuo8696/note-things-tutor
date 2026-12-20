@@ -248,7 +248,7 @@ def page():
              "const NVL=()=>!!(window.__quiet&&__quiet.on)&&PHONE_NV();const NV=()=>false;window.__agMute=NV;", '文字輸入模式老師照樣出聲')
     s = sub1(s, "setInterval(()=>{const nv=NV();if(nv&&!A._nv){try{const L=window.__qlive?__qlive():{};if(L.want&&window.__qstop)__qstop();}catch(e){}}A._nv=nv;",
              "setInterval(()=>{const nv=NVL();A._nv=nv;", '文字輸入模式不關語音連線')
-    for nm in ('speed', 'ux', 'motion', 'textmode'):
+    for nm in ('speed', 'ux', 'motion', 'textmode', 'mobile'):
         code = (D / (nm + '.js')).read_text(encoding='utf8')
         if '</script' in code:
             sys.exit('[mixa] ' + nm + '.js 不可含 </script')
