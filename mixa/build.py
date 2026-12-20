@@ -112,6 +112,13 @@ def page():
     s = sub1(s, "setTimeout(()=>{Board.load(null);Idle.draw(false);},300);",
              "setTimeout(()=>{if(window.__mixShowing&&window.__mixShowing())return;Board.load(null);Idle.draw(false);},300);", '換主題不重置分鏡')
     s = teach_modes(s)
+    # 連線預熱＋看圖就會用的介面層（Richard 12/20：更即時、更流暢；看不懂字也 0.3 秒知道怎麼按）。只加在 mixa.html，功能與流程不變。
+    for nm in ('speed', 'ux'):
+        code = (D / (nm + '.js')).read_text(encoding='utf8')
+        if '</script' in code:
+            sys.exit('[mixa] ' + nm + '.js 不可含 </script')
+        i = s.rindex('</body>')   # 頁面裡有兩個 </body>（一個在字串裡），放在真正的最後一個前面
+        s = s[:i] + '<script id="mixa' + nm.capitalize() + '">\n' + code + '\n</script>\n' + s[i:]
     js = (D / 'mix-voice.js').read_text(encoding='utf8')
     p = vb.sb_prompts()
     js = js.replace('__SB_AP__', p['AP']).replace('__SB_FIRST__', p['FIRST']).replace('__SB_RP__', p['RP'])
