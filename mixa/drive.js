@@ -46,10 +46,24 @@
     const t = await token(true); await loadPicker();
     return new Promise((ok, no) => {
       const P = google.picker, v = new P.DocsView(P.ViewId.FOLDERS).setIncludeFolders(true).setSelectFolderEnabled(true).setMimeTypes('application/vnd.google-apps.folder');
-      new P.PickerBuilder().addView(v).setOAuthToken(t).setDeveloperKey(PKEY).setAppId(APPID).setTitle('選擇要給 Note Things 用的資料夾').setLocale('zh-TW')
+      new P.PickerBuilder().addView(v).setOAuthToken(t).setDeveloperKey(PKEY).setAppId(APPID).setTitle('點一下要用的資料夾（不要點兩下進去），再按左下「選取」').setLocale('zh-TW')
         .setCallback(d => { if (d.action === P.Action.PICKED) { const f = d.docs && d.docs[0]; if (!f) return no(new Error('沒有選到資料夾'));
             folder = f.id; fileId = ''; LS.set('mixa_gdrive_folder', f.id); LS.set('mixa_gdrive_fname', f.name || ''); LS.set('mixa_gdrive_file', ''); render(); ok(f); }
           else if (d.action === P.Action.CANCEL) no(new Error('沒有選資料夾')); }).build().setVisible(true);
+    }); }
+  /* 不想自己選：在雲端硬碟最上層建一個「Note Things」資料夾直接用 */
+  async function mkFolder() {
+    await token(true);
+    const id = (await (await api(API + '/files?fields=id,name', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Note Things', mimeType: 'application/vnd.google-apps.folder' }) })).json()).id;
+    folder = id; fileId = ''; LS.set('mixa_gdrive_folder', id); LS.set('mixa_gdrive_fname', 'Note Things'); LS.set('mixa_gdrive_file', ''); render(); return id; }
+  /* 雲端空間「從雲端硬碟加入」：讓使用者在選擇器裡勾自己原本的檔案（選了 App 才有權限讀） */
+  async function pickFiles(parent) {
+    const t = await token(true); await loadPicker();
+    return new Promise((ok, no) => {
+      const P = google.picker, v = new P.DocsView(P.ViewId.DOCS).setIncludeFolders(true).setSelectFolderEnabled(false).setMode(P.DocsViewMode.LIST);
+      if (parent) v.setParent(parent);
+      new P.PickerBuilder().addView(v).enableFeature(P.Feature.MULTISELECT_ENABLED).setOAuthToken(t).setDeveloperKey(PKEY).setAppId(APPID).setTitle('勾選要加進雲端空間的檔案（可以多選），再按「選取」').setLocale('zh-TW')
+        .setCallback(d => { if (d.action === P.Action.PICKED) ok(d.docs || []); else if (d.action === P.Action.CANCEL) ok([]); }).build().setVisible(true);
     }); }
   async function findFile() {
     if (fileId) return fileId;
@@ -78,22 +92,25 @@
   /* 設定頁：放在「學習檔案」區塊最下面 */
   function render() { document.querySelectorAll('.mxDrv').forEach(d => { const on = LS.get('mixa_gdrive') === '1';
     d.querySelector('[data-a=go]').textContent = on ? '同步' : '連接 Google 雲端硬碟'; d.querySelector('[data-a=off]').style.display = on ? '' : 'none';
-    d.querySelector('[data-a=pick]').style.display = on ? '' : 'none';
+    d.querySelector('[data-a=pick]').style.display = on ? '' : 'none'; d.querySelector('[data-a=mk]').style.display = folder ? 'none' : '';
     const fn = LS.get('mixa_gdrive_fname'); d.querySelector('.mxDrvF').textContent = folder ? '目前連的資料夾：' + (fn || '（已選）') : '還沒選資料夾'; }); }
   function inject() { document.querySelectorAll('.mxLpBlk').forEach(b => { if (b.querySelector('.mxDrv')) return;
     const d = document.createElement('div'); d.className = 'mxDrv';
     d.innerHTML = '<span>Google 雲端硬碟</span><small>把學習檔案存到你自己的雲端硬碟，換裝置也能接著用。</small>' +
-      '<small>使用前先在你的雲端硬碟自己建一個資料夾（例如「Note Things」），按「連接」後選它。App 只會在這個資料夾裡建立並讀寫一個「學習檔案.json」。' +
+      '<small>按「連接」後選一個資料夾：在選擇器裡「點一下」資料夾再按左下「選取」（點兩下會進到資料夾裡面，裡面只列子資料夾，看起來會是空的）。不想選就按「幫我建資料夾」，會在雲端硬碟最上層建一個「Note Things」。App 只會在這個資料夾裡建立並讀寫自己的檔案：「學習檔案.json」，以及雲端空間的「檔案」「上課紀錄」兩個子資料夾。' +
       'Google 給的權限（drive.file）只允許 App 碰你選的資料夾和它自己建的檔案：你雲端硬碟裡的其他檔案、這個資料夾裡原本就有的檔案和子資料夾，App 都看不到也改不到。</small>' +
       '<small class="mxDrvF"></small>' +
-      '<div class="row"><button type="button" data-a="go"></button><button type="button" data-a="pick">換資料夾</button><button type="button" data-a="off">中斷連線</button></div><small class="mxDrvSt"></small>';
+      '<div class="row"><button type="button" data-a="go"></button><button type="button" data-a="mk">幫我建資料夾</button><button type="button" data-a="pick">換資料夾</button><button type="button" data-a="off">中斷連線</button></div><small class="mxDrvSt"></small>';
     d.querySelector('[data-a=go]').onclick = () => sync(true);
     d.querySelector('[data-a=off]').onclick = off;
+    d.querySelector('[data-a=mk]').onclick = async () => { try { await mkFolder(); sync(true); } catch (e) { setSt(e.message || String(e)); } };
     d.querySelector('[data-a=pick]').onclick = async () => { try { await pickFolder(); sync(true); } catch (e) { setSt(e.message || String(e)); } };
     if (!ready()) d.querySelector('.mxDrvSt').textContent = '雲端硬碟功能還沒設定好';
     else if (inApp) d.querySelector('.mxDrvSt').textContent = 'App 裡不能登入 Google，請用瀏覽器開網頁版連接';
     else if (state) d.querySelector('.mxDrvSt').textContent = state;
     b.appendChild(d); render(); }); }
   setInterval(inject, 1500);
-  window.__mixDrive = { sync, dirty, off, state: () => state };
+  /* 雲端空間（mixa/cloud.js）暫時用雲端硬碟當儲存處（Richard 12/20：R2 先不開）：借它權杖、資料夾和 API */
+  window.__mixDrive = { sync, dirty, off, state: () => state, token, pick: pickFolder, pickFiles, mkFolder, inApp, ok: ready,
+    folder: () => folder, fname: () => LS.get('mixa_gdrive_fname') || '', live: () => !!(tok && Date.now() < exp - 60000 && folder), on: () => LS.get('mixa_gdrive') === '1' && !!folder };
 })();
