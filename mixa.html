@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.0242）
+/* Note Things Beta：三段式語音轉接層（build 1220.0249）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -585,15 +585,15 @@ class TriLive extends EventTarget {
   /* 左側科目（12/20 Richard：上課內容沒有加到左側科目）。根因：科目是靠老師自己呼叫 topic 工具建立的，
      MIX A 的提示詞要老師「要教內容就先呼叫 show」，老師常只呼叫 show、漏掉 topic，左側就一直空著。
      現在不靠老師記得：學生說話的回合結束時，老師沒呼叫 topic，程式就用 Haiku 判斷科目，替老師送一次 topic 給 App（App 照原本的規則建立或切換）。 */
-  autoTopic() { if (this.topicBusy || this.readyState !== 1 || LS.get('mixa_autotopic', '1') === '0' || !(this.tools || []).some(t => t.name === 'topic')) return;
+  autoTopic(T) { if (T && (T.topicCalled || T.topicAuto)) return; if (this.topicBusy || this.readyState !== 1 || LS.get('mixa_autotopic', '1') === '0' || !(this.tools || []).some(t => t.name === 'topic')) return;
     const V = window.__v15 || {}, cur = String(V.subj || ''), txt = planTranscript().slice(-1800); if (!txt) return;
     this.topicBusy = true;
     (async () => { try {
-        const r = await claude({ model: HAIKU, max_tokens: 120, system: [{ type: 'text', text: '你幫一對一家教 App 把這段對話歸到左側的科目分類。看學生和老師最近的對話，判斷現在在學哪一科。只輸出 JSON：{"subject":"科目或大主題名稱，2～8 字，例如 微積分、普通物理、電子學、英文、繪畫","title":"這次在教的章節或主題，2～12 字"}。如果還只是寒暄、看不出在學什麼，輸出 {"subject":""}。' + (cur ? '目前的科目是「' + cur + '」：還在同一科就照抄這個名稱（title 寫現在的章節）；學生明顯換到別科才換。' : '') + '繁體中文、台灣用語，不要其他文字。' }], messages: [{ role: 'user', content: txt }] });
+        const r = await claude({ model: HAIKU, max_tokens: 120, system: [{ type: 'text', text: '你幫一對一家教 App 把這段對話歸到左側的科目分類。看學生和老師最近的對話，判斷現在在學哪一科。只輸出 JSON：{"subject":"科目或大主題名稱，2～8 字，例如 微積分、普通物理、電子學、英文、繪畫","title":"這次在教的章節或主題，2～12 字"}。如果還只是寒暄、看不出在學什麼，輸出 {"subject":""}。' + (cur ? '目前的科目是「' + cur + '」：還在同一科就照抄這個名稱（title 寫現在的章節）；學生明顯換到別科才換；學生最新一句要學別的東西（例如「教我線性代數」「我想學素描」），就換成那一科。' : '') + '繁體中文、台灣用語，不要其他文字。' }], messages: [{ role: 'user', content: txt }] });
         const raw = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join(''), m = raw.match(/\{[\s\S]*\}/), o = m ? JSON.parse(m[0]) : {};
-        const sj = String(o.subject || '').trim().slice(0, 12), tt = String(o.title || '').trim().slice(0, 20); if (!sj) return;
-        if (sj === cur && (!tt || tt === String(V.tpName || ''))) return;
-        if (this.turn && !this.turn.over && this.turn.topicCalled) return;
+        const sj = String(o.subject || '').trim().slice(0, 12), tt = String(o.title || '').trim().slice(0, 20); if (!sj) { if (T) T.topicAuto = true; return; }
+        if (sj === cur && (!tt || tt === String(V.tpName || ''))) { if (T) T.topicAuto = true; return; }
+        if ((T && T.topicCalled) || (this.turn && !this.turn.over && this.turn.topicCalled)) return; if (T) T.topicAuto = true;
         const args = { subject: sj }; if (tt) args.title = tt; Log.add('科目', '老師沒呼叫 topic，程式補上：' + sj + (tt ? '／' + tt : ''));
         this.emit({ toolCall: { functionCalls: [{ id: 'autotopic-' + Date.now().toString(36), name: 'topic', args }] } }); }
       catch (e) { Log.add('科目', '自動歸類失敗：' + (e.message || e)); } finally { this.topicBusy = false; } })(); }
@@ -664,7 +664,10 @@ class TriLive extends EventTarget {
         this.playAudio(T, a, al); };
     const endTts = () => { const fin = () => { if (MSYNC()) try { this.cueFinish(T); } catch (e) {} T.ttsDone = true; this.maybeEnd(T); }; const g = T.gate; if (g && !g.open) g.buf.push(fin); else fin(); };
     /* 語音實驗版「搶先回答」：還沒確認你講完時，聲音先收著（T.spec），確認聽到的字一樣才放出來 */
-    T.out = out; T.endTts = endTts; T.why = o.why || ''; if (o.spec) T.spec = Object.assign({ buf: [], fin: false, t: now() }, o.spec);
+    T.out = out; T.endTts = endTts; T.why = o.why || '';
+    /* 科目在回合一開始就判斷（12/20 截圖：已經在教線性代數，標籤還是素描）。以前要等整個回合講完、老師又沒呼叫 topic 才補，
+       一回合常常 20–40 秒，科目就慢了一整段。現在學生一開口就平行請 Haiku 判斷（約 1 秒），和分鏡同時進行；「好」「繼續」這種短句不判斷 */
+    if (/學生|打字/.test(T.why) && !OKRE.test(String(o.text || '').trim())) setTimeout(() => this.autoTopic(T), 0); if (o.spec) T.spec = Object.assign({ buf: [], fin: false, t: now() }, o.spec);
     T.tts = TTS.begin((a, al) => { if (this.turn !== T || T.cut) return; if (T.spec) { T.spec.buf.push([a, al]); return; } out(a, al); },
       () => { if (T.spec) { T.spec.fin = true; return; } endTts(); });
     this.run(T, o).catch(e => { if (T.cut) return; if (e.name === 'AbortError') return; err(e.message || String(e)); T.llmDone = true; this.say(T, '', true); if (T.spoken.trim()) T.tts.end(); else { T.tts.cancel(); T.ttsDone = true; } this.maybeEnd(T); }); }
@@ -856,7 +859,7 @@ class TriLive extends EventTarget {
     /* App 的工具都有自己的時限；保險起見 60 秒還沒回就當作送出了 */
     setTimeout(() => { if (T.wait[b.id]) T.wait[b.id]('（工具逾時，當作已送出）'); }, 60000); }
 
-  maybeEnd(T) { if (T !== this.turn || T.over || !T.llmDone || !T.ttsDone) return; T.over = true; try { window.__mixLearner && window.__mixLearner.turn(T, G.hist); } catch (e) {} this.contArm(T); this.lastSpoken = T.spoken.slice(-400); if (!T.topicCalled && /學生|打字/.test(T.why || '')) setTimeout(() => this.autoTopic(), 200); if (window.__vlab) setTimeout(() => this.ktUpdate(), 300);
+  maybeEnd(T) { if (T !== this.turn || T.over || !T.llmDone || !T.ttsDone) return; T.over = true; try { window.__mixLearner && window.__mixLearner.turn(T, G.hist); } catch (e) {} this.contArm(T); this.lastSpoken = T.spoken.slice(-400); if (!T.topicCalled && !T.topicAuto && /學生|打字/.test(T.why || '')) setTimeout(() => this.autoTopic(T), 200); if (window.__vlab) setTimeout(() => this.ktUpdate(), 300);
     this.emit({ serverContent: { generationComplete: true } }); this.emit({ serverContent: { turnComplete: true } });
     this.emit({ sessionResumptionUpdate: { resumable: true, newHandle: G.sid } });
     if (this.queue.length) { const q = this.queue.join('\n'); this.queue = []; addUser(userText(q)); setTimeout(() => { if (this.readyState === 1 && (!this.turn || this.turn.over)) this.startTurn({ opener: true, lat: { t0: now() }, why: '程式提示' }); }, 30); } }
