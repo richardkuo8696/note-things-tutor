@@ -84,6 +84,15 @@ SIMPLE_ORDER = '新名詞第一次出現時，要用一句白話說清楚它是�
 BRUTE_ORDER = '教一個新觀念時，分幾小段照這個順序教完（每段仍然簡短）：直接給定理或公式（把式子念出來，一句話說它在講什麼）→ 拆解每個符號、每一項、為什麼長這樣 → 直接下結論、點出看這類題目的觀點 → 連到相似的觀念（兩者哪裡一樣、哪裡不同）→ 一題具體數字的例題，快速算給他看，只留關鍵步驟 → 問他一個小問題確認。'
 
 
+
+def mishear_fix(s):
+    """12/20 Richard：老師很常說「沒聽清楚」。學生的話是千問語音辨識的文字，常有同音字、半句、語助詞；
+    主線提示詞寫「只聽到半句就問、不要猜」「聽不清楚就請他再說一次」→ 老師一看不懂就問。改成先照上下文推原意，推不出來才問、而且說出猜測。"""
+    s = sub1(s, '3. 只有真的聽不清楚、只聽到半句時，才簡短問一句「你是說…還是…？」，不要猜。',
+             '3. 學生的話是語音辨識的文字，常有同音錯字、斷成半句或夾雜語助詞：先照上下文推出最可能的意思直接回答，不要說「沒聽清楚」；真的推不出來才問一句，而且要說出你猜的意思（「你是說…嗎？」）。', '聽錯：先推原意')
+    s = sub1(s, '聽不清楚他的答案就請他再說一次。', '他的答案看起來像辨識錯字時，先照最可能的意思判斷；推不出來才說出你猜的答案問他對不對。', '聽錯：答案')
+    return s
+
 def teach_modes(s):
     # 執行時判斷：設定裡選暴力破解 → true
     s = sub1(s, '<script id="vcBridge">', "<script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id=\"vcBridge\">", '教法開關')
@@ -213,6 +222,7 @@ def page():
     s = sub1(s, "  const o=document.createElement('button');o.type='button';o.className='ntOld'", "  if(0){const o=document.createElement('button');o.type='button';o.className='ntOld'", '拿掉舊版風格按鈕')
     s = sub1(s, "renderThemes();};p.append(o);\n  if(open)THEMES.filter(t=>!isNt(t[0])).forEach(item);", "renderThemes();};p.append(o);}", '拿掉舊主題清單')
     s = teach_modes(s)
+    s = mishear_fix(s)
     lp = (D / 'learner.js').read_text(encoding='utf8')
     if '</script' in lp:
         sys.exit('[mixa] learner.js 不可含 </script')
