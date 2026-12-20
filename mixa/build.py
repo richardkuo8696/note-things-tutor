@@ -111,6 +111,12 @@ def page():
     # 分鏡顯示中只換顏色（分鏡引擎自己收主題訊息換色），不重建畫板。
     s = sub1(s, "setTimeout(()=>{Board.load(null);Idle.draw(false);},300);",
              "setTimeout(()=>{if(window.__mixShowing&&window.__mixShowing())return;Board.load(null);Idle.draw(false);},300);", '換主題不重置分鏡')
+    # 主題只留統一的淺色／深色：拿掉「舊版風格」收合與舊主題；存過舊主題的人退回深色
+    s = sub1(s, "let theme=store.get('theme','ntd');",
+             "let theme=store.get('theme','ntd');if(!/^nt/.test(theme))theme='ntd';", '舊主題退回深色')
+    s = sub1(s, "  const sep=document.createElement('div');sep.className='ntSep';p.append(sep);\n", '', '拿掉舊版風格分隔線')
+    s = sub1(s, "  const o=document.createElement('button');o.type='button';o.className='ntOld'", "  if(0){const o=document.createElement('button');o.type='button';o.className='ntOld'", '拿掉舊版風格按鈕')
+    s = sub1(s, "renderThemes();};p.append(o);\n  if(open)THEMES.filter(t=>!isNt(t[0])).forEach(item);", "renderThemes();};p.append(o);}", '拿掉舊主題清單')
     s = teach_modes(s)
     # 連線預熱＋看圖就會用的介面層（Richard 12/20：更即時、更流暢；看不懂字也 0.3 秒知道怎麼按）。只加在 mixa.html，功能與流程不變。
     for nm in ('speed', 'ux'):
