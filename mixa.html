@@ -129,7 +129,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.0654）
+/* Note Things Beta：三段式語音轉接層（build 1220.0701）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -14571,9 +14571,9 @@ const SBV=(()=>{
      現在老師這段講完、停下來等學生回答時（bridge contArm 判斷「問了問題」），把問題本身固定顯示在畫板上方，直到下一段新畫面開始或學生回答完老師開口。 */
   let qEl=null;
   window.__mixQ=t=>{try{t=String(t||'').trim();if(!t){if(qEl){qEl.classList.remove('on');}return;}
-    if(!qEl){const st=document.createElement('style');st.textContent='#mixQ{position:fixed;z-index:15;display:flex;gap:10px;align-items:flex-start;max-width:min(760px,calc(100vw - 40px));padding:12px 18px;border-radius:16px;background:var(--pane,#fff);color:var(--ink,#111);border:1.5px solid var(--ink,#111);box-shadow:0 8px 28px rgba(0,0,0,.16);font:600 19px/1.45 "Noto Sans TC",system-ui,sans-serif;opacity:0;transform:translate(-50%,-8px);transition:opacity .28s ease,transform .32s cubic-bezier(.2,.8,.2,1);pointer-events:none}#mixQ.on{opacity:1;transform:translate(-50%,0)}#mixQ.on.hid{opacity:0}#mixQ b{flex:none;font:700 12px/1 system-ui,sans-serif;letter-spacing:.08em;padding:6px 8px;border-radius:8px;background:var(--ink,#111);color:var(--pane,#fff);margin-top:3px}@media (prefers-reduced-motion:reduce){#mixQ{transition:none}}';document.head.appendChild(st);
+    if(!qEl){const st=document.createElement('style');st.textContent='#mixQ{position:fixed;z-index:15;display:flex;gap:10px;align-items:flex-start;max-width:min(760px,calc(100vw - 40px));padding:12px 18px;border-radius:16px;background:var(--pane,#fff);color:var(--ink,#111);border:1.5px solid var(--ink,#111);box-shadow:0 8px 28px rgba(0,0,0,.16);font:600 19px/1.45 "Noto Sans TC",system-ui,sans-serif;opacity:0;box-sizing:border-box;transform:translateY(-8px);transition:opacity .28s ease,transform .32s cubic-bezier(.2,.8,.2,1),left .45s cubic-bezier(.2,.8,.2,1),top .45s cubic-bezier(.2,.8,.2,1);pointer-events:none}#mixQ.on{opacity:1;transform:none}#mixQ.on.hid{opacity:0}#mixQ b{flex:none;font:700 12px/1 system-ui,sans-serif;letter-spacing:.08em;padding:6px 8px;border-radius:8px;background:var(--ink,#111);color:var(--pane,#fff);margin-top:3px}@media (prefers-reduced-motion:reduce){#mixQ{transition:none}}';document.head.appendChild(st);
       qEl=document.createElement('div');qEl.id='mixQ';qEl.setAttribute('role','status');qEl.innerHTML='<b>問題</b><span></span>';document.body.appendChild(qEl);}
-    qEl.lastChild.textContent=t;qPlace();requestAnimationFrame(()=>qEl.classList.add('on'));clearInterval(qEl.iv);qEl.iv=setInterval(()=>{if(!qEl.classList.contains('on')){clearInterval(qEl.iv);return;}qPlace();},700);}catch(e){}};
+    if(qEl.lastChild.textContent!==t){qEl.lastChild.textContent=t;qEl.pos=null;}qPlace();requestAnimationFrame(()=>qEl.classList.add('on'));clearInterval(qEl.iv);qEl.iv=setInterval(()=>{if(!qEl.classList.contains('on')){clearInterval(qEl.iv);return;}qPlace();},700);}catch(e){}};
   /* 問題卡的位置（12/20 Richard 截圖：卡片蓋住圖、也蓋在設定面板上面）：
      ①量出畫板上每一塊分鏡面板與標題實際占的位置，在上、下、左、右幾個候選位置裡挑壓到最少的；都會壓到就挑最小的那個並縮窄。
      ②設定、選單這類視窗打開時卡片先藏起來（z-index 也降到面板底下）。 */
@@ -14584,14 +14584,29 @@ const SBV=(()=>{
       const ti=d.getElementById('title');if(ti&&ti.textContent.trim())add(ti.getBoundingClientRect());}catch(e){}
     return out.map(r=>Object.assign(r,{width:r.r-r.l,height:r.b-r.t})).filter(r=>r.width>4&&r.height>4);}
   function qDialog(){try{for(const e of document.querySelectorAll('.pop.show,[role=dialog],[role=menu],[aria-modal=true]')){if(e.id==='mixQ')continue;const cs=getComputedStyle(e);if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity<.05)continue;const r=e.getBoundingClientRect();if(r.width>40&&r.height>40)return true;}}catch(e){}return false;}
+  /* 12/20 Richard「問題卡會亂跳」＋截圖卡片被切到畫面左邊外面。根因有兩個：
+     ①量尺寸時卡片還停在上一次的位置：position:fixed 又沒給寬度的卡片，寬度會被「從 left 到螢幕右緣」的剩餘空間壓窄，
+       停在右邊時量到的寬度比實際小 → 用這個錯的寬度算出新位置（還靠 translate(-50%) 置中），一移過去卡片又變寬、往左凸出螢幕；
+       下一次（每 0.7 秒）又用新位置量出不同寬度 → 候選分數跟著變，卡片在幾個位置之間來回跳。
+     ②每 0.7 秒都從頭挑「壓到最少」的位置，沒有「目前位置還可以就留著」：畫面上的圖一邊演、面板一邊長大，分數一直變，卡片就一直換位置。
+     現在：量尺寸前先把卡片搬到左上角、寬度用量到的值固定住，左上角直接算（不靠 translate），再夾在螢幕內；
+     同一題只有「目前位置被圖壓到超過一成、新位置明顯比較好、連續 1.4 秒都這樣、離上次搬家超過 3 秒」才搬，搬的時候滑過去。換新題目、視窗大小改變才重新挑。 */
   function qPlace(){if(!qEl)return;qEl.classList.toggle('hid',qDialog());const b=box(),occ=qOcc(),vb=document.getElementById('vbtn'),vr=vb&&vb.getBoundingClientRect();
-    const bot=Math.min(b.t+b.h,vr&&vr.height?vr.top:1e9)-12,maxW=Math.min(760,b.w-40);const cand=[];
-    const sz=w=>{qEl.style.maxWidth=w+'px';qEl.style.width='';const r=qEl.getBoundingClientRect();return {w:Math.min(w,r.width),h:r.height};};
-    const s1=sz(maxW),s2=sz(Math.min(maxW,Math.max(300,b.w*.3)));
-    cand.push({x:b.l+b.w/2,y:b.t+12,s:s1,mw:maxW},{x:b.l+b.w/2,y:bot-s1.h,s:s1,mw:maxW});
-    const sw=Math.min(maxW,Math.max(300,b.w*.3));cand.push({x:b.l+16+s2.w/2,y:b.t+b.h/2-s2.h/2,s:s2,mw:sw},{x:b.l+b.w-16-s2.w/2,y:b.t+b.h/2-s2.h/2,s:s2,mw:sw},{x:b.l+16+s2.w/2,y:b.t+12,s:s2,mw:sw},{x:b.l+b.w-16-s2.w/2,y:b.t+12,s:s2,mw:sw},{x:b.l+16+s2.w/2,y:bot-s2.h,s:s2,mw:sw},{x:b.l+b.w-16-s2.w/2,y:bot-s2.h,s:s2,mw:sw});
-    let best=null;cand.forEach((c,i)=>{const L=c.x-c.s.w/2,R=c.x+c.s.w/2,T=c.y,B=c.y+c.s.h;let a=0;occ.forEach(o=>{const ix=Math.min(R,o.r)-Math.max(L,o.l),iy=Math.min(B,o.b)-Math.max(T,o.t);if(ix>0&&iy>0)a+=ix*iy;});const sc=a+i*40;if(!best||sc<best.sc)best={c,sc};});
-    const c=best.c;qEl.style.maxWidth=c.mw+'px';qEl.style.left=c.x+'px';qEl.style.top=Math.max(b.t+8,c.y)+'px';}
+    const bot=Math.min(b.t+b.h,vr&&vr.height?vr.top:1e9)-12,maxW=Math.max(220,Math.min(760,b.w-40)),VW=innerWidth,VH=innerHeight;
+    const key=[Math.round(b.l),Math.round(b.t),Math.round(b.w),Math.round(b.h),VW,VH].join(',');
+    const sz=w=>{const tl=qEl.style.transition;qEl.style.transition='none';qEl.style.left='0px';qEl.style.top='0px';qEl.style.width='';qEl.style.maxWidth=w+'px';
+      const r=qEl.getBoundingClientRect();qEl.style.transition=tl;return {w:Math.ceil(Math.min(w,r.width)),h:Math.ceil(r.height)};};
+    if(!qEl.sz||qEl.sz.key!==key||qEl.sz.t!==qEl.lastChild.textContent){const sw=Math.min(maxW,Math.max(300,b.w*.3));qEl.sz={key,t:qEl.lastChild.textContent,s1:sz(maxW),s2:sz(sw)};qEl.pos=null;}
+    const {s1,s2}=qEl.sz,cl=(x,w)=>Math.max(8,Math.min(VW-8-w,x)),ct=(y,h)=>Math.max(Math.max(8,b.t+8),Math.min(VH-8-h,y));
+    const mk=(l,t,s)=>({l:cl(l,s.w),t:ct(t,s.h),w:s.w,h:s.h}),cx=b.l+b.w/2;
+    const cand=[mk(cx-s1.w/2,b.t+12,s1),mk(cx-s1.w/2,bot-s1.h,s1),mk(b.l+16,b.t+b.h/2-s2.h/2,s2),mk(b.l+b.w-16-s2.w,b.t+b.h/2-s2.h/2,s2),mk(b.l+16,b.t+12,s2),mk(b.l+b.w-16-s2.w,b.t+12,s2),mk(b.l+16,bot-s2.h,s2),mk(b.l+b.w-16-s2.w,bot-s2.h,s2)];
+    const hit=c=>{let a=0;occ.forEach(o=>{const ix=Math.min(c.l+c.w,o.r)-Math.max(c.l,o.l),iy=Math.min(c.t+c.h,o.b)-Math.max(c.t,o.t);if(ix>0&&iy>0)a+=ix*iy;});return a;};
+    let best=null;cand.forEach((c,i)=>{const a=hit(c),sc=a+i*40;if(!best||sc<best.sc)best={c,sc,a,i};});
+    const P=qEl.pos,now=Date.now();if(P!=null){const cur=cand[P],a=hit(cur),bad=!(a<=cur.w*cur.h*.1||a-best.a<cur.w*cur.h*.15);
+      /* 圖正在演（面板長大、移動）時壓到一下不算：要連續兩次（約 1.4 秒）都被壓到、而且離上次搬家超過 3 秒才搬 */
+      qEl.bad=bad?(qEl.bad||0)+1:0;if(!bad||qEl.bad<2||now-(qEl.mt||0)<3000)best={c:cur,i:P};}
+    const c=best.c,fresh=P==null||!qEl.classList.contains('on');if(best.i!==P){qEl.mt=now;qEl.bad=0;}qEl.pos=best.i;if(fresh)qEl.style.transition='none';
+    qEl.style.width=c.w+'px';qEl.style.maxWidth=c.w+'px';qEl.style.left=c.l+'px';qEl.style.top=c.t+'px';if(fresh){void qEl.offsetWidth;qEl.style.transition='';}}
 
   function mount(){if(ov)return;mAR=arNow();
     ov=document.createElement('div');ov.id='sbOv';ov.style.cssText='position:fixed;display:none;overflow:hidden;background:#fff;pointer-events:none';
