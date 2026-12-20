@@ -139,7 +139,12 @@
      只有深色時才會被反相調暗；外面 #sbOv 底色其實已經跟著 App 變米色，只是被這塊白底整個蓋住。
      做法：有自訂風格（html[data-u2look]）時，讓舞台本身透明，露出 #sbOv 的風格底色；面板（白卡片）照舊，在米色上像一張張卡片。
      不改 sb.js／gen.js；換風格時 body 換一下 class，讓 mix-voice 原本的主題同步重新讀底色。 */
-  const STG = 'html.u2t,html.u2t body,html.u2t #stage{background:transparent!important}';
+  /* 外層大白卡（.panel）也跟著風格（他 12/20 20:27 截圖）：淺色＝半透明白（米色上變成略淺的米色），深色＝反相前的淡黑（顯示成略亮的風格色）；
+     小標題 .cap 原本用白底蓋住邊框線，半透明後蓋不住 → 改放在卡片上緣外面。 */
+  const STG = 'html.u2t,html.u2t body,html.u2t #stage{background:transparent!important}' +
+    'html.u2t .panel{background:rgba(255,255,255,.42)!important;border-color:rgba(70,55,30,.13)!important;box-shadow:0 1px 2px rgba(40,30,10,.04),0 10px 28px rgba(40,30,10,.05)!important}' +
+    'html.u2t.dk .panel{background:rgba(0,0,0,.06)!important}' +
+    'html.u2t .panel .cap{background:transparent!important;top:-25px!important;left:6px!important;padding:0!important}';
   const stg = () => {
     const on = !!document.documentElement.dataset.u2look;
     document.querySelectorAll('iframe[src*="engine.html"]').forEach(f => {
