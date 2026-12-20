@@ -132,6 +132,6 @@
     b.appendChild(d); render(); }); }
   setInterval(inject, 1500);
   /* 雲端空間（mixa/cloud.js）暫時用雲端硬碟當儲存處（Richard 12/20：R2 先不開）：借它權杖、資料夾和 API */
-  window.__mixDrive = { sync, dirty, off, state: () => state, token, pick: pickFolder, pickFiles, mkFolder, inApp, ok: ready,
+  window.__mixDrive = { sync, dirty, off, state: () => state, token, pick: pickFolder, pickFiles, mkFolder, inApp, native: !!NAT, ok: ready,
     folder: () => folder, fname: () => LS.get('mixa_gdrive_fname') || '', live: () => !!(tok && Date.now() < exp - 60000 && folder), on: () => LS.get('mixa_gdrive') === '1' && !!folder };
 })();

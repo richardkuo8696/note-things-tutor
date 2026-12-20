@@ -45,10 +45,37 @@ MEDIA = MEDIA + HIDE
 t = t[:i] + vg['BRIDGE'] + MEDIA + t[i:]
 # 外框左上已有「並排」：學習頁左側欄裡 App 加的「主畫面」「並排」藏起來（「交辦 Claude」留著）
 # 學習頁變窄（並排或直拿，MIX A 換成手機版面 body.v15m）時，它最上面一排開關會跑到左上角、被外框的膠囊蓋住 → 往下移一排
-css = ('<style id="appCss">#ntGoNotes,#ntGoSplit{display:none!important}'
+css = ('<style id="appCss">#ntGoNotes,#ntGoSplit,.mxDrv{display:none!important}'
        'html body.v15m.v15m #v15depth,html body.v15m.v15m #qTog,html body.v15m.v15m #v15mute,html body.v15m.v15m #ntq{top:66px!important}html body.v15m.v15m #cmpHud{top:112px!important}</style>')
 t = t.replace('</head>', css + '</head>', 1)
 open(os.path.join(ROOT, 'app-learn.html'), 'w', encoding='utf-8').write(t)
+
+# 筆記頁（12/20 Richard：右下角 AI 球點一下就開下方對話框直接問；不要長按選單（搜尋、框選）；走學習頁同一台伺服器、模型用 Sonnet 5.5）
+# 根本原因：筆記的 AI（window.claude.use("sample")）只在 localStorage 有 nqp:key 時才存在，網頁版又不能再有金鑰 → 對話框根本不會出現。
+# 做法：v5-notes.html 再接上和學習頁同一份 mixa/server.js（從 mixa.html 取出），金鑰判斷回答「有」、請求改走伺服器、帶登入通行證。
+# 筆記頁不一進來就擋登入畫面（__ntSrvLazy）：要問 AI 時才請登入；同一個網站和學習頁共用登入。
+m0 = R('mixa.html')
+a = m0.find('<script id="ntSrv">'); b = m0.find('</script>', a)
+if a < 0 or b < 0:
+    sys.exit('app/build.py: mixa.html 找不到 ntSrv（先跑 python3 mixa/build.py）')
+srv = m0[a:b + len('</script>')]
+srv = rep(srv, "if (!sess() || LOGIN) Gate.show(); else Gate.build();", "if ((!sess() && !window.__ntSrvLazy) || LOGIN) Gate.show(); else Gate.build();", 'app 筆記登入不擋')
+n = R('v5-notes.html')
+if n.count(vg['BRIDGE']) != 1:
+    sys.exit('app/build.py: v5-notes.html 的 BRIDGE 不是一個')
+NMODEL = ('<script>(function(){var S=window.localStorage,g=Storage.prototype.getItem,s=Storage.prototype.setItem;'
+          'var O={"nqp:model":"claude-sonnet-5-5","nqp:quick":"same"};'
+          'Storage.prototype.getItem=function(k){if(this===S&&O.hasOwnProperty(k))return O[k];return g.call(this,k);};'
+          'Storage.prototype.setItem=function(k,v){if(this===S&&O.hasOwnProperty(k))return;return s.call(this,k,v);};})();</script>')
+n = n.replace(vg['BRIDGE'], vg['BRIDGE'] + '<script>window.__ntSrvLazy=1;</script>' + srv + NMODEL, 1)
+# AI 球只剩點一下：長按不再展開選單（搜尋、框選截圖、題目卡入口拿掉），開場教學也拿掉那一步
+n = rep(n, 'aiBtn.addEventListener("pointerdown", (e) => { if (open) return; startP =', 'aiBtn.addEventListener("pointerdown", (e) => { if (open || 1) return; startP =', 'app 筆記 AI 球不長按')
+n = rep(n, '["長按右下角的 AI 球", "打開選單：搜尋、框選截圖"], ', '', 'app 筆記開場教學')
+# 設定裡的金鑰與模型欄位藏起來（金鑰在伺服器、模型固定 Sonnet 5.5）
+NCSS = ('<style id="appNotesCss">h3:has(+#nqpKey),#nqpKey,#nqpKey+small,.row:has(#nqpSave),#nqpKs,h3:has(+#nqpModel),#nqpModel,#nqpQuickL,'
+        '#nqpModel+small{display:none!important}</style>')
+n = n.replace('</head>', NCSS + '</head>', 1)
+open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(n)
 
 # 手機正式版（tw.richard.v15，android-v15 外殼的 assets/index.html）：MIX A 原樣＋老師聲音走媒體音量
 m = R('mixa.html')
@@ -70,6 +97,7 @@ open(os.path.join(ROOT, 'app-phone.html'), 'w', encoding='utf-8').write(m)
 sh = vg['icons'](R('v5/shell.html'))
 sh = rep(sh, '<title>Note Things（新版介面測試）</title>', '<title>Note Things</title>', 'app 標題')
 sh = rep(sh, "F.T.src='v5-learn.html';", "F.T.src='app-learn.html';", 'app 學習頁')
+sh = rep(sh, "F.N.src='v5-notes.html';", "F.N.src='app-notes.html';", 'app 筆記頁')
 # MIX A 右上角有自己的開關（深度、點數、無語音），外框的右上工具列整條拿掉，免得疊在一起
 APPCSS = ('#more,#menu{display:none!important}'
           '#vmenu{position:fixed;top:calc(var(--top) + 56px);left:var(--side);min-width:230px;background:var(--s1);border:1px solid var(--hair);border-radius:16px;padding:6px;'
@@ -109,8 +137,16 @@ SEGI = {'L': '<path d="M12 3.5l1.9 5.6 5.6 1.9-5.6 1.9L12 18.5l-1.9-5.6L4.5 11l5
 for k, nm in (('L', '學習'), ('N', '筆記'), ('Q', '出題')):
     sh = rep(sh, '<button data-m="%s">%s</button>' % (k, nm),
              '<button data-m="%s"><svg class="sgi" viewBox="0 0 24 24" aria-hidden="true">%s</svg>%s</button>' % (k, SEGI[k], nm), 'app 分頁圖示 ' + k)
-sh = rep(sh, "$('segi').style.transform='translateX('+(i*62)+'px)';", "$('segi').style.transform='translateX('+(i*(innerWidth<560?62:80))+'px)';", 'app 分頁寬')
-UI2CSS = ('@media(min-width:560px){html:not(.noui2) #seg button{width:80px;display:inline-flex;align-items:center;justify-content:center;gap:6px}html:not(.noui2) #seg i{width:80px}}'
+# 選取框也能移到「檔案」鍵（12/20 Richard）：位置與寬度一律量按鈕本身（不寫死 62／80），檔案頁開著就停在檔案鍵上
+sh = rep(sh, "function set(m,sp){", "function set(m,sp,keep){", 'app set keep')
+sh = rep(sh, "if((m==='N'||m==='Q')&&w){try{if(w.__ntFiles&&w.__ntFiles.hide)w.__ntFiles.hide();}catch(e){}",
+         "if((m==='N'||m==='Q')&&w){if(!keep)try{if(w.__ntFiles&&w.__ntFiles.hide)w.__ntFiles.hide();}catch(e){}", 'app 換模式不關檔案頁')
+sh = rep(sh, "  const i={L:0,N:1,Q:2}[m];$('segi').style.transform='translateX('+(i*62)+'px)';\n  document.querySelectorAll('#seg button').forEach((b,k)=>b.classList.toggle('on',k===i));\n", "", 'app 分頁選取框')
+sh = rep(sh, "  $('bFolder').classList.remove('on');\n  try{localStorage.setItem('v5_mode',m);}", "  if(!keep)$('bFolder').classList.remove('on');segPos();\n  try{localStorage.setItem('v5_mode',m);}", 'app 選取框跟模式')
+sh = rep(sh, "if(m!==mode)set(m);}}catch(e){}fuse();},600);", "if(m!==mode)set(m,undefined,1);}segPos();}catch(e){}fuse();},600);", 'app 檔案頁時換模式')
+sh = rep(sh, "$('bFolder').classList.add('on');}}}catch(e){}};", "$('bFolder').classList.add('on');}}}catch(e){}segPos();};", 'app 檔案鍵選取框')
+UI2CSS = ('@media(min-width:560px){html:not(.noui2) #seg button{width:80px;display:inline-flex;align-items:center;justify-content:center;gap:6px}}'
+          '#seg i{transition:transform var(--T) var(--ez),width var(--T) var(--ez)!important}#bFolder{position:relative;z-index:2}#bFolder.on{background:transparent!important;box-shadow:none!important}'
           '#seg .sgi{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}'
           '#seg button.on .sgi{transform:scale(1.15)}@media(max-width:559px){#seg .sgi{display:none}}html.noui2 #seg .sgi{display:none}'
           '#vmenu small{display:none}#vmenu button{transition:background .2s,transform .2s}#vmenu.open button{animation:u2In .3s cubic-bezier(.2,.8,.2,1) both}'
@@ -120,11 +156,45 @@ sh = rep(sh, '#bSplit.on svg{color:var(--g2)}\n</style>', '#bSplit.on svg{color:
 sh = rep(sh, '<small>12/15 的平板介面，筆記資料共用；重開 App 回到正式版</small></button></div>',
          '<small>12/15 的平板介面，筆記資料共用；重開 App 回到正式版</small></button><button id="bUi2">新版介面動畫：<span id="ui2N"></span></button></div>', 'app 介面 2 開關')
 UI2JS = """
+function segPos(){const g=$('segi');if(!g)return;const fo=$('bFolder').classList.contains('on'),k={L:0,N:1,Q:1}[mode],bs=document.querySelectorAll('#seg button');
+  if(fo){const a=$('seg').getBoundingClientRect(),f=$('bFolder').getBoundingClientRect();g.style.width=f.width+'px';g.style.transform='translateX('+Math.round(f.left-a.left)+'px)';}
+  else if(bs[k]){g.style.width=bs[k].offsetWidth+'px';g.style.transform='translateX('+bs[k].offsetLeft+'px)';}
+  bs.forEach((b,i)=>b.classList.toggle('on',!fo&&i===k));}
+addEventListener('resize',segPos);
 const ui2On=()=>{try{return localStorage.getItem('nt_ui2')!=='0';}catch(e){return true;}};
 document.documentElement.classList.toggle('noui2',!ui2On());$('ui2N').textContent=ui2On()?'開':'關';
 $('bUi2').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_ui2',ui2On()?'0':'1');}catch(x){}location.reload();};
 """
 sh = rep(sh, "F.T.src='app-learn.html';", UI2JS + "F.T.src='app-learn.html';", 'app 介面 2 程式')
+# 風格（12/20 Richard 第二次）：所有風格只在筆記頁的設定（外觀）調，學習模式跟著同步；學習頁不再有自己的主題鍵。
+# 外框 applyLook 算出整個 App 的配色 P 後交給學習頁 __ntLook（深淺色＋自訂風格的底色、光暈、強調色）。
+sh = rep(sh, "['T','N'].forEach(k=>{try{const w=win(k);w&&w.__v5Pal&&w.__v5Pal(P);}catch(e){}});",
+         "['T','N'].forEach(k=>{try{const w=win(k);w&&w.__v5Pal&&w.__v5Pal(P);}catch(e){}});try{const w=win('T');w&&w.__ntLook&&w.__ntLook(P);}catch(e){}", 'app 學習跟筆記風格')
+# 並排（12/20 Richard）：拿掉「結束並排」鈕；分隔軸拖到最左／最右就吸附收起那一側（結束並排）。
+# 拖過門檻時那一側先變淡、分隔軸亮起，放手才收；沒過門檻照舊只調寬度。學習那邊的比例 x：x<12 收學習（只留筆記），x>88 收筆記（只留學習）。
+sh = rep(sh, "d.addEventListener('pointermove',e=>{if(!on)return;let x=e.clientX/innerWidth*100;if(B.classList.contains('left'))x=100-x;spv=SP(Math.round(x*10)/10);geo();});",
+         "d.addEventListener('pointermove',e=>{if(!on)return;let x=e.clientX/innerWidth*100;if(B.classList.contains('left'))x=100-x;window.__spRaw=x;B.classList.toggle('snapT',x<12);B.classList.toggle('snapN',x>88);spv=SP(Math.round(x*10)/10);geo();});", 'app 並排吸附 move')
+sh = rep(sh, "const up=()=>{if(!on)return;on=false;B.classList.remove('drag');",
+         "const up=()=>{if(!on)return;on=false;B.classList.remove('drag');const sT=B.classList.contains('snapT'),sN=B.classList.contains('snapN');B.classList.remove('snapT','snapN');window.__spRaw=null;"
+         "if(sT||sN){spv=SP(+localStorage.getItem('v5_split')||50);set(sT?nMode():'L',false);return;}", 'app 並排吸附 up')
+SNAPCSS = ('#sx{display:none!important}'
+           'body.S .fr{transition:opacity .25s ease,filter .25s ease,transform var(--T) var(--ez),visibility 0s}'
+           'body.snapT #fT,body.snapN #fN{opacity:.28!important;filter:saturate(.4)}'
+           '#sdiv i{transition:background .2s,height .25s cubic-bezier(.34,1.56,.64,1),width .2s}'
+           'body.snapT #sdiv i,body.snapN #sdiv i{background:var(--g1)!important;height:96px!important;width:6px!important}\n</style>')
+sh = rep(sh, '#bSplit.on svg{color:var(--g2)}' + UI2CSS, '#bSplit.on svg{color:var(--g2)}' + UI2CSS.replace('\n</style>', '') + SNAPCSS, 'app 並排吸附樣式')
+# 淺色預設風格（12/20 Richard：筆記頁桌面調暗後，工具列、面板、檔案頁還是太亮）：不要純白，改淡灰＋半透明（不是黑）
+sh = rep(sh, "function applyLook(){const L=look();P=palOf(L);",
+         "function applyLook(){const L=look();P=palOf(L);if(!P.dark&&['system','light','dark'].includes(P.id)){P.s1='rgba(234,233,229,.86)';P.s2='rgba(214,213,209,.9)';P.bg='#d5d4d0';P.hair='rgba(0,0,0,.07)';}", 'app 淺色不要純白')
+# 筆記、出題合併（12/20 Richard：不要再分筆記跟出題，全部在筆記裡解決；出題變成檔案頁左側的「出題」主資料夾，AI 出的題目也放那裡）。
+# 分頁只留「學習」「筆記」；按「筆記」回到目前打開的那本（筆記或出題庫都可以，不再強制切回筆記庫），選取框在出題庫時也停在「筆記」。
+import re as _re
+_n = len(_re.findall(r'<button data-m="Q">.*?出題</button>', sh))
+if _n != 1:
+    sys.exit('app/build.py: 找不到出題分頁（%d）' % _n)
+sh = _re.sub(r'<button data-m="Q">.*?出題</button>', '', sh)
+MERGEJS = "document.querySelectorAll('#seg button').forEach(b=>{if(b.dataset.m==='N')b.onclick=()=>set(nMode());});\n"
+sh = rep(sh, "F.T.src='app-learn.html';", MERGEJS + "F.T.src='app-learn.html';", 'app 筆記分頁不切庫')
 sh = sh.replace('</body>', '<script>\n' + R('app/tap.js') + '\n</script>\n</body>', 1) if sh.count('</body>') == 1 else sys.exit('app/build.py: 外框 </body> 不是一個')
 open(os.path.join(ROOT, 'app.html'), 'w', encoding='utf-8').write(sh)
 print('app: shell %d, learn %d chars' % (len(sh), len(t)))

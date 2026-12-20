@@ -48,8 +48,15 @@
     if(!$('mxMicP')&&$('vbtn')){const b=document.createElement('button');b.type='button';b.id='mxMicP';b.onclick=e=>{e.stopPropagation();setPause(!window.__micPaused());};B.append(b);}
     place();sync();};
   /* 平板：放在語音鍵右邊（小鍵盤在左邊，左右對稱） */
-  const place=()=>{const b=$('mxMicP'),v=$('vbtn');if(!b||!v||!B||B.classList.contains('v15m'))return;const r=v.getBoundingClientRect();
+  /* 語音鍵的「排版位置」：不含 hover 上浮、按下縮小等 transform，旁邊的鍵照這個放才不會跟著晃（12/20 Richard：滑鼠移到麥克風，旁邊按鈕會晃） */const vbox=v=>{const p=v.offsetParent;if(!p)return v.getBoundingClientRect();const q=p.getBoundingClientRect(),l=q.left+p.clientLeft+v.offsetLeft,t=q.top+p.clientTop+v.offsetTop;return{left:l,top:t,width:v.offsetWidth,height:v.offsetHeight,right:l+v.offsetWidth,bottom:t+v.offsetHeight};};
+  const place=()=>{const b=$('mxMicP'),v=$('vbtn');if(!b||!v||!B||B.classList.contains('v15m'))return;const r=vbox(v);
     if(!r.width){b.style.visibility='hidden';return;}const L=Math.round(r.right+14)+'px',T=Math.round(r.top+r.height/2-22)+'px';if(b.style.left!==L)b.style.left=L;if(b.style.top!==T)b.style.top=T;b.style.visibility='';};
+  /* 12/20 Richard：學習模式切到檔案管理或筆記時，語音上課直接結束：老師停講、這回合中斷、麥克風關掉（跟按語音鍵結束一樣）。
+     並排（學習還看得到）不結束。外框切換時會呼叫 __ntMode('notes'|'tutor'|'split')，App 內的 NativeMode 也是同一個事件。 */
+  /* 老師的聲音用約 0.45 秒淡出再停（Richard：切頁時要漸漸變小，不要直接斷音；插話仍是立刻停） */
+  let fading=0;const fadeStop=()=>{if(fading)return;fading=1;let k=0;const N=9;const step=()=>{k++;try{window.__voiceGain(Math.max(0,1-k/N));}catch(_){}
+      if(k<N){setTimeout(step,50);return;}fading=0;try{window.__voiceStop('已切到筆記，語音上課先結束；回來按一下麥克風再開始');}catch(_){}try{window.__voiceGain(1);}catch(_){}};step();};
+  document.addEventListener('nt-mode',e=>{if(e.detail!=='notes')return;try{if(window.__voiceOn&&window.__voiceOn()){fadeStop();}}catch(err){console.warn('[mixa] 切到筆記結束語音',err);}});
   const boot=()=>{inject();setInterval(inject,500);addEventListener('resize',place);};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();

@@ -20,7 +20,8 @@
   let D = blank();
   try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.v === 1) D = Object.assign(blank(), j); if (!Array.isArray(D.skills)) D.skills = []; if (!D.dead || typeof D.dead !== 'object') D.dead = { skills: {}, subjects: {} }; D.dead.skills = D.dead.skills || {}; D.dead.subjects = D.dead.subjects || {}; } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} try { window.__mixDrive && window.__mixDrive.dirty(); } catch (e) {} try { window.__mixCloud && window.__mixCloud.dirty(); } catch (e) {} };
-  const subj = () => { try { return String((window.__v15 || {}).subj || '').trim(); } catch (e) { return ''; } };
+  /* 科目＝左側目前的標籤（mixa/resume.js 負責；以前只看 V15.subj，App 剛打開時是空的）*/
+  const subj = () => { try { const n = window.__mixResume && window.__mixResume.name(); if (n) return n; return String((window.__v15 || {}).subj || '').trim(); } catch (e) { return ''; } };
   const txt = c => (Array.isArray(c) ? c : [{ type: 'text', text: String(c || '') }]).filter(b => b && b.type === 'text').map(b => b.text).join(' ').replace(/\s+/g, ' ').trim();
   const cap = (s, n) => { s = String(s || '').trim(); return s.length > n ? s.slice(0, n) : s; };
   let busy = false, shows = [], sinceTurns = 0;
@@ -88,7 +89,8 @@
         const log = groups[k].map(r => (r.u ? '學生：' + r.u + '\n' : '') + (r.d.length ? '（畫面：' + r.d.join('；') + '）\n' : '') + (r.a ? '老師：' + r.a : '')).join('\n---\n');
         const old = D.subjects[k] ? D.subjects[k].text : '';
         const msg = '舊的學生檔案：\n' + (D.profile || '（還沒有）') + '\n\n科目：' + k + '\n舊的科目檔案：\n' + (old || '（還沒有）') + '\n\n最近上課的紀錄：\n' + log;
-        const r = await B.claude({ model: B.HAIKU, max_tokens: 3000, system: [{ type: 'text', text: SYS }], messages: [{ role: 'user', content: msg }] });
+        const r = await B.claude({ model: B.HAIKU, max_tokens: 8000, system: [{ type: 'text', text: SYS }], messages: [{ role: 'user', content: msg }] });
+        if (r.stop === 'max_tokens') throw new Error('寫太長被截斷（' + k + '）');   /* 12/20：以前上限 3000，檔案變長後每次都寫到一半被切，JSON 沒收尾 →「格式不對」 */
         const raw = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join(''), m = raw.match(/\{[\s\S]*\}/);
         const o = m ? JSON.parse(m[0]) : null; if (!o) throw new Error('格式不對');
         /* 學生自己寫的行（我：）就算 AI 漏了也補回來 */
@@ -119,6 +121,15 @@
     '.mxLpBlk .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}' +
     '.mxLpBlk .row button{flex:1 1 auto;min-height:34px!important;height:auto!important;padding:6px 10px!important;font-size:13px!important;border-radius:8px;border:1px solid rgba(127,127,127,.45);background:transparent;color:inherit;cursor:pointer;width:auto!important;margin:0!important}' +
     '.mxLpBlk label.sw{display:flex!important;gap:8px;align-items:center;font-size:14px!important;margin:4px 0 8px!important;padding:0!important}' +
+    '.mxSkPv{all:unset;box-sizing:border-box;display:block;width:100%;padding:10px 12px;margin:4px 0 6px;border-radius:10px;border:1px solid rgba(127,127,127,.35);font-size:13px;line-height:1.55;white-space:pre-wrap;cursor:pointer;transition:border-color .2s,background .2s}' +
+    '.mxSkPv:hover{border-color:currentColor}.mxSkPv>span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}' +
+    '#mxSkEd{position:fixed;inset:0;z-index:2147480000;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,0);transition:background .26s ease}#mxSkEd.in{background:rgba(0,0,0,.35)}' +
+    '#mxSkEd .p{width:min(760px,calc(100vw - 32px));height:min(86vh,820px);display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:18px;background:var(--pane,#fff);color:var(--ink,#111);box-shadow:0 24px 60px rgba(0,0,0,.3);opacity:0;transform:translateY(14px) scale(.98);transition:opacity .26s ease,transform .32s cubic-bezier(.2,.8,.2,1)}#mxSkEd.in .p{opacity:1;transform:none}' +
+    '#mxSkEd .h{display:flex;gap:10px;align-items:center}#mxSkEd .nm{flex:1;min-width:0;font-family:inherit;font-size:18px;font-weight:600;line-height:1.3;padding:8px 10px;border-radius:10px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit}' +
+    '#mxSkEd .x{all:unset;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;cursor:pointer}#mxSkEd .x:hover{background:rgba(127,127,127,.15)}' +
+    '#mxSkEd label.sw{display:flex;gap:8px;align-items:center;font-size:14px}#mxSkEd label.sw input{width:18px;height:18px;margin:0;accent-color:currentColor}' +
+    '#mxSkEd .tx{flex:1;min-height:0;resize:none;padding:14px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;font-family:inherit;font-size:16px;line-height:1.7}' +
+    '#mxSkEd .f{display:flex;gap:10px;align-items:center}#mxSkEd .n{flex:1;opacity:.6;font-size:12px}#mxSkEd .f button{all:unset;padding:10px 22px;border-radius:999px;cursor:pointer;font-size:14px;border:1px solid rgba(127,127,127,.45)}#mxSkEd .f .s{background:var(--ink,#111);color:var(--pane,#fff);border-color:transparent}' +
     '.mxSk{margin:6px 0 10px;padding-top:6px;border-top:1px solid rgba(127,127,127,.25)}.mxLpBlk label.sw input{width:18px!important;height:18px!important;min-height:0!important;margin:0!important;padding:0!important;flex:none;accent-color:currentColor;box-shadow:none!important}';
   const els = [];
   function mk() {
@@ -136,7 +147,7 @@
     q('[data-k=subj]').onchange = () => fill(d);
     q('[data-a=save]').onclick = () => {
       D.profile = cap(q('[data-k=profile]').value, 2400); D.pupd = Date.now(); const k = q('[data-k=subj]').value;
-      d.querySelectorAll('.mxSk').forEach(el => { const sk = D.skills[+el.dataset.i]; if (!sk) return; sk.on = el.querySelector('input').checked; sk.text = cap(el.querySelector('textarea').value, SK_MAX + 300); });
+      d.querySelectorAll('.mxSk').forEach(el => { const sk = D.skills[+el.dataset.i]; if (!sk) return; sk.on = el.querySelector('input').checked; });
       D.skills.filter(sk => !sk.text).forEach(sk => { D.dead.skills[sk.name] = Date.now(); }); D.skills = D.skills.filter(sk => sk.text);
       if (k) { const t = cap(q('[data-k=stext]').value, 4000); if (t) D.subjects[k] = { text: t, upd: Date.now() }; else { delete D.subjects[k]; D.dead.subjects[k] = Date.now(); } }
       thaw();
@@ -154,6 +165,27 @@
     return d;
   }
   const st = (d, s) => { const e = d.querySelector('[data-k=st]'); if (e) e.textContent = s; };
+  /* 教學 skill 整頁編輯：名稱、使用中、適用範圍一眼看到，大文字框寫內容；儲存才寫回，取消或點外面不改 */
+  function skEdit(sk, i) {
+    const old = document.getElementById('mxSkEd'); if (old) old.remove();
+    const o = document.createElement('div'); o.id = 'mxSkEd';
+    o.innerHTML = '<div class="p" role="dialog" aria-label="編輯教學 skill"><div class="h"><input class="nm" maxlength="20"><button type="button" class="x" aria-label="關閉">' +
+      '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+      '<label class="sw"><input type="checkbox" class="on"><span>使用中</span></label><textarea class="tx"></textarea>' +
+      '<div class="f"><small class="n"></small><button type="button" class="c">取消</button><button type="button" class="s">儲存</button></div></div>';
+    const $o = c => o.querySelector(c), tx = $o('.tx');
+    $o('.nm').value = sk.name; $o('.on').checked = sk.on !== false; tx.maxLength = SK_MAX + 300; tx.value = sk.text;
+    const cnt = () => { $o('.n').textContent = tx.value.length + '／' + (SK_MAX + 300); }; tx.oninput = cnt; cnt();
+    const close = () => { o.classList.remove('in'); setTimeout(() => o.remove(), 260); };
+    $o('.x').onclick = close; $o('.c').onclick = close; o.onclick = e => { if (e.target === o) close(); };
+    $o('.s').onclick = () => { const t = cap(tx.value, SK_MAX + 300).trim(), n = cap($o('.nm').value.trim() || sk.name, 20);
+      if (!D.skills[i] || D.skills[i] !== sk) { close(); return; }
+      if (!t) { D.dead.skills[sk.name] = Date.now(); D.skills.splice(i, 1); }
+      else { if (n !== sk.name) D.dead.skills[sk.name] = Date.now(); sk.name = n; sk.text = t; sk.on = $o('.on').checked; sk.upd = Date.now(); }
+      save(); thaw(); render(); close(); };
+    document.body.appendChild(o); requestAnimationFrame(() => requestAnimationFrame(() => o.classList.add('in')));
+    setTimeout(() => { try { tx.focus({ preventScroll: true }); } catch (e) {} }, 300);
+  }
   function fill(d) { const k = d.querySelector('[data-k=subj]').value; d.querySelector('[data-k=stext]').value = k && D.subjects[k] ? D.subjects[k].text : ''; }
   function render() {
     els.forEach(d => { if (!d.isConnected) return; const a = document.activeElement; if (a && d.contains(a) && a.tagName === 'TEXTAREA') return;
@@ -169,10 +201,13 @@
         const lb = document.createElement('label'); lb.className = 'sw'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = sk.on !== false;
         const nm = document.createElement('span'); nm.textContent = sk.name + '（' + (sk.on !== false ? '使用中' : '暫停') + '，' + (sk.all !== false || !sk.subj ? '每科都用' : '只用在' + sk.subj) + '）'; lb.append(cb, nm);
         cb.onchange = () => { sk.on = cb.checked; save(); render(); };
-        const ta = document.createElement('textarea'); ta.maxLength = SK_MAX + 300; ta.value = sk.text;
+        /* 卡片只顯示前幾行，點一下開整頁編輯（12/20 Richard：框太小、難改） */
+        const pv = document.createElement('button'); pv.type = 'button'; pv.className = 'mxSkPv'; const pt = document.createElement('span'); pt.textContent = sk.text; pv.appendChild(pt); pv.setAttribute('aria-label', '編輯 ' + sk.name);
+        pv.onclick = () => skEdit(sk, i);
         const del = document.createElement('button'); del.type = 'button'; del.textContent = '刪除這份'; let arm = 0;
         del.onclick = () => { if (Date.now() - arm > 4000) { arm = Date.now(); del.textContent = '再按一次確定刪除'; return; } D.dead.skills[sk.name] = Date.now(); D.skills.splice(i, 1); save(); thaw(); render(); };
-        const row = document.createElement('div'); row.className = 'row'; row.appendChild(del); w.append(lb, ta, row); box.appendChild(w); });
+        const ed = document.createElement('button'); ed.type = 'button'; ed.textContent = '編輯'; ed.onclick = () => skEdit(sk, i);
+        const row = document.createElement('div'); row.className = 'row'; row.append(ed, del); w.append(lb, pv, row); box.appendChild(w); });
       st(d, (D.buf.length ? '有 ' + D.buf.length + ' 回合還沒整理。' : '') + (D.upd ? '上次更新 ' + new Date(D.upd).toLocaleString('zh-TW', { hour12: false }) : '')); });
   }
   function inject() {
@@ -240,9 +275,11 @@
   function call(n, a, hist, T) { if (T) T.skillCalled = true; hist0 = hist || hist0; return makeSkill(a, hist); }
 
   /* 雲端硬碟同步用（mixa/drive.js）：匯出要同步的部分、把雲端那份合併進來（各項以較新的為準） */
-  function exportData() { return { v: 1, profile: D.profile, pupd: D.pupd || D.upd || 0, subjects: D.subjects, skills: D.skills, upd: D.upd || 0, dead: D.dead, clr: D.clr || 0 }; }
+  function exportData() { return { v: 1, profile: D.profile, pupd: D.pupd || D.upd || 0, subjects: D.subjects, skills: D.skills, upd: D.upd || 0, dead: D.dead, clr: D.clr || 0, resume: (() => { try { return window.__mixResume ? window.__mixResume.exportR() : undefined; } catch (e) { return undefined; } })() }; }
   function mergeData(R) {
     if (!R || R.v !== 1) return false; let ch = false;
+    /* 左側標籤的進度（mixa/resume.js）跟著這份一起同步 */
+    try { if (R.resume && window.__mixResume && window.__mixResume.mergeR(R.resume)) ch = true; } catch (e) {}
     /* 先合併刪除紀錄：別台按過「清除全部」或刪過的，這台也清掉比那個時間早的 */
     const RD = R.dead || {}, dS = D.dead.skills, dJ = D.dead.subjects;
     Object.entries(RD.skills || {}).forEach(([n, t]) => { if (+t > (dS[n] || 0)) dS[n] = +t; });

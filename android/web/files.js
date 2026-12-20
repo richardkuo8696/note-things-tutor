@@ -12,6 +12,26 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var sel = 'all', shown = false, unsub = null, drawT = 0, lastKey = '', selY = null;
   var mode = function () { try { return (window.__nqMode && window.__nqMode()) === 'quiz' ? 'quiz' : 'note'; } catch (e) { return 'note'; } };
+  /* 筆記、出題是兩個筆記庫（library／library-quiz），同一時間只載入一個。檔案頁兩個都列出來（12/20 Richard）：
+     現在這個用即時資料，另一個用 __hnqLibApi.peek 唯讀讀一次索引；要打開或管理另一個的檔案時先切過去。 */
+  var LK = { note: 'library', quiz: 'library-quiz' }, LN = { note: '筆記', quiz: '出題' };
+  var other = null, peeking = false;
+  var othLib = function () { return mode() === 'quiz' ? 'note' : 'quiz'; };
+  var peek = function () {
+    var a = api(), l = othLib(); if (!a || !a.peek || peeking) return; peeking = true;
+    a.peek(LK[l]).then(function (ix) { peeking = false; other = { lib: l, index: ix }; schedule(); }, function () { peeking = false; });
+  };
+  var switchTo = async function (lib) {
+    if (mode() === lib) return true;
+    try { window.__nqSetMode && window.__nqSetMode(lib, true); } catch (e) { return false; }
+    for (var i = 0; i < 50; i++) {
+      await new Promise(function (r) { setTimeout(r, 200); });
+      var a = api(), s = st(); if (a && a.key && a.key() === LK[lib] && s && s.ready && s.status !== 'loading' && s.currentId) return true;
+    }
+    return false;
+  };
+  var selLib = function () { return sel === 'note' || sel === 'quiz' ? sel : sel.indexOf(':') > 0 ? sel.split(':')[0] : mode(); };
+  var selSub = function () { var p = sel.split(':'); return p.length === 2 && p[1] !== 'none' ? p[1] : null; };
   var ago = function (iso) {
     var t = iso instanceof Date ? iso.getTime() : Date.parse(iso || ''); if (!t) return '';
     var d = (Date.now() - t) / 1000;
@@ -28,6 +48,11 @@
     plus: svg('<path d="M12 5v14M5 12h14"/>', 2.4),
     more: svg('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>', 2.2),
     ai: svg('<path d="M11 4c.5 4.2 2.8 6.5 7 7-4.2.5-6.5 2.8-7 7-.5-4.2-2.8-6.5-7-7 4.2-.5 6.5-2.8 7-7z"/><path d="M19 3v4M21 5h-4"/>', 1.8),
+    pen: svg('<path d="M4 20l3.6-.8L19 7.8a1.9 1.9 0 000-2.7l-.1-.1a1.9 1.9 0 00-2.7 0L4.8 16.4z"/>'),
+    quiz: svg('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/>', 1.8),
+    dev: svg('<rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M10.5 17.5h3"/>', 1.8),
+    cloud: svg('<path d="M7 18.5h10.5a4 4 0 00.6-7.95A6 6 0 006.4 9.3 4.6 4.6 0 007 18.5z"/>', 1.8),
+    ho: svg('<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4"/><path d="M12 11.2c.3 2 1.3 3 3.3 3.3-2 .3-3 1.3-3.3 3.3-.3-2-1.3-3-3.3-3.3 2-.3 3-1.3 3.3-3.3z"/>', 1.8),
     split: '@@ICON_SPLIT@@'
   };
   var toast = function (t) { var e = $('nfToast'); if (!e) return; e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove('on'); }, 2600); };
@@ -59,10 +84,10 @@
   var COLORS = ['#ff6b6b', '#4d9bff', '#34c38f', '#f2a23a', '#b18cff', '#ff8fc7', '#5cd0b3', '#e0c341'];
   var newFolder = async function () {
     var name = await dialog({ title: '新資料夾', input: '', placeholder: '例如：微積分', ok: '建立' }); if (!name) return null;
-    var s = st(), ex = s.index.subjects.find(function (x) { return x.name === name; }); if (ex) { sel = ex.id; draw(); return ex.id; }
+    var s = st(), ex = s.index.subjects.find(function (x) { return x.name === name; }); if (ex) { sel = mode() + ':' + ex.id; draw(); return ex.id; }
     var id = 'sub-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     upd(function (ix) { return Object.assign({}, ix, { subjects: ix.subjects.concat([{ id: id, name: name.slice(0, 20), color: COLORS[ix.subjects.length % COLORS.length], paper: null, penId: null, folders: [] }]) }); });
-    sel = id; schedule(); return id;
+    sel = mode() + ':' + id; schedule(); return id;
   };
   var fileMenu = async function (id) {
     var s = st(), n = s.index.notebooks.find(function (x) { return x.id === id; }); if (!n) return;
@@ -92,10 +117,13 @@
     /* 內建講義有沒有存進這台平板：固定顯示在這裡，還沒存完就再存一次 */
     var seedLine = '';
     try { if (window.__ntSeedStatus) { var ss = await window.__ntSeedStatus(); if (ss && ss.total) seedLine = ss.have >= ss.total ? '講義：已存進平板 ' + ss.have + '／' + ss.total : '講義：還沒存完 ' + ss.have + '／' + ss.total + (ss.canCopy ? '（正在存，請等一下再打開這裡看）' : '（這一版沒有帶講義，請先安裝有帶講義的版本）'); } } catch (e) {}
-    var act = await dialog({ title: '更多', text: seedLine, options: [{ label: lt ? '改成深色模式' : '改成淺色模式', value: 'theme' }, { label: '新資料夾', value: 'folder' }, { label: '匯入講義（PDF 或圖片）', value: 'import' }, { label: '匯出全部備份（含講義圖片）', value: 'backup' }, { label: '匯入備份', value: 'restore' }] });
+    var act = await dialog({ title: '更多', text: seedLine, options: [{ label: lt ? '改成深色模式' : '改成淺色模式', value: 'theme' }, { label: '新資料夾', value: 'folder' }, { label: '選裝置資料夾（同步、存講義）', value: 'dev' }, { label: '使用說明', value: 'tour' }, { label: '一鍵生成學習講義設定', value: 'hoset' }, { label: '匯入講義（PDF 或圖片）', value: 'import' }, { label: '匯出全部備份（含講義圖片）', value: 'backup' }, { label: '匯入備份', value: 'restore' }] });
     if (act === 'theme') pickTheme(lt ? 'dark' : 'light');
-    else if (act === 'folder') await newFolder();
+    else if (act === 'folder') { if (await switchTo(selLib())) await newFolder(); }
     else if (act === 'import') $('nfFile').click();
+    else if (act === 'dev') { sel = 'dev'; draw(); if (window.__ntDev && !window.__ntDev.has() && window.__ntDev.kind() !== 'none') window.__ntDev.pick(); }
+    else if (act === 'tour') { if (window.__ntTour) window.__ntTour.show(); }
+    else if (act === 'hoset') { if (window.__ntHandout) window.__ntHandout.settings(); }
     else if (act === 'restore') $('nfBak').click();
     else if (act === 'backup') {
       try {
@@ -153,9 +181,9 @@
     var el = $('ntFiles'); if (el) return el;
     el = document.createElement('div'); el.id = 'ntFiles';
     el.innerHTML =
-      '<header><button type="button" id="nfHome" class="nfBtn">' + IC.home + '<span>主畫面</span></button><h1 id="nfTitle">筆記</h1>' +
-      '<div class="nfSeg" role="tablist"><button type="button" data-m="note">筆記</button><button type="button" data-m="quiz">出題</button></div>' +
+      '<header><button type="button" id="nfHome" class="nfBtn">' + IC.home + '<span>主畫面</span></button><h1 id="nfTitle">檔案</h1>' +
       '<span class="nfGrow"></span>' +
+      '<button type="button" id="nfHo" class="nfBtn" title="根據上課紀錄、雲端硬碟、講義，生成一份從入門到進階、有題目有講解的講義">' + IC.ho + '<span>一鍵生成講義</span></button>' +
       '<button type="button" id="nfAI" class="nfBtn" title="讓 AI 看每本筆記的內容，幫你命名和分類">' + IC.ai + '<span>AI 整理</span></button>' +
       '<button type="button" id="nfSplit" class="nfBtn" title="一半教學、一半手寫">' + IC.split + '<span>並排學習</span></button>' +
       '<button type="button" id="nfMore" class="nfBtn ico" aria-label="更多">' + IC.more + '</button>' +
@@ -167,28 +195,28 @@
     $('nfSplit').onclick = function () { hide(); NT.go(NT.mode() === 'split' ? 'notes' : 'split'); };
     $('nfMore').onclick = function () { pageMenu(); };
     $('nfAI').onclick = organize;
+    $('nfHo').onclick = function () { if (window.__ntHandout) window.__ntHandout.open(); else toast('這個版本沒有講義生成'); };
     $('nfFile').onchange = async function () {
       var fs = Array.from(this.files || []); this.value = ''; if (!fs.length || !window.__hnqImportFiles) return;
-      var s = st(), subj = s && s.index.subjects.find(function (x) { return x.id === sel; });
+      var sid = selSub(); if (!(await switchTo(selLib()))) return toast('切換失敗');
+      var s = st(), subj = s && s.index.subjects.find(function (x) { return x.id === sid; });
       try { await window.__hnqImportFiles(fs, { kind: 'new', subjectId: subj ? subj.id : null }); hide(); } catch (e) { toast('匯入失敗'); }
     };
     $('nfBak').onchange = function () { var f = this.files && this.files[0]; this.value = ''; if (f) restore(f); };
     $('nfNew').onclick = async function () {
-      var s = st(); var subj = s && s.index.subjects.find(function (x) { return x.id === sel; });
+      var sid = selSub(); if (!(await switchTo(selLib()))) return toast('切換失敗');
+      var s = st(); var subj = s && s.index.subjects.find(function (x) { return x.id === sid; });
       var d = new Date(); var title = (subj ? subj.name + ' ' : '') + (d.getMonth() + 1) + '/' + d.getDate() + ' 筆記';
       try { var id = await window.__hnqNewNb({ title: title, subjectId: subj ? subj.id : null }); if (id && st().currentId !== id) await window.__hnqOpen(id); hide(); } catch (e) {}
     };
-    el.querySelector('.nfSeg').addEventListener('click', function (e) {
-      var b = e.target.closest('button[data-m]'); if (!b || b.dataset.m === mode()) return;
-      try { window.__nqSetMode && window.__nqSetMode(b.dataset.m, true); } catch (er) {}
-      sel = 'all'; draw(); setTimeout(draw, 500); setTimeout(draw, 1500);
-    });
     $('nfFolders').addEventListener('click', function (e) { var b = e.target.closest('button[data-f]'); if (!b) return; sel = b.dataset.f; draw(); });
     $('nfList').addEventListener('click', async function (e) {
-      var m = e.target.closest('[data-menu]'); if (m) { e.stopPropagation(); fileMenu(m.dataset.menu); return; }
-      var rs = e.target.closest('[data-restore]'); if (rs) { patch(rs.dataset.restore, { trashedAt: null }); toast('已還原'); schedule(); return; }
+      var it = e.target.closest('[data-lib]'), lib = it ? it.dataset.lib : mode();
+      var m = e.target.closest('[data-menu]'); if (m) { e.stopPropagation(); if (await switchTo(lib)) fileMenu(m.dataset.menu); return; }
+      var rs = e.target.closest('[data-restore]'); if (rs) { if (await switchTo(lib)) { patch(rs.dataset.restore, { trashedAt: null }); toast('已還原'); } schedule(); return; }
       var r = e.target.closest('[data-id]'); if (!r || sel === 'trash') return;
       r.classList.add('go');
+      if (!(await switchTo(lib))) { r.classList.remove('go'); return toast('切換失敗'); }
       try { if (st().currentId !== r.dataset.id) await window.__hnqOpen(r.dataset.id); } catch (er) {}
       hide();
     });
@@ -198,23 +226,39 @@
   var draw = function () {
     if (!shown) return;
     var s = st(), el = page();
-    el.querySelectorAll('.nfSeg button').forEach(function (b) { b.classList.toggle('on', b.dataset.m === mode()); });
-    el.querySelector('.nfSeg').classList.toggle('q', mode() === 'quiz');
     $('nfSplit').classList.toggle('on', NT.mode() === 'split');
-    $('nfTitle').textContent = mode() === 'quiz' ? '出題' : '筆記';
     if (!s || !s.ready || !s.index) { $('nfFolders').innerHTML = ''; $('nfHead').textContent = '載入中…'; $('nfList').innerHTML = ''; return; }
-    var all = s.index.notebooks, nbs = all.filter(function (n) { return !n.trashedAt; }), trash = all.filter(function (n) { return n.trashedAt; });
-    var subs = s.index.subjects || [];
-    var inF = function (n, id) { return id === 'all' ? true : id === 'none' ? !n.subjectId : n.subjectId === id; };
-    var count = function (id) { return id === 'trash' ? trash.length : nbs.filter(function (n) { return inF(n, id); }).length; };
-    if (sel === 'trash' && !trash.length) sel = 'all';
-    if (sel !== 'all' && sel !== 'none' && sel !== 'trash' && !subs.some(function (x) { return x.id === sel; })) sel = 'all';
-    var F = [{ id: 'all', name: '全部', color: '' }].concat(subs.map(function (x) { return { id: x.id, name: x.name, color: x.color || '' }; }));
-    if (count('none') && subs.length) F.push({ id: 'none', name: '未分類', color: '' });
+    if (!other || other.lib !== othLib()) peek();
+    /* 兩個筆記庫的檔案都列出來：每一列記住是哪個庫 */
+    var IX = {}; IX[mode()] = s.index; if (other && other.lib === othLib() && other.index) IX[other.lib] = other.index;
+    var rows = [];
+    ['note', 'quiz'].forEach(function (l) { if (IX[l]) IX[l].notebooks.forEach(function (n) { rows.push({ n: n, lib: l }); }); });
+    var live = rows.filter(function (r) { return !r.n.trashedAt; }), trash = rows.filter(function (r) { return r.n.trashedAt; });
+    var subsOf = function (l) { return (IX[l] && IX[l].subjects) || []; };
+    var inF = function (r, id) {
+      if (id === 'all') return true; if (id === 'note' || id === 'quiz') return r.lib === id;
+      var p = id.split(':'); return r.lib === p[0] && (p[1] === 'none' ? !r.n.subjectId : r.n.subjectId === p[1]);
+    };
+    var count = function (id) { if (id === 'dev') return window.__ntDev ? window.__ntDev.count() : ''; if (id === 'cloud') return window.__ntCloudView ? window.__ntCloudView.count() : ''; return id === 'trash' ? trash.length : live.filter(function (r) { return inF(r, id); }).length; };
+    /* 資料夾：全部 → 筆記（底下它的科目）→ 出題（底下它的科目）→ 垃圾桶 */
+    var F = [{ id: 'all', name: '全部', color: '' }];
+    ['note', 'quiz'].forEach(function (l) {
+      if (!IX[l]) return;
+      F.push({ id: l, name: LN[l], color: '', main: l });
+      subsOf(l).forEach(function (x) { F.push({ id: l + ':' + x.id, name: x.name, color: x.color || '', sub: 1 }); });
+      if (subsOf(l).length && count(l + ':none')) F.push({ id: l + ':none', name: '未分類', color: '', sub: 1 });
+    });
+    /* 雲端硬碟（12/20 Richard：雲端改在檔案管理這裡連）：內容由 handout.js 的 __ntCloudView 畫 */
+    /* 裝置資料夾（12/20 Richard：資料存使用者自己的空間，裝置為主）：由 handout.js 的 __ntDev 畫 */
+    if (window.__ntDev) F.push({ id: 'dev', name: '裝置資料夾', color: '', dev: true });
+    if (window.__ntCloudView) F.push({ id: 'cloud', name: '雲端硬碟', color: '', cloud: true });
     if (trash.length) F.push({ id: 'trash', name: '垃圾桶', color: '', trash: true });
+    if (sel === 'trash' && !trash.length) sel = 'all';
+    if (!F.some(function (f) { return f.id === sel; })) sel = 'all';
     $('nfFolders').innerHTML = F.map(function (f) {
-      return '<button type="button" data-f="' + esc(f.id) + '" class="' + (f.id === sel ? 'on' : '') + (f.trash ? ' tr' : '') + '"' + (f.color ? ' style="--c:' + esc(f.color) + '"' : '') + '><i>' + (f.trash ? IC.trash : IC.folder) + '</i><span>' + esc(f.name) + '</span><em>' + count(f.id) + '</em></button>';
-    }).join('') + '<div id="nfSel"></div>';
+      var ic = f.trash ? IC.trash : f.dev ? IC.dev : f.cloud ? IC.cloud : f.main === 'note' ? IC.pen : f.main === 'quiz' ? IC.quiz : IC.folder;
+      return '<button type="button" data-f="' + esc(f.id) + '" class="' + (f.id === sel ? 'on' : '') + (f.trash ? ' tr' : '') + (f.sub ? ' sub' : '') + (f.main ? ' main' : '') + '"' + (f.color ? ' style="--c:' + esc(f.color) + '"' : '') + '><i>' + ic + '</i><span>' + esc(f.name) + '</span><em>' + count(f.id) + '</em></button>';
+    }).join('') + '<div id="nfSel"></div>' + (window.__ntFoot ? window.__ntFoot() : '');
     /* 選中資料夾的底色：從上一個位置滑到新的位置 */
     (function () {
       var on = $('nfFolders').querySelector('button.on'), hl = $('nfSel'); if (!hl) return;
@@ -223,24 +267,29 @@
       /* 每次重畫這個底色都是新的元素：先不帶動畫放在上一次的位置（沒有上一次就直接放在定位），位置有變才滑過去。
          否則資料一更新它就從最上面彈回來，看起來像「全部」一直在抖。 */
       hl.style.transition = 'none'; hl.style.transform = 'translateY(' + (selY != null ? selY : y) + 'px)'; void hl.offsetWidth; hl.style.transition = '';
-      hl.style.transform = 'translateY(' + y + 'px)'; selY = y;
+      hl.style.transform = 'translateY(' + y + 'px)'; hl.style.height = on.offsetHeight + 'px'; selY = y;
     })();
+    if (sel === 'dev' && window.__ntDev) { lastKey = 'dev'; $('nfList').classList.remove('sw'); window.__ntDev.draw($('nfHead'), $('nfList')); return; }
+    if (sel === 'cloud' && window.__ntCloudView) { lastKey = 'cloud'; $('nfList').classList.remove('sw'); window.__ntCloudView.draw($('nfHead'), $('nfList')); return; }
+    $('nfList').onclick = null;
     var isT = sel === 'trash';
-    var list = (isT ? trash : nbs.filter(function (n) { return inF(n, sel); }))
-      .sort(function (a, b) { return String(b.updatedAt && b.updatedAt.toISOString ? b.updatedAt.toISOString() : b.updatedAt || '').localeCompare(String(a.updatedAt && a.updatedAt.toISOString ? a.updatedAt.toISOString() : a.updatedAt || '')); });
+    var tms = function (r) { var u = r.n.updatedAt; return String(u && u.toISOString ? u.toISOString() : u || ''); };
+    var list = (isT ? trash : live.filter(function (r) { return inF(r, sel); })).sort(function (a, b) { return tms(b).localeCompare(tms(a)); });
     var cur = F.find(function (f) { return f.id === sel; });
     $('nfHead').innerHTML = '<b>' + esc(cur ? cur.name : '全部') + '</b><span>' + list.length + ' 個檔案' + (isT ? '・30 天後自動清除' : '') + '</span>';
-    var sub = function (id) { var x = subs.find(function (y) { return y.id === id; }); return x ? x.name : ''; };
-    var col = function (id) { var x = subs.find(function (y) { return y.id === id; }); return x && x.color ? x.color : ''; };
+    var subX = function (r) { return subsOf(r.lib).find(function (y) { return y.id === r.n.subjectId; }); };
+    var sub = function (r) { var x = subX(r); return x ? x.name : ''; };
+    var col = function (r) { var x = subX(r); return x && x.color ? x.color : ''; };
     /* 換資料夾／換筆記・出題時，前幾列依序滑入；一般的資料更新不重播 */
-    var key = mode() + '|' + sel, fresh = key !== lastKey; lastKey = key;
+    var key = sel, fresh = key !== lastKey; lastKey = key;
     var L = $('nfList'); L.classList.remove('sw');
     if (fresh) { void L.offsetWidth; L.classList.add('sw'); L.scrollTop = 0; }
-    L.innerHTML = list.length ? list.map(function (n, i) {
-      return '<div class="nfItem' + (n.id === s.currentId && !isT ? ' cur' : '') + '" role="button" tabindex="0" style="' + (i < 14 ? '--i:' + i + ';' : '') + (col(n.subjectId) ? '--c:' + esc(col(n.subjectId)) : '') + '" data-id="' + esc(n.id) + '"><i>' + IC.doc + '</i><b>' + esc(n.title || '未命名') + '</b>' +
-        '<span>' + (sel === 'all' && n.subjectId ? esc(sub(n.subjectId)) + '・' : '') + (n.pageCount || 1) + ' 頁・' + ago(n.updatedAt) + '</span>' +
+    L.innerHTML = list.length ? list.map(function (r, i) {
+      var n = r.n, both = sel === 'all' || isT;
+      return '<div class="nfItem' + (n.id === s.currentId && r.lib === mode() && !isT ? ' cur' : '') + '" role="button" tabindex="0" style="' + (i < 14 ? '--i:' + i + ';' : '') + (col(r) ? '--c:' + esc(col(r)) : '') + '" data-id="' + esc(n.id) + '" data-lib="' + r.lib + '"><i>' + (r.lib === 'quiz' ? IC.quiz : IC.doc) + '</i><b>' + esc(n.title || '未命名') + '</b>' +
+        '<span>' + (both ? LN[r.lib] + '・' : '') + ((sel === 'all' || sel === 'note' || sel === 'quiz') && n.subjectId && sub(r) ? esc(sub(r)) + '・' : '') + (n.pageCount || 1) + ' 頁・' + ago(n.updatedAt) + '</span>' +
         (isT ? '<button type="button" class="nfMini" data-restore="' + esc(n.id) + '">還原</button>' : '<button type="button" class="nfMini ico" aria-label="管理這個檔案" data-menu="' + esc(n.id) + '">' + IC.more + '</button>') + '</div>';
-    }).join('') : '<p>這裡還沒有檔案。按右上角「新筆記本」開始，或在學習模式請家教出題。</p>';
+    }).join('') : (window.__ntEmpty && !isT ? window.__ntEmpty() : '<p>這裡還沒有檔案。</p>');
   };
   var schedule = function () { if (!shown || drawT) return; drawT = setTimeout(function () { drawT = 0; draw(); }, 80); };
 
@@ -248,12 +297,17 @@
   var closeOld = function () { try { var l = lib(), s = st(); if (l && s && s.open) l.set(Object.assign({}, s, { open: false })); } catch (e) {} };
   var show = function () {
     if (shown) return; shown = true; page();
+    /* 配色先套好再顯示：原本等外框每 0.4 秒輪詢才換色，第一次打開會先閃一下深色再變淺色 */
+    try { var P0 = parent.__v5PalNow && parent.__v5PalNow(); if (P0 && window.__v5Pal) window.__v5Pal(P0); } catch (e) {}
     closeOld();
     clearTimeout(outT); document.documentElement.classList.remove('nt-files-out', 'nt-files-hold');
     document.documentElement.classList.add('nt-files');
-    lastKey = '';
+    lastKey = ''; other = null;
     draw();
     tellShown();
+    try { window.__ntCloudView && window.__ntCloudView.autoBackup(); } catch (e) {}
+    try { window.__ntDev && window.__ntDev.autoBackup(); } catch (e) {}
+    try { window.__ntTour && window.__ntTour.maybe(); } catch (e) {}
   };
   /* 告訴外殼檔案頁已經畫好（外殼第一次進筆記時用一張純色遮罩蓋住載入過程，收到才掀開） */
   var tellShown = function () {
@@ -267,7 +321,7 @@
     /* 先讓編輯頁在檔案頁底下畫好（這一下最花時間，被蓋著看不到），畫好後檔案頁才淡出 */
     var h = document.documentElement; h.classList.remove('nt-files', 'nt-org'); h.classList.add('nt-files-hold');
     clearTimeout(outT);
-    var go = function () { if (shown) return; h.classList.remove('nt-files-hold'); h.classList.add('nt-files-out'); outT = setTimeout(function () { h.classList.remove('nt-files-out'); }, 240); };
+    var go = function () { if (shown) return; h.classList.remove('nt-files-hold'); h.classList.add('nt-files-out'); outT = setTimeout(function () { h.classList.remove('nt-files-out'); }, 380); };
     /* 等到連續兩格都順（編輯頁忙完）才開始淡出，最多等 0.7 秒 */
     var t0 = performance.now(), last = t0, ok = 0, done = false;
     var tick = function (t) {
@@ -292,6 +346,29 @@
   };
 
   window.__ntFiles = { show: show, hide: hide, shown: function () { return shown; } };
+  /* 給 handout.js（一鍵講義、雲端硬碟）用 */
+  var subjectsOf = function (l) { var s = st(); if (l === mode()) return (s && s.index && s.index.subjects) || []; return (other && other.lib === l && other.index && other.index.subjects) || []; };
+  window.__ntFilesApi = {
+    toast: toast, dialog: dialog, switchTo: switchTo, subjects: subjectsOf,
+    sel: function () { return sel; },
+    go: function (id) { sel = id; draw(); },
+    selName: function () { var id = selSub(); if (!id) return ''; var x = subjectsOf(selLib()).find(function (y) { return y.id === id; }); return x ? x.name : ''; },
+    /* 一批 PDF／圖片匯入成筆記庫裡的新筆記本（放進同名科目資料夾，沒有就建） */
+    importToNotes: async function (files, folderName) {
+      if (!window.__hnqImportFiles) throw new Error('這個版本不能匯入');
+      if (!(await switchTo('note'))) throw new Error('切換到筆記失敗');
+      var sid = null, nm = String(folderName || '').trim().slice(0, 20);
+      if (nm) {
+        var ex = st().index.subjects.find(function (x) { return x.name === nm; });
+        if (ex) sid = ex.id;
+        else { sid = 'sub-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+          upd(function (ix) { return Object.assign({}, ix, { subjects: ix.subjects.concat([{ id: sid, name: nm, color: COLORS[ix.subjects.length % COLORS.length], paper: null, penId: null, folders: [] }]) }); });
+          for (var i = 0; i < 20 && !st().index.subjects.some(function (x) { return x.id === sid; }); i++) await new Promise(function (r) { setTimeout(r, 100); }); }
+      }
+      await window.__hnqImportFiles(files, { kind: 'new', subjectId: sid });
+      if (sid) sel = 'note:' + sid; schedule();
+    }
+  };
   /* 外殼從主畫面進入筆記模式時呼叫 */
   window.__ntEnter = function () { if (shown) tellShown(); else show(); };
   document.addEventListener('nt-mode', function () { if (shown) draw(); });

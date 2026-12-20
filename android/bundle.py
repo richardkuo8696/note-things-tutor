@@ -43,7 +43,7 @@ def build_notes():
     # 1) 家教／代理人直接把題組寫進出題頁（和雲端中轉收題走同一條路：nq-projects 加一個專案）
     ingest = '''window.__ntIngest = async (q) => { if (!q || !Array.isArray(q.items) || !q.items.length) throw new Error("沒有題目"); if (!(await dbInit())) throw new Error("筆記資料庫還沒準備好");
       const at = new Date().toISOString(), d0 = new Date(); const stamp = `${d0.getMonth() + 1}/${d0.getDate()}`;
-      const key = "tutor-" + Date.now(); const subj = String(q.subject || "家教練習").slice(0, 20); const title = (String(q.title || "家教練習").slice(0, 28) + " " + stamp).trim();
+      const key = "tutor-" + Date.now(); const subj = String(q.subject || "AI 出題").slice(0, 20); const title = (String(q.title || "家教練習").slice(0, 28) + " " + stamp).trim();
       if (window.__nqpTutorImgs) await window.__nqpTutorImgs(q); const qq = { title: q.title || "家教練習", id: key, start: 0, updatedAt: at, items: q.items };
       const pref = dbDoc("nq-projects"); const ps = await pref.get().catch(() => null); const cur = ps?.exists ? JSON.parse(JSON.stringify(ps.data())) : { projects: [] }; cur.projects = Array.isArray(cur.projects) ? cur.projects : [];
       cur.projects.push({ key, title, subject: subj, description: String(q.description || "語音家教出的練習").slice(0, 40), q: qq }); if (cur.projects.length > 40) cur.projects = cur.projects.slice(-40);
@@ -57,13 +57,18 @@ def build_notes():
     n = rep(n, 'async function Kv(){Iv({...Pv,open:!0,picked:nqOrgInit()})', 'window.__ntOrganize=()=>Kv();async function Kv(){Iv({...Pv,open:!0,picked:nqOrgInit()})', 'notes AI 整理')
     # 檔案頁的「匯入備份」：把筆記程式的匯入函式露出來（講義圖片由 files.js 先還原再交給它）
     n = rep(n, 'async function _v(e){let t=zs();if(t)try{let n=await hv(', 'window.__ntImportBackup=e=>_v(e);async function _v(e){let t=zs();if(t)try{let n=await hv(', 'notes 匯入備份')
+    # 檔案頁同時列出筆記與出題兩個筆記庫：唯讀讀另一個庫的索引（不切換、不寫入）
+    n = rep(n, 'window.__hnqLibApi={key:()=>us?.lk,', 'window.__hnqLibApi={peek:async k=>Ii(await us.kv.get(k)),key:()=>us?.lk,', 'notes 讀另一個筆記庫')
     # 筆記模式的強調色對齊學習模式（青藍）；出題模式的橘色不動
     n = rep(n, 'note: ["#0a84ff", "10,132,255", "#64d2ff", "#0058c6", "#5eb0ff"]', 'note: ["#a8884c", "168,136,76", "#c9a96a", "#7a5e2c", "#d9c29a"]', 'notes accent')
-    tail = ('<style id="ntCss">\n' + web('skin.css') + web('notes.css') + web('files.css') + '</style>\n'
+    # 講義畫質（12/20 Richard：一鍵講義太糊）：筆記程式把匯入的 PDF／圖片底圖縮到最長邊 1800、JPEG 0.8 再存，
+    # 平板全寬顯示約 2400 像素寬，等於放大將近兩倍。改成最長邊 2560、JPEG 0.9。
+    n = rep(n, '_1=1800,v1=.8', '_1=2560,v1=.9', 'notes 講義底圖解析度')
+    tail = ('<style id="ntCss">\n' + web('skin.css') + web('notes.css') + web('files.css') + web('handout.css') + '</style>\n'
             # 筆記程式會改寫頁面上所有樣式表（透明度 0 一律改成縮到 0、轉場加上縮放），檔案頁的遮罩因此變成「暗色方塊縮放」。
             # 把 App 自己的樣式改放進 adoptedStyleSheets（它只掃 document.styleSheets，碰不到）
             + '<script>(function(){var e=document.getElementById("ntCss");try{var s=new CSSStyleSheet();s.replaceSync(e.textContent);document.adoptedStyleSheets=document.adoptedStyleSheets.concat([s]);e.remove();}catch(x){}})();</script>\n<script>\n' + web('seed.js') + '\n</script>\n<script>\n' + web('rpc.js') + '\n</script>\n<script>\n' + icons(web('notes.js'))
-            + '\n</script>\n<script>\n' + icons(web('files.js')) + '\n</script>\n')
+            + '\n</script>\n<script>\n' + icons(web('files.js')) + '\n</script>\n<script>\n' + web('handout.js') + '\n</script>\n')
     n = rep(n, '</body>\n</html>', tail + '</body>\n</html>', 'notes </body>')
     return n
 
@@ -82,7 +87,7 @@ def build_tutor():
     t = rep(t, "since=Date.now()-3000;until=Date.now()+40*60000;first=true;poll();", "if(!window.__ntApk){since=Date.now()-3000;until=Date.now()+40*60000;first=true;poll();}", 'tutor push 輪詢')
     t = rep(t, "items:items.map(x=>({tag:x.tag,q:x.q}))});", "items:items.slice(0,window.__ntApk?3:99).map(x=>({tag:x.tag,q:x.q}))});", 'tutor push 畫板')
     t = rep(t, "return figNote+'已送到平板（約 10～20 秒後出現在手寫筆記 App 出題模式）。",
-            "return figNote+(window.__ntApk?'已在筆記的出題頁建立新檔案「'+data.title+'」（'+items.length+' 題），畫面已並排顯示手寫頁。':'已送到平板（約 10～20 秒後出現在手寫筆記 App 出題模式）。')+'", 'tutor push 回覆')
+            "return figNote+(window.__ntApk?'已在檔案頁「出題」資料夾建立新檔案「'+data.title+'」（'+items.length+' 題），畫面已並排顯示手寫頁。':'已送到平板（約 10～20 秒後出現在手寫筆記 App 出題模式）。')+'", 'tutor push 回覆')
     t = rep(t, "return {push};})();", "window.__ntGot=got;window.__ntBoard=Board;window.__ntCur=()=>cur?cur.name:'';window.__ntFeed=t=>{if(live&&ws&&ws.readyState===1){feed([{t}]);return true;}return false;};return {push};})();", 'tutor Tablet 匯出')
     # 新工具 agent_task：交給背景的 Claude 代理人
     t = rep(t, "else if(fc.name==='push_question'){result=await Tablet.push(a);",

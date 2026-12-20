@@ -7,7 +7,7 @@
    data-grow="y|x" 的長條會從底長出來、數值字會從舊數字數到新數字（sb.js 的轉場處理）。 */
 (function () {
   window.__minfPct = .2;
-  const R = SB.R, NS = 'http://www.w3.org/2000/svg';
+  const R = SB.R, NS = 'http://www.w3.org/2000/svg', PRE_KINDS = new Set(Object.keys(SB.R));
   const el = (tag, a, par) => { const e = document.createElementNS(NS, tag); for (const k in a) if (a[k] != null) e.setAttribute(k, a[k]); if (par) par.appendChild(e); return e; };
   const txt = (par, s, x, y, o) => { o = o || {}; const t = el('text', { x, y, 'font-size': o.size || 22, fill: o.fill || INK, 'text-anchor': o.anchor || 'middle', 'font-weight': o.weight || null, 'data-k': o.k || null, 'dominant-baseline': o.base || null }, par); t.textContent = String(s == null ? '' : s); return t; };
   const INK = '#1d1d22', SUB = '#6b6b75', ACC = '#e0662b';
@@ -27,7 +27,15 @@
     return out.map(x => x.trim()).filter(Boolean); };
   /* 舞台可用寬度（手機上舞台較窄）：面板太寬會被迫縮小到字級底線以下、改成鏡頭推近只看一部分，所以寬的圖先照舞台寬度排 */
   const AW = () => { const st = document.getElementById('stage'); return Math.max(480, ((st && st.clientWidth) || 1280) - 100); };
-  const num = v => { const n = typeof v === 'number' ? v : parseFloat(String(v).replace(/[, ]/g, '')); return isFinite(n) ? n : 0; };
+  /* 數字容錯：模型常寫 "2pi"、"π/4"、"1/2"、"√2"、"4.7k"、"10 kΩ"、"220 μF"、"5 mA"；以前 parseFloat 只取開頭數字（"2pi"→2、"1/2"→1、"10k"→10）畫錯也不報。
+     M 與結尾的 m 不當倍率（0.1 M 是莫耳濃度、5 m 是公尺） */
+  const SIK = { k: 1e3, K: 1e3, M: 1e6, G: 1e9, m: 1e-3, u: 1e-6, μ: 1e-6, µ: 1e-6, n: 1e-9, p: 1e-12 };
+  const num = v => { if (typeof v === 'number') return isFinite(v) ? v : 0; const s = String(v == null ? '' : v).trim().replace(/,/g, '').replace(/−/g, '-');
+    if (/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)) return +s;
+    const si = s.match(/^([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*([kKMGmuμµnp])\s*(Ω|ohm|F|H|A|V|W|Hz|s\b|$)/);
+    if (si && !(si[3] === '' && (si[2] === 'M' || si[2] === 'm'))) return +si[1] * SIK[si[2]];
+    if (/π|pi|sqrt|√|\d\s*\/\s*[\d(π√]|\^/i.test(s) && /^[-+\d\s.*/^()πpisqrt√]+$/i.test(s)) { try { const f = tgCompile(s.replace(/pi/gi, 'π').replace(/√\s*(\d+(?:\.\d+)?)/g, 'sqrt($1)').replace(/√/g, 'sqrt'), []), r = f(); if (isFinite(r)) return r; } catch (e) { } }
+    const n = parseFloat(s.replace(/\s/g, '')); return isFinite(n) ? n : 0; };
   const fmt = v => { const a = Math.abs(v); return (a >= 1000 || Number.isInteger(v)) ? Math.round(v).toLocaleString('en-US') : (+v.toPrecision(3)).toString(); };
   const arr = v => Array.isArray(v) ? v : v == null ? [] : [v];
   const items = v => arr(v).map((x, i) => typeof x === 'object' && x ? (x.label == null && (x.t != null || x.text != null || x.name != null) ? { ...x, label: String(x.t != null ? x.t : x.text != null ? x.text : x.name) } : x) : { label: String(x) });
@@ -2618,7 +2626,7 @@
   function theme(m) { const d = document.documentElement; d.classList.toggle('dk', !!m.dark);
     if (m.dark) { const L = Math.min(.3, Math.max(.04, +m.lum || .11)); const c = 1 - 2 * L; d.style.setProperty('--dkc', c.toFixed(3)); d.style.setProperty('--dki', (1 / c).toFixed(3)); if (m.bg) d.style.setProperty('--dkbg', m.bg); } }
   /* 給 gen2.js（12/20 晚各科元件）共用的小工具 */
-  window.__GEN = { el, txt, INK, SUB, ACC, PAL, col, soft, W, wrap, AW, num, fmt, arr, items, marker, live, pulse, mover, mixC, tgCompile, normP };
+  window.__GEN = { el, txt, INK, SUB, ACC, PAL, col, soft, W, wrap, AW, num, fmt, arr, items, marker, live, pulse, mover, mixC, tgCompile, normP, preKinds: PRE_KINDS };
   addEventListener('message', ev => { const m = ev.data || {}; if (m.cmd === 'theme') theme(m); });
   try { const q = new URLSearchParams(location.search); if (q.get('dk') === '1') theme({ dark: 1, lum: +q.get('lum') || .11, bg: q.get('bg') || '' }); } catch (e) { }
 })();

@@ -89,10 +89,11 @@
     const p = $('qPanel'); if (p) p.setAttribute('aria-label', '文字輸入模式：點選或打字回答');
   };
   /* 平板的小鍵盤跟著麥克風，放在它左邊；靜音鍵放在原本開關的位置 */
+  /* 語音鍵的「排版位置」：不含 hover 上浮、按下縮小等 transform，旁邊的鍵照這個放才不會跟著晃（12/20 Richard：滑鼠移到麥克風，旁邊按鈕會晃） */const vbox=v=>{const p=v.offsetParent;if(!p)return v.getBoundingClientRect();const q=p.getBoundingClientRect(),l=q.left+p.clientLeft+v.offsetLeft,t=q.top+p.clientTop+v.offsetTop;return{left:l,top:t,width:v.offsetWidth,height:v.offsetHeight,right:l+v.offsetWidth,bottom:t+v.offsetHeight};};
   const place = () => {
     if (B.classList.contains('v15m')) return;
     const k = $('mxKb'), v = $('vbtn');
-    if (k && v && !quiet()) { const r = v.getBoundingClientRect(); if (r.width) { const L = Math.round(r.left - 44 - 14) + 'px', T = Math.round(r.top + r.height / 2 - 22) + 'px'; if (k.style.left !== L) k.style.left = L; if (k.style.top !== T) k.style.top = T; k.style.visibility = ''; } else k.style.visibility = 'hidden'; }
+    if (k && v && !quiet()) { const r = vbox(v); if (r.width) { const L = Math.round(r.left - 44 - 14) + 'px', T = Math.round(r.top + r.height / 2 - 22) + 'px'; if (k.style.left !== L) k.style.left = L; if (k.style.top !== T) k.style.top = T; k.style.visibility = ''; } else k.style.visibility = 'hidden'; }
     const m = $('v15mute'), t = tog();
     if (m && t) { const r = t.getBoundingClientRect(); if (r.width && r.top < 120) { const R = Math.round(innerWidth - r.right) + 'px', T = Math.round(r.top + (r.height - 36) / 2) + 'px'; if (m.style.right !== R) m.style.right = R; if (m.style.top !== T) m.style.top = T; } }
   };

@@ -94,12 +94,12 @@ body.S #menu{right:calc(var(--b) + var(--side))}body.S.left #menu{right:var(--si
 #cus input{width:100%;height:36px;border:1px solid var(--hair);border-radius:10px;background:none;padding:2px;cursor:pointer}
 #cDark{height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--hair);font-size:13px;color:var(--ink)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-#more,#menu{display:none!important}#vmenu{position:fixed;top:calc(var(--top) + 56px);left:var(--side);min-width:230px;background:var(--s1);border:1px solid var(--hair);border-radius:16px;padding:6px;box-shadow:0 1px 0 var(--hi) inset,0 20px 50px rgba(0,0,0,.5);z-index:60;opacity:0;transform:translateY(-6px) scale(.97);transform-origin:top left;pointer-events:none;transition:opacity .22s var(--ez),transform .22s var(--ez)}#vmenu.open{opacity:1;transform:none;pointer-events:auto}#vmenu button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;font-size:14px;letter-spacing:.01em}#vmenu button:hover{background:var(--s2)}#vmenu small{display:block;color:var(--mut);font-size:12px;margin-top:2px}#vmenu .hd{padding:8px 12px 4px;font-size:12px;color:var(--mut);letter-spacing:.06em}#bSplit.on{color:var(--ink);background:var(--s2)}#bSplit.on svg{color:var(--g2)}@media(min-width:560px){html:not(.noui2) #seg button{width:80px;display:inline-flex;align-items:center;justify-content:center;gap:6px}html:not(.noui2) #seg i{width:80px}}#seg .sgi{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}#seg button.on .sgi{transform:scale(1.15)}@media(max-width:559px){#seg .sgi{display:none}}html.noui2 #seg .sgi{display:none}#vmenu small{display:none}#vmenu button{transition:background .2s,transform .2s}#vmenu.open button{animation:u2In .3s cubic-bezier(.2,.8,.2,1) both}#vmenu.open button:nth-of-type(2){animation-delay:.04s}#vmenu.open button:nth-of-type(3){animation-delay:.08s}@keyframes u2In{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}html.noui2 #vmenu.open button{animation:none}
+#more,#menu{display:none!important}#vmenu{position:fixed;top:calc(var(--top) + 56px);left:var(--side);min-width:230px;background:var(--s1);border:1px solid var(--hair);border-radius:16px;padding:6px;box-shadow:0 1px 0 var(--hi) inset,0 20px 50px rgba(0,0,0,.5);z-index:60;opacity:0;transform:translateY(-6px) scale(.97);transform-origin:top left;pointer-events:none;transition:opacity .22s var(--ez),transform .22s var(--ez)}#vmenu.open{opacity:1;transform:none;pointer-events:auto}#vmenu button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;font-size:14px;letter-spacing:.01em}#vmenu button:hover{background:var(--s2)}#vmenu small{display:block;color:var(--mut);font-size:12px;margin-top:2px}#vmenu .hd{padding:8px 12px 4px;font-size:12px;color:var(--mut);letter-spacing:.06em}#bSplit.on{color:var(--ink);background:var(--s2)}#bSplit.on svg{color:var(--g2)}@media(min-width:560px){html:not(.noui2) #seg button{width:80px;display:inline-flex;align-items:center;justify-content:center;gap:6px}}#seg i{transition:transform var(--T) var(--ez),width var(--T) var(--ez)!important}#bFolder{position:relative;z-index:2}#bFolder.on{background:transparent!important;box-shadow:none!important}#seg .sgi{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}#seg button.on .sgi{transform:scale(1.15)}@media(max-width:559px){#seg .sgi{display:none}}html.noui2 #seg .sgi{display:none}#vmenu small{display:none}#vmenu button{transition:background .2s,transform .2s}#vmenu.open button{animation:u2In .3s cubic-bezier(.2,.8,.2,1) both}#vmenu.open button:nth-of-type(2){animation-delay:.04s}#vmenu.open button:nth-of-type(3){animation-delay:.08s}@keyframes u2In{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}html.noui2 #vmenu.open button{animation:none}#sx{display:none!important}body.S .fr{transition:opacity .25s ease,filter .25s ease,transform var(--T) var(--ez),visibility 0s}body.snapT #fT,body.snapN #fN{opacity:.28!important;filter:saturate(.4)}#sdiv i{transition:background .2s,height .25s cubic-bezier(.34,1.56,.64,1),width .2s}body.snapT #sdiv i,body.snapN #sdiv i{background:var(--g1)!important;height:96px!important;width:6px!important}
 </style></head><body class="L">
 <iframe class="fr" id="fT" title="學習" allow="microphone; autoplay; clipboard-write"></iframe>
 <iframe class="fr" id="fN" title="筆記" allow="clipboard-write"></iframe>
 <div class="cap" id="nav"><button class="ic" id="bFolder" aria-label="檔案"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 012-2h4l2 2h7a2 2 0 012 2v8a2 2 0 01-2 2h-13a2 2 0 01-2-2z"/></svg></button><div class="div"></div>
-<div id="seg"><i id="segi"></i><button data-m="L"><svg class="sgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.9 5.6 5.6 1.9-5.6 1.9L12 18.5l-1.9-5.6L4.5 11l5.6-1.9z"/></svg>學習</button><button data-m="N"><svg class="sgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l3.6-.8L19 7.8a1.9 1.9 0 000-2.7l-.1-.1a1.9 1.9 0 00-2.7 0L4.8 16.4z"/></svg>筆記</button><button data-m="Q"><svg class="sgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/></svg>出題</button></div><div class="div"></div><button class="ic" id="bSplit" aria-label="並排筆記"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M12 5v14"/></svg></button><button class="ic" id="bVer" aria-label="版本"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r=".9"/><circle cx="12" cy="12" r=".9"/><circle cx="18.5" cy="12" r=".9"/></svg></button></div><div id="vmenu"><div class="hd">正式版（MIX A）</div><button id="bAudio">老師聲音：<span id="audN"></span><small id="audS"></small></button><button data-go="v5.html">上一版介面<small>12/15 的平板介面，筆記資料共用；重開 App 回到正式版</small></button><button id="bUi2">新版介面動畫：<span id="ui2N"></span></button></div>
+<div id="seg"><i id="segi"></i><button data-m="L"><svg class="sgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.9 5.6 5.6 1.9-5.6 1.9L12 18.5l-1.9-5.6L4.5 11l5.6-1.9z"/></svg>學習</button><button data-m="N"><svg class="sgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l3.6-.8L19 7.8a1.9 1.9 0 000-2.7l-.1-.1a1.9 1.9 0 00-2.7 0L4.8 16.4z"/></svg>筆記</button></div><div class="div"></div><button class="ic" id="bSplit" aria-label="並排筆記"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M12 5v14"/></svg></button><button class="ic" id="bVer" aria-label="版本"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r=".9"/><circle cx="12" cy="12" r=".9"/><circle cx="18.5" cy="12" r=".9"/></svg></button></div><div id="vmenu"><div class="hd">正式版（MIX A）</div><button id="bAudio">老師聲音：<span id="audN"></span><small id="audS"></small></button><button data-go="v5.html">上一版介面<small>12/15 的平板介面，筆記資料共用；重開 App 回到正式版</small></button><button id="bUi2">新版介面動畫：<span id="ui2N"></span></button></div>
 <div class="cap" id="more"><button class="ic tb" data-a="subjects" aria-label="科目"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r=".9"/><circle cx="4.8" cy="12" r=".9"/><circle cx="4.8" cy="17.5" r=".9"/></svg><span>科目</span></button><div class="div tb"></div><button class="ic tb" data-a="ink" aria-label="手寫"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l3.6-.8L19 7.8a1.9 1.9 0 000-2.7l-.1-.1a1.9 1.9 0 00-2.7 0L4.8 16.4z"/></svg><span>手寫</span></button><button class="ic tb" data-a="quiet" aria-label="安靜模式"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 15v-3a7.5 7.5 0 0115 0v3"/><rect x="3.5" y="14" width="4" height="6" rx="1.5"/><rect x="16.5" y="14" width="4" height="6" rx="1.5"/></svg><span>安靜</span></button><button class="ic tb" data-a="mute" aria-label="靜音"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg><span>靜音</span></button><button class="ic tb" data-a="deep" aria-label="深度模式"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l8 4-8 4-8-4z"/><path d="M4 11.5l8 4 8-4"/><path d="M4 15.5l8 4 8-4"/></svg><span>深度</span></button><button class="ic tb" data-a="log" aria-label="對話紀錄"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14a1.5 1.5 0 011.5 1.5v8a1.5 1.5 0 01-1.5 1.5H10l-4.5 3.5V16.5H5A1.5 1.5 0 013.5 15V7A1.5 1.5 0 015 5.5z"/></svg><span>對話</span></button><button class="ic tb" data-a="split" aria-label="並排筆記"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M12 5v14"/></svg><span>並排</span></button><button class="ic tb" data-a="settings" aria-label="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.8"/><path d="M10.3 3.5h3.4l.5 2.4 1.7.9 2.3-.9 1.7 2.9-1.8 1.6v2l1.8 1.6-1.7 2.9-2.3-.9-1.7.9-.5 2.4h-3.4l-.5-2.4-1.7-.9-2.3.9-1.7-2.9 1.8-1.6v-2L3.8 8.8l1.7-2.9 2.3.9 1.7-.9z"/></svg><span>設定</span></button><button class="ic" id="bMore" aria-label="更多"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r=".9"/><circle cx="12" cy="12" r=".9"/><circle cx="18.5" cy="12" r=".9"/></svg></button></div>
 <div id="sdiv" role="separator" aria-orientation="vertical" aria-label="拖曳調整學習與筆記的寬度"><i></i></div><button id="sx" type="button" aria-label="結束並排"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>結束並排</span></button>
 <div id="menu">
@@ -139,14 +139,12 @@ const reveal=()=>{if(shown)return;shown=true;$('cover').classList.add('off');};
 setTimeout(reveal,6000);
 const nMode=()=>{try{const w=win('N');return w.__nqMode&&w.__nqMode()==='quiz'?'Q':'N';}catch(e){return 'N';}};
 const close=()=>$('menu').classList.remove('open');
-function set(m,sp){close();const prev=mode;mode=m;if(sp!==undefined)split=sp;
+function set(m,sp,keep){close();const prev=mode;mode=m;if(sp!==undefined)split=sp;
   B.className=m+(split?' S':'')+(hand()==='left'?' left':'');
-  const i={L:0,N:1,Q:2}[m];$('segi').style.transform='translateX('+(i*(innerWidth<560?62:80))+'px)';
-  document.querySelectorAll('#seg button').forEach((b,k)=>b.classList.toggle('on',k===i));
   const w=win('N');
-  if((m==='N'||m==='Q')&&w){try{if(w.__ntFiles&&w.__ntFiles.hide)w.__ntFiles.hide();}catch(e){}
+  if((m==='N'||m==='Q')&&w){if(!keep)try{if(w.__ntFiles&&w.__ntFiles.hide)w.__ntFiles.hide();}catch(e){}
     try{const cur=w.__nqMode&&w.__nqMode();const want=m==='Q'?'quiz':'note';if(cur!==want&&w.__nqSetMode)w.__nqSetMode(want);}catch(e){}}
-  $('bFolder').classList.remove('on');
+  if(!keep)$('bFolder').classList.remove('on');segPos();
   try{localStorage.setItem('v5_mode',m);}catch(e){}
   tell();try{F.T.contentWindow.dispatchEvent(new Event('resize'));F.N.contentWindow.dispatchEvent(new Event('resize'));}catch(e){}
   geo();setTimeout(geo,500);state();
@@ -154,7 +152,7 @@ function set(m,sp){close();const prev=mode;mode=m;if(sp!==undefined)split=sp;
 }
 document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>set(b.dataset.m));
 $('bFolder').onclick=()=>{close();const w=win('N');if(mode==='L')set(nMode(),false);
-  try{const f=w.__ntFiles;if(f){if(f.shown&&f.shown()){f.hide();$('bFolder').classList.remove('on');}else{f.show();$('bFolder').classList.add('on');}}}catch(e){}};
+  try{const f=w.__ntFiles;if(f){if(f.shown&&f.shown()){f.hide();$('bFolder').classList.remove('on');}else{f.show();$('bFolder').classList.add('on');}}}catch(e){}segPos();};
 $('bMore').onclick=e=>{e.stopPropagation();$('menu').classList.toggle('open');};
 addEventListener('click',close);$('menu').onclick=e=>e.stopPropagation();
 $('sx')&&($('sx').onclick=()=>{set(mode==='L'?'L':mode,false);});const act=a=>{close();if(a==='split'){set('L',!split);return;}
@@ -191,8 +189,8 @@ let spv=50;try{spv=SP(+localStorage.getItem('v5_split')||50);}catch(e){}
 addEventListener('resize',()=>{try{spv=SP(+localStorage.getItem('v5_split')||spv);}catch(e){}});
 {const d=$('sdiv');let on=false,id=0;
   d.addEventListener('pointerdown',e=>{on=true;id=e.pointerId;try{d.setPointerCapture(id);}catch(x){}B.classList.add('drag');e.preventDefault();});
-  d.addEventListener('pointermove',e=>{if(!on)return;let x=e.clientX/innerWidth*100;if(B.classList.contains('left'))x=100-x;spv=SP(Math.round(x*10)/10);geo();});
-  const up=()=>{if(!on)return;on=false;B.classList.remove('drag');try{localStorage.setItem('v5_split',spv);}catch(e){}
+  d.addEventListener('pointermove',e=>{if(!on)return;let x=e.clientX/innerWidth*100;if(B.classList.contains('left'))x=100-x;window.__spRaw=x;B.classList.toggle('snapT',x<12);B.classList.toggle('snapN',x>88);spv=SP(Math.round(x*10)/10);geo();});
+  const up=()=>{if(!on)return;on=false;B.classList.remove('drag');const sT=B.classList.contains('snapT'),sN=B.classList.contains('snapN');B.classList.remove('snapT','snapN');window.__spRaw=null;if(sT||sN){spv=SP(+localStorage.getItem('v5_split')||50);set(sT?nMode():'L',false);return;}try{localStorage.setItem('v5_split',spv);}catch(e){}
     ['T','N'].forEach(k=>{try{win(k).dispatchEvent(new Event('resize'));}catch(e){}});setTimeout(geo,80);};
   d.addEventListener('pointerup',up);d.addEventListener('pointercancel',up);
   d.addEventListener('dblclick',()=>{spv=SP(50);try{localStorage.setItem('v5_split',50);}catch(e){}['T','N'].forEach(k=>{try{win(k).dispatchEvent(new Event('resize'));}catch(e){}});geo();});}
@@ -201,7 +199,7 @@ const hookClose=k=>{try{win(k).addEventListener('pointerdown',close,true);}catch
 F.T.onload=()=>{hookClose('T');tell();applyLook();geo();setTimeout(geo,800);};F.N.onload=()=>{hookClose('N');tell();applyLook();setTimeout(()=>fuse(),600);setTimeout(()=>fuse(),1600);};
 /* 筆記那邊自己切了模式（例如家教送題目過來、檔案頁開檔）就跟著更新左上角 */
 setInterval(()=>{const w=win('N');if(!w)return;try{const fs=!!(w.__ntFiles&&w.__ntFiles.shown&&w.__ntFiles.shown());$('bFolder').classList.toggle('on',fs&&mode!=='L');
-  if(mode!=='L'){const m=nMode();if(m!==mode)set(m);}}catch(e){}fuse();},600);
+  if(mode!=='L'){const m=nMode();if(m!==mode)set(m,undefined,1);}segPos();}catch(e){}fuse();},600);
 
 /* ===== 外觀：整個 App 用同一套風格（顏色來自筆記原本的風格系統） ===== */
 const STY=[['system','跟隨系統'],['light','明亮'],['dark','深色'],['paper','紙本'],['midnight','深夜藍'],['chalk','黑板'],['custom','自訂']];
@@ -228,13 +226,13 @@ function palOf(L){const id=effId(L);let b;
     hair:dark?'rgba(255,255,255,.07)':mono?'#e5e5e5':'rgba(0,0,0,.08)',hi:dark?'rgba(255,255,255,.05)':'rgba(255,255,255,.7)',g1,g2,on:lum(g2)>.32?'#2a2216':'#ffffff',
     sh:dark?'0 1px 0 rgba(255,255,255,.05) inset,0 10px 30px rgba(0,0,0,.38),0 2px 6px rgba(0,0,0,.25)':(mono?'0 4px 16px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04)':'0 1px 0 rgba(255,255,255,.7) inset,0 10px 30px rgba(0,0,0,.08),0 2px 6px rgba(0,0,0,.05)')};}
 let P=null;
-function applyLook(){const L=look();P=palOf(L);const r=document.documentElement.style;
+function applyLook(){const L=look();P=palOf(L);if(!P.dark&&['system','light','dark'].includes(P.id)){P.s1='rgba(234,233,229,.86)';P.s2='rgba(214,213,209,.9)';P.bg='#d5d4d0';P.hair='rgba(0,0,0,.07)';}const r=document.documentElement.style;
   [['bg','bg'],['s1','s1'],['s2','s2'],['ink','ink'],['mut','mut'],['dim','dim'],['hair','hair'],['hi','hi'],['g1','g1'],['g2','g2'],['sh','sh']].forEach(([k,v])=>r.setProperty('--'+k,P[v]));
   document.querySelectorAll('.fr').forEach(f=>f.style.colorScheme=P.dark?'dark':'light');
   try{document.querySelector('meta[name=theme-color]').content=P.bg;}catch(e){}
   /* App 外殼：狀態列、導覽列、螢幕最外圈跟著目前風格的底色 */
   try{const h=/^#[0-9a-f]{6}$/i.test(P.bg)?P.bg:null;if(h&&window.NativeEdge)NativeEdge.color(h);}catch(e){}
-  ['T','N'].forEach(k=>{try{const w=win(k);w&&w.__v5Pal&&w.__v5Pal(P);}catch(e){}});
+  ['T','N'].forEach(k=>{try{const w=win(k);w&&w.__v5Pal&&w.__v5Pal(P);}catch(e){}});try{const w=win('T');w&&w.__ntLook&&w.__ntLook(P);}catch(e){}
   drawSet();}
 window.__v5Look=applyLook;window.__v5PalNow=()=>P;
 sysDark.addEventListener('change',applyLook);
@@ -277,10 +275,16 @@ $('bAudio').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_media_a
   try{F.T.contentWindow.location.reload();}catch(x){}$('vmenu').classList.remove('open');};
 document.querySelectorAll('#vmenu [data-go]').forEach(b=>b.onclick=()=>{location.href=b.dataset.go;});
 
+function segPos(){const g=$('segi');if(!g)return;const fo=$('bFolder').classList.contains('on'),k={L:0,N:1,Q:1}[mode],bs=document.querySelectorAll('#seg button');
+  if(fo){const a=$('seg').getBoundingClientRect(),f=$('bFolder').getBoundingClientRect();g.style.width=f.width+'px';g.style.transform='translateX('+Math.round(f.left-a.left)+'px)';}
+  else if(bs[k]){g.style.width=bs[k].offsetWidth+'px';g.style.transform='translateX('+bs[k].offsetLeft+'px)';}
+  bs.forEach((b,i)=>b.classList.toggle('on',!fo&&i===k));}
+addEventListener('resize',segPos);
 const ui2On=()=>{try{return localStorage.getItem('nt_ui2')!=='0';}catch(e){return true;}};
 document.documentElement.classList.toggle('noui2',!ui2On());$('ui2N').textContent=ui2On()?'開':'關';
 $('bUi2').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_ui2',ui2On()?'0':'1');}catch(x){}location.reload();};
-F.T.src='app-learn.html';F.N.src='v5-notes.html';
+document.querySelectorAll('#seg button').forEach(b=>{if(b.dataset.m==='N')b.onclick=()=>set(nMode());});
+F.T.src='app-learn.html';F.N.src='app-notes.html';
 }
 </script><script>
 /* 點擊回饋（12/20 Richard：所有互動都有動畫、按下去就感覺得到）：外框、學習（MIX A）、筆記三頁共用。

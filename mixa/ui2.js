@@ -54,7 +54,6 @@
     'body.ui2 #agModes button{display:inline-flex!important;align-items:center}',
     /* 語音鍵與所有按鈕：按下有彈性 */
     `body.ui2 button,body.ui2 [role=button]{transition-timing-function:${EZ}}`,
-    `body.ui2 #dock #vbtn:hover,body.ui2 #v15kb #vbtn:hover{scale:1.05}`,
     /* ＋選單、側欄展開：一項一項彈出；建議按鈕滑鼠移上去浮起 */
     `body.ui2 #agMenu .gr button{animation:u2Pop .38s ${SP} both}`,
     ...[2, 3, 4, 5, 6].map(n => `body.ui2 #agMenu .gr button:nth-child(${n}){animation-delay:${(n - 1) * 0.04}s}`),
@@ -69,19 +68,33 @@
     'html body.ui2 #inkBar:has(button[data-t=clear]:disabled):not(:has(button[data-t=eraser].act)) button:is([data-t=eraser],[data-t=clear]){max-height:0!important;margin:0!important;opacity:0!important;transform:scale(.4)!important;pointer-events:none}',
     /* ---------- 設定：說明小字收起來，點到那一項才展開 ---------- */
     'html body.ui2 #settings #buildV{display:none!important}',
-    `html body.ui2 #settings small:not([class]):not([id]){display:block;max-height:0;overflow:hidden;opacity:0;margin:0!important;transition:max-height .35s ${EZ},opacity .25s ease,margin .35s ${EZ}}`,
-    'html body.ui2 #settings :is(label,div):is(:hover,:focus-within)>small:not([class]):not([id]),html body.ui2 #settings label:is(:hover,:focus-within) small:not([class]):not([id]){max-height:120px;opacity:1;margin-top:3px!important}',
+    /* 說明小字展開：高度目標貼近實際字高（以前 120px，大半時間花在看不到的高度上 → 一下就彈出來），變慢、透明度晚一點才淡入，滑鼠掃過不會閃 */
+    'html body.ui2 #settings small:not([class]):not([id]){display:block;max-height:0;overflow:hidden;opacity:0;transform:translateY(-3px);margin:0!important;transition:max-height .45s cubic-bezier(.4,0,.2,1),opacity .3s ease,transform .45s cubic-bezier(.4,0,.2,1),margin .45s cubic-bezier(.4,0,.2,1)}',
+    'html body.ui2 #settings :is(label,div):is(:hover,:focus-within)>small:not([class]):not([id]),html body.ui2 #settings label:is(:hover,:focus-within) small:not([class]):not([id]){max-height:4.6em;opacity:1;transform:none;margin-top:3px!important;transition:max-height .6s cubic-bezier(.22,.8,.3,1) .12s,opacity .55s ease .25s,transform .6s cubic-bezier(.22,.8,.3,1) .12s,margin .6s cubic-bezier(.22,.8,.3,1) .12s}',
     `html body.ui2 #settings.show>*{animation:u2Rise .45s ${EZ} both}`,
     ...[2, 3, 4, 5, 6, 7, 8].map(n => `html body.ui2 #settings.show>*:nth-child(${n}){animation-delay:${(n - 1) * 0.035}s}`),
-    /* 設定開著時，打字鍵和第一次的手勢提示不要蓋在設定上；底下一排按鈕字不折行 */
-    'body.ui2:has(#settings.show) :is(#mxKb,#uxHand){opacity:0!important;pointer-events:none!important}',
-    'html body.ui2 #settings .mxLpBlk div:has(>button){display:flex!important;flex-wrap:wrap;gap:6px}html body.ui2 #settings .mxLpBlk div>button{white-space:nowrap;flex:1 0 auto;width:auto!important}',
+    /* 設定底下一排按鈕字不折行 */
+    /* 設定、筆記面板開著時，底下的語音鍵、打字鍵、小麥克風、手勢提示整組淡出（以前打字鍵／小麥克風層級比面板高，浮在面板上面） */
+    'body.ui2:has(:is(#settings,#clov).show) :is(#dock,#mxKb,#mxMicP,.mxVoice,#uxHand,#v15kb,#cvBtn,#cvBar,#cmpHud,#btPill){opacity:0!important;pointer-events:none!important;transition:opacity .25s ease!important}',
+    'html body.ui2 #settings .mxLpBlk div:not(.mxSk):has(>button){display:flex!important;flex-wrap:wrap;gap:6px}html body.ui2 #settings .mxLpBlk div>button:not(.mxSkPv){white-space:nowrap;flex:1 0 auto;width:auto!important}',
     /* 勾選框、單選：黑白（深色金）＋勾下去彈一下 */
     'body.ui2 :is(#settings,.pop) input:is([type=checkbox],[type=radio]){accent-color:var(--ink,#111)}[data-theme=ntd] :is(#settings,.pop) input:is([type=checkbox],[type=radio]){accent-color:#e3c48d}',
     `body.ui2 :is(#settings,.pop) input:is([type=checkbox],[type=radio]):checked{animation:u2Tick .35s ${SP}}`,
     '@keyframes u2Tick{0%{transform:scale(.6)}100%{transform:none}}',
     /* AI 用量：說明長句收掉，只看數字 */
     'body.ui2 .ntq-note{display:none!important}',
+    /* 手機「科目與設定」抽屜：原本從頂端拉到語音鍵上方（566px 高只放三個鍵，大片空白）→ 依內容高度、貼在＋鍵上方，從下往上長 */
+    'html body.ui2.v15m.v15rail #rail{top:auto!important;height:auto!important;max-height:calc(100% - 110px)!important;overflow:auto;transform-origin:left bottom;animation:u2Drawer .32s cubic-bezier(.2,.8,.2,1) both}',
+    '@keyframes u2Drawer{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}',
+    /* App 外框裡：風格統一在筆記設定調，學習頁左欄的主題鍵收掉；自訂風格的底色、首頁光暈、強調色 */
+    'html.u2shell body.ui2 #rail button[title=主題]{display:none!important}',
+    'html[data-u2look] body.ui2{background:var(--u2bg)!important}html[data-u2look] body.ui2 #idle{background:transparent!important}',
+    'html[data-u2look] #u2Aur i:nth-child(1){background:radial-gradient(closest-side,var(--u2c1),transparent)!important}html[data-u2look] #u2Aur i:nth-child(2){background:radial-gradient(closest-side,var(--u2c2),transparent)!important}html[data-u2look] #u2Aur i:nth-child(3){background:radial-gradient(closest-side,var(--u2c3),transparent)!important}',
+    'html[data-u2look] body.ui2 #idle h1::after,html[data-u2look] body.ui2 .ntTitle::after{background:var(--u2acc)!important}',
+    /* 深色時設定裡的勾選框、單選、下拉、捲軸用深色原生樣式（原本白方塊很刺眼）；只套面板，不套整頁以免 iframe 底色變不透明 */
+    'body[data-theme=ntd] :is(#settings,#clov,#mxSkEd,#shSet){color-scheme:dark}',
+    /* 對話鍵原本青綠色：跟右上角開關一樣黑白（淺色黑字白底、深色亮字灰底） */
+    'html body.ui2 #cvBtn{color:var(--ink)!important;background:var(--pane,#fff)!important;border:1px solid rgba(127,127,127,.22)!important;box-shadow:0 4px 14px rgba(0,0,0,.08)!important;transition:transform .2s,box-shadow .2s!important}html body.ui2 #cvBtn:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(0,0,0,.12)!important}html body.ui2 #cvBtn svg,html body.ui2 #cvBtn svg *{stroke:currentColor!important}html body.ui2 #cvAll{color:var(--ink)!important;opacity:.65;transition:opacity .2s}html body.ui2 #cvAll:hover{opacity:1}',
     /* ---------- 換主題：圓形擴散 ---------- */
     'html.u2wipe::view-transition-old(root),html.u2wipe::view-transition-new(root){animation:none;mix-blend-mode:normal}',
     'html.u2wipe::view-transition-new(root){animation:u2Wipe .6s ' + EZ + ' both}',
@@ -105,6 +118,78 @@
   };
   aur();
   setTimeout(aur, 1500);
+
+  /* 風格跟筆記同步（12/20 Richard）：在 App 外框裡，風格只在筆記頁的設定（外觀）調；學習頁拿掉自己的主題鍵，
+     外框把整個 App 的配色 P 交給 __ntLook：深淺色照 P.dark；自訂風格再換底色、首頁光暈與強調色，每種風格看起來不一樣。 */
+  let inShell = false;
+  try { inShell = parent !== window && !!parent.__v5Look; } catch (e) {}
+  if (inShell) document.documentElement.classList.add('u2shell');
+  const hex = (c, a) => { const m = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!m) return 'rgba(220,192,138,' + a + ')'; const n = parseInt(m[1], 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; };
+  window.__ntLook = P => {
+    if (!P) return;
+    try { window.__ntTheme && window.__ntTheme(P.dark ? 'dark' : 'light'); } catch (e) {}
+    const H = document.documentElement, R = H.style, base = ['system', 'light', 'dark'].includes(P.id);
+    if (base) { delete H.dataset.u2look; ['--u2bg', '--u2acc', '--u2c1', '--u2c2', '--u2c3'].forEach(k => R.removeProperty(k)); return; }
+    H.dataset.u2look = P.id;
+    R.setProperty('--u2bg', P.bg); R.setProperty('--u2acc', P.g2);
+    R.setProperty('--u2c1', hex(P.g1, P.dark ? .2 : .24)); R.setProperty('--u2c2', hex(P.g2, P.dark ? .16 : .2)); R.setProperty('--u2c3', hex(P.ink, P.dark ? .07 : .06));
+  };
+  /* 分鏡舞台跟著風格（12/20 Richard 截圖：米色風格上課時舞台還是一大塊白）。
+     根因：分鏡畫面是另一頁（mixa/engine.html，在 #sbOv 的 iframe 裡），它的 html、body、#stage 寫死 background:#fff，
+     只有深色時才會被反相調暗；外面 #sbOv 底色其實已經跟著 App 變米色，只是被這塊白底整個蓋住。
+     做法：有自訂風格（html[data-u2look]）時，讓舞台本身透明，露出 #sbOv 的風格底色；面板（白卡片）照舊，在米色上像一張張卡片。
+     不改 sb.js／gen.js；換風格時 body 換一下 class，讓 mix-voice 原本的主題同步重新讀底色。 */
+  /* 外層大白卡（.panel）也跟著風格（他 12/20 20:27 截圖）：淺色＝半透明白（米色上變成略淺的米色），深色＝反相前的淡黑（顯示成略亮的風格色）；
+     小標題 .cap 原本用白底蓋住邊框線，半透明後蓋不住 → 改放在卡片上緣外面。 */
+  const STG = 'html.u2t,html.u2t body,html.u2t #stage{background:transparent!important}' +
+    'html.u2t .panel{background:rgba(255,255,255,.42)!important;border-color:rgba(70,55,30,.13)!important;box-shadow:0 1px 2px rgba(40,30,10,.04),0 10px 28px rgba(40,30,10,.05)!important}' +
+    'html.u2t.dk .panel{background:rgba(0,0,0,.06)!important}' +
+    'html.u2t .panel .cap{background:transparent!important;top:-25px!important;left:6px!important;padding:0!important}';
+  const stg = () => {
+    const on = !!document.documentElement.dataset.u2look;
+    document.querySelectorAll('iframe[src*="engine.html"]').forEach(f => {
+      try {
+        const d = f.contentDocument; if (!d || !d.documentElement) return;
+        if (!d.getElementById('u2stg')) { const st = d.createElement('style'); st.id = 'u2stg'; st.textContent = STG; (d.head || d.documentElement).appendChild(st); }
+        d.documentElement.classList.toggle('u2t', on);
+      } catch (e) {}
+    });
+  };
+  const look0 = window.__ntLook;
+  window.__ntLook = P => { look0(P); stg(); try { document.body.classList.toggle('u2lkT'); } catch (e) {} };
+  setInterval(stg, 1000);
+
+  /* 麥克風有時候整排不見（12/20 Richard 平板截圖）：
+     根因：畫面變矮（平板跳出鍵盤、分割畫面、轉向）高度 <560px 時切成手機排版 v15m，語音鍵 #vbtn 被搬進手機的輸入列 #v15kb；
+     變回平板排版時，原本只在「#vbtn 剛好在 #v15bar 底下」才搬回 #dock，但它其實在 #v15kb 裡（#v15bar 的子層）→ 留在已隱藏的手機列裡，
+     平板上整個語音鍵消失，旁邊靠它定位的小鍵盤、麥克風選單也跟著跑掉。
+     做法：只要不是手機排版、#vbtn 不在 #dock，就放回 #dock 最前面（原本的位置）。 */
+  const vbHome = () => {
+    const v = document.getElementById('vbtn'), d = document.getElementById('dock');
+    if (!v || !d || document.body.classList.contains('v15m') || v.parentNode === d) return;
+    d.prepend(v); try { dispatchEvent(new Event('resize')); } catch (e) {}
+  };
+  new MutationObserver(vbHome).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  addEventListener('resize', () => setTimeout(vbHome, 60));
+  setInterval(vbHome, 1500);
+
+  /* 主題選單貼在左欄「主題」鍵旁邊：原本用 bottom 固定在畫面下半（是給一長串舊主題排的），現在只剩深色／淺色，會離按鈕很遠 */
+  const thPos = () => {
+    const th = document.getElementById('themes');
+    if (!th || th.__u2) return;
+    th.__u2 = 1;
+    new MutationObserver(() => {
+      if (!document.body.classList.contains('ui2') || !th.classList.contains('show')) return;
+      const t = [...document.querySelectorAll('#rail button')].find(b => b.title === '主題');
+      const r = t && t.getBoundingClientRect();
+      if (!r || !r.width) return;
+      const h = th.offsetHeight || 120;
+      th.style.setProperty('bottom', 'auto', 'important');
+      th.style.setProperty('top', Math.round(Math.max(12, Math.min(innerHeight - h - 12, r.top - 6))) + 'px', 'important');
+    }).observe(th, { attributes: true, attributeFilter: ['class'] });
+  };
+  thPos();
+  setTimeout(thPos, 1500);
 
   if (RM) return;
   /* 換深色／淺色：App 本來就用 View Transition 換主題，這裡只告訴它從按的位置畫圓擴散 */
