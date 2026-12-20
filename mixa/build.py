@@ -172,6 +172,14 @@ def page():
     if '</script' in ls:
         sys.exit('[mixa] lessons.js 不可含 </script')
     s = sub1(s, '<script id="ntQuota">', '<script id="mxLessons">\n' + ls + '\n</script><script id="ntQuota">', '上課紀錄')
+    # 雲端空間（mixa/cloud.js，Richard 12/20）：每個帳號在伺服器 R2 一個資料夾；講義、文件、照片上傳，學習檔案和上課紀錄自動同步
+    cl = (D / 'cloud.js').read_text(encoding='utf8')
+    if '</script' in cl:
+        sys.exit('[mixa] cloud.js 不可含 </script')
+    s = sub1(s, '<script id="ntQuota">', '<script id="mxCloudJs">\n' + cl + '\n</script><script id="ntQuota">', '雲端空間')
+    # 平板 App 上傳講義時，原檔一起存到雲端（設定可關）
+    s = sub1(s, "return {take,tool,prompt,load,docs:()=>docs,_db:db};})();", "return {take,tool,prompt,load,docs:()=>docs,_db:db};})();window.Handout=Handout;", '講義給雲端頁用')
+    s = sub1(s, "docs.push(d);await putDoc(d);", "docs.push(d);await putDoc(d);try{window.__mixCloud&&window.__mixCloud.handout(J.files,d);}catch(e){}", '講義存雲端')
     # 連線預熱＋看圖就會用的介面層（Richard 12/20：更即時、更流暢；看不懂字也 0.3 秒知道怎麼按）。只加在 mixa.html，功能與流程不變。
     for nm in ('speed', 'ux'):
         code = (D / (nm + '.js')).read_text(encoding='utf8')

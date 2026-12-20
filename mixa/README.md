@@ -98,3 +98,11 @@ Kinema 元件的精準、精緻 ＋ 分鏡引擎的流暢、什麼科目都能�
 - 下課（掛斷語音）、學生說要下課、或老師呼叫 `end_lesson` → 問要不要整理成精華影片（會多花一點 token）。按整理：Sonnet 挑段落、重排、改寫講稿＋串場 → 千問複製聲音逐格配音 → WebCodecs Opus 約 28 kbps 存 `lessons/日期.hl.audio`，精華稿 `lessons/日期.hl.json`。
 - 上課紀錄頁：設定裡「上課紀錄」或網址 `#lessons`。精華版（有聲音）／原版（無聲、照原本換格時間），上一格／下一格、點進度條或段落跳、字幕開關。
 - 開關：localStorage `mixa_rec=0` 不記錄；`mixa_rec_cc=0` 關字幕。之後可加匯出 MP4。
+
+## 雲端空間（mixa/cloud.js＋qwen-relay/files.js，12/20）
+- 每個帳號在伺服器（Cloudflare R2，Worker 綁定 FILES）一個資料夾：`u/<SHA-256(email) 前 16 碼>/`，用同一張登入通行證，只碰得到自己的。
+- `up/<科目>/<檔名>`：使用者上傳的講義、文件、照片。只收 PDF、圖片、Word、PowerPoint、Excel、文字檔；不收影片和音檔；單檔 20MB；每人 300MB（`FILE_QUOTA_MB`；之後加購：D1 `storage_plan(uid, mb)`）。
+- `study/`：學習檔案（`study/學習檔案.json`）、上課紀錄（`study/lessons/…`，有二進位的存成 `.bin`），不算容量；上課紀錄只留最近 50 堂（`LESSON_KEEP`），`study/lessons/pins.json` 釘選的不刪，伺服器在新增一堂時自動淘汰。
+- 網頁：設定「雲端空間」或網址 `#cloud`。容量條（80% 提醒、滿了擋上傳＋清理建議）、分頁（講義／文件／圖片／上課紀錄）、依科目分組、預覽／下載／刪除（按兩下）、全部下載（zip）、這台裝置的 App 講義一鍵上傳、雲端的 App 講義放回這台。
+- 自動同步：學習檔案改了、上課紀錄存檔／刪檔 5 秒後；開頁 4 秒後；每 5 分鐘；切到背景。`mixa_cloud=0` 關。上傳講義時原檔一起存雲端，`mixa_cloud_ho=0` 關。
+- 開通：Cloudflare 建 R2 儲存桶 → `qwen-relay/wrangler.jsonc` 加 `"r2_buckets": [{ "binding": "FILES", "bucket_name": "…" }]`。
