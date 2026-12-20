@@ -155,56 +155,6 @@ def mic_sv(s):
     s = sub1(s, '<script id="ntQuota">', '<script id="mxMicUi">\n' + ui + '\n</script><script id="ntQuota">', '麥克風設定')
     return s
 
-def echo_ref(s):
-    """12/20 Richard：外放時老師被自己的聲音打斷，幾乎不能用（平板、手機 App）。
-    根因：App 為了走媒體音量把回音消除關掉（app/build.py MEDIA），喇叭的聲音直接進麥克風；人聲偵測（Silero）分不出那是老師還是你，
-    閘門只要「夠大聲＋像人聲」就開 → 老師的回音就把老師自己停掉。
-    改法：閘門拿「老師這一刻正在播多大聲」當基準（播放端接一個 AnalyserNode）：記住喇叭到麥克風的比例（回音比例，存在這台裝置），
-    麥克風要比「老師音量×回音比例」再大約 8 dB、人聲偵測也確認 0.2 秒，才算你在插話。老師講到停頓時基準跟著變小，你在空檔插話更容易。
-    另外播放端加「暫停／接著播」（hold），讓語音轉接層先暫停、聽寫確認是回音就從停的地方接著講（bridge.js vadCut）。
-    開關：nt_echo_ref=0 關掉音量基準；nt_echo_k 調倍數（預設 2.5）；vc_hold=0 關掉暫停確認。"""
-    # 1. 播放端：暫停（位置停住、淡出），清空時一併取消
-    s = sub1(s, "else if(m.t==='duck'){this.dk=m.g;}", "else if(m.t==='duck'){this.dk=m.g;}else if(m.t==='hold'){this.hold=!!m.on;}", '回音：播放暫停訊息')
-    s = sub1(s, "else if(m.t==='flush'){this.r=this.w;this.st=0;", "else if(m.t==='flush'){this.hold=false;this.r=this.w;this.st=0;", '回音：清空取消暫停')
-    s = sub1(s, "process(_,outs){const o=outs[0][0];if(!o)return true;", "process(_,outs){const o=outs[0][0];if(!o)return true;if(this.hold){for(let i=0;i<o.length;i++){this.last*=0.97;o[i]=this.last;}return true;}", '回音：暫停時不前進')
-    # 2. 老師播放音量（AnalyserNode 接在播放節點後面，每 20 ms 量一次，只在老師講話時量）
-    ER = ("const ER=(()=>{let an=null,nd=null,buf=null,h=[],iv=0,lc=0,lastSpk=0,svT=0;let c=+(LSG('nt_echo_c')||0)||0;const P=()=>performance.now();"
-          "const off=()=>LSG('nt_echo_ref')==='0';const K=()=>+(LSG('nt_echo_k')||0)||2.5;"
-          "const save=()=>{try{localStorage.setItem('nt_echo_c',c.toFixed(4));}catch(e){}};"
-          "function hook(){try{const n=Player.node;if(!n)return false;if(n!==nd||!an){an=n.context.createAnalyser();an.fftSize=1024;buf=new Float32Array(1024);nd=n;h=[];lc=0;}if(P()-lc>1000){lc=P();n.connect(an);}return true;}catch(e){return false;}}"
-          "function samp(){try{an.getFloatTimeDomainData(buf);let q=0;for(let i=0;i<buf.length;i++)q+=buf[i]*buf[i];const t=P();h.push([t,Math.sqrt(q/buf.length)]);while(h.length&&h[0][0]<t-2000)h.shift();if(t-lastSpk>1500){clearInterval(iv);iv=0;}}catch(e){clearInterval(iv);iv=0;}}"
-          "const X={get c(){return c;},K,"
-          "on(){return !off()&&!!an&&h.length>0;},"
-          "tick(spk){if(off()||!hook())return;if(spk){lastSpk=P();if(!iv)iv=setInterval(samp,20);}},"
-          # 聲音從播放節點到喇叭、再回到麥克風有延遲（輸出緩衝＋回音消除迴路約 0.1～0.4 秒）：取最近 0.7 秒內最大的音量
-          "ref(){const t=P();let m=0;for(let i=h.length-1;i>=0&&h[i][0]>=t-700;i--)if(h[i][1]>m)m=h[i][1];return m;},"
-          "thr(){return c*X.ref()*K();},"
-          # 學回音比例：老師剛出聲的 1 秒可以一次調高（你通常剛講完、在聽）；之後每 0.1 秒最多升 3%、慢慢降，免得把你小聲說話學成回音
-          "learn(r,fast){const f=X.ref();if(f<0.004)return;const x=r/f;if(!c)c=x;else if(fast)c=Math.max(c,Math.min(x,c*K()));else if(x>c)c=Math.min(x,c*1.03);else c=Math.max(0.0005,c*0.998);if(P()-svT>3000){svT=P();save();}},"
-          # 停下來後聽寫證明是老師自己的回音：比例至少調到這次的 1.2 倍
-          "bump(or){c=Math.max(c*1.5,(+or||0)*1.2);save();try{Ev.add('回音','門檻調高（比例 '+c.toFixed(3)+'）');}catch(e){}}};"
-          "window.__echoRef=X;return X;})();")
-    s = sub1(s, "const svOn=()=>{try{return !!(window.__sv&&window.__sv.on());}catch(e){return false;}};const base=()=>{try{return svOn()?",
-             ER + "const svOn=()=>{try{return !!(window.__sv&&window.__sv.on());}catch(e){return false;}};const base=()=>{try{return svOn()?", '回音：老師播放音量')
-    s = sub1(s, "if(!spk){G.spkT=0;G.chk=null;G.hot=0;G.ring=[];G.open=0;G.eco*=0.98;return f0(acc,raw,ms);}",
-             "if(!spk){ER.tick(false);G.spkT=0;G.refT=0;G.h2=0;G.chk=null;G.hot=0;G.ring=[];G.open=0;G.eco*=0.98;return f0(acc,raw,ms);}", '回音：老師沒講時重設')
-    s = sub1(s, "G.ring.push(acc.slice());if(G.ring.length>5)G.ring.shift();if(!G.spkT)G.spkT=now;",
-             "G.ring.push(acc.slice());if(G.ring.length>5)G.ring.shift();if(!G.spkT)G.spkT=now;ER.tick(true);if(!G.refT&&ER.on()&&ER.ref()>0.004)G.refT=now;const fast=!!G.refT&&now-G.refT<1000,te=svOn()&&ER.on()?ER.thr():0;", '回音：基準')
-    s = sub1(s, "if(now-G.spkT<450){G.eco=Math.min(0.5,Math.max(G.eco*0.9,r*1.6));return true;}",
-             "if(now-G.spkT<450){G.eco=Math.min(0.5,Math.max(G.eco*0.9,r*1.6));if(!te||r<=te)ER.learn(r,true);return true;}", '回音：開頭學比例')
-    # 3. 插話條件：人聲偵測確認＋比「老師音量×回音比例×2.5」還大，連續 0.2 秒
-    s = sub1(s, "if(r>thr){if(svOn()){if(performance.now()-window.__sv.lastMine()>=300)return true;G.open=now+1200;Gate.pre=G.ring.slice(0);G.ring=[];G.hot=0;G.chk=null;try{Ev.add('麥克風開啟','人聲偵測：你在說話，直接停老師');}catch(e){}return false;}",
-             "if(r>thr&&te>0&&r<=te){G.h2=0;ER.learn(r,fast);return true;}"
-             "if(r>thr){if(svOn()){if(performance.now()-window.__sv.lastMine()>=300){G.h2=0;return true;}if(te>0&&(G.h2=(G.h2||0)+1)<2)return true;G.h2=0;G.or=r/Math.max(ER.ref(),1e-4);G.open=now+1200;Gate.pre=G.ring.slice(0);G.ring=[];G.hot=0;G.chk=null;try{Ev.add('麥克風開啟','人聲偵測：你在說話，直接停老師'+(te>0?'（'+r.toFixed(3)+'＞回音 '+te.toFixed(3)+'）':''));}catch(e){}return false;}", '回音：插話要比回音大')
-    s = sub1(s, "G.hot=Math.max(0,G.hot-d*0.5);G.eco=Math.min(0.5,Math.max(G.eco*0.985,r*1.5));return true;};",
-             "G.h2=0;ER.learn(r,fast);G.hot=Math.max(0,G.hot-d*0.5);G.eco=Math.min(0.5,Math.max(G.eco*0.985,r*1.5));return true;};window.__gateState=G;", '回音：安靜格也學比例')
-    # 4. 給語音轉接層的出口：暫停／接著播（接著播時重設閘門；是回音就調高門檻）
-    s = sub1(s, "window.__voiceGain=g=>{try{Player.duck(g);}catch(e){}};",
-             "window.__voiceGain=g=>{try{Player.duck(g);}catch(e){}};"
-             "window.__voiceHold=(on,o)=>{try{Player.node&&Player.node.port.postMessage({t:'hold',on:!!on});}catch(e){}if(on)return;try{const G=window.__gateState;if(G){G.open=0;G.chk=null;G.h2=0;}if(o&&o.echo&&window.__echoRef)window.__echoRef.bump(G&&G.or);}catch(e){}};", '回音：暫停出口')
-    return s
-
-
 def teach_modes(s):
     # 執行時判斷：設定裡選暴力破解 → true
     s = sub1(s, '<script id="vcBridge">', "<script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id=\"vcBridge\">", '教法開關')
@@ -425,7 +375,6 @@ def page():
     s = asr_aware(s)
     s = compute_lock(s)
     s = mic_sv(s)
-    s = echo_ref(s)
     s = resume_app(s)
     s = report_fix(s)
     s = usage_fix(s)
