@@ -105,6 +105,34 @@ def mishear_fix(s):
     return s
 
 
+ASR_NOTE = '學生的話是語音辨識的文字，專有名詞常被聽成同音或近音的詞（例如「相移」變「香依」、「拉普拉斯」變「拉不拉斯」）：照科目和上下文推回最可能的正確詞再處理，不要照字面當成別的東西。'
+
+
+def asr_aware(s):
+    """12/20 Richard：專有名詞辨識不準時老師就答錯或卡住，像不知道學生的話是語音辨識來的。
+    根因（PR 369 只修了開口說話的那一層）：
+    1. 主線老師規則「主題照他的原話……轉達時一個字都不要換」、工具說明「request／question／goal 寫學生的原話」，
+       逼前台老師把辨識錯的字原封不動交給後面的大腦、畫圖、教學規劃，蓋過「先推原意」那條。
+    2. 後面的大腦（ask_brain／做事的 agent）系統提示完全沒提到語音辨識，還寫「篇名、題目、主題照他的原話」→ 照錯字去查、去教。
+    3. 驗算（check_answer）只拿到題目和原話，不知道這堂課在講哪些專有名詞，無從把同音字對回去。"""
+    s = sub1(s, '- 主題照他的原話：他說的篇名、題目、東西，轉達時一個字都不要換；聽不清楚就只問一次「你是說…嗎？」。',
+             '- 主題照他的原話：他說的篇名、題目、東西，轉達時不要自己換成別的主題；但他的話是語音辨識的文字，明顯是辨識錯的專有名詞（同音、近音）要照科目和上下文改回正確的詞再轉達；真的推不出來才只問一次「你是說…嗎？」，而且說出你猜的詞。', '辨識：轉達改正確詞')
+    n = s.count('request 寫學生的原話')
+    if n != 2:
+        sys.exit('[mixa] request 寫學生的原話 出現 %d 次' % n)
+    s = s.replace('request 寫學生的原話', 'request 寫學生的原話（辨識錯的專有名詞先改回正確的詞）')
+    s = sub1(s, 'question 寫他的原話；', 'question 寫他的原話（辨識錯的專有名詞先改回正確的詞）；', '辨識：ask_brain')
+    s = sub1(s, 'goal 寫他的原話；', 'goal 寫他的原話（辨識錯的專有名詞先改回正確的詞）；', '辨識：plan_lesson')
+    s = sub1(s, 'student_answer 寫他的原話（不要幫他修正）',
+             'student_answer 寫他的原話（數字、正負號、單位照他說的，不要幫他改；看起來是語音辨識錯字的詞，在後面括號寫你猜的正確詞）', '辨識：check_answer')
+    s = sub1(s, "'\\n規則：學生先前說過的偏好和限制一定要遵守。他指定的篇名、題目、主題照他的原話；",
+             "'\\n'+" + json.dumps(ASR_NOTE, ensure_ascii=False).replace('"', "'") + "+((window.__asrTerms&&window.__asrTerms())?'這堂課的專有名詞：'+window.__asrTerms()+'。':'')+"
+             "'\\n規則：學生先前說過的偏好和限制一定要遵守。他指定的篇名、題目、主題照他的原話（像辨識錯字的名稱，先推回最接近的真實名稱，並在回報裡說你理解成什麼）；", '辨識：大腦')
+    s = sub1(s, "content:(cur?'科目：'+cur.name+'\\n':'')+'題目：'",
+             "content:(cur?'科目：'+cur.name+'\\n':'')+((window.__asrTerms&&window.__asrTerms())?'這堂課的專有名詞（學生的答案若有同音或近音字，照這些詞判斷）：'+window.__asrTerms()+'\\n':'')+'題目：'", '辨識：驗算帶專有名詞')
+    return s
+
+
 def mic_sv(s):
     """12/20 Richard：麥克風太靈敏（一點點外界聲音就收進去、打斷老師），要小聲講也聽得到、插話立刻停、他有最大控制權。
     根因：App 的閘門和語音轉接層都只看音量，分不出人聲。這裡把原始麥克風（閘門歸零之前）送給轉接層的人聲偵測（SV），
@@ -150,8 +178,8 @@ def learner_hooks(br):
     """學生學習檔案（mixa/learner.js，Richard 12/20）：上課時把檔案放進老師的系統提示詞、每回合結束記一筆、下課時整理。"""
     br = sub1(br, "const G = { hist: [], sid: '', img: null };",
               "const G = { hist: [], sid: '', img: null }; window.__mixBr = { claude: o => claude(o), HAIKU, log: (a, b) => Log.add(a, b) };", '學習檔案：給 learner 用的 claude')
-    br = sub1(br, "{ type: 'text', text: BRIDGE_SYS + (MSYNC() ? SYNC_SYS : '') }]; }",
-              "{ type: 'text', text: BRIDGE_SYS + (MSYNC() ? SYNC_SYS : '') + (window.__mixLearner ? window.__mixLearner.block() : ''), cache_control: { type: 'ephemeral' } }]; }", '學習檔案：放進老師提示詞')
+    br = sub1(br, "{ type: 'text', text: BRIDGE_SYS + (MSYNC() ? SYNC_SYS : '') }].concat(",
+              "{ type: 'text', text: BRIDGE_SYS + (MSYNC() ? SYNC_SYS : '') + (window.__mixLearner ? window.__mixLearner.block() : ''), cache_control: { type: 'ephemeral' } }].concat(", '學習檔案：放進老師提示詞')
     br = sub1(br, "maybeEnd(T) { if (T !== this.turn || T.over || !T.llmDone || !T.ttsDone) return; T.over = true;",
               "maybeEnd(T) { if (T !== this.turn || T.over || !T.llmDone || !T.ttsDone) return; T.over = true; try { window.__mixLearner && window.__mixLearner.turn(T, G.hist); } catch (e) {}", '學習檔案：每回合記一筆')
     br = sub1(br, "callTool(T, b) { if (b.name === 'topic') T.topicCalled = true;",
@@ -185,8 +213,8 @@ def cloud_hooks(br):
     br = sub1(br, "Log.add('工具', b.name + '（上課紀錄）'); return; }",
               "Log.add('工具', b.name + '（上課紀錄）'); return; } if (window.__mixCloud && window.__mixCloud.own(b.name)) { T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: window.__mixCloud.call(b.name, b.input || {}) }); Log.add('工具', b.name + '（雲端）'); return; }", '雲端：讀檔在這裡處理')
     # cloud_look 回傳「文字＋圖」陣列（老師看講義那一頁的原圖），工具結果不能一律轉成字串
-    br = sub1(br, "content: String(outs[i] || 'ok').slice(0, 6000) })));",
-              "content: Array.isArray(outs[i]) ? outs[i] : String(outs[i] || 'ok').slice(0, 6000) })));", '雲端：看圖工具回傳圖片')
+    br = sub1(br, "content: String(outs[i] || 'ok').slice(0, 9000) })));",
+              "content: Array.isArray(outs[i]) ? outs[i] : String(outs[i] || 'ok').slice(0, 9000) })));", '雲端：看圖工具回傳圖片')
     return br
 
 
@@ -206,6 +234,68 @@ def lesson_hooks(br):
     return br
 
 
+def resume_hooks(br):
+    """左側課程標籤接著上次上（mixa/resume.js，Richard 12/20）：老師的提示詞多一段「目前標籤＋上次上到哪」，每回合記進度。要在 cloud_hooks 之後跑。"""
+    br = sub1(br, "(window.__mixCloud ? window.__mixCloud.block() : '')",
+              "(window.__mixCloud ? window.__mixCloud.block() : '') + (window.__mixResume ? window.__mixResume.block() : '')", '接續：目前標籤與進度放進提示詞')
+    br = sub1(br, "try { window.__mixLearner && window.__mixLearner.turn(T, G.hist); } catch (e) {}",
+              "try { window.__mixLearner && window.__mixLearner.turn(T, G.hist); } catch (e) {} try { window.__mixResume && window.__mixResume.turn(T, G.hist); } catch (e) {}", '接續：每回合記進度')
+    br = sub1(br, "if (b.name === 'show') try { window.__mixLearner && window.__mixLearner.show(b.input); } catch (e) {}",
+              "if (b.name === 'show') try { window.__mixLearner && window.__mixLearner.show(b.input); window.__mixResume && window.__mixResume.show(b.input); } catch (e) {}", '接續：記畫了什麼')
+    br = sub1(br, "try { window.__mixLearner && window.__mixLearner.flush('下課'); } catch (e) {}",
+              "try { window.__mixLearner && window.__mixLearner.flush('下課'); } catch (e) {} try { window.__mixResume && window.__mixResume.reset(); } catch (e) {}", '接續：下課換新快照')
+    return br
+
+
+def resume_app(s):
+    """App 端的根因修正（mixa/resume.js 開頭有完整說明）：
+    1. 打開 App 時左側停在上次的標籤（以前 cur 只存不讀）；但不當成這堂課的科目（12/20 晚：會蓋過學生新說的主題），點標籤或說接著上次才算。
+    2. 點標籤：V15 切到這一科；上課中請老師說上次學到哪再接著教；還沒上課就排好這句，按麥克風（或打字）時第一個送出。
+    3. topic 換標籤時，回給老師的不再只是 'ok'，而是這個標籤上次的進度。"""
+    s = sub1(s, "const V15={on:true,n:0,busy:0,conns:0,beta:!!window.__v15beta};window.__v15=V15;",
+             "const V15={on:true,n:0,busy:0,conns:0,beta:!!window.__v15beta};window.__v15=V15;try{const ci=localStorage.getItem('ntut_cur')||'';if(!cur&&ci&&localStorage.getItem('mixa_resume_off')!=='1'){cur=cats.find(c=>c.id===ci)||null;if(cur)setTimeout(()=>{try{renderRail();}catch(e){}},0);}}catch(e){}", '接續：打開 App 停在上次的標籤（不當成這堂課的科目，V15.subj 等學生說或點標籤才設）')
+    s = sub1(s, "function pickCat(id){const c=cats.find(x=>x.id===id);if(!c)return;if(cur&&cur.id===id)return;cur=c;store.set('cur',id);renderRail();const r=rec(id);Board.load(r.ops);\n  if(live)sendText('（我點了左側的「'+c.name+'」）請用 topic 切到「'+c.name+'」，簡短說我們上次學到哪，然後接著帶我。');}",
+             "function pickCat(id){const c=cats.find(x=>x.id===id);if(!c)return;if(cur&&cur.id===id)return;cur=c;store.set('cur',id);renderRail();const r=rec(id);Board.load(r.ops);\n  try{const V15=window.__v15||{};if(V15.subj!==c.name){V15.cov=[];V15.packs=[];V15.lastImg=null;V15.route=null;}V15.subj=c.name;V15.tpName=c.name;V15.stuSince=false;window.__mixResume&&__mixResume.picked(c);}catch(e){}\n  const ask='（我點了左側的「'+c.name+'」標籤，要接著上次繼續上）先用一兩句說我們上次學到哪，然後直接接著教下一步。';if(live)sendText(ask);else{pending=ask;try{hint('按麥克風或打字，從上次接著上「'+c.name+'」');}catch(e){}}}",
+             '接續：點標籤接著上')
+    s = sub1(s, "function sendText(t){try{GT.userText();}catch(e){}window.__stuTx=t;if(!wantLive){pending=t;start();return;}",
+             "function sendText(t){try{GT.userText();}catch(e){}window.__stuTx=t;if(!wantLive){pending=(pending&&pending!==t&&/^（我點了左側/.test(pending)?pending+'\\n':'')+t;start();return;}", '接續：點標籤後第一句一起送')
+    s = sub1(s, "if(sj)topicTool(a);try{V15.plan(V15.tpName||sj,(V15.stu||{}).x);}catch(e){}}catch(e){console.warn('[v15] topic',e);}return {id:fc.id,name:fc.name,response:LSG('v15_nb_off')?{result:'ok'}:{result:'ok',scheduling:'SILENT'}};}",
+             "let tres='';if(sj){const pc=cur&&cur.id;topicTool(a);try{if(window.__mixResume&&cur&&(cur.id!==pc||!__mixResume.armed())){__mixResume.picked(cur);tres=__mixResume.ctx();}}catch(e){}}try{V15.plan(V15.tpName||sj,(V15.stu||{}).x);}catch(e){}}catch(e){console.warn('[v15] topic',e);}const tr=tres?'ok。'+tres:'ok';return {id:fc.id,name:fc.name,response:LSG('v15_nb_off')?{result:tr}:{result:tr,scheduling:'SILENT'}};}",
+             '接續：換標籤時告訴老師上次的進度')
+    # 雲端同步（mixa/resume.js 跟著學習檔案同步）：別台有、這台沒有的標籤補進左側；這台刪掉的標籤記下來，別台不再補回
+    # 擋換科目的規則（學生上次換主題後沒開口就不准換）是防老師自己亂換；程式依學生的話判斷的科目（autotopic-）不受它擋。
+    # 12/20 晚紀錄：學生說「教我竹枝詞」的搶先回答回合還沒送出聽寫，判斷出的新科目被擋，留在上次的資料結構
+    s = sub1(s, "if(V15.beta&&sj&&V15.subj&&sj!==V15.subj&&!V15.stuSince&&LSG('v15_topicgate')!=='0'){",
+             "if(V15.beta&&sj&&V15.subj&&sj!==V15.subj&&!V15.stuSince&&!/^autotopic-/.test(String(fc.id||''))&&LSG('v15_topicgate')!=='0'){", '接續：程式判斷的科目不被擋')
+    s = sub1(s, "window.__qpick=function(id){pickCat(id);};",
+             "window.__qpick=function(id){pickCat(id);};window.__qaddCat=function(n,g){n=String(n||'').trim();if(!n||cats.some(c=>c.name===n))return;cats.push({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:n,glyph:g||Array.from(n)[0],kb:null});saveCats();try{renderRail();}catch(e){}};", '接續：雲端補回標籤')
+    s = sub1(s, "const go=()=>{cats=cats.filter(x=>x!==c);saveCats();", "const go=()=>{cats=cats.filter(x=>x!==c);saveCats();try{window.__mixResume&&__mixResume.gone(c.name);}catch(e){}", '接續：刪標籤記下來')
+    return s
+
+
+def report_fix(s):
+    """檢測報告（12/20 Richard 貼的報告「你說了 0 句」、看不到開口秒數）：MIX A 的對話走語音橋（bridge），App 那邊的計數沒被叫到；
+    對話事件只留 80 筆（約 2 分鐘），出問題的時段早就被洗掉。報告加上語音橋自己的統計與紀錄，事件改留 300 筆。"""
+    s = sub1(s, "+'）：\\n'+__ev.text():'');};",
+             "+'）：\\n'+__ev.text():'')+(window.__triReport?'\\n\\n'+__triReport():'');};", '報告：加語音橋紀錄')
+    s = sub1(s, "const E={add(k,t){a.push([Date.now(),k,String(t||'').slice(0,70)]);if(a.length>80)a=a.slice(-80);save();},",
+             "const E={add(k,t){a.push([Date.now(),k,String(t||'').slice(0,70)]);if(a.length>300)a=a.slice(-300);save();},", '報告：事件留 300 筆')
+    s = sub1(s, "localStorage.setItem('ntut_ev',JSON.stringify(a.slice(-80)))", "localStorage.setItem('ntut_ev',JSON.stringify(a.slice(-300)))", '報告：事件存 300 筆')
+    s = sub1(s, "text(){return a.slice(-60).map(", "text(){return a.slice(-300).map(", '報告：事件顯示 300 筆')
+    return s
+
+
+def usage_fix(s):
+    """12/20 降費用：Claude.call 接受分段的系統提示詞（分鏡把不變的部分單獨快取）；每次呼叫按用途記下用量（輸出、估計思考），給檢測報告看。"""
+    s = sub1(s, "system:[{type:'text',text:system,cache_control:{type:'ephemeral'}}],messages,output_config:{effort:effort||'low'}};",
+             "system:Array.isArray(system)?system:[{type:'text',text:system,cache_control:{type:'ephemeral'}}],messages,output_config:{effort:effort||'low'}};", '用量：分段系統提示詞')
+    s = sub1(s, "if(r.ok&&onText&&r.body&&/event-stream/.test(r.headers.get('content-type')||'')){try{return await sse(r,onText,m);}finally{clearTimeout(tmo);}}",
+             "if(r.ok&&onText&&r.body&&/event-stream/.test(r.headers.get('content-type')||'')){try{const sr=await sse(r,onText,m);try{window.__useTap&&__useTap(task,m,sr&&sr.usage,sr&&sr.text);}catch(e){}return sr;}finally{clearTimeout(tmo);}}", '用量：串流記一筆')
+    s = sub1(s, "addUsage(m,j&&j.usage);\n      if(j.stop_reason==='refusal')", "addUsage(m,j&&j.usage);try{window.__useTap&&__useTap(task,m,j&&j.usage,(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join(''));}catch(e){}\n      if(j.stop_reason==='refusal')", '用量：一般記一筆')
+    s = sub1(s, "return {text,truncated:stop==='max_tokens'||!!err,model:m};}", "return {text,truncated:stop==='max_tokens'||!!err,model:m,usage};}", '用量：串流回傳 usage')
+    return s
+
+
 def page():
     s = (ROOT / 'index.html').read_text(encoding='utf8')
     # 外層頁面內嵌的 Kinema 換成最新的 engine/dist/kinema.js（Haiku 的元件說明、K.validate 要跟 iframe 裡畫圖的同一版；正式主線不動）
@@ -222,6 +312,7 @@ def page():
     br = learner_hooks(br)
     br = lesson_hooks(br)
     br = cloud_hooks(br)
+    br = resume_hooks(br)
     blk = '<script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script id="vcBridge">\n' + br + '\n</script><script id="vcHud">\n' + hud + '\n</script>'
     s = sub1(s, '<script id="ntQuota">', blk + '<script id="ntQuota">', '插入語音轉接')
     s = sub1(s, "const store={get(k,d){try{const v=localStorage.getItem('ntut_'+k);return v===null?d:v}catch(e){return d}}",
@@ -257,14 +348,22 @@ def page():
     s = sub1(s, "renderThemes();};p.append(o);\n  if(open)THEMES.filter(t=>!isNt(t[0])).forEach(item);", "renderThemes();};p.append(o);}", '拿掉舊主題清單')
     s = teach_modes(s)
     s = mishear_fix(s)
+    s = asr_aware(s)
     s = compute_lock(s)
     s = mic_sv(s)
+    s = resume_app(s)
+    s = report_fix(s)
+    s = usage_fix(s)
     lp = (D / 'learner.js').read_text(encoding='utf8')
     if '</script' in lp:
         sys.exit('[mixa] learner.js 不可含 </script')
     dv = (D / 'drive.js').read_text(encoding='utf8').replace('@@GDRIVE_CID@@', GDRIVE_CID).replace('@@GDRIVE_PKEY@@', GDRIVE_PKEY).replace('@@GDRIVE_APPID@@', GDRIVE_APPID)
     if '</script' in lp or '</script' in dv:
         sys.exit('[mixa] learner.js／drive.js 不可含 </script')
+    rs = (D / 'resume.js').read_text(encoding='utf8')
+    if '</script' in rs:
+        sys.exit('[mixa] resume.js 不可含 </script')
+    s = sub1(s, '<script id="ntQuota">', '<script id="mxResume">\n' + rs + '\n</script><script id="ntQuota">', '課程標籤接續')
     s = sub1(s, '<script id="ntQuota">', '<script id="mxLearner">\n' + lp + '\n</script><script id="mxDrive">\n' + dv + '\n</script><script id="ntQuota">', '學習檔案')
     # 上課紀錄＋精華影片重播（mixa/lessons.js，Richard 12/20）
     ls = (D / 'lessons.js').read_text(encoding='utf8')
@@ -313,6 +412,8 @@ def page():
         assert p['AP'].count(_o) == 1, '地圖說明錨點變了：' + _o
         p['AP'] = p['AP'].replace(_o, _j.dumps(_n, ensure_ascii=False)[1:-1])
     js = js.replace('__SB_AP__', p['AP']).replace('__SB_FIRST__', p['FIRST']).replace('__SB_RP__', p['RP'])
+    # 分鏡老師（語音同步時它寫的 say 就是老師念的話）也要知道目前標籤與上次進度（mixa/resume.js）；放在使用者訊息，不動系統提示快取
+    js = sub1(js, "const user='要畫的內容（老師的要求）：\\n'+A.q+ctx+", "const user='要畫的內容（老師的要求）：\\n'+A.q+ctx+(window.__mixResume?window.__mixResume.sbNote():'')+", '接續：分鏡老師知道目前標籤')
     if '</script' in js:
         sys.exit('[mixa] mix-voice.js 不可含 </script')
     s = sub1(s, 'async function draw15(job){const id=++V15.n;', js + '\nasync function draw15(job){if(window.__sbv)return window.__sbv.draw(job);const id=++V15.n;', '換畫圖引擎')

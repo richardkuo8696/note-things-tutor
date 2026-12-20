@@ -1,0 +1,127 @@
+/* 左側課程標籤：下次點同一個標籤就接著上次上（Richard 12/20 要的）。
+   根因（不是老師忘記，是程式從來沒告訴老師）：
+   1. App 一打開，目前標籤 cur 一律是空的（只存不讀），V15.subj 也空著 → 老師不知道現在是哪個標籤；
+      學習檔案（learner.js）、上課紀錄（lessons.js）、學科元件包都用 V15.subj 當科目 → 國文課讀不到國文的檔案，還會被猜成物理元件包。
+   2. 點左側標籤：沒在上課時只換畫板，什麼都沒告訴老師；上課中只送一句「請用 topic 切過去、說上次學到哪」，
+      但 topic 工具在 1.5 引擎回老師的是 'ok'，App 準備好的「上次的進度」被丟掉 → 老師根本不知道上次教了什麼。
+   做法（一個地方負責「這個標籤上到哪」，壓縮過但一直留著）：
+   - 每個標籤（用名稱當鍵）存一份接續資料：教過的主題（舊→新，最多 24 條）、最後幾回合的師生對話（每句截短）、最後一次上課的時間。
+     存在 localStorage mixa_resume（很小，不用 AI）。較長期、壓縮過的內容由學習檔案的「科目檔案」負責（Haiku 每 6 回合整理一次），兩份都用同一個科目名稱。
+   - 老師的系統提示詞多一段「目前標籤＋上次上到哪」（block()）：標籤名、上次上課時間、教過的主題、章節地圖、最後講到的地方、上次上課紀錄（lessons/）的段落；
+     一個標籤拍一張快照（換標籤或下課才換），不會每回合打壞提示快取。
+   - 換標籤時（學生點、或老師／程式呼叫 topic），topic 工具的回覆直接帶這一段給老師（ctx()）。
+   - 雲端：跟著學習檔案同步（每個標籤的進度＋左側標籤清單），換裝置點同一個標籤也接得上。
+   localStorage mixa_resume_off=1 整個關掉。 */
+(() => {
+  'use strict';
+  if (window.__mixResume) return;
+  const KEY = 'mixa_resume', TOP_MAX = 24, LAST_MAX = 4;
+  const off = () => { try { return localStorage.getItem('mixa_resume_off') === '1'; } catch (e) { return false; } };
+  let D = {};
+  try { const j = JSON.parse(localStorage.getItem(KEY) || '{}'); if (j && typeof j === 'object') D = j; } catch (e) {}
+  /* 雲端同步（Richard 12/20：裝置和雲端都有，雲端自己決定要不要）：跟著學習檔案那份 JSON 一起同步（learner exportData／mergeData），
+     不另開檔案；有連雲端（自己的空間或 Google 雲端硬碟）就會同步，沒連就只存這台。 */
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} try { window.__mixCloud && window.__mixCloud.dirty(); } catch (e) {} try { window.__mixDrive && window.__mixDrive.dirty(); } catch (e) {} };
+  /* 刪掉的標籤（名稱 → 刪除時間）：別台同步過來時不再補回來。存在 D 的保留鍵 '\u0000gone' */
+  const G0 = '\u0000gone'; const goneMap = () => (D[G0] = D[G0] && typeof D[G0] === 'object' ? D[G0] : {});
+  const tabs = () => Object.keys(D).filter(k => k !== G0);
+  function gone(n) { n = String(n || ''); if (!n) return; goneMap()[n] = Date.now(); delete D[n]; save(); }
+  function exportR() { let cats = []; try { cats = ((window.__qcats && window.__qcats()) || []).map(c => ({ name: String(c.name || ''), glyph: String(c.glyph || '') })).filter(c => c.name); } catch (e) {}
+    return { v: 1, tabs: Object.fromEntries(tabs().map(k => [k, D[k]])), gone: goneMap(), cats }; }
+  function mergeR(R) { if (!R || R.v !== 1) return false; let ch = false; const gm = goneMap();
+    Object.entries(R.gone || {}).forEach(([n, t]) => { if (+t > (gm[n] || 0)) { gm[n] = +t; ch = true; if (D[n] && (D[n].t || 0) <= +t) delete D[n]; } });
+    Object.entries(R.tabs || {}).forEach(([n, r]) => { if (!r || typeof r !== 'object' || n === G0) return; if ((gm[n] || 0) >= (r.t || 0)) return; const l = D[n];
+      if (!l || (r.t || 0) > (l.t || 0)) { D[n] = { t: +r.t || 0, top: Array.isArray(r.top) ? r.top.slice(-TOP_MAX).map(String) : [], last: Array.isArray(r.last) ? r.last.slice(-LAST_MAX) : [] }; ch = true; } });
+    /* 這台沒有的標籤：補進左側（換裝置點同一個標籤就能接著上） */
+    try { (R.cats || []).forEach(c => { const n = String(c && c.name || '').trim(); if (!n) return; const rt = ((R.tabs || {})[n] || {}).t || 0; if (gm[n] && rt <= gm[n]) return; window.__qaddCat && window.__qaddCat(n, String(c.glyph || '')); }); } catch (e) {}
+    if (ch) { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} thaw(); }
+    return ch; }
+  const log = (a, b) => { try { const B = window.__mixBr; B && B.log ? B.log(a, b) : console.log('[' + a + ']', b); } catch (e) {} };
+  const tab = () => { try { return (window.__qcur && window.__qcur()) || null; } catch (e) { return null; } };
+  /* 12/20 晚 Richard：打開 App 自動停在上次的標籤（資料結構），他說「教我竹枝詞」，老師卻一直跳回中序走訪。
+     根因：上次的標籤一打開就被當成「這堂課的科目」：V15.subj 被設好（App 擋換科目的規則把他新說的主題擋掉）、提示詞說「沒明確說要換就不要換」、
+     上次進度塞給老師和分鏡老師、判斷科目的 Haiku 也被告知目前是資料結構 → 新的話被舊進度蓋過。
+     現在：上次的標籤只是「停在那裡」，不算這堂課的科目；只有學生點標籤（或說要學的東西剛好就是這個標籤）、或明說「接著上次」，才帶入舊進度。 */
+  let armed = false, sbN = 0;
+  const RESUME_RE = /接著上次|接續上次|繼續上次|上次(上|教|學|講)到|接著上課|繼續上課|上次的(內容|進度|課)|從上次/;
+  const stuX = () => { try { return String(((window.__v15 || {}).stu || {}).x || ''); } catch (e) { return ''; } };
+  const isArmed = () => { if (!armed && tab() && RESUME_RE.test(stuX())) { armed = true; sbN = 0; } return armed; };
+  const name = () => { const c = tab(); if (c && c.name && isArmed()) return String(c.name); try { return String((window.__v15 || {}).subj || '').trim(); } catch (e) { return ''; } };
+  const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; };
+  const txt = c => (Array.isArray(c) ? c : [{ type: 'text', text: String(c || '') }]).filter(b => b && b.type === 'text').map(b => b.text).join(' ').replace(/\s+/g, ' ').trim();
+  const ago = t => { const m = Math.round((Date.now() - t) / 60000); if (m < 2) return '剛剛'; if (m < 60) return m + ' 分鐘前'; const h = Math.round(m / 60); if (h < 36) return '約 ' + h + ' 小時前'; return '約 ' + Math.round(h / 24) + ' 天前'; };
+  const when = t => { try { const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + '（' + ago(t) + '）'; } catch (e) { return ''; } };
+  const slot = n => { const r = D[n] = D[n] || { t: 0, top: [], last: [] }; try { delete goneMap()[n]; } catch (e) {} return r; };
+
+  /* ---------- 上課時記錄（bridge 呼叫） ---------- */
+  let shows = [];
+  function addTopic(n, s) { s = clip(s, 40); if (!s) return; const r = slot(n); const i = r.top.indexOf(s); if (i >= 0) r.top.splice(i, 1); r.top.push(s); while (r.top.length > TOP_MAX) r.top.shift(); }
+  function show(input) { if (off() || !input) return; const q = String(input.request || input.req || '').trim(); if (q) shows.push(q); }
+  function turn(T, hist) {
+    if (off() || !T) return; const n = name(); if (!n) { shows = []; return; }
+    let u = '';
+    if (/學生|打字/.test(T.why || '')) for (let i = hist.length - 1; i >= 0; i--) { const m = hist[i]; if (m.role !== 'user') continue; const t = txt(m.content); if (t && !/^（系統/.test(t)) { u = t; break; } }
+    const a = String(T.spoken || '').replace(/\s+/g, ' ').trim(), d = shows.splice(0);
+    if (!u && !a && !d.length) return;
+    const r = slot(n); r.t = Date.now();
+    try { const V = window.__v15 || {}, tp = String(V.tpName || ''); if (tp) addTopic(n, tp.replace(new RegExp('^' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[：:]?'), '') || tp); } catch (e) {}
+    d.forEach(q => addTopic(n, q.split(/[，。；;,:：\n]/)[0]));
+    r.last.push({ t: Date.now(), u: clip(u, 160), a: clip(a.slice(-500), 260), d: d.length ? clip(d[d.length - 1], 90) : '' });
+    while (r.last.length > LAST_MAX) r.last.shift();
+    save();
+  }
+
+  /* ---------- 上次上課紀錄（lessons/，IndexedDB）：換標籤時先讀好，給提示詞用 ---------- */
+  const lastLes = {}; let lesFor = '';
+  function loadLessons(n) {
+    const FS = window.__mixStudy; if (!FS || !n || lesFor === n) return; lesFor = n;
+    FS.keys().then(async ks => {
+      const ids = (ks || []).map(String).filter(k => /^lessons\/[^/]+\.json$/.test(k) && !/\.hl\.json$/.test(k)).sort().reverse().slice(0, 30);
+      const curId = (() => { try { const l = window.__mixLesson && window.__mixLesson.cur && window.__mixLesson.cur(); return l && !l.end ? String(l.id || '') : ''; } catch (e) { return ''; } })();
+      for (const k of ids) { if (curId && k === 'lessons/' + curId + '.json') continue; const l = await FS.get(k).catch(() => null); if (!l || String(l.subj || '') !== n || !(l.segs || []).length) continue;
+        const segs = l.segs.map(s => clip(s.title || s.q, 30)).filter(Boolean), ls = l.segs[l.segs.length - 1], said = (ls.said || []).filter(Boolean);
+        lastLes[n] = { t: l.start, title: l.title || '', segs: segs.slice(-12), tail: clip(said.slice(-2).join(' '), 220), ask: clip(ls.ask, 120) }; thaw(); return; }
+    }).catch(() => {});
+  }
+
+  /* ---------- 給老師的內容 ---------- */
+  function body(n) {
+    const c = tab(), r = D[n], L = lastLes[n], out = [];
+    let road = null, hist = [];
+    try { if (c && c.id && window.__qrec) { const R = window.__qrec(c.id) || {}; road = R.road; hist = R.hist || []; } } catch (e) {}
+    const lastT = Math.max(r ? r.t : 0, L ? L.t : 0, hist.length ? hist[hist.length - 1].t || 0 : 0);
+    if (lastT) out.push('- 上次在這個標籤上課：' + when(lastT));
+    if (r && r.top.length) out.push('- 教過的主題（舊→新）：' + r.top.join('；'));
+    if (road && road.items && road.items.length) out.push('- 章節地圖「' + (road.title || n) + '」：' + road.items.map((t, i) => ((road.done || []).includes(i) ? '✓' : i === road.current ? '→' : '・') + t).join('；'));
+    if (L) out.push('- 上次上課紀錄' + (L.title ? '「' + L.title + '」' : '') + '的段落：' + L.segs.join('；') + (L.tail ? '。最後一段老師講到：「' + L.tail + '」' : '') + (L.ask ? '。最後問學生：「' + L.ask + '」' : ''));
+    const last = r && r.last.length ? r.last : hist.slice(-LAST_MAX).map(h => ({ u: clip(h.u, 160), a: clip(String(h.m || '').slice(-500), 260), d: '' }));
+    if (last.length) out.push('- 最後幾回合（舊→新）：\n' + last.map(x => '  ' + (x.u ? '學生：' + x.u + '／' : '') + (x.a ? '老師：' + x.a : '') + (x.d ? '（畫面：' + x.d + '）' : '')).join('\n'));
+    return out.join('\n');
+  }
+  let frozen = null, frozenFor = '';
+  const thaw = () => { frozen = null; };
+  const reset = () => { thaw(); sbN = 0; };
+  function block() {
+    if (off()) return ''; const n = name(); const c = tab(); const A = isArmed(); const k = (c ? c.id : '') + '|' + n + '|' + (A ? 1 : 0);
+    if (frozen !== null && frozenFor === k) return frozen; frozenFor = k;
+    if (!A) {   /* 沒點標籤、也沒說接著上次：不帶舊進度，以學生這次說的為準 */
+      frozen = c && c.name ? '\n\n【左側標籤】畫面左側目前停在上次用過的「' + c.name + '」，但學生這次還沒說要接著上它。以學生這次說的話為準：他要學什麼就教什麼（不同科目就呼叫 topic 換過去），不要主動提起或接回「' + c.name + '」以前的內容；他說「接著上次」才接回去。' : '';
+      return frozen; }
+    if (!n) { frozen = ''; return ''; }
+    loadLessons(n);
+    const b = body(n);
+    frozen = '\n\n【目前的課程標籤】學生選了左側的「' + n + '」，要上這一科。他這次說要學別的東西，就以他說的為準（呼叫 topic 換過去），不要拉回這一科。' +
+      (b ? '\n【這個標籤之前上到哪裡（程式記下的上課進度，給你接續用；不要念出來）】\n' + b +
+        '\n接續方式：教過的不要從頭重教。剛開始上課、學生說「繼續」「接著上」或剛點這個標籤時，先用一兩句說上次學到哪，再直接接著教下一步；上次最後問了問題還沒回答，就先把那題接回來。'
+        : '\n這個標籤還沒有上課紀錄：這是第一次上這一科，不要說「上次學到…」，從他想學的地方開始。');
+    return frozen;
+  }
+  function ctx() { const n = name(); if (!n || off() || !isArmed()) return ''; loadLessons(n); const b = body(n); return '目前標籤：「' + n + '」。' + (b ? '這個標籤之前的進度：\n' + b + '\n教過的不要重教，從上次停下的地方接著教。' : '這個標籤還沒有上課紀錄，從頭帶。'); }
+  /* 分鏡老師（MIX A 語音同步時，每格的 say 就是老師念的話）也要知道：剛開課或剛換標籤的前 3 段給完整進度，之後只給科目名（最近的對話它本來就有） */
+  function sbNote() { const n = name(); if (!n || off() || !isArmed()) return ''; if (sbN++ >= 3) return '\n\n目前的課程標籤（科目）：' + n + '。'; return '\n\n' + ctx(); }
+  /* 換標籤：App 已經切好畫板與 V15.subj；這裡丟掉舊快照、先讀上次的上課紀錄 */
+  function picked() { armed = true; thaw(); sbN = 0; lesFor = ''; loadLessons(name()); }
+  setTimeout(() => { try { loadLessons(name()); } catch (e) {} }, 1500);
+
+  window.__mixResume = { armed: () => armed, block, ctx, sbNote, turn, show, picked, thaw, reset, gone, exportR, mergeR, name, _data: () => D };
+})();
