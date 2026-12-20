@@ -88,11 +88,15 @@ def learner_hooks(br):
     br = sub1(br, "const G = { hist: [], sid: '', img: null };",
               "const G = { hist: [], sid: '', img: null }; window.__mixBr = { claude: o => claude(o), HAIKU, log: (a, b) => Log.add(a, b) };", '學習檔案：給 learner 用的 claude')
     br = sub1(br, "{ type: 'text', text: BRIDGE_SYS + (MSYNC() ? SYNC_SYS : '') }]; }",
-              "{ type: 'text', text: BRIDGE_SYS + (MSYNC() ? SYNC_SYS : '') + (window.__mixLearner ? window.__mixLearner.block() : '') }]; }", '學習檔案：放進老師提示詞')
+              "{ type: 'text', text: BRIDGE_SYS + (MSYNC() ? SYNC_SYS : '') + (window.__mixLearner ? window.__mixLearner.block() : ''), cache_control: { type: 'ephemeral' } }]; }", '學習檔案：放進老師提示詞')
     br = sub1(br, "maybeEnd(T) { if (T !== this.turn || T.over || !T.llmDone || !T.ttsDone) return; T.over = true;",
               "maybeEnd(T) { if (T !== this.turn || T.over || !T.llmDone || !T.ttsDone) return; T.over = true; try { window.__mixLearner && window.__mixLearner.turn(T, G.hist); } catch (e) {}", '學習檔案：每回合記一筆')
     br = sub1(br, "callTool(T, b) { if (b.name === 'topic') T.topicCalled = true;",
               "callTool(T, b) { if (b.name === 'topic') T.topicCalled = true; if (b.name === 'show') try { window.__mixLearner && window.__mixLearner.show(b.input); } catch (e) {}", '學習檔案：記畫了什麼')
+    br = sub1(br, "const t = toTools(s); this.tools = t.tools; this.beh = t.beh;",
+              "const t = toTools(s); this.tools = t.tools; this.beh = t.beh; if (window.__mixLearner) this.tools = this.tools.concat(window.__mixLearner.tools());", '學習檔案：老師的 save_skill 工具')
+    br = sub1(br, "if (b.name === 'show') try { window.__mixLearner && window.__mixLearner.show(b.input); } catch (e) {}",
+              "if (b.name === 'show') try { window.__mixLearner && window.__mixLearner.show(b.input); } catch (e) {} if (window.__mixLearner && window.__mixLearner.own(b.name)) { T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: window.__mixLearner.call(b.name, b.input || {}, G.hist, T) }); Log.add('工具', b.name + '（學習檔案）'); return; }", '學習檔案：save_skill 在這裡處理')
     br = sub1(br, "close(code, reason) { if (this.readyState >= 2) return;",
               "close(code, reason) { if (this.readyState >= 2) return; try { window.__mixLearner && window.__mixLearner.flush('下課'); } catch (e) {}", '學習檔案：下課整理')
     return br
