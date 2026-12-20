@@ -34,7 +34,7 @@ html[data-nt-theme=light] #ntFiles{--bg:#eeede9;--pane:#f7f6f3;--ink:#1f1f22;--m
 #nfFolders button.on{color:var(--ink);font-weight:700}
 #nfFolders button.tr{margin-top:auto}
 /* 選中的資料夾：一塊會滑動的底色（位置由 files.js 設定） */
-#nfSel{position:absolute;left:10px;right:10px;top:0;height:46px;border-radius:10px;background:var(--fill-h);pointer-events:none;transition:transform var(--t-base) var(--ez),opacity var(--t-fast) ease}
+#nfSel{position:absolute;left:10px;right:10px;top:0;height:46px;border-radius:10px;background:var(--fill-h);pointer-events:none;transition:transform var(--t-base) var(--ez),height var(--t-base) var(--ez),opacity var(--t-fast) ease}
 #ntFiles main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;overflow:hidden}
 #nfHead{flex:0 0 auto;display:flex;align-items:baseline;gap:12px;padding:18px 22px 10px}
 #nfHead b{font-size:18px;font-weight:700;letter-spacing:.03em}
@@ -86,3 +86,8 @@ html.nt-files-out #ntFiles{display:flex;pointer-events:none;animation:nfOut .22s
 #nfFolders button:active{transform:scale(.98)}
 #nfList .nfItem{transition:background var(--t-fast) ease}
 @media (prefers-reduced-motion:reduce){#ntFiles,#ntFiles *{animation:none!important;transition:none!important}}
+/* 兩個主資料夾（筆記、出題）與底下的科目 */
+#nfFolders button.main{color:var(--ink);font-weight:600;margin-top:6px}
+#nfFolders button.sub{min-height:40px;padding-left:34px;font-size:14px}
+#nfFolders button.sub i svg{width:15px;height:15px}
+@media (max-width:760px){#nfFolders button.sub{padding-left:18px}}

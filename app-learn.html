@@ -140,7 +140,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.0913）
+/* Note Things Beta：三段式語音轉接層（build 1220.0951）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -1429,7 +1429,8 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
     if(!$('mxMicP')&&$('vbtn')){const b=document.createElement('button');b.type='button';b.id='mxMicP';b.onclick=e=>{e.stopPropagation();setPause(!window.__micPaused());};B.append(b);}
     place();sync();};
   /* 平板：放在語音鍵右邊（小鍵盤在左邊，左右對稱） */
-  const place=()=>{const b=$('mxMicP'),v=$('vbtn');if(!b||!v||!B||B.classList.contains('v15m'))return;const r=v.getBoundingClientRect();
+  /* 語音鍵的「排版位置」：不含 hover 上浮、按下縮小等 transform，旁邊的鍵照這個放才不會跟著晃（12/20 Richard：滑鼠移到麥克風，旁邊按鈕會晃） */const vbox=v=>{const p=v.offsetParent;if(!p)return v.getBoundingClientRect();const q=p.getBoundingClientRect(),l=q.left+p.clientLeft+v.offsetLeft,t=q.top+p.clientTop+v.offsetTop;return{left:l,top:t,width:v.offsetWidth,height:v.offsetHeight,right:l+v.offsetWidth,bottom:t+v.offsetHeight};};
+  const place=()=>{const b=$('mxMicP'),v=$('vbtn');if(!b||!v||!B||B.classList.contains('v15m'))return;const r=vbox(v);
     if(!r.width){b.style.visibility='hidden';return;}const L=Math.round(r.right+14)+'px',T=Math.round(r.top+r.height/2-22)+'px';if(b.style.left!==L)b.style.left=L;if(b.style.top!==T)b.style.top=T;b.style.visibility='';};
   const boot=()=>{inject();setInterval(inject,500);addEventListener('resize',place);};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
@@ -15150,20 +15151,22 @@ const SBV=(()=>{
   /* 各科專用圖（mixa/gen2.js，12/20 晚 Richard 要大幅優化電子、控制、電磁、線代、微積分、化學化工、物理、語文、素描）：
      不全部塞進提示詞（會拖慢第一格、也更貴），依「科目＋這次的要求＋最近的對話」挑相關的幾組加在最後。答案一律由引擎算，模型只給題目數字。 */
   const GX={
-    ctrl:[/控制|自控|轉移函數|傳遞函數|transfer|波德|bode|根軌跡|root ?locus|步階|step|阻尼|damp|回授|feedback|PID|穩定|極點|零點|超越量|安定時間|方塊圖|閉迴路|開迴路|頻率響應|拉普拉斯|PID|比例控制|積分控制|微分控制|控制器|Kp|Ki|Kd/i,
+    ctrl:[/控制|自控|轉移函數|傳遞函數|transfer|波德|bode|根軌跡|root ?locus|步階|step|阻尼|damp|回授|feedback|PID|穩定|極點|零點|超越量|安定時間|方塊圖|閉迴路|開迴路|頻率響應|拉普拉斯|PID|比例控制|積分控制|微分控制|控制器|Kp|Ki|Kd|羅斯|routh|赫維茲|hurwitz|特性方程/i,
       '• step：步階響應（自動控制、RC/RL/RLC 暫態），曲線、最大超越量 Mp、峰值時間、2% 安定時間由引擎模擬量出。{"kind":"step","wn":3,"zeta":0.3}｜一階 {"tau":0.5}｜串聯 RLC {"R":10,"L":0.1,"C":0.0001}｜任何轉移函數 {"tf":"10/(s^2+2s+10)"}｜比較阻尼 {"zetas":[0.2,0.5,1,2],"wn":2}。\n'+
       '• bode：波德圖（大小 dB＋相位、漸近線、轉角頻率、dB/dec 斜率）。{"kind":"bode","tf":"100/((s+1)(s+100))"}｜RC 濾波器 {"kind":"bode","filter":"lowpass|highpass","R":1000,"C":1e-6,"hz":true}。\n'+
       '• blockdiag：方塊圖（回授），方塊寫 s 的式子時引擎算出閉迴路 T(s)、極點、穩定與否。{"kind":"blockdiag","forward":["10/(s+1)","1/s"],"feedback":"1","sign":"-"}；方塊也可寫文字 "G1(s)"。\n'+
       '• rootlocus：根軌跡，引擎掃 K 畫軌跡、算臨界 K 與穿越虛軸頻率；給 K 標出當時閉迴路極點。{"kind":"rootlocus","G":"1/(s(s+2)(s+4))","K":10}。\n'+
-      '• pid：同一個受控體比較 P、PI、PID 閉迴路步階響應（超越量、安定時間、穩態誤差、不穩定由引擎模擬）。{"kind":"pid","G":"1/((s+1)(s+2))","Kp":10,"Ki":8,"Kd":2}｜自訂 {"controllers":[{"Kp":5},{"Kp":5,"Kd":1}]}。\n'],
-    elec:[/電路|電子|戴維寧|thevenin|諾頓|norton|最大功率|共振|resonan|RLC|阻抗|impedance|二極體|diode|整流|rectif|漣波|ripple|截波|clip|PWM|示波器|波形|電容|RC|RL|放大|運放|op ?amp|電晶體|調變|AM|濾波|filter|方波|BJT|偏壓|bias|工作點|Q ?點|負載線|MOSFET|場效|飽和區|三極區|截止區|NMOS|共射|反相|非反相|隨耦|運算放大|三相|Y ?接|Δ ?接|線電壓|相電壓|three.?phase/i,
+      '• pid：同一個受控體比較 P、PI、PID 閉迴路步階響應（超越量、安定時間、穩態誤差、不穩定由引擎模擬）。{"kind":"pid","G":"1/((s+1)(s+2))","Kp":10,"Ki":8,"Kd":2}｜自訂 {"controllers":[{"Kp":5},{"Kp":5,"Kd":1}]}。\n'+
+      '• routh：羅斯–赫維茲表（一列列算、0 用 ε、整列 0 用輔助多項式；第一欄變號＝右半平面極點數，並直接解根驗算）。{"kind":"routh","poly":"s^4+2s^3+3s^2+4s+5"}｜閉迴路 {"G":"1/(s(s+2)(s+4))","K":10}。\n'],
+    elec:[/電路|電子|戴維寧|thevenin|諾頓|norton|最大功率|共振|resonan|RLC|阻抗|impedance|二極體|diode|整流|rectif|漣波|ripple|截波|clip|PWM|示波器|波形|電容|RC|RL|放大|運放|op ?amp|電晶體|調變|AM|濾波|filter|方波|BJT|偏壓|bias|工作點|Q ?點|負載線|MOSFET|場效|飽和區|三極區|截止區|NMOS|共射|反相|非反相|隨耦|運算放大|三相|Y ?接|Δ ?接|線電壓|相電壓|three.?phase|節點|nodal|網目|mesh|KCL|KVL|克希荷夫|kirchhoff|分壓|分流|串聯|並聯|求電流|求電壓|功率/i,
       '• scope：示波器波形（引擎算真實波形）。preset：halfwave 半波整流｜fullwave／bridge 全波｜filter 整流加電容（R、C 算漣波）｜clip 截波（Vref）｜pwm（duty）｜am（fc、m）｜rc 方波進 RC（R、C 或 tau）｜phase（phase 度數）。{"kind":"scope","preset":"filter","Vp":12,"f":60,"R":1000,"C":0.0001}｜自訂 {"traces":[{"f":"5*sin(2*pi*60*t)","label":"vin"}],"t":0.05}。RC/RLC 暫態用 step、濾波器頻率響應用 bode。\n'+
       '• thevenin：戴維寧等效（Vs–R1 分壓 R2、再串 R3 到 a、b；Vth、Rth、負載電流功率、最大功率轉移曲線由引擎算）。{"kind":"thevenin","Vs":12,"R1":4000,"R2":12000,"R3":1000,"RL":4000}。\n'+
       '• rlc：串聯 RLC 共振（I–f 曲線、f₀、Q、頻寬；給 f 算 XL、XC、Z、相位）。{"kind":"rlc","R":10,"L":0.01,"C":1e-6,"V":10,"f":2000}。\n'+
       '• bjtbias：BJT 分壓偏壓（引擎算 VBB、RB、IB、IC、VCE、工作區，畫輸出特性曲線＋直流負載線＋Q 點）。{"kind":"bjtbias","VCC":12,"R1":47000,"R2":10000,"RC":2200,"RE":1000,"beta":100}。\n'+
       '• mosfet：NMOS ID–VDS 特性（三極區／飽和區邊界；給 VDD、RD 由引擎解 Q 點與工作區）。{"kind":"mosfet","Vt":1,"k":0.002,"VGS":3,"VDD":10,"RD":2000}。\n'+
       '• opgain：運算放大器（"type":"inverting|noninverting|follower"；增益、輸入輸出波形、超過電源被削平由引擎算）。{"kind":"opgain","type":"inverting","Rf":10000,"R1":1000,"Vin":1,"Vsat":12}。\n'+
-      '• threephase：三相交流（三相量旋轉＋波形游標同步；Y／Δ 線電壓、線電流、功率）。{"kind":"threephase","conn":"Y|delta","Vphase":220,"Z":10,"pf":0.8}。\n'],
+      '• threephase：三相交流（三相量旋轉＋波形游標同步；Y／Δ 線電壓、線電流、功率）。{"kind":"threephase","conn":"Y|delta","Vphase":220,"Z":10,"pf":0.8}。\n'+
+      '• dcsolve：直流電路求解（跟 circuit 一樣的網表，引擎用節點分析算每個節點電壓、每個元件電壓電流功率、功率平衡檢查）。{"kind":"dcsolve","netlist":"V1 1 0 12\\nR1 1 2 4k\\nR2 2 0 12k"}；要算數字的電路題，畫 circuit 之後下一格（或同格另一塊）放 dcsolve，數值以它為準。\n'],
     em:[/電磁|磁場|磁通|電場|感應|法拉第|faraday|冷次|lenz|勞侖茲|lorentz|電磁波|馬克士威|maxwell|電容|capacit|線圈|螺線管|帶電粒子|迴旋|光速|高斯定律|高斯面|gauss|電通量|通量|安培|ampere|長直導線|右手定則|載流導線/i,
       '• induction：法拉第感應＋冷次定律（磁鐵進出線圈，Φ(t) 與 ε 同步、檢流計擺動）。{"kind":"induction","N":100}。\n'+
       '• capacitor：平行板電容（引擎算 C、Q、E、U，電荷數依 Q）。{"kind":"capacitor","A":0.02,"d":0.002,"V":12,"k":3}（A m²、d m、k 介電常數）。\n'+
@@ -15171,23 +15174,28 @@ const SBV=(()=>{
       '• emwave：電磁波（E、B 垂直同相往前跑，c＝fλ）。{"kind":"emwave","f":1e8} 或 {"lambda":500e-9}。\n'+
       '• gauss：高斯定律（"shape":"solid" 實心絕緣球｜"conductor" 導體球｜"line" 無限長線｜"plane" 無限大平面；高斯面掃過、E(r) 圖同步，給 r 算該點 E）。{"kind":"gauss","shape":"solid","R":0.1,"Q":1e-9,"r":0.05}；線用 lambda、平面用 sigma。\n'+
       '• ampere：安培定律（長直導線：流動的同心磁力線＋B(r) 圖；"type":"solenoid" 螺線管內部均勻 B = μ₀nI）。{"kind":"ampere","I":5,"r":0.02}｜{"kind":"ampere","type":"solenoid","n":1000,"I":2}。\n'],
-    la:[/線性代數|線代|矩陣|matrix|向量|vector|高斯消去|消去|gauss|rref|rank|秩|span|張成|內積|dot|投影|project|方程組|聯立|行列式|det|特徵|基底|獨立/i,
+    la:[/線性代數|線代|矩陣|matrix|向量|vector|高斯消去|消去|gauss|rref|rank|秩|span|張成|內積|dot|投影|project|方程組|聯立|行列式|det|特徵|基底|獨立|最小平方|least ?squares|迴歸|regression|擬合|正規方程|gram|施密特|正交化|orthogon|正交基底|標準正交/i,
       '• rref：高斯消去／列運算（引擎用分數精確算每一步、標軸元，判斷唯一解、無限多解、無解或 rank）。{"kind":"rref","rows":[[1,2,-1,3],[2,-1,3,1],[3,1,1,4]],"aug":true}；"mode":"ref" 只做到列梯形；"upto":2 只顯示前兩步（下一格加大）。列運算一律交給它，不要自己算分數。\n'+
-      '• vectors：二維向量（add、sub、scale k、dot 內積夾角、proj 投影、span 張成）。{"kind":"vectors","u":[3,1],"v":[1,2],"op":"dot"}。\n'],
-    calc:[/微積分|極限|limit|導數|微分|積分|旋轉體|體積|級數|收斂|發散|series|梯度|gradient|偏微分|多變數|等高線|contour|泰勒|ε|epsilon|連續|極座標|polar|心臟線|玫瑰線|cardioid/i,
+      '• vectors：二維向量（add、sub、scale k、dot 內積夾角、proj 投影、span 張成）。{"kind":"vectors","u":[3,1],"v":[1,2],"op":"dot"}。\n'+
+      '• lsq：最小平方法直線擬合（散佈點、擬合線、殘差，正規方程、a、b、R² 由引擎算）。{"kind":"lsq","points":[[1,2],[2,3],[3,5],[4,4],[5,6]]}。\n'+
+      '• gramschmidt：格拉姆–施密特正交化（二維 v₁ v₂ → 投影、u₂ 平移回原點、正規化 e₁ e₂）。{"kind":"gramschmidt","v1":[3,1],"v2":[2,2]}。\n'],
+    calc:[/微積分|極限|limit|導數|微分|積分|旋轉體|體積|級數|收斂|發散|series|梯度|gradient|偏微分|多變數|等高線|contour|泰勒|ε|epsilon|連續|極座標|polar|心臟線|玫瑰線|cardioid|牛頓法|newton|求根|數值方法|切線法|均值定理|mean value|羅爾|rolle|平均變化率/i,
       '• limit：極限（左右兩點逼近、數值表、洞、左右極限不同時判斷不存在）。{"kind":"limit","f":"(x^2-1)/(x-1)","a":1}｜分段 {"left":"x+1","right":"x^2","a":1}。\n'+
       '• revolution：旋轉體體積（圓盤／墊圈法，立體切片，V 由引擎積分）。{"kind":"revolution","f":"sqrt(x)","a":0,"b":4}；墊圈加 "g":"x/2"。\n'+
       '• contour：二變數函數等高線＋梯度箭頭（給 point 算 ∇f）。{"kind":"contour","f":"x^2 + 2*y^2","range":[-3,3],"point":[1,1]}。\n'+
       '• series：無窮級數（項長條＋部分和折線＋極限線，用正確的檢定判斷收斂）。{"kind":"series","type":"geometric","a":1,"r":0.5}｜{"type":"p","p":2}｜"harmonic"｜"alternating"｜自訂 {"an":"1/n^2"}。\n'+
-      '• polar：極座標曲線（射線掃過畫出 r = f(θ)；給 area 由引擎算 ½∫r²dθ 並塗色）。{"kind":"polar","r":"1+cos(θ)","area":[0,"pi"]}（玫瑰線 "2*sin(3*θ)"、t0、t1 可寫 "2pi"）。\n'],
-    chem:[/化學|化工|反應|配平|balance|莫耳|mol|計量|stoich|限量|產率|相圖|三相點|臨界點|沸點|昇華|速率|rate|半衰期|級反應|蒸餾|distill|McCabe|回流|塔板|單元操作|熱力|循環|卡諾|carnot|奧圖|otto|狄賽爾|diesel|熱機|效率|PV|絕熱|等溫|電化學|電池|伽凡尼|galvanic|氧化還原|redox|電極|陽極|陰極|能斯特|nernst|還原電位|鋅銅|熱交換|heat ?exchang|LMTD|對數平均溫差|逆流|順流|套管|熱傳/i,
+      '• polar：極座標曲線（射線掃過畫出 r = f(θ)；給 area 由引擎算 ½∫r²dθ 並塗色）。{"kind":"polar","r":"1+cos(θ)","area":[0,"pi"]}（玫瑰線 "2*sin(3*θ)"、t0、t1 可寫 "2pi"）。\n'+
+      '• newton：牛頓法求根（每步切線→與 x 軸交點，x_k 表由引擎算）。{"kind":"newton","f":"x^3-2*x-5","x0":2,"n":4}。\n'+
+      '• mvt：均值定理（割線、切點滑到 c 切線轉成平行；所有 c 由引擎找）。{"kind":"mvt","f":"x^3-3x","a":-2,"b":2}。\n'],
+    chem:[/化學|化工|反應|配平|balance|莫耳|mol|計量|stoich|限量|產率|相圖|三相點|臨界點|沸點|昇華|速率|rate|半衰期|級反應|蒸餾|distill|McCabe|回流|塔板|單元操作|熱力|循環|卡諾|carnot|奧圖|otto|狄賽爾|diesel|熱機|效率|PV|絕熱|等溫|電化學|電池|伽凡尼|galvanic|氧化還原|redox|電極|陽極|陰極|能斯特|nernst|還原電位|鋅銅|熱交換|heat ?exchang|LMTD|對數平均溫差|逆流|順流|套管|熱傳|晶體|晶格|晶胞|crystal|lattice|面心|體心|FCC|BCC|堆積率|配位數/i,
       '• rxn：化學反應式配平＋計量（係數由引擎解原子守恆，原子數檢查表；給 given 算每個物質的莫耳、質量、限量試劑與剩餘）。{"kind":"rxn","eq":"C3H8 + O2 -> CO2 + H2O","given":{"C3H8":"44 g","O2":"128 g"}}（given 可寫 g、kg 或 mol）。配平與計量一律交給它。\n'+
       '• phase：相圖（水或 CO2，log P；給 point 由引擎判斷固液氣或超臨界）。{"kind":"phase","substance":"water|CO2","point":[50,0.05]}（°C, atm）。\n'+
       '• kinetics：反應速率 0／1／2 級（[A]–t 曲線＋線性化直線＋半衰期）。{"kind":"kinetics","order":1,"k":0.0693,"A0":1}。\n'+
       '• mccabe：McCabe-Thiele 蒸餾理論板數（平衡線、操作線、q 線、階梯、進料板、最小回流比）。{"kind":"mccabe","alpha":2.5,"xD":0.95,"xB":0.05,"zF":0.5,"R":2,"q":1}。\n'+
       '• pvcycle：熱力循環 P–V 圖（面積＝淨功、吸放熱、效率由引擎算）。{"kind":"pvcycle","type":"carnot","TH":600,"TC":300}｜{"type":"otto","r":8}｜{"type":"diesel","r":18,"rc":2}。\n'+
       '• galvanic：伽凡尼電池（引擎查標準還原電位判斷陽極陰極、E°cell、半反應、電子流向、能斯特修正、ΔG）。{"kind":"galvanic","anode":"Zn","cathode":"Cu","ca":0.1,"cc":1}（金屬可寫中文，順序寫反引擎會自己換）。\n'+
-      '• heatx：雙套管熱交換器（順流／逆流的沿管長溫度曲線、ΔT₁ΔT₂、LMTD、Q = UA·LMTD，溫度交叉自動判斷）。{"kind":"heatx","flow":"counter|parallel","Thi":150,"Tho":90,"Tci":30,"Tco":70,"U":500,"A":2}（°C、W/m²K、m²）。\n'],
+      '• heatx：雙套管熱交換器（順流／逆流的沿管長溫度曲線、ΔT₁ΔT₂、LMTD、Q = UA·LMTD，溫度交叉自動判斷）。{"kind":"heatx","flow":"counter|parallel","Thi":150,"Tho":90,"Tci":30,"Tco":70,"U":500,"A":2}（°C、W/m²K、m²）。\n'+
+      '• crystal：立方晶格 sc／bcc／fcc 旋轉晶胞（每格原子數、配位數、a 與 r、堆積率；給 r（pm）與 M 算密度）。{"kind":"crystal","type":"fcc","r":128,"M":63.55}。\n'],
     phys:[/物理|physics|力學|電學|熱學|光學|近代|浮力|阿基米德|密度|流體|白努利|bernoulli|連續方程|光電|功函數|光子|普朗克|量子|駐波|諧音|諧波|弦|管柱|開管|閉管|共鳴|聲波|音調|轉動|轉動慣量|滾動|rolling|角動量|相對論|relativ|時間膨脹|長度收縮|光鐘/i,'@em',
       '• buoyancy：浮力（阿基米德；物體落進液體停在平衡位置，浮／沉／懸浮、浸入比例、F浮、W、正向力由引擎算）。{"kind":"buoyancy","rho":1000,"m":0.6,"V":0.001}（kg、m³）。\n'+
       '• bernoulli：白努利＋連續方程式（粗管→細管，粒子在細管跑更快，壓力計液柱由 P 決定）。{"kind":"bernoulli","A1":0.02,"A2":0.005,"v1":2,"P1":150000}；可給 d1、d2（直徑）或 dh（高度差 m）。\n'+
@@ -15195,15 +15203,21 @@ const SBV=(()=>{
       '• standing：駐波（弦、開管、閉管；每個諧音的 λ、f、波節由引擎算，弦會振動）。{"kind":"standing","type":"string|open|closed","L":1,"v":340,"ns":[1,2,3]}（閉管只會有奇數諧音）。\n'+
       '• rolling：斜面滾動比賽（ring 圓環、disk 圓盤、cylinder、shell 空心球、sphere 實心球、block 無摩擦滑塊；a、到底時間、名次由引擎算，物體邊滾邊轉）。{"kind":"rolling","angle":30,"L":2,"objects":["ring","disk","sphere"]}。\n'+
       '• relativity：狹義相對論光鐘（靜止與移動的鐘並排，γ、時間膨脹、長度收縮由引擎算）。{"kind":"relativity","beta":0.8,"t0":1,"L0":1}。\n'],
-    lang:[/國文|語文|文言|古文|詩|詞|曲|李白|杜甫|蘇軾|唐|宋|課文|完成式|進行式|簡單式|過去式|現在式|未來式|被動式|成語|修辭|論語|孟子|英文|english|grammar|文法|時態|tense|單字|字根|字首|字尾|vocab|閱讀|翻譯/i,
+    lang:[/國文|語文|文言|古文|詩|詞|曲|李白|杜甫|蘇軾|唐|宋|課文|完成式|進行式|簡單式|過去式|現在式|未來式|被動式|成語|修辭|論語|孟子|英文|english|grammar|文法|時態|tense|單字|字根|字首|字尾|vocab|閱讀|翻譯|修辭|譬喻|明喻|暗喻|借喻|略喻|轉化|擬人|誇飾|映襯|排比|對偶|層遞|設問|激問|頂真|類疊|借代|句型|子句|clause|關係代名詞|先行詞|補語|受詞|五大句型/i,
       '• poem：詩詞（一句句出現、韻腳自動圈在偶數句末，可給 rhyme 指定第幾句押韻、pairs 標對仗、notes 加註，vertical 直書）。{"kind":"poem","title":"靜夜思","author":"李白","lines":["床前明月光","疑是地上霜","舉頭望明月","低頭思故鄉"],"rhyme":[0,1,3],"notes":{"疑":"好像"}}。\n'+
       '• gloss：文言文逐詞解釋（每個詞一格、下面寫意思、tag 寫詞性或通假，hl 標現在講的詞，最後白話翻譯）。{"kind":"gloss","words":[{"t":"學","n":"學習"},{"t":"而","n":"表承接","tag":"連詞"}],"hl":[1],"tr":"學了又按時溫習它"}。\n'+
       '• tense：英文時態時間線（依時態名稱畫標準示意圖、寫公式與用法）。{"kind":"tense","tense":"present perfect","sentence":"I have lived here for five years.","tr":"我住這裡五年了"}；中文名也可（現在完成式）。\n'+
-      '• morph：英文字根拆解（字首藍、字根橘、字尾綠，意思相加，同字根的字）。{"kind":"morph","word":"unbelievable","parts":[{"t":"un","type":"prefix","m":"不"},{"t":"believ","type":"root","m":"相信"},{"t":"able","type":"suffix","m":"能…的"}],"mean":"難以置信的","family":["belief"]}。\n'],
-    art:[/素描|畫畫|繪畫|畫圖|明暗|光影|陰影|比例|人體|人臉|五官|排線|筆觸|sketch|draw|shading/i,
+      '• morph：英文字根拆解（字首藍、字根橘、字尾綠，意思相加，同字根的字）。{"kind":"morph","word":"unbelievable","parts":[{"t":"un","type":"prefix","m":"不"},{"t":"believ","type":"root","m":"相信"},{"t":"able","type":"suffix","m":"能…的"}],"mean":"難以置信的","family":["belief"]}。\n'+
+      '• clause：英文句子結構（每塊標 S V O C／OC／IO／DO／M／rel 關係子句／adv 副詞子句／noun 名詞子句；rel 給 to＝先行詞是第幾塊，畫箭頭；五大句型由引擎判斷）。{"kind":"clause","parts":[{"t":"The book","r":"S"},{"t":"that I bought","r":"rel","to":0},{"t":"is","r":"V"},{"t":"interesting","r":"C"}],"tr":"我買的那本書很有趣"}。\n'+
+      '• rhetoric：國文修辭（type 寫修辭名稱，定義由引擎給；譬喻的 parts 標 喻體／喻詞／喻依，明喻、暗喻、略喻、借喻由引擎判斷；排比、對偶、層遞用 lines 一句一行）。{"kind":"rhetoric","type":"譬喻","parts":[{"t":"她的笑容","r":"喻體"},{"t":"像","r":"喻詞"},{"t":"陽光","r":"喻依"}]}。\n'],
+    cs:[/計概|計算機概論|二補數|一補數|補數|浮點|IEEE|754|位元|bit|二進位|binary|溢位|overflow|有號數|signed/i,
+      '• ieee754：浮點數（單精度 32 位／雙精度 "bits":64；符號、指數加偏移、尾數逐格亮，換算步驟與十六進位由引擎算）。{"kind":"ieee754","value":-6.25}。\n'+
+      '• twos：二補數（給 a：取反再加一；給 a、b：加法、進位、溢位判斷）。{"kind":"twos","bits":8,"a":-5}｜{"bits":8,"a":100,"b":50}。\n'],
+    art:[/素描|畫畫|繪畫|畫圖|明暗|光影|陰影|比例|人體|人臉|五官|排線|筆觸|sketch|draw|shading|形體|立方體|圓柱|圓錐|幾何體|結構素描|石膏/i,
       '• shading：球體明暗五調子（依光源方向標高光、亮面、明暗交界線、反光、投影＋明度尺）。{"kind":"shading","light":"left-top|right-top"}。\n'+
       '• proportion：比例（"type":"face" 三庭五眼輔助線；"figure" 8 頭身各節點，可給 heads）。{"kind":"proportion","type":"face"}。\n'+
-      '• hatching：筆觸示範（排線、交叉排線、點描、塗抹漸層，由淺到深）。{"kind":"hatching","types":["hatch","cross","stipple","blend"]}。\n']};
+      '• hatching：筆觸示範（排線、交叉排線、點描、塗抹漸層，由淺到深）。{"kind":"hatching","types":["hatch","cross","stipple","blend"]}。\n'+
+      '• forms：基本形體素描（立方體、圓柱、圓錐、球：先結構線與看不見的虛線，再亮灰暗三面與投影）。{"kind":"forms","types":["cube","cylinder","cone","sphere"],"light":"left|right"}。\n']};
   function genx(txt){if(LSG('mixa_genx')==='0')return '';const t=String(txt||''),on=new Set();Object.entries(GX).forEach(([k,v])=>{if(v[0].test(t)){on.add(k);v.slice(1).forEach(x=>{if(x[0]==='@')on.add(x.slice(1));});}});
     if(!on.size)return '';let out='\n\n這一科還可以用這些專用的圖（答案、比例、曲線都由引擎算，你只給題目的數字或式子；畫面上的數值以引擎算的為準）：\n';on.forEach(k=>{GX[k].slice(1).forEach(x=>{if(x[0]!=='@')out+=x;});});return out;}
   function gxTxt(req){let t=String(req||'');try{t+=' '+(V15.subj||'')+' '+(V15.packs||[]).join(' ');}catch(e){}try{t+=' '+H.slice(-4).map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ').slice(-600);}catch(e){}return t;}
@@ -18452,10 +18466,11 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     const p = $('qPanel'); if (p) p.setAttribute('aria-label', '文字輸入模式：點選或打字回答');
   };
   /* 平板的小鍵盤跟著麥克風，放在它左邊；靜音鍵放在原本開關的位置 */
+  /* 語音鍵的「排版位置」：不含 hover 上浮、按下縮小等 transform，旁邊的鍵照這個放才不會跟著晃（12/20 Richard：滑鼠移到麥克風，旁邊按鈕會晃） */const vbox=v=>{const p=v.offsetParent;if(!p)return v.getBoundingClientRect();const q=p.getBoundingClientRect(),l=q.left+p.clientLeft+v.offsetLeft,t=q.top+p.clientTop+v.offsetTop;return{left:l,top:t,width:v.offsetWidth,height:v.offsetHeight,right:l+v.offsetWidth,bottom:t+v.offsetHeight};};
   const place = () => {
     if (B.classList.contains('v15m')) return;
     const k = $('mxKb'), v = $('vbtn');
-    if (k && v && !quiet()) { const r = v.getBoundingClientRect(); if (r.width) { const L = Math.round(r.left - 44 - 14) + 'px', T = Math.round(r.top + r.height / 2 - 22) + 'px'; if (k.style.left !== L) k.style.left = L; if (k.style.top !== T) k.style.top = T; k.style.visibility = ''; } else k.style.visibility = 'hidden'; }
+    if (k && v && !quiet()) { const r = vbox(v); if (r.width) { const L = Math.round(r.left - 44 - 14) + 'px', T = Math.round(r.top + r.height / 2 - 22) + 'px'; if (k.style.left !== L) k.style.left = L; if (k.style.top !== T) k.style.top = T; k.style.visibility = ''; } else k.style.visibility = 'hidden'; }
     const m = $('v15mute'), t = tog();
     if (m && t) { const r = t.getBoundingClientRect(); if (r.width && r.top < 120) { const R = Math.round(innerWidth - r.right) + 'px', T = Math.round(r.top + (r.height - 36) / 2) + 'px'; if (m.style.right !== R) m.style.right = R; if (m.style.top !== T) m.style.top = T; } }
   };
@@ -18583,7 +18598,6 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     'body.ui2 #agModes button{display:inline-flex!important;align-items:center}',
     /* 語音鍵與所有按鈕：按下有彈性 */
     `body.ui2 button,body.ui2 [role=button]{transition-timing-function:${EZ}}`,
-    `body.ui2 #dock #vbtn:hover,body.ui2 #v15kb #vbtn:hover{scale:1.05}`,
     /* ＋選單、側欄展開：一項一項彈出；建議按鈕滑鼠移上去浮起 */
     `body.ui2 #agMenu .gr button{animation:u2Pop .38s ${SP} both}`,
     ...[2, 3, 4, 5, 6].map(n => `body.ui2 #agMenu .gr button:nth-child(${n}){animation-delay:${(n - 1) * 0.04}s}`),
@@ -18598,12 +18612,14 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     'html body.ui2 #inkBar:has(button[data-t=clear]:disabled):not(:has(button[data-t=eraser].act)) button:is([data-t=eraser],[data-t=clear]){max-height:0!important;margin:0!important;opacity:0!important;transform:scale(.4)!important;pointer-events:none}',
     /* ---------- 設定：說明小字收起來，點到那一項才展開 ---------- */
     'html body.ui2 #settings #buildV{display:none!important}',
-    `html body.ui2 #settings small:not([class]):not([id]){display:block;max-height:0;overflow:hidden;opacity:0;margin:0!important;transition:max-height .35s ${EZ},opacity .25s ease,margin .35s ${EZ}}`,
-    'html body.ui2 #settings :is(label,div):is(:hover,:focus-within)>small:not([class]):not([id]),html body.ui2 #settings label:is(:hover,:focus-within) small:not([class]):not([id]){max-height:120px;opacity:1;margin-top:3px!important}',
+    /* 說明小字展開：高度目標貼近實際字高（以前 120px，大半時間花在看不到的高度上 → 一下就彈出來），變慢、透明度晚一點才淡入，滑鼠掃過不會閃 */
+    'html body.ui2 #settings small:not([class]):not([id]){display:block;max-height:0;overflow:hidden;opacity:0;transform:translateY(-3px);margin:0!important;transition:max-height .45s cubic-bezier(.4,0,.2,1),opacity .3s ease,transform .45s cubic-bezier(.4,0,.2,1),margin .45s cubic-bezier(.4,0,.2,1)}',
+    'html body.ui2 #settings :is(label,div):is(:hover,:focus-within)>small:not([class]):not([id]),html body.ui2 #settings label:is(:hover,:focus-within) small:not([class]):not([id]){max-height:4.6em;opacity:1;transform:none;margin-top:3px!important;transition:max-height .6s cubic-bezier(.22,.8,.3,1) .12s,opacity .55s ease .25s,transform .6s cubic-bezier(.22,.8,.3,1) .12s,margin .6s cubic-bezier(.22,.8,.3,1) .12s}',
     `html body.ui2 #settings.show>*{animation:u2Rise .45s ${EZ} both}`,
     ...[2, 3, 4, 5, 6, 7, 8].map(n => `html body.ui2 #settings.show>*:nth-child(${n}){animation-delay:${(n - 1) * 0.035}s}`),
-    /* 設定開著時，打字鍵和第一次的手勢提示不要蓋在設定上；底下一排按鈕字不折行 */
-    'body.ui2:has(#settings.show) :is(#mxKb,#uxHand){opacity:0!important;pointer-events:none!important}',
+    /* 設定底下一排按鈕字不折行 */
+    /* 設定、筆記面板開著時，底下的語音鍵、打字鍵、小麥克風、手勢提示整組淡出（以前打字鍵／小麥克風層級比面板高，浮在面板上面） */
+    'body.ui2:has(:is(#settings,#clov).show) :is(#dock,#mxKb,#mxMicP,.mxVoice,#uxHand,#v15kb,#cvBtn,#cvBar,#cmpHud,#btPill){opacity:0!important;pointer-events:none!important;transition:opacity .25s ease!important}',
     'html body.ui2 #settings .mxLpBlk div:has(>button){display:flex!important;flex-wrap:wrap;gap:6px}html body.ui2 #settings .mxLpBlk div>button{white-space:nowrap;flex:1 0 auto;width:auto!important}',
     /* 勾選框、單選：黑白（深色金）＋勾下去彈一下 */
     'body.ui2 :is(#settings,.pop) input:is([type=checkbox],[type=radio]){accent-color:var(--ink,#111)}[data-theme=ntd] :is(#settings,.pop) input:is([type=checkbox],[type=radio]){accent-color:#e3c48d}',

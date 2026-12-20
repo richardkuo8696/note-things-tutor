@@ -54,7 +54,6 @@
     'body.ui2 #agModes button{display:inline-flex!important;align-items:center}',
     /* 語音鍵與所有按鈕：按下有彈性 */
     `body.ui2 button,body.ui2 [role=button]{transition-timing-function:${EZ}}`,
-    `body.ui2 #dock #vbtn:hover,body.ui2 #v15kb #vbtn:hover{scale:1.05}`,
     /* ＋選單、側欄展開：一項一項彈出；建議按鈕滑鼠移上去浮起 */
     `body.ui2 #agMenu .gr button{animation:u2Pop .38s ${SP} both}`,
     ...[2, 3, 4, 5, 6].map(n => `body.ui2 #agMenu .gr button:nth-child(${n}){animation-delay:${(n - 1) * 0.04}s}`),
@@ -69,12 +68,14 @@
     'html body.ui2 #inkBar:has(button[data-t=clear]:disabled):not(:has(button[data-t=eraser].act)) button:is([data-t=eraser],[data-t=clear]){max-height:0!important;margin:0!important;opacity:0!important;transform:scale(.4)!important;pointer-events:none}',
     /* ---------- 設定：說明小字收起來，點到那一項才展開 ---------- */
     'html body.ui2 #settings #buildV{display:none!important}',
-    `html body.ui2 #settings small:not([class]):not([id]){display:block;max-height:0;overflow:hidden;opacity:0;margin:0!important;transition:max-height .35s ${EZ},opacity .25s ease,margin .35s ${EZ}}`,
-    'html body.ui2 #settings :is(label,div):is(:hover,:focus-within)>small:not([class]):not([id]),html body.ui2 #settings label:is(:hover,:focus-within) small:not([class]):not([id]){max-height:120px;opacity:1;margin-top:3px!important}',
+    /* 說明小字展開：高度目標貼近實際字高（以前 120px，大半時間花在看不到的高度上 → 一下就彈出來），變慢、透明度晚一點才淡入，滑鼠掃過不會閃 */
+    'html body.ui2 #settings small:not([class]):not([id]){display:block;max-height:0;overflow:hidden;opacity:0;transform:translateY(-3px);margin:0!important;transition:max-height .45s cubic-bezier(.4,0,.2,1),opacity .3s ease,transform .45s cubic-bezier(.4,0,.2,1),margin .45s cubic-bezier(.4,0,.2,1)}',
+    'html body.ui2 #settings :is(label,div):is(:hover,:focus-within)>small:not([class]):not([id]),html body.ui2 #settings label:is(:hover,:focus-within) small:not([class]):not([id]){max-height:4.6em;opacity:1;transform:none;margin-top:3px!important;transition:max-height .6s cubic-bezier(.22,.8,.3,1) .12s,opacity .55s ease .25s,transform .6s cubic-bezier(.22,.8,.3,1) .12s,margin .6s cubic-bezier(.22,.8,.3,1) .12s}',
     `html body.ui2 #settings.show>*{animation:u2Rise .45s ${EZ} both}`,
     ...[2, 3, 4, 5, 6, 7, 8].map(n => `html body.ui2 #settings.show>*:nth-child(${n}){animation-delay:${(n - 1) * 0.035}s}`),
-    /* 設定開著時，打字鍵和第一次的手勢提示不要蓋在設定上；底下一排按鈕字不折行 */
-    'body.ui2:has(#settings.show) :is(#mxKb,#uxHand){opacity:0!important;pointer-events:none!important}',
+    /* 設定底下一排按鈕字不折行 */
+    /* 設定、筆記面板開著時，底下的語音鍵、打字鍵、小麥克風、手勢提示整組淡出（以前打字鍵／小麥克風層級比面板高，浮在面板上面） */
+    'body.ui2:has(:is(#settings,#clov).show) :is(#dock,#mxKb,#mxMicP,.mxVoice,#uxHand,#v15kb,#cvBtn,#cvBar,#cmpHud,#btPill){opacity:0!important;pointer-events:none!important;transition:opacity .25s ease!important}',
     'html body.ui2 #settings .mxLpBlk div:has(>button){display:flex!important;flex-wrap:wrap;gap:6px}html body.ui2 #settings .mxLpBlk div>button{white-space:nowrap;flex:1 0 auto;width:auto!important}',
     /* 勾選框、單選：黑白（深色金）＋勾下去彈一下 */
     'body.ui2 :is(#settings,.pop) input:is([type=checkbox],[type=radio]){accent-color:var(--ink,#111)}[data-theme=ntd] :is(#settings,.pop) input:is([type=checkbox],[type=radio]){accent-color:#e3c48d}',

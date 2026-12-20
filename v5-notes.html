@@ -436,7 +436,7 @@ Error generating stack: `+e.message+`
 - topic：這題考的觀念或題型，最多 12 字，例如「隱函數微分」「戴維寧等效電路」。
 - note：如果看得出錯在哪裡，用一句話點出要注意的地方（最多 50 字）；看不出就寫這類題目的解題關鍵。不要直接給完整答案。
 使用繁體中文（台灣用語）。`;async function ts(e){if(!I){N(`筆記儲存空間還沒準備好`);return}if(Go.get().length>=300){N(`錯題本最多 300 題，請刪除已經會的`);return}let t=Za(e);if(!t.length)return;let n=O();try{await I.set(qo(n),{v:1,chunks:co(n,t)})}catch(e){console.error(`Saving mistake ink failed`,e),N(`錯題儲存失敗，圈選的範圍可能太大`);return}Yo.set(n,t);let r=new Date,i=new Date(r.getFullYear(),r.getMonth(),r.getDate()+1);Zo(e=>[{id:n,subject:_o(),topic:`辨識中…`,note:``,notebookId:L.get().currentId,createdAt:r,streak:0,due:i,mastered:!1},...e]),N(`已加入錯題本`);let a=await vo(e,es,e=>e&&typeof e==`object`?e:null);Zo(e=>e.map(e=>e.id===n?{...e,topic:a&&yo(a,`topic`,30)||`錯題`,note:a?yo(a,`note`,120):``}:e))}function ns(e,t){let n=Go.get().find(t=>t.id===e);if(!n)return;let r=ho(n,t);Zo(t=>t.map(t=>t.id===e?r:t)),N(r.mastered?`已熟練`:`下次 ${r.due.getMonth()+1}/${r.due.getDate()} 複習`)}function rs(e){Zo(t=>t.filter(t=>t.id!==e)),Yo.delete(e),I?.remove(qo(e)).catch(t=>console.warn(`Removing mistake ink ${e} failed`,t))}var is=(e=Go.get())=>e.filter(e=>go(e));async function as(e){let t=Go.get().filter(t=>e?e.includes(t.id):go(t));if(!t.length){N(`目前沒有要複習的錯題`);return}let n=[];for(let e of t){let t=await $o(e.id);n.push(Uo(t,`${e.subject?`${e.subject} · `:``}${e.topic}${e.note?`：${e.note}`:``}`,e.topic))}let r=new Date;await Ds({title:`錯題複習 ${r.getMonth()+1}/${r.getDate()}`,subjectId:Wo(),pages:n}),Fe.set(e=>({...e,panel:null})),N(`已建立錯題複習`)}function os(){return Go.get().filter(e=>!e.mastered).map(e=>`- ${e.subject||`未分類`}：${e.topic}（${go(e)?`待複習`:`下次 ${e.due.getMonth()+1}/${e.due.getDate()}`}）`).join(`
-`)}var L=Ae({ready:!1,where:null,index:wi(),currentId:null,status:`loading`,open:!1,thumbs:{}}),ss=1500,cs=400,ls=`notes.doc.v1`,us=null,ds=null,fs=0,ps=0,ms=null,hs=!1,gs=!1,_s=e=>L.set(t=>({...t,...e})),vs=()=>{let e=L.get();return e.index.notebooks.find(t=>t.id===e.currentId)};function ys(e){let t=oi(e);return t===`quota_exceeded`?`雲端空間已滿，請刪除垃圾桶或不用的筆記本`:t===`revoked`||t===`not_granted`?`無法連到雲端，變更暫時無法儲存`:e instanceof DOMException&&e.name===`QuotaExceededError`?`此裝置的儲存空間已滿`:`儲存失敗，稍後會再試一次`}function bs(e){_s({index:e(L.get().index)}),clearTimeout(ps),ps=window.setTimeout(()=>{xs()},cs)}async function xs(){if(us)try{await us.saveIndex(L.get().index)}catch(e){console.error(`Saving the library index failed`,e),N(ys(e))}}var Ss=(e,t)=>bs(n=>({...n,notebooks:n.notebooks.map(n=>n.id===e?{...n,...t}:n)}));function Cs(){gs=!0,L.get().status!==`saving`&&_s({status:`unsaved`}),clearTimeout(fs),fs=window.setTimeout(()=>{ws()},ss)}var Hq=null;window.__hnqLibKey=()=>{try{return localStorage.getItem(`nq:mode`)===`quiz`?`library-quiz`:`library`}catch(e){return`library`}};window.__hnqLibApi={key:()=>us?.lk,parse:e=>Ii(e),ser:e=>Fi(e),update:e=>bs(e),open:e=>Es(e)};window.__hnqSwitchLib=f=>Hq||(Hq=(async()=>{try{for(let i=0;i<60&&!(us&&ds&&us.lk&&L.get().ready);i++)await new Promise(r=>setTimeout(r,250));if(!us||!ds)return;let k=window.__hnqLibKey();if(k===us.lk&&!f)return;await ws();clearTimeout(ps);await xs();_s({status:`loading`,open:!1,currentId:null});let t=wi();try{t=await us.loadIndex()}catch(e){console.error(`Loading the library failed`,e),N(`無法讀取筆記庫`)}_s({index:t});let n=t.notebooks.filter(e=>!e.trashedAt),r=n.find(e=>e.id===t.lastOpenId)??n[0];if(r)await Es(r.id);else await Ds({title:us.lk===`library-quiz`?`出題練習`:`我的筆記`,subjectId:null})}catch(e){console.error(`Switching library failed`,e)}finally{Hq=null;us&&us.lk&&window.__hnqLibKey()!==us.lk&&window.__hnqSwitchLib()}})());async function ws(){if(clearTimeout(fs),ms)return hs=!0,ms;let e=L.get().currentId;if(!us||!ds||!e||!gs)return;gs=!1;let t=ds.doc.pages,n=us;_s({status:`saving`}),ms=(async()=>{try{let r=await n.save(e,t);if(Ss(e,{updatedAt:new Date,pageCount:t.length,cover:t[0]?.paper??null}),r&&t[0]){let P0=t[0],N0=n,K0=(window.__nqThumbK=(window.__nqThumbK||0)+1);(async()=>{await (window.__nqIdle?.());if(K0!==window.__nqThumbK)return;await fn([P0]);let r=qn(P0);r&&(await N0.saveThumb(e,r),_s({thumbs:{...L.get().thumbs,[e]:r}}))})().catch(e=>console.warn(`thumb`,e))}_s({status:ds?.doc.pages===t?`saved`:`unsaved`})}catch(t){console.error(`Saving notebook ${e} failed`,t),gs=!0,_s({status:`error`}),N(ys(t))}})(),await ms,ms=null,hs&&(hs=!1,await ws())}var Ts=(e,t)=>({id:O(),width:794,height:D,paper:e,strokes:[],createdAt:new Date,...t?{title:t}:{}});window.__hnqOpen=(e)=>Es(e);window.__hnqLib=()=>L;async function Es(e){if(us&&ds){await ws(),_s({status:`loading`,open:!1});try{let t=L.get().index.notebooks.find(t=>t.id===e)?.createdAt??new Date,n=Zi(await us.load(e),t);ds.doc.load(n),_s({currentId:e,status:`saved`}),bs(t=>({...t,lastOpenId:e}))}catch(t){console.error(`Opening notebook ${e} failed`,t),_s({status:`error`}),N(`無法開啟這本筆記本`)}}}window.__hnqNewNb=(e)=>Ds(e);async function Ds(e){await ws();let t=O(),n=new Date,r=L.get().index.subjects.find(t=>t.id===e.subjectId)?.paper,i=e.paper??r??be(),a=e.pages?.length?e.pages:e.pageTitles?.length?e.pageTitles.map(e=>Ts(i,e)):[Ts(i)],o={id:t,title:e.title.trim()||`未命名筆記本`,subjectId:e.subjectId,createdAt:n,updatedAt:n,folder:null,trashedAt:null,pageCount:a.length,cover:a[0].paper,ai:null,description:e.description?.trim()??``};return bs(e=>({...e,notebooks:[o,...e.notebooks],lastOpenId:t})),us?.forget(),ds?.doc.load(a),_s({currentId:t,open:!1}),gs=!0,await ws(),t}var Os=(e,t)=>Ss(e,{title:t.trim()||`未命名筆記本`}),ks=(e,t,n=null)=>Ss(e,{subjectId:t,folder:t?n:null});function As(e,t){let n=L.get().index.notebooks.find(t=>t.id===e);if(!n?.subjectId)return;let r=t?.trim()||null;r&&js(n.subjectId,r),Ss(e,{folder:r})}function js(e,t){bs(n=>({...n,subjects:n.subjects.map(n=>n.id===e&&!n.folders.includes(t)?{...n,folders:[...n.folders,t]}:n)}))}function Ms(e,t,n){let r=n.trim();bs(n=>({...n,subjects:n.subjects.map(n=>n.id===e?{...n,folders:[...new Set(n.folders.flatMap(e=>e===t?r?[r]:[]:[e]))]}:n),notebooks:n.notebooks.map(n=>n.subjectId===e&&n.folder===t?{...n,folder:r||null}:n)}))}var Ns=(e,t)=>Ss(e,{description:t.trim()}),Ps=(e,t)=>Ss(e,{ai:t});async function Fs(e){if(Ss(e,{trashedAt:new Date}),L.get().currentId!==e)return;let t=L.get().index.notebooks.find(t=>!t.trashedAt&&t.id!==e);t?await Es(t.id):await Ds({title:`新的筆記本`,subjectId:null}),_s({open:!0})}var Is=e=>Ss(e,{trashedAt:null});async function Ls(e){if(us)try{await us.remove(e),bs(t=>({...t,notebooks:t.notebooks.filter(t=>t.id!==e)}))}catch(t){console.error(`Deleting notebook ${e} failed`,t),N(`刪除失敗，請稍後再試`)}}async function Rs(e){let t=us;if(t&&!L.get().thumbs[e])try{let n=await t.loadThumb(e);if(!n){let r=(await t.load(e))[0];r&&await fn([r]),n=r?qn(r):null,n&&await t.saveThumb(e,n)}n&&_s({thumbs:{...L.get().thumbs,[e]:n}})}catch(t){console.warn(`Thumbnail for ${e} could not be loaded`,t)}}var zs=()=>us,Bs=()=>ds?.doc.pages??null,Vs=(e,t)=>bs(n=>({...n,subjects:[...n.subjects,...e],notebooks:[...t,...n.notebooks]}));function Hs(e){let t=O();return bs(n=>{let r=Ci[n.subjects.length%Ci.length],i={id:t,name:e.trim()||`新科目`,color:r,paper:null,penId:null,folders:[]};return{...n,subjects:[...n.subjects,i]}}),t}var Us=(e,t)=>bs(n=>({...n,subjects:n.subjects.map(n=>n.id===e?{...n,...t}:n)})),Ws=e=>bs(t=>({...t,subjects:t.subjects.filter(t=>t.id!==e),notebooks:t.notebooks.map(t=>t.subjectId===e?{...t,subjectId:null,folder:null}:t)}));async function Gs(){let e=L.get().index.notebooks.filter(e=>e.trashedAt&&Li(e.trashedAt)===0);for(let t of e)await Ls(t.id)}function Ks(e){ds=e;let t=e.events.on(`change`,e=>{e.kind!==`load`&&L.get().currentId&&Cs()}),n=()=>{document.visibilityState===`hidden`&&ws()};return document.addEventListener(`visibilitychange`,n),window.addEventListener(`pagehide`,n),(async()=>{let e=await xi();us=new ia(e.kv),pa(e.kv),Xa(e.kv),Eo(e.kv),Qo(e.kv),ja(e.kv);let t=wi();try{t=await us.loadIndex()}catch(e){console.error(`Loading the library failed`,e),N(`無法讀取筆記庫`)}_s({index:t,where:e.reason,ready:!0}),await Gs();let n=L.get().index.notebooks.filter(e=>!e.trashedAt),r=n.find(e=>e.id===t.lastOpenId)??n[0];if(r)return Es(r.id);let i=je(ls);await Ds({title:us.lk===`library-quiz`?`出題練習`:i?.length?`我的筆記`:`我的第一本筆記`,subjectId:null,pages:us.lk===`library-quiz`?void 0:i??void 0})})(),()=>{t(),document.removeEventListener(`visibilitychange`,n),window.removeEventListener(`pagehide`,n),ws(),ds=null}}var qs=[`blank`,`dots`,`grid`,`lines`,`cornell`,`engineering`,`coordinate`,`staff`,`custom`],Js={blank:`空白`,dots:`點格`,grid:`方格`,lines:`橫線`,cornell:`康乃爾`,engineering:`工程格`,coordinate:`座標格`,staff:`五線譜`,custom:`自訂底紋`},Ys=80,Xs=ba,Zs=e=>`${Js[e.pattern]}${e.template?`＋版面「${e.template.name}」`:``}`;function Qs(e,t){let n=(e.subjectId&&t.get(e.subjectId)?.name||`未分類`)+(e.folder?` / ${e.folder}`:``),r=[e.description,e.ai?.summary,e.ai?.keywords.join(`、`)].filter(Boolean).join(`；`),i=Ra(e);return`- id=${e.id}「${e.title}」${n}${i?`，${i}`:``}，${e.pageCount} 頁，建立 ${Xs(e.createdAt)}，更新 ${Xs(e.updatedAt)}${r?`，內容：${r.slice(0,120)}`:``}`}function $s(){let{index:e}=L.get(),t=new Map(e.subjects.map(e=>[e.id,e])),n=vs(),r=ti.get(),i=e.notebooks.filter(e=>!e.trashedAt).sort((e,t)=>t.updatedAt.getTime()-e.updatedAt.getTime());return[`今天是 ${Xs(new Date)}。${Ba()}`,n?`目前打開：「${n.title}」（${n.subjectId&&t.get(n.subjectId)?.name||`未分類`}），第 ${r.page.index+1} / ${r.page.count} 頁，這一頁是${Zs(r.paper)}。`:`目前沒有打開筆記本。`,`科目：${e.subjects.length?e.subjects.map(e=>`${e.name}${e.paper?`（預設：${Zs(e.paper)}）`:``}`).join(`、`):`還沒有`}。`,`筆記本（最近修改的在前，共 ${i.length} 本）：`,...i.slice(0,Ys).map(e=>Qs(e,t))].join(`
+`)}var L=Ae({ready:!1,where:null,index:wi(),currentId:null,status:`loading`,open:!1,thumbs:{}}),ss=1500,cs=400,ls=`notes.doc.v1`,us=null,ds=null,fs=0,ps=0,ms=null,hs=!1,gs=!1,_s=e=>L.set(t=>({...t,...e})),vs=()=>{let e=L.get();return e.index.notebooks.find(t=>t.id===e.currentId)};function ys(e){let t=oi(e);return t===`quota_exceeded`?`雲端空間已滿，請刪除垃圾桶或不用的筆記本`:t===`revoked`||t===`not_granted`?`無法連到雲端，變更暫時無法儲存`:e instanceof DOMException&&e.name===`QuotaExceededError`?`此裝置的儲存空間已滿`:`儲存失敗，稍後會再試一次`}function bs(e){_s({index:e(L.get().index)}),clearTimeout(ps),ps=window.setTimeout(()=>{xs()},cs)}async function xs(){if(us)try{await us.saveIndex(L.get().index)}catch(e){console.error(`Saving the library index failed`,e),N(ys(e))}}var Ss=(e,t)=>bs(n=>({...n,notebooks:n.notebooks.map(n=>n.id===e?{...n,...t}:n)}));function Cs(){gs=!0,L.get().status!==`saving`&&_s({status:`unsaved`}),clearTimeout(fs),fs=window.setTimeout(()=>{ws()},ss)}var Hq=null;window.__hnqLibKey=()=>{try{return localStorage.getItem(`nq:mode`)===`quiz`?`library-quiz`:`library`}catch(e){return`library`}};window.__hnqLibApi={peek:async k=>Ii(await us.kv.get(k)),key:()=>us?.lk,parse:e=>Ii(e),ser:e=>Fi(e),update:e=>bs(e),open:e=>Es(e)};window.__hnqSwitchLib=f=>Hq||(Hq=(async()=>{try{for(let i=0;i<60&&!(us&&ds&&us.lk&&L.get().ready);i++)await new Promise(r=>setTimeout(r,250));if(!us||!ds)return;let k=window.__hnqLibKey();if(k===us.lk&&!f)return;await ws();clearTimeout(ps);await xs();_s({status:`loading`,open:!1,currentId:null});let t=wi();try{t=await us.loadIndex()}catch(e){console.error(`Loading the library failed`,e),N(`無法讀取筆記庫`)}_s({index:t});let n=t.notebooks.filter(e=>!e.trashedAt),r=n.find(e=>e.id===t.lastOpenId)??n[0];if(r)await Es(r.id);else await Ds({title:us.lk===`library-quiz`?`出題練習`:`我的筆記`,subjectId:null})}catch(e){console.error(`Switching library failed`,e)}finally{Hq=null;us&&us.lk&&window.__hnqLibKey()!==us.lk&&window.__hnqSwitchLib()}})());async function ws(){if(clearTimeout(fs),ms)return hs=!0,ms;let e=L.get().currentId;if(!us||!ds||!e||!gs)return;gs=!1;let t=ds.doc.pages,n=us;_s({status:`saving`}),ms=(async()=>{try{let r=await n.save(e,t);if(Ss(e,{updatedAt:new Date,pageCount:t.length,cover:t[0]?.paper??null}),r&&t[0]){let P0=t[0],N0=n,K0=(window.__nqThumbK=(window.__nqThumbK||0)+1);(async()=>{await (window.__nqIdle?.());if(K0!==window.__nqThumbK)return;await fn([P0]);let r=qn(P0);r&&(await N0.saveThumb(e,r),_s({thumbs:{...L.get().thumbs,[e]:r}}))})().catch(e=>console.warn(`thumb`,e))}_s({status:ds?.doc.pages===t?`saved`:`unsaved`})}catch(t){console.error(`Saving notebook ${e} failed`,t),gs=!0,_s({status:`error`}),N(ys(t))}})(),await ms,ms=null,hs&&(hs=!1,await ws())}var Ts=(e,t)=>({id:O(),width:794,height:D,paper:e,strokes:[],createdAt:new Date,...t?{title:t}:{}});window.__hnqOpen=(e)=>Es(e);window.__hnqLib=()=>L;async function Es(e){if(us&&ds){await ws(),_s({status:`loading`,open:!1});try{let t=L.get().index.notebooks.find(t=>t.id===e)?.createdAt??new Date,n=Zi(await us.load(e),t);ds.doc.load(n),_s({currentId:e,status:`saved`}),bs(t=>({...t,lastOpenId:e}))}catch(t){console.error(`Opening notebook ${e} failed`,t),_s({status:`error`}),N(`無法開啟這本筆記本`)}}}window.__hnqNewNb=(e)=>Ds(e);async function Ds(e){await ws();let t=O(),n=new Date,r=L.get().index.subjects.find(t=>t.id===e.subjectId)?.paper,i=e.paper??r??be(),a=e.pages?.length?e.pages:e.pageTitles?.length?e.pageTitles.map(e=>Ts(i,e)):[Ts(i)],o={id:t,title:e.title.trim()||`未命名筆記本`,subjectId:e.subjectId,createdAt:n,updatedAt:n,folder:null,trashedAt:null,pageCount:a.length,cover:a[0].paper,ai:null,description:e.description?.trim()??``};return bs(e=>({...e,notebooks:[o,...e.notebooks],lastOpenId:t})),us?.forget(),ds?.doc.load(a),_s({currentId:t,open:!1}),gs=!0,await ws(),t}var Os=(e,t)=>Ss(e,{title:t.trim()||`未命名筆記本`}),ks=(e,t,n=null)=>Ss(e,{subjectId:t,folder:t?n:null});function As(e,t){let n=L.get().index.notebooks.find(t=>t.id===e);if(!n?.subjectId)return;let r=t?.trim()||null;r&&js(n.subjectId,r),Ss(e,{folder:r})}function js(e,t){bs(n=>({...n,subjects:n.subjects.map(n=>n.id===e&&!n.folders.includes(t)?{...n,folders:[...n.folders,t]}:n)}))}function Ms(e,t,n){let r=n.trim();bs(n=>({...n,subjects:n.subjects.map(n=>n.id===e?{...n,folders:[...new Set(n.folders.flatMap(e=>e===t?r?[r]:[]:[e]))]}:n),notebooks:n.notebooks.map(n=>n.subjectId===e&&n.folder===t?{...n,folder:r||null}:n)}))}var Ns=(e,t)=>Ss(e,{description:t.trim()}),Ps=(e,t)=>Ss(e,{ai:t});async function Fs(e){if(Ss(e,{trashedAt:new Date}),L.get().currentId!==e)return;let t=L.get().index.notebooks.find(t=>!t.trashedAt&&t.id!==e);t?await Es(t.id):await Ds({title:`新的筆記本`,subjectId:null}),_s({open:!0})}var Is=e=>Ss(e,{trashedAt:null});async function Ls(e){if(us)try{await us.remove(e),bs(t=>({...t,notebooks:t.notebooks.filter(t=>t.id!==e)}))}catch(t){console.error(`Deleting notebook ${e} failed`,t),N(`刪除失敗，請稍後再試`)}}async function Rs(e){let t=us;if(t&&!L.get().thumbs[e])try{let n=await t.loadThumb(e);if(!n){let r=(await t.load(e))[0];r&&await fn([r]),n=r?qn(r):null,n&&await t.saveThumb(e,n)}n&&_s({thumbs:{...L.get().thumbs,[e]:n}})}catch(t){console.warn(`Thumbnail for ${e} could not be loaded`,t)}}var zs=()=>us,Bs=()=>ds?.doc.pages??null,Vs=(e,t)=>bs(n=>({...n,subjects:[...n.subjects,...e],notebooks:[...t,...n.notebooks]}));function Hs(e){let t=O();return bs(n=>{let r=Ci[n.subjects.length%Ci.length],i={id:t,name:e.trim()||`新科目`,color:r,paper:null,penId:null,folders:[]};return{...n,subjects:[...n.subjects,i]}}),t}var Us=(e,t)=>bs(n=>({...n,subjects:n.subjects.map(n=>n.id===e?{...n,...t}:n)})),Ws=e=>bs(t=>({...t,subjects:t.subjects.filter(t=>t.id!==e),notebooks:t.notebooks.map(t=>t.subjectId===e?{...t,subjectId:null,folder:null}:t)}));async function Gs(){let e=L.get().index.notebooks.filter(e=>e.trashedAt&&Li(e.trashedAt)===0);for(let t of e)await Ls(t.id)}function Ks(e){ds=e;let t=e.events.on(`change`,e=>{e.kind!==`load`&&L.get().currentId&&Cs()}),n=()=>{document.visibilityState===`hidden`&&ws()};return document.addEventListener(`visibilitychange`,n),window.addEventListener(`pagehide`,n),(async()=>{let e=await xi();us=new ia(e.kv),pa(e.kv),Xa(e.kv),Eo(e.kv),Qo(e.kv),ja(e.kv);let t=wi();try{t=await us.loadIndex()}catch(e){console.error(`Loading the library failed`,e),N(`無法讀取筆記庫`)}_s({index:t,where:e.reason,ready:!0}),await Gs();let n=L.get().index.notebooks.filter(e=>!e.trashedAt),r=n.find(e=>e.id===t.lastOpenId)??n[0];if(r)return Es(r.id);let i=je(ls);await Ds({title:us.lk===`library-quiz`?`出題練習`:i?.length?`我的筆記`:`我的第一本筆記`,subjectId:null,pages:us.lk===`library-quiz`?void 0:i??void 0})})(),()=>{t(),document.removeEventListener(`visibilitychange`,n),window.removeEventListener(`pagehide`,n),ws(),ds=null}}var qs=[`blank`,`dots`,`grid`,`lines`,`cornell`,`engineering`,`coordinate`,`staff`,`custom`],Js={blank:`空白`,dots:`點格`,grid:`方格`,lines:`橫線`,cornell:`康乃爾`,engineering:`工程格`,coordinate:`座標格`,staff:`五線譜`,custom:`自訂底紋`},Ys=80,Xs=ba,Zs=e=>`${Js[e.pattern]}${e.template?`＋版面「${e.template.name}」`:``}`;function Qs(e,t){let n=(e.subjectId&&t.get(e.subjectId)?.name||`未分類`)+(e.folder?` / ${e.folder}`:``),r=[e.description,e.ai?.summary,e.ai?.keywords.join(`、`)].filter(Boolean).join(`；`),i=Ra(e);return`- id=${e.id}「${e.title}」${n}${i?`，${i}`:``}，${e.pageCount} 頁，建立 ${Xs(e.createdAt)}，更新 ${Xs(e.updatedAt)}${r?`，內容：${r.slice(0,120)}`:``}`}function $s(){let{index:e}=L.get(),t=new Map(e.subjects.map(e=>[e.id,e])),n=vs(),r=ti.get(),i=e.notebooks.filter(e=>!e.trashedAt).sort((e,t)=>t.updatedAt.getTime()-e.updatedAt.getTime());return[`今天是 ${Xs(new Date)}。${Ba()}`,n?`目前打開：「${n.title}」（${n.subjectId&&t.get(n.subjectId)?.name||`未分類`}），第 ${r.page.index+1} / ${r.page.count} 頁，這一頁是${Zs(r.paper)}。`:`目前沒有打開筆記本。`,`科目：${e.subjects.length?e.subjects.map(e=>`${e.name}${e.paper?`（預設：${Zs(e.paper)}）`:``}`).join(`、`):`還沒有`}。`,`筆記本（最近修改的在前，共 ${i.length} 本）：`,...i.slice(0,Ys).map(e=>Qs(e,t))].join(`
 `)}var ec=e=>typeof e==`string`?e.trim():``;function tc(e){let t=L.get().index.subjects.find(t=>t.name.trim().toLowerCase()===e.toLowerCase());return t?t.id:Hs(e)}function nc(e){let t=L.get().index.notebooks.find(t=>t.id===e&&!t.trashedAt);if(!t)throw Error(`找不到 id 為 ${e} 的筆記本`);return t}function rc(e,t){let n={...e},r=qs.find(e=>e===t.pattern);if(r&&(n.pattern=r),typeof t.spacing==`number`&&Number.isFinite(t.spacing)&&(n.spacing=Math.min(80,Math.max(12,t.spacing))),typeof t.color==`string`&&/^#[0-9a-f]{6}$/i.test(t.color)&&(n.color=t.color,n.lineColor=oe(t.color)?`#8e8e99`:e.lineColor),t.lattice!==void 0){let e=_n(t.lattice);if(!e)throw Error(`自訂底紋無法使用：需要至少一組線或點陣`);n.lattice=e,n.pattern=`custom`}if(t.template===null)n.template=null;else if(t.template!==void 0){let e=In(t.template);if(!e)throw Error(`版面資料無法使用：blocks 需要至少一個有效的區塊`);n.template=e}return n}var ic={pattern:{type:`string`,enum:qs,description:`底紋：blank 空白、dots 點格、grid 方格、lines 橫線、cornell 康乃爾、engineering 工程格、coordinate 座標格、staff 五線譜、custom 自訂（需搭配 lattice）`},spacing:{type:`number`,description:`格線間距，12 到 80，一般是 24 到 32`},color:{type:`string`,description:`紙張顏色，#rrggbb`},template:{type:`object`,description:`頁面版面。座標都是頁面比例 0 到 1（A4 直式，左上角是 0,0）。box 是框（text 會寫在框的左上角當標題）；hline 是長度 w 的橫線；vline 是長度 h 的直線；label 是文字（h 決定字的大小，約 0.02 到 0.04）。保留足夠的書寫空間，不要畫滿整頁，最多 40 個區塊。設為 null 代表移除版面。`,properties:{name:{type:`string`,description:`版面名稱，例如「題目／推導／答案」`},blocks:{type:`array`,items:{type:`object`,properties:{kind:{type:`string`,enum:[`box`,`hline`,`vline`,`label`]},x:{type:`number`},y:{type:`number`},w:{type:`number`},h:{type:`number`},text:{type:`string`},accent:{type:`boolean`,description:`用藍色強調，例如答案框`}},required:[`kind`,`x`,`y`]}}},required:[`name`,`blocks`]},lattice:{type:`object`,description:`自訂底紋（會把 pattern 設成 custom）。lines 是幾組平行線：angle 角度（0 水平、90 垂直），step 是幾個間距。dots 是點陣：stepX、stepY 是幾個間距，shift 是奇數列位移比例。例如等角格：lines 角度 30、90、150，step 0.866；等角點格：dots {stepX:1, stepY:0.866, shift:0.5}；斜線格：lines 角度 45、135。`,properties:{lines:{type:`array`,items:{type:`object`,properties:{angle:{type:`number`},step:{type:`number`}},required:[`angle`,`step`]}},dots:{type:`object`,properties:{stepX:{type:`number`},stepY:{type:`number`},shift:{type:`number`}}}}}};function ac(e){return[{name:`create_notebook`,description:`建立一本新的筆記本並打開它。沒有的科目會自動建立。沒給紙張或版面時，會用該科目的預設紙張與版面。回傳新筆記本的 id。`,inputSchema:{type:`object`,properties:{title:{type:`string`,description:`筆記本名稱，例如「微積分 第 3 週：連鎖律」`},subject:{type:`string`,description:`科目名稱`},description:{type:`string`,description:`這堂課的內容，之後搜尋和出題會用到`},...ic},required:[`title`]},async execute(t){let n=ec(t.title)||`新的筆記本`,r=ec(t.subject),i=r?tc(r):null,a=L.get().index.subjects.find(e=>e.id===i)?.paper??null,o=[`pattern`,`spacing`,`color`,`template`,`lattice`].some(e=>t[e]!==void 0),s=a??ti.get().paper,c=await Ds({title:n,subjectId:i,paper:o?rc({...s,template:a?.template??null},t):a??void 0,description:ec(t.description)});return e(`建立並打開筆記本「${n}」${r?`（${r}）`:``}`),{id:c,title:n,subject:r||`未分類`,paper:o?`自訂`:a?`科目預設`:`一般`}}},{name:`open_notebook`,description:`打開一本筆記本，可指定頁碼（從 1 開始）。id 取自筆記本清單。`,inputSchema:{type:`object`,properties:{id:{type:`string`},page:{type:`number`}},required:[`id`]},async execute(t){let n=nc(ec(t.id));L.get().currentId!==n.id&&await Es(n.id);let r=typeof t.page==`number`?Math.round(t.page):1;return P()?.goToPage(r-1),e(`打開「${n.title}」第 ${r} 頁`),{opened:n.title,page:r}}},{name:`update_notebook`,description:`修改筆記本的名稱、科目、資料夾（科目裡的章節或單元）或課程內容說明。沒有的科目和資料夾會自動建立；folder 給空字串代表不放資料夾。`,inputSchema:{type:`object`,properties:{id:{type:`string`},title:{type:`string`},subject:{type:`string`},folder:{type:`string`},description:{type:`string`}},required:[`id`]},execute(t){let n=nc(ec(t.id)),r=ec(t.title),i=ec(t.subject);return r&&Os(n.id,r),i&&ks(n.id,tc(i)),typeof t.folder==`string`&&As(n.id,t.folder||null),typeof t.description==`string`&&Ns(n.id,t.description),e(`更新「${r||n.title}」${i?`，移到「${i}」`:``}`),`ok`}},{name:`set_page_layout`,description:`修改目前打開的筆記本的紙張底紋、間距、顏色或版面。scope 為 page 只改這一頁，notebook 改整本。使用者可以按復原取消。`,inputSchema:{type:`object`,properties:{scope:{type:`string`,enum:[`page`,`notebook`]},...ic},required:[`scope`]},execute(t){let n=P(),r=n?.currentPageId;if(!n||!r)throw Error(`目前沒有打開的頁面`);let i=rc(ti.get().paper,t),a=t.scope===`notebook`;return n.doc.setPaper(i,a?[]:[r]),e(`${a?`整本`:`這一頁`}改成${Zs(i)}`),{paper:Zs(i)}}},{name:`save_subject_default`,description:`記住某個科目的習慣格式：之後在這個科目建立的筆記本都會用這個紙張與版面。from_current_page 為 true 時直接用目前這一頁的紙張與版面；也可以另外指定欄位。沒有的科目會自動建立。`,inputSchema:{type:`object`,properties:{subject:{type:`string`},from_current_page:{type:`boolean`},...ic},required:[`subject`]},execute(t){let n=ec(t.subject);if(!n)throw Error(`需要科目名稱`);let r=tc(n),i=L.get().index.subjects.find(e=>e.id===r)?.paper,a=rc(t.from_current_page===!0?ti.get().paper:i??ti.get().paper,t);return Us(r,{paper:a}),e(`記住「${n}」的預設格式：${Zs(a)}`),{subject:n,paper:Zs(a)}}},{name:`add_page`,description:`在目前這一頁後面新增一頁（沿用這一頁的紙張與版面）並捲動過去。`,execute(){let t=P();if(!t)throw Error(`目前沒有打開的筆記本`);return t.addPage(),e(`新增一頁`),`ok`}},{name:`go_to_page`,description:`在目前的筆記本裡跳到指定頁碼（從 1 開始）。`,inputSchema:{type:`object`,properties:{page:{type:`number`}},required:[`page`]},execute(t){let n=typeof t.page==`number`?Math.round(t.page):1;return P()?.goToPage(n-1),e(`跳到第 ${n} 頁`),`ok`}}]}var oc=`你可以呼叫工具直接操作這個 App：建立或打開筆記本、改名、搬科目、記錄課程內容、設定紙張與版面、記住科目的習慣格式、加頁、跳頁、修正學期行事曆、準備匯出 PDF（export_pdf 只會打開匯出視窗，告訴使用者按「匯出」）。
 使用者要求操作時就直接呼叫工具完成，完成後用一兩句話說明做了什麼；只是問問題時不要呼叫工具。
 使用者描述一堂課（例如「微積分第三週，今天上連鎖律」）時：建立筆記本（名稱含週次與主題、課程內容寫進 description），沒有指定格式就沿用科目預設。
@@ -5468,7 +5468,7 @@ html[data-nt-theme=light] #ntFiles{--bg:#eeede9;--pane:#f7f6f3;--ink:#1f1f22;--m
 #nfFolders button.on{color:var(--ink);font-weight:700}
 #nfFolders button.tr{margin-top:auto}
 /* 選中的資料夾：一塊會滑動的底色（位置由 files.js 設定） */
-#nfSel{position:absolute;left:10px;right:10px;top:0;height:46px;border-radius:10px;background:var(--fill-h);pointer-events:none;transition:transform var(--t-base) var(--ez),opacity var(--t-fast) ease}
+#nfSel{position:absolute;left:10px;right:10px;top:0;height:46px;border-radius:10px;background:var(--fill-h);pointer-events:none;transition:transform var(--t-base) var(--ez),height var(--t-base) var(--ez),opacity var(--t-fast) ease}
 #ntFiles main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;overflow:hidden}
 #nfHead{flex:0 0 auto;display:flex;align-items:baseline;gap:12px;padding:18px 22px 10px}
 #nfHead b{font-size:18px;font-weight:700;letter-spacing:.03em}
@@ -5520,6 +5520,11 @@ html.nt-files-out #ntFiles{display:flex;pointer-events:none;animation:nfOut .22s
 #nfFolders button:active{transform:scale(.98)}
 #nfList .nfItem{transition:background var(--t-fast) ease}
 @media (prefers-reduced-motion:reduce){#ntFiles,#ntFiles *{animation:none!important;transition:none!important}}
+/* 兩個主資料夾（筆記、出題）與底下的科目 */
+#nfFolders button.main{color:var(--ink);font-weight:600;margin-top:6px}
+#nfFolders button.sub{min-height:40px;padding-left:34px;font-size:14px}
+#nfFolders button.sub i svg{width:15px;height:15px}
+@media (max-width:760px){#nfFolders button.sub{padding-left:18px}}
 </style>
 <script>(function(){var e=document.getElementById("ntCss");try{var s=new CSSStyleSheet();s.replaceSync(e.textContent);document.adoptedStyleSheets=document.adoptedStyleSheets.concat([s]);e.remove();}catch(x){}})();</script>
 <script>
@@ -5779,6 +5784,26 @@ html.nt-files-out #ntFiles{display:flex;pointer-events:none;animation:nfOut .22s
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var sel = 'all', shown = false, unsub = null, drawT = 0, lastKey = '', selY = null;
   var mode = function () { try { return (window.__nqMode && window.__nqMode()) === 'quiz' ? 'quiz' : 'note'; } catch (e) { return 'note'; } };
+  /* 筆記、出題是兩個筆記庫（library／library-quiz），同一時間只載入一個。檔案頁兩個都列出來（12/20 Richard）：
+     現在這個用即時資料，另一個用 __hnqLibApi.peek 唯讀讀一次索引；要打開或管理另一個的檔案時先切過去。 */
+  var LK = { note: 'library', quiz: 'library-quiz' }, LN = { note: '筆記', quiz: '出題' };
+  var other = null, peeking = false;
+  var othLib = function () { return mode() === 'quiz' ? 'note' : 'quiz'; };
+  var peek = function () {
+    var a = api(), l = othLib(); if (!a || !a.peek || peeking) return; peeking = true;
+    a.peek(LK[l]).then(function (ix) { peeking = false; other = { lib: l, index: ix }; schedule(); }, function () { peeking = false; });
+  };
+  var switchTo = async function (lib) {
+    if (mode() === lib) return true;
+    try { window.__nqSetMode && window.__nqSetMode(lib, true); } catch (e) { return false; }
+    for (var i = 0; i < 50; i++) {
+      await new Promise(function (r) { setTimeout(r, 200); });
+      var a = api(), s = st(); if (a && a.key && a.key() === LK[lib] && s && s.ready && s.status !== 'loading' && s.currentId) return true;
+    }
+    return false;
+  };
+  var selLib = function () { return sel === 'note' || sel === 'quiz' ? sel : sel.indexOf(':') > 0 ? sel.split(':')[0] : mode(); };
+  var selSub = function () { var p = sel.split(':'); return p.length === 2 && p[1] !== 'none' ? p[1] : null; };
   var ago = function (iso) {
     var t = iso instanceof Date ? iso.getTime() : Date.parse(iso || ''); if (!t) return '';
     var d = (Date.now() - t) / 1000;
@@ -5795,6 +5820,8 @@ html.nt-files-out #ntFiles{display:flex;pointer-events:none;animation:nfOut .22s
     plus: svg('<path d="M12 5v14M5 12h14"/>', 2.4),
     more: svg('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>', 2.2),
     ai: svg('<path d="M11 4c.5 4.2 2.8 6.5 7 7-4.2.5-6.5 2.8-7 7-.5-4.2-2.8-6.5-7-7 4.2-.5 6.5-2.8 7-7z"/><path d="M19 3v4M21 5h-4"/>', 1.8),
+    pen: svg('<path d="M4 20l3.6-.8L19 7.8a1.9 1.9 0 000-2.7l-.1-.1a1.9 1.9 0 00-2.7 0L4.8 16.4z"/>'),
+    quiz: svg('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/>', 1.8),
     split: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 4v16"/></svg>'
   };
   var toast = function (t) { var e = $('nfToast'); if (!e) return; e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { e.classList.remove('on'); }, 2600); };
@@ -5826,10 +5853,10 @@ html.nt-files-out #ntFiles{display:flex;pointer-events:none;animation:nfOut .22s
   var COLORS = ['#ff6b6b', '#4d9bff', '#34c38f', '#f2a23a', '#b18cff', '#ff8fc7', '#5cd0b3', '#e0c341'];
   var newFolder = async function () {
     var name = await dialog({ title: '新資料夾', input: '', placeholder: '例如：微積分', ok: '建立' }); if (!name) return null;
-    var s = st(), ex = s.index.subjects.find(function (x) { return x.name === name; }); if (ex) { sel = ex.id; draw(); return ex.id; }
+    var s = st(), ex = s.index.subjects.find(function (x) { return x.name === name; }); if (ex) { sel = mode() + ':' + ex.id; draw(); return ex.id; }
     var id = 'sub-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     upd(function (ix) { return Object.assign({}, ix, { subjects: ix.subjects.concat([{ id: id, name: name.slice(0, 20), color: COLORS[ix.subjects.length % COLORS.length], paper: null, penId: null, folders: [] }]) }); });
-    sel = id; schedule(); return id;
+    sel = mode() + ':' + id; schedule(); return id;
   };
   var fileMenu = async function (id) {
     var s = st(), n = s.index.notebooks.find(function (x) { return x.id === id; }); if (!n) return;
@@ -5861,7 +5888,7 @@ html.nt-files-out #ntFiles{display:flex;pointer-events:none;animation:nfOut .22s
     try { if (window.__ntSeedStatus) { var ss = await window.__ntSeedStatus(); if (ss && ss.total) seedLine = ss.have >= ss.total ? '講義：已存進平板 ' + ss.have + '／' + ss.total : '講義：還沒存完 ' + ss.have + '／' + ss.total + (ss.canCopy ? '（正在存，請等一下再打開這裡看）' : '（這一版沒有帶講義，請先安裝有帶講義的版本）'); } } catch (e) {}
     var act = await dialog({ title: '更多', text: seedLine, options: [{ label: lt ? '改成深色模式' : '改成淺色模式', value: 'theme' }, { label: '新資料夾', value: 'folder' }, { label: '匯入講義（PDF 或圖片）', value: 'import' }, { label: '匯出全部備份（含講義圖片）', value: 'backup' }, { label: '匯入備份', value: 'restore' }] });
     if (act === 'theme') pickTheme(lt ? 'dark' : 'light');
-    else if (act === 'folder') await newFolder();
+    else if (act === 'folder') { if (await switchTo(selLib())) await newFolder(); }
     else if (act === 'import') $('nfFile').click();
     else if (act === 'restore') $('nfBak').click();
     else if (act === 'backup') {
@@ -5920,8 +5947,7 @@ html.nt-files-out #ntFiles{display:flex;pointer-events:none;animation:nfOut .22s
     var el = $('ntFiles'); if (el) return el;
     el = document.createElement('div'); el.id = 'ntFiles';
     el.innerHTML =
-      '<header><button type="button" id="nfHome" class="nfBtn">' + IC.home + '<span>主畫面</span></button><h1 id="nfTitle">筆記</h1>' +
-      '<div class="nfSeg" role="tablist"><button type="button" data-m="note">筆記</button><button type="button" data-m="quiz">出題</button></div>' +
+      '<header><button type="button" id="nfHome" class="nfBtn">' + IC.home + '<span>主畫面</span></button><h1 id="nfTitle">檔案</h1>' +
       '<span class="nfGrow"></span>' +
       '<button type="button" id="nfAI" class="nfBtn" title="讓 AI 看每本筆記的內容，幫你命名和分類">' + IC.ai + '<span>AI 整理</span></button>' +
       '<button type="button" id="nfSplit" class="nfBtn" title="一半教學、一半手寫">' + IC.split + '<span>並排學習</span></button>' +
@@ -5936,26 +5962,25 @@ html.nt-files-out #ntFiles{display:flex;pointer-events:none;animation:nfOut .22s
     $('nfAI').onclick = organize;
     $('nfFile').onchange = async function () {
       var fs = Array.from(this.files || []); this.value = ''; if (!fs.length || !window.__hnqImportFiles) return;
-      var s = st(), subj = s && s.index.subjects.find(function (x) { return x.id === sel; });
+      var sid = selSub(); if (!(await switchTo(selLib()))) return toast('切換失敗');
+      var s = st(), subj = s && s.index.subjects.find(function (x) { return x.id === sid; });
       try { await window.__hnqImportFiles(fs, { kind: 'new', subjectId: subj ? subj.id : null }); hide(); } catch (e) { toast('匯入失敗'); }
     };
     $('nfBak').onchange = function () { var f = this.files && this.files[0]; this.value = ''; if (f) restore(f); };
     $('nfNew').onclick = async function () {
-      var s = st(); var subj = s && s.index.subjects.find(function (x) { return x.id === sel; });
+      var sid = selSub(); if (!(await switchTo(selLib()))) return toast('切換失敗');
+      var s = st(); var subj = s && s.index.subjects.find(function (x) { return x.id === sid; });
       var d = new Date(); var title = (subj ? subj.name + ' ' : '') + (d.getMonth() + 1) + '/' + d.getDate() + ' 筆記';
       try { var id = await window.__hnqNewNb({ title: title, subjectId: subj ? subj.id : null }); if (id && st().currentId !== id) await window.__hnqOpen(id); hide(); } catch (e) {}
     };
-    el.querySelector('.nfSeg').addEventListener('click', function (e) {
-      var b = e.target.closest('button[data-m]'); if (!b || b.dataset.m === mode()) return;
-      try { window.__nqSetMode && window.__nqSetMode(b.dataset.m, true); } catch (er) {}
-      sel = 'all'; draw(); setTimeout(draw, 500); setTimeout(draw, 1500);
-    });
     $('nfFolders').addEventListener('click', function (e) { var b = e.target.closest('button[data-f]'); if (!b) return; sel = b.dataset.f; draw(); });
     $('nfList').addEventListener('click', async function (e) {
-      var m = e.target.closest('[data-menu]'); if (m) { e.stopPropagation(); fileMenu(m.dataset.menu); return; }
-      var rs = e.target.closest('[data-restore]'); if (rs) { patch(rs.dataset.restore, { trashedAt: null }); toast('已還原'); schedule(); return; }
+      var it = e.target.closest('[data-lib]'), lib = it ? it.dataset.lib : mode();
+      var m = e.target.closest('[data-menu]'); if (m) { e.stopPropagation(); if (await switchTo(lib)) fileMenu(m.dataset.menu); return; }
+      var rs = e.target.closest('[data-restore]'); if (rs) { if (await switchTo(lib)) { patch(rs.dataset.restore, { trashedAt: null }); toast('已還原'); } schedule(); return; }
       var r = e.target.closest('[data-id]'); if (!r || sel === 'trash') return;
       r.classList.add('go');
+      if (!(await switchTo(lib))) { r.classList.remove('go'); return toast('切換失敗'); }
       try { if (st().currentId !== r.dataset.id) await window.__hnqOpen(r.dataset.id); } catch (er) {}
       hide();
     });
@@ -5965,22 +5990,34 @@ html.nt-files-out #ntFiles{display:flex;pointer-events:none;animation:nfOut .22s
   var draw = function () {
     if (!shown) return;
     var s = st(), el = page();
-    el.querySelectorAll('.nfSeg button').forEach(function (b) { b.classList.toggle('on', b.dataset.m === mode()); });
-    el.querySelector('.nfSeg').classList.toggle('q', mode() === 'quiz');
     $('nfSplit').classList.toggle('on', NT.mode() === 'split');
-    $('nfTitle').textContent = mode() === 'quiz' ? '出題' : '筆記';
     if (!s || !s.ready || !s.index) { $('nfFolders').innerHTML = ''; $('nfHead').textContent = '載入中…'; $('nfList').innerHTML = ''; return; }
-    var all = s.index.notebooks, nbs = all.filter(function (n) { return !n.trashedAt; }), trash = all.filter(function (n) { return n.trashedAt; });
-    var subs = s.index.subjects || [];
-    var inF = function (n, id) { return id === 'all' ? true : id === 'none' ? !n.subjectId : n.subjectId === id; };
-    var count = function (id) { return id === 'trash' ? trash.length : nbs.filter(function (n) { return inF(n, id); }).length; };
-    if (sel === 'trash' && !trash.length) sel = 'all';
-    if (sel !== 'all' && sel !== 'none' && sel !== 'trash' && !subs.some(function (x) { return x.id === sel; })) sel = 'all';
-    var F = [{ id: 'all', name: '全部', color: '' }].concat(subs.map(function (x) { return { id: x.id, name: x.name, color: x.color || '' }; }));
-    if (count('none') && subs.length) F.push({ id: 'none', name: '未分類', color: '' });
+    if (!other || other.lib !== othLib()) peek();
+    /* 兩個筆記庫的檔案都列出來：每一列記住是哪個庫 */
+    var IX = {}; IX[mode()] = s.index; if (other && other.lib === othLib() && other.index) IX[other.lib] = other.index;
+    var rows = [];
+    ['note', 'quiz'].forEach(function (l) { if (IX[l]) IX[l].notebooks.forEach(function (n) { rows.push({ n: n, lib: l }); }); });
+    var live = rows.filter(function (r) { return !r.n.trashedAt; }), trash = rows.filter(function (r) { return r.n.trashedAt; });
+    var subsOf = function (l) { return (IX[l] && IX[l].subjects) || []; };
+    var inF = function (r, id) {
+      if (id === 'all') return true; if (id === 'note' || id === 'quiz') return r.lib === id;
+      var p = id.split(':'); return r.lib === p[0] && (p[1] === 'none' ? !r.n.subjectId : r.n.subjectId === p[1]);
+    };
+    var count = function (id) { return id === 'trash' ? trash.length : live.filter(function (r) { return inF(r, id); }).length; };
+    /* 資料夾：全部 → 筆記（底下它的科目）→ 出題（底下它的科目）→ 垃圾桶 */
+    var F = [{ id: 'all', name: '全部', color: '' }];
+    ['note', 'quiz'].forEach(function (l) {
+      if (!IX[l]) return;
+      F.push({ id: l, name: LN[l], color: '', main: l });
+      subsOf(l).forEach(function (x) { F.push({ id: l + ':' + x.id, name: x.name, color: x.color || '', sub: 1 }); });
+      if (subsOf(l).length && count(l + ':none')) F.push({ id: l + ':none', name: '未分類', color: '', sub: 1 });
+    });
     if (trash.length) F.push({ id: 'trash', name: '垃圾桶', color: '', trash: true });
+    if (sel === 'trash' && !trash.length) sel = 'all';
+    if (!F.some(function (f) { return f.id === sel; })) sel = 'all';
     $('nfFolders').innerHTML = F.map(function (f) {
-      return '<button type="button" data-f="' + esc(f.id) + '" class="' + (f.id === sel ? 'on' : '') + (f.trash ? ' tr' : '') + '"' + (f.color ? ' style="--c:' + esc(f.color) + '"' : '') + '><i>' + (f.trash ? IC.trash : IC.folder) + '</i><span>' + esc(f.name) + '</span><em>' + count(f.id) + '</em></button>';
+      var ic = f.trash ? IC.trash : f.main === 'note' ? IC.pen : f.main === 'quiz' ? IC.quiz : IC.folder;
+      return '<button type="button" data-f="' + esc(f.id) + '" class="' + (f.id === sel ? 'on' : '') + (f.trash ? ' tr' : '') + (f.sub ? ' sub' : '') + (f.main ? ' main' : '') + '"' + (f.color ? ' style="--c:' + esc(f.color) + '"' : '') + '><i>' + ic + '</i><span>' + esc(f.name) + '</span><em>' + count(f.id) + '</em></button>';
     }).join('') + '<div id="nfSel"></div>';
     /* 選中資料夾的底色：從上一個位置滑到新的位置 */
     (function () {
@@ -5990,24 +6027,26 @@ html.nt-files-out #ntFiles{display:flex;pointer-events:none;animation:nfOut .22s
       /* 每次重畫這個底色都是新的元素：先不帶動畫放在上一次的位置（沒有上一次就直接放在定位），位置有變才滑過去。
          否則資料一更新它就從最上面彈回來，看起來像「全部」一直在抖。 */
       hl.style.transition = 'none'; hl.style.transform = 'translateY(' + (selY != null ? selY : y) + 'px)'; void hl.offsetWidth; hl.style.transition = '';
-      hl.style.transform = 'translateY(' + y + 'px)'; selY = y;
+      hl.style.transform = 'translateY(' + y + 'px)'; hl.style.height = on.offsetHeight + 'px'; selY = y;
     })();
     var isT = sel === 'trash';
-    var list = (isT ? trash : nbs.filter(function (n) { return inF(n, sel); }))
-      .sort(function (a, b) { return String(b.updatedAt && b.updatedAt.toISOString ? b.updatedAt.toISOString() : b.updatedAt || '').localeCompare(String(a.updatedAt && a.updatedAt.toISOString ? a.updatedAt.toISOString() : a.updatedAt || '')); });
+    var tms = function (r) { var u = r.n.updatedAt; return String(u && u.toISOString ? u.toISOString() : u || ''); };
+    var list = (isT ? trash : live.filter(function (r) { return inF(r, sel); })).sort(function (a, b) { return tms(b).localeCompare(tms(a)); });
     var cur = F.find(function (f) { return f.id === sel; });
     $('nfHead').innerHTML = '<b>' + esc(cur ? cur.name : '全部') + '</b><span>' + list.length + ' 個檔案' + (isT ? '・30 天後自動清除' : '') + '</span>';
-    var sub = function (id) { var x = subs.find(function (y) { return y.id === id; }); return x ? x.name : ''; };
-    var col = function (id) { var x = subs.find(function (y) { return y.id === id; }); return x && x.color ? x.color : ''; };
+    var subX = function (r) { return subsOf(r.lib).find(function (y) { return y.id === r.n.subjectId; }); };
+    var sub = function (r) { var x = subX(r); return x ? x.name : ''; };
+    var col = function (r) { var x = subX(r); return x && x.color ? x.color : ''; };
     /* 換資料夾／換筆記・出題時，前幾列依序滑入；一般的資料更新不重播 */
-    var key = mode() + '|' + sel, fresh = key !== lastKey; lastKey = key;
+    var key = sel, fresh = key !== lastKey; lastKey = key;
     var L = $('nfList'); L.classList.remove('sw');
     if (fresh) { void L.offsetWidth; L.classList.add('sw'); L.scrollTop = 0; }
-    L.innerHTML = list.length ? list.map(function (n, i) {
-      return '<div class="nfItem' + (n.id === s.currentId && !isT ? ' cur' : '') + '" role="button" tabindex="0" style="' + (i < 14 ? '--i:' + i + ';' : '') + (col(n.subjectId) ? '--c:' + esc(col(n.subjectId)) : '') + '" data-id="' + esc(n.id) + '"><i>' + IC.doc + '</i><b>' + esc(n.title || '未命名') + '</b>' +
-        '<span>' + (sel === 'all' && n.subjectId ? esc(sub(n.subjectId)) + '・' : '') + (function (x) { var d = new Date(x); return isNaN(d) ? '' : '建立 ' + d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + '・'; })(n.createdAt) + (n.pageCount || 1) + ' 頁・最後書寫 ' + ago(n.updatedAt) + '</span>' +
+    L.innerHTML = list.length ? list.map(function (r, i) {
+      var n = r.n, both = sel === 'all' || isT;
+      return '<div class="nfItem' + (n.id === s.currentId && r.lib === mode() && !isT ? ' cur' : '') + '" role="button" tabindex="0" style="' + (i < 14 ? '--i:' + i + ';' : '') + (col(r) ? '--c:' + esc(col(r)) : '') + '" data-id="' + esc(n.id) + '" data-lib="' + r.lib + '"><i>' + (r.lib === 'quiz' ? IC.quiz : IC.doc) + '</i><b>' + esc(n.title || '未命名') + '</b>' +
+        '<span>' + (both ? LN[r.lib] + '・' : '') + ((sel === 'all' || sel === 'note' || sel === 'quiz') && n.subjectId && sub(r) ? esc(sub(r)) + '・' : '') + (function (x) { var d = new Date(x); return isNaN(d) ? '' : '建立 ' + d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + '・'; })(n.createdAt) + (n.pageCount || 1) + ' 頁・最後書寫 ' + ago(n.updatedAt) + '</span>' +
         (isT ? '<button type="button" class="nfMini" data-restore="' + esc(n.id) + '">還原</button>' : '<button type="button" class="nfMini ico" aria-label="管理這個檔案" data-menu="' + esc(n.id) + '">' + IC.more + '</button>') + '</div>';
-    }).join('') : '<p>這裡還沒有檔案。按右上角「新筆記本」開始，或在學習模式請家教出題。</p>';
+    }).join('') : '<p>這裡還沒有檔案。</p>';
   };
   var schedule = function () { if (!shown || drawT) return; drawT = setTimeout(function () { drawT = 0; draw(); }, 80); };
 
@@ -6018,7 +6057,7 @@ html.nt-files-out #ntFiles{display:flex;pointer-events:none;animation:nfOut .22s
     closeOld();
     clearTimeout(outT); document.documentElement.classList.remove('nt-files-out', 'nt-files-hold');
     document.documentElement.classList.add('nt-files');
-    lastKey = '';
+    lastKey = ''; other = null;
     draw();
     tellShown();
   };
