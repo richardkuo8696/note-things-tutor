@@ -649,19 +649,29 @@
   const tools = () => TOOLS, own = n => CLOUD_TOOLS.includes(n);
   /* Google 的登入視窗要使用者按一下才能開：上課中讀檔失敗就跳一張小卡，按了連上再讀 */
   let rc = null;
+  function card(text, btn, fn) {
+    addCss();
+    if (!rc) { rc = document.createElement('div'); rc.className = 'mxCloudRc'; rc.innerHTML = '<span></span><button type="button" class="go"></button><button type="button" class="no" aria-label="關閉">' + svg('x', 16) + '</button>';
+      rc.querySelector('.no').onclick = () => { rc.style.display = 'none'; }; document.body.appendChild(rc); }
+    rc.querySelector('span').textContent = text; const g = rc.querySelector('.go'); g.textContent = btn;
+    g.onclick = async () => { rc.style.display = 'none'; try { await fn(); } catch (e) { log('雲端', e.message || String(e)); } };
+    rc.style.display = 'flex'; clearTimeout(rc._t); rc._t = setTimeout(() => { rc.style.display = 'none'; }, 40000); }
   function askReconnect() {
-    const d = window.__mixDrive; if (!d || !d.ok || !d.ok() || d.inApp) return; addCss();
-    if (!rc) { rc = document.createElement('div'); rc.className = 'mxCloudRc';
-      rc.innerHTML = '<span>老師要讀你的雲端檔案，需要重新連接 Google 雲端硬碟</span><button type="button" class="go">連接雲端硬碟</button><button type="button" class="no" aria-label="關閉">' + svg('x', 16) + '</button>';
-      rc.querySelector('.no').onclick = () => { rc.style.display = 'none'; };
-      rc.querySelector('.go').onclick = async () => { rc.style.display = 'none'; try { if (d.folder()) await d.token(true); else await d.pick(); await list(); afterConnect(); } catch (e) { log('雲端', '連接失敗：' + e.message); } };
-      document.body.appendChild(rc); }
-    rc.style.display = 'flex'; }
+    const d = window.__mixDrive; if (!useDrive() || !d || !d.ok || !d.ok() || d.inApp) return;
+    card('老師要讀你的雲端檔案，需要' + (d.folder() ? '重新' : '先') + '連接 Google 雲端硬碟', '連接雲端硬碟', async () => { if (d.folder()) await d.token(true); else await d.pick(); await list(); afterConnect(); }); }
+  /* 學生一提到雲端、考試範圍、講義：檢查老師到底看不看得到，看不到就在畫面上直接給下一步的按鈕（不靠老師解釋） */
+  const ASK_RE = /雲端|硬碟|考試範圍|考試|段考|期末|期中|範圍|我的檔案|我放的|講義|筆記|資料夾/;
+  let hintAt = 0;
+  function heard(t) {
+    if (!ASK_RE.test(String(t || '')) || Date.now() - hintAt < 60000) return;
+    const d = window.__mixDrive, n = upList().length;
+    if (useDrive() && d && d.ok && d.ok() && !d.inApp && (!d.folder() || !canRun())) { hintAt = Date.now(); askReconnect(); return; }
+    if (!n) { hintAt = Date.now(); card('老師現在看不到你任何雲端檔案。資料夾裡原本的檔案，要在雲端空間按「從雲端硬碟加入」勾選才看得到', '打開雲端空間', async () => { open(); setTimeout(() => { const b = R && R.querySelector('[data-a=imp]'); if (b) { b.classList.add('pri'); b.scrollIntoView({ block: 'center' }); } }, 900); }); } }
   /* 雲端硬碟一連上：抓清單；老師一個檔案都看不到就提醒「從雲端硬碟加入」 */
   async function afterConnect() {
     if (!useDrive()) return; try { await list(); } catch (e) { return; }
     if (!upList().length) { const d = window.__mixDrive; try { document.querySelectorAll('.mxDrvSt').forEach(x => { x.textContent = '已連上，但老師還看不到任何檔案：資料夾裡原本的檔案要到「雲端空間」按「從雲端硬碟加入」勾選。'; }); } catch (e) {} } }
   setTimeout(() => { if (canRun()) list().catch(() => {}); }, 2500);
 
-  window.__mixCloud = { block, tools, own, call, readText, afterConnect, askReconnect, open, close, sync, dirty, handout, list, upload, api, gd: GD, state: () => state, _pack: pack, _unpack: unpack, _zip: zip };
+  window.__mixCloud = { block, tools, own, call, readText, afterConnect, askReconnect, heard, open, close, sync, dirty, handout, list, upload, api, gd: GD, state: () => state, _pack: pack, _unpack: unpack, _zip: zip };
 })();
