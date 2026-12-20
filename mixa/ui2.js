@@ -197,6 +197,28 @@
   thPos();
   setTimeout(thPos, 1500);
 
+  /* 首頁（還沒開始上課）只留用得到的：「做成影片」與筆色在首頁沒有東西可用 → 收起，開始上課才淡入 */
+  const homeCss = document.createElement('style');
+  homeCss.id = 'ui2Home';
+  homeCss.textContent = [
+    'body.ui2 #mxVidBtn{transition:opacity .28s ' + EZ + ',transform .28s ' + EZ + '}',
+    /* 手機「科目與設定」遮罩：淺色時 28% 黑太髒，減到 16% */
+    'body.ui2[data-theme=ntl] #v15scrim{background:rgba(0,0,0,.16)!important}',
+    'body.ui2.u2home #mxVidBtn{opacity:0!important;transform:scale(.88)!important;pointer-events:none!important}',
+    'body.ui2 #inkBar button[data-t=col]{transition:height .3s ' + EZ + ',opacity .2s,margin .3s ' + EZ + '}',
+    'html body.ui2.u2home #inkBar button[data-t=col]{height:0!important;padding:0!important;border:0!important;opacity:0!important;margin-top:-6px!important;pointer-events:none!important;overflow:hidden}'
+  ].join('\n');
+  document.head.appendChild(homeCss);
+  const home = () => {
+    const i = document.getElementById('idle');
+    const B = document.body.classList;
+    const on = !!(i && !i.classList.contains('off') && i.getClientRects().length && !B.contains('live') && !B.contains('cvfree'));
+    if (document.body.classList.contains('u2home') !== on) document.body.classList.toggle('u2home', on);
+  };
+  home();
+  setInterval(home, 700);
+  new MutationObserver(home).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
   if (RM) return;
   /* 換深色／淺色：App 本來就用 View Transition 換主題，這裡只告訴它從按的位置畫圓擴散 */
   addEventListener('pointerdown', e => {
