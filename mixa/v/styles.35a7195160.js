@@ -21,7 +21,7 @@
   const YEAR_RE = /^\s*((?:西元前|公元前|前)?\s*\d{1,4}\s*(?:年代|年|世紀)?|\d{1,4}\s*(?:BC|AD|BCE|CE)|[一二三四五六七八九十百千]+\s*世紀)/i;
   const stState = (i, cur) => i < cur ? 'done' : i === cur ? 'now' : 'todo';
   const pickSteps = (p, L) => {
-    const s = STY(p); if (/chev|arrow|箭/.test(s)) return 'chevron'; if (/card|tile|grid|卡/.test(s)) return 'cards'; if (/stair|level|階/.test(s)) return 'stair'; if (/cycle|loop|ring|循環/.test(s)) return 'cycle'; if (/time|年/.test(s)) return 'timeline'; if (/row|line/.test(s)) return 'line'; if (/col/.test(s) || String(p.dir || '') === 'col') return 'col';
+    const s = STY(p); if (/chev|arrow|箭/.test(s)) return 'chevron'; if (/card|tile|grid|卡/.test(s)) return 'cards'; if (/stair|level|階/.test(s)) return 'stair'; if (/cycle|loop|ring|循環/.test(s)) return 'cycle'; if (/time|年/.test(s)) return 'timeline'; if (/snake|zig|蛇|跑道/.test(s)) return 'snake'; if (/row|line/.test(s)) return 'line'; if (/col/.test(s) || String(p.dir || '') === 'col') return 'col';
     if (!auto() || String(p.dir || '') === 'row') return null;
     const n = L.length, labs = L.map(it => String(it.label || '')), all = labs.join(' ') + ' ' + (p.title || '') + ' ' + L.map(it => it.note || '').join(' ');
     if (n >= 3 && n <= 8 && (p.cycle || p.loop || (/循環|週期|周期|cycle|回到(第一|起點|開頭|步驟 ?1)|重複/.test(all) || /回到|再回|又變回|重新開始/.test(labs[n - 1])))) return 'cycle';
@@ -31,6 +31,7 @@
     const opts = ['line'];
     if (n >= 2 && n <= 5 && maxW <= 190 && !L.some(it => it.note) && n * Math.max(150, maxW + 64) <= AW()) opts.push('chevron');
     if (n >= 3 && n <= 6 && L.some(it => it.note)) opts.push('cards');
+    if (n >= 6 && n <= 12 && maxW <= 200 && !L.some(it => it.note)) { opts.length = 0; opts.push('snake', 'line', 'snake'); }   /* 六步以上、字短：直的一長串要捲，改蛇形兩三排 */
     return pickBy(labs[0], opts);
   };
   const stepsChevron = (p, L, cur) => {
@@ -125,8 +126,28 @@
       if (st === 'now') pulse(live(sv, 'st' + id), x, 0, 11); });
     return sv;
   };
+  /* 蛇形：步驟多（6～12 步）時一排放不下、直的又太長 → 兩三排來回走，排尾用 U 形箭頭轉到下一排（像跑道），一眼看出先後 */
+  const stepsSnake = (p, L, cur) => {
+    const n = L.length; if (n < 3 || n > 12) return null;
+    const gap = 46, cols = AW() >= 900 ? (n <= 6 ? 3 : 4) : 2, rows = Math.ceil(n / cols), cw = Math.max(140, Math.min(200, (AW() * .72 - gap * (cols - 1)) / cols));   /* 旁邊可能有縮到角落的圖（右側約佔兩成多）：只用約七成寬 */
+    const ls = L.map(it => wrap(it.label, 21, cw - 58).slice(0, 2)), bh = Math.max(...ls.map(l => l.length)) > 1 ? 84 : 64, rg = 50;
+    const sv = el('svg', {}), pos = L.map((_, i) => { const r = Math.floor(i / cols), k = i % cols, c = r % 2 ? cols - 1 - k : k; return [c * (cw + gap), r * (bh + rg), r]; });
+    const ag = el('g', { 'data-k': 'stA' }, sv);
+    for (let i = 0; i + 1 < n; i++) { const [x0, y0, r0] = pos[i], [x1, y1, r1] = pos[i + 1], st = stState(i + 1, cur), c = st === 'todo' ? '#c3c3cb' : st === 'now' ? ACC : '#a9a9b3'; let d;
+      if (r0 === r1) { const rt = x1 > x0; d = rt ? `M${x0 + cw + 6},${y0 + bh / 2} H${x1 - 8}` : `M${x0 - 6},${y0 + bh / 2} H${x1 + cw + 8}`; }
+      else { const right = r0 % 2 === 0, ex = right ? x0 + cw : x0, bx = right ? ex + gap * .55 : ex - gap * .55; d = `M${ex + (right ? 6 : -6)},${y0 + bh / 2} C${bx},${y0 + bh / 2} ${bx},${y1 + bh / 2} ${right ? x1 + cw + 8 : x1 - 8},${y1 + bh / 2}`; }
+      el('path', { d, fill: 'none', stroke: c, 'stroke-width': 2.6, 'marker-end': marker(sv, c), 'data-k': 'stA' + i }, ag); }
+    L.forEach((it, i) => { const st = stState(i, cur), id = it.id || i, [x, y] = pos[i], c = col(it.color, Math.floor(i / cols)), g = el('g', { 'data-k': 'st:' + id }, sv);
+      el('rect', { x, y, width: cw, height: bh, rx: bh / 2, fill: st === 'now' ? ACC : st === 'done' ? DONE : soft(c, .12), stroke: st === 'now' ? ACC : st === 'done' ? '#d4d4da' : soft(c, .55), 'stroke-width': 1.6 }, g);
+      el('circle', { cx: x + 30, cy: y + bh / 2, r: 17, fill: st === 'now' ? '#fff' : st === 'done' ? '#cfcfd6' : c }, g);
+      txt(g, st === 'done' ? '✓' : i + 1, x + 30, y + bh / 2 + 1, { size: 18, weight: 800, base: 'central', fill: st === 'now' ? ACC : '#fff' });
+      ls[i].forEach((t, j) => txt(g, t, x + 56, y + bh / 2 + 8 + (j - (ls[i].length - 1) / 2) * 25, { anchor: 'start', size: 21, weight: st === 'now' ? 800 : 600, fill: st === 'now' ? '#fff' : st === 'done' ? DONE_T : INK }));
+      if (st === 'now') { const lv = live(sv, 'st' + id), r0 = el('rect', { x, y, width: cw, height: bh, rx: bh / 2, fill: 'none', stroke: ACC, 'stroke-width': 3, opacity: 0 }, lv); el('animate', { attributeName: 'opacity', values: '.6;0', dur: '1.8s', repeatCount: 'indefinite' }, r0); el('animate', { attributeName: 'stroke-width', values: '2;12', dur: '1.8s', repeatCount: 'indefinite' }, r0); } });
+    if (p.title) txt(sv, p.title, 0, -22, { anchor: 'start', size: 20, fill: SUB, k: 'stt' });
+    return sv;
+  };
   { const f0 = R.steps; R.steps = async p => { p = G.normP('steps', p || {}) || {}; const L = items(p.items || p.steps); if (!L.length) return f0(p); const cur = p.hl == null ? -1 : num(p.hl), s = keep('steps', p, String(L[0].label), () => pickSteps(p, L));
-      try { if (s === 'chevron') { const r = stepsChevron(p, L, cur); if (r) return r; return f0({ ...p, dir: 'col' }); } if (s === 'cards') return stepsCards(p, L, cur); if (s === 'stair') return stepsStair(p, L, cur); if (s === 'cycle') return stepsCycle(p, L, cur); if (s === 'timeline') return stepsTimeline(p, L, cur); } catch (e) { console.warn('steps style', s, e); }
+      try { if (s === 'chevron') { const r = stepsChevron(p, L, cur); if (r) return r; return f0({ ...p, dir: 'col' }); } if (s === 'cards') return stepsCards(p, L, cur); if (s === 'stair') return stepsStair(p, L, cur); if (s === 'cycle') return stepsCycle(p, L, cur); if (s === 'timeline') return stepsTimeline(p, L, cur); if (s === 'snake') { const r = stepsSnake(p, L, cur); if (r) return r; } } catch (e) { console.warn('steps style', s, e); }
       return f0(s === 'col' ? { ...p, dir: 'col' } : p); }; }
 
   /* ================= card：名詞卡 ================= */
@@ -261,17 +282,21 @@
   const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, `<b style="color:${ACC}">$1</b>`);
   const CH_RE = /^\s*([^：:]{1,10})\s*[：:]\s*([-+]?\d[\d,]*(?:\.\d+)?)\s*([%a-zA-Z\u4e00-\u9fff°μΩ/²³]{0,6})\s*$/;
   const KV_RE = /^\s*([^：:，,。]{1,12})\s*[：:]\s*(.+)$/, NUM_RE = /^\s*(?:(\d{1,2})[.、)）]|([①②③④⑤⑥⑦⑧⑨⑩])|第([一二三四五六七八九十]{1,2})[步點個]?[，,：:、]?)\s*(.+)$/;
-  const pickText = (p, L) => { const s = STY(p); if (/callout|big|強調/.test(s)) return 'callout'; if (/def|kv|名詞/.test(s)) return 'kv'; if (/num|list|編號/.test(s)) return 'num'; if (/plain|classic/.test(s)) return null;
+  const QA_RE = /^\s*(問|答|Q|A|題目|解答|提問|回答)\s*[：:.]\s*(.+)$/i, CK_RE = /^\s*(?:(✓|✔|✅|✗|✘|×|❌)\s*[：:，,、]?|(○|O|對|正確|可以|要|Do|X|錯|錯誤|不可以|不要|Don't)\s*[：:，,、 ])\s*(.+)$/i;
+  const ckGood = m => /^(✓|✔|✅|○|O|對|正確|可以|要|do)$/i.test(m[1] || m[2]);
+  const pickText = (p, L) => { const s = STY(p); if (/callout|big|強調/.test(s)) return 'callout'; if (/def|kv|名詞/.test(s)) return 'kv'; if (/num|list|編號/.test(s)) return 'num'; if (/qa|dialog|問答/.test(s)) return 'qa'; if (/check|do|對錯/.test(s)) return 'check'; if (/plain|classic/.test(s)) return null;
     if (!auto() || !L.length || L.length > 8) return null;
     if (L.length <= 3 && L.some(l => l.split(/\s*(?:→|->|⟶|⇒)\s*/).length >= 3 || L.length > 1) && L.every(l => { const q = l.split(/\s*(?:→|->|⟶|⇒)\s*/); return q.length >= 2 && q.length <= 7 && q.every(x => x && [...x].length <= 12); })) return 'flow';   /* 「蒸發 → 凝結 → 降水」：畫成一串箭頭 */
     { const m = L.map(l => l.replace(/\*\*/g, '').match(CH_RE)); if (L.length >= 3 && L.length <= 8 && m.every(Boolean) && new Set(m.map(x => (x[3] || '').trim())).size === 1) return 'chart'; }   /* 「台北：120 萬」一行一個數字、單位相同：畫成長條（加起來約 100% 就畫比例） */
     if (L.length >= 3 && L.filter(l => YEAR_RE.test(l) && /^\s*(?:西元前|公元前|前)?\s*\d{3,4}\s*年/.test(l)).length >= L.length - 0) return 'years';   /* 每行開頭都是年份：畫成時間軸 */
+    if (L.length >= 2 && L.every(l => QA_RE.test(l)) && L.some(l => /^\s*(答|A|解答|回答)/i.test(l))) return 'qa';   /* 問／答一來一往：畫成對話泡泡 */
+    if (L.length >= 2 && L.every(l => CK_RE.test(l))) return 'check';   /* ✓ 該做／✗ 不該做（正確／錯誤觀念）：綠勾紅叉兩色 */
     if (L.length >= 2 && L.every(l => NUM_RE.test(l))) return 'num';
     if (L.length >= 2 && L.filter(l => KV_RE.test(l) && !/^\s*https?$/i.test(l.match(KV_RE)[1])).length >= Math.max(2, L.length - 1)) return 'kv';
     if (L.length === 1 && [...L[0].replace(/\*\*/g, '')].length <= 24) return 'callout';
     if (L.length >= 2) return 'dots';
     return null; };
-  { const f0 = R.text; R.text = async p => { p = p || {}; const L = (Array.isArray(p.src) ? p.src : [p.src]).filter(x => x != null && String(x).trim()).map(String); let s = keep('text', p, L[0] || '', () => pickText(p, L)); if (s === 'flow' && !L.every(l => l.split(/\s*(?:→|->|⟶|⇒)\s*/).length >= 2)) s = 'dots'; if (s === 'callout' && L.length > 1) s = L.length >= 2 ? 'dots' : null; if (s === 'kv' && !L.some(l => KV_RE.test(l))) s = 'dots'; if (s === 'num' && !L.some(l => NUM_RE.test(l))) s = 'dots'; if (!s || !L.length || L.length > 10) return f0(p);
+  { const f0 = R.text; R.text = async p => { p = p || {}; const L = (Array.isArray(p.src) ? p.src : [p.src]).filter(x => x != null && String(x).trim()).map(String); let s = keep('text', p, L[0] || '', () => pickText(p, L)); if (s === 'flow' && !L.every(l => l.split(/\s*(?:→|->|⟶|⇒)\s*/).length >= 2)) s = 'dots'; if (s === 'callout' && L.length > 1) s = L.length >= 2 ? 'dots' : null; if (s === 'kv' && !L.some(l => KV_RE.test(l))) s = 'dots'; if (s === 'num' && !L.some(l => NUM_RE.test(l))) s = 'dots'; if (s === 'qa' && !L.some(l => QA_RE.test(l))) s = 'dots'; if (s === 'check' && !L.some(l => CK_RE.test(l))) s = 'dots'; if (!s || !L.length || L.length > 10) return f0(p);
       const d = document.createElement('div'); d.style.cssText = 'display:inline-block;padding:10px 14px;font-size:24px;line-height:1.55;color:#111';
       const row = (s0, html, css) => { const r = document.createElement('div'); r.dataset.k = 'T:' + s0; r.style.cssText = 'white-space:nowrap;' + (css || ''); r.innerHTML = html; d.appendChild(r); return r; };
       if (s === 'chart') { const m = L.map(l => l.replace(/\*\*/g, '').match(CH_RE)); if (m.every(Boolean)) { const its = m.map(x => ({ label: x[1].trim(), v: +x[2].replace(/,/g, '') })), u = (m[0][3] || '').trim(), sum = its.reduce((a, b) => a + b.v, 0);
@@ -283,6 +308,10 @@
           const v = document.createElement('div'); v.dataset.k = 'T:' + l; v.style.cssText = 'white-space:nowrap;font-size:23px'; v.innerHTML = md(m ? m[2] : l); t.appendChild(k); t.appendChild(v); }); return d; }
       if (s === 'flow') { L.forEach((l, li) => { const q = l.split(/\s*(?:→|->|⟶|⇒)\s*/).filter(Boolean), r = row(l, '', 'display:flex;align-items:center;gap:8px;margin:8px 0');
           q.forEach((x, i) => { const c = col(null, i + li); r.insertAdjacentHTML('beforeend', `<span data-k="TF:${esc(l)}:${i}" style="display:inline-block;padding:8px 18px;border-radius:999px;background:${soft(c, .16)};border:1.5px solid ${soft(c, .55)};font-weight:700;font-size:23px">${md(x)}</span>` + (i < q.length - 1 ? `<span style="color:#9a9aa3;font-size:24px;font-weight:800">→</span>` : '')); }); }); return d; }
+      if (s === 'qa') { d.style.cssText = 'display:inline-flex;flex-direction:column;gap:12px;padding:6px 4px'; L.forEach((l, i) => { const m = l.match(QA_RE), isA = m ? /^(答|A|解答|回答)$/i.test(m[1]) : i % 2 === 1, c = isA ? '#2e9d55' : '#2f6fd6', body = m ? m[2] : l;
+          const r = row(l, `<span style="display:inline-block;min-width:34px;height:34px;line-height:34px;border-radius:50%;background:${c};color:#fff;font-weight:800;font-size:18px;text-align:center;flex:none">${isA ? '答' : '問'}</span><span style="display:inline-block;padding:9px 18px;border-radius:${isA ? '4px 18px 18px 18px' : '18px 18px 18px 4px'};background:${soft(c, .1)};border:1.5px solid ${soft(c, .4)};font-size:23px">${md(body)}</span>`, `display:flex;align-items:flex-start;gap:10px;${isA ? 'margin-left:40px' : ''}`); }); return d; }
+      if (s === 'check') { L.forEach(l => { const m = l.match(CK_RE), ok = m ? ckGood(m) : true, c = ok ? '#2e9d55' : '#d1453b', body = m ? m[3] : l;
+          row(l, `<span style="display:inline-block;width:32px;height:32px;line-height:32px;border-radius:9px;background:${c};color:#fff;font-weight:900;font-size:20px;text-align:center;margin-right:14px;vertical-align:2px">${ok ? '✓' : '✗'}</span><span style="${ok ? '' : 'color:#5a5a62'}">${md(body)}</span>`, `margin:7px 0;padding:4px 14px 4px 6px;border-radius:10px;background:${soft(c, .06)}`); }); return d; }
       if (s === 'num') { L.forEach((l, i) => { const m = l.match(NUM_RE), c = col(null, i), body = m ? m[4] : l;
           row(l, `<span style="display:inline-block;min-width:34px;height:34px;line-height:34px;border-radius:50%;background:${c};color:#fff;font-weight:800;font-size:19px;text-align:center;margin-right:12px;vertical-align:2px">${i + 1}</span>${md(body)}`, 'margin:6px 0'); }); return d; }
       L.forEach((l, i) => row(l, `<span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${col(null, i)};margin-right:14px;vertical-align:4px;transform:rotate(45deg)"></span>${md(l)}`, 'margin:4px 0'));
