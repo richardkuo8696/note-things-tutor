@@ -118,7 +118,8 @@ async function meter(stream, model) { const rd = stream.getReader(); let buf = '
   const take = blk => { const d = blk.split('\n').filter(l => l.startsWith('data:')).map(l => l.slice(5).trim()).join(''); if (!d) return;
     let j; try { j = JSON.parse(d); } catch (e) { return; }
     if (j.type === 'message_start' && j.message && j.message.usage) u = { ...u, ...j.message.usage };
-    else if (j.type === 'message_delta' && j.usage) u = { ...u, ...j.usage }; };
+    else if (j.type === 'message_delta' && j.usage) u = { ...u, ...j.usage };
+    else if (j.type === 'message_stop') u.__done = 1; };
   try { for (;;) { const { done, value } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); let i; while ((i = buf.indexOf('\n\n')) >= 0) { take(buf.slice(0, i)); buf = buf.slice(i + 2); } } } catch (e) {}
   if (buf) take(buf); return u; }
 
@@ -168,13 +169,26 @@ async function verifyGoogle(env, cred) {
   return String(pl.email).toLowerCase();
 }
 
-/* ---------- 猜密碼次數：同 IP 一小時 8 次、全站一小時 40 次 ---------- */
+const allowed = (env, email) => String(env.ALLOWED_EMAILS || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean).includes(String(email).toLowerCase());
+
+/* ---------- 猜密碼次數：同 IP 一小時 8 次、全站一小時 300 次 ----------
+   12/20 資安實測：以前是「讀次數 → 等 400ms → 比對 → 錯了才加一」，讀和加分開，同時送 1296 個請求全部讀到 0，
+   本機 6.5 秒就把 2 碼密碼試完（每小時 8 次的限制完全沒擋到）。現在先用一筆 SQL 原子加一、拿到加完的數字再決定要不要比對。
+   全站上限從 40 提到 300：40 次太容易被別人故意猜錯把你鎖在外面（實測猜錯 40 次後正確密碼也回 429）。 */
 const FAILM = new Map();
 async function failsOf(env, k) {
   const D = await db(env), now = Date.now();
   if (!D) { const f = FAILM.get(k); return f && now - f.t < 3600e3 ? f.n : 0; }
   const r = await D.prepare('SELECT n, t FROM fails WHERE k = ?').bind(k).first(); return r && now - r.t < 3600e3 ? +r.n : 0;
 }
+/* 原子加一並回傳加完的次數（一小時視窗）。沒有 D1 時用記憶體（同一台伺服器內是同步的，也是原子的） */
+async function hit(env, k) {
+  const D = await db(env), now = Date.now();
+  if (!D) { const f = FAILM.get(k); if (!f || now - f.t >= 3600e3) { FAILM.set(k, { n: 1, t: now }); return 1; } return ++f.n; }
+  const r = await D.prepare('INSERT INTO fails (k, n, t) VALUES (?1, 1, ?2) ON CONFLICT(k) DO UPDATE SET n = CASE WHEN ?2 - t >= 3600000 THEN 1 ELSE n + 1 END, t = CASE WHEN ?2 - t >= 3600000 THEN ?2 ELSE t END RETURNING n').bind(k, now).first();
+  return r ? +r.n : 1;
+}
+async function clearFail(env, k) { const D = await db(env); if (!D) { FAILM.delete(k); return; } await D.prepare('DELETE FROM fails WHERE k = ?').bind(k).run(); }
 async function addFail(env, k) {
   const D = await db(env), now = Date.now();
   if (!D) { const f = FAILM.get(k); if (!f || now - f.t >= 3600e3) FAILM.set(k, { n: 1, t: now }); else f.n++; return; }
@@ -195,11 +209,13 @@ async function claude(req, env, ctx, c, path, gate, who) {
   const raw = await req.text(); let body = {}; try { body = JSON.parse(raw || '{}'); } catch (e) { return json(c, { error: { type: 'invalid_request_error', message: '內容不是 JSON' } }, 400); }
   const m = Math.floor(Date.now() / 60000); if (MIN.m !== m) { MIN.m = m; MIN.n = 0; }
   if (++MIN.n > perMin(env)) return json(c, { error: { type: 'rate_limit_error', message: '一分鐘內請求太多，稍等一下' } }, 429);   // 預熱也算
+  /* 上面只算這一台伺服器；有綁 Rate Limiting（wrangler.jsonc 的 ratelimits，名稱 RL）就再以帳號做全域限制 */
+  if (env.RL) { try { const { success } = await env.RL.limit({ key: 'c:' + who.w }); if (!success) return json(c, { error: { type: 'rate_limit_error', message: '一分鐘內請求太多，稍等一下' } }, 429); } catch (e) {} }
   const warm = !body.model;   // 預熱（body 是 {}）：照樣轉給 Anthropic 換一個 400，把 Worker→Anthropic 的連線暖好；不算錢
   if (warm && Object.keys(body).length) return json(c, { error: { type: 'invalid_request_error', message: '缺 model' } }, 400);
   let reserve = 0, day = '';
   if (!warm) {
-    if (!MODELS[body.model]) return json(c, { error: { type: 'not_allowed', message: '這個模型不開放：' + body.model } }, 400);
+    if (!Object.prototype.hasOwnProperty.call(MODELS, body.model)) return json(c, { error: { type: 'not_allowed', message: '這個模型不開放：' + body.model } }, 400);
     const bad = cleanBody(body); if (bad) return json(c, { error: { type: 'not_allowed', message: bad } }, 400);
     if (!(+body.max_tokens > 0) || +body.max_tokens > MAX_TOKENS) body.max_tokens = Math.min(MAX_TOKENS, +body.max_tokens > 0 ? +body.max_tokens : 4096);
     reserve = reserveOf(body, raw.length); day = twDay();
@@ -223,7 +239,10 @@ async function claude(req, env, ctx, c, path, gate, who) {
   if (warm) return new Response(up.body, { status: up.status, headers: out });
   if (!up.ok || !up.body) { refund(); return new Response(up.body, { status: up.status, headers: out }); }
   /* 結算：每日上限那筆改成實際金額；點數帳本（ledger）記一筆實際用量 */
-  const settle = u => { const it = claudeItem(body.model, u); return Promise.all([bump(env, day, it.usd - reserve, 1), record(env, who.w, it.rows)]); };
+  /* 12/20 資安：串流沒收到 message_stop（使用者中途斷線、Worker 被收掉）時，帳上的輸出量不完整，上游其實還在算；
+     這時保留預扣額（以 max_tokens 計），不改成偏低的數字，免得「開長回答就斷線」少記花費。 */
+  const settle = u => { const it = claudeItem(body.model, u); if (body.stream && !u.__done && reserve > it.usd) { const add = reserve - it.usd; it.usd = reserve; if (it.rows[0]) it.rows[0].usd += add; }
+    return Promise.all([bump(env, day, it.usd - reserve, 1), record(env, who.w, it.rows)]); };
   if (body.stream) { const [a, b] = up.body.tee(); ctx.waitUntil(meter(b, body.model).then(settle).catch(() => {})); return new Response(a, { status: up.status, headers: out }); }
   const t = await up.text(); let usg = null; try { usg = JSON.parse(t).usage; } catch (e) {}
   ctx.waitUntil((usg ? settle(usg) : bump(env, day, 0, 1)).catch(() => {}));
@@ -279,7 +298,8 @@ async function qwen(req, env, ctx, c, u, who) {
   const add = (k, usd, f) => { owe += usd; L[k].usd += usd; for (const x in f) L[k][x] += f[x]; };
   server.addEventListener('message', e => {
     if (typeof e.data === 'string') { try { const j = JSON.parse(e.data), h = (j && j.header) || {}, pl = (j && j.payload) || {};
-      if (h.action === 'run-task') { const k = kindOf(pl.model); model[k] = String(pl.model || ''); if (h.task_id) taskKind.set(h.task_id, k); L[k].n++; }
+      if (h.action === 'run-task') { if (!QW_PRICE.known(pl.model)) { closeBoth(4403, '不開放的語音模型'); return; }   // 12/20 資安實測：以前任何模型名都原樣轉給千問
+        const k = kindOf(pl.model); model[k] = String(pl.model || ''); if (h.task_id) taskKind.set(h.task_id, k); L[k].n++; }
       const t = pl.input && pl.input.text; if (typeof t === 'string') { const n = t.replace(/\s/g, '').length, usd = n * QW_PRICE.estTtsChar; est.tts += usd; add('tts', usd, { chars: n }); } } catch (x) {} }
     else { const b = e.data.byteLength || 0, sec = b / 32000, usd = sec * QW_PRICE.estAsrSec; est.asr += usd; add('asr', usd, { sec }); }   // 16k 16 位元 PCM＝每秒 32000 位元組
     try { up.send(e.data); } catch (x) { closeBoth(4001, '轉送失敗'); return; } tick(); });
@@ -310,16 +330,21 @@ export default {
       if (u.pathname === '/auth/pass' && req.method === 'POST') {
         if (!secretOf(env)) return json(c, { ok: false, error: '伺服器還沒設定 ANTHROPIC_KEY' }, 500);
         const ip = req.headers.get('cf-connecting-ip') || 'x';
-        const [fi, fa] = await Promise.all([failsOf(env, 'ip:' + ip), failsOf(env, 'all')]);
-        if (fi >= 8 || fa >= 40) return json(c, { ok: false, error: '密碼錯太多次，請一小時後再試，或改用 Google 登入' }, 429);
+        /* 每一次嘗試都先原子加一（同時送也一個一個算），超過才擋；猜對就清掉這個 IP 的次數 */
+        const [fi, fa] = await Promise.all([hit(env, 'ip:' + ip), failsOf(env, 'all')]);
+        if (fi > 8 || fa >= 300) return json(c, { ok: false, error: '密碼錯太多次，請一小時後再試，或改用 Google 登入' }, 429);
         const { pass: p } = await req.json().catch(() => ({}));
         await new Promise(r => setTimeout(r, 400));   // 猜密碼變慢
-        if (!pass || !await same(p || '', pass)) { await Promise.all([addFail(env, 'ip:' + ip), addFail(env, 'all')]).catch(() => {}); return json(c, { ok: false, error: '通行密碼不對' }, 403); }
+        if (!pass || !await same(p || '', pass)) { await addFail(env, 'all').catch(() => {}); return json(c, { ok: false, error: '通行密碼不對' }, 403); }
+        ctx.waitUntil(clearFail(env, 'ip:' + ip).catch(() => {}));
         return json(c, { ok: true, ...await issue(env, 'pass') });
       }
       // 下面都要通行證（網址 ?p= 只給 WebSocket 用，因為瀏覽器的 WebSocket 不能帶標頭）
-      const q = u.searchParams.get('p') || '';
+      /* 12/20 資安實測：以前任何網址都收 ?p=通行證（/me、/files 實測都回 200），通行證會留在日誌與瀏覽紀錄。現在只有 WebSocket 用的 /ws、/ping 收。 */
+      const q = (u.pathname === '/ws' || u.pathname === '/ping') ? (u.searchParams.get('p') || '') : '';
       let who = await check(env, bearer(req) || q);
+      /* Google 帳號被拿出 ALLOWED_EMAILS 就立刻失效（以前要等通行證 30 天到期） */
+      if (who && who.w !== 'pass' && !allowed(env, who.w)) who = null;
       if (!who && env.LEGACY_PASS_URL === '1' && pass && q && await same(q, pass)) who = { w: 'pass', x: 0, legacy: 1 };
       if (!who) return json(c, { ok: false, error: '請先登入', login: true }, 401);
       const gate = who.legacy ? Promise.resolve(true) : notRevoked(env, who);

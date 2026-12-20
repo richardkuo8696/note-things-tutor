@@ -63,6 +63,8 @@ const qwPrice = m => { m = String(m || ''); let best = null, len = 0; for (const
 export const QW_PRICE = {
   estAsrSec: 0.000026,   // 估計：每秒 25 個音訊 token × 0.93＋少量文字輸出
   estTtsChar: 0.000011,  // 估計：每字約 1 個文字 token × 0.23＋約 5.6 個音訊 token × 1.87
+  /* 只有價目表上的模型（含複製聲音 qwen-audio-3.1-tts-flash-<名字>）可以用 */
+  known(model) { return !!qwPrice(model); },
   /* 千問 task-finished 的 usage → 實際金額；看不懂就回 null（保留估計） */
   of(model, kind, us) {
     const P = qwPrice(model); if (!P || !us) return null;
