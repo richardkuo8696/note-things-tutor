@@ -225,9 +225,10 @@ says 的數量要等於那一段的格數。不要其他文字。`;
       h.dur = h.clips.reduce((a, c) => a + c.dur, 0); h.bytes = clips.reduce((a, c) => a + (c ? c.data.length : 0), 0);
       await FS.put(P.au(id), { v: 1, clips }); await FS.put(P.hl(id), h);
       if (L && L.id === id) L.hlStale = 0;
+      try { dispatchEvent(new CustomEvent('mixvid', { detail: { id } })); } catch (e) {}
       const u = h.usage || {}, usd = ((u.input_tokens || 0) * 3 + (u.output_tokens || 0) * 15) / 1e6;
       log('上課紀錄', '精華影片完成：' + fmtT(h.dur) + '，聲音 ' + Math.round(h.bytes / 1024) + ' KB，Sonnet 約 US$' + usd.toFixed(3));
-      showCard('精華影片整理好了', '「' + (h.title || l.title || id) + '」' + fmtT(h.dur) + (ok < cl.filter(c => c.text).length ? '（有幾格配音失敗，會只顯示字幕）' : '') + '。可以在設定的「上課紀錄」重看。', [['現在看', () => { hideCard(); open(id, 'hl'); }], ['存成影片', () => exportMp4(id, 'hl')], ['稍後', hideCard]]);
+      showCard('精華影片整理好了', '「' + (h.title || l.title || id) + '」' + fmtT(h.dur) + (ok < cl.filter(c => c.text).length ? '（有幾格配音失敗，會只顯示字幕）' : '') + '。之後在檔案管理的「上課影片」、或設定的「上課紀錄」都能重看。', [['現在看', () => { hideCard(); open(id, 'hl'); }], ['存成影片', () => exportMp4(id, 'hl')], ['稍後', hideCard]]);
     } catch (e) { log('上課紀錄', '整理精華失敗：' + (e.message || e)); showCard('精華影片沒有整理成功', String(e.message || e) + '。之後可以在設定的「上課紀錄」再按一次整理。', [['重試', () => { making.delete(id); make(id); }], ['關閉', hideCard]]); }
     finally { making.delete(id); } }
   const fmtT = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + pad(s % 60); };
@@ -254,7 +255,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
     addEventListener('message', onMsg);
     return R; }
   const ccSync = () => { if (!R) return; const on2 = LSG('mixa_rec_cc') !== '0'; R.querySelector('.sub').classList.toggle('off', !on2); R.querySelector('[data-a=cc]').classList.toggle('on', on2); };
-  async function open(id, mode) { root(); theme(R); R.style.display = 'flex'; ccSync(); if (!/#lessons/.test(location.hash)) try { history.replaceState(null, '', location.pathname + location.search + '#lessons'); } catch (e) {}
+  async function open(id, mode) { if (card && !exporting) hideCard(); root(); theme(R); R.style.display = 'flex'; ccSync(); if (!/#lessons/.test(location.hash)) try { history.replaceState(null, '', location.pathname + location.search + '#lessons'); } catch (e) {}
     await flushNow(); if (id) openPl(id, mode || 'hl'); else showList(); }
   function close() { stopPl(); if (R) R.style.display = 'none'; if (/#lessons/.test(location.hash)) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
   async function showList() {
@@ -446,5 +447,56 @@ says 的數量要等於那一段的格數。不要其他文字。`;
   addEventListener('hashchange', hash); setTimeout(hash, 600);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushNow(); });
 
-  window.__mixLesson = { seg, kin, turn, end, tools, own, call, offer, make, open, close, flush: flushNow, cur: () => L, fs: FS, _script: script, _encode: encode, _decode: decode, exportMp4 };
+  /* ---------- 上課中自己決定：右上「做成影片」（12/20 晚 Richard）----------
+     根因：以前只靠「下課」判斷（學生說下課、老師 end_lesson、或結束語音且內容夠長）才問，常判斷錯：
+     有時只是隨便開來看看，過兩分鐘才想把現在的內容變成課程。現在由他自己按：深度模式左邊一顆「做成影片」，
+     按下就把這次上課（到目前為止）整理成精華影片，不看長度門檻；做好的影片在檔案管理「上課影片」裡看。 */
+  async function latest() { let ks = []; try { ks = (await FS.keys()).map(String); } catch (e) { return null; }
+    const ids = ks.filter(k => /^lessons\/[^/]+\.json$/.test(k) && !/\.hl\.json$/.test(k)).map(k => k.slice(8, -5)).sort().reverse();
+    for (const id of ids) { try { const l = await FS.get(P.les(id)); if (l && l.segs && l.segs.length) return l; } catch (e) {} } return null; }
+  async function now() {
+    if (!on()) { showCard('上課紀錄關著', '設定裡「上課紀錄」打開「記錄上課」，之後上的課才能做成影片。', [['關閉', hideCard]]); return; }
+    if (L) snap();
+    if (L && L.segs.length) {
+      if (making.has(L.id)) { showCard('正在整理這堂課', '整理好會在這裡通知你，也會出現在檔案管理的「上課影片」。', [['好', hideCard]]); return; }
+      const l = L; l.asked = 2; l.hlStale = 0; l.askN = l.segs.length; await flushNow(); log('上課紀錄', '學生按「做成影片」：' + l.segs.length + ' 段'); make(l.id); return; }
+    const p = await latest();
+    if (!p) { showCard('這次還沒有內容', '老師講過、畫過東西之後，再按一次就能把這次上課做成影片。', [['好', hideCard]]); return; }
+    const d = new Date(p.start);
+    showCard('這次還沒有新內容', '要把上一堂「' + (p.title || p.subj || '上課') + '」（' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '）做成影片嗎？',
+      [['做成影片', () => make(p.id)], ['取消', hideCard]]);
+  }
+  /* 給檔案管理「上課影片」：每堂課的摘要（不含分鏡內容） */
+  async function list() { let ks = []; try { ks = (await FS.keys()).map(String); } catch (e) { return []; }
+    const ids = ks.filter(k => /^lessons\/[^/]+\.json$/.test(k) && !/\.hl\.json$/.test(k)).map(k => k.slice(8, -5)).sort().reverse(), out = [];
+    for (const id of ids) { let l = null, h = null; try { l = await FS.get(P.les(id)); h = ks.includes(P.hl(id)) ? await FS.get(P.hl(id)) : null; } catch (e) {} if (!l || !l.segs || !l.segs.length) continue;
+      out.push({ id, title: (h && h.title) || l.title || '', subj: l.subj || '', start: l.start, segs: l.segs.length, mins: mins(l), hl: h ? { dur: h.dur || 0, summary: h.summary || '' } : null, making: making.has(id) }); }
+    return out; }
+  const VBTN = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="13" height="13" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/></svg><span>做成影片</span>';
+  let vb = null;
+  function vbtn() {
+    if (!on() || !document.body) { if (vb) vb.style.display = 'none'; return; }
+    const dp = document.getElementById('v15depth'); const r = dp && dp.getClientRects().length ? dp.getBoundingClientRect() : null;
+    if (!r || !r.width || getComputedStyle(dp).visibility === 'hidden') { if (vb) vb.style.display = 'none'; return; }
+    if (!vb) { vb = document.createElement('button'); vb.id = 'mxVidBtn'; vb.type = 'button'; vb.setAttribute('aria-label', '把這次上課做成影片'); vb.title = '把這次上課內容整理成精華影片（用你的聲音重新配音，約 NT$1–3）';
+      vb.innerHTML = VBTN; vb.addEventListener('pointerdown', e => e.stopPropagation()); vb.onclick = e => { e.stopPropagation(); now(); }; document.body.appendChild(vb);
+      const s = document.createElement('style'); s.textContent =
+        '#mxVidBtn{position:fixed;z-index:8;height:36px;padding:0 12px 0 11px;border-radius:18px;border:1px solid var(--line,rgba(127,127,127,.35));background:var(--pane,#fff);color:var(--ink,#111);font:500 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;display:flex;align-items:center;gap:7px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.08);transition:color .25s,border-color .25s,background .25s,scale .08s;-webkit-tap-highlight-color:transparent;white-space:nowrap}' +
+        '#mxVidBtn svg{flex:none;opacity:.8}#mxVidBtn:active{scale:.96}#mxVidBtn.busy{border-color:var(--ink,#111)}#mxVidBtn.busy svg{animation:mxVb 1.2s ease-in-out infinite}@keyframes mxVb{50%{opacity:.25}}' +
+        '#mxVidBtn.uxHov{border-color:color-mix(in srgb,var(--ink,#111) 45%,var(--line,#ccc))}' +
+        '#mxVidBtn.ico{width:36px;padding:0;justify-content:center;border-radius:50%}#mxVidBtn.ico span{display:none}' +
+        '@media (prefers-reduced-motion:reduce){#mxVidBtn.busy svg{animation:none}}';
+      document.head.appendChild(s); }
+    vb.style.display = 'flex';
+    const busy = !!(L && making.has(L.id)); vb.classList.toggle('busy', busy); const sp = vb.querySelector('span'); if (sp) sp.textContent = busy ? '整理中' : '做成影片';
+    vb.classList.toggle('ico', r.width < 60);   /* 手機：深度模式是圓鈕，這顆也只留圖示 */
+    const h = vb.offsetHeight || 36, top = Math.round(r.top + (r.height - h) / 2) + 'px';
+    /* 深度模式靠右（電腦／平板）→ 放它左邊；手機深度模式被移到左上 → 放它右邊 */
+    if (r.left > innerWidth / 2) { vb.style.left = 'auto'; vb.style.right = Math.round(innerWidth - r.left + 8) + 'px'; }
+    else { vb.style.right = 'auto'; vb.style.left = Math.round(r.right + 8) + 'px'; }
+    vb.style.top = top;
+  }
+  setInterval(vbtn, 500); addEventListener('resize', () => setTimeout(vbtn, 80));
+
+  window.__mixLesson = { seg, kin, turn, end, tools, own, call, offer, make, open, close, flush: flushNow, cur: () => L, fs: FS, _script: script, _encode: encode, _decode: decode, exportMp4, now, list };
 })();

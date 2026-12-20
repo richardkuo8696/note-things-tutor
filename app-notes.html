@@ -5846,6 +5846,15 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
 #ntHo .hoMini .hoGoB{position:sticky;bottom:30px;z-index:2;min-height:60px;height:60px!important;font-size:18px!important;letter-spacing:.12em;border-radius:18px!important;box-shadow:0 10px 26px rgba(0,0,0,.28),0 0 0 8px var(--sheet)!important}
 #ntHo .hoMini .hoGoB svg{width:22px;height:22px}
 #ntHo .hoMini .hoTiny{position:sticky;bottom:-18px;z-index:2;margin:-6px -22px -18px;padding:8px 22px 14px;background:var(--sheet);text-align:center}
+/* 檔案管理「上課影片」（lesvid.js） */
+#nfList .lvItem{gap:10px}
+#nfList .lvItem > span{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
+#nfList .lvItem .lvB{flex:0 0 auto;min-height:34px;height:34px;padding:0 12px;font-size:13px;display:inline-flex;align-items:center;gap:5px}
+#ntFiles #nfList .lvItem .nfBtn.pri.lvB{background:var(--ink)!important;color:var(--pane)!important}
+#nfList .lvItem .lvB span{display:inline!important}
+#nfList .lvH{margin:18px 4px 6px;font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.04em}
+#nfList .lvNote{margin:6px 4px 10px;color:var(--mut);font-size:14px}
+@media (max-width:640px){#nfList .lvItem{flex-wrap:wrap;padding:8px 6px 8px 12px}#nfList .lvItem > b{flex:1 1 60%}#nfList .lvItem > span{flex:1 1 100%;order:3;padding-left:30px}}
 </style>
 <script>(function(){var e=document.getElementById("ntCss");try{var s=new CSSStyleSheet();s.replaceSync(e.textContent);document.adoptedStyleSheets=document.adoptedStyleSheets.concat([s]);e.remove();}catch(x){}})();</script>
 <script>
@@ -6144,6 +6153,7 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
     pen: svg('<path d="M4 20l3.6-.8L19 7.8a1.9 1.9 0 000-2.7l-.1-.1a1.9 1.9 0 00-2.7 0L4.8 16.4z"/>'),
     quiz: svg('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/>', 1.8),
     dev: svg('<rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M10.5 17.5h3"/>', 1.8),
+    vid: svg('<rect x="3" y="5.5" width="13" height="13" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/>', 1.8),
     cloud: svg('<path d="M7 18.5h10.5a4 4 0 00.6-7.95A6 6 0 006.4 9.3 4.6 4.6 0 007 18.5z"/>', 1.8),
     ho: svg('<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4"/><path d="M12 11.2c.3 2 1.3 3 3.3 3.3-2 .3-3 1.3-3.3 3.3-.3-2-1.3-3-3.3-3.3 2-.3 3-1.3 3.3-3.3z"/>', 1.8),
     split: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 4v16"/></svg>'
@@ -6332,7 +6342,7 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
       if (id === 'all') return true; if (id === 'note' || id === 'quiz') return r.lib === id;
       var p = id.split(':'); return r.lib === p[0] && (p[1] === 'none' ? !r.n.subjectId : r.n.subjectId === p[1]);
     };
-    var count = function (id) { if (id === 'dev') return window.__ntDev ? window.__ntDev.count() : ''; if (id === 'cloud') return window.__ntCloudView ? window.__ntCloudView.count() : ''; return id === 'trash' ? trash.length : live.filter(function (r) { return inF(r, id); }).length; };
+    var count = function (id) { if (id === 'dev') return window.__ntDev ? window.__ntDev.count() : ''; if (id === 'cloud') return window.__ntCloudView ? window.__ntCloudView.count() : ''; if (id === 'vid') return window.__ntLesVid ? window.__ntLesVid.count() : ''; return id === 'trash' ? trash.length : live.filter(function (r) { return inF(r, id); }).length; };
     /* 資料夾：全部 → 筆記（底下它的科目）→ 出題（底下它的科目）→ 垃圾桶 */
     var F = [{ id: 'all', name: '全部', color: '' }];
     ['note', 'quiz'].forEach(function (l) {
@@ -6344,12 +6354,14 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
     /* 雲端硬碟（12/20 Richard：雲端改在檔案管理這裡連）：內容由 handout.js 的 __ntCloudView 畫 */
     /* 裝置資料夾（12/20 Richard：資料存使用者自己的空間，裝置為主）：由 handout.js 的 __ntDev 畫 */
     if (window.__ntDev) F.push({ id: 'dev', name: '裝置資料夾', color: '', dev: true });
+    /* 上課影片（12/20 晚 Richard：上課時「做成影片」做好的精華影片在這裡看）：由 lesvid.js 的 __ntLesVid 畫 */
+    if (window.__ntLesVid) F.push({ id: 'vid', name: '上課影片', color: '', vid: true });
     if (window.__ntCloudView) F.push({ id: 'cloud', name: '雲端硬碟', color: '', cloud: true });
     if (trash.length) F.push({ id: 'trash', name: '垃圾桶', color: '', trash: true });
     if (sel === 'trash' && !trash.length) sel = 'all';
     if (!F.some(function (f) { return f.id === sel; })) sel = 'all';
     $('nfFolders').innerHTML = F.map(function (f) {
-      var ic = f.trash ? IC.trash : f.dev ? IC.dev : f.cloud ? IC.cloud : f.main === 'note' ? IC.pen : f.main === 'quiz' ? IC.quiz : IC.folder;
+      var ic = f.trash ? IC.trash : f.vid ? IC.vid : f.dev ? IC.dev : f.cloud ? IC.cloud : f.main === 'note' ? IC.pen : f.main === 'quiz' ? IC.quiz : IC.folder;
       return '<button type="button" data-f="' + esc(f.id) + '" class="' + (f.id === sel ? 'on' : '') + (f.trash ? ' tr' : '') + (f.sub ? ' sub' : '') + (f.main ? ' main' : '') + '"' + (f.color ? ' style="--c:' + esc(f.color) + '"' : '') + '><i>' + ic + '</i><span>' + esc(f.name) + '</span><em>' + count(f.id) + '</em></button>';
     }).join('') + '<div id="nfSel"></div>' + (window.__ntFoot ? window.__ntFoot() : '');
     /* 選中資料夾的底色：從上一個位置滑到新的位置 */
@@ -6363,6 +6375,7 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
       hl.style.transform = 'translateY(' + y + 'px)'; hl.style.height = on.offsetHeight + 'px'; selY = y;
     })();
     if (sel === 'dev' && window.__ntDev) { lastKey = 'dev'; $('nfList').classList.remove('sw'); window.__ntDev.draw($('nfHead'), $('nfList')); return; }
+    if (sel === 'vid' && window.__ntLesVid) { lastKey = 'vid'; $('nfList').classList.remove('sw'); window.__ntLesVid.draw($('nfHead'), $('nfList')); return; }
     if (sel === 'cloud' && window.__ntCloudView) { lastKey = 'cloud'; $('nfList').classList.remove('sw'); window.__ntCloudView.draw($('nfHead'), $('nfList')); return; }
     $('nfList').onclick = null;
     var isT = sel === 'trash';
@@ -7540,6 +7553,77 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
 
   window.__ntHandout = Gen;
   window.__ntCloudView = Cloud;
+})();
+
+</script>
+<script>
+/* 檔案管理「上課影片」（12/20 晚 Richard：上課時按「做成影片」做好的精華影片，要能在檔案管理直接看）。
+   上課紀錄和精華影片存在學習頁（同一個 App 裡的 MIX A，iframe #fT）的 IndexedDB「mixa_study」，播放器也在那邊
+   （mixa/lessons.js 的 __mixLesson）。這裡只列出來：按一下就切到學習頁、打開那堂課的播放器；整理、存成 MP4 也交給它。 */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var T = function () { try { var f = parent !== window && parent.document.getElementById('fT'); return f && f.contentWindow; } catch (e) { return null; } };
+  var LS = function () { var w = T(); return w && w.__mixLesson; };
+  var FA = function () { return window.__ntFilesApi; };
+  var svg = function (p, w) { return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 1.9) + '" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>'; };
+  var IC = {
+    vid: svg('<rect x="3" y="5.5" width="13" height="13" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/>', 1.8),
+    play: svg('<path d="M8 5.5v13l10.5-6.5z"/>', 1.8),
+    rec: svg('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/>', 1.8)
+  };
+  var items = null, busy = false, lastR = 0, msg = '', host = null, hooked = null;
+  var fmtT = function (s) { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  var day = function (t) { var d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  /* 切到學習頁再叫它做事（播放器、整理卡片都在學習頁上） */
+  var toLearn = function (f) {
+    var w = T(), m = LS(); if (!w || !m) { if (FA()) FA().toast('學習頁還沒準備好，等一下再試'); return; }
+    try { var b = parent.document.querySelector('#seg button[data-m="L"]'); if (b) b.click(); } catch (e) {}
+    setTimeout(function () { try { f(m); } catch (e) { if (FA()) FA().toast(e.message || String(e)); } }, 260);
+  };
+  var refresh = function () {
+    var m = LS(); if (!m || !m.list) { msg = '學習頁還沒準備好（先打開一次學習頁）'; items = null; redraw(); return; }
+    if (busy) return; busy = true; msg = ''; lastR = Date.now();
+    var c0 = window.__ntLesVid.count(); m.list().then(function (a) { items = a || []; if (window.__ntLesVid.count() !== c0 && FA() && document.getElementById('nfFolders')) FA().go(FA().sel()); }).catch(function (e) { msg = '讀不到上課紀錄：' + (e.message || e); }).then(function () { busy = false; redraw(); });
+  };
+  var hook = function () { var w = T(); if (!w || hooked === w) return; hooked = w; try { w.addEventListener('mixvid', function () { items = null; refresh(); }); } catch (e) {} };
+  var redraw = function () { if (host && host.list.isConnected && FA() && FA().sel() === 'vid') draw(host.head, host.list); };
+  var draw = function (head, list) {
+    host = { head: head, list: list }; hook();
+    var vids = (items || []).filter(function (x) { return x.hl; }), rest = (items || []).filter(function (x) { return !x.hl; });
+    head.innerHTML = '<b>上課影片</b><span>' + (items ? vids.length + ' 部精華影片・' + items.length + ' 堂課' : busy ? '讀取中…' : '') + '</span>';
+    var bar = '<div class="hoBar"><button type="button" class="nfBtn" data-v="all">' + IC.rec + '<span>打開上課紀錄</span></button></div>' + (msg ? '<p class="hoMsg">' + esc(msg) + '</p>' : '');
+    var row = function (x, i, kind) {
+      var t = esc(x.title || x.subj || '上課 ' + day(x.start));
+      var sub = (x.subj && x.title ? esc(x.subj) + '・' : '') + day(x.start) + '・' + (kind === 'v' ? '精華 ' + fmtT(x.hl.dur) : x.making ? '整理中…' : '約 ' + x.mins + ' 分鐘・還沒做成影片');
+      return '<div class="nfItem lvItem" role="button" tabindex="0" data-lv="' + esc(x.id) + '" data-k="' + kind + '"' + (i < 14 ? ' style="--i:' + i + '"' : '') + '><i>' + (kind === 'v' ? IC.vid : IC.rec) + '</i><b>' + t + '</b><span>' + sub + '</span>' +
+        (kind === 'v' ? '<button type="button" class="nfBtn lvB" data-a="mp4">存成 MP4</button><button type="button" class="nfBtn pri lvB" data-a="hl">' + IC.play + '<span>看</span></button>'
+          : (x.making ? '' : '<button type="button" class="nfBtn lvB" data-a="make">做成影片</button>') + '<button type="button" class="nfBtn lvB" data-a="raw">重播</button>') + '</div>';
+    };
+    var body = '';
+    if (items) {
+      if (!items.length) body = '<div class="hoInfo"><p>還沒有上課紀錄。上課時按右上「做成影片」，就會把這次上課整理成精華影片（用你的聲音重新配音），做好會出現在這裡。</p></div>';
+      else {
+        body = vids.length ? vids.map(function (x, i) { return row(x, i, 'v'); }).join('') : '<p class="lvNote">還沒有精華影片。上課時按右上「做成影片」，或在下面的課按「做成影片」。</p>';
+        if (rest.length) body += '<p class="lvH">其他上課紀錄</p>' + rest.map(function (x, i) { return row(x, vids.length + i, 'r'); }).join('');
+      }
+    }
+    list.innerHTML = bar + body;
+    list.onclick = function (e) {
+      var b = e.target.closest('[data-v]'); if (b) { toLearn(function (m) { m.open(); }); return; }
+      var r = e.target.closest('[data-lv]'); if (!r) return;
+      var id = r.dataset.lv, a = e.target.closest('[data-a]'), k = a ? a.dataset.a : (r.dataset.k === 'v' ? 'hl' : 'raw');
+      if (k === 'hl' || k === 'raw') toLearn(function (m) { m.open(id, k); });
+      else if (k === 'make') toLearn(function (m) { m.make(id); });
+      else if (k === 'mp4') toLearn(function (m) { m.exportMp4(id, 'hl'); });
+    };
+    list.onkeydown = function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-lv]')) { e.preventDefault(); e.target.click(); } };
+    if (!busy && (!items && !msg || Date.now() - lastR > 5000)) refresh();
+  };
+  window.__ntLesVid = { draw: draw, count: function () { return items ? items.filter(function (x) { return x.hl; }).length || '' : ''; }, refresh: refresh };
+  /* 開檔案頁時背景先讀一次，左邊的數字才有 */
+  setTimeout(function () { if (LS()) refresh(); }, 2500);
 })();
 
 </script>
