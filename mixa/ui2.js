@@ -75,7 +75,7 @@
     ...[2, 3, 4, 5, 6, 7, 8].map(n => `html body.ui2 #settings.show>*:nth-child(${n}){animation-delay:${(n - 1) * 0.035}s}`),
     /* 設定底下一排按鈕字不折行 */
     /* 設定、筆記面板開著時，底下的語音鍵、打字鍵、小麥克風、手勢提示整組淡出（以前打字鍵／小麥克風層級比面板高，浮在面板上面） */
-    'body.ui2:has(:is(#settings,#clov).show) :is(#dock,#mxKb,.mxVoice,#uxHand,#v15kb,#cvBtn,#cvBar){opacity:0!important;pointer-events:none!important;transition:opacity .25s ease!important}',
+    'body.ui2:has(:is(#settings,#clov).show) :is(#dock,#mxKb,#mxMicP,.mxVoice,#uxHand,#v15kb,#cvBtn,#cvBar,#cmpHud,#btPill){opacity:0!important;pointer-events:none!important;transition:opacity .25s ease!important}',
     'html body.ui2 #settings .mxLpBlk div:has(>button){display:flex!important;flex-wrap:wrap;gap:6px}html body.ui2 #settings .mxLpBlk div>button{white-space:nowrap;flex:1 0 auto;width:auto!important}',
     /* 勾選框、單選：黑白（深色金）＋勾下去彈一下 */
     'body.ui2 :is(#settings,.pop) input:is([type=checkbox],[type=radio]){accent-color:var(--ink,#111)}[data-theme=ntd] :is(#settings,.pop) input:is([type=checkbox],[type=radio]){accent-color:#e3c48d}',
