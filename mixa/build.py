@@ -260,8 +260,14 @@ def resume_app(s):
     s = sub1(s, "function sendText(t){try{GT.userText();}catch(e){}window.__stuTx=t;if(!wantLive){pending=t;start();return;}",
              "function sendText(t){try{GT.userText();}catch(e){}window.__stuTx=t;if(!wantLive){pending=(pending&&pending!==t&&/^（我點了左側/.test(pending)?pending+'\\n':'')+t;start();return;}", '接續：點標籤後第一句一起送')
     s = sub1(s, "if(sj)topicTool(a);try{V15.plan(V15.tpName||sj,(V15.stu||{}).x);}catch(e){}}catch(e){console.warn('[v15] topic',e);}return {id:fc.id,name:fc.name,response:LSG('v15_nb_off')?{result:'ok'}:{result:'ok',scheduling:'SILENT'}};}",
-             "let tres='';if(sj){const pc=cur&&cur.id;topicTool(a);try{if(window.__mixResume&&cur&&(cur.id!==pc||!__mixResume.armed())){__mixResume.picked(cur);tres=__mixResume.ctx();}}catch(e){}}try{V15.plan(V15.tpName||sj,(V15.stu||{}).x);}catch(e){}}catch(e){console.warn('[v15] topic',e);}const tr=tres?'ok。'+tres:'ok';return {id:fc.id,name:fc.name,response:LSG('v15_nb_off')?{result:tr}:{result:tr,scheduling:'SILENT'}};}",
+             "if(sj){const pc=cur&&cur.id;topicTool(a);try{if(window.__mixResume&&cur&&(cur.id!==pc||!__mixResume.armed())){__mixResume.picked(cur);tres=__mixResume.ctx();}}catch(e){}}try{V15.plan(V15.tpName||sj,(V15.stu||{}).x);}catch(e){}}catch(e){console.warn('[v15] topic',e);}const tr=tres?'ok。'+tres:'ok';return {id:fc.id,name:fc.name,response:LSG('v15_nb_off')?{result:tr}:{result:tr,scheduling:'SILENT'}};}",
              '接續：換標籤時告訴老師上次的進度')
+    # 12/20 晚：tres 原本宣告在 try 裡、在外面用 → ReferenceError，整批工具回覆丟掉，老師呼叫 topic 的那回合卡住
+    s = sub1(s, "if(fc.name==='topic'){try{const sj=String(a.subject||'').trim();",
+             "if(fc.name==='topic'){let tres='';try{const sj=String(a.subject||'').trim();", '接續：tres 宣告在 try 外')
+    # 12/20 晚：上課中換標籤，新標籤的空白畫板會跳出首頁（今天想搞懂什麼），分鏡看到首頁就收起 → 上課到一半回首頁。分鏡正在播時換標籤不顯示首頁
+    s = sub1(s, "if(changed){Board.load(rec(c.id).ops);Board.run('clear');}",
+             "if(changed){const mxS=!!(window.__mixShowing&&window.__mixShowing());Board.load(rec(c.id).ops);Board.run('clear');if(mxS){try{Idle.hide();}catch(e){}setTimeout(()=>{try{if(window.__mixShowing&&window.__mixShowing())Idle.hide();}catch(e){}},450);}}", '換標籤時分鏡在播就不回首頁')
     # 雲端同步（mixa/resume.js 跟著學習檔案同步）：別台有、這台沒有的標籤補進左側；這台刪掉的標籤記下來，別台不再補回
     # 擋換科目的規則（學生上次換主題後沒開口就不准換）是防老師自己亂換；程式依學生的話判斷的科目（autotopic-）不受它擋。
     # 12/20 晚紀錄：學生說「教我竹枝詞」的搶先回答回合還沒送出聽寫，判斷出的新科目被擋，留在上次的資料結構
