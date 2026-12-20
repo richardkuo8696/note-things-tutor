@@ -71,7 +71,10 @@
      12/20 Richard：「不用每次暫停都問」。根因：App 的語音鍵關掉（暫停）就會關連線，以前把關連線當成下課 → 每次暫停都問，
      而且下一段還被切成另一堂課。現在只有學生說要下課、或老師判斷教完（end_lesson），而且這堂課已經有一段像樣的內容，才問。
      同一堂課以隔 30 分鐘沒有新畫面為界。 */
-  function end() { if (!L) return; snap(); flushNow(); }
+  function end() { if (!L) return; snap(); flushNow(); setTimeout(() => offer('結束語音', 1), 600); }
+  /* 12/20 晚 Richard：下課後找不到影片、也沒跳出來問。根因是上面那次改成「關語音不問」（PR 345），結果結束語音、切去筆記也都不問了。
+     現在：結束語音時，只要這堂已經上了一段像樣的內容（約 4 段、4 分鐘以上）就跳一張小卡（看重播／整理精華／存成影片），
+     同一堂課問過一次之後，要再多上 4 段以上才會再出現，所以中途暫停不會一直跳。 */
   const TOOLS = [{ name: 'end_lesson', description: '這堂課的內容已經教完、或學生說要下課／今天先到這裡時呼叫。程式會在畫面上問學生要不要把這堂課整理成精華影片（你不用自己問）。呼叫後用一兩句話總結今天學了什麼並道別。學生只是暫停、還要繼續上，就不要呼叫。',
     input_schema: { type: 'object', properties: { why: { type: 'string', description: '為什麼判斷這堂課結束，一句話' } } } }];
   const tools = () => on() ? TOOLS : [];
@@ -83,15 +86,16 @@
   const spoken = l => (l.segs || []).reduce((n, s) => n + s.frames.reduce((m, f, k) => m + String((s.said && s.said[k]) || f.say || '').replace(/\s/g, '').length, 0), 0);
   const mins = l => { const c = spoken(l); return Math.max(1, Math.round(c / 4.6 / 60)); };
   let card = null;
-  function offer(why) {
+  function offer(why, quiet) {
     if (!on() || !L) return; snap();
-    if (L.asked === 1 || (L.asked === 2 && !L.hlStale)) return;
-    if (L.segs.length < 4 || spoken(L) < 1200) { log('上課紀錄', '這堂課太短，不問精華影片（' + why + '）'); return; }
-    L.asked = 1; flushNow(); log('上課紀錄', '問要不要整理精華影片（' + why + '）');
-    const m = mins(L), id = L.id;
-    showCard('這堂課要整理成精華影片嗎？',
-      '會由 AI 挑出重點、重新排順序、補上串場，再用你的聲音重新配音，動畫用這堂課畫好的。大約 ' + m + ' 分鐘的內容會濃縮成約 ' + Math.max(1, Math.round(m * 0.5)) + ' 分鐘。會多花一點 token（一堂大約 NT$1–3）。',
-      [['整理成精華影片', () => { L.asked = 2; L.hlStale = 0; flushNow().then(() => make(id)); }], ['先不要', () => { hideCard(); log('上課紀錄', '先不整理（之後可以在上課紀錄裡整理）'); }]]);
+    if (card || making.has(L.id)) return;
+    if (L.segs.length < 4 || spoken(L) < 1200) { log('上課紀錄', '這堂課還短，先不問精華影片（' + why + '）'); return; }
+    if (L.askN && L.segs.length < L.askN + 4) return;   /* 問過了：要再多上 4 段才再問 */
+    L.askN = L.segs.length; L.asked = 1; flushNow(); log('上課紀錄', '問要不要整理精華影片（' + why + '）');
+    const m = mins(L), id = L.id, l = L;
+    showCard('這堂課存好了（約 ' + m + ' 分鐘）',
+      '可以直接看重播，或整理成約 ' + Math.max(1, Math.round(m * 0.5)) + ' 分鐘的精華影片（用你的聲音重新配音，約 NT$1–3），之後能存成 MP4。',
+      [['整理成精華影片', () => { l.asked = 2; l.hlStale = 0; flushNow().then(() => make(id)); }], ['看重播', () => { hideCard(); open(id, 'raw'); }], ['關閉', () => { hideCard(); log('上課紀錄', '先不整理（之後可以在上課紀錄裡整理）'); }]], null, quiet ? 30000 : 0);
   }
   const css = document.createElement('style');
   css.textContent =
@@ -124,13 +128,13 @@
       if (!c) c = getComputedStyle(document.body).backgroundColor; const m = (c.match(/[\d.]+/g) || [255, 255, 255]).map(Number), lum = (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255;
       const bg = 'rgb(' + m[0] + ',' + m[1] + ',' + m[2] + ')'; if (el) { el.style.setProperty('--mxbg', bg); el.style.setProperty('--mxfg', lum < .42 ? '#f2f2f2' : '#111'); } return { dark: lum < .42, lum, bg }; } catch (e) { return { dark: false, lum: 1, bg: '#fff' }; } }
   const addCss = () => { if (!css.parentNode) document.head.appendChild(css); };
-  function showCard(title, text, btns, bar) {
+  function showCard(title, text, btns, bar, autoHide) {
     addCss(); hideCard(); card = document.createElement('div'); card.className = 'mxCard'; card.setAttribute('role', 'dialog'); theme(card);
     const b = document.createElement('b'); b.textContent = title; const p = document.createElement('p'); p.textContent = text; card.append(b, p);
     if (bar != null) { const r = document.createElement('div'); r.className = 'mxBar'; r.innerHTML = '<i></i>'; r.firstChild.style.width = Math.round(bar * 100) + '%'; card.appendChild(r); }
     const row = document.createElement('div'); row.className = 'row';
     (btns || []).forEach(([t, f], i) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'mxBtn' + (i === 0 ? ' pri' : ''); x.textContent = t; x.onclick = f; row.appendChild(x); });
-    if (row.children.length) card.appendChild(row); document.body.appendChild(card); return card; }
+    if (row.children.length) card.appendChild(row); document.body.appendChild(card); const me = card; if (autoHide) setTimeout(() => { if (card === me) hideCard(); }, autoHide); return card; }
   function hideCard() { if (card) { card.remove(); card = null; } }
 
   /* ---------- 整理成精華：Sonnet 濃縮重排＋串場 ---------- */
@@ -219,20 +223,20 @@ says 的數量要等於那一段的格數。不要其他文字。`;
       if (L && L.id === id) L.hlStale = 0;
       const u = h.usage || {}, usd = ((u.input_tokens || 0) * 3 + (u.output_tokens || 0) * 15) / 1e6;
       log('上課紀錄', '精華影片完成：' + fmtT(h.dur) + '，聲音 ' + Math.round(h.bytes / 1024) + ' KB，Sonnet 約 US$' + usd.toFixed(3));
-      showCard('精華影片整理好了', '「' + (h.title || l.title || id) + '」' + fmtT(h.dur) + (ok < cl.filter(c => c.text).length ? '（有幾格配音失敗，會只顯示字幕）' : '') + '。可以在設定的「上課紀錄」重看。', [['現在看', () => { hideCard(); open(id, 'hl'); }], ['稍後', hideCard]]);
+      showCard('精華影片整理好了', '「' + (h.title || l.title || id) + '」' + fmtT(h.dur) + (ok < cl.filter(c => c.text).length ? '（有幾格配音失敗，會只顯示字幕）' : '') + '。可以在設定的「上課紀錄」重看。', [['現在看', () => { hideCard(); open(id, 'hl'); }], ['存成影片', () => exportMp4(id, 'hl')], ['稍後', hideCard]]);
     } catch (e) { log('上課紀錄', '整理精華失敗：' + (e.message || e)); showCard('精華影片沒有整理成功', String(e.message || e) + '。之後可以在設定的「上課紀錄」再按一次整理。', [['重試', () => { making.delete(id); make(id); }], ['關閉', hideCard]]); }
     finally { making.delete(id); } }
   const fmtT = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + pad(s % 60); };
 
   /* ---------- 上課紀錄頁：列表＋播放器 ---------- */
-  const ICON = { back: '<path d="M15 5l-7 7 7 7"/>', play: '<path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/>', pause: '<path d="M8 5v14M16 5v14" stroke-width="3"/>', prev: '<path d="M6 5v14M19 5l-9 7 9 7z" fill="currentColor"/>', next: '<path d="M18 5v14M5 5l9 7-9 7z" fill="currentColor"/>', cc: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M10 10.5a2 2 0 1 0 0 3M17 10.5a2 2 0 1 0 0 3"/>', del: '<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>' };
+  const ICON = { dl: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', back: '<path d="M15 5l-7 7 7 7"/>', play: '<path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/>', pause: '<path d="M8 5v14M16 5v14" stroke-width="3"/>', prev: '<path d="M6 5v14M19 5l-9 7 9 7z" fill="currentColor"/>', next: '<path d="M18 5v14M5 5l9 7-9 7z" fill="currentColor"/>', cc: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M10 10.5a2 2 0 1 0 0 3M17 10.5a2 2 0 1 0 0 3"/>', del: '<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>' };
   const ib = (n, t) => '<button type="button" class="ib" data-a="' + n + '" title="' + t + '" aria-label="' + t + '"><svg viewBox="0 0 24 24">' + ICON[n] + '</svg></button>';
   let R = null, PL = null;
   function root() {
     if (R) return R; addCss(); R = document.createElement('div'); R.id = 'mxRec';
     R.innerHTML = '<div class="hd">' + ib('back', '返回') + '<b>上課紀錄</b></div><div class="cs"></div><div class="ls"></div>' +
       '<div class="pl"><div class="stg"></div><div class="sub"></div><div class="ctl">' + ib('prev', '上一格') + ib('play', '播放') + ib('next', '下一格') +
-      '<div class="prog"><i></i><u></u></div><span class="tm">0:00 / 0:00</span>' + ib('cc', '字幕') + '<div class="seg"><button type="button" data-v="hl">精華版</button><button type="button" data-v="raw">原版</button></div></div><div class="ch"></div></div>';
+      '<div class="prog"><i></i><u></u></div><span class="tm">0:00 / 0:00</span>' + ib('cc', '字幕') + ib('dl', '存成影片') + '<div class="seg"><button type="button" data-v="hl">精華版</button><button type="button" data-v="raw">原版</button></div></div><div class="ch"></div></div>';
     document.body.appendChild(R);
     R.querySelector('[data-a=back]').onclick = () => { if (PL) { stopPl(); showList(); } else close(); };
     R.querySelector('[data-a=play]').onclick = () => PL && (PL.playing ? pause() : resume());
@@ -262,6 +266,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
       const bt = (t, f, pri) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'mxBtn' + (pri ? ' pri' : ''); x.textContent = t; x.onclick = e => { e.stopPropagation(); f(x); }; row.appendChild(x); return x; };
       if (h) bt('看精華版', () => openPl(id, 'hl'), 1); bt('看原版', () => openPl(id, 'raw'), !h);
       if (!making.has(id)) bt(h ? '重新整理精華' : '整理成精華影片', x => { x.disabled = true; x.textContent = '整理中…'; make(id); });
+      if (h) bt('存成影片', () => exportMp4(id, 'hl'));
       let arm = 0; bt('刪除', x => { if (Date.now() - arm > 4000) { arm = Date.now(); x.textContent = '再按一次確定刪除'; return; } Promise.all([FS.del(P.les(id)), FS.del(P.hl(id)), FS.del(P.au(id))]).then(() => { if (L && L.id === id) { L = null; refs = []; } showList(); }); });
       it.appendChild(row); it.onclick = () => openPl(id, h ? 'hl' : 'raw'); ls.appendChild(it); } }
 
@@ -305,21 +310,24 @@ says 的數量要等於那一段的格數。不要其他文字。`;
     fr.remove(); fr = null; await mountFr(); if (PL !== P2 || P2.dead) return; Object.entries(P2.l.kin || {}).forEach(([key, spec]) => post({ cmd: 'kin', key, spec }));
     P2.item = -1; const off = P2.off; await show(P2.n); P2.off = off; if (was) startClip(); }
   function stopPl() { if (!PL) return; PL.dead = true; try { PL.src && PL.src.stop(); } catch (e) {} clearTimeout(PL.tm); cancelAnimationFrame(PL.raf); if (fr) { post({ cmd: 'stop', id: 'x' }); fr.remove(); fr = null; } PL = null; }
+  /* 片段清單：精華版＝精華稿的每一格；原版＝原本每段的每一格（時間照原本換格的時間）。播放和存成影片共用 */
+  function plan(l, h, au, mode) { let items, clips;
+    if (mode === 'hl') { items = h.items.map(it => ({ seg: l.segs[it.seg], title: (l.segs[it.seg] || {}).title || '' })); clips = h.clips.map((c, j) => ({ i: c.i, k: c.k, text: c.text, dur: c.dur, a: au && au.clips ? au.clips[j] : null }));
+      items.forEach((it, j) => { it.says = clips.filter(c => c.i === j).map(c => c.text); }); }
+    else { items = l.segs.map(s => ({ seg: s, title: s.title || '', says: s.frames.map((f, k) => String((s.said && s.said[k]) || f.say || '')) })); clips = [];
+      items.forEach((it, j) => it.says.forEach((t, k) => { const c = it.seg.cues || [], a = c[k], b = c[k + 1]; const est = Math.max(2.2, t.replace(/\s/g, '').length / 4.6 + .6); const d = a != null && b != null && b > a ? Math.min(60, (b - a) / 1000) : est; clips.push({ i: j, k, text: t, dur: d, a: null }); })); }
+    items.forEach(it => { if (!it.seg) it.seg = { title: '', frames: it.says.map(t => ({ say: t || ' ', show: {} })) }; });
+    return { items, clips }; }
   async function openPl(id, mode) { { const c = R && R.querySelector('.cs'); if (c) c.style.display = 'none'; }
     stopPl(); const ls = R.querySelector('.ls'); ls.style.display = 'none'; const pl = R.querySelector('.pl'); pl.style.display = 'flex'; R.querySelector('.sub').textContent = '讀取中…';
     let l = null, h = null, au = null; try { l = await FS.get(P.les(id)); h = await FS.get(P.hl(id)); if (h && mode === 'hl') au = await FS.get(P.au(id)); } catch (e) {}
     if (!l) { R.querySelector('.sub').textContent = '找不到這堂課'; return; } if (mode === 'hl' && !h) mode = 'raw';
     R.querySelectorAll('.seg button').forEach(b => { b.classList.toggle('on', b.dataset.v === mode); b.disabled = b.dataset.v === 'hl' && !h; });
     R.querySelector('.hd b').textContent = (mode === 'hl' ? '精華版：' : '原版：') + ((h && h.title) || l.title || id);
-    /* 片段清單：精華版＝精華稿的每一格；原版＝原本每段的每一格（時間照原本換格的時間） */
-    let items, clips;
-    if (mode === 'hl') { items = h.items.map(it => ({ seg: l.segs[it.seg], title: (l.segs[it.seg] || {}).title || '' })); clips = h.clips.map((c, j) => ({ i: c.i, k: c.k, text: c.text, dur: c.dur, a: au && au.clips ? au.clips[j] : null }));
-      items.forEach((it, j) => { it.says = clips.filter(c => c.i === j).map(c => c.text); }); }
-    else { items = l.segs.map(s => ({ seg: s, title: s.title || '', says: s.frames.map((f, k) => String((s.said && s.said[k]) || f.say || '')) })); clips = [];
-      items.forEach((it, j) => it.says.forEach((t, k) => { const c = it.seg.cues || [], a = c[k], b = c[k + 1]; const est = Math.max(2.2, t.replace(/\s/g, '').length / 4.6 + .6); const d = a != null && b != null && b > a ? Math.min(60, (b - a) / 1000) : est; clips.push({ i: j, k, text: t, dur: d, a: null }); })); }
-    items = items.filter(it => it.seg);
+    const pn = plan(l, h, au, mode), items = pn.items, clips = pn.clips;
     const total = clips.reduce((a, c) => a + c.dur, 0);
     PL = { id, mode, l, items, clips, total, n: 0, playing: false, item: -1, kf: -1, off: 0, t0: 0, buf: new Map(), dead: false };
+    R.querySelector('[data-a=dl]').onclick = () => { pause(); exportMp4(id, mode); };
     const prog = R.querySelector('.prog'); prog.querySelectorAll('s').forEach(x => x.remove()); let acc = 0;
     clips.forEach((c, j) => { if (c.k === 0 && j > 0) { const s = document.createElement('s'); s.style.left = (acc / total * 100) + '%'; prog.appendChild(s); } acc += c.dur; });
     const ch = R.querySelector('.ch'); ch.innerHTML = ''; items.forEach((it, j) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = (j + 1) + '. ' + (it.title || '第 ' + (j + 1) + ' 段'); b.onclick = () => { const n = clips.findIndex(c => c.i === j); if (n >= 0) seek(n, true); }; ch.appendChild(b); });
@@ -350,6 +358,73 @@ says 的數量要等於那一段的格數。不要其他文字。`;
   function tick() { const P2 = PL; if (!P2 || P2.dead) return; let t = 0; for (let j = 0; j < P2.n; j++) t += P2.clips[j].dur; t += P2.playing ? Math.min(P2.clips[P2.n].dur, (performance.now() - P2.t0) / 1000) : P2.off;
     R.querySelector('.prog u').style.width = (P2.total ? Math.min(100, t / P2.total * 100) : 0) + '%'; R.querySelector('.tm').textContent = fmtT(t) + ' / ' + fmtT(P2.total); P2.raf = requestAnimationFrame(tick); }
 
+  /* ---------- 存成影片（MP4 下載到裝置） ----------
+     不錄螢幕：另開一個看不見的分鏡畫面，自己一步一步推時間（跟上課同一個引擎，SB.advance），每一步拍一張（html-to-image），
+     WebCodecs 壓成 H.264，聲音用精華版的配音（AAC，不支援就 Opus），mp4-muxer 封裝成 MP4。比即時播快、不用授權錄螢幕，手機平板也能用。 */
+  const MUX = '@@MP4MUX@@', VW = 1280, VH = 720, FPS = 12;
+  let exporting = false;
+  const loadMux = () => window.Mp4Muxer ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = MUX; sc.onload = () => ok(); sc.onerror = () => no(new Error('載入影片封裝程式失敗')); document.head.appendChild(sc); });
+  async function pickCfg() {
+    for (const codec of ['avc1.4d0028', 'avc1.42001f', 'avc1.640028']) { const c = { codec, width: VW, height: VH, bitrate: 1200000, framerate: FPS }; try { if ((await VideoEncoder.isConfigSupported(c)).supported) return c; } catch (e) {} }
+    return null; }
+  async function pickAud(sr) {
+    for (const [codec, mux] of [['mp4a.40.2', 'aac'], ['opus', 'opus']]) { const c = { codec, sampleRate: sr, numberOfChannels: 1, bitrate: 64000 }; try { if ((await AudioEncoder.isConfigSupported(c)).supported) return { c, mux }; } catch (e) {} }
+    return null; }
+  async function exportMp4(id, mode) {
+    if (exporting) return; if (!window.VideoEncoder || !window.AudioEncoder) { showCard('這個瀏覽器不能存影片', '請用電腦或平板的 Chrome 開網頁版再試一次。', [['關閉', hideCard]]); return; }
+    exporting = true; let cancel = false, fr2 = null;
+    const prog = (t, x) => showCard('存成影片中', t, [['取消', () => { cancel = true; }]], x);
+    try {
+      prog('準備中…', 0);
+      const l = await FS.get(P.les(id)), h = await FS.get(P.hl(id)), au = h && mode !== 'raw' ? await FS.get(P.au(id)) : null; if (!l) throw new Error('找不到這堂課');
+      const md = h && mode !== 'raw' ? 'hl' : 'raw', pn = plan(l, h, au, md);
+      await loadMux(); const vc = await pickCfg(); if (!vc) throw new Error('這台裝置不能壓 H.264 影片');
+      /* 聲音：每格的配音接成一條（48 kHz）；沒有聲音的格補靜音。每格的長度以聲音為準 */
+      const SRA = 48000, actx = new OfflineAudioContext(1, 1, SRA), bufs = [];
+      for (let j = 0; j < pn.clips.length; j++) { const c = pn.clips[j]; let b = null; try { b = c.a ? await decode(c.a, actx) : null; } catch (e) {} bufs.push(b); if (b) c.dur = Math.max(.3, b.duration); }
+      const nS = pn.clips.reduce((a, c) => a + Math.round(c.dur * FPS), 0), total = Math.round(pn.clips.reduce((a, c) => a + Math.round(c.dur * FPS) / FPS, 0) * SRA);
+      const pcm = new Float32Array(total); let o = 0;
+      pn.clips.forEach((c, j) => { const n = Math.round(Math.round(c.dur * FPS) / FPS * SRA), b = bufs[j]; if (b) { const d = b.getChannelData(0), k = b.sampleRate / SRA; for (let i = 0; i < n && o + i < total; i++) { const x = i * k, i0 = Math.floor(x); if (i0 + 1 < d.length) pcm[o + i] = d[i0] + (d[i0 + 1] - d[i0]) * (x - i0); else if (i0 < d.length) pcm[o + i] = d[i0]; } } o += n; });
+      const ac = await pickAud(SRA);
+      const M = window.Mp4Muxer, target = new M.ArrayBufferTarget();
+      const mux = new M.Muxer({ target, video: { codec: 'avc', width: VW, height: VH, frameRate: FPS }, ...(ac ? { audio: { codec: ac.mux, numberOfChannels: 1, sampleRate: SRA } } : {}), fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
+      let err = null; const ve = new VideoEncoder({ output: (ch, meta) => mux.addVideoChunk(ch, meta), error: e => { err = e; } }); ve.configure(vc);
+      if (ac) { const ae = new AudioEncoder({ output: (ch, meta) => mux.addAudioChunk(ch, meta), error: e => { err = e; } }); ae.configure(ac.c);
+        for (let i = 0; i < total; i += SRA) { const n = Math.min(SRA, total - i); ae.encode(new AudioData({ format: 'f32', sampleRate: SRA, numberOfFrames: n, numberOfChannels: 1, timestamp: Math.round(i / SRA * 1e6), data: pcm.subarray(i, i + n) })); }
+        await ae.flush(); ae.close(); }
+      /* 看不見的分鏡畫面（固定 1280×720） */
+      const th = theme(); fr2 = document.createElement('iframe'); fr2.setAttribute('aria-hidden', 'true'); fr2.tabIndex = -1;
+      fr2.style.cssText = 'position:fixed;left:-20000px;top:0;width:' + VW + 'px;height:' + VH + 'px;border:0;pointer-events:none';
+      fr2.src = 'mixa/engine.html?nosub=1&w=' + VW + '&h=' + VH + (th.dark ? '&dk=1&lum=' + th.lum.toFixed(3) + '&bg=' + encodeURIComponent(th.bg) : ''); document.body.appendChild(fr2);
+      await new Promise((ok, no) => { const t0 = Date.now(); const f = () => { try { if (fr2.contentWindow.__sbReady && fr2.contentWindow.htmlToImage) return ok(); } catch (e) {} if (Date.now() - t0 > 20000) no(new Error('畫面載入逾時')); else setTimeout(f, 100); }; f(); });
+      const W2 = fr2.contentWindow, SB = W2.SB, stg = W2.document.getElementById('stage'), HI = W2.htmlToImage;
+      Object.entries(l.kin || {}).forEach(([key, spec]) => W2.postMessage({ cmd: 'kin', key, spec }, '*'));
+      await new Promise(r2 => setTimeout(r2, 300));
+      let fcss = ''; try { fcss = await HI.getFontEmbedCSS(stg); } catch (e) {}
+      const cv = document.createElement('canvas'); cv.width = VW; cv.height = VH; const g = cv.getContext('2d');
+      let fi = 0, cur = -1; const t0 = performance.now();
+      for (const c of pn.clips) {
+        if (c.i !== cur) { cur = c.i; const it = pn.items[c.i]; SB.cueT = []; await SB.load({ title: it.seg.title || '', frames: it.seg.frames.map((f, k) => Object.assign({}, f, { say: it.says[k] || ' ' })), cue: true }); }
+        if (c.k > 0) SB.cue(c.k);
+        const n = Math.round(c.dur * FPS);
+        for (let q = 0; q < n; q++) {
+          if (cancel) throw new Error('已取消'); if (err) throw err;
+          SB.advance(1 / FPS);
+          try { (SB.kin || new Map()).forEach(e => { if (!e.p) return; try { if (e.p.playing) e.p.pause(); e._t = (e._t || 0) + 1 / FPS; e.p.seek(e._t); } catch (x) {} }); } catch (x) {}
+          let im = null; try { im = await HI.toCanvas(stg, { width: VW, height: VH, pixelRatio: 1, backgroundColor: th.bg || '#fff', fontEmbedCSS: fcss || undefined, skipFonts: !fcss }); } catch (x) { im = null; }
+          if (im) { g.fillStyle = th.bg || '#fff'; g.fillRect(0, 0, VW, VH); g.drawImage(im, 0, 0, VW, VH); }
+          const vf = new VideoFrame(cv, { timestamp: Math.round(fi * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); ve.encode(vf, { keyFrame: fi % (FPS * 3) === 0 }); vf.close(); fi++;
+          while (ve.encodeQueueSize > 6) await new Promise(r2 => setTimeout(r2, 5));
+          if (fi % 6 === 0) { const el = (performance.now() - t0) / 1000, left = el / fi * (nS - fi); prog('第 ' + fmtT(fi / FPS) + '／' + fmtT(nS / FPS) + '，大約還要 ' + fmtT(left) + '。可以先做別的事，這頁不要關。', fi / nS); await new Promise(r2 => setTimeout(r2, 0)); } } }
+      await ve.flush(); ve.close(); if (err) throw err; mux.finalize();
+      const blob = new Blob([target.buffer], { type: 'video/mp4' }), url = URL.createObjectURL(blob);
+      const name = String((h && h.title) || l.title || id).replace(/[\\/:*?"<>|]/g, '').slice(0, 40) + (md === 'hl' ? '（精華）' : '') + '.mp4';
+      const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 120000);
+      log('上課紀錄', '存成影片：' + name + ' ' + Math.round(blob.size / 1024) + ' KB');
+      showCard('影片存好了', '「' + name + '」已下載到這台裝置（' + (blob.size / 1048576).toFixed(1) + ' MB）。沒看到的話，到瀏覽器的下載清單找。', [['關閉', hideCard]]);
+    } catch (e) { log('上課紀錄', '存成影片失敗：' + (e.message || e)); showCard(cancel ? '已取消存影片' : '影片沒有存成功', cancel ? '' : String(e.message || e), [['關閉', hideCard]]); }
+    finally { exporting = false; if (fr2) fr2.remove(); } }
+
   /* ---------- 設定頁：開關＋打開上課紀錄 ---------- */
   function inject() {
     if (!document.body) return; addCss();
@@ -366,5 +441,5 @@ says 的數量要等於那一段的格數。不要其他文字。`;
   addEventListener('hashchange', hash); setTimeout(hash, 600);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushNow(); });
 
-  window.__mixLesson = { seg, kin, turn, end, tools, own, call, offer, make, open, close, flush: flushNow, cur: () => L, fs: FS, _script: script, _encode: encode, _decode: decode };
+  window.__mixLesson = { seg, kin, turn, end, tools, own, call, offer, make, open, close, flush: flushNow, cur: () => L, fs: FS, _script: script, _encode: encode, _decode: decode, exportMp4 };
 })();
