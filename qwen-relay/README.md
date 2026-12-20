@@ -24,3 +24,13 @@
 
 ## 網站
 Cloudflare Pages 專案接同一個 repo（根目錄 `/`、沒有建置指令）。`functions/_middleware.js` 讓整個網站要先登入（HttpOnly cookie `nt_sess`，由網站的 `/auth/session` 發，向這台伺服器的 `/me?lite=1` 確認、快取 60 秒；伺服器暫時掛掉時 12 小時內驗過的照樣放行），沒登入只看得到 `login.html`。
+
+## 12/20 資安實測後的修正（thread「全面審查 App 資安漏洞」）
+- 通行密碼：每次嘗試先原子加一再比對（同 IP 一小時 8 次），全站上限 40→300 次（避免別人故意猜錯把你鎖在外面）。
+- 網址 `?p=通行證` 只有 `/ws`、`/ping` 收。
+- Google 帳號被拿出 `ALLOWED_EMAILS` 立刻失效。
+- 串流沒收到 `message_stop`（中途斷線）時保留預扣額，不少記。
+- 千問 `run-task` 只收 usage.js 價目表上的模型（含複製聲音）。
+- 選用：全域每分鐘限制。在 wrangler.jsonc 加
+  `"ratelimits": [{ "name": "RL", "namespace_id": "1001", "simple": { "limit": 150, "period": 60 } }]`
+  就會以帳號為單位限制 Claude 請求（沒加就只有每台伺服器各自的 PER_MIN）。

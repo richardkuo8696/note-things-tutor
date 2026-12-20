@@ -85,6 +85,17 @@ BRUTE_ORDER = '教一個新觀念時，分幾小段照這個順序教完（每�
 
 
 
+def compute_lock(s):
+    """12/20 資安實測（thread「全面審查 App 資安漏洞」）：「計算」工具在 Worker 裡跑模型寫的程式，原本只把 self.fetch 等設成 undefined，
+    但 fetch 還在 Worker 的原型鏈上、indexedDB 是唯讀屬性設不掉 → 程式用 (0,eval)('this') 拿到全域、再從原型拿 fetch，就能讀 IndexedDB 並外傳（本機實測成功）。
+    改成沿整條原型鏈把網路、儲存、開新 Worker 的入口全部鎖成 undefined（不可再改）。"""
+    old = "for(const k of ['fetch','XMLHttpRequest','WebSocket','EventSource','importScripts','indexedDB','caches','BroadcastChannel','Worker','SharedWorker'])try{self[k]=undefined;}catch(e){}"
+    new = ("{const K=['fetch','XMLHttpRequest','WebSocket','WebSocketStream','WebTransport','EventSource','importScripts','indexedDB','caches','BroadcastChannel','Worker','SharedWorker','navigator','FileReaderSync','requestFileSystem','webkitRequestFileSystem'];"
+           "const L=(o,k)=>{try{Object.defineProperty(o,k,{value:undefined,writable:false,configurable:false});}catch(e){}};"
+           "for(let o=self;o;o=Object.getPrototypeOf(o))for(const k of K)if(Object.prototype.hasOwnProperty.call(o,k))L(o,k);for(const k of K)if(self[k]!==undefined)L(self,k);}")
+    return sub1(s, old, new, '計算工具封鎖網路與儲存')
+
+
 def mishear_fix(s):
     """12/20 Richard：老師很常說「沒聽清楚」。學生的話是千問語音辨識的文字，常有同音字、半句、語助詞；
     主線提示詞寫「只聽到半句就問、不要猜」「聽不清楚就請他再說一次」→ 老師一看不懂就問。改成先照上下文推原意，推不出來才問、而且說出猜測。"""
@@ -223,6 +234,7 @@ def page():
     s = sub1(s, "renderThemes();};p.append(o);\n  if(open)THEMES.filter(t=>!isNt(t[0])).forEach(item);", "renderThemes();};p.append(o);}", '拿掉舊主題清單')
     s = teach_modes(s)
     s = mishear_fix(s)
+    s = compute_lock(s)
     lp = (D / 'learner.js').read_text(encoding='utf8')
     if '</script' in lp:
         sys.exit('[mixa] learner.js 不可含 </script')
