@@ -175,7 +175,10 @@ const KT = (() => { let auto = []; try { auto = JSON.parse(sessionStorage.getIte
   const clean = a => { const out = [], seen = new Set(); let tot = 0; for (let k of a) { k = String(k || '').replace(/\s+/g, ' ').trim(); if (!k || k.length > 30 || seen.has(k)) continue; if (tot + k.length > 950 || out.length >= 100) break; seen.add(k); out.push(k); tot += k.length; } return out; };
   const user = () => String(LS.get('vlab_kt_user', '')).split(/[\n,，、]/).map(x => x.trim()).filter(Boolean);
   return { list: () => LS.get('vlab_kt', '1') === '0' ? [] : clean(user().concat(auto)), get auto() { return auto; },
-    set(a) { const n = clean(a.concat(auto)).slice(0, 80); const ch = n.join('|') !== auto.join('|'); auto = n; try { sessionStorage.setItem('vlab_kt', JSON.stringify(auto)); } catch (e) {} return ch; } }; })();
+    /* 12/20 晚：以前每次都把新詞加在舊詞前面一直累積（存在 sessionStorage），換科目、新的一堂課、重開網頁都還留著 → 上一堂的西班牙文熱詞跟著送給千問。
+       現在每次只用這次從最近對話抽出的詞，新的一段對話開始時清空。 */
+    reset() { auto = []; try { sessionStorage.removeItem('vlab_kt'); } catch (e) {} },
+    set(a) { const n = clean(a).slice(0, 80); const ch = n.join('|') !== auto.join('|'); auto = n; try { sessionStorage.setItem('vlab_kt', JSON.stringify(auto)); } catch (e) {} return ch; } }; })();
 
 /* ---------- 聽寫：ElevenLabs Scribe realtime ---------- */
 function makeElStt(cb) { let ws = null, want = false, retry = 0, lastSend = 0, ka = null, buf = [];
@@ -552,7 +555,8 @@ class TriLive extends EventTarget {
      現在這段期間的工具呼叫也先收著，確認句子一樣才送出；作廢就丟掉。 */
   emit(o) { if (this.readyState !== 1) return; { const T = this.turn; if (o && o.toolCall && T && !T.over && T.spec) { (T.spec.held = T.spec.held || []).push(o); return; } } const ev = new MessageEvent('message', { data: JSON.stringify(o) }); try { this.onmessage && this.onmessage(ev); } catch (e) { console.error(e); } this.dispatchEvent(ev); }
   close(code, reason) { if (this.readyState >= 2) return; this.readyState = 3; this.abortTurn(); try { this.stt && this.stt.close(); } catch (e) {}
-    const ev = new CloseEvent('close', { code: code || 1000, reason: reason || '', wasClean: true }); Log.add('連線', '關閉 ' + (code || 1000));
+    const ev = new CloseEvent('close', { code: code || 1000, reason: reason || '', wasClean: true }); let by = ''; try { by = String(new Error().stack || '').split('\n').slice(2, 6).map(l => (l.match(/at ([\w.$<>]+)/) || [])[1]).filter(x => x && !/^(Object|close|TriLive)/.test(x)).slice(0, 3).join('←'); } catch (e) {}
+    Log.add('連線', '關閉 ' + (code || 1000) + (reason ? '：' + reason : '') + (by ? '（由 ' + by + '）' : ''));
     setTimeout(() => { try { this.onclose && this.onclose(ev); } catch (e) { console.error(e); } this.dispatchEvent(ev); }, 0); if (window.__triLive === this) window.__triLive = null; }
   fail(reason) { if (this.readyState >= 2) return; this.readyState = 3; this.abortTurn(); try { this.stt && this.stt.close(); } catch (e) {}
     const ev = new CloseEvent('close', { code: 4000, reason, wasClean: false }); setTimeout(() => { try { this.onclose && this.onclose(ev); } catch (e) {} this.dispatchEvent(ev); }, 0); }
@@ -572,7 +576,7 @@ class TriLive extends EventTarget {
 
   async onSetup(s) { this.sys = ((s.systemInstruction || {}).parts || []).map(p => p.text || '').join('\n'); try { window.__mixCacheWarm && setTimeout(() => window.__mixCacheWarm('開始上課'), 300); } catch (e) {}
     const t = toTools(s); this.tools = t.tools; this.beh = t.beh;
-    const h = s.sessionResumption && s.sessionResumption.handle; if (!h || h !== G.sid) { G.hist = []; G.sid = 'tri-' + Date.now().toString(36); Log.add('連線', '新的一段對話'); } else Log.add('連線', '接回同一段對話（' + G.hist.length + ' 則）');
+    const h = s.sessionResumption && s.sessionResumption.handle; if (!h || h !== G.sid) { G.hist = []; G.sid = 'tri-' + Date.now().toString(36); KT.reset(); Log.add('連線', '新的一段對話'); } else Log.add('連線', '接回同一段對話（' + G.hist.length + ' 則）');
     Log.add('連線', '系統提示 ' + this.sys.length + ' 字、工具 ' + this.tools.map(x => x.name).join('、'));
     if (!kC()) { err('還沒有 Anthropic 金鑰：已打開 Beta 設定，貼上後再按一次麥克風'); UI.open(); this.fail('還沒有 Anthropic 金鑰'); return; }
     if ((STT_P() === 'qw' || TTSP() === 'qw') && !QW.ready()) { err('還沒設定千問中轉站：已打開 Beta 設定，填好網址和通行密碼後再按一次麥克風'); UI.open(); this.fail('還沒設定千問中轉站'); return; }
@@ -636,7 +640,8 @@ class TriLive extends EventTarget {
         const fx = String(o.fixed || '').trim().slice(0, 200);
         if (fx && lastU && norm(fx) !== norm(lastU.b.text) && !/（聽寫原文：/.test(lastU.b.text) && fx.length < lastU.b.text.length * 2 + 20) { const orig = lastU.b.text; lastU.b.text = fx + '（聽寫原文：' + orig.slice(0, 120) + '）'; Log.add('聽寫', '推回原意：' + orig.slice(0, 40) + ' → ' + fx.slice(0, 40)); }
         const sj = String(o.subject || '').trim().slice(0, 12), tt = String(o.title || '').trim().slice(0, 20); if (!sj) { if (T) T.topicAuto = true; return; }
-        if (sj === cur && (!tt || tt === String(V.tpName || ''))) { if (T) T.topicAuto = true; return; }
+        /* 12/20 晚：以前拿 title 跟 V.tpName（「科目：標題」）比，永遠不一樣 → 同一科每句話都重送一次 topic。同一科就不送（章節由老師自己決定） */
+        if (sj === cur) { if (T) T.topicAuto = true; return; }
         if ((T && T.topicCalled) || (this.turn && !this.turn.over && this.turn.topicCalled)) return; if (T) T.topicAuto = true;
         const args = { subject: sj }; if (tt) args.title = tt; Log.add('科目', '老師沒呼叫 topic，程式補上：' + sj + (tt ? '／' + tt : ''));
         this.emit({ toolCall: { functionCalls: [{ id: 'autotopic-' + Date.now().toString(36), name: 'topic', args }] } }); }

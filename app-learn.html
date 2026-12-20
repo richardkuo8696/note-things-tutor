@@ -140,7 +140,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.1229）
+/* Note Things Beta：三段式語音轉接層（build 1220.1237）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -411,7 +411,10 @@ const KT = (() => { let auto = []; try { auto = JSON.parse(sessionStorage.getIte
   const clean = a => { const out = [], seen = new Set(); let tot = 0; for (let k of a) { k = String(k || '').replace(/\s+/g, ' ').trim(); if (!k || k.length > 30 || seen.has(k)) continue; if (tot + k.length > 950 || out.length >= 100) break; seen.add(k); out.push(k); tot += k.length; } return out; };
   const user = () => String(LS.get('vlab_kt_user', '')).split(/[\n,，、]/).map(x => x.trim()).filter(Boolean);
   return { list: () => LS.get('vlab_kt', '1') === '0' ? [] : clean(user().concat(auto)), get auto() { return auto; },
-    set(a) { const n = clean(a.concat(auto)).slice(0, 80); const ch = n.join('|') !== auto.join('|'); auto = n; try { sessionStorage.setItem('vlab_kt', JSON.stringify(auto)); } catch (e) {} return ch; } }; })();
+    /* 12/20 晚：以前每次都把新詞加在舊詞前面一直累積（存在 sessionStorage），換科目、新的一堂課、重開網頁都還留著 → 上一堂的西班牙文熱詞跟著送給千問。
+       現在每次只用這次從最近對話抽出的詞，新的一段對話開始時清空。 */
+    reset() { auto = []; try { sessionStorage.removeItem('vlab_kt'); } catch (e) {} },
+    set(a) { const n = clean(a).slice(0, 80); const ch = n.join('|') !== auto.join('|'); auto = n; try { sessionStorage.setItem('vlab_kt', JSON.stringify(auto)); } catch (e) {} return ch; } }; })();
 
 /* ---------- 聽寫：ElevenLabs Scribe realtime ---------- */
 function makeElStt(cb) { let ws = null, want = false, retry = 0, lastSend = 0, ka = null, buf = [];
@@ -788,7 +791,8 @@ class TriLive extends EventTarget {
      現在這段期間的工具呼叫也先收著，確認句子一樣才送出；作廢就丟掉。 */
   emit(o) { if (this.readyState !== 1) return; { const T = this.turn; if (o && o.toolCall && T && !T.over && T.spec) { (T.spec.held = T.spec.held || []).push(o); return; } } const ev = new MessageEvent('message', { data: JSON.stringify(o) }); try { this.onmessage && this.onmessage(ev); } catch (e) { console.error(e); } this.dispatchEvent(ev); }
   close(code, reason) { if (this.readyState >= 2) return; try { window.__mixLearner && window.__mixLearner.flush('下課'); } catch (e) {} try { window.__mixResume && window.__mixResume.reset(); } catch (e) {} try { window.__mixLesson && window.__mixLesson.end('下課'); } catch (e) {} this.readyState = 3; this.abortTurn(); try { this.stt && this.stt.close(); } catch (e) {}
-    const ev = new CloseEvent('close', { code: code || 1000, reason: reason || '', wasClean: true }); Log.add('連線', '關閉 ' + (code || 1000));
+    const ev = new CloseEvent('close', { code: code || 1000, reason: reason || '', wasClean: true }); let by = ''; try { by = String(new Error().stack || '').split('\n').slice(2, 6).map(l => (l.match(/at ([\w.$<>]+)/) || [])[1]).filter(x => x && !/^(Object|close|TriLive)/.test(x)).slice(0, 3).join('←'); } catch (e) {}
+    Log.add('連線', '關閉 ' + (code || 1000) + (reason ? '：' + reason : '') + (by ? '（由 ' + by + '）' : ''));
     setTimeout(() => { try { this.onclose && this.onclose(ev); } catch (e) { console.error(e); } this.dispatchEvent(ev); }, 0); if (window.__triLive === this) window.__triLive = null; }
   fail(reason) { if (this.readyState >= 2) return; this.readyState = 3; this.abortTurn(); try { this.stt && this.stt.close(); } catch (e) {}
     const ev = new CloseEvent('close', { code: 4000, reason, wasClean: false }); setTimeout(() => { try { this.onclose && this.onclose(ev); } catch (e) {} this.dispatchEvent(ev); }, 0); }
@@ -808,7 +812,7 @@ class TriLive extends EventTarget {
 
   async onSetup(s) { this.sys = ((s.systemInstruction || {}).parts || []).map(p => p.text || '').join('\n'); try { window.__mixCacheWarm && setTimeout(() => window.__mixCacheWarm('開始上課'), 300); } catch (e) {}
     const t = toTools(s); this.tools = t.tools; this.beh = t.beh; if (window.__mixLearner) this.tools = this.tools.concat(window.__mixLearner.tools()); if (window.__mixLesson) this.tools = this.tools.concat(window.__mixLesson.tools()); if (window.__mixCloud) this.tools = this.tools.concat(window.__mixCloud.tools());
-    const h = s.sessionResumption && s.sessionResumption.handle; if (!h || h !== G.sid) { G.hist = []; G.sid = 'tri-' + Date.now().toString(36); Log.add('連線', '新的一段對話'); } else Log.add('連線', '接回同一段對話（' + G.hist.length + ' 則）');
+    const h = s.sessionResumption && s.sessionResumption.handle; if (!h || h !== G.sid) { G.hist = []; G.sid = 'tri-' + Date.now().toString(36); KT.reset(); Log.add('連線', '新的一段對話'); } else Log.add('連線', '接回同一段對話（' + G.hist.length + ' 則）');
     Log.add('連線', '系統提示 ' + this.sys.length + ' 字、工具 ' + this.tools.map(x => x.name).join('、'));
     if (!kC()) { err('還沒有 Anthropic 金鑰：已打開 Beta 設定，貼上後再按一次麥克風'); UI.open(); this.fail('還沒有 Anthropic 金鑰'); return; }
     if ((STT_P() === 'qw' || TTSP() === 'qw') && !QW.ready()) { err('還沒設定千問中轉站：已打開 Beta 設定，填好網址和通行密碼後再按一次麥克風'); UI.open(); this.fail('還沒設定千問中轉站'); return; }
@@ -872,7 +876,8 @@ class TriLive extends EventTarget {
         const fx = String(o.fixed || '').trim().slice(0, 200);
         if (fx && lastU && norm(fx) !== norm(lastU.b.text) && !/（聽寫原文：/.test(lastU.b.text) && fx.length < lastU.b.text.length * 2 + 20) { const orig = lastU.b.text; lastU.b.text = fx + '（聽寫原文：' + orig.slice(0, 120) + '）'; Log.add('聽寫', '推回原意：' + orig.slice(0, 40) + ' → ' + fx.slice(0, 40)); }
         const sj = String(o.subject || '').trim().slice(0, 12), tt = String(o.title || '').trim().slice(0, 20); if (!sj) { if (T) T.topicAuto = true; return; }
-        if (sj === cur && (!tt || tt === String(V.tpName || ''))) { if (T) T.topicAuto = true; return; }
+        /* 12/20 晚：以前拿 title 跟 V.tpName（「科目：標題」）比，永遠不一樣 → 同一科每句話都重送一次 topic。同一科就不送（章節由老師自己決定） */
+        if (sj === cur) { if (T) T.topicAuto = true; return; }
         if ((T && T.topicCalled) || (this.turn && !this.turn.over && this.turn.topicCalled)) return; if (T) T.topicAuto = true;
         const args = { subject: sj }; if (tt) args.title = tt; Log.add('科目', '老師沒呼叫 topic，程式補上：' + sj + (tt ? '／' + tt : ''));
         this.emit({ toolCall: { functionCalls: [{ id: 'autotopic-' + Date.now().toString(36), name: 'topic', args }] } }); }
@@ -14058,7 +14063,7 @@ function catMatch(name){const n=catNorm(name);if(!n)return null;const pool=cats.
 function topicTool(args){let name=Array.from(S2T.conv(String(args.subject||'')).trim()).slice(0,12).join('')||'其他';if(/\uFFFD/.test(name))return '科目名稱有亂碼（�），請重新呼叫 topic，名稱重打一次';name=catMatch(name)||name;const kb=kbOf(name);let c=catBy(kb?kb.name:name);
   if(!c){c={id:'c'+Date.now().toString(36),name:kb?kb.name:name,glyph:(kb?kb.glyph:name[0]),kb:kb?kb.id:null};cats.push(c);saveCats();}
   const changed=!cur||cur.id!==c.id;const prevName=cur?cur.name:'';if(changed)REDIR.bump('topic → '+c.name);cur=c;store.set('cur',c.id);renderRail();
-  if(changed){Board.load(rec(c.id).ops);Board.run('clear');}
+  if(changed){const mxS=!!(window.__mixShowing&&window.__mixShowing());Board.load(rec(c.id).ops);Board.run('clear');if(mxS){try{Idle.hide();}catch(e){}setTimeout(()=>{try{if(window.__mixShowing&&window.__mixShowing())Idle.hide();}catch(e){}},450);}}
   const r=rec(c.id);let out='已切到分類「'+c.name+'」。'+(!r.hist.length&&!(r.road&&r.road.items&&r.road.items.length)?'這一科在家教這裡沒有任何進度（第一次上，或他刪掉後重新開始）：不要說「上次學到…」，從頭帶他。下面的課程大綱是他學校上課的記錄，不代表他已經會了。':'')+(changed&&prevName?'前一科「'+prevName+'」的內容（包含還沒講完的、還沒畫的）全部停止，不要再講、不要再畫，也不要拿它當例子；現在只教「'+c.name+'」，照學生最新說的要求開始。':'');
   if(kb){out+='\n【考試與作業（00 總覽）】\n'+examShort(kb)+'\n【課程大綱：L編號｜日期｜主題｜一句話】\n'+outline(kb);}else out+='（資料庫沒有這一科的上課記錄，用你自己的知識教，並說明是補充。）';
   if(r.road&&r.road.items&&r.road.items.length)out+='\n【上次的章節地圖】'+r.road.title+'：'+r.road.items.map((t,i)=>(r.road.done.includes(i)?'✓':i===r.road.current?'→':'・')+(i)+' '+t).join('；');
@@ -16055,10 +16060,10 @@ connect=function(){
             Promise.resolve().then(()=>Tablet.push(x)).then(bad).catch(e=>bad('送出失敗：'+(e&&e.message||e)));return {id:fc.id,name:fc.name,response:{result:'題目已在背景送出。',scheduling:'SILENT'}};}
           let r;try{r=await Tablet.push(x);}catch(e){r='送出失敗：'+(e&&e.message||e);}return {id:fc.id,name:fc.name,response:{result:String(r)}};}
         /* 左側標籤頁：老師換科目時在背景建立或切換（同一批先做，避免把剛開始畫的圖清掉） */
-        if(fc.name==='topic'){try{const sj=String(a.subject||'').trim();
+        if(fc.name==='topic'){let tres='';try{const sj=String(a.subject||'').trim();
           /* 第 8 輪：英文講到一半被催，老師自己換成物理（學生根本沒提）→ 學生上次換主題後都沒開口，就不准換科目 */
           if(V15.beta&&sj&&V15.subj&&sj!==V15.subj&&!V15.stuSince&&!/^autotopic-/.test(String(fc.id||''))&&LSG('v15_topicgate')!=='0'){log('程式','擋掉換科目：學生沒有要換（留在 '+V15.subj+'）');return {id:fc.id,name:fc.name,response:{result:'rejected',note:'學生沒有說要換科目，繼續教'+V15.subj+'。'}};}
-          if(sj&&sj!==V15.subj){V15.stuSince=false;V15.n++;V15.packs=[];}if(V15.beta&&sj&&V15.subj&&sj!==V15.subj)V15.lastImg=null;if(sj&&sj!==V15.subj)V15.cov=[];if(sj)V15.subj=sj;try{const tn=conv(String(a.title||a.topic||a.name||'').trim());V15.tpName=[sj,tn].filter(Boolean).join('：');}catch(e){}let tres='';if(sj){const pc=cur&&cur.id;topicTool(a);try{if(window.__mixResume&&cur&&(cur.id!==pc||!__mixResume.armed())){__mixResume.picked(cur);tres=__mixResume.ctx();}}catch(e){}}try{V15.plan(V15.tpName||sj,(V15.stu||{}).x);}catch(e){}}catch(e){console.warn('[v15] topic',e);}const tr=tres?'ok。'+tres:'ok';return {id:fc.id,name:fc.name,response:LSG('v15_nb_off')?{result:tr}:{result:tr,scheduling:'SILENT'}};}
+          if(sj&&sj!==V15.subj){V15.stuSince=false;V15.n++;V15.packs=[];}if(V15.beta&&sj&&V15.subj&&sj!==V15.subj)V15.lastImg=null;if(sj&&sj!==V15.subj)V15.cov=[];if(sj)V15.subj=sj;try{const tn=conv(String(a.title||a.topic||a.name||'').trim());V15.tpName=[sj,tn].filter(Boolean).join('：');}catch(e){}if(sj){const pc=cur&&cur.id;topicTool(a);try{if(window.__mixResume&&cur&&(cur.id!==pc||!__mixResume.armed())){__mixResume.picked(cur);tres=__mixResume.ctx();}}catch(e){}}try{V15.plan(V15.tpName||sj,(V15.stu||{}).x);}catch(e){}}catch(e){console.warn('[v15] topic',e);}const tr=tres?'ok。'+tres:'ok';return {id:fc.id,name:fc.name,response:LSG('v15_nb_off')?{result:tr}:{result:tr,scheduling:'SILENT'}};}
         if(fc.name!=='show')return {id:fc.id,name:fc.name,response:{result:'error: 沒有這個工具'}};
         const req=conv(a.request).slice(0,400);if(!req)return {id:fc.id,name:fc.name,response:{result:'error: request 是空的'}};
         if(!ckey())return {id:fc.id,name:fc.name,response:{result:'這台裝置還沒設定動畫功能，這次沒有動畫。直接用說的講清楚，不要提到動畫。'}};
