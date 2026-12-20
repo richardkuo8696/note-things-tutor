@@ -94,7 +94,7 @@ body.S #menu{right:calc(var(--b) + var(--side))}body.S.left #menu{right:var(--si
 #cus input{width:100%;height:36px;border:1px solid var(--hair);border-radius:10px;background:none;padding:2px;cursor:pointer}
 #cDark{height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--hair);font-size:13px;color:var(--ink)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-#more,#menu{display:none!important}#vmenu{position:fixed;top:calc(var(--top) + 56px);left:var(--side);min-width:230px;background:var(--s1);border:1px solid var(--hair);border-radius:16px;padding:6px;box-shadow:0 1px 0 var(--hi) inset,0 20px 50px rgba(0,0,0,.5);z-index:60;opacity:0;transform:translateY(-6px) scale(.97);transform-origin:top left;pointer-events:none;transition:opacity .22s var(--ez),transform .22s var(--ez)}#vmenu.open{opacity:1;transform:none;pointer-events:auto}#vmenu button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;font-size:14px;letter-spacing:.01em}#vmenu button:hover{background:var(--s2)}#vmenu small{display:block;color:var(--mut);font-size:12px;margin-top:2px}#vmenu .hd{padding:8px 12px 4px;font-size:12px;color:var(--mut);letter-spacing:.06em}#bSplit.on{color:var(--ink);background:var(--s2)}#bSplit.on svg{color:var(--g2)}@media(min-width:560px){html:not(.noui2) #seg button{width:80px;display:inline-flex;align-items:center;justify-content:center;gap:6px}html:not(.noui2) #seg i{width:80px}}#seg .sgi{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}#seg button.on .sgi{transform:scale(1.15)}@media(max-width:559px){#seg .sgi{display:none}}html.noui2 #seg .sgi{display:none}#vmenu small{display:none}#vmenu button{transition:background .2s,transform .2s}#vmenu.open button{animation:u2In .3s cubic-bezier(.2,.8,.2,1) both}#vmenu.open button:nth-of-type(2){animation-delay:.04s}#vmenu.open button:nth-of-type(3){animation-delay:.08s}@keyframes u2In{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}html.noui2 #vmenu.open button{animation:none}
+#more,#menu{display:none!important}#vmenu{position:fixed;top:calc(var(--top) + 56px);left:var(--side);min-width:230px;background:var(--s1);border:1px solid var(--hair);border-radius:16px;padding:6px;box-shadow:0 1px 0 var(--hi) inset,0 20px 50px rgba(0,0,0,.5);z-index:60;opacity:0;transform:translateY(-6px) scale(.97);transform-origin:top left;pointer-events:none;transition:opacity .22s var(--ez),transform .22s var(--ez)}#vmenu.open{opacity:1;transform:none;pointer-events:auto}#vmenu button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;font-size:14px;letter-spacing:.01em}#vmenu button:hover{background:var(--s2)}#vmenu small{display:block;color:var(--mut);font-size:12px;margin-top:2px}#vmenu .hd{padding:8px 12px 4px;font-size:12px;color:var(--mut);letter-spacing:.06em}#bSplit.on{color:var(--ink);background:var(--s2)}#bSplit.on svg{color:var(--g2)}@media(min-width:560px){html:not(.noui2) #seg button{width:80px;display:inline-flex;align-items:center;justify-content:center;gap:6px}}#seg i{transition:transform var(--T) var(--ez),width var(--T) var(--ez)!important}#bFolder{position:relative;z-index:2}#bFolder.on{background:transparent!important;box-shadow:none!important}#seg .sgi{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}#seg button.on .sgi{transform:scale(1.15)}@media(max-width:559px){#seg .sgi{display:none}}html.noui2 #seg .sgi{display:none}#vmenu small{display:none}#vmenu button{transition:background .2s,transform .2s}#vmenu.open button{animation:u2In .3s cubic-bezier(.2,.8,.2,1) both}#vmenu.open button:nth-of-type(2){animation-delay:.04s}#vmenu.open button:nth-of-type(3){animation-delay:.08s}@keyframes u2In{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}html.noui2 #vmenu.open button{animation:none}
 </style></head><body class="L">
 <iframe class="fr" id="fT" title="學習" allow="microphone; autoplay; clipboard-write"></iframe>
 <iframe class="fr" id="fN" title="筆記" allow="clipboard-write"></iframe>
@@ -139,14 +139,12 @@ const reveal=()=>{if(shown)return;shown=true;$('cover').classList.add('off');};
 setTimeout(reveal,6000);
 const nMode=()=>{try{const w=win('N');return w.__nqMode&&w.__nqMode()==='quiz'?'Q':'N';}catch(e){return 'N';}};
 const close=()=>$('menu').classList.remove('open');
-function set(m,sp){close();const prev=mode;mode=m;if(sp!==undefined)split=sp;
+function set(m,sp,keep){close();const prev=mode;mode=m;if(sp!==undefined)split=sp;
   B.className=m+(split?' S':'')+(hand()==='left'?' left':'');
-  const i={L:0,N:1,Q:2}[m];$('segi').style.transform='translateX('+(i*(innerWidth<560?62:80))+'px)';
-  document.querySelectorAll('#seg button').forEach((b,k)=>b.classList.toggle('on',k===i));
   const w=win('N');
-  if((m==='N'||m==='Q')&&w){try{if(w.__ntFiles&&w.__ntFiles.hide)w.__ntFiles.hide();}catch(e){}
+  if((m==='N'||m==='Q')&&w){if(!keep)try{if(w.__ntFiles&&w.__ntFiles.hide)w.__ntFiles.hide();}catch(e){}
     try{const cur=w.__nqMode&&w.__nqMode();const want=m==='Q'?'quiz':'note';if(cur!==want&&w.__nqSetMode)w.__nqSetMode(want);}catch(e){}}
-  $('bFolder').classList.remove('on');
+  if(!keep)$('bFolder').classList.remove('on');segPos();
   try{localStorage.setItem('v5_mode',m);}catch(e){}
   tell();try{F.T.contentWindow.dispatchEvent(new Event('resize'));F.N.contentWindow.dispatchEvent(new Event('resize'));}catch(e){}
   geo();setTimeout(geo,500);state();
@@ -154,7 +152,7 @@ function set(m,sp){close();const prev=mode;mode=m;if(sp!==undefined)split=sp;
 }
 document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>set(b.dataset.m));
 $('bFolder').onclick=()=>{close();const w=win('N');if(mode==='L')set(nMode(),false);
-  try{const f=w.__ntFiles;if(f){if(f.shown&&f.shown()){f.hide();$('bFolder').classList.remove('on');}else{f.show();$('bFolder').classList.add('on');}}}catch(e){}};
+  try{const f=w.__ntFiles;if(f){if(f.shown&&f.shown()){f.hide();$('bFolder').classList.remove('on');}else{f.show();$('bFolder').classList.add('on');}}}catch(e){}segPos();};
 $('bMore').onclick=e=>{e.stopPropagation();$('menu').classList.toggle('open');};
 addEventListener('click',close);$('menu').onclick=e=>e.stopPropagation();
 $('sx')&&($('sx').onclick=()=>{set(mode==='L'?'L':mode,false);});const act=a=>{close();if(a==='split'){set('L',!split);return;}
@@ -201,7 +199,7 @@ const hookClose=k=>{try{win(k).addEventListener('pointerdown',close,true);}catch
 F.T.onload=()=>{hookClose('T');tell();applyLook();geo();setTimeout(geo,800);};F.N.onload=()=>{hookClose('N');tell();applyLook();setTimeout(()=>fuse(),600);setTimeout(()=>fuse(),1600);};
 /* 筆記那邊自己切了模式（例如家教送題目過來、檔案頁開檔）就跟著更新左上角 */
 setInterval(()=>{const w=win('N');if(!w)return;try{const fs=!!(w.__ntFiles&&w.__ntFiles.shown&&w.__ntFiles.shown());$('bFolder').classList.toggle('on',fs&&mode!=='L');
-  if(mode!=='L'){const m=nMode();if(m!==mode)set(m);}}catch(e){}fuse();},600);
+  if(mode!=='L'){const m=nMode();if(m!==mode)set(m,undefined,1);}segPos();}catch(e){}fuse();},600);
 
 /* ===== 外觀：整個 App 用同一套風格（顏色來自筆記原本的風格系統） ===== */
 const STY=[['system','跟隨系統'],['light','明亮'],['dark','深色'],['paper','紙本'],['midnight','深夜藍'],['chalk','黑板'],['custom','自訂']];
@@ -277,6 +275,11 @@ $('bAudio').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_media_a
   try{F.T.contentWindow.location.reload();}catch(x){}$('vmenu').classList.remove('open');};
 document.querySelectorAll('#vmenu [data-go]').forEach(b=>b.onclick=()=>{location.href=b.dataset.go;});
 
+function segPos(){const g=$('segi');if(!g)return;const fo=$('bFolder').classList.contains('on'),k={L:0,N:1,Q:2}[mode],bs=document.querySelectorAll('#seg button');
+  if(fo){const a=$('seg').getBoundingClientRect(),f=$('bFolder').getBoundingClientRect();g.style.width=f.width+'px';g.style.transform='translateX('+Math.round(f.left-a.left)+'px)';}
+  else if(bs[k]){g.style.width=bs[k].offsetWidth+'px';g.style.transform='translateX('+bs[k].offsetLeft+'px)';}
+  bs.forEach((b,i)=>b.classList.toggle('on',!fo&&i===k));}
+addEventListener('resize',segPos);
 const ui2On=()=>{try{return localStorage.getItem('nt_ui2')!=='0';}catch(e){return true;}};
 document.documentElement.classList.toggle('noui2',!ui2On());$('ui2N').textContent=ui2On()?'開':'關';
 $('bUi2').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_ui2',ui2On()?'0':'1');}catch(x){}location.reload();};

@@ -57,6 +57,8 @@ def build_notes():
     n = rep(n, 'async function Kv(){Iv({...Pv,open:!0,picked:nqOrgInit()})', 'window.__ntOrganize=()=>Kv();async function Kv(){Iv({...Pv,open:!0,picked:nqOrgInit()})', 'notes AI 整理')
     # 檔案頁的「匯入備份」：把筆記程式的匯入函式露出來（講義圖片由 files.js 先還原再交給它）
     n = rep(n, 'async function _v(e){let t=zs();if(t)try{let n=await hv(', 'window.__ntImportBackup=e=>_v(e);async function _v(e){let t=zs();if(t)try{let n=await hv(', 'notes 匯入備份')
+    # 檔案頁同時列出筆記與出題兩個筆記庫：唯讀讀另一個庫的索引（不切換、不寫入）
+    n = rep(n, 'window.__hnqLibApi={key:()=>us?.lk,', 'window.__hnqLibApi={peek:async k=>Ii(await us.kv.get(k)),key:()=>us?.lk,', 'notes 讀另一個筆記庫')
     # 筆記模式的強調色對齊學習模式（青藍）；出題模式的橘色不動
     n = rep(n, 'note: ["#0a84ff", "10,132,255", "#64d2ff", "#0058c6", "#5eb0ff"]', 'note: ["#a8884c", "168,136,76", "#c9a96a", "#7a5e2c", "#d9c29a"]', 'notes accent')
     tail = ('<style id="ntCss">\n' + web('skin.css') + web('notes.css') + web('files.css') + '</style>\n'

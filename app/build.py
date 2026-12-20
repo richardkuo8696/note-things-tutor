@@ -98,8 +98,16 @@ SEGI = {'L': '<path d="M12 3.5l1.9 5.6 5.6 1.9-5.6 1.9L12 18.5l-1.9-5.6L4.5 11l5
 for k, nm in (('L', '學習'), ('N', '筆記'), ('Q', '出題')):
     sh = rep(sh, '<button data-m="%s">%s</button>' % (k, nm),
              '<button data-m="%s"><svg class="sgi" viewBox="0 0 24 24" aria-hidden="true">%s</svg>%s</button>' % (k, SEGI[k], nm), 'app 分頁圖示 ' + k)
-sh = rep(sh, "$('segi').style.transform='translateX('+(i*62)+'px)';", "$('segi').style.transform='translateX('+(i*(innerWidth<560?62:80))+'px)';", 'app 分頁寬')
-UI2CSS = ('@media(min-width:560px){html:not(.noui2) #seg button{width:80px;display:inline-flex;align-items:center;justify-content:center;gap:6px}html:not(.noui2) #seg i{width:80px}}'
+# 選取框也能移到「檔案」鍵（12/20 Richard）：位置與寬度一律量按鈕本身（不寫死 62／80），檔案頁開著就停在檔案鍵上
+sh = rep(sh, "function set(m,sp){", "function set(m,sp,keep){", 'app set keep')
+sh = rep(sh, "if((m==='N'||m==='Q')&&w){try{if(w.__ntFiles&&w.__ntFiles.hide)w.__ntFiles.hide();}catch(e){}",
+         "if((m==='N'||m==='Q')&&w){if(!keep)try{if(w.__ntFiles&&w.__ntFiles.hide)w.__ntFiles.hide();}catch(e){}", 'app 換模式不關檔案頁')
+sh = rep(sh, "  const i={L:0,N:1,Q:2}[m];$('segi').style.transform='translateX('+(i*62)+'px)';\n  document.querySelectorAll('#seg button').forEach((b,k)=>b.classList.toggle('on',k===i));\n", "", 'app 分頁選取框')
+sh = rep(sh, "  $('bFolder').classList.remove('on');\n  try{localStorage.setItem('v5_mode',m);}", "  if(!keep)$('bFolder').classList.remove('on');segPos();\n  try{localStorage.setItem('v5_mode',m);}", 'app 選取框跟模式')
+sh = rep(sh, "if(m!==mode)set(m);}}catch(e){}fuse();},600);", "if(m!==mode)set(m,undefined,1);}segPos();}catch(e){}fuse();},600);", 'app 檔案頁時換模式')
+sh = rep(sh, "$('bFolder').classList.add('on');}}}catch(e){}};", "$('bFolder').classList.add('on');}}}catch(e){}segPos();};", 'app 檔案鍵選取框')
+UI2CSS = ('@media(min-width:560px){html:not(.noui2) #seg button{width:80px;display:inline-flex;align-items:center;justify-content:center;gap:6px}}'
+          '#seg i{transition:transform var(--T) var(--ez),width var(--T) var(--ez)!important}#bFolder{position:relative;z-index:2}#bFolder.on{background:transparent!important;box-shadow:none!important}'
           '#seg .sgi{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}'
           '#seg button.on .sgi{transform:scale(1.15)}@media(max-width:559px){#seg .sgi{display:none}}html.noui2 #seg .sgi{display:none}'
           '#vmenu small{display:none}#vmenu button{transition:background .2s,transform .2s}#vmenu.open button{animation:u2In .3s cubic-bezier(.2,.8,.2,1) both}'
@@ -109,6 +117,11 @@ sh = rep(sh, '#bSplit.on svg{color:var(--g2)}\n</style>', '#bSplit.on svg{color:
 sh = rep(sh, '<small>12/15 的平板介面，筆記資料共用；重開 App 回到正式版</small></button></div>',
          '<small>12/15 的平板介面，筆記資料共用；重開 App 回到正式版</small></button><button id="bUi2">新版介面動畫：<span id="ui2N"></span></button></div>', 'app 介面 2 開關')
 UI2JS = """
+function segPos(){const g=$('segi');if(!g)return;const fo=$('bFolder').classList.contains('on'),k={L:0,N:1,Q:2}[mode],bs=document.querySelectorAll('#seg button');
+  if(fo){const a=$('seg').getBoundingClientRect(),f=$('bFolder').getBoundingClientRect();g.style.width=f.width+'px';g.style.transform='translateX('+Math.round(f.left-a.left)+'px)';}
+  else if(bs[k]){g.style.width=bs[k].offsetWidth+'px';g.style.transform='translateX('+bs[k].offsetLeft+'px)';}
+  bs.forEach((b,i)=>b.classList.toggle('on',!fo&&i===k));}
+addEventListener('resize',segPos);
 const ui2On=()=>{try{return localStorage.getItem('nt_ui2')!=='0';}catch(e){return true;}};
 document.documentElement.classList.toggle('noui2',!ui2On());$('ui2N').textContent=ui2On()?'開':'關';
 $('bUi2').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_ui2',ui2On()?'0':'1');}catch(x){}location.reload();};
