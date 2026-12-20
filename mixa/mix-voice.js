@@ -236,7 +236,8 @@ const SBV=(()=>{
     Claude.call({system:sbSys(sbFixed(),''),messages:[{role:'user',content:'warmup'}],m:SBM(),effort:'low',max_tokens:0,timeout:20000,task:'sbwarm',meta:M})
       .then(()=>log('MIX A','預熱分鏡快取（'+(why||'')+'）'+((T()-M.t0)/1000).toFixed(1)+' 秒')).catch(e=>{warmT=-1e9;log('MIX A','預熱失敗：'+String(e&&e.message||e).slice(0,30));});};
   setInterval(()=>{try{const L=window.__triLive;if(L&&L.readyState===1&&T()-warmT>270000)window.__mixCacheWarm('上課中續命');}catch(e){}},30000);
-  const sbSys=(fixed,vary)=>[{type:'text',text:fixed,cache_control:{type:'ephemeral'}}].concat(vary?[{type:'text',text:vary}]:[]);
+  /* 12/20 省費用（Richard 同意「不影響品質的先做」）：依科目變動的那塊（元件說明＋科目提示）也加快取點，同一科連著畫時整段系統提示詞都讀快取 */
+  const sbSys=(fixed,vary)=>[{type:'text',text:fixed,cache_control:{type:'ephemeral'}}].concat(vary?[{type:'text',text:vary,cache_control:{type:'ephemeral'}}]:[]);
   const FIRST='\n\n【回答方式】這是即時回答：學生剛問，你寫好一格畫面就立刻播。第 0 格是開場：一句話點出等一下要看什麼，畫面放一張最基本、不可能錯、馬上畫得出來的「圖」（scene、card、steps、compare、bars、cells、graph… 選最貼切的，最多 3～5 個東西），不要只放文字。之後逐格展開，每格只加一點新東西，像老師邊講邊畫。整個回答 4～6 格，最後一格收尾。'+'\n\n【節奏】（12/20 晚 Richard：太快、太跳、前一張圖一下就不見、又一直重講前面）慢慢逐步推進：這一段只往前推一小步，每格講清楚、讓學生看懂再換下一格，不要一段塞完整個主題。畫面要連貫：要計算、推導或比較前面畫過的東西（例如剛列的矩陣 A、B），就留著那張圖、在它旁邊或同一塊面板上一步一步演，不要收掉它直接換成一張只寫結果的字卡；前面的圖還要當參考、但這格要畫新的大圖時，在那塊面板加 "pin":true，引擎會把它縮小放到角落留著（不需要了再 hide）。接著上一段講時，第 0 格直接從上次停下的地方往下一步，不要重述已經講過的內容；要用到前面的結果，一句話帶過就好。';void FIRST0;
   const VOICE='\n\n【這次的情況】有一位語音老師正在用說的講解，你的分鏡是配合老師講解的畫面：畫面上不顯示旁白字幕，say 只用來決定每格停多久，寫成老師這格大約會講的一兩句話就好。依照「要畫的內容」畫，沿用畫面上已有的例子和名稱。';
   /* 語音同步（Richard 12/19 要：語音講什麼、畫面就顯示什麼）：一個作者＋一個時鐘。
@@ -398,7 +399,8 @@ const SBV=(()=>{
     r.ov.forEach((list,k)=>{if(!list||!list.length||k===0)return;const f=A.frames[k];if(!f||f.redo||(A.fi??0)>=k)return;f.redo=1;redo(k,list,my,a);});}
   async function redo(k,list,my,a){const t=T(),f=A.frames[k];log('MIX A','第 '+(k+1)+' 格有重疊，背景重寫');
     try{const prev=A.frames.slice(0,k).map(x=>x.final||x.raw);
-      const r=await Claude.call({system:AP+kinSec(a.kids)+genx(gxTxt(A.q)),messages:[{role:'user',content:RP.replace('{OV}',list.join('\n'))+'\n\n要畫的內容：'+A.q+'\n\n前面幾格：\n'+JSON.stringify(prev)+'\n\n這一格（第 '+k+' 格）：\n'+JSON.stringify(f.final||f.raw)}],m:'claude-sonnet-5-5',effort:'low',max_tokens:2500,timeout:40000,task:'sbredo'});
+      /* 12/20 省費用：背景重寫沿用分鏡同一套系統提示詞（前面整段讀快取），只在最後說明這次只重寫一格 */
+      const r=await Claude.call({system:sbSys(sbFixed(),kinSec(a.kids)+genx(gxTxt(A.q))+'\n\n【這次的工作】不是新的分鏡：只照使用者訊息重寫指定的那一格，輸出格式照使用者訊息的規定。'),messages:[{role:'user',content:RP.replace('{OV}',list.join('\n'))+'\n\n要畫的內容：'+A.q+'\n\n前面幾格：\n'+JSON.stringify(prev)+'\n\n這一格（第 '+k+' 格）：\n'+JSON.stringify(f.final||f.raw)}],m:'claude-sonnet-5-5',effort:'low',max_tokens:2500,timeout:40000,task:'sbredo'});
       if(A!==a||A.my!==my)return;let o=null;try{o=parseAll(String(r&&r.text||''));}catch(e){}
       const nf=o&&okFrame(o.frame)?tag(o.frame,a):null;if(nf&&a.h)nf.say=(f.final||f.raw).say;   /* 語音同步時旁白已經在念了，重寫只換畫面 */
       if(!nf||(A.fi??0)>=k){log('MIX A','第 '+(k+1)+' 格重寫'+(nf?'來不及（已經播到）':'失敗'));return;}
