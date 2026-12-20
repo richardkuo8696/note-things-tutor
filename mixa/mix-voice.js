@@ -238,58 +238,21 @@ const SBV=(()=>{
   /* 老師的問題卡（12/20 Richard：老師口頭出題，畫面上沒有，聽完就忘了題目）。
      根因：分鏡的 ask 只念不畫；大腦自己講的問題、分鏡 say 最後一句的問題也都只有聲音。
      現在老師這段講完、停下來等學生回答時（bridge contArm 判斷「問了問題」），把問題本身固定顯示在畫板上方，直到下一段新畫面開始或學生回答完老師開口。 */
-  let qEl=null;
-  window.__mixQ=t=>{try{t=String(t||'').trim();if(!t){if(qEl){qEl.classList.remove('on');}if(qRes){qRes=0;place();}return;}
-    if(!qEl){const st=document.createElement('style');st.textContent='#mixQ{position:fixed;z-index:15;display:flex;gap:10px;align-items:flex-start;max-width:min(760px,calc(100vw - 40px));padding:12px 18px;border-radius:16px;background:var(--pane,#fff);color:var(--ink,#111);border:1.5px solid var(--ink,#111);box-shadow:0 8px 28px rgba(0,0,0,.16);font:600 19px/1.45 "Noto Sans TC",system-ui,sans-serif;opacity:0;box-sizing:border-box;transform:translateY(-8px);transition:opacity .28s ease,transform .32s cubic-bezier(.2,.8,.2,1),left .45s cubic-bezier(.2,.8,.2,1),top .45s cubic-bezier(.2,.8,.2,1);pointer-events:none}#mixQ.on{opacity:1;transform:none}#mixQ.on.hid{opacity:0}#mixQ b{flex:none;font:700 12px/1 system-ui,sans-serif;letter-spacing:.08em;padding:6px 8px;border-radius:8px;background:var(--ink,#111);color:var(--pane,#fff);margin-top:3px}#mixQ.dock{font-size:16px;padding:10px 14px;border-radius:14px;box-shadow:0 4px 16px rgba(0,0,0,.12)}#mixQ.dock b{margin-top:1px}@media (prefers-reduced-motion:reduce){#mixQ{transition:none}}';document.head.appendChild(st);
-      qEl=document.createElement('div');qEl.id='mixQ';qEl.setAttribute('role','status');qEl.innerHTML='<b>問題</b><span></span>';document.body.appendChild(qEl);}
-    if(qEl.lastChild.textContent!==t){qEl.lastChild.textContent=t;qEl.pos=null;}qPlace();requestAnimationFrame(()=>qEl.classList.add('on'));clearInterval(qEl.iv);qEl.iv=setInterval(()=>{if(!qEl.classList.contains('on')){clearInterval(qEl.iv);return;}qPlace();},700);}catch(e){}};
-  /* 問題卡的位置（12/20 Richard 截圖：卡片蓋住圖、也蓋在設定面板上面）：
-     ①量出畫板上每一塊分鏡面板與標題實際占的位置，在上、下、左、右幾個候選位置裡挑壓到最少的；都會壓到就挑最小的那個並縮窄。
-     ②設定、選單這類視窗打開時卡片先藏起來（z-index 也降到面板底下）。 */
-  function qOcc(){const out=[];try{if(!fr||!ov||ov.style.display==='none')return out;const w=fr.contentWindow,d=fr.contentDocument,fb=fr.getBoundingClientRect(),k=fb.width/SW;
-      const add=r=>{if(r&&r.width>4&&r.height>4)out.push({l:fb.left+r.left*k,t:fb.top+r.top*k,r:fb.left+r.right*k,b:fb.top+r.bottom*k});};
-      if(w.SB&&w.SB.panels)for(const P of w.SB.panels.values()){if(P.dead||!P.el)continue;const a=P.el.getBoundingClientRect(),c=P.node?P.node.getBoundingClientRect():a;
-        add({left:Math.max(a.left,c.left),top:Math.max(a.top,c.top),right:Math.min(a.right,c.right),bottom:Math.min(a.bottom,c.bottom),width:1e9,height:1e9});}
-      const ti=d.getElementById('title');if(ti&&ti.textContent.trim())add(ti.getBoundingClientRect());}catch(e){}
-    return out.map(r=>Object.assign(r,{width:r.r-r.l,height:r.b-r.t})).filter(r=>r.width>4&&r.height>4);}
-  function qDialog(){try{for(const e of document.querySelectorAll('.pop.show,[role=dialog],[role=menu],[aria-modal=true]')){if(e.id==='mixQ')continue;const cs=getComputedStyle(e);if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity<.05)continue;const r=e.getBoundingClientRect();if(r.width>40&&r.height>40)return true;}}catch(e){}return false;}
-  /* 12/20 Richard「問題卡會亂跳」＋截圖卡片被切到畫面左邊外面。根因有兩個：
-     ①量尺寸時卡片還停在上一次的位置：position:fixed 又沒給寬度的卡片，寬度會被「從 left 到螢幕右緣」的剩餘空間壓窄，
-       停在右邊時量到的寬度比實際小 → 用這個錯的寬度算出新位置（還靠 translate(-50%) 置中），一移過去卡片又變寬、往左凸出螢幕；
-       下一次（每 0.7 秒）又用新位置量出不同寬度 → 候選分數跟著變，卡片在幾個位置之間來回跳。
-     ②每 0.7 秒都從頭挑「壓到最少」的位置，沒有「目前位置還可以就留著」：畫面上的圖一邊演、面板一邊長大，分數一直變，卡片就一直換位置。
-     現在：量尺寸前先把卡片搬到左上角、寬度用量到的值固定住，左上角直接算（不靠 translate），再夾在螢幕內；
-     同一題只有「目前位置被圖壓到超過一成、新位置明顯比較好、連續 1.4 秒都這樣、離上次搬家超過 3 秒」才搬，搬的時候滑過去。換新題目、視窗大小改變才重新挑。 */
-  /* 12/20 15:32 Richard 手機截圖：問題卡蓋住標題和圖。根因：手機畫板很小，分鏡畫面會等比放大到塞滿整個畫板，
-     畫板上沒有空位，上面那套「挑壓到最少的位置」在手機上每個候選位置都會壓到東西，只能挑壓得少的。
-     手機改成「讓位」：卡片固定停在畫板下緣（直向在語音膠囊上方、橫向避開右邊的膠囊），畫面往上縮出卡片的高度，永遠不重疊。 */
-  function qDock(b,vr){const land=innerWidth>innerHeight,VW=innerWidth;
-    const right=land&&vr&&vr.width?Math.min(b.l+b.w,vr.left-10):Math.min(b.l+b.w,VW-8),left=Math.max(8,b.l+8),w=Math.max(200,Math.round(right-left-(land?0:8)));
-    const bot=Math.min(b.t+b.h,!land&&vr&&vr.height?vr.top-10:1e9)-6;
-    const key=['d',w,Math.round(bot),qEl.lastChild.textContent].join(',');
-    if(!qEl.dk||qEl.dk.key!==key){const tl=qEl.style.transition;qEl.style.transition='none';qEl.style.left='0px';qEl.style.top='0px';qEl.style.width=w+'px';qEl.style.maxWidth=w+'px';
-      const h=Math.ceil(qEl.getBoundingClientRect().height);qEl.style.transition=tl;qEl.dk={key,h};}
-    const h=qEl.dk.h,top=Math.round(bot-h),fresh=!qEl.classList.contains('on');if(fresh)qEl.style.transition='none';
-    qEl.style.width=w+'px';qEl.style.maxWidth=w+'px';qEl.style.left=Math.round(left)+'px';qEl.style.top=top+'px';if(fresh){void qEl.offsetWidth;qEl.style.transition='';}
-    const res=Math.max(0,Math.round(b.t+b.h-(top-8)));if(Math.abs(res-qRes)>2){qRes=res;place();}}
-  function qPlace(){if(!qEl)return;qEl.classList.toggle('hid',qDialog());const b=box(),vb=document.getElementById('vbtn'),vr=vb&&vb.getBoundingClientRect();
-    let mob=false;try{mob=!!(typeof V15!=='undefined'&&V15.mob);}catch(e){}if(mob){qEl.classList.add('dock');qDock(b,vr);return;}qEl.classList.remove('dock');const occ=qOcc();
-    const bot=Math.min(b.t+b.h,vr&&vr.height?vr.top:1e9)-12,maxW=Math.max(220,Math.min(760,b.w-40)),VW=innerWidth,VH=innerHeight;
-    const key=[Math.round(b.l),Math.round(b.t),Math.round(b.w),Math.round(b.h),VW,VH].join(',');
-    const sz=w=>{const tl=qEl.style.transition;qEl.style.transition='none';qEl.style.left='0px';qEl.style.top='0px';qEl.style.width='';qEl.style.maxWidth=w+'px';
-      const r=qEl.getBoundingClientRect();qEl.style.transition=tl;return {w:Math.ceil(Math.min(w,r.width)),h:Math.ceil(r.height)};};
-    if(!qEl.sz||qEl.sz.key!==key||qEl.sz.t!==qEl.lastChild.textContent){const sw=Math.min(maxW,Math.max(300,b.w*.3));qEl.sz={key,t:qEl.lastChild.textContent,s1:sz(maxW),s2:sz(sw)};qEl.pos=null;}
-    const {s1,s2}=qEl.sz,cl=(x,w)=>Math.max(8,Math.min(VW-8-w,x)),ct=(y,h)=>Math.max(Math.max(8,b.t+8),Math.min(VH-8-h,y));
-    const mk=(l,t,s)=>({l:cl(l,s.w),t:ct(t,s.h),w:s.w,h:s.h}),cx=b.l+b.w/2;
-    const cand=[mk(cx-s1.w/2,b.t+12,s1),mk(cx-s1.w/2,bot-s1.h,s1),mk(b.l+16,b.t+b.h/2-s2.h/2,s2),mk(b.l+b.w-16-s2.w,b.t+b.h/2-s2.h/2,s2),mk(b.l+16,b.t+12,s2),mk(b.l+b.w-16-s2.w,b.t+12,s2),mk(b.l+16,bot-s2.h,s2),mk(b.l+b.w-16-s2.w,bot-s2.h,s2)];
-    const hit=c=>{let a=0;occ.forEach(o=>{const ix=Math.min(c.l+c.w,o.r)-Math.max(c.l,o.l),iy=Math.min(c.t+c.h,o.b)-Math.max(c.t,o.t);if(ix>0&&iy>0)a+=ix*iy;});return a;};
-    let best=null;cand.forEach((c,i)=>{const a=hit(c),sc=a+i*40;if(!best||sc<best.sc)best={c,sc,a,i};});
-    const P=qEl.pos,now=Date.now();if(P!=null){const cur=cand[P],a=hit(cur),bad=!(a<=cur.w*cur.h*.1||a-best.a<cur.w*cur.h*.15);
-      /* 圖正在演（面板長大、移動）時壓到一下不算：要連續兩次（約 1.4 秒）都被壓到、而且離上次搬家超過 3 秒才搬 */
-      qEl.bad=bad?(qEl.bad||0)+1:0;if(!bad||qEl.bad<2||now-(qEl.mt||0)<3000)best={c:cur,i:P};}
-    const c=best.c,fresh=P==null||!qEl.classList.contains('on');if(best.i!==P){qEl.mt=now;qEl.bad=0;}qEl.pos=best.i;if(fresh)qEl.style.transition='none';
-    qEl.style.width=c.w+'px';qEl.style.maxWidth=c.w+'px';qEl.style.left=c.l+'px';qEl.style.top=c.t+'px';if(fresh){void qEl.offsetWidth;qEl.style.transition='';}}
-
+  /* 12/20 19:00 Richard：「去除這個問題卡，題目直接在目前的畫面上出現、百分之百一定要有，其他地方可以變小」。
+     根因：以前題目是浮在畫板外面的一張卡（另一層），永遠在跟分鏡搶位置、會蓋到圖。現在題目本身就是分鏡的一格：
+     在目前播的分鏡最後接一格「ask」面板（引擎照常排版，其他面板自動縮小或收起讓位），並跳到這一格。
+     畫板上沒有分鏡（老師只用講的）就開一段只有題目的分鏡。學生回答、老師接著講時題目留在畫面上，下一段新分鏡才換掉。 */
+  let qLast='';
+  window.__mixQ=t=>{try{t=String(t||'').trim();if(!t)return;if(!fr||!ov)mount();
+    const fq={say:'',show:{ask:{kind:'ask',q:t}},focus:['ask']},tg=(A&&A.sent>0)?A:(E&&E.sent>0?E:null);
+    if(tg&&ov.style.display!=='none'){const last=tg.frames[tg.frames.length-1],lf=last&&(last.final||last.raw);
+      if(lf&&lf.show&&lf.show.ask&&lf.show.ask.q===t)return;
+      tg.frames.push({raw:fq,ask:1});tg.sent=tg.frames.length;const k=tg.frames.length-1;
+      engCmd('extend',{title:tg.title||'',frames:tg.frames.map(x=>x.final||x.raw),cue:!!tg.h}).then(()=>gotoF(k)).catch(()=>{});
+      log('MIX A','題目放進畫面（第 '+(k+1)+' 格）：'+t.slice(0,30));}
+    else{if(qLast===t&&ov.style.display!=='none')return;ov.style.display='block';place();try{Idle.hide();}catch(e){}
+      engCmd('play',{title:'',frames:[fq]}).catch(()=>{});log('MIX A','題目放進畫面（單獨一段）：'+t.slice(0,30));}
+    qLast=t;try{setBoard();}catch(e){}}catch(e){console.warn('[mixa] ask',e);}};
   function mount(){if(ov)return;mAR=arNow();
     ov=document.createElement('div');ov.id='sbOv';ov.style.cssText='position:fixed;display:none;overflow:hidden;background:#fff;pointer-events:none;transition:height .35s cubic-bezier(.2,.8,.2,1)';
     /* 舞台（引擎的邏輯畫面）大小跟著畫板的實際大小：以前一律 1280 寬，手機畫板約 400 寬 → 整個畫面縮成 0.3 倍，字只剩 6–8px（12/20 截圖「字太小」的根因）。

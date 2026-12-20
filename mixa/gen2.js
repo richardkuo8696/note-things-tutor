@@ -1745,6 +1745,18 @@
     paper(sv, small ? 360 : W + 10, Math.max(cy + s + 20, yy), 0, 0);
     return fin(sv, small ? 360 : W + 10, Math.max(cy + s + 20, yy), 0, 0); };
 
+  /* ---------- ask：老師出的題目，直接當畫面裡的一塊面板（12/20 Richard：不要浮動的問題卡，題目要畫在畫面上，其他東西縮小讓位） ---------- */
+  R.ask = async p => {
+    const sv = el('svg', {}), small = ph(), q = String(p.q || p.text || p.question || '').trim() || '（題目）', W0 = small ? 360 : 960, FS = small ? 24 : 32, lab = String(p.label || '題目');
+    const lines = G.wrap(q, FS, W0 - 150), h = lines.length * FS * 1.45 + 44;
+    const g = el('g', { 'data-k': 'ask:b' }, sv); el('rect', { x: 0, y: 0, width: W0, height: h, rx: 18, fill: soft(ORG, .1), stroke: ORG, 'stroke-width': 2.5 }, g);
+    el('rect', { x: 22, y: 24, width: 84, height: 40, rx: 10, fill: ORG }, g); txt(g, lab, 64, 51, { size: 21, weight: 800, fill: '#fff' });
+    lines.forEach((l, i) => txt(g, l, 128, 22 + FS * 1.12 + i * FS * 1.45, { size: FS, weight: 800, anchor: 'start', k: 'ask:l' + i }));
+    g.setAttribute('opacity', 0); el('animate', { attributeName: 'opacity', from: 0, to: 1, begin: '0s', dur: '.35s', fill: 'freeze' }, g);
+    el('animateTransform', { attributeName: 'transform', type: 'translate', from: '0 14', to: '0 0', begin: '0s', dur: '.45s', fill: 'freeze', calcMode: 'spline', keyTimes: '0;1', keySplines: '.2 .8 .2 1' }, g);
+    const pl = el('rect', { x: 0, y: 0, width: W0, height: h, rx: 18, fill: 'none', stroke: ORG, 'stroke-width': 2.5, opacity: 0 }, sv); el('animate', { attributeName: 'opacity', values: '0;.8;0', begin: '.5s', dur: '1.6s', repeatCount: '2' }, pl);
+    return fin(sv, W0, h, 0, 0); };
+
   /* ======== 安全網：元件畫出 NaN（參數看不懂）時，一次拿掉一個參數重畫，找到是哪個參數壞掉；
      重畫成功就在圖下方註明「某參數看不懂、改用預設」，都不行就丟錯讓分鏡改顯示文字，不會給學生看一張壞圖 ======== */
   const NETK = Object.keys(R).filter(k => !NET0.has(k));
