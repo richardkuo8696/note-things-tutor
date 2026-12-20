@@ -140,7 +140,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.1222）
+/* Note Things Beta：三段式語音轉接層（build 1220.1225）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -18635,6 +18635,25 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     R.setProperty('--u2bg', P.bg); R.setProperty('--u2acc', P.g2);
     R.setProperty('--u2c1', hex(P.g1, P.dark ? .2 : .24)); R.setProperty('--u2c2', hex(P.g2, P.dark ? .16 : .2)); R.setProperty('--u2c3', hex(P.ink, P.dark ? .07 : .06));
   };
+  /* 分鏡舞台跟著風格（12/20 Richard 截圖：米色風格上課時舞台還是一大塊白）。
+     根因：分鏡畫面是另一頁（mixa/engine.html，在 #sbOv 的 iframe 裡），它的 html、body、#stage 寫死 background:#fff，
+     只有深色時才會被反相調暗；外面 #sbOv 底色其實已經跟著 App 變米色，只是被這塊白底整個蓋住。
+     做法：有自訂風格（html[data-u2look]）時，讓舞台本身透明，露出 #sbOv 的風格底色；面板（白卡片）照舊，在米色上像一張張卡片。
+     不改 sb.js／gen.js；換風格時 body 換一下 class，讓 mix-voice 原本的主題同步重新讀底色。 */
+  const STG = 'html.u2t,html.u2t body,html.u2t #stage{background:transparent!important}';
+  const stg = () => {
+    const on = !!document.documentElement.dataset.u2look;
+    document.querySelectorAll('iframe[src*="engine.html"]').forEach(f => {
+      try {
+        const d = f.contentDocument; if (!d || !d.documentElement) return;
+        if (!d.getElementById('u2stg')) { const st = d.createElement('style'); st.id = 'u2stg'; st.textContent = STG; (d.head || d.documentElement).appendChild(st); }
+        d.documentElement.classList.toggle('u2t', on);
+      } catch (e) {}
+    });
+  };
+  const look0 = window.__ntLook;
+  window.__ntLook = P => { look0(P); stg(); try { document.body.classList.toggle('u2lkT'); } catch (e) {} };
+  setInterval(stg, 1000);
 
   /* 主題選單貼在左欄「主題」鍵旁邊：原本用 bottom 固定在畫面下半（是給一長串舊主題排的），現在只剩深色／淺色，會離按鈕很遠 */
   const thPos = () => {
