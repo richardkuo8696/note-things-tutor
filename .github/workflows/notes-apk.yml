@@ -24,7 +24,7 @@ jobs:
           python3 app/build.py
           A=android/app/src/main/assets
           mkdir -p $A/mixa/v $A/sbe $A/vendor
-          cp app.html app-learn.html login.html icon-192.png $A/
+          cp app.html app-learn.html app-notes.html login.html icon-192.png $A/
           cp mixa/engine.html $A/mixa/
           cp mixa/v/*.js $A/mixa/v/
           cp -r sbe/lib $A/sbe/

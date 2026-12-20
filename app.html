@@ -284,7 +284,7 @@ const ui2On=()=>{try{return localStorage.getItem('nt_ui2')!=='0';}catch(e){retur
 document.documentElement.classList.toggle('noui2',!ui2On());$('ui2N').textContent=ui2On()?'開':'關';
 $('bUi2').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_ui2',ui2On()?'0':'1');}catch(x){}location.reload();};
 document.querySelectorAll('#seg button').forEach(b=>{if(b.dataset.m==='N')b.onclick=()=>set(nMode());});
-F.T.src='app-learn.html';F.N.src='v5-notes.html';
+F.T.src='app-learn.html';F.N.src='app-notes.html';
 }
 </script><script>
 /* 點擊回饋（12/20 Richard：所有互動都有動畫、按下去就感覺得到）：外框、學習（MIX A）、筆記三頁共用。
