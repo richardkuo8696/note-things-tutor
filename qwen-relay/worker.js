@@ -109,7 +109,7 @@ const costOf = (model, u) => claudeItem(model, u).usd;
 /* 預扣額：輸入以「字數」當 token（中文大約一字一 token，偏保守），全部當快取寫入價（1 小時快取＝輸入 × 2）；輸出以 max_tokens 計；網路搜尋以 max_uses 計。Haiku 超過 10 萬 token 用長文單價 */
 function reserveOf(body, rawLen) {
   const P = MODELS[body.model]; const inTok = Math.min(400000, rawLen / 1.5), p = P.long && inTok > P.long.over ? P.long : P;
-  let s = (inTok * p.i * 2 + (+body.max_tokens || 4096) * p.o) / 1e6;
+  let s = (inTok * p.i * 2 + (body.max_tokens === 0 ? 0 : (+body.max_tokens || 4096)) * p.o) / 1e6;   // max_tokens 0＝只寫快取（分鏡預熱），沒有輸出
   (body.tools || []).forEach(t => { if (t && /^web_search/.test(t.type || '')) s += (+t.max_uses || 5) * SEARCH_USD; });
   return s;
 }
@@ -217,7 +217,8 @@ async function claude(req, env, ctx, c, path, gate, who) {
   if (!warm) {
     if (!Object.prototype.hasOwnProperty.call(MODELS, body.model)) return json(c, { error: { type: 'not_allowed', message: '這個模型不開放：' + body.model } }, 400);
     const bad = cleanBody(body); if (bad) return json(c, { error: { type: 'not_allowed', message: bad } }, 400);
-    if (!(+body.max_tokens > 0) || +body.max_tokens > MAX_TOKENS) body.max_tokens = Math.min(MAX_TOKENS, +body.max_tokens > 0 ? +body.max_tokens : 4096);
+    if (body.max_tokens === 0) delete body.stream;   // 預熱快取：max_tokens 0 照原樣轉（Anthropic 只寫快取、不產生輸出）
+    else if (!(+body.max_tokens > 0) || +body.max_tokens > MAX_TOKENS) body.max_tokens = Math.min(MAX_TOKENS, +body.max_tokens > 0 ? +body.max_tokens : 4096);
     reserve = reserveOf(body, raw.length); day = twDay();
   }
   const h = { 'x-api-key': env.ANTHROPIC_KEY, 'anthropic-version': req.headers.get('anthropic-version') || '2023-06-01', 'content-type': 'application/json' };
