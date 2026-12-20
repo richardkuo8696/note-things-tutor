@@ -146,9 +146,27 @@ const SBV=(()=>{
      現在老師這段講完、停下來等學生回答時（bridge contArm 判斷「問了問題」），把問題本身固定顯示在畫板上方，直到下一段新畫面開始或學生回答完老師開口。 */
   let qEl=null;
   window.__mixQ=t=>{try{t=String(t||'').trim();if(!t){if(qEl){qEl.classList.remove('on');}return;}
-    if(!qEl){const st=document.createElement('style');st.textContent='#mixQ{position:fixed;z-index:40;display:flex;gap:10px;align-items:flex-start;max-width:min(760px,calc(100vw - 40px));padding:12px 18px;border-radius:16px;background:var(--pane,#fff);color:var(--ink,#111);border:1.5px solid var(--ink,#111);box-shadow:0 8px 28px rgba(0,0,0,.16);font:600 19px/1.45 "Noto Sans TC",system-ui,sans-serif;opacity:0;transform:translate(-50%,-8px);transition:opacity .28s ease,transform .32s cubic-bezier(.2,.8,.2,1);pointer-events:none}#mixQ.on{opacity:1;transform:translate(-50%,0)}#mixQ b{flex:none;font:700 12px/1 system-ui,sans-serif;letter-spacing:.08em;padding:6px 8px;border-radius:8px;background:var(--ink,#111);color:var(--pane,#fff);margin-top:3px}@media (prefers-reduced-motion:reduce){#mixQ{transition:none}}';document.head.appendChild(st);
+    if(!qEl){const st=document.createElement('style');st.textContent='#mixQ{position:fixed;z-index:15;display:flex;gap:10px;align-items:flex-start;max-width:min(760px,calc(100vw - 40px));padding:12px 18px;border-radius:16px;background:var(--pane,#fff);color:var(--ink,#111);border:1.5px solid var(--ink,#111);box-shadow:0 8px 28px rgba(0,0,0,.16);font:600 19px/1.45 "Noto Sans TC",system-ui,sans-serif;opacity:0;transform:translate(-50%,-8px);transition:opacity .28s ease,transform .32s cubic-bezier(.2,.8,.2,1);pointer-events:none}#mixQ.on{opacity:1;transform:translate(-50%,0)}#mixQ.on.hid{opacity:0}#mixQ b{flex:none;font:700 12px/1 system-ui,sans-serif;letter-spacing:.08em;padding:6px 8px;border-radius:8px;background:var(--ink,#111);color:var(--pane,#fff);margin-top:3px}@media (prefers-reduced-motion:reduce){#mixQ{transition:none}}';document.head.appendChild(st);
       qEl=document.createElement('div');qEl.id='mixQ';qEl.setAttribute('role','status');qEl.innerHTML='<b>問題</b><span></span>';document.body.appendChild(qEl);}
-    qEl.lastChild.textContent=t;const b=box();qEl.style.left=(b.l+b.w/2)+'px';qEl.style.top=(b.t+12)+'px';requestAnimationFrame(()=>qEl.classList.add('on'));}catch(e){}};
+    qEl.lastChild.textContent=t;qPlace();requestAnimationFrame(()=>qEl.classList.add('on'));clearInterval(qEl.iv);qEl.iv=setInterval(()=>{if(!qEl.classList.contains('on')){clearInterval(qEl.iv);return;}qPlace();},700);}catch(e){}};
+  /* 問題卡的位置（12/20 Richard 截圖：卡片蓋住圖、也蓋在設定面板上面）：
+     ①量出畫板上每一塊分鏡面板與標題實際占的位置，在上、下、左、右幾個候選位置裡挑壓到最少的；都會壓到就挑最小的那個並縮窄。
+     ②設定、選單這類視窗打開時卡片先藏起來（z-index 也降到面板底下）。 */
+  function qOcc(){const out=[];try{if(!fr||!ov||ov.style.display==='none')return out;const w=fr.contentWindow,d=fr.contentDocument,fb=fr.getBoundingClientRect(),k=fb.width/SW;
+      const add=r=>{if(r&&r.width>4&&r.height>4)out.push({l:fb.left+r.left*k,t:fb.top+r.top*k,r:fb.left+r.right*k,b:fb.top+r.bottom*k});};
+      if(w.SB&&w.SB.panels)for(const P of w.SB.panels.values()){if(P.dead||!P.el)continue;const a=P.el.getBoundingClientRect(),c=P.node?P.node.getBoundingClientRect():a;
+        add({left:Math.max(a.left,c.left),top:Math.max(a.top,c.top),right:Math.min(a.right,c.right),bottom:Math.min(a.bottom,c.bottom),width:1e9,height:1e9});}
+      const ti=d.getElementById('title');if(ti&&ti.textContent.trim())add(ti.getBoundingClientRect());}catch(e){}
+    return out.map(r=>Object.assign(r,{width:r.r-r.l,height:r.b-r.t})).filter(r=>r.width>4&&r.height>4);}
+  function qDialog(){try{for(const e of document.querySelectorAll('.pop.show,[role=dialog],[role=menu],[aria-modal=true]')){if(e.id==='mixQ')continue;const cs=getComputedStyle(e);if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity<.05)continue;const r=e.getBoundingClientRect();if(r.width>40&&r.height>40)return true;}}catch(e){}return false;}
+  function qPlace(){if(!qEl)return;qEl.classList.toggle('hid',qDialog());const b=box(),occ=qOcc(),vb=document.getElementById('vbtn'),vr=vb&&vb.getBoundingClientRect();
+    const bot=Math.min(b.t+b.h,vr&&vr.height?vr.top:1e9)-12,maxW=Math.min(760,b.w-40);const cand=[];
+    const sz=w=>{qEl.style.maxWidth=w+'px';qEl.style.width='';const r=qEl.getBoundingClientRect();return {w:Math.min(w,r.width),h:r.height};};
+    const s1=sz(maxW),s2=sz(Math.min(maxW,Math.max(300,b.w*.3)));
+    cand.push({x:b.l+b.w/2,y:b.t+12,s:s1,mw:maxW},{x:b.l+b.w/2,y:bot-s1.h,s:s1,mw:maxW});
+    const sw=Math.min(maxW,Math.max(300,b.w*.3));cand.push({x:b.l+16+s2.w/2,y:b.t+b.h/2-s2.h/2,s:s2,mw:sw},{x:b.l+b.w-16-s2.w/2,y:b.t+b.h/2-s2.h/2,s:s2,mw:sw},{x:b.l+16+s2.w/2,y:b.t+12,s:s2,mw:sw},{x:b.l+b.w-16-s2.w/2,y:b.t+12,s:s2,mw:sw},{x:b.l+16+s2.w/2,y:bot-s2.h,s:s2,mw:sw},{x:b.l+b.w-16-s2.w/2,y:bot-s2.h,s:s2,mw:sw});
+    let best=null;cand.forEach((c,i)=>{const L=c.x-c.s.w/2,R=c.x+c.s.w/2,T=c.y,B=c.y+c.s.h;let a=0;occ.forEach(o=>{const ix=Math.min(R,o.r)-Math.max(L,o.l),iy=Math.min(B,o.b)-Math.max(T,o.t);if(ix>0&&iy>0)a+=ix*iy;});const sc=a+i*40;if(!best||sc<best.sc)best={c,sc};});
+    const c=best.c;qEl.style.maxWidth=c.mw+'px';qEl.style.left=c.x+'px';qEl.style.top=Math.max(b.t+8,c.y)+'px';}
 
   function mount(){if(ov)return;mAR=arNow();
     ov=document.createElement('div');ov.id='sbOv';ov.style.cssText='position:fixed;display:none;overflow:hidden;background:#fff;pointer-events:none';
