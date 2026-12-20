@@ -466,7 +466,7 @@
       var im = await new Promise(function (res, rej) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { rej(new Error('第 ' + n + ' 頁畫不出來')); }; i.src = url; });
       var c = document.createElement('canvas'); c.width = Math.round(PW * scale); c.height = Math.round(PH * scale);
       var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
-      return await new Promise(function (r) { c.toBlob(r, 'image/jpeg', 0.86); });
+      return await new Promise(function (r) { c.toBlob(r, 'image/jpeg', 0.92); });
     };
     /* JPEG 一頁一張 → PDF（A4） */
     var makePdf = async function (jpgs, scale) {
@@ -519,7 +519,8 @@
         var d = f.contentDocument, root = d.getElementById('doc');
         root.appendChild(clean(html, d)); math(root, d); try { decorate(root, d, plan); } catch (e) { console.warn('ladder decorate', e); }
         await new Promise(function (r) { setTimeout(r, 60); });
-        var pages = paginate(d), out = [], sc = 2;
+        /* 畫質（12/20 Richard 說太糊）：筆記頁的講義底圖最長邊 2560（bundle.py 調的），這裡就畫到剛好 2560，不再被縮一次 */
+        var pages = paginate(d), out = [], sc = 2560 / 1123;
         for (var i = 0; i < pages.length; i++) { onp && onp(i + 1, pages.length); out.push(await renderPage(pages[i].join(''), i + 1, pages.length, title, sc)); }
         return { jpgs: out, pdf: await makePdf(out, sc) };
       } finally { f.remove(); }
@@ -676,7 +677,8 @@
         progress('排版中…', 0.88, plan, 3);
         var out = await layout(html, title, function (n, N) { progress('畫第 ' + n + '／' + N + ' 頁…', 0.88 + 0.1 * n / N, plan, 3); }, plan);
         var stamp = (new Date().getMonth() + 1) + '-' + new Date().getDate();
-        var files = out.jpgs.map(function (b, i) { return new File([b], (i ? title + '-' + (i + 1) : title + ' 講義') + '.jpg', { type: 'image/jpeg' }); });
+        /* 用 PDF 匯入：筆記程式會保留 PDF 原檔、直接從 PDF 畫頁面；用 JPEG 匯入會再縮小、再壓一次 JPEG（畫質差的根因之一） */
+        var files = [new File([out.pdf], title + ' 講義.pdf', { type: 'application/pdf' })];
         progress('加入筆記…', 0.99);
         var a = FA(), sjName = (p.topic || '').split(/\s+/)[0];
         var folder = a.subjects('note').some(function (x) { return x.name === sjName; }) ? sjName : '學習講義';
