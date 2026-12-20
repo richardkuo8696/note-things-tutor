@@ -119,6 +119,10 @@ def mic_sv(s):
     # 12/20 19:00 Richard：「我一說話老師完全不停」。根因：上面那行原本寫成 r>thr 且「人聲偵測已確認」才累計，否則落到下一行的 else，
     # 那裡會把這一格的音量當成回音學起來（eco＝音量×1.5）。人聲偵測要約 0.1～0.3 秒才確認，你一開口的那幾格就被當回音，
     # 門檻立刻被墊到比你的聲音還高，之後怎麼講都過不了 → 老師永遠不停。現在：人聲偵測還沒確認時先等（不累計、也不學成回音）。
+    # 外框切到筆記／檔案時要能結束語音（mic-ui.js 用）：主程式都在 window.__main 裡面，外面拿不到 wantLive、stopAll、Player，所以從裡面開三個出口
+    s = sub1(s, "$('vbtn').onclick=()=>{if(wantLive){stopAll();hint('按一下開始，問什麼都可以');}else start();};",
+             "$('vbtn').onclick=()=>{if(wantLive){stopAll();hint('按一下開始，問什麼都可以');}else start();};"
+             "window.__voiceOn=()=>wantLive;window.__voiceStop=msg=>{if(!wantLive)return false;stopAll();hint(msg||'按一下開始，問什麼都可以');return true;};window.__voiceGain=g=>{try{Player.duck(g);}catch(e){}};", '外框切頁結束語音的出口')
     ui = (D / 'mic-ui.js').read_text(encoding='utf8')
     s = sub1(s, '<script id="ntQuota">', '<script id="mxMicUi">\n' + ui + '\n</script><script id="ntQuota">', '麥克風設定')
     return s
