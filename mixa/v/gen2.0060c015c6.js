@@ -271,4 +271,92 @@
       const lg = el('g', { 'data-k': 'sc:l' + i }, sv), lx = x0 + 10 + i * Math.min(230, Wd / tr.length), ly = y0 + Hd + 58; el('line', { x1: lx, x2: lx + 22, y1: ly - 5, y2: ly - 5, stroke: q.c, 'stroke-width': 3, 'stroke-dasharray': q.dash ? '5 4' : null }, lg); txt(lg, q.label, lx + 28, ly, { size: small ? 13 : 14, weight: 700, fill: q.c, anchor: 'start' }); });
     if (note) T(sv, note, x0, y0 + Hd + 86, { size: small ? 13 : 15, fill: INK, weight: 600, anchor: 'start', k: 'sc:n', begin: 1.4 });
     return fin(sv, x0 + Wd + 10, y0 + Hd + 96, -4, 0); };
+
+  /* ---------- induction：法拉第電磁感應＋冷次定律。磁鐵真的進出線圈，旁邊磁通量 Φ(t) 和感應電動勢 ε = −N dΦ/dt 同步畫出、
+     游標跟著走、檢流計指針跟著 ε 左右擺；ε 由 Φ 數值微分得到（不是背的） ---------- */
+  R.induction = async p => {
+    const sv = el('svg', {}), small = ph(), Nt = num(p.N || p.turns || 50), per = +(p.period || 4), Wd = small ? Math.min(AW() - 40, 560) : 640;
+    const cx = small ? Wd / 2 : 170, cy = 120, cw = 70, ch = 110, amp = small ? 120 : 125, NS = 160;
+    /* 磁鐵位置 x(t) = 中心偏移 amp·cos，Φ 隨距離高斯衰減 */
+    const xs = [], ph0 = [], ems = []; for (let i = 0; i <= NS; i++) { const t = i / NS * per, x = amp * Math.cos(2 * Math.PI * t / per); xs.push(x); ph0.push(Math.exp(-Math.pow((x) / 70, 2))); }
+    for (let i = 0; i <= NS; i++) { const a = ph0[(i + NS - 1) % NS], b = ph0[(i + 1) % NS]; ems.push(-(b - a) / (2 * per / NS)); }
+    const emax = Math.max(...ems.map(Math.abs)) || 1;
+    /* 線圈 */
+    const g = el('g', { 'data-k': 'id:coil' }, sv); for (let i = 0; i < 7; i++) { const x = cx - cw / 2 + i * cw / 6; el('ellipse', { cx: x, cy, rx: 9, ry: ch / 2, fill: 'none', stroke: '#b5651d', 'stroke-width': 3.4 }, g); }
+    el('path', { d: `M${cx - cw / 2},${cy + ch / 2} L${cx - cw / 2},${cy + ch / 2 + 40} L${cx - 30},${cy + ch / 2 + 40} M${cx + 30},${cy + ch / 2 + 40} L${cx + cw / 2},${cy + ch / 2 + 40} L${cx + cw / 2},${cy + ch / 2}`, fill: 'none', stroke: INK, 'stroke-width': 2 }, g);
+    el('circle', { cx, cy: cy + ch / 2 + 40, r: 28, fill: '#fff', stroke: INK, 'stroke-width': 2 }, g); txt(g, 'G', cx, cy + ch / 2 + 62, { size: 12, fill: SUB, weight: 700 }); txt(g, `N = ${Nt} 匝`, cx, cy - ch / 2 - 12, { size: 15, weight: 700, fill: '#b5651d' });
+    const nd = el('line', { x1: cx, y1: cy + ch / 2 + 40, x2: cx, y2: cy + ch / 2 + 16, stroke: RED, 'stroke-width': 3, 'stroke-linecap': 'round', 'data-k': 'id:nd' }, sv);
+    el('animateTransform', { attributeName: 'transform', type: 'rotate', values: ems.map(e => `${(e / emax * 55).toFixed(1)} ${cx} ${cy + ch / 2 + 40}`).join(';'), dur: per + 's', repeatCount: 'indefinite' }, nd);
+    /* 磁鐵（N 紅 S 藍），沿線圈軸線左右移動 */
+    const mg = el('g', { 'data-k': 'id:mag', transform: `translate(${xs[0].toFixed(1)},0)` }, sv); el('rect', { x: cx - 50, y: cy - 16, width: 50, height: 32, fill: RED, rx: 3 }, mg); el('rect', { x: cx, y: cy - 16, width: 50, height: 32, fill: BLUE, rx: 3 }, mg);
+    txt(mg, 'N', cx - 25, cy + 7, { size: 18, weight: 800, fill: '#fff' }); txt(mg, 'S', cx + 25, cy + 7, { size: 18, weight: 800, fill: '#fff' });
+    el('animateTransform', { attributeName: 'transform', type: 'translate', values: xs.map(x => `${x.toFixed(1)},0`).join(';'), dur: per + 's', repeatCount: 'indefinite' }, mg);
+    /* 圖：Φ(t)、ε(t) */
+    const gx = small ? 50 : 330, gy0 = small ? cy + ch / 2 + 100 : 20, gw = small ? Wd - 60 : 300, gh = 92;
+    const plot = (vals, y, c, lab, sym) => { const A = axes(sv, { x: gx, y, w: gw, h: gh, xr: [0, per], yr: sym ? [-1.15, 1.15] : [0, 1.15], xticks: [], yticks: [], k: 'id:' + lab, zero: sym });
+      const pa = el('path', { d: pathD(vals.map((v, i) => [A.X(i / NS * per), A.Y(v)])), fill: 'none', stroke: c, 'stroke-width': 3, 'data-k': 'id:c' + lab }, sv); drawIn(pa, .2, 1.5); txt(sv, lab, gx + 2, y - 7, { size: 15, weight: 700, fill: c, anchor: 'start' });
+      const cur = el('line', { x1: gx, x2: gx, y1: y, y2: y + gh, stroke: GRY, 'stroke-width': 1.6, 'data-k': 'id:cur' + lab, 'data-late': 1 }, sv); el('animateTransform', { attributeName: 'transform', type: 'translate', values: `0,0;${gw},0`, dur: per + 's', repeatCount: 'indefinite' }, cur);
+      const dot = el('circle', { r: 5, fill: c, 'data-late': 1 }, sv); el('animateMotion', { path: pathD(vals.map((v, i) => [A.X(i / NS * per), A.Y(v)])), dur: per + 's', repeatCount: 'indefinite', calcMode: 'linear' }, dot); };
+    plot(ph0, gy0 + 18, PUR, '磁通量 Φ', false); plot(ems.map(e => e / emax), gy0 + gh + 50, ORG, '感應電動勢 ε', true);
+    const ly = small ? gy0 + 2 * gh + 86 : Math.max(cy + ch / 2 + 104, gy0 + 2 * gh + 80);
+    T(sv, `ε = −N dΦ/dt：Φ 變化越快，ε 越大；磁鐵停下 Φ 不變 → ε = 0`, small ? 6 : 10, ly, { size: small ? 13 : 15, weight: 700, anchor: 'start', k: 'id:t1' });
+    T(sv, p.note || '冷次定律：感應電流的磁場總是「反抗」磁通量的變化（靠近時相斥、離開時相吸）', small ? 6 : 10, ly + 24, { size: small ? 13 : 14, fill: SUB, anchor: 'start', k: 'id:t2' });
+    return fin(sv, small ? Wd : gx + gw + 10, ly + 34, small ? 0 : -10, small ? cy - ch / 2 - 34 : 0); };
+
+  /* ---------- capacitor：平行板電容器。給 A、d、V（可加 κ 介電質），引擎算 C = κε₀A/d、Q = CV、E = V/d、U = ½CV²；
+     板上電荷數量跟 Q 成比例、中間畫均勻電場線；next 格改 d 或 κ 就看得到數字怎麼變 ---------- */
+  R.capacitor = async p => {
+    const sv = el('svg', {}), small = ph(), A0 = num(p.A || p.area || 0.01), d = num(p.d || p.gap || 0.001), V = num(p.V != null ? p.V : 12), k = num(p.k || p.kappa || p.er || 1), e0 = 8.854e-12;
+    const Cc = k * e0 * A0 / d, Q = Cc * V, E = V / d, U = .5 * Cc * V * V, unitF = v => v >= 1e-6 ? f2(v * 1e6) + ' μF' : v >= 1e-9 ? f2(v * 1e9) + ' nF' : f2(v * 1e12) + ' pF', unitC = v => v >= 1e-6 ? f2(v * 1e6) + ' μC' : v >= 1e-9 ? f2(v * 1e9) + ' nC' : f2(v * 1e12) + ' pC';
+    const pw = 260, gap = Math.max(70, Math.min(200, 70 + Math.log10(d / 1e-4 + 1) * 70)), x0 = 30, yT = 50, yB = yT + gap;
+    if (k > 1) { const r = el('rect', { x: x0 + 8, y: yT + 6, width: pw - 16, height: gap - 12, rx: 6, fill: soft(TEAL, .22), 'data-k': 'cp:k' }, sv); fadeIn(r, .2); T(sv, `介電質 κ = ${k}`, x0 + pw + 10, yT + gap / 2 + 5, { size: 14, fill: TEAL, weight: 700, anchor: 'start', k: 'cp:kt' }); }
+    el('rect', { x: x0, y: yT - 8, width: pw, height: 8, rx: 3, fill: RED, 'data-k': 'cp:p1' }, sv); el('rect', { x: x0, y: yB, width: pw, height: 8, rx: 3, fill: BLUE, 'data-k': 'cp:p2' }, sv);
+    const nq = Math.max(3, Math.min(12, Math.round(3 + Math.log10(Q / 1e-12 + 1) * 1.6)));
+    for (let i = 0; i < nq; i++) { const x = x0 + (i + .5) * pw / nq; T(sv, '+', x, yT - 14, { size: 18, weight: 800, fill: RED, begin: .3 + i * .04, k: 'cp:q+' + i }); T(sv, '−', x, yB + 30, { size: 18, weight: 800, fill: BLUE, begin: .3 + i * .04, k: 'cp:q-' + i }); }
+    const nE = 6; for (let i = 0; i < nE; i++) { const x = x0 + (i + .5) * pw / nE, a = arrow(sv, x, yT + 6, x, yB - 6, ORG, 2, 'cp:e' + i); fadeIn(a, .7 + i * .05); }
+    el('line', { x1: x0 - 14, x2: x0 - 14, y1: yT, y2: yB, stroke: SUB, 'stroke-width': 1.4 }, sv); txt(sv, `d = ${f2(d * 1000)} mm`, x0 - 20, (yT + yB) / 2 + 5, { size: 14, fill: SUB, anchor: 'end', weight: 700 });
+    txt(sv, `+${f2(V)} V`, x0 + pw + 10, yT, { size: 15, weight: 700, fill: RED, anchor: 'start' }); txt(sv, '0 V', x0 + pw + 10, yB + 8, { size: 15, weight: 700, fill: BLUE, anchor: 'start' }); txt(sv, 'E', x0 + pw / 2, (yT + yB) / 2 + 6, { size: 17, weight: 800, fill: ORG });
+    const rx = small ? x0 : x0 + pw + 80, ry = small ? yB + 70 : yT - 10, rows = [['C = κε₀A/d', unitF(Cc)], ['Q = CV', unitC(Q)], ['E = V/d', f2(E) + ' V/m'], ['U = ½CV²', f2(U) + ' J']];
+    rows.forEach((r, i) => { const g = el('g', { 'data-k': 'cp:r' + i }, sv); txt(g, r[0], rx, ry + 30 + i * 38, { size: 18, weight: 700, anchor: 'start' }); txt(g, '= ' + r[1], rx + 140, ry + 30 + i * 38, { size: 18, weight: 700, fill: i ? INK : BLUE, anchor: 'start' }); fadeIn(g, 1 + i * .25); });
+    T(sv, `A = ${f2(A0 * 1e4)} cm²` + (k > 1 ? `　κ 讓 C 變 ${k} 倍` : ''), rx, ry + 30 + 4 * 38, { size: 14, fill: SUB, anchor: 'start', k: 'cp:a' });
+    if (p.note) T(sv, p.note, rx, ry + 54 + 4 * 38, { size: 14, fill: SUB, anchor: 'start', k: 'cp:n' });
+    const H = Math.max(yB + 40, ry + 70 + 4 * 38); return fin(sv, small ? Math.max(x0 + pw + 70, rx + 300) : rx + 320, H, -60, 10); };
+
+  /* ---------- lorentz：帶電粒子在均勻磁場中（勞侖茲力 F = qv×B）。粒子真的繞圓、速度與力的箭頭跟著轉；
+     半徑 r = mv/|q|B、週期 T = 2πm/|q|B 由引擎算；正負電荷繞的方向由右手定則決定 ---------- */
+  R.lorentz = async p => {
+    const sv = el('svg', {}), small = ph(), q = num(p.q != null ? p.q : 1.6e-19), m = num(p.m || 9.11e-31), v = num(p.v || 1e6), B = num(p.B || 0.01), out = /out|⊙|出/.test(String(p.dir || 'in')), Wd = small ? 330 : 380, Hd = 300;
+    const r = m * v / (Math.abs(q) * B), Tp = 2 * Math.PI * m / (Math.abs(q) * B), ccw = (q > 0) !== out;   /* F = qv×B：B 入紙面＋正電荷 → 逆時針；B 出紙面＋正電荷 → 順時針 */
+    const g = el('g', { 'data-k': 'lz:b' }, sv); for (let i = 0; i < 7; i++) for (let j = 0; j < 6; j++) { const x = 25 + i * (Wd - 50) / 6, y = 25 + j * (Hd - 50) / 5; if (out) { el('circle', { cx: x, cy: y, r: 6, fill: 'none', stroke: GRY, 'stroke-width': 1.4 }, g); el('circle', { cx: x, cy: y, r: 1.8, fill: GRY }, g); } else { el('path', { d: `M${x - 5},${y - 5}L${x + 5},${y + 5}M${x - 5},${y + 5}L${x + 5},${y - 5}`, stroke: GRY, 'stroke-width': 1.4 }, g); } }
+    const cx = Wd / 2, cy = Hd / 2, rr = 100, path = `M${cx},${cy + rr} A${rr},${rr} 0 1 ${ccw ? 0 : 1} ${cx},${cy - rr} A${rr},${rr} 0 1 ${ccw ? 0 : 1} ${cx},${cy + rr}`;
+    const c0 = el('path', { d: path, fill: 'none', stroke: q > 0 ? RED : BLUE, 'stroke-width': 2, 'stroke-dasharray': '6 5', 'data-k': 'lz:path' }, sv); fadeIn(c0, .3);
+    const pg = el('g', { 'data-k': 'lz:pt', 'data-late': 1 }, sv), sgn = ccw ? 1 : -1;
+    /* 粒子在原點 (0,0) 畫：速度沿 +x（切線）、力指向圓心 −y；animateMotion rotate=auto 會一起轉 */
+    arrow(pg, 0, 0, 52, 0, GRN, 3); arrow(pg, 0, 0, 0, -sgn * 46, ORG, 3); el('circle', { r: 11, fill: q > 0 ? RED : BLUE }, pg); txt(pg, q > 0 ? '+' : '−', 0, 6, { size: 16, weight: 800, fill: '#fff' });
+    txt(pg, 'v', 58, 5, { size: 15, weight: 800, fill: GRN, anchor: 'start' }); txt(pg, 'F', 8, -sgn * 46 + (sgn > 0 ? 4 : 14), { size: 15, weight: 800, fill: ORG, anchor: 'start' });
+    el('animateMotion', { path, dur: '4s', repeatCount: 'indefinite', rotate: 'auto' }, pg);
+    txt(sv, out ? 'B ⊙ 指出紙面' : 'B ⊗ 指入紙面', Wd - 8, Hd + 20, { size: 14, fill: SUB, anchor: 'end', weight: 700 });
+    const rx = small ? 0 : Wd + 24, ry = small ? Hd + 40 : 40, lines = [['F = qvB（垂直 v，當向心力）', ''], ['qvB = mv²/r → r = mv / |q|B', f2(r) + ' m'], ['T = 2πm / |q|B', f2(Tp) + ' s'], [`${q > 0 ? '正' : '負'}電荷、B ${out ? '出' : '入'}紙面 → ${ccw ? '逆' : '順'}時針`, '']];
+    lines.forEach((L, i) => { const g2 = el('g', { 'data-k': 'lz:r' + i }, sv); txt(g2, L[0], rx, ry + i * 36, { size: 16, weight: 700, anchor: 'start' }); if (L[1]) txt(g2, '= ' + L[1], rx + (small ? 250 : 280), ry + i * 36, { size: 16, weight: 700, fill: BLUE, anchor: 'start' }); fadeIn(g2, .6 + i * .3); });
+    T(sv, p.note || '磁力永遠垂直速度 → 只改方向、不改速率（不作功）', rx, ry + 4 * 36, { size: 14, fill: SUB, anchor: 'start', k: 'lz:n' });
+    return fin(sv, small ? Math.max(Wd, 380) : rx + 400, small ? ry + 4 * 36 + 12 : Hd + 30); };
+
+  /* ---------- emwave：電磁波（E、B 互相垂直、同相、都垂直傳播方向），斜投影立體圖、波真的往前跑；標 λ、c = fλ ---------- */
+  R.emwave = async p => {
+    const sv = el('svg', {}), small = ph(), L = small ? 360 : 520, x0 = 70, y0 = 150, dx = -.5, dy = .42, A = 80, nW = 2, fr = 24, lam = num(p.lambda || 0), f = num(p.f || 0);
+    const P2 = (s, e, b) => [x0 + s * L / 100 + b * dx, y0 - e + b * dy];
+    const axis = el('g', { 'data-k': 'em:ax' }, sv); arrow(axis, x0, y0, x0 + L + 30, y0, INK, 2); txt(axis, '傳播方向 v = c', x0 + L + 30, y0 + 24, { size: 14, fill: SUB, anchor: 'end', weight: 700 });
+    arrow(axis, x0, y0, x0, y0 - A - 30, BLUE, 1.6); txt(axis, 'E', x0 - 8, y0 - A - 34, { size: 16, weight: 800, fill: BLUE }); arrow(axis, x0, y0, x0 + 80 * dx, y0 + 80 * dy, ORG, 1.6); txt(axis, 'B', x0 + 80 * dx - 8, y0 + 80 * dy + 16, { size: 16, weight: 800, fill: ORG });
+    const wave = (k, ph0) => { const E = [], B = [], st = []; for (let i = 0; i <= 120; i++) { const s = i / 120 * 100, v = Math.sin(2 * Math.PI * (s / 100 * nW) - ph0); E.push(P2(s, A * v, 0)); B.push(P2(s, 0, -A * .8 * v)); if (i % 6 === 0) st.push([P2(s, 0, 0), P2(s, A * v, 0), P2(s, 0, -A * .8 * v)]); } return { E, B, st }; };
+    const frames = Array.from({ length: fr }, (_, i) => wave(0, i / fr * 2 * Math.PI)), dur = '2.4s';
+    const mk = (key, c, w) => { const pa = el('path', { d: pathD(frames[0][key]), fill: 'none', stroke: c, 'stroke-width': w, 'data-k': 'em:' + key }, sv); el('animate', { attributeName: 'd', values: frames.map(F => pathD(F[key])).join(';'), dur, repeatCount: 'indefinite' }, pa); return pa; };
+    const stE = el('path', { d: frames[0].st.map(q => `M${q[0][0].toFixed(1)},${q[0][1].toFixed(1)}L${q[1][0].toFixed(1)},${q[1][1].toFixed(1)}`).join(''), stroke: soft(BLUE, .5), 'stroke-width': 1.4, 'data-k': 'em:se' }, sv);
+    el('animate', { attributeName: 'd', values: frames.map(F => F.st.map(q => `M${q[0][0].toFixed(1)},${q[0][1].toFixed(1)}L${q[1][0].toFixed(1)},${q[1][1].toFixed(1)}`).join('')).join(';'), dur, repeatCount: 'indefinite' }, stE);
+    const stB = el('path', { d: frames[0].st.map(q => `M${q[0][0].toFixed(1)},${q[0][1].toFixed(1)}L${q[2][0].toFixed(1)},${q[2][1].toFixed(1)}`).join(''), stroke: soft(ORG, .5), 'stroke-width': 1.4, 'data-k': 'em:sb' }, sv);
+    el('animate', { attributeName: 'd', values: frames.map(F => F.st.map(q => `M${q[0][0].toFixed(1)},${q[0][1].toFixed(1)}L${q[2][0].toFixed(1)},${q[2][1].toFixed(1)}`).join('')).join(';'), dur, repeatCount: 'indefinite' }, stB);
+    mk('E', BLUE, 3); mk('B', ORG, 3);
+    const lx1 = x0 + L / nW * .25, lx2 = x0 + L / nW * 1.25; el('path', { d: `M${lx1},${y0 + 60} L${lx2},${y0 + 60} M${lx1},${y0 + 52} L${lx1},${y0 + 68} M${lx2},${y0 + 52} L${lx2},${y0 + 68}`, stroke: PUR, 'stroke-width': 2, 'data-k': 'em:l' }, sv); txt(sv, 'λ', (lx1 + lx2) / 2, y0 + 54, { size: 17, weight: 800, fill: PUR });
+    let l1 = 'E ⊥ B ⊥ 傳播方向，兩者同相；c = fλ = 3×10⁸ m/s，E = cB'; if (lam && !f) l1 = `λ = ${f2(lam)} m → f = c/λ = ${f2(3e8 / lam)} Hz`; else if (f && !lam) l1 = `f = ${f2(f)} Hz → λ = c/f = ${f2(3e8 / f)} m`;
+    T(sv, l1, x0, y0 + 108, { size: small ? 14 : 16, weight: 700, anchor: 'start', k: 'em:t1' }); T(sv, p.note || '變化的電場產生磁場、變化的磁場產生電場，互相帶著往前跑（不需要介質）', x0, y0 + 132, { size: small ? 13 : 14, fill: SUB, anchor: 'start', k: 'em:t2' });
+    return fin(sv, x0 + L + 50, y0 + 142, 0, 20); };
 })();
