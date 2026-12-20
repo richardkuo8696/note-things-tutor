@@ -86,6 +86,10 @@
       d.querySelector('form').onsubmit = e => { e.preventDefault(); const v = d.querySelector('input').value; d.querySelector('input').value = ''; this.login('/auth/pass', { pass: v }); };
     },
     google() { const box = this.el.querySelector('.gbtn'); if (box.dataset.ok) return; box.dataset.ok = '1';
+      /* 12/20 Richard 在平板 APK 按 Google 登入跳 400 origin_mismatch：App 的網頁來源是 appassets.androidplatform.net（不在 Google 允許清單），
+         而且 Google 本來就不讓 App 內嵌的網頁登入。App 裡不顯示 Google 鈕，直接給通行密碼。 */
+      if (location.hostname === 'appassets.androidplatform.net' || window.__ntApk) { box.style.display = 'none'; const a = this.el.querySelector('.alt'); if (a) a.style.display = 'none';
+        this.el.querySelector('form').classList.add('on'); this.msg('App 裡請用通行密碼登入'); return; }
       const init = () => { try { google.accounts.id.initialize({ client_id: CID, callback: r => this.login('/auth/google', { credential: r.credential }), auto_select: true, ux_mode: 'popup' });
         google.accounts.id.renderButton(box, { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'zh-TW' }); google.accounts.id.prompt(); } catch (e) { this.msg('Google 登入載入失敗，可改用通行密碼'); } };
       if (window.google && google.accounts && google.accounts.id) return init();
@@ -125,7 +129,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.0640）
+/* Note Things Beta：三段式語音轉接層（build 1220.0654）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
