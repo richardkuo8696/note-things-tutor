@@ -130,13 +130,14 @@ const SBV=(()=>{
       '• transformer：理想變壓器（匝數比→V₂、I₁、I₂、反射阻抗 a²RL、功率守恆）。{"kind":"transformer","N1":1000,"N2":100,"V1":110,"RL":10}。\n'+
       '• powerfactor：功率三角形＋功因修正（P 不變，算 Q₁、Q₂、電容 Qc 與 C、電流下降比例）。{"kind":"powerfactor","P":10,"pf":0.7,"target":0.95,"V":220,"f":60,"unit":"kW"}。\n'+
       '• rectifier：整流＋電容濾波（"type":"half|full|bridge"；引擎模擬充放電，算 Vp、漣波 Vr、Vdc、PIV）。{"kind":"rectifier","type":"bridge","Vm":17,"f":60,"RL":1000,"C":470e-6}；不加電容 "C":0。\n'],
-    em:[/電磁|磁場|磁通|電場|感應|法拉第|faraday|冷次|lenz|勞侖茲|lorentz|電磁波|馬克士威|maxwell|電容|capacit|線圈|螺線管|帶電粒子|迴旋|光速|高斯定律|高斯面|gauss|電通量|通量|安培|ampere|長直導線|右手定則|載流導線/i,
+    em:[/電磁|傳輸線|transmission line|反射係數|駐波比|VSWR|阻抗匹配|史密斯|smith|特性阻抗|磁場|磁通|電場|感應|法拉第|faraday|冷次|lenz|勞侖茲|lorentz|電磁波|馬克士威|maxwell|電容|capacit|線圈|螺線管|帶電粒子|迴旋|光速|高斯定律|高斯面|gauss|電通量|通量|安培|ampere|長直導線|右手定則|載流導線/i,
       '• induction：法拉第感應＋冷次定律（磁鐵進出線圈，Φ(t) 與 ε 同步、檢流計擺動）。{"kind":"induction","N":100}。\n'+
       '• capacitor：平行板電容（引擎算 C、Q、E、U，電荷數依 Q）。{"kind":"capacitor","A":0.02,"d":0.002,"V":12,"k":3}（A m²、d m、k 介電常數）。\n'+
       '• lorentz：帶電粒子在均勻磁場繞圓（r＝mv/|q|B、週期、正負電荷繞的方向由引擎算）。{"kind":"lorentz","q":1.6e-19,"m":1.67e-27,"v":2e5,"B":0.5,"dir":"in|out"}。\n'+
       '• emwave：電磁波（E、B 垂直同相往前跑，c＝fλ）。{"kind":"emwave","f":1e8} 或 {"lambda":500e-9}。\n'+
       '• gauss：高斯定律（"shape":"solid" 實心絕緣球｜"conductor" 導體球｜"line" 無限長線｜"plane" 無限大平面；高斯面掃過、E(r) 圖同步，給 r 算該點 E）。{"kind":"gauss","shape":"solid","R":0.1,"Q":1e-9,"r":0.05}；線用 lambda、平面用 sigma。\n'+
-      '• ampere：安培定律（長直導線：流動的同心磁力線＋B(r) 圖；"type":"solenoid" 螺線管內部均勻 B = μ₀nI）。{"kind":"ampere","I":5,"r":0.02}｜{"kind":"ampere","type":"solenoid","n":1000,"I":2}。\n'],
+      '• ampere：安培定律（長直導線：流動的同心磁力線＋B(r) 圖；"type":"solenoid" 螺線管內部均勻 B = μ₀nI）。{"kind":"ampere","I":5,"r":0.02}｜{"kind":"ampere","type":"solenoid","n":1000,"I":2}。\n'+
+      '• tline：傳輸線（Γ、VSWR、回波損耗、反射功率、駐波包絡＋瞬時波形、Vmin/Vmax 位置；給 l（單位 λ）算 Zin）。{"kind":"tline","Z0":50,"ZL":"100+50j","l":0.125}；ZL 可寫 "open"、"short"。\n'],
     la:[/線性代數|線代|矩陣|matrix|向量|vector|高斯消去|消去|gauss|rref|rank|秩|span|張成|內積|dot|投影|project|方程組|聯立|行列式|det|特徵|基底|獨立|最小平方|least ?squares|迴歸|regression|擬合|正規方程|gram|施密特|正交化|orthogon|正交基底|標準正交/i,
       '• rref：高斯消去／列運算（引擎用分數精確算每一步、標軸元，判斷唯一解、無限多解、無解或 rank）。{"kind":"rref","rows":[[1,2,-1,3],[2,-1,3,1],[3,1,1,4]],"aug":true}；"mode":"ref" 只做到列梯形；"upto":2 只顯示前兩步（下一格加大）。列運算一律交給它，不要自己算分數。\n'+
       '• vectors：二維向量（add、sub、scale k、dot 內積夾角、proj 投影、span 張成）。{"kind":"vectors","u":[3,1],"v":[1,2],"op":"dot"}。\n'+
@@ -151,13 +152,15 @@ const SBV=(()=>{
       '• newton：牛頓法求根（每步切線→與 x 軸交點，x_k 表由引擎算）。{"kind":"newton","f":"x^3-2*x-5","x0":2,"n":4}。\n'+
       '• doubleint：二重積分（區域 g1(x)≤y≤g2(x)、a≤x≤b 塗色，直條掃過；面積或 ∫∫f 由引擎算，附換序提示）。{"kind":"doubleint","g1":"x^2","g2":"x","a":0,"b":1,"f":"x*y"}（f 省略＝面積）。\n'+
       '• mvt：均值定理（割線、切點滑到 c 切線轉成平行；所有 c 由引擎找）。{"kind":"mvt","f":"x^3-3x","a":-2,"b":2}。\n'],
-    chem:[/化學|化工|反應|配平|balance|莫耳|mol|計量|stoich|限量|產率|相圖|三相點|臨界點|沸點|昇華|速率|rate|半衰期|級反應|蒸餾|distill|McCabe|回流|塔板|單元操作|熱力|循環|卡諾|carnot|奧圖|otto|狄賽爾|diesel|熱機|效率|PV|絕熱|等溫|電化學|電池|伽凡尼|galvanic|氧化還原|redox|電極|陽極|陰極|能斯特|nernst|還原電位|鋅銅|熱交換|heat ?exchang|LMTD|對數平均溫差|逆流|順流|套管|熱傳|晶體|晶格|晶胞|crystal|lattice|面心|體心|FCC|BCC|堆積率|配位數/i,
+    chem:[/化學|平衡常數|化學平衡|ICE ?表|勒沙特列|\bK[cp]\b|解離|限量試劑|過量|化工|反應|配平|balance|莫耳|mol|計量|stoich|限量|產率|相圖|三相點|臨界點|沸點|昇華|速率|rate|半衰期|級反應|蒸餾|distill|McCabe|回流|塔板|單元操作|熱力|循環|卡諾|carnot|奧圖|otto|狄賽爾|diesel|熱機|效率|PV|絕熱|等溫|電化學|電池|伽凡尼|galvanic|氧化還原|redox|電極|陽極|陰極|能斯特|nernst|還原電位|鋅銅|熱交換|heat ?exchang|LMTD|對數平均溫差|逆流|順流|套管|熱傳|晶體|晶格|晶胞|crystal|lattice|面心|體心|FCC|BCC|堆積率|配位數/i,
       '• rxn：化學反應式配平＋計量（係數由引擎解原子守恆，原子數檢查表；給 given 算每個物質的莫耳、質量、限量試劑與剩餘）。{"kind":"rxn","eq":"C3H8 + O2 -> CO2 + H2O","given":{"C3H8":"44 g","O2":"128 g"}}（given 可寫 g、kg 或 mol）。配平與計量一律交給它。\n'+
       '• phase：相圖（水或 CO2，log P；給 point 由引擎判斷固液氣或超臨界）。{"kind":"phase","substance":"water|CO2","point":[50,0.05]}（°C, atm）。\n'+
       '• kinetics：反應速率 0／1／2 級（[A]–t 曲線＋線性化直線＋半衰期）。{"kind":"kinetics","order":1,"k":0.0693,"A0":1}。\n'+
       '• mccabe：McCabe-Thiele 蒸餾理論板數（平衡線、操作線、q 線、階梯、進料板、最小回流比）。{"kind":"mccabe","alpha":2.5,"xD":0.95,"xB":0.05,"zF":0.5,"R":2,"q":1}。\n'+
       '• pvcycle：熱力循環 P–V 圖（面積＝淨功、吸放熱、效率由引擎算）。{"kind":"pvcycle","type":"carnot","TH":600,"TC":300}｜{"type":"otto","r":8}｜{"type":"diesel","r":18,"rc":2}。\n'+
       '• galvanic：伽凡尼電池（引擎查標準還原電位判斷陽極陰極、E°cell、半反應、電子流向、能斯特修正、ΔG）。{"kind":"galvanic","anode":"Zn","cathode":"Cu","ca":0.1,"cc":1}（金屬可寫中文，順序寫反引擎會自己換）。\n'+
+      '• ice：化學平衡 ICE 表（引擎二分法精確解 x、判斷 Q 與 K 的移動方向、5% 近似可不可用，濃度長條從初始長到平衡）。{"kind":"ice","eq":"N2 + 3H2 <=> 2NH3","init":{"N2":1,"H2":3,"NH3":0},"K":0.5}；弱酸 {"eq":"HA <=> H+ + A-","init":{"HA":0.1},"K":1.8e-5}。\n'+
+      '• limiting：限量試劑（莫耳÷係數比「夠做幾份」、生成量、過量剩多少；給克數自動算分子量）。{"kind":"limiting","eq":"2H2 + O2 -> 2H2O","mol":{"H2":5,"O2":2}}｜克數 {"g":{"H2":10,"O2":64}}。\n'+
       '• heatx：雙套管熱交換器（順流／逆流的沿管長溫度曲線、ΔT₁ΔT₂、LMTD、Q = UA·LMTD，溫度交叉自動判斷）。{"kind":"heatx","flow":"counter|parallel","Thi":150,"Tho":90,"Tci":30,"Tco":70,"U":500,"A":2}（°C、W/m²K、m²）。\n'+
       '• crystal：立方晶格 sc／bcc／fcc 旋轉晶胞（每格原子數、配位數、a 與 r、堆積率；給 r（pm）與 M 算密度）。{"kind":"crystal","type":"fcc","r":128,"M":63.55}。\n'],
     phys:[/物理|physics|力學|電學|熱學|光學|近代|浮力|阿基米德|密度|流體|白努利|bernoulli|連續方程|光電|功函數|光子|普朗克|量子|駐波|諧音|諧波|弦|管柱|開管|閉管|共鳴|聲波|音調|轉動|轉動慣量|滾動|rolling|角動量|相對論|relativ|時間膨脹|長度收縮|光鐘/i,'@em',
@@ -167,13 +170,15 @@ const SBV=(()=>{
       '• standing：駐波（弦、開管、閉管；每個諧音的 λ、f、波節由引擎算，弦會振動）。{"kind":"standing","type":"string|open|closed","L":1,"v":340,"ns":[1,2,3]}（閉管只會有奇數諧音）。\n'+
       '• rolling：斜面滾動比賽（ring 圓環、disk 圓盤、cylinder、shell 空心球、sphere 實心球、block 無摩擦滑塊；a、到底時間、名次由引擎算，物體邊滾邊轉）。{"kind":"rolling","angle":30,"L":2,"objects":["ring","disk","sphere"]}。\n'+
       '• relativity：狹義相對論光鐘（靜止與移動的鐘並排，γ、時間膨脹、長度收縮由引擎算）。{"kind":"relativity","beta":0.8,"t0":1,"L0":1}。\n'],
-    lang:[/國文|語文|文言|古文|詩|詞|曲|李白|杜甫|蘇軾|唐|宋|課文|完成式|進行式|簡單式|過去式|現在式|未來式|被動式|成語|修辭|論語|孟子|英文|english|grammar|文法|時態|tense|單字|字根|字首|字尾|vocab|閱讀|翻譯|修辭|譬喻|明喻|暗喻|借喻|略喻|轉化|擬人|誇飾|映襯|排比|對偶|層遞|設問|激問|頂真|類疊|借代|句型|子句|clause|關係代名詞|先行詞|補語|受詞|五大句型/i,
+    lang:[/國文|被動|passive|主動|條件句|conditional|假設語氣|與事實相反|if 子句|語文|文言|古文|詩|詞|曲|李白|杜甫|蘇軾|唐|宋|課文|完成式|進行式|簡單式|過去式|現在式|未來式|被動式|成語|修辭|論語|孟子|英文|english|grammar|文法|時態|tense|單字|字根|字首|字尾|vocab|閱讀|翻譯|修辭|譬喻|明喻|暗喻|借喻|略喻|轉化|擬人|誇飾|映襯|排比|對偶|層遞|設問|激問|頂真|類疊|借代|句型|子句|clause|關係代名詞|先行詞|補語|受詞|五大句型/i,
       '• poem：詩詞（一句句出現、韻腳自動圈在偶數句末，可給 rhyme 指定第幾句押韻、pairs 標對仗、notes 加註，vertical 直書）。{"kind":"poem","title":"靜夜思","author":"李白","lines":["床前明月光","疑是地上霜","舉頭望明月","低頭思故鄉"],"rhyme":[0,1,3],"notes":{"疑":"好像"}}。\n'+
       '• gloss：文言文逐詞解釋（每個詞一格、下面寫意思、tag 寫詞性或通假，hl 標現在講的詞，最後白話翻譯）。{"kind":"gloss","words":[{"t":"學","n":"學習"},{"t":"而","n":"表承接","tag":"連詞"}],"hl":[1],"tr":"學了又按時溫習它"}。\n'+
       '• tense：英文時態時間線（依時態名稱畫標準示意圖、寫公式與用法）。{"kind":"tense","tense":"present perfect","sentence":"I have lived here for five years.","tr":"我住這裡五年了"}；中文名也可（現在完成式）。\n'+
       '• morph：英文字根拆解（字首藍、字根橘、字尾綠，意思相加，同字根的字）。{"kind":"morph","word":"unbelievable","parts":[{"t":"un","type":"prefix","m":"不"},{"t":"believ","type":"root","m":"相信"},{"t":"able","type":"suffix","m":"能…的"}],"mean":"難以置信的","family":["belief"]}。\n'+
       '• clause：英文句子結構（每塊標 S V O C／OC／IO／DO／M／rel 關係子句／adv 副詞子句／noun 名詞子句；rel 給 to＝先行詞是第幾塊，畫箭頭；五大句型由引擎判斷）。{"kind":"clause","parts":[{"t":"The book","r":"S"},{"t":"that I bought","r":"rel","to":0},{"t":"is","r":"V"},{"t":"interesting","r":"C"}],"tr":"我買的那本書很有趣"}。\n'+
-      '• rhetoric：國文修辭（type 寫修辭名稱，定義由引擎給；譬喻的 parts 標 喻體／喻詞／喻依，明喻、暗喻、略喻、借喻由引擎判斷；排比、對偶、層遞用 lines 一句一行）。{"kind":"rhetoric","type":"譬喻","parts":[{"t":"她的笑容","r":"喻體"},{"t":"像","r":"喻詞"},{"t":"陽光","r":"喻依"}]}。\n'],
+      '• rhetoric：國文修辭（type 寫修辭名稱，定義由引擎給；譬喻的 parts 標 喻體／喻詞／喻依，明喻、暗喻、略喻、借喻由引擎判斷；排比、對偶、層遞用 lines 一句一行）。{"kind":"rhetoric","type":"譬喻","parts":[{"t":"她的笑容","r":"喻體"},{"t":"像","r":"喻詞"},{"t":"陽光","r":"喻依"}]}。\n'+
+      '• passive：英文主動→被動（只給 S、V 原形、O、tense；be 動詞、過去分詞、代名詞受格由引擎做）。{"kind":"passive","S":"Tom","V":"write","O":"a letter","tense":"present perfect"}（tense：present|past|future|present perfect|past perfect|present progressive|past progressive|modal）。\n'+
+      '• conditional：英文條件句（0／1／2／3 類與混合；給 sentence 由引擎判斷類型，時間軸標出真的或與事實相反）。{"kind":"conditional","sentence":"If I had studied, I would have passed."}。\n'],
     cs:[/計概|計算機概論|二補數|一補數|補數|浮點|IEEE|754|位元|bit|二進位|binary|溢位|overflow|有號數|signed/i,
       '• ieee754：浮點數（單精度 32 位／雙精度 "bits":64；符號、指數加偏移、尾數逐格亮，換算步驟與十六進位由引擎算）。{"kind":"ieee754","value":-6.25}。\n'+
       '• twos：二補數（給 a：取反再加一；給 a、b：加法、進位、溢位判斷）。{"kind":"twos","bits":8,"a":-5}｜{"bits":8,"a":100,"b":50}。\n'],

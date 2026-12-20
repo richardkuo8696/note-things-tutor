@@ -1540,4 +1540,118 @@
     yy = noteAt(sv, p.note || '換序（先 x 後 y）時：改用橫條，把兩條邊界改寫成 x = …，y 的範圍看區域最低到最高點；被積函數積不出來時換序常常就能算', rx, yy + 4, small ? 340 : 340, 'di:n');
     return fin(sv, small ? 380 : rx + 360, Math.max(gy + gh + 50, yy + 6), 0, 0); };
 
+  /* ======== 第七批：化學平衡 ICE、限量試劑、傳輸線、英文被動語態、條件句 ======== */
+  /* 化學式：數字變下標；係數與化學式分開 */
+  const chemF = s => String(s).replace(/(\D)(\d+)/g, (_, a, d) => a + subs(d));
+  const parseEq = s => { const sides = String(s || '').split(/⇌|<=>|<->|⇄|→|->|=/).map(x => x.trim()); const side = (t, sg) => (t || '').split(/\s+\+\s+/).map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^(\d*\.?\d*)\s*(.+)$/); return { f: m[2].trim(), n: +(m[1] || 1) * sg }; }); return side(sides[0], -1).concat(side(sides[1], 1)); };
+  /* ---------- ice：化學平衡 ICE 表（引擎二分法解 x，不用近似；長條圖從初始長到平衡） ---------- */
+  R.ice = async p => {
+    const sv = el('svg', {}), small = ph(), sp = parseEq(p.eq || p.reaction || 'N2 + 3H2 <=> 2NH3'), K = num(p.K || p.Kc || 0.5), ini = p.init || p.initial || {}, I0 = sp.map(s => Math.max(0, num(ini[s.f] != null ? ini[s.f] : 0)));
+    const Q = x => sp.reduce((a, s, i) => a * Math.pow(Math.max(I0[i] + s.n * x, 1e-300), s.n), 1);
+    let lo = -Infinity, hi = Infinity; sp.forEach((s, i) => { const b = -I0[i] / s.n; if (s.n < 0) hi = Math.min(hi, b); else lo = Math.max(lo, b); });
+    if (!isFinite(lo)) lo = -10; if (!isFinite(hi)) hi = 10; let a = lo + (hi - lo) * 1e-12, b = hi - (hi - lo) * 1e-12;
+    for (let k = 0; k < 200; k++) { const m = (a + b) / 2; if (Math.log(Q(m)) > Math.log(K)) b = m; else a = m; } const x = (a + b) / 2, E = sp.map((s, i) => I0[i] + s.n * x), Q0 = Q(0), sg = v => v !== 0 && Math.abs(v) < .01 ? String(+v.toPrecision(3)) : f2(v);
+    const nm = sp.map(s => chemF(s.f)), cw = small ? 70 : 100, x0 = small ? 50 : 70, y0 = 30, rh = 34, tw = x0 + cw * sp.length;
+    const hd = el('g', { 'data-k': 'ic:h' }, sv); sp.forEach((s, i) => { txt(hd, (Math.abs(s.n) !== 1 ? Math.abs(s.n) : '') + nm[i], x0 + cw * (i + .5), y0 + 6, { size: 16, weight: 800, fill: s.n < 0 ? BLUE : ORG }); if (i < sp.length - 1) txt(hd, sp[i + 1].n > 0 && s.n < 0 ? '⇌' : '+', x0 + cw * (i + 1), y0 + 6, { size: 15, weight: 700, fill: SUB }); }); el('line', { x1: 10, x2: tw, y1: y0 + 16, y2: y0 + 16, stroke: '#c9c9d2', 'stroke-width': 1.2 }, hd); fadeIn(hd, .1);
+    const xs = v => (v >= 0 ? '+' : '−') + (Math.abs(v) === 1 ? '' : f2(Math.abs(v))) + 'x';
+    [['I 初始', I0.map(v => f2(v)), INK], ['C 變化', sp.map(s => xs(s.n)), PUR], ['E 平衡', sp.map((s, i) => sg(E[i])), GRN]].forEach(([l, vs, c], r) => { const g = el('g', { 'data-k': 'ic:r' + r }, sv), yy = y0 + 16 + rh * (r + 1); txt(g, l, 8, yy - 8, { size: 14, weight: 800, anchor: 'start', fill: c }); vs.forEach((v, i) => txt(g, v, x0 + cw * (i + .5), yy - 8, { size: 15, weight: 700, fill: c })); fadeIn(g, .5 + r * .5); });
+    const by = y0 + 16 + rh * 3 + 30, bh = 110, mx = Math.max(...I0, ...E, 1e-9), bw = Math.min(40, cw * .45), bg = el('g', { 'data-k': 'ic:b' }, sv);
+    el('line', { x1: 10, x2: tw, y1: by + bh, y2: by + bh, stroke: '#b9b9c2', 'stroke-width': 1.2 }, bg);
+    sp.forEach((s, i) => { const cx = x0 + cw * (i + .5), h0 = I0[i] / mx * bh, h1 = E[i] / mx * bh, r = el('rect', { x: cx - bw / 2, y: by + bh - h0, width: bw, height: Math.max(h0, .01), rx: 3, fill: s.n < 0 ? BLUE : ORG }, bg);
+      el('animate', { attributeName: 'height', from: Math.max(h0, .01), to: Math.max(h1, .01), begin: '2.2s', dur: '1.2s', fill: 'freeze' }, r); el('animate', { attributeName: 'y', from: by + bh - h0, to: by + bh - h1, begin: '2.2s', dur: '1.2s', fill: 'freeze' }, r); txt(bg, nm[i], cx, by + bh + 20, { size: 13, weight: 700, fill: SUB }); });
+    fadeIn(bg, 1.8); T(sv, '濃度：初始 → 平衡', 10, by - 10, { size: 13, weight: 700, fill: SUB, anchor: 'start', k: 'ic:bt', begin: 1.8 });
+    const dir = Math.abs(Q0 - K) / K < 1e-9 ? '已在平衡' : Q0 < K ? 'Q < K → 往右（生成物）移動' : 'Q > K → 往左（反應物）移動', rx = small ? 10 : tw + 40, ry = small ? by + bh + 50 : y0 + 10;
+    const px = sp.filter(s => s.n > 0).map(s => `[${chemF(s.f)}]${s.n !== 1 ? sup(s.n) : ''}`).join(''), rc = sp.filter(s => s.n < 0).map(s => `[${chemF(s.f)}]${s.n !== -1 ? sup(-s.n) : ''}`).join('');
+    const sm = sp.map((s, i) => I0[i] > 0 && s.n < 0 ? Math.abs(s.n * x) / I0[i] : 0).reduce((u, v) => Math.max(u, v), 0);
+    let yy = rowsAt(sv, [['K = ' + px + ' / ' + rc, `= ${f2(K)}`, INK, INK], ['一開始 Q', `= ${f2(Q0)} → ${dir}`], ['解出 x', `= ${sg(x)}（引擎直接解，不用近似）`, INK, PUR], ['平衡濃度', sp.map((s, i) => `${nm[i]} ${sg(E[i])}`).join('、'), INK, GRN], ['5% 近似可不可以用', sm > 0 ? (sm < .05 ? `可以（x 只占 ${f2(sm * 100, 1)}%）` : `不行（x 占 ${f2(sm * 100, 1)}%，要解方程式）`) : '—', INK, sm < .05 ? GRN : RED]], rx, ry, { k: 'ic:x', kx: 200, gap: 30, size: 15, begin: 1.6, stack: true });
+    return fin(sv, small ? 380 : rx + 400, Math.max(by + bh + 40, yy + 6), 0, 0); };
+
+  /* ---------- limiting：限量試劑（每種反應物「夠做幾份反應」＝莫耳/係數，最短的就是限量；剩多少、生成多少全由引擎算；可給克數自動算分子量） ---------- */
+  const molarM = f => { let i = 0; const s = String(f).replace(/[·.]/g, '');
+    const grp = () => { let m = 0; while (i < s.length && s[i] !== ')') { let u = 0; if (s[i] === '(') { i++; u = grp(); i++; } else { const mt = s.slice(i).match(/^([A-Z][a-z]?)/); if (!mt) { i++; continue; } u = AM[mt[1]] || 0; i += mt[1].length; } const d = s.slice(i).match(/^\d+/); if (d) { u *= +d[0]; i += d[0].length; } m += u; } return m; }; return grp(); };
+  R.limiting = async p => {
+    const sv = el('svg', {}), small = ph(), sp = parseEq(p.eq || p.reaction || '2H2 + O2 -> 2H2O'), mol = p.mol || p.moles || {}, gm = p.g || p.grams || p.mass || {};
+    const R0 = sp.filter(s => s.n < 0), P0 = sp.filter(s => s.n > 0); R0.forEach(s => { s.M = molarM(s.f); s.mol = mol[s.f] != null ? num(mol[s.f]) : gm[s.f] != null ? num(gm[s.f]) / s.M : 1; s.g = gm[s.f] != null; s.run = s.mol / -s.n; }); P0.forEach(s => { s.M = molarM(s.f); });
+    const ext = Math.min(...R0.map(s => s.run)), lim = R0.find(s => s.run === ext), mr = Math.max(...R0.map(s => s.run)), bw = small ? 150 : 340, x0 = small ? 70 : 130, y0 = 50, rh = 50;
+    T(sv, '每種反應物夠反應幾「份」（莫耳 ÷ 係數）', 10, y0 - 22, { size: 14, weight: 800, fill: SUB, anchor: 'start', k: 'lm:t', begin: .1 });
+    R0.forEach((s, i) => { const yy = y0 + i * rh, g = el('g', { 'data-k': 'lm:b' + i }, sv), w = s.run / mr * bw, isL = s === lim; txt(g, chemF(s.f), x0 - 12, yy + 22, { size: 17, weight: 800, anchor: 'end', fill: isL ? RED : BLUE });
+      const r = el('rect', { x: x0, y: yy + 4, width: w, height: 26, rx: 5, fill: soft(isL ? RED : BLUE, .3) }, g); el('animate', { attributeName: 'width', from: 0, to: w, begin: (.3 + i * .3).toFixed(2) + 's', dur: '.7s', fill: 'freeze' }, r);
+      const ul = el('rect', { x: x0, y: yy + 4, width: ext / mr * bw, height: 26, rx: 5, fill: isL ? RED : BLUE, opacity: 0 }, g); el('animate', { attributeName: 'opacity', from: 0, to: 1, begin: '1.6s', dur: '.4s', fill: 'freeze' }, ul);
+      txt(g, small ? `${f2(s.run)} 份` : `${f2(s.mol)} mol ÷ ${-s.n} = ${f2(s.run)}`, x0 + 8, yy + 22, { size: 13, weight: 800, anchor: 'start', fill: '#fff' }); fadeIn(g, .2 + i * .3);
+      if (!isL) T(sv, `剩 ${f2(s.mol + s.n * ext)} mol`, x0 + w + 8, yy + 22, { size: 13, weight: 800, fill: GRN, anchor: 'start', k: 'lm:e' + i, begin: 2 }); else T(sv, small ? '限量試劑' : '最先用完＝限量試劑', x0 + w + 8, yy + 22, { size: 13, weight: 800, fill: RED, anchor: 'start', k: 'lm:l', begin: 1.6 }); });
+    const ly = y0 + R0.length * rh + 6, cut = el('line', { x1: x0 + ext / mr * bw, x2: x0 + ext / mr * bw, y1: y0 - 4, y2: ly, stroke: RED, 'stroke-width': 2, 'stroke-dasharray': '5 4', 'data-k': 'lm:c' }, sv); fadeIn(cut, 1.6);
+    const rows = [['限量試劑', `${chemF(lim.f)}（只夠 ${f2(ext)} 份）`, INK, RED]];
+    if (R0.some(s => s.g)) R0.filter(s => s.g).forEach(s => rows.push([`${chemF(s.f)} 莫耳 = 克 ÷ M`, `= ${f2(s.mol * s.M)} ÷ ${f2(s.M)} = ${f2(s.mol)} mol`]));
+    P0.forEach(s => rows.push([`生成 ${chemF(s.f)} = ${s.n} × ${f2(ext)}`, `= ${f2(s.n * ext)} mol` + (s.M ? `（${f2(s.n * ext * s.M)} g）` : ''), INK, ORG]));
+    R0.filter(s => s !== lim).forEach(s => rows.push([`${chemF(s.f)} 過量剩下`, `= ${f2(s.mol + s.n * ext)} mol` + (s.M ? `（${f2((s.mol + s.n * ext) * s.M)} g）` : ''), INK, GRN]));
+    let yy = rowsAt(sv, rows, 10, ly + 40, { k: 'lm:r', kx: 250, gap: 30, size: 15, begin: 2.2, stack: small });
+    yy = noteAt(sv, p.note || '不是「量最少的」就是限量：要先除以係數，比的是「夠做幾份反應」', 10, yy + 4, small ? 350 : 620, 'lm:n');
+    return fin(sv, small ? 380 : 680, yy + 6, 0, 0); };
+
+  /* ---------- tline：傳輸線（反射係數 Γ、VSWR、回波損耗、駐波包絡與瞬時波形動畫、輸入阻抗） ---------- */
+  const cpx = v => { if (Array.isArray(v)) return [num(v[0]), num(v[1] || 0)]; if (typeof v === 'number') return [v, 0]; const s = String(v == null ? '' : v).replace(/\s+/g, '').replace(/[ij]/, 'j'); if (s === 'open' || s === '∞' || s === 'inf') return [1e12, 0]; if (s === 'short') return [0, 0]; const m = s.match(/^([-+]?[\d.]+(?:e[-+]?\d+)?)?(?:([-+])j?([\d.]*)j?)?$/); if (!m) return [num(s), 0]; const re = +(m[1] || 0), im = m[2] ? (m[2] === '-' ? -1 : 1) * (+(m[3] || 1)) : 0; return /j/.test(s) && !m[2] && m[1] ? [0, re] : [re, im]; };
+  R.tline = async p => {
+    const sv = el('svg', {}), small = ph(), Z0 = num(p.Z0 || 50), ZL = cpx(p.ZL != null ? p.ZL : '100'), Gm = C.div(C.sub(ZL, [Z0, 0]), C.add(ZL, [Z0, 0])), g = C.abs(Gm), VS = g >= .9999 ? Infinity : (1 + g) / (1 - g), RL = g > 0 ? -20 * Math.log10(g) : Infinity, th = Math.atan2(Gm[1], Gm[0]);
+    const gx = 60, gy = 40, gw = small ? 280 : 440, gh = 170, A = axes(sv, { x: gx, y: gy, w: gw, h: gh, xr: [1, 0], yr: [-2.1, 2.1], k: 'tl', zero: true, xticks: [1, .75, .5, .25, 0], xfmt: v => v ? f2(v) + 'λ' : '負載', yticks: [-2, -1, 0, 1, 2], xl: '離負載距離 d', yl: 'V（入射＝1）' });
+    const N = 160, ds = Array.from({ length: N + 1 }, (_, i) => i / N), env = d => C.abs(C.add([1, 0], C.mul(Gm, [Math.cos(-4 * Math.PI * d), Math.sin(-4 * Math.PI * d)])));
+    /* 以負載為 d=0：V(d) = e^{jβd} + Γ e^{−jβd} */
+    const Vd = (d, wt) => { const b = 2 * Math.PI * d, inc = [Math.cos(b + wt), Math.sin(b + wt)], ref = C.mul(Gm, [Math.cos(-b + wt), Math.sin(-b + wt)]); return inc[0] + ref[0]; };
+    const e1 = el('path', { d: pathD(ds.map(d => [A.X(d), A.Y(env(d))])), fill: 'none', stroke: ORG, 'stroke-width': 2.6, 'data-k': 'tl:e' }, sv), e2 = el('path', { d: pathD(ds.map(d => [A.X(d), A.Y(-env(d))])), fill: 'none', stroke: ORG, 'stroke-width': 2.6, 'stroke-dasharray': '6 4', 'data-k': 'tl:e2' }, sv); drawIn(e1, .3, 1); fadeIn(e2, .9);
+    const fr = 16, vals = Array.from({ length: fr + 1 }, (_, k) => pathD(ds.map(d => [A.X(d), A.Y(Vd(d, 2 * Math.PI * k / fr))]))).join(';'), w = el('path', { d: pathD(ds.map(d => [A.X(d), A.Y(Vd(d, 0))])), fill: 'none', stroke: BLUE, 'stroke-width': 2.4, 'data-k': 'tl:w' }, sv); el('animate', { attributeName: 'd', values: vals, dur: '2s', begin: '1.4s', repeatCount: 'indefinite' }, w); fadeIn(w, 1.4);
+    const dmin = (((th + Math.PI) / (4 * Math.PI)) % .5 + .5) % .5, dmax = (dmin + .25) % .5;
+    if (g > .02 && g < .999) { [[dmin, 'Vmin', PUR], [dmax, 'Vmax', GRN]].forEach(([d, l, c], i) => { const gg = el('g', { 'data-k': 'tl:m' + i }, sv); el('line', { x1: A.X(d), x2: A.X(d), y1: gy, y2: gy + gh, stroke: c, 'stroke-width': 1.4, 'stroke-dasharray': '4 3' }, gg); txt(gg, `${l} ${f2(d, 3)}λ`, A.X(d), gy - 8 - i * 15, { size: 12, weight: 800, fill: c }); fadeIn(gg, 2); }); }
+    const ld = el('g', { 'data-k': 'tl:ld' }, sv); el('rect', { x: gx + gw + 8, y: gy + gh / 2 - 22, width: 26, height: 44, rx: 4, fill: soft(RED, .7), stroke: RED, 'stroke-width': 1.6 }, ld); txt(ld, 'ZL', gx + gw + 21, gy + gh / 2 + 5, { size: 12, weight: 800, fill: RED }); fadeIn(ld, .2);
+    const zs = z => z[0] >= 1e11 ? '開路' : `${f2(z[0])}${z[1] ? (z[1] < 0 ? ' − j' : ' + j') + f2(Math.abs(z[1])) : ''} Ω`, rows = [['反射係數 Γ = (ZL − Z₀)/(ZL + Z₀)', `= ${f2(g)}∠${f2(th * 180 / Math.PI, 1)}°`], ['駐波比 VSWR = (1+|Γ|)/(1−|Γ|)', `= ${f2(VS)}`], ['回波損耗 RL = −20 log|Γ|', isFinite(RL) ? `= ${f2(RL, 1)} dB` : '= ∞（完全匹配，沒有反射）'], ['反射功率', `= |Γ|² = ${f2(g * g * 100, 1)}%`, INK, g < .2 ? GRN : RED]];
+    if (p.l != null || p.len != null) { const l = num(p.l != null ? p.l : p.len), t = Math.tan(2 * Math.PI * l), Zin = C.mul([Z0, 0], C.div(C.add(ZL, [0, Z0 * t]), C.add([Z0, 0], C.mul([0, t], ZL)))); rows.push([`線長 ${f2(l)}λ 的輸入阻抗 Zin`, `= ${zs(Zin)}`, INK, PUR]); }
+    const rx = small ? 20 : gx + gw + 60, ry = small ? gy + gh + 70 : gy;
+    let yy = rowsAt(sv, [['Z₀ / ZL', `${f2(Z0)} Ω ／ ${zs(ZL)}`, INK, INK]].concat(rows), rx, ry, { k: 'tl:r', kx: 230, gap: 30, size: 15, begin: 1.8, stack: true });
+    yy = noteAt(sv, p.note || '入射波和反射波疊加成駐波：橘線是電壓振幅的包絡，藍線是某一瞬間；ZL = Z₀ 時包絡是平的（匹配）', rx, yy + 4, small ? 340 : 330, 'tl:n');
+    return fin(sv, small ? 380 : rx + 350, Math.max(gy + gh + 50, yy + 6), 0, 0); };
+
+  /* ---------- passive：英文主動 → 被動（模型只給 S、V（原形）、O、時態；be 動詞、過去分詞、代名詞受格由引擎做） ---------- */
+  const PPI = { be: 'been', begin: 'begun', break: 'broken', bring: 'brought', build: 'built', buy: 'bought', catch: 'caught', choose: 'chosen', come: 'come', cut: 'cut', do: 'done', draw: 'drawn', drink: 'drunk', drive: 'driven', eat: 'eaten', fall: 'fallen', feed: 'fed', feel: 'felt', find: 'found', fly: 'flown', forget: 'forgotten', forgive: 'forgiven', freeze: 'frozen', get: 'gotten', give: 'given', go: 'gone', grow: 'grown', hang: 'hung', have: 'had', hear: 'heard', hide: 'hidden', hit: 'hit', hold: 'held', hurt: 'hurt', keep: 'kept', know: 'known', lay: 'laid', lead: 'led', leave: 'left', lend: 'lent', let: 'let', lose: 'lost', make: 'made', mean: 'meant', meet: 'met', pay: 'paid', put: 'put', read: 'read', ride: 'ridden', ring: 'rung', see: 'seen', sell: 'sold', send: 'sent', set: 'set', shake: 'shaken', shoot: 'shot', show: 'shown', shut: 'shut', sing: 'sung', speak: 'spoken', spend: 'spent', steal: 'stolen', strike: 'struck', sweep: 'swept', swim: 'swum', take: 'taken', teach: 'taught', tear: 'torn', tell: 'told', think: 'thought', throw: 'thrown', understand: 'understood', wake: 'woken', wear: 'worn', win: 'won', write: 'written' };
+  const pp = v => { v = String(v).toLowerCase().trim(); if (PPI[v]) return PPI[v]; if (/e$/.test(v)) return v + 'd'; if (/[^aeiou]y$/.test(v)) return v.slice(0, -1) + 'ied'; if (/^[^aeiou]*[aeiou][^aeiouwxy]$/.test(v)) return v + v.slice(-1) + 'ed'; if (/(?:mit|fer|pel|trol)$/.test(v)) return v + v.slice(-1) + 'ed'; return v + 'ed'; };
+  const OBJ = { i: 'me', he: 'him', she: 'her', we: 'us', they: 'them', who: 'whom' }, SUBJ = { me: 'I', him: 'he', her: 'she', us: 'we', them: 'they' };
+  const PTI = { be: 'was', write: 'wrote', eat: 'ate', take: 'took', give: 'gave', see: 'saw', do: 'did', go: 'went', speak: 'spoke', break: 'broke', choose: 'chose', drive: 'drove', ride: 'rode', steal: 'stole', wake: 'woke', wear: 'wore', tear: 'tore', begin: 'began', drink: 'drank', ring: 'rang', sing: 'sang', swim: 'swam', fly: 'flew', draw: 'drew', grow: 'grew', know: 'knew', throw: 'threw', show: 'showed', fall: 'fell', forget: 'forgot', forgive: 'forgave', freeze: 'froze', hide: 'hid', shake: 'shook', get: 'got', come: 'came' };
+  const ving = v => /ie$/.test(v) ? v.slice(0, -2) + 'ying' : /[^e]e$/.test(v) && v !== 'be' ? v.slice(0, -1) + 'ing' : /^[^aeiou]*[aeiou][^aeiouwxy]$/.test(v) ? v + v.slice(-1) + 'ing' : v + 'ing';
+  const actV = (v, key, S, md) => { v = v.toLowerCase(); const s0 = S.toLowerCase(), I = s0 === 'i', pl = /^(we|they|you)$/.test(s0) || /\band\b/.test(s0) || (/s$/.test(s0.split(/\s+/).pop()) && !/(ss|us|is)$/.test(s0) && !/^(he|she|it|this)$/.test(s0)), sg3 = !I && !pl;
+    const s3 = /(s|sh|ch|x|z|o)$/.test(v) ? v + 'es' : /[^aeiou]y$/.test(v) ? v.slice(0, -1) + 'ies' : v === 'have' ? 'has' : v + 's';
+    return { present: sg3 ? s3 : v, past: PTI[v] || pp(v), future: 'will ' + v, 'present perfect': (sg3 ? 'has ' : 'have ') + pp(v), 'past perfect': 'had ' + pp(v), 'present progressive': (I ? 'am ' : pl ? 'are ' : 'is ') + ving(v), 'past progressive': (pl ? 'were ' : 'was ') + ving(v), modal: (md || 'can') + ' ' + v }[key] || v; };
+  R.passive = async p => {
+    const sv = el('svg', {}), small = ph(), S = String(p.S || p.subject || 'Tom'), V = String(p.V || p.verb || 'write').trim(), O = String(p.O || p.object || 'a letter'), tn = String(p.tense || 'past').toLowerCase();
+    const o2 = SUBJ[O.toLowerCase()] || O, pl = /^(we|they|you|i)$/i.test(o2) || (/s$/i.test(o2.split(/\s+/).pop()) && !/(ss|us|is)$/i.test(o2)) || /\band\b/i.test(o2), I = /^i$/i.test(o2);
+    const BE = { present: I ? 'am' : pl ? 'are' : 'is', past: pl || /^you$/i.test(o2) ? 'were' : 'was', future: 'will be', 'present perfect': pl || I ? 'have been' : 'has been', 'past perfect': 'had been', 'present progressive': (I ? 'am' : pl ? 'are' : 'is') + ' being', 'past progressive': (pl ? 'were' : 'was') + ' being', modal: (p.modal || 'can') + ' be' };
+    const key = Object.keys(BE).find(k => tn.includes(k.split(' ')[0]) && (k.split(' ').length === 1 ? !/perfect|progressive|continuous/.test(tn) : tn.includes(k.split(' ')[1]) || (k.endsWith('progressive') && tn.includes('continuous')))) || (/will|future|未來/.test(tn) ? 'future' : /現在完成/.test(tn) ? 'present perfect' : /過去完成/.test(tn) ? 'past perfect' : /現在進行/.test(tn) ? 'present progressive' : /過去進行/.test(tn) ? 'past progressive' : /現在/.test(tn) ? 'present' : /can|could|must|should|may|助動詞/.test(tn) ? 'modal' : 'past');
+    const s2 = OBJ[S.toLowerCase()] || S, cap = t => t.charAt(0).toUpperCase() + t.slice(1), act = p.active || null;
+    const FS = small ? 17 : 20, cw = t => Math.max(40, t.length * FS * .56 + 22), chip = (par, t, x, y, c, k) => { const g = el('g', { 'data-k': k }, par), w = cw(t); el('rect', { x, y: y - FS, width: w, height: FS + 14, rx: 8, fill: soft(c, .12), stroke: c, 'stroke-width': 1.6 }, g); txt(g, t, x + w / 2, y + 1, { size: FS, weight: 800, fill: c }); return [g, w]; };
+    const lay = (parts, y, k, b0) => { let x = 10, yy = y; const out = []; parts.forEach((pt, i) => { const w = cw(pt[0]); if (x + w > (small ? 370 : 900)) { x = 10; yy += FS + 26; } const [g] = chip(sv, pt[0], x, yy, pt[1], k + i); fadeIn(g, b0 + i * (pt[2] || .3)); out.push([x, yy, w]); x += w + 10; }); return yy; };
+    T(sv, '主動 Active', 10, 24, { size: 14, weight: 800, fill: SUB, anchor: 'start', k: 'ps:t0', begin: .1 });
+    const vAct = p.Vact || p.activeVerb || actV(V, key, S, p.modal), y1 = lay([[cap(S), BLUE], [vAct, ORG], [O, GRN]], 60, 'ps:a', .2);
+    const y2t = y1 + 56; T(sv, '被動 Passive（受詞變主詞、主詞放 by 後面）', 10, y2t, { size: 14, weight: 800, fill: SUB, anchor: 'start', k: 'ps:t1', begin: 1 });
+    const y2 = lay([[cap(o2), GRN], [BE[key], PUR], [pp(V), ORG], ['by ' + s2, BLUE]], y2t + 38, 'ps:b', 1.3);
+    let yy = rowsAt(sv, [['時態', key + '（be 動詞跟著時態變：' + BE[key] + '）', INK, PUR], ['公式', 'S′ + be + p.p.（過去分詞）+ by + O′', INK, INK], ['過去分詞', `${V} → ${pp(V)}${PPI[V.toLowerCase()] ? '（不規則）' : ''}`, INK, ORG]].concat(s2 !== S ? [['代名詞變受格', `${S} → ${s2}`, INK, BLUE]] : []).concat(o2 !== O ? [['受格變主格', `${O} → ${o2}`, INK, GRN]] : []), 10, y2 + 50, { k: 'ps:r', kx: 120, gap: 30, size: 15, begin: 2.2, stack: small });
+    yy = noteAt(sv, p.note || '什麼時候用被動：不知道或不重要是誰做的（by 誰常省略），或想強調「被做的那個東西」', 10, yy + 4, small ? 350 : 620, 'ps:n');
+    return fin(sv, small ? 380 : 700, yy + 6, 0, 0); };
+
+  /* ---------- conditional：英文條件句（0／1／2／3 類與混合；給句子由引擎判斷類型；時間軸標出在說哪個時間、真的還是假的） ---------- */
+  const CND = [['0', '一般事實', 'If + 現在式, 現在式', 'If you heat ice, it melts.', 0, true], ['1', '未來可能發生', 'If + 現在式, will + 原形', 'If it rains, I will stay home.', 1, true], ['2', '與現在事實相反', 'If + 過去式（be 用 were）, would + 原形', 'If I were you, I would study.', 0, false], ['3', '與過去事實相反', 'If + had + p.p., would have + p.p.', 'If I had studied, I would have passed.', -1, false], ['mixed', '過去條件、現在結果', 'If + had + p.p., would + 原形', 'If I had slept, I would be fine now.', -1, false]];
+  R.conditional = async p => {
+    const sv = el('svg', {}), small = ph(), s0 = String(p.sentence || p.s || ''), s = s0.toLowerCase();
+    let ty = p.type != null ? String(p.type) : !s ? '2' : /had\s+\w+.*would\s+have/.test(s) ? '3' : /had\s+\w+.*would\s+(?!have)/.test(s) ? 'mixed' : /\bwill\b|'ll\b/.test(s) ? '1' : /\bwould\b|\bcould\b|\bmight\b/.test(s) ? '2' : '0';
+    const row = CND.find(r => r[0] === ty) || CND[2], Wd = small ? 350 : 760, cw = small ? [40, 300] : [60, 150, 330, 0];
+    let y = 24; T(sv, '條件句五種（引擎判斷：第 ' + (row[0] === 'mixed' ? '混合' : row[0]) + ' 類）', 10, y, { size: 15, weight: 800, fill: SUB, anchor: 'start', k: 'cd:t', begin: .1 }); y += 18;
+    CND.forEach((r, i) => { const on = r === row, g = el('g', { 'data-k': 'cd:r' + i }, sv), h = small ? 52 : 36; el('rect', { x: 6, y, width: Wd, height: h - 4, rx: 7, fill: on ? soft(ORG, .14) : 'none', stroke: on ? ORG : '#d6d6de', 'stroke-width': on ? 2 : 1 }, g);
+      txt(g, r[0] === 'mixed' ? '混合' : r[0], 26, y + 21, { size: 15, weight: 800, fill: on ? ORG : SUB });
+      if (small) { txt(g, r[1], 52, y + 19, { size: 14, weight: 800, anchor: 'start', fill: on ? INK : SUB }); txt(g, r[2], 52, y + 39, { size: 13, weight: 700, anchor: 'start', fill: on ? BLUE : SUB }); }
+      else { txt(g, r[1], 60, y + 22, { size: 14, weight: 800, anchor: 'start', fill: on ? INK : SUB }); txt(g, r[2], 210, y + 22, { size: 14, weight: 700, anchor: 'start', fill: on ? BLUE : SUB }); }
+      fadeIn(g, .2 + i * .15); y += h; });
+    y += 30; const tx = t => 30 + (t + 1) * (Wd - 60) / 2, ax = el('g', { 'data-k': 'cd:ax' }, sv); el('line', { x1: 20, x2: Wd, y1: y + 30, y2: y + 30, stroke: INK, 'stroke-width': 2.2 }, ax); arrowHead(ax, Wd - 16, y + 30, Wd, y + 30, INK, 11);
+    [[-1, '過去'], [0, '現在'], [1, '未來']].forEach(([t, l]) => { el('line', { x1: tx(t), x2: tx(t), y1: y + 24, y2: y + 36, stroke: INK, 'stroke-width': 2 }, ax); txt(ax, l, tx(t), y + 56, { size: 14, weight: 700, fill: SUB }); }); fadeIn(ax, 1.2);
+    const mk = el('g', { 'data-k': 'cd:mk' }, sv), real = row[5], c = real ? GRN : RED; el('circle', { cx: tx(row[4]), cy: y + 30, r: 11, fill: c }, mk); txt(mk, real ? '真的可能' : '假設：事實相反', tx(row[4]) + (row[4] < 0 ? -12 : row[4] > 0 ? 12 : 0), y + 8, { size: 14, weight: 800, fill: c, anchor: row[4] < 0 ? 'start' : row[4] > 0 ? 'end' : 'middle' });
+    if (row[0] === 'mixed') { el('circle', { cx: tx(0), cy: y + 30, r: 9, fill: ORG }, mk); txt(mk, '結果在現在', tx(0) + 40, y + 8, { size: 13, weight: 800, fill: ORG }); el('path', { d: `M${tx(-1) + 12},${y + 22} Q${(tx(-1) + tx(0)) / 2},${y - 4} ${tx(0) - 12},${y + 22}`, fill: 'none', stroke: ORG, 'stroke-width': 2 }, mk); }
+    fadeIn(mk, 1.6); y += 80;
+    let yy = rowsAt(sv, [['句子', s0 || row[3], INK, INK], ['類型', `${row[0] === 'mixed' ? '混合' : '第 ' + row[0]} 類：${row[1]}`, INK, ORG], ['公式', row[2], INK, BLUE]].concat(!row[5] ? [['真正的意思（事實）', p.fact || (row[0] === '2' ? '現在其實不是這樣' : row[0] === '3' ? '過去其實沒有發生' : '過去沒發生，所以現在不是這樣'), INK, RED]] : []), 10, y, { k: 'cd:x', kx: 150, gap: 30, size: 15, begin: 2, stack: small || (s0.length > 40) });
+    yy = noteAt(sv, p.note || '口訣：往過去退一格＝跟事實相反（現在→過去式、過去→had p.p.）', 10, yy + 4, small ? 350 : 700, 'cd:n');
+    return fin(sv, small ? 380 : Wd + 20, yy + 6, 0, 0); };
+
 })();
