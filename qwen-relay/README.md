@@ -20,6 +20,7 @@
 - `GET /me` → 通行證是否有效、今天 Claude 和語音各花了多少（`?lite=1` 只驗證）
 - `POST /claude/v1/messages` → Anthropic（只放行 opus/sonnet/haiku 5.5；串流原樣回傳）
 - `GET /ping`、`/ws`（`?p=通行證`）→ 千問即時語音；聽寫按音訊秒數、念稿按字數記花費，到每日上限斷線（4429），單一連線最長 2 小時（4408）
+- `POST /ocr`（一頁圖 → 文字，qwen-vl-ocr）、`POST /ocr/sum`（逐頁文字 → 整份摘要、每頁一句、目錄，qwen-flash）→ 文字辨識；金鑰同 `DASHSCOPE_KEY`，花費算進同一個每日上限（`ocr.js`）
 
 ## 網站
 Cloudflare Pages 專案接同一個 repo（根目錄 `/`、沒有建置指令）。`functions/_middleware.js` 讓整個網站要先登入（HttpOnly cookie `nt_sess`，由網站的 `/auth/session` 發，向這台伺服器的 `/me?lite=1` 確認、快取 60 秒；伺服器暫時掛掉時 12 小時內驗過的照樣放行），沒登入只看得到 `login.html`。

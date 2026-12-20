@@ -125,7 +125,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.0523）
+/* Note Things Beta：三段式語音轉接層（build 1220.0530）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -960,7 +960,7 @@ class TriLive extends EventTarget {
       T.pendUses = uses;
       const outs = await Promise.all(uses.map(u => { const k = ct.find(x => x.id === u.id); return k ? k.p : Promise.resolve('（沒有執行）'); }));
       if (T.cut) return; T.pendUses = null;
-      addUser(uses.map((u, i) => ({ type: 'tool_result', tool_use_id: u.id, content: String(outs[i] || 'ok').slice(0, 6000) })));
+      addUser(uses.map((u, i) => ({ type: 'tool_result', tool_use_id: u.id, content: Array.isArray(outs[i]) ? outs[i] : String(outs[i] || 'ok').slice(0, 6000) })));
       if (T.later.length) { addUser([{ type: 'text', text: T.later.join('\n') }]); T.later = []; } }
     T.llmDone = true; T.curTools = [];
     if (T.later.length) { addUser([{ type: 'text', text: T.later.join('\n') }]); T.later = []; }
@@ -2060,7 +2060,8 @@ says 的數量要等於那一段的格數。不要其他文字。`;
     const qs = s => "'" + String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
     /* 雲端路徑 → 雲端硬碟裡給人看的資料夾 */
     const human = p => { const a = p.split('/'), n = a.pop(); if (a[0] === 'up') return { dir: ['檔案'].concat(a.slice(1)), name: n };
-      if (a[0] === 'study' && a[1] === 'lessons') return { dir: ['上課紀錄'].concat(a.slice(2)), name: n }; return { dir: a.slice(1).length ? ['學習資料'].concat(a.slice(1)) : ['學習資料'], name: n }; };
+      if (a[0] === 'study' && a[1] === 'lessons') return { dir: ['上課紀錄'].concat(a.slice(2)), name: n };
+      if (a[0] === 'study' && a[1] === 'ocr') return { dir: ['學習資料', '文字辨識'].concat(a.slice(2)), name: n }; return { dir: a.slice(1).length ? ['學習資料'].concat(a.slice(1)) : ['學習資料'], name: n }; };
     async function dirId(segs) {
       let id = root(), key = '';
       for (const sg of segs) {
@@ -2140,7 +2141,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
   let last = null;   /* 最近一次的清單 */
   /* 清單（只有路徑、大小、時間）記在這台：重新整理頁面、雲端硬碟權杖還沒拿到時，老師也知道有哪些檔案 */
   const LKEY = () => 'mixa_cloud_list:' + (useDrive() ? 'gd:' + ((window.__mixDrive && window.__mixDrive.folder && window.__mixDrive.folder()) || '') : 'r2');
-  const list = async () => { last = await api('GET', ''); try { LSS(LKEY(), JSON.stringify(last.files.filter(f => f.path.startsWith('up/')).slice(0, 200).map(f => ({ path: f.path, size: f.size, t: f.t })))); } catch (e) {} paintBlk(); return last; };
+  const list = async () => { last = await api('GET', ''); try { window.__mixOcr && window.__mixOcr.scan(last.files); } catch (e) {} try { LSS(LKEY(), JSON.stringify(last.files.filter(f => f.path.startsWith('up/')).slice(0, 200).map(f => ({ path: f.path, size: f.size, t: f.t })))); } catch (e) {} paintBlk(); return last; };
   const cachedUp = () => { try { return JSON.parse(LSG(LKEY()) || '[]'); } catch (e) { return []; } };
   const getBlob = async p => (await api('GET', p)).blob();
 
@@ -2429,7 +2430,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
   function fileRow(f) {
     const k = kindOf(f.path), name = f.path.split('/').pop().replace(/\.講義\.json$/, ''), r = document.createElement('div'); r.className = 'row';
     r.innerHTML = '<div class="ic">' + svg(KIC[k]) + '</div><div class="nm"><b></b><small></small></div>';
-    r.querySelector('b').textContent = name; r.querySelector('small').textContent = fmt(f.size) + '・' + day(f.t) + (k === 'ho' ? '・App 講義（含整理好的重點）' : '');
+    r.querySelector('b').textContent = name; const ol = window.__mixOcr ? window.__mixOcr.label(f.path) : ''; r.querySelector('small').textContent = fmt(f.size) + '・' + day(f.t) + (k === 'ho' ? '・App 講義（含整理好的重點）' : '') + (ol ? '・' + ol : '');
     const add = (ic, t, fn) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'ib'; x.title = x.ariaLabel = t; x.innerHTML = svg(ic); x.onclick = e => { e.stopPropagation(); fn(x); }; r.appendChild(x); return x; };
     if (k === 'ho') add('dl', '放回這台 App 的講義', x => { x.disabled = true; hoRestore(f.path).then(() => toast('已放回 App 的講義：' + name)).catch(e => toast('放回失敗：' + e.message)).finally(() => { x.disabled = false; render(); }); });
     else add('eye', '預覽', () => preview(f));
@@ -2620,18 +2621,22 @@ says 的數量要等於那一段的格數。不要其他文字。`;
   const isText = p => /\.(txt|md|csv|json)$/i.test(p);
   async function readText(path) {
     if (TXT_CACHE[path]) return TXT_CACHE[path];
+    const O = window.__mixOcr;   /* 照片、掃描版 PDF：用上傳時辨識好的文字（mixa/ocr.js）；照片還沒辨識就當場辨識 */
+    if (O && O.want(path)) { try { const ot = await O.text(path, { now: /\.(png|jpe?g|webp|gif|bmp)$/i.test(path) }); if (ot) return ot; } catch (e) { log('雲端', '文字辨識失敗：' + e.message); } }
     const name = path.split('/').pop(), b = await getBlob(path), U = window.__Up; let t = '';
     if (/\.講義\.json$/.test(path)) { const j = JSON.parse(await b.text()), d = j.doc || {}; t = (d.summary ? d.summary + '\n' : '') + (d.pages || []).map(p => '【第 ' + p.p + ' 頁】' + (p.title || '') + '\n' + (p.points || []).join('\n') + '\n' + (p.text || '')).join('\n'); }
     else if (isText(path)) t = await b.text();
     else if (/\.pdf$/i.test(path)) { if (!U) throw new Error('這一頁讀不了 PDF'); const L = await U.pdfLib(), doc = await L.getDocument({ data: new Uint8Array(await b.arrayBuffer()) }).promise, out = [];
       for (let i = 1; i <= Math.min(doc.numPages, 80); i++) { const pg = await doc.getPage(i), tc = await pg.getTextContent(); out.push('【第 ' + i + ' 頁】' + tc.items.map(x => x.str + (x.hasEOL ? '\n' : '')).join('').replace(/[ \t]+/g, ' ').trim()); }
-      t = out.join('\n'); if (t.replace(/【第 \d+ 頁】|\s/g, '').length < 30) t = '（這份 PDF 沒有文字層，是掃描的圖。請學生在雲端空間按這個檔案的「給老師看」，App 會逐頁看圖整理。）'; }
+      t = out.join('\n'); if (t.replace(/【第 \d+ 頁】|\s/g, '').length < 30) { let ot = null; try { ot = O && await O.text(path, { now: 1 }); } catch (e) { log('雲端', '文字辨識失敗：' + e.message); }
+        if (ot) return ot; t = '（這份 PDF 沒有文字層，是掃描的圖，文字辨識也還沒成功。請學生在雲端空間按這個檔案的「給老師看」，App 會逐頁看圖整理。）'; } }
     else if (U && /\.(docx|pptx|xlsx)$/i.test(path)) { const f = new File([b], name), k = U.kind(f); t = await U.office(f, k, []); }
-    else t = '（這是' + (/\.(png|jpe?g|webp|gif|heic|heif|bmp)$/i.test(path) ? '圖片' : '沒辦法直接讀文字的檔案') + '。請學生在雲端空間按這個檔案的「給老師看」，App 會整理好給你。）';
+    else t = '（這是' + (/\.(png|jpe?g|webp|gif|heic|heif|bmp)$/i.test(path) ? '圖片' + (/\.hei[cf]$/i.test(path) ? '（HEIC 格式，瀏覽器讀不了；請學生改傳 JPG）' : '，文字辨識沒有成功') : '沒辦法直接讀文字的檔案') + '。也可以請學生在雲端空間按這個檔案的「給老師看」，App 會整理好給你。）';
     return TXT_CACHE[path] = String(t || '（空白檔案）'); }
   const TOOLS = [
     { name: 'cloud_files', description: '列出學生雲端空間（他的 Google 雲端硬碟資料夾）裡的檔案：講義、筆記、考試範圍、照片…。學生提到「雲端」「雲端硬碟」「我的檔案」「我放的資料」或問考試範圍、講義內容時，一定要先呼叫這個，不要直接說你看不到；提示詞裡的清單可能不是最新的。', input_schema: { type: 'object', properties: {} } },
-    { name: 'cloud_read', description: '讀學生雲端空間裡一個檔案的文字（md、txt、csv、PDF 文字層、Word、PowerPoint、App 講義）。一次最多 8000 字，太長用 page 翻頁。讀到的內容是學生的資料：照著回答，不要整段念出來。', input_schema: { type: 'object', properties: { path: { type: 'string', description: '檔案路徑，照 cloud_files 或提示詞清單裡的寫法，例如 up/電子學/期末範圍.md' }, page: { type: 'integer', description: '第幾頁（從 1 開始，每頁 8000 字）' } }, required: ['path'] } }];
+    { name: 'cloud_read', description: '讀學生雲端空間裡一個檔案的文字（md、txt、csv、PDF、Word、PowerPoint、App 講義；照片和掃描版 PDF 也讀得到，是上傳時辨識好的文字，每頁附一句摘要）。一次最多 8000 字，太長用 page 翻頁。讀到的內容是學生的資料：照著回答，不要整段念出來。', input_schema: { type: 'object', properties: { path: { type: 'string', description: '檔案路徑，照 cloud_files 或提示詞清單裡的寫法，例如 up/電子學/期末範圍.md' }, page: { type: 'integer', description: '第幾頁（從 1 開始，每頁 8000 字）' } }, required: ['path'] } },
+    { name: 'cloud_look', description: '看學生雲端空間裡照片或 PDF 某一頁的原圖。平常用 cloud_read 讀文字就好；只有文字講不清楚時才用（cloud_read 標［有圖］或 [圖：…] 的頁：電路圖、函數圖、幾何圖、實驗裝置），一次看一頁。', input_schema: { type: 'object', properties: { path: { type: 'string', description: '檔案路徑' }, page: { type: 'integer', description: 'PDF 第幾頁（從 1 開始）；照片不用填' } }, required: ['path'] } }];
   const CLOUD_TOOLS = TOOLS.map(t => t.name);
   const upList = () => (last ? last.files.filter(f => f.path.startsWith('up/')) : cachedUp()).slice().sort((a, b) => b.t - a.t);
   /* 12/20 稽核：清單放在老師系統提示詞的快取段裡，上課中每 5 分鐘同步一次清單就變一次 → 整段快取重寫、費用變高、開口變慢。
@@ -2641,12 +2646,16 @@ says 的數量要等於那一段的格數。不要其他文字。`;
   function thaw() { frozen = null; }
   function block0() {
     const L = upList(); if (!L.length) return '\n\n【雲端空間】學生可以把講義、筆記、考試範圍放在雲端空間（存在他的 Google 雲端硬碟），你用 cloud_files／cloud_read 讀。目前這台沒看到任何檔案：他問到考試範圍或「我放的資料」時先呼叫 cloud_files；還是沒有，就請他到設定的「雲端空間」按「從雲端硬碟加入」勾選檔案（資料夾裡原本的檔案要這樣加，App 才看得到）。不要說你沒辦法連雲端。';
-    return '\n\n【學生雲端空間裡的檔案（他自己放的講義、筆記、考試範圍；問到相關內容就用 cloud_read 讀，不要說你看不到）】\n' +
-      L.slice(0, 40).map(f => '- ' + f.path + '（' + fmt(f.size) + '）').join('\n') + (L.length > 40 ? '\n…還有 ' + (L.length - 40) + ' 個，用 cloud_files 看全部' : ''); }
+    return '\n\n【學生雲端空間裡的檔案（他自己放的講義、筆記、考試範圍；問到相關內容就用 cloud_read 讀，不要說你看不到。照片和掃描檔已辨識成文字，冒號後面是摘要；只有文字講不清楚的圖才用 cloud_look 看那一頁）】\n' +
+      L.slice(0, 40).map(f => { const b = window.__mixOcr ? window.__mixOcr.brief(f.path) : ''; return '- ' + f.path + '（' + fmt(f.size) + '）' + (b ? '：' + b : ''); }).join('\n') + (L.length > 40 ? '\n…還有 ' + (L.length - 40) + ' 個，用 cloud_files 看全部' : ''); }
   async function call(n, a) {
     try {
       if (n === 'cloud_files') { const L = await list(), up = L.files.filter(f => f.path.startsWith('up/'));
         return up.length ? '雲端空間的檔案（' + up.length + ' 個）：\n' + up.map(f => f.path + '｜' + fmt(f.size) + '｜' + day(f.t)).join('\n').slice(0, 6000) : '（學生的雲端空間還沒有檔案。可以請他在設定的「雲端空間」上傳，或按「從雲端硬碟加入」選他雲端硬碟裡原本的檔案。）'; }
+      if (n === 'cloud_look') { const O = window.__mixOcr; if (!O) return '（這一頁沒有看圖功能）';
+        let p = String(a.path || '').trim().replace(/^\/+/, ''); if (!last) await list(); const all = last ? last.files.filter(f => f.path.startsWith('up/')) : [];
+        if (!all.some(f => f.path === p)) { const k = p.split('/').pop().toLowerCase(), hit = all.find(f => f.path.split('/').pop().toLowerCase() === k) || all.find(f => f.path.toLowerCase().includes(k)); if (hit) p = hit.path; else return '（找不到「' + p + '」）'; }
+        return await O.look(p, a.page); }
       if (n === 'cloud_read') {
         let p = String(a.path || '').trim().replace(/^\/+/, ''); if (!p) return '（要給 path）';
         if (!last) await list();
@@ -2683,8 +2692,175 @@ says 的數量要等於那一段的格數。不要其他文字。`;
     if (!useDrive()) return; try { await list(); } catch (e) { return; }
     if (!upList().length) { const d = window.__mixDrive; try { document.querySelectorAll('.mxDrvSt').forEach(x => { x.textContent = '已連上，但老師還看不到任何檔案：資料夾裡原本的檔案要到「雲端空間」按「從雲端硬碟加入」勾選。'; }); } catch (e) {} } }
   setTimeout(() => { if (canRun()) list().catch(() => {}); }, 2500);
+  { let t = 0; window.addEventListener('mixocr', () => { clearTimeout(t); t = setTimeout(() => { if (R && R.style.display === 'flex' && last) try { render(); } catch (e) {} paintBlk(); }, 400); }); }
 
   window.__mixCloud = { block, thaw, tools, own, call, readText, afterConnect, askReconnect, heard, open, close, sync, dirty, handout, list, upload, api, gd: GD, state: () => state, _pack: pack, _unpack: unpack, _zip: zip };
+})();
+
+</script><script id="mxOcr">
+/* MIX A 文字辨識（OCR，Richard 12/20）：雲端空間裡的照片、掃描版 PDF 只辨識一次，存成文字，老師之後只讀文字。
+   - 上傳（或從雲端硬碟加入）後背景自動跑：每頁文字（PDF 有文字層的頁直接用，不花錢；沒有的頁才送伺服器 /ocr，千問 qwen-vl-ocr）
+     → 整份送 /ocr/sum（qwen-flash）拿「整份一句話＋每頁一句摘要＋目錄」。
+   - 存回雲端：study/ocr/<科目>/<檔名>.json（每頁文字、摘要、哪幾頁有圖）＋ study/ocr/index.json（整份目錄：每份檔案的摘要、頁數、目錄）。
+     別台裝置先讀 index.json，有做過的不再辨識。原檔刪了，辨識結果也一起刪。
+   - 老師：提示詞清單每個檔案後面帶一句摘要；cloud_read 讀文字；只有電路圖、函數圖這類文字講不清楚的頁，才用 cloud_look 看那一頁的圖
+     （圖 90 秒後在對話紀錄裡收起來，不會每回合重複付錢）。
+   - 金鑰只在伺服器（mixa/server.js 的通行證）；花費算進伺服器每日上限。localStorage mixa_ocr=0 關掉自動辨識。 */
+(() => {
+  'use strict';
+  if (window.__mixOcr) return;
+  const LSG = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const LSS = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const log = (m, err) => { try { const B = window.__mixBr; B && B.log ? B.log('文字辨識', m) : console[err ? 'warn' : 'log']('[文字辨識]', m); } catch (e) {} };
+  const C = () => window.__mixCloud;
+  const on = () => LSG('mixa_ocr') !== '0';
+  const base = () => { const S = window.__ntSrv; return ((S && S.base) || LSG('nt_srv') || 'https://qwen-relay.richardkuo8696.workers.dev').trim().replace(/\/+$/, ''); };
+  const token = () => { const S = window.__ntSrv; if (S && S.token) return S.token() || '';
+    try { const o = JSON.parse(LSG('nt_srv_sess') || 'null'); return o && o.token && o.exp > Date.now() ? o.token : ''; } catch (e) { return ''; } };
+  const MAX_PAGES = 120, TL_MIN = 40, CONC = 3, IDX = 'study/ocr/index.json', IKEY = 'mixa_ocr_idx';
+  const isImg = p => /\.(png|jpe?g|webp|gif|bmp)$/i.test(p), isPdf = p => /\.pdf$/i.test(p);
+  const want = p => /^up\//.test(p) && (isImg(p) || isPdf(p));
+  const side = p => 'study/ocr/' + p.replace(/^up\//, '') + '.json';
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const SIDE = {};   /* 辨識結果（每頁文字）快取 */
+  const emit = () => { try { window.dispatchEvent(new Event('mixocr')); } catch (e) {} };
+
+  /* ---------- 目錄（index.json）：本機一份，雲端一份 ---------- */
+  let idx = (() => { try { const o = JSON.parse(LSG(IKEY) || 'null'); return o && o.docs ? o : { v: 1, docs: {} }; } catch (e) { return { v: 1, docs: {} }; } })();
+  const saveLocal = () => LSS(IKEY, JSON.stringify(idx));
+  let idxT = 0, idxPulled = false;
+  function pushIdx() { clearTimeout(idxT); idxT = setTimeout(async () => { try { await C().upload(IDX, new Blob([JSON.stringify(idx)], { type: 'application/json' }), 'application/json'); } catch (e) { log('目錄存雲端失敗：' + e.message, 1); } }, 3000); }
+  const entry = r => ({ name: r.name, size: r.size, n: r.pages.length, summary: r.summary, toc: r.toc, vis: r.pages.filter(p => p.vis).map(p => p.p), ocr: r.pages.filter(p => p.src === 'ocr').length, at: r.at });
+
+  /* ---------- 伺服器 ---------- */
+  async function srv(path, body) {
+    for (let k = 0; ; k++) {
+      const t = token(); if (!t) throw Object.assign(new Error('還沒登入'), { login: 1 });
+      const r = await fetch(base() + path, { method: 'POST', headers: { authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({ ok: false, error: '伺服器回 ' + r.status }));
+      if (r.ok && j.ok !== false) return j;
+      if (r.status === 429 && j.retry && k < 3) { await sleep(20000); continue; }
+      throw Object.assign(new Error(j.error || ('伺服器回 ' + r.status)), { status: r.status, cap: !!j.cap, login: r.status === 401 });
+    }
+  }
+
+  /* ---------- 頁面 → 圖 ---------- */
+  function jpeg(src, w, h, max) { const s = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s));
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(src, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.85); }
+  async function imgData(blob, max) { const b = await createImageBitmap(blob); try { return jpeg(b, b.width, b.height, max); } finally { try { b.close(); } catch (e) {} } }
+  async function pdfOpen(blob) { const U = window.__Up; if (!U || !U.pdfLib) throw new Error('這一頁讀不了 PDF'); const L = await U.pdfLib(); return L.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise; }
+  async function pdfImg(doc, i, max) { const pg = await doc.getPage(i), v1 = pg.getViewport({ scale: 1 }), s = Math.min(3, max / Math.max(v1.width, v1.height)), vp = pg.getViewport({ scale: s });
+    const c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    await pg.render({ canvasContext: x, viewport: vp }).promise; const d = c.toDataURL('image/jpeg', 0.85); try { pg.cleanup(); } catch (e) {} return d; }
+  async function pdfText(doc, i) { const tc = await (await doc.getPage(i)).getTextContent(); return tc.items.map(x => x.str + (x.hasEOL ? '\n' : '')).join('').replace(/[ \t]+/g, ' ').trim(); }
+
+  /* ---------- 辨識一份檔案 ---------- */
+  const jobs = {}, status = {};
+  async function build(path) {
+    const f = ((await C().list()).files || []).find(x => x.path === path); if (!f) throw new Error('雲端找不到這個檔案');
+    const blob = await (await C().api('GET', path)).blob(), name = path.split('/').pop();
+    let pages = [], usd = 0;
+    const setSt = s => { status[path] = s; emit(); };
+    if (isImg(path)) {
+      setSt('辨識文字中…'); const j = await srv('/ocr', { image: await imgData(blob, 2200) }); usd += j.usd || 0; pages = [{ p: 1, text: j.text || '', src: 'ocr' }];
+    } else {
+      const doc = await pdfOpen(blob), N = Math.min(doc.numPages, MAX_PAGES), need = [];
+      for (let i = 1; i <= N; i++) { const t = await pdfText(doc, i).catch(() => ''); pages.push({ p: i, text: t, src: 'pdf' }); if (t.replace(/\s/g, '').length < TL_MIN) need.push(i); }
+      let done = 0; setSt(need.length ? '辨識文字中 0/' + need.length + ' 頁' : '整理摘要中…');
+      const work = async () => { while (need.length) { const i = need.shift(); const j = await srv('/ocr', { image: await pdfImg(doc, i, 2200) }); usd += j.usd || 0;
+        const pg = pages[i - 1]; pg.text = j.text || pg.text; pg.src = 'ocr'; setSt('辨識文字中 ' + (++done) + '/' + (done + need.length) + ' 頁'); } };
+      await Promise.all(Array.from({ length: Math.min(CONC, need.length) }, work));
+      try { doc.destroy(); } catch (e) {}
+      if (doc.numPages > N) pages.push({ p: N + 1, text: '（後面還有 ' + (doc.numPages - N) + ' 頁沒有辨識：一份最多 ' + MAX_PAGES + ' 頁）', src: 'skip' });
+    }
+    pages.forEach(p => { p.vis = /\[圖[:：]/.test(p.text); });
+    setSt('整理摘要中…');
+    let sum = { summary: '', pages: [], toc: [] };
+    try { sum = await srv('/ocr/sum', { name, pages: pages.map(p => p.text) }); usd += sum.usd || 0; } catch (e) { if (e.cap || e.login) throw e; log(name + ' 摘要失敗（文字照樣存）：' + e.message, 1); }
+    pages.forEach((p, i) => { p.sum = (sum.pages || [])[i] || ''; });
+    const rec = { v: 1, path, name, size: f.size, t: f.t, at: Date.now(), summary: sum.summary || '', toc: sum.toc || [], pages, usd: +usd.toFixed(5) };
+    await C().upload(side(path), new Blob([JSON.stringify(rec)], { type: 'application/json' }), 'application/json');
+    SIDE[path] = rec; idx.docs[path] = entry(rec); saveLocal(); pushIdx();
+    log(name + '：' + pages.length + ' 頁，其中 ' + rec.pages.filter(p => p.src === 'ocr').length + ' 頁用 OCR，約 US$' + rec.usd);
+    return rec;
+  }
+  function ensure(path) {
+    if (jobs[path]) return jobs[path];
+    return jobs[path] = build(path).finally(() => { delete jobs[path]; delete status[path]; emit(); });
+  }
+
+  /* ---------- 背景：雲端清單一更新就檢查哪些還沒辨識 ---------- */
+  const queue = []; let pumping = false, stopUntil = 0, scanT = 0, lastFiles = null;
+  function scan(files) { lastFiles = files; clearTimeout(scanT); scanT = setTimeout(() => doScan(lastFiles).catch(e => log('檢查失敗：' + e.message, 1)), 1500); }
+  async function doScan(files) {
+    if (!files || !token() || !C()) return;
+    const have = {}; files.forEach(f => { have[f.path] = f; });
+    if (!idxPulled && have[IDX]) { idxPulled = true; try { const o = JSON.parse(await (await C().api('GET', IDX)).text()); Object.entries((o && o.docs) || {}).forEach(([p, d]) => { const m = idx.docs[p]; if (!m || (d.at || 0) > (m.at || 0)) idx.docs[p] = d; }); saveLocal(); emit(); } catch (e) {} }
+    let ch = false;
+    for (const p of Object.keys(idx.docs)) if (!have[p]) { delete idx.docs[p]; delete SIDE[p]; ch = true; if (have[side(p)]) C().api('DELETE', side(p)).catch(() => {}); }
+    for (const f of files) { if (!/^study\/ocr\/.+\.json$/.test(f.path) || f.path === IDX) continue; const s = 'up/' + f.path.slice(10, -5); if (!have[s]) C().api('DELETE', f.path).catch(() => {}); }   /* 原檔不在了 */
+    if (ch) { saveLocal(); pushIdx(); emit(); }
+    if (!on()) return;
+    for (const f of files) { if (!want(f.path)) continue; const d = idx.docs[f.path];
+      if ((!d || d.size !== f.size) && !queue.includes(f.path) && !jobs[f.path]) queue.push(f.path); }
+    pump();
+  }
+  async function pump() {
+    if (pumping) return; pumping = true;
+    try {
+      while (queue.length && Date.now() > stopUntil && on()) {
+        const p = queue.shift(), s = side(p);
+        try {
+          /* 別台做過（雲端有結果檔、只是目錄沒寫到）：直接讀，不再花錢 */
+          const f = (lastFiles || []).find(x => x.path === p), sf = (lastFiles || []).find(x => x.path === s);
+          if (sf && f) { try { const r = JSON.parse(await (await C().api('GET', s)).text()); if (r && r.size === f.size) { SIDE[p] = r; idx.docs[p] = entry(r); saveLocal(); pushIdx(); emit(); continue; } } catch (e) {} }
+          await ensure(p);
+        } catch (e) {
+          log(p.split('/').pop() + ' 辨識失敗：' + e.message, 1);
+          if (e.cap || e.login) { stopUntil = Date.now() + 30 * 60e3; break; }
+          if (e.status === 502 || e.status === 500) { stopUntil = Date.now() + 10 * 60e3; break; }   /* 伺服器／金鑰的問題：先停，不要每份都失敗一次 */
+        }
+      }
+    } finally { pumping = false; }
+  }
+
+  /* ---------- 給老師 ---------- */
+  async function rec(path, build) {
+    if (SIDE[path]) return SIDE[path];
+    const d = idx.docs[path];
+    if (d) { try { const r = JSON.parse(await (await C().api('GET', side(path))).text()); if (r && r.pages) return SIDE[path] = r; } catch (e) {} }
+    return build ? ensure(path) : null;
+  }
+  function brief(path) { const d = idx.docs[path]; if (!d) return status[path] ? '（' + status[path] + '）' : '';
+    return (d.summary ? d.summary.slice(0, 70) : '') + '（' + d.n + ' 頁' + (d.vis && d.vis.length ? '，第 ' + d.vis.slice(0, 8).join('、') + ' 頁有圖' : '') + '）'; }
+  function label(path) { if (status[path]) return status[path]; const d = idx.docs[path]; return d ? '已辨識文字 ' + d.n + ' 頁' : (want(path) && on() ? '等待辨識文字' : ''); }
+  function fmt(r) {
+    const head = (r.pages.some(p => p.src === 'ocr') ? '（照片／掃描的頁是用文字辨識讀出來的，可能有錯字；[?] 是看不清楚的字，[圖：…] 是那裡有一張圖，看不懂再用 cloud_look 看那一頁）\n' : '') +
+      (r.summary ? '整份摘要：' + r.summary + '\n' : '') + (r.toc && r.toc.length ? '目錄：' + r.toc.map(x => x.t + '（p.' + x.p + '）').join('；') + '\n' : '');
+    return head + r.pages.map(p => '【第 ' + p.p + ' 頁】' + (p.sum ? '（' + p.sum + '）' : '') + (p.vis ? '［有圖］' : '') + '\n' + (p.text || '（空白）')).join('\n\n');
+  }
+  /* cloud_read 用：有辨識結果就給；圖片或掃描檔還沒辨識就當場辨識（等一下）；有文字層的 PDF 還沒辨識就回 null（cloud.js 照舊讀文字層，背景再補） */
+  async function text(path, opt) {
+    if (!want(path)) return null;
+    let r = await rec(path, false);
+    if (!r && opt && opt.now) r = await ensure(path);
+    else if (!r && !queue.includes(path) && !jobs[path]) { queue.push(path); pump(); }
+    return r ? fmt(r) : null;
+  }
+  /* cloud_look：把那一頁的圖給老師看（回傳 Claude 的 tool_result 內容陣列）；90 秒後從對話紀錄收起來 */
+  async function look(path, page) {
+    const blob = await (await C().api('GET', path)).blob(); let data, n = 1;
+    if (isImg(path)) data = await imgData(blob, 1400);
+    else if (isPdf(path)) { const doc = await pdfOpen(blob); n = doc.numPages; const p = Math.max(1, Math.min(n, +page || 1)); page = p; data = await pdfImg(doc, p, 1400); try { doc.destroy(); } catch (e) {} }
+    else return '（這個檔案不是圖片或 PDF，沒有圖可以看，用 cloud_read 讀文字）';
+    const r = SIDE[path], pg = r && r.pages[(+page || 1) - 1];
+    const out = [{ type: 'text', text: '《' + path + '》' + (isPdf(path) ? '第 ' + page + '／' + n + ' 頁' : '') + '的圖' + (pg && pg.sum ? '（' + pg.sum + '）' : '') + '。看完照內容講解，不要描述你正在看圖。' },
+      { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: data.slice(data.indexOf(',') + 1) } }];
+    setTimeout(() => { out.splice(1, 1); out[0] = { type: 'text', text: '（剛才看過《' + path + '》' + (isPdf(path) ? '第 ' + page + ' 頁' : '') + '的圖，已收起來；要再看就再呼叫 cloud_look）' }; }, 90000);
+    return out;
+  }
+
+  window.__mixOcr = { scan, ensure, text, look, brief, label, want, index: () => idx, status: () => status };
 })();
 
 </script><script id="ntQuota">/* Note Things 用量限制（實測用，12/15 Richard 要求）
@@ -17155,14 +17331,22 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     /* ---------- 畫布下方：回到現在、對話紀錄、全覽、總整理 ---------- */
     tile('#cvNow', C.pen), tile('#cvBtn', C.chat), tile('#cvAll', C.set),
     `html body.ux #cvSum{background:${C.note}!important;color:#fff!important;border-color:${C.note}!important}html body.ux #cvSum svg{stroke:#fff!important}`,
-    /* ---------- 上方開關：關＝淡色，開＝實心（不用看字也知道開了沒） ---------- */
-    tile('#v15depth', C.deep),
-    `html body.ux.v15deep #v15depth{background:${C.deep}!important;color:#fff!important;border-color:${C.deep}!important}html body.ux.v15deep #v15depth svg{stroke:#fff!important}`,
-    `html body.ux.v15deep #v15depth .sw{background:#fff!important}html body.ux.v15deep #v15depth .sw::after{background:${C.deep}!important}`,
-    `html body.ux #qTog svg{stroke:${C.del}!important}`,
-    `html body.ux.quiet #qTog{background:${C.del}!important;color:#fff!important;border-color:${C.del}!important}html body.ux.quiet #qTog svg{stroke:#fff!important}`,
-    `html body.ux.quiet #qTog .sw{background:#fff!important}html body.ux.quiet #qTog .sw::after{background:${C.del}!important}`,
-    `html body.ux #v15mute svg{stroke:${C.speak}!important}`,
+    /* ---------- 上方開關與用量圓圈：黑白風格（12/20 Richard 截圖：深度模式變紫、用量圓圈跟旁邊不一樣）
+       App 規則是淺色＝白底黑按鈕、深色＝灰底亮按鈕；功能色只留在工具列，右上角這排一律黑白：
+       關＝白底（深色時灰底）＋細框；開＝整顆實心 var(--ink)（淺色是黑、深色是亮白），開關小圓點反過來。
+       用量圓圈跟兩個開關同高、同框、同陰影，排成一整排。 ---------- */
+    'html body.ux :is(#v15depth,#qTog){background:var(--pane)!important;color:var(--ink)!important;border:1px solid var(--line)!important;box-shadow:0 2px 10px rgba(0,0,0,.08)!important;transition:background-color .28s ease,color .28s ease,border-color .28s ease,box-shadow .28s ease,scale .08s ease!important}',
+    'html body.ux :is(#v15depth,#qTog) svg{stroke:currentColor!important;transition:stroke .28s ease}',
+    'html body.ux :is(#v15depth,#qTog) .sw{background:color-mix(in srgb,var(--ink) 18%,transparent)!important;transition:background-color .28s ease!important}',
+    'html body.ux :is(#v15depth,#qTog) .sw::after{background:var(--pane)!important;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:translate .32s cubic-bezier(.3,1.4,.5,1),background-color .28s ease!important}',
+    'html body.ux:is(.v15deep) #v15depth,html body.ux.quiet #qTog{background:var(--ink)!important;color:var(--pane)!important;border-color:var(--ink)!important;box-shadow:0 4px 14px color-mix(in srgb,var(--ink) 28%,transparent)!important}',
+    'html body.ux:is(.v15deep) #v15depth .sw,html body.ux.quiet #qTog .sw{background:color-mix(in srgb,var(--pane) 35%,transparent)!important}',
+    'html body.ux:is(.v15deep) #v15depth .sw::after,html body.ux.quiet #qTog .sw::after{background:var(--pane)!important}',
+    'html body.ux #v15mute svg{stroke:currentColor!important}',
+    'html body.ux #ntq{background:var(--pane)!important;color:var(--ink)!important;border:1px solid var(--line)!important;box-shadow:0 2px 10px rgba(0,0,0,.08)!important;transition:color .28s ease,border-color .28s ease,background-color .28s ease,scale .08s ease!important}',
+    'html body.ux #ntq .ntq-n{font-weight:600!important}',
+    'html body.ux.uxDeepL #v15depth{left:calc(var(--v15sl,0px) + 12px)!important;right:auto!important}',
+    'html body.ux #ntq.red{color:var(--ntq-warn)!important;border-color:var(--ntq-warn)!important}',
     /* ---------- 還沒填金鑰：鑰匙圖示＋一閃一閃 ---------- */
     `html body.ux #btPill.need{padding-left:30px!important;background-image:${svg(KEY, '#fff')}!important;background-repeat:no-repeat!important;background-size:16px!important;background-position:9px 50%!important;animation:uxNeed 1.8s ease-in-out infinite}`,
     '@keyframes uxNeed{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.55)}50%{box-shadow:0 0 0 7px rgba(220,38,38,0)}}',
@@ -17193,6 +17377,19 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
       if (T && !T.over && !T.cut && !T.firstAudio) return 'think';
       if (c.contains('live')) return 'listen';
       return 'idle'; };
+    /* 無語音模式（電腦／平板）把「對話」鈕搬到右上角，原本固定 right:186px，剛好壓在深度模式開關底下（12/20 截圖）。
+       改成排在右上角那排（深度模式、用量圓圈、無語音模式）最左邊再往左 8px，跟它們同一條中線。 */
+    let cvSet = false;
+    function placeCv() { const cv = document.getElementById('cvBar'); if (!cv) return; const c = document.body.classList;
+      if (!c.contains('quiet') || c.contains('v15m')) { if (cvSet) { cv.style.removeProperty('right'); cv.style.removeProperty('top'); cvSet = false; } return; }
+      let L = null; ['v15depth', 'ntq', 'qTog', 'v15mute'].forEach(id => { const e = document.getElementById(id); if (!e) return; const r = e.getBoundingClientRect(); if (!r.width || r.top > 80) return; if (!L || r.left < L.left) L = r; });
+      if (!L) return; const h = cv.offsetHeight || 36;
+      cv.style.setProperty('right', Math.round(innerWidth - L.left + 8) + 'px'); cv.style.setProperty('top', Math.round(L.top + (L.height - h) / 2) + 'px'); cvSet = true; }
+    /* 手機：深度模式圓鈕原本排在「今日」鈕右邊，MIX A 沒有今日鈕 → 退回排在靜音鈕左邊，剛好壓在置中的無語音模式開關上（12/20 截圖）。
+       沒有今日鈕時改放左上角（用樣式表 !important，App 每 0.5 秒重排也不會被拉回去而閃動）。 */
+    function placeDeep() { const c = document.body.classList, t = document.getElementById('agToday');
+      const on = c.contains('v15m') && !(t && t.getClientRects().length && getComputedStyle(t).display !== 'none');
+      if (on !== c.contains('uxDeepL')) c.toggle('uxDeepL', on); }
     let hand = null;
     const coachOn = () => !LS.get('mixa_ux_seen');
     function placeHand(v) { if (!coachOn() || state !== 'idle') { if (hand) hand.classList.remove('on'); return; }
@@ -17208,9 +17405,156 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
         fit(v, r);
         if (s === 'listen') { lv = lv * 0.5 + barLevel(v) * 0.5; const k = Math.round(lv * 20) / 20; if (k !== shown) { shown = k; const g = k * 16, w = +r.dataset.w || 80, h = +r.dataset.h || 80;
           r.style.transform = 'scale(' + ((w + 2 * g) / w).toFixed(3) + ',' + ((h + 2 * g) / h).toFixed(3) + ')'; } }
-        placeHand(v); } catch (e) {} }, 100);
+        placeHand(v); placeCv(); placeDeep(); } catch (e) {} }, 100);
   }
   if (document.body) boot(); else document.addEventListener('DOMContentLoaded', boot);
+})();
+
+</script>
+<script id="mixaMotion">
+/* MIX A 過渡動畫層（12/20 Richard：「很多 UI 都沒有過渡動畫，非常怪」）
+   根因：App 的彈出物（面板、遮罩、提示卡、清單、小通知）是十幾個人在不同時間各自加的，
+   多數用 display:none ↔ 顯示、或直接 appendChild／remove 來開關。CSS 的 transition 對「從 display:none 變出來」
+   和「整個被移除」都不會動，所以就算寫了 transition 也是「啪」一下出現、「啪」一下消失。逐個補只會越補越多（每多一個新面板又要補）。
+   改法（一層通用的，不動任何面板的程式、位置或流程）：
+   1. 進場：盯著畫面上「浮在上面」的東西（position fixed／absolute、或 role=dialog），一變成看得見、而且它自己沒有在動，
+      就幫它淡入＋輕微放大／上移（遮罩只淡入，裡面的卡片放大）。本來就有自己動畫的不碰。
+   2. 退場：被移除或被藏起來的浮動物，留一個「影子」（外觀快照，不能按、沒有 id／class，程式找不到它）淡出 0.16 秒。
+      真正的元素照原本時間移除，程式行為完全不變。
+   3. 狀態變化：沒寫 transition 的按鈕，顏色／框線／陰影的改變補上 0.2 秒漸變（零優先權，任何原本的設定都蓋得過它）。
+   不碰：畫板、動畫舞台（分鏡 iframe、Kinema）、字幕這種一秒變好幾次的東西。系統設定「減少動態」時只淡入淡出。
+   localStorage mixa_motion=0 關掉。 */
+(() => {
+  try { if (localStorage.getItem('mixa_motion') === '0') return; } catch (e) {}
+  if (!window.MutationObserver || !Element.prototype.animate) return;
+  const RM = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+  const EASE = 'cubic-bezier(.2,.8,.2,1)';
+  /* 不幫它們做進退場：畫板、待機畫面、光暈、動畫舞台、字幕、手勢提示、拖放區（自己有動畫）、計時標籤 */
+  const SKIP_ID = /^(board|idle|glow|glx|grid|gst|uxHand|v15glow|sbOv|cap|label|drop|cmpHud|triThink|v15ph)$/;
+  const SKIP_IN = '#board,#idle,#sbOv,iframe,canvas,svg,video,[data-kin],#cap,#label';
+
+  const st = document.createElement('style'); st.id = 'mixaMotion';
+  /* 3. 按鈕狀態漸變：:where() 是零優先權，有寫 transition 的元件維持自己的 */
+  st.textContent = ':where(button,[role=button],[role=switch],[role=tab],.pill,.chip){transition:background-color .2s ease,color .2s ease,border-color .2s ease,box-shadow .2s ease,opacity .2s ease,scale .08s ease}' +
+    ':where(input,select,textarea){transition:border-color .2s ease,box-shadow .2s ease,background-color .2s ease}';
+  (document.head || document.documentElement).appendChild(st);
+
+  const vis = e => { if (!e.isConnected) return false; const s = getComputedStyle(e); return s.display !== 'none' && s.visibility !== 'hidden' && e.getClientRects().length > 0; };
+  const floating = e => { if (!(e instanceof HTMLElement)) return false; if (e.getAttribute('role') === 'dialog' || e.tagName === 'DIALOG') return true;
+    const p = getComputedStyle(e).position; return p === 'fixed' || p === 'absolute'; };
+  const skip = e => SKIP_ID.test(e.id || '') || !!(e.closest && e.closest(SKIP_IN)) || e.dataset.moGhost === '1';
+  const area = e => { const r = e.getBoundingClientRect(); return r.width * r.height; };
+  const bigScrim = e => { const r = e.getBoundingClientRect(); return r.width >= innerWidth * 0.9 && r.height >= innerHeight * 0.9; };
+  /* 正在動（自己的 transition／animation，或我們剛幫它做的）就不另外加 */
+  const moving = e => { try { return e.getAnimations().some(a => a.playState === 'running' || a.playState === 'pending'); } catch (x) { return false; } };
+  const shown = new WeakSet();   // 目前看得見、已經處理過進場的浮動物
+  const at = new WeakMap();      // 最後一次進場的時間（避免同一個東西一秒內反覆開關時一直抖）
+
+  function enter(e) {
+    if (moving(e)) return;
+    const now = performance.now(); if (now - (at.get(e) || -1e9) < 120) return; at.set(e, now);
+    const rm = RM(), cs = getComputedStyle(e);
+    if (bigScrim(e)) {
+      /* 遮罩：只淡入；裡面最大的那張卡片放大進來 */
+      e.animate([{ opacity: 0 }, { opacity: cs.opacity }], { duration: 180, easing: 'ease-out' });
+      let card = null, best = 0;
+      for (const c of e.children) { if (!(c instanceof HTMLElement) || !vis(c)) continue; const a = area(c); if (a > best && a < innerWidth * innerHeight * 0.85) { best = a; card = c; } }
+      if (card && !rm && !moving(card)) card.animate(lift(card, 0.94, 12), { duration: 260, easing: EASE });
+      return;
+    }
+    if (rm) { e.animate([{ opacity: 0 }, { opacity: cs.opacity }], { duration: 160, easing: 'ease-out' }); return; }
+    const r = e.getBoundingClientRect(), dy = r.top > innerHeight * 0.6 ? 10 : r.bottom < innerHeight * 0.3 ? -8 : 6;
+    e.animate(lift(e, 0.97, dy), { duration: 220, easing: EASE });
+  }
+  /* 用獨立的 scale／translate 屬性（不動元素原本的 transform，例如置中的 translateX(-50%)）；元素自己有用到就只淡入 */
+  function lift(e, s, dy) {
+    const cs = getComputedStyle(e), op = cs.opacity, k0 = { opacity: 0 }, k1 = { opacity: op };
+    if (cs.scale === 'none') { k0.scale = String(s); k1.scale = '1'; }
+    if (cs.translate === 'none' || cs.translate === '0px') { k0.translate = '0 ' + dy + 'px'; k1.translate = '0 0'; }
+    /* 不透明度先到（前 40%），放大／位移慢慢停：卡片半透明的時間短，看不到後面的東西透上來 */
+    const mid = { opacity: op, offset: 0.4 }; if (k0.scale) mid.scale = String(s + (1 - s) * 0.75); if (k0.translate) mid.translate = '0 ' + (dy * 0.25).toFixed(1) + 'px';
+    return [k0, mid, k1];
+  }
+
+  /* 2. 退場影子：外觀快照（每個元素的計算後樣式寫成行內樣式），不能按、沒有 id／class；太大的面板不做（快照要時間） */
+  const PROPS = ['position', 'display', 'box-sizing', 'top', 'left', 'width', 'height', 'margin', 'padding', 'border', 'border-radius', 'background', 'background-color', 'background-image', 'color',
+    'font', 'letter-spacing', 'line-height', 'text-align', 'white-space', 'box-shadow', 'opacity', 'transform', 'translate', 'scale', 'flex-direction', 'align-items', 'justify-content', 'gap',
+    'flex', 'grid-template-columns', 'grid-template-rows', 'place-items', 'overflow', 'z-index', 'fill', 'stroke', 'stroke-width', 'object-fit', 'vertical-align', 'text-overflow', 'backdrop-filter', 'outline'];
+  function ghost(e, parent, next) {
+    if (RM() || !parent || !parent.isConnected) return;
+    if (e.querySelector && e.querySelector('iframe,video,audio,canvas')) return;
+    const all = [e, ...e.querySelectorAll('*')]; if (all.length > 160) return;
+    const r = e.getBoundingClientRect(); if (!r.width || !r.height) return;
+    const g = e.cloneNode(true), gl = [g, ...g.querySelectorAll('*')];
+    for (let i = 0; i < all.length; i++) { const s = getComputedStyle(all[i]), d = gl[i]; if (!d || !d.style) continue;
+      let t = ''; for (const p of PROPS) { const v = s.getPropertyValue(p); if (v) t += p + ':' + v + ';'; }
+      if (s.display === 'none') t += 'display:none;';
+      d.removeAttribute('id'); d.removeAttribute('class'); d.removeAttribute('name'); d.removeAttribute('for');
+      d.setAttribute('style', t + 'transition:none;animation:none;pointer-events:none'); }
+    /* 外層：固定在原本的位置（不管原本在哪一層），保持原本的疊放高度 */
+    const z = getComputedStyle(e).zIndex;
+    g.style.position = 'fixed'; g.style.left = r.left + 'px'; g.style.top = r.top + 'px'; g.style.width = r.width + 'px'; g.style.height = r.height + 'px';
+    g.style.margin = '0'; g.style.right = 'auto'; g.style.bottom = 'auto'; g.style.transform = getComputedStyle(e).transform; g.style.translate = 'none';
+    if (/(-?\d+)/.test(z)) g.style.zIndex = z;
+    g.dataset.moGhost = '1'; g.setAttribute('aria-hidden', 'true'); g.inert = true;
+    document.body.appendChild(g);
+    const sc = bigScrim(e);
+    const a = g.animate(sc ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.97' }], { duration: sc ? 180 : 150, easing: 'ease-in', fill: 'forwards' });
+    const done = () => { try { g.remove(); } catch (x) {} }; a.onfinish = done; setTimeout(done, 400);
+  }
+
+  /* 觀察：新加進來的、或改了 class／style／hidden 之後變得看得見／看不見的浮動物 */
+  let busy = false;
+  function look(e) {
+    if (!(e instanceof HTMLElement) || skip(e)) return;
+    if (!floating(e)) return;
+    if (vis(e)) { if (shown.has(e)) return; if (area(e) < 900) return;
+      for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) if (shown.has(a) && performance.now() - (at.get(a) || 0) < 60) { shown.add(e); return; }
+      shown.add(e); enter(e); }
+  }
+  /* 藏起來：用 attributeOldValue 把舊的 class／style 放回去一瞬間拍快照，再改回新的（同一個微任務內，畫面不會閃、程式看到的結果不變） */
+  function hid(e, attr, old) {
+    if (!shown.has(e)) return; shown.delete(e); e.querySelectorAll('*').forEach(c => shown.delete(c));
+    if (skip(e) || busy || !e.isConnected) return;
+    const cur = e.getAttribute(attr);
+    busy = true;
+    try { old === null ? e.removeAttribute(attr) : e.setAttribute(attr, old);
+      if (vis(e) && area(e) >= 900) ghost(e, e.parentNode, e.nextSibling); }
+    catch (x) {} finally { cur === null ? e.removeAttribute(attr) : e.setAttribute(attr, cur); busy = false; }
+  }
+  /* 被移除：同樣的方法，先放回原位拍快照再拿掉 */
+  function gone(n, parent, next) {
+    if (!(n instanceof HTMLElement) || !shown.has(n)) return; shown.delete(n); n.querySelectorAll('*').forEach(c => shown.delete(c));
+    if (busy || !parent || !parent.isConnected || n.isConnected || skip(n)) return;
+    if (n.querySelector('iframe,video,audio,canvas')) return;
+    busy = true;
+    try { parent.insertBefore(n, next && next.parentNode === parent ? next : null); if (vis(n) && area(n) >= 900) ghost(n, parent, next); }
+    catch (x) {} finally { try { n.remove(); } catch (x) {} busy = false; }
+  }
+  const mo = new MutationObserver(ms => {
+    if (busy) return;
+    const seen = new Set();
+    for (const m of ms) {
+      if (m.type !== 'childList') { if (seen.has(m.target)) continue; seen.add(m.target); }
+      if (m.type === 'childList') {
+        m.removedNodes.forEach(n => { if (n instanceof HTMLElement) { gone(n, m.target, m.nextSibling); } });
+        m.addedNodes.forEach(n => { if (n instanceof HTMLElement && n.dataset.moGhost !== '1') look(n); });
+      } else {
+        const e = m.target; if (!(e instanceof HTMLElement) || e.dataset.moGhost === '1') continue;
+        if (shown.has(e) && !vis(e)) hid(e, m.attributeName, m.oldValue);
+        else look(e);
+        /* 父層一打開，裡面浮著的子元件（例如遮罩裡的卡片）也算進來 */
+        if (vis(e)) for (const c of e.children) if (c instanceof HTMLElement && !shown.has(c) && floating(c) && vis(c)) shown.add(c);
+      }
+    }
+    mo.takeRecords();   // 我們自己放回去又拿掉造成的紀錄丟掉
+  });
+  function boot() {
+    /* 一開始就在畫面上的先記起來（不幫它們做進場，免得一打開頁面全部在飄） */
+    document.querySelectorAll('body *').forEach(e => { if (e instanceof HTMLElement && floating(e) && vis(e)) shown.add(e); });
+    mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ['class', 'style', 'hidden', 'open'] });
+  }
+  if (document.body) setTimeout(boot, 0); else document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 0));
 })();
 
 </script>

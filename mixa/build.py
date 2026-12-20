@@ -140,6 +140,9 @@ def cloud_hooks(br):
     br = sub1(br, "this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); return;", "this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); try { window.__mixCloud && window.__mixCloud.heard(t); } catch (e) {} return;", '雲端：學生提到雲端就檢查（搶先回答路徑）')
     br = sub1(br, "Log.add('工具', b.name + '（上課紀錄）'); return; }",
               "Log.add('工具', b.name + '（上課紀錄）'); return; } if (window.__mixCloud && window.__mixCloud.own(b.name)) { T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: window.__mixCloud.call(b.name, b.input || {}) }); Log.add('工具', b.name + '（雲端）'); return; }", '雲端：讀檔在這裡處理')
+    # cloud_look 回傳「文字＋圖」陣列（老師看講義那一頁的原圖），工具結果不能一律轉成字串
+    br = sub1(br, "content: String(outs[i] || 'ok').slice(0, 6000) })));",
+              "content: Array.isArray(outs[i]) ? outs[i] : String(outs[i] || 'ok').slice(0, 6000) })));", '雲端：看圖工具回傳圖片')
     return br
 
 
@@ -222,12 +225,17 @@ def page():
     if '</script' in cl:
         sys.exit('[mixa] cloud.js 不可含 </script')
     s = sub1(s, '<script id="ntQuota">', '<script id="mxCloudJs">\n' + cl + '\n</script><script id="ntQuota">', '雲端空間')
+    # 文字辨識（mixa/ocr.js，Richard 12/20）：雲端的照片、掃描版 PDF 上傳後辨識一次（伺服器 /ocr，千問），老師只讀文字、需要才看那一頁的圖
+    oc = (D / 'ocr.js').read_text(encoding='utf8')
+    if '</script' in oc:
+        sys.exit('[mixa] ocr.js 不可含 </script')
+    s = sub1(s, '<script id="ntQuota">', '<script id="mxOcr">\n' + oc + '\n</script><script id="ntQuota">', '文字辨識')
     # 平板 App 上傳講義時，原檔一起存到雲端（設定可關）
     s = sub1(s, "return {take,pill,kind,pdfLib,office};})();", "return {take,pill,kind,pdfLib,office};})();window.__Up=Up;", '雲端讀 PDF／Office 文字用')
     s = sub1(s, "return {take,tool,prompt,load,docs:()=>docs,_db:db};})();", "return {take,tool,prompt,load,docs:()=>docs,_db:db};})();window.Handout=Handout;", '講義給雲端頁用')
     s = sub1(s, "docs.push(d);await putDoc(d);", "docs.push(d);await putDoc(d);try{window.__mixCloud&&window.__mixCloud.handout(J.files,d);}catch(e){}", '講義存雲端')
     # 連線預熱＋看圖就會用的介面層（Richard 12/20：更即時、更流暢；看不懂字也 0.3 秒知道怎麼按）。只加在 mixa.html，功能與流程不變。
-    for nm in ('speed', 'ux'):
+    for nm in ('speed', 'ux', 'motion'):
         code = (D / (nm + '.js')).read_text(encoding='utf8')
         if '</script' in code:
             sys.exit('[mixa] ' + nm + '.js 不可含 </script')
