@@ -140,7 +140,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.1447）
+/* Note Things Beta：三段式語音轉接層（build 1220.1607）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -2350,9 +2350,10 @@ says 的數量要等於那一段的格數。不要其他文字。`;
       h.dur = h.clips.reduce((a, c) => a + c.dur, 0); h.bytes = clips.reduce((a, c) => a + (c ? c.data.length : 0), 0);
       await FS.put(P.au(id), { v: 1, clips }); await FS.put(P.hl(id), h);
       if (L && L.id === id) L.hlStale = 0;
+      try { dispatchEvent(new CustomEvent('mixvid', { detail: { id } })); } catch (e) {}
       const u = h.usage || {}, usd = ((u.input_tokens || 0) * 3 + (u.output_tokens || 0) * 15) / 1e6;
       log('上課紀錄', '精華影片完成：' + fmtT(h.dur) + '，聲音 ' + Math.round(h.bytes / 1024) + ' KB，Sonnet 約 US$' + usd.toFixed(3));
-      showCard('精華影片整理好了', '「' + (h.title || l.title || id) + '」' + fmtT(h.dur) + (ok < cl.filter(c => c.text).length ? '（有幾格配音失敗，會只顯示字幕）' : '') + '。可以在設定的「上課紀錄」重看。', [['現在看', () => { hideCard(); open(id, 'hl'); }], ['存成影片', () => exportMp4(id, 'hl')], ['稍後', hideCard]]);
+      showCard('精華影片整理好了', '「' + (h.title || l.title || id) + '」' + fmtT(h.dur) + (ok < cl.filter(c => c.text).length ? '（有幾格配音失敗，會只顯示字幕）' : '') + '。之後在檔案管理的「上課影片」、或設定的「上課紀錄」都能重看。', [['現在看', () => { hideCard(); open(id, 'hl'); }], ['存成影片', () => exportMp4(id, 'hl')], ['稍後', hideCard]]);
     } catch (e) { log('上課紀錄', '整理精華失敗：' + (e.message || e)); showCard('精華影片沒有整理成功', String(e.message || e) + '。之後可以在設定的「上課紀錄」再按一次整理。', [['重試', () => { making.delete(id); make(id); }], ['關閉', hideCard]]); }
     finally { making.delete(id); } }
   const fmtT = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + pad(s % 60); };
@@ -2379,7 +2380,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
     addEventListener('message', onMsg);
     return R; }
   const ccSync = () => { if (!R) return; const on2 = LSG('mixa_rec_cc') !== '0'; R.querySelector('.sub').classList.toggle('off', !on2); R.querySelector('[data-a=cc]').classList.toggle('on', on2); };
-  async function open(id, mode) { root(); theme(R); R.style.display = 'flex'; ccSync(); if (!/#lessons/.test(location.hash)) try { history.replaceState(null, '', location.pathname + location.search + '#lessons'); } catch (e) {}
+  async function open(id, mode) { if (card && !exporting) hideCard(); root(); theme(R); R.style.display = 'flex'; ccSync(); if (!/#lessons/.test(location.hash)) try { history.replaceState(null, '', location.pathname + location.search + '#lessons'); } catch (e) {}
     await flushNow(); if (id) openPl(id, mode || 'hl'); else showList(); }
   function close() { stopPl(); if (R) R.style.display = 'none'; if (/#lessons/.test(location.hash)) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
   async function showList() {
@@ -2571,7 +2572,58 @@ says 的數量要等於那一段的格數。不要其他文字。`;
   addEventListener('hashchange', hash); setTimeout(hash, 600);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushNow(); });
 
-  window.__mixLesson = { seg, kin, turn, end, tools, own, call, offer, make, open, close, flush: flushNow, cur: () => L, fs: FS, _script: script, _encode: encode, _decode: decode, exportMp4 };
+  /* ---------- 上課中自己決定：右上「做成影片」（12/20 晚 Richard）----------
+     根因：以前只靠「下課」判斷（學生說下課、老師 end_lesson、或結束語音且內容夠長）才問，常判斷錯：
+     有時只是隨便開來看看，過兩分鐘才想把現在的內容變成課程。現在由他自己按：深度模式左邊一顆「做成影片」，
+     按下就把這次上課（到目前為止）整理成精華影片，不看長度門檻；做好的影片在檔案管理「上課影片」裡看。 */
+  async function latest() { let ks = []; try { ks = (await FS.keys()).map(String); } catch (e) { return null; }
+    const ids = ks.filter(k => /^lessons\/[^/]+\.json$/.test(k) && !/\.hl\.json$/.test(k)).map(k => k.slice(8, -5)).sort().reverse();
+    for (const id of ids) { try { const l = await FS.get(P.les(id)); if (l && l.segs && l.segs.length) return l; } catch (e) {} } return null; }
+  async function now() {
+    if (!on()) { showCard('上課紀錄關著', '設定裡「上課紀錄」打開「記錄上課」，之後上的課才能做成影片。', [['關閉', hideCard]]); return; }
+    if (L) snap();
+    if (L && L.segs.length) {
+      if (making.has(L.id)) { showCard('正在整理這堂課', '整理好會在這裡通知你，也會出現在檔案管理的「上課影片」。', [['好', hideCard]]); return; }
+      const l = L; l.asked = 2; l.hlStale = 0; l.askN = l.segs.length; await flushNow(); log('上課紀錄', '學生按「做成影片」：' + l.segs.length + ' 段'); make(l.id); return; }
+    const p = await latest();
+    if (!p) { showCard('這次還沒有內容', '老師講過、畫過東西之後，再按一次就能把這次上課做成影片。', [['好', hideCard]]); return; }
+    const d = new Date(p.start);
+    showCard('這次還沒有新內容', '要把上一堂「' + (p.title || p.subj || '上課') + '」（' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '）做成影片嗎？',
+      [['做成影片', () => make(p.id)], ['取消', hideCard]]);
+  }
+  /* 給檔案管理「上課影片」：每堂課的摘要（不含分鏡內容） */
+  async function list() { let ks = []; try { ks = (await FS.keys()).map(String); } catch (e) { return []; }
+    const ids = ks.filter(k => /^lessons\/[^/]+\.json$/.test(k) && !/\.hl\.json$/.test(k)).map(k => k.slice(8, -5)).sort().reverse(), out = [];
+    for (const id of ids) { let l = null, h = null; try { l = await FS.get(P.les(id)); h = ks.includes(P.hl(id)) ? await FS.get(P.hl(id)) : null; } catch (e) {} if (!l || !l.segs || !l.segs.length) continue;
+      out.push({ id, title: (h && h.title) || l.title || '', subj: l.subj || '', start: l.start, segs: l.segs.length, mins: mins(l), hl: h ? { dur: h.dur || 0, summary: h.summary || '' } : null, making: making.has(id) }); }
+    return out; }
+  const VBTN = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="13" height="13" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/></svg><span>做成影片</span>';
+  let vb = null;
+  function vbtn() {
+    if (!on() || !document.body) { if (vb) vb.style.display = 'none'; return; }
+    const dp = document.getElementById('v15depth'); const r = dp && dp.getClientRects().length ? dp.getBoundingClientRect() : null;
+    if (!r || !r.width || getComputedStyle(dp).visibility === 'hidden') { if (vb) vb.style.display = 'none'; return; }
+    if (!vb) { vb = document.createElement('button'); vb.id = 'mxVidBtn'; vb.type = 'button'; vb.setAttribute('aria-label', '把這次上課做成影片'); vb.title = '把這次上課內容整理成精華影片（用你的聲音重新配音，約 NT$1–3）';
+      vb.innerHTML = VBTN; vb.addEventListener('pointerdown', e => e.stopPropagation()); vb.onclick = e => { e.stopPropagation(); now(); }; document.body.appendChild(vb);
+      const s = document.createElement('style'); s.textContent =
+        '#mxVidBtn{position:fixed;z-index:8;height:36px;padding:0 12px 0 11px;border-radius:18px;border:1px solid var(--line,rgba(127,127,127,.35));background:var(--pane,#fff);color:var(--ink,#111);font:500 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;display:flex;align-items:center;gap:7px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.08);transition:color .25s,border-color .25s,background .25s,scale .08s;-webkit-tap-highlight-color:transparent;white-space:nowrap}' +
+        '#mxVidBtn svg{flex:none;opacity:.8}#mxVidBtn:active{scale:.96}#mxVidBtn.busy{border-color:var(--ink,#111)}#mxVidBtn.busy svg{animation:mxVb 1.2s ease-in-out infinite}@keyframes mxVb{50%{opacity:.25}}' +
+        '#mxVidBtn.uxHov{border-color:color-mix(in srgb,var(--ink,#111) 45%,var(--line,#ccc))}' +
+        '#mxVidBtn.ico{width:36px;padding:0;justify-content:center;border-radius:50%}#mxVidBtn.ico span{display:none}' +
+        '@media (prefers-reduced-motion:reduce){#mxVidBtn.busy svg{animation:none}}';
+      document.head.appendChild(s); }
+    vb.style.display = 'flex';
+    const busy = !!(L && making.has(L.id)); vb.classList.toggle('busy', busy); const sp = vb.querySelector('span'); if (sp) sp.textContent = busy ? '整理中' : '做成影片';
+    vb.classList.toggle('ico', r.width < 60);   /* 手機：深度模式是圓鈕，這顆也只留圖示 */
+    const h = vb.offsetHeight || 36, top = Math.round(r.top + (r.height - h) / 2) + 'px';
+    /* 深度模式靠右（電腦／平板）→ 放它左邊；手機深度模式被移到左上 → 放它右邊 */
+    if (r.left > innerWidth / 2) { vb.style.left = 'auto'; vb.style.right = Math.round(innerWidth - r.left + 8) + 'px'; }
+    else { vb.style.right = 'auto'; vb.style.left = Math.round(r.right + 8) + 'px'; }
+    vb.style.top = top;
+  }
+  setInterval(vbtn, 500); addEventListener('resize', () => setTimeout(vbtn, 80));
+
+  window.__mixLesson = { seg, kin, turn, end, tools, own, call, offer, make, open, close, flush: flushNow, cur: () => L, fs: FS, _script: script, _encode: encode, _decode: decode, exportMp4, now, list };
 })();
 
 </script><script id="mxCloudJs">
@@ -5261,6 +5313,9 @@ body.nt-split #inkBar{right:30px}body.nt-split #cvBar{right:30px!important}
     };
     el.addEventListener('click', function (e) { e.stopPropagation(); });
     document.addEventListener('click', function () { el.classList.remove('on'); });
+    /* 按別的鍵（有些會 stopPropagation，例如左欄「筆記」）或 Esc 也要收，免得兩個面板疊在一起 */
+    document.addEventListener('pointerdown', function (e) { if (el.classList.contains('on') && !el.contains(e.target) && !(e.target.closest && e.target.closest('#ntAgentBtn'))) el.classList.remove('on'); }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') el.classList.remove('on'); });
     document.body.appendChild(el); return el;
   };
   var openPanel = function () { var p = panel(); p.__chips(); requestAnimationFrame(function () { p.classList.add('on'); }); };
@@ -18665,7 +18720,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     let cvSet = false;
     function placeCv() { const cv = document.getElementById('cvBar'); if (!cv) return; const c = document.body.classList;
       if (!c.contains('quiet') || c.contains('v15m')) { if (cvSet) { cv.style.removeProperty('right'); cv.style.removeProperty('top'); cvSet = false; } return; }
-      let L = null; ['v15depth', 'ntq', 'qTog', 'v15mute'].forEach(id => { const e = document.getElementById(id); if (!e) return; const r = e.getBoundingClientRect(); if (!r.width || r.top > 80) return; if (!L || r.left < L.left) L = r; });
+      let L = null; ['mxVidBtn', 'v15depth', 'ntq', 'qTog', 'v15mute'].forEach(id => { const e = document.getElementById(id); if (!e) return; const r = e.getBoundingClientRect(); if (!r.width || r.top > 80) return; if (!L || r.left < L.left) L = r; });
       if (!L) return; const h = cv.offsetHeight || 36;
       cv.style.setProperty('right', Math.round(innerWidth - L.left + 8) + 'px'); cv.style.setProperty('top', Math.round(L.top + (L.height - h) / 2) + 'px'); cvSet = true; }
     /* 手機：深度模式圓鈕原本排在「今日」鈕右邊，MIX A 沒有今日鈕 → 退回排在靜音鈕左邊，剛好壓在置中的無語音模式開關上（12/20 截圖）。
@@ -19047,6 +19102,23 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   setTimeout(addToggle, 1200);
   if (off) return;
   B.classList.add('ui2');
+  /* 設定簡化（12/20 夜）：登入以下全是少用的進階項目（中轉網址、回音消除、對話記錄、安裝成 App、模型、效能記錄、清除記錄…），
+     一大串攤開看不懂 → 收進一個「進階」摺疊，元素原封不動搬進去（id 不變，儲存照常） */
+  const adv = () => {
+    const s = document.getElementById('settings');
+    if (!s || s.querySelector('#u2Adv')) return;
+    const srv = s.querySelector('.ntSrvInfo'), sv = s.querySelector('#sclose');
+    const last = sv && sv.closest('#settings > *');
+    if (!srv || !last || srv.parentElement !== s) return;
+    const d = document.createElement('details');
+    d.id = 'u2Adv';
+    d.innerHTML = '<summary>進階</summary>';
+    srv.after(d);
+    let n = d.nextSibling;
+    while (n && n !== last) { const x = n.nextSibling; d.appendChild(n); n = x; }
+  };
+  setTimeout(adv, 1300);
+  setTimeout(adv, 4000);
   const SP = 'cubic-bezier(.34,1.56,.64,1)';   /* 彈一下 */
   const EZ = 'cubic-bezier(.2,.8,.2,1)';
   const css = [
@@ -19116,6 +19188,29 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     'body[data-theme=ntd] :is(#settings,#clov,#mxSkEd,#shSet){color-scheme:dark}',
     /* 對話鍵原本青綠色：跟右上角開關一樣黑白（淺色黑字白底、深色亮字灰底） */
     'html body.ui2 #cvBtn{color:var(--ink)!important;background:var(--pane,#fff)!important;border:1px solid rgba(127,127,127,.22)!important;box-shadow:0 4px 14px rgba(0,0,0,.08)!important;transition:transform .2s,box-shadow .2s!important}html body.ui2 #cvBtn:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(0,0,0,.12)!important}html body.ui2 #cvBtn svg,html body.ui2 #cvBtn svg *{stroke:currentColor!important}html body.ui2 #cvAll{color:var(--ink)!important;opacity:.65;transition:opacity .2s}html body.ui2 #cvAll:hover{opacity:1}',
+    /* 語音鍵狀態（連線／聽／想／說）原本橘、綠、紫、藍：改成跟主題同色（淺色黑、深色金），狀態靠光圈動態分辨，不靠顏色 */
+    ...['conn', 'listen', 'think', 'speak'].map(k => `html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn{background:var(--accent)!important;border-color:var(--accent)!important;box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 35%,transparent)!important}` +
+      `html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn svg{stroke:var(--on-accent,#fff)!important}html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn :is(.bar,.v15wv i){background:var(--on-accent,#fff)!important}` +
+      `html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn .uxR,html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn .uxR::before,html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn .uxR::after{border-color:color-mix(in srgb,var(--accent) 55%,transparent)}`),
+    'html body.ux.ui2:is([data-ux=conn],[data-ux=listen],[data-ux=think],[data-ux=speak]) #vbtn#vbtn#vbtn.uxHov{box-shadow:0 0 0 7px color-mix(in srgb,var(--accent) 16%,transparent),0 10px 26px color-mix(in srgb,var(--accent) 40%,transparent)!important}',
+    'html body.ux.ui2[data-ux=conn] #vbtn#vbtn#vbtn .uxR{background:conic-gradient(from var(--uxA),var(--accent) 0 22%,transparent 30% 50%,var(--accent) 50% 72%,transparent 80%)}',
+    /* 外框把學習頁藏起來（在寫筆記、看檔案）時暫停所有常駐動畫；上課中不停，免得回來時狀態不同步 */
+    'html.u2off body:not(.live) *,html.u2off body:not(.live) *::before,html.u2off body:not(.live) *::after{animation-play-state:paused!important}',
+    /* 設定「雲端空間」的勾選框被設定頁通用 input 規則撐成 364×44 的大黑框、字掉到下一行：改回跟其他勾選一樣 18px、同一行 */
+    'html :is(#settings,#shSet) .mxCloudBlk label{display:flex!important;align-items:center;gap:8px;margin:8px 0!important;font-size:14px}',
+    'html :is(#settings,#shSet) .mxCloudBlk input[type=checkbox]{width:18px!important;height:18px!important;min-width:0!important;flex:none;margin:0 2px 0 0!important;padding:0!important;accent-color:var(--ink,#111)}',
+    /* 設定底部「關閉／儲存」黏在底部，但設定框有 20px 下內距，捲動時內容從按鈕下面露出來：黏到最底並把底色延伸下去 */
+    'html body.ui2 #settings>.row:has(#sclose){bottom:-24px!important;padding-bottom:36px!important;margin-bottom:-24px!important}',
+    /* 手機橫向：＋選單原本靠右下 12px，正好蓋住右側直立的語音膠囊 → 改放在膠囊左邊、垂直置中 */
+    'body.ui2.v15m.v15land #agMenu{right:92px!important;left:auto!important;top:50%!important;bottom:auto!important;translate:0 -50%;transform-origin:right center!important}',
+    '#u2Adv{margin:14px 0 6px;border:1px solid rgba(127,127,127,.28);border-radius:14px;padding:0 12px}',
+    '#u2Adv>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:12px 0;font-weight:600;font-size:14px}',
+    '#u2Adv>summary::-webkit-details-marker{display:none}',
+    '#u2Adv>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg);transition:transform .3s ' + EZ + ';opacity:.6}',
+    '#u2Adv[open]>summary::after{transform:rotate(225deg)}',
+    '#u2Adv[open]>:not(summary){animation:u2AdvIn .32s ' + EZ + ' both}',
+    '#u2Adv>:last-child{margin-bottom:12px}',
+    '@keyframes u2AdvIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}',
     /* ---------- 換主題：圓形擴散 ---------- */
     'html.u2wipe::view-transition-old(root),html.u2wipe::view-transition-new(root){animation:none;mix-blend-mode:normal}',
     'html.u2wipe::view-transition-new(root){animation:u2Wipe .6s ' + EZ + ' both}',
@@ -19212,6 +19307,28 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   thPos();
   setTimeout(thPos, 1500);
 
+  /* 首頁（還沒開始上課）只留用得到的：「做成影片」與筆色在首頁沒有東西可用 → 收起，開始上課才淡入 */
+  const homeCss = document.createElement('style');
+  homeCss.id = 'ui2Home';
+  homeCss.textContent = [
+    'body.ui2 #mxVidBtn{transition:opacity .28s ' + EZ + ',transform .28s ' + EZ + '}',
+    /* 手機「科目與設定」遮罩：淺色時 28% 黑太髒，減到 16% */
+    'body.ui2[data-theme=ntl] #v15scrim{background:rgba(0,0,0,.16)!important}',
+    'body.ui2.u2home #mxVidBtn{opacity:0!important;transform:scale(.88)!important;pointer-events:none!important}',
+    'body.ui2 #inkBar button[data-t=col]{transition:height .3s ' + EZ + ',opacity .2s,margin .3s ' + EZ + '}',
+    'html body.ui2.u2home #inkBar button[data-t=col]{height:0!important;padding:0!important;border:0!important;opacity:0!important;margin-top:-6px!important;pointer-events:none!important;overflow:hidden}'
+  ].join('\n');
+  document.head.appendChild(homeCss);
+  const home = () => {
+    const i = document.getElementById('idle');
+    const B = document.body.classList;
+    const on = !!(i && !i.classList.contains('off') && i.getClientRects().length && !B.contains('live') && !B.contains('cvfree'));
+    if (document.body.classList.contains('u2home') !== on) document.body.classList.toggle('u2home', on);
+  };
+  home();
+  setInterval(home, 700);
+  new MutationObserver(home).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
   if (RM) return;
   /* 換深色／淺色：App 本來就用 View Transition 換主題，這裡只告訴它從按的位置畫圓擴散 */
   addEventListener('pointerdown', e => {
@@ -19226,6 +19343,161 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     clearTimeout(H.__u2w);
     H.__u2w = setTimeout(() => H.classList.remove('u2wipe'), 1500);
   }, true);
+})();
+
+</script>
+<script id="mixaSkin">
+/* MIX A 學習頁：每個風格自己的背景、質感、卡片（Richard 12/20 22:50 台灣）
+   他說：「每個風格都要有自己的特色與質感，不要每次都通用同樣的半透明」；平板學習頁的外框不要是白色、透明白，要符合各風格的顏色。
+   以前（PR 429/430）：自訂風格只換底色，分鏡卡片一律半透明白 → 每個風格看起來都一樣。
+   現在：
+   - 背景：每個風格一層自己的紋路（紙纖維、報紙網點、和紙、波紋、花點、菱格、亞麻、星空、粉筆灰、等高線、藍圖格線、極光絲流、木紋、晚霞、霓虹格線、像素點），
+     少數幾個有很慢的動態（極光流動、星星閃、霓虹呼吸），上課中自動暫停，不搶畫面也不吃效能。
+   - 分鏡卡片（.panel）：各風格自己的底色、邊框（實線、虛線、粗線、發光）、圓角、陰影。
+     深色時分鏡頁整頁是「反相＋色相轉 180 度＋降對比」畫出來的（gen.js），直接給深色會被反成淺色 → 先算出反相前要給的顏色，畫出來才是想要的顏色。
+   - 學習頁自己的面板、左欄、按鈕底色（--pane/--surf/--line…）跟著風格的表面色。
+   只在 App 外框把風格交下來（__ntLook）、而且不是基本的跟隨系統／明亮／深色時才套；手機只有深淺兩種，不受影響。關掉：localStorage nt_skin=0。 */
+(() => {
+  try { if (localStorage.getItem('nt_skin') === '0') return; } catch (e) {}
+  const H = document.documentElement, B = document.body;
+  const rgb = h => { h = String(h || '').replace('#', ''); if (h.length === 3) h = h.replace(/./g, c => c + c); const n = parseInt(h, 16) || 0; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  const ra = (h, a) => 'rgba(' + rgb(h).join(',') + ',' + a + ')';
+  const svg = (w, h, body) => 'url("data:image/svg+xml,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='" + w + "' height='" + h + "'>" + body + '</svg>') + '")';
+  const noise = (c, k, fx, fy, oct, sz) => { const [r, g, b] = rgb(c).map(v => (v / 255).toFixed(3));
+    return svg(sz, sz, "<filter id='n' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='" + fx + ' ' + fy + "' numOctaves='" + oct + "' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 " + r + ' 0 0 0 0 ' + g + ' 0 0 0 0 ' + b + ' ' + k + ' 0 0 0 ' + (-k * 0.5).toFixed(3) + "'/></filter><rect width='100%' height='100%' filter='url(#n)'/>"); };
+  let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const stars = (c, n, sz, rmax) => { seed = 11; let s = ''; for (let i = 0; i < n; i++) s += "<circle cx='" + (rnd() * sz).toFixed(1) + "' cy='" + (rnd() * sz).toFixed(1) + "' r='" + (0.4 + rnd() * rmax).toFixed(2) + "' fill='" + c + "' opacity='" + (0.25 + rnd() * 0.6).toFixed(2) + "'/>"; return svg(sz, sz, s); };
+
+  /* 每個風格：bg＝背景紋路（疊在風格底色上）；fx＝會動的那一層（選用）；card＝分鏡卡片；sf＝學習頁自己的面板、左欄 */
+  const SK = {
+    paper: { bg: () => noise('#6b4a1e', .42, .0136, .55, 3, 220) + ',' + noise('#6b4a1e', .4, .9, .9, 1, 160) + ',radial-gradient(120% 90% at 50% 40%,rgba(255,250,238,.55),transparent 70%)',
+      card: { bg: '#fbf7ee', bd: '1px solid #dccfb4', r: 10, sh: '0 1px 0 #fff inset,0 2px 0 rgba(120,90,40,.06),0 14px 30px -12px rgba(90,64,24,.28)', tex: noise('#6b4a1e', .45, .9, .9, 1, 160) } },
+    sepia: { bg: () => 'radial-gradient(rgba(60,40,10,.16) 1px,transparent 1.7px) 0 0/7px 7px,' + noise('#3a2e1d', .6, .85, .85, 1, 160) + ',linear-gradient(180deg,rgba(255,240,210,.25),rgba(120,90,40,.12))',
+      card: { bg: '#f2e9d6', bd: '1.5px solid rgba(58,46,29,.55)', r: 3, sh: '4px 4px 0 rgba(58,46,29,.18)', tex: noise('#3a2e1d', .35, .85, .85, 1, 160) } },
+    mint: { bg: () => 'repeating-linear-gradient(45deg,rgba(20,90,70,.06) 0 1.5px,transparent 1.5px 14px),radial-gradient(80% 60% at 15% 10%,rgba(120,220,190,.35),transparent 70%)',
+      card: { bg: '#f5fbf8', bd: '1px solid #b9dccd', r: 20, sh: '0 10px 28px -10px rgba(30,120,95,.35)' } },
+    matcha: { bg: () => noise('#4a5a1e', .45, .00833, .35, 3, 240) + ',' + noise('#4a5a1e', .4, .8, .8, 1, 160) + ',radial-gradient(90% 70% at 80% 20%,rgba(190,210,140,.35),transparent 70%)',
+      card: { bg: '#f8faf1', bd: '1px solid #cdd7b3', r: 14, sh: '0 12px 28px -12px rgba(80,100,40,.35)', tex: noise('#4a5a1e', .35, .8, .8, 1, 160) } },
+    ocean: { bg: () => svg(120, 36, "<path d='M0 18 Q15 8 30 18 T60 18 T90 18 T120 18' fill='none' stroke='rgba(20,100,160,.13)' stroke-width='1.4'/>") + ',linear-gradient(180deg,#e3f0f8,#c9dfee)',
+      fx: 'ocean', card: { bg: '#f4f9fd', bd: '1px solid #b7d3e7', r: 22, sh: '0 16px 34px -14px rgba(20,90,150,.4)' } },
+    sakura: { bg: () => 'radial-gradient(rgba(217,79,127,.16) 1.2px,transparent 1.8px) 0 0/22px 22px,radial-gradient(rgba(217,79,127,.1) 1.2px,transparent 1.8px) 11px 11px/22px 22px,radial-gradient(70% 60% at 85% 15%,rgba(255,190,210,.45),transparent 70%)',
+      fx: 'petal', card: { bg: '#fff8fa', bd: '1px solid #efc6d3', r: 24, sh: '0 14px 32px -14px rgba(200,70,120,.35)' } },
+    lavender: { bg: () => svg(28, 28, "<path d='M14 0 L28 14 L14 28 L0 14 Z' fill='none' stroke='rgba(110,90,170,.12)' stroke-width='1'/>") + ',radial-gradient(80% 60% at 20% 15%,rgba(200,180,255,.4),transparent 70%)',
+      card: { bg: '#faf8ff', bd: '1px solid #d5cbef', r: 18, sh: '0 14px 30px -14px rgba(100,70,180,.32)' } },
+    nordic: { bg: () => 'repeating-linear-gradient(0deg,rgba(0,0,0,.04) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,rgba(0,0,0,.035) 0 1px,transparent 1px 5px)',
+      card: { bg: '#f7f6f3', bd: '1px solid #d4d1ca', r: 6, sh: '0 1px 2px rgba(0,0,0,.05),0 8px 20px -12px rgba(0,0,0,.2)' } },
+    contrast: { bg: () => 'none', card: { bg: '#ffffff', bd: '2px solid #000', r: 8, sh: '5px 5px 0 #000' } },
+    midnight: { bg: () => stars('#dfe6ff', 26, 260, 1.1) + ',radial-gradient(90% 70% at 70% 0%,rgba(90,110,220,.28),transparent 70%),radial-gradient(70% 50% at 10% 100%,rgba(60,40,140,.25),transparent 70%)',
+      fx: 'twinkle', card: { bg: '#141b33', bd: '1px solid rgba(150,170,255,.28)', r: 16, sh: '0 0 0 1px rgba(150,170,255,.06),0 0 26px rgba(110,130,255,.22)' } },
+    chalk: { bg: () => noise('#ffffff', 1.2, .6, .6, 2, 180) + ',radial-gradient(60% 40% at 20% 30%,rgba(255,255,255,.05),transparent 70%),radial-gradient(50% 35% at 75% 70%,rgba(255,255,255,.04),transparent 70%)',
+      card: { bg: '#24372d', bd: '2px dashed rgba(238,244,236,.38)', r: 6, sh: 'none', tex: noise('#ffffff', .5, .6, .6, 2, 180) } },
+    forest: { bg: () => svg(200, 200, "<g fill='none' stroke='rgba(160,220,170,.09)' stroke-width='1'><path d='M-10 60 C40 20 90 100 140 50 S220 40 230 60'/><path d='M-10 100 C40 60 90 140 140 90 S220 80 230 100'/><path d='M-10 140 C40 100 90 180 140 130 S220 120 230 140'/><path d='M-10 180 C40 140 90 220 140 170 S220 160 230 180'/><path d='M-10 20 C40 -20 90 60 140 10 S220 0 230 20'/></g>") + ',radial-gradient(80% 60% at 50% 0%,rgba(80,140,90,.18),transparent 70%)',
+      card: { bg: '#172519', bd: '1px solid #2e4a36', r: 14, sh: '0 16px 32px -16px rgba(0,0,0,.6)' } },
+    blueprint: { bg: () => 'linear-gradient(rgba(160,210,255,.16) 1px,transparent 1px) 0 0/96px 96px,linear-gradient(90deg,rgba(160,210,255,.16) 1px,transparent 1px) 0 0/96px 96px,linear-gradient(rgba(160,210,255,.07) 1px,transparent 1px) 0 0/16px 16px,linear-gradient(90deg,rgba(160,210,255,.07) 1px,transparent 1px) 0 0/16px 16px',
+      card: { bg: '#12396a', bd: '1.5px dashed rgba(170,215,255,.6)', r: 2, sh: 'none' } },
+    aurora: { bg: () => 'radial-gradient(70% 50% at 50% 110%,rgba(20,90,110,.4),transparent 70%)', fx: 'aurora',
+      card: { bg: '#0e2830', bd: '1px solid rgba(120,255,225,.26)', r: 18, sh: '0 0 30px rgba(60,220,200,.16)' } },
+    coffee: { bg: () => noise('#ffdcb4', .3, .00333, .09, 3, 300) + ',' + noise('#ffdcb4', .25, .8, .8, 1, 160) + ',radial-gradient(80% 60% at 30% 0%,rgba(200,140,80,.14),transparent 70%)',
+      card: { bg: '#2a201a', bd: '1px solid #4b392c', r: 12, sh: '0 14px 30px -14px rgba(0,0,0,.7),0 1px 0 rgba(255,220,180,.06) inset' } },
+    sunset: { bg: () => 'radial-gradient(90% 60% at 50% 110%,rgba(255,130,80,.32),transparent 70%),radial-gradient(60% 40% at 85% 10%,rgba(255,90,140,.18),transparent 70%),linear-gradient(180deg,#24131a,#3a1a26)',
+      fx: 'glow', card: { bg: '#311a23', bd: '1px solid rgba(255,160,130,.3)', r: 18, sh: '0 0 28px rgba(255,120,90,.14)' } },
+    neon: { bg: () => 'linear-gradient(rgba(180,110,255,.14) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,rgba(180,110,255,.14) 1px,transparent 1px) 0 0/40px 40px,radial-gradient(120% 60% at 50% 100%,rgba(190,90,255,.28),transparent 70%)',
+      fx: 'pulse', card: { bg: '#15112b', bd: '1.5px solid #b06cff', r: 12, sh: '0 0 0 1px rgba(255,90,220,.25),0 0 22px rgba(176,108,255,.45)' } },
+    oled: { bg: () => svg(6, 6, "<rect x='0' y='0' width='1' height='1' fill='rgba(255,255,255,.05)'/>"),
+      card: { bg: '#0b0b0d', bd: '1px solid #26262a', r: 14, sh: 'none' } }
+  };
+
+  /* 深色：分鏡頁整個 #stage 套 invert(1) hue-rotate(180deg) contrast(c) saturate(.92)（gen.js），反推要給的顏色 */
+  const mul = (M, v) => [0, 1, 2].map(i => M[i][0] * v[0] + M[i][1] * v[1] + M[i][2] * v[2]);
+  const inv3 = m => { const [a, b, c] = m[0], [d, e, f] = m[1], [g, h, i] = m[2]; const A = e * i - f * h, Bq = -(d * i - f * g), C = d * h - e * g, det = a * A + b * Bq + c * C;
+    return [[A / det, -(b * i - c * h) / det, (b * f - c * e) / det], [Bq / det, (a * i - c * g) / det, -(a * f - c * d) / det], [C / det, -(a * h - b * g) / det, (a * e - b * d) / det]]; };
+  const HR = [[-0.574, 1.43, 0.144], [0.426, 0.43, 0.144], [0.426, 1.43, -0.856]], HRi = inv3(HR);
+  const sat = s => [[.213 + .787 * s, .715 - .715 * s, .072 - .072 * s], [.213 - .213 * s, .715 + .285 * s, .072 - .072 * s], [.213 - .213 * s, .715 - .715 * s, .072 + .928 * s]];
+  const SATi = inv3(sat(.92));
+  const cl = v => Math.max(0, Math.min(1, v));
+  const pre = (col, c) => { /* col: '#rrggbb' 或 'rgba(r,g,b,a)' */
+    let a = 1, v; const m = /rgba?\(([^)]+)\)/.exec(col);
+    if (m) { const p = m[1].split(',').map(Number); v = p.slice(0, 3).map(x => x / 255); a = p.length > 3 ? p[3] : 1; } else v = rgb(col).map(x => x / 255);
+    let y = mul(SATi, v); y = y.map(x => (x - .5) / c + .5); y = mul(HRi, y); y = y.map(x => cl(1 - x));
+    const o = y.map(x => Math.round(x * 255)); return a < 1 ? 'rgba(' + o.join(',') + ',' + a + ')' : 'rgb(' + o.join(',') + ')'; };
+  const preAll = (s, c) => String(s).replace(/#[0-9a-f]{6}\b|rgba?\([^)]+\)/gi, x => pre(x, c));
+
+  /* 會動的那一層：一個固定在最底的 div，只動 transform／opacity（GPU 合成，不重排）；上課中、畫圖中暫停 */
+  const FX = {
+    aurora: '<i style="position:absolute;left:-20%;top:-30%;width:90%;height:90%;border-radius:50%;background:radial-gradient(closest-side,rgba(60,230,190,.30),transparent);animation:skA 26s ease-in-out infinite alternate"></i>' +
+      '<i style="position:absolute;right:-25%;top:-10%;width:85%;height:80%;border-radius:50%;background:radial-gradient(closest-side,rgba(140,90,255,.26),transparent);animation:skA 32s ease-in-out -9s infinite alternate-reverse"></i>' +
+      '<i style="position:absolute;left:20%;bottom:-40%;width:80%;height:80%;border-radius:50%;background:radial-gradient(closest-side,rgba(40,170,255,.18),transparent);animation:skA 38s ease-in-out -17s infinite alternate"></i>',
+    twinkle: '<i style="position:absolute;inset:0;background:' + stars('#ffffff', 14, 340, 1.4).replace(/"/g, "'") + ';animation:skT 5.5s ease-in-out infinite alternate"></i>',
+    pulse: '<i style="position:absolute;left:10%;right:10%;bottom:-30%;height:70%;border-radius:50%;background:radial-gradient(closest-side,rgba(200,90,255,.32),transparent);animation:skP 7s ease-in-out infinite alternate"></i>',
+    glow: '<i style="position:absolute;left:15%;right:15%;bottom:-35%;height:75%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,140,90,.28),transparent);animation:skP 9s ease-in-out infinite alternate"></i>',
+    ocean: '<i style="position:absolute;left:-10%;right:-10%;bottom:-20%;height:60%;background:radial-gradient(60% 50% at 50% 100%,rgba(70,160,220,.22),transparent 70%);animation:skP 11s ease-in-out infinite alternate"></i>',
+    petal: '<i style="position:absolute;right:-10%;top:-15%;width:60%;height:60%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,170,200,.35),transparent);animation:skA 24s ease-in-out infinite alternate"></i>'
+  };
+  const css = document.createElement('style'); css.id = 'ntSkinCss';
+  css.textContent = [
+    '#ntSkin{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .8s ease}',
+    'html[data-ntskin] #ntSkin{opacity:1}',
+    '#ntSkin>b{position:absolute;inset:0;background:var(--skbg);transition:opacity .6s ease}',
+    '#ntSkin>i{position:absolute;inset:0}',
+    '@keyframes skA{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(8%,6%,0) scale(1.12)}}',
+    '@keyframes skT{from{opacity:.25}to{opacity:1}}',
+    '@keyframes skP{from{opacity:.55;transform:scale(1)}to{opacity:1;transform:scale(1.08)}}',
+    'body.live #ntSkin *,body.ai #ntSkin *,html.ntSkinStill #ntSkin *{animation-play-state:paused!important}',
+    '@media (prefers-reduced-motion:reduce){#ntSkin *{animation:none!important}}',
+    /* 背景要透出來：底色交給 #ntSkin，畫板、分鏡外層、首頁不再蓋一層實色 */
+    'html[data-ntskin] body.ui2{background:var(--u2bg)!important}',
+    'html[data-ntskin] #sbOv{background:transparent!important}',
+    'html[data-ntskin] #board{background:transparent!important}',
+    /* 學習頁自己的面板、左欄、膠囊：用風格的表面色、邊線與陰影 */
+    'html[data-ntskin] body[data-theme]{--pane:var(--sks1)!important;--surf:var(--sks1)!important;--railbg:var(--sks1)!important;--ctl-bg:var(--sks2)!important;--ctl-bg-h:var(--sks1)!important;--line:var(--skln)!important;--surf-bd:1px solid var(--skln)!important;--ctl-bd:1px solid var(--skln)!important;--ink:var(--skink)!important;--c-ink:var(--skink)!important;--mut:var(--skmut)!important}',
+    'html[data-ntskin] body.ui2 :is(#rail,#inkBar,#cvBtn,#v15depth,#ntq,#v15mute,#mxKb,#mxMicP,.pop,#settings){border-radius:var(--skr2,16px)}'
+  ].join('\n');
+  document.head.appendChild(css);
+
+  let layer = null, cur = null, P0 = null;
+  const ensureLayer = () => { if (layer && layer.isConnected) return layer; layer = document.createElement('div'); layer.id = 'ntSkin'; layer.setAttribute('aria-hidden', 'true'); layer.innerHTML = '<b></b><i></i>'; B.prepend(layer); return layer; };
+
+  function apply(P) {
+    P0 = P; const sk = P && SK[P.id];
+    if (!sk) { delete H.dataset.ntskin; cur = null; stage(); return; }
+    cur = P.id; H.dataset.ntskin = P.id;
+    const L = ensureLayer(), R = H.style;
+    R.setProperty('--skbg', sk.bg());
+    R.setProperty('--sks1', sk.card.bg);
+    R.setProperty('--sks2', P.s2 || sk.card.bg);
+    R.setProperty('--skln', P.dark ? 'rgba(255,255,255,.1)' : ra(P.ink || '#000', .12));
+    R.setProperty('--skink', P.ink || (P.dark ? '#eee' : '#222'));
+    R.setProperty('--skmut', P.mut || (P.dark ? '#aaa' : '#666'));
+    R.setProperty('--skr2', Math.max(4, Math.min(22, sk.card.r + 4)) + 'px');
+    const fx = L.querySelector('i'); const want = sk.fx || ''; if (fx.dataset.k !== want) { fx.dataset.k = want; fx.innerHTML = FX[want] || ''; }
+    stage();
+  }
+
+  /* 分鏡卡片：注入到每個分鏡 iframe（上課、精華重播都用 engine.html） */
+  const cardCss = (sk, dk, c) => {
+    const k = sk.card, f = s => dk ? preAll(s, c) : s;
+    const tex = k.tex && !dk ? ',' + k.tex : '';
+    return 'html.u2t .panel{background:' + f(k.bg) + tex + '!important;border:' + f(k.bd) + '!important;border-radius:' + k.r + 'px!important;box-shadow:' + (k.sh === 'none' ? 'none' : f(k.sh)) + '!important}' +
+      'html.u2t .panel .cap{background:transparent!important;top:-25px!important;left:6px!important;padding:0!important}';
+  };
+  function stage() {
+    const sk = cur && SK[cur];
+    document.querySelectorAll('iframe[src*="engine.html"]').forEach(fr => {
+      try {
+        const d = fr.contentDocument; if (!d || !d.documentElement) return;
+        let st = d.getElementById('ntSkc'); if (!sk) { if (st) st.textContent = ''; return; }
+        const dk = d.documentElement.classList.contains('dk'), c = parseFloat(getComputedStyle(d.documentElement).getPropertyValue('--dkc')) || .78;
+        const key = cur + dk + c.toFixed(3); if (st && st.dataset.k === key) return;
+        if (!st) { st = d.createElement('style'); st.id = 'ntSkc'; (d.head || d.documentElement).appendChild(st); }
+        st.dataset.k = key; st.textContent = cardCss(sk, dk, c);
+      } catch (e) {}
+    });
+  }
+  setInterval(stage, 1000);
+
+  const prev = window.__ntLook;
+  window.__ntLook = P => { if (prev) prev(P); try { apply(P); } catch (e) { console.warn('[skin]', e); } };
+  window.__ntSkin = { apply, now: () => cur, pre };
 })();
 
 </script>
@@ -19264,6 +19536,17 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
         const a = i / 10 * Math.PI * 2 + Math.random() * .3, d1 = R + 22 + Math.random() * 14;
         dot(cx + Math.cos(a) * (R + 2), cy + Math.sin(a) * (R + 2), cx + Math.cos(a) * d1, cy + Math.sin(a) * d1, dark ? '#e3c48d' : 'currentColor');
       }
+    }
+    /* 開關鍵換圖示（靜音、播放／暫停…）原本是瞬間換：按下後 0.8 秒內圖示被換掉，就讓新圖示從小彈出 */
+    if (window.MutationObserver && !t.closest('canvas')) {
+      const mo = new MutationObserver(ms => {
+        if (!ms.some(m => m.type === 'childList' ? [...m.addedNodes].some(n => n.nodeName === 'svg' || (n.querySelector && n.querySelector('svg'))) : m.target.nodeName !== 'BUTTON')) return;
+        mo.disconnect();
+        const g = t.querySelector('svg');
+        g && g.animate([{ transform: 'scale(.5) rotate(-12deg)', opacity: .2 }, { transform: 'scale(1.08)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: EZ });
+      });
+      mo.observe(t, { childList: true, subtree: true, attributes: true, attributeFilter: ['d', 'href'] });
+      setTimeout(() => mo.disconnect(), 800);
     }
   }, { capture: true, passive: true });
 })();
