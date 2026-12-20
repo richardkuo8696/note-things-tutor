@@ -975,4 +975,48 @@
     yy = noteAt(sv, p.note || '比較活潑（E° 較低）的金屬當陽極被氧化；電子經導線從陽極流到陰極，鹽橋的離子補電荷平衡', rx, yy + 4, small ? 330 : 360, 'gv:n');
     return fin(sv, small ? 400 : rx + 380, Math.max(by + bh + 60, yy + 6), 0, 0); };
 
+
+  /* ---------- rolling：斜面滾動比賽（環、圓盤、實心球、滑塊…）。a = g sinθ /(1 + I/mr²)、到底時間由引擎算，物體真的邊滾邊轉、按時間先後抵達 ---------- */
+  const ROLL = { ring: [1, '圓環', 'I = mr²'], hoop: [1, '圓環', 'I = mr²'], 環: [1, '圓環', 'I = mr²'], shell: [2 / 3, '空心球', 'I = ⅔mr²'], 空心球: [2 / 3, '空心球', 'I = ⅔mr²'], disk: [.5, '圓盤', 'I = ½mr²'], cylinder: [.5, '實心圓柱', 'I = ½mr²'], 圓盤: [.5, '圓盤', 'I = ½mr²'], 圓柱: [.5, '實心圓柱', 'I = ½mr²'], sphere: [.4, '實心球', 'I = ⅖mr²'], ball: [.4, '實心球', 'I = ⅖mr²'], 實心球: [.4, '實心球', 'I = ⅖mr²'], block: [0, '滑塊（無摩擦）', '不轉'], 滑塊: [0, '滑塊（無摩擦）', '不轉'] };
+  R.rolling = async p => {
+    const sv = el('svg', {}), small = ph(), th = Math.max(5, Math.min(60, num(p.angle || p.theta || 30))), Ls = num(p.L || p.length || 2), g0 = 9.8, ts = th * Math.PI / 180;
+    const objs = arr(p.objects || p.items || ['ring', 'disk', 'sphere']).map(o => ROLL[String(o).trim()] ? [String(o).trim(), ...ROLL[String(o).trim()]] : null).filter(Boolean).slice(0, 4);
+    const res = objs.map(([k, c, n, f]) => { const a = g0 * Math.sin(ts) / (1 + c), t = Math.sqrt(2 * Ls / a), v = a * t; return { k, c, n, f, a, t, v }; }), tmax = Math.max(...res.map(r => r.t)), sc = 3.2 / tmax;
+    const order = res.map(r => r.t).slice().sort((a, b) => a - b), r0 = 13, lanes = res.length, gap = 2 * r0 + 12;
+    const W = small ? 290 : 380, H = Math.min(W * Math.tan(ts), 200), x0 = 30, yT = 30 + (lanes - 1) * gap, yB = yT + H, xR = x0 + H / Math.tan(ts), ux = Math.cos(ts), uy = Math.sin(ts), Lp = Math.hypot(xR - x0, H);
+    el('path', { d: `M${x0},${yT} L${xR},${yB} L${x0},${yB}Z`, fill: soft(GRY, .18), stroke: '#8a8a96', 'stroke-width': 2, 'data-k': 'rl2:i' }, sv); txt(sv, `${f2(th)}°`, xR - 46, yB - 8, { size: 15, weight: 700, fill: SUB });
+    res.forEach((o, i) => { const cl = PAL[i % PAL.length], oy = -i * gap, g = el('g', { 'data-k': 'rl2:o' + i }, sv);
+      if (i) el('line', { x1: x0, y1: yT + oy, x2: xR, y2: yB + oy, stroke: soft(cl, .7), 'stroke-width': 2, 'stroke-dasharray': '6 4' }, g);
+      const s0 = 6, s1 = Lp - 2 * r0 - 6, cX = s => x0 + ux * s + uy * r0, cY = s => yT + oy + uy * s - ux * r0;
+      const body = el('g', { transform: `translate(${cX(s0).toFixed(1)},${cY(s0).toFixed(1)})` }, g), rot = el('g', {}, body);
+      if (o.c === 0) el('rect', { x: -r0, y: -r0, width: 2 * r0, height: 2 * r0, rx: 3, fill: soft(cl, .5), stroke: cl, 'stroke-width': 2, transform: `rotate(${th})` }, rot);
+      else { el('circle', { cx: 0, cy: 0, r: r0, fill: o.c === 1 ? 'none' : o.c < .45 ? cl : soft(cl, .55), stroke: cl, 'stroke-width': o.c === 1 ? 4 : 2 }, rot); el('line', { x1: 0, y1: 0, x2: 0, y2: -r0, stroke: o.c < .45 ? '#fff' : INK, 'stroke-width': 2 }, rot); }
+      const dur = (o.t * sc).toFixed(2) + 's', kts = Array.from({ length: 11 }, (_, j) => j / 10), sAt = t => s0 + (s1 - s0) * t * t;
+      el('animateTransform', { attributeName: 'transform', type: 'translate', values: kts.map(t => `${cX(sAt(t)).toFixed(1)},${cY(sAt(t)).toFixed(1)}`).join(';'), keyTimes: kts.map(t => t.toFixed(2)).join(';'), dur, begin: '.8s', fill: 'freeze' }, body);
+      if (o.c > 0) el('animateTransform', { attributeName: 'transform', type: 'rotate', values: kts.map(t => ((sAt(t) - s0) / r0 * 180 / Math.PI).toFixed(1)).join(';'), keyTimes: kts.map(t => t.toFixed(2)).join(';'), dur, begin: '.8s', fill: 'freeze' }, rot);
+      const rk = order.indexOf(o.t) + 1, tag = el('g', { 'data-k': 'rl2:t' + i }, sv); txt(tag, `第 ${rk} 名`, xR + 10, yB + oy + 4, { size: 14, weight: 800, fill: cl, anchor: 'start' }); tag.setAttribute('opacity', 0); el('set', { attributeName: 'opacity', to: 1, begin: (0.8 + o.t * sc).toFixed(2) + 's' }, tag); });
+    const rx = small ? 20 : xR + 90, ry = small ? yB + 50 : 40;
+    const rows = res.map((o, i) => [`${o.n}（${o.f}）`, `a = ${f2(o.a)} m/s²，t = ${f2(o.t)} s，v = ${f2(o.v)} m/s`, PAL[i % PAL.length], INK]);
+    let yy = rowsAt(sv, [['a = g sinθ / (1 + I/mr²)', null]].concat(rows), rx, ry, { k: 'rl2:r', gap: 28, size: 15, begin: 1, stack: true });
+    yy = noteAt(sv, p.note || '轉動慣量越大（質量越靠外圈），越多位能拿去「轉」，往下跑得越慢；和質量、半徑無關', rx, yy + 4, small ? 330 : 360, 'rl2:n');
+    return fin(sv, small ? 380 : rx + 380, Math.max(yB + 40, yy + 6), 0, 0); };
+
+  /* ---------- relativity：狹義相對論光鐘（時間膨脹、長度收縮）。γ 由引擎算；靜止的鐘與移動的鐘並排跑，移動的光走斜線、滴答比較慢 ---------- */
+  R.relativity = async p => {
+    const sv = el('svg', {}), small = ph(), b = Math.min(.999, Math.abs(num(p.v != null ? (num(p.v) > 1 ? num(p.v) / 3e8 : num(p.v)) : p.beta != null ? p.beta : .8))), gm = 1 / Math.sqrt(1 - b * b), t0 = num(p.t0 || 1), L0 = num(p.L0 || 1);
+    const Hc = 150, T0 = 1.2, y0 = 50, cx = 60, W = small ? 300 : 380;
+    const g1 = el('g', { 'data-k': 'rv:a' }, sv); el('rect', { x: cx - 22, y: y0, width: 44, height: Hc, fill: 'none', stroke: '#8a8a96', 'stroke-width': 2, rx: 4 }, g1); el('line', { x1: cx - 18, x2: cx + 18, y1: y0 + 4, y2: y0 + 4, stroke: INK, 'stroke-width': 3 }, g1); el('line', { x1: cx - 18, x2: cx + 18, y1: y0 + Hc - 4, y2: y0 + Hc - 4, stroke: INK, 'stroke-width': 3 }, g1);
+    const ph1 = el('circle', { cx, cy: y0 + 8, r: 6, fill: GOLD }, g1); el('animate', { attributeName: 'cy', values: `${y0 + 8};${y0 + Hc - 8};${y0 + 8}`, dur: (2 * T0).toFixed(2) + 's', repeatCount: 'indefinite' }, ph1); txt(g1, '靜止的鐘', cx, y0 + Hc + 26, { size: 14, weight: 700 }); fadeIn(g1, .1);
+    const T1 = T0 * gm, x1 = cx + 90, dx = Math.min(W - 120, b * 260), g2 = el('g', { 'data-k': 'rv:b' }, sv);
+    const box = el('g', {}, g2); el('rect', { x: -22, y: y0, width: 44, height: Hc, fill: 'none', stroke: BLUE, 'stroke-width': 2, rx: 4 }, box); el('line', { x1: -18, x2: 18, y1: y0 + 4, y2: y0 + 4, stroke: INK, 'stroke-width': 3 }, box); el('line', { x1: -18, x2: 18, y1: y0 + Hc - 4, y2: y0 + Hc - 4, stroke: INK, 'stroke-width': 3 }, box);
+    const dur2 = (2 * T1).toFixed(2) + 's'; box.setAttribute('transform', `translate(${x1},0)`); el('animateTransform', { attributeName: 'transform', type: 'translate', values: `${x1},0;${x1 + dx},0`, dur: dur2, repeatCount: 'indefinite' }, box);
+    const ph2 = el('circle', { cx: x1, cy: y0 + 8, r: 6, fill: GOLD }, g2); el('animate', { attributeName: 'cy', values: `${y0 + 8};${y0 + Hc - 8};${y0 + 8}`, dur: dur2, repeatCount: 'indefinite' }, ph2); el('animate', { attributeName: 'cx', values: `${x1};${x1 + dx}`, dur: dur2, repeatCount: 'indefinite' }, ph2);
+    el('path', { d: `M${x1},${y0 + 8} L${x1 + dx / 2},${y0 + Hc - 8} L${x1 + dx},${y0 + 8}`, fill: 'none', stroke: soft(GOLD, .8), 'stroke-width': 2, 'stroke-dasharray': '6 5' }, g2);
+    arrow(g2, x1 + dx / 2 - 30, y0 + Hc + 22, x1 + dx / 2 + 30, y0 + Hc + 22, BLUE, 2.4); txt(g2, `v = ${f2(b)}c`, x1 + dx / 2, y0 + Hc + 46, { size: 14, weight: 800, fill: BLUE }); fadeIn(g2, .4);
+    T(sv, '光走斜線（比較長）→ 每滴答一次要更久', x1, y0 - 16, { size: 13, weight: 700, fill: SUB, anchor: 'start', k: 'rv:c', begin: .8 });
+    const rx = small ? 20 : x1 + dx + 70, ry = small ? y0 + Hc + 90 : y0;
+    let yy = rowsAt(sv, [['γ = 1/√(1 − v²/c²)', `= ${f2(gm)}`], ['時間膨脹 Δt = γΔt₀', `= ${f2(gm)} × ${f2(t0)} s = ${f2(gm * t0)} s`, INK, ORG], ['長度收縮 L = L₀/γ', `= ${f2(L0)} m / ${f2(gm)} = ${f2(L0 / gm)} m`, INK, GRN]], rx, ry, { k: 'rv:r', gap: 28, size: 15, begin: 1, stack: true });
+    yy = noteAt(sv, p.note || '光速對每個人都一樣，所以移動中的時鐘在我們看來走得比較慢；速度越接近 c，γ 越大', rx, yy + 4, small ? 330 : 330, 'rv:n');
+    return fin(sv, small ? 380 : rx + 340, Math.max(y0 + Hc + 60, yy + 6), 0, 0); };
+
 })();

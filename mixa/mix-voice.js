@@ -140,11 +140,13 @@ const SBV=(()=>{
       '• mccabe：McCabe-Thiele 蒸餾理論板數（平衡線、操作線、q 線、階梯、進料板、最小回流比）。{"kind":"mccabe","alpha":2.5,"xD":0.95,"xB":0.05,"zF":0.5,"R":2,"q":1}。\n'+
       '• pvcycle：熱力循環 P–V 圖（面積＝淨功、吸放熱、效率由引擎算）。{"kind":"pvcycle","type":"carnot","TH":600,"TC":300}｜{"type":"otto","r":8}｜{"type":"diesel","r":18,"rc":2}。\n'+
       '• galvanic：伽凡尼電池（引擎查標準還原電位判斷陽極陰極、E°cell、半反應、電子流向、能斯特修正、ΔG）。{"kind":"galvanic","anode":"Zn","cathode":"Cu","ca":0.1,"cc":1}（金屬可寫中文，順序寫反引擎會自己換）。\n'],
-    phys:[/物理|physics|力學|電學|熱學|光學|近代|浮力|阿基米德|密度|流體|白努利|bernoulli|連續方程|光電|功函數|光子|普朗克|量子|駐波|諧音|諧波|弦|管柱|開管|閉管|共鳴|聲波|音調/i,'@em',
+    phys:[/物理|physics|力學|電學|熱學|光學|近代|浮力|阿基米德|密度|流體|白努利|bernoulli|連續方程|光電|功函數|光子|普朗克|量子|駐波|諧音|諧波|弦|管柱|開管|閉管|共鳴|聲波|音調|轉動|轉動慣量|滾動|rolling|角動量|相對論|relativ|時間膨脹|長度收縮|光鐘/i,'@em',
       '• buoyancy：浮力（阿基米德；物體落進液體停在平衡位置，浮／沉／懸浮、浸入比例、F浮、W、正向力由引擎算）。{"kind":"buoyancy","rho":1000,"m":0.6,"V":0.001}（kg、m³）。\n'+
       '• bernoulli：白努利＋連續方程式（粗管→細管，粒子在細管跑更快，壓力計液柱由 P 決定）。{"kind":"bernoulli","A1":0.02,"A2":0.005,"v1":2,"P1":150000}；可給 d1、d2（直徑）或 dh（高度差 m）。\n'+
       '• photoelectric：光電效應（KE_max = hf − φ 圖、截止頻率、截止電壓；頻率不夠時電子打不出來）。{"kind":"photoelectric","metal":"Na","nm":400}（metal 可寫 Na K Cs Ca Zn Cu Al Ag Pt Fe 或中文；或直接給 "phi" eV、"f" Hz）。\n'+
-      '• standing：駐波（弦、開管、閉管；每個諧音的 λ、f、波節由引擎算，弦會振動）。{"kind":"standing","type":"string|open|closed","L":1,"v":340,"ns":[1,2,3]}（閉管只會有奇數諧音）。\n'],
+      '• standing：駐波（弦、開管、閉管；每個諧音的 λ、f、波節由引擎算，弦會振動）。{"kind":"standing","type":"string|open|closed","L":1,"v":340,"ns":[1,2,3]}（閉管只會有奇數諧音）。\n'+
+      '• rolling：斜面滾動比賽（ring 圓環、disk 圓盤、cylinder、shell 空心球、sphere 實心球、block 無摩擦滑塊；a、到底時間、名次由引擎算，物體邊滾邊轉）。{"kind":"rolling","angle":30,"L":2,"objects":["ring","disk","sphere"]}。\n'+
+      '• relativity：狹義相對論光鐘（靜止與移動的鐘並排，γ、時間膨脹、長度收縮由引擎算）。{"kind":"relativity","beta":0.8,"t0":1,"L0":1}。\n'],
     lang:[/國文|語文|文言|古文|詩|詞|曲|李白|杜甫|蘇軾|唐|宋|課文|完成式|進行式|簡單式|過去式|現在式|未來式|被動式|成語|修辭|論語|孟子|英文|english|grammar|文法|時態|tense|單字|字根|字首|字尾|vocab|閱讀|翻譯/i,
       '• poem：詩詞（一句句出現、韻腳自動圈在偶數句末，可給 rhyme 指定第幾句押韻、pairs 標對仗、notes 加註，vertical 直書）。{"kind":"poem","title":"靜夜思","author":"李白","lines":["床前明月光","疑是地上霜","舉頭望明月","低頭思故鄉"],"rhyme":[0,1,3],"notes":{"疑":"好像"}}。\n'+
       '• gloss：文言文逐詞解釋（每個詞一格、下面寫意思、tag 寫詞性或通假，hl 標現在講的詞，最後白話翻譯）。{"kind":"gloss","words":[{"t":"學","n":"學習"},{"t":"而","n":"表承接","tag":"連詞"}],"hl":[1],"tr":"學了又按時溫習它"}。\n'+
