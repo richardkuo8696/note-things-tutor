@@ -108,15 +108,16 @@ const SBV=(()=>{
   /* 各科專用圖（mixa/gen2.js，12/20 晚 Richard 要大幅優化電子、控制、電磁、線代、微積分、化學化工、物理、語文、素描）：
      不全部塞進提示詞（會拖慢第一格、也更貴），依「科目＋這次的要求＋最近的對話」挑相關的幾組加在最後。答案一律由引擎算，模型只給題目數字。 */
   const GX={
-    ctrl:[/控制|奈氏|nyquist|增益邊限|相位邊限|gain margin|phase margin|自控|轉移函數|傳遞函數|transfer|波德|bode|根軌跡|root ?locus|步階|step|阻尼|damp|回授|feedback|PID|穩定|極點|零點|超越量|安定時間|方塊圖|閉迴路|開迴路|頻率響應|拉普拉斯|PID|比例控制|積分控制|微分控制|控制器|Kp|Ki|Kd|羅斯|routh|赫維茲|hurwitz|特性方程/i,
+    ctrl:[/控制|部分分式|反拉普拉斯|inverse laplace|奈氏|nyquist|增益邊限|相位邊限|gain margin|phase margin|自控|轉移函數|傳遞函數|transfer|波德|bode|根軌跡|root ?locus|步階|step|阻尼|damp|回授|feedback|PID|穩定|極點|零點|超越量|安定時間|方塊圖|閉迴路|開迴路|頻率響應|拉普拉斯|PID|比例控制|積分控制|微分控制|控制器|Kp|Ki|Kd|羅斯|routh|赫維茲|hurwitz|特性方程/i,
       '• step：步階響應（自動控制、RC/RL/RLC 暫態），曲線、最大超越量 Mp、峰值時間、2% 安定時間由引擎模擬量出。{"kind":"step","wn":3,"zeta":0.3}｜一階 {"tau":0.5}｜串聯 RLC {"R":10,"L":0.1,"C":0.0001}｜任何轉移函數 {"tf":"10/(s^2+2s+10)"}｜比較阻尼 {"zetas":[0.2,0.5,1,2],"wn":2}。\n'+
       '• bode：波德圖（大小 dB＋相位、漸近線、轉角頻率、dB/dec 斜率）。{"kind":"bode","tf":"100/((s+1)(s+100))"}｜RC 濾波器 {"kind":"bode","filter":"lowpass|highpass","R":1000,"C":1e-6,"hz":true}。\n'+
       '• blockdiag：方塊圖（回授），方塊寫 s 的式子時引擎算出閉迴路 T(s)、極點、穩定與否。{"kind":"blockdiag","forward":["10/(s+1)","1/s"],"feedback":"1","sign":"-"}；方塊也可寫文字 "G1(s)"。\n'+
       '• rootlocus：根軌跡，引擎掃 K 畫軌跡、算臨界 K 與穿越虛軸頻率；給 K 標出當時閉迴路極點。{"kind":"rootlocus","G":"1/(s(s+2)(s+4))","K":10}。\n'+
       '• pid：同一個受控體比較 P、PI、PID 閉迴路步階響應（超越量、安定時間、穩態誤差、不穩定由引擎模擬）。{"kind":"pid","G":"1/((s+1)(s+2))","Kp":10,"Ki":8,"Kd":2}｜自訂 {"controllers":[{"Kp":5},{"Kp":5,"Kd":1}]}。\n'+
       '• routh：羅斯–赫維茲表（一列列算、0 用 ε、整列 0 用輔助多項式；第一欄變號＝右半平面極點數，並直接解根驗算）。{"kind":"routh","poly":"s^4+2s^3+3s^2+4s+5"}｜閉迴路 {"G":"1/(s(s+2)(s+4))","K":10}。\n'+
-      '• nyquist：奈氏圖（G(jω) 實線＋負頻率虛線、−1 點；P、N、Z＝N＋P 與穩定由引擎從閉迴路根算，增益邊限 GM、相位邊限 PM）。{"kind":"nyquist","G":"10/((s+1)(s+2)(s+3))"}。\n'],
-    elec:[/電路|電子|戴維寧|thevenin|諾頓|norton|最大功率|共振|resonan|RLC|阻抗|impedance|二極體|diode|整流|rectif|漣波|ripple|截波|clip|PWM|示波器|波形|電容|RC|RL|放大|運放|op ?amp|電晶體|調變|AM|濾波|filter|方波|BJT|偏壓|bias|工作點|Q ?點|負載線|MOSFET|場效|飽和區|三極區|截止區|NMOS|共射|反相|非反相|隨耦|運算放大|三相|Y ?接|Δ ?接|線電壓|相電壓|three.?phase|節點|nodal|網目|mesh|KCL|KVL|克希荷夫|kirchhoff|分壓|分流|串聯|並聯|求電流|求電壓|功率/i,
+      '• nyquist：奈氏圖（G(jω) 實線＋負頻率虛線、−1 點；P、N、Z＝N＋P 與穩定由引擎從閉迴路根算，增益邊限 GM、相位邊限 PM）。{"kind":"nyquist","G":"10/((s+1)(s+2)(s+3))"}。\n'+
+      '• partialfrac：部分分式＋反拉普拉斯（單根、重根、共軛複根；係數由引擎解，寫出 f(t) 並畫圖）。{"kind":"partialfrac","F":"(s+3)/((s+1)(s+2))"}｜"1/(s^2(s+1))"｜"(s+1)/(s^2+2s+5)"。\n'],
+    elec:[/電路|CMOS|反相器|inverter|雜訊邊限|noise margin|VTC|電子|戴維寧|thevenin|諾頓|norton|最大功率|共振|resonan|RLC|阻抗|impedance|二極體|diode|整流|rectif|漣波|ripple|截波|clip|PWM|示波器|波形|電容|RC|RL|放大|運放|op ?amp|電晶體|調變|AM|濾波|filter|方波|BJT|偏壓|bias|工作點|Q ?點|負載線|MOSFET|場效|飽和區|三極區|截止區|NMOS|共射|反相|非反相|隨耦|運算放大|三相|Y ?接|Δ ?接|線電壓|相電壓|three.?phase|節點|nodal|網目|mesh|KCL|KVL|克希荷夫|kirchhoff|分壓|分流|串聯|並聯|求電流|求電壓|功率/i,
       '• scope：示波器波形（引擎算真實波形）。preset：halfwave 半波整流｜fullwave／bridge 全波｜filter 整流加電容（R、C 算漣波）｜clip 截波（Vref）｜pwm（duty）｜am（fc、m）｜rc 方波進 RC（R、C 或 tau）｜phase（phase 度數）。{"kind":"scope","preset":"filter","Vp":12,"f":60,"R":1000,"C":0.0001}｜自訂 {"traces":[{"f":"5*sin(2*pi*60*t)","label":"vin"}],"t":0.05}。RC/RLC 暫態用 step、濾波器頻率響應用 bode。\n'+
       '• thevenin：戴維寧等效（Vs–R1 分壓 R2、再串 R3 到 a、b；Vth、Rth、負載電流功率、最大功率轉移曲線由引擎算）。{"kind":"thevenin","Vs":12,"R1":4000,"R2":12000,"R3":1000,"RL":4000}。\n'+
       '• rlc：串聯 RLC 共振（I–f 曲線、f₀、Q、頻寬；給 f 算 XL、XC、Z、相位）。{"kind":"rlc","R":10,"L":0.01,"C":1e-6,"V":10,"f":2000}。\n'+
@@ -124,7 +125,8 @@ const SBV=(()=>{
       '• mosfet：NMOS ID–VDS 特性（三極區／飽和區邊界；給 VDD、RD 由引擎解 Q 點與工作區）。{"kind":"mosfet","Vt":1,"k":0.002,"VGS":3,"VDD":10,"RD":2000}。\n'+
       '• opgain：運算放大器（"type":"inverting|noninverting|follower"；增益、輸入輸出波形、超過電源被削平由引擎算）。{"kind":"opgain","type":"inverting","Rf":10000,"R1":1000,"Vin":1,"Vsat":12}。\n'+
       '• threephase：三相交流（三相量旋轉＋波形游標同步；Y／Δ 線電壓、線電流、功率）。{"kind":"threephase","conn":"Y|delta","Vphase":220,"Z":10,"pf":0.8}。\n'+
-      '• dcsolve：直流電路求解（跟 circuit 一樣的網表，引擎用節點分析算每個節點電壓、每個元件電壓電流功率、功率平衡檢查）。{"kind":"dcsolve","netlist":"V1 1 0 12\\nR1 1 2 4k\\nR2 2 0 12k"}；要算數字的電路題，畫 circuit 之後下一格（或同格另一塊）放 dcsolve，數值以它為準。\n'],
+      '• dcsolve：直流電路求解（跟 circuit 一樣的網表，引擎用節點分析算每個節點電壓、每個元件電壓電流功率、功率平衡檢查）。{"kind":"dcsolve","netlist":"V1 1 0 12\\nR1 1 2 4k\\nR2 2 0 12k"}；要算數字的電路題，畫 circuit 之後下一格（或同格另一塊）放 dcsolve，數值以它為準。\n'+
+      '• inverter：CMOS 反相器電壓轉移曲線（VIL、VIH、VM、雜訊邊限 NML／NMH 由引擎逐點解）。{"kind":"inverter","VDD":5,"Vtn":1,"Vtp":1,"ratio":1}（ratio＝kp/kn）。\n'],
     pwr:[/Y-Δ|Y－Δ|Y-delta|星形接|三角形接|星三角|變壓器|transformer|匝數|功因|功率因數|power factor|虛功|視在功率|功率三角形|橋式|整流|rectif|漣波|ripple|濾波電容|電力|配電/i,
       '• deltay：Y↔Δ 轉換（三節點 a b c 兩種接法並排，公式代數字）。Δ→Y {"kind":"deltay","from":"D","Rab":30,"Rbc":60,"Rca":90}｜Y→Δ {"from":"Y","Ra":10,"Rb":20,"Rc":30}。\n'+
       '• transformer：理想變壓器（匝數比→V₂、I₁、I₂、反射阻抗 a²RL、功率守恆）。{"kind":"transformer","N1":1000,"N2":100,"V1":110,"RL":10}。\n'+
@@ -138,12 +140,13 @@ const SBV=(()=>{
       '• gauss：高斯定律（"shape":"solid" 實心絕緣球｜"conductor" 導體球｜"line" 無限長線｜"plane" 無限大平面；高斯面掃過、E(r) 圖同步，給 r 算該點 E）。{"kind":"gauss","shape":"solid","R":0.1,"Q":1e-9,"r":0.05}；線用 lambda、平面用 sigma。\n'+
       '• ampere：安培定律（長直導線：流動的同心磁力線＋B(r) 圖；"type":"solenoid" 螺線管內部均勻 B = μ₀nI）。{"kind":"ampere","I":5,"r":0.02}｜{"kind":"ampere","type":"solenoid","n":1000,"I":2}。\n'+
       '• tline：傳輸線（Γ、VSWR、回波損耗、反射功率、駐波包絡＋瞬時波形、Vmin/Vmax 位置；給 l（單位 λ）算 Zin）。{"kind":"tline","Z0":50,"ZL":"100+50j","l":0.125}；ZL 可寫 "open"、"short"。\n'],
-    la:[/線性代數|線代|矩陣|matrix|向量|vector|高斯消去|消去|gauss|rref|rank|秩|span|張成|內積|dot|投影|project|方程組|聯立|行列式|det|特徵|基底|獨立|最小平方|least ?squares|迴歸|regression|擬合|正規方程|gram|施密特|正交化|orthogon|正交基底|標準正交/i,
+    la:[/線性代數|餘因子|cofactor|降階|拉普拉斯展開|線代|矩陣|matrix|向量|vector|高斯消去|消去|gauss|rref|rank|秩|span|張成|內積|dot|投影|project|方程組|聯立|行列式|det|特徵|基底|獨立|最小平方|least ?squares|迴歸|regression|擬合|正規方程|gram|施密特|正交化|orthogon|正交基底|標準正交/i,
       '• rref：高斯消去／列運算（引擎用分數精確算每一步、標軸元，判斷唯一解、無限多解、無解或 rank）。{"kind":"rref","rows":[[1,2,-1,3],[2,-1,3,1],[3,1,1,4]],"aug":true}；"mode":"ref" 只做到列梯形；"upto":2 只顯示前兩步（下一格加大）。列運算一律交給它，不要自己算分數。\n'+
       '• vectors：二維向量（add、sub、scale k、dot 內積夾角、proj 投影、span 張成）。{"kind":"vectors","u":[3,1],"v":[1,2],"op":"dot"}。\n'+
       '• lsq：最小平方法直線擬合（散佈點、擬合線、殘差，正規方程、a、b、R² 由引擎算）。{"kind":"lsq","points":[[1,2],[2,3],[3,5],[4,4],[5,6]]}。\n'+
-      '• gramschmidt：格拉姆–施密特正交化（二維 v₁ v₂ → 投影、u₂ 平移回原點、正規化 e₁ e₂）。{"kind":"gramschmidt","v1":[3,1],"v2":[2,2]}。\n'],
-    calc:[/微積分|二重積分|重積分|double integral|換序|積分順序|極限|limit|導數|微分|積分|旋轉體|體積|級數|收斂|發散|series|梯度|gradient|偏微分|多變數|等高線|contour|泰勒|ε|epsilon|連續|極座標|polar|心臟線|玫瑰線|cardioid|牛頓法|newton|求根|數值方法|切線法|均值定理|mean value|羅爾|rolle|平均變化率/i,
+      '• gramschmidt：格拉姆–施密特正交化（二維 v₁ v₂ → 投影、u₂ 平移回原點、正規化 e₁ e₂）。{"kind":"gramschmidt","v1":[3,1],"v2":[2,2]}。\n'+
+      '• cofactor：行列式餘因子展開（劃掉列行、正負號棋盤、子行列式、總和；row 選展開列）。{"kind":"cofactor","matrix":[[2,1,3],[0,-1,4],[1,2,0]],"row":1}。\n'],
+    calc:[/微積分|部分分式|partial fraction|有理函數|二重積分|重積分|double integral|換序|積分順序|極限|limit|導數|微分|積分|旋轉體|體積|級數|收斂|發散|series|梯度|gradient|偏微分|多變數|等高線|contour|泰勒|ε|epsilon|連續|極座標|polar|心臟線|玫瑰線|cardioid|牛頓法|newton|求根|數值方法|切線法|均值定理|mean value|羅爾|rolle|平均變化率/i,
       '• limit：極限（左右兩點逼近、數值表、洞、左右極限不同時判斷不存在）。{"kind":"limit","f":"(x^2-1)/(x-1)","a":1}｜分段 {"left":"x+1","right":"x^2","a":1}。\n'+
       '• revolution：旋轉體體積（圓盤／墊圈法，立體切片，V 由引擎積分）。{"kind":"revolution","f":"sqrt(x)","a":0,"b":4}；墊圈加 "g":"x/2"。\n'+
       '• contour：二變數函數等高線＋梯度箭頭（給 point 算 ∇f）。{"kind":"contour","f":"x^2 + 2*y^2","range":[-3,3],"point":[1,1]}。\n'+
@@ -151,6 +154,7 @@ const SBV=(()=>{
       '• polar：極座標曲線（射線掃過畫出 r = f(θ)；給 area 由引擎算 ½∫r²dθ 並塗色）。{"kind":"polar","r":"1+cos(θ)","area":[0,"pi"]}（玫瑰線 "2*sin(3*θ)"、t0、t1 可寫 "2pi"）。\n'+
       '• newton：牛頓法求根（每步切線→與 x 軸交點，x_k 表由引擎算）。{"kind":"newton","f":"x^3-2*x-5","x0":2,"n":4}。\n'+
       '• doubleint：二重積分（區域 g1(x)≤y≤g2(x)、a≤x≤b 塗色，直條掃過；面積或 ∫∫f 由引擎算，附換序提示）。{"kind":"doubleint","g1":"x^2","g2":"x","a":0,"b":1,"f":"x*y"}（f 省略＝面積）。\n'+
+      '• partialfrac：部分分式（積分 ∫ 有理函數、反拉普拉斯都用；引擎解係數）。{"kind":"partialfrac","F":"(s+3)/((s+1)(s+2))"}。\n'+
       '• mvt：均值定理（割線、切點滑到 c 切線轉成平行；所有 c 由引擎找）。{"kind":"mvt","f":"x^3-3x","a":-2,"b":2}。\n'],
     chem:[/化學|平衡常數|化學平衡|ICE ?表|勒沙特列|\bK[cp]\b|解離|限量試劑|過量|化工|反應|配平|balance|莫耳|mol|計量|stoich|限量|產率|相圖|三相點|臨界點|沸點|昇華|速率|rate|半衰期|級反應|蒸餾|distill|McCabe|回流|塔板|單元操作|熱力|循環|卡諾|carnot|奧圖|otto|狄賽爾|diesel|熱機|效率|PV|絕熱|等溫|電化學|電池|伽凡尼|galvanic|氧化還原|redox|電極|陽極|陰極|能斯特|nernst|還原電位|鋅銅|熱交換|heat ?exchang|LMTD|對數平均溫差|逆流|順流|套管|熱傳|晶體|晶格|晶胞|crystal|lattice|面心|體心|FCC|BCC|堆積率|配位數/i,
       '• rxn：化學反應式配平＋計量（係數由引擎解原子守恆，原子數檢查表；給 given 算每個物質的莫耳、質量、限量試劑與剩餘）。{"kind":"rxn","eq":"C3H8 + O2 -> CO2 + H2O","given":{"C3H8":"44 g","O2":"128 g"}}（given 可寫 g、kg 或 mol）。配平與計量一律交給它。\n'+
@@ -182,11 +186,12 @@ const SBV=(()=>{
     cs:[/計概|計算機概論|二補數|一補數|補數|浮點|IEEE|754|位元|bit|二進位|binary|溢位|overflow|有號數|signed/i,
       '• ieee754：浮點數（單精度 32 位／雙精度 "bits":64；符號、指數加偏移、尾數逐格亮，換算步驟與十六進位由引擎算）。{"kind":"ieee754","value":-6.25}。\n'+
       '• twos：二補數（給 a：取反再加一；給 a、b：加法、進位、溢位判斷）。{"kind":"twos","bits":8,"a":-5}｜{"bits":8,"a":100,"b":50}。\n'],
-    art:[/素描|畫畫|繪畫|畫圖|明暗|光影|陰影|比例|人體|人臉|五官|排線|筆觸|sketch|draw|shading|形體|立方體|圓柱|圓錐|幾何體|結構素描|石膏/i,
+    art:[/素描|明度|灰階|value scale|畫畫|繪畫|畫圖|明暗|光影|陰影|比例|人體|人臉|五官|排線|筆觸|sketch|draw|shading|形體|立方體|圓柱|圓錐|幾何體|結構素描|石膏/i,
       '• shading：球體明暗五調子（依光源方向標高光、亮面、明暗交界線、反光、投影＋明度尺）。{"kind":"shading","light":"left-top|right-top"}。\n'+
       '• proportion：比例（"type":"face" 三庭五眼輔助線；"figure" 8 頭身各節點，可給 heads）。{"kind":"proportion","type":"face"}。\n'+
       '• hatching：筆觸示範（排線、交叉排線、點描、塗抹漸層，由淺到深）。{"kind":"hatching","types":["hatch","cross","stipple","blend"]}。\n'+
-      '• forms：基本形體素描（立方體、圓柱、圓錐、球：先結構線與看不見的虛線，再亮灰暗三面與投影）。{"kind":"forms","types":["cube","cylinder","cone","sphere"],"light":"left|right"}。\n']};
+      '• forms：基本形體素描（立方體、圓柱、圓錐、球：先結構線與看不見的虛線，再亮灰暗三面與投影）。{"kind":"forms","types":["cube","cylinder","cone","sphere"],"light":"left|right"}。\n'+
+      '• valuescale：素描明度階（白到黑 steps 階）＋立方體亮面／灰面／暗面／投影對應幾階、瞇眼看步驟。{"kind":"valuescale","steps":9}。\n']};
   function genx(txt){if(LSG('mixa_genx')==='0')return '';const t=String(txt||''),on=new Set();Object.entries(GX).forEach(([k,v])=>{if(v[0].test(t)){on.add(k);v.slice(1).forEach(x=>{if(x[0]==='@')on.add(x.slice(1));});}});
     if(!on.size)return '';let out='\n\n這一科還可以用這些專用的圖（答案、比例、曲線都由引擎算，你只給題目的數字或式子；畫面上的數值以引擎算的為準）：\n';on.forEach(k=>{GX[k].slice(1).forEach(x=>{if(x[0]!=='@')out+=x;});});return out;}
   function gxTxt(req){let t=String(req||'');try{t+=' '+(V15.subj||'')+' '+(V15.packs||[]).join(' ');}catch(e){}try{t+=' '+H.slice(-4).map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ').slice(-600);}catch(e){}return t;}
