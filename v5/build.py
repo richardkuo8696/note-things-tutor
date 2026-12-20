@@ -109,6 +109,9 @@ def main():
     t = t[:i] + '<script>\n' + rd('learn.js') + '\n</script>\n' + t[i:]
 
     sh = icons(rd('shell.html'))
+    # 點擊回饋（12/20，app/tap.js；只用 Web Animations，不加樣式表）
+    i = n.rindex('</body>')
+    n = n[:i] + '<script id="ntTap">\n' + open(os.path.join(ROOT, 'app', 'tap.js'), encoding='utf-8').read() + '\n</script>\n' + n[i:]
     for name, s in (('v5.html', sh), ('v5-learn.html', t), ('v5-notes.html', n)):
         open(os.path.join(ROOT, name), 'w', encoding='utf-8').write(s)
     print('v5: shell %d, learn %d, notes %d chars' % (len(sh), len(t), len(n)))
