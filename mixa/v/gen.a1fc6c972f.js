@@ -1360,7 +1360,8 @@
        secant：固定 x₀，割線的第二點 Q 往 P 靠（h → 0），割線斜率逼近切線斜率 ---------- */
   const tgCompile = (src, vs) => { let s = String(src || 'x^2').replace(/^\s*[a-zA-Z]\s*\(\s*x\s*\)\s*=/, '').replace(/^\s*y\s*=/, '').replace(/[−–]/g, '-').replace(/·|×/g, '*').replace(/π/g, 'PI').replace(/\^/g, '**').replace(/\bln\b/g, 'log').replace(/√\s*\(/g, 'sqrt(').replace(/\be\*\*/g, 'E**');
     s = s.replace(/(?<![a-zA-Z_\d.])(\d+(?:\.\d+)?)\s*(?=[a-zA-Z(])/g, '$1*').replace(/\)\s*(?=[\w(])/g, ')*').replace(/\b([xy])\s*(?=[a-zA-Z(]|\d)/g, '$1*');
-    if (/[^0-9a-zA-Z_+\-*/(). ,]/.test(s) || !(window.SB && SB.exprOk ? SB.exprOk(s, new Set(vs || ['x'])) : false)) throw new Error('式子看不懂：' + src);   // 12/20 稽核：只准算式，不准變成程式 const names = ['sin', 'cos', 'tan', 'exp', 'log', 'sqrt', 'abs', 'atan', 'sinh', 'cosh', 'tanh', 'cbrt', 'log10', 'log2'];
+    if (/[^0-9a-zA-Z_+\-*/(). ,]/.test(s) || !(window.SB && SB.exprOk ? SB.exprOk(s, new Set(vs || ['x'])) : false)) throw new Error('式子看不懂：' + src);   /* 12/20 稽核：只准算式，不准變成程式 */
+    const names = ['sin', 'cos', 'tan', 'exp', 'log', 'sqrt', 'abs', 'atan', 'sinh', 'cosh', 'tanh', 'cbrt', 'log10', 'log2'];
     return new Function(...(vs || ['x']), 'const {' + names.join(',') + '}=Math,PI=Math.PI,E=Math.E;return (' + s + ');'); };
   R.tangent = async p => {
     const sv = el('svg', {}), aw = AW(), ph = aw < 760; let f; try { f = tgCompile(p.f || p.fn || p.expr || p.src || 'x^2'); f(1); } catch (e) { txt(sv, String(e.message || e), 10, 30, { anchor: 'start', size: 18, fill: '#d1453b' }); return sv; }
