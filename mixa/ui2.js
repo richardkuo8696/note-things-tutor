@@ -159,6 +159,20 @@
   window.__ntLook = P => { look0(P); stg(); try { document.body.classList.toggle('u2lkT'); } catch (e) {} };
   setInterval(stg, 1000);
 
+  /* 麥克風有時候整排不見（12/20 Richard 平板截圖）：
+     根因：畫面變矮（平板跳出鍵盤、分割畫面、轉向）高度 <560px 時切成手機排版 v15m，語音鍵 #vbtn 被搬進手機的輸入列 #v15kb；
+     變回平板排版時，原本只在「#vbtn 剛好在 #v15bar 底下」才搬回 #dock，但它其實在 #v15kb 裡（#v15bar 的子層）→ 留在已隱藏的手機列裡，
+     平板上整個語音鍵消失，旁邊靠它定位的小鍵盤、麥克風選單也跟著跑掉。
+     做法：只要不是手機排版、#vbtn 不在 #dock，就放回 #dock 最前面（原本的位置）。 */
+  const vbHome = () => {
+    const v = document.getElementById('vbtn'), d = document.getElementById('dock');
+    if (!v || !d || document.body.classList.contains('v15m') || v.parentNode === d) return;
+    d.prepend(v); try { dispatchEvent(new Event('resize')); } catch (e) {}
+  };
+  new MutationObserver(vbHome).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  addEventListener('resize', () => setTimeout(vbHome, 60));
+  setInterval(vbHome, 1500);
+
   /* 主題選單貼在左欄「主題」鍵旁邊：原本用 bottom 固定在畫面下半（是給一長串舊主題排的），現在只剩深色／淺色，會離按鈕很遠 */
   const thPos = () => {
     const th = document.getElementById('themes');
