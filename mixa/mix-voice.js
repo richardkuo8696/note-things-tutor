@@ -108,13 +108,14 @@ const SBV=(()=>{
   /* 各科專用圖（mixa/gen2.js，12/20 晚 Richard 要大幅優化電子、控制、電磁、線代、微積分、化學化工、物理、語文、素描）：
      不全部塞進提示詞（會拖慢第一格、也更貴），依「科目＋這次的要求＋最近的對話」挑相關的幾組加在最後。答案一律由引擎算，模型只給題目數字。 */
   const GX={
-    ctrl:[/控制|自控|轉移函數|傳遞函數|transfer|波德|bode|根軌跡|root ?locus|步階|step|阻尼|damp|回授|feedback|PID|穩定|極點|零點|超越量|安定時間|方塊圖|閉迴路|開迴路|頻率響應|拉普拉斯|PID|比例控制|積分控制|微分控制|控制器|Kp|Ki|Kd|羅斯|routh|赫維茲|hurwitz|特性方程/i,
+    ctrl:[/控制|奈氏|nyquist|增益邊限|相位邊限|gain margin|phase margin|自控|轉移函數|傳遞函數|transfer|波德|bode|根軌跡|root ?locus|步階|step|阻尼|damp|回授|feedback|PID|穩定|極點|零點|超越量|安定時間|方塊圖|閉迴路|開迴路|頻率響應|拉普拉斯|PID|比例控制|積分控制|微分控制|控制器|Kp|Ki|Kd|羅斯|routh|赫維茲|hurwitz|特性方程/i,
       '• step：步階響應（自動控制、RC/RL/RLC 暫態），曲線、最大超越量 Mp、峰值時間、2% 安定時間由引擎模擬量出。{"kind":"step","wn":3,"zeta":0.3}｜一階 {"tau":0.5}｜串聯 RLC {"R":10,"L":0.1,"C":0.0001}｜任何轉移函數 {"tf":"10/(s^2+2s+10)"}｜比較阻尼 {"zetas":[0.2,0.5,1,2],"wn":2}。\n'+
       '• bode：波德圖（大小 dB＋相位、漸近線、轉角頻率、dB/dec 斜率）。{"kind":"bode","tf":"100/((s+1)(s+100))"}｜RC 濾波器 {"kind":"bode","filter":"lowpass|highpass","R":1000,"C":1e-6,"hz":true}。\n'+
       '• blockdiag：方塊圖（回授），方塊寫 s 的式子時引擎算出閉迴路 T(s)、極點、穩定與否。{"kind":"blockdiag","forward":["10/(s+1)","1/s"],"feedback":"1","sign":"-"}；方塊也可寫文字 "G1(s)"。\n'+
       '• rootlocus：根軌跡，引擎掃 K 畫軌跡、算臨界 K 與穿越虛軸頻率；給 K 標出當時閉迴路極點。{"kind":"rootlocus","G":"1/(s(s+2)(s+4))","K":10}。\n'+
       '• pid：同一個受控體比較 P、PI、PID 閉迴路步階響應（超越量、安定時間、穩態誤差、不穩定由引擎模擬）。{"kind":"pid","G":"1/((s+1)(s+2))","Kp":10,"Ki":8,"Kd":2}｜自訂 {"controllers":[{"Kp":5},{"Kp":5,"Kd":1}]}。\n'+
-      '• routh：羅斯–赫維茲表（一列列算、0 用 ε、整列 0 用輔助多項式；第一欄變號＝右半平面極點數，並直接解根驗算）。{"kind":"routh","poly":"s^4+2s^3+3s^2+4s+5"}｜閉迴路 {"G":"1/(s(s+2)(s+4))","K":10}。\n'],
+      '• routh：羅斯–赫維茲表（一列列算、0 用 ε、整列 0 用輔助多項式；第一欄變號＝右半平面極點數，並直接解根驗算）。{"kind":"routh","poly":"s^4+2s^3+3s^2+4s+5"}｜閉迴路 {"G":"1/(s(s+2)(s+4))","K":10}。\n'+
+      '• nyquist：奈氏圖（G(jω) 實線＋負頻率虛線、−1 點；P、N、Z＝N＋P 與穩定由引擎從閉迴路根算，增益邊限 GM、相位邊限 PM）。{"kind":"nyquist","G":"10/((s+1)(s+2)(s+3))"}。\n'],
     elec:[/電路|電子|戴維寧|thevenin|諾頓|norton|最大功率|共振|resonan|RLC|阻抗|impedance|二極體|diode|整流|rectif|漣波|ripple|截波|clip|PWM|示波器|波形|電容|RC|RL|放大|運放|op ?amp|電晶體|調變|AM|濾波|filter|方波|BJT|偏壓|bias|工作點|Q ?點|負載線|MOSFET|場效|飽和區|三極區|截止區|NMOS|共射|反相|非反相|隨耦|運算放大|三相|Y ?接|Δ ?接|線電壓|相電壓|three.?phase|節點|nodal|網目|mesh|KCL|KVL|克希荷夫|kirchhoff|分壓|分流|串聯|並聯|求電流|求電壓|功率/i,
       '• scope：示波器波形（引擎算真實波形）。preset：halfwave 半波整流｜fullwave／bridge 全波｜filter 整流加電容（R、C 算漣波）｜clip 截波（Vref）｜pwm（duty）｜am（fc、m）｜rc 方波進 RC（R、C 或 tau）｜phase（phase 度數）。{"kind":"scope","preset":"filter","Vp":12,"f":60,"R":1000,"C":0.0001}｜自訂 {"traces":[{"f":"5*sin(2*pi*60*t)","label":"vin"}],"t":0.05}。RC/RLC 暫態用 step、濾波器頻率響應用 bode。\n'+
       '• thevenin：戴維寧等效（Vs–R1 分壓 R2、再串 R3 到 a、b；Vth、Rth、負載電流功率、最大功率轉移曲線由引擎算）。{"kind":"thevenin","Vs":12,"R1":4000,"R2":12000,"R3":1000,"RL":4000}。\n'+
@@ -124,6 +125,11 @@ const SBV=(()=>{
       '• opgain：運算放大器（"type":"inverting|noninverting|follower"；增益、輸入輸出波形、超過電源被削平由引擎算）。{"kind":"opgain","type":"inverting","Rf":10000,"R1":1000,"Vin":1,"Vsat":12}。\n'+
       '• threephase：三相交流（三相量旋轉＋波形游標同步；Y／Δ 線電壓、線電流、功率）。{"kind":"threephase","conn":"Y|delta","Vphase":220,"Z":10,"pf":0.8}。\n'+
       '• dcsolve：直流電路求解（跟 circuit 一樣的網表，引擎用節點分析算每個節點電壓、每個元件電壓電流功率、功率平衡檢查）。{"kind":"dcsolve","netlist":"V1 1 0 12\\nR1 1 2 4k\\nR2 2 0 12k"}；要算數字的電路題，畫 circuit 之後下一格（或同格另一塊）放 dcsolve，數值以它為準。\n'],
+    pwr:[/Y-Δ|Y－Δ|Y-delta|星形接|三角形接|星三角|變壓器|transformer|匝數|功因|功率因數|power factor|虛功|視在功率|功率三角形|橋式|整流|rectif|漣波|ripple|濾波電容|電力|配電/i,
+      '• deltay：Y↔Δ 轉換（三節點 a b c 兩種接法並排，公式代數字）。Δ→Y {"kind":"deltay","from":"D","Rab":30,"Rbc":60,"Rca":90}｜Y→Δ {"from":"Y","Ra":10,"Rb":20,"Rc":30}。\n'+
+      '• transformer：理想變壓器（匝數比→V₂、I₁、I₂、反射阻抗 a²RL、功率守恆）。{"kind":"transformer","N1":1000,"N2":100,"V1":110,"RL":10}。\n'+
+      '• powerfactor：功率三角形＋功因修正（P 不變，算 Q₁、Q₂、電容 Qc 與 C、電流下降比例）。{"kind":"powerfactor","P":10,"pf":0.7,"target":0.95,"V":220,"f":60,"unit":"kW"}。\n'+
+      '• rectifier：整流＋電容濾波（"type":"half|full|bridge"；引擎模擬充放電，算 Vp、漣波 Vr、Vdc、PIV）。{"kind":"rectifier","type":"bridge","Vm":17,"f":60,"RL":1000,"C":470e-6}；不加電容 "C":0。\n'],
     em:[/電磁|磁場|磁通|電場|感應|法拉第|faraday|冷次|lenz|勞侖茲|lorentz|電磁波|馬克士威|maxwell|電容|capacit|線圈|螺線管|帶電粒子|迴旋|光速|高斯定律|高斯面|gauss|電通量|通量|安培|ampere|長直導線|右手定則|載流導線/i,
       '• induction：法拉第感應＋冷次定律（磁鐵進出線圈，Φ(t) 與 ε 同步、檢流計擺動）。{"kind":"induction","N":100}。\n'+
       '• capacitor：平行板電容（引擎算 C、Q、E、U，電荷數依 Q）。{"kind":"capacitor","A":0.02,"d":0.002,"V":12,"k":3}（A m²、d m、k 介電常數）。\n'+
@@ -136,13 +142,14 @@ const SBV=(()=>{
       '• vectors：二維向量（add、sub、scale k、dot 內積夾角、proj 投影、span 張成）。{"kind":"vectors","u":[3,1],"v":[1,2],"op":"dot"}。\n'+
       '• lsq：最小平方法直線擬合（散佈點、擬合線、殘差，正規方程、a、b、R² 由引擎算）。{"kind":"lsq","points":[[1,2],[2,3],[3,5],[4,4],[5,6]]}。\n'+
       '• gramschmidt：格拉姆–施密特正交化（二維 v₁ v₂ → 投影、u₂ 平移回原點、正規化 e₁ e₂）。{"kind":"gramschmidt","v1":[3,1],"v2":[2,2]}。\n'],
-    calc:[/微積分|極限|limit|導數|微分|積分|旋轉體|體積|級數|收斂|發散|series|梯度|gradient|偏微分|多變數|等高線|contour|泰勒|ε|epsilon|連續|極座標|polar|心臟線|玫瑰線|cardioid|牛頓法|newton|求根|數值方法|切線法|均值定理|mean value|羅爾|rolle|平均變化率/i,
+    calc:[/微積分|二重積分|重積分|double integral|換序|積分順序|極限|limit|導數|微分|積分|旋轉體|體積|級數|收斂|發散|series|梯度|gradient|偏微分|多變數|等高線|contour|泰勒|ε|epsilon|連續|極座標|polar|心臟線|玫瑰線|cardioid|牛頓法|newton|求根|數值方法|切線法|均值定理|mean value|羅爾|rolle|平均變化率/i,
       '• limit：極限（左右兩點逼近、數值表、洞、左右極限不同時判斷不存在）。{"kind":"limit","f":"(x^2-1)/(x-1)","a":1}｜分段 {"left":"x+1","right":"x^2","a":1}。\n'+
       '• revolution：旋轉體體積（圓盤／墊圈法，立體切片，V 由引擎積分）。{"kind":"revolution","f":"sqrt(x)","a":0,"b":4}；墊圈加 "g":"x/2"。\n'+
       '• contour：二變數函數等高線＋梯度箭頭（給 point 算 ∇f）。{"kind":"contour","f":"x^2 + 2*y^2","range":[-3,3],"point":[1,1]}。\n'+
       '• series：無窮級數（項長條＋部分和折線＋極限線，用正確的檢定判斷收斂）。{"kind":"series","type":"geometric","a":1,"r":0.5}｜{"type":"p","p":2}｜"harmonic"｜"alternating"｜自訂 {"an":"1/n^2"}。\n'+
       '• polar：極座標曲線（射線掃過畫出 r = f(θ)；給 area 由引擎算 ½∫r²dθ 並塗色）。{"kind":"polar","r":"1+cos(θ)","area":[0,"pi"]}（玫瑰線 "2*sin(3*θ)"、t0、t1 可寫 "2pi"）。\n'+
       '• newton：牛頓法求根（每步切線→與 x 軸交點，x_k 表由引擎算）。{"kind":"newton","f":"x^3-2*x-5","x0":2,"n":4}。\n'+
+      '• doubleint：二重積分（區域 g1(x)≤y≤g2(x)、a≤x≤b 塗色，直條掃過；面積或 ∫∫f 由引擎算，附換序提示）。{"kind":"doubleint","g1":"x^2","g2":"x","a":0,"b":1,"f":"x*y"}（f 省略＝面積）。\n'+
       '• mvt：均值定理（割線、切點滑到 c 切線轉成平行；所有 c 由引擎找）。{"kind":"mvt","f":"x^3-3x","a":-2,"b":2}。\n'],
     chem:[/化學|化工|反應|配平|balance|莫耳|mol|計量|stoich|限量|產率|相圖|三相點|臨界點|沸點|昇華|速率|rate|半衰期|級反應|蒸餾|distill|McCabe|回流|塔板|單元操作|熱力|循環|卡諾|carnot|奧圖|otto|狄賽爾|diesel|熱機|效率|PV|絕熱|等溫|電化學|電池|伽凡尼|galvanic|氧化還原|redox|電極|陽極|陰極|能斯特|nernst|還原電位|鋅銅|熱交換|heat ?exchang|LMTD|對數平均溫差|逆流|順流|套管|熱傳|晶體|晶格|晶胞|crystal|lattice|面心|體心|FCC|BCC|堆積率|配位數/i,
       '• rxn：化學反應式配平＋計量（係數由引擎解原子守恆，原子數檢查表；給 given 算每個物質的莫耳、質量、限量試劑與剩餘）。{"kind":"rxn","eq":"C3H8 + O2 -> CO2 + H2O","given":{"C3H8":"44 g","O2":"128 g"}}（given 可寫 g、kg 或 mol）。配平與計量一律交給它。\n'+
