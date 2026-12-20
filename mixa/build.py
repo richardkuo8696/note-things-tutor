@@ -281,6 +281,17 @@ def report_fix(s):
     return s
 
 
+def usage_fix(s):
+    """12/20 降費用：Claude.call 接受分段的系統提示詞（分鏡把不變的部分單獨快取）；每次呼叫按用途記下用量（輸出、估計思考），給檢測報告看。"""
+    s = sub1(s, "system:[{type:'text',text:system,cache_control:{type:'ephemeral'}}],messages,output_config:{effort:effort||'low'}};",
+             "system:Array.isArray(system)?system:[{type:'text',text:system,cache_control:{type:'ephemeral'}}],messages,output_config:{effort:effort||'low'}};", '用量：分段系統提示詞')
+    s = sub1(s, "if(r.ok&&onText&&r.body&&/event-stream/.test(r.headers.get('content-type')||'')){try{return await sse(r,onText,m);}finally{clearTimeout(tmo);}}",
+             "if(r.ok&&onText&&r.body&&/event-stream/.test(r.headers.get('content-type')||'')){try{const sr=await sse(r,onText,m);try{window.__useTap&&__useTap(task,m,sr&&sr.usage,sr&&sr.text);}catch(e){}return sr;}finally{clearTimeout(tmo);}}", '用量：串流記一筆')
+    s = sub1(s, "addUsage(m,j&&j.usage);\n      if(j.stop_reason==='refusal')", "addUsage(m,j&&j.usage);try{window.__useTap&&__useTap(task,m,j&&j.usage,(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join(''));}catch(e){}\n      if(j.stop_reason==='refusal')", '用量：一般記一筆')
+    s = sub1(s, "return {text,truncated:stop==='max_tokens'||!!err,model:m};}", "return {text,truncated:stop==='max_tokens'||!!err,model:m,usage};}", '用量：串流回傳 usage')
+    return s
+
+
 def page():
     s = (ROOT / 'index.html').read_text(encoding='utf8')
     # 外層頁面內嵌的 Kinema 換成最新的 engine/dist/kinema.js（Haiku 的元件說明、K.validate 要跟 iframe 裡畫圖的同一版；正式主線不動）
@@ -338,6 +349,7 @@ def page():
     s = mic_sv(s)
     s = resume_app(s)
     s = report_fix(s)
+    s = usage_fix(s)
     lp = (D / 'learner.js').read_text(encoding='utf8')
     if '</script' in lp:
         sys.exit('[mixa] learner.js 不可含 </script')
