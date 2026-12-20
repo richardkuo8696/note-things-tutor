@@ -5636,6 +5636,35 @@ html.nt-files-out #ntFiles{display:flex;pointer-events:none;animation:nfOut .22s
 #ntTour .nfBtn.pri{background:var(--ink)!important;color:var(--pane)!important}
 @media(prefers-reduced-motion:reduce){.dvArt *,.tuArt *{animation:none!important;stroke-dashoffset:0!important}}
 #ntFiles #ntTour .nfBtn:not(.pri),#ntFiles #nfList .dvHero .nfBtn:not(.pri),#ntFiles #nfList .nfEmpty .nfBtn:not(.pri){background:var(--fill)!important;color:var(--ink)!important;border-color:var(--line)!important;box-shadow:none!important}
+/* ===== 一鍵講義精簡版面（12/20：0.3 秒看懂） ===== */
+#ntHo .hoMini{width:min(480px,100%);display:flex;flex-direction:column;gap:14px;padding:22px 22px 18px}
+#ntHo .hoMini h2{display:flex;align-items:center;gap:8px;font-size:18px}
+#ntHo .hoMini h2 svg{width:20px;height:20px}
+#ntHo .hoMini .hoBig{font-size:18px!important;padding:14px 16px!important;border-radius:14px!important}
+#ntHo .hoMini .hoLv{margin:0}
+#ntHo .hoMini .hoLv small{display:none}
+#ntHo .hoMini .hoLv button b{font-size:12.5px;white-space:nowrap}
+#ntHo .hoMini .hoLv.off{opacity:.35}
+#ntHo .hoMini .hoCont{flex-direction:row;align-items:center;gap:10px;margin:8px 0 0;padding:10px 14px}
+#ntHo .hoMini .hoCont span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ntHo .hoMini .hoChips{grid-template-columns:repeat(4,1fr);gap:6px}
+#ntHo .hoMini .hoChips button{min-height:42px;padding:0 6px;justify-content:center;align-items:center}
+#ntHo .hoMini .hoChips button b{font-size:14.5px}
+#ntHo .hoMoreB{display:flex;align-items:center;gap:8px;width:100%;padding:10px 4px;border:0;border-top:1px solid var(--line);background:none;color:var(--mut);font:500 14px/1 'Noto Sans TC','Microsoft JhengHei','PingFang TC',system-ui,sans-serif;cursor:pointer}
+#ntHo .hoMoreB span{flex:1;text-align:left}
+#ntHo .hoMoreB em{font-style:normal;font-size:12.5px;color:var(--ink)}
+#ntHo .hoMoreB i{width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+#ntHo.adv .hoMoreB i{transform:rotate(225deg) translate(-2px,0)}
+#ntHo .hoAdv{display:grid;grid-template-rows:0fr;margin-top:-14px;transition:grid-template-rows .36s cubic-bezier(.2,.8,.2,1),margin .36s cubic-bezier(.2,.8,.2,1),opacity .3s;opacity:0}
+#ntHo .hoAdv>div{min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:10px}
+#ntHo.adv .hoAdv{grid-template-rows:1fr;margin-top:0;opacity:1}
+#ntHo .hoAdv .hoSrc{max-height:220px;overflow-y:auto}
+#ntHo .hoAdv #hoAdd{align-self:flex-start}
+#ntHo .hoGoB{width:100%;height:52px!important;font-size:16px!important;font-weight:700!important;border-radius:16px!important}
+#ntHo .hoTiny{margin:-6px 0 0;text-align:center;font-size:12px}
+@media(max-width:640px){#ntHo .hoMini .hoLv button b{font-size:11px}}
+#ntFiles #ntHo .nfBtn:not(.pri):not([data-stop]){background:var(--fill)!important;color:var(--ink)!important;border-color:var(--line)!important;box-shadow:none!important}
+#ntFiles #ntHo .nfBtn span{display:inline}#ntFiles #ntHo #hoAdd{width:auto;padding:0 16px}
 </style>
 <script>(function(){var e=document.getElementById("ntCss");try{var s=new CSSStyleSheet();s.replaceSync(e.textContent);document.adoptedStyleSheets=document.adoptedStyleSheets.concat([s]);e.remove();}catch(x){}})();</script>
 <script>
@@ -6730,26 +6759,31 @@ html.nt-files-out #ntFiles{display:flex;pointer-events:none;animation:nfOut .22s
       if (running) { el.classList.add('on'); return; }
       var S = getSet(), a = FA();
       var subj = pre.topic != null ? pre.topic : (a && a.selName()) || '';
-      el.innerHTML = '<div class="hoSheet" role="dialog" aria-label="一鍵生成學習講義"><div class="hoTop"><h2>一鍵生成學習講義</h2><button type="button" class="nfBtn ico" data-x aria-label="關閉"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
-        '<label class="hoL">主題或科目</label><input id="hoTopic" type="text" maxlength="60" placeholder="例如：微積分 連鎖律、電子學 BJT 偏壓" value="' + esc(subj) + '">' +
+      /* 12/20 Richard：0.3 秒看懂。主畫面只留 主題／程度／形式／生成；資料來源、要求、補充說明收進「資料與要求」 */
+      el.innerHTML = '<div class="hoSheet hoMini" role="dialog" aria-label="一鍵生成學習講義"><div class="hoTop"><h2>' + IC.ho + '一鍵講義</h2><button type="button" class="nfBtn ico" data-x aria-label="關閉"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+        '<input id="hoTopic" class="hoBig" type="text" maxlength="60" placeholder="主題，例如：連鎖律" value="' + esc(subj) + '">' +
         '<div id="hoLvWrap"></div>' +
-        '<label class="hoL">形式（可複選）</label><div class="hoChips">' + OPTS.map(function (o) { return '<button type="button" data-o="' + o.k + '" class="' + (S.opts.indexOf(o.k) >= 0 ? 'on' : '') + '"><b>' + o.n + '</b><small>' + o.d + '</small></button>'; }).join('') + '</div>' +
-        '<label class="hoL">資料來源</label><div id="hoSrc" class="hoSrc"><p class="hoSub">讀取上課紀錄與資料夾…</p></div>' +
-        '<button type="button" class="nfBtn" id="hoAdd">' + IC.up + '<span>加入檔案（平板或雲端硬碟裡的 PDF、照片、文字）</span></button><div id="hoLocal" class="hoSrc"></div>' +
-        '<label class="hoL">講義要求（風格、特色）<small>預設值在「更多」→「一鍵生成學習講義設定」</small></label><textarea id="hoPrompt" rows="3" placeholder="例如：多用生活例子、每節最後一句話總結、題目偏考試題型">' + esc(S.prompt) + '</textarea>' +
-        '<p class="hoSub" id="hoCost">先排深度階梯再寫，一份約 3～5 分鐘、約 NT$12～25 的點數。生成完會變成一本新筆記本（每頁可以直接寫），連著雲端硬碟時也存一份 PDF。</p>' +
-        '<div class="nfRow"><button type="button" class="nfBtn" data-x>取消</button><button type="button" class="nfBtn pri" id="hoGo">' + IC.ho + '<span>生成講義</span></button></div></div>';
+        '<div class="hoChips">' + OPTS.map(function (o) { return '<button type="button" data-o="' + o.k + '" title="' + o.d + '" class="' + (S.opts.indexOf(o.k) >= 0 ? 'on' : '') + '"><b>' + o.n + '</b></button>'; }).join('') + '</div>' +
+        '<button type="button" class="hoMoreB" id="hoMoreB" aria-expanded="false"><span>資料與要求</span><em id="hoCnt"></em><i></i></button>' +
+        '<div class="hoAdv" id="hoAdv"><div>' +
+        '<div id="hoSrc" class="hoSrc"><p class="hoSub">讀取中…</p></div>' +
+        '<button type="button" class="nfBtn" id="hoAdd">' + IC.up + '<span>加入檔案</span></button><div id="hoLocal" class="hoSrc"></div>' +
+        '<input id="hoLvNote" type="text" maxlength="120" placeholder="（選填）已經會什麼、卡在哪">' +
+        '<textarea id="hoPrompt" rows="2" placeholder="（選填）講義要求，例如：多用生活例子">' + esc(S.prompt) + '</textarea>' +
+        '</div></div>' +
+        '<button type="button" class="nfBtn pri hoGoB" id="hoGo">' + IC.ho + '<span>生成</span></button><p class="hoSub hoTiny">約 3～5 分鐘，完成後變成一本可以寫的筆記</p></div>';
       el.classList.add('on');
       var local = [], lvSel = +(localStorage.getItem('nt_ho_lv') || 1) || 0, useCont = true;
-      /* 你現在的程度：五格一條直線（深度是線性往上的）；同主題有上一份就預設「接著往上」 */
+      /* 程度：五個點一條直線；同主題有上一份就多一顆「接著第 k 階」 */
       var drawLv = function () {
-        var cont = getLad($('hoTopic').value.trim());
-        $('hoLvWrap').innerHTML = '<label class="hoL">你現在的程度<small>講義從這裡開始，一階一階往上，每階爬的高度一樣</small></label>' +
-          (cont ? '<button type="button" class="hoCont' + (useCont ? ' on' : '') + '" data-cont><b>接著上一份往上</b><span>上次爬到第 ' + cont.k + ' 階「' + esc(cont.title) + '」' + (cont.next ? '，下一步：' + esc(cont.next) : '') + '</span></button>' : '') +
-          '<div class="hoLv' + (cont && useCont ? ' off' : '') + '">' + LEVELS.map(function (L0) { return '<button type="button" data-lv="' + L0.k + '" class="' + (L0.k === lvSel ? 'on' : '') + (L0.k < lvSel ? ' past' : '') + '"><i></i><b>' + L0.n + '</b><small>' + L0.d + '</small></button>'; }).join('') + '</div>' +
-          '<input id="hoLvNote" type="text" maxlength="120" placeholder="（選填）你已經會什麼、卡在哪，例如：會基本微分，連鎖律常忘記乘內層" value="' + esc(drawLv.note || '') + '"' + (cont && useCont ? ' hidden' : '') + '>';
-        $('hoLvNote').oninput = function () { drawLv.note = this.value; };
+        var cont = getLad($('hoTopic').value.trim()), off = cont && useCont;
+        $('hoLvWrap').innerHTML = '<div class="hoLv' + (off ? ' off' : '') + '">' + LEVELS.map(function (L0) { return '<button type="button" data-lv="' + L0.k + '" title="' + L0.d + '" class="' + (!off && L0.k === lvSel ? 'on' : '') + (!off && L0.k < lvSel ? ' past' : '') + '"><i></i><b>' + L0.n + '</b></button>'; }).join('') + '</div>' +
+          (cont ? '<button type="button" class="hoCont' + (useCont ? ' on' : '') + '" data-cont title="' + esc(cont.next || '') + '"><b>接著第 ' + cont.k + ' 階往上</b><span>' + esc(cont.title) + '</span></button>' : '');
+        var n = $('hoLvNote'); if (n) n.hidden = !!off;
       };
+      var cnt = function () { var k = el.querySelectorAll('#hoAdv input[type=checkbox]:checked').length; $('hoCnt').textContent = k ? k + ' 份' : ''; };
+      $('hoMoreB').onclick = function () { var o = el.classList.toggle('adv'); this.setAttribute('aria-expanded', o ? 'true' : 'false'); };
+      el.addEventListener('change', function (e) { if (e.target.type === 'checkbox') cnt(); });
       drawLv(); var tT = 0; $('hoTopic').addEventListener('input', function () { clearTimeout(tT); tT = setTimeout(drawLv, 250); });
       el.onclick = function (e) {
         if (e.target === el || e.target.closest('[data-x]')) return close();
@@ -6761,7 +6795,7 @@ html.nt-files-out #ntFiles{display:flex;pointer-events:none;animation:nfOut .22s
         var inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.accept = 'application/pdf,image/*,.txt,.md,.csv,.docx,.pptx';
         inp.onchange = function () { Array.from(inp.files || []).forEach(function (f) { local.push(f); }); drawLocal(); }; inp.click();
       };
-      var drawLocal = function () { $('hoLocal').innerHTML = local.map(function (f, i) { return '<label class="hoChk"><input type="checkbox" checked data-l="' + i + '"><span>' + esc(f.name) + '</span><em>' + fmtSize(f.size) + '</em></label>'; }).join(''); };
+      var drawLocal = function () { $('hoLocal').innerHTML = local.map(function (f, i) { return '<label class="hoChk"><input type="checkbox" checked data-l="' + i + '"><span>' + esc(f.name) + '</span><em>' + fmtSize(f.size) + '</em></label>'; }).join(''); cnt(); };
       /* 上課紀錄＋雲端硬碟檔案 */
       var L = await lessons(), cf = [];
       if (driveOn()) { try { var CL = T().__mixCloud; cf = ((await CL.list()).files || []).filter(function (f) { return f.path.indexOf('up/') === 0 && !/\.(json)$/i.test(f.path) || /\.講義\.json$/.test(f.path); }).sort(function (a, b) { return b.t - a.t; }).slice(0, 40); } catch (e) {} }
@@ -6774,12 +6808,12 @@ html.nt-files-out #ntFiles{display:flex;pointer-events:none;animation:nfOut .22s
       if (cf.length) html += '<div class="hoGrp">雲端硬碟</div>' + cf.map(function (f, i) { var sj = f.path.split('/')[1], on = want.indexOf(f.path) >= 0 || (!want.length && hit(sj));
         return '<label class="hoChk"><input type="checkbox" data-cf="' + i + '"' + (on ? ' checked' : '') + '><span>' + esc(f.path.split('/').pop()) + '</span><em>' + esc(sj) + '</em></label>'; }).join('');
 
-      if (!L.length) html += '<p class="hoSub">這台還沒有上課紀錄（在學習頁上過課才會有）。</p>';
+      if (!html && !Dev.has()) html = '<p class="hoSub">還沒有上課紀錄或資料，用主題就能生成。</p>';
       var df = []; if (Dev.has()) { try { df = (Dev.files() || await Dev.list()).slice(0, 60); } catch (e) {} }
       var wantD = pre.dev || [];
       if (df.length) html += '<div class="hoGrp">裝置資料夾「' + esc(Dev.name()) + '」</div>' + df.map(function (f, i) { var on = wantD.indexOf(f.path) >= 0 || (!wantD.length && !want.length && hit(f.path));
         return '<label class="hoChk"><input type="checkbox" data-df="' + i + '"' + (on ? ' checked' : '') + '><span>' + esc(f.name) + '</span><em>' + esc(f.path.indexOf('/') > 0 ? f.path.replace(/\/[^/]*$/, '') : fmtSize(f.size)) + '</em></label>'; }).join('');
-      $('hoSrc').innerHTML = html;
+      $('hoSrc').innerHTML = html; cnt();
       $('hoGo').onclick = function () {
         var opts = Array.from(el.querySelectorAll('.hoChips button.on')).map(function (b) { return b.dataset.o; }); if (!opts.length) opts = ['detail'];
         var pick = {
@@ -6897,7 +6931,7 @@ html.nt-files-out #ntFiles{display:flex;pointer-events:none;animation:nfOut .22s
       var S = getSet();
       el.innerHTML = '<div class="hoSheet" role="dialog" aria-label="一鍵生成學習講義設定"><div class="hoTop"><h2>一鍵生成學習講義設定</h2></div>' +
         '<label class="hoL">預設形式（可複選）</label><div class="hoChips">' + OPTS.map(function (o) { return '<button type="button" data-o="' + o.k + '" class="' + (S.opts.indexOf(o.k) >= 0 ? 'on' : '') + '"><b>' + o.n + '</b><small>' + o.d + '</small></button>'; }).join('') + '</div>' +
-        '<label class="hoL">講義提示詞（每次生成都會帶上）</label><textarea id="hoSetP" rows="6" placeholder="寫你要的講義風格與特色，例如：&#10;- 每節開頭先用生活例子&#10;- 公式旁邊寫一句白話解釋&#10;- 題目偏北科期末題型、配分標出來">' + esc(S.prompt) + '</textarea>' +
+        '<label class="hoL">講義提示詞（每次生成都會帶上）</label><textarea id="hoSetP" rows="6" placeholder="寫你要的講義風格與特色，例如：&#10;- 每節開頭先用生活例子&#10;- 公式旁邊寫一句白話解釋&#10;- 題目偏考試題型、配分標出來">' + esc(S.prompt) + '</textarea>' +
         (lastPdf ? '<button type="button" class="nfBtn" id="hoDl">' + IC.save + '<span>下載上一份講義 PDF</span></button>' : '') +
         '<div class="nfRow"><button type="button" class="nfBtn" data-x>取消</button><button type="button" class="nfBtn pri" id="hoSave">儲存</button></div></div>';
       el.classList.add('on');

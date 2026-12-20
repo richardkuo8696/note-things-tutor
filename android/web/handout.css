@@ -109,3 +109,32 @@
 #ntTour .nfBtn.pri{background:var(--ink)!important;color:var(--pane)!important}
 @media(prefers-reduced-motion:reduce){.dvArt *,.tuArt *{animation:none!important;stroke-dashoffset:0!important}}
 #ntFiles #ntTour .nfBtn:not(.pri),#ntFiles #nfList .dvHero .nfBtn:not(.pri),#ntFiles #nfList .nfEmpty .nfBtn:not(.pri){background:var(--fill)!important;color:var(--ink)!important;border-color:var(--line)!important;box-shadow:none!important}
+/* ===== 一鍵講義精簡版面（12/20：0.3 秒看懂） ===== */
+#ntHo .hoMini{width:min(480px,100%);display:flex;flex-direction:column;gap:14px;padding:22px 22px 18px}
+#ntHo .hoMini h2{display:flex;align-items:center;gap:8px;font-size:18px}
+#ntHo .hoMini h2 svg{width:20px;height:20px}
+#ntHo .hoMini .hoBig{font-size:18px!important;padding:14px 16px!important;border-radius:14px!important}
+#ntHo .hoMini .hoLv{margin:0}
+#ntHo .hoMini .hoLv small{display:none}
+#ntHo .hoMini .hoLv button b{font-size:12.5px;white-space:nowrap}
+#ntHo .hoMini .hoLv.off{opacity:.35}
+#ntHo .hoMini .hoCont{flex-direction:row;align-items:center;gap:10px;margin:8px 0 0;padding:10px 14px}
+#ntHo .hoMini .hoCont span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ntHo .hoMini .hoChips{grid-template-columns:repeat(4,1fr);gap:6px}
+#ntHo .hoMini .hoChips button{min-height:42px;padding:0 6px;justify-content:center;align-items:center}
+#ntHo .hoMini .hoChips button b{font-size:14.5px}
+#ntHo .hoMoreB{display:flex;align-items:center;gap:8px;width:100%;padding:10px 4px;border:0;border-top:1px solid var(--line);background:none;color:var(--mut);font:500 14px/1 'Noto Sans TC','Microsoft JhengHei','PingFang TC',system-ui,sans-serif;cursor:pointer}
+#ntHo .hoMoreB span{flex:1;text-align:left}
+#ntHo .hoMoreB em{font-style:normal;font-size:12.5px;color:var(--ink)}
+#ntHo .hoMoreB i{width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+#ntHo.adv .hoMoreB i{transform:rotate(225deg) translate(-2px,0)}
+#ntHo .hoAdv{display:grid;grid-template-rows:0fr;margin-top:-14px;transition:grid-template-rows .36s cubic-bezier(.2,.8,.2,1),margin .36s cubic-bezier(.2,.8,.2,1),opacity .3s;opacity:0}
+#ntHo .hoAdv>div{min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:10px}
+#ntHo.adv .hoAdv{grid-template-rows:1fr;margin-top:0;opacity:1}
+#ntHo .hoAdv .hoSrc{max-height:220px;overflow-y:auto}
+#ntHo .hoAdv #hoAdd{align-self:flex-start}
+#ntHo .hoGoB{width:100%;height:52px!important;font-size:16px!important;font-weight:700!important;border-radius:16px!important}
+#ntHo .hoTiny{margin:-6px 0 0;text-align:center;font-size:12px}
+@media(max-width:640px){#ntHo .hoMini .hoLv button b{font-size:11px}}
+#ntFiles #ntHo .nfBtn:not(.pri):not([data-stop]){background:var(--fill)!important;color:var(--ink)!important;border-color:var(--line)!important;box-shadow:none!important}
+#ntFiles #ntHo .nfBtn span{display:inline}#ntFiles #ntHo #hoAdd{width:auto;padding:0 16px}
