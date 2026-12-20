@@ -10,6 +10,7 @@
    - 老師的系統提示詞多一段「目前標籤＋上次上到哪」（block()）：標籤名、上次上課時間、教過的主題、章節地圖、最後講到的地方、上次上課紀錄（lessons/）的段落；
      一個標籤拍一張快照（換標籤或下課才換），不會每回合打壞提示快取。
    - 換標籤時（學生點、或老師／程式呼叫 topic），topic 工具的回覆直接帶這一段給老師（ctx()）。
+   - 雲端：跟著學習檔案同步（每個標籤的進度＋左側標籤清單），換裝置點同一個標籤也接得上。
    localStorage mixa_resume_off=1 整個關掉。 */
 (() => {
   'use strict';
@@ -18,7 +19,23 @@
   const off = () => { try { return localStorage.getItem('mixa_resume_off') === '1'; } catch (e) { return false; } };
   let D = {};
   try { const j = JSON.parse(localStorage.getItem(KEY) || '{}'); if (j && typeof j === 'object') D = j; } catch (e) {}
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} };
+  /* 雲端同步（Richard 12/20：裝置和雲端都有，雲端自己決定要不要）：跟著學習檔案那份 JSON 一起同步（learner exportData／mergeData），
+     不另開檔案；有連雲端（自己的空間或 Google 雲端硬碟）就會同步，沒連就只存這台。 */
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} try { window.__mixCloud && window.__mixCloud.dirty(); } catch (e) {} try { window.__mixDrive && window.__mixDrive.dirty(); } catch (e) {} };
+  /* 刪掉的標籤（名稱 → 刪除時間）：別台同步過來時不再補回來。存在 D 的保留鍵 '\u0000gone' */
+  const G0 = '\u0000gone'; const goneMap = () => (D[G0] = D[G0] && typeof D[G0] === 'object' ? D[G0] : {});
+  const tabs = () => Object.keys(D).filter(k => k !== G0);
+  function gone(n) { n = String(n || ''); if (!n) return; goneMap()[n] = Date.now(); delete D[n]; save(); }
+  function exportR() { let cats = []; try { cats = ((window.__qcats && window.__qcats()) || []).map(c => ({ name: String(c.name || ''), glyph: String(c.glyph || '') })).filter(c => c.name); } catch (e) {}
+    return { v: 1, tabs: Object.fromEntries(tabs().map(k => [k, D[k]])), gone: goneMap(), cats }; }
+  function mergeR(R) { if (!R || R.v !== 1) return false; let ch = false; const gm = goneMap();
+    Object.entries(R.gone || {}).forEach(([n, t]) => { if (+t > (gm[n] || 0)) { gm[n] = +t; ch = true; if (D[n] && (D[n].t || 0) <= +t) delete D[n]; } });
+    Object.entries(R.tabs || {}).forEach(([n, r]) => { if (!r || typeof r !== 'object' || n === G0) return; if ((gm[n] || 0) >= (r.t || 0)) return; const l = D[n];
+      if (!l || (r.t || 0) > (l.t || 0)) { D[n] = { t: +r.t || 0, top: Array.isArray(r.top) ? r.top.slice(-TOP_MAX).map(String) : [], last: Array.isArray(r.last) ? r.last.slice(-LAST_MAX) : [] }; ch = true; } });
+    /* 這台沒有的標籤：補進左側（換裝置點同一個標籤就能接著上） */
+    try { (R.cats || []).forEach(c => { const n = String(c && c.name || '').trim(); if (!n) return; const rt = ((R.tabs || {})[n] || {}).t || 0; if (gm[n] && rt <= gm[n]) return; window.__qaddCat && window.__qaddCat(n, String(c.glyph || '')); }); } catch (e) {}
+    if (ch) { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} thaw(); }
+    return ch; }
   const log = (a, b) => { try { const B = window.__mixBr; B && B.log ? B.log(a, b) : console.log('[' + a + ']', b); } catch (e) {} };
   const tab = () => { try { return (window.__qcur && window.__qcur()) || null; } catch (e) { return null; } };
   const name = () => { const c = tab(); if (c && c.name) return String(c.name); try { return String((window.__v15 || {}).subj || '').trim(); } catch (e) { return ''; } };
@@ -26,7 +43,7 @@
   const txt = c => (Array.isArray(c) ? c : [{ type: 'text', text: String(c || '') }]).filter(b => b && b.type === 'text').map(b => b.text).join(' ').replace(/\s+/g, ' ').trim();
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); if (m < 2) return '剛剛'; if (m < 60) return m + ' 分鐘前'; const h = Math.round(m / 60); if (h < 36) return '約 ' + h + ' 小時前'; return '約 ' + Math.round(h / 24) + ' 天前'; };
   const when = t => { try { const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + '（' + ago(t) + '）'; } catch (e) { return ''; } };
-  const slot = n => (D[n] = D[n] || { t: 0, top: [], last: [] });
+  const slot = n => { const r = D[n] = D[n] || { t: 0, top: [], last: [] }; try { delete goneMap()[n]; } catch (e) {} return r; };
 
   /* ---------- 上課時記錄（bridge 呼叫） ---------- */
   let shows = [];
@@ -96,5 +113,5 @@
   function picked() { thaw(); sbN = 0; lesFor = ''; loadLessons(name()); }
   setTimeout(() => { try { loadLessons(name()); } catch (e) {} }, 1500);
 
-  window.__mixResume = { block, ctx, sbNote, turn, show, picked, thaw, reset, name, _data: () => D };
+  window.__mixResume = { block, ctx, sbNote, turn, show, picked, thaw, reset, gone, exportR, mergeR, name, _data: () => D };
 })();

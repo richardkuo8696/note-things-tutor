@@ -274,9 +274,11 @@
   function call(n, a, hist, T) { if (T) T.skillCalled = true; hist0 = hist || hist0; return makeSkill(a, hist); }
 
   /* 雲端硬碟同步用（mixa/drive.js）：匯出要同步的部分、把雲端那份合併進來（各項以較新的為準） */
-  function exportData() { return { v: 1, profile: D.profile, pupd: D.pupd || D.upd || 0, subjects: D.subjects, skills: D.skills, upd: D.upd || 0, dead: D.dead, clr: D.clr || 0 }; }
+  function exportData() { return { v: 1, profile: D.profile, pupd: D.pupd || D.upd || 0, subjects: D.subjects, skills: D.skills, upd: D.upd || 0, dead: D.dead, clr: D.clr || 0, resume: (() => { try { return window.__mixResume ? window.__mixResume.exportR() : undefined; } catch (e) { return undefined; } })() }; }
   function mergeData(R) {
     if (!R || R.v !== 1) return false; let ch = false;
+    /* 左側標籤的進度（mixa/resume.js）跟著這份一起同步 */
+    try { if (R.resume && window.__mixResume && window.__mixResume.mergeR(R.resume)) ch = true; } catch (e) {}
     /* 先合併刪除紀錄：別台按過「清除全部」或刪過的，這台也清掉比那個時間早的 */
     const RD = R.dead || {}, dS = D.dead.skills, dJ = D.dead.subjects;
     Object.entries(RD.skills || {}).forEach(([n, t]) => { if (+t > (dS[n] || 0)) dS[n] = +t; });
