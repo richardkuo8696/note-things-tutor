@@ -92,6 +92,61 @@ const HOLD_RE = /[0-9A-Za-z.,^_{}()+\-−=<>*\/×÷·²³⁰-⁹ⁿ⁻₀-₉α-
 const meaningful = t => String(t).replace(/[（(\[][^）)\]]*[）)\]]/g, '').replace(/[\s\p{P}\p{S}]/gu, '').length;
 const isFiller = t => /^[嗯恩啊阿呃额欸诶哦喔噢唔哎對对好是喔]{1,4}$/.test(norm(t));
 const foreign = t => /[぀-ヿ가-힯Ѐ-ӿ؀-ۿ฀-๿]/.test(t) && !/[一-鿿]{2,}/.test(t);
+/* ---------- 人聲偵測（12/20 Richard：麥克風太靈敏，一點點外界聲音就收進去、打斷老師；小聲講也要聽得到） ----------
+   根因：以前只看「音量大不大」（底噪 3 倍、0.25 秒就停老師；聽寫收到什麼都送老師），分不出人聲和雜音。
+   現在在裝置上跑 Silero VAD（開源人聲偵測模型，vendor/silero/，背景執行緒、不花 API 費用）：每 32 毫秒判斷一次「是不是人在講話」，
+   再加「你的聲音大小」：記住你平常講話多大聲，明顯比這小很多的人聲（遠處的人、影片）不算你。
+   設定：mic_sens＝low｜mid（預設）｜high；mic_sv=0 關掉回到舊做法；mic_pause=1 暫停收音。模型載不到就自動用舊做法。 */
+const SV = (() => {
+  const FR = 512, MS = 32;
+  const PR = { low: { thr: 0.8, k: 0.3, need: 300 }, mid: { thr: 0.6, k: 0.15, need: 200 }, high: { thr: 0.45, k: 0.07, need: 120 } };   /* k：比你平常講話小多少還算你（0.15≈小 16 dB） */
+  const sens = () => PR[LS.get('mic_sens', 'mid')] || PR.mid;
+  let wk = null, ready = false, failed = false, loading = false, pend = new Float32Array(0), ring = [], lastFeed = 0, run = 0, lastMine = 0, lastSpeech = 0, inflight = 0;
+  let lvl = +LS.get('mic_lvl', '0') || 0;
+  const floor = () => lvl ? lvl * sens().k : 0.0012;
+  const mine = f => f.p >= sens().thr && f.r >= floor();
+  const WK = `let O=null,s=null,st=null,sr=null,ctx=new Float32Array(64);
+onmessage=async e=>{const d=e.data;try{
+  if(d.init){importScripts(d.ort);O=self.ort;O.env.wasm.numThreads=1;O.env.wasm.wasmPaths={mjs:d.mjs};O.env.wasm.wasmBinary=d.wasm;
+    s=await O.InferenceSession.create(d.model);st=new O.Tensor('float32',new Float32Array(256),[2,1,128]);sr=new O.Tensor('int64',[16000n]);postMessage({ready:1});return;}
+  if(d.f&&s){const out=[];for(const f of d.f){const x=new Float32Array(64+f.length);x.set(ctx);x.set(f,64);ctx=f.slice(-64);
+    const r=await s.run({input:new O.Tensor('float32',x,[1,x.length]),state:st,sr});st=r.stateN;let q=0;for(let i=0;i<f.length;i++)q+=f[i]*f[i];out.push([r.output.data[0],Math.sqrt(q/f.length)]);}
+    postMessage({o:out,t:d.t});}
+}catch(err){postMessage({err:String(err&&err.message||err)});}};`;
+  async function load() { if (loading || ready || failed) return; loading = true;
+    try { const base = LS.get('sv_base', '') || new URL('vendor/silero/', location.href).href;
+      const get = async (n, t) => { const r = await fetch(base + n); if (!r.ok) throw new Error(n + ' ' + r.status); return t === 'buf' ? r.arrayBuffer() : r.text(); };
+      const [ortJs, mjs, wasm, model] = await Promise.all([get('ort.wasm.min.js'), get('ort-wasm-simd-threaded.mjs'), get('ort-wasm-simd-threaded.wasm', 'buf'), get('silero_vad_v5.onnx', 'buf')]);
+      const url = (s, type) => URL.createObjectURL(new Blob([s], { type }));
+      wk = new Worker(url(WK, 'text/javascript'));
+      await new Promise((res, rej) => { const tm = setTimeout(() => rej(new Error('人聲偵測載入逾時')), 20000);
+        wk.onmessage = e => { const d = e.data; if (d.ready) { clearTimeout(tm); res(); } else if (d.err) { clearTimeout(tm); rej(new Error(d.err)); } };
+        wk.postMessage({ init: 1, ort: url(ortJs, 'text/javascript'), mjs: url(mjs, 'text/javascript'), wasm, model }, [wasm, model]); });
+      wk.onmessage = e => { const d = e.data; if (d.err) { Log.add('人聲偵測', '錯誤：' + d.err, true); return; } if (d.o) { inflight = Math.max(0, inflight - 1); got(d.o); } };
+      ready = true; Log.add('人聲偵測', '已啟動（Silero，在裝置上判斷是不是你在講話）');
+    } catch (e) { failed = true; Log.add('人聲偵測', '載入失敗，改用音量判斷：' + (e.message || e), true); } finally { loading = false; } }
+  const subs = [];
+  function got(o) { const t = now(); o.forEach(([p, r], i) => { const f = { t: t - (o.length - 1 - i) * MS, p, r }; ring.push(f);
+      if (p >= 0.5) lastSpeech = f.t;
+      if (mine(f)) { run += MS; lastMine = f.t; } else run = Math.max(0, run - MS * 2); });
+    const cut = t - 12000; while (ring.length && ring[0].t < cut) ring.shift();
+    subs.forEach(fn => { try { fn(); } catch (e) {} }); }
+  /* 原始麥克風（16k Float32，還沒被 App 的閘門歸零），一進來就送去判斷 */
+  function feed(f32) { if (failed || LS.get('mic_sv', '1') === '0') return; if (!ready) { load(); return; } lastFeed = now();
+    if (inflight > 6) return;   /* 裝置太忙：丟掉這段，不要越積越晚 */
+    const a = new Float32Array(pend.length + f32.length); a.set(pend); a.set(f32, pend.length); const fs = []; let o = 0;
+    for (; o + FR <= a.length; o += FR) fs.push(a.slice(o, o + FR)); pend = a.slice(o);
+    if (fs.length) { inflight++; wk.postMessage({ f: fs, t: now() }); } }
+  function on() { return ready && LS.get('mic_sv', '1') !== '0' && now() - lastFeed < 1500; }   /* 有收到原始麥克風才算開著（沒接上的頁面照舊做法） */
+  /* 這段時間裡「是你在講話」的毫秒數 */
+  function mineMs(t0, t1) { let n = 0; for (const f of ring) if (f.t >= t0 && f.t <= t1 && mine(f)) n += MS; return n; }
+  /* 你講的一句被老師收下：記住這句的音量（只取很確定是人聲的片段），之後比這小很多的人聲不算你 */
+  function learn(t0, t1) { const rs = ring.filter(f => f.t >= t0 && f.t <= t1 && f.p >= 0.8).map(f => f.r).sort((a, b) => a - b); if (rs.length < 6) return;
+    const med = rs[rs.length >> 1]; lvl = lvl ? lvl * 0.7 + med * 0.3 : med; LS.set('mic_lvl', lvl.toFixed(5)); }
+  return { feed, on, load, mineMs, learn, need: () => sens().need, get run() { return run; }, set run(v) { run = v; }, lastMine: () => lastMine, lastSpeech: () => lastSpeech,
+    sub: fn => subs.push(fn), level: () => lvl, floor, reset() { lvl = 0; LS.set('mic_lvl', '0'); }, state: () => ready ? 'on' : failed ? 'failed' : loading ? 'loading' : 'off' }; })();
+const MICPAUSE = () => LS.get('mic_pause', '0') === '1';
+window.__sv = SV;
 function b64ToBuf(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
 
 /* ---------- 語音實驗版：關鍵詞（這堂課的專有名詞） ----------
@@ -447,10 +502,10 @@ class TriLive extends EventTarget {
   send(d) { if (this.readyState !== 1) return; let m; try { m = typeof d === 'string' ? JSON.parse(d) : null; } catch (e) { return; } if (!m) return;
     if (m.setup) return this.onSetup(m.setup);
     if (m.realtimeInput) { const ri = m.realtimeInput;
-      if (ri.audio && ri.audio.data) { if (BARGE()) this.vad(ri.audio.data); this.stt && this.stt.send(ri.audio.data); return; }
+      if (ri.audio && ri.audio.data) { if (MICPAUSE()) return; if (BARGE()) this.vad(ri.audio.data); this.stt && this.stt.send(ri.audio.data); return; }
       if (ri.video && ri.video.data) { G.img = ri.video.data; return; }
       if (typeof ri.text === 'string') return this.onText(ri.text);
-      if (ri.mediaChunks) { ri.mediaChunks.forEach(c => { if (/audio/.test(c.mimeType || '')) { if (BARGE()) this.vad(c.data); this.stt && this.stt.send(c.data); } else if (/image/.test(c.mimeType || '')) G.img = c.data; }); return; }
+      if (ri.mediaChunks) { ri.mediaChunks.forEach(c => { if (/audio/.test(c.mimeType || '')) { if (MICPAUSE()) return; if (BARGE()) this.vad(c.data); this.stt && this.stt.send(c.data); } else if (/image/.test(c.mimeType || '')) G.img = c.data; }); return; }
       return; }
     if (m.clientContent) { const cc = m.clientContent; const txt = (cc.turns || []).flatMap(t => (t.parts || []).map(p => p.text).filter(Boolean)).join('\n');
       if (txt) { if (cc.turnComplete) this.onText(txt); else if (this.turn) this.turn.later.push(txt); else addUser([{ type: 'text', text: txt }]); } else if (cc.turnComplete) this.onText('（系統：繼續。）'); return; }
@@ -466,6 +521,7 @@ class TriLive extends EventTarget {
     if ((STT_P() === 'qw' || TTSP() === 'qw') && !QW.ready()) { err('還沒設定千問中轉站：已打開 Beta 設定，填好網址和通行密碼後再按一次麥克風'); UI.open(); this.fail('還沒設定千問中轉站'); return; }
     if (TTSP() === 'el' && !kE()) { err('還沒有 ElevenLabs 金鑰：已打開 Beta 設定，貼上後再按一次麥克風'); UI.open(); this.fail('還沒有 ElevenLabs 金鑰'); return; }
     if (STT_P() === 'el' && !kE()) { err('還沒有 ElevenLabs 金鑰：已打開 Beta 設定，貼上後再按一次麥克風'); UI.open(); this.fail('還沒有 ElevenLabs 金鑰'); return; }
+    window.__svBr = this; if (!window.__svSub) { window.__svSub = 1; SV.sub(() => { const b = window.__svBr; b && b.svTick && b.svTick(); }); } SV.load();
     const cb = { partial: t2 => this.onPartial(t2), commit: t2 => this.onCommit(t2) };
     this.stt = STT_P() === 'dg' ? makeDgStt(cb) : STT_P() === 'qw' ? makeQwStt(cb) : makeElStt(cb);
     TTS.warm();
@@ -535,7 +591,7 @@ class TriLive extends EventTarget {
   /* 本機人聲偵測：瀏覽器已做回音消除，再用「老師出聲時的殘餘音量」當底，超過 3 倍且累積 0.25 秒＝你開口 */
   vad(b64) { let bin; try { bin = atob(b64); } catch (e) { return; } const n = bin.length >> 1; if (!n) return;
     let s = 0; for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; s += v * v; }
-    const rms = Math.sqrt(s / n) / 32768, ms = n / 16; const V = this.V || (this.V = { quiet: 0.004, echo: 0.006, run: 0, loud: 0 });
+    const rms = Math.sqrt(s / n) / 32768, ms = n / 16; const V = this.V || (this.V = { quiet: 0.004, echo: 0.006, run: 0, loud: 0 }); if (rms > 0.0005) this.gLive = now();
     const audible = now() < this.playEnd + 150 && !!(this.turn && this.turn.firstAudio || this.playEnd);
     const th = Math.max(+LS.get('vc_barge_min', '0.012') || 0.012, (audible ? Math.max(V.quiet, V.echo) : V.quiet) * (+LS.get('vc_barge_k', '3') || 3));
     if (audible && !V.was) V.aStart = now(); V.was = audible;
@@ -543,22 +599,32 @@ class TriLive extends EventTarget {
     if (audible && now() - V.aStart < 500) { V.echo = Math.max(V.echo * 0.8 + Math.min(rms, 0.05) * 0.2, V.echo * 0.9); V.run = 0; return; }
     if (rms > th) { V.run += ms; V.loud = now(); }
     else { V.run = Math.max(0, V.run - ms * 2); if (audible) V.echo = V.echo * 0.93 + rms * 0.07; else V.quiet = Math.min(0.02, V.quiet * 0.98 + rms * 0.02); }
-    if (audible && !this.vc && V.run >= (+LS.get('vc_barge_ms', '250') || 250)) { V.run = 0; this.vadCut(rms, th); } }
-  vadCut(rms, th) { this.vc = { at: now(), timer: 0, ext: 0 }; Log.add('打斷', '聽到你開口（音量 ' + rms.toFixed(3) + '＞' + th.toFixed(3) + '），立刻停');
+    if (!SV.on() && audible && !this.vc && V.run >= (+LS.get('vc_barge_ms', '250') || 250)) { V.run = 0; this.vadCut(rms, th); } }
+  /* 人聲偵測開著時，打斷老師改由這裡決定：麥克風真的有你的人聲 0.25 秒（雜音、敲擊、遠處的人不算），而且聲音有通過 App 的回音閘門 */
+  svTick() { if (!SV.on() || MICPAUSE() || this.readyState !== 1) return; const V = this.V; if (!V) return;
+    const audible = now() < this.playEnd + 150 && !!(this.turn && this.turn.firstAudio || this.playEnd);
+    if (!audible || this.vc || now() - (V.aStart || 0) < 500 || now() - (this.gLive || 0) > 400) return;
+    if (SV.run >= (+LS.get('vc_barge_ms', '250') || 250)) { SV.run = 0; this.vadCut(0, 0, '人聲'); } }
+  vadCut(rms, th, how) { this.vc = { at: now(), timer: 0, ext: 0 }; Log.add('打斷', how ? '人聲偵測：你開口了，立刻停' : '聽到你開口（音量 ' + rms.toFixed(3) + '＞' + th.toFixed(3) + '），立刻停');
     this.interrupt('開口');
     const wait = +LS.get('vc_barge_wait', '1500') || 1500;
     const chk = () => { if (!this.vc) return; /* 你還在出聲就再等一下（聽寫可能慢一點），最多 4 秒 */
       /* 千問出字比較慢：你還有聲音就一直等；停下來後再等一句話的判斷時間（VAD＋0.9 秒）還沒有字，才當作雜音 */
       const need = STT_P() === 'qw' ? Math.max(1200, QVAD() * 1000 + 900) : 400, cap = STT_P() === 'qw' ? 20000 : 4000;
-      if (now() - (this.V ? this.V.loud : 0) < need && now() - this.vc.at < cap) { this.vc.timer = setTimeout(chk, 300); return; } this.vadResume(); };
+      if (now() - (SV.on() ? SV.lastMine() : this.V ? this.V.loud : 0) < need && now() - this.vc.at < cap) { this.vc.timer = setTimeout(chk, 300); return; } this.vadResume(); };
     this.vc.timer = setTimeout(chk, wait); }
   vadResume() { if (!this.vc) return; this.vc = null; if (this.turn && !this.turn.over) return;
     Log.add('打斷', '沒聽到字（雜音），接著講'); this.onText('（系統：剛才是雜音，不是學生說話。從被打斷的地方自然接著講下去，不要重講已經講過的、也不要提到雜音。）'); }
-  onPartial(t) { if (!t || foreign(t) || !meaningful(t)) return; if (!this.playing() && !this.vc && this.echoTail() && this.recentEcho(t)) return; if (!this.lat.p0) this.lat.p0 = now(); this.lat.pLast = now(); window.__triHeard = t;
+  onPartial(t) { if (!t || foreign(t) || !meaningful(t) || MICPAUSE()) return; if (SV.on() && now() - SV.lastMine() > 1500) return;   /* 人聲偵測：這段時間沒有你的人聲＝背景聲音被轉成字 */
+    if (!this.playing() && !this.vc && this.echoTail() && this.recentEcho(t)) return; if (!this.lat.p0) this.lat.p0 = now(); this.lat.pLast = now(); window.__triHeard = t;
     if (this.specOn()) { const T = this.turn; if (T && !T.over && T.spec) { if (norm(t) === T.spec.n) return; this.specDrop(T, '你還在說：' + t.slice(-20)); } if (!this.vc && !this.playing()) { this.specArm(t); return; } }
     if (this.vc && !this.tailEcho(t) && !isFiller(t)) { clearTimeout(this.vc.timer); this.vc = null; Log.add('聽寫', '聽到你說話：' + t.slice(0, 30)); }
     if (this.playing() && norm(t).length >= 2 && !this.isEcho(t) && !isFiller(t)) this.interrupt('插話：' + t); }
   onCommit(t) { clearTimeout(this.specTm); this.specT = ''; if (t) window.__triHeard = t;
+    if (MICPAUSE()) { this.lat = {}; return; }
+    /* 人聲偵測：這句話的這段時間裡，要真的有你的人聲（夠大聲、夠久）才算你說的；不然是背景的人聲或雜音被轉成字 */
+    const svT0 = (this.lat.p0 || now()) - 2500;
+    if (t && SV.on()) { const ms = SV.mineMs(svT0, now()); if (ms < SV.need()) { Log.add('聽寫', '忽略（不是你在講話，人聲 ' + ms + ' 毫秒）：' + t); const T = this.turn; if (T && !T.over && T.spec) this.specDrop(T, '背景聲音'); this.lat = {}; return; } }
     if (t && !this.playing() && !this.vc && this.echoTail() && this.recentEcho(t)) { Log.add('聽寫', '忽略（老師剛講完的回音）：' + t); const T = this.turn; if (T && !T.over && T.spec) this.specDrop(T, '是回音'); this.lat = {}; return; }
     { const T = this.turn; if (T && !T.over && T.spec) { const a = norm(t), b = T.spec.n;
         if (a === b || (a.startsWith(b) && a.length - b.length <= 1)) { T.utt = t; T.h0 = T.spec.h0; T.img = T.spec.img; this.specOk(T, '聽寫確認一樣，開口'); this.lat = {}; this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); return; }
@@ -576,6 +642,7 @@ class TriLive extends EventTarget {
         Log.add('聽寫', '老師還沒開口你又補講，合成一句：' + merged.slice(0, 60)); t = merged; lat.t0 = P.lat.t0 || lat.t0; } }
     if (this.playing()) this.interrupt('說完一句：' + t);
     Log.add('學生', t); this.emit({ serverContent: { inputTranscription: { text: said } } });
+    if (SV.on()) SV.learn(svT0, now());
     const h0 = G.hist.length, img = G.img; addUser(userText(t)); this.startTurn({ opener: true, lat, why: '學生說話', text: t }); if (this.turn) { this.turn.h0 = h0; this.turn.utt = t; this.turn.img = img; } }
   onText(t) { const sys = /^（(系統|這是提醒)/.test(t) || /（這是提醒/.test(t);
     if (/不用回應|不要回應|不用回覆|不需要回應/.test(t) && sys) { if (this.turn) this.turn.later.push(t); else addUser([{ type: 'text', text: t }]); Log.add('程式', '備註（不回應）：' + t.slice(0, 40)); return; }

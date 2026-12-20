@@ -1,0 +1,6 @@
+{"title":"電路","frames":[
+{"say":"a","show":{"a":{"kind":"circuit","src":"V1 1 0 10V\nR1 1 2 1k\nR2 2 0 2k\nC1 2 0 1u"}}},
+{"say":"b","show":{"a":{"kind":"circuit","src":"V1 in 0 SIN(0 1 1k)\nR1 in n 10k\nU1 0 n out\nR2 n out 100k"}}},
+{"say":"c","show":{"a":{"kind":"circuit","src":"VCC vcc 0 12V\nRC vcc c 2k\nRB vcc b 200k\nQ1 c b e\nRE e 0 1k"}}},
+{"say":"d","show":{"a":{"kind":"circuit","src":"M1 d g 0 NMOS\nRD vdd d 5k\nVDD vdd 0 5V\nVG g 0 2V"}}}
+]}

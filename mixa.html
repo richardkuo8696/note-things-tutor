@@ -140,7 +140,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.0908）
+/* Note Things Beta：三段式語音轉接層（build 1220.0912）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -328,6 +328,61 @@ const HOLD_RE = /[0-9A-Za-z.,^_{}()+\-−=<>*\/×÷·²³⁰-⁹ⁿ⁻₀-₉α-
 const meaningful = t => String(t).replace(/[（(\[][^）)\]]*[）)\]]/g, '').replace(/[\s\p{P}\p{S}]/gu, '').length;
 const isFiller = t => /^[嗯恩啊阿呃额欸诶哦喔噢唔哎對对好是喔]{1,4}$/.test(norm(t));
 const foreign = t => /[぀-ヿ가-힯Ѐ-ӿ؀-ۿ฀-๿]/.test(t) && !/[一-鿿]{2,}/.test(t);
+/* ---------- 人聲偵測（12/20 Richard：麥克風太靈敏，一點點外界聲音就收進去、打斷老師；小聲講也要聽得到） ----------
+   根因：以前只看「音量大不大」（底噪 3 倍、0.25 秒就停老師；聽寫收到什麼都送老師），分不出人聲和雜音。
+   現在在裝置上跑 Silero VAD（開源人聲偵測模型，vendor/silero/，背景執行緒、不花 API 費用）：每 32 毫秒判斷一次「是不是人在講話」，
+   再加「你的聲音大小」：記住你平常講話多大聲，明顯比這小很多的人聲（遠處的人、影片）不算你。
+   設定：mic_sens＝low｜mid（預設）｜high；mic_sv=0 關掉回到舊做法；mic_pause=1 暫停收音。模型載不到就自動用舊做法。 */
+const SV = (() => {
+  const FR = 512, MS = 32;
+  const PR = { low: { thr: 0.8, k: 0.3, need: 300 }, mid: { thr: 0.6, k: 0.15, need: 200 }, high: { thr: 0.45, k: 0.07, need: 120 } };   /* k：比你平常講話小多少還算你（0.15≈小 16 dB） */
+  const sens = () => PR[LS.get('mic_sens', 'mid')] || PR.mid;
+  let wk = null, ready = false, failed = false, loading = false, pend = new Float32Array(0), ring = [], lastFeed = 0, run = 0, lastMine = 0, lastSpeech = 0, inflight = 0;
+  let lvl = +LS.get('mic_lvl', '0') || 0;
+  const floor = () => lvl ? lvl * sens().k : 0.0012;
+  const mine = f => f.p >= sens().thr && f.r >= floor();
+  const WK = `let O=null,s=null,st=null,sr=null,ctx=new Float32Array(64);
+onmessage=async e=>{const d=e.data;try{
+  if(d.init){importScripts(d.ort);O=self.ort;O.env.wasm.numThreads=1;O.env.wasm.wasmPaths={mjs:d.mjs};O.env.wasm.wasmBinary=d.wasm;
+    s=await O.InferenceSession.create(d.model);st=new O.Tensor('float32',new Float32Array(256),[2,1,128]);sr=new O.Tensor('int64',[16000n]);postMessage({ready:1});return;}
+  if(d.f&&s){const out=[];for(const f of d.f){const x=new Float32Array(64+f.length);x.set(ctx);x.set(f,64);ctx=f.slice(-64);
+    const r=await s.run({input:new O.Tensor('float32',x,[1,x.length]),state:st,sr});st=r.stateN;let q=0;for(let i=0;i<f.length;i++)q+=f[i]*f[i];out.push([r.output.data[0],Math.sqrt(q/f.length)]);}
+    postMessage({o:out,t:d.t});}
+}catch(err){postMessage({err:String(err&&err.message||err)});}};`;
+  async function load() { if (loading || ready || failed) return; loading = true;
+    try { const base = LS.get('sv_base', '') || new URL('vendor/silero/', location.href).href;
+      const get = async (n, t) => { const r = await fetch(base + n); if (!r.ok) throw new Error(n + ' ' + r.status); return t === 'buf' ? r.arrayBuffer() : r.text(); };
+      const [ortJs, mjs, wasm, model] = await Promise.all([get('ort.wasm.min.js'), get('ort-wasm-simd-threaded.mjs'), get('ort-wasm-simd-threaded.wasm', 'buf'), get('silero_vad_v5.onnx', 'buf')]);
+      const url = (s, type) => URL.createObjectURL(new Blob([s], { type }));
+      wk = new Worker(url(WK, 'text/javascript'));
+      await new Promise((res, rej) => { const tm = setTimeout(() => rej(new Error('人聲偵測載入逾時')), 20000);
+        wk.onmessage = e => { const d = e.data; if (d.ready) { clearTimeout(tm); res(); } else if (d.err) { clearTimeout(tm); rej(new Error(d.err)); } };
+        wk.postMessage({ init: 1, ort: url(ortJs, 'text/javascript'), mjs: url(mjs, 'text/javascript'), wasm, model }, [wasm, model]); });
+      wk.onmessage = e => { const d = e.data; if (d.err) { Log.add('人聲偵測', '錯誤：' + d.err, true); return; } if (d.o) { inflight = Math.max(0, inflight - 1); got(d.o); } };
+      ready = true; Log.add('人聲偵測', '已啟動（Silero，在裝置上判斷是不是你在講話）');
+    } catch (e) { failed = true; Log.add('人聲偵測', '載入失敗，改用音量判斷：' + (e.message || e), true); } finally { loading = false; } }
+  const subs = [];
+  function got(o) { const t = now(); o.forEach(([p, r], i) => { const f = { t: t - (o.length - 1 - i) * MS, p, r }; ring.push(f);
+      if (p >= 0.5) lastSpeech = f.t;
+      if (mine(f)) { run += MS; lastMine = f.t; } else run = Math.max(0, run - MS * 2); });
+    const cut = t - 12000; while (ring.length && ring[0].t < cut) ring.shift();
+    subs.forEach(fn => { try { fn(); } catch (e) {} }); }
+  /* 原始麥克風（16k Float32，還沒被 App 的閘門歸零），一進來就送去判斷 */
+  function feed(f32) { if (failed || LS.get('mic_sv', '1') === '0') return; if (!ready) { load(); return; } lastFeed = now();
+    if (inflight > 6) return;   /* 裝置太忙：丟掉這段，不要越積越晚 */
+    const a = new Float32Array(pend.length + f32.length); a.set(pend); a.set(f32, pend.length); const fs = []; let o = 0;
+    for (; o + FR <= a.length; o += FR) fs.push(a.slice(o, o + FR)); pend = a.slice(o);
+    if (fs.length) { inflight++; wk.postMessage({ f: fs, t: now() }); } }
+  function on() { return ready && LS.get('mic_sv', '1') !== '0' && now() - lastFeed < 1500; }   /* 有收到原始麥克風才算開著（沒接上的頁面照舊做法） */
+  /* 這段時間裡「是你在講話」的毫秒數 */
+  function mineMs(t0, t1) { let n = 0; for (const f of ring) if (f.t >= t0 && f.t <= t1 && mine(f)) n += MS; return n; }
+  /* 你講的一句被老師收下：記住這句的音量（只取很確定是人聲的片段），之後比這小很多的人聲不算你 */
+  function learn(t0, t1) { const rs = ring.filter(f => f.t >= t0 && f.t <= t1 && f.p >= 0.8).map(f => f.r).sort((a, b) => a - b); if (rs.length < 6) return;
+    const med = rs[rs.length >> 1]; lvl = lvl ? lvl * 0.7 + med * 0.3 : med; LS.set('mic_lvl', lvl.toFixed(5)); }
+  return { feed, on, load, mineMs, learn, need: () => sens().need, get run() { return run; }, set run(v) { run = v; }, lastMine: () => lastMine, lastSpeech: () => lastSpeech,
+    sub: fn => subs.push(fn), level: () => lvl, floor, reset() { lvl = 0; LS.set('mic_lvl', '0'); }, state: () => ready ? 'on' : failed ? 'failed' : loading ? 'loading' : 'off' }; })();
+const MICPAUSE = () => LS.get('mic_pause', '0') === '1';
+window.__sv = SV;
 function b64ToBuf(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
 
 /* ---------- 語音實驗版：關鍵詞（這堂課的專有名詞） ----------
@@ -683,10 +738,10 @@ class TriLive extends EventTarget {
   send(d) { if (this.readyState !== 1) return; let m; try { m = typeof d === 'string' ? JSON.parse(d) : null; } catch (e) { return; } if (!m) return;
     if (m.setup) return this.onSetup(m.setup);
     if (m.realtimeInput) { const ri = m.realtimeInput;
-      if (ri.audio && ri.audio.data) { if (BARGE()) this.vad(ri.audio.data); this.stt && this.stt.send(ri.audio.data); return; }
+      if (ri.audio && ri.audio.data) { if (MICPAUSE()) return; if (BARGE()) this.vad(ri.audio.data); this.stt && this.stt.send(ri.audio.data); return; }
       if (ri.video && ri.video.data) { G.img = ri.video.data; return; }
       if (typeof ri.text === 'string') return this.onText(ri.text);
-      if (ri.mediaChunks) { ri.mediaChunks.forEach(c => { if (/audio/.test(c.mimeType || '')) { if (BARGE()) this.vad(c.data); this.stt && this.stt.send(c.data); } else if (/image/.test(c.mimeType || '')) G.img = c.data; }); return; }
+      if (ri.mediaChunks) { ri.mediaChunks.forEach(c => { if (/audio/.test(c.mimeType || '')) { if (MICPAUSE()) return; if (BARGE()) this.vad(c.data); this.stt && this.stt.send(c.data); } else if (/image/.test(c.mimeType || '')) G.img = c.data; }); return; }
       return; }
     if (m.clientContent) { const cc = m.clientContent; const txt = (cc.turns || []).flatMap(t => (t.parts || []).map(p => p.text).filter(Boolean)).join('\n');
       if (txt) { if (cc.turnComplete) this.onText(txt); else if (this.turn) this.turn.later.push(txt); else addUser([{ type: 'text', text: txt }]); } else if (cc.turnComplete) this.onText('（系統：繼續。）'); return; }
@@ -702,6 +757,7 @@ class TriLive extends EventTarget {
     if ((STT_P() === 'qw' || TTSP() === 'qw') && !QW.ready()) { err('還沒設定千問中轉站：已打開 Beta 設定，填好網址和通行密碼後再按一次麥克風'); UI.open(); this.fail('還沒設定千問中轉站'); return; }
     if (TTSP() === 'el' && !kE()) { err('還沒有 ElevenLabs 金鑰：已打開 Beta 設定，貼上後再按一次麥克風'); UI.open(); this.fail('還沒有 ElevenLabs 金鑰'); return; }
     if (STT_P() === 'el' && !kE()) { err('還沒有 ElevenLabs 金鑰：已打開 Beta 設定，貼上後再按一次麥克風'); UI.open(); this.fail('還沒有 ElevenLabs 金鑰'); return; }
+    window.__svBr = this; if (!window.__svSub) { window.__svSub = 1; SV.sub(() => { const b = window.__svBr; b && b.svTick && b.svTick(); }); } SV.load();
     const cb = { partial: t2 => this.onPartial(t2), commit: t2 => this.onCommit(t2) };
     this.stt = STT_P() === 'dg' ? makeDgStt(cb) : STT_P() === 'qw' ? makeQwStt(cb) : makeElStt(cb);
     TTS.warm();
@@ -771,7 +827,7 @@ class TriLive extends EventTarget {
   /* 本機人聲偵測：瀏覽器已做回音消除，再用「老師出聲時的殘餘音量」當底，超過 3 倍且累積 0.25 秒＝你開口 */
   vad(b64) { let bin; try { bin = atob(b64); } catch (e) { return; } const n = bin.length >> 1; if (!n) return;
     let s = 0; for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; s += v * v; }
-    const rms = Math.sqrt(s / n) / 32768, ms = n / 16; const V = this.V || (this.V = { quiet: 0.004, echo: 0.006, run: 0, loud: 0 });
+    const rms = Math.sqrt(s / n) / 32768, ms = n / 16; const V = this.V || (this.V = { quiet: 0.004, echo: 0.006, run: 0, loud: 0 }); if (rms > 0.0005) this.gLive = now();
     const audible = now() < this.playEnd + 150 && !!(this.turn && this.turn.firstAudio || this.playEnd);
     const th = Math.max(+LS.get('vc_barge_min', '0.012') || 0.012, (audible ? Math.max(V.quiet, V.echo) : V.quiet) * (+LS.get('vc_barge_k', '3') || 3));
     if (audible && !V.was) V.aStart = now(); V.was = audible;
@@ -779,22 +835,32 @@ class TriLive extends EventTarget {
     if (audible && now() - V.aStart < 500) { V.echo = Math.max(V.echo * 0.8 + Math.min(rms, 0.05) * 0.2, V.echo * 0.9); V.run = 0; return; }
     if (rms > th) { V.run += ms; V.loud = now(); }
     else { V.run = Math.max(0, V.run - ms * 2); if (audible) V.echo = V.echo * 0.93 + rms * 0.07; else V.quiet = Math.min(0.02, V.quiet * 0.98 + rms * 0.02); }
-    if (audible && !this.vc && V.run >= (+LS.get('vc_barge_ms', '250') || 250)) { V.run = 0; this.vadCut(rms, th); } }
-  vadCut(rms, th) { this.vc = { at: now(), timer: 0, ext: 0 }; Log.add('打斷', '聽到你開口（音量 ' + rms.toFixed(3) + '＞' + th.toFixed(3) + '），立刻停');
+    if (!SV.on() && audible && !this.vc && V.run >= (+LS.get('vc_barge_ms', '250') || 250)) { V.run = 0; this.vadCut(rms, th); } }
+  /* 人聲偵測開著時，打斷老師改由這裡決定：麥克風真的有你的人聲 0.25 秒（雜音、敲擊、遠處的人不算），而且聲音有通過 App 的回音閘門 */
+  svTick() { if (!SV.on() || MICPAUSE() || this.readyState !== 1) return; const V = this.V; if (!V) return;
+    const audible = now() < this.playEnd + 150 && !!(this.turn && this.turn.firstAudio || this.playEnd);
+    if (!audible || this.vc || now() - (V.aStart || 0) < 500 || now() - (this.gLive || 0) > 400) return;
+    if (SV.run >= (+LS.get('vc_barge_ms', '250') || 250)) { SV.run = 0; this.vadCut(0, 0, '人聲'); } }
+  vadCut(rms, th, how) { this.vc = { at: now(), timer: 0, ext: 0 }; Log.add('打斷', how ? '人聲偵測：你開口了，立刻停' : '聽到你開口（音量 ' + rms.toFixed(3) + '＞' + th.toFixed(3) + '），立刻停');
     this.interrupt('開口');
     const wait = +LS.get('vc_barge_wait', '1500') || 1500;
     const chk = () => { if (!this.vc) return; /* 你還在出聲就再等一下（聽寫可能慢一點），最多 4 秒 */
       /* 千問出字比較慢：你還有聲音就一直等；停下來後再等一句話的判斷時間（VAD＋0.9 秒）還沒有字，才當作雜音 */
       const need = STT_P() === 'qw' ? Math.max(1200, QVAD() * 1000 + 900) : 400, cap = STT_P() === 'qw' ? 20000 : 4000;
-      if (now() - (this.V ? this.V.loud : 0) < need && now() - this.vc.at < cap) { this.vc.timer = setTimeout(chk, 300); return; } this.vadResume(); };
+      if (now() - (SV.on() ? SV.lastMine() : this.V ? this.V.loud : 0) < need && now() - this.vc.at < cap) { this.vc.timer = setTimeout(chk, 300); return; } this.vadResume(); };
     this.vc.timer = setTimeout(chk, wait); }
   vadResume() { if (!this.vc) return; this.vc = null; if (this.turn && !this.turn.over) return;
     Log.add('打斷', '沒聽到字（雜音），接著講'); this.onText('（系統：剛才是雜音，不是學生說話。從被打斷的地方自然接著講下去，不要重講已經講過的、也不要提到雜音。）'); }
-  onPartial(t) { if (!t || foreign(t) || !meaningful(t)) return; if (!this.playing() && !this.vc && this.echoTail() && this.recentEcho(t)) return; if (!this.lat.p0) this.lat.p0 = now(); this.lat.pLast = now(); window.__triHeard = t;
+  onPartial(t) { if (!t || foreign(t) || !meaningful(t) || MICPAUSE()) return; if (SV.on() && now() - SV.lastMine() > 1500) return;   /* 人聲偵測：這段時間沒有你的人聲＝背景聲音被轉成字 */
+    if (!this.playing() && !this.vc && this.echoTail() && this.recentEcho(t)) return; if (!this.lat.p0) this.lat.p0 = now(); this.lat.pLast = now(); window.__triHeard = t;
     if (this.specOn()) { const T = this.turn; if (T && !T.over && T.spec) { if (norm(t) === T.spec.n) return; this.specDrop(T, '你還在說：' + t.slice(-20)); } if (!this.vc && !this.playing()) { this.specArm(t); return; } }
     if (this.vc && !this.tailEcho(t) && !isFiller(t)) { clearTimeout(this.vc.timer); this.vc = null; Log.add('聽寫', '聽到你說話：' + t.slice(0, 30)); }
     if (this.playing() && norm(t).length >= 2 && !this.isEcho(t) && !isFiller(t)) this.interrupt('插話：' + t); }
   onCommit(t) { clearTimeout(this.specTm); this.specT = ''; if (t) window.__triHeard = t;
+    if (MICPAUSE()) { this.lat = {}; return; }
+    /* 人聲偵測：這句話的這段時間裡，要真的有你的人聲（夠大聲、夠久）才算你說的；不然是背景的人聲或雜音被轉成字 */
+    const svT0 = (this.lat.p0 || now()) - 2500;
+    if (t && SV.on()) { const ms = SV.mineMs(svT0, now()); if (ms < SV.need()) { Log.add('聽寫', '忽略（不是你在講話，人聲 ' + ms + ' 毫秒）：' + t); const T = this.turn; if (T && !T.over && T.spec) this.specDrop(T, '背景聲音'); this.lat = {}; return; } }
     if (t && !this.playing() && !this.vc && this.echoTail() && this.recentEcho(t)) { Log.add('聽寫', '忽略（老師剛講完的回音）：' + t); const T = this.turn; if (T && !T.over && T.spec) this.specDrop(T, '是回音'); this.lat = {}; return; }
     { const T = this.turn; if (T && !T.over && T.spec) { const a = norm(t), b = T.spec.n;
         if (a === b || (a.startsWith(b) && a.length - b.length <= 1)) { T.utt = t; T.h0 = T.spec.h0; T.img = T.spec.img; this.specOk(T, '聽寫確認一樣，開口'); this.lat = {}; this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); try { window.__mixCloud && window.__mixCloud.heard(t); } catch (e) {} return; }
@@ -812,6 +878,7 @@ class TriLive extends EventTarget {
         Log.add('聽寫', '老師還沒開口你又補講，合成一句：' + merged.slice(0, 60)); t = merged; lat.t0 = P.lat.t0 || lat.t0; } }
     if (this.playing()) this.interrupt('說完一句：' + t);
     try { window.__mixCloud && window.__mixCloud.heard(t); } catch (e) {} Log.add('學生', t); this.emit({ serverContent: { inputTranscription: { text: said } } });
+    if (SV.on()) SV.learn(svT0, now());
     const h0 = G.hist.length, img = G.img; addUser(userText(t)); this.startTurn({ opener: true, lat, why: '學生說話', text: t }); if (this.turn) { this.turn.h0 = h0; this.turn.utt = t; this.turn.img = img; } }
   onText(t) { const sys = /^（(系統|這是提醒)/.test(t) || /（這是提醒/.test(t);
     if (/不用回應|不要回應|不用回覆|不需要回應/.test(t) && sys) { if (this.turn) this.turn.later.push(t); else addUser([{ type: 'text', text: t }]); Log.add('程式', '備註（不回應）：' + t.slice(0, 40)); return; }
@@ -1309,6 +1376,63 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
     sync();};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',inject);else inject();
   setInterval(inject,1500);
+})();
+
+</script><script id="mxMicUi">
+/* MIX A 麥克風控制（Richard 12/20 16:52 台灣：麥克風太靈敏，一點點外界聲音就收進去；要小聲講也聽得到、插話立刻停、他有最大控制權）
+   1. 設定「麥克風」：靈敏度 低／中（預設）／高、人聲偵測開關、重新記住我的音量、目前狀態。
+   2. 暫停收音鍵（平板：語音鍵右邊；手機：設定裡）：按了老師照講，但麥克風聽到什麼都不算，再按一次恢復。每次打開 App 都從「收音中」開始。
+   狀態存 localStorage：mic_sens、mic_sv、mic_pause；人聲偵測本身在語音轉接層（beta/bridge.js 的 SV）。 */
+(()=>{
+  const LSg=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v;}catch(e){return d;}},LSs=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
+  LSs('mic_pause','0');
+  window.__micPaused=()=>LSg('mic_pause','0')==='1';
+  const $=id=>document.getElementById(id);let B=document.body;
+  const css=document.createElement('style');
+  css.textContent='.mxMicBlk{margin:6px 0 12px;padding:10px 12px;border:1px solid rgba(127,127,127,.35);border-radius:12px}'+
+    '.mxMicBlk b{display:block;font-size:14px;font-weight:700!important;margin-bottom:4px}'+
+    '.mxMicBlk label{display:flex!important;gap:10px;align-items:flex-start;font-size:14px!important;margin:8px 0!important;padding:0!important;cursor:pointer;text-align:left}'+
+    '.mxMicBlk input[type=radio],.mxMicBlk input[type=checkbox]{width:18px!important;height:18px!important;min-height:0!important;margin:2px 0 0!important;padding:0!important;flex:none;accent-color:currentColor;box-shadow:none!important}'+
+    '.mxMicBlk small{display:block;font-size:12px;opacity:.65;margin-top:2px}'+
+    '.mxMicBlk .mxMicRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid rgba(127,127,127,.25);font-size:12px}'+
+    '.mxMicBlk .mxMicRow button{all:unset;cursor:pointer;font-size:13px;padding:5px 12px;border-radius:999px;border:1px solid rgba(127,127,127,.45)}'+
+    '.mxMicBlk .mxMicSt{opacity:.65;flex:1;min-width:140px}'+
+    '#mxMicP{display:none}body:not(.v15m):not(.quiet) #mxMicP{all:unset;box-sizing:border-box;position:fixed;z-index:20;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;'+
+      'background:var(--pane);color:var(--ink);border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.08);cursor:pointer;transition:opacity .2s,scale .25s cubic-bezier(.2,.9,.3,1.3),background-color .2s,color .2s}'+
+    'body:not(.v15m):not(.quiet) #mxMicP:active{scale:.9}body.mxMicPaused:not(.v15m):not(.quiet) #mxMicP{background:var(--ink);color:var(--pane);border-color:var(--ink)}';
+  /* 自己畫的圖示（不用表情符號）：麥克風＋暫停兩槓／麥克風＋斜線 */
+  const ICON_ON='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6" y="3" width="7" height="11" rx="3.5"/><path d="M3.5 11a6 6 0 0 0 12 0M9.5 17v3"/><path d="M18 5v6M21 5v6"/></svg>';
+  const ICON_OFF='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="8.5" y="3" width="7" height="11" rx="3.5"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3M4 3l16 18"/></svg>';
+  const setPause=v=>{LSs('mic_pause',v?'1':'0');sync();};
+  const sync=()=>{const p=window.__micPaused();if(!B)return;B.classList.toggle('mxMicPaused',p);const b=$('mxMicP');
+    if(b){b.innerHTML=p?ICON_OFF:ICON_ON;const t=p?'暫停收音中：老師照講，麥克風聽到的都不算。按一下恢復':'暫停收音：老師照講，但麥克風先不聽';b.title=t;b.setAttribute('aria-label',t);b.setAttribute('aria-pressed',p?'true':'false');}
+    document.querySelectorAll('.mxMicBlk').forEach(d=>{d.querySelectorAll('input[type=radio]').forEach(r=>{r.checked=r.value===LSg('mic_sens','mid');});
+      const c=d.querySelector('input[data-k=sv]');if(c)c.checked=LSg('mic_sv','1')!=='0';const q=d.querySelector('input[data-k=pause]');if(q)q.checked=p;
+      const st=d.querySelector('.mxMicSt');if(st){const S=window.__sv,s=S?S.state():'off',L=S?S.level():0;
+        st.textContent=(s==='on'?'人聲偵測運作中':s==='loading'?'人聲偵測載入中':s==='failed'?'人聲偵測載不到，暫時用音量判斷':'開始語音後啟動人聲偵測')+(L?'；已記住你的音量':'；講幾句後會記住你的音量');}});};
+  const mk=n=>{const d=document.createElement('div');d.className='mxMicBlk';
+    d.innerHTML='<b>麥克風</b>'+
+      '<label><input type="radio" name="'+n+'" value="low"><span>靈敏度：低<small>只聽清楚、夠大聲的你；吵的地方用</small></span></label>'+
+      '<label><input type="radio" name="'+n+'" value="mid"><span>靈敏度：中（預設）<small>你小聲講也聽得到，雜音和遠處的人聲不算</small></span></label>'+
+      '<label><input type="radio" name="'+n+'" value="high"><span>靈敏度：高<small>很小聲也聽；安靜的房間用</small></span></label>'+
+      '<label><input type="checkbox" data-k="sv"><span>人聲偵測<small>在裝置上判斷是不是你在講話（不花 AI 費用）。關掉就回到只看音量大小的舊做法</small></span></label>'+
+      '<label><input type="checkbox" data-k="pause"><span>暫停收音<small>老師照講，但麥克風聽到的都不算；下次打開 App 會自動恢復</small></span></label>'+
+      '<div class="mxMicRow"><span class="mxMicSt"></span><button type="button" data-a="reset">重新記住我的音量</button></div>';
+    d.querySelectorAll('input[type=radio]').forEach(r=>{r.onchange=()=>{if(r.checked)LSs('mic_sens',r.value);sync();};});
+    d.querySelector('input[data-k=sv]').onchange=e=>{LSs('mic_sv',e.target.checked?'1':'0');sync();};
+    d.querySelector('input[data-k=pause]').onchange=e=>setPause(e.target.checked);
+    d.querySelector('[data-a=reset]').onclick=()=>{try{window.__sv&&window.__sv.reset();}catch(e){}sync();};
+    return d;};
+  const inject=()=>{if(!document.body)return;B=document.body;if(!css.parentNode)document.head.appendChild(css);
+    ['settings','shSet'].forEach(id=>{const host=$(id);if(!host||host.querySelector('.mxMicBlk'))return;const d=mk('mxMic_'+id);
+      const after=host.querySelector('.mxTiBlk')||host.querySelector('.mxTeachBlk');if(after)after.after(d);else{const h=host.querySelector('h2,h3');h?h.after(d):host.prepend(d);}});
+    if(!$('mxMicP')&&$('vbtn')){const b=document.createElement('button');b.type='button';b.id='mxMicP';b.onclick=e=>{e.stopPropagation();setPause(!window.__micPaused());};B.append(b);}
+    place();sync();};
+  /* 平板：放在語音鍵右邊（小鍵盤在左邊，左右對稱） */
+  const place=()=>{const b=$('mxMicP'),v=$('vbtn');if(!b||!v||!B||B.classList.contains('v15m'))return;const r=v.getBoundingClientRect();
+    if(!r.width){b.style.visibility='hidden';return;}const L=Math.round(r.right+14)+'px',T=Math.round(r.top+r.height/2-22)+'px';if(b.style.left!==L)b.style.left=L;if(b.style.top!==T)b.style.top=T;b.style.visibility='';};
+  const boot=()=>{inject();setInterval(inject,500);addEventListener('resize',place);};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
 
 </script><script id="mxLearner">
@@ -14584,14 +14708,19 @@ const SBV=(()=>{
       '• bode：波德圖（大小 dB＋相位、漸近線、轉角頻率、dB/dec 斜率）。{"kind":"bode","tf":"100/((s+1)(s+100))"}｜RC 濾波器 {"kind":"bode","filter":"lowpass|highpass","R":1000,"C":1e-6,"hz":true}。\n'+
       '• blockdiag：方塊圖（回授），方塊寫 s 的式子時引擎算出閉迴路 T(s)、極點、穩定與否。{"kind":"blockdiag","forward":["10/(s+1)","1/s"],"feedback":"1","sign":"-"}；方塊也可寫文字 "G1(s)"。\n'+
       '• rootlocus：根軌跡，引擎掃 K 畫軌跡、算臨界 K 與穿越虛軸頻率；給 K 標出當時閉迴路極點。{"kind":"rootlocus","G":"1/(s(s+2)(s+4))","K":10}。\n'],
-    elec:[/電路|電子|二極體|diode|整流|rectif|漣波|ripple|截波|clip|PWM|示波器|波形|電容|RC|RL|放大|運放|op ?amp|電晶體|調變|AM|濾波|filter|方波/i,
-      '• scope：示波器波形（引擎算真實波形）。preset：halfwave 半波整流｜fullwave／bridge 全波｜filter 整流加電容（R、C 算漣波）｜clip 截波（Vref）｜pwm（duty）｜am（fc、m）｜rc 方波進 RC（R、C 或 tau）｜phase（phase 度數）。{"kind":"scope","preset":"filter","Vp":12,"f":60,"R":1000,"C":0.0001}｜自訂 {"traces":[{"f":"5*sin(2*pi*60*t)","label":"vin"}],"t":0.05}。RC/RLC 暫態用 step、濾波器頻率響應用 bode。\n'],
-    em:[/電磁|磁場|磁通|電場|感應|法拉第|faraday|冷次|lenz|勞侖茲|lorentz|電磁波|馬克士威|maxwell|電容|capacit|線圈|螺線管|帶電粒子|迴旋|光速/i,
+    elec:[/電路|電子|戴維寧|thevenin|諾頓|norton|最大功率|共振|resonan|RLC|阻抗|impedance|二極體|diode|整流|rectif|漣波|ripple|截波|clip|PWM|示波器|波形|電容|RC|RL|放大|運放|op ?amp|電晶體|調變|AM|濾波|filter|方波|BJT|偏壓|bias|工作點|Q ?點|負載線|MOSFET|場效|飽和區|三極區|截止區|NMOS|共射/i,
+      '• scope：示波器波形（引擎算真實波形）。preset：halfwave 半波整流｜fullwave／bridge 全波｜filter 整流加電容（R、C 算漣波）｜clip 截波（Vref）｜pwm（duty）｜am（fc、m）｜rc 方波進 RC（R、C 或 tau）｜phase（phase 度數）。{"kind":"scope","preset":"filter","Vp":12,"f":60,"R":1000,"C":0.0001}｜自訂 {"traces":[{"f":"5*sin(2*pi*60*t)","label":"vin"}],"t":0.05}。RC/RLC 暫態用 step、濾波器頻率響應用 bode。\n'+
+      '• thevenin：戴維寧等效（Vs–R1 分壓 R2、再串 R3 到 a、b；Vth、Rth、負載電流功率、最大功率轉移曲線由引擎算）。{"kind":"thevenin","Vs":12,"R1":4000,"R2":12000,"R3":1000,"RL":4000}。\n'+
+      '• rlc：串聯 RLC 共振（I–f 曲線、f₀、Q、頻寬；給 f 算 XL、XC、Z、相位）。{"kind":"rlc","R":10,"L":0.01,"C":1e-6,"V":10,"f":2000}。\n'+
+      '• bjtbias：BJT 分壓偏壓（引擎算 VBB、RB、IB、IC、VCE、工作區，畫輸出特性曲線＋直流負載線＋Q 點）。{"kind":"bjtbias","VCC":12,"R1":47000,"R2":10000,"RC":2200,"RE":1000,"beta":100}。\n'+
+      '• mosfet：NMOS ID–VDS 特性（三極區／飽和區邊界；給 VDD、RD 由引擎解 Q 點與工作區）。{"kind":"mosfet","Vt":1,"k":0.002,"VGS":3,"VDD":10,"RD":2000}。\n'],
+    em:[/電磁|磁場|磁通|電場|感應|法拉第|faraday|冷次|lenz|勞侖茲|lorentz|電磁波|馬克士威|maxwell|電容|capacit|線圈|螺線管|帶電粒子|迴旋|光速|高斯定律|高斯面|gauss|電通量|通量/i,
       '• induction：法拉第感應＋冷次定律（磁鐵進出線圈，Φ(t) 與 ε 同步、檢流計擺動）。{"kind":"induction","N":100}。\n'+
       '• capacitor：平行板電容（引擎算 C、Q、E、U，電荷數依 Q）。{"kind":"capacitor","A":0.02,"d":0.002,"V":12,"k":3}（A m²、d m、k 介電常數）。\n'+
       '• lorentz：帶電粒子在均勻磁場繞圓（r＝mv/|q|B、週期、正負電荷繞的方向由引擎算）。{"kind":"lorentz","q":1.6e-19,"m":1.67e-27,"v":2e5,"B":0.5,"dir":"in|out"}。\n'+
-      '• emwave：電磁波（E、B 垂直同相往前跑，c＝fλ）。{"kind":"emwave","f":1e8} 或 {"lambda":500e-9}。\n'],
-    la:[/線性代數|線代|矩陣|matrix|向量|vector|高斯|消去|gauss|rref|rank|秩|span|張成|內積|dot|投影|project|方程組|聯立|行列式|det|特徵|基底|獨立/i,
+      '• emwave：電磁波（E、B 垂直同相往前跑，c＝fλ）。{"kind":"emwave","f":1e8} 或 {"lambda":500e-9}。\n'+
+      '• gauss：高斯定律（"shape":"solid" 實心絕緣球｜"conductor" 導體球｜"line" 無限長線｜"plane" 無限大平面；高斯面掃過、E(r) 圖同步，給 r 算該點 E）。{"kind":"gauss","shape":"solid","R":0.1,"Q":1e-9,"r":0.05}；線用 lambda、平面用 sigma。\n'],
+    la:[/線性代數|線代|矩陣|matrix|向量|vector|高斯消去|消去|gauss|rref|rank|秩|span|張成|內積|dot|投影|project|方程組|聯立|行列式|det|特徵|基底|獨立/i,
       '• rref：高斯消去／列運算（引擎用分數精確算每一步、標軸元，判斷唯一解、無限多解、無解或 rank）。{"kind":"rref","rows":[[1,2,-1,3],[2,-1,3,1],[3,1,1,4]],"aug":true}；"mode":"ref" 只做到列梯形；"upto":2 只顯示前兩步（下一格加大）。列運算一律交給它，不要自己算分數。\n'+
       '• vectors：二維向量（add、sub、scale k、dot 內積夾角、proj 投影、span 張成）。{"kind":"vectors","u":[3,1],"v":[1,2],"op":"dot"}。\n'],
     calc:[/微積分|極限|limit|導數|微分|積分|旋轉體|體積|級數|收斂|發散|series|梯度|gradient|偏微分|多變數|等高線|contour|泰勒|ε|epsilon|連續/i,
@@ -14599,13 +14728,20 @@ const SBV=(()=>{
       '• revolution：旋轉體體積（圓盤／墊圈法，立體切片，V 由引擎積分）。{"kind":"revolution","f":"sqrt(x)","a":0,"b":4}；墊圈加 "g":"x/2"。\n'+
       '• contour：二變數函數等高線＋梯度箭頭（給 point 算 ∇f）。{"kind":"contour","f":"x^2 + 2*y^2","range":[-3,3],"point":[1,1]}。\n'+
       '• series：無窮級數（項長條＋部分和折線＋極限線，用正確的檢定判斷收斂）。{"kind":"series","type":"geometric","a":1,"r":0.5}｜{"type":"p","p":2}｜"harmonic"｜"alternating"｜自訂 {"an":"1/n^2"}。\n'],
-    chem:[/化學|化工|反應|配平|balance|莫耳|mol|計量|stoich|限量|產率|相圖|三相點|臨界點|沸點|昇華|速率|rate|半衰期|級反應|蒸餾|distill|McCabe|回流|塔板|單元操作|熱力|循環|卡諾|carnot|奧圖|otto|狄賽爾|diesel|熱機|效率|PV|絕熱|等溫/i,
+    chem:[/化學|化工|反應|配平|balance|莫耳|mol|計量|stoich|限量|產率|相圖|三相點|臨界點|沸點|昇華|速率|rate|半衰期|級反應|蒸餾|distill|McCabe|回流|塔板|單元操作|熱力|循環|卡諾|carnot|奧圖|otto|狄賽爾|diesel|熱機|效率|PV|絕熱|等溫|電化學|電池|伽凡尼|galvanic|氧化還原|redox|電極|陽極|陰極|能斯特|nernst|還原電位|鋅銅/i,
       '• rxn：化學反應式配平＋計量（係數由引擎解原子守恆，原子數檢查表；給 given 算每個物質的莫耳、質量、限量試劑與剩餘）。{"kind":"rxn","eq":"C3H8 + O2 -> CO2 + H2O","given":{"C3H8":"44 g","O2":"128 g"}}（given 可寫 g、kg 或 mol）。配平與計量一律交給它。\n'+
       '• phase：相圖（水或 CO2，log P；給 point 由引擎判斷固液氣或超臨界）。{"kind":"phase","substance":"water|CO2","point":[50,0.05]}（°C, atm）。\n'+
       '• kinetics：反應速率 0／1／2 級（[A]–t 曲線＋線性化直線＋半衰期）。{"kind":"kinetics","order":1,"k":0.0693,"A0":1}。\n'+
       '• mccabe：McCabe-Thiele 蒸餾理論板數（平衡線、操作線、q 線、階梯、進料板、最小回流比）。{"kind":"mccabe","alpha":2.5,"xD":0.95,"xB":0.05,"zF":0.5,"R":2,"q":1}。\n'+
-      '• pvcycle：熱力循環 P–V 圖（面積＝淨功、吸放熱、效率由引擎算）。{"kind":"pvcycle","type":"carnot","TH":600,"TC":300}｜{"type":"otto","r":8}｜{"type":"diesel","r":18,"rc":2}。\n'],
-    phys:[/物理|physics|力學|電學|熱學|光學|近代/i,'@em','@chem'],
+      '• pvcycle：熱力循環 P–V 圖（面積＝淨功、吸放熱、效率由引擎算）。{"kind":"pvcycle","type":"carnot","TH":600,"TC":300}｜{"type":"otto","r":8}｜{"type":"diesel","r":18,"rc":2}。\n'+
+      '• galvanic：伽凡尼電池（引擎查標準還原電位判斷陽極陰極、E°cell、半反應、電子流向、能斯特修正、ΔG）。{"kind":"galvanic","anode":"Zn","cathode":"Cu","ca":0.1,"cc":1}（金屬可寫中文，順序寫反引擎會自己換）。\n'],
+    phys:[/物理|physics|力學|電學|熱學|光學|近代|浮力|阿基米德|密度|流體|白努利|bernoulli|連續方程|光電|功函數|光子|普朗克|量子|駐波|諧音|諧波|弦|管柱|開管|閉管|共鳴|聲波|音調|轉動|轉動慣量|滾動|rolling|角動量|相對論|relativ|時間膨脹|長度收縮|光鐘/i,'@em',
+      '• buoyancy：浮力（阿基米德；物體落進液體停在平衡位置，浮／沉／懸浮、浸入比例、F浮、W、正向力由引擎算）。{"kind":"buoyancy","rho":1000,"m":0.6,"V":0.001}（kg、m³）。\n'+
+      '• bernoulli：白努利＋連續方程式（粗管→細管，粒子在細管跑更快，壓力計液柱由 P 決定）。{"kind":"bernoulli","A1":0.02,"A2":0.005,"v1":2,"P1":150000}；可給 d1、d2（直徑）或 dh（高度差 m）。\n'+
+      '• photoelectric：光電效應（KE_max = hf − φ 圖、截止頻率、截止電壓；頻率不夠時電子打不出來）。{"kind":"photoelectric","metal":"Na","nm":400}（metal 可寫 Na K Cs Ca Zn Cu Al Ag Pt Fe 或中文；或直接給 "phi" eV、"f" Hz）。\n'+
+      '• standing：駐波（弦、開管、閉管；每個諧音的 λ、f、波節由引擎算，弦會振動）。{"kind":"standing","type":"string|open|closed","L":1,"v":340,"ns":[1,2,3]}（閉管只會有奇數諧音）。\n'+
+      '• rolling：斜面滾動比賽（ring 圓環、disk 圓盤、cylinder、shell 空心球、sphere 實心球、block 無摩擦滑塊；a、到底時間、名次由引擎算，物體邊滾邊轉）。{"kind":"rolling","angle":30,"L":2,"objects":["ring","disk","sphere"]}。\n'+
+      '• relativity：狹義相對論光鐘（靜止與移動的鐘並排，γ、時間膨脹、長度收縮由引擎算）。{"kind":"relativity","beta":0.8,"t0":1,"L0":1}。\n'],
     lang:[/國文|語文|文言|古文|詩|詞|曲|李白|杜甫|蘇軾|唐|宋|課文|完成式|進行式|簡單式|過去式|現在式|未來式|被動式|成語|修辭|論語|孟子|英文|english|grammar|文法|時態|tense|單字|字根|字首|字尾|vocab|閱讀|翻譯/i,
       '• poem：詩詞（一句句出現、韻腳自動圈在偶數句末，可給 rhyme 指定第幾句押韻、pairs 標對仗、notes 加註，vertical 直書）。{"kind":"poem","title":"靜夜思","author":"李白","lines":["床前明月光","疑是地上霜","舉頭望明月","低頭思故鄉"],"rhyme":[0,1,3],"notes":{"疑":"好像"}}。\n'+
       '• gloss：文言文逐詞解釋（每個詞一格、下面寫意思、tag 寫詞性或通假，hl 標現在講的詞，最後白話翻譯）。{"kind":"gloss","words":[{"t":"學","n":"學習"},{"t":"而","n":"表承接","tag":"連詞"}],"hl":[1],"tr":"學了又按時溫習它"}。\n'+
@@ -14818,7 +14954,7 @@ const SBV=(()=>{
   /* say 裡的 {=算式|位數} 要先算成數字再念（不然會把算式原樣念出來）；變數取 spec.vars 與各格 set，跟引擎同一套函式 */
   const HELP='let __B=2e6;const {sin,cos,tan,asin,acos,atan,atan2,exp,log,log10,log2,sqrt,cbrt,abs,pow,min,max,round,floor,ceil,hypot,sign,PI,E}=Math,pi=Math.PI,ln=Math.log,deg=x=>x*Math.PI/180,sind=x=>Math.sin(x*Math.PI/180),cosd=x=>Math.cos(x*Math.PI/180),tand=x=>Math.tan(x*Math.PI/180),asind=x=>Math.asin(x)*180/Math.PI,acosd=x=>Math.acos(x)*180/Math.PI,atand=x=>Math.atan(x)*180/Math.PI,fact=n=>{let r=1;for(let i=2;i<=n;i++)r*=i;return r},C=(n,k)=>{let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return r},P=(n,k)=>{let r=1;for(let i=0;i<k;i++)r*=n-i;return r},sum=(a,b,f)=>{let r=0;for(let i=a;i<=b&&i-a<1e6;i++){if(--__B<0)throw 0;r+=f(i);}return r},prod=(a,b,f)=>{let r=1;for(let i=a;i<=b&&i-a<1e6;i++){if(--__B<0)throw 0;r*=f(i);}return r};';
   /* 12/20 稽核：{=算式} 跟引擎用同一套白名單，只准數字、運算子與已知函式／變數，不能變成程式（這裡是主頁面，能碰到通行證） */
-  const EXPR_NAMES = new Set(['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'exp', 'log', 'log10', 'log2', 'sqrt', 'cbrt', 'abs', 'pow', 'min', 'max', 'round', 'floor', 'ceil', 'hypot', 'sign', 'sinh', 'cosh', 'tanh', 'PI', 'pi', 'E', 'ln', 'deg', 'sind', 'cosd', 'tand', 'asind', 'acosd', 'atand', 'fact', 'sum', 'prod', 'npdf', 'Infinity', 'NaN', 'true', 'false']); function exprOk(s, vars) { s = String(s).replace(/\bMath\.([A-Za-z0-9_]+)\b/g, (m, n) => EXPR_NAMES.has(n) || /^(LN2|LN10|LOG2E|LOG10E|SQRT2|SQRT1_2)$/.test(n) ? 'PI' : '#'); if (/[^0-9a-zA-Z_+\-*/%(). ,<>=?:!&|\s]/.test(s)) return false; if (/(^|[^=!<>])=(?![=>])/.test(s)) return false;   // 12/20 資安：不准指定（x=…），算式只能算、不能改頁面上的變數 if (/\.(?!\d)|(?<!\d)\.(?!\d)/.test(s.replace(/\d*\.\d+(e[+-]?\d+)?|\d+\.(?!\w)/gi, '0'))) return false; for (const id of s.match(/[A-Za-z_$][\w$]*/g) || []) { if (/^\d/.test(id)) continue; if (id.length === 1 || EXPR_NAMES.has(id) || (vars && vars.has(id))) continue; if (/^e[+-]?\d*$/i.test(id)) continue; return false; } return true; }
+  const EXPR_NAMES = new Set(['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'exp', 'log', 'log10', 'log2', 'sqrt', 'cbrt', 'abs', 'pow', 'min', 'max', 'round', 'floor', 'ceil', 'hypot', 'sign', 'sinh', 'cosh', 'tanh', 'PI', 'pi', 'E', 'ln', 'deg', 'sind', 'cosd', 'tand', 'asind', 'acosd', 'atand', 'fact', 'sum', 'prod', 'npdf', 'Infinity', 'NaN', 'true', 'false']); function exprOk(s, vars) { s = String(s).replace(/\bMath\.([A-Za-z0-9_]+)\b/g, (m, n) => EXPR_NAMES.has(n) || /^(LN2|LN10|LOG2E|LOG10E|SQRT2|SQRT1_2)$/.test(n) ? 'PI' : '#'); if (/[^0-9a-zA-Z_+\-*/%(). ,<>=?:!&|\s]/.test(s)) return false; if (/(^|[^=!<>])=(?![=>])/.test(s)) return false; /* 12/20 資安：不准指定（x=…） */ if (/\.(?!\d)|(?<!\d)\.(?!\d)/.test(s.replace(/\d*\.\d+(e[+-]?\d+)?|\d+\.(?!\w)/gi, '0'))) return false; for (const id of s.match(/[A-Za-z_$][\w$]*/g) || []) { if (/^\d/.test(id)) continue; if (id.length === 1 || EXPR_NAMES.has(id) || (vars && vars.has(id))) continue; if (/^e[+-]?\d*$/i.test(id)) continue; return false; } return true; }
   function varsOf(text,upto){const V={};const pre=()=>Object.entries(V).map(([a,b])=>'const '+a+'='+b+';').join('');
     const one=o=>{for(const [k,v] of Object.entries(o||{})){if(!/^[A-Za-z_]\w*$/.test(k))continue;try{if(typeof v!=='number'&&!exprOk(String(v).replace(/^\{=|\}$/g,'').replace(/\^/g,'**'),new Set(Object.keys(V))))throw 0;const val=typeof v==='number'?v:new Function(HELP+'return (()=>{'+pre()+'return ('+String(v).replace(/^\{=|\}$/g,'').replace(/\^/g,'**')+');})();')();if(typeof val==='number'&&isFinite(val))V[k]=val;}catch(e){}}};
     const vm=text.match(/"vars"\s*:\s*(\{[^{}]*\})/);if(vm)try{one(JSON.parse(vm[1]));}catch(e){}
@@ -15158,8 +15294,8 @@ if(V15.beta&&LSG('v15_cont')!=='0')try{const C={arm:0,n:0,hold:false,busyT:0,mic
    改成和手機版一樣：先把老師音量壓低（原本就會壓），再看 0.2 秒——麥克風跟著變小＝是回音，不打斷，並記住這個音量當門檻；仍然大聲＝真的在說話，才送出。 */
 if(V15.beta&&!LSG('v15_gate_old'))try{const f0=Gate.feed.bind(Gate);const G={spkT:0,hot:0,ring:[],chk:null,open:0,eco:0};
   const rms=a=>{let q=0;for(let i=0;i<a.length;i++)q+=a[i]*a[i];return Math.sqrt(q/Math.max(1,a.length));};
-  const base=()=>{try{return +store.get('bargein','0.035')||0.035;}catch(e){return 0.035;}};
-  Gate.feed=function(acc,raw,ms){const now=performance.now(),r=rms(raw),d=ms||100;const spk=V15.__spk!=null?V15.__spk:((typeof aiOn!=='undefined'&&aiOn)||Player.busy());
+  const svOn=()=>{try{return !!(window.__sv&&window.__sv.on());}catch(e){return false;}};const base=()=>{try{return svOn()?(+store.get('bargein_sv','0.006')||0.006):(+store.get('bargein','0.035')||0.035);}catch(e){return 0.035;}};
+  Gate.feed=function(acc,raw,ms){try{window.__sv&&window.__sv.feed(acc instanceof Float32Array?acc:Float32Array.from(acc));}catch(e){}if(window.__micPaused&&window.__micPaused())return true;const now=performance.now(),r=rms(raw),d=ms||100;const spk=V15.__spk!=null?V15.__spk:((typeof aiOn!=='undefined'&&aiOn)||Player.busy());
     /* 第 4 輪：老師被打斷或剛講完的那一瞬間，喇叭的尾音還在麥克風裡，被當成學生說的話（「收到你的卡諾圖題目了…」）→ 停播後 0.45 秒內照樣當回音擋掉（他正在插話時不擋） */
     if(spk)G.lastSpk=now;else if(G.lastSpk&&now-G.lastSpk<450&&!(now<G.open)){return true;}
     if(!spk){G.spkT=0;G.chk=null;G.hot=0;G.ring=[];G.open=0;G.eco*=0.98;return f0(acc,raw,ms);}
@@ -15171,7 +15307,7 @@ if(V15.beta&&!LSG('v15_gate_old'))try{const f0=Gate.feed.bind(Gate);const G={spk
       /* 第 2 輪：原本看 0.2 秒平均，學生講話字和字之間的空檔會被當成「跟著變小」→ 真的插話被當回音丟掉。改看 0.3 秒內的最大值和平均都要明顯變小才算回音，而且回音門檻不要一下拉太高 */
       if(c.mx<c.r0*0.45&&avg<c.r0*0.35){try{window.__duck(false);}catch(e){}G.eco=Math.min(0.3,Math.max(G.eco,c.r0*0.9));try{Ev.add('插話','回音，不打斷 '+c.r0.toFixed(3)+'→'+avg.toFixed(3));}catch(e){}return true;}
       G.open=now+1200;Gate.pre=c.ring.slice(0,-1);try{Ev.add('麥克風開啟','你在說話 '+c.r0.toFixed(3)+'→'+avg.toFixed(3));}catch(e){}return false;}
-    if(r>thr){G.hot+=d;if(G.hot>=200){G.hot=0;try{window.__duck(true);}catch(e){}G.chk={r0:r,n:0,sum:0,ring:G.ring.slice(0)};G.ring=[];}return true;}
+    if(r>thr&&(!svOn()||performance.now()-window.__sv.lastMine()<400)){G.hot+=d;if(G.hot>=200){G.hot=0;try{window.__duck(true);}catch(e){}G.chk={r0:r,n:0,sum:0,ring:G.ring.slice(0)};G.ring=[];}return true;}
     G.hot=Math.max(0,G.hot-d*0.5);G.eco=Math.min(0.5,Math.max(G.eco*0.985,r*1.5));return true;};
   V15.gate=Gate.feed;V15.gateState=G;}catch(e){console.warn('[v15] gate',e);}
 /* 5. 整個螢幕外框的光：連上線＝淡金色細框；你在講話＝金色光暈，跟著你的音量變亮；老師講話＝米紅色光暈呼吸。顏色跟著主題風格（--v15gy／--v15gt）。
@@ -17922,9 +18058,12 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     /* ---- 光圈貼著語音鍵，不凸出膠囊（兩種方向都一樣） ---- */
     'html body.ux.v15m #v15kb #vbtn#vbtn#vbtn .uxR{inset:-1px!important;transform:none!important;--sx:1.07!important;--sy:1.07!important}',
     'html body.ux.v15m #v15kb #vbtn#vbtn#vbtn .uxR::before,html body.ux.v15m #v15kb #vbtn#vbtn#vbtn .uxR::after{inset:-1px!important}',
-    /* ＋鈕跟麥克風同一套黑白（淺色＝白底黑按鈕），不再一綠一黑 */
-    `html body.ux.v15m:not(.agnv):not(.agtype) #v15kb #agPlus#agPlus{background:color-mix(in srgb,var(--ink,#111) 7%,var(--pane,#fff))!important;color:var(--ink,#111)!important}`,
-    'html body.ux.v15m:not(.agnv):not(.agtype) #v15kb #agPlus#agPlus svg{stroke:var(--ink,#111)!important}',
+    /* ＋鈕跟麥克風同一套黑白（淺色＝白底黑按鈕），不再一綠一黑；文字輸入模式的輸入列也一樣（12/20 檢查：原本只套首頁膠囊，打字時＋又變綠） */
+    `html body.ux.v15m #v15kb #agPlus#agPlus{background:color-mix(in srgb,var(--ink,#111) 7%,var(--pane,#fff))!important;color:var(--ink,#111)!important}`,
+    'html body.ux.v15m #v15kb #agPlus#agPlus svg{stroke:var(--ink,#111)!important}',
+    /* 12/20 檢查：左下測試用標籤（#btPill，App 裡已藏）在網頁手機直向會蓋住置中膠囊的＋鍵與文字輸入列（窄螢幕膠囊延伸到左下角）
+       → 直向改放上排左上（圖層鈕右邊、靜音鈕左邊的空位）；橫向膠囊在右側，左下不衝突，照舊 */
+    'html body.v15m:not(.v15land) #btPill#btPill{top:calc(18px + env(safe-area-inset-top,0px))!important;bottom:auto!important;left:calc(58px + env(safe-area-inset-left,0px))!important;max-width:calc(100vw - 170px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
     /* 膠囊外框剪掉往外擴的水波，形狀永遠對稱 */
     'html body.v15m:not(.agnv):not(.agtype) #v15kb#v15kb{overflow:hidden!important}'
   ].join('\n');

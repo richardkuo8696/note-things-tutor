@@ -32,13 +32,17 @@
      根因：以前模型寫的 SVG 直接塞進 innerHTML、只用正規式刪雙引號的 on…=""（單引號、沒引號都能繞過），算式直接丟 new Function；
      而引擎和 App 同網域，模型被講義或對話裡夾帶的內容誘導寫出一段程式，就能讀走登入通行證。
      現在：SVG 先在不會執行任何東西的文件裡解析，只留白名單標籤與屬性；算式只准數字、運算子、括號、已知函式與變數名。 */
-  const SVG_OK = new Set(['svg', 'g', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'text', 'tspan', 'textpath', 'defs', 'marker', 'lineargradient', 'radialgradient', 'stop', 'pattern', 'clippath', 'mask', 'use', 'symbol', 'title', 'desc', 'image', 'style', 'filter', 'fegaussianblur', 'feoffset', 'feblend', 'fecolormatrix', 'fecomposite', 'feflood', 'femerge', 'femergenode', 'fedropshadow', 'femorphology', 'feturbulence', 'fedisplacementmap']);
+  const SVG_OK = new Set(['svg', 'g', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'text', 'tspan', 'textpath', 'defs', 'marker', 'lineargradient', 'radialgradient', 'stop', 'pattern', 'clippath', 'mask', 'use', 'symbol', 'title', 'desc', 'image', 'style', 'filter', 'fegaussianblur', 'feoffset', 'feblend', 'fecolormatrix', 'fecomposite', 'feflood', 'femerge', 'femergenode', 'fedropshadow', 'femorphology', 'feturbulence', 'fedisplacementmap',
+    /* 12/20 檢查：模型自畫圖常用 SMIL 讓東西動（球滾、指針轉），352 清洗時整個拔掉 → 變成靜止圖。動畫標籤本身不會跑程式；
+       唯一危險是把連結類屬性（href）動畫成 javascript: → 下面擋 attributeName 是 href／on… 的，以及值裡有 javascript: 的 */
+    'animate', 'animatetransform', 'animatemotion', 'mpath', 'set']);
   const okUrl = v => /^\s*#/.test(v) || /^\s*data:image\/(png|jpe?g|gif|webp);/i.test(v);
   function cleanSvgTree(root) {
     const bad = []; const walk = n => { for (const c of [...n.children]) { const t = c.localName.toLowerCase();
         if (!SVG_OK.has(t)) { bad.push(c); continue; }
         for (const a of [...c.attributes]) { const nm = a.name.toLowerCase(), v = a.value;
           if (/^on/.test(nm) || nm === 'formaction' || ((nm === 'href' || nm === 'xlink:href' || nm === 'src') && !okUrl(v)) || (nm === 'style' && /url\s*\(\s*['"]?\s*(?!#)|expression\s*\(|@import/i.test(v)) || (/^(fill|stroke|filter|clip-path|mask|marker-(start|mid|end))$/.test(nm) && /url\s*\(\s*['"]?\s*(?!#)/i.test(v))) c.removeAttribute(a.name); }
+        if (/^(animate|animatetransform|animatemotion|set)$/.test(t) && (/href|^\s*on/i.test(c.getAttribute('attributeName') || '') || /javascript:|data:(?!image\/(png|jpe?g|gif|webp);)/i.test(['values', 'from', 'to', 'by'].map(k => c.getAttribute(k) || '').join(' ')))) { bad.push(c); continue; }
         if (t === 'style') c.textContent = c.textContent.replace(/@import[^;]*;?/gi, '').replace(/url\s*\(\s*['"]?\s*(?!#)[^)]*\)/gi, 'none');
         walk(c); } };
     walk(root); bad.forEach(b => b.remove()); return root;

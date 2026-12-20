@@ -1,0 +1,8 @@
+{"title":"mermaid 各型","frames":[
+{"say":"a","show":{"a":{"kind":"graph","src":"sequenceDiagram\n  participant 學生\n  participant 伺服器\n  學生->>伺服器: 登入請求\n  伺服器-->>學生: 通行證"}}},
+{"say":"b","show":{"a":{"kind":"graph","src":"stateDiagram-v2\n  [*] --> 閒置\n  閒置 --> 運轉: 啟動\n  運轉 --> 閒置: 停止\n  運轉 --> [*]"}}},
+{"say":"c","show":{"a":{"kind":"graph","src":"mindmap\n  root((微積分))\n    極限\n    導數\n      連鎖律\n    積分"}}},
+{"say":"d","show":{"a":{"kind":"graph","src":"timeline\n  title 電腦史\n  1946 : ENIAC\n  1971 : 微處理器\n  2007 : iPhone"}}},
+{"say":"e","show":{"a":{"kind":"graph","src":"classDiagram\n  class 動物{\n    +名字\n    +叫()\n  }\n  動物 <|-- 狗"}}},
+{"say":"f","show":{"a":{"kind":"graph","src":"flowchart LR\n  A[開始] --> B{x>0?}\n  B -- 是 --> C[輸出正]\n  B -- 否 --> D[輸出負]"}}}
+]}
