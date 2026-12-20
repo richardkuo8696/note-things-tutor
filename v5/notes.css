@@ -93,3 +93,5 @@ html:not([data-nqstyle])[data-theme=light] :is(#nqMoreM,#nqImgMenu,#nqPBM,aside[
 aside[class*="_sheet_"]:not([data-side=left]):not([data-side=right]){top:calc(var(--v5ft,12px) + 64px)!important;max-height:calc(100dvh - var(--v5ft,12px) - 80px)!important}
 /* 直向平板（寬 800）工具列被 right 負值卡在 638px，內容差 3px 就跑出「還有工具」箭頭蓋住「更多」：改成依內容寬、最多螢幕寬減 24px，右邊多 5px 餘裕 */
 nav[aria-label="工具列"]:not([data-side=left]):not([data-side=right]){right:auto!important;width:max-content!important;max-width:calc(100vw - 24px)!important;padding-right:8px!important}
+/* 深色風格（深夜藍、黑板、深色…）工具列是深色，黑色鋼筆的色點跟底色一樣看不到：黑筆色點加一圈淡白邊 */
+html[data-theme=dark] .pbd[style*="#1d1d1f"] i,html[data-theme=dark] .pbd[style*="#000"] i,html[data-theme=dark] .pbd[style*="#111"] i{outline:1.5px solid rgba(255,255,255,.5);outline-offset:0}
