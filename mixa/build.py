@@ -213,8 +213,8 @@ def cloud_hooks(br):
     br = sub1(br, "Log.add('工具', b.name + '（上課紀錄）'); return; }",
               "Log.add('工具', b.name + '（上課紀錄）'); return; } if (window.__mixCloud && window.__mixCloud.own(b.name)) { T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: window.__mixCloud.call(b.name, b.input || {}) }); Log.add('工具', b.name + '（雲端）'); return; }", '雲端：讀檔在這裡處理')
     # cloud_look 回傳「文字＋圖」陣列（老師看講義那一頁的原圖），工具結果不能一律轉成字串
-    br = sub1(br, "content: String(outs[i] || 'ok').slice(0, 6000) })));",
-              "content: Array.isArray(outs[i]) ? outs[i] : String(outs[i] || 'ok').slice(0, 6000) })));", '雲端：看圖工具回傳圖片')
+    br = sub1(br, "content: String(outs[i] || 'ok').slice(0, 9000) })));",
+              "content: Array.isArray(outs[i]) ? outs[i] : String(outs[i] || 'ok').slice(0, 9000) })));", '雲端：看圖工具回傳圖片')
     return br
 
 
@@ -232,6 +232,18 @@ def lesson_hooks(br):
     br = sub1(br, "try { window.__mixLearner && window.__mixLearner.flush('下課'); } catch (e) {}",
               "try { window.__mixLearner && window.__mixLearner.flush('下課'); } catch (e) {} try { window.__mixLesson && window.__mixLesson.end('下課'); } catch (e) {}", '上課紀錄：下課')
     return br
+
+
+def report_fix(s):
+    """檢測報告（12/20 Richard 貼的報告「你說了 0 句」、看不到開口秒數）：MIX A 的對話走語音橋（bridge），App 那邊的計數沒被叫到；
+    對話事件只留 80 筆（約 2 分鐘），出問題的時段早就被洗掉。報告加上語音橋自己的統計與紀錄，事件改留 300 筆。"""
+    s = sub1(s, "+'）：\\n'+__ev.text():'');};",
+             "+'）：\\n'+__ev.text():'')+(window.__triReport?'\\n\\n'+__triReport():'');};", '報告：加語音橋紀錄')
+    s = sub1(s, "const E={add(k,t){a.push([Date.now(),k,String(t||'').slice(0,70)]);if(a.length>80)a=a.slice(-80);save();},",
+             "const E={add(k,t){a.push([Date.now(),k,String(t||'').slice(0,70)]);if(a.length>300)a=a.slice(-300);save();},", '報告：事件留 300 筆')
+    s = sub1(s, "localStorage.setItem('ntut_ev',JSON.stringify(a.slice(-80)))", "localStorage.setItem('ntut_ev',JSON.stringify(a.slice(-300)))", '報告：事件存 300 筆')
+    s = sub1(s, "text(){return a.slice(-60).map(", "text(){return a.slice(-300).map(", '報告：事件顯示 300 筆')
+    return s
 
 
 def page():
@@ -288,6 +300,7 @@ def page():
     s = asr_aware(s)
     s = compute_lock(s)
     s = mic_sv(s)
+    s = report_fix(s)
     lp = (D / 'learner.js').read_text(encoding='utf8')
     if '</script' in lp:
         sys.exit('[mixa] learner.js 不可含 </script')
