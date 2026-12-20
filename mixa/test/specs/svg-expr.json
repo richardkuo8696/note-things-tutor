@@ -1,0 +1,78 @@
+{
+"title": "svg 逃生口與算式",
+"vars": {
+"omega": 2,
+"amp": "3*omega"
+},
+"frames": [
+{
+"say": "a",
+"show": {
+"a": {
+"kind": "svg",
+"src": "<svg viewBox='0 0 400 200'><defs><marker id='ar' markerWidth='10' markerHeight='10' refX='9' refY='3' orient='auto'><path d='M0,0 L9,3 L0,6 z'/></marker></defs><circle id='ball' cx='50' cy='100' r='20' fill='#e07a3f'><animate attributeName='cx' from='50' to='350' dur='2s' repeatCount='indefinite'/></circle><line x1='20' y1='150' x2='380' y2='150' stroke='#333' marker-end='url(#ar)'/><text x='200' y='40' text-anchor='middle'>等速運動</text><g transform='translate(0,0)'><animateTransform attributeName='transform' type='rotate' from='0 200 100' to='360 200 100' dur='3s' repeatCount='indefinite'/><rect x='190' y='90' width='20' height='20'/></g></svg>"
+}
+}
+},
+{
+"say": "b {=amp*2}",
+"show": {
+"a": {
+"kind": "plot",
+"curves": [
+{
+"f": "3*sin(2*x)",
+"label": "y"
+}
+],
+"x": [
+-3,
+3
+]
+}
+}
+},
+{
+"say": "c",
+"show": {
+"a": {
+"kind": "tangent",
+"f": "x^3-2x",
+"x0": 1
+},
+"b": {
+"kind": "integral",
+"f": "sin(x)+1",
+"a": 0,
+"b": 3
+}
+}
+},
+{
+"say": "d",
+"show": {
+"a": {
+"kind": "taylor",
+"f": "e^x",
+"n": 3
+},
+"b": {
+"kind": "slopefield",
+"f": "x-y"
+}
+}
+},
+{
+"say": "e",
+"show": {
+"a": {
+"kind": "tex",
+"src": [
+"\\int_0^1 x^2\\,dx=\\frac13",
+"\\color{red}{F}=ma"
+]
+}
+}
+}
+]
+}
