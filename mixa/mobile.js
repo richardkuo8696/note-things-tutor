@@ -34,8 +34,8 @@
     `html body.ux.v15m #v15kb #agPlus#agPlus{background:color-mix(in srgb,var(--ink,#111) 7%,var(--pane,#fff))!important;color:var(--ink,#111)!important}`,
     'html body.ux.v15m #v15kb #agPlus#agPlus svg{stroke:var(--ink,#111)!important}',
     /* 12/20 檢查：左下測試用標籤（#btPill，App 裡已藏）在網頁手機直向會蓋住置中膠囊的＋鍵與文字輸入列（窄螢幕膠囊延伸到左下角）
-       → 直向改放上排左上（圖層鈕右邊、靜音鈕左邊的空位）；橫向膠囊在右側，左下不衝突，照舊 */
-    'html body.v15m:not(.v15land) #btPill#btPill{top:calc(18px + env(safe-area-inset-top,0px))!important;bottom:auto!important;left:calc(58px + env(safe-area-inset-left,0px))!important;max-width:calc(100vw - 170px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+       → 直向改放上排左上（圖層鈕右邊、靜音鈕左邊的空位；左上有今日鈕＋圖層鈕兩顆、到 92px，所以從 104px 起，58px 會蓋住圖層鈕）；橫向膠囊在右側，左下不衝突，照舊 */
+    'html body.v15m:not(.v15land) #btPill#btPill{top:calc(18px + env(safe-area-inset-top,0px))!important;bottom:auto!important;left:calc(104px + env(safe-area-inset-left,0px))!important;max-width:calc(100vw - 210px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
     /* 膠囊外框剪掉往外擴的水波，形狀永遠對稱 */
     'html body.v15m:not(.agnv):not(.agtype) #v15kb#v15kb{overflow:hidden!important}'
   ].join('\n');

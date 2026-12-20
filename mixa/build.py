@@ -114,7 +114,10 @@ def mic_sv(s):
     s = sub1(s, "const base=()=>{try{return +store.get('bargein','0.035')||0.035;}catch(e){return 0.035;}};",
              "const svOn=()=>{try{return !!(window.__sv&&window.__sv.on());}catch(e){return false;}};const base=()=>{try{return svOn()?(+store.get('bargein_sv','0.006')||0.006):(+store.get('bargein','0.035')||0.035);}catch(e){return 0.035;}};", '人聲偵測：閘門門檻')
     s = sub1(s, "if(r>thr){G.hot+=d;if(G.hot>=200)",
-             "if(r>thr&&(!svOn()||performance.now()-window.__sv.lastMine()<400)){G.hot+=d;if(G.hot>=200)", '人聲偵測：閘門只認人聲')
+             "if(r>thr){if(svOn()&&performance.now()-window.__sv.lastMine()>=400)return true;G.hot+=d;if(G.hot>=(svOn()?100:200))", '人聲偵測：閘門只認人聲')
+    # 12/20 19:00 Richard：「我一說話老師完全不停」。根因：上面那行原本寫成 r>thr 且「人聲偵測已確認」才累計，否則落到下一行的 else，
+    # 那裡會把這一格的音量當成回音學起來（eco＝音量×1.5）。人聲偵測要約 0.1～0.3 秒才確認，你一開口的那幾格就被當回音，
+    # 門檻立刻被墊到比你的聲音還高，之後怎麼講都過不了 → 老師永遠不停。現在：人聲偵測還沒確認時先等（不累計、也不學成回音）。
     ui = (D / 'mic-ui.js').read_text(encoding='utf8')
     s = sub1(s, '<script id="ntQuota">', '<script id="mxMicUi">\n' + ui + '\n</script><script id="ntQuota">', '麥克風設定')
     return s
