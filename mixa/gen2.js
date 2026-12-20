@@ -228,7 +228,7 @@
     const sc0 = Math.max(1, ...poles.concat(zeros).map(z => C.abs(z))), rootsAt = K => K ? P.roots(P.add(d, P.scale(n, K))) : poles.slice();
     const match = (prev, rs) => { const used = new Set(); return prev.map(pz => { let best = -1, bd = 1e99; rs.forEach((r, j) => { if (used.has(j)) return; const dd = C.abs(C.sub(r, pz)); if (dd < bd) { bd = dd; best = j; } }); used.add(best); return rs[best] || pz; }); };
     const br = Array.from({ length: np }, () => []); let prev = poles.slice(), pK = 0; br.forEach((b, i) => b.push([0, prev[i]]));
-    const push = (K, depth) => { const cur = match(prev, rootsAt(K)), mv = Math.max(...cur.map((z, i) => C.abs(C.sub(z, prev[i])))); if (mv > .03 * sc0 && depth < 9) { push((pK + K) / 2, depth + 1); push(K, depth + 1); return; } prev = cur; pK = K; cur.forEach((z, i) => br[i].push([K, z])); };
+    let budget = 6000; const push = (K, depth) => { const cur = match(prev, rootsAt(K)), mv = Math.max(...cur.map((z, i) => (C.abs(z) > 6 * sc0 && C.abs(prev[i]) > 6 * sc0) ? 0 : C.abs(C.sub(z, prev[i])))); budget--; if (mv > .03 * sc0 && depth < 9 && budget > 0) {   /* 跑到畫面外很遠的根（往 −∞ 的漸近線）不再細分：以前 (s+3)/(s(s+1)) 每一點都細分到底，畫 1.7 秒、SVG 740 KB */ push((pK + K) / 2, depth + 1); push(K, depth + 1); return; } prev = cur; pK = K; cur.forEach((z, i) => br[i].push([K, z])); };
     for (let i = 0; i <= 200; i++) push(Math.pow(10, -3 + i * 7 / 200), 0);
     const Ks = br[0].map(q => q[0]);
     /* 視窗：極點零點附近，往外留一些 */
@@ -398,7 +398,7 @@
      左右極限不同就判斷「極限不存在」；值都是引擎代入算的 ---------- */
   R.limit = async p => {
     const sv = el('svg', {}), small = ph(), a = num(p.a != null ? p.a : p.at != null ? p.at : 1), fL = cmp(p.left || p.f || p.fn || p.expr || '(x^2-1)/(x-1)', ['x']), fR = cmp(p.right || p.f || p.fn || p.expr || '(x^2-1)/(x-1)', ['x']);
-    if (!fL || !fR) { txt(sv, '式子看不懂', 10, 30, { anchor: 'start', fill: RED }); return sv; }
+    if (!fL || !fR) throw new Error('limit：式子看不懂');
     const sp = num(p.span || 2), xr = [a - sp, a + sp], ev = (f, x) => { try { const v = f(x); return isFinite(v) ? v : NaN; } catch (e) { return NaN; } };
     const Lm = ev(fL, a - 1e-7), Rm = ev(fR, a + 1e-7), same = isFinite(Lm) && isFinite(Rm) && Math.abs(Lm - Rm) < 1e-4 * Math.max(1, Math.abs(Lm)), fa = p.fa != null ? num(p.fa) : (p.left || p.right) ? NaN : ev(fL, a);
     const N = 200, seg = (f, x0, x1) => { const out = []; for (let i = 0; i <= N; i++) { const x = x0 + (x1 - x0) * i / N; const y = ev(f, x); if (isFinite(y)) out.push([x, y]); } return out; }, Lp = seg(fL, xr[0], a - 1e-6), Rp = seg(fR, a + 1e-6, xr[1]);
@@ -537,7 +537,7 @@
     el('line', { x1: x0, x2: x0 + Wd, y1: Y(1), y2: Y(1), stroke: GRY, 'stroke-width': 1.3, 'stroke-dasharray': '6 4', 'data-k': 'pd:1atm' }, sv); txt(sv, '1 atm', x0 + Wd - 4, Y(1) - 6, { size: 12, fill: SUB, anchor: 'end' });
     let l1 = co2 ? '1 atm 時 CO₂ 在 −78.5°C 直接昇華（乾冰），三相點在 5.1 atm 以上才會有液體' : '水的固液線往左斜：加壓會讓冰融化（冰比水輕）；1 atm 時 0°C 熔、100°C 沸';
     if (p.point) { const pt = arr(p.point).map(num), t = pt[0], P0 = pt[1], st = (t > D.cp[0] && P0 > D.cp[1]) ? '超臨界流體' : P0 < (t < D.tp[0] ? sublim(t) : vap(Math.min(t, D.cp[0]))) && !(t > D.cp[0] && P0 > D.cp[1]) ? (t > D.cp[0] ? '氣體' : '氣體') : (t < melt(P0) ? '固體' : '液體');
-      const d0 = el('circle', { cx: X(t), cy: Y(P0), r: 7, fill: '#fff', stroke: INK, 'stroke-width': 3, 'data-k': 'pd:pt' }, sv); fadeIn(d0, 2.3); l1 = `${t}°C、${P0} atm 的 ${D.name} 是「${st}」`; }
+      const d0 = el('circle', { cx: X(Math.max(Tr[0], Math.min(Tr[1], t))), cy: Y(Math.max(Pr[0], Math.min(Pr[1], P0 > 0 ? P0 : Pr[0]))), r: 7, fill: '#fff', stroke: INK, 'stroke-width': 3, 'data-k': 'pd:pt' }, sv); fadeIn(d0, 2.3); l1 = `${t}°C、${P0} atm 的 ${D.name} 是「${st}」`; }
     T(sv, l1, 0, y0 + Hd + 64, { size: small ? 13 : 15, weight: 700, anchor: 'start', k: 'pd:t1', begin: 2.3 }); if (p.note) T(sv, p.note, 0, y0 + Hd + 88, { size: 14, fill: SUB, anchor: 'start', k: 'pd:n' });
     return fin(sv, x0 + Wd + 10, y0 + Hd + (p.note ? 96 : 72), 0, 0); };
 
@@ -1763,7 +1763,7 @@
   NETK.forEach(k => { const f0 = R[k]; if (typeof f0 !== 'function' || f0.__net) return;
     const bad = sv => !sv || /NaN|undefined/.test(sv.outerHTML.replace(/data-k="[^"]*"/g, ''));
     const w = async (p, ...rest) => { p = p && typeof p === 'object' ? p : {}; let sv = null; try { sv = await f0(p, ...rest); } catch (e) { sv = null; } if (!(sv instanceof Element)) { if (sv) return sv; } else if (!bad(sv)) return sv;
-      for (const key of Object.keys(p).filter(x => x !== 'kind' && x !== 'note')) { const q = Object.assign({}, p); delete q[key]; let s2 = null; try { s2 = await f0(q, ...rest); } catch (e) { s2 = null; } if (s2 instanceof Element && !bad(s2)) { try { const fx = (s2.getAttribute('data-fixed') || '0 0 400 300').split(' ').map(Number); const t = txt(s2, `（${key} = ${JSON.stringify(p[key]).slice(0, 24)} 看不懂，這張圖用預設值）`, fx[0] + 10, fx[1] + fx[3] + 18, { size: 13, fill: RED, anchor: 'start', weight: 700 }); void t; s2.setAttribute('data-fixed', `${fx[0]} ${fx[1]} ${fx[2]} ${fx[3] + 28}`); } catch (e) { } return s2; } }
+      for (const key of Object.keys(p).filter(x => x !== 'kind' && x !== 'note')) { const q = Object.assign({}, p); delete q[key]; let s2 = null; try { s2 = await f0(q, ...rest); } catch (e) { s2 = null; } if (s2 instanceof Element && !bad(s2)) { console.warn(k + '：參數 ' + key + ' = ' + JSON.stringify(p[key]).slice(0, 60) + ' 看不懂，改用預設'); try { SB.issues.push({ kind: 'param-drop', panel: p.id, msg: k + '.' + key }); } catch (e) { } return s2; }   /* 12/21：除錯字不畫在學生看的圖上（同地圖「找不到」的教訓），只寫主控台 */ }
       throw new Error(k + '：參數無法畫圖'); };
     w.__net = 1; R[k] = w; });
 

@@ -44,7 +44,7 @@ def engine_html():
     n = s.count('src="lib/')
     s = s.replace('src="lib/', 'src="../sbe/lib/')
     s = sub1(s, '<script src="sb.js"></script>',
-             f'<script src="{versioned(ROOT / "engine/dist/kinema.js", "kinema")}"></script><script src="{versioned(ROOT / "sbe/sb.js", "sb", sb_fix)}"></script><script src="{versioned(D / "kin-host.js", "kin-host")}"></script><script src="{versioned(D / "gen.js", "gen")}"></script><script src="{versioned(D / "geo.js", "geo")}"></script><script src="{versioned(D / "gen2.js", "gen2")}"></script><script src="{versioned(D / "ckt.js", "ckt")}"></script>', 'sb.js')
+             f'<script src="{versioned(ROOT / "engine/dist/kinema.js", "kinema")}"></script><script src="{versioned(ROOT / "sbe/sb.js", "sb", sb_fix)}"></script><script src="{versioned(D / "kin-host.js", "kin-host")}"></script><script src="{versioned(D / "gen.js", "gen")}"></script><script src="{versioned(D / "styles.js", "styles")}"></script><script src="{versioned(D / "geo.js", "geo")}"></script><script src="{versioned(D / "gen2.js", "gen2")}"></script><script src="{versioned(D / "ckt.js", "ckt")}"></script>', 'sb.js')
     s = sub1(s, '<title>分鏡引擎畫面</title>', '<title>MIX A 引擎畫面</title>', '標題')
     # 畫面大小跟著外層畫板（?w=&h=）：舞台 CSS 也要跟著變
     s = sub1(s, '<div id="stage"', '<script>{const q=new URLSearchParams(location.search),w=+q.get("w")||1280,h=+q.get("h")||800;document.write("<style>#stage{width:"+Math.max(560,Math.min(2600,w))+"px!important;height:"+Math.max(400,Math.min(2000,h))+"px!important}#hl{width:100%!important;height:100%!important}</style>");}</script><div id="stage"', '舞台大小')
@@ -418,7 +418,7 @@ def page():
              "const NVL=()=>!!(window.__quiet&&__quiet.on)&&PHONE_NV();const NV=()=>false;window.__agMute=NV;", '文字輸入模式老師照樣出聲')
     s = sub1(s, "setInterval(()=>{const nv=NV();if(nv&&!A._nv){try{const L=window.__qlive?__qlive():{};if(L.want&&window.__qstop)__qstop();}catch(e){}}A._nv=nv;",
              "setInterval(()=>{const nv=NVL();A._nv=nv;", '文字輸入模式不關語音連線')
-    for nm in ('speed', 'ux', 'motion', 'textmode', 'mobile', 'ui2'):
+    for nm in ('speed', 'ux', 'motion', 'textmode', 'mobile', 'ui2', 'skin'):
         code = (D / (nm + '.js')).read_text(encoding='utf8')
         if '</script' in code:
             sys.exit('[mixa] ' + nm + '.js 不可含 </script')
