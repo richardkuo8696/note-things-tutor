@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.0223）
+/* Note Things Beta：三段式語音轉接層（build 1220.0226）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -130,6 +130,14 @@ const sameDraw = (a, b) => { a = String(a || '').replace(/\s/g, ''); b = String(
 const BARGE = () => !!window.__vlab && LS.get('vc_barge', '1') !== '0';
 const OPENER = () => LS.get('beta_opener2', '0') === '1';
 const FIRSTDRAW = () => LS.get('beta_firstdraw', '1') !== '0';
+/* 快速接著教（12/20 Richard 要的「第一點」，可切換比較：網址加 ?fast=1 開、?fast=0 關，記在 localStorage mixa_fast）：
+   學生發問的回合本來就跳過大腦、直接交給分鏡老師邊畫邊講；但「接著教下一段」和學生只回「好／繼續／懂了」時，
+   還要先等大腦（Sonnet）想好再呼叫 show，分鏡老師（另一個 Sonnet）才開始寫 → 兩個 Sonnet 串在一起。
+   開啟後這兩種回合也直接交給分鏡老師，大腦在這段講稿寫完後照常接手（決定下一段、何時停下來問）。 */
+try { const f = new URLSearchParams(location.search).get('fast'); if (f === '1' || f === '0') localStorage.setItem('mixa_fast', f); } catch (e) {}
+const FAST = () => LS.get('mixa_fast', '0') === '1';
+const CONT_RE = /^（系統：學生在聽，沒有開口/;
+const OKRE = /^(好|好的|好啊|對|嗯|ok|okay|可以|繼續|往下|下一個|然後呢|懂了|知道了|了解|有懂|我懂了|聽懂了|沒問題|是|是的)+$/i;
 function kC() { let k = LS.get('ntut_claude_key').trim(); if (k) return k;
   k = LS.get('nqt_nbrain_key').trim(); if (/^sk-ant-/.test(k)) return k;
   try { const c = JSON.parse(LS.get('nt_dev') || 'null'); if (c && c.text && /^sk-ant-/.test(c.text.key || '')) return c.text.key; } catch (e) {} return ''; }
@@ -745,6 +753,11 @@ class TriLive extends EventTarget {
      App 的 Haiku 邊寫邊畫（第一個東西約 1.5 秒上板）。打招呼、附和這種短句在本機就略過。 */
   firstDraw(T, text) { const tool = this.tools.find(t => t.name === 'show'); text = String(text || '').trim(); if (!tool || !text) return null;
     const n = norm(text);
+    const contK = FAST() && MSYNC() && (CONT_RE.test(text) ? 'cont' : OKRE.test(n) ? 'ok' : '');
+    if (contK) { const id = 'fd' + Date.now().toString(36); T.wait[id] = () => { delete T.wait[id]; }; this.watchBoard(T);
+      T.fdNar = this.narExpect(T); T.fdSync = true; T.shows = 1; T.lat.plan = now(); Log.add('第一張圖', '快速接著教：跳過大腦，直接交給分鏡老師（' + (contK === 'ok' ? '學生說「' + text.slice(0, 12) + '」' : '自動接著教') + '）');
+      const req = (contK === 'ok' ? '學生剛說：「' + text.slice(0, 40) + '」。' : '學生在聽、沒有開口，代表聽懂了。') + '接著教這個主題下一個還沒講過的新重點（看最近的對話：老師上一段講到哪、問了什麼、學生怎麼回答），沿著原本的教學順序往前推一步，不要重講已經講過的內容。如果老師剛問學生要不要做某件事（例如看例題、練習、換主題），學生說好就照那件事做。整個主題都講完了，就小結並在 ask 出一題考他。由你一邊畫一邊講（每格的 say 會用老師的聲音念給學生聽）。';
+      this.emit({ toolCall: { functionCalls: [{ id, name: 'show', args: { request: req } }] } }); T.fdReq = req; return true; }
     if (n.length < 4 || /^(嗨|哈囉|hi|hello|你好|謝謝|好|對|嗯|ok|不用|沒有|可以|繼續|是|不是|懂了|知道了|了解)+$/i.test(n) || isFiller(text)) { Log.add('第一張圖', '短句不畫：' + text.slice(0, 20)); return null; }
     const id = 'fd' + Date.now().toString(36); T.wait[id] = () => { delete T.wait[id]; };
     const go = (req, subject) => { if (T.cut) return; T.fdReq = req; FD.reqs.push(req); if (FD.reqs.length > 6) FD.reqs.shift();
@@ -793,7 +806,7 @@ class TriLive extends EventTarget {
     /* 學生說話／打字的回合：Haiku 畫第一張與 Sonnet 開口同時開跑（不互等） */
     let fdSys = null;
     HUB.cur = this;
-    if (o.opener && FIRSTDRAW() && /學生|打字/.test(o.why || '') && this.firstDraw(T, o.text)) { T.fdOn = true;
+    if (o.opener && FIRSTDRAW() && (/學生|打字/.test(o.why || '') || (FAST() && MSYNC() && CONT_RE.test(o.text || ''))) && this.firstDraw(T, o.text)) { T.fdOn = true;
       if (!T.fdSync) fdSys = { role: 'system', content: '（白板）畫圖助手正依學生這句話畫「第一張圖」，幾秒內就出現在白板上。這張不用你畫：先不要呼叫 show，直接開口講解（可以說「我們看圖」）。講完第一段後，講到需要第二張圖（例如下一個步驟、旋轉、受力變化、推導的下一步）就呼叫 show 畫第二張，再接著講。' }; }
     if (o.opener && OPENER()) { op = await this.opener(T); if (T.cut) return; if (op) { T.tts.text('', true); T.flushed = true; T.since = 0; T.needSoon = true; } }
     else T.lat.opDone = now();
