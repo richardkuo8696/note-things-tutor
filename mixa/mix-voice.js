@@ -224,9 +224,16 @@ const SBV=(()=>{
   /* 預熱：分鏡固定規則（約 2.4 萬字）放進快取。快取 5 分鐘沒用就過期，過期後第一個分鏡要重新預填（慢、而且貴 25 倍）。
      上課開始、你一開口、或上課中閒置超過 4.5 分鐘時，先送一個不產生任何輸出的請求（max_tokens 0）把快取寫好或續命；之後真的畫圖就直接讀快取。
      費用：續命一次約 US$0.0015（讀快取價），只在語音上課中做。localStorage mixa_warm=0 關。 */
+  /* 12/20 晚 Richard：兩個測試版（正式版 mixa.html 沒有 __mixVar，照舊）。
+     A 版 mixa-s.html：分鏡仍是 Sonnet、照舊有思考；學生剛說完時，先用同一套分鏡規則送一個「不思考、只寫一句接話」的 Sonnet 請求（約 1 秒出聲），
+       接話寫完才開始思考、寫分鏡，分鏡知道老師已經說了什麼 → 兩邊不會矛盾（Richard 選這種，不要兩個請求同時跑）。插話後下一段先回答、再把沒講完的接回來。
+     B 版 mixa-h.html：分鏡、老師、路線全部 Haiku，不接話、直接做。 */
+  const VAR=()=>window.__mixVar||'';const SBM=()=>VAR()==='h'?'claude-haiku-5-5':'claude-sonnet-5-5';
+  const ACK_NOTE='\n\n【這次只要先接一句話】現在不要寫分鏡。白板畫面和正式講解等一下才會寫好，你先用一句很短、自然的話（6 到 22 個字）回應學生，讓他知道你聽到了：例如照他剛說的要求說你會怎麼帶他看、請他稍等你畫給他看、或說他也可以先問別的。依剛才的對話判斷怎麼說，不要每次都同一句。只輸出這句話本身（純文字，不要 JSON、引號或括號）：不要講內容、結論、數字或公式，不要判斷他答對或答錯，不要問學科問題。如果學生只是在回答你的問題、說好、說繼續，或這時不需要接話，只輸出一個字：略';
+  const HK_Q='\n\n【品質】每一格都要有一張貼切的圖（流程、比較、時間軸、地圖、電路、示意圖…），不要整格只有文字或公式卡；條件、數值要講完整（例如振盪要同時講相位和增益條件），講到背後的原因那一層，不只描述表面；要問學生的問題只寫在 ask，最後一格的 say 不要再問一次。';
   let warmT=-1e9;const sbFixed=()=>AP+FIRST+(SYNC()?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE);
   window.__mixCacheWarm=why=>{if(LSG('mixa_warm')==='0'||T()-warmT<240000)return;warmT=T();const M={};
-    Claude.call({system:sbSys(sbFixed(),''),messages:[{role:'user',content:'warmup'}],m:'claude-sonnet-5-5',effort:'low',max_tokens:0,timeout:20000,task:'sbwarm',meta:M})
+    Claude.call({system:sbSys(sbFixed(),''),messages:[{role:'user',content:'warmup'}],m:SBM(),effort:'low',max_tokens:0,timeout:20000,task:'sbwarm',meta:M})
       .then(()=>log('MIX A','預熱分鏡快取（'+(why||'')+'）'+((T()-M.t0)/1000).toFixed(1)+' 秒')).catch(e=>{warmT=-1e9;log('MIX A','預熱失敗：'+String(e&&e.message||e).slice(0,30));});};
   setInterval(()=>{try{const L=window.__triLive;if(L&&L.readyState===1&&T()-warmT>270000)window.__mixCacheWarm('上課中續命');}catch(e){}},30000);
   const sbSys=(fixed,vary)=>[{type:'text',text:fixed,cache_control:{type:'ephemeral'}}].concat(vary?[{type:'text',text:vary}]:[]);
@@ -409,7 +416,8 @@ const SBV=(()=>{
       if(full.length>had.length&&full.startsWith(had)){a.h.say(k,full.slice(had.length));a.said[k]=full;}
       if(!done)break;k++;}
     /* 最後要問學生的問題（ask）：寫完整才念，接在最後一格後面；有 ask＝這段念完要停下等他 */
-    if(!a.askSaid&&a.said.length){const am=text.slice(fi).match(/\]\s*,\s*"ask"\s*:\s*"((?:[^"\\]|\\.)*)"/);if(am){const q=unq(am[1]).trim();if(q){a.askSaid=q;a.h.say(a.said.length-1,(/[。！？!?]$/.test(a.said[a.said.length-1]||'')?'':'。')+q);}}}}
+    if(!a.askSaid&&a.said.length){const am=text.slice(fi).match(/\]\s*,\s*"ask"\s*:\s*"((?:[^"\\]|\\.)*)"/);if(am){const q=unq(am[1]).trim();if(q){a.askSaid=q;const lastQ=(String(a.said[a.said.length-1]||'').match(/[^。！？!?]*[？?]\s*$/)||[''])[0];if(VAR()&&lastQ&&askSame(lastQ,q)){log('MIX A','最後一格已經問過，不重複念問題');}else a.h.say(a.said.length-1,(/[。！？!?]$/.test(a.said[a.said.length-1]||'')?'':'。')+q);}}}}
+  function askSame(x,y){const n=t=>String(t).replace(/[\s，。！？,.!?、「」『』：:；;]/g,'');x=n(x);y=n(y);if(!x||!y)return false;if(x.includes(y)||y.includes(x))return true;const bg=t=>{const o=new Set();for(let i=0;i+1<t.length;i++)o.add(t.substr(i,2));return o;};const A1=bg(x),B1=bg(y);let c=0;A1.forEach(z=>{if(B1.has(z))c++;});return c/Math.max(1,Math.min(A1.size,B1.size))>=0.6;}
   async function draw(job){remountIfNeeded();mount();
     if(job.auto&&SYNC()){log('MIX A','語音同步中：畫面跟著老師的話走，不另外自動補圖');return;}const id=++V15.n,my=++run;V15.busy++;try{GT.status('畫圖中…');}catch(e){}
     const prevA=A;if(prevA&&prevA.frames.length)H.push({q:prevA.q,says:prevA.frames.map(x=>(x.final||x.raw).say)});while(H.length>3)H.shift();
@@ -420,9 +428,22 @@ const SBV=(()=>{
     try{await waitReady();if(A!==a)return;if(a.kids.length)log('MIX A','可用 Kinema 學科包：'+a.kids.join('、'));
       const ctx=H.length?'\n\n畫面上剛才已經畫過（這次是接著講或換題；不要重畫一樣的，直接畫新的內容）：\n'+H.map(h=>'畫過：'+h.q.slice(0,120)+'\n旁白：'+h.says.join(' / ').slice(0,300)).join('\n'):'';
       const img=V15.imgFor?V15.imgFor(job.req):null;const user='要畫的內容（老師的要求）：\n'+A.q+ctx+(h&&h.ctx?'\n\n最近的對話：\n'+String(h.ctx).slice(-1200):'');
-      const content=img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:'（上面是學生上傳的照片）\n'+user}]:user;
+      let user2=user;
+      if(VAR()==='s'&&h){try{const ct=window.__mixHub.cut&&window.__mixHub.cut();if(ct&&prevA&&prevA.h&&prevA.h.id===ct.id&&Date.now()-ct.t<180000){const n=prevA.frames.length,rem=prevA.frames.slice(ct.k+1).map(x=>(x.final||x.raw).say).filter(Boolean);
+        if(rem.length||!prevA.done){const pq=(prevA.q.match(/「([^」]{1,80})」/)||[0,prevA.q.slice(0,60)])[1];user2+='\n\n【剛才被打斷】上一段（講「'+pq+'」）只講到第 '+(ct.k+1)+' 格'+(prevA.done?'（共 '+n+' 格）':'')+'學生就插話了。'+(rem.length?'還沒講到的部分：'+rem.join(' / ').slice(0,500)+'。':'')+'這次先回答學生剛說的；答完如果剛才那段還沒講完、而且跟現在的內容相關，就用一句話接回去（例如「好，我們回到剛才那張圖」），把沒講完的重點接著講完（可以把剛才那張圖畫回來），不要從頭重講。學生改問別的主題就不用接回。';log('MIX A','剛才第 '+(ct.k+1)+' 格被打斷，這段先回答再接回');}}}catch(e){}}
+      if(VAR()==='s'&&h&&h.ack&&!job.fine&&!img&&/^學生剛說：「/.test(A.q)&&!/接著教這個主題下一個/.test(A.q)){
+        /* A 版先接話（Richard「那你試試看」：兩個請求同時發）：接話不思考（call0 task sback → between_tools），只寫一句，約 1 秒出聲；
+           分鏡同時開始、照舊思考。接話只准表示聽到、照他的意思講、請他稍等或先問別的，不講內容 → 不會跟分鏡矛盾。分鏡的第 0 格已經開始念就不念接話。 */
+        const am={};let said=0,stop=false,ack='';const t0=T();
+        Claude.call({meta:am,system:sbSys(AP+FIRST+VOICE_SYNC+TEACH_SB()+CLEAR,ACK_NOTE),messages:[{role:'user',content:user2}],m:'claude-sonnet-5-5',effort:'low',max_tokens:80,timeout:3500,task:'sback',
+          onText:(d,text)=>{if(A!==a||stop)return;const tx=String(text||'').replace(/^[\s"「『]+/,'');if(/^略/.test(tx)){stop=true;try{am.abort&&am.abort();}catch(e){}return;}
+            const m=tx.match(/^[\s\S]*?[。！？!?]/),body=(m?m[0]:tx).replace(/[」』"]+$/,'');if(/[{\[]/.test(body)){stop=true;try{am.abort&&am.abort();}catch(e){}return;}
+            if(body.length>said){h.ack(body.slice(said));said=body.length;ack=body;}if(m){stop=true;try{am.abort&&am.abort();}catch(e){}h.ack('',true);}}})
+          .catch(()=>{}).then(()=>{if(A!==a)return;if(ack&&!stop)h.ack('',true);log('MIX A','接話'+(ack?'：'+ack:'：這次不用')+'（'+((T()-t0)/1000).toFixed(1)+' 秒）');});
+        user2+='\n\n（老師在你寫這段的同時，可能已經先用一句話回應了學生，例如說收到、照他的意思講、請他稍等。第 0 格直接進入內容，不要再說收到、好的、我來畫給你看這類開場話。）';}
+      const content=img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:'（上面是學生上傳的照片）\n'+user2}]:user2;
       for(let tryN=0;tryN<2;tryN++){let seen=0;
-        try{if(!job.fine)warmT=T();const r=await Claude.call({meta:(A.meta={}),system:sbSys(AP+FIRST+(h?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE),kinSec(a.kids)+genx(gxTxt(A.q))),messages:[{role:'user',content}],m:'claude-sonnet-5-5',effort:job.fine?'medium':'low',max_tokens:job.fine?9000:6000,timeout:job.fine?120000:60000,task:'sbdraw',
+        try{if(!job.fine)warmT=T();const r=await Claude.call({meta:(A.meta={}),system:sbSys(AP+FIRST+(h?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE),kinSec(a.kids)+genx(gxTxt(A.q))+(VAR()==='h'?HK_Q:'')),messages:[{role:'user',content}],m:SBM(),effort:job.fine?'medium':'low',max_tokens:job.fine?9000:6000,timeout:job.fine?120000:60000,task:'sbdraw',
             onText:(d,text)=>{if(A!==a)return;says(a,String(text||''));const s=scan(String(text||''));if(s.title)A.title=s.title;while(seen<s.frames.length){const f=s.frames[seen++];if(okFrame(f)){if(!A.f0)A.f0=T();A.frames.push({raw:tag(f,a)});push(my);}}}});
           if(A!==a)return;
           says(a,String(r&&r.text||''));
