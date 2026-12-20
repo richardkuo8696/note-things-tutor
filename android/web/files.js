@@ -297,6 +297,8 @@
   var closeOld = function () { try { var l = lib(), s = st(); if (l && s && s.open) l.set(Object.assign({}, s, { open: false })); } catch (e) {} };
   var show = function () {
     if (shown) return; shown = true; page();
+    /* 配色先套好再顯示：原本等外框每 0.4 秒輪詢才換色，第一次打開會先閃一下深色再變淺色 */
+    try { var P0 = parent.__v5PalNow && parent.__v5PalNow(); if (P0 && window.__v5Pal) window.__v5Pal(P0); } catch (e) {}
     closeOld();
     clearTimeout(outT); document.documentElement.classList.remove('nt-files-out', 'nt-files-hold');
     document.documentElement.classList.add('nt-files');
@@ -319,7 +321,7 @@
     /* 先讓編輯頁在檔案頁底下畫好（這一下最花時間，被蓋著看不到），畫好後檔案頁才淡出 */
     var h = document.documentElement; h.classList.remove('nt-files', 'nt-org'); h.classList.add('nt-files-hold');
     clearTimeout(outT);
-    var go = function () { if (shown) return; h.classList.remove('nt-files-hold'); h.classList.add('nt-files-out'); outT = setTimeout(function () { h.classList.remove('nt-files-out'); }, 240); };
+    var go = function () { if (shown) return; h.classList.remove('nt-files-hold'); h.classList.add('nt-files-out'); outT = setTimeout(function () { h.classList.remove('nt-files-out'); }, 380); };
     /* 等到連續兩格都順（編輯頁忙完）才開始淡出，最多等 0.7 秒 */
     var t0 = performance.now(), last = t0, ok = 0, done = false;
     var tick = function (t) {
