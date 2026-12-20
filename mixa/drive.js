@@ -1,0 +1,80 @@
+/* MIX A 學習檔案同步到自己的 Google 雲端硬碟（Richard 12/20「第 0 步：自用版」）。
+   - 只用 drive.file 權限：App 只看得到自己建的檔案。雲端硬碟裡會有「Note Things」資料夾，裡面一個「學習檔案.json」。
+   - 網頁直接用 Google Identity Services 拿短效權杖（約 1 小時），不經過我們的伺服器。
+   - 連上時先把雲端那份合併進來（各項以較新的為準），之後本機一有變動，5 秒後上傳。
+   - 權杖過期就在下一次按「同步」或開設定時重新拿；App 內嵌網頁（APK）不能登入 Google，請用瀏覽器開網頁版。
+   用戶端 ID 是公開資訊（不是密碼）；也可用 localStorage mixa_gdrive_cid 覆蓋。localStorage mixa_gdrive=1 表示使用者連過。 */
+(() => {
+  'use strict';
+  if (window.__mixDrive) return;
+  const CID = (() => { try { return localStorage.getItem('mixa_gdrive_cid') || '@@GDRIVE_CID@@'; } catch (e) { return '@@GDRIVE_CID@@'; } })();
+  const SCOPE = 'https://www.googleapis.com/auth/drive.file', FOLDER = 'Note Things', FILE = '學習檔案.json', API = 'https://www.googleapis.com/drive/v3', UP = 'https://www.googleapis.com/upload/drive/v3';
+  const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  const ready = () => !!CID && !/@@/.test(CID);
+  const inApp = /; wv\)|NoteThingsApp/i.test(navigator.userAgent);
+  let tok = '', exp = 0, tc = null, fileId = LS.get('mixa_gdrive_file') || '', timer = 0, state = '', busy = false;
+  const setSt = s => { state = s; document.querySelectorAll('.mxDrvSt').forEach(e => { e.textContent = s; }); };
+  const log = (a, b) => { try { const B = window.__mixBr; B && B.log ? B.log(a, b) : console.log('[' + a + ']', b); } catch (e) {} };
+
+  function loadGis() { return new Promise((ok, no) => { if (window.google && google.accounts && google.accounts.oauth2) return ok();
+    const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = () => ok(); s.onerror = () => no(new Error('載入 Google 登入失敗')); document.head.appendChild(s); }); }
+  async function token(interactive) {
+    if (tok && Date.now() < exp - 60000) return tok;
+    if (!ready()) throw new Error('還沒設定 Google 用戶端 ID');
+    if (inApp) throw new Error('App 裡不能登入 Google，請用瀏覽器開網頁版');
+    await loadGis();
+    return new Promise((ok, no) => {
+      tc = google.accounts.oauth2.initTokenClient({ client_id: CID, scope: SCOPE,
+        callback: r => { if (r && r.access_token) { tok = r.access_token; exp = Date.now() + (+r.expires_in || 3600) * 1000; LS.set('mixa_gdrive', '1'); ok(tok); } else no(new Error((r && r.error) || '沒有授權')); },
+        error_callback: e => no(new Error(e && e.type === 'popup_closed' ? '登入視窗被關掉了' : e && e.type === 'popup_failed_to_open' ? '登入視窗被擋，請按「同步」再試' : '登入失敗')) });
+      tc.requestAccessToken({ prompt: interactive ? '' : 'none' });
+    });
+  }
+  async function api(url, o = {}) {
+    const t = await token(false); const r = await fetch(url, Object.assign({}, o, { headers: Object.assign({ Authorization: 'Bearer ' + t }, o.headers || {}) }));
+    if (r.status === 401) { tok = ''; throw new Error('授權過期，請按「同步」'); }
+    if (r.status === 404) { const e = new Error('找不到檔案'); e.nf = 1; throw e; }
+    if (!r.ok) throw new Error('雲端硬碟錯誤 ' + r.status);
+    return r; }
+  const q = s => encodeURIComponent(s);
+  async function findFile() {
+    if (fileId) return fileId;
+    const fr = await (await api(API + '/files?q=' + q("name='" + FOLDER + "' and mimeType='application/vnd.google-apps.folder' and trashed=false") + '&fields=files(id)&spaces=drive')).json();
+    let folder = fr.files && fr.files[0] && fr.files[0].id;
+    if (!folder) folder = (await (await api(API + '/files?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: FOLDER, mimeType: 'application/vnd.google-apps.folder' }) })).json()).id;
+    const ff = await (await api(API + '/files?q=' + q("name='" + FILE + "' and '" + folder + "' in parents and trashed=false") + '&fields=files(id)&spaces=drive')).json();
+    let id = ff.files && ff.files[0] && ff.files[0].id;
+    if (!id) id = (await (await api(API + '/files?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: FILE, parents: [folder], mimeType: 'application/json' }) })).json()).id;
+    fileId = id; LS.set('mixa_gdrive_file', id); return id; }
+  async function pull() { const L = window.__mixLearner; const id = await findFile();
+    const r = await api(API + '/files/' + id + '?alt=media'); const t = await r.text(); if (!t.trim()) return false;
+    let j = null; try { j = JSON.parse(t); } catch (e) { return false; } return L && L.mergeData(j); }
+  async function push() { const L = window.__mixLearner; if (!L) return; const id = await findFile();
+    await api(UP + '/files/' + id + '?uploadType=media', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(L.exportData()) }); }
+  async function sync(interactive) {
+    if (busy) return; busy = true; setSt('同步中…');
+    try { await token(interactive);
+      try { await pull(); } catch (e) { if (e.nf) { fileId = ''; LS.set('mixa_gdrive_file', ''); await pull(); } else throw e; }
+      await push(); setSt('已同步 ' + new Date().toLocaleTimeString('zh-TW', { hour12: false })); log('雲端硬碟', '學習檔案已同步'); }
+    catch (e) { setSt(e.message || String(e)); log('雲端硬碟', '同步失敗：' + (e.message || e)); }
+    finally { busy = false; } }
+  function dirty() { if (LS.get('mixa_gdrive') !== '1') return; clearTimeout(timer);
+    timer = setTimeout(() => { if (tok && Date.now() < exp - 60000) sync(false); else setSt('有新內容還沒上傳，按「同步」'); }, 5000); }
+  function off() { try { if (tok && window.google) google.accounts.oauth2.revoke(tok, () => {}); } catch (e) {} tok = ''; exp = 0; fileId = ''; LS.set('mixa_gdrive', '0'); LS.set('mixa_gdrive_file', ''); setSt('已中斷連線（雲端上的檔案還在）'); render(); }
+
+  /* 設定頁：放在「學習檔案」區塊最下面 */
+  function render() { document.querySelectorAll('.mxDrv').forEach(d => { const on = LS.get('mixa_gdrive') === '1';
+    d.querySelector('[data-a=go]').textContent = on ? '同步' : '連接 Google 雲端硬碟'; d.querySelector('[data-a=off]').style.display = on ? '' : 'none'; }); }
+  function inject() { document.querySelectorAll('.mxLpBlk').forEach(b => { if (b.querySelector('.mxDrv')) return;
+    const d = document.createElement('div'); d.className = 'mxDrv';
+    d.innerHTML = '<span>Google 雲端硬碟</span><small>存到你自己雲端硬碟的「Note Things」資料夾，換裝置也能接著用。App 只看得到自己建的檔案。</small>' +
+      '<div class="row"><button type="button" data-a="go"></button><button type="button" data-a="off">中斷連線</button></div><small class="mxDrvSt"></small>';
+    d.querySelector('[data-a=go]').onclick = () => sync(true);
+    d.querySelector('[data-a=off]').onclick = off;
+    if (!ready()) d.querySelector('.mxDrvSt').textContent = '雲端硬碟功能還沒設定好';
+    else if (inApp) d.querySelector('.mxDrvSt').textContent = 'App 裡不能登入 Google，請用瀏覽器開網頁版連接';
+    else if (state) d.querySelector('.mxDrvSt').textContent = state;
+    b.appendChild(d); render(); }); }
+  setInterval(inject, 1500);
+  window.__mixDrive = { sync, dirty, off, state: () => state };
+})();
