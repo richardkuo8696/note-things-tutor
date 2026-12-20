@@ -1745,7 +1745,6 @@
     paper(sv, small ? 360 : W + 10, Math.max(cy + s + 20, yy), 0, 0);
     return fin(sv, small ? 360 : W + 10, Math.max(cy + s + 20, yy), 0, 0); };
 
-<<<<<<< HEAD
   /* ======== 安全網：元件畫出 NaN（參數看不懂）時，一次拿掉一個參數重畫，找到是哪個參數壞掉；
      重畫成功就在圖下方註明「某參數看不懂、改用預設」，都不行就丟錯讓分鏡改顯示文字，不會給學生看一張壞圖 ======== */
   const NETK = Object.keys(R).filter(k => !NET0.has(k));
@@ -1756,6 +1755,4 @@
       throw new Error(k + '：參數無法畫圖'); };
     w.__net = 1; R[k] = w; });
 
-=======
->>>>>>> origin/main
 })();
