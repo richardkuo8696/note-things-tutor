@@ -157,11 +157,13 @@ const SBV=(()=>{
       '• standing：駐波（弦、開管、閉管；每個諧音的 λ、f、波節由引擎算，弦會振動）。{"kind":"standing","type":"string|open|closed","L":1,"v":340,"ns":[1,2,3]}（閉管只會有奇數諧音）。\n'+
       '• rolling：斜面滾動比賽（ring 圓環、disk 圓盤、cylinder、shell 空心球、sphere 實心球、block 無摩擦滑塊；a、到底時間、名次由引擎算，物體邊滾邊轉）。{"kind":"rolling","angle":30,"L":2,"objects":["ring","disk","sphere"]}。\n'+
       '• relativity：狹義相對論光鐘（靜止與移動的鐘並排，γ、時間膨脹、長度收縮由引擎算）。{"kind":"relativity","beta":0.8,"t0":1,"L0":1}。\n'],
-    lang:[/國文|語文|文言|古文|詩|詞|曲|李白|杜甫|蘇軾|唐|宋|課文|完成式|進行式|簡單式|過去式|現在式|未來式|被動式|成語|修辭|論語|孟子|英文|english|grammar|文法|時態|tense|單字|字根|字首|字尾|vocab|閱讀|翻譯/i,
+    lang:[/國文|語文|文言|古文|詩|詞|曲|李白|杜甫|蘇軾|唐|宋|課文|完成式|進行式|簡單式|過去式|現在式|未來式|被動式|成語|修辭|論語|孟子|英文|english|grammar|文法|時態|tense|單字|字根|字首|字尾|vocab|閱讀|翻譯|修辭|譬喻|明喻|暗喻|借喻|略喻|轉化|擬人|誇飾|映襯|排比|對偶|層遞|設問|激問|頂真|類疊|借代|句型|子句|clause|關係代名詞|先行詞|補語|受詞|五大句型/i,
       '• poem：詩詞（一句句出現、韻腳自動圈在偶數句末，可給 rhyme 指定第幾句押韻、pairs 標對仗、notes 加註，vertical 直書）。{"kind":"poem","title":"靜夜思","author":"李白","lines":["床前明月光","疑是地上霜","舉頭望明月","低頭思故鄉"],"rhyme":[0,1,3],"notes":{"疑":"好像"}}。\n'+
       '• gloss：文言文逐詞解釋（每個詞一格、下面寫意思、tag 寫詞性或通假，hl 標現在講的詞，最後白話翻譯）。{"kind":"gloss","words":[{"t":"學","n":"學習"},{"t":"而","n":"表承接","tag":"連詞"}],"hl":[1],"tr":"學了又按時溫習它"}。\n'+
       '• tense：英文時態時間線（依時態名稱畫標準示意圖、寫公式與用法）。{"kind":"tense","tense":"present perfect","sentence":"I have lived here for five years.","tr":"我住這裡五年了"}；中文名也可（現在完成式）。\n'+
-      '• morph：英文字根拆解（字首藍、字根橘、字尾綠，意思相加，同字根的字）。{"kind":"morph","word":"unbelievable","parts":[{"t":"un","type":"prefix","m":"不"},{"t":"believ","type":"root","m":"相信"},{"t":"able","type":"suffix","m":"能…的"}],"mean":"難以置信的","family":["belief"]}。\n'],
+      '• morph：英文字根拆解（字首藍、字根橘、字尾綠，意思相加，同字根的字）。{"kind":"morph","word":"unbelievable","parts":[{"t":"un","type":"prefix","m":"不"},{"t":"believ","type":"root","m":"相信"},{"t":"able","type":"suffix","m":"能…的"}],"mean":"難以置信的","family":["belief"]}。\n'+
+      '• clause：英文句子結構（每塊標 S V O C／OC／IO／DO／M／rel 關係子句／adv 副詞子句／noun 名詞子句；rel 給 to＝先行詞是第幾塊，畫箭頭；五大句型由引擎判斷）。{"kind":"clause","parts":[{"t":"The book","r":"S"},{"t":"that I bought","r":"rel","to":0},{"t":"is","r":"V"},{"t":"interesting","r":"C"}],"tr":"我買的那本書很有趣"}。\n'+
+      '• rhetoric：國文修辭（type 寫修辭名稱，定義由引擎給；譬喻的 parts 標 喻體／喻詞／喻依，明喻、暗喻、略喻、借喻由引擎判斷；排比、對偶、層遞用 lines 一句一行）。{"kind":"rhetoric","type":"譬喻","parts":[{"t":"她的笑容","r":"喻體"},{"t":"像","r":"喻詞"},{"t":"陽光","r":"喻依"}]}。\n'],
     art:[/素描|畫畫|繪畫|畫圖|明暗|光影|陰影|比例|人體|人臉|五官|排線|筆觸|sketch|draw|shading|形體|立方體|圓柱|圓錐|幾何體|結構素描|石膏/i,
       '• shading：球體明暗五調子（依光源方向標高光、亮面、明暗交界線、反光、投影＋明度尺）。{"kind":"shading","light":"left-top|right-top"}。\n'+
       '• proportion：比例（"type":"face" 三庭五眼輔助線；"figure" 8 頭身各節點，可給 heads）。{"kind":"proportion","type":"face"}。\n'+
