@@ -61,6 +61,9 @@ def build_notes():
     n = rep(n, 'window.__hnqLibApi={key:()=>us?.lk,', 'window.__hnqLibApi={peek:async k=>Ii(await us.kv.get(k)),key:()=>us?.lk,', 'notes 讀另一個筆記庫')
     # 筆記模式的強調色對齊學習模式（青藍）；出題模式的橘色不動
     n = rep(n, 'note: ["#0a84ff", "10,132,255", "#64d2ff", "#0058c6", "#5eb0ff"]', 'note: ["#a8884c", "168,136,76", "#c9a96a", "#7a5e2c", "#d9c29a"]', 'notes accent')
+    # 講義畫質（12/20 Richard：一鍵講義太糊）：筆記程式把匯入的 PDF／圖片底圖縮到最長邊 1800、JPEG 0.8 再存，
+    # 平板全寬顯示約 2400 像素寬，等於放大將近兩倍。改成最長邊 2560、JPEG 0.9。
+    n = rep(n, '_1=1800,v1=.8', '_1=2560,v1=.9', 'notes 講義底圖解析度')
     tail = ('<style id="ntCss">\n' + web('skin.css') + web('notes.css') + web('files.css') + web('handout.css') + '</style>\n'
             # 筆記程式會改寫頁面上所有樣式表（透明度 0 一律改成縮到 0、轉場加上縮放），檔案頁的遮罩因此變成「暗色方塊縮放」。
             # 把 App 自己的樣式改放進 adoptedStyleSheets（它只掃 document.styleSheets，碰不到）
