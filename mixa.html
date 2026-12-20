@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.0049）
+/* Note Things Beta：三段式語音轉接層（build 1220.0105）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -42,15 +42,26 @@ const zhNum = (i, f) => zhInt(i) + (f ? '點' + zhDigits(f) : '');
 const ZH_UNITS = [['km/h', '公里每小時'], ['m/s²', '公尺每平方秒'], ['m/s^2', '公尺每平方秒'], ['m/s', '公尺每秒'], ['rad/s', '弧度每秒'],
   ['kHz', '千赫'], ['MHz', '百萬赫'], ['GHz', '吉赫'], ['Hz', '赫茲'], ['kΩ', '千歐姆'], ['MΩ', '百萬歐姆'], ['Ω', '歐姆'],
   ['mA', '毫安培'], ['μA', '微安培'], ['mV', '毫伏特'], ['kV', '千伏特'], ['kW', '千瓦'], ['μF', '微法拉'], ['uF', '微法拉'], ['nF', '奈法拉'], ['pF', '皮法拉'],
-  ['mH', '毫亨利'], ['kg', '公斤'], ['km', '公里'], ['cm', '公分'], ['mm', '毫米'], ['ms', '毫秒'], ['min', '分鐘'], ['rad', '弧度'], ['°C', '攝氏度'], ['℃', '攝氏度'],
+  ['mH', '毫亨利'], ['μH', '微亨利'], ['nH', '奈亨利'], ['μV', '微伏特'], ['nA', '奈安培'], ['mW', '毫瓦'], ['MW', '百萬瓦'], ['kJ', '千焦耳'], ['kN', '千牛頓'], ['kPa', '千帕'], ['Pa', '帕'], ['mol', '莫耳'], ['eV', '電子伏特'], ['mL', '毫升'], ['dB', '分貝'], ['rpm', '轉每分鐘'], ['Wb', '韋伯'],
+  ['μs', '微秒'], ['ns', '奈秒'], ['ps', '皮秒'], ['μm', '微米'], ['nm', '奈米'], ['Ah', '安培小時'], ['kg', '公斤'], ['km', '公里'], ['cm', '公分'], ['mm', '毫米'], ['ms', '毫秒'], ['min', '分鐘'], ['rad', '弧度'], ['°C', '攝氏度'], ['℃', '攝氏度'],
   ['V', '伏特', 1], ['A', '安培', 1], ['W', '瓦特', 1], ['J', '焦耳'], ['N', '牛頓'], ['C', '庫侖'], ['F', '法拉'], ['H', '亨利'],
-  ['m', '公尺'], ['s', '秒'], ['g', '公克'], ['h', '小時'], ['°', '度', 1], ['%', '', 1]];
+  ['T', '特斯拉'], ['L', '公升'], ['m', '公尺'], ['s', '秒'], ['g', '公克'], ['h', '小時'], ['°', '度', 1], ['%', '', 1]];
 const ZH_GREEK = { α: '阿法', β: '貝塔', γ: '伽瑪', δ: '德爾塔', Δ: '德爾塔', ε: '艾普西隆', θ: '西塔', λ: '蘭姆達', μ: '謬', π: '派', ρ: '肉', σ: '西格瑪', Σ: '西格瑪', τ: '陶', φ: '斐', Φ: '斐', ω: '歐米茄', Ω: '歐姆', η: '伊塔', κ: '卡帕', ν: '紐', ξ: '克西', ψ: '普西', χ: '卡伊', ζ: '截塔' };
 const ZH_OPS = { '=': '等於', '≈': '約等於', '≒': '約等於', '≠': '不等於', '≤': '小於等於', '≥': '大於等於', '×': '乘', '·': '乘', '⋅': '乘', '÷': '除以', '±': '正負', '√': '根號', '∫': '積分', '∑': '總和', '∞': '無限大', '∂': '偏', '∠': '角', '⊥': '垂直', '∥': '平行', '→': '到', '⇒': '所以' };
 const ZH_SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', 'ⁿ': 'n', '⁻': '負' };
 const ZH_SUB = { '₀': '零', '₁': '一', '₂': '二', '₃': '三', '₄': '四', '₅': '五', '₆': '六', '₇': '七', '₈': '八', '₉': '九' };
 const zhPow = e => e === '2' ? '的平方' : e === '3' ? '的立方' : '的' + speakZH(e).text + '次方';
 const AN = /[A-Za-z0-9)\]）]/;
+/* 數字後面接的單位（tight＝不用空白也算） */
+function zhUnitAt(after) { for (const [u, zh, tight] of ZH_UNITS) { const mm = new RegExp('^( ?)' + u.replace(/[\^/.]/g, '\\$&') + '(?![A-Za-z])').exec(after);
+    if (mm && (mm[1] || tight || u.length > 1)) return { len: mm[0].length, zh, u }; } return null; }
+/* 英文拼的希臘字母、ohm：整個字才換（不碰 alphabet、Betamax 之類） */
+const ZH_WORDS = { alpha: '阿法', beta: '貝塔', gamma: '伽瑪', delta: '德爾塔', epsilon: '艾普西隆', theta: '西塔', lambda: '蘭姆達', sigma: '西格瑪', tau: '陶', phi: '斐', omega: '歐米茄', ohm: '歐姆', ohms: '歐姆' };
+/* 工程寫法的倍數：10k、4.7K、2.2M（後面不是字母才算） */
+const ZH_MULT = { k: 3, K: 3, M: 6 };
+function zhScaled(ip, fp, e) { const d = (ip + (fp || '')).replace(/^0+(?=\d)/, ''), pt = ip.length + e; let I, F;
+  if (d.length <= pt) { I = d + '0'.repeat(pt - d.length); F = ''; } else { I = d.slice(0, pt); F = d.slice(pt).replace(/0+$/, ''); }
+  I = I.replace(/^0+(?=\d)/, '') || '0'; return zhNum(I, F); }
 
 function speakZH(src) {
   const s = String(src == null ? '' : src); let out = ''; const map = new Array(s.length + 1);
@@ -66,10 +77,9 @@ function speakZH(src) {
       else if (!fp && (m = /^\/(\d+)(?![\d.])/.exec(s.slice(j)))) { t = zhInt(m[1]) + '分之' + zhInt(ip); j += m[0].length; }
       else t = zhNum(ip, fp);
       if (t === '二' && /^ ?[個次倍種條邊點張顆位項塊根隻件組段步秒分天週周頁題章節圈公千百萬]/.test(s.slice(j))) t = '兩';
-      const after = s.slice(j); let unit = '';
-      for (const [u, zh, tight] of ZH_UNITS) {
-        const mm = new RegExp('^( ?)' + u.replace(/[\^/.]/g, '\\$&') + '(?![A-Za-z])').exec(after);
-        if (mm && (mm[1] || tight || u.length > 1)) { if (u === '%') t = '百分之' + t; else if (zh === '攝氏度') t = '攝氏' + t + '度'; else unit = zh; j += mm[0].length; break; } }
+      let after = s.slice(j), unit = '', um = zhUnitAt(after);
+      if (!um && (m = /^([kKM])(?![A-Za-z])/.exec(after)) && !/年/.test(after[1] || '')) { t = zhScaled(ip, fp, ZH_MULT[m[1]]); j += 1; after = s.slice(j); um = zhUnitAt(after); }
+      if (um) { if (um.u === '%') t = '百分之' + t; else if (um.zh === '攝氏度') t = '攝氏' + t + '度'; else unit = um.zh; j += um.len; }
       put(i, j - i, t + unit); i = j; continue; }
     /* 負號／減號：前面是開頭、空白、等號、括號 → 負；兩邊是運算元 → 減；數字-數字 → 到（範圍） */
     if (c === '-' || c === '−' || c === '–') {
@@ -86,10 +96,19 @@ function speakZH(src) {
     /* 次方：x²、x^2、x^(n+1) */
     if (ZH_SUP[c]) { let j = i, e = ''; while (j < s.length && ZH_SUP[s[j]]) e += ZH_SUP[s[j++]]; put(i, j - i, zhPow(e)); i = j; continue; }
     if (c === '^' && (m = /^\^(?:\{([^}]{1,8})\}|\(([^)]{1,8})\)|(-?[A-Za-z0-9]+))/.exec(rest))) {
-      const e = (m[1] || m[2] || m[3]).replace(/^-/, '負'); put(i, m[0].length, zhPow(e)); i += m[0].length; continue; }
+      const e = (m[1] || m[2] || m[3]).replace(/^-/, '負'); let j = i + m[0].length, t = zhPow(e);
+      if (/\d/.test(prev)) { const um = zhUnitAt(s.slice(j)); if (um && um.u !== '%' && (um.len > 1 || um.u.length > 1)) { t += um.zh; j += um.len; } }
+      put(i, j - i, t); i = j; continue; }
     /* 下標：v₀、x_1 */
     if (ZH_SUB[c]) { let j = i, t = ''; while (j < s.length && ZH_SUB[s[j]]) t += ZH_SUB[s[j++]]; put(i, j - i, t); i = j; continue; }
     if (c === '_' && /[A-Za-z]/.test(prev) && (m = /^_\{?([0-9]{1,3})\}?/.exec(rest))) { put(i, m[0].length, zhDigits(m[1])); i += m[0].length; continue; }
+    /* 字母下標：V_CE、h_FE、V_out → 「V CE」連著念，不要念出底線 */
+    if (c === '_' && /[A-Za-z0-9α-ωΑ-Ω]/.test(prev) && (m = /^_\{?([A-Za-z]{1,4}[0-9]{0,2})\}?/.exec(rest))) { put(i, m[0].length, ' ' + m[1] + ' '); i += m[0].length; continue; }
+    if (c === '_') { put(i, 1, ' '); i++; continue; }
+    /* 斜線：t/τ、V/R → 除以（km/h 這類單位前面已經換掉了） */
+    if (c === '/' && /[A-Za-z0-9)）α-ωΑ-Ω]/.test(prev) && /[A-Za-z0-9(（α-ωΑ-Ω]/.test(s[i + 1] || '')) { put(i, 1, '除以'); i++; continue; }
+    if (/[A-Za-z]/.test(c) && !/[A-Za-z]/.test(prev) && (m = /^([A-Za-z]+)/.exec(rest)) && ZH_WORDS[m[1].toLowerCase()] && (m[1] === m[1].toLowerCase() || m[1][0] === m[1][0].toUpperCase() && m[1].slice(1) === m[1].slice(1).toLowerCase())) {
+      put(i, m[1].length, ZH_WORDS[m[1].toLowerCase()]); i += m[1].length; continue; }
     if (ZH_GREEK[c]) { put(i, 1, ZH_GREEK[c]); i++; continue; }
     put(i, 1, c); i++; }
   map[s.length] = out.length;
@@ -597,7 +616,7 @@ class TriLive extends EventTarget {
         /* 話等圖：第一張圖還沒上板，聲音先收著；從第一段聲音算起最多等 1 秒 */
         const g = T.gate; if (g && !g.open) { if (!g.buf.length) g.timer = setTimeout(() => g.release('等圖 1 秒到，先開口'), +LS.get('beta_waitdraw', '1000') || 1000); g.buf.push(() => this.playAudio(T, a, al)); return; }
         this.playAudio(T, a, al); };
-    const endTts = () => { const fin = () => { T.ttsDone = true; this.maybeEnd(T); }; const g = T.gate; if (g && !g.open) g.buf.push(fin); else fin(); };
+    const endTts = () => { const fin = () => { if (MSYNC()) try { this.cueFinish(T); } catch (e) {} T.ttsDone = true; this.maybeEnd(T); }; const g = T.gate; if (g && !g.open) g.buf.push(fin); else fin(); };
     /* 語音實驗版「搶先回答」：還沒確認你講完時，聲音先收著（T.spec），確認聽到的字一樣才放出來 */
     T.out = out; T.endTts = endTts; if (o.spec) T.spec = Object.assign({ buf: [], fin: false, t: now() }, o.spec);
     T.tts = TTS.begin((a, al) => { if (this.turn !== T || T.cut) return; if (T.spec) { T.spec.buf.push([a, al]); return; } out(a, al); },
@@ -607,7 +626,7 @@ class TriLive extends EventTarget {
   playAudio(T, a, al) { if (this.turn !== T || T.cut) return;
         if (!T.firstAudio) { T.firstAudio = true; T.lat.voice = now(); T.a0 = now(); this.playEnd = now(); if (T.lat.t0) { G.lastVoice = (T.lat.voice - T.lat.t0) / 1000; UI.tick(); } }
         if (al && al.chars) al.chars.forEach((c, k) => T.marks.push({ t: T.aud + (al.charStartTimesMs[k] || 0), c }));
-        const ms = (a.length * 3 / 4) / 48; if (MSYNC()) this.cueScan(T, Math.max(this.playEnd, now()), al, ms); T.aud += ms; this.playEnd = Math.max(this.playEnd, now()) + ms;
+        const ms = (a.length * 3 / 4) / 48; if (MSYNC()) this.cueScan(T, Math.max(this.playEnd, now()), al, ms, a); T.aud += ms; this.playEnd = Math.max(this.playEnd, now()) + ms;
         this.emit({ serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: a } }] } } }); }
 
   say(T, s, flushNow) { if (T.cut) return; if (s) { T.said += s; T.curText += s; this.emit({ serverContent: { outputTranscription: { text: s } } }); }
@@ -640,11 +659,35 @@ class TriLive extends EventTarget {
   narFlush(T) { T.narOpen = true; (T.narList || []).forEach(N => { const q = N.q; N.q = []; q.forEach(x => typeof x === 'function' ? x() : this.narSay(T, N, x[0], x[1])); }); }
   heardOf(N) { return N ? N.frames.slice(0, Math.max(0, N.cur) + 1).join('') : ''; }
   /* 念稿逐字時間 → 每格第一個字開始播的時刻 → 叫畫面換格（沒有逐字時間就用每秒約 4.5 字估） */
-  cueScan(T, cs, al, ms) { T.cues = T.cues || [];
-    const fire = (c, at) => setTimeout(() => { if (T.cut || T.cueStop || this.turn !== T) return; c.N.cur = Math.max(c.N.cur, c.k); if (c.end) c.N.audDone = true; try { window.__sbv && window.__sbv.cue(c.N.id, c.k); } catch (e) {} }, Math.max(0, at - now()));
-    if (al && al.chars && al.chars.length) al.chars.forEach((ch, i) => { if (/\s/.test(ch)) return; const idx = T.alC || 0; T.alC = idx + 1;
-      while (T.cues.length && T.cues[0].pos <= idx) { const c = T.cues.shift(); fire(c, cs + (al.charStartTimesMs[i] || 0) + (c.extra || 0)); } });
-    else { const rt = (TTS.rate && TTS.rate()) || 0.0045, a0 = T.alC || 0; T.alC = a0 + ms * rt; while (T.cues.length && T.cues[0].pos <= T.alC) { const c = T.cues.shift(); fire(c, cs + Math.max(0, (c.pos - a0) / rt) + (c.extra || 0)); } } }
+  cueFire(T, c, at) { setTimeout(() => { if (T.cut || T.cueStop || this.turn !== T) return; c.N.cur = Math.max(c.N.cur, c.k); if (c.end) c.N.audDone = true; try { window.__sbv && window.__sbv.cue(c.N.id, c.k); } catch (e) {} }, Math.max(0, at - now())); }
+  cueScan(T, cs, al, ms, a) { T.cues = T.cues || [];
+    if (al && al.chars && al.chars.length) { al.chars.forEach((ch, i) => { if (/\s/.test(ch)) return; const idx = T.alC || 0; T.alC = idx + 1;
+      while (T.cues.length && T.cues[0].pos <= idx) { const c = T.cues.shift(); this.cueFire(T, c, cs + (al.charStartTimesMs[i] || 0) + (c.extra || 0)); } }); return; }
+    this.qwScan(T, cs, a, ms); this.qwResolve(T, false); }
+  /* 千問念稿沒有逐字時間（12/20 Richard：動畫有時比聲音快、有時比聲音慢）。
+     以前：整回合用同一個語速（字／毫秒）從頭往後估，語速差 10%，念到第 30 秒就差 3 秒，而且越念越偏；估得太慢時最後幾格要等下一段聲音才換，甚至不換。
+     現在：(1) 在聲音裡找句子之間的停頓；(2) 每格開頭的估計時間附近有停頓，就對齊到停頓結束（下一句開口那刻）；
+     (3) 對齊到的位置當新的起點，後面從這裡重估，誤差不再累積；(4) 聲音全部念完時，還沒換的格一定換。 */
+  qwScan(T, cs, a, ms) { const Q = T.qw || (T.qw = { aud: 0, sil: [], run: 0, vl: 0, anc: { a: 0, pos: 0 }, map: [] });
+    Q.map.push([Q.aud, cs]);
+    try { const b = atob(a || ''), n = b.length >> 1, W = 480;
+      for (let st = 0; st + W <= n; st += W) { let e = 0; for (let k = st; k < st + W; k += 4) { let v = b.charCodeAt(2 * k) | (b.charCodeAt(2 * k + 1) << 8); if (v > 32767) v -= 65536; e += v * v; }
+        const rms = Math.sqrt(e / (W / 4)), at = Q.aud + st / 24, ref = Q.vl || 1500;
+        if (rms > ref * 0.25) Q.vl = Q.vl ? Q.vl * 0.95 + rms * 0.05 : rms;
+        if (rms < Math.max(50, ref * 0.07)) { if (!Q.run) Q.run = at || 0.001; }
+        else { if (Q.run && at - Q.run >= 200) Q.sil.push(Math.max(0, at - 60)); Q.run = 0; } } } catch (e) {}
+    Q.aud += ms; }
+  qwWall(Q, x) { let w = null; for (const [a0, t0] of Q.map) { if (a0 <= x) w = t0 + (x - a0); else break; } return w === null ? now() : w; }
+  qwResolve(T, fin) { const Q = T.qw; if (!Q || !T.cues) return; const rt = (TTS.rate && TTS.rate()) || 0.0045;
+    while (T.cues.length) { const c = T.cues[0], est = Q.anc.a + Math.max(0, c.pos - Q.anc.pos) / rt, W = Math.min(2000, Math.max(700, (est - Q.anc.a) * 0.15));
+      if (!fin && Q.aud < est + W) break;
+      let tgt = Math.min(est, Q.aud), best = null;
+      Q.sil.forEach(t => { if (t > Q.anc.a + 150 && Math.abs(t - est) <= W && (best === null || Math.abs(t - est) < Math.abs(best - est))) best = t; });
+      if (best !== null) { tgt = best; Q.anc = { a: best, pos: c.pos }; }
+      else if (c.end && fin) tgt = Q.aud;
+      T.cues.shift(); this.cueFire(T, c, this.qwWall(Q, tgt) + (c.extra || 0)); } }
+  /* 這回合的聲音全部到了：剩下還沒換的格都要換（ElevenLabs 也一樣，放在最後一段聲音念完時） */
+  cueFinish(T) { if (T.qw) { this.qwResolve(T, true); return; } while (T.cues && T.cues.length) { const c = T.cues.shift(); this.cueFire(T, c, Math.max(now(), this.playEnd) + (c.extra || 0) - (c.end ? 0 : 300)); } }
 
   async opener(T) { const t0 = now(); let txt = '', done = false; const ac = new AbortController(); const onAbort = () => ac.abort(); T.ac.signal.addEventListener('abort', onAbort);
     return await new Promise(resolve => { const fin = why => { if (done) return; done = true; T.ac.signal.removeEventListener('abort', onAbort); try { ac.abort(); } catch (e) {}
@@ -9380,7 +9423,7 @@ function renderThemes(){
   const o=document.createElement('button');o.type='button';o.className='ntOld'+(open?' open':'');o.setAttribute('aria-expanded',open?'true':'false');o.innerHTML='<span>舊版風格</span><i>›</i>';o.onclick=e=>{e.stopPropagation();renderThemes.old=!open;renderThemes();};p.append(o);
   if(open)THEMES.filter(t=>!isNt(t[0])).forEach(item);
 }
-function pickTheme(id,fromApp){theme=id;store.set('theme',id);const sw=()=>{document.body.dataset.theme=id;renderThemes();};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(sw);else sw();setTimeout(()=>{Board.load(null);Idle.draw(false);},300);
+function pickTheme(id,fromApp){theme=id;store.set('theme',id);const sw=()=>{document.body.dataset.theme=id;renderThemes();};if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(sw);else sw();setTimeout(()=>{if(window.__mixShowing&&window.__mixShowing())return;Board.load(null);Idle.draw(false);},300);
   if(!fromApp&&/^nt/.test(id)){try{if(window.NativeMode&&NativeMode.theme)NativeMode.theme(id==='ntl'?'light':'dark');}catch(e){}try{localStorage.setItem('nt_theme',id==='ntl'?'light':'dark');}catch(e){}}}
 /* App 外殼切深色／淺色時會呼叫 __ntTheme：學習模式用統一主題就跟著換（舊版風格不動） */
 window.__ntTheme=v=>{if(!/^nt/.test(theme))return;const id=v==='light'?'ntl':'ntd';if(id!==theme)pickTheme(id,true);};
@@ -12680,6 +12723,7 @@ const SBV=(()=>{
   /* App 現在是不是深色：看畫板（或往上找到的第一個有底色的元素）的底色亮度 */
   function dkNow(){try{let e=document.getElementById('board')||document.body,c='';for(;e&&e.nodeType===1;e=e.parentElement){c=getComputedStyle(e).backgroundColor;const m=c.match(/[\d.]+/g);if(m&&(m.length<4||+m[3]>.5))break;c='';}
     if(!c)c=getComputedStyle(document.body).backgroundColor;const m=(c.match(/[\d.]+/g)||[255,255,255]).map(Number),lum=(0.2126*m[0]+0.7152*m[1]+0.0722*m[2])/255;return {dark:lum<.42,lum,bg:'rgb('+m[0]+','+m[1]+','+m[2]+')'};}catch(e){return {dark:false,lum:1,bg:'#fff'};}}
+  window.__mixShowing=()=>!!ov&&ov.style.display!=='none';
   function mount(){if(ov)return;mAR=arNow();
     ov=document.createElement('div');ov.id='sbOv';ov.style.cssText='position:fixed;display:none;overflow:hidden;background:#fff;pointer-events:none';
     /* 舞台（引擎的邏輯畫面）大小跟著畫板的實際大小：以前一律 1280 寬，手機畫板約 400 寬 → 整個畫面縮成 0.3 倍，字只剩 6–8px（12/20 截圖「字太小」的根因）。
