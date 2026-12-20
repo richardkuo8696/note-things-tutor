@@ -10864,7 +10864,7 @@ const mjReady=(async()=>{try{
   await MathJax.startup.promise;MJ=true;}catch(e){console.warn('MathJax',e);}})();
 
 /* ---------- categories & records ---------- */
-let cats=store.getJ('cats',[]),cur=null;cats.forEach(c=>{const t=S2T.conv(c.name);if(t!==c.name){c.name=t;c.glyph=S2T.conv(c.glyph);store.setJ('cats',cats);}});
+window.S2T=S2T;let cats=store.getJ('cats',[]),cur=null;cats.forEach(c=>{const t=S2T.conv(c.name);if(t!==c.name){c.name=t;c.glyph=S2T.conv(c.glyph);store.setJ('cats',cats);}});
 const ALIAS=[['01',/微積分|微積|calculus/i],['02',/物理|普物|physics/i],['03',/數位|邏輯|digital/i],['04',/計算機|計概|computer/i],['05',/英文|english/i],['06',/國文|中文/],['07',/程式|程設|programming|c\+\+|python/i],['08',/線性|線代|linear/i]];
 function kbOf(name){const a=ALIAS.find(([id,re])=>re.test(name));return a?KB.find(k=>k.id===a[0]):null;}
 function catBy(name){return cats.find(c=>c.name===name)||cats.find(c=>c.kb&&kbOf(name)&&c.kb===kbOf(name).id);}
