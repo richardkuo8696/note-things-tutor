@@ -107,7 +107,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.0334）
+/* Note Things Beta：三段式語音轉接層（build 1220.0341）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -10690,7 +10690,7 @@ const mjReady=(async()=>{try{
   await MathJax.startup.promise;MJ=true;}catch(e){console.warn('MathJax',e);}})();
 
 /* ---------- categories & records ---------- */
-let cats=store.getJ('cats',[]),cur=null;cats.forEach(c=>{const t=S2T.conv(c.name);if(t!==c.name){c.name=t;c.glyph=S2T.conv(c.glyph);store.setJ('cats',cats);}});
+window.S2T=S2T;let cats=store.getJ('cats',[]),cur=null;cats.forEach(c=>{const t=S2T.conv(c.name);if(t!==c.name){c.name=t;c.glyph=S2T.conv(c.glyph);store.setJ('cats',cats);}});
 const ALIAS=[['01',/微積分|微積|calculus/i],['02',/物理|普物|physics/i],['03',/數位|邏輯|digital/i],['04',/計算機|計概|computer/i],['05',/英文|english/i],['06',/國文|中文/],['07',/程式|程設|programming|c\+\+|python/i],['08',/線性|線代|linear/i]];
 function kbOf(name){const a=ALIAS.find(([id,re])=>re.test(name));return a?KB.find(k=>k.id===a[0]):null;}
 function catBy(name){return cats.find(c=>c.name===name)||cats.find(c=>c.kb&&kbOf(name)&&c.kb===kbOf(name).id);}

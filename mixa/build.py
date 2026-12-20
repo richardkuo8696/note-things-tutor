@@ -153,6 +153,8 @@ def page():
     # 分鏡顯示中只換顏色（分鏡引擎自己收主題訊息換色），不重建畫板。
     s = sub1(s, "setTimeout(()=>{Board.load(null);Idle.draw(false);},300);",
              "setTimeout(()=>{if(window.__mixShowing&&window.__mixShowing())return;Board.load(null);Idle.draw(false);},300);", '換主題不重置分鏡')
+    # 簡轉繁表 S2T 宣告在 App 的 __main 函式裡面，語音 bridge 的 s2t() 找 window.S2T 找不到，就原樣放行 → 千問聽寫的簡體字直接顯示、送給老師（12/20 截圖「档案之类」）
+    s = sub1(s, "let cats=store.getJ('cats',[]),cur=null;", "window.S2T=S2T;let cats=store.getJ('cats',[]),cur=null;", '簡轉繁表給語音 bridge 用')
     # 主題只留統一的淺色／深色：拿掉「舊版風格」收合與舊主題；存過舊主題的人退回深色
     s = sub1(s, "let theme=store.get('theme','ntd');",
              "let theme=store.get('theme','ntd');if(!/^nt/.test(theme))theme='ntd';", '舊主題退回深色')
