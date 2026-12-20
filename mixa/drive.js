@@ -42,7 +42,10 @@
     return r; }
   const q = s => encodeURIComponent(s);
   /* Google Picker：讓使用者選自己建好的資料夾（只列資料夾、只能選資料夾） */
-  function loadPicker() { return new Promise((ok, no) => { const go = () => window.gapi.load('picker', { callback: ok, onerror: () => no(new Error('載入資料夾選擇器失敗')) });
+  /* Google 的選擇器預設 z-index 約 1000，被設定頁、雲端頁（全螢幕、z-index 很高）蓋住 → 選完帳號後看起來「什麼都沒出現」。拉到最上層。 */
+  function pickerOnTop() { if (document.getElementById('mxPickTop')) return; const st = document.createElement('style'); st.id = 'mxPickTop';
+    st.textContent = '.picker-dialog-bg{z-index:2147483645 !important}.picker-dialog{z-index:2147483646 !important}'; document.head.appendChild(st); }
+  function loadPicker() { pickerOnTop(); return new Promise((ok, no) => { const go = () => window.gapi.load('picker', { callback: ok, onerror: () => no(new Error('載入資料夾選擇器失敗')) });
     if (window.gapi && gapi.load) return go(); const s = document.createElement('script'); s.src = 'https://apis.google.com/js/api.js'; s.onload = go; s.onerror = () => no(new Error('載入資料夾選擇器失敗')); document.head.appendChild(s); }); }
   async function pickFolder() {
     const t = await token(true); await loadPicker();
