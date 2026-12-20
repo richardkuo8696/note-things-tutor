@@ -5841,6 +5841,11 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
 @keyframes hoPkLd{to{background-position:100% 0}}
 @media(max-width:700px){#ntHo .hoPick{inset:8px}#ntHo .hoPkBody{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}#ntHo .hoPkBig img{height:38vh;flex:none}}
 #ntFiles #ntHo .hoPkTop .nfBtn:not(.pri){background:var(--fill)!important;color:var(--ink)!important}
+/* 12/20 Richard：生成鍵被擠扁（面板是 flex 直排＋限高，展開「資料與要求」時子元素被壓縮）。一律不壓縮，生成鍵加大並黏在底部，捲到哪都看得到 */
+#ntHo .hoMini>*{flex-shrink:0}
+#ntHo .hoMini .hoGoB{position:sticky;bottom:30px;z-index:2;min-height:60px;height:60px!important;font-size:18px!important;letter-spacing:.12em;border-radius:18px!important;box-shadow:0 10px 26px rgba(0,0,0,.28),0 0 0 8px var(--sheet)!important}
+#ntHo .hoMini .hoGoB svg{width:22px;height:22px}
+#ntHo .hoMini .hoTiny{position:sticky;bottom:-18px;z-index:2;margin:-6px -22px -18px;padding:8px 22px 14px;background:var(--sheet);text-align:center}
 </style>
 <script>(function(){var e=document.getElementById("ntCss");try{var s=new CSSStyleSheet();s.replaceSync(e.textContent);document.adoptedStyleSheets=document.adoptedStyleSheets.concat([s]);e.remove();}catch(x){}})();</script>
 <script>
@@ -6867,7 +6872,7 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
     var SERIF = '"Noto Serif TC","Noto Serif CJK TC","Source Han Serif TC","Songti TC",serif';
     var HN = '"NTHn","Noto Sans TC","Noto Sans CJK TC",sans-serif';
     var LAYS = [
-      { id: 'emt', n: '電子大小事', sub: '電學', tab: 1, sw: ['#fff', '#1f2d4d', '#b8902f'], css:
+      { id: 'emt', n: '藏青書卷', sub: '電學', tab: 1, sw: ['#fff', '#1f2d4d', '#b8902f'], css:
         '.pg{color:#22252b}.hd{color:#5a6070;border-bottom:0}.hd span:last-child{color:#1f2d4d;font-weight:700}' +
         '.tab{display:flex;position:absolute;right:0;top:96px;width:26px;min-height:92px;padding:10px 0;background:#1f2d4d;color:#fff;writing-mode:vertical-rl;font-size:11px;font-weight:700;align-items:center;justify-content:center;letter-spacing:.2em}' +
         'h1{color:#1f2d4d}.lead{border-bottom:2px solid #1f2d4d}h2{color:#1f2d4d;border-left:0;padding-left:0}h3{color:#1f2d4d}' +
@@ -6876,7 +6881,7 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
         '.box.ex{background:#fff;border:1px solid #e3e6ec;padding:0 16px 12px}.box.ex>.bt{background:#f7f8fa;border-bottom:1px solid #e3e6ec;padding:9px 16px;margin:0 -16px 8px;border-radius:10px 10px 0 0}' +
         '.box.tip{background:#fbf6ea;border:0;border-left:4px solid #b8902f;border-radius:0}.box.tip .bt{color:#a07818}.box.key{background:#f3f6fb;border:1px dashed #9fb0cc}' +
         '.q{border-left-color:#1f2d4d;background:#f3f6fb}.space{border:1px solid #e6e8ee}th{color:#1f2d4d;background:#eef2f8}.lsB{background:#1f2d4d}.lsS{border-color:#1f2d4d}' },
-      { id: 'card', n: '模組卡片', sub: '生物', sw: ['#f4f5f8', '#3b82f6', '#10b981'], css:
+      { id: 'card', n: '彩條卡片', sub: '生物', sw: ['#f4f5f8', '#3b82f6', '#10b981'], css:
         '.pg{background:#f4f5f8;--spb:#fff}.hd{border-bottom:0}.lead{border-bottom:0;background:#fff;border-radius:16px;padding:14px 18px;box-shadow:0 2px 0 #e3e5ea}' +
         'h2{border-left:0;padding-left:0}.lvb{border-radius:20px}.lvbar i{background:#e3e5ea}.lvbar i.f{background:#9cc3f7}.lvbar i.c{background:#3b82f6}' +
         '.box{background:#fff;border:0;border-top:5px solid;border-radius:16px;box-shadow:0 2px 0 #e3e5ea}' +
@@ -6884,7 +6889,7 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
         '.idea .bt{color:#3b82f6}.def .bt{color:#8b5cf6}.ex .bt{color:#0e9f6e}.tip .bt{color:#d97706}' +
         '.q{background:#fff;border-left:0;border-radius:14px;box-shadow:0 2px 0 #e3e5ea}.space{border:0;border-radius:14px}.ans{background:#fff;border:0;border-radius:14px}' +
         'table{background:#fff}th{background:#eef0f5}th,td{border-color:#e6e8ee}.ladc{background:#fff;border:0;box-shadow:0 2px 0 #e3e5ea}' },
-      { id: 'luxe', n: '黑金精品', sub: '哲學', dark: 1, sw: ['#0e0e10', '#c9a45c', '#efece4'], css:
+      { id: 'luxe', n: '黑金典藏', sub: '哲學', dark: 1, sw: ['#0e0e10', '#c9a45c', '#efece4'], css:
         '.pg{background:#0e0e10;color:#efece4;--spb:#141416;--spl:#25242a}.hd{color:#a39e92;border-color:#2c2a26}.ft{color:#a39e92}' +
         'h1{font-family:' + SERIF + ';color:#e6c98c;font-size:34px;letter-spacing:.06em;text-align:center}.lead{text-align:center;color:#a39e92;border-bottom:1px solid #c9a45c}' +
         'h2,h3{font-family:' + SERIF + ';color:#e6c98c}h2{border-left:0;padding-left:0}.lvb{background:none;border:1px solid #c9a45c;color:#c9a45c;border-radius:0;font-family:"Noto Sans TC",sans-serif}' +
@@ -6893,7 +6898,7 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
         '.q{background:#18171a;border-left-color:#c9a45c}.space{border-color:#2c2a26}.ans{background:#18171a;border-color:#2c2a26}' +
         'th,td{border-color:#2c2a26}th{background:#18171a;color:#e6c98c}blockquote{color:#a39e92;border-color:#c9a45c}hr{border-color:#2c2a26}' +
         '.ladc{border-color:#2c2a26}.lsH span,.lsF{color:#a39e92}.lsS{border-color:#c9a45c}.lsB{background:linear-gradient(#e6c98c,#9c7c3c)}.lsB em{color:#0e0e10}.lsF b{border-color:#c9a45c;color:#c9a45c}.mth.raw{color:#bbb}' },
-      { id: 'rail', n: '進度軌道', sub: '微積分', rail: 1, sw: ['#fff', '#2563eb', '#f3f6ff'], css:
+      { id: 'rail', n: '階梯導航', sub: '微積分', rail: 1, sw: ['#fff', '#2563eb', '#f3f6ff'], css:
         '.in{left:170px}#doc{width:' + (794 - 170 - 64) + 'px}' +
         '.rail{position:absolute;left:30px;top:92px;width:118px;display:flex;flex-direction:column}' +
         '.rail i{font-style:normal;display:flex;flex-direction:column;align-items:flex-start;padding:0 0 22px;position:relative;font-size:11px;line-height:1.35;color:#6b6b72}' +
@@ -6903,28 +6908,28 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
         'h2{border-left:0;padding-left:0}.lvb{background:#2563eb}.lvbar i.f{background:#a8c0f5}.lvbar i.c{background:#2563eb}.lead{border-bottom-color:#2563eb}' +
         '.box{background:#fff;border:1px solid #e3e7f0}.box .bt{color:#2563eb}.box.def{background:#f3f6ff;border-color:#f3f6ff}.box.tip{border:0;border-left:3px solid #2563eb;border-radius:0 10px 10px 0}' +
         '.box.key{background:#2563eb;color:#fff;border:0}.box.key .bt{color:#fff}.q{border-left-color:#2563eb;background:#f3f6ff}.space{border-color:#c9d3ea}.lsB{background:#2563eb}.lsS{border-color:#2563eb}' },
-      { id: 'flow', n: '流程圖解題', sub: '化學', sw: ['#fff', '#7c3aed', '#f5f3ff'], css:
+      { id: 'flow', n: '流程解題', sub: '化學', sw: ['#fff', '#7c3aed', '#f5f3ff'], css:
         'h2{border-left:0;padding-left:0}.lvb{background:#7c3aed}.lvbar i.f{background:#c4b5fd}.lvbar i.c{background:#7c3aed}.lead{border-bottom-color:#7c3aed}' +
         '.box{background:#fff;border:1px solid #e9e5f7}.box .bt{color:#7c3aed}.box.def{background:#f5f3ff;border-color:#f5f3ff}.box.tip{border:0;border-left:3px solid #7c3aed;border-radius:0}' +
         '.box.ex ol{list-style:none;padding-left:0;counter-reset:fs}.box.ex ol li{counter-increment:fs;position:relative;border:1.5px solid #7c3aed;border-radius:10px;padding:6px 12px;margin:0 0 18px;background:#fff}' +
         '.box.ex ol li:not(:last-child)::after{content:"";position:absolute;left:50%;bottom:-17px;width:2px;height:14px;background:#7c3aed}' +
         '.box.ex ol li::before{content:counter(fs);display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#7c3aed;color:#fff;font-size:12px;font-weight:700;margin-right:8px}' +
         '.ans{background:#7c3aed;color:#fff;border:0}.q{border-left-color:#7c3aed;background:#f5f3ff}.space{border-color:#d8cff5}.box.key{background:#f5f3ff;border-color:#d8cff5}.lsB{background:#7c3aed}.lsS{border-color:#7c3aed}' },
-      { id: 'muji', n: '無印極簡', sub: '國文', sw: ['#f5efe3', '#7b5b3a', '#efe6d6'], css:
+      { id: 'muji', n: '牛皮極簡', sub: '國文', sw: ['#f5efe3', '#7b5b3a', '#efe6d6'], css:
         '.pg{background:#f5efe3;color:#3b3026;--spb:#f9f5ec;--spl:#e9dfcd}.hd{color:#8a7a66;border-color:#d8ccb6}.ft{color:#8a7a66}' +
         'h1{font-weight:500;font-size:30px}.lead{border-bottom:1px solid #7b5b3a;color:#6e5f4e}h2{font-weight:500;border-left:0;padding-left:0}' +
         '.lvb{background:#7b5b3a;border-radius:0}.lvbar i{background:#e3d8c4}.lvbar i.f{background:#bfa684}.lvbar i.c{background:#7b5b3a}' +
         '.box{border-radius:0;background:transparent;border:1px solid #cdbfa6}.box .bt{color:#7b5b3a;font-weight:500;letter-spacing:.15em}.box.ex{background:#efe6d6;border:0}.box.key{border:0;border-left:3px solid #7b5b3a}' +
         '.q{background:transparent;border-left:2px solid #7b5b3a;border-radius:0}.space{border:1px solid #d8ccb6;border-radius:0}.ans{background:#efe6d6;border:0;border-radius:0}' +
         'th{background:#efe6d6;color:#7b5b3a;font-weight:500}th,td{border-color:#d8ccb6}.ladc{border-color:#d8ccb6;border-radius:0}.lsB{background:#7b5b3a;border-radius:0}.lsS{border-color:#7b5b3a}.lsF b{border-color:#7b5b3a;color:#7b5b3a}' },
-      { id: 'kissa', n: '昭和喫茶', sub: '歷史', font: 'hn', sw: ['#faf1e4', '#7a3e16', '#c26a2b'], css:
+      { id: 'kissa', n: '焦糖拿鐵', sub: '歷史', font: 'hn', sw: ['#faf1e4', '#7a3e16', '#c26a2b'], css:
         '.pg{background:#faf1e4;color:#3a2a1e;font-family:' + HN + ';--spb:#fffaf2;--spl:#f1e4d0}.hd{color:#a1501b;border-color:#e3cfb3}.ft{color:#a1501b}' +
         'h1{color:#7a3e16}.lead{background:#7a3e16;color:#faf1e4;border:0;border-radius:18px;padding:14px 20px}h2{color:#7a3e16;border-left:0;padding-left:0}h3{color:#7a3e16}' +
         '.lvb{background:#c26a2b;border-radius:20px}.lvbar i{background:#ecdcc4}.lvbar i.f{background:#e0a77a}.lvbar i.c{background:#c26a2b}' +
         '.box{border-radius:14px;background:#f3e6d3;border:2px solid #e3cfb3}.box .bt{color:#a1501b}.box.ex{background:#fffaf2}.box.key{background:#fff7ec;border-color:#c26a2b}' +
         '.q{background:#f3e6d3;border-left-color:#c26a2b;border-radius:14px}.space{border:2px dashed #e3cfb3;border-radius:14px}.ans{background:#fffaf2;border-color:#e3cfb3}' +
         'th{background:#f3e6d3}th,td{border-color:#e3cfb3}.ladc{border-color:#e3cfb3;background:#fffaf2}.lsB{background:#c26a2b}.lsS{border-color:#7a3e16}' },
-      { id: 'marker', n: '螢光筆重點', sub: '英文', font: 'hn', sw: ['#fff', '#fff176', '#ffd1dc'], css:
+      { id: 'marker', n: '螢光重點', sub: '英文', font: 'hn', sw: ['#fff', '#fff176', '#ffd1dc'], css:
         '.pg{font-family:' + HN + '}.lead{border-bottom:2px solid #1d1d1f}' +
         'h2{border-left:0;padding-left:0;background:linear-gradient(transparent 55%,#ffd1dc 55%,#ffd1dc 85%,transparent 85%) no-repeat 0 0/100% 1.45em}.lvb{background:none;color:#1d1d1f;padding:0;font-size:21px;font-weight:800;letter-spacing:0}' +
         'b,strong,.box .bt{background:linear-gradient(transparent 55%,var(--hl,#fff176) 55%,var(--hl,#fff176) 92%,transparent 92%)}.box .bt{display:inline-block;padding:0 2px}' +
