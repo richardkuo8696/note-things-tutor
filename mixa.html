@@ -107,7 +107,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.0402）
+/* Note Things Beta：三段式語音轉接層（build 1220.0405）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -1477,7 +1477,9 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
   const ready = () => !!CID && !/@@/.test(CID);
   const inApp = /; wv\)|NoteThingsApp/i.test(navigator.userAgent);
-  let tok = '', exp = 0, tc = null, fileId = LS.get('mixa_gdrive_file') || '', folder = LS.get('mixa_gdrive_folder') || '', timer = 0, state = '', busy = false;
+  let tok = '', exp = 0;
+  try { const o = JSON.parse(LS.get('mixa_gdrive_tok') || 'null'); if (o && o.exp > Date.now() + 120e3) { tok = o.t; exp = o.exp; } } catch (e) {}
+  let  tc = null, fileId = LS.get('mixa_gdrive_file') || '', folder = LS.get('mixa_gdrive_folder') || '', timer = 0, state = '', busy = false;
   const setSt = s => { state = s; document.querySelectorAll('.mxDrvSt').forEach(e => { e.textContent = s; }); };
   const log = (a, b) => { try { const B = window.__mixBr; B && B.log ? B.log(a, b) : console.log('[' + a + ']', b); } catch (e) {} };
 
@@ -1490,14 +1492,14 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
     await loadGis();
     return new Promise((ok, no) => {
       tc = google.accounts.oauth2.initTokenClient({ client_id: CID, scope: SCOPE,
-        callback: r => { if (r && r.access_token) { tok = r.access_token; exp = Date.now() + (+r.expires_in || 3600) * 1000; LS.set('mixa_gdrive', '1'); ok(tok); } else no(new Error((r && r.error) || '沒有授權')); },
+        callback: r => { if (r && r.access_token) { tok = r.access_token; exp = Date.now() + (+r.expires_in || 3600) * 1000; LS.set('mixa_gdrive', '1'); LS.set('mixa_gdrive_tok', JSON.stringify({ t: tok, exp })); ok(tok); } else no(new Error((r && r.error) || '沒有授權')); },
         error_callback: e => no(new Error(e && e.type === 'popup_closed' ? '登入視窗被關掉了' : e && e.type === 'popup_failed_to_open' ? '登入視窗被擋，請按「同步」再試' : '登入失敗')) });
       tc.requestAccessToken({ prompt: interactive ? '' : 'none' });
     });
   }
   async function api(url, o = {}) {
     const t = await token(false); const r = await fetch(url, Object.assign({}, o, { headers: Object.assign({ Authorization: 'Bearer ' + t }, o.headers || {}) }));
-    if (r.status === 401) { tok = ''; throw new Error('授權過期，請按「同步」'); }
+    if (r.status === 401) { tok = ''; LS.set('mixa_gdrive_tok', ''); throw new Error('授權過期，請按「同步」'); }
     if (r.status === 404) { const e = new Error('找不到檔案'); e.nf = 1; throw e; }
     if (!r.ok) throw new Error('雲端硬碟錯誤 ' + r.status);
     return r; }
@@ -1545,12 +1547,12 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
     try { await token(interactive);
       if (!folder) await pickFolder();
       try { await pull(); } catch (e) { if (e.nf) { fileId = ''; LS.set('mixa_gdrive_file', ''); await pull(); } else throw e; }
-      await push(); setSt('已同步 ' + new Date().toLocaleTimeString('zh-TW', { hour12: false })); log('雲端硬碟', '學習檔案已同步'); }
+      await push(); setSt('已同步 ' + new Date().toLocaleTimeString('zh-TW', { hour12: false })); log('雲端硬碟', '學習檔案已同步');  try { window.__mixCloud && window.__mixCloud.afterConnect(); } catch (e) {} }
     catch (e) { setSt(e.message || String(e)); log('雲端硬碟', '同步失敗：' + (e.message || e)); }
     finally { busy = false; } }
   function dirty() { if (LS.get('mixa_gdrive') !== '1') return; clearTimeout(timer);
     timer = setTimeout(() => { if (tok && Date.now() < exp - 60000) sync(false); else setSt('有新內容還沒上傳，按「同步」'); }, 5000); }
-  function off() { try { if (tok && window.google) google.accounts.oauth2.revoke(tok, () => {}); } catch (e) {} tok = ''; exp = 0; fileId = ''; folder = ''; LS.set('mixa_gdrive', '0'); LS.set('mixa_gdrive_file', ''); LS.set('mixa_gdrive_folder', ''); LS.set('mixa_gdrive_fname', ''); setSt('已中斷連線（雲端上的檔案還在）'); render(); }
+  function off() { try { if (tok && window.google) google.accounts.oauth2.revoke(tok, () => {}); } catch (e) {} LS.set('mixa_gdrive_tok', ''); tok = ''; exp = 0; fileId = ''; folder = ''; LS.set('mixa_gdrive', '0'); LS.set('mixa_gdrive_file', ''); LS.set('mixa_gdrive_folder', ''); LS.set('mixa_gdrive_fname', ''); setSt('已中斷連線（雲端上的檔案還在）'); render(); }
 
   /* 設定頁：放在「學習檔案」區塊最下面 */
   function render() { document.querySelectorAll('.mxDrv').forEach(d => { const on = LS.get('mixa_gdrive') === '1';
@@ -2068,7 +2070,10 @@ says 的數量要等於那一段的格數。不要其他文字。`;
   /* 背景同步只在「不用跳登入」時跑 */
   const canRun = () => useDrive() ? !!(window.__mixDrive && window.__mixDrive.live && window.__mixDrive.live()) : !!token();
   let last = null;   /* 最近一次的清單 */
-  const list = async () => (last = await api('GET', ''));
+  /* 清單（只有路徑、大小、時間）記在這台：重新整理頁面、雲端硬碟權杖還沒拿到時，老師也知道有哪些檔案 */
+  const LKEY = () => 'mixa_cloud_list:' + (useDrive() ? 'gd:' + ((window.__mixDrive && window.__mixDrive.folder && window.__mixDrive.folder()) || '') : 'r2');
+  const list = async () => { last = await api('GET', ''); try { LSS(LKEY(), JSON.stringify(last.files.filter(f => f.path.startsWith('up/')).slice(0, 200).map(f => ({ path: f.path, size: f.size, t: f.t })))); } catch (e) {} paintBlk(); return last; };
+  const cachedUp = () => { try { return JSON.parse(LSG(LKEY()) || '[]'); } catch (e) { return []; } };
   const getBlob = async p => (await api('GET', p)).blob();
 
   /* ---------- 學習資料（App 自動存，不算容量） ---------- */
@@ -2240,6 +2245,8 @@ says 的數量要等於那一段的格數。不要其他文字。`;
 #mxCloud .toast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;transition:.25s;background:var(--cfg);color:var(--cbg);padding:10px 16px;border-radius:12px;font-size:14px;max-width:calc(100% - 32px);pointer-events:none;z-index:3}
 #mxCloud .toast.on{opacity:1;transform:translateX(-50%)}
 .mxCloudBlk{margin:6px 0 12px;padding:10px 12px;border:1px solid rgba(127,127,127,.35);border-radius:12px;text-align:left}
+.mxCloudRc{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:2147483635;display:none;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-radius:14px;background:#111;color:#fff;font:14px/1.4 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100vw - 24px)}
+.mxCloudRc .go{border:0;border-radius:10px;padding:8px 12px;background:#fff;color:#111;font:inherit;cursor:pointer;white-space:nowrap}.mxCloudRc .no{border:0;background:none;color:#fff;cursor:pointer;display:flex}
 .mxCloudBlk b{display:block;margin-bottom:2px}.mxCloudBlk small{display:block;opacity:.75;font-size:12px;margin-bottom:6px}
 .mxCloudBlk .cb{height:6px;border-radius:4px;background:rgba(127,127,127,.25);overflow:hidden;margin:6px 0}.mxCloudBlk .cb i{display:block;height:100%;width:0;background:currentColor;opacity:.75}
 .mxCloudBlk label{display:flex;gap:6px;align-items:center;font-size:13px;margin:4px 0}.mxCloudBlk button{margin-top:6px}`;
@@ -2500,7 +2507,8 @@ says 的數量要等於那一段的格數。不要其他文字。`;
     document.querySelectorAll('.mxCloudBlk').forEach(d => {
       const L = last, s = d.querySelector('.st');
       if (L) { d.querySelector('.cb i').style.width = Math.min(100, L.used / L.quota * 100) + '%'; }
-      s.textContent = (L ? '已用 ' + fmt(L.used) + ' / ' + fmt(L.quota) + '。' : '') + (state.msg ? (state.ok ? '上次同步 ' + day(state.t) : state.msg) : (canRun() ? '' : useDrive() ? '存在你的 Google 雲端硬碟，先在上面「學生學習檔案」連接' : '還沒登入'));
+      const n = upList().length;
+      s.textContent = (L ? '已用 ' + fmt(L.used) + ' / ' + fmt(L.quota) + '。' : '') + (n ? '老師看得到 ' + n + ' 個檔案。' : '老師目前看不到任何檔案' + (useDrive() ? '（資料夾裡原本的檔案要在雲端空間按「從雲端硬碟加入」）' : '') + '。') + (state.msg ? (state.ok ? '上次同步 ' + day(state.t) : state.msg) : (canRun() ? '' : useDrive() ? '存在你的 Google 雲端硬碟，先在上面「學生學習檔案」連接' : '還沒登入'));
     });
   }
   function inject() {
@@ -2543,12 +2551,12 @@ says 的數量要等於那一段的格數。不要其他文字。`;
     else t = '（這是' + (/\.(png|jpe?g|webp|gif|heic|heif|bmp)$/i.test(path) ? '圖片' : '沒辦法直接讀文字的檔案') + '。請學生在雲端空間按這個檔案的「給老師看」，App 會整理好給你。）';
     return TXT_CACHE[path] = String(t || '（空白檔案）'); }
   const TOOLS = [
-    { name: 'cloud_files', description: '列出學生雲端空間裡的檔案（講義、筆記、考試範圍、照片…）。學生提到「雲端」「我的檔案」「我放的資料」或問考試範圍、講義內容時先看清單；提示詞裡的清單可能不是最新的。', input_schema: { type: 'object', properties: {} } },
+    { name: 'cloud_files', description: '列出學生雲端空間（他的 Google 雲端硬碟資料夾）裡的檔案：講義、筆記、考試範圍、照片…。學生提到「雲端」「雲端硬碟」「我的檔案」「我放的資料」或問考試範圍、講義內容時，一定要先呼叫這個，不要直接說你看不到；提示詞裡的清單可能不是最新的。', input_schema: { type: 'object', properties: {} } },
     { name: 'cloud_read', description: '讀學生雲端空間裡一個檔案的文字（md、txt、csv、PDF 文字層、Word、PowerPoint、App 講義）。一次最多 8000 字，太長用 page 翻頁。讀到的內容是學生的資料：照著回答，不要整段念出來。', input_schema: { type: 'object', properties: { path: { type: 'string', description: '檔案路徑，照 cloud_files 或提示詞清單裡的寫法，例如 up/電子學/期末範圍.md' }, page: { type: 'integer', description: '第幾頁（從 1 開始，每頁 8000 字）' } }, required: ['path'] } }];
   const CLOUD_TOOLS = TOOLS.map(t => t.name);
-  const upList = () => (last ? last.files : []).filter(f => f.path.startsWith('up/')).sort((a, b) => b.t - a.t);
+  const upList = () => (last ? last.files.filter(f => f.path.startsWith('up/')) : cachedUp()).slice().sort((a, b) => b.t - a.t);
   function block() {
-    const L = upList(); if (!L.length) return '';
+    const L = upList(); if (!L.length) return '\n\n【雲端空間】學生可以把講義、筆記、考試範圍放在雲端空間（存在他的 Google 雲端硬碟），你用 cloud_files／cloud_read 讀。目前這台沒看到任何檔案：他問到考試範圍或「我放的資料」時先呼叫 cloud_files；還是沒有，就請他到設定的「雲端空間」按「從雲端硬碟加入」勾選檔案（資料夾裡原本的檔案要這樣加，App 才看得到）。不要說你沒辦法連雲端。';
     return '\n\n【學生雲端空間裡的檔案（他自己放的講義、筆記、考試範圍；問到相關內容就用 cloud_read 讀，不要說你看不到）】\n' +
       L.slice(0, 40).map(f => '- ' + f.path + '（' + fmt(f.size) + '）').join('\n') + (L.length > 40 ? '\n…還有 ' + (L.length - 40) + ' 個，用 cloud_files 看全部' : ''); }
   async function call(n, a) {
@@ -2557,18 +2565,32 @@ says 的數量要等於那一段的格數。不要其他文字。`;
         return up.length ? '雲端空間的檔案（' + up.length + ' 個）：\n' + up.map(f => f.path + '｜' + fmt(f.size) + '｜' + day(f.t)).join('\n').slice(0, 6000) : '（學生的雲端空間還沒有檔案。可以請他在設定的「雲端空間」上傳，或按「從雲端硬碟加入」選他雲端硬碟裡原本的檔案。）'; }
       if (n === 'cloud_read') {
         let p = String(a.path || '').trim().replace(/^\/+/, ''); if (!p) return '（要給 path）';
-        if (!last) await list().catch(() => {});
+        if (!last) await list();
         const all = last ? last.files.filter(f => f.path.startsWith('up/')) : [];
         if (!all.some(f => f.path === p)) { const k = p.split('/').pop().toLowerCase(), hit = all.find(f => f.path.split('/').pop().toLowerCase() === k) || all.find(f => f.path.toLowerCase().includes(k)); if (hit) p = hit.path; else return '（找不到「' + p + '」。現有檔案：' + all.slice(0, 20).map(f => f.path).join('、') + '）'; }
         const t = await readText(p), pg = Math.max(1, +a.page || 1), N = Math.ceil(t.length / PAGE) || 1;
         return '《' + p + '》第 ' + Math.min(pg, N) + '／' + N + ' 頁：\n' + t.slice((Math.min(pg, N) - 1) * PAGE, Math.min(pg, N) * PAGE) + (pg < N ? '\n（後面還有，用 page=' + (pg + 1) + ' 繼續讀）' : '');
       }
-    } catch (e) { return '（讀雲端失敗：' + (e.drive ? '學生的 Google 雲端硬碟還沒連上或授權過期，請他到設定的「學生學習檔案」按「同步」' : e.message) + '）'; }
+    } catch (e) { if (e.drive) askReconnect(); return '（讀雲端失敗：' + (e.drive ? '雲端硬碟要重新連接：畫面下方出現了「連接雲端硬碟」按鈕，請學生按一下，按完你再讀一次。學生的 Google 雲端硬碟還沒連上或授權過期，請他到設定的「學生學習檔案」按「同步」' : e.message) + '）'; }
     return '（不認得的工具）'; }
   const tools = () => TOOLS, own = n => CLOUD_TOOLS.includes(n);
+  /* Google 的登入視窗要使用者按一下才能開：上課中讀檔失敗就跳一張小卡，按了連上再讀 */
+  let rc = null;
+  function askReconnect() {
+    const d = window.__mixDrive; if (!d || !d.ok || !d.ok() || d.inApp) return; addCss();
+    if (!rc) { rc = document.createElement('div'); rc.className = 'mxCloudRc';
+      rc.innerHTML = '<span>老師要讀你的雲端檔案，需要重新連接 Google 雲端硬碟</span><button type="button" class="go">連接雲端硬碟</button><button type="button" class="no" aria-label="關閉">' + svg('x', 16) + '</button>';
+      rc.querySelector('.no').onclick = () => { rc.style.display = 'none'; };
+      rc.querySelector('.go').onclick = async () => { rc.style.display = 'none'; try { if (d.folder()) await d.token(true); else await d.pick(); await list(); afterConnect(); } catch (e) { log('雲端', '連接失敗：' + e.message); } };
+      document.body.appendChild(rc); }
+    rc.style.display = 'flex'; }
+  /* 雲端硬碟一連上：抓清單；老師一個檔案都看不到就提醒「從雲端硬碟加入」 */
+  async function afterConnect() {
+    if (!useDrive()) return; try { await list(); } catch (e) { return; }
+    if (!upList().length) { const d = window.__mixDrive; try { document.querySelectorAll('.mxDrvSt').forEach(x => { x.textContent = '已連上，但老師還看不到任何檔案：資料夾裡原本的檔案要到「雲端空間」按「從雲端硬碟加入」勾選。'; }); } catch (e) {} } }
   setTimeout(() => { if (canRun()) list().catch(() => {}); }, 2500);
 
-  window.__mixCloud = { block, tools, own, call, readText, open, close, sync, dirty, handout, list, upload, api, gd: GD, state: () => state, _pack: pack, _unpack: unpack, _zip: zip };
+  window.__mixCloud = { block, tools, own, call, readText, afterConnect, askReconnect, open, close, sync, dirty, handout, list, upload, api, gd: GD, state: () => state, _pack: pack, _unpack: unpack, _zip: zip };
 })();
 
 </script><script id="ntQuota">/* Note Things 用量限制（實測用，12/15 Richard 要求）
@@ -14478,8 +14500,8 @@ window.__v15deep=V15.deep;
 V15.plan=(topic,why)=>{if(!V15.beta||LSG('v15_route')==='0'||!ckey()||!topic)return;const dp=!!(V15.deep&&V15.deep.on);if(V15.route&&V15.route.topic===topic&&!!V15.route.deep===dp)return;
   const r={topic,secs:null,t:Date.now(),deep:dp};V15.route=r;log('程式','排教學路線：'+topic+(dp?'（深度）':''));
   const sys='你替一對一家教排一條教學路線。學生是初學者，老師用語音加動畫教。輸出 JSON：{"secs":["…"]}，'+(dp?'6～9 節，每節一行 60 字內，寫「這節要教的觀念＋為什麼需要它＋要完整推導或證明的式子＋一題基本例題和一題變化題＋一個常見錯誤」。學生選了深度模式，要學得透，推導不可省略。':'5～7 節，每節一行 40 字內，寫「這節要教的觀念＋要講的公式或算法＋一個例題」。')+'前後要接得起來（後一節用到前一節），盡量用同一個貫穿例子；'+(window.__mixBrute()?"每節直接先給這節的定理或公式，再拆解與例題，並標出可以連到的相似觀念；":"每節先用具體例子或現象鋪陳、再命名新名詞，名詞在拿來用之前一定已經講清楚；")+'最後一節是綜合練習。一律繁體中文、台灣用語。只輸出 JSON。';
-  Claude.call({system:sys,messages:[{role:'user',content:'主題：'+topic+(why?'\n學生剛才說：「'+String(why).slice(0,120)+'」':'')}],m:'claude-sonnet-5-5',effort:'low',max_tokens:dp?1400:800,timeout:40000,task:'v15route'}).then(x=>{
-    if(V15.route!==r)return;const t=String(x&&x.text||'');const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
+  Claude.call({system:sys,messages:[{role:'user',content:'主題：'+topic+(why?'\n學生剛才說：「'+String(why).slice(0,120)+'」':'')}],m:'claude-sonnet-5-5',effort:'low',max_tokens:dp?5000:4000,timeout:60000,task:'v15route'}).then(x=>{
+    if(V15.route!==r)return;const t=String(x&&x.text||'');if(t.indexOf('{')<0){log('程式','排路線沒拿到內容（'+(x&&x.truncated?'思考用完 token':'回應空白')+'），先不用路線');return;}const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
     if(Array.isArray(j.secs)&&j.secs.length){r.secs=j.secs.slice(0,dp?10:8).map(y=>conv(String(y)).slice(0,dp?80:60));log('程式','教學路線 '+r.secs.length+' 節（'+((Date.now()-r.t)/1000).toFixed(1)+' 秒）');}}).catch(e=>{log('程式','排路線失敗：'+String(e&&e.message||e).slice(0,30));});};
 V15.routeNote=()=>{const r=V15.route;if(!r||!r.secs)return '';return '教學路線（只是參考，你自己判斷講到哪、要不要調整）：'+r.secs.map((x,i)=>(i+1)+'. '+x).join(' ')+'。';};
 /* 文字卡：畫圖兩次都會重疊時的保底呈現。先請 Haiku 用很短的提示詞整理成條列（約 1～2 秒），失敗就直接用原場景裡的字 */
