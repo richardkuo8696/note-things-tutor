@@ -15,7 +15,7 @@
   const CLOCK = '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>';
   /* 功能色：同一種事情在哪裡都是同一個顏色 */
   const C = { go: '#16a34a', pen: '#2563eb', er: '#ea580c', del: '#dc2626', cat: '#7c3aed', note: '#d97706', set: '#64748b', chat: '#0d9488', deep: '#4f46e5', think: '#7c3aed', speak: '#2563eb', conn: '#f59e0b' };
-  const tile = (sel, c) => `html body.ux ${sel}{color:${c}!important;background:color-mix(in srgb,${c} 13%,transparent)!important}` +
+  const tile = (sel, c) => `html body.ux ${sel}{color:${c}!important;background:color-mix(in srgb,${c} 13%,var(--pane,#fff))!important}` +  /* 底色要不透明：以前混透明，按鈕後面的東西（畫板、其他圖示）會透出來，看起來像疊在一起（12/20 右上角截圖） */
     `html body.ux ${sel} svg{stroke:${c}!important}`;
   /* 語音鍵寫三次 #vbtn：App 手機版有 body.v15m.live #v15kb #vbtn#vbtn 這種很高的優先權，要蓋得過 */
   const css = [
@@ -31,8 +31,11 @@
     '@keyframes uxBreath{0%{opacity:.55;transform:scale(1)}100%{opacity:0;transform:scale(var(--sx),var(--sy))}}',
     /* 連線中：橘色轉圈 */
     `html body.ux[data-ux=conn] #vbtn#vbtn#vbtn{background:${C.conn}!important;border-color:${C.conn}!important}`,
-    `html body.ux[data-ux=conn] #vbtn#vbtn#vbtn .uxR{border-color:${C.conn} transparent ${C.conn} transparent;animation:uxSpin .8s linear infinite}`,
-    '@keyframes uxSpin{to{transform:rotate(360deg)}}',
+    /* 轉圈的光沿著按鈕外框跑，外框本身不轉：以前是把整圈外框 rotate，按鈕一變成橫向長條，轉的就是一個長條框 → 兩段弧線斜斜劃過按鈕（12/20 截圖）。
+       現在外框形狀永遠跟按鈕一樣，只有亮的那兩段沿著框繞（conic-gradient 的角度在動），圓鈕、長條都一樣順 */
+    `html body.ux[data-ux=conn] #vbtn#vbtn#vbtn .uxR{border:0;padding:3px;background:conic-gradient(from var(--uxA),${C.conn} 0 22%,transparent 30% 50%,${C.conn} 50% 72%,transparent 80%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;animation:uxSpin .9s linear infinite}`,
+    '@property --uxA{syntax:"<angle>";inherits:false;initial-value:0deg}',
+    '@keyframes uxSpin{to{--uxA:360deg}}',
     /* 在聽你說：綠色，外圈跟著你的音量放大 */
     `html body.ux[data-ux=listen] #vbtn#vbtn#vbtn{background:${C.go}!important;border-color:${C.go}!important;box-shadow:0 0 0 0 transparent,0 6px 18px color-mix(in srgb,${C.go} 45%,transparent)!important}`,
     `html body.ux[data-ux=listen] #vbtn#vbtn#vbtn .uxR{border-color:color-mix(in srgb,${C.go} 70%,transparent)}`,
