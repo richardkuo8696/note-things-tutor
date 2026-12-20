@@ -1,7 +1,7 @@
 name: Note Things APK
 on:
   push:
-    paths: ["android/**", "notes/**", "index.html", "v5/**", "v15/**", "classic.html", "music/**", "vendor/**", ".github/workflows/notes-apk.yml"]
+    paths: ["android/**", "notes/**", "index.html", "v5/**", "v15/**", "classic.html", "music/**", "vendor/**", "app/**", "mixa.html", "mixa/**", "sbe/lib/**", "login.html", ".github/workflows/notes-apk.yml"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -20,6 +20,15 @@ jobs:
           # 新版介面測試版（v5）也一起放進網頁包：測試版 APK 開 v5.html，App 開啟時一樣自動抓新網頁
           python3 v5/build.py
           cp v5.html v5-learn.html v5-notes.html android/app/src/main/assets/
+          # 12/20 正式版（app.html）：學習＝MIX A（mixa.html），筆記／出題沿用 v5-notes.html；v5.html 留著當「上一版介面」
+          python3 app/build.py
+          A=android/app/src/main/assets
+          mkdir -p $A/mixa/v $A/sbe $A/vendor
+          cp app.html app-learn.html login.html icon-192.png $A/
+          cp mixa/engine.html $A/mixa/
+          cp mixa/v/*.js $A/mixa/v/
+          cp -r sbe/lib $A/sbe/
+          cp vendor/three.min.js $A/vendor/
           # 網頁版本＝這個 commit 的時間（秒）；App 用它判斷下載版是不是比內建的新
           echo "{\"t\": $(git log -1 --format=%ct), \"v\": \"${{ github.sha }}\"}" > android/app/src/main/assets/webver.json
           cat android/app/src/main/assets/webver.json
@@ -46,11 +55,13 @@ jobs:
         env: { VERSION_CODE: "${{ github.run_number }}", GH_TOKEN: "${{ github.token }}" }
         run: |
           # 同一個套件與簽章，直接蓋過原本的 Note Things：筆記、金鑰都在同一個網址底下，所以會留著
-          sed -i 's#"/assets/home/index.html"#"/assets/v5.html"#' android/app/src/main/java/tw/richard/notes/MainActivity.java
+          # 12/20 起正式版首頁＝app.html（MIX A）；上一版 v5.html 仍在 App 裡，從左上「⋯」→「上一版介面」打開
+          sed -i 's#"/assets/home/index.html"#"/assets/app.html"#' android/app/src/main/java/tw/richard/notes/MainActivity.java
           sed -i 's#web.addJavascriptInterface(new Mode(who), "NativeMode");#if (!"home".equals(who)) web.addJavascriptInterface(new Mode(who), "NativeMode");#' android/app/src/main/java/tw/richard/notes/MainActivity.java
-          grep -q "/assets/v5.html" android/app/src/main/java/tw/richard/notes/MainActivity.java
+          grep -q "/assets/app.html" android/app/src/main/java/tw/richard/notes/MainActivity.java
           gradle -p android assembleRelease --no-daemon
           cp android/app/build/outputs/apk/release/app-release-unsigned.apk notesup-unsigned.apk
+          git checkout android/app/src/main/java/tw/richard/notes/MainActivity.java
           gh release create "notesup-apk-build-${{ github.run_number }}" notesup-unsigned.apk --target "${{ github.sha }}" --title "Note Things 新介面升級版 APK 建置 ${{ github.run_number }}（未簽章）" --notes "同套件 tw.richard.notes，蓋過原本 App 安裝。" --prerelease
       - name: Build v5 test APK (separate app, does not replace Note Things)
         env: { VERSION_CODE: "${{ github.run_number }}", GH_TOKEN: "${{ github.token }}" }
