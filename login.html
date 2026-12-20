@@ -87,7 +87,18 @@
     google() { const box = this.el.querySelector('.gbtn'); if (box.dataset.ok) return; box.dataset.ok = '1';
       /* 12/20 Richard 在平板 APK 按 Google 登入跳 400 origin_mismatch：App 的網頁來源是 appassets.androidplatform.net（不在 Google 允許清單），
          而且 Google 本來就不讓 App 內嵌的網頁登入。App 裡不顯示 Google 鈕，直接給通行密碼。 */
-      if (location.hostname === 'appassets.androidplatform.net' || window.__ntApk) { box.style.display = 'none'; const a = this.el.querySelector('.alt'); if (a) a.style.display = 'none';
+      if (location.hostname === 'appassets.androidplatform.net' || window.__ntApk) {
+        /* App 外殼有原生 Google 登入（NTAuth，Android Credential Manager）就用它：拿到 Google ID token 交給伺服器 /auth/google（12/20 Richard 要 App 裡也能 Google 登入）。
+           回呼是外殼在最上層頁面呼叫 window.__ntAuthResult，所以掛在 top（平板正式版的學習頁在 iframe 裡）。沒有 NTAuth（舊版 APK）就只給通行密碼。 */
+        let NA = null; try { NA = window.NTAuth || (top !== window && top.NTAuth) || null; } catch (e) {}
+        if (NA && NA.google) {
+          box.innerHTML = '<button type="button" class="ntG" style="display:flex;align-items:center;gap:10px;height:44px;padding:0 20px;border-radius:22px;border:1px solid #dadce0;background:#fff;color:#1f1f1f;font:500 15px system-ui,sans-serif;cursor:pointer">'
+            + '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6.1C12.3 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C1 16.5 0 20.1 0 24s1 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.7-4.1-13.6-9.8l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg>用 Google 登入</button>';
+          const setCb = f => { try { window.__ntAuthResult = f; if (top !== window) top.__ntAuthResult = f; } catch (e) {} };
+          setCb((ok, v) => { if (ok) this.login('/auth/google', { credential: v }); else this.msg(v || 'Google 登入失敗，可改用通行密碼'); });
+          box.querySelector('.ntG').onclick = () => { this.msg('開啟 Google 帳號選單…'); try { NA.google(); } catch (e) { this.msg('Google 登入無法使用，可改用通行密碼'); } };
+          return; }
+        box.style.display = 'none'; const a = this.el.querySelector('.alt'); if (a) a.style.display = 'none';
         this.el.querySelector('form').classList.add('on'); this.msg('App 裡請用通行密碼登入'); return; }
       const init = () => { try { google.accounts.id.initialize({ client_id: CID, callback: r => this.login('/auth/google', { credential: r.credential }), auto_select: true, ux_mode: 'popup' });
         google.accounts.id.renderButton(box, { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'zh-TW' }); google.accounts.id.prompt(); } catch (e) { this.msg('Google 登入載入失敗，可改用通行密碼'); } };
