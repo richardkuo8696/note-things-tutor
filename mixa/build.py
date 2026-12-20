@@ -107,6 +107,14 @@ def learner_hooks(br):
     return br
 
 
+def route_fix(s):
+    """排教學路線失敗「Unexpected end of JSON input」（12/20 Richard 的紀錄）：Sonnet 的思考把 800 token 用完，回來沒有文字，JSON.parse('') 就炸。
+    給足 token；還是沒有 JSON 就記下原因（被截斷／空白），不要丟看不懂的錯。"""
+    s = sub1(s, "max_tokens:dp?1400:800,timeout:40000,task:'v15route'}).then(x=>{\n    if(V15.route!==r)return;const t=String(x&&x.text||'');const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));",
+             "max_tokens:dp?5000:4000,timeout:60000,task:'v15route'}).then(x=>{\n    if(V15.route!==r)return;const t=String(x&&x.text||'');if(t.indexOf('{')<0){log('程式','排路線沒拿到內容（'+(x&&x.truncated?'思考用完 token':'回應空白')+'），先不用路線');return;}const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));", '排路線：token 不夠時不炸')
+    return s
+
+
 def cloud_hooks(br):
     """雲端空間（mixa/cloud.js）：老師看得到學生雲端裡有哪些檔案（提示詞只放清單），要內容用 cloud_read 讀（md、txt、PDF 文字、Word…）。
     根因（12/20 Richard 截圖）：老師沒有讀雲端的工具、也不知道有哪些檔案，只能說「我連不到你的檔案」。要在 lesson_hooks 之後跑。"""
@@ -187,6 +195,7 @@ def page():
     if '</script' in ls:
         sys.exit('[mixa] lessons.js 不可含 </script')
     s = sub1(s, '<script id="ntQuota">', '<script id="mxLessons">\n' + ls + '\n</script><script id="ntQuota">', '上課紀錄')
+    s = route_fix(s)
     # 雲端空間（mixa/cloud.js，Richard 12/20）：每個帳號在伺服器 R2 一個資料夾；講義、文件、照片上傳，學習檔案和上課紀錄自動同步
     cl = (D / 'cloud.js').read_text(encoding='utf8')
     if '</script' in cl:

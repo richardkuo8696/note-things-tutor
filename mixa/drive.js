@@ -14,7 +14,9 @@
   const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
   const ready = () => !!CID && !/@@/.test(CID);
   const inApp = /; wv\)|NoteThingsApp/i.test(navigator.userAgent);
-  let tok = '', exp = 0, tc = null, fileId = LS.get('mixa_gdrive_file') || '', folder = LS.get('mixa_gdrive_folder') || '', timer = 0, state = '', busy = false;
+  let tok = '', exp = 0;
+  try { const o = JSON.parse(LS.get('mixa_gdrive_tok') || 'null'); if (o && o.exp > Date.now() + 120e3) { tok = o.t; exp = o.exp; } } catch (e) {}
+  let  tc = null, fileId = LS.get('mixa_gdrive_file') || '', folder = LS.get('mixa_gdrive_folder') || '', timer = 0, state = '', busy = false;
   const setSt = s => { state = s; document.querySelectorAll('.mxDrvSt').forEach(e => { e.textContent = s; }); };
   const log = (a, b) => { try { const B = window.__mixBr; B && B.log ? B.log(a, b) : console.log('[' + a + ']', b); } catch (e) {} };
 
@@ -27,14 +29,14 @@
     await loadGis();
     return new Promise((ok, no) => {
       tc = google.accounts.oauth2.initTokenClient({ client_id: CID, scope: SCOPE,
-        callback: r => { if (r && r.access_token) { tok = r.access_token; exp = Date.now() + (+r.expires_in || 3600) * 1000; LS.set('mixa_gdrive', '1'); ok(tok); } else no(new Error((r && r.error) || '沒有授權')); },
+        callback: r => { if (r && r.access_token) { tok = r.access_token; exp = Date.now() + (+r.expires_in || 3600) * 1000; LS.set('mixa_gdrive', '1'); LS.set('mixa_gdrive_tok', JSON.stringify({ t: tok, exp })); ok(tok); } else no(new Error((r && r.error) || '沒有授權')); },
         error_callback: e => no(new Error(e && e.type === 'popup_closed' ? '登入視窗被關掉了' : e && e.type === 'popup_failed_to_open' ? '登入視窗被擋，請按「同步」再試' : '登入失敗')) });
       tc.requestAccessToken({ prompt: interactive ? '' : 'none' });
     });
   }
   async function api(url, o = {}) {
     const t = await token(false); const r = await fetch(url, Object.assign({}, o, { headers: Object.assign({ Authorization: 'Bearer ' + t }, o.headers || {}) }));
-    if (r.status === 401) { tok = ''; throw new Error('授權過期，請按「同步」'); }
+    if (r.status === 401) { tok = ''; LS.set('mixa_gdrive_tok', ''); throw new Error('授權過期，請按「同步」'); }
     if (r.status === 404) { const e = new Error('找不到檔案'); e.nf = 1; throw e; }
     if (!r.ok) throw new Error('雲端硬碟錯誤 ' + r.status);
     return r; }
@@ -82,12 +84,12 @@
     try { await token(interactive);
       if (!folder) await pickFolder();
       try { await pull(); } catch (e) { if (e.nf) { fileId = ''; LS.set('mixa_gdrive_file', ''); await pull(); } else throw e; }
-      await push(); setSt('已同步 ' + new Date().toLocaleTimeString('zh-TW', { hour12: false })); log('雲端硬碟', '學習檔案已同步'); }
+      await push(); setSt('已同步 ' + new Date().toLocaleTimeString('zh-TW', { hour12: false })); log('雲端硬碟', '學習檔案已同步');  try { window.__mixCloud && window.__mixCloud.afterConnect(); } catch (e) {} }
     catch (e) { setSt(e.message || String(e)); log('雲端硬碟', '同步失敗：' + (e.message || e)); }
     finally { busy = false; } }
   function dirty() { if (LS.get('mixa_gdrive') !== '1') return; clearTimeout(timer);
     timer = setTimeout(() => { if (tok && Date.now() < exp - 60000) sync(false); else setSt('有新內容還沒上傳，按「同步」'); }, 5000); }
-  function off() { try { if (tok && window.google) google.accounts.oauth2.revoke(tok, () => {}); } catch (e) {} tok = ''; exp = 0; fileId = ''; folder = ''; LS.set('mixa_gdrive', '0'); LS.set('mixa_gdrive_file', ''); LS.set('mixa_gdrive_folder', ''); LS.set('mixa_gdrive_fname', ''); setSt('已中斷連線（雲端上的檔案還在）'); render(); }
+  function off() { try { if (tok && window.google) google.accounts.oauth2.revoke(tok, () => {}); } catch (e) {} LS.set('mixa_gdrive_tok', ''); tok = ''; exp = 0; fileId = ''; folder = ''; LS.set('mixa_gdrive', '0'); LS.set('mixa_gdrive_file', ''); LS.set('mixa_gdrive_folder', ''); LS.set('mixa_gdrive_fname', ''); setSt('已中斷連線（雲端上的檔案還在）'); render(); }
 
   /* 設定頁：放在「學習檔案」區塊最下面 */
   function render() { document.querySelectorAll('.mxDrv').forEach(d => { const on = LS.get('mixa_gdrive') === '1';

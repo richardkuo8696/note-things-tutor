@@ -143,7 +143,10 @@
   /* 背景同步只在「不用跳登入」時跑 */
   const canRun = () => useDrive() ? !!(window.__mixDrive && window.__mixDrive.live && window.__mixDrive.live()) : !!token();
   let last = null;   /* 最近一次的清單 */
-  const list = async () => (last = await api('GET', ''));
+  /* 清單（只有路徑、大小、時間）記在這台：重新整理頁面、雲端硬碟權杖還沒拿到時，老師也知道有哪些檔案 */
+  const LKEY = () => 'mixa_cloud_list:' + (useDrive() ? 'gd:' + ((window.__mixDrive && window.__mixDrive.folder && window.__mixDrive.folder()) || '') : 'r2');
+  const list = async () => { last = await api('GET', ''); try { LSS(LKEY(), JSON.stringify(last.files.filter(f => f.path.startsWith('up/')).slice(0, 200).map(f => ({ path: f.path, size: f.size, t: f.t })))); } catch (e) {} paintBlk(); return last; };
+  const cachedUp = () => { try { return JSON.parse(LSG(LKEY()) || '[]'); } catch (e) { return []; } };
   const getBlob = async p => (await api('GET', p)).blob();
 
   /* ---------- 學習資料（App 自動存，不算容量） ---------- */
@@ -315,6 +318,8 @@
 #mxCloud .toast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;transition:.25s;background:var(--cfg);color:var(--cbg);padding:10px 16px;border-radius:12px;font-size:14px;max-width:calc(100% - 32px);pointer-events:none;z-index:3}
 #mxCloud .toast.on{opacity:1;transform:translateX(-50%)}
 .mxCloudBlk{margin:6px 0 12px;padding:10px 12px;border:1px solid rgba(127,127,127,.35);border-radius:12px;text-align:left}
+.mxCloudRc{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:2147483635;display:none;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-radius:14px;background:#111;color:#fff;font:14px/1.4 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100vw - 24px)}
+.mxCloudRc .go{border:0;border-radius:10px;padding:8px 12px;background:#fff;color:#111;font:inherit;cursor:pointer;white-space:nowrap}.mxCloudRc .no{border:0;background:none;color:#fff;cursor:pointer;display:flex}
 .mxCloudBlk b{display:block;margin-bottom:2px}.mxCloudBlk small{display:block;opacity:.75;font-size:12px;margin-bottom:6px}
 .mxCloudBlk .cb{height:6px;border-radius:4px;background:rgba(127,127,127,.25);overflow:hidden;margin:6px 0}.mxCloudBlk .cb i{display:block;height:100%;width:0;background:currentColor;opacity:.75}
 .mxCloudBlk label{display:flex;gap:6px;align-items:center;font-size:13px;margin:4px 0}.mxCloudBlk button{margin-top:6px}`;
@@ -575,7 +580,8 @@
     document.querySelectorAll('.mxCloudBlk').forEach(d => {
       const L = last, s = d.querySelector('.st');
       if (L) { d.querySelector('.cb i').style.width = Math.min(100, L.used / L.quota * 100) + '%'; }
-      s.textContent = (L ? '已用 ' + fmt(L.used) + ' / ' + fmt(L.quota) + '。' : '') + (state.msg ? (state.ok ? '上次同步 ' + day(state.t) : state.msg) : (canRun() ? '' : useDrive() ? '存在你的 Google 雲端硬碟，先在上面「學生學習檔案」連接' : '還沒登入'));
+      const n = upList().length;
+      s.textContent = (L ? '已用 ' + fmt(L.used) + ' / ' + fmt(L.quota) + '。' : '') + (n ? '老師看得到 ' + n + ' 個檔案。' : '老師目前看不到任何檔案' + (useDrive() ? '（資料夾裡原本的檔案要在雲端空間按「從雲端硬碟加入」）' : '') + '。') + (state.msg ? (state.ok ? '上次同步 ' + day(state.t) : state.msg) : (canRun() ? '' : useDrive() ? '存在你的 Google 雲端硬碟，先在上面「學生學習檔案」連接' : '還沒登入'));
     });
   }
   function inject() {
@@ -618,12 +624,12 @@
     else t = '（這是' + (/\.(png|jpe?g|webp|gif|heic|heif|bmp)$/i.test(path) ? '圖片' : '沒辦法直接讀文字的檔案') + '。請學生在雲端空間按這個檔案的「給老師看」，App 會整理好給你。）';
     return TXT_CACHE[path] = String(t || '（空白檔案）'); }
   const TOOLS = [
-    { name: 'cloud_files', description: '列出學生雲端空間裡的檔案（講義、筆記、考試範圍、照片…）。學生提到「雲端」「我的檔案」「我放的資料」或問考試範圍、講義內容時先看清單；提示詞裡的清單可能不是最新的。', input_schema: { type: 'object', properties: {} } },
+    { name: 'cloud_files', description: '列出學生雲端空間（他的 Google 雲端硬碟資料夾）裡的檔案：講義、筆記、考試範圍、照片…。學生提到「雲端」「雲端硬碟」「我的檔案」「我放的資料」或問考試範圍、講義內容時，一定要先呼叫這個，不要直接說你看不到；提示詞裡的清單可能不是最新的。', input_schema: { type: 'object', properties: {} } },
     { name: 'cloud_read', description: '讀學生雲端空間裡一個檔案的文字（md、txt、csv、PDF 文字層、Word、PowerPoint、App 講義）。一次最多 8000 字，太長用 page 翻頁。讀到的內容是學生的資料：照著回答，不要整段念出來。', input_schema: { type: 'object', properties: { path: { type: 'string', description: '檔案路徑，照 cloud_files 或提示詞清單裡的寫法，例如 up/電子學/期末範圍.md' }, page: { type: 'integer', description: '第幾頁（從 1 開始，每頁 8000 字）' } }, required: ['path'] } }];
   const CLOUD_TOOLS = TOOLS.map(t => t.name);
-  const upList = () => (last ? last.files : []).filter(f => f.path.startsWith('up/')).sort((a, b) => b.t - a.t);
+  const upList = () => (last ? last.files.filter(f => f.path.startsWith('up/')) : cachedUp()).slice().sort((a, b) => b.t - a.t);
   function block() {
-    const L = upList(); if (!L.length) return '';
+    const L = upList(); if (!L.length) return '\n\n【雲端空間】學生可以把講義、筆記、考試範圍放在雲端空間（存在他的 Google 雲端硬碟），你用 cloud_files／cloud_read 讀。目前這台沒看到任何檔案：他問到考試範圍或「我放的資料」時先呼叫 cloud_files；還是沒有，就請他到設定的「雲端空間」按「從雲端硬碟加入」勾選檔案（資料夾裡原本的檔案要這樣加，App 才看得到）。不要說你沒辦法連雲端。';
     return '\n\n【學生雲端空間裡的檔案（他自己放的講義、筆記、考試範圍；問到相關內容就用 cloud_read 讀，不要說你看不到）】\n' +
       L.slice(0, 40).map(f => '- ' + f.path + '（' + fmt(f.size) + '）').join('\n') + (L.length > 40 ? '\n…還有 ' + (L.length - 40) + ' 個，用 cloud_files 看全部' : ''); }
   async function call(n, a) {
@@ -632,16 +638,30 @@
         return up.length ? '雲端空間的檔案（' + up.length + ' 個）：\n' + up.map(f => f.path + '｜' + fmt(f.size) + '｜' + day(f.t)).join('\n').slice(0, 6000) : '（學生的雲端空間還沒有檔案。可以請他在設定的「雲端空間」上傳，或按「從雲端硬碟加入」選他雲端硬碟裡原本的檔案。）'; }
       if (n === 'cloud_read') {
         let p = String(a.path || '').trim().replace(/^\/+/, ''); if (!p) return '（要給 path）';
-        if (!last) await list().catch(() => {});
+        if (!last) await list();
         const all = last ? last.files.filter(f => f.path.startsWith('up/')) : [];
         if (!all.some(f => f.path === p)) { const k = p.split('/').pop().toLowerCase(), hit = all.find(f => f.path.split('/').pop().toLowerCase() === k) || all.find(f => f.path.toLowerCase().includes(k)); if (hit) p = hit.path; else return '（找不到「' + p + '」。現有檔案：' + all.slice(0, 20).map(f => f.path).join('、') + '）'; }
         const t = await readText(p), pg = Math.max(1, +a.page || 1), N = Math.ceil(t.length / PAGE) || 1;
         return '《' + p + '》第 ' + Math.min(pg, N) + '／' + N + ' 頁：\n' + t.slice((Math.min(pg, N) - 1) * PAGE, Math.min(pg, N) * PAGE) + (pg < N ? '\n（後面還有，用 page=' + (pg + 1) + ' 繼續讀）' : '');
       }
-    } catch (e) { return '（讀雲端失敗：' + (e.drive ? '學生的 Google 雲端硬碟還沒連上或授權過期，請他到設定的「學生學習檔案」按「同步」' : e.message) + '）'; }
+    } catch (e) { if (e.drive) askReconnect(); return '（讀雲端失敗：' + (e.drive ? '雲端硬碟要重新連接：畫面下方出現了「連接雲端硬碟」按鈕，請學生按一下，按完你再讀一次。學生的 Google 雲端硬碟還沒連上或授權過期，請他到設定的「學生學習檔案」按「同步」' : e.message) + '）'; }
     return '（不認得的工具）'; }
   const tools = () => TOOLS, own = n => CLOUD_TOOLS.includes(n);
+  /* Google 的登入視窗要使用者按一下才能開：上課中讀檔失敗就跳一張小卡，按了連上再讀 */
+  let rc = null;
+  function askReconnect() {
+    const d = window.__mixDrive; if (!d || !d.ok || !d.ok() || d.inApp) return; addCss();
+    if (!rc) { rc = document.createElement('div'); rc.className = 'mxCloudRc';
+      rc.innerHTML = '<span>老師要讀你的雲端檔案，需要重新連接 Google 雲端硬碟</span><button type="button" class="go">連接雲端硬碟</button><button type="button" class="no" aria-label="關閉">' + svg('x', 16) + '</button>';
+      rc.querySelector('.no').onclick = () => { rc.style.display = 'none'; };
+      rc.querySelector('.go').onclick = async () => { rc.style.display = 'none'; try { if (d.folder()) await d.token(true); else await d.pick(); await list(); afterConnect(); } catch (e) { log('雲端', '連接失敗：' + e.message); } };
+      document.body.appendChild(rc); }
+    rc.style.display = 'flex'; }
+  /* 雲端硬碟一連上：抓清單；老師一個檔案都看不到就提醒「從雲端硬碟加入」 */
+  async function afterConnect() {
+    if (!useDrive()) return; try { await list(); } catch (e) { return; }
+    if (!upList().length) { const d = window.__mixDrive; try { document.querySelectorAll('.mxDrvSt').forEach(x => { x.textContent = '已連上，但老師還看不到任何檔案：資料夾裡原本的檔案要到「雲端空間」按「從雲端硬碟加入」勾選。'; }); } catch (e) {} } }
   setTimeout(() => { if (canRun()) list().catch(() => {}); }, 2500);
 
-  window.__mixCloud = { block, tools, own, call, readText, open, close, sync, dirty, handout, list, upload, api, gd: GD, state: () => state, _pack: pack, _unpack: unpack, _zip: zip };
+  window.__mixCloud = { block, tools, own, call, readText, afterConnect, askReconnect, open, close, sync, dirty, handout, list, upload, api, gd: GD, state: () => state, _pack: pack, _unpack: unpack, _zip: zip };
 })();
