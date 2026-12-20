@@ -57,6 +57,8 @@ main > nav.glass button[aria-label="收起工具列"]{display:none!important}
 #nqOnb{bottom:calc(124px + env(safe-area-inset-bottom,0px))!important;background:var(--v5s1)!important;color:var(--v5ink)!important;box-shadow:0 0 0 1px var(--v5hair),var(--v5sh)!important}
 #nqOnb small{color:var(--v5mut)!important}
 #nqOnb button.pri{background:var(--v5g2)!important;color:var(--v5on)!important}
+#nqOnb{transition:opacity .22s ease,visibility .22s}
+body:has([role=dialog]) #nqOnb,body:has(aside[class*=_sheet_]) #nqOnb{opacity:0!important;visibility:hidden;pointer-events:none}
 /* 題目卡：不再有「隱藏」鈕與螢幕邊細條把手；收起後的小膠囊至少 44px 高，好點 */
 #nqHide,#nqCTab{display:none!important}
 #nqCard.min .nqH{min-height:44px}

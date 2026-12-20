@@ -95,6 +95,12 @@
     'body[data-theme=ntd] :is(#settings,#clov,#mxSkEd,#shSet){color-scheme:dark}',
     /* 對話鍵原本青綠色：跟右上角開關一樣黑白（淺色黑字白底、深色亮字灰底） */
     'html body.ui2 #cvBtn{color:var(--ink)!important;background:var(--pane,#fff)!important;border:1px solid rgba(127,127,127,.22)!important;box-shadow:0 4px 14px rgba(0,0,0,.08)!important;transition:transform .2s,box-shadow .2s!important}html body.ui2 #cvBtn:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(0,0,0,.12)!important}html body.ui2 #cvBtn svg,html body.ui2 #cvBtn svg *{stroke:currentColor!important}html body.ui2 #cvAll{color:var(--ink)!important;opacity:.65;transition:opacity .2s}html body.ui2 #cvAll:hover{opacity:1}',
+    /* 語音鍵狀態（連線／聽／想／說）原本橘、綠、紫、藍：改成跟主題同色（淺色黑、深色金），狀態靠光圈動態分辨，不靠顏色 */
+    ...['conn', 'listen', 'think', 'speak'].map(k => `html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn{background:var(--accent)!important;border-color:var(--accent)!important;box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 35%,transparent)!important}` +
+      `html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn svg{stroke:var(--on-accent,#fff)!important}html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn :is(.bar,.v15wv i){background:var(--on-accent,#fff)!important}` +
+      `html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn .uxR,html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn .uxR::before,html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn .uxR::after{border-color:color-mix(in srgb,var(--accent) 55%,transparent)}`),
+    'html body.ux.ui2:is([data-ux=conn],[data-ux=listen],[data-ux=think],[data-ux=speak]) #vbtn#vbtn#vbtn.uxHov{box-shadow:0 0 0 7px color-mix(in srgb,var(--accent) 16%,transparent),0 10px 26px color-mix(in srgb,var(--accent) 40%,transparent)!important}',
+    'html body.ux.ui2[data-ux=conn] #vbtn#vbtn#vbtn .uxR{background:conic-gradient(from var(--uxA),var(--accent) 0 22%,transparent 30% 50%,var(--accent) 50% 72%,transparent 80%)}',
     /* ---------- 換主題：圓形擴散 ---------- */
     'html.u2wipe::view-transition-old(root),html.u2wipe::view-transition-new(root){animation:none;mix-blend-mode:normal}',
     'html.u2wipe::view-transition-new(root){animation:u2Wipe .6s ' + EZ + ' both}',

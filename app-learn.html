@@ -140,7 +140,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.1500）
+/* Note Things Beta：三段式語音轉接層（build 1220.1529）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -19168,6 +19168,12 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     'body[data-theme=ntd] :is(#settings,#clov,#mxSkEd,#shSet){color-scheme:dark}',
     /* 對話鍵原本青綠色：跟右上角開關一樣黑白（淺色黑字白底、深色亮字灰底） */
     'html body.ui2 #cvBtn{color:var(--ink)!important;background:var(--pane,#fff)!important;border:1px solid rgba(127,127,127,.22)!important;box-shadow:0 4px 14px rgba(0,0,0,.08)!important;transition:transform .2s,box-shadow .2s!important}html body.ui2 #cvBtn:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(0,0,0,.12)!important}html body.ui2 #cvBtn svg,html body.ui2 #cvBtn svg *{stroke:currentColor!important}html body.ui2 #cvAll{color:var(--ink)!important;opacity:.65;transition:opacity .2s}html body.ui2 #cvAll:hover{opacity:1}',
+    /* 語音鍵狀態（連線／聽／想／說）原本橘、綠、紫、藍：改成跟主題同色（淺色黑、深色金），狀態靠光圈動態分辨，不靠顏色 */
+    ...['conn', 'listen', 'think', 'speak'].map(k => `html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn{background:var(--accent)!important;border-color:var(--accent)!important;box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 35%,transparent)!important}` +
+      `html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn svg{stroke:var(--on-accent,#fff)!important}html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn :is(.bar,.v15wv i){background:var(--on-accent,#fff)!important}` +
+      `html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn .uxR,html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn .uxR::before,html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn .uxR::after{border-color:color-mix(in srgb,var(--accent) 55%,transparent)}`),
+    'html body.ux.ui2:is([data-ux=conn],[data-ux=listen],[data-ux=think],[data-ux=speak]) #vbtn#vbtn#vbtn.uxHov{box-shadow:0 0 0 7px color-mix(in srgb,var(--accent) 16%,transparent),0 10px 26px color-mix(in srgb,var(--accent) 40%,transparent)!important}',
+    'html body.ux.ui2[data-ux=conn] #vbtn#vbtn#vbtn .uxR{background:conic-gradient(from var(--uxA),var(--accent) 0 22%,transparent 30% 50%,var(--accent) 50% 72%,transparent 80%)}',
     /* ---------- 換主題：圓形擴散 ---------- */
     'html.u2wipe::view-transition-old(root),html.u2wipe::view-transition-new(root){animation:none;mix-blend-mode:normal}',
     'html.u2wipe::view-transition-new(root){animation:u2Wipe .6s ' + EZ + ' both}',
@@ -19471,6 +19477,17 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
         const a = i / 10 * Math.PI * 2 + Math.random() * .3, d1 = R + 22 + Math.random() * 14;
         dot(cx + Math.cos(a) * (R + 2), cy + Math.sin(a) * (R + 2), cx + Math.cos(a) * d1, cy + Math.sin(a) * d1, dark ? '#e3c48d' : 'currentColor');
       }
+    }
+    /* 開關鍵換圖示（靜音、播放／暫停…）原本是瞬間換：按下後 0.8 秒內圖示被換掉，就讓新圖示從小彈出 */
+    if (window.MutationObserver && !t.closest('canvas')) {
+      const mo = new MutationObserver(ms => {
+        if (!ms.some(m => m.type === 'childList' ? [...m.addedNodes].some(n => n.nodeName === 'svg' || (n.querySelector && n.querySelector('svg'))) : m.target.nodeName !== 'BUTTON')) return;
+        mo.disconnect();
+        const g = t.querySelector('svg');
+        g && g.animate([{ transform: 'scale(.5) rotate(-12deg)', opacity: .2 }, { transform: 'scale(1.08)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: EZ });
+      });
+      mo.observe(t, { childList: true, subtree: true, attributes: true, attributeFilter: ['d', 'href'] });
+      setTimeout(() => mo.disconnect(), 800);
     }
   }, { capture: true, passive: true });
 })();
