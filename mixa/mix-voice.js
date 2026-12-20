@@ -104,7 +104,49 @@ const SBV=(()=>{
     '106. phscale：酸鹼 pH 尺度（0～14 彩色尺度，生活物質自動排上下不擠；ph 直接給值，或 h＝[H⁺]、oh＝[OH⁻] mol/L 由引擎算出 pH、酸鹼與比純水幾倍；items 可自訂 [[名稱,pH],…]）。{"kind":"phscale","h":0.001}。\n'+
     '107. atom：波耳原子模型（element 元素符號或中文或原子序 1～36，引擎算每層電子數、畫原子核質子中子與殼層，電子依序填入、價電子標色；charge 畫離子如 Cl 帶 -1）。{"kind":"atom","element":"Na"}。\n'+
     '\n座標圖（5. plot）補充：講斜率怎麼變、運動、沿著曲線走時加 "trace":"曲線id"，會有一個點沿曲線來回走。黎曼和加 "riemann":{"under":"曲線id","from":0,"to":2,"n":6,"rule":"left|right|mid","label":"n = 6"}（下一格把 n 加大，長方形會變細變多）。shade 可加 "base":數值（塗到那條水平線為止，例如消費者剩餘＝需求線和價格線之間）或 "lower":"曲線id"（兩條曲線之間）。\n電路圖（9. circuit）補充：也可以寫 U 運算放大器「U1 正輸入 負輸入 輸出」、Q 電晶體「Q1 集極 基極 射極」（pnp 在最後加 pnp）、M MOSFET「M1 汲極 閘極 源極 nmos」（或 pmos；CMOS 反相器直接寫兩顆）、相依電源 E（電壓控電壓「E1 正 負 控制正 控制負 增益」）、G（電壓控電流，同格式）、F／H（電流控電流／電壓「F1 正 負 V1 增益」）；一端接地的直流電源會自動畫成頂端的電源線（+12 V），輸出節點取名 out、輸入取名 in 會畫成端點。引擎會排成課本的樣子（電源在左、上排串聯、往下並聯、回授在運放上方）。講到電流怎麼流、哪條支路電流大、電橋平衡時，加 "flow":true：引擎會真的把電路解出來，讓小點沿電流方向流動（電流越大流越快、沒電流的支路不動）；講電子移動方向時寫 "flow":"electron"（反方向、藍色）。只支援沒有運放和電晶體的電路。\n'+
-    '\n每一格都要有「圖」當主角（1～107 裡 text 以外的種類，或 kin）：旁白說「畫板上是…／你看這個…」的東西一定要真的畫出來，不能只寫成文字。text 只能當配角（旁邊補一兩行重點），不能單獨成為一格的畫面。找不到更合適的圖時，名詞用 card、步驟用 steps、比較用 compare 或 bars、組成用 pie、順序用 timeline、循環用 cycle、公式用 formula、層級用 pyramid、等式用 balance、條件用 check、句子用 sentence、會話用 chat、計算過程用 derive、矩陣用 matrix、程式用 code、邏輯閘用 logic、卡諾圖用 kmap、相量用 phasor、時序用 timing、狀態機用 fsm、透鏡面鏡用 optics、圖論用 network、波用 wave、能階能帶用 levels、反應能量用 profile、機率統計用 dist、機率樹用 ptree、三角函數單位圓用 unitcircle、遺傳用 punnett、供需用 market、電子組態用 orbitals、拋體用 projectile、矩陣變換用 lintrans、彈簧單擺用 shm、資料結構用 ds、電場線用 field、電流的磁場用 bfield、分子形狀用 molecule、排序演算法用 sort、傅立葉級數用 fourier、導數切線用 tangent、滴定用 titration、運動學三圖用 motion、散佈圖迴歸用 scatter、定積分面積用 integral、流量分配用 sankey、圓錐曲線用 conic、半衰期用 decay、干涉雙狹縫用 interference、都卜勒用 doppler、齒輪用 gears、克卜勒用 kepler、泰勒展開用 taylor、氣體分子用 gas、微分方程用 slopefield、圖的走訪／最短路徑用 graphalgo、丟硬幣骰子模擬用 lln、加熱與相變用 heating、進位轉換用 baseconv、遞迴用 recursion、複數運算用 complex、碰撞與動量用 collision、圓周運動用 circular、斜面用 incline、化學平衡用 equilibrium、複利用 interest、三角比與畢氏定理用 triangle、二分搜尋用 bsearch、槓桿力矩用 lever、配色用 colorwheel、透視畫法用 perspective、滑輪用 atwood、DNA 轉錄翻譯用 dna、能量守恆／雲霄飛車用 energycons、光的折射與全反射用 snell、河內塔用 hanoi、電磁波譜／光的顏色用 spectrum、元素週期表用 periodic、酸鹼 pH 用 phscale、原子結構／電子殼層用 atom、受力用 forces、應用題的量用 tape、關係用 graph 或 scene。';
+    '\n每一格都要有「圖」當主角（上面列出的種類裡 text 以外的，或 kin）：旁白說「畫板上是…／你看這個…」的東西一定要真的畫出來，不能只寫成文字。text 只能當配角（旁邊補一兩行重點），不能單獨成為一格的畫面。找不到更合適的圖時，名詞用 card、步驟用 steps、比較用 compare 或 bars、組成用 pie、順序用 timeline、循環用 cycle、公式用 formula、層級用 pyramid、等式用 balance、條件用 check、句子用 sentence、會話用 chat、計算過程用 derive、矩陣用 matrix、程式用 code、邏輯閘用 logic、卡諾圖用 kmap、相量用 phasor、時序用 timing、狀態機用 fsm、透鏡面鏡用 optics、圖論用 network、波用 wave、能階能帶用 levels、反應能量用 profile、機率統計用 dist、機率樹用 ptree、三角函數單位圓用 unitcircle、遺傳用 punnett、供需用 market、電子組態用 orbitals、拋體用 projectile、矩陣變換用 lintrans、彈簧單擺用 shm、資料結構用 ds、電場線用 field、電流的磁場用 bfield、分子形狀用 molecule、排序演算法用 sort、傅立葉級數用 fourier、導數切線用 tangent、滴定用 titration、運動學三圖用 motion、散佈圖迴歸用 scatter、定積分面積用 integral、流量分配用 sankey、圓錐曲線用 conic、半衰期用 decay、干涉雙狹縫用 interference、都卜勒用 doppler、齒輪用 gears、克卜勒用 kepler、泰勒展開用 taylor、氣體分子用 gas、微分方程用 slopefield、圖的走訪／最短路徑用 graphalgo、丟硬幣骰子模擬用 lln、加熱與相變用 heating、進位轉換用 baseconv、遞迴用 recursion、複數運算用 complex、碰撞與動量用 collision、圓周運動用 circular、斜面用 incline、化學平衡用 equilibrium、複利用 interest、三角比與畢氏定理用 triangle、二分搜尋用 bsearch、槓桿力矩用 lever、配色用 colorwheel、透視畫法用 perspective、滑輪用 atwood、DNA 轉錄翻譯用 dna、能量守恆／雲霄飛車用 energycons、光的折射與全反射用 snell、河內塔用 hanoi、電磁波譜／光的顏色用 spectrum、元素週期表用 periodic、酸鹼 pH 用 phscale、原子結構／電子殼層用 atom、受力用 forces、應用題的量用 tape、關係用 graph 或 scene。';
+  /* 各科專用圖（mixa/gen2.js，12/20 晚 Richard 要大幅優化電子、控制、電磁、線代、微積分、化學化工、物理、語文、素描）：
+     不全部塞進提示詞（會拖慢第一格、也更貴），依「科目＋這次的要求＋最近的對話」挑相關的幾組加在最後。答案一律由引擎算，模型只給題目數字。 */
+  const GX={
+    ctrl:[/控制|自控|轉移函數|傳遞函數|transfer|波德|bode|根軌跡|root ?locus|步階|step|阻尼|damp|回授|feedback|PID|穩定|極點|零點|超越量|安定時間|方塊圖|閉迴路|開迴路|頻率響應|拉普拉斯/i,
+      '• step：步階響應（自動控制、RC/RL/RLC 暫態），曲線、最大超越量 Mp、峰值時間、2% 安定時間由引擎模擬量出。{"kind":"step","wn":3,"zeta":0.3}｜一階 {"tau":0.5}｜串聯 RLC {"R":10,"L":0.1,"C":0.0001}｜任何轉移函數 {"tf":"10/(s^2+2s+10)"}｜比較阻尼 {"zetas":[0.2,0.5,1,2],"wn":2}。\n'+
+      '• bode：波德圖（大小 dB＋相位、漸近線、轉角頻率、dB/dec 斜率）。{"kind":"bode","tf":"100/((s+1)(s+100))"}｜RC 濾波器 {"kind":"bode","filter":"lowpass|highpass","R":1000,"C":1e-6,"hz":true}。\n'+
+      '• blockdiag：方塊圖（回授），方塊寫 s 的式子時引擎算出閉迴路 T(s)、極點、穩定與否。{"kind":"blockdiag","forward":["10/(s+1)","1/s"],"feedback":"1","sign":"-"}；方塊也可寫文字 "G1(s)"。\n'+
+      '• rootlocus：根軌跡，引擎掃 K 畫軌跡、算臨界 K 與穿越虛軸頻率；給 K 標出當時閉迴路極點。{"kind":"rootlocus","G":"1/(s(s+2)(s+4))","K":10}。\n'],
+    elec:[/電路|電子|二極體|diode|整流|rectif|漣波|ripple|截波|clip|PWM|示波器|波形|電容|RC|RL|放大|運放|op ?amp|電晶體|調變|AM|濾波|filter|方波/i,
+      '• scope：示波器波形（引擎算真實波形）。preset：halfwave 半波整流｜fullwave／bridge 全波｜filter 整流加電容（R、C 算漣波）｜clip 截波（Vref）｜pwm（duty）｜am（fc、m）｜rc 方波進 RC（R、C 或 tau）｜phase（phase 度數）。{"kind":"scope","preset":"filter","Vp":12,"f":60,"R":1000,"C":0.0001}｜自訂 {"traces":[{"f":"5*sin(2*pi*60*t)","label":"vin"}],"t":0.05}。RC/RLC 暫態用 step、濾波器頻率響應用 bode。\n'],
+    em:[/電磁|磁場|磁通|電場|感應|法拉第|faraday|冷次|lenz|勞侖茲|lorentz|電磁波|馬克士威|maxwell|電容|capacit|線圈|螺線管|帶電粒子|迴旋|光速/i,
+      '• induction：法拉第感應＋冷次定律（磁鐵進出線圈，Φ(t) 與 ε 同步、檢流計擺動）。{"kind":"induction","N":100}。\n'+
+      '• capacitor：平行板電容（引擎算 C、Q、E、U，電荷數依 Q）。{"kind":"capacitor","A":0.02,"d":0.002,"V":12,"k":3}（A m²、d m、k 介電常數）。\n'+
+      '• lorentz：帶電粒子在均勻磁場繞圓（r＝mv/|q|B、週期、正負電荷繞的方向由引擎算）。{"kind":"lorentz","q":1.6e-19,"m":1.67e-27,"v":2e5,"B":0.5,"dir":"in|out"}。\n'+
+      '• emwave：電磁波（E、B 垂直同相往前跑，c＝fλ）。{"kind":"emwave","f":1e8} 或 {"lambda":500e-9}。\n'],
+    la:[/線性代數|線代|矩陣|matrix|向量|vector|高斯|消去|gauss|rref|rank|秩|span|張成|內積|dot|投影|project|方程組|聯立|行列式|det|特徵|基底|獨立/i,
+      '• rref：高斯消去／列運算（引擎用分數精確算每一步、標軸元，判斷唯一解、無限多解、無解或 rank）。{"kind":"rref","rows":[[1,2,-1,3],[2,-1,3,1],[3,1,1,4]],"aug":true}；"mode":"ref" 只做到列梯形；"upto":2 只顯示前兩步（下一格加大）。列運算一律交給它，不要自己算分數。\n'+
+      '• vectors：二維向量（add、sub、scale k、dot 內積夾角、proj 投影、span 張成）。{"kind":"vectors","u":[3,1],"v":[1,2],"op":"dot"}。\n'],
+    calc:[/微積分|極限|limit|導數|微分|積分|旋轉體|體積|級數|收斂|發散|series|梯度|gradient|偏微分|多變數|等高線|contour|泰勒|ε|epsilon|連續/i,
+      '• limit：極限（左右兩點逼近、數值表、洞、左右極限不同時判斷不存在）。{"kind":"limit","f":"(x^2-1)/(x-1)","a":1}｜分段 {"left":"x+1","right":"x^2","a":1}。\n'+
+      '• revolution：旋轉體體積（圓盤／墊圈法，立體切片，V 由引擎積分）。{"kind":"revolution","f":"sqrt(x)","a":0,"b":4}；墊圈加 "g":"x/2"。\n'+
+      '• contour：二變數函數等高線＋梯度箭頭（給 point 算 ∇f）。{"kind":"contour","f":"x^2 + 2*y^2","range":[-3,3],"point":[1,1]}。\n'+
+      '• series：無窮級數（項長條＋部分和折線＋極限線，用正確的檢定判斷收斂）。{"kind":"series","type":"geometric","a":1,"r":0.5}｜{"type":"p","p":2}｜"harmonic"｜"alternating"｜自訂 {"an":"1/n^2"}。\n'],
+    chem:[/化學|化工|反應|配平|balance|莫耳|mol|計量|stoich|限量|產率|相圖|三相點|臨界點|沸點|昇華|速率|rate|半衰期|級反應|蒸餾|distill|McCabe|回流|塔板|單元操作|熱力|循環|卡諾|carnot|奧圖|otto|狄賽爾|diesel|熱機|效率|PV|絕熱|等溫/i,
+      '• rxn：化學反應式配平＋計量（係數由引擎解原子守恆，原子數檢查表；給 given 算每個物質的莫耳、質量、限量試劑與剩餘）。{"kind":"rxn","eq":"C3H8 + O2 -> CO2 + H2O","given":{"C3H8":"44 g","O2":"128 g"}}（given 可寫 g、kg 或 mol）。配平與計量一律交給它。\n'+
+      '• phase：相圖（水或 CO2，log P；給 point 由引擎判斷固液氣或超臨界）。{"kind":"phase","substance":"water|CO2","point":[50,0.05]}（°C, atm）。\n'+
+      '• kinetics：反應速率 0／1／2 級（[A]–t 曲線＋線性化直線＋半衰期）。{"kind":"kinetics","order":1,"k":0.0693,"A0":1}。\n'+
+      '• mccabe：McCabe-Thiele 蒸餾理論板數（平衡線、操作線、q 線、階梯、進料板、最小回流比）。{"kind":"mccabe","alpha":2.5,"xD":0.95,"xB":0.05,"zF":0.5,"R":2,"q":1}。\n'+
+      '• pvcycle：熱力循環 P–V 圖（面積＝淨功、吸放熱、效率由引擎算）。{"kind":"pvcycle","type":"carnot","TH":600,"TC":300}｜{"type":"otto","r":8}｜{"type":"diesel","r":18,"rc":2}。\n'],
+    phys:[/物理|physics|力學|電學|熱學|光學|近代/i,'@em','@chem'],
+    lang:[/國文|語文|文言|古文|詩|詞|曲|李白|杜甫|蘇軾|唐|宋|課文|完成式|進行式|簡單式|過去式|現在式|未來式|被動式|成語|修辭|論語|孟子|英文|english|grammar|文法|時態|tense|單字|字根|字首|字尾|vocab|閱讀|翻譯/i,
+      '• poem：詩詞（一句句出現、韻腳自動圈在偶數句末，可給 rhyme 指定第幾句押韻、pairs 標對仗、notes 加註，vertical 直書）。{"kind":"poem","title":"靜夜思","author":"李白","lines":["床前明月光","疑是地上霜","舉頭望明月","低頭思故鄉"],"rhyme":[0,1,3],"notes":{"疑":"好像"}}。\n'+
+      '• gloss：文言文逐詞解釋（每個詞一格、下面寫意思、tag 寫詞性或通假，hl 標現在講的詞，最後白話翻譯）。{"kind":"gloss","words":[{"t":"學","n":"學習"},{"t":"而","n":"表承接","tag":"連詞"}],"hl":[1],"tr":"學了又按時溫習它"}。\n'+
+      '• tense：英文時態時間線（依時態名稱畫標準示意圖、寫公式與用法）。{"kind":"tense","tense":"present perfect","sentence":"I have lived here for five years.","tr":"我住這裡五年了"}；中文名也可（現在完成式）。\n'+
+      '• morph：英文字根拆解（字首藍、字根橘、字尾綠，意思相加，同字根的字）。{"kind":"morph","word":"unbelievable","parts":[{"t":"un","type":"prefix","m":"不"},{"t":"believ","type":"root","m":"相信"},{"t":"able","type":"suffix","m":"能…的"}],"mean":"難以置信的","family":["belief"]}。\n'],
+    art:[/素描|畫畫|繪畫|畫圖|明暗|光影|陰影|比例|人體|人臉|五官|排線|筆觸|sketch|draw|shading/i,
+      '• shading：球體明暗五調子（依光源方向標高光、亮面、明暗交界線、反光、投影＋明度尺）。{"kind":"shading","light":"left-top|right-top"}。\n'+
+      '• proportion：比例（"type":"face" 三庭五眼輔助線；"figure" 8 頭身各節點，可給 heads）。{"kind":"proportion","type":"face"}。\n'+
+      '• hatching：筆觸示範（排線、交叉排線、點描、塗抹漸層，由淺到深）。{"kind":"hatching","types":["hatch","cross","stipple","blend"]}。\n']};
+  function genx(txt){if(LSG('mixa_genx')==='0')return '';const t=String(txt||''),on=new Set();Object.entries(GX).forEach(([k,v])=>{if(v[0].test(t)){on.add(k);v.slice(1).forEach(x=>{if(x[0]==='@')on.add(x.slice(1));});}});
+    if(!on.size)return '';let out='\n\n這一科還可以用這些專用的圖（答案、比例、曲線都由引擎算，你只給題目的數字或式子；畫面上的數值以引擎算的為準）：\n';on.forEach(k=>{GX[k].slice(1).forEach(x=>{if(x[0]!=='@')out+=x;});});return out;}
+  function gxTxt(req){let t=String(req||'');try{t+=' '+(V15.subj||'')+' '+(V15.packs||[]).join(' ');}catch(e){}try{t+=' '+H.slice(-4).map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ').slice(-600);}catch(e){}return t;}
   const AP=__SB_AP__+GEN, FIRST0=__SB_FIRST__, RP=__SB_RP__;
   const FIRST='\n\n【回答方式】這是即時回答：學生剛問，你寫好一格畫面就立刻播。第 0 格是開場：一句話點出等一下要看什麼，畫面放一張最基本、不可能錯、馬上畫得出來的「圖」（scene、card、steps、compare、bars、cells、graph… 選最貼切的，最多 3～5 個東西），不要只放文字。之後逐格展開，每格只加一點新東西，像老師邊講邊畫。整個回答 4～6 格，最後一格收尾。';void FIRST0;
   const VOICE='\n\n【這次的情況】有一位語音老師正在用說的講解，你的分鏡是配合老師講解的畫面：畫面上不顯示旁白字幕，say 只用來決定每格停多久，寫成老師這格大約會講的一兩句話就好。依照「要畫的內容」畫，沿用畫面上已有的例子和名稱。';
@@ -117,6 +159,8 @@ const SBV=(()=>{
     '這段講完時如果真的需要學生回答（確認他懂、讓他算下一步），在 JSON 最外層 frames 後面加 "ask":"一句簡短的問題"：會在最後一格念完後念出來，然後停下等他回答；不需要他回答就不要寫 ask，老師會自動接著教下一段。ask 只能考這段畫面上已經教過、看得到的東西（例如剛教中序，就問中序先拜訪哪個節點，不要問還沒教的後序）；要考延伸的新東西，問句裡要先把需要的規則講出來（例如「後序是左、右、根，那…」）。ask 會顯示在畫面上的問題卡，學生只看卡片和畫面就要能作答。'+
     '依照「要畫的內容」與最近的對話來講，沿用畫面上已有的例子和名稱，不要重講學生已經聽過的。';
   /* 教法（設定裡選，localStorage mixa_teach）：化繁為簡（預設，先觀察後命名）／暴力破解（先給定理、直接拆解、快速解題、連到相似觀念）。每次畫圖時才讀，改了不用重開 */
+  /* 講解品質（12/20 晚 Richard：要淺顯易懂、快速完整無痛學習、少錯）：一次一個新觀念、新名詞先白話、先具體數字再一般規則、每段一句結論、數字以引擎為準 */
+  const CLEAR='講解要淺顯好懂又完整：一段只教一個新觀念；新名詞第一次出現就用一句日常白話或比喻說它是什麼；先用一個具體數字的小例子走一遍，再說一般規則；不跳步、不一次丟三個以上新符號；每段最後一句用「所以…」收成一個重點。正確性：有能算答案的圖（電路、配平、高斯消去、步階響應…）就只給題目數字讓引擎算，say 裡講的數字要和畫面一致，沒把握的數字就說「畫面上算出來是…」，不要自己心算報出可能錯的值。';
   const TEACH_SB=()=>(window.__mixBrute&&window.__mixBrute())?
     '引入新概念時用「暴力破解」順序（學生在設定選的，他要快）：第一格就直接給定理、公式或結論（formula 或 card，say 一句話說它在講什麼），接著幾格直接拆解（每個符號、每一項是什麼、為什麼長這樣），馬上下結論；過程只留關鍵的一兩步，不鋪陳情境。要點出看這類問題的觀點（從哪裡下手、抓哪個量），並主動連到相似的觀念（例如萬有引力和庫侖定律都和距離平方成反比，可用 compare 並排），最後用一題例題快速解完。':
     '引入新概念時，預設順序是「先觀察、後命名」：前幾格先畫出具體的東西或現象（一顆球、一個電路、一段對話），讓學生看到發生什麼、鋪陳出規律，接著才說「這就叫做…」「這就是…定理」，最後才出現符號或公式（名詞用 card、公式用 formula 放在後面的格）；不要第一格就先定義符號。這是彈性原則：學生直接問定義、或在複習時，照最自然的方式教。';
@@ -291,7 +335,7 @@ const SBV=(()=>{
     r.ov.forEach((list,k)=>{if(!list||!list.length||k===0)return;const f=A.frames[k];if(!f||f.redo||(A.fi??0)>=k)return;f.redo=1;redo(k,list,my,a);});}
   async function redo(k,list,my,a){const t=T(),f=A.frames[k];log('MIX A','第 '+(k+1)+' 格有重疊，背景重寫');
     try{const prev=A.frames.slice(0,k).map(x=>x.final||x.raw);
-      const r=await Claude.call({system:AP+kinSec(a.kids),messages:[{role:'user',content:RP.replace('{OV}',list.join('\n'))+'\n\n要畫的內容：'+A.q+'\n\n前面幾格：\n'+JSON.stringify(prev)+'\n\n這一格（第 '+k+' 格）：\n'+JSON.stringify(f.final||f.raw)}],m:'claude-sonnet-5-5',effort:'low',max_tokens:2500,timeout:40000,task:'sbredo'});
+      const r=await Claude.call({system:AP+kinSec(a.kids)+genx(gxTxt(A.q)),messages:[{role:'user',content:RP.replace('{OV}',list.join('\n'))+'\n\n要畫的內容：'+A.q+'\n\n前面幾格：\n'+JSON.stringify(prev)+'\n\n這一格（第 '+k+' 格）：\n'+JSON.stringify(f.final||f.raw)}],m:'claude-sonnet-5-5',effort:'low',max_tokens:2500,timeout:40000,task:'sbredo'});
       if(A!==a||A.my!==my)return;let o=null;try{o=parseAll(String(r&&r.text||''));}catch(e){}
       const nf=o&&okFrame(o.frame)?tag(o.frame,a):null;if(nf&&a.h)nf.say=(f.final||f.raw).say;   /* 語音同步時旁白已經在念了，重寫只換畫面 */
       if(!nf||(A.fi??0)>=k){log('MIX A','第 '+(k+1)+' 格重寫'+(nf?'來不及（已經播到）':'失敗'));return;}
@@ -333,7 +377,7 @@ const SBV=(()=>{
       const img=V15.imgFor?V15.imgFor(job.req):null;const user='要畫的內容（老師的要求）：\n'+A.q+ctx+(h&&h.ctx?'\n\n最近的對話：\n'+String(h.ctx).slice(-1200):'');
       const content=img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:'（上面是學生上傳的照片）\n'+user}]:user;
       for(let tryN=0;tryN<2;tryN++){let seen=0;
-        try{const r=await Claude.call({system:AP+FIRST+(h?VOICE_SYNC+TEACH_SB():VOICE)+kinSec(a.kids),messages:[{role:'user',content}],m:'claude-sonnet-5-5',effort:job.fine?'medium':'low',max_tokens:job.fine?9000:6000,timeout:job.fine?120000:60000,task:'sbdraw',
+        try{const r=await Claude.call({system:AP+FIRST+(h?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE)+kinSec(a.kids)+genx(gxTxt(A.q)),messages:[{role:'user',content}],m:'claude-sonnet-5-5',effort:job.fine?'medium':'low',max_tokens:job.fine?9000:6000,timeout:job.fine?120000:60000,task:'sbdraw',
             onText:(d,text)=>{if(A!==a)return;says(a,String(text||''));const s=scan(String(text||''));if(s.title)A.title=s.title;while(seen<s.frames.length){const f=s.frames[seen++];if(okFrame(f)){A.frames.push({raw:tag(f,a)});push(my);}}}});
           if(A!==a)return;
           says(a,String(r&&r.text||''));
