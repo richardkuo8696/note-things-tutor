@@ -127,6 +127,12 @@ document.documentElement.classList.toggle('noui2',!ui2On());$('ui2N').textConten
 $('bUi2').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_ui2',ui2On()?'0':'1');}catch(x){}location.reload();};
 """
 sh = rep(sh, "F.T.src='app-learn.html';", UI2JS + "F.T.src='app-learn.html';", 'app 介面 2 程式')
+# 外框跟著學習頁的深色／淺色（12/20 介面重測：學習是深色時左上工具列還是白的）。根因：外框「跟隨系統」看手機系統，學習頁有自己的深淺設定，兩個各管各的。
+# 外框風格是預設「跟隨系統」時，改看學習頁 body[data-theme]（ntd／ntl）；使用者在外框挑了別的風格就照舊。
+sh = rep(sh, "else if(id==='system')b=PAL[sysDark.matches?'dark':'light'];",
+         "else if(id==='system')b=PAL[(window.__ntLD!=null?window.__ntLD:sysDark.matches)?'dark':'light'];", 'app 外框跟學習深淺')
+THEMEJS = "setInterval(()=>{let t='';try{t=win('T').document.body.dataset.theme||'';}catch(e){}if(!/^nt[dl]$/.test(t))return;const d=t==='ntd';if(d===window.__ntLD)return;window.__ntLD=d;try{applyLook();}catch(e){}},400);\n"
+sh = rep(sh, "F.T.src='app-learn.html';", THEMEJS + "F.T.src='app-learn.html';", 'app 外框跟學習深淺程式')
 # 筆記、出題合併（12/20 Richard：不要再分筆記跟出題，全部在筆記裡解決；出題變成檔案頁左側的「出題」主資料夾，AI 出的題目也放那裡）。
 # 分頁只留「學習」「筆記」；按「筆記」回到目前打開的那本（筆記或出題庫都可以，不再強制切回筆記庫），選取框在出題庫時也停在「筆記」。
 import re as _re
