@@ -199,6 +199,19 @@ const SBV=(()=>{
   /* 12/20 用量（Sonnet 快取寫 63.7 萬 token，佔 Sonnet 費用一半）：分鏡的系統提示詞約 2.4 萬字，以前整段當一塊快取，
      尾巴的學科元件說明（kinSec）和各科提示（genx）每次依題目不同 → 整段 2.4 萬字每次都重寫快取（快取寫入是一般輸入的 1.25 倍），幾乎從沒讀到。
      改成兩塊：不變的規則（格式、元件、教法）一塊有快取，依題目變的放後面一塊。內容一字不差，只是前面那塊之後每次都讀快取（價格 1/25）。 */
+  /* 12/20 Richard「為什麼這麼久才出動畫、Sonnet 第一格要非常快」：第一格的時間拆開記，才知道該砍哪一段。
+     等畫板＝送出前（引擎準備）；伺服器開始回應＝送出到第一個位元組（含讀快取或沒命中時的預填）；思考＝Sonnet 開口前想的時間；
+     寫第一格＝第一個字到第一格寫完；等老師＝第一格寫好了，但語音同步要等老師講到這段才上板。 */
+  const f0why=a=>{try{const M=a.meta||{},s=x=>(x/1000).toFixed(1);if(!M.t0)return '';const ready=a.f0||T();
+    return '（等畫板 '+s(M.t0-a.t0)+'｜伺服器開始回應 '+(M.start?s(M.start-M.t0):'—')+'｜思考 '+(M.th0&&M.th1?s(M.th1-M.th0):'0')+'｜寫第一格 '+(M.tx0?s(ready-M.tx0):'—')+'｜等老師講到 '+s(Math.max(0,T()-ready))+'｜快取讀 '+(M.cr||0)+'、寫 '+(M.cw||0)+'）';}catch(e){return '';}};
+  /* 預熱：分鏡固定規則（約 2.4 萬字）放進快取。快取 5 分鐘沒用就過期，過期後第一個分鏡要重新預填（慢、而且貴 25 倍）。
+     上課開始、你一開口、或上課中閒置超過 4.5 分鐘時，先送一個不產生任何輸出的請求（max_tokens 0）把快取寫好或續命；之後真的畫圖就直接讀快取。
+     費用：續命一次約 US$0.0015（讀快取價），只在語音上課中做。localStorage mixa_warm=0 關。 */
+  let warmT=-1e9;const sbFixed=()=>AP+FIRST+(SYNC()?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE);
+  window.__mixCacheWarm=why=>{if(LSG('mixa_warm')==='0'||T()-warmT<240000)return;warmT=T();const M={};
+    Claude.call({system:sbSys(sbFixed(),''),messages:[{role:'user',content:'warmup'}],m:'claude-sonnet-5-5',effort:'low',max_tokens:0,timeout:20000,task:'sbwarm',meta:M})
+      .then(()=>log('MIX A','預熱分鏡快取（'+(why||'')+'）'+((T()-M.t0)/1000).toFixed(1)+' 秒')).catch(e=>{warmT=-1e9;log('MIX A','預熱失敗：'+String(e&&e.message||e).slice(0,30));});};
+  setInterval(()=>{try{const L=window.__triLive;if(L&&L.readyState===1&&T()-warmT>270000)window.__mixCacheWarm('上課中續命');}catch(e){}},30000);
   const sbSys=(fixed,vary)=>[{type:'text',text:fixed,cache_control:{type:'ephemeral'}}].concat(vary?[{type:'text',text:vary}]:[]);
   const FIRST='\n\n【回答方式】這是即時回答：學生剛問，你寫好一格畫面就立刻播。第 0 格是開場：一句話點出等一下要看什麼，畫面放一張最基本、不可能錯、馬上畫得出來的「圖」（scene、card、steps、compare、bars、cells、graph… 選最貼切的，最多 3～5 個東西），不要只放文字。之後逐格展開，每格只加一點新東西，像老師邊講邊畫。整個回答 4～6 格，最後一格收尾。';void FIRST0;
   const VOICE='\n\n【這次的情況】有一位語音老師正在用說的講解，你的分鏡是配合老師講解的畫面：畫面上不顯示旁白字幕，say 只用來決定每格停多久，寫成老師這格大約會講的一兩句話就好。依照「要畫的內容」畫，沿用畫面上已有的例子和名稱。';
@@ -336,7 +349,7 @@ const SBV=(()=>{
   function setBoard(){try{const f=[],w=[];shown().forEach(x=>{Object.values(x.show||{}).forEach(p=>{if(p&&p.kind==='tex')[].concat(p.src||[]).forEach(s=>f.push(String(s).slice(0,60)));if(p&&p.kind==='kin'&&p.want)w.push(String(p.want).slice(0,60));});if(x.say)w.push(String(x.say).slice(0,40));});
     V15.board={t:Date.now(),title:A.title||'',f:f.slice(-4),w:w.slice(-4)};}catch(e){}}
   function push(my){if(!A||A.my!==my)return;if(A.h&&!A.go)return;const n=A.frames.length;if(n<=A.sent)return;const spec={title:A.title||'',frames:shown(),cue:!!A.h};const first=!A.sent;A.sent=n;const a=A;
-    if(first){try{window.__mixQ(null);}catch(e){}E=a;ov.style.display='block';place();try{Idle.hide();}catch(e){}const ms=T()-A.t0;log('MIX A','第一格上畫板 '+(ms/1000).toFixed(1)+' 秒');try{GT.status('');}catch(e){}
+    if(first){try{window.__mixQ(null);}catch(e){}E=a;ov.style.display='block';place();try{Idle.hide();}catch(e){}const ms=T()-A.t0;log('MIX A','第一格上畫板 '+(ms/1000).toFixed(1)+' 秒'+f0why(A));try{GT.status('');}catch(e){}
       try{window.__cmpFirst&&window.__cmpFirst();}catch(e){}try{window.__triGateOpen&&window.__triGateOpen();}catch(e){}
       engCmd('play',spec).then(r=>onOv(r,my,a)).catch(e=>log('MIX A','播放失敗：'+String(e.message||e).slice(0,40)));}
     else engCmd('extend',spec).then(r=>onOv(r,my,a)).catch(()=>{});
@@ -392,8 +405,8 @@ const SBV=(()=>{
       const img=V15.imgFor?V15.imgFor(job.req):null;const user='要畫的內容（老師的要求）：\n'+A.q+ctx+(h&&h.ctx?'\n\n最近的對話：\n'+String(h.ctx).slice(-1200):'');
       const content=img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:'（上面是學生上傳的照片）\n'+user}]:user;
       for(let tryN=0;tryN<2;tryN++){let seen=0;
-        try{const r=await Claude.call({system:sbSys(AP+FIRST+(h?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE),kinSec(a.kids)+genx(gxTxt(A.q))),messages:[{role:'user',content}],m:'claude-sonnet-5-5',effort:job.fine?'medium':'low',max_tokens:job.fine?9000:6000,timeout:job.fine?120000:60000,task:'sbdraw',
-            onText:(d,text)=>{if(A!==a)return;says(a,String(text||''));const s=scan(String(text||''));if(s.title)A.title=s.title;while(seen<s.frames.length){const f=s.frames[seen++];if(okFrame(f)){A.frames.push({raw:tag(f,a)});push(my);}}}});
+        try{if(!job.fine)warmT=T();const r=await Claude.call({meta:(A.meta={}),system:sbSys(AP+FIRST+(h?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE),kinSec(a.kids)+genx(gxTxt(A.q))),messages:[{role:'user',content}],m:'claude-sonnet-5-5',effort:job.fine?'medium':'low',max_tokens:job.fine?9000:6000,timeout:job.fine?120000:60000,task:'sbdraw',
+            onText:(d,text)=>{if(A!==a)return;says(a,String(text||''));const s=scan(String(text||''));if(s.title)A.title=s.title;while(seen<s.frames.length){const f=s.frames[seen++];if(okFrame(f)){if(!A.f0)A.f0=T();A.frames.push({raw:tag(f,a)});push(my);}}}});
           if(A!==a)return;
           says(a,String(r&&r.text||''));
           try{const sp=parseAll(String(r&&r.text||''));if(sp.title)A.title=sp.title;(sp.frames||[]).slice(seen).forEach(f=>{if(okFrame(f))A.frames.push({raw:tag(f,a)});});push(my);}catch(e){if(!A.frames.length)throw e;}

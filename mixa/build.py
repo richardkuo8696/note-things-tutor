@@ -293,6 +293,14 @@ def usage_fix(s):
              "if(r.ok&&onText&&r.body&&/event-stream/.test(r.headers.get('content-type')||'')){try{const sr=await sse(r,onText,m);try{window.__useTap&&__useTap(task,m,sr&&sr.usage,sr&&sr.text);}catch(e){}return sr;}finally{clearTimeout(tmo);}}", '用量：串流記一筆')
     s = sub1(s, "addUsage(m,j&&j.usage);\n      if(j.stop_reason==='refusal')", "addUsage(m,j&&j.usage);try{window.__useTap&&__useTap(task,m,j&&j.usage,(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join(''));}catch(e){}\n      if(j.stop_reason==='refusal')", '用量：一般記一筆')
     s = sub1(s, "return {text,truncated:stop==='max_tokens'||!!err,model:m};}", "return {text,truncated:stop==='max_tokens'||!!err,model:m,usage};}", '用量：串流回傳 usage')
+    # 12/20 第一格速度量測：每次呼叫可帶 meta，記送出、伺服器開始回應、思考開始／結束、第一個字的時間，給分鏡記「第一格」花在哪
+    s = sub1(s, "async function call0({system,messages,max_tokens,effort,k,m,task,level,hint,timeout,onText}){",
+             "async function call0({system,messages,max_tokens,effort,k,m,task,level,hint,timeout,onText,meta}){if(meta)meta.t0=performance.now();", '速度：call0 帶 meta')
+    s = sub1(s, "max_tokens:max_tokens||6000", "max_tokens:max_tokens===0?0:(max_tokens||6000)", '速度：max_tokens 0 預熱快取')
+    s = sub1(s, "try{const sr=await sse(r,onText,m);", "try{const sr=await sse(r,onText,m,meta);", '速度：sse 帶 meta')
+    s = sub1(s, "async function sse(r,onText,m){", "async function sse(r,onText,m,meta){meta=meta||{};", '速度：sse 收 meta')
+    s = sub1(s, "      if(j.type==='message_start'&&j.message&&j.message.usage)Object.assign(usage,j.message.usage);\n      else if(j.type==='content_block_delta'&&j.delta&&j.delta.type==='text_delta'&&j.delta.text){text+=j.delta.text;",
+             "      if(j.type==='message_start'){meta.start=performance.now();if(j.message&&j.message.usage){Object.assign(usage,j.message.usage);meta.cr=usage.cache_read_input_tokens||0;meta.cw=usage.cache_creation_input_tokens||0;}}\n      else if(j.type==='content_block_start'&&j.content_block&&/thinking/.test(j.content_block.type||'')){if(!meta.th0)meta.th0=performance.now();meta.thIdx=j.index;}\n      else if(j.type==='content_block_stop'&&meta.thIdx===j.index&&!meta.th1)meta.th1=performance.now();\n      else if(j.type==='content_block_delta'&&j.delta&&j.delta.type==='text_delta'&&j.delta.text){if(!meta.tx0)meta.tx0=performance.now();text+=j.delta.text;", '速度：sse 記時間')
     return s
 
 

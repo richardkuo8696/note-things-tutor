@@ -569,7 +569,7 @@ class TriLive extends EventTarget {
         const out = typeof r.result === 'string' ? r.result : JSON.stringify(r.result !== undefined ? r.result : r);
         if (w) w(out); }); return; } }
 
-  async onSetup(s) { this.sys = ((s.systemInstruction || {}).parts || []).map(p => p.text || '').join('\n');
+  async onSetup(s) { this.sys = ((s.systemInstruction || {}).parts || []).map(p => p.text || '').join('\n'); try { window.__mixCacheWarm && setTimeout(() => window.__mixCacheWarm('開始上課'), 300); } catch (e) {}
     const t = toTools(s); this.tools = t.tools; this.beh = t.beh;
     const h = s.sessionResumption && s.sessionResumption.handle; if (!h || h !== G.sid) { G.hist = []; G.sid = 'tri-' + Date.now().toString(36); Log.add('連線', '新的一段對話'); } else Log.add('連線', '接回同一段對話（' + G.hist.length + ' 則）');
     Log.add('連線', '系統提示 ' + this.sys.length + ' 字、工具 ' + this.tools.map(x => x.name).join('、'));
@@ -683,6 +683,7 @@ class TriLive extends EventTarget {
     this.vc = null; if (this.turn && !this.turn.over) return;
     Log.add('打斷', '沒聽到字（雜音），接著講'); this.onText('（系統：剛才是雜音，不是學生說話。從被打斷的地方自然接著講下去，不要重講已經講過的、也不要提到雜音。）'); }
   onPartial(t) { if (!t || foreign(t) || !meaningful(t) || MICPAUSE()) return; if (SV.on() && now() - SV.lastMine() > 1500) return;   /* 人聲偵測：這段時間沒有你的人聲＝背景聲音被轉成字 */
+    try { window.__mixCacheWarm && window.__mixCacheWarm('你開口'); } catch (e) {}   /* 12/20：你一開口就先把分鏡快取熱好，你講完時第一格不用重新預填 */
     if (!this.playing() && !this.vc && this.echoTail() && this.recentEcho(t)) return; if (!this.lat.p0) this.lat.p0 = now(); this.lat.pLast = now(); window.__triHeard = t;
     if (this.specOn()) { const T = this.turn; if (T && !T.over && T.spec) { if (norm(t) === T.spec.n) return; this.specDrop(T, '你還在說：' + t.slice(-20)); } if (!this.vc && !this.playing()) { this.specArm(t); return; } }
     if (this.vc && !this.tailEcho(t) && !isFiller(t)) { clearTimeout(this.vc.timer); this.vc = null; Log.add('聽寫', '聽到你說話：' + t.slice(0, 30)); }
