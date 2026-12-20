@@ -1,0 +1,37 @@
+/* 一鍵生成學習講義面板、雲端硬碟頁（android/web/handout.js）。變數沿用 files.css 的 #ntFiles */
+#ntHo{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .22s ease}
+#ntHo.on{opacity:1;pointer-events:auto}
+#ntHo .hoSheet{width:min(620px,100%);max-height:100%;overflow-y:auto;padding:22px;border-radius:20px;background:var(--sheet);color:var(--ink);transform:translateY(12px) scale(.97);transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+#ntHo.on .hoSheet{transform:none}
+#ntHo .hoTop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#ntHo h2{margin:0;font-size:19px;font-weight:700}
+#ntHo .hoL{display:block;margin:16px 0 6px;font-size:13px;font-weight:600;color:var(--mut);letter-spacing:.04em}
+#ntHo .hoL small{font-weight:400;margin-left:8px;opacity:.8}
+#ntHo input[type=text],#ntHo textarea{width:100%;padding:11px 14px;border:1px solid var(--field-line);border-radius:var(--ctl-r);background:var(--field);color:var(--ink);font:15px/1.5 'Noto Sans TC','Microsoft JhengHei','PingFang TC',system-ui,sans-serif;outline:none;resize:vertical}
+#ntHo input[type=text]:focus,#ntHo textarea:focus{border-color:var(--accent)}
+#ntHo .hoChips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#ntHo .hoChips button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-height:64px;padding:10px 12px;border:0;border-radius:14px;background:var(--fill);color:var(--ink);text-align:left;cursor:pointer;transition:background .2s,box-shadow .2s,transform .15s}
+#ntHo .hoChips button b{font-size:15px}#ntHo .hoChips button small{font-size:11.5px;line-height:1.35;color:var(--mut)}
+#ntHo .hoChips button.on{box-shadow:inset 0 0 0 2px var(--accent);background:var(--tint)}
+#ntHo .hoChips button:active{transform:scale(.97)}
+#ntHo .hoSrc{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow-y:auto}
+#ntHo .hoSrc:empty{display:none}
+#ntHo .hoGrp{margin:8px 0 2px;font-size:12px;color:var(--mut);letter-spacing:.08em}
+#ntHo .hoChk{display:flex;align-items:center;gap:10px;min-height:40px;padding:4px 12px;border-radius:10px;background:var(--fill);cursor:pointer;font-size:14px}
+#ntHo .hoChk input{width:18px;height:18px;accent-color:var(--accent);flex:none}
+#ntHo .hoChk span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ntHo .hoChk em{font-style:normal;font-size:12px;color:var(--mut);flex:none}
+#ntHo #hoAdd{margin-top:8px;width:100%;justify-content:flex-start}
+#ntHo .hoSub{margin:8px 0 0;font-size:12.5px;line-height:1.6;color:var(--mut)}
+#ntHo p{font-size:14px;line-height:1.6}
+#ntHo .nfRow{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+#ntHo .hoBarP{height:8px;border-radius:4px;background:var(--fill);overflow:hidden;margin:16px 0 6px}
+#ntHo .hoBarP i{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .4s ease}
+#ntFiles .hoBar{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 12px}
+#ntFiles .hoMsg{margin:0 0 10px;font-size:13px;color:var(--mut)}
+#ntFiles .hoInfo{padding:6px 4px;font-size:14px;line-height:1.7;color:var(--ink)}
+#ntFiles .hoInfo ul{margin:4px 0 10px;padding-left:22px}
+#ntFiles .hoInfo .hoSub{font-size:12.5px;color:var(--mut)}
+@media(max-width:640px){#ntHo .hoChips{grid-template-columns:repeat(2,1fr)}#ntHo{padding:10px}#ntHo .hoSheet{padding:16px}}
+#ntHo #hoGo,#ntHo #hoSave,#ntFiles .hoBar .nfBtn.pri{background:var(--ink)!important;color:var(--pane)!important;font-weight:700}
+#ntHo #hoGo span,#ntFiles .hoBar .nfBtn span{display:inline!important}

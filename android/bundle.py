@@ -43,7 +43,7 @@ def build_notes():
     # 1) 家教／代理人直接把題組寫進出題頁（和雲端中轉收題走同一條路：nq-projects 加一個專案）
     ingest = '''window.__ntIngest = async (q) => { if (!q || !Array.isArray(q.items) || !q.items.length) throw new Error("沒有題目"); if (!(await dbInit())) throw new Error("筆記資料庫還沒準備好");
       const at = new Date().toISOString(), d0 = new Date(); const stamp = `${d0.getMonth() + 1}/${d0.getDate()}`;
-      const key = "tutor-" + Date.now(); const subj = String(q.subject || "家教練習").slice(0, 20); const title = (String(q.title || "家教練習").slice(0, 28) + " " + stamp).trim();
+      const key = "tutor-" + Date.now(); const subj = String(q.subject || "AI 出題").slice(0, 20); const title = (String(q.title || "家教練習").slice(0, 28) + " " + stamp).trim();
       if (window.__nqpTutorImgs) await window.__nqpTutorImgs(q); const qq = { title: q.title || "家教練習", id: key, start: 0, updatedAt: at, items: q.items };
       const pref = dbDoc("nq-projects"); const ps = await pref.get().catch(() => null); const cur = ps?.exists ? JSON.parse(JSON.stringify(ps.data())) : { projects: [] }; cur.projects = Array.isArray(cur.projects) ? cur.projects : [];
       cur.projects.push({ key, title, subject: subj, description: String(q.description || "語音家教出的練習").slice(0, 40), q: qq }); if (cur.projects.length > 40) cur.projects = cur.projects.slice(-40);
@@ -61,11 +61,11 @@ def build_notes():
     n = rep(n, 'window.__hnqLibApi={key:()=>us?.lk,', 'window.__hnqLibApi={peek:async k=>Ii(await us.kv.get(k)),key:()=>us?.lk,', 'notes 讀另一個筆記庫')
     # 筆記模式的強調色對齊學習模式（青藍）；出題模式的橘色不動
     n = rep(n, 'note: ["#0a84ff", "10,132,255", "#64d2ff", "#0058c6", "#5eb0ff"]', 'note: ["#a8884c", "168,136,76", "#c9a96a", "#7a5e2c", "#d9c29a"]', 'notes accent')
-    tail = ('<style id="ntCss">\n' + web('skin.css') + web('notes.css') + web('files.css') + '</style>\n'
+    tail = ('<style id="ntCss">\n' + web('skin.css') + web('notes.css') + web('files.css') + web('handout.css') + '</style>\n'
             # 筆記程式會改寫頁面上所有樣式表（透明度 0 一律改成縮到 0、轉場加上縮放），檔案頁的遮罩因此變成「暗色方塊縮放」。
             # 把 App 自己的樣式改放進 adoptedStyleSheets（它只掃 document.styleSheets，碰不到）
             + '<script>(function(){var e=document.getElementById("ntCss");try{var s=new CSSStyleSheet();s.replaceSync(e.textContent);document.adoptedStyleSheets=document.adoptedStyleSheets.concat([s]);e.remove();}catch(x){}})();</script>\n<script>\n' + web('seed.js') + '\n</script>\n<script>\n' + web('rpc.js') + '\n</script>\n<script>\n' + icons(web('notes.js'))
-            + '\n</script>\n<script>\n' + icons(web('files.js')) + '\n</script>\n')
+            + '\n</script>\n<script>\n' + icons(web('files.js')) + '\n</script>\n<script>\n' + web('handout.js') + '\n</script>\n')
     n = rep(n, '</body>\n</html>', tail + '</body>\n</html>', 'notes </body>')
     return n
 
@@ -84,7 +84,7 @@ def build_tutor():
     t = rep(t, "since=Date.now()-3000;until=Date.now()+40*60000;first=true;poll();", "if(!window.__ntApk){since=Date.now()-3000;until=Date.now()+40*60000;first=true;poll();}", 'tutor push 輪詢')
     t = rep(t, "items:items.map(x=>({tag:x.tag,q:x.q}))});", "items:items.slice(0,window.__ntApk?3:99).map(x=>({tag:x.tag,q:x.q}))});", 'tutor push 畫板')
     t = rep(t, "return figNote+'已送到平板（約 10～20 秒後出現在手寫筆記 App 出題模式）。",
-            "return figNote+(window.__ntApk?'已在筆記的出題頁建立新檔案「'+data.title+'」（'+items.length+' 題），畫面已並排顯示手寫頁。':'已送到平板（約 10～20 秒後出現在手寫筆記 App 出題模式）。')+'", 'tutor push 回覆')
+            "return figNote+(window.__ntApk?'已在檔案頁「出題」資料夾建立新檔案「'+data.title+'」（'+items.length+' 題），畫面已並排顯示手寫頁。':'已送到平板（約 10～20 秒後出現在手寫筆記 App 出題模式）。')+'", 'tutor push 回覆')
     t = rep(t, "return {push};})();", "window.__ntGot=got;window.__ntBoard=Board;window.__ntCur=()=>cur?cur.name:'';window.__ntFeed=t=>{if(live&&ws&&ws.readyState===1){feed([{t}]);return true;}return false;};return {push};})();", 'tutor Tablet 匯出')
     # 新工具 agent_task：交給背景的 Claude 代理人
     t = rep(t, "else if(fc.name==='push_question'){result=await Tablet.push(a);",
