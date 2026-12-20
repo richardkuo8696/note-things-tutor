@@ -392,7 +392,7 @@ function sysText(sys) { return [{ type: 'text', text: sys, cache_control: { type
    只在 window.__mixSync（mixa.html）開；localStorage mixa_sync=0 關。 */
 const MSYNC = () => !!window.__mixSync && LS.get('mixa_sync', '1') !== '0';
 const SYNC_SYS = `
-- （畫圖與講解一起）呼叫 show 時，畫圖助手會照你的 request 一起寫好這段的講解，並用你的聲音邊畫邊念，畫面跟著念到的地方換。所以要教內容就先呼叫 show：request 寫清楚這段要教什麼、用哪個例子與數值、講到哪裡、最後要不要問學生問題；呼叫前最多說一句很短的過場。工具結果回來後不要重講那段講解，只做下一步（問學生、或下一段再呼叫 show）。不要自己長篇講解而不呼叫 show。\n- 你輸出的每一個字都會直接念給學生聽：不要寫括號說明、系統訊息、你的打算或推理（例如「（上一段已經問了問題，所以不輸出）」）。要停下等學生就只輸出「略」一個字（不會念出來；不要寫狀態說明，你寫的每個字都會被念給學生聽）。`;
+- （畫圖與講解一起）呼叫 show 時，畫圖助手會照你的 request 一起寫好這段的講解，並用你的聲音邊畫邊念，畫面跟著念到的地方換。所以要教內容就先呼叫 show：request 寫清楚這段要教什麼、用哪個例子與數值、講到哪裡、最後要不要問學生問題；呼叫前最多說一句很短的過場。工具結果回來後不要重講那段講解，只做下一步（問學生、或下一段再呼叫 show）。不要自己長篇講解而不呼叫 show。\n- 你輸出的每一個字都會直接念給學生聽：不要寫括號說明、系統訊息、你的打算或推理（例如「（上一段已經問了問題，所以不輸出）」）。要停下等學生就只輸出「略」一個字（不會念出來；不要寫狀態說明，你寫的每個字都會被念給學生聽）。\n- 問學生的問題只能考已經教過、畫面上看得到的東西；還沒教的（例如只教了中序就問後序）要先教，或在問句裡先把需要的規則講出來。問題會顯示在畫面上的問題卡，學生只看卡片和畫面就要能作答。`;
 const SYNC_AFTER = '（系統：上面那段是你剛才配合白板分鏡講的話，學生正在聽，畫面跟著念到的地方換。不要重講那段。如果那段最後已經問了學生問題（等他回答），就只輸出「略」這一個字（程式會略過、不會念出來；不要寫「等學生回答」這類說明，你寫的每個字都會被念給學生聽）、停下等學生；沒有問問題就直接呼叫 show 接著教下一個新的重點（request 寫清楚下一段要教什麼），不要自己講內容、不要問他要不要繼續。學生沒開口就代表聽懂了，你只在真的要他回答時才停。）';
 const HUB = { cur: null, n: 0 };
 window.__mixCont = () => MSYNC() && LS.get('mixa_cont', '1') !== '0';
@@ -798,7 +798,9 @@ class TriLive extends EventTarget {
         if (qq) { const segs = sp.slice(0, sp.length - m[0].length).match(/[^。！!；;]+[。！!；;]/g) || []; let cue = -1; for (let k = segs.length - 1; k >= 0 && k >= segs.length - 3; k--) if (/換你|試一題|試試看|考考你|考你|來練習|練習一下|問你一個|來算一題|例題|題目|請你|你來/.test(segs[k])) { cue = k; break; }
           if (cue >= 0) { const g = segs.slice(cue).join('').replace(/^.*?(換你了?|來試一題|試一題|試試看|考考你|考你|來練習一下?|練習一下|問你一個問題|問你一個|來算一題)[，,：:！!。\s]*/, '').trim(); if ((g + qq).length <= 160) qq = g + qq; }
           else if (/這|它|此|上面|剛才|以上/.test(qq) && segs.length) { const g = segs[segs.length - 1].trim(); if (!/[？?]/.test(g) && (g + qq).length <= 110) qq = g + qq; } }
-        if (qq.length >= 4 && window.__mixQ) window.__mixQ(qq); } catch (e) {} }
+        /* 12/20 Richard：「語音並沒有問問題，可是它卻有問題卡」。根因：這裡在念稿「合成完」就跑，但千問合成比播放快，
+           問句的聲音還排在後面好幾秒，卡片就先出現了。現在等聲音真的播到最後（playEnd）才顯示，期間換了回合或學生開口就不顯示 */
+        if (qq.length >= 4 && window.__mixQ) { const show = () => { if (this.turn !== T || this.vc) return; const left = this.playEnd - now(); if (left > 50) { setTimeout(show, Math.min(left + 150, 1000)); return; } window.__mixQ(qq); }; show(); } } catch (e) {} }
     if (wait) { Log.add('接著教', '老師問了問題，等你回答'); const t0 = now(); const chk = () => { if (this.turn !== T || this.vc) return; const quiet = now() - Math.max(this.playEnd, (this.V && this.V.loud) || 0, this.lat.pLast || 0);
         if (now() - t0 > 600000) return; if (quiet < 35000) { this.contTm = setTimeout(chk, 1000); return; }
         if (this.cont.nudges >= 1) return; this.cont.nudges = (this.cont.nudges || 0) + 1; this.onText('（系統：學生大約 30 秒沒有回答。用一句話換個方式再問，或給一個小提示；不要說出答案、不要換主題。）'); };
