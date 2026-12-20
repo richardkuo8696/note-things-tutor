@@ -107,7 +107,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.0409）
+/* Note Things Beta：三段式語音轉接層（build 1220.0412）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -1505,7 +1505,10 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
     return r; }
   const q = s => encodeURIComponent(s);
   /* Google Picker：讓使用者選自己建好的資料夾（只列資料夾、只能選資料夾） */
-  function loadPicker() { return new Promise((ok, no) => { const go = () => window.gapi.load('picker', { callback: ok, onerror: () => no(new Error('載入資料夾選擇器失敗')) });
+  /* Google 的選擇器預設 z-index 約 1000，被設定頁、雲端頁（全螢幕、z-index 很高）蓋住 → 選完帳號後看起來「什麼都沒出現」。拉到最上層。 */
+  function pickerOnTop() { if (document.getElementById('mxPickTop')) return; const st = document.createElement('style'); st.id = 'mxPickTop';
+    st.textContent = '.picker-dialog-bg{z-index:2147483645 !important}.picker-dialog{z-index:2147483646 !important}'; document.head.appendChild(st); }
+  function loadPicker() { pickerOnTop(); return new Promise((ok, no) => { const go = () => window.gapi.load('picker', { callback: ok, onerror: () => no(new Error('載入資料夾選擇器失敗')) });
     if (window.gapi && gapi.load) return go(); const s = document.createElement('script'); s.src = 'https://apis.google.com/js/api.js'; s.onload = go; s.onerror = () => no(new Error('載入資料夾選擇器失敗')); document.head.appendChild(s); }); }
   async function pickFolder() {
     const t = await token(true); await loadPicker();
