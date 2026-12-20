@@ -22,6 +22,9 @@ const SUM_PROMPT = '你會收到一份講義／考卷／筆記逐頁的文字（
   '摘要用繁體中文（台灣用語），專有名詞保留原文。目錄只列真正的大標題或大題，最多 30 項。空白頁的摘要寫「空白頁」。';
 
 const base = env => (env.OCR_BASE || (env.WORKSPACE_ID ? 'https://' + env.WORKSPACE_ID.trim() + '.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1' : 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1')).replace(/\/+$/, '');
+/* 點數帳本的一列（usage.js 的 record）：項目、頁數、token */
+const ITEM = 'ocr', ITEM_SUM = 'ocr-sum';
+const row = (item, model, u) => ({ item, n: 1, tin: (u && u.prompt_tokens) || 0, tout: (u && u.completion_tokens) || 0 });
 const cost = (model, u) => { const p = PRICE[model] || [0.1, 0.4]; return u ? ((u.prompt_tokens || 0) * p[0] + (u.completion_tokens || 0) * p[1]) / 1e6 : 0; };
 
 async function chat(env, body) {
@@ -38,7 +41,7 @@ export async function ocr(req, env, c, u, spend) {
   if (!env.DASHSCOPE_KEY) return json({ ok: false, error: '伺服器還沒設定 DASHSCOPE_KEY' }, 500);
   const m = Math.floor(Date.now() / 60000); if (R.min !== m) { R.min = m; R.n = 0; }
   if (++R.n > (+env.OCR_PER_MIN > 0 ? +env.OCR_PER_MIN : 120)) return json({ ok: false, error: '一分鐘內辨識太多頁，稍等一下', retry: 1 }, 429);
-  const over = await spend.over(); if (over) return json({ ok: false, error: '今天的 AI 花費已到上限（US$' + over + '），明天再辨識', cap: 1 }, 429);
+  const over = await spend.over(); if (over) return json({ ok: false, error: String(over), cap: 1 }, 429);   // over＝擋下的原因（每日花費上限或點數上限）
   const body = await req.json().catch(() => null); if (!body) return json({ ok: false, error: '內容不是 JSON' }, 400);
   try {
     if (u.pathname === '/ocr') {
@@ -49,7 +52,7 @@ export async function ocr(req, env, c, u, spend) {
       const j = await chat(env, { model, max_tokens: 4096, messages: [{ role: 'user', content: [
         { type: 'image_url', image_url: { url: img }, min_pixels: 32 * 32 * 3, max_pixels: 32 * 32 * 2560 },
         { type: 'text', text: OCR_PROMPT }] }] });
-      const usd = cost(model, j.usage); await spend.add(usd);
+      const usd = cost(model, j.usage); await spend.add(usd, row(ITEM, model, j.usage));
       let text = String((((j.choices || [])[0] || {}).message || {}).content || '');
       text = text.replace(/^\s*```[a-z]*\n?/i, '').replace(/\n?```\s*$/, '').trim();
       return json({ ok: true, text, usd: +usd.toFixed(6) });
@@ -61,7 +64,7 @@ export async function ocr(req, env, c, u, spend) {
       const doc = '檔名：' + String(body.name || '').slice(0, 120) + '\n共 ' + pages.length + ' 頁\n\n' + pages.map((t, i) => '=== 第 ' + (i + 1) + ' 頁 ===\n' + (t.trim() || '（空白）')).join('\n\n');
       const j = await chat(env, { model, max_tokens: Math.min(8000, 400 + pages.length * 60), enable_thinking: false, response_format: { type: 'json_object' },
         messages: [{ role: 'system', content: SUM_PROMPT }, { role: 'user', content: doc }] });
-      const usd = cost(model, j.usage); await spend.add(usd);
+      const usd = cost(model, j.usage); await spend.add(usd, row(ITEM_SUM, model, j.usage));
       const t = String((((j.choices || [])[0] || {}).message || {}).content || '');
       let o = {}; try { o = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch (e) {}
       const ps = Array.isArray(o.pages) ? o.pages.map(x => String(x || '').slice(0, 80)) : [];
