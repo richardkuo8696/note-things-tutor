@@ -127,7 +127,7 @@
       '<label class="sw"><input type="checkbox" data-k="on"><span>開啟學習檔案</span></label>' +
       '<span>學生檔案（教法偏好、深度、常犯的錯）</span><textarea data-k="profile" maxlength="2400"></textarea>' +
       '<span>科目</span><select data-k="subj"></select><textarea data-k="stext" maxlength="4000"></textarea>' +
-      '<span>教學 skill（上課時跟老師說「我喜歡這堂課的教法」「把這堂課的更正做成 skill」就會新增）</span><div data-k="skills"></div>' +
+      '<span>教學 skill</span><div data-k="skills"></div>' +
       '<div class="row"><button type="button" data-a="save">儲存修改</button><button type="button" data-a="now">現在整理</button>' +
       '<button type="button" data-a="exp">匯出</button><button type="button" data-a="imp">匯入</button><button type="button" data-a="clr">清除全部</button></div>' +
       '<small data-k="st"></small>';

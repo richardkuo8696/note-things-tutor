@@ -258,12 +258,16 @@ def page():
              "const NVL=()=>!!(window.__quiet&&__quiet.on)&&PHONE_NV();const NV=()=>false;window.__agMute=NV;", '文字輸入模式老師照樣出聲')
     s = sub1(s, "setInterval(()=>{const nv=NV();if(nv&&!A._nv){try{const L=window.__qlive?__qlive():{};if(L.want&&window.__qstop)__qstop();}catch(e){}}A._nv=nv;",
              "setInterval(()=>{const nv=NVL();A._nv=nv;", '文字輸入模式不關語音連線')
-    for nm in ('speed', 'ux', 'motion', 'textmode', 'mobile'):
+    for nm in ('speed', 'ux', 'motion', 'textmode', 'mobile', 'ui2'):
         code = (D / (nm + '.js')).read_text(encoding='utf8')
         if '</script' in code:
             sys.exit('[mixa] ' + nm + '.js 不可含 </script')
         i = s.rindex('</body>')   # 頁面裡有兩個 </body>（一個在字串裡），放在真正的最後一個前面
         s = s[:i] + '<script id="mixa' + nm.capitalize() + '">\n' + code + '\n</script>\n' + s[i:]
+    # 點擊回饋（外框、學習、筆記共用，app/tap.js）
+    tap = (ROOT / 'app' / 'tap.js').read_text(encoding='utf8')
+    i = s.rindex('</body>')
+    s = s[:i] + '<script id="ntTap">\n' + tap + '\n</script>\n' + s[i:]
     js = (D / 'mix-voice.js').read_text(encoding='utf8')
     p = vb.sb_prompts()
     js = js.replace('__SB_AP__', p['AP']).replace('__SB_FIRST__', p['FIRST']).replace('__SB_RP__', p['RP'])
