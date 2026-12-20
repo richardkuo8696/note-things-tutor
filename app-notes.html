@@ -7804,8 +7804,8 @@ html:not([data-nqstyle])[data-theme=light]{--tint:rgba(214,213,209,.72)!importan
 @media (prefers-color-scheme:light){html:not([data-nqstyle]):not([data-theme=dark]){--tint:rgba(214,213,209,.72)!important;--tint-strong:rgba(222,221,217,.9)!important;--nqSurf:rgba(224,223,219,.84)!important}}
 /* 筆記本選單統一（多輪疊加的效果互相打架：從 0 放大、關閉時動態模糊、0.8 秒的工具指示條）：
    選單一律 96%→100% 落下 0.28 秒、關閉 0.18 秒淡出，不模糊；工具列底下的選取指示條 0.36 秒滑到新工具。 */
-#nqMoreM,#nqImgMenu,#nqPBM{filter:none!important;transition:opacity .2s ease,translate .28s cubic-bezier(.22,1,.36,1),scale .28s cubic-bezier(.22,1,.36,1)!important}
-#nqMoreM:not(.on),#nqImgMenu:not(.on),#nqPBM:not(.on){scale:.96!important;translate:0 -6px!important;filter:none!important;transition:opacity .18s ease,translate .18s ease-in,scale .18s ease-in!important}
+#nqMoreM,#nqImgMenu,#nqPBM{filter:none!important;opacity:1;transition:opacity .2s ease,translate .28s cubic-bezier(.22,1,.36,1),scale .28s cubic-bezier(.22,1,.36,1)!important}
+#nqMoreM:not(.on),#nqImgMenu:not(.on),#nqPBM:not(.on){scale:.96!important;translate:0 -6px!important;filter:none!important;visibility:hidden;opacity:.01!important;transition:opacity .18s ease,translate .18s ease-in,scale .18s ease-in,visibility 0s linear .18s!important}
 #nqFind:not(.on) .bx,html:not(.nq-ai) [class^="_dock_"]{filter:none!important}
 main > nav.glass [class*="_active_"]{transition-duration:.36s!important;transition-timing-function:cubic-bezier(.22,1,.36,1)!important}
 /* 淺色：選單與工具面板也不要純白，跟工具列同一層淡灰半透明 */
@@ -7813,6 +7813,8 @@ html:not([data-nqstyle])[data-theme=light] :is(#nqMoreM,#nqImgMenu,#nqPBM,aside[
 @media (prefers-color-scheme:light){html:not([data-nqstyle]):not([data-theme]) :is(#nqMoreM,#nqImgMenu,#nqPBM,aside[class*="_sheet_"],#nqPg .sh,#nqPg .menu,#nqFind .bx,#nqCard){background:rgba(233,232,228,.93)!important}}
 /* 工具面板（筆、螢光筆…）放在筆刷列正下方：原本固定 top 78px，筆刷列排到第二排（top 67px）時面板頂端被它蓋住，看不到標題和關閉鍵 */
 aside[class*="_sheet_"]:not([data-side=left]):not([data-side=right]){top:calc(var(--v5ft,12px) + 64px)!important;max-height:calc(100dvh - var(--v5ft,12px) - 80px)!important}
+/* 直向平板（寬 800）工具列被 right 負值卡在 638px，內容差 3px 就跑出「還有工具」箭頭蓋住「更多」：改成依內容寬、最多螢幕寬減 24px，右邊多 5px 餘裕 */
+nav[aria-label="工具列"]:not([data-side=left]):not([data-side=right]){right:auto!important;width:max-content!important;max-width:calc(100vw - 24px)!important;padding-right:8px!important}
 </style><script>(function(){var e=document.getElementById("v5Css");try{var s=new CSSStyleSheet();s.replaceSync(e.textContent);document.adoptedStyleSheets=document.adoptedStyleSheets.concat([s]);e.remove();}catch(x){}})();</script>
 <script>
 /* v5 新版介面：筆記這一邊。檔案頁右上角的「＋」選單（匯入 PDF／圖片、空白筆記本、匯入備份）。 */
