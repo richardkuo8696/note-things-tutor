@@ -118,12 +118,12 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new AgentBridge(), "NativeAgent");
         web.addJavascriptInterface(new NTAuth(this, web), "NTAuth");
         take(getIntent());
-        askFirst();
+        if (b == null && quickWanted) { quickWanted = false; quickStart(); } else askFirst();
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return loader.shouldInterceptRequest(r.getUrl()); }
             @Override
-            public void onPageFinished(WebView v, String url) { if (!insetJs.isEmpty()) v.evaluateJavascript(insetJs, null); loaded = true; v.postDelayed(MainActivity.this::flush, 1200); }
+            public void onPageFinished(WebView v, String url) { if (!insetJs.isEmpty()) v.evaluateJavascript(insetJs, null); loaded = true; v.postDelayed(MainActivity.this::flush, 1200); v.postDelayed(MainActivity.this::quickPump, 400); }
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
@@ -204,6 +204,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int code, int res, Intent data) {
         if (NTAuth.handle(code, res, data)) return;
+        if (code == QUICK) { quickShot(res); return; }
+        if (code == SPEECH) { quickSpoken(res, data); return; }
         if (code != PICK) { super.onActivityResult(code, res, data); return; }
         if (fileCb == null) { dropCam(); return; }
         Uri[] out = null;
@@ -261,11 +263,12 @@ public class MainActivity extends Activity {
         if (i == null) return;
         String w = i.getStringExtra("what");
         if (w == null && i.getAction() != null && i.getAction().startsWith("tw.richard.v15.OPEN.")) w = i.getAction().substring("tw.richard.v15.OPEN.".length());
+        if ("quick".equals(w)) { quickWanted = true; return; }
         if (w != null) { wantWhat = w; wantId = i.getStringExtra("id"); }
     }
 
     @Override
-    protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); take(i); if (loaded) web.postDelayed(this::flush, 300); }
+    protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); take(i); if (quickWanted) { quickWanted = false; quickStart(); return; } if (loaded) web.postDelayed(this::flush, 300); }
 
     @Override
     protected void onResume() { super.onResume(); if (loaded) web.postDelayed(this::flush, 300); }
@@ -367,7 +370,138 @@ public class MainActivity extends Activity {
             } catch (Exception e) { return null; }
         }
         @JavascriptInterface
-        public String version() { return "1"; }
+        public String version() { return "2"; }
+        /** 桌面學習小工具的資料（考試、課表、卡片、本週摘要、快問設定） */
+        @JavascriptInterface
+        public void widgets(String json) { W.save(MainActivity.this, json); }
+        /** 網頁的快問設定頁：桌面上有沒有放各種小工具（用來顯示「已放到桌面」） */
+        @JavascriptInterface
+        public String widgetsPlaced() {
+            android.appwidget.AppWidgetManager m = android.appwidget.AppWidgetManager.getInstance(MainActivity.this);
+            StringBuilder b = new StringBuilder("{");
+            for (Class<?> k : W.ALL) { if (b.length() > 1) b.append(','); b.append('"').append(k.getSimpleName()).append("\":").append(m.getAppWidgetIds(new android.content.ComponentName(MainActivity.this, k)).length); }
+            return b.append('}').toString();
+        }
+        /** 請桌面把某個小工具加上去（Android 8+ 的系統對話框；有些桌面不支援就回 false） */
+        @JavascriptInterface
+        public boolean pinWidget(String name) {
+            try {
+                android.appwidget.AppWidgetManager m = getSystemService(android.appwidget.AppWidgetManager.class);
+                if (m == null || !m.isRequestPinAppWidgetSupported()) return false;
+                return m.requestPinAppWidget(new android.content.ComponentName(MainActivity.this, "tw.richard.v15." + name), null, null);
+            } catch (Exception e) { return false; }
+        }
+        /** 網頁的「快問」按鈕也走同一套（相機→說問題→動畫） */
+        @JavascriptInterface
+        public void quick() { runOnUiThread(MainActivity.this::quickStart); }
+    }
+
+    /* ---------- 一鍵快問（12/20 Richard：桌面按一下 → 拍照 → 說問題 → 直接看動畫，要非常絲滑） ----------
+       相機在 App 一啟動就打開（網頁同時在背後載入），拍完馬上開語音輸入讓他說問題（不說話或按返回＝直接教這題），
+       照片同時在背景縮成 1600px JPEG；網頁的 window.__quickAsk 準備好就把照片和問題交過去，網頁接手做動畫。 */
+    static final int QUICK = 14, SPEECH = 15;
+    boolean quickWanted = false, quickBusy = false;
+    Uri quickUri;
+    final java.util.ArrayList<String> quickJs = new java.util.ArrayList<>();
+    int quickTries = 0;
+
+    void quickStart() {
+        if (quickBusy) return;
+        try {
+            ContentValues cv = new ContentValues();
+            cv.put(MediaStore.Images.Media.DISPLAY_NAME, "NoteThings_Q_" + System.currentTimeMillis() + ".jpg");
+            cv.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+            cv.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Note Things");
+            quickUri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
+            Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            cam.putExtra(MediaStore.EXTRA_OUTPUT, quickUri);
+            cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            quickBusy = true;
+            startActivityForResult(cam, QUICK);
+        } catch (Exception e) {
+            quickBusy = false;
+            if (quickUri != null) try { getContentResolver().delete(quickUri, null, null); } catch (Exception x) { }
+            quickUri = null;
+            quickSend("window.__quickAsk&&window.__quickAsk({fail:'cam'})");
+        }
+    }
+
+    void quickShot(int res) {
+        quickBusy = false;
+        final Uri u = quickUri; quickUri = null;
+        if (res != RESULT_OK || u == null) {
+            if (u != null) try { getContentResolver().delete(u, null, null); } catch (Exception e) { }
+            quickSend("window.__quickAsk&&window.__quickAsk({cancel:1})");
+            return;
+        }
+        quickSend("window.__quickAsk&&window.__quickAsk({wait:1})");
+        /* 照片在背景處理，同時開語音輸入 */
+        new Thread(() -> {
+            String b64 = quickJpeg(u);
+            runOnUiThread(() -> quickSend(b64 == null ? "window.__quickAsk&&window.__quickAsk({fail:'img'})" : "window.__quickAsk&&window.__quickAsk({img:'" + b64 + "'})"));
+        }).start();
+        if (Agent.sp(this).getBoolean("quick_voice", true)) {
+            try {
+                Intent sp = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                sp.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                sp.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "zh-TW");
+                sp.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "想問這題什麼？（不說話就直接教）");
+                sp.putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+                startActivityForResult(sp, SPEECH);
+                return;
+            } catch (Exception e) { /* 手機沒有語音輸入：直接教 */ }
+        }
+        quickSend("window.__quickAsk&&window.__quickAsk({q:''})");
+    }
+
+    void quickSpoken(int res, Intent data) {
+        String q = "";
+        if (res == RESULT_OK && data != null) {
+            java.util.ArrayList<String> r = data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+            if (r != null && !r.isEmpty() && r.get(0) != null) q = r.get(0);
+        }
+        quickSend("window.__quickAsk&&window.__quickAsk({q:" + org.json.JSONObject.quote(q) + "})");
+    }
+
+    /** 讀照片、轉正（EXIF）、長邊縮到 1600、JPEG 85 → base64 */
+    String quickJpeg(Uri u) {
+        try {
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            try (java.io.InputStream in = getContentResolver().openInputStream(u)) { android.graphics.BitmapFactory.decodeStream(in, null, o); }
+            int big = Math.max(o.outWidth, o.outHeight), ss = 1;
+            while (big / (ss * 2) >= 1600) ss *= 2;
+            o = new android.graphics.BitmapFactory.Options(); o.inSampleSize = ss;
+            android.graphics.Bitmap bm;
+            try (java.io.InputStream in = getContentResolver().openInputStream(u)) { bm = android.graphics.BitmapFactory.decodeStream(in, null, o); }
+            if (bm == null) return null;
+            int rot = 0;
+            try (java.io.InputStream in = getContentResolver().openInputStream(u)) {
+                int ori = new android.media.ExifInterface(in).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1);
+                rot = ori == 6 ? 90 : ori == 3 ? 180 : ori == 8 ? 270 : 0;
+            } catch (Exception e) { }
+            float sc = Math.min(1f, 1600f / Math.max(bm.getWidth(), bm.getHeight()));
+            android.graphics.Matrix mx = new android.graphics.Matrix();
+            mx.postScale(sc, sc); if (rot != 0) mx.postRotate(rot);
+            android.graphics.Bitmap out = android.graphics.Bitmap.createBitmap(bm, 0, 0, bm.getWidth(), bm.getHeight(), mx, true);
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            out.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, bo);
+            return android.util.Base64.encodeToString(bo.toByteArray(), android.util.Base64.NO_WRAP);
+        } catch (Throwable e) { return null; }
+    }
+
+    /** 排隊交給網頁：頁面載好、而且 __quickAsk 已經定義了才送（冷啟動時網頁可能還在載） */
+    void quickSend(String js) { quickJs.add(js); quickTries = 0; quickPump(); }
+
+    void quickPump() {
+        if (quickJs.isEmpty() || web == null) return;
+        if (!loaded) return;   /* onPageFinished 會再叫一次 */
+        web.evaluateJavascript("typeof window.__quickAsk==='function'", v -> {
+            if ("true".equals(v)) {
+                java.util.ArrayList<String> all = new java.util.ArrayList<>(quickJs); quickJs.clear();
+                for (String j : all) web.evaluateJavascript(j, null);
+            } else if (quickTries++ < 80) web.postDelayed(this::quickPump, 250);
+        });
     }
 
     @Override

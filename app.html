@@ -94,12 +94,12 @@ body.S #menu{right:calc(var(--b) + var(--side))}body.S.left #menu{right:var(--si
 #cus input{width:100%;height:36px;border:1px solid var(--hair);border-radius:10px;background:none;padding:2px;cursor:pointer}
 #cDark{height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--hair);font-size:13px;color:var(--ink)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-#more,#menu{display:none!important}#vmenu{position:fixed;top:calc(var(--top) + 56px);left:var(--side);min-width:230px;background:var(--s1);border:1px solid var(--hair);border-radius:16px;padding:6px;box-shadow:0 1px 0 var(--hi) inset,0 20px 50px rgba(0,0,0,.5);z-index:60;opacity:0;transform:translateY(-6px) scale(.97);transform-origin:top left;pointer-events:none;transition:opacity .22s var(--ez),transform .22s var(--ez)}#vmenu.open{opacity:1;transform:none;pointer-events:auto}#vmenu button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;font-size:14px;letter-spacing:.01em}#vmenu button:hover{background:var(--s2)}#vmenu small{display:block;color:var(--mut);font-size:12px;margin-top:2px}#vmenu .hd{padding:8px 12px 4px;font-size:12px;color:var(--mut);letter-spacing:.06em}#bSplit.on{color:var(--ink);background:var(--s2)}#bSplit.on svg{color:var(--g2)}
+#more,#menu{display:none!important}#vmenu{position:fixed;top:calc(var(--top) + 56px);left:var(--side);min-width:230px;background:var(--s1);border:1px solid var(--hair);border-radius:16px;padding:6px;box-shadow:0 1px 0 var(--hi) inset,0 20px 50px rgba(0,0,0,.5);z-index:60;opacity:0;transform:translateY(-6px) scale(.97);transform-origin:top left;pointer-events:none;transition:opacity .22s var(--ez),transform .22s var(--ez)}#vmenu.open{opacity:1;transform:none;pointer-events:auto}#vmenu button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;font-size:14px;letter-spacing:.01em}#vmenu button:hover{background:var(--s2)}#vmenu small{display:block;color:var(--mut);font-size:12px;margin-top:2px}#vmenu .hd{padding:8px 12px 4px;font-size:12px;color:var(--mut);letter-spacing:.06em}#bSplit.on{color:var(--ink);background:var(--s2)}#bSplit.on svg{color:var(--g2)}@media(min-width:560px){html:not(.noui2) #seg button{width:80px;display:inline-flex;align-items:center;justify-content:center;gap:6px}html:not(.noui2) #seg i{width:80px}}#seg .sgi{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}#seg button.on .sgi{transform:scale(1.15)}@media(max-width:559px){#seg .sgi{display:none}}html.noui2 #seg .sgi{display:none}#vmenu small{display:none}#vmenu button{transition:background .2s,transform .2s}#vmenu.open button{animation:u2In .3s cubic-bezier(.2,.8,.2,1) both}#vmenu.open button:nth-of-type(2){animation-delay:.04s}#vmenu.open button:nth-of-type(3){animation-delay:.08s}@keyframes u2In{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}html.noui2 #vmenu.open button{animation:none}
 </style></head><body class="L">
 <iframe class="fr" id="fT" title="學習" allow="microphone; autoplay; clipboard-write"></iframe>
 <iframe class="fr" id="fN" title="筆記" allow="clipboard-write"></iframe>
 <div class="cap" id="nav"><button class="ic" id="bFolder" aria-label="檔案"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 012-2h4l2 2h7a2 2 0 012 2v8a2 2 0 01-2 2h-13a2 2 0 01-2-2z"/></svg></button><div class="div"></div>
-<div id="seg"><i id="segi"></i><button data-m="L">學習</button><button data-m="N">筆記</button><button data-m="Q">出題</button></div><div class="div"></div><button class="ic" id="bSplit" aria-label="並排筆記"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M12 5v14"/></svg></button><button class="ic" id="bVer" aria-label="版本"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r=".9"/><circle cx="12" cy="12" r=".9"/><circle cx="18.5" cy="12" r=".9"/></svg></button></div><div id="vmenu"><div class="hd">正式版（MIX A）</div><button id="bAudio">老師聲音：<span id="audN"></span><small id="audS"></small></button><button data-go="v5.html">上一版介面<small>12/15 的平板介面，筆記資料共用；重開 App 回到正式版</small></button></div>
+<div id="seg"><i id="segi"></i><button data-m="L"><svg class="sgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.9 5.6 5.6 1.9-5.6 1.9L12 18.5l-1.9-5.6L4.5 11l5.6-1.9z"/></svg>學習</button><button data-m="N"><svg class="sgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l3.6-.8L19 7.8a1.9 1.9 0 000-2.7l-.1-.1a1.9 1.9 0 00-2.7 0L4.8 16.4z"/></svg>筆記</button><button data-m="Q"><svg class="sgi" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/></svg>出題</button></div><div class="div"></div><button class="ic" id="bSplit" aria-label="並排筆記"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M12 5v14"/></svg></button><button class="ic" id="bVer" aria-label="版本"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r=".9"/><circle cx="12" cy="12" r=".9"/><circle cx="18.5" cy="12" r=".9"/></svg></button></div><div id="vmenu"><div class="hd">正式版（MIX A）</div><button id="bAudio">老師聲音：<span id="audN"></span><small id="audS"></small></button><button data-go="v5.html">上一版介面<small>12/15 的平板介面，筆記資料共用；重開 App 回到正式版</small></button><button id="bUi2">新版介面動畫：<span id="ui2N"></span></button></div>
 <div class="cap" id="more"><button class="ic tb" data-a="subjects" aria-label="科目"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r=".9"/><circle cx="4.8" cy="12" r=".9"/><circle cx="4.8" cy="17.5" r=".9"/></svg><span>科目</span></button><div class="div tb"></div><button class="ic tb" data-a="ink" aria-label="手寫"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l3.6-.8L19 7.8a1.9 1.9 0 000-2.7l-.1-.1a1.9 1.9 0 00-2.7 0L4.8 16.4z"/></svg><span>手寫</span></button><button class="ic tb" data-a="quiet" aria-label="安靜模式"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 15v-3a7.5 7.5 0 0115 0v3"/><rect x="3.5" y="14" width="4" height="6" rx="1.5"/><rect x="16.5" y="14" width="4" height="6" rx="1.5"/></svg><span>安靜</span></button><button class="ic tb" data-a="mute" aria-label="靜音"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg><span>靜音</span></button><button class="ic tb" data-a="deep" aria-label="深度模式"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l8 4-8 4-8-4z"/><path d="M4 11.5l8 4 8-4"/><path d="M4 15.5l8 4 8-4"/></svg><span>深度</span></button><button class="ic tb" data-a="log" aria-label="對話紀錄"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14a1.5 1.5 0 011.5 1.5v8a1.5 1.5 0 01-1.5 1.5H10l-4.5 3.5V16.5H5A1.5 1.5 0 013.5 15V7A1.5 1.5 0 015 5.5z"/></svg><span>對話</span></button><button class="ic tb" data-a="split" aria-label="並排筆記"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M12 5v14"/></svg><span>並排</span></button><button class="ic tb" data-a="settings" aria-label="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.8"/><path d="M10.3 3.5h3.4l.5 2.4 1.7.9 2.3-.9 1.7 2.9-1.8 1.6v2l1.8 1.6-1.7 2.9-2.3-.9-1.7.9-.5 2.4h-3.4l-.5-2.4-1.7-.9-2.3.9-1.7-2.9 1.8-1.6v-2L3.8 8.8l1.7-2.9 2.3.9 1.7-.9z"/></svg><span>設定</span></button><button class="ic" id="bMore" aria-label="更多"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r=".9"/><circle cx="12" cy="12" r=".9"/><circle cx="18.5" cy="12" r=".9"/></svg></button></div>
 <div id="sdiv" role="separator" aria-orientation="vertical" aria-label="拖曳調整學習與筆記的寬度"><i></i></div><button id="sx" type="button" aria-label="結束並排"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>結束並排</span></button>
 <div id="menu">
@@ -141,7 +141,7 @@ const nMode=()=>{try{const w=win('N');return w.__nqMode&&w.__nqMode()==='quiz'?'
 const close=()=>$('menu').classList.remove('open');
 function set(m,sp){close();const prev=mode;mode=m;if(sp!==undefined)split=sp;
   B.className=m+(split?' S':'')+(hand()==='left'?' left':'');
-  const i={L:0,N:1,Q:2}[m];$('segi').style.transform='translateX('+(i*62)+'px)';
+  const i={L:0,N:1,Q:2}[m];$('segi').style.transform='translateX('+(i*(innerWidth<560?62:80))+'px)';
   document.querySelectorAll('#seg button').forEach((b,k)=>b.classList.toggle('on',k===i));
   const w=win('N');
   if((m==='N'||m==='Q')&&w){try{if(w.__ntFiles&&w.__ntFiles.hide)w.__ntFiles.hide();}catch(e){}
@@ -276,6 +276,50 @@ const audDraw=()=>{$('audN').textContent=audOn()?'媒體音量':'通話音量';$
 $('bAudio').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_media_audio',audOn()?'0':'1');}catch(x){}audDraw();
   try{F.T.contentWindow.location.reload();}catch(x){}$('vmenu').classList.remove('open');};
 document.querySelectorAll('#vmenu [data-go]').forEach(b=>b.onclick=()=>{location.href=b.dataset.go;});
+
+const ui2On=()=>{try{return localStorage.getItem('nt_ui2')!=='0';}catch(e){return true;}};
+document.documentElement.classList.toggle('noui2',!ui2On());$('ui2N').textContent=ui2On()?'開':'關';
+$('bUi2').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_ui2',ui2On()?'0':'1');}catch(x){}location.reload();};
 F.T.src='app-learn.html';F.N.src='v5-notes.html';
 }
-</script></body></html>
+</script><script>
+/* 點擊回饋（12/20 Richard：所有互動都有動畫、按下去就感覺得到）：外框、學習（MIX A）、筆記三頁共用。
+   點任何按鈕，從手指位置擴散一圈淡光；語音鍵按下再往外噴一圈小光點。
+   只用一個共用的固定元素＋Web Animations，不改按鈕本身、不加樣式表（筆記頁會改寫樣式表）、不碰畫布與畫板。
+   localStorage nt_ui2=0 或系統「減少動態效果」時不做。 */
+(() => {
+  try { if (localStorage.getItem('nt_ui2') === '0') return; } catch (e) {}
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return;
+  const EZ = 'cubic-bezier(.2,.8,.2,1)';
+  const FIX = 'position:fixed;left:0;top:0;border-radius:50%;pointer-events:none;z-index:2147483000;';
+  let rip = null;
+  const dot = (x0, y0, x1, y1, c) => {
+    const s = document.createElement('i');
+    s.style.cssText = FIX + 'width:6px;height:6px;margin:-3px 0 0 -3px;background:' + c;
+    document.body.appendChild(s);
+    s.animate([{ transform: `translate(${x0}px,${y0}px)`, opacity: .85 }, { transform: `translate(${x1}px,${y1}px) scale(.2)`, opacity: 0 }],
+      { duration: 520 + Math.random() * 160, easing: EZ }).onfinish = () => s.remove();
+  };
+  addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    const t = e.target.closest && e.target.closest('button,[role=button],a[href],summary,select');
+    if (!t || t.disabled || t.closest('canvas,#sbOv')) return;
+    if (!rip) { rip = document.createElement('div'); rip.style.cssText = FIX + 'opacity:0'; document.body.appendChild(rip); }
+    const r = t.getBoundingClientRect(), c = getComputedStyle(t).color;
+    const d = Math.min(160, Math.max(48, Math.hypot(r.width, r.height) * 1.1)), x = e.clientX - d / 2, y = e.clientY - d / 2;
+    rip.style.width = rip.style.height = d + 'px';
+    rip.style.background = c;
+    rip.animate([{ transform: `translate(${x}px,${y}px) scale(.15)`, opacity: .22 }, { transform: `translate(${x}px,${y}px) scale(1)`, opacity: 0 }], { duration: 480, easing: EZ });
+    if (t.id === 'vbtn') {
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = Math.max(r.width, r.height) / 2;
+      const dark = (document.body.dataset.theme || document.documentElement.dataset.theme) === 'ntd';
+      for (let i = 0; i < 10; i++) {
+        const a = i / 10 * Math.PI * 2 + Math.random() * .3, d1 = R + 22 + Math.random() * 14;
+        dot(cx + Math.cos(a) * (R + 2), cy + Math.sin(a) * (R + 2), cx + Math.cos(a) * d1, cy + Math.sin(a) * d1, dark ? '#e3c48d' : 'currentColor');
+      }
+    }
+  }, { capture: true, passive: true });
+})();
+
+</script>
+</body></html>

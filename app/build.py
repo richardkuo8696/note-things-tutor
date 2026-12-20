@@ -53,7 +53,18 @@ open(os.path.join(ROOT, 'app-learn.html'), 'w', encoding='utf-8').write(t)
 # 手機正式版（tw.richard.v15，android-v15 外殼的 assets/index.html）：MIX A 原樣＋老師聲音走媒體音量
 m = R('mixa.html')
 j = m.find('<head>') + len('<head>')
-open(os.path.join(ROOT, 'app-phone.html'), 'w', encoding='utf-8').write(m[:j] + MEDIA + m[j:])
+m = m[:j] + MEDIA + m[j:]
+# 快問要把「照片＋問題」一次交給老師（跟上傳同一條 feed），feed 在 App 主程式的閉包裡 → 開一個出口
+A = 'window.__board=Board;window.__tablet=Tablet;window.__up=Up;'
+if m.count(A) != 1:
+    sys.exit('app/build.py: 找不到 window.__up=Up（快問的 feed 出口）')
+m = m.replace(A, A + 'window.__feed=x=>feed(x);')
+# 手機桌面小工具＋一鍵快問（12/20 Richard，只在手機）：app/phone-widgets.js，外殼 android-v15 的 W.java／QuickWidget 等配合
+k = m.rfind('</body>')
+if k < 0:
+    sys.exit('app/build.py: mixa.html 找不到 </body>')
+m = m[:k] + '<script id="mxWidgets">\n' + R('app/phone-widgets.js') + '\n</script>' + m[k:]
+open(os.path.join(ROOT, 'app-phone.html'), 'w', encoding='utf-8').write(m)
 
 # 外框
 sh = vg['icons'](R('v5/shell.html'))
@@ -91,5 +102,29 @@ $('bAudio').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_media_a
 document.querySelectorAll('#vmenu [data-go]').forEach(b=>b.onclick=()=>{location.href=b.dataset.go;});
 '''
 sh = rep(sh, "F.T.src='app-learn.html';", APPJS + "F.T.src='app-learn.html';", 'app 程式')
+# 介面 2（12/20 Richard：0.3 秒看懂、不識字也能用、少說明字、所有互動有動畫）：學習／筆記／出題加圖示、點擊光圈、「⋯」選單拿掉說明小字、加新版介面開關
+SEGI = {'L': '<path d="M12 3.5l1.9 5.6 5.6 1.9-5.6 1.9L12 18.5l-1.9-5.6L4.5 11l5.6-1.9z"/>',
+        'N': vg['ICON']['pen'],
+        'Q': '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/>'}
+for k, nm in (('L', '學習'), ('N', '筆記'), ('Q', '出題')):
+    sh = rep(sh, '<button data-m="%s">%s</button>' % (k, nm),
+             '<button data-m="%s"><svg class="sgi" viewBox="0 0 24 24" aria-hidden="true">%s</svg>%s</button>' % (k, SEGI[k], nm), 'app 分頁圖示 ' + k)
+sh = rep(sh, "$('segi').style.transform='translateX('+(i*62)+'px)';", "$('segi').style.transform='translateX('+(i*(innerWidth<560?62:80))+'px)';", 'app 分頁寬')
+UI2CSS = ('@media(min-width:560px){html:not(.noui2) #seg button{width:80px;display:inline-flex;align-items:center;justify-content:center;gap:6px}html:not(.noui2) #seg i{width:80px}}'
+          '#seg .sgi{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}'
+          '#seg button.on .sgi{transform:scale(1.15)}@media(max-width:559px){#seg .sgi{display:none}}html.noui2 #seg .sgi{display:none}'
+          '#vmenu small{display:none}#vmenu button{transition:background .2s,transform .2s}#vmenu.open button{animation:u2In .3s cubic-bezier(.2,.8,.2,1) both}'
+          '#vmenu.open button:nth-of-type(2){animation-delay:.04s}#vmenu.open button:nth-of-type(3){animation-delay:.08s}'
+          '@keyframes u2In{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}html.noui2 #vmenu.open button{animation:none}\n</style>')
+sh = rep(sh, '#bSplit.on svg{color:var(--g2)}\n</style>', '#bSplit.on svg{color:var(--g2)}' + UI2CSS, 'app 介面 2 樣式')
+sh = rep(sh, '<small>12/15 的平板介面，筆記資料共用；重開 App 回到正式版</small></button></div>',
+         '<small>12/15 的平板介面，筆記資料共用；重開 App 回到正式版</small></button><button id="bUi2">新版介面動畫：<span id="ui2N"></span></button></div>', 'app 介面 2 開關')
+UI2JS = """
+const ui2On=()=>{try{return localStorage.getItem('nt_ui2')!=='0';}catch(e){return true;}};
+document.documentElement.classList.toggle('noui2',!ui2On());$('ui2N').textContent=ui2On()?'開':'關';
+$('bUi2').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_ui2',ui2On()?'0':'1');}catch(x){}location.reload();};
+"""
+sh = rep(sh, "F.T.src='app-learn.html';", UI2JS + "F.T.src='app-learn.html';", 'app 介面 2 程式')
+sh = sh.replace('</body>', '<script>\n' + R('app/tap.js') + '\n</script>\n</body>', 1) if sh.count('</body>') == 1 else sys.exit('app/build.py: 外框 </body> 不是一個')
 open(os.path.join(ROOT, 'app.html'), 'w', encoding='utf-8').write(sh)
 print('app: shell %d, learn %d chars' % (len(sh), len(t)))

@@ -12,7 +12,7 @@ public class AlarmReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent in) {
         String a = in.getAction();
-        if (Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) { Agent.rearm(c); return; }
+        if (Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) { Agent.rearm(c); W.refreshAll(c); return; }
         String id = in.getStringExtra("id"), title = in.getStringExtra("title"), body = in.getStringExtra("body");
         if (id == null) return;
         NotificationManager nm = c.getSystemService(NotificationManager.class);
