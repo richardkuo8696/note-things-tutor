@@ -387,7 +387,12 @@ async function claude1(o) {
   if (VAR() && /haiku/.test(o.model || '')) body.messages = (o.messages || []).map(m => Array.isArray(m.content) && m.content.some(c => c && /thinking/.test(c.type || '')) ? Object.assign({}, m, { content: m.content.filter(c => !(c && /thinking/.test(c.type || ''))) }) : m).filter(m => !Array.isArray(m.content) || m.content.length);
   const th = o.noThinking ? null : thinkingFor(o.model); if (th) body.thinking = th;
   if (o.tools && o.tools.length) { body.tools = o.tools; if (o.tool_choice) body.tool_choice = o.tool_choice; }
-  if (o.cache) body.cache_control = { type: 'ephemeral' };
+  /* 12/20 省費用：以前用整體快取（cache_control 放最上層＝快取點落在最後一塊），最後一塊是每回合會變的專有名詞清單，
+     下一回合前綴對不上，整段對話每回合重寫一次。改成快取點放在最後一則真正的對話（專有名詞等 system 訊息之前），下一回合前面整段都讀快取。 */
+  if (o.cache) { const ms = body.messages || []; let i = ms.length - 1; while (i >= 0 && ms[i].role === 'system') i--;
+    const m = ms[i], c = m && (typeof m.content === 'string' ? [{ type: 'text', text: m.content }] : Array.isArray(m.content) ? m.content.slice() : null), last = c && c[c.length - 1];
+    if (last && last.type && !/thinking/.test(last.type) && (last.type !== 'text' || last.text)) { c[c.length - 1] = Object.assign({}, last, { cache_control: { type: 'ephemeral' } }); body.messages = ms.slice(); body.messages[i] = Object.assign({}, m, { content: c }); }
+    else body.cache_control = { type: 'ephemeral' }; }
   const r = await F0('https://api.anthropic.com/v1/messages', { method: 'POST', signal: o.signal,
     headers: { 'x-api-key': kC(), 'anthropic-version': '2023-06-01', 'content-type': 'application/json', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify(body) });
   if (!r.ok) { let d = ''; try { d = (await r.json()).error.message; } catch (e) {} const er = new Error(r.status === 401 ? 'Anthropic 金鑰無效' : r.status === 429 ? '大腦服務忙線（429）' : '大腦錯誤 ' + r.status + ' ' + d); er.status = r.status; er.detail = d; throw er; }
