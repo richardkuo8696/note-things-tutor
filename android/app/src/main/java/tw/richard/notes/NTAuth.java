@@ -1,6 +1,7 @@
 package tw.richard.notes;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.os.CancellationSignal;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
@@ -18,7 +19,14 @@ import androidx.credentials.exceptions.NoCredentialException;
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 
+import com.google.android.gms.auth.api.identity.AuthorizationRequest;
+import com.google.android.gms.auth.api.identity.AuthorizationResult;
+import com.google.android.gms.auth.api.identity.Identity;
+import com.google.android.gms.common.api.Scope;
+
 import org.json.JSONObject;
+
+import java.util.Collections;
 
 import java.util.concurrent.Executors;
 
@@ -43,6 +51,46 @@ public class NTAuth {
 
     @JavascriptInterface
     public boolean ok() { return true; }
+
+    /* ===== 雲端硬碟授權（12/20 Richard：App 裡也要用自己的 Google 雲端硬碟）=====
+       只要 drive.file（只看得到 App 自己建的檔案），用 Android 的 AuthorizationClient 拿存取權杖（約 1 小時），
+       回呼 window.__ntDriveResult(ok, 權杖或錯誤訊息)；網頁的 mixa/drive.js 拿它呼叫 Drive API。第一次會跳「允許存取」畫面。 */
+    static final int DRIVE_REQ = 7301;
+    static NTAuth pending;
+
+    private void driveReply(boolean ok, String s) {
+        final String js = "window.__ntDriveResult&&window.__ntDriveResult(" + ok + "," + JSONObject.quote(s == null ? "" : s) + ")";
+        act.runOnUiThread(() -> web.evaluateJavascript(js, null));
+    }
+
+    @JavascriptInterface
+    public void drive(boolean interactive) { act.runOnUiThread(() -> startDrive(interactive)); }
+
+    private void startDrive(boolean interactive) {
+        AuthorizationRequest req = AuthorizationRequest.builder()
+                .setRequestedScopes(Collections.singletonList(new Scope("https://www.googleapis.com/auth/drive.file"))).build();
+        Identity.getAuthorizationClient(act).authorize(req)
+                .addOnSuccessListener(r -> {
+                    if (r.hasResolution()) {
+                        if (!interactive || r.getPendingIntent() == null) { driveReply(false, "需要先授權雲端硬碟"); return; }
+                        pending = this;
+                        try { act.startIntentSenderForResult(r.getPendingIntent().getIntentSender(), DRIVE_REQ, null, 0, 0, 0); }
+                        catch (Exception e) { driveReply(false, "無法開啟授權畫面"); }
+                    } else driveReply(true, r.getAccessToken());
+                })
+                .addOnFailureListener(e -> driveReply(false, "雲端硬碟授權失敗（" + e.getClass().getSimpleName() + "）"));
+    }
+
+    /** MainActivity.onActivityResult 先交給這裡；是雲端硬碟授權的結果就處理並回 true */
+    static boolean handle(int req, int res, Intent data) {
+        if (req != DRIVE_REQ || pending == null) return false;
+        NTAuth a = pending; pending = null;
+        try {
+            AuthorizationResult r = Identity.getAuthorizationClient(a.act).getAuthorizationResultFromIntent(data);
+            if (r.getAccessToken() != null) a.driveReply(true, r.getAccessToken()); else a.driveReply(false, "沒有拿到授權");
+        } catch (Exception e) { a.driveReply(false, res == Activity.RESULT_CANCELED ? "沒有授權雲端硬碟" : "雲端硬碟授權失敗"); }
+        return true;
+    }
 
     @JavascriptInterface
     public void google() { act.runOnUiThread(this::start); }
