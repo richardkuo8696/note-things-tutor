@@ -275,7 +275,7 @@
     const tries = m0 ? [p.src, p.src.replace(m0[0], m0[1] + ' ' + (/LR|RL/.test(m0[2]) ? 'TD' : 'LR'))] : [p.src];
     let svg = null, best = -1;
     for (const src of tries) { const id = 'mm' + (++uid); let out; try { out = (await mermaid.render(id, src)).svg; } catch (e) { if (!svg && src === tries[tries.length - 1]) throw e; continue; }
-      const vb = out.match(/viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"/); const sc = vb ? Math.min(1180 / +vb[3], 560 / +vb[4]) : 1; if (sc > best * 1.15) { best = sc; svg = out; } }
+      const vb = out.match(/viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"/); const stg = document.getElementById('stage'), FW = Math.max(480, ((stg && stg.clientWidth) || 1280) - 100), FH = Math.max(320, ((stg && stg.clientHeight) || 800) - 240), sc = vb ? Math.min(FW / +vb[3], FH / +vb[4]) : 1;   /* 用這個舞台實際的大小挑橫排或直排（以前固定 1180×560：手機直式也挑橫排，整張縮到很小） */ if (sc > best * 1.15) { best = sc; svg = out; } }
     const d = document.createElement('div'); d.appendChild(safeSvg(svg)); const s = d.querySelector('svg'); s.style.maxWidth = 'none'; s.removeAttribute('width');
     s.querySelectorAll('[data-id]').forEach(n => n.setAttribute('data-k', (n.classList.contains('edge') || /^L_/.test(n.dataset.id) ? 'e:' : 'n:') + n.dataset.id));
     s.querySelectorAll('g.node:not([data-id]), g.section, g.mindmap-node').forEach(n => n.setAttribute('data-k', 'n:' + n.textContent.trim()));
