@@ -104,6 +104,22 @@ def learner_hooks(br):
     return br
 
 
+def lesson_hooks(br):
+    """上課紀錄＋精華影片（mixa/lessons.js，Richard 12/20）：記學生說的話、老師判斷下課的 end_lesson 工具、掛斷語音＝下課；
+    精華版配音要用 bridge 裡的千問念稿（QTTS），所以把它借給 lessons.js。要在 learner_hooks 之後跑（錨點是它插的字）。"""
+    br = sub1(br, "window.__mixBr = { claude: o => claude(o), HAIKU, log: (a, b) => Log.add(a, b) };",
+              "window.__mixBr = { claude: o => claude(o), HAIKU, log: (a, b) => Log.add(a, b), qtts: () => QTTS, qwReady: () => QW.ready() };", '上課紀錄：借千問念稿')
+    br = sub1(br, "try { window.__mixLearner && window.__mixLearner.turn(T, G.hist); } catch (e) {}",
+              "try { window.__mixLearner && window.__mixLearner.turn(T, G.hist); } catch (e) {} try { window.__mixLesson && window.__mixLesson.turn(T, G.hist); } catch (e) {}", '上課紀錄：記學生的話')
+    br = sub1(br, "if (window.__mixLearner) this.tools = this.tools.concat(window.__mixLearner.tools());",
+              "if (window.__mixLearner) this.tools = this.tools.concat(window.__mixLearner.tools()); if (window.__mixLesson) this.tools = this.tools.concat(window.__mixLesson.tools());", '上課紀錄：end_lesson 工具')
+    br = sub1(br, "Log.add('工具', b.name + '（學習檔案）'); return; }",
+              "Log.add('工具', b.name + '（學習檔案）'); return; } if (window.__mixLesson && window.__mixLesson.own(b.name)) { T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: window.__mixLesson.call(b.name, b.input || {}) }); Log.add('工具', b.name + '（上課紀錄）'); return; }", '上課紀錄：end_lesson 在這裡處理')
+    br = sub1(br, "try { window.__mixLearner && window.__mixLearner.flush('下課'); } catch (e) {}",
+              "try { window.__mixLearner && window.__mixLearner.flush('下課'); } catch (e) {} try { window.__mixLesson && window.__mixLesson.end('下課'); } catch (e) {}", '上課紀錄：下課')
+    return br
+
+
 def page():
     s = (ROOT / 'index.html').read_text(encoding='utf8')
     # 外層頁面內嵌的 Kinema 換成最新的 engine/dist/kinema.js（Haiku 的元件說明、K.validate 要跟 iframe 裡畫圖的同一版；正式主線不動）
@@ -118,6 +134,7 @@ def page():
               "if (b && /haiku|kfast/.test(b.model || '') && /actors/.test(JSON.stringify(b.system || '')) && !/一段講解裡的一塊面板/.test(JSON.stringify(b.messages || ''))) {", 'kin 用 Haiku')
     # 語音靈敏版（vlab.html 那套：0.25 秒人聲即停、搶先回答、專有名詞提示、不轉簡＋念法修正、即時顯示聽到的字）也開在 MIX A（Richard 12/19 10:38）
     br = learner_hooks(br)
+    br = lesson_hooks(br)
     blk = '<script>window.__vlab=1;window.__mixSync=1;</script><script id="vcBridge">\n' + br + '\n</script><script id="vcHud">\n' + hud + '\n</script>'
     s = sub1(s, '<script id="ntQuota">', blk + '<script id="ntQuota">', '插入語音轉接')
     s = sub1(s, "const store={get(k,d){try{const v=localStorage.getItem('ntut_'+k);return v===null?d:v}catch(e){return d}}",
@@ -147,6 +164,11 @@ def page():
     if '</script' in lp or '</script' in dv:
         sys.exit('[mixa] learner.js／drive.js 不可含 </script')
     s = sub1(s, '<script id="ntQuota">', '<script id="mxLearner">\n' + lp + '\n</script><script id="mxDrive">\n' + dv + '\n</script><script id="ntQuota">', '學習檔案')
+    # 上課紀錄＋精華影片重播（mixa/lessons.js，Richard 12/20）
+    ls = (D / 'lessons.js').read_text(encoding='utf8')
+    if '</script' in ls:
+        sys.exit('[mixa] lessons.js 不可含 </script')
+    s = sub1(s, '<script id="ntQuota">', '<script id="mxLessons">\n' + ls + '\n</script><script id="ntQuota">', '上課紀錄')
     # 連線預熱＋看圖就會用的介面層（Richard 12/20：更即時、更流暢；看不懂字也 0.3 秒知道怎麼按）。只加在 mixa.html，功能與流程不變。
     for nm in ('speed', 'ux'):
         code = (D / (nm + '.js')).read_text(encoding='utf8')
