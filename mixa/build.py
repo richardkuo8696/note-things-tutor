@@ -179,7 +179,7 @@ def page():
     br = learner_hooks(br)
     br = lesson_hooks(br)
     br = cloud_hooks(br)
-    blk = '<script>window.__vlab=1;window.__mixSync=1;</script><script id="vcBridge">\n' + br + '\n</script><script id="vcHud">\n' + hud + '\n</script>'
+    blk = '<script>window.__vlab=1;window.__mixFixed=1;window.__mixSync=1;</script><script id="vcBridge">\n' + br + '\n</script><script id="vcHud">\n' + hud + '\n</script>'
     s = sub1(s, '<script id="ntQuota">', blk + '<script id="ntQuota">', '插入語音轉接')
     s = sub1(s, "const store={get(k,d){try{const v=localStorage.getItem('ntut_'+k);return v===null?d:v}catch(e){return d}}",
              "const store={get(k,d){try{const v=localStorage.getItem('ntut_'+k);if(k==='key'&&!v)return 'tri-bridge';return v===null?d:v}catch(e){return d}}", 'Gemini 金鑰')
@@ -194,6 +194,11 @@ def page():
     # 分鏡顯示中只換顏色（分鏡引擎自己收主題訊息換色），不重建畫板。
     s = sub1(s, "setTimeout(()=>{Board.load(null);Idle.draw(false);},300);",
              "setTimeout(()=>{if(window.__mixShowing&&window.__mixShowing())return;Board.load(null);Idle.draw(false);},300);", '換主題不重置分鏡')
+    # 固定視角（12/20 Richard：拿掉「回到現在」，畫板不能拖動）：MIX A 的畫面是分鏡舞台蓋在畫板上，底下還留著舊的無限白板平移／縮放，
+    # 手指一拖，底下的白板（和老師自己的圖、字）就被移走、看起來像文字消失，還跑出「回到現在」。現在使用者的拖曳、滾輪、雙指縮放都不動鏡頭，自動跟隨照舊。
+    s = sub1(s, "function panBy(dx,dy){stop();", "function panBy(dx,dy){if(window.__mixFixed)return;stop();", '固定視角：不能拖')
+    s = sub1(s, "function zoomAt(f,px,py){stop();", "function zoomAt(f,px,py){if(window.__mixFixed)return;stop();", '固定視角：不能縮放')
+    s = sub1(s, "#cvNow{opacity:0;transform:translateX(8px);pointer-events:none}", "#cvNow{opacity:0;transform:translateX(8px);pointer-events:none}#cvNow,#cvNow.show,body #cvNow{display:none!important}", '拿掉回到現在')
     # 教學路線：同一科、3 分鐘內不重排；但上次排完之後學生說了要改方向（直接看例題、跳過、換另一個…）就一定重排
     # 12/20 稽核：以前的判斷字太寬（我想、我要、直接、例題、聽不懂…幾乎每句都中），每句話都觸發一次 Sonnet 重排、路線一直變。
     # 現在只認「換主題、改講別的、跳過、從頭、回到…」這種明確改方向；聽不懂、要例題、快慢由老師當場調整，不重排整條路線。（12/20 上課紀錄：老師每次 show 都順手呼叫 topic、章節名字每次都改一點，一分鐘重排四次，每次一個 Sonnet 呼叫）

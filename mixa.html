@@ -124,8 +124,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
-<title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.0625）
+<title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
+/* Note Things Beta：三段式語音轉接層（build 1220.0631）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -3388,7 +3388,7 @@ body.cvfree #idle{opacity:0!important}body.cvfree #idle #chips button{pointer-ev
 #cvBar button:hover,#cvBar button:focus-visible{color:var(--ink)}
 #cvBtn[aria-expanded=true]{color:var(--ink);border-color:var(--mut)}
 #cvBadge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--sel);color:var(--ink);font-size:11px;letter-spacing:0;display:inline-flex;align-items:center;justify-content:center}
-#cvNow{opacity:0;transform:translateX(8px);pointer-events:none}
+#cvNow{opacity:0;transform:translateX(8px);pointer-events:none}#cvNow,#cvNow.show,body #cvNow{display:none!important}
 body.cvfree #cvNow{opacity:1;transform:none;pointer-events:auto;color:var(--ink)}
 #cvPanel{position:fixed;right:24px;bottom:124px;width:min(320px,calc(100vw - 48px));max-height:calc(100vh - 64px - 124px);z-index:9;display:flex;flex-direction:column;background:var(--pane);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.28);font-family:'Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif;opacity:0;transform:translateY(8px) scale(.985);transform-origin:100% 100%;pointer-events:none;transition:opacity .22s ease,transform .3s cubic-bezier(.2,.9,.25,1)}
 #cvPanel.show{opacity:1;transform:none;pointer-events:auto}
@@ -12760,8 +12760,8 @@ const Board=(()=>{
       if(!ms){step(t0);return;}gl=requestAnimationFrame(step);}
     function snap(){stop();cam.x=liveX;cam.y=0;cam.s=fs();apply();}
     function toNow(ms){glide(liveX,0,fs(),ms==null?700:ms,()=>setFollow(true));}
-    function panBy(dx,dy){stop();setFollow(false);cam.x-=dx/cam.s;cam.y-=dy/cam.s;apply();}
-    function zoomAt(f,px,py){stop();setFollow(false);const s=Math.max(0.12,Math.min(2.6,cam.s*f));const wx=cam.x+px/cam.s,wy=cam.y+py/cam.s;cam.s=s;cam.x=wx-px/s;cam.y=wy-py/s;apply();}
+    function panBy(dx,dy){if(window.__mixFixed)return;stop();setFollow(false);cam.x-=dx/cam.s;cam.y-=dy/cam.s;apply();}
+    function zoomAt(f,px,py){if(window.__mixFixed)return;stop();setFollow(false);const s=Math.max(0.12,Math.min(2.6,cam.s*f));const wx=cam.x+px/cam.s,wy=cam.y+py/cam.s;cam.s=s;cam.x=wx-px/s;cam.y=wy-py/s;apply();}
     function toWorld(cx,cy){const b=svg.getBoundingClientRect();return [cam.x+(cx-b.left)/cam.s,cam.y+(cy-b.top)/cam.s];}
     function rectW(els){let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;els.forEach(e=>{const r=e.getBoundingClientRect();if(!r.width&&!r.height)return;const a=toWorld(r.left,r.top),b=toWorld(r.right,r.bottom);x0=Math.min(x0,a[0]);y0=Math.min(y0,a[1]);x1=Math.max(x1,b[0]);y1=Math.max(y1,b[1]);});
       return x1>x0?{x:x0,y:y0,w:x1-x0,h:y1-y0}:null;}
