@@ -523,10 +523,10 @@ public class MainActivity extends Activity {
                 web.performHapticFeedback(c);
             });
         }
-        /** 12/15 Richard：無語音模式只能直拿（鎖直向）；語音模式可以橫拿 */
+        /** 12/20 Richard：橫向、直向都要能用、自動排版 → 不再鎖直向（原本 12/15 無語音模式鎖直向，文字輸入模式沿用那個狀態，手機就一直只能直拿）。網頁仍會呼叫，這裡一律照感應器轉。 */
         @JavascriptInterface
         public void orient(boolean portrait) {
-            runOnUiThread(() -> setRequestedOrientation(portrait ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER));
+            runOnUiThread(() -> setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR));
         }
         /** 語音進行中不讓螢幕熄掉 */
         @JavascriptInterface
