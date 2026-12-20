@@ -57,6 +57,8 @@ def engine_html():
 TEACH = '【引入新概念的順序】（Richard 12/20）預設先讓學生觀察、再命名：先擺出具體的東西或現象（例如「這是一顆球，從這裡放手…」），帶他看到發生什麼、鋪陳出規律，最後才說「這個就叫做…」「這就是…定理」，名詞和符號是對已經看懂的東西取名字。不要一開始就先定義符號或丟名詞。這是彈性的原則，不是死規定：學生直接問定義、複習、或內容本來就該先給定義時，照最自然的方式教。'
 
 
+# Google 雲端硬碟同步（mixa/drive.js）的網頁用戶端 ID：公開資訊，不是密碼。Google Cloud 專案 note-things-drive（測試模式、drive.file）。
+GDRIVE_CID = '@@GDRIVE_CID@@'
 J = lambda t: json.dumps(t, ensure_ascii=False)
 MB = 'window.__mixBrute()'
 BRUTE = '【教法：暴力破解模式（學生在設定選的）】這位學生要快：引入新概念時直接先給定理、公式或結論（一句話說它在講什麼），接著直接拆解（每個符號、每一項代表什麼、為什麼長這樣），馬上下結論；過程只留關鍵的一兩步，不鋪陳情境、不慢慢引導觀察。重點是幫他快速建立思路：點出看這類問題的觀點（從哪裡下手、抓哪個量），並主動連到他可能學過的相似觀念（例如講萬有引力時說它和庫侖定律長得一樣，都和距離平方成反比，差在質量換成電荷），再用一題例題快速解給他看。仍然要正確、關鍵步驟不能跳；名詞第一次出現時一句話說它是什麼。這是彈性原則：他說聽不懂或要慢一點，就放慢、補直覺。'
@@ -141,7 +143,10 @@ def page():
     lp = (D / 'learner.js').read_text(encoding='utf8')
     if '</script' in lp:
         sys.exit('[mixa] learner.js 不可含 </script')
-    s = sub1(s, '<script id="ntQuota">', '<script id="mxLearner">\n' + lp + '\n</script><script id="ntQuota">', '學習檔案')
+    dv = (D / 'drive.js').read_text(encoding='utf8').replace('@@GDRIVE_CID@@', GDRIVE_CID)
+    if '</script' in lp or '</script' in dv:
+        sys.exit('[mixa] learner.js／drive.js 不可含 </script')
+    s = sub1(s, '<script id="ntQuota">', '<script id="mxLearner">\n' + lp + '\n</script><script id="mxDrive">\n' + dv + '\n</script><script id="ntQuota">', '學習檔案')
     # 連線預熱＋看圖就會用的介面層（Richard 12/20：更即時、更流暢；看不懂字也 0.3 秒知道怎麼按）。只加在 mixa.html，功能與流程不變。
     for nm in ('speed', 'ux'):
         code = (D / (nm + '.js')).read_text(encoding='utf8')

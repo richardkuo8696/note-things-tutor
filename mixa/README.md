@@ -90,3 +90,4 @@ Kinema 元件的精準、精緻 ＋ 分鏡引擎的流暢、什麼科目都能�
 - 讀：bridge 的 sysText 把「學生檔案＋目前這一科」接在老師提示詞後面。寫：每回合結束記一筆暫存；每 6 回合、學生說「記住…」、下課（連線關閉）、頁面隱藏時，Haiku 改寫檔案；沒送成功就留到下次開頁面再整理。
 - 以「我：」開頭的行是學生自己寫的，AI 不改（程式也會補回）。設定頁「學習檔案」可看、改、現在整理、匯出、匯入、清除。localStorage `mixa_lp=0` 關。
 - 教學 skill（12/20）：上課中說「我喜歡這堂課的教法」「把這堂課所有更正做成 skill」，老師呼叫 bridge 自己處理的工具 `save_skill`（不經過 App；老師漏了，原話符合 SKILL_RE 時程式補做）。Haiku 讀整堂對話寫成一份 skill（每份約 1200 字內，最多 20 份），之後上課只放「每科都用」和「這一科」的 skill（合計約 3600 字內），系統提示詞第二段加快取。設定頁可暫停、改、刪。
+- 雲端硬碟（12/20 第 0 步：自用版）：`mixa/drive.js`，Google Identity Services 短效權杖＋drive.file，雲端硬碟「Note Things/學習檔案.json」；連上先合併（各項較新的為準）再上傳，之後本機有變動 5 秒後上傳。用戶端 ID 在 `mixa/build.py` 的 `GDRIVE_CID`（Google Cloud 專案 note-things-drive，測試模式）。APK 內嵌網頁不能登入 Google。

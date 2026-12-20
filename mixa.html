@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.0249）
+/* Note Things Beta：三段式語音轉接層（build 1220.0254）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -1145,7 +1145,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   const blank = () => ({ v: 1, profile: '', subjects: {}, skills: [], buf: [], upd: 0 });
   let D = blank();
   try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.v === 1) D = Object.assign(blank(), j); if (!Array.isArray(D.skills)) D.skills = []; } catch (e) {}
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} try { window.__mixDrive && window.__mixDrive.dirty(); } catch (e) {} };
   const subj = () => { try { return String((window.__v15 || {}).subj || '').trim(); } catch (e) { return ''; } };
   const txt = c => (Array.isArray(c) ? c : [{ type: 'text', text: String(c || '') }]).filter(b => b && b.type === 'text').map(b => b.text).join(' ').replace(/\s+/g, ' ').trim();
   const cap = (s, n) => { s = String(s || '').trim(); return s.length > n ? s.slice(0, n) : s; };
@@ -1213,7 +1213,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
         const o = m ? JSON.parse(m[0]) : null; if (!o) throw new Error('格式不對');
         /* 學生自己寫的行（我：）就算 AI 漏了也補回來 */
         const keepMine = (prev, next) => { const mine = String(prev || '').split('\n').filter(l => /^\s*我：/.test(l) && !String(next).includes(l.trim())); return mine.length ? String(next).trim() + '\n' + mine.join('\n') : String(next); };
-        if (typeof o.profile === 'string' && o.profile.trim()) D.profile = cap(keepMine(D.profile, o.profile), P_MAX + 300);
+        if (typeof o.profile === 'string' && o.profile.trim()) { D.profile = cap(keepMine(D.profile, o.profile), P_MAX + 300); D.pupd = Date.now(); }
         if (typeof o.subject === 'string' && o.subject.trim()) D.subjects[k] = { text: cap(keepMine(old, o.subject), S_MAX + 400), upd: Date.now() };
       }
       D.buf = D.buf.filter(r => !take.includes(r)); D.upd = Date.now(); save(); render();
@@ -1253,7 +1253,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
     q('[data-k=on]').onchange = e => { try { localStorage.setItem('mixa_lp', e.target.checked ? '1' : '0'); } catch (x) {} render(); };
     q('[data-k=subj]').onchange = () => fill(d);
     q('[data-a=save]').onclick = () => {
-      D.profile = cap(q('[data-k=profile]').value, 2400); const k = q('[data-k=subj]').value;
+      D.profile = cap(q('[data-k=profile]').value, 2400); D.pupd = Date.now(); const k = q('[data-k=subj]').value;
       d.querySelectorAll('.mxSk').forEach(el => { const sk = D.skills[+el.dataset.i]; if (!sk) return; sk.on = el.querySelector('input').checked; sk.text = cap(el.querySelector('textarea').value, SK_MAX + 300); });
       D.skills = D.skills.filter(sk => sk.text);
       if (k) { const t = cap(q('[data-k=stext]').value, 4000); if (t) D.subjects[k] = { text: t, upd: Date.now() }; else delete D.subjects[k]; }
@@ -1344,7 +1344,100 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   const own = n => n === 'save_skill';
   function call(n, a, hist, T) { if (T) T.skillCalled = true; hist0 = hist || hist0; return makeSkill(a, hist); }
 
-  window.__mixLearner = { block, turn, show, flush, tools, own, call, makeSkill, data: () => JSON.parse(JSON.stringify(D)) };
+  /* 雲端硬碟同步用（mixa/drive.js）：匯出要同步的部分、把雲端那份合併進來（各項以較新的為準） */
+  function exportData() { return { v: 1, profile: D.profile, pupd: D.pupd || D.upd || 0, subjects: D.subjects, skills: D.skills, upd: D.upd || 0 }; }
+  function mergeData(R) {
+    if (!R || R.v !== 1) return false; let ch = false;
+    if (typeof R.profile === 'string' && (R.pupd || 0) > (D.pupd || D.upd || 0)) { D.profile = cap(R.profile, 2400); D.pupd = R.pupd; ch = true; }
+    Object.keys(R.subjects || {}).forEach(k => { const r = R.subjects[k], l = D.subjects[k]; if (r && r.text && (!l || (r.upd || 0) > (l.upd || 0))) { D.subjects[k] = { text: cap(r.text, 4000), upd: r.upd || 0 }; ch = true; } });
+    (R.skills || []).forEach(r => { if (!r || !r.text) return; const i = D.skills.findIndex(k => k.name === r.name);
+      if (i < 0) { D.skills.push(r); ch = true; } else if ((r.upd || 0) > (D.skills[i].upd || 0)) { D.skills[i] = r; ch = true; } });
+    if (ch) { D.upd = Math.max(D.upd || 0, R.upd || 0); try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} render(); }
+    return ch; }
+
+  window.__mixLearner = { block, turn, show, flush, tools, own, call, makeSkill, exportData, mergeData, data: () => JSON.parse(JSON.stringify(D)) };
+})();
+
+</script><script id="mxDrive">
+/* MIX A 學習檔案同步到自己的 Google 雲端硬碟（Richard 12/20「第 0 步：自用版」）。
+   - 只用 drive.file 權限：App 只看得到自己建的檔案。雲端硬碟裡會有「Note Things」資料夾，裡面一個「學習檔案.json」。
+   - 網頁直接用 Google Identity Services 拿短效權杖（約 1 小時），不經過我們的伺服器。
+   - 連上時先把雲端那份合併進來（各項以較新的為準），之後本機一有變動，5 秒後上傳。
+   - 權杖過期就在下一次按「同步」或開設定時重新拿；App 內嵌網頁（APK）不能登入 Google，請用瀏覽器開網頁版。
+   用戶端 ID 是公開資訊（不是密碼）；也可用 localStorage mixa_gdrive_cid 覆蓋。localStorage mixa_gdrive=1 表示使用者連過。 */
+(() => {
+  'use strict';
+  if (window.__mixDrive) return;
+  const CID = (() => { try { return localStorage.getItem('mixa_gdrive_cid') || '@@GDRIVE_CID@@'; } catch (e) { return '@@GDRIVE_CID@@'; } })();
+  const SCOPE = 'https://www.googleapis.com/auth/drive.file', FOLDER = 'Note Things', FILE = '學習檔案.json', API = 'https://www.googleapis.com/drive/v3', UP = 'https://www.googleapis.com/upload/drive/v3';
+  const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  const ready = () => !!CID && !/@@/.test(CID);
+  const inApp = /; wv\)|NoteThingsApp/i.test(navigator.userAgent);
+  let tok = '', exp = 0, tc = null, fileId = LS.get('mixa_gdrive_file') || '', timer = 0, state = '', busy = false;
+  const setSt = s => { state = s; document.querySelectorAll('.mxDrvSt').forEach(e => { e.textContent = s; }); };
+  const log = (a, b) => { try { const B = window.__mixBr; B && B.log ? B.log(a, b) : console.log('[' + a + ']', b); } catch (e) {} };
+
+  function loadGis() { return new Promise((ok, no) => { if (window.google && google.accounts && google.accounts.oauth2) return ok();
+    const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = () => ok(); s.onerror = () => no(new Error('載入 Google 登入失敗')); document.head.appendChild(s); }); }
+  async function token(interactive) {
+    if (tok && Date.now() < exp - 60000) return tok;
+    if (!ready()) throw new Error('還沒設定 Google 用戶端 ID');
+    if (inApp) throw new Error('App 裡不能登入 Google，請用瀏覽器開網頁版');
+    await loadGis();
+    return new Promise((ok, no) => {
+      tc = google.accounts.oauth2.initTokenClient({ client_id: CID, scope: SCOPE,
+        callback: r => { if (r && r.access_token) { tok = r.access_token; exp = Date.now() + (+r.expires_in || 3600) * 1000; LS.set('mixa_gdrive', '1'); ok(tok); } else no(new Error((r && r.error) || '沒有授權')); },
+        error_callback: e => no(new Error(e && e.type === 'popup_closed' ? '登入視窗被關掉了' : e && e.type === 'popup_failed_to_open' ? '登入視窗被擋，請按「同步」再試' : '登入失敗')) });
+      tc.requestAccessToken({ prompt: interactive ? '' : 'none' });
+    });
+  }
+  async function api(url, o = {}) {
+    const t = await token(false); const r = await fetch(url, Object.assign({}, o, { headers: Object.assign({ Authorization: 'Bearer ' + t }, o.headers || {}) }));
+    if (r.status === 401) { tok = ''; throw new Error('授權過期，請按「同步」'); }
+    if (r.status === 404) { const e = new Error('找不到檔案'); e.nf = 1; throw e; }
+    if (!r.ok) throw new Error('雲端硬碟錯誤 ' + r.status);
+    return r; }
+  const q = s => encodeURIComponent(s);
+  async function findFile() {
+    if (fileId) return fileId;
+    const fr = await (await api(API + '/files?q=' + q("name='" + FOLDER + "' and mimeType='application/vnd.google-apps.folder' and trashed=false") + '&fields=files(id)&spaces=drive')).json();
+    let folder = fr.files && fr.files[0] && fr.files[0].id;
+    if (!folder) folder = (await (await api(API + '/files?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: FOLDER, mimeType: 'application/vnd.google-apps.folder' }) })).json()).id;
+    const ff = await (await api(API + '/files?q=' + q("name='" + FILE + "' and '" + folder + "' in parents and trashed=false") + '&fields=files(id)&spaces=drive')).json();
+    let id = ff.files && ff.files[0] && ff.files[0].id;
+    if (!id) id = (await (await api(API + '/files?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: FILE, parents: [folder], mimeType: 'application/json' }) })).json()).id;
+    fileId = id; LS.set('mixa_gdrive_file', id); return id; }
+  async function pull() { const L = window.__mixLearner; const id = await findFile();
+    const r = await api(API + '/files/' + id + '?alt=media'); const t = await r.text(); if (!t.trim()) return false;
+    let j = null; try { j = JSON.parse(t); } catch (e) { return false; } return L && L.mergeData(j); }
+  async function push() { const L = window.__mixLearner; if (!L) return; const id = await findFile();
+    await api(UP + '/files/' + id + '?uploadType=media', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(L.exportData()) }); }
+  async function sync(interactive) {
+    if (busy) return; busy = true; setSt('同步中…');
+    try { await token(interactive);
+      try { await pull(); } catch (e) { if (e.nf) { fileId = ''; LS.set('mixa_gdrive_file', ''); await pull(); } else throw e; }
+      await push(); setSt('已同步 ' + new Date().toLocaleTimeString('zh-TW', { hour12: false })); log('雲端硬碟', '學習檔案已同步'); }
+    catch (e) { setSt(e.message || String(e)); log('雲端硬碟', '同步失敗：' + (e.message || e)); }
+    finally { busy = false; } }
+  function dirty() { if (LS.get('mixa_gdrive') !== '1') return; clearTimeout(timer);
+    timer = setTimeout(() => { if (tok && Date.now() < exp - 60000) sync(false); else setSt('有新內容還沒上傳，按「同步」'); }, 5000); }
+  function off() { try { if (tok && window.google) google.accounts.oauth2.revoke(tok, () => {}); } catch (e) {} tok = ''; exp = 0; fileId = ''; LS.set('mixa_gdrive', '0'); LS.set('mixa_gdrive_file', ''); setSt('已中斷連線（雲端上的檔案還在）'); render(); }
+
+  /* 設定頁：放在「學習檔案」區塊最下面 */
+  function render() { document.querySelectorAll('.mxDrv').forEach(d => { const on = LS.get('mixa_gdrive') === '1';
+    d.querySelector('[data-a=go]').textContent = on ? '同步' : '連接 Google 雲端硬碟'; d.querySelector('[data-a=off]').style.display = on ? '' : 'none'; }); }
+  function inject() { document.querySelectorAll('.mxLpBlk').forEach(b => { if (b.querySelector('.mxDrv')) return;
+    const d = document.createElement('div'); d.className = 'mxDrv';
+    d.innerHTML = '<span>Google 雲端硬碟</span><small>存到你自己雲端硬碟的「Note Things」資料夾，換裝置也能接著用。App 只看得到自己建的檔案。</small>' +
+      '<div class="row"><button type="button" data-a="go"></button><button type="button" data-a="off">中斷連線</button></div><small class="mxDrvSt"></small>';
+    d.querySelector('[data-a=go]').onclick = () => sync(true);
+    d.querySelector('[data-a=off]').onclick = off;
+    if (!ready()) d.querySelector('.mxDrvSt').textContent = '雲端硬碟功能還沒設定好';
+    else if (inApp) d.querySelector('.mxDrvSt').textContent = 'App 裡不能登入 Google，請用瀏覽器開網頁版連接';
+    else if (state) d.querySelector('.mxDrvSt').textContent = state;
+    b.appendChild(d); render(); }); }
+  setInterval(inject, 1500);
+  window.__mixDrive = { sync, dirty, off, state: () => state };
 })();
 
 </script><script id="ntQuota">/* Note Things 用量限制（實測用，12/15 Richard 要求）

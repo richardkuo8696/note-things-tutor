@@ -18,7 +18,7 @@
   const blank = () => ({ v: 1, profile: '', subjects: {}, skills: [], buf: [], upd: 0 });
   let D = blank();
   try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.v === 1) D = Object.assign(blank(), j); if (!Array.isArray(D.skills)) D.skills = []; } catch (e) {}
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} try { window.__mixDrive && window.__mixDrive.dirty(); } catch (e) {} };
   const subj = () => { try { return String((window.__v15 || {}).subj || '').trim(); } catch (e) { return ''; } };
   const txt = c => (Array.isArray(c) ? c : [{ type: 'text', text: String(c || '') }]).filter(b => b && b.type === 'text').map(b => b.text).join(' ').replace(/\s+/g, ' ').trim();
   const cap = (s, n) => { s = String(s || '').trim(); return s.length > n ? s.slice(0, n) : s; };
@@ -86,7 +86,7 @@
         const o = m ? JSON.parse(m[0]) : null; if (!o) throw new Error('格式不對');
         /* 學生自己寫的行（我：）就算 AI 漏了也補回來 */
         const keepMine = (prev, next) => { const mine = String(prev || '').split('\n').filter(l => /^\s*我：/.test(l) && !String(next).includes(l.trim())); return mine.length ? String(next).trim() + '\n' + mine.join('\n') : String(next); };
-        if (typeof o.profile === 'string' && o.profile.trim()) D.profile = cap(keepMine(D.profile, o.profile), P_MAX + 300);
+        if (typeof o.profile === 'string' && o.profile.trim()) { D.profile = cap(keepMine(D.profile, o.profile), P_MAX + 300); D.pupd = Date.now(); }
         if (typeof o.subject === 'string' && o.subject.trim()) D.subjects[k] = { text: cap(keepMine(old, o.subject), S_MAX + 400), upd: Date.now() };
       }
       D.buf = D.buf.filter(r => !take.includes(r)); D.upd = Date.now(); save(); render();
@@ -126,7 +126,7 @@
     q('[data-k=on]').onchange = e => { try { localStorage.setItem('mixa_lp', e.target.checked ? '1' : '0'); } catch (x) {} render(); };
     q('[data-k=subj]').onchange = () => fill(d);
     q('[data-a=save]').onclick = () => {
-      D.profile = cap(q('[data-k=profile]').value, 2400); const k = q('[data-k=subj]').value;
+      D.profile = cap(q('[data-k=profile]').value, 2400); D.pupd = Date.now(); const k = q('[data-k=subj]').value;
       d.querySelectorAll('.mxSk').forEach(el => { const sk = D.skills[+el.dataset.i]; if (!sk) return; sk.on = el.querySelector('input').checked; sk.text = cap(el.querySelector('textarea').value, SK_MAX + 300); });
       D.skills = D.skills.filter(sk => sk.text);
       if (k) { const t = cap(q('[data-k=stext]').value, 4000); if (t) D.subjects[k] = { text: t, upd: Date.now() }; else delete D.subjects[k]; }
@@ -217,5 +217,16 @@
   const own = n => n === 'save_skill';
   function call(n, a, hist, T) { if (T) T.skillCalled = true; hist0 = hist || hist0; return makeSkill(a, hist); }
 
-  window.__mixLearner = { block, turn, show, flush, tools, own, call, makeSkill, data: () => JSON.parse(JSON.stringify(D)) };
+  /* 雲端硬碟同步用（mixa/drive.js）：匯出要同步的部分、把雲端那份合併進來（各項以較新的為準） */
+  function exportData() { return { v: 1, profile: D.profile, pupd: D.pupd || D.upd || 0, subjects: D.subjects, skills: D.skills, upd: D.upd || 0 }; }
+  function mergeData(R) {
+    if (!R || R.v !== 1) return false; let ch = false;
+    if (typeof R.profile === 'string' && (R.pupd || 0) > (D.pupd || D.upd || 0)) { D.profile = cap(R.profile, 2400); D.pupd = R.pupd; ch = true; }
+    Object.keys(R.subjects || {}).forEach(k => { const r = R.subjects[k], l = D.subjects[k]; if (r && r.text && (!l || (r.upd || 0) > (l.upd || 0))) { D.subjects[k] = { text: cap(r.text, 4000), upd: r.upd || 0 }; ch = true; } });
+    (R.skills || []).forEach(r => { if (!r || !r.text) return; const i = D.skills.findIndex(k => k.name === r.name);
+      if (i < 0) { D.skills.push(r); ch = true; } else if ((r.upd || 0) > (D.skills[i].upd || 0)) { D.skills[i] = r; ch = true; } });
+    if (ch) { D.upd = Math.max(D.upd || 0, R.upd || 0); try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} render(); }
+    return ch; }
+
+  window.__mixLearner = { block, turn, show, flush, tools, own, call, makeSkill, exportData, mergeData, data: () => JSON.parse(JSON.stringify(D)) };
 })();
