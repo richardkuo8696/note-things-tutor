@@ -132,17 +132,16 @@
     const gap = 46, cols = AW() >= 900 ? (n <= 6 ? 3 : 4) : 2, rows = Math.ceil(n / cols), cw = Math.max(140, Math.min(200, (AW() * .72 - gap * (cols - 1)) / cols));   /* 旁邊可能有縮到角落的圖（右側約佔兩成多）：只用約七成寬 */
     const ls = L.map(it => wrap(it.label, 21, cw - 58).slice(0, 2)), bh = Math.max(...ls.map(l => l.length)) > 1 ? 84 : 64, rg = 50;
     const sv = el('svg', {}), pos = L.map((_, i) => { const r = Math.floor(i / cols), k = i % cols, c = r % 2 ? cols - 1 - k : k; return [c * (cw + gap), r * (bh + rg), r]; });
-    const ag = el('g', { 'data-k': 'stA' }, sv);
-    for (let i = 0; i + 1 < n; i++) { const [x0, y0, r0] = pos[i], [x1, y1, r1] = pos[i + 1], st = stState(i + 1, cur), c = st === 'todo' ? '#c3c3cb' : st === 'now' ? ACC : '#a9a9b3'; let d;
+    const arrow = i => { const [x0, y0, r0] = pos[i], [x1, y1, r1] = pos[i + 1], st = stState(i + 1, cur), c = st === 'todo' ? '#c3c3cb' : st === 'now' ? ACC : '#a9a9b3'; let d;
       if (r0 === r1) { const rt = x1 > x0; d = rt ? `M${x0 + cw + 6},${y0 + bh / 2} H${x1 - 8}` : `M${x0 - 6},${y0 + bh / 2} H${x1 + cw + 8}`; }
       else { const right = r0 % 2 === 0, ex = right ? x0 + cw : x0, bx = right ? ex + gap * .55 : ex - gap * .55; d = `M${ex + (right ? 6 : -6)},${y0 + bh / 2} C${bx},${y0 + bh / 2} ${bx},${y1 + bh / 2} ${right ? x1 + cw + 8 : x1 - 8},${y1 + bh / 2}`; }
-      el('path', { d, fill: 'none', stroke: c, 'stroke-width': 2.6, 'marker-end': marker(sv, c), 'data-k': 'stA' + i }, ag); }
+      el('path', { d, fill: 'none', stroke: c, 'stroke-width': 2.6, 'marker-end': marker(sv, c), 'data-k': 'stA' + i }, sv); };   /* 箭頭跟在前一步後面才畫：一步、箭頭、下一步（以前箭頭全部先出來，空等方塊） */
     L.forEach((it, i) => { const st = stState(i, cur), id = it.id || i, [x, y] = pos[i], c = col(it.color, Math.floor(i / cols)), g = el('g', { 'data-k': 'st:' + id }, sv);
       el('rect', { x, y, width: cw, height: bh, rx: bh / 2, fill: st === 'now' ? ACC : st === 'done' ? DONE : soft(c, .12), stroke: st === 'now' ? ACC : st === 'done' ? '#d4d4da' : soft(c, .55), 'stroke-width': 1.6 }, g);
       el('circle', { cx: x + 30, cy: y + bh / 2, r: 17, fill: st === 'now' ? '#fff' : st === 'done' ? '#cfcfd6' : c }, g);
       txt(g, st === 'done' ? '✓' : i + 1, x + 30, y + bh / 2 + 1, { size: 18, weight: 800, base: 'central', fill: st === 'now' ? ACC : '#fff' });
       ls[i].forEach((t, j) => txt(g, t, x + 56, y + bh / 2 + 8 + (j - (ls[i].length - 1) / 2) * 25, { anchor: 'start', size: 21, weight: st === 'now' ? 800 : 600, fill: st === 'now' ? '#fff' : st === 'done' ? DONE_T : INK }));
-      if (st === 'now') { const lv = live(sv, 'st' + id), r0 = el('rect', { x, y, width: cw, height: bh, rx: bh / 2, fill: 'none', stroke: ACC, 'stroke-width': 3, opacity: 0 }, lv); el('animate', { attributeName: 'opacity', values: '.6;0', dur: '1.8s', repeatCount: 'indefinite' }, r0); el('animate', { attributeName: 'stroke-width', values: '2;12', dur: '1.8s', repeatCount: 'indefinite' }, r0); } });
+      if (st === 'now') { const lv = live(sv, 'st' + id), r0 = el('rect', { x, y, width: cw, height: bh, rx: bh / 2, fill: 'none', stroke: ACC, 'stroke-width': 3, opacity: 0 }, lv); el('animate', { attributeName: 'opacity', values: '.6;0', dur: '1.8s', repeatCount: 'indefinite' }, r0); el('animate', { attributeName: 'stroke-width', values: '2;12', dur: '1.8s', repeatCount: 'indefinite' }, r0); } if (i + 1 < n) arrow(i); });
     if (p.title) txt(sv, p.title, 0, -22, { anchor: 'start', size: 20, fill: SUB, k: 'stt' });
     return sv;
   };
@@ -322,12 +321,23 @@
       'table.sbt.s2 tr:nth-child(odd) td:not([data-hl]){background:var(--tz)}table.sbt.s2 td{font-variant-numeric:tabular-nums}table.sbt.s2.fc td:first-child{font-weight:700;text-align:left}table.sbt.s2 td.num{text-align:right}' +
       'table.sbt.s2 .ok,table.sbt.s2 .no,table.sbt.s2 .mid{display:inline-block;min-width:30px;height:30px;line-height:30px;border-radius:15px;font-weight:800;color:#fff;font-size:18px;text-align:center}table.sbt.s2 .ok{background:#2e9d55}table.sbt.s2 .no{background:#d1453b}table.sbt.s2 .mid{background:#d9a400}';
     document.head.appendChild(css); }
-  { const f0 = R.table; R.table = async p => { p = p || {}; const d = await f0(p); if (!auto() || /plain|classic/.test(STY(p))) return d;
+  /* hl 的寫法統一成 [[列, 欄]]：模型會寫 "1:1"、"1,2"、{r,c}、整列 2（以前 "1:1" 會讓整張表畫不出來） */
+  const hlNorm = p => { if (p.hl == null) return p; const rows = arr(p.rows), out = []; (Array.isArray(p.hl) && p.hl.length === 2 && p.hl.every(x => typeof x === 'number') ? [p.hl] : arr(p.hl)).forEach(h => {
+      if (Array.isArray(h) && h.length >= 2) out.push([num(h[0]), num(h[1])]); else if (h && typeof h === 'object') out.push([num(h.r ?? h.row), num(h.c ?? h.col)]);
+      else if (typeof h === 'string' && /^\s*\d+\s*[:,，]\s*\d+\s*$/.test(h)) { const q = h.split(/[:,，]/).map(Number); out.push(q); }
+      else if (isFinite(num(h)) && String(h).trim() !== '') { const r = num(h); (arr(rows[r]).length ? arr(rows[r]) : [0]).forEach((_, j) => out.push([r, j])); } });
+    return { ...p, hl: out.filter(a => a.every(Number.isFinite)) }; };
+  { const f0 = R.table; R.table = async p => { p = hlNorm(p || {}); const d = await f0(p); if (!auto() || /plain|classic/.test(STY(p))) return d;
       try { const t = d.querySelector('table'); if (!t) return d; const c = col(p.color, hash(String((p.head || [])[0] || '') + (p.rows || []).length) % 5); t.classList.add('s2'); t.style.setProperty('--tc', c); t.style.setProperty('--tz', soft(c, .06));
         const rows = (p.rows || []).filter(Array.isArray); if (rows.length && rows.every(r => typeof r[0] === 'string' && isNaN(+r[0]))) t.classList.add('fc');   /* 第一欄是名稱：靠左加粗 */
         t.querySelectorAll('td').forEach(td => { const s0 = td.textContent.trim(); if (/^[-+−]?[\d,.]+(\s*[%a-zA-Zμ°Ω]+)?$/.test(s0) && s0.length < 14) td.classList.add('num');
           const mk = /^(✓|✔|○|是|有|對|yes|true|可)$/i.test(s0) ? 'ok' : /^(✗|✘|×|否|無|錯|no|false|不可)$/i.test(s0) ? 'no' : /^(△|部分|有時|半)$/.test(s0) ? 'mid' : null;
-          if (mk && !td.dataset.hl) td.innerHTML = `<span class="${mk}">${mk === 'ok' ? '✓' : mk === 'no' ? '✗' : '△'}</span>`; }); } catch (e) { console.warn('table style', e); }
+          if (mk && !td.dataset.hl) td.innerHTML = `<span class="${mk}">${mk === 'ok' ? '✓' : mk === 'no' ? '✗' : '△'}</span>`; });
+        /* 數字欄（三列以上、都是非負數）：格子裡加淡色長條，大小一眼比得出來，不用逐格讀數字 */
+        const TR = [...t.querySelectorAll('tr')].filter(r => r.querySelector('td')), nc = Math.max(0, ...TR.map(r => r.children.length));
+        for (let j = 0; j < nc && TR.length >= 3; j++) { const cs = TR.map(r => r.children[j]).filter(Boolean); if (cs.length !== TR.length || !cs.every(td => td.classList.contains('num'))) continue;
+          const v = cs.map(td => parseFloat(td.textContent.replace(/[,，\s]/g, '').replace(/^[+]/, '').replace('−', '-'))), mx = Math.max(...v); if (!v.every(x => isFinite(x) && x >= 0) || !(mx > 0) || new Set(v).size < 2) continue;
+          cs.forEach((td, i) => { const w = Math.max(2, v[i] / mx * 100).toFixed(1); td.style.setProperty('background-image', `linear-gradient(90deg, ${soft(c, .26)} ${w}%, transparent ${w}%)`, 'important'); td.style.setProperty('background-size', 'calc(100% - 12px) 62%', 'important'); td.style.setProperty('background-position', '6px 50%', 'important'); td.style.setProperty('background-repeat', 'no-repeat', 'important'); }); } } catch (e) { console.warn('table style', e); }
       return d; }; }
 
   /* ================= pie：比例（甜甜圈以外再兩種：百格圖、百分比長條） ================= */
@@ -337,11 +347,12 @@
   const pieWaffle = (p, L, vals, tot) => {
     const sv = el('svg', {}), hl = new Set(arr(p.hl).map(Number)), d = 26, g = 5;
     const cnt = vals.map(v => v / tot * 100), fl = cnt.map(Math.floor); let rest = 100 - fl.reduce((a, b) => a + b, 0); cnt.map((c, i) => [c - fl[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (rest > 0) { fl[i]++; rest--; } });
-    let k = 0; fl.forEach((n, i) => { const c = col(L[i].color, i), dim = hl.size && !hl.has(i); for (let j = 0; j < n; j++, k++) { const r = Math.floor(k / 10), q = k % 10; el('rect', { x: q * (d + g), y: (9 - r) * (d + g), width: d, height: d, rx: 6, fill: dim ? soft(c, .4) : c, 'data-k': 'wf:' + k }, sv); } });
-    const lx = 10 * (d + g) + 30; L.forEach((it, i) => { const y = 30 + i * 56, c = col(it.color, i), id = it.id || it.label;
+    /* 進場順序：每一類先出圖例、再一口氣鋪滿它的格子（以前 100 格一格一格出，要兩秒多，圖例最後才出來） */
+    const lx = 10 * (d + g) + 30; let k = 0; fl.forEach((n, i) => { const it = L[i], c = col(it.color, i), dim = hl.size && !hl.has(i), id = it.id || it.label, y = 30 + i * 56;
       el('rect', { x: lx, y: y - 16, width: 22, height: 22, rx: 6, fill: c, 'data-k': 'wl:' + id }, sv);
       txt(sv, it.label, lx + 34, y + 1, { anchor: 'start', size: 21, weight: hl.has(i) ? 800 : 600, k: 'pl:' + id });
-      txt(sv, pct(vals[i] / tot), lx + 34, y + 27, { anchor: 'start', size: 19, weight: 700, fill: hl.has(i) ? ACC : SUB, k: 'pv:' + id }); });
+      txt(sv, pct(vals[i] / tot), lx + 34, y + 27, { anchor: 'start', size: 19, weight: 700, fill: hl.has(i) ? ACC : SUB, k: 'pv:' + id });
+      const gg = el('g', { 'data-k': 'wf:' + id }, sv); for (let j = 0; j < n; j++, k++) { const r = Math.floor(k / 10), q = k % 10; el('rect', { x: q * (d + g), y: (9 - r) * (d + g), width: d, height: d, rx: 6, fill: dim ? soft(c, .4) : c }, gg); } });
     txt(sv, '一格 = 1%', 0, 10 * (d + g) + 22, { anchor: 'start', size: 16, fill: SUB, k: 'wfu' });
     return sv; };
   const pieBar = (p, L, vals, tot) => {
