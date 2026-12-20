@@ -1,0 +1,283 @@
+#!/usr/bin/env python3
+"""MIX A 引擎測試頁（Richard 12/19 要的：Kinema 元件的精準精緻＋分鏡引擎的流暢與什麼都能畫，合成一個新引擎）。
+
+產生：
+  mixa.html          正式主線（index.html）＋三段式語音（跟 vs.html 一樣），畫圖換成 MIX A（mixa/mix-voice.js）
+  mixa/engine.html   分鏡引擎畫面（sbe/engine.html 改路徑）＋Kinema（engine/dist/kinema.js）＋kin 面板（mixa/kin-host.js）
+index.html、vk.html、vs.html 都不動。正式版或 sbe/ 更新後重跑一次就跟上。
+
+用法（在 repo 根目錄）：python3 mixa/build.py
+"""
+import hashlib, importlib.util, json, pathlib, sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+D = ROOT / 'mixa'
+spec = importlib.util.spec_from_file_location('vcmp_build', ROOT / 'vcmp' / 'build.py')
+vb = importlib.util.module_from_spec(spec); spec.loader.exec_module(vb)
+sub1 = vb.sub1
+
+
+def versioned(src, name, fix=None):
+    """App 的離線快取（sw.js）對同網域的 js 先給舊的、而且忽略 ?v=，所以 MIX A 用的程式一律複製成「內容雜湊」檔名（mixa/v/），
+    內容一變檔名就變，不會拿到 vs.html 存下的舊版（12/19 實測「undefined」的根因）。"""
+    b = src.read_bytes()
+    if fix: b = fix(b)
+    h = hashlib.sha1(b).hexdigest()[:10]
+    V = D / 'v'; V.mkdir(exist_ok=True)
+    for old in V.glob(name + '.*.js'):
+        if old.name != f'{name}.{h}.js':
+            old.unlink()
+    (V / f'{name}.{h}.js').write_bytes(b)
+    return f'v/{name}.{h}.js'
+
+
+def sb_fix(b):
+    """sb.js 執行時才載入的 lib 檔（地圖 world.js）是相對 engine.html 的路徑；MIX A 的 engine.html 在 mixa/ 底下，
+    靜態 <script src="lib/"> 有改成 ../sbe/lib/，動態載入的沒改 → MIX A 的地圖面板一直載不到（12/20 回歸測試發現）。"""
+    t = b.decode('utf8'); n = t.count("'lib/world.js'")
+    assert n == 1, 'sb.js world.js 路徑變了'
+    return t.replace("'lib/world.js'", "'../sbe/lib/world.js'").encode('utf8')
+
+
+def engine_html():
+    s = (ROOT / 'sbe' / 'engine.html').read_text(encoding='utf8')
+    n = s.count('src="lib/')
+    s = s.replace('src="lib/', 'src="../sbe/lib/')
+    s = sub1(s, '<script src="sb.js"></script>',
+             f'<script src="{versioned(ROOT / "engine/dist/kinema.js", "kinema")}"></script><script src="{versioned(ROOT / "sbe/sb.js", "sb", sb_fix)}"></script><script src="{versioned(D / "kin-host.js", "kin-host")}"></script><script src="{versioned(D / "gen.js", "gen")}"></script><script src="{versioned(D / "ckt.js", "ckt")}"></script>', 'sb.js')
+    s = sub1(s, '<title>分鏡引擎畫面</title>', '<title>MIX A 引擎畫面</title>', '標題')
+    # 畫面大小跟著外層畫板（?w=&h=）：舞台 CSS 也要跟著變
+    s = sub1(s, '<div id="stage"', '<script>{const q=new URLSearchParams(location.search),w=+q.get("w")||1280,h=+q.get("h")||800;document.write("<style>#stage{width:"+Math.max(560,Math.min(2600,w))+"px!important;height:"+Math.max(400,Math.min(2000,h))+"px!important}#hl{width:100%!important;height:100%!important}</style>");}</script><div id="stage"', '舞台大小')
+    # 重點框圖層 #hl 原本固定 1280×800：舞台比 1280 寬時（MIX A 跟著畫板放大），x 超過 1280 的重點框被剪掉（12/20 截圖「中序」框右邊斷掉）。改成跟舞台一樣大
+    if 'src="lib/' in s or n < 5:
+        sys.exit('[mixa] engine.html 路徑沒改乾淨')
+    s = engine_csp(s)
+    (D / 'engine.html').write_text(s, encoding='utf8')
+    print('mixa/engine.html', len(s))
+
+
+def engine_csp(s):
+    """12/20 稽核（模型輸出能變成程式偷通行證）：動畫畫面 iframe 跟 App 同網域，所以加內容安全政策：
+    只准跑本網站的 js 檔和這頁本身兩段內嵌程式（用雜湊認），不准 onerror=…、javascript: 這類模型可能寫進圖裡的程式。
+    'unsafe-eval' 留著：引擎算式要 new Function（算式另外有白名單，sb.js exprOk）。"""
+    import base64, re
+    hs = ["'sha256-" + base64.b64encode(hashlib.sha256(m.encode('utf8')).digest()).decode() + "'" for m in re.findall(r'<script>(.*?)</script>', s, re.S)]
+    assert len(hs) >= 2, 'engine.html 內嵌程式數量變了'
+    csp = ("default-src 'self'; script-src 'self' 'unsafe-eval' " + ' '.join(hs) + "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; "
+           "font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'")
+    i = s.index('<head>') + len('<head>') if '<head>' in s else s.index('>', s.index('<html')) + 1
+    return s[:i] + '<meta http-equiv="Content-Security-Policy" content="' + csp + '">' + s[i:]
+
+
+TEACH = '【引入新概念的順序】（Richard 12/20）預設先讓學生觀察、再命名：先擺出具體的東西或現象（例如「這是一顆球，從這裡放手…」），帶他看到發生什麼、鋪陳出規律，最後才說「這個就叫做…」「這就是…定理」，名詞和符號是對已經看懂的東西取名字。不要一開始就先定義符號或丟名詞。這是彈性的原則，不是死規定：學生直接問定義、複習、或內容本來就該先給定義時，照最自然的方式教。'
+
+
+# Google 雲端硬碟同步（mixa/drive.js）的網頁用戶端 ID：公開資訊，不是密碼。Google Cloud 專案 note-things-drive（測試模式、drive.file）。
+# Picker 用的 API 金鑰：只能呼叫 Google Picker API、只接受 richardkuo8696.github.io 與 note-things-tutor.pages.dev 來的請求（Google 文件就是放在網頁裡用）。APPID＝專案編號。
+GDRIVE_PKEY = 'AIzaSyDExMsEP9GvQFi51Dy_LQfL36vQhYelsJk'
+GDRIVE_APPID = '728866418475'
+GDRIVE_CID = '728866418475-m7dno0bq9hv88nf3kot4150eru8gsl8h.apps.googleusercontent.com'
+J = lambda t: json.dumps(t, ensure_ascii=False)
+MB = 'window.__mixBrute()'
+BRUTE = '【教法：暴力破解模式（學生在設定選的）】這位學生要快：引入新概念時直接先給定理、公式或結論（一句話說它在講什麼），接著直接拆解（每個符號、每一項代表什麼、為什麼長這樣），馬上下結論；過程只留關鍵的一兩步，不鋪陳情境、不慢慢引導觀察。重點是幫他快速建立思路：點出看這類問題的觀點（從哪裡下手、抓哪個量），並主動連到他可能學過的相似觀念（例如講萬有引力時說它和庫侖定律長得一樣，都和距離平方成反比，差在質量換成電荷），再用一題例題快速解給他看。仍然要正確、關鍵步驟不能跳；名詞第一次出現時一句話說它是什麼。這是彈性原則：他說聽不懂或要慢一點，就放慢、補直覺。'
+SIMPLE_ORDER = '新名詞第一次出現時，要用一句白話說清楚它是什麼（通常在他看過現象之後才取名）。教一個新觀念時，分幾小段照這個順序教完（每段仍然簡短）：先擺出具體的東西或現象讓他觀察 → 鋪陳出規律 → 這時才命名、給定義（「這就叫做…」「這就是…定理」） → 公式（把式子念出來，說每個符號是什麼、為什麼長這樣）→ 一題具體數字的例題，一步一步算給他看 → 問他一個小問題確認。只講幾何意義或直覺、不講公式和算法，不算教完。'
+BRUTE_ORDER = '教一個新觀念時，分幾小段照這個順序教完（每段仍然簡短）：直接給定理或公式（把式子念出來，一句話說它在講什麼）→ 拆解每個符號、每一項、為什麼長這樣 → 直接下結論、點出看這類題目的觀點 → 連到相似的觀念（兩者哪裡一樣、哪裡不同）→ 一題具體數字的例題，快速算給他看，只留關鍵步驟 → 問他一個小問題確認。'
+
+
+def teach_modes(s):
+    # 執行時判斷：設定裡選暴力破解 → true
+    s = sub1(s, '<script id="vcBridge">', "<script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id=\"vcBridge\">", '教法開關')
+    # 1. 老師提示詞第 2 條（反引號字串）
+    s = sub1(s, '先直覺、後公式，不跳步。', '${' + MB + '?' + J(BRUTE) + ':' + J('先直覺、後公式，不跳步。' + TEACH) + '}', '教法：老師提示詞')
+    # 2. Beta 教學順序（單引號字串）
+    s = sub1(s, "新名詞第一次出現時，先用一句話說它是什麼。教一個新觀念時，分幾小段照這個順序教完（每段仍然簡短）：直覺一兩句 → 定義 → 公式（把式子念出來，說每個符號是什麼、為什麼長這樣）→ 一題具體數字的例題，一步一步算給他看 → 問他一個小問題確認。只講幾何意義或直覺、不講公式和算法，不算教完。",
+             "'+(" + MB + '?' + J(BRUTE_ORDER) + ':' + J(SIMPLE_ORDER) + ")+'", '教法：Beta 教學順序')
+    # 3. 教學路線（Sonnet 排大綱）
+    s = sub1(s, '新名詞先定義再使用；', "'+(" + MB + '?' + J('每節直接先給這節的定理或公式，再拆解與例題，並標出可以連到的相似觀念；') + ':' + J('每節先用具體例子或現象鋪陳、再命名新名詞，名詞在拿來用之前一定已經講清楚；') + ")+'", '教法：教學路線')
+    # 4. 深度模式的順序
+    s = sub1(s, '每個新觀念照這個順序：為什麼需要它（它解決什麼問題）→ 定義 →', "每個新觀念照這個順序：'+(" + MB + '?' + J('先給定理或定義，一句話說它解決什麼問題 → 連到相似的觀念 →') + ':' + J('為什麼需要它（它解決什麼問題）→ 先觀察一個具體例子或現象 → 命名、定義 →') + ")+'", '教法：深度模式')
+    s = sub1(s, '照「為什麼需要它→定義→完整推導', "照「'+(" + MB + '?' + J('定理→相似觀念') + ':' + J('為什麼需要它→觀察具體例子→命名定義') + ")+'→完整推導", '教法：深度模式2')
+    # 5. 設定頁加「教法」切換（電腦的設定分頁、手機的設定抽屜都放）
+    ui = (D / 'teach-ui.js').read_text(encoding='utf8')
+    s = sub1(s, '<script id="ntQuota">', '<script id="mxTeach">\n' + ui + '\n</script><script id="ntQuota">', '教法設定')
+    return s
+
+
+def learner_hooks(br):
+    """學生學習檔案（mixa/learner.js，Richard 12/20）：上課時把檔案放進老師的系統提示詞、每回合結束記一筆、下課時整理。"""
+    br = sub1(br, "const G = { hist: [], sid: '', img: null };",
+              "const G = { hist: [], sid: '', img: null }; window.__mixBr = { claude: o => claude(o), HAIKU, log: (a, b) => Log.add(a, b) };", '學習檔案：給 learner 用的 claude')
+    br = sub1(br, "{ type: 'text', text: BRIDGE_SYS + (MSYNC() ? SYNC_SYS : '') }]; }",
+              "{ type: 'text', text: BRIDGE_SYS + (MSYNC() ? SYNC_SYS : '') + (window.__mixLearner ? window.__mixLearner.block() : ''), cache_control: { type: 'ephemeral' } }]; }", '學習檔案：放進老師提示詞')
+    br = sub1(br, "maybeEnd(T) { if (T !== this.turn || T.over || !T.llmDone || !T.ttsDone) return; T.over = true;",
+              "maybeEnd(T) { if (T !== this.turn || T.over || !T.llmDone || !T.ttsDone) return; T.over = true; try { window.__mixLearner && window.__mixLearner.turn(T, G.hist); } catch (e) {}", '學習檔案：每回合記一筆')
+    br = sub1(br, "callTool(T, b) { if (b.name === 'topic') T.topicCalled = true;",
+              "callTool(T, b) { if (b.name === 'topic') T.topicCalled = true; if (b.name === 'show') try { window.__mixLearner && window.__mixLearner.show(b.input); } catch (e) {}", '學習檔案：記畫了什麼')
+    br = sub1(br, "const t = toTools(s); this.tools = t.tools; this.beh = t.beh;",
+              "const t = toTools(s); this.tools = t.tools; this.beh = t.beh; if (window.__mixLearner) this.tools = this.tools.concat(window.__mixLearner.tools());", '學習檔案：老師的 save_skill 工具')
+    br = sub1(br, "if (b.name === 'show') try { window.__mixLearner && window.__mixLearner.show(b.input); } catch (e) {}",
+              "if (b.name === 'show') try { window.__mixLearner && window.__mixLearner.show(b.input); } catch (e) {} if (window.__mixLearner && window.__mixLearner.own(b.name)) { T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: window.__mixLearner.call(b.name, b.input || {}, G.hist, T) }); Log.add('工具', b.name + '（學習檔案）'); return; }", '學習檔案：save_skill 在這裡處理')
+    br = sub1(br, "close(code, reason) { if (this.readyState >= 2) return;",
+              "close(code, reason) { if (this.readyState >= 2) return; try { window.__mixLearner && window.__mixLearner.flush('下課'); } catch (e) {}", '學習檔案：下課整理')
+    return br
+
+
+def route_fix(s):
+    """排教學路線失敗「Unexpected end of JSON input」（12/20 Richard 的紀錄）：Sonnet 的思考把 800 token 用完，回來沒有文字，JSON.parse('') 就炸。
+    給足 token；還是沒有 JSON 就記下原因（被截斷／空白），不要丟看不懂的錯。"""
+    s = sub1(s, "max_tokens:dp?1400:800,timeout:40000,task:'v15route'}).then(x=>{\n    if(V15.route!==r)return;const t=String(x&&x.text||'');const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));",
+             "max_tokens:dp?5000:4000,timeout:60000,task:'v15route'}).then(x=>{\n    if(V15.route!==r)return;const t=String(x&&x.text||'');if(t.indexOf('{')<0){log('程式','排路線沒拿到內容（'+(x&&x.truncated?'思考用完 token':'回應空白')+'），先不用路線');return;}const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));", '排路線：token 不夠時不炸')
+    return s
+
+
+def cloud_hooks(br):
+    """雲端空間（mixa/cloud.js）：老師看得到學生雲端裡有哪些檔案（提示詞只放清單），要內容用 cloud_read 讀（md、txt、PDF 文字、Word…）。
+    根因（12/20 Richard 截圖）：老師沒有讀雲端的工具、也不知道有哪些檔案，只能說「我連不到你的檔案」。要在 lesson_hooks 之後跑。"""
+    br = sub1(br, "(window.__mixLearner ? window.__mixLearner.block() : '')",
+              "(window.__mixLearner ? window.__mixLearner.block() : '') + (window.__mixCloud ? window.__mixCloud.block() : '')", '雲端：檔案清單放進提示詞')
+    br = sub1(br, "if (window.__mixLesson) this.tools = this.tools.concat(window.__mixLesson.tools());",
+              "if (window.__mixLesson) this.tools = this.tools.concat(window.__mixLesson.tools()); if (window.__mixCloud) this.tools = this.tools.concat(window.__mixCloud.tools());", '雲端：老師的讀檔工具')
+    br = sub1(br, "Log.add('學生', t); this.emit", "try { window.__mixCloud && window.__mixCloud.heard(t); } catch (e) {} Log.add('學生', t); this.emit", '雲端：學生提到雲端就檢查')
+    br = sub1(br, "this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); return;", "this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); try { window.__mixCloud && window.__mixCloud.heard(t); } catch (e) {} return;", '雲端：學生提到雲端就檢查（搶先回答路徑）')
+    br = sub1(br, "Log.add('工具', b.name + '（上課紀錄）'); return; }",
+              "Log.add('工具', b.name + '（上課紀錄）'); return; } if (window.__mixCloud && window.__mixCloud.own(b.name)) { T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: window.__mixCloud.call(b.name, b.input || {}) }); Log.add('工具', b.name + '（雲端）'); return; }", '雲端：讀檔在這裡處理')
+    # cloud_look 回傳「文字＋圖」陣列（老師看講義那一頁的原圖），工具結果不能一律轉成字串
+    br = sub1(br, "content: String(outs[i] || 'ok').slice(0, 6000) })));",
+              "content: Array.isArray(outs[i]) ? outs[i] : String(outs[i] || 'ok').slice(0, 6000) })));", '雲端：看圖工具回傳圖片')
+    return br
+
+
+def lesson_hooks(br):
+    """上課紀錄＋精華影片（mixa/lessons.js，Richard 12/20）：記學生說的話、老師判斷下課的 end_lesson 工具、關語音只存檔（暫停不算下課）；
+    精華版配音要用 bridge 裡的千問念稿（QTTS），所以把它借給 lessons.js。要在 learner_hooks 之後跑（錨點是它插的字）。"""
+    br = sub1(br, "window.__mixBr = { claude: o => claude(o), HAIKU, log: (a, b) => Log.add(a, b) };",
+              "window.__mixBr = { claude: o => claude(o), HAIKU, log: (a, b) => Log.add(a, b), qtts: () => QTTS, qwReady: () => QW.ready() };", '上課紀錄：借千問念稿')
+    br = sub1(br, "try { window.__mixLearner && window.__mixLearner.turn(T, G.hist); } catch (e) {}",
+              "try { window.__mixLearner && window.__mixLearner.turn(T, G.hist); } catch (e) {} try { window.__mixLesson && window.__mixLesson.turn(T, G.hist); } catch (e) {}", '上課紀錄：記學生的話')
+    br = sub1(br, "if (window.__mixLearner) this.tools = this.tools.concat(window.__mixLearner.tools());",
+              "if (window.__mixLearner) this.tools = this.tools.concat(window.__mixLearner.tools()); if (window.__mixLesson) this.tools = this.tools.concat(window.__mixLesson.tools());", '上課紀錄：end_lesson 工具')
+    br = sub1(br, "Log.add('工具', b.name + '（學習檔案）'); return; }",
+              "Log.add('工具', b.name + '（學習檔案）'); return; } if (window.__mixLesson && window.__mixLesson.own(b.name)) { T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: window.__mixLesson.call(b.name, b.input || {}) }); Log.add('工具', b.name + '（上課紀錄）'); return; }", '上課紀錄：end_lesson 在這裡處理')
+    br = sub1(br, "try { window.__mixLearner && window.__mixLearner.flush('下課'); } catch (e) {}",
+              "try { window.__mixLearner && window.__mixLearner.flush('下課'); } catch (e) {} try { window.__mixLesson && window.__mixLesson.end('下課'); } catch (e) {}", '上課紀錄：下課')
+    return br
+
+
+def page():
+    s = (ROOT / 'index.html').read_text(encoding='utf8')
+    # 外層頁面內嵌的 Kinema 換成最新的 engine/dist/kinema.js（Haiku 的元件說明、K.validate 要跟 iframe 裡畫圖的同一版；正式主線不動）
+    spec2 = importlib.util.spec_from_file_location('v15_build', ROOT / 'v15' / 'build.py')
+    v15b = importlib.util.module_from_spec(spec2); spec2.loader.exec_module(v15b)
+    s = v15b.kinema_beta(s)
+    s = sub1(s, '<title>Note Things</title>', '<title>Note Things：MIX A 引擎</title>', '標題')
+    hud = (ROOT / 'vcmp' / 'hud.js').read_text(encoding='utf8').replace('@@ENGINE@@', 'MIX A')
+    br = vb.bridge_js('sb').replace("'語音對照 · '", "'MIX A · '").replace("'分鏡引擎＋'", "'MIX A＋'")
+    # Beta 規則會把「後面的 Kinema 畫圖」改成 Sonnet；MIX A 的 kin 面板照計畫用 Haiku 填（Sonnet 已經在分鏡裡規劃好了），不要被改
+    br = sub1(br, "if (b && /haiku|kfast/.test(b.model || '') && /actors/.test(JSON.stringify(b.system || ''))) {",
+              "if (b && /haiku|kfast/.test(b.model || '') && /actors/.test(JSON.stringify(b.system || '')) && !/一段講解裡的一塊面板/.test(JSON.stringify(b.messages || ''))) {", 'kin 用 Haiku')
+    # 語音靈敏版（vlab.html 那套：0.25 秒人聲即停、搶先回答、專有名詞提示、不轉簡＋念法修正、即時顯示聽到的字）也開在 MIX A（Richard 12/19 10:38）
+    br = learner_hooks(br)
+    br = lesson_hooks(br)
+    br = cloud_hooks(br)
+    blk = '<script>window.__vlab=1;window.__mixFixed=1;window.__mixSync=1;</script><script id="vcBridge">\n' + br + '\n</script><script id="vcHud">\n' + hud + '\n</script>'
+    s = sub1(s, '<script id="ntQuota">', blk + '<script id="ntQuota">', '插入語音轉接')
+    s = sub1(s, "const store={get(k,d){try{const v=localStorage.getItem('ntut_'+k);return v===null?d:v}catch(e){return d}}",
+             "const store={get(k,d){try{const v=localStorage.getItem('ntut_'+k);if(k==='key'&&!v)return 'tri-bridge';return v===null?d:v}catch(e){return d}}", 'Gemini 金鑰')
+    # 「沒問問題就接著教」改由 bridge 依分鏡的 ask 欄位與人聲偵測判斷（mixa_cont=0 才用回 App 原本那套）
+    s = sub1(s, "setInterval(()=>{try{const now=Date.now();if((typeof aiOn!=='undefined'&&aiOn)||Player.busy()){C.busyT=now;return;}",
+             "setInterval(()=>{try{const now=Date.now();if(window.__mixCont&&window.__mixCont())return;if((typeof aiOn!=='undefined'&&aiOn)||Player.busy()){C.busyT=now;return;}", '接著教交給 bridge')
+    # 工具回覆後幾秒沒出聲，App 會送「動畫已經在播放了，直接回答」：同步時旁白在念、bridge 自己會接著教，這句會讓老師把同一段再講一次
+    s = sub1(s, "if(!LSG('v15_nb_off')){const n0=spoke,", "if(!LSG('v15_nb_off')&&!(window.__mixCont&&window.__mixCont())){const n0=spoke,", '同步時不催回答')
+    # 教法兩種（Richard 12/20，設定裡切換，localStorage mixa_teach）：化繁為簡（預設：先觀察與鋪陳，再命名與定義）／暴力破解（先給定理、直接拆解、直接結論、快速解題、連到相似觀念）
+    # 老師提示詞、教學路線、深度模式每次呼叫都重算，所以用執行時的三元式，切換後下一句就生效。主線 index.html 不動。
+    # 換深色／淺色：App 會重建畫板（Board.load(null)），畫板沒有 App 自己的圖就顯示待機畫面，MIX A 看到待機畫面就把分鏡收起來＝動畫被重置（12/20 Richard）。
+    # 分鏡顯示中只換顏色（分鏡引擎自己收主題訊息換色），不重建畫板。
+    s = sub1(s, "setTimeout(()=>{Board.load(null);Idle.draw(false);},300);",
+             "setTimeout(()=>{if(window.__mixShowing&&window.__mixShowing())return;Board.load(null);Idle.draw(false);},300);", '換主題不重置分鏡')
+    # 固定視角（12/20 Richard：拿掉「回到現在」，畫板不能拖動）：MIX A 的畫面是分鏡舞台蓋在畫板上，底下還留著舊的無限白板平移／縮放，
+    # 手指一拖，底下的白板（和老師自己的圖、字）就被移走、看起來像文字消失，還跑出「回到現在」。現在使用者的拖曳、滾輪、雙指縮放都不動鏡頭，自動跟隨照舊。
+    s = sub1(s, "function panBy(dx,dy){stop();", "function panBy(dx,dy){if(window.__mixFixed)return;stop();", '固定視角：不能拖')
+    s = sub1(s, "function zoomAt(f,px,py){stop();", "function zoomAt(f,px,py){if(window.__mixFixed)return;stop();", '固定視角：不能縮放')
+    s = sub1(s, "#cvNow{opacity:0;transform:translateX(8px);pointer-events:none}", "#cvNow{opacity:0;transform:translateX(8px);pointer-events:none}#cvNow,#cvNow.show,body #cvNow{display:none!important}", '拿掉回到現在')
+    # 教學路線：同一科、3 分鐘內不重排；但上次排完之後學生說了要改方向（直接看例題、跳過、換另一個…）就一定重排
+    # 12/20 稽核：以前的判斷字太寬（我想、我要、直接、例題、聽不懂…幾乎每句都中），每句話都觸發一次 Sonnet 重排、路線一直變。
+    # 現在只認「換主題、改講別的、跳過、從頭、回到…」這種明確改方向；聽不懂、要例題、快慢由老師當場調整，不重排整條路線。（12/20 上課紀錄：老師每次 show 都順手呼叫 topic、章節名字每次都改一點，一分鐘重排四次，每次一個 Sonnet 呼叫）
+    s = sub1(s, "if(V15.route&&V15.route.topic===topic&&!!V15.route.deep===dp)return;",
+             "const rdir=!!(V15.route&&V15.stu&&V15.stu.t>V15.route.t&&/換(個|一個)?(主題|單元|章節?|題目|方向|內容|科目?)|改(講|教|成|學)|跳過|先(講|教|學)|不要(講|教)|回到|回去(講|教)|重新(講|教|開始)|從頭|(講|教|學)(別的|另一|其他)|換別的|下一(章|節|個主題|單元)/.test(String(V15.stu.x||'')));if(!rdir&&V15.route&&V15.route.topic===topic&&!!V15.route.deep===dp)return;if(!rdir&&V15.route&&!!V15.route.deep===dp&&String(V15.route.topic).split('：')[0]===String(topic).split('：')[0]&&Date.now()-V15.route.t<180000)return;if(rdir)log('程式','學生要求改方向，重排教學路線');", '教學路線不重複排；學生要求改方向時一定重排')
+    # 簡轉繁表 S2T 宣告在 App 的 __main 函式裡面，語音 bridge 的 s2t() 找 window.S2T 找不到，就原樣放行 → 千問聽寫的簡體字直接顯示、送給老師（12/20 截圖「档案之类」）
+    s = sub1(s, "let cats=store.getJ('cats',[]),cur=null;", "window.S2T=S2T;let cats=store.getJ('cats',[]),cur=null;", '簡轉繁表給語音 bridge 用')
+    # 主題只留統一的淺色／深色：拿掉「舊版風格」收合與舊主題；存過舊主題的人退回深色
+    s = sub1(s, "let theme=store.get('theme','ntd');",
+             "let theme=store.get('theme','ntd');if(!/^nt/.test(theme))theme='ntd';", '舊主題退回深色')
+    s = sub1(s, "  const sep=document.createElement('div');sep.className='ntSep';p.append(sep);\n", '', '拿掉舊版風格分隔線')
+    s = sub1(s, "  const o=document.createElement('button');o.type='button';o.className='ntOld'", "  if(0){const o=document.createElement('button');o.type='button';o.className='ntOld'", '拿掉舊版風格按鈕')
+    s = sub1(s, "renderThemes();};p.append(o);\n  if(open)THEMES.filter(t=>!isNt(t[0])).forEach(item);", "renderThemes();};p.append(o);}", '拿掉舊主題清單')
+    s = teach_modes(s)
+    lp = (D / 'learner.js').read_text(encoding='utf8')
+    if '</script' in lp:
+        sys.exit('[mixa] learner.js 不可含 </script')
+    dv = (D / 'drive.js').read_text(encoding='utf8').replace('@@GDRIVE_CID@@', GDRIVE_CID).replace('@@GDRIVE_PKEY@@', GDRIVE_PKEY).replace('@@GDRIVE_APPID@@', GDRIVE_APPID)
+    if '</script' in lp or '</script' in dv:
+        sys.exit('[mixa] learner.js／drive.js 不可含 </script')
+    s = sub1(s, '<script id="ntQuota">', '<script id="mxLearner">\n' + lp + '\n</script><script id="mxDrive">\n' + dv + '\n</script><script id="ntQuota">', '學習檔案')
+    # 上課紀錄＋精華影片重播（mixa/lessons.js，Richard 12/20）
+    ls = (D / 'lessons.js').read_text(encoding='utf8')
+    if '</script' in ls:
+        sys.exit('[mixa] lessons.js 不可含 </script')
+    s = sub1(s, '<script id="ntQuota">', '<script id="mxLessons">\n' + ls + '\n</script><script id="ntQuota">', '上課紀錄')
+    s = route_fix(s)
+    # 雲端空間（mixa/cloud.js，Richard 12/20）：每個帳號在伺服器 R2 一個資料夾；講義、文件、照片上傳，學習檔案和上課紀錄自動同步
+    cl = (D / 'cloud.js').read_text(encoding='utf8')
+    if '</script' in cl:
+        sys.exit('[mixa] cloud.js 不可含 </script')
+    s = sub1(s, '<script id="ntQuota">', '<script id="mxCloudJs">\n' + cl + '\n</script><script id="ntQuota">', '雲端空間')
+    # 文字辨識（mixa/ocr.js，Richard 12/20）：雲端的照片、掃描版 PDF 上傳後辨識一次（伺服器 /ocr，千問），老師只讀文字、需要才看那一頁的圖
+    oc = (D / 'ocr.js').read_text(encoding='utf8')
+    if '</script' in oc:
+        sys.exit('[mixa] ocr.js 不可含 </script')
+    s = sub1(s, '<script id="ntQuota">', '<script id="mxOcr">\n' + oc + '\n</script><script id="ntQuota">', '文字辨識')
+    # 平板 App 上傳講義時，原檔一起存到雲端（設定可關）
+    s = sub1(s, "return {take,pill,kind,pdfLib,office};})();", "return {take,pill,kind,pdfLib,office};})();window.__Up=Up;", '雲端讀 PDF／Office 文字用')
+    s = sub1(s, "return {take,tool,prompt,load,docs:()=>docs,_db:db};})();", "return {take,tool,prompt,load,docs:()=>docs,_db:db};})();window.Handout=Handout;", '講義給雲端頁用')
+    s = sub1(s, "docs.push(d);await putDoc(d);", "docs.push(d);await putDoc(d);try{window.__mixCloud&&window.__mixCloud.handout(J.files,d);}catch(e){}", '講義存雲端')
+    # 連線預熱＋看圖就會用的介面層（Richard 12/20：更即時、更流暢；看不懂字也 0.3 秒知道怎麼按）。只加在 mixa.html，功能與流程不變。
+    # 文字輸入模式（Richard 12/20 14:2x）：老師不出聲的根因＝agent.js 在手機安靜模式時 NV() 為真 →
+    # 打字改走不連語音的文字老師、play() 丟掉老師聲音、還主動關掉語音連線。MIX A 拿掉這三處（手機版面 agnv 照舊），
+    # 手機和平板都走同一個語音老師，只是不開麥克風；切換、靜音鍵、預設設定在 mixa/textmode.js。
+    s = sub1(s, "const NV=()=>!!(window.__quiet&&__quiet.on)&&PHONE_NV();window.__agMute=NV;",
+             "const NVL=()=>!!(window.__quiet&&__quiet.on)&&PHONE_NV();const NV=()=>false;window.__agMute=NV;", '文字輸入模式老師照樣出聲')
+    s = sub1(s, "setInterval(()=>{const nv=NV();if(nv&&!A._nv){try{const L=window.__qlive?__qlive():{};if(L.want&&window.__qstop)__qstop();}catch(e){}}A._nv=nv;",
+             "setInterval(()=>{const nv=NVL();A._nv=nv;", '文字輸入模式不關語音連線')
+    for nm in ('speed', 'ux', 'motion', 'textmode'):
+        code = (D / (nm + '.js')).read_text(encoding='utf8')
+        if '</script' in code:
+            sys.exit('[mixa] ' + nm + '.js 不可含 </script')
+        i = s.rindex('</body>')   # 頁面裡有兩個 </body>（一個在字串裡），放在真正的最後一個前面
+        s = s[:i] + '<script id="mixa' + nm.capitalize() + '">\n' + code + '\n</script>\n' + s[i:]
+    js = (D / 'mix-voice.js').read_text(encoding='utf8')
+    p = vb.sb_prompts()
+    js = js.replace('__SB_AP__', p['AP']).replace('__SB_FIRST__', p['FIRST']).replace('__SB_RP__', p['RP'])
+    if '</script' in js:
+        sys.exit('[mixa] mix-voice.js 不可含 </script')
+    s = sub1(s, 'async function draw15(job){const id=++V15.n;', js + '\nasync function draw15(job){if(window.__sbv)return window.__sbv.draw(job);const id=++V15.n;', '換畫圖引擎')
+    # 精細版（深度模式時老師會問要不要換精細版）也走 MIX A，不另外把 Kinema 畫在底下的畫板上
+    s = sub1(s, "c.querySelector('.go').onclick=()=>{clearTimeout(t);close();fine15(job);};}",
+             "c.querySelector('.go').onclick=()=>{clearTimeout(t);close();if(window.__sbv)window.__sbv.draw({req:job.req,fine:1});else fine15(job);};}", '精細版走 MIX A')
+    # 金鑰只放伺服器、網頁先登入（mixa/server.js，Richard 12/20）：放在 <head> 最前面，App 和 bridge 讀金鑰、發請求之前就接手
+    sv = (D / 'server.js').read_text(encoding='utf8').replace('@@GDRIVE_CID@@', GDRIVE_CID)
+    if '</script' in sv:
+        sys.exit('[mixa] server.js 不可含 </script')
+    i = s.index('<head>') + len('<head>')
+    s = s[:i] + '\n<script id="ntSrv">\n' + sv + '\n</script>' + s[i:]
+    if 'ntSrv' not in s[:20000]:
+        sys.exit('[mixa] server.js 沒放在最前面')
+    (ROOT / 'mixa.html').write_text(s, encoding='utf8')
+    print('mixa.html', len(s))
+    # Cloudflare 網站的登入頁（functions/_middleware.js 沒登入一律轉到這裡）：只有登入畫面，沒有 App 內容
+    (ROOT / 'login.html').write_text('<!DOCTYPE html>\n<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+        '<meta name="robots" content="noindex"><title>登入 Note Things</title><link rel="icon" href="icon-192.png">\n<script>\n' + sv + '\n</script></head><body></body></html>\n', encoding='utf8')
+
+
+if __name__ == '__main__':
+    engine_html()
+    page()

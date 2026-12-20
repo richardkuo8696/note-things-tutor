@@ -1,0 +1,10 @@
+// Cloudflare 從 GitHub 自動部署這個 Worker 用的設定（Workers Builds，根目錄 qwen-relay/）。
+// 金鑰不在這裡：ANTHROPIC_KEY、DASHSCOPE_KEY、SESSION_SECRET、ALLOWED_EMAILS、ACCESS_PASS 都是 Cloudflare 上的秘密變數，部署不會動到它們。
+{
+  "name": "qwen-relay",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [{ "binding": "DB", "database_name": "note-things-spend", "database_id": "dbe60238-c8ce-4a28-91c8-e50c5950ebc2" }],
+  "observability": { "enabled": true },
+  "keep_vars": true
+}
