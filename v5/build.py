@@ -97,10 +97,10 @@ def main():
         if a not in n: sys.exit('v5/build.py: 找不到 ' + a[:40])
         n = n.replace(a, b)
     n = n.replace('bbT = setTimeout(() => bbSet(false), 6000)', 'bbT = 0')
-    # 預設紙張（12/20 Richard）：不要點點紙，改淺灰方格；格距大一點、格線淡一點。「純白」範本仍是原本的白底點點。
+    # 預設紙張（12/20 Richard）：不要點點紙，改方格；格距大一點、格線淡一點。淺色模式淺灰紙、深色模式深灰紙（他 18:55：不要全部都淺色）。「純白」範本仍是原本的白底點點。
     n = g['rep'](n, '{id:`white`,name:`純白`,paper:{...be()}}', '{id:`white`,name:`純白`,paper:{color:`#ffffff`,pattern:`dots`,spacing:28,lineColor:`#8e8e99`,lineOpacity:.35}}', 'v5 notes white preset')
     n = g['rep'](n, 'function be(){return{color:`#ffffff`,pattern:`dots`,spacing:28,lineColor:`#8e8e99`,lineOpacity:.35}}',
-                 'function be(){return{color:`#f3f3f1`,pattern:`grid`,spacing:36,lineColor:`#a6a6ad`,lineOpacity:.2}}', 'v5 notes default grid paper')
+                 'function be(){const h=document.documentElement,d=h.dataset.theme===`dark`||(!h.dataset.theme&&matchMedia(`(prefers-color-scheme: dark)`).matches);return d?{color:`#2b2a28`,pattern:`grid`,spacing:36,lineColor:`#8f8b83`,lineOpacity:.22}:{color:`#f3f3f1`,pattern:`grid`,spacing:36,lineColor:`#a6a6ad`,lineOpacity:.2}}', 'v5 notes default grid paper')
     # 紙張外圍桌面（12/20 Richard：淺色太刺眼，要深灰帶暖金的高級感）：預設三種風格都用同一個深暖灰；自訂風格照舊
     n = g['rep'](n, 'const desk = custom ? st.d : dark ? "#111113" : "#e8e8ed";', 'const desk = custom ? st.d : "#1e1c19";', 'v5 notes dark desk')
     n = g['rep'](n, 'n.setDesk(r.matches?`#111113`:`#e8e8ed`)', 'n.setDesk(`#1e1c19`)', 'v5 notes dark desk init')
