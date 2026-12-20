@@ -24,9 +24,11 @@
      GET  /me                          → 通行證是否有效、今天花了多少
      POST /claude/v1/messages          → 轉給 Anthropic（串流原樣回傳）
      GET  /ping?p=通行證 ／ /ws?p=通行證  → 千問（同舊版；p 也接受通行密碼，舊頁面照樣能用）
-     GET/PUT/DELETE /files…            → 雲端空間（R2，綁定 FILES；做法在 files.js） */
+     GET/PUT/DELETE /files…            → 雲端空間（R2，綁定 FILES；做法在 files.js）
+     POST /ocr ／ /ocr/sum              → 文字辨識（千問 qwen-vl-ocr／qwen-flash，金鑰同 DASHSCOPE_KEY；做法在 ocr.js），花費算進同一個每日上限 */
 
 import { files } from './files.js';
+import { ocr } from './ocr.js';
 
 const DEF_CID = '728866418475-m7dno0bq9hv88nf3kot4150eru8gsl8h.apps.googleusercontent.com';
 const DEF_ORIGINS = ['https://richardkuo8696.github.io', '*.note-things-tutor.pages.dev', 'https://appassets.androidplatform.net', 'http://localhost', 'http://127.0.0.1'];
@@ -196,6 +198,9 @@ export default {
       if (u.pathname.startsWith('/claude/') && req.method === 'POST') return await claude(req, env, ctx, c, u.pathname.slice(7));
       if (u.pathname === '/ping' || u.pathname === '/ws') return await qwen(req, env, c, u);
       if (u.pathname === '/files' || u.pathname.startsWith('/files/')) return await files(req, env, c, u, who);   // 雲端空間（files.js）
+      if (u.pathname === '/ocr' || u.pathname === '/ocr/sum') return await ocr(req, env, c, u, {   // 文字辨識（ocr.js）：跟 Claude 共用每日花費上限
+        over: async () => { if (Date.now() - M.synced > 15000) await sync(env).catch(() => {}); return M.day === twDay() && M.usd >= cap(env) ? cap(env) : 0; },
+        add: usd => usd > 0 ? add(env, usd).catch(() => {}) : null });
       return json(c, { ok: false, error: '沒有這個網址' }, 404);
     } catch (e) { return json(c, { ok: false, error: '伺服器錯誤：' + e.message }, 500); }
   }
