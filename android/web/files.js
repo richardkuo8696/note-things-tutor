@@ -51,6 +51,7 @@
     pen: svg('<path d="M4 20l3.6-.8L19 7.8a1.9 1.9 0 000-2.7l-.1-.1a1.9 1.9 0 00-2.7 0L4.8 16.4z"/>'),
     quiz: svg('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/>', 1.8),
     dev: svg('<rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M10.5 17.5h3"/>', 1.8),
+    vid: svg('<rect x="3" y="5.5" width="13" height="13" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3z"/>', 1.8),
     cloud: svg('<path d="M7 18.5h10.5a4 4 0 00.6-7.95A6 6 0 006.4 9.3 4.6 4.6 0 007 18.5z"/>', 1.8),
     ho: svg('<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4"/><path d="M12 11.2c.3 2 1.3 3 3.3 3.3-2 .3-3 1.3-3.3 3.3-.3-2-1.3-3-3.3-3.3 2-.3 3-1.3 3.3-3.3z"/>', 1.8),
     split: '@@ICON_SPLIT@@'
@@ -239,7 +240,7 @@
       if (id === 'all') return true; if (id === 'note' || id === 'quiz') return r.lib === id;
       var p = id.split(':'); return r.lib === p[0] && (p[1] === 'none' ? !r.n.subjectId : r.n.subjectId === p[1]);
     };
-    var count = function (id) { if (id === 'dev') return window.__ntDev ? window.__ntDev.count() : ''; if (id === 'cloud') return window.__ntCloudView ? window.__ntCloudView.count() : ''; return id === 'trash' ? trash.length : live.filter(function (r) { return inF(r, id); }).length; };
+    var count = function (id) { if (id === 'dev') return window.__ntDev ? window.__ntDev.count() : ''; if (id === 'cloud') return window.__ntCloudView ? window.__ntCloudView.count() : ''; if (id === 'vid') return window.__ntLesVid ? window.__ntLesVid.count() : ''; return id === 'trash' ? trash.length : live.filter(function (r) { return inF(r, id); }).length; };
     /* 資料夾：全部 → 筆記（底下它的科目）→ 出題（底下它的科目）→ 垃圾桶 */
     var F = [{ id: 'all', name: '全部', color: '' }];
     ['note', 'quiz'].forEach(function (l) {
@@ -251,12 +252,14 @@
     /* 雲端硬碟（12/20 Richard：雲端改在檔案管理這裡連）：內容由 handout.js 的 __ntCloudView 畫 */
     /* 裝置資料夾（12/20 Richard：資料存使用者自己的空間，裝置為主）：由 handout.js 的 __ntDev 畫 */
     if (window.__ntDev) F.push({ id: 'dev', name: '裝置資料夾', color: '', dev: true });
+    /* 上課影片（12/20 晚 Richard：上課時「做成影片」做好的精華影片在這裡看）：由 lesvid.js 的 __ntLesVid 畫 */
+    if (window.__ntLesVid) F.push({ id: 'vid', name: '上課影片', color: '', vid: true });
     if (window.__ntCloudView) F.push({ id: 'cloud', name: '雲端硬碟', color: '', cloud: true });
     if (trash.length) F.push({ id: 'trash', name: '垃圾桶', color: '', trash: true });
     if (sel === 'trash' && !trash.length) sel = 'all';
     if (!F.some(function (f) { return f.id === sel; })) sel = 'all';
     $('nfFolders').innerHTML = F.map(function (f) {
-      var ic = f.trash ? IC.trash : f.dev ? IC.dev : f.cloud ? IC.cloud : f.main === 'note' ? IC.pen : f.main === 'quiz' ? IC.quiz : IC.folder;
+      var ic = f.trash ? IC.trash : f.vid ? IC.vid : f.dev ? IC.dev : f.cloud ? IC.cloud : f.main === 'note' ? IC.pen : f.main === 'quiz' ? IC.quiz : IC.folder;
       return '<button type="button" data-f="' + esc(f.id) + '" class="' + (f.id === sel ? 'on' : '') + (f.trash ? ' tr' : '') + (f.sub ? ' sub' : '') + (f.main ? ' main' : '') + '"' + (f.color ? ' style="--c:' + esc(f.color) + '"' : '') + '><i>' + ic + '</i><span>' + esc(f.name) + '</span><em>' + count(f.id) + '</em></button>';
     }).join('') + '<div id="nfSel"></div>' + (window.__ntFoot ? window.__ntFoot() : '');
     /* 選中資料夾的底色：從上一個位置滑到新的位置 */
@@ -270,6 +273,7 @@
       hl.style.transform = 'translateY(' + y + 'px)'; hl.style.height = on.offsetHeight + 'px'; selY = y;
     })();
     if (sel === 'dev' && window.__ntDev) { lastKey = 'dev'; $('nfList').classList.remove('sw'); window.__ntDev.draw($('nfHead'), $('nfList')); return; }
+    if (sel === 'vid' && window.__ntLesVid) { lastKey = 'vid'; $('nfList').classList.remove('sw'); window.__ntLesVid.draw($('nfHead'), $('nfList')); return; }
     if (sel === 'cloud' && window.__ntCloudView) { lastKey = 'cloud'; $('nfList').classList.remove('sw'); window.__ntCloudView.draw($('nfHead'), $('nfList')); return; }
     $('nfList').onclick = null;
     var isT = sel === 'trash';

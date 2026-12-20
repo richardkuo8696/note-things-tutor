@@ -68,7 +68,7 @@ def build_notes():
             # 筆記程式會改寫頁面上所有樣式表（透明度 0 一律改成縮到 0、轉場加上縮放），檔案頁的遮罩因此變成「暗色方塊縮放」。
             # 把 App 自己的樣式改放進 adoptedStyleSheets（它只掃 document.styleSheets，碰不到）
             + '<script>(function(){var e=document.getElementById("ntCss");try{var s=new CSSStyleSheet();s.replaceSync(e.textContent);document.adoptedStyleSheets=document.adoptedStyleSheets.concat([s]);e.remove();}catch(x){}})();</script>\n<script>\n' + web('seed.js') + '\n</script>\n<script>\n' + web('rpc.js') + '\n</script>\n<script>\n' + icons(web('notes.js'))
-            + '\n</script>\n<script>\n' + icons(web('files.js')) + '\n</script>\n<script>\n' + web('handout.js') + '\n</script>\n')
+            + '\n</script>\n<script>\n' + icons(web('files.js')) + '\n</script>\n<script>\n' + web('handout.js') + '\n</script>\n<script>\n' + web('lesvid.js') + '\n</script>\n')
     n = rep(n, '</body>\n</html>', tail + '</body>\n</html>', 'notes </body>')
     return n
 
