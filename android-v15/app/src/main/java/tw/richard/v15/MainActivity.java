@@ -203,6 +203,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int code, int res, Intent data) {
+        if (NTAuth.handle(code, res, data)) return;
         if (code != PICK) { super.onActivityResult(code, res, data); return; }
         if (fileCb == null) { dropCam(); return; }
         Uri[] out = null;
