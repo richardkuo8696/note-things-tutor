@@ -39,6 +39,9 @@ i += len('<head>')
 MEDIA = ('<script>(function(){try{var md=navigator.mediaDevices;if(!md||!md.getUserMedia)return;var g=md.getUserMedia.bind(md);'
          'md.getUserMedia=function(c){try{if(localStorage.getItem("nt_media_audio")!=="0"&&c&&c.audio){var a=c.audio===true?{}:Object.assign({},c.audio);'
          'a.echoCancellation=false;c=Object.assign({},c,{audio:a});}}catch(e){}return g(c);};}catch(e){}})();</script>')
+# App 裡不顯示測試用的黑色資訊框（12/20 Richard）：左下「MIX A · 模型 · 開口 N 秒」(#btPill) 和上方「開口／第一格秒數＋聽到：逐字稿」(#cmpHud/#cmpList)
+HIDE = '<style id="appHide">#btPill,#cmpHud,#cmpList{display:none!important}</style>'
+MEDIA = MEDIA + HIDE
 t = t[:i] + vg['BRIDGE'] + MEDIA + t[i:]
 # 外框左上已有「並排」：學習頁左側欄裡 App 加的「主畫面」「並排」藏起來（「交辦 Claude」留著）
 # 學習頁變窄（並排或直拿，MIX A 換成手機版面 body.v15m）時，它最上面一排開關會跑到左上角、被外框的膠囊蓋住 → 往下移一排
