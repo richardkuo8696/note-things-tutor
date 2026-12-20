@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.0240）
+/* Note Things Beta：三段式語音轉接層（build 1220.0242）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -1099,15 +1099,19 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   css.textContent='.mxTeachBlk{margin:6px 0 12px;padding:10px 12px;border:1px solid rgba(127,127,127,.35);border-radius:12px}'+
     '.mxTeachBlk b{display:block;font-size:14px;font-weight:700!important;margin-bottom:4px}'+
     '.mxTeachBlk label{display:flex!important;gap:10px;align-items:flex-start;font-size:14px!important;margin:8px 0!important;padding:0!important;cursor:pointer;text-align:left}'+
-    '.mxTeachBlk input[type=radio]{width:18px!important;height:18px!important;min-height:0!important;margin:2px 0 0!important;padding:0!important;flex:none;accent-color:currentColor;box-shadow:none!important}'+
+    '.mxTeachBlk input[type=radio],.mxTeachBlk input[type=checkbox]{width:18px!important;height:18px!important;min-height:0!important;margin:2px 0 0!important;padding:0!important;flex:none;accent-color:currentColor;box-shadow:none!important}'+
+    '.mxTeachBlk .mxFast{margin-top:12px!important;padding-top:10px!important;border-top:1px solid rgba(127,127,127,.25)}'+
     '.mxTeachBlk small{display:block;font-size:12px;opacity:.65;margin-top:2px}';
   const mk=n=>{const d=document.createElement('div');d.className='mxTeachBlk';
     d.innerHTML='<b>教法</b>'+
       '<label><input type="radio" name="'+n+'" value="simple"><span>化繁為簡（預設）<small>先看具體的例子和現象，再帶出名詞和定理</small></span></label>'+
-      '<label><input type="radio" name="'+n+'" value="brute"><span>暴力破解<small>先給定理，直接拆解、下結論、快速解題，並連到相似的觀念</small></span></label>';
-    d.querySelectorAll('input').forEach(r=>{r.onchange=()=>{if(!r.checked)return;try{localStorage.setItem(K,r.value);}catch(e){}sync();};});
+      '<label><input type="radio" name="'+n+'" value="brute"><span>暴力破解<small>先給定理，直接拆解、下結論、快速解題，並連到相似的觀念</small></span></label>'+
+      '<label class="mxFast"><input type="checkbox" value="fast"><span>快速接著教<small>你說「好」「繼續」或沒開口時，直接接著講下一段，跳過先規劃的那一步，比較快開口</small></span></label>';
+    d.querySelectorAll('input[type=radio]').forEach(r=>{r.onchange=()=>{if(!r.checked)return;try{localStorage.setItem(K,r.value);}catch(e){}sync();};});
+    d.querySelector('input[type=checkbox]').onchange=e=>{try{localStorage.setItem('mixa_fast',e.target.checked?'1':'0');}catch(_){}sync();};
     return d;};
-  const sync=()=>document.querySelectorAll('.mxTeachBlk input').forEach(r=>{r.checked=r.value===get();});
+  const fastOn=()=>{try{return localStorage.getItem('mixa_fast')==='1';}catch(e){return false;}};
+  const sync=()=>document.querySelectorAll('.mxTeachBlk input').forEach(r=>{r.checked=r.type==='checkbox'?fastOn():r.value===get();});
   const inject=()=>{if(!document.body)return;if(!css.parentNode)document.head.appendChild(css);
     ['settings','shSet'].forEach(id=>{const host=document.getElementById(id);if(!host||host.querySelector('.mxTeachBlk'))return;
       const d=mk('mxTeach_'+id),after=host.querySelector('#btSetBlk')||host.querySelector(id==='settings'?'h2':'h3');
@@ -12977,23 +12981,38 @@ const SBV=(()=>{
       '\n   - 畫面主體剛好是上面某個元件（電路圖、運算放大器、波形、受力、透鏡、邏輯閘…）就用 kin，不要自己用 circuit、geo、svg 拼；上面沒有對應元件的（人物、日常情境、抽象概念、作畫步驟）用前面的面板。'+
       '\n   - 元件畫不出整張圖的接法時（多迴路、橋式、多級放大、自己設計的回授網路），改用 circuit 面板（網表，任何接法都能畫），不要用 kin 只畫一部分。'+
       '\n   - kin 面板由另一位畫圖員照 want 畫，大約 2–3 秒後才出現：第 0 格不要用 kin，從第 1 格開始用。'+
-      '\n   - 一塊 kin 會自己照 want 的步驟一步一步演，通常 show 一次、留著講好幾格；要換成另一張圖才再 show 同一個 id 並改 want。一格最多一塊 kin，旁邊可以放 tex 或 text 補式子。focus 不能框 kin 裡面的字。';}
+      '\n   - 一塊 kin 會自己照 want 的步驟一步一步演，通常 show 一次、留著講好幾格；要換成另一張圖才再 show 同一個 id 並改 want。一格最多一塊 kin，旁邊可以放 tex 或 text 補式子。簡諧運動、碰撞、斜面這類前面通用元件已經有的（shm、collision、incline：情境和圖由程式並排、同步），優先用通用元件，不要用 kin。focus 不能框 kin 裡面的字。';}
   /* kin 面板：給它一個 key（引擎用來對上播放器），並馬上平行請 Haiku 畫 */
   function tag(f,a){try{Object.entries(f.show||{}).forEach(([id,p])=>{if(!p||p.kind!=='kin')return;p.key=hash(String(p.pack||'')+'|'+String(p.want||''));kinFill(p,a);});}catch(e){}return f;}
   const kpost=(key,o)=>{try{fr.contentWindow.postMessage(Object.assign({cmd:'kin',key},o),'*');}catch(e){}};
+  /* 圖形互壓檢查（12/20 截圖：彈簧木塊壓在座標軸上）。根因：Kinema 只有一組世界座標，木塊、彈簧和座標圖都畫在同一組座標裡；
+     Haiku 把木塊放在 (0,1)、座標軸原點也在 0 → 兩者疊在一起。引擎的檢查只管「字和字」重疊（字蓋到圖只是建議），圖和圖互壓完全沒檢查，所以照樣上畫面。
+     這裡補上：座標軸的範圍裡，不准出現不屬於這張圖的東西（木塊、彈簧、牆、箭頭…）；曲線、點、標在圖上的字、明寫掛在這組座標上的不算。 */
+  const KG=/^(axes|plot|point|dot|text|tex|label|brace|area|line|tangent|asymptote|riemann|shade)$/;
+  function kinAudit(K,s){try{const sc=new K.Scene(JSON.parse(JSON.stringify(s)),{T:K.resolveTheme('print'),Q:K.tiers.high});sc.layout(KW,KH);
+      const ar=(a,b)=>{const g=4,w=Math.min(a[2]+g,b[2]+g)-Math.max(a[0]-g,b[0]-g),h=Math.min(a[3]+g,b[3]+g)-Math.max(a[1]-g,b[1]-g);return w>0&&h>0?w*h:0;},bad=new Set();
+      for(const t of sc.sampleTimes(24)){sc.evaluate(t);const cam=sc.camAt(),ax=[],ot=[];
+        sc.nodes.forEach(n=>{if(!n.visible()||n.space!=='world'||!n.spec)return;const ty=String(n.spec.type||'');if(ty==='axes')ax.push({n,r:sc.rectOf(n,cam)});else if(!KG.test(ty))ot.push({n,r:sc.rectOf(n,cam)});});
+        ax.forEach(a=>ot.forEach(o=>{if(JSON.stringify(o.n.spec).includes('"'+a.n.id+'"'))return;const r=o.r,ia=ar(a.r,r),ow=Math.max(1,(r[2]-r[0]+8)*(r[3]-r[1]+8));if(ia>60&&ia/ow>.15)bad.add('「'+o.n.id+'」壓在座標圖「'+a.n.id+'」上');}));}
+      if(!bad.size)return '';
+      return [...bad].slice(0,3).join('；')+'。情境（木塊、彈簧、牆、箭頭…）和座標圖共用同一組世界座標，會疊在一起：情境不需要座標圖就拿掉 axes／plot；真的要對照，就把整個情境移到座標圖旁邊、x 範圍完全不重疊（例如情境放在 x 是負的那一側，座標圖從 x=0 往右）';}catch(e){return '';}}
   async function kinFill(p,a){const key=p.key;if(KF.has(key)){const v=KF.get(key);if(v.spec)kpost(key,{spec:v.spec});return;}const rec={spec:null};KF.set(key,rec);while(KF.size>40)KF.delete(KF.keys().next().value);
     const K=window.Kinema,t=T();let ids=[];if(p.pack&&K.packs[p.pack])ids.push(p.pack);(a.kids||[]).forEach(x=>{if(!ids.includes(x))ids.push(x);});
     try{K.pickPacks(String(p.want||''),{}).forEach(x=>{if(TECH.has(x)&&!ids.includes(x))ids.push(x);});}catch(e){}ids=ids.slice(0,3);
     const sys=drawSys15x(ids);let sent=0,first=0;
-    const user='要講解的內容：'+String(p.want||'')+'\n\n（這張圖是一段講解裡的一塊面板，大約 '+KW+'×'+KH+' 的橫式空間，只畫這一塊。整段在教：'+String(a.q||'').slice(0,240)+'）\n有語音老師在講解，畫面上不放字幕：steps 裡不要寫 caption，只寫 do。title 寫 2–8 字就好（畫面不顯示）。';
-    const ok=s=>{try{const v=K.validate(JSON.parse(JSON.stringify(s)),{width:KW,height:KH,theme:'print'});return v.ok?'':(v.errors||[]).slice(0,5).join('；')||'沒通過檢查';}catch(e){return '場景格式錯誤（'+e.message+'）';}};
+    const user='要講解的內容：'+String(p.want||'')+'\n\n（這張圖是一段講解裡的一塊面板，大約 '+KW+'×'+KH+' 的橫式空間，只畫這一塊。整段在教：'+String(a.q||'').slice(0,240)+'）\n有語音老師在講解，畫面上不放字幕：steps 裡不要寫 caption，只寫 do。要講解的內容沒有要座標圖時，不要自己加 axes／plot；要同時畫情境和座標圖，兩者的 x 範圍要完全分開（情境在一側、座標圖在另一側）。title 寫 2–8 字就好（畫面不顯示）。';
+    const ok0=s=>{try{const v=K.validate(JSON.parse(JSON.stringify(s)),{width:KW,height:KH,theme:'print'});return v.ok?'':(v.errors||[]).slice(0,5).join('；')||'沒通過檢查';}catch(e){return '場景格式錯誤（'+e.message+'）';}};
+    /* ok＝引擎檢查＋圖形互壓檢查（kinAudit）。互壓檢查沒過會請 Haiku 重寫一次，重寫後還是只差互壓就照樣顯示（不讓整塊變成文字） */
+    const ok=s=>ok0(s)||kinAudit(K,s);
     const send=s=>{rec.spec=s;kpost(key,{spec:s});if(!first){first=T()-t;log('MIX A','Kinema 元件第一步 '+(first/1000).toFixed(1)+' 秒（'+(ids.join('、')||'通用')+'）');}};
     const onText=(d,text)=>{const s=partial(text);if(!s||!Array.isArray(s.actors)||!s.actors.length||!Array.isArray(s.steps))return;let full=false;try{JSON.parse(text.slice(text.indexOf('{')));full=true;}catch(e){}if(!full)s.steps=s.steps.slice(0,-1);
       if(!s.steps.length||s.steps.length<=sent)return;if(ok(s))return;sent=s.steps.length;send(s);};
     const call=(messages,stream)=>Claude.call({system:sys,messages,m:'claude-haiku-5-5',effort:'low',max_tokens:3000,timeout:45000,task:'mixkin',...(stream?{onText}:{})});
     try{const u=[{role:'user',content:user}];let r=await call(u,true);let text=String(r&&r.text||'');let s=fullSpec(text),err=s?ok(s):'不是合法的 JSON 場景';
       if(err){log('MIX A','Kinema 元件沒過檢查，重寫一次：'+err.slice(0,40));r=await call(u.concat([{role:'assistant',content:text||'（空）'},{role:'user',content:'這份場景沒通過引擎檢查：'+err+'\n照訊息修正，只輸出修正後的完整 JSON 物件。'}]),false);
-        const s2=fullSpec(String(r&&r.text||''));const e2=s2?ok(s2):'不是合法的 JSON 場景';if(!e2){s=s2;err='';}else if(!sent){kpost(key,{fail:e2});log('MIX A','Kinema 元件畫不出來（改顯示文字）：'+e2.slice(0,40));return;}}
+        const s2=fullSpec(String(r&&r.text||''));const e2=s2?ok(s2):'不是合法的 JSON 場景';
+        if(!e2){s=s2;err='';}else if(s2&&!ok0(s2)){s=s2;err='';}else if(s&&!ok0(s)){err='';}
+        else if(!sent){kpost(key,{fail:e2});log('MIX A','Kinema 元件畫不出來（改顯示文字）：'+e2.slice(0,40));return;}}
       if(!err)send(s);log('MIX A','Kinema 元件完成 '+((T()-t)/1000).toFixed(1)+' 秒');
     }catch(e){console.warn('[mixa] kin',e);if(!sent)kpost(key,{fail:String(e.message||e)});log('MIX A','Kinema 元件失敗：'+String(e.message||e).slice(0,40));}}
   const shown=()=>A.frames.map(x=>x.final||x.raw);
@@ -15657,7 +15676,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   const CLOCK = '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>';
   /* 功能色：同一種事情在哪裡都是同一個顏色 */
   const C = { go: '#16a34a', pen: '#2563eb', er: '#ea580c', del: '#dc2626', cat: '#7c3aed', note: '#d97706', set: '#64748b', chat: '#0d9488', deep: '#4f46e5', think: '#7c3aed', speak: '#2563eb', conn: '#f59e0b' };
-  const tile = (sel, c) => `html body.ux ${sel}{color:${c}!important;background:color-mix(in srgb,${c} 13%,transparent)!important}` +
+  const tile = (sel, c) => `html body.ux ${sel}{color:${c}!important;background:color-mix(in srgb,${c} 13%,var(--pane,#fff))!important}` +  /* 底色要不透明：以前混透明，按鈕後面的東西（畫板、其他圖示）會透出來，看起來像疊在一起（12/20 右上角截圖） */
     `html body.ux ${sel} svg{stroke:${c}!important}`;
   /* 語音鍵寫三次 #vbtn：App 手機版有 body.v15m.live #v15kb #vbtn#vbtn 這種很高的優先權，要蓋得過 */
   const css = [
@@ -15673,8 +15692,11 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     '@keyframes uxBreath{0%{opacity:.55;transform:scale(1)}100%{opacity:0;transform:scale(var(--sx),var(--sy))}}',
     /* 連線中：橘色轉圈 */
     `html body.ux[data-ux=conn] #vbtn#vbtn#vbtn{background:${C.conn}!important;border-color:${C.conn}!important}`,
-    `html body.ux[data-ux=conn] #vbtn#vbtn#vbtn .uxR{border-color:${C.conn} transparent ${C.conn} transparent;animation:uxSpin .8s linear infinite}`,
-    '@keyframes uxSpin{to{transform:rotate(360deg)}}',
+    /* 轉圈的光沿著按鈕外框跑，外框本身不轉：以前是把整圈外框 rotate，按鈕一變成橫向長條，轉的就是一個長條框 → 兩段弧線斜斜劃過按鈕（12/20 截圖）。
+       現在外框形狀永遠跟按鈕一樣，只有亮的那兩段沿著框繞（conic-gradient 的角度在動），圓鈕、長條都一樣順 */
+    `html body.ux[data-ux=conn] #vbtn#vbtn#vbtn .uxR{border:0;padding:3px;background:conic-gradient(from var(--uxA),${C.conn} 0 22%,transparent 30% 50%,${C.conn} 50% 72%,transparent 80%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;animation:uxSpin .9s linear infinite}`,
+    '@property --uxA{syntax:"<angle>";inherits:false;initial-value:0deg}',
+    '@keyframes uxSpin{to{--uxA:360deg}}',
     /* 在聽你說：綠色，外圈跟著你的音量放大 */
     `html body.ux[data-ux=listen] #vbtn#vbtn#vbtn{background:${C.go}!important;border-color:${C.go}!important;box-shadow:0 0 0 0 transparent,0 6px 18px color-mix(in srgb,${C.go} 45%,transparent)!important}`,
     `html body.ux[data-ux=listen] #vbtn#vbtn#vbtn .uxR{border-color:color-mix(in srgb,${C.go} 70%,transparent)}`,
