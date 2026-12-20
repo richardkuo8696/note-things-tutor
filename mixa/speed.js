@@ -12,12 +12,15 @@
   const key = () => { let k = LS('ntut_claude_key').trim(); if (k) return k; k = LS('nqt_nbrain_key').trim(); if (/^sk-ant-/.test(k)) return k;
     try { const c = JSON.parse(LS('nt_dev') || 'null'); if (c && c.text && /^sk-ant-/.test(c.text.key || '')) return c.text.key; } catch (e) {} return ''; };
   const pre = u => { try { const l = document.createElement('link'); l.rel = 'preconnect'; l.href = u; l.crossOrigin = 'anonymous'; document.head.appendChild(l); } catch (e) {} };
-  pre(API); pre('https://api.elevenlabs.io');
-  try { const r = (LS('qw_relay') || 'https://qwen-relay.richardkuo8696.workers.dev').trim(); pre(new URL(r).origin); } catch (e) {}
+  /* 12/20 稽核：請求現在都改走伺服器（mixa/server.js），以前這裡還在預先連線 Anthropic、看 api.anthropic.com 的紀錄判斷「最近有沒有說話」，
+     永遠以為很久沒連線 → 上課中也每 50 秒多送一次預熱，而且真正要用的伺服器反而沒預先連。現在看伺服器網址。 */
+  const SRV = (window.__ntSrv && window.__ntSrv.base) || '';
+  const HOT = SRV ? SRV + '/claude/' : API;
+  pre(SRV ? new URL(SRV).origin : API);
 
-  /* 最後一次跟 Anthropic 說話的時間：看瀏覽器的資源紀錄（App、bridge、畫圖引擎的請求都算），不用包任何人的 fetch */
+  /* 最後一次跟 AI 伺服器說話的時間：看瀏覽器的資源紀錄（App、bridge、畫圖引擎的請求都算），不用包任何人的 fetch */
   let lastNet = 0, busy = false;
-  try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (e.name.startsWith(API)) lastNet = Date.now(); }).observe({ type: 'resource', buffered: true }); } catch (e) {}
+  try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (e.name.startsWith(HOT)) lastNet = Date.now(); }).observe({ type: 'resource', buffered: true }); } catch (e) {}
   const F = window.fetch.bind(window);
   function warm(why) { const k = key(); if (!k || busy || Date.now() - lastNet < 20000 || document.hidden || navigator.onLine === false) return;
     busy = true; lastNet = Date.now();

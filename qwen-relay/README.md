@@ -9,16 +9,18 @@
   - `DASHSCOPE_KEY`（Secret）千問金鑰
   - `ALLOWED_EMAILS`（Text）可以用 Google 登入的信箱，逗號分隔
   - `ACCESS_PASS`（Secret，可不填）通行密碼：App 裡不能用 Google 登入時用
-  - `SESSION_SECRET`（Secret，可不填）簽通行證的密鑰；不填就由 ANTHROPIC_KEY 推出來
-  - `DAILY_USD`（每天台灣時間 Claude 花費上限，預設 20）、`PER_MIN`（每分鐘請求上限，預設 150）
-- D1 資料庫 `note-things-spend` 記每天花費（綁定名稱 DB）。
+  - `SESSION_SECRET`（Secret，強烈建議設）簽通行證的密鑰；不填就由 ANTHROPIC_KEY 推出來（換 Claude 金鑰＝所有人重新登入）
+  - `DAILY_USD`（每天台灣時間 Claude 花費上限，預設 20）、`QWEN_DAILY_USD`（每天千問語音上限，預設 5）、`PER_MIN`（每台伺服器每分鐘請求上限，預設 150）
+  - `LEGACY_PASS_URL`（設 1 才讓舊頁面在網址 ?p= 放通行密碼；預設不收）
+- D1 資料庫 `note-things-spend`（綁定名稱 DB）：每天花費（spend，Claude 用日期、千問用 qw:日期；先預扣後結算）、撤銷名單（revoked、sess_min）、猜密碼次數（fails）、雲端用量（usage）。
 
 ## 網址
-- `POST /auth/google`、`POST /auth/pass` → 30 天通行證
-- `GET /me` → 通行證是否有效、今天花了多少
+- `POST /auth/google`、`POST /auth/pass` → 30 天通行證（密碼：同 IP 一小時錯 8 次、全站錯 40 次就暫停一小時）
+- `POST /auth/logout`（`{all:true}`＝這個帳號所有裝置）→ 通行證失效
+- `GET /me` → 通行證是否有效、今天 Claude 和語音各花了多少（`?lite=1` 只驗證）
 - `POST /claude/v1/messages` → Anthropic（只放行 opus/sonnet/haiku 5.5；串流原樣回傳）
-- `GET /ping`、`/ws`（`?p=通行證或通行密碼`）→ 千問即時語音
+- `GET /ping`、`/ws`（`?p=通行證`）→ 千問即時語音；聽寫按音訊秒數、念稿按字數記花費，到每日上限斷線（4429），單一連線最長 2 小時（4408）
 - `POST /ocr`（一頁圖 → 文字，qwen-vl-ocr）、`POST /ocr/sum`（逐頁文字 → 整份摘要、每頁一句、目錄，qwen-flash）→ 文字辨識；金鑰同 `DASHSCOPE_KEY`，花費算進同一個每日上限（`ocr.js`）
 
 ## 網站
-Cloudflare Pages 專案接同一個 repo（根目錄 `/`、沒有建置指令）。`functions/_middleware.js` 讓整個網站要先登入（cookie `nt_sess`，向這台伺服器的 `/me` 確認），沒登入只看得到 `login.html`。
+Cloudflare Pages 專案接同一個 repo（根目錄 `/`、沒有建置指令）。`functions/_middleware.js` 讓整個網站要先登入（HttpOnly cookie `nt_sess`，由網站的 `/auth/session` 發，向這台伺服器的 `/me?lite=1` 確認、快取 60 秒；伺服器暫時掛掉時 12 小時內驗過的照樣放行），沒登入只看得到 `login.html`。
