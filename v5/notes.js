@@ -71,3 +71,10 @@ window.__v5BarSize = function () { var n = document.querySelector('main > nav.gl
     } catch (e) { return null; }
   };
 })();
+
+/* 頁面總覽開著時按上方工具列或其他面板的鍵：總覽自動收起（12/20 介面重測：筆的設定面板被總覽蓋住，兩層疊在一起） */
+document.addEventListener('click', function (e) {
+  var pg = document.getElementById('nqPg'); if (!pg || !pg.classList.contains('on') || pg.contains(e.target)) return;
+  var t = e.target.closest && e.target.closest('nav button, aside button'); if (!t) return;
+  var x = pg.querySelector('button.x[aria-label="關閉"]'); if (x) x.click();
+}, true);

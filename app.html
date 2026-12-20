@@ -226,7 +226,7 @@ function palOf(L){const id=effId(L);let b;
     hair:dark?'rgba(255,255,255,.07)':mono?'#e5e5e5':'rgba(0,0,0,.08)',hi:dark?'rgba(255,255,255,.05)':'rgba(255,255,255,.7)',g1,g2,on:lum(g2)>.32?'#2a2216':'#ffffff',
     sh:dark?'0 1px 0 rgba(255,255,255,.05) inset,0 10px 30px rgba(0,0,0,.38),0 2px 6px rgba(0,0,0,.25)':(mono?'0 4px 16px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04)':'0 1px 0 rgba(255,255,255,.7) inset,0 10px 30px rgba(0,0,0,.08),0 2px 6px rgba(0,0,0,.05)')};}
 let P=null;
-function applyLook(){const L=look();P=palOf(L);const r=document.documentElement.style;
+function applyLook(){const L=look();P=palOf(L);if(!P.dark&&['system','light','dark'].includes(P.id)){P.s1='rgba(234,233,229,.86)';P.s2='rgba(214,213,209,.9)';P.bg='#d5d4d0';P.hair='rgba(0,0,0,.07)';}const r=document.documentElement.style;
   [['bg','bg'],['s1','s1'],['s2','s2'],['ink','ink'],['mut','mut'],['dim','dim'],['hair','hair'],['hi','hi'],['g1','g1'],['g2','g2'],['sh','sh']].forEach(([k,v])=>r.setProperty('--'+k,P[v]));
   document.querySelectorAll('.fr').forEach(f=>f.style.colorScheme=P.dark?'dark':'light');
   try{document.querySelector('meta[name=theme-color]').content=P.bg;}catch(e){}

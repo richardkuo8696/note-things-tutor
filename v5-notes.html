@@ -7283,6 +7283,14 @@ html.nq-narrow #nqCard.sized{max-width:min(62vw,420px)!important;max-height:42vh
    和學習模式深色同一種質感；自訂風格（data-nqstyle）照它自己的顏色。 */
 html:not([data-nqstyle]){--desk:#1e1c19!important}
 html:not([data-nqstyle]) body{background:radial-gradient(110% 90% at 50% 38%,#2f2a22 0%,#211f1b 48%,#161514 100%) fixed!important}
+/* 筆記本動畫（12/20 Richard：過渡不好看）：原本全部彈出都用很強的彈簧（從很小彈到 117% 再縮回），看起來跳、廉價。
+   全域彈簧改成輕微回彈；工具面板改成從按鈕下方輕輕落下、0.32 秒，不再從一個點長大。 */
+html{--spring:cubic-bezier(.25,1.12,.4,1)!important}
+aside[class*="_sheet_"]:not([data-side=left]):not([data-side=right]){animation:v5SheetIn .32s cubic-bezier(.22,1,.36,1) both!important}
+@keyframes v5SheetIn{from{opacity:0;transform:translateX(-50%) translateY(-8px) scale(.97)}to{opacity:1;transform:translateX(-50%)}}
+/* 淺色筆記頁（12/20 Richard：桌面調暗後，工具列、面板還是太亮）：預設淺色時，工具列與所有面板改成淡灰半透明＋毛玻璃，不是純白也不是黑。 */
+html:not([data-nqstyle])[data-theme=light]{--tint:rgba(214,213,209,.72)!important;--tint-strong:rgba(222,221,217,.9)!important;--nqSurf:rgba(224,223,219,.84)!important}
+@media (prefers-color-scheme:light){html:not([data-nqstyle]):not([data-theme=dark]){--tint:rgba(214,213,209,.72)!important;--tint-strong:rgba(222,221,217,.9)!important;--nqSurf:rgba(224,223,219,.84)!important}}
 </style><script>(function(){var e=document.getElementById("v5Css");try{var s=new CSSStyleSheet();s.replaceSync(e.textContent);document.adoptedStyleSheets=document.adoptedStyleSheets.concat([s]);e.remove();}catch(x){}})();</script>
 <script>
 /* v5 新版介面：筆記這一邊。檔案頁右上角的「＋」選單（匯入 PDF／圖片、空白筆記本、匯入備份）。 */
@@ -7358,6 +7366,13 @@ window.__v5BarSize = function () { var n = document.querySelector('main > nav.gl
     } catch (e) { return null; }
   };
 })();
+
+/* 頁面總覽開著時按上方工具列或其他面板的鍵：總覽自動收起（12/20 介面重測：筆的設定面板被總覽蓋住，兩層疊在一起） */
+document.addEventListener('click', function (e) {
+  var pg = document.getElementById('nqPg'); if (!pg || !pg.classList.contains('on') || pg.contains(e.target)) return;
+  var t = e.target.closest && e.target.closest('nav button, aside button'); if (!t) return;
+  var x = pg.querySelector('button.x[aria-label="關閉"]'); if (x) x.click();
+}, true);
 
 </script>
 <script id="ntTap">
