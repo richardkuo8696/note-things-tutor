@@ -384,6 +384,23 @@ window.__mixHub = { begin(meta) { const self = HUB.cur, T = self && self.turn; i
   Log.add('同步', '分鏡旁白接上語音' + (N.imm ? '（第一格馬上播）' : '（等前一段念完才換圖）'));
   return { id: N.id, ctx: planTranscript(), say: (k, d) => self.narSay(T, N, k, d), end: r => self.narEnd(T, N, r || {}) }; } };
 
+/* ---------- 「思考中」提示（12/20 Richard：AI 還沒開口時要看得出來在想，不要讓人白等） ----------
+   回合開始到第一段聲音真的開始播之間，顯示在語音鍵正上方（找不到語音鍵就放畫面上方）；只讀狀態、不碰回合流程，所以不會拖慢開口。localStorage tri_think=0 關。 */
+(() => { let el = null, since = 0;
+  const mk = () => { el = document.createElement('div'); el.id = 'triThink'; el.setAttribute('aria-live', 'polite');
+    el.innerHTML = '<span>思考中</span><i></i><i></i><i></i>';
+    const st = document.createElement('style'); st.textContent = '#triThink{position:fixed;left:50%;top:52px;transform:translate(-50%,6px);z-index:2147482000;pointer-events:none;display:flex;align-items:center;gap:5px;padding:7px 15px 7px 16px;border-radius:999px;font:600 14px/1 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;letter-spacing:.06em;color:#1d1d22;background:rgba(255,255,255,.92);box-shadow:0 2px 12px rgba(0,0,0,.12),0 0 0 1px rgba(0,0,0,.06);opacity:0;transition:opacity .18s ease,transform .18s ease}' +
+      '#triThink.on{opacity:1;transform:translate(-50%,0)}#triThink i{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.25;animation:triTh 1.1s infinite ease-in-out}#triThink i:nth-of-type(2){animation-delay:.18s}#triThink i:nth-of-type(3){animation-delay:.36s}' +
+      '@keyframes triTh{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}' +
+      'body[data-theme=ntd] #triThink,body[data-theme=deep] #triThink,body[data-theme=dark] #triThink{color:#eeede9;background:rgba(38,38,42,.92);box-shadow:0 2px 12px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.08)}';
+    document.head.appendChild(st); document.body.appendChild(el); };
+  setInterval(() => { try { const L = window.__triLive, T = L && L.turn, on = LS.get('tri_think', '1') !== '0' && !!T && !T.over && !T.cut && !T.firstAudio;
+      if (on && !since) since = now(); if (!on) since = 0;
+      const show = on && now() - since > 250;   /* 太短的等待不閃一下 */
+      if (show && !el && document.body) mk();
+      if (el && show) { const v = document.getElementById('vbtn'), r = v && v.getBoundingClientRect(); if (r && r.width && r.bottom > 0 && r.top < innerHeight) { el.style.left = (r.left + r.width / 2) + 'px'; el.style.top = Math.max(8, r.top - 46) + 'px'; } else { el.style.left = '50%'; el.style.top = '52px'; } }
+      if (el) el.classList.toggle('on', show); } catch (e) {} }, 120); })();
+
 /* ---------- 假連線：對 App 來說就是原本的語音 AI ---------- */
 class TriLive extends EventTarget {
   constructor(url) { super(); this.url = String(url); this.readyState = 0; this.protocol = ''; this.extensions = ''; this.bufferedAmount = 0; this.binaryType = 'blob';
