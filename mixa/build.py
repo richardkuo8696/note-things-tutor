@@ -58,7 +58,7 @@ TEACH = '【引入新概念的順序】（Richard 12/20）預設先讓學生觀�
 
 
 # Google 雲端硬碟同步（mixa/drive.js）的網頁用戶端 ID：公開資訊，不是密碼。Google Cloud 專案 note-things-drive（測試模式、drive.file）。
-GDRIVE_CID = '@@GDRIVE_CID@@'
+GDRIVE_CID = '728866418475-m7dno0bq9hv88nf3kot4150eru8gsl8h.apps.googleusercontent.com'
 J = lambda t: json.dumps(t, ensure_ascii=False)
 MB = 'window.__mixBrute()'
 BRUTE = '【教法：暴力破解模式（學生在設定選的）】這位學生要快：引入新概念時直接先給定理、公式或結論（一句話說它在講什麼），接著直接拆解（每個符號、每一項代表什麼、為什麼長這樣），馬上下結論；過程只留關鍵的一兩步，不鋪陳情境、不慢慢引導觀察。重點是幫他快速建立思路：點出看這類問題的觀點（從哪裡下手、抓哪個量），並主動連到他可能學過的相似觀念（例如講萬有引力時說它和庫侖定律長得一樣，都和距離平方成反比，差在質量換成電荷），再用一題例題快速解給他看。仍然要正確、關鍵步驟不能跳；名詞第一次出現時一句話說它是什麼。這是彈性原則：他說聽不懂或要慢一點，就放慢、補直覺。'

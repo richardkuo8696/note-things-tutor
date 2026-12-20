@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.0254）
+/* Note Things Beta：三段式語音轉接層（build 1220.0300）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -1368,7 +1368,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
 (() => {
   'use strict';
   if (window.__mixDrive) return;
-  const CID = (() => { try { return localStorage.getItem('mixa_gdrive_cid') || '@@GDRIVE_CID@@'; } catch (e) { return '@@GDRIVE_CID@@'; } })();
+  const CID = (() => { try { return localStorage.getItem('mixa_gdrive_cid') || '728866418475-m7dno0bq9hv88nf3kot4150eru8gsl8h.apps.googleusercontent.com'; } catch (e) { return '728866418475-m7dno0bq9hv88nf3kot4150eru8gsl8h.apps.googleusercontent.com'; } })();
   const SCOPE = 'https://www.googleapis.com/auth/drive.file', FOLDER = 'Note Things', FILE = '學習檔案.json', API = 'https://www.googleapis.com/drive/v3', UP = 'https://www.googleapis.com/upload/drive/v3';
   const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
   const ready = () => !!CID && !/@@/.test(CID);
