@@ -140,6 +140,7 @@ const SBV=(()=>{
   /* App 現在是不是深色：看畫板（或往上找到的第一個有底色的元素）的底色亮度 */
   function dkNow(){try{let e=document.getElementById('board')||document.body,c='';for(;e&&e.nodeType===1;e=e.parentElement){c=getComputedStyle(e).backgroundColor;const m=c.match(/[\d.]+/g);if(m&&(m.length<4||+m[3]>.5))break;c='';}
     if(!c)c=getComputedStyle(document.body).backgroundColor;const m=(c.match(/[\d.]+/g)||[255,255,255]).map(Number),lum=(0.2126*m[0]+0.7152*m[1]+0.0722*m[2])/255;return {dark:lum<.42,lum,bg:'rgb('+m[0]+','+m[1]+','+m[2]+')'};}catch(e){return {dark:false,lum:1,bg:'#fff'};}}
+  window.__mixShowing=()=>!!ov&&ov.style.display!=='none';
   function mount(){if(ov)return;mAR=arNow();
     ov=document.createElement('div');ov.id='sbOv';ov.style.cssText='position:fixed;display:none;overflow:hidden;background:#fff;pointer-events:none';
     /* 舞台（引擎的邏輯畫面）大小跟著畫板的實際大小：以前一律 1280 寬，手機畫板約 400 寬 → 整個畫面縮成 0.3 倍，字只剩 6–8px（12/20 截圖「字太小」的根因）。

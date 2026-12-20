@@ -514,7 +514,7 @@ class TriLive extends EventTarget {
         /* 話等圖：第一張圖還沒上板，聲音先收著；從第一段聲音算起最多等 1 秒 */
         const g = T.gate; if (g && !g.open) { if (!g.buf.length) g.timer = setTimeout(() => g.release('等圖 1 秒到，先開口'), +LS.get('beta_waitdraw', '1000') || 1000); g.buf.push(() => this.playAudio(T, a, al)); return; }
         this.playAudio(T, a, al); };
-    const endTts = () => { const fin = () => { T.ttsDone = true; this.maybeEnd(T); }; const g = T.gate; if (g && !g.open) g.buf.push(fin); else fin(); };
+    const endTts = () => { const fin = () => { if (MSYNC()) try { this.cueFinish(T); } catch (e) {} T.ttsDone = true; this.maybeEnd(T); }; const g = T.gate; if (g && !g.open) g.buf.push(fin); else fin(); };
     /* 語音實驗版「搶先回答」：還沒確認你講完時，聲音先收著（T.spec），確認聽到的字一樣才放出來 */
     T.out = out; T.endTts = endTts; if (o.spec) T.spec = Object.assign({ buf: [], fin: false, t: now() }, o.spec);
     T.tts = TTS.begin((a, al) => { if (this.turn !== T || T.cut) return; if (T.spec) { T.spec.buf.push([a, al]); return; } out(a, al); },
@@ -524,7 +524,7 @@ class TriLive extends EventTarget {
   playAudio(T, a, al) { if (this.turn !== T || T.cut) return;
         if (!T.firstAudio) { T.firstAudio = true; T.lat.voice = now(); T.a0 = now(); this.playEnd = now(); if (T.lat.t0) { G.lastVoice = (T.lat.voice - T.lat.t0) / 1000; UI.tick(); } }
         if (al && al.chars) al.chars.forEach((c, k) => T.marks.push({ t: T.aud + (al.charStartTimesMs[k] || 0), c }));
-        const ms = (a.length * 3 / 4) / 48; if (MSYNC()) this.cueScan(T, Math.max(this.playEnd, now()), al, ms); T.aud += ms; this.playEnd = Math.max(this.playEnd, now()) + ms;
+        const ms = (a.length * 3 / 4) / 48; if (MSYNC()) this.cueScan(T, Math.max(this.playEnd, now()), al, ms, a); T.aud += ms; this.playEnd = Math.max(this.playEnd, now()) + ms;
         this.emit({ serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: a } }] } } }); }
 
   say(T, s, flushNow) { if (T.cut) return; if (s) { T.said += s; T.curText += s; this.emit({ serverContent: { outputTranscription: { text: s } } }); }
@@ -557,11 +557,35 @@ class TriLive extends EventTarget {
   narFlush(T) { T.narOpen = true; (T.narList || []).forEach(N => { const q = N.q; N.q = []; q.forEach(x => typeof x === 'function' ? x() : this.narSay(T, N, x[0], x[1])); }); }
   heardOf(N) { return N ? N.frames.slice(0, Math.max(0, N.cur) + 1).join('') : ''; }
   /* 念稿逐字時間 → 每格第一個字開始播的時刻 → 叫畫面換格（沒有逐字時間就用每秒約 4.5 字估） */
-  cueScan(T, cs, al, ms) { T.cues = T.cues || [];
-    const fire = (c, at) => setTimeout(() => { if (T.cut || T.cueStop || this.turn !== T) return; c.N.cur = Math.max(c.N.cur, c.k); if (c.end) c.N.audDone = true; try { window.__sbv && window.__sbv.cue(c.N.id, c.k); } catch (e) {} }, Math.max(0, at - now()));
-    if (al && al.chars && al.chars.length) al.chars.forEach((ch, i) => { if (/\s/.test(ch)) return; const idx = T.alC || 0; T.alC = idx + 1;
-      while (T.cues.length && T.cues[0].pos <= idx) { const c = T.cues.shift(); fire(c, cs + (al.charStartTimesMs[i] || 0) + (c.extra || 0)); } });
-    else { const rt = (TTS.rate && TTS.rate()) || 0.0045, a0 = T.alC || 0; T.alC = a0 + ms * rt; while (T.cues.length && T.cues[0].pos <= T.alC) { const c = T.cues.shift(); fire(c, cs + Math.max(0, (c.pos - a0) / rt) + (c.extra || 0)); } } }
+  cueFire(T, c, at) { setTimeout(() => { if (T.cut || T.cueStop || this.turn !== T) return; c.N.cur = Math.max(c.N.cur, c.k); if (c.end) c.N.audDone = true; try { window.__sbv && window.__sbv.cue(c.N.id, c.k); } catch (e) {} }, Math.max(0, at - now())); }
+  cueScan(T, cs, al, ms, a) { T.cues = T.cues || [];
+    if (al && al.chars && al.chars.length) { al.chars.forEach((ch, i) => { if (/\s/.test(ch)) return; const idx = T.alC || 0; T.alC = idx + 1;
+      while (T.cues.length && T.cues[0].pos <= idx) { const c = T.cues.shift(); this.cueFire(T, c, cs + (al.charStartTimesMs[i] || 0) + (c.extra || 0)); } }); return; }
+    this.qwScan(T, cs, a, ms); this.qwResolve(T, false); }
+  /* 千問念稿沒有逐字時間（12/20 Richard：動畫有時比聲音快、有時比聲音慢）。
+     以前：整回合用同一個語速（字／毫秒）從頭往後估，語速差 10%，念到第 30 秒就差 3 秒，而且越念越偏；估得太慢時最後幾格要等下一段聲音才換，甚至不換。
+     現在：(1) 在聲音裡找句子之間的停頓；(2) 每格開頭的估計時間附近有停頓，就對齊到停頓結束（下一句開口那刻）；
+     (3) 對齊到的位置當新的起點，後面從這裡重估，誤差不再累積；(4) 聲音全部念完時，還沒換的格一定換。 */
+  qwScan(T, cs, a, ms) { const Q = T.qw || (T.qw = { aud: 0, sil: [], run: 0, vl: 0, anc: { a: 0, pos: 0 }, map: [] });
+    Q.map.push([Q.aud, cs]);
+    try { const b = atob(a || ''), n = b.length >> 1, W = 480;
+      for (let st = 0; st + W <= n; st += W) { let e = 0; for (let k = st; k < st + W; k += 4) { let v = b.charCodeAt(2 * k) | (b.charCodeAt(2 * k + 1) << 8); if (v > 32767) v -= 65536; e += v * v; }
+        const rms = Math.sqrt(e / (W / 4)), at = Q.aud + st / 24, ref = Q.vl || 1500;
+        if (rms > ref * 0.25) Q.vl = Q.vl ? Q.vl * 0.95 + rms * 0.05 : rms;
+        if (rms < Math.max(50, ref * 0.07)) { if (!Q.run) Q.run = at || 0.001; }
+        else { if (Q.run && at - Q.run >= 200) Q.sil.push(Math.max(0, at - 60)); Q.run = 0; } } } catch (e) {}
+    Q.aud += ms; }
+  qwWall(Q, x) { let w = null; for (const [a0, t0] of Q.map) { if (a0 <= x) w = t0 + (x - a0); else break; } return w === null ? now() : w; }
+  qwResolve(T, fin) { const Q = T.qw; if (!Q || !T.cues) return; const rt = (TTS.rate && TTS.rate()) || 0.0045;
+    while (T.cues.length) { const c = T.cues[0], est = Q.anc.a + Math.max(0, c.pos - Q.anc.pos) / rt, W = Math.min(2000, Math.max(700, (est - Q.anc.a) * 0.15));
+      if (!fin && Q.aud < est + W) break;
+      let tgt = Math.min(est, Q.aud), best = null;
+      Q.sil.forEach(t => { if (t > Q.anc.a + 150 && Math.abs(t - est) <= W && (best === null || Math.abs(t - est) < Math.abs(best - est))) best = t; });
+      if (best !== null) { tgt = best; Q.anc = { a: best, pos: c.pos }; }
+      else if (c.end && fin) tgt = Q.aud;
+      T.cues.shift(); this.cueFire(T, c, this.qwWall(Q, tgt) + (c.extra || 0)); } }
+  /* 這回合的聲音全部到了：剩下還沒換的格都要換（ElevenLabs 也一樣，放在最後一段聲音念完時） */
+  cueFinish(T) { if (T.qw) { this.qwResolve(T, true); return; } while (T.cues && T.cues.length) { const c = T.cues.shift(); this.cueFire(T, c, Math.max(now(), this.playEnd) + (c.extra || 0) - (c.end ? 0 : 300)); } }
 
   async opener(T) { const t0 = now(); let txt = '', done = false; const ac = new AbortController(); const onAbort = () => ac.abort(); T.ac.signal.addEventListener('abort', onAbort);
     return await new Promise(resolve => { const fin = why => { if (done) return; done = true; T.ac.signal.removeEventListener('abort', onAbort); try { ac.abort(); } catch (e) {}

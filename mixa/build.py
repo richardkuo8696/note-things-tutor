@@ -107,6 +107,10 @@ def page():
     s = sub1(s, "if(!LSG('v15_nb_off')){const n0=spoke,", "if(!LSG('v15_nb_off')&&!(window.__mixCont&&window.__mixCont())){const n0=spoke,", '同步時不催回答')
     # 教法兩種（Richard 12/20，設定裡切換，localStorage mixa_teach）：化繁為簡（預設：先觀察與鋪陳，再命名與定義）／暴力破解（先給定理、直接拆解、直接結論、快速解題、連到相似觀念）
     # 老師提示詞、教學路線、深度模式每次呼叫都重算，所以用執行時的三元式，切換後下一句就生效。主線 index.html 不動。
+    # 換深色／淺色：App 會重建畫板（Board.load(null)），畫板沒有 App 自己的圖就顯示待機畫面，MIX A 看到待機畫面就把分鏡收起來＝動畫被重置（12/20 Richard）。
+    # 分鏡顯示中只換顏色（分鏡引擎自己收主題訊息換色），不重建畫板。
+    s = sub1(s, "setTimeout(()=>{Board.load(null);Idle.draw(false);},300);",
+             "setTimeout(()=>{if(window.__mixShowing&&window.__mixShowing())return;Board.load(null);Idle.draw(false);},300);", '換主題不重置分鏡')
     s = teach_modes(s)
     js = (D / 'mix-voice.js').read_text(encoding='utf8')
     p = vb.sb_prompts()
