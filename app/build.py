@@ -172,6 +172,38 @@ SNAPCSS = ('#sx{display:none!important}'
            '#sdiv i{transition:background .2s,height .25s cubic-bezier(.34,1.56,.64,1),width .2s}'
            'body.snapT #sdiv i,body.snapN #sdiv i{background:var(--g1)!important;height:96px!important;width:6px!important}\n</style>')
 sh = rep(sh, '#bSplit.on svg{color:var(--g2)}' + UI2CSS, '#bSplit.on svg{color:var(--g2)}' + UI2CSS.replace('\n</style>', '') + SNAPCSS, 'app 並排吸附樣式')
+# 並排進出動畫（12/20 22:50 Richard：「並排模式一點進去其實沒有什麼動畫，就直接跳成並排了」）。
+# 根因：並排是直接改兩個 iframe 的 width／left（不能做 transition：每一格都會讓學習頁和筆記頁整頁重排，平板會卡），所以只能瞬間跳。
+# 做法：換並排狀態時用 View Transition：瀏覽器先拍下前後兩張畫面，用合成層把學習頁從整頁「收」到半邊、筆記從旁邊滑進來（離開時反過來），
+# 動畫期間兩個頁面都不用重排。不支援的瀏覽器或開了「減少動態」就照舊直接切換。
+sh = rep(sh, "function set(m,sp,keep){close();const prev=mode;mode=m;if(sp!==undefined)split=sp;",
+         "function set(m,sp,keep){if(!set.vt&&sp!==undefined&&!!sp!==split&&document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){"
+         "set.vt=1;const H=document.documentElement;H.classList.add('vtS',sp?'vtIn':'vtOut');let t;try{t=document.startViewTransition(()=>set(m,sp,keep));}catch(e){set.vt=0;H.classList.remove('vtS','vtIn','vtOut');return set(m,sp,keep);}"
+         "t.finished.finally(()=>{set.vt=0;H.classList.remove('vtS','vtIn','vtOut');});return;}"
+         "close();const prev=mode;mode=m;if(sp!==undefined)split=sp;", 'app 並排動畫')
+VTCSS = ('#fT{view-transition-name:ntL}#fN{view-transition-name:ntN}#sdiv{view-transition-name:ntDiv}#nav{view-transition-name:ntNav}'
+         '::view-transition-group(ntNav){animation-duration:.52s;animation-timing-function:cubic-bezier(.2,.85,.2,1)}'
+         'body.L:not(.S) #fN,body:is(.N,.Q):not(.S) #fT{view-transition-name:none}body:not(.S) #sdiv{view-transition-name:none}'
+         'html.vtS .fr{transition:none!important}'
+         '::view-transition-group(ntL),::view-transition-group(ntN),::view-transition-group(ntDiv){animation-duration:.52s;animation-timing-function:cubic-bezier(.2,.85,.2,1)}'
+         '::view-transition-image-pair(ntL),::view-transition-image-pair(ntN){overflow:clip;border-radius:inherit}'
+         '::view-transition-old(ntL),::view-transition-new(ntL),::view-transition-old(ntN),::view-transition-new(ntN){height:100%;width:auto;object-fit:none;animation-duration:.52s}'
+         '::view-transition-old(ntL),::view-transition-new(ntL){object-position:left center;left:0;right:auto}'
+         '::view-transition-old(ntL){animation:vtFade .16s linear both}::view-transition-new(ntL){animation:none;opacity:1}'
+         '@keyframes vtFade{to{opacity:0}}'
+         '::view-transition-old(ntN),::view-transition-new(ntN){object-position:left center;left:0;right:auto}'
+         '::view-transition-new(ntN):only-child{animation:vtNin .52s cubic-bezier(.2,.85,.2,1) both}'
+         '::view-transition-old(ntN):only-child{animation:vtNout .42s cubic-bezier(.4,0,.2,1) both}'
+         '::view-transition-new(ntL):only-child{animation:vtLin .52s cubic-bezier(.2,.85,.2,1) both}'
+         '::view-transition-old(ntL):only-child{animation:vtLout .42s cubic-bezier(.4,0,.2,1) both}'
+         '::view-transition-new(ntDiv):only-child{animation:vtDiv .5s cubic-bezier(.2,.85,.2,1) both}::view-transition-old(ntDiv):only-child{animation:vtDiv .3s ease reverse both}'
+         '@keyframes vtNin{from{transform:translateX(42%);opacity:0}60%{opacity:1}to{transform:none;opacity:1}}'
+         '@keyframes vtNout{to{transform:translateX(42%);opacity:0}}'
+         '@keyframes vtLin{from{transform:translateX(-42%);opacity:0}60%{opacity:1}to{transform:none;opacity:1}}'
+         '@keyframes vtLout{to{transform:translateX(-42%);opacity:0}}'
+         '@keyframes vtDiv{from{opacity:0;transform:scaleY(.3)}to{opacity:1;transform:none}}'
+         '\n</style>')
+sh = rep(sh, SNAPCSS.replace('\n</style>', '') + '\n</style>', SNAPCSS.replace('\n</style>', '') + VTCSS, 'app 並排動畫樣式')
 # 淺色預設風格（12/20 Richard：筆記頁桌面調暗後，工具列、面板、檔案頁還是太亮）：不要純白，改淡灰＋半透明（不是黑）
 sh = rep(sh, "function applyLook(){const L=look();P=palOf(L);",
          "function applyLook(){const L=look();P=palOf(L);if(!P.dark&&['system','light','dark'].includes(P.id)){P.s1='rgba(234,233,229,.86)';P.s2='rgba(214,213,209,.9)';P.bg='#d5d4d0';P.hair='rgba(0,0,0,.07)';}", 'app 淺色不要純白')
