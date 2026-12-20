@@ -140,7 +140,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1220.1532）
+/* Note Things Beta：三段式語音轉接層（build 1220.1607）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -18652,6 +18652,23 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   setTimeout(addToggle, 1200);
   if (off) return;
   B.classList.add('ui2');
+  /* 設定簡化（12/20 夜）：登入以下全是少用的進階項目（中轉網址、回音消除、對話記錄、安裝成 App、模型、效能記錄、清除記錄…），
+     一大串攤開看不懂 → 收進一個「進階」摺疊，元素原封不動搬進去（id 不變，儲存照常） */
+  const adv = () => {
+    const s = document.getElementById('settings');
+    if (!s || s.querySelector('#u2Adv')) return;
+    const srv = s.querySelector('.ntSrvInfo'), sv = s.querySelector('#sclose');
+    const last = sv && sv.closest('#settings > *');
+    if (!srv || !last || srv.parentElement !== s) return;
+    const d = document.createElement('details');
+    d.id = 'u2Adv';
+    d.innerHTML = '<summary>進階</summary>';
+    srv.after(d);
+    let n = d.nextSibling;
+    while (n && n !== last) { const x = n.nextSibling; d.appendChild(n); n = x; }
+  };
+  setTimeout(adv, 1300);
+  setTimeout(adv, 4000);
   const SP = 'cubic-bezier(.34,1.56,.64,1)';   /* 彈一下 */
   const EZ = 'cubic-bezier(.2,.8,.2,1)';
   const css = [
@@ -18727,6 +18744,23 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
       `html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn .uxR,html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn .uxR::before,html body.ux.ui2[data-ux=${k}] #vbtn#vbtn#vbtn .uxR::after{border-color:color-mix(in srgb,var(--accent) 55%,transparent)}`),
     'html body.ux.ui2:is([data-ux=conn],[data-ux=listen],[data-ux=think],[data-ux=speak]) #vbtn#vbtn#vbtn.uxHov{box-shadow:0 0 0 7px color-mix(in srgb,var(--accent) 16%,transparent),0 10px 26px color-mix(in srgb,var(--accent) 40%,transparent)!important}',
     'html body.ux.ui2[data-ux=conn] #vbtn#vbtn#vbtn .uxR{background:conic-gradient(from var(--uxA),var(--accent) 0 22%,transparent 30% 50%,var(--accent) 50% 72%,transparent 80%)}',
+    /* 外框把學習頁藏起來（在寫筆記、看檔案）時暫停所有常駐動畫；上課中不停，免得回來時狀態不同步 */
+    'html.u2off body:not(.live) *,html.u2off body:not(.live) *::before,html.u2off body:not(.live) *::after{animation-play-state:paused!important}',
+    /* 設定「雲端空間」的勾選框被設定頁通用 input 規則撐成 364×44 的大黑框、字掉到下一行：改回跟其他勾選一樣 18px、同一行 */
+    'html :is(#settings,#shSet) .mxCloudBlk label{display:flex!important;align-items:center;gap:8px;margin:8px 0!important;font-size:14px}',
+    'html :is(#settings,#shSet) .mxCloudBlk input[type=checkbox]{width:18px!important;height:18px!important;min-width:0!important;flex:none;margin:0 2px 0 0!important;padding:0!important;accent-color:var(--ink,#111)}',
+    /* 設定底部「關閉／儲存」黏在底部，但設定框有 20px 下內距，捲動時內容從按鈕下面露出來：黏到最底並把底色延伸下去 */
+    'html body.ui2 #settings>.row:has(#sclose){bottom:-24px!important;padding-bottom:36px!important;margin-bottom:-24px!important}',
+    /* 手機橫向：＋選單原本靠右下 12px，正好蓋住右側直立的語音膠囊 → 改放在膠囊左邊、垂直置中 */
+    'body.ui2.v15m.v15land #agMenu{right:92px!important;left:auto!important;top:50%!important;bottom:auto!important;translate:0 -50%;transform-origin:right center!important}',
+    '#u2Adv{margin:14px 0 6px;border:1px solid rgba(127,127,127,.28);border-radius:14px;padding:0 12px}',
+    '#u2Adv>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:12px 0;font-weight:600;font-size:14px}',
+    '#u2Adv>summary::-webkit-details-marker{display:none}',
+    '#u2Adv>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg);transition:transform .3s ' + EZ + ';opacity:.6}',
+    '#u2Adv[open]>summary::after{transform:rotate(225deg)}',
+    '#u2Adv[open]>:not(summary){animation:u2AdvIn .32s ' + EZ + ' both}',
+    '#u2Adv>:last-child{margin-bottom:12px}',
+    '@keyframes u2AdvIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}',
     /* ---------- 換主題：圓形擴散 ---------- */
     'html.u2wipe::view-transition-old(root),html.u2wipe::view-transition-new(root){animation:none;mix-blend-mode:normal}',
     'html.u2wipe::view-transition-new(root){animation:u2Wipe .6s ' + EZ + ' both}',

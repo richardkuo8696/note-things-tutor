@@ -111,6 +111,9 @@ $('bSplit').onclick=e=>{e.stopPropagation();set('L',!split);};
 setInterval(()=>$('bSplit').classList.toggle('on',split),500);
 $('bVer').onclick=e=>{e.stopPropagation();$('vmenu').classList.toggle('open');};
 addEventListener('click',()=>$('vmenu').classList.remove('open'));
+addEventListener('pointerdown',e=>{if(!(e.target.closest&&e.target.closest('#vmenu,#bVer')))$('vmenu').classList.remove('open');},true);
+/* 效能（12/20 夜）：寫筆記時學習頁只是藏起來（visibility），裡面的常駐動畫照跑、照重畫，閒置 CPU 多三分之一。藏起來時告訴學習頁暫停動畫（不影響上課中） */
+setInterval(()=>{try{const f=$('fT'),s=getComputedStyle(f),off=s.visibility==='hidden'||+s.opacity<.05;const h=win('T').document.documentElement;if(h.classList.contains('u2off')!==off)h.classList.toggle('u2off',off);}catch(e){}},400);
 ['T','N'].forEach(k=>{try{F[k].addEventListener('load',()=>{try{win(k).addEventListener('pointerdown',()=>$('vmenu').classList.remove('open'),true);}catch(e){}});}catch(e){}});
 const audOn=()=>{try{return localStorage.getItem('nt_media_audio')!=='0';}catch(e){return true;}};
 const audDraw=()=>{$('audN').textContent=audOn()?'媒體音量':'通話音量';$('audS').textContent=audOn()?'像看影片一樣用一般音量；外放被自己聲音打斷時改通話音量':'系統回音消除最穩；音量鍵調通話音量';};audDraw();
@@ -204,6 +207,26 @@ VTCSS = ('#fT{view-transition-name:ntL}#fN{view-transition-name:ntN}#sdiv{view-t
          '@keyframes vtDiv{from{opacity:0;transform:scaleY(.3)}to{opacity:1;transform:none}}'
          '\n</style>')
 sh = rep(sh, SNAPCSS.replace('\n</style>', '') + '\n</style>', SNAPCSS.replace('\n</style>', '') + VTCSS, 'app 並排動畫樣式')
+# 直向平板並排（12/20 夜）：800 寬左右各 400 太擠，筆記紙只剩中間一小塊 → 直向改上下並排（右撇子學習在上、筆記在下；左撇子相反），
+# 分隔軸變橫的、上下拖；進出動畫改從下面滑上來。橫向照舊左右。
+PORTCSS = ('@media (orientation:portrait){'
+           'body.S #fT{left:0!important;width:100%!important;top:0;height:var(--a)}'
+           'body.S #fN{left:0!important;width:100%!important;top:var(--a);height:var(--b)}'
+           'body.S.left #fN{top:0}body.S.left #fT{top:var(--b)}'
+           '#sdiv{left:0!important;right:0;width:auto!important;top:var(--a);bottom:auto!important;height:28px;margin:-14px 0 0!important;cursor:row-resize}'
+           'body.S.left #sdiv{top:var(--b)}'
+           '#sdiv i{width:56px!important;height:6px!important}body.snapT #sdiv i,body.snapN #sdiv i{width:96px!important;height:6px!important}'
+           '::view-transition-old(ntL),::view-transition-new(ntL),::view-transition-old(ntN),::view-transition-new(ntN){width:100%;height:auto;object-position:center top}'
+           '@keyframes vtNin{from{transform:translateY(42%);opacity:0}60%{opacity:1}to{transform:none;opacity:1}}'
+           '@keyframes vtNout{to{transform:translateY(42%);opacity:0}}'
+           '@keyframes vtLin{from{transform:translateY(-42%);opacity:0}60%{opacity:1}to{transform:none;opacity:1}}'
+           '@keyframes vtLout{to{transform:translateY(-42%);opacity:0}}'
+           '@keyframes vtDiv{from{opacity:0;transform:scaleX(.3)}to{opacity:1;transform:none}}'
+           '}\n</style>')
+sh = rep(sh, VTCSS, VTCSS.replace('\n</style>', '') + PORTCSS, 'app 直向上下並排樣式')
+sh = rep(sh, "d.addEventListener('pointermove',e=>{if(!on)return;let x=e.clientX/innerWidth*100;",
+         "d.addEventListener('pointermove',e=>{if(!on)return;let x=(matchMedia('(orientation:portrait)').matches?e.clientY/innerHeight:e.clientX/innerWidth)*100;", 'app 直向上下拖')
+sh = rep(sh, "function geo(){const W=innerWidth*(split?", "function geo(){const W=innerWidth*(split&&!matchMedia('(orientation:portrait)').matches?", 'app 直向並排寬度')
 # 淺色預設風格（12/20 Richard：筆記頁桌面調暗後，工具列、面板、檔案頁還是太亮）：不要純白，改淡灰＋半透明（不是黑）
 sh = rep(sh, "function applyLook(){const L=look();P=palOf(L);",
          "function applyLook(){const L=look();P=palOf(L);if(!P.dark&&['system','light','dark'].includes(P.id)){P.s1='rgba(234,233,229,.86)';P.s2='rgba(214,213,209,.9)';P.bg='#d5d4d0';P.hair='rgba(0,0,0,.07)';}", 'app 淺色不要純白')
