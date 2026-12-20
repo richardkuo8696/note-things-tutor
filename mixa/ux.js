@@ -91,6 +91,9 @@
     'html body.ux #v15mute svg{stroke:currentColor!important}',
     'html body.ux #ntq{background:var(--pane)!important;color:var(--ink)!important;border:1px solid var(--line)!important;box-shadow:0 2px 10px rgba(0,0,0,.08)!important;transition:color .28s ease,border-color .28s ease,background-color .28s ease,scale .08s ease!important}',
     'html body.ux #ntq .ntq-n{font-weight:600!important}',
+    /* 狀態提示 #upPill（讀檔、畫圖進度…）原本固定 top:18px right:24px，正好在右上角那排（深度模式、用量、靜音）底下，
+       被深度模式膠囊蓋住只露出「…鏡」「.0」（12/20 截圖）。電腦／平板改放在那排下面一行，同樣靠右。 */
+    'html body.ux:not(.v15m) #upPill{top:calc(var(--v15st,0px) + 62px)!important}',
     'html body.ux.uxDeepL #v15depth{left:calc(var(--v15sl,0px) + 12px)!important;right:auto!important}',
     'html body.ux #ntq.red{color:var(--ntq-warn)!important;border-color:var(--ntq-warn)!important}',
     /* ---------- 懸停（12/20 Richard：滑鼠或 S Pen 移到語音鍵上、還沒按下去，要有動畫）
