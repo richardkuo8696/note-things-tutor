@@ -18,6 +18,8 @@
     try { const o = JSON.parse(LSG('nt_srv_sess') || 'null'); return o && o.token && o.exp > Date.now() ? o.token : ''; } catch (e) { return ''; } };
   const enc = p => p.split('/').map(encodeURIComponent).join('/');
   const autoOn = () => LSG('mixa_cloud') !== '0', hoOn = () => LSG('mixa_cloud_ho') !== '0';
+  /* 上課紀錄要不要同步到雲端（Richard 12/20：本地一定有，雲端自己決定）。關掉＝只存在這台裝置 */
+  const lesOn = () => LSG('mixa_cloud_les') !== '0';
 
   /* ---------- 伺服器 ---------- */
   async function srvApi(method, path, body, type) {
@@ -80,7 +82,7 @@
         dirs[key] = id = nid; LSS('mixa_cloud_gdirs:' + dirsFor, JSON.stringify(dirs));
       }
       return id; }
-    const lid = p => { const m = /^study\/lessons\/([^/]+?)\.json$/.exec(p); return m && !/\.hl$/.test(m[1]) && m[1] !== 'pins' ? m[1] : null; };
+    const lid = p => { const m = /^study\/lessons\/([^/]+?)\.json$/.exec(p); return m && !/\.hl$/.test(m[1]) && m[1] !== 'pins' && m[1] !== 'deleted' ? m[1] : null; };
     async function list() {
       const r0 = root(), out = []; let pt = '';
       for (let i = 0; i < 20; i++) {
@@ -186,7 +188,7 @@
   async function toTrash(FS, k) { try { const v = await FS.get(k); if (v != null) await FS.put('trash/' + k, { t: Date.now(), v }); } catch (e) {} await FS.del(k); }
   async function emptyTrash(FS) { try { for (const k of (await FS.keys()).map(String).filter(k => /^trash\//.test(k))) { const o = await FS.get(k); if (!o || Date.now() - (o.t || 0) > 30 * 864e5) await FS.del(k); } } catch (e) {} }
 
-  let skipHo = 0, syncing = null, dirtyT = 0, state = { ok: null, msg: '', t: 0 };
+  let skipHo = 0, syncing = null, dirtyT = 0, state = { ok: null, msg: '', t: 0 }, lesSync = null;
   function dirty() { if (!autoOn() || !canRun()) return; clearTimeout(dirtyT); dirtyT = setTimeout(() => sync().catch(() => {}), 5000); }
   function sync() { if (syncing) return syncing; syncing = doSync().finally(() => { syncing = null; }); return syncing; }
   async function doSync() {
@@ -204,10 +206,15 @@
       }
       /* 2. 上課紀錄（IndexedDB mixa_study 的 lessons/…） */
       const FS = window.__mixStudy;
-      if (FS) {
+      if (FS && lesOn()) {
+        /* 刪除紀錄 deleted.json：使用者「自己刪」的課記在這裡，別台看到才跟著刪。
+           雲端超過 50 堂自動淘汰的不在裡面 → 別台的本機那份保留（12/20 Richard：本地跟雲端都要有；以前淘汰會連本機一起刪） */
+        const TOMB = 'study/lessons/deleted.json', idK = k => { const x = /^lessons\/(.+?)(\.hl)?\.(json|audio)$/.exec(k); return x ? x[1] : k; };
+        let tomb = []; if (have[TOMB]) { try { tomb = ((await unpack(await getBlob(TOMB))) || {}).ids || []; } catch (e) {} }
+        const tombN = tomb.length, gotNew = new Set();
         emptyTrash(FS);
         const m = sentMap(), keys = (await FS.keys()).map(String).filter(k => /^lessons\//.test(k)), local = new Set(keys);
-        const remote = {}; L.files.filter(f => /^study\/lessons\//.test(f.path) && f.path !== 'study/lessons/pins.json').forEach(f => { remote[localOf(f.path)] = f.path; });
+        const remote = {}; L.files.filter(f => /^study\/lessons\//.test(f.path) && f.path !== 'study/lessons/pins.json' && f.path !== TOMB).forEach(f => { remote[localOf(f.path)] = f.path; });
         /* 安全閥：一次要刪掉很多（超過 3 個且超過三成）時先不刪，多半是清單不完整或換了地方，不是使用者真的刪了 */
         const goneR = keys.filter(k => m['L:' + k] && !remote[k]).length, goneL = Object.keys(remote).filter(k => !local.has(k) && m['L:' + k]).length;
         const holdR = goneR > 3 && goneR > keys.length * 0.3, holdL = goneL > 3 && goneL > Object.keys(remote).length * 0.3;
@@ -215,15 +222,23 @@
         for (const k of keys) {
           const v = await FS.get(k); if (v == null) continue;
           const b = pack(v), bin = b.type !== 'application/json', h = await fnv(b), R = remoteOf(k, bin);
-          if (m['L:' + k] && !remote[k]) { if (holdR) continue; await toTrash(FS, k); delete m['L:' + k]; continue; }   /* 雲端刪了（自己刪或超過 50 堂被淘汰）→ 這台也刪（先放回收區） */
+          if (m['L:' + k] && !remote[k]) { if (holdR) continue; delete m['L:' + k];
+            if (tomb.includes(idK(k))) await toTrash(FS, k);   /* 別台自己刪的 → 這台也刪（先放回收區） */
+            else m['X:' + k] = 1;   /* 雲端自動淘汰的舊課 → 這台保留，也不再上傳（不然會一直傳上去又被淘汰） */
+            continue; }
+          if (m['X:' + k] && !remote[k]) continue;
           if (m['L:' + k] !== h || !remote[k]) { try { await upload(R, b, b.type, null, L); m['L:' + k] = h; } catch (e) { if (e.code === 'study') throw e; log('雲端', k + ' 上傳失敗：' + e.message); } }
         }
         for (const k of Object.keys(remote)) {
           if (local.has(k)) continue;
-          if (m['L:' + k]) { if (holdL) continue; await api('DELETE', remote[k]).catch(() => {}); delete m['L:' + k]; continue; }   /* 這台刪了 → 雲端也刪 */
-          try { const R = remote[k], v = await unpack(await getBlob(R), /\.bin$/.test(R)); await FS.put(k, v); m['L:' + k] = await fnv(pack(v)); } catch (e) { log('雲端', k + ' 下載失敗：' + e.message); }   /* 別台的 → 抓下來 */
+          if (m['L:' + k]) { if (holdL) continue; await api('DELETE', remote[k]).catch(() => {}); delete m['L:' + k]; if (!tomb.includes(idK(k))) tomb.push(idK(k)); continue; }   /* 這台刪了 → 雲端也刪，記進刪除紀錄 */
+          if (tomb.includes(idK(k))) continue;   /* 已經被刪的課（雲端垃圾桶還沒清）不要抓回來 */
+          try { const R = remote[k], v = await unpack(await getBlob(R), /\.bin$/.test(R)); await FS.put(k, v); m['L:' + k] = await fnv(pack(v)); delete m['X:' + k]; gotNew.add(idK(k)); } catch (e) { log('雲端', k + ' 下載失敗：' + e.message); }   /* 別台的 → 抓下來 */
         }
+        if (tomb.length !== tombN) { try { await upload(TOMB, pack({ ids: tomb.slice(-400) }), 'application/json', null, L); } catch (e) { log('雲端', '刪除紀錄上傳失敗：' + e.message); } }
         saveSent(m);
+        lesSync = { t: Date.now(), got: gotNew.size };
+        try { window.dispatchEvent(new CustomEvent('mixles', { detail: { got: gotNew.size } })); } catch (e) {}
       }
       state = { ok: true, msg: '已同步', t: Date.now() };
     } catch (e) { state = { ok: false, msg: e.setup ? '雲端空間還沒開通' : e.login ? '還沒登入' : e.message, t: Date.now() }; if (!e.setup && !e.login) log('雲端', '同步失敗：' + e.message); }
@@ -470,7 +485,7 @@
 
   /* 上課紀錄：每堂課一列，可釘選（不被自動淘汰）、在這台播放、刪除 */
   function lessonsOf(L) {
-    const by = {}; L.files.forEach(f => { const m = /^study\/lessons\/([^/]+?)\.(json|hl\.json|hl\.audio\.bin|hl\.audio\.json)$/.exec(f.path); if (!m || m[1] === 'pins') return; const o = by[m[1]] = by[m[1]] || { id: m[1], size: 0, hl: false, t: 0 }; o.size += f.size; o.t = Math.max(o.t, f.t); if (m[2] !== 'json') o.hl = true; else o.main = true; });
+    const by = {}; L.files.forEach(f => { const m = /^study\/lessons\/([^/]+?)\.(json|hl\.json|hl\.audio\.bin|hl\.audio\.json)$/.exec(f.path); if (!m || m[1] === 'pins' || m[1] === 'deleted') return; const o = by[m[1]] = by[m[1]] || { id: m[1], size: 0, hl: false, t: 0 }; o.size += f.size; o.t = Math.max(o.t, f.t); if (m[2] !== 'json') o.hl = true; else o.main = true; });
     return Object.values(by).filter(o => o.main).sort((a, c) => a.id < c.id ? 1 : -1);
   }
   async function pins() { try { return ((await unpack(await getBlob('study/lessons/pins.json'))) || {}).ids || []; } catch (e) { return []; } }
@@ -491,7 +506,8 @@
         try { await upload('study/lessons/pins.json', pack({ ids: nx }), 'application/json'); toast(on ? '已取消釘選' : '已釘選，這堂課不會被自動刪掉'); } catch (e) { toast('釘選失敗：' + e.message); } render(); });
       if (P.includes(o.id)) pb.classList.add('on');
       if (window.__mixLesson) add('play', '在這台播放', async x => { x.disabled = true; try { if (syncing) await syncing; else await sync(); } catch (e) {} close(); window.__mixLesson.open(o.id); });
-      delBtn(add, '', (m ? (+m[2]) + '/' + (+m[3]) + ' 的課' : o.id), async () => { const ks = last.files.filter(f => f.path.startsWith('study/lessons/' + o.id + '.')).map(f => f.path); for (const k of ks) await api('DELETE', k); });
+      delBtn(add, '', (m ? (+m[2]) + '/' + (+m[3]) + ' 的課' : o.id), async () => { const ks = last.files.filter(f => f.path.startsWith('study/lessons/' + o.id + '.')).map(f => f.path); for (const k of ks) await api('DELETE', k);
+        let tb = []; try { tb = ((await unpack(await getBlob('study/lessons/deleted.json'))) || {}).ids || []; } catch (e) {} if (!tb.includes(o.id)) { tb.push(o.id); await upload('study/lessons/deleted.json', pack({ ids: tb.slice(-400) }), 'application/json').catch(() => {}); } });
       box.appendChild(r);
     }
   }
@@ -619,8 +635,24 @@
   /* 上課紀錄存檔／刪檔時記得同步（lessons.js 用的就是 window.__mixStudy 這個物件） */
   function hookStudy() { const S = window.__mixStudy; if (!S || S.__cloud) return !!S; S.__cloud = 1; const p = S.put, dl = S.del; S.put = (k, v) => p(k, v).then(r => { dirty(); return r; }); S.del = k => dl(k).then(r => { dirty(); return r; }); return true; }
   { let n = 0; const t = setInterval(() => { if (hookStudy() || ++n > 40) clearInterval(t); }, 500); }
-  setTimeout(() => { if (autoOn() && canRun()) sync().catch(() => {}); }, 4000);
-  setInterval(() => { if (autoOn() && canRun() && document.visibilityState === 'visible') sync().catch(() => {}); }, 5 * 60e3);
+  /* 換裝置／重開後權杖不在：App 有原生授權就不跳畫面直接拿（之前授權過才拿得到），網頁要使用者按一下（Google 登入彈窗要手勢）。
+     以前只有「權杖還在」才同步，App 重開後上課紀錄永遠不會自己同步。 */
+  async function wake(interactive) {
+    const d = window.__mixDrive; if (!useDrive()) return !!token(); if (canRun()) return true;
+    if (!d || !d.ok || !d.ok() || d.inApp || !d.on()) return false;
+    if (!interactive && !d.native) return false;
+    try { await Promise.race([d.token(!!interactive), new Promise((_, no) => setTimeout(() => no(new Error('授權逾時')), interactive ? 120e3 : 15e3))]); } catch (e) { return false; }
+    return canRun(); }
+  /* 上課紀錄頁的「立即同步」：沒連過就走連接流程（選資料夾），連過就拿權杖再同步 */
+  async function syncNow() {
+    const d = window.__mixDrive;
+    if (useDrive() && d && d.ok && d.ok() && !d.inApp && (!d.on() || !d.folder())) { await d.sync(true); }
+    else if (!(await wake(true))) throw new Error(useDrive() ? (d && d.inApp ? '這個 App 版本不能連雲端硬碟，請更新 App 或用網頁版' : '還沒連上 Google 雲端硬碟') : '還沒登入');
+    await sync(); if (!state.ok) throw new Error(state.msg || '同步失敗'); return lesSync; }
+  const auto = () => { if (autoOn() && document.visibilityState === 'visible') wake(false).then(ok => ok && sync()).catch(() => {}); };
+  setTimeout(auto, 4000);
+  setInterval(auto, 5 * 60e3);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !syncing && (!state.t || Date.now() - state.t > 60e3)) auto(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && autoOn() && canRun()) { clearTimeout(dirtyT); sync().catch(() => {}); } });
 
   /* ---------- 老師讀雲端檔案（12/20 根因：老師沒有工具、也不知道有哪些檔案，只能說「連不到」） ----------
@@ -702,5 +734,5 @@
   setTimeout(() => { if (canRun()) list().catch(() => {}); }, 2500);
   { let t = 0; window.addEventListener('mixocr', () => { clearTimeout(t); t = setTimeout(() => { if (R && R.style.display === 'flex' && last) try { render(); } catch (e) {} paintBlk(); }, 400); }); }
 
-  window.__mixCloud = { block, thaw, tools, own, call, readText, afterConnect, askReconnect, heard, open, close, sync, dirty, handout, list, upload, api, gd: GD, state: () => state, _pack: pack, _unpack: unpack, _zip: zip };
+  window.__mixCloud = { syncNow, lesOn, wake, lesState: () => lesSync, linked: () => { const d = window.__mixDrive; return useDrive() ? !!(d && d.on && d.on()) : !!token(); }, block, thaw, tools, own, call, readText, afterConnect, askReconnect, heard, open, close, sync, dirty, handout, list, upload, api, gd: GD, state: () => state, _pack: pack, _unpack: unpack, _zip: zip };
 })();

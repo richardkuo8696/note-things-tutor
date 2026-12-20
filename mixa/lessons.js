@@ -98,6 +98,8 @@
     'background:var(--mxbg,#fff);color:var(--mxfg,#111);box-shadow:0 10px 40px rgba(0,0,0,.25);border:1px solid rgba(127,127,127,.3);font:14px/1.55 -apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;text-align:left}' +
     '.mxCard b{display:block;font-size:16px;margin-bottom:6px}.mxCard p{margin:0 0 12px;opacity:.8}.mxCard .row{display:flex;gap:8px;flex-wrap:wrap}' +
     '.mxBtn{flex:1 1 auto;min-height:40px;padding:8px 14px;border-radius:10px;border:1px solid rgba(127,127,127,.45);background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}' +
+    '#mxRec .cs{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid rgba(127,127,127,.18);font-size:13px}#mxRec .cs .tx{flex:1 1 200px;min-width:0}#mxRec .cs .tx b{display:block;font-size:13px}#mxRec .cs .tx small{display:block;opacity:.65}' +
+    '#mxRec .cs .mxBtn{flex:0 0 auto;min-height:34px;padding:5px 12px}#mxRec .cs label{display:flex;align-items:center;gap:6px;opacity:.85;cursor:pointer}' +
     '.mxBtn.pri{background:var(--mxfg,#111);color:var(--mxbg,#fff);border-color:transparent}.mxBtn:disabled{opacity:.45;cursor:default}' +
     '.mxBar{height:6px;border-radius:3px;background:rgba(127,127,127,.25);overflow:hidden;margin:4px 0 12px}.mxBar i{display:block;height:100%;width:0;background:var(--mxfg,#111);transition:width .3s}' +
     '#mxRec{position:fixed;inset:0;z-index:2147483600;display:none;flex-direction:column;background:var(--mxbg,#fff);color:var(--mxfg,#111);font:14px/1.5 -apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;text-align:left}' +
@@ -227,7 +229,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
   let R = null, PL = null;
   function root() {
     if (R) return R; addCss(); R = document.createElement('div'); R.id = 'mxRec';
-    R.innerHTML = '<div class="hd">' + ib('back', '返回') + '<b>上課紀錄</b></div><div class="ls"></div>' +
+    R.innerHTML = '<div class="hd">' + ib('back', '返回') + '<b>上課紀錄</b></div><div class="cs"></div><div class="ls"></div>' +
       '<div class="pl"><div class="stg"></div><div class="sub"></div><div class="ctl">' + ib('prev', '上一格') + ib('play', '播放') + ib('next', '下一格') +
       '<div class="prog"><i></i><u></u></div><span class="tm">0:00 / 0:00</span>' + ib('cc', '字幕') + '<div class="seg"><button type="button" data-v="hl">精華版</button><button type="button" data-v="raw">原版</button></div></div><div class="ch"></div></div>';
     document.body.appendChild(R);
@@ -246,7 +248,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
     await flushNow(); if (id) openPl(id, mode || 'hl'); else showList(); }
   function close() { stopPl(); if (R) R.style.display = 'none'; if (/#lessons/.test(location.hash)) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
   async function showList() {
-    PL = null; R.querySelector('.pl').style.display = 'none'; const ls = R.querySelector('.ls'); ls.style.display = 'block'; R.querySelector('.hd b').textContent = '上課紀錄'; ls.textContent = '讀取中…';
+    PL = null; R.querySelector('.pl').style.display = 'none'; csPaint(); const ls = R.querySelector('.ls'); ls.style.display = 'block'; R.querySelector('.hd b').textContent = '上課紀錄'; ls.textContent = '讀取中…';
     let ks = []; try { ks = (await FS.keys()).map(String); } catch (e) { ls.textContent = '讀不到上課紀錄：' + (e.message || e); return; }
     const ids = ks.filter(k => /^lessons\/[^/]+\.json$/.test(k) && !/\.hl\.json$/.test(k)).map(k => k.slice(8, -5)).sort().reverse();
     ls.innerHTML = ''; if (!ids.length) { ls.textContent = '還沒有上課紀錄。上一堂 MIX A 的課，畫面和老師講的話就會存在這裡。'; return; }
@@ -261,6 +263,28 @@ says 的數量要等於那一段的格數。不要其他文字。`;
       if (!making.has(id)) bt(h ? '重新整理精華' : '整理成精華影片', x => { x.disabled = true; x.textContent = '整理中…'; make(id); });
       let arm = 0; bt('刪除', x => { if (Date.now() - arm > 4000) { arm = Date.now(); x.textContent = '再按一次確定刪除'; return; } Promise.all([FS.del(P.les(id)), FS.del(P.hl(id)), FS.del(P.au(id))]).then(() => { if (L && L.id === id) { L = null; refs = []; } showList(); }); });
       it.appendChild(row); it.onclick = () => openPl(id, h ? 'hl' : 'raw'); ls.appendChild(it); } }
+
+  /* ---------- 同步列（Richard 12/20：上課紀錄本地一定有，雲端自己決定要不要；換裝置要看得到） ---------- */
+  let csBusy = '';
+  function csPaint() {
+    const cs = R && R.querySelector('.cs'); if (!cs) return; const C = window.__mixCloud;
+    cs.style.display = C && C.syncNow && !PL ? 'flex' : 'none'; if (!C || !C.syncNow) return;
+    const linked = C.linked(), lo = C.lesOn(), st = C.state(), ls = C.lesState();
+    const hm = t => new Date(t).toLocaleTimeString('zh-TW', { hour12: false, hour: '2-digit', minute: '2-digit' });
+    let b = '', sm = '', btn = '';
+    if (!linked) { b = '只存在這台裝置'; sm = '想在手機、電腦等別台裝置看，可以連接你自己的 Google 雲端硬碟（選用）'; btn = '連接雲端硬碟'; }
+    else if (!lo) { b = '只存在這台裝置'; sm = '雲端同步已關，打開就會存一份到你的雲端硬碟'; }
+    else { b = '這台裝置＋你的雲端硬碟'; btn = '立即同步';
+      sm = csBusy || (ls && st.ok ? '已同步 ' + hm(ls.t) + (ls.got ? '，從別台抓到 ' + ls.got + ' 個檔案' : '') : st.ok === false && st.msg ? st.msg + '（按「立即同步」）' : '還沒同步過這台，按「立即同步」');
+      if (LSG('mixa_cloud') === '0') sm += '（自動同步關著，只有按才會同步）'; }
+    cs.innerHTML = '<div class="tx"><b></b><small></small></div>'; cs.querySelector('b').textContent = b; cs.querySelector('small').textContent = sm;
+    if (linked) { const lb = document.createElement('label'); lb.innerHTML = '<input type="checkbox"><span>同步到雲端</span>'; const cb = lb.firstChild; cb.checked = lo;
+      cb.onchange = () => { try { localStorage.setItem('mixa_cloud_les', cb.checked ? '1' : '0'); } catch (e) {} csPaint(); if (cb.checked) go(); }; cs.appendChild(lb); }
+    if (btn) { const x = document.createElement('button'); x.type = 'button'; x.className = 'mxBtn' + (linked ? '' : ' pri'); x.textContent = csBusy ? '同步中…' : btn; x.disabled = !!csBusy; x.onclick = go; cs.appendChild(x); }
+    function go() { if (csBusy) return; csBusy = '同步中…'; csPaint();
+      C.syncNow().then(() => { csBusy = ''; showList(); }).catch(e => { csBusy = ''; csPaint(); const s2 = cs.querySelector('small'); if (s2) s2.textContent = (e && e.message) || '同步失敗'; }); }
+  }
+  addEventListener('mixles', e => { if (!R || R.style.display !== 'flex' || PL) return; if (e.detail && e.detail.got) showList(); else csPaint(); });
 
   /* 播放器：分鏡引擎（mixa/engine.html，跟上課同一個）用「跟著語音換格」模式，一格一段聲音；原版沒有聲音就照原本的時間 */
   let fr = null, ready = false, rid = 0; const pend = new Map(); let SW = 1280, SH = 800, ctx = null;
@@ -280,7 +304,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
     fr.remove(); fr = null; await mountFr(); if (PL !== P2 || P2.dead) return; Object.entries(P2.l.kin || {}).forEach(([key, spec]) => post({ cmd: 'kin', key, spec }));
     P2.item = -1; const off = P2.off; await show(P2.n); P2.off = off; if (was) startClip(); }
   function stopPl() { if (!PL) return; PL.dead = true; try { PL.src && PL.src.stop(); } catch (e) {} clearTimeout(PL.tm); cancelAnimationFrame(PL.raf); if (fr) { post({ cmd: 'stop', id: 'x' }); fr.remove(); fr = null; } PL = null; }
-  async function openPl(id, mode) {
+  async function openPl(id, mode) { { const c = R && R.querySelector('.cs'); if (c) c.style.display = 'none'; }
     stopPl(); const ls = R.querySelector('.ls'); ls.style.display = 'none'; const pl = R.querySelector('.pl'); pl.style.display = 'flex'; R.querySelector('.sub').textContent = '讀取中…';
     let l = null, h = null, au = null; try { l = await FS.get(P.les(id)); h = await FS.get(P.hl(id)); if (h && mode === 'hl') au = await FS.get(P.au(id)); } catch (e) {}
     if (!l) { R.querySelector('.sub').textContent = '找不到這堂課'; return; } if (mode === 'hl' && !h) mode = 'raw';
@@ -330,7 +354,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
     if (!document.body) return; addCss();
     ['settings', 'shSet'].forEach(id => { const host = document.getElementById(id); if (!host || host.querySelector('.mxRecBlk')) return;
       const d = document.createElement('div'); d.className = 'mxRecBlk';
-      d.innerHTML = '<b>上課紀錄</b><small>每堂課的畫面和老師講的話會存在這台裝置。下課時可以整理成精華影片（用你的聲音重新配音），之後重播、跳格、看字幕。</small><label><input type="checkbox"><span>記錄上課</span></label><button type="button">打開上課紀錄</button>';
+      d.innerHTML = '<b>上課紀錄</b><small>每堂課的畫面和老師講的話會存在這台裝置；連了 Google 雲端硬碟就會同步一份，換裝置也看得到（選用，可在上課紀錄頁關掉）。下課時可以整理成精華影片（用你的聲音重新配音），之後重播、跳格、看字幕。</small><label><input type="checkbox"><span>記錄上課</span></label><button type="button">打開上課紀錄</button>';
       const cb = d.querySelector('input'); cb.checked = on(); cb.onchange = () => { try { localStorage.setItem('mixa_rec', cb.checked ? '1' : '0'); } catch (e) {} };
       d.querySelector('button').onclick = () => open();
       const after = host.querySelector('.mxLpBlk') || host.querySelector('.mxTeachBlk') || host.querySelector(id === 'settings' ? 'h2' : 'h3'); after ? after.insertAdjacentElement('afterend', d) : host.prepend(d); });
