@@ -133,6 +133,19 @@ sh = rep(sh, "else if(id==='system')b=PAL[sysDark.matches?'dark':'light'];",
          "else if(id==='system')b=PAL[(window.__ntLD!=null?window.__ntLD:sysDark.matches)?'dark':'light'];", 'app 外框跟學習深淺')
 THEMEJS = "setInterval(()=>{let t='';try{t=win('T').document.body.dataset.theme||'';}catch(e){}if(!/^nt[dl]$/.test(t))return;const d=t==='ntd';if(d===window.__ntLD)return;window.__ntLD=d;try{applyLook();}catch(e){}},400);\n"
 sh = rep(sh, "F.T.src='app-learn.html';", THEMEJS + "F.T.src='app-learn.html';", 'app 外框跟學習深淺程式')
+# 並排（12/20 Richard）：拿掉「結束並排」鈕；分隔軸拖到最左／最右就吸附收起那一側（結束並排）。
+# 拖過門檻時那一側先變淡、分隔軸亮起，放手才收；沒過門檻照舊只調寬度。學習那邊的比例 x：x<12 收學習（只留筆記），x>88 收筆記（只留學習）。
+sh = rep(sh, "d.addEventListener('pointermove',e=>{if(!on)return;let x=e.clientX/innerWidth*100;if(B.classList.contains('left'))x=100-x;spv=SP(Math.round(x*10)/10);geo();});",
+         "d.addEventListener('pointermove',e=>{if(!on)return;let x=e.clientX/innerWidth*100;if(B.classList.contains('left'))x=100-x;window.__spRaw=x;B.classList.toggle('snapT',x<12);B.classList.toggle('snapN',x>88);spv=SP(Math.round(x*10)/10);geo();});", 'app 並排吸附 move')
+sh = rep(sh, "const up=()=>{if(!on)return;on=false;B.classList.remove('drag');",
+         "const up=()=>{if(!on)return;on=false;B.classList.remove('drag');const sT=B.classList.contains('snapT'),sN=B.classList.contains('snapN');B.classList.remove('snapT','snapN');window.__spRaw=null;"
+         "if(sT||sN){spv=SP(+localStorage.getItem('v5_split')||50);set(sT?nMode():'L',false);return;}", 'app 並排吸附 up')
+SNAPCSS = ('#sx{display:none!important}'
+           'body.S .fr{transition:opacity .25s ease,filter .25s ease,transform var(--T) var(--ez),visibility 0s}'
+           'body.snapT #fT,body.snapN #fN{opacity:.28!important;filter:saturate(.4)}'
+           '#sdiv i{transition:background .2s,height .25s cubic-bezier(.34,1.56,.64,1),width .2s}'
+           'body.snapT #sdiv i,body.snapN #sdiv i{background:var(--g1)!important;height:96px!important;width:6px!important}\n</style>')
+sh = rep(sh, '#bSplit.on svg{color:var(--g2)}' + UI2CSS, '#bSplit.on svg{color:var(--g2)}' + UI2CSS.replace('\n</style>', '') + SNAPCSS, 'app 並排吸附樣式')
 # 筆記、出題合併（12/20 Richard：不要再分筆記跟出題，全部在筆記裡解決；出題變成檔案頁左側的「出題」主資料夾，AI 出的題目也放那裡）。
 # 分頁只留「學習」「筆記」；按「筆記」回到目前打開的那本（筆記或出題庫都可以，不再強制切回筆記庫），選取框在出題庫時也停在「筆記」。
 import re as _re
