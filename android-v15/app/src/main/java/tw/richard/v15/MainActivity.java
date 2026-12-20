@@ -116,6 +116,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "NativePocket");
         web.addJavascriptInterface(new PrintBridge(), "NativeNotes");
         web.addJavascriptInterface(new AgentBridge(), "NativeAgent");
+        web.addJavascriptInterface(new NTAuth(this, web), "NTAuth");
         take(getIntent());
         askFirst();
         web.setWebViewClient(new WebViewClient() {
