@@ -18,6 +18,8 @@
   const arrow = (sv, x1, y1, x2, y2, c, w, k) => { const g = el('g', { 'data-k': k || null }, sv); el('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': w || 2.2, 'stroke-linecap': 'round' }, g); arrowHead(g, x1, y1, x2, y2, c); return g; };
   const ph = () => AW() < 760;
   const clip = (sv, x, y, w, h) => { const id = 'cl' + Math.random().toString(36).slice(2, 8), d = sv.querySelector('defs') || el('defs', {}, sv), c = el('clipPath', { id }, d); el('rect', { x, y, width: w, height: h }, c); return `url(#${id})`; };
+  /* 素描類 realc 不反相：深色模式下要墊一張「畫紙」，黑字黑線才看得到 */
+  const paper = (sv, w, h, x0, y0) => { const r = el('rect', { x: (x0 || 0) - 8, y: (y0 || 0) - 8, width: w + 16, height: h + 16, rx: 12, fill: '#f7f6f2', 'data-k': 'paper' }); sv.insertBefore(r, sv.firstChild); sv.classList.add('realc'); };
   const fin = (sv, w, h, x0, y0) => { sv.setAttribute('data-fixed', `${x0 || 0} ${y0 || 0} ${w} ${h}`); sv.dataset.minf = '17'; return sv; };
   /* 座標框：回傳 X(v)、Y(v) 換算；log:true 時 x 是對數刻度 */
   const axes = (sv, o) => { const { x, y, w, h, xr, yr, k } = o, lg = !!o.log, L = v => lg ? Math.log10(v) : v;
@@ -680,7 +682,7 @@
     const zones = [['高光', cx + lx * Rr * .5, cy + ly * Rr * .5, '最亮的一點，留白'], ['亮面', cx + lx * Rr * .15, cy + ly * Rr * .15, '受光面'], ['明暗交界線', cx - lx * Rr * .35, cy - ly * Rr * .35, '最暗的地方，決定立體感'], ['反光', cx - lx * Rr * .86, cy - ly * Rr * .86, '地面反射的微光，比亮面暗'], ['投影', cx - lx * Rr * 1.1, cy + Rr * .92, '最貼近物體處最黑']];
     const tx0 = small ? 10 : 400, lyy = small ? cy + Rr + 80 : 40; zones.forEach(([n, x, y, d], i) => { const g = el('g', { 'data-k': 'sd:z' + i }, sv), yt = lyy + i * (small ? 26 : 50); el('circle', { cx: x, cy: y, r: 6, fill: ORG, stroke: '#fff', 'stroke-width': 2 }, g); txt(g, String(i + 1), x, y - 10, { size: 13, weight: 800, fill: ORG }); txt(g, `${i + 1}. ${n}`, tx0, yt, { size: 16, weight: 800, anchor: 'start' }); txt(g, d, tx0 + (small ? 130 : 0), yt + (small ? 0 : 20), { size: 13, fill: SUB, anchor: 'start' }); fadeIn(g, 1 + i * .45); });
     /* 明度尺 */ const vy = small ? lyy + 5 * 26 + 20 : cy + Rr + 70; for (let i = 0; i < 9; i++) { const v = Math.round(255 - i * 255 / 8), r = el('rect', { x: 10 + i * 36, y: vy, width: 36, height: 30, fill: `rgb(${v},${v},${v})`, stroke: '#b9b9c2', 'stroke-width': .8, 'data-k': 'sd:v' + i }, sv); fadeIn(r, 2.6 + i * .05); } T(sv, p.note || '明度 1（白）→ 9（黑）：先分大塊亮暗，再畫中間調', 10, vy + 52, { size: 13, fill: SUB, anchor: 'start', k: 'sd:vt' });
-    sv.classList.add('realc'); return fin(sv, small ? 340 : 680, vy + 62, 0, 20); };
+    paper(sv, small ? 340 : 680, vy + 42, 0, 20); return fin(sv, small ? 340 : 680, vy + 62, 0, 20); };
 
   /* ---------- proportion：人臉或全身比例（素描、人物畫）。輔助線一條條畫出：臉＝眼睛在頭高一半、三庭五眼；全身＝8 頭身各節點 ---------- */
   R.proportion = async p => {
@@ -719,7 +721,7 @@
       if (d) { const pa = el('path', { d, fill: 'none', stroke: '#2a2a2e', 'stroke-width': 1.3, 'stroke-linecap': 'round' }, lay); drawIn(pa, .3 + i * .5, 1.6); } else fadeIn(lay, .3 + i * .5, 1);
       txt(g, names[ty] || ty, x0 + S / 2, y0 + S + 26, { size: 16, weight: 800 }); txt(g, '淺 → 深', x0 + S / 2, y0 + S + 46, { size: 12, fill: SUB }); fadeIn(g, .1 + i * .5, .3); });
     const rows = small ? Math.ceil(types.length / 2) : 1; let yb = rows * (S + 60) + 14; G.wrap(p.note || '線越密、越多層交叉 → 越暗；順著物體的形狀排線會更有立體感', 14, (small ? 2 : Math.min(4, types.length)) * (S + gp) - 10).forEach((t, i) => { T(sv, t, 0, yb + i * 22, { size: 14, weight: 700, fill: INK, anchor: 'start', k: 'ht:n' + i }); if (i) yb += 0; }); yb += 22 * (G.wrap(p.note || '線越密、越多層交叉 → 越暗；順著物體的形狀排線會更有立體感', 14, (small ? 2 : Math.min(4, types.length)) * (S + gp) - 10).length - 1);
-    sv.classList.add('realc'); return fin(sv, (small ? 2 : Math.min(4, types.length)) * (S + gp), yb + 12, 0, 0); };
+    paper(sv, (small ? 2 : Math.min(4, types.length)) * (S + gp), yb + 12, 0, 0); return fin(sv, (small ? 2 : Math.min(4, types.length)) * (S + gp), yb + 12, 0, 0); };
 
   /* ======== 第三批：物理（高中＋大學普物）與電路 ======== */
   const rowsAt = (sv, rows, x, y, o) => { o = o || {}; const gap = o.gap || 34, kx = o.kx || 150, sz = o.size || 17, st = !!o.stack; let yy = y;
@@ -1147,5 +1149,91 @@
     let yy = rowsAt(sv, rows, rx, ry, { k: 'pl:r', gap: 28, size: 15, begin: 1, stack: true });
     yy = noteAt(sv, p.note || '橘色射線轉到哪裡，r 就是那個角度離原點多遠；面積用「很多小扇形 ½r²dθ」加起來', rx, yy + 4, small ? 330 : 330, 'pl:n');
     return fin(sv, small ? 380 : rx + 350, Math.max(S + 30, yy + 6), 0, 0); };
+
+
+  /* ======== 第四批：晶體結構、最小平方法、牛頓法、素描基本形體 ======== */
+  /* ---------- crystal：立方晶格（sc／bcc／fcc）慢慢旋轉的單位晶胞；每格原子數、配位數、a 與 r 關係、堆積率、（給 r、M）密度由引擎算 ---------- */
+  R.crystal = async p => {
+    const sv = el('svg', {}), small = ph(), ty = /fcc|面心/.test(String(p.type || '')) ? 'fcc' : /bcc|體心/.test(String(p.type || '')) ? 'bcc' : 'sc';
+    const C = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 0], [1, 0, 1], [0, 1, 1], [1, 1, 1]], at = C.map(q => [q, 'c']);
+    if (ty === 'bcc') at.push([[.5, .5, .5], 'b']); if (ty === 'fcc') [[.5, .5, 0], [.5, .5, 1], [.5, 0, .5], [.5, 1, .5], [0, .5, .5], [1, .5, .5]].forEach(q => at.push([q, 'f']));
+    const E = []; C.forEach((a, i) => C.forEach((b, j) => { if (j > i && Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) === 1) E.push([a, b]); }));
+    const S = small ? 120 : 140, cx = 170, cy = 170, fr = 24, el0 = .3, prj = (q, k) => { const t = 2 * Math.PI * k / fr + .6, x = q[0] - .5, z = q[2] - .5, y = q[1] - .5, X = x * Math.cos(t) - z * Math.sin(t), Z = x * Math.sin(t) + z * Math.cos(t), Y = y * Math.cos(el0) + Z * Math.sin(el0); return [cx + X * S * 1.25, cy - Y * S * 1.25, Z]; };
+    const ed = el('path', { d: E.map(([a, b]) => { const A = prj(a, 0), B = prj(b, 0); return `M${A[0].toFixed(1)},${A[1].toFixed(1)}L${B[0].toFixed(1)},${B[1].toFixed(1)}`; }).join(''), fill: 'none', stroke: GRY, 'stroke-width': 1.6, 'data-k': 'cr:e' }, sv);
+    const dur = '12s', frames = Array.from({ length: fr + 1 }, (_, k) => k); el('animate', { attributeName: 'd', values: frames.map(k => E.map(([a, b]) => { const A = prj(a, k), B = prj(b, k); return `M${A[0].toFixed(1)},${A[1].toFixed(1)}L${B[0].toFixed(1)},${B[1].toFixed(1)}`; }).join('')).join(';'), dur, begin: '1.2s', repeatCount: 'indefinite' }, ed);
+    const cl = { c: BLUE, f: GRN, b: ORG }, rr = { sc: .5, bcc: Math.sqrt(3) / 4, fcc: Math.sqrt(2) / 4 }[ty] * S * 1.25 * .42;
+    at.forEach(([q, k], i) => { const P0 = prj(q, 0), c = el('circle', { cx: P0[0], cy: P0[1], r: rr * (k === 'c' ? .8 : 1), fill: soft(cl[k], .55), stroke: cl[k], 'stroke-width': 1.6, 'data-k': 'cr:a' + i }, sv); fadeIn(c, .2 + i * .05);
+      el('animate', { attributeName: 'cx', values: frames.map(t => prj(q, t)[0].toFixed(1)).join(';'), dur, begin: '1.2s', repeatCount: 'indefinite' }, c); el('animate', { attributeName: 'cy', values: frames.map(t => prj(q, t)[1].toFixed(1)).join(';'), dur, begin: '1.2s', repeatCount: 'indefinite' }, c); });
+    const info = { sc: ['簡單立方 SC', '8×⅛ = 1', 6, 'a = 2r', Math.PI / 6], bcc: ['體心立方 BCC', '8×⅛ + 1 = 2', 8, 'a = 4r/√3（體對角線 = 4r）', Math.PI * Math.sqrt(3) / 8], fcc: ['面心立方 FCC', '8×⅛ + 6×½ = 4', 12, 'a = 4r/√2（面對角線 = 4r）', Math.PI / (3 * Math.sqrt(2))] }[ty];
+    const nAt = { sc: 1, bcc: 2, fcc: 4 }[ty], rows = [[info[0], null], ['每個晶胞原子數', info[1]], ['配位數', String(info[2])], ['邊長與半徑', info[3]], ['堆積率', `${f2(info[4] * 100, 1)}%`, INK, GRN]];
+    if (p.r && p.M) { const r = num(p.r) * 1e-10 * (num(p.r) > 20 ? .01 : 1), a = { sc: 2 * r, bcc: 4 * r / Math.sqrt(3), fcc: 4 * r / Math.SQRT2 }[ty], rho = nAt * num(p.M) / (6.022e23 * Math.pow(a * 100, 3)); rows.push(['密度 ρ = nM/(N_A a³)', `= ${f2(rho)} g/cm³（a = ${f2(a * 1e12)} pm）`, INK, GRN]); }
+    const rx = small ? 20 : 360, ry = small ? 360 : 50;
+    let yy = rowsAt(sv, rows, rx, ry, { k: 'cr:r', gap: 30, size: 15, begin: 1, stack: true });
+    yy = noteAt(sv, p.note || '角落原子被 8 個晶胞共用（各算 ⅛），面上的被 2 個共用（各算 ½），中心的完全屬於這格', rx, yy + 4, small ? 330 : 330, 'cr:n');
+    return fin(sv, small ? 380 : rx + 340, Math.max(small ? 340 : 340, yy + 6), 0, 0); };
+
+  /* ---------- lsq：最小平方法直線擬合（散佈點、擬合線、殘差線段依序長出來；正規方程 AᵀA x = Aᵀb、a、b、R² 由引擎算） ---------- */
+  R.lsq = async p => {
+    const sv = el('svg', {}), small = ph(), pts = arr(p.points || p.data || [[1, 2], [2, 3], [3, 5], [4, 4], [5, 6]]).map(q => arr(q).map(num)).filter(q => q.length >= 2 && isFinite(q[0]) && isFinite(q[1])).slice(0, 30);
+    const n = pts.length, Sx = pts.reduce((s, q) => s + q[0], 0), Sy = pts.reduce((s, q) => s + q[1], 0), Sxx = pts.reduce((s, q) => s + q[0] * q[0], 0), Sxy = pts.reduce((s, q) => s + q[0] * q[1], 0), det = n * Sxx - Sx * Sx;
+    const b = det ? (n * Sxy - Sx * Sy) / det : 0, a = (Sy - b * Sx) / n, my = Sy / n, SSE = pts.reduce((s, q) => s + (q[1] - a - b * q[0]) ** 2, 0), SST = pts.reduce((s, q) => s + (q[1] - my) ** 2, 0), R2 = SST ? 1 - SSE / SST : 1;
+    const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), xa = Math.min(0, ...xs), xb = Math.max(...xs) * 1.1 + .5, ya = Math.min(0, ...ys, a + b * xa, a + b * xb), yb = Math.max(...ys, a + b * xb) * 1.12 + .3;
+    const gx = 60, gy = 30, gw = small ? 270 : 360, gh = 250, A = axes(sv, { x: gx, y: gy, w: gw, h: gh, xr: [xa, xb], yr: [ya, yb], k: 'lq', zero: true, xticks: niceTicks(xa, xb, 5), yticks: niceTicks(ya, yb, 5), xl: p.xl || 'x', yl: p.yl || 'y' });
+    pts.forEach((q, i) => { const d = el('circle', { cx: A.X(q[0]), cy: A.Y(q[1]), r: 6, fill: BLUE, 'data-k': 'lq:p' + i }, sv); fadeIn(d, .2 + i * .08); });
+    const ln = el('line', { x1: A.X(xa), y1: A.Y(a + b * xa), x2: A.X(xb), y2: A.Y(a + b * xb), stroke: ORG, 'stroke-width': 3, 'data-k': 'lq:l' }, sv); drawIn(ln, .8, .8);
+    pts.forEach((q, i) => { const r = el('line', { x1: A.X(q[0]), y1: A.Y(q[1]), x2: A.X(q[0]), y2: A.Y(a + b * q[0]), stroke: RED, 'stroke-width': 2, 'stroke-dasharray': '4 3', 'data-k': 'lq:r' + i }, sv); fadeIn(r, 1.7 + i * .1); });
+    T(sv, `y = ${f2(a)} ${b < 0 ? '−' : '+'} ${f2(Math.abs(b))}x`, A.X(xb) - 6, A.Y(a + b * xb) - 12, { size: 15, weight: 800, fill: ORG, anchor: 'end', k: 'lq:eq', begin: 1.4 });
+    const rx = small ? 20 : gx + gw + 40, ry = small ? gy + gh + 60 : gy + 10;
+    let yy = rowsAt(sv, [['正規方程 AᵀA·[a b]ᵀ = Aᵀy', null], ['', `[${n} ${f2(Sx)}; ${f2(Sx)} ${f2(Sxx)}]·[a b]ᵀ = [${f2(Sy)} ${f2(Sxy)}]ᵀ`, INK, INK], ['斜率 b = (nΣxy − ΣxΣy)/(nΣx² − (Σx)²)', `= ${f2(b)}`], ['截距 a = ȳ − b·x̄', `= ${f2(a)}`], ['殘差平方和 SSE', `= ${f2(SSE)}　R² = ${f2(R2)}`, INK, GRN]], rx, ry, { k: 'lq:r', gap: 28, size: 14, begin: 1.2, stack: true });
+    yy = noteAt(sv, p.note || '紅色虛線是每個點的誤差（殘差）；最小平方法就是讓這些誤差的平方加起來最小，等於把 y 投影到 A 的行空間', rx, yy + 4, small ? 330 : 340, 'lq:n');
+    return fin(sv, small ? 380 : rx + 360, Math.max(gy + gh + 50, yy + 6), 0, 0); };
+
+  /* ---------- newton：牛頓法求根（每一步畫切線→和 x 軸交點→下一個 x，一步一步出現；表格 x_k、f(x_k) 由引擎算） ---------- */
+  R.newton = async p => {
+    const sv = el('svg', {}), small = ph(), src = String(p.f || 'x^2-2'), f = cmp(src, ['x']) || (x => x * x - 2), df = x => (f(x + 1e-5) - f(x - 1e-5)) / 2e-5, nI = Math.max(1, Math.min(6, num(p.n || p.steps || 4)));
+    const xs = [num(p.x0 != null ? p.x0 : 3)]; for (let i = 0; i < nI; i++) { const x = xs[i], d = df(x); if (!d || !isFinite(d)) break; const nx = x - f(x) / d; if (!isFinite(nx)) break; xs.push(nx); }
+    const lo0 = Math.min(...xs), hi0 = Math.max(...xs), pad = Math.max(.5, (hi0 - lo0) * .25), xa = lo0 - pad, xb = hi0 + pad; let fy = []; for (let i = 0; i <= 200; i++) { const x = xa + (xb - xa) * i / 200, y = f(x); if (isFinite(y)) fy.push([x, y]); }
+    const ylo = Math.min(0, ...fy.map(q => q[1])), yhi = Math.max(0, ...fy.map(q => q[1])), yr = [ylo - (yhi - ylo) * .08, yhi + (yhi - ylo) * .08];
+    const gx = 60, gy = 30, gw = small ? 270 : 380, gh = 260, A = axes(sv, { x: gx, y: gy, w: gw, h: gh, xr: [xa, xb], yr, k: 'nw', zero: true, xticks: niceTicks(xa, xb, 5), yticks: niceTicks(yr[0], yr[1], 4), xl: 'x', yl: 'f(x)' });
+    const cv = el('path', { d: pathD(fy.map(q => [A.X(q[0]), A.Y(q[1])])), fill: 'none', stroke: BLUE, 'stroke-width': 3, 'data-k': 'nw:f' }, sv); drawIn(cv, .2, .8);
+    xs.slice(0, -1).forEach((x, i) => { const y = f(x), x1 = xs[i + 1], g = el('g', { 'data-k': 'nw:s' + i }, sv), b = 1.1 + i * .9, c = PAL[(i + 1) % PAL.length];
+      el('line', { x1: A.X(x), y1: A.Y(0), x2: A.X(x), y2: A.Y(y), stroke: GRY, 'stroke-width': 1.4, 'stroke-dasharray': '4 3' }, g); el('line', { x1: A.X(x), y1: A.Y(y), x2: A.X(x1), y2: A.Y(0), stroke: c, 'stroke-width': 2.4 }, g);
+      el('circle', { cx: A.X(x), cy: A.Y(y), r: 5, fill: c }, g); el('circle', { cx: A.X(x1), cy: A.Y(0), r: 5, fill: '#fff', stroke: c, 'stroke-width': 2 }, g); if (i < 3) txt(g, `x${subs(i + 1)}`, A.X(x1), A.Y(0) + (i % 2 ? -10 : 22), { size: 13, weight: 800, fill: c }); fadeIn(g, b, .4); });
+    T(sv, 'x₀', A.X(xs[0]), A.Y(0) + 22, { size: 13, weight: 800, fill: INK, k: 'nw:x0', begin: 1 });
+    const rx = small ? 20 : gx + gw + 40, ry = small ? gy + gh + 60 : gy + 10;
+    const rows = [[`f(x) = ${src}`, null], ['x_{k+1} = x_k − f(x_k)/f′(x_k)', null, PUR]].concat(xs.map((x, i) => [`x${subs(i)}`, `= ${x.toFixed(6).replace(/0+$/, '').replace(/\.$/, '')}　f = ${f2(f(x))}`, INK, i === xs.length - 1 ? GRN : INK]));
+    let yy = rowsAt(sv, rows, rx, ry, { k: 'nw:r', gap: 26, size: 14, begin: 1, kx: 46 });
+    yy = noteAt(sv, p.note || '每一步用切線代替曲線，切線碰到 x 軸的地方就是下一個猜測；靠近根時每步正確位數約加倍', rx, yy + 4, small ? 330 : 320, 'nw:n');
+    return fin(sv, small ? 380 : rx + 340, Math.max(gy + gh + 50, yy + 6), 0, 0); };
+
+  /* ---------- forms：素描基本形體（立方體、圓柱、圓錐、球）：先畫結構線（含看不見的虛線），再上亮面／灰面／暗面與投影，像真的作畫順序 ---------- */
+  R.forms = async p => {
+    const sv = el('svg', {}), small = ph(), types = arr(p.types || p.shapes || ['cube', 'cylinder', 'cone', 'sphere']).map(String).slice(0, 4), lt = /right|右/.test(String(p.light || '')) ? 1 : -1;
+    const L = '#f4f4f6', M = '#b9b9c2', D = '#6c6c76', SH = '#4a4a52', S = small ? 110 : 120, gp = small ? 24 : 40, cols = small ? 2 : Math.min(4, types.length);
+    const nm = { cube: '立方體', cylinder: '圓柱', cone: '圓錐', sphere: '球體' };
+    types.forEach((ty, i) => { const ox = (i % cols) * (S + gp) + 20, oy = Math.floor(i / cols) * (S + 110) + 30, g = el('g', { 'data-k': 'fm:' + i }, sv), b0 = .2 + i * .6, cx = ox + S / 2;
+      const line = (d, dash, b) => { const pa = el('path', { d, fill: 'none', stroke: '#2a2a2e', 'stroke-width': dash ? 1 : 1.8, 'stroke-dasharray': dash ? '4 4' : null, 'stroke-linecap': 'round' }, g); drawIn(pa, b, .5); };
+      const face = (d, c, b) => { const pa = el('path', { d, fill: c, stroke: 'none' }, g); g.insertBefore(pa, g.firstChild); fadeIn(pa, b, .5); };
+      const shadow = (d, b) => { const pa = el('path', { d, fill: SH, opacity: .35, stroke: 'none' }, g); g.insertBefore(pa, g.firstChild); fadeIn(pa, b, .5); };
+      if (ty === 'cube') { const s = S * .62, dx = s * .42, dy = s * .3, x = cx - (s + dx) / 2, y = oy + dy + 10;
+        const F = [[x, y], [x + s, y], [x + s, y + s], [x, y + s]], B = F.map(q => [q[0] + dx, q[1] - dy]), P = a => 'M' + a.map(q => q.map(v => v.toFixed(1)).join(',')).join('L') + 'Z';
+        line(P(F), 0, b0); line(`M${F[0]}L${B[0]}L${B[1]}L${F[1]}M${B[1]}L${B[2]}L${F[2]}`, 0, b0 + .2); line(`M${B[0]}L${B[3]}L${B[2]}M${B[3]}L${F[3]}`, 1, b0 + .35);
+        face(P(F), lt < 0 ? M : D, b0 + .9); face(P([F[0], B[0], B[1], F[1]]), L, b0 + .9); face(P([F[1], B[1], B[2], F[2]]), lt < 0 ? D : M, b0 + .9); shadow(P([F[2], B[2], [B[2][0] + 40 * -lt * -1, B[2][1] + 8], [F[2][0] + 40 * -lt * -1, F[2][1] + 6]]), b0 + 1.1); }
+      else if (ty === 'cylinder') { const rw = S * .32, rh = rw * .35, top = oy + 18, bot = oy + S * .78, l = cx - rw, r = cx + rw;
+        line(`M${l},${top} A${rw},${rh} 0 1 0 ${r},${top} A${rw},${rh} 0 1 0 ${l},${top}`, 0, b0); line(`M${l},${top} L${l},${bot} M${r},${top} L${r},${bot}`, 0, b0 + .2); line(`M${l},${bot} A${rw},${rh} 0 0 0 ${r},${bot}`, 0, b0 + .3); line(`M${l},${bot} A${rw},${rh} 0 0 1 ${r},${bot}`, 1, b0 + .35);
+        const gid = 'fmg' + Math.random().toString(36).slice(2, 7), dfs = sv.querySelector('defs') || el('defs', {}, sv), lg = el('linearGradient', { id: gid, x1: lt < 0 ? 0 : 1, x2: lt < 0 ? 1 : 0, y1: 0, y2: 0 }, dfs); [[0, M], [.28, L], [.62, M], [.86, D], [1, '#8a8a94']].forEach(([o, c]) => el('stop', { offset: o, 'stop-color': c }, lg));
+        face(`M${l},${top} L${l},${bot} A${rw},${rh} 0 0 0 ${r},${bot} L${r},${top} Z`, `url(#${gid})`, b0 + .9); face(`M${l},${top} A${rw},${rh} 0 1 0 ${r},${top} A${rw},${rh} 0 1 0 ${l},${top}`, L, b0 + .9); shadow(`M${cx},${bot + rh} L${cx - lt * 70},${bot + 4} L${cx - lt * 60},${bot - rh} Z`, b0 + 1.1); }
+      else if (ty === 'cone') { const rw = S * .34, rh = rw * .33, ap = [cx, oy + 8], bot = oy + S * .8, l = cx - rw, r = cx + rw;
+        line(`M${ap}L${l},${bot} M${ap}L${r},${bot}`, 0, b0); line(`M${l},${bot} A${rw},${rh} 0 0 0 ${r},${bot}`, 0, b0 + .2); line(`M${l},${bot} A${rw},${rh} 0 0 1 ${r},${bot}`, 1, b0 + .3); line(`M${ap}L${cx},${bot}`, 1, b0 + .35);
+        const gid = 'fmg' + Math.random().toString(36).slice(2, 7), dfs = sv.querySelector('defs') || el('defs', {}, sv), lg = el('linearGradient', { id: gid, x1: lt < 0 ? 0 : 1, x2: lt < 0 ? 1 : 0, y1: 0, y2: 0 }, dfs); [[0, M], [.3, L], [.65, M], [1, D]].forEach(([o, c]) => el('stop', { offset: o, 'stop-color': c }, lg));
+        face(`M${ap}L${l},${bot} A${rw},${rh} 0 0 0 ${r},${bot} Z`, `url(#${gid})`, b0 + .9); shadow(`M${l + 8},${bot + 4} L${cx - lt * 90},${bot - 4} L${r - 8},${bot + 6} Z`, b0 + 1.1); }
+      else { const R0 = S * .36, cy = oy + S * .45; line(`M${cx - R0},${cy} A${R0},${R0} 0 1 0 ${cx + R0},${cy} A${R0},${R0} 0 1 0 ${cx - R0},${cy}`, 0, b0); line(`M${cx - R0},${cy} A${R0},${R0 * .3} 0 0 0 ${cx + R0},${cy}`, 1, b0 + .2); line(`M${cx},${cy - R0} A${R0 * .3},${R0} 0 0 0 ${cx},${cy + R0}`, 1, b0 + .3);
+        const gid = 'fmr' + Math.random().toString(36).slice(2, 7), dfs = sv.querySelector('defs') || el('defs', {}, sv), rg = el('radialGradient', { id: gid, cx: lt < 0 ? .35 : .65, cy: .32, r: .75 }, dfs); [[0, '#fff'], [.3, L], [.62, M], [.82, D], [1, '#8a8a94']].forEach(([o, c]) => el('stop', { offset: o, 'stop-color': c }, rg));
+        face(`M${cx - R0},${cy} A${R0},${R0} 0 1 0 ${cx + R0},${cy} A${R0},${R0} 0 1 0 ${cx - R0},${cy}`, `url(#${gid})`, b0 + .9); shadow(`M${cx - R0 * .7},${cy + R0 * .95} a${R0 * 1.1},${R0 * .22} 0 1 0 ${R0 * 2},0 a${R0 * 1.1},${R0 * .22} 0 1 0 ${-R0 * 2},0`, b0 + 1.1); }
+      txt(g, nm[ty] || ty, cx, oy + S + 30, { size: 16, weight: 800 }); });
+    const rows = Math.ceil(types.length / cols), yb = rows * (S + 110) + 10, W = cols * (S + gp) + 20;
+    const st = el('g', { 'data-k': 'fm:st' }, sv); const per = Math.max(1, Math.floor((W - 20) / 175)); [['① 結構線', '#2a2a2e'], ['② 看不見的邊（虛線）', '#2a2a2e'], ['③ 亮面', L], ['④ 灰面', M], ['⑤ 暗面＋投影', D]].forEach(([t, c], i) => { const x = 20 + (i % per) * 175, y = yb + Math.floor(i / per) * 26; el('rect', { x, y: y - 12, width: 14, height: 14, fill: c, stroke: '#2a2a2e', 'stroke-width': 1 }, st); txt(st, t, x + 20, y, { size: 13, weight: 700, anchor: 'start' }); }); fadeIn(st, 1);
+    const yn = noteAt(sv, p.note || `光從${lt < 0 ? '左' : '右'}上來：先用直線抓出形體與透視，再分三大面（亮、灰、暗），最後加投影把形體「放」在桌面上`, 20, yb + Math.ceil(5 / per) * 26 + 4, W - 20, 'fm:n');
+    paper(sv, Math.max(W, small ? 360 : 0), yn + 6, 0, 0); return fin(sv, Math.max(W, small ? 360 : 0), yn + 6, 0, 0); };
 
 })();
