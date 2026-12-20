@@ -53,7 +53,7 @@ import java.util.Set;
  *   - 換掉 getUserMedia；
  *   - 監聽所有接到喇叭的聲音節點，把播出的聲音（含壓低音量、停止）連同「播出時間」傳回來當參考。
  */
-final class NTAec {
+public final class NTAec {
     static final String ORIGIN = "https://appassets.androidplatform.net";
     static final int RATE = 16000, FRAME = 160;
     static boolean libOk;
@@ -72,10 +72,10 @@ final class NTAec {
     static native void nAgc(long h, short[] a);
 
     static NTAec I;
-    static boolean active() { return I != null && I.running; }
+    public static boolean active() { return I != null && I.running; }
 
     /** MainActivity.make() 每建一個 WebView 就呼叫一次 */
-    static void attach(Activity a, WebView w) {
+    public static void attach(Activity a, WebView w) {
         if (I == null) I = new NTAec(a);
         I.hook(w);
     }
@@ -161,6 +161,8 @@ final class NTAec {
 
     void start(JavaScriptReplyProxy reply) {
         if (running) { client = reply; reply.postMessage("{\"t\":\"started\"}"); return; }
+        // 上一次剛關、收音執行緒還在收尾：等它結束再重開（最多 1 秒）
+        if (th != null && th.isAlive()) { try { th.join(1000); } catch (InterruptedException e) { } }
         if (act.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             act.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 43);
             final long t0 = System.currentTimeMillis();
@@ -294,7 +296,7 @@ final class NTAec {
                 totMs = totMs * 0.98f + (t2 - t0) / 1e6f * 0.02f;
                 busy += (t2 - t0); 
                 System.arraycopy(outS, 0, batch, bn, FRAME); bn += FRAME;
-                if (bn == batch.length) { send(reply, batch.clone()); bn = 0; }
+                if (bn == batch.length) { send(batch.clone()); bn = 0; }
             }
             long now = System.nanoTime();
             span = now - tLoop;
@@ -303,9 +305,11 @@ final class NTAec {
         }
     }
 
-    void send(JavaScriptReplyProxy reply, short[] s) {
+    /** 送給目前開麥克風的那個頁面（換頁或 iframe 重開時 client 會換） */
+    void send(short[] s) {
         ui.post(() -> {
-            if (!running || client != reply) return;
+            JavaScriptReplyProxy reply = client;
+            if (!running || reply == null) return;
             try {
                 ByteBuffer b = ByteBuffer.allocate(s.length * 2).order(ByteOrder.LITTLE_ENDIAN);
                 b.asShortBuffer().put(s);
