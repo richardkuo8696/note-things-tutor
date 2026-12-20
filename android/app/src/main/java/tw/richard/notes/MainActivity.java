@@ -488,6 +488,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "NativeDL");
         web.addJavascriptInterface(new PrintBridge(), "NativeNotes");
         web.addJavascriptInterface(new Edge(), "NativeEdge");
+        web.addJavascriptInterface(new NTAuth(this, web), "NTAuth");
         web.addJavascriptInterface(new Mode(who), "NativeMode");
         web.setWebViewClient(new WebViewClient() {
             @Override
