@@ -91,6 +91,7 @@ Kinema 元件的精準、精緻 ＋ 分鏡引擎的流暢、什麼科目都能�
 - 以「我：」開頭的行是學生自己寫的，AI 不改（程式也會補回）。設定頁「學習檔案」可看、改、現在整理、匯出、匯入、清除。localStorage `mixa_lp=0` 關。
 - 教學 skill（12/20）：上課中說「我喜歡這堂課的教法」「把這堂課所有更正做成 skill」，老師呼叫 bridge 自己處理的工具 `save_skill`（不經過 App；老師漏了，原話符合 SKILL_RE 時程式補做）。Haiku 讀整堂對話寫成一份 skill（每份約 1200 字內，最多 20 份），之後上課只放「每科都用」和「這一科」的 skill（合計約 3600 字內），系統提示詞第二段加快取。設定頁可暫停、改、刪。
 - 雲端硬碟（12/20 第 0 步：自用版）：`mixa/drive.js`，Google Identity Services 短效權杖＋drive.file，雲端硬碟「Note Things/學習檔案.json」；連上先合併（各項較新的為準）再上傳，之後本機有變動 5 秒後上傳。用戶端 ID 在 `mixa/build.py` 的 `GDRIVE_CID`（Google Cloud 專案 note-things-drive，測試模式）。APK 內嵌網頁不能登入 Google。
+- 雲端硬碟改成使用者自己選資料夾（12/20）：Google Picker（Picker API 已開，金鑰只限 Picker API 與 github.io／note-things-tutor.pages.dev），App 只在選的資料夾裡建、讀寫自己的「學習檔案.json」；drive.file 下看不到資料夾原有檔案與子資料夾。OAuth 來源也加了 https://note-things-tutor.pages.dev。
 
 ## 上課紀錄＋精華影片重播（mixa/lessons.js，12/20）
 - 上課時每段分鏡（每格畫面、老師念的話、每格出現的時間）、Kinema 元件場景、學生說的話存進 IndexedDB `mixa_study`（路徑當鍵：`lessons/日期.json`）。`window.__mixStudy` 是這個學習資料夾（put/get/del/keys），雲端同步用。

@@ -58,6 +58,9 @@ TEACH = '【引入新概念的順序】（Richard 12/20）預設先讓學生觀�
 
 
 # Google 雲端硬碟同步（mixa/drive.js）的網頁用戶端 ID：公開資訊，不是密碼。Google Cloud 專案 note-things-drive（測試模式、drive.file）。
+# Picker 用的 API 金鑰：只能呼叫 Google Picker API、只接受 richardkuo8696.github.io 與 note-things-tutor.pages.dev 來的請求（Google 文件就是放在網頁裡用）。APPID＝專案編號。
+GDRIVE_PKEY = 'AIzaSyDExMsEP9GvQFi51Dy_LQfL36vQhYelsJk'
+GDRIVE_APPID = '728866418475'
 GDRIVE_CID = '728866418475-m7dno0bq9hv88nf3kot4150eru8gsl8h.apps.googleusercontent.com'
 J = lambda t: json.dumps(t, ensure_ascii=False)
 MB = 'window.__mixBrute()'
@@ -160,7 +163,7 @@ def page():
     lp = (D / 'learner.js').read_text(encoding='utf8')
     if '</script' in lp:
         sys.exit('[mixa] learner.js 不可含 </script')
-    dv = (D / 'drive.js').read_text(encoding='utf8').replace('@@GDRIVE_CID@@', GDRIVE_CID)
+    dv = (D / 'drive.js').read_text(encoding='utf8').replace('@@GDRIVE_CID@@', GDRIVE_CID).replace('@@GDRIVE_PKEY@@', GDRIVE_PKEY).replace('@@GDRIVE_APPID@@', GDRIVE_APPID)
     if '</script' in lp or '</script' in dv:
         sys.exit('[mixa] learner.js／drive.js 不可含 </script')
     s = sub1(s, '<script id="ntQuota">', '<script id="mxLearner">\n' + lp + '\n</script><script id="mxDrive">\n' + dv + '\n</script><script id="ntQuota">', '學習檔案')
