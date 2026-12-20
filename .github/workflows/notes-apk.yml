@@ -29,6 +29,7 @@ jobs:
           cp mixa/v/*.js $A/mixa/v/
           cp -r sbe/lib $A/sbe/
           cp vendor/three.min.js $A/vendor/
+          mkdir -p $A/vendor/silero && cp vendor/silero/* $A/vendor/silero/   # 12/20 人聲偵測（Silero VAD）
           # 網頁版本＝這個 commit 的時間（秒）；App 用它判斷下載版是不是比內建的新
           echo "{\"t\": $(git log -1 --format=%ct), \"v\": \"${{ github.sha }}\"}" > android/app/src/main/assets/webver.json
           cat android/app/src/main/assets/webver.json
