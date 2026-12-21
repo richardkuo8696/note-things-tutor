@@ -1141,7 +1141,7 @@
   /* ---------- 上屏前檢查：直接從畫出來的畫面量 ---------- */
   SB.check = function () {
     const sr = stage.getBoundingClientRect(); const out = { overlap: [], small: [], outside: [] };
-    const texts = [...stage.querySelectorAll('.panel:not([data-dead]) text, .panel:not([data-dead]) .texl, .panel:not([data-dead]) td, .panel:not([data-dead]) th, #sub')].filter(t => t.textContent.trim() && !t.closest('[style*="opacity: 0"]') && !t.closest('.panel.pin'));   /* 縮到角落的參考圖本來就小，不算字太小 */
+    const texts = [...stage.querySelectorAll('.panel:not([data-dead]) text, .panel:not([data-dead]) .texl, .panel:not([data-dead]) td, .panel:not([data-dead]) th, #sub')].filter(t => t.textContent.trim() && !t.closest('[style*="opacity: 0"]') && !t.closest('.panel.pin') && getComputedStyle(t).visibility !== 'hidden');   /* 逐格動畫（摺展開圖）沒輪到的那幾格是隱藏的，不算疊字 */   /* 縮到角落的參考圖本來就小，不算字太小 */
     const boxes = texts.map(t => ({ t, r: t.getBoundingClientRect() })).filter(b => b.r.width > 1);
     for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) { const a = boxes[i].r, b = boxes[j].r; if (boxes[i].t.contains(boxes[j].t) || boxes[j].t.contains(boxes[i].t)) continue;
       const ix = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)), iy = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
