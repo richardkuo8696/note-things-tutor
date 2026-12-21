@@ -151,6 +151,8 @@
        根因：切換用 View Transition，大麥克風 #vbtn 有名字 v15mic，打字列裡的小麥克風 .mxVoice 沒有名字 → 兩個被當成不相干的東西各自淡出淡入，小的還跟著整條輸入列的快照一起被拉伸。
        給小麥克風同一個名字（只在打字列看得到它、大麥克風藏起來時），大麥克風就會一路縮小滑到右邊變成它；切回語音時反過來 */
     'html body.ui2.v15m.agnv #v15kb:not(.has) .mxVoice{view-transition-name:v15mic}',
+    /* 12/21 第二輪：深色模式點右上角用量圓圈，跳出來的「AI 用量」卡是整張白的。根因：用量卡的深色變數只認 html[data-theme]，MIX A 的主題寫在 body[data-theme=ntd] */
+    'body[data-theme=ntd] .ntq-root{--ntq-bg:#26262a;--ntq-ink:#eeede9;--ntq-mute:#a5a4a0;--ntq-line:#3a3a3f;--ntq-soft:#2f2f34;--ntq-acc:#c9a862;--ntq-warn:#f08a80}',
     /* 手機開主題選單時原本整個首頁（標題、建議鍵、光暈）直接消失，只剩兩個選項浮在空白畫面上。主題選單在下方、不會跟首頁重疊 → 跟＋選單一樣淡到背景 */
     'html body.ui2.v15m:has(#themes.show) #idle{opacity:.28!important;translate:0 -6px!important;pointer-events:none}',
     '#u2Adv{margin:14px 0 6px;border:1px solid rgba(127,127,127,.28);border-radius:14px;padding:0 12px}',
