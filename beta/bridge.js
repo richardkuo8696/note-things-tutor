@@ -880,7 +880,7 @@ class TriLive extends EventTarget {
   /* 第一張圖：Haiku 決定畫什麼（約 0.6 秒），直接叫 App 的 show 開始畫；同時 Sonnet 準備開口 */
   /* 第一張圖（12/16 08:22 改）：不再先叫 Haiku「決定畫什麼」，學生一說完就直接叫 App 的 show，
      App 的 Haiku 邊寫邊畫（第一個東西約 1.5 秒上板）。打招呼、附和這種短句在本機就略過。 */
-  firstDraw(T, text) { const tool = this.tools.find(t => t.name === 'show'); text = String(text || '').trim(); if (!tool || !text) return null;
+  firstDraw(T, text) { const tool = this.tools.find(t => t.name === 'show'); text = String(text || '').trim(); if (text.length > 300) try { window.__mixMat && window.__mixMat.add(text, '貼上的文字'); } catch (e) {} if (!tool || !text) return null;
     const asrNote = /學生/.test(T.why || '') ? '（這是語音辨識的文字：像同音或近音錯字的專有名詞，照科目和上下文推回正確的詞' + (asrTerms() ? '；這堂課的專有名詞：' + asrTerms().split('、').slice(0, 20).join('、') : '') + '）' : '';
     const n = norm(text);
     const contK = FAST() && MSYNC() && (CONT_RE.test(text) ? 'cont' : OKRE.test(n) ? 'ok' : '');
