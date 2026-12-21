@@ -1,0 +1,52 @@
+/* 開啟畫面（Richard 12/21：手機一點進去會卡、先看到沒排好的畫面）
+   根因：手機首頁是好幾支程式接力排出來的（引擎 → 手機版面 v15m → 助理首頁、＋鍵 → ux／ui2／mobile 外觀），
+   每一支都在上一支之後才改畫面，所以開啟的頭 2 秒會依序露出：白底、金色大圓（語音鍵還沒套手機樣式）、灰色側欄滑走、
+   「輸入問題」舊輸入列、標題閃兩次、右上角按鈕跳位。
+   修法：一開始就用主題底色蓋住，等版面排好（主要按鈕位置連續 3 次量都不動）才一次淡入；最多等 4.5 秒，
+   登入畫面一出現就立刻顯示。localStorage nt_boot=0 可關掉。 */
+(function () {
+  try {
+    if (localStorage.getItem('nt_boot') === '0') return;
+    var d = document.documentElement, dark = null;
+    try { if (window.NativeMode && NativeMode.themeNow) dark = NativeMode.themeNow() !== 'light'; } catch (e) {}
+    if (dark === null) { var v = localStorage.getItem('nt_theme'); dark = v ? v !== 'light' : matchMedia('(prefers-color-scheme: dark)').matches; }
+    var bg = dark ? '#1e1e20' : '#ffffff';
+    d.classList.add('ntBoot');
+    var st = document.createElement('style');
+    st.id = 'ntBootCss';
+    st.textContent = 'html.ntBoot{background:' + bg + '!important}html.ntBoot body{opacity:0!important;pointer-events:none!important}' +
+      'html.ntBoot.ntBootOut body{opacity:1!important;transition:opacity .34s cubic-bezier(.22,1,.36,1)!important}';
+    (document.head || d).appendChild(st);
+    var t0 = performance.now(), last = '', same = 0, done = false;
+    var KEYS = ['#vbtn', '#agPlus', '#idle', '#rail', '#v15kb', '#dock', '#v15depth', '#qTog', '#ntq'];
+    var sig = function () {
+      return KEYS.map(function (k) {
+        var e = document.querySelector(k); if (!e) return '-';
+        var r = e.getBoundingClientRect(), c = getComputedStyle(e);
+        return Math.round(r.left) + ',' + Math.round(r.top) + ',' + Math.round(r.width) + ',' + Math.round(r.height) + c.opacity.slice(0, 3);
+      }).join('|');
+    };
+    var reveal = function () {
+      if (done) return; done = true;
+      d.classList.add('ntBootOut');
+      setTimeout(function () { d.classList.remove('ntBoot', 'ntBootOut'); }, 400);
+    };
+    var tick = function () {
+      if (done) return;
+      var b = document.body, el = performance.now() - t0;
+      if (el > 4500) return reveal();
+      var g = document.getElementById('ntGate');
+      if (g && getComputedStyle(g).display !== 'none') return reveal();
+      var ready = b && document.readyState !== 'loading' && (b.classList.contains('ui2') || localStorage.getItem('nt_ui2') === '0' || el > 3000);
+      if (ready && b.classList.contains('v15m') && !document.getElementById('agPlus') && el < 3500) ready = false;
+      if (ready) {
+        var s = sig();
+        if (s === last) { if (++same >= 3) return reveal(); } else { same = 0; last = s; }
+      }
+      setTimeout(tick, 100);
+    };
+    setTimeout(tick, 100);
+  } catch (e) {
+    try { document.documentElement.classList.remove('ntBoot'); } catch (_) {}
+  }
+})();
