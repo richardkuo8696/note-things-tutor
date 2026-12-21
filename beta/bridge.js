@@ -109,7 +109,7 @@ const WAIT_RE = /(^|[。！？!?\n])\s*[^。！？!?\n]*(學生|使用者|對方
    整句講到工具名稱、request、「畫面上要寫／畫」的就不是給學生聽的，拿掉（正式版不套用） */
 const TOOL_RE = /(^|[。！？!?\n])[^。！？!?\n]*(呼叫\s*(show|topic|read|cloud|search|ask|clear|工具)|\brequest\b|畫面上要(寫|畫|放|顯示|出現)|工具結果|tool_?(use|result)|show\s*[（(])[^。！？!?\n]*[。！？!?]?/gi;
 const speakable = t => { t = String(t); if (VAR()) t = t.replace(TOOL_RE, '$1'); t = t.replace(STAGE_RE, '').replace(META_RE, '').replace(WAIT_RE, '$1$6').replace(/\{=[^{}]*\}?/g, '').replace(/[{}]/g, ''); if (window.__vlab) { t = t.replace(/\\([a-zA-Z]+)/g, (m, c) => LTX[c] !== undefined ? LTX[c] : ''); ALIAS().forEach(([a, b]) => { t = t.split(a).join(b); }); }
-  t = speakZH(t.replace(/[*#`|~]/g, '').replace(/\$+/g, '').replace(/\\[a-zA-Z]+/g, '').replace(/[\u{1F000}-\u{1FAFF}☀-➿]/gu, '')).text;
+  t = speakZH(t.replace(/[*#`|~]/g, '').replace(/\$+/g, '').replace(/\\[a-zA-Z]+/g, '').replace(/[\u{1F000}-\u{1FAFF}☀-➿]/gu, '')).text.replace(/([\u3400-\u9fff])[ \t]+(?=[\u3400-\u9fff])/g, '$1');   /* 12/21：數字轉中文後前後留的空格（「做功 六十 焦耳」）拿掉，避免念的時候在那裡停頓 */
   return (window.__vlab ? LS.get('vlab_simp', '0') : LS.get('tri_simp', '1')) === '1' ? Array.from(t, c => T2S.get(c) || c).join('') : t; };
 const norm = t => String(t).replace(/[\s\p{P}\p{S}]/gu, '');
 /* 12/21：推回原意只收「改了錯字」的句子。以前只看長度，Haiku 把追問「他們有沒有比較快速的方法」補成前一句「我想學前序走訪」也收下。
@@ -511,7 +511,7 @@ const PLAN_SYS = `你是白板助教，跟語音老師一起上課。學生剛�
 - 學生的話是語音辨識的文字，專有名詞常被聽成同音或近音字：照科目和上下文推回正確的詞再決定畫什麼，要畫的內容裡寫正確的詞。
 只輸出那一行，不要其他字。`;
 function planTranscript() { const out = []; G.hist.slice(-8).forEach(m => { const t = (Array.isArray(m.content) ? m.content : [{ type: 'text', text: String(m.content || '') }]).filter(c => c.type === 'text').map(c => c.text).join(' ').trim();
-    if (t && m.role !== 'system') out.push((m.role === 'user' ? '學生：' : '老師：') + t.slice(0, 300)); }); return out.join('\n'); }
+    if (t && m.role !== 'system') out.push((m.role === 'user' ? (/^（(系統|我上傳|我剛上傳)/.test(t) ? '程式通知：' : '學生：') : '老師：') + t.slice(0, /^（(系統|我上傳|我剛上傳)/.test(t) ? 1200 : 300)); });   /* 12/21：講義整理好等通知以前被截在 300 字、還標成學生說的 */ return out.join('\n'); }
 const G = { hist: [], sid: '', img: null };
 function lastMsg() { return G.hist[G.hist.length - 1]; }
 function addUser(blocks) { blocks = blocks.filter(Boolean); if (!blocks.length) return; const l = lastMsg();
@@ -804,7 +804,7 @@ class TriLive extends EventTarget {
     /* 還沒寫完的句子如果像是舞台說明（學生…、等…、略），先留著等整句到了再判斷要不要念（WAIT_RE 要看整句） */
     if (!flushNow) { const tl = raw.match(/(^|[。！？!?\n])([^。！？!?\n]*)$/); if (tl && tl[2] && tl[2].length < 60 && (/^\s*(學生|使用者|對方|等|略|不輸出|不用輸出|不要輸出|停下|保持)/.test(tl[2]) || (VAR() && /呼叫|request|畫面上要|工具|show/i.test(tl[2])))) { T.hold = tl[2] + (T.hold || ''); raw = raw.slice(0, raw.length - tl[2].length); } }
     if (!flushNow) { const op = raw.search(/[（(【\[][^）)】\]]*$/); if (op >= 0 && raw.length - op < 90) { T.hold = raw.slice(op) + (T.hold || ''); raw = raw.slice(0, op); } }
-    if (!raw) return; const sp = speakable(raw); if (!sp) return; T.spC = (T.spC || 0) + sp.replace(/\s/g, '').length; T.spoken += raw; T.since += sp.length; T.spN = (T.spN || 0) + norm(sp).length;
+    if (!raw) return; const sp = speakable(raw).replace(/^[ \t]+(?=[\u3400-\u9fff])/, ''); if (!sp) return; if (/\d/.test(raw)) Log.add('念稿', raw.replace(/\s+/g, ' ').slice(-50) + ' → ' + sp.replace(/\s+/g, ' ').slice(-50));   /* 12/21：「六……十」查不到原因 → 有數字的句子記下原文和送去念的字 */ T.spC = (T.spC || 0) + sp.replace(/\s/g, '').length; T.spoken += raw; T.since += sp.length; T.spN = (T.spN || 0) + norm(sp).length;
     /* 送念稿的時機：
        1. 這回合第一段、或 Haiku 那句之後 Sonnet 的第一個子句：一到逗號／句號就送（不讓第一句念完後出現空檔）
        2. 已排隊的聲音剩不到 1.8 秒：下一個子句一到就送（避免斷音）
@@ -829,7 +829,7 @@ class TriLive extends EventTarget {
       N.ackText = (N.ackText || '') + d; N.text += d; const c0 = T.curText.length; this.say(T, d); T.curText = T.curText.slice(0, c0); }
     if (done && N.ackText) { this.say(T, '', true); Log.add('接話', ((now() - T.lat.t0) / 1000).toFixed(2) + ' 秒：' + N.ackText); this.ackFlush(T, N); } }
   ackFlush(T, N) { clearTimeout(N.holdT); if (N.ackDone) return; N.ackDone = true; const h = N.hold || []; N.hold = []; h.forEach(x => this.narSay(T, N, x[0], x[1])); }
-  narEnd(T, N, r) { if (N.ended) return; if (N.ack0 && !N.ackDone) { setTimeout(() => this.narEnd(T, N, r), 100); return; } if (r.ask) { T.narAsk = true; N.ask = true; } else if (N.text) T.narAsk = false; const fin = () => { if (N.ended) return; N.ended = true; this.say(T, '', true);
+  narEnd(T, N, r) { if (N.ended) return; if (N.ack0 && !N.ackDone) { setTimeout(() => this.narEnd(T, N, r), 100); return; } if (r.ask) { T.narAsk = true; N.ask = true; } else if (N.text) T.narAsk = false; if (r.wait) T.narWait = true; if (r.hangup) T.narHang = true; const fin = () => { if (N.ended) return; N.ended = true; this.say(T, '', true);
       if (N.text) (T.cues = T.cues || []).push({ N, k: Math.max(r.n || 0, N.k + 1), pos: Math.max(0, (T.spC || 0) - 1), extra: 900, end: true }); else N.audDone = true;
       Log.add('同步', '分鏡旁白寫完（' + (N.k + 1) + ' 格、' + N.text.length + ' 字）'); N.res(N.text); };
     if (T.cut || this.turn !== T) { N.ended = true; N.audDone = true; N.res(N.text); return; } if (!T.narOpen) N.q.push(fin); else fin(); }
@@ -999,7 +999,12 @@ class TriLive extends EventTarget {
      原本靠 App 的「沒問問題就催」：用問號猜老師有沒有在等、麥克風有一點聲音就重新計時 → 常停 20～40 秒。
      現在：分鏡的 ask 欄位（真的要學生回答的問題）或老師自己的話最後是問句 → 等學生；否則聲音念完、學生 1.2 秒沒出聲就請老師接著教。 */
   contOn() { return MSYNC() && LS.get('mixa_cont', '1') !== '0'; }
-  contArm(T) { if (!this.contOn()) return; clearTimeout(this.contTm); const own = String(T.ownText || '').trim().slice(-60);
+  contArm(T) { clearTimeout(this.contTm);
+    /* 12/21 Richard：說「先幫我掛斷」「先不要講」，5 秒後老師又自己往下教。根因：「接著教」只看老師最後一句是不是問題，不知道學生叫停。
+       現在老師回 wait／hangup：wait＝等他開口才繼續；hangup＝念完就結束語音（記憶照舊留著，重連會補回上課脈絡）。 */
+    if (T.narHang) { Log.add('接著教', '你說掛斷：念完就結束語音'); setTimeout(() => { try { window.__qstop && window.__qstop(); } catch (e) {} }, 700); return; }
+    if (T.narWait) { Log.add('接著教', '你說先停：等你開口才繼續'); if (this.cont) this.cont.pending = false; return; }
+    if (!this.contOn()) return; const own = String(T.ownText || '').trim().slice(-60);
     const offer = /(練習|換.{0,2}主題|下一?個主題|繼續|往下)/.test(own) && /(要不要|還是|嗎|呢)[？?]?\s*$/.test(own) && !/為什麼|多少|哪一|是什麼|怎麼/.test(own);
     const ownAsk = /[？?]\s*$/.test(own) && !offer;
     this.cont = this.cont || { n: 0 }; if (T.cut) return;

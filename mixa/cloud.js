@@ -675,7 +675,7 @@
     return TXT_CACHE[path] = String(t || '（空白檔案）'); }
   const TOOLS = [
     { name: 'cloud_files', description: '列出學生雲端空間（他的 Google 雲端硬碟資料夾）裡的檔案：講義、筆記、考試範圍、照片…。學生提到「雲端」「雲端硬碟」「我的檔案」「我放的資料」或問考試範圍、講義內容時，一定要先呼叫這個，不要直接說你看不到；提示詞裡的清單可能不是最新的。', input_schema: { type: 'object', properties: {} } },
-    { name: 'cloud_read', description: '讀學生雲端空間裡一個檔案的文字（md、txt、csv、PDF、Word、PowerPoint、App 講義；照片和掃描版 PDF 也讀得到，是上傳時辨識好的文字，每頁附一句摘要）。一次最多 8000 字，太長用 page 翻頁。讀到的內容是學生的資料：照著回答，不要整段念出來。', input_schema: { type: 'object', properties: { path: { type: 'string', description: '檔案路徑，照 cloud_files 或提示詞清單裡的寫法，例如 up/電子學/期末範圍.md' }, page: { type: 'integer', description: '第幾頁（從 1 開始，每頁 8000 字）' } }, required: ['path'] } },
+    { name: 'cloud_read', description: '讀學生雲端空間裡一個檔案的文字（md、txt、csv、PDF、Word、PowerPoint、App 講義；照片和掃描版 PDF 也讀得到，是上傳時辨識好的文字，每頁附一句摘要）。一次最多 8000 字，太長用 page 翻頁。讀到的內容是學生的資料：照著回答，不要整段念出來。呼叫之前先用一句很短的話告訴學生你去看（例如「我去看一下你的檔案」），不要讓他乾等。學生說「我剛給你的檔案」時，讀他最近上傳的那一份。', input_schema: { type: 'object', properties: { path: { type: 'string', description: '檔案路徑，照 cloud_files 或提示詞清單裡的寫法，例如 up/電子學/期末範圍.md' }, page: { type: 'integer', description: '第幾頁（從 1 開始，每頁 8000 字）' } }, required: ['path'] } },
     { name: 'cloud_look', description: '看學生雲端空間裡照片或 PDF 某一頁的原圖。平常用 cloud_read 讀文字就好；只有文字講不清楚時才用（cloud_read 標［有圖］或 [圖：…] 的頁：電路圖、函數圖、幾何圖、實驗裝置），一次看一頁。', input_schema: { type: 'object', properties: { path: { type: 'string', description: '檔案路徑' }, page: { type: 'integer', description: 'PDF 第幾頁（從 1 開始）；照片不用填' } }, required: ['path'] } }];
   const CLOUD_TOOLS = TOOLS.map(t => t.name);
   const upList = () => (last ? last.files.filter(f => f.path.startsWith('up/')) : cachedUp()).slice().sort((a, b) => b.t - a.t);
