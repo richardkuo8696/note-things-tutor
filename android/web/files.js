@@ -297,7 +297,7 @@
   };
   var schedule = function () { if (!shown || drawT) return; drawT = setTimeout(function () { drawT = 0; draw(); }, 80); };
 
-  var outT = 0;
+  var outT = 0, inT = 0;
   var closeOld = function () { try { var l = lib(), s = st(); if (l && s && s.open) l.set(Object.assign({}, s, { open: false })); } catch (e) {} };
   var show = function () {
     if (shown) return; shown = true; page();
@@ -305,7 +305,8 @@
     try { var P0 = parent.__v5PalNow && parent.__v5PalNow(); if (P0 && window.__v5Pal) window.__v5Pal(P0); } catch (e) {}
     closeOld();
     clearTimeout(outT); document.documentElement.classList.remove('nt-files-out', 'nt-files-hold');
-    document.documentElement.classList.add('nt-files');
+    document.documentElement.classList.add('nt-files', 'nt-files-in');
+    clearTimeout(inT); inT = setTimeout(function () { document.documentElement.classList.remove('nt-files-in'); }, 420);
     lastKey = ''; other = null;
     draw();
     tellShown();
@@ -323,7 +324,7 @@
   var hide = function () {
     if (!shown) return; shown = false;
     /* 先讓編輯頁在檔案頁底下畫好（這一下最花時間，被蓋著看不到），畫好後檔案頁才淡出 */
-    var h = document.documentElement; h.classList.remove('nt-files', 'nt-org'); h.classList.add('nt-files-hold');
+    clearTimeout(inT); var h = document.documentElement; h.classList.remove('nt-files', 'nt-org', 'nt-files-in'); h.classList.add('nt-files-hold');
     clearTimeout(outT);
     var go = function () { if (shown) return; h.classList.remove('nt-files-hold'); h.classList.add('nt-files-out'); outT = setTimeout(function () { h.classList.remove('nt-files-out'); }, 380); };
     /* 等到連續兩格都順（編輯頁忙完）才開始淡出，最多等 0.7 秒 */

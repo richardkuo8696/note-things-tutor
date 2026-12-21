@@ -111,3 +111,6 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
 @keyframes nfRow{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 #nfSel{transition:transform .38s cubic-bezier(.34,1.3,.64,1),height .38s cubic-bezier(.22,1,.36,1),opacity .16s ease}
 @media (prefers-reduced-motion:reduce){#ntFiles,#ntFiles *{animation:none!important;transition:none!important}}
+/* 12/21：打開檔案頁時，筆記頁原本立刻被藏起來 → 檔案頁還在淡入（手機慢時要等 0.3 秒才畫好）的那段露出深色桌面，
+   畫面變「深 → 灰 → 淺」。改成筆記頁等檔案頁淡入完才藏，中間是兩頁直接交叉淡入 */
+html.nt-files.nt-files-in body > #root{visibility:visible!important}
