@@ -52,8 +52,13 @@
     const shapes = [...node.querySelectorAll('circle,ellipse,rect,polygon,path')].filter(own).map(box).filter(b => b.w > 6 && b.h > 6 && b.w * b.h < .25 * NA && (b.e.tagName !== 'path' || /z\s*$/i.test(b.e.getAttribute('d') || '')));
     const texts = [...node.querySelectorAll('text,.texl')].filter(own).filter(t => norm(t.textContent));
     /* 一個節點＝一個小框（圓、方框）裡面有字；沒有框的字就用字本身 */
-    const hostOf = t => { const b = box(t), cx = b.x + b.w / 2, cy = b.y + b.h / 2; let best = null;
-      shapes.forEach(s => { if (cx > s.x && cx < s.x + s.w && cy > s.y && cy < s.y + s.h && s.w >= b.w * .8 && (!best || s.w * s.h < best.w * best.h)) best = s; }); return best || b; };
+    /* 一個節點＝一個小框（圓、方框）裡面只有這個字；框裡還有別的字的是「容器」（卡片、表格列、方程式那一排），不是這個字的本體 */
+    const ctr = b => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 }); const TB = () => TBc || (TBc = texts.map(t => ({ t, c: ctr(box(t)) }))); let TBc = null;
+    const inside = (s, p) => p.x > s.x && p.x < s.x + s.w && p.y > s.y && p.y < s.y + s.h;
+    const holdsOther = (s, t) => TB().some(o => o.t !== t && !t.contains(o.t) && !o.t.contains(t) && inside(s, o.c));
+    const nIn = s => TB().filter(o => !TB().some(q => q.t !== o.t && q.t.contains(o.t)) && inside(s, o.c)).length;
+    const hostOf = t => { const b = box(t), c = ctr(b); let best = null;
+      shapes.forEach(s => { if (inside(s, c) && s.w >= b.w * .8 && !holdsOther(s, t) && (!best || s.w * s.h < best.w * best.h)) best = s; }); return best || b; };
     const nodes = () => { const seen = new Set(), L = []; texts.forEach(t => { const h = hostOf(t); if (h.e === t || seen.has(h.e)) return; seen.add(h.e); L.push({ ...h, label: t.textContent.trim(), t }); }); return L; };
     /* 圖形本體：取真正的幾何點（斜的木塊照斜的、曲線上的點就是那個小圓），不是字的外框，也不是水平外框 */
     const geo = e => { try { if (typeof e.getTotalLength !== 'function') throw 0; const L = e.getTotalLength(); if (!(L > 0)) throw 0; const m = e.getScreenCTM(), n = Math.max(8, Math.min(120, Math.ceil(L / 5))), P = [];
@@ -68,7 +73,8 @@
       if (grp && grp !== node && own(grp) && !big(grp)) { const G = [...grp.querySelectorAll(GEO)].filter(e => own(e) && !e.closest('text')); if (G.length) { const GP = G.map(geo); const str = P => { if (P.length < 3) return true; const a = P[0], b = P[P.length - 1], L = Math.hypot(b.x - a.x, b.y - a.y); if (L < 1) return false; return P.every(q => Math.abs((b.x - a.x) * (a.y - q.y) - (a.x - q.x) * (b.y - a.y)) / L < 1.5); };
           /* 零件裡的引線（直的導線段）不算本體：電阻＝鋸齒、電池＝圓；整組都是直線（例如力的箭頭）才用直線 */ const keep = GP.filter(P => !str(P)); const P = [].concat(...(keep.length ? keep : GP)); return mk(P, G[GP.indexOf((keep.length ? keep : GP)[0])], label, t); } }
       /* ③ 字旁邊最近、不太大的圖形（標籤寫在東西旁邊） */ const tb = box(t), cx = tb.x + tb.w / 2, cy = tb.y + tb.h / 2, R = Math.max(30, 3 * tb.h); let best = null, bd = 1e9;
-      [...node.querySelectorAll(GEO)].filter(e => own(e) && !e.closest('text') && !big(e)).forEach(e => { const b = box(e); if (b.w < 2 && b.h < 2) return; const dx = Math.max(b.x - cx, 0, cx - b.x - b.w), dy = Math.max(b.y - cy, 0, cy - b.y - b.h); const d = Math.hypot(dx, dy) + .02 * Math.hypot(b.w, b.h); if (d < R && d < bd) { bd = d; best = e; } });
+      /* 只收「跟字差不多大」的東西：很長的細線（座標軸、格線、底座、整排方程式）不是這個字指的東西 */ const lim = Math.max(6 * tb.h, 2.5 * Math.max(tb.w, tb.h), 40);
+      [...node.querySelectorAll(GEO)].filter(e => own(e) && !e.closest('text') && !big(e)).forEach(e => { const b = box(e); if (b.w < 2 && b.h < 2 || Math.max(b.w, b.h) > lim) return; const dx = Math.max(b.x - cx, 0, cx - b.x - b.w), dy = Math.max(b.y - cy, 0, cy - b.y - b.h); const d = Math.hypot(dx, dy) + .02 * Math.hypot(b.w, b.h); if (d < R && d < bd) { bd = d; best = e; } });
       if (best) return mk(geo(best), best, label, t);
       return { ...tb, pts: null, label, t };   /* ④ 找不到：就用字 */ };
     const find = q => { const s = norm(q); if (!s) return null;
@@ -79,6 +85,7 @@
     const scene = () => { const obs = [], trk = []; texts.forEach(t => { const b = box(t); obs.push({ rect: b, e: t }); });
       [...node.querySelectorAll(GEO)].filter(e => own(e) && !e.closest('text') && !big(e)).forEach(e => { const tg = e.tagName, d = e.getAttribute('d') || '', f = (e.getAttribute('fill') || getComputedStyle(e).fill || '').toLowerCase();
         const closed = /^(rect|circle|ellipse|polygon)$/.test(tg) || tg === 'path' && /z\s*$/i.test(d); const filled = f && f !== 'none' && !/rgba\(.*,\s*0\)$/.test(f);
+        /* 容器（卡片、底色框）：裡面裝著字的框不是牆，框裡的字才是；框線也不是可以沿著走的路 */ if (closed && nIn(box(e)) >= 2) return;
         if (closed && (filled || tg !== 'path')) obs.push({ poly: geo(e), e }); else trk.push({ line: geo(e), e }); });
       return { obs, trk }; };
     /* 連線：有描邊的線（不是框、不是字），兩端點 */
@@ -107,7 +114,9 @@
     /* 紅＝障礙（字＋實心東西，多留一圈），綠＝軌道 */ g.fillStyle = g.strokeStyle = 'rgb(255,0,0)'; g.lineWidth = Math.max(1.5, 5 * u / cell);
     obs.forEach(o => { if (own.has(o.e) || ownT.has(o.e)) return; if (o.rect) { const m = 4 * u; g.fillRect(X(o.rect.x - m), Y(o.rect.y - m), (o.rect.w + 2 * m) / cell, (o.rect.h + 2 * m) / cell); } else { poly(o.poly, true); g.fill(); g.stroke(); } });
     const D1 = g.getImageData(0, 0, W, H).data; g.clearRect(0, 0, W, H); g.strokeStyle = 'rgb(0,255,0)'; g.lineWidth = Math.max(2, 2.2);
-    trk.forEach(t => { poly(t.line, false); g.stroke(); }); const D2 = g.getImageData(0, 0, W, H).data;
+    /* 只有「連到起點、終點」的線才是路（導線、樹枝一路接過去的那些）；旁邊的邊框、格線、裝飾線不算，不然路線會沿著它們繞遠路 */
+    const TK = mode === 'along' ? linked(trk, ends, 6 * u, obs) : trk;
+    TK.forEach(t => { poly(t.line, false); g.stroke(); }); const D2 = g.getImageData(0, 0, W, H).data;
     const cost = new Float32Array(W * H); for (let i = 0; i < W * H; i++) { const ob = D1[i * 4 + 3] > 60, tr = D2[i * 4 + 3] > 60; cost[i] = mode === 'along' ? (tr ? 1 : ob ? 80 : 7) : (ob ? 80 : tr ? 4 : 1); }
     /* 起點、終點那兩個東西本身可以走 */ ends.forEach(b => { if (!b) return; const m = 6 * u; for (let y = Math.max(0, Math.floor(Y(b.y - m))); y <= Math.min(H - 1, Math.ceil(Y(b.y + b.h + m))); y++) for (let x = Math.max(0, Math.floor(X(b.x - m))); x <= Math.min(W - 1, Math.ceil(X(b.x + b.w + m))); x++) cost[y * W + x] = Math.min(cost[y * W + x], mode === 'along' ? 2 : 1); });
     const used = new Uint8Array(W * H);   /* 走過的格子：下一段不走回頭路（電流繞一圈回電池，要走下面那條導線，不是原路折返） */
@@ -120,11 +129,21 @@
       if (prev[t] < 0 && s !== t) return null; const P = []; for (let i = t; i >= 0; i = prev[i]) { const x = i % W, y = (i / W) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const q = (y + dy) * W + x + dx; if (q >= 0 && q < W * H) used[q] = 1; } P.push({ x: (i % W) * cell + X0, y: ((i / W) | 0) * cell + Y0 }); if (i === s) break; } return P.reverse(); };
     const hits = P => P.some(p => { const x = Math.round(X(p.x)), y = Math.round(Y(p.y)); return x >= 0 && y >= 0 && x < W && y < H && cost[y * W + x] >= 80; });
     /* 沿線走時把格子路線吸到真正的線上（不然沿著斜線會變成鋸齒） */
-    const SEG = []; trk.forEach(t => { for (let i = 1; i < t.line.length; i++) SEG.push([t.line[i - 1], t.line[i]]); });
+    const SEG = []; TK.forEach(t => { for (let i = 1; i < t.line.length; i++) SEG.push([t.line[i - 1], t.line[i]]); });
     const snap = P => P.map(p => { let bd = cell * 2.6, bq = null; SEG.forEach(([a, b]) => { const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / L2)), q = { x: a.x + dx * t, y: a.y + dy * t }, d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; bq = q; } }); return bq || p; });
     const hitN = P => P.reduce((n, p) => { const x = Math.round(X(p.x)), y = Math.round(Y(p.y)); return n + (x >= 0 && y >= 0 && x < W && y < H && cost[y * W + x] >= 80 ? 1 : 0); }, 0);
     return { route, hits, hitN, cell, snap };
   }
+  function linked(trk, ends, d, obs) { const nearB = (p, b) => p.x > b.x - d && p.x < b.x + b.w + d && p.y > b.y - d && p.y < b.y + b.h + d;
+    const bb = t => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; t.line.forEach(p => { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }); return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }; };
+    const B = trk.map(bb), on = trk.map(t => ends.some(b => b && t.line.some(p => nearB(p, b)))); const Q = on.map((v, i) => v ? i : -1).filter(i => i >= 0);
+    const touch = (i, j) => { const a = B[i], c = B[j]; if (a.x - d > c.x + c.w || c.x - d > a.x + a.w || a.y - d > c.y + c.h || c.y - d > a.y + a.h) return false; const A = trk[i].line, C = trk[j].line;
+      const e2 = P => [P[0], P[P.length - 1]]; return e2(A).some(p => C.some(q => Math.hypot(p.x - q.x, p.y - q.y) < d)) || e2(C).some(p => A.some(q => Math.hypot(p.x - q.x, p.y - q.y) < d)); };
+    /* 經過中間的節點（圓、方塊）也算接在一起：兩條線都碰到同一個節點 */ const ND = (obs || []).filter(o => o.poly).map(o => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; o.poly.forEach(p => { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }); return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }; });
+    const hitN = trk.map(t => { const e = [t.line[0], t.line[t.line.length - 1]]; return ND.map((b, k) => e.some(p => nearB(p, b)) ? k : -1).filter(k => k >= 0); });
+    const touch0 = touch; const touchN = (i, j) => touch0(i, j) || hitN[i].some(k => hitN[j].includes(k));
+    while (Q.length) { const i = Q.pop(); for (let j = 0; j < trk.length; j++) if (!on[j] && touchN(i, j)) { on[j] = true; Q.push(j); } }
+    return trk.filter((_, i) => on[i]); }
   /* 格子路線 → 少幾個轉折（Douglas–Peucker）→ 轉角做小圓角 */
   function simplify(P, eps) { if (P.length < 3) return P; const f = P[0], z = P[P.length - 1]; if (Math.hypot(f.x - z.x, f.y - z.y) < eps * 2) { /* 頭尾同一點（繞一圈回到電池）：從最遠的點切成兩段各自簡化 */ let mi = 0, md = -1; P.forEach((q, i) => { const d = Math.hypot(q.x - f.x, q.y - f.y); if (d > md) { md = d; mi = i; } }); if (mi > 0 && mi < P.length - 1) return simplify(P.slice(0, mi + 1), eps).concat(simplify(P.slice(mi), eps).slice(1)); } const keep = new Uint8Array(P.length); keep[0] = keep[P.length - 1] = 1; const st = [[0, P.length - 1]];
     while (st.length) { const [a, b] = st.pop(); let mi = -1, md = eps; for (let i = a + 1; i < b; i++) { const A = P[a], B = P[b], p = P[i], L = Math.hypot(B.x - A.x, B.y - A.y) || 1, d = Math.abs((B.x - A.x) * (A.y - p.y) - (A.x - p.x) * (B.y - A.y)) / L; if (d > md) { md = d; mi = i; } } if (mi > 0) { keep[mi] = 1; st.push([a, mi], [mi, b]); } }
@@ -179,7 +198,8 @@
   /* 雷射筆（12/21 Richard：少用、像平板的雷射筆，有光暈、劃過去就淡掉，不要一直留著醜化頁面）
      glow＝柔和光暈；vanish＝停一下再淡掉；comet＝筆走過去後面的尾巴跟著淡掉 */
   const HOLD = 2.5, FADE = .8;
-  let GLN = 0; function glow(N, g, u) { let f = g.querySelector('filter[data-glow]'); if (!f) { const d = el('defs', {}, g); f = el('filter', { id: 'mkGlow' + (++GLN), 'data-glow': 1, x: '-20%', y: '-20%', width: '140%', height: '140%' }, d);
+  let GLN = 0; function glow(N, g, u) { let f = g.querySelector('filter[data-glow]'); if (!f) { const d = el('defs', {}, g); /* 直線的外框寬度是 0：濾鏡範圍要用整張圖的座標，不然直的線會整條不見 */ const vb = N.viewBox && N.viewBox.baseVal && N.viewBox.baseVal.width ? N.viewBox.baseVal : { x: 0, y: 0, width: 2000, height: 2000 }, pd = Math.max(vb.width, vb.height) * .5;
+      f = el('filter', { id: 'mkGlow' + (++GLN), 'data-glow': 1, filterUnits: 'userSpaceOnUse', x: vb.x - pd, y: vb.y - pd, width: vb.width + 2 * pd, height: vb.height + 2 * pd }, d);
       el('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: (2.6 * u).toFixed(2), result: 'b' }, f); const mg = el('feMerge', {}, f); el('feMergeNode', { in: 'b' }, mg); el('feMergeNode', { in: 'b' }, mg); el('feMergeNode', { in: 'SourceGraphic' }, mg); } return 'url(#' + f.id + ')'; }
   function vanish(e, at, dur) { later(at, dur || FADE, t => { e.setAttribute('opacity', (1 - t).toFixed(3)); if (t >= 1) e.style.display = 'none'; }); }
   /* 筆走過去，後面拖一段尾巴，尾巴之後就淡掉；走到底後尾巴收進筆頭 */
@@ -202,7 +222,22 @@
     const GL = glow(P.node, g0, u);
     if (type === 'dot' || type === 'num' || type === 'ring') {
       arr(m.at).forEach((q, i) => { const b = need(q); if (!b) return; const dl = anim ? t0 + i * .25 : 0, cx = b.x + b.w / 2, cy = b.y + b.h / 2;
-        if (type === 'ring') { const rx = Math.max(b.w / 2 + 8 * u, 16 * u), ry = Math.max(b.h / 2 + 8 * u, 16 * u); const e = el('ellipse', { cx, cy, rx, ry, fill: 'none', stroke: c, 'stroke-width': sw, filter: GL, 'stroke-linecap': 'round' }, g); PL.add({ x: cx - rx, y: cy - ry, w: 2 * rx, h: 2 * ry }); if (anim) { strokeIn(e, .5, dl); if (laser) vanish(e, dl + .5 + HOLD); } }
+        if (type === 'ring') { /* 圈貼著形狀：圓的東西用圓，其他用圓角框；碰到旁邊的字就再貼近一點（不用一個大橢圓把旁邊都圈進去） */
+          const round = b.e && /^(circle|ellipse)$/.test(b.e.tagName), TX = F.scene().obs.filter(o => o.rect && o.e !== b.t && o.e !== b.e).map(o => o.rect);
+          const shape = gp => { const w = Math.max(b.w + 2 * gp, 22 * u), h = Math.max(b.h + 2 * gp, 22 * u), x = cx - w / 2, y = cy - h / 2;
+            if (round) { const rx = w / 2, ry = h / 2, P = []; for (let k = 0; k <= 48; k++) { const a = k / 48 * 2 * Math.PI; P.push({ x: cx + rx * Math.cos(a), y: cy + ry * Math.sin(a) }); } return { d: `M${(cx + rx).toFixed(1)},${cy.toFixed(1)} A${rx.toFixed(1)},${ry.toFixed(1)} 0 1 1 ${(cx - rx).toFixed(1)},${cy.toFixed(1)} A${rx.toFixed(1)},${ry.toFixed(1)} 0 1 1 ${(cx + rx).toFixed(1)},${cy.toFixed(1)}`, P, x, y, w, h }; }
+            /* 斜的東西（力的箭頭、斜放的木塊）：照它自己的方向轉過去畫，不用水平的大框 */
+            if (b.pts && b.pts.length > 2) { let mx = 0, my = 0; b.pts.forEach(p => { mx += p.x; my += p.y; }); mx /= b.pts.length; my /= b.pts.length; let sxx = 0, syy = 0, sxy = 0; b.pts.forEach(p => { const dx = p.x - mx, dy = p.y - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; });
+              const th = .5 * Math.atan2(2 * sxy, sxx - syy), ca = Math.cos(th), sa = Math.sin(th); let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; b.pts.forEach(p => { const dx = p.x - mx, dy = p.y - my, A = dx * ca + dy * sa, B2 = -dx * sa + dy * ca; a0 = Math.min(a0, A); a1 = Math.max(a1, A); b0 = Math.min(b0, B2); b1 = Math.max(b1, B2); });
+              if (Math.abs(sa) > .17 && Math.abs(ca) > .17) { const W2 = Math.max(a1 - a0 + 2 * gp, 22 * u), H2 = Math.max(b1 - b0 + 2 * gp, 22 * u), oc = { x: mx + ((a0 + a1) / 2) * ca - ((b0 + b1) / 2) * sa, y: my + ((a0 + a1) / 2) * sa + ((b0 + b1) / 2) * ca }, r2 = Math.min(H2 / 2, W2 / 2, 14 * u);
+                const L2 = [[-W2 / 2 + r2, -H2 / 2], [W2 / 2 - r2, -H2 / 2], [W2 / 2, -H2 / 2 + r2], [W2 / 2, H2 / 2 - r2], [W2 / 2 - r2, H2 / 2], [-W2 / 2 + r2, H2 / 2], [-W2 / 2, H2 / 2 - r2], [-W2 / 2, -H2 / 2 + r2]], T2 = ([x2, y2]) => ({ x: oc.x + x2 * ca - y2 * sa, y: oc.y + x2 * sa + y2 * ca });
+                const Q = L2.map(T2), CR = [[W2 / 2, -H2 / 2], [W2 / 2, H2 / 2], [-W2 / 2, H2 / 2], [-W2 / 2, -H2 / 2]].map(T2), f = q => q.x.toFixed(1) + ',' + q.y.toFixed(1); const P = []; Q.forEach((p, k) => { const q = Q[(k + 1) % 8]; for (let t = 0; t < 1; t += .125) P.push({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t }); });
+                let xs = P.map(p => p.x), ys = P.map(p => p.y); return { d: `M${f(Q[0])} L${f(Q[1])} Q${f(CR[0])} ${f(Q[2])} L${f(Q[3])} Q${f(CR[1])} ${f(Q[4])} L${f(Q[5])} Q${f(CR[2])} ${f(Q[6])} L${f(Q[7])} Q${f(CR[3])} ${f(Q[0])} Z`, P, x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }; } }
+            const r = Math.min(h / 2, w / 2, 12 * u), P = []; const per = [[x + r, y], [x + w - r, y], [x + w, y + r], [x + w, y + h - r], [x + w - r, y + h], [x + r, y + h], [x, y + h - r], [x, y + r]]; per.forEach((p, k) => { const q = per[(k + 1) % 8]; for (let t = 0; t < 1; t += .125) P.push({ x: p[0] + (q[0] - p[0]) * t, y: p[1] + (q[1] - p[1]) * t }); });
+            return { d: `M${(x + r).toFixed(1)},${y.toFixed(1)} H${(x + w - r).toFixed(1)} Q${(x + w).toFixed(1)},${y.toFixed(1)} ${(x + w).toFixed(1)},${(y + r).toFixed(1)} V${(y + h - r).toFixed(1)} Q${(x + w).toFixed(1)},${(y + h).toFixed(1)} ${(x + w - r).toFixed(1)},${(y + h).toFixed(1)} H${(x + r).toFixed(1)} Q${x.toFixed(1)},${(y + h).toFixed(1)} ${x.toFixed(1)},${(y + h - r).toFixed(1)} V${(y + r).toFixed(1)} Q${x.toFixed(1)},${y.toFixed(1)} ${(x + r).toFixed(1)},${y.toFixed(1)} Z`, P, x, y, w, h }; };
+          const hits = S => S.P.filter(p => TX.some(o => p.x > o.x && p.x < o.x + o.w && p.y > o.y && p.y < o.y + o.h)).length;
+          let S = null; for (const gp of [7, 4.5, 2.5]) { const T = shape(gp * u); T.n = hits(T); if (!S || T.n < S.n) S = T; if (!T.n) break; }
+          const e = el('path', { d: S.d, 'data-ring': 1, fill: 'none', stroke: c, 'stroke-width': sw, filter: GL, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g); PL.add({ x: S.x, y: S.y, w: S.w, h: S.h }); if (anim) { strokeIn(e, .5, dl); if (laser) vanish(e, dl + .5 + HOLD); } }
         else { const r = (type === 'num' ? 13 : (+m.r || 7)) * u; let x, y;
           if (type === 'num' && !m.side) { /* 標號：本體四周找一個不壓到字的位置 */ const k = r + 3 * u; const c8 = ['tr', 'tl', 'br', 'bl', 'r', 'l', 't', 'b'].map(d => side(b, d, k - (/^(t|b)[rl]$/.test(d) ? r * .7 : 0))); const pp = PL.best(c8, 2 * r, 2 * r); x = pp.x; y = pp.y; }
           else { const s2 = side(b, m.side || (type === 'num' ? 'tr' : 'left'), (type === 'num' ? r : 9 * u)); x = s2.x; y = s2.y; PL.add({ x: x - r, y: y - r, w: 2 * r, h: 2 * r }); }
@@ -248,7 +283,8 @@
       /* 規則：圖上本來有線（導線、樹枝、箭頭）就沿著線走；沒有線的地方才走空白，而且繞開其他東西，不斜切過圖 */
       let PT = []; const RT = router(F, m.free ? 'free' : 'along', B);
       for (let k = 0; k + 1 < B.length; k++) { const A = side(B[k], m.side || 'center', m.side ? 9 * u : 0), Z = side(B[k + 1], m.side || 'center', m.side ? 9 * u : 0); let R0 = RT.route(A, Z) || [A, Z]; if (!m.free) R0 = RT.snap(R0); PT = PT.concat(k ? R0.slice(1) : R0); }
-      PT = simplify(PT, RT.cell * 1.1); const p = el('path', { d: rounded(PT, 12 * u), fill: 'none', stroke: c, 'stroke-width': sw + 1.6 * u, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: .8, filter: GL }, g);
+      PT = simplify(PT, RT.cell * 1.1); let LP = 0, LS = 0; for (let k = 1; k < PT.length; k++) LP += Math.hypot(PT[k].x - PT[k - 1].x, PT[k].y - PT[k - 1].y); for (let k = 1; k < B.length; k++) LS += Math.hypot(B[k].x + B[k].w / 2 - B[k - 1].x - B[k - 1].w / 2, B[k].y + B[k].h / 2 - B[k - 1].y - B[k - 1].h / 2);
+      const p = el('path', { 'data-route': (LP / (LS || 1)).toFixed(2), d: rounded(PT, 12 * u), fill: 'none', stroke: c, 'stroke-width': sw + 1.6 * u, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: .8, filter: GL }, g);
       const hg = el('g', {}, g); const a = PT[PT.length - 2], z = PT[PT.length - 1]; arrowHead(hg, z.x, z.y, Math.atan2(z.y - a.y, z.x - a.x), c, 13 * u);
       if (anim) { const dur = +m.dur || Math.min(5.5, 1 + .5 * B.length); const pen = el('circle', { r: 7 * u, fill: c, stroke: '#fff', 'stroke-width': 2 * u, opacity: 0 }, g);
         const mv = (e, L) => { if (!L) return; const q = p.getPointAtLength(L * e); pen.setAttribute('cx', q.x); pen.setAttribute('cy', q.y); pen.setAttribute('opacity', e >= 1 ? 0 : 1); };
