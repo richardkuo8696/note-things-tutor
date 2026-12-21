@@ -1,6 +1,6 @@
 {
   "_說明": "official=true：用正式版套件名稱（tw.richard.notes／tw.richard.v15）打包，蓋過正式版安裝、資料保留；版本號要 ≥ 正式版目前最新的建置號，之後正式版的新建置才蓋得過來。official=false：獨立測試 App（.aec）。",
   "official": true,
-  "vc_tablet": 532,
-  "vc_phone": 61
+  "vc_tablet": 557,
+  "vc_phone": 68
 }
