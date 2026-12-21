@@ -450,7 +450,11 @@ def page():
     if '</script' in sv:
         sys.exit('[mixa] server.js 不可含 </script')
     i = s.index('<head>') + len('<head>')
-    s = s[:i] + '\n<script id="ntSrv">\n' + sv + '\n</script>' + s[i:]
+    # 開啟畫面（mixa/boot.js，Richard 12/21）：版面排好前用主題底色蓋住，排好才一次淡入
+    bt = (D / 'boot.js').read_text(encoding='utf8')
+    if '</script' in bt:
+        sys.exit('[mixa] boot.js 不可含 </script')
+    s = s[:i] + '\n<script id="ntSrv">\n' + sv + '\n</script>\n<script id="ntBootJs">\n' + bt + '\n</script>' + s[i:]
     if 'ntSrv' not in s[:20000]:
         sys.exit('[mixa] server.js 沒放在最前面')
     (ROOT / 'mixa.html').write_text(s, encoding='utf8')
