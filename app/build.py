@@ -36,7 +36,10 @@ i += len('<head>')
 # 根本原因：網頁開麥克風時要了回音消除（echoCancellation），Android 版 Chromium 就把整個 App 切成「通話模式」，
 # 所有聲音改走通話聲道（音量鍵調的是通話音量）。這裡在 App 裡把回音消除關掉（MIX A 自己會判斷回音／插話）；
 # localStorage nt_media_audio=0（外框「⋯」選單可切）＝回到原本的通話模式＋系統回音消除。
-MEDIA = ('<script>(function(){try{var md=navigator.mediaDevices;if(!md||!md.getUserMedia)return;var g=md.getUserMedia.bind(md);'
+# 12/21 Richard：電腦版外放老師一直自己打斷自己。根因：這段以前所有平台都關回音消除，電腦瀏覽器開 app.html 也被關掉
+# （電腦沒有通話模式的問題，本來靠 Chrome 回音消除＋播放迴路扣掉老師的聲音）。現在只在 Android App 裡（appassets 網址或 WebView）才關。
+MEDIA = ('<script>(function(){try{var md=navigator.mediaDevices;if(!md||!md.getUserMedia)return;'
+         'if(!(location.hostname==="appassets.androidplatform.net"||/; wv\\)/.test(navigator.userAgent)))return;var g=md.getUserMedia.bind(md);'
          'md.getUserMedia=function(c){try{if(localStorage.getItem("nt_media_audio")!=="0"&&c&&c.audio){var a=c.audio===true?{}:Object.assign({},c.audio);'
          'a.echoCancellation=false;c=Object.assign({},c,{audio:a});}}catch(e){}return g(c);};}catch(e){}})();</script>')
 # App 裡不顯示測試用的黑色資訊框（12/20 Richard）：左下「MIX A · 模型 · 開口 N 秒」(#btPill) 和上方「開口／第一格秒數＋聽到：逐字稿」(#cmpHud/#cmpList)
