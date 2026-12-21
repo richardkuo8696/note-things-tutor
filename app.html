@@ -275,7 +275,11 @@ setInterval(()=>{try{const f=$('fT'),s=getComputedStyle(f),off=s.visibility==='h
 const audOn=()=>{try{return localStorage.getItem('nt_media_audio')!=='0';}catch(e){return true;}};
 const audDraw=()=>{$('audN').textContent=audOn()?'媒體音量':'通話音量';$('audS').textContent=audOn()?'像看影片一樣用一般音量；外放被自己聲音打斷時改通話音量':'系統回音消除最穩；音量鍵調通話音量';};audDraw();
 $('bAudio').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_media_audio',audOn()?'0':'1');}catch(x){}audDraw();
-  try{F.T.contentWindow.location.reload();}catch(x){}$('vmenu').classList.remove('open');};
+  $('vmenu').classList.remove('open');
+  /* 12/21：切換聲音要重載學習頁，原本直接 reload → 整片閃成外框灰底再跳回來。改成先淡出、重載、學習頁排好後再淡入 */
+  const f=F.T;let fo=null;try{fo=f.animate([{opacity:1},{opacity:0}],{duration:200,easing:'ease-in',fill:'forwards'});}catch(x){}
+  setTimeout(()=>{f.addEventListener('load',()=>setTimeout(()=>{try{fo&&fo.cancel();f.animate([{opacity:0},{opacity:1}],{duration:320,easing:'ease-out'});}catch(x){}},450),{once:true});
+    try{f.contentWindow.location.reload();}catch(x){try{fo&&fo.cancel();}catch(y){}}},210);};
 document.querySelectorAll('#vmenu [data-go]').forEach(b=>b.onclick=()=>{location.href=b.dataset.go;});
 
 function segPos(){const g=$('segi');if(!g)return;const fo=$('bFolder').classList.contains('on'),k={L:0,N:1,Q:1}[mode],bs=document.querySelectorAll('#seg button');
