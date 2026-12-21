@@ -376,7 +376,23 @@ const QTTS = (() => { let warmP = null, n = 0; let rate = +LS.get('qw_rate', '0'
       end() { if (dead || ended) return; ship(); ended = true; put({ header: QW.hdr('finish-task', id), payload: { input: {} } }); },
       cancel() { if (dead) return; dead = true; try { w && w.close(1000); } catch (e) {} } }; }
   return { begin, warm() { prewarm(); return Promise.resolve(); }, close() { const p = warmP; warmP = null; p && p.then(w => { try { w.close(1000); } catch (e) {} }).catch(() => {}); }, rate: () => rate }; })();
-const TTS = { begin: (a, b) => (TTSP() === 'qw' ? QTTS : TTS_EL).begin(a, b), warm: () => TTSP() === 'qw' ? QTTS.warm() : TTS_EL.warm(), close() { TTS_EL.close(); QTTS.close(); },
+/* 換格停頓（12/21 Richard：教慢一點、動畫多但吸收不到）：分鏡每換一格，先換圖、停約 0.6 秒讓學生看，老師才開口講這一格。
+   千問念稿是一路串流的，沒辦法在中間插停頓，也不知道哪個字念在第幾毫秒 → 每一格開一段自己的念稿（下一段先在背景合成好收著），
+   上一段念完、塞一段靜音，再放下一段。靜音的位置就是換格的時刻（不用再估），畫面和聲音對得更準。localStorage mixa_pause（毫秒，0 關）。 */
+const PAUSE = () => { const v = +LS.get('mixa_pause', '600'); return isFinite(v) ? Math.max(0, Math.min(2000, v)) : 600; };
+const QSEG = (() => { const zeros = ms => { const n = Math.round(ms * 24) * 2, u = new Uint8Array(n); return bytesToB64(u); };
+  function begin(onAudio, onFinal) { const segs = []; let i = 0, ended = false, dead = false, finSent = false;
+    const adv = () => { if (dead) return; while (segs[i] && segs[i].fin) { const nx = segs[i + 1]; if (!nx) break; i++; if (nx.pre) onAudio(zeros(nx.pre), { brk: nx.pre }); nx.buf.forEach(a => onAudio(a, null)); nx.buf = []; }
+      if (ended && !finSent && segs[i] && segs[i].fin && i === segs.length - 1) { finSent = true; onFinal(); } };
+    const mk = pre => { const sg = { buf: [], fin: false, pre: pre || 0 }; segs.push(sg); const me = segs.length - 1;
+      sg.h = QTTS.begin(a => { if (dead) return; if (me === i) onAudio(a, null); else sg.buf.push(a); }, () => { sg.fin = true; adv(); }); return sg; };
+    let cur = mk(0);
+    return { text(t, flush) { if (!dead) cur.h.text(t, flush); },
+      brk(ms) { if (dead || ended) return false; cur.h.end(); cur = mk(ms); return true; },
+      end() { if (dead || ended) return; ended = true; cur.h.end(); adv(); },
+      cancel() { if (dead) return; dead = true; segs.forEach(sg => { try { sg.h.cancel(); } catch (e) {} }); } }; }
+  return { begin }; })();
+const TTS = { begin: (a, b) => (TTSP() === 'qw' ? (MSYNC() && PAUSE() > 0 ? QSEG : QTTS) : TTS_EL).begin(a, b), warm: () => TTSP() === 'qw' ? QTTS.warm() : TTS_EL.warm(), close() { TTS_EL.close(); QTTS.close(); },
   rate: () => TTSP() === 'qw' ? QTTS.rate() : 0 };
 
 /* ---------- Claude 串流（文字、工具呼叫都收） ---------- */
@@ -801,7 +817,7 @@ class TriLive extends EventTarget {
     q.drop = () => { const i = T.narQ.indexOf(q); if (i >= 0) { T.narQ.splice(i, 1); clearTimeout(q.tm); q.res(''); } }; p.q = q; return p; }
   narSay(T, N, k, d) { if (T.cut || this.turn !== T || N.ended) return; if (!T.narOpen) { N.q.push([k, d]); return; }
     if (N.ack0 && !N.ackDone) { (N.hold = N.hold || []).push([k, d]); if (!N.holdT) N.holdT = setTimeout(() => this.ackFlush(T, N), 1500); return; }   /* A 版：接話還沒念完，第一格的話先等（最多 1.5 秒），不把接話砍半 */
-    if (k !== N.k) { this.say(T, '', true); if (!(k === 0 && N.imm)) (T.cues = T.cues || []).push({ N, k, pos: T.spC || 0 }); N.k = k; N.frames[k] = ''; }
+    if (k !== N.k) { this.say(T, '', true); let bi = null; if (k > 0 && T.tts && T.tts.brk && T.tts.brk(PAUSE())) { bi = T.brkN || 0; T.brkN = bi + 1; } if (!(k === 0 && N.imm)) (T.cues = T.cues || []).push({ N, k, pos: T.spC || 0, bi }); N.k = k; N.frames[k] = ''; }
     N.frames[k] += d; N.text += d; const c0 = T.curText.length; this.say(T, d); T.curText = T.curText.slice(0, c0); }
   /* A 版：分鏡還在思考、畫第一格前，先念的那句接話。第一格的話已經開始就不念（太晚了）；一出聲就不等圖。 */
   narAck(T, N, d, done) { if (T.cut || this.turn !== T || N.ended) return; if (N.k >= 0) { if (d && !N.ackLate) { N.ackLate = true; Log.add('接話', '太晚，第一格已經開始念，這句不念：' + d); } return; } if (!T.narOpen) { N.q.push(() => this.narAck(T, N, d, done)); return; }
@@ -820,13 +836,13 @@ class TriLive extends EventTarget {
   cueScan(T, cs, al, ms, a) { T.cues = T.cues || [];
     if (al && al.chars && al.chars.length) { al.chars.forEach((ch, i) => { if (/\s/.test(ch)) return; const idx = T.alC || 0; T.alC = idx + 1;
       while (T.cues.length && T.cues[0].pos <= idx) { const c = T.cues.shift(); this.cueFire(T, c, cs + (al.charStartTimesMs[i] || 0) + (c.extra || 0)); } }); return; }
-    this.qwScan(T, cs, a, ms); this.qwResolve(T, false); }
+    this.qwScan(T, cs, a, ms, al); this.qwResolve(T, false); }
   /* 千問念稿沒有逐字時間（12/20 Richard：動畫有時比聲音快、有時比聲音慢）。
      以前：整回合用同一個語速（字／毫秒）從頭往後估，語速差 10%，念到第 30 秒就差 3 秒，而且越念越偏；估得太慢時最後幾格要等下一段聲音才換，甚至不換。
      現在：(1) 在聲音裡找句子之間的停頓；(2) 每格開頭的估計時間附近有停頓，就對齊到停頓結束（下一句開口那刻）；
      (3) 對齊到的位置當新的起點，後面從這裡重估，誤差不再累積；(4) 聲音全部念完時，還沒換的格一定換。 */
-  qwScan(T, cs, a, ms) { const Q = T.qw || (T.qw = { aud: 0, sil: [], run: 0, vl: 0, anc: { a: 0, pos: 0 }, map: [] });
-    Q.map.push([Q.aud, cs]);
+  qwScan(T, cs, a, ms, al) { const Q = T.qw || (T.qw = { aud: 0, sil: [], run: 0, vl: 0, anc: { a: 0, pos: 0 }, map: [], brk: [] });
+    Q.map.push([Q.aud, cs]); if (al && al.brk) { Q.brk.push({ a: Q.aud, ms }); Q.aud += ms; Q.run = 0; return; }
     try { const b = atob(a || ''), n = b.length >> 1, W = 480;
       for (let st = 0; st + W <= n; st += W) { let e = 0; for (let k = st; k < st + W; k += 4) { let v = b.charCodeAt(2 * k) | (b.charCodeAt(2 * k + 1) << 8); if (v > 32767) v -= 65536; e += v * v; }
         const rms = Math.sqrt(e / (W / 4)), at = Q.aud + st / 24, ref = Q.vl || 1500;
@@ -836,7 +852,9 @@ class TriLive extends EventTarget {
     Q.aud += ms; }
   qwWall(Q, x) { let w = null; for (const [a0, t0] of Q.map) { if (a0 <= x) w = t0 + (x - a0); else break; } return w === null ? now() : w; }
   qwResolve(T, fin) { const Q = T.qw; if (!Q || !T.cues) return; const rt = (TTS.rate && TTS.rate()) || 0.0045;
-    while (T.cues.length) { const c = T.cues[0], est = Q.anc.a + Math.max(0, c.pos - Q.anc.pos) / rt, W = Math.min(2000, Math.max(700, (est - Q.anc.a) * 0.15));
+    while (T.cues.length) { const c0 = T.cues[0];
+      if (c0.bi != null) { const b = Q.brk && Q.brk[c0.bi]; if (b) { T.cues.shift(); Q.anc = { a: b.a + b.ms, pos: c0.pos }; this.cueFire(T, c0, this.qwWall(Q, b.a)); continue; } if (!fin) break; }
+      const c = T.cues[0], est = Q.anc.a + Math.max(0, c.pos - Q.anc.pos) / rt, W = Math.min(2000, Math.max(700, (est - Q.anc.a) * 0.15));
       if (!fin && Q.aud < est + W) break;
       let tgt = Math.min(est, Q.aud), best = null;
       Q.sil.forEach(t => { if (t > Q.anc.a + 150 && Math.abs(t - est) <= W && (best === null || Math.abs(t - est) < Math.abs(best - est))) best = t; });
