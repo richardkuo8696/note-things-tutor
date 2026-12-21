@@ -37,6 +37,7 @@
       arr(f.mark || f.marks).forEach(m => { if (!m || typeof m !== 'object') return; const on = String(m.on || m.panel || Object.keys(f.show || {})[0] || ''); if (!on) { issue('標註沒說在哪塊面板（on）'); return; }
         if (!cur.has(on)) cur.set(on, []); cur.get(on).push({ ...m, on, _n: ++n, _f: fi }); });
       const snap = {}; for (const [id, L] of cur) snap[id] = L.slice(); out.push(snap);
+      /* 雷射筆：只活在這一格；老師寫 keep:true 的才帶到下一格 */ for (const [id, L] of cur) { const K = L.filter(m => m.keep); if (K.length) cur.set(id, K); else cur.delete(id); }
     });
     return out;
   }
@@ -46,7 +47,7 @@
     const inv = (() => { const m = node.getScreenCTM && node.getScreenCTM(); return m ? m.inverse() : null; })();
     const pt = (x, y) => { if (!inv) return { x, y }; const p = node.createSVGPoint(); p.x = x; p.y = y; const q = p.matrixTransform(inv); return { x: q.x, y: q.y }; };
     const box = e => { const r = e.getBoundingClientRect(); const a = pt(r.left, r.top), b = pt(r.right, r.bottom); return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y), e }; };
-    const own = e => !e.closest('defs,marker,[data-mk]');
+    const own = e => !e.closest('defs,marker,[data-mk],[data-mkold]');
     const vb = node.viewBox && node.viewBox.baseVal && node.viewBox.baseVal.width ? node.viewBox.baseVal : null; const NB = vb ? { x: vb.x, y: vb.y, w: vb.width, h: vb.height } : (() => { const b = box(node); return { x: b.x, y: b.y, w: b.w, h: b.h }; })();   /* viewBox 不一定從 0,0 開始（樹是 -10,-34） */ const NA = NB.w * NB.h || 1;
     const shapes = [...node.querySelectorAll('circle,ellipse,rect,polygon,path')].filter(own).map(box).filter(b => b.w > 6 && b.h > 6 && b.w * b.h < .25 * NA && (b.e.tagName !== 'path' || /z\s*$/i.test(b.e.getAttribute('d') || '')));
     const texts = [...node.querySelectorAll('text,.texl')].filter(own).filter(t => norm(t.textContent));
@@ -175,25 +176,39 @@
   function strokeIn(p, dur, delay, after) { let L = 0; try { L = p.getTotalLength(); } catch (e) { } if (!L) { if (after) after(1, 0); return; } p.setAttribute('stroke-dasharray', L + ' ' + L); const op = p.getAttribute('opacity') || '1';
     /* 圓頭線在還沒開始畫時會露出一個小點：開始前整條藏起來 */
     later(delay, dur, t => { const e = t; p.setAttribute('opacity', t > 0 ? op : 0); p.setAttribute('stroke-dashoffset', (L * (1 - e)).toFixed(1)); if (after) after(e, L); if (t >= 1) { p.removeAttribute('stroke-dasharray'); p.removeAttribute('stroke-dashoffset'); } }); }
+  /* 雷射筆（12/21 Richard：少用、像平板的雷射筆，有光暈、劃過去就淡掉，不要一直留著醜化頁面）
+     glow＝柔和光暈；vanish＝停一下再淡掉；comet＝筆走過去後面的尾巴跟著淡掉 */
+  const HOLD = 2.5, FADE = .8;
+  let GLN = 0; function glow(N, g, u) { let f = g.querySelector('filter[data-glow]'); if (!f) { const d = el('defs', {}, g); f = el('filter', { id: 'mkGlow' + (++GLN), 'data-glow': 1, x: '-20%', y: '-20%', width: '140%', height: '140%' }, d);
+      el('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: (2.6 * u).toFixed(2), result: 'b' }, f); const mg = el('feMerge', {}, f); el('feMergeNode', { in: 'b' }, mg); el('feMergeNode', { in: 'b' }, mg); el('feMergeNode', { in: 'SourceGraphic' }, mg); } return 'url(#' + f.id + ')'; }
+  function vanish(e, at, dur) { later(at, dur || FADE, t => { e.setAttribute('opacity', (1 - t).toFixed(3)); if (t >= 1) e.style.display = 'none'; }); }
+  /* 筆走過去，後面拖一段尾巴，尾巴之後就淡掉；走到底後尾巴收進筆頭 */
+  function comet(p, dur, delay, tailF, after) { let L = 0; try { L = p.getTotalLength(); } catch (e) { } if (!L) { if (after) after(1, 0); return 0; } const tail = Math.max(L * tailF, 40), op = +(p.getAttribute('opacity') || 1), drain = dur * tail / L;
+    p.setAttribute('stroke-dasharray', tail + ' ' + (L + tail * 2)); p.setAttribute('opacity', 0);
+    later(delay, dur + drain, t => { const s = (L + tail) * t, head = Math.min(s, L); p.setAttribute('stroke-dashoffset', (tail - s).toFixed(1)); p.setAttribute('opacity', t > 0 && t < 1 ? op : 0); if (after) after(head / L, L); }); return dur + drain; }
   function fadeIn(e, delay, dur) { e.setAttribute('opacity', 0); later(delay, dur || .35, t => e.setAttribute('opacity', outE(t).toFixed(3))); }
   function pop(e, cx, cy, delay) { e.setAttribute('opacity', 0); later(delay, .35, t => { const s = .4 + .6 * outE(t) + .25 * Math.sin(Math.PI * t); e.setAttribute('opacity', Math.min(1, t * 2).toFixed(2)); e.setAttribute('transform', `translate(${cx},${cy}) scale(${s.toFixed(3)}) translate(${-cx},${-cy})`); if (t >= 1) e.removeAttribute('transform'); }); }
 
   /* ---------- 畫一個標註。anim＝這格新加的（要演出來）；否則直接畫成最後的樣子 ---------- */
-  function draw(m, F, g, P, anim, t0) {
+  function draw(m, F, g0, P, anim, t0) {
+    const laser = !m.keep; const g = el('g', {}, g0);   /* 每個標註自己一組：雷射筆淡掉時整組一起淡 */
     const u = F.u;   /* 線寬、點、字都以「畫面上的像素」為準：面板放大縮小時看起來一樣粗 */
     const type = String(m.type || m.kind || 'dot').toLowerCase(), c = col(m.color, type), sw = (+m.width || 3.2) * u;
     const need = q => { const r = F.find(q); if (!r) issue('找不到「' + q + '」（' + type + '）', m.on); return r; };
     let used = 0;
     const PL = F.pl || (F.pl = placer(F));
+    /* 雷射筆：演過、已經淡掉的（例如面板重畫）不再出現；描邊的紅點和順序留到這格講完 */
+    if (laser && !anim && !/^(trace|outline|contour)$/.test(type)) { g.remove(); return 0; }
+    const GL = glow(P.node, g0, u);
     if (type === 'dot' || type === 'num' || type === 'ring') {
       arr(m.at).forEach((q, i) => { const b = need(q); if (!b) return; const dl = anim ? t0 + i * .25 : 0, cx = b.x + b.w / 2, cy = b.y + b.h / 2;
-        if (type === 'ring') { const rx = Math.max(b.w / 2 + 8 * u, 16 * u), ry = Math.max(b.h / 2 + 8 * u, 16 * u); const e = el('ellipse', { cx, cy, rx, ry, fill: 'none', stroke: c, 'stroke-width': sw }, g); PL.add({ x: cx - rx, y: cy - ry, w: 2 * rx, h: 2 * ry }); if (anim) strokeIn(e, .5, dl); }
+        if (type === 'ring') { const rx = Math.max(b.w / 2 + 8 * u, 16 * u), ry = Math.max(b.h / 2 + 8 * u, 16 * u); const e = el('ellipse', { cx, cy, rx, ry, fill: 'none', stroke: c, 'stroke-width': sw, filter: GL, 'stroke-linecap': 'round' }, g); PL.add({ x: cx - rx, y: cy - ry, w: 2 * rx, h: 2 * ry }); if (anim) { strokeIn(e, .5, dl); if (laser) vanish(e, dl + .5 + HOLD); } }
         else { const r = (type === 'num' ? 13 : (+m.r || 7)) * u; let x, y;
           if (type === 'num' && !m.side) { /* 標號：本體四周找一個不壓到字的位置 */ const k = r + 3 * u; const c8 = ['tr', 'tl', 'br', 'bl', 'r', 'l', 't', 'b'].map(d => side(b, d, k - (/^(t|b)[rl]$/.test(d) ? r * .7 : 0))); const pp = PL.best(c8, 2 * r, 2 * r); x = pp.x; y = pp.y; }
           else { const s2 = side(b, m.side || (type === 'num' ? 'tr' : 'left'), (type === 'num' ? r : 9 * u)); x = s2.x; y = s2.y; PL.add({ x: x - r, y: y - r, w: 2 * r, h: 2 * r }); }
           const gg = el('g', {}, g); el('circle', { cx: x, cy: y, r, fill: c, stroke: '#fff', 'stroke-width': 2 * u }, gg);
           if (type === 'num') { const t = el('text', { x, y: y + 5 * u, 'text-anchor': 'middle', 'font-size': 15 * u, 'font-weight': 700, fill: '#fff' }, gg); t.textContent = String(arr(m.text)[i] != null ? arr(m.text)[i] : i + 1); }
-          if (anim) pop(gg, x, y, dl); }
+          if (anim) { pop(gg, x, y, dl); if (laser) vanish(gg, dl + .5 + HOLD); } }
         used = Math.max(used, dl + .5); });
     } else if (type === 'arrow') {
       const a = need(arr(m.at)[0]), b = need(m.to); if (!a || !b) return 0; const ca = { x: a.x + a.w / 2, y: a.y + a.h / 2 }, cb = { x: b.x + b.w / 2, y: b.y + b.h / 2 }; let ang = Math.atan2(cb.y - ca.y, cb.x - ca.x);
@@ -227,16 +242,18 @@
         [.5, .4, .6, .3, .7].forEach(f => { const k = Math.max(1, Math.min(PT.length - 1, Math.round(f * (PT.length - 1)))), A = PT[k - 1], B = PT[k], L = Math.hypot(B.x - A.x, B.y - A.y) || 1, nx = -(B.y - A.y) / L, ny = (B.x - A.x) / L, mxp = (A.x + B.x) / 2, myp = (A.y + B.y) / 2;
           [1, -1].forEach(sg => [th * .5 + tw * .5 * Math.abs(nx) + 6 * u, th + tw * .5 * Math.abs(nx) + 14 * u].forEach(o => cands.push({ x: mxp + sg * nx * o, y: myp + sg * ny * (o * .6 + th * .3) }))); });
         const pp = PL.best(cands, tw, th); const t = el('text', { x: pp.x, y: pp.y + fs * .35, 'text-anchor': 'middle', 'font-size': fs, 'font-weight': 700, fill: c, 'paint-order': 'stroke', stroke: bgCol(), 'stroke-width': 5 * u }, g); t.textContent = String(m.text); if (anim) fadeIn(t, t0 + .6); }
-      if (anim) { strokeIn(p, .7, t0); fadeIn(hg, t0 + .6, .2); } used = t0 + 1;
+      p.setAttribute('filter', GL); if (anim) { strokeIn(p, .7, t0); fadeIn(hg, t0 + .6, .2); if (laser) vanish(g, t0 + 1 + HOLD); } used = t0 + 1;
     } else if (type === 'path') {
       const B = arr(m.at).map(need).filter(Boolean); if (B.length < 2) return 0;
       /* 規則：圖上本來有線（導線、樹枝、箭頭）就沿著線走；沒有線的地方才走空白，而且繞開其他東西，不斜切過圖 */
       let PT = []; const RT = router(F, m.free ? 'free' : 'along', B);
       for (let k = 0; k + 1 < B.length; k++) { const A = side(B[k], m.side || 'center', m.side ? 9 * u : 0), Z = side(B[k + 1], m.side || 'center', m.side ? 9 * u : 0); let R0 = RT.route(A, Z) || [A, Z]; if (!m.free) R0 = RT.snap(R0); PT = PT.concat(k ? R0.slice(1) : R0); }
-      PT = simplify(PT, RT.cell * 1.1); const p = el('path', { d: rounded(PT, 12 * u), fill: 'none', stroke: c, 'stroke-width': sw + 1.6 * u, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: .8 }, g);
+      PT = simplify(PT, RT.cell * 1.1); const p = el('path', { d: rounded(PT, 12 * u), fill: 'none', stroke: c, 'stroke-width': sw + 1.6 * u, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: .8, filter: GL }, g);
       const hg = el('g', {}, g); const a = PT[PT.length - 2], z = PT[PT.length - 1]; arrowHead(hg, z.x, z.y, Math.atan2(z.y - a.y, z.x - a.x), c, 13 * u);
       if (anim) { const dur = +m.dur || Math.min(5.5, 1 + .5 * B.length); const pen = el('circle', { r: 7 * u, fill: c, stroke: '#fff', 'stroke-width': 2 * u, opacity: 0 }, g);
-        strokeIn(p, dur, t0, (e, L) => { if (!L) return; const q = p.getPointAtLength(L * e); pen.setAttribute('cx', q.x); pen.setAttribute('cy', q.y); pen.setAttribute('opacity', e >= 1 ? 0 : 1); }); fadeIn(hg, t0 + dur, .2); used = t0 + dur + .3; }
+        const mv = (e, L) => { if (!L) return; const q = p.getPointAtLength(L * e); pen.setAttribute('cx', q.x); pen.setAttribute('cy', q.y); pen.setAttribute('opacity', e >= 1 ? 0 : 1); };
+        if (laser) { /* 筆走過去尾巴跟著淡掉，箭頭在終點亮一下就走 */ const tot = comet(p, dur, t0, .35, mv); fadeIn(hg, t0 + dur, .2); vanish(hg, t0 + tot + .4, .6); used = t0 + dur + .3; }
+        else { strokeIn(p, dur, t0, mv); fadeIn(hg, t0 + dur, .2); used = t0 + dur + .3; } }
     } else if (type === 'trace' || type === 'outline' || type === 'contour') {
       let N = F.nodes(); const ar = arr(m.around); if (ar.length) { const keep = ar.map(need).filter(Boolean).map(b => b.e); N = N.filter(n => keep.includes(n.e)); }
       if (!N.length) { issue('描邊找不到可以繞的東西', m.on); return 0; }
@@ -247,16 +264,17 @@
       const gap = +m.gap || Math.max(3 * u, Math.min(12 * u, clr * .4)); let C = outline(N, E, gap); if (!C || C.length < 8) { issue('描邊算不出外框', m.on); return 0; }
       const cw = /^c?w$|順/.test(String(m.dir || '').toLowerCase()) && !/ccw/.test(String(m.dir).toLowerCase()); if ((area(C) > 0) === !cw) C = C.reverse();   /* 預設逆時針：從根的左邊往下走 */
       const fb = m.from != null ? need(m.from) : N.slice().sort((a, b) => a.y - b.y)[0]; const st = side(fb || N[0], m.side || 'left', gap); const i0 = nearest(C, st); C = C.slice(i0).concat(C.slice(0, i0)); C.push(C[0]);
-      const p = el('path', { d: dStr(C), fill: 'none', stroke: c, 'stroke-width': sw, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: .85 }, g);
+      const p = el('path', { d: dStr(C), fill: 'none', stroke: c, 'stroke-width': sw, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: .85, filter: GL }, g);
       /* 每段長度 → 筆經過每個小點的時間 */ const cum = [0]; for (let i = 1; i < C.length; i++) cum.push(cum[i - 1] + Math.hypot(C[i].x - C[i - 1].x, C[i].y - C[i - 1].y)); const TL = cum[cum.length - 1] || 1;
       const ticks = m.ticks ? N.map(n => { const s = side(n, m.ticks, 9 * u); let j = nearest(C.slice(0, -1), s); /* 跟起點同一個位置（根的左邊）算在最前面，不是最後 */ return { n, s, at: cum[j] / TL }; }).sort((a, b) => a.at - b.at) : [];
       const dur = +m.dur || Math.min(5.4, Math.max(3, TL / 200)); const seqEl = m.seq ? seqChip(P, m, c, ticks.map(tk => tk.n.label)) : null; const done = new Set();
       ticks.forEach(tk => { const gg = el('g', {}, g); el('circle', { cx: tk.s.x, cy: tk.s.y, r: 6.5 * u, fill: bgCol(), stroke: col(m.tickColor || '紅'), 'stroke-width': 2.4 * u }, gg); tk.dot = el('circle', { cx: tk.s.x, cy: tk.s.y, r: 4 * u, fill: col(m.tickColor || '紅'), opacity: anim ? 0 : 1 }, gg); if (anim) fadeIn(gg, t0 + .1); });
       const visit = (tk, flash) => { if (done.has(tk)) return; done.add(tk); tk.dot.setAttribute('opacity', 1); if (seqEl) seqEl.add(tk.n.label); if (flash) { const ring = el('ellipse', { cx: tk.n.x + tk.n.w / 2, cy: tk.n.y + tk.n.h / 2, rx: tk.n.w / 2 + 4 * u, ry: tk.n.h / 2 + 4 * u, fill: 'none', stroke: c, 'stroke-width': 3 * u }, g); later(0, .7, t => { ring.setAttribute('opacity', (1 - t).toFixed(2)); ring.setAttribute('rx', tk.n.w / 2 + (4 + 10 * t) * u); ring.setAttribute('ry', tk.n.h / 2 + (4 + 10 * t) * u); if (t >= 1) ring.remove(); }); } };
       if (anim) { const pen = el('circle', { r: 8 * u, fill: c, stroke: '#fff', 'stroke-width': 2.4 * u, opacity: 0 }, g); const T0 = t0 + (ticks.length ? .6 : 0);
-        strokeIn(p, dur, T0, (e, L) => { if (!L) return; const q = p.getPointAtLength(L * e); pen.setAttribute('cx', q.x.toFixed(1)); pen.setAttribute('cy', q.y.toFixed(1)); pen.setAttribute('opacity', e > 0 && e < 1 ? 1 : 0); ticks.forEach(tk => { if (e >= tk.at - .004) visit(tk, true); }); });
+        const mv = (e, L) => { if (!L) return; const q = p.getPointAtLength(L * e); pen.setAttribute('cx', q.x.toFixed(1)); pen.setAttribute('cy', q.y.toFixed(1)); pen.setAttribute('opacity', e > 0 && e < 1 ? 1 : 0); ticks.forEach(tk => { if (e >= tk.at - .004) visit(tk, true); }); };
+        if (laser) comet(p, dur, T0, .35, mv); else strokeIn(p, dur, T0, mv);
         used = T0 + dur + .3; }
-      else ticks.forEach(tk => visit(tk, false));
+      else { ticks.forEach(tk => visit(tk, false)); if (laser) p.style.display = 'none'; }
     } else issue('不認得的標註 ' + type, m.on);
     return used;
   }
@@ -292,7 +310,9 @@
       if (had === sig && g) continue; CUR = P.el || P.node;
       /* 演過的記在面板上（不是記在圖上）：同一塊面板換了內容（例如改了一個數值）時，舊標註直接畫好，不再重演一次 */
       const old = P._mk || (P._mk = new Set());
-      if (g) g.remove(); P.el.querySelectorAll('[data-mkseq]').forEach(d => { if (!L.some(m => 'mkseq' + m._n === d.dataset.mkseq)) d.remove(); });
+      /* 換格：上一格的標註（紅點、順序條）慢慢淡掉，不是一下消失 */
+      if (g) { const og = g; og.removeAttribute('data-mk'); og.setAttribute('data-mkold', '1'); if (!L.length || had.split(',').some(n => !sig.split(',').includes(n))) later(0, .5, t => { og.setAttribute('opacity', (1 - t).toFixed(3)); if (t >= 1) og.remove(); }); else og.remove(); }
+      P.el.querySelectorAll('[data-mkseq]').forEach(d => { if (!L.some(m => 'mkseq' + m._n === d.dataset.mkseq)) { d.style.transition = 'opacity .5s'; d.style.opacity = '0'; d.removeAttribute('data-mkseq'); setTimeout(() => d.remove(), 600); } });
       if (!L.length || !(P.node instanceof SVGSVGElement)) { if (L.length) issue('這塊面板不是圖，沒辦法加標註', id); continue; }
       P.node.style.overflow = 'visible';
       g = el('g', { 'data-mk': sig, 'pointer-events': 'none' }, P.node); const F2 = finder(P.node); let t = .15;
