@@ -12754,6 +12754,8 @@ var Handout=(()=>{
 請逐頁整理，只輸出一個 JSON 物件（不要其他文字、不要程式碼框）：
 {"pages":[{"page":頁碼,"title":"這頁的主題（≤16 字）","points":["重點，每條一句（2～6 條）"],"formulas":["LaTeX 公式，不要加 $"],"keywords":["關鍵字（中英皆可，3～8 個）"],"text":"這頁的主要文字內容（照抄重要句子、例題題目、數值，≤500 字）"}]}
 規則：繁體中文（台灣用語），專有名詞可中英並列；公式一律 LaTeX（JSON 裡反斜線要寫兩個）；只寫頁面上真的有的內容；空白頁或只有圖的頁也要列出（title 寫「圖：…」）。頁碼用我標的頁碼。`;
+  /* 12/21 Richard：上傳講義整理 2 分半。根因之一：每頁叫模型把原文重抄一遍（text，輸出最多 500 字），文字檔本來就有原文 → 文字頁不抄，原文由程式放。 */
+  const HSYS_T=HSYS.replace(/,"text":"[^"]*"/,'');
   const SSYS=`你把一份講義的逐頁索引濃縮成給語音家教看的摘要。只輸出 JSON：{"summary":"整份講義在講什麼（≤120 字，繁體中文）","topics":["主要章節或主題（≤8 個，每個 ≤12 字）"]}，不要其他文字。`;
   function parseJ(s){s=String(s||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```\s*$/,'');try{return JSON.parse(s);}catch(e){const a=s.indexOf('{'),b=s.lastIndexOf('}');if(a>=0&&b>a)try{return JSON.parse(s.slice(a,b+1));}catch(e2){}}return null;}
   const arr=(v,n,m)=>(Array.isArray(v)?v:[]).map(x=>String(x==null?'':x).trim()).filter(Boolean).slice(0,n).map(x=>m?clip(x,m):x);
@@ -12761,10 +12763,11 @@ var Handout=(()=>{
     const content=[{type:'text',text:'講義《'+d.name+'》共 '+d.N+' 頁，以下是第 '+pgs[0].p+'～'+pgs[pgs.length-1].p+' 頁。'}];
     pgs.forEach(p=>{content.push({type:'text',text:'【第 '+p.p+' 頁】'+(p.text?'擷取文字：\n'+clip(p.text,2500):'（沒有文字層，請看圖）')});
       if(p.img)content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:p.img.split(',')[1]}});});
-    for(let lv=0;lv<2;lv++){const r=await Claude.call({system:HSYS,messages:[{role:'user',content}],max_tokens:Math.min(8000,1200*pgs.length+600),effort:'low',task:'index',hint:scan?'scan':'',level:lv,timeout:+(window.__handoutTMO||120000)});
+    const txtOnly=!pgs.some(p=>p.img)&&pgs.every(p=>p.text&&p.text.length>=40);
+    for(let lv=0;lv<2;lv++){const r=await Claude.call({system:txtOnly?HSYS_T:HSYS,messages:[{role:'user',content}],max_tokens:Math.min(8000,(txtOnly?500:1200)*pgs.length+600),effort:'low',task:'index',hint:scan?'scan':'',level:lv,timeout:+(window.__handoutTMO||120000)});
       const j=parseJ(r.text);const L=j&&Array.isArray(j.pages)?j.pages:null;
       if(L&&L.length){const by={};L.forEach(x=>{if(x&&+x.page)by[+x.page]=x;});const fill=pgs.map((p,i)=>by[p.p]||L[i]||null);
-        if(fill.filter(Boolean).length>=Math.ceil(pgs.length/2))return fill.map(x=>x&&{title:clip(S2T.conv(String(x.title||'')),24),points:arr(x.points,6,120).map(S2T.conv),formulas:arr(x.formulas,6,200),keywords:arr(x.keywords,8,24).map(S2T.conv),note:clip(S2T.conv(String(x.text||'')),700)});}}
+        if(fill.filter(Boolean).length>=Math.ceil(pgs.length/2))return fill.map((x,i)=>x&&{title:clip(S2T.conv(String(x.title||'')),24),points:arr(x.points,6,120).map(S2T.conv),formulas:arr(x.formulas,6,200),keywords:arr(x.keywords,8,24).map(S2T.conv),note:clip(S2T.conv(String((txtOnly?pgs[i].text:x.text)||'')),700)});}}
     return null;}  /* 兩次都解析失敗（第二次已升一級模型） */
   async function summarize(d){try{const idx=d.pages.map(p=>'p'+p.p+' '+(p.title||'')+'：'+(p.points||[]).slice(0,2).join('；')).join('\n').slice(0,6000);
       const r=await Claude.call({system:SSYS,messages:[{role:'user',content:'講義《'+d.name+'》（'+d.N+' 頁）逐頁索引：\n'+idx}],max_tokens:800,effort:'low',task:'handout_sum',timeout:60000});const j=parseJ(r.text);
@@ -12806,19 +12809,24 @@ var Handout=(()=>{
     const few=pages.length<=2;  /* 一兩張圖（例如題目照片）直接給 Gemini 看，不算大量 */
     if(hasKey()){d.status='claude';
       if(few)pages.filter(p=>p.img).forEach(p=>acc.v.push(p.img.split(',')[1]));
-      acc.t.push('（我上傳了'+(J.k==='img'?'圖片':'講義')+'《'+J.name+'》，共 '+d.N+' 頁。'+(few&&pages.some(p=>p.img)?'圖我也傳給你了。':'')+'Claude 正在逐頁整理，整理好會再告訴你摘要'+(few?'。）':'；在那之前不要猜內容。）'));acc.u.push('《'+J.name+'》');
+      acc.t.push('（我上傳了'+(J.k==='img'?'圖片':'講義')+'《'+J.name+'》，共 '+d.N+' 頁。'+(few&&pages.some(p=>p.img)?'圖我也傳給你了。':'')+'Claude 正在逐頁整理（大約 '+Math.max(10,Math.round(Math.ceil(pages.length/(pages.some(p=>p.img)?BATCH:TBATCH))/4*(pages.some(p=>p.img)?20:9)))+' 秒），整理好會再告訴你摘要'+(few?'。）':'；在那之前不要猜內容。如果我要等，告訴我大約還要多久，問我要不要先掛斷（這堂課的記憶都會留著，回來可以接著上）。）'));acc.u.push('《'+J.name+'》');
+      try{window.__mixLastUp={name:J.name,t:Date.now()};const ft=pages.map(p=>p.text||'').join('\n').trim();if(ft.length>300&&window.__mixMat)window.__mixMat.add(ft,J.name);}catch(e){}
       Up.pill('Claude 整理講義中 0/'+pages.length+' 頁');indexAll(d,pages).catch(e=>console.warn('handout',e&&e.message));}
     else{/* 沒有金鑰：本機文字索引；全部檔案合計只送前 3 頁圖，不一次灌給 Gemini */
       pages.filter(p=>p.img).slice(0,SEND).forEach(p=>acc.v.push(p.img.split(',')[1]));const txt=pages.slice(0,SEND).map(p=>p.text?(d.N>1?'【第 '+p.p+' 頁】\n':'')+p.text:'').join('\n').trim();
       const hasTxt=pages.some(p=>p.text&&p.text.length>20);acc.ok++;acc.u.push('《'+J.name+'》');
       acc.t.push('（我上傳了《'+J.name+'》，共 '+d.N+' 頁'+(d.N>SEND?'，先傳前 '+Math.min(SEND,pages.length)+' 頁給你'+(hasTxt?'，其餘頁已建文字索引':''):'')+(txt?'，前面的文字：\n'+clip(txt,2000):'')+'）');
       if(d.N>SEND)acc.big=1;}}
-  async function indexAll(d,pages){const per=pages.some(p=>p.img)?BATCH:TBATCH;let done=0,err='';
-    for(let i=0;i<pages.length;i+=per){const pg=pages.slice(i,i+per);let res=null;
-      Up.pill('Claude 整理講義中 '+done+'/'+pages.length+' 頁');
-      try{res=await indexBatch(d,pg);}catch(e){err=(e&&e.message)||'Claude 整理失敗';if(!/逾時|金鑰|忙線|連不到/.test(err))err='部分頁 Claude 沒整理到（'+err+'），那幾頁用本機文字索引';else{err='Claude 整理講義'+(/逾時/.test(err)?'逾時':'失敗：'+err)+'（第 '+pg[0].p+'～'+pg[pg.length-1].p+' 頁），'+(/逾時/.test(err)?'其餘頁改用本機文字索引':'改用本機文字索引');break;}}
+  /* 12/21：以前一批做完才做下一批（每批 10～17 秒，12 批要 2 分半）→ 同時跑 4 批。進度放 window.__hoProg，老師看得到還要多久。 */
+  async function indexAll(d,pages){const per=pages.some(p=>p.img)?BATCH:TBATCH;let done=0,err='',stop=false;const t0=Date.now();
+    const jobs=[];for(let i=0;i<pages.length;i+=per)jobs.push(i);
+    const prog=()=>{Up.pill('Claude 整理講義中 '+done+'/'+pages.length+' 頁');try{window.__hoProg={name:d.name,done,total:pages.length,t0};}catch(e){}};prog();
+    const one=async i=>{const pg=pages.slice(i,i+per);let res=null;
+      try{res=await indexBatch(d,pg);}catch(e){err=(e&&e.message)||'Claude 整理失敗';if(!/逾時|金鑰|忙線|連不到/.test(err))err='部分頁 Claude 沒整理到（'+err+'），那幾頁用本機文字索引';else{err='Claude 整理講義'+(/逾時/.test(err)?'逾時':'失敗：'+err)+'（第 '+pg[0].p+'～'+pg[pg.length-1].p+' 頁），'+(/逾時/.test(err)?'其餘頁改用本機文字索引':'改用本機文字索引');stop=true;return;}}
       if(res)res.forEach((x,k)=>{if(!x)return;const P=d.pages[i+k];Object.assign(P,{title:x.title||P.title,points:x.points,formulas:x.formulas,keywords:x.keywords,note:x.note,ai:true});});
-      done+=pg.length;Up.pill('Claude 整理講義中 '+done+'/'+pages.length+' 頁');}
+      done+=pg.length;prog();};
+    const pool=async()=>{while(jobs.length&&!stop){await one(jobs.shift());}};
+    await Promise.all([pool(),pool(),pool(),pool()]);try{window.__hoProg=null;}catch(e){}
     const ok=d.pages.filter(p=>p.ai).length;
     if(ok){const s=await summarize(d);d.summary=s.summary||('共 '+d.N+' 頁：'+d.pages.slice(0,6).map(p=>p.title).filter(Boolean).join('、'));d.topics=s.topics;}
     d.status=ok?(err?'part':'done'):'local';await putDoc(d);if(ok)saveNote(d);
