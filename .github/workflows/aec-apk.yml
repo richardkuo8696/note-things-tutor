@@ -90,8 +90,12 @@ jobs:
         with: { gradle-version: "8.10.2" }
       - name: Get phone app (claude/v15-apk)
         run: |
-          git fetch --depth 1 origin claude/v15-apk
-          git worktree add "$RUNNER_TEMP/v15" FETCH_HEAD
+          git fetch --filter=blob:none --unshallow origin +refs/heads/claude/v15-apk:refs/remotes/origin/claude/v15-apk +refs/heads/main:refs/remotes/origin/main || git fetch --filter=blob:none origin +refs/heads/claude/v15-apk:refs/remotes/origin/claude/v15-apk +refs/heads/main:refs/remotes/origin/main
+          git worktree add "$RUNNER_TEMP/v15" origin/claude/v15-apk
+          # phone_merge_main：先把最新主線合進手機外殼（跟正式版重包手機前 merge main 一樣），手機才有最新的網頁內容
+          if python3 -c "import json,sys;sys.exit(0 if json.load(open('aec/build.json')).get('phone_merge_main') else 1)"; then
+            cd "$RUNNER_TEMP/v15" && git -c user.name=ci -c user.email=ci@local merge --no-edit origin/main
+          fi
       - name: Bundle web app (same as the phone official build)
         working-directory: ${{ runner.temp }}/v15
         run: |
