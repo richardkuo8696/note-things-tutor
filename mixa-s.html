@@ -195,7 +195,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：A 測試版（Sonnet＋先接話）</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixVar='s';window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1221.1029）
+/* Note Things Beta：三段式語音轉接層（build 1221.1038）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -15383,7 +15383,7 @@ const SBV=(()=>{
   setInterval(()=>{try{const L=window.__triLive;if(L&&L.readyState===1&&T()-warmT>270000)window.__mixCacheWarm('上課中續命');}catch(e){}},30000);
   /* 12/20 省費用（Richard 同意「不影響品質的先做」）：依科目變動的那塊（元件說明＋科目提示）也加快取點，同一科連著畫時整段系統提示詞都讀快取 */
   const sbSys=(fixed,vary)=>[{type:'text',text:fixed,cache_control:{type:'ephemeral'}}].concat(vary?[{type:'text',text:vary,cache_control:{type:'ephemeral'}}]:[]);
-  const FIRST='\n\n【回答方式】這是即時回答：學生剛問，你寫好一格畫面就立刻播。第 0 格是開場：一句話點出等一下要看什麼，畫面放一張最基本、不可能錯、馬上畫得出來的「圖」（scene、card、steps、compare、bars、cells、graph… 選最貼切的，最多 3～5 個東西），不要只放文字。之後逐格展開，每格只加一點新東西，像老師邊講邊畫。整個回答 2～3 格（最多 4 格），一段只講一個重點，最後一格收尾。'+'\n\n【節奏】（12/20 晚 Richard：太快、太跳、前一張圖一下就不見、又一直重講前面）慢慢逐步推進：這一段只往前推一小步，每格講清楚、讓學生看懂再換下一格，不要一段塞完整個主題。畫面要連貫：要計算、推導或比較前面畫過的東西（例如剛列的矩陣 A、B），就留著那張圖、在它旁邊或同一塊面板上一步一步演，不要收掉它直接換成一張只寫結果的字卡；前面的圖還要當參考、但這格要畫新的大圖時，在那塊面板加 "pin":true，引擎會把它縮小放到角落留著（不需要了再 hide）。接著上一段講時，第 0 格直接從上次停下的地方往下一步，不要重述已經講過的內容；要用到前面的結果，一句話帶過就好。'+'\n\n【一格一樣新東西】（12/21 Richard：動畫很炫、很多動態，但吸收不到內容）一格只多出一樣新東西：主圖固定在畫面上，下一格在同一張圖上加一個標示、圈出來、改一個數值或往下算一步（同一個 id 再 show 一次，或用 focus、steps 的 hl 指出現在講哪裡），不要每格換一張新圖；不要同時好幾樣東西在動，畫面要安靜、讓學生的眼睛只看一個地方。每段第 0 格的第一兩句先說現在在哪裡、這一步為什麼要學（跟上一步怎麼接起來）；最後一格用「所以…」收成一句重點。教新觀念時至少給一個不同的角度幫他看懂：生活類比、物理直覺、換一種表示法（圖、式子、表格互換），或跟前面學過的東西並排對照（compare）。';void FIRST0;
+  const FIRST='\n\n【回答方式】這是即時回答：學生剛問，你寫好一格畫面就立刻播。第 0 格是開場：一句話點出等一下要看什麼，畫面放一張最基本、不可能錯、馬上畫得出來的「圖」（scene、card、steps、compare、bars、cells、graph… 選最貼切的，最多 3～5 個東西），不要只放文字。之後逐格展開，每格只加一點新東西，像老師邊講邊畫。整個回答 2～3 格（最多 4 格），一段只講一個重點，最後一格收尾。'+'\n\n【節奏】（12/20 晚 Richard：太快、太跳、前一張圖一下就不見、又一直重講前面）慢慢逐步推進：這一段只往前推一小步，每格講清楚、讓學生看懂再換下一格，不要一段塞完整個主題。畫面要連貫：要計算、推導或比較前面畫過的東西（例如剛列的矩陣 A、B），就留著那張圖、在它旁邊或同一塊面板上一步一步演，不要收掉它直接換成一張只寫結果的字卡；前面的圖還要當參考、但這格要畫新的大圖時，在那塊面板加 "pin":true，引擎會把它縮小放到角落留著（不需要了再 hide）。接著上一段講時，第 0 格直接從上次停下的地方往下一步，不要重述已經講過的內容；要用到前面的結果，一句話帶過就好。'+'\n\n【一格一樣新東西】（12/21 Richard：動畫很炫、很多動態，但吸收不到內容）一格只多出一樣新東西：主圖固定在畫面上，下一格在同一張圖上加一個標示、圈出來、改一個數值或往下算一步（同一個 id 再 show 一次，或用 focus、steps 的 hl 指出現在講哪裡），不要每格換一張新圖；不要同時好幾樣東西在動，畫面要安靜、讓學生的眼睛只看一個地方。每段第 0 格的第一兩句先說現在在哪裡、這一步為什麼要學（跟上一步怎麼接起來）；最後一格用「所以…」收成一句重點。教新觀念時至少給一個不同的角度幫他看懂：生活類比、物理直覺、換一種表示法（圖、式子、表格互換），或跟前面學過的東西並排對照（compare）。\n\n【mark 標註】（12/21 Richard：要老師在圖上點點、描一圈示範前序走訪，以前畫不出來）在任何圖上加標註，位置由引擎算，不要自己寫座標。在一格裡加 "mark":[{"on":"面板id","type":…}]，用圖上的字指東西（at:"50"）。dot 點點（side:left/right/below/above）、ring 圈起來、num 標號（text）、arrow 從 at 指到 to（可加 text）、path 依序穿過 at 列出的幾個東西、trace 拿筆沿整張圖的外圍描一圈：from 是起點、side 是起點在哪一側；ticks:"left|below|right" 會在每個節點那一側點小點，筆經過時依序點亮；seq:"前序" 把順序串起來。二元樹 left＝前序、below＝中序、right＝後序。"unmark":["面板id"] 收掉標註。學生要你在圖上指出來、點、圈、描、走一遍時，用 mark 加在原本的圖上，不要重畫一張新圖；不要用 note、label 或文字寫「●」之類的符號來代替點、圈、描邊，那些動作一律用 mark。換角度教時（例如畫圈法、描邊、依序點亮）也優先用 mark 做在同一張圖上。';void FIRST0;
   const VOICE='\n\n【這次的情況】有一位語音老師正在用說的講解，你的分鏡是配合老師講解的畫面：畫面上不顯示旁白字幕，say 只用來決定每格停多久，寫成老師這格大約會講的一兩句話就好。依照「要畫的內容」畫，沿用畫面上已有的例子和名稱。';
   /* 語音同步（Richard 12/19 要：語音講什麼、畫面就顯示什麼）：一個作者＋一個時鐘。
      分鏡每格的 say 就是老師要念的話（交給語音那邊用老師的聲音念），畫面不自己計時，念到第 k 格才換到第 k 格。
@@ -15478,7 +15478,7 @@ const SBV=(()=>{
       return '【'+(pk.name||id)+'】pack:"'+id+'"：'+acts.map(a=>a+'（'+String(K.actors[a].doc||'').split(/[。；;：:]/)[0].slice(0,36)+'）').join('、');});
     return '\n\n14. kin：專業學科元件（Kinema 元件庫：畫得精準、自己排版、會一步一步動）。這次可以用的元件：\n'+L.join('\n')+
       '\n   寫法：{"kind":"kin","pack":"上面的 pack 名","want":"要畫什麼：用哪個元件、元件的數值與名稱、怎麼接、依序發生的步驟（60–150 字，不寫位置）","cap":"小標題"}'+
-      '\n   - 畫面主體剛好是上面某個元件（電路圖、運算放大器、波形、受力、透鏡、邏輯閘…）就用 kin，不要自己用 circuit、geo、svg 拼；上面沒有對應元件的（人物、日常情境、抽象概念、作畫步驟）用前面的面板。'+
+      '\n   - 畫面主體剛好是上面某個元件（電路圖、運算放大器、波形、受力、透鏡、邏輯閘…）就用 kin，不要自己用 circuit、geo、svg 拼（學生要的動作：點、圈、描、走訪順序，用 mark 加在元件上）；上面沒有對應元件的（人物、日常情境、抽象概念、作畫步驟）用前面的面板。'+
       '\n   - 元件畫不出整張圖的接法時（多迴路、橋式、多級放大、自己設計的回授網路），改用 circuit 面板（網表，任何接法都能畫），不要用 kin 只畫一部分。'+
       '\n   - kin 面板由另一位畫圖員照 want 畫，大約 2–3 秒後才出現：第 0 格不要用 kin，從第 1 格開始用。'+
       '\n   - 一塊 kin 會自己照 want 的步驟一步一步演，通常 show 一次、留著講好幾格；要換成另一張圖才再 show 同一個 id 並改 want。一格最多一塊 kin，旁邊可以放 tex 或 text 補式子。簡諧運動、碰撞、斜面這類前面通用元件已經有的（shm、collision、incline：情境和圖由程式並排、同步），優先用通用元件，不要用 kin。focus 不能框 kin 裡面的字。';}
