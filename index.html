@@ -9890,7 +9890,7 @@ const Idle=(()=>{const box=$('idle'),sv=$('idleSvg');let shown=true;
   function draw(a){sv.innerHTML='';const {glyphs,writeOne,el}=Board.api;const g=el('g',{},sv);const r=glyphs(g,0,48,'今天想搞懂什麼？',46,'ink',{weight:600});const b=g.getBBox();sv.setAttribute('width',Math.ceil(b.width+8));sv.setAttribute('height',64);sv.setAttribute('viewBox',(b.x-4)+' 0 '+Math.ceil(b.width+8)+' 64');
     if(a!==false){const n=r.els.length,D=1800,d=900;r.els.forEach((e,i)=>writeOne(e,300+i*(D-d)/(n-1),d));}}
   function chips(){const c=$('chips');c.innerHTML='';CH.forEach(([l,t],i)=>{const b=document.createElement('button');b.textContent=l;b.style.animationDelay=(1.6+i*0.12)+'s';b.onclick=()=>sendText(t);c.append(b);});}
-  return {draw,show(){if(shown)return;shown=true;box.classList.remove('off');draw();},hide(){if(!shown)return;shown=false;box.classList.add('off');},init(){draw();chips();}};})();
+  return {draw,show(){if(shown)return;try{if(window.__mixWaitOn&&window.__mixWaitOn())return;}catch(e){}/* 等待動畫播放中不要跳回首頁標題（換科目標籤會呼叫 Board.load） */shown=true;box.classList.remove('off');draw();},hide(){if(!shown)return;shown=false;box.classList.add('off');},init(){draw();chips();}};})();
 
 /* ---------- tools for Gemini ---------- */
 const S='STRING',N='NUMBER',A=(t)=>({type:'ARRAY',items:t}),O=(p,r)=>({type:'OBJECT',properties:p,required:r});
