@@ -112,6 +112,10 @@ const speakable = t => { t = String(t); if (VAR()) t = t.replace(TOOL_RE, '$1');
   t = speakZH(t.replace(/[*#`|~]/g, '').replace(/\$+/g, '').replace(/\\[a-zA-Z]+/g, '').replace(/[\u{1F000}-\u{1FAFF}☀-➿]/gu, '')).text;
   return (window.__vlab ? LS.get('vlab_simp', '0') : LS.get('tri_simp', '1')) === '1' ? Array.from(t, c => T2S.get(c) || c).join('') : t; };
 const norm = t => String(t).replace(/[\s\p{P}\p{S}]/gu, '');
+/* 12/21：推回原意只收「改了錯字」的句子。以前只看長度，Haiku 把追問「他們有沒有比較快速的方法」補成前一句「我想學前序走訪」也收下。
+   現在：推回的句子長度要跟原句差不多，而且原句的字至少六成還在（同音字改掉的只是少數字）。 */
+const fixOK = (o, f) => { const a = Array.from(norm(o)), b = Array.from(norm(f)); if (!a.length || !b.length) return false; if (b.length > a.length * 1.3 + 6 || b.length < a.length * 0.6) return false;
+  const m = new Map(); b.forEach(c => m.set(c, (m.get(c) || 0) + 1)); let k = 0; a.forEach(c => { const v = m.get(c); if (v) { k++; m.set(c, v - 1); } }); return k >= a.length * 0.6; };
 const HOLD_RE = /[0-9A-Za-z.,^_{}()+\-−=<>*\/×÷·²³⁰-⁹ⁿ⁻₀-₉α-ωΑ-Ω°%℃√ ]+$/;
 const meaningful = t => String(t).replace(/[（(\[][^）)\]]*[）)\]]/g, '').replace(/[\s\p{P}\p{S}]/gu, '').length;
 const isFiller = t => /^[嗯恩啊阿呃额欸诶哦喔噢唔哎對对好是喔]{1,4}$/.test(norm(t));
@@ -183,7 +187,7 @@ const KT = (() => { let auto = []; try { auto = JSON.parse(sessionStorage.getIte
     /* 12/20 晚：以前每次都把新詞加在舊詞前面一直累積（存在 sessionStorage），換科目、新的一堂課、重開網頁都還留著 → 上一堂的西班牙文熱詞跟著送給千問。
        現在每次只用這次從最近對話抽出的詞，新的一段對話開始時清空。 */
     reset() { auto = []; try { sessionStorage.removeItem('vlab_kt'); } catch (e) {} },
-    set(a) { const n = clean(a).slice(0, 80); const ch = n.join('|') !== auto.join('|'); auto = n; try { sessionStorage.setItem('vlab_kt', JSON.stringify(auto)); } catch (e) {} return ch; } }; })();
+    set(a) { const n = clean(a).slice(0, 80); if (!n.length && auto.length) return false;   /* 12/21：回空清單不收（以前收下就把聽寫提示清光，下一句「描」聽不到） */ const ch = n.join('|') !== auto.join('|'); auto = n; try { sessionStorage.setItem('vlab_kt', JSON.stringify(auto)); } catch (e) {} return ch; } }; })();
 
 /* ---------- 聽寫：ElevenLabs Scribe realtime ---------- */
 function makeElStt(cb) { let ws = null, want = false, retry = 0, lastSend = 0, ka = null, buf = [];
@@ -379,7 +383,7 @@ const QTTS = (() => { let warmP = null, n = 0; let rate = +LS.get('qw_rate', '0'
 /* 換格停頓（12/21 Richard：教慢一點、動畫多但吸收不到）：分鏡每換一格，先換圖、停約 0.6 秒讓學生看，老師才開口講這一格。
    千問念稿是一路串流的，沒辦法在中間插停頓，也不知道哪個字念在第幾毫秒 → 每一格開一段自己的念稿（下一段先在背景合成好收著），
    上一段念完、塞一段靜音，再放下一段。靜音的位置就是換格的時刻（不用再估），畫面和聲音對得更準。localStorage mixa_pause（毫秒，0 關）。 */
-const PAUSE = () => { const v = +LS.get('mixa_pause', '600'); return isFinite(v) ? Math.max(0, Math.min(2000, v)) : 600; };
+const PAUSE = () => { try { if (window.__mixPace && window.__mixPace() === 'fast') return 0; } catch (e) {} const v = +LS.get('mixa_pause', '600'); return isFinite(v) ? Math.max(0, Math.min(2000, v)) : 600; };
 const QSEG = (() => { const zeros = ms => { const n = Math.round(ms * 24) * 2, u = new Uint8Array(n); return bytesToB64(u); };
   function begin(onAudio, onFinal) { const segs = []; let i = 0, ended = false, dead = false, finSent = false;
     const adv = () => { if (dead) return; while (segs[i] && segs[i].fin) { const nx = segs[i + 1]; if (!nx) break; i++; if (nx.pre) onAudio(zeros(nx.pre), { brk: nx.pre }); nx.buf.forEach(a => onAudio(a, null)); nx.buf = []; }
@@ -666,10 +670,10 @@ class TriLive extends EventTarget {
     const lastU = (() => { for (let i = G.hist.length - 1; i >= 0; i--) { const m = G.hist[i]; if (m.role !== 'user' || !Array.isArray(m.content)) continue; const b = m.content.filter(c => c.type === 'text' && !/^（系統/.test(c.text)).pop(); if (b) return { m, b }; } return null; })();
     this.topicBusy = true;
     (async () => { try {
-        const r = await claude({ model: HAIKU, max_tokens: 220, system: [{ type: 'text', text: '你幫一對一家教 App 把這段對話歸到左側的科目分類。看學生和老師最近的對話，判斷現在在學哪一科。學生的話是語音辨識的文字，篇名、人名、術語常被聽成同音或近音字（例如「竹子舞退寢師」其實是〈燭之武退秦師〉、「拉不拉斯」是拉普拉斯）：先推回最可能的真實名稱再分類，title 寫正確名稱。只輸出 JSON：{"subject":"科目或大主題名稱，2～8 字，例如 微積分、普通物理、電子學、國文、英文、繪畫","title":"這次在教的章節或主題，2～12 字","fixed":"學生最新一句推回同音錯字後的意思（沒有錯字就照抄）"}。如果還只是寒暄、看不出在學什麼，或句子不通、推不出合理的真實名稱，輸出 {"subject":""}；不要因為聽不懂的詞就歸成遊戲或別的科。' + (cur ? '目前的科目是「' + cur + '」：還在同一科就照抄這個名稱（title 寫現在的章節）；學生明顯換到別科才換；學生最新一句要學別的東西（例如「教我線性代數」「我想學素描」），就換成那一科。' : '') + '繁體中文、台灣用語，不要其他文字。' }], messages: [{ role: 'user', content: txt }] });
+        const r = await claude({ model: HAIKU, max_tokens: 220, system: [{ type: 'text', text: '你幫一對一家教 App 把這段對話歸到左側的科目分類。看學生和老師最近的對話，判斷現在在學哪一科。學生的話是語音辨識的文字，篇名、人名、術語常被聽成同音或近音字（例如「竹子舞退寢師」其實是〈燭之武退秦師〉、「拉不拉斯」是拉普拉斯）：先推回最可能的真實名稱再分類，title 寫正確名稱。只輸出 JSON：{"subject":"科目或大主題名稱，2～8 字，例如 微積分、普通物理、電子學、國文、英文、繪畫","title":"這次在教的章節或主題，2～12 字","fixed":"學生最新一句只把同音錯字改對後的句子（沒有錯字就照抄；不要補上前面對話的內容、不要改寫或換成別的問題）"}。如果還只是寒暄、看不出在學什麼，或句子不通、推不出合理的真實名稱，輸出 {"subject":""}；不要因為聽不懂的詞就歸成遊戲或別的科。' + (cur ? '目前的科目是「' + cur + '」：還在同一科就照抄這個名稱（title 寫現在的章節）；學生明顯換到別科才換；學生最新一句要學別的東西（例如「教我線性代數」「我想學素描」），就換成那一科。' : '') + '繁體中文、台灣用語，不要其他文字。' }], messages: [{ role: 'user', content: txt }] });
         const raw = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join(''), m = raw.match(/\{[\s\S]*\}/), o = m ? JSON.parse(m[0]) : {};
         const fx = String(o.fixed || '').trim().slice(0, 200);
-        if (fx && lastU && norm(fx) !== norm(lastU.b.text) && !/（聽寫原文：/.test(lastU.b.text) && fx.length < lastU.b.text.length * 2 + 20) { const orig = lastU.b.text; lastU.b.text = fx + '（聽寫原文：' + orig.slice(0, 120) + '）'; Log.add('聽寫', '推回原意：' + orig.slice(0, 40) + ' → ' + fx.slice(0, 40)); }
+        if (fx && lastU && norm(fx) !== norm(lastU.b.text) && !/（聽寫原文：/.test(lastU.b.text) && fixOK(lastU.b.text, fx)) { const orig = lastU.b.text; lastU.b.text = fx + '（聽寫原文：' + orig.slice(0, 120) + '）'; Log.add('聽寫', '推回原意：' + orig.slice(0, 40) + ' → ' + fx.slice(0, 40)); }
         const sj = String(o.subject || '').trim().slice(0, 12), tt = String(o.title || '').trim().slice(0, 20); if (!sj) { if (T) T.topicAuto = true; return; }
         /* 12/20 晚：以前拿 title 跟 V.tpName（「科目：標題」）比，永遠不一樣 → 同一科每句話都重送一次 topic。同一科就不送（章節由老師自己決定） */
         if (sj === cur) { if (T) T.topicAuto = true; return; }
@@ -930,7 +934,7 @@ class TriLive extends EventTarget {
     const base = snap();
     if (st) { const iv = setInterval(() => { if (!T.gate || T.gate.open || T.cut) { clearInterval(iv); return; } const cur = snap(); if (!cur) return; const bo = base && base.c === cur.c ? base.o : null; let n = 0; for (let k = 0; k < SN; k++) if (cur.o[k] !== (bo ? bo[k] : 0)) n++; if (n >= 30) { clearInterval(iv); open('第一個圖形上板'); } }, 120); T.gate.iv = iv; }
     setTimeout(() => { if (T.gate && !T.gate.open && !T.gate.buf.length) { /* 聲音還沒來，之後聲音來了最多等 1 秒 */ } }, 0);
-    setTimeout(() => open(T.lat.board ? '' : '等圖逾時（6 秒）'), 6000); }
+    setTimeout(() => { if (T.cut) return; open(T.lat.board ? '' : '等圖逾時（6 秒）'); }, 6000); }   /* 12/21：作廢／被打斷的回合不再記「等圖逾時」 */
 
   async run(T, o) { let op = '';
     /* 學生說話／打字的回合：Haiku 畫第一張與 Sonnet 開口同時開跑（不互等） */
