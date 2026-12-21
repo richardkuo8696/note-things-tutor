@@ -893,6 +893,7 @@ class TriLive extends EventTarget {
       const req = (contK === 'ok' ? '學生剛說：「' + text.slice(0, 40) + '」。' : '學生在聽、沒有開口，代表聽懂了。') + '接著教這個主題下一個還沒講過的新重點（看最近的對話：老師上一段講到哪、問了什麼、學生怎麼回答），沿著原本的教學順序往前推一步，不要重講已經講過的內容。如果老師剛問學生要不要做某件事（例如看例題、練習、換主題），學生說好就照那件事做。整個主題都講完了，就小結並在 ask 出一題考他。由你一邊畫一邊講（每格的 say 會用老師的聲音念給學生聽）。';
       this.emit({ toolCall: { functionCalls: [{ id, name: 'show', args: { request: req } }] } }); T.fdReq = req; return true; }
     if (n.length < 4 || /^(嗨|哈囉|hi|hello|你好|謝謝|好|對|嗯|ok|不用|沒有|可以|繼續|是|不是|懂了|知道了|了解)+$/i.test(n) || isFiller(text)) { Log.add('第一張圖', '短句不畫：' + text.slice(0, 20)); return null; }
+    try { window.__mixWait && window.__mixWait(1); } catch (e) {}   /* 12/21：等第一張圖的過場動畫（金／紅／藍隨機），第一格上板就淡掉 */
     const id = 'fd' + Date.now().toString(36); T.wait[id] = () => { delete T.wait[id]; };
     const go = (req, subject) => { if (T.cut) return; T.fdReq = req; FD.reqs.push(req); if (FD.reqs.length > 6) FD.reqs.shift();
       const args = { request: req }; const ps = tool.input_schema && tool.input_schema.properties; if (subject && ps && ps.subject) args.subject = subject;
@@ -1062,7 +1063,7 @@ class TriLive extends EventTarget {
       if (T.curTools.length) addUser(T.curTools.map(t => ({ type: 'tool_result', tool_use_id: t.id, content: '（已送出；老師被打斷）' })));
       Object.values(T.wait).forEach(w => w('（被打斷）')); }
     if (T.later.length) addUser([{ type: 'text', text: T.later.join('\n') }]); }
-  abortTurn() { const T = this.turn; if (T && !T.over) { T.over = true; T.cut = true; try { T.ac.abort(); } catch (e) {} T.tts.cancel(); } }
+  abortTurn() { try { window.__mixWait && window.__mixWait(0); } catch (e) {} const T = this.turn; if (T && !T.over) { T.over = true; T.cut = true; try { T.ac.abort(); } catch (e) {} T.tts.cancel(); } }
 }
 TriLive.CONNECTING = 0; TriLive.OPEN = 1; TriLive.CLOSING = 2; TriLive.CLOSED = 3;
 
