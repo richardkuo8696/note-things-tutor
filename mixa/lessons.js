@@ -488,7 +488,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
         '@media (prefers-reduced-motion:reduce){#mxVidBtn.busy svg{animation:none}}';
       document.head.appendChild(s); }
     vb.style.display = 'flex';
-    const busy = !!(L && making.has(L.id)); vb.classList.toggle('busy', busy); const sp = vb.querySelector('span'); if (sp) sp.textContent = busy ? '整理中' : '做成影片';
+    const busy = !!(L && making.has(L.id)); vb.classList.toggle('busy', busy); const sp = vb.querySelector('span'), sw = busy ? '整理中' : '做成影片'; if (sp && sp.textContent !== sw) sp.textContent = sw;
     vb.classList.toggle('ico', r.width < 60);   /* 手機：深度模式是圓鈕，這顆也只留圖示 */
     const h = vb.offsetHeight || 36, top = Math.round(r.top + (r.height - h) / 2) + 'px';
     /* 深度模式靠右（電腦／平板）→ 放它左邊；手機深度模式被移到左上 → 放它右邊 */

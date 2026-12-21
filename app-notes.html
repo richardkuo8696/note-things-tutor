@@ -5678,6 +5678,9 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
 @keyframes nfRow{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 #nfSel{transition:transform .38s cubic-bezier(.34,1.3,.64,1),height .38s cubic-bezier(.22,1,.36,1),opacity .16s ease}
 @media (prefers-reduced-motion:reduce){#ntFiles,#ntFiles *{animation:none!important;transition:none!important}}
+/* 12/21：打開檔案頁時，筆記頁原本立刻被藏起來 → 檔案頁還在淡入（手機慢時要等 0.3 秒才畫好）的那段露出深色桌面，
+   畫面變「深 → 灰 → 淺」。改成筆記頁等檔案頁淡入完才藏，中間是兩頁直接交叉淡入 */
+html.nt-files.nt-files-in body > #root{visibility:visible!important}
 /* 一鍵生成學習講義面板、雲端硬碟頁（android/web/handout.js）。變數沿用 files.css 的 #ntFiles */
 #ntHo{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .22s ease}
 #ntHo.on{opacity:1;pointer-events:auto}
@@ -6399,7 +6402,7 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
   };
   var schedule = function () { if (!shown || drawT) return; drawT = setTimeout(function () { drawT = 0; draw(); }, 80); };
 
-  var outT = 0;
+  var outT = 0, inT = 0;
   var closeOld = function () { try { var l = lib(), s = st(); if (l && s && s.open) l.set(Object.assign({}, s, { open: false })); } catch (e) {} };
   var show = function () {
     if (shown) return; shown = true; page();
@@ -6407,7 +6410,8 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
     try { var P0 = parent.__v5PalNow && parent.__v5PalNow(); if (P0 && window.__v5Pal) window.__v5Pal(P0); } catch (e) {}
     closeOld();
     clearTimeout(outT); document.documentElement.classList.remove('nt-files-out', 'nt-files-hold');
-    document.documentElement.classList.add('nt-files');
+    document.documentElement.classList.add('nt-files', 'nt-files-in');
+    clearTimeout(inT); inT = setTimeout(function () { document.documentElement.classList.remove('nt-files-in'); }, 420);
     lastKey = ''; other = null;
     draw();
     tellShown();
@@ -6425,7 +6429,7 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
   var hide = function () {
     if (!shown) return; shown = false;
     /* 先讓編輯頁在檔案頁底下畫好（這一下最花時間，被蓋著看不到），畫好後檔案頁才淡出 */
-    var h = document.documentElement; h.classList.remove('nt-files', 'nt-org'); h.classList.add('nt-files-hold');
+    clearTimeout(inT); var h = document.documentElement; h.classList.remove('nt-files', 'nt-org', 'nt-files-in'); h.classList.add('nt-files-hold');
     clearTimeout(outT);
     var go = function () { if (shown) return; h.classList.remove('nt-files-hold'); h.classList.add('nt-files-out'); outT = setTimeout(function () { h.classList.remove('nt-files-out'); }, 380); };
     /* 等到連續兩格都順（編輯頁忙完）才開始淡出，最多等 0.7 秒 */
@@ -7819,6 +7823,22 @@ aside[class*="_sheet_"]:not([data-side=left]):not([data-side=right]){top:calc(va
 nav[aria-label="工具列"]:not([data-side=left]):not([data-side=right]){right:auto!important;width:max-content!important;max-width:calc(100vw - 24px)!important;padding-right:8px!important}
 /* 深色風格（深夜藍、黑板、深色…）工具列是深色，黑色鋼筆的色點跟底色一樣看不到：黑筆色點加一圈淡白邊 */
 html[data-theme=dark] .pbd[style*="#1d1d1f"] i,html[data-theme=dark] .pbd[style*="#000"] i,html[data-theme=dark] .pbd[style*="#111"] i{outline:1.5px solid rgba(255,255,255,.5);outline-offset:0}
+
+/* 12/21 他：很多地方沒做好動畫。根因：筆記程式打包時，對話框／選單模組引用的 pop、drop、fade 動畫被改了名（_pop_1v79y_54…），
+   但定義沒有跟著產生 → 13 個彈出框（匯出 PDF、AI 對話、筆記庫選單等）的進場動畫找不到，直接硬跳出來。這裡補上同名定義。 */
+@keyframes _drop_f8zd9_110{0%{opacity:0;transform:translateY(-12px) scale(.95)}}
+@keyframes _drop_wqv0i_34{0%{opacity:0;transform:translateY(-12px) scale(.95)}}
+@keyframes _fade_1v79y_54{0%{opacity:0}}
+@keyframes _pop_1m6kt_266{0%{opacity:0;transform:scale(.9)}}
+@keyframes _pop_1v79y_54{0%{opacity:0;transform:scale(.9)}}
+@keyframes _pop_1yi4o_32{0%{opacity:0;transform:scale(.9)}}
+@keyframes _pop_a0upv_26{0%{opacity:0;transform:scale(.9)}}
+@keyframes _pop_f8zd9_110{0%{opacity:0;transform:scale(.9)}}
+@keyframes _pop_gb5sq_16{0%{opacity:0;transform:scale(.9)}}
+@keyframes _pop_l4mik_82{0%{opacity:0;transform:scale(.9)}}
+@keyframes _pop_r2n8g_132{0%{opacity:0;transform:scale(.9)}}
+@keyframes _pop_rziz4_70{0%{opacity:0;transform:scale(.9)}}
+@keyframes _pop_wqv0i_34{0%{opacity:0;transform:scale(.9)}}
 </style><script>(function(){var e=document.getElementById("v5Css");try{var s=new CSSStyleSheet();s.replaceSync(e.textContent);document.adoptedStyleSheets=document.adoptedStyleSheets.concat([s]);e.remove();}catch(x){}})();</script>
 <script>
 /* v5 新版介面：筆記這一邊。檔案頁右上角的「＋」選單（匯入 PDF／圖片、空白筆記本、匯入備份）。 */
@@ -7909,6 +7929,10 @@ document.addEventListener('click', function (e) {
    只用一個共用的固定元素＋Web Animations，不改按鈕本身、不加樣式表（筆記頁會改寫樣式表）、不碰畫布與畫板。
    localStorage nt_ui2=0 或系統「減少動態效果」時不做。 */
 (() => {
+  /* 12/21 他手機截圖：按＋之後，＋鍵上蓋一塊淡藍色菱形。根因：Android WebView 預設的點擊藍框（tap highlight）；
+     全域只對 button 設了透明，但＋鍵等自訂鍵用 all:unset（id 優先權更高）把它還原成「繼承」→ 一路繼承到預設藍色，
+     ＋又轉 45 度變×，藍框跟著轉成菱形。改在最上層 html 設透明，所有元素繼承到的都是透明（點擊回饋由下面的光圈負責） */
+  try { document.documentElement.style.setProperty('-webkit-tap-highlight-color', 'transparent'); } catch (e) {}
   try { if (localStorage.getItem('nt_ui2') === '0') return; } catch (e) {}
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return;
   const EZ = 'cubic-bezier(.2,.8,.2,1)';

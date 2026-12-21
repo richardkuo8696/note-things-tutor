@@ -24,11 +24,11 @@
   const ICON_OFF='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="8.5" y="3" width="7" height="11" rx="3.5"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3M4 3l16 18"/></svg>';
   const setPause=v=>{LSs('mic_pause',v?'1':'0');sync();};
   const sync=()=>{const p=window.__micPaused();if(!B)return;B.classList.toggle('mxMicPaused',p);const b=$('mxMicP');
-    if(b){b.innerHTML=p?ICON_OFF:ICON_ON;const t=p?'暫停收音中：老師照講，麥克風聽到的都不算。按一下恢復':'暫停收音：老師照講，但麥克風先不聽';b.title=t;b.setAttribute('aria-label',t);b.setAttribute('aria-pressed',p?'true':'false');}
+    if(b&&b.dataset.mxp!==String(p)){b.dataset.mxp=String(p);b.innerHTML=p?ICON_OFF:ICON_ON;const t=p?'暫停收音中：老師照講，麥克風聽到的都不算。按一下恢復':'暫停收音：老師照講，但麥克風先不聽';b.title=t;b.setAttribute('aria-label',t);b.setAttribute('aria-pressed',p?'true':'false');}
     document.querySelectorAll('.mxMicBlk').forEach(d=>{d.querySelectorAll('input[type=radio]').forEach(r=>{r.checked=r.value===LSg('mic_sens','mid');});
       const c=d.querySelector('input[data-k=sv]');if(c)c.checked=LSg('mic_sv','1')!=='0';const q=d.querySelector('input[data-k=pause]');if(q)q.checked=p;
       const st=d.querySelector('.mxMicSt');if(st){const S=window.__sv,s=S?S.state():'off',L=S?S.level():0;
-        st.textContent=(s==='on'?'人聲偵測運作中':s==='loading'?'人聲偵測載入中':s==='failed'?'人聲偵測載不到，暫時用音量判斷':'開始語音後啟動人聲偵測')+(L?'；已記住你的音量':'；講幾句後會記住你的音量');}});};
+        const tx=(s==='on'?'人聲偵測運作中':s==='loading'?'人聲偵測載入中':s==='failed'?'人聲偵測載不到，暫時用音量判斷':'開始語音後啟動人聲偵測')+(L?'；已記住你的音量':'；講幾句後會記住你的音量');if(st.textContent!==tx)st.textContent=tx;}});};
   const mk=n=>{const d=document.createElement('div');d.className='mxMicBlk';
     d.innerHTML='<b>麥克風</b>'+
       '<label><input type="radio" name="'+n+'" value="low"><span>靈敏度：低<small>只聽清楚、夠大聲的你；吵的地方用</small></span></label>'+

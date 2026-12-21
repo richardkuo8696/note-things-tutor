@@ -72,8 +72,9 @@
     /* 語音鍵與所有按鈕：按下有彈性 */
     `body.ui2 button,body.ui2 [role=button]{transition-timing-function:${EZ}}`,
     /* ＋選單、側欄展開：一項一項彈出；建議按鈕滑鼠移上去浮起 */
-    `body.ui2 #agMenu .gr button{animation:u2Pop .38s ${SP} both}`,
-    ...[2, 3, 4, 5, 6].map(n => `body.ui2 #agMenu .gr button:nth-child(${n}){animation-delay:${(n - 1) * 0.04}s}`),
+    /* 12/21 他：手機＋很卡。根因之一：選項同時有兩套進場（engine 的 opacity/translate 過渡＋這裡的 u2Pop），兩個位移疊在一起會抖；只留 engine 那套，提早開始 */
+    'body.ui2 #agMenu .gr button{transition-delay:calc(.06s + var(--i,0) * 30ms),calc(.06s + var(--i,0) * 30ms),0s}',
+    'body.ui2:not(.agmenu) #agMenu .gr button{transition-delay:0s!important;transition-duration:.2s!important}',
     `@media (hover:hover){body.ui2 :is(#agModes,#chips) button{transition:translate .25s ${SP},box-shadow .25s ease!important}body.ui2 :is(#agModes,#chips) button:hover{translate:0 -2px;box-shadow:0 6px 16px rgba(0,0,0,.08)}}`,
     /* ---------- 左側欄：黑白圖示 ---------- */
     'html body.ux.ui2 #rail button[title] .ic{color:var(--ink,#111)!important;background:transparent!important}',
@@ -102,7 +103,19 @@
     'body.ui2 .ntq-note{display:none!important}',
     /* 手機「科目與設定」抽屜：原本從頂端拉到語音鍵上方（566px 高只放三個鍵，大片空白）→ 依內容高度、貼在＋鍵上方，從下往上長 */
     'html body.ui2.v15m.v15rail #rail{top:auto!important;height:auto!important;max-height:calc(100% - 110px)!important;overflow:auto;transform-origin:left bottom;animation:u2Drawer .32s cubic-bezier(.2,.8,.2,1) both}',
-    '@keyframes u2Drawer{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}',
+    /* 12/21：按「打字」時別的程式直接拿掉 .agmenu（不經過收起動畫）→ 選項淡掉、空白框還留 0.4 秒。收起改由 CSS 自己縮回＋，任何路徑關都一樣 */
+    'body.ui2 #agMenu{transform-origin:50% 100%;transition:display .3s allow-discrete,opacity .2s ease,scale .24s cubic-bezier(.4,0,.9,.6),translate .24s cubic-bezier(.4,0,.9,.6)}',
+    'body.ui2:not(.agmenu) #agMenu{opacity:0;scale:.9}',
+    /* ＋選單打開時首頁不整片消失（原本 opacity:0，關掉時標題又重新浮上來一次），改成淡到背景，前後連貫 */
+    'body.ui2.agmenu #idle{opacity:.28!important;translate:0 -6px!important}',
+    /* 12/21 他截圖：關抽屜時先跳成整面高的灰框再往左滑走。根因：精簡高度（依內容、貼在＋上方）只寫在 .v15rail 開著的時候，
+       一關掉就變回引擎的全高側欄（top:10px、高 746px）再 translateX(-276px) 滑出。精簡高度改成一直套用，關起來反向縮回＋鍵那個角落 */
+    'html body.ui2.v15m #rail{top:auto!important;height:auto!important;max-height:calc(100% - 110px)!important;transform-origin:left bottom}',
+    'html body.ui2.v15m:not(.v15rail) #rail{transform:none!important;translate:0 16px;scale:.9;opacity:0!important;visibility:hidden;pointer-events:none;transition:translate .22s cubic-bezier(.4,0,.9,.6),scale .22s cubic-bezier(.4,0,.9,.6),opacity .18s ease,visibility 0s linear .22s!important}',
+    'html body.ui2.v15m.v15rail #rail{visibility:visible}',
+    /* 12/21：抽屜原本完全沒動畫——引擎的 body.v15m.v15rail #rail{transform:none!important;opacity:1!important} 會蓋掉動畫裡的 transform／opacity。
+       改動不受它影響的 translate／scale／filter，從＋鍵那個角落長出來 */
+    '@keyframes u2Drawer{from{filter:opacity(0);translate:0 16px;scale:.9}60%{filter:opacity(1)}to{filter:none;translate:0 0;scale:1}}',
     /* App 外框裡：風格統一在筆記設定調，學習頁左欄的主題鍵收掉；自訂風格的底色、首頁光暈、強調色 */
     'html.u2shell body.ui2 #rail button[title=主題]{display:none!important}',
     'html[data-u2look] body.ui2{background:var(--u2bg)!important}html[data-u2look] body.ui2 #idle{background:transparent!important}',
@@ -127,6 +140,21 @@
     'html body.ui2 #settings>.row:has(#sclose){bottom:-24px!important;padding-bottom:36px!important;margin-bottom:-24px!important}',
     /* 手機橫向：＋選單原本靠右下 12px，正好蓋住右側直立的語音膠囊 → 改放在膠囊左邊、垂直置中 */
     'body.ui2.v15m.v15land #agMenu{right:92px!important;left:auto!important;top:50%!important;bottom:auto!important;translate:0 -50%;transform-origin:right center!important}',
+    /* 12/21 第二輪：橫向時「科目與設定」抽屜還貼在左下角、主題選單整條橫跨畫面壓住右側語音膠囊。
+       根因：直向的「貼在＋上方、從下往上長」只寫了 left／bottom，橫向的＋在右側中間。改成跟＋選單一樣放在膠囊左邊、底對齊膠囊，從＋那側長出來 */
+    'html body.ui2.v15m.v15land #rail{left:auto!important;right:92px!important;bottom:calc(50% - 64px)!important;max-height:calc(100% - 24px)!important;transform-origin:right bottom}',
+    'html body.ui2.v15m.v15land:not(.v15rail) #rail{translate:16px 0}',
+    'html body.ui2.v15m.v15land.v15rail #rail{animation-name:u2DrawerR}',
+    '@keyframes u2DrawerR{from{filter:opacity(0);translate:16px 0;scale:.9}60%{filter:opacity(1)}to{filter:none;translate:0 0;scale:1}}',
+    'html body.ui2.v15m.v15land #themes{left:auto!important;right:92px!important;width:min(320px,calc(100% - 110px))!important;top:auto!important;bottom:calc(50% - 64px)!important;transform-origin:right bottom}',
+    /* 12/21 第二輪：手機按「打字」時，中間的大麥克風在原地淡掉、右邊另冒出一顆被壓扁的小麥克風再撐開。
+       根因：切換用 View Transition，大麥克風 #vbtn 有名字 v15mic，打字列裡的小麥克風 .mxVoice 沒有名字 → 兩個被當成不相干的東西各自淡出淡入，小的還跟著整條輸入列的快照一起被拉伸。
+       給小麥克風同一個名字（只在打字列看得到它、大麥克風藏起來時），大麥克風就會一路縮小滑到右邊變成它；切回語音時反過來 */
+    'html body.ui2.v15m.agnv #v15kb:not(.has) .mxVoice{view-transition-name:v15mic}',
+    /* 12/21 第二輪：深色模式點右上角用量圓圈，跳出來的「AI 用量」卡是整張白的。根因：用量卡的深色變數只認 html[data-theme]，MIX A 的主題寫在 body[data-theme=ntd] */
+    'body[data-theme=ntd] .ntq-root{--ntq-bg:#26262a;--ntq-ink:#eeede9;--ntq-mute:#a5a4a0;--ntq-line:#3a3a3f;--ntq-soft:#2f2f34;--ntq-acc:#c9a862;--ntq-warn:#f08a80}',
+    /* 手機開主題選單時原本整個首頁（標題、建議鍵、光暈）直接消失，只剩兩個選項浮在空白畫面上。主題選單在下方、不會跟首頁重疊 → 跟＋選單一樣淡到背景 */
+    'html body.ui2.v15m:has(#themes.show) #idle{opacity:.28!important;translate:0 -6px!important;pointer-events:none}',
     '#u2Adv{margin:14px 0 6px;border:1px solid rgba(127,127,127,.28);border-radius:14px;padding:0 12px}',
     '#u2Adv>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:12px 0;font-weight:600;font-size:14px}',
     '#u2Adv>summary::-webkit-details-marker{display:none}',
@@ -269,6 +297,39 @@
   };
   bdWatch();
   setTimeout(bdWatch, 2000);
+
+  /* 12/21 他：手機＋選單「非常卡」。根因：V15.morph 用一個影子殼動 left/top/width/height/border-radius（每一格都重排版＋重畫 40px 陰影，
+     全在主執行緒），內容又等到 45% 才淡入 → 手機上掉格、先看到空殼再跳出字。改成只動 transform＋opacity（交給顯示卡合成，主執行緒忙也不掉格）：
+     面板本身從按鈕的位置縮放長出來，收起反過來縮回按鈕。收起時面板已經被藏起（display:none）就沿用舊的影子殼。 */
+  const fastMorph = () => {
+    const V = window.__v15;
+    if (!V || !V.morph || V.morph.__u2) return !!(V && V.morph && V.morph.__u2);
+    const orig = V.morph;
+    const fm = (el, src, open) => {
+      try {
+        if (RM) return orig(el, src, open);
+        if (!V.mob || !el || !src || document.documentElement.classList.contains('v15vt') || performance.now() < (V._vtHold || 0)) return;
+        if (!open && getComputedStyle(el).display === 'none') return orig(el, src, open);
+        (el.__v15m || []).forEach(x => { try { x.cancel(); } catch (e) {} });
+        if (el.__v15g) { el.__v15g.remove(); el.__v15g = null; }
+        const a = el.getBoundingClientRect(), b = src.getBoundingClientRect();
+        if (a.width < 8 || b.width < 4) return;
+        const ox = b.left + b.width / 2 - a.left, oy = b.top + b.height / 2 - a.top;
+        const cx = Math.max(0, Math.min(a.width, ox)), cy = Math.max(0, Math.min(a.height, oy));
+        const dx = (ox - cx) * 0.6, dy = (oy - cy) * 0.6, o = cx + 'px ' + cy + 'px';
+        const shut = { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.5)', opacity: 0, transformOrigin: o };
+        const full = { transform: 'none', opacity: 1, transformOrigin: o };
+        const an = open
+          ? el.animate([shut, { opacity: 1, offset: 0.3 }, full], { duration: 340, easing: 'cubic-bezier(.2,1.08,.36,1)' })
+          : el.animate([full, shut], { duration: 200, easing: 'cubic-bezier(.4,0,.9,.6)', fill: 'forwards' });
+        el.__v15m = [an];
+        if (!open) setTimeout(() => { if ((el.__v15m || [])[0] === an && getComputedStyle(el).display === 'none') { try { an.cancel(); } catch (e) {} } }, 700);
+      } catch (e) {}
+    };
+    fm.__u2 = 1; V.morph = fm;
+    return true;
+  };
+  if (!fastMorph()) { let n = 0; const iv = setInterval(() => { if (fastMorph() || ++n > 40) clearInterval(iv); }, 250); }
 
   if (RM) return;
   /* 換深色／淺色：App 本來就用 View Transition 換主題，這裡只告訴它從按的位置畫圓擴散 */
