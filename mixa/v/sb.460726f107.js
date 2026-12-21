@@ -1009,6 +1009,7 @@
     const fids = new Set(F.focus.map(x => String(x).split(':')[0]));
     for (const [id, P] of SB.panels) { const target = 1; const o0 = +(P.el.dataset.op || 1); P.el.dataset.op = target; if (o0 !== target) tween(.5, p => P.el.style.filter = p >= 1 && target === 1 ? '' : `opacity(${o0 + (target - o0) * p})`, .2); else if (target === 1) P.el.style.filter = ''; }   /* 不透明度 1 時拿掉 filter：每塊面板一直掛著 filter 會各自多一層合成、動畫時整塊重畫 */
     const tSettle = Math.max(1.2, Math.min(F.dur - .35, 3.3)); SB.tweens.push({ t0: SB.time + tSettle, dur: .01, fn: p => { if (p >= 1 && SB.frames[SB.fi] === F) settle(F); } });   // 每格定格後重畫成最終狀態：清殘影、補完沒跑完的描線，再查一次重疊
+    if (SB.onFrame) try { SB.onFrame(F, fi); } catch (e) { console.warn('onFrame', e); }   /* 外掛（MIX A 標註層 marks.js）：換格時通知 */
     SB.tweens.push({ t0: SB.time + 1.0, dur: .01, fn: p => { if (p >= 1) drawFocus(F); } }); [1.8, 2.6].forEach(d => SB.tweens.push({ t0: SB.time + d, dur: .01, fn: p => { if (p >= 1 && SB.frames[SB.fi] === F) drawFocus(F, true); } }));   // 面板還在移動／縮放時框會錯位：之後再對齊兩次（不重播動畫）
   }
   function settle(F) {
