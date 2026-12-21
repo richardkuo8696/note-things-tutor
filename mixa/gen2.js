@@ -916,7 +916,7 @@
 
   /* ---------- mosfet：NMOS 輸出特性（截止／三極（線性）／飽和、邊界 VDS = VGS − Vt），給 VDD、RD 由引擎解出 Q 點 ---------- */
   R.mosfet = async p => {
-    const sv = el('svg', {}), small = ph(), Vt = num(p.Vt || p.Vth || 1), k = num(p.k || p.kn || 2e-3), VGS = num(p.VGS || p.Vgs || 3), VDD = p.VDD != null ? num(p.VDD) : null, RD = p.RD != null ? num(p.RD) : null;
+    const sv = el('svg', {}), small = ph(), Vt = num(p.Vt || p.Vth || 1), k = Math.abs(num(p.k || p.kn || 2e-3)) || 2e-3, VGS = num(p.VGS || p.Vgs || 3), VDD = p.VDD != null ? num(p.VDD) : null, RD = p.RD != null && num(p.RD) > 0 ? num(p.RD) : null;   /* k 寫成負的、RD 給 0：負載線會變無限大 */
     const Id = (vgs, vds) => { const ov = vgs - Vt; if (ov <= 0) return 0; return vds < ov ? k * (ov * vds - vds * vds / 2) : .5 * k * ov * ov; };
     const vgsL = arr(p.VGSs || [Vt + .5, Vt + 1, Vt + 1.5, Vt + 2].concat([VGS])).map(num).filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => a - b).slice(-5);
     const Vmx = Math.max(VDD || 0, (Math.max(...vgsL) - Vt) * 2, 4), Imx = Math.max(.5 * k * (Math.max(...vgsL) - Vt) ** 2, VDD && RD ? VDD / RD : 0) * 1000 * 1.15;
@@ -1761,7 +1761,7 @@
      重畫成功就在圖下方註明「某參數看不懂、改用預設」，都不行就丟錯讓分鏡改顯示文字，不會給學生看一張壞圖 ======== */
   const NETK = Object.keys(R).filter(k => !NET0.has(k));
   NETK.forEach(k => { const f0 = R[k]; if (typeof f0 !== 'function' || f0.__net) return;
-    const bad = sv => !sv || /NaN|undefined/.test(sv.outerHTML.replace(/data-k="[^"]*"/g, ''));
+    const bad = sv => !sv || /NaN|undefined|Infinity/.test(sv.outerHTML.replace(/data-k="[^"]*"/g, ''));   /* Infinity：電阻給 0 或負數、斜率 0 之類，畫出無限大的座標 */
     const w = async (p, ...rest) => { p = p && typeof p === 'object' ? p : {}; let sv = null; try { sv = await f0(p, ...rest); } catch (e) { sv = null; } if (!(sv instanceof Element)) { if (sv) return sv; } else if (!bad(sv)) return sv;
       for (const key of Object.keys(p).filter(x => x !== 'kind' && x !== 'note')) { const q = Object.assign({}, p); delete q[key]; let s2 = null; try { s2 = await f0(q, ...rest); } catch (e) { s2 = null; } if (s2 instanceof Element && !bad(s2)) { console.warn(k + '：參數 ' + key + ' = ' + JSON.stringify(p[key]).slice(0, 60) + ' 看不懂，改用預設'); try { SB.issues.push({ kind: 'param-drop', panel: p.id, msg: k + '.' + key }); } catch (e) { } return s2; }   /* 12/21：除錯字不畫在學生看的圖上（同地圖「找不到」的教訓），只寫主控台 */ }
       throw new Error(k + '：參數無法畫圖'); };

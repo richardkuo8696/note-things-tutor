@@ -659,7 +659,8 @@
   R.network = async p => {
     const sv = el('svg', {}), sid = s => String(s && typeof s === 'object' ? (s.id != null ? s.id : s.label) : s);
     const E = arr(p.edges || p.links || p.connections).map(t => { if (Array.isArray(t)) return { a: sid(t[0]), b: sid(t[1]), w: t[2] }; if (typeof t === 'string') { const m = t.match(/^\s*(.+?)\s*(-+>|→|--|-|—)\s*(.+?)\s*(?:[:：]\s*(.*))?$/); return m ? { a: m[1], b: m[3], w: m[4], dir: /[>→]/.test(m[2]) } : null; } return t && { a: sid(t.from != null ? t.from : t.a != null ? t.a : t.source), b: sid(t.to != null ? t.to : t.b != null ? t.b : t.target), w: t.w != null ? t.w : t.weight != null ? t.weight : t.label, dir: t.dir || t.directed, color: t.color }; }).filter(e => e && e.a && e.b);
-    let N = arr(p.nodes || p.vertices).map(s => typeof s === 'object' && s ? { ...s, id: sid(s) } : { id: String(s) }); E.forEach(e => [e.a, e.b].forEach(x => { if (!N.some(s => s.id === x)) N.push({ id: x }); }));
+    const okId = x => x != null && x !== '' && x !== 'undefined' && x !== 'null';   /* 邊少寫一端、點沒有名字：丟掉那一條，其他照畫 */ for (let i = E.length - 1; i >= 0; i--) if (!E[i] || !okId(E[i].a) || !okId(E[i].b)) E.splice(i, 1);
+    let N = arr(p.nodes || p.vertices).map(s => typeof s === 'object' && s ? { ...s, id: sid(s) } : { id: String(s) }).filter(s => okId(s.id)); E.forEach(e => [e.a, e.b].forEach(x => { if (!N.some(s => s.id === x)) N.push({ id: x }); }));
     const n = N.length; if (!n) return sv; const dirAll = !!(p.directed || p.digraph), R0 = Math.max(20, Math.min(28, 30 - n * .4)), aw = AW(), BW = Math.max(320, Math.min(860, aw - 60)), BH = aw < 760 ? Math.max(300, Math.min(620, BW * 1.15)) : Math.max(260, Math.min(420, BW * .55));
     /* 排版：有給 pos 就用；否則從圓周出發做力導向（相鄰互吸、所有點互斥），跑固定次數，最後縮放進框 */
     const idx = {}; N.forEach((s, i) => idx[s.id] = i); let X = N.map((s, i) => [Math.cos(2 * Math.PI * i / n + Math.PI) * 1, Math.sin(2 * Math.PI * i / n + Math.PI) * .7]);
@@ -799,8 +800,8 @@
     const Phi = z => .5 * (1 + erf(z / Math.SQRT2)), pct = a => a >= .9995 ? (a * 100).toFixed(2) + '%' : a < .001 ? (a * 100).toFixed(3) + '%' : (a * 100).toFixed(1).replace(/\.0$/, '') + '%';
     /* 塗哪一段：{from,to}｜{lt:x}｜{gt:x}｜[a,b]｜頂層 from/to/lt/gt */
     const rng = () => { let s = p.shade != null ? p.shade : p.area != null ? p.area : (p.from != null || p.to != null || p.lt != null || p.gt != null) ? p : null; if (s == null || s === false) return null; if (Array.isArray(s)) return [s[0] == null ? -Infinity : num(s[0]), s[1] == null ? Infinity : num(s[1])];
-      if (typeof s === 'object') { if (s.lt != null || s.le != null || s.below != null) return [-Infinity, num(s.lt != null ? s.lt : s.le != null ? s.le : s.below)]; if (s.gt != null || s.ge != null || s.above != null) return [num(s.gt != null ? s.gt : s.ge != null ? s.ge : s.above), Infinity]; return [s.from == null ? -Infinity : num(s.from), s.to == null ? Infinity : num(s.to)]; } return null; };
-    const R0 = rng(), hc = col(p.color || '藍', 0);
+      if (typeof s === 'object') { if (s.lt != null || s.le != null || s.below != null) return [-Infinity, num(s.lt != null ? s.lt : s.le != null ? s.le : s.below)]; if (s.gt != null || s.ge != null || s.above != null) return [num(s.gt != null ? s.gt : s.ge != null ? s.ge : s.above), Infinity]; if (s.from == null && s.to == null) return null; /* shade:{} 什麼範圍都沒給：不塗色（以前顯示 P(X ≤ Infinity)） */ return [s.from == null ? -Infinity : num(s.from), s.to == null ? Infinity : num(s.to)]; } return null; };
+    const R0 = (r => r && (isNaN(r[0]) || isNaN(r[1]) || r[0] === -Infinity && r[1] === Infinity) ? null : r)(rng()), hc = col(p.color || '藍', 0);
     const axis = (x0, x1, k) => el('path', { d: `M${x0},${base} H${x1}`, stroke: INK, 'stroke-width': 2, fill: 'none', 'marker-end': marker(sv, INK), 'data-k': k }, sv);
     /* ---- 盒鬚圖 ---- */
     if (/box/.test(ty)) { const its = arr(p.items || p.groups || (p.data || p.min != null ? [p] : [])).map((it, i) => { const d = arr(it.data || it.values).map(num).sort((a, b) => a - b), qt = q => { if (!d.length) return 0; const h = (d.length - 1) * q, lo = Math.floor(h); return d[lo] + (d[Math.min(lo + 1, d.length - 1)] - d[lo]) * (h - lo); };
@@ -1936,7 +1937,7 @@
        旁邊列 v＝rω、a＝v²/r、F＝mv²/r 與週期 T（引擎算） ---------- */
   R.circular = async p => {
     const sv = el('svg', {}), aw = AW(), ph = aw < 760, r = num(p.r || p.radius || 2) || 2, m = num(p.m || p.mass || 1) || 1; let v = p.v != null ? num(p.v) : null, Tp = p.T != null ? num(p.T) : p.period != null ? num(p.period) : null, w = p.omega != null ? num(p.omega) : null;
-    if (w == null) w = v != null ? v / r : Tp ? 2 * Math.PI / Tp : Math.PI / 2; v = w * r; Tp = 2 * Math.PI / w; const a = v * v / r, F = m * a, R0 = ph ? Math.min(140, (aw - 80) / 2) : 150, cx = R0 + 40, cy = 50 + R0, dur = +(p.dur || Math.max(3, Math.min(8, Tp))), K = 72;
+    if (w == null) w = v != null ? v / r : Tp ? 2 * Math.PI / Tp : Math.PI / 2; if (!isFinite(w) || Math.abs(w) < 1e-9) w = Math.PI / 2;   /* v＝0 或 T＝0：週期會變無限大，改用預設轉速 */ v = w * r; Tp = 2 * Math.PI / w; const a = v * v / r, F = m * a, R0 = ph ? Math.min(140, (aw - 80) / 2) : 150, cx = R0 + 40, cy = 50 + R0, dur = +(p.dur || Math.max(3, Math.min(8, Tp))), K = 72;
     el('circle', { cx, cy, r: R0, fill: 'none', stroke: '#c8c8d2', 'stroke-width': 2, 'stroke-dasharray': '6 5' }, sv); el('circle', { cx, cy, r: 4.5, fill: INK }, sv); txt(sv, '圓心', cx, cy + 22, { size: 13, fill: SUB, k: 'cc:o' });
     const kt = Array.from({ length: K + 1 }, (_, i) => (i / K).toFixed(4)).join(';'), ang = i => -2 * Math.PI * i / K, px = i => cx + R0 * Math.cos(ang(i)), py = i => cy + R0 * Math.sin(ang(i));
     const sweep = el('path', { fill: soft(ACC, .16), stroke: 'none' }, sv); const sw = []; for (let i = 0; i <= K; i++) { const large = i > K / 2 ? 1 : 0; sw.push(i ? `M${cx},${cy} L${cx + R0 * .42},${cy} A${R0 * .42},${R0 * .42} 0 ${large} 0 ${(cx + R0 * .42 * Math.cos(ang(i))).toFixed(1)},${(cy + R0 * .42 * Math.sin(ang(i))).toFixed(1)} Z` : `M${cx},${cy} Z`); } el('animate', { attributeName: 'd', values: sw.join(';'), keyTimes: kt, dur: dur + 's', repeatCount: 'indefinite' }, sweep);
@@ -2005,7 +2006,7 @@
     txt(sv, '年', W + 12, top + H + 18, { anchor: 'start', size: 12, fill: SUB, k: 'in:xl' }); txt(sv, `本金 ${fm(P)} ${cur}，年利率 ${+(r * 100).toFixed(2)}%${n > 1 ? `，每年複利 ${n} 次` : ''}，${Y} 年`, W / 2, 22, { size: ph ? 14 : 17, weight: 700, fill: INK, k: 'in:t' });
     const lg = [['本金', soft('#8a8a96', .5)], ['單利的利息', '#2f6fd6'], ['利息再生的利息（複利多出來的）', ACC]]; let lx = 0; const ly = top + H + 56; lg.forEach(([s2, c], i) => { el('rect', { x: lx, y: ly - 11, width: 14, height: 14, rx: 3, fill: c }, sv); txt(sv, s2, lx + 20, ly + 1, { anchor: 'start', size: 13, fill: INK, k: 'in:lg' + i }); lx += 20 + s2.length * 13 + 22; });
     const dbl = Math.log(2) / (n * Math.log(1 + r / n)), iy = ly + 32; txt(sv, `單利 ${fm(simp(Y))}　複利 ${fm(comp(Y))}（A = P(1 + r/n)^(nt)）　多 ${fm(comp(Y) - simp(Y))}`, W / 2, iy, { size: ph ? 13 : 15, weight: 700, fill: ACC, k: 'in:res' });
-    txt(sv, p.note || `複利翻倍約 ${dbl.toFixed(1)} 年（72 法則：72 ÷ ${+(r * 100).toFixed(2)} ≈ ${(72 / (r * 100)).toFixed(1)} 年）`, W / 2, iy + 24, { size: ph ? 12 : 14, fill: SUB, k: 'in:nt' });
+    if (p.note || r > 0) txt(sv, p.note || `複利翻倍約 ${dbl.toFixed(1)} 年（72 法則：72 ÷ ${+(r * 100).toFixed(2)} ≈ ${(72 / (r * 100)).toFixed(1)} 年）`, W / 2, iy + 24, { size: ph ? 12 : 14, fill: SUB, k: 'in:nt' });
     sv.setAttribute('data-fixed', `-60 0 ${W + 70} ${iy + 38}`); sv.dataset.minf = '17'; return sv; };
 
   /* ---------- triangle：直角三角形與三角比／畢氏定理。以前用 svg 手畫，邊長比例和角度常對不上、標籤壓線；
@@ -2541,7 +2542,7 @@
   if (cells0) R.cells = async p => { const I = arr(p.items); if (!p.cells && I.length && I.every(x => x && x.r != null && x.c != null) && R.matrix) {   /* 給了列、行座標＝二維格子 → 用矩陣畫，不要排成一排 */
       const nr = Math.max(num(p.rows) || 0, ...I.map(x => num(x.r) + 1)), nc = Math.max(num(p.cols) || 0, ...I.map(x => num(x.c) + 1)), M = [...Array(Math.min(12, nr))].map(() => Array(Math.min(12, nc)).fill(p.fill != null ? String(p.fill) : '0'));
       I.forEach(x => { if (M[num(x.r)] && num(x.c) < M[0].length) M[num(x.r)][num(x.c)] = String(x.t != null ? x.t : x.v != null ? x.v : x.label != null ? x.label : ''); }); return R.matrix({ rows: M, name: p.name, note: p.title || p.note, bracket: p.bracket != null ? p.bracket : '' }); }
-    if (!p.cells) { const L = arr(p.items || p.values || p.array || p.data); if (L.length) p = { ...p, cells: L.map(x => x && typeof x === 'object' ? String(x.t != null ? x.t : x.v != null ? x.v : x.label != null ? x.label : '') : String(x)) }; } const sv = await cells0(p); try { if ((p.cells || []).length > 7) sv.setAttribute('data-minf', '26'); } catch (e) { } return sv; };
+    if (!p.cells) { const L = arr(p.items || p.values || p.array || p.data); if (L.length) p = { ...p, cells: L.map(x => x && typeof x === 'object' ? String(x.t != null ? x.t : x.v != null ? x.v : x.label != null ? x.label : '') : String(x)) }; } if (!arr(p.cells).length) throw new Error('cells 沒有內容'); const sv = await cells0(p); try { if ((p.cells || []).length > 7) sv.setAttribute('data-minf', '26'); } catch (e) { } return sv; };
 
   /* ---------- text（sb.js）：兩行以上自動變條列（左邊小圓點對齊），一行的當重點句（字粗一點） ---------- */
   const text0 = R.text;
