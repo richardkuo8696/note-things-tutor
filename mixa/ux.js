@@ -159,12 +159,12 @@
       if (on !== c.contains('uxDeepL')) c.toggle('uxDeepL', on); }
     let hand = null;
     const coachOn = () => !LS.get('mixa_ux_seen');
-    function placeHand(v) { if (!coachOn() || state !== 'idle') { if (hand) hand.classList.remove('on'); return; }
-      const r = v.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > innerHeight) { if (hand) hand.classList.remove('on'); return; }
+    function placeHand(v) { if (!coachOn() || state !== 'idle') { if (hand && hand.classList.contains('on')) hand.classList.remove('on'); return; }
+      const r = v.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > innerHeight) { if (hand && hand.classList.contains('on')) hand.classList.remove('on'); return; }
       if (!hand) { hand = document.createElement('div'); hand.id = 'uxHand'; hand.setAttribute('aria-hidden', 'true');
         hand.innerHTML = '<svg viewBox="0 0 24 24" width="46" height="46"><path d="M9 11V4.5a1.5 1.5 0 013 0V10l.5-.1a1.5 1.5 0 013 .3l.1.4.4-.1a1.5 1.5 0 013 .6v.4l.3-.1a1.4 1.4 0 012 1.3V16a6 6 0 01-6 6h-1.2a6 6 0 01-4.6-2.2L5.3 15a1.5 1.5 0 012.2-2l1.5 1.4" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>';
         document.body.appendChild(hand); }
-      hand.style.left = (r.left + r.width * 0.55) + 'px'; hand.style.top = (r.top + r.height * 0.5) + 'px'; hand.classList.add('on'); }
+      hand.style.left = (r.left + r.width * 0.55) + 'px'; hand.style.top = (r.top + r.height * 0.5) + 'px'; if (!hand.classList.contains('on')) hand.classList.add('on'); }
     /* 懸停：只認滑鼠和筆 */
     let hov = null;
     const hb = t => t && t.closest ? t.closest('button,[role=button]') : null;
