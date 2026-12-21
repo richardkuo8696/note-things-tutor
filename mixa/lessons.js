@@ -76,10 +76,14 @@
      現在：結束語音時，只要這堂已經上了一段像樣的內容（約 4 段、4 分鐘以上）就跳一張小卡（看重播／整理精華／存成影片），
      同一堂課問過一次之後，要再多上 4 段以上才會再出現，所以中途暫停不會一直跳。 */
   const TOOLS = [{ name: 'end_lesson', description: '這堂課的內容已經教完、或學生說要下課／今天先到這裡時呼叫。程式會在畫面上問學生要不要把這堂課整理成精華影片（你不用自己問）。呼叫後用一兩句話總結今天學了什麼並道別。學生只是暫停、還要繼續上，就不要呼叫。',
-    input_schema: { type: 'object', properties: { why: { type: 'string', description: '為什麼判斷這堂課結束，一句話' } } } }];
+    input_schema: { type: 'object', properties: { why: { type: 'string', description: '為什麼判斷這堂課結束，一句話' } } } },
+    /* 12/21 Richard：說「幫我做成影片」老師沒做。根因：老師沒有做影片的工具（只有畫面上的鍵）。學生明確要把這堂課做成影片／精華／重播時呼叫 */
+    { name: 'make_review_video', description: '學生明確要求把這堂課（或剛才學的內容）整理成影片、精華影片或重播時呼叫。程式會在畫面上開始整理（整理好會出現在檔案管理的「上課影片」）。呼叫後只用一句話告訴學生正在整理，不要畫圖、不要講課內容。學生只是提到影片、或在問別的，就不要呼叫。',
+    input_schema: { type: 'object', properties: {} } }];
   const tools = () => on() ? TOOLS : [];
-  const own = n => n === 'end_lesson';
-  function call(n, a) { setTimeout(() => offer('老師判斷這堂課結束' + (a && a.why ? '：' + String(a.why).slice(0, 40) : '')), 2500);
+  const own = n => n === 'end_lesson' || n === 'make_review_video';
+  function call(n, a) { if (n === 'make_review_video') { setTimeout(() => { try { now(); } catch (e) {} }, 300); return Promise.resolve('（畫面上已經開始把這堂課整理成影片了，整理好會出現在檔案管理的「上課影片」。用一句話告訴學生正在整理，不要再畫圖或講課。）'); }
+    setTimeout(() => offer('老師判斷這堂課結束' + (a && a.why ? '：' + String(a.why).slice(0, 40) : '')), 2500);
     return Promise.resolve('（畫面上已經在問學生要不要整理成精華影片了，你不要再問這件事。用一兩句話總結今天學了什麼、跟他道別。）'); }
 
   /* ---------- 下課時問：要不要整理成精華影片 ---------- */
