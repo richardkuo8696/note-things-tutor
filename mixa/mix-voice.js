@@ -263,6 +263,34 @@ const SBV=(()=>{
   let SW=1280,SH=800;
   /* 手機：問題卡停靠在畫板下緣時（qRes＝卡片佔掉的高度），畫面往上縮讓位，兩者不重疊 */
   let qRes=0;
+  /* 12/21 Richard：等第一張圖時要有過場動畫（不寫字、不碰內容）。他選定：畫板外框光暈＋中間火光，金／紅／藍三種，每次隨機換。
+     你講完（bridge firstDraw）就出現，第一格上板、或 15 秒、或回合被打斷就淡掉。只畫一個 canvas，dpr 最多 2。localStorage mixa_wait=0 關。 */
+  const WAIT=(()=>{const TH=[{core:'255,236,190',hue:'214,160,60'},{core:'255,220,205',hue:'232,84,60'},{core:'220,240,255',hue:'64,148,240'}];
+    let cv=null,cx=null,raf=0,t0=0,th=null,last=-1,off=0,kill=0,P=null;const rgba=(c,a)=>'rgba('+c+','+a+')';
+    const mkP=()=>{let sd=(Date.now()%100000)+7;const r=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};return Array.from({length:52},()=>({a:r()*6.283,s:.55+r()*.9,l:r(),z:.4+r()*.9,g:r()}));};
+    function draw(){const b=box(),dpr=Math.min(2,devicePixelRatio||1),W=b.w,H=b.h;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
+      Object.assign(cv.style,{left:b.l+'px',top:b.t+'px',width:W+'px',height:H+'px'});const c=cx;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
+      const t=(performance.now()-t0)/1000;let A=Math.min(1,t/.35);if(off)A*=Math.max(0,1-(performance.now()-off)/450);if(A<=0){stop(true);return;}c.globalAlpha=A;
+      const br=.75+.25*Math.sin(t*2.2),E=Math.min(38,W*.08);
+      [[0,0,W,E,0,0,0,E],[0,H-E,W,E,0,H,0,H-E],[0,0,E,H,0,0,E,0],[W-E,0,E,H,W,0,W-E,0]].forEach(([x,y,w,h,x0,y0,x1,y1])=>{const g=c.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,rgba(th.hue,.42*br));g.addColorStop(.35,rgba(th.hue,.12*br));g.addColorStop(1,rgba(th.hue,0));c.fillStyle=g;c.fillRect(x,y,w,h);});
+      const per=2*(W+H),s0=(t*Math.max(90,per/14))%per;let x,y;if(s0<W){x=s0;y=0}else if(s0<W+H){x=W;y=s0-W}else if(s0<2*W+H){x=2*W+H-s0;y=H}else{x=0;y=per-s0}
+      let g=c.createRadialGradient(x,y,0,x,y,120);g.addColorStop(0,rgba(th.core,.9));g.addColorStop(.25,rgba(th.hue,.35));g.addColorStop(1,rgba(th.hue,0));c.fillStyle=g;c.fillRect(Math.max(0,x-120),Math.max(0,y-120),240,240);
+      c.strokeStyle=rgba(th.hue,.55);c.lineWidth=1.2;c.beginPath();if(c.roundRect)c.roundRect(1,1,W-2,H-2,14);else c.rect(1,1,W-2,H-2);c.stroke();
+      const X=W/2,Y=H/2+10,k=Math.min(1.3,Math.max(.7,Math.min(W,H)/330)),pu=.85+.15*Math.sin(t*6)+.05*Math.sin(t*17);
+      g=c.createRadialGradient(X,Y,0,X,Y,90*pu*k);g.addColorStop(0,rgba(th.hue,.28));g.addColorStop(1,rgba(th.hue,0));c.fillStyle=g;c.beginPath();c.arc(X,Y,90*pu*k,0,7);c.fill();
+      g=c.createRadialGradient(X,Y,0,X,Y,26*pu*k);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,rgba(th.core,.95));g.addColorStop(.7,rgba(th.hue,.55));g.addColorStop(1,rgba(th.hue,0));c.fillStyle=g;c.beginPath();c.arc(X,Y,26*pu*k,0,7);c.fill();
+      c.lineCap='round';const sp=Math.min(1,t/.6);
+      for(const p of P){const ph=(t*.55*p.s+p.l)%1;if(t<(p.l*.5))continue;const v=95*p.z*k,pos=q=>{const u=q*1.4;return[X+Math.cos(p.a)*v*u,Y+Math.sin(p.a)*v*u*.85+38*k*u*u];};
+        const [a1,b1]=pos(ph),[a2,b2]=pos(Math.max(0,ph-.07)),al=Math.pow(1-ph,1.4)*sp;
+        c.strokeStyle=rgba(th.hue,.55*al);c.lineWidth=2.6*p.z;c.beginPath();c.moveTo(a2,b2);c.lineTo(a1,b1);c.stroke();c.strokeStyle=rgba(th.core,.95*al);c.lineWidth=1.1*p.z;c.stroke();
+        c.fillStyle=rgba('255,255,255',.9*al);c.beginPath();c.arc(a1,b1,1.6*p.z,0,7);c.fill();}
+      for(let i=0;i<12;i++){const p=P[i],ph=(t*.18*p.s+p.g)%1;c.fillStyle=rgba(th.hue,.5*(1-ph)*sp);c.beginPath();c.arc(X+(p.g-.5)*120*k+Math.sin(t*2+i)*6,Y+20-ph*150*k,1.2+p.z,0,7);c.fill();}
+      c.globalAlpha=1;raf=requestAnimationFrame(draw);}
+    function stop(now){cancelAnimationFrame(raf);raf=0;clearTimeout(kill);off=0;if(cv)cv.style.display='none';}
+    return {start(){if(LSG('mixa_wait')==='0')return;try{if(!cv){cv=document.createElement('canvas');cv.setAttribute('aria-hidden','true');cv.style.cssText='position:fixed;pointer-events:none;display:none;border-radius:14px';document.body.appendChild(cv);cx=cv.getContext('2d');}
+        try{Idle.hide();}catch(e){}let i;do{i=Math.floor(Math.random()*3);}while(i===last);last=i;th=TH[i];P=mkP();t0=performance.now();off=0;cv.style.display='block';cancelAnimationFrame(raf);raf=requestAnimationFrame(draw);clearTimeout(kill);kill=setTimeout(()=>WAIT.end(),15000);log('MIX A','等待動畫開始（'+['金','紅','藍'][i]+'）');}catch(e){}},
+      end(){if(!raf||off)return;off=performance.now();clearTimeout(kill);},on:()=>!!raf&&!off};})();
+  window.__mixWait=on=>{try{on?WAIT.start():WAIT.end();}catch(e){}};
   function place(){if(!ov)return;const b0=box(),b=qRes?Object.assign({},b0,{h:Math.max(120,b0.h-qRes)}):b0,oh=(typeof olEl!=='undefined'&&olEl)?OLH:0,k=Math.min(b.w/SW,(b.h-oh)/SH),w=SW*k,h=SH*k;
     ov.style.left=Math.round(b.l)+'px';ov.style.top=Math.round(b.t)+'px';ov.style.width=Math.round(b.w)+'px';ov.style.height=Math.round(b.h)+'px';fr.style.left=Math.round((b.w-w)/2)+'px';fr.style.top=Math.round(oh+(b.h-oh-h)/2)+'px';fr.style.transform='scale('+k+')';}
   /* 動畫畫面（iframe：分鏡引擎＋Kinema＋排版函式庫，約 6 MB 程式）開 App 閒下來就先載好；以前第一次畫圖才開始載，
@@ -486,7 +514,7 @@ const SBV=(()=>{
   function setBoard(){try{const f=[],w=[];shown().forEach(x=>{Object.values(x.show||{}).forEach(p=>{if(p&&p.kind==='tex')[].concat(p.src||[]).forEach(s=>f.push(String(s).slice(0,60)));if(p&&p.kind==='kin'&&p.want)w.push(String(p.want).slice(0,60));});if(x.say)w.push(String(x.say).slice(0,40));});
     V15.board={t:Date.now(),title:A.title||'',f:f.slice(-4),w:w.slice(-4)};}catch(e){}}
   function push(my){if(!A||A.my!==my)return;if(A.h&&!A.go)return;const n=A.frames.length;if(n<=A.sent)return;const spec={title:A.title||'',frames:shown(),cue:!!A.h};const first=!A.sent,s0=A.sent;A.sent=n;const a=A;try{for(let i=s0;i<n;i++){const f=(A.frames[i]&&A.frames[i].raw)||{},ms=[].concat(f.mark||f.marks||[]).filter(m=>m&&typeof m==='object');if(ms.length)tlog('標註','第 '+(i+1)+' 格用標註：'+ms.map(m=>String(m.type||m.kind||'dot')+(m.seq?'（順序）':'')).join('、'));}}catch(e){}
-    if(first){try{window.__mixQ(null);}catch(e){}E=a;ov.style.display='block';olDraw();place();try{Idle.hide();}catch(e){}const ms=T()-A.t0;log('MIX A','第一格上畫板 '+(ms/1000).toFixed(1)+' 秒'+f0why(A));try{GT.status('');}catch(e){}
+    if(first){try{WAIT.end();}catch(e){}try{window.__mixQ(null);}catch(e){}E=a;ov.style.display='block';olDraw();place();try{Idle.hide();}catch(e){}const ms=T()-A.t0;log('MIX A','第一格上畫板 '+(ms/1000).toFixed(1)+' 秒'+f0why(A));try{GT.status('');}catch(e){}
       try{window.__cmpFirst&&window.__cmpFirst();}catch(e){}try{window.__triGateOpen&&window.__triGateOpen();}catch(e){}
       engCmd('play',spec).then(r=>onOv(r,my,a)).catch(e=>log('MIX A','播放失敗：'+String(e.message||e).slice(0,40)));}
     else engCmd('extend',spec).then(r=>onOv(r,my,a)).catch(()=>{});
