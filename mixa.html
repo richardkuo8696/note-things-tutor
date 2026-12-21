@@ -195,7 +195,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1221.1600）
+/* Note Things Beta：三段式語音轉接層（build 1221.1604）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -15379,7 +15379,13 @@ const SBV=(()=>{
       '• rubik：魔術方塊（n 2～5；moves 照標準記號 R U R\' U\' 2 w M E S x y z 一步步真的轉；scramble:true 固定亂序；net:true 加展開圖）。{"kind":"rubik","n":3,"moves":"R U R\' U\'","net":true}。\n'+
       '• blocks：小方塊堆疊（數方塊、體積、三視圖）。heights 每格疊幾個，第一列在最後面；views:true 畫三視圖；highlight 標座標。{"kind":"blocks","heights":[[3,2,1],[2,1,0]],"views":true}｜長方體 {"kind":"blocks","size":[4,2,3],"unit":"cm"}。\n'+
       '• solid：立體幾何（cube a｜cuboid a b c｜cylinder、cone r h｜frustum r h r2｜sphere r｜pyramid、prism n a h｜tetra octa icosa dodeca；formula:true 列體積表面積、net:true 展開圖、section 0～1 截面；會轉，spin:false 停住）。{"kind":"solid","shape":"cylinder","r":3,"h":5,"unit":"cm","formula":true}。\n'+
-      '• fold：展開圖摺成盒子。{"kind":"fold","a":2,"b":2,"c":2,"labels":"底,前,後,左,右,頂"}。\n']};
+      '• fold：展開圖摺成盒子。{"kind":"fold","a":2,"b":2,"c":2,"labels":"底,前,後,左,右,頂"}。\n'],
+    kit:[/幾點|時鐘|鐘面|經過多久|過了多久|直尺|量長度|幾公分|刻度|量角器|量角度|幾度角|機率|骰子|硬幣|擲|滑輪|省力|定滑輪|動滑輪/,
+      '• clock：時鐘（指針從 time 走到 to，寫出經過多久）。{"kind":"clock","time":"3:40","to":"4:15"}。\n'+
+      '• ruler：尺量長度（object 鉛筆、橡皮擦、葉子、線段）。{"kind":"ruler","length":15,"from":2,"to":9.5,"object":"鉛筆"}。\n'+
+      '• protractor：量角器量角。{"kind":"protractor","angle":65}。\n'+
+      '• dice：骰子。{"kind":"dice","values":[3,5],"prob":"和為 8 的機率 5/36"}｜coin 硬幣 {"kind":"coin","count":3,"prob":true}。\n'+
+      '• pulley：滑輪（重物升起，寫出 F = W ÷ n）。{"kind":"pulley","type":"fixed|movable|滑輪組","n":4,"load":200}。\n']};
   function genx(txt){if(LSG('mixa_genx')==='0')return '';const t=String(txt||''),on=new Set();Object.entries(GX).forEach(([k,v])=>{if(v[0].test(t)){on.add(k);v.slice(1).forEach(x=>{if(x[0]==='@')on.add(x.slice(1));});}});
     if(!on.size)return '';let out='\n\n這一科還可以用這些專用的圖（答案、比例、曲線都由引擎算，你只給題目的數字或式子；畫面上的數值以引擎算的為準）：\n';on.forEach(k=>{GX[k].slice(1).forEach(x=>{if(x[0]!=='@')out+=x;});});return out;}
   function gxTxt(req){let t=String(req||'');try{t+=' '+(V15.subj||'')+' '+(V15.packs||[]).join(' ');}catch(e){}try{t+=' '+H.slice(-4).map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ').slice(-600);}catch(e){}return t;}
