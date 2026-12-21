@@ -49,8 +49,14 @@
     place();sync();};
   /* 平板：放在語音鍵右邊（小鍵盤在左邊，左右對稱） */
   /* 語音鍵的「排版位置」：不含 hover 上浮、按下縮小等 transform，旁邊的鍵照這個放才不會跟著晃（12/20 Richard：滑鼠移到麥克風，旁邊按鈕會晃） */const vbox=v=>{const p=v.offsetParent;if(!p)return v.getBoundingClientRect();const q=p.getBoundingClientRect(),l=q.left+p.clientLeft+v.offsetLeft,t=q.top+p.clientTop+v.offsetTop;return{left:l,top:t,width:v.offsetWidth,height:v.offsetHeight,right:l+v.offsetWidth,bottom:t+v.offsetHeight};};
-  const place=()=>{const b=$('mxMicP'),v=$('vbtn');if(!b||!v||!B||B.classList.contains('v15m'))return;const r=vbox(v);
-    if(!r.width){b.style.visibility='hidden';return;}const L=Math.round(r.right+14)+'px',T=Math.round(r.top+r.height/2-22)+'px';if(b.style.left!==L)b.style.left=L;if(b.style.top!==T)b.style.top=T;b.style.visibility='';};
+  let ro=null;const place=()=>{const b=$('mxMicP'),v=$('vbtn');if(!b||!v||!B||B.classList.contains('v15m'))return;
+    /* 語音鍵變寬／變窄（聽、說時變膠囊）當下就重排，不等下一次 0.5 秒輪詢 */
+    if(window.ResizeObserver&&(!ro||ro.v!==v)){try{ro&&ro.disconnect();ro=new ResizeObserver(()=>place());ro.v=v;ro.observe(v);}catch(e){}}
+    const r=vbox(v);
+    if(!r.width){b.style.visibility='hidden';return;}const L=Math.round(r.right+14)+'px',T=Math.round(r.top+r.height/2-22)+'px';if(b.style.left!==L)b.style.left=L;if(b.style.top!==T)b.style.top=T;b.style.visibility='';
+    /* 12/21 他截圖：語音鍵變成寬膠囊（聽／說時）時，右邊的「畫圖中…」狀態標籤被這顆暫停收音鍵蓋住。
+       根因：狀態標籤 #gst 寫死在畫面中線右邊 118px（當初只有一顆圓的語音鍵），之後加了這顆鍵、語音鍵也會變寬，標籤不知道。改成每次排這顆鍵時，標籤跟著排在它右邊 */
+    const g=$('gst'),op=g&&g.offsetParent;if(op&&getComputedStyle(g).position==='absolute'){const gl=Math.round(r.right+(b.offsetWidth?14+b.offsetWidth:0)+10-op.getBoundingClientRect().left)+'px';if(g.style.left!==gl)g.style.left=gl;}};
   /* 12/20 Richard：學習模式切到檔案管理或筆記時，語音上課直接結束：老師停講、這回合中斷、麥克風關掉（跟按語音鍵結束一樣）。
      並排（學習還看得到）不結束。外框切換時會呼叫 __ntMode('notes'|'tutor'|'split')，App 內的 NativeMode 也是同一個事件。 */
   /* 老師的聲音用約 0.45 秒淡出再停（Richard：切頁時要漸漸變小，不要直接斷音；插話仍是立刻停） */
