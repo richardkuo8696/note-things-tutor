@@ -93,7 +93,7 @@
   const place = () => {
     if (B.classList.contains('v15m')) return;
     const k = $('mxKb'), v = $('vbtn');
-    if (k && v && !quiet()) { const r = vbox(v); if (r.width) { const L = Math.round(r.left - 44 - 14) + 'px', T = Math.round(r.top + r.height / 2 - 22) + 'px'; if (k.style.left !== L) k.style.left = L; if (k.style.top !== T) k.style.top = T; k.style.visibility = ''; } else k.style.visibility = 'hidden'; }
+    if (k && v && !quiet()) { const r = vbox(v); if (r.width) { const L = Math.round(r.left - 44 - 30 /* 跟 mic-ui.js 的 GAP 一樣：避開語音鍵光環與波紋 */) + 'px', T = Math.round(r.top + r.height / 2 - 22) + 'px'; if (k.style.left !== L) k.style.left = L; if (k.style.top !== T) k.style.top = T; k.style.visibility = ''; } else k.style.visibility = 'hidden'; }
     const m = $('v15mute'), t = tog();
     if (m && t) { const r = t.getBoundingClientRect(); if (r.width && r.top < 120) { const R = Math.round(innerWidth - r.right) + 'px', T = Math.round(r.top + (r.height - 36) / 2) + 'px'; if (m.style.right !== R) m.style.right = R; if (m.style.top !== T) m.style.top = T; } }
   };
