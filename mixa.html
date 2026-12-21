@@ -195,7 +195,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1221.0015）
+/* Note Things Beta：三段式語音轉接層（build 1221.0120）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -1495,8 +1495,10 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
     list = document.createElement('div'); list.id = 'cmpList'; document.body.appendChild(list);
     el.onclick = () => { list.classList.toggle('on'); draw(); }; draw(); }
   function draw() { if (!el) return; const L = cur || hist[hist.length - 1];
-    el.textContent = NAME + (L ? ' · 開口 ' + f(L.voice) + ' · 第一格 ' + f(L.first) : ' · 講一句話開始計時');
-    if (window.__vlab && window.__triHeard) el.textContent += ' · 聽到：' + String(window.__triHeard).slice(-18);
+    /* 12/21：每次計時都重寫一樣的字 → 閒置時一秒好幾次整頁重算樣式（手機耗電、點按時卡一下）。字有變才寫 */
+    let tx = NAME + (L ? ' · 開口 ' + f(L.voice) + ' · 第一格 ' + f(L.first) : ' · 講一句話開始計時');
+    if (window.__vlab && window.__triHeard) tx += ' · 聽到：' + String(window.__triHeard).slice(-18);
+    if (el.textContent !== tx) el.textContent = tx;
     if (list.classList.contains('on')) { list.innerHTML = '<b>' + NAME + '：最近幾回合（從你講完起算）</b>';
       const all = hist.concat(cur && hist[hist.length - 1] !== cur ? [cur] : []).slice(-8);
       if (!all.length) list.append('還沒有紀錄');
@@ -1569,11 +1571,11 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   const ICON_OFF='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="8.5" y="3" width="7" height="11" rx="3.5"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3M4 3l16 18"/></svg>';
   const setPause=v=>{LSs('mic_pause',v?'1':'0');sync();};
   const sync=()=>{const p=window.__micPaused();if(!B)return;B.classList.toggle('mxMicPaused',p);const b=$('mxMicP');
-    if(b){b.innerHTML=p?ICON_OFF:ICON_ON;const t=p?'暫停收音中：老師照講，麥克風聽到的都不算。按一下恢復':'暫停收音：老師照講，但麥克風先不聽';b.title=t;b.setAttribute('aria-label',t);b.setAttribute('aria-pressed',p?'true':'false');}
+    if(b&&b.dataset.mxp!==String(p)){b.dataset.mxp=String(p);b.innerHTML=p?ICON_OFF:ICON_ON;const t=p?'暫停收音中：老師照講，麥克風聽到的都不算。按一下恢復':'暫停收音：老師照講，但麥克風先不聽';b.title=t;b.setAttribute('aria-label',t);b.setAttribute('aria-pressed',p?'true':'false');}
     document.querySelectorAll('.mxMicBlk').forEach(d=>{d.querySelectorAll('input[type=radio]').forEach(r=>{r.checked=r.value===LSg('mic_sens','mid');});
       const c=d.querySelector('input[data-k=sv]');if(c)c.checked=LSg('mic_sv','1')!=='0';const q=d.querySelector('input[data-k=pause]');if(q)q.checked=p;
       const st=d.querySelector('.mxMicSt');if(st){const S=window.__sv,s=S?S.state():'off',L=S?S.level():0;
-        st.textContent=(s==='on'?'人聲偵測運作中':s==='loading'?'人聲偵測載入中':s==='failed'?'人聲偵測載不到，暫時用音量判斷':'開始語音後啟動人聲偵測')+(L?'；已記住你的音量':'；講幾句後會記住你的音量');}});};
+        const tx=(s==='on'?'人聲偵測運作中':s==='loading'?'人聲偵測載入中':s==='failed'?'人聲偵測載不到，暫時用音量判斷':'開始語音後啟動人聲偵測')+(L?'；已記住你的音量':'；講幾句後會記住你的音量');if(st.textContent!==tx)st.textContent=tx;}});};
   const mk=n=>{const d=document.createElement('div');d.className='mxMicBlk';
     d.innerHTML='<b>麥克風</b>'+
       '<label><input type="radio" name="'+n+'" value="low"><span>靈敏度：低<small>只聽清楚、夠大聲的你；吵的地方用</small></span></label>'+
@@ -2668,7 +2670,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
         '@media (prefers-reduced-motion:reduce){#mxVidBtn.busy svg{animation:none}}';
       document.head.appendChild(s); }
     vb.style.display = 'flex';
-    const busy = !!(L && making.has(L.id)); vb.classList.toggle('busy', busy); const sp = vb.querySelector('span'); if (sp) sp.textContent = busy ? '整理中' : '做成影片';
+    const busy = !!(L && making.has(L.id)); vb.classList.toggle('busy', busy); const sp = vb.querySelector('span'), sw = busy ? '整理中' : '做成影片'; if (sp && sp.textContent !== sw) sp.textContent = sw;
     vb.classList.toggle('ico', r.width < 60);   /* 手機：深度模式是圓鈕，這顆也只留圖示 */
     const h = vb.offsetHeight || 36, top = Math.round(r.top + (r.height - h) / 2) + 'px';
     /* 深度模式靠右（電腦／平板）→ 放它左邊；手機深度模式被移到左上 → 放它右邊 */
@@ -18335,12 +18337,12 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
       if (on !== c.contains('uxDeepL')) c.toggle('uxDeepL', on); }
     let hand = null;
     const coachOn = () => !LS.get('mixa_ux_seen');
-    function placeHand(v) { if (!coachOn() || state !== 'idle') { if (hand) hand.classList.remove('on'); return; }
-      const r = v.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > innerHeight) { if (hand) hand.classList.remove('on'); return; }
+    function placeHand(v) { if (!coachOn() || state !== 'idle') { if (hand && hand.classList.contains('on')) hand.classList.remove('on'); return; }
+      const r = v.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > innerHeight) { if (hand && hand.classList.contains('on')) hand.classList.remove('on'); return; }
       if (!hand) { hand = document.createElement('div'); hand.id = 'uxHand'; hand.setAttribute('aria-hidden', 'true');
         hand.innerHTML = '<svg viewBox="0 0 24 24" width="46" height="46"><path d="M9 11V4.5a1.5 1.5 0 013 0V10l.5-.1a1.5 1.5 0 013 .3l.1.4.4-.1a1.5 1.5 0 013 .6v.4l.3-.1a1.4 1.4 0 012 1.3V16a6 6 0 01-6 6h-1.2a6 6 0 01-4.6-2.2L5.3 15a1.5 1.5 0 012.2-2l1.5 1.4" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>';
         document.body.appendChild(hand); }
-      hand.style.left = (r.left + r.width * 0.55) + 'px'; hand.style.top = (r.top + r.height * 0.5) + 'px'; hand.classList.add('on'); }
+      hand.style.left = (r.left + r.width * 0.55) + 'px'; hand.style.top = (r.top + r.height * 0.5) + 'px'; if (!hand.classList.contains('on')) hand.classList.add('on'); }
     /* 懸停：只認滑鼠和筆 */
     let hov = null;
     const hb = t => t && t.closest ? t.closest('button,[role=button]') : null;
@@ -18600,7 +18602,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
       k.innerHTML = KBL; k.onclick = e => { e.stopPropagation(); enter(true); }; B.append(k); }
     /* 改名：開關本身看不見了，但讀螢幕的人和提示還會讀到它 */
     const t = tog(); if (t && !t.dataset.mxn) { t.dataset.mxn = '1'; t.title = '文字輸入模式：不開麥克風，用打字或點選回答，老師照樣出聲'; const s = t.querySelector('span'); if (s) s.textContent = '文字輸入模式'; t.setAttribute('tabindex', '-1'); t.setAttribute('aria-hidden', 'true'); }
-    const p = $('qPanel'); if (p) p.setAttribute('aria-label', '文字輸入模式：點選或打字回答');
+    const p = $('qPanel'), pl = '文字輸入模式：點選或打字回答'; if (p && p.getAttribute('aria-label') !== pl) p.setAttribute('aria-label', pl);
   };
   /* 平板的小鍵盤跟著麥克風，放在它左邊；靜音鍵放在原本開關的位置 */
   /* 語音鍵的「排版位置」：不含 hover 上浮、按下縮小等 transform，旁邊的鍵照這個放才不會跟著晃（12/20 Richard：滑鼠移到麥克風，旁邊按鈕會晃） */const vbox=v=>{const p=v.offsetParent;if(!p)return v.getBoundingClientRect();const q=p.getBoundingClientRect(),l=q.left+p.clientLeft+v.offsetLeft,t=q.top+p.clientTop+v.offsetTop;return{left:l,top:t,width:v.offsetWidth,height:v.offsetHeight,right:l+v.offsetWidth,bottom:t+v.offsetHeight};};
@@ -18821,6 +18823,21 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     'html body.ui2 #settings>.row:has(#sclose){bottom:-24px!important;padding-bottom:36px!important;margin-bottom:-24px!important}',
     /* 手機橫向：＋選單原本靠右下 12px，正好蓋住右側直立的語音膠囊 → 改放在膠囊左邊、垂直置中 */
     'body.ui2.v15m.v15land #agMenu{right:92px!important;left:auto!important;top:50%!important;bottom:auto!important;translate:0 -50%;transform-origin:right center!important}',
+    /* 12/21 第二輪：橫向時「科目與設定」抽屜還貼在左下角、主題選單整條橫跨畫面壓住右側語音膠囊。
+       根因：直向的「貼在＋上方、從下往上長」只寫了 left／bottom，橫向的＋在右側中間。改成跟＋選單一樣放在膠囊左邊、底對齊膠囊，從＋那側長出來 */
+    'html body.ui2.v15m.v15land #rail{left:auto!important;right:92px!important;bottom:calc(50% - 64px)!important;max-height:calc(100% - 24px)!important;transform-origin:right bottom}',
+    'html body.ui2.v15m.v15land:not(.v15rail) #rail{translate:16px 0}',
+    'html body.ui2.v15m.v15land.v15rail #rail{animation-name:u2DrawerR}',
+    '@keyframes u2DrawerR{from{filter:opacity(0);translate:16px 0;scale:.9}60%{filter:opacity(1)}to{filter:none;translate:0 0;scale:1}}',
+    'html body.ui2.v15m.v15land #themes{left:auto!important;right:92px!important;width:min(320px,calc(100% - 110px))!important;top:auto!important;bottom:calc(50% - 64px)!important;transform-origin:right bottom}',
+    /* 12/21 第二輪：手機按「打字」時，中間的大麥克風在原地淡掉、右邊另冒出一顆被壓扁的小麥克風再撐開。
+       根因：切換用 View Transition，大麥克風 #vbtn 有名字 v15mic，打字列裡的小麥克風 .mxVoice 沒有名字 → 兩個被當成不相干的東西各自淡出淡入，小的還跟著整條輸入列的快照一起被拉伸。
+       給小麥克風同一個名字（只在打字列看得到它、大麥克風藏起來時），大麥克風就會一路縮小滑到右邊變成它；切回語音時反過來 */
+    'html body.ui2.v15m.agnv #v15kb:not(.has) .mxVoice{view-transition-name:v15mic}',
+    /* 12/21 第二輪：深色模式點右上角用量圓圈，跳出來的「AI 用量」卡是整張白的。根因：用量卡的深色變數只認 html[data-theme]，MIX A 的主題寫在 body[data-theme=ntd] */
+    'body[data-theme=ntd] .ntq-root{--ntq-bg:#26262a;--ntq-ink:#eeede9;--ntq-mute:#a5a4a0;--ntq-line:#3a3a3f;--ntq-soft:#2f2f34;--ntq-acc:#c9a862;--ntq-warn:#f08a80}',
+    /* 手機開主題選單時原本整個首頁（標題、建議鍵、光暈）直接消失，只剩兩個選項浮在空白畫面上。主題選單在下方、不會跟首頁重疊 → 跟＋選單一樣淡到背景 */
+    'html body.ui2.v15m:has(#themes.show) #idle{opacity:.28!important;translate:0 -6px!important;pointer-events:none}',
     '#u2Adv{margin:14px 0 6px;border:1px solid rgba(127,127,127,.28);border-radius:14px;padding:0 12px}',
     '#u2Adv>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:12px 0;font-weight:600;font-size:14px}',
     '#u2Adv>summary::-webkit-details-marker{display:none}',

@@ -86,7 +86,7 @@
       k.innerHTML = KBL; k.onclick = e => { e.stopPropagation(); enter(true); }; B.append(k); }
     /* 改名：開關本身看不見了，但讀螢幕的人和提示還會讀到它 */
     const t = tog(); if (t && !t.dataset.mxn) { t.dataset.mxn = '1'; t.title = '文字輸入模式：不開麥克風，用打字或點選回答，老師照樣出聲'; const s = t.querySelector('span'); if (s) s.textContent = '文字輸入模式'; t.setAttribute('tabindex', '-1'); t.setAttribute('aria-hidden', 'true'); }
-    const p = $('qPanel'); if (p) p.setAttribute('aria-label', '文字輸入模式：點選或打字回答');
+    const p = $('qPanel'), pl = '文字輸入模式：點選或打字回答'; if (p && p.getAttribute('aria-label') !== pl) p.setAttribute('aria-label', pl);
   };
   /* 平板的小鍵盤跟著麥克風，放在它左邊；靜音鍵放在原本開關的位置 */
   /* 語音鍵的「排版位置」：不含 hover 上浮、按下縮小等 transform，旁邊的鍵照這個放才不會跟著晃（12/20 Richard：滑鼠移到麥克風，旁邊按鈕會晃） */const vbox=v=>{const p=v.offsetParent;if(!p)return v.getBoundingClientRect();const q=p.getBoundingClientRect(),l=q.left+p.clientLeft+v.offsetLeft,t=q.top+p.clientTop+v.offsetTop;return{left:l,top:t,width:v.offsetWidth,height:v.offsetHeight,right:l+v.offsetWidth,bottom:t+v.offsetHeight};};
