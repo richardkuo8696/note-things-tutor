@@ -396,8 +396,8 @@
   const placeGlow = () => { const W = innerWidth, Hh = innerHeight, w = glow.offsetWidth || 320, h = glow.offsetHeight || 90; const p = penAt || { x: W / 2, y: Hh / 3 };
     let x = clamp(p.x + 18, 8, W - 40 - w), y = clamp(p.y - h - 18, 8, Hh - 8 - h); if (y < 70) y = clamp(p.y + 24, 8, Hh - 8 - h);
     glow.style.transformOrigin = `${clamp(p.x - x, 0, w)}px ${clamp(p.y - y, 0, h)}px`; glow.style.left = x + "px"; glow.style.top = y + "px"; };
-  const renderGlow = (turn, busy) => { const t = (turn && turn.text) || ""; const wasBusy = glow.classList.contains("busy"); glow.classList.toggle("busy", busy && !t); glow.classList.toggle("full", glowFull);
-    const n = numOf(t); gNum.textContent = busy && !t ? "Claude 正在算…" : glowFull ? (n ? "答案：" + n : "") : (n || "（沒有數字，按「完整」看回答）");
+  const renderGlow = (turn, busy) => { const t = (turn && turn.text) || ""; const wasBusy = glow.classList.contains("busy"); glow.classList.toggle("busy", busy && !t);
+    const n = numOf(t), full = glowFull || !!t && !n; glow.classList.toggle("full", full); $("ngMode").hidden = !n; $("ngMode").style.display = n ? "" : "none"; gNum.textContent = busy && !t ? "老師在看…" : full ? (n ? "答案：" + n : "") : n;
     gTxt.textContent = t; $("ngMode").textContent = glowFull ? "只看數字" : "完整";
     if (wasBusy && !(busy && !t)) anim(gNum, [{ opacity: 0, transform: "translateY(6px) scale(.96)" }, { opacity: 1, transform: "none" }]); };
   $("ngMode").onclick = () => { glowFull = !glowFull; const st = window.__hnqAsk?.get(); renderGlow(st?.turns.find((x) => x.id === glowPinned), st?.busy); setTimeout(layout, 30); };
