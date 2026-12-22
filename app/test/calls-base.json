@@ -43,6 +43,11 @@
   "h-kt": 1
  },
  "打字上課": {
-  "s-other": 1
+  "s-other": 1,
+  "warm": 1,
+  "sbdraw": 1,
+  "h-topic": 1,
+  "h-kt": 1,
+  "h-other": 1
  }
 }
