@@ -193,7 +193,13 @@
         if (px !== null && (isNaN(y) !== isNaN(py))) { let a = px, b = x; for (let it = 0; it < 40; it++) { const mid = (a + b) / 2; if (isNaN(fy(mid)) === isNaN(py)) a = mid; else b = mid; } const xe = isNaN(py) ? b : a; pts.push([xe, fy(xe)]); }   // 定義域的邊（例如 sqrt 畫圓的左右兩端）找到最邊的點，圓才不會斷開
         pts.push([x, y]); px = x; py = y; }
       curves[c.id || ('c' + i)] = { c, f, pts }; });
-    let [y0, y1] = p.y || (() => { const ys = Object.values(curves).flatMap(o => o.pts.map(q => q[1])).filter(isFinite); (p.points || []).forEach(q => q.at && ys.push(q.at[1])); pathPts().forEach(q => ys.push(q[1])); return ys.length ? [Math.min(0, ...ys), Math.max(...ys) * 1.12 || 1] : [0, 1]; })();
+    /* 自動的 y 範圍：碰到漸近線（1/x、tan x、ln x）時，靠近那條線的值會衝到幾十兆，其他地方全被壓成一條平線
+       → 確定是真的發散（越靠近越大）才只看大部分的值；尖尖的山峰不算，照樣畫完整 */
+    const tame = o => { const Y9 = o.pts.map(q => q[1]).filter(isFinite), P = o.pts, w = x1 - x0; if (Y9.length < 8) return Y9; let bad = false; const F = x => Math.abs(o.f(x));
+      for (let k = 1; k < P.length && !bad; k++) { const a = P[k - 1], b = P[k], na = isFinite(a[1]), nb = isFinite(b[1]); if (na === nb) continue; const e = na ? a[0] : b[0], s = na ? -1 : 1, u = F(e + s * w * 1e-3), v = F(e + s * w * 1e-6), z = F(e + s * w * 1e-9); bad = v > u * 1.4 && z > v * 1.2 && z > 3; }
+      if (!bad) { let k = 0; P.forEach((q, i) => { if (Math.abs(q[1]) > Math.abs(P[k][1]) || !isFinite(P[k][1])) k = i; }); let c = P[k][0], h = w / 320, m = Math.abs(P[k][1]), g = 0, m0 = m; for (let r = 0; r < 4; r++) { let bx = c, bm = 0; for (let j = -32; j <= 32; j++) { const v = F(c + h * j / 32); if (v > bm) { bm = v; bx = c + h * j / 32; } } if (bm > m * 4) g++; m = bm; c = bx; h /= 24; } bad = g >= 3 || m > 1e6 * m0; }
+      if (!bad) return Y9; const A = Y9.map(Math.abs).sort((a, b) => a - b), R = 2.4 * A[Math.floor(A.length * .8)]; return R > 0 ? Y9.map(v => Math.max(-R, Math.min(R, v))) : Y9; };
+    let [y0, y1] = p.y || (() => { const ys = Object.values(curves).flatMap(o => tame(o)); (p.points || []).forEach(q => q.at && ys.push(q.at[1])); pathPts().forEach(q => ys.push(q[1])); return ys.length ? [Math.min(0, ...ys), Math.max(...ys) * 1.12 || 1] : [0, 1]; })();
     if (p.equal) { const r = (y1 - y0) / (x1 - x0); let iw = pw - m.l - m.r, ih = iw * r; if (ih > 520) { ih = 520; iw = ih / r; } if (ih < 200) { ih = 200; iw = ih / r; } pw = iw + m.l + m.r; ph = ih + m.t + m.b; }   // 一單位在兩軸一樣長（圓就是圓）
     const X = d3.scaleLinear([x0, x1], [m.l, pw - m.r]), Y = d3.scaleLinear([y0, y1], [ph - m.b, m.t]);
     const clipId = 'pc' + (++uid); { const dd = el('defs', {}, sv); const cp = el('clipPath', { id: clipId }, dd); el('rect', { x: m.l - 2, y: m.t - 6, width: pw - m.r - m.l + 8, height: ph - m.b - m.t + 8 }, cp); }
@@ -235,6 +241,10 @@
       path.dataset.pts = JSON.stringify(segs.flat()); path.dataset.box = [m.l, m.t, pw - m.l - m.r, ph - m.t - m.b].join();
       if (o.c.label) { const vis = segs.flat().filter(q => q[1] > m.t + 10 && q[1] < ph - m.b - 10); const q = vis[Math.round(vis.length * (o.c.labelAt ?? .92)) - 1] || vis[vis.length - 1] || [pw - m.r, m.t];
         const t = el('text', { x: q[0] + 6, y: q[1] - 10, 'font-size': 21, fill: col, 'font-weight': 750, 'data-label': 1, 'data-ax': q[0], 'data-ay': q[1] }, g); t.textContent = o.c.label; } });
+    /* 挖空的點：(x²−1)/(x−1) 在 x＝1 沒有定義，但左右兩邊靠近同一個值 → 畫空心圈（以前畫成沒斷的直線，等於教錯） */
+    const HOLE = []; Object.entries(curves).forEach(([id, o], i) => { const w = x1 - x0, st = w <= 30 ? .5 : w <= 400 ? 1 : 0, C = new Set((Array.isArray(p.holes) ? p.holes : []).map(h => +(Array.isArray(h) ? h[0] : h && h.x != null ? h.x : h))); if (st) for (let x = Math.ceil(x0 / st) * st; x <= x1 + 1e-9; x += st) C.add(x);
+      C.forEach(x => { if (!isFinite(x) || x <= x0 || x >= x1 || isFinite(o.f(x))) return; const d = w * 1e-6, a = o.f(x - d), b = o.f(x + d), y = (a + b) / 2; if (!isFinite(y) || Math.abs(a - b) > (y1 - y0) * 1e-3 || y < y0 || y > y1) return; HOLE.push([id, x, +y.toFixed(6), o.c.color || pal[i % pal.length]]); }); });
+    HOLE.slice(0, 8).forEach(([id, x, y, c], i) => { const g = el('g', { 'data-k': 'hole:' + id + ':' + x }, sv); el('circle', { cx: X(x), cy: Y(y), r: 8, fill: '#fff', stroke: c, 'stroke-width': 3.2 }, g); if (HOLE.length < 4 && !(p.points || []).some(q => Math.abs((q.at ? +q.at[0] : +q.x) - x) < 1e-6)) { const n = v => String(+v.toFixed(3)).replace('-', '−'), t = el('text', { x: X(x) + 14, y: Y(y) + 26, 'font-size': 18, 'font-weight': 700, fill: c, 'data-label': 1, 'data-ax': X(x), 'data-ay': Y(y) }, g); t.textContent = `(${n(x)}, ${n(y)}) 沒有定義`; } });
     // 先算所有點的資料座標（曲線上的點、交點），之後線可以引用點名
     const PT = {}; p.points = p.points.filter(q => (q.on && curves[q.on] && (!q.on2 || curves[q.on2]) && (q.on2 || isFinite(+q.x))) || (Array.isArray(q.at) && isFinite(+q.at[0]) && isFinite(+q.at[1])));   /* 點在不存在的曲線上、或沒給座標：略過（以前整張丟錯） */
     p.points.forEach(q => { let x, y; if (q.on && q.on2) { const f = curves[q.on].f, g2 = curves[q.on2].f; let a = x0, b = x1, fa = f(a) - g2(a); for (let k = 0; k < 60; k++) { const c = (a + b) / 2, fc = f(c) - g2(c); if (fa * fc <= 0) b = c; else { a = c; fa = fc; } } x = (a + b) / 2; y = f(x); }
