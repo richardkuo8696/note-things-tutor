@@ -24,7 +24,8 @@
     if (end && end.parentElement && end.parentElement !== s) end.parentElement.before(l); else s.appendChild(l);
   };
   setTimeout(addToggle, 1200);
-  if (off) return;
+  /* 關掉時深淺色還是要跟外框一致（不然外框是淺色、學習頁停在深色） */
+  if (off) { window.__ntLook = P => { try { P && window.__ntTheme && window.__ntTheme(P.dark ? 'dark' : 'light'); } catch (e) {} }; try { const P = parent !== window && parent.__v5PalNow && parent.__v5PalNow(); if (P) window.__ntLook(P); } catch (e) {} return; }
   B.classList.add('ui2');
   /* 設定簡化（12/20 夜）：登入以下全是少用的進階項目（中轉網址、回音消除、對話記錄、安裝成 App、模型、效能記錄、清除記錄…），
      一大串攤開看不懂 → 收進一個「進階」摺疊，元素原封不動搬進去（id 不變，儲存照常） */
