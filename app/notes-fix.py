@@ -58,4 +58,12 @@ def fix(n, rep):
     # B62 空的公式庫、錯題本只寫「還沒有」，看不出要怎麼加
     n = rep(n, 'children:`還沒有公式`', 'children:`還沒有公式。在筆記上用套索圈起一個式子，按「存成公式」就會收進來。`', 'app 公式庫空白說明')
     n = rep(n, 'children:`還沒有錯題`', 'children:`還沒有錯題。在筆記上用套索圈起做錯的題目，按「加入錯題本」就會收進來。`', 'app 錯題本空白說明')
+    # B65 空白頁按「解這一頁」「檢查我寫的」「出 3 題」：整張白紙照樣送給 AI，白花錢又答非所問。
+    #   原本就有「這一頁還沒有寫任何東西」，但截圖函式連白紙都會回傳一張圖，所以從來沒出現過。題目卡（出題模式）的題目不在紙上，有題目時照送。
+    n = rep(n, 'let i=await Gn(r,1600,`image/jpeg`);return i?{blob:i,kind:`page`}:null}',
+            'if(!r.strokes.length&&!r.background&&!r.paper.template?.blocks?.length&&!/正在練習的題目/.test(window.__hnqQ?.()||""))return null;let i=await Gn(r,1600,`image/jpeg`);return i?{blob:i,kind:`page`}:null}', 'app 空白頁不送')
+    n = rep(n, 'if(i&&!u)return xu({busy:!1,error:`這一頁還沒有寫任何東西。`}),!1;',
+            'let __np=window.__nqNeedPg;window.__nqNeedPg=0;if((i||__np)&&!u)return xu({busy:!1,error:`這一頁還是空的。先寫下題目，或插入一張照片，我再幫你看。`}),!i;', 'app 空白頁說明')
+    n = rep(n, 'inp.dispatchEvent(new Event("input", { bubbles: true }));\n    if (send) setTimeout(',
+            'inp.dispatchEvent(new Event("input", { bubbles: true }));\n    window.__nqNeedPg = send && /這一[頁題]/.test(text) ? 1 : 0;\n    if (send) setTimeout(', 'app 需要頁面內容的快捷鍵')
     return n
