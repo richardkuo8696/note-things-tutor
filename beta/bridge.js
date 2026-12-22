@@ -745,6 +745,16 @@ class TriLive extends EventTarget {
     if (ref.includes(n)) return true;
     { let hit = 0, tot = 0; for (let i = 0; i + 1 < n.length; i++) { tot++; if (ref.includes(n.substr(i, 2))) hit++; } if (tot && hit / tot >= (wait ? 0.85 : 0.7)) return true; }
     return false; }
+  /* 12/22 夜：老師的問題還沒念完你就先回答，答案又剛好是老師說過的詞（「比較快還是比較慢？」「比較慢」），以前整句當回音丟掉、什麼反應都沒有。
+     真的回音會把前後的字一起收進來；只有一個短答案的，先記著，等問題念完、你沒再說別的，就當成你的回答。 */
+  holdAns(t) { const T = this.turn, n = norm(t); if (!T || T.cut || !n || n.length > 8 || LS.get('mixa_holdans', '1') === '0') return false;
+    const sp = String(T.spoken || '').trim(), q = (sp.match(/[^。！!；;]*[？?]\s*$/) || [''])[0]; if (!q && !T.narAsk) return false; if (this.playEnd - now() > 9000) return false;
+    const qn = norm(q || sp.slice(-60)); if (n.length > qn.length * 0.6) return false; const yn = /^(對|不對|是|不是|有|沒有|會|不會|可以|不可以|要|不要|能|不能)$/.test(n); if (!yn && (isFiller(t) || !qn.includes(n))) return false;
+    const h = this.heldAns = { T, t }, t0 = now(); Log.add('聽寫', '先記著（問題還沒念完你就回答了）：' + t); try { window.__triHint && window.__triHint('聽到「' + t.replace(/[。，！？,.!?]+$/, '') + '」', 1800); } catch (e) {}
+    const chk = () => { if (this.heldAns !== h || this.turn !== T || T.cut || this.readyState !== 1) return; if (now() - t0 > 15000) { this.heldAns = null; return; }
+      if (now() < this.playEnd + 350 || this.vc || (!T.over && now() < this.playEnd + 3000)) { setTimeout(chk, 120); return; }
+      this.heldAns = null; Log.add('聽寫', '當成你的回答：' + t); this.ansOK = true; this.onCommit(t); };
+    setTimeout(chk, 120); return true; }
   tailEcho(t) { const n = norm(t); if (!n) return true; const ref = norm(((this.turn ? this.turn.spoken : '') + this.lastSpoken).slice(-160)); return n.length >= 2 && ref.slice(-120).includes(n); }
   /* 本機人聲偵測：瀏覽器已做回音消除，再用「老師出聲時的殘餘音量」當底，超過 3 倍且累積 0.25 秒＝你開口 */
   vad(b64) { let bin; try { bin = atob(b64); } catch (e) { return; } const n = bin.length >> 1; if (!n) return;
@@ -787,25 +797,25 @@ class TriLive extends EventTarget {
       /* 12/22 夜：插話那一句也要能提早想。以前打斷後要等下一次字有變才開始，短問句（字一次到齊）就只能等聽寫確認 */
       if (this.specOn() && !this.vc && !this.playing()) this.specArm(t); }
     else if (!this.heardNow() && this.turn && !this.turn.over) window.__triHint && window.__triHint('聽到了，等你講完', 1800); }
-  onCommit(t) { clearTimeout(this.specTm); this.specT = ''; if (t) window.__triHeard = t;
+  onCommit(t) { const okA = this.ansOK; this.ansOK = false; clearTimeout(this.specTm); this.specT = ''; if (t) window.__triHeard = t;
     if (MICPAUSE()) { this.lat = {}; return; }
     /* 人聲偵測：這句話的這段時間裡，要真的有你的人聲（夠大聲、夠久）才算你說的；不然是背景的人聲或雜音被轉成字 */
     const svT0 = (this.lat.p0 || now()) - 2500;
-    if (t && SV.on()) { const ms = SV.mineMs(svT0, now()); if (ms < SV.need()) { Log.add('聽寫', '忽略（不是你在講話，人聲 ' + ms + ' 毫秒）：' + t); const T = this.turn; if (T && !T.over && T.spec) this.specDrop(T, '背景聲音'); this.lat = {}; return; } }
-    if (t && !this.playing() && !this.vc && this.echoTail() && this.recentEcho(t)) { Log.add('聽寫', '忽略（老師剛講完的回音）：' + t); const T = this.turn; if (T && !T.over && T.spec) this.specDrop(T, '是回音'); this.lat = {}; return; }
+    if (t && !okA && SV.on()) { const ms = SV.mineMs(svT0, now()); if (ms < SV.need()) { Log.add('聽寫', '忽略（不是你在講話，人聲 ' + ms + ' 毫秒）：' + t); const T = this.turn; if (T && !T.over && T.spec) this.specDrop(T, '背景聲音'); this.lat = {}; return; } }
+    if (t && !okA && !this.playing() && !this.vc && this.echoTail() && this.recentEcho(t)) { Log.add('聽寫', '忽略（老師剛講完的回音）：' + t); const T = this.turn; if (T && !T.over && T.spec) this.specDrop(T, '是回音'); this.lat = {}; return; }
     { const T = this.turn; if (T && !T.over && T.spec) { const a = norm(t), b = T.spec.n;
         if (a === b || (a.startsWith(b) && a.length - b.length <= 1) || near1(a, b)) { /* 12/22：先讓 App 知道是學生開口，再放出畫圖要求；以前順序相反，App 以為「沒人問就再畫一次」把圖丟掉，等 8 秒重畫 */
           T.utt = t; T.h0 = T.spec.h0; T.img = T.spec.img; this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); this.specOk(T, '聽寫確認一樣，開口'); this.lat = {}; return; }
         this.specDrop(T, '確認的字不一樣：' + t.slice(0, 30)); } }
     if (!t || foreign(t) || !meaningful(t)) { this.lat = {}; return; }
     if (BARGE()) { /* 停下後聽到的不會是回音：只有老師還在出聲時，才擋「整句都是老師最後幾秒講過的話」 */
-      if ((this.vc || this.heardNow()) && (this.tailEcho(t) || isFiller(t))) { Log.add('聽寫', '忽略（' + (isFiller(t) ? '附和詞' : '回音') + '）：' + t); this.lat = {}; if (this.vc) { clearTimeout(this.vc.timer); this.vadResume(); } return; }
+      if (!okA && (this.vc || this.heardNow()) && (this.tailEcho(t) || isFiller(t))) { if (!this.holdAns(t)) Log.add('聽寫', '忽略（' + (isFiller(t) ? '附和詞' : '回音') + '）：' + t); this.lat = {}; if (this.vc) { clearTimeout(this.vc.timer); this.vadResume(); } return; }
       if (this.vc) { clearTimeout(this.vc.timer); this.vc = null; } }
     else if (this.playing() && (this.isEcho(t) || isFiller(t))) { Log.add('聽寫', '忽略（' + (isFiller(t) ? '附和詞' : '回音') + '）：' + t); this.lat = {}; return; }
     /* 老師還在想（沒出聲）時的「嗯」「啊」不算補講：不要因為這種聲音把想到一半的回答重來 */
     { const P = this.turn; if (P && !P.over && !this.heardNow() && (isFiller(t) || isNoise(t))) { Log.add('聽寫', '忽略（老師在想，你只是語助詞）：' + t); this.lat = {}; return; } }
-    if (!this.playing() && !(this.cont && this.cont.pending) && isNoise(t)) { Log.add('聽寫', '忽略（老師沒在等回答，只是語助詞或雜音）：' + t); this.lat = {}; return; }
-    if (this.pauseCmd(t)) return;
+    if (!this.playing() && !(this.cont && this.cont.pending) && !okA && isNoise(t)) { Log.add('聽寫', '忽略（老師沒在等回答，只是語助詞或雜音）：' + t); this.lat = {}; return; }
+    this.heldAns = null; if (this.pauseCmd(t)) return;
     const lat = { t0: now(), vad: this.lat.pLast ? now() - this.lat.pLast : null }; this.lat = {}; const said = t;
     /* 老師還沒開口，你又補講：前一回合作廢，兩段合成一句重新想（不然老師只拿到半句，就會問「你是說…？」） */
     { const P = this.turn; if (MERGE() && P && !P.over && !P.firstAudio && P.utt && P.h0 != null && now() - (P.lat.t0 || 0) < 45000) {
@@ -903,7 +913,7 @@ class TriLive extends EventTarget {
       N.ackText = (N.ackText || '') + d; N.text += d; const c0 = T.curText.length; this.say(T, d); T.curText = T.curText.slice(0, c0); }
     if (done && N.ackText) { this.say(T, '', true); Log.add('接話', ((now() - T.lat.t0) / 1000).toFixed(2) + ' 秒：' + N.ackText); this.ackFlush(T, N); } }
   ackFlush(T, N) { clearTimeout(N.holdT); if (N.ackDone) return; N.ackDone = true; const h = N.hold || []; N.hold = []; h.forEach(x => this.narSay(T, N, x[0], x[1])); }
-  narEnd(T, N, r) { if (N.ended) return; if (N.ack0 && !N.ackDone) { setTimeout(() => this.narEnd(T, N, r), 100); return; } if (r.ask) { T.narAsk = true; N.ask = true; } else if (N.text) T.narAsk = false; if (r.wait) T.narWait = true; if (r.hangup) T.narHang = true; const fin = () => { if (N.ended) return; N.ended = true; this.say(T, '', true);
+  narEnd(T, N, r) { if (N.ended) return; if (N.ack0 && !N.ackDone) { setTimeout(() => this.narEnd(T, N, r), 100); return; } if (r.ask) { T.askTxt = String(r.ask).replace(/\s+/g, ' ').trim(); T.narAsk = true; N.ask = true; } else if (N.text) T.narAsk = false; if (r.wait) T.narWait = true; if (r.hangup) T.narHang = true; const fin = () => { if (N.ended) return; N.ended = true; this.say(T, '', true);
       if (N.text) (T.cues = T.cues || []).push({ N, k: Math.max(r.n || 0, N.k + 1), pos: Math.max(0, (T.spC || 0) - 1), extra: 900, end: true }); else N.audDone = true;
       Log.add('同步', '分鏡旁白寫完（' + (N.k + 1) + ' 格、' + N.text.length + ' 字）'); N.res(N.text); };
     if (T.cut || this.turn !== T) { N.ended = true; N.audDone = true; N.res(N.text); return; } if (!T.narOpen) N.q.push(fin); else fin(); }
@@ -1127,7 +1137,9 @@ class TriLive extends EventTarget {
            前面老師自己講的內容也不要塞進卡片（以前問句前有數字的句子就帶進來，把講解的話也帶進去了） */
         const PREF = /要不要|想不想|想(要|從|先|看|學|試|做|聽|繼續|換)|準備好|(聽|看)?懂(了)?嗎|清楚嗎|了解嗎|理解嗎|跟得上|有沒有(問題|疑問)|還有(問題|疑問)|可以嗎|好嗎|行嗎|OK嗎|你手上|你(現在|目前|平常|之前)|還是(要|想|先)|繼續嗎|開始嗎|對吧[？?]$/i;
         if (qq && PREF.test(qq)) { Log.add('問題卡', '不是出題（問意願或狀態），不顯示：' + qq.slice(0, 30)); qq = ''; }
-        if (qq) { const segs = sp.slice(0, sp.length - m[0].length).match(/[^。！!；;]+[。！!；;]/g) || []; let cue = -1; for (let k = segs.length - 1; k >= 0 && k >= segs.length - 3; k--) if (/換你|試一題|試試看|考考你|考你|來練習|練習一下|問你一個|來算一題|例題|題目|請你|你來/.test(segs[k])) { cue = k; break; }
+        /* 12/22 夜：分鏡有把問題單獨寫出來（ask）就只放那一句。以前把前一句旁白也接上去，常常等於把答案寫在題目卡上 */
+        if (qq && T.askTxt && norm(sp).endsWith(norm(T.askTxt))) qq = T.askTxt;
+        else if (qq) { const segs = sp.slice(0, sp.length - m[0].length).match(/[^。！!；;]+[。！!；;]/g) || []; let cue = -1; for (let k = segs.length - 1; k >= 0 && k >= segs.length - 3; k--) if (/換你|試一題|試試看|考考你|考你|來練習|練習一下|問你一個|來算一題|例題|題目|請你|你來/.test(segs[k])) { cue = k; break; }
           if (cue >= 0) { const g = segs.slice(cue).join('').replace(/^.*?(換你了?|來試一題|試一題|試試看|考考你|考你|來練習一下?|練習一下|問你一個問題|問你一個|來算一題)[，,：:！!。\s]*/, '').trim(); if ((g + qq).length <= 160) qq = g + qq; }
           else if (/這|它|此|上面|剛才|以上/.test(qq) && segs.length) { const g = segs[segs.length - 1].trim(); if (!/[？?]/.test(g) && (g + qq).length <= 110) qq = g + qq; } }
         /* 12/20 Richard：「語音並沒有問問題，可是它卻有問題卡」。根因：這裡在念稿「合成完」就跑，但千問合成比播放快，

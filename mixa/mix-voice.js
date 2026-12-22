@@ -358,6 +358,12 @@ const SBV=(()=>{
      平板上第一格要多等 1–2 秒（12/19 量：降速 6 倍時光載入就 1.9 秒）。畫板長寬比跟預載時差很多（轉橫直）才重建 */
   let mAR=0;
   function arNow(){const b=box();return b.w/Math.max(1,b.h);}
+  const stage=()=>{const b=box(),k0=Math.min(1,Math.max(.62,Math.min(b.w/1280,b.h/800)));SW=Math.round(Math.max(600,Math.min(2600,b.w/k0)));SH=Math.round(Math.max(420,Math.min(2000,b.h/k0)));};
+  /* 上課中轉向、開並排（12/22 夜）：以前只把整張圖縮小，直的畫板裡塞一張橫的圖、字變很小。現在照新的長寬重新排版，接著原本播到的地方 */
+  let rfT=0;const refit=()=>{clearTimeout(rfT);rfT=setTimeout(()=>{try{if(!ov||!fr||!ready||!mAR)return;const ar=arNow();if(Math.abs(ar-mAR)/mAR<.12)return;mAR=ar;stage();fr.style.width=SW+'px';fr.style.height=SH+'px';place();engCmd('resize',{w:SW,h:SH}).then(()=>place()).catch(()=>{});log('MIX A','畫板長寬變了，重新排版 '+SW+'×'+SH);}catch(e){}},250);};
+  /* 第一格前先暖機（12/22 夜）：引擎第一次排版要另外準備字型和量字，平板上約半秒，剛好落在第一堂課的第一格。開 App 閒下來時先偷偷排一張看不到的 */
+  let warmed=false;const warmEng=()=>{if(warmed||!ready||A||E||(ov&&ov.style.display!=='none'))return;warmed=true;const t0=T();
+    engQ=engQ.then(()=>rpc('play',{title:'',cue:true,frames:[{say:'',show:{a:{kind:'card',title:'一',text:'1'}}}]})).then(()=>rpc('play',{title:'',cue:true,frames:[{say:''}]})).then(()=>rpc('stop')).then(()=>log('MIX A','引擎暖機 '+Math.round(T()-t0)+' 毫秒')).catch(()=>{});};
   function remountIfNeeded(){if(!ov||!mAR)return;const ar=arNow();if(Math.abs(ar-mAR)/mAR<.12||(A&&A.sent))return;
     try{ov.remove();}catch(e){}ov=null;fr=null;ready=false;mount();}
   const pre=()=>{try{if(!ov)mount();}catch(e){}};
@@ -388,10 +394,10 @@ const SBV=(()=>{
     ov=document.createElement('div');ov.id='sbOv';ov.style.cssText='position:fixed;display:none;overflow:hidden;background:#fff;pointer-events:none;transition:height .35s cubic-bezier(.2,.8,.2,1)';
     /* 舞台（引擎的邏輯畫面）大小跟著畫板的實際大小：以前一律 1280 寬，手機畫板約 400 寬 → 整個畫面縮成 0.3 倍，字只剩 6–8px（12/20 截圖「字太小」的根因）。
        現在縮放最多到 0.62 倍（字級底線 18px → 實際至少約 11px），平板、電腦不變 */
-    {const b=box(),k0=Math.min(1,Math.max(.62,Math.min(b.w/1280,b.h/800)));SW=Math.round(Math.max(600,Math.min(2600,b.w/k0)));SH=Math.round(Math.max(420,Math.min(2000,b.h/k0)));}
+    stage();
     const th=dkNow();fr=document.createElement('iframe');fr.src='mixa/engine.html?nosub=1&w='+SW+'&h='+SH+(th.dark?'&dk=1&lum='+th.lum.toFixed(3)+'&bg='+encodeURIComponent(th.bg):'');ov.style.background=th.bg||'#fff';fr.title='分鏡動畫';fr.setAttribute('tabindex','-1');fr.style.cssText='position:absolute;left:0;top:0;width:'+SW+'px;height:'+SH+'px;border:0;transform-origin:0 0;pointer-events:none;transition:transform .35s cubic-bezier(.2,.8,.2,1),left .35s cubic-bezier(.2,.8,.2,1),top .35s cubic-bezier(.2,.8,.2,1)';
     ov.appendChild(fr);const bd=document.getElementById('board');(bd&&bd.parentNode?bd:document.body.lastChild).after(ov);
-    place();if(mount.on)return;mount.on=1;addEventListener('resize',place);
+    place();if(mount.on)return;mount.on=1;addEventListener('resize',()=>{place();refit();});
     /* 換主題（深色／淺色）：告訴畫面換顏色、底色跟著 App */
     try{/* 換主題時 body 背景有 0.6 秒轉場（還有 view transition），當下讀到的是舊的淺色 → 轉場中多讀幾次、轉場結束再讀一次，讀到的才是新顏色 */
       let lk='';const sync=()=>{const t=dkNow(),k=t.dark+t.bg;if(k===lk)return;lk=k;if(ov)ov.style.background=t.bg||'#fff';try{fr&&fr.contentWindow.postMessage(Object.assign({cmd:'theme'},t),'*');}catch(e){}};
@@ -399,7 +405,7 @@ const SBV=(()=>{
       new MutationObserver(kick).observe(document.body,{attributes:true,attributeFilter:['data-theme','class']});
       document.addEventListener('transitionend',e=>{if(/background/.test(e.propertyName||''))sync();},true);}catch(e){}
     addEventListener('message',e=>{if(!fr||e.source!==fr.contentWindow)return;const m=e.data||{};
-      if(m.ev==='ready'){ready=true;return;}
+      if(m.ev==='ready'){ready=true;setTimeout(()=>(window.requestIdleCallback||(f=>setTimeout(f,1)))(warmEng,{timeout:3000}),300);return;}
       if(m.ev==='frame'){const z=E||A;if(z){z.fi=m.fi;if(z.cueAt&&z.cueAt[m.fi]==null)z.cueAt[m.fi]=Date.now();}}
       if(m.ev==='end'&&A&&!(A.sent<A.frames.length||!A.done))log('MIX A','播完（'+A.frames.length+' 格）');
       if(m.id&&pend.has(m.id)){const p=pend.get(m.id);pend.delete(m.id);m.error?p.rej(new Error(m.error)):p.res(m);}});}
