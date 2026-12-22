@@ -270,7 +270,7 @@
       return f0(p); }; }
 
   /* ================= compare：對照 ================= */
-  const PRO_RE = /優點|優勢|好處|長處|pros?\b|advantage|正面|贊成|✓|對的|正確/i, CON_RE = /缺點|劣勢|壞處|短處|cons?\b|disadvantage|負面|反對|✗|錯的|錯誤|限制/i;
+  const PRO_RE = /優點|優勢|好處|長處|pros?\b|advantage|正面|贊成|✓|對的|正確|^要做|該做|可以做/i, CON_RE = /缺點|劣勢|壞處|短處|cons?\b|disadvantage|負面|反對|✗|錯的|錯誤|限制|不要|不可|不能|不該|禁止/i;
   const pickCompare = (p, C) => { const s = STY(p); if (/pro|con|優缺/.test(s)) return 'proscons'; if (/vs|versus|split|對決/.test(s)) return 'versus'; if (/col|classic|table/.test(s)) return null;
     if (!auto() || C.length !== 2) return null;
     if (PRO_RE.test(C[0].title || '') && CON_RE.test(C[1].title || '') || CON_RE.test(C[0].title || '') && PRO_RE.test(C[1].title || '')) return 'proscons';
@@ -280,12 +280,12 @@
     return null; };
   /* 對照：每一欄一張淡色卡、標題就是大字，同一列上下對齊、中間一條細線；講到的那一列亮起來 */
   const compareCards = (p, C, mode) => {
-    const sv = el('svg', {}), rows = arr(p.rows).map(String), hl = arr(p.hl).map(String), n0 = C.length, IT = c => arr(c.items || c.points), gap = mode === 'versus' ? 40 : 18, ic = mode ? 44 : 26;
+    const sv = el('svg', {}), rows = arr(p.rows).map(String), hl = arr(p.hl).map(String), n0 = C.length, IT = c => arr(c.items || c.points), gap = mode === 'versus' ? 40 : 18, ic = mode === 'pros' ? 44 : 26;
     const rl = rows.length ? Math.min(150, Math.max(...rows.map(r => W(r, 21))) + 26) : 0;
     const cw = Math.max(170, Math.min(400, (AW() - rl - gap * (n0 - 1)) / Math.max(1, n0), Math.max(...C.map(c => Math.max(W(c.title, 30), ...IT(c).map(s => Math.min(W(s, 23), 340) + ic + 14)))) + 58));
     const L = C.map(c => IT(c).map(s => wrap(s, 23, cw - 48 - ic))), n = Math.max(1, ...L.map(x => x.length), rows.length), HH = 82;
     const rh = [...Array(n)].map((_, r) => Math.max(1, ...L.map(x => (x[r] || ['']).length)) * 31 + 27); let y = HH; const ys = rh.map(h => { const a = y; y += h; return a; });
-    const isP = c => PRO_RE.test(c.title || '');
+    const clear = C.some(c => PRO_RE.test(c.title || '') || CON_RE.test(c.title || '')), isP = c => clear ? PRO_RE.test(c.title || '') && !CON_RE.test(c.title || '') : C.indexOf(c) === 0;   /* 標題看不出好壞（要做／不要做）：第一欄是好的 */
     C.forEach((c, i) => { const x = rl + i * (cw + gap), cc = mode === 'pros' ? (isP(c) ? '#2e9d55' : '#d1453b') : col(c.color, i), id = c.id || c.title || i;
       el('rect', { x, y: 0, width: cw, height: y + 12, rx: 26, fill: soft(cc, .1), 'data-k': 'cmb:' + id }, sv);
       const ts = Math.min(30, 30 * (cw - 40) / Math.max(1, W(c.title, 30)));
@@ -295,7 +295,7 @@
         if (hot) el('rect', { x: x + 12, y: yy + 5, width: cw - 24, height: rh[r] - 10, rx: 14, fill: soft(ACC, .24) }, g);
         const cy = yy + rh[r] / 2, x0 = x + 28;
         if (mode === 'pros') { el('circle', { cx: x0 + 14, cy, r: 14, fill: cc }, g); el('path', { d: isP(c) ? `M${x0 + 8},${cy + .5} l4.5,4.5 l8,-9` : `M${x0 + 9},${cy - 5} l10,10 m0,-10 l-10,10`, fill: 'none', stroke: '#fff', 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g); }
-        else if (mode === 'versus') txt(g, r + 1, x0 + 2, cy + 1, { size: 21, weight: 850, fill: cc, base: 'central', anchor: 'start' });
+        else if (/^\d+\. /.test(ls[0] || '')) { txt(g, ls[0].match(/^\d+/)[0], x0 + 5, cy + 1, { size: 21, weight: 850, fill: cc, base: 'central' }); ls = [ls[0].replace(/^\d+\. /, ''), ...ls.slice(1)]; }   /* 只有真的有順序的才寫號碼；對照的項目沒有先後，編號會讓人以為有 */
         else el('circle', { cx: x0 + 5, cy, r: 5, fill: cc }, g);
         ls.forEach((s, j) => txt(g, s, x0 + ic - (mode ? 0 : 4), cy + 8 + (j - (ls.length - 1) / 2) * 31, { anchor: 'start', size: 23, weight: hot ? 800 : 500 })); }); });
     rows.forEach((r, i) => { const l = wrap(r, 21, rl - 18); l.forEach((s, j) => txt(sv, s, rl - 20, ys[i] + rh[i] / 2 + 7 + (j - (l.length - 1) / 2) * 27, { anchor: 'end', size: 21, fill: SUB, weight: 700, k: 'cmr:' + r + (j || '') })); });
@@ -314,8 +314,8 @@
     if (n >= 3 && vals.every(v => v >= 0)) return pickBy(L[0].label, [null, null, 'lollipop']);
     return null; };
   const barsIcons = (p, L, vals) => {
-    const sv = el('svg', {}), unit = p.unit ? String(p.unit) : '', hl = new Set(arr(p.hl).map(Number)), lw = Math.max(60, ...L.map(it => W(it.label, 22))) + 20, mx = Math.max(...vals), d = 34, gy = 58;
-    L.forEach((it, i) => { const y = i * gy, c = col(it.color, i), id = it.id || it.label, hot = hl.has(i), dim = hl.size && !hot;
+    const sv = el('svg', {}), unit = p.unit ? String(p.unit) : '', hl = new Set(arr(p.hl).map(Number)), lw0 = Math.max(60, ...L.map(it => W(it.label, 22))) + 20, mx = Math.max(...vals), d = 34, gy = 58, half = p._ar >= 3 ? Math.ceil(L.length / 2) : L.length, cwd = lw0 + mx * (d + 8) + 72;   /* 又寬又矮的框：排成左右兩欄 */
+    L.forEach((it, i) => { const y = i % half * gy, lw = lw0 + Math.floor(i / half) * cwd, c = col(it.color, i), id = it.id || it.label, hot = hl.has(i), dim = hl.size && !hot;
       txt(sv, it.label, lw - 18, y + 1, { anchor: 'end', base: 'central', size: 22, weight: hot ? 800 : 600, k: 'bl:' + id });
       for (let k = 0; k < vals[i]; k++) el('rect', { x: lw + k * (d + 8), y: y - d / 2, width: d, height: d, rx: 9, fill: dim ? soft(c, .4) : c, 'data-k': 'bi:' + id + ':' + k }, sv);
       for (let k = vals[i]; k < mx; k++) el('rect', { x: lw + k * (d + 8) + 2, y: y - d / 2 + 2, width: d - 4, height: d - 4, rx: 8, fill: 'none', stroke: '#dcdce2', 'stroke-width': 1.5, 'stroke-dasharray': '4 4' }, sv);
@@ -323,16 +323,16 @@
     if (p.title) txt(sv, p.title, 0, -36, { anchor: 'start', size: 20, fill: SUB, k: 'bt' });
     return sv; };
   const barsLolli = (p, L, vals, rank) => {
-    const sv = el('svg', {}), unit = p.unit ? String(p.unit) : '', hl = new Set(arr(p.hl).map(Number)), mx = Math.max(...vals, 1e-9);
+    const sv = el('svg', {}), sv0 = sv, unit = p.unit ? String(p.unit) : '', hl = new Set(arr(p.hl).map(Number)), mx = Math.max(...vals, 1e-9);
     let idx = L.map((_, i) => i); if (rank) idx.sort((a, b) => vals[b] - vals[a]);
-    const rkw = rank ? 46 : 0, lw = Math.max(60, ...L.map(it => W(it.label, 21))) + 18 + rkw, BW = Math.max(240, Math.min(460, AW() - lw - 120)), gy = rank ? 50 : 54;
-    idx.forEach((i, r) => { const it = L[i], y = r * gy, v = vals[i], w = Math.max(4, v / mx * BW), c = rank ? (r === 0 ? '#d9a400' : r === 1 ? '#8a8a8a' : r === 2 ? '#b4743a' : col(it.color, 0)) : col(it.color, i), id = it.id || it.label, hot = hl.has(i), dim = hl.size && !hot;
+    const rkw = rank ? 46 : 0, lw = Math.max(60, ...L.map(it => W(it.label, 21))) + 18 + rkw, two = p._ar >= 3, BW = two ? 230 : Math.max(240, Math.min(460, AW() - lw - 120)), gy = rank ? 50 : 54, half = two ? Math.ceil(L.length / 2) : L.length, cwd = lw + BW + 130;
+    idx.forEach((i, r) => { const it = L[i], y = r % half * gy, G0 = sv0, sv = Math.floor(r / half) ? el('g', { transform: `translate(${cwd},0)` }, G0) : G0, v = vals[i], w = Math.max(4, v / mx * BW), c = rank ? (r === 0 ? '#d9a400' : r === 1 ? '#8a8a8a' : r === 2 ? '#b4743a' : col(it.color, 0)) : col(it.color, i), id = it.id || it.label, hot = hl.has(i), dim = hl.size && !hot;
       if (rank) { el('circle', { cx: 16, cy: y, r: 15, fill: r < 3 ? c : '#ececf0', 'data-k': 'brk:' + id }, sv); txt(sv, r + 1, 16, y + 1, { size: 16, weight: 800, base: 'central', fill: r < 3 ? '#fff' : SUB }); }
       txt(sv, it.label, lw - 16, y + 1, { anchor: 'end', base: 'central', size: 21, weight: hot ? 800 : 600, k: 'bl:' + id });
       el('rect', { x: lw, y: y - (rank ? 9 : 3), width: w, height: rank ? 18 : 6, rx: rank ? 9 : 3, fill: dim ? soft(c, .4) : rank ? c : soft(c, .65), 'data-k': 'b:' + id, 'data-grow': 'x' }, sv);
       if (!rank) el('circle', { cx: lw + w, cy: y, r: 13, fill: dim ? soft(c, .45) : c, stroke: '#fff', 'stroke-width': 3, 'data-k': 'bd:' + id }, sv);
       txt(sv, fmt(v) + unit, lw + w + (rank ? 12 : 22), y + 1, { anchor: 'start', base: 'central', size: 20, weight: 700, fill: hot ? ACC : SUB, k: 'bv:' + id }); });
-    el('line', { x1: lw, y1: -22, x2: lw, y2: (L.length - 1) * gy + 22, stroke: '#c9c9d0', 'stroke-width': 2 }, sv);
+    for (let k = 0; k < (half < L.length ? 2 : 1); k++) el('line', { x1: lw + k * cwd, y1: -22, x2: lw + k * cwd, y2: ((k ? L.length - half : half) - 1) * gy + 22, stroke: '#c9c9d0', 'stroke-width': 2 }, sv);
     if (p.title) txt(sv, p.title, 0, -40, { anchor: 'start', size: 20, fill: SUB, k: 'bt' });
     return sv; };
   { const f0 = R.bars; R.bars = async p => { p = G.normP('bars', p || {}) || {}; const L = items(p.items); if (!L.length) return f0(p); const vals = L.map(it => num(it.v != null ? it.v : it.value));
@@ -404,10 +404,12 @@
         /* 數字欄（三列以上、都是非負數）：格子裡加淡色長條，大小一眼比得出來，不用逐格讀數字 */
         const TR = [...t.querySelectorAll('tr')].filter(r => r.querySelector('td')), nc = Math.max(0, ...TR.map(r => r.children.length));
         for (let j = 0; j < nc; j++) if (/\bid$|^id|編號|學號|序|代號|號碼|座號|年|日期|第/i.test((t.querySelectorAll('th')[j] || {}).textContent || '')) TR.forEach(r => r.children[j] && r.children[j].classList.remove('num'));
-        for (let j = 0; j < nc && TR.length >= 3; j++) { const cs = TR.map(r => r.children[j]).filter(Boolean); if (cs.length !== TR.length || !cs.every(td => td.classList.contains('num'))) { cs.forEach(td => td.classList.remove('num')); continue; }   /* 同一欄有數字也有文字：全部對齊方式一致 */
+        if (TR.length < 3) for (let j = 0; j < nc; j++) { const cs = TR.map(r => r.children[j]).filter(Boolean); if (!cs.every(td => td.classList.contains('num'))) cs.forEach(td => td.classList.remove('num')); }   /* 只有兩列也一樣 */
+        const bars = []; for (let j = 0; j < nc && TR.length >= 3; j++) { const cs = TR.map(r => r.children[j]).filter(Boolean); if (cs.length !== TR.length || !cs.every(td => td.classList.contains('num'))) { cs.forEach(td => td.classList.remove('num')); continue; }   /* 同一欄有數字也有文字：全部對齊方式一致 */
           const v = cs.map(td => parseFloat(td.textContent.replace(/[,，\s]/g, '').replace(/^[+]/, '').replace('−', '-'))), mx = Math.max(...v); if (!v.every(x => isFinite(x) && x >= 0) || !(mx > 0) || new Set(v).size < 2) continue;
           /* 編號、年份、1 2 3… 這種「不是量」的數字不畫長條，也不靠右 */ const hd = ((t.querySelectorAll('th')[j] || {}).textContent || ''); if (/\bid$|^id|編號|學號|序|代號|號碼|座號|年|日期|次數?序|第|角度|進位|^[xntk]$|時間|°/i.test(hd) || j === 0 && nc > 1 || cs.some(td => /^0\d/.test(td.textContent.trim())) || v.every((x, i) => x === v[0] + i) || v.every(x => x === 0 || x === 1)) {   /* 真值表的 0／1 也不是量：置中，1 用主色粗體 */ if (v.every(x => x === 0 || x === 1)) cs.forEach((td, i) => { if (v[i] === 1 && !td.dataset.hl) td.style.cssText += `;color:${c};font-weight:800`; }); cs.forEach(td => td.classList.remove('num')); continue; }
-          cs.forEach((td, i) => { const w = Math.max(2, v[i] / mx * 100).toFixed(1); td.style.setProperty('background-image', `linear-gradient(90deg, ${soft(c, .26)} ${w}%, transparent ${w}%)`, 'important'); td.style.setProperty('background-size', 'calc(100% - 12px) 62%', 'important'); td.style.setProperty('background-position', '6px 50%', 'important'); td.style.setProperty('background-repeat', 'no-repeat', 'important'); }); } } catch (e) { console.warn('table style', e); }
+          bars.push(() => cs.forEach((td, i) => { const w = v[i] ? Math.max(3, v[i] / mx * 100).toFixed(1) : 0; td.style.setProperty('background-image', `linear-gradient(90deg, ${soft(c, .75)} ${w}%, ${soft(c, .13)} ${w}%)`, 'important'); td.style.setProperty('background-size', 'calc(100% - 40px) 5px', 'important'); td.style.setProperty('background-position', '20px calc(100% - 5px)', 'important'); td.style.setProperty('background-repeat', 'no-repeat', 'important'); })); }
+        /* 長條放在數字下面、細細一條（以前墊在數字後面，像畫錯的螢光筆）；三欄以上都是數字＝帳單、資料表，不是在比大小，就不畫 */ if (bars.length <= 2) bars.forEach(f => f()); } catch (e) { console.warn('table style', e); }
       return d; }; }
 
   /* ================= pie：比例（甜甜圈以外再兩種：百格圖、百分比長條） ================= */
