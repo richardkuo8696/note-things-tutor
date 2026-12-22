@@ -447,7 +447,48 @@ const SBV=(()=>{
   const waitReady=()=>new Promise(r=>{const t0=T();const f=()=>{if(ready||T()-t0>15000)r();else setTimeout(f,60);};f();});
   const engCmd=(cmd,spec)=>{if(cmd==='extend'){if(extPend){extPend.spec=spec;return extPend.p;}const o={spec};o.p=engQ.then(()=>{extPend=null;return rpc('extend',o.spec);});extPend=o;engQ=o.p.catch(()=>{});return o.p;}
     extPend=null;const p=engQ.then(()=>rpc(cmd,spec));engQ=p.catch(()=>{});return p;};
-  function parseAll(t){t=t.replace(/```\w*|```/g,'');const b=t.lastIndexOf('}');const re=/\{\s*"/g;let m;while((m=re.exec(t))){try{return JSON.parse(t.slice(m.index,b+1));}catch(e){}}
+  /* 12/22 夜：AI 手寫的 JSON 偶爾有小錯。LaTeX 少一個反斜線（\sqrt、\frac）、念稿裡有沒跳脫的引號、尾巴多一個逗號、數字寫成 1/2、少一個 }…
+     以前只要一處錯，那一格就整格丟掉：聲音照講、那格沒圖，而且後面每一格的圖都提早一格（格數對不上）；寫完那次整份讀不了，問題和路線也一起掉。
+     這裡在讀之前先整理一次：沒錯的內容一字不動；半路寫到一半的也能用（邊寫邊念、邊畫都走這裡）。 */
+  const TEXC='alpha|approx|angle|bar|beta|begin|bf|big|bigg|bigl|bigr|binom|bmatrix|bmod|boldsymbol|bot|bowtie|boxed|bullet|backslash|because|breve|bigcup|bigcap|bigoplus|flat|forall|frac|frown|fbox|nabla|natural|ne|nearrow|neg|neq|newline|nleq|ngeq|nmid|nolimits|nonumber|not|notin|nparallel|nu|nwarrow|rangle|rbrace|rbrack|rceil|rfloor|rho|right|rightarrow|rightleftharpoons|rightharpoonup|rm|rVert|rvert|tan|tanh|tau|tbinom|text|textbf|textit|textrm|textcolor|tfrac|therefore|theta|tilde|times|tiny|to|top|triangle|triangleq|triangledown'.split('|');
+  const TEXS=new Set(TEXC);let CJ=['',''];
+  /* \nu、\ne 也可能是「換行＋變數 u、e」：這份裡別的 LaTeX 也少了反斜線才當成 ν、≠ */
+  const TEXB=/(?:^|[^\\])\\(?:[ac-egh-mo-qsv-zA-Z(\[{,;]|frac|theta|times|text|beta|rho|right)/;
+  function cleanJ(t){t=String(t||'');if(CJ[0]===t)return CJ[1];let r=t;try{r=cleanJ0(t);}catch(e){}CJ=[t,r];return r;}
+  function cleanJ0(t){const i0=t.search(/\{\s*"/);if(i0<0)return t;const n=t.length,st=[];let o=t.slice(0,i0),i=i0;
+    /* 這個引號是字串結尾嗎：後面要接 : , } ]，而且逗號後面要像是下一個值或下一個欄位 */
+    const last=()=>{let k=o.length;while(k&&/\s/.test(o[k-1]))k--;return k?o[k-1]:'';},cutC=()=>{let k=o.length;while(k&&/\s/.test(o[k-1]))k--;if(o[k-1]===',')o=o.slice(0,k-1)+o.slice(k);};
+    const isEnd=(j,q)=>{let k=j+1;while(k<n&&/\s/.test(t[k]))k++;if(k>=n)return true;const c=t[k];if(c===':'||c==='}'||c===']')return true;if(c==='/'&&t[k+1]==='/')return true;if(c==='"'&&st[st.length-1]==='{'&&/^"\w{1,20}"\s*:/.test(t.slice(k,k+30)))return true;/* 兩個欄位中間少逗號 */if(c!==',')return false;
+      k++;while(k<n&&/\s/.test(t[k]))k++;if(k>=n)return true;if(st[st.length-1]==='{')return /^(["'“}]|\{\s*"|\/\/)/.test(t.slice(k,k+8))&&(!/["'“]/.test(t[k])||/^["'“][\w\u4e00-\u9fff -]*(["'”]\s*(:|$)|$)/.test(t.slice(k,k+40)));return /^(["'“\]{[]|-?[\d.]|true|false|null|\/\/)/i.test(t.slice(k,k+6));};
+    while(i<n){const c=t[i];
+      if(c==='"'||c==='“'||(c==="'"&&/[:,[{]/.test(last()))){const q=c==='“'?'”':c;if(/[^:,[{]/.test(last()))o+=',';o+='"';i++;let shut=false;
+        while(i<n){const d=t[i];
+          if(d==='\\'){const x=t[i+1];if(x===undefined)return o;
+            if(x==='"'||x==='\\'||x==='/'){o+=d+x;i+=2;continue;}
+            if(x==='u'){const h=t.slice(i+2,i+6);if(/^[0-9a-fA-F]{4}$/.test(h)){o+=t.slice(i,i+6);i+=6;continue;}if(i+6>n&&/^[0-9a-fA-F]*$/.test(h))return o;}
+            if(/[bfnrt]/.test(x)){const w=/^[a-zA-Z]+/.exec(t.slice(i+1,i+22))[0];if(i+1+w.length>=n&&w.length>1&&TEXC.some(z=>z.startsWith(w)))return o;
+              if(!TEXS.has(w)||(w==='nu'||w==='ne')&&!TEXB.test(t)){o+=d+x;i+=2;continue;}}
+            o+='\\\\';i++;continue;}
+          if(d===q||(q!=='"'&&d==='"'&&q==='”')){if(d!==q||isEnd(i,q)){o+='"';i++;shut=true;break;}o+=d==='"'?'\\"':d;i++;continue;}
+          if(d==='\n'){o+='\\n';i++;continue;}if(d==='\r'){i++;continue;}if(d==='\t'){o+=' ';i++;continue;}
+          o+=d==='"'?'\\"':d;i++;}
+        if(!shut)return o;continue;}
+      if(c==='/'&&t[i+1]==='/'){const e=t.indexOf('\n',i);if(e<0)return o;i=e;continue;}
+      if(c==='{'||c==='['){const p=last();
+        if(c==='{'&&p===','&&st[st.length-1]==='{'&&st.includes('[')){cutC();while(st[st.length-1]==='{'){o+='}';st.pop();}o+=',';}
+        else if((p==='}'||p===']')&&st[st.length-1]==='[')o+=',';
+        st.push(c);o+=c;i++;continue;}
+      if(c==='}'||c===']'){if(c==='}'&&st[st.length-1]!=='{'){i++;continue;}if(c===']'&&!st.includes('[')){i++;continue;}
+        cutC();if(c===']')while(st[st.length-1]==='{'){o+='}';st.pop();}st.pop();o+=c;i++;if(!st.length)break;continue;}
+      if(/[\s,:]/.test(c)){o+=c;i++;continue;}
+      const w=/^[^,}\]\n"]+/.exec(t.slice(i));if(!w){o+=c;i++;continue;}let v=w[0];i+=v.length;if(i>=n){o+=v;continue;}
+      if(last()===':'||st[st.length-1]==='['){const x=v.trim();
+        if(!/^(true|false|null|-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?)$/.test(x)){if(/^true$/i.test(x))v='true';else if(/^false$/i.test(x))v='false';else if(/^(none|null|undefined|nan)$/i.test(x))v='null';
+          else if(/^[\d.eE\s+\-*/()πpi]+$/.test(x)&&/\d|π|pi/.test(x)){let z=NaN;try{z=Function('return ('+x.replace(/π|\bpi\b/g,'Math.PI').replace(/(^|[^\d.])0+(?=\d)/g,'$1')+')')();}catch(e){}v=isFinite(z)?String(z):JSON.stringify(x);}
+          else v=JSON.stringify(x);}}
+      o+=v;}
+    return o;}
+  function parseAll(t){t=t.replace(/```\w*|```/g,'');{const c=cleanJ(t),b0=c.lastIndexOf('}'),i0=c.search(/\{\s*"/);if(i0>=0&&b0>i0)try{const o=JSON.parse(c.slice(i0,b0+1));if(c.slice(i0)!==t.slice(i0,i0+c.length-i0))log('MIX A','分鏡的 JSON 有小錯，已修好');return o;}catch(e){}}const b=t.lastIndexOf('}');const re=/\{\s*"/g;let m;while((m=re.exec(t))){try{return JSON.parse(t.slice(m.index,b+1));}catch(e){}}
     const a=t.indexOf('{');if(a>=0)try{const o=JSON.parse(fixJ(t.slice(a)));log('MIX A','分鏡的括號多寫或漏寫，已修好');return o;}catch(e){}throw new Error('回傳的不是 JSON');}
   /* 12/22 真模型實測抓到：一格寫完偶爾多一個 }（…]}}}},{"say"…），以前整段 JSON 就讀不了、後面的格全丟 → 聲音照講、畫面停在第一格。
      照括號配對修：多的收尾丟掉，漏的補上。 */
@@ -458,10 +499,10 @@ const SBV=(()=>{
       else if(c===']'){if(!st.includes('['))continue;while(st[st.length-1]==='{'){o+='}';st.pop();}st.pop();}
       o+=c;if(!st.length)break;}
     return o;}
-  function scan(t){const out={title:'',frames:[]};const mt=t.match(/"title"\s*:\s*"((?:[^"\\]|\\.)*)"/);if(mt)try{out.title=JSON.parse('"'+mt[1]+'"');}catch(e){}
+  function scan(t){t=cleanJ(t);const out={title:'',frames:[]};const mt=t.match(/"title"\s*:\s*"((?:[^"\\]|\\.)*)"/);if(mt)try{out.title=JSON.parse('"'+mt[1]+'"');}catch(e){}
     const fi=t.search(/"frames"\s*:\s*\[/);if(fi<0)return out;let i=t.indexOf('[',fi)+1,d=0,s=-1,ins=false,esc=false;
     for(;i<t.length;i++){const c=t[i];if(ins){if(esc)esc=false;else if(c==='\\')esc=true;else if(c==='"')ins=false;continue;}
-      if(c==='"')ins=true;else if(c==='{'||c==='['){if(d===0&&c==='{')s=i;d++;}else if(c==='}'&&d===0)continue;/* 兩格之間多的 }：略過，見 fixJ */else if(c==='}'||c===']'){d--;if(d===0&&c==='}'&&s>=0){try{out.frames.push(JSON.parse(t.slice(s,i+1)));}catch(e){}s=-1;}if(d<0)break;}}
+      if(c==='"')ins=true;else if(c==='{'||c==='['){if(d===0&&c==='{')s=i;d++;}else if(c==='}'&&d===0)continue;/* 兩格之間多的 }：略過，見 fixJ */else if(c==='}'||c===']'){d--;if(d===0&&c==='}'&&s>=0){{const fs=t.slice(s,i+1);let f=null;try{f=JSON.parse(fs);}catch(e){/* 還是讀不了：這格留著念稿、不換圖，後面的格才不會錯位 */const m=fs.match(/"say"\s*:\s*"((?:[^"\\]|\\.)*)"/);if(m)try{f={say:JSON.parse('"'+m[1]+'"'),show:{}};}catch(x){f={say:m[1],show:{}};}}if(f)out.frames.push(f);}s=-1;}if(d<0)break;}}
     return out;}
   const okFrame=f=>f&&typeof f==='object'&&typeof f.say==='string';
   const hash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return 'k'+(h>>>0).toString(36);};
@@ -793,7 +834,7 @@ const SBV=(()=>{
       try{if(!exprOk(body.replace(/\^/g,'**'),new Set((String(vs||'').match(/const (\w+)=/g)||[]).map(x=>x.slice(6,-1)))))throw 0;const val=new Function(HELP+'return (()=>{'+(vs||'')+'return ('+body.replace(/\^/g,'**')+');})();')();if(typeof val!=='number'||!isFinite(val))throw 0;out+=dg!=null?val.toFixed(dg):(+val.toPrecision(4)).toString();}catch(e){}
       i=k;}
     return out;}
-  function says(a,text){if(!a.h)return;const fi=text.search(/"frames"\s*:\s*\[/);if(fi<0)return;SAYRE.lastIndex=fi;let m,k=0;
+  function says(a,text){if(!a.h)return;text=cleanJ(text);const fi=text.search(/"frames"\s*:\s*\[/);if(fi<0)return;SAYRE.lastIndex=fi;let m,k=0;
     while((m=SAYRE.exec(text))){const raw=unq(m[1]),done=!!m[2];let full=raw.includes('{')?calcSay(raw.replace(/\{(?!=)[^}]*$/,''),varsOf(text,m.index)):raw;if(!done)full=full.replace(/\{[^}]*$/,'');const had=a.said[k]||'';
       if(full.length>had.length&&full.startsWith(had)){a.h.say(k,full.slice(had.length));a.said[k]=full;}
       if(!done)break;k++;}
