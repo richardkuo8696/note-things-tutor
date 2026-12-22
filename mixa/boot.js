@@ -11,6 +11,8 @@
     try { if (window.NativeMode && NativeMode.themeNow) dark = NativeMode.themeNow() !== 'light'; } catch (e) {}
     if (dark === null) { var v = localStorage.getItem('nt_theme'); dark = v ? v !== 'light' : matchMedia('(prefers-color-scheme: dark)').matches; }
     var bg = dark ? '#1e1e20' : '#ffffff';
+    /* 在 App 外框裡用外框現在的底色，重載學習頁時才不會閃一下黑或白 */
+    try { var P = parent !== window && parent.__v5PalNow && parent.__v5PalNow(); if (P && P.bg) bg = P.bg; } catch (e) {}
     d.classList.add('ntBoot');
     var st = document.createElement('style');
     st.id = 'ntBootCss';

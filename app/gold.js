@@ -3,7 +3,7 @@
    只取代「跟隨系統／明亮／深色」三個預設風格；使用者自己選的紙本、深夜藍、自訂顏色照舊。 */
 (() => {
   'use strict';
-  if (window.__ntGold || (() => { try { return localStorage.getItem('nt_line') === '0'; } catch (e) { return false; } })()) return;   /* 關掉「一條線介面」＝原本的配色 */
+  if (window.__ntGold || (() => { try { return localStorage.getItem('nt_line') === '0' || localStorage.getItem('nt_ui2') === '0'; } catch (e) { return false; } })()) return;   /* 關掉「一條線介面」＝原本的配色 */
   const L = { id: 'gold', dark: false, bg: '#ece8df', s1: '#fbf9f5', s2: '#efebe2', ink: '#211d17', mut: '#756d60', dim: '#a39a8b', hair: 'rgba(96,74,32,.14)', hi: 'rgba(255,255,255,.85)', g1: '#d9b566', g2: '#a87b29', on: '#ffffff', sh: '0 1px 0 rgba(255,255,255,.9) inset,0 14px 34px -14px rgba(84,64,26,.28),0 2px 6px rgba(84,64,26,.07)' };
   const K = { id: 'goldnight', dark: true, bg: '#141311', s1: '#211f1b', s2: '#2b2823', ink: '#f3eee4', mut: '#aba290', dim: '#7d7566', hair: 'rgba(226,192,120,.14)', hi: 'rgba(255,240,208,.07)', g1: '#efd595', g2: '#d3a954', on: '#241b09', sh: '0 1px 0 rgba(255,236,196,.08) inset,0 16px 36px -14px rgba(0,0,0,.7),0 2px 6px rgba(0,0,0,.3)' };
   /* 珍珠白：左上有光、右下沉一點；黑金：左上一點暖光 */
@@ -16,7 +16,9 @@
   const METAL = 'radial-gradient(75% 55% at 34% 14%,rgba(255,252,238,.85),rgba(255,252,238,0) 70%),linear-gradient(155deg,#f4dfa9 0%,#dcb768 34%,#b98a37 68%,#d9b566 100%)';
   const vars = `--gdM:${METAL};--gdMs:inset 0 1px 0 rgba(255,250,232,.85),inset 0 -1px 1px rgba(104,72,16,.35),0 0 0 .5px rgba(128,92,30,.45),0 10px 22px -8px rgba(150,108,34,.55),0 2px 5px rgba(120,86,28,.22);--gdOn:#2a1f0a;`;
   const glass = `html.gd{${vars}--gdP:linear-gradient(180deg,#fffefc 0%,#f8f5ee 60%,#f1ede3 100%);--gdPs:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(150,118,56,.10),0 0 0 .75px rgba(150,118,56,.26),0 8px 20px -10px rgba(84,64,26,.32),0 1px 3px rgba(84,64,26,.08);--gdE:rgba(255,255,255,.85);--gdG:linear-gradient(180deg,rgba(255,254,251,.80),rgba(250,247,240,.58) 55%,rgba(253,251,246,.72));--gdGs:inset 0 1px 0 #fff,inset 0 -10px 16px -13px rgba(188,150,74,.30),0 0 0 .75px rgba(150,118,56,.22),0 14px 30px -14px rgba(84,64,26,.34);--gdInk:#211d17;--gdLn:#a87b29}
-  html.gd.gdK{--gdP:linear-gradient(180deg,#322e28 0%,#25221d 60%,#1d1b17 100%);--gdPs:inset 0 1px 0 rgba(255,234,190,.16),0 0 0 .75px rgba(214,172,92,.30),0 10px 22px -10px rgba(0,0,0,.7);--gdE:rgba(230,194,120,.20);--gdG:linear-gradient(180deg,rgba(60,55,47,.82),rgba(33,30,26,.80) 55%,rgba(42,38,32,.82));--gdGs:inset 0 1px 0 rgba(255,234,190,.20),inset 0 -10px 16px -13px rgba(214,172,92,.28),0 0 0 .5px rgba(0,0,0,.5),0 14px 30px -12px rgba(0,0,0,.65);--gdInk:#f3eee4;--gdLn:#d9b260}`;
+  html.gd.gdK{--gdP:linear-gradient(180deg,#322e28 0%,#25221d 60%,#1d1b17 100%);--gdPs:inset 0 1px 0 rgba(255,234,190,.16),0 0 0 .75px rgba(214,172,92,.30),0 10px 22px -10px rgba(0,0,0,.7);--gdE:rgba(230,194,120,.20);--gdG:linear-gradient(180deg,rgba(60,55,47,.82),rgba(33,30,26,.80) 55%,rgba(42,38,32,.82));--gdGs:inset 0 1px 0 rgba(255,234,190,.20),inset 0 -10px 16px -13px rgba(214,172,92,.28),0 0 0 .5px rgba(0,0,0,.5),0 14px 30px -12px rgba(0,0,0,.65);--gdInk:#f3eee4;--gdLn:#d9b260}
+  html.gd{--gdF:rgba(122,94,40,.075);--gdFl:rgba(150,118,56,.24);--gdPan:linear-gradient(180deg,#fffefb 0%,#faf7f0 62%,#f5f0e6 100%);--gdPanS:inset 0 1px 0 #fff,0 0 0 .75px rgba(150,118,56,.26),0 34px 70px -26px rgba(84,64,26,.52),0 4px 14px rgba(84,64,26,.08);--gdVeil:rgba(240,234,223,.74)}
+  html.gd.gdK{--gdF:rgba(255,232,186,.065);--gdFl:rgba(226,192,120,.22);--gdPan:linear-gradient(180deg,#2c2822 0%,#221f1a 60%,#1c1a16 100%);--gdPanS:inset 0 1px 0 rgba(255,234,190,.16),0 0 0 .75px rgba(214,172,92,.30),0 34px 70px -24px rgba(0,0,0,.85);--gdVeil:rgba(12,11,9,.66)}`;
   const add = (d, css) => { const s = d.createElement('style'); s.id = 'ntGoldCss'; s.textContent = glass + css; d.head.appendChild(s); };
   const mark = P => { const c = document.documentElement.classList; c.toggle('gd', !!P && !!BG[P.id]); c.toggle('gdK', !!P && P.id === 'goldnight'); };
   /* 外框：預設風格換成白金／黑金 */
@@ -43,9 +45,33 @@
   html.gd body.ui2.mxMicPaused #mxMicP#mxMicP,html.gd body .mxVoice.mxVoice{background:var(--gdM)!important;color:var(--gdOn)!important;box-shadow:var(--gdMs)!important}html.gd .mxVoice i{background:var(--gdP);color:var(--gdInk);box-shadow:0 0 0 1px var(--gdLn)}
   html.gd .lnPill:not(.w),html.gd body #nttBtn#nttBtn.on{background:var(--gdM)!important;color:var(--gdOn)!important;border:0!important;box-shadow:var(--gdMs)!important}
   html.gd body.ui2 :is(#rail,#v15depth,#v15mute,#ntq){color:var(--gdInk)}
+  html.gd body.ux.ui2.ui2 #cvBar button{background:var(--gdP)!important;color:var(--gdInk)!important;border:0!important;box-shadow:var(--gdPs)!important}html.gd body.ui2 #cvBadge{background:var(--gdF)!important;color:inherit!important}
   html.gd body.ui2 :is(#settings,#themes,.pop){background:var(--gdG)!important;border:1px solid var(--gdE)!important;box-shadow:var(--gdGs)!important;-webkit-backdrop-filter:blur(20px) saturate(1.5)!important;backdrop-filter:blur(20px) saturate(1.5)!important}
   html.gd body:not(.u2home) #inkBar{background:var(--gdG)!important;border:1px solid var(--gdE)!important;box-shadow:var(--gdGs)!important}
   html.gd #lnHome h1{color:var(--gdInk)}
+  /* 畫筆選到的那一格：金色，不是一塊純黑／純白 */
+  html.gd body.ux.ui2.ui2 #inkBar button[data-t][data-t].act{background:var(--gdM)!important;box-shadow:var(--gdMs)!important}html.gd body.ux.ui2.ui2 #inkBar button[data-t][data-t].act svg{stroke:var(--gdOn)!important}
+  /* 面板、視窗：全部同一種珍珠白（黑金），欄位凹下去、主要按鈕是金色；遮罩是帶一點暖色的霧，不是死白或灰 */
+  html.gd body.ui2.ui2::after{background-color:var(--gdVeil)!important}html.gd .ntq-scrim.ntq-scrim{background:var(--gdVeil)}
+  html.gd body.ui2.ui2 :is(#settings,#clov,#cvPanel,#catDel,#ntAgentPanel),html.gd .ntq-card.ntq-card{background:var(--gdPan)!important;border:0!important;border-radius:28px!important;box-shadow:var(--gdPanS)!important;color:var(--gdInk)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  html.gd .ntq-root{--ntq-ink:var(--gdInk);--ntq-soft:var(--gdF);--ntq-line:var(--gdFl);--ntq-acc:var(--gdLn);--ntq-mute:var(--mut)}
+  html.gd body.ui2.ui2 :is(#settings,#clov,#cvPanel,#ntAgentPanel) :is(textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=range])){background-color:var(--gdF)!important;border:1px solid var(--gdFl)!important;border-radius:14px!important;color:var(--gdInk)!important;color-scheme:light}html.gd.gdK body.ui2.ui2 :is(#settings,#ntAgentPanel) :is(textarea,select,input){color-scheme:dark}
+  html.gd body.ui2.ui2 :is(#settings,#clov,#ntAgentPanel) :is(textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=range])):focus{outline:0!important;border-color:var(--gdLn)!important;box-shadow:0 0 0 3px rgba(190,148,66,.2)!important}
+  html.gd body.ui2.ui2 :is(#settings,#clov,#ntAgentPanel,#cvPanel header,#catDel) button:not(.x):not(#agCvX):not(.pri):not(.go):not(.danger){background:var(--gdP)!important;color:var(--gdInk)!important;border:0!important;box-shadow:var(--gdPs)!important}
+  html.gd body.ui2.ui2 :is(#settings,#clov,#ntAgentPanel,#cvPanel header) button:is(.pri,.go,#ssave){background:var(--gdM)!important;color:var(--gdOn)!important;border:0!important;box-shadow:var(--gdMs)!important}
+  html.gd body.ui2.ui2 #ntAgentPanel{padding:26px!important}html.gd body.ui2.ui2 #ntAgentPanel h3{font-size:20px;margin-bottom:6px}html.gd body.ui2.ui2 #ntAgentPanel p{font-size:14px}html.gd body.ui2.ui2 #ntAgentPanel textarea{min-height:92px;font-size:16px;padding:14px 16px}html.gd body.ui2.ui2 #ntAgentPanel .chips button{font-size:14px;min-height:40px;padding:0 16px}html.gd body.ui2.ui2 #ntAgentPanel .row button{font-size:15px;min-height:44px;padding:0 22px;border-radius:22px}
+  html.gd body.ui2.ui2 #cvPanel header button:not(#agCvX){height:36px;padding:0 14px;border-radius:18px;font-size:13px}
+  /* 勾選框＝開關 */
+  html.gd body.ui2.ui2 #settings input[type=checkbox]{-webkit-appearance:none!important;appearance:none!important;flex:none!important;box-sizing:border-box;position:relative;width:46px!important;height:28px!important;min-height:0!important;margin:0!important;border:0!important;border-radius:14px!important;background:var(--gdF)!important;box-shadow:inset 0 0 0 1px var(--gdFl)!important;cursor:pointer;transition:background-color .25s!important}
+  html.gd body.ui2.ui2 #settings input[type=checkbox]::before{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:linear-gradient(180deg,#fff,#f1ebdd);box-shadow:0 1px 4px rgba(60,44,14,.38);transition:translate .28s cubic-bezier(.3,1.3,.5,1)}
+  html.gd body.ui2.ui2 #settings input[type=checkbox]:checked{background:linear-gradient(180deg,#d9b566,#b98a37)!important;box-shadow:inset 0 0 0 .5px rgba(104,72,16,.4)!important}html.gd body.ui2.ui2 #settings input[type=checkbox]:checked::before{translate:18px 0}
+  html.gd body.ui2.ui2 #settings input[type=radio]{accent-color:var(--gdLn)!important;width:20px!important;height:20px!important}html.gd body.ui2.ui2 #settings input:is([type=checkbox],[type=radio]):focus-visible{outline:2px solid var(--gdLn);outline-offset:2px}
+  /* 家教模式 */
+  html.gd #ntt#ntt{${bg('gold')};color:var(--gdInk)}html.gd.gdK #ntt#ntt{${bg('goldnight')}}
+  html.gd #ntt#ntt button:not(.t):not(.x){background:var(--gdP);color:var(--gdInk);box-shadow:var(--gdPs)}html.gd #ntt#ntt button:is(.p,.sel):not(.t):not(.x),html.gd body #nttEnd#nttEnd button.p{background:var(--gdM);color:var(--gdOn);box-shadow:var(--gdMs)}
+  html.gd #ntt#ntt input{background:var(--gdF);border:1px solid var(--gdFl);color-scheme:light}html.gd.gdK #ntt#ntt input{color-scheme:dark}html.gd #ntt#ntt input:focus{border-color:var(--gdLn);box-shadow:0 0 0 3px rgba(190,148,66,.2)}
+  html.gd #ntt#ntt .in{width:min(720px,100%);justify-content:safe center}html.gd #ntt#ntt h2{font-size:clamp(28px,4vw,42px);letter-spacing:-.01em}html.gd #ntt#ntt form{margin-top:10px}html.gd #ntt#ntt form input{height:56px;border-radius:28px;font-size:17px;padding:0 22px}html.gd #ntt#ntt form button{height:56px;border-radius:28px;padding:0 24px}html.gd #ntt#ntt form .mic{width:56px;padding:0}
+  html.gd #nttEnd#nttEnd{background:var(--gdPan);color:var(--gdInk);box-shadow:var(--gdPanS)}
   html.gd #lnRt button.now i{background:var(--gdM);border:0;box-shadow:0 0 0 .5px rgba(128,92,30,.5),0 2px 5px rgba(150,108,34,.45)}`);
     /* 沒有外框（手機）：跟著頁面自己的深淺色 */
     let top = true; try { top = !(parent !== window && parent.__v5Look); } catch (e) {}

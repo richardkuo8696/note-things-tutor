@@ -55,12 +55,25 @@
   const noTh = b => ({ ...b, messages: (b.messages || []).map(m => Array.isArray(m.content) && m.content.some(isTh) ? { ...m, content: m.content.filter(x => !isTh(x)) } : m).filter(m => !Array.isArray(m.content) || m.content.length) });
   async function send56(u, o, b) {
     if (b.thinking && b.thinking.type !== 'adaptive') { b = { ...b }; delete b.thinking; }
-    const go = x => F(u, { ...o, body: JSON.stringify(x) });
+    const go = x => sure(u, { ...o, body: JSON.stringify(x) });
     const r = await go(b); if (r.status !== 400) return r;
     let m = ''; try { m = String((await r.clone().json()).error.message || ''); } catch (e) {}
     if (/不開放/.test(m) && m.includes(S56)) return go({ ...noTh(b), model: 'claude-sonnet-5-5' });
     if (/thinking|different conversation/i.test(m) && (b.messages || []).some(x => Array.isArray(x.content) && x.content.some(isTh))) return go(noTh(b));
     return r; }
+  /* 12/22 抓 bug（B02）：上課中網路閃斷一下，學生那句話就不見了，還跳英文「Failed to fetch」。根因：連不上時沒有人重試。
+     所有 AI 請求都經過這裡，所以只在這裡處理一次：連不上（fetch 直接失敗，伺服器沒收到）就等網路回來再送，最多約 12 秒；被取消（插話、結束上課）立刻放棄。
+     有收到回應的（不管狀態碼）不重送，避免重複計費。 */
+  const nap = (ms, sg) => new Promise(ok => { const f = () => { clearTimeout(t); removeEventListener('online', f); sg && sg.removeEventListener('abort', f); ok(); }; const t = setTimeout(f, ms); addEventListener('online', f); sg && sg.addEventListener('abort', f); });
+  async function sure(u, o) {
+    const sg = o.signal, once = o.body && typeof o.body !== 'string';
+    for (let k = 0; ; k++) {
+      try { const r = await F(u, o); if (k) Tell.clear('net'); return r; }
+      catch (e) { if ((sg && sg.aborted) || (e && e.name === 'AbortError')) throw e;
+        if (once || k >= 4) { Tell.clear('net'); throw Object.assign(new Error('網路斷了，這句沒有送出去。連上後再說一次'), { offline: true }); }
+        Tell.say('網路不穩，正在重新連線', { id: 'net', ms: 15000 });
+        await nap(navigator.onLine === false ? 4000 : [400, 900, 2000, 3000][k], sg);
+        if (sg && sg.aborted) throw new DOMException('Aborted', 'AbortError'); } } }
   window.fetch = function (input, init) {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : (input && input.url) || '';
     if (!url.startsWith(API)) return F(input, init);
@@ -71,9 +84,60 @@
     h.set('authorization', 'Bearer ' + t);
     const u2 = BASE + '/claude/' + url.slice(API.length), o2 = { ...init, headers: h, ...(input instanceof Request && !init.body ? { method: input.method, body: input.body, duplex: 'half' } : {}) };
     let b56 = null; if (typeof o2.body === 'string' && o2.body.includes(S56)) { try { b56 = JSON.parse(o2.body); } catch (e) {} if (b56 && b56.model !== S56) b56 = null; }
-    const p = b56 ? send56(u2, o2, b56) : F(u2, o2);
+    const p = b56 ? send56(u2, o2, b56) : sure(u2, o2);
     return p.then(r => { if (r.status === 401) { del('nt_srv_sess'); cookie(''); Gate.show('登入已失效，請重新登入'); } return r; });
   };
+
+  /* ---- 6：提醒（12/22 抓 bug B01、B03）----
+     根因：App 的提醒分散在三個地方，而且學生都看不到或看不懂：hint() 寫進 #hint，但主題樣式把 #hint 整個藏起來（麥克風被拒絕時畫面什麼都沒說）；
+     bridge 的錯誤寫進 #btToast，內容是「大腦錯誤 529 …」這種原始錯誤。
+     現在統一從這裡顯示一張小卡：說發生什麼事、可以怎麼做，需要時給一顆按鍵。其他檔案用 window.__ntNotice(文字, { id, ms, act, run })。 */
+  const APP = /; wv\)/.test(navigator.userAgent) || location.hostname === 'appassets.androidplatform.net';
+  const typeIn = () => { try { window.__mixText && window.__mixText.enter(true); } catch (e) {} };
+  const RULE = [
+    [/麥克風被拒絕|NotAllowed|Permission/i, () => ({ id: 'mic', t: APP ? '麥克風沒有開啟權限。到系統設定 → 應用程式 → Note Things → 權限，打開麥克風' : '麥克風被擋住了。點網址列左邊的圖示，把麥克風改成允許', act: '先用打字', run: typeIn, ms: 12000 })],
+    [/麥克風被別的程式占用|NotReadable/i, () => ({ id: 'mic', t: '麥克風正被別的 App 使用，關掉它再按一次', act: '先用打字', run: typeIn, ms: 10000 })],
+    [/麥克風打不開|NotFoundError/i, () => ({ id: 'mic', t: '找不到可以用的麥克風', act: '先用打字', run: typeIn, ms: 10000 })],
+    [/千問|語音連線|聽寫|念稿/, () => ({ id: 'voice', t: '語音暫時連不上。檢查網路後再按一次麥克風', act: '先用打字', run: typeIn, ms: 10000 })],
+    [/Failed to fetch|NetworkError|Load failed|網路斷了/i, () => ({ id: 'net', t: '網路斷了，這句沒有送出去。連上後再說一次', ms: 8000 })],
+    [/429|忙線|(大腦|串流)錯誤 ?(5\d\d|.*overloaded)/i, () => ({ id: 'busy', t: 'AI 老師現在有點忙，請再說一次', ms: 7000 })],
+    [/金鑰無效|大腦錯誤 401|還沒登入/, () => ({ id: 'auth', t: '登入過期了，請重新登入', ms: 7000 })],
+    [/大腦(錯誤|串流錯誤)/, () => ({ id: 'busy', t: '剛剛沒有接上，請再說一次', ms: 7000 })],
+    [/連線中斷/, () => ({ id: 'voice', t: '連線中斷了，按一下麥克風繼續', ms: 8000 })]
+  ];
+  const Tell = {
+    el: null, tm: 0, id: '',
+    mount() { if (this.el || !document.body) return this.el; const st = document.createElement('style');
+      st.textContent = `#btToast{display:none!important}
+#ntTell{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top,0px));translate:-50% 0;z-index:2147483100;display:flex;align-items:center;gap:10px;box-sizing:border-box;max-width:min(560px,calc(100vw - 32px));padding:10px 16px;border-radius:20px;
+background:var(--gdG,var(--pane,#fff));color:var(--gdInk,var(--ink,#1d1d1f));box-shadow:var(--gdGs,0 10px 30px -12px rgba(0,0,0,.4),0 0 0 .75px rgba(127,127,127,.28));-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
+font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pretty;opacity:0;scale:.96;visibility:hidden;transform:translateY(-10px);transition:opacity .22s ease,scale .3s cubic-bezier(.2,.9,.3,1.1),transform .3s cubic-bezier(.2,.9,.3,1.1),visibility 0s linear .3s}
+#ntTell.on{opacity:1;scale:1;visibility:visible;transform:none;transition-delay:0s}#ntTell.lo{top:max(70px,calc(env(safe-area-inset-top,0px) + 70px))}
+#ntTell svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--gdLn,var(--accent,#a87b29));stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#ntTell button{all:unset;box-sizing:border-box;flex:none;min-height:36px;display:grid;place-items:center;padding:0 14px;border-radius:18px;background:var(--gdM,var(--ink,#1d1d1f));color:var(--gdOn,var(--pane,#fff));font:600 13.5px/1 inherit;font-family:inherit;white-space:nowrap;cursor:pointer}
+@media (prefers-reduced-motion:reduce){#ntTell{transition:opacity .2s,visibility 0s linear .2s;transform:none;scale:1}}`;
+      document.head.appendChild(st); const d = this.el = document.createElement('div'); d.id = 'ntTell'; d.setAttribute('role', 'status'); d.setAttribute('aria-live', 'polite');
+      d.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/></svg><span></span>';
+      d.addEventListener('click', e => { const b = e.target.closest('button'); this.clear(); if (b && this.run) { try { this.run(); } catch (x) {} } }); document.body.appendChild(d); return d; },
+    /* 一條線介面有自己的提示卡（app/tell.js），那時全部交給它，同一件事只說一次；它也看 #hint 和 #btToast，所以只有重新連線這種要另外告訴它 */
+    say(t, o) { o = o || {}; if (window.__lnTell) { if (o.id === 'net') window.__lnTell(t); return; } const d = this.mount(); if (!d || !t) return; this.id = o.id || ''; this.run = o.run; d.querySelector('span').textContent = t; const b = d.querySelector('button'); if (b) b.remove();
+      if (o.act) { const n = document.createElement('button'); n.type = 'button'; n.textContent = o.act; d.appendChild(n); }
+      /* 外框左上的膠囊、右上的「⋯」在窄畫面會擋到，往下移一排 */
+      d.classList.toggle('lo', innerWidth < 1000 || document.body.classList.contains('v15m')); d.classList.add('on'); clearTimeout(this.tm); this.tm = setTimeout(() => this.clear(), o.ms || 5000); },
+    clear(id) { if (id && id !== this.id) return; clearTimeout(this.tm); this.id = ''; if (this.el) this.el.classList.remove('on'); },
+    raw(m) { const s = String(m || '').trim(); if (!s) return false; for (const [re, f] of RULE) if (re.test(s)) { const o = f(); this.say(o.t, o); return true; } return false; },
+    /* 監看舊的兩個出口：#hint 只轉出事的那幾種（平常的「連線中」「換你說」不用跳）；#btToast 全部轉 */
+    watch() { const see = (el, all) => { if (!el || el.__ntW) return; el.__ntW = 1; let last = ''; const f = () => { const s = el.textContent; if (all ? el.style.display === 'none' : s === last) { last = s; return; } last = s; if (!this.raw(s) && all && s) this.say(s, { ms: 5000 }); };
+        new MutationObserver(f).observe(el, { childList: true, characterData: true, subtree: true, attributes: !!all, attributeFilter: all ? ['style'] : undefined }); };
+      see(document.getElementById('hint'), false); const t = document.getElementById('btToast'); if (t) see(t, true); else { const m = new MutationObserver(() => { const x = document.getElementById('btToast'); if (x) { m.disconnect(); see(x, true); } }); m.observe(document.body, { childList: true }); } }
+  };
+  window.__ntNotice = (t, o) => Tell.say(t, o);
+  document.addEventListener('DOMContentLoaded', () => Tell.watch());
+  /* 沒有網路：說清楚還能做什麼，回來了也說一聲。筆記頁和學習頁都載入這支，藏著的那頁不說 */
+  const seen = () => { try { const f = window.frameElement; return !f || f.checkVisibility({ opacityProperty: true, visibilityProperty: true }); } catch (e) { return true; } };
+  let wasOff = false;
+  addEventListener('offline', () => { wasOff = true; if (seen()) Tell.say('沒有網路。筆記照樣能寫，AI 老師要等連上網', { id: 'off', ms: 8000 }); });
+  addEventListener('online', () => { if (wasOff && seen()) Tell.say('網路回來了', { id: 'off', ms: 2200 }); wasOff = false; });
 
   /* ---- 1：登入畫面 ---- */
   const Gate = {
@@ -165,6 +229,8 @@
     try { if (window.NativeMode && NativeMode.themeNow) dark = NativeMode.themeNow() !== 'light'; } catch (e) {}
     if (dark === null) { var v = localStorage.getItem('nt_theme'); dark = v ? v !== 'light' : matchMedia('(prefers-color-scheme: dark)').matches; }
     var bg = dark ? '#1e1e20' : '#ffffff';
+    /* 在 App 外框裡用外框現在的底色，重載學習頁時才不會閃一下黑或白 */
+    try { var P = parent !== window && parent.__v5PalNow && parent.__v5PalNow(); if (P && P.bg) bg = P.bg; } catch (e) {}
     d.classList.add('ntBoot');
     var st = document.createElement('style');
     st.id = 'ntBootCss';
@@ -211,7 +277,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：A 測試版（Sonnet＋先接話）</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixVar='s';window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1102）
+/* Note Things Beta：三段式語音轉接層（build 1222.1131）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -433,6 +499,10 @@ const fixOK = (o, f) => { const a = Array.from(norm(o)), b = Array.from(norm(f))
   const m = new Map(); b.forEach(c => m.set(c, (m.get(c) || 0) + 1)); let k = 0; a.forEach(c => { const v = m.get(c); if (v) { k++; m.set(c, v - 1); } }); return k >= a.length * 0.6; };
 const HOLD_RE = /[0-9A-Za-z.,^_{}()+\-−=<>*\/×÷·²³⁰-⁹ⁿ⁻₀-₉α-ωΑ-Ω°%℃√ ]+$/;
 const meaningful = t => String(t).replace(/[（(\[][^）)\]]*[）)\]]/g, '').replace(/[\s\p{P}\p{S}]/gu, '').length;
+/* 聽寫確認時只改了一個同音字（連鎖率→連鎖律）不用整題重想：8 字以上、一樣長、只差一個字，而且那個字不是數字、單位、英文或「不沒正負」這種會改變意思的字 */
+const near1 = (a, b) => { if (a.length !== b.length || a.length < 8) return false; let d = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) { if (++d > 1 || !/[\u3400-\u9fff]/.test(a[i]) || !/[\u3400-\u9fff]/.test(b[i]) || /[零〇一二兩三四五六七八九十百千萬億半倍不沒無非正負加減乘除大小高低上下左右前後先]/.test(a[i] + b[i])) return false; } return d === 1; };
+/* 叫老師停：整句就只是「暫停／停／等一下／先不要講」才算，後面還有別的話就照常交給老師 */
+const PAUSE_RE = /^(老師)?(請)?(你)?(先)?(暫停|停|停下|停下來|停一下|停一停|等一下|等等|等下|等我一下|等一等|不要講|不要說|不要講話|別講|別說話|休息一下|安靜|閉嘴|stop|pause)(一下)?(老師|喔|哦|了|啦|吧|好嗎|好不好)*$/i;
 const isFiller = t => /^[嗯恩啊阿呃额欸诶哦喔噢唔哎對对好是喔]{1,4}$/.test(norm(t));
 const foreign = t => /[぀-ヿ가-힯Ѐ-ӿ؀-ۿ฀-๿]/.test(t) && !/[一-鿿]{2,}/.test(t);
 /* ---------- 人聲偵測（12/20 Richard：麥克風太靈敏，一點點外界聲音就收進去、打斷老師；小聲講也要聽得到） ----------
@@ -842,7 +912,9 @@ function addAssistant(blocks) { blocks = blocks.filter(b => b && (b.type !== 'te
 function trim() { const H = G.hist; let guard = 0;
   /* 圖片很貴：只留最近 2 張，更早的換成一行字 */
   let imgs = 0; for (let i = H.length - 1; i >= 0; i--) { const c = H[i].content; if (!Array.isArray(c)) continue; for (let j = c.length - 1; j >= 0; j--) if (c[j].type === 'image' && ++imgs > 2) c[j] = { type: 'text', text: '（這裡原本有一張圖片／畫面截圖）' }; }
-  while ((H.length > 60 || (H.length && (H[0].role !== 'user' || H[0].content.some(b => b.type === 'tool_result')))) && guard++ < 200) H.shift(); }
+  /* 12/22 夜：以前超過 60 則後每回合都從最前面刪幾則 → 對話快取每回合整段重寫（又慢又貴）。改成超過才一次刪到剩 40 則，中間十幾回合前面都不變 */
+  const cap = H.length > 60 ? 40 : 60;
+  while ((H.length > cap || (H.length && (H[0].role !== 'user' || H[0].content.some(b => b.type === 'tool_result')))) && guard++ < 200) H.shift(); }
 /* 12/22：工具呼叫沒有配到結果時，Claude 會一直回 400，之後每回合都壞。送出前補上缺的結果、拿掉沒有對應的結果（正常時什麼都不改） */
 function healHist() { const H = G.hist; let fix = 0;
   for (let i = 0; i < H.length; i++) { const m = H[i]; if (!Array.isArray(m.content)) continue;
@@ -921,7 +993,7 @@ class TriLive extends EventTarget {
   /* 搶先回答（還沒確認學生講完）的回合：聲音本來就先收著，但畫圖（show）和換科目（topic）以前會直接送出 →
      學生說「我想學魔術方塊」，聽寫停在「我想學習魔術」時就先畫出「魔術入門」、科目變成「魔術」，作廢後畫面還留著（12/20 截圖）。
      現在這段期間的工具呼叫也先收著，確認句子一樣才送出；作廢就丟掉。 */
-  emit(o) { if (this.readyState !== 1) return; { const T = this.turn; if (o && o.toolCall && T && !T.over && T.spec) { (T.spec.held = T.spec.held || []).push(o); return; } } const ev = new MessageEvent('message', { data: JSON.stringify(o) }); try { this.onmessage && this.onmessage(ev); } catch (e) { console.error(e); } this.dispatchEvent(ev); }
+  emit(o) { if (this.readyState !== 1) return; { const T = this.turn; if (o && o.toolCall && T && !T.over && T.spec) { (T.spec.held = T.spec.held || []).push(o); this.preArm(T, o); return; } } const ev = new MessageEvent('message', { data: JSON.stringify(o) }); try { this.onmessage && this.onmessage(ev); } catch (e) { console.error(e); } this.dispatchEvent(ev); }
   close(code, reason) { if (this.readyState >= 2) return; try { window.__mixLearner && window.__mixLearner.flush('下課'); } catch (e) {} try { window.__mixResume && window.__mixResume.reset(); } catch (e) {} try { window.__mixLesson && window.__mixLesson.end('下課'); } catch (e) {} this.readyState = 3; this.hush(); this.abortTurn(); try { this.stt && this.stt.close(); } catch (e) {}
     const ev = new CloseEvent('close', { code: code || 1000, reason: reason || '', wasClean: true }); let by = ''; try { by = String(new Error().stack || '').split('\n').slice(2, 6).map(l => (l.match(/at ([\w.$<>]+)/) || [])[1]).filter(x => x && !/^(Object|close|TriLive)/.test(x)).slice(0, 3).join('←'); } catch (e) {}
     Log.add('連線', '關閉 ' + (code || 1000) + (reason ? '：' + reason : '') + (by ? '（由 ' + by + '）' : ''));
@@ -979,16 +1051,19 @@ class TriLive extends EventTarget {
   specArm(t) { this.specT = t; clearTimeout(this.specTm); this.specTm = setTimeout(() => this.specGo(), +LS.get('vlab_spec_ms', '300') || 300); }
   specGo() { const t = this.specT; if (!t || this.vc || this.playing()) return;
     if (this.V && now() - this.V.loud < 250) { this.specTm = setTimeout(() => this.specGo(), 120); return; }
-    const n = norm(t); if (n.length < 3 || isFiller(t)) return;
+    const n = norm(t); if (n.length < 3 || isFiller(t) || PAUSE_RE.test(n)) return;
     /* 上一句還沒開口就又在講：不搶先，等聽寫確認後跟上一句合成同一句（onCommit） */
     { const P = this.turn; if (MERGE() && P && !P.over && !P.firstAudio && P.utt) return; }
     const h0 = G.hist.length, img = G.img; addUser(userText(t)); Log.add('搶先', '先照聽到的開始想：' + t.slice(0, 40));
     this.startTurn({ opener: true, lat: { t0: (this.lat && this.lat.pLast) || now() }, why: '學生說話', text: t, spec: { n, h0, img, text: t } });
     const T = this.turn; setTimeout(() => { if (this.turn === T && T.spec) this.specOk(T, '聽寫 2.5 秒沒確認，直接開口'); }, 2500); }
+  /* 提早想：字又停住 0.25 秒（合起來約 0.55 秒）還沒變，就先讓分鏡老師開始寫，結果收著等聽寫確認（mix-voice __mixPre） */
+  preArm(T, o) { const c = ((o.toolCall || {}).functionCalls || []).find(f => f.name === 'show' && /^fd/.test(f.id || '')); if (!c || !window.__mixPre || !MSYNC()) return;
+    setTimeout(() => { if (this.turn === T && T.spec && !T.cut) { T.pre = true; try { window.__mixPre.start((c.args || {}).request, planTranscript()); } catch (e) {} } }, +LS.get('mixa_pre_ms', '250') || 250); }
   specOk(T, why) { const S = T.spec; if (!S) return; T.spec = null; if (/沒確認/.test(why)) T.unconf = true; Log.add('搶先', why + '（省 ' + ((now() - S.t) / 1000).toFixed(2) + ' 秒）');
     (S.held || []).forEach(o => this.emit(o));
     S.buf.forEach(([a, al]) => T.out(a, al)); if (S.fin) T.endTts(); }
-  specDrop(T, why) { const S = T.spec; if (!S) return; this.abortTurn(); G.hist.length = S.h0; if (S.img && !G.img) G.img = S.img; Log.add('搶先', '作廢：' + why); }
+  specDrop(T, why) { const S = T.spec; if (!S) return; if (T.pre) try { window.__mixPre.drop(); } catch (e) {} this.abortTurn(); G.hist.length = S.h0; if (S.img && !G.img) G.img = S.img; Log.add('搶先', '作廢：' + why); }
   /* ---- 語音實驗版：關鍵詞（每回合講完在背景更新，有變就在安靜時重連聽寫） ---- */
   /* 左側科目（12/20 Richard：上課內容沒有加到左側科目）。根因：科目是靠老師自己呼叫 topic 工具建立的，
      MIX A 的提示詞要老師「要教內容就先呼叫 show」，老師常只呼叫 show、漏掉 topic，左側就一直空著。
@@ -1078,7 +1153,7 @@ class TriLive extends EventTarget {
     if (t && SV.on()) { const ms = SV.mineMs(svT0, now()); if (ms < SV.need()) { Log.add('聽寫', '忽略（不是你在講話，人聲 ' + ms + ' 毫秒）：' + t); const T = this.turn; if (T && !T.over && T.spec) this.specDrop(T, '背景聲音'); this.lat = {}; return; } }
     if (t && !this.playing() && !this.vc && this.echoTail() && this.recentEcho(t)) { Log.add('聽寫', '忽略（老師剛講完的回音）：' + t); const T = this.turn; if (T && !T.over && T.spec) this.specDrop(T, '是回音'); this.lat = {}; return; }
     { const T = this.turn; if (T && !T.over && T.spec) { const a = norm(t), b = T.spec.n;
-        if (a === b || (a.startsWith(b) && a.length - b.length <= 1)) { /* 12/22：先讓 App 知道是學生開口，再放出畫圖要求；以前順序相反，App 以為「沒人問就再畫一次」把圖丟掉，等 8 秒重畫 */
+        if (a === b || (a.startsWith(b) && a.length - b.length <= 1) || near1(a, b)) { /* 12/22：先讓 App 知道是學生開口，再放出畫圖要求；以前順序相反，App 以為「沒人問就再畫一次」把圖丟掉，等 8 秒重畫 */
           T.utt = t; T.h0 = T.spec.h0; T.img = T.spec.img; this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); try { window.__mixCloud && window.__mixCloud.heard(t); } catch (e) {} this.specOk(T, '聽寫確認一樣，開口'); this.lat = {}; return; }
         this.specDrop(T, '確認的字不一樣：' + t.slice(0, 30)); } }
     if (!t || foreign(t) || !meaningful(t)) { this.lat = {}; return; }
@@ -1089,6 +1164,7 @@ class TriLive extends EventTarget {
     /* 老師還在想（沒出聲）時的「嗯」「啊」不算補講：不要因為這種聲音把想到一半的回答重來 */
     { const P = this.turn; if (P && !P.over && !this.heardNow() && (isFiller(t) || isNoise(t))) { Log.add('聽寫', '忽略（老師在想，你只是語助詞）：' + t); this.lat = {}; return; } }
     if (!this.playing() && !(this.cont && this.cont.pending) && isNoise(t)) { Log.add('聽寫', '忽略（老師沒在等回答，只是語助詞或雜音）：' + t); this.lat = {}; return; }
+    if (this.pauseCmd(t)) return;
     const lat = { t0: now(), vad: this.lat.pLast ? now() - this.lat.pLast : null }; this.lat = {}; const said = t;
     /* 老師還沒開口，你又補講：前一回合作廢，兩段合成一句重新想（不然老師只拿到半句，就會問「你是說…？」） */
     { const P = this.turn; if (MERGE() && P && !P.over && !P.firstAudio && P.utt && P.h0 != null && now() - (P.lat.t0 || 0) < 45000) {
@@ -1099,6 +1175,12 @@ class TriLive extends EventTarget {
     if (SV.on()) SV.learn(svT0, now());
     const h0 = G.hist.length, img = G.img; addUser(userText(t)); this.startTurn({ opener: true, lat, why: '學生說話', text: t }); if (this.turn) { this.turn.h0 = h0; this.turn.utt = t; this.turn.img = img; } }
   /* 12/22：講義整理好了 → 程式直接用老師的聲音講一句，不經過大腦（以前大腦收到常只回「略」，學生不知道整理好了）。下一段分鏡先講過就不重複。 */
+  /* 12/22 夜 根因：只說「暫停」會先送去大腦想，幾秒後老師照樣自己往下教。Richard：「我說什麼他就一定要照做」
+     → 程式直接停：聲音、畫面停在這格，不叫 AI、不再自動接著教或催你；你說「繼續」（或問別的）才接著上。 */
+  pauseCmd(t) { if (LS.get('mixa_pausecmd', '1') === '0' || !PAUSE_RE.test(norm(t))) return false; const busy = this.playing() || this.vc;
+    if (this.vc) { clearTimeout(this.vc.timer); this.vc = null; } this.interrupt('你說「' + t.slice(0, 8) + '」'); clearTimeout(this.contTm); if (this.cont) { this.cont.pending = false; this.cont.n = 0; } this.queue = []; this.lat = {};
+    this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); addUser(userText(t)); addAssistant([{ type: 'text', text: '（照學生說的停下來等他，等他開口才繼續。）' }]);
+    Log.add('接著教', '你說停：' + (busy ? '馬上停' : '不再自動往下教') + '，等你開口'); try { window.__mixWait && window.__mixWait(0); window.__triHint && window.__triHint('已停下，說「繼續」接著上', 4000); } catch (e) {} return true; }
   hoSay(t) { const H = window.__hoDone || (window.__hoDone = {}), say = '你的講義整理好了，想看哪一題，直接跟我說題號就可以。'; addUser(userText(t)); Log.add('程式', '講義整理好了' + (H.told ? '（剛才已經告訴你）' : '：直接說一句'));
     if (H.told) { addAssistant([{ type: 'text', text: '（已經告訴學生講義整理好了。）' }]); return; }
     H.told = true; this.startTurn({ opener: true, lat: { t0: now() }, why: '程式提示', fixed: say }); }
@@ -1106,6 +1188,7 @@ class TriLive extends EventTarget {
     if (/不用回應|不要回應|不用回覆|不需要回應/.test(t) && sys) { if (this.turn) this.turn.later.push(t); else addUser([{ type: 'text', text: t }]); Log.add('程式', '備註（不回應）：' + t.slice(0, 40)); return; }
     if (HO_RE.test(t)) { window.__hoDone = { t: Date.now(), told: false }; if (!this.turn || this.turn.over) { this.hoSay(t); return; } }
     if (sys && this.turn && !this.turn.over) { this.queue.push(t); Log.add('程式', '排隊：' + t.slice(0, 40)); return; }
+    if (!sys && this.pauseCmd(t)) return;
     if (!sys) { if (this.cont) this.cont.n = 0; clearTimeout(this.contTm); }
     if (!sys && this.playing()) this.interrupt('打字');
     Log.add(sys ? '程式' : '學生打字', t.slice(0, 80));
@@ -1342,6 +1425,7 @@ class TriLive extends EventTarget {
       if (T.cut) return; T.pendUses = null;
       addUser(uses.map((u, i) => ({ type: 'tool_result', tool_use_id: u.id, content: Array.isArray(outs[i]) ? outs[i] : String(outs[i] || 'ok').slice(0, 9000) })));   /* 12/20：cloud_read 一頁最多 8000 字，以前這裡切到 6000，每頁最後四分之一老師永遠看不到 */
       if (uses.every(u => u.name === 'show' || u.name === 'topic') && uses.some(u => u.name === 'show') && asked()) { stopAsk = true; Log.add('同步', '這段已經問了學生，等他回答（不再多叫一次大腦）'); }
+      if (T.held) stopAsk = true;   /* 第 4 段留到下一回合：不必再叫一次大腦只為了聽它說「略」 */
       if (T.later.length) { addUser([{ type: 'text', text: T.later.join('\n') }]); T.later = []; } }
     T.llmDone = true; T.curTools = [];
     if (T.later.length) { addUser([{ type: 'text', text: T.later.join('\n') }]); T.later = []; }
@@ -1353,9 +1437,9 @@ class TriLive extends EventTarget {
 
   callTool(T, b) { if (b.name === 'topic') T.topicCalled = true; if (b.name === 'show') try { window.__mixLearner && window.__mixLearner.show(b.input); window.__mixResume && window.__mixResume.show(b.input); } catch (e) {} if (window.__mixLearner && window.__mixLearner.own(b.name)) { T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: window.__mixLearner.call(b.name, b.input || {}, G.hist, T) }); Log.add('工具', b.name + '（學習檔案）'); return; } if (window.__mixLesson && window.__mixLesson.own(b.name)) { T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: window.__mixLesson.call(b.name, b.input || {}) }); Log.add('工具', b.name + '（上課紀錄）'); return; } if (window.__mixCloud && window.__mixCloud.own(b.name)) { T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: window.__mixCloud.call(b.name, b.input || {}) }); Log.add('工具', b.name + '（雲端）'); return; } let res; let p = new Promise(r => { res = r; }); T.wait[b.id] = out => { delete T.wait[b.id]; res(out); };
     if (MSYNC() && b.name === 'show') { T.shows = (T.shows || 0) + 1;
-      if (T.shows > 3) { delete T.wait[b.id]; T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: Promise.resolve('（這回合已經講了三段，這次先不畫：現在只輸出「略」一個字（不會念出來），結束這回合。學生聽完後，程式會自動請你接著教下一段。）') }); Log.add('同步', '這回合第 4 段，先結束這回合，念完再自動接著教'); return; }
+      if (T.shows > 3) { T.held = true; delete T.wait[b.id]; T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: Promise.resolve('（這回合已經講了三段，這一段先不畫，還沒教。學生快聽完時，程式會請你接著教，那時再從這一段開始。）') }); Log.add('同步', '這回合第 4 段，先結束這回合，念完再自動接著教'); return; }
       const np = this.narExpect(T), ap = p.then(out => { np.q.drop(); return out; });   /* App 回覆時還沒開始畫（被 App 擋掉）就不用等旁白 */
-      p = Promise.all([ap, np]).then(([out, nt]) => nt ? '（畫面和講解已經在播：畫圖助手照你的 request 寫好這段講解，正用你的聲音念給學生聽，畫面跟著念到的地方換。學生會聽到：「' + nt.slice(0, 1500) + '」。不要重講這段。' + (T.narAsk ? '這段最後已經問了學生問題，現在什麼都不要輸出，等他回答。' : '這段沒有問學生問題：直接呼叫 show 接著教下一個新的重點，不要問他要不要繼續；整個主題都講完了，就呼叫 show（request 寫：小結這個主題，最後問他一題）。不要說「我在這裡收尾」「沒有下一個重點」這種跟學生無關的話。') + '）' : out); }
+      p = Promise.all([ap, np]).then(([out, nt]) => nt ? '（畫面和講解已經在播：畫圖助手照你的 request 寫好這段講解，正用你的聲音念給學生聽，畫面跟著念到的地方換。學生會聽到：「' + nt.slice(0, 1500) + '」。不要重講這段。' + (T.narAsk ? '這段最後已經問了學生問題，現在什麼都不要輸出，等他回答。' : '這段沒有問學生問題：直接呼叫 show 接著教下一個新的重點，不要問他要不要繼續；整個主題都講完了，就呼叫 show（request 寫：小結這個主題，最後問他一題）。不要說「我在這裡收尾」「沒有下一個重點」這種跟學生無關的話。') + '）' : /^\s*ok\s*$/i.test(String(out)) ? ((T.dup = (T.dup || 0) + 1) < 3 && T.shows--, Log.add('同步', '這段跟剛才的一樣，沒有畫也沒有念，請老師換下一個重點'), '（這段跟剛才的幾乎一樣，沒有畫也沒有念。直接呼叫 show 教下一個還沒講過的重點，request 寫清楚新內容；已經沒有新內容就只輸出「略」。）') : out); }
     T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p });
     Log.add('工具', b.name + ' ' + JSON.stringify(b.input).slice(0, 120));
     this.emit({ toolCall: { functionCalls: [{ id: b.id, name: b.name, args: b.input || {} }] } });
@@ -1407,13 +1491,19 @@ class TriLive extends EventTarget {
     if (this.cont.n >= 8) { Log.add('接著教', '連續自動接著教 8 次都沒人回應，先停下'); return; }
     const chk = () => { if (this.turn !== T || this.vc || this.readyState !== 1) return; const t = now();
       const quiet = t - Math.max(this.playEnd, (this.V && this.V.loud) || 0, this.lat.pLast || 0);
-      if (quiet < (+LS.get('mixa_cont_ms', '1200') || 1200)) { this.contTm = setTimeout(chk, 200); return; }
+      /* 12/22 夜：以前等聲音全部播完再過 1.2 秒，才開始想下一段 → 每段中間空白好幾秒。現在剩 9 秒就先想，寫好排在後面接著播；你一開口照樣停 */
+      const lead = +LS.get('mixa_lead_ms', '9000'), mine = t - Math.max((this.V && this.V.loud) || 0, this.lat.pLast || 0), early = lead > 0 && this.playEnd - t > 0 && this.playEnd - t < lead && mine > 1200 && !this.queue.length;
+      if (!early && quiet < (+LS.get('mixa_cont_ms', '1200') || 1200)) { this.contTm = setTimeout(chk, 200); return; }
       this.cont.n++; Log.add('接著教', '老師沒問問題、你也沒開口 → 接著教（連續第 ' + this.cont.n + ' 次）');
       this.onText('（系統：學生在聽，沒有開口，代表聽懂了。接著教這個主題下一個還沒講過的新重點：直接呼叫 show（request 寫清楚這段要教什麼）。不要重講剛才的內容，不要問他要不要繼續。整個主題都講完了，才小結並出一題考他。）'); };
     this.contTm = setTimeout(chk, 300); }
 
   /* 打斷：停大腦、停念稿、告訴 App（它會停掉播放），把學生沒聽到的部分記進對話 */
-  interrupt(why) { const T = this.turn; this.playEnd = 0; this.nomEnd = 0; this.pmap = []; (this.cueTs || []).forEach(t => { t.cueStop = true; }); this.cueTs = []; this.echoUntil = Math.min(this.echoUntil || 0, now() + 800); if (T) T.cueStop = true;   /* 語音同步：聲音停了，畫面也停在這格 */ this.emit({ serverContent: { interrupted: true } });
+  /* 正在播的是哪一段、第幾格（老師常先寫好後面兩三段，最後寫的不一定是正在念的） */
+  playingNar(T) { if (!T || now() > this.playEnd + 150) return null; return this.liveNar(T).find(x => !x.audDone && x.k >= 0) || null; }
+  interrupt(why) { const T = this.turn; { const pn = MSYNC() ? this.playingNar(T) : null; if (pn) { const k = Math.max(0, pn.cur); try { window.__mixCutSegs && window.__mixCutSegs(pn.id, k); } catch (e) {}
+      /* 回合寫完、聲音還在播時被打斷：對話紀錄寫的是「整段都講了」，補記學生只聽到哪裡 */
+      if (T.over) { const l = lastMsg(); if (l && l.role === 'assistant' && Array.isArray(l.content)) l.content = l.content.concat([{ type: 'text', text: '（學生只聽到「' + this.heardOf(pn).slice(-60) + '」就插話了，後面還沒聽到。）' }]); } } } this.playEnd = 0; this.nomEnd = 0; this.pmap = []; (this.cueTs || []).forEach(t => { t.cueStop = true; }); this.cueTs = []; this.echoUntil = Math.min(this.echoUntil || 0, now() + 800); if (T) T.cueStop = true;   /* 語音同步：聲音停了，畫面也停在這格 */ this.emit({ serverContent: { interrupted: true } });
     if (VAR() === 's' && T) { const nl0 = T.narList || [], n0 = nl0[nl0.length - 1]; if (n0 && !n0.audDone) HUB.cut = { id: n0.id, k: Math.max(0, n0.cur), t: Date.now() }; }   /* A 版：記下分鏡講到哪一格被打斷（回合寫完、聲音還在播也算），下一段先回答再接回來 */
     if (!T || T.over) { Log.add('打斷', why + '（停播放）'); return; }
     T.over = true; T.cut = true; try { T.ac.abort(); } catch (e) {} T.tts.cancel(); Log.add('打斷', why);
@@ -1787,6 +1877,8 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   let shows = [];
   function addTopic(n, s) { s = clip(s, 40); if (!s) return; const r = slot(n); const i = r.top.indexOf(s); if (i >= 0) r.top.splice(i, 1); r.top.push(s); while (r.top.length > TOP_MAX) r.top.shift(); }
   function show(input) { if (off() || !input) return; const q = String(input.request || input.req || '').trim(); if (q) shows.push(q); }
+  /* 插話時：排在後面、學生根本沒聽到的段落，不算教過（不然下次接續會跳過它） */
+  function unheard(qs) { try { const n = name(), r = n && D[n]; (qs || []).forEach(q => { q = String(q || '').trim(); if (!q) return; shows = shows.filter(x => x !== q); if (!r) return; const s = clip(q.split(/[，。；;,:：\n]/)[0], 40), i = r.top.indexOf(s); if (i >= 0) r.top.splice(i, 1); }); if (r) save(); } catch (e) {} }
   function turn(T, hist) {
     if (off() || !T) return; const n = name(); if (!n) { shows = []; return; }
     let u = '';
@@ -1853,7 +1945,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   function picked() { armed = true; thaw(); sbN = 0; lesFor = ''; loadLessons(name()); }
   setTimeout(() => { try { loadLessons(name()); } catch (e) {} }, 1500);
 
-  window.__mixResume = { armed: () => armed, block, ctx, sbNote, turn, show, picked, thaw, reset, gone, exportR, mergeR, name, _data: () => D };
+  window.__mixResume = { armed: () => armed, block, ctx, sbNote, turn, show, unheard, picked, thaw, reset, gone, exportR, mergeR, name, _data: () => D };
 })();
 
 </script><script id="mxLearner">
@@ -3765,7 +3857,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
     const s = srv(); if (!s) return Promise.resolve(null);
     if (inflight) return inflight;
     inflight = realFetch(s.base + '/usage', { headers: { authorization: 'Bearer ' + s.token() }, cache: 'no-store' })
-      .then(r => r.json()).then(j => { if (j && j.ok) { SV = j; SVt = now(); SVerr = ''; } else SVerr = (j && j.error) || '讀不到'; })
+      .then(r => r.json()).then(j => { if (j && j.ok && j.today && j.thisMonth) { SV = j; SVt = now(); SVerr = ''; } else SVerr = (j && j.error) || '讀不到'; })
       .catch(e => { SVerr = '連不到伺服器'; }).finally(() => { inflight = null; paint(); refreshPanel(); });
     return inflight;
   }
@@ -15188,6 +15280,7 @@ function mount(st,spec){const s=JSON.parse(JSON.stringify(spec));(s.actors||[]).
   if(!st.g){const r=String(Board.run('scene',{spec:s})||'');if(/^error/.test(r)){st.err=r;return false;}st.g=lastKin();if(st.g){try{st.g.classList.remove('v15old','bl');}catch(e){}st.p=st.g.__kin;addFs(st.g);st.g.__v15t=Date.now();st.g.__v15ed=0;}return !!st.p;}
   const p=st.p;if(!p)return false;try{const t=p.t,was=p.playing||p.wantPlay||p.t>=p.scene.duration-1e-3,rel=new Set(p.released||[]);p.load(s);p.released=rel;p.seek(t);if(was&&!p.playing)p.play();
     st.g.__kspec=s;if(st.g.__op)st.g.__op[1]={spec:s};st.g.dataset.txt=String(s.title||'');addFs(st.g);return true;}catch(e){console.warn('[v15] load',e);return false;}}
+V15.reqSame=(a,b)=>{const f=t=>String(t||'').replace(/[\s，。；：、,.;:]/g,'');a=f(a);b=f(b);if(!a||!b)return false;if(a===b)return true;if((a.match(/\d+|[一二三四五六七八九十上中下左右正負]/g)||[]).join()!==(b.match(/\d+|[一二三四五六七八九十上中下左右正負]/g)||[]).join())return false;const g=t=>{const o=new Set();for(let i=0;i+1<t.length;i++)o.add(t.slice(i,i+2));return o;};const A=g(a),B=g(b);let k=0;A.forEach(x=>{if(B.has(x))k++;});return k/Math.max(1,A.size,B.size)>=0.85;};
 V15.reqSim=(a,b)=>{a=String(a||'').replace(/\s/g,'');b=String(b||'').replace(/\s/g,'');const g=t=>{const o=new Set();for(let i=0;i+1<t.length;i++)o.add(t.slice(i,i+2));return o;};const A=g(a),B=g(b);if(!A.size||!B.size)return 0;let k=0;A.forEach(x=>{if(B.has(x))k++;});return k/Math.min(A.size,B.size);};
 /* 第 3 輪：上傳的照片原本 10 分鐘內每張圖都附給畫圖模型 → 換主題後還一直畫照片裡的題目。改成上傳後 90 秒內、或要求裡講到題目／照片（5 分鐘內）才附；換科目就不再附 */
 V15.imgFor=req=>{const L=V15.lastImg;if(!L||!V15.beta)return L&&Date.now()-L.t<600000?L.data:'';const dt=Date.now()-L.t;return (dt<90000||(dt<300000&&/題|照片|圖片|上傳|作業|講義|考卷|這張|課本/.test(String(req||''))))?L.data:'';};
@@ -15737,8 +15830,18 @@ const SBV=(()=>{
   /* 這堂課講過什麼（依序）：分鏡老師只看得到最近三段，常把前面講過的又講一次。每段寫完記下標題和每格第一句，換科目就清掉 */
   const COV={sj:null,list:[]};
   function covAdd(a){try{const sj=subjNow();if(COV.sj!==sj){COV.sj=sj;COV.list=[];}const pts=(a.frames||[]).map(x=>String((x.final||x.raw||{}).say||'').split(/[。！？!?]/)[0].slice(0,28)).filter(Boolean);if(!pts.length)return;
-    COV.list.push((a.title?a.title+'：':'')+pts.join('／'));while(COV.list.length>14)COV.list.shift();}catch(e){}}
-  function covTxt(){try{const sj=subjNow();if(COV.sj!==sj||!COV.list.length)return '';let t=COV.list.map((x,i)=>(i+1)+'. '+x).join('\n');if(t.length>1500)t=t.slice(-1500);return t;}catch(e){return '';}}
+    if(a.cutK!=null)pts.length=Math.min(pts.length,a.cutK+1);if(!pts.length)return;const it={id:a.h?a.h.id:'',head:a.title?a.title+'：':'',pts};COV.list.push(it);while(COV.list.length>14)COV.list.shift();}catch(e){}}
+  /* 12/22 夜 根因：分鏡一寫完就記成「講過了」、大綱也往下一節推，但學生插話時後面幾格根本還沒聽到 → 之後老師以為教過，直接跳過那段內容。
+     現在：被打斷時照「真的念到第幾格」改回來——沒聽到的格不算講過、還沒聽完就不算教完一節；沒講完的重點留著，回答完學生再接回去。mixa_cutback=0 關。 */
+  let CUT=null;
+  window.__mixCutSegs=(id,k)=>{try{if(LSG('mixa_cutback')==='0')return;const all=WQ.concat(A&&!WQ.includes(A)?[A]:[]).filter(x=>x&&x.h),i=all.findIndex(x=>x.h.id===id);if(i<0)return;
+      const rem=[];let undone=false;all.slice(i).forEach((x,j)=>{const h=j?-1:k;x.cutK=h;x.frames.slice(h+1).forEach(f=>{const y=(f.final||f.raw||{}).say;if(y)rem.push(String(y));});if(x.frames.length>h+1||!x.done)undone=true;
+        COV.list=COV.list.map(c=>c.id===x.h.id?Object.assign({},c,{pts:c.pts.slice(0,h+1)}):c).filter(c=>c.pts.length);
+        if(x.frames.length>h+1&&x.back){try{x.back();}catch(e){}x.back=null;}});
+      const s=all[i],pq=(stuOf(s.q)||s.title||s.q.slice(0,60)).slice(0,80);CUT=undone?{t:Date.now(),pq,k,n:s.frames.length,done:s.done,rem}:null;if(CUT)log('MIX A','被打斷：聽到第 '+(k+1)+' 格，後面 '+rem.length+' 格記成還沒講');try{window.__mixResume&&window.__mixResume.unheard(all.slice(i).filter(x=>x.cutK<0).map(x=>x.q));}catch(e){}olDraw();}catch(e){}};
+  function cutTxt(use){const c=CUT;if(!c||Date.now()-c.t>180000)return '';if(use)CUT=null;
+    return '\n\n【剛才被打斷】上一段（講「'+c.pq+'」）只講到第 '+(c.k+1)+' 格，學生就插話了。'+(c.rem.length?'還沒講到的部分：'+c.rem.join(' / ').slice(0,700).replace(/[。\s]+$/,'')+'。':'')+'這次先完全照學生剛說的做；如果剛才那段還沒講完、而且跟現在的內容相關，就用一句話接回去（例如「好，我們回到剛才那張圖」），把沒講完的重點接著講完（可以把剛才那張圖畫回來），不要從頭重講。學生說跳過、換題或改問別的主題就不用接回。';}
+  function covTxt(){try{const sj=subjNow();if(COV.sj!==sj||!COV.list.length)return '';let t=COV.list.map((x,i)=>(i+1)+'. '+x.head+x.pts.join('／')).join('\n');if(t.length>1500)t=t.slice(-1500);return t;}catch(e){return '';}}
   const subjNow=()=>{try{return String(V15.subj||'');}catch(e){return '';}};
   const routeTxt=()=>{try{const r=V15.route;return r&&Array.isArray(r.secs)&&r.secs.length?r.secs.map((x,i)=>(i+1)+'. '+String(x).slice(0,60)).join('\n'):'';}catch(e){return '';}};
   /* 大綱當骨架（12/21 Richard：「先列出幾個大綱規劃給使用者選擇」「所有內容都以結構化的方式教學，不是東一塊西一塊」）。
@@ -15785,13 +15888,13 @@ const SBV=(()=>{
     if(OL.skip||covTxt())return '';
     return '\n\n【開課先給路線】這堂課還沒有大綱。如果學生是要開始學一個主題、一個觀念或一章（不是問一個小問題、不是在做一題具體的題目、也沒說不用大綱），這次先不要開始教：只寫 1～2 格，第 0 格放一張 compare 或 card，列出 2～3 條不同的學習路線（依主題取名，例如「從零慢慢學」「重點總覽」「直接做題」），每條 3～6 節、前一節是後一節的基礎，連成一條線；say 簡短說每條差在哪、適合什麼樣的人；ask 問他想走哪一條（也可以說他想怎麼學）。'+
       '並在 JSON 最外層加 "plans":[{"name":"路線名稱","secs":["第 1 節標題","第 2 節標題"]}]（節標題每個 4～14 字）。學生只是問一個具體的小問題、在解一題題目、或說不用大綱直接教，就照常回答，不寫 plans（說不用大綱時加 "no_plan":true）。';}
-  function olTake(sp){if(!OLON()||!sp)return;olSync();let ch='';
+  function olTake(sp,a){if(!OLON()||!sp)return;olSync();let ch='';
     try{const okP=p=>p&&Array.isArray(p.secs)&&p.secs.filter(Boolean).length>=2;
       if(Array.isArray(sp.plans)){const ps=sp.plans.filter(okP).slice(0,4).map(p=>({name:olT(p.name)||'路線',secs:p.secs.filter(Boolean).slice(0,8).map(olT)}));if(ps.length){OL.plans=ps;OL.secs=null;OL.cur=0;ch='給了 '+ps.length+' 條路線';}}
       if(sp.no_plan){OL.skip=true;ch=ch||'學生不要大綱';}
       const pk=parseInt(sp.pick,10);if(OL.plans&&pk>=1&&pk<=OL.plans.length){const p=OL.plans[pk-1];OL.secs=p.secs.slice();OL.name=p.name;OL.cur=0;OL.plans=null;ch='選了「'+p.name+'」（'+OL.secs.length+' 節）';
         try{V15.route={topic:V15.subj||'',secs:OL.secs.slice(),t:Date.now(),src:'outline'};}catch(e){}}
-      else if(sp.sec_done&&OL.secs&&OL.cur<OL.secs.length){OL.cur++;ch=OL.cur>=OL.secs.length?'大綱全部教完':'第 '+OL.cur+' 節教完，進第 '+(OL.cur+1)+' 節';}
+      else if(sp.sec_done&&!(a&&a.cutK!=null)&&OL.secs&&OL.cur<OL.secs.length){OL.cur++;{const s0=OL.secs,c0=OL.cur;if(a)a.back=()=>{if(OL.secs===s0&&OL.cur===c0){OL.cur=c0-1;tlog('大綱','第 '+c0+' 節還沒聽完就被打斷，留在這一節');}};}ch=OL.cur>=OL.secs.length?'大綱全部教完':'第 '+OL.cur+' 節教完，進第 '+(OL.cur+1)+' 節';}
     }catch(e){}
     if(ch){log('MIX A','大綱：'+ch);olDraw();}}
   /* 照講義教（12/21 Richard 按卡「照建議做講義模式」：丟一張圖片或一份講義，叫老師照著一題一題教，不能偏移、不能漏）。
@@ -15813,13 +15916,13 @@ const SBV=(()=>{
   const qNo=it=>{const m=(it.t+' ').match(new RegExp('第\\s*('+NUMC+')\\s*題'))||it.x.slice(0,40).match(new RegExp('第\\s*('+NUMC+')\\s*題'))||it.x.match(new RegExp('^\\s*(?:題目|題|Q)?\\s*[（(]?('+NUMC+')\\s*[)）.、．:：]','i'));return m?cnN(m[1]):NaN;};
   /* 學生這句話講的是哪一題：說得出題號而且只有一段符合才由程式決定；兩大題都有第 1 題這種分不出來的，交給老師在回覆開頭寫 mat_q */
   function matPick(stu,a){if(!MAT.items.length||!stu)return;const m=stu.match(new RegExp('第\\s*('+NUMC+')\\s*題(?!目)'));let to=-1;
-    if(m){const n=cnN(m[1]),L=MAT.items.map((x,i)=>!x.info&&qNo(x)===n?i:-1).filter(i=>i>=0);if(L.length===1)to=L[0];else if(L.length>1&&!L.includes(MAT.pin)){MAT.pin=-1;qDraw();}}
+    if(m){const n=cnN(m[1]),L=MAT.items.map((x,i)=>!x.info&&qNo(x)===n?i:-1).filter(i=>i>=0);if(L.length===1)to=L[0];else if(L.length>1&&!L.includes(MAT.pin)){MAT.pin=-1;if(!DRY)qDraw();}}
     else if(/下一題/.test(stu)&&!/沒有下一題/.test(stu)){const b=MAT.on?MAT.cur:MAT.pin;if(b>=0){to=qNext(b);if(to>=MAT.items.length){if(MAT.on)MAT.cur=to;a.matMoved=true;to=-1;}}}
     else if(/上一題/.test(stu)){const b=MAT.on?MAT.cur:MAT.pin;if(b>0)to=qPrev(b);}
     else if(ORIG_RE.test(stu)&&MAT.pin<0&&!MAT.on){const L=MAT.items.map((x,i)=>x.info?-1:i).filter(i=>i>=0);if(L.length===1)to=L[0];}
-    if(to>=0){if(MAT.on){MAT.cur=to;a.matMoved=true;olDraw();}qPin(to,'學生指定');}
+    if(to>=0){if(MAT.on){MAT.cur=to;a.matMoved=true;if(!DRY)olDraw();}qPin(to,'學生指定');}
     else if(MAT.on&&MAT.pin<0&&MAT.cur<MAT.items.length&&!m)qPin(MAT.cur,'照講義教');}
-  function qPin(i,why){if(!(i>=0&&i<MAT.items.length))i=-1;if(i>=0)MAT.idle=0;if(i===MAT.pin)return;MAT.pin=i;tlog('講義',i<0?'收起題目原文':'顯示原文：'+MAT.items[i].t+'（'+why+'）');qDraw();}
+  function qPin(i,why){if(!(i>=0&&i<MAT.items.length))i=-1;if(i>=0)MAT.idle=0;if(i===MAT.pin)return;MAT.pin=i;if(DRY)return;tlog('講義',i<0?'收起題目原文':'顯示原文：'+MAT.items[i].t+'（'+why+'）');qDraw();}
   const matAll=()=>MAT.items.reduce((n,x)=>n+x.x.length,0)<=MATCAP;
   const matUse=stu=>MAT.idle<4||/講義|題|考卷|檔案|簡答|問答|選擇|填充|原文|課文|第.{1,3}頁/.test(stu||'');
   function matSys(stu){if(!MATON()||!MAT.items.length||!matAll()||!matUse(stu))return '';
@@ -15879,7 +15982,7 @@ const SBV=(()=>{
   function matTake(sp,a){if(!MATON()||!sp||!MAT.items.length)return;let ch='';const n=MAT.items.length;if(sp.mat_q!=null&&!(a&&a.matQ))matQ(sp.mat_q,a||{});
     const go=parseInt(sp.mat_go,10);if(sp.mat_on&&!MAT.on){MAT.on=true;MAT.cur=MAT.pin>=0?MAT.pin:qNext(-1);ch='開始照講義教';}
     if(go>=1&&go<=n){MAT.on=true;MAT.cur=go-1;ch='跳到第 '+go+' 題';}
-    else if(sp.mat_done&&MAT.on&&MAT.cur<n&&!(a&&a.matMoved)){MAT.cur=qNext(MAT.cur);ch=MAT.cur>=n?'講義全部教完':'教完一題，下一題是 '+MAT.items[MAT.cur].t;if(a)a.matNext=MAT.cur;}
+    else if(sp.mat_done&&!(a&&a.cutK!=null)&&MAT.on&&MAT.cur<n&&!(a&&a.matMoved)){const m0=MAT.cur;MAT.cur=qNext(MAT.cur);if(a){const m1=MAT.cur,b0=a.back;a.back=()=>{b0&&b0();if(MAT.on&&MAT.cur===m1){MAT.cur=m0;tlog('講義','這題還沒聽完就被打斷，留在這題');}};}ch=MAT.cur>=n?'講義全部教完':'教完一題，下一題是 '+MAT.items[MAT.cur].t;if(a)a.matNext=MAT.cur;}
     if(ch){tlog('講義',ch);olDraw();}}
   /* 老師在回覆開頭寫 mat_q → 不等整段寫完就換成那題原文 */
   function matQ(v,a){const q=parseInt(v,10);if(!(q>=0)||a.matQ)return;a.matQ=true;if(!MAT.items.length)return;if(q===0){MAT.idle++;if(!a.matKeep)qPin(-1);return;}qPin(q-1,'老師正在講');}
@@ -15951,25 +16054,43 @@ const SBV=(()=>{
     /* 最後要問學生的問題（ask）：寫完整才念，接在最後一格後面；有 ask＝這段念完要停下等他 */
     if(!a.askSaid&&a.said.length){const am=text.slice(fi).match(/\]\s*,(?:\s*"(?!ask")[\w]+"\s*:\s*(?:true|false|-?\d+|"(?:[^"\\]|\\.)*")\s*,)*\s*"ask"\s*:\s*"((?:[^"\\]|\\.)*)"/);if(am){const q=unq(am[1]).trim();if(q){a.askSaid=q;const lastQ=(String(a.said[a.said.length-1]||'').match(/[^。！？!?]*[？?]\s*$/)||[''])[0];if(VAR()&&lastQ&&askSame(lastQ,q)){log('MIX A','最後一格已經問過，不重複念問題');}else a.h.say(a.said.length-1,(/[。！？!?]$/.test(a.said[a.said.length-1]||'')?'':'。')+q);}}}}
   function askSame(x,y){const n=t=>String(t).replace(/[\s，。！？,.!?、「」『』：:；;]/g,'');x=n(x);y=n(y);if(!x||!y)return false;if(x.includes(y)||y.includes(x))return true;const bg=t=>{const o=new Set();for(let i=0;i+1<t.length;i++)o.add(t.substr(i,2));return o;};const A1=bg(x),B1=bg(y);let c=0;A1.forEach(z=>{if(B1.has(z))c++;});return c/Math.max(1,Math.min(A1.size,B1.size))>=0.6;}
+  /* 組這次要送給分鏡老師的話（draw 和提早送都用這一份，兩邊才會一樣） */
+  let DRY=false;
+  function prep(job,a,prevA,hctx){
+      const HH=(DRY&&prevA&&prevA.frames.length?H.concat([{q:prevA.q,says:prevA.frames.map(x=>(x.final||x.raw).say),a:prevA}]).slice(-3):H).map(h=>h.a&&h.a.cutK!=null?{q:h.q,says:h.says.slice(0,h.a.cutK+1)}:h).filter(h=>h.says.length);
+      const ctx=HH.length?'\n\n畫面上剛才已經畫過（這次是接著講或換題；不要重畫一樣的，直接畫新的內容）：\n'+HH.map(h=>'畫過：'+h.q.slice(0,120)+'\n旁白：'+h.says.join(' / ').slice(0,300)).join('\n'):'';
+      const kp=prevA&&prevA.frames.length?endPanels(prevA.cutK==null?prevA:Object.assign({},prevA,{frames:prevA.frames.slice(0,prevA.cutK+1)})):{};a.keepFrom=kp;const kIds=Object.keys(kp).slice(0,4);
+      const kTxt=kIds.length?'\n\n上一段最後還在畫面上的面板（換到這段時會收掉）：'+kIds.map(id=>{const p=kp[id];return id+'（'+(p.kind||'')+(p.cap?'「'+p.cap+'」':'')+'：'+JSON.stringify(p).replace(/"(kind|cap|id|pin)":"?[^,"]*"?,?/g,'').slice(0,70)+'）';}).join('；')+'\n這段還要邊看它邊講（例如剛列的矩陣、電路、題目），就在第 0 格加 "keep":["那塊的 id"]：引擎會把它縮小放在角落留著，不用重畫（這段裡它的 id 是 k_原id，不需要時 hide）。要接著在那張圖上演算或修改，就在這段重新 show 一樣的內容繼續畫，不要換成一張只寫結果的字卡。':'';
+      const stu=stuOf(job.req);if(MATON())matPick(stu,a);else MAT.pin=-1;a.matKeep=ORIG_RE.test(stu)||/第.{1,3}題/.test(stu);if(MAT.on&&!a.matMoved&&prevA&&prevA.matNext===MAT.cur&&MAT.cur<MAT.items.length)qPin(MAT.cur,'下一題');
+      const cv=covTxt(),mt=matTxt(job),ot=(MAT.on&&MAT.items.length)?'':olTxt(job).replace(/^\n\n【開課先給路線】[\s\S]*$/,m=>MAT.items.length?'':m),rt=((OLON()&&OL.secs)||MAT.on)?'':routeTxt();
+      const prog=paceTxt()+upTxt()+hoTxt()+mt+ot+(rt?'\n\n這堂課的教學路線（參考，先看學生現在在哪一節，再往下一步推）：\n'+rt:'')+(cv?'\n\n這堂課已經講過（依序，最舊在前；不要重講，接著往下）：\n'+cv:'');
+      const img=V15.imgFor?V15.imgFor(job.req):null;const user='要畫的內容（老師的要求）：\n'+a.q+ctx+(window.__mixResume?window.__mixResume.sbNote():'')+prog+kTxt+(hctx?'\n\n最近的對話（學生答對、答錯、說聽不懂都在這裡，依他的進度調整快慢）：\n'+String(hctx).slice(-2000):'')+cutTxt(!DRY);
+      return {user,img,stu};}
+  /* 提早送（12/22 夜）：你停下來後，聽寫要再 1～2.4 秒才確認「講完了」，以前這段時間分鏡老師在空等。
+     現在字停住約 0.55 秒就先把同一份請求送出去，結果先收著、畫面和聲音都不動；確認的字一樣就直接接上，你又往下講就取消。mixa_pre=0 關。 */
+  let PF=null;const PFON=()=>SYNC()&&!VAR()&&LSG('mixa_pre')!=='0';
+  const pfDrop=why=>{const p=PF;PF=null;if(!p)return;p.dead=true;try{p.meta.abort&&p.meta.abort();}catch(e){}if(why)tlog('提早想',why);};
+  const reqOf=(job,a,P0,m1,q1)=>({system:sbSys(sbFixed(),kinSec(a.kids)+genx(gxTxt(a.q)),matSys(P0.stu)).concat(q1&&m1===S56?[{type:'text',text:QUICK}]:[]),messages:[{role:'user',content:P0.img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:P0.img}},{type:'text',text:'（上面是學生上傳的照片）\n'+P0.user}]:P0.user}],m:m1,effort:'low',max_tokens:6000,timeout:60000,task:'sbdraw'});
+  window.__mixPre={start(req,hctx){if(!PFON()||!stuOf(req))return;pfDrop();const job={req:String(req)};let P0,a;
+      const sv=JSON.stringify([MAT.cur,MAT.pin,MAT.idle]),ho=window.__hoDone&&window.__hoDone.told,L=window.__triLog;DRY=true;
+      try{a={q:job.req,frames:[],kids:kinPacks(job.req)};P0=prep(job,a,A,hctx);}catch(e){P0=null;}finally{DRY=false;[MAT.cur,MAT.pin,MAT.idle]=JSON.parse(sv);if(window.__hoDone)window.__hoDone.told=ho;void L;}
+      if(!P0||P0.img)return;const qk=quick(job,null),m1=qk&&Q55()?S55:S56,p=PF={key:job.req,sj:subjNow(),prev:A,t:T(),user:P0.user,text:'',cb:null,meta:{},dead:false,bad:false};
+      p.p=Claude.call(Object.assign(reqOf(job,a,P0,m1,!!qk),{meta:p.meta,onText:(d,t)=>{if(p.dead)return;p.text=String(t||'');p.cb&&p.cb(d,p.text);}}));p.p.catch(()=>{p.bad=true;});tlog('提早想','字停住了，先請分鏡老師開始想');},
+    drop:()=>pfDrop('你還在講，取消')};
+  /* 對得上就接手提早送的那份；內容有變（換科目、換題、剛好被打斷）就取消、照常重送 */
+  function pfTake(job,prevA,user){const p=PF;PF=null;if(!p||p.dead)return null;const ok=!p.bad&&p.key===String(job.req||'')&&p.prev===prevA&&p.sj===subjNow()&&T()-p.t<10000&&p.user===user;
+    if(!ok){p.dead=true;try{p.meta.abort&&p.meta.abort();}catch(e){}tlog('提早想','內容變了，重新送');return null;}tlog('提早想','接上，省 '+((T()-p.t)/1000).toFixed(1)+' 秒');return p;}
   async function draw(job){remountIfNeeded();mount();
     if(job.auto&&SYNC()){log('MIX A','語音同步中：畫面跟著老師的話走，不另外自動補圖');return;}const id=++V15.n,my=++run;V15.busy++;try{GT.status('畫圖中…');}catch(e){}
-    const prevA=A;if(prevA&&prevA.frames.length)H.push({q:prevA.q,says:prevA.frames.map(x=>(x.final||x.raw).say)});while(H.length>3)H.shift();
+    const prevA=A;if(prevA&&prevA.frames.length)H.push({q:prevA.q,says:prevA.frames.map(x=>(x.final||x.raw).say),a:prevA});while(H.length>3)H.shift();
     try{const L=(window.__drawReqs=window.__drawReqs||[]);L.push({t:Date.now(),req:String(job.req||''),src:/^(學生剛才說|老師正在講解)/.test(String(job.req||''))?'自動補圖':job.fine?'精細版':'老師要求'});while(L.length>12)L.shift();}catch(e){}
     let h=null;if(SYNC())try{h=window.__mixHub.begin({req:String(job.req||'')});}catch(e){h=null;}
     if(A&&A.h){WQ.push(A);while(WQ.length>5)WQ.shift();}
     A={q:String(job.req||''),my,frames:[],sent:0,title:'',done:false,fi:-1,t0:T(),kids:kinPacks(job.req),h,go:false,cues:[],said:[],w0:Date.now(),cueAt:[]};const a=A;try{window.__mixLesson&&window.__mixLesson.seg(a);}catch(e){}
     if(h)log('MIX A','語音同步：旁白就是老師念的話，念到哪格畫面才換到哪格');
     try{await waitReady();if(A!==a)return;if(a.kids.length)log('MIX A','可用 Kinema 學科包：'+a.kids.join('、'));
-      const ctx=H.length?'\n\n畫面上剛才已經畫過（這次是接著講或換題；不要重畫一樣的，直接畫新的內容）：\n'+H.map(h=>'畫過：'+h.q.slice(0,120)+'\n旁白：'+h.says.join(' / ').slice(0,300)).join('\n'):'';
-      const kp=prevA&&prevA.frames.length?endPanels(prevA):{};a.keepFrom=kp;const kIds=Object.keys(kp).slice(0,4);
-      const kTxt=kIds.length?'\n\n上一段最後還在畫面上的面板（換到這段時會收掉）：'+kIds.map(id=>{const p=kp[id];return id+'（'+(p.kind||'')+(p.cap?'「'+p.cap+'」':'')+'：'+JSON.stringify(p).replace(/"(kind|cap|id|pin)":"?[^,"]*"?,?/g,'').slice(0,70)+'）';}).join('；')+'\n這段還要邊看它邊講（例如剛列的矩陣、電路、題目），就在第 0 格加 "keep":["那塊的 id"]：引擎會把它縮小放在角落留著，不用重畫（這段裡它的 id 是 k_原id，不需要時 hide）。要接著在那張圖上演算或修改，就在這段重新 show 一樣的內容繼續畫，不要換成一張只寫結果的字卡。':'';
-      const stu=stuOf(job.req);if(MATON())matPick(stu,a);else MAT.pin=-1;a.matKeep=ORIG_RE.test(stu)||/第.{1,3}題/.test(stu);if(MAT.on&&!a.matMoved&&prevA&&prevA.matNext===MAT.cur&&MAT.cur<MAT.items.length)qPin(MAT.cur,'下一題');
-      const cv=covTxt(),mt=matTxt(job),ot=(MAT.on&&MAT.items.length)?'':olTxt(job).replace(/^\n\n【開課先給路線】[\s\S]*$/,m=>MAT.items.length?'':m),rt=((OLON()&&OL.secs)||MAT.on)?'':routeTxt();
-      const prog=paceTxt()+upTxt()+hoTxt()+mt+ot+(rt?'\n\n這堂課的教學路線（參考，先看學生現在在哪一節，再往下一步推）：\n'+rt:'')+(cv?'\n\n這堂課已經講過（依序，最舊在前；不要重講，接著往下）：\n'+cv:'');
-      const img=V15.imgFor?V15.imgFor(job.req):null;const user='要畫的內容（老師的要求）：\n'+A.q+ctx+(window.__mixResume?window.__mixResume.sbNote():'')+prog+kTxt+(h&&h.ctx?'\n\n最近的對話（學生答對、答錯、說聽不懂都在這裡，依他的進度調整快慢）：\n'+String(h.ctx).slice(-2000):'');
-      let user2=user;
-      if(VAR()==='s'&&h){try{const ct=window.__mixHub.cut&&window.__mixHub.cut();if(ct&&prevA&&prevA.h&&prevA.h.id===ct.id&&Date.now()-ct.t<180000){const n=prevA.frames.length,rem=prevA.frames.slice(ct.k+1).map(x=>(x.final||x.raw).say).filter(Boolean);
-        if(rem.length||!prevA.done){const pq=(prevA.q.match(/「([^」]{1,80})」/)||[0,prevA.q.slice(0,60)])[1];user2+='\n\n【剛才被打斷】上一段（講「'+pq+'」）只講到第 '+(ct.k+1)+' 格'+(prevA.done?'（共 '+n+' 格）':'')+'學生就插話了。'+(rem.length?'還沒講到的部分：'+rem.join(' / ').slice(0,500)+'。':'')+'這次先回答學生剛說的；答完如果剛才那段還沒講完、而且跟現在的內容相關，就用一句話接回去（例如「好，我們回到剛才那張圖」），把沒講完的重點接著講完（可以把剛才那張圖畫回來），不要從頭重講。學生改問別的主題就不用接回。';log('MIX A','剛才第 '+(ct.k+1)+' 格被打斷，這段先回答再接回');}}}catch(e){}}
+      const P0=prep(job,a,prevA,h?h.ctx:'');const stu=P0.stu,img=P0.img;
+      let user2=P0.user;
       if(VAR()==='s'&&h&&h.ack&&!job.fine&&!img&&/^學生剛說：「/.test(A.q)&&!/接著教這個主題下一個/.test(A.q)){
         /* A 版先接話（Richard「那你試試看」：兩個請求同時發）：接話不思考（call0 task sback → between_tools），只寫一句，約 1 秒出聲；
            分鏡同時開始、照舊思考。接話只准表示聽到、照他的意思講、請他稍等或先問別的，不講內容 → 不會跟分鏡矛盾。分鏡的第 0 格已經開始念就不念接話。 */
@@ -15984,11 +16105,11 @@ const SBV=(()=>{
       const content=img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:'（上面是學生上傳的照片）\n'+user2}]:user2;
       const qk=quick(job,img);tlog('思考',qk?(Q55()?'不先想，直接講（':'少想一點（')+qk+'）':'先想再講');
       for(let tryN=0;tryN<2;tryN++){let seen=0;const q1=qk&&!tryN,m1=q1&&Q55()?S55:S56;
-        try{if(!job.fine){warmT=T();warmM=m1;}const r=await Claude.call({meta:(A.meta={}),system:sbSys(AP+FIRST+(h?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE),kinSec(a.kids)+genx(gxTxt(A.q)),matSys(stu)).concat(q1&&m1===S56?[{type:'text',text:QUICK}]:[]),messages:[{role:'user',content}],m:m1,effort:job.fine?'medium':'low',max_tokens:job.fine?9000:6000,timeout:job.fine?120000:60000,task:'sbdraw',
+        try{if(!job.fine){warmT=T();warmM=m1;}const pf=!tryN&&!job.fine&&!img?pfTake(job,prevA,user2):null;if(pf)a.pf=1;const call=pf?o=>{A.meta=pf.meta;pf.cb=o.onText;if(pf.text)o.onText('',pf.text);return pf.p.catch(e=>{if(pf.text)throw e;log('MIX A','提早送的失敗，重送');return Claude.call(Object.assign(o,{meta:(A.meta={})}));});}:o=>Claude.call(o);const r=await call({meta:(A.meta={}),system:sbSys(AP+FIRST+(h?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE),kinSec(a.kids)+genx(gxTxt(A.q)),matSys(stu)).concat(q1&&m1===S56?[{type:'text',text:QUICK}]:[]),messages:[{role:'user',content}],m:m1,effort:job.fine?'medium':'low',max_tokens:job.fine?9000:6000,timeout:job.fine?120000:60000,task:'sbdraw',
             onText:(d,text)=>{if(A!==a)return;if(!a.matQ){const mq=String(text||'').match(/"mat_q"\s*:\s*(\d+)\s*[,}]/);if(mq)matQ(mq[1],a);}says(a,String(text||''));const s=scan(String(text||''));if(s.title)A.title=s.title;while(seen<s.frames.length){const f=s.frames[seen++];if(okFrame(f)){if(!A.f0)A.f0=T();A.frames.push({raw:tag(f,a)});push(my);}}}});
           if(A!==a)return;
           says(a,String(r&&r.text||''));
-          try{const sp=parseAll(String(r&&r.text||''));olTake(sp);planRelease();matTake(sp,a);paceTake(sp);if(typeof sp.ask==='string'&&sp.ask.trim()&&!a.askSaid&&a.h&&a.said.length){a.askSaid=sp.ask.trim();try{a.h.say(a.said.length-1,(/[。！？!?]$/.test(a.said[a.said.length-1]||'')?'':'。')+a.askSaid);}catch(e){}log('MIX A','問題在其他欄位後面，補念');}if(sp.wait===true||sp.hangup===true)a.wait=true;if(sp.hangup===true)a.hang=true;if(sp.video===true&&!a.vid){a.vid=1;log('MIX A','學生要做成影片：開始整理');setTimeout(()=>{try{window.__mixLesson&&window.__mixLesson.now();}catch(e){}},1200);}if(sp.title)A.title=sp.title;(sp.frames||[]).slice(seen).forEach(f=>{if(okFrame(f))A.frames.push({raw:tag(f,a)});});push(my);}catch(e){if(!A.frames.length)throw e;}
+          try{const sp=parseAll(String(r&&r.text||''));olTake(sp,a);planRelease();matTake(sp,a);paceTake(sp);if(typeof sp.ask==='string'&&sp.ask.trim()&&!a.askSaid&&a.h&&a.said.length){a.askSaid=sp.ask.trim();try{a.h.say(a.said.length-1,(/[。！？!?]$/.test(a.said[a.said.length-1]||'')?'':'。')+a.askSaid);}catch(e){}log('MIX A','問題在其他欄位後面，補念');}if(sp.wait===true||sp.hangup===true)a.wait=true;if(sp.hangup===true)a.hang=true;if(sp.video===true&&!a.vid){a.vid=1;log('MIX A','學生要做成影片：開始整理');setTimeout(()=>{try{window.__mixLesson&&window.__mixLesson.now();}catch(e){}},1200);}if(sp.title)A.title=sp.title;(sp.frames||[]).slice(seen).forEach(f=>{if(okFrame(f))A.frames.push({raw:tag(f,a)});});push(my);}catch(e){if(!A.frames.length)throw e;}
           if(A.frames.length)break;throw new Error('沒有任何一格');
         }catch(e){if(A!==a)return;log('MIX A','寫分鏡出錯（'+String(e.message||e).slice(0,40)+'）'+(tryN||A.frames.length?'':'，重寫一次'));if(tryN||A.frames.length){if(!A.frames.length)try{GT.status('動畫沒畫成功','err');setTimeout(()=>{try{GT.status('');}catch(x){}},5000);}catch(x){}break;}}}
       covAdd(a);A.done=true;V15.drawDoneT=Date.now();if(a.h)try{a.h.end({ok:a.frames.length>0,n:a.frames.length,text:a.said.join(' ')+(a.askSaid?' '+a.askSaid:''),ask:a.askSaid||'',wait:!!a.wait,hangup:!!a.hang});}catch(e){}log('MIX A','寫完 '+((T()-A.t0)/1000).toFixed(1)+' 秒（'+A.frames.length+' 格）');try{GT.status('');}catch(e){}
@@ -16200,7 +16321,7 @@ connect=function(){
         const fd1=/^fd/.test(String(fc.id||''));if(!fd1&&V15.lastReq===req&&Date.now()-showT<8000)return {id:fc.id,name:fc.name,response:{result:'ok',scheduling:'SILENT'}};
         /* 第 5 輪：老師 5 秒內連發 7 次 show（同一個改圖要求）→ 2.5 秒內的第二次以後不畫 */
         if(!fd1&&V15.beta&&Date.now()-showT<2500&&!(((V15.stu||{}).t||0)>showT)){log('畫圖','略過：太快又叫一次畫圖');return {id:fc.id,name:fc.name,response:{result:'ok',scheduling:'SILENT'}};}
-        if(!fd1&&V15.beta&&RG.on&&((RG.hold&&RG.hold.drop)||(!RG.prompted&&Date.now()-showT<25000&&V15.reqSim(req,V15.lastReq)>=0.5))){log('畫圖','略過：沒人問就再畫一次');return {id:fc.id,name:fc.name,response:{result:'ok',scheduling:'SILENT'}};}V15.lastReq=req;try{(V15.cov=V15.cov||[]).push(String(req).replace(/[。，,].*$/,'').slice(0,16));if(V15.cov.length>12)V15.cov.shift();}catch(e){}drewThisTurn=true;turnShow=true;showT=Date.now();draw15({req,edit:a.edit===true||a.edit==='true'});if(V15.beta&&(a.deep===true||a.deep==='true')&&!(a.edit===true||a.edit==='true'))offerFine({req});
+        if(!fd1&&V15.beta&&RG.on&&((RG.hold&&RG.hold.drop)||(!RG.prompted&&Date.now()-showT<25000&&(LSG('mixa_sync')!=='0'&&window.__mixHub?V15.reqSame(req,V15.lastReq):V15.reqSim(req,V15.lastReq)>=0.5)))){log('畫圖','略過：沒人問就再畫一次');return {id:fc.id,name:fc.name,response:{result:'ok',scheduling:'SILENT'}};}V15.lastReq=req;try{(V15.cov=V15.cov||[]).push(String(req).replace(/[。，,].*$/,'').slice(0,16));if(V15.cov.length>12)V15.cov.shift();}catch(e){}drewThisTurn=true;turnShow=true;showT=Date.now();draw15({req,edit:a.edit===true||a.edit==='true'});if(V15.beta&&(a.deep===true||a.deep==='true')&&!(a.edit===true||a.edit==='true'))offerFine({req});
         if(!LSG('v15_nb_off')&&!(window.__mixCont&&window.__mixCont())){const n0=spoke,t0=Date.now();setTimeout(()=>{/* 第 2 輪：被擋住或還在收的聲音也算有出聲（原本只數播出的片段，擋重講時會誤判沒出聲而多送一句，打斷老師） */if(ws===my&&live&&spoke===n0&&!((V15.outT||0)>t0)&&!(RG.hold)&&!document.body.classList.contains('ai'))try{ws.send(JSON.stringify({realtimeInput:{text:'（系統：動畫已經在播放了。現在直接回答學生剛才的問題。）'}}));}catch(e){}},5000);
           return {id:fc.id,name:fc.name,response:{result:'ok',scheduling:'SILENT'}};}
         return {id:fc.id,name:fc.name,response:{result:'動畫製作中，幾秒後會自己出現。從你剛才停下的地方接著講，已經講過的話不要再講一遍，也不要說已經畫好。'}};}));
@@ -18900,8 +19021,14 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     try { parent.insertBefore(n, next && next.parentNode === parent ? next : null); if (vis(n) && area(n) >= 900) ghost(n, parent, next); }
     catch (x) {} finally { try { n.remove(); } catch (x) {} busy = false; }
   }
+  /* 改大小（並排進出、轉向）時十幾個元件一起換位置，每一批都強迫重算整頁樣式，並排動畫就卡住。
+     這段時間不做進退場（外框自己有整頁的過渡），停下來再一次補記「誰現在看得見」 */
+  let quietTo = 0, late = new Set(), lateT = 0;
+  addEventListener('resize', () => { quietTo = performance.now() + 900; }, true);
+  function catchUp() { lateT = 0; const L = late; late = new Set(); L.forEach(e => { if (!(e instanceof HTMLElement) || !e.isConnected || skip(e)) return; if (floating(e)) vis(e) ? shown.add(e) : shown.delete(e); for (const c of e.children) if (floating(c) && !skip(c) && vis(c)) shown.add(c); }); }
   const mo = new MutationObserver(ms => {
     if (busy) return;
+    if (performance.now() < quietTo) { for (const m of ms) { late.add(m.target); m.addedNodes.forEach(n => late.add(n)); } if (!lateT) lateT = setTimeout(catchUp, 1000); return; }
     const seen = new Set();
     for (const m of ms) {
       if (m.type !== 'childList') { if (seen.has(m.target)) continue; seen.add(m.target); }
@@ -18923,7 +19050,10 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     document.querySelectorAll('body *').forEach(e => { if (e instanceof HTMLElement && floating(e) && vis(e)) shown.add(e); });
     mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ['class', 'style', 'hidden', 'open'] });
   }
-  if (document.body) setTimeout(boot, 0); else document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 0));
+  /* 開啟時整頁還蓋著（html.ntBoot），十幾支程式輪流加元件，每一批都要重算整頁樣式才知道有沒有浮出來 → 平板開啟多花約 0.7 秒，卻沒人看得到。
+     等開啟畫面淡入後才開始盯。 */
+  const wait = () => document.documentElement.classList.contains('ntBoot') && performance.now() < 9000 ? setTimeout(wait, 120) : boot();
+  if (document.body) setTimeout(wait, 0); else document.addEventListener('DOMContentLoaded', () => setTimeout(wait, 0));
 })();
 
 </script>
@@ -19121,7 +19251,8 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     if (end && end.parentElement && end.parentElement !== s) end.parentElement.before(l); else s.appendChild(l);
   };
   setTimeout(addToggle, 1200);
-  if (off) return;
+  /* 關掉時深淺色還是要跟外框一致（不然外框是淺色、學習頁停在深色） */
+  if (off) { window.__ntLook = P => { try { P && window.__ntTheme && window.__ntTheme(P.dark ? 'dark' : 'light'); } catch (e) {} }; try { const P = parent !== window && parent.__v5PalNow && parent.__v5PalNow(); if (P) window.__ntLook(P); } catch (e) {} return; }
   B.classList.add('ui2');
   /* 設定簡化（12/20 夜）：登入以下全是少用的進階項目（中轉網址、回音消除、對話記錄、安裝成 App、模型、效能記錄、清除記錄…），
      一大串攤開看不懂 → 收進一個「進階」摺疊，元素原封不動搬進去（id 不變，儲存照常） */

@@ -36,11 +36,11 @@ if '【開課先給路線】' not in R('mixa.html') or '"no_plan":true）。' no
 
 # 「一條線」介面（12/22 Richard：把新的 UI 介面直接加到正式版）。說明見 app/line-ui.md
 # 只在最後加一層，MIX A 核心不改；思考中的動畫換成優先用 line-glow.js。nt_line=0 就整層不跑＝原本的介面。
-LINE = '<script id="ntLineUi">\n%s\n</script>' % (R('app/line-ui.js') + '\n' + R('app/flow.js'))
+LINE = '<script id="ntLineUi">\n%s\n</script>' % (R('app/line-ui.js') + '\n' + R('app/flow.js') + '\n' + R('app/more.js') + '\n' + R('app/settings-ui.js') + '\n' + R('app/type-ui.js') + '\n' + R('app/tell.js'))
 GLOW = '<script id="ntLineGlow">\n%s\n</script>' % R('app/line-glow.js')
 # 白金／黑金配色（gold.js）外框、學習、筆記三頁共用；LINE_PAGE 告訴它在哪一頁。筆記頁介面在 notes-ui.js
 GOLD = lambda page: '<script id="ntGold">window.LINE_PAGE="%s";\n%s\n</script>' % (page, R('app/gold.js'))
-NOTESUI = '<script id="ntNotesUi">\n%s\n</script>' % R('app/notes-ui.js')
+NOTESUI = '<script id="ntNotesUi">\n%s\n</script>' % (R('app/notes-ui.js') + '\n' + R('app/files-ui.js'))
 if (LINE + GLOW + GOLD('learn') + NOTESUI).count('</script') != 4:
     sys.exit('app/build.py: 一條線的程式不可含 </script')
 WAIT0 = 'const WAIT=(()=>{'
@@ -58,9 +58,19 @@ def add_tutor(h, page):
     return h[:k] + TUTOR + GOLD(page) + LINE + h[k:]
 
 
+# 開啟速度（12/22 夜）：學習頁一打開就解壓並執行 0.9 MB 的 MathJax，但首頁一個數學式都沒有（動畫裡的數學走分鏡引擎自己的排版）。
+# 改成畫面淡入、閒下來才載；等不及的（await mjReady）會立刻叫它載。還沒載好時 MJ 是 false，原本就有純文字退路。
+def late_mathjax(h):
+    h = rep(h, "const mjReady=(async()=>{try{\n", "let mjGo;const mjNow=()=>{if(mjGo){mjGo();mjGo=null;}};const mjReady=(async()=>{try{\n  await new Promise(ok=>{mjGo=ok;const t0=Date.now(),"
+            "f=()=>{if(!mjGo)return;const boot=document.documentElement.classList.contains('ntBoot')||document.readyState==='loading';"
+            "if(boot&&Date.now()-t0<9000)return setTimeout(f,250);(window.requestIdleCallback||(g=>setTimeout(g,1)))(mjNow,{timeout:4000});};setTimeout(f,1500);});\n", 'app MathJax 晚點載')
+    h = rep(h, "try{await mjReady;}catch(e){}box.querySelectorAll('.mjs')", "try{mjNow();await mjReady;}catch(e){}box.querySelectorAll('.mjs')", 'app MathJax 等不及就載')
+    return h
+
+
 # 學習頁：MIX A＋App 接線。BRIDGE 放 <head> 最前面（標成 App、接上外框的 NativeMode），伺服器登入程式（mixa/server.js）緊接在後
 t = g['build_tutor']()
-t = vg['no_manifest'](t)
+t = late_mathjax(vg['no_manifest'](t))
 i = t.find('<head>')
 if i < 0:
     sys.exit('app/build.py: mixa.html 找不到 <head>')
@@ -142,6 +152,8 @@ n = rep(n, 'e.text&&(0,R.jsx)(`code`,{children:e.text}),e.note&&(0,R.jsx)(`small
         'e.text&&(0,R.jsx)(`code`,{className:`nqFx`,ref:t=>window.__nqFx?.(t,e.text,!0)}),e.note&&(0,R.jsx)(`small`,{ref:t=>window.__nqFx?.(t,e.note)})', 'app 公式庫顯示')
 n = rep(n, '[e.name,e.text,e.note,e.subject].join(` `)', '[e.name,e.text,window.__nqFx?.find(e.text),e.note,e.subject].join(` `)', 'app 公式庫搜尋')
 n = rep(n, 'var t = whole.trim(), v, ok = false;', 'var t = whole.trim(), v, ok = false; if (window.__nqMx && window.__nqMx.json) t = window.__nqMx.json(t);', 'app JSON 反斜線')
+# 12/22 整夜抓 bug 的筆記修正，每一項的根因寫在 app/notes-fix.py
+nf = {}; exec(compile(R('app/notes-fix.py'), 'app/notes-fix.py', 'exec'), nf); n = nf['fix'](n, rep)
 NMATH = ('<style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqFmt :not(.nqDisp)>.nqM.ok{vertical-align:baseline;overflow:visible}code.nqFx{font-family:inherit;font-size:14px;word-break:normal;overflow-wrap:anywhere}.nqFxM svg{max-width:100%;height:auto;overflow:visible}</style>'
          '<script>window.SB=window.SB||{};</script><script>\n' + R('mixa/mathtext.js') + '\n</script><script>\n' + R('app/notes-math.js') + '\n</script><script>\n' + R('app/notes-math-page.js') + '\n</script>')
 # 設定裡的金鑰與模型欄位藏起來（金鑰在伺服器、模型固定 Sonnet 5.6）
@@ -155,7 +167,7 @@ n = n[:k] + GOLD('notes') + NOTESUI + NMATH + n[k:]
 open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(n)
 
 # 手機正式版（tw.richard.v15，android-v15 外殼的 assets/index.html）：MIX A 原樣＋老師聲音走媒體音量
-m = R('mixa.html')
+m = late_mathjax(R('mixa.html'))
 j = m.find('<head>') + len('<head>')
 open(os.path.join(ROOT, 'app-phone.html'), 'w', encoding='utf-8').write(add_tutor(m[:j] + MEDIA + m[j:], 'phone'))
 
@@ -324,8 +336,32 @@ MERGEJS = "document.querySelectorAll('#seg button').forEach(b=>{if(b.dataset.m==
 # 外觀選單的「跟隨系統／明亮／深色」縮圖也畫成白金、黑金（關掉一條線介面時照舊）
 sh = rep(sh, "function drawSet(){", "function drawSet(){if(window.__ntGold)Object.assign(PAL,__ntGold.pics);", 'app 外觀縮圖')
 sh = rep(sh, 'linear-gradient(135deg,#0d0d0d 50%,#c9a96a 50%)', "'+(window.__ntGold?'#c9a04c':'linear-gradient(135deg,#0d0d0d 50%,#c9a96a 50%)')+'", 'app 外觀縮圖金點')
+# 並排進出（12/22 夜）：以前每頁收到 3～5 次 resize（外框假的、模式切換假的、瀏覽器真的），每次都整頁重排 → 大小真的變了就只等瀏覽器那一次
+sh = rep(sh, "tell();try{F.T.contentWindow.dispatchEvent(new Event('resize'));F.N.contentWindow.dispatchEvent(new Event('resize'));}catch(e){}",
+         "const nz=['T','N'].map(k=>F[k].offsetWidth+'x'+F[k].offsetHeight),ch=nz.map((z,i)=>z!==set.z?.[i]);set.z=nz;"
+         "['T','N'].forEach((k,i)=>{try{win(k).__ntRz=ch[i];}catch(e){}});tell();['T','N'].forEach((k,i)=>{try{if(!ch[i])win(k).dispatchEvent(new Event('resize'));win(k).__ntRz=false;}catch(e){}});", 'app 換模式只重排一次')
 sh = sh.replace('<head>', '<head>' + GOLD('shell'), 1)
 sh = rep(sh, "F.T.src='app-learn.html';", MERGEJS + "F.T.src='app-learn.html';", 'app 筆記分頁不切庫')
 sh = sh.replace('</body>', '<script>\n' + R('app/tap.js') + '\n</script>\n</body>', 1) if sh.count('</body>') == 1 else sys.exit('app/build.py: 外框 </body> 不是一個')
+# 開啟速度（12/22 夜）：學習頁和筆記頁同一條執行緒，以前一開 App 兩頁一起載，互相搶 → 看得到的那頁慢一倍。說明見 app/lazy-frames.js
+LAZY = R('app/lazy-frames.js')
+if '</script' in LAZY:
+    sys.exit('app/build.py: lazy-frames.js 不可含 </script')
+sh = rep(sh, "F.T.src='app-learn.html';F.N.src='app-notes.html';", LAZY, 'app 先載看得到的那頁')
+sh = rep(sh, "const win=k=>{", """const lazy={asked:{},q:{T:[],N:[]},cb:{T:[],N:[]},last:0,calm:0,SRC:{T:'app-learn.html',N:'app-notes.html'},
+  touch(){lazy.last=performance.now();lazy.calm=0;},need:()=>mode==='L'?'T':'N',
+  load(k){if(lazy.asked[k])return;lazy.asked[k]=1;F[k].src=lazy.SRC[k];try{F[k].contentWindow.addEventListener('pointerdown',lazy.touch,true);}catch(e){}},
+  see(){if(split){lazy.load('T');lazy.load('N');}else lazy.load(lazy.need());},
+  post(k,s){let t=null;try{t=win(k);if(t&&t.__ntMsg&&!lazy.q[k].length){t.__ntMsg(s);return;}}catch(e){return;}lazy.q[k].push(s);if(lazy.q[k].length>60)lazy.q[k].shift();lazy.load(k);},
+  after(k,f){lazy.cb[k].push(f);lazy.load(k);if(ready[k])lazy.ready(k);},
+  ready(k){let w=null;try{w=win(k);if(!w.__ntMsg)return;}catch(e){return;}if(k==='N'&&!w.__ntFiles)return;ready[k]=true;
+    const q=lazy.q[k].splice(0),c=lazy.cb[k].splice(0);q.forEach(s=>{try{w.__ntMsg(s);}catch(e){}});c.forEach(f=>{try{f();}catch(e){}});}};
+const win=k=>{""", 'app 兩頁載入管理')
+sh = rep(sh, "post:s=>{const t=win(other(w));setTimeout(()=>{try{t&&t.__ntMsg&&t.__ntMsg(s);}catch(e){}},0);},",
+         "post:s=>{const k=other(w);setTimeout(()=>lazy.post(k,s),0);},", 'app 訊息排隊')
+sh = rep(sh, "ready:k=>{ready[k==='tutor'?'T':'N']=true;if(ready.T&&ready.N||k==='tutor')reveal();},",
+         "ready:k=>{const f=k==='tutor'?'T':'N';ready[f]=true;lazy.ready(f);if(lazy.need()===f||ready.T&&ready.N)reveal();},", 'app 哪頁好了就顯示')
+sh = rep(sh, "$('bFolder').onclick=()=>{close();const w=win('N');", "$('bFolder').onclick=()=>{close();if(!ready.N){if(mode==='L')set(nMode(),false);lazy.after('N',()=>{const f=win('N').__ntFiles;if(mode!=='L'&&f&&!f.shown())$('bFolder').onclick();});return;}const w=win('N');", 'app 檔案鍵等筆記')
+sh = rep(sh, "  if(!keep)$('bFolder').classList.remove('on');segPos();\n", "  lazy.see();if(!ready.N&&prev==='L'&&m!=='L'&&lazy.up)lazy.after('N',()=>{if(mode!=='L'){const w=win('N');w.__ntNoLanding=true;w.__ntFiles.hide();}});if(!keep)$('bFolder').classList.remove('on');segPos();\n", 'app 換模式時載入')
 open(os.path.join(ROOT, 'app.html'), 'w', encoding='utf-8').write(sh)
 print('app: shell %d, learn %d chars' % (len(sh), len(t)))
