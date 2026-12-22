@@ -3945,6 +3945,8 @@ const SBV=(()=>{
      每段都帶「現在在第幾節」，一節教完（sec_done）才往下一節；畫板上方一條大綱進度。換科目就重來。localStorage mixa_outline=0 關。 */
   const OLON=()=>LSG('mixa_outline')!=='0';
   const OL={sj:null,plans:null,secs:null,name:'',cur:0,skip:false};
+  window.__mixWhere=()=>{if(MAT.on&&MAT.items.length){const n=MAT.items.length,k=Math.min(MAT.cur+1,n);return '照講義教，現在第 '+k+' 題，全部 '+n+' 題'+(n>k?'，後面還有 '+(n-k)+' 題。':'，這是最後一題。');}
+    if(!OL.secs||!OL.secs.length)return '';const n=OL.secs.length,k=OL.cur;if(k>=n)return '大綱的 '+n+' 節都教完了。';const r=OL.secs.slice(k+1).map(olT);return '現在在第 '+(k+1)+' 節，'+olT(OL.secs[k])+'。'+(r.length?'後面還有 '+r.length+' 節：'+r.slice(0,4).join('、')+'。':'這是最後一節。');};
   const olReset=()=>{PACE.v='';OL.plans=null;OL.secs=null;OL.name='';OL.cur=0;OL.skip=false;olDraw();};
   function olSync(){const sj=subjNow();if(OL.sj&&sj&&OL.sj!==sj){OL.sj=sj;
       /* 12/22 夜：學生說「換教線性代數」時，分鏡老師常比「換科目」先寫好新主題的路線；接著科目換過去，剛給的路線就被清掉，下一段又重問一次。剛寫的（20 秒內）是新主題的，留著 */
