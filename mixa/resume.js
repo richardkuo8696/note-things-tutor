@@ -76,14 +76,25 @@
     snapOf(n); const r = slot(n); r.t = Date.now();
     try { const V = window.__v15 || {}, tp = String(V.tpName || ''); if (tp && !old) addTopic(n, tp.replace(new RegExp('^' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[：:]?'), '') || tp); } catch (e) {}
     d.forEach(q => addTopic(n, q.split(/[，。；;,:：\n]/)[0]));
-    r.last.push({ t: Date.now(), u: clip(u, 160), a: clip(a.slice(-500), 260), d: d.length ? clip(d[d.length - 1], 90) : '' });
+    r.last.push({ t: Date.now(), u: clip(u, 160), a: clip(a.slice(-500), 260), i: T.id || 0, d: d.length ? clip(d[d.length - 1], 90) : '' });
     while (r.last.length > LAST_MAX) r.last.shift();
     /* 大綱和教到第幾節也要記：以前只放在記憶體，關掉重開就沒了，說「繼續」又被問一次要走哪條路線 */
     if (!old) keepOl(n, r);   /* 換標籤前那一回合：大綱在點的當下已經替舊標籤存好 */
     else save();
   }
-  /* 講完才被插話：剛記下的那一回合，老師說的改成學生真的聽到的 */
-  function cut(heard, id) { const n = clickT && id < clickT ? prevN : name(), r = n && D[n], x = r && r.last[r.last.length - 1]; if (!x || !x.a || Date.now() - x.t > 120000) return; const h = String(heard || '').replace(/\s+/g, ' ').trim(); x.a = (h ? clip(h.slice(-500), 240) : '') + '（講到這裡他就插話了）'; save(); }
+  /* 講完才被插話、掛斷：剛記下的那一回合，老師說的改成學生真的聽到的 */
+  function cut(heard, id, w) { const old = clickT && id < clickT, n = old ? prevN : name(), r = n && D[n]; if (!r || !heardAt(r, id, heard, w || '他就插話了')) return; if (old) save(); else keepOl(n, r); }
+  /* 編號 id 的那一回合只聽到 heard；排在它後面、還沒念到的回合整段拿掉 */
+  function heardAt(r, id, heard, w) { const L = r.last || [], k = L.findIndex(x => x.i === id), x = k < 0 ? L[L.length - 1] : L[k]; if (!x || !x.a || (k < 0 && Date.now() - x.t > 120000)) return false;
+    const h = String(heard || '').replace(/\s+/g, ' ').trim(); x.a = (h ? clip(h.slice(-500), 240) : '') + '（講到這裡' + w + '）'; if (k >= 0) { L.slice(k + 1).forEach(y => { y.a = ''; y.d = ''; }); r.last = L.filter((y, i) => i <= k || y.u); } return true; }
+  /* 老師念到一半 App 被關掉（滑掉、當機、沒電）：沒有任何事件可以靠，進度早就在寫好時記成「整段都教了」。
+     所以正在念的時候每秒另外記一行「現在念到哪」，念完就拿掉；下次打開還看得到這一行，就是上次沒念完 → 照它改 */
+  const LK = 'mixa_resume_live'; let liveS = '';
+  function live(o) { if (off()) return; let s = ''; if (o) { const old = clickT && o.id < clickT, n = old ? prevN : name(); if (n) { let u = ''; if (/學生|打字/.test(o.why || '')) for (let i = o.hist.length - 1; i >= 0; i--) { const m = o.hist[i], t = m.role === 'user' ? txt(m.content) : ''; if (t && !/^（系統/.test(t)) { u = clip(t, 160); break; } } s = JSON.stringify({ n, id: o.id, u, h: String(o.heard || '').slice(-500), cur: o.cur, un: o.un }); } }
+    if (s === liveS) return; liveS = s; try { s ? localStorage.setItem(LK, s) : localStorage.removeItem(LK); } catch (e) {} }
+  (function boot() { try { const o = JSON.parse(localStorage.getItem(LK) || 'null'); localStorage.removeItem(LK); if (!o || !o.n || off()) return; const r = D[o.n]; const has = r && (r.last || []).some(x => x.i === o.id);
+      if (has) { heardAt(r, o.id, o.h, ' App 就關掉了'); if (r.ol && r.ol.secs && o.cur != null && o.cur < r.ol.cur) r.ol.cur = o.cur; (o.un || []).forEach(q => { const i = r.top.indexOf(clip(String(q).split(/[，。；;,:：\n]/)[0], 40)); if (i >= 0) r.top.splice(i, 1); }); save(); }
+      else if (o.h || o.u) { const s = slot(o.n); s.t = o.id || Date.now(); s.last.push({ t: s.t, i: o.id, u: o.u || '', a: o.h ? clip(o.h, 240) + '（講到這裡 App 就關掉了）' : '', d: '' }); while (s.last.length > LAST_MAX) s.last.shift(); save(); } } catch (e) {} })();
   function keepOl(n, r) {
     try { const o = window.__mixOutline && window.__mixOutline(); if (o && (o.secs || o.plans)) r.ol = { t: Date.now(), name: clip(o.name, 40), cur: +o.cur || 0, secs: o.secs || null, plans: o.secs ? null : o.plans }; else if (o && o.skip) delete r.ol; matKeep(n, o); } catch (e) {}
     save();
@@ -124,7 +135,7 @@
     if (lastT) out.push('- 上次在這個標籤上課：' + when(lastT));
     if (r && r.top.length) out.push('- 教過的主題（舊→新）：' + r.top.join('；'));
     if (road && road.items && road.items.length) out.push('- 章節地圖「' + (road.title || n) + '」：' + road.items.map((t, i) => ((road.done || []).includes(i) ? '✓' : i === road.current ? '→' : '・') + t).join('；'));
-    if (L) out.push('- 上次上課紀錄' + (L.title ? '「' + L.title + '」' : '') + '的段落：' + L.segs.join('；') + (L.tail ? '。最後一段老師講到：「' + L.tail + '」' : '') + (L.ask ? '。最後問學生：「' + L.ask + '」' : ''));
+    if (L) out.push('- 上次上課紀錄' + (L.title ? '「' + L.title + '」' : '') + '的段落：' + L.segs.join('；') + (r && r.last.length && r.t >= L.t ? '' /* 下面「最後幾回合」就是這一段，而且只寫他聽到的 */ : (L.tail ? '。最後一段老師講到：「' + L.tail + '」' : '') + (L.ask ? '。最後問學生：「' + L.ask + '」' : '')));
     const last = r && r.last.length ? r.last : hist.slice(-LAST_MAX).map(h => ({ u: clip(h.u, 160), a: clip(String(h.m || '').slice(-500), 260), d: '' }));
     if (last.length) out.push('- 最後幾回合（舊→新）：\n' + last.map(x => '  ' + (x.u ? '學生：' + x.u + '／' : '') + (x.a ? '老師：' + x.a : '') + (x.d ? '（畫面：' + x.d + '）' : '')).join('\n'));
     return out.join('\n');
@@ -165,5 +176,5 @@
   function picked(c, byTopic) { if (byTopic) curN = name(); else leave(); armed = true; before = {}; lesT = 0;   /* 換科再換回來：要接的是剛才停下的地方，不是上課前的 */ asked = !byTopic; thaw(); sbN = 0; lesFor = ''; loadLessons(name()); }
   setTimeout(() => { try { const c = tab(); loadLessons(name() || (c && c.name) || ''); } catch (e) {} }, 1500);   /* 先讀好，他說「繼續」時才不用等 */
 
-  window.__mixResume = { armed: () => armed, outline, going, mat, peek, block, ctx, sbNote, turn, cut, show, unheard, picked, thaw, reset, gone, exportR, mergeR, name, _data: () => D };
+  window.__mixResume = { armed: () => armed, outline, going, mat, peek, block, ctx, sbNote, turn, cut, live, show, unheard, picked, thaw, reset, gone, exportR, mergeR, name, _data: () => D };
 })();
