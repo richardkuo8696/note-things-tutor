@@ -2168,7 +2168,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
       const curId = (() => { try { const l = window.__mixLesson && window.__mixLesson.cur && window.__mixLesson.cur(); return l && !l.end ? String(l.id || '') : ''; } catch (e) { return ''; } })();
       for (const k of ids) { if (curId && k === 'lessons/' + curId + '.json') continue; const l = await FS.get(k).catch(() => null); if (!l || !(l.segs || []).length || (String(l.subj || '') !== n && !l.segs.some(s => s.subj === n))) continue;
         const mine = l.segs.filter(s => !s.subj || s.subj === n); if (!mine.length) continue; const segs = mine.map(s => clip(s.title || s.q, 30)).filter(Boolean), ls = mine[mine.length - 1], said = (ls.said || []).filter(Boolean);
-        lastLes[n] = { t: l.start, title: l.title || '', segs: segs.slice(-12), tail: clip(said.slice(-2).join(' '), 220), ask: clip(ls.ask, 120) }; thaw(); return; }
+        lastLes[n] = { t: l.start, title: mine.length === l.segs.length ? l.title || '' : '',   /* 同一堂上過好幾科：整堂的標題是別科的 */ segs: segs.slice(-12), tail: clip(said.slice(-2).join(' '), 220), ask: clip(ls.ask, 120) }; thaw(); return; }
     }).catch(() => {});
   }
 
@@ -4129,7 +4129,7 @@ const KBDATA=[];
 </script>
 <script charset="utf-8" src="mixa/v/learn5.872a7b81b1.js"></script>
 <script charset="utf-8" src="mixa/v/learn6.e5221c8852.js"></script>
-<script charset="utf-8" src="mixa/v/learn7.85a16ffddd.js"></script>
+<script charset="utf-8" src="mixa/v/learn7.5e2b95a3cc.js"></script>
 <script id="quietJs">
 /* ===== quiet mode (安靜模式) =====
    圖書館／人多的地方用：不開麥克風。老師照樣用 Live 語音講（戴耳機聽）、畫板照樣畫；
