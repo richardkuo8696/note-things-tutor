@@ -2736,6 +2736,8 @@ ${ans}`;
   /* ── 自動適應：題目卡停在上方角落而會碰到工具列時，工具列自動精簡（收掉紙張、計算機、設定）；卡片或動畫面板擠到底部時，底部列和對話框自動變窄 ── */
   let fullTool = null, tbcVotes = 0, bbcVotes = 0, dockcVotes = 0;
   let btnZone = null;
+  /* 對話框一打開就用對的寬度（以前等兩次巡視，開了兩秒多才突然變窄） */
+  new MutationObserver((l) => { if (btnZone && root.classList.contains("nq-ai") && !/\bnq-ai\b/.test(l[0].oldValue || "")) adapt(null, null); }).observe(root, { attributes: true, attributeFilter: ["class"], attributeOldValue: true });
   function adapt(card2, lesson2) { const W = innerWidth; const nav = q('nav[aria-label="工具列"]'); const side = nav?.dataset.side;
     if (nav && !root.classList.contains("nq-tbc")) fullTool = rectOf(nav);
     const top = card2 && fullTool && (!side || side === "top") && card2.t < fullTool.b + 24 && card2.l < fullTool.r + 10 && card2.r > fullTool.l - 10;
@@ -2746,7 +2748,7 @@ ${ans}`;
     bbcVotes = lowHit(dk0) ? 2 : clamp(bbcVotes + (lowHit(card2) || lowHit(lesson2) ? 1 : -1), -2, 2); if (bbcVotes >= 2) root.classList.add("nq-bbc"); if (bbcVotes <= -2) root.classList.remove("nq-bbc");
     const dk = root.classList.contains("nq-ai") ? q('[class^="_dock_"]') : null; const dkr = dk && !root.classList.contains("nq-dockc") ? (dk.__full = rectOf(dk)) : dk?.__full;
     const dHit = (r) => r && dkr && r.b > dkr.t - 10 && r.t < dkr.b && r.l < dkr.r + 10 && r.r > dkr.l - 10;
-    dockcVotes = clamp(dockcVotes + (dk && (dHit(card2) || dHit(lesson2) || dHit(btnZone)) ? 1 : -1), -2, 2); if (dockcVotes >= 2) root.classList.add("nq-dockc"); if (dockcVotes <= -2) root.classList.remove("nq-dockc"); }
+    dockcVotes = dHit(btnZone) ? 2 : clamp(dockcVotes + (dk && (dHit(card2) || dHit(lesson2)) ? 1 : -1), -2, 2); if (dockcVotes >= 2) root.classList.add("nq-dockc"); if (dockcVotes <= -2) root.classList.remove("nq-dockc"); }
 
   /* ══ 圖片：拍照或選圖片放進頁面（不佔整頁），可以移動、縮放、裁切、刪除。圖片存在頁面版面裡，在筆跡下面，會一起存檔、復原、匯出 PDF、給 AI 看 ══ */
   const imgMenu = document.createElement("div"); imgMenu.id = "nqImgMenu";
@@ -4907,7 +4909,7 @@ addEventListener("keydown",(e)=>{const t=e.target;if(t&&(t.isContentEditable||/^
   /* 已刪除功能留下的資料：上鎖的筆記本全部解鎖，讀書時數清掉 */
   try { localStorage.removeItem("nq:locks"); localStorage.removeItem("nq:study"); } catch (e) {}
   /* 直尺、手寫轉文字改由「更多」選單和搜尋叫出 */
-  const rulerToggle = () => { const on = !RU.classList.contains("on"); if (on) { RS.x = innerWidth / 2 - RS.w / 2; RS.y = innerHeight / 2; placeR(); } RU.classList.toggle("on", on); on && toast("沿著直尺上緣寫，筆跡會變成直線；拖右邊的圓鈕旋轉"); };
+  const rulerToggle = () => { const on = !RU.classList.contains("on"); if (on) { RS.w = Math.min(520, innerWidth - 176);   /* 並排時窄一點，兩端的鍵才按得到 */ RS.x = innerWidth / 2 - RS.w / 2; RS.y = innerHeight / 2; placeR(); } RU.classList.toggle("on", on); on && toast("沿著直尺上緣寫，筆跡會變成直線；拖右邊的圓鈕旋轉"); };
   const ACT = { ruler: rulerToggle, text: toText };
   window.__nqToolbox = (k) => ACT[k]?.();
 })();
