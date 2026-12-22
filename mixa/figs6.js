@@ -4,7 +4,7 @@
 (function () {
   const G = window.__GEN, G2 = window.__G2, G3 = window.__G3, F4 = window.__F4; if (!G || !G2 || !G3 || !F4 || !window.SB) return;
   const R = SB.R, { el, txt, arr, INK, SUB, wrap } = G, { fadeIn, drawIn, fin, noteAt, soft, W } = G2, { nm, small, col: { BLUE, ORG, GRN, RED, PUR, GRY } } = G3, { pathA } = F4;
-  const has = v => v != null && v !== '', n_ = v => { if (typeof v === 'number') return v; const s = String(v ?? '').replace(/[−–]/g, '-').replace(/[°度\s,]/g, '').replace(/^[a-zθα∠]\w*=/i, ''); const f = s.match(/^(-?[\d.]+)\/([\d.]+)$/), q = f ? f[1] / f[2] : parseFloat(s); return isFinite(q) ? q : NaN; };
+  const has = v => v != null && v !== '', n_ = v => { if (typeof v === 'number') return v; const s = String(v ?? '').replace(/[−–]/g, '-').replace(/[°度\s,]/g, '').replace(/^[a-zθα∠]\w*=/i, ''); if (/^-?[\d.]+(k|K|M|G|m|μ|µ|u|n|p)?(Hz|Ω|ohm|F|H|A|V|W)$/.test(s) || /^-?[\d.]+[kμµ]$/.test(s)) { const u = G.num(s); if (isFinite(u) && u) return u; }   /* 4.7 kΩ、5 mA、1 kHz：以前只讀前面的數字，默默差一千倍 */ if (/^-?[\d.]+π/.test(s)) return NaN;   /* 2π 不知道是弧度還是角度：寧可交給原本的圖，不要當成 2 */ const f = s.match(/^(-?[\d.]+)\/([\d.]+)$/), q = f ? f[1] / f[2] : parseFloat(s); return isFinite(q) ? q : NaN; };
   const pick = (p, ...ks) => { for (const k of ks) if (has(p[k])) return p[k]; }, nz = v => String(+(+v).toFixed(3)).replace('-', '−'), gcd = (a, b) => (b ? gcd(b, a % b) : Math.abs(a));
   /* 一律覆蓋舊的「猜」；認得的欄位名寫在 ks，欄位對不上時引擎會改寫成文字 */
   let cur = null;   /* 正在畫的參數：標題由 side() 統一寫在步驟上方 */
