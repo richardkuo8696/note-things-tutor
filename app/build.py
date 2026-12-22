@@ -108,7 +108,7 @@ t = rep(t, "function apply(){readEnv();const m=", "function apply(){const fq=V15
 t = rep(t, "try{document.documentElement.style.setProperty('--v15tr',(m?V15.topRes():0)+'px');}catch(e){}", "const tr=()=>{try{document.documentElement.style.setProperty('--v15tr',(m?V15.topRes():0)+'px');}catch(e){}};if(!fq)tr();", 'app 版面先換 4')
 t = rep(t, "B.classList.toggle('v15land',m&&land);", "B.classList.toggle('v15land',m&&land);if(fq)tr();", 'app 版面先換 5')
 t = rep(t, "if(k!==lastKey){lastKey=k;try{dispatchEvent(new Event('resize'));}catch(e){}}}", "if(k!==lastKey){lastKey=k;if(!V15.fitQ)try{dispatchEvent(new Event('resize'));}catch(e){}}}", 'app 版面先換 2')
-open(os.path.join(ROOT, 'app-learn.html'), 'w', encoding='utf-8').write(root_vars.body_has(root_vars.apply(add_tutor(t, 'learn'), root_vars.LEARN)))
+open(os.path.join(ROOT, 'app-learn.html'), 'w', encoding='utf-8').write(root_vars.hold(root_vars.early_keyframes(root_vars.body_has(root_vars.apply(add_tutor(t, 'learn'), root_vars.LEARN)))))
 
 # 筆記頁（12/20 Richard：右下角 AI 球點一下就開下方對話框直接問；不要長按選單（搜尋、框選）；走學習頁同一台伺服器、模型用 Sonnet 5.6）
 # 根本原因：筆記的 AI（window.claude.use("sample")）只在 localStorage 有 nqp:key 時才存在，網頁版又不能再有金鑰 → 對話框根本不會出現。

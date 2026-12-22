@@ -10,7 +10,7 @@ def warn(msg):
     print('[app/root_vars.py] 提醒：' + msg)
 
 
-HELPER = """<script id="ntVarJs">window.__ntVar=(()=>{const R={};return(k,v,sel)=>{let r=R[k];if(!r){const s=document.createElement('style');s.textContent='@property '+k+'{syntax:"*";inherits:false}'+sel+'{'+k+':'+v+'}';document.head.append(s);const c=s.sheet.cssRules;R[k]={s:c[c.length-1].style,v};return;}if(r.v!==v){r.v=v;r.s.setProperty(k,v);}};})();</script>"""
+HELPER = """<script id="ntVarJs">window.__ntVar=(()=>{const R={};return(k,v,sel)=>{let r=R[k];if(!r){const s=document.createElement('style');s.textContent=sel+'{'+k+':'+v+'}';document.head.append(s);const c=s.sheet.cssRules;R[k]={s:c[c.length-1].style,v};return;}if(r.v!==v){r.v=v;r.s.setProperty(k,v);}};})();</script>"""
 
 # 變數: (寫入的原本寫法開頭, 用到它的元件)
 LEARN = {
@@ -65,8 +65,10 @@ def apply(h, table):
             elif c == ')': d -= 1
             j += 1
         h = h[:i - len(w2)] + "window.__ntVar('" + k + "'," + h[i:j - 1] + ",'" + sel + "')" + h[j:]
+    # 登記要在最前面一次做完：載入途中才登記，瀏覽器會把整頁樣式重算一遍
+    reg = '<style id="ntVarCss">' + ''.join('@property %s{syntax:"*";inherits:false}' % k for k in table if "__ntVar('%s'" % k in h) + '</style>'
     i = h.index('<head>') + 6
-    return h[:i] + HELPER + h[i:]
+    return h[:i] + reg + HELPER + h[i:]
 
 
 # body:has(#settings.show) 這種寫法：頁面上任何地方多一個元素、換一個 class，瀏覽器都要回頭檢查整頁 → 上課中樣式時間有一半花在這裡。
@@ -130,3 +132,45 @@ const f=M=>{if(!M.some(hit))return;const any=!!document.querySelector(U);if(!any
 new MutationObserver(f).observe(R,{childList:true,subtree:true,attributes:true,attributeFilter:['class','data-side']})})();</script>""" % json.dumps(list(want.items()), ensure_ascii=False)
     i = h.index('<head>') + 6
     return h[:i] + js + h[i:]
+
+
+# 開啟時：後面的程式一支一支載入，每支都會加自己的樣式；前面程式排的計時器剛好插在中間跑、量位置，瀏覽器就得把整頁樣式重算一遍（慢 4 倍時一次 40～60 ms）。
+# 機器快的時候這些計時器本來就排在全部載完之後才跑，這裡讓慢的機器也一樣：載完（DOMContentLoaded）以前到期的先排隊，載完一次照順序補跑。
+HOLD = """<script id="ntHoldJs">(()=>{if(document.readyState!=='loading')return;const st=window.setTimeout,ct=window.clearTimeout,si=window.setInterval;let on=true,q=[];
+window.setTimeout=function(f,ms,...a){if(!on||typeof f!=='function')return st.call(window,f,ms,...a);const id=st.call(window,()=>{on?q.push([id,f,a]):f(...a)},ms);return id};
+window.clearTimeout=function(id){if(on)q=q.filter(x=>x[0]!==id);return ct.call(window,id)};
+window.setInterval=function(f,ms,...a){return!on||typeof f!=='function'?si.call(window,f,ms,...a):si.call(window,()=>{if(!on)f(...a)},ms)};
+const go=()=>{if(!on)return;on=false;const L=q;q=[];for(const[,f,a]of L)try{f(...a)}catch(e){console.error(e)}};
+document.addEventListener('DOMContentLoaded',()=>st.call(window,go,0));st.call(window,go,4000)})();</script>"""
+
+
+def early_keyframes(h):
+    """程式加進來的樣式裡只要有 @keyframes，瀏覽器就把整頁每個元素都重算一遍，開啟時會發生七八次。
+    把它們（裡面沒有變數的）從程式字串裡搬到頁首，一開始就登記好。gd 開頭的會加到別的頁面，不搬。"""
+    names, L = re.findall(r'@keyframes ([\w-]+)', h), []
+    for m in re.finditer(r'<script([^>]*)>(.*?)</script>', h, re.S):
+        if 'src=' in m[1] or 'type="application' in m[1]:
+            continue
+        for k in re.finditer(r'@keyframes ([\w-]+)\{', m[2]):
+            a = m.start(2) + k.start()
+            j, d = m.start(2) + k.end(), 1
+            while d and j < a + 3000:
+                d += {'{': 1, '}': -1}.get(h[j], 0)
+                j += 1
+            if not (d or k[1].startswith('gd') or re.search(r'[\'"`$\\+]|//', h[a:j])):
+                L.append((k[1], a, j))
+    ok = [x[0] for x in L]
+    L = [x for x in L if ok.count(x[0]) == names.count(x[0])]      # 同名的要全部一起搬（照原本先後，後面的蓋過前面的），不然就都不搬
+    keep, out, i = [], [], 0
+    for _, a, j in L:
+        keep.append(h[a:j])
+        out.append(h[i:a])
+        i = j
+    h = ''.join(out) + h[i:]
+    i = h.index('<head>') + 6
+    return h[:i] + '<style id="ntKeyCss">' + ''.join(keep) + '</style>' + h[i:]
+
+
+def hold(h):
+    i = h.index('<head>') + 6
+    return h[:i] + HOLD + h[i:]
