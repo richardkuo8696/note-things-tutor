@@ -50,6 +50,33 @@
       });
     });
   }
+  /* 手寫流水帳：每寫完一筆就記一小份（這次多了哪幾筆、少了哪幾筆），整頁存好才刪掉；打開筆記本時把還沒存進去的補回來。
+     為什麼：整頁存檔要等停筆 1.5 秒，中間 App 被關掉、當掉、重載，那幾筆就不見（12/22 量到）。
+     兩邊都寫：localStorage 在頁面突然被關掉時不會漏；IndexedDB 在整個 App 被系統砍掉時不會漏。 */
+  var WK = "nqwal/";
+  window.__nqWal = {
+    put: function (k, v) {
+      var ok = 1; try { localStorage.setItem(WK + k, v); } catch (e) { ok = 0; }
+      idb().then(function (d) { var t = d.transaction("docs", "readwrite"); t.objectStore("docs").put(v, WK + k); t.onabort = t.onerror = function () {}; if (t.commit) t.commit(); }).catch(function () {});
+      return ok;
+    },
+    del: function (ks) {
+      ks.forEach(function (k) { try { localStorage.removeItem(WK + k); } catch (e) {} });
+      if (ks.length) tx("docs", "readwrite", function (s) { ks.forEach(function (k) { s.delete(WK + k); }); }).catch(function () {});
+    },
+    /* 某本筆記（或全部）留下的流水帳，舊的在前 */
+    read: function (nb) {
+      var pre = WK + (nb ? nb + "/" : ""), m = {};
+      try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf(pre) === 0) m[k] = localStorage.getItem(k); } } catch (e) {}
+      return idb().then(function (d) { return new Promise(function (res) {
+        var t = d.transaction("docs", "readonly"), c = t.objectStore("docs").openCursor(IDBKeyRange.bound(pre, pre + "\uffff"));
+        c.onsuccess = function () { var u = c.result; if (!u) return; if (!(u.key in m)) m[u.key] = u.value; u.continue(); };
+        t.oncomplete = t.onerror = t.onabort = function () { res(); };
+      }); }).catch(function () {}).then(function () {
+        return Object.keys(m).sort().map(function (k) { try { return [k.slice(WK.length), JSON.parse(m[k])]; } catch (e) { return [k.slice(WK.length), null]; } });
+      });
+    }
+  };
   var err = function (code, message, extra) { var e = { code: code, message: message || code }; if (extra) for (var k in extra) e[k] = extra[k]; return e; };
   var clone = function (v) { return v == null ? v : JSON.parse(JSON.stringify(v)); };
   function freeze(o) { if (o && typeof o === "object") { Object.freeze(o); for (var k in o) freeze(o[k]); } return o; }
