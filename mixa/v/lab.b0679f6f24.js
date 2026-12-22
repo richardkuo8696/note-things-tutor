@@ -95,6 +95,7 @@
         [/electroly|電解/i, () => [{ type: 'beaker', id: 'a', label: '電解液', bubbles: true, fill: .75 }, { type: 'battery', label: '電池' }]],
         [/boil|沸|加熱/i, () => [{ type: 'beaker', id: 'a', label: '水', heat: true, boil: true, steam: true }, { type: 'thermometer', in: 'a', temp: 25, to: 100 }]],
         ];
+      if (/distill|蒸餾/i.test(nmS) && R.distillation) return R.distillation({ ...p, kind: 'distillation' });
       if (/pendul|單擺/i.test(nmS) && R.shm) return R.shm({ kind: 'shm', type: 'pendulum' });
       if (nmS && !/beaker|flask|tube|燒杯|試管|錐形瓶/i.test(nmS)) { const h = PRE.find(([re]) => re.test(nmS)); if (h) p = { ...p, items: h[1]() }; } }
     const L0 = arr(p.items || p.objects || p.apparatus || p.setup || p.equipment).filter(x => x != null).map((x, i) => { const o = typeof x === 'string' ? { type: x, label: ZHN[x.toLowerCase().trim()] || x } : { ...x }; if (o.label == null && o.name && ZHN[String(o.name).toLowerCase()]) o.label = ZHN[String(o.name).toLowerCase()]; o.id = String(o.id != null && o.id !== '' ? o.id : 'i' + i); o.t = typeof (o) === 'object' ? typeOf(o) : 'beaker'; return o; });
