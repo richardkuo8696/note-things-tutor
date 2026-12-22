@@ -81,11 +81,17 @@
       d.setAttribute('style', t + 'transition:none;animation:none;pointer-events:none'); }
     /* 外層：固定在原本的位置（不管原本在哪一層），保持原本的疊放高度 */
     const z = getComputedStyle(e).zIndex;
-    g.style.position = 'fixed'; g.style.left = r.left + 'px'; g.style.top = r.top + 'px'; g.style.width = r.width + 'px'; g.style.height = r.height + 'px';
+    const ecs = getComputedStyle(e), own = ecs.transform !== 'none' || (ecs.scale && ecs.scale !== 'none');
+    g.style.boxSizing = 'border-box'; g.style.position = 'fixed'; g.style.left = r.left + 'px'; g.style.top = r.top + 'px';
+    g.style.width = (own ? e.offsetWidth : r.width) + 'px'; g.style.height = (own ? e.offsetHeight : r.height) + 'px';
     g.style.margin = '0'; g.style.right = 'auto'; g.style.bottom = 'auto'; g.style.transform = getComputedStyle(e).transform; g.style.translate = 'none';
     if (/(-?\d+)/.test(z)) g.style.zIndex = z;
     g.dataset.moGhost = '1'; g.setAttribute('aria-hidden', 'true'); g.inert = true;
     document.body.appendChild(g);
+    /* r 已經算進元素自己的 transform，影子又保留同一個 transform → 用 translateX(-50%) 置中的卡片，影子會再往左偏半張卡
+       （12/22 Richard 錄影：做成影片時小卡一直左右跳）。放好之後量一次，把差的補回來 */
+    const gr = g.getBoundingClientRect();
+    g.style.left = (r.left * 2 - gr.left) + 'px'; g.style.top = (r.top * 2 - gr.top) + 'px';
     const sc = bigScrim(e);
     const a = g.animate(sc ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.97' }], { duration: sc ? 180 : 150, easing: 'ease-in', fill: 'forwards' });
     const done = () => { try { g.remove(); } catch (x) {} }; a.onfinish = done; setTimeout(done, 400);
