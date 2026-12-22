@@ -3,12 +3,11 @@
    載入順序：names.js 之後。只包住原本的圖，讀得懂又原本就對的還是用原本那張。檢查：node mixa/test/ee.js */
 (function () {
   const G = window.__GEN, N = window.__NM; if (!G || !N || !window.SB) return;
-  const R = SB.R, { arr, num, el, txt, INK, SUB, soft } = G, { has, any, put, sheet, words, note9, f2, strip } = N, BLUE = '#2f6fd6', ORG = '#e0662b', GRN = '#2e9d55', GRY = '#8a8a96', S = v => String(v ?? '').trim();
+  const R = SB.R, { arr, num, el, txt, INK, SUB, soft } = G, { has, any, put2: put, sheet, words, note9, f2, strip , wrap: wrapK } = N, BLUE = '#2f6fd6', ORG = '#e0662b', GRN = '#2e9d55', GRY = '#8a8a96', S = v => String(v ?? '').trim();
   /* 位元字串："0110"、[0,1,1,0]、"0b0110"、"0,1,1,0"；不是位元就回傳 null */
   const bin = v => { const s = (Array.isArray(v) ? v.join('') : S(v)).replace(/^0b/i, '').replace(/[\s,_]/g, ''); return /^[01]+$/.test(s) ? s : null; }, pad = (v, n) => (v >>> 0).toString(2).padStart(n, '0').slice(-n);
   /* 清單：[1,3]、"1,3,5"、"Σm(1,3,5)" */
   const list = v => (Array.isArray(v) ? v : typeof v === 'string' ? v.match(/\d+/g) || [] : typeof v === 'number' ? [v] : []).map(Number).filter(Number.isInteger);
-  const wrapK = (names, ps, f) => names.split(' ').forEach(k => { const o = R[k]; if (SB.pname) SB.pname(k, ps.split(' ')); R[k] = p => f(p || {}, q => (o ? o(q) : words(q))); });
   const arrT = rows => `\\begin{array}{r}${rows.join('\\\\')}\\end{array}`, sp = s => [...s].join('\\,'), tex = (p, src, note) => R.tex({ kind: 'tex', id: p.id, src: [].concat(src), note: p.note || note });
 
   /* ---------- 卡諾圖：字串最小項、最大項、給 0 的格子、要 POS ---------- */
@@ -84,4 +83,6 @@
       const v = [...i0].reduce((s, c) => s * fb + DG.indexOf(c), 0) + [...f0].reduce((s, c, i) => s + DG.indexOf(c) / fb ** (i + 1), 0); if (tb === 10) { const T = [...i0].map((c, i) => [c, i0.length - 1 - i]).concat([...f0].map((c, i) => [c, -i - 1])).map(([c, e]) => [c, `${fb}${e < 0 ? '⁻' : ''}${[...String(Math.abs(e))].map(q => '⁰¹²³⁴⁵⁶⁷⁸⁹'[q]).join('')}`, f2(DG.indexOf(c) * fb ** e, 6)]); return sheet(p, '', ['數字', '這一格值多少', '乘起來'], T, [`${raw}${sub(fb)} ＝ ${f2(v, 8)}`, '小數點右邊：½、¼、⅛…越來越小']); }
       if (fb !== 10) { const mid = await10(v); return sheet(p, '', ['步驟', '結果'], [['先換成十進位', mid], [`再換成 ${tb} 進位`, conv(v, tb).s]], [`${raw}${sub(fb)} ＝ ${conv(v, tb).s}${sub(tb)}`]); } const q = conv(v, tb); return sheet(p, '', [`小數部分一直乘 ${tb}`, '得到', '拿走整數'], q.rows, [`${raw}₁₀ ＝ ${q.s}${sub(tb)}${q.cut ? '…' : ''}`, `整數 ${i0} 換成 ${Math.floor(v).toString(tb).toUpperCase()}；小數由上往下讀${q.cut ? '，除不盡、會一直循環' : ''}`]); });
     const await10 = v => f2(v, 8), conv = (v, b) => { let f = v - Math.floor(v), s = ''; const rows = []; for (let i = 0; i < 8 && f > 1e-10; i++) { const t = f * b, d = Math.floor(t + 1e-10); rows.push([`${f2(f, 6)} × ${b}`, f2(t, 6), DG[d]]); s += DG[d]; f = t - d; } return { s: Math.floor(v).toString(b).toUpperCase() + (s ? '.' + s : ''), rows, cut: f > 1e-10 }; }; }
+  /* 二補數相減：以前 op 被忽略，5 − 3 畫成 5 ＋ 3（還說溢位）；0b 開頭的讀成 0 */
+  if (R.twos) { const tw = R.twos, bin = v => { const m = String(v ?? '').trim().match(/^0b([01]+)$/i); return m ? m[1] : v; }, val = (v, n) => (typeof v === 'string' && /^[01]{2,}$/.test(v) && v.length === n ? parseInt(v, 2) - (v[0] === '1' ? 2 ** n : 0) : Number(v)); if (SB.pname) SB.pname('twos', ['op', 'sub']); R.twos = p => { p = { ...p }; ['a', 'b', 'value', 'n', 'number'].forEach(k => { if (p[k] != null) p[k] = bin(p[k]); }); if (!p.bits) { const L = [p.a, p.b, p.value].filter(v => typeof v === 'string' && /^[01]{2,}$/.test(v)).map(v => v.length); if (L.length) p.bits = Math.max(...L); } if (p.b != null && [p.a, p.b].some(v => typeof v === 'string' && /^[01]{2,}$/.test(v))) { const n = +p.bits || 8, a = val(p.a, n), b = val(p.b, n); if (Number.isFinite(a) && Number.isFinite(b)) { p.bits = n; p.a = a; p.b = b; } } if (/^(-|−|sub|minus|減)/i.test(String(p.op ?? '')) && p.b != null) { const n = +p.bits || 8, a = val(p.a, n), b = val(p.b, n); if (Number.isFinite(a) && Number.isFinite(b)) { delete p.op; return tw({ ...p, bits: n, a, b: -b, title: p.title || `${a} − ${b < 0 ? `(${b})` : b} ＝ ${a} ＋ (${-b})` }); } } return tw(p); }; }
 })();
