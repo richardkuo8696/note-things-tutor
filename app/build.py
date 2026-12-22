@@ -6,7 +6,7 @@
 # 筆記／出題沿用 v5-notes.html（v5/build.py 產生），所以先跑 python3 mixa/build.py、python3 v5/build.py 再跑這支。
 # 舊版都不動：v5.html（上一版平板介面）、index.html、classic.html、mixa.html、mixa-v1.html、versions/。
 # 用法（repo 根目錄）：python3 app/build.py
-import os, sys
+import os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -169,6 +169,22 @@ k = n.rfind('</body>')
 if k < 0:
     sys.exit('app/build.py: 筆記頁找不到 </body>')
 n = n[:k] + GOLD('notes') + NOTESUI + NMATH + n[k:]
+# 筆記頁：下筆、放開、開始捲動、停止捲動，每次都整頁重算樣式（12/22 量：<html> 換一個 class 就重算 642 個元素，不降速也要 8～17 ms）。
+# 根因：樣式裡有很多 [class*="_bar_"] 這種「class 裡含有某段字」的寫法，瀏覽器沒辦法事先知道誰會中，任何地方的 class 一變就要全部重比一次。
+# 這些字其實都對到打包時固定的類別名稱（_bar_f8zd9_1…），直接換成那幾個名稱：選到的東西、優先權都一樣，瀏覽器就只比有關的
+def exact_class(h):
+    tok = sorted(set(re.findall(r'(?<![\w-])_[a-zA-Z][a-zA-Z0-9]*_[a-z0-9]{5}_\d+(?![\w-])', h)))
+    first = {'_dock_', '_answer_', '_threadHead_', '_user_', '_veil_'}   # 「開頭是」：這幾個在元素上一定寫在最前面，換了意思一樣
+    def f(m):
+        op, v = m.group(1), m.group(3)
+        L = [t for t in tok if v in t]
+        if not v.startswith('_') or (op == '^' and v not in first):
+            return m.group(0)
+        if not L:
+            return '.nq-none' if v.endswith('_') else m.group(0)   # 新版已經沒有的類別（_dialog_、_on_）：永遠選不到
+        return '.' + L[0] if len(L) == 1 else ':is(' + ','.join('.' + t for t in L) + ')'
+    return re.sub(r'\[class([*^])=(["\']?)([\w-]+)\2\]', f, h)
+n = exact_class(n)
 open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(n)
 
 # 手機正式版（tw.richard.v15，android-v15 外殼的 assets/index.html）：MIX A 原樣＋老師聲音走媒體音量
@@ -207,7 +223,7 @@ $('bVer').onclick=e=>{e.stopPropagation();$('vmenu').classList.toggle('open');};
 addEventListener('click',()=>$('vmenu').classList.remove('open'));
 addEventListener('pointerdown',e=>{if(!(e.target.closest&&e.target.closest('#vmenu,#bVer')))$('vmenu').classList.remove('open');},true);
 /* 效能（12/20 夜）：寫筆記時學習頁只是藏起來（visibility），裡面的常駐動畫照跑、照重畫，閒置 CPU 多三分之一。藏起來時告訴學習頁暫停動畫（不影響上課中） */
-setInterval(()=>{try{const f=$('fT'),s=getComputedStyle(f),off=s.visibility==='hidden'||+s.opacity<.05;const h=win('T').document.documentElement;if(h.classList.contains('u2off')!==off)h.classList.toggle('u2off',off);}catch(e){}},400);
+setInterval(()=>{try{const f=$('fT'),s=getComputedStyle(f),off=s.visibility==='hidden'||+s.opacity<.05;const h=win('T').document.documentElement;if(h.classList.contains('u2off')!==off)h.classList.toggle('u2off',off);const pz=off&&!win('T').document.body.classList.contains('live');if(h.classList.contains('u2pz')!==pz)h.classList.toggle('u2pz',pz);}catch(e){}},400);
 ['T','N'].forEach(k=>{try{F[k].addEventListener('load',()=>{try{win(k).addEventListener('pointerdown',()=>$('vmenu').classList.remove('open'),true);}catch(e){}});}catch(e){}});
 const audOn=()=>{try{return localStorage.getItem('nt_media_audio')!=='0';}catch(e){return true;}};
 const audDraw=()=>{$('audN').textContent=audOn()?'媒體音量':'通話音量';$('audS').textContent=audOn()?'像看影片一樣用一般音量；外放被自己聲音打斷時改通話音量':'系統回音消除最穩；音量鍵調通話音量';};audDraw();

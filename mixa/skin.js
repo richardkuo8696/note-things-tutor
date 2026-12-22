@@ -93,7 +93,8 @@
     '@keyframes skA{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(8%,6%,0) scale(1.12)}}',
     '@keyframes skT{from{opacity:.25}to{opacity:1}}',
     '@keyframes skP{from{opacity:.55;transform:scale(1)}to{opacity:1;transform:scale(1.08)}}',
-    'body.live #ntSkin *,body.ai #ntSkin *,html.ntSkinStill #ntSkin *{animation-play-state:paused!important}',
+    /* 用變數往下傳，不寫「body.ai … *」：那樣老師每次開口、停下來都會讓整頁每個元素重算一次 */
+    '#ntSkin *{animation-play-state:var(--skPs,running)!important}body.live #ntSkin,body.ai #ntSkin,html.ntSkinStill #ntSkin{--skPs:paused}',
     '@media (prefers-reduced-motion:reduce){#ntSkin *{animation:none!important}}',
     /* 背景要透出來：底色交給 #ntSkin，畫板、分鏡外層、首頁不再蓋一層實色 */
     'html[data-ntskin] body.ui2{background:var(--u2bg)!important}',
