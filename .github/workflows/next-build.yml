@@ -1,0 +1,26 @@
+name: 升級版自動重建
+# 12/22 夜：五個對話同時改升級版，產生的大檔（mixa.html、app-*.html…）一起提交會一直衝突。
+# 大家只提交原始檔，合併進整合分支後由這裡重建、做基本檢查、再提交產生檔。只在這條分支跑，main 不受影響。
+on:
+  push:
+    branches: ["claude/project-thread-u85bay"]
+permissions:
+  contents: write
+concurrency: { group: next-build, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: claude/project-thread-u85bay }
+      - run: python3 mixa/build.py && python3 v5/build.py && python3 app/build.py
+      - name: 每段內嵌程式語法檢查
+        run: node night/syntax.js mixa.html app.html app-learn.html app-notes.html app-phone.html
+      - name: 提交產生檔
+        run: |
+          # 只有建置時間戳記不同就不提交（舊的 mixa/v 檔由 build.py 清掉）
+          git add -A
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "升級版：重建產生檔"
+          for i in 1 2 3; do git push && exit 0; git pull --rebase -X theirs; done; exit 1
