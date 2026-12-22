@@ -272,7 +272,7 @@ function set(m,sp,keep){if(!set.vt&&sp!==undefined&&!!sp!==split&&document.start
     try{const cur=w.__nqMode&&w.__nqMode();const want=m==='Q'?'quiz':'note';if(cur!==want&&w.__nqSetMode)w.__nqSetMode(want);}catch(e){}}
   lazy.see();if(!ready.N&&prev==='L'&&m!=='L'&&lazy.up)lazy.after('N',()=>{if(mode!=='L'){const w=win('N');w.__ntNoLanding=true;w.__ntFiles.hide();}});if(!keep)$('bFolder').classList.remove('on');segPos();
   try{localStorage.setItem('v5_mode',m);}catch(e){}
-  const nz=['T','N'].map(k=>F[k].offsetWidth+'x'+F[k].offsetHeight),ch=nz.map((z,i)=>z!==set.z?.[i]);set.z=nz;['T','N'].forEach((k,i)=>{try{win(k).__ntRz=ch[i];}catch(e){}});tell();['T','N'].forEach((k,i)=>{try{if(!ch[i])win(k).dispatchEvent(new Event('resize'));win(k).__ntRz=false;}catch(e){}});
+  const nz=['T','N'].map(k=>F[k].offsetWidth+'x'+F[k].offsetHeight),ch=nz.map((z,i)=>z!==set.z?.[i]);set.z=nz;if(ch[0])try{win('T').__v15.fit(split);}catch(e){}['T','N'].forEach((k,i)=>{try{win(k).__ntRz=ch[i];}catch(e){}});tell();['T','N'].forEach((k,i)=>{try{if(!ch[i])win(k).dispatchEvent(new Event('resize'));win(k).__ntRz=false;}catch(e){}});
   geo();setTimeout(geo,500);state();
   const ent=(m==='N'||m==='Q')&&prev==='L';fuse(ent);setTimeout(()=>fuse(),500);
 }

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
-<head><script id="ntLineGlow">
+<head><script id="ntVarJs">window.__ntVar=(()=>{const R={};return(k,v,sel)=>{let r=R[k];if(!r){const s=document.createElement('style');s.textContent='@property '+k+'{syntax:"*";inherits:false}'+sel+'{'+k+':'+v+'}';document.head.append(s);const c=s.sheet.cssRules;R[k]={s:c[c.length-1].style,v};return;}if(r.v!==v){r.v=v;r.s.setProperty(k,v);}};})();</script><script id="ntLineGlow">
 /* 「一條線」的思考中光暈（12/22 Richard：最外圍的光暈重新設計，中間亮一個點很怪）
    中間什麼都不放。你講完，光從底部那條線的左右兩端流出去，沿著螢幕邊往上、往下爬，在上緣中央會合；
    思考時整圈柔光像水一樣慢慢流動、有厚有薄；第一張圖一出來，光沿原路收回線裡。
@@ -15353,7 +15353,7 @@ document.head.appendChild(st);
 document.head.appendChild(st);
   setTimeout(()=>{try{const kb=document.getElementById('v15kb');if(!kb)return;
   /* 12/15：只有高度真的變了才寫 --v15kbh（寫在 body 上會讓整頁重算樣式，按＋、開拍照選單時卡 40ms 以上） */
-  let hv=-1,hq=0;const setH0=()=>{hq=0;const v=getComputedStyle(kb).display!=='none'?Math.round(kb.getBoundingClientRect().height):0;if(v!==hv){hv=v;document.body.style.setProperty('--v15kbh',v+'px');}};const setH=()=>{if(!hq){hq=1;requestAnimationFrame(setH0);}};
+  let hv=-1,hq=0;const setH0=()=>{hq=0;const v=getComputedStyle(kb).display!=='none'?Math.round(kb.getBoundingClientRect().height):0;if(v!==hv){hv=v;window.__ntVar('--v15kbh',v+'px','#qPanel,#agv,#idle,#agMenu,#v15mcap');}};const setH=()=>{if(!hq){hq=1;requestAnimationFrame(setH0);}};
   try{new ResizeObserver(setH).observe(kb);}catch(e){}new MutationObserver(setH).observe(document.body,{attributes:true,attributeFilter:['class']});
   const subs=()=>{const r=document.getElementById('rail');if(!r)return [];const kids=[...r.children];const hr=kids.findIndex(k=>k.tagName==='HR');return (hr<0?[]:kids.slice(0,hr)).filter(k=>k.tagName==='BUTTON'&&!k.classList.contains('v15more'));};
   const fill=()=>{try{let w=kb.querySelector('.v15subj');if(!w){w=document.createElement('div');w.className='v15subj';kb.prepend(w);}
@@ -17236,10 +17236,10 @@ const b1=window.__pkInsets;window.__pkInsets=function(t,r,b,l,cr){fromApp=true;V
   let res;if(b1)try{res=b1.apply(this,arguments);}catch(e){}apply();return res;};
 /* 手機排版開關 */
 let lastKey='';
-function apply(){readEnv();const m=APP||mq.matches;const land=innerWidth>innerHeight*1.1;try{document.documentElement.style.setProperty('--v15tr',(m?V15.topRes():0)+'px');}catch(e){}
+function apply(){const fq=V15.fitQ;if(!fq)readEnv();const m=APP||mq.matches;const land=innerWidth>innerHeight*1.1;const tr=()=>{try{window.__ntVar('--v15tr',(m?V15.topRes():0)+'px','#board');}catch(e){}};if(!fq)tr();
   if(m!==V15.mob){V15.mob=m;B.classList.toggle('v15m',m);if(m){const vb=$('vbtn');if(vb&&vb.parentNode!==bar){bar.append(bMenu,bKb,vb,bCam,bChat);}}else{const vb=$('vbtn'),dk=$('dock');if(vb&&dk&&vb.parentNode===bar)dk.prepend(vb);closeAll();}}
-  B.classList.toggle('v15land',m&&land);
-  const k=[m,land,innerWidth,innerHeight,V15.ins.t,V15.ins.b,V15.ins.l,V15.ins.r].join(',');if(k!==lastKey){lastKey=k;try{dispatchEvent(new Event('resize'));}catch(e){}}}
+  B.classList.toggle('v15land',m&&land);if(fq)tr();
+  const k=[m,land,innerWidth,innerHeight,V15.ins.t,V15.ins.b,V15.ins.l,V15.ins.r].join(',');if(k!==lastKey){lastKey=k;if(!V15.fitQ)try{dispatchEvent(new Event('resize'));}catch(e){}}}
 /* 麥克風：沒在收音時是一顆圓鍵（麥克風圖示）；按下接通後，圓鍵拉長成膠囊，裡面是一排音條跟著你的音量上下跳。
    電腦、平板、手機都一樣（手機膠囊短一點、音條少兩條）。不抖動；按下與接通時手機短震一下（支援的裝置）。 */
 try{const vb0=$('vbtn');const wv=document.createElement('span');wv.className='v15wv';wv.setAttribute('aria-hidden','true');wv.innerHTML='<i></i>'.repeat(9);vb0.appendChild(wv);const wi=[...wv.children];const K=[.45,.65,.85,1,.9,1,.8,.6,.45];
@@ -17272,7 +17272,7 @@ try{const vb0=$('vbtn');const wv=document.createElement('span');wv.className='v1
   /* 橫拿的手機：膠囊是直的，音條改成橫條 */
   const land=()=>B.classList.contains('v15land');const sb2=setBars;setBars=function(pk){const r=sb2.apply(this,arguments);try{if(land())wi.forEach(b=>{const m=/scaleY\(([^)]+)\)/.exec(b.style.transform||'');b.style.transform=m?'scaleX('+m[1]+')':'';});}catch(e){}return r;};
 }catch(e){console.warn('[v15] wave',e);}
-mq.addEventListener('change',apply);addEventListener('resize',()=>{clearTimeout(apply.t);apply.t=setTimeout(apply,80);});addEventListener('orientationchange',()=>setTimeout(apply,200));
+V15.fit=sp=>{V15.fitQ=1;try{B.classList.toggle('nt-split',!!sp);apply();}finally{V15.fitQ=0;}};mq.addEventListener('change',apply);addEventListener('resize',()=>{clearTimeout(apply.t);apply.t=setTimeout(apply,80);});addEventListener('orientationchange',()=>setTimeout(apply,200));
 /* 對話紀錄面板開關時更新按鈕狀態 */
 try{new MutationObserver(sync).observe($('cvBtn'),{attributes:true,attributeFilter:['aria-expanded']});}catch(e){}
 /* App 外殼：系統列顏色跟著主題、上課時螢幕不熄 */
@@ -21114,7 +21114,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   const rgbOf = (() => { const m = {}; const c = document.createElement('canvas').getContext('2d'); return k => { if (m[k]) return m[k]; c.fillStyle = '#000'; c.fillStyle = k; const h = c.fillStyle; const n = parseInt(h.slice(1, 7), 16); return m[k] = h[0] === '#' ? [n >> 16, n >> 8 & 255, n & 255] : [17, 17, 17]; }; })();
   const blend = t => { const a = rgbOf(C.ink), b = rgbOf(C.ln); return `rgb(${a.map((v, i) => Math.round(mix(v, b[i], t))).join(',')})`; };
   const lineY = () => { const m = micBox(); return phone() ? (m.left > W * .62 ? HH - 14 : Math.max(20, m.top - 24)) : m.top + m.height / 2; };
-  let LY = 0; const setLY = v => { LY = v; H.style.setProperty('--lnLY', Math.round(v) + 'px'); };   /* 家教鍵靠這個變數對齊聲音線，兩個一定要一起改（以前只改數字，鍵會跑到左上角） */
+  let LY = 0; const setLY = v => { LY = v; window.__ntVar('--lnLY', Math.round(v) + 'px','#nttBtn,.mxCard'); };   /* 家教鍵靠這個變數對齊聲音線，兩個一定要一起改（以前只改數字，鍵會跑到左上角） */
   function frame(now) {
     raf = 0; if (M === 0 && !homeOn() && now - tPaint < 30) { kick(); return; } tPaint = now;   /* 聲音線一秒 30 格就夠順 */
     const dt = Math.min(50, now - last || 16); last = now; const ho = homeOn();
@@ -21547,7 +21547,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   const ph = () => { const i = $('qIn'); if (i) i.placeholder = B.classList.contains('u2home') ? '想學什麼都可以打在這裡' : '打字告訴老師，Enter 送出'; };
   /* 直接開始打字就會進輸入框，不用先點它 */
   addEventListener('keydown', e => { const i = $('qIn'); if (!i || !B.classList.contains('quiet') || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.key.length !== 1 || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName) || !i.getClientRects().length) return; i.focus(); }, true);
-  const cap0 = () => { const V15 = window.__v15; if (!V15 || !V15.mcap || !$('v15mcap') || !window.__ntLine) return setTimeout(cap0, 800); const c = $('v15mcap'); let t = 0; const at = () => { const q = $('qPanel'), r = B.classList.contains('quiet') && q && q.offsetWidth ? q.getBoundingClientRect().top - 12 : (window.__ntLine.st().LY || innerHeight - 90) - (B.classList.contains('v15m') ? 14 : 18); document.documentElement.style.setProperty('--lnCapB', Math.round(innerHeight - r) + 'px'); };
+  const cap0 = () => { const V15 = window.__v15; if (!V15 || !V15.mcap || !$('v15mcap') || !window.__ntLine) return setTimeout(cap0, 800); const c = $('v15mcap'); let t = 0; const at = () => { const q = $('qPanel'), r = B.classList.contains('quiet') && q && q.offsetWidth ? q.getBoundingClientRect().top - 12 : (window.__ntLine.st().LY || innerHeight - 90) - (B.classList.contains('v15m') ? 14 : 18); window.__ntVar('--lnCapB', Math.round(innerHeight - r) + 'px','#v15mcap'); };
     V15.mcap = s => { s = String(s || '').trim(); if (!s) return; const a = s.match(/[^。！？!?]+[。！？!?]*/g) || [s]; let o = ''; for (let i = a.length - 1; i >= 0 && (!o || (a[i] + o).length <= 110); i--) o = a[i] + o; if (c.textContent !== o) c.textContent = o; at(); c.classList.add('on'); clearTimeout(t); t = setTimeout(() => c.classList.remove('on'), 9e4); };
     new MutationObserver(() => { if (c.classList.contains('on')) { if (!B.classList.contains('live') && !B.classList.contains('quiet')) c.classList.remove('on'); else at(); } }).observe(B, { attributes: true, attributeFilter: ['class'] }); addEventListener('resize', at); }; cap0();
   const go = () => { const t = $('qT'), p = $('qPanel'); if (!t || !p) return setTimeout(go, 600); const o = new MutationObserver(() => { fix(); ph(); }); o.observe(t, { childList: true }); if ($('qOpts')) o.observe($('qOpts'), { childList: true }); o.observe(p, { attributes: true, attributeFilter: ['class'] }); fix(); ph(); }; go();

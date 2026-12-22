@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-Hant">
-  <head><script>window.__ntApk=1;try{if(parent!==window&&parent.__v5Bridge)window.NativeMode=parent.__v5Bridge(window);}catch(e){}</script><script>window.__ntSrvLazy=1;</script><script id="ntSrv">
+  <head><script id="ntVarJs">window.__ntVar=(()=>{const R={};return(k,v,sel)=>{let r=R[k];if(!r){const s=document.createElement('style');s.textContent='@property '+k+'{syntax:"*";inherits:false}'+sel+'{'+k+':'+v+'}';document.head.append(s);const c=s.sheet.cssRules;R[k]={s:c[c.length-1].style,v};return;}if(r.v!==v){r.v=v;r.s.setProperty(k,v);}};})();</script><script>window.__ntApk=1;try{if(parent!==window&&parent.__v5Bridge)window.NativeMode=parent.__v5Bridge(window);}catch(e){}</script><script>window.__ntSrvLazy=1;</script><script id="ntSrv">
 /* MIX A 走伺服器（12/20 Richard：網頁不能再有任何金鑰輸入，金鑰只放伺服器；別人不能用他的額度）
    放在 <head> 最前面，比 App 和語音轉接（bridge）都早跑：
    1. 登入：Google 登入（只有伺服器 ALLOWED_EMAILS 裡的帳號拿得到通行證），App 裡不能用 Google 時可用通行密碼。通行證存 localStorage nt_srv_sess，30 天。
@@ -8181,7 +8181,7 @@ window.__v5Pal = function (P) {
    放不下（直拿、並排）就把筆刷列放在膠囊下面一排、置中。外框只量一次寬度，動畫只動 transform／left。 */
 window.__v5Fuse = function (g) {
   var h = document.documentElement, r = h.style;
-  r.setProperty('--v5ft', g.top + 'px'); r.setProperty('--v5fx', g.x + 'px'); r.setProperty('--v5fh', g.h + 'px');
+  window.__ntVar('--v5ft', g.top + 'px','main > nav.glass,aside'); window.__ntVar('--v5fx', g.x + 'px','main > nav.glass'); window.__ntVar('--v5fh', g.h + 'px','main > nav.glass');
   h.classList.add('v5top'); h.classList.toggle('v5fuse', !!g.fuse); h.classList.toggle('v5below', !g.fuse);
   if (g.enter) { var n = document.querySelector('main > nav.glass'); if (n) { n.classList.remove('v5in'); void n.offsetWidth; n.classList.add('v5in'); } }
 };
@@ -8586,7 +8586,7 @@ document.addEventListener('click', function (e) {
   /* ---------- 桌面顏色＝整個 App 的底色；線在紙上時用看得清楚的顏色 ---------- */
   let dk = '', dkE = null;
   function desk() { const e = ed(), c = bg(); if (!sky.isConnected) { const m = D.querySelector('main'); m && m.prepend(sky); } try { const q = parent.document.documentElement.classList; ['gd', 'gdK'].forEach(k => H.classList.toggle(k, q.contains(k))); } catch (x) {} H.classList.toggle('lnDk', lum(c) < 110); if (!e) return; try { const a = parent.document.documentElement.style.getPropertyValue('--lnA'); if (a) H.style.setProperty('--lnA', a); } catch (x) {} if (/^#[0-9a-f]{6}$/i.test(c) && (e !== dkE || c !== dk || e.desk !== c)) { dkE = e; dk = c; try { e.setDesk(c); } catch (x) {} H.style.setProperty('--desk', c, 'important'); if (e.fitted !== false) try { e.fitWidth(); } catch (x) {} }
-    let p = '#fcfaf5'; try { p = window.__hnqUI && window.__nqPaperView(e.doc.pages[e.pageIndex].paper).color || p; } catch (x) {} let q = c; try { const z = e.r.slots[e.pageIndex]; if (z && e.cam.x + (z.x + z.w) * e.cam.scale > e.r.size.w - 14) q = p; } catch (x) {} p = q; H.style.setProperty('--lnF', p); const l = lum(p); H.style.setProperty('--lnP', l > 110 ? '#1b1b1b' : '#f0eee9'); }
+    let p = '#fcfaf5'; try { p = window.__hnqUI && window.__nqPaperView(e.doc.pages[e.pageIndex].paper).color || p; } catch (x) {} let q = c; try { const z = e.r.slots[e.pageIndex]; if (z && e.cam.x + (z.x + z.w) * e.cam.scale > e.r.size.w - 14) q = p; } catch (x) {} p = q; window.__ntVar('--lnF', p,'#lnPg i'); const l = lum(p); window.__ntVar('--lnP', l > 110 ? '#1b1b1b' : '#f0eee9','#lnPg::before,#lnPg i,#nqThumb'); }
 
   /* ---------- 寫字時退開 ---------- */
   let wr = 0, wT = 0; const ink = () => { try { return /pen|highlighter|eraser/.test(window.__hnqUI.get().tool); } catch (e) { return false; } };
