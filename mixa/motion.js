@@ -24,7 +24,9 @@
   st.textContent = ':where(button,[role=button],[role=switch],[role=tab],.pill,.chip){transition:background-color .2s ease,color .2s ease,border-color .2s ease,box-shadow .2s ease,opacity .2s ease,scale .08s ease}' +
     ':where(input,select,textarea){transition:border-color .2s ease,box-shadow .2s ease,background-color .2s ease}' +
     /* 看不見（已經淡出）的思考點、狀態點、語音波紋先停住，不要在背後一直動、耗電 */
-    '#triThink:not(.on) i,#gst:not(.show) i,html.lnS #vbtn .v15wv i,html.lnS #vbtn .uxR::before,html.lnS #vbtn .uxR::after{animation-play-state:paused!important}';
+    '#triThink:not(.on) i,#gst:not(.show) i,html.lnS #vbtn .v15wv i,html.lnS #vbtn .uxR::before,html.lnS #vbtn .uxR::after{animation-play-state:paused!important}' +
+    /* 語音鍵淡出後，裡面九根音條只剩「給聲音線讀音量」的用途：不用再補間，不然每一格都要重算 */
+    'html.lnS #vbtn .v15wv i{transition:none!important}';
   (document.head || document.documentElement).appendChild(st);
 
   const vis = e => { if (!e.isConnected) return false; const s = getComputedStyle(e); return s.display !== 'none' && s.visibility !== 'hidden' && e.getClientRects().length > 0; };
