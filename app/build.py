@@ -263,7 +263,7 @@ open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(split(ro
 # 手機正式版（tw.richard.v15，android-v15 外殼的 assets/index.html）：MIX A 原樣＋老師聲音走媒體音量
 m = late_mathjax(R('mixa.html'))
 j = m.find('<head>') + len('<head>')
-open(os.path.join(ROOT, 'app-phone.html'), 'w', encoding='utf-8').write(root_vars.body_has(root_vars.apply(add_tutor(m[:j] + MEDIA + m[j:], 'phone'), root_vars.LEARN)))
+open(os.path.join(ROOT, 'app-phone.html'), 'w', encoding='utf-8').write(root_vars.hold(root_vars.early_keyframes(root_vars.body_has(root_vars.apply(add_tutor(m[:j] + MEDIA + m[j:], 'phone'), root_vars.LEARN)))))
 
 # 外框
 sh = vg['icons'](R('v5/shell.html'))
