@@ -4193,6 +4193,13 @@ const SBV=(()=>{
   let SHOW=null;V15.showImg=d=>{SHOW=d?{d:String(d).replace(/^data:[^,]*,/,''),t:Date.now(),n:0}:null;try{const L=window.__triLive;if(SHOW&&L)L.send(JSON.stringify({realtimeInput:{video:{data:SHOW.d,mimeType:'image/jpeg'}}}));}catch(e){}   /* 大腦那邊也要看得到，不然它接話時會沒看就評 */tlog('筆記','學生把筆記這一頁給老師看');};
   const showFor=(req,stu)=>{if(!SHOW||Date.now()-SHOW.t>300000||(V15.lastImg&&V15.lastImg.t>SHOW.t)){SHOW=null;return '';}return (!SHOW.n&&Date.now()-SHOW.t<60000&&stu)||/筆記|這一?頁|我寫|寫的|手寫/.test(stu)?SHOW.d:'';};
   const imgNote=img=>SHOW&&img===SHOW.d?'（上面是學生筆記本這一頁的截圖，手寫的字和圖是他自己寫的。先看懂他寫了什麼，說話時指明是哪一行、哪個式子；看不清楚就說看不清楚，不要猜）\n':'（上面是學生上傳的照片）\n';
+  /* 要先想一下的問題（推導、證明、看照片、很長的問題），真模型要 7～8 秒才寫出第一句，這段時間完全沒聲音，學生不知道老師有沒有聽到。
+     推導不能少想（沒測過對不對），所以由程式先回一句短的，不叫 AI；第一格先寫好就不念（bridge narAck）。mixa_slead=0 關。 */
+  const SLEAD=['好，我們從頭推一次，一步一步來。','好，這個我們自己推推看，先從起點開始。','可以，我帶你從最前面慢慢推過來。'],PLEAD=['好，我們來證明它，先看手上有什麼。','可以，我們一步一步證明給自己看。'];
+  /* 只有「請老師推導／證明」才應；「不用推導」「剛剛的推導看不懂」「推導要用到什麼」都不應 */
+  const DODER=u=>{u=String(u||'').replace(/[，。！？,.!?、\s]/g,'');return u.length<=40&&!/不要|不用|不必|別再?(推|證)|跳過|省略|不想|不懂|看不|哪裡|錯|為什麼(要|會)?(推導|證明)|什麼是.{0,3}(推導|證明)|(推導|證明)(是什麼|完|過了|的(時候|話|目的))/.test(u)&&(/^(老師|那|好|請|可以|能不能|可不可以|能|你|幫我|我想(要|看)?|我要(看)?|想|要|教我|帶我|再|來|直接|給我|怎麼|如何|重新|完整|自己|一起|先)*(推導|證明)/.test(u)||/(推導|證明)(過程)?(一次|一遍|一下|給我(看|聽)|出來|過程)*(嗎|吧|好嗎|好不好|謝謝|老師)?$/.test(u));};
+  function leadOf(job,stu,img){if(LSG('mixa_slead')==='0'||!SYNC()||VAR()||job.fine||!stu||quick(job,img))return '';if(img)return '好，我看一下這張圖。';const pick=L=>L[stu.length%L.length];
+    if(DODER(stu))return pick(/推導/.test(stu)?SLEAD:PLEAD);return stu.length>150?'好，我聽到了，我把你的問題整理一下。':'';}
   function prep(job,a,prevA,hctx){
       const HH=(DRY&&prevA&&prevA.frames.length?H.concat([{q:prevA.q,says:prevA.frames.map(x=>(x.final||x.raw).say),a:prevA}]).slice(-3):H).map(h=>h.a&&h.a.cutK!=null?{q:h.q,says:h.says.slice(0,h.a.cutK+1)}:h).filter(h=>h.says.length);
       const ctx=HH.length?'\n\n畫面上剛才已經畫過（這次是接著講或換題；不要重畫一樣的，直接畫新的內容）：\n'+HH.map(h=>'畫過：'+h.q.slice(0,120)+'\n旁白：'+h.says.join(' / ').slice(0,300)).join('\n'):'';
@@ -4202,7 +4209,7 @@ const SBV=(()=>{
       const pc=stu?paceOf(stu,prevA):null,go=stu&&OLON()&&!(MAT.on&&MAT.items.length)?goOf(stu):null;a.jump=go;const cv=covTxt(),sv=svTxt(job),mt=sv?'':matTxt(job),ot=sv||(MAT.on&&MAT.items.length)?'':olTxt(job,go).replace(/^\n\n【開課先給路線】[\s\S]*$/,m=>MAT.items.length?'':m),rt=(sv||(OLON()&&OL.secs)||MAT.on)?'':routeTxt();
       const rx=rxOf(stu,prevA,pc,go,MAT.pin>=0&&MAT.pin!==pin0&&(a.matMoved||/題/.test(stu)&&stu.length<=16)?MAT.pin:null,a.matEnd);a.rx=rx;const prog=sv&&sv.only?sv.t:rxTxt(rx)+paceTxt(pc?pc.v:PACE.v)+upTxt()+hoTxt()+(sv?sv.t:'')+qzTxt(job)+deepTxt()+mt+ot+(rt?'\n\n這堂課的教學路線（參考，先看學生現在在哪一節，再往下一步推）：\n'+rt:'')+(cv?'\n\n這堂課已經講過（依序，最舊在前；不要重講，接著往下）：\n'+cv:'');
       if(!DRY){if(pc)paceSet(pc.v);if(go!=null&&go!==OL.cur){tlog('大綱','學生說「'+stu.slice(0,14)+'」→ '+(go>=OL.secs.length?'大綱結束，做總複習':'換到第 '+(go+1)+' 節'));OL.cur=go;olDraw();}}
-      const shw=showFor(job.req,stu);if(shw&&!DRY)SHOW.n++;const img=shw||(sv&&sv.only&&window.__solve.plan?null:V15.imgFor?V15.imgFor(job.req):null);const user='要畫的內容（老師的要求）：\n'+a.q+ctx+(window.__mixResume?window.__mixResume.sbNote(DRY):'')+prog+kTxt+(hctx?'\n\n最近的對話（學生答對、答錯、說聽不懂都在這裡，依他的進度調整快慢）：\n'+String(hctx).slice(-2000):'')+cutTxt(!DRY);
+      const shw=showFor(job.req,stu);if(shw&&!DRY)SHOW.n++;const img=shw||(sv&&sv.only&&window.__solve.plan?null:V15.imgFor?V15.imgFor(job.req):null);const ld=rx||sv?'':leadOf(job,stu,img);a.lead=ld;const user='要畫的內容（老師的要求）：\n'+a.q+ctx+(window.__mixResume?window.__mixResume.sbNote(DRY):'')+prog+kTxt+(ld?'\n\n（老師剛剛已經先說了「'+ld+'」。第 0 格直接進入內容，不要再說好的、我們來推導這類開場話。）':'')+(hctx?'\n\n最近的對話（學生答對、答錯、說聽不懂都在這裡，依他的進度調整快慢）：\n'+String(hctx).slice(-2000):'')+cutTxt(!DRY);
       return {user,img,stu};}
   /* 提早送（12/22 夜）：你停下來後，聽寫要再 1～2.4 秒才確認「講完了」，以前這段時間分鏡老師在空等。
      現在字停住約 0.55 秒就先把同一份請求送出去，結果先收著、畫面和聲音都不動；確認的字一樣就直接接上，你又往下講就取消。mixa_pre=0 關。 */
@@ -4242,6 +4249,7 @@ const SBV=(()=>{
     try{await waitReady();if(A!==a)return;if(a.kids.length)log('MIX A','可用 Kinema 學科包：'+a.kids.join('、'));
       const P0=prep(job,a,prevA,h?h.ctx:'');const stu=P0.stu,img=P0.img;
       if(a.rx&&h&&h.ack){if(a.rx.k==='hint'&&prevA)prevA.hinted=true;tlog('先接一句',a.rx.t);h.ack(a.rx.t,true);}
+      else if(a.lead&&h&&h.ack){tlog('先應一聲',a.lead);h.ack(a.lead,true);}
       let user2=P0.user;
       if(VAR()==='s'&&h&&h.ack&&!job.fine&&!img&&/^學生剛說：「/.test(A.q)&&!/接著教這個主題下一個/.test(A.q)){
         /* A 版先接話（Richard「那你試試看」：兩個請求同時發）：接話不思考（call0 task sback → between_tools），只寫一句，約 1 秒出聲；
