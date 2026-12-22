@@ -223,6 +223,8 @@
   #lnSay{position:fixed;z-index:28;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 12px);right:68px;display:flex;gap:8px;opacity:0;visibility:hidden;pointer-events:none;translate:0 -6px;transition:opacity .25s,translate .35s cubic-bezier(.2,.8,.2,1),visibility 0s .3s}
   #lnSay.on{opacity:1;visibility:visible;pointer-events:auto;translate:0 0;transition:opacity .25s,translate .35s cubic-bezier(.2,.8,.2,1),visibility 0s}
   #lnSay:not(.done) :nth-child(n+3),#lnSay.done :nth-child(-n+2){display:none!important}
+  #lnSay:has([aria-busy]){opacity:0!important;pointer-events:none!important;transition:opacity .09s!important}   /* 進度由「整理重點中」那顆說，兩顆不要疊在一起 */
+  #clovF .lnFx,#clovF:not(.lnAll) .lnFm{display:none!important}
   #lnSay .lnPill{height:44px;padding:0 16px;font-size:14px;border-radius:14px}html:is(.lnS,.lnZ) #lnSay{opacity:0;visibility:hidden;pointer-events:none}
   /* 解題列（提示、下一步、答案）：平板原本固定在底部 96px，正好壓在麥克風後面按不到 → 放到右上「⋯」旁邊，解題時一直都在 */
   html.ln body:not(.v15m) #solveBar#solveBar{left:auto!important;bottom:auto!important;width:auto!important;transform:none!important;top:12px;right:68px;height:44px;z-index:28;gap:10px;padding:0}
@@ -458,6 +460,9 @@
     const K = window.__claude; if (!K || !K.tool) return railN(); sum = true; b.textContent = '整理中…'; b.setAttribute('aria-busy', 'true'); let r = '';
     try { if (off0 - on0 >= 480000) for (let i = 0; i < 60 && !has() && Date.now() - off0 < 45000; i++) await new Promise(z => setTimeout(z, 500)); if (has()) openN(); else r = String(await K.tool('lesson_summary', { scope: 'today', output: 'note' })); } catch (e) { r = '失敗'; }
     sum = false; b.removeAttribute('aria-busy'); b.textContent = r && !/^已整理/.test(r) ? (/還沒有/.test(r) ? '還沒有內容' : '沒整理成，再按一次') : '課堂重點'; if (b.textContent !== '課堂重點') setTimeout(() => { if (!sum) b.textContent = '課堂重點'; }, 4000); };
+  /* 重點視窗底下原本一排七顆：留「在畫面上講解」「存成 PDF」，其他收進「更多」；「關閉」跟右上的叉叉重複，不放 */
+  const ft = $('clovF'); if (ft) new MutationObserver(() => { const b = [...ft.children], t = x => x.textContent.trim(), g = b.find(x => t(x) === '在畫面上講解'); if (!g || g.dataset.ln) return; g.dataset.ln = 1; ft.classList.remove('lnAll'); const pdf = b.find(x => t(x) === '存成 PDF');
+    b.forEach(x => { x.classList.remove('pri'); if (x !== g && x !== pdf) x.classList.add(x.tagName === 'SPAN' || t(x) === '關閉' ? 'lnFx' : 'lnFm'); }); g.classList.add('pri'); const o = el('button', '', '更多'); o.type = 'button'; o.className = 'lnFo'; o.onclick = e => { e.stopPropagation(); ft.classList.add('lnAll'); o.remove(); }; ft.prepend(g); if (pdf) g.after(pdf); ft.append(o); }).observe(ft, { childList: true });
   let sent = false; const goHome = () => { const o = $('sbOv'), i = $('idle'); if (!o || !i || live()) return; if (zoomed) unzoom(); hide(); P = null; geoK = ''; { const c = document.querySelector('#inkBar button[data-t=clear]'); if (c) c.click(); } o.style.display = 'none'; if (i.classList.contains('off')) { i.classList.remove('off'); sent = true; } try { window.__u2home(); } catch (e) {} tick(); };
   sy.children[3].onclick = goHome;
   let zoomed = null; const act = el('div', 'lnAct', '<button type="button" class="lnPill">看不懂</button><button type="button" class="lnPill w">換個畫法</button><button type="button" class="lnPill w">縮回</button>'); B.append(act);
