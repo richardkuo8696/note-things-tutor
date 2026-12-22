@@ -17,7 +17,12 @@ LEARN = {
     '--v15tr': ('document.documentElement.style', '#board'),
     '--v15kbh': ('document.body.style', '#qPanel,#agv,#idle,#agMenu,#v15mcap'),
     '--lnCapB': ('document.documentElement.style', '#v15mcap'),
-    '--lnLY': ('H.style', '#nttBtn,.mxCard'),
+    '--lnLY': ('H.style', '#nttBtn,.mxCard,#cvPanel'),
+    '--lnPx': ('H.style', '#v15kb,#inkBar'),
+    '--lnPy': ('H.style', '#v15kb,#inkBar'),
+    '--lnTx': ('H.style', '#triThink'),
+    '--lnTy': ('H.style', '#triThink'),
+    '--lnNy': ('H.style', '#nttBtn'),
 }
 NOTES = {
     '--v5ft': ('r', 'main > nav.glass,aside'),
