@@ -26,6 +26,9 @@ const Q = [
   ['forces', { mass: 2, incline: 30, mu: .3 }, ['30°', 'sin']], ['forces', { m: 5, F: 20, mu: .2, net: true }, ['2.04'], ['true']],
   /* true 不能印在圖上；數字很大很小、寫「?」都不能卡死 */
   ['pendulum', { L: 1, theta: 20, note: true, formula: true }, ['T = '], ['true']], ['circle', { r: 3, formula: true }, [], ['true', '∫']], ['normal', { mu: 60, sigma: 10, title: true, label: true }, ['60'], ['true']], ['solid', { shape: 'cone', r: 2, h: 3, formula: true }, ['表面積']], ['lever', { m1: 4, d1: 200, m2: 2, d2: 400 }, ['平衡', '400']], ['interference', { lambda: .6, d: 200, L: 1000 }, ['= 3', '示意比例']], ['titration', { Ca: 10, Va: 25, Cb: .1 }, ['2500 mL']], ['complex', { z1: [1000, 2000], z2: [1, 1] }, ['2000i']], ['rlc', { R: 10, L: '?', C: 1e-4 }, [], ['NaN', 'Infinity', '∞']], ['ampere', { I: 1e-6, r: .1 }, ['r = 0.1 m'], ['NaN']],
+  /* 給了輸入不能被換成一行字；曲線圖上標的點和線都要在 */
+  ['flipflop', { type: 'D', D: [1, 0, 1, 1] }, ['CLK', 'Q']], ['flipflop', { type: 'JK', J: [1, 0, 1], K: [0, 1, 1] }, ['CLK', 'J', 'K']], ['stat', { value: 95, unit: '%' }, ['95']], ['equilibrium', { K: 4, init: [1, 1000, 0] }, ['濃度']],
+  ['plot', { f: 'x^2', x: [-3, 3], points: [{ x: 2, label: '甲點' }] }, ['甲點']], ['plot', { f: 'x^2', x: [-3, 3], marks: [{ x: 2, label: '甲點' }] }, ['甲點']], ['plot', { f: 'x^2', x: [-3, 3], points: ['甲(2,4)'] }, ['甲']], ['plot', { f: 'x^2', x: [-3, 3], points: [{ on: 'f', x: 1, label: '甲點' }] }, ['甲點']], ['plot', { f: 'x^2', x: [-3, 3], vline: 1, hline: 4 }, ['x = 1', 'y = 4']], ['plot', { f: '1/x', x: [-3, 3], asymptotes: ['x=0'] }, ['x = 0']],
   ['phonics', { word: 'cake' }, ['e 不發音']], ['phonics', { word: 'ship' }, ['sh'], ['不發音']], ['osmosis', { left: '純水', right: '糖水' }, ['純水', '糖水', '水分子']], ['classical_conditioning', { cs: '燈光', us: '電擊', ur: '害怕' }, ['燈光', '制約前'], ['鈴聲', '食物']]
 ];
 (async () => {
