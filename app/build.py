@@ -34,11 +34,25 @@ if '【開課先給路線】' not in R('mixa.html') or '"no_plan":true）。' no
     sys.exit('app/build.py: 開課給路線的提示改過，app/tutor-mode.js 的 NOPLAN 要一起改')
 
 
+# 「一條線」介面（12/22 Richard：把新的 UI 介面直接加到正式版）。說明見 app/line-ui.md
+# 只在最後加一層，MIX A 核心不改；思考中的動畫換成優先用 line-glow.js。nt_line=0 就整層不跑＝原本的介面。
+LINE = '<script id="ntLineUi">\n%s\n</script>' % R('app/line-ui.js')
+GLOW = '<script id="ntLineGlow">\n%s\n</script>' % R('app/line-glow.js')
+if (LINE + GLOW).count('</script') != 2:
+    sys.exit('app/build.py: 一條線的程式不可含 </script')
+WAIT0 = 'const WAIT=(()=>{'
+WAIT1 = ("const WAIT=window.__lnGlow?window.__lnGlow({dark:()=>dkNow().dark,off:()=>LSG('mixa_wait')==='0',"
+         "hideIdle:()=>Idle.hide(),log:(a,b)=>log(a,b)}):(()=>{")
+
+
 def add_tutor(h):
+    if h.count(WAIT0) != 1:
+        sys.exit('app/build.py: 思考中動畫 WAIT 不是一個（mixa/mix-voice.js 改過，一條線的光暈要跟著改）')
+    h = h.replace(WAIT0, WAIT1).replace('<head>', '<head>' + GLOW, 1)
     k = h.rfind('</body>')
     if k < 0:
         sys.exit('app/build.py: 找不到 </body>')
-    return h[:k] + TUTOR + h[k:]
+    return h[:k] + TUTOR + LINE + h[k:]
 
 
 # 學習頁：MIX A＋App 接線。BRIDGE 放 <head> 最前面（標成 App、接上外框的 NativeMode），伺服器登入程式（mixa/server.js）緊接在後
@@ -177,7 +191,7 @@ UI2CSS = ('@media(min-width:560px){html:not(.noui2) #seg button{width:80px;displ
           '@keyframes u2In{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}html.noui2 #vmenu.open button{animation:none}\n</style>')
 sh = rep(sh, '#bSplit.on svg{color:var(--g2)}\n</style>', '#bSplit.on svg{color:var(--g2)}' + UI2CSS, 'app 介面 2 樣式')
 sh = rep(sh, '<small>12/15 的平板介面，筆記資料共用；重開 App 回到正式版</small></button></div>',
-         '<small>12/15 的平板介面，筆記資料共用；重開 App 回到正式版</small></button><button id="bUi2">新版介面動畫：<span id="ui2N"></span></button></div>', 'app 介面 2 開關')
+         '<small>12/15 的平板介面，筆記資料共用；重開 App 回到正式版</small></button><button id="bLine">一條線介面：<span id="lineN"></span></button><button id="bUi2">新版介面動畫：<span id="ui2N"></span></button></div>', 'app 介面 2 開關')
 UI2JS = """
 function segPos(){const g=$('segi');if(!g)return;const fo=$('bFolder').classList.contains('on'),k={L:0,N:1,Q:1}[mode],bs=document.querySelectorAll('#seg button');
   if(fo){const a=$('seg').getBoundingClientRect(),f=$('bFolder').getBoundingClientRect();g.style.width=f.width+'px';g.style.transform='translateX('+Math.round(f.left-a.left)+'px)';}
@@ -186,6 +200,8 @@ function segPos(){const g=$('segi');if(!g)return;const fo=$('bFolder').classList
 addEventListener('resize',segPos);
 const ui2On=()=>{try{return localStorage.getItem('nt_ui2')!=='0';}catch(e){return true;}};
 document.documentElement.classList.toggle('noui2',!ui2On());$('ui2N').textContent=ui2On()?'開':'關';
+const lineOn=()=>{try{return localStorage.getItem('nt_line')!=='0';}catch(e){return true;}};$('lineN').textContent=lineOn()?'開':'關';
+$('bLine').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_line',lineOn()?'0':'1');}catch(x){}location.reload();};
 $('bUi2').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_ui2',ui2On()?'0':'1');}catch(x){}location.reload();};
 """
 sh = rep(sh, "F.T.src='app-learn.html';", UI2JS + "F.T.src='app-learn.html';", 'app 介面 2 程式')
