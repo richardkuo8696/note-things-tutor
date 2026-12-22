@@ -43,6 +43,7 @@
   html.gd #nqSnap#nqSnap .dim{background:rgba(58,46,24,.30)}html.gd #nqSnap#nqSnap .sel{box-shadow:0 0 0 200vmax rgba(58,46,24,.36);outline-color:#fffaf0}
   @media(min-width:900px){html.lnN:has(#nqImgBar.on) #nqToast#nqToast,html.lnN:has(#nqImgBar.on) [class*="_toast_"]{left:78%!important}}
   html.gd #nqFind .bx.bx{background:var(--gdPan)!important;box-shadow:var(--gdPanS)!important;border:0!important;color:var(--gdInk)!important}
+  @media(max-width:899px) and (max-height:760px){html.lnN:has(#nqImgBar.on) #nqToast#nqToast,html.lnN:has(#nqImgBar.on) [class*="_toast_"]{top:auto!important;bottom:84px!important}}   /* 並排矮的時候，操作列就在上面 */
   html.lnN.lnR2 [class*="_toast_"]{top:calc(var(--safe-t,0px) + 134px)!important}html.lnN.lnR2 #nqFind#nqFind .bx.bx{margin-top:72px!important}   /* 直拿時上面有兩排：短訊息別蓋到工具列，搜尋別被左上的切換鍵蓋住 */
   html.gd [class*="_key_"][class*="_equals_"],html.gd [class*="_key_"][class*="_eq_"]{background:var(--gdM)!important;color:var(--gdOn)!important;box-shadow:var(--gdMs)!important}
   html.gd [class*="_key_"][class*="_num_"]{background:var(--gdP)!important;box-shadow:var(--gdPs)!important;color:var(--gdInk)!important}
