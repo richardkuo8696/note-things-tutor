@@ -65,6 +65,8 @@ def late_mathjax(h):
     h = rep(h, "const mjReady=(async()=>{try{\n", "let mjGo;const mjNow=()=>{if(mjGo){mjGo();mjGo=null;}};const mjReady=(async()=>{try{\n  await new Promise(ok=>{mjGo=ok;const t0=Date.now(),"
             "f=()=>{if(!mjGo)return;const boot=document.documentElement.classList.contains('ntBoot')||document.readyState==='loading';"
             "if(boot&&Date.now()-t0<9000)return setTimeout(f,250);(window.requestIdleCallback||(g=>setTimeout(g,1)))(mjNow,{timeout:4000});};setTimeout(f,1500);});\n", 'app MathJax 晚點載')
+    # 拍照少按一下：「＋」原本要先點「拍照或上傳」才看得到拍照、相簿、檔案 → 三個直接列出來，不用再進第二層
+    h = rep(h, "const cam=bar('拍照或上傳');if(cam)it.push(['cam',cam.innerHTML,'拍照或上傳']);", "if(bar('拍照或上傳'))document.querySelectorAll('#v15sheet button[data-u]').forEach(b=>{const sv=b.querySelector('svg');it.push(['u:'+b.dataset.u,sv?sv.outerHTML:'',b.textContent.trim()]);});", 'app 手機選單 拍照少一層')
     h = rep(h, "try{await mjReady;}catch(e){}box.querySelectorAll('.mjs')", "try{mjNow();await mjReady;}catch(e){}box.querySelectorAll('.mjs')", 'app MathJax 等不及就載')
     return h
 
