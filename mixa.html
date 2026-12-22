@@ -279,7 +279,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1513）
+/* Note Things Beta：三段式語音轉接層（build 1222.1514）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -15631,7 +15631,7 @@ const SBV=(()=>{
       '• doubleint：二重積分（區域 g1(x)≤y≤g2(x)、a≤x≤b 塗色，直條掃過；面積或 ∫∫f 由引擎算，附換序提示）。{"kind":"doubleint","g1":"x^2","g2":"x","a":0,"b":1,"f":"x*y"}（f 省略＝面積）。\n'+
       '• partialfrac：部分分式（積分 ∫ 有理函數、反拉普拉斯都用；引擎解係數）。{"kind":"partialfrac","F":"(s+3)/((s+1)(s+2))"}。\n'+
       '• mvt：均值定理（割線、切點滑到 c 切線轉成平行；所有 c 由引擎找）。{"kind":"mvt","f":"x^3-3x","a":-2,"b":2}。\n'],
-    chem:[/化學|平衡常數|化學平衡|ICE ?表|勒沙特列|\bK[cp]\b|解離|限量試劑|過量|化工|反應|配平|balance|莫耳|mol|計量|stoich|限量|產率|相圖|三相點|臨界點|沸點|昇華|速率|rate|半衰期|級反應|蒸餾|distill|McCabe|回流|塔板|單元操作|熱力|循環|卡諾|carnot|奧圖|otto|狄賽爾|diesel|熱機|效率|PV|絕熱|等溫|電化學|電池|伽凡尼|galvanic|氧化還原|redox|電極|陽極|陰極|能斯特|nernst|還原電位|鋅銅|熱交換|heat ?exchang|LMTD|對數平均溫差|逆流|順流|套管|熱傳|晶體|晶格|晶胞|crystal|lattice|面心|體心|FCC|BCC|堆積率|配位數/i,
+    chem:[/化學|平衡常數|化學平衡|ICE ?表|勒沙特列|\bK[cp]\b|解離|限量試劑|過量|化工|反應|配平|balance|莫耳|mol|計量|stoich|限量|產率|相圖|三相點|臨界點|沸點|昇華|速率|rate|半衰期|級反應|蒸餾|distill|McCabe|回流|塔板|單元操作|熱力|(?<!水|岩石|景氣|碳|氮)循環|卡諾(?!圖)|carnot|奧圖|otto|狄賽爾|diesel|熱機|效率|PV|絕熱|等溫|電化學|電池|伽凡尼|galvanic|氧化還原|redox|電極|陽極|陰極|能斯特|nernst|還原電位|鋅銅|熱交換|heat ?exchang|LMTD|對數平均溫差|逆流|順流|套管|熱傳|(?<!電)晶體|晶格|晶胞|crystal|lattice|面心|體心|FCC|BCC|堆積率|配位數/i,
       '• rxn：化學反應式配平＋計量（係數由引擎解原子守恆，原子數檢查表；給 given 算每個物質的莫耳、質量、限量試劑與剩餘）。{"kind":"rxn","eq":"C3H8 + O2 -> CO2 + H2O","given":{"C3H8":"44 g","O2":"128 g"}}（given 可寫 g、kg 或 mol）。配平與計量一律交給它。\n'+
       '• phase：相圖（水或 CO2，log P；給 point 由引擎判斷固液氣或超臨界）。{"kind":"phase","substance":"water|CO2","point":[50,0.05]}（°C, atm）。\n'+
       '• kinetics：反應速率 0／1／2 級（[A]–t 曲線＋線性化直線＋半衰期）。{"kind":"kinetics","order":1,"k":0.0693,"A0":1}。\n'+
@@ -15698,8 +15698,31 @@ const SBV=(()=>{
     /* 12/22 夜：元件 thread 新做的剖面圖等（PR 592）；老師不知道有就不會用。只在內容講到時才附上，平常不佔字 */
     fig:[/心臟|心室|心房|肺|呼吸系統|腎|大腦|小腦|神經|突觸|皮膚|葉[子片綠]|氣孔|火山|水循環|消化|胃|小腸|細胞|粒線體|眼[睛球]|視網膜|水晶體|耳[朵蝸]|鼓膜|牙齒|相機|顯微鏡|馬達|電動機|內燃機|四行程|汽油引擎|溫室效應|暖化|大氣層|對流層|平流層|光合作用|太陽能|板塊|隱沒|斷層|heart|lung|kidney|brain|neuron|volcano|digest|photosynth/i,
       '• 實體剖面圖（彩色、名稱和拉線由引擎標好，血流、訊號、食物會動）：只寫種類就好，例如 {"kind":"heart"}；正在講某個部位就加 "highlight":"左心室"，要加說明用 "parts":[{"label":"左心室","note":"把血送到全身"}]。種類：heart lungs kidney brain neuron skin leaf digestion cell plant_cell eye ear tooth photosynthesis volcano water_cycle atmosphere greenhouse plates fault（正斷層）reverse_fault camera microscope motor engine solar_panel。講到這些東西時優先用它，不要自己用 scene 或 svg 拼。\n'],
-    seq:[/數列|等差|等比|公差|公比|費[波氏]|黃金比例|黃金螺旋|銳角|鈍角|對頂角|同位角|內錯角/,
-      '• sequence：數列（公差、公比由引擎標）{"kind":"sequence","items":[2,5,8,"?"]}；spiral：費波那契螺旋 {"kind":"spiral","n":8}；angle：畫一個角 {"kind":"angle","deg":60}。\n'],
+    seq:[/多邊形|[三四五六七八]邊形|內角和|外角|數列|等差|等比|公差|公比|費[波氏]|黃金比例|黃金螺旋|銳角|鈍角|對頂角|同位角|內錯角/,
+      '• sequence：數列（公差、公比由引擎標）{"kind":"sequence","items":[2,5,8,"?"]}；spiral：費波那契螺旋 {"kind":"spiral","n":8}；angle：畫一個角 {"kind":"angle","deg":60}；polygon：正多邊形 {"kind":"polygon","n":6}，或給頂點 {"kind":"polygon","pts":[[0,0],[4,0],[4,3]]}。\n'],
+    /* 12/22 夜第二批：元件 thread 新做的約 95 種（figs.js、figs2.js）。條件寫窄一點，講到才附 */
+    logic:[/真值表|truth ?table|卡諾圖|k-?map|karnaugh|正反器|flip-?flop|加法器|\badder|計數器|counter|多工器|multiplex|\bmux|解碼器|decoder|移位暫存|shift ?reg|邏輯閘|logic gate|數位邏輯|布林|boolean|七段顯示|組合邏輯|循序邏輯|最小項|minterm/i,
+      '• 數位邏輯（輸出、圈組、狀態由引擎算）：真值表 {"kind":"truth_table","expr":"F=AB\'+CD"}（命題用 {"expr":"p->q","tf":true}）；卡諾圖自動圈組 {"kind":"kmap","vars":"ABCD","minterms":[1,3,7],"dc":[0]}；{"kind":"flipflop","type":"D|JK|T|SR"}；{"kind":"full_adder","a":1,"b":1,"cin":1}、half_adder；{"kind":"counter","bits":3,"mod":5}；{"kind":"mux","inputs":4,"select":"10"}；{"kind":"decoder","n":3,"value":5}；{"kind":"shift_register","input":"1011"}；{"kind":"seven_segment","value":5}。\n'],
+    circ:[/分壓|分流|並聯|串聯|克希荷夫|kirchhoff|\bKVL\b|\bKCL\b|歐姆定律|時間常數|time constant|RC ?(充|放|電路)|電容[器的]?[充放]電|惠斯[登通]|電橋|wheatstone/i,
+      '• 基本電路（電壓、電流由引擎算）：{"kind":"kvl","V":10,"R":[2,3]}；分壓 {"kind":"voltage_divider","V":12,"R":[1000,2000]}；並聯 {"kind":"parallel_circuit","V":12,"R":[2,3,6]}；RC 充電 {"kind":"rc_charging","R":10000,"C":0.0001,"V":5}（放電加 "mode":"discharge"）；電橋 {"kind":"wheatstone","R1":10,"R2":20,"R3":30,"R4":50,"V":10}。\n'],
+    semi:[/pn ?接面|p-n|二極體|diode|稽納|齊納|zener|負載線|load ?line|特性曲線|空乏區|調幅|調頻|調變|modulat|取樣|sampling|混疊|alias|\bADC\b|類比[轉到]?數位|量化/i,
+      '• 半導體與訊號：{"kind":"pn_junction","bias":"forward|reverse"}；{"kind":"diode_curve"}；{"kind":"zener","Vz":5.1}；{"kind":"bjt_curves"}；負載線 {"kind":"load_line","VCC":12,"RC":2400,"beta":100}；{"kind":"am_modulation","fc":20,"fm":2}、fm_modulation；取樣與混疊 {"kind":"sampling","f":5,"fs":6}；{"kind":"adc","bits":3,"Vref":5}。\n'],
+    comp:[/\bCPU\b|處理器|馮紐曼|neumann|記憶體|memory|指標|pointer|快取|cache|管線|pipeline|網路拓[樸撲]|topology|子網|subnet|\bIP\b|封包|三次握手|\bTCP\b|加密|encrypt|凱薩|排程|schedul|頁面置換|page (repl|table)|虛擬記憶|\bGit\b|\bER ?圖|資料庫/i,
+      '• 計概與系統：cpu、von_neumann、memory_hierarchy、memory_layout、page_table 只寫種類就好；{"kind":"memory_map","regions":[{"name":"程式","size":4},{"name":"堆疊","size":2}]}；{"kind":"pointer","name":"p","target":"x","value":5}；{"kind":"pipeline","instructions":["ADD","SUB","LW"]}；{"kind":"network_topology","type":"star|ring|bus|mesh"}；{"kind":"subnet","ip":"192.168.1.10/26"}；{"kind":"handshake","a":"客戶端","b":"伺服器","messages":["SYN","SYN-ACK","ACK"]}；{"kind":"encryption","type":"public_key"}；{"kind":"caesar","text":"HELLO","shift":3}；排程 {"kind":"cpu_scheduling","algo":"RR","q":4,"jobs":[{"name":"P1","burst":24},{"name":"P2","burst":3}]}；{"kind":"page_replacement","algo":"LRU","frames":3,"refs":"1 2 3 1 4"}；{"kind":"er_diagram","entities":[{"name":"學生","attrs":["學號","姓名"]},{"name":"課程","attrs":["課號"]}],"relations":[{"from":"學生","to":"課程","label":"選修","type":"M:N"}]}。\n'],
+    algo:[/霍夫曼|huffman|\bAVL\b|紅黑樹|red.?black|動態規劃|dynamic programming|\bLCS\b|最長共同|背包|knapsack|二[元分]搜尋|binary search|廣度優先|\bBFS\b|遞迴|recurs|河內塔|hanoi|八皇后|雜湊|hash/i,
+      '• 演算法（過程由引擎跑）：{"kind":"huffman","freq":{"A":5,"B":2,"C":1}}；{"kind":"avl","data":[3,2,1]}、red_black_tree；{"kind":"lcs","a":"ABCB","b":"BDCB"}；{"kind":"knapsack","W":5,"items":[{"w":2,"v":3},{"w":3,"v":4}]}；{"kind":"binary_search","data":[1,3,5,7,9],"target":7}；{"kind":"bfs","edges":[["A","B"],["A","C"],["B","D"]],"start":"A"}；{"kind":"recursion","fn":"hanoi","n":3}｜{"fn":"gcd","a":48,"b":18}；{"kind":"ds","type":"hash","insert":[12,25,37]}。\n'],
+    ml:[/機器學習|神經網路|neural|梯度下降|gradient descent|混淆矩陣|confusion|決策樹|decision tree|假設檢定|顯著水準|p ?值|信賴區間|confidence interval|貝氏|bayes/i,
+      '• 統計與機器學習：{"kind":"hypothesis_test","z":2.1,"alpha":0.05}；{"kind":"confidence_interval","mean":50,"se":2,"level":95}；{"kind":"bayes","prior":0.01,"sens":0.9,"spec":0.95}；{"kind":"confusion_matrix","tp":50,"fp":10,"fn":5,"tn":35}；{"kind":"neural_network","layers":[3,4,2]}；gradient_descent；{"kind":"decision_tree","root":{"q":"下雨？","yes":"帶傘","no":"直接出門"}}。\n'],
+    mech:[/矩陣[相乘]{1,2}法?|matrix mult|[簡懸]支梁|懸臂梁|剪力|彎矩|桁架|truss|應力|應變|簡諧|彈簧振/i,
+      '• 矩陣乘法一格一格算 {"kind":"matrix_multiply","A":[[1,2],[3,4]],"B":[[5,6],[7,8]]}；梁的剪力彎矩圖 {"kind":"beam","length":6,"loads":[{"x":2,"P":10}]}（均布 "w":4）、{"kind":"cantilever","length":3,"P":5}；{"kind":"truss","nodes":{"A":[0,0],"B":[4,0],"C":[2,3]},"members":["AB","BC","CA"],"loads":[{"at":"C","F":10}]}；{"kind":"stress_strain","material":"低碳鋼"}；{"kind":"shm","A":0.2,"k":20,"m":0.5}。\n'],
+    opt:[/稜鏡|色散|狹縫|繞射|偏振|彩虹|三原色|色光|色彩混合|透視/,
+      '• 光與色彩：prism、rainbow 只寫種類；{"kind":"single_slit","a":0.1,"lambda":600}；{"kind":"polarization","angle":60}；{"kind":"color_mixing","type":"rgb|cmy"}；{"kind":"perspective","type":"two_point"}。\n'],
+    bio3:[/DNA|複製叉|酵素|酶|腎元|食物[鏈網]|肌肉|骨骼|病毒|細菌|花的|雄蕊|雌蕊|蛋白質|抗體|抗原|免疫|動作電位|心電圖|焰色|層析|岩石循環|岩漿岩|沉積岩|等高線地形|土壤|颱風|氣旋|食物金字塔|人口金字塔/i,
+      '• 生物、地科、化學實驗：只寫種類就好的有 dna enzyme synapse nephron muscle skeleton virus bacteria flower protein_structure immune action_potential ecg flame_test chromatography rock_cycle soil_layers typhoon food_pyramid；{"kind":"plate_boundary","type":"convergent|divergent|transform"}；{"kind":"food_web","links":[["草","兔"],["兔","狐狸"]]}；{"kind":"topographic_map","peaks":[{"h":800,"name":"甲山"}]}；{"kind":"population_pyramid","ages":["0-14","15-64","65+"],"male":[12,70,18],"female":[11,68,21]}。\n'],
+    econ:[/\bGDP\b|生產可能|景氣循環|會計|借方|貸方|分錄|T ?字帳|折現|淨現值|\bNPV\b|複利|賽局|囚犯困境|納許/i,
+      '• 經濟與會計：{"kind":"gdp","C":60,"I":20,"G":15,"X":5}；{"kind":"ppf","x":"奶油","y":"大砲"}；business_cycle；{"kind":"t_account","name":"現金","debit":[100,50],"credit":[30]}；{"kind":"npv","rate":10,"flows":[-100,50,60,70]}；{"kind":"compound_interest","P":10000,"r":5,"n":10}；{"kind":"payoff_matrix","players":["甲","乙"],"rows":["合作","背叛"],"cols":["合作","背叛"],"values":[["3,3","0,5"],["5,0","1,1"]]}。\n'],
+    misc:[/平仄|朝代|句子結構|五線譜|簡譜|音符|節奏|拍號|鋼琴|西洋棋/,
+      '• 其他：平仄 {"kind":"pingze","src":"床前明月光"}；朝代年表 {"kind":"dynasty"}；簡譜 {"kind":"jianpu","notes":"1 1 5 5 6 6 5 -","lyrics":"一閃一閃亮晶晶"}；{"kind":"rhythm","time":"3/4","notes":["二分","四分"]}；{"kind":"piano","notes":["C","E","G"]}；{"kind":"chessboard","fen":"…"}。\n'],
     blank:[/英文|english|grammar|文法|時態|克漏字|填空/i,
       '• fill_blank：填空題 {"kind":"fill_blank","text":"She ___ to school every day.","choices":["go","goes"],"answer":"goes"}（講答案那格再加 "reveal":true）。\n'],
     bio2:[/血型|ABO|有絲分裂|減數分裂|電解|潮汐|漲潮|退潮|氣候圖|雨溫圖|資產負債|OSI|七層|大\s?O|時間複雜度|\bSQL\b|\bJOIN\b|黑洞|和弦/i,
@@ -16041,7 +16064,16 @@ const SBV=(()=>{
   const D_={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9},cnNum=t=>String(t).replace(/點([零〇一二三四五六七八九]+)/g,(m,x)=>'點'+[...x].map(c=>D_[c]).join('')).replace(/[零〇一二兩三四五六七八九十百]+/g,m=>{if(!/[十百]/.test(m))return m.length===1?D_[m]:m;const h=m.match(/^([一二兩三四五六七八九]?)百(?:(零|〇)?([一二三四五六七八九]))?$/);if(h)return String((h[1]?D_[h[1]]:1)*100+(h[3]?D_[h[3]]*(h[2]?1:10):0));
       const x=m.match(/^(?:([一二兩三四五六七八九])百(?:零|〇)?)?([一二兩三四五六七八九]?)十([一二三四五六七八九]?)$/);return x?String((x[1]?D_[x[1]]*100:0)+(x[2]?D_[x[2]]:1)*10+(x[3]?D_[x[3]]:0)):m;}).replace(/(\d)點(?=\d)/g,'$1.').replace(/負(?=\d)/g,'-');
   const ansN=t=>{let n=cnNum(String(t||'').replace(/(\d)\s*\.\s*(?=\d)/g,'$1點').replace(/[\s，。！？,.!?、~～]/g,'')),b;if(!/\d/.test(n))n=n.toLowerCase();do{b=n;n=n.replace(/^(老師|嗯+|呃+|啊|喔|哦|那|應該|我覺得|我想|我猜|答案|可能|大概|就|會|是|等於|(?:得到|走了?)(?=-?\d))(?=.)/,'').replace(/(.)(吧|喔|哦|啊|呀|啦|對嗎|對不對|是嗎|嗎|了)$/,'$1');}while(n!==b);return n;};
-  const ansOkN=(stu,L)=>{if(/不是|還是|或|不對|不然|，.*，|(.{1,2})[不沒]\1/.test(stu)||String(stu).length>20)return false;const n=ansN(stu);return !!n&&L.some(x=>ansN(x)===n);};
+  /* 算式和單位的不同寫法：老師寫 √3/2、x²-1、5 V，學生用講的是「二分之根號三」「x 平方減一」「五伏特」。兩邊換成同一種寫法再比。
+     「根號 x 加一」「二分之 x 加一」聽不出括號在哪 → 不比，走原本流程。 */
+  const U_=[['km/h','公里每小時'],['m/s^2','公尺每平方秒'],['m/s','公尺每秒'],['kΩ','千歐姆'],['Ω','歐姆'],['mA','毫安培'],['mV','毫伏特'],['kW','千瓦'],['Hz','赫茲'],['kg','公斤'],['km','公里'],['cm','公分'],['mm','毫米'],['ms','毫秒'],['μF','微法拉'],['V','伏特'],['A','安培'],['W','瓦特'],['J','焦耳'],['N','牛頓'],['m','公尺'],['s','秒'],['g','公克'],['°','度'],['℃','度c'],['°C','度c']];
+  const mathN=(t,stu)=>{let n=ansN(t);if(stu&&/根號|分之/.test(n)&&/[加減+\-−](?!$)/.test(n.replace(/^-/,'')))return '';
+    n=n.replace(/^負的/,'負').replace(/^負(?=\d)/,'-').replace(/100分之/,'百分之').replace(/[（]/g,'(').replace(/[）]/g,')').replace(/−/g,'-').replace(/([\dA-Za-zπ)]|平方|立方|次方)加上?(?=.)/g,'$1+').replace(/([\dA-Za-zπ)]|平方|立方|次方)減去?(?=.)/g,'$1-').replace(/乘以?|×|·|\*/g,'*').replace(/除以|÷/g,'/').replace(/負(?=[a-zA-Zπ√根])/g,'-')
+      .replace(/²/g,'^2').replace(/³/g,'^3').replace(/的?平方(?!公|根|米|秒)/g,'^2').replace(/的?立方(?!公|根|米)/g,'^3').replace(/([a-z)])(\d)次方/g,'$1^$2').replace(/的?(-?[\da-z]+)次方/g,'^$1').replace(/\^[({]([^(){}]*)[)}]/g,'^$1').replace(/根號/g,'√').replace(/√\((\w+)\)/g,'√$1').replace(/派|拍(?=$)|pi/g,'π').replace(/[XY]/g,m=>m.toLowerCase());
+    n=n.replace(/^(-?)百分之([\d.]+)$/,'$1$2%').replace(/^(-?)([\dA-Za-zπ√^]+)分之([\dA-Za-zπ√^]+)$/,'$1$3/$2').replace(/^攝氏(-?[\d.]+)度$/,'$1度c');
+    n=n.replace(/^每(小時|平方秒|秒)([\d.]+)(公尺|公里|米)$/,'$2$3每$1').replace(/米(?=每|$)/,'公尺').replace(/伏(?=$)/,'伏特').replace(/安(?=$)/,'安培').replace(/瓦(?=$)/,'瓦特').replace(/歐(?=$)/,'歐姆').replace(/秒鐘$/,'秒');
+    const m=n.match(/^(-?[\d.]+)([a-zA-Z°℃μΩ\/^2]+)$/),u=m&&U_.find(x=>x[0]===m[2]);return u?m[1]+u[1]:n;};
+  const ansOkN=(stu,L)=>{if(/不是|還是|或|不對|不然|，.*，|(.{1,2})[不沒]\1/.test(stu)||String(stu).length>20)return false;const n=ansN(stu);return !!n&&(L.some(x=>ansN(x)===n)||(n=>!!n&&L.some(x=>mathN(x)===n))(mathN(stu,1)));};
   window.__mixAns=(stu,L)=>ansOkN(stu,L);
   const HINT_RE=/^(?:老師|嗯|呃|那|我|也|還是|有點|其實|真的|完全){0,4}(?:不知道|不會|不確定|不太會|不太確定|想不到|想不出來|沒有想法|沒想法|(?:給我|給|可以給我)?(?:一個|一點|一下|個|點)?提示)(?:怎麼算|怎麼做|怎麼寫|答案)?(?:一下|耶|欸|啊|吧|嗎|了)?$/;
   function rxOf(stu,q,pc,go,mv,end){if(!RXON()||!stu)return null;const say=(t,k)=>({t,k});
