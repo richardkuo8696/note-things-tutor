@@ -254,6 +254,7 @@ n = rep(n, '"aria-label":e.label,onClick:e.run,children:(0,R.jsx)(z,{name:e.icon
 n = rep(n, '$0=52,ev=12;function tv()', '$0=68,ev=12;function tv()', 'app 套索 高度')
 n = rep(n, 's=Math.min(Math.max(i.x+i.w/2,150),window.innerWidth-150)', 's=Math.max(Math.min(i.x+i.w/2,window.innerWidth-Math.min(300,window.innerWidth/2)),Math.min(300,window.innerWidth/2))', 'app 套索 不出界')
 # 放圖片：以前一律放在畫面正中間，會把下面的字和筆跡整塊蓋住 → 先找沒有東西的位置（往下，再往上），放不下就縮小一點（最多一半）再找，還是不行才照舊
+n = rep(n, 'LOOK.font === "style" ? (st.font || "")', 'LOOK.font === "style" ? ""', '紙本外觀用一般字體')   # 原本筆記面板一半明體一半黑體；自己選了字體的不受影響
 n = rep(n, 'const x = clamp(ctr[0] - w / 2, 0, W - w), y = clamp(ctr[1] - h / 2, 0, Hh - h);', '''let x = clamp(ctr[0] - w / 2, 0, W - w); let y = clamp(ctr[1] - h / 2, 0, Hh - h);
       if (!opt?.sr) { const B = blocksOf(G.page).map((b) => [b.x * W, b.y * Hh, (b.x + b.w) * W, (b.y + (b.h || 0)) * Hh]); for (const s of G.page.strokes || []) { let a = 1e9, t = 1e9, r = -1e9, b = -1e9; for (const q of s.points || []) { a = Math.min(a, q.x); r = Math.max(r, q.x); t = Math.min(t, q.y); b = Math.max(b, q.y); } if (r > -1e9) B.push([a, t, r, b]); }
         const bad = (Y) => B.some((b) => b[0] < x + w && b[2] > x && b[1] < Y + h + 8 && b[3] > Y - 8);
