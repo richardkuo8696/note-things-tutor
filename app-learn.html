@@ -178,7 +178,7 @@ void main(){
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1557）
+/* Note Things Beta：三段式語音轉接層（build 1222.1603）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -948,6 +948,11 @@ window.__mixHub = { begin(meta) { const self = HUB.cur, T = self && self.turn; i
      去讀檔、排路線、畫下一段，這段沉默一個提示都沒有。現在：回合還在跑、而且老師的聲音沒在播，就顯示（讀資料中／畫圖中／思考中）；
      老師被你打斷、正在等你講完的字，顯示「在聽你說」；聽寫的字被丟掉或沒出字時短暫提示。 */
   let hintT = '', hintUntil = 0;
+  /* 拍照解題的程式要老師直接講一句（solve/solve.js）。wait：等老師這段講完、你也沒在講話再說；期間你開口問了別的就不插嘴 */
+  let slN = 0; const slL = () => { const L = window.__triLive; return L && L.readyState === 1 && MSYNC() && LS.get('mixa_solve', '1') !== '0' ? L : null; };
+  const slIdle = (fn, max) => { const my = ++slN, L = slL(); if (!L) return false; const t0 = now(), w0 = L.turn && L.turn.id; let q = 0; const f = () => { if (my !== slN || slL() !== L) return; const T = L.turn; if (T && T.id !== w0 && /學生|打字/.test(T.why)) return; if (L.playing() || L.vc || L.queue.length || (L.lat && L.lat.pLast && now() - L.lat.pLast < 1500)) q = 0; else if (++q >= 4) return fn(L); if (now() - t0 < (max || 60000)) setTimeout(f, 150); }; setTimeout(f, 150); return true; };
+  window.__solveSay = (t, o) => { const L = slL(); if (!L) return false; if (o && o.wait) return slIdle(L2 => L2.solveSay(t, o)); slN++; L.solveSay(t, o || {}); return true; };
+  window.__solveIdle = fn => slIdle(fn, 90000);
   window.__triHint = (t, ms) => { hintT = String(t || ''); hintUntil = now() + (ms || 2500); };
   const label = (L, T) => { const u = (T && T.pendUses) || []; if (u.some(x => /^cloud_/.test(x.name))) return '讀資料中'; if (u.some(x => x.name === 'show')) return '畫圖中'; if (VAR() === 's' && T && T.lat && T.lat.ack) return '畫圖中'; return '思考中'; };
   setInterval(() => { try { const L = window.__triLive, T = L && L.turn, off = LS.get('tri_think', '1') === '0';
@@ -1042,7 +1047,7 @@ class TriLive extends EventTarget {
   specArm(t) { this.specT = t; clearTimeout(this.specTm); this.specTm = setTimeout(() => this.specGo(), +LS.get('vlab_spec_ms', '300') || 300); }
   specGo() { const t = this.specT; if (!t || this.vc || this.playing()) return;
     if (this.V && now() - this.V.loud < 250) { this.specTm = setTimeout(() => this.specGo(), 120); return; }
-    const n = norm(t); if ((n.length < 3 && !/^(繼續|跳過|不懂|懂了|會了|知道)$/.test(n)) || isFiller(t) || PAUSE_RE.test(n) || (AGAIN_RE.test(n) && this.lastQ && this.cont && this.cont.asked)) return;
+    const n = norm(t); if ((n.length < 3 && !/^(繼續|跳過|不懂|懂了|會了|知道)$/.test(n)) || isFiller(t) || PAUSE_RE.test(n) || (AGAIN_RE.test(n) && this.lastQ && this.cont && this.cont.asked) || this.solveKey(t)) return;
     /* 上一句還沒開口就又在講：不搶先，等聽寫確認後跟上一句合成同一句（onCommit） */
     { const P = this.turn; if (MERGE() && P && !P.over && !P.firstAudio && P.utt) return; }
     const h0 = G.hist.length, img = G.img; addUser(userText(t)); Log.add('搶先', '先照聽到的開始想：' + t.slice(0, 40));
@@ -1167,7 +1172,7 @@ class TriLive extends EventTarget {
     /* 老師還在想（沒出聲）時的「嗯」「啊」不算補講：不要因為這種聲音把想到一半的回答重來 */
     { const P = this.turn; if (P && !P.over && !this.heardNow() && (isFiller(t) || isNoise(t))) { Log.add('聽寫', '忽略（老師在想，你只是語助詞）：' + t); this.lat = {}; return; } }
     if (!this.playing() && !(this.cont && this.cont.pending) && !okA && isNoise(t)) { Log.add('聽寫', '忽略（老師沒在等回答，只是語助詞或雜音）：' + t); this.lat = {}; return; }
-    this.heldAns = null; if (this.pauseCmd(t) || this.againCmd(t)) { this.lat = {}; return; }
+    this.heldAns = null; if (this.pauseCmd(t) || this.againCmd(t) || this.solveCmd(t)) { this.lat = {}; return; }
     const lat = { t0: now(), vad: this.lat.pLast ? now() - this.lat.pLast : null }; this.lat = {}; const said = t;
     /* 老師還沒開口，你又補講：前一回合作廢，兩段合成一句重新想（不然老師只拿到半句，就會問「你是說…？」） */
     { const P = this.turn; if (MERGE() && P && !P.over && !P.firstAudio && P.utt && P.h0 != null && now() - (P.lat.t0 || 0) < 45000) {
@@ -1189,6 +1194,17 @@ class TriLive extends EventTarget {
   againCmd(t) { if (LS.get('mixa_again', '1') === '0' || !MSYNC() || !AGAIN_RE.test(norm(t)) || (this.turn && !this.turn.over) || !(this.cont && this.cont.asked)) return false; const q = String(this.lastQ || '').trim(); if (!q) return false;
     if (this.playing()) this.interrupt('你說沒聽清楚'); clearTimeout(this.contTm); this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); Log.add('程式', '把問題再念一次：' + q); addUser(userText(t));
     this.startTurn({ opener: true, lat: { t0: now() }, why: '再念一次問題', fixed: '我再問一次。' + q }); if (this.turn) { this.turn.askTxt = q; this.turn.narAsk = true; } return true; }
+  /* 12/22 夜：拍照解題（solve/solve.js）。驗算過的提示、步驟、答案直接用老師的聲音念，不經過大腦；圖由畫圖的照同一步只畫一格。
+     以前大腦講一份、畫圖的寫一份，圖和聲音對不起來，而且按了要等 3～5 秒。用講的「下一步」「提示」「直接看答案」「我不會」也一樣。mixa_solve=0 關。 */
+  solveSay(t, o) { if (this.playing()) this.interrupt('解題'); clearTimeout(this.contTm); if (o.from !== 'say') addUser([{ type: 'text', text: '（系統：學生按了「' + ({ hint: '提示', next: '下一步', answer: '答案' }[o.k] || '解題') + '」，程式已經直接講了。）' }]);
+    t = String(t || '').trim() + (o.tail || ''); if (o.ask && !norm(t).endsWith(norm(o.ask))) t += o.ask; Log.add('解題', '直接講：' + t.slice(0, 60)); this.startTurn({ opener: true, lat: { t0: now() }, why: '解題', fixed: t });
+    if (this.turn) { this.turn.narAsk = true; this.turn.askTxt = this.lastQ = o.ask || ''; } }
+  solveKey(t) { const S = window.__solve; if (!S || !S.on || !S.plan || !MSYNC() || LS.get('mixa_solve', '1') === '0' || S.cur >= S.plan.steps.length) return ''; const n = norm(t); if (!n || n.length > 14) return '';
+    if (/(看|給|講|說|公布|告訴|知道).{0,4}答案|^答案(是什麼|呢)?$/.test(n) && !/(我|對).{0,3}答案(是|對)/.test(n)) return 'answer';
+    if (/提示/.test(n) && !/不(用|要|需要)/.test(n)) return 'hint'; if (/^(老師|我|還是|這個|這題|真的|完全|好像|都|也)*(不會|不知道|沒有?(頭緒|想法)|想不(到|出來))(耶|欸|啦|了|做|怎麼做)*$/.test(n)) return S.cur ? 'next' : 'hint';
+    if (/^(老師|好|那|請|然後|可以|懂了|會了|知道了|了解|我)*(下一步|繼續|往下|然後呢|接下來呢?|懂了|會了|知道了|了解)(吧|呢|了|啊|講)?$/.test(n) || (this.lastQ === '這一步可以嗎？' && OKRE.test(n))) return 'next'; return ''; }
+  solveCmd(t) { const k = this.solveKey(t); if (!k) return false; if (this.vc) { clearTimeout(this.vc.timer); this.vc = null; } if (this.playing()) this.interrupt('你說「' + t.slice(0, 8) + '」'); this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); addUser(userText(t)); this.lat = {};
+    const S = window.__solve; if (k !== 'answer') S.auto = false; S.act(k, 'say'); return true; }
   hoSay(t) { const H = window.__hoDone || (window.__hoDone = {}), say = '你的講義整理好了，想看哪一題，直接跟我說題號就可以。'; addUser(userText(t)); Log.add('程式', '講義整理好了' + (H.told ? '（剛才已經告訴你）' : '：直接說一句'));
     if (H.told) { addAssistant([{ type: 'text', text: '（已經告訴學生講義整理好了。）' }]); return; }
     H.told = true; this.startTurn({ opener: true, lat: { t0: now() }, why: '程式提示', fixed: say }); }
@@ -1196,7 +1212,7 @@ class TriLive extends EventTarget {
     if (/不用回應|不要回應|不用回覆|不需要回應/.test(t) && sys) { if (this.turn) this.turn.later.push(t); else addUser([{ type: 'text', text: t }]); Log.add('程式', '備註（不回應）：' + t.slice(0, 40)); return; }
     if (HO_RE.test(t)) { window.__hoDone = { t: Date.now(), told: false }; if (!this.turn || this.turn.over) { this.hoSay(t); return; } }
     if (sys && this.turn && !this.turn.over) { this.queue.push(t); Log.add('程式', '排隊：' + t.slice(0, 40)); return; }
-    if (!sys && (this.pauseCmd(t) || this.againCmd(t))) return;
+    if (!sys && (this.pauseCmd(t) || this.againCmd(t) || this.solveCmd(t))) return;
     if (!sys) { if (this.cont) this.cont.n = 0; clearTimeout(this.contTm); }
     if (!sys && this.playing()) this.interrupt('打字');
     Log.add(sys ? '程式' : '學生打字', t.slice(0, 80));
@@ -1368,7 +1384,7 @@ class TriLive extends EventTarget {
       this.emit({ toolCall: { functionCalls: [{ id, name: 'show', args }] } }); };
     this.watchBoard(T);   /* 聲音從現在起等圖（最多等 1 秒） */
     if (MSYNC()) { /* 語音同步：不先叫 Haiku 想畫什麼，學生原話＋最近對話直接交給分鏡老師一邊畫一邊講（省掉約 1 秒） */
-      T.fdNar = this.narExpect(T); T.fdSync = true; T.shows = 1; T.lat.plan = now(); Log.add('第一張圖', '語音同步：直接交給分鏡老師邊畫邊講：' + text.slice(0, 60));
+      T.fdNar = this.narExpect(T); T.fdSync = true; T.shows = 1; T.lat.plan = now(); T.svIntro = !!(window.__solve && window.__solve.state === 'solving' && LS.get('mixa_solve', '1') !== '0'); Log.add('第一張圖', '語音同步：直接交給分鏡老師邊畫邊講：' + text.slice(0, 60));
       go('學生剛說：「' + text.slice(0, 1500) + '」' + asrNote + (shortA && !doIt && askQ ? '（這是在回答老師剛剛問的：「' + askQ + '」）' : '') + '。由你一邊畫一邊講這一段（每格的 say 會用老師的聲音念給學生聽）：要解題就從題目的圖形與已知量開始一步一步講，要學概念就從核心圖開始；學生說圖錯了就照他說的重畫；學生在回答問題就先講他答得對不對再往下。');
       return true; }
     if (LS.get('beta_fdplan', '1') === '0') {
@@ -1410,7 +1426,7 @@ class TriLive extends EventTarget {
     let fdSys = null, stopAsk = false;
     /* 12/22：分鏡那段最後已經問了學生（或學生說先停、掛斷），這回合就到此為止。以前還會再叫一次大腦，它只能回「略」，白花一次 Sonnet。
        學生這句話要用到工具（平板出題、雲端、記住…）或附了圖片時，照舊讓大腦接手。mixa_askstop=0 關。 */
-    const asked = () => MSYNC() && LS.get('mixa_askstop', '1') !== '0' && !!(T.narAsk || T.narWait || T.narHang) && !NEEDTOOL_RE.test(o.text || '') && !(window.__solve && window.__solve.on) && !T.later.length;
+    const asked = () => MSYNC() && (T.svIntro && window.__solve && (window.__solve.on || window.__solve.state === 'solving')) || MSYNC() && LS.get('mixa_askstop', '1') !== '0' && !!(T.narAsk || T.narWait || T.narHang) && !NEEDTOOL_RE.test(o.text || '') && !(window.__solve && window.__solve.on && LS.get('mixa_solve', '1') === '0') && !T.later.length;
     HUB.cur = this;
     if (o.fixed) { addAssistant([{ type: 'text', text: o.fixed }]); this.say(T, o.fixed, true); T.llmDone = true; T.tts.end(); this.maybeEnd(T); return; }
     if (/學生|打字/.test(o.why || '') && BYE_RE.test(norm(o.text || '')) && !(this.cont && this.cont.asked && /^(再見|晚安|下次見)$/.test(norm(o.text)))) T.bye = true;   /* 老師剛問問題時只回「晚安」可能是在答題 */
@@ -1485,6 +1501,7 @@ class TriLive extends EventTarget {
     if (T.bye && !T.cut && !T.failed && !/[？?]\s*$/.test(String(T.spoken || '').trim())) { hang('你說下課'); return; }
     if (window.__mixEnded && window.__mixEnded >= T.id && !T.cut) { Log.add('接著教', '老師說這堂課教完了：不再自動往下教，等你開口'); if (this.cont) this.cont.pending = false; return; }
     if (T.narWait) { Log.add('接著教', '你說先停：等你開口才繼續'); if (this.cont) this.cont.pending = false; return; }
+    if (window.__solve && (window.__solve.state === 'solving' || (T.svIntro && window.__solve.on)) && LS.get('mixa_solve', '1') !== '0') { if (this.cont) this.cont.pending = false; Log.add('接著教', '還在算這題，算好再接著講'); return; }
     if (!this.contOn()) return;
     /* 老師忙線（大腦連不上）時不要一直重試：第一次等 6 秒再接著教，連續兩次就停下等你 */
     if (T.failed) { this.failN = (this.failN || 0) + 1; if (this.failN >= 3) { Log.add('接著教', '老師連續忙線，先停下等你'); this.failN = 0; err('老師那邊 529 忙線'); return; } } else this.failN = 0;
@@ -3886,7 +3903,7 @@ const KBDATA=[];
 </script>
 <script charset="utf-8" src="mixa/v/learn5.872a7b81b1.js"></script>
 <script charset="utf-8" src="mixa/v/learn6.e5221c8852.js"></script>
-<script charset="utf-8" src="mixa/v/learn7.f104e95308.js"></script>
+<script charset="utf-8" src="mixa/v/learn7.bd6af7338f.js"></script>
 <script id="quietJs">
 /* ===== quiet mode (安靜模式) =====
    圖書館／人多的地方用：不開麥克風。老師照樣用 Live 語音講（戴耳機聽）、畫板照樣畫；
@@ -4061,7 +4078,7 @@ const SOLVER='你是很細心的解題老師。學生拍了一張照片。先判
  +'規則：\n- 不是題目就只輸出 {"problem":false,"title":"照片內容 10 字內"}，立刻結束。\n- 一律繁體中文（台灣用語）；式子用一般文字寫（例如 v² = v0² + 2as），不要 LaTeX、不要 Markdown。\n'
  +'- steps 3～7 步，每步只做一件事，照順序從題目情境一路做到答案；第一步是把題目描述的情境演出來（只放題目給的東西，未知量標問號）。最後一步一定是寫出答案。\n'
  +'- 有好幾小題時，steps 依小題順序排，每步的 say 開頭標小題號。\n- 看不清楚的字或數值，在 statement 裡用「（看不清楚）」標出來，不要自己編。\n- work 與 verify 一定要算完再寫 hints 和 steps；steps、hints、answer 裡的每個數字都要和驗算過的 work 一致。';
-function pj(t){t=String(t||'');const a=t.indexOf('{');if(a<0)return null;let s=t.slice(a);const b=s.lastIndexOf('}');if(b<0)return null;s=s.slice(0,b+1);try{return JSON.parse(s);}catch(e){}try{return JSON.parse(s.replace(/,\s*([}\]])/g,'$1'));}catch(e){return null;}}
+function pj(t){t=String(t||'');const a=t.indexOf('{');if(a<0)return null;let s=t.slice(a);const b=s.lastIndexOf('}');if(b<0)return null;s=s.slice(0,b+1);try{return JSON.parse(s);}catch(e){}try{return JSON.parse(s.replace(/,\s*([}\]])/g,'$1'));}catch(e){}try{return window.__mixJ?window.__mixJ(s):null;}catch(e){return null;}}
 function clean(p){['title','statement','find','answer','pitfall','work','verify'].forEach(k=>{if(p[k]!=null)p[k]=conv(p[k]);});
   p.given=(Array.isArray(p.given)?p.given:p.given?[p.given]:[]).map(conv);
   p.hints=(Array.isArray(p.hints)?p.hints:[]).map(conv).filter(Boolean).slice(0,4);
@@ -4078,15 +4095,19 @@ async function solve(img,note){const my=++S.gen;S.plan=null;S.state='solving';S.
     if(!p&&k===0)log('解題','第一次沒解好（'+err.slice(0,30)+'），重解一次');}
   if(my!==S.gen)return;
   if(!p||p.problem!==true){S.state=p?'':'fail';log('解題',p?'不是題目：'+(p.title||''):'背景解題失敗：'+err.slice(0,40));
-    if(!p){if(!S.on)start('');bar();if(NV())say('這題我沒解出來，可以重拍清楚一點，或直接打字告訴我題目。');}else{if(S.on)stop(true);if(NV())say('收到照片了，想問它什麼？');}done(null);return;}
+    if(!p){if(!S.on)start('');bar();if(talk('這題我沒解出來。可以重拍清楚一點，或直接把題目念給我聽。',{wait:1}));else if(NV())say('這題我沒解出來，可以重拍清楚一點，或直接打字告訴我題目。');}else{if(S.on)stop(true);if(NV())say('收到照片了，想問它什麼？');}done(null);return;}
   S.plan=p;S.state='ready';if(!S.on)start(p.title);log('解題','解好了：'+p.steps.length+' 步、'+p.hints.length+' 個提示（已驗算）');done(p);
   /* 解好了：開始讀題（情境動畫在上傳時已經先畫了，這裡只問第一個引導問題） */
   const q='這題要求'+(p.find||'答案')+'。你覺得要先從哪裡下手？';
-  if(NV()){say(q);}
+  if(talk('這題我算好了。'+q,{wait:1,ask:'你覺得要先從哪裡下手？'}));
+  else if(NV()){say(q);}
   else if(live())tell('（系統：這題的解題資料準備好了。'+core()+'\n現在用一兩句口語說題目在講什麼、要求什麼，再問他「你覺得要先從哪裡下手？」，然後停下來等他。不要呼叫 show，也不要解。）');
   bar();}
 
 /* ---------- 2. 一步一步：由程式拿驗算過的那一步 ---------- */
+/* 12/22 夜（MIX A）：以前按「下一步」同時叫兩個 AI：一個照步驟畫圖、一個照步驟講話，兩份內容各寫各的，圖和聲音對不起來，還要等 3～5 秒。
+   現在 MIX A 有 window.__solveSay（beta/bridge.js）：驗算過的那句話直接用老師的聲音念，畫圖的只畫那一步、一格。沒有 __solveSay 的頁面照舊。 */
+const talk=(t,o)=>{try{return !!(window.__solveSay&&window.__solveSay(t,o||{}));}catch(e){return false;}};
 const NUM='\n\n（解題第 {k} 步：畫面上所有數值和算式一律照上面寫的抄，不要自己重算或改數字。）';
 function draw(req,k){try{window.__v15draw&&__v15draw(req+NUM.replace('{k}',k),false);}catch(e){console.warn('[solve] draw',e);}}
 function say(t){try{const x=T();if(x&&x.put){x.put(t);try{x.hist.push({role:'assistant',content:t});if(x.hist.length>16)x.hist.splice(0,x.hist.length-16);}catch(e){}}}catch(e){}}
@@ -4095,18 +4116,18 @@ function full(){const p=S.plan;if(!p)return '';return core()+'\n提示（由淺�
   +'\n解法：'+p.steps.map((s,i)=>' 第 '+(i+1)+' 步：'+s.say).join('')+'\n答案：'+p.answer+(p.pitfall?'\n易錯：'+p.pitfall:'');}
 function progress(){const p=S.plan;if(!p)return '';return '目前進度：已給 '+S.hints+'/'+p.hints.length+' 個提示、已講 '+S.cur+'/'+p.steps.length+' 步'+(S.cur>=p.steps.length?'（答案已講完）':'，下一步是第 '+(S.cur+1)+' 步：'+p.steps[S.cur].say)+'。';}
 /* 動作：hint／next／answer；回傳要說的話（給工具用）。按鍵時：無語音直接顯示，語音交給老師講 */
-function act(k,from){const p=S.plan;S.t=Date.now();const btn=from==='btn';
-  const out=(m,v)=>{if(btn){if(NV())say(m);else if(live())tell(v);}};
+function act(k,from){const p=S.plan;S.t=Date.now();const btn=from==='btn'||from==='say';
+  const out=(m,v,o)=>{if(btn){if(talk(m,Object.assign({k,from},o)));else if(NV())say(m);else if(live())tell(v);}};
   if(!p){const m=S.state==='solving'?'還在解這題，再等我幾秒。':'這題我沒解出來，可以重拍清楚一點，或直接打字告訴我題目。';out(m,'（系統：學生按了按鍵，但解題資料'+(S.state==='solving'?'還在準備':'沒準備好')+'。用一句話跟他說「'+m+'」。）');return {result:m};}
   if(k==='hint'){if(S.hints>=p.hints.length)k='next';else{const h=p.hints[S.hints++];bar();
-    out('提示 '+S.hints+'：'+h,'（系統：學生按了「提示」。'+core()+'\n用口語給他這個提示，不要多講、不要說答案：「'+h+'」說完停下來等他想。）');
+    out('提示 '+S.hints+'：'+h,'（系統：學生按了「提示」。'+core()+'\n用口語給他這個提示，不要多講、不要說答案：「'+h+'」說完停下來等他想。）',{ask:''});
     return {result:'提示 '+S.hints+'：'+h,note:'只講這個提示，說完停下來等他。不要說答案。'};}}
   if(S.cur>=p.steps.length){S.auto=false;const m='答案是 '+p.answer+'。'+(p.pitfall?'要小心：'+p.pitfall:'');out(m,'（系統：學生要看答案。用口語說：'+m+'）');return {result:m};}
   if(k==='answer')S.auto=true;
-  const i=S.cur++,st=p.steps[i];bar();if(st.show)draw(st.show,i+1);
+  const i=S.cur++,st=p.steps[i],mix=btn&&!!window.__solveSay;bar();if(st.show&&!mix)draw(st.show,i+1);
   const last=S.cur>=p.steps.length;const sy=/[。！？.!?]$/.test(st.say)?st.say:st.say+'。';const m=sy+(last?'答案：'+p.answer+'。':(st.ask&&!S.auto?st.ask:''));
-  out(m,'（系統：學生按了「'+(k==='answer'?'答案':'下一步')+'」。'+core()+'\n現在講第 '+(i+1)+'/'+p.steps.length+' 步，畫面正在畫這一步（不要呼叫 show）。用口語講這一步，數字照這裡：「'+st.say+'」'+(last?'再說答案：'+p.answer+'。':(st.ask&&!S.auto?'講完問他：「'+st.ask+'」然後停下來等他。':'講完停一下。'))+'）');
-  clearTimeout(S.autoT);if(S.auto&&!last)S.autoT=setTimeout(()=>{if(S.auto&&S.on)act('answer','btn');},NV()?9000:16000);else S.auto=false;
+  out(m,'（系統：學生按了「'+(k==='answer'?'答案':'下一步')+'」。'+core()+'\n現在講第 '+(i+1)+'/'+p.steps.length+' 步，畫面正在畫這一步（不要呼叫 show）。用口語講這一步，數字照這裡：「'+st.say+'」'+(last?'再說答案：'+p.answer+'。':(st.ask&&!S.auto?'講完問他：「'+st.ask+'」然後停下來等他。':'講完停一下。'))+'）',{ask:last||S.auto?'':st.ask||'這一步可以嗎？',tail:last?(p.pitfall?'要小心：'+p.pitfall.replace(/[。]+$/,'')+'。':'')+'要不要再來一題類似的？':S.auto||st.ask?'':'這一步可以嗎？'});if(st.show&&mix)draw(st.show,i+1);
+  clearTimeout(S.autoT);if(S.auto&&!last&&window.__solveIdle&&window.__solveIdle(()=>{if(S.auto&&S.on)act('answer','btn');}));else if(S.auto&&!last)S.autoT=setTimeout(()=>{if(S.auto&&S.on)act('answer','btn');},NV()?9000:16000);else S.auto=false;
   return {result:'第 '+(i+1)+'/'+p.steps.length+' 步：'+st.say+(last?' 答案：'+p.answer:''),note:'畫面正在畫這一步（不要再呼叫 show）。用口語講這一步，數字照這裡，講完'+(last?'說答案。':'問他懂不懂就停下來等他。')};}
 
 /* ---------- 3. 給老師的規則 ---------- */
@@ -4147,8 +4168,10 @@ const SCENE='把照片裡這道題目描述的情境用動畫演出來：題目�
     const go=imgs.length>=1&&imgs.length<=3&&!isAnswer(txt)&&!isDoc(txt);
     if(go){const G='如果是一道題目就照【拍照解題】的方式：用一兩句說題目在問什麼，說「我先把這題整理一下」就停，不要解';
       try{(items||[]).forEach(it=>{if(it&&it.t&&!it.v)it.t=String(it.t).replace('再問我要講解、解題，還是用動畫重畫',G+'；不是題目才問我要講解還是用動畫重畫').replace('（用一句話跟我說收到了，問我要從哪裡開始。）','（'+G+'；不是題目就用一句話跟我說收到了，問我要從哪裡開始。）');});}catch(e){}
-      solve(imgs[0]);setTimeout(()=>{if(S.state==='solving'||S.on)draw(SCENE,1);},50);}
+      solve(imgs[0]);}
     const r=g0.apply(this,arguments);
+    /* MIX A：老師讀題那一段自己會邊畫邊講題目情境，不用另外再畫一張沒聲音的（會被蓋掉） */
+    if(go&&(r||!window.__solveSay))setTimeout(()=>{if(S.state==='solving'||S.on)draw(SCENE,1);},50);
     /* 無語音模式：不用等他打字，顯示讀題中；解好之後程式自己問第一個引導問題（照片留在解題資料裡，不另外送給文字老師） */
     if(go&&r&&NV()){try{const x=T();if(x)x.img=null;}catch(e){}say('讀題中…');}
     return r;};})(0);
@@ -4191,7 +4214,7 @@ function place(){const b=document.getElementById('solveBar');if(!b||!b.classList
 function start(title){S.on=true;S.title=title||'';S.t=Date.now();const b=el();b.classList.add('on');bar();requestAnimationFrame(()=>b.classList.add('show'));log('解題','進入解題模式：'+(title||''));
   try{dispatchEvent(new Event('resize'));}catch(e){}}
 function stop(quiet){S.on=false;S.gen++;S.plan=null;S.state='';S.wait=null;S.auto=false;clearTimeout(S.autoT);const b=document.getElementById('solveBar');if(b){b.classList.remove('show');setTimeout(()=>{if(!S.on){b.classList.remove('on');try{dispatchEvent(new Event('resize'));}catch(e){}}},280);}if(!quiet)log('解題','結束解題');}
-S.start=start;S.stop=stop;S.solve=solve;S.act=act;S.step=step;
+S.start=start;S.stop=stop;S.bar=bar;S.core=core;S.full=full;S.progress=progress;S.solve=solve;S.act=act;S.step=step;
 addEventListener('resize',()=>{try{place();}catch(e){}});
 setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000)stop();},500);
 })();
