@@ -1414,6 +1414,7 @@
        secant：固定 x₀，割線的第二點 Q 往 P 靠（h → 0），割線斜率逼近切線斜率 ---------- */
   const tgCompile = (src, vs) => { let s = String(src || 'x^2').replace(/^\s*[a-zA-Z]\s*\(\s*x\s*\)\s*=/, '').replace(/^\s*y\s*=/, '').replace(/[−–]/g, '-').replace(/·|×/g, '*').replace(/π/g, 'PI').replace(/\^/g, '**').replace(/\bln\b/g, 'log').replace(/√\s*\(/g, 'sqrt(').replace(/\be\*\*/g, 'E**');
     s = s.replace(/(?<![a-zA-Z_\d.])(\d+(?:\.\d+)?)\s*(?=[a-zA-Z(])/g, '$1*').replace(/\)\s*(?=[\w(])/g, ')*').replace(/\b([xy])\s*(?=[a-zA-Z(]|\d)/g, '$1*');
+    { const j = window.SB && SB.mathJs && SB.mathJs(src || 'x^2', vs || ['x']); if (j) return new Function(...(vs || ['x']), 'return (' + j + ');'); }   /* 和函數圖同一套：課本寫法都認得 */
     if (/[^0-9a-zA-Z_+\-*/(). ,]/.test(s) || !(window.SB && SB.exprOk ? SB.exprOk(s, new Set(vs || ['x'])) : false)) throw new Error('式子看不懂：' + src);   /* 12/20 稽核：只准算式，不准變成程式 */
     const names = ['sin', 'cos', 'tan', 'exp', 'log', 'sqrt', 'abs', 'atan', 'sinh', 'cosh', 'tanh', 'cbrt', 'log10', 'log2'];
     return new Function(...(vs || ['x']), 'const {' + names.join(',') + '}=Math,PI=Math.PI,E=Math.E;return (' + s + ');'); };
@@ -2570,7 +2571,10 @@
       if (g.childNodes.length) { const df = sv.querySelector('defs'); sv.insertBefore(g, df ? df.nextSibling : sv.firstChild); } } catch (e) { } };
   /* 屬性別名：曲線寫成 fns／functions／f（字或陣列）也接受，不要畫出空座標 */
   /* 座標範圍的別名：寫成 xr、xlim、domain 時以前整個被忽略，圖退回 −5～5，曲線看起來是錯的 */
-  const plotFix = p => { const rg = v => Array.isArray(v) && v.length === 2 ? v : v && typeof v === 'object' && v.min != null && v.max != null ? [v.min, v.max] : null; if (p && p.x == null) { const v = rg(p.xr || p.xrange || p.xlim || p.xRange || p.domain || p.xdomain); if (v) p = { ...p, x: v }; } if (p && p.y == null) { const v = rg(p.yr || p.yrange || p.ylim || p.yRange || p.range || p.ydomain); if (v) p = { ...p, y: v }; }
+  const plotFix = p => { const nr = q => typeof q === 'number' ? q : num(q), okN = q => typeof q === 'number' ? isFinite(q) : /[\dπ]|pi/.test(String(q)), rg = v => Array.isArray(v) && v.length === 2 ? (v.every(okN) ? v.map(nr) : v) : v && typeof v === 'object' && v.min != null && v.max != null ? [nr(v.min), nr(v.max)] : typeof v === 'string' ? (m => m && okN(m[1]) && okN(m[2]) ? [nr(m[1]), nr(m[2])] : null)(v.trim().match(/^[[(]?\s*([-−+]?[\w.π/]+)\s*(?:,|，|~|～|\.\.+|…|到|至|to|\s-\s|–)\s*([-−+]?[\w.π/]+)\s*[\])]?$/)) : null;
+    /* 範圍寫成 ["−π", "π"]、"0~10"、"-2π, 2π"：以前認不得，退回 −5～5，曲線像是錯的 */
+    for (const k of ['x', 'y']) if (p && p[k] != null) { const v = rg(p[k]); if (v) p = { ...p, [k]: v }; }
+    if (p && p.x == null) { const v = rg(p.xr || p.xrange || p.xlim || p.xRange || p.domain || p.xdomain); if (v) p = { ...p, x: v }; } if (p && p.y == null) { const v = rg(p.yr || p.yrange || p.ylim || p.yRange || p.range || p.ydomain); if (v) p = { ...p, y: v }; }
     if (Array.isArray(p.points)) p = { ...p, points: p.points.map(q => Array.isArray(q) ? { at: [q[0], q[1]], label: q[2] } : q && typeof q === 'object' && q.at == null && !q.on && q.x != null && q.y != null && isFinite(num(q.x)) && isFinite(num(q.y)) ? { ...q, at: [num(q.x), num(q.y)] } : q) };   /* 點寫成 {x, y} 或 [x, y, 名字]：以前沒有 at 就整個點不見 */
     /* 曲線下的面積、長方形逼近、曲線名字的別名 */
     { const id0 = () => (arr(p.curves)[0] || {}).id || (p.curves ? 'c0' : 'f0'), seg = v => v === true ? {} : Array.isArray(v) ? (v.length === 2 && v.every(q => isFinite(num(q)) && typeof q !== 'object') ? { from: num(v[0]), to: num(v[1]) } : null) : v && typeof v === 'object' ? { ...v, from: v.from ?? v.a, to: v.to ?? v.b } : null;
