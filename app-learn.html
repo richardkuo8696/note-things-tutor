@@ -1,11 +1,16 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
-<head><script id="ntHasJs">(()=>{const W=[['set',['settings.show','clov.show']],['th',['themes.show']],['io',['idle.off']],['mc',['v15mcap.on']],['tl',['lnTell.on']],['kb',['v15kb.has']],['tx',['agTx:x']],['pn',['settings.show','clov.show','themes.show','cvPanel.show','ntt.on','mxSkEd','mxRec']]].map(w=>[w[0],w[1].map(s=>{const m=s.split(/[.:]/);return{id:m[0],c:s.includes('.')?m[1]:'',x:s.includes(':')}})]),E={};
+<head><script id="ntHoldJs">(()=>{if(document.readyState!=='loading')return;const st=window.setTimeout,ct=window.clearTimeout,si=window.setInterval;let on=true,q=[];
+window.setTimeout=function(f,ms,...a){if(!on||typeof f!=='function')return st.call(window,f,ms,...a);const id=st.call(window,()=>{on?q.push([id,f,a]):f(...a)},ms);return id};
+window.clearTimeout=function(id){if(on)q=q.filter(x=>x[0]!==id);return ct.call(window,id)};
+window.setInterval=function(f,ms,...a){return!on||typeof f!=='function'?si.call(window,f,ms,...a):si.call(window,()=>{if(!on)f(...a)},ms)};
+const go=()=>{if(!on)return;on=false;const L=q;q=[];for(const[,f,a]of L)try{f(...a)}catch(e){console.error(e)}};
+document.addEventListener('DOMContentLoaded',()=>st.call(window,go,0));st.call(window,go,4000)})();</script><style id="ntKeyCss">@keyframes triTh{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}@keyframes mxVb{50%{opacity:.25}}@keyframes v15dr{0%{stroke-dashoffset:var(--L);opacity:0}12%{opacity:1}55%{stroke-dashoffset:0;opacity:1}85%,100%{stroke-dashoffset:0;opacity:0}}@keyframes v15pop{0%{transform:scale(0);opacity:0}20%{transform:scale(1.15);opacity:1}32%{transform:scale(1)}75%,100%{transform:scale(1);opacity:0}}@keyframes v15up{0%{transform:scaleY(.15)}100%{transform:scaleY(1)}}@keyframes v15rip{0%{transform:scale(.1);opacity:0}15%{opacity:1}100%{transform:scale(1);opacity:0}}@keyframes v15spin{to{transform:rotate(360deg)}}@keyframes v15flow{to{stroke-dashoffset:-52}}@keyframes v15tw{0%,100%{transform:rotate(0) scale(.6);opacity:.2}50%{transform:rotate(90deg) scale(1);opacity:1}}@keyframes v15in{from{opacity:0}to{opacity:1}}@keyframes v15inb{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:none}}@keyframes v15br{0%,100%{opacity:.72}50%{opacity:1}}@keyframes v15wait{0%,100%{opacity:.3}50%{opacity:.9}}@keyframes v15conn{0%,100%{opacity:1}50%{opacity:.55}}@keyframes v15up{from{opacity:0;transform:translate(var(--tx,0),10px)}to{opacity:1;transform:translate(var(--tx,0),0)}}@keyframes v15wvai{from{transform:scaleY(.2)}to{transform:scaleY(.65)}}@keyframes v15conn{0%,100%{opacity:1}50%{opacity:.55}}@keyframes planSpin{to{transform:rotate(360deg)}}@keyframes uxBreath{0%{opacity:.55;transform:scale(1)}100%{opacity:0;transform:scale(var(--sx),var(--sy))}}@keyframes uxSpin{to{--uxA:360deg}}@keyframes uxPulse{0%,100%{opacity:.5}50%{opacity:1}}@keyframes uxWave{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(var(--sx),var(--sy))}}@keyframes uxTap{0%,100%{transform:translate(10px,14px) scale(1)}45%{transform:translate(0,0) scale(1)}55%{transform:translate(0,0) scale(.86)}70%{transform:translate(2px,3px) scale(1)}}@keyframes uxNeed{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.55)}50%{box-shadow:0 0 0 7px rgba(220,38,38,0)}}@keyframes u2Drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(8%,-6%) scale(1.12)}100%{transform:translate(-6%,7%) scale(.94)}}@keyframes u2Rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}@keyframes u2Pop{from{opacity:0;transform:translateY(10px) scale(.86)}to{opacity:1;transform:none}}@keyframes u2Tick{0%{transform:scale(.6)}100%{transform:none}}@keyframes u2Drawer{from{filter:opacity(0);translate:0 16px;scale:.9}60%{filter:opacity(1)}to{filter:none;translate:0 0;scale:1}}@keyframes u2DrawerR{from{filter:opacity(0);translate:16px 0;scale:.9}60%{filter:opacity(1)}to{filter:none;translate:0 0;scale:1}}@keyframes u2AdvIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}@keyframes u2Wipe{from{clip-path:circle(0 at var(--u2x,50%) var(--u2y,50%))}to{clip-path:circle(var(--u2r,150vmax) at var(--u2x,50%) var(--u2y,50%))}}@keyframes skA{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(8%,6%,0) scale(1.12)}}@keyframes skT{from{opacity:.25}to{opacity:1}}@keyframes skP{from{opacity:.55;transform:scale(1)}to{opacity:1;transform:scale(1.08)}}@keyframes lnConn{0%,60%,100%{transform:scaleY(.14)}30%{transform:scaleY(.5)}}</style><script id="ntHasJs">(()=>{const W=[['set',['settings.show','clov.show']],['th',['themes.show']],['io',['idle.off']],['mc',['v15mcap.on']],['tl',['lnTell.on']],['kb',['v15kb.has']],['tx',['agTx:x']],['pn',['settings.show','clov.show','themes.show','cvPanel.show','ntt.on','mxSkEd','mxRec']]].map(w=>[w[0],w[1].map(s=>{const m=s.split(/[.:]/);return{id:m[0],c:s.includes('.')?m[1]:'',x:s.includes(':')}})]),E={};
 const put=w=>{const on=w[1].some(i=>{const e=E[i.id];return e&&e.isConnected&&(i.c?e.classList.contains(i.c):!i.x||e.childNodes.length>0)}),k='data-hs-'+w[0],B=document.body;if(B.hasAttribute(k)!==on)B.toggleAttribute(k,on)};
 const see=()=>{const N=[];for(const w of W)for(const i of w[1]){const e=document.getElementById(i.id);if(e&&e!==E[i.id]){E[i.id]=e;N.push(i)}}
 for(const i of N)new MutationObserver(()=>{for(const w of W)if(w[1].some(j=>j.id===i.id))put(w)}).observe(E[i.id],i.x?{childList:true}:{attributes:true,attributeFilter:['class']});
 W.forEach(put);const q=document.getElementById('qPanel');if(q&&!q.__hs){q.__hs=1;new MutationObserver(see).observe(q,{childList:true})}};
-const go=()=>{see();new MutationObserver(see).observe(document.body,{childList:true})};document.body?go():new MutationObserver((m,o)=>{if(document.body){o.disconnect();go()}}).observe(document.documentElement,{childList:true})})();</script><script id="ntVarJs">window.__ntVar=(()=>{const R={};return(k,v,sel)=>{let r=R[k];if(!r){const s=document.createElement('style');s.textContent='@property '+k+'{syntax:"*";inherits:false}'+sel+'{'+k+':'+v+'}';document.head.append(s);const c=s.sheet.cssRules;R[k]={s:c[c.length-1].style,v};return;}if(r.v!==v){r.v=v;r.s.setProperty(k,v);}};})();</script><script id="ntLineGlow">
+const go=()=>{see();new MutationObserver(see).observe(document.body,{childList:true})};document.body?go():new MutationObserver((m,o)=>{if(document.body){o.disconnect();go()}}).observe(document.documentElement,{childList:true})})();</script><style id="ntVarCss">@property --v15tr{syntax:"*";inherits:false}@property --v15kbh{syntax:"*";inherits:false}@property --lnCapB{syntax:"*";inherits:false}@property --lnLY{syntax:"*";inherits:false}</style><script id="ntVarJs">window.__ntVar=(()=>{const R={};return(k,v,sel)=>{let r=R[k];if(!r){const s=document.createElement('style');s.textContent=sel+'{'+k+':'+v+'}';document.head.append(s);const c=s.sheet.cssRules;R[k]={s:c[c.length-1].style,v};return;}if(r.v!==v){r.v=v;r.s.setProperty(k,v);}};})();</script><script id="ntLineGlow">
 /* 「一條線」的思考中光暈（12/22 Richard：最外圍的光暈重新設計，中間亮一個點很怪）
    中間什麼都不放。你講完，光從底部那條線的左右兩端流出去，沿著螢幕邊往上、往下爬，在上緣中央會合；
    思考時整圈柔光像水一樣慢慢流動、有厚有薄；第一張圖一出來，光沿原路收回線裡。
@@ -386,7 +391,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1458）
+/* Note Things Beta：三段式語音轉接層（build 1222.1501）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -1112,7 +1117,7 @@ window.__mixHub = { begin(meta) { const self = HUB.cur, T = self && self.turn; i
     el.innerHTML = '<span>思考中</span><i></i><i></i><i></i>';
     const st = document.createElement('style'); st.textContent = '#triThink{position:fixed;left:50%;top:52px;transform:translate(-50%,6px);z-index:2147482000;pointer-events:none;display:flex;align-items:center;gap:5px;padding:7px 15px 7px 16px;border-radius:999px;font:600 14px/1 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;letter-spacing:.06em;color:#1d1d22;background:rgba(255,255,255,.92);box-shadow:0 2px 12px rgba(0,0,0,.12),0 0 0 1px rgba(0,0,0,.06);opacity:0;transition:opacity .18s ease,transform .18s ease}' +
       '#triThink.on{opacity:1;transform:translate(-50%,0)}#triThink i{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.25;animation:triTh 1.1s infinite ease-in-out}#triThink i:nth-of-type(2){animation-delay:.18s}#triThink i:nth-of-type(3){animation-delay:.36s}' +
-      '@keyframes triTh{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}' +
+      '' +
       'body[data-theme=ntd] #triThink,body[data-theme=deep] #triThink,body[data-theme=dark] #triThink{color:#eeede9;background:rgba(38,38,42,.92);box-shadow:0 2px 12px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.08)}';
     document.head.appendChild(st); document.body.appendChild(el); };
   /* 12/20 Richard「老師沒回應、也沒顯示正在思考」：以前只在「回合開始到第一段聲音」之間顯示；老師先講一句「我去讀一下」之後
@@ -3092,7 +3097,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
       vb.innerHTML = VBTN; vb.addEventListener('pointerdown', e => e.stopPropagation()); vb.onclick = e => { e.stopPropagation(); now(); }; document.body.appendChild(vb);
       const s = document.createElement('style'); s.textContent =
         '#mxVidBtn{position:fixed;z-index:8;height:36px;padding:0 12px 0 11px;border-radius:18px;border:1px solid var(--line,rgba(127,127,127,.35));background:var(--pane,#fff);color:var(--ink,#111);font:500 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;display:flex;align-items:center;gap:7px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.08);transition:color .25s,border-color .25s,background .25s,scale .08s;-webkit-tap-highlight-color:transparent;white-space:nowrap}' +
-        '#mxVidBtn svg{flex:none;opacity:.8}#mxVidBtn:active{scale:.96}#mxVidBtn.busy{border-color:var(--ink,#111)}#mxVidBtn.busy svg{animation:mxVb 1.2s ease-in-out infinite}@keyframes mxVb{50%{opacity:.25}}' +
+        '#mxVidBtn svg{flex:none;opacity:.8}#mxVidBtn:active{scale:.96}#mxVidBtn.busy{border-color:var(--ink,#111)}#mxVidBtn.busy svg{animation:mxVb 1.2s ease-in-out infinite}' +
         '#mxVidBtn.uxHov{border-color:color-mix(in srgb,var(--ink,#111) 45%,var(--line,#ccc))}' +
         '#mxVidBtn.ico{width:36px;padding:0;justify-content:center;border-radius:50%}#mxVidBtn.ico span{display:none}' +
         '@media (prefers-reduced-motion:reduce){#mxVidBtn.busy svg{animation:none}}';
@@ -15961,18 +15966,18 @@ const phCss=document.createElement('style');phCss.textContent=
 '#v15ph .f1{fill:var(--ph1)}#v15ph .f2{fill:var(--ph2)}#v15ph .f3{fill:var(--ph3)}#v15ph .f4{fill:var(--ph4)}#v15ph .f5{fill:var(--ph5)}'+
 /* 共用：描線（dash 由 --L 決定）、彈出、上升、擴散、旋轉 */
 '#v15ph .dr{stroke-dasharray:var(--L);animation:v15dr 2.4s cubic-bezier(.45,.05,.3,1) var(--d,0s) infinite}'+
-'@keyframes v15dr{0%{stroke-dashoffset:var(--L);opacity:0}12%{opacity:1}55%{stroke-dashoffset:0;opacity:1}85%,100%{stroke-dashoffset:0;opacity:0}}'+
+''+
 '#v15ph .pop{transform-box:fill-box;transform-origin:center;animation:v15pop 2.4s ease var(--d,0s) infinite}'+
-'@keyframes v15pop{0%{transform:scale(0);opacity:0}20%{transform:scale(1.15);opacity:1}32%{transform:scale(1)}75%,100%{transform:scale(1);opacity:0}}'+
+''+
 '#v15ph .up{transform-box:fill-box;transform-origin:bottom;animation:v15up 1.6s cubic-bezier(.45,.05,.3,1) var(--d,0s) infinite alternate}'+
-'@keyframes v15up{0%{transform:scaleY(.15)}100%{transform:scaleY(1)}}'+
+''+
 '#v15ph .rip{transform-box:fill-box;transform-origin:center;animation:v15rip 2.4s cubic-bezier(.2,.7,.3,1) var(--d,0s) infinite}'+
-'@keyframes v15rip{0%{transform:scale(.1);opacity:0}15%{opacity:1}100%{transform:scale(1);opacity:0}}'+
-'#v15ph .spin{transform-origin:110px 55px;animation:v15spin 2.4s cubic-bezier(.6,.1,.3,.9) infinite}@keyframes v15spin{to{transform:rotate(360deg)}}'+
-'#v15ph .flow{stroke-dasharray:14 12;animation:v15flow 1.2s linear infinite}@keyframes v15flow{to{stroke-dashoffset:-52}}'+
-'#v15ph .tw{transform-box:fill-box;transform-origin:center;animation:v15tw 2.4s ease var(--d,0s) infinite}@keyframes v15tw{0%,100%{transform:rotate(0) scale(.6);opacity:.2}50%{transform:rotate(90deg) scale(1);opacity:1}}'+
+''+
+'#v15ph .spin{transform-origin:110px 55px;animation:v15spin 2.4s cubic-bezier(.6,.1,.3,.9) infinite}'+
+'#v15ph .flow{stroke-dasharray:14 12;animation:v15flow 1.2s linear infinite}'+
+'#v15ph .tw{transform-box:fill-box;transform-origin:center;animation:v15tw 2.4s ease var(--d,0s) infinite}'+
 '#stage>.blk.v15old{transition:opacity .35s ease,filter .35s ease!important;opacity:.14!important}#stage>.blk.v15old.bl{filter:blur(2px)}'+
-'#stage>.blk.v15in{animation:v15in .5s cubic-bezier(.2,.9,.25,1) both}#stage>.blk.v15in.bl{animation-name:v15inb}@keyframes v15in{from{opacity:0}to{opacity:1}}@keyframes v15inb{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:none}}'+
+'#stage>.blk.v15in{animation:v15in .5s cubic-bezier(.2,.9,.25,1) both}#stage>.blk.v15in.bl{animation-name:v15inb}'+
 '@media (prefers-reduced-motion:reduce){#v15ph *{animation-duration:4s!important}}';
 /* 第 2 版（Richard 12/15 01:56「轉場要很多種與多樣化」）：8 種草稿，每次隨機挑、不連續重複；舊圖淡出也有兩種（淡出、淡出＋模糊） */
 const D=(c,d,L,x)=>'class="'+c+'" style="--d:'+(d||0)+'s;--L:'+(L||200)+'"'+(x||'');
@@ -17210,7 +17215,7 @@ if(V15.beta&&!LSG('v15_gate_old'))try{const f0=Gate.feed.bind(Gate);const G={spk
 'body.live #v15glow .i{opacity:1}'+
 'body.live.ai #v15glow .a{animation:v15br 2.6s ease-in-out infinite}'+
 'body.live.ai #v15glow .i{opacity:0}'+
-'@keyframes v15br{0%,100%{opacity:.72}50%{opacity:1}}@keyframes v15wait{0%,100%{opacity:.3}50%{opacity:.9}}'+
+''+
 '@media (prefers-reduced-motion:reduce){#v15glow i{animation:none!important}body.live.ai #v15glow .a{opacity:1}}';
   document.head.appendChild(st);const g=document.createElement('div');g.id='v15glow';g.setAttribute('aria-hidden','true');g.innerHTML='<i class="i"></i><i class="a"></i><i class="m"></i>';document.body.appendChild(g);const M=g.querySelector('.m');
   const b0=window.__pkInsets;window.__pkInsets=function(t,r,b,l,cr){try{document.documentElement.style.setProperty('--v15cr',(+cr||0)+'px');}catch(e){}if(b0)try{return b0.apply(this,arguments);}catch(e){}};
@@ -17299,7 +17304,7 @@ body.v15m #v15bar #vbtn svg{width:28px;height:28px;stroke:var(--on-accent,#fff)!
 body.v15m #v15bar #vbtn:active{transform:scale(.93)}
 body.v15m.v15conn #v15bar #vbtn{animation:v15conn 1.1s ease-in-out infinite!important}
 body.v15m.live #v15bar #vbtn{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent,#9c7a3c) 28%,transparent),0 4px 14px color-mix(in srgb,var(--accent,#9c7a3c) 40%,transparent)!important}
-@keyframes v15conn{0%,100%{opacity:1}50%{opacity:.55}}
+
 body.v15m.v15land #v15bar #vbtn{margin:6px 0!important}
 body.v15m #v15kb{position:fixed;left:calc(var(--v15sl) + 10px);right:calc(var(--v15sr) + 10px);bottom:calc(var(--v15sb) + 88px);z-index:31;gap:8px;padding:8px;border-radius:26px;background:var(--pane);border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.2)}
 body.v15m.v15kb #v15kb{display:flex;animation:v15up .3s cubic-bezier(.2,.9,.25,1)}
@@ -17313,7 +17318,7 @@ body.v15m #v15sheet button svg{color:var(--mut)}
 body.v15m #v15scrim{position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.28);opacity:0;transition:opacity .3s}
 body.v15m:is(.v15rail,.v15sheet) #v15scrim{display:block;opacity:1}
 body.v15m.v15rail #v15scrim{z-index:39}
-@keyframes v15up{from{opacity:0;transform:translate(var(--tx,0),10px)}to{opacity:1;transform:translate(var(--tx,0),0)}}
+
 body.v15m #v15sheet{--tx:-50%}
 /* 橫拿：按鈕直排在右邊 */
 body.v15m.v15land #v15bar{left:auto;right:calc(var(--v15sr) + 12px);bottom:auto;top:50%;transform:translateY(-50%);flex-direction:column;padding:10px 6px}
@@ -17385,8 +17390,8 @@ try{const vb0=$('vbtn');const wv=document.createElement('span');wv.className='v1
 'body.live #vbtn .v15wv{opacity:1}'+
 'body.live.ai #vbtn .v15wv i{animation:v15wvai .5s ease-in-out infinite alternate}'+
 'body.live.ai #vbtn .v15wv i:nth-child(2n){animation-delay:-.25s}body.live.ai #vbtn .v15wv i:nth-child(3n){animation-delay:-.12s}'+
-'@keyframes v15wvai{from{transform:scaleY(.2)}to{transform:scaleY(.65)}}'+
-'body.v15conn #vbtn{animation:v15conn 1.1s ease-in-out infinite!important}@keyframes v15conn{0%,100%{opacity:1}50%{opacity:.55}}'+
+''+
+'body.v15conn #vbtn{animation:v15conn 1.1s ease-in-out infinite!important}'+
 /* 手機：圓鍵 54px，接通後拉成 104px 膠囊，7 條音條 */
 'body.v15m #v15bar #vbtn{width:54px!important;height:54px!important;border-radius:27px!important}'+
 'body.v15m.live #v15bar #vbtn{width:104px!important}'+
@@ -17977,7 +17982,7 @@ const MINI='可用工具（args 的格式）：\n- write {"text":"一行關鍵�
           try{const r9=rec(id);if(r9.plan){r9.plan.stage='outline';saveRec(id,r9);}Flow.showPlan(false);}catch(e){}kick=false;
           say('（系統：課程規劃完成，大綱已經顯示在畫板上，共 '+P.segs.length+' 節：'+P.segs.map(x=>x.t).join('、')+'。目標：'+P.goal+'。現在看著大綱，照順序用兩三句說會怎麼走，然後問他：「這樣的安排可以嗎？有沒有想加、想刪或想換順序的？」問完就停下來等他回答；他同意之前不要開始教。之後每一段都照系統給你的銜接方向和講解重點講，順序由規劃決定。）');});
         if(!on())return '已經請 Claude 規劃，大約十到二十秒，好了會把整份規劃給你。等的時候你自己決定要跟學生聊什麼。';return '已經請 Claude 規劃課程（大約十秒）。現在只跟學生說一句「請稍等，我正在為你規劃課程，大約十到十五秒就好」（這句只說一次，之後就算再收到規劃相關的訊息也不要重說），說完就安靜等，不要閒聊、不要先講內容；規劃好了你會收到（系統：課程規劃完成…）。';}};})();window.__flow=Flow;setInterval(()=>{try{Flow.idle&&Flow.idle(true);}catch(e){}},2000);(()=>{let el=null,tm=0,safe=0,t0=0,est=12,lab='';
-  const mk=()=>{if(el)return;const st=document.createElement('style');st.textContent='#planLock{position:fixed;inset:0;z-index:99990;display:none;align-items:center;justify-content:center;flex-direction:column;gap:18px;background:rgba(10,12,16,.62);color:#fff;font-size:20px;letter-spacing:.04em;font-family:system-ui,-apple-system,"Noto Sans TC","Microsoft JhengHei",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}#planLock.show{display:flex}#planLock .sp{width:54px;height:54px;border-radius:50%;border:4px solid rgba(255,255,255,.22);border-top-color:#fff;animation:planSpin 1s linear infinite}#planLock .s2{font-size:15px;opacity:.75}@keyframes planSpin{to{transform:rotate(360deg)}}';document.head.appendChild(st);
+  const mk=()=>{if(el)return;const st=document.createElement('style');st.textContent='#planLock{position:fixed;inset:0;z-index:99990;display:none;align-items:center;justify-content:center;flex-direction:column;gap:18px;background:rgba(10,12,16,.62);color:#fff;font-size:20px;letter-spacing:.04em;font-family:system-ui,-apple-system,"Noto Sans TC","Microsoft JhengHei",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}#planLock.show{display:flex}#planLock .sp{width:54px;height:54px;border-radius:50%;border:4px solid rgba(255,255,255,.22);border-top-color:#fff;animation:planSpin 1s linear infinite}#planLock .s2{font-size:15px;opacity:.75}';document.head.appendChild(st);
     el=document.createElement('div');el.id='planLock';el.innerHTML='<div class="sp"></div><div class="s1"></div><div class="s2"></div>';['pointerdown','pointerup','click','touchstart','keydown'].forEach(k=>el.addEventListener(k,e=>{e.preventDefault();e.stopPropagation();},true));document.body.appendChild(el);};
   const upd=()=>{if(!el)return;const left=Math.ceil(est-(Date.now()-t0)/1000);el.querySelector('.s1').textContent=lab+'，'+(left>1?'大約還要 '+left+' 秒':'快好了')+'，請稍等';el.querySelector('.s2').textContent='這段時間先暫停收音，好了會自動恢復';};
   window.__planLock=(on,label,secs,max)=>{try{clearInterval(tm);clearTimeout(safe);if(!on){window.__micLock=0;if(el)el.classList.remove('show');return;}mk();lab=label||'正在規劃課程大綱';est=secs||12;t0=Date.now();window.__micLock=1;upd();el.classList.add('show');tm=setInterval(upd,500);safe=setTimeout(()=>window.__planLock(0),(max||50)*1000);}catch(e){window.__micLock=0;}};})();try{setTimeout(()=>{const w=()=>{try{window.Kinema&&Kinema.warm&&Kinema.warm();}catch(e){}};window.requestIdleCallback?requestIdleCallback(w,{timeout:4000}):w();},3500);}catch(e){}
@@ -19475,14 +19480,14 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     'html body.ux #vbtn#vbtn#vbtn .uxR::before,html body.ux #vbtn#vbtn#vbtn .uxR::after{content:"";position:absolute;inset:-3px;border-radius:999px;border:3px solid transparent;opacity:0}',
     /* 待機：黑色＋一圈慢慢擴散的光（「按我」） */
     'html body.ux[data-ux=idle] #vbtn#vbtn#vbtn .uxR::before{border-color:currentColor;color:var(--ink,#111);animation:uxBreath 2.2s ease-out infinite}',
-    '@keyframes uxBreath{0%{opacity:.55;transform:scale(1)}100%{opacity:0;transform:scale(var(--sx),var(--sy))}}',
+    '',
     /* 連線中：橘色轉圈 */
     `html body.ux[data-ux=conn] #vbtn#vbtn#vbtn{background:${C.conn}!important;border-color:${C.conn}!important}`,
     /* 轉圈的光沿著按鈕外框跑，外框本身不轉：以前是把整圈外框 rotate，按鈕一變成橫向長條，轉的就是一個長條框 → 兩段弧線斜斜劃過按鈕（12/20 截圖）。
        現在外框形狀永遠跟按鈕一樣，只有亮的那兩段沿著框繞（conic-gradient 的角度在動），圓鈕、長條都一樣順 */
     `html body.ux[data-ux=conn] #vbtn#vbtn#vbtn .uxR{border:0;padding:3px;background:conic-gradient(from var(--uxA),${C.conn} 0 22%,transparent 30% 50%,${C.conn} 50% 72%,transparent 80%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;animation:uxSpin .9s linear infinite}`,
     '@property --uxA{syntax:"<angle>";inherits:false;initial-value:0deg}',
-    '@keyframes uxSpin{to{--uxA:360deg}}',
+    '',
     /* 在聽你說：綠色，外圈跟著你的音量放大 */
     `html body.ux[data-ux=listen] #vbtn#vbtn#vbtn{background:${C.go}!important;border-color:${C.go}!important;box-shadow:0 0 0 0 transparent,0 6px 18px color-mix(in srgb,${C.go} 45%,transparent)!important}`,
     `html body.ux[data-ux=listen] #vbtn#vbtn#vbtn .uxR{border-color:color-mix(in srgb,${C.go} 70%,transparent)}`,
@@ -19490,12 +19495,12 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     `html body.ux[data-ux=think] #vbtn#vbtn#vbtn{background:${C.think}!important;border-color:${C.think}!important}`,
     `html body.ux[data-ux=think] #vbtn#vbtn#vbtn .uxR{border-color:color-mix(in srgb,${C.think} 35%,transparent);animation:uxPulse 1s ease-in-out infinite}`,
     `html body.ux[data-ux=think] #vbtn#vbtn#vbtn .uxR::before{border-color:${C.think};animation:uxBreath 1s ease-out infinite}`,
-    '@keyframes uxPulse{0%,100%{opacity:.5}50%{opacity:1}}',
+    '',
     /* 老師在講：藍色，水波一圈一圈往外 */
     `html body.ux[data-ux=speak] #vbtn#vbtn#vbtn{background:${C.speak}!important;border-color:${C.speak}!important}`,
     `html body.ux[data-ux=speak] #vbtn#vbtn#vbtn .uxR::before,html body.ux[data-ux=speak] #vbtn#vbtn#vbtn .uxR::after{border-color:${C.speak};animation:uxWave 1.6s ease-out infinite}`,
     'html body.ux[data-ux=speak] #vbtn#vbtn#vbtn .uxR::after{animation-delay:.8s}',
-    '@keyframes uxWave{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(var(--sx),var(--sy))}}',
+    '',
     'html body.ux[data-ux=conn] #vbtn#vbtn#vbtn svg,html body.ux[data-ux=listen] #vbtn#vbtn#vbtn svg,html body.ux[data-ux=think] #vbtn#vbtn#vbtn svg,html body.ux[data-ux=speak] #vbtn#vbtn#vbtn svg{stroke:#fff!important}',
     'html body.ux[data-ux=conn] #vbtn#vbtn#vbtn :is(.bar,.v15wv i),html body.ux[data-ux=listen] #vbtn#vbtn#vbtn :is(.bar,.v15wv i),html body.ux[data-ux=think] #vbtn#vbtn#vbtn :is(.bar,.v15wv i),html body.ux[data-ux=speak] #vbtn#vbtn#vbtn :is(.bar,.v15wv i){background:#fff!important}',
     ...['conn', 'think', 'speak'].map(k => `html body.ux[data-ux=${k}] #vbtn#vbtn#vbtn{box-shadow:0 6px 18px color-mix(in srgb,${C[k]} 45%,transparent)!important}`),
@@ -19504,7 +19509,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     /* ---------- 第一次打開：手在語音鍵上點一下 ---------- */
     '#uxHand{position:fixed;z-index:2147481000;width:46px;height:46px;pointer-events:none;opacity:0;transition:opacity .3s;filter:drop-shadow(0 3px 6px rgba(0,0,0,.3))}',
     '#uxHand.on{opacity:1;animation:uxTap 1.6s ease-in-out infinite}',
-    '@keyframes uxTap{0%,100%{transform:translate(10px,14px) scale(1)}45%{transform:translate(0,0) scale(1)}55%{transform:translate(0,0) scale(.86)}70%{transform:translate(2px,3px) scale(1)}}',
+    '',
     /* ---------- 畫筆工具列：每個工具一種顏色，選中時實心 ---------- */
     tile('#inkBar button[data-t=add]', C.go), tile('#inkBar button[data-t=pen]', C.pen), tile('#inkBar button[data-t=eraser]', C.er), tile('#inkBar button[data-t=clear]', C.del),
     'html body.ux #inkBar button{width:44px!important;height:44px!important;border-radius:14px!important;margin:2px 0}',
@@ -19563,7 +19568,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     '@media (prefers-reduced-motion:reduce){html body.ux .uxHov{translate:none!important}html body.ux #vbtn#vbtn#vbtn.uxHov{scale:1}}',
     /* ---------- 還沒填金鑰：鑰匙圖示＋一閃一閃 ---------- */
     `html body.ux #btPill.need{padding-left:30px!important;background-image:${svg(KEY, '#fff')}!important;background-repeat:no-repeat!important;background-size:16px!important;background-position:9px 50%!important;animation:uxNeed 1.8s ease-in-out infinite}`,
-    '@keyframes uxNeed{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.55)}50%{box-shadow:0 0 0 7px rgba(220,38,38,0)}}',
+    '',
     /* ---------- 計時小標籤：碼錶圖示 ---------- */
     `html body.ux #cmpHud{padding-left:28px!important;background-image:${svg(CLOCK, '#fff')}!important;background-repeat:no-repeat!important;background-size:14px!important;background-position:9px 50%!important}`,
     /* ---------- 減少動態（系統設定要求時） ---------- */
@@ -20044,7 +20049,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     '[data-theme=ntd] #u2Aur i:nth-child(1){background:radial-gradient(closest-side,rgba(227,196,141,.14),transparent)}',
     '[data-theme=ntd] #u2Aur i:nth-child(2){background:radial-gradient(closest-side,rgba(200,150,90,.11),transparent)}',
     '[data-theme=ntd] #u2Aur i:nth-child(3){background:radial-gradient(closest-side,rgba(255,230,180,.08),transparent)}',
-    '@keyframes u2Drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(8%,-6%) scale(1.12)}100%{transform:translate(-6%,7%) scale(.94)}}',
+    '',
     '#idle.off #u2Aur i,body.live #u2Aur i,body.ai #u2Aur i{animation-play-state:paused}',
     /* 標題浮上來、建議按鈕依序彈出 */
     `body.ui2 #idle:not(.off) :is(#idleSvg,#v15hello){animation:u2Rise .7s ${EZ} both}`,
@@ -20052,8 +20057,8 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     'body.ui2 #agModes button:nth-child(2){animation-delay:.08s!important}body.ui2 #agModes button:nth-child(3){animation-delay:.16s!important}body.ui2 #agModes button:nth-child(4){animation-delay:.24s!important}',
     `body.ui2 #idle:not(.off) #chips button{animation:u2Pop .5s ${SP} both}`,
     'body.ui2 #chips button:nth-child(2){animation-delay:.06s}body.ui2 #chips button:nth-child(3){animation-delay:.12s}body.ui2 #chips button:nth-child(4){animation-delay:.18s}body.ui2 #chips button:nth-child(5){animation-delay:.24s}',
-    '@keyframes u2Rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}',
-    '@keyframes u2Pop{from{opacity:0;transform:translateY(10px) scale(.86)}to{opacity:1;transform:none}}',
+    '',
+    '',
     /* 建議按鈕顯示圖示（看圖就懂） */
     'body.ui2 #agModes .agi{display:inline-block!important;width:18px!important;height:18px!important;margin-right:6px;vertical-align:-3px;flex:none}',
     'body.ui2 #agModes button{display:inline-flex!important;align-items:center}',
@@ -20086,7 +20091,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     /* 勾選框、單選：黑白（深色金）＋勾下去彈一下 */
     'body.ui2 :is(#settings,.pop) input:is([type=checkbox],[type=radio]){accent-color:var(--ink,#111)}[data-theme=ntd] :is(#settings,.pop) input:is([type=checkbox],[type=radio]){accent-color:#e3c48d}',
     `body.ui2 :is(#settings,.pop) input:is([type=checkbox],[type=radio]):checked{animation:u2Tick .35s ${SP}}`,
-    '@keyframes u2Tick{0%{transform:scale(.6)}100%{transform:none}}',
+    '',
     /* AI 用量：說明長句收掉，只看數字 */
     'body.ui2 .ntq-note{display:none!important}',
     /* 手機「科目與設定」抽屜：原本從頂端拉到語音鍵上方（566px 高只放三個鍵，大片空白）→ 依內容高度、貼在＋鍵上方，從下往上長 */
@@ -20103,7 +20108,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     'html body.ui2.v15m.v15rail #rail{visibility:visible}',
     /* 12/21：抽屜原本完全沒動畫——引擎的 body.v15m.v15rail #rail{transform:none!important;opacity:1!important} 會蓋掉動畫裡的 transform／opacity。
        改動不受它影響的 translate／scale／filter，從＋鍵那個角落長出來 */
-    '@keyframes u2Drawer{from{filter:opacity(0);translate:0 16px;scale:.9}60%{filter:opacity(1)}to{filter:none;translate:0 0;scale:1}}',
+    '',
     /* App 外框裡：風格統一在筆記設定調，學習頁左欄的主題鍵收掉；自訂風格的底色、首頁光暈、強調色 */
     'html.u2shell body.ui2 #rail button[title=主題]{display:none!important}',
     'html[data-u2look] body.ui2{background:var(--u2bg)!important}html[data-u2look] body.ui2 #idle{background:transparent!important}',
@@ -20133,7 +20138,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     'html body.ui2.v15m.v15land #rail{left:auto!important;right:92px!important;bottom:calc(50% - 64px)!important;max-height:calc(100% - 24px)!important;transform-origin:right bottom}',
     'html body.ui2.v15m.v15land:not(.v15rail) #rail{translate:16px 0}',
     'html body.ui2.v15m.v15land.v15rail #rail{animation-name:u2DrawerR}',
-    '@keyframes u2DrawerR{from{filter:opacity(0);translate:16px 0;scale:.9}60%{filter:opacity(1)}to{filter:none;translate:0 0;scale:1}}',
+    '',
     'html body.ui2.v15m.v15land #themes{left:auto!important;right:92px!important;width:min(320px,calc(100% - 110px))!important;top:auto!important;bottom:calc(50% - 64px)!important;transform-origin:right bottom}',
     /* 12/21 第二輪：手機按「打字」時，中間的大麥克風在原地淡掉、右邊另冒出一顆被壓扁的小麥克風再撐開。
        根因：切換用 View Transition，大麥克風 #vbtn 有名字 v15mic，打字列裡的小麥克風 .mxVoice 沒有名字 → 兩個被當成不相干的東西各自淡出淡入，小的還跟著整條輸入列的快照一起被拉伸。
@@ -20150,11 +20155,11 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     '#u2Adv[open]>summary::after{transform:rotate(225deg)}',
     '#u2Adv[open]>:not(summary){animation:u2AdvIn .32s ' + EZ + ' both}',
     '#u2Adv>:last-child{margin-bottom:12px}',
-    '@keyframes u2AdvIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}',
+    '',
     /* ---------- 換主題：圓形擴散 ---------- */
     'html.u2wipe::view-transition-old(root),html.u2wipe::view-transition-new(root){animation:none;mix-blend-mode:normal}',
     'html.u2wipe::view-transition-new(root){animation:u2Wipe .6s ' + EZ + ' both}',
-    '@keyframes u2Wipe{from{clip-path:circle(0 at var(--u2x,50%) var(--u2y,50%))}to{clip-path:circle(var(--u2r,150vmax) at var(--u2x,50%) var(--u2y,50%))}}',
+    '',
     '@media (prefers-reduced-motion:reduce){#u2Aur i,body.ui2 *{animation:none!important}}'
   ].join('\n');
   const st = document.createElement('style');
@@ -20429,9 +20434,9 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     'html[data-ntskin] #ntSkin{opacity:1}',
     '#ntSkin>b{position:absolute;inset:0;background:var(--skbg);transition:opacity .6s ease}',
     '#ntSkin>i{position:absolute;inset:0}',
-    '@keyframes skA{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(8%,6%,0) scale(1.12)}}',
-    '@keyframes skT{from{opacity:.25}to{opacity:1}}',
-    '@keyframes skP{from{opacity:.55;transform:scale(1)}to{opacity:1;transform:scale(1.08)}}',
+    '',
+    '',
+    '',
     /* 用變數往下傳，不寫「body.ai … *」：那樣老師每次開口、停下來都會讓整頁每個元素重算一次 */
     '#ntSkin *{animation-play-state:var(--skPs,running)!important}body.live #ntSkin,body.ai #ntSkin,html.ntSkinStill #ntSkin{--skPs:paused}',
     '@media (prefers-reduced-motion:reduce){#ntSkin *{animation:none!important}}',
@@ -21465,7 +21470,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   html.ln:not(.lnGo) #vbtn .v15wv{opacity:0!important;transition:opacity .12s!important}
   html.lnGo body[data-ux=conn] #vbtn .v15wv i{animation:lnConn 1.1s ease-in-out infinite}
   ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `html.lnGo body[data-ux=conn] #vbtn .v15wv i:nth-child(${i}){animation-delay:${(i * .09).toFixed(2)}s}`).join('')}
-  @keyframes lnConn{0%,60%,100%{transform:scaleY(.14)}30%{transform:scaleY(.5)}}
+  
   html.ln body :is(#mxKb,#mxMicP){transition:opacity .28s ease,visibility .28s,translate .42s ${EZ},scale .42s ${EZ},background-color .25s,color .25s!important}
   html.ln body.u2home:not(.v15m) #mxMicP{translate:-62px 0;scale:.5}
   html.ln body #cvBar{transition:opacity .35s ease,visibility .35s,translate .42s ${EZ}}
