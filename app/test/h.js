@@ -33,7 +33,7 @@ async function open(o = {}) {
   const ctx = await b.newContext({ storageState: o.state || undefined, viewport: { width: o.w || 1280, height: o.h || 800 }, deviceScaleFactor: o.dpr || 1, isMobile: !!o.mob, hasTouch: o.touch !== false, colorScheme: o.dark ? 'dark' : 'light', serviceWorkers: 'block', permissions: ['microphone'], locale: 'zh-TW', timezoneId: 'Asia/Taipei' });
   await ctx.addInitScript(ls => { try { localStorage.setItem('nt_srv_sess', JSON.stringify({ token: 'x', exp: Date.now() + 9e9 })); localStorage.setItem('mic_sv', '0'); if (!sessionStorage.getItem('__t')) { sessionStorage.setItem('__t', '1'); for (const k in ls) localStorage.setItem(k, ls[k]); } } catch (e) {} }, o.ls || {});
   if (o.init) await ctx.addInitScript(o.init);
-  const errs = [], cons = [], calls = [], net = [], tts = []; let asr = null, sbN = 0; const st = { offline: false, fail: 0, claude: null, delay: 1 };
+  const errs = [], cons = [], calls = [], net = [], tts = []; let asr = null, sbN = 0; const wss = []; const st = { offline: false, fail: 0, claude: null, delay: 1 };
   await ctx.route(u => !/^(127\.0\.0\.1|localhost)$/.test(u.hostname) && /^http/.test(u.protocol), async r => {
     const u = r.request().url(); if (st.offline) return r.abort('internetdisconnected');
     if (!/qwen-relay/.test(u)) { net.push(u.slice(0, 120)); return r.abort(); }
@@ -47,7 +47,7 @@ async function open(o = {}) {
     if (bd.stream) return r.fulfill({ status: 200, contentType: 'text/event-stream', body: text.show ? sseShow(text.show) : sse(text) }).catch(() => {});
     return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'm', type: 'message', role: 'assistant', model: bd.model, content: text ? [{ type: 'text', text }] : [], stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 5 } }) }).catch(() => {});
   });
-  await ctx.routeWebSocket(/qwen-relay/, ws => { if (st.offline) return ws.close(); const me = {}; ws.onMessage(m => { if (typeof m !== 'string') return; let j; try { j = JSON.parse(m); } catch (e) { return; } const h = j.header || {};
+  await ctx.routeWebSocket(/qwen-relay/, ws => { if (st.offline) return ws.close(); const me = {}; wss.push(ws); ws.onMessage(m => { if (typeof m !== 'string') return; let j; try { j = JSON.parse(m); } catch (e) { return; } const h = j.header || {};
     if (h.action === 'run-task') { me.task = j.payload.task; if (me.task === 'asr') asr = { ws, id: h.task_id }; ws.send(JSON.stringify({ header: { event: 'task-started', task_id: h.task_id }, payload: {} })); }
     else if (h.action === 'continue-task' && me.task === 'tts') { const txt = String(((j.payload || {}).input || {}).text || ''); if (txt) tts.push(txt); const n = Math.max(1, Math.round(txt.length * 0.22 * 24000 * 2 / 4800)); (async () => { for (let i = 0; i < n; i++) { const a = Buffer.alloc(4800); for (let k = 0; k < 2400; k++) a.writeInt16LE(Math.round(Math.sin(k / 3.5) * 800), k * 2); try { ws.send(a); } catch (e) { return; } await sleep(15); } })(); }
     else if (h.action === 'finish-task') setTimeout(() => { try { ws.send(JSON.stringify({ header: { event: 'task-finished', task_id: h.task_id }, payload: {} })); } catch (e) {} }, me.task === 'tts' ? 400 : 50); }); });
@@ -60,6 +60,10 @@ async function open(o = {}) {
   const a = { b, ctx, pg, errs, cons, calls, net, tts, st, dialogs, sleep, port,
     L: () => fr(/app-learn|app-phone|mixa\.html/) || pg.mainFrame(), N: () => fr(/app-notes/), sh: (f, q) => pg.screenshot({ path: f, ...(q || {}) }),
     say: (t, fin = true) => { if (asr) asr.ws.send(JSON.stringify({ header: { event: 'result-generated', task_id: asr.id }, payload: { output: { sentence: { text: t, sentence_end: !!fin, end_time: fin ? 1 : null } } } })); return !!asr; },
+    /* 斷網：切斷所有連線，之後的請求都失敗；online(true) 恢復 */
+    online: async on => { st.offline = !on; await ctx.setOffline(!on).catch(() => {}); if (!on) for (const w of wss.splice(0)) try { await w.close(); } catch (e) {} },
+    /* 切到背景／回來 */
+    hide: async h => { for (const f of pg.frames()) await f.evaluate(h => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => h ? 'hidden' : 'visible' }); document.dispatchEvent(new Event('visibilitychange')); }, h).catch(() => {}); },
     cpu: async n => { const c = await ctx.newCDPSession(pg); await c.send('Emulation.setCPUThrottlingRate', { rate: n }); return c; },
     close: () => b.close() };
   return a;
