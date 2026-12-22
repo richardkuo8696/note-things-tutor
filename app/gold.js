@@ -93,6 +93,7 @@
   html.gd body.ui2.ui2 :is(#settings,#clov,#ntAgentPanel,#cvPanel header) button:is(.pri,.go,#ssave){background:var(--gdM)!important;color:var(--gdOn)!important;border:0!important;box-shadow:var(--gdMs)!important}
   /* 三個小視窗（交辦、課堂重點、AI 用量）：背後一樣變淡、按鍵一樣、沒東西時縮小不留空白 */
   html.gd body.ui2.ui2 #ntAgentPanel.on{box-shadow:var(--gdPanS),0 0 0 200vmax var(--gdVeil)!important}
+  html.gd body.ui2.ui2.v15m #clov:has(#clovB>.empty:only-child){inset:8px!important;height:fit-content!important;margin:auto!important}   /* 手機版面四邊都釘住，縮窄後要自己置中 */
   html.gd body.ui2.ui2 #clov:has(#clovB>.empty:only-child){width:min(460px,calc(100vw - 32px))!important}html.gd body.ui2.ui2 #clov:has(#clovB>.empty:only-child) :is(#clovF,#clovS){display:none!important}
   html body #agCvX#agCvX{position:relative}html body #agCvX#agCvX::after{content:"";position:absolute;inset:-8px}
   html.gd body.ux.ux #inkBar#inkBar button.uxHov:not(.act):not(:disabled){background:var(--gdF)!important}
@@ -115,6 +116,8 @@
   html.gd #ntt#ntt button:not(.t):not(.x){background:var(--gdP);color:var(--gdInk);box-shadow:var(--gdPs)}html.gd #ntt#ntt button:is(.p,.sel):not(.t):not(.x),html.gd body #nttEnd#nttEnd button.p{background:var(--gdM);color:var(--gdOn);box-shadow:var(--gdMs)}
   html.gd #ntt#ntt input{background:var(--gdF);border:1px solid var(--gdFl);color-scheme:light}html.gd.gdK #ntt#ntt input{color-scheme:dark}html.gd #ntt#ntt input:focus{border-color:var(--gdLn);box-shadow:0 0 0 3px rgba(190,148,66,.2)}
   html.gd #ntt#ntt .got button[data-fix]{background:transparent;box-shadow:inset 0 0 0 1px var(--gdFl)}   /* 答過的只是一圈細線，跟現在要選的分得開 */
+  html.gd body.ui2.ui2.v15m #v15scrim#v15scrim{background:color-mix(in srgb,var(--gdVeil) 78%,transparent)!important}   /* 手機「科目與設定」：和「＋」選單同一種面板，後面不要一片灰 */
+  html.gd body.ui2.ui2.v15m.v15rail #rail#rail{background:var(--gdPan)!important;border:0!important;border-radius:26px!important;box-shadow:var(--gdPanS)!important}html.gd body.ui2.ui2.v15m.v15rail #rail#rail :is(button,.nm){color:var(--gdInk)!important;opacity:1}html.gd body.ui2.ui2.v15m.v15rail #rail#rail button svg{color:var(--gdLn)!important;stroke:var(--gdLn)!important}
   html.gd body.ui2.ui2 #agMenu#agMenu{background:var(--gdPan)!important;border:0!important;border-radius:26px!important;box-shadow:var(--gdPanS)!important;padding:8px!important}html.gd body.ui2.ui2 #agMenu#agMenu button{color:var(--gdInk)!important;border-radius:18px!important}html.gd body.ui2.ui2 #agMenu#agMenu button svg{color:var(--gdLn)!important;stroke:var(--gdLn)!important}html.gd body.ui2.ui2 #agMenu#agMenu button:active{background:var(--gdF)!important}
   html.gd body.ui2.v15m #v15kb#v15kb #agPlus#agPlus{background:var(--gdP)!important;color:var(--gdInk)!important;box-shadow:var(--gdPs)!important;border:0!important}
   html #ntt#ntt .in{width:min(720px,100%);justify-content:safe center}html #ntt#ntt h2{font-size:clamp(28px,4vw,42px);letter-spacing:-.01em}html #ntt#ntt form{margin-top:10px}html #ntt#ntt form input{height:56px;border-radius:28px;font-size:17px;padding:0 22px}html #ntt#ntt form button{height:56px;border-radius:28px;padding:0 24px}html #ntt#ntt form .mic{width:56px;padding:0}

@@ -50,6 +50,12 @@ WAIT1 = ("const WAIT=window.__lnGlow?window.__lnGlow({dark:()=>dkNow().dark,off:
 
 def add_tutor(h, page):
     h = rep(h, "open('筆記',notes().length+' 份')", "open('課堂重點',notes().length+' 份')", 'app 課堂重點標題')   # 選單叫「課堂重點」，打開也要叫同一個名字
+    if page == 'phone':   # 手機「科目與設定」裡的鍵也叫「課堂重點」
+        h = rep(h, "b.setAttribute('aria-label','筆記');b.title='筆記（Claude 整理的重點）';", "b.setAttribute('aria-label','課堂重點');b.title='課堂重點';", 'app 手機課堂重點鍵')
+        h = rep(h, '<path d="M9 13h7M9 17h5"/></svg></span><span class="nm">筆記</span>', '<path d="M9 13h7M9 17h5"/></svg></span><span class="nm">課堂重點</span>', 'app 手機課堂重點字')
+        h = rep(h, '還沒有筆記。上完課跟老師說「幫我整理重點」，或結束語音時會自動整理。', '還沒有重點。下課時會自動整理，也可以跟老師說「幫我整理重點」。', 'app 手機課堂重點空的')
+        h = rep(h, "t.setAttribute('aria-label','主題');t.title='主題';", "t.setAttribute('aria-label','外觀');t.title='外觀';", 'app 手機外觀鍵')
+        h = rep(h, '<span class="nm">主題</span>\';t.onclick', '<span class="nm">外觀</span>\';t.onclick', 'app 手機外觀字')   # 按了是選深色、淺色，和「⋯」選單同一個名字
     # 課上到一半才切成打字：老師前面講過的話要算數，選項直接接著現在這段；老師第一段還沒講完就先等他講完，不能跳回「想學哪一科」。
     h = rep(h, "stage=lastM?'live':'subj';}draw();if(stage==='live'&&lastM)make(false);",
             "try{const e=(window.__log?__log.since(Date.now()-20*60000):[]).filter(x=>x.m).pop();if(e)lastM=e.m;}catch(e){}"
