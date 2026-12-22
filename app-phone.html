@@ -391,7 +391,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1802）
+/* Note Things Beta：三段式語音轉接層（build 1222.1803）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -857,7 +857,7 @@ function makeElStt(cb) { let ws = null, want = false, retry = 0, lastSend = 0, k
   return { async start() { want = true; retry = 0; await open(); },
     /* 換關鍵詞要重連：先開新的、連上才關舊的（中間的聲音先存著，連上補送） */
     async refresh() { if (!want) return; const old = ws; try { await open(); } catch (e) { Log.add('聽寫', '換關鍵詞重連失敗：' + e.message, true); return; } try { old && old !== ws && old.close(1000); } catch (e) {} },
-    send(b64) { if (ws && ws.readyState === 1) { raw(ws, b64); lastSend = Date.now(); } else if (want) { buf.push(b64); if (buf.length > 50) buf.shift(); } },
+    send(b64) { if (ws && ws.readyState === 1) { raw(ws, b64); lastSend = Date.now(); } else if (want) { buf.push(b64); if (buf.length > 120) buf.shift();   /* 斷線時最多留 12 秒 */ } },
     close() { want = false; clearInterval(ka); buf = []; const w = ws; ws = null; try { w && w.close(1000); } catch (e) {} } }; }
 /* ---------- 聽寫：Deepgram（金鑰走 subprotocol） ---------- */
 function makeDgStt(cb) { let ws = null, want = false, retry = 0, fin = '', ka = 0;
@@ -1005,7 +1005,7 @@ function makeQwStt(cb) { let ws = null, want = false, tid = '', buf = [], ka = n
     /* 每回合講完：新的專有名詞＋老師剛講的話送進去（continue-task 只改 context；熱詞要等下次重連才換） */
     async refresh() { if (noCtx || noUpd || !ws || ws.readyState !== 1 || !started || !/3\.1/.test(QW.asrModel())) return; const c = ctxNow(); if (!c.context.length) return;
       try { lastUpd = Date.now(); ws.send(JSON.stringify({ header: QW.hdr('continue-task', tid), payload: { input: { context: c.context } } })); } catch (e) {} },
-    send(b64) { if (ws && ws.readyState === 1 && started) { ws.send(b64ToBytes(b64)); lastSend = Date.now(); } else if (want) { buf.push(b64); if (buf.length > 50) buf.shift(); } },
+    send(b64) { if (ws && ws.readyState === 1 && started) { ws.send(b64ToBytes(b64)); lastSend = Date.now(); } else if (want) { buf.push(b64); if (buf.length > 120) buf.shift();   /* 斷線時最多留 12 秒 */ } },
     close() { want = false; shut(); } }; }
 /* 念稿：qwen-audio-tts 串流（每回合一個 task；先備好一條連線，開口不用等連線） */
 let VRATE = 1;   /* 學生要老師講快或講慢（mix-voice __mixRate） */
@@ -14746,7 +14746,7 @@ const Gate=(()=>{let echo=0.004,hot=0,openUntil=0,ring=[],pre=null,boost=1,bT=0,
 })();
 window.__aec=()=>({out:!!outNode,live,ai:aiOn,srcs:srcs.length,busy:Player.busy(),worklet:Player.ok});
 const Pre=(()=>{let q=[],n=0,on=false;const cp=p=>p.slice?p.slice():new Float32Array(p);
-  return {keep(pcm,peak){if(!wantLive||live||!pcm||!pcm.length)return;if(!on){if(!(peak>0.03)){q.push(cp(pcm));if(q.length>5)q.shift();return;}on=true;n=0;}q.push(cp(pcm));n+=pcm.length;while(n>160000&&q.length>1){n-=q[0].length;q.shift();}},
+  return {keep(pcm,peak){if(!wantLive||live||!pcm||!pcm.length)return;if(!on){if(!(peak>=0)){q.push(cp(pcm));if(q.length>5)q.shift();return;}on=true;n=0;}q.push(cp(pcm));n+=pcm.length;while(n>160000&&q.length>1){n-=q[0].length;q.shift();}},
     flush(){const a=q,was=on;q=[];n=0;on=false;if(!was)return 0;a.forEach(p=>sendPcm(p));console.info('[pre-roll] sent',a.length,'chunks spoken before the session was ready');return a.length;},reset(){q=[];n=0;on=false;},get n(){return on?q.length:0;}};})();window.__pre=Pre;
 function sendPcm(acc){if(!live||!ws||ws.readyState!==1||window.__micLock)return;const o=new Int16Array(acc.length);for(let k=0;k<o.length;k++){const v=Math.max(-1,Math.min(1,acc[k]));o[k]=v<0?v*32768:v*32767;}ws.send(JSON.stringify({realtimeInput:{audio:{data:b64(o.buffer),mimeType:'audio/pcm;rate=16000'}}}));window.__lastAudT=Date.now();}
 /* 保持連線：超過 30 秒沒送過聲音就送 0.1 秒靜音（安靜模式不開麥克風時，Google 約 2 分鐘就當成閒置切斷） */
@@ -16959,7 +16959,7 @@ connect=function(){
     if(!noVad)setup.realtimeInputConfig={automaticActivityDetection:{prefixPaddingMs:300,silenceDurationMs:+store.get('wait','1100'),startOfSpeechSensitivity:LSG('v15_vadhi')?'START_SENSITIVITY_HIGH':'START_SENSITIVITY_LOW',endOfSpeechSensitivity:'END_SENSITIVITY_LOW'}};
     my.gm=gmUsed;V15.setup=setup;ws.send(JSON.stringify({setup}));};
   ws.onmessage=async ev=>{if(ws!==my)return;const t=typeof ev.data==='string'?ev.data:await ev.data.text();let m;try{m=JSON.parse(t);}catch(e){return;}
-    if(m.setupComplete){try{window.__commAudio&&__commAudio(true);}catch(e){}try{GT.ready();}catch(e){}live=true;setupOK=true;retries=0;document.body.classList.add('live');hint('直接說話，問什麼都可以');if(pending){const p=pending;pending=null;setTimeout(()=>sendText(p),200);}setTimeout(()=>{try{flushOut();}catch(e){}},350);
+    if(m.setupComplete){try{window.__commAudio&&__commAudio(true);}catch(e){}try{GT.ready();}catch(e){}live=true;try{const n=Pre.flush();if(n)Ev.add('麥克風','補送連線前說的 '+(n/10).toFixed(1)+' 秒');}catch(e){}setupOK=true;retries=0;document.body.classList.add('live');hint('直接說話，問什麼都可以');if(pending){const p=pending;pending=null;setTimeout(()=>sendText(p),200);}setTimeout(()=>{try{flushOut();}catch(e){}},350);
         /* 第 9 輪：1011 斷線後接回是全新的對話（session not found），老師忘了在教什麼，跑去出物理題 → 不是第一次連上、又沒有接續代碼時，補一句目前上課的脈絡 */
         try{let hd='';try{hd=handle;}catch(e){}if(V15.beta&&V15.conns++>0&&!hd&&V15.subj){const cv=(V15.cov||[]).slice(-6).join('、'),lt=(V15.cont&&V15.cont.lastT)||'';setTimeout(()=>{try{ws.send(JSON.stringify({realtimeInput:{text:'（系統：連線剛重新接上，這是同一堂課。目前主題：'+(V15.tpName||V15.subj)+'。'+(cv?'已經講過：'+cv+'。':'')+(lt?'你最後說到：「'+lt+'」。':'')+V15.routeNote()+'不要重新打招呼，從這裡接著教。）'}}));log('程式','重連後補上課脈絡');}catch(e){}},700);}}catch(e){}
         return;}
