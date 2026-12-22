@@ -1,7 +1,7 @@
 /* Note Things「一條線」介面測試版（12/22 Richard：用 Opus 5.6 找他想不到的設計、功能）
    整個 App 只有一個主角：一條線。
    1. 首頁：一筆畫。最近學過的東西各是線上的一個圖形（波、樹、電路…），由舊到新一路接進麥克風；點圖形就接著上。
-   2. 開始說話：首頁那條線攤平成底部的聲音線。黑色起伏＝你在說，彩色波＝老師在說，光點跑＝老師在想。
+   2. 開始說話：首頁那條線攤平成底部的聲音線。黑色起伏＝你在說，彩色波＝老師在說，亮光往兩端送出去、繞上螢幕外框＝老師在想（glow.js）。
    3. 上課幾秒沒碰螢幕：四周按鈕全部退場，只剩老師的圖和這條線；碰一下就回來。
    4. 回看：老師每換一張圖，線上就多一個節點；點或沿線拖，看剛才那張圖（不用 AI，老師照樣繼續講）。
    5. 點圖放大：鏡頭推到那張圖，下面兩個動作：「看不懂」「換個畫法」直接告訴老師。
@@ -103,6 +103,8 @@
   #lnBack{position:fixed;z-index:22;left:50%;translate:-50% 8px;opacity:0;pointer-events:none;transition:opacity .2s,translate .3s cubic-bezier(.2,.8,.2,1),scale .15s}#lnBack.on{opacity:1;translate:-50% 0;pointer-events:auto}
   html.ln body #triThink{background:var(--ink,#111)!important;color:var(--pane,#fff)!important;box-shadow:none!important}html.ln body #triThink i{background:currentColor!important}
   #sbOv{transform-origin:0 0}
+  /* 外框的光只留 glow.js 一種（想的時候）；說話、聆聽看底部的線，不再疊正式版那圈細框 */
+  html.ln body #v15glow{display:none!important}
   html.lnZt #sbOv{transition:translate .5s cubic-bezier(.3,.8,.2,1),scale .5s cubic-bezier(.3,.8,.2,1),height .35s!important}
   #lnAct{position:fixed;z-index:22;left:50%;translate:-50% 10px;display:flex;gap:10px;opacity:0;pointer-events:none;transition:opacity .25s,translate .35s cubic-bezier(.2,.8,.2,1)}#lnAct.on{opacity:1;translate:-50% 0;pointer-events:auto}
   html.lnS body #label,html.u2shell.ln body #label{opacity:0!important}
@@ -194,9 +196,11 @@
     cx.stroke();
     if (M === 1) spans.forEach(([a, b], i) => { const w = hot === i ? 1 : 0; hotV[i] = mix(hotV[i] || 0, w, Math.min(1, dt / 110)); if (Math.abs(hotV[i] - w) > .01) busy = true; else hotV[i] = w; if (hotV[i] < .01) return;
       cx.strokeStyle = C.ln; cx.lineWidth = 3.4 + 1.6 * hotV[i]; cx.beginPath(); const to = Math.min(b, Math.floor(mix(a, b, hotV[i]))); for (let j = a; j <= to; j++) j === a ? cx.moveTo(P[j * 2], P[j * 2 + 1]) : cx.lineTo(P[j * 2], P[j * 2 + 1]); cx.stroke(); });
-    /* 光點：老師在想時在底線上來回 */
-    const dot = (x, y, r) => { cx.globalAlpha = 1; cx.fillStyle = C.ln; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); };
-    if (M === 0 && (st === 'think' || st === 'conn') && vis) { const u = (1 - Math.cos(now / 620)) / 2; dot(mix(cen - 150, cen + 150, u), LY, 5.5); busy = true; }
+    /* 老師在想：亮光從麥克風往線的兩端送，接到螢幕外框的光（glow.js） */
+    if (M === 0 && (st === 'think' || st === 'conn') && vis) { const half = Math.max(cen, W - cen), w = Math.min(90, half * .3), u = (now % 1700) / 1700, x = u * (half + w), al = Math.min(1, u * 6), g = cx.createLinearGradient(cen - half, 0, cen + half, 0), c = rgbOf(C.ln).join(',');
+      const at = (o, v) => g.addColorStop(clamp(.5 + o / half / 2, 0, 1), `rgba(${c},${v * al})`), up = o => clamp(1 - (o - half) / w, 0, 1);   /* 走出線的盡頭就淡掉，交給外框 */
+      at(-x - w, 0); at(-x, up(x)); if (x > w) { at(-x + w, 0); at(x - w, 0); } else at(0, 1 - x / w); at(x, up(x)); at(x + w, 0);
+      cx.globalAlpha = 1; cx.strokeStyle = g; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(cen - half, LY); cx.lineTo(cen + half, LY); cx.stroke(); busy = true; }
     cx.globalAlpha = 1; if (busy) kick();
   }
   const kick = () => { if (!raf && !document.hidden && !H.classList.contains('u2off')) raf = requestAnimationFrame(frame); };
