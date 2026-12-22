@@ -175,7 +175,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
     let usage = {}; const r = await B.claude({ model: SONNET, max_tokens: 16000, system: [{ type: 'text', text: SYS }], messages: [{ role: 'user', content: '科目：' + (l.subj || '未定') + '\n\n' + lessonText(l) }], onUsage: u => { usage = u || {}; } });
     const raw = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join(''), m = raw.match(/\{[\s\S]*\}/);
     let o = null; try { o = m ? JSON.parse(m[0]) : null; } catch (e) { o = null; }
-    if (!o || !Array.isArray(o.items)) throw new Error('精華稿格式不對');
+    if (!o || !Array.isArray(o.items)) throw new Error('這次沒整理好');
     const seen = new Set(), items = [];
     o.items.forEach(it => { const i = +it.seg; const s = l.segs[i]; if (!s || seen.has(i)) return; seen.add(i);
       const says = s.frames.map((_, k) => String((it.says || [])[k] || '').trim()); if (!says.some(Boolean) && !String(it.intro || '').trim()) return;
@@ -238,7 +238,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
       const u = h.usage || {}, usd = ((u.input_tokens || 0) * 3 + (u.output_tokens || 0) * 15) / 1e6;
       log('上課紀錄', '精華影片完成：' + fmtT(h.dur) + '，聲音 ' + Math.round(h.bytes / 1024) + ' KB，Sonnet 約 US$' + usd.toFixed(3));
       showCard('精華影片整理好了', '「' + (h.title || l.title || id) + '」' + fmtT(h.dur) + (ok < cl.filter(c => c.text).length ? '（有幾格配音失敗，會只顯示字幕）' : '') + '。之後在檔案管理的「上課影片」、或設定的「上課紀錄」都能重看。', [['現在看', () => { hideCard(); open(id, 'hl'); }], ['存成影片', () => exportMp4(id, 'hl')], ['稍後', hideCard]]);
-    } catch (e) { log('上課紀錄', '整理精華失敗：' + (e.message || e)); showCard('精華影片沒有整理成功', String(e.message || e) + '。之後可以在設定的「上課紀錄」再按一次整理。', [['重試', () => { making.delete(id); make(id); }], ['關閉', hideCard]]); }
+    } catch (e) { log('上課紀錄', '整理精華失敗：' + (e.message || e)); showCard('精華影片沒有整理成功', (/[\u4e00-\u9fff]/.test(String(e.message || e)) ? String(e.message || e) : '這次沒整理好') + '。之後可以在設定的「上課紀錄」再按一次整理。', [['重試', () => { making.delete(id); make(id); }], ['關閉', hideCard]]); }
     finally { making.delete(id); } }
   const fmtT = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + pad(s % 60); };
 
@@ -324,7 +324,10 @@ says 的數量要等於那一段的格數。不要其他文字。`;
   async function remount() { const P2 = PL; if (!P2 || P2.dead || !fr) return; const was = P2.playing; if (was) pause();
     fr.remove(); fr = null; await mountFr(); if (PL !== P2 || P2.dead) return; Object.entries(P2.l.kin || {}).forEach(([key, spec]) => post({ cmd: 'kin', key, spec }));
     P2.item = -1; const off = P2.off; await show(P2.n); P2.off = off; if (was) startClip(); }
-  function stopPl() { if (!PL) return; PL.dead = true; try { PL.src && PL.src.stop(); } catch (e) {} clearTimeout(PL.tm); cancelAnimationFrame(PL.raf); if (fr) { post({ cmd: 'stop', id: 'x' }); fr.remove(); fr = null; } PL = null; }
+  /* 看影片時老師先停、麥克風先不聽（影片的聲音會被當成學生說話）；關掉影片就恢復 */
+  function vidOn(on) { if (!!window.__mixVid === on) return; window.__mixVid = on; const T = window.__triLive; if (!T) return;
+    try { if (on) { if (T.playing && T.playing()) { T.interrupt('看影片'); T.vidCut = true; } } else { if (T.vidCut && window.__triHint) window.__triHint('說「繼續」接著上', 4000); T.vidCut = false; } } catch (e) {} }
+  function stopPl() { vidOn(false); if (!PL) return; PL.dead = true; try { PL.src && PL.src.stop(); } catch (e) {} clearTimeout(PL.tm); cancelAnimationFrame(PL.raf); if (fr) { post({ cmd: 'stop', id: 'x' }); fr.remove(); fr = null; } PL = null; }
   /* 片段清單：精華版＝精華稿的每一格；原版＝原本每段的每一格（時間照原本換格的時間）。播放和存成影片共用 */
   function plan(l, h, au, mode) { let items, clips;
     if (mode === 'hl') { items = h.items.map(it => ({ seg: l.segs[it.seg], title: (l.segs[it.seg] || {}).title || '' })); clips = h.clips.map((c, j) => ({ i: c.i, k: c.k, text: c.text, dur: c.dur, a: au && au.clips ? au.clips[j] : null }));
@@ -341,7 +344,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
     R.querySelector('.hd b').textContent = (mode === 'hl' ? '精華版：' : '原版：') + ((h && h.title) || l.title || id);
     const pn = plan(l, h, au, mode), items = pn.items, clips = pn.clips;
     const total = clips.reduce((a, c) => a + c.dur, 0);
-    PL = { id, mode, l, items, clips, total, n: 0, playing: false, item: -1, kf: -1, off: 0, t0: 0, buf: new Map(), dead: false };
+    vidOn(true); PL = { id, mode, l, items, clips, total, n: 0, playing: false, item: -1, kf: -1, off: 0, t0: 0, buf: new Map(), dead: false };
     R.querySelector('[data-a=dl]').onclick = () => { pause(); exportMp4(id, mode); };
     const prog = R.querySelector('.prog'); prog.querySelectorAll('s').forEach(x => x.remove()); let acc = 0;
     clips.forEach((c, j) => { if (c.k === 0 && j > 0) { const s = document.createElement('s'); s.style.left = (acc / total * 100) + '%'; prog.appendChild(s); } acc += c.dur; });
@@ -349,7 +352,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
     await mountFr(); if (!PL || PL.id !== id) return;
     if (!ctx) try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ctx = null; }
     Object.entries(l.kin || {}).forEach(([key, spec]) => post({ cmd: 'kin', key, spec }));
-    await seek(0, false); tick(); }
+    const P2 = PL; await seek(0, false); if (PL !== P2 || P2.dead) return; tick(); startClip(); }
   const specOf = it => ({ title: it.seg.title || '', frames: it.seg.frames.map((f, k) => Object.assign({}, f, { say: it.says[k] || ' ' })), cue: true });
   async function show(n) { const P2 = PL, c = P2.clips[n]; if (c.i !== P2.item || c.k < P2.kf) { P2.item = c.i; P2.kf = 0; await rpc('play', specOf(P2.items[c.i])).catch(e => log('上課紀錄', '重播畫面失敗：' + e.message)); if (P2.dead) return; }
     if (c.k !== P2.kf) { post({ cmd: 'goto', fi: c.k }); P2.kf = c.k; }
@@ -360,7 +363,8 @@ says 的數量要等於那一段的格數。不要其他文字。`;
   async function seek(n, keep) { const P2 = PL; if (!P2) return; const was = P2.playing; try { P2.src && (P2.src.onended = null, P2.src.stop()); } catch (e) {} P2.src = null; clearTimeout(P2.tm); P2.n = n; P2.off = 0;
     await show(n); if (P2.dead || P2.n !== n) return; if (keep && was) startClip(); else P2.playing = false; btn(); }
   async function startClip() { const P2 = PL; if (!P2 || P2.dead) return; const n = P2.n, c = P2.clips[n]; P2.playing = true; btn();
-    if (ctx && ctx.state === 'suspended') try { await ctx.resume(); } catch (e) {}
+    if (ctx && ctx.state === 'suspended') { try { await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+      if (P2.dead || P2.n !== n || !P2.playing) return; if (ctx.state === 'suspended') { P2.playing = false; btn(); return; } }   /* 瀏覽器還不准出聲 → 停在播放鍵，等他按 */
     const b = await buffer(n); buffer(n + 1); if (P2.dead || P2.n !== n || !P2.playing) return;
     const done = () => { if (P2.dead || P2.n !== n || !P2.playing) return; if (n + 1 < P2.clips.length) { P2.n = n + 1; P2.off = 0; show(n + 1).then(() => startClip()); } else { P2.playing = false; P2.off = 0; btn(); } };
     P2.t0 = performance.now() - P2.off * 1000;

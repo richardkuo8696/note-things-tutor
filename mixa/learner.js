@@ -109,7 +109,7 @@
 
   /* 下課、頁面隱藏：試著更新（沒送成功就留到下次開頁面） */
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush('離開頁面'); });
-  setTimeout(() => { if (D.buf.length) flush('上次沒整理完'); }, 8000);
+  if (D.buf.length) setTimeout(() => { if (D.buf.length) flush('上次沒整理完'); }, 8000);   /* 只整理上次留下的；這次剛開始的一句先不送（多花一次） */
 
   /* ---------- 設定頁：看、改、清除、匯出、匯入 ---------- */
   const css = document.createElement('style');
