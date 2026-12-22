@@ -62,8 +62,10 @@
     el('animate', { attributeName: 'opacity', values: '0;.9;.9;0', keyTimes: '0;.12;.85;1', dur: dur + 's', begin: (begin || 0) + 's', repeatCount: 'indefinite' }, ci); return ci; };
 
   /* ---------- bars：數量比較（長條圖），比例由引擎算 ---------- */
+  /* 標題：置中、跟其他圖同一種字，太長就往上折行 */
+  const barTitle = (sv, t, x0, x1, y) => { if (t) wrap(t, 22, Math.max(300, x1 - x0)).reverse().forEach((q, i) => txt(sv, q, (x0 + x1) / 2, y - i * 30, { size: 22, weight: 700, k: 'bt' + (i || '') })); };
   R.bars = async p => {
-    const sv = el('svg', {}), L = items(p.items), hl = new Set(arr(p.hl).map(Number)), unit = p.unit ? String(p.unit) : '';
+    let tx = [0, 300, -44]; const sv = el('svg', {}), L = items(p.items), hl = new Set(arr(p.hl).map(Number)), unit = p.unit ? String(p.unit) : '';
     const vals = L.map(it => num(it.v != null ? it.v : it.value)), mx = p.max != null ? num(p.max) : Math.max(...vals.map(Math.abs), 1e-9), hasNeg = vals.some(v => v < 0);
     if (String(p.dir || '') === 'h') {
       const lw = Math.max(60, ...L.map(it => W(it.label, 22))) + 16, BW = 420, bh = 40, gap = 20, ng = hasNeg ? Math.max(...vals.map(v => -v)) : 0, sx = BW / (hasNeg ? Math.max(...vals, 0) + ng || 1 : mx), x0 = lw + (hasNeg ? ng * sx + Math.max(...vals.map(v => v < 0 ? W(fmt(v) + unit, 21) : 0)) + 14 : 0);   /* 有負的：0 在中間，負的往左長（以前正負都往右） */
@@ -72,9 +74,9 @@
         el('rect', { x: v < 0 ? x0 - w : x0, y, width: w, height: bh, rx: 8, fill: hl.size && !hl.has(i) ? soft(c, .45) : c, 'data-k': k, ...(v < 0 ? {} : { 'data-grow': 'x' }) }, sv);
         txt(sv, fmt(v) + unit, v < 0 ? x0 - w - 10 : x0 + w + 12, y + bh / 2, { anchor: v < 0 ? 'end' : 'start', base: 'central', size: 21, fill: hl.has(i) ? ACC : SUB, weight: 600, k: 'bv:' + (it.id || it.label) });
         if (it.note) txt(sv, it.note, lw + w + 12 + W(fmt(v) + unit, 21) + 14, y + bh / 2, { anchor: 'start', base: 'central', size: 18, fill: SUB, k: 'bn:' + (it.id || it.label) }); });
-      el('line', { x1: x0, y1: -8, x2: x0, y2: L.length * (bh + gap) - gap + 8, stroke: '#9a9aa3', 'stroke-width': 2 }, sv);
+      el('line', { x1: x0, y1: -8, x2: x0, y2: L.length * (bh + gap) - gap + 8, stroke: '#9a9aa3', 'stroke-width': 2 }, sv); tx = [0, x0 + sx * Math.max(...vals, 0) + 70, -30];
     } else {
-      const H = 280; let bw = Math.max(56, Math.min(120, Math.max(...L.map(it => W(it.label, 21))) + 4)), gap = Math.max(26, bw * .45); { const per = (AW() + 20) / L.length; if (bw + gap > per) { gap = Math.max(14, per * .3); bw = Math.max(34, per - gap); } }   /* 窄舞台（手機）：長條變細，不要整張被裁掉 */
+      const H = 280; let bw = Math.max(56, Math.min(120, Math.max(...L.map(it => W(it.label, 21))) + 4)), gap = Math.max(26, bw * .45); { const per = (AW() + 20) / L.length; if (bw + gap > per) { gap = Math.max(14, per * .3); bw = Math.max(34, per - gap); } else { const per1 = Math.min(230, Math.min(AW() - 60, 560) / L.length); if (per1 > bw + gap) { bw = Math.min(130, Math.max(bw, per1 * .6)); gap = per1 - bw; } } }   /* 窄舞台（手機）：長條變細，不要整張被裁掉 */
       const base = hasNeg ? H * Math.max(...vals, 0) / (Math.max(...vals, 0) - Math.min(...vals, 0) || 1) : H, lb = (hasNeg ? H + 28 : base) + 34;   /* 有負的：數字寫在長條下面，名稱再往下一行；全部都是負的時基線在最上面 */
       const sc = hasNeg ? H / ((Math.max(...vals, 0) - Math.min(...vals, 0)) || 1) : H / mx;
       const uOnce = unit && Math.max(...vals.map(v => W(fmt(v) + unit, 21))) > bw + gap * .7;   /* 數字＋單位比長條寬（會跟隔壁疊）：單位只在左上寫一次 */
@@ -84,9 +86,9 @@
         txt(sv, fmt(v) + (uOnce ? '' : unit), x + bw / 2, v >= 0 ? y - 12 : y + h + 26, { size: 21, weight: 600, fill: hl.has(i) ? ACC : SUB, k: 'bv:' + id });
         txt(sv, it.label, x + bw / 2, lb, { size: 22, weight: hl.has(i) ? 700 : null, k: 'bl:' + id });
         if (it.note) txt(sv, it.note, x + bw / 2, lb + 28, { size: 18, fill: SUB, k: 'bn:' + id }); });
-      el('line', { x1: -10, y1: base, x2: L.length * (bw + gap) - gap + 10, y2: base, stroke: '#9a9aa3', 'stroke-width': 2 }, sv);
+      el('line', { x1: -10, y1: base, x2: L.length * (bw + gap) - gap + 10, y2: base, stroke: '#9a9aa3', 'stroke-width': 2 }, sv); tx = [-10, L.length * (bw + gap) - gap + 10, (hasNeg ? 0 : base - H) - (uOnce ? 88 : 58)];
     }
-    if (p.title) txt(sv, p.title, 0, -44, { anchor: 'start', size: 20, fill: SUB, k: 'bt' });
+    barTitle(sv, p.title, tx[0], tx[1], tx[2]);
     return sv;
   };
 
@@ -2891,7 +2893,7 @@
   function theme(m) { const d = document.documentElement; d.classList.toggle('dk', !!m.dark);
     if (m.dark) { const L = Math.min(.3, Math.max(.04, +m.lum || .11)); const c = 1 - 2 * L; d.style.setProperty('--dkc', c.toFixed(3)); d.style.setProperty('--dki', (1 / c).toFixed(3)); if (m.bg) d.style.setProperty('--dkbg', m.bg); } }
   /* 給 gen2.js（12/20 晚各科元件）共用的小工具 */
-  window.__GEN = { el, txt, INK, SUB, ACC, PAL, col, soft, W, wrap, AW, num, fmt, arr, items, marker, live, pulse, mover, mixC, tgCompile, normP, preKinds: PRE_KINDS };
+  window.__GEN = { barTitle, el, txt, INK, SUB, ACC, PAL, col, soft, W, wrap, AW, num, fmt, arr, items, marker, live, pulse, mover, mixC, tgCompile, normP, preKinds: PRE_KINDS };
   addEventListener('message', ev => { const m = ev.data || {}; if (m.cmd === 'theme') theme(m); });
   try { const q = new URLSearchParams(location.search); if (q.get('dk') === '1') theme({ dark: 1, lum: +q.get('lum') || .11, bg: q.get('bg') || '' }); } catch (e) { }
 })();

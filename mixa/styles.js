@@ -320,7 +320,7 @@
       for (let k = 0; k < vals[i]; k++) el('rect', { x: lw + k * (d + 8), y: y - d / 2, width: d, height: d, rx: 9, fill: dim ? soft(c, .4) : c, 'data-k': 'bi:' + id + ':' + k }, sv);
       for (let k = vals[i]; k < mx; k++) el('rect', { x: lw + k * (d + 8) + 2, y: y - d / 2 + 2, width: d - 4, height: d - 4, rx: 8, fill: 'none', stroke: '#dcdce2', 'stroke-width': 1.5, 'stroke-dasharray': '4 4' }, sv);
       txt(sv, fmt(vals[i]) + unit, lw + mx * (d + 8) + 10, y + 1, { anchor: 'start', base: 'central', size: 21, weight: 700, fill: hot ? ACC : SUB, k: 'bv:' + id }); });
-    if (p.title) txt(sv, p.title, 0, -36, { anchor: 'start', size: 20, fill: SUB, k: 'bt' });
+    G.barTitle(sv, p.title, 0, half < L.length ? 2 * cwd - 40 : cwd - 40, -40);
     return sv; };
   const barsLolli = (p, L, vals, rank) => {
     const sv = el('svg', {}), sv0 = sv, unit = p.unit ? String(p.unit) : '', hl = new Set(arr(p.hl).map(Number)), mx = Math.max(...vals, 1e-9);
@@ -333,7 +333,7 @@
       if (!rank) el('circle', { cx: lw + w, cy: y, r: 13, fill: dim ? soft(c, .45) : c, stroke: '#fff', 'stroke-width': 3, 'data-k': 'bd:' + id }, sv);
       txt(sv, fmt(v) + unit, lw + w + (rank ? 12 : 22), y + 1, { anchor: 'start', base: 'central', size: 20, weight: 700, fill: hot ? ACC : SUB, k: 'bv:' + id }); });
     for (let k = 0; k < (half < L.length ? 2 : 1); k++) el('line', { x1: lw + k * cwd, y1: -22, x2: lw + k * cwd, y2: ((k ? L.length - half : half) - 1) * gy + 22, stroke: '#c9c9d0', 'stroke-width': 2 }, sv);
-    if (p.title) txt(sv, p.title, 0, -40, { anchor: 'start', size: 20, fill: SUB, k: 'bt' });
+    G.barTitle(sv, p.title, 0, half < L.length ? 2 * cwd - 40 : cwd - 40, -44);
     return sv; };
   { const f0 = R.bars; R.bars = async p => { p = G.normP('bars', p || {}) || {}; const L = items(p.items); if (!L.length) return f0(p); const vals = L.map(it => num(it.v != null ? it.v : it.value));
       let q = p; if (/^(desc|asc|大到小|小到大)/.test(String(p.sort || ''))) { const o = L.map((it, i) => [it, vals[i]]).sort((a, b) => /asc|小到大/.test(p.sort) ? a[1] - b[1] : b[1] - a[1]); q = { ...p, items: o.map(x => x[0]), hl: arr(p.hl).map(h => o.findIndex(x => x[0] === L[+h])).filter(i => i >= 0) }; return R.bars({ ...q, sort: null }); }   /* sort：由大到小／由小到大排好再畫（排名一目了然） */

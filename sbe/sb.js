@@ -1366,9 +1366,13 @@
     tween(.8, p => { let o = parts[0]; v1.forEach((v, i) => { const x = v0[i] + (v - v0[i]) * p; let t = p >= 1 ? n1[i] : x.toFixed(dg[i]); if (cm[i] && p < 1) t = (+t).toLocaleString('en-US', { minimumFractionDigits: dg[i], maximumFractionDigits: dg[i] }); o += t + parts[i + 1]; }); b.textContent = o; }, .05, glide);
     return true; }
   function drawOn(e, delay) {
+    if (e.__ride) return;   /* 已經跟著長條走的數字 */
     const tag = e.tagName.toLowerCase();
     const gr = e.getAttribute && e.getAttribute('data-grow');
     if (gr && e instanceof SVGElement) {   /* 長條：從基線長出來 */ const ax = gr[0] === 'x'; e.style.transformBox = 'fill-box'; e.style.transformOrigin = ax ? 'left center' : gr === 'y-' ? 'center top' : 'center bottom'; e.style.transform = ax ? 'scaleX(0)' : 'scaleY(0)'; e.__anim = 1;
+      const rk = String(e.getAttribute('data-k') || ''), hh = +e.getAttribute(ax ? 'width' : 'height') || 0, nt = /^g?b:/.test(rk) && e.ownerSVGElement && [...e.ownerSVGElement.querySelectorAll('text')].find(q => q.getAttribute('data-k') === rk.replace(/^(g?b):/, '$1v:'));   /* 數字跟著長條頂端一起走（以前先站在終點，長條長上來把它蓋住） */
+      if (nt && !nt.getAttribute('transform')) { const ot = opT(nt), sg = ax || gr === 'y-' ? -1 : 1, at = v => ax ? `translateX(${sg * hh * (1 - v)}px)` : `translateY(${sg * hh * (1 - v)}px)`; nt.__anim = 1; nt.__ride = 1; nt.style.opacity = 0; nt.style.transform = at(0);
+        tween(.7, p => { nt.style.opacity = p >= 1 ? '' : String(Math.min(1, p * 4) * ot); nt.style.transform = p >= 1 ? '' : at(back(p)); }, delay, x => x); }
       tween(.7, p => { e.style.transform = p >= 1 ? '' : (ax ? `scaleX(${back(p)})` : `scaleY(${back(p)})`); }, delay, x => x); return; }
     const fill0 = e.getAttribute && e.getAttribute('fill'), solid = fill0 && fill0 !== 'none' && !(e.getAttribute('stroke') && e.getAttribute('stroke') !== 'none' && (tag === 'path' || tag === 'polygon'));
     if (solid && ['circle', 'ellipse', 'rect', 'path', 'polygon'].includes(tag) && !e.getAttribute('transform') && e instanceof SVGGraphicsElement) { let bb = null; try { bb = e.getBBox(); } catch (_) { }
