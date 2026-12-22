@@ -35,6 +35,11 @@
   /* 頁面總覽的小鍵 */
   html.gd #nqPg#nqPg .sh{background:var(--gdPan)!important;border:0!important;box-shadow:var(--gdPanS)!important}html.gd #nqPg#nqPg .tc .mo{background:var(--gdP)!important;color:var(--gdInk)!important;box-shadow:var(--gdPs)!important}html.gd #nqPg#nqPg :is(.seg,.sq,.hd .x){background:var(--gdF)!important;border-color:transparent!important}html.gd #nqPg#nqPg .seg button:is(.on,[aria-pressed=true],[aria-selected=true]){background:var(--gdP)!important;color:var(--gdInk)!important;box-shadow:var(--gdPs)!important}   /* 原本深色時底是藍灰、小鍵是整顆白 */
   html.lnN #nqPg .seg button{min-height:40px;padding:0 18px;border-radius:20px;font-size:14px}html.lnN #nqPg .seg{border-radius:23px;padding:3px}html.lnN #nqPg .hd .x{width:44px;height:44px}html.lnN #nqPg .sq .ix{min-height:40px;padding-inline:16px;border-radius:20px}html.lnN #nqPg .tc .mo{width:32px;height:32px}html.lnN #nqPg .tc .mo::after{content:"";position:absolute;inset:-7px}
+  /* 頁面總覽：離開底邊浮著、內距放寬；下面那條筆記列和圓鍵先讓開（以前被切掉一半）；每頁的「⋯」回到縮圖右下角 */
+  html.lnN #nqPg .sh{bottom:14px;width:min(780px,calc(100vw - 28px));transform:translate(-50%,calc(100% + 40px))}html.lnN #nqPg.show .sh{transform:translate(-50%,0)}
+  html.lnN #nqPg .hd{padding:18px 20px 10px}html.lnN #nqPg .hd b,html.lnN #nqPg .hd small,html.lnN #nqPg .hd .x,html.lnN #nqPg .seg{margin-top:0}html.lnN #nqPg .sq{height:50px;margin:0 20px 12px;padding:0 5px 0 16px;border-radius:25px}
+  html.lnN #nqPg .gr{padding:6px 20px 22px;gap:16px}html.lnN #nqPg .tc{align-content:start}html.lnN #nqPg .tc .im{border-radius:14px}html.lnN #nqPg .tc .mo{position:absolute;top:auto;right:8px;bottom:33px}html.lnN #nqPg .tc .lb{font-size:13px;height:20px;opacity:.85}
+  html.lnN main>[class*="_bar_"]{transition:translate .32s cubic-bezier(.22,1,.36,1)}html.lnN:has(#nqPg.show) main>[class*="_bar_"]:has(#lnMoN){translate:0 120px}html.lnN:has(#nqPg.show) #nqAI#nqAI{opacity:0!important;pointer-events:none!important}
   /* 套索、物件、框選截圖的操作列和手勢小卡：原本各是半透明灰、藍灰，壓在紙上變一塊灰 */
   html.gd main [class*="_wrap_"]>.glass.glass[class*="_bar_"][class*="_bar_"],html.gd #nqImgBar#nqImgBar,html.gd #nqSnap#nqSnap .bar,html.gd #nqGest#nqGest .cd{background:var(--gdPan)!important;color:var(--gdInk)!important;border:0!important;box-shadow:var(--gdPanS)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   html.gd #nqImgBar#nqImgBar{border-radius:24px;padding:5px}html.gd #nqImgBar#nqImgBar button{border-radius:19px;color:inherit}html.gd #nqSnap#nqSnap .bar{border-radius:26px}html.gd #nqSnap#nqSnap .bar button{border-radius:20px;color:inherit}html.gd #nqGest#nqGest .cd{border-radius:28px}html.gd #nqGest#nqGest .cd>button{border-radius:22px;min-height:44px}
@@ -126,7 +131,8 @@
   html.lnN .lnRe{all:unset;box-sizing:border-box;flex:none;height:44px;padding:0 20px;border-radius:22px;background:var(--gdM);box-shadow:var(--gdMs);color:var(--gdOn);font-size:15px;font-weight:600;display:grid;place-items:center;cursor:pointer;transition:scale .16s}html.lnN .lnRe:active{scale:.95}
   html.lnN #ntTell#ntTell{top:calc(var(--lnH,64px) + 12px)}   /* 連線提示放工具列下面，不蓋住工具 */
   /* 筆、螢光筆、橡皮擦的面板開在按的那顆鍵正下方，「⋯」裡選的接在選單那一側，不用把手移到畫面中間（--lnAx 在 axis()） */
-  html.lnN.lnAx aside[class*="_sheet_"]:not([data-side=left]):not([data-side=right]){left:var(--lnAx)!important;right:auto!important;transform-origin:50% 0!important}
+  html.lnN.lnAx aside[class*="_sheet_"]:not([data-side=left]):not([data-side=right]){left:var(--lnAx)!important;right:auto!important}
+  html.lnN aside[class*="_sheet_"]:not([data-side=left]):not([data-side=right]){transform-origin:0 0!important}   /* 面板用 translate(-50%) 置中，原點要寫 0 才會收回上緣正中（按鍵下方）；以前往右下角歪著縮 */
   html.lnN.lnAxR:has(aside[class*="_sheet_"]:not([data-side=left]):not([data-side=right])) #nqAI#nqAI{opacity:0!important;pointer-events:none!important}   /* 長面板會碰到右下角的圓鍵：開著時先讓開 */
   @media(min-width:900px){html.lnN.lnAxR:has(aside[class*="_sheet_"]:not([data-side=left]):not([data-side=right])) #nqToast#nqToast#nqToast,html.lnN.lnAxR:has(aside[class*="_sheet_"]:not([data-side=left]):not([data-side=right])) [class*="_toast_"][class*="_toast_"]{left:30%!important}}
   html.lnN aside[class*="_sheet_"][data-nq-pen]:not([data-side=left]):not([data-side=right]){width:min(404px,calc(100vw - 24px))!important;max-width:none!important}
