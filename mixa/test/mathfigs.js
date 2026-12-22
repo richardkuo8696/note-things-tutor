@@ -56,11 +56,43 @@ const Q = [
   ['discount', { price: 1200, off: '85折' }, ['1020', '省 180']],
   ['clock_angle', { time: '10:10' }, ['115°']],
   ['lever', { m1: 3, d1: 2, m2: 2, d2: 2 }, ['左邊往下沉']],
+  ['thevenin', { Vth: 12, Rth: 4, RL: 2 }, ['＝ 2 A', 'Rth 4 Ω', '8 W']],
+  ['norton', { IN: 3, RN: 4, RL: 2 }, ['負載電流 ＝ 2 A', '12 V']],
+  ['norton', { Vs: 12, R1: '4k', R2: '12k' }, ['3 mA', '3 kΩ']],
+  ['superposition', { sources: [10, 5], R: [2, 3, 6] }, ['5 + 1.667 ＝ 6.667 V', '1.111 A']],
+  ['nodal', { G: [[3, -1], [-1, 2]], I: [5, 0] }, ['V_{1}=2', 'V_{2}=1']],
+  ['mesh', { R: [[5, -2], [-2, 7]], V: [10, 0] }, ['2.258']],
+  ['zener', { Vz: 5.1, Vin: 12, R: 470, RL: 1000 }, ['14.68 mA', '9.581 mA']],
+  ['zener', { Vz: 5.1, Vin: 12, R: 1000, RL: 500 }, ['輸出只有 4 V', '沒有導通']],
+  ['phasor', { V: 120, I: 5, phi: 30 }, ['落後電壓 30°', '519.6 W', '300 VAR']],
+  ['decay', { type: 'alpha', element: 'U', A: 238 }, ['Th', '238 ＝ 234 + 4', '92 ＝ 90 + 2'], ['半衰期']],
+  ['decay', { T: 5, N0: 80 }, ['半衰期 T = 5']],
+  ['beta_decay', { element: 'C', A: 14 }, ['氮', '6 ＝ 7 + (−1)']],
+  ['fission', {}, ['1 + 235 ＝ 141 + 92 + 3×1']],
+  ['isotope', { element: 'C', A: 14 }, ['8 n']],
+  ['atom', { element: 'C' }, ['6 n']],
+  ['satellite', { r: 7000 }, ['7.546 km/s', '97.14 分鐘']],
+  ['geostationary', {}, ['42,164', '3.075 km/s']],
+  ['calorimetry', { m1: 100, T1: 80, m2: 200, T2: 20 }, ['40']],
+  ['related_rates', { shape: 'ladder', L: 5, x: 3, dx: 1 }, ['−3/4', '往下滑']],
+  ['related_rates', { shape: 'cone', H: 10, R: 5, h: 4, dV: 2 }, ['πh³ / 12', '2 / (4π) ≈ 0.1592']],
+  ['related_rates', { shape: 'sphere', r: 3, dV: 10 }, ['0.08842']],
+  ['lagrange', { f: 'x*y', g: 'x+y=10' }, ['(5, 5)', '最大值 25']],
+  ['lagrange', { f: 'x^2+y^2', g: 'x+2y=5' }, ['(1, 2)', '最小值 5']],
+  ['lagrange', { f: 'x+2y', g: 'x^2+y^2=5' }, ['最大值 5', '最小值 −5']],
+  ['trig_identity', {}, ['sin²θ + cos²θ ＝ 1']],
+  ['demoivre', { r: 2, theta: 30, n: 3 }, ['z³ ＝ 8i']],
+  ['demoivre', { z: '1+i', n: 4 }, ['(√2)⁴ ＝ 4', 'z⁴ ＝ −4']],
+  ['nth_roots', { r: 8, theta: 0, n: 3 }, ['−1 + √3i']],
+  ['prime_sieve', { n: 50 }, ['15 個', '47']],
+  ['exponent_rules', { expr: '2^3*2^4' }, ['128']],
+  ['exponent_rules', { expr: '(x^2)^3' }, ['{6}']],
+  ['log_rules', { expr: 'log2(8*4)' }, ['3+2', '{5}']],
 ];
 (async () => {
   const b = await chromium.launch(), bad = [];
-  await Promise.all([[1280, 800], [645, 1000]].map(async ([w, h]) => { const p = await b.newPage({ viewport: { width: w, height: h } }); await p.goto('file://' + path.resolve(__dirname, '../engine.html') + `?nosub=1&w=${w}&h=${h}`); await p.waitForTimeout(600);
-    for (const [k, o, yes, no] of Q) { const t = await p.evaluate(async q => { await SB.load({ title: '題', frames: [{ say: '看。', show: { a: q } }] }); for (let i = 0; i < 20; i++) SB.advance(.1); return [...document.querySelectorAll('.panel')].map(e => [...e.querySelectorAll('svg text')].map(x => x.textContent).join('|') || e.innerText).join('|') + [...document.querySelectorAll('.panel annotation')].map(x => x.textContent).join('|'); }, { kind: k, ...o });
+  await Promise.all([[1280, 800, 0], [1280, 800, 1], [645, 1000, 0], [645, 1000, 1]].map(async ([w, h, part]) => { const p = await b.newPage({ viewport: { width: w, height: h } }); await p.goto('file://' + path.resolve(__dirname, '../engine.html') + `?nosub=1&w=${w}&h=${h}`); await p.waitForTimeout(600);
+    for (const [k, o, yes, no] of Q.filter((_, i) => i % 2 === part)) { const t = await p.evaluate(async q => { await SB.load({ title: '題', frames: [{ say: '看。', show: { a: q } }] }); for (let i = 0; i < 20; i++) SB.advance(.1); return [...document.querySelectorAll('.panel')].map(e => [...e.querySelectorAll('svg text')].map(x => x.textContent).join('|') || e.innerText).join('|') + [...document.querySelectorAll('.panel annotation')].map(x => x.textContent).join('|'); }, { kind: k, ...o });
       const miss = yes.filter(s => !t.includes(s)), extra = (no || []).filter(s => t.includes(s)); if (miss.length || extra.length) bad.push(`${w} ${k} ${JSON.stringify(o).slice(0, 70)} 缺 ${miss} 多 ${extra}\n     ${t.slice(0, 200)}`); } }));
   await b.close(); bad.forEach(s => console.log('✗', s)); console.log(`mathfigs：${Q.length * 2 - bad.length}/${Q.length * 2} 通過`); process.exit(bad.length ? 1 : 0);
 })();
