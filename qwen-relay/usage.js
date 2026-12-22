@@ -13,7 +13,7 @@
      ocr-sum   講義摘要與目錄（qwen-flash）
 
    官方單價（美元，2026-12-19／20 查）：
-     Claude（platform.claude.com 定價，每百萬 token）：Opus 5.5 輸入 4、輸出 20、快取讀 0.2；Sonnet 5.5 2／10／0.1；
+     Claude（platform.claude.com 定價，每百萬 token）：Opus 5.5 輸入 4、輸出 20、快取讀 0.2；Sonnet 5.6／5.5 2／10／0.1；
        Haiku 5.5 0.1／0.5／0.01（一次請求超過 10 萬 token 改 0.5／2.5／0.05）。快取寫：5 分鐘＝輸入 × 1.25、1 小時＝輸入 × 2。網路搜尋每 1000 次 10。
      千問（Model Studio 國際站新加坡，docs.qwencloud.com 模型價格頁）：
        qwen-audio-3.1-asr-flash-streaming 輸入 0.93、輸出 0.70（每百萬 token）
@@ -28,6 +28,7 @@ export const NTD_PER_POINT = 1;   // 1 點＝NT$1 的實際成本
 /* Claude：美元／百萬 token（i 輸入、o 輸出、cr 快取讀；快取寫由輸入推）。只放行這幾個模型（worker.js 用它當白名單） */
 export const CLAUDE_PRICE = {
   'claude-opus-5-5': { i: 4, o: 20, cr: 0.2, tag: 'claude-opus' },
+  'claude-sonnet-5-6': { i: 2, o: 10, cr: 0.1, tag: 'claude-sonnet' },
   'claude-sonnet-5-5': { i: 2, o: 10, cr: 0.1, tag: 'claude-sonnet' },
   'claude-haiku-5-5': { i: 0.1, o: 0.5, cr: 0.01, tag: 'claude-haiku', long: { over: 100000, i: 0.5, o: 2.5, cr: 0.05 } } };
 export const SEARCH_USD = 0.01;   // 網路搜尋每次

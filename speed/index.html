@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Sonnet 5.6 與 5.5 實測</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#111;--mut:#666;--ln:#e3e3e3;--cd:#fafafa}
+@media(prefers-color-scheme:dark){:root{--bg:#1b1b1d;--fg:#eee;--mut:#a5a5a5;--ln:#36363a;--cd:#232326}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Noto Sans TC",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:24px 16px 80px}h1{font-size:22px;margin:0 0 4px}h2{font-size:18px;margin:32px 0 8px}p{margin:0 0 12px;color:var(--mut)}
+button{min-height:44px;padding:0 20px;border-radius:22px;border:1px solid var(--fg);background:var(--fg);color:var(--bg);font-size:16px;margin:0 8px 8px 0}button.b{background:none;color:var(--fg)}button:disabled{opacity:.4}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--ln);font-variant-numeric:tabular-nums}
+.g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}@media(max-width:760px){.g{grid-template-columns:1fr}}
+.c{border:1px solid var(--ln);border-radius:14px;background:var(--cd);padding:14px;overflow-wrap:anywhere}.c h3{margin:0 0 2px;font-size:15px}.c small{color:var(--mut)}.c ol{padding-left:20px;margin:8px 0}.c li{margin-bottom:8px}.c .s{display:block;color:var(--mut);font-size:13px}
+#st{min-height:26px;color:var(--fg)}
+</style></head><body><main>
+<h1>Sonnet 5.6 與 5.5 實測</h1>
+<p>用現在正式版的提示詞、真的模型，跑 6 題 × 3 種做法，內容並排給你比較。大約 3 到 5 分鐘，費用算進你的 AI 用量，估計 NT$15 到 30。測的時候先不要同時上課。</p>
+<button id="go">開始測</button><button id="stop" class="b" disabled>停止</button><button id="cp" class="b" disabled>複製結果</button>
+<p id="st"></p><div id="sum"></div><div id="out"></div>
+</main><script>
+'use strict';
+const $=i=>document.getElementById(i),BASE='https://qwen-relay.richardkuo8696.workers.dev';
+const MIN='\n\n【先答完再反問】學生問的是一個具體問題時，這一段要把那個問題完整答完（原因、過程、最後的答案或結論都講到），才可以反問；不可以講到一半就用反問代替還沒講的部分。例外：該先給學習路線讓他選，或他說要自己試。\n\nUse absolutely minimal thinking, however long or hard the request is. Go on instinct and reply immediately. Even one line of thinking is a noticeable delay. The one exception is arithmetic that takes several steps: always work that out in your thinking, using only numbers. Your reply should still be complete.';
+const V=[{k:'a',n:'5.6 照舊',m:'claude-sonnet-5-6'},{k:'b',n:'5.6 少想一點',m:'claude-sonnet-5-6',min:1},{k:'c',n:'5.5 不先想',m:'claude-sonnet-5-5',th:{type:'between_tools'}}];
+const PR={i:2,o:10,cr:.1,cw:2.5},RATE=33;
+let D=null,R=[],usd=0,ac=null,halt=false;window.__res=()=>({usd,R});
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e;};
+const tok=()=>{try{const o=JSON.parse(localStorage.getItem('nt_srv_sess')||'null');return o&&o.token&&o.exp>Date.now()+60e3?o.token:'';}catch(e){return '';}};
+const cost=u=>((u.input_tokens||0)*PR.i+(u.cache_creation_input_tokens||0)*PR.cw+(u.cache_read_input_tokens||0)*PR.cr+(u.output_tokens||0)*PR.o)/1e6;
+const body=(c,v,max)=>{const sys=c.sys.map(i=>({type:'text',text:D.S[i],cache_control:{type:'ephemeral'}}));if(v.min)sys.push({type:'text',text:MIN});
+  const b={model:v.m,max_tokens:max,system:sys,messages:[{role:'user',content:max?c.user:'warmup'}],output_config:{effort:'low'}};if(v.th)b.thinking=v.th;if(max)b.stream=true;return b;};
+const post=b=>fetch(BASE+'/claude/v1/messages',{method:'POST',signal:ac.signal,headers:{authorization:'Bearer '+tok(),'content-type':'application/json','anthropic-version':'2023-06-01'},body:JSON.stringify(b)});
+const fail=async r=>{let m='';try{m=(await r.json()).error;m=m.message||m;}catch(e){}return new Error('HTTP '+r.status+' '+m);};
+async function warm(c,v){const r=await post(body(c,v,0));if(!r.ok)throw await fail(r);const j=await r.json();usd+=cost(j.usage||{});}
+async function run(c,v){const t0=performance.now(),s=()=>+((performance.now()-t0)/1000).toFixed(2),o={v:v.k,t:{},u:{},text:'',err:''};
+  try{const r=await post(body(c,v,6000));if(!r.ok)throw await fail(r);const rd=r.body.getReader(),dc=new TextDecoder();let buf='';o.t.head=s();
+    for(;;){const x=await rd.read();if(x.done)break;buf+=dc.decode(x.value,{stream:true});let i;while((i=buf.indexOf('\n\n'))>=0){const l=buf.slice(0,i).split('\n').filter(y=>y.startsWith('data:')).map(y=>y.slice(5)).join('');buf=buf.slice(i+2);if(!l)continue;let j;try{j=JSON.parse(l);}catch(e){continue;}
+      if(j.type==='message_start')Object.assign(o.u,j.message.usage||{});
+      else if(j.type==='message_delta'){Object.assign(o.u,j.usage||{});o.stop=j.delta&&j.delta.stop_reason;}
+      else if(j.type==='error')throw new Error(j.error&&j.error.message||'串流錯誤');
+      else if(j.type==='content_block_delta'&&j.delta.type==='text_delta'){if(o.t.text==null)o.t.text=s();o.text+=j.delta.text;
+        if(o.t.say==null&&/"say"\s*:\s*"[^"]{6,}/.test(o.text))o.t.say=s();if(o.t.f0==null&&frames(o.text).length)o.t.f0=s();}}}
+    o.t.end=s();}catch(e){o.err=String(e.message||e).slice(0,200);o.t.end=s();}
+  o.usd=cost(o.u);usd+=o.usd;return o;}
+/* 從還沒寫完的 JSON 取出已經寫完的格 */
+function frames(t){const a=t.search(/"frames"\s*:\s*\[/);if(a<0)return [];let i=t.indexOf('[',a)+1,d=0,q=false,s=-1;const F=[];
+  for(;i<t.length;i++){const ch=t[i];if(q){if(ch==='\\')i++;else if(ch==='"')q=false;continue;}if(ch==='"')q=true;else if(ch==='{'||ch==='['){if(!d)s=i;d++;}else if(ch==='}'||ch===']'){if(!d)break;d--;if(!d){try{F.push(JSON.parse(t.slice(s,i+1)));}catch(e){}}}}return F;}
+const words=x=>{const o=[];(function w(y,k){if(typeof y==='string'){if(k!=='kind'&&k!=='id')o.push(y);}else if(y&&typeof y==='object')for(const n in y)w(y[n],n);})(x);return o.join('｜');};
+const kinds=x=>[...new Set((JSON.stringify(x||{}).match(/"kind":"[^"]+/g)||[]).map(y=>y.slice(8)))].join('、');
+function card(o){const v=V.find(x=>x.k===o.v),d=el('div',null,'c');d.append(el('h3',v.n));d.append(el('small',o.err?'失敗：'+o.err:'開口 '+(o.t.say??'—')+' 秒，第一格 '+(o.t.f0??'—')+' 秒，寫完 '+o.t.end+' 秒，NT$'+(o.usd*RATE).toFixed(2)));
+  const l=el('ol');frames(o.text).forEach(f=>{const i=el('li',f.say||'（沒有旁白）');const sh=f.show||f.set||{};i.append(el('span','畫面：'+(kinds(sh)||'沿用上一格')+(words(sh)?'　'+words(sh).slice(0,260):''),'s'));l.append(i);});d.append(l);
+  const a=o.text.match(/"ask"\s*:\s*"((?:[^"\\]|\\.)*)"/);if(a)d.append(el('div','問學生：'+a[1]));return d;}
+function summary(){const b=$('sum');b.innerHTML='';const w=el('div',null,'tw'),t=el('table'),h=el('tr');['題目'].concat(V.map(v=>v.n+'　開口秒數')).forEach(x=>h.append(el('th',x)));t.append(h);
+  D.C.forEach((c,i)=>{const r=el('tr');r.append(el('td',c.s+'：'+c.q));V.forEach(v=>{const o=R.find(x=>x.i===i&&x.v===v.k);r.append(el('td',o?(o.err?'失敗':(o.t.say??'—')):''));});t.append(r);});
+  const r=el('tr');r.append(el('td','平均'));V.forEach(v=>{const a=R.filter(x=>x.v===v.k&&x.t.say!=null).map(x=>x.t.say);r.append(el('td',a.length?(a.reduce((p,q)=>p+q,0)/a.length).toFixed(1):''));});t.append(r);w.append(t);b.append(w);}
+$('go').onclick=async()=>{if(!tok()){location.href='/login?next=/speed/';return;}$('go').disabled=true;$('stop').disabled=false;halt=false;R=[];usd=0;ac=new AbortController();$('out').innerHTML='';
+  try{D=D||await (await fetch('cases.json')).json();
+    for(let i=0;i<D.C.length&&!halt;i++){const c=D.C[i];$('st').textContent='第 '+(i+1)+' 題（共 '+D.C.length+' 題）：準備中';await Promise.all([warm(c,V[0]),warm(c,V[2])]);
+      $('out').append(el('h2',c.s+'：'+c.q));const g=el('div',null,'g');$('out').append(g);const got={};
+      for(let k=0;k<3&&!halt;k++){const v=V[(k+i)%3];$('st').textContent='第 '+(i+1)+' 題（共 '+D.C.length+' 題）：'+v.n;const o=await run(c,v);o.i=i;R.push(o);got[v.k]=o;g.innerHTML='';V.forEach(x=>got[x.k]&&g.append(card(got[x.k])));summary();}}
+    $('st').textContent=(halt?'已停止。':'測完了。')+'實際花費約 NT$'+(usd*RATE).toFixed(1)+'。';
+  }catch(e){$('st').textContent=halt?'已停止。實際花費約 NT$'+(usd*RATE).toFixed(1)+'。':'沒跑完：'+(e.message||e);}
+  $('go').disabled=false;$('stop').disabled=true;$('cp').disabled=!R.length;window.__done=true;};
+$('stop').onclick=()=>{halt=true;ac&&ac.abort();};
+$('cp').onclick=async()=>{const t=JSON.stringify(window.__res());try{await navigator.clipboard.writeText(t);$('st').textContent='已複製，貼回對話就可以。';}catch(e){const a=el('textarea');a.value=t;a.style.cssText='width:100%;height:160px';$('sum').prepend(a);a.select();$('st').textContent='請把下面框裡的文字複製貼回對話。';}};
+if(!tok())$('st').textContent='還沒登入，按「開始測」會先帶你去登入。';
+</script></body></html>

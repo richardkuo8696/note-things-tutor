@@ -44,7 +44,7 @@ def engine_html():
     n = s.count('src="lib/')
     s = s.replace('src="lib/', 'src="../sbe/lib/')
     s = sub1(s, '<script src="sb.js"></script>',
-             f'<script src="{versioned(ROOT / "engine/dist/kinema.js", "kinema")}"></script><script src="{versioned(ROOT / "sbe/sb.js", "sb", sb_fix)}"></script><script src="{versioned(D / "kin-host.js", "kin-host")}"></script><script src="{versioned(D / "gen.js", "gen")}"></script><script src="{versioned(D / "art.js", "art")}"></script><script src="{versioned(D / "styles.js", "styles")}"></script><script src="{versioned(D / "geo.js", "geo")}"></script><script src="{versioned(D / "gen2.js", "gen2")}"></script><script src="{versioned(D / "lab.js", "lab")}"></script><script src="{versioned(D / "ckt.js", "ckt")}"></script><script src="{versioned(D / "marks.js", "marks")}"></script>', 'sb.js')
+             f'<script src="{versioned(ROOT / "engine/dist/kinema.js", "kinema")}"></script><script src="{versioned(ROOT / "sbe/sb.js", "sb", sb_fix)}"></script><script src="{versioned(D / "kin-host.js", "kin-host")}"></script><script src="{versioned(D / "gen.js", "gen")}"></script><script src="{versioned(D / "art.js", "art")}"></script><script src="{versioned(D / "styles.js", "styles")}"></script><script src="{versioned(D / "geo.js", "geo")}"></script><script src="{versioned(D / "gen2.js", "gen2")}"></script><script src="{versioned(D / "lab.js", "lab")}"></script><script src="{versioned(D / "cube.js", "cube")}"></script><script src="{versioned(D / "solid.js", "solid")}"></script><script src="{versioned(D / "tools.js", "tools")}"></script><script src="{versioned(D / "ckt.js", "ckt")}"></script><script src="{versioned(D / "marks.js", "marks")}"></script><script src="{versioned(D / "mathtext.js", "mathtext")}"></script>', 'sb.js')
     s = sub1(s, '<title>分鏡引擎畫面</title>', '<title>MIX A 引擎畫面</title>', '標題')
     # 畫面大小跟著外層畫板（?w=&h=）：舞台 CSS 也要跟著變
     s = sub1(s, '<div id="stage"', '<script>{const q=new URLSearchParams(location.search),w=+q.get("w")||1280,h=+q.get("h")||800;document.write("<style>#stage{width:"+Math.max(560,Math.min(2600,w))+"px!important;height:"+Math.max(400,Math.min(2000,h))+"px!important}#hl{width:100%!important;height:100%!important}</style>");}</script><div id="stage"', '舞台大小')
@@ -209,7 +209,7 @@ def cloud_hooks(br):
     br = sub1(br, "if (window.__mixLesson) this.tools = this.tools.concat(window.__mixLesson.tools());",
               "if (window.__mixLesson) this.tools = this.tools.concat(window.__mixLesson.tools()); if (window.__mixCloud) this.tools = this.tools.concat(window.__mixCloud.tools());", '雲端：老師的讀檔工具')
     br = sub1(br, "Log.add('學生', t); this.emit", "try { window.__mixCloud && window.__mixCloud.heard(t); } catch (e) {} Log.add('學生', t); this.emit", '雲端：學生提到雲端就檢查')
-    br = sub1(br, "this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); return;", "this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); try { window.__mixCloud && window.__mixCloud.heard(t); } catch (e) {} return;", '雲端：學生提到雲端就檢查（搶先回答路徑）')
+    br = sub1(br, "this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); this.specOk(", "this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); try { window.__mixCloud && window.__mixCloud.heard(t); } catch (e) {} this.specOk(", '雲端：學生提到雲端就檢查（搶先回答路徑）')
     br = sub1(br, "Log.add('工具', b.name + '（上課紀錄）'); return; }",
               "Log.add('工具', b.name + '（上課紀錄）'); return; } if (window.__mixCloud && window.__mixCloud.own(b.name)) { T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: window.__mixCloud.call(b.name, b.input || {}) }); Log.add('工具', b.name + '（雲端）'); return; }", '雲端：讀檔在這裡處理')
     # cloud_look 回傳「文字＋圖」陣列（老師看講義那一頁的原圖），工具結果不能一律轉成字串
@@ -297,7 +297,20 @@ def variant_fix(s):
     （B 版全部 Haiku 12/20 試過後放棄）"""
     s = sub1(s, "const ac=timeout?new AbortController():null,tmo=ac?setTimeout(()=>ac.abort(),timeout):0;",
              "const ac=timeout?new AbortController():null,tmo=ac?setTimeout(()=>ac.abort(),timeout):0;if(meta&&ac)meta.abort=()=>{try{ac.abort();}catch(e){}};", '測試版 A：接話寫完就停')
-    s = sub1(s, "else if(/sonnet/.test(m)&&task==='draw'&&", "else if(/sonnet/.test(m)&&task==='sback')body.thinking={type:'between_tools'};else if(/sonnet/.test(m)&&task==='draw'&&", '測試版 A：接話不思考')
+    s = sub1(s, "else if(/sonnet-5-5/.test(m)&&task==='draw'&&", "else if(/sonnet-5-5/.test(m)&&(task==='sback'||task==='sbdraw'||task==='sbwarm'))body.thinking={type:'between_tools'};else if(/sonnet-5-5/.test(m)&&task==='draw'&&", '測試版 A：接話不思考')
+    return s
+
+
+def sonnet56(s):
+    """12/22 Richard：思考用的 Sonnet 換 5.6（正式版 mixa.html 與 app-*.html；主線 index.html、舊版頁面不動）。
+    5.5 只留在價目表裡，給 A 測試版的「接話」用（5.6 不能關思考，接話要不思考才夠快）。設定裡以前選 5.5 的自動當成 5.6。"""
+    s = s.replace('claude-sonnet-5-5', 'claude-sonnet-5-6').replace('Sonnet 5.5', 'Sonnet 5.6')
+    s = sub1(s, "'claude-sonnet-5-6':{n:'Sonnet 5.6',i:2,o:10,cr:0.20},", "'claude-sonnet-5-6':{n:'Sonnet 5.6',i:2,o:10,cr:0.20},'claude-sonnet-5-5':{n:'Sonnet 5.5',i:2,o:10,cr:0.20},", 'Sonnet 5.6：價目表')
+    s = sub1(s, "if(set==='claude-opus-5-5')set=", "if(set==='claude-opus-5-5'||set==='claude-sonnet-5-5')set=", 'Sonnet 5.6：舊設定')
+    s = sub1(s, "else if(/sonnet/.test(m)&&task==='draw'&&", "else if(/sonnet-5-5/.test(m)&&task==='draw'&&", 'Sonnet 5.6：畫圖不送 between_tools')
+    # 無語音文字老師：同一句話來回呼叫工具時系統提示要固定（裡面有現在時間、待辦），不然 5.6 會拒收前面的思考；思考也算輸出，上限放寬
+    s = sub1(s, "const m=MODEL(t,img);let say='';", "const m=MODEL(t,img),sys0=TSYS()+'\\n'+ctx();let say='';", 'Sonnet 5.6：文字老師系統提示')
+    s = sub1(s, "max_tokens:900,output_config:{effort:'low'},system:[{type:'text',text:TSYS()+'\\n'+ctx(),", "max_tokens:2500,output_config:{effort:'low'},system:[{type:'text',text:sys0,", 'Sonnet 5.6：文字老師固定提示')
     return s
 
 
@@ -321,7 +334,7 @@ def usage_fix(s):
 
 
 def page():
-    s = (ROOT / 'index.html').read_text(encoding='utf8')
+    s = sonnet56((ROOT / 'index.html').read_text(encoding='utf8'))
     # 外層頁面內嵌的 Kinema 換成最新的 engine/dist/kinema.js（Haiku 的元件說明、K.validate 要跟 iframe 裡畫圖的同一版；正式主線不動）
     spec2 = importlib.util.spec_from_file_location('v15_build', ROOT / 'v15' / 'build.py')
     v15b = importlib.util.module_from_spec(spec2); spec2.loader.exec_module(v15b)
@@ -362,6 +375,15 @@ def page():
     # 現在只認「換主題、改講別的、跳過、從頭、回到…」這種明確改方向；聽不懂、要例題、快慢由老師當場調整，不重排整條路線。（12/20 上課紀錄：老師每次 show 都順手呼叫 topic、章節名字每次都改一點，一分鐘重排四次，每次一個 Sonnet 呼叫）
     s = sub1(s, "if(V15.route&&V15.route.topic===topic&&!!V15.route.deep===dp)return;",
              "const rdir=!!(V15.route&&V15.stu&&V15.stu.t>V15.route.t&&/換(個|一個)?(主題|單元|章節?|題目|方向|內容|科目?)|改(講|教|成|學)|跳過|先(講|教|學)|不要(講|教)|回到|回去(講|教)|重新(講|教|開始)|從頭|(講|教|學)(別的|另一|其他)|換別的|下一(章|節|個主題|單元)/.test(String(V15.stu.x||'')));if(!rdir&&V15.route&&V15.route.topic===topic&&!!V15.route.deep===dp)return;if(!rdir&&V15.route&&!!V15.route.deep===dp&&String(V15.route.topic).split('：')[0]===String(topic).split('：')[0]&&Date.now()-V15.route.t<180000)return;if(rdir)log('程式','學生要求改方向，重排教學路線');", '教學路線不重複排；學生要求改方向時一定重排')
+    # 12/22：有大綱就不另外排教學路線（mix-voice.js __mixPlanHold）
+    s = sub1(s, "V15.plan=(topic,why)=>{if(!V15.beta||LSG('v15_route')==='0'||!ckey()||!topic)return;",
+             "V15.plan=(topic,why)=>{if(!V15.beta||LSG('v15_route')==='0'||!ckey()||!topic)return;try{if(window.__mixPlanHold&&window.__mixPlanHold(topic,why))return;}catch(e){}", '有大綱不排路線')
+    # 12/22：防重畫守門是擋「老師自己又叫一次畫圖」。學生開口的第一張圖（bridge firstDraw，id 以 fd 開頭）每回合只有一張、是程式送的，
+    # 不能被當成重複丟掉（丟掉就要等 8 秒逾時、再叫大腦重畫）
+    s = sub1(s, "const req=conv(a.request).slice(0,400);if(!req)", "const req=conv(a.request).slice(0,/^fd/.test(String(fc.id||''))?2600:400);if(!req)", '學生貼的題目不截斷')
+    s = sub1(s, "if(V15.lastReq===req&&Date.now()-showT<8000)return", "const fd1=/^fd/.test(String(fc.id||''));if(!fd1&&V15.lastReq===req&&Date.now()-showT<8000)return", '第一張圖不擋：同一句')
+    s = sub1(s, "if(V15.beta&&Date.now()-showT<2500&&!(((V15.stu||{}).t||0)>showT))", "if(!fd1&&V15.beta&&Date.now()-showT<2500&&!(((V15.stu||{}).t||0)>showT))", '第一張圖不擋：太快')
+    s = sub1(s, "if(V15.beta&&RG.on&&((RG.hold&&RG.hold.drop)||(!RG.prompted&&", "if(!fd1&&V15.beta&&RG.on&&((RG.hold&&RG.hold.drop)||(!RG.prompted&&", '第一張圖不擋：沒人問')
     # 簡轉繁表 S2T 宣告在 App 的 __main 函式裡面，語音 bridge 的 s2t() 找 window.S2T 找不到，就原樣放行 → 千問聽寫的簡體字直接顯示、送給老師（12/20 截圖「档案之类」）
     s = sub1(s, "let cats=store.getJ('cats',[]),cur=null;", "window.S2T=S2T;let cats=store.getJ('cats',[]),cur=null;", '簡轉繁表給語音 bridge 用')
     # 主題只留統一的淺色／深色：拿掉「舊版風格」收合與舊主題；存過舊主題的人退回深色

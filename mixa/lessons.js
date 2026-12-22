@@ -18,7 +18,7 @@
   const log = (a, b) => { try { const B = window.__mixBr; B && B.log ? B.log(a, b) : console.log('[' + a + ']', b); } catch (e) {} };
   /* 科目＝左側目前的標籤（mixa/resume.js 負責；以前只看 V15.subj，App 剛打開時是空的）*/
   const subj = () => { try { const n = window.__mixResume && window.__mixResume.name(); if (n) return n; return String((window.__v15 || {}).subj || '').trim(); } catch (e) { return ''; } };
-  const SONNET = 'claude-sonnet-5-5', SR = 24000, KBPS = 28000;
+  const SONNET = 'claude-sonnet-5-6', SR = 24000, KBPS = 28000;
   const GAP = 30 * 60e3;   /* 隔 30 分鐘沒有新畫面就算新的一堂課 */
 
   /* ---------- 學習資料夾（IndexedDB：路徑 → 內容） ---------- */

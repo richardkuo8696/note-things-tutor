@@ -3381,12 +3381,12 @@ ${ans}`;
     else anim(el, [{ opacity: 0, transform: "translateY(12px) scale(.95)" }, { opacity: 1, transform: "none" }]); };
   const animOut = (el) => { const r = seen.get(el); if (!r || !r.width) return; if (el.dataset.nqGhost) return; const c = el.cloneNode(true); c.removeAttribute("id"); c.setAttribute("aria-hidden", "true"); c.dataset.nqGhost = "1";
     Object.assign(c.style, { position: "fixed", left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", margin: "0", transform: "none", translate: "none", pointerEvents: "none", zIndex: "2147482000" });
-    for (const x of [c, ...c.querySelectorAll("*")]) { x.style.animation = "none"; x.style.transition = "none"; }
+    for (const x of [c, ...c.querySelectorAll("*")]) { x.style.setProperty("animation", "none", "important"); x.style.transition = "none"; }
     document.body.appendChild(c); const full = r.width >= innerWidth * 0.9 && r.height >= innerHeight * 0.9;
     if (full) { c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: "ease-in", fill: "forwards" }).onfinish = () => c.remove(); const sh = c.querySelector(".glass"); sh && sh.animate([{ transform: "none" }, { transform: "translateY(24px) scale(.97)" }], { duration: 300, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }); }
     else c.animate([{ opacity: 1, transform: "none", filter: "blur(0)" }, { opacity: 0, transform: "translateY(10px) scale(.88)", filter: "blur(6px)" }], { duration: 330, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }).onfinish = () => c.remove(); setTimeout(() => c.remove(), 1100); return c; };
   const __pq = new Set(); let __pqT = 0; const __pqF = () => { __pqT = 0; const L = [...__pq]; __pq.clear(); for (const n of L) if (n.isConnected && panelLike(n)) animIn(n); }; /* run17：一次排版處理 */
-  if (!RM) setTimeout(() => new MutationObserver((ms) => { for (const m of ms) { for (const n of m.addedNodes) if (n.nodeType === 1) { __pq.add(n); if (!__pqT) __pqT = requestAnimationFrame(__pqF); } for (const n of m.removedNodes) if (n.nodeType === 1 && seen.has(n) && !n.isConnected) { const k = String(n.className); gone.set(k, performance.now());
+  if (!RM) setTimeout(() => new MutationObserver((ms) => { for (const m of ms) { for (const n of m.addedNodes) if (n.nodeType === 1) { __pq.add(n); if (!__pqT) __pqT = requestAnimationFrame(__pqF); } for (const n of m.removedNodes) if (n.nodeType === 1 && seen.has(n) && !n.isConnected && !n.__nqOut) { /* __nqOut：已經在原地縮回去了，不要再放一份影子重播 */ const k = String(n.className); gone.set(k, performance.now());
       const gh = animOut(n); requestAnimationFrame(() => { const again = [...document.getElementsByClassName(n.classList[0] || "__none")].some((x) => !x.dataset.nqGhost && String(x.className) === k); if (again && gh) gh.remove(); }); } } if (ms.some((m) => [...m.addedNodes, ...m.removedNodes].some((x) => x.nodeType === 1 && !x.dataset?.nqGhost))) underCheck(); })
     .observe(document.body, { childList: true, subtree: true }), 2500);
 
@@ -4204,7 +4204,7 @@ aside[class*="_sheet_"],#nqLook .sh,.nq3 .sh{contain:layout style}`;
           const cs = getComputedStyle(t); if (+cs.opacity < 0.1 || cs.display === "none" || cs.visibility === "hidden") return false; if (!visibleBox(t)) return false; } catch (e) { return false; }
         c.__nqOut = t.__nqOut = true; c.style.pointerEvents = "none"; t.style.pointerEvents = "none"; try { c.inert = true; } catch (e) {}
         const a = grow(t, true); let done = false; const fin = () => { if (done) return; done = true; if (!c.__nqOut) return; try { doRemove(); } catch (e) {} };
-        if (a) { a.finished.then(fin, fin); setTimeout(fin, 420); } else fin(); return true; };
+        if (a) { a.finished.then(fin, fin); let end = 300; try { end = +a.effect.getComputedTiming().endTime || end; } catch (e) {} setTimeout(fin, end + 120); } else fin(); return true; };
       const _rc = Node.prototype.removeChild;
       Node.prototype.removeChild = function (c) { if (c && c.nodeType === 1 && !c.__nqOut && this.isConnected) { const p = this; if (leave(c, () => { if (c.parentNode === p) _rc.call(p, c); })) return c; } return _rc.call(this, c); };
       const _rm = Element.prototype.remove;

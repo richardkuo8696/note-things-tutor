@@ -1,0 +1,1 @@
+{"title": "工業革命", "frames": [{"say": "工業革命從英國的紡織業開始。", "show": {"g": {"kind": "graph", "src": "flowchart LR\n A[人力紡紗] --> B[水力紡紗機] --> C[蒸汽機] --> D[工廠與鐵路]"}}}, {"world": {"kind": "build", "style": "process", "parts": [{"name": "燒煤", "note": "加熱鍋爐"}, {"name": "蒸汽", "note": "推動活塞"}, {"name": "飛輪", "note": "帶動機器"}]}, "say": "蒸汽機把燒煤的熱變成轉動，工廠不必再蓋在河邊。", "hide": ["g"]}]}

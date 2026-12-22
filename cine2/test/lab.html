@@ -1,0 +1,3 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;height:100%}#h{position:absolute;inset:0;overflow:hidden}</style><div id="h"></div>
+<script type="module">import { Stage } from '../stage.js'; import { RIGS, buildRig } from '../rigs.js'; import * as Kt from '../kit.js';
+const q=new URLSearchParams(location.search); window.Kt=Kt; window.RIGS=RIGS; window.buildRig=buildRig; window.S=new Stage(document.getElementById('h'),{manual:true,dark:q.get('dk')==='1',nosway:true}); window.READY=1;</script>
