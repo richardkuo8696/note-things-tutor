@@ -1,6 +1,6 @@
 /* Note Things Service Worker
    VERSION 每次部署前由 /home/user/app/pwa_snip/stamp_sw.py 改寫（sw.js 內容有變，瀏覽器才會裝新版並觸發「已更新到新版」）。 */
-const VERSION='v15loop-1797338781';
+const VERSION='v15loop-1797917400';
 const APP='ntut-app-'+VERSION;          /* 版本化：index.html、manifest、圖示 */
 const CDN='ntut-cdn-v1';                 /* 不隨版本清掉：Google Fonts、pdf.js（網址本身帶版本） */
 const CORE=['./','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png'];
@@ -23,8 +23,12 @@ async function networkFirst(req){const c=await caches.open(APP);
     return (await c.match(href))||(await c.match('./'))||new Response('<!doctype html><meta charset="utf-8"><title>Note Things</title><p style="font:16px sans-serif;padding:24px">目前離線，而且這台電腦還沒有存過 App。連上網路後再打開一次。</p>',{status:503,headers:{'Content-Type':'text/html;charset=utf-8'}});}}
 async function cacheFirst(req,name){const c=await caches.open(name);const hit=await c.match(req);if(hit)return hit;
   const r=await fetch(req);if(r&&(r.ok||r.type==='opaque'))c.put(req,r.clone()).catch(()=>{});return r;}
-async function staleWhileRevalidate(req){const c=await caches.open(APP);const hit=await c.match(req,{ignoreSearch:true});
-  const net=fetch(req).then(r=>{if(r&&r.ok)c.put(req,r.clone()).catch(()=>{});return r;}).catch(()=>hit);return hit||net;}
+/* 12/22：以前比對時忽略 ?v=，新網址 x.js?v=2 會一直拿到舊的 x.js?v=1，改版後怎麼重開都是舊的。
+   現在網址（含 ?v=）完全相同才用存檔；網頁明講不要用存檔（cache: no-cache／reload／no-store）就先走網路。離線時才退回同檔名的舊版。 */
+async function staleWhileRevalidate(req){const c=await caches.open(APP);const old=()=>c.match(req,{ignoreSearch:true});
+  const hit=/^(no-cache|reload|no-store)$/.test(req.cache)?null:await c.match(req);
+  const net=fetch(req).then(r=>{if(r&&r.ok&&req.cache!=='no-store')c.put(req,r.clone()).catch(()=>{});return r;}).catch(async e=>{const o=hit||await old();if(o)return o;throw e;});
+  if(hit){net.catch(()=>{});return hit;}return net;}
 
 self.addEventListener('fetch',e=>{const req=e.request;if(req.method!=='GET')return;
   let u;try{u=new URL(req.url);}catch(x){return;}

@@ -1,8 +1,8 @@
-/* 「一條線」下一版的測試載入器：抓目前最新的正式版頁面，把裡面的 app/line-ui.js 換成 line/line.js（精簡版）、筆記頁加 line/notes.js。
+/* 「一條線」下一版的測試載入器：抓目前最新的正式版頁面，把裡面的 app/line-ui.js 換成 line/line2.js（精簡版）、筆記頁加 line/notes.js。
    不另存一份 3.7 MB 的副本 → 正式版一更新，測試版自動跟上。正式版檔案完全不動。 */
 (async () => {
   const get = async u => { const r = await fetch(u, { cache: 'no-cache', credentials: 'same-origin' }); if (!r.ok) throw new Error(u + ' ' + r.status); return r.text(); };
-  const add = (h, f = 'line/line.js?v=4') => { const i = h.lastIndexOf('</body>'); const s = '<script src="' + f + '"></' + 'script>'; return i < 0 ? h + s : h.slice(0, i) + s + h.slice(i); };
+  const add = (h, f = 'line/line2.js?v=1') => { const i = h.lastIndexOf('</body>'); const s = '<script src="' + f + '"></' + 'script>'; return i < 0 ? h + s : h.slice(0, i) + s + h.slice(i); };
   /* 正式版已經有「一條線」（app/line-ui.js）：測試版把它拿掉，換成這裡的下一版 */
   const drop = h => { const a = h.lastIndexOf('<script id="ntLineUi">'); if (a < 0) return h; const b = h.indexOf('</' + 'script>', a); return h.slice(0, a) + h.slice(b + 9); };
   const phone = Math.min(screen.width, screen.height) < 600 || /[?&]phone=1/.test(location.search);
