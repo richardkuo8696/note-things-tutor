@@ -176,3 +176,50 @@ def hold(h):
     # 不支援 rel=expect 的舊版 WebView 會直接忽略這行。
     i, j = h.index('<head>') + 6, h.rindex('</body>')
     return h[:i] + '<link rel="expect" href="#ntEnd" blocking="render">' + HOLD + h[i:j] + '<i id="ntEnd" hidden></i>' + h[j:]
+
+
+# 頁面一變寬或變窄（進出並排、轉向、鍵盤彈出），只要樣式表裡有一條跟尺寸有關的 @media 換了結果，瀏覽器就把「整張表」對到的元件全部重算。
+# 大樣式表每張都夾著一兩條，等於每次整頁重算（慢 4 倍時一頁 45～60 ms）。把那幾條各自切成獨立的小樣式表，先後順序不變，重算降到三分之一。
+SIZE_MEDIA = r'@media[^{]*(?:width|height|orientation|aspect)'
+
+
+def cut(css):
+    """照順序切成幾段：跟尺寸有關的 @media 自己一段，其他照舊。"""
+    out, a, d, inside = [], 0, 0, False
+    for m in re.finditer(r'/\*.*?\*/|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|[{}]|@media[^{;]*', css, re.S):
+        t = m[0]
+        if t[0] == '@':
+            if d == 0 and re.match(SIZE_MEDIA, t):
+                out.append(css[a:m.start()])
+                a, inside = m.start(), True
+        elif t == '{':
+            d += 1
+        elif t == '}':
+            d -= 1
+            if d == 0 and inside:
+                out.append(css[a:m.end()])
+                a, inside = m.end(), False
+    return [x for x in out + [css[a:]] if x.strip()] if d == 0 else [css]
+
+
+# 程式後來才加的樣式表（名單上的都是加進去之後就不再改寫的）用同一個做法切。
+# __ntCut 只切文字；「adoptedStyleSheets」那幾張由建置時改成呼叫它。
+CUT = r"""<script id="ntCutJs">(()=>{const Z=/^@media[^{]*(?:width|height|orientation|aspect)/;
+const cut=window.__ntCut=css=>{const out=[];let a=0,d=0,b=-1;for(const m of css.matchAll(/\/\*[^]*?\*\/|"(?:\\[^]|[^"\\])*"|'(?:\\[^]|[^'\\])*'|[{}]|@media[^{;]*/g)){const t=m[0],i=m.index;if(t[0]==='@'){if(!d&&Z.test(t)){out.push(css.slice(a,i));a=b=i}}else if(t==='{')d++;else if(t==='}'&&!--d&&b>=0){out.push(css.slice(a,i+1));a=i+1;b=-1}}out.push(css.slice(a));return d?[css]:out.filter(x=>x.trim())};
+const ID=new Set(['ntLineCss','ntGoldCss','ntFilesUi','lnMenuCss','lnSetCss','lnTypeCss']);
+new MutationObserver(M=>{for(const m of M)for(const e of m.addedNodes)if(e.tagName==='STYLE'&&ID.has(e.id)&&!e.__cut){e.__cut=1;const L=cut(e.textContent);if(L.length<2)continue;e.textContent=L[0];e.after(...L.slice(1).map(t=>{const s=document.createElement('style');s.textContent=t;return s}))}}).observe(document.head,{childList:true})})();</script>"""
+
+
+def size_media(h):
+    MOVED = '<script>(function(){var e=document.getElementById('
+
+    def f(m):
+        # 只動真的樣式標籤，程式字串裡的 <style> 不碰；馬上要搬進 adoptedStyleSheets 的那幾張改由 __ntCut 切
+        if m[1] or h.startswith(MOVED, m.end()) or h.startswith('\n' + MOVED, m.end()):
+            return m[0]
+        return '<style%s>' % m[2] + '</style><style>'.join(cut(m[3])) + '</style>'
+    h = re.sub(r'(<script[^>]*>.*?</script>|<!--.*?-->)|<style([^>]*)>(.*?)</style>', f, h, flags=re.S)
+    h = h.replace('var s=new CSSStyleSheet();s.replaceSync(e.textContent);document.adoptedStyleSheets=document.adoptedStyleSheets.concat([s]);',
+                  'document.adoptedStyleSheets=document.adoptedStyleSheets.concat(__ntCut(e.textContent).map(function(t){var s=new CSSStyleSheet();s.replaceSync(t);return s}));')
+    i = h.index('<head>') + 6
+    return h[:i] + CUT + h[i:]
