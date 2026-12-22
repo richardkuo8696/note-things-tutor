@@ -1796,7 +1796,7 @@ self.onmessage=e=>{const code=String(e.data);const logs=[];const lg=(...a)=>{if(
 const Idle=(()=>{const box=$('idle'),sv=$('idleSvg');let shown=true;
   const CH=[['這章在講什麼？','這一章到底在講什麼？請從最基本的地方開始講。'],['列出期末考全部重點','幫我列出期末考這一章所有可能考的重點，我們一點一點學。'],['從最基礎教我','我完全不會，請從最基礎的觀念開始教我，你主動問我問題。']];
   function draw(a){sv.innerHTML='';const {glyphs,writeOne,el}=Board.api;const g=el('g',{},sv);const r=glyphs(g,0,48,'今天想搞懂什麼？',46,'ink',{weight:600});const b=g.getBBox();sv.setAttribute('width',Math.ceil(b.width+8));sv.setAttribute('height',64);sv.setAttribute('viewBox',(b.x-4)+' 0 '+Math.ceil(b.width+8)+' 64');
-    if(a!==false){const n=r.els.length,D=1800,d=900;r.els.forEach((e,i)=>writeOne(e,300+i*(D-d)/(n-1),d));}}
+    if(a!==false){const n=r.els.length,D=1800,d=900;r.els.forEach((e,i)=>writeOne(e,300+i*(D-d)/Math.max(1,n-1),d));}}
   function chips(){const c=$('chips');c.innerHTML='';CH.forEach(([l,t],i)=>{const b=document.createElement('button');b.textContent=l;b.style.animationDelay=(1.6+i*0.12)+'s';b.onclick=()=>sendText(t);c.append(b);});}
   return {draw,show(){if(shown)return;try{if(window.__mixWaitOn&&window.__mixWaitOn())return;if(document.body.classList.contains('live')&&window.__mixShowing&&window.__mixShowing())return;}catch(e){}/* 等待動畫播放中不要跳回首頁標題（換科目標籤會呼叫 Board.load） */shown=true;box.classList.remove('off');draw();},hide(){if(!shown)return;shown=false;box.classList.add('off');},init(){draw();chips();}};})();
 
