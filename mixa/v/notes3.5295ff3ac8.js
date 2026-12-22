@@ -272,9 +272,14 @@
     thumb.style.height = th + "px"; thumb.style.transform = `translateY(${(f * (T - th)).toFixed(1)}px)`; { const tt = `${ed.pageIndex + 1} / ${ed.r.slots.length}`; if (tip.textContent !== tt) tip.textContent = tt; } };
   /* 相機用彈簧滑過去（不是線性），停下時沒有頓點 */
   let camAnim = 0;
-  const animCam = (from, to) => { cancelAnimationFrame(camAnim); if (RM || !ed) return; const C = { x: from.x, y: from.y, s: from.scale, vx: 0, vy: 0, vs: 0 }; let t0 = performance.now();
-    const step = (now) => { if (!ed) return; const dt = Math.min(0.033, (now - t0) / 1000); t0 = now;
-      C.vx += (190 * (to.x - C.x) - 27 * C.vx) * dt; C.vy += (190 * (to.y - C.y) - 27 * C.vy) * dt; C.vs += (190 * (to.scale - C.s) - 27 * C.vs) * dt; C.x += C.vx * dt; C.y += C.vy * dt; C.s += C.vs * dt;
+  const animCam = (from, to) => { cancelAnimationFrame(camAnim); if (RM || !ed) return;
+    /* 跳很遠（例如第 1 頁到第 46 頁）：中間幾十頁一閃而過也看不清楚，卻每一頁都要讀圖、重畫。改從目的地前 1.5 個畫面滑進去 */
+    { const far = ed.r.size.h * 1.5, d = to.y - from.y; if (Math.abs(d) > far * 2) from = { x: to.x, scale: to.scale, y: to.y - Math.sign(d) * far }; }
+    const C = { x: from.x, y: from.y, s: from.scale, vx: 0, vy: 0, vs: 0 }; let t0 = performance.now();
+    const step = (now) => { if (!ed) return; let left = Math.min(0.25, Math.max(0, now - t0) / 1000); t0 = now;
+      /* 畫面慢的時候照實際經過的時間走，分小步算；不然每格只前進 0.033 秒，越卡滑越久 */
+      while (left > 0) { const dt = Math.min(1 / 60, left); left -= dt;
+        C.vx += (190 * (to.x - C.x) - 27 * C.vx) * dt; C.vy += (190 * (to.y - C.y) - 27 * C.vy) * dt; C.vs += (190 * (to.scale - C.s) - 27 * C.vs) * dt; C.x += C.vx * dt; C.y += C.vy * dt; C.s += C.vs * dt; }
       const done = Math.abs(to.x - C.x) < 0.3 && Math.abs(to.y - C.y) < 0.3 && Math.abs(to.scale - C.s) < 0.0005 && Math.abs(C.vy) < 3;
       ed.cam = done ? { ...to } : { scale: C.s, x: C.x, y: C.y }; ed.cameraChanged(); if (!done) camAnim = requestAnimationFrame(step); };
     ed.cam = { ...from }; ed.cameraChanged(); camAnim = requestAnimationFrame(step); };
@@ -2265,9 +2270,10 @@ html[data-nqico=spring] button._tool_f8zd9_13[aria-pressed=true] svg{transform:t
         /* 全螢幕的變暗遮罩：改成透明（它的出現、消失就是淡入淡出） */
         if (/fixed|absolute/.test(st.position) && (st.inset === "0px" || st.inset === "0" || (st.top === "0px" && st.left === "0px" && (st.right === "0px" || st.width === "100%")))) { const m = (st.backgroundColor || st.background || "").match(DIM);
           if (m && +m[1] < 70 && +m[2] < 70 && +m[3] < 70 && +m[4] < 0.7) { st.setProperty("background", "transparent", "important"); st.removeProperty("backdrop-filter"); st.removeProperty("-webkit-backdrop-filter"); } }
+        const op = st.opacity; if (op === "") return;   // 絕大多數規則沒寫透明度，先擋掉，後面拆選擇器很慢
         const lastC = (x) => x.replace(/\([^()]*(\([^()]*\)[^()]*)*\)/g, "()").trim().split(/[\s>+~]+/).pop() || "";
         if (sel.replace(/\([^()]*(\([^()]*\)[^()]*)*\)/g, "()").split(",").some((x) => /::?(before|after|placeholder|selection|-webkit)|^(input|select|textarea|canvas)\b|veil|\[type=/.test(lastC(x)))) return;
-        const op = st.opacity; if (op === "") return; const pr = st.getPropertyPriority("opacity");
+        const pr = st.getPropertyPriority("opacity");
         if (parseFloat(op) > 0.05) { if (!st.scale) st.setProperty("scale", "1", pr); return; }
         if (!isZero(op)) return;
         const collapse = /^0(fr|px)?$/.test(st.maxHeight || st.maxWidth || st.width || "x") || /0fr/.test(st.gridTemplateRows || st.gridTemplateColumns || "");
