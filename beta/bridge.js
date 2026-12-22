@@ -828,6 +828,8 @@ class TriLive extends EventTarget {
     if (T && T.spec) { if ((n || 0) < 16 && this.turn === T) setTimeout(() => this.autoTopic(T, (n || 0) + 1), 500); return; }
     const V = window.__v15 || {}, cur = String(V.subj || ''), txt = planTranscript().slice(-1800); if (!txt) return;
     const lastU = (() => { for (let i = G.hist.length - 1; i >= 0; i--) { const m = G.hist[i]; if (m.role !== 'user' || !Array.isArray(m.content)) continue; const b = m.content.filter(c => c.type === 'text' && !/^（系統/.test(c.text)).pop(); if (b) return { m, b }; } return null; })();
+    /* 「繼續、下一題、對、七」這種話看不出科目，已經知道在哪一科就不用再歸（省一次呼叫，也不會剛點了別科又被拉回去） */
+    if (cur && lastU && /^(繼續(上課?|教|講|吧)?|接著(教|講|上)?|下一[節題個步]|跳過|好[的啊]?|可以|對[啊的]?|嗯+|是[的啊]?|不是|不對|不知道|不會|不懂|聽不懂|看不懂|為什麼|再(講|說)一[次遍]|[\d零〇一二兩三四五六七八九十百千點負.]+)$/.test(norm(lastU.b.text))) { if (T) T.topicAuto = true; return; }
     this.topicBusy = true;
     (async () => { try {
         const r = await claude({ model: HAIKU, max_tokens: 220, system: [{ type: 'text', text: '你幫一對一家教 App 把這段對話歸到左側的科目分類。看學生和老師最近的對話，判斷現在在學哪一科。學生的話是語音辨識的文字，篇名、人名、術語常被聽成同音或近音字（例如「竹子舞退寢師」其實是〈燭之武退秦師〉、「拉不拉斯」是拉普拉斯）：先推回最可能的真實名稱再分類，title 寫正確名稱。只輸出 JSON：{"subject":"科目或大主題名稱，2～8 字，例如 微積分、普通物理、電子學、國文、英文、繪畫","title":"這次在教的章節或主題，2～12 字","fixed":"學生最新一句只把同音錯字改對後的句子（沒有錯字就照抄；不要補上前面對話的內容、不要改寫或換成別的問題）"}。如果還只是寒暄、看不出在學什麼，或句子不通、推不出合理的真實名稱，輸出 {"subject":""}；不要因為聽不懂的詞就歸成遊戲或別的科。' + (cur ? '目前的科目是「' + cur + '」：還在同一科就照抄這個名稱（title 寫現在的章節）；學生明顯換到別科才換；學生最新一句要學別的東西（例如「教我線性代數」「我想學素描」），就換成那一科。' : '') + '繁體中文、台灣用語，不要其他文字。' }], messages: [{ role: 'user', content: txt }] });
@@ -837,6 +839,7 @@ class TriLive extends EventTarget {
         const sj = String(o.subject || '').trim().slice(0, 12), tt = String(o.title || '').trim().slice(0, 20); if (!sj) { if (T) T.topicAuto = true; return; }
         /* 12/20 晚：以前拿 title 跟 V.tpName（「科目：標題」）比，永遠不一樣 → 同一科每句話都重送一次 topic。同一科就不送（章節由老師自己決定） */
         if (sj === cur) { if (T) T.topicAuto = true; return; }
+        if (String((window.__v15 || {}).subj || '') !== cur) return;   /* 判斷的這幾秒他自己點了別的標籤：照他點的 */
         if ((T && T.topicCalled) || (this.turn && !this.turn.over && this.turn.topicCalled)) return; if (T) T.topicAuto = true;
         const args = { subject: sj }; if (tt) args.title = tt; Log.add('科目', '老師沒呼叫 topic，程式補上：' + sj + (tt ? '／' + tt : ''));
         this.emit({ toolCall: { functionCalls: [{ id: 'autotopic-' + Date.now().toString(36), name: 'topic', args }] } }); }
