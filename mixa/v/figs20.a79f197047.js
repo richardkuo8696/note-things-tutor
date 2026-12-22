@@ -256,6 +256,28 @@
     wrap(['cache'], p => { const h = n1(p.hit_rate ?? p.h), t = p.hit_time ?? p.t_hit, m = p.miss_penalty ?? p.penalty; return h > 0 && t != null && m != null && R.amat ? { id: p.id, note: p.note, kind: 'amat', hit_time: t, miss_rate: +(1 - (h > 1 ? h / 100 : h)).toFixed(6), miss_penalty: m } : null; }, ['hit_rate', 'hit_time', 'miss_penalty']);
     wrap(['entropy', 'information_entropy', 'shannon_entropy'], p => { const L = list(p.p ?? p.probs ?? p.probabilities).map(n1); if (L.length < 2 || L.some(x => !(x >= 0)) || Math.abs(L.reduce((a, c) => a + c, 0) - 1) > .02) return null; const h = L.map(x => x > 0 ? -x * Math.log2(x) : 0); return card3(p, ['機率', '−p log₂ p', '貢獻'], [...L.map((x, i) => [f3(x), x > 0 ? `${f3(x)} × ${f3(-Math.log2(x))}` : '0', f3(h[i])]), ['平均', '全部加起來', `${f3(h.reduce((a, c) => a + c, 0))} 位元`]]); }, ['p', 'probs', 'probabilities']);
     [['mutual_inductance', 'transformer'], ['enthalpy', 'exothermic_reaction'], ['enthalpy_change', 'exothermic_reaction'], ['differential_amplifier', 'difference_amplifier'], ['diff_amp', 'difference_amplifier']].forEach(([a, z]) => { if (!Object.prototype.hasOwnProperty.call(R, a) && !R[a] && R[z]) R[a] = p => R[z]({ ...p, kind: z }); });
+    // 只給水平、垂直分速度：換成初速和角度
+    wrap(['projectile'], p => {
+      const x = n1(p.v0x ?? p.vx0 ?? p.vx), y = n1(p.v0y ?? p.vy0 ?? p.vy ?? 0);
+      if (p.v0 != null || p.v != null || !(x > 0) || !Number.isFinite(y)) return null;
+      const q = { ...p, kind: 'projectile', v0: +Math.hypot(x, y).toPrecision(4), angle: +(Math.atan2(y, x) * 180 / Math.PI).toPrecision(4) };
+      ['v0x', 'vx0', 'vx', 'v0y', 'vy0', 'vy'].forEach(z => delete q[z]);
+      return q;
+    }, ['v0x', 'vx0', 'vx', 'v0y', 'vy0', 'vy']);
+    wrap(['incline'], p => {
+      const w = n1(p.weight ?? p.W), g = n1(p.g ?? 9.8);
+      if (p.m != null || p.mass != null || !(w > 0) || !(g > 0)) return null;
+      const q = { ...p, kind: 'incline', m: +(w / g).toPrecision(4) };
+      delete q.weight; delete q.W;
+      return q;
+    }, ['weight', 'W']);
+    put(['vertical_circle', 'vertical_circular_motion'], p => {
+      const r = n1(p.r ?? p.radius ?? p.L ?? 1), g = n1(p.g ?? 9.8), m = n1(p.m ?? p.mass);
+      if (!(r > 0) || !(g > 0)) return null;
+      const rows = [['最高點，繩子剛好不出力', 'v ＝ √(g r) ＝ √(' + f3(g) + ' × ' + f3(r) + ')', f3(Math.sqrt(g * r)) + ' m/s'], ['最低點，要夠快才上得去', 'v ＝ √(5 g r)', f3(Math.sqrt(5 * g * r)) + ' m/s']];
+      if (m > 0) rows.push(['最低點繩子的拉力', '6 m g ＝ 6 × ' + f3(m) + ' × ' + f3(g), f3(6 * m * g) + ' N']);
+      return card3(p, ['位置', '算式', '結果'], rows, '最高點由重力當向心力；比這個慢，繩子會鬆掉');
+    }, ['r', 'radius', 'L', 'g', 'm', 'mass']);
     wrap(['mutual_inductance'], p => { const M = n1(p.M), i = n1(p.dI ?? p.di), t = n1(p.dt); return M > 0 && i && t > 0 ? card3(p, ['怎麼算', '算式', '結果'], [['一邊電流變化多快', `${f3(i)} A ÷ ${f3(t)} s`, `${f3(i / t)} A/s`], ['另一邊感應的電壓 M × 變化率', `${f3(M)} × ${f3(i / t)}`, `${f3(M * i / t)} V`], ['方向', '冷次定律', '抵抗原本的變化']]) : null; }, ['M', 'dI', 'dt']);
     const pf9 = v => { const m = String(v ?? '').match(/^\s*([\d.]+)\s*([pnuμµmkM]?)/); return m ? +m[1] * ({ p: 1e-12, n: 1e-9, u: 1e-6, μ: 1e-6, µ: 1e-6, m: 1e-3, k: 1e3, M: 1e6 }[m[2]] || 1) : NaN; };
     wrap(['oscillator'], p => { if (!/wien|phase|rc|韋恩|相移/i.test(String(p.type ?? p.mode ?? ''))) return null; const r = pf9(p.R), c = pf9(p.C), ps = /phase|相移/i.test(String(p.type ?? p.mode)), f = 1 / (2 * Math.PI * r * c * (ps ? Math.sqrt(6) : 1)); return f > 0 && isFinite(f) ? card3(p, ['怎麼算', '算式', '結果'], [['振盪頻率', ps ? '1 ÷ (2π√6 RC)' : '1 ÷ (2πRC)', f >= 1000 ? `${f3(f / 1000)} kHz` : `${f3(f)} Hz`], ['放大器至少要放大', ps ? '抵銷三級 RC 的衰減' : '抵銷回授的 1/3', ps ? '29 倍' : '3 倍'], ['繞一圈回來', '相位要剛好', '差 0°，才會一直振']]) : null; }, ['type', 'R', 'C']);
