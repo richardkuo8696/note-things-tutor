@@ -29,6 +29,7 @@ const ERR_RE = /看不懂|畫不出|畫太久|Error|undefined|NaN|算式錯|is n
             document.querySelectorAll('.panel').forEach(pn => { const cs = getComputedStyle(pn); if (cs.display === 'none' || +cs.opacity < 0.05) return;
               const r = pn.getBoundingClientRect(); if (r.width < 2) return;
               const tx = pn.textContent; const m = tx.match(RE); if (m) o.txt.push(m[0] + '…' + tx.slice(Math.max(0, m.index - 30), m.index + 40));
+              { const c = pn.cloneNode(true); c.querySelectorAll('.katex,.cdx,style,title,desc').forEach(e => e.remove()); const m2 = c.textContent.match(/\\(?:frac|infty|sqrt|text|cos|sin|lim|to|ln)\b|\$[^$\s][^$]*[\\^_][^$]*\$|[\^_]\{|[\x91-\x97]/); if (m2) o.txt.push('LaTeX原始碼 ' + c.textContent.slice(Math.max(0, m2.index - 20), m2.index + 40)); }   /* 12/22：格子、標籤露出 $1^\infty$ */
               const vis = [...pn.querySelectorAll('path,rect,circle,line,polyline,polygon,text,ellipse,img,canvas,span,div')].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 || b.height > 0; }).length;
               if (vis < 2) o.empty.push(pn.dataset.id || pn.id || '?');
               if (r.right > innerWidth + 4 || r.bottom > innerHeight + 4 || r.left < -4 || r.top < -4) o.off.push([pn.dataset.id||'?', Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)].join(','));
