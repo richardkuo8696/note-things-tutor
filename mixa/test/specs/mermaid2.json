@@ -1,0 +1,10 @@
+{"title":"mermaid 其他圖","frames":[
+{"say":"類別","show":{"a":{"kind":"graph","src":"classDiagram\nAnimal <|-- Dog\nAnimal : +int age\nDog : +bark()"}}},
+{"say":"關聯","show":{"a":{"kind":"graph","src":"erDiagram\nCUSTOMER ||--o{ ORDER : places\nORDER ||--|{ ITEM : contains"}}},
+{"say":"甘特","show":{"a":{"kind":"graph","src":"gantt\ntitle 計畫\ndateFormat YYYY-MM-DD\nsection A\n設計 :a1, 2026-01-01, 10d\n開發 :after a1, 20d"}}},
+{"say":"狀態","show":{"a":{"kind":"graph","src":"stateDiagram-v2\n[*] --> 待機\n待機 --> 執行: 開始\n執行 --> 待機: 停止"}}},
+{"say":"餅","show":{"a":{"kind":"graph","src":"pie title 寵物\n\"狗\" : 40\n\"貓\" : 60"}}},
+{"say":"決策","show":{"a":{"kind":"graph","src":"flowchart TD\nA[開始] --> B{下雨?}\nB -->|是| C[帶傘]\nB -->|否| D[出門]"}}},
+{"say":"心智","show":{"a":{"kind":"graph","src":"mindmap\n  root((學習))\n    預習\n    上課\n    複習"}}},
+{"say":"旅程","show":{"a":{"kind":"graph","src":"journey\ntitle 一天\nsection 早上\n起床: 3: 我\n上課: 5: 我"}}},
+{"say":"時間","show":{"a":{"kind":"graph","src":"timeline\ntitle 歷史\n1911 : 辛亥革命\n1945 : 二戰結束"}}}]}
