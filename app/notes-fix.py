@@ -52,4 +52,7 @@ def fix(n, rep):
     n = rep(n, 'function be(){return{color:`#f3f3f1`,pattern:`grid`,spacing:36,lineColor:`#a6a6ad`,lineOpacity:.2}}',
             'function be(){return{color:`#fcfaf5`,pattern:`grid`,spacing:36,lineColor:`#b0a48c`,lineOpacity:.26}}function __pv(e){return e&&e.color===`#f3f3f1`?{...e,color:`#fcfaf5`,lineColor:e.lineColor===`#a6a6ad`?`#b0a48c`:e.lineColor,lineOpacity:e.lineOpacity===.2?.26:e.lineOpacity}:e}window.__nqPaperView=__pv;', 'app 預設紙張暖白')
     n = rep(n, 'function Bn(e,t,n,r,i,a){e.save()', 'function Bn(e,t,n,r,i,a){r=__pv(r),e.save()', 'app 舊預設紙張顯示暖白')
+    # B47 小抄、練習題、讀書計畫的紙是死白配亮藍標題，跟白金配色不搭：改成同一張暖白紙、金色標題（顏色是畫的時候才套，舊的也一起變）
+    n = rep(n, 'var kn=`#0a84ff`,An=40', 'var kn=`#a87b29`,An=40', 'app 範本標題金色')
+    n = rep(n, 'function Ro(e,t=`blank`){return{...be(),color:`#ffffff`', 'function Ro(e,t=`blank`){return{...be(),color:`#fcfaf5`', 'app 複習材料暖白紙')
     return n
