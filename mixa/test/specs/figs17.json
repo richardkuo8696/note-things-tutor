@@ -1,1 +1,121 @@
-{"title":"會動的過程圖","frames":[{"say":"DNA 複製的時候，解旋酶把兩股拉開。","show":{"a":{"kind":"dna_replication"}}},{"say":"旁邊對照一下重點。","show":{"a":{"kind":"dna_replication"},"b":{"kind":"card","title":"岡崎片段","items":["延遲股一段一段接","最後由連接酶黏起來"]}}},{"say":"光進玻璃變慢，所以轉彎。","show":{"c":{"kind":"snell","n1":1,"n2":1.5,"angle":45}}},{"say":"三條光線同時到像的位置。","show":{"d":{"kind":"optics","f":10,"do":25}}},{"say":"電流分成兩路。","show":{"e":{"kind":"circuit","src":"V1 1 0 12\nR1 1 2 4\nR2 2 0 6\nR3 2 0 12"}}}]}
+{
+"title": "會動的過程圖",
+"frames": [
+{
+"say": "DNA 複製的時候，解旋酶把兩股拉開。",
+"show": {
+"a": {
+"kind": "dna_replication"
+}
+}
+},
+{
+"say": "旁邊對照一下重點。",
+"show": {
+"a": {
+"kind": "dna_replication"
+},
+"b": {
+"kind": "card",
+"title": "岡崎片段",
+"items": [
+"延遲股一段一段接",
+"最後由連接酶黏起來"
+]
+}
+}
+},
+{
+"say": "光進玻璃變慢，所以轉彎。",
+"show": {
+"c": {
+"kind": "snell",
+"n1": 1,
+"n2": 1.5,
+"angle": 45
+}
+}
+},
+{
+"say": "三條光線同時到像的位置。",
+"show": {
+"d": {
+"kind": "optics",
+"f": 10,
+"do": 25
+}
+}
+},
+{
+"say": "電流分成兩路。",
+"show": {
+"e": {
+"kind": "circuit",
+"src": "V1 1 0 12\nR1 1 2 4\nR2 2 0 6\nR3 2 0 12"
+}
+}
+},
+{
+"say": "大方塊切四塊，加上小方塊，剛好拼滿。",
+"show": {
+"f": {
+"kind": "pythagoras",
+"a": 3,
+"b": 4
+}
+}
+},
+{
+"say": "越切越細，縫隙越小。",
+"show": {
+"g": {
+"kind": "riemann",
+"f": "x^2",
+"a": 0,
+"b": 2
+}
+}
+},
+{
+"say": "核糖體一次讀三個字。",
+"show": {
+"h": {
+"kind": "dna"
+}
+}
+},
+{
+"say": "一層層問下去，再把答案帶回來。",
+"show": {
+"i": {
+"kind": "recursion"
+}
+}
+},
+{
+"say": "蛋白質的四級結構。",
+"show": {
+"j": {
+"kind": "protein"
+}
+}
+},
+{
+"say": "烏克麗麗只有四條弦。",
+"show": {
+"k": {
+"kind": "ukulele",
+"chord": "C"
+}
+}
+},
+{
+"say": "電場線從正到負。",
+"show": {
+"l": {
+"kind": "dipole"
+}
+}
+}
+]
+}
