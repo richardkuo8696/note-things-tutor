@@ -136,12 +136,17 @@
       if (!c) c = getComputedStyle(document.body).backgroundColor; const m = (c.match(/[\d.]+/g) || [255, 255, 255]).map(Number), lum = (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255;
       const bg = 'rgb(' + m[0] + ',' + m[1] + ',' + m[2] + ')'; if (el) { el.style.setProperty('--mxbg', bg); el.style.setProperty('--mxfg', lum < .42 ? '#f2f2f2' : '#111'); } return { dark: lum < .42, lum, bg }; } catch (e) { return { dark: false, lum: 1, bg: '#fff' }; } }
   const addCss = () => { if (!css.parentNode) document.head.appendChild(css); };
+  /* 進度更新：同一張卡就地改字和進度條。以前每次更新都拆掉重建，等於每配好一格音就退場＋進場一次，看起來一直跳（12/22 Richard 錄影） */
+  let quietMake = false;   /* 按了「在背景整理」或打開重播：進度小卡不再自己跳回來，整理好才通知 */
   function showCard(title, text, btns, bar, autoHide) {
+    if (card && card.isConnected && bar != null && card._bar && card._t === title && card._bs.length === (btns || []).length && card._bs.every((x, i) => x.textContent === btns[i][0])) {
+      if (card._p.textContent !== text) card._p.textContent = text;
+      card._bar.style.width = Math.round(bar * 100) + '%'; card._bs.forEach((x, i) => { x.onclick = btns[i][1]; }); return card; }
     addCss(); hideCard(); card = document.createElement('div'); card.className = 'mxCard'; card.setAttribute('role', 'dialog'); theme(card);
-    const b = document.createElement('b'); b.textContent = title; const p = document.createElement('p'); p.textContent = text; card.append(b, p);
-    if (bar != null) { const r = document.createElement('div'); r.className = 'mxBar'; r.innerHTML = '<i></i>'; r.firstChild.style.width = Math.round(bar * 100) + '%'; card.appendChild(r); }
+    const b = document.createElement('b'); b.textContent = title; const p = document.createElement('p'); p.textContent = text; card.append(b, p); card._t = title; card._p = p; card._bs = [];
+    if (bar != null) { const r = document.createElement('div'); r.className = 'mxBar'; r.innerHTML = '<i></i>'; card._bar = r.firstChild; card._bar.style.width = Math.round(bar * 100) + '%'; card.appendChild(r); }
     const row = document.createElement('div'); row.className = 'row';
-    (btns || []).forEach(([t, f], i) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'mxBtn' + (i === 0 ? ' pri' : ''); x.textContent = t; x.onclick = f; row.appendChild(x); });
+    (btns || []).forEach(([t, f], i) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'mxBtn' + (i === 0 ? ' pri' : ''); x.textContent = t; x.onclick = f; card._bs.push(x); row.appendChild(x); });
     if (row.children.length) card.appendChild(row); document.body.appendChild(card); const me = card; if (autoHide) setTimeout(() => { if (card === me) hideCard(); }, autoHide); return card; }
   function hideCard() { if (card) { card.remove(); card = null; } }
 
@@ -213,16 +218,16 @@ says 的數量要等於那一段的格數。不要其他文字。`;
   const making = new Set();
   async function make(id) {
     if (making.has(id)) return; making.add(id);
-    const prog = (t, x, btns) => showCard('整理精華影片中', t, btns || [['在背景整理', hideCard]], x);
+    quietMake = false; const prog = (t, x) => { if (!quietMake) showCard('整理精華影片中', t, [['在背景整理', () => { quietMake = true; hideCard(); }]], x); };
     try {
       const l = await FS.get(P.les(id)); if (!l || !l.segs || !l.segs.length) throw new Error('找不到這堂課的紀錄');
       prog('AI 正在挑重點、重排順序、寫串場…', .05); log('上課紀錄', '整理精華：Sonnet 寫精華稿');
-      const h = await script(l); const cl = clipTexts(h), N = cl.length, clips = new Array(N).fill(null); let k = 0, ok = 0;
+      const h = await script(l); const cl = clipTexts(h), N = cl.length, clips = new Array(N).fill(null); let k = 0, ok = 0, fin = 0;
       log('上課紀錄', '精華稿 ' + h.items.length + ' 段／' + N + ' 格，開始配音');
       const worker = async () => { for (;;) { const j = k++; if (j >= N) return; const c = cl[j];
         if (c.text) { let pcm = null; for (let t = 0; t < 2 && !pcm; t++) { try { pcm = await synth(c.text); } catch (e) { if (t) log('上課紀錄', '第 ' + (j + 1) + ' 格配音失敗：' + (e.message || e)); else await new Promise(r => setTimeout(r, 800)); } }
           if (pcm) { clips[j] = await encode(pcm); ok++; } }
-        prog('用你的聲音配音中（' + Math.min(N, j + 1) + '／' + N + ' 格）', .1 + .85 * (j + 1) / N); } };
+        fin++; prog('用你的聲音配音中（' + fin + '／' + N + ' 格）', .1 + .85 * fin / N); } };   /* 兩格同時配，誰先好不一定：數「完成幾格」，數字才不會倒退 */
       await Promise.all([worker(), worker()]);
       if (!ok && cl.some(c => c.text)) throw new Error('配音全部失敗（千問語音的通行密碼或聲音設定？）');
       h.clips = cl.map((c, j) => ({ i: c.i, k: c.k, text: c.text, dur: clips[j] ? clips[j].n / clips[j].sr : 1.2 }));
@@ -259,7 +264,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
     addEventListener('message', onMsg);
     return R; }
   const ccSync = () => { if (!R) return; const on2 = LSG('mixa_rec_cc') !== '0'; R.querySelector('.sub').classList.toggle('off', !on2); R.querySelector('[data-a=cc]').classList.toggle('on', on2); };
-  async function open(id, mode) { if (card && !exporting) hideCard(); root(); theme(R); R.style.display = 'flex'; ccSync(); if (!/#lessons/.test(location.hash)) try { history.replaceState(null, '', location.pathname + location.search + '#lessons'); } catch (e) {}
+  async function open(id, mode) { if (card && !exporting) hideCard(); quietMake = true; root(); theme(R); R.style.display = 'flex'; ccSync(); if (!/#lessons/.test(location.hash)) try { history.replaceState(null, '', location.pathname + location.search + '#lessons'); } catch (e) {}
     await flushNow(); if (id) openPl(id, mode || 'hl'); else showList(); }
   function close() { stopPl(); if (R) R.style.display = 'none'; if (/#lessons/.test(location.hash)) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
   async function showList() {
@@ -411,6 +416,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
       Object.entries(l.kin || {}).forEach(([key, spec]) => W2.postMessage({ cmd: 'kin', key, spec }, '*'));
       await new Promise(r2 => setTimeout(r2, 300));
       let fcss = ''; try { fcss = await HI.getFontEmbedCSS(stg); } catch (e) {}
+      /* 深色：舞台整個用反相濾鏡，底色交給它會被反成淺灰（標題也看不見），所以深色的底只由下面的 fillRect 鋪 */
       const cv = document.createElement('canvas'); cv.width = VW; cv.height = VH; const g = cv.getContext('2d');
       let fi = 0, cur = -1; const t0 = performance.now();
       for (const c of pn.clips) {
@@ -421,7 +427,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
           if (cancel) throw new Error('已取消'); if (err) throw err;
           SB.advance(1 / FPS);
           try { (SB.kin || new Map()).forEach(e => { if (!e.p) return; try { if (e.p.playing) e.p.pause(); e._t = (e._t || 0) + 1 / FPS; e.p.seek(e._t); } catch (x) {} }); } catch (x) {}
-          let im = null; try { im = await HI.toCanvas(stg, { width: VW, height: VH, pixelRatio: 1, backgroundColor: th.bg || '#fff', fontEmbedCSS: fcss || undefined, skipFonts: !fcss }); } catch (x) { im = null; }
+          let im = null; try { im = await HI.toCanvas(stg, { width: VW, height: VH, pixelRatio: 1, backgroundColor: th.dark ? undefined : th.bg || '#fff', fontEmbedCSS: fcss || undefined, skipFonts: !fcss }); } catch (x) { im = null; }
           if (im) { g.fillStyle = th.bg || '#fff'; g.fillRect(0, 0, VW, VH); g.drawImage(im, 0, 0, VW, VH); }
           const vf = new VideoFrame(cv, { timestamp: Math.round(fi * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); ve.encode(vf, { keyFrame: fi % (FPS * 3) === 0 }); vf.close(); fi++;
           while (ve.encodeQueueSize > 6) await new Promise(r2 => setTimeout(r2, 5));
