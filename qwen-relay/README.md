@@ -22,6 +22,14 @@
 - `GET /ping`、`/ws`（`?p=通行證`）→ 千問即時語音；聽寫按音訊秒數、念稿按字數記花費，到每日上限斷線（4429），單一連線最長 2 小時（4408）
 - `POST /ocr`（一頁圖 → 文字，qwen-vl-ocr）、`POST /ocr/sum`（逐頁文字 → 整份摘要、每頁一句、目錄，qwen-flash）→ 文字辨識；金鑰同 `DASHSCOPE_KEY`，花費算進同一個每日上限（`ocr.js`）
 
+## Claude 連接器（MCP，`mcp.js`，12/22）
+在 Claude App 寫好講義，直接送進平板。連接器網址：`https://qwen-relay.richardkuo8696.workers.dev/mcp`（登入方式 OAuth）。
+- Claude 呼叫 `send_handout`（標題、科目、版型標記全文）→ D1 收件匣 `mcp_items` → 平板檔案頁 `android/web/inbox.js` 每 30 秒 `GET /inbox`，用「一鍵生成講義」的排版畫成筆記本 → `POST /inbox/ack`。每台裝置各收一次。
+- 登入：`/mcp/authorize` → 網站 `mcp-connect.html`（要先登入 Note Things）按「允許」→ 一次性授權碼（PKCE）。只認 claude.ai／claude.com 的回呼網址。
+- 給 Claude 的權杖（`m1.` 開頭，1 小時，換發每次換新）只能用 `/mcp`，不能用 AI、檔案、用量。「登出所有裝置」或移出 `ALLOWED_EMAILS` 就失效。
+- 上限：一份 60,000 字、每人每天 40 份、收件匣 60 份；內容 30 天後刪。不呼叫 AI。
+- 選用變數 `NT_SITE`：網站網址（預設 https://note-things-tutor.pages.dev）。
+
 ## 網站
 Cloudflare Pages 專案接同一個 repo（根目錄 `/`、沒有建置指令）。`functions/_middleware.js` 讓整個網站要先登入（HttpOnly cookie `nt_sess`，由網站的 `/auth/session` 發，向這台伺服器的 `/me?lite=1` 確認、快取 60 秒；伺服器暫時掛掉時 12 小時內驗過的照樣放行），沒登入只看得到 `login.html`。
 
