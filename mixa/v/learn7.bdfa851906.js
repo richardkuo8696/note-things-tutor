@@ -3950,7 +3950,8 @@ const SBV=(()=>{
      每段都帶「現在在第幾節」，一節教完（sec_done）才往下一節；畫板上方一條大綱進度。換科目就重來。localStorage mixa_outline=0 關。 */
   const OLON=()=>LSG('mixa_outline')!=='0';
   const OL={sj:null,plans:null,secs:null,name:'',cur:0,skip:false};
-  window.__mixWhere=()=>{if(MAT.on&&MAT.items.length){const n=MAT.items.length,k=Math.min(MAT.cur+1,n);return '照講義教，現在第 '+k+' 題，全部 '+n+' 題'+(n>k?'，後面還有 '+(n-k)+' 題。':'，這是最後一題。');}
+  window.__mixWhere=()=>{const S=window.__solve;if(S&&S.on&&S.plan&&S.plan.steps&&LSG('mixa_solve')!=='0'){const n=S.plan.steps.length,k=S.cur;return '這題全部 '+n+' 步，'+(k<=0?'還沒開始。':k>=n?'都講完了。':'現在講到第 '+k+' 步，還有 '+(n-k)+' 步。');}
+    if(MAT.on&&MAT.items.length){const n=MAT.items.length,k=Math.min(MAT.cur+1,n);return '照講義教，現在第 '+k+' 題，全部 '+n+' 題'+(n>k?'，後面還有 '+(n-k)+' 題。':'，這是最後一題。');}
     if(!OL.secs||!OL.secs.length)return '';const n=OL.secs.length,k=OL.cur;if(k>=n)return '大綱的 '+n+' 節都教完了。';const r=OL.secs.slice(k+1).map(olT);return '現在在第 '+(k+1)+' 節，'+olT(OL.secs[k])+'。'+(r.length?'後面還有 '+r.length+' 節：'+r.slice(0,4).join('、')+'。':'這是最後一節。');};
   const olReset=()=>{PACE.v='';OL.plans=null;OL.secs=null;OL.name='';OL.cur=0;OL.skip=false;olDraw();};
   function olSync(){const sj=subjNow();if(OL.sj&&sj&&OL.sj!==sj){OL.sj=sj;
