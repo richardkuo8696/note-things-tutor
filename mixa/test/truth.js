@@ -47,7 +47,7 @@ const TXT = [
   [{ kind: 'atwood', m1: 3, m2: 2 }, ['(m₁ − m₂)g', '1×9.8 / 5 ＝ 1.96', '23.5 N', 'm₁ 比較重']],
   [{ kind: 'atwood', m1: 2, m2: 3 }, ['(m₂ − m₁)g', '1.96', 'm₂ 比較重']],
   [{ kind: 'incline', angle: 30, m: 2, mu: .2 }, ['mg sinθ ＝ 9.8 N', 'mg cosθ ＝ 17 N', '＝ 3.39 N', '3.2 m/s²']],
-  [{ kind: 'circular', m: 2, v: 3, r: 1.5 }, ['a = v²/r = 6', '12 N', '3.14 s']],
+  [{ kind: 'circular', m: 2, v: 3, r: 1.5 }, ['a ＝ v² / r ＝ 6', '12 N', '3.14 s']],
   [{ kind: 'lever', left: { w: 10, d: 2 }, right: { w: 5, d: 4 } }, ['10 N × 2 m（左）→ 逆時針 20', '平衡']],
   [{ kind: 'lever', items: [{ m: 4, d: -2 }, { m: 2, d: 3 }] }, ['78.4', '58.8', '左邊往下沉']],
   [{ kind: 'collision', m1: 2, m2: 1, v1: 3, v2: 0, type: 'elastic' }, ['v₁ ＝ 1，v₂ ＝ 4', '2×1 + 1×4 ＝ 6', '動能 9 J']],
