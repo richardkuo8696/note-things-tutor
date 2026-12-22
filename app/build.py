@@ -121,8 +121,29 @@ n = rep(n, '數學式用一般文字寫法（例如 x^2、sqrt(x)、∫、Σ、�
         '唯一例外是呼叫工具時填的內容（筆記本名稱、課程內容、版面文字、算式），那裡只用一般文字，不放 LaTeX。', 'app 筆記數學提示詞')
 n = rep(n, 'escH(maths[+k][1] ? "$$" + maths[+k][0] + "$$" : "$" + maths[+k][0] + "$")', 'escH(window.__nqMx ? window.__nqMx.plain(maths[+k][0]) : maths[+k][0])', 'app 筆記數學還沒排好時')
 n = rep(n, 'onClick:()=>void Gu(e.text)', 'onClick:()=>void Gu(window.__nqMx?window.__nqMx.copy(e.text):e.text)', 'app 筆記複製')
-NMATH = ('<style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqFmt :not(.nqDisp)>.nqM.ok{vertical-align:baseline;overflow:visible}</style>'
-         '<script>window.SB=window.SB||{};</script><script>\n' + R('mixa/mathtext.js') + '\n</script><script>\n' + R('app/notes-math.js') + '\n</script>')
+# 12/22 Richard（「改」）：公式庫與複習材料也排成真正的數學式。根因與做法寫在 app/notes-math-page.js
+n = rep(n, '用一行純文字寫出公式，使用 Unicode 數學符號（² ³ √ ∫ ∑ π θ ∂ ≤ ≥ ≠ → ′ ·），不要用 LaTeX。',
+        '用一行 LaTeX 寫出公式，前後各加一個 $，例如 "$F = \\\\\\\\frac{mv^2}{r}$"（JSON 字串裡每個反斜線都要寫兩個）。name 和 note 用一般文字，note 裡的符號也包在 $ 裡。', 'app 公式庫提示詞')
+n = rep(n, '數學式用 Unicode 符號（² ³ √ ∫ ∑ π θ ∂ ≤ ≥ → ′ ·）寫成純文字，不要用 LaTeX 或 $。',
+        '數學式與帶上下標的符號一律用 LaTeX 包在 $...$ 裡，例如 $x^2$、$\\\\\\\\frac{1}{2}mv^2$、$V_{CE}$（JSON 字串裡每個反斜線都要寫兩個）；一個 $...$ 不可跨行，$ 裡不要放中文，金額不要用 $。title 不放數學式。', 'app 複習材料提示詞')
+n = rep(n, 'text:yo(r,`text`,300),note:yo(r,`note`,120)', 'text:yo(r,`text`,600),note:yo(r,`note`,240)', 'app 公式庫長度')
+n = rep(n, 'Gc(e.q,1200),a:Gc(e.answer,800)', 'Gc(e.q,2400),a:Gc(e.answer,1600)', 'app 練習題長度')
+n = rep(n, 't.slice(0,1200),!1,n)', 't.slice(0,2400),!1,n)', 'app 練習題長度 2')
+n = rep(n, 'Gc(t.body,9e3)', 'Gc(t.body,15e3)', 'app 複習材料長度')
+n = rep(n, 'Mn=3e3,Nn=', 'Mn=9e3,Nn=', 'app 紙張文字長度')
+n = rep(n, 'pages:Kc(e,i,a)', 'pages:(await window.__nqPx?.load(),Kc(e,i,a))', 'app 分頁前先載入數學排版')
+n = rep(n, 'function En(e,t,n){let r=bn(),i=[],a=0;', 'function En(e,t,n){let q=window.__nqPx?.layout(e,t,n,{ctx:bn,font:vn,words:xn});if(q)return q;let r=bn(),i=[],a=0;r.textBaseline=`alphabetic`;', 'app 紙張數學排版')
+n = rep(n, 'e.fillText(i.text,n+i.indent,r+i.y);e.restore()}', 'i.runs?window.__nqPx.draw(e,i,n+i.indent,r+i.y,vn):e.fillText(i.text,n+i.indent,r+i.y);e.restore()}window.__nqTxtH=(e,t,n)=>/[$^_√∫∑]|sqrt/.test(e)?Tn(e,n,t).height:0;', 'app 紙張數學畫圖')
+n = rep(n, 'async function fn(e){await Promise.all(', 'async function fn(e){await window.__nqPx?.ready(e);await Promise.all(', 'app 縮圖與匯出等數學')
+n = rep(n, 'function ln(e){return sn.add(e),', 'function ln(e){window.__nqPx?.onReady(()=>{Cn.clear();for(let e of sn)e()});return sn.add(e),', 'app 數學載好重畫')
+n = rep(n, 'const estTxtH = (text, size, wpx) => {', 'const estTxtH = (text, size, wpx) => { const mh = window.__nqTxtH?.(String(text), size, wpx); if (mh) return mh + 12;', 'app 貼題目高度')
+n = rep(n, 'const texSVG = (tex, display)', 'window.__nqMJ = nqMath; const texSVG = (tex, display)', 'app 共用 MathJax')
+n = rep(n, 'e.text&&(0,R.jsx)(`code`,{children:e.text}),e.note&&(0,R.jsx)(`small`,{children:e.note})',
+        'e.text&&(0,R.jsx)(`code`,{className:`nqFx`,ref:t=>window.__nqFx?.(t,e.text,!0)}),e.note&&(0,R.jsx)(`small`,{ref:t=>window.__nqFx?.(t,e.note)})', 'app 公式庫顯示')
+n = rep(n, '[e.name,e.text,e.note,e.subject].join(` `)', '[e.name,e.text,window.__nqFx?.find(e.text),e.note,e.subject].join(` `)', 'app 公式庫搜尋')
+n = rep(n, 'var t = whole.trim(), v, ok = false;', 'var t = whole.trim(), v, ok = false; if (window.__nqMx && window.__nqMx.json) t = window.__nqMx.json(t);', 'app JSON 反斜線')
+NMATH = ('<style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqFmt :not(.nqDisp)>.nqM.ok{vertical-align:baseline;overflow:visible}code.nqFx{font-family:inherit;font-size:14px;word-break:normal;overflow-wrap:anywhere}.nqFxM svg{max-width:100%;height:auto;overflow:visible}</style>'
+         '<script>window.SB=window.SB||{};</script><script>\n' + R('mixa/mathtext.js') + '\n</script><script>\n' + R('app/notes-math.js') + '\n</script><script>\n' + R('app/notes-math-page.js') + '\n</script>')
 # 設定裡的金鑰與模型欄位藏起來（金鑰在伺服器、模型固定 Sonnet 5.6）
 NCSS = ('<style id="appNotesCss">h3:has(+#nqpKey),#nqpKey,#nqpKey+small,.row:has(#nqpSave),#nqpKs,h3:has(+#nqpModel),#nqpModel,#nqpQuickL,'
         '#nqpModel+small{display:none!important}</style>')

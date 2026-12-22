@@ -33,6 +33,8 @@
     function seq(end) { let out = [], last = null, argOf = false; while (i < T.length && T[i] !== end) { const c = T[i];
         if (/^\s+$/.test(c)) { i++; out.push(' '); continue; }
         if (c === '/' && last && !last.fn && !argOf) { i++; sp(); if (i >= T.length || T[i] === end) { out.push('/'); break; } const b = item(); while (out[out.length - 1] === ' ') out.pop();
+          /* (…)/2a、q/4πr 的分母是整串 2a；1/2mv^2 的 1/2 是係數，維持 1/2 */
+          if (/^\d/.test(b.inn) && !/^[\d.]+$/.test(last.inn)) while (/^[A-Za-zα-ω]{1,2}$/.test(T[i] || '') && !NOT.has(T[i])) b.inn += item().t;
           /* 3x^2/2：分子把緊鄰相乘的項一起收進來；sin x/x 這種函數名不併 */
           let num = last.inn; out.pop(); while (out.length && last.t[0] !== '(' && /^(?:[\w.α-ω]|.*\}$)/.test(out[out.length - 1]) && !/^\\(?:int|sum|cdot|times)/.test(out[out.length - 1])) num = out.pop() + num;
                     const f = '\\frac{' + num + '}{' + b.inn + '}'; out.push(f); last = { t: f, inn: f }; continue; }
@@ -56,7 +58,7 @@
 
   const money = t => !/[\\^_=]/.test(t) && (CJK.test(t) || /^\s*[\d.,]+\s+[A-Za-z]{3,}/.test(t));
   function line(L) { const pre = /^\s*(?:[-*•]\s+|\d+[.)、](?!\d)\s*|#{1,4}\s+)?/.exec(L)[0]; const s = L.slice(pre.length);
-    return pre + s.split(/(\$\$[^$]+\$\$|\$[^$\n]+\$|`[^`]*`|\*\*|https?:\/\/\S+)/).map((p, i) => { if (!(i % 2)) return wrapBare(p);
+    return pre + s.split(/(\$\$[^$]+\$\$|\$[^$\n]+\$|`[^`]*`|\*\*|https?:\/\/\S+)/).map((p, i) => { if (!(i % 2)) { const q = wrapBare(p); return q === p ? p : wrapBare(p.replace(/\$/g, '＄')); }
       if (p[0] === '$' && p[1] !== '$' && money(p.slice(1, -1))) return p.replace(/\$/g, '＄'); return p; }).join('').replace(/^(\s*)(?=\d+\.\d)/, '$1\u200b'); }   // 9.8 m/s 開頭的行不要被當成「9.」編號
   function fix(text, busy) { let s = String(text || ''); if (!/[$\\^_√∛∫∑]|sqrt/.test(s)) return s;
     s = s.replace(/\\\[([\s\S]+?)\\\]/g, (m, a) => '\n$$' + a.trim() + '$$\n').replace(/\\\((.+?)\\\)/g, (m, a) => '$' + a.trim() + '$');
