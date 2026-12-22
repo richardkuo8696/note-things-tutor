@@ -279,7 +279,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：A 測試版（Sonnet＋先接話）</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixVar='s';window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1921）
+/* Note Things Beta：三段式語音轉接層（build 1222.1930）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -16535,7 +16535,10 @@ const SBV=(()=>{
     return head+'\n【照講義教】學生沒提別的，就教編號 '+(k+1)+'。這一題教完、而且學生答對了（或確認懂了、說跳過）才加 "mat_done":true，最後一格預告下一題；要跳到別題就加 "mat_go":編號。學生問講義以外的事：簡短回答，再說我們回到這一題；但他說要改學別的主題，就照他說的教新主題，不要拉回來，並加 "mat_off":true。'+(p===k?pin:pin+'\n\n編號 '+(k+1)+' 原文：\n'+MAT.items[k].x.slice(0,4000));}
   /* 照講義教到一半說「我想學光合作用」（講義裡沒有的）：以前照講義的狀態一直開著，新主題拿不到大綱，說「繼續」又跳回講義。現在先放下，記住教到哪一題；說「照講義」再接回來 */
   function matOff(why){if(!MAT.on)return;MAT.on=false;MAT.held=MAT.cur;MAT.pin=-1;if(DRY)return;tlog('講義','先放下講義（'+why+'），停在 '+(MAT.items[MAT.cur]?MAT.items[MAT.cur].t:'最後'));olDraw();qDraw();}
-  function matLeave(u){if(!MAT.on||!MAT.items.length)return;const t=OPENT(u);if(t&&!MAT.items.some(x=>(x.t+x.x).includes(t)))matOff('學生要學「'+t+'」');}
+  /* 說「照講義教」：以前要等老師回答裡寫 mat_on 才算，所以第一段老師手上沒有那一題的原文（長的講義只送清單）。說得明白的由程式直接打開，原文這一段就帶上 */
+  const MATGO=u=>{u=cmdN(u);return u.length<=22&&/照|按|依|跟著|回到|繼續|接著|一題一題|從第一題|從頭/.test(u)&&/^(老師|請|你|可以|幫我|我想要?|我要|那|好|就|直接|現在|我們|先|然後)*(繼續|接著|回到|回去|回來|開始|從頭|從第一題)*(教|講|上|看|做)?(照|按|依|跟)?[著照]?(我?(的|上傳的|給你的)|這份|那份|這張|剛才(的|那份)?|剛剛(的|那份)?|原本的)*(講義|考卷|考古題|試卷)(上)?(的)?(內容|順序|題目)?(一題一題|從頭|從第一題|繼續|往下|開始|接著|來|慢慢)*(教|講|上|帶|練|做)?(我|下去|就好|好了|一遍|一次|吧|嗎|好嗎|好不好|謝謝)*$/.test(u);};
+  function matEnter(u){if(MAT.on||!MAT.items.length||!MATGO(u))return;const n=MAT.items.length;MAT.on=true;MAT.cur=/從頭|從第一題/.test(u)?qNext(-1):MAT.held>=0&&MAT.held<n?MAT.held:MAT.pin>=0?MAT.pin:qNext(-1);MAT.held=-1;MAT.pin=-1;MAT.idle=0;if(DRY)return;tlog('講義','學生說照講義教，從 '+(MAT.items[MAT.cur]?MAT.items[MAT.cur].t:'最後')+' 開始');olDraw();}
+  function matLeave(u){matEnter(u);if(!MAT.on||!MAT.items.length)return;const t=OPENT(u);if(t&&!MAT.items.some(x=>(x.t+x.x).includes(t)))matOff('學生要學「'+t+'」');}
   function matTake(sp,a){if(!MATON()||!sp||!MAT.items.length||sjOf(a)!==subjNow())return;let ch='';const n=MAT.items.length;if(sp.mat_q!=null&&!(a&&a.matQ))matQ(sp.mat_q,a||{});
     const go=parseInt(sp.mat_go,10);if(sp.mat_off===true&&MAT.on){matOff('學生改學別的');return;}if(sp.mat_on&&!MAT.on){MAT.on=true;MAT.cur=MAT.held>=0&&MAT.held<n?MAT.held:MAT.pin>=0?MAT.pin:qNext(-1);MAT.held=-1;ch='開始照講義教';}
     if(go>=1&&go<=n){MAT.on=true;MAT.cur=go-1;ch='跳到第 '+go+' 題';}
