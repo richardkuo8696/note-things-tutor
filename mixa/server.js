@@ -115,7 +115,8 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
       document.head.appendChild(st); const d = this.el = document.createElement('div'); d.id = 'ntTell'; d.setAttribute('role', 'status'); d.setAttribute('aria-live', 'polite');
       d.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/></svg><span></span>';
       d.addEventListener('click', e => { const b = e.target.closest('button'); this.clear(); if (b && this.run) { try { this.run(); } catch (x) {} } }); document.body.appendChild(d); return d; },
-    say(t, o) { o = o || {}; const d = this.mount(); if (!d || !t) return; this.id = o.id || ''; this.run = o.run; d.querySelector('span').textContent = t; const b = d.querySelector('button'); if (b) b.remove();
+    /* 一條線介面有自己的提示卡（app/tell.js），那時全部交給它，同一件事只說一次；它也看 #hint 和 #btToast，所以只有重新連線這種要另外告訴它 */
+    say(t, o) { o = o || {}; if (window.__lnTell) { if (o.id === 'net') window.__lnTell(t); return; } const d = this.mount(); if (!d || !t) return; this.id = o.id || ''; this.run = o.run; d.querySelector('span').textContent = t; const b = d.querySelector('button'); if (b) b.remove();
       if (o.act) { const n = document.createElement('button'); n.type = 'button'; n.textContent = o.act; d.appendChild(n); }
       /* 外框左上的膠囊、右上的「⋯」在窄畫面會擋到，往下移一排 */
       d.classList.toggle('lo', innerWidth < 1000 || document.body.classList.contains('v15m')); d.classList.add('on'); clearTimeout(this.tm); this.tm = setTimeout(() => this.clear(), o.ms || 5000); },
