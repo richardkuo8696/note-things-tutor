@@ -29,6 +29,11 @@ const Q = [
   /* 給了輸入不能被換成一行字；曲線圖上標的點和線都要在 */
   ['flipflop', { type: 'D', D: [1, 0, 1, 1] }, ['CLK', 'Q']], ['flipflop', { type: 'JK', J: [1, 0, 1], K: [0, 1, 1] }, ['CLK', 'J', 'K']], ['stat', { value: 95, unit: '%' }, ['95']], ['equilibrium', { K: 4, init: [1, 1000, 0] }, ['濃度']],
   ['plot', { f: 'x^2', x: [-3, 3], points: [{ x: 2, label: '甲點' }] }, ['甲點']], ['plot', { f: 'x^2', x: [-3, 3], marks: [{ x: 2, label: '甲點' }] }, ['甲點']], ['plot', { f: 'x^2', x: [-3, 3], points: ['甲(2,4)'] }, ['甲']], ['plot', { f: 'x^2', x: [-3, 3], points: [{ on: 'f', x: 1, label: '甲點' }] }, ['甲點']], ['plot', { f: 'x^2', x: [-3, 3], vline: 1, hline: 4 }, ['x = 1', 'y = 4']], ['plot', { f: '1/x', x: [-3, 3], asymptotes: ['x=0'] }, ['x = 0']],
+  /* 靠表格或規則推的字：表裡沒有就會編出錯的 */
+  ['irregular_verbs', { verbs: ['lay', 'lie', 'shrink', 'bind', 'seek'] }, ['laid', 'lain', 'shrunk', 'bound', 'sought'], ['layed', 'seeked', 'binded', 'shrinked']], ['comparative', { adj: 'fun' }, ['more fun'], ['funner']],
+  ['reported_speech', { direct: 'Are you busy now?', speaker: 'Mary' }, ['asked me if I was'], ['(that)', '?.']], ['reported_speech', { direct: 'Where do you live?', speaker: 'Tom' }, ['asked me where I lived']], ['reported_speech', { direct: 'Don’t open the door!', speaker: 'the teacher' }, ['told me not to open']], ['reported_speech', { direct: 'I am tired.', speaker: 'Tom' }, ['said (that)', 'tired']],
+  ['heating_curve', { substance: '酒精', melt: -114, boil: 78 }, ['84.6 kJ'], ['226.0']], ['heating_curve', { substance: '石蠟', melt: 55, boil: 370 }, ['示意'], ['kJ']], ['heating_curve', { mass: 100 }, ['226']],
+  ['direct_mapping', { lines: 4, blocks: [0, 4, 6] }, ['區塊 6', '標籤 1']], ['buoyancy', { rho_obj: 600, rho: 1000 }, ['60%'], [' N', '0.001']], ['standing_wave', { n: 3, L: 1.2, v: 240 }, ['300 Hz']], ['standing_wave', { n: 3, L: .5, v: 340, closed: true }, ['510 Hz']],
   ['phonics', { word: 'cake' }, ['e 不發音']], ['phonics', { word: 'ship' }, ['sh'], ['不發音']], ['osmosis', { left: '純水', right: '糖水' }, ['純水', '糖水', '水分子']], ['classical_conditioning', { cs: '燈光', us: '電擊', ur: '害怕' }, ['燈光', '制約前'], ['鈴聲', '食物']]
 ];
 (async () => {
