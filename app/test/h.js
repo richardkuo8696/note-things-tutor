@@ -27,9 +27,12 @@ const sseShow = q => ev('message_start', { type: 'message_start', message: { id:
 function kind(bd) { const sys = JSON.stringify(bd.system || ''); if (bd.max_tokens === 0) return 'warm'; if (/這次只要先接一句話|白板的畫面和正式講解要再幾秒/.test(sys)) return 'ack';
   if (/haiku/.test(bd.model)) { if (/科目分類|歸到左側/.test(sys)) return 'h-topic'; if (/關鍵詞/.test(sys)) return 'h-kt'; } if (/frames|分鏡|第 0 格/.test(sys)) return 'sbdraw'; if (bd.tools && bd.tools.length) return 'brain'; return /haiku/.test(bd.model) ? 'h-other' : 's-other'; }
 
+/* 內建假麥克風會一直嗶嗶叫，看音量的判斷永遠不算安靜；open({ quiet: 1 }) 換成一段無聲的錄音 */
+function quietWav() { const f = require('path').join(require('os').tmpdir(), 'nt-quiet.wav'), n = 96000, b = Buffer.alloc(44 + n); b.write('RIFF', 0); b.writeUInt32LE(36 + n, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(48000, 24); b.writeUInt32LE(96000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n, 40); require('fs').writeFileSync(f, b); return f; }
+
 async function open(o = {}) {
   const port = await serve(), T0 = Date.now();
-  const b = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
+  const b = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'].concat(o.quiet ? ['--use-file-for-fake-audio-capture=' + quietWav()] : []) });
   const ctx = await b.newContext({ storageState: o.state || undefined, viewport: { width: o.w || 1280, height: o.h || 800 }, deviceScaleFactor: o.dpr || +process.env.DPR || 1, isMobile: !!o.mob, hasTouch: o.touch !== false, colorScheme: o.dark ? 'dark' : 'light', serviceWorkers: 'block', permissions: ['microphone'], locale: 'zh-TW', timezoneId: 'Asia/Taipei' });
   await ctx.addInitScript(ls => { try { localStorage.setItem('nt_srv_sess', JSON.stringify({ token: 'x', exp: Date.now() + 9e9 })); localStorage.setItem('mic_sv', '0'); if (!sessionStorage.getItem('__t')) { sessionStorage.setItem('__t', '1'); for (const k in ls) localStorage.setItem(k, ls[k]); } } catch (e) {} }, o.ls || {});
   if (o.init) await ctx.addInitScript(o.init);

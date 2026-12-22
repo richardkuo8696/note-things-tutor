@@ -260,7 +260,7 @@ def resume_app(s):
     s = sub1(s, "function sendText(t){try{GT.userText();}catch(e){}window.__stuTx=t;if(!wantLive){pending=t;start();return;}",
              "function sendText(t){try{GT.userText();}catch(e){}window.__stuTx=t;if(!wantLive){pending=(pending&&pending!==t&&/^（我點了左側/.test(pending)?pending+'\\n':'')+t;start();return;}", '接續：點標籤後第一句一起送')
     s = sub1(s, "if(sj)topicTool(a);try{V15.plan(V15.tpName||sj,(V15.stu||{}).x);}catch(e){}}catch(e){console.warn('[v15] topic',e);}return {id:fc.id,name:fc.name,response:LSG('v15_nb_off')?{result:'ok'}:{result:'ok',scheduling:'SILENT'}};}",
-             "if(sj){const pc=cur&&cur.id;topicTool(a);try{if(window.__mixResume&&cur&&(cur.id!==pc||!__mixResume.armed())){__mixResume.picked(cur);tres=__mixResume.ctx();}}catch(e){}}try{V15.plan(V15.tpName||sj,(V15.stu||{}).x);}catch(e){}}catch(e){console.warn('[v15] topic',e);}const tr=tres?'ok。'+tres:'ok';return {id:fc.id,name:fc.name,response:LSG('v15_nb_off')?{result:tr}:{result:tr,scheduling:'SILENT'}};}",
+             "if(sj){const pc=cur&&cur.id;topicTool(a);try{if(window.__mixResume&&cur&&(cur.id!==pc||!__mixResume.armed())){__mixResume.picked(cur,1);tres=__mixResume.ctx();}}catch(e){}}try{V15.plan(V15.tpName||sj,(V15.stu||{}).x);}catch(e){}}catch(e){console.warn('[v15] topic',e);}const tr=tres?'ok。'+tres:'ok';return {id:fc.id,name:fc.name,response:LSG('v15_nb_off')?{result:tr}:{result:tr,scheduling:'SILENT'}};}",
              '接續：換標籤時告訴老師上次的進度')
     # 12/20 晚：tres 原本宣告在 try 裡、在外面用 → ReferenceError，整批工具回覆丟掉，老師呼叫 topic 的那回合卡住
     s = sub1(s, "if(fc.name==='topic'){try{const sj=String(a.subject||'').trim();",
