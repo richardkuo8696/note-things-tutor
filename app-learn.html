@@ -179,7 +179,7 @@ void main(){
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1732）
+/* Note Things Beta：三段式語音轉接層（build 1222.1734）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -308,6 +308,62 @@ function speakZH(src) {
     put(i, 1, c); i++; }
   map[s.length] = out.length;
   return { text: out, map }; }
+
+/* 念稿第一步（bridge.js 的 speakable 先呼叫，再處理 LaTeX）：LaTeX 的符號指令先換成符號，不然會整個被拿掉。檢查：node mixa/test/say.js */
+const ZH_TEX = { cap: '∩', cup: '∪', in: '∈', notin: '∉', subset: '⊂', subseteq: '⊆', emptyset: '∅', varnothing: '∅', forall: '∀', exists: '∃', land: '∧', wedge: '∧', lor: '∨', vee: '∨', neg: '¬', lnot: '¬', perp: '⊥', parallel: '∥', angle: '∠', triangle: '△', therefore: '∴', because: '∵', nabla: '∇', oint: '∮', equiv: '≡', propto: '∝', cong: '≅', iff: '⇔', Leftrightarrow: '⇔', leftrightarrow: '⇔', oplus: '⊕', mid: '|', vert: '|', lvert: '|', rvert: '|', arcsin: ' arcsin ', arccos: ' arccos ', arctan: ' arctan ', sec: ' sec ', csc: ' csc ', cot: ' cot ', max: ' max ', min: ' min ', det: ' det ' };
+function preTex(t) { if (!/\\/.test(t)) return t;
+  t = t.replace(/\\[dt]?frac\s*\{\s*(d(?:\^\{?2\}?)?|\\partial(?:\s*\^\{?2\}?)?)\s*([a-zA-Z]?)\s*\}\s*\{\s*(?:d|\\partial)\s*([a-z])\s*(?:\^\{?2\}?)?\s*\}/g, (m, d, y, x) => { const D = /partial/.test(d) ? '∂' : 'd', q = /2/.test(d) ? '²' : ''; return D + q + y + '/' + D + x + q + ' '; });
+  if (/\\begin\{[a-z]*(matrix|cases|aligned|array)/.test(t)) t = t.replace(/\s*&\s*/g, '，');
+  return t.replace(/\\([a-zA-Z]+)/g, (m, c) => ZH_TEX[c] || m).replace(/\^\s*\{?\s*(?:T|\\top)\s*\}?(?![a-zA-Z])/g, 'ᵀ'); }
+
+/* 第二步：speakZH 不認得的符號先寫成話。以前這些不是整個不念，就是念成別的意思
+   （P(A|B) 念成 P(AB)、C# 念成 C、¹⁴C 念成「的十四次方 C」、J/(mol·K) 念成「除以 mol 乘 K」） */
+const PZ_U = { m: '公尺', cm: '公分', mm: '毫米', km: '公里', nm: '奈米', s: '秒', ms: '毫秒', min: '分鐘', h: '小時', hr: '小時', g: '公克', kg: '公斤', mg: '毫克', mol: '莫耳', L: '公升', mL: '毫升', J: '焦耳', kJ: '千焦耳', N: '牛頓', kN: '千牛頓', W: '瓦特', kW: '千瓦', V: '伏特', kV: '千伏特', A: '安培', mA: '毫安培', C: '庫侖', F: '法拉', H: '亨利', T: '特斯拉', K: ' K ', '°C': '攝氏度', '℃': '攝氏度', 'Ω': '歐姆', Pa: '帕', kPa: '千帕', cal: '卡', kcal: '大卡', rad: '弧度', eV: '電子伏特', Wb: '韋伯', M: ' M ' };
+const PZ_UK = Object.keys(PZ_U).sort((a, b) => b.length - a.length).join('|'), PZ_1 = '(?:' + PZ_UK + ')(?:\\^?[23]|[²³])?', PZ_M = PZ_1 + '(?:[·⋅]' + PZ_1 + ')*', PZ_D = '(?:' + PZ_1 + '|\\(' + PZ_M + '\\))';
+const PZ_RE = new RegExp('(^|[\\d⁰¹²³⁴⁵⁶⁷⁸⁹] ?|[^A-Za-z0-9²³_/·)] ?)(' + PZ_M + ')((?:/' + PZ_D + ')*)(?![A-Za-z0-9/^(²³⁻])', 'g');
+const pzOne = u => { const m = /^(.*?)\^?([23²³])?$/.exec(u), z = PZ_U[m[1]] || m[1], p = m[2] ? /[2²]/.test(m[2]) ? '平方' : '立方' : ''; return !p ? z : /尺|分$|毫米|公里|奈米|^秒/.test(z) && z !== '公分鐘' ? p + z : z + p; };
+const pzMul = s => s.split(/[·⋅]/).map(pzOne).join('');
+const PZ_EL = { H: '氫', C: '碳', N: '氮', O: '氧', U: '鈾', K: '鉀', Co: '鈷', I: '碘', Na: '鈉', P: '磷', S: '硫', Cl: '氯', Ra: '鐳', Pu: '鈽', He: '氦', Th: '釷', Fe: '鐵', Sr: '鍶', Cs: '銫', Ar: '氬', Rn: '氡', Tc: '鎝', Pb: '鉛', Po: '釙' };
+const PZ_FR = { '½': '1/2', '⅓': '1/3', '⅔': '2/3', '¼': '1/4', '¾': '3/4', '⅕': '1/5', '⅖': '2/5', '⅗': '3/5', '⅘': '4/5', '⅙': '1/6', '⅚': '5/6', '⅛': '1/8', '⅜': '3/8', '⅝': '5/8', '⅞': '7/8' };
+const PZ_SY = { '∧': ' 而且 ', '∨': ' 或 ', '¬': ' 非 ', '∀': ' 對所有 ', '∃': ' 存在 ', '∉': ' 不屬於 ', '⊂': ' 包含於 ', '⊆': ' 包含於 ', '⊃': ' 包含 ', '⊇': ' 包含 ', '∅': '空集合', '∮': '封閉積分 ', '∴': '所以 ', '∵': '因為 ', '∝': ' 正比於 ', '≅': ' 全等於 ', '⇔': ' 若且唯若 ', '↔': ' 若且唯若 ', '⊕': ' XOR ', '∘': ' 合成 ', '△': '三角形 ', '⇌': ' 可逆反應 ', '⟶': '→', 'ᵀ': ' 轉置 ', '⁺': '正' };
+const PZ_SB = { 'ₙ': ' n ', 'ᵢ': ' i ', 'ⱼ': ' j ', 'ₖ': ' k ', 'ₘ': ' m ', 'ₜ': ' t ', 'ₓ': ' x ', 'ₐ': ' a ', 'ₑ': ' e ', 'ₚ': ' p ', 'ₛ': ' s ', 'ₒ': ' o ', 'ᵣ': ' r ', '₊': '加', '₋': '減' };
+const pzSD = s => Array.from(s, c => ({ '⁻': '-' })[c] || (ZH_SUP[c] || String('₀₁₂₃₄₅₆₇₈₉'.indexOf(c)))).join('');
+function preZH(t) { t = String(t == null ? '' : t);
+  const ch = /[A-Z][a-z]?[₂-₉]|[A-Z][a-z]?[²³]?[⁺⁻]/.test(t);
+  t = t
+    /* 直線：條件機率、集合、程式的「或者」 */
+    .replace(/\b(P|Pr)\s*\(([^()|]{1,20})\|([^()|]{1,20})\)/g, (m, p, a, b) => p + '(' + a.trim() + ' 給定 ' + b.trim() + ')')
+    .replace(/\{\s*([a-zA-Z])\s*[|:]\s*/g, '{所有的 $1，滿足 ').replace(/\s*\|\|\s*/g, ' 或者 ').replace(/\s*&&\s*/g, ' 而且 ').replace(/\s*!==?\s*/g, ' 不等於 ').replace(/\s*===?\s*(?=[^=\s])/g, ' = ').replace(/<=(?!>)/g, '≤').replace(/>=/g, '≥').replace(/\b([a-z])\+\+(?!\+)/g, '$1 加加').replace(/\b([a-z])--(?!-)/g, '$1 減減')
+    .replace(/\b(TCP|AC|CPU|SSL|HTTP|CD|Linux)\/(IP|DC|GPU|TLS|HTTPS|DVD|Unix)\b|\b(I)\/(O)\b/g, (m, a, b, c, d) => (a || c) + ' ' + (b || d))
+    /* 音名升降記號（要在拿掉 # 之前） */
+    .replace(/(^|[^A-Za-z])C#(?=[^#]{0,6}(程式|語言|\.NET))/g, '$1C sharp').replace(/(程式語言|程式) ?C#/g, '$1 C sharp').replace(/(^|[^A-Za-z#])([A-G])[#♯](?![A-Za-z#])/g, '$1升 $2').replace(/(^|[^A-Za-z])([A-G])♭/g, '$1降 $2')
+    /* 日期 */
+    .replace(/(^|\D)((?:19|20)\d\d)([/-])(\d{1,2})\3(\d{1,2})(?!\d)/g, '$1$2 年 $4 月 $5 日').replace(/(^|[^\d/])(1[0-2]|[1-9])\/(3[01]|[12]\d|[1-9])(?= ?(是[^，。]{0,3}節|那天|當天|（[一二三四五六日]）|\([一二三四五六日]\)))/g, '$1$2 月 $3 日')
+    /* 九位數以上 */
+    .replace(/(^|[^\d,.])(\d{1,3}(?:,\d{3}){2,3}|[1-9]\d{4,7}0{4})(?![\d,]|\.\d)/g, (m, a, n) => { const d = n.replace(/,/g, ''); if (d.length < 9) return m; const lo = d.slice(-8).replace(/^0+/, ''); return a + d.slice(0, -8) + '億' + (lo ? (lo.length < 8 ? '零' : '') + lo : ''); })
+    /* 帶分數、分數字元、1e-3、2x3 矩陣、1 : 2 */
+    .replace(/(\d)([½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞])/g, (m, a, f) => a + ' 又 ' + PZ_FR[f]).replace(/[½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]/g, f => PZ_FR[f] + ' ').replace(/(\d)[eE]([+-]?\d{1,3})(?![\dA-Za-z])/g, (m, a, e) => a + '×10^' + e.replace('+', '')).replace(/(^|[^\d.])(\d+) ?x ?(\d+)(?![\dA-Za-z])/g, (m, a, x, y) => x === '0' ? m : a + x + '×' + y).replace(/(\d)\s+:\s+(?=\d)/g, '$1:')
+    /* 同位素、立方根 */
+    .replace(/(^|[^A-Za-z0-9)\]）⁰¹²³⁴⁵⁶⁷⁸⁹₀-₉])([⁰¹²³⁴⁵⁶⁷⁸⁹]{1,3})[₀-₉]{0,3}([A-Z][a-z]?)(?![A-Za-z])/g, (m, a, n, e) => PZ_EL[e] ? a + PZ_EL[e] + (n.length > 2 ? Array.from(pzSD(n)).map(c => ZH_DG[+c]).join('') : pzSD(n) + ' ') : m)
+    .replace(/(?:³√|∛)\s*(\([^()]+\)|[\w.]+)/g, '$1 的立方根 ').replace(/(?:⁴√|∜)\s*(\([^()]+\)|[\w.]+)/g, '$1 的四次方根 ')
+    /* 微分、偏微分、梯度、定積分 */
+    .replace(/(?:d|∂)²([a-zA-Z])\s*\/\s*(?:d|∂)([a-z])²/g, (m, y, x) => y + ' 對 ' + x + (m[0] === 'd' ? ' 的二階導數 ' : ' 的二階偏導數 ')).replace(/∂([a-zA-Z])\s*\/\s*∂([a-z])/g, '$1 對 $2 的偏導數 ').replace(/∂\s*\/\s*∂([a-z])/g, '對 $1 偏微分 ').replace(/(^|[^A-Za-z])d\s*\/\s*d([a-z])(?![a-z])/g, '$1對 $2 微分 ').replace(/∇\s*[·⋅]\s*([A-Za-z])/g, '$1 的散度 ').replace(/∇\s*×\s*([A-Za-z])/g, '$1 的旋度 ').replace(/∇²\s*([A-Za-z])/g, '$1 的拉普拉斯 ').replace(/∇\s*([A-Za-z])/g, '$1 的梯度 ').replace(/∇/g, '梯度 ')
+    .replace(/∫\s*([₀-₉]+)\s*([⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ]+)/g, (m, a, b) => '從 ' + pzSD(a) + ' 到 ' + pzSD(b) + ' 積分 ')
+    /* 三角、對數 */
+    .replace(/\b(sin|cos|tan)\s*(?:⁻¹|\^\{?-1\}?)/g, 'arc$1 ').replace(/\b(sin|cos|tan|sec|csc|cot)\s*\^\s*\{?2\}?/g, '$1²').replace(/\blog_\{?(\d{1,2})\}?/g, (m, n) => 'log' + Array.from(n, c => '₀₁₂₃₄₅₆₇₈₉'[+c]).join('')).replace(/\blim\s+([a-z])\s*→/g, '極限 $1 趨近 ')
+    /* 複合單位：kJ/mol 念「千焦耳每莫耳」。沒有數字時，至少要有一個兩個字母以上的單位才算（m/V 是變數） */
+    .replace(PZ_RE, (m, a, n, d) => { if (!d && !/[·⋅]/.test(n)) return m; const x = n + d, num = /[\d⁰¹²³⁴⁵⁶⁷⁸⁹] ?$/.test(a); if (/^(m\/s(²|\^2)?|km\/h|rad\/s)$/.test(x) && num) return m;
+      if (!num && !/(^|[/·⋅(])(cm|mm|km|kg|mol|min|kJ|mL|Pa|rad)/.test(x)) return m; if (num && !/ $/.test(a) && /^[A-Za-z]([·⋅/][A-Za-z])+$/.test(x) && !/^(V\/m|N\/C|N\/m|J\/s|C\/s|J\/K|W\/m)$/.test(x)) return m; if (!d && !/^(N[·⋅]m|J[·⋅]s|A[·⋅]s|C[·⋅]m|V[·⋅]A|A[·⋅]h|W[·⋅]h|V[·⋅]s|T[·⋅]m.?)$/.test(x) && !/(kg|cm|mm|km|mol|min|Pa|kJ)/.test(x)) return m;
+      return a + pzMul(n) + (d.match(/\/(\([^()]*\)|[^/]+)/g) || []).map(q => '每' + q.slice(1).replace(/[()]/g, '').split(/[·⋅]/).map(pzOne).join('每')).join('') + ' '; })
+    .replace(/(\d+(?:\.\d+)?) ?°F/g, '華氏 $1 度').replace(/(\d) ?atm\b/g, '$1 大氣壓').replace(/(\d) ?kcal\b/g, '$1 大卡').replace(/(\d) ?cal\b/g, '$1 卡').replace(/(\d) ?kWh\b/g, '$1 千瓦小時').replace(/(\d) ?mmHg\b/g, '$1 毫米汞柱')
+    /* 階乘、次方的範圍：(x+1)² 要聽得出整個括號一起平方；−3² 是先平方再加負號 */
+    .replace(/(^|[^A-Za-z])([a-z])!(?![=A-Za-z])/g, '$1$2 階乘').replace(/(\([a-z] ?[-−+] ?\d\))!/g, '$1 階乘').replace(/\(([^()\u3400-\u9fff]{2,30})\)(?=\s*(?:[²³⁴⁵⁶⁷⁸⁹ⁿ]|\^))/g, '($1 括號)').replace(/(^|[=(+，：:]\s*)[-−]\s*(\d+(?:\.\d+)?|[a-z])(?=[²³])/g, '$1負的 $2')
+    /* 化學：反應箭頭念「生成」，H₁₂ 念「H 十二」 */
+    .replace(/([A-Za-z₀-₉)⁺⁻\d]|\([a-z]{1,2}\))\s*(?:→|⟶)\s*(?=\d*\s*[A-Z])/g, (m, a) => ch ? a + ' 生成 ' : m).replace(/([A-Z][a-z]?)([₁-₉][₀-₉])(?=[A-Z(]|\b|$)/g, (m, e, n) => ch ? e + zhInt(pzSD(n)) : m)
+    .replace(/([A-Za-z])\u0305/g, '$1 bar ').replace(/([A-Z])['′](?=[A-Z])/g, '$1 prime ').replace(/([a-z]) ?- ?([a-z])(?=\s*[=)+])/g, (m, a, b) => a + ' 減 ' + b).replace(/([=(+]\s*[a-z]) ?- ?([a-z])(?![a-z])/g, '$1 減 $2')
+    .replace(/≡(?=[^，。]{0,12}mod)/g, ' 同餘於 ').replace(/≡/g, ' 恆等於 ').replace(/([²³⁴⁵⁶⁷⁸⁹ⁿ₀-₉)])\s*\/\s*(?=[A-Za-z0-9(√πθ])/g, '$1 除以 ').replace(/0⁺/g, '0 的右邊').replace(/0⁻(?![⁰¹²³⁴⁵⁶⁷⁸⁹])/g, '0 的左邊');
+  t = t.replace(/(^|[^\d.,^A-Za-z)])2 ?(?=(?:毫|千|微|奈|百萬)?(?:公|升|米|莫耳|焦耳|牛頓|伏特|安培|瓦特|庫侖|帕|弧度|特斯拉|大氣壓|大卡|卡(?!\S)))/g, '$1兩');
+  return t.replace(/[∧∨¬∀∃∉⊂⊆⊃⊇∅∮∴∵∝≅⇔↔⊕∘△⇌⟶ᵀ]/g, c => PZ_SY[c]).replace(/[ₙᵢⱼₖₘₜₓₐₑₚₛₒᵣ₊₋]/g, c => PZ_SB[c]); }
 
 const VOICES = { EXAVITQu4vr4xnSDxMaL: 'Sarah（女）', FGY2WhTYpPnrIDTdsKH5: 'Laura（女）', cgSgspJ2msm6clMCkdW9: 'Jessica（女）', pFZP5JQG7iQjIQuC4Bku: 'Lily（女）', SAz9YHcvj6GT2YYXdXww: 'River（中性）', IKne3meq5aSn9XLyUdCD: 'Charlie（男）', bIHbv24MWmeRgasZH58o: 'Will（男）', nPczCjzI2devNBz1zQrb: 'Brian（男）', pqHfZKP75CyOlxlMGBBc: 'Bill（男）' };
 const BRAINS = { 'claude-sonnet-5-6': 'Sonnet 5.6', 'claude-opus-5-5': 'Opus 5.5', 'claude-haiku-5-5': 'Haiku 5.5' };
@@ -471,7 +527,7 @@ const texSay = t => { if (!/\\|\$/.test(t)) return t;
   return t.replace(/\\lim\s*_\{?\s*([^{}\\]*?)\s*\\(?:to|rightarrow)\s*([^{}\s]*)\s*\}?/g, (m, a, b) => ' ' + a.trim() + ' 趨近 ' + b + ' 時的極限 ').replace(/\\int\s*_\{?([^{}^]*)\}?\s*\^\{?([^{}\s]*)\}?/g, '從 $1 到 $2 積分 ').replace(/\\sum\s*_\{?([^{}^]*)\}?\s*\^\{?([^{}\s]*)\}?/g, '從 $1 到 $2 加總 ')
     .replace(/\^\s*\{?\\circ\}?/g, '°').replace(/\\prime/g, "'").replace(/\\int(?![a-zA-Z])/g, '積分 ').replace(/\\sum(?![a-zA-Z])/g, '總和 ').replace(/\\partial(?![a-zA-Z])/g, '偏 ').replace(/\\div(?![a-zA-Z])/g, '÷').replace(/\\(Rightarrow|implies)(?![a-zA-Z])/g, '，所以 ').replace(/\\(ne)(?![a-zA-Z])/g, '≠').replace(/\\(cdots|ldots|dots)(?![a-zA-Z])/g, '…').replace(/\\(rho|tau|varphi|epsilon|varepsilon|eta|nu|xi|psi|chi|kappa|zeta|Sigma|Phi)(?![a-zA-Z])/g, (m, c) => ({ rho: 'ρ', tau: 'τ', varphi: 'φ', epsilon: 'ε', varepsilon: 'ε', eta: 'η', nu: 'ν', xi: 'ξ', psi: 'ψ', chi: 'χ', kappa: 'κ', zeta: 'ζ', Sigma: 'Σ', Phi: 'Φ' })[c])
     .replace(/_\{([^{}]*)\}/g, '_$1').replace(/\^\{([^{}]*)\}/g, (m, a) => /^[\w-]+$/.test(a) ? '^' + a : '^(' + a + ')'); };
-const speakable = t => { t = texSay(String(t)); if (VAR()) t = t.replace(TOOL_RE, '$1'); t = t.replace(STAGE_RE, '').replace(META_RE, '').replace(WAIT_RE, '$1$6').replace(/\{=[^{}]*\}?/g, '').replace(/[{}]/g, ''); if (window.__vlab) { t = t.replace(/\\([a-zA-Z]+)/g, (m, c) => LTX[c] !== undefined ? LTX[c] : ''); ALIAS().forEach(([a, b]) => { t = t.split(a).join(b); }); }
+const speakable = t => { t = preZH(texSay(preTex(String(t)))); if (VAR()) t = t.replace(TOOL_RE, '$1'); t = t.replace(STAGE_RE, '').replace(META_RE, '').replace(WAIT_RE, '$1$6').replace(/\{=[^{}]*\}?/g, '').replace(/[{}]/g, ''); if (window.__vlab) { t = t.replace(/\\([a-zA-Z]+)/g, (m, c) => LTX[c] !== undefined ? LTX[c] : ''); ALIAS().forEach(([a, b]) => { t = t.split(a).join(b); }); }
   /* 去掉 Markdown 記號前先看是不是算式：3*5 不能變 35、3~5 天不能變三十五天 */
   t = t.replace(/(\d\s?)\*(?=\s?\d)/g, '$1×').replace(/(\d\s?)~(?=\s?\d)/g, '$1～').replace(/(^|[^|])\|([A-Za-z0-9+\-−^²³ ]{1,12})\|(?!\|)/g, '$1$2 的絕對值');
   t = speakZH(t.replace(/[*#`|~]/g, '').replace(/\$+/g, '').replace(/\\[a-zA-Z]+/g, '').replace(/[\u{1F000}-\u{1FAFF}☀-➿]/gu, '')).text.replace(/([\u3400-\u9fff])[ \t]+(?=[\u3400-\u9fff])/g, '$1');   /* 12/21：數字轉中文後前後留的空格（「做功 六十 焦耳」）拿掉，避免念的時候在那裡停頓 */
@@ -4904,7 +4960,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
 })();
 
 </script>
-<script id="mixaUi2" charset="utf-8" src="mixa/v/learn9.29dded8997.js"></script>
+<script id="mixaUi2" charset="utf-8" src="mixa/v/learn9.e921856506.js"></script>
 <script id="mixaSkin">
 /* MIX A 學習頁：每個風格自己的背景、質感、卡片（Richard 12/20 22:50 台灣）
    他說：「每個風格都要有自己的特色與質感，不要每次都通用同樣的半透明」；平板學習頁的外框不要是白色、透明白，要符合各風格的顏色。
