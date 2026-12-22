@@ -25,6 +25,22 @@ vsrc = R('v5/build.py')
 vg = {'__file__': os.path.join(ROOT, 'v5', 'build.py'), '__name__': 'v5b'}
 exec(compile(vsrc.replace('\nmain()\n', '\n'), 'v5/build.py', 'exec'), vg)
 
+# 家教模式（12/22 Richard：主畫面旁一顆按鈕，按了才像老師排課、上課；沒按跟原本一樣）。說明見 app/tutor-mode.md
+# 整段寫進頁面（App 的 APK 只包 app-*.html，不包外部小檔），平板、手機都放在最後面，不改 MIX A 核心。
+TUTOR = ''.join('<script id="%s">\n%s\n</script>' % (k, R('app/' + f)) for k, f in (('ntTutorPlan', 'tutor-plan.js'), ('ntTutorMode', 'tutor-mode.js')))
+if TUTOR.count('</script') != 2:
+    sys.exit('app/build.py: 家教模式的程式不可含 </script')
+if '【開課先給路線】' not in R('mixa.html') or '"no_plan":true）。' not in R('mixa.html'):
+    sys.exit('app/build.py: 開課給路線的提示改過，app/tutor-mode.js 的 NOPLAN 要一起改')
+
+
+def add_tutor(h):
+    k = h.rfind('</body>')
+    if k < 0:
+        sys.exit('app/build.py: 找不到 </body>')
+    return h[:k] + TUTOR + h[k:]
+
+
 # 學習頁：MIX A＋App 接線。BRIDGE 放 <head> 最前面（標成 App、接上外框的 NativeMode），伺服器登入程式（mixa/server.js）緊接在後
 t = g['build_tutor']()
 t = vg['no_manifest'](t)
@@ -49,9 +65,9 @@ t = t[:i] + vg['BRIDGE'] + MEDIA + t[i:]
 # 外框左上已有「並排」：學習頁左側欄裡 App 加的「主畫面」「並排」藏起來（「交辦 Claude」留著）
 # 學習頁變窄（並排或直拿，MIX A 換成手機版面 body.v15m）時，它最上面一排開關會跑到左上角、被外框的膠囊蓋住 → 往下移一排
 css = ('<style id="appCss">#ntGoNotes,#ntGoSplit,.mxDrv{display:none!important}'
-       'html body.v15m.v15m #v15depth,html body.v15m.v15m #qTog,html body.v15m.v15m #v15mute,html body.v15m.v15m #ntq{top:66px!important}html body.v15m.v15m #cmpHud{top:112px!important}</style>')
+       'html body.v15m.v15m #v15depth,html body.v15m.v15m #qTog,html body.v15m.v15m #v15mute,html body.v15m.v15m #ntq{top:66px!important}html body.v15m.v15m #cmpHud{top:112px!important}html body.v15m.v15m #nttBtn{top:66px!important}</style>')
 t = t.replace('</head>', css + '</head>', 1)
-open(os.path.join(ROOT, 'app-learn.html'), 'w', encoding='utf-8').write(t)
+open(os.path.join(ROOT, 'app-learn.html'), 'w', encoding='utf-8').write(add_tutor(t))
 
 # 筆記頁（12/20 Richard：右下角 AI 球點一下就開下方對話框直接問；不要長按選單（搜尋、框選）；走學習頁同一台伺服器、模型用 Sonnet 5.6）
 # 根本原因：筆記的 AI（window.claude.use("sample")）只在 localStorage 有 nqp:key 時才存在，網頁版又不能再有金鑰 → 對話框根本不會出現。
@@ -91,7 +107,7 @@ open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(n)
 # 手機正式版（tw.richard.v15，android-v15 外殼的 assets/index.html）：MIX A 原樣＋老師聲音走媒體音量
 m = R('mixa.html')
 j = m.find('<head>') + len('<head>')
-open(os.path.join(ROOT, 'app-phone.html'), 'w', encoding='utf-8').write(m[:j] + MEDIA + m[j:])
+open(os.path.join(ROOT, 'app-phone.html'), 'w', encoding='utf-8').write(add_tutor(m[:j] + MEDIA + m[j:]))
 
 # 外框
 sh = vg['icons'](R('v5/shell.html'))
