@@ -125,8 +125,14 @@
     try { parent.insertBefore(n, next && next.parentNode === parent ? next : null); if (vis(n) && area(n) >= 900) ghost(n, parent, next); }
     catch (x) {} finally { try { n.remove(); } catch (x) {} busy = false; }
   }
+  /* 改大小（並排進出、轉向）時十幾個元件一起換位置，每一批都強迫重算整頁樣式，並排動畫就卡住。
+     這段時間不做進退場（外框自己有整頁的過渡），停下來再一次補記「誰現在看得見」 */
+  let quietTo = 0, late = new Set(), lateT = 0;
+  addEventListener('resize', () => { quietTo = performance.now() + 900; }, true);
+  function catchUp() { lateT = 0; const L = late; late = new Set(); L.forEach(e => { if (!(e instanceof HTMLElement) || !e.isConnected || skip(e)) return; if (floating(e)) vis(e) ? shown.add(e) : shown.delete(e); for (const c of e.children) if (floating(c) && !skip(c) && vis(c)) shown.add(c); }); }
   const mo = new MutationObserver(ms => {
     if (busy) return;
+    if (performance.now() < quietTo) { for (const m of ms) { late.add(m.target); m.addedNodes.forEach(n => late.add(n)); } if (!lateT) lateT = setTimeout(catchUp, 1000); return; }
     const seen = new Set();
     for (const m of ms) {
       if (m.type !== 'childList') { if (seen.has(m.target)) continue; seen.add(m.target); }

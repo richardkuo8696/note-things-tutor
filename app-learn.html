@@ -157,12 +157,25 @@ void main(){
   const noTh = b => ({ ...b, messages: (b.messages || []).map(m => Array.isArray(m.content) && m.content.some(isTh) ? { ...m, content: m.content.filter(x => !isTh(x)) } : m).filter(m => !Array.isArray(m.content) || m.content.length) });
   async function send56(u, o, b) {
     if (b.thinking && b.thinking.type !== 'adaptive') { b = { ...b }; delete b.thinking; }
-    const go = x => F(u, { ...o, body: JSON.stringify(x) });
+    const go = x => sure(u, { ...o, body: JSON.stringify(x) });
     const r = await go(b); if (r.status !== 400) return r;
     let m = ''; try { m = String((await r.clone().json()).error.message || ''); } catch (e) {}
     if (/不開放/.test(m) && m.includes(S56)) return go({ ...noTh(b), model: 'claude-sonnet-5-5' });
     if (/thinking|different conversation/i.test(m) && (b.messages || []).some(x => Array.isArray(x.content) && x.content.some(isTh))) return go(noTh(b));
     return r; }
+  /* 12/22 抓 bug（B02）：上課中網路閃斷一下，學生那句話就不見了，還跳英文「Failed to fetch」。根因：連不上時沒有人重試。
+     所有 AI 請求都經過這裡，所以只在這裡處理一次：連不上（fetch 直接失敗，伺服器沒收到）就等網路回來再送，最多約 12 秒；被取消（插話、結束上課）立刻放棄。
+     有收到回應的（不管狀態碼）不重送，避免重複計費。 */
+  const nap = (ms, sg) => new Promise(ok => { const f = () => { clearTimeout(t); removeEventListener('online', f); sg && sg.removeEventListener('abort', f); ok(); }; const t = setTimeout(f, ms); addEventListener('online', f); sg && sg.addEventListener('abort', f); });
+  async function sure(u, o) {
+    const sg = o.signal, once = o.body && typeof o.body !== 'string';
+    for (let k = 0; ; k++) {
+      try { const r = await F(u, o); if (k) Tell.clear('net'); return r; }
+      catch (e) { if ((sg && sg.aborted) || (e && e.name === 'AbortError')) throw e;
+        if (once || k >= 4) { Tell.clear('net'); throw Object.assign(new Error('網路斷了，這句沒有送出去。連上後再說一次'), { offline: true }); }
+        Tell.say('網路不穩，正在重新連線', { id: 'net', ms: 15000 });
+        await nap(navigator.onLine === false ? 4000 : [400, 900, 2000, 3000][k], sg);
+        if (sg && sg.aborted) throw new DOMException('Aborted', 'AbortError'); } } }
   window.fetch = function (input, init) {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : (input && input.url) || '';
     if (!url.startsWith(API)) return F(input, init);
@@ -173,9 +186,59 @@ void main(){
     h.set('authorization', 'Bearer ' + t);
     const u2 = BASE + '/claude/' + url.slice(API.length), o2 = { ...init, headers: h, ...(input instanceof Request && !init.body ? { method: input.method, body: input.body, duplex: 'half' } : {}) };
     let b56 = null; if (typeof o2.body === 'string' && o2.body.includes(S56)) { try { b56 = JSON.parse(o2.body); } catch (e) {} if (b56 && b56.model !== S56) b56 = null; }
-    const p = b56 ? send56(u2, o2, b56) : F(u2, o2);
+    const p = b56 ? send56(u2, o2, b56) : sure(u2, o2);
     return p.then(r => { if (r.status === 401) { del('nt_srv_sess'); cookie(''); Gate.show('登入已失效，請重新登入'); } return r; });
   };
+
+  /* ---- 6：提醒（12/22 抓 bug B01、B03）----
+     根因：App 的提醒分散在三個地方，而且學生都看不到或看不懂：hint() 寫進 #hint，但主題樣式把 #hint 整個藏起來（麥克風被拒絕時畫面什麼都沒說）；
+     bridge 的錯誤寫進 #btToast，內容是「大腦錯誤 529 …」這種原始錯誤。
+     現在統一從這裡顯示一張小卡：說發生什麼事、可以怎麼做，需要時給一顆按鍵。其他檔案用 window.__ntNotice(文字, { id, ms, act, run })。 */
+  const APP = /; wv\)/.test(navigator.userAgent) || location.hostname === 'appassets.androidplatform.net';
+  const typeIn = () => { try { window.__mixText && window.__mixText.enter(true); } catch (e) {} };
+  const RULE = [
+    [/麥克風被拒絕|NotAllowed|Permission/i, () => ({ id: 'mic', t: APP ? '麥克風沒有開啟權限。到系統設定 → 應用程式 → Note Things → 權限，打開麥克風' : '麥克風被擋住了。點網址列左邊的圖示，把麥克風改成允許', act: '先用打字', run: typeIn, ms: 12000 })],
+    [/麥克風被別的程式占用|NotReadable/i, () => ({ id: 'mic', t: '麥克風正被別的 App 使用，關掉它再按一次', act: '先用打字', run: typeIn, ms: 10000 })],
+    [/麥克風打不開|NotFoundError/i, () => ({ id: 'mic', t: '找不到可以用的麥克風', act: '先用打字', run: typeIn, ms: 10000 })],
+    [/千問|語音連線|聽寫|念稿/, () => ({ id: 'voice', t: '語音暫時連不上。檢查網路後再按一次麥克風', act: '先用打字', run: typeIn, ms: 10000 })],
+    [/Failed to fetch|NetworkError|Load failed|網路斷了/i, () => ({ id: 'net', t: '網路斷了，這句沒有送出去。連上後再說一次', ms: 8000 })],
+    [/429|忙線|(大腦|串流)錯誤 ?(5\d\d|.*overloaded)/i, () => ({ id: 'busy', t: 'AI 老師現在有點忙，請再說一次', ms: 7000 })],
+    [/金鑰無效|大腦錯誤 401|還沒登入/, () => ({ id: 'auth', t: '登入過期了，請重新登入', ms: 7000 })],
+    [/大腦(錯誤|串流錯誤)/, () => ({ id: 'busy', t: '剛剛沒有接上，請再說一次', ms: 7000 })],
+    [/連線中斷/, () => ({ id: 'voice', t: '連線中斷了，按一下麥克風繼續', ms: 8000 })]
+  ];
+  const Tell = {
+    el: null, tm: 0, id: '',
+    mount() { if (this.el || !document.body) return this.el; const st = document.createElement('style');
+      st.textContent = `#btToast{display:none!important}
+#ntTell{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top,0px));translate:-50% 0;z-index:2147483100;display:flex;align-items:center;gap:10px;box-sizing:border-box;max-width:min(560px,calc(100vw - 32px));padding:10px 16px;border-radius:20px;
+background:var(--gdG,var(--pane,#fff));color:var(--gdInk,var(--ink,#1d1d1f));box-shadow:var(--gdGs,0 10px 30px -12px rgba(0,0,0,.4),0 0 0 .75px rgba(127,127,127,.28));-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
+font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pretty;opacity:0;scale:.96;visibility:hidden;transform:translateY(-10px);transition:opacity .22s ease,scale .3s cubic-bezier(.2,.9,.3,1.1),transform .3s cubic-bezier(.2,.9,.3,1.1),visibility 0s linear .3s}
+#ntTell.on{opacity:1;scale:1;visibility:visible;transform:none;transition-delay:0s}#ntTell.lo{top:max(70px,calc(env(safe-area-inset-top,0px) + 70px))}
+#ntTell svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--gdLn,var(--accent,#a87b29));stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#ntTell button{all:unset;box-sizing:border-box;flex:none;min-height:36px;display:grid;place-items:center;padding:0 14px;border-radius:18px;background:var(--gdM,var(--ink,#1d1d1f));color:var(--gdOn,var(--pane,#fff));font:600 13.5px/1 inherit;font-family:inherit;white-space:nowrap;cursor:pointer}
+@media (prefers-reduced-motion:reduce){#ntTell{transition:opacity .2s,visibility 0s linear .2s;transform:none;scale:1}}`;
+      document.head.appendChild(st); const d = this.el = document.createElement('div'); d.id = 'ntTell'; d.setAttribute('role', 'status'); d.setAttribute('aria-live', 'polite');
+      d.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/></svg><span></span>';
+      d.addEventListener('click', e => { const b = e.target.closest('button'); this.clear(); if (b && this.run) { try { this.run(); } catch (x) {} } }); document.body.appendChild(d); return d; },
+    say(t, o) { o = o || {}; const d = this.mount(); if (!d || !t) return; this.id = o.id || ''; this.run = o.run; d.querySelector('span').textContent = t; const b = d.querySelector('button'); if (b) b.remove();
+      if (o.act) { const n = document.createElement('button'); n.type = 'button'; n.textContent = o.act; d.appendChild(n); }
+      /* 外框左上的膠囊、右上的「⋯」在窄畫面會擋到，往下移一排 */
+      d.classList.toggle('lo', innerWidth < 1000 || document.body.classList.contains('v15m')); d.classList.add('on'); clearTimeout(this.tm); this.tm = setTimeout(() => this.clear(), o.ms || 5000); },
+    clear(id) { if (id && id !== this.id) return; clearTimeout(this.tm); this.id = ''; if (this.el) this.el.classList.remove('on'); },
+    raw(m) { const s = String(m || '').trim(); if (!s) return false; for (const [re, f] of RULE) if (re.test(s)) { const o = f(); this.say(o.t, o); return true; } return false; },
+    /* 監看舊的兩個出口：#hint 只轉出事的那幾種（平常的「連線中」「換你說」不用跳）；#btToast 全部轉 */
+    watch() { const see = (el, all) => { if (!el || el.__ntW) return; el.__ntW = 1; let last = ''; const f = () => { const s = el.textContent; if (all ? el.style.display === 'none' : s === last) { last = s; return; } last = s; if (!this.raw(s) && all && s) this.say(s, { ms: 5000 }); };
+        new MutationObserver(f).observe(el, { childList: true, characterData: true, subtree: true, attributes: !!all, attributeFilter: all ? ['style'] : undefined }); };
+      see(document.getElementById('hint'), false); const t = document.getElementById('btToast'); if (t) see(t, true); else { const m = new MutationObserver(() => { const x = document.getElementById('btToast'); if (x) { m.disconnect(); see(x, true); } }); m.observe(document.body, { childList: true }); } }
+  };
+  window.__ntNotice = (t, o) => Tell.say(t, o);
+  document.addEventListener('DOMContentLoaded', () => Tell.watch());
+  /* 沒有網路：說清楚還能做什麼，回來了也說一聲。筆記頁和學習頁都載入這支，藏著的那頁不說 */
+  const seen = () => { try { const f = window.frameElement; return !f || f.checkVisibility({ opacityProperty: true, visibilityProperty: true }); } catch (e) { return true; } };
+  let wasOff = false;
+  addEventListener('offline', () => { wasOff = true; if (seen()) Tell.say('沒有網路。筆記照樣能寫，AI 老師要等連上網', { id: 'off', ms: 8000 }); });
+  addEventListener('online', () => { if (wasOff && seen()) Tell.say('網路回來了', { id: 'off', ms: 2200 }); wasOff = false; });
 
   /* ---- 1：登入畫面 ---- */
   const Gate = {
@@ -315,7 +378,7 @@ void main(){
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1121）
+/* Note Things Beta：三段式語音轉接層（build 1222.1126）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -3895,7 +3958,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
     const s = srv(); if (!s) return Promise.resolve(null);
     if (inflight) return inflight;
     inflight = realFetch(s.base + '/usage', { headers: { authorization: 'Bearer ' + s.token() }, cache: 'no-store' })
-      .then(r => r.json()).then(j => { if (j && j.ok) { SV = j; SVt = now(); SVerr = ''; } else SVerr = (j && j.error) || '讀不到'; })
+      .then(r => r.json()).then(j => { if (j && j.ok && j.today && j.thisMonth) { SV = j; SVt = now(); SVerr = ''; } else SVerr = (j && j.error) || '讀不到'; })
       .catch(e => { SVerr = '連不到伺服器'; }).finally(() => { inflight = null; paint(); refreshPanel(); });
     return inflight;
   }
@@ -5307,7 +5370,7 @@ body.nt-split #inkBar{right:30px}body.nt-split #cvBar{right:30px!important}
     var s = document.getElementById('ntGoSplit'); if (s) s.classList.toggle('on', NT.mode() === 'split');
     document.body.classList.toggle('nt-split', NT.mode() === 'split');
   };
-  document.addEventListener('nt-mode', function () { paint(); try { dispatchEvent(new Event('resize')); } catch (e) {} });
+  document.addEventListener('nt-mode', function () { paint(); try { if (!window.__ntRz) dispatchEvent(new Event('resize')); } catch (e) {} });
   var start = function () {
     var rail = document.getElementById('rail'); if (!rail) return; place();
     new MutationObserver(place).observe(rail, { childList: true });
@@ -19511,8 +19574,14 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     try { parent.insertBefore(n, next && next.parentNode === parent ? next : null); if (vis(n) && area(n) >= 900) ghost(n, parent, next); }
     catch (x) {} finally { try { n.remove(); } catch (x) {} busy = false; }
   }
+  /* 改大小（並排進出、轉向）時十幾個元件一起換位置，每一批都強迫重算整頁樣式，並排動畫就卡住。
+     這段時間不做進退場（外框自己有整頁的過渡），停下來再一次補記「誰現在看得見」 */
+  let quietTo = 0, late = new Set(), lateT = 0;
+  addEventListener('resize', () => { quietTo = performance.now() + 900; }, true);
+  function catchUp() { lateT = 0; const L = late; late = new Set(); L.forEach(e => { if (!(e instanceof HTMLElement) || !e.isConnected || skip(e)) return; if (floating(e)) vis(e) ? shown.add(e) : shown.delete(e); for (const c of e.children) if (floating(c) && !skip(c) && vis(c)) shown.add(c); }); }
   const mo = new MutationObserver(ms => {
     if (busy) return;
+    if (performance.now() < quietTo) { for (const m of ms) { late.add(m.target); m.addedNodes.forEach(n => late.add(n)); } if (!lateT) lateT = setTimeout(catchUp, 1000); return; }
     const seen = new Set();
     for (const m of ms) {
       if (m.type !== 'childList') { if (seen.has(m.target)) continue; seen.add(m.target); }

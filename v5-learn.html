@@ -51,7 +51,7 @@
     const s = srv(); if (!s) return Promise.resolve(null);
     if (inflight) return inflight;
     inflight = realFetch(s.base + '/usage', { headers: { authorization: 'Bearer ' + s.token() }, cache: 'no-store' })
-      .then(r => r.json()).then(j => { if (j && j.ok) { SV = j; SVt = now(); SVerr = ''; } else SVerr = (j && j.error) || '讀不到'; })
+      .then(r => r.json()).then(j => { if (j && j.ok && j.today && j.thisMonth) { SV = j; SVt = now(); SVerr = ''; } else SVerr = (j && j.error) || '讀不到'; })
       .catch(e => { SVerr = '連不到伺服器'; }).finally(() => { inflight = null; paint(); refreshPanel(); });
     return inflight;
   }
@@ -1518,7 +1518,7 @@ body.nt-split #inkBar{right:30px}body.nt-split #cvBar{right:30px!important}
     var s = document.getElementById('ntGoSplit'); if (s) s.classList.toggle('on', NT.mode() === 'split');
     document.body.classList.toggle('nt-split', NT.mode() === 'split');
   };
-  document.addEventListener('nt-mode', function () { paint(); try { dispatchEvent(new Event('resize')); } catch (e) {} });
+  document.addEventListener('nt-mode', function () { paint(); try { if (!window.__ntRz) dispatchEvent(new Event('resize')); } catch (e) {} });
   var start = function () {
     var rail = document.getElementById('rail'); if (!rail) return; place();
     new MutationObserver(place).observe(rail, { childList: true });
