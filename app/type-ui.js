@@ -20,5 +20,7 @@
   const fix = () => { const t = $('qT'), p = $('qPanel'); if (!t || !p) return; const live = (() => { try { return !!(window.__qlive() || {}).want; } catch (e) { return false; } })(), ty = p.classList.contains('typing'); let s = t.dataset.raw || t.textContent;
     if (t.textContent !== t.dataset.now) s = t.dataset.raw = t.textContent;
     const n = ty ? (live ? '打字告訴老師' : '今天想學什麼？') : s.replace(/點左側同樣的書籤，或打字/, '').replace(/今天想學什麼？按「打字」告訴老師，或點下面/, '今天想學什麼？').replace(live ? /^今天想學.*/ : /$^/, '想問什麼？'); if (t.textContent !== n) t.textContent = n; t.dataset.now = n; };
+  /* 輸入框裡的字：還沒開始上課時沒有「回答」可言 */
+  const ph = () => { const i = $('qIn'); if (i) i.placeholder = B.classList.contains('u2home') ? '想學什麼都可以打在這裡' : '打字告訴老師，Enter 送出'; };
   const go = () => { const t = $('qT'), p = $('qPanel'); if (!t || !p) return setTimeout(go, 600); const o = new MutationObserver(fix); o.observe(t, { childList: true }); o.observe(p, { attributes: true, attributeFilter: ['class'] }); fix(); }; go();
 })();
