@@ -26,8 +26,11 @@
   html.ln body #nttBtn svg{flex:none}html.ln body #nttBtn span{transition:opacity .22s ease}html.ln body:not(.v15m):not(.u2home) #nttBtn span{opacity:0}
   html.ln body.v15m #v15kb #agPlus#agPlus{max-width:52px;max-height:52px;transition:width .48s ${EZ},height .48s ${EZ},max-width .48s ${EZ},max-height .48s ${EZ},opacity .22s ease,background .2s,rotate .4s!important}
   html.ln body.v15m #v15kb{transition:width .45s ${EZ},left .45s ${EZ},right .45s ${EZ},padding .45s ${EZ},gap .48s ${EZ}}
-  html.ln.lnGo body.v15m:not(.agnv):not(.agtype) #v15kb#v15kb{gap:0!important}
-  html.ln.lnGo body.v15m:not(.agnv):not(.agtype) #v15kb#v15kb #agPlus#agPlus#agPlus{width:0!important;height:0!important;max-width:0!important;max-height:0!important;margin:0!important;opacity:0;pointer-events:none;overflow:hidden}
+  /* 手機上課中「＋」留著：打字、拍照都在裡面，以前一開始上課就收掉，要先結束才能拍題目 */
+  html.ln body.v15m:is(.live,.v15m):not(.agnv):not(.agtype) #v15kb#v15kb#v15kb{gap:8px!important}
+  html.ln body.v15m:not(.agnv):not(.agtype) #v15kb#v15kb#v15kb #agPlus#agPlus#agPlus{width:52px!important;height:52px!important;max-width:52px!important;max-height:52px!important;opacity:1;pointer-events:auto}
+  html.ln body.v15m.v15land:not(.agnv):not(.agtype) #agMenu#agMenu{top:66px;bottom:auto!important;max-height:calc(100vh - 82px)!important}   /* 橫拿時膠囊是直的，用它的高度當底邊會把選單切掉一半 */
+  html.ln.lnS body.v15m #v15kb#v15kb #agPlus#agPlus#agPlus{pointer-events:none}
   html.ln.lnGo body.v15m:not(.agnv):not(.agtype):not(.v15land) #v15kb#v15kb #vbtn#vbtn#vbtn{flex:none!important;width:148px!important;height:52px!important;border-radius:26px!important}
   html.ln.lnGo body.v15m.v15land:not(.agnv):not(.agtype) #v15kb#v15kb #vbtn#vbtn#vbtn{flex:none!important;width:52px!important;height:96px!important;border-radius:26px!important}
   @media(prefers-reduced-motion:reduce){html.ln body :is(#vbtn#vbtn#vbtn#vbtn,#mxKb,#mxMicP,#cvBar,#nttBtn#nttBtn,#v15kb,#agPlus){transition:none!important}}`;
@@ -77,7 +80,7 @@
   const shut = () => setTimeout(() => { const p = inBar(); if (!p || phone()) return; back(); away = [run(p, [{ clipPath: open, opacity: 1, scale: 1, translate: '0 0' }, { clipPath: cap(p), opacity: 1, scale: 1, translate: '0 0' }], { duration: 230, fill: 'forwards' })]; setTimeout(back, 900); }, 0);
   addEventListener('click', e => { if (!e.target.closest) return; if (e.target.closest('#mxKb')) gather(); else if (e.target.closest('.mxVoice') && quiet()) shut(); }, true);
   let q0 = quiet();
-  const mode = () => { const q = quiet(); if (q === q0) return; q0 = q; const old = plus(); back(); LN.tick(); if (phone()) return; fly(old);
+  const mode = () => { const q = quiet(); if (q === q0) return; q0 = q; const old = plus(); back(); LN.tick(); if (phone()) return; run($('cvBar'), [{ opacity: 0, translate: q ? '0 -8px' : '0 8px' }, { opacity: 0, translate: q ? '0 -8px' : '0 8px', offset: .3 }, {}], { duration: 420 }); fly(old);
     if (q) { const p = inBar(); p && run(p, [{ clipPath: cap(p) }, { clipPath: open }], { duration: 420 }); }
     else { follow(); const v = $('vbtn'), o = v && v.offsetParent, x = o ? o.getBoundingClientRect().left + v.offsetLeft + v.offsetWidth / 2 : innerWidth / 2; [$('mxKb'), $('mxMicP')].filter(box).forEach(e => run(e, [{ translate: mid(e, x) * .8 + 'px 0', scale: .6, opacity: 0 }, { opacity: 1, offset: .4 }, {}], { duration: 380 })); } };
 
