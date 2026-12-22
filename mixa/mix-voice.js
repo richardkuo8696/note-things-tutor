@@ -551,7 +551,7 @@ const SBV=(()=>{
       if(qEl&&qEl.parentNode!==ov)qEl=null;if(!qEl){qEl=document.createElement('div');qEl.id='sbQorig';const hd=document.createElement('button');hd.type='button';const bd=document.createElement('div');qEl.append(hd,bd);ov.appendChild(qEl);
         hd.onclick=e=>{e.stopPropagation();qMode=(qMode+1)%3;qDraw();};}
       const th=dkNow(),fg=th.dark?'#f4f4f5':'#18181b',sub=th.dark?'#a1a1aa':'#71717a',line=th.dark?'rgba(255,255,255,.14)':'#e4e4e7';
-      qEl.style.cssText='position:absolute;left:0;right:0;z-index:2;border-bottom:1px solid '+line+';background:'+th.bg+';color:'+fg+';font:15px/1.6 system-ui,-apple-system,"Noto Sans TC",sans-serif;box-sizing:border-box';
+      qEl.style.cssText='pointer-events:auto;position:absolute;left:0;right:0;z-index:2;border-bottom:1px solid '+line+';background:'+th.bg+';color:'+fg+';font:15px/1.6 system-ui,-apple-system,"Noto Sans TC",sans-serif;box-sizing:border-box';
       const hd=qEl.firstChild,bd=qEl.lastChild;hd.style.cssText='display:flex;width:100%;height:30px;align-items:center;gap:8px;padding:0 14px;border:0;background:none;color:'+sub+';font:600 13px/1 system-ui,-apple-system,"Noto Sans TC",sans-serif;cursor:pointer;text-align:left';
       hd.textContent='';const a=document.createElement('span');a.textContent='題目原文　'+it.t;a.style.cssText='flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';const c=document.createElement('span');c.textContent=['展開','收起','顯示'][qMode];hd.append(a,c);
       bd.style.cssText='padding:0 14px 10px;box-sizing:border-box;overflow:auto;-webkit-overflow-scrolling:touch;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text';
