@@ -887,7 +887,7 @@
     const R0 = (r => r && (isNaN(r[0]) || isNaN(r[1]) || r[0] === -Infinity && r[1] === Infinity) ? null : r)(rng()), hc = col(p.color || '藍', 0);
     const axis = (x0, x1, k) => el('path', { d: `M${x0},${base} H${x1}`, stroke: INK, 'stroke-width': 2, fill: 'none', 'marker-end': marker(sv, INK), 'data-k': k }, sv);
     /* ---- 盒鬚圖 ---- */
-    if (/box/.test(ty)) { const its = arr(p.items || p.groups || (p.data || p.min != null ? [p] : [])).map((it, i) => { const d = arr(it.data || it.values).map(num).sort((a, b) => a - b), qt = q => { if (!d.length) return 0; const h = (d.length - 1) * q, lo = Math.floor(h); return d[lo] + (d[Math.min(lo + 1, d.length - 1)] - d[lo]) * (h - lo); };
+    if (/box/.test(ty)) { const its = arr(p.items || p.groups || (p.data || p.min != null ? [p] : [])).map((it, i) => { const d = arr(it.data || it.values).map(num).sort((a, b) => a - b), qt = q => { if (!d.length) return 0; /* 課本的百分位數：n×q 不是整數就取下一個，是整數就和下一個平均（以前用試算表的內插法，答案和課本不同） */ const h = d.length * q, i0 = Math.ceil(h - 1e-9) - 1; return Math.abs(h - Math.round(h)) < 1e-9 ? (d[Math.max(0, i0)] + d[Math.min(i0 + 1, d.length - 1)]) / 2 : d[Math.max(0, i0)]; };
         let f = d.length ? { min: d[0], q1: qt(.25), med: qt(.5), q3: qt(.75), max: d[d.length - 1] } : { min: num(it.min), q1: num(it.q1), med: num(it.median != null ? it.median : it.med), q3: num(it.q3), max: num(it.max) }, out = [];
         if (d.length && it.outliers !== false) { const iqr = f.q3 - f.q1, lo = f.q1 - 1.5 * iqr, hi = f.q3 + 1.5 * iqr; out = d.filter(v => v < lo || v > hi); const inn = d.filter(v => v >= lo && v <= hi); if (inn.length) { f.min = inn[0]; f.max = inn[inn.length - 1]; } }
         return { f, out, label: it.label || it.name || '', c: col(it.color, i) }; });
@@ -2317,7 +2317,7 @@
      → 引擎依軌道高度 h(x) 用 v＝√(2g(h₀−h)) 算出球每一刻的速度，球照真實快慢滑過軌道（低處快、高處慢），
        旁邊動能 K、位能 U、總能 E 三根長條同步此消彼長（總和不變；給 friction 會慢慢少掉變熱） ---------- */
   R.energycons = async p => {
-    const sv = el('svg', {}), aw = AW(), ph = aw < 760, g = 9.8, m = num(p.m || p.mass || 1) || 1, fr = Math.max(0, Math.min(.5, num(p.friction || 0)));
+    const sv = el('svg', {}), aw = AW(), ph = aw < 760, g = num(p.g) || 9.8, m = num(p.m || p.mass || 1) || 1, fr = Math.max(0, Math.min(.5, num(p.friction || 0)));
     let hs = p.heights || p.track, why = ''; const f2 = v => String(+(+v).toFixed(2));
     /* 只給高度（或只給速度）：畫一條滑下來的坡，直接算到底的速度 */ if (!Array.isArray(hs)) { const h1 = num(hs != null ? hs : p.h ?? p.height), v1 = num(p.v ?? p.v0 ?? p.speed); if (h1 > 0) { hs = [h1, 0, 0]; if (!fr) why = `mgh = ½mv²：${f2(m * g * h1)} J 全部變成動能，到底 v = √(2gh) = ${f2(Math.sqrt(2 * g * h1))} m/s`; } else if (v1 > 0) { const q = +(v1 * v1 / 2 / g).toFixed(2); hs = [q, 0, 0, q]; why = `½mv² = mgh：動能 ${f2(m * v1 * v1 / 2)} J，可以爬到 h = v²/2g = ${f2(q)} m`; } else hs = [10, 2, 6, 1, 4]; } if (hs.length < 2) hs = [hs[0], 0]; hs = hs.map(num).slice(0, 8); const n = hs.length, W = Math.min(ph ? aw - 40 : 540, 580), H = ph ? 200 : 300, top = 40, hm = Math.max(...hs) * 1.1, X = u => u * W, Y = h => top + H - h / hm * H;
     /* 平滑軌道：cos 內插 */ const hAt = u => { const t = u * (n - 1), i = Math.min(n - 2, Math.floor(t)), f = t - i, w = (1 - Math.cos(Math.PI * f)) / 2; return hs[i] * (1 - w) + hs[i + 1] * w; }, M = 400, us = Array.from({ length: M + 1 }, (_, i) => i / M);
