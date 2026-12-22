@@ -92,7 +92,7 @@
         const r = await B.claude({ model: B.HAIKU, max_tokens: 8000, system: [{ type: 'text', text: SYS }], messages: [{ role: 'user', content: msg }] });
         if (r.stop === 'max_tokens') throw new Error('寫太長被截斷（' + k + '）');   /* 12/20：以前上限 3000，檔案變長後每次都寫到一半被切，JSON 沒收尾 →「格式不對」 */
         const raw = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join(''), m = raw.match(/\{[\s\S]*\}/);
-        const o = m ? JSON.parse(m[0]) : null; if (!o) throw new Error('格式不對');
+        const o = m ? (window.__mixJ || JSON.parse)(m[0]) : null; if (!o) throw new Error('格式不對');
         /* 學生自己寫的行（我：）就算 AI 漏了也補回來 */
         /* 12/20 稽核：以前把漏掉的「我：」行補在最後、再從尾巴截字數，最先被截掉的正是學生自己寫的行。現在先留學生的行，字數只從 AI 寫的部分扣 */
         const keepMine = (prev, next, n) => { const mine = String(prev || '').split('\n').filter(l => /^\s*我：/.test(l) && !String(next).includes(l.trim())).join('\n');
@@ -246,7 +246,7 @@
       const have = D.skills.map(k => '「' + k.name + '」\n' + k.text).join('\n\n') || '（還沒有）';
       const msg = '學生的原話：' + String(a.what || a.request || '').slice(0, 500) + '\nscope：' + (a.scope || 'auto') + '\n科目：' + (subj() || '未定') + '\n\n已經有的 skill：\n' + have + '\n\n這堂課的對話紀錄：\n' + (log2 || '（還沒有）');
       const r = await B.claude({ model: B.HAIKU, max_tokens: 2000, system: [{ type: 'text', text: SK_SYS }], messages: [{ role: 'user', content: msg }] });
-      const raw = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join(''), m = raw.match(/\{[\s\S]*\}/), o = m ? JSON.parse(m[0]) : null;
+      const raw = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join(''), m = raw.match(/\{[\s\S]*\}/), o = m ? (window.__mixJ || JSON.parse)(m[0]) : null;
       if (!o || !String(o.text || '').trim()) throw new Error('格式不對');
       const name = cap(o.name || '我的教學 skill', 20), rp = String(o.replace || '').trim();
       const i = D.skills.findIndex(k => k.name === rp || k.name === name), sk = { name, text: cap(o.text, SK_MAX + 300), on: true, subj: subj(), all: o.all !== false, upd: Date.now() };
