@@ -297,7 +297,20 @@ def variant_fix(s):
     （B 版全部 Haiku 12/20 試過後放棄）"""
     s = sub1(s, "const ac=timeout?new AbortController():null,tmo=ac?setTimeout(()=>ac.abort(),timeout):0;",
              "const ac=timeout?new AbortController():null,tmo=ac?setTimeout(()=>ac.abort(),timeout):0;if(meta&&ac)meta.abort=()=>{try{ac.abort();}catch(e){}};", '測試版 A：接話寫完就停')
-    s = sub1(s, "else if(/sonnet/.test(m)&&task==='draw'&&", "else if(/sonnet/.test(m)&&task==='sback')body.thinking={type:'between_tools'};else if(/sonnet/.test(m)&&task==='draw'&&", '測試版 A：接話不思考')
+    s = sub1(s, "else if(/sonnet-5-5/.test(m)&&task==='draw'&&", "else if(/sonnet-5-5/.test(m)&&task==='sback')body.thinking={type:'between_tools'};else if(/sonnet-5-5/.test(m)&&task==='draw'&&", '測試版 A：接話不思考')
+    return s
+
+
+def sonnet56(s):
+    """12/22 Richard：思考用的 Sonnet 換 5.6（正式版 mixa.html 與 app-*.html；主線 index.html、舊版頁面不動）。
+    5.5 只留在價目表裡，給 A 測試版的「接話」用（5.6 不能關思考，接話要不思考才夠快）。設定裡以前選 5.5 的自動當成 5.6。"""
+    s = s.replace('claude-sonnet-5-5', 'claude-sonnet-5-6').replace('Sonnet 5.5', 'Sonnet 5.6')
+    s = sub1(s, "'claude-sonnet-5-6':{n:'Sonnet 5.6',i:2,o:10,cr:0.20},", "'claude-sonnet-5-6':{n:'Sonnet 5.6',i:2,o:10,cr:0.20},'claude-sonnet-5-5':{n:'Sonnet 5.5',i:2,o:10,cr:0.20},", 'Sonnet 5.6：價目表')
+    s = sub1(s, "if(set==='claude-opus-5-5')set=", "if(set==='claude-opus-5-5'||set==='claude-sonnet-5-5')set=", 'Sonnet 5.6：舊設定')
+    s = sub1(s, "else if(/sonnet/.test(m)&&task==='draw'&&", "else if(/sonnet-5-5/.test(m)&&task==='draw'&&", 'Sonnet 5.6：畫圖不送 between_tools')
+    # 無語音文字老師：同一句話來回呼叫工具時系統提示要固定（裡面有現在時間、待辦），不然 5.6 會拒收前面的思考；思考也算輸出，上限放寬
+    s = sub1(s, "const m=MODEL(t,img);let say='';", "const m=MODEL(t,img),sys0=TSYS()+'\\n'+ctx();let say='';", 'Sonnet 5.6：文字老師系統提示')
+    s = sub1(s, "max_tokens:900,output_config:{effort:'low'},system:[{type:'text',text:TSYS()+'\\n'+ctx(),", "max_tokens:2500,output_config:{effort:'low'},system:[{type:'text',text:sys0,", 'Sonnet 5.6：文字老師固定提示')
     return s
 
 
@@ -321,7 +334,7 @@ def usage_fix(s):
 
 
 def page():
-    s = (ROOT / 'index.html').read_text(encoding='utf8')
+    s = sonnet56((ROOT / 'index.html').read_text(encoding='utf8'))
     # 外層頁面內嵌的 Kinema 換成最新的 engine/dist/kinema.js（Haiku 的元件說明、K.validate 要跟 iframe 裡畫圖的同一版；正式主線不動）
     spec2 = importlib.util.spec_from_file_location('v15_build', ROOT / 'v15' / 'build.py')
     v15b = importlib.util.module_from_spec(spec2); spec2.loader.exec_module(v15b)

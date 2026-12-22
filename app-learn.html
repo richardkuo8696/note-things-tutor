@@ -47,6 +47,20 @@
 
   /* ---- 2：Claude 請求改走伺服器 ---- */
   const F = F0, API = 'https://api.anthropic.com/';
+  /* 12/22 Richard：思考用的 Sonnet 換成 5.6。5.6 跟 5.5 有兩點不同，集中在這裡處理，各頁面不用各改一份：
+     1. 不能關思考（between_tools／disabled 會 400）→ 拿掉這個設定，思考多少由 effort 決定。
+     2. 之前的對話、系統提示、工具只要改過，帶回去的 thinking 區塊就會 400 → 被拒時拿掉 thinking 區塊重送一次。
+     伺服器還沒放行 5.6（剛更新的那幾分鐘）→ 這次先用 5.5。 */
+  const S56 = 'claude-sonnet-5-6', isTh = b => !!b && (b.type === 'thinking' || b.type === 'redacted_thinking');
+  const noTh = b => ({ ...b, messages: (b.messages || []).map(m => Array.isArray(m.content) && m.content.some(isTh) ? { ...m, content: m.content.filter(x => !isTh(x)) } : m).filter(m => !Array.isArray(m.content) || m.content.length) });
+  async function send56(u, o, b) {
+    if (b.thinking && b.thinking.type !== 'adaptive') { b = { ...b }; delete b.thinking; }
+    const go = x => F(u, { ...o, body: JSON.stringify(x) });
+    const r = await go(b); if (r.status !== 400) return r;
+    let m = ''; try { m = String((await r.clone().json()).error.message || ''); } catch (e) {}
+    if (/不開放/.test(m) && m.includes(S56)) return go({ ...noTh(b), model: 'claude-sonnet-5-5' });
+    if (/thinking|different conversation/i.test(m) && (b.messages || []).some(x => Array.isArray(x.content) && x.content.some(isTh))) return go(noTh(b));
+    return r; }
   window.fetch = function (input, init) {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : (input && input.url) || '';
     if (!url.startsWith(API)) return F(input, init);
@@ -55,7 +69,9 @@
     ['x-api-key', 'anthropic-dangerous-direct-browser-access'].forEach(k => h.delete(k));
     const t = tok(); if (!t) { Gate.show(); return Promise.reject(new Error('還沒登入：請先登入 Note Things')); }
     h.set('authorization', 'Bearer ' + t);
-    const p = F(BASE + '/claude/' + url.slice(API.length), { ...init, headers: h, ...(input instanceof Request && !init.body ? { method: input.method, body: input.body, duplex: 'half' } : {}) });
+    const u2 = BASE + '/claude/' + url.slice(API.length), o2 = { ...init, headers: h, ...(input instanceof Request && !init.body ? { method: input.method, body: input.body, duplex: 'half' } : {}) };
+    let b56 = null; if (typeof o2.body === 'string' && o2.body.includes(S56)) { try { b56 = JSON.parse(o2.body); } catch (e) {} if (b56 && b56.model !== S56) b56 = null; }
+    const p = b56 ? send56(u2, o2, b56) : F(u2, o2);
     return p.then(r => { if (r.status === 401) { del('nt_srv_sess'); cookie(''); Gate.show('登入已失效，請重新登入'); } return r; });
   };
 
@@ -195,7 +211,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1221.1604）
+/* Note Things Beta：三段式語音轉接層（build 1222.0131）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -304,7 +320,7 @@ function speakZH(src) {
   return { text: out, map }; }
 
 const VOICES = { EXAVITQu4vr4xnSDxMaL: 'Sarah（女）', FGY2WhTYpPnrIDTdsKH5: 'Laura（女）', cgSgspJ2msm6clMCkdW9: 'Jessica（女）', pFZP5JQG7iQjIQuC4Bku: 'Lily（女）', SAz9YHcvj6GT2YYXdXww: 'River（中性）', IKne3meq5aSn9XLyUdCD: 'Charlie（男）', bIHbv24MWmeRgasZH58o: 'Will（男）', nPczCjzI2devNBz1zQrb: 'Brian（男）', pqHfZKP75CyOlxlMGBBc: 'Bill（男）' };
-const BRAINS = { 'claude-sonnet-5-5': 'Sonnet 5.5', 'claude-opus-5-5': 'Opus 5.5', 'claude-haiku-5-5': 'Haiku 5.5' };
+const BRAINS = { 'claude-sonnet-5-6': 'Sonnet 5.6', 'claude-opus-5-5': 'Opus 5.5', 'claude-haiku-5-5': 'Haiku 5.5' };
 const HAIKU = 'claude-haiku-5-5';
 /* 12/20 晚 Richard：平行做兩個測試版比較，正式版（mixa.html）完全不動。window.__mixVar＝'s'（mixa-s.html，A 版：Sonnet 畫，先接一句話再思考、畫分鏡）（B 版全部 Haiku 12/20 試過後放棄）；正式版沒有這個值，下面所有改動都不生效。 */
 const VAR = () => window.__mixVar || '';
@@ -319,7 +335,7 @@ const QVAD = () => Math.max(0.3, +LS.get('qw_vad', '0.9') || 0.9);
 const MERGE = () => LS.get('mixa_merge', '1') !== '0';
 /* 雜音：只有語助詞、或不像回答的單一個字（老師沒在等回答時才擋；在等回答時「好」「對」「嗯」都照樣送） */
 const isNoise = t => { const n = norm(t); if (!n) return true; if (n.length <= 4 && /^[啊阿呃额欸诶哦喔噢唔哎嗯恩呀哈嘿呵]+$/.test(n)) return true; return n.length === 1 && !/[好對对是懂會会要不行可沒没錯错]/.test(n); };
-const BRAIN = () => { const m = LS.get('beta_brain', 'claude-sonnet-5-5'); return BRAINS[m] ? m : 'claude-sonnet-5-5'; };
+const BRAIN = () => { const m = LS.get('beta_brain', 'claude-sonnet-5-6'); return BRAINS[m] ? m : 'claude-sonnet-5-6'; };   /* 12/22 Richard：思考模型換 Sonnet 5.6；以前存的 5.5 不在清單裡，自動變 5.6 */
 /* 12/16 Richard：「第一張 Haiku 畫、Sonnet 說」—— 學生一說完，Haiku 立刻決定並畫第一張圖，同時 Sonnet 開口；
    後面的圖都改由 Sonnet 畫。Haiku 不再搶先講第一句（beta_opener2=1 才恢復）。beta_firstdraw=0 回到舊做法。 */
 /* 兩個畫圖要求內容幾乎一樣（雙字組重疊過半）＝重複 */
@@ -691,11 +707,14 @@ const TTS = { begin: (a, b) => (TTSP() === 'qw' ? (MSYNC() && PAUSE() > 0 ? QSEG
   rate: () => TTSP() === 'qw' ? QTTS.rate() : 0 };
 
 /* ---------- Claude 串流（文字、工具呼叫都收） ---------- */
-function thinkingFor(model) { return /sonnet/.test(model) ? { type: 'between_tools' } : /haiku/.test(model) ? { type: 'disabled' } : null; }
+const is56 = m => /sonnet-5-6/.test(m || '');
+/* Sonnet 5.6 不能關思考（between_tools 會 400），不送 thinking、用 effort low 壓低思考量；只有 5.5 還用 between_tools */
+function thinkingFor(model) { return is56(model) ? null : /sonnet/.test(model) ? { type: 'between_tools' } : /haiku/.test(model) ? { type: 'disabled' } : null; }
 async function claude1(o) {
   const body = { model: o.model, max_tokens: o.max_tokens || 1200, stream: true, system: o.system, messages: o.messages, output_config: { effort: 'low' } };
   /* 測試版：Haiku 讀不了 Sonnet 寫的 thinking 區塊（12/20 比較時 400、簽章錯誤連續失敗），送 Haiku 前拿掉 */
-  if (VAR() && /haiku/.test(o.model || '')) body.messages = (o.messages || []).map(m => Array.isArray(m.content) && m.content.some(c => c && /thinking/.test(c.type || '')) ? Object.assign({}, m, { content: m.content.filter(c => !(c && /thinking/.test(c.type || ''))) }) : m).filter(m => !Array.isArray(m.content) || m.content.length);
+  /* 12/22：Sonnet 5.6 也拿掉。每次呼叫最後都會接臨時的專有名詞訊息、下一次又拿掉，5.6 會判定「對話被改過」而拒收舊的 thinking 區塊 */
+  if ((VAR() && /haiku/.test(o.model || '')) || is56(o.model)) body.messages = (o.messages || []).map(m => Array.isArray(m.content) && m.content.some(c => c && /thinking/.test(c.type || '')) ? Object.assign({}, m, { content: m.content.filter(c => !(c && /thinking/.test(c.type || ''))) }) : m).filter(m => !Array.isArray(m.content) || m.content.length);
   const th = o.noThinking ? null : thinkingFor(o.model); if (th) body.thinking = th;
   if (o.tools && o.tools.length) { body.tools = o.tools; if (o.tool_choice) body.tool_choice = o.tool_choice; }
   /* 12/20 省費用：以前用整體快取（cache_control 放最上層＝快取點落在最後一塊），最後一塊是每回合會變的專有名詞清單，
@@ -1243,7 +1262,7 @@ class TriLive extends EventTarget {
     let extra = op ? [{ role: 'system', content: contSys(op) }] : []; if (fdSys) extra.push(fdSys);
     for (let step = 0; step < 6; step++) { if (T.cut) return;
       T.curTools = []; const tAsk = now(), len0 = T.curText.length;
-      let res; const ask = model => claude({ model, max_tokens: 1500, system: sysText(this.sys), messages: withTerms(G.hist.concat(extra, HKB(model))), tools: this.tools, signal: T.ac.signal, cache: true,
+      let res; const ask = model => claude({ model, max_tokens: is56(model) ? 4000 : 1500, system: sysText(this.sys), messages: withTerms(G.hist.concat(extra, HKB(model))), tools: this.tools, signal: T.ac.signal, cache: true,
         onText: d => { if (T.cut) return; if (!T.lat.tok) { T.lat.tok = now(); T.lat.ask = tAsk; } T.ownText = (T.ownText || '') + d; this.say(T, d); },
         onTool: b => { if (T.cut) return; T.tts.text('', true); T.since = 0; T.needSoon = true;
           if (T.fdOn && b.name === 'show' && ((step === 0 && !T.fdSync && T.curText.length - len0 < 25) || sameDraw(T.fdReq, (b.input || {}).request))) { Log.add('畫圖', 'Sonnet 想再畫第一張，略過（Haiku 已在畫）'); T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: Promise.resolve('這張跟白板上的第一張圖重複（第一張畫的是：' + String(T.fdReq || '').slice(0, 120) + '），這次不重畫。接著講解；需要不同內容的第二張圖再呼叫 show。') }); return; }
@@ -1396,7 +1415,7 @@ const UI = (() => { let pill = null, panel = null, toastEl = null, tt = 0;
   const needKey = () => !ONLY() && ON() && (!kC() || ((STT_P() === 'el' || TTSP() === 'el') && !kE()) || ((STT_P() === 'qw' || TTSP() === 'qw') && !QW.ready()));
   function tick() { inject(); if (!pill) return; const on = ON(); pill.classList.toggle('off', !on); pill.classList.toggle('need', needKey());
     if (needKey()) { pill.textContent = '點這裡填語音金鑰'; return; }
-    pill.textContent = on ? 'MIX A · ' + (FIRSTDRAW() ? 'MIX A＋' : '') + (OPENER() ? 'Haiku→' : '') + (BRAINS[BRAIN()] || '').replace(' 5.5', '') + (G.lastVoice != null ? ' · 開口 ' + G.lastVoice.toFixed(1) + ' 秒' : '') : 'Beta（原本語音）';
+    pill.textContent = on ? 'MIX A · ' + (FIRSTDRAW() ? 'MIX A＋' : '') + (OPENER() ? 'Haiku→' : '') + (BRAINS[BRAIN()] || '').replace(/ 5\.\d/, '') + (G.lastVoice != null ? ' · 開口 ' + G.lastVoice.toFixed(1) + ' 秒' : '') : 'Beta（原本語音）';
     if (panel && panel.classList.contains('on')) { const pre = panel.querySelector('pre'); if (pre) pre.textContent = Log.lines.slice(-40).join('\n'); } }
   /* App 原本的設定裡直接放 Beta 的金鑰欄位；原本的「語音 AI 金鑰」（Gemini）Beta 用不到，先藏起來 */
   function inject() { if (!ON() || !document.body) return;
@@ -2238,7 +2257,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   const log = (a, b) => { try { const B = window.__mixBr; B && B.log ? B.log(a, b) : console.log('[' + a + ']', b); } catch (e) {} };
   /* 科目＝左側目前的標籤（mixa/resume.js 負責；以前只看 V15.subj，App 剛打開時是空的）*/
   const subj = () => { try { const n = window.__mixResume && window.__mixResume.name(); if (n) return n; return String((window.__v15 || {}).subj || '').trim(); } catch (e) { return ''; } };
-  const SONNET = 'claude-sonnet-5-5', SR = 24000, KBPS = 28000;
+  const SONNET = 'claude-sonnet-5-6', SR = 24000, KBPS = 28000;
   const GAP = 30 * 60e3;   /* 隔 30 分鐘沒有新畫面就算新的一堂課 */
 
   /* ---------- 學習資料夾（IndexedDB：路徑 → 內容） ---------- */
@@ -5163,7 +5182,7 @@ body.nt-split #inkBar{right:30px}body.nt-split #cvBar{right:30px!important}
 
   var def = function (t) { if (!TOOLS[t.name]) order.push(t.name); TOOLS[t.name] = t; };
   var key = function () { return (localStorage.getItem('ntut_claude_key') || localStorage.getItem('nqp:key') || '').trim(); };
-  var model = function () { var m = localStorage.getItem('ntut_agent_model') || ''; return /^claude-/.test(m) ? m : 'claude-sonnet-5-5'; };
+  var model = function () { var m = localStorage.getItem('ntut_agent_model') || ''; return /^claude-/.test(m) && m !== 'claude-sonnet-5-5' ? m : 'claude-sonnet-5-6'; };
   var clip = function (s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n) + '…（後面省略）' : s; };
   var KB = function () { return window.__ntKB || []; };
 
@@ -5324,8 +5343,8 @@ body.nt-split #inkBar{right:30px}body.nt-split #cvBar{right:30px!important}
   };
   var LABEL = { kb_overview: '看資料庫有什麼', kb_search: '查資料庫', kb_read: '讀考古題與上課記錄', list_files: '看筆記本', create_quiz_file: '建立題組', create_cards_file: '建立重點卡', board_note: '寫到畫板' };
 
-  var call = async function (messages, signal) {
-    var body = { model: model(), max_tokens: 16000, system: [{ type: 'text', text: SYSTEM(), cache_control: { type: 'ephemeral' } }],
+  var call = async function (messages, signal, sys) {
+    var body = { model: model(), max_tokens: 16000, system: [{ type: 'text', text: sys, cache_control: { type: 'ephemeral' } }],
       tools: order.map(function (n) { var t = TOOLS[n]; return { name: t.name, description: t.description, input_schema: t.input_schema }; }), messages: messages };
     for (var attempt = 0; ; attempt++) {
       var r;
@@ -5347,11 +5366,12 @@ body.nt-split #inkBar{right:30px}body.nt-split #cvBar{right:30px!important}
     if (!KB().length) return { ok: false, report: '資料庫還沒解鎖，代理人不能工作。', made: [] };
     state.busy = true; state.goal = String(goal || ''); state.made = []; state.ac = new AbortController();
     var ctx = { made: state.made, signal: state.ac.signal, say: function (t) { status('Claude：' + t); } };
+    var sys = SYSTEM();   /* 整個任務用同一份系統提示：中途改掉，Sonnet 5.6 會拒收前面的思考 */
     var usage = { in: 0, out: 0 }, messages = [{ role: 'user', content: '目標：' + state.goal }], report = '', ok = false;
     status('Claude 開始：' + clip(state.goal, 40));
     try {
       for (var step = 1; step <= MAX_STEPS; step++) {
-        var j = await call(messages, ctx.signal);
+        var j = await call(messages, ctx.signal, sys);
         if (j.usage) { usage.in += (j.usage.input_tokens || 0) + (j.usage.cache_read_input_tokens || 0) + (j.usage.cache_creation_input_tokens || 0); usage.out += j.usage.output_tokens || 0; }
         var blocks = j.content || [];
         var uses = blocks.filter(function (b) { return b.type === 'tool_use'; });
@@ -5477,7 +5497,7 @@ body.nt-split #inkBar{right:30px}body.nt-split #cvBar{right:30px!important}
   <div class="cl">
   <label for="ckey">Claude API 金鑰</label><input id="ckey" type="password" autocomplete="off" placeholder="sk-ant-…">
   <small>只存在這台電腦的瀏覽器（ntut_claude_key），只會直接送到 api.anthropic.com。</small>
-  <label for="cmodel">Claude 模型</label><select id="cmodel"><option value="auto">自動（依難度，預設）</option><option value="claude-sonnet-5-5">Sonnet 5.5（較省）</option><option value="claude-haiku-5-5">Haiku 5.5（最省）</option></select>
+  <label for="cmodel">Claude 模型</label><select id="cmodel"><option value="auto">自動（依難度，預設）</option><option value="claude-sonnet-5-6">Sonnet 5.6（較省）</option><option value="claude-haiku-5-5">Haiku 5.5（最省）</option></select>
   <div class="row"><button id="ctest" type="button">測試</button><span id="cmsg" role="status"></span></div>
   <small id="ccost">本月 Claude 花費約 US$0.00</small>
   <small>Claude 只用在畫複雜的圖、整理、總結；風格設計不用 API。</small>
@@ -14268,7 +14288,7 @@ function lookup(name,args){const ks=cur&&cur.kb?[KB.find(x=>x.id===cur.kb)]:KB;
 const Relay=(()=>{
   const on=()=>!!(localStorage.getItem('ntut_claude_key')||'').trim()&&localStorage.getItem('ntut_relay')!=='0'&&localStorage.getItem('ntut_alltools')!=='1';
   const GSET=['topic','claude_draw','cancel_draw','check_answer','look_up','ask_brain','plan_lesson','delegate'];
-  const SM='claude-sonnet-5-5';let pend=0;const st={web:0,brain:0,act:0,steps:0};
+  const SM='claude-sonnet-5-6';let pend=0;const st={web:0,brain:0,act:0,steps:0};
   /* 學生自己說過的話（文字記錄，不經模型）：轉達給 Sonnet 時一併帶上 */
   try{window.__topic=JSON.parse(localStorage.getItem('ntut_topic')||'null');}catch(e){}
   const topT=()=>{try{return window.__topic&&window.__topic.t||0;}catch(e){return 0;}};const topL=()=>{try{const T=window.__topic;return T&&T.n?'目前的主題：'+T.n+'（之前的主題已經結束，不要畫、不要排之前主題的內容）\n':'';}catch(e){return '';}};
@@ -15855,7 +15875,7 @@ const SBV=(()=>{
      A 版 mixa-s.html：分鏡仍是 Sonnet、照舊有思考；學生剛說完時，先用同一套分鏡規則送一個「不思考、只寫一句接話」的 Sonnet 請求（約 1 秒出聲），
        接話寫完才開始思考、寫分鏡，分鏡知道老師已經說了什麼 → 兩邊不會矛盾（Richard 選這種，不要兩個請求同時跑）。插話後下一段先回答、再把沒講完的接回來。
      B 版（全部 Haiku）12/20 22:06 Richard 試過後放棄：圖不連貫、內容不夠，全部回到 Sonnet。 */
-  const VAR=()=>window.__mixVar||'';const SBM=()=>'claude-sonnet-5-5';
+  const VAR=()=>window.__mixVar||'';const SBM=()=>'claude-sonnet-5-6';
   /* 接話用自己的短提示（12/20 22:00 Richard 體感不到接話）：以前沿用 2.4 萬字的分鏡規則、最後才說「只說一句」，Sonnet 常照樣寫分鏡 JSON → 被丟掉。 */
   const ACK_SYS='你是正在跟學生語音上課的老師。學生剛說完話，白板的畫面和正式講解要再幾秒才準備好。現在你先用一句很短、自然的口語（6 到 22 個字）回應他，讓他馬上知道你聽到了：例如照他的要求說你會怎麼帶他看、請他稍等你畫給他看、或說他也可以先問別的。每次依對話判斷怎麼說，不要每次都同一句。只輸出這句話本身：純文字，不要 JSON、引號、括號或表情符號；不要講內容本身、結論、數字或公式，不要判斷他答對或答錯，不要問學科問題。只有在學生只是說「好」「嗯」「繼續」這種簡短附和時，才只輸出一個字：略';
   let warmT=-1e9;const sbFixed=()=>AP+FIRST+(SYNC()?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE);
@@ -16039,7 +16059,7 @@ const SBV=(()=>{
     const send=s=>{rec.spec=s;kpost(key,{spec:s});try{window.__mixLesson&&window.__mixLesson.kin(key,s);}catch(e){}if(!first){first=T()-t;log('MIX A','Kinema 元件第一步 '+(first/1000).toFixed(1)+' 秒（'+(ids.join('、')||'通用')+'）');}};
     const onText=(d,text)=>{const s=partial(text);if(!s||!Array.isArray(s.actors)||!s.actors.length||!Array.isArray(s.steps))return;let full=false;try{JSON.parse(text.slice(text.indexOf('{')));full=true;}catch(e){}if(!full)s.steps=s.steps.slice(0,-1);
       if(!s.steps.length||s.steps.length<=sent)return;if(ok(s))return;sent=s.steps.length;send(s);};
-    const call=(messages,stream)=>Claude.call({system:sys,messages,m:'claude-sonnet-5-5',effort:'low',max_tokens:3000,timeout:45000,task:'mixkin',...(stream?{onText}:{})});
+    const call=(messages,stream)=>Claude.call({system:sys,messages,m:'claude-sonnet-5-6',effort:'low',max_tokens:3000,timeout:45000,task:'mixkin',...(stream?{onText}:{})});
     try{const u=[{role:'user',content:user}];let r=await call(u,true);let text=String(r&&r.text||'');let s=fullSpec(text),err=s?ok(s):'不是合法的 JSON 場景';
       if(err){log('MIX A','Kinema 元件沒過檢查，重寫一次：'+err.slice(0,40));r=await call(u.concat([{role:'assistant',content:text||'（空）'},{role:'user',content:'這份場景沒通過引擎檢查：'+err+'\n照訊息修正，只輸出修正後的完整 JSON 物件。'}]),false);
         const s2=fullSpec(String(r&&r.text||''));const e2=s2?ok(s2):'不是合法的 JSON 場景';
@@ -16130,7 +16150,7 @@ const SBV=(()=>{
       matSet(items,src,false);}catch(e){log('MIX A','講義切題失敗：'+String(e&&e.message||e).slice(0,40));matSet([{t:'講義',x:raw.trim()}],src,false);}finally{MAT.busy--;}}
   /* 照片：Sonnet 看圖逐字抄下來再切題（數學用 LaTeX）；幾分鐘內連傳的照片接在後面（一份講義拍好幾頁） */
   async function matImg(data){MAT.busy++;try{const r=await Claude.call({system:'你是講義抄寫員。把照片裡的講義、題目逐字抄成文字，一字不改、不解題、不補充、不改數字；數學式用 LaTeX（$…$）；圖表用一句話〔圖：…〕描述它畫了什麼與標的數值。再依題目（或小節）切開。只回 JSON：{"items":[{"t":"短標題 4～16 字（例如 第 3 題 二元搜尋樹）","x":"這一題完整原文"}]}，依原文順序。照片不是講義或題目（例如自拍、風景）就回 {"items":[]}。',
-        messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data}},{type:'text',text:'請抄寫並切題。'}]}],m:'claude-sonnet-5-5',effort:'low',max_tokens:8000,timeout:60000,task:'matocr'});
+        messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data}},{type:'text',text:'請抄寫並切題。'}]}],m:'claude-sonnet-5-6',effort:'low',max_tokens:8000,timeout:60000,task:'matocr'});
       const o=jsonOf(r&&r.text);const items=(o.items||[]).map(it=>({t:String(it.t||'').slice(0,24),x:String(it.x||'')}));if(!items.length){log('MIX A','照片不是講義，不存成教材');return;}
       const app=Date.now()-MAT.imgT<240000&&/^照片/.test(MAT.src);MAT.imgT=Date.now();matSet(items,'照片',app);}catch(e){log('MIX A','照片抄寫失敗：'+String(e&&e.message||e).slice(0,40));}finally{MAT.busy--;}}
   window.__mixMat={add:(t,src)=>{if(MATON())matText(t,String(src||'講義'));},img:d=>{if(MATON()&&d)matImg(d);},reset:matReset,state:()=>window.__mixMatState()};
@@ -16178,7 +16198,7 @@ const SBV=(()=>{
   async function redo(k,list,my,a){const t=T(),f=A.frames[k];log('MIX A','第 '+(k+1)+' 格有重疊，背景重寫');
     try{const prev=A.frames.slice(0,k).map(x=>x.final||x.raw);
       /* 12/20 省費用：背景重寫沿用分鏡同一套系統提示詞（前面整段讀快取），只在最後說明這次只重寫一格 */
-      const r=await Claude.call({system:sbSys(sbFixed(),kinSec(a.kids)+genx(gxTxt(A.q))+'\n\n【這次的工作】不是新的分鏡：只照使用者訊息重寫指定的那一格，輸出格式照使用者訊息的規定。'),messages:[{role:'user',content:RP.replace('{OV}',list.join('\n'))+'\n\n要畫的內容：'+A.q+'\n\n前面幾格：\n'+JSON.stringify(prev)+'\n\n這一格（第 '+k+' 格）：\n'+JSON.stringify(f.final||f.raw)}],m:'claude-sonnet-5-5',effort:'low',max_tokens:2500,timeout:40000,task:'sbredo'});
+      const r=await Claude.call({system:sbSys(sbFixed(),kinSec(a.kids)+genx(gxTxt(A.q))+'\n\n【這次的工作】不是新的分鏡：只照使用者訊息重寫指定的那一格，輸出格式照使用者訊息的規定。'),messages:[{role:'user',content:RP.replace('{OV}',list.join('\n'))+'\n\n要畫的內容：'+A.q+'\n\n前面幾格：\n'+JSON.stringify(prev)+'\n\n這一格（第 '+k+' 格）：\n'+JSON.stringify(f.final||f.raw)}],m:'claude-sonnet-5-6',effort:'low',max_tokens:2500,timeout:40000,task:'sbredo'});
       if(A!==a||A.my!==my)return;let o=null;try{o=parseAll(String(r&&r.text||''));}catch(e){}
       const nf=o&&okFrame(o.frame)?tag(o.frame,a):null;if(nf&&a.h)nf.say=(f.final||f.raw).say;   /* 語音同步時旁白已經在念了，重寫只換畫面 */
       if(!nf||(A.fi??0)>=k){log('MIX A','第 '+(k+1)+' 格重寫'+(nf?'來不及（已經播到）':'失敗'));return;}
@@ -16231,7 +16251,7 @@ const SBV=(()=>{
            分鏡同時開始、照舊思考。接話只准表示聽到、照他的意思講、請他稍等或先問別的，不講內容 → 不會跟分鏡矛盾。分鏡的第 0 格已經開始念就不念接話。 */
         const am={};let said=0,stop=false,ack='',why='';const t0=T();
         const sq=(A.q.match(/「([\s\S]{1,200}?)」/)||[0,A.q.slice(0,200)])[1];const ackU=(h.ctx?'最近的對話：\n'+String(h.ctx).slice(-1500)+'\n\n':'')+'學生剛說：「'+sq+'」（語音辨識的文字，可能有同音錯字）\n\n請說那一句接話。';
-        Claude.call({meta:am,system:ACK_SYS,messages:[{role:'user',content:ackU}],m:'claude-sonnet-5-5',effort:'low',max_tokens:60,timeout:3500,task:'sback',
+        Claude.call({meta:am,system:ACK_SYS,messages:[{role:'user',content:ackU}],m:'claude-sonnet-5-5',effort:'low',max_tokens:60,timeout:3500,task:'sback' /* 接話要不思考才夠快，5.6 不能關思考，留 5.5 */,
           onText:(d,text)=>{if(A!==a||stop)return;const tx=String(text||'').replace(/^[\s"「『]+/,'');if(/^略/.test(tx)){stop=true;why='模型判斷不用接（略）';try{am.abort&&am.abort();}catch(e){}return;}
             const m=tx.match(/^[\s\S]*?[。！？!?]/),body=(m?m[0]:tx).replace(/[」』"]+$/,'');if(/[{\[]/.test(body)){stop=true;why='模型回了 JSON，丟掉';try{am.abort&&am.abort();}catch(e){}return;}
             if(body.length>said){h.ack(body.slice(said));said=body.length;ack=body;}if(m){stop=true;try{am.abort&&am.abort();}catch(e){}h.ack('',true);}}})
@@ -16357,7 +16377,7 @@ window.__v15deep=V15.deep;
 V15.plan=(topic,why)=>{if(!V15.beta||LSG('v15_route')==='0'||!ckey()||!topic)return;const dp=!!(V15.deep&&V15.deep.on);const rdir=!!(V15.route&&V15.stu&&V15.stu.t>V15.route.t&&/換(個|一個)?(主題|單元|章節?|題目|方向|內容|科目?)|改(講|教|成|學)|跳過|先(講|教|學)|不要(講|教)|回到|回去(講|教)|重新(講|教|開始)|從頭|(講|教|學)(別的|另一|其他)|換別的|下一(章|節|個主題|單元)/.test(String(V15.stu.x||'')));if(!rdir&&V15.route&&V15.route.topic===topic&&!!V15.route.deep===dp)return;if(!rdir&&V15.route&&!!V15.route.deep===dp&&String(V15.route.topic).split('：')[0]===String(topic).split('：')[0]&&Date.now()-V15.route.t<180000)return;if(rdir)log('程式','學生要求改方向，重排教學路線');
   const r={topic,secs:null,t:Date.now(),deep:dp};V15.route=r;log('程式','排教學路線：'+topic+(dp?'（深度）':''));
   const sys='你替一對一家教排一條教學路線。學生是初學者，老師用語音加動畫教。輸出 JSON：{"secs":["…"]}，'+(dp?'6～9 節，每節一行 60 字內，寫「這節要教的觀念＋為什麼需要它＋要完整推導或證明的式子＋一題基本例題和一題變化題＋一個常見錯誤」。學生選了深度模式，要學得透，推導不可省略。':'5～7 節，每節一行 40 字內，寫「這節要教的觀念＋要講的公式或算法＋一個例題」。')+'前後要接得起來（後一節用到前一節），盡量用同一個貫穿例子；'+(window.__mixBrute()?"每節直接先給這節的定理或公式，再拆解與例題，並標出可以連到的相似觀念；":"每節先用具體例子或現象鋪陳、再命名新名詞，名詞在拿來用之前一定已經講清楚；")+'最後一節是綜合練習。一律繁體中文、台灣用語。只輸出 JSON。';
-  Claude.call({system:sys,messages:[{role:'user',content:'主題：'+topic+(why?'\n學生剛才說：「'+String(why).slice(0,120)+'」':'')}],m:'claude-sonnet-5-5',effort:'low',max_tokens:dp?5000:4000,timeout:60000,task:'v15route'}).then(x=>{
+  Claude.call({system:sys,messages:[{role:'user',content:'主題：'+topic+(why?'\n學生剛才說：「'+String(why).slice(0,120)+'」':'')}],m:'claude-sonnet-5-6',effort:'low',max_tokens:dp?5000:4000,timeout:60000,task:'v15route'}).then(x=>{
     if(V15.route!==r)return;const t=String(x&&x.text||'');if(t.indexOf('{')<0){log('程式','排路線沒拿到內容（'+(x&&x.truncated?'思考用完 token':'回應空白')+'），先不用路線');return;}const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
     if(Array.isArray(j.secs)&&j.secs.length){r.secs=j.secs.slice(0,dp?10:8).map(y=>conv(String(y)).slice(0,dp?80:60));log('程式','教學路線 '+r.secs.length+' 節（'+((Date.now()-r.t)/1000).toFixed(1)+' 秒）');}}).catch(e=>{log('程式','排路線失敗：'+String(e&&e.message||e).slice(0,30));});};
 V15.routeNote=()=>{const r=V15.route;if(!r||!r.secs)return '';return '教學路線（只是參考，你自己判斷講到哪、要不要調整）：'+r.secs.map((x,i)=>(i+1)+'. '+x).join(' ')+'。';};
@@ -16384,7 +16404,7 @@ V15.offerFine=offerFine;
 async function fine15(job){const t0=Date.now();V15.busy++;try{GT.status('精細版繪製中…');}catch(e){}log('精細版','開始');
   const user='要講解的內容（學生想要精確、完整的版本：仔細揣摩他要看到什麼，每個數值、位置、標籤都要對）：'+job.req+'\n\n有語音老師在講解，畫面上不放字幕：steps 裡不要寫 caption，只寫 do。'+V15.shapeNote();
   const img=V15.lastImg&&Date.now()-V15.lastImg.t<600000?V15.lastImg.data:'';const uc=img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:'（上面是學生上傳的照片）\n'+user}]:user;
-  const C=msgs=>Claude.call({system:drawSys15(job.req),messages:msgs,m:'claude-sonnet-5-5',effort:'medium',max_tokens:12000,timeout:150000,task:'v15deep'});
+  const C=msgs=>Claude.call({system:drawSys15(job.req),messages:msgs,m:'claude-sonnet-5-6',effort:'medium',max_tokens:12000,timeout:150000,task:'v15deep'});
   try{let r=await C([{role:'user',content:uc}]);let text=String(r&&r.text||'');let spec=fullSpec(text);let err=spec?check(spec,true):'不是合法的 JSON 場景';
     if(err){r=await C([{role:'user',content:uc},{role:'assistant',content:text||'（空）'},{role:'user',content:'這份場景沒通過檢查：'+err+'\n照訊息修正，只輸出修正後的完整 JSON 物件。'}]);const t2=String(r&&r.text||''),s2=fullSpec(t2);if(s2&&!check(s2,false,true)){spec=s2;text=t2;}}
     if(!spec||check(spec,false,true))throw new Error('精細版沒畫成功');
@@ -16946,7 +16966,7 @@ $('ssave').onclick=()=>{const _vb=store.get('voice','')+'|'+store.get('accent','
    金鑰只存在 localStorage ntut_claude_key，只送到 api.anthropic.com；不寫進 console。 ---------- */
 var Claude=(()=>{
   const URL_API='https://api.anthropic.com/v1/messages';
-  const MODELS={'claude-opus-5-5':{n:'Opus 5.5',i:4,o:20,cr:0.20},'claude-sonnet-5-5':{n:'Sonnet 5.5',i:2,o:10,cr:0.20},'claude-haiku-5-5':{n:'Haiku 5.5',i:0.10,o:0.50,cr:0.01}};
+  const MODELS={'claude-opus-5-5':{n:'Opus 5.5',i:4,o:20,cr:0.20},'claude-sonnet-5-6':{n:'Sonnet 5.6',i:2,o:10,cr:0.20},'claude-sonnet-5-5':{n:'Sonnet 5.5',i:2,o:10,cr:0.20},'claude-haiku-5-5':{n:'Haiku 5.5',i:0.10,o:0.50,cr:0.01}};
   const key=()=>(localStorage.getItem('ntut_claude_key')||'').trim();
   const model=()=>{const m=localStorage.getItem('ntut_claude_model')||'';return MODELS[m]||m==='auto'?m:'auto';};
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -16957,12 +16977,12 @@ var Claude=(()=>{
     try{localStorage.setItem('ntut_claude_usage',JSON.stringify(all));}catch(e){}showCost();}
   function showCost(){const e=$('ccost');if(!e)return;const r=usageAll()[month()];e.textContent='本月 Claude 花費約 US$'+(r?r.usd.toFixed(r.usd<1?3:2):'0.00')+(r?'（'+r.n+' 次）':'')+'，依回應的 token 用量估算。'+(r&&r.m?'（'+Object.entries(r.m).map(([n,q])=>n.split(' ')[0]+' US$'+q.usd.toFixed(3)+'／'+q.n+' 次').join('、')+'）':'');}
   /* ---------- 自動選模型（doc_snip）：設定為「自動（依難度）」時，每次呼叫依工作類型與大小挑 Haiku／Sonnet／Opus；解析失敗或自我檢查沒過的重試升一級 ---------- */
-  const LADDER=['claude-haiku-5-5','claude-sonnet-5-5','claude-sonnet-5-5'];const DRAWM='claude-sonnet-5-5';   /* 繪圖／寫程式畫圖一律 Sonnet 5.5（太慢的 Opus 不用） */let lastM='',lastT=0;
+  const LADDER=['claude-haiku-5-5','claude-sonnet-5-6','claude-sonnet-5-6'];const DRAWM='claude-sonnet-5-6';   /* 繪圖／寫程式畫圖一律 Sonnet 5.6（太慢的 Opus 不用） */let lastM='',lastT=0;
   const firstText=ms=>{const c=ms&&ms[0]&&ms[0].content;return typeof c==='string'?c:Array.isArray(c)?c.filter(b=>b&&b.type==='text').map(b=>b.text).join('\n'):'';};
   function hardDraw(q){q=String(q||'');if(/證明|推導|prove|proof|derive/i.test(q))return true;
     const kw=(q.match(/電路|構造|剖面|完整|多部分|多個|系統|方塊圖|流程|狀態圖|時序|三維|3D|立體|每個|全部|比較|對照|逐步|分解/g)||[]).length;
     const s=(q.length>140?1:0)+(q.length>260?1:0)+Math.min(2,kw)+((q.match(/[、，,；;]/g)||[]).length>=5?1:0);return s>=2;}
-  function route(o){o=o||{};let set=localStorage.getItem('ntut_claude_model')||'';if(set==='claude-opus-5-5')set='claude-sonnet-5-5';const isDraw=o.task==='draw'||(!!o.system&&o.system===drawSys);if(MODELS[set])return {m:isDraw&&set==='claude-opus-5-5'?DRAWM:set,task:o.task||(isDraw?'draw':'manual'),auto:false};
+  function route(o){o=o||{};let set=localStorage.getItem('ntut_claude_model')||'';if(set==='claude-opus-5-5'||set==='claude-sonnet-5-5')set='claude-sonnet-5-6';const isDraw=o.task==='draw'||(!!o.system&&o.system===drawSys);if(MODELS[set])return {m:isDraw&&set==='claude-opus-5-5'?DRAWM:set,task:o.task||(isDraw?'draw':'manual'),auto:false};
     const q=firstText(o.messages);let task=o.task;
     if(!task)task=/【總複習模式】|總複習|總整理/.test(q.slice(0,300))?'summary':(o.system&&o.system===drawSys)?'draw':(typeof SUMSYS!=='undefined'&&o.system===SUMSYS)?'summary':(typeof ORGSYS!=='undefined'&&o.system===ORGSYS)?'organize':'other';
     let lv=1,effort=null;
@@ -16988,8 +17008,8 @@ var Claude=(()=>{
       const L=(window.__learn?__learn.all():[]).filter(x=>x.d>=Q.t0);
       return '本堂課檢測報告（開啟網頁後 '+mins+' 分鐘）\n・你說了 '+Q.utter+' 句；其中 '+a.length+' 次之後畫面有新內容，從你說完到內容出現：中位數 '+med+' 秒、最慢 '+mx+' 秒\n・老師被打斷 '+Q.intr+' 次；你改口或糾正 '+Q.redir+' 次；重複句 '+((window.__ev&&__ev.rep)||0)+' 句\n・口頭小檢查 '+L.length+' 次：答對 '+L.filter(x=>x.l==='ok').length+'、部分 '+L.filter(x=>x.l==='partial').length+'、不對 '+L.filter(x=>x.l==='no').length+'、跳過 '+L.filter(x=>x.l==='skip').length+'\n・Sonnet 把關卡片 '+Q.ver+' 張，抓到錯誤 '+Q.bad+' 張'+(jobs?'\n・Sonnet 畫圖 '+jobs+' 張，等第一個字超過 5 秒的 '+slow+' 張':'')+(window.__snThink?'\n・（Sonnet 不接受關閉思考的設定，已自動改回）':'')+(window.__learn&&__learn.all().length?'\n\n學習記錄（跨堂課）：\n'+__learn.all().slice(-20).reverse().map(x=>x.s+'｜'+x.t+'｜'+({ok:'答對',partial:'部分',no:'不對',skip:'跳過'}[x.l]||x.l)+(x.g?'｜缺：'+x.g:'')).join('\n'):'');}catch(e){return '';}}};window.__rptText=RPT.text;setTimeout(()=>{try{const t0=Jobs.text;Jobs.text=function(){return RPT.text()+'\n\n'+HK.text()+'\n\n'+t0.apply(this,arguments);};}catch(e){}},0);
   async function call(o){const t0=Date.now();try{const r=await call0(o);if(/haiku/.test(String(r&&r.model||'')))HK.add(o,t0,true,r.truncated?'內容被截斷':'');return r;}catch(e){if(/haiku/.test(String(o&&o.m||'')))HK.add(o,t0,false,String(e&&e.message||e));throw e;}}
-  async function call0({system,messages,max_tokens,effort,k,m,task,level,hint,timeout,onText,meta}){if(meta)meta.t0=performance.now();k=k||key();if(!m||!MODELS[m]){const R=route({task,level,hint,system,messages});m=R.m;if(R.effort)effort=R.effort;}if((task==='draw'||system===drawSys)&&!window.__fineDraw)m='claude-haiku-5-5';if(/opus/.test(m))m='claude-sonnet-5-5';lastM=MODELS[m].n;lastT=Date.now();tagNow();const ac=timeout?new AbortController():null,tmo=ac?setTimeout(()=>ac.abort(),timeout):0;if(meta&&ac)meta.abort=()=>{try{ac.abort();}catch(e){}};if(!k)throw new CErr('沒有設定 Claude 金鑰');
-    const body={model:m,max_tokens:max_tokens===0?0:(max_tokens||6000),system:Array.isArray(system)?system:[{type:'text',text:system,cache_control:{type:'ephemeral'}}],messages,output_config:{effort:effort||'low'}};if(/haiku/.test(m)&&!window.__hkThink)body.thinking={type:'disabled'};else if(/sonnet/.test(m)&&task==='sback')body.thinking={type:'between_tools'};else if(/sonnet/.test(m)&&task==='draw'&&!window.__fineDraw&&!window.__snThink&&localStorage.getItem('ntut_drawthink')!=='1')body.thinking={type:'between_tools'};if(onText)body.stream=true;
+  async function call0({system,messages,max_tokens,effort,k,m,task,level,hint,timeout,onText,meta}){if(meta)meta.t0=performance.now();k=k||key();if(!m||!MODELS[m]){const R=route({task,level,hint,system,messages});m=R.m;if(R.effort)effort=R.effort;}if((task==='draw'||system===drawSys)&&!window.__fineDraw)m='claude-haiku-5-5';if(/opus/.test(m))m='claude-sonnet-5-6';lastM=MODELS[m].n;lastT=Date.now();tagNow();const ac=timeout?new AbortController():null,tmo=ac?setTimeout(()=>ac.abort(),timeout):0;if(meta&&ac)meta.abort=()=>{try{ac.abort();}catch(e){}};if(!k)throw new CErr('沒有設定 Claude 金鑰');
+    const body={model:m,max_tokens:max_tokens===0?0:(max_tokens||6000),system:Array.isArray(system)?system:[{type:'text',text:system,cache_control:{type:'ephemeral'}}],messages,output_config:{effort:effort||'low'}};if(/haiku/.test(m)&&!window.__hkThink)body.thinking={type:'disabled'};else if(/sonnet-5-5/.test(m)&&task==='sback')body.thinking={type:'between_tools'};else if(/sonnet-5-5/.test(m)&&task==='draw'&&!window.__fineDraw&&!window.__snThink&&localStorage.getItem('ntut_drawthink')!=='1')body.thinking={type:'between_tools'};if(onText)body.stream=true;
     for(let attempt=0;;attempt++){let r;
       try{r=await fetch(URL_API,{method:'POST',signal:ac?ac.signal:undefined,headers:{'x-api-key':k,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)});}
       catch(e){clearTimeout(tmo);throw new CErr(e&&e.name==='AbortError'?'Claude 回應逾時（超過 '+Math.round(timeout/1000)+' 秒）':'連不到 Claude');}
@@ -17076,7 +17096,7 @@ ${tools.map(t=>'- '+t.name+'：'+t.description+(t.parameters?'\n  參數 '+sig(t
     for(let i=0;i<bl.length;i++)for(let j=i+1;j<bl.length;j++){if(before.has(bl[i])&&before.has(bl[j]))continue;const a=R(bl[i]),b=R(bl[j]);if(a.left<b.right-2&&b.left<a.right-2&&a.top<b.bottom-2&&b.top<a.bottom-2)out.push(bl[i].dataset.tool+'／'+bl[j].dataset.tool);}
     return out.length?['有 '+out.length+' 組圖塊互相重疊（'+out.slice(0,3).join('、')+'）']:[];}
   const problems=res=>res.filter(r=>/自我檢查|error|格式錯誤|不是可用|請給|unknown tool/i.test(r));
-  /* ---------- fast_snip：繪圖一律 Sonnet 5.5（自動模式、重試、修正都不用 Opus）＋串流（SSE）：
+  /* ---------- fast_snip：繪圖一律 Sonnet 5.6（自動模式、重試、修正都不用 Opus）＋串流（SSE）：
      每個工具呼叫的 JSON 物件一收完整就立刻畫，畫面一步一步出現，不等整個回應。只在引擎自己修不掉時才請 Claude 修正一次。 ---------- */
   async function sse(r,onText,m,meta){meta=meta||{};const rd=r.body.getReader(),dec=new TextDecoder();let buf='',text='',stop=null,err=null;const usage={};
     const ev=d=>{let j;try{j=JSON.parse(d);}catch(e){return;}
@@ -17395,7 +17415,7 @@ const Learner=(()=>{const K='ntut_learn';const get=()=>{try{return JSON.parse(lo
       const run=c=>{if(calls.length>=6||ep!==REDIR.n)return;if(a._flow){if(/^(title|clear|topic|roadmap)$/.test(c.tool))return;try{Flow.cue(c);}catch(e){}}c.ep=ep;c.edit=!!a._edit;calls.push(c);q=q.then(async()=>{if(a._gate){await a._gate;if(ep!==REDIR.n){res.push(c.tool+'：已取消（學生改了要求）');return;}}if(!st){st=true;reset();}res.push(await execOne(c));Up.pill(label+'・'+mN()+'・第 '+res.length+' 步（'+(STEPN[c.tool]||c.tool)+'）');});};
       const take=v=>{const t=String(v.tool||v.name||'');if(t==='_say'){say=String(v.text||'');return;}const args=v.args||v.arguments||{};if(t&&args&&typeof args==='object')run({tool:t,args});};
       const feed=streamCalls(take);
-      job.sent=job.sent||Date.now();job.rounds=(job.rounds||0)+1;let r=null;if(a._flow&&!fine&&!job._pu){job._pu=1;try{const _p=Flow.pre(req);if(_p)r=await _p;}catch(e){r=null;}}if(!r)r=await call({system:sys,messages:msgs,max_tokens:fine?12000:8000,effort:(fine||a._flow)?'medium':'low',task:'draw',m:fine?'claude-sonnet-5-5':undefined,timeout:fine?180000:(a._flow?90000:60000),onText:(d,full)=>{if(!job.first)job.first=Date.now();job.chars=full.length;feed(full);const _n=Date.now();if(_n-(job._pt||0)>400){job._pt=_n;try{if(!res.length)Up.pill(label+'・'+mN()+'・構圖中 '+full.length+' 字・'+((_n-job.sent)/1000).toFixed(0)+' 秒');}catch(e){}}}});job.last=Date.now();if(a._flow)try{Flow.text(a);}catch(e){}if(!job.first)job.first=job.last;job.model=(MODELS[r.model]||{}).n||r.model;job.chars=Math.max(job.chars||0,(r.text||'').length);await q;job.render=Date.now();
+      job.sent=job.sent||Date.now();job.rounds=(job.rounds||0)+1;let r=null;if(a._flow&&!fine&&!job._pu){job._pu=1;try{const _p=Flow.pre(req);if(_p)r=await _p;}catch(e){r=null;}}if(!r)r=await call({system:sys,messages:msgs,max_tokens:fine?12000:8000,effort:(fine||a._flow)?'medium':'low',task:'draw',m:fine?'claude-sonnet-5-6':undefined,timeout:fine?180000:(a._flow?90000:60000),onText:(d,full)=>{if(!job.first)job.first=Date.now();job.chars=full.length;feed(full);const _n=Date.now();if(_n-(job._pt||0)>400){job._pt=_n;try{if(!res.length)Up.pill(label+'・'+mN()+'・構圖中 '+full.length+' 字・'+((_n-job.sent)/1000).toFixed(0)+' 秒');}catch(e){}}}});job.last=Date.now();if(a._flow)try{Flow.text(a);}catch(e){}if(!job.first)job.first=job.last;job.model=(MODELS[r.model]||{}).n||r.model;job.chars=Math.max(job.chars||0,(r.text||'').length);await q;job.render=Date.now();
       if(!calls.length){const p=parseCalls(r.text);if(p){p.calls.forEach(c=>run(c));say=p.say||say;await q;}}   /* 非串流回應或串流沒解析到：整段解析 */
       else if(!say){const p=parseCalls(r.text);if(p&&p.say)say=p.say;}
       if(calls.length)await sleep(60);return {r,calls,res,say};}
@@ -18192,8 +18212,8 @@ const SYS=`你是學生手機裡的生活助理代理人，替他處理日常瑣
 8. 最後一定呼叫 reply：say 是老師要說的一兩句（口語、40 字內、不念清單，畫面會有動畫）；visual 是一張動畫卡，內容要短。不要輸出其他文字。`;
 /* 模型（他 12/15 說的）：日常簡單的事用 Haiku，複雜的（旅遊、規劃、比較、查資料、看照片）用 Sonnet；不用 Opus */
 const HARD=/旅遊|旅行|出國|自由行|行程規劃|機票|住宿|訂房|景點|比較|比價|哪個好|推薦|研究|分析|讀書計畫|複習計畫|規劃|安排一整|預算|搬家|報告|簡報|每日查詢|早安簡報/;
-const MODEL=(task,img)=>LSG('ag_model','')==='smart'||img||HARD.test(String(task||''))?'claude-sonnet-5-5':'claude-haiku-5-5';
-const PRICE={'claude-haiku-5-5':[0.10,0.50,0.01],'claude-sonnet-5-5':[2,10,0.10]};
+const MODEL=(task,img)=>LSG('ag_model','')==='smart'||img||HARD.test(String(task||''))?'claude-sonnet-5-6':'claude-haiku-5-5';
+const PRICE={'claude-haiku-5-5':[0.10,0.50,0.01],'claude-sonnet-5-6':[2,10,0.10]};
 function addUsage(m,u){if(!u)return;const P=PRICE[m]||PRICE['claude-haiku-5-5'];const usd=((u.input_tokens||0)*P[0]+(u.cache_creation_input_tokens||0)*P[0]*1.25+(u.cache_read_input_tokens||0)*P[2]+(u.output_tokens||0)*P[1])/1e6
   +(((u.server_tool_use||{}).web_search_requests||0)*0.01);const d=new Date(),k=d.getFullYear()+'-'+p2(d.getMonth()+1);const all=J('ag_usage',{});const r=all[k]||{usd:0,n:0};r.usd+=usd;r.n++;all[k]=r;JS('ag_usage',all);return usd;}
 function ctx(){const now=Date.now(),d=new Date();const L=DB.all().filter(x=>!x.done&&x.kind!=='note'&&x.kind!=='cards');
@@ -18594,8 +18614,8 @@ const Text={hist:[],gen:0,img:null,
     const img=(Text.img&&Date.now()-Text.img.t<600000?Text.img.data:'')||(()=>{try{return window.__solve&&__solve.imgFor?__solve.imgFor(t):'';}catch(e){return '';}})();Text.img=null;
     const uc=img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:t}]:t;
     const msgs=Text.hist.slice(-12).concat([{role:'user',content:uc}]);Text.put('…',true);document.body.classList.add('agthink');
-    const m=MODEL(t,img);let say='';
-    try{for(let r=0;r<4;r++){const j=await api({model:m,max_tokens:900,output_config:{effort:'low'},system:[{type:'text',text:TSYS()+'\n'+ctx(),cache_control:{type:'ephemeral'}}],tools:(PHONE?TTOOLS:TTOOLS.filter(t=>t.name!=='assistant')).concat((()=>{try{return window.__solve&&__solve.ttools?__solve.ttools():[];}catch(e){return [];}})()),messages:msgs});
+    const m=MODEL(t,img),sys0=TSYS()+'\n'+ctx();let say='';
+    try{for(let r=0;r<4;r++){const j=await api({model:m,max_tokens:2500,output_config:{effort:'low'},system:[{type:'text',text:sys0,cache_control:{type:'ephemeral'}}],tools:(PHONE?TTOOLS:TTOOLS.filter(t=>t.name!=='assistant')).concat((()=>{try{return window.__solve&&__solve.ttools?__solve.ttools():[];}catch(e){return [];}})()),messages:msgs});
         addUsage(m,j.usage);if(my!==Text.gen)return;
         const tx=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('').trim();if(tx){say+=(say?'\n':'')+tx;Text.put(say);}
         const uses=(j.content||[]).filter(b=>b.type==='tool_use');if(!uses.length||j.stop_reason!=='tool_use')break;
@@ -18671,7 +18691,7 @@ async function solve(img,note){const my=++S.gen;S.plan=null;S.state='solving';S.
   if(!ckey()||!(window.__claude&&__claude.call)){S.state='';done(null);return;}
   const onText=(d,text)=>{if(my!==S.gen||S.early)return;const m=/"problem"\s*:\s*(true|false)/.exec(text);if(!m)return;
     if(m[1]==='false'){S.early=true;return;}const tm=/"title"\s*:\s*"([^"]{1,40})"/.exec(text);if(!tm)return;S.early=true;start(conv(tm[1]));};
-  const ask=()=>__claude.call({system:SOLVER,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:'這是學生剛拍的照片。'+(note?'他說：'+String(note).slice(0,200):'')}]}],m:'claude-sonnet-5-5',effort:'medium',max_tokens:16000,timeout:150000,task:'solve',onText});
+  const ask=()=>__claude.call({system:SOLVER,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:'這是學生剛拍的照片。'+(note?'他說：'+String(note).slice(0,200):'')}]}],m:'claude-sonnet-5-6',effort:'medium',max_tokens:16000,timeout:150000,task:'solve',onText});
   let p=null,err='';
   for(let k=0;k<2&&!p;k++){try{const r=await ask();if(my!==S.gen)return;p=pj(r&&r.text);if(p&&p.problem===true){clean(p);if(!p.steps.length||!p.answer){err='解法不完整';p=null;}}else if(p&&p.problem===false)break;else{err='解法格式不對';p=null;}}
     catch(e){if(my!==S.gen)return;err=String(e&&e.message||e);p=null;}

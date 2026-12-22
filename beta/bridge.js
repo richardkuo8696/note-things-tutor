@@ -13,7 +13,7 @@ const DEF_VOICE = 'EXAVITQu4vr4xnSDxMaL';
 /* 念稿前處理 speakZH（數字、單位、符號改中文念法），build.py 從 cine/cine-speak.js 內嵌 */
 /*@@SPEAK@@*/
 const VOICES = { EXAVITQu4vr4xnSDxMaL: 'Sarah（女）', FGY2WhTYpPnrIDTdsKH5: 'Laura（女）', cgSgspJ2msm6clMCkdW9: 'Jessica（女）', pFZP5JQG7iQjIQuC4Bku: 'Lily（女）', SAz9YHcvj6GT2YYXdXww: 'River（中性）', IKne3meq5aSn9XLyUdCD: 'Charlie（男）', bIHbv24MWmeRgasZH58o: 'Will（男）', nPczCjzI2devNBz1zQrb: 'Brian（男）', pqHfZKP75CyOlxlMGBBc: 'Bill（男）' };
-const BRAINS = { 'claude-sonnet-5-5': 'Sonnet 5.5', 'claude-opus-5-5': 'Opus 5.5', 'claude-haiku-5-5': 'Haiku 5.5' };
+const BRAINS = { 'claude-sonnet-5-6': 'Sonnet 5.6', 'claude-opus-5-5': 'Opus 5.5', 'claude-haiku-5-5': 'Haiku 5.5' };
 const HAIKU = 'claude-haiku-5-5';
 /* 12/20 晚 Richard：平行做兩個測試版比較，正式版（mixa.html）完全不動。window.__mixVar＝'s'（mixa-s.html，A 版：Sonnet 畫，先接一句話再思考、畫分鏡）（B 版全部 Haiku 12/20 試過後放棄）；正式版沒有這個值，下面所有改動都不生效。 */
 const VAR = () => window.__mixVar || '';
@@ -28,7 +28,7 @@ const QVAD = () => Math.max(0.3, +LS.get('qw_vad', '0.9') || 0.9);
 const MERGE = () => LS.get('mixa_merge', '1') !== '0';
 /* 雜音：只有語助詞、或不像回答的單一個字（老師沒在等回答時才擋；在等回答時「好」「對」「嗯」都照樣送） */
 const isNoise = t => { const n = norm(t); if (!n) return true; if (n.length <= 4 && /^[啊阿呃额欸诶哦喔噢唔哎嗯恩呀哈嘿呵]+$/.test(n)) return true; return n.length === 1 && !/[好對对是懂會会要不行可沒没錯错]/.test(n); };
-const BRAIN = () => { const m = LS.get('beta_brain', 'claude-sonnet-5-5'); return BRAINS[m] ? m : 'claude-sonnet-5-5'; };
+const BRAIN = () => { const m = LS.get('beta_brain', 'claude-sonnet-5-6'); return BRAINS[m] ? m : 'claude-sonnet-5-6'; };   /* 12/22 Richard：思考模型換 Sonnet 5.6；以前存的 5.5 不在清單裡，自動變 5.6 */
 /* 12/16 Richard：「第一張 Haiku 畫、Sonnet 說」—— 學生一說完，Haiku 立刻決定並畫第一張圖，同時 Sonnet 開口；
    後面的圖都改由 Sonnet 畫。Haiku 不再搶先講第一句（beta_opener2=1 才恢復）。beta_firstdraw=0 回到舊做法。 */
 /* 兩個畫圖要求內容幾乎一樣（雙字組重疊過半）＝重複 */
@@ -400,11 +400,14 @@ const TTS = { begin: (a, b) => (TTSP() === 'qw' ? (MSYNC() && PAUSE() > 0 ? QSEG
   rate: () => TTSP() === 'qw' ? QTTS.rate() : 0 };
 
 /* ---------- Claude 串流（文字、工具呼叫都收） ---------- */
-function thinkingFor(model) { return /sonnet/.test(model) ? { type: 'between_tools' } : /haiku/.test(model) ? { type: 'disabled' } : null; }
+const is56 = m => /sonnet-5-6/.test(m || '');
+/* Sonnet 5.6 不能關思考（between_tools 會 400），不送 thinking、用 effort low 壓低思考量；只有 5.5 還用 between_tools */
+function thinkingFor(model) { return is56(model) ? null : /sonnet/.test(model) ? { type: 'between_tools' } : /haiku/.test(model) ? { type: 'disabled' } : null; }
 async function claude1(o) {
   const body = { model: o.model, max_tokens: o.max_tokens || 1200, stream: true, system: o.system, messages: o.messages, output_config: { effort: 'low' } };
   /* 測試版：Haiku 讀不了 Sonnet 寫的 thinking 區塊（12/20 比較時 400、簽章錯誤連續失敗），送 Haiku 前拿掉 */
-  if (VAR() && /haiku/.test(o.model || '')) body.messages = (o.messages || []).map(m => Array.isArray(m.content) && m.content.some(c => c && /thinking/.test(c.type || '')) ? Object.assign({}, m, { content: m.content.filter(c => !(c && /thinking/.test(c.type || ''))) }) : m).filter(m => !Array.isArray(m.content) || m.content.length);
+  /* 12/22：Sonnet 5.6 也拿掉。每次呼叫最後都會接臨時的專有名詞訊息、下一次又拿掉，5.6 會判定「對話被改過」而拒收舊的 thinking 區塊 */
+  if ((VAR() && /haiku/.test(o.model || '')) || is56(o.model)) body.messages = (o.messages || []).map(m => Array.isArray(m.content) && m.content.some(c => c && /thinking/.test(c.type || '')) ? Object.assign({}, m, { content: m.content.filter(c => !(c && /thinking/.test(c.type || ''))) }) : m).filter(m => !Array.isArray(m.content) || m.content.length);
   const th = o.noThinking ? null : thinkingFor(o.model); if (th) body.thinking = th;
   if (o.tools && o.tools.length) { body.tools = o.tools; if (o.tool_choice) body.tool_choice = o.tool_choice; }
   /* 12/20 省費用：以前用整體快取（cache_control 放最上層＝快取點落在最後一塊），最後一塊是每回合會變的專有名詞清單，
@@ -952,7 +955,7 @@ class TriLive extends EventTarget {
     let extra = op ? [{ role: 'system', content: contSys(op) }] : []; if (fdSys) extra.push(fdSys);
     for (let step = 0; step < 6; step++) { if (T.cut) return;
       T.curTools = []; const tAsk = now(), len0 = T.curText.length;
-      let res; const ask = model => claude({ model, max_tokens: 1500, system: sysText(this.sys), messages: withTerms(G.hist.concat(extra, HKB(model))), tools: this.tools, signal: T.ac.signal, cache: true,
+      let res; const ask = model => claude({ model, max_tokens: is56(model) ? 4000 : 1500, system: sysText(this.sys), messages: withTerms(G.hist.concat(extra, HKB(model))), tools: this.tools, signal: T.ac.signal, cache: true,
         onText: d => { if (T.cut) return; if (!T.lat.tok) { T.lat.tok = now(); T.lat.ask = tAsk; } T.ownText = (T.ownText || '') + d; this.say(T, d); },
         onTool: b => { if (T.cut) return; T.tts.text('', true); T.since = 0; T.needSoon = true;
           if (T.fdOn && b.name === 'show' && ((step === 0 && !T.fdSync && T.curText.length - len0 < 25) || sameDraw(T.fdReq, (b.input || {}).request))) { Log.add('畫圖', 'Sonnet 想再畫第一張，略過（Haiku 已在畫）'); T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: Promise.resolve('這張跟白板上的第一張圖重複（第一張畫的是：' + String(T.fdReq || '').slice(0, 120) + '），這次不重畫。接著講解；需要不同內容的第二張圖再呼叫 show。') }); return; }
@@ -1105,7 +1108,7 @@ const UI = (() => { let pill = null, panel = null, toastEl = null, tt = 0;
   const needKey = () => !ONLY() && ON() && (!kC() || ((STT_P() === 'el' || TTSP() === 'el') && !kE()) || ((STT_P() === 'qw' || TTSP() === 'qw') && !QW.ready()));
   function tick() { inject(); if (!pill) return; const on = ON(); pill.classList.toggle('off', !on); pill.classList.toggle('need', needKey());
     if (needKey()) { pill.textContent = 'Beta：點這裡填語音金鑰'; return; }
-    pill.textContent = on ? 'Beta 三段式 · ' + (FIRSTDRAW() ? 'Haiku 畫→' : '') + (OPENER() ? 'Haiku→' : '') + (BRAINS[BRAIN()] || '').replace(' 5.5', '') + (G.lastVoice != null ? ' · 開口 ' + G.lastVoice.toFixed(1) + ' 秒' : '') : 'Beta（原本語音）';
+    pill.textContent = on ? 'Beta 三段式 · ' + (FIRSTDRAW() ? 'Haiku 畫→' : '') + (OPENER() ? 'Haiku→' : '') + (BRAINS[BRAIN()] || '').replace(/ 5\.\d/, '') + (G.lastVoice != null ? ' · 開口 ' + G.lastVoice.toFixed(1) + ' 秒' : '') : 'Beta（原本語音）';
     if (panel && panel.classList.contains('on')) { const pre = panel.querySelector('pre'); if (pre) pre.textContent = Log.lines.slice(-40).join('\n'); } }
   /* App 原本的設定裡直接放 Beta 的金鑰欄位；原本的「語音 AI 金鑰」（Gemini）Beta 用不到，先藏起來 */
   function inject() { if (!ON() || !document.body) return;
