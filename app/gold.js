@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   if (window.__ntGold || (() => { try { return localStorage.getItem('nt_line') === '0' || localStorage.getItem('nt_ui2') === '0'; } catch (e) { return false; } })()) return;   /* 關掉「一條線介面」＝原本的配色 */
-  const L = { id: 'gold', dark: false, bg: '#ece8df', s1: '#fbf9f5', s2: '#efebe2', ink: '#211d17', mut: '#756d60', dim: '#a39a8b', hair: 'rgba(96,74,32,.14)', hi: 'rgba(255,255,255,.85)', g1: '#d9b566', g2: '#a87b29', on: '#ffffff', sh: '0 1px 0 rgba(255,255,255,.9) inset,0 14px 34px -14px rgba(84,64,26,.28),0 2px 6px rgba(84,64,26,.07)' };
+  const L = { id: 'gold', dark: false, bg: '#ece8df', s1: '#fbf9f5', s2: '#efebe2', ink: '#211d17', mut: '#6a6255', dim: '#a39a8b', hair: 'rgba(96,74,32,.14)', hi: 'rgba(255,255,255,.85)', g1: '#d9b566', g2: '#a87b29', on: '#ffffff', sh: '0 1px 0 rgba(255,255,255,.9) inset,0 14px 34px -14px rgba(84,64,26,.28),0 2px 6px rgba(84,64,26,.07)' };
   const K = { id: 'goldnight', dark: true, bg: '#141311', s1: '#211f1b', s2: '#2b2823', ink: '#f3eee4', mut: '#aba290', dim: '#7d7566', hair: 'rgba(226,192,120,.14)', hi: 'rgba(255,240,208,.07)', g1: '#efd595', g2: '#d3a954', on: '#241b09', sh: '0 1px 0 rgba(255,236,196,.08) inset,0 16px 36px -14px rgba(0,0,0,.7),0 2px 6px rgba(0,0,0,.3)' };
   /* 珍珠白：左上有光、右下沉一點；黑金：左上一點暖光 */
   const BG = {
@@ -27,7 +27,7 @@
 
   if (window.LINE_PAGE === 'learn' || window.LINE_PAGE === 'phone') {
     add(document, `
-  html.gd body.ui2[data-theme]{--ink:#211d17;--pane:#fbf9f5;--line:rgba(96,74,32,.16);--accent:#a87b29;--on-accent:#fff;--mut:#756d60;${bg('gold')}}
+  html.gd body.ui2[data-theme]{--ink:#211d17;--pane:#fbf9f5;--line:rgba(96,74,32,.16);--accent:#a87b29;--on-accent:#fff;--mut:#6a6255;${bg('gold')}}
   html.gd.gdK body.ui2[data-theme]{--ink:#f3eee4;--pane:#24211d;--line:rgba(226,192,120,.18);--accent:#d3a954;--on-accent:#241b09;--mut:#aba290;${bg('goldnight')}}
   html.gd body.ui2 #cvPanel .cvi:is(:hover,.on){background:var(--gdF)!important}
   /* 做成影片的進度小卡、上課紀錄和播放器（mixa/lessons.js 自己帶灰底黑鍵） */
