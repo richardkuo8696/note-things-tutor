@@ -4200,7 +4200,9 @@ const SBV=(()=>{
   const SLEAD=['好，我們從頭推一次，一步一步來。','好，這個我們自己推推看，先從起點開始。','可以，我帶你從最前面慢慢推過來。'],PLEAD=['好，我們來證明它，先看手上有什麼。','可以，我們一步一步證明給自己看。'];
   /* 只有「請老師推導／證明」才應；「不用推導」「剛剛的推導看不懂」「推導要用到什麼」都不應 */
   const DODER=u=>{u=String(u||'').replace(/[，。！？,.!?、\s]/g,'');return u.length<=40&&!/不要|不用|不必|別再?(推|證)|跳過|省略|不想|不懂|看不|哪裡|錯|為什麼(要|會)?(推導|證明)|什麼是.{0,3}(推導|證明)|(推導|證明)(是什麼|完|過了|的(時候|話|目的))/.test(u)&&(/^(老師|那|好|請|可以|能不能|可不可以|能|你|幫我|我想(要|看)?|我要(看)?|想|要|教我|帶我|再|來|直接|給我|怎麼|如何|重新|完整|自己|一起|先)*(推導|證明)/.test(u)||/(推導|證明)(過程)?(一次|一遍|一下|給我(看|聽)|出來|過程)*(嗎|吧|好嗎|好不好|謝謝|老師)?$/.test(u));};
-  function leadOf(job,stu,img){if(LSG('mixa_slead')==='0'||!SYNC()||VAR()||job.fine||!stu||quick(job,img))return '';if(img)return '好，我看一下這張圖。';const pick=L=>L[stu.length%L.length];
+  /* 開課第一句「我想學導數」：先說「好，我們來看導數。」。名稱聽不準（這個、那題、為什麼…）就不說，免得念錯 */
+  const OPENT=u=>{const m=String(u||'').replace(/[，。！？,.!?、\s]/g,'').match(/^(?:老師|你好|嗨|那|今天|請|可以|你|我|想要|想|要|來|先|幫我)*(?:教我|學習|學|複習|了解|認識)(?:一下|關於|好|會)*((?!學|習)[^教]{2,10}?)(?:的?(?:課|內容|部分|觀念|概念|單元))?(?:吧|嗎|好嗎|好不好|謝謝|老師)*$/);return m&&!/[這那哪它他你我第題]|怎麼|為什麼|什麼|如何|東西|新的|一點|多少|作業|功課|考|\d/.test(m[1])?m[1]:'';};
+  function leadOf(job,stu,img){if(LSG('mixa_slead')==='0'||!SYNC()||VAR()||job.fine||!stu)return '';const qk=quick(job,img);if(qk==='開課給路線'&&!H.length){const t=OPENT(stu);return t?'好，我們來看'+t+'。':'';}if(qk)return '';if(img)return '好，我看一下這張圖。';const pick=L=>L[stu.length%L.length];
     if(DODER(stu))return pick(/推導/.test(stu)?SLEAD:PLEAD);return stu.length>150?'好，我聽到了，我把你的問題整理一下。':'';}
   function prep(job,a,prevA,hctx){
       const HH=(DRY&&prevA&&prevA.frames.length?H.concat([{q:prevA.q,says:prevA.frames.map(x=>(x.final||x.raw).say),a:prevA}]).slice(-3):H).map(h=>h.a&&h.a.cutK!=null?{q:h.q,says:h.says.slice(0,h.a.cutK+1)}:h).filter(h=>h.says.length);
