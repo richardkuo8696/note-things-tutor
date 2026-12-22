@@ -498,7 +498,9 @@ const SBV=(()=>{
   const OLON=()=>LSG('mixa_outline')!=='0';
   const OL={sj:null,plans:null,secs:null,name:'',cur:0,skip:false};
   const olReset=()=>{PACE.v='';OL.plans=null;OL.secs=null;OL.name='';OL.cur=0;OL.skip=false;olDraw();};
-  function olSync(){const sj=subjNow();if(OL.sj&&sj&&OL.sj!==sj){OL.sj=sj;olReset();return;}if(sj)OL.sj=sj;}
+  function olSync(){const sj=subjNow();if(OL.sj&&sj&&OL.sj!==sj){OL.sj=sj;
+      /* 12/22 夜：學生說「換教線性代數」時，分鏡老師常比「換科目」先寫好新主題的路線；接著科目換過去，剛給的路線就被清掉，下一段又重問一次。剛寫的（20 秒內）是新主題的，留著 */
+      if(OL.plT&&Date.now()-OL.plT<20000){olDraw();return;}olReset();return;}if(sj)OL.sj=sj;}
   window.__mixOutline=()=>JSON.parse(JSON.stringify(OL));
   window.__mixOutlineReset=()=>{olReset();};
   /* 12/22：背景排教學路線（V15.plan，一次 Sonnet）只在「沒有大綱」時才有用；學生選了大綱，排好的路線就被丟掉，等於白跑。
@@ -529,7 +531,8 @@ const SBV=(()=>{
       return '\n\n【這堂課的大綱】（學生選的路線「'+OL.name+'」，照這個順序教，這是整堂課的骨架）\n'+ls+
         '\n規則：學生沒要求時，這段只教「第 '+(k+1)+' 節」裡的下一小步，不跳到後面的節，也不講大綱外的東西。不要念出節數，也不要說「我們還在第幾節」（畫板上方的進度條已經顯示）。'+
         '這一節的重點都教完了、而且學生剛才答對了這一節的問題（或學生說跳過、下一節、往下教），就在 JSON 最外層加 "sec_done":true，最後一格用一句話總結這一節、預告下一節要學什麼（下一段就進下一節）。'+
-        '學生問了大綱外的問題：先簡短回答，最後一句說「好，我們回到第 '+(k+1)+' 節」，不要加 sec_done。學生說想跳過、調整順序或換一條路線：照他說的在 JSON 最外層寫新的 "plans"（只有一條）加 "pick":1，從新大綱的第 1 節教。';}
+        '學生問了大綱外的問題：先簡短回答，最後一句說「好，我們回到第 '+(k+1)+' 節」，不要加 sec_done。學生說想跳過、調整順序或換一條路線：照他說的在 JSON 最外層寫新的 "plans"（只有一條）加 "pick":1，從新大綱的第 1 節教。'+
+        '學生這次說要學的是另一個主題（跟這份大綱不同科，或不同的一章，例如「換教我…」「我想學…」）：這份大綱就作廢，不要回到第 '+(k+1)+' 節，也不要接著講舊的內容；直接為新主題給路線：只寫 1～2 格，say 簡短說 2～3 條路線差在哪，ask 問他想走哪一條，並在 JSON 最外層寫 "plans":[{"name":"路線名稱","secs":["第 1 節標題","第 2 節標題"]}]（每條 3～6 節）。他說直接教就直接教，加 "no_plan":true。';}
     if(OL.plans)return '\n\n【等學生選路線】上一段給了學生這幾條學習路線：\n'+OL.plans.map((p,i)=>(i+1)+'. '+p.name+'：'+p.secs.join(' → ')).join('\n')+
       '\n學生這次如果選了（說第幾條、路線的名字、或講得出是哪一條；說「你決定」「都可以」就選第 1 條），在 JSON 最外層加 "pick":數字（從 1 算起），這段就直接開始教那條路線的第 1 節（只教第一小步，照上面的節奏）。學生想自己調整（跳過、加一節、換順序），就照他說的寫一份新的 "plans"（只有一條）加 "pick":1。學生問別的：簡短回答，再用 ask 問他要走哪一條。';
     if(OL.skip||covTxt())return '';
@@ -537,7 +540,7 @@ const SBV=(()=>{
       '並在 JSON 最外層加 "plans":[{"name":"路線名稱","secs":["第 1 節標題","第 2 節標題"]}]（節標題每個 4～14 字）。學生只是問一個具體的小問題、在解一題題目、或說不用大綱直接教，就照常回答，不寫 plans（說不用大綱時加 "no_plan":true）。';}
   function olTake(sp,a){if(!OLON()||!sp)return;olSync();let ch='';
     try{const okP=p=>p&&Array.isArray(p.secs)&&p.secs.filter(Boolean).length>=2;
-      if(Array.isArray(sp.plans)){const ps=sp.plans.filter(okP).slice(0,4).map(p=>({name:olT(p.name)||'路線',secs:p.secs.filter(Boolean).slice(0,8).map(olT)}));if(ps.length){OL.plans=ps;OL.secs=null;OL.cur=0;ch='給了 '+ps.length+' 條路線';}}
+      if(Array.isArray(sp.plans)){const ps=sp.plans.filter(okP).slice(0,4).map(p=>({name:olT(p.name)||'路線',secs:p.secs.filter(Boolean).slice(0,8).map(olT)}));if(ps.length){OL.plT=Date.now();OL.plans=ps;OL.secs=null;OL.cur=0;ch='給了 '+ps.length+' 條路線';}}
       if(sp.no_plan){OL.skip=true;ch=ch||'學生不要大綱';}
       const pk=parseInt(sp.pick,10);if(OL.plans&&pk>=1&&pk<=OL.plans.length){const p=OL.plans[pk-1];OL.secs=p.secs.slice();OL.name=p.name;OL.cur=0;OL.plans=null;ch='選了「'+p.name+'」（'+OL.secs.length+' 節）';
         try{V15.route={topic:V15.subj||'',secs:OL.secs.slice(),t:Date.now(),src:'outline'};}catch(e){}}
@@ -625,7 +628,7 @@ const SBV=(()=>{
     const head='\n\n【學生給的講義】來源：'+MAT.src+'。原文已經讀好，可以直接教，不用等整理。'+(all?'每一段的完整原文在系統提示的【學生給的講義原文】。':'講義很長，這裡只有題目清單和正在講的那題原文。')+'\n清單（編號. 標題）：\n'+list+'\n'+RULE;
     if(!MAT.on)return head+'學生要你照講義教（照這份、一題一題教、從第一題開始…）時，另外加 "mat_on":true，這段就從第 1 題開始（指定別題就加 "mat_go":編號）。'+pin;
     if(k>=n)return head+'\n【照講義教】所有題目都教完了：學生沒問別的，就用一張圖把各題的重點串起來做總複習，ask 問他要再練哪一題，還是換別的。'+pin;
-    return head+'\n【照講義教】學生沒提別的，就教編號 '+(k+1)+'。這一題教完、而且學生答對了（或確認懂了、說跳過）才加 "mat_done":true，最後一格預告下一題；要跳到別題就加 "mat_go":編號。學生問講義以外的事：簡短回答，再說我們回到這一題。'+(p===k?pin:pin+'\n\n編號 '+(k+1)+' 原文：\n'+MAT.items[k].x.slice(0,4000));}
+    return head+'\n【照講義教】學生沒提別的，就教編號 '+(k+1)+'。這一題教完、而且學生答對了（或確認懂了、說跳過）才加 "mat_done":true，最後一格預告下一題；要跳到別題就加 "mat_go":編號。學生問講義以外的事：簡短回答，再說我們回到這一題；但他說要改學別的主題，就照他說的教新主題，不要拉回來。'+(p===k?pin:pin+'\n\n編號 '+(k+1)+' 原文：\n'+MAT.items[k].x.slice(0,4000));}
   function matTake(sp,a){if(!MATON()||!sp||!MAT.items.length)return;let ch='';const n=MAT.items.length;if(sp.mat_q!=null&&!(a&&a.matQ))matQ(sp.mat_q,a||{});
     const go=parseInt(sp.mat_go,10);if(sp.mat_on&&!MAT.on){MAT.on=true;MAT.cur=MAT.pin>=0?MAT.pin:qNext(-1);ch='開始照講義教';}
     if(go>=1&&go<=n){MAT.on=true;MAT.cur=go-1;ch='跳到第 '+go+' 題';}
@@ -726,7 +729,20 @@ const SBV=(()=>{
     drop:()=>pfDrop('你還在講，取消')};
   /* 對得上就接手提早送的那份；內容有變（換科目、換題、剛好被打斷）就取消、照常重送 */
   function pfTake(job,prevA,user){const p=PF;PF=null;if(!p||p.dead)return null;const ok=!p.bad&&p.key===String(job.req||'')&&p.prev===prevA&&p.sj===subjNow()&&T()-p.t<10000&&p.user===user;
-    if(!ok){p.dead=true;try{p.meta.abort&&p.meta.abort();}catch(e){}tlog('提早想','內容變了，重新送');return null;}tlog('提早想','接上，省 '+((T()-p.t)/1000).toFixed(1)+' 秒');return p;}
+    if(!ok){try{if(p.user!==user&&window.__pfDiff){let i=0;while(p.user[i]===user[i])i++;window.__pfDiff.push([p.user.slice(i-60,i+80),user.slice(i-60,i+80)]);}}catch(e){}p.dead=true;try{p.meta.abort&&p.meta.abort();}catch(e){}tlog('提早想','內容變了，重新送');return null;}tlog('提早想','接上，省 '+((T()-p.t)/1000).toFixed(1)+' 秒');return p;}
+  /* 太久沒動靜就另外再送一份（12/22 夜）。根因：請求送出去後如果卡在路上或伺服器忙，要等 60 秒逾時才重來，那段時間老師完全沒聲音。
+     現在：4.5 秒伺服器還沒開始回，或 14 秒還沒寫出第一個字（想太久），就再送一份「少想一點」的，誰先寫就用誰，另一份取消。mixa_hedge=0 關。 */
+  function raceCall(o,a,pf){
+    /* 提早送的那份接上來當第一份 */
+    const first=x=>{if(!pf)return Claude.call(x);a.meta=pf.meta;pf.cb=x.onText;if(pf.text)x.onText('',pf.text);return pf.p.catch(e=>{if(pf.text)throw e;log('MIX A','提早送的失敗，重送');return Claude.call(Object.assign({},x,{meta:(a.meta={})}));});};
+    if(LSG('mixa_hedge')==='0')return first(o);const t0=pf?pf.t:T();let win=0,p2=null,m2=null,tm=0,done=false;const M1=pf?pf.meta:o.meta;
+    const run1=(k,x)=>(k===1?first:Claude.call)(Object.assign({},x,{onText:(d,t)=>{if(!win&&String(t||'').trim()){win=k;clearInterval(tm);const lose=k===1?m2:M1;if(lose){tlog('分鏡',(k===1?'原本那份':'補送那份')+'先寫好，用它（'+((T()-t0)/1000).toFixed(1)+' 秒）');if(k===2)a.meta=m2;try{lose.abort&&lose.abort();}catch(e){}}}if(win===k)o.onText(d,t);}}));
+    return new Promise((res,rej)=>{let bad=null,n=1;const fin=(k,r)=>{if(done||(win&&win!==k))return;if(!win)win=k;done=true;clearInterval(tm);const l=k===1?m2:M1;if(l)try{l.abort&&l.abort();}catch(e){}res(r);};
+      const err=(k,e)=>{n--;if(done||(win&&win!==k))return;if(win===k||!n){done=true;clearInterval(tm);rej(bad||e);}else bad=e;};
+      run1(1,o).then(r=>fin(1,r),e=>err(1,e));
+      tm=setInterval(()=>{if(win||done||p2||A!==a){if(win||done||A!==a)clearInterval(tm);return;}const w=T()-t0,mute=!(M1&&M1.start);if(!(mute&&w>4500)&&w<14000)return;
+        n++;m2={};tlog('分鏡',(mute?'伺服器 '+Math.round(w/1000)+' 秒沒回':'想了 '+Math.round(w/1000)+' 秒還沒開始寫')+'，另外補送一份');
+        p2=run1(2,Object.assign({},o,{meta:m2,m:S56,system:mute&&o.m===S56?o.system:o.system.filter(b=>b.text!==QUICK).concat([{type:'text',text:QUICK}])}));p2.then(r=>fin(2,r),e=>err(2,e));},250);});}
   async function draw(job){remountIfNeeded();mount();
     if(job.auto&&SYNC()){log('MIX A','語音同步中：畫面跟著老師的話走，不另外自動補圖');return;}const id=++V15.n,my=++run;V15.busy++;try{GT.status('畫圖中…');}catch(e){}
     const prevA=A;if(prevA&&prevA.frames.length)H.push({q:prevA.q,says:prevA.frames.map(x=>(x.final||x.raw).say),a:prevA});while(H.length>3)H.shift();
@@ -752,7 +768,7 @@ const SBV=(()=>{
       const content=img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:'（上面是學生上傳的照片）\n'+user2}]:user2;
       const qk=quick(job,img);tlog('思考',qk?(Q55()?'不先想，直接講（':'少想一點（')+qk+'）':'先想再講');
       for(let tryN=0;tryN<2;tryN++){let seen=0;const q1=qk&&!tryN,m1=q1&&Q55()?S55:S56;
-        try{if(!job.fine){warmT=T();warmM=m1;}const pf=!tryN&&!job.fine&&!img?pfTake(job,prevA,user2):null;if(pf)a.pf=1;const call=pf?o=>{A.meta=pf.meta;pf.cb=o.onText;if(pf.text)o.onText('',pf.text);return pf.p.catch(e=>{if(pf.text)throw e;log('MIX A','提早送的失敗，重送');return Claude.call(Object.assign(o,{meta:(A.meta={})}));});}:o=>Claude.call(o);const r=await call({meta:(A.meta={}),system:sbSys(AP+FIRST+(h?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE),kinSec(a.kids)+genx(gxTxt(A.q)),matSys(stu)).concat(q1&&m1===S56?[{type:'text',text:QUICK}]:[]),messages:[{role:'user',content}],m:m1,effort:job.fine?'medium':'low',max_tokens:job.fine?9000:6000,timeout:job.fine?120000:60000,task:'sbdraw',
+        try{if(!job.fine){warmT=T();warmM=m1;}const pf=!tryN&&!job.fine&&!img?pfTake(job,prevA,user2):null;if(pf)a.pf=1;const call=o=>raceCall(o,a,pf);const r=await call({meta:(A.meta={}),system:sbSys(AP+FIRST+(h?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE),kinSec(a.kids)+genx(gxTxt(A.q)),matSys(stu)).concat(q1&&m1===S56?[{type:'text',text:QUICK}]:[]),messages:[{role:'user',content}],m:m1,effort:job.fine?'medium':'low',max_tokens:job.fine?9000:6000,timeout:job.fine?120000:60000,task:'sbdraw',
             onText:(d,text)=>{if(A!==a)return;if(!a.matQ){const mq=String(text||'').match(/"mat_q"\s*:\s*(\d+)\s*[,}]/);if(mq)matQ(mq[1],a);}says(a,String(text||''));const s=scan(String(text||''));if(s.title)A.title=s.title;while(seen<s.frames.length){const f=s.frames[seen++];if(okFrame(f)){if(!A.f0)A.f0=T();A.frames.push({raw:tag(f,a)});push(my);}}}});
           if(A!==a)return;
           says(a,String(r&&r.text||''));

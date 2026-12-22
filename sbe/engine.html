@@ -54,19 +54,21 @@ async function inspect(spec){ stop(); await SB.load(spec); const H=window.htmlTo
     await new Promise(r=>setTimeout(r,40));
     const c=SB.check(), d=SB.describe?SB.describe():{};
     rep.frames.push({frame:i,say:d.say,on_screen:d.panels,color_issues:d.colorIssues,layout_issues:{text_overlap:c.overlap,cut:c.outside,too_small:c.small}});
-    try{ imgs.push(await H.toBlob(stage(),{width:stage().clientWidth||1280,height:stage().clientHeight||800,pixelRatio:.8,backgroundColor:'#fff',fontEmbedCSS:fontCSS||undefined,skipFonts:!fontCSS})) }catch(e){} }
+    try{ imgs.push(await H.toBlob(stage(),{width:stage().clientWidth||1280,height:stage().clientHeight||800,pixelRatio:.8,backgroundColor:document.documentElement.classList.contains('dk')?(getComputedStyle(document.documentElement).getPropertyValue('--dkbg')||'#1c1c1f'):'#fff',fontEmbedCSS:fontCSS||undefined,skipFonts:!fontCSS})) }catch(e){} }
   rep.engine_issues=SB.issues.slice(); return {rep,imgs}; }
 addEventListener('message',async e=>{ const m=e.data||{}; if(!m.cmd) return; const reply=x=>parent.postMessage(Object.assign({id:m.id},x),'*');
   try{
     if(m.cmd==='goto'){ SB.cue(m.fi); if(!playing&&!SB.done) loopKeep(); return; }
     if(m.cmd==='play'){ stop(); SB.cueT=[]; await SB.load(m.spec); loop(); reply({ok:1,ov:SB.frames.map(F=>F.ovLeft||[])}); }
-    else if(m.cmd==='extend'){ const t=SB.time, was=playing; stop(); await SB.load(m.spec); while(SB.time<t-0.05&&!SB.done) SB.advance(Math.min(.1,t-SB.time)); lastFi=SB.fi; if(!SB.done){ loopKeep(); } else parent.postMessage({ev:'end'},'*'); reply({ok:1,ov:SB.frames.map(F=>F.ovLeft||[])}); }
+    else if(m.cmd==='extend'||m.cmd==='resize'){ const rs=m.cmd==='resize'; if(rs){ const z=m.spec||m; if(!await SB.resize(z.w,z.h)||!SB._spec||!SB.frames.length){ reply({ok:1}); return; } }   /* 轉向：用新的寬高重新排版 */
+      await SB.load(rs?SB._spec:m.spec,!rs); if(SB.kept){ if(!playing) loopKeep(); reply({ok:1,ov:SB.frames.map(F=>F.ovLeft||[])}); return; }
+      const t=SB._t0||0; stop(); while(SB.time<t-0.05&&!SB.done) SB.advance(Math.min(.1,t-SB.time)); lastFi=SB.fi; if(!SB.done){ loopKeep(); } else parent.postMessage({ev:'end'},'*'); reply({ok:1,ov:SB.frames.map(F=>F.ovLeft||[])}); }
     else if(m.cmd==='inspect'){ reply(await inspect(m.spec)); }
     else if(m.cmd==='describe'){ stop(); await SB.load(m.spec); const k=SB.frames.length-1; const end=SB.frames[k]._end; while(SB.time<end-.15&&!SB.done) SB.advance(.1); await new Promise(r=>setTimeout(r,30));
       const c=SB.check(), d=SB.describe?SB.describe():{}; const icons=[...stage().querySelectorAll('.panel:not([data-dead]) [data-icon]')].map(x=>x.getAttribute('data-icon'));
       const empty=[...stage().querySelectorAll('.panel:not([data-dead])')].filter(p=>{ let a=0; p.querySelectorAll('.inner text,.inner path,.inner line,.inner rect,.inner circle,.inner ellipse,.inner polygon,.inner polyline,.inner td,.inner .texl,.inner .katex').forEach(q=>{ const r=q.getBoundingClientRect(); a+=r.width*r.height }); return a<400 }).map(p=>(p.querySelector('.cap')||{}).textContent||'（無標題）');
       const iss=SB.issues.slice(); empty.forEach(t=>iss.push({kind:'empty-panel',msg:'面板「'+t+'」畫面上是空的（內容沒畫出來）'}));
-      let img=null; try{ if(fontCSS===null){ try{ fontCSS=await window.htmlToImage.getFontEmbedCSS(stage()) }catch(e){ fontCSS='' } } const u=await window.htmlToImage.toJpeg(stage(),{width:stage().clientWidth||1280,height:stage().clientHeight||800,pixelRatio:.7,quality:.75,backgroundColor:'#fff',fontEmbedCSS:fontCSS||undefined,skipFonts:!fontCSS}); img=await (await fetch(u)).blob() }catch(e){}
+      let img=null; try{ if(fontCSS===null){ try{ fontCSS=await window.htmlToImage.getFontEmbedCSS(stage()) }catch(e){ fontCSS='' } } const u=await window.htmlToImage.toJpeg(stage(),{width:stage().clientWidth||1280,height:stage().clientHeight||800,pixelRatio:.7,quality:.75,backgroundColor:document.documentElement.classList.contains('dk')?(getComputedStyle(document.documentElement).getPropertyValue('--dkbg')||'#1c1c1f'):'#fff',fontEmbedCSS:fontCSS||undefined,skipFonts:!fontCSS}); img=await (await fetch(u)).blob() }catch(e){}
       reply({rep:{frame:k,say:d.say,on_screen:d.panels,icons_used:icons,color_issues:d.colorIssues,layout_issues:{text_overlap:c.overlap,cut:c.outside,too_small:c.small},engine_issues:iss},img}); }
     else if(m.cmd==='stop'){ stop(); reply({ok:1}); }
   }catch(err){ reply({error:String(err&&err.message||err)}); } });

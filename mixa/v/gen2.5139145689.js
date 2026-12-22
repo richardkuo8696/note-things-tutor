@@ -5,14 +5,14 @@
   const G = window.__GEN; if (!G || !window.SB) return;
   /* 安全網只包 gen.js、gen2.js 自己的元件（分鏡原生面板不動） */
   const NET0 = G.preKinds || new Set(Object.keys(SB.R));
-  const R = SB.R, { el, txt, INK, SUB, ACC, col, soft, AW, num, arr, mixC } = G;
+  const R = SB.R, { el, txt, INK, SUB, ACC, col, soft, AW, num, arr, mixC, W } = G;
   const BLUE = '#2f6fd6', ORG = '#e0662b', GRN = '#2e9d55', PUR = '#8b4fc9', RED = '#d1453b', TEAL = '#1aa3a3', GOLD = '#d9a400', GRY = '#8a8a96';
   const PAL = [BLUE, ORG, GRN, PUR, TEAL, RED, GOLD];
   /* ---- 小工具 ---- */
   const f2 = (v, d) => { if (!isFinite(v)) return '∞'; const a = Math.abs(v); if (a !== 0 && (a >= 1e5 || a < 1e-3)) { const e = Math.floor(Math.log10(a)), m = v / Math.pow(10, e); return (+m.toFixed(2)) + '×10' + sup(e); } return String(+v.toFixed(d == null ? (a >= 100 ? 1 : a >= 10 ? 2 : 3) : d)); };
   const SUPM = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' }, SUBM = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', '+': '₊', '-': '₋' };
   const sup = n => String(n).split('').map(c => SUPM[c] || c).join(''), subs = s => String(s).split('').map(c => SUBM[c] || c).join('');
-  const fadeIn = (e, begin, dur) => { e.setAttribute('opacity', 0); el('animate', { attributeName: 'opacity', from: 0, to: 1, begin: (+begin).toFixed(2) + 's', dur: (dur || .35) + 's', fill: 'freeze' }, e); return e; };
+  const fadeIn = (e, begin, dur) => { const o1 = +e.getAttribute('opacity') || 1; e.setAttribute('opacity', 0); el('animate', { attributeName: 'opacity', from: 0, to: o1, begin: (+begin).toFixed(2) + 's', dur: (dur || .35) + 's', fill: 'freeze' }, e); return e; };
   const drawIn = (e, begin, dur) => { e.setAttribute('pathLength', 1); e.setAttribute('stroke-dasharray', 1); e.setAttribute('stroke-dashoffset', 1); el('animate', { attributeName: 'stroke-dashoffset', from: 1, to: 0, begin: (+begin).toFixed(2) + 's', dur: (+dur).toFixed(2) + 's', fill: 'freeze', calcMode: 'spline', keyTimes: '0;1', keySplines: '.4 0 .6 1' }, e); return e; };
   const T = (par, s, x, y, o) => { o = o || {}; const t = txt(par, s, x, y, o); if (o.begin != null) fadeIn(t, o.begin); return t; };
   const pathD = pts => pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('');
@@ -26,7 +26,20 @@
   const clip = (sv, x, y, w, h) => { const id = 'cl' + Math.random().toString(36).slice(2, 8), d = sv.querySelector('defs') || el('defs', {}, sv), c = el('clipPath', { id }, d); el('rect', { x, y, width: w, height: h }, c); return `url(#${id})`; };
   /* 素描類 realc 不反相：深色模式下要墊一張「畫紙」，黑字黑線才看得到 */
   const paper = (sv, w, h, x0, y0) => { const r = el('rect', { x: (x0 || 0) - 8, y: (y0 || 0) - 8, width: w + 16, height: h + 16, rx: 12, fill: '#f7f6f2', 'data-k': 'paper' }); sv.insertBefore(r, sv.firstChild); sv.classList.add('realc'); };
-  const fin = (sv, w, h, x0, y0) => { sv.setAttribute('data-fixed', `${x0 || 0} ${y0 || 0} ${w} ${h}`); sv.dataset.minf = '17'; return sv; };
+  const fin = (sv, w, h, x0, y0) => { sv.setAttribute('data-fixed', `${x0 || 0} ${y0 || 0} ${w} ${h}`); sv.dataset.minf = '17';
+    return sv; };
+  /* 出場節奏：一步一步出來，但整張圖在 2.6 秒內到齊。以前最後幾行要等 3～5 秒，老師已經講到了畫面還是空的。
+     有真正的運動（落下、滑動）時只稍微加快，免得物理動作看起來不自然 */
+  const pace = sv => { const an = [...sv.querySelectorAll('animate,animateTransform,animateMotion,set')].map(e => { const b = parseFloat(e.getAttribute('begin') || 0), d = parseFloat(e.getAttribute('dur') || 0); return { e, b, d, loop: e.getAttribute('repeatCount') === 'indefinite', ok: /^[\d.]+s?$/.test(e.getAttribute('begin') || '0'), show: /^(opacity|stroke-dashoffset)$/.test(e.getAttribute('attributeName') || '') }; });
+    if (an.some(a => !a.ok)) return; const one = an.filter(a => !a.loop), end = Math.max(0, ...one.map(a => a.b + a.d)); if (end <= 2.6) return;
+    const k = Math.max(2.6 / end, one.some(a => !a.show && a.d >= 1.5) ? .75 : .3);
+    an.forEach(a => { a.e.setAttribute('begin', (a.b * k).toFixed(2) + 's'); if (!a.loop && a.d) a.e.setAttribute('dur', Math.max(.18, a.d * k).toFixed(2) + 's'); }); };
+  /* 所有元件畫好後共用的收尾（sbe/sb.js renderPanel0 呼叫）：
+     1. 12～15 級的小標籤放大一點（平板上看不清楚）；擠到別的字會由重疊檢查挪開
+     2. 分段出場的元件加快到齊 */
+  SB.post = (sv, kind) => { if (!sv || !sv.querySelectorAll || String(sv.tagName).toLowerCase() !== 'svg' || !sv.getAttribute('data-fixed') || sv.dataset.posted) return; sv.dataset.posted = 1;
+    if (!/^(dcsolve|gramschmidt)$/.test(kind)) sv.querySelectorAll('text').forEach(t => { const f = +t.getAttribute('font-size'); if (f >= 11 && f < 16.5) t.setAttribute('font-size', Math.min(16.5, f * 1.15).toFixed(1)); });
+    pace(sv); };
   /* 座標框：回傳 X(v)、Y(v) 換算；log:true 時 x 是對數刻度 */
   const axes = (sv, o) => { const { x, y, w, h, xr, yr, k } = o, lg = !!o.log, L = v => lg ? Math.log10(v) : v;
     const X = v => x + (L(v) - L(xr[0])) / (L(xr[1]) - L(xr[0])) * w, Y = v => y + h - (v - yr[0]) / (yr[1] - yr[0]) * h;
@@ -254,6 +267,7 @@
      preset 由引擎算真正的波形（例如濾波電容的漣波照放電時間常數算），或 traces 自己給 v(t) 式子；每條線從左掃到右 ---------- */
   R.scope = async p => {
     const sv = el('svg', {}), small = ph(), Wd = Math.min(small ? AW() - 60 : 640, 680), Hd = small ? 230 : 270, x0 = 52, y0 = 14;
+    if (/bode|波德|頻率響應/i.test(String(p.preset || p.type || p.circuit || ''))) return R.bode({ ...p, type: p.filter, preset: null });   /* 寫成示波器的波德圖：以前會默默畫成一條正弦波 */
     const ty = String(p.preset || p.type || p.circuit || ''), Vp = num(p.Vp || p.Vm || p.amp || 10), fq = num(p.f || p.freq || 60) > 0 ? num(p.f || p.freq || 60) : 60, Tp = 1 / fq, Vd = p.Vd != null ? num(p.Vd) : .7, cyc = num(p.cycles || 3);
     let tr = [], tEnd = cyc * Tp, note = p.note || '', yl = p.yl || 'v (V)';
     const sinv = t => Vp * Math.sin(2 * Math.PI * fq * t);
@@ -375,7 +389,7 @@
     const sv = el('svg', {}), small = ph(), u = v2d(p.u || p.a, [3, 1]), v = v2d(p.v || p.b, [1, 2]), op = String(p.op || 'add'), k = num(p.k != null ? p.k : 2);
     const dot = u[0] * v[0] + u[1] * v[1], nu = Math.hypot(...u), nv = Math.hypot(...v), ang = Math.acos(Math.max(-1, Math.min(1, dot / (nu * nv || 1)))) * 180 / Math.PI, pc = dot / (nv * nv || 1), pr = [v[0] * pc, v[1] * pc];
     const res = op === 'sub' ? [u[0] - v[0], u[1] - v[1]] : op === 'scale' ? [u[0] * k, u[1] * k] : op === 'proj' ? pr : [u[0] + v[0], u[1] + v[1]];
-    const pts = [u, v, res, [0, 0], pr], m = Math.max(3, ...pts.flat().map(Math.abs)) + 1, Sz = small ? 300 : 340, sc = Sz / 2 / m, cx = Sz / 2, cy = Sz / 2, X = x => cx + x * sc, Y = y => cy - y * sc;
+    const pts = [u, v, res, [0, 0], pr], m = Math.max(3, ...pts.flat().map(Math.abs)) + 1, Sz = small ? 340 : 400, sc = Sz / 2 / m, cx = Sz / 2, cy = Sz / 2, X = x => cx + x * sc, Y = y => cy - y * sc;
     const g = el('g', { 'data-k': 'vc:g' }, sv); for (let i = -Math.floor(m); i <= Math.floor(m); i++) { el('line', { x1: X(i), x2: X(i), y1: 0, y2: Sz, stroke: i ? '#ececf1' : '#9a9aa3', 'stroke-width': i ? 1 : 1.6 }, g); el('line', { y1: Y(i), y2: Y(i), x1: 0, x2: Sz, stroke: i ? '#ececf1' : '#9a9aa3', 'stroke-width': i ? 1 : 1.6 }, g); }
     const vec = (a, b, c, lab, begin, k2, dash, side = 1) => { const gg = el('g', { 'data-k': 'vc:' + k2 }, sv); el('line', { x1: X(a[0]), y1: Y(a[1]), x2: X(b[0]), y2: Y(b[1]), stroke: c, 'stroke-width': 3.4, 'stroke-dasharray': dash ? '7 5' : null, 'stroke-linecap': 'round' }, gg); arrowHead(gg, X(a[0]), Y(a[1]), X(b[0]), Y(b[1]), c, 13); if (lab) { const mx = (X(a[0]) + X(b[0])) / 2, my = (Y(a[1]) + Y(b[1])) / 2, dx = -(Y(b[1]) - Y(a[1])), dy = X(b[0]) - X(a[0]), L = Math.hypot(dx, dy) || 1; txt(gg, lab, mx + dx / L * 16 * side, my + dy / L * 16 * side + 5, { size: 17, weight: 800, fill: c }); } fadeIn(gg, begin); return gg; };
     let line = '';
@@ -386,13 +400,13 @@
       if (op === 'add') { vec(u, res, ORG, '', 1, 'v2', 1); vec(v, res, BLUE, '', 1.1, 'u2', 1); vec([0, 0], res, GRN, 'u+v', 1.5, 'r'); line = `u + v = (${f2(u[0])} + ${f2(v[0])}, ${f2(u[1])} + ${f2(v[1])}) = (${f2(res[0])}, ${f2(res[1])})　頭接尾／平行四邊形`; }
       else if (op === 'sub') { vec(v, u, GRN, 'u−v', 1.2, 'r'); line = `u − v = (${f2(res[0])}, ${f2(res[1])})：從 v 的頭指到 u 的頭`; }
       else if (op === 'scale') { vec([0, 0], res, GRN, k + 'u', 1, 'r'); line = `${k}u = (${f2(res[0])}, ${f2(res[1])})：方向${k < 0 ? '相反' : '不變'}、長度 ×${Math.abs(k)}`; }
-      else { vec([0, 0], pr, GRN, 'proj', 1.2, 'r', 0, -1); /* 投影一定和 v 共線：標籤放 v 的另一側 */ const pl = el('line', { x1: X(u[0]), y1: Y(u[1]), x2: X(pr[0]), y2: Y(pr[1]), stroke: GRY, 'stroke-width': 2, 'stroke-dasharray': '5 4', 'data-k': 'vc:pp' }, sv); fadeIn(pl, 1.2);
+      else { vec([0, 0], pr, GRN, '投影', 1.2, 'r', 0, -2.2); /* 投影一定和 v 共線：標籤放 v 的另一側 */ const pl = el('line', { x1: X(u[0]), y1: Y(u[1]), x2: X(pr[0]), y2: Y(pr[1]), stroke: GRY, 'stroke-width': 2, 'stroke-dasharray': '5 4', 'data-k': 'vc:pp' }, sv); fadeIn(pl, 1.2);
         const a0 = Math.atan2(v[1], v[0]), a1 = Math.atan2(u[1], u[0]), rr = 34; const arc = el('path', { d: `M${X(0) + rr * Math.cos(a0)},${Y(0) - rr * Math.sin(a0)} A${rr},${rr} 0 0 ${a1 > a0 ? 0 : 1} ${X(0) + rr * Math.cos(a1)},${Y(0) - rr * Math.sin(a1)}`, fill: 'none', stroke: PUR, 'stroke-width': 2, 'data-k': 'vc:arc' }, sv); fadeIn(arc, .8);
         line = op === 'proj' ? `proj_v u = (u·v / |v|²) v = (${f2(dot)}/${f2(nv * nv)}) v = (${f2(pr[0])}, ${f2(pr[1])})` : `u·v = ${f2(u[0])}·${f2(v[0])} + ${f2(u[1])}·${f2(v[1])} = ${f2(dot)}　cos θ = u·v/(|u||v|) → θ = ${f2(ang, 1)}°`; } }
     const l2 = p.note || (op === 'dot' ? (Math.abs(dot) < 1e-9 ? '內積 = 0 → 互相垂直' : dot > 0 ? '內積 > 0 → 夾角小於 90°' : '內積 < 0 → 夾角大於 90°') : op === 'proj' ? '投影＝u 在 v 方向上的「影子」；虛線（u − proj）垂直 v' : '');
-    const bx = small ? 0 : Sz + 24, by = small ? Sz + 34 : 60; T(sv, `u = (${f2(u[0])}, ${f2(u[1])})` + (op !== 'scale' ? `　v = (${f2(v[0])}, ${f2(v[1])})` : ''), bx, by, { size: 16, weight: 700, anchor: 'start', k: 'vc:t0' });
-    const wl = G.wrap(line, 15, small ? Sz : 330); wl.forEach((t, i) => T(sv, t, bx, by + 32 + i * 24, { size: 15, weight: 700, fill: GRN, anchor: 'start', begin: 1.4, k: 'vc:t1' + i })); if (l2) T(sv, l2, bx, by + 40 + wl.length * 24, { size: 14, fill: SUB, anchor: 'start', begin: 1.6, k: 'vc:t2' });
-    return fin(sv, small ? Sz : Sz + 360, small ? by + 60 + wl.length * 24 : Sz); };
+    const bx = small ? 0 : Sz + 24, by = small ? Sz + 34 : 60; T(sv, `u = (${f2(u[0])}, ${f2(u[1])})` + (op !== 'scale' ? `　v = (${f2(v[0])}, ${f2(v[1])})` : ''), bx, by, { size: 22, weight: 800, anchor: 'start', k: 'vc:t0' });
+    const wl = wrapC(line, 19, small ? Sz : 410), l2s = l2 ? wrapC(l2, 17, small ? Sz : 410) : []; wl.forEach((t, i) => T(sv, t, bx, by + 42 + i * 28, { size: 19, weight: 700, fill: GRN, anchor: 'start', begin: 1.4, k: 'vc:t1' + i })); l2s.forEach((t, i) => T(sv, t, bx, by + 54 + wl.length * 28 + i * 25, { size: 17, fill: SUB, anchor: 'start', begin: 1.6, k: 'vc:t2' + i }));
+    return fin(sv, small ? Sz : Sz + 440, small ? by + 60 + wl.length * 28 + l2s.length * 25 : Sz); };
 
   /* ---------- limit：極限（兩側逼近）。左右各一個點沿曲線往 a 靠近、旁邊表格列出越來越近的 x 與 f(x)，空心點標「洞」；
      左右極限不同就判斷「極限不存在」；值都是引擎代入算的 ---------- */
@@ -521,7 +535,7 @@
     const K = c => c + 273.15, ccLine = (a, b) => { const B = Math.log(b[1] / a[1]) / (1 / K(a[0]) - 1 / K(b[0])); return T0 => a[1] * Math.exp(B * (1 / K(a[0]) - 1 / K(T0))); };
     const vap = ccLine(D.tp, D.cp), sublim = co2 ? ccLine(D.sub1, D.tp) : (T0 => D.tp[1] * Math.exp(51000 / 8.314 * (1 / K(D.tp[0]) - 1 / K(T0))));
     const melt = P0 => co2 ? D.tp[0] + (Math.log10(P0) - Math.log10(D.tp[1])) * 6 : D.tp[0] - (P0 - D.tp[1]) * .0074;   /* 固液線：CO₂ 往右斜，水往左斜（實際很陡，這裡誇大才看得出來） */
-    const Tr = co2 ? [-100, 60] : [-80, 420], Pr = co2 ? [0.3, 300] : [0.0008, 600], Wd = small ? Math.min(AW() - 70, 360) : 440, Hd = 300, x0 = 56, y0 = 14;
+    const Tr = co2 ? [-100, 66] : [-80, 490], Pr = co2 ? [0.3, 300] : [0.0008, 600], Wd = small ? Math.min(AW() - 70, 360) : 540, Hd = 330, x0 = 56, y0 = 14;
     const X = t => x0 + (t - Tr[0]) / (Tr[1] - Tr[0]) * Wd, Y = P0 => y0 + Hd - (Math.log10(P0) - Math.log10(Pr[0])) / (Math.log10(Pr[1]) - Math.log10(Pr[0])) * Hd;
     const ag = el('g', { 'data-k': 'pd:ax' }, sv); el('rect', { x: x0, y: y0, width: Wd, height: Hd, fill: 'none', stroke: '#b9b9c2', rx: 3 }, ag);
     for (let e = Math.ceil(Math.log10(Pr[0])); e <= Math.floor(Math.log10(Pr[1])); e++) { const v = Math.pow(10, e); el('line', { x1: x0, x2: x0 + Wd, y1: Y(v), y2: Y(v), stroke: '#ececf1' }, ag); txt(ag, v >= 1 ? String(v) : '10' + sup(e), x0 - 6, Y(v) + 5, { size: 13, fill: SUB, anchor: 'end' }); }
@@ -531,8 +545,8 @@
     for (let i = 0; i <= 40; i++) { const P0 = D.tp[1] * Math.pow(Pr[1] / D.tp[1], i / 40); mp.push([X(melt(P0)), Y(P0)]); }
     const cp2 = clip(sv, x0, y0, Wd, Hd); [[sp2, 'sub', BLUE], [vp, 'vap', RED], [mp, 'melt', GRN]].forEach(([pts, k, c], i) => { const pa = el('path', { d: pathD(pts), fill: 'none', stroke: c, 'stroke-width': 3, 'clip-path': cp2, 'data-k': 'pd:' + k }, sv); drawIn(pa, .2 + i * .4, 1); });
     const tpd = el('circle', { cx: X(D.tp[0]), cy: Y(D.tp[1]), r: 6, fill: PUR, 'data-k': 'pd:tp' }, sv); fadeIn(tpd, 1.5); T(sv, `三相點 ${D.tp[0]}°C, ${D.tp[1]} atm`, X(D.tp[0]) + (co2 ? 10 : 10), Y(D.tp[1]) + 22, { size: 13, weight: 700, fill: PUR, anchor: 'start', begin: 1.5, k: 'pd:tpt' });
-    const cpd = el('circle', { cx: X(D.cp[0]), cy: Y(D.cp[1]), r: 6, fill: ORG, 'data-k': 'pd:cp' }, sv); fadeIn(cpd, 1.7); T(sv, `臨界點 ${D.cp[0]}°C, ${D.cp[1]} atm`, X(D.cp[0]) - 8, Y(D.cp[1]) + 22, { size: 13, weight: 700, fill: ORG, anchor: 'end', begin: 1.7, k: 'pd:cpt' });
-    const lab = [['固體', co2 ? -85 : -45, co2 ? 60 : 30], ['液體', co2 ? 5 : 160, co2 ? 120 : 60], ['氣體', co2 ? 10 : 230, co2 ? 1 : .02], ['超臨界', co2 ? 48 : 400, co2 ? 200 : 450]];
+    const cpd = el('circle', { cx: X(D.cp[0]), cy: Y(D.cp[1]), r: 6, fill: ORG, 'data-k': 'pd:cp' }, sv); fadeIn(cpd, 1.7); T(sv, `臨界點 ${D.cp[0]}°C, ${D.cp[1]} atm`, X(D.cp[0]) - 14, Y(D.cp[1]) - 6, { size: 14.5, weight: 700, fill: ORG, anchor: 'end', begin: 1.7, k: 'pd:cpt' });
+    const lab = [['固體', co2 ? -85 : -45, co2 ? 60 : 30], ['液體', co2 ? 5 : 160, co2 ? 120 : 60], ['氣體', co2 ? 10 : 230, co2 ? 1 : .02], ['超臨界', co2 ? 48 : 430, co2 ? 200 : 260]];
     lab.forEach(([s2, t, P0], i) => T(sv, s2, X(t), Y(P0), { size: i === 3 ? 13 : 17, weight: 800, fill: [BLUE, TEAL, GRY, ORG][i], begin: 1.9 + i * .1, k: 'pd:l' + i }));
     el('line', { x1: x0, x2: x0 + Wd, y1: Y(1), y2: Y(1), stroke: GRY, 'stroke-width': 1.3, 'stroke-dasharray': '6 4', 'data-k': 'pd:1atm' }, sv); txt(sv, '1 atm', x0 + Wd - 4, Y(1) - 6, { size: 12, fill: SUB, anchor: 'end' });
     let l1 = co2 ? '1 atm 時 CO₂ 在 −78.5°C 直接昇華（乾冰），三相點在 5.1 atm 以上才會有液體' : '水的固液線往左斜：加壓會讓冰融化（冰比水輕）；1 atm 時 0°C 熔、100°C 沸';
@@ -694,16 +708,17 @@
   /* ---------- proportion：人臉或全身比例（素描、人物畫）。輔助線一條條畫出：臉＝眼睛在頭高一半、三庭五眼；全身＝8 頭身各節點 ---------- */
   R.proportion = async p => {
     const sv = el('svg', {}), small = ph(), ty = String(p.type || p.subject || 'face');
-    if (/figure|body|全身|身體/.test(ty)) { const n = num(p.heads || 8), hh = small ? 40 : 46, H = n * hh, cx = 140, y0 = 20, g = el('g', { 'data-k': 'pp:fig' }, sv);
-      const marks = [[0, '頭頂'], [1, '下巴'], [2, '乳頭'], [3, '肚臍'], [4, '胯下（身高一半）'], [5, '大腿中'], [6, '膝蓋'], [7, '小腿中'], [8, '腳底']].filter(m => m[0] <= n);
-      marks.forEach(([k, s2], i) => { const y = y0 + k * hh, l = el('line', { x1: cx - 90, x2: cx + 90, y1: y, y2: y, stroke: '#d0d0d8', 'stroke-width': 1.2, 'stroke-dasharray': '5 4' }, g); void l; T(sv, `${k}　${s2}`, cx + 100, y + 5, { size: 14, weight: k === 4 ? 800 : 600, fill: k === 4 ? ORG : SUB, anchor: 'start', begin: .2 + i * .15, k: 'pp:m' + i }); });
-      const fig = el('g', { 'data-k': 'pp:body', fill: 'none', stroke: INK, 'stroke-width': 2.4, 'stroke-linecap': 'round' }, sv), Y = k => y0 + k * hh;
-      el('ellipse', { cx, cy: Y(.5), rx: hh * .36, ry: hh * .5 }, fig); el('path', { d: `M${cx},${Y(1)} L${cx},${Y(1.15)} M${cx - hh * .95},${Y(1.4)} L${cx + hh * .95},${Y(1.4)} M${cx - hh * .95},${Y(1.4)} L${cx - hh * .6},${Y(3)} L${cx - hh * .55},${Y(4)} L${cx + hh * .55},${Y(4)} L${cx + hh * .6},${Y(3)} L${cx + hh * .95},${Y(1.4)}` }, fig);
-      el('path', { d: `M${cx - hh * .95},${Y(1.4)} L${cx - hh * 1.15},${Y(2.8)} L${cx - hh * 1.2},${Y(4.1)} M${cx + hh * .95},${Y(1.4)} L${cx + hh * 1.15},${Y(2.8)} L${cx + hh * 1.2},${Y(4.1)}` }, fig);
-      el('path', { d: `M${cx - hh * .35},${Y(4)} L${cx - hh * .4},${Y(6)} L${cx - hh * .38},${Y(Math.min(n, 8) - .05)} M${cx + hh * .35},${Y(4)} L${cx + hh * .4},${Y(6)} L${cx + hh * .38},${Y(Math.min(n, 8) - .05)}` }, fig); drawIn(fig, .4, 2);
-      [...Array(n)].forEach((_, i) => { const r = el('rect', { x: 20, y: y0 + i * hh + 2, width: 16, height: hh - 4, rx: 3, fill: i % 2 ? soft(BLUE, .35) : soft(ORG, .35), 'data-k': 'pp:h' + i }, sv); fadeIn(r, .2 + i * .1); });
-      T(sv, p.note || `成人約 ${n} 個頭高；胯下在身高一半，手臂垂下指尖到大腿中`, 20, y0 + H + 34, { size: 14, weight: 700, fill: INK, anchor: 'start', k: 'pp:n' });
-      return fin(sv, 400, y0 + H + 44, 0, 0); }
+    if (/figure|body|全身|身體/.test(ty)) { const n = Math.max(3, Math.min(9, num(p.heads || 8))), hh = (small ? 44 : 50) * Math.min(1.25, 8 / n), H = n * hh, cx = 150, y0 = 20, Y = k => y0 + k * hh, adult = n >= 7;
+      /* 8 頭身的標準輪廓（單位＝頭高），其他頭身：頭不變、脖子以下等比縮放 */ const mp = y => y <= 1 ? y : 1 + (y - 1) * (n - 1) / 7, kx = adult ? 1 : .86;
+      const arm = [[.17, .98], [.18, 1.2], [.5, 1.33], [.86, 1.46], [1, 1.8], [1.02, 2.4], [1.08, 2.95], [1.14, 3.5], [1.17, 3.85], [1.26, 4.15], [1.2, 4.45], [1.08, 4.5], [1.02, 4.2], [1.03, 3.85], [.95, 3.2], [.85, 2.7], [.79, 2.3], [.72, 1.98]], leg = [[.72, 1.98], [.66, 2.4], [.55, 2.95], [.6, 3.4], [.69, 3.85], [.69, 4.3], [.61, 5.1], [.49, 5.95], [.53, 6.5], [.43, 7.1], [.3, 7.62], [.52, 7.88], [.56, 7.98], [.2, 8]], inn = [[.2, 8], [.16, 7.6], [.2, 7], [.16, 6.45], [.17, 5.95], [.13, 5], [.05, 4.2], [0, 4.12]];
+      const P0 = (q, d) => [cx + d * q[0] * hh * kx, Y(mp(q[1]))], cr = L => { let o = ''; for (let i = 0; i + 1 < L.length; i++) { const a = L[i - 1] || L[i], b = L[i], c = L[i + 1], e = L[i + 2] || c; o += ` C${(b[0] + (c[0] - a[0]) / 6).toFixed(1)},${(b[1] + (c[1] - a[1]) / 6).toFixed(1)} ${(c[0] - (e[0] - b[0]) / 6).toFixed(1)},${(c[1] - (e[1] - b[1]) / 6).toFixed(1)} ${c[0].toFixed(1)},${c[1].toFixed(1)}`; } return o; };
+      const half = d => [arm, leg, inn].map(L => cr(L.map(q => P0(q, d)))), R1 = half(1), back = [inn, leg, arm].map(L => cr(L.slice().reverse().map(q => P0(q, -1)))), st = P0(arm[0], 1), dd = `M${st[0]},${st[1]}` + R1.join('') + back.join('') + 'Z';
+      [...Array(Math.floor(n))].forEach((_, i) => { const r = el('rect', { x: cx - 118, y: Y(i), width: 236, height: hh, fill: i % 2 ? '#fff' : '#f4f6fb', 'data-k': 'pp:h' + i }, sv); fadeIn(r, .05 + i * .06); txt(sv, String(i + 1), cx - 104, Y(i) + hh / 2 + 6, { size: 17, weight: 700, fill: '#a4a9b8' }); });
+      const fig = el('g', { 'data-k': 'pp:body' }, sv); el('path', { d: dd, fill: '#dfe6f3', stroke: '#5c6b8a', 'stroke-width': 2.2, 'stroke-linejoin': 'round' }, fig); el('path', { d: `M${cx},${Y(0)} C${cx + hh * .42},${Y(0)} ${cx + hh * .42},${Y(.5)} ${cx + hh * .33},${Y(.72)} Q${cx + hh * .2},${Y(1)} ${cx},${Y(1)} Q${cx - hh * .2},${Y(1)} ${cx - hh * .33},${Y(.72)} C${cx - hh * .42},${Y(.5)} ${cx - hh * .42},${Y(0)} ${cx},${Y(0)}Z`, fill: '#cfd9ec', stroke: '#5c6b8a', 'stroke-width': 2.2 }, fig);
+      el('path', { d: `M${cx - hh * .38 * kx},${Y(mp(1.95))} Q${cx - hh * .16 * kx},${Y(mp(2.12))} ${cx},${Y(mp(1.98))} Q${cx + hh * .16 * kx},${Y(mp(2.12))} ${cx + hh * .38 * kx},${Y(mp(1.95))} M${cx},${Y(mp(2.9))} v5`, fill: 'none', stroke: '#8d9ab8', 'stroke-width': 1.8, 'stroke-linecap': 'round' }, fig); fadeIn(fig, .25, .5);
+      [[0, '頭頂'], [1, '下巴'], [2, '乳頭'], [3, '肚臍'], [4, adult ? '胯下，剛好一半' : '胯下'], [6, '膝蓋'], [8, '腳底']].forEach(([k, s2], i) => { const y = Y(mp(k)), on = k === 4; const l = el('line', { x1: cx - 118, x2: cx + 128, y1: y, y2: y, stroke: on ? ORG : '#b4bccd', 'stroke-width': on ? 2.4 : 1.2, 'stroke-dasharray': on ? null : '5 5', 'data-k': 'pp:l' + i }, sv); fadeIn(l, .5 + i * .12); T(sv, s2, cx + 138, y + 6, { size: 18, weight: on ? 800 : 600, fill: on ? ORG : INK, anchor: 'start', begin: .55 + i * .12, k: 'pp:m' + i }); });
+      T(sv, p.note || (adult ? `成人約 ${n} 個頭高，手垂下來指尖到大腿中間` : `這個比例是 ${n} 個頭高：年紀越小，頭佔得越大`), 32, y0 + H + 38, { size: 18, weight: 700, fill: INK, anchor: 'start', k: 'pp:n' });
+      return fin(sv, 440, y0 + H + 50, 0, 0); }
     const W0 = small ? 220 : 250, H0 = W0 * 1.35, cx = 40 + W0 / 2, top = 30, g = el('g', { 'data-k': 'pp:face' }, sv), Y = f => top + H0 * f;
     const head = el('path', { d: `M${cx},${top} C${cx + W0 * .62},${top} ${cx + W0 * .56},${Y(.62)} ${cx + W0 * .34},${Y(.86)} Q${cx},${Y(1.04)} ${cx - W0 * .34},${Y(.86)} C${cx - W0 * .56},${Y(.62)} ${cx - W0 * .62},${top} ${cx},${top}Z`, fill: '#fff', stroke: INK, 'stroke-width': 2.4 }, g); drawIn(head, .2, 1);
     const ew = W0 / 5, guides = [[.5, '眼睛在頭高的一半', BLUE], [.36, '眉毛（上庭／中庭分界）', PUR], [.66, '鼻底（中庭／下庭分界）', GRN], [.78, '嘴巴在鼻底到下巴的 1/3', ORG]];
@@ -731,10 +746,25 @@
     paper(sv, (small ? 2 : Math.min(4, types.length)) * (S + gp), yb + 12, 0, 0); return fin(sv, (small ? 2 : Math.min(4, types.length)) * (S + gp), yb + 12, 0, 0); };
 
   /* ======== 第三批：物理（高中＋大學普物）與電路 ======== */
-  const rowsAt = (sv, rows, x, y, o) => { o = o || {}; const gap = o.gap || 34, kx = o.kx || 150, sz = o.size || 17, st = !!o.stack; let yy = y;
-    /* stack：標籤一行、值在下一行（手機或值很長時用，不會左右擠在一起） */
-    rows.forEach((r, i) => { const g = el('g', { 'data-k': (o.k || 'rw') + i }, sv); if (r[0]) txt(g, r[0], x, yy, { size: sz, weight: 700, anchor: 'start', fill: r[2] || INK }); if (r[1] != null) { if (st && r[0]) yy += gap * .8; txt(g, r[1], st ? x + 14 : x + kx, yy, { size: sz, weight: 700, anchor: 'start', fill: r[3] || BLUE }); } yy += gap; fadeIn(g, (o.begin || 1) + i * .25); }); return yy; };
-  const noteAt = (sv, s, x, y, w, k) => { const ls = G.wrap(String(s), 14, w); ls.forEach((t, i) => T(sv, t, x, y + i * 21, { size: 14, fill: SUB, anchor: 'start', k: k + i })); return y + ls.length * 21; };
+  /* 答案太長要換行時，在逗號、箭頭、等號前面斷，單位不會單獨掉到下一行 */
+  const wrapC = (s, z, mw) => { const f = t => W(t, z) * 1.07 <= mw; if (f(s)) return [s]; const out = []; let cur = '';
+    String(s).split(/(?<=[，；、])|(?= → )|(?=（)|(?<=　)/).forEach(c => { if (!cur || f(cur + c)) cur += c; else { out.push(cur); cur = c; } }); if (cur) out.push(cur);
+    return out.flatMap(t => f(t.trim()) ? [t.trim()] : G.wrap(t.trim(), z, mw / 1.07)); };
+  /* 右側（手機在下方）的計算結果欄：每一項＝左邊一條色條、上面小標、下面大字答案。
+     12/22：以前標籤和答案同樣大小、同樣粗，十行擠在一起分不出哪個是答案；答案太長會衝出框外 */
+  const rowsAt = (sv, rows, x, y, o) => { o = o || {}; const gap = o.gap || 34, st = !!o.stack, mw = ph() ? 326 : 376, LB = 16.5, fit = s => [19, 18, 17, 16].find(z => W(s, z) * 1.07 <= mw) || 17;
+    const kx = st ? 0 : Math.max(o.kx || 150, ...rows.map(r => r[1] != null && r[0] ? W(r[0], 16) + 22 : 0)); let yy = y;
+    rows.forEach((r, i) => { const g = el('g', { 'data-k': (o.k || 'rw') + i }, sv), vc = r[3] || BLUE, lab = r[0] ? String(r[0]) : '', val = r[1] != null ? String(r[1]) : null, tn = val == null;
+      if (st && lab && !tn) { const z = fit(val), ls = wrapC(val, z, mw), h = 25 + (ls.length - 1) * (z + 6);
+        el('rect', { x, y: yy - 14, width: 4, height: h + 20, rx: 2, fill: vc, opacity: .85 }, g);
+        txt(g, lab, x + 16, yy, { size: LB, weight: 600, anchor: 'start', fill: r[2] && r[2] !== INK ? r[2] : SUB });
+        ls.forEach((t, k) => txt(g, t, x + 16, yy + 25 + k * (z + 6), { size: z, weight: 800, anchor: 'start', fill: vc })); yy += h + Math.max(rows.length > 4 ? 33 : 38, gap + 4); }
+      else { const z = o.size && o.size >= 17 ? o.size : 17; if (lab) txt(g, lab, x, yy, { size: tn ? z : 16, weight: tn ? 700 : 600, anchor: 'start', fill: r[2] || INK });
+        if (!tn) { const ls = wrapC(val, z, Math.max(ph() ? 130 : 280, ph() ? mw - kx : 480 - kx)); ls.forEach((t, k) => txt(g, t, x + (lab ? kx : 0), yy + k * (z + 6), { size: z, weight: 800, anchor: 'start', fill: vc })); yy += (ls.length - 1) * (z + 6); } yy += Math.max(gap, 32); }
+      fadeIn(g, (o.begin || 1) + i * .2); }); return yy; };
+  /* 補充說明：淡底圓角小框，和計算結果分得開 */
+  const noteAt = (sv, s, x, y, w, k) => { const z = 16.5, ls = G.wrap(String(s), z, w - 42), lh = 24, h = ls.length * lh + 18; el('rect', { x, y: y - 12, width: Math.min(w, Math.max(...ls.map(t => W(t, z) * 1.04)) + 30), height: h, rx: 11, fill: '#f3f3f6', 'data-k': k + 'bx' }, sv);
+    ls.forEach((t, i) => T(sv, t, x + 14, y + 11 + i * lh, { size: z, fill: SUB, anchor: 'start', k: k + i })); return y + h; };
   const nmColor = nm => { if (nm < 380) return PUR; if (nm > 750) return '#b03030'; const st = [[380, '#7a3cc9'], [450, '#2f5fe0'], [495, '#1aa3a3'], [530, '#2e9d55'], [580, '#d9b400'], [610, '#e0802b'], [660, '#d1453b'], [750, '#a02020']]; for (let i = 1; i < st.length; i++) if (nm <= st[i][0]) return mixC(st[i - 1][1], st[i][1], (nm - st[i - 1][0]) / (st[i][0] - st[i - 1][0])); return RED; };
 
   /* ---------- buoyancy：浮力（阿基米德）。浮、沉、懸浮、浸入比例、浮力與重量都由引擎算，物體真的落下再停在平衡位置 ---------- */
@@ -973,10 +1003,10 @@
     [[b1, A, ca, za, GRY], [b2, Cn, cc, zc, ORG]].forEach(([x, m, c, z, colr], i) => { el('path', { d: `M${x},${by} L${x},${by + bh} L${x + bw},${by + bh} L${x + bw},${by}`, fill: 'none', stroke: '#8a8a96', 'stroke-width': 3 }, g); el('rect', { x: x + 2, y: by + 30, width: bw - 4, height: bh - 32, fill: soft(i ? BLUE : TEAL, .2) }, g); el('rect', { x: x + bw / 2 - 12, y: by - 20, width: 24, height: bh - 10, fill: i ? '#c8763a' : '#9a9aa6', rx: 2 }, g); txt(g, `${m}（${EST[m][2]}）`, x + bw / 2, by + bh + 24, { size: 15, weight: 800 }); txt(g, `${ion(m, z)} ${f2(c)} M`, x + bw / 2, by + bh + 44, { size: 13, fill: SUB }); });
     const xm = (b1 + bw + b2) / 2; el('path', { d: `M${b1 + bw - 25},${by + 60} L${b1 + bw - 25},${by + 8} L${b2 + 25},${by + 8} L${b2 + 25},${by + 60}`, fill: 'none', stroke: soft(GOLD, .7), 'stroke-width': 16, 'stroke-linejoin': 'round' }, g); txt(g, '鹽橋', xm, by + 30, { size: 13, weight: 700, fill: SUB });
     const ax1 = b1 + bw / 2, ax2 = b2 + bw / 2, wy = 30; wire(g, [[ax1, by - 20], [ax1, wy], [ax2, wy], [ax2, by - 20]]); el('circle', { cx: xm, cy: wy, r: 18, fill: '#fff', stroke: INK, 'stroke-width': 2 }, g); txt(g, 'V', xm, wy + 6, { size: 15, weight: 800 });
-    txt(g, '陽極（−）氧化', ax1 - 16, by - 30, { size: 13, weight: 800, fill: BLUE, anchor: 'end' }); txt(g, '陰極（＋）還原', ax2 + 16, by - 30, { size: 13, weight: 800, fill: RED, anchor: 'start' }); fadeIn(g, .1);
+    [[ax1, '陽極 −', '氧化', BLUE, -1], [ax2, '陰極 ＋', '還原', RED, 1]].forEach(([x, a1, a2, c, d]) => { txt(g, a1, x + d * 18, by - 42, { size: 17, weight: 800, fill: c, anchor: d < 0 ? 'end' : 'start' }); txt(g, a2, x + d * 18, by - 21, { size: 16.5, weight: 600, fill: SUB, anchor: d < 0 ? 'end' : 'start' }); }); fadeIn(g, .1);
     for (let i = 0; i < 4; i++) { const e = el('circle', { cx: ax1, cy: by - 20, r: 4.5, fill: GOLD, stroke: '#7a5a00', 'stroke-width': 1, 'data-k': 'gv:e' + i }, sv); const vs = `${ax1},${by - 20};${ax1},${wy};${ax2},${wy};${ax2},${by - 20}`; el('animateMotion', { path: `M${ax1},${by - 20} L${ax1},${wy} L${ax2},${wy} L${ax2},${by - 20}`, dur: '2.4s', begin: (1 + i * .6) + 's', repeatCount: 'indefinite' }, e); e.setAttribute('cx', 0); e.setAttribute('cy', 0); e.setAttribute('opacity', 0); el('set', { attributeName: 'opacity', to: 1, begin: (1 + i * .6) + 's' }, e); void vs; }
     T(sv, 'e⁻ →', xm + 30, wy - 12, { size: 14, weight: 800, fill: GOLD, anchor: 'start', k: 'gv:el', begin: 1 });
-    const rx = small ? 20 : b2 + bw + 40, ry = small ? by + bh + 80 : 50;
+    const rx = small ? 20 : b2 + bw + 50, ry = small ? by + bh + 80 : 30;
     const rows = [['陽極', `${A} → ${ion(A, za)} + ${za}e⁻　E° = ${f2(Ea)} V`, INK, BLUE], ['陰極', `${ion(Cn, zc)} + ${zc}e⁻ → ${Cn}　E° = ${f2(Ec)} V`, INK, RED], ['E°cell = E°陰 − E°陽', `= ${f2(Ec)} − (${f2(Ea)}) = ${f2(E0)} V`, INK, GRN]];
     if (ca !== 1 || cc !== 1) rows.push(['能斯特 E = E° − (0.0592/n) log Q', `n = ${n}，Q = ${f2(Qr)} → E = ${f2(Ecell)} V`, INK, GRN]);
     rows.push(['ΔG = −nFE', `= ${f2(dG)} kJ（< 0 自發）`]);
@@ -1239,8 +1269,8 @@
         face(`M${cx - R0},${cy} A${R0},${R0} 0 1 0 ${cx + R0},${cy} A${R0},${R0} 0 1 0 ${cx - R0},${cy}`, `url(#${gid})`, b0 + .9); shadow(`M${cx - R0 * .7},${cy + R0 * .95} a${R0 * 1.1},${R0 * .22} 0 1 0 ${R0 * 2},0 a${R0 * 1.1},${R0 * .22} 0 1 0 ${-R0 * 2},0`, b0 + 1.1); }
       txt(g, nm[ty] || ty, cx, oy + S + 30, { size: 16, weight: 800 }); });
     const rows = Math.ceil(types.length / cols), yb = rows * (S + 110) + 10, W = cols * (S + gp) + 20;
-    const st = el('g', { 'data-k': 'fm:st' }, sv); const per = Math.max(1, Math.floor((W - 20) / 175)); [['① 結構線', '#2a2a2e'], ['② 看不見的邊（虛線）', '#2a2a2e'], ['③ 亮面', L], ['④ 灰面', M], ['⑤ 暗面＋投影', D]].forEach(([t, c], i) => { const x = 20 + (i % per) * 175, y = yb + Math.floor(i / per) * 26; el('rect', { x, y: y - 12, width: 14, height: 14, fill: c, stroke: '#2a2a2e', 'stroke-width': 1 }, st); txt(st, t, x + 20, y, { size: 13, weight: 700, anchor: 'start' }); }); fadeIn(st, 1);
-    const yn = noteAt(sv, p.note || `光從${lt < 0 ? '左' : '右'}上來：先用直線抓出形體與透視，再分三大面（亮、灰、暗），最後加投影把形體「放」在桌面上`, 20, yb + Math.ceil(5 / per) * 26 + 4, W - 20, 'fm:n');
+    const st = el('g', { 'data-k': 'fm:st' }, sv); const per = Math.max(1, Math.floor((W - 20) / 230)); [['① 結構線', '#2a2a2e'], ['② 看不見的邊（虛線）', '#2a2a2e'], ['③ 亮面', L], ['④ 灰面', M], ['⑤ 暗面＋投影', D]].forEach(([t, c], i) => { const x = 20 + (i % per) * 230, y = yb + Math.floor(i / per) * 28; el('rect', { x, y: y - 13, width: 16, height: 16, rx: 4, fill: c, stroke: '#8a8a96', 'stroke-width': 1 }, st); txt(st, t, x + 26, y, { size: 16.5, weight: 700, anchor: 'start' }); }); fadeIn(st, 1);
+    const yn = noteAt(sv, p.note || `光從${lt < 0 ? '左' : '右'}上來：先用直線抓出形體與透視，再分三大面（亮、灰、暗），最後加投影把形體「放」在桌面上`, 20, yb + Math.ceil(5 / per) * 28 + 4, W - 20, 'fm:n');
     paper(sv, Math.max(W, small ? 360 : 0), yn + 6, 0, 0); return fin(sv, Math.max(W, small ? 360 : 0), yn + 6, 0, 0); };
 
 
@@ -1271,7 +1301,7 @@
     const used = []; nodes.forEach((n, i) => { const v = vs[i], g = el('g', { 'data-k': 'dc:n' + n }, sv), y = Y(v); let ly = y; while (used.some(u => Math.abs(u - ly) < 18)) ly += 18; used.push(ly);
       const ln = el('line', { x1: gx, x2: gx + gw, y1: y, y2: y, stroke: n === '0' ? GRY : PAL[i % PAL.length], 'stroke-width': 3 }, g); el('animate', { attributeName: 'y1', from: Y(0), to: y, dur: '.8s', begin: (.3 + i * .12) + 's', fill: 'freeze' }, ln); el('animate', { attributeName: 'y2', from: Y(0), to: y, dur: '.8s', begin: (.3 + i * .12) + 's', fill: 'freeze' }, ln);
       txt(g, `${n === '0' ? '接地 0' : '節點 ' + n} = ${f2(v)} V`, gx + gw + 8, ly + 5, { size: 14, weight: 800, fill: n === '0' ? SUB : PAL[i % PAL.length], anchor: 'start' }); fadeIn(g, .3 + i * .12); });
-    const tx = small ? 20 : gx + gw + 170, ty = small ? gy + gh + 50 : gy, cw = small ? [60, 90, 90, 90] : [70, 100, 110, 110], hd = ['元件', '電壓', '電流', '功率'];
+    const tx = small ? 20 : gx + gw + 170, ty = small ? gy + gh + 50 : gy, cw = small ? [54, 82, 122, 90] : [70, 100, 140, 110], hd = ['元件', '電壓', '電流', '功率'];
     const tb = el('g', { 'data-k': 'dc:t' }, sv); let xx = tx; hd.forEach((h, i) => { txt(tb, h, xx, ty + 6, { size: 13, weight: 800, fill: SUB, anchor: 'start' }); xx += cw[i]; }); fadeIn(tb, .8);
     const fmtI = i => Math.abs(i) < 1 ? f2(i * 1000) + ' mA' : f2(i) + ' A', fmtP = w => Math.abs(w) < 1 ? f2(w * 1000) + ' mW' : f2(w) + ' W';
     const show = S.els.slice(0, 12); show.forEach((e, r) => { const g = el('g', { 'data-k': 'dc:r' + r }, sv), y = ty + 32 + r * 26; let x = tx; const sup = e.kind === 'V' || e.kind === 'I', cells = [e.nm, f2(e.v) + ' V', e.kind === 'open' ? '—' : fmtI(Math.abs(e.i)) + (e.kind === 'R' ? (e.i >= 0 ? ` ${e.a}→${e.b}` : ` ${e.b}→${e.a}`) : ''), e.kind === 'open' ? '—' : (e.p < -1e-12 ? '供給 ' : '吸收 ') + fmtP(Math.abs(e.p))];
@@ -1747,7 +1777,9 @@
 
   /* ---------- ask：老師出的題目，直接當畫面裡的一塊面板（12/20 Richard：不要浮動的問題卡，題目要畫在畫面上，其他東西縮小讓位） ---------- */
   R.ask = async p => {
-    const sv = el('svg', {}), small = ph(), q = String(p.q || p.text || p.question || '').trim() || '（題目）', W0 = small ? 360 : 960, FS = small ? 24 : 32, lab = String(p.label || '題目');
+    const sv = el('svg', {}), small = ph(), q = String(p.q || p.text || p.question || '').trim() || '（題目）', FS = small ? 24 : 32, lab = String(p.label || '題目'), one = W(q, FS) * 1.05;
+    /* 卡片寬度跟著題目長度：短題目一行剛好、長題目折成兩三行的方塊。以前一律 960 寬，和圖並排時整張被縮到看不清楚，前面的圖還被收掉 */
+    const W0 = small ? 360 : Math.min(860, one <= 460 ? Math.max(360, one + 160) : Math.max(500, Math.sqrt(one * FS * 4.6) + 150));
     const lines = G.wrap(q, FS, W0 - 150), h = lines.length * FS * 1.45 + 44;
     const g = el('g', { 'data-k': 'ask:b' }, sv); el('rect', { x: 0, y: 0, width: W0, height: h, rx: 18, fill: soft(ORG, .1), stroke: ORG, 'stroke-width': 2.5 }, g);
     el('rect', { x: 22, y: 24, width: 84, height: 40, rx: 10, fill: ORG }, g); txt(g, lab, 64, 51, { size: 21, weight: 800, fill: '#fff' });

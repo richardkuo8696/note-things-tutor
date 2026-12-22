@@ -87,8 +87,8 @@ html:not([data-nqstyle])[data-theme=light]{--tint:rgba(214,213,209,.72)!importan
 #nqFind:not(.on) .bx,html:not(.nq-ai) [class^="_dock_"]{filter:none!important}
 main > nav.glass [class*="_active_"]{transition-duration:.36s!important;transition-timing-function:cubic-bezier(.22,1,.36,1)!important}
 /* 淺色：選單與工具面板也不要純白，跟工具列同一層淡灰半透明 */
-html:not([data-nqstyle])[data-theme=light] :is(#nqMoreM,#nqImgMenu,#nqPBM,aside[class*="_sheet_"],#nqPg .sh,#nqPg .menu,#nqFind .bx,#nqCard){background:rgba(233,232,228,.93)!important}
-@media (prefers-color-scheme:light){html:not([data-nqstyle]):not([data-theme]) :is(#nqMoreM,#nqImgMenu,#nqPBM,aside[class*="_sheet_"],#nqPg .sh,#nqPg .menu,#nqFind .bx,#nqCard){background:rgba(233,232,228,.93)!important}}
+html:not([data-nqstyle])[data-theme=light] :is(#nqMoreM,#nqImgMenu,#nqPBM,aside[class*="_sheet_"],#nqPg .sh,#nqPg .menu,#nqFind .bx,#nqCard){background:var(--gdPan,rgba(233,232,228,.93))!important}
+@media (prefers-color-scheme:light){html:not([data-nqstyle]):not([data-theme]) :is(#nqMoreM,#nqImgMenu,#nqPBM,aside[class*="_sheet_"],#nqPg .sh,#nqPg .menu,#nqFind .bx,#nqCard){background:var(--gdPan,rgba(233,232,228,.93))!important}}
 /* 工具面板（筆、螢光筆…）放在筆刷列正下方：原本固定 top 78px，筆刷列排到第二排（top 67px）時面板頂端被它蓋住，看不到標題和關閉鍵 */
 aside[class*="_sheet_"]:not([data-side=left]):not([data-side=right]){top:calc(var(--v5ft,12px) + 64px)!important;max-height:calc(100dvh - var(--v5ft,12px) - 80px)!important}
 /* 直向平板（寬 800）工具列被 right 負值卡在 638px，內容差 3px 就跑出「還有工具」箭頭蓋住「更多」：改成依內容寬、最多螢幕寬減 24px，右邊多 5px 餘裕 */

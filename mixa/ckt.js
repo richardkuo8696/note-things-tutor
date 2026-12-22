@@ -5,7 +5,9 @@
    每個節點往下垂直接到底下的地線（並聯／對地元件直放），所有線都對齊在格子上。
    這裡自己排這種梯形：只要網表是「上排節點連成一條線、其他元件都接地」就用課本排法，
    排不出來（橋式、有電晶體或運放）才交回原本的 netlistsvg。 */
-(function () {
+
+  /* 節點名：n1、net3、node_2 這種自動編號不畫（學生會當成電流電壓符號）；in／out 寫成 Vᵢₙ、Vₒᵤₜ */
+  const autoN = n => /^(n|net|node|nd|x|p|k|w)?[_-]?\d+[a-z]?$/i.test(String(n)), niceN = n => { const k = String(n).toLowerCase(); return k === 'in' || k === 'vin' ? 'Vᵢₙ' : k === 'out' || k === 'vout' ? 'Vₒᵤₜ' : k === 'mid' ? '' : /^[a-z]$/.test(k) ? k.toUpperCase() : n; };(function () {
   const R = SB.R, orig = R.circuit, NS = 'http://www.w3.org/2000/svg';
   const INK = '#1d1d22', SUB = '#5d5d68';
   const el = (tag, a, par) => { const e = document.createElementNS(NS, tag); for (const k in a) if (a[k] != null) e.setAttribute(k, a[k]); if (par) par.appendChild(e); return e; };
@@ -184,7 +186,7 @@
     const v = nice(e), lx = (HALF[e.k] > 15 || e.k === 'C' || e.k === 'B' ? 30 : 22);
     label(g, e, lx, v ? -4 : 7); if (v) { const t = el('text', { x: lx, y: 21, 'font-size': 18, fill: SUB }, g); t.textContent = v; } }
   function term(C, x, y, n, side, k) { el('circle', { cx: x, cy: y, r: 5, fill: '#fff', stroke: INK, 'stroke-width': 2.2, 'data-k': 'ct:' + n + k }, C.sv);
-    if (n && !/^\d+$/.test(n)) { const q = el('text', { x: x + 14 * side, y: y + 7, 'font-size': 20, 'font-style': 'italic', fill: INK, 'text-anchor': side > 0 ? 'start' : 'end', 'data-k': 'cn:' + n + k }, C.sv); q.textContent = n; } }
+    if (n && !autoN(n)) { const q = el('text', { x: x + 14 * side, y: y + 7, 'font-size': 20, 'font-style': 'italic', fill: INK, 'text-anchor': side > 0 ? 'start' : 'end', 'data-k': 'cn:' + n + k }, C.sv); q.textContent = niceN(n); } }
 
   /* 梯形：order 的節點由左到右；上排 y=oy，地線 y=oy+H；回傳各節點 x 範圍。opt.end＝最右邊的節點接到別的東西（運放腳），不畫端點圈 */
   function ladder(C, L, ox, oy, H, opt) {
@@ -213,8 +215,8 @@
     terms.forEach(t => { term(C, t.x, oy, t.n, t.side, 'a'); if (opt.topOnly) return; term(C, t.x, oy + H, '', t.side, 'b');
       const pm = (y, c) => { const q = el('text', { x: t.x + 14 * t.side, y, 'font-size': 20, fill: SUB, 'text-anchor': t.side > 0 ? 'start' : 'end', 'dominant-baseline': 'central' }, C.sv); q.textContent = c; };
       pm(oy + 26, '+'); pm(oy + H - 22, '−'); });
-    netX.forEach((nx, i) => { if (/^\d+$/.test(nx.n) || terms.some(t => t.n === nx.n) || !nx.has || order.length < 2 || (opt.end && i === order.length - 1)) return;
-      const q = el('text', { x: nx.xe + 8, y: oy - 12, 'font-size': 18, 'font-style': 'italic', fill: SUB, 'data-k': 'cn:' + nx.n }, C.sv); q.textContent = nx.n; });
+    netX.forEach((nx, i) => { if (autoN(nx.n) || terms.some(t => t.n === nx.n) || !nx.has || order.length < 2 || (opt.end && i === order.length - 1)) return;
+      const q = el('text', { x: nx.xe + 8, y: oy - 12, 'font-size': 18, 'font-style': 'italic', fill: SUB, 'data-k': 'cn:' + nx.n }, C.sv); q.textContent = niceN(nx.n); });
     if (hasG && bx.length) { const sc = cols.find(c => SRC.has(c.e.k)); gndSym(C, sc ? sc.x : bx[Math.floor((bx.length - 1) / 2)], oy + H); }
     const xLab = Math.max(last.has ? last.xe : last.xs, ...cols.map(c => c.x + 30 + lw(c.e)));
     return { netX, xEnd: last.has ? last.xe : last.xs, xLab, xMin: ox, xMax: Math.max(x, last.xe) };
@@ -343,7 +345,7 @@
     vt(C, s, xs, 0, H, s.a === a); C.wire(xs, 0, xl, 0); C.wire(xl, 0, xr, 0); C.wire(xs, H, xl, H); C.wire(xl, H, xr, H);
     vt(C, ab[0], xl, 0, ym, ab[0].a === a); vt(C, bg[0], xl, ym, H, bg[0].a === b); vt(C, ac[0], xr, 0, ym, ac[0].a === a); vt(C, cg[0], xr, ym, H, cg[0].a === c);
     const x1 = xl, x2 = xr; hz(C, bc[0], x1, x2, ym, bc[0].a === b);
-    const nm = (n, x, y, anc) => { if (/^\d+$/.test(n)) return; const q = el('text', { x, y, 'font-size': 18, 'font-style': 'italic', fill: SUB, 'text-anchor': anc, 'data-k': 'cn:' + n }, C.sv); q.textContent = n; };
+    const nm = (n, x, y, anc) => { if (autoN(n)) return; const q = el('text', { x, y, 'font-size': 18, 'font-style': 'italic', fill: SUB, 'text-anchor': anc, 'data-k': 'cn:' + n }, C.sv); q.textContent = niceN(n); };
     nm(b, xl - 12, ym + 6, 'end'); nm(c, xr + 12, ym - 12, 'start');
     if (nets.has('0')) gndSym(C, xs, H);
     return ctxEnd(C);
@@ -471,7 +473,7 @@
     for (let r = 0; r < R; r++) ord[r].forEach((nd, i) => { const xs = ax(r, nd).sort((a, b) => a - b);
       for (let j = 1; j < xs.length; j++) C.wire(xs[j - 1], Y(r), xs[j], Y(r));
       const he = hp.get(r + ':' + i); if (he) { const [, x1] = bus(r, nd), [x2] = bus(r, ord[r][i + 1]); he.forEach((e, j) => { const y = Y(r) - j * 92; if (j) { C.wire(x1, Y(r), x1, y); C.wire(x2, Y(r), x2, y); } hz(C, e, x1, x2, y, e.a === nd); }); }
-      if (!/^\d+$/.test(nd)) { const q = el('text', { x: xs[xs.length - 1] + 8, y: Y(r) - 12, 'font-size': 18, 'font-style': 'italic', fill: SUB, 'data-k': 'cn:' + nd }, C.sv); q.textContent = nd; } });
+      if (!autoN(nd)) { const q = el('text', { x: xs[xs.length - 1] + 8, y: Y(r) - 12, 'font-size': 18, 'font-style': 'italic', fill: SUB, 'data-k': 'cn:' + nd }, C.sv); q.textContent = niceN(nd); } });
     const gx = ax(R, g).sort((a, b) => a - b);
     for (let j = 1; j < gx.length; j++) C.wire(gx[j - 1], Y(R), gx[j], Y(R));
     if (g === '0' && gx.length) { const sx = S.findIndex(s => s.e && SRC.has(s.e.k) && s.b === g); gndSym(C, sx >= 0 ? x[sx] : gx[Math.floor((gx.length - 1) / 2)], Y(R)); }
@@ -546,7 +548,7 @@
     else term(C, xi - 100, 0, inp, -1, 'i');
     /* 輸出：兩個射極中間往右 */
     let xo = x + 140; C.wire(x, 0, xo, 0); loads.forEach((e, j) => { if (j) { C.wire(xo, 0, xo + 110, 0); xo += 110; } vt(C, e, xo, 0, 160, e.a === out); gndSym(C, xo, 160); });
-    if (!/^\d+$/.test(out)) { const q = el('text', { x: x + 50, y: -12, 'font-size': 18, 'font-style': 'italic', fill: SUB, 'data-k': 'cn:' + out }, C.sv); q.textContent = out; }
+    if (!autoN(out)) { const q = el('text', { x: x + 50, y: -12, 'font-size': 18, 'font-style': 'italic', fill: SUB, 'data-k': 'cn:' + out }, C.sv); q.textContent = niceN(out); }
     return ctxEnd(C);
   }
 
@@ -699,7 +701,7 @@
     const xb = x - 54, xi = x - 110; C.wire(xb, -90, xi, -90); C.wire(xb, 90, xi, 90); C.wire(xi, -90, xi, 0); C.wire(xi, 0, xi, 90); C.wire(xi, 0, xi - 100, 0);
     if (insrc) { const xs = xi - 100; vt(C, insrc, xs, 0, 160, insrc.a === inp); gndSym(C, xs, 160); } else term(C, xi - 100, 0, inp, -1, 'i');
     let xo = x + 140; C.wire(x, 0, xo, 0); if (loads.length) loads.forEach((e, j) => { if (j) { C.wire(xo, 0, xo + 110, 0); xo += 110; } vt(C, e, xo, 0, 160, e.a === out); gndSym(C, xo, 160); }); else term(C, xo, 0, out, 1, 'o');
-    if (loads.length && !/^\d+$/.test(out)) { const q = el('text', { x: x + 50, y: -12, 'font-size': 18, 'font-style': 'italic', fill: SUB, 'data-k': 'cn:' + out }, C.sv); q.textContent = out; }
+    if (loads.length && !autoN(out)) { const q = el('text', { x: x + 50, y: -12, 'font-size': 18, 'font-style': 'italic', fill: SUB, 'data-k': 'cn:' + out }, C.sv); q.textContent = niceN(out); }
     return ctxEnd(C); }
 
   function draw(p, E, L) { const C = ctxNew(); ladder(C, L, 0, 0, 220, {}); return ctxEnd(C); }

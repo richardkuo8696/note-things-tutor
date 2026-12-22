@@ -19,6 +19,7 @@
 
   SB.R.kin = async p => {
     const key = String(p.key || ''), e = entry(key); e.want = String(p.want || '');
+    if (!key) throw new Error('kin 沒有元件');   /* 沒有要畫的元件：不留空框 */
     const d = document.createElement('div'); d.className = 'kinph'; d.dataset.kin = key; d.dataset.minf = '30';
     return d;
   };
@@ -32,7 +33,7 @@
   function size(e, s) { if (!e.host) return; s = s || e.s || 1; e.s = s; Object.assign(e.host.style, { width: BW * s / Z + 'px', height: BH * s / Z + 'px', transform: 'scale(' + Z / s + ')' }); }
   function start(e) {
     if (e.p || !e.spec || !e.host || !e.host.isConnected) return;
-    try { e.p = K.play(e.host, JSON.parse(JSON.stringify(e.spec)), { theme: 'print', quality: 'auto', autoplay: true, pauseOffscreen: false }); }
+    try { e.p = K.play(e.host, JSON.parse(JSON.stringify(e.spec)), { theme: document.documentElement.classList.contains('dk') ? { ...K.themes.deep, glow: 0, bg: 'rgba(0,0,0,0)', ink: '#ececf0', font: K.themes.print.font, lw: 2.2, radius: 6 } : 'print', quality: 'auto', autoplay: true, pauseOffscreen: false }); }
     catch (err) { e.fail = String(err && err.message || err); e.p = null; }
   }
   /* 分鏡每格處理完一塊面板就呼叫：把 Kinema 播放器搬進這一格的面板，跟著縮放 */

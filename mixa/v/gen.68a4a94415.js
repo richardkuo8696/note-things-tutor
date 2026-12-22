@@ -38,7 +38,8 @@
     const n = parseFloat(s.replace(/\s/g, '')); return isFinite(n) ? n : 0; };
   const fmt = v => { const a = Math.abs(v); return (a >= 1000 || Number.isInteger(v)) ? Math.round(v).toLocaleString('en-US') : (+v.toPrecision(3)).toString(); };
   const arr = v => Array.isArray(v) ? v : v == null ? [] : [v];
-  const items = v => arr(v).map((x, i) => typeof x === 'object' && x ? (x.label == null && (x.t != null || x.text != null || x.name != null) ? { ...x, label: String(x.t != null ? x.t : x.text != null ? x.text : x.name) } : x) : { label: String(x) });
+  /* 模型也會寫成 ["第 1 秒", 1]、["名稱", "說明"]（12/22 抓 bug B13：以前長條全是 0、標籤不見） */
+  const items = v => arr(v).map((x, i) => Array.isArray(x) ? { label: String(x[0] == null ? '' : x[0]), ...(x[1] == null ? {} : typeof x[1] === 'number' || /^\s*[-−+]?[\d.,]+\s*%?\s*$/.test(x[1]) ? { v: num(String(x[1]).replace('%', '')), ...(x[2] != null ? { note: String(x[2]) } : {}) } : { note: String(x[1]) }) } : typeof x === 'object' && x ? (x.label == null && (x.t != null || x.text != null || x.name != null) ? { ...x, label: String(x.t != null ? x.t : x.text != null ? x.text : x.name) } : x) : { label: String(x) });
   const marker = (sv, c) => { const id = 'gm' + Math.random().toString(36).slice(2, 8); let d = sv.querySelector('defs') || el('defs', {}, sv); const m = el('marker', { id, viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse', markerUnits: 'strokeWidth' }, d); el('path', { d: 'M0,0 L10,5 L0,10 z', fill: c }, m); return `url(#${id})`; };
 
   /* 會一直動的小動畫（畫完才淡入，sb.js 的 data-late）：現在這一步的脈衝光圈、沿著路徑跑的小點 */
@@ -253,16 +254,16 @@
 
   /* ---------- quad：四象限（兩個軸各分高低），東西放進對應象限 ---------- */
   R.quad = async p => {
-    const sv = el('svg', {}), S = Math.min(270, (AW() - 120) / 2), it = items(p.items), xl = arr(p.x || ['低', '高']).map(String), yl = arr(p.y || ['低', '高']).map(String), q = arr(p.names || p.quads).map(String);
+    const sv = el('svg', {}), S = Math.min(250, (AW() - 120) / 2), it = items(p.items), xl = arr(p.x || ['低', '高']).map(String), yl = arr(p.y || ['低', '高']).map(String), q = arr(p.names || p.quads).map(String);
     const fills = ['#2f6fd6', '#2e9d55', '#d9a400', '#e0662b'];
-    [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([cx, cy], k) => { const x = cx * S, y = (1 - cy) * S; el('rect', { x: x + 3, y: y + 3, width: S - 6, height: S - 6, rx: 14, fill: soft(fills[k], .1), 'data-k': 'qq' + k }, sv); if (q[k]) txt(sv, q[k], x + S / 2, y + 32, { size: 20, weight: 700, fill: fills[k], k: 'qn' + k }); });
+    [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([cx, cy], k) => { const x = cx * S, y = (1 - cy) * S; el('rect', { x: x + 3, y: y + 3, width: S - 6, height: S - 6, rx: 14, fill: soft(fills[k], .1), 'data-k': 'qq' + k }, sv); if (q[k]) txt(sv, q[k], x + S / 2, y + 38, { size: 25, weight: 700, fill: fills[k], k: 'qn' + k }); });
     el('line', { x1: 0, y1: S * 2 + 6, x2: S * 2 + 24, y2: S * 2 + 6, stroke: '#6b6b75', 'stroke-width': 2.5, 'marker-end': marker(sv, '#6b6b75') }, sv);
     el('line', { x1: -6, y1: S * 2, x2: -6, y2: -24, stroke: '#6b6b75', 'stroke-width': 2.5, 'marker-end': marker(sv, '#6b6b75') }, sv);
     if (p.xlabel) txt(sv, p.xlabel, S, S * 2 + 62, { size: 21, weight: 700, k: 'qxl' }); if (p.ylabel) txt(sv, p.ylabel, -18, -36, { size: 21, weight: 700, anchor: 'start', k: 'qyl' });
     xl.forEach((s, i) => txt(sv, s, i * S + S / 2, S * 2 + 32, { size: 18, fill: SUB })); yl.forEach((s, i) => txt(sv, s, -16, (1 - i) * S + S / 2, { size: 18, fill: SUB, anchor: 'end', base: 'central' }));
     /* 每個象限的項目：整塊置中、項目靠左對齊（圓點對齊成一條直線），圓點用象限的顏色；太多太長就縮字 */
     const byQ = [[], [], [], []]; it.forEach(o => { const qv = Math.round(num(o.q != null ? o.q : o.quad)); byQ[Math.max(0, Math.min(3, (qv || 1) - 1))].push(o); });
-    byQ.forEach((L, k) => { if (!L.length) return; const cx = k % 2, cy = k > 1 ? 1 : 0, c = fills[k], fs = Math.max(17, Math.min(22, (S - 60) / Math.max(1, ...L.map(o => W(o.label, 1))), (S - 60) / L.length / 1.75));
+    byQ.forEach((L, k) => { if (!L.length) return; const cx = k % 2, cy = k > 1 ? 1 : 0, c = fills[k], fs = Math.max(18, Math.min(25, (S - 60) / Math.max(1, ...L.map(o => W(o.label, 1))), (S - 60) / L.length / 1.75));
       const lh = fs * 1.75, bwid = Math.max(...L.map(o => W(o.label, fs))) + 20, x0 = cx * S + Math.max(14, (S - bwid) / 2), y0 = (1 - cy) * S + (q[k] ? 66 : 30);
       L.forEach((o, j) => { const y = y0 + j * lh, g = el('g', { 'data-k': 'qi:' + (o.id || o.label) }, sv); el('circle', { cx: x0 + 5, cy: y - fs * .32, r: 5.5, fill: o.color ? col(o.color, k) : c }, g); txt(g, o.label, x0 + 18, y, { size: fs, anchor: 'start' }); }); });
     return sv;
@@ -293,7 +294,11 @@
   /* ---------- formula：式子拆解（每個符號下面寫它是什麼），任何公式都能用 ---------- */
   R.formula = async p => {
     const d = document.createElement('div'); d.style.cssText = 'display:inline-flex;align-items:flex-start;gap:6px;padding:10px 14px 4px';
-    const parts = arr(p.parts).length ? arr(p.parts) : [{ t: p.tex || p.src || '' }];
+    const lab0 = o => o && typeof o === 'object' ? o.label || o.note || o.name || o.desc || o.meaning : null, whole = p.tex || p.src || p.eq;
+    /* 整條式子＋各符號的說明（"tex"＋"parts":[{t,note}]）：以前只畫 parts，式子本身不見 → 上面放整條式子，下面一排說明 */
+    if (whole) { const L = arr(p.parts).filter(o => o && lab0(o)); d.dataset.minf = '22'; d.style.cssText = 'display:inline-flex;flex-direction:column;align-items:center;gap:14px;padding:12px 18px'; const tx = (s, z, c, k) => { const m = document.createElement('div'); m.className = 'texl'; m.dataset.k = k; m.style.cssText = `font-size:${z}px;line-height:1.3;padding:2px${c ? ';color:' + c : ''}`; try { m.innerHTML = katex.renderToString(String(s), { throwOnError: false, strict: false }); } catch (e) { m.textContent = s; } return m; };
+      d.appendChild(tx(whole, 44, null, 'fpw')); if (L.length) { const row = document.createElement('div'); row.style.cssText = `display:grid;grid-template-columns:repeat(${Math.min(L.length, AW() < 760 ? 2 : 4)},auto);gap:10px 14px`; L.forEach((o, i) => { const c = col(o.color, i), b = document.createElement('div'); b.dataset.k = 'fpl' + i; b.style.cssText = `display:flex;align-items:center;gap:10px;padding:6px 16px;border-radius:14px;background:${soft(c, .1)}`; b.appendChild(tx(o.t || o.tex || o.sym || '', 27, c, 'fps' + i)); const s = document.createElement('div'); s.style.cssText = 'font-size:20px;font-weight:600;color:#33333b;white-space:nowrap'; s.textContent = lab0(o) + (o.unit ? '（' + o.unit + '）' : ''); b.appendChild(s); row.appendChild(b); }); d.appendChild(row); } return d; }
+    const parts = arr(p.parts).map(o => o && typeof o === 'object' && !o.label && lab0(o) ? { ...o, label: lab0(o) } : o);
     parts.forEach((pt, i) => { const o = typeof pt === 'string' ? { t: pt } : pt, c = o.label ? col(o.color, i) : null; const box = document.createElement('div'); box.style.cssText = 'display:flex;flex-direction:column;align-items:center;min-width:16px'; box.dataset.k = 'fp' + i + ':' + o.t;
       const m = document.createElement('div'); m.className = 'texl'; m.style.cssText = 'font-size:40px;padding:2px 2px;line-height:1.3' + (c ? ';color:' + c : ''); try { m.innerHTML = katex.renderToString(String(o.t), { throwOnError: false, strict: false }); } catch (e) { m.textContent = o.t; } box.appendChild(m);
       if (o.label) { const ln = document.createElement('div'); ln.style.cssText = `width:70%;height:3px;border-radius:2px;background:${c};margin:4px 0 6px`; box.appendChild(ln); const lb = document.createElement('div'); lb.style.cssText = `font-size:19px;color:${c};font-weight:700;white-space:nowrap;line-height:1.35`; lb.textContent = o.label; box.appendChild(lb); if (o.unit) { const u = document.createElement('div'); u.style.cssText = 'font-size:18px;color:#6b6b75;white-space:nowrap'; u.textContent = o.unit; box.appendChild(u); } }
@@ -343,7 +348,7 @@
       el('rect', { x, y: 0, width: cw, height: 150, rx: 18, fill: soft(c, .1), 'data-k': 'sb:' + id }, g);
       const vs = String(it.v != null ? it.v : it.value != null ? it.value : ''), us = it.unit ? Math.max(15, Math.min(22, 22 * cw * .5 / W(it.unit, 22))) : 0, uw = it.unit ? W(it.unit, us) + 6 : 0, fs = Math.max(24, Math.min(52, (cw - 32 - uw) / Math.max(1, W(vs, 1))));   /* 數字＋單位一起量，放不下先縮單位再縮數字，不會超出卡片 */
       const vw = W(vs, fs), t = txt(g, vs, x + (cw - vw - uw) / 2, 78, { anchor: 'start', size: fs, weight: 800, fill: c, k: 'sv:' + id }); if (it.unit) { const u = el('tspan', { 'font-size': us, fill: SUB, dx: 6 }, t); u.textContent = it.unit; }
-      wrap(it.label || '', 19, cw - 24).slice(0, 2).forEach((s, j) => txt(g, s, x + cw / 2, 116 + j * 24, { size: 19, fill: '#45454d' })); });
+      wrap(it.label || '', 23, cw - 24).slice(0, 2).forEach((s, j) => txt(g, s, x + cw / 2, 116 + j * 25, { size: 23, weight: 600, fill: '#45454d' })); });
     return sv;
   };
 
@@ -2479,7 +2484,9 @@
     const taken = new Set(L.filter(v => v.color).map(v => col(v.color, 0))); let pi = 0; const cOf = v => { if (v.color) return col(v.color, 0); while (taken.has(PAL[pi % PAL.length]) && pi < 16) pi++; const c = PAL[pi++ % PAL.length]; return c; }, CC = L.map(cOf);   /* 沒指定顏色的向量不要和指定的撞色 */
     const used = []; L.forEach((v, i) => { const [t, h] = tip(v, i), c = CC[i], id = v.id || v.label || i; end[id] = h; if (v.label) end[v.label] = h; const g = el('g', { 'data-k': 'ph:' + id }, sv);
       el('line', { x1: t[0], y1: t[1], x2: h[0], y2: h[1], stroke: c, 'stroke-width': v.dash ? 3 : 4.5, 'stroke-dasharray': v.dash ? '8 6' : null, 'stroke-linecap': 'round', 'marker-end': marker(sv, c) }, g);
-      if (v.label) { const dx = h[0] - t[0], dy = h[1] - t[1], d = Math.hypot(dx, dy) || 1; let lx = h[0] + dx / d * 14 + dy / d * 22, ly = h[1] + dy / d * 14 - dx / d * 22 + 8;   /* 標在箭頭尖端的左側（水平向量就在上方），不會壓到 Re 軸字 */ while (used.some(([x, y]) => Math.abs(x - lx) < 50 && Math.abs(y - ly) < 26)) { lx += -dy / d * 26; ly += dx / d * 26; } used.push([lx, ly]); subTxt(g, v.label, lx, ly, { size: 24, weight: 800, fill: c }); } });
+      if (v.label) { const dx = h[0] - t[0], dy = h[1] - t[1], d = Math.hypot(dx, dy) || 1, cxm = T.reduce((a, q) => a + q[0][0] + q[1][0], 0) / (2 * T.length), cym = T.reduce((a, q) => a + q[0][1] + q[1][1], 0) / (2 * T.length);
+        /* 標在向量中段、靠圖形外側（箭頭尖端常是好幾根向量的交會點，標在那裡會疊在一起）；只有從原點出發的星形圖才標在尖端 */ const chain = L.some(q => q.tail), mx = chain ? (t[0] + h[0]) / 2 : h[0] + dx / d * 24, my = chain ? (t[1] + h[1]) / 2 : h[1] + dy / d * 24, sd = chain ? ((mx - cxm) * dy - (my - cym) * dx >= 0 ? 1 : -1) : 0, tw = ((String(v.label).replace(/[_{}]/g, '').length) * 14) / 2;
+        let lx = mx + sd * dy / d * (16 + tw), ly = my - sd * dx / d * 24 + 8; let nt = 0; while (used.some(([x, y]) => Math.abs(x - lx) < 50 && Math.abs(y - ly) < 26) && nt++ < 8) { lx += (sd || 1) * dy / d * 26; ly -= (sd || 1) * dx / d * 26; } used.push([lx, ly]); subTxt(g, v.label, lx, ly, { size: 24, weight: 800, fill: c }); } });
     arr(p.angles).forEach((a0, i) => { const a = Array.isArray(a0) ? { from: a0[0], to: a0[1], label: a0[2] } : a0, A = L.find(v => (v.id || v.label) === a.from), B = L.find(v => (v.id || v.label) === a.to); if (!A || !B) return;
       const t1 = num(A.ang || 0) * Math.PI / 180, t2 = num(B.ang || 0) * Math.PI / 180, r = 46 + i * 16, n = 24, P = []; for (let s = 0; s <= n; s++) { const t = t1 + (t2 - t1) * s / n; P.push([r * Math.cos(t), -r * Math.sin(t)]); }
       const g = el('g', { 'data-k': 'pa:' + i }, sv); el('path', { d: 'M' + P.map(q => q.map(z => z.toFixed(1)).join(',')).join(' L'), fill: 'none', stroke: ACC, 'stroke-width': 2.2 }, g); if (a.label) { const tm = (t1 + t2) / 2; txt(g, a.label, (r + 20) * Math.cos(tm), -(r + 20) * Math.sin(tm) + 7, { size: 21, weight: 700, fill: '#c2521d' }); } });
@@ -2511,7 +2518,8 @@
         if (m[3] === 'v6' && a > x0 + 1 && a < x1 - 1) el('line', { x1: a, y1: y0, x2: a, y2: y1 }, g); else if (m[3] === 'h-6' && b > y0 + 1 && b < y1 - 1) el('line', { x1: x0, y1: b, x2: x1, y2: b }, g); });
       if (g.childNodes.length) { const df = sv.querySelector('defs'); sv.insertBefore(g, df ? df.nextSibling : sv.firstChild); } } catch (e) { } };
   /* 屬性別名：曲線寫成 fns／functions／f（字或陣列）也接受，不要畫出空座標 */
-  const plotFix = p => { if (p.curves) return p; const L = arr(p.fns || p.functions || p.funcs || p.f);   /* lines 是切線／垂直線，不是曲線 */ if (!L.length) return p; return { ...p, curves: L.map((c, i) => typeof c === 'string' ? { id: 'f' + i, f: c } : { id: c.id || 'f' + i, ...c, f: c.f || c.fn || c.expr || c.y }) }; };
+  const plotFix = p => { if (Array.isArray(p.points)) p = { ...p, points: p.points.map(q => Array.isArray(q) ? { at: [q[0], q[1]], label: q[2] } : q && typeof q === 'object' && q.at == null && !q.on && q.x != null && q.y != null && isFinite(num(q.x)) && isFinite(num(q.y)) ? { ...q, at: [num(q.x), num(q.y)] } : q) };   /* 點寫成 {x, y} 或 [x, y, 名字]：以前沒有 at 就整個點不見 */
+    if (p.curves) return p; const L = arr(p.fns || p.functions || p.funcs || p.f);   /* lines 是切線／垂直線，不是曲線 */ if (!L.length) return p; return { ...p, curves: L.map((c, i) => typeof c === 'string' ? { id: 'f' + i, f: c } : { id: c.id || 'f' + i, ...c, f: c.f || c.fn || c.expr || c.y }) }; };
   if (plot0) R.plot = async p => { p = plotFix(p); const sv = await plot0(p); grid(sv, p); try { const cr = sv.querySelector('clipPath rect'); if (cr) { const x0 = +cr.getAttribute('x'), y0 = +cr.getAttribute('y'), x1 = x0 + +cr.getAttribute('width'), y1 = y0 + +cr.getAttribute('height');
         sv.querySelectorAll('g[data-k^="line:"] path').forEach(e => { const m = (e.getAttribute('d') || '').match(/^M\s*(-?[\d.]+)[ ,](-?[\d.]+)\s*L\s*(-?[\d.]+)[ ,](-?[\d.]+)\s*$/); if (!m) return; let [ax, ay, bx, by] = m.slice(1).map(Number), t0 = 0, t1 = 1; const dx = bx - ax, dy = by - ay;
           for (const [pp, q] of [[-dx, ax - x0], [dx, x1 - ax], [-dy, ay - y0], [dy, y1 - ay]]) { if (Math.abs(pp) < 1e-9) { if (q < 0) return; continue; } const r = q / pp; if (pp < 0) t0 = Math.max(t0, r); else t1 = Math.min(t1, r); }
@@ -2599,10 +2607,6 @@
   css.textContent = 'html.dk,html.dk body{background:var(--dkbg,#1c1c1f)!important}' +
     '.cdx{display:inline-block;padding:8px 6px 10px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}.cdx .cdh{font:700 15px system-ui,sans-serif;color:#8a8a93;letter-spacing:.5px;text-transform:uppercase;margin:0 0 6px 10px}.cdx table{border-collapse:collapse}.cdx td{padding:3px 10px;font-size:22px;line-height:1.45;white-space:pre;vertical-align:top}.cdx td.no{color:#b0b0b8;text-align:right;font-size:17px;padding-top:6px;user-select:none}.cdx td.ln{color:#1d1d22}.cdx tr.hot td.ln{background:#fdeee4;border-radius:0 8px 8px 0;box-shadow:inset 4px 0 #e0662b}.cdx tr.hot td.no{color:#e0662b;font-weight:700}.cdx td.nt{font:600 17px system-ui,sans-serif;color:#c0501d;white-space:nowrap;padding-left:18px;padding-top:6px}.cdx tr.nt td{font:600 17px system-ui,sans-serif;color:#c0501d;white-space:normal}.cdx tr.nt td{padding:0 10px 6px}' +
     '.cdx .ck{color:#8b4fc9;font-weight:700}.cdx .cs{color:#2e9d55}.cdx .cn{color:#d9730d}.cdx .cc{color:#9a9aa3;font-style:italic}.cdx .cf{color:#2f6fd6}.cdx .cdo{margin:10px 6px 0;padding:8px 14px 10px;background:#f4f4f7;border-radius:10px}.cdx .cdo span{font:700 14px system-ui,sans-serif;color:#8a8a93}.cdx .cdo pre{margin:4px 0 0;font:20px ui-monospace,Menlo,Consolas,monospace;color:#1d1d22;white-space:pre-wrap}' +
-    'html.dk #stage{filter:invert(1) hue-rotate(180deg) contrast(var(--dkc,.78)) saturate(.92)}' +
-    /* 照片、圖示圖片要再反相回來（不然人臉、地圖會變底片） */
-    'html.dk #stage img,html.dk #stage image,html.dk #stage video{filter:saturate(1.087) contrast(var(--dki,1.28)) hue-rotate(180deg) invert(1)}' +
-    'html.dk .panel{box-shadow:none!important;border-color:#dcdce2!important}' +
     /* 標題：大一點、橘色底線畫出來；面板小標題字放大 */
     '#title{font-size:25px!important;font-weight:750!important;letter-spacing:.3px!important}' +
     '#title:after{width:44px!important;height:3px!important;border-radius:2px;background:#e0662b!important;animation:ttlbar .7s cubic-bezier(.2,.8,.2,1) both .15s}' +
@@ -2612,7 +2616,6 @@
     '.drv{display:inline-block;padding:10px 14px}.drv table{border-collapse:collapse}.drv td{padding:7px 6px;font-size:30px;vertical-align:middle;white-space:nowrap}.drv td.l{text-align:right}.drv td.op{text-align:center;padding:7px 10px}.drv td.r{text-align:left}.drv td.n{font-size:19px;color:#6b6b75;padding-left:26px;font-weight:500}' +
     '.drv tr.hot td{background:#fdeee4}.drv tr.hot td.l{border-radius:10px 0 0 10px}.drv tr.hot td.n{border-radius:0 10px 10px 0;color:#c0501d;font-weight:700}' +
     '.mtx{display:inline-block;padding:6px 14px;font-size:30px;text-align:center}.mtx .katex-display{margin:.2em 0}.mtn{font-size:19px;color:#6b6b75;margin-top:4px}' +
-    'html.dk #stage svg.realc{filter:invert(1) hue-rotate(180deg)}' +
     '.panel .cap{font-size:17px!important;color:#55555f!important;font-weight:600}' +
     /* 表格：課本／簡報風格（外框圓角、表頭淡底、只留細橫線、隔列淡底），取代黑色粗格線 */
     'table.sbt{border-collapse:separate!important;border-spacing:0;font-size:21px;border:1.5px solid #d2d2da;border-radius:12px;overflow:hidden;background:#fff}' +

@@ -58,7 +58,7 @@
   html.lnN ${PB} .ib{color:var(--lnI)!important;opacity:.72;border-radius:14px!important}html.lnN ${PB} .ib:hover{opacity:1}
   html.lnN ${PB} [class*="_sep_"]{display:none!important}
   html.lnN ${PB} [class*="_count_"]{cursor:pointer;padding:0 10px!important;line-height:40px!important;height:40px;box-sizing:content-box;font-size:14px!important;font-variant-numeric:tabular-nums}
-  html.lnN:not(.lnO) ${PB} > :is([aria-label="符合寬度"],[aria-label="刪除這一頁"],[aria-label="頁面總覽"],[aria-label="匯出 PDF"]){display:none!important}
+  html.lnN ${PB} > :is([aria-label="符合寬度"],[aria-label="刪除這一頁"],[aria-label="頁面總覽"],[aria-label="匯出 PDF"]){display:none!important}
   #lnMoN{all:unset;box-sizing:border-box;width:40px;height:40px;display:grid;place-items:center;border-radius:14px;cursor:pointer;color:var(--lnI);opacity:.72;-webkit-tap-highlight-color:transparent}#lnMoN:hover{opacity:1}#lnMoN svg{transition:rotate .3s cubic-bezier(.2,.8,.2,1)}html.lnO #lnMoN svg{rotate:90deg}
   #lnMoN:focus-visible{outline:2px solid var(--lnA);outline-offset:-2px}
   html.lnN #nqAI{background:radial-gradient(90% 70% at 35% 12%,rgba(255,255,255,.42),rgba(255,255,255,0) 60%),linear-gradient(180deg,rgba(48,48,52,.92),rgba(18,18,20,.94))!important;color:#fff!important;border:1px solid rgba(255,255,255,.2)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 22px -8px rgba(0,0,0,.5)!important;transition:opacity .25s ease,scale .2s!important}html.lnN #nqAI svg{color:inherit!important;stroke:currentColor!important}
@@ -78,6 +78,38 @@
   html.lnN aside[class*="_sheet_"]:not([data-side=left]):not([data-side=right]){top:calc(var(--lnH) + 8px)!important;max-height:calc(100dvh - var(--lnH) - 22px)!important}
   html.lnN :is(#nqMoreM,#nqImgMenu,#nqPBM,#nqWelcome){border-radius:22px!important}
   html.lnN main form.glass.solid{border-radius:26px!important}
+  /* 筆的面板：暖色、不透到紙上的格線；常用的筆一次全看得到（原本橫著捲，第四枝被切掉）；顏色排成一排 */
+  html.lnN.gd aside[class*="_sheet_"]{background:var(--gdPan)!important;border:0!important;box-shadow:var(--gdPanS)!important}
+  html.lnN aside[class*="_sheet_"][data-nq-pen]:not([data-side=left]):not([data-side=right]){width:min(404px,calc(100vw - 24px))!important;max-width:none!important}
+  html.lnN aside[class*="_sheet_"] h2{font-size:18px!important;font-weight:650!important}
+  html.lnN aside[class*="_sheet_"] [class*="_presets_"]{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;overflow:visible!important;margin:0!important;padding:0!important}
+  html.lnN aside[class*="_sheet_"] [class*="_presets_"]>button{width:auto!important;min-width:0!important;height:58px!important;padding:6px!important;display:grid!important;place-items:center!important;align-content:center!important;gap:2px!important}
+  html.lnN aside[class*="_sheet_"] [class*="_presets_"]>button span{font-size:12px!important;white-space:nowrap;padding:0!important;text-align:center}html.lnN aside[class*="_sheet_"] [class*="_presets_"]>button canvas{width:78px!important;max-width:100%;height:24px!important}
+  html.lnN.lnDk aside[class*="_sheet_"] :is([class*="_presets_"],[class*="_preview_"]) canvas{background:#f4f0e7;border-radius:8px}   /* 黑筆在深色卡片上看不到：畫在一小張紙上 */
+  html.lnN aside[class*="_sheet_"][data-nq-pen] [class*="_swatches_"]{display:grid!important;grid-template-columns:repeat(9,minmax(0,1fr))!important;gap:7px!important}html.lnN aside[class*="_sheet_"][data-nq-pen] [class*="_swatch_"]{width:auto!important;height:auto!important;aspect-ratio:1}
+  html.lnN.gd :is(#nqMoreM,#nqImgMenu,#nqPBM){background:var(--gdPan)!important;border:0!important;box-shadow:var(--gdPanS)!important;padding:8px!important}
+  html.lnN :is(#nqMoreM,#nqImgMenu) button{min-height:46px!important;border-radius:16px!important;font-size:15px!important;color:var(--lnI)!important}html.lnN.gd :is(#nqMoreM,#nqImgMenu) button svg{color:var(--gdLn)!important;stroke:var(--gdLn)!important}html.lnN.gd :is(#nqMoreM,#nqImgMenu) button:active{background:var(--gdF)!important}
+  /* 左下「更多」：直的選單，圖示加名稱（原本是五個沒有字的圖示） */
+  #lnPgM{position:fixed;z-index:40;min-width:210px;padding:8px;border-radius:24px;background:var(--gdPan,var(--gp));color:var(--lnI);box-shadow:var(--gdPanS,var(--glS));opacity:0;visibility:hidden;translate:0 8px;scale:.96;transform-origin:20% 100%;transition:opacity .2s,translate .32s cubic-bezier(.2,.9,.25,1),scale .32s cubic-bezier(.2,.9,.25,1),visibility 0s .25s}
+  html.lnO #lnPgM{opacity:1;visibility:visible;translate:0 0;scale:1;transition-delay:0s}
+  #lnPgM button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:14px;width:100%;height:48px;padding:0 16px;border-radius:16px;font-size:15px;cursor:pointer;-webkit-tap-highlight-color:transparent}#lnPgM button:active,#lnPgM button:hover{background:var(--gdF,var(--gc))}#lnPgM button:focus-visible{outline:2px solid var(--lnA);outline-offset:-2px}#lnPgM svg{width:20px;height:20px;color:var(--gdLn,var(--lnA))}
+  #lnPgM button.del{color:#b4483a}#lnPgM button.del svg{color:inherit}html.lnDk #lnPgM button.del{color:#ef9184}#lnPgM hr{border:0;height:1px;margin:6px 14px;background:var(--gdFl,var(--glE))}
+  /* 用形狀的時候，工具列要看得出來（平常收在「更多」裡） */
+  html.lnN.lnShp ${TB} button[class*="_tool_"][aria-label="形狀"][aria-label]{display:grid!important;width:44px!important;min-width:44px!important;opacity:1!important;visibility:visible!important}
+  /* 其他面板、對話框：同一種珍珠白／黑金；分段鍵、主要按鍵、圖示也同一套 */
+  html.lnN.gd :is(section.glass.solid,[class*="_box_"].glass,[class*="_dialog_"].glass){background:var(--gdPan)!important;border:0!important;border-radius:28px!important;box-shadow:var(--gdPanS)!important;color:var(--gdInk)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  html.lnN.gd :is(section.glass.solid,[class*="_box_"].glass,[class*="_dialog_"].glass)::before,html.lnN.gd :is(section.glass.solid,[class*="_box_"].glass,[class*="_dialog_"].glass)::after{display:none!important}
+  html.lnN.gd [class*="_seg_"]{background:var(--gdF)!important;border-radius:18px!important}html.lnN.gd [class*="_seg_"]>[class*="_thumb_"]{background:var(--gdP)!important;border-radius:15px!important;box-shadow:var(--gdPs)!important}
+  html.lnN.gd :is([class*="_primary_"],[class*="_go_"],[class*="_send_"],[class*="_badge_1v"],#nqGest .ok){background:var(--gdM)!important;color:var(--gdOn)!important;box-shadow:var(--gdMs)!important;border:0!important}
+  html.lnN.gd.gdK section[class*="_thread_"] p:not([class]):not([class*="_answer_"] p){color:var(--gdOn)!important}html.lnN.gd [class*="_toast_"]{background:var(--gdPan)!important;color:var(--gdInk)!important;box-shadow:var(--gdPanS)!important;border:0!important}
+  html.lnN.gd [class*="_btn_"]{border-radius:22px!important;height:44px!important}html.lnN.gd [class*="_go_"]{height:40px!important;padding:0 16px!important;border-radius:20px!important}
+  html.lnN.gd [class*="_countdown_"]{background:var(--gdM)!important;color:var(--gdOn)!important;box-shadow:var(--gdMs)!important}html.lnN.gd [class*="_countdown_"] *{color:inherit!important}
+  html.lnN.gd :is([class*="_action_"],[class*="_barRow_"],[class*="_answer_"],[class*="_mini_"]){background:var(--gdF)!important;border-color:var(--gdFl)!important}html.lnN.gd :is([class*="_action_"],[class*="_barRow_"]){border-radius:18px!important}
+  html.lnN.gd aside .nqpBtn{background:var(--gdF)!important;color:var(--gdInk)!important;border-radius:18px!important}html.lnN.gd aside #nqSetQ{border-radius:20px!important;background:var(--gdF)!important}
+  html.lnN aside[aria-label="橡皮擦"] [class*="_row_"]>label:only-of-type{flex:1!important;max-width:none!important;width:100%!important}
+  html.lnN aside[aria-label="印章"] p[class*="_empty_"]{font-size:0!important;padding:18px 20px 24px!important;opacity:1!important}html.lnN aside[aria-label="印章"] p[class*="_empty_"]::after{content:"用套索圈起常用的圖或公式，按「存成印章」，之後就能從這裡蓋到任何一頁。";font-size:15px;line-height:1.7;opacity:.75}
+  /* 小的鍵：看起來一樣，按得到的範圍加大 */
+  html.lnN #nqSw .swEl{position:relative}html.lnN #nqSw .swEl::after{content:"";position:absolute;inset:-9px -6px}html.lnN ${TB} button[aria-label*="筆盒"]{min-width:40px!important}
   html.lnN .nqPenAdv{color:var(--lnI)!important;opacity:.75}
   html.lnN #nqWelcome .wC button{background:var(--gc)!important;color:var(--lnI)!important;border:1px solid var(--glE)!important;border-radius:16px!important;box-shadow:none!important}`;
   D.head.appendChild(css); window.__ntGold && window.__ntGold.add(D, '');
@@ -106,9 +138,10 @@
   let key = '', bx = null;
   const lum = h => { const n = parseInt(String(h).replace('#', '').slice(0, 6), 16); return isNaN(n) ? 128 : ((n >> 16) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 1000; };
   const bg = () => getComputedStyle(H).getPropertyValue('--v5bg').trim() || '#d5d4d0';
-  const NAME = { pen: '筆', highlighter: '螢光筆', eraser: '橡皮擦', lasso: '套索', ai: 'AI 筆' };
+  const NAME = { pen: '筆', highlighter: '螢光筆', eraser: '橡皮擦', lasso: '套索', ai: 'AI 筆', shape: '形狀' };
   /* 珠子底部那一小筆（28×10） */
   const MARK = {
+    shape: () => '<path d="M4 8L24 2.500" stroke-width="2.4"/>',
     pen: w => `<path d="M4 6.6C9.5 2.4 16.5 8.8 24 4" stroke-width="${w}"/>`,
     highlighter: () => '<path d="M5 5H23" stroke-width="6.5" opacity=".85"/>',
     eraser: () => '<path d="M4 6H8.5M19.5 6H24" stroke-width="2.4"/><path d="M12 6h.01M16 6h.01" stroke-width="2.4" opacity=".35"/>',
@@ -117,6 +150,7 @@
   };
   function follow() {
     let U, S; try { U = window.__hnqUI.get(); S = window.__hnqSet.get(); } catch (e) { return; } const n = bar(); if (!n) return;
+    if (H.classList.contains('lnShp') !== (U.tool === 'shape')) H.classList.toggle('lnShp', U.tool === 'shape');
     const b = NAME[U.tool] && n.querySelector('button[class*="_tool_"][aria-label="' + NAME[U.tool] + '"]'); if (!b) { bead.style.opacity = 0; key = ''; bx = null; return; }
     const r = b.getBoundingClientRect(), q = n.getBoundingClientRect(), x = Math.round(r.left + r.width / 2 - q.left - n.clientLeft + n.scrollLeft), s = getComputedStyle(H), dk = H.classList.contains('lnDk');
     const p = S.pens.find(p => p.id === S.activePenId) || S.pens[0], h = S.highlighters.find(p => p.id === S.activeHighlighterId) || S.highlighters[0], t = U.tool;
@@ -130,10 +164,14 @@
 
   /* ---------- 左下：更多、頁碼＝總覽 ---------- */
   const mo = el('button', 'lnMoN', '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg>'); mo.type = 'button';
-  const openMore = on => { H.classList.toggle('lnO', on); mo.setAttribute('aria-expanded', on); mo.setAttribute('aria-label', on ? '收起' : '更多：符合寬度、刪除這一頁、頁面總覽、匯出 PDF'); }; openMore(false);
+  const openMore = on => { if (on) pmFill(); H.classList.toggle('lnO', on); mo.setAttribute('aria-expanded', on); mo.setAttribute('aria-label', on ? '收起' : '更多：符合寬度、刪除這一頁、頁面總覽、匯出 PDF'); }; openMore(false);
+  const pm = el('div', 'lnPgM'); pm.setAttribute('role', 'menu'); const pmFill = () => { const p = pbar(); if (!p) return; pm.replaceChildren(); [['頁面總覽'], ['符合寬度', '符合螢幕寬度'], ['匯出 PDF'], 0, ['刪除這一頁', '刪除這一頁', 'del']].forEach(x => { if (!x) return pm.append(el('hr')); const o = p.querySelector('button[aria-label="' + x[0] + '"]'); if (!o) return; const b = el('button', '', o.innerHTML); b.type = 'button'; b.setAttribute('role', 'menuitem'); if (x[2]) b.className = x[2]; b.append(x[1] || x[0]); b.disabled = o.disabled; b.onclick = () => { openMore(false); o.click(); }; pm.append(b); });
+    if (pm.parentElement !== D.body) D.body.append(pm); const r = p.getBoundingClientRect(); pm.style.left = Math.max(12, Math.min(r.right - 210, innerWidth - 226)) + 'px'; pm.style.bottom = innerHeight - r.top + 10 + 'px'; };
   mo.onclick = () => openMore(!H.classList.contains('lnO'));
-  addEventListener('pointerdown', e => { if (H.classList.contains('lnO') && !(e.target.closest && e.target.closest(PB))) openMore(false); }, true);
+  addEventListener('pointerdown', e => { if (H.classList.contains('lnO') && !(e.target.closest && e.target.closest(PB + ',#lnPgM'))) openMore(false); }, true);
   addEventListener('click', e => { const c = e.target.closest && e.target.closest(PB + ' [class*="_count_"]'); if (c) try { window.__nqPages(); } catch (x) {} });
+  /* 從「更多」選形狀：第一下只換工具、看不出變化，順便把形狀面板打開，才挑得到直線、箭頭、圓形 */
+  addEventListener('click', e => { if (e.target.closest && e.target.closest('#nqMoreM [data-l="形狀"]')) setTimeout(() => { try { const U = window.__hnqUI.get(), b = bar() && bar().querySelector('button[aria-label="形狀"]'); if (b && U.tool === 'shape' && !U.panel) b.click(); } catch (x) {} }, 120); }, true);
   function pages() { const p = pbar(); if (p && mo.parentElement !== p) p.appendChild(mo); const c = p && p.querySelector('[class*="_count_"]'); if (c && !c.title) { c.title = '頁面總覽'; } }
 
   /* ---------- 右邊捲動條的節點 ---------- */

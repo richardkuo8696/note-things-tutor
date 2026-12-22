@@ -44,7 +44,7 @@ def engine_html():
     n = s.count('src="lib/')
     s = s.replace('src="lib/', 'src="../sbe/lib/')
     s = sub1(s, '<script src="sb.js"></script>',
-             f'<script src="{versioned(ROOT / "engine/dist/kinema.js", "kinema")}"></script><script src="{versioned(ROOT / "sbe/sb.js", "sb", sb_fix)}"></script><script src="{versioned(D / "kin-host.js", "kin-host")}"></script><script src="{versioned(D / "gen.js", "gen")}"></script><script src="{versioned(D / "art.js", "art")}"></script><script src="{versioned(D / "styles.js", "styles")}"></script><script src="{versioned(D / "geo.js", "geo")}"></script><script src="{versioned(D / "gen2.js", "gen2")}"></script><script src="{versioned(D / "lab.js", "lab")}"></script><script src="{versioned(D / "cube.js", "cube")}"></script><script src="{versioned(D / "solid.js", "solid")}"></script><script src="{versioned(D / "tools.js", "tools")}"></script><script src="{versioned(D / "ckt.js", "ckt")}"></script><script src="{versioned(D / "marks.js", "marks")}"></script><script src="{versioned(D / "mathtext.js", "mathtext")}"></script>', 'sb.js')
+             f'<script src="{versioned(ROOT / "engine/dist/kinema.js", "kinema")}"></script><script src="{versioned(ROOT / "sbe/sb.js", "sb", sb_fix)}"></script><script src="{versioned(D / "kin-host.js", "kin-host")}"></script><script src="{versioned(D / "gen.js", "gen")}"></script><script src="{versioned(D / "dark.js", "dark")}"></script><script src="{versioned(D / "art.js", "art")}"></script><script src="{versioned(D / "styles.js", "styles")}"></script><script src="{versioned(D / "geo.js", "geo")}"></script><script src="{versioned(D / "gen2.js", "gen2")}"></script><script src="{versioned(D / "lab.js", "lab")}"></script><script src="{versioned(D / "cube.js", "cube")}"></script><script src="{versioned(D / "solid.js", "solid")}"></script><script src="{versioned(D / "tools.js", "tools")}"></script><script src="{versioned(D / "ckt.js", "ckt")}"></script><script src="{versioned(D / "marks.js", "marks")}"></script><script src="{versioned(D / "mathtext.js", "mathtext")}"></script>', 'sb.js')
     s = sub1(s, '<title>分鏡引擎畫面</title>', '<title>MIX A 引擎畫面</title>', '標題')
     # 畫面大小跟著外層畫板（?w=&h=）：舞台 CSS 也要跟著變
     s = sub1(s, '<div id="stage"', '<script>{const q=new URLSearchParams(location.search),w=+q.get("w")||1280,h=+q.get("h")||800;document.write("<style>#stage{width:"+Math.max(560,Math.min(2600,w))+"px!important;height:"+Math.max(400,Math.min(2000,h))+"px!important}#hl{width:100%!important;height:100%!important}</style>");}</script><div id="stage"', '舞台大小')
@@ -402,11 +402,12 @@ def page():
     # 不能被當成重複丟掉（丟掉就要等 8 秒逾時、再叫大腦重畫）
     s = sub1(s, "const req=conv(a.request).slice(0,400);if(!req)", "const req=conv(a.request).slice(0,/^fd/.test(String(fc.id||''))?2600:400);if(!req)", '學生貼的題目不截斷')
     s = sub1(s, "if(V15.lastReq===req&&Date.now()-showT<8000)return", "const fd1=/^fd/.test(String(fc.id||''));if(!fd1&&V15.lastReq===req&&Date.now()-showT<8000)return", '第一張圖不擋：同一句')
-    s = sub1(s, "if(V15.beta&&Date.now()-showT<2500&&!(((V15.stu||{}).t||0)>showT))", "if(!fd1&&V15.beta&&Date.now()-showT<2500&&!(((V15.stu||{}).t||0)>showT))", '第一張圖不擋：太快')
+    s = sub1(s, "if(V15.beta&&Date.now()-showT<2500&&!(((V15.stu||{}).t||0)>showT))", "if(!fd1&&V15.beta&&Date.now()-showT<2500&&!(((V15.stu||{}).t||0)>showT)&&!(LSG('mixa_sync')!=='0'&&window.__mixHub&&!V15.reqSame(req,V15.lastReq)))", '第一張圖不擋：太快')
     s = sub1(s, "if(V15.beta&&RG.on&&((RG.hold&&RG.hold.drop)||(!RG.prompted&&", "if(!fd1&&V15.beta&&RG.on&&((RG.hold&&RG.hold.drop)||(!RG.prompted&&", '第一張圖不擋：沒人問')
     # 12/22 夜：自動接著教（沒人開口）時，下一段的要求常跟上一段很像（「講黃河的上游」「講黃河的下游」）。舊規則只看較短那句有沒有一半相同，
     # 就當成重複丟掉，還回報 ok → 老師以為教過了，那段既沒畫也沒聲音。語音同步時一段圖＝一段講解，所以改成兩句幾乎一樣（兩邊都 85% 以上相同）才擋
     s = sub1(s, "&&V15.reqSim(req,V15.lastReq)>=0.5))", "&&(LSG('mixa_sync')!=='0'&&window.__mixHub?V15.reqSame(req,V15.lastReq):V15.reqSim(req,V15.lastReq)>=0.5)))", '接著教不誤擋')
+    s = sub1(s, "setTimeout(()=>rej(new Error('aec timeout')),2500);});", "setTimeout(()=>rej(new Error('aec timeout')),2500);});got.catch(()=>{});", '取消到一半時不要留下未處理的錯誤')
     s = sub1(s, "V15.reqSim=(a,b)=>{", "V15.reqSame=(a,b)=>{const f=t=>String(t||'').replace(/[\\s，。；：、,.;:]/g,'');a=f(a);b=f(b);if(!a||!b)return false;if(a===b)return true;if((a.match(/\\d+|[一二三四五六七八九十上中下左右正負]/g)||[]).join()!==(b.match(/\\d+|[一二三四五六七八九十上中下左右正負]/g)||[]).join())return false;const g=t=>{const o=new Set();for(let i=0;i+1<t.length;i++)o.add(t.slice(i,i+2));return o;};const A=g(a),B=g(b);let k=0;A.forEach(x=>{if(B.has(x))k++;});return k/Math.max(1,A.size,B.size)>=0.85;};\nV15.reqSim=(a,b)=>{", '幾乎一樣才算重複')
     # 簡轉繁表 S2T 宣告在 App 的 __main 函式裡面，語音 bridge 的 s2t() 找 window.S2T 找不到，就原樣放行 → 千問聽寫的簡體字直接顯示、送給老師（12/20 截圖「档案之类」）
     s = sub1(s, "let cats=store.getJ('cats',[]),cur=null;", "window.S2T=S2T;let cats=store.getJ('cats',[]),cur=null;", '簡轉繁表給語音 bridge 用')
@@ -484,7 +485,7 @@ def page():
         p['AP'] = p['AP'].replace(_o, _j.dumps(_n, ensure_ascii=False)[1:-1])
     js = js.replace('__SB_AP__', p['AP']).replace('__SB_FIRST__', p['FIRST']).replace('__SB_RP__', p['RP'])
     # 分鏡老師（語音同步時它寫的 say 就是老師念的話）也要知道目前標籤與上次進度（mixa/resume.js）；放在使用者訊息，不動系統提示快取
-    js = sub1(js, "const user='要畫的內容（老師的要求）：\\n'+a.q+ctx+", "const user='要畫的內容（老師的要求）：\\n'+a.q+ctx+(window.__mixResume?window.__mixResume.sbNote():'')+", '接續：分鏡老師知道目前標籤')
+    js = sub1(js, "const user='要畫的內容（老師的要求）：\\n'+a.q+ctx+", "const user='要畫的內容（老師的要求）：\\n'+a.q+ctx+(window.__mixResume?window.__mixResume.sbNote(DRY):'')+", '接續：分鏡老師知道目前標籤')
     if '</script' in js:
         sys.exit('[mixa] mix-voice.js 不可含 </script')
     s = sub1(s, 'async function draw15(job){const id=++V15.n;', js + '\nasync function draw15(job){if(window.__sbv)return window.__sbv.draw(job);const id=++V15.n;', '換畫圖引擎')
