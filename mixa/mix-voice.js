@@ -219,11 +219,21 @@ const SBV=(()=>{
       '• ruler：尺量長度（object 鉛筆、橡皮擦、葉子、線段）。{"kind":"ruler","length":15,"from":2,"to":9.5,"object":"鉛筆"}。\n'+
       '• protractor：量角器量角。{"kind":"protractor","angle":65}。\n'+
       '• dice：骰子。{"kind":"dice","values":[3,5],"prob":"和為 8 的機率 5/36"}｜coin 硬幣 {"kind":"coin","count":3,"prob":true}。\n'+
-      '• pulley：滑輪（重物升起，寫出 F = W ÷ n）。{"kind":"pulley","type":"fixed|movable|滑輪組","n":4,"load":200}。\n']};
+      '• pulley：滑輪（重物升起，寫出 F = W ÷ n）。{"kind":"pulley","type":"fixed|movable|滑輪組","n":4,"load":200}。\n'],
+    /* 12/22 夜：元件 thread 新做的剖面圖等（PR 592）；老師不知道有就不會用。只在內容講到時才附上，平常不佔字 */
+    fig:[/心臟|心室|心房|肺|呼吸系統|腎|大腦|小腦|神經|突觸|皮膚|葉[子片綠]|氣孔|火山|水循環|消化|胃|小腸|細胞|粒線體|眼[睛球]|視網膜|水晶體|耳[朵蝸]|鼓膜|牙齒|相機|顯微鏡|馬達|電動機|內燃機|四行程|汽油引擎|溫室效應|暖化|大氣層|對流層|平流層|光合作用|太陽能|板塊|隱沒|斷層|heart|lung|kidney|brain|neuron|volcano|digest|photosynth/i,
+      '• 實體剖面圖（彩色、名稱和拉線由引擎標好，血流、訊號、食物會動）：只寫種類就好，例如 {"kind":"heart"}；正在講某個部位就加 "highlight":"左心室"，要加說明用 "parts":[{"label":"左心室","note":"把血送到全身"}]。種類：heart lungs kidney brain neuron skin leaf digestion cell plant_cell eye ear tooth photosynthesis volcano water_cycle atmosphere greenhouse plates fault（正斷層）reverse_fault camera microscope motor engine solar_panel。講到這些東西時優先用它，不要自己用 scene 或 svg 拼。\n'],
+    seq:[/數列|等差|等比|公差|公比|費[波氏]|黃金比例|黃金螺旋|銳角|鈍角|對頂角|同位角|內錯角/,
+      '• sequence：數列（公差、公比由引擎標）{"kind":"sequence","items":[2,5,8,"?"]}；spiral：費波那契螺旋 {"kind":"spiral","n":8}；angle：畫一個角 {"kind":"angle","deg":60}。\n'],
+    blank:[/英文|english|grammar|文法|時態|克漏字|填空/i,
+      '• fill_blank：填空題 {"kind":"fill_blank","text":"She ___ to school every day.","choices":["go","goes"],"answer":"goes"}（講答案那格再加 "reveal":true）。\n'],
+    bio2:[/血型|ABO|有絲分裂|減數分裂|電解|潮汐|漲潮|退潮|氣候圖|雨溫圖|資產負債|OSI|七層|大\s?O|時間複雜度|\bSQL\b|\bJOIN\b|黑洞|和弦/i,
+      '• 其他專用圖：punnett 也會算 ABO 血型 {"kind":"punnett","p1":"AO","p2":"BO"}；只寫種類就好的有 mitosis 有絲分裂、tide 潮汐、osi 網路七層、big_o 時間複雜度、black_hole 黑洞；electrolysis 電解 {"kind":"electrolysis","solution":"CuSO4","anode":"O2","cathode":"Cu"}；chord 和弦 {"kind":"chord","name":"C"}；climograph 氣候圖 {"kind":"climograph","title":"臺北","temp":[12 個月均溫],"rain":[12 個月雨量]}；balance_sheet 資產負債表 {"kind":"balance_sheet","assets":{"現金":50},"liabilities":{"借款":20},"equity":{"股本":30}}；join 資料表合併 {"kind":"join","left":{"name":"學生","head":["id","姓名"],"rows":[[1,"小明"]]},"right":{"name":"成績","head":["id","分數"],"rows":[[1,90]]}}。\n']};
   function genx(txt){if(LSG('mixa_genx')==='0')return '';const t=String(txt||''),on=new Set();Object.entries(GX).forEach(([k,v])=>{if(v[0].test(t)){on.add(k);v.slice(1).forEach(x=>{if(x[0]==='@')on.add(x.slice(1));});}});
     if(!on.size)return '';let out='\n\n這一科還可以用這些專用的圖（答案、比例、曲線都由引擎算，你只給題目的數字或式子；畫面上的數值以引擎算的為準）：\n';on.forEach(k=>{GX[k].slice(1).forEach(x=>{if(x[0]!=='@')out+=x;});});return out;}
   function gxTxt(req){let t=String(req||'');try{t+=' '+(V15.subj||'')+' '+(V15.packs||[]).join(' ');}catch(e){}try{t+=' '+H.slice(-4).map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ').slice(-600);}catch(e){}return t;}
-  const AP=__SB_AP__+GEN, FIRST0=__SB_FIRST__, RP=__SB_RP__;
+  const SCN='\nscene 的物件：icon 或 label 直接寫中文名字就好，約 370 種常見的東西（動物、食物、交通工具、文具、實驗器材、人物、建築…）引擎有彩色插圖，不用自己畫 svg。';
+  const AP=__SB_AP__+GEN+SCN, FIRST0=__SB_FIRST__, RP=__SB_RP__;
   /* 12/20 用量（Sonnet 快取寫 63.7 萬 token，佔 Sonnet 費用一半）：分鏡的系統提示詞約 2.4 萬字，以前整段當一塊快取，
      尾巴的學科元件說明（kinSec）和各科提示（genx）每次依題目不同 → 整段 2.4 萬字每次都重寫快取（快取寫入是一般輸入的 1.25 倍），幾乎從沒讀到。
      改成兩塊：不變的規則（格式、元件、教法）一塊有快取，依題目變的放後面一塊。內容一字不差，只是前面那塊之後每次都讀快取（價格 1/25）。 */
