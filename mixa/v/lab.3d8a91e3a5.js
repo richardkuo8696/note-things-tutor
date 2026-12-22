@@ -176,7 +176,7 @@
       let y = ry + 46 + ls.length * 25; if (kidsOn.length) { txt(sv, '＋' + kidsOn.join('、'), px, y, { size: 17, fill: SB2, k: 'lab:k' + o.id }); y += 22; }
       if (o.note) wrap(String(o.note), 17, 170).slice(0, 2).forEach((s2, j) => txt(sv, s2, px, y + j * 22, { size: 17, fill: SB2, k: 'lab:n' + o.id + j })); });
     labels.forEach(l => { if (!l.t) return; txt(sv, l.t, l.x, l.y, { anchor: l.side ? 'start' : 'end', size: 18, weight: 700, fill: IK, k: 'lab:c' + l.id }); if (l.note) txt(sv, String(l.note), l.x, l.y + 22, { anchor: l.side ? 'start' : 'end', size: 16, fill: SB2, k: 'lab:cn' + l.id }); });
-    if (p.title) txt(sv, String(p.title), -30, minY - 34, { anchor: 'start', size: 21, weight: 700, fill: SB2, k: 'lab:t' });
+    if (p.title) txt(sv, String(p.title), -30, minY - (L0.some(o => o.steam || o.boil || o.vapor) ? 78 : 34), { anchor: 'start', size: 21, weight: 700, fill: SB2, k: 'lab:t' });
     if (p.result || p.observe) { const rs = String(p.result || p.observe); txt(sv, rs, total / 2, RY[RY.length - 1] + 120, { size: 20, weight: 700, fill: ACC, k: 'lab:r' }); }
     sv.setAttribute('data-placelabels', '1'); return sv; };
   /* 模型常寫的別名 */
