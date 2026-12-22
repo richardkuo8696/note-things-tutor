@@ -7706,15 +7706,15 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
 
   /* ================= 讓人知道有這些功能：第一次打開檔案頁的三步導覽（更多 → 使用說明 可以再看） ================= */
   var ART = {
-    imp: '<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect class="a1" x="18" y="14" width="44" height="58" rx="6"/><path class="a1" d="M28 30h24M28 40h24M28 50h14"/><path class="a2" d="M70 44h22M84 36l8 8-8 8"/><rect class="a3" x="96" y="20" width="0" height="0"/><path class="a3" d="M98 18h14v52H98z"/><path class="a3" d="M101 58c3-4 5-4 8 0"/></svg>',
-    folder: '<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path class="a1" d="M14 26a6 6 0 016-6h20l7 7h33a6 6 0 016 6v35a6 6 0 01-6 6H20a6 6 0 01-6-6z"/><rect class="a2" x="30" y="38" width="18" height="22" rx="3"/><rect class="a2" x="54" y="38" width="18" height="22" rx="3"/><path class="a3" d="M94 40v-12M88 34l6-6 6 6"/><path class="a3" d="M100 58a10 10 0 10-12 6"/></svg>',
+    imp: '<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect class="a1" x="6" y="16" width="42" height="58" rx="6"/><path class="a1" d="M15 32h24M15 42h24M15 52h14"/><path class="a2" d="M56 45h14M65 39l6 6-6 6"/><rect class="a3" x="78" y="16" width="36" height="58" rx="6"/><path class="a3" d="M86 16v58"/><path class="a3" d="M93 50c3-9 5-9 6-2s3 5 7-3"/></svg>',
+    folder: '<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path class="a1" d="M14 26a6 6 0 016-6h20l7 7h33a6 6 0 016 6v35a6 6 0 01-6 6H20a6 6 0 01-6-6z"/><rect class="a2" x="30" y="38" width="18" height="22" rx="3"/><rect class="a2" x="54" y="38" width="18" height="22" rx="3"/><path class="a3" d="M114 49H92M100 41l-8 8 8 8"/></svg>',
     ho: '<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path class="a1" d="M30 12h40l14 14v52H30z"/><path class="a2" d="M40 66h10v-8h10v-8h10v-8h10"/><path class="a3" d="M57 22c.6 4 2.6 6 6.6 6.6-4 .6-6 2.6-6.6 6.6-.6-4-2.6-6-6.6-6.6 4-.6 6-2.6 6.6-6.6z"/></svg>'
   };
   var Tour = (function () {
     var STEPS = [
-      { art: 'imp', h: '匯入檔案', p: 'PDF、照片放進來就變成筆記本，每一頁都可以直接寫。', where: '右上「更多」→「匯入講義」' },
-      { art: 'folder', h: '選一個資料夾', p: '平板上的資料夾裡放講義、上課紀錄，App 隨時拿來用；講義和筆記備份也存回去。資料都在你自己的裝置上。', where: '左邊「裝置資料夾」' },
-      { art: 'ho', h: '一鍵生成講義', p: '挑你的程度和資料，AI 寫一份從你的程度一階一階往上的講義，有題目、有詳解。', where: '右上「一鍵生成講義」' }
+      { art: 'imp', h: '匯入檔案', p: 'PDF、照片放進來就變成筆記本，每一頁都可以直接寫。', where: '右上「新增」' },
+      { art: 'folder', h: '選一個資料夾', p: '講義和上課紀錄放這裡，老師隨時拿來用。資料都留在你的平板上。', where: '左邊「裝置資料夾」' },
+      { art: 'ho', h: '一鍵生成講義', p: '選你的程度，AI 從簡單寫到難，有題目、有詳解。', where: '右上「一鍵生成講義」' }
     ];
     var show = function () {
       var host = $('ntFiles'); if (!host || $('ntTour')) return;
@@ -7726,7 +7726,7 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
           '<div class="nfRow"><button type="button" class="nfBtn" data-t="skip">略過</button><button type="button" class="nfBtn pri" data-t="next">' + (k < STEPS.length - 1 ? '下一步' : '開始使用') + '</button></div></div>';
       };
       var end = function () { try { localStorage.setItem('nt_files_tour', '1'); } catch (e) {} el.classList.remove('on'); setTimeout(function () { el.remove(); }, 260); };
-      el.onclick = function (e) { var b = e.target.closest('[data-t]'); if (!b) return; if (b.dataset.t === 'skip' || k >= STEPS.length - 1) return end(); k++; paint(); };
+      el.onclick = function (e) { if (e.target === el) return end(); var b = e.target.closest('[data-t]'); if (!b) return; if (b.dataset.t === 'skip' || k >= STEPS.length - 1) return end(); k++; paint(); };
       paint(); requestAnimationFrame(function () { el.classList.add('on'); });
     };
     var maybe = function () { try { if (localStorage.getItem('nt_files_tour')) return; } catch (e) { return; } setTimeout(show, 700); };
@@ -8690,6 +8690,7 @@ document.addEventListener('click', function (e) {
   ${F} #nfToast#nfToast{top:22px;bottom:auto;padding:12px 20px;border-radius:22px;background:var(--gdPan)!important;color:var(--gdInk)!important;box-shadow:var(--gdPanS)!important;translate:0 -14px;transition:opacity .2s ease,translate .5s cubic-bezier(.2,.9,.2,1);transform:translateX(-50%)}${F} #nfToast.on{translate:none}
   ${F} #nfList .dvHero :is(h3,p){text-wrap:balance}
   /* AI 整理 */
+  html.gd:not(.gdK) body:has(section[aria-label="AI 整理"]) #ntFiles#ntFiles{opacity:1!important}   /* 原本會半透明，後面的深色桌面透上來變一片灰 */
   html.gd div:has(>section[aria-label="AI 整理"]){background:var(--gdVeil)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   html.gd section[aria-label="AI 整理"]{background:var(--gdPan)!important;border:0!important;border-radius:28px!important;box-shadow:var(--gdPanS)!important;color:var(--gdInk)!important}html.gd section[aria-label="AI 整理"]::before,html.gd section[aria-label="AI 整理"]::after{display:none!important}
   html.gd section[aria-label="AI 整理"] ._stats_r2n8g_91>span{background:var(--gdF)!important;border:0!important;border-radius:20px!important}
