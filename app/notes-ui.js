@@ -35,6 +35,8 @@
   html.gd #nqPg#nqPg .sh{background:var(--gdPan)!important;border:0!important;box-shadow:var(--gdPanS)!important}html.gd #nqPg#nqPg .tc .mo{background:var(--gdP)!important;color:var(--gdInk)!important;box-shadow:var(--gdPs)!important}html.gd #nqPg#nqPg :is(.seg,.sq,.hd .x){background:var(--gdF)!important;border-color:transparent!important}html.gd #nqPg#nqPg .seg button:is(.on,[aria-pressed=true],[aria-selected=true]){background:var(--gdP)!important;color:var(--gdInk)!important;box-shadow:var(--gdPs)!important}   /* 原本深色時底是藍灰、小鍵是整顆白 */
   html.lnN #nqPg .seg button{min-height:40px;padding:0 18px;border-radius:20px;font-size:14px}html.lnN #nqPg .seg{border-radius:23px;padding:3px}html.lnN #nqPg .hd .x{width:44px;height:44px}html.lnN #nqPg .sq .ix{min-height:40px;padding-inline:16px;border-radius:20px}html.lnN #nqPg .tc .mo{width:32px;height:32px}html.lnN #nqPg .tc .mo::after{content:"";position:absolute;inset:-7px}
   html.gd #nqFind .bx.bx{background:var(--gdPan)!important;box-shadow:var(--gdPanS)!important;border:0!important;color:var(--gdInk)!important}
+  html.lnN.lnR2 [class*="_toast_"]{top:calc(var(--safe-t,0px) + 134px)!important}html.lnN.lnR2 #nqFind#nqFind .bx.bx{margin-top:72px!important}   /* 直拿時上面有兩排：短訊息別蓋到工具列，搜尋別被左上的切換鍵蓋住 */
+  html.gd [class*="_key_"][class*="_equals_"],html.gd [class*="_key_"][class*="_eq_"]{background:var(--gdM)!important;color:var(--gdOn)!important;box-shadow:var(--gdMs)!important}
   html.gd [class*="_key_"][class*="_num_"]{background:var(--gdP)!important;box-shadow:var(--gdPs)!important;color:var(--gdInk)!important}
   html.gd.gdK #lnSky{background:radial-gradient(90% 130px at 16% 0,rgba(196,156,80,.17),rgba(196,156,80,0) 100%)}
   html.lnN.gd #nqAI{background:var(--gdM)!important;color:var(--gdOn)!important;border:0!important;box-shadow:var(--gdMs)!important}
@@ -99,6 +101,8 @@
   html.lnN aside[class*="_sheet_"] [class*="_presets_"]>button span{font-size:12px!important;white-space:nowrap;padding:0!important;text-align:center}html.lnN aside[class*="_sheet_"] [class*="_presets_"]>button canvas{width:78px!important;max-width:100%;height:24px!important}
   html.lnN.lnDk aside[class*="_sheet_"] :is([class*="_presets_"],[class*="_preview_"]) canvas{background:#f4f0e7;border-radius:8px}   /* 黑筆在深色卡片上看不到：畫在一小張紙上 */
   html.lnN aside[class*="_sheet_"][data-nq-pen] [class*="_swatches_"]{display:grid!important;grid-template-columns:repeat(9,minmax(0,1fr))!important;gap:7px!important}html.lnN aside[class*="_sheet_"][data-nq-pen] [class*="_swatch_"]{width:auto!important;height:auto!important;aspect-ratio:1}
+  html.lnN.lnDk aside[class*="_sheet_"] [class*="_swatch_"]{outline:1px solid rgba(255,240,210,.28);outline-offset:0}   /* 深色面板上看得到黑色那顆 */
+  html.lnN:has(aside[class*="_sheet_"]:not([data-side=right])) #nqSw#nqSw{opacity:0!important;visibility:hidden!important;pointer-events:none!important}   /* 面板開著就有顏色可選，外面那排小色點收起來 */
   html.lnN.gd :is(#nqMoreM,#nqImgMenu,#nqPBM){background:var(--gdPan)!important;border:0!important;box-shadow:var(--gdPanS)!important;padding:8px!important}
   html.lnN :is(#nqMoreM,#nqImgMenu) button{min-height:46px!important;border-radius:16px!important;font-size:15px!important;color:var(--lnI)!important}html.lnN.gd :is(#nqMoreM,#nqImgMenu) button svg{color:var(--gdLn)!important;stroke:var(--gdLn)!important}html.lnN.gd :is(#nqMoreM,#nqImgMenu) button:active{background:var(--gdF)!important}
   /* 左下「更多」：直的選單，圖示加名稱（原本是五個沒有字的圖示） */
