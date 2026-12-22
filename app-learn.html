@@ -441,7 +441,7 @@ const zoomDo = on => { const Z = window.__ntLine; if (!Z || !Z.zoom) return 0; i
 /* 「今天教到哪了」「還有幾節」：大綱、講義題號程式都知道，不用叫 AI 另外畫一張圖來回答 */
 const WHERE_RE = /^(老師|欸|請問|那|今天|現在|目前|我們|這堂課|課|大綱|講義)*((教|講|上|做|進行)到(哪(裡|邊)?|第幾(節|題|段))|在?第幾(節|題)|(還|後面|總共|全部|一共)+(有|剩|剩下)?(多少|幾)(個)?(節|題|段)|還(有|要)?(多久|多少|幾節)(才|就|可以|能)*(教|上|講|做)?完)(了|啊|呢|要(教|上|做))*$/;
 const whereNow = () => { try { return window.__mixWhere && window.__mixWhere() || ''; } catch (e) { return ''; } };
-const setKey = (t, ask) => { const n = norm(t); if (LS.get('mixa_appcmd', '1') === '0' || !n || n.length > 20) return ''; if (WHERE_RE.test(n) && whereNow()) return 'where'; if (/^(老師|請問|那|欸|現在|是)*幾點(鐘)?(了|啊|呢)*$/.test(n)) return 'clock'; if (/^(老師|欸|那|今天|我們|這堂課|課|已經)*(上|學|教|講)了?多久了$/.test(n) && window.__triLive && window.__triLive.openAt) return 'since'; const x = SET_RE.find(r => r[1].test(n)); if (x) return x[0] === 'unzoom' && !document.documentElement.classList.contains('lnZ') ? '' : x[0]; const v = volKey(t, ask); return v > 1 ? 'vol9' : v < -1 ? 'vol1n' : v > 0 ? 'vol1' : v < 0 ? 'vol0' : ''; };
+const setKey = (t, ask) => { const n = norm(t); if (LS.get('mixa_appcmd', '1') === '0' || !n || n.length > 20) return ''; if (WHERE_RE.test(n) && whereNow()) return 'where'; if (/^(老師|請問|那|欸|現在|是)*幾點(鐘)?(了|啊|呢)*$/.test(n)) return 'clock'; if (/^(老師|欸|那|今天|我們|這堂課|課|已經)*(上|學|教|講)了?多久了$/.test(n) && window.__triLive && window.__triLive.openAt) return 'since'; if (window.__mixText && !window.__mixText.on() && /^(老師|我|想|要|可以|可不可以|幫我|請|把|先|那|改|換|成|切換|用|到)*(打字(的|模式|輸入)?|(麥克風|收音)(關掉|關閉|關)(我)?(想|要)*(改)?(用)?(打字)?(的)?|(關掉|關閉|關)(麥克風|收音)(我)?(想|要)*(改)?(用)?(打字)?(的)?)(就好|好了|吧|嗎|可以嗎|好嗎|回答|回)*$/.test(n)) return 'type'; const x = SET_RE.find(r => r[1].test(n)); if (x) return x[0] === 'unzoom' && !document.documentElement.classList.contains('lnZ') ? '' : x[0]; const v = volKey(t, ask); return v > 1 ? 'vol9' : v < -1 ? 'vol1n' : v > 0 ? 'vol1' : v < 0 ? 'vol0' : ''; };
 const setTheme = v => { try { window.NativeMode && NativeMode.theme && NativeMode.theme(v); } catch (e) {} try { localStorage.setItem('nt_theme', v); } catch (e) {} window.__ntTheme(v); return 1; };
 /* 每個設定：做什麼（回傳 false＝已經到底、做不到）、做完老師說的話、到底時說的話 */
 const SETS = {
@@ -453,6 +453,7 @@ const SETS = {
   mute: { do: () => (window.__v15mute(true), 1), n: () => '靜音，改看字幕', ok: '好，我改用字幕。' }, unmute: { do: () => (window.__v15mute(false), 1), n: () => '恢復聲音', ok: '好，聲音回來了。' },
   zoom: { do: () => zoomDo(1), n: () => '放大這張圖', ok: '好，放大了。', no: '現在畫面上沒有圖可以放大。' }, unzoom: { do: () => zoomDo(0), n: () => '縮回原本大小', ok: '好，縮回來了。' },
   ping: { do: () => 1, n: () => '回他聽得到', ok: '聽得到，你說。', okq: '聽得到。' },
+  type: { do: () => { setTimeout(() => window.__mixText.enter(true), 60); return 1; }, n: () => '麥克風關掉，改用打字', ok: '好，麥克風關了，你用打字的。', okq: '好，你用打字的。' },
   clock: { do: () => 1, n: () => '回他現在幾點', get ok() { const d = new Date(), h = d.getHours(); const w = '現在' + (h < 5 ? '凌晨' : h < 11 ? '早上' : h < 13 ? '中午' : h < 18 ? '下午' : '晚上') + (h > 12 ? h - 12 : h || 12) + '點' + (d.getMinutes() ? d.getMinutes() + '分' : '整') + '。'; return w; } },
   since: { do: () => 1, n: () => '回他上多久', get ok() { const m = Math.round((now() - window.__triLive.openAt) / 60000); return m < 1 ? '才剛開始，還不到一分鐘。' : '這次上了 ' + (m < 60 ? m + ' 分鐘' : Math.floor(m / 60) + ' 小時' + (m % 60 ? ' ' + m % 60 + ' 分鐘' : '')) + '。'; } },
   where: { do: () => { try { window.__triHint && window.__triHint(whereNow(), 7000); } catch (e) {} return 1; }, n: () => '回他教到哪', get ok() { return whereNow(); } } };
@@ -4157,7 +4158,7 @@ const KBDATA=[];
 </script>
 <script charset="utf-8" src="mixa/v/learn5.872a7b81b1.js"></script>
 <script charset="utf-8" src="mixa/v/learn6.e5221c8852.js"></script>
-<script charset="utf-8" src="mixa/v/learn7.c37b1d18b0.js"></script>
+<script charset="utf-8" src="mixa/v/learn7.084351ea9c.js"></script>
 <script id="quietJs">
 /* ===== quiet mode (安靜模式) =====
    圖書館／人多的地方用：不開麥克風。老師照樣用 Live 語音講（戴耳機聽）、畫板照樣畫；
@@ -4232,8 +4233,9 @@ const KBDATA=[];
   function typing(on){panel.classList.toggle('typing',on);place();$('qKb').classList.toggle('on',on);if(on)setTimeout(()=>{try{inp.focus();}catch(e){}},30);}
   function set(v){localStorage.setItem(LS,v?'1':'0');tog.setAttribute('aria-pressed',v?'true':'false');const vb=[$('vbtn'),$('hint')].filter(Boolean);
     morph(v?vb:[box()],()=>{document.body.classList.toggle('quiet',v);place();},()=>v?[box()]:vb,[$('cvBar')]);const L=window.__qlive?__qlive():{};
-    if(v){if(L.want){try{__qmicOff();}catch(e){}try{__qtell('（系統：學生剛切到安靜模式，麥克風關了。'+Q.sys().replace(/^\s+/,'')+'）');}catch(e){}stage=lastM?'live':'subj';}draw();if(stage==='live'&&lastM)make(false);}
-    else if(L.want){try{__qstop();}catch(e){}}}
+    if(v){if(L.want){try{__qmicOff();}catch(e){}try{__qtell('（系統：學生剛切到安靜模式，麥克風關了。這是備註，不用回應，現在講到哪就照常講下去。'+Q.sys().replace(/^\s+/,'')+'）');}catch(e){}stage=lastM?'live':'subj';}draw();if(stage==='live'&&lastM)make(false);}
+    /* 上課中從打字換回用說的：麥克風原本開過就直接接回來，課不斷；整堂都用打字開的才要重新連線 */
+    else if(L.want){let ok=false;try{ok=!!(window.__micBack&&__micBack());}catch(e){}if(ok){try{__qtell('（系統：學生改回用說的，安靜模式結束。這是備註，不用回應。）');}catch(e){}}else try{__qstop();}catch(e){}}}
   function fresh(){panel.dataset.st=stage;opts.classList.remove('fresh');void opts.offsetWidth;opts.classList.add('fresh');opts.scrollLeft=0;}
   function head(t){if(headT.textContent===t)return;headT.textContent=t;fx1(headT,[{opacity:0,translate:'0 4px',offset:0}],220);}
   function msg(t){panel.dataset.st=stage;opts.classList.remove('fresh');opts.innerHTML='';const d=document.createElement('div');d.className='msg';d.textContent=t;opts.append(d);}

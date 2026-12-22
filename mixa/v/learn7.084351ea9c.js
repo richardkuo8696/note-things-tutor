@@ -2393,6 +2393,8 @@ const MicKeep=(()=>{let iv=0,busy=false,n=0,nextT=0,sus=0,susTold=false,mut=0,mu
     else{if(mutTold){log('麥克風恢復了');say('麥克風接回來了，可以繼續說',2500);}mut=0;mutTold=false;}}
   addEventListener('pointerdown',()=>{if(wantLive&&actx&&actx.state!=='running'&&actx.state!=='closed')try{actx.resume();}catch(e){}},true);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&wantLive)setTimeout(tick,60);});
+  /* 打字上課換回用說的：這堂課開過麥克風就由看守接回來 */
+  window.__micBack=()=>{if(!iv||!wantLive||!actx||!proc||!stream||proc.context!==actx)return false;nextT=0;setTimeout(tick,30);return true;};
   return {on(){let off=false;try{off=localStorage.getItem('mixa_mickeep')==='0';}catch(e){}if(off)return;clearInterval(iv);n=0;nextT=0;sus=0;susTold=false;mut=0;mutTold=false;lost=0;iv=setInterval(tick,500);}};})();
 async function openMic(){if(window.__quiet&&__quiet.on){stream=null;try{actx=new AudioContext({latencyHint:'balanced'});}catch(e){actx=new AudioContext();}pctx=actx;try{await actx.resume();}catch(e){}outNode=null;await Player.init(actx);try{Ev.add('語音鍵','安靜模式：只開播放')}catch(e){}return;}
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:store.get('mic','')?{exact:store.get('mic','')}:undefined,echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});}
@@ -3988,9 +3990,13 @@ const SBV=(()=>{
   const CN_={一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8};
   /* 「下一節」「跳過這一節」「跳到第三節」→ 直接換節，不等老師寫 sec_done（漏寫的話下一段又回到他說要跳過的那一節） */
   const GO1=new RegExp('^'+PRE_+'(?:我們)?(?:直接)?(?:跳到|跳|到|去|進|進入|換|換到|教|講|上)?下(?:一)?(?:節|章|小節|個章節)'+END_+'$'),GO2=new RegExp('^'+PRE_+'(?:先)?(?:(?:跳過|略過)(?:這|這一|這個)(?:節|章|小節|章節)|(?:這|這一|這個)(?:節|章|小節|章節)(?:先|可以|直接)?(?:跳過|略過))'+END_+'$'),
-    GO3=new RegExp('^'+PRE_+'(?:我們)?(?:直接)?(?:跳到|跳|到|回到|回|去|從|教|講|上)第([一二兩三四五六七八]|[1-8])(?:節|章|小節)(?:開始|教|講)?'+END_+'$');
+    GO3=new RegExp('^'+PRE_+'(?:我們)?(?:直接)?(?:跳到|跳|到|回到|回|去|從|教|講|上)第([一二兩三四五六七八]|[1-8])(?:節|章|小節)(?:開始|教|講)?'+END_+'$'),
+    /* 往回：「回到上一節」「這一節再教一次」「從頭開始教」 */
+    GO4=new RegExp('^'+PRE_+'(?:我們)?(?:跳回|回到|退回|倒回|回|再教|再講|重教|重講)(?:上一|前一|上|前)(?:節|章|小節)(?:再(?:教|講)(?:一次|一遍)?)?'+END_+'$'),
+    GO5=new RegExp('^'+PRE_+'(?:把)?(?:(?:重教|重講|再教一次|再講一次|重新教|重新講)(?:這|這一|這個)(?:節|章|小節)|(?:這|這一|這個)(?:節|章|小節)(?:再|重新|從頭)+(?:教|講|上|來)(?:一次|一遍)?)'+END_+'$'),
+    GO6=new RegExp('^'+PRE_+'(?:我們|整堂課|整個|全部|這堂課)?(?:都)?(?:從頭|重新|從第一節)(?:再|重新)?(?:開始(?:教|上|講)?|教|上|來)(?:一次|一遍|過)?'+END_+'$');
   function goOf(t){if(localStorage.getItem('mixa_say')==='0'||!OL.secs)return null;const n=cmdN(t),L=OL.secs.length;if(!n||n.length>18)return null;
-    if(GO1.test(n)||GO2.test(n))return Math.min(L,Math.min(OL.cur,L)+1);const m=n.match(GO3);if(!m)return null;const k=(CN_[m[1]]||+m[1])-1;return k<L?k:null;}
+    if(GO1.test(n)||GO2.test(n))return Math.min(L,Math.min(OL.cur,L)+1);if(GO4.test(n))return Math.max(0,Math.min(OL.cur,L)-1);if(GO5.test(n))return Math.min(OL.cur,L-1);if(GO6.test(n))return 0;const m=n.match(GO3);if(!m)return null;const k=(CN_[m[1]]||+m[1])-1;return k<L?k:null;}
   /* 12/22 夜「先接一句」。根因：學生答完到老師開口，真模型要 4 秒以上（聽寫確認 1.6＋想和寫第一句 3），這段完全沒聲音。
      分鏡老師出題時就順手把「答對了接什麼」（ok，配 ans 幾種正確講法）和一句提示（hint）寫好，學生一答就念，不多叫 AI。
      只有整句就是答案才算（「不是七吧」「七還是九」都不算）；答案是出題的老師自己寫的，對不上就什麼都不說、照舊等分鏡。
@@ -4049,7 +4055,7 @@ const SBV=(()=>{
         '\n規則：學生沒要求時，這段只教「第 '+(k+1)+' 節」裡的下一小步，不跳到後面的節，也不講大綱外的東西。不要念出節數，也不要說「我們還在第幾節」（畫板上方的進度條已經顯示）。'+
         '這一節的重點都教完了、而且學生剛才答對了這一節的問題（或學生說跳過、下一節、往下教），就在 JSON 最外層加 "sec_done":true，最後一格用一句話總結這一節、預告下一節要學什麼（下一段就進下一節）。'+
         '學生問了大綱外的問題：先簡短回答，最後一句說「好，我們回到第 '+(k+1)+' 節」，不要加 sec_done。學生說想跳過、調整順序或換一條路線：照他說的在 JSON 最外層寫新的 "plans"（只有一條）加 "pick":1，從新大綱的第 1 節教。'+
-        '學生這次說要學的是另一個主題（跟這份大綱不同科，或不同的一章，例如「換教我…」「我想學…」）：這份大綱就作廢，不要回到第 '+(k+1)+' 節，也不要接著講舊的內容；直接為新主題給路線：只寫 1～2 格，say 簡短說 2～3 條路線差在哪，ask 問他想走哪一條，並在 JSON 最外層寫 "plans":[{"name":"路線名稱","secs":["第 1 節標題","第 2 節標題"]}]（每條 3～6 節）。他說直接教就直接教，加 "no_plan":true。'+olLong(k);}
+        '學生這次說要學的是另一個主題（跟這份大綱不同科，或不同的一章，例如「換教我…」「我想學…」）：這份大綱就作廢，不要回到第 '+(k+1)+' 節，也不要接著講舊的內容；直接為新主題給路線：只寫 1～2 格，say 簡短說 2～3 條路線差在哪，ask 問他想走哪一條，並在 JSON 最外層寫 "plans":[{"name":"路線名稱","secs":["第 1 節標題","第 2 節標題"]}]（每條 3～6 節）。他說直接教就直接教，加 "no_plan":true。'+(go!=null&&go<=OL.cur?'\n學生要回頭重聽第 '+(k+1)+' 節：從這一節的開頭重新講一遍，換一個例子或角度；「已經講過」的清單這次不算重複。':olLong(k));}
     if(OL.plans)return '\n\n【等學生選路線】上一段給了學生這幾條學習路線：\n'+OL.plans.map((p,i)=>(i+1)+'. '+p.name+'：'+p.secs.join(' → ')).join('\n')+
       '\n學生這次如果選了（說第幾條、路線的名字、或講得出是哪一條；說「你決定」「都可以」就選第 1 條），在 JSON 最外層加 "pick":數字（從 1 算起），這段就直接開始教那條路線的第 1 節（只教第一小步，照上面的節奏）。學生想自己調整（跳過、加一節、換順序），就照他說的寫一份新的 "plans"（只有一條）加 "pick":1。學生問別的：簡短回答，再用 ask 問他要走哪一條。';
     if(OL.skip||(covTxt()&&!newTp(stuOf(job.req)))||(window.__mixResume&&window.__mixResume.going&&window.__mixResume.going(stuOf(job.req))))return '';
