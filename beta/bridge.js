@@ -292,7 +292,7 @@ function makeElStt(cb) { let ws = null, want = false, retry = 0, lastSend = 0, k
   return { async start() { want = true; retry = 0; await open(); },
     /* 換關鍵詞要重連：先開新的、連上才關舊的（中間的聲音先存著，連上補送） */
     async refresh() { if (!want) return; const old = ws; try { await open(); } catch (e) { Log.add('聽寫', '換關鍵詞重連失敗：' + e.message, true); return; } try { old && old !== ws && old.close(1000); } catch (e) {} },
-    send(b64) { if (ws && ws.readyState === 1) { raw(ws, b64); lastSend = Date.now(); } else if (want) { buf.push(b64); if (buf.length > 50) buf.shift(); } },
+    send(b64) { if (ws && ws.readyState === 1) { raw(ws, b64); lastSend = Date.now(); } else if (want) { buf.push(b64); if (buf.length > 120) buf.shift();   /* 斷線時最多留 12 秒 */ } },
     close() { want = false; clearInterval(ka); buf = []; const w = ws; ws = null; try { w && w.close(1000); } catch (e) {} } }; }
 /* ---------- 聽寫：Deepgram（金鑰走 subprotocol） ---------- */
 function makeDgStt(cb) { let ws = null, want = false, retry = 0, fin = '', ka = 0;
@@ -440,7 +440,7 @@ function makeQwStt(cb) { let ws = null, want = false, tid = '', buf = [], ka = n
     /* 每回合講完：新的專有名詞＋老師剛講的話送進去（continue-task 只改 context；熱詞要等下次重連才換） */
     async refresh() { if (noCtx || noUpd || !ws || ws.readyState !== 1 || !started || !/3\.1/.test(QW.asrModel())) return; const c = ctxNow(); if (!c.context.length) return;
       try { lastUpd = Date.now(); ws.send(JSON.stringify({ header: QW.hdr('continue-task', tid), payload: { input: { context: c.context } } })); } catch (e) {} },
-    send(b64) { if (ws && ws.readyState === 1 && started) { ws.send(b64ToBytes(b64)); lastSend = Date.now(); } else if (want) { buf.push(b64); if (buf.length > 50) buf.shift(); } },
+    send(b64) { if (ws && ws.readyState === 1 && started) { ws.send(b64ToBytes(b64)); lastSend = Date.now(); } else if (want) { buf.push(b64); if (buf.length > 120) buf.shift();   /* 斷線時最多留 12 秒 */ } },
     close() { want = false; shut(); } }; }
 /* 念稿：qwen-audio-tts 串流（每回合一個 task；先備好一條連線，開口不用等連線） */
 let VRATE = 1;   /* 學生要老師講快或講慢（mix-voice __mixRate） */
