@@ -24,6 +24,7 @@
     if (t === 'tube') return { o: 'M-15,-156 L-15,-22 A15,15 0 0 0 15,-22 L15,-156', i: 'M-12,-154 L-12,-22 A12,12 0 0 0 12,-22 L12,-154 Z', top: -156, mw: 15, ih: 145, rack: 1 };
     return { o: 'M-21,-210 L-21,-12 L21,-12 L21,-210', i: 'M-18,-206 L-18,-14 L18,-14 L18,-206 Z', top: -210, mw: 21, ih: 192, foot: 1 }; };
   let UID = 0;
+  const ZHN = { beaker: '燒杯', flask: '錐形瓶', 'erlenmeyer flask': '錐形瓶', 'round flask': '燒瓶', round: '燒瓶', 'test tube': '試管', tube: '試管', cylinder: '量筒', 'graduated cylinder': '量筒', burner: '酒精燈', 'bunsen burner': '本生燈', 'alcohol lamp': '酒精燈', thermometer: '溫度計', balance: '電子秤', scale: '電子秤', burette: '滴定管', dropper: '滴管', pipette: '滴管', spring: '彈簧', weight: '砝碼', magnet: '磁鐵', battery: '電池', bulb: '燈泡', stopwatch: '碼錶' };
   const glassDefs = (defs, u) => {
     const g = el('linearGradient', { id: u + 'gl', x1: 0, y1: 0, x2: 1, y2: 0 }, defs);
     [[0, .42], [.18, .14], [.55, .06], [.85, .2], [1, .45]].forEach(([o, a]) => el('stop', { offset: o, 'stop-color': '#bcd6e8', 'stop-opacity': a }, g));
@@ -96,8 +97,9 @@
         ];
       if (/pendul|單擺/i.test(nmS) && R.shm) return R.shm({ kind: 'shm', type: 'pendulum' });
       if (nmS && !/beaker|flask|tube|燒杯|試管|錐形瓶/i.test(nmS)) { const h = PRE.find(([re]) => re.test(nmS)); if (h) p = { ...p, items: h[1]() }; } }
-    const L0 = arr(p.items || p.objects || p.apparatus || p.setup || p.equipment).filter(x => x != null).map((x, i) => { const o = typeof x === 'string' ? { type: x, label: x } : { ...x }; o.id = String(o.id != null && o.id !== '' ? o.id : 'i' + i); o.t = typeof (o) === 'object' ? typeOf(o) : 'beaker'; return o; });
+    const L0 = arr(p.items || p.objects || p.apparatus || p.setup || p.equipment).filter(x => x != null).map((x, i) => { const o = typeof x === 'string' ? { type: x, label: ZHN[x.toLowerCase().trim()] || x } : { ...x }; if (o.label == null && o.name && ZHN[String(o.name).toLowerCase()]) o.label = ZHN[String(o.name).toLowerCase()]; o.id = String(o.id != null && o.id !== '' ? o.id : 'i' + i); o.t = typeof (o) === 'object' ? typeOf(o) : 'beaker'; return o; });
     if (!L0.length) throw new Error('lab 沒有器材');
+    { const bu = L0.filter(o => o.t === 'burette'), v = L0.filter(o => o.t === 'flask' || o.t === 'beaker'); if (bu.length === 1 && v.length === 1 && !bu[0].over && !bu[0].in && L0.length === 2) { bu[0].over = v[0].id; if (v[0].fill == null) v[0].fill = .35; } }   /* 滴定管和錐形瓶一起出現：架在瓶口上方滴，不要並排站在桌上 */
     const byId = new Map(L0.map(o => [o.id, o])), par = o => { const r = o.in != null ? 'in' : o.on != null ? 'on' : o.over != null ? 'over' : o.pour != null || o.pours != null || o.into != null ? 'pour' : null; if (!r) return null; const t = String(o[r === 'pour' ? (o.pour != null ? 'pour' : o.pours != null ? 'pours' : 'into') : r]); return byId.has(t) && t !== o.id ? [r, t] : null; };
     const top = L0.filter(o => !par(o)), kids = id => L0.filter(o => { const q = par(o); return q && q[1] === id; });
     if (dk) sv.classList.add('realc'); const bench = el('g', { 'data-k': 'lab:bench' }, sv); let x = 0, row = 0; const pos = new Map(), rows = [[]], lim = AW() < 700 ? Math.max(480, AW() * 1.05) : Math.max(760, AW() * 1.25);
