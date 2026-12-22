@@ -6,6 +6,11 @@ const file = path.resolve(process.argv[2] || path.join(__dirname, '../engine.htm
 
 /* [題目, [要出現的字…]]：字裡的空白不計 */
 const TXT = [
+  [{ kind: 'doppler', vs: 0, f: 440 }, ['前方：f′=f·v/(v−vs)=440Hz（不變）', '後方：f′=f·v/(v+vs)=440Hz（不變）']], [{ kind: 'doppler', vs: -34, f: 440 }, ['400Hz（變低）', '488.9Hz（變高）']], [{ kind: 'heatx', Thi: 90, Tho: 50, Tci: 0, Tco: 40 }, ['=50°C', '冷0→40']],
+  [{ kind: 'lorentz', v: 0 }, ['沒有磁力', '電荷不動']], [{ kind: 'lorentz', B: 0 }, ['沒有磁場']], [{ kind: 'projectile', v: 20, angle: 120 }, ['R=35.3m（往左）', 'H=15.3m']], [{ kind: 'projectile', v: 0, h: 20 }, ['直直掉下來', 't=2.02s']],
+  [{ kind: 'triangle', a: 3, b: 4, c: 9 }, ['c=9', '接不起來']], [{ kind: 'triangle', a: 5, b: 6, c: 7 }, ['78.5°', '57.1°', '44.4°', '銳角']], [{ kind: 'triangle', sides: [5, 3, 4] }, ['斜邊c=5', '36.87°']],
+  [{ kind: 'atom', el: 'Zz' }, ['元素Zz']], [{ kind: 'atom', el: 'Au' }, ['金Au', '2、8、18、32、18、1']], [{ kind: 'atom', element: 'Fe', charge: 2 }, ['Fe²⁺', '2、8、14']], [{ kind: 'atom', element: 'Ag' }, ['2、8、18、18、1']], [{ kind: 'protractor', angle: 250 }, ['360°−110°=250°']],
+  [{ kind: 'molecule', formula: 'NaCl' }, ['式量58.44', '離子化合物']], [{ kind: 'molecule', formula: 'C6H12O6' }, ['葡萄糖']], [{ kind: 'molecule', formula: 'H2SO4' }, ['硫酸']], [{ kind: 'molecule', formula: 'Al2(SO4)3' }, ['式量342.13', 'O×12']], [{ kind: 'molecule', name: '水' }, ['104.5°', '角形']],
   [{ kind: 'voltage_divider', V: 12, R: [1000, 2000] }, ['I＝12÷3kΩ＝4mA', 'Vₒᵤₜ＝8V']], [{ kind: 'kvl', V: 10, R: [2, 3] }, ['2A', '4V', '6V']], [{ kind: 'parallel_circuit', V: 12, R: [2, 3, 6] }, ['6A＋4A＋2A＝12A', '等效電阻1Ω']],
   [{ kind: 'rc_charging', R: 10000, C: 1e-4, V: 5 }, ['10kΩ×100μF＝1s', '63.2%', '95%', '3.16V']], [{ kind: 'rl_circuit', R: 100, L: .5, V: 10 }, ['5ms']], [{ kind: 'wheatstone', R1: 10, R2: 20, R3: 30 }, ['60Ω', '平衡']], [{ kind: 'wheatstone', R1: 10, R2: 20, R3: 30, R4: 50, V: 10 }, ['0.417V', '不平衡']],
   [{ kind: 'load_line', VCC: 12, RC: 2400, beta: 100, IB: [10, 20, 30] }, ['Q（7.06V，2.06mA）']], [{ kind: 'sampling', f: 5, fs: 6 }, ['不夠', '1Hz']], [{ kind: 'sampling', f: 3, fs: 8 }, ['夠：8大於2×3＝6']], [{ kind: 'sampling', f: 7, fs: 10 }, ['3Hz']], [{ kind: 'adc', bits: 3, Vref: 5 }, ['8階', '0.625V']],

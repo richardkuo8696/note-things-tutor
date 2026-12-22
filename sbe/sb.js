@@ -371,7 +371,7 @@
   };
   R.chem = async (p) => {   // 分子結構：SMILES
     const s = el('svg', { width: 420, height: 300 }); meas.appendChild(s);
-    await new Promise((res) => { const sd = new SmilesDrawer.SvgDrawer({ width: 420, height: 300, bondThickness: 1.6, fontSizeLarge: 14, fontSizeSmall: 10, padding: 10, compactDrawing: false });
+    await new Promise((res) => { const sd = new SmilesDrawer.SvgDrawer({ width: 420, height: 300, bondLength: 44, bondSpacing: 7, bondThickness: 1.8, fontSizeLarge: 14, fontSizeSmall: 10, padding: 10, compactDrawing: false });
       SmilesDrawer.parse(p.src, tree => { try { sd.draw(tree, s, 'light'); } catch (e) { SB.issues.push({ kind: 'parse', panel: p.id, msg: String(e) }); } res(); }, err => { SB.issues.push({ kind: 'parse', panel: p.id, msg: String(err) }); res(); }); });
     /* SmilesDrawer 用 CSS style 的 translate 擺原子字（O、OH、CH₃）；畫面動畫會改寫 style.transform → 字全擠到原點。換成 SVG transform 屬性 */
     s.querySelectorAll('[style*="translate"]').forEach(e => { const t = e.style.transform || '', x = t.match(/translateX\((-?[\d.e-]+)px\)/), y = t.match(/translateY\((-?[\d.e-]+)px\)/), m = t.match(/translate\((-?[\d.e-]+)px,\s*(-?[\d.e-]+)px\)/);
@@ -754,6 +754,8 @@
   function synP(p) { if (!p || !R[p.kind] || /^(kin|svg|text|code|tex|music|scene|lab|table|card)$/.test(p.kind)) return p; const N = pnames(p.kind); if (!N.size) return p; const un = Object.keys(p).filter(k => p[k] != null && !N.has(k) && !META.test(k)); if (!un.length) return p;
     const q = { ...p }, left = [], nz = x => x.replace(/[_\s]/g, '').toLowerCase(), free = z => q[z] == null && N.has(z); for (const k of un) { const c = (k.length > 1 && [...N].find(z => z.length > 1 && z !== k && free(z) && nz(z) === nz(k))) || SYN.filter(g => g.includes(k)).flat().find(z => z !== k && free(z)); if (c) { q[c] = p[k]; SB.issues.push({ kind: 'alias', panel: p.id, msg: p.kind + '.' + k + ' → ' + c }); } else left.push(k); }
     if (left.length) SB.issues.push({ kind: 'unused', panel: p.id, msg: p.kind + ' 沒用到 ' + left.join('、') }); return q; }
+  /* 種類不認得、又一個字都沒寫的面板：以前整格不見，畫面全白。改放這一格正在講的重點（那句話的第一小句） */
+  const sayKey = p => { const F = (SB._spec && SB._spec.frames || []).find(f => f && f.show && Object.entries(f.show).some(([k, v]) => k === p.id || v === p)), t = F && String(F.title || F.say || '').replace(/\$[^$]*\$/g, '').split(/[。！？!?；;\n]/)[0].trim(); if (!t) return ['']; const c = t.split(/[，,：:]/); let o = c[0]; for (let i = 1; i < c.length && (o + c[i]).length < 22; i++) o += '，' + c[i]; return [o.slice(0, 34)]; };
   async function renderPanel0(p) {
     if (p && p.kind !== 'kin' && p.kind !== 'svg') p = halfAll(p);
     p = numIn(p);
@@ -764,7 +766,7 @@
       if (p.body == null && p.def == null && p.sub == null && typeof p.text === 'string' && typeof (p.title ?? p.term ?? p.name) === 'string') p = { ...p, body: p.text };   /* 標題和內文都有（案例、提示）：以前只留下標題 */
       const S = v => (v == null || typeof v === 'boolean' ? [] : Array.isArray(v) ? v.flatMap(S) : typeof v === 'object' ? S(v.text ?? v.label ?? v.title ?? v.name ?? v.def) : [String(v)]), k0 = p.kind, head = S(p.term ?? p.title ?? p.text ?? p.quote ?? p.name ?? p.label ?? p.q)[0], sub = S(p.sub ?? p.def ?? p.note ?? p.body ?? p.desc ?? p.from ?? p.author ?? p.source), pts = S(p.items ?? p.points ?? p.lines ?? p.steps), src = S(p.src ?? p.want);
       if (head && (sub.length || pts.length) && R.card) p = { ...p, kind: 'card', term: head, def: sub.join('，'), points: pts, ...(/quote|poem|verse/.test(k0) ? { style: 'quote', def: '', from: sub[0] } : {}) };
-      else { const L = [...src, ...(head ? [head] : []), ...sub, ...pts]; const G2 = L.length ? L : gist(p); p = { ...p, kind: 'text', src: G2.length ? G2 : kv(p).length ? kv(p) : [p.cap || ''] }; } }
+      else { const L = [...src, ...(head ? [head] : []), ...sub, ...pts]; const G2 = L.length ? L : gist(p); p = { ...p, kind: 'text', src: G2.length ? G2 : kv(p).length ? kv(p) : p.cap ? [p.cap] : sayKey(p) }; } }
     let node; try { node = await Promise.race([(R[p.kind] || R.text)(synP(p)), new Promise((_, no) => setTimeout(() => no(new Error('畫太久（超過 6 秒）')), 6000))]); }   /* 任何一塊畫不出來都不能卡住整段播放 */ catch (e) { SB.issues.push({ kind: 'render', panel: p.id, msg: String(e.message || e) }); console.warn('render', p.kind, e);
       /* 12/21：以前顯示「（畫不出來）」給學生看。改成把這塊要講的字（標題、名詞、標籤）整理成重點卡；連字都沒有才留空 */
       const words = []; const seen = new Set(); const pick = (v, d) => { if (words.length >= 5 || d > 3 || v == null) return; if (typeof v === 'string') { const t = v.trim(); if (t && t.length <= 60 && !/^[#\d.\s,:;=+\-*/^()[\]{}<>|\\]*$/.test(t) && !/^(flowchart|graph|stateDiagram|sequenceDiagram)/i.test(t) && !seen.has(t)) { seen.add(t); words.push(t); } return; } if (Array.isArray(v)) { v.forEach(x => pick(x, d + 1)); return; } if (typeof v === 'object') for (const k of ['title', 'term', 'label', 'name', 'def', 'text', 't', 'items', 'cols', 'steps', 'points', 'src', 'f', 'fn', 'expr']) if (k in v) pick(v[k], d + 1); };
