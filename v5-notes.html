@@ -619,7 +619,7 @@ html:not(.nq-ai) [class^="_dock_"]{transition:opacity .35s ease .2s,scale .5s cu
 #nqRec button{min-height:36px;border:0;border-radius:18px;padding:0 14px;background:#ff3b30;color:#fff;font:inherit}
 @keyframes nqRecB{50%{opacity:.25}}
 /* 直尺、量角器 */
-#nqRuler,#nqProt{position:fixed;left:0;top:0;z-index:2147482980;transform-origin:0 0;visibility:hidden;pointer-events:none;touch-action:none;color:#1c1c1e}
+#nqRuler,#nqProt{position:fixed;left:0;top:0;z-index:16;transform-origin:0 0;visibility:hidden;pointer-events:none;touch-action:none;color:#1c1c1e}
 #nqRuler.on,#nqProt.on{visibility:visible;pointer-events:auto;animation:nqToolIn .5s var(--nqSp,ease)}
 @keyframes nqToolIn{from{scale:.02}}
 #nqRuler{height:64px;border-radius:6px;background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 6px 22px rgba(0,0,0,.18),inset 0 0 0 1px rgba(0,0,0,.12);cursor:grab}
@@ -1247,7 +1247,7 @@ html.nq-imgedit #nqImgBox.on{display:block}
 @media (prefers-color-scheme:dark){:where(:root:not([data-theme=light])) #nqTxEd{color:#ececf0}}:where(:root[data-theme=dark]) #nqTxEd{color:#ececf0}
 #nqTxDone{position:fixed;z-index:2147483002;height:34px;padding:0 16px;border:0;border-radius:17px;background:var(--nqA)!important;color:#fff!important;font:600 14px/1 -apple-system,"Noto Sans TC",system-ui,sans-serif;box-shadow:0 6px 16px -6px rgba(0,0,0,.4);animation:nqPopIn .4s var(--nqSp)}
 @media (prefers-color-scheme:dark){:where(:root:not([data-theme=light])) #nqImgBox .tx{color:#ececf0}}:where(:root[data-theme=dark]) #nqImgBox .tx{color:#ececf0}
-#nqPB{display:contents}#nqPB .pbd{flex:none;width:28px;height:40px;border:0;padding:0;background:none;display:grid;place-items:center;cursor:pointer;touch-action:manipulation;overflow:hidden;
+#nqPB{display:contents}#nqPB .pbd,#nqPB .pbt{align-self:center}aside section[class*="_section_"]:not(:has(>:not(header))){display:none}#nqPB .pbd{flex:none;width:28px;height:40px;border:0;padding:0;background:none;display:grid;place-items:center;cursor:pointer;touch-action:manipulation;overflow:hidden;
   transition:transform .3s var(--nqSp),width .3s cubic-bezier(.3,.7,.2,1),height .3s cubic-bezier(.3,.7,.2,1),opacity .16s ease}
 #nqPB.cl .pbd{width:0;opacity:0;pointer-events:none;transform:scale(.4)}nav[data-side=left] #nqPB.cl .pbd,nav[data-side=right] #nqPB.cl .pbd{width:40px;height:0}
 #nqPB .pbt{flex:none;width:18px;height:40px;border:0;padding:0;background:none;color:rgba(127,127,127,.75);display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
@@ -1761,7 +1761,7 @@ html.nq-sheetcard.nq-ai #nqCard,html.nq-sheetcard.nq-lesson #nqCard{opacity:0!im
 #nqSnap .h::after{content:"";position:absolute;left:13px;top:13px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgb(var(--nqAr,10,132,255)),0 2px 6px rgba(0,0,0,.3)}
 #nqSnap .h[data-h=nw]{left:0;top:0;cursor:nwse-resize}#nqSnap .h[data-h=ne]{left:100%;top:0;cursor:nesw-resize}#nqSnap .h[data-h=sw]{left:0;top:100%;cursor:nesw-resize}#nqSnap .h[data-h=se]{left:100%;top:100%;cursor:nwse-resize}
 #nqSnap.drag .h,#nqSnap.drag .bar{visibility:hidden}
-#nqSnap .tip{position:absolute;left:50%;top:max(80px,calc(env(safe-area-inset-top) + 70px));translate:-50% 0;display:flex;align-items:center;gap:10px;padding:6px 6px 6px 16px;border-radius:var(--nqR3,16px);background:rgba(252,252,253,.97);color:#1c1c1e;box-shadow:var(--nqSh3,0 8px 30px rgba(0,0,0,.18));cursor:default;white-space:nowrap}
+#nqSnap .tip{position:absolute;left:50%;top:max(80px,var(--tb,0px),calc(env(safe-area-inset-top) + 70px));translate:-50% 0;display:flex;align-items:center;gap:10px;padding:6px 6px 6px 16px;border-radius:var(--nqR3,16px);background:rgba(252,252,253,.97);color:#1c1c1e;box-shadow:var(--nqSh3,0 8px 30px rgba(0,0,0,.18));cursor:default;white-space:nowrap}
 #nqSnap.has .tip{display:none}
 #nqSnap button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:0 12px;border:0;border-radius:var(--nqR2,12px);background:none;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
 #nqSnap button:active{background:rgba(var(--nqAr,10,132,255),.12)}
@@ -4536,7 +4536,7 @@ aside[class*="_sheet_"],#nqLook .sh,.nq3 .sh{contain:layout style}`;
       const left = clamp(R.x + R.w / 2 - bw / 2, 8, Math.max(8, vw() - bw - 8)); Object.assign(BAR.style, { left: left + "px", top: top + "px" });
       BAR.style.setProperty("--ox", clamp(R.x + R.w / 2 - left, 0, bw) + "px"); BAR.style.setProperty("--oy", below ? "0" : "100%"); };
     const growBar = () => { if (RM) return; BAR.animate([{ transform: "scale(.6)" }, { transform: "scale(1.03)", offset: 0.6 }, { transform: "none" }], { duration: 300, easing: "cubic-bezier(.2,1.1,.3,1)" }); };
-    const open = () => { if (on) return; if (!window.__hnqEditor?.()) { toast("這裡不能截圖"); return; } try { window.__nqRadial?.(false); } catch (e) {} on = true; R = null; busy = false; BAR.classList.remove("asking"); INP.value = ""; OV.classList.add("on"); OV.classList.remove("has", "drag"); paint();
+    const open = () => { if (on) return; if (!window.__hnqEditor?.()) { toast("這裡不能截圖"); return; } try { window.__nqRadial?.(false); } catch (e) {} on = true; R = null; busy = false; BAR.classList.remove("asking"); INP.value = ""; ((b) => OV.style.setProperty("--tb", (b && b.width > b.height && b.top < 200 ? b.bottom + 12 : 0) + "px"))(document.querySelector('nav[aria-label="工具列"]')?.getBoundingClientRect()), OV.classList.add("on"); OV.classList.remove("has", "drag"); paint();
       if (!RM) OV.querySelector(".tip").animate([{ transform: "translate(0,-14px) scale(.9)" }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,1.1,.3,1)" }); };
     const close = () => { if (!on) return; on = false; op = null; R = null; OV.classList.remove("on", "has", "drag"); BAR.classList.remove("asking"); try { INP.blur(); } catch (e) {} };
     window.__nqSnip = (v) => (v === false ? close() : on ? close() : open()); window.__nqSnipOpen = () => on;
@@ -4843,6 +4843,8 @@ addEventListener("keydown",(e)=>{const t=e.target;if(t&&(t.isContentEditable||/^
 
   const RU = mk("div", "nqRuler", `<div class="edge"></div><div class="ticks"></div><span class="deg">0°</span><button type="button" class="rot" aria-label="旋轉直尺">${I('<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/>')}</button><button type="button" class="x" aria-label="收起直尺">${I('<path d="m7 7 10 10M17 7 7 17"/>')}</button>`);
   { let tk = ""; for (let i = 0; i <= 40; i++) tk += `<i style="left:${i * 2.5}%;height:${i % 10 === 0 ? 14 : i % 5 === 0 ? 10 : 6}px"></i>`; RU.querySelector(".ticks").innerHTML = tk; }
+  /* 直尺放進主畫面那一層，才排得到面板和工具列下面；放在 body 的話，層級再低也會蓋住它們 */
+  { const go = (n) => { const h = document.querySelector('[class*="_app_od8ld"]'); if (h) h.appendChild(RU); else if (n < 60) setTimeout(go, 250, n + 1); }; go(0); }
   const RS = { x: 200, y: 300, a: 0, w: 520 };
   const placeR = () => { RU.style.transform = `translate(${RS.x}px,${RS.y}px) rotate(${RS.a}deg)`; RU.style.width = RS.w + "px"; RU.querySelector(".deg").textContent = Math.round(((RS.a % 360) + 360) % 360) + "°"; };
   const dragger = (el, S, place, rotSel, armSel) => {
