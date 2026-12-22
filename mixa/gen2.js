@@ -213,7 +213,7 @@
     /* 每段斜率 */
     const segs = [lo].concat(uniq, [hi]); for (let i = 0; i < segs.length - 1; i++) { const a = segs[i], b = segs[i + 1]; if (b / a < 3) continue; const mid = Math.sqrt(a * b), sl = Math.round((asy(mid * 1.5) - asy(mid / 1.5)) / Math.log10(2.25) / 10) * 10; T(sv, (sl > 0 ? '+' : sl < 0 ? '−' : '') + Math.abs(sl) + ' dB/dec', A1.X(mid), Math.max(y0 + 30, A1.Y(Math.max(mmin, Math.min(mmax, asy(mid)))) - 10), { size: 13, fill: GRY, weight: 700, begin: 2.6, k: 'bd:s' + i }); }
     /* −3 dB 頻寬（低通／帶通時） */
-    const pk = Math.max(...mags), bw = pts.find((q, i) => i > 0 && pts[i - 1][1] >= pk - 3 && q[1] < pk - 3); let ln = 'H(s) = ' + tfStr(tf);
+    const dc = tf.d[tf.d.length - 1] ? 20 * Math.log10(Math.abs(tf.n[tf.n.length - 1] / tf.d[tf.d.length - 1])) : -Infinity, pk = Math.max(...mags, isFinite(dc) ? dc : -Infinity), d3 = pk - 3.0103, bi = pts.findIndex((q, i) => i > 0 && pts[i - 1][1] >= d3 && q[1] < d3), bw = bi > 0 ? [pts[bi - 1][0] * Math.pow(pts[bi][0] / pts[bi - 1][0], (pts[bi - 1][1] - d3) / (pts[bi - 1][1] - pts[bi][1]))] : null; let ln = 'H(s) = ' + tfStr(tf);
     if (p.filter || p.type) ln = (String(p.filter || p.type).includes('high') ? '高通' : String(p.filter || p.type).includes('band') ? '帶通' : '低通') + `濾波器　截止 ${hz ? 'f' : 'ω'}c = ${xf(uniq[0] || 1)}${hz ? ' Hz' : ' rad/s'}（−3 dB、相位 ${String(p.filter || p.type).includes('high') ? '+45°' : '−45°'}）`;
     if (bw && !(p.filter || p.type)) ln += `　−3 dB 在 ${hz ? 'f' : 'ω'} ≈ ${xf(bw[0])}`;
     T(sv, ln, x0, y2 + Hp + 58, { size: small ? 13 : 15, weight: 700, fill: INK, anchor: 'start', k: 'bd:t' }); if (p.note) T(sv, p.note, x0, y2 + Hp + 82, { size: 14, fill: SUB, anchor: 'start', k: 'bd:n' });
@@ -976,18 +976,18 @@
   /* ======== 第三批之二：電子學偏壓、MOSFET、高斯定律、電化學 ======== */
   /* ---------- bjtbias：BJT 分壓偏壓（戴維寧化簡基極 → IB、IC、VCE、工作區）＋輸出特性曲線與直流負載線、Q 點，全由引擎算 ---------- */
   R.bjtbias = async p => {
-    const sv = el('svg', {}), small = ph(), VCC = num(p.VCC || p.Vcc || 12), R1 = num(p.R1 || 47000), R2 = num(p.R2 || 10000), RC = num(p.RC || p.Rc || 2200), RE = num(p.RE != null ? p.RE : p.Re != null ? p.Re : 1000), bt = num(p.beta || p.β || 100), VBE = num(p.VBE || 0.7);
-    const VBB = VCC * R2 / (R1 + R2), RB = R1 * R2 / (R1 + R2); let IB = (VBB - VBE) / (RB + (bt + 1) * RE), IC = bt * IB, VCE = VCC - IC * RC - (IC + IB) * RE, reg = '主動區（放大）';
+    const sv = el('svg', {}), small = ph(), VCC = num(p.VCC || p.Vcc || 12), kO = (v, lim) => { const n = num(v); return typeof v === 'number' && n > 0 && n < lim ? n * 1e3 : n; }, RBf = p.RB ?? p.Rb, fx = RBf != null && p.R1 == null && p.R2 == null, R1 = fx ? kO(RBf, 2e3) : num(p.R1 || 47000), R2 = fx ? Infinity : num(p.R2 || 10000), RC = kO(p.RC || p.Rc || 2200, 50), RE = num(p.RE != null ? p.RE : p.Re != null ? p.Re : fx ? 0 : 1000)   /* 只給 RB＝固定偏壓電路（沒有 R₂）；直接寫 470、2.2 是課本的 kΩ */, bt = num(p.beta || p.β || 100), VBE = num(p.VBE || 0.7);
+    const VBB = fx ? VCC : VCC * R2 / (R1 + R2), RB = fx ? R1 : R1 * R2 / (R1 + R2); let IB = (VBB - VBE) / (RB + (bt + 1) * RE), IC = bt * IB, VCE = VCC - IC * RC - (IC + IB) * RE, reg = '主動區（放大）';
     if (IB <= 0) { IB = 0; IC = 0; VCE = VCC; reg = '截止區（VBB < 0.7 V，沒有電流）'; } else if (VCE < .2) { VCE = .2; IC = (VCC - .2) / (RC + RE); reg = '飽和區（VCE ≈ 0.2 V，當開關用）'; }
     const g = el('g', { 'data-k': 'bj:s' }, sv), xb = 60, xc = 200, top = 30, gnd = 290, yb = 160;
     wire(g, [[xb, top], [xc, top]]); txt(g, `VCC = ${f2(VCC)} V`, (xb + xc) / 2, top - 10, { size: 14, weight: 700 });
-    resZ(g, xb, top, xb, yb); rlab(g, 'R₁ ' + fR(R1), xb - 10, (top + yb) / 2, 'end'); resZ(g, xb, yb, xb, gnd); rlab(g, 'R₂ ' + fR(R2), xb - 10, (yb + gnd) / 2, 'end');
+    resZ(g, xb, top, xb, yb); rlab(g, (fx ? 'RB ' : 'R₁ ') + fR(R1), xb - 10, (top + yb) / 2, 'end'); if (!fx) { resZ(g, xb, yb, xb, gnd); rlab(g, 'R₂ ' + fR(R2), xb - 10, (yb + gnd) / 2, 'end'); }
     resZ(g, xc, top, xc, 125); rlab(g, 'RC ' + fR(RC), xc + 12, 80, 'start');
     wire(g, [[xb, yb], [150, yb]]); el('line', { x1: 150, x2: 150, y1: yb - 22, y2: yb + 22, stroke: INK, 'stroke-width': 3.4 }, g);
     wire(g, [[150, yb - 10], [xc, 125]]); wire(g, [[150, yb + 10], [xc, 195]]); arrowHead(g, 150, yb + 10, xc - 12, 190, INK, 10); el('circle', { cx: 168, cy: yb, r: 34, fill: 'none', stroke: INK, 'stroke-width': 1.6 }, g);
     if (RE > 0) { resZ(g, xc, 195, xc, gnd); rlab(g, 'RE ' + fR(RE), xc + 12, 245, 'start'); } else wire(g, [[xc, 195], [xc, gnd]]);
-    wire(g, [[xb, gnd], [xc, gnd]]); el('path', { d: `M${(xb + xc) / 2 - 12},${gnd + 6} h24 M${(xb + xc) / 2 - 7},${gnd + 11} h14`, stroke: INK, 'stroke-width': 2 }, g); fadeIn(g, .1);
-    const ic = el('g', { 'data-k': 'bj:i' }, sv); arrow(ic, xc + 70, 110, xc + 70, 150, ORG, 2.4); txt(ic, `IC = ${f2(IC * 1000)} mA`, xc + 78, 136, { size: 14, weight: 800, fill: ORG, anchor: 'start' }); arrow(ic, 92, yb + 12, 126, yb + 12, PUR, 2); txt(ic, `IB = ${f2(IB * 1e6)} μA`, 106, yb + 32, { size: 13, weight: 700, fill: PUR }); fadeIn(ic, 1.4);
+    const xg = fx ? xc : (xb + xc) / 2; if (!fx) wire(g, [[xb, gnd], [xc, gnd]]); el('path', { d: `${fx ? `M${xc - 18},${gnd} h36 ` : ''}M${xg - 12},${gnd + 6} h24 M${xg - 7},${gnd + 11} h14`, stroke: INK, 'stroke-width': 2 }, g); fadeIn(g, .1);
+    const ic = el('g', { 'data-k': 'bj:i' }, sv); arrow(ic, xc + 70, 110, xc + 70, 150, ORG, 2.4); txt(ic, `IC = ${f2(IC * 1000)} mA`, xc + 78, 136, { size: 14, weight: 800, fill: ORG, anchor: 'start' }); arrow(ic, 92, yb + 12, 126, yb + 12, PUR, 2); txt(ic, 'IB =', 98, yb + 32, { size: 13, weight: 700, fill: PUR }); txt(ic, `${f2(IB * 1e6)} μA`, 98, yb + 49, { size: 13, weight: 700, fill: PUR }); fadeIn(ic, 1.4);
     const gx = small ? 60 : 420, gy = small ? gnd + 60 : 40, gw = small ? 270 : 330, gh = 210, Imx = VCC / (RC + RE) * 1000;
     const ax = axes(sv, { x: gx, y: gy, w: gw, h: gh, xr: [0, VCC * 1.05], yr: [0, Imx * 1.25], k: 'bj', xticks: niceTicks(0, VCC, 4), yticks: niceTicks(0, Imx * 1.2, 4), xl: 'VCE（V）', yl: 'IC（mA）' });
     const IBq = Math.max(IB, Imx / 1000 / bt / 3), fam = [.5, 1, 1.5, 2].map(m => m * IBq);
@@ -996,7 +996,7 @@
     T(sv, '直流負載線', ax.X(VCC * .05) + 8, ax.Y(Imx * .95) - 10, { size: 13, weight: 700, fill: ORG, anchor: 'start', k: 'bj:llt', begin: 1.6 });
     const q = el('g', { 'data-k': 'bj:q' }, sv); el('circle', { cx: ax.X(VCE), cy: ax.Y(IC * 1000), r: 7, fill: GRN }, q); txt(q, 'Q', ax.X(VCE) + 10, ax.Y(IC * 1000) - 8, { size: 16, weight: 800, fill: GRN, anchor: 'start' }); fadeIn(q, 2);
     const rx = 20, ry = Math.max(small ? gy + gh + 60 : gnd + 50, 0);
-    let yy = rowsAt(sv, [['VBB = VCC·R₂/(R₁+R₂)', `= ${f2(VBB)} V，RB = R₁∥R₂ = ${fR(RB)}`], ['IB = (VBB − 0.7)/(RB + (β+1)RE)', `= ${f2(IB * 1e6)} μA → IC = βIB = ${f2(IC * 1000)} mA`], ['VCE = VCC − IC·RC − IE·RE', `= ${f2(VCE)} V`], ['工作區', reg, INK, reg[0] === '主' ? GRN : RED]], rx, ry, { k: 'bj:r', kx: 280, gap: 30, size: 15, begin: 1.6, stack: small });
+    let yy = rowsAt(sv, [...(fx ? [] : [['VBB = VCC·R₂/(R₁+R₂)', `= ${f2(VBB)} V，RB = R₁∥R₂ = ${fR(RB)}`]]), [fx ? (RE > 0 ? 'IB = (VCC − 0.7)/(RB + (β+1)RE)' : 'IB = (VCC − 0.7)/RB') : 'IB = (VBB − 0.7)/(RB + (β+1)RE)', `= ${f2(IB * 1e6)} μA → IC = βIB = ${f2(IC * 1000)} mA`], [RE > 0 ? 'VCE = VCC − IC·RC − IE·RE' : 'VCE = VCC − IC·RC', `= ${f2(VCE)} V`], ['工作區', reg, INK, reg[0] === '主' ? GRN : RED]], rx, ry, { k: 'bj:r', kx: 280, gap: 30, size: 15, begin: 1.6, stack: small });
     return fin(sv, small ? 380 : gx + gw + 30, yy, 0, 0); };
 
   /* ---------- mosfet：NMOS 輸出特性（截止／三極（線性）／飽和、邊界 VDS = VGS − Vt），給 VDD、RD 由引擎解出 Q 點 ---------- */
@@ -1590,7 +1590,7 @@
     const sv = el('svg', {}), small = ph(), tf = getTF(p.tf || p.G || p.num || p.poles ? p : { tf: '10/((s+1)(s+2)(s+3))' }), Gj = w => C.div(P.evalC(tf.n, [0, w]), P.evalC(tf.d, [0, w]));
     const olp = P.roots(tf.d), Pn = olp.filter(r => r[0] > 1e-9).length, jw = olp.some(r => Math.abs(r[0]) < 1e-9), clr = P.roots(P.add(tf.d, tf.n)), Zn = clr.filter(r => r[0] > 1e-9).length, Nn = Zn - Pn;
     const ws = Array.from({ length: 700 }, (_, i) => Math.pow(10, -3 + 6 * i / 699)), pts = ws.map(w => Gj(w)).filter(z => isFinite(z[0]) && isFinite(z[1]));
-    const mags = pts.map(z => C.abs(z)).sort((u, v) => u - v), cap = Math.max(1.6, Math.min(mags[Math.floor(mags.length * (jw ? .7 : .98))] || 2, 40));
+    const mags = pts.map(z => C.abs(z)).sort((u, v) => u - v), cap = Math.max(1.6, Math.min(mags[Math.floor(mags.length * (jw ? .7 : .98))] || 2, jw ? 3.2 : 40));
     const vis = pts.filter(z => C.abs(z) <= cap * 1.4), xs = vis.map(z => z[0]).concat([-1.2, 0]), ys = vis.map(z => z[1]).concat(vis.map(z => -z[1]));
     let xa = Math.min(...xs), xb = Math.max(...xs, .2), ya = Math.min(...ys), yb = Math.max(...ys); const pd = Math.max(xb - xa, yb - ya) * .08; xa -= pd; xb += pd; ya -= pd; yb += pd;
     const gw = small ? 290 : 380, gh = Math.max(180, Math.min(300, gw * (yb - ya) / (xb - xa))), gx = 60, gy = 30;
@@ -1602,7 +1602,7 @@
     const main = segs.sort((u, v) => v.length - u.length)[0] || [];
     if (main.length > 10) { const k = Math.floor(main.length * .35), z0 = main[k], z1 = main[k + 3]; arrowHead(sv, A.X(z0[0]), A.Y(z0[1]), A.X(z1[0]), A.Y(z1[1]), BLUE, 13); const dt = el('circle', { r: 6, fill: ORG, 'data-k': 'ny:dot' }, sv); el('animateMotion', { path: dOf(main, 1), dur: '4s', begin: '1.8s', repeatCount: 'indefinite' }, dt); fadeIn(dt, 1.8); }
     const m1 = el('g', { 'data-k': 'ny:m1' }, sv); el('circle', { cx: A.X(-1), cy: A.Y(0), r: 6, fill: RED }, m1); txt(m1, '−1', A.X(-1), A.Y(0) + 22, { size: 14, weight: 800, fill: RED }); fadeIn(m1, .2);
-    let wpc = null, wgc = null; for (let i = 1; i < ws.length; i++) { const a0 = Gj(ws[i - 1]), a1 = Gj(ws[i]); if (wpc == null && Math.sign(a0[1]) !== Math.sign(a1[1]) && (a0[0] + a1[0]) / 2 < 0) wpc = ws[i]; if (wgc == null && (C.abs(a0) - 1) * (C.abs(a1) - 1) <= 0) wgc = ws[i]; }
+    let wpc = null, wgc = null; for (let i = 1; i < ws.length; i++) { const a0 = Gj(ws[i - 1]), a1 = Gj(ws[i]); const rt = h => { let l = ws[i - 1], r = ws[i], s0 = Math.sign(h(Gj(l))); for (let k = 0; k < 50; k++) { const m = Math.sqrt(l * r); if (Math.sign(h(Gj(m))) === s0) l = m; else r = m; } return Math.sqrt(l * r); }; if (wpc == null && Math.sign(a0[1]) !== Math.sign(a1[1]) && (a0[0] + a1[0]) / 2 < 0) wpc = rt(z => z[1]); if (wgc == null && (C.abs(a0) - 1) * (C.abs(a1) - 1) <= 0) wgc = rt(z => C.abs(z) - 1); }
     const GM = wpc ? 1 / C.abs(Gj(wpc)) : Infinity, PM = wgc ? 180 + Math.atan2(Gj(wgc)[1], Gj(wgc)[0]) * 180 / Math.PI : null, PMn = PM == null ? null : ((PM + 540) % 360) - 180;
     if (wpc && GM < 50) { const z = Gj(wpc), g2 = el('g', { 'data-k': 'ny:gm' }, sv); el('circle', { cx: A.X(z[0]), cy: A.Y(0), r: 5, fill: PUR }, g2); txt(g2, `−1/GM`, A.X(z[0]) + (z[0] < -1 ? -8 : 8), A.Y(0) - 12, { size: 12, weight: 800, fill: PUR, anchor: z[0] < -1 ? 'end' : 'start' }); fadeIn(g2, 2); }
     const st = Zn === 0, rx = small ? 20 : gx + gw + 40, ry = small ? gy + gh + 60 : gy + 10;
@@ -1634,11 +1634,14 @@
 
   /* ======== 第七批：化學平衡 ICE、限量試劑、傳輸線、英文被動語態、條件句 ======== */
   /* 化學式：數字變下標；係數與化學式分開 */
-  const chemF = s => String(s).replace(/(\D)(\d+)/g, (_, a, d) => a + subs(d));
-  const parseEq = s => { const sides = String(s || '').split(/⇌|<=>|<->|⇄|→|->|=/).map(x => x.trim()); const side = (t, sg) => (t || '').split(/\s+\+\s+/).map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^(\d*\.?\d*)\s*(.+)$/); return { f: m[2].trim(), n: +(m[1] || 1) * sg }; }); return side(sides[0], -1).concat(side(sides[1], 1)); };
+  /* 離子：Cu2+ 的 2 是電荷（Cu²⁺），NH4+ 的 4 是原子數（NH₄⁺）；SO42- 前面是原子數、最後一個是電荷 */
+  const chemF = s0 => { let s = EQN(s0), q = ''; const m = s.match(/^([A-Z][a-z]?)(\d)([+-])$/) || s.match(/^(.*\d)(\d)([+-])$/) || s.match(/^(.*?)()([+-])$/); if (m && m[1]) { s = m[1]; q = (m[2] ? sup(m[2]) : '') + (m[3] === '+' ? '⁺' : '⁻'); } return s.replace(/(\D)(\d+)/g, (_, a, d) => a + subs(d)) + q; };
+  const EQN = s => String(s || '').replace(/[₀-₉]/g, c => '₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).replace(/⁺/g, '+').replace(/⁻/g, '-');
+  /* 「2H2+O2=2H2O」沒空格也要拆成兩種；離子的 +（H+ + A-）後面不是下一個化學式，不能拆 */
+  const parseEq = s => { const sides = EQN(s).split(/⇌|<=>|<->|⇄|→|->|=/).map(x => x.trim()); const side = (t, sg) => (t || '').split(/\s*\+(?=\s*[\d.]*\s*[A-Z([e])/).map(x => x.trim().replace(/\s*\((?:g|l|s|aq)\)$/i, '')).filter(Boolean).map(x => { const m = x.match(/^(\d*\.?\d*)\s*(.+)$/); return { f: m[2].trim(), n: +(m[1] || 1) * sg }; }); return side(sides[0], -1).concat(side(sides[1], 1)); };
   /* ---------- ice：化學平衡 ICE 表（引擎二分法解 x，不用近似；長條圖從初始長到平衡） ---------- */
   R.ice = async p => {
-    const sv = el('svg', {}), small = ph(), sp = parseEq(p.eq || p.reaction || 'N2 + 3H2 <=> 2NH3'), K = num(p.K || p.Kc || 0.5), ini = p.init || p.initial || {}, I0 = sp.map(s => Math.max(0, num(ini[s.f] != null ? ini[s.f] : 0)));
+    const sv = el('svg', {}), small = ph(), sp = parseEq(p.eq || p.reaction || 'N2 + 3H2 <=> 2NH3'), K = num(p.K || p.Kc || 0.5), ini = p.init || p.initial || {}, none = !sp.some(s => ini[s.f] != null), I0 = sp.map(s => Math.max(0, none ? (s.n < 0 ? 1 : 0) : num(ini[s.f] != null ? ini[s.f] : 0)));   /* 沒給初始濃度：反應物各 1 M，不能全是 0 */
     const Q = x => sp.reduce((a, s, i) => a * Math.pow(Math.max(I0[i] + s.n * x, 1e-300), s.n), 1);
     let lo = -Infinity, hi = Infinity; sp.forEach((s, i) => { const b = -I0[i] / s.n; if (s.n < 0) hi = Math.min(hi, b); else lo = Math.max(lo, b); });
     if (!isFinite(lo)) lo = -10; if (!isFinite(hi)) hi = 10; let a = lo + (hi - lo) * 1e-12, b = hi - (hi - lo) * 1e-12;
@@ -1655,7 +1658,7 @@
     const dir = Math.abs(Q0 - K) / K < 1e-9 ? '已在平衡' : Q0 < K ? 'Q < K → 往右（生成物）移動' : 'Q > K → 往左（反應物）移動', rx = small ? 10 : tw + 40, ry = small ? by + bh + 50 : y0 + 10;
     const px = sp.filter(s => s.n > 0).map(s => `[${chemF(s.f)}]${s.n !== 1 ? sup(s.n) : ''}`).join(''), rc = sp.filter(s => s.n < 0).map(s => `[${chemF(s.f)}]${s.n !== -1 ? sup(-s.n) : ''}`).join('');
     const sm = sp.map((s, i) => I0[i] > 0 && s.n < 0 ? Math.abs(s.n * x) / I0[i] : 0).reduce((u, v) => Math.max(u, v), 0);
-    let yy = rowsAt(sv, [['K = ' + px + ' / ' + rc, `= ${f2(K)}`, INK, INK], ['一開始 Q', `= ${f2(Q0)} → ${dir}`], ['解出 x', `= ${sg(x)}（引擎直接解，不用近似）`, INK, PUR], ['平衡濃度', sp.map((s, i) => `${nm[i]} ${sg(E[i])}`).join('、'), INK, GRN], ['5% 近似可不可以用', sm > 0 ? (sm < .05 ? `可以（x 只占 ${f2(sm * 100, 1)}%）` : `不行（x 占 ${f2(sm * 100, 1)}%，要解方程式）`) : '—', INK, sm < .05 ? GRN : RED]], rx, ry, { k: 'ic:x', kx: 200, gap: 30, size: 15, begin: 1.6, stack: true });
+    let yy = rowsAt(sv, [['K = ' + px + ' / ' + rc, `= ${f2(K)}`, INK, INK], ['一開始 Q', `= ${f2(Q0)} → ${dir}`], ['解出 x', `= ${sg(x)}（直接解方程式，沒用近似）`, INK, PUR], ['平衡濃度', sp.map((s, i) => `${nm[i]} ${sg(E[i])}`).join('、'), INK, GRN], ['5% 近似可不可以用', sm > 0 ? (sm < .05 ? `可以（x 只占 ${f2(sm * 100, 1)}%）` : `不行（x 占 ${f2(sm * 100, 1)}%，要解方程式）`) : '—', INK, sm < .05 ? GRN : RED]], rx, ry, { k: 'ic:x', kx: 200, gap: 30, size: 15, begin: 1.6, stack: true });
     return fin(sv, small ? 380 : rx + 400, Math.max(by + bh + 40, yy + 6), 0, 0); };
 
   /* ---------- limiting：限量試劑（每種反應物「夠做幾份反應」＝莫耳/係數，最短的就是限量；剩多少、生成多少全由引擎算；可給克數自動算分子量） ---------- */
@@ -2090,7 +2093,7 @@
       const L = nm2(p.name || (p.label && !/^\s*[\d.]+\s*°?\s*$/.test(nm2(p.label)) ? p.label : '')) || nmA; txt(sv, L, ox + (d > 90 ? 0 : 105), (d > 180 ? oy + 210 : oy) + 48, { size: 26, weight: 750, k: 'agn' }); return sv; };
     const has = p => p && (p.deg ?? p.degrees ?? p.value ?? p.measure) != null || /^\s*[\d.]+\s*°/.test(String(p && (p.label ?? p.angle) || '')); const a0 = R.angle; R.angle = p => has(p) && !p.points ? ang(p) : a0 ? a0(p) : R.geometry(p);
     /* 正多邊形：給邊數就畫，內角、內角和自己算 */
-    const reg = async p => { const NM = { 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 }, t0 = nm2(p.label || p.name || p.title || ''), n = Math.max(3, Math.min(20, num(p.n ?? p.sides ?? (/正?([三四五六七八九十])[邊角]/.exec(t0) || [])[1] in NM ? NM[/正?([三四五六七八九十])[邊角]/.exec(t0)[1]] : p.n ?? p.sides) || 6)), sv = el('svg', {}), r = 150, cx = 170, cy = 165, P = Array.from({ length: n }, (_, i) => { const a = -Math.PI / 2 + (n % 2 ? 0 : Math.PI / n) + i * 2 * Math.PI / n; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
+    const reg = async p => { const NM = { 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 }, t0 = nm2(p.label || p.name || p.title || ''), nz = (/正?([三四五六七八九十])[邊角]/.exec(t0) || [])[1], n = Math.max(3, Math.min(20, num(p.n ?? p.sides ?? NM[nz]) || 6)), sv = el('svg', {}), r = 150, cx = 170, cy = 165, P = Array.from({ length: n }, (_, i) => { const a = -Math.PI / 2 + (n % 2 ? 0 : Math.PI / n) + i * 2 * Math.PI / n; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
       el('path', { d: 'M' + P.map(q => q.map(v => v.toFixed(1)).join(',')).join(' L') + 'Z', fill: soft(BLUE, .12), stroke: BLUE, 'stroke-width': 5, 'stroke-linejoin': 'round', 'data-k': 'rgp' }, sv); if (n <= 10) for (let i = 2; i < n - 1; i++) { const l = el('line', { x1: P[0][0], y1: P[0][1], x2: P[i][0], y2: P[i][1], stroke: '#9aa3b2', 'stroke-width': 2, 'stroke-dasharray': '7 6', 'data-k': 'rgd' + i }, sv); fadeIn(l, .5 + i * .2); }
       P.forEach((q, i) => el('circle', { cx: q[0], cy: q[1], r: 5.5, fill: BLUE, 'data-k': 'rgv' + i }, sv)); const f = v => String(+v.toFixed(1)), sm = small9(), tx = sm ? 170 : 380, an = sm ? 'middle' : 'start', ty = sm ? 372 : 105, L = [[t0 || `正 ${n} 邊形`, 30, 800, INK]].concat(p.info === false ? [] : [[`可切成 ${n - 2} 個三角形`, 23, 600, SUB], [`內角和 ${(n - 2) * 180}°`, 26, 750, '#2a8a4c'], [`每個內角 ${f((n - 2) * 180 / n)}°`, 26, 750, '#c0501d']]); L.forEach(([t, z, w, c], i) => fadeIn(txt(sv, t, tx, ty + i * 46, { size: z, weight: w, fill: c, anchor: an, k: 'rgt' + i }), .2 + i * .4)); return sv; };
     const p0 = R.polygon; R.polygon = R.regular_polygon = p => (p.n ?? p.sides) != null && !Array.isArray(p.sides) || /正[三四五六七八九十][邊角]/.test(nm2(p.label || p.name || p.title || '')) ? reg(p) : p0 && p0 !== R.polygon ? p0(p) : R.geometry(p); }
@@ -2129,6 +2132,35 @@
   { const m0 = R.mindmap, mm = p => { const B = p.branches || p.children, C = p.center || p.root || p.topic; return C && Array.isArray(B) && B.length ? R.tree(SB.guessKind({ ...p, kind: 'mind_map_', center: C, branches: B })) : m0 ? m0(p) : R.text(p); }; R.mindmap = R.mind_map = R.concept_map = mm; }
   /* 食物鏈：畫出動物，箭頭是能量往哪裡去 */
   R.food_chain = R.foodchain = p => { const I = arr(p.items || p.chain || p.nodes).map(nm2); return I.length > 1 && I.length < 7 ? R.scene({ kind: 'scene', id: p.id, items: I.map(label => ({ label })), arrows: I.slice(1).map((_, i) => ({ from: i, to: i + 1, label: p.arrow || (i ? '' : '被吃') })) }) : R.steps({ ...p, kind: 'steps' }); };
+
+  /* ======== 參數別名：老師用課本的寫法（half、amounts、left/right、RB…）給數字，元件沒讀到就會默默畫成預設題目——圖很漂亮，答案是別題的。
+     這裡把同義寫法換成元件認得的名字；元件原本的名字有給就不動。檢查：node mixa/test/truth.js ======== */
+  { const byS = (o, eq) => { const sp = parseEq(eq).filter(s => s.n < 0); if (Array.isArray(o)) return Object.fromEntries(o.map((v, i) => v && typeof v === 'object' ? [v.f || v.formula || v.name || v.label, v.mol ?? v.n ?? v.v ?? v.value] : [sp[i] && sp[i].f, v]).filter(q => q[0])); return Object.fromEntries(Object.entries(o || {}).map(([a, v]) => [EQN(a), v])); };
+    const ALI = {
+      decay: { halfLife: ['half', 'halflife', 'thalf', 'half_time', 'tHalf'], N0: ['initial', 'start', 'amount0'] },
+      kinetics: { k: ['rate', 'rateConstant'], A0: ['C0', 'c0', 'initial'], order: ['n', 'type'] }, cofactor: { matrix: ['A', 'M', 'mat', 'data', 'items'] }, rref: { A: ['augmented', 'M', 'mat', 'data'] }, matrix: { rows: ['A', 'M', 'matrix', 'data', 'items'] }, lintrans: { matrix: ['A', 'M'] },
+      limiting: { mol: ['amounts', 'given', 'initial', 'init', 'n', 'reactants'], eq: ['equation', 'formula'] }, ice: { init: ['C0', 'c0', 'conc', 'start', 'amounts'], eq: ['equation', 'formula'], K: ['Ka', 'Kb', 'Keq', 'k'] }, equilibrium: { K: ['Kc', 'Keq'], init: ['initial', 'c0'] },
+      powerfactor: { pf: ['cos', 'powerFactor', 'power_factor'], target: ['pfTarget', 'newpf', 'to'] }, rectifier: { Vm: ['Vpeak', 'Vac'], C: ['Cap'], RL: ['R'] }, transformer: { V1: ['Vp', 'Vin'], N1: ['Np'], N2: ['Ns'], RL: ['R'] }, thevenin: { V: ['Vin', 'E', 'emf'] },
+      rlc: { V: ['Vin', 'E'] }, opgain: { Rin: ['Ri', 'R_in', 'Rg'], Rf: ['R2', 'R_f'] }, mosfet: { VDD: ['Vdd'], RD: ['Rd'], VGS: ['VG'] }, buoyancy: { rhoObj: ['rho_obj', 'rhoO', 'density', 'objectDensity'], rho: ['rhoFluid', 'rho_fluid', 'fluidDensity'], V: ['volume'], m: ['mass'] },
+      bernoulli: { v1: ['v'], P1: ['p1'], dh: ['h', 'height'] }, photoelectric: { phi: ['work', 'W0', 'workFunction'], lambda: ['wavelength'], f: ['freq', 'frequency'] }, standing: { L: ['length'], n: ['harmonic', 'mode'] }, relativity: { v: ['speed'], t0: ['t', 'dt0'], L0: ['L', 'length'] },
+      projectile: { v0: ['speed', 'V0'], angle: ['theta', 'deg'], h0: ['h', 'height', 'y0'] }, incline: { angle: ['deg'], m: ['M'] }, circular: { r: ['R'], m: ['M'], v: ['speed'], T: ['T0'] }, atwood: { m1: ['M1'], m2: ['M2'] }, collision: { m1: ['M1'], m2: ['M2'] }, doppler: { vs: ['vSource', 'v_s', 'source'], v: ['sound', 'vSound'], f: ['frequency'] },
+      snell: { angle: ['incident', 'theta_i', 'angle1'], n1: ['from'], n2: ['to'] }, optics: { do: ['object_distance', 'distance', 'p'], f: ['focalLength', 'focal_length'], h: ['ho', 'size'] }, lens: { do: ['object_distance', 'distance', 'p'] }, energycons: { heights: ['h', 'height', 'points'] }, shm: { A: ['amplitude'] },
+      gauss: { Q: ['q', 'charge'], R: ['radius'] }, ampere: { I: ['current'], N: ['turns'] }, capacitor: { A: ['area'], d: ['distance', 'sep'], V: ['voltage'] }, induction: { N: ['coils'] }, lorentz: { q: ['charge'] }, tline: { ZL: ['Zload', 'load'] },
+      step: { wn: ['omega', 'w0', 'omega_n', 'ωn'], zeta: ['damping', 'ζ', 'z'] }, bode: { wc: ['cutoff', 'w0'], fc: ['f0'] }, pid: { G: ['H', 'system'] }, routh: { coef: ['coeffs', 'coefficients', 'den', 'items'] }, titration: { Ca: ['Macid', 'M1'], Va: ['V1'], Cb: ['Mbase', 'M2'] },
+      kepler: { e: ['ecc', 'ε'] }, mvt: { f: ['fn', 'expr'] }, newton: { x0: ['start', 'guess'] }, bsearch: { target: ['key', 'value', 'search'], items: ['values', 'list'] }, solid: { h: ['altitude'], r: ['R'] }, twos: { value: ['n', 'number'], bits: ['n_bits', 'width'] }, ieee754: { value: ['n', 'number', 'x'] }, triangle: {}, polar: { r: ['fn', 'expr'] }, series: {}, revolution: { f: ['expr', 'y'] },
+    };
+    const pre = {
+      decay: p => p, limiting: p => p.mol && typeof p.mol === 'object' ? { ...p, ...(o => { const ms = {}, gs = {}; Object.entries(o).forEach(([a, v]) => (/\d\s*(g|公克|克)\s*$/.test(String(v)) ? gs : ms)[a] = v); return Object.keys(gs).length ? { mol: ms, g: { ...(p.g || {}), ...gs } } : { mol: ms }; })(byS(p.mol, p.eq || p.reaction || '2H2 + O2 -> 2H2O')) } : p.g && typeof p.g === 'object' ? { ...p, g: byS(p.g, p.eq || p.reaction || '2H2 + O2 -> 2H2O') } : p,
+      /* 只給 K 和 C₀：課本的弱酸／弱鹼題 */ ice: p => p.init != null && typeof p.init !== 'object' ? (p.eq || p.reaction ? { ...p, init: { [(parseEq(p.eq || p.reaction)[0] || {}).f]: p.init } } : { ...p, eq: p.Kb != null ? 'B + H2O <=> BH+ + OH-' : 'HA <=> H+ + A-', init: { [p.Kb != null ? 'B' : 'HA']: p.init } }) : p.init ? { ...p, init: byS(p.init, p.eq || p.reaction || 'N2 + 3H2 <=> 2NH3') } : p,
+      powerfactor: p => { const P = num(p.P), S = num(p.S), Q = num(p.Q); if (p.pf != null || p.pf1 != null) return p.P == null && S ? { ...p, P: S * num(p.pf ?? p.pf1) } : p; if (S && P) return { ...p, pf: P / S }; if (Q && P) return { ...p, pf: P / Math.hypot(P, Q) }; return p; },
+      partialfrac: p => p.F || p.f || p.tf || p.expr || p.num == null || p.den == null || Array.isArray(p.num) ? p : { ...p, F: `(${p.num})/(${p.den})` },
+      /* 單獨一個 K：接在前面的放大倍數 */ nyquist: p => !(p.tf || p.G || p.num || p.poles) && p.K != null ? { ...p, G: `${num(p.K)}/((s+1)(s+2)(s+3))`, K: undefined } : p,
+      /* 只給一個密度、沒講物體多重：那是物體的密度，放進水裡 */ buoyancy: p => p.rho != null && p.rhoObj == null && p.m == null && p.fluid == null ? { ...p, rhoObj: p.rho, rho: 1000 } : p,
+      /* 只給一個 200 m/s 以下的速度：那是車子（波源），不是音速 */ doppler: p => p.vs == null && p.sourceSpeed == null && p.speed == null && p.v != null && num(p.v) > 0 && num(p.v) < 200 && num(p.v) !== 1 ? { ...p, vs: num(p.v), v: 340 } : p,
+      lever: p => { if (p.items || p.masses || p.loads || p.weights || !(p.left || p.right)) return p; const sd = (o, sg) => (Array.isArray(o) && typeof o[0] === 'object' ? o : [o]).filter(Boolean).map(q => Array.isArray(q) ? { m: q[0], d: sg * Math.abs(num(q[1])) } : { ...q, d: sg * Math.abs(num(q.d ?? q.x ?? q.pos ?? q.r ?? q.distance ?? 1)) }); return { ...p, items: sd(p.left, -1).concat(sd(p.right, 1)) }; },
+      gas: p => { const n = num(p.n ?? p.N); if (!n || n >= 8) return p; const T0 = num(p.T ?? p.temp ?? p.temperature) || 0, V = num(p.V), P = num(p.P), R0 = .0821, r = v => String(+(+v).toPrecision(4)); return { ...p, n: undefined, N: undefined, note: p.note || (T0 && V ? `PV = nRT → P = ${r(n)} × 0.0821 × ${r(T0)} ÷ ${r(V)} L = ${r(n * R0 * T0 / V)} atm` : T0 && P ? `PV = nRT → V = ${r(n)} × 0.0821 × ${r(T0)} ÷ ${r(P)} atm = ${r(n * R0 * T0 / P)} L` : undefined) }; },   /* n = 1 是 1 mol，不是盒子裡只有 1 顆 */
+    };
+    Object.keys({ ...ALI, ...pre }).forEach(k => { const f0 = R[k], A = ALI[k] || {}; if (typeof f0 !== 'function') return; R[k] = (p, ...rest) => { if (p && typeof p === 'object') { let q = p; for (const c in A) if (q[c] == null) { const a = A[c].find(x => q[x] != null && !(typeof q[x] === 'object' && /^(k|K|v|n)$/.test(c))); if (a) { q = q === p ? { ...p } : q; q[c] = q[a]; } } if (pre[k]) q = pre[k](q); p = q; } return f0(p, ...rest); }; }); }
 
   /* ======== 安全網：元件畫出 NaN（參數看不懂）時，一次拿掉一個參數重畫，找到是哪個參數壞掉；
      重畫成功就在圖下方註明「某參數看不懂、改用預設」，都不行就丟錯讓分鏡改顯示文字，不會給學生看一張壞圖 ======== */
