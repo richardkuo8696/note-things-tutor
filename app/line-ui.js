@@ -163,7 +163,8 @@
   body.v15m #lnRt button:not(.now) s{display:none}#lnRt.few button:not(.now) s{display:none}#lnRt.few button:not(.now){flex:none;padding:0 6px;margin-inline:-6px}
   body.v15m #lnRt button:not(.now),#lnRt.few button:not(.now){position:relative}body.v15m #lnRt button:not(.now)::after,#lnRt.few button:not(.now)::after{content:"";position:absolute;inset:0 -14px}   /* 只剩圓點時，手指按得到的範圍左右各多 14 */
     /* 每站只剩一兩個字時不如不寫：只留點，寫出現在這一站 */
-  #lnRt button:focus-visible,#lnAct button:focus-visible,#lnBack:focus-visible{outline:2px solid var(--ln);outline-offset:2px;border-radius:10px}
+  #lnRt button:focus-visible{outline:none}#lnRt button:focus-visible i{outline:2px solid var(--ln);outline-offset:3px}   /* 只剩圓點時按鍵又窄又高，外框要圈在圓點上 */
+  #lnAct button:focus-visible,#lnBack:focus-visible{outline:2px solid var(--ln);outline-offset:2px;border-radius:10px}
   /* 上課時「家教模式」縮成只有圖示，把左邊的線讓給節點 */
   html.ln body #nttBtn#nttBtn{height:44px;border-radius:22px}html.ln body:not(.v15m):not(.u2home) #nttBtn{width:44px!important;padding:0 13px!important}
   /* 窄畫面（並排、手機）上課時，上面那排是路線：家教模式收進「更多」，不要蓋在路線上 */
@@ -424,9 +425,18 @@
   /* 縮圖＝同一份靜態快照縮小（字型檔不重複載，省記憶體） */
   let sty = ''; const styles = () => { if (!sty) try { eng().contentDocument.querySelectorAll('style').forEach(e => { sty += '<style>' + e.textContent.replace(/@font-face\s*\{[^}]*\}/g, '') + '</style>'; }); } catch (e) {} return sty; };
   function pic(box, s, w, h) { const f = el('iframe'); f.setAttribute('sandbox', 'allow-same-origin'); f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); const k = Math.max(w / s.w, h / s.h * .92); f.style.cssText = `width:${s.w}px;height:${s.h}px;transform:translate(${(w - s.w * k) / 2}px,${(h - s.h * k) / 2}px) scale(${k})`;
-    /* 對準圖真正有東西的範圍，直向時才不會縮成一片空白 */
-    f.onload = () => { try { let a = 1e9, b = 1e9, c = 0, d = 0; f.contentDocument.querySelectorAll('.panel').forEach(p => { const r = p.getBoundingClientRect(); if (r.width < 8 || r.height < 8) return; a = Math.min(a, r.left); b = Math.min(b, r.top); c = Math.max(c, r.right); d = Math.max(d, r.bottom); }); if (c <= a || d <= b) return; const z = Math.min((w - 10) / (c - a), (h - 10) / (d - b)); f.style.transform = `translate(${w / 2 - (a + c) / 2 * z}px,${h / 2 - (b + d) / 2 * z}px) scale(${z})`; } catch (e) {} };
-    f.srcdoc = '<!doctype html><html class="' + s.cls + '"><head>' + styles() + '<style>*{animation:none!important;transition:none!important}</style></head><body>' + s.html + '</body></html>'; box.textContent = ''; box.append(f); box.style.background = getComputedStyle(B).getPropertyValue('--pane') || '#fff'; }
+    /* 縮圖只放主圖：挑最大的一塊放滿小框，其他塊藏起來；線照縮放比例加粗、細字拿掉，不然縮小後什麼都看不到 */
+    f.onload = () => { try { const D2 = f.contentDocument, P = [...D2.querySelectorAll('.panel')].map(p => ({ p, r: p.getBoundingClientRect(), g: !!p.querySelector('svg path,svg line,svg circle,svg rect,img,canvas') })).filter(x => x.r.width > 8 && x.r.height > 8 && getComputedStyle(x.p).opacity > .05); if (!P.length) return;
+      const area = x => x.r.width * x.r.height * (x.g ? 1 : .4), leaf = P.filter(x => !x.p.querySelector('.panel') && x.p.textContent.trim() + (x.g ? '1' : '')), m = (leaf.length ? leaf : P).sort((a, b) => area(b) - area(a))[0], R = m.r;
+      let l = 1e9, t = 1e9, q = -1e9, u = -1e9; m.p.querySelectorAll('*').forEach(e => { if (e.children.length || e.closest('defs') || getComputedStyle(e).opacity < .05) return; const b = e.getBoundingClientRect(); if (b.width + b.height < 2 || !(e.closest('svg') || e.textContent.trim() || /img/i.test(e.tagName))) return; l = Math.min(l, b.left); t = Math.min(t, b.top); q = Math.max(q, b.right); u = Math.max(u, b.bottom); });
+      l = Math.max(l, R.left); t = Math.max(t, R.top); q = Math.min(q, R.right); u = Math.min(u, R.bottom); const r = q - l > 60 && u - t > 20 ? { left: l, top: t, width: q - l, height: u - t } : R;
+      const z = Math.min((w - (w < 80 ? 8 : 18)) / r.width, (h - (w < 80 ? 8 : 18)) / r.height); f.style.transform = `translate(${w / 2 - (r.left + r.width / 2) * z}px,${h / 2 - (r.top + r.height / 2) * z}px) scale(${z})`;
+      const st = D2.getElementById('stage'); if (st) st.style.visibility = 'hidden'; D2.querySelectorAll('.panel').forEach(p => { p.style.visibility = p === m.p ? 'visible' : 'hidden'; });
+      m.p.style.cssText += ';background:none!important;border-color:transparent!important;box-shadow:none!important';
+      m.p.querySelectorAll('svg path,svg line,svg polyline,svg circle,svg rect,svg ellipse,svg polygon').forEach(e => { const c = getComputedStyle(e), n = parseFloat(c.strokeWidth); if (c.stroke === 'none' || !n) return; e.style.vectorEffect = 'non-scaling-stroke'; e.style.strokeWidth = (n >= 3 && c.markerEnd === 'none' ? 1.8 : n >= 2 ? 1 : .4) / z + 'px'; });
+      if (w < 80 && m.g) m.p.querySelectorAll('svg text').forEach(e => { e.style.display = 'none'; });
+    } catch (e) {} };
+    f.srcdoc = '<!doctype html><html class="' + s.cls + '"><head>' + styles() + '<style>*{animation:none!important;transition:none!important}html,body,#stage{background:transparent!important}</style></head><body>' + s.html + '</body></html>'; box.textContent = ''; box.append(f); box.style.background = getComputedStyle(B).getPropertyValue('--pane') || '#fff'; }
   const trOn = () => tr.classList.contains('on');
   function tray(on) { if (on === trOn()) return; tr.classList.toggle('on', on); rc.setAttribute('aria-expanded', on); if (!on) { setTimeout(() => { if (!trOn()) tr.textContent = ''; }, 260); return; }
     const L = past(); tr.textContent = ''; L.forEach((s, i) => { const b = el('button', '', '<div class="lnPic" aria-hidden="true"></div><span></span>'); b.type = 'button'; b.className = 'lnTh' + (i === sel ? ' sel' : ''); b.lastChild.textContent = i + 1 + '　' + (s.name || '第 ' + (i + 1) + ' 張'); pic(b.firstChild, s, 148, 92); b.onclick = () => { sel === i ? hide() : show(i); mark(); }; tr.append(b); });
