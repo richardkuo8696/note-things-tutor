@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-Hant">
-  <head><script id="ntHoldJs">(()=>{if(document.readyState!=='loading')return;const st=window.setTimeout,ct=window.clearTimeout,si=window.setInterval;let on=true,q=[];
+  <head><link rel="expect" href="#ntEnd" blocking="render"><script id="ntHoldJs">(()=>{if(document.readyState!=='loading')return;const st=window.setTimeout,ct=window.clearTimeout,si=window.setInterval;let on=true,q=[];
 window.setTimeout=function(f,ms,...a){if(!on||typeof f!=='function')return st.call(window,f,ms,...a);const id=st.call(window,()=>{on?q.push([id,f,a]):f(...a)},ms);return id};
 window.clearTimeout=function(id){if(on)q=q.filter(x=>x[0]!==id);return ct.call(window,id)};
 window.setInterval=function(f,ms,...a){return!on||typeof f!=='function'?si.call(window,f,ms,...a):si.call(window,()=>{if(!on)f(...a)},ms)};
@@ -9065,5 +9065,5 @@ document.addEventListener('click', function (e) {
   mx().json = t => { try { return mend(String(t).replace(/\$[^$\n]{1,400}\$/g, m => mend(m, true)), false); } catch (e) { return t; } };
 })();
 
-</script></body>
+</script><i id="ntEnd" hidden></i></body>
 </html>
