@@ -1436,7 +1436,7 @@ html[data-nqstyle=aurora] :is(._bar_f8zd9_1,#nqCard){box-shadow:0 0 0 1px rgba(4
 <script type="application/json" id="nqData">
 /*NQ_START*/{"title": "", "items": []}/*NQ_END*/
 </script>
-<script charset="utf-8" src="mixa/v/notes3.29182a777a.js"></script>
+<script charset="utf-8" src="mixa/v/notes3.996e1a9d1f.js"></script>
 <script>
 /* 紙張面板：換預設紙張、格線、顏色、間距時，每一頁保留自己的內容（貼上的題目、題目附圖、講義、Claude 寫的字、文字框）；
    只換紙張本身與版面框線。「所有頁面」也只改那一項設定，不會把這一頁的題目複製到每一頁。一次復原就回到換之前。 */
@@ -1754,7 +1754,7 @@ addEventListener("keydown",(e)=>{const t=e.target;if(t&&(t.isContentEditable||/^
   /* 已刪除功能留下的資料：上鎖的筆記本全部解鎖，讀書時數清掉 */
   try { localStorage.removeItem("nq:locks"); localStorage.removeItem("nq:study"); } catch (e) {}
   /* 直尺、手寫轉文字改由「更多」選單和搜尋叫出 */
-  const rulerToggle = () => { const on = !RU.classList.contains("on"); if (on) { RS.x = innerWidth / 2 - RS.w / 2; RS.y = innerHeight / 2; placeR(); } RU.classList.toggle("on", on); on && toast("沿著直尺上緣寫，筆跡會變成直線；拖右邊的圓鈕旋轉"); };
+  const rulerToggle = () => { const on = !RU.classList.contains("on"); if (on) { RS.w = Math.min(520, innerWidth - 176);   /* 並排時窄一點，兩端的鍵才按得到 */ RS.x = innerWidth / 2 - RS.w / 2; RS.y = innerHeight / 2; placeR(); } RU.classList.toggle("on", on); on && toast("沿著直尺上緣寫，筆跡會變成直線；拖右邊的圓鈕旋轉"); };
   const ACT = { ruler: rulerToggle, text: toText };
   window.__nqToolbox = (k) => ACT[k]?.();
 })();
