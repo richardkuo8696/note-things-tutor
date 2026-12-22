@@ -1,0 +1,1 @@
+{"title": "旋轉的陀螺", "frames": [{"world": {"kind": "vectors3", "u": [1, 0, 0], "v": [0, 0, -2], "op": "cross"}, "say": "力矩是位置向量叉乘重力，方向是水平的。", "hl": ["u×v"]}, {"say": "所以角動量不會倒下，而是跟著力矩轉方向。", "show": {"f": {"kind": "tex", "src": ["\\vec\\tau=\\dfrac{d\\vec L}{dt}", "\\Omega=\\dfrac{mgr}{I\\omega}"]}}}]}

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ffffff"><meta name="robots" content="noindex">
+<title>Note Things 3D 測試版</title>
+<script src="./srv.js?v=20261222023515"></script>
+<style>
+:root{--bg:#fff;--ink:#121316;--sub:rgba(18,19,22,.6);--line:rgba(0,0,0,.1);--sel:rgba(0,0,0,.05);--btn:#0d0e10;--btnink:#fff;--card:#fff}
+body.dark{--bg:#05070a;--ink:#f2f3f5;--sub:rgba(242,243,245,.64);--line:rgba(255,255,255,.13);--sel:rgba(255,255,255,.08);--btn:#d9b36a;--btnink:#15110a;--card:#16191e}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{display:flex;flex-direction:column;height:100dvh}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid #2f7df6;outline-offset:2px}
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+header{display:flex;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) 14px 8px;min-height:56px}
+#ttl{font-weight:700;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+#ms{color:var(--sub);font-size:13px;white-space:nowrap}
+.ib{width:42px;height:42px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;flex:none}
+.ib:hover{background:var(--sel)}.ib:disabled{opacity:.28;cursor:default;background:none}
+#mu .off,body.mute #mu .on2{display:none}body.mute #mu .off{display:block}
+#main{position:relative;flex:1;min-height:0}
+#world,#screens{position:absolute;inset:0;transition:opacity .45s}
+#world.off,body:not(.asked) #world{opacity:0}
+#world::after{content:"";position:absolute;inset:0;background:linear-gradient(var(--bg),transparent 40px,transparent calc(100% - 34px),var(--bg));pointer-events:none;z-index:0}
+#world canvas:last-of-type{z-index:1}
+#screens{pointer-events:none;perspective:1600px}
+.scr{position:absolute;overflow:hidden;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:0 14px 44px rgba(15,25,45,.13);opacity:0;transform:translateX(60px) rotateY(-24deg) scale(.94);transform-origin:right center;transition:opacity .45s,transform .7s cubic-bezier(.2,.8,.2,1)}
+.scr.full{border-color:transparent;box-shadow:none;transform:scale(.98)}
+.scr.on{opacity:1;transform:none}
+body.dark .scr{box-shadow:0 14px 44px rgba(0,0,0,.5)}
+.scr iframe{border:0;transform-origin:0 0;display:block;background:transparent}
+#say{padding:6px 18px 4px;text-align:center;font-size:clamp(17px,1.7vw,21px);line-height:1.45;height:3.3em;overflow:auto;display:none;max-width:1000px;margin:0 auto;width:100%}
+#ctl{display:none;align-items:center;justify-content:center;gap:6px}
+body.asked #say{display:block}body.asked #ctl{display:flex}
+@media (max-width:699px){#say{height:4.7em}}
+#dots{display:flex;align-items:center;gap:2px}
+#dots button{width:26px;height:32px;border:0;background:none;padding:0;display:grid;place-items:center}
+#dots button::after{content:"";width:9px;height:9px;border-radius:9px;background:var(--line);transition:.25s}
+#dots button.on::after{width:22px;background:var(--ink)}
+#dots i{width:9px;height:9px;margin:0 8px;border-radius:50%;border:2px solid var(--sub);border-top-color:transparent;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(1turn)}}
+#pp .play,#pp .again{display:none}body.paused #pp .play,body.ended #pp .again{display:block}body.paused #pp .pause,body.ended #pp .pause,body.ended #pp .play{display:none}
+#form{display:flex;gap:8px;align-items:center;width:min(680px,calc(100vw - 28px));margin:6px auto max(14px,env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:26px;padding:5px 5px 5px 18px;background:var(--card)}
+#form:focus-within{border-color:var(--ink)}
+#q{flex:1;min-width:0;border:0;outline:0;background:none;color:inherit;font:inherit;font-size:17px;height:42px}
+#q::placeholder{color:var(--sub)}
+#go{width:42px;height:42px;border-radius:50%;border:0;background:var(--btn);color:var(--btnink);display:grid;place-items:center;flex:none}
+#home{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:20px;text-align:center}
+body.asked #home{display:none}
+#home h1{margin:0;font-size:clamp(26px,3.6vw,44px)}
+#eg{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:760px}
+#eg button{border:1px solid var(--line);background:none;border-radius:22px;padding:10px 16px;font-size:16px}
+#eg button:hover{background:var(--sel)}
+#wait{position:absolute;inset:0;display:none;place-items:center;color:var(--sub);font-size:17px}
+body.think:not(.live) #wait{display:grid}
+#wait b{display:block;width:34px;height:34px;margin:0 auto 14px;border:3px solid var(--line);border-top-color:var(--ink);border-radius:50%;animation:sp .9s linear infinite}
+#err{color:#c62f34;text-align:center;font-size:15px;padding:0 16px}#err:empty{display:none}body.dark #err{color:#ff8d8d}
+@media (max-height:520px){#say{font-size:16px;height:1.8em;padding:2px 14px}header{min-height:44px;padding-bottom:2px}#form{margin:2px auto 6px;padding-top:2px;padding-bottom:2px}}
+@media (prefers-reduced-motion:reduce){.scr,#world{transition:opacity .2s}}
+</style></head><body>
+<header><div id="ttl">Note Things 3D 測試版</div><span id="ms" aria-live="polite"></span>
+<button class="ib" id="mu" type="button" aria-label="關掉聲音"><svg class="i on2" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg><svg class="i off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+<button class="ib" id="dk" type="button" aria-label="切換深色與淺色"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17a8.500 8.500 0 0 0 0-17z" fill="currentColor"/></svg></button></header>
+<div id="main"><div id="world"></div><div id="screens"></div>
+<div id="home"><h1>想看懂什麼？</h1><div id="eg"><button type="button">為什麼溜冰選手收手會轉比較快？</button><button type="button">斜面上的木塊什麼時候會滑下來？</button><button type="button">為什麼會有四季？</button><button type="button">水分子為什麼是彎的？</button><button type="button">y=√x 繞 x 軸轉一圈，體積怎麼算？</button><button type="button">RC 低通濾波器怎麼運作？</button></div></div>
+<div id="wait"><div><b></b>正在準備第一個畫面</div></div></div>
+<div id="err" role="alert"></div><div id="say" aria-live="polite"></div>
+<div id="ctl"><button class="ib" id="prev" type="button" aria-label="上一格"><svg class="i" viewBox="0 0 24 24"><path d="M14.500 5.500 8 12l6.500 6.500"/></svg></button><button class="ib" id="pp" type="button" aria-label="播放或暫停"><svg class="i pause" viewBox="0 0 24 24"><path d="M8.500 5.500v13M15.500 5.500v13"/></svg><svg class="i play" viewBox="0 0 24 24"><path d="M8 5.500v13l10.500-6.500z"/></svg><svg class="i again" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.300-5.200M5 4.500V8.500h4"/></svg></button><div id="dots"></div><button class="ib" id="next" type="button" aria-label="下一格"><svg class="i" viewBox="0 0 24 24"><path d="M9.500 5.500 16 12l-6.500 6.500"/></svg></button></div>
+<form id="form"><input id="q" autocomplete="off" enterkeyhint="send" aria-label="輸入問題" placeholder="問一個問題"><button id="go" type="submit" aria-label="送出"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5.500M6 11l6-6 6 6"/></svg></button></form>
+<script type="importmap" id="ver">{"imports": {"./app.js": "./app.js?v=20261222023515", "./lesson.js": "./lesson.js?v=20261222023515", "./stage.js": "./stage.js?v=20261222023515", "./kit.js": "./kit.js?v=20261222023515", "./rigs.js": "./rigs.js?v=20261222023515", "./rigs-mech.js": "./rigs-mech.js?v=20261222023515", "./rigs-em.js": "./rigs-em.js?v=20261222023515", "./rigs-chem.js": "./rigs-chem.js?v=20261222023515", "./rigs-earth.js": "./rigs-earth.js?v=20261222023515", "./rigs-math.js": "./rigs-math.js?v=20261222023515", "./screen.js": "./screen.js?v=20261222023515", "./places.js": "./places.js?v=20261222023515", "./prompt.js": "./prompt.js?v=20261222023515", "./prompt2d.js": "./prompt2d.js?v=20261222023515", "../cine/cine-assets.js": "../cine/cine-assets.js?v=20261222023515", "../cine/cine-expr.js": "../cine/cine-expr.js?v=20261222023515", "../cine/cine-lib.js": "../cine/cine-lib.js?v=20261222023515", "../cine/cine-kit.js": "../cine/cine-kit.js?v=20261222023515", "../cine/vendor/three-cine.min.js": "../cine/vendor/three-cine.min.js?v=20261222023515"}}</script>
+<script type="module" src="./app.js?v=20261222023515"></script>
+</body></html>
