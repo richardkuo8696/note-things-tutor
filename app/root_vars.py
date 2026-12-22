@@ -2,6 +2,7 @@
 # 根因：寫在根元素的變數會往下傳給整頁，值一變，頁面裡每個元素的樣式都要重算（慢 4 倍時一次約 40～60 ms），
 # 切換並排時會連續發生十幾次。改成登記為「不往下傳」，並且用一條樣式規則直接寫在用到它的元件上。
 # 建置時會檢查每一個讀取的地方都在名單裡；以後別人在新的元件用到同一個變數，那個變數就照原樣寫在根元素（只是比較慢），並印出提醒。
+import json
 import re
 
 
@@ -79,10 +80,14 @@ HAS = {   # :has() 裡的寫法 → body 上的屬性
     '#lnTell.on': 'data-hs-tl',
     '#v15kb.has': 'data-hs-kb',
     '#agTx:not(:empty)': 'data-hs-tx',
+    '#settings.show,#clov.show,#themes.show,#mxSkEd,.pop.show,#cvPanel.show,#ntt.on,#mxRec': 'data-hs-pn',   # .pop 只有前三個
 }
-HASJS = """<script id="ntHasJs">(()=>{const W=[['set',['settings','clov'],'show'],['th',['themes'],'show'],['io',['idle'],'off'],['mc',['v15mcap'],'on'],['tl',['lnTell'],'on'],['kb',['v15kb'],'has'],['tx',['agTx'],0]],E={},$=i=>document.getElementById(i);
-const put=w=>{const on=w[1].some(i=>{const e=E[i];return e&&e.isConnected&&(w[2]?e.classList.contains(w[2]):e.childNodes.length>0)}),k='data-hs-'+w[0],B=document.body;if(B.hasAttribute(k)!==on)B.toggleAttribute(k,on)};
-const see=()=>{for(const w of W){for(const i of w[1]){const e=$(i);if(e&&e!==E[i]){E[i]=e;new MutationObserver(()=>put(w)).observe(e,w[2]?{attributes:true,attributeFilter:['class']}:{childList:true})}}put(w)}const q=$('qPanel');if(q&&!q.__hs){q.__hs=1;new MutationObserver(see).observe(q,{childList:true})}};
+# 每一項：[屬性, 要看的元件（id 或 id.class；id:x 是「裡面有東西」）]，只看 body 的直接子層和這幾個元件自己
+HASJS = """<script id="ntHasJs">(()=>{const W=[['set',['settings.show','clov.show']],['th',['themes.show']],['io',['idle.off']],['mc',['v15mcap.on']],['tl',['lnTell.on']],['kb',['v15kb.has']],['tx',['agTx:x']],['pn',['settings.show','clov.show','themes.show','cvPanel.show','ntt.on','mxSkEd','mxRec']]].map(w=>[w[0],w[1].map(s=>{const m=s.split(/[.:]/);return{id:m[0],c:s.includes('.')?m[1]:'',x:s.includes(':')}})]),E={};
+const put=w=>{const on=w[1].some(i=>{const e=E[i.id];return e&&e.isConnected&&(i.c?e.classList.contains(i.c):!i.x||e.childNodes.length>0)}),k='data-hs-'+w[0],B=document.body;if(B.hasAttribute(k)!==on)B.toggleAttribute(k,on)};
+const see=()=>{const N=[];for(const w of W)for(const i of w[1]){const e=document.getElementById(i.id);if(e&&e!==E[i.id]){E[i.id]=e;N.push(i)}}
+for(const i of N)new MutationObserver(()=>{for(const w of W)if(w[1].some(j=>j.id===i.id))put(w)}).observe(E[i.id],i.x?{childList:true}:{attributes:true,attributeFilter:['class']});
+W.forEach(put);const q=document.getElementById('qPanel');if(q&&!q.__hs){q.__hs=1;new MutationObserver(see).observe(q,{childList:true})}};
 const go=()=>{see();new MutationObserver(see).observe(document.body,{childList:true})};document.body?go():new MutationObserver((m,o)=>{if(document.body){o.disconnect();go()}}).observe(document.documentElement,{childList:true})})();</script>"""
 
 
@@ -91,8 +96,37 @@ def body_has(h):
     h = h.replace(a, "body > #rail:is(:hover,:focus-within,.peek) ~ #idle")
     for k, v in HAS.items():
         h = h.replace(':has(' + k + ')', '[' + v + ']:not(#zz)')
-    left = set(re.findall(r"(?:html|body)[\w.#-]*:(?:not\(:)?has\([^{]{0,60}", h))
+    left = set(re.findall(r"(?:html|body)[\w.#-]*:(?:not\(:)?has\([^{]{0,60}|body:is\([^{}]*:has\([^{]{0,60}", h))
     if left:
         warn('還有寫在整頁上的 :has，上課會變慢：' + '｜'.join(sorted(left)))
     i = h.index('<head>') + 6
     return h[:i] + HASJS + h[i:]
+
+
+# 筆記頁：同樣的問題。html／body 上只要有一條 :has，頁面任何地方多一個元素，瀏覽器就把所有 :has 規則碰得到的按鍵全部重算一遍
+# （工具列二十幾顆鍵，慢 4 倍時一次 40～60 ms；新增一頁會連續發生五六次）。改成 html 上的 data-nh-* 屬性，畫面更新前由一個觀察器寫好。
+def notes_has(h):
+    want, out, i = {}, [], 0
+    for m in re.finditer(r'(html|body)([\w.]*):has\(', h):
+        if m.start() < i or '#settings' in h[m.end():m.end() + 40]:      # 學習頁帶過來、筆記頁用不到的那條
+            continue
+        j, d = m.end(), 1
+        while d:
+            d += {'(': 1, ')': -1}.get(h[j], 0)
+            j += 1
+        q = h[m.end():j - 1]
+        k = want.setdefault(q, 'data-nh-%d' % len(want))
+        # :is() 的優先順序取裡面最高的，多放一個永遠對不到、但分量相同的選擇器，跟原本的 :has 一樣
+        w = '#zz.zz' if re.search(r'#\w+\.', q) else '#zz' if '#' in q else 'zz.zz.zz' if ':not(' in q else 'zz.zz' if q.startswith('aside') else 'zz[zz]' if re.match(r'[a-z]+\[', q) else ''
+        a = ':is([%s],%s)' % (k, w) if w else '[%s]' % k
+        out += [h[i:m.start()], m[1] + m[2] + a]
+        i = j
+    h = ''.join(out) + h[i:]
+    js = r"""<script id="ntHasJs">(()=>{const S=%s,U=S.map(x=>x[0]).join(','),R=document.documentElement;let was=0;
+const T=new RegExp('(^| )('+[...new Set(U.match(/[#.][\w-]+/g))].filter(x=>x!=='.on').map(x=>x.slice(1)).join('|')+')( |$)');
+// 只有「多了或少了元素」和「名單上的元件換 class」才需要重查，寫字和捲動時的小變動直接略過
+const hit=m=>m.type==='attributes'?m.attributeName!=='class'||T.test(m.target.id)||T.test(m.target.getAttribute('class')||''):[...m.addedNodes,...m.removedNodes].some(n=>n.nodeType===1);
+const f=M=>{if(!M.some(hit))return;const any=!!document.querySelector(U);if(!any&&!was)return;was=0;for(const[q,k]of S){const on=any&&!!document.querySelector(q);if(on)was=1;for(const e of[R,document.body])if(e&&e.hasAttribute(k)!==on)e.toggleAttribute(k,on)}};
+new MutationObserver(f).observe(R,{childList:true,subtree:true,attributes:true,attributeFilter:['class','data-side']})})();</script>""" % json.dumps(list(want.items()), ensure_ascii=False)
+    i = h.index('<head>') + 6
+    return h[:i] + js + h[i:]

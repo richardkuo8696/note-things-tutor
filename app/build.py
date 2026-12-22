@@ -193,7 +193,7 @@ def exact_class(h):
             return '.nq-none' if v.endswith('_') else m.group(0)   # 新版已經沒有的類別（_dialog_、_on_）：永遠選不到
         return '.' + L[0] if len(L) == 1 else ':is(' + ','.join('.' + t for t in L) + ')'
     return re.sub(r'\[class([*^])=(["\']?)([\w-]+)\2\]', f, h)
-n = root_vars.apply(exact_class(n), root_vars.NOTES)
+n = root_vars.notes_has(root_vars.apply(exact_class(n), root_vars.NOTES))
 # 螢光筆的面板跟筆一樣：第一層只留預設組、顏色、粗細、不透明度，其餘收進「進階設定」（原本一長條要捲）
 n = rep(n, '!== "筆") continue; const bd = sh.querySelector(', '!== "筆" && sh.querySelector("h2")?.textContent.trim() !== "螢光筆") continue; const bd = sh.querySelector(', 'app 螢光筆面板')
 # 檔案頁使用說明：原本「匯入」的圖畫壞了（右邊剩一條窄框）、寫的位置要繞兩層；圖重畫、位置指到「新增」、字變少，點旁邊也能關
