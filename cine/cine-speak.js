@@ -69,6 +69,8 @@ export function speakZH(src) {
     /* 負號／減號：前面是開頭、空白、等號、括號 → 負；兩邊是運算元 → 減；數字-數字 → 到（範圍） */
     if (c === '-' || c === '−' || c === '–') {
       const nx = s[i + 1] || '';
+      if (/\d/.test(prev) && /[\^_][{(]?-?\w+[)}]?$/.test(s.slice(0, i)) && /[0-9A-Za-z(]/.test(nx)) { put(i, 1, '減'); i++; continue; }   /* b^2-4ac */
+      if (/[A-Za-z]/.test(nx) && /[=＝(（]\s*$/.test(s.slice(0, i))) { put(i, 1, '負'); i++; continue; }   /* = -b */
       if (/\d/.test(nx) && (!prev || /[\s=(（，,：:＝]/.test(prev))) { put(i, 1, '負'); i++; continue; }
       if (/\d/.test(prev) && /\d/.test(nx) && /^[-−–]\d+(\.\d+)?\s*[=＝≈+×÷*]/.test(rest) || /[=＝+×÷*(]\s*\d+(\.\d+)?$/.test(s.slice(0, i)) && /\d/.test(nx)) { put(i, 1, '減'); i++; continue; }   /* 5-3=2 是減，3-5 天才是到 */
       if (/\d/.test(prev) && /\d/.test(nx) && c !== '−') { put(i, 1, '到'); i++; continue; }
@@ -103,7 +105,7 @@ export function speakZH(src) {
     if (c === '_' && /[A-Za-z0-9α-ωΑ-Ω]/.test(prev) && (m = /^_\{?([A-Za-z]{1,4}[0-9]{0,2})\}?/.exec(rest))) { put(i, m[0].length, ' ' + m[1] + ' '); i += m[0].length; continue; }
     if (c === '_') { put(i, 1, ' '); i++; continue; }
     if (c === 'd' && !/[A-Za-z]/.test(prev) && (m = /^d([a-z])\/d([a-z])(?![A-Za-z])/.exec(rest))) { put(i, m[0].length, 'd ' + m[1] + ' d ' + m[2]); i += m[0].length; continue; }
-    if (c === 'N' && !/[A-Za-z]/.test(prev) && (m = /^NT\$? ?(\d{1,3}(?:,\d{3})+|\d+)(?! ?元)/.exec(rest))) { put(i, m[0].length, zhInt(m[1].replace(/,/g, '')) + '元'); i += m[0].length; continue; }
+    if (c === 'N' && !/[A-Za-z]/.test(prev) && (m = /^NT\$? ?(\d{1,3}(?:,\d{3})+|\d+)(?!\d)(?: ?元)?/.exec(rest))) { put(i, m[0].length, zhInt(m[1].replace(/,/g, '')) + '元'); i += m[0].length; continue; }
     /* 斜線：t/τ、V/R → 除以（km/h 這類單位前面已經換掉了） */
     if (c === '/' && /[A-Za-z0-9)）α-ωΑ-Ω]/.test(prev) && /[A-Za-z0-9(（α-ωΑ-Ω]/.test(s[i + 1] || '')) { put(i, 1, '除以'); i++; continue; }
     if (/[A-Za-z]/.test(c) && !/[A-Za-z]/.test(prev) && (m = /^([A-Za-z]+)/.exec(rest)) && ZH_WORDS[m[1].toLowerCase()] && (m[1] === m[1].toLowerCase() || m[1][0] === m[1][0].toUpperCase() && m[1].slice(1) === m[1].slice(1).toLowerCase())) {
