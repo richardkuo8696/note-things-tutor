@@ -68,4 +68,4 @@ async function open(o = {}) {
     close: () => b.close() };
   return a;
 }
-module.exports = { open, sleep, ROOT, SB1, SB2 };
+module.exports = { open, serve, sleep, ROOT, SB1, SB2 };
