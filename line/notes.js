@@ -19,6 +19,16 @@
     --gp:linear-gradient(180deg,rgba(247,246,243,.86),rgba(238,237,233,.78));--gb:linear-gradient(180deg,rgba(255,255,255,.98),rgba(255,255,255,.62));--gc:rgba(255,255,255,.5)}
   html.lnN.lnDk{--gl:linear-gradient(180deg,rgba(74,74,80,.8),rgba(40,40,44,.76) 55%,rgba(50,50,55,.78));--glE:rgba(255,255,255,.14);--glS:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -10px 16px -12px rgba(255,255,255,.1),0 0 0 .5px rgba(0,0,0,.5),0 12px 28px -10px rgba(0,0,0,.6);
     --gp:linear-gradient(180deg,rgba(52,52,57,.88),rgba(32,32,36,.84));--gb:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.1));--gc:rgba(255,255,255,.08)}
+  /* 白金／黑金：和學習頁同一套（gold.js） */
+  html.lnN.gd{--lnI:var(--gdInk);--gl:var(--gdG);--glE:var(--gdE);--glS:var(--gdGs);--gp:linear-gradient(180deg,rgba(253,251,246,.94),rgba(244,240,231,.90));--gb:var(--gdP);--gc:rgba(255,255,255,.62)}
+  html.lnN.gd.gdK{--gp:linear-gradient(180deg,rgba(46,42,36,.94),rgba(28,25,22,.92));--gc:rgba(255,236,196,.07)}
+  /* 桌面不是一片平的灰：上緣有光、右下沉一點，和學習頁的底色接得起來 */
+  html.gd #lnSky{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(90% 130px at 18% 0,rgba(255,254,250,.85),rgba(255,254,250,0) 100%),radial-gradient(70% 55% at 106% 108%,rgba(190,160,100,.20),rgba(190,160,100,0) 70%)}
+  html.gd.gdK #lnSky{background:radial-gradient(90% 130px at 16% 0,rgba(196,156,80,.17),rgba(196,156,80,0) 100%)}
+  html.lnN.gd #nqAI{background:var(--gdM)!important;color:var(--gdOn)!important;border:0!important;box-shadow:var(--gdMs)!important}
+  html.lnN.gd aside[class*="_sheet_"] :is([class*="_preset_"],[class*="_brushBtn_"],[class*="_preview_"]){background:var(--gc)!important;border-radius:14px!important}
+  html.lnN.gd aside[class*="_sheet_"] :is([class*="_preset_"],[class*="_brushBtn_"]):is([aria-pressed=true],[class*="_on_"],[class*="_active_"]){background:var(--gdP)!important;box-shadow:inset 0 0 0 1.5px var(--gdLn),0 6px 14px -8px rgba(150,108,34,.5)!important;border-color:transparent!important}
+  html.lnN.lnDk .pbd i{outline:1.5px solid rgba(255,240,210,.45);outline-offset:0}
   html.lnN.lnR2{--lnH:126px;--lnT:68px}
   /* 工具列 */
   html.lnN ${TB}{${GL};top:var(--lnT)!important;bottom:auto!important;height:52px!important;min-height:0!important;margin:0!important;padding-top:0!important;padding-bottom:0!important;left:auto!important;right:14px!important;transform:none!important;border-radius:26px!important;clip-path:none!important;animation:none!important;transition:none!important;overflow:visible!important}
@@ -70,8 +80,9 @@
   html.lnN main form.glass.solid{border-radius:26px!important}
   html.lnN .nqPenAdv{color:var(--lnI)!important;opacity:.75}
   html.lnN #nqWelcome .wC button{background:var(--gc)!important;color:var(--lnI)!important;border:1px solid var(--glE)!important;border-radius:16px!important;box-shadow:none!important}`;
-  D.head.appendChild(css);
+  D.head.appendChild(css); window.__ntGold && window.__ntGold.add(D, '');
 
+  const sky = el('div', 'lnSky'); sky.setAttribute('aria-hidden', 'true');
   const bead = el('div', 'lnBead'); bead.setAttribute('aria-hidden', 'true');
   const bar = () => D.querySelector(TB), pbar = () => D.querySelector(PB);
   const ed = () => { try { return window.__hnqEditor && window.__hnqEditor(); } catch (e) { return null; } };
@@ -134,7 +145,7 @@
 
   /* ---------- 桌面顏色＝整個 App 的底色；線在紙上時用看得清楚的顏色 ---------- */
   let dk = '', dkE = null;
-  function desk() { const e = ed(), c = bg(); H.classList.toggle('lnDk', lum(c) < 110); if (!e) return; try { const a = parent.document.documentElement.style.getPropertyValue('--lnA'); if (a) H.style.setProperty('--lnA', a); } catch (x) {} if (/^#[0-9a-f]{6}$/i.test(c) && (e !== dkE || c !== dk || e.desk !== c)) { dkE = e; dk = c; try { e.setDesk(c); } catch (x) {} H.style.setProperty('--desk', c, 'important'); if (e.fitted !== false) try { e.fitWidth(); } catch (x) {} }
+  function desk() { const e = ed(), c = bg(); if (!sky.isConnected) { const m = D.querySelector('main'); m && m.prepend(sky); } try { const q = parent.document.documentElement.classList; ['gd', 'gdK'].forEach(k => H.classList.toggle(k, q.contains(k))); } catch (x) {} H.classList.toggle('lnDk', lum(c) < 110); if (!e) return; try { const a = parent.document.documentElement.style.getPropertyValue('--lnA'); if (a) H.style.setProperty('--lnA', a); } catch (x) {} if (/^#[0-9a-f]{6}$/i.test(c) && (e !== dkE || c !== dk || e.desk !== c)) { dkE = e; dk = c; try { e.setDesk(c); } catch (x) {} H.style.setProperty('--desk', c, 'important'); if (e.fitted !== false) try { e.fitWidth(); } catch (x) {} }
     let p = '#f3f3f1'; try { p = window.__hnqUI && e.doc.pages[e.pageIndex].paper.color || p; } catch (x) {} let q = c; try { const z = e.r.slots[e.pageIndex]; if (z && e.cam.x + (z.x + z.w) * e.cam.scale > e.r.size.w - 14) q = p; } catch (x) {} p = q; H.style.setProperty('--lnF', p); const l = lum(p); H.style.setProperty('--lnP', l > 110 ? '#1b1b1b' : '#f0eee9'); }
 
   /* ---------- 寫字時退開 ---------- */

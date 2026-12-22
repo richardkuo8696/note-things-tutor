@@ -10,7 +10,7 @@
    介面跟正式版的 WAIT 一樣：start()／end()／on()；什麼時候亮由下面的 tick() 決定。 */
 if ((() => { try { return localStorage.getItem('nt_line') !== '0'; } catch (e) { return true; } })()) window.__lnGlow = env => {
   'use strict';
-  const HUE = { light: [255, 62, 38], dark: [255, 184, 56], paper: [236, 132, 28], sepia: [214, 116, 36], mint: [0, 200, 158], matcha: [128, 190, 30], ocean: [20, 132, 255], sakura: [255, 84, 142], lavender: [146, 92, 255], nordic: [52, 146, 226], contrast: [255, 62, 38], midnight: [255, 184, 56], chalk: [255, 220, 110], forest: [38, 200, 96], blueprint: [60, 156, 255], aurora: [40, 236, 190], coffee: [230, 130, 40], sunset: [255, 112, 40], neon: [255, 40, 204], oled: [255, 184, 56] };
+  const HUE = { gold: [226, 164, 52], light: [255, 62, 38], dark: [255, 184, 56], paper: [236, 132, 28], sepia: [214, 116, 36], mint: [0, 200, 158], matcha: [128, 190, 30], ocean: [20, 132, 255], sakura: [255, 84, 142], lavender: [146, 92, 255], nordic: [52, 146, 226], contrast: [255, 62, 38], midnight: [255, 184, 56], chalk: [255, 220, 110], forest: [38, 200, 96], blueprint: [60, 156, 255], aurora: [40, 236, 190], coffee: [230, 130, 40], sunset: [255, 112, 40], neon: [255, 40, 204], oled: [255, 184, 56] };
   const VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
   const FS = `precision highp float;
 uniform vec2 R;uniform float S,T,F,A,LY,D,B;uniform vec3 H;uniform vec3 M;uniform vec3 K[4];
@@ -37,7 +37,7 @@ void main(){
 }`;
   let cv = null, gl = null, U = null, raf = 0, t0 = 0, off = 0,  fin = 0, th = null, RM = false, lis = false, ptr = null, mz = 0, taps = [], dead = false;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), io = x => x < .5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2;
-  const pick = () => { let k = '', d = false; try { k = document.documentElement.dataset.ntskin || ''; } catch (e) {} try { d = !!env.dark(); } catch (e) {} if (!HUE[k]) k = d ? 'dark' : 'light'; return { k, h: HUE[k].map(v => v / 255), d }; };
+  const pick = () => { let k = '', d = false; try { const e = document.documentElement.dataset; k = e.ntskin || (e.u2look === 'gold' ? 'gold' : ''); } catch (e) {} try { d = !!env.dark(); } catch (e) {} if (!HUE[k]) k = d ? 'dark' : 'light'; return { k, h: HUE[k].map(v => v / 255), d }; };
   function make() {
     cv = document.createElement('canvas'); cv.id = 'lnGlow'; cv.setAttribute('aria-hidden', 'true'); cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;display:none;z-index:4'; document.body.appendChild(cv);
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; dead = true; soft(); });
