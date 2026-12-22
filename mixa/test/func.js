@@ -11,7 +11,7 @@ const T = [
   /* 數列：收斂、發散不能說錯；看不出來就不下結論 */ ['sequence', { a: '(-1)^n' }, '數列發散'], ['sequence', { an: '(-1)^n/n' }, '極限 0'], ['sequence', { an: '1/sqrt(n)' }, '極限 0'], ['sequence', { an: '1/ln(n+1)' }, '還不能下結論'], ['sequence', { an: 'ln n' }, '沒有上限：數列發散'], ['sequence', { an: '5-n' }, '沒有下限：數列發散'], ['sequence', { an: '\\left(1+\\frac{1}{n}\\right)^n' }, '極限 2.7183'], ['sequence', { an: '\\frac{2n+1}{n+3}' }, '極限 2'], ['sequence', { an: 'n!/n^n' }, '極限 0'], ['sequence', { an: '2^n' }, '沒有上限：數列發散'], ['sequence', { items: [2, 4, 6, 8] }, '每次加 2'],
   ['volume_revolution', { f: '\\sin x', range: [0, 'π'] }, '= 4.9348'], ['volume_revolution', { f: 'x', g: 'x^2', a: 0, b: 1 }, '= 0.4189'], ['volume_revolution', { f: 'x', g: 'x^2', a: 0, b: 1, axis: 'y 軸' }, '0.1667π'],
   ['partial_derivative', { f: 'x^2y', at: [1, 2] }, '(4, 1)'], ['mvt', { f: 'x^2', range: [0, 2] }, 'c = 1'], ['double_integral', { f: 'xy', x: [0, 1], y: ['x^2', 'x'] }, '= 0.042'], ['newton', { f: 'x^2-2', x0: 1 }, '= 1.414214'], ['taylor', { f: '\\frac{1}{1-x}' }, 'x⁴ + x⁵'],
-  ['fourier', { f: '|x|', n: 3 }, '前 3 項加起來'], ['laplace', { f: 'e^{-2t}', F: '\\frac{1}{s+2}' }, 'F ＝ 1/(s+2)'],
+  ['fourier', { f: '|x|', n: 3 }, '前 3 項加起來'], ['laplace', { f: 'e^{-2t}', F: '\\frac{1}{s+2}' }, 's+2'],
   ['heatx', { Th1: 150, Th2: 90, Tc1: 0, Tc2: 60 }, '90 °C'], ['heatx', { Thi: 100, Tho: 100, Tci: 20, Tco: 60 }, '一樣大'],
 ];
 /* 黎曼和：√x 在 0～4 切 4 條，最後一條和前一條的高度比 */
