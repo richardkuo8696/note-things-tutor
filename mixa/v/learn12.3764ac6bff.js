@@ -154,7 +154,7 @@
   html.lnS body #dock>:is(#vbtn,#hint,.mxVoice),html.lnS body #v15kb .v15subj{pointer-events:none!important}
   html.ln #sbOutline{visibility:hidden}html.lnRaw #sbOutline{visibility:visible}
   #lnRt{position:fixed;z-index:6;height:30px;display:none;align-items:center;gap:8px;box-sizing:border-box;padding:0 14px;color:var(--ink,#111);font-size:13px;white-space:nowrap}
-  #lnRt.on{display:flex}
+  #lnRt.on{display:flex;animation:lnRtI .45s .24s ease-out backwards}   /* 等圖卡的標題先往下讓開才淡進來，不然兩行字疊在一起一瞬間 */
   #lnRt button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:7px;height:44px;margin:-7px 0;cursor:pointer;opacity:.5;transition:opacity .25s;min-width:0;flex:0 1 auto;-webkit-tap-highlight-color:transparent}
   #lnRt button:hover,#lnRt button.now{opacity:1}#lnRt button.now{font-weight:650;flex-shrink:0}
   #lnRt button i{flex:none;width:9px;height:9px;border-radius:50%;box-sizing:border-box;border:2px solid currentColor;transition:all .4s}
@@ -240,6 +240,7 @@
   html.ln.lnTq body #triThink#triThink{left:var(--lnTx)!important;top:var(--lnTy)!important;bottom:auto!important;translate:none!important}
   html.lnSv body.v15m:not(.v15land) #triThink#triThink{translate:0 -76px}
   html.lnSv body #upPill#upPill{opacity:0!important}
+  html.ln body.v15m:not(.v15land) #solveBar#solveBar{transition:opacity .25s,margin-bottom .35s cubic-bezier(.2,.8,.2,1)}html.lnRc body.v15m:not(.v15land) #solveBar#solveBar{margin-bottom:34px}html.lnSv.lnRc body.v15m:not(.v15land) #triThink#triThink{translate:0 -96px}   /* 手機拍題：「剛才的圖」小卡在左下，解題列往上讓，不然蓋到進度點和「提示」 */
   html.ln body.quiet:not(.v15m) #solveBar#solveBar{right:172px}
   html.lnZ #solveBar#solveBar{opacity:0;pointer-events:none}html.lnZ #solveBar#solveBar *{pointer-events:none}
   #lnHome h1.long{font-size:clamp(24px,3vw,36px)!important;max-width:min(78vw,760px)}
@@ -457,7 +458,7 @@
   addEventListener('pointerdown', e => { const p = $('cvPanel'); if (p && p.classList.contains('show') && $('cvBtn') && !(e.target.closest && e.target.closest('#cvPanel,#cvBar,#cvTip,#clov,#catDel,[role=dialog]'))) $('cvBtn').click(); }, true);   /* 對話清單：點外面就收起來（平板上沒有叉） */
   addEventListener('pointerdown', e => { if (trOn() && !(e.target.closest && e.target.closest('#lnTr,#lnRc,#lnBack'))) tray(false); }, true);
   let rcK = '';
-  function knots() { const L = past(), n = L.length, on = lesson() && n > 0; { const p = B.classList.contains('quiet') && !phone() && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth); H.classList.toggle('lnTight', !!p && p.getBoundingClientRect().left < 72); } rc.classList.toggle('on', on); if (!on) { rcK = ''; tray(false); return; }
+  function knots() { const L = past(), n = L.length, on = lesson() && n > 0; { const p = B.classList.contains('quiet') && !phone() && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth); H.classList.toggle('lnTight', !!p && p.getBoundingClientRect().left < 72); } rc.classList.toggle('on', on); H.classList.toggle('lnRc', on); if (!on) { rcK = ''; tray(false); return; }
     const x = phone() ? 12 : Math.max($('nttBtn') ? 74 : 24, $('board') ? $('board').getBoundingClientRect().left : 74); /* 打字列會壓到就移到它的左上方 */ const qp = B.classList.contains('quiet') && !phone() && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth), qb = qp && qp.getBoundingClientRect(), up = qb && qb.left < x + 190 /* 固定寬度：收進去會變窄，拿實際寬度判斷會來回跳 */ && qb.right > x && qb.top < LY + 22 && qb.bottom > LY - 22; /* 收進打字列標題那一行的空位，才不會壓到上面的題目卡 */ let sl = null; if (up && qp.id === 'qPanel') { const g = qp.querySelector('#qHead > .sp'), r = g && g.getBoundingClientRect(); if (r && r.width > 118) sl = r; } /* 直拿或並排時左邊空位不夠，會蓋住「打字」鍵 → 先往左靠，還是不夠就只留縮圖和張數 */ const kb = !phone() && !up && $('mxKb'), kl = kb && kb.offsetWidth ? kb.getBoundingClientRect().left - 8 : 1e9, tight = x + 172 > kl, xl = tight ? Math.min(x, Math.max($('nttBtn') ? 74 : 12, kl - 172)) : x; rc.classList.toggle('sm', sl ? sl.width < 188 : tight && xl + 172 > kl); rc.classList.toggle('in', !!sl);
     rc.style.left = (sl ? sl.right - rc.offsetWidth - 6 : up ? Math.max(12, qb.left) : xl) + 'px'; rc.style.top = (sl ? sl.top - 19 : up ? qb.top - 56 : Math.min(LY - (phone() ? 19 : 22), phone() ? HH - 42 : 1e9)) + 'px'   /* 手機橫拿時線貼著底邊，小卡不能跟著掉出畫面 */;
     const s = L[n - 1], k = n + s.key + s.html.length + B.dataset.theme; if (k === rcK) return; rcK = k; rc.querySelector('em').textContent = n + ' 張'; rc.setAttribute('aria-label', '回看剛才的 ' + n + ' 張圖'); const p = rc.querySelector('.lnPic'); pic(p, s, p.clientWidth || 54, p.clientHeight || 34); if (trOn()) { tr.classList.remove('on'); tray(true); } }
