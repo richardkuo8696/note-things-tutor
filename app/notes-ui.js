@@ -153,6 +153,10 @@
   html.lnN.gd [class*="_countdown_"]{background:var(--gdM)!important;color:var(--gdOn)!important;box-shadow:var(--gdMs)!important}html.lnN.gd [class*="_countdown_"] *{color:inherit!important}
   html.lnN.gd :is([class*="_action_"],[class*="_barRow_"],[class*="_answer_"],[class*="_mini_"]){background:var(--gdF)!important;border-color:var(--gdFl)!important}html.lnN.gd :is([class*="_action_"],[class*="_barRow_"]){border-radius:18px!important}
   html.lnN.gd aside .nqpBtn{background:var(--gdF)!important;color:var(--gdInk)!important;border-radius:18px!important}
+  /* 黑板、紙本、深夜藍：重點色直接當字色太淡（紙本只有 2.7 比 1），混一點墨色；選中的格子原本是固定的灰，改成跟著底色 */
+  html.lnN:not(.gd) aside[class*="_sheet_"] :is([class*="_preset_"],[class*="_brushBtn_"],[class*="_tile_"],[class*="_tool_"]):is([aria-pressed=true],[aria-checked=true],[class*="_on_"],[class*="_active_"]),html.lnN:not(.gd) aside[class*="_sheet_"] [class*="_key_"][class*="_op_"]{color:color-mix(in srgb,var(--acc) 45%,var(--ink))!important}html.lnN:not(.gd) aside[class*="_sheet_"] :is([class*="_preset_"],[class*="_brushBtn_"],[class*="_tile_"]):is([aria-pressed=true],[aria-checked=true],[class*="_on_"],[class*="_active_"])>span{color:inherit!important}
+  html.lnN:not(.gd) aside[class*="_sheet_"] [class*="_seg_"] button:not([aria-pressed=true]):not([aria-checked=true]):not([aria-selected=true]),html.lnN:not(.gd) aside[class*="_sheet_"] [class*="_key_"][class*="_key_"]:not([class*="_op_"]):not([class*="_eq_"]):not([class*="_fn_"]){color:color-mix(in srgb,var(--ink) 82%,transparent)!important}
+  html.lnN.lnDk:not(.gd) aside [class*="_seg_"]>[class*="_thumb_"]{background:color-mix(in srgb,var(--ink) 20%,var(--lnSq))!important}html.lnN:not(.gd) aside[class*="_sheet_"] [class*="_key_"][class*="_eq_"]{color:#1d1810!important}html.lnN:not(.gd) aside[class*="_sheet_"] [class*="_key_"][class*="_fn_"]{color:color-mix(in srgb,#ff3b30 55%,var(--ink))!important}
   /* 設定的搜尋框捲動時停在上面：底下墊不透明的底，字才不會從框裡透出來 */
   html.lnN{--lnSq:var(--nqSurf,#fdfbf7)}html.lnN.gd{--lnSq:#fdfbf7}html.lnN.gd.gdK{--lnSq:#29251f}
   html.lnN aside #nqSetQ{border-radius:20px!important;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
@@ -321,7 +325,12 @@
 
   /* 選單只聽得到自己這一頁的點擊：按外框或另一半畫面時它不會關，換大小後還會停在半空中 */
   const shut = () => { if (D.querySelector('#nqMoreM.on,#nqImgMenu.on,#nqPBM.on')) D.querySelectorAll('#nqMoreM.on,#nqImgMenu.on,#nqPBM.on').forEach(x => x.classList.remove('on')); };
+  addEventListener('keydown', e => { if (e.key === 'Escape' && D.querySelector('#nqMoreM.on,#nqImgMenu.on,#nqPBM.on')) { shut(); e.stopPropagation(); } }, true);
   addEventListener('blur', shut); let wid = innerWidth; addEventListener('resize', () => { if (Math.abs(innerWidth - wid) > 40) shut(); wid = innerWidth; }); try { if (parent !== window) parent.document.addEventListener('pointerdown', shut, true); } catch (e) {}
+
+  /* 工具面板：開「⋯」時先收，兩塊才不會疊在一起；在紙上寫完第一筆也收（等放開才收，不打擾正在寫的那一筆） */
+  const putAway = all => { const x = D.querySelector(all ? 'aside[class*="_sheet_"] button[aria-label="關閉"]' : 'aside[class*="_sheet_"]:is([aria-label^="筆"],[aria-label^="螢光筆"],[aria-label="橡皮擦"],[aria-label="形狀"],[aria-label^="套索"],[data-nq-pen]) button[aria-label="關閉"]'); if (x) x.click(); };
+  D.addEventListener('pointerdown', e => { if (e.isTrusted && e.target.closest?.('#nqMore')) putAway(true); else if (e.isTrusted && e.isPrimary && e.target.tagName === 'CANVAS' && e.target.closest('main') && !e.target.closest('aside')) addEventListener('pointerup', () => setTimeout(() => putAway(), 0), { once: true, capture: true }); }, true);
 
   const f0 = window.__v5Fuse; window.__v5Fuse = g => { try { f0 && f0(Object.assign({}, g, { enter: false })); } catch (e) {} setTimeout(slow, 30); };
   function slow() { if (D.hidden || !innerWidth) return; layout(); pages(); desk(); follow(); nodes(); first(); give(); toTxt(); stampGo(); { const m = D.querySelector('#nqImgMenu [data-a=edit]'), p = cur(); if (m && p) { const no = !((((p.paper || {}).template || {}).blocks || []).length || (p.images && p.images.length)); if (m.hidden !== no) { m.hidden = no; m.style.display = no ? 'none' : ''; } } } }

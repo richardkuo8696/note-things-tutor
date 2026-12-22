@@ -2382,7 +2382,9 @@ const MicKeep=(()=>{let iv=0,busy=false,n=0,nextT=0,sus=0,susTold=false,mut=0,mu
       const node=my.createMediaStreamSource(st);try{srcN&&srcN.disconnect();}catch(e){}stream=st;srcN=node;node.connect(proc);log('斷掉 '+((now()-lost)/1000).toFixed(1)+' 秒後接回來了');say('麥克風接回來了，可以繼續說',2500);n=0;lost=0;}
     catch(e){n++;nextT=now()+Math.min(8000,500*Math.pow(2,n));if(n===1||n%5===0)log('接不回來（'+e.name+'），再試',true);if(n>=2)say(e.name==='NotAllowedError'?'麥克風被關掉了，請重新允許':'麥克風被別的程式用走了，正在等它還回來',9000);}
     finally{busy=false;}}
-  function tick(){if(!wantLive||!actx){clearInterval(iv);iv=0;return;}if(document.hidden)return;
+  /* 上課中只聽不碰畫面，平板幾分鐘就自己關螢幕，聲音跟著停（App 殼有擋，網頁版沒有）。上課時請瀏覽器不要關，下課就放掉 */
+  let wl=null,wlB=false,wlT=0;const wake=async on=>{if(wlB||!navigator.wakeLock||!!wl===on||(on&&now()<wlT))return;wlB=true;try{if(on){const w=await navigator.wakeLock.request('screen');wl=w;w.addEventListener('release',()=>{if(wl===w)wl=null;});}else{const w=wl;wl=null;await w.release();}}catch(e){wlT=now()+60000;}wlB=false;};
+  function tick(){if(!wantLive||!actx){if(wlB)return;if(wl)wake(false);clearInterval(iv);iv=0;return;}if(document.hidden)return;wake(true);
     if(actx.state!=='running'&&actx.state!=='closed'){if(!sus){sus=now();log('聲音被系統暫停（'+actx.state+'）',true);}try{const p=actx.resume();p&&p.catch&&p.catch(()=>{});}catch(e){}if(now()-sus>2000&&!susTold){susTold=true;say('聲音被系統暫停了，點一下畫面就會繼續',20000);}}
     else if(sus){const gap=now()-sus;log('聲音恢復了（停了 '+(gap/1000).toFixed(1)+' 秒）');try{const L=window.__triLive;if(L&&L.playEnd>sus)L.playEnd+=gap;}catch(e){}if(susTold)say('',1);sus=0;susTold=false;}
     if(quiet()||!proc||!stream)return;const t=stream.getAudioTracks()[0];if(!t)return;

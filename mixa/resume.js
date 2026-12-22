@@ -72,7 +72,7 @@
     if (/學生|打字/.test(T.why || '')) for (let i = hist.length - 1; i >= 0; i--) { const m = hist[i]; if (m.role !== 'user') continue; const t = txt(m.content); if (t && !/^（系統/.test(t)) { u = t; break; } }
     const a = String(T.spoken || '').replace(/\s+/g, ' ').trim(), d = shows.splice(0);
     if (!u && !a && !d.length) return;
-    const r = slot(n); r.t = Date.now();
+    snapOf(n); const r = slot(n); r.t = Date.now();
     try { const V = window.__v15 || {}, tp = String(V.tpName || ''); if (tp) addTopic(n, tp.replace(new RegExp('^' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[：:]?'), '') || tp); } catch (e) {}
     d.forEach(q => addTopic(n, q.split(/[，。；;,:：\n]/)[0]));
     r.last.push({ t: Date.now(), u: clip(u, 160), a: clip(a.slice(-500), 260), d: d.length ? clip(d[d.length - 1], 90) : '' });
@@ -106,10 +106,13 @@
   }
 
   /* ---------- 給老師的內容 ---------- */
+  /* 這堂課自己剛記下的不算「之前的進度」：那些已經在最近的對話裡，再寫一次老師會以為學生是第二次來。用這堂課開始前的樣子 */
+  let before = {}, lesT = 0;
+  const snapOf = n => { if (!lesT) lesT = Date.now(); if (!(n in before)) before[n] = D[n] ? JSON.parse(JSON.stringify(D[n])) : null; };
   function body(n) {
-    const c = tab(), r = D[n], L = lastLes[n], out = [];
+    const c = tab(), r = n in before ? before[n] : D[n], L = lastLes[n], out = [];
     let road = null, hist = [];
-    try { if (c && c.id && window.__qrec) { const R = window.__qrec(c.id) || {}; road = R.road; hist = R.hist || []; } } catch (e) {}
+    try { if (c && c.id && window.__qrec) { const R = window.__qrec(c.id) || {}; road = R.road; hist = (R.hist || []).filter(h => !lesT || (h.t || 0) < lesT - 60000); } } catch (e) {}
     const lastT = Math.max(r ? r.t : 0, L ? L.t : 0, hist.length ? hist[hist.length - 1].t || 0 : 0);
     if (lastT) out.push('- 上次在這個標籤上課：' + when(lastT));
     if (r && r.top.length) out.push('- 教過的主題（舊→新）：' + r.top.join('；'));
@@ -121,7 +124,7 @@
   }
   let frozen = null, frozenFor = '';
   const thaw = () => { frozen = null; };
-  const reset = () => { thaw(); sbN = 0; };
+  const reset = () => { thaw(); sbN = 0; before = {}; lesT = 0; nTurn = 0; };
   function block() {
     if (off()) return ''; const n = name(); const c = tab(); const A = isArmed(); const k = (c ? c.id : '') + '|' + n + '|' + (A ? 1 : 0);
     if (frozen !== null && frozenFor === k) return frozen; frozenFor = k;
@@ -137,7 +140,7 @@
         : '\n這個標籤還沒有上課紀錄：這是第一次上這一科，不要說「上次學到…」，從他想學的地方開始。');
     return frozen;
   }
-  function ctx() { const n = name(); if (!n || off() || !isArmed()) return ''; loadLessons(n); const b = body(n); return '目前標籤：「' + n + '」。' + (b ? '這個標籤之前的進度：\n' + b + '\n教過的不要重教，從上次停下的地方接著教。' : '這個標籤還沒有上課紀錄，從頭帶。'); }
+  function ctx() { const n = name(); if (!n || off() || !isArmed()) return ''; loadLessons(n); const b = body(n); return '目前標籤：「' + n + '」。' + (b ? '這個標籤之前的進度：\n' + b + '\n教過的不要重教，從上次停下的地方接著教。' : nTurn ? '' : '這個標籤還沒有上課紀錄，從頭帶。'); }
   /* 分鏡老師（MIX A 語音同步時，每格的 say 就是老師念的話）也要知道：剛開課或剛換標籤的前 3 段給完整進度，之後只給科目名（最近的對話它本來就有） */
   function sbNote(dry) { const n = name(); if (!n || off() || !isArmed()) return ''; if ((dry ? sbN : sbN++) >= 3) return '\n\n目前的課程標籤（科目）：' + n + '。'; return '\n\n' + ctx(); }
   /* 接著上次時，把上次的大綱還給分鏡老師（教完的、超過 30 天的不還） */

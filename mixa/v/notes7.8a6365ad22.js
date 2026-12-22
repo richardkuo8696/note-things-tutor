@@ -154,6 +154,10 @@
   html.lnN.gd ._countdown_1ryp0_4{background:var(--gdM)!important;color:var(--gdOn)!important;box-shadow:var(--gdMs)!important}html.lnN.gd ._countdown_1ryp0_4 *{color:inherit!important}
   html.lnN.gd :is(._action_1ryp0_29,._barRow_1471r_173,._answer_l4mik_40,._mini_l4mik_52){background:var(--gdF)!important;border-color:var(--gdFl)!important}html.lnN.gd :is(._action_1ryp0_29,._barRow_1471r_173){border-radius:18px!important}
   html.lnN.gd aside .nqpBtn{background:var(--gdF)!important;color:var(--gdInk)!important;border-radius:18px!important}
+  /* 黑板、紙本、深夜藍：重點色直接當字色太淡（紙本只有 2.7 比 1），混一點墨色；選中的格子原本是固定的灰，改成跟著底色 */
+  html.lnN:not(.gd) aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) :is(._preset_1471r_37,._brushBtn_1471r_129,._tile_1471r_87,._tool_f8zd9_13):is([aria-pressed=true],[aria-checked=true],.nq-none,._active_f8zd9_15),html.lnN:not(.gd) aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) ._key_nn30s_22._op_nn30s_34{color:color-mix(in srgb,var(--acc) 45%,var(--ink))!important}html.lnN:not(.gd) aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) :is(._preset_1471r_37,._brushBtn_1471r_129,._tile_1471r_87):is([aria-pressed=true],[aria-checked=true],.nq-none,._active_f8zd9_15)>span{color:inherit!important}
+  html.lnN:not(.gd) aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) ._seg_rziz4_20 button:not([aria-pressed=true]):not([aria-checked=true]):not([aria-selected=true]),html.lnN:not(.gd) aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) ._key_nn30s_22._key_nn30s_22:not(._op_nn30s_34):not(._eq_nn30s_36):not(._fn_nn30s_35){color:color-mix(in srgb,var(--ink) 82%,transparent)!important}
+  html.lnN.lnDk:not(.gd) aside ._seg_rziz4_20>:is(._thumb_1ryp0_55,._thumb_rziz4_30){background:color-mix(in srgb,var(--ink) 20%,var(--lnSq))!important}html.lnN:not(.gd) aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) ._key_nn30s_22._eq_nn30s_36{color:#1d1810!important}html.lnN:not(.gd) aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) ._key_nn30s_22._fn_nn30s_35{color:color-mix(in srgb,#ff3b30 55%,var(--ink))!important}
   /* 設定的搜尋框捲動時停在上面：底下墊不透明的底，字才不會從框裡透出來 */
   html.lnN{--lnSq:var(--nqSurf,#fdfbf7)}html.lnN.gd{--lnSq:#fdfbf7}html.lnN.gd.gdK{--lnSq:#29251f}
   html.lnN aside #nqSetQ{border-radius:20px!important;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
@@ -322,7 +326,12 @@
 
   /* 選單只聽得到自己這一頁的點擊：按外框或另一半畫面時它不會關，換大小後還會停在半空中 */
   const shut = () => { if (D.querySelector('#nqMoreM.on,#nqImgMenu.on,#nqPBM.on')) D.querySelectorAll('#nqMoreM.on,#nqImgMenu.on,#nqPBM.on').forEach(x => x.classList.remove('on')); };
+  addEventListener('keydown', e => { if (e.key === 'Escape' && D.querySelector('#nqMoreM.on,#nqImgMenu.on,#nqPBM.on')) { shut(); e.stopPropagation(); } }, true);
   addEventListener('blur', shut); let wid = innerWidth; addEventListener('resize', () => { if (Math.abs(innerWidth - wid) > 40) shut(); wid = innerWidth; }); try { if (parent !== window) parent.document.addEventListener('pointerdown', shut, true); } catch (e) {}
+
+  /* 工具面板：開「⋯」時先收，兩塊才不會疊在一起；在紙上寫完第一筆也收（等放開才收，不打擾正在寫的那一筆） */
+  const putAway = all => { const x = D.querySelector(all ? 'aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) button[aria-label="關閉"]' : 'aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11):is([aria-label^="筆"],[aria-label^="螢光筆"],[aria-label="橡皮擦"],[aria-label="形狀"],[aria-label^="套索"],[data-nq-pen]) button[aria-label="關閉"]'); if (x) x.click(); };
+  D.addEventListener('pointerdown', e => { if (e.isTrusted && e.target.closest?.('#nqMore')) putAway(true); else if (e.isTrusted && e.isPrimary && e.target.tagName === 'CANVAS' && e.target.closest('main') && !e.target.closest('aside')) addEventListener('pointerup', () => setTimeout(() => putAway(), 0), { once: true, capture: true }); }, true);
 
   const f0 = window.__v5Fuse; window.__v5Fuse = g => { try { f0 && f0(Object.assign({}, g, { enter: false })); } catch (e) {} setTimeout(slow, 30); };
   function slow() { if (D.hidden || !innerWidth) return; layout(); pages(); desk(); follow(); nodes(); first(); give(); toTxt(); stampGo(); { const m = D.querySelector('#nqImgMenu [data-a=edit]'), p = cur(); if (m && p) { const no = !((((p.paper || {}).template || {}).blocks || []).length || (p.images && p.images.length)); if (m.hidden !== no) { m.hidden = no; m.style.display = no ? 'none' : ''; } } } }
@@ -341,7 +350,7 @@
 (() => {
   if (!window.__ntLineN) return; const D = document, css = D.createElement('style'); css.id = 'ntFilesUi'; const F = 'html.gd #ntFiles#ntFiles';
   css.textContent = `
-  ${F},html.gd #nqOnb{--pane:var(--gdF1);--ink:var(--gdInk);--mut:#7c7364;--line:var(--gdFl);--fill:var(--gdF);--fill-h:var(--gdFl);--accent:#a87b29;--on-accent:var(--gdOn);--sheet:#fdfbf6;--field:var(--gdF);--field-line:var(--gdFl);--tint:rgba(190,148,66,.14);--scrim:var(--gdVeil);--ctl-r:16px;--gdF1:rgba(255,254,250,.66)}
+  ${F},html.gd #nqOnb{--pane:var(--gdF1);--ink:var(--gdInk);--mut:#6a6255;--line:var(--gdFl);--fill:var(--gdF);--fill-h:var(--gdFl);--accent:#a87b29;--on-accent:var(--gdOn);--sheet:#fdfbf6;--field:var(--gdF);--field-line:var(--gdFl);--tint:rgba(190,148,66,.14);--scrim:var(--gdVeil);--ctl-r:16px;--gdF1:rgba(255,254,250,.66)}
   html.gd.gdK #ntFiles#ntFiles,html.gd.gdK #nqOnb{--mut:#a89e8b;--accent:#d8b065;--sheet:#26221d;--gdF1:rgba(255,236,200,.035)}
   ${F}{background:radial-gradient(90% 150px at 18% 0,rgba(255,254,250,.9),rgba(255,254,250,0)),radial-gradient(70% 60% at 106% 108%,rgba(190,160,100,.26),rgba(190,160,100,0) 70%),var(--v5bg)!important}
   html.gd.gdK #ntFiles#ntFiles{background:radial-gradient(90% 160px at 16% 0,rgba(196,156,80,.16),rgba(196,156,80,0)),radial-gradient(70% 60% at 106% 108%,rgba(196,156,80,.10),rgba(196,156,80,0) 70%),var(--v5bg)!important}
@@ -372,7 +381,7 @@
   ${F} #ntHo input[type=text],${F} #ntHo textarea,${F} #nfDlg input{border-radius:18px;padding:13px 18px;font-size:16px}
   ${F} #ntHo .hoChips button,${F} #ntHo .hoCont,${F} #nfDlg .nfOpts button{border-radius:18px;background:var(--gdF);box-shadow:none}
   ${F} #ntHo .hoChips button.on,${F} #ntHo .hoCont.on,${F} #nfDlg .nfOpts button.on{background:var(--gdP);box-shadow:inset 0 0 0 1.5px var(--gdLn),0 6px 14px -8px rgba(150,108,34,.5)}
-  ${F} #ntHo .hoLv button.on i{background:var(--gdM);border-color:var(--accent)}${F} #ntHo .hoLv button.past i{background:var(--accent);border-color:var(--accent)}${F} #ntHo .hoLv button.on b{text-decoration:none;color:var(--accent)}
+  ${F} #ntHo .hoLv button.on i{background:var(--gdM);border-color:var(--accent)}${F} #ntHo .hoLv button.past i{background:var(--accent);border-color:var(--accent)}${F} #ntHo .hoLv button.on b{text-decoration:none;color:color-mix(in srgb,var(--accent) 55%,var(--gdInk))}
   ${F} #ntHo .hoStg li.on i{border-color:var(--accent)}${F} #ntHo .hoStg li.done i{background:var(--accent);border-color:var(--accent)}
   /* 「更多」：跟學習頁的更多一樣，圖示加文字，不用一條條灰底 */
   ${F} #nfDlg .nfOpts.lnO{gap:2px}${F} #nfDlg .nfOpts.lnO button{background:none;min-height:52px;gap:14px;font-size:16px}${F} #nfDlg .nfOpts.lnO button:is(:hover,:active){background:var(--gdF)}${F} #nfDlg .nfOpts.lnO svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--gdLn);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}${F} #nfDlg .nfOpts.lnO hr{width:calc(100% - 28px);margin:6px 14px;border:0;border-top:1px solid var(--gdFl)}
@@ -394,6 +403,7 @@
   /* 黑板、紙本、深夜藍等風格沒有白金／黑金那組顏色：這幾塊共用的樣式改拿該風格自己的紙色、字色、重點色 */
   html:not(.gd) :is(#ntFiles .lnStart,section[aria-label="AI 整理"],section._thread_l4mik_27){--gdP:color-mix(in srgb,var(--ink) 5%,var(--sheet,var(--v5bg,#888)));--gdPs:inset 0 0 0 1px var(--line),0 12px 26px -16px rgba(0,0,0,.4);--gdInk:var(--ink);--gdLn:var(--accent,var(--acc));--gdF:color-mix(in srgb,var(--accent,var(--acc)) 16%,transparent);--gdM:var(--accent,var(--acc));--gdMs:none;--gdOn:#fff}
   section[aria-label="AI 整理"] :is(._error_l4mik_58,._error_nn30s_18,._error_r2n8g_29){background:var(--gdF)!important;color:var(--gdInk)!important;border-radius:16px!important;font-size:15px!important}
+  html:not(.gd) #ntFiles#ntFiles #nfList .nfItem.cur>b{color:color-mix(in srgb,var(--accent) 45%,var(--ink))}html:not(.gd) #ntFiles#ntFiles{--mut:color-mix(in srgb,var(--ink) 76%,var(--sheet))!important}   /* 小字原本在紙本上只有 4 比 1 */
   html:not(.gd) #ntFiles#ntFiles{--scrim:color-mix(in srgb,var(--v5bg) 76%,transparent)}
   #ntFiles#ntFiles #nfList .nfEmpty.lnE{margin:18px auto 0}#ntFiles#ntFiles #nfList .nfEmpty.lnE .hoBar{display:none}
   #ntFiles#ntFiles .lnStart{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;padding:22px 12px 8px;max-width:860px;animation:dvIn .45s cubic-bezier(.2,.8,.2,1) both}
