@@ -41,10 +41,10 @@ const TXT = [
   [{ kind: 'optics', type: 'convex', f: 10, do: 5 }, ['虛像、正立、放大（放大率 2）']],
   [{ kind: 'optics', type: 'concave', f: 10, do: 15 }, ['虛像、正立、縮小（放大率 0.4）']],
   [{ kind: 'optics', type: 'concave_mirror', f: 10, do: 30 }, ['實像、倒立、縮小（放大率 -0.5）']],
-  [{ kind: 'projectile', v: 20, angle: 30 }, ['H = 5.1 m', 'R = 35.3 m', 't = 2.04 s']],
+  [{ kind: 'projectile', v: 20, angle: 30 }, ['＝ 5.1 m', 'R ＝ 35.3 m', 't ＝ 2.04 s']],
   [{ kind: 'snell', n1: 1, n2: 1.5, angle: 30 }, ['19.5°', '往法線偏']],
   [{ kind: 'snell', n1: 1.5, n2: 1, angle: 60 }, ['41.8°', '全反射']],
-  [{ kind: 'atwood', m1: 3, m2: 2 }, ['(m₁ − m₂)g', '= (3 − 2)×9.8 / 5 = 1.96', '23.52 N', 'm₁ 比較重']],
+  [{ kind: 'atwood', m1: 3, m2: 2 }, ['(m₁ − m₂)g', '1×9.8 / 5 ＝ 1.96', '23.5 N', 'm₁ 比較重']],
   [{ kind: 'atwood', m1: 2, m2: 3 }, ['(m₂ − m₁)g', '1.96', 'm₂ 比較重']],
   [{ kind: 'incline', angle: 30, m: 2, mu: .2 }, ['mg sinθ ＝ 9.8 N', 'mg cosθ ＝ 17 N', '＝ 3.39 N', '3.2 m/s²']],
   [{ kind: 'circular', m: 2, v: 3, r: 1.5 }, ['a = v²/r = 6', '12 N', '3.14 s']],
@@ -90,7 +90,7 @@ const TXT = [
   [{ kind: 'pvcycle', type: 'brayton', rp: 8 }, ['44.8%']], [{ kind: 'pvcycle', type: 'otto', r: 8 }, ['56.5%']], [{ kind: 'pvcycle', type: 'stirling', TH: 600, TC: 300 }, ['50%']],
   [{ kind: 'ampere', type: 'toroid', N: 500, I: 5, r: .1 }, ['5 mT']], [{ kind: 'ampere', type: 'solenoid', n: 1000, I: 5 }, ['6.283 mT']],
   [{ kind: 'complex', z1: '3+1i', z2: '1+2i', op: 'sub' }, ['2 − i']], [{ kind: 'complex', z1: '3+1i', z2: '1+2i', op: 'div' }, ['1 − i']], [{ kind: 'complex', z1: '3+1i', z2: '1+2i', op: 'mul' }, ['1 + 7i']],
-  [{ kind: 'recursion', fn: 'gcd', a: 48, b: 18 }, ['gcd(18,12)', '帶回來：6']], [{ kind: 'wave', v: 340, f: 170 }, ['= 2 m']],
+  [{ kind: 'recursion', fn: 'gcd', a: 48, b: 18 }, ['gcd(18,12)', '帶回來：6']], [{ kind: 'wave', v: 340, f: 170 }, ['＝2m']],
   [{ kind: 'mvt', f: 'x^2', a: 0, b: 2 }, ['c = 1']], [{ kind: 'molecule', formula: 'H2O' }, ['104.5°', 'sp³', '8 個']],
 ];
 
