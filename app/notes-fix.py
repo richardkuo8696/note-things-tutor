@@ -38,4 +38,13 @@ def fix(n, rep):
     n = rep(n, '(C.key() ? "金鑰已設定" : "還沒設定金鑰") + "・" + (C.relayS() ? "中轉已設定" : "中轉未設定")', '"低延遲筆跡、S Pen 側鍵、安裝、搬筆記"', 'app 安裝版入口說明')
     n = rep(n, '（設定 → Claude API 與安裝版）', '（設定 → 寫字手感與備份）', 'app 中轉說明')
     n = rep(n, 'border:0;background:light-dark(rgba(10,132,255,.08),rgba(10,132,255,.16));color:inherit;font:inherit;cursor:pointer}",', 'border:0;background:var(--acc-soft,rgba(127,127,127,.12));color:inherit;font:inherit;cursor:pointer}",', 'app 安裝版入口顏色')
+    # B22 刪除這一頁沒有任何回饋。根因：只有一頁時改成清空內容（不能沒有頁），但沒有告訴他；多頁時也不知道可以復原。
+    n = rep(n, 'n&&t.doc.removePage(n.id)},children', 'if(!n)return;let r=t.doc.pages,i=r.length<2,a=i&&!r[0].strokes.length;a||t.doc.removePage(n.id),window.__hnqUI?.set?.(e=>({...e,toast:{id:Date.now()+Math.random(),text:a?`只剩這一頁，而且已經是空白的`:i?`這是唯一的一頁，已清空內容。按復原可以找回`:`已刪除這一頁。按復原可以找回`}}))},children', 'app 刪頁回饋')
+    # B23 用「更多工具」選了形狀，工具列上看不出現在是什麼工具。根因：形狀收在「更多」裡，「更多」鍵不知道裡面有東西正在用。
+    # 改成：收在裡面的工具正在用時，「更多」鍵換成那個工具的圖示並亮起來。
+    n = rep(n, 'nav.appendChild(mb); } };\n    setInterval(ensure, 1500);',
+            'nav.appendChild(mb); } if (seen !== nav) { seen = nav; new MutationObserver(mark).observe(nav, { attributes: true, attributeFilter: ["aria-pressed"], subtree: true }); mark(); } };\n'
+            '    let seen = null; const dots = mb.innerHTML; let cur = ""; const mark = () => { const a = MORE.map((l) => q(`nav[aria-label="工具列"] button[aria-label="${l}"][aria-pressed="true"]`)).find(Boolean), k = a ? a.getAttribute("aria-label") + a.innerHTML : ""; if (k === cur) return; cur = k; mb.innerHTML = a ? a.querySelector("svg").outerHTML : dots; mb.toggleAttribute("data-use", !!a); mb.title = a ? "正在用：" + a.getAttribute("aria-label") : "更多工具"; };\n'
+            '    { const st = document.createElement("style"); st.textContent = "#nqMore[data-use]{opacity:1!important;color:var(--gdLn,var(--acc,#0a84ff))!important;background:var(--gdP,var(--acc-soft,rgba(127,127,127,.14)))!important;box-shadow:inset 0 0 0 1.5px var(--gdLn,var(--acc,#0a84ff))!important;border-radius:14px}"; document.head.appendChild(st); }\n'
+            '    { let k = 0; const early = () => { ensure(); if (!seen && k++ < 200) setTimeout(early, 50); }; early(); } /* 工具列一出現就放進去；以前要等 0.6～1.5 秒才長出來，整條工具列會跳一下 */\n    setInterval(ensure, 1500);', 'app 更多工具顯示正在用的工具')
     return n
