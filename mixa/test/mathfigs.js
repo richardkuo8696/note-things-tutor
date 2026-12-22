@@ -155,6 +155,8 @@ const Q = [
   ['wave', { A: 2, f: 3, v: 6 }, ['λ ＝ v / f ＝ 2 m', '0.333 s']], ['wave', { amplitude: 2, wavelength: 3, period: .5 }, ['f ＝ 1 / T ＝ 2 Hz', 'f λ ＝ 6 m/s']], ['wave', { f: 6e14, v: 3e8 }, ['5×10⁻⁷ m']],
   ['atwood', { m1: 1, m2: 5, g: 10 }, ['6.67', '16.7 N', 'm₂ 比較重']],
   ['lens', { f: 10, do: 30, h: 4 }, ['q ＝ 15', '−0.5', '實像、倒立、縮小', '＝ 2']], ['lens', { f: 10, do: 5 }, ['q ＝ −10', '虛像、正立、放大']], ['lens', { f: 10, do: 20, type: 'concave' }, ['−6.67', '虛像、正立、縮小']],
+  /* 第 39 輪：電鍍以前畫成電解水；三態、牛頓擺、過濾、三種雨、衛星 */
+  ['electroplating', {}, ['Cu → Cu²⁺ + 2e⁻', '接負極'], ['O₂', 'H₂']], ['electroplating', { metal: '銀', object: '戒指' }, ['Ag → Ag⁺ + e⁻', '負極：戒指']], ['states_of_matter', {}, ['固體', '液體', '氣體']], ['newton_cradle', { n: 2 }, ['左邊放 2 顆', '動能變 2 倍']], ['filtration', {}, ['濾渣', '濾液']], ['rain_types', {}, ['對流雨', '地形雨', '鋒面雨']], ['satellite', {}, ['36000']],
   /* 第 38 輪：反應能量、連鎖反應、天擇、核電廠、碳循環 */
   ['energy_profile', { Ea: 50, dH: -30 }, ['＝ 80', '放熱']], ['energy_profile', { catalyst: true }, ['山變矮', 'ΔH 不變']], ['endothermic_reaction', {}, ['吸熱'], ['放熱']], ['chain_reaction', {}, ['1、3、9、27']], ['natural_selection', {}, ['顯眼的先被吃掉']], ['nuclear_reactor', {}, ['反應爐', '渦輪', '發電機']], ['carbon_cycle', {}, ['光合作用', '燒燃料']], ['carbon_cycle', { items: ['甲', '乙', '丙'] }, ['甲', '乙', '丙'], ['光合作用']],
   /* 第 37 輪：磁場中的電荷、光鐘、齒輪、反應能量 */
