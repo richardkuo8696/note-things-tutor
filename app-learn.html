@@ -182,7 +182,7 @@ void main(){
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.2056）
+/* Note Things Beta：三段式語音轉接層（build 1222.2059）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -4191,8 +4191,9 @@ const KBDATA=[];
     $('qMin').onclick=()=>setMin(true);mini.onclick=e=>{e.stopPropagation();if(mini.dataset.drag){delete mini.dataset.drag;return;}setMin(false);};
     drag($('qHead'),panel);drag(mini,mini);addEventListener('resize',()=>place());mini.addEventListener('pointerdown',e=>e.stopPropagation());
     moreB.onclick=()=>{if(stage==='live')make(true);else if(stage==='topic'&&subj)topics(true);else draw();};
-    endB.onclick=()=>{try{window.__qstop&&__qstop();}catch(e){}stage='subj';subj=null;draw();};
-    let kn='';setInterval(()=>{const L=window.__qlive?__qlive():{};endB.style.display=L.want?'':'none';if(stage==='subj'){const k=kb().map(c=>c.id+c.name).join();if(k!==kn){kn=k;draw();}}},800);
+    endB.onclick=()=>{try{window.__qstop&&__qstop();}catch(e){}gen++;shown=[];stage='subj';subj=null;draw();};
+    let kn='',off0=0;setInterval(()=>{const L=window.__qlive?__qlive():{};endB.style.display=L.want?'':'none';
+      /* 送出後課已經停了（切到背景太久、斷線）：不要一直寫「已送出」等不到老師，把選項放回來 */if(L.want||stage!=='live'||shown.length)off0=0;else if(!off0)off0=Date.now();else if(Date.now()-off0>5000){off0=0;gen++;shown=GENERIC.slice(0,4).map(([l,t])=>({l,t}));head('課停在這裡，點一個就接著上');chips(shown.map(o=>[o.l,o.t]));}if(stage==='subj'){const k=kb().map(c=>c.id+c.name).join();if(k!==kn){kn=k;draw();}}},800);
     if(Q.on)document.body.classList.add('quiet');if(localStorage.getItem(LM)==='1')document.body.classList.add('qmin');draw();place();}
   /* ---------- 拖動：按住說明列（或收起來的小膠囊）拖到任何地方，記住位置；點兩下握把回到底部正中間 ---------- */
   const LP='ntut_quiet_pos';
@@ -4269,7 +4270,7 @@ const KBDATA=[];
   /* ---------- 上課中：老師每講完一段，Haiku 預先寫 4 個學生可能的回應 ---------- */
   const SYS='你替一位在圖書館上課、不能開口的大學生，預先寫好他可能想回老師的話，讓他用點的。只輸出 JSON：{"o":[{"l":"按鈕上的短字（最多 14 字）","t":"送給老師的完整一句話（學生口吻，最多 45 字）"}]}，剛好 4 個，彼此不同。\n規則：\n1. 老師最後問了問題（要他回答、選擇或計算）：其中一個是正確或最合理的回答（要真的寫出答案，不是「我知道」），一個是常見的錯誤或只對一半的回答（看起來要像真的，不要標示對錯），一個是「我不確定，給我一點提示」這類，一個是追問或請老師換個方式。四個的順序要打亂。\n2. 老師在問要不要照大綱／可不可以／要從哪裡開始：給「好，就照這樣開始」、「從第 N 個開始」、「我想改成……（具體）」、「先講考試會考的重點」這類。\n3. 老師沒問問題：給和剛剛內容直接相關、具體的選擇，例如：繼續下一個重點、針對某個具體名詞說「X 是什麼意思？」、請他舉例或畫圖、出一題考我、換更簡單的講法。不要空泛。\n4. 不要和「已經給過的選項」重複。繁體中文（台灣用語），專有名詞可中英並列（國文不用英文）。';
   function pj(t){t=String(t||'');const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)return null;try{return JSON.parse(t.slice(a,b+1));}catch(e){return null;}}
-  async function make(more){if(!Q.on)return;const my=++gen;stage='live';moreB.style.display='';
+  async function make(more){if(!Q.on)return;if(!more&&window.__qlive&&!__qlive().want)return;/* 按了結束上課，老師最後那段才收尾：不再把上課的選項叫回來 */const my=++gen;stage='live';moreB.style.display='';
     head(more?'換一批…':'想怎麼回老師？點一下，或按「打字」');
     if(!ckey()){const pool=GENERIC.slice();if(more)pool.push(pool.shift(),pool.shift());shown=pool.slice(0,4).map(([l,t])=>({l,t}));chips(shown.map(o=>[o.l,o.t]));return;}
     if(shown.length)opts.classList.add('old');else msg('正在想你可能的回應…');let hist='';try{hist=(window.__log?__log.since(Date.now()-20*60000):[]).slice(-6).map(e=>(e.u?'學生：'+e.u.slice(0,120)+'\n':'')+(e.m?'老師：'+e.m.slice(-300):'')).join('\n');}catch(e){}
@@ -4277,7 +4278,7 @@ const KBDATA=[];
     try{const r=await window.__claude.call({system:SYS,messages:[{role:'user',content:(hist?'最近的對話：\n'+hist+'\n\n':'')+'老師最後講的這一段：\n'+lastM.slice(-700)+(prev.length?'\n\n已經給過的選項：'+prev.join('、'):'')}],max_tokens:600,m:HK,effort:'low',task:'quiet',tag:'安靜模式選項',timeout:12000});
       const j=pj(r.text);if(j&&Array.isArray(j.o))out=j.o.filter(o=>o&&o.l).map(o=>({l:String(o.l).slice(0,24),t:String(o.t||o.l).slice(0,120)})).slice(0,4);}catch(e){console.warn('[quiet] options',e);}
     if(my!==gen)return;opts.classList.remove('old');
-    if(!out.length){out=GENERIC.slice(0,4).map(([l,t])=>({l,t}));head('（選項產生失敗，先用通用的）');}
+    if(!out.length){out=GENERIC.slice(0,4).map(([l,t])=>({l,t}));head('想怎麼回老師？點一下，或按「打字」');}
     shown=out;chips(shown.map(o=>[o.l,o.t]));if(document.body.classList.contains('qmin')){mini.classList.remove('new');void mini.offsetWidth;mini.classList.add('new');mini.querySelector('span').textContent='有新的回答選項';}}
 
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
