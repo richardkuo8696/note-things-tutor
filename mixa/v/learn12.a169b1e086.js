@@ -224,6 +224,8 @@
   #lnSay{position:fixed;z-index:28;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 12px);right:68px;display:flex;gap:8px;opacity:0;visibility:hidden;pointer-events:none;translate:0 -6px;transition:opacity .25s,translate .35s cubic-bezier(.2,.8,.2,1),visibility 0s .3s}
   #lnSay.on{opacity:1;visibility:visible;pointer-events:auto;translate:0 0;transition:opacity .25s,translate .35s cubic-bezier(.2,.8,.2,1),visibility 0s}
   #lnSay:not(.done) :nth-child(n+3),#lnSay.done :nth-child(-n+2){display:none!important}
+  #lnSay:has([aria-busy]){opacity:0!important;pointer-events:none!important;transition:opacity .09s!important}   /* 進度由「整理重點中」那顆說，兩顆不要疊在一起 */
+  #clovF .lnFx,#clovF:not(.lnAll) .lnFm{display:none!important}
   #lnSay .lnPill{height:44px;padding:0 16px;font-size:14px;border-radius:14px}html:is(.lnS,.lnZ) #lnSay{opacity:0;visibility:hidden;pointer-events:none}
   /* 解題列（提示、下一步、答案）：平板原本固定在底部 96px，正好壓在麥克風後面按不到 → 放到右上「⋯」旁邊，解題時一直都在 */
   html.ln body:not(.v15m) #solveBar#solveBar{left:auto!important;bottom:auto!important;width:auto!important;transform:none!important;top:12px;right:68px;height:44px;z-index:28;gap:10px;padding:0}
@@ -451,7 +453,17 @@
   const sy = el('div', 'lnSay', '<button type="button" class="lnPill w">看不懂</button><button type="button" class="lnPill w">慢一點</button><button type="button" class="lnPill w">課堂重點</button><button type="button" class="lnPill">換題目</button>'); sy.setAttribute('role', 'group'); sy.setAttribute('aria-label', '跟老師說'); B.append(sy);
   sy.children[0].onclick = () => say('我看不懂這裡，換更簡單的方式再講一次。'); sy.children[1].onclick = () => say('請講慢一點。');
   /* 下課後：以前畫面停在最後一張圖，找不到回首頁的路 → 同一個位置換成「課堂重點」「換題目」 */
-  sy.children[2].onclick = () => { const b = [...document.querySelectorAll('#rail button')].find(b => /筆記/.test(b.title || b.getAttribute('aria-label') || '')); if (b) b.click(); };
+  /* 課堂重點：這堂有整理好的就直接打開；沒有就現在整理（以前短一點的課按下去只看到「還沒有筆記」，走進死路）。
+     超過 8 分鐘的課，結束時本來就會自動整理，先等它，不重複叫 */
+  let on0 = 0, off0 = 0, sum = false; const newest = () => { try { return Math.max(0, ...JSON.parse(localStorage.getItem('ntut_notes') || '[]').map(n => +n.t || 0)); } catch (e) { return 0; } };
+  const railN = () => { const b = [...document.querySelectorAll('#rail button')].find(b => /筆記/.test(b.title || b.getAttribute('aria-label') || '')); if (b) b.click(); };
+  sy.children[2].onclick = async () => { const b = sy.children[2], has = () => on0 && newest() > on0, openN = () => { railN(); if (has()) setTimeout(() => { const o = document.querySelector('#clovB .it button'); if (o) o.click(); }, 60); }; if (sum) return; if (!on0 || has()) return openN();
+    const K = window.__claude; if (!K || !K.tool) return railN(); sum = true; b.textContent = '整理中…'; b.setAttribute('aria-busy', 'true'); let r = '';
+    try { if (off0 - on0 >= 480000) for (let i = 0; i < 60 && !has() && Date.now() - off0 < 45000; i++) await new Promise(z => setTimeout(z, 500)); if (has()) openN(); else r = String(await K.tool('lesson_summary', { scope: 'today', output: 'note' })); } catch (e) { r = '失敗'; }
+    sum = false; b.removeAttribute('aria-busy'); b.textContent = r && !/^已整理/.test(r) ? (/還沒有/.test(r) ? '還沒有內容' : '沒整理成，再按一次') : '課堂重點'; if (b.textContent !== '課堂重點') setTimeout(() => { if (!sum) b.textContent = '課堂重點'; }, 4000); };
+  /* 重點視窗底下原本一排七顆：留「在畫面上講解」「存成 PDF」，其他收進「更多」；「關閉」跟右上的叉叉重複，不放 */
+  const ft = $('clovF'); if (ft) new MutationObserver(() => { const b = [...ft.children], t = x => x.textContent.trim(), g = b.find(x => t(x) === '在畫面上講解'); if (!g || g.dataset.ln) return; g.dataset.ln = 1; ft.classList.remove('lnAll'); const pdf = b.find(x => t(x) === '存成 PDF');
+    b.forEach(x => { x.classList.remove('pri'); if (x !== g && x !== pdf) x.classList.add(x.tagName === 'SPAN' || t(x) === '關閉' ? 'lnFx' : 'lnFm'); }); g.classList.add('pri'); const o = el('button', '', '更多'); o.type = 'button'; o.className = 'lnFo'; o.onclick = e => { e.stopPropagation(); ft.classList.add('lnAll'); o.remove(); }; ft.prepend(g); if (pdf) g.after(pdf); ft.append(o); }).observe(ft, { childList: true });
   let sent = false; const goHome = () => { const o = $('sbOv'), i = $('idle'); if (!o || !i || live()) return; if (zoomed) unzoom(); hide(); P = null; geoK = ''; { const c = document.querySelector('#inkBar button[data-t=clear]'); if (c) c.click(); } o.style.display = 'none'; if (i.classList.contains('off')) { i.classList.remove('off'); sent = true; } try { window.__u2home(); } catch (e) {} tick(); };
   sy.children[3].onclick = goHome;
   let zoomed = null; const act = el('div', 'lnAct', '<button type="button" class="lnPill">看不懂</button><button type="button" class="lnPill w">換個畫法</button><button type="button" class="lnPill w">縮回</button>'); B.append(act);
@@ -483,6 +495,7 @@
   const lastSay = () => { try { const T = window.__triLive.turn; return T && T.why === '學生說話' ? String(T.utt || '').trim().replace(/[。．.]$/, '') : ''; } catch (e) { return ''; } };
   const headline = () => { if (!live()) return '今天想搞懂什麼？'; const Q = window.__solve; if (Q && (Q.on || Q.state === 'solving')) return Q.title ? '我看到了：' + Q.title : '正在看你的照片'; const t = lastSay() || (tap && Date.now() - tap.at < 20000 ? tap.t : ''); if (t && !lastSay()) return t.length > 34 ? t.slice(0, 33) + '…' : t; return !waiting() || !t ? '我在聽，直接說' : t.length > 34 ? t.slice(0, 33) + '…' : t; };
   function tick() {
+    { const v = live(); if (v && !(on0 > off0)) on0 = Date.now(); else if (!v && on0 > off0) off0 = Date.now(); }
     if (H.classList.contains('u2off')) return; listenBars(); navBack();
     const ho = homeOn(); if (home.classList.contains('on') !== ho) { home.classList.toggle('on', ho); if (ho) { shots = []; curKey = ''; hide(); geoK = ''; } kick(); }
     /* 開始聽了、老師還沒開始畫：標題留著，不要變成一片空白 */

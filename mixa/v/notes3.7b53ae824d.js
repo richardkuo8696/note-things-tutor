@@ -396,8 +396,8 @@
   const placeGlow = () => { const W = innerWidth, Hh = innerHeight, w = glow.offsetWidth || 320, h = glow.offsetHeight || 90; const p = penAt || { x: W / 2, y: Hh / 3 };
     let x = clamp(p.x + 18, 8, W - 40 - w), y = clamp(p.y - h - 18, 8, Hh - 8 - h); if (y < 70) y = clamp(p.y + 24, 8, Hh - 8 - h);
     glow.style.transformOrigin = `${clamp(p.x - x, 0, w)}px ${clamp(p.y - y, 0, h)}px`; glow.style.left = x + "px"; glow.style.top = y + "px"; };
-  const renderGlow = (turn, busy) => { const t = (turn && turn.text) || ""; const wasBusy = glow.classList.contains("busy"); glow.classList.toggle("busy", busy && !t); glow.classList.toggle("full", glowFull);
-    const n = numOf(t); gNum.textContent = busy && !t ? "Claude 正在算…" : glowFull ? (n ? "答案：" + n : "") : (n || "（沒有數字，按「完整」看回答）");
+  const renderGlow = (turn, busy) => { const t = (turn && turn.text) || ""; const wasBusy = glow.classList.contains("busy"); glow.classList.toggle("busy", busy && !t);
+    const n = numOf(t), full = glowFull || !!t && !n; glow.classList.toggle("full", full); $("ngMode").hidden = !n; $("ngMode").style.display = n ? "" : "none"; gNum.textContent = busy && !t ? "老師在看…" : full ? (n ? "答案：" + n : "") : n;
     gTxt.textContent = t; $("ngMode").textContent = glowFull ? "只看數字" : "完整";
     if (wasBusy && !(busy && !t)) anim(gNum, [{ opacity: 0, transform: "translateY(6px) scale(.96)" }, { opacity: 1, transform: "none" }]); };
   $("ngMode").onclick = () => { glowFull = !glowFull; const st = window.__hnqAsk?.get(); renderGlow(st?.turns.find((x) => x.id === glowPinned), st?.busy); setTimeout(layout, 30); };
@@ -968,7 +968,7 @@ ${ans}`;
     /* 編輯列：物件上方或下方，選不會碰到題目卡、工具列的那一邊 */
     const bw = Math.min(imgBar.offsetWidth || 260, innerWidth - 16), bl = clamp(X + w / 2 - bw / 2, 8, innerWidth - bw - 8); const blockers = [card.classList.contains("min") || card.hidden ? null : cardRect(), rectOf(q('nav[aria-label="工具列"]'))].filter(Boolean);
     const cands = [Y - 52, Y + h + 12].filter((t) => t > 8 && t < innerHeight - 52); const okT = cands.find((t) => !blockers.some((o) => hit({ l: bl, r: bl + bw, t, b: t + 44 }, o, 2)));
-    imgBar.style.left = bl + "px"; imgBar.style.top = (okT ?? cands[0] ?? Math.min(innerHeight - 52, Y + h + 12)) + "px"; }
+    imgBar.style.left = bl + "px"; { const v = rectOf(q('nav[aria-label="工具列"]')), nb = v && v.r - v.l > v.b - v.t && v.t < innerHeight / 2 ? v.b : 0; imgBar.style.top = (okT ?? clamp(Math.max(Y, nb) + 14, 8, innerHeight - 60)) + "px"; }; }
   /* 拖曳中：先把頁面上的那張拿掉（同一個復原步驟），只顯示預覽，放開再放回去 */
   const liveStart = () => { if (!IE || IE.live) return; imgBox.classList.add("live"); const pg = ed.doc.page(IE.pid); const bl = blocksOf(pg).slice(); bl.splice(IE.idx, 1); setBlocks(pg, bl, IE.key); IE.live = true; };
   function commitImg() { imgBox.classList.remove("live"); if (!IE || !IE.live) return; const pg = ed.doc.page(IE.pid); if (!pg) { IE.live = false; return; } const bl = blocksOf(pg).slice(); bl.splice(Math.min(IE.idx, bl.length), 0, { ...IE.blk }); setBlocks(pg, bl, IE.key); IE.live = false; }
@@ -1009,15 +1009,15 @@ ${ans}`;
     else if (a === "done") imgEditMode(false);
     else if (a === "edit" && IE?.blk.kind === "text") { const pid = IE.pid, idx = IE.idx; imgEditMode(false); setTimeout(() => editTextBox(pid, idx), 60); } };
   /* 文字方塊：打字的文字，放在紙上（筆跡下面），可以移動、縮放、改字；字跟手寫一樣是深色 */
-  function newTextBox() { if (!ed) return; const pid = curPid(), G = geo(pid); if (!G) return; const W = G.page.width, Hh = G.page.height; const [cx, cy] = G.toP(innerWidth / 2, innerHeight * 0.4);
+  function newTextBox(put) { if (!ed) return; put = typeof put === "string" ? put.slice(0, 3000) : ""; const pid = curPid(), G = geo(pid); if (!G) return; const W = G.page.width, Hh = G.page.height; const [cx, cy] = G.toP(innerWidth / 2, innerHeight * 0.4);
     const w = 0.5, size = 15, x = clamp(cx / W - w / 2, 0.02, 1 - w - 0.02); let y = clamp(cy / Hh, 0.02, 0.9);
-    try { const bh = estTxtH("文字", size, w * W) / Hh, pad = 14 / Hh, x0 = x * W - 10, x1 = (x + w) * W + 10, B = [];
+    try { const bh = estTxtH(put || "文字", size, w * W) / Hh, pad = 14 / Hh, x0 = x * W - 10, x1 = (x + w) * W + 10, B = [];
       for (const st of G.page.strokes || []) { let a = 1e9, b2 = -1e9, l = 1e9, r = -1e9; for (const q of st.points || []) { if (q.y < a) a = q.y; if (q.y > b2) b2 = q.y; if (q.x < l) l = q.x; if (q.x > r) r = q.x; } if (r >= x0 && l <= x1) B.push([a / Hh, b2 / Hh]); }
       for (const k of blocksOf(G.page)) if (k.x * W <= x1 && (k.x + k.w) * W >= x0) B.push([k.y, k.y + (k.h || 0)]);
       const free = (y0) => { let yy = y0; for (let g = 0; g < 400; g++) { const hit = B.find(([a, b2]) => b2 + pad > yy && a - pad < yy + bh); if (!hit) return yy; yy = hit[1] + pad; } return null; };
       const top0 = (window.__nqTopY?.() ?? 28) / Hh; let f = free(y); if (f == null || f + bh > 0.96) f = free(Math.max(0.02, top0)); if (f != null && f + bh <= 0.96) y = f; } catch (_) {}
-    const blk = { kind: "text", x, y, w, h: estTxtH("文字", size, w * W) / Hh, text: "文字", size, dark: true }; const key = "tb" + Date.now();
-    setBlocks(G.page, [...blocksOf(G.page), blk], key); try { const [, sy] = G.toS(0, y * Hh); if (sy < 70 || sy > innerHeight * 0.7) { ed.panBy(0, innerHeight * 0.35 - sy); } } catch (_) {} setTimeout(() => editTextBox(pid, blocksOf(ed.doc.page(pid)).length - 1, key, true), 40); }
+    const blk = { kind: "text", x, y, w, h: estTxtH(put || "文字", size, w * W) / Hh, text: put || "文字", size, dark: true }; const key = "tb" + Date.now();
+    setBlocks(G.page, [...blocksOf(G.page), blk], key); try { const [, sy] = G.toS(0, y * Hh); if (sy < 70 || sy > innerHeight * 0.7) { ed.panBy(0, innerHeight * 0.35 - sy); } } catch (_) {} setTimeout(() => editTextBox(pid, blocksOf(ed.doc.page(pid)).length - 1, key, !put), 40); }
   function editTextBox(pid, idx, key, fresh) { const G = geo(pid); if (!G) return; let pg = ed.doc.page(pid); const b = blocksOf(pg)[idx]; if (!b || b.kind !== "text") return; key = key || "tb" + Date.now();
     const W = G.page.width, Hh = G.page.height; const [X, Y] = G.toS(b.x * W, b.y * Hh); const fs = (b.size || 15) * G.s;
     const bl = blocksOf(pg).slice(); bl.splice(idx, 1); setBlocks(pg, bl, key);
@@ -2587,7 +2587,7 @@ aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11),#nqLook .sh,.nq3 .sh{
     mm.addEventListener("click", (e) => { const b2 = e.target.closest("[data-l]"); if (!b2) return; closeM(); const l = b2.dataset.l; if (l === "__find") return window.__nqFind?.(); if (l.startsWith("__")) return (window.__nqMoreExtra || []).find((x) => x[0] === l)?.[3]?.(); root.classList.add("nq-moreopen"); q(`nav[aria-label="工具列"] button[aria-label="${l}"]`)?.click(); setTimeout(() => root.classList.remove("nq-moreopen"), 400); });
     document.addEventListener("pointerdown", (e) => { if (mm.classList.contains("on") && !e.target.closest?.("#nqMoreM,#nqMore")) closeM(); }, true);
     const ensure = () => { const nav = q('nav[aria-label="工具列"]'); if (!nav) return; if (!nav.contains(mb)) { const last = nav.querySelector('button[aria-label="收起工具列"]'); last ? nav.insertBefore(mb, last) : nav.appendChild(mb); } if (seen !== nav) { seen = nav; new MutationObserver(mark).observe(nav, { attributes: true, attributeFilter: ["aria-pressed"], subtree: true }); mark(); } };
-    let seen = null; const dots = mb.innerHTML; let cur = ""; const mark = () => { const a = MORE.map((l) => q(`nav[aria-label="工具列"] button[aria-label="${l}"][aria-pressed="true"]`)).find(Boolean), k = a ? a.getAttribute("aria-label") + a.innerHTML : ""; if (k === cur) return; cur = k; mb.innerHTML = a ? a.querySelector("svg").outerHTML : dots; mb.toggleAttribute("data-use", !!a); mb.title = a ? "正在用：" + a.getAttribute("aria-label") : "更多工具"; };
+    let seen = null; const dots = mb.innerHTML; let cur = ""; const mark = () => { const a = MORE.map((l) => q(`nav[aria-label="工具列"] button[aria-label="${l}"][aria-pressed="true"]`)).find(x => x && !x.getClientRects().length), k = a ? a.getAttribute("aria-label") + a.innerHTML : ""; if (k === cur) return; cur = k; mb.innerHTML = a ? a.querySelector("svg").outerHTML : dots; mb.toggleAttribute("data-use", !!a); mb.title = a ? "正在用：" + a.getAttribute("aria-label") : "更多工具"; };
     { const st = document.createElement("style"); st.textContent = "#nqMore[data-use]{opacity:1!important;color:var(--gdLn,var(--acc,#0a84ff))!important;background:var(--gdP,var(--acc-soft,rgba(127,127,127,.14)))!important;box-shadow:inset 0 0 0 1.5px var(--gdLn,var(--acc,#0a84ff))!important;border-radius:14px}"; document.head.appendChild(st); }
     { let k = 0; const early = () => { ensure(); if (!seen && k++ < 200) setTimeout(early, 50); }; early(); } /* 工具列一出現就放進去；以前要等 0.6～1.5 秒才長出來，整條工具列會跳一下 */
     setInterval(ensure, 1500); setTimeout(ensure, 600); }

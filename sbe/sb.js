@@ -1232,7 +1232,7 @@
       let P = SB.panels.get(id);
       if (!P) { const e = document.createElement('div'); e.className = 'panel'; const inner = document.createElement('div'); inner.className = 'inner'; e.appendChild(inner);
         const cap = F.cur.get(id) && F.cur.get(id).cap; if (cap) { const c = document.createElement('div'); c.className = 'cap'; if (SB.mtSet) SB.mtSet(c, cap); else c.textContent = cap; e.appendChild(c); }
-        stage.insertBefore(e, hl); P = { el: e, inner, box: { x: bx, y: by, w: bw, h: bh }, s, ox, oy, node: null, st: { x: bx, y: by, w: bw, h: bh, tx: PAD - ox * s, ty: PAD - oy * s, sx: s, sy: s } }; SB.panels.set(id, P);
+        stage.insertBefore(e, hadOld && stage.querySelector('.panel:not([data-dead])') || hl);   /* 新卡片放在舊卡片下面：舊的滑到旁邊時才不會隔著半透明的新卡片，兩張圖疊在一起 */ P = { el: e, inner, box: { x: bx, y: by, w: bw, h: bh }, s, ox, oy, node: null, st: { x: bx, y: by, w: bw, h: bh, tx: PAD - ox * s, ty: PAD - oy * s, sx: s, sy: s } }; SB.panels.set(id, P);
         Object.assign(e.style, { left: bx + 'px', top: by + 'px', width: bw + 'px', height: bh + 'px' }); e.style.opacity = 0; tween(.55, p => { e.style.opacity = Math.min(1, p * 1.6); e.style.transform = p >= 1 ? '' : `translateY(${(1 - p) * 18}px) scale(${.95 + .05 * back(p)})`; }, order * .22 + (hadOld ? .08 : 0), out); }   /* 新面板：淡入＋微微浮上來 */
       else { /* 舊面板換位置／換大小：框和裡面的圖用同一段時間、同一條曲線一起走。st＝這一刻的框與內容縮放 */
         const st1 = { x: bx, y: by, w: bw, h: bh, tx: PAD - ox * s, ty: PAD - oy * s, sx: s, sy: s }, st0 = P.at || P.st || st1, mv = P.mv = {}, nw = F.rendered[id] && !(P.node && P.node.__src === F.rendered[id].node), whole = nw && P.node && P.spec === JSON.stringify(F.cur.get(id)) && P.rw > 0 && P.rh > 0; P.st = st1;
@@ -1287,7 +1287,7 @@
     const svgs = q => [...(q.tagName === 'svg' ? [q] : []), ...q.querySelectorAll('svg')].filter(v => !v.ownerSVGElement), T0 = keepT && old ? svgs(old).map(v => { try { return v.getCurrentTime(); } catch (_) { return 0; } }) : null;
     inner.appendChild(node); if (T0) svgs(node).forEach((v, i) => { try { v.setCurrentTime(T0[i] || 0); } catch (_) { } });   /* 只是框變了、內容沒變：動畫接著原本的時間走，不要整張空白再從頭畫一次 */
     P.node = node; inner.style.transform = old && fr ? tf4(fr.a0) : tf(s, P.ox || 0, P.oy || 0);   /* 量位置時就用「起點」的縮放：以前用終點的縮放量、卻從起點的縮放開始動，每個東西都差一截，曲線跟座標軸錯開、跑出框 */
-    if (old && fr && fr.whole) {  tween(.22, p => ghost.style.opacity = 1 - p); SB.tweens.push({ t0: SB.time + .24, dur: .01, fn: p => { if (p >= 1) ghost.remove(); } }); return; }   /* 內容沒變：整張圖當一個整體縮放，裡面的東西不各自動、也不重畫 */
+    if (old && fr && fr.whole) { ghost.remove(); return; }   /* 舊的那份立刻拿掉：新的一份從同一個位置、同樣大小接著走；以前慢慢淡出，標題和曲線的名字會疊成兩份 */   /* 內容沒變：整張圖當一個整體縮放，裡面的東西不各自動、也不重畫 */
     const cut = old && fr && fr.kz < .92 && ![...keyed(node).keys()].some(k => oldPos.has(k) && !k.startsWith('tx:'));   /* 舊的比較大、又對不到同一個東西：先收掉舊的再讓新的進來，不要大小兩份疊在一起 */
     if (cut) { node.style.opacity = 0; tween(.22, p => node.style.opacity = p >= 1 ? '' : p, .1, out); }
     if (ghost) { const g = ghost; tween(cut ? .14 : .3, p => g.style.opacity = 1 - p); SB.tweens.push({ t0: SB.time + .32, dur: .01, fn: p => { if (p >= 1) g.remove(); } }); }
@@ -1321,8 +1321,10 @@
     }
     // 沒對到的：依文件順序一筆一筆畫出來
     const loose = [...node.querySelectorAll('path,line,polyline,polygon,circle,ellipse,rect,text,.texl,td,th,div[data-k]')].filter(e => !e.closest('defs,marker,[data-late]') && ![...newMap.values()].some(m => oldPos.has(m.dataset ? m.dataset.k : '') && m.contains(e)));
-    const nItems = loose.length; const span = Math.min(2.2, .5 + nItems * .03);
-    loose.forEach((e, i) => { const d = order * .3 + span * i / Math.max(1, nItems); drawOn(e, d); });
+    /* 座標軸和格線跟著卡片一起淡入，曲線才接著畫：以前格線、軸線也排隊一筆一筆描，新卡片會空白半秒多 */
+    const isAx = e => e.closest && e.closest('[data-k="axes"],[data-k="grid"]'), axs = loose.filter(isAx), ink = axs.length ? loose.filter(e => !isAx(e)) : loose; axs.forEach(e => { const ot = opT(e); e.style.opacity = 0; tween(.35, p => e.style.opacity = p >= 1 ? '' : p * ot, order * .22, out); });
+    const nItems = ink.length; const span = Math.min(2.2, .5 + nItems * .03);
+    ink.forEach((e, i) => { const d = order * .3 + (axs.length ? .15 : 0) + span * i / Math.max(1, nItems); drawOn(e, d); });
     /* data-late：畫完才淡入的一層（例如電路的電流流動小點），不跟著描線 */
     node.querySelectorAll('[data-late]').forEach(e => { if ([...newMap.values()].some(m => oldPos.has(m.dataset ? m.dataset.k : '') && m.contains(e))) return; e.style.opacity = 0; tween(.6, p => e.style.opacity = p >= 1 ? '' : p, order * .3 + span + .15, out); });
   }

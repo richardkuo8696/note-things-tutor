@@ -853,10 +853,18 @@ const SBV=(()=>{
   const STEP_RE=/（解題第 \d+ 步/;
   function svTxt(job){const S=window.__solve;if(!S||!(S.on||S.state==='solving')||LSG('mixa_solve')==='0'||!window.__solveSay||job.fine)return null;
     if(S.plan&&STEP_RE.test(job.req))return {only:true,t:'\n\n【拍照解題】'+S.core()+'\n老師正在用聲音講這一步，你只負責畫。只寫 1 格 frames，把上面要求的這一步一次畫完整；say 照抄這一步的重點（不會念出來）。不要畫後面的步驟、不要自己重算，不寫 ask、plans、sec_done。'};
+    /* 連線慢，題目先算好了老師才開口：讀完題直接問要從哪裡下手 */
+    if(S.plan&&!S.cur&&!S.hints&&/我上傳了圖片/.test(job.req))return {only:true,t:'\n\n【學生剛傳來一道題目的照片】'+S.core()+'\n用 1～2 格把題目描述的情境畫出來（題目給的物體、數值、條件都標出來，要求的量標問號），say 用一兩句口語說這題在講什麼、要求什麼。不要解、不要說答案、不寫 plans。ask 寫「你覺得要先從哪裡下手？」。'};
     if(!S.plan)return S.state==='solving'?{only:true,t:'\n\n【學生剛傳來一張照片】先看照片。如果是一道要解的題目：用 1～2 格把題目描述的情境畫出來（題目給的物體、數值、條件都標出來，要求的量標問號），say 用一兩句口語說這題在講什麼、要求什麼，最後一句說「我先把它算一遍，你也想想看。」。不要解、不要說答案，不寫 ask、plans。如果不是題目：用一格說你看到什麼，ask 問他想怎麼學。'}:null;
     return {t:'\n\n【拍照解題：正在解的這題】（這份解法已經驗算過，數字、步驟、答案都以它為準，不要自己重算、不要說你有這份資料）\n'+S.full()+'\n'+S.progress()+'\n學生說出答案或想法：對照上面判斷。對就具體稱讚，接著往下一步；錯就說哪裡不對、為什麼，ask 讓他再試，不要直接說答案。一次只推進一步。講完第幾步，就在 JSON 最外層加 "step":那一步的號碼。'+(S.cur>=S.plan.steps.length?'這題已經講完：他要類似題，就換數字出一題新的讓他做。':'')+'學生問的跟這題無關，就照他說的回答，不用拉回這題，也不寫 step。不寫 plans。'};}
+  /* 批改平板作答（12/22 夜）：出題時的題目和答案只有大腦知道，負責批改講解的分鏡老師只看得到照片。現在一起帶上 */
+  function qzTxt(job){const m=/(?:第 (\d+) 題)?的手寫作答圖片/.exec(job.req),Z=window.__mixQz;if(!m||!Z||Date.now()-Z.t>7200000)return '';const it=m[1]&&Z.items[m[1]-1]?[Z.items[m[1]-1]]:Z.items;
+    return '\n\n【批改】老師剛才出的題目'+(it.length>1?'（照圖片判斷他寫的是哪一題）':'')+'：'+it.map((x,i)=>(it.length>1?'\n'+(i+1)+'. ':'')+String(x.q||'').slice(0,600)+'\n　參考答案：'+String(x.a||'').slice(0,900)).join('')+'\n先看懂他每一行寫什麼，再跟參考答案對照（參考答案有疑問就自己重算）。第一句先說對或錯；錯就指出是哪一行、為什麼，把那一行寫在畫面上標出來。看不清楚就說哪裡看不清楚，不要猜。';}
+  /* 深度模式（12/22 夜）：按了「深度」其實沒有用。根因：規則只寫在大腦的提示裡，MIX A 現在邊畫邊講的都是分鏡老師，它從來沒收到。mixa_deep=0 關 */
+  function deepTxt(){let on=false;try{on=!!(V15.deep&&V15.deep.on);}catch(e){}if(!on||LSG('mixa_deep')==='0')return '';
+    return '\n\n【深度模式（學生自己打開的）】他要學得深、學得透，不只直覺和結論。每個新觀念照這個順序分好幾段走完（看「已經講過」判斷走到哪，這段只做下一步，不要一段塞完）：為什麼需要它、解決什麼問題 → 定義 → 完整推導或證明，式子一條一條寫在畫面上，每一步說為什麼可以這樣做，不跳步 → 一題基本題一步一步算 → 一題變化題（換條件、特殊情況或反例）→ 常見錯誤 → 用 ask 問一個「為什麼」的問題確認他真的懂。推到關鍵的一步，用 ask 問他下一步會是什麼。學生要簡單一點、要跳過或換主題，就照他的。不用宣布深度模式。';}
   /* 「給老師看」（筆記這一頁的截圖）：window.__v15.showImg(jpegBase64)。只給接下來這一段、和 5 分鐘內又提到筆記的那幾段看；不當成講義抄寫切題。之後上傳新照片就以新的為準。 */
-  let SHOW=null;V15.showImg=d=>{SHOW=d?{d:String(d).replace(/^data:[^,]*,/,''),t:Date.now(),n:0}:null;tlog('筆記','學生把筆記這一頁給老師看');};
+  let SHOW=null;V15.showImg=d=>{SHOW=d?{d:String(d).replace(/^data:[^,]*,/,''),t:Date.now(),n:0}:null;try{const L=window.__triLive;if(SHOW&&L)L.send(JSON.stringify({realtimeInput:{video:{data:SHOW.d,mimeType:'image/jpeg'}}}));}catch(e){}   /* 大腦那邊也要看得到，不然它接話時會沒看就評 */tlog('筆記','學生把筆記這一頁給老師看');};
   const showFor=(req,stu)=>{if(!SHOW||Date.now()-SHOW.t>300000||(V15.lastImg&&V15.lastImg.t>SHOW.t)){SHOW=null;return '';}return (!SHOW.n&&Date.now()-SHOW.t<60000&&stu)||/筆記|這一?頁|我寫|寫的|手寫/.test(stu)?SHOW.d:'';};
   const imgNote=img=>SHOW&&img===SHOW.d?'（上面是學生筆記本這一頁的截圖，手寫的字和圖是他自己寫的。先看懂他寫了什麼，說話時指明是哪一行、哪個式子；看不清楚就說看不清楚，不要猜）\n':'（上面是學生上傳的照片）\n';
   function prep(job,a,prevA,hctx){
@@ -866,7 +874,7 @@ const SBV=(()=>{
       const kTxt=kIds.length?'\n\n上一段最後還在畫面上的面板（換到這段時會收掉）：'+kIds.map(id=>{const p=kp[id];return id+'（'+(p.kind||'')+(p.cap?'「'+p.cap+'」':'')+'：'+JSON.stringify(p).replace(/"(kind|cap|id|pin)":"?[^,"]*"?,?/g,'').slice(0,70)+'）';}).join('；')+'\n這段還要邊看它邊講（例如剛列的矩陣、電路、題目），就在第 0 格加 "keep":["那塊的 id"]：引擎會把它縮小放在角落留著，不用重畫（這段裡它的 id 是 k_原id，不需要時 hide）。要接著在那張圖上演算或修改，就在這段重新 show 一樣的內容繼續畫，不要換成一張只寫結果的字卡。':'';
       const stu=stuOf(job.req),pin0=MAT.pin;if(MATON())matPick(stu,a);else MAT.pin=-1;a.matKeep=ORIG_RE.test(stu)||/第.{1,3}題/.test(stu);if(MAT.on&&!a.matMoved&&prevA&&prevA.matNext===MAT.cur&&MAT.cur<MAT.items.length)qPin(MAT.cur,'下一題');
       const pc=stu?paceOf(stu,prevA):null,go=stu&&OLON()&&!(MAT.on&&MAT.items.length)?goOf(stu):null;a.jump=go;const cv=covTxt(),sv=svTxt(job),mt=sv?'':matTxt(job),ot=sv||(MAT.on&&MAT.items.length)?'':olTxt(job,go).replace(/^\n\n【開課先給路線】[\s\S]*$/,m=>MAT.items.length?'':m),rt=(sv||(OLON()&&OL.secs)||MAT.on)?'':routeTxt();
-      const rx=rxOf(stu,prevA,pc,go,MAT.pin>=0&&MAT.pin!==pin0&&(a.matMoved||/題/.test(stu)&&stu.length<=16)?MAT.pin:null,a.matEnd);a.rx=rx;const prog=sv&&sv.only?sv.t:rxTxt(rx)+paceTxt(pc?pc.v:PACE.v)+upTxt()+hoTxt()+(sv?sv.t:'')+mt+ot+(rt?'\n\n這堂課的教學路線（參考，先看學生現在在哪一節，再往下一步推）：\n'+rt:'')+(cv?'\n\n這堂課已經講過（依序，最舊在前；不要重講，接著往下）：\n'+cv:'');
+      const rx=rxOf(stu,prevA,pc,go,MAT.pin>=0&&MAT.pin!==pin0&&(a.matMoved||/題/.test(stu)&&stu.length<=16)?MAT.pin:null,a.matEnd);a.rx=rx;const prog=sv&&sv.only?sv.t:rxTxt(rx)+paceTxt(pc?pc.v:PACE.v)+upTxt()+hoTxt()+(sv?sv.t:'')+qzTxt(job)+deepTxt()+mt+ot+(rt?'\n\n這堂課的教學路線（參考，先看學生現在在哪一節，再往下一步推）：\n'+rt:'')+(cv?'\n\n這堂課已經講過（依序，最舊在前；不要重講，接著往下）：\n'+cv:'');
       if(!DRY){if(pc)paceSet(pc.v);if(go!=null&&go!==OL.cur){tlog('大綱','學生說「'+stu.slice(0,14)+'」→ '+(go>=OL.secs.length?'大綱結束，做總複習':'換到第 '+(go+1)+' 節'));OL.cur=go;olDraw();}}
       const shw=showFor(job.req,stu);if(shw&&!DRY)SHOW.n++;const img=shw||(sv&&sv.only&&window.__solve.plan?null:V15.imgFor?V15.imgFor(job.req):null);const user='要畫的內容（老師的要求）：\n'+a.q+ctx+prog+kTxt+(hctx?'\n\n最近的對話（學生答對、答錯、說聽不懂都在這裡，依他的進度調整快慢）：\n'+String(hctx).slice(-2000):'')+cutTxt(!DRY);
       return {user,img,stu};}
