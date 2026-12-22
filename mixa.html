@@ -279,7 +279,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1530）
+/* Note Things Beta：三段式語音轉接層（build 1222.1531）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -363,6 +363,8 @@ function speakZH(src) {
     /* 負號／減號：前面是開頭、空白、等號、括號 → 負；兩邊是運算元 → 減；數字-數字 → 到（範圍） */
     if (c === '-' || c === '−' || c === '–') {
       const nx = s[i + 1] || '';
+      if (/\d/.test(prev) && /[\^_][{(]?-?\w+[)}]?$/.test(s.slice(0, i)) && /[0-9A-Za-z(]/.test(nx)) { put(i, 1, '減'); i++; continue; }   /* b^2-4ac */
+      if (/[A-Za-z]/.test(nx) && /[=＝(（]\s*$/.test(s.slice(0, i))) { put(i, 1, '負'); i++; continue; }   /* = -b */
       if (/\d/.test(nx) && (!prev || /[\s=(（，,：:＝]/.test(prev))) { put(i, 1, '負'); i++; continue; }
       if (/\d/.test(prev) && /\d/.test(nx) && /^[-−–]\d+(\.\d+)?\s*[=＝≈+×÷*]/.test(rest) || /[=＝+×÷*(]\s*\d+(\.\d+)?$/.test(s.slice(0, i)) && /\d/.test(nx)) { put(i, 1, '減'); i++; continue; }   /* 5-3=2 是減，3-5 天才是到 */
       if (/\d/.test(prev) && /\d/.test(nx) && c !== '−') { put(i, 1, '到'); i++; continue; }
@@ -397,7 +399,7 @@ function speakZH(src) {
     if (c === '_' && /[A-Za-z0-9α-ωΑ-Ω]/.test(prev) && (m = /^_\{?([A-Za-z]{1,4}[0-9]{0,2})\}?/.exec(rest))) { put(i, m[0].length, ' ' + m[1] + ' '); i += m[0].length; continue; }
     if (c === '_') { put(i, 1, ' '); i++; continue; }
     if (c === 'd' && !/[A-Za-z]/.test(prev) && (m = /^d([a-z])\/d([a-z])(?![A-Za-z])/.exec(rest))) { put(i, m[0].length, 'd ' + m[1] + ' d ' + m[2]); i += m[0].length; continue; }
-    if (c === 'N' && !/[A-Za-z]/.test(prev) && (m = /^NT\$? ?(\d{1,3}(?:,\d{3})+|\d+)(?! ?元)/.exec(rest))) { put(i, m[0].length, zhInt(m[1].replace(/,/g, '')) + '元'); i += m[0].length; continue; }
+    if (c === 'N' && !/[A-Za-z]/.test(prev) && (m = /^NT\$? ?(\d{1,3}(?:,\d{3})+|\d+)(?!\d)(?: ?元)?/.exec(rest))) { put(i, m[0].length, zhInt(m[1].replace(/,/g, '')) + '元'); i += m[0].length; continue; }
     /* 斜線：t/τ、V/R → 除以（km/h 這類單位前面已經換掉了） */
     if (c === '/' && /[A-Za-z0-9)）α-ωΑ-Ω]/.test(prev) && /[A-Za-z0-9(（α-ωΑ-Ω]/.test(s[i + 1] || '')) { put(i, 1, '除以'); i++; continue; }
     if (/[A-Za-z]/.test(c) && !/[A-Za-z]/.test(prev) && (m = /^([A-Za-z]+)/.exec(rest)) && ZH_WORDS[m[1].toLowerCase()] && (m[1] === m[1].toLowerCase() || m[1][0] === m[1][0].toUpperCase() && m[1].slice(1) === m[1].slice(1).toLowerCase())) {
@@ -521,7 +523,20 @@ const WAIT_RE = /(^|[。！？!?\n])\s*[^。！？!?\n]*(學生|使用者|對方
 /* 測試版：大腦換 Haiku 時（12/20 比較），它不會先在心裡想，會把打算直接寫成要念的話：「先呼叫 show 教下一個重點……畫面上要寫出……」。
    整句講到工具名稱、request、「畫面上要寫／畫」的就不是給學生聽的，拿掉（正式版不套用） */
 const TOOL_RE = /(^|[。！？!?\n])[^。！？!?\n]*(呼叫\s*(show|topic|read|cloud|search|ask|clear|工具)|\brequest\b|畫面上要(寫|畫|放|顯示|出現)|工具結果|tool_?(use|result)|show\s*[（(])[^。！？!?\n]*[。！？!?]?/gi;
-const speakable = t => { t = String(t); if (VAR()) t = t.replace(TOOL_RE, '$1'); t = t.replace(STAGE_RE, '').replace(META_RE, '').replace(WAIT_RE, '$1$6').replace(/\{=[^{}]*\}?/g, '').replace(/[{}]/g, ''); if (window.__vlab) { t = t.replace(/\\([a-zA-Z]+)/g, (m, c) => LTX[c] !== undefined ? LTX[c] : ''); ALIAS().forEach(([a, b]) => { t = t.split(a).join(b); }); }
+/* 念稿裡的 LaTeX → 中文念法。以前只把指令名稱拿掉，\frac{1}{2} 剩「12」、念成「十二」，\sqrt{3} 念成「三」 */
+const texSay = t => { if (!/\\|\$/.test(t)) return t;
+  const G = '\\{((?:[^{}]|\\{(?:[^{}]|\\{[^{}]*\\})*\\})*)\\}', one = x => /^[\w.πθαβ]*$/.test(x.trim()), wrap = x => { x = x.trim(); return one(x) ? x : '（' + x + '）'; };
+  t = t.replace(/\\\\/g, '，').replace(/\\(?:[,;:! ]|[()[\]])/g, m => /[()[\]]/.test(m) ? '' : ' ').replace(/\\(left|right|big|Big|bigg|Bigg|displaystyle|limits|quad|qquad)(?![a-zA-Z])/g, m => /quad/.test(m) ? '，' : '').replace(/(^|[=(＝$]\s*)-\s*(?=[a-zA-Z\\])/g, '$1負 ').replace(/\\%/g, '%').replace(/\$+/g, '');
+  t = t.replace(/\\(begin|end)\{[^{}]*\}/g, '');
+  for (let n = 0; n < 6; n++) { const o = t;
+    t = t.replace(new RegExp('\\\\[dt]?frac\\s*' + G + '\\s*' + G, 'g'), (m, a, b) => ' ' + b.trim() + ' 分之 ' + a.trim().replace(/^-/, '負') + ' ').replace(/\\[dt]?frac\s*(\d)\s*(\d)/g, ' $2 分之 $1 ')
+      .replace(new RegExp('\\\\sqrt\\s*\\[([^\\]]*)\\]\\s*' + G, 'g'), (m, a, b) => ' ' + a + ' 次根號 ' + b + ' ').replace(new RegExp('\\\\sqrt\\s*' + G, 'g'), (m, a) => '根號 ' + a.trim() + ' ')
+      .replace(new RegExp('\\\\(?:text|textbf|mathrm|mathbf|mathit|operatorname|rm|bf|boxed|underline|hat|widehat|tilde)\\*?\\s*' + G, 'g'), '$1').replace(new RegExp('\\\\(?:vec|overrightarrow)\\s*' + G, 'g'), '向量 $1 ').replace(new RegExp('\\\\(?:bar|overline)\\s*' + G, 'g'), '$1 bar ');
+    if (t === o) break; }
+  return t.replace(/\\lim\s*_\{?\s*([^{}\\]*?)\s*\\(?:to|rightarrow)\s*([^{}\s]*)\s*\}?/g, (m, a, b) => ' ' + a.trim() + ' 趨近 ' + b + ' 時的極限 ').replace(/\\int\s*_\{?([^{}^]*)\}?\s*\^\{?([^{}\s]*)\}?/g, '從 $1 到 $2 積分 ').replace(/\\sum\s*_\{?([^{}^]*)\}?\s*\^\{?([^{}\s]*)\}?/g, '從 $1 到 $2 加總 ')
+    .replace(/\^\s*\{?\\circ\}?/g, '°').replace(/\\prime/g, "'").replace(/\\int(?![a-zA-Z])/g, '積分 ').replace(/\\sum(?![a-zA-Z])/g, '總和 ').replace(/\\partial(?![a-zA-Z])/g, '偏 ').replace(/\\div(?![a-zA-Z])/g, '÷').replace(/\\(Rightarrow|implies)(?![a-zA-Z])/g, '，所以 ').replace(/\\(ne)(?![a-zA-Z])/g, '≠').replace(/\\(cdots|ldots|dots)(?![a-zA-Z])/g, '…').replace(/\\(rho|tau|varphi|epsilon|varepsilon|eta|nu|xi|psi|chi|kappa|zeta|Sigma|Phi)(?![a-zA-Z])/g, (m, c) => ({ rho: 'ρ', tau: 'τ', varphi: 'φ', epsilon: 'ε', varepsilon: 'ε', eta: 'η', nu: 'ν', xi: 'ξ', psi: 'ψ', chi: 'χ', kappa: 'κ', zeta: 'ζ', Sigma: 'Σ', Phi: 'Φ' })[c])
+    .replace(/_\{([^{}]*)\}/g, '_$1').replace(/\^\{([^{}]*)\}/g, (m, a) => /^[\w-]+$/.test(a) ? '^' + a : '^(' + a + ')'); };
+const speakable = t => { t = texSay(String(t)); if (VAR()) t = t.replace(TOOL_RE, '$1'); t = t.replace(STAGE_RE, '').replace(META_RE, '').replace(WAIT_RE, '$1$6').replace(/\{=[^{}]*\}?/g, '').replace(/[{}]/g, ''); if (window.__vlab) { t = t.replace(/\\([a-zA-Z]+)/g, (m, c) => LTX[c] !== undefined ? LTX[c] : ''); ALIAS().forEach(([a, b]) => { t = t.split(a).join(b); }); }
   /* 去掉 Markdown 記號前先看是不是算式：3*5 不能變 35、3~5 天不能變三十五天 */
   t = t.replace(/(\d\s?)\*(?=\s?\d)/g, '$1×').replace(/(\d\s?)~(?=\s?\d)/g, '$1～').replace(/(^|[^|])\|([A-Za-z0-9+\-−^²³ ]{1,12})\|(?!\|)/g, '$1$2 的絕對值');
   t = speakZH(t.replace(/[*#`|~]/g, '').replace(/\$+/g, '').replace(/\\[a-zA-Z]+/g, '').replace(/[\u{1F000}-\u{1FAFF}☀-➿]/gu, '')).text.replace(/([\u3400-\u9fff])[ \t]+(?=[\u3400-\u9fff])/g, '$1');   /* 12/21：數字轉中文後前後留的空格（「做功 六十 焦耳」）拿掉，避免念的時候在那裡停頓 */
@@ -531,7 +546,7 @@ const norm = t => String(t).replace(/[\s\p{P}\p{S}]/gu, '');
    現在：推回的句子長度要跟原句差不多，而且原句的字至少六成還在（同音字改掉的只是少數字）。 */
 const fixOK = (o, f) => { const a = Array.from(norm(o)), b = Array.from(norm(f)); if (!a.length || !b.length) return false; if (b.length > a.length * 1.3 + 6 || b.length < a.length * 0.6) return false;
   const m = new Map(); b.forEach(c => m.set(c, (m.get(c) || 0) + 1)); let k = 0; a.forEach(c => { const v = m.get(c); if (v) { k++; m.set(c, v - 1); } }); return k >= a.length * 0.6; };
-const HOLD_RE = /[0-9A-Za-z.,^_{}()+\-−=<>*\/×÷·²³⁰-⁹ⁿ⁻₀-₉α-ωΑ-Ω°%℃√ ]+$/;
+const HOLD_RE = /[0-9A-Za-z.,^_{}\\$()+\-−=<>*\/×÷·²³⁰-⁹ⁿ⁻₀-₉α-ωΑ-Ω°%℃√ ]+$/;
 const meaningful = t => String(t).replace(/[（(\[][^）)\]]*[）)\]]/g, '').replace(/[\s\p{P}\p{S}]/gu, '').length;
 /* 聽寫確認時只改了一個同音字（連鎖率→連鎖律）不用整題重想：8 字以上、一樣長、只差一個字，而且那個字不是數字、單位、英文或「不沒正負」這種會改變意思的字 */
 const near1 = (a, b) => { if (a.length !== b.length || a.length < 8) return false; let d = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) { if (++d > 1 || !/[\u3400-\u9fff]/.test(a[i]) || !/[\u3400-\u9fff]/.test(b[i]) || /[零〇一二兩三四五六七八九十百千萬億半倍不沒無非正負加減乘除大小高低上下左右前後先]/.test(a[i] + b[i])) return false; } return d === 1; };
@@ -1329,6 +1344,10 @@ class TriLive extends EventTarget {
     /* 串流是一小段一小段來的：結尾還在寫的數字或式子（例如「2」後面可能接「5 m/s」）先留著，下一段來了再一起轉成念法 */
     let raw = (T.hold || '') + (s || ''); T.hold = '';
     if (!flushNow) { const m = raw.match(HOLD_RE); if (m && m[0].length < 40) { T.hold = m[0]; raw = raw.slice(0, m.index); } }
+    /* 算式還沒寫完（$ 還沒成對、\frac 的大括號還沒收）：等寫完再一起轉成念法 */
+    if (!flushNow && /[\\$]/.test(raw)) { let k = -1; const d = []; raw.replace(/\$(?!\d)/g, (m, i) => { if (!/NT$/.test(raw.slice(0, i))) d.push(i); return m; }); if (d.length % 2) k = d[d.length - 1];
+      const b = raw.lastIndexOf('\\'); if (b >= 0) { const tl = raw.slice(b); if ((tl.match(/\{/g) || []).length > (tl.match(/\}/g) || []).length) { const b0 = raw.slice(0, b + 1).search(/\\[a-zA-Z]+\s*\{[^{}]*\\$/); k = Math.min(k < 0 ? 1e9 : k, b0 >= 0 ? b0 : b); } }
+      if (k >= 0 && raw.length - k < 160) { T.hold = raw.slice(k) + (T.hold || ''); raw = raw.slice(0, k); } }
     /* 還沒寫完的句子如果像是舞台說明（學生…、等…、略），先留著等整句到了再判斷要不要念（WAIT_RE 要看整句） */
     if (!flushNow) { const tl = raw.match(/(^|[。！？!?\n])([^。！？!?\n]*)$/); if (tl && tl[2] && tl[2].length < 60 && (/^\s*(學生|使用者|對方|等|略|不輸出|不用輸出|不要輸出|停下|保持)/.test(tl[2]) || (VAR() && /呼叫|request|畫面上要|工具|show/i.test(tl[2])))) { T.hold = tl[2] + (T.hold || ''); raw = raw.slice(0, raw.length - tl[2].length); } }
     if (!flushNow) { const op = raw.search(/[（(【\[][^）)】\]]*$/); if (op >= 0 && raw.length - op < 90) { T.hold = raw.slice(op) + (T.hold || ''); raw = raw.slice(0, op); } }
