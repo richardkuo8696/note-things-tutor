@@ -279,7 +279,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：A 測試版（Sonnet＋先接話）</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixVar='s';window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1853）
+/* Note Things Beta：三段式語音轉接層（build 1222.1856）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -1811,15 +1811,18 @@ class TriLive extends EventTarget {
   playingNar(T) { if (!T || now() > this.playEnd + 150) return null; return this.liveNar(T).find(x => !x.audDone && x.k >= 0) || null; }
   interrupt(why) { const T = this.turn, wasHeld = !!this.held; this.cutAt = now(); if (wasHeld) this.holdEnd(); { const pn = MSYNC() ? this.playingNar(T) : null; if (pn) { const k = pn.ack0 ? pn.cur : Math.max(0, pn.cur); try { window.__mixCutSegs && window.__mixCutSegs(pn.id, k); } catch (e) {}
       /* 回合寫完、聲音還在播時被打斷：對話紀錄寫的是「整段都講了」，補記學生只聽到哪裡 */
-      if (T.over) { const l = lastMsg(); /* 只有真的還有沒聽到的才註明。以前最後一格念到一半、甚至問題都問完了他才回答，也寫成「後面還沒聽到」，老師會以為他沒聽完、又講一次 */
+      if (T.over || (T.llmDone && !T.pendUses && !(T.fdSync && !T.fdAdded))) { const l = lastMsg(); /* 還在合成聲音（T.over 之前）就被打斷也要註明。只有真的還有沒聽到的才註明。以前最後一格念到一半、甚至問題都問完了他才回答，也寫成「後面還沒聽到」，老師會以為他沒聽完、又講一次 */
         const hd = this.heardOf(pn), more = ((pn.ackText || '') + pn.frames.join('')).slice(hd.length).trim(), left = this.playEnd - now(), tl = hd.length > 60 ? hd.slice(-60).replace(/^[^，。！？,!?]*[，。！？,!?]/, '') || hd.slice(-60) : hd;
         const nt = more ? '（學生只聽到「' + tl + '」就插話了，後面還沒聽到。）' : left > 3000 ? '（最後一兩句還沒念完學生就插話了。）' : '';
+        if (nt && T.over) try { window.__mixResume && window.__mixResume.cut(hd, T.id); } catch (e) {}   /* 存下的進度也改成聽到的部分 */
         if (nt && l && l.role === 'assistant' && Array.isArray(l.content)) l.content = l.content.concat([{ type: 'text', text: nt }]); } } } this.playEnd = 0; this.nomEnd = 0; this.pmap = []; (this.cueTs || []).forEach(t => { t.cueStop = true; }); this.cueTs = []; this.echoUntil = Math.min(this.echoUntil || 0, now() + 800); if (T) T.cueStop = true;   /* 語音同步：聲音停了，畫面也停在這格 */ this.emit({ serverContent: { interrupted: true } }); if (wasHeld) try { window.__player.hold(false); } catch (e) {}
     if (VAR() === 's' && T) { const nl0 = T.narList || [], n0 = nl0[nl0.length - 1]; if (n0 && !n0.audDone) HUB.cut = { id: n0.id, k: Math.max(0, n0.cur), t: Date.now() }; }   /* A 版：記下分鏡講到哪一格被打斷（回合寫完、聲音還在播也算），下一段先回答再接回來 */
     if (!T || T.over) { Log.add('打斷', why + '（停播放）'); return; }
     T.over = true; T.cut = true; try { T.ac.abort(); } catch (e) {} T.tts.cancel(); Log.add('打斷', why);
     this.lastSpoken = T.spoken.slice(-400);
     const nl = T.narList || [], nN = nl[nl.length - 1], nh = this.heardOf(nN);
+    /* 以前只有整段講完的回合才記進度：講到一半被插話的那段，他問了什麼、聽到哪裡，關掉重開就都沒了 */
+    try { const hd = nl.map(x => this.heardOf(x)).join('').trim(); if (hd && window.__mixResume) window.__mixResume.turn({ id: T.id, why: T.why, spoken: hd + '（講到這裡他就插話了）' }, G.hist); } catch (e) {}
     if (MSYNC() && T.fdSync && !T.fdAdded && nl.length && !T.pendUses) { T.llmDone = true; addAssistant([{ type: 'text', text: T.curText.trim() + this.heardOf(nl[0]) + '（學生聽到這裡就插話了，白板停在這格）' }]); Object.values(T.wait).forEach(w => w('（被打斷）')); }
     if (!T.llmDone && T.pendUses) { addUser(T.pendUses.map(u => ({ type: 'tool_result', tool_use_id: u.id, content: u.name === 'show' && nN && MSYNC() ? '（畫面和講解播到一半被學生打斷，白板停在那格；學生聽到的是：「' + nh.slice(0, 1200) + '」）' : '（已送出；老師被打斷）' }))); T.pendUses = null; Object.values(T.wait).forEach(w => w('（被打斷）')); }
     else if (!T.llmDone) { const txt = T.curText; let heard = txt;
@@ -2213,6 +2216,8 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
     if (!old) keepOl(n, r);   /* 換標籤前那一回合：大綱在點的當下已經替舊標籤存好 */
     else save();
   }
+  /* 講完才被插話：剛記下的那一回合，老師說的改成學生真的聽到的 */
+  function cut(heard, id) { const n = clickT && id < clickT ? prevN : name(), r = n && D[n], x = r && r.last[r.last.length - 1]; if (!x || !x.a || Date.now() - x.t > 120000) return; const h = String(heard || '').replace(/\s+/g, ' ').trim(); x.a = (h ? clip(h.slice(-500), 240) : '') + '（講到這裡他就插話了）'; save(); }
   function keepOl(n, r) {
     try { const o = window.__mixOutline && window.__mixOutline(); if (o && (o.secs || o.plans)) r.ol = { t: Date.now(), name: clip(o.name, 40), cur: +o.cur || 0, secs: o.secs || null, plans: o.secs ? null : o.plans }; else if (o && o.skip) delete r.ol; matKeep(n, o); } catch (e) {}
     save();
@@ -2294,7 +2299,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   function picked(c, byTopic) { if (byTopic) curN = name(); else leave(); armed = true; before = {}; lesT = 0;   /* 換科再換回來：要接的是剛才停下的地方，不是上課前的 */ asked = !byTopic; thaw(); sbN = 0; lesFor = ''; loadLessons(name()); }
   setTimeout(() => { try { const c = tab(); loadLessons(name() || (c && c.name) || ''); } catch (e) {} }, 1500);   /* 先讀好，他說「繼續」時才不用等 */
 
-  window.__mixResume = { armed: () => armed, outline, going, mat, peek, block, ctx, sbNote, turn, show, unheard, picked, thaw, reset, gone, exportR, mergeR, name, _data: () => D };
+  window.__mixResume = { armed: () => armed, outline, going, mat, peek, block, ctx, sbNote, turn, cut, show, unheard, picked, thaw, reset, gone, exportR, mergeR, name, _data: () => D };
 })();
 
 </script><script id="mxLearner">
