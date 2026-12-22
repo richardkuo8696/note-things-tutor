@@ -149,7 +149,7 @@
   .lnG u{position:relative;flex:none;text-decoration:none;font-size:13px;font-weight:600;line-height:26px;padding:0 11px;border-radius:13px;background:color-mix(in srgb,var(--ln) 14%,transparent);color:var(--ink,#111)}.lnG u::after{content:"";position:absolute;inset:-9px -10px}.lnG u:active{scale:.95}
   .lnG:focus-visible,.lnG u:focus-visible{outline:2px solid var(--ln);outline-offset:2px}
   html.lnS body :is(#rail,#inkBar,#cvBar,#ntq,#v15mute,#v15depth,#mxVidBtn,#dock,#mxKb,#mxMicP,#v15bar,#v15kb,#gst,#uxHand,#nttBtn){opacity:0!important;pointer-events:none!important;transition:opacity .5s ease!important}
-  html.lnS body :is(#v15kb,#v15bar,#rail,#cvBar,#inkBar) *,html.lnZ body #v15kb *{pointer-events:none!important}   /* 裡面的鍵自己開了 auto：看不見的「＋」會蓋在「看不懂」上面，按了變成開選單 */
+  html.lnS body :is(#v15kb,#v15bar,#rail,#cvBar,#inkBar) :is(button,textarea,input,select,label,#agPlus,.v15subj),html.lnZ body #v15kb :is(button,textarea,input,select,label,#agPlus,.v15subj){pointer-events:none!important}   /* 裡面的鍵自己開了 auto：看不見的「＋」會蓋在「看不懂」上面，按了變成開選單。不可寫成 *：html 的 class 一變，整頁每個元件都會重算 */
   html.lnS body #dock>:is(#vbtn,#hint,.mxVoice),html.lnS body #v15kb .v15subj{pointer-events:none!important}
   html.ln #sbOutline{visibility:hidden}html.lnRaw #sbOutline{visibility:visible}
   #lnRt{position:fixed;z-index:6;height:30px;display:none;align-items:center;gap:8px;box-sizing:border-box;padding:0 14px;color:var(--ink,#111);font-size:13px;white-space:nowrap}
@@ -247,7 +247,7 @@
   html.lnSv body #upPill#upPill{opacity:0!important}
   html.ln body.v15m:not(.v15land) #solveBar#solveBar{transition:opacity .25s,margin-bottom .35s cubic-bezier(.2,.8,.2,1)}html.lnRc body.v15m:not(.v15land) #solveBar#solveBar{margin-bottom:34px}html.lnSv.lnRc body.v15m:not(.v15land) #triThink#triThink{translate:0 -96px}   /* 手機拍題：「剛才的圖」小卡在左下，解題列往上讓，不然蓋到進度點和「提示」 */
   html.ln body.quiet:not(.v15m) #solveBar#solveBar{right:172px}
-  html.lnZ #solveBar#solveBar{opacity:0;pointer-events:none}html.lnZ #solveBar#solveBar *{pointer-events:none}
+  html.lnZ #solveBar#solveBar{opacity:0;pointer-events:none}html.lnZ #solveBar#solveBar :is(.sbDots,.sbStage,.sbBtns,button){pointer-events:none}
   #lnHome h1.long{font-size:clamp(24px,3vw,36px)!important;max-width:min(78vw,760px)}
   #lnHome h1.sw{opacity:0;translate:0 6px}#lnHome h1{transition:opacity .22s ease,translate .3s cubic-bezier(.2,.8,.2,1)}
   html.ln body.u2home:not(.v15m) #inkBar{left:var(--lnPx)!important;top:var(--lnPy)!important;right:auto!important;bottom:auto!important;transform:none!important;translate:none;padding:0!important;gap:0!important;border-color:transparent!important;width:44px!important;height:44px!important;min-height:0!important;background:none!important;box-shadow:none!important;overflow:visible!important}
@@ -524,7 +524,7 @@
     const n = [q.left, q.top, q.width, q.height]; if (z.q && n.every((v, i) => Math.abs(v - z.q[i]) < 2)) return; z.q = n; const pad = phone() ? 14 : 48, top = phone() ? 60 : 40, bot = 96, w = n[2] * z.f, h = n[3] * z.f, k = Math.max(1, Math.min((W - pad * 2) / w, (HH - top - bot) / h, 6));
     o.style.scale = k; o.style.translate = `${W / 2 - (z.x + n[0] * z.f + w / 2) * k - z.l}px ${top + (HH - top - bot) / 2 - (z.y + n[1] * z.f + h / 2) * k - z.t}px`; }
   function zoom(h) { const o = $('sbOv'), r = o.getBoundingClientRect(), e = eng().getBoundingClientRect(), b = h.b, pad = phone() ? 14 : 48, f = e.width / eng().offsetWidth; let c = b; try { const q = core(h.p); c = { width: q.width * f, height: q.height * f }; } catch (x) {} if (Math.min((W - pad * 2) / c.width, (HH - 136) / c.height, 6) < 1.12) return;
-    zoomed = { p: h.p, f: e.width / eng().offsetWidth, x: e.left - r.left, y: e.top - r.top, l: r.left, t: r.top }; H.classList.add('lnZt', 'lnZ'); only(h.p); aim(); const z = zoomed, t0 = performance.now(), go = () => { if (zoomed !== z) return; if (performance.now() - t0 > 540) H.classList.add('lnZf'); aim(); requestAnimationFrame(go); }; requestAnimationFrame(go);   /* 放大的動畫做完後，逐格跟著圖走 */
+    zoomed = { p: h.p, f: e.width / eng().offsetWidth, x: e.left - r.left, y: e.top - r.top, l: r.left, t: r.top }; aim(); H.classList.add('lnZt', 'lnZ'); only(h.p); const z = zoomed, t0 = performance.now(), go = () => { if (zoomed !== z) return; if (performance.now() - t0 > 540) H.classList.add('lnZf'); aim(); requestAnimationFrame(go); }; requestAnimationFrame(go);   /* 放大的動畫做完後，逐格跟著圖走。上面先量位置再換 class，瀏覽器才不用在同一格重算兩次 */
     act.style.bottom = 'calc(26px + env(safe-area-inset-bottom,0px))'; act.classList.add('on'); quietSet(true); }
   function unzoom() { if (!zoomed) return; zoomed = null; only(null); const o = $('sbOv'); if (o) { o.style.scale = ''; o.style.translate = ''; } H.classList.remove('lnZ', 'lnZf'); act.classList.remove('on'); setTimeout(() => { if (!zoomed) H.classList.remove('lnZt'); }, 560); tUse = performance.now(); quietSet(false); }
   { const [a, b, c] = act.children; a.onclick = () => { unzoom(); say('我看不懂剛才放大的這張圖，換更簡單的方式再講一次。'); }; b.onclick = () => { unzoom(); say('剛才放大的這張圖，換一個角度重新畫給我看。'); }; c.onclick = unzoom; }
