@@ -71,7 +71,7 @@
     'font', 'letter-spacing', 'line-height', 'text-align', 'white-space', 'box-shadow', 'opacity', 'transform', 'translate', 'scale', 'flex-direction', 'align-items', 'justify-content', 'gap',
     'flex', 'grid-template-columns', 'grid-template-rows', 'place-items', 'overflow', 'z-index', 'fill', 'stroke', 'stroke-width', 'object-fit', 'vertical-align', 'text-overflow', 'backdrop-filter', 'outline'];
   function ghost(e, parent, next) {
-    if (RM() || !parent || !parent.isConnected) return;
+    if (RM() || !parent || !parent.isConnected || (e.classList && e.classList.contains('lnG'))) return;   /* 首頁題目自己會排，不留影子（並排切換時會疊在新的線上） */
     if (e.querySelector && e.querySelector('iframe,video,audio,canvas')) return;
     const all = [e, ...e.querySelectorAll('*')]; if (all.length > 160) return;
     const r = e.getBoundingClientRect(); if (!r.width || !r.height) return;

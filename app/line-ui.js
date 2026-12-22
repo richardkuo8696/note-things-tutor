@@ -240,12 +240,12 @@
   function resample(pts, n) { const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); const T = L[L.length - 1], o = new Float32Array(n * 2); let j = 0;
     for (let i = 0; i < n; i++) { const d = T * i / (n - 1); while (j < L.length - 2 && L[j + 1] < d) j++; const s = L[j + 1] - L[j] || 1, t = clamp((d - L[j]) / s, 0, 1); o[i * 2] = mix(pts[j][0], pts[j + 1][0], t); o[i * 2 + 1] = mix(pts[j][1], pts[j + 1][1], t); } return { o, L, T }; }
   const arc = (x, y, r, a0, a1) => seq(36, t => { const a = mix(a0, a1, t); return [x + r * Math.cos(a), y + r * Math.sin(a)]; });
-  function layout() { const O = P && M === 1 && drawn >= 1 ? { P, y: its.map(t => t.box && t.box[1]), n: its.map(t => t.label).join() } : null;
-    const m = micBox(), land = m.left > W * .62 && HH < 560, narrow = !land && W < 820, rows = narrow ? clamp(Math.floor((m.top - 26 - Math.max(210, HH * .27)) / 100), 1, 3) : 1; its = items(land ? 3 : m.top < 300 ? 0 : narrow ? rows : 4);   /* 鍵盤彈出、只剩一點點高度：不擠圖，只留標題 */
+  function layout() { const O = P && M === 1 && drawn >= 1 ? { P, W, sp: spans, y: its.map(t => t.box && t.box[1]), n: its.map(t => t.label).join() } : null;
+    const m = micBox(), land = m.left > W * .62 && HH < 560, narrow = !land && W < 820, rows = narrow ? clamp(Math.floor((m.top - 26 - Math.max(HH < 720 ? 226 : 210, HH * .27)) / 100), 1, 3) : 1; its = items(land ? 3 : m.top < 300 ? 0 : narrow ? rows : 4);   /* 鍵盤彈出、只剩一點點高度：不擠圖，只留標題 */
     const h1 = home.querySelector('h1'), pts = [], marks = [], n = its.length, mx = m.left + m.width / 2; dots = []; const dot1 = (k, i, X, y, gh) => { const D = DOT[k]; if (D) dots.push([X(D[0]), y + D[1] * gh, Math.max(3.5, D[2] * gh), i]); };
     if (narrow) {
-      const big = HH > 1000, half = Math.min(W / 2 - 36, big ? 250 : 190), x0 = W / 2 - half, x1 = W / 2 + half, bottom = m.top - 26, top = Math.max(HH < 720 ? 210 : 250, HH * (big ? .29 : HH < 720 ? .27 : .315)), gap = Math.min(big ? 236 : 150, (bottom - 20 - top) / Math.max(1, n)), r = gap / 2, gh = Math.min(big ? 128 : 84, gap * .54);
-      h1.style.cssText = `left:${x0 - 2}px;top:${Math.max(104, top - gh - (big ? 120 : 84))}px;font-size:${W < 360 ? 28 : big ? 46 : 32}px`;
+      const big = HH > 1000, half = Math.min(W / 2 - 36, big ? 250 : 190), x0 = W / 2 - half, x1 = W / 2 + half, bottom = m.top - 26, top = Math.max(HH < 720 ? 226 : 250, HH * (big ? .29 : HH < 720 ? .27 : .315)), gap = Math.min(big ? 236 : 150, (bottom - 20 - top) / Math.max(1, n)), r = gap / 2, gh = Math.min(big ? 128 : 84, gap * .54);
+      h1.style.cssText = `left:${x0 - 2}px;top:${Math.max(HH < 720 ? 92 : 104, top - gh - (big ? 120 : 84))}px;font-size:${W < 360 ? 28 : big ? 46 : 32}px`;
       pts.push([x0, top]);
       its.forEach((it, i) => { const y = top + i * gap, d = i % 2 ? -1 : 1, g = G[it.kind](), gw = Math.min(gh * A[it.kind], half * 1.3), s = W / 2 - d * gw / 2; const a = pts.length; pts.push([s, y]); g.forEach(p => pts.push([s + d * p[0] * gw, y + p[1] * gh])); dot1(it.kind, i, v => s + d * v * gw, y, gh); marks.push([a, pts.length - 1]);
         it.box = [x0 + r * .5, y - gh, half * 2 - r, gh + 52]; const cX = d > 0 ? x1 - r : x0 + r; pts.push([cX, y]); arc(cX, y + r, r, -Math.PI / 2, d > 0 ? Math.PI / 2 : -Math.PI * 1.5).forEach(p => pts.push(p)); });
@@ -265,8 +265,10 @@
       if (!narrow) b.style.justifyContent = 'flex-start', b.style.paddingTop = (it.box[3] - 58) + 'px'; else b.style.justifyContent = 'flex-start', b.style.paddingTop = (it.box[3] - 44) + 'px';
       b.onpointerenter = () => { hot = i; kick(); }; b.onpointerleave = () => { hot = -1; kick(); }; b.onfocus = () => { hot = i; kick(); }; b.onblur = () => { hot = -1; kick(); };
       b.onclick = () => { hot = i; it.go(); setTimeout(() => { hot = -1; }, 900); };
-      if (same) { b.classList.add('in'); if (!keep) home.append(b); if (!RM && O.y[i] !== it.box[1]) b.animate([{ transform: `translateY(${O.y[i] - it.box[1]}px)` }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.3,.75,.2,1)' }); } else home.append(b); });
-    if (same) { PO = O.P; tB = performance.now(); }
+      if (same) { b.classList.add('in'); if (!keep) home.append(b); if (!RM && O.W === W && O.y[i] !== it.box[1]) b.animate([{ transform: `translateY(${O.y[i] - it.box[1]}px)` }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.3,.75,.2,1)' }); } else home.append(b); });
+    /* 只有同樣寬度（切打字、收鍵盤）才從舊形狀滑過去；兩條線的點先一圖對一圖對齊，不然中間會皺成一團 */
+    PO = null; if (same && O.W === W) { const a = [0, ...O.sp.flat(), N - 1], b = [0, ...spans.flat(), N - 1]; PO = new Float32Array(N * 2); let j = 0;
+      for (let i = 0; i < N; i++) { while (j < b.length - 2 && i > b[j + 1]) j++; const q = mix(a[j], a[j + 1], clamp((i - b[j]) / (b[j + 1] - b[j] || 1), 0, 1)), k = Math.min(N - 2, Math.floor(q)), t = q - k; PO[i * 2] = mix(O.P[k * 2], O.P[k * 2 + 2], t); PO[i * 2 + 1] = mix(O.P[k * 2 + 1], O.P[k * 2 + 3], t); } tB = performance.now(); }
   }
 
   /* ---------- 畫線：只有在動的時候才重畫 ---------- */
@@ -448,6 +450,9 @@
     try { watch(); } catch (e) { console.warn('[line] snap', e); } route(); knots();
     if (!L || !live() || panelOpen() || penOn() || sel >= 0) { if (!zoomed) quietSet(false); if (!L) tUse = performance.now(); } else if (performance.now() - tUse > 4200) quietSet(true);
   }
-  fit(); colors(); setTimeout(colors, 900); setLY(lineY()); setInterval(tick, 400); setTimeout(tick, 60);
-  window.__ntLine = { tick, more, items, G, zoom: (x, y) => { const h = panelAt(x, y); if (h) zoom(h); return !!h; }, unzoom, show, hide, st: () => ({ M, W, HH, LY, shots: shots.length, past: past().length, sel, quiet: H.classList.contains('lnS'), z: !!zoomed }) };
+  fit(); colors(); setTimeout(colors, 900); setLY(lineY()); 
+  const now = () => { const off = H.classList.contains('u2off'); if (off) H.classList.remove('u2off'); tick(); if (homeOn()) home.querySelectorAll('.lnG').forEach(b => { if (drawn < 1) return; b.style.transition = 'none'; b.classList.add('in'); b.offsetWidth; b.style.transition = ''; }); cancelAnimationFrame(raf); tPaint = -99; frame(performance.now()); if (off) H.classList.add('u2off'); };   /* 並排、收起並排、轉向：同一格就排好，不等下一次輪詢（剛要顯示的那一半瀏覽器還不會發 resize，由外框直接叫） */
+  addEventListener('resize', now);
+  setInterval(tick, 400); setTimeout(tick, 60);
+  window.__ntLine = { tick, now, more, items, G, zoom: (x, y) => { const h = panelAt(x, y); if (h) zoom(h); return !!h; }, unzoom, show, hide, st: () => ({ M, W, HH, LY, shots: shots.length, past: past().length, sel, quiet: H.classList.contains('lnS'), z: !!zoomed }) };
 })();
