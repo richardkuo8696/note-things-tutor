@@ -7,7 +7,7 @@
    只加一層：讀 __hnqUI（工具）、__hnqSet（筆）、__hnqEditor（頁面、相機），不改筆記程式和資料。 */
 (() => {
   'use strict';
-  if (window.__ntLineN || (() => { try { return localStorage.getItem('nt_line') === '0'; } catch (e) { return false; } })()) return;   /* 關掉「一條線介面」＝原本的筆記介面 */
+  if (window.__ntLineN || (() => { try { return localStorage.getItem('nt_line') === '0' || localStorage.getItem('nt_ui2') === '0'; } catch (e) { return false; } })()) return;   /* 關掉「一條線介面」＝原本的筆記介面 */
   const D = document, H = D.documentElement, el = (t, id, h) => { const e = D.createElement(t); if (id) e.id = id; if (h) e.innerHTML = h; return e; };
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const TB = 'main > nav[aria-label="工具列"]:not([data-side=left]):not([data-side=right])', PB = 'main > div.glass.solid:has(> button[aria-label="頁面總覽"])';
