@@ -7169,6 +7169,8 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
     };
     /* 設定裡的排版預覽：九款各用一科示範（12/20 Richard：國文、英文、微積分、電學、化學、物理、哲學、歷史…） */
     var SAMPLE = {
+      book: { t: '電子學・二極體', s: ['只讓電流走一邊', '導通電壓', '半波整流', '全波整流'], m:
+        '# 二極體\n> 從「電流的單行道」爬到「把交流電變成直流電」\n## 第 1 階　只讓電流走一邊\n[觀察]\n把電池反過來接，燈泡照樣亮；中間串一顆二極體再反接，燈泡就不亮了。\n[/]\n[定義]\n**二極體 (Diode)**：只讓電流從陽極流向陰極的元件。順向時導通，反向時幾乎沒有電流。\n[/]\n[例題] 5 V 電源串一顆矽二極體和 1 kΩ 電阻，電流是多少？\n1. 順向導通，二極體壓降約 $0.7$ V\n2. 電阻上的電壓：$5-0.7=4.3$ V\n3. $I=\\frac{4.3}{1000}=4.3$ mA\n[/]\n[注意]\n先判斷是順向還是反向；反向時電流當作 0，不能再減 0.7 V。\n[/]\n?3 電源改成 12 V，電流變成多少？' },
       emt: { t: '電學・節點電壓法', s: ['節點與參考點', '用 KCL 列方程式', '解聯立', '加入電壓源'], m:
         '# 節點電壓法\n> 從「會用 KCL」爬到「任何電路都能一次列完方程式」\n## 第 1 階　節點與參考點\n[觀察]\n導線連在一起的地方電壓都一樣，所以整塊導線可以當成「一個點」。\n[/]\n[定義]\n**節點電壓**：某個節點相對於參考點的電壓，寫成 $v_1, v_2$。**參考點**：自己選一個節點當 0 V。\n[/]\n[例題] 兩個節點、三個電阻，列出節點 1 的方程式。\n1. 每條支路都寫「流出」：$\\frac{v_1}{4}+\\frac{v_1-v_2}{2}=2$\n2. 整理：$3v_1-2v_2=8$\n[/]\n[注意]\n一律寫流出，就不用先猜方向；算出負號代表其實是流進。\n[/]\n?3 把 2 Ω 換成 4 Ω，重新列出節點 1 的方程式。' },
       card: { t: '生物・細胞呼吸', s: ['葡萄糖拆開', '糖解作用', '克氏循環', '電子傳遞鏈'], m:
@@ -7338,7 +7340,7 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
     var prevCache = {};
     var preview = function (id) {
       if (prevCache[id]) return prevCache[id];
-      var S0 = SAMPLE[id], plan = { start: '', noLad: 1, steps: S0.s.map(function (t, i) { return { k: i + 1, title: t }; }) };
+      var S0 = SAMPLE[id]; if (!S0) return Promise.reject(new Error('no sample')); var plan = { start: '', noLad: 1, steps: S0.s.map(function (t, i) { return { k: i + 1, title: t }; }) };
       return (prevCache[id] = layout(fromMark(S0.m), S0.t, null, plan, { lay: id, first: true, scale: 1 }).then(function (r) { return URL.createObjectURL(r.jpgs[0]); }).catch(function (e) { delete prevCache[id]; throw e; }));
     };
 
@@ -7568,7 +7570,7 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
       var S = getSet();
       el.innerHTML = '<div class="hoSheet" role="dialog" aria-label="一鍵生成學習講義設定"><div class="hoTop"><h2>一鍵生成學習講義設定</h2></div>' +
         '<label class="hoL">預設形式（可複選）</label><div class="hoChips">' + OPTS.map(function (o) { return '<button type="button" data-o="' + o.k + '" class="' + (S.opts.indexOf(o.k) >= 0 ? 'on' : '') + '"><b>' + o.n + '</b><small>' + o.d + '</small></button>'; }).join('') + '</div>' +
-        '<label class="hoL">排版</label><button type="button" class="hoLayB" id="hoLayB"><span class="hoSw" id="hoLaySw"></span><b id="hoLayN"></b><span class="hoSub">看九款預覽</span><i></i></button>' +
+        '<label class="hoL">排版</label><button type="button" class="hoLayB" id="hoLayB"><span class="hoSw" id="hoLaySw"></span><b id="hoLayN"></b><span class="hoSub">看預覽</span><i></i></button>' +
         '<label class="hoL">講義提示詞（每次生成都會帶上）</label><textarea id="hoSetP" rows="6" placeholder="寫你要的講義風格與特色，例如：&#10;- 每節開頭先用生活例子&#10;- 公式旁邊寫一句白話解釋&#10;- 題目偏考試題型、配分標出來">' + esc(S.prompt) + '</textarea>' +
         (lastPdf ? '<button type="button" class="nfBtn" id="hoDl">' + IC.save + '<span>下載上一份講義 PDF</span></button>' : '') +
         '<div class="nfRow"><button type="button" class="nfBtn" data-x>取消</button><button type="button" class="nfBtn pri" id="hoSave">儲存</button></div></div>';
@@ -7706,15 +7708,15 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
 
   /* ================= 讓人知道有這些功能：第一次打開檔案頁的三步導覽（更多 → 使用說明 可以再看） ================= */
   var ART = {
-    imp: '<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect class="a1" x="18" y="14" width="44" height="58" rx="6"/><path class="a1" d="M28 30h24M28 40h24M28 50h14"/><path class="a2" d="M70 44h22M84 36l8 8-8 8"/><rect class="a3" x="96" y="20" width="0" height="0"/><path class="a3" d="M98 18h14v52H98z"/><path class="a3" d="M101 58c3-4 5-4 8 0"/></svg>',
-    folder: '<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path class="a1" d="M14 26a6 6 0 016-6h20l7 7h33a6 6 0 016 6v35a6 6 0 01-6 6H20a6 6 0 01-6-6z"/><rect class="a2" x="30" y="38" width="18" height="22" rx="3"/><rect class="a2" x="54" y="38" width="18" height="22" rx="3"/><path class="a3" d="M94 40v-12M88 34l6-6 6 6"/><path class="a3" d="M100 58a10 10 0 10-12 6"/></svg>',
+    imp: '<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect class="a1" x="6" y="16" width="42" height="58" rx="6"/><path class="a1" d="M15 32h24M15 42h24M15 52h14"/><path class="a2" d="M56 45h14M65 39l6 6-6 6"/><rect class="a3" x="78" y="16" width="36" height="58" rx="6"/><path class="a3" d="M86 16v58"/><path class="a3" d="M93 50c3-9 5-9 6-2s3 5 7-3"/></svg>',
+    folder: '<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path class="a1" d="M14 26a6 6 0 016-6h20l7 7h33a6 6 0 016 6v35a6 6 0 01-6 6H20a6 6 0 01-6-6z"/><rect class="a2" x="30" y="38" width="18" height="22" rx="3"/><rect class="a2" x="54" y="38" width="18" height="22" rx="3"/><path class="a3" d="M114 49H92M100 41l-8 8 8 8"/></svg>',
     ho: '<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path class="a1" d="M30 12h40l14 14v52H30z"/><path class="a2" d="M40 66h10v-8h10v-8h10v-8h10"/><path class="a3" d="M57 22c.6 4 2.6 6 6.6 6.6-4 .6-6 2.6-6.6 6.6-.6-4-2.6-6-6.6-6.6 4-.6 6-2.6 6.6-6.6z"/></svg>'
   };
   var Tour = (function () {
     var STEPS = [
-      { art: 'imp', h: '匯入檔案', p: 'PDF、照片放進來就變成筆記本，每一頁都可以直接寫。', where: '右上「更多」→「匯入講義」' },
-      { art: 'folder', h: '選一個資料夾', p: '平板上的資料夾裡放講義、上課紀錄，App 隨時拿來用；講義和筆記備份也存回去。資料都在你自己的裝置上。', where: '左邊「裝置資料夾」' },
-      { art: 'ho', h: '一鍵生成講義', p: '挑你的程度和資料，AI 寫一份從你的程度一階一階往上的講義，有題目、有詳解。', where: '右上「一鍵生成講義」' }
+      { art: 'imp', h: '匯入檔案', p: 'PDF、照片放進來就變成筆記本，每一頁都可以直接寫。', where: '右上「新增」' },
+      { art: 'folder', h: '選一個資料夾', p: '講義和上課紀錄放這裡，老師隨時拿來用。資料都留在你的平板上。', where: '左邊「裝置資料夾」' },
+      { art: 'ho', h: '一鍵生成講義', p: '選你的程度，AI 從簡單寫到難，有題目、有詳解。', where: '右上「一鍵生成講義」' }
     ];
     var show = function () {
       var host = $('ntFiles'); if (!host || $('ntTour')) return;
@@ -7726,7 +7728,7 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
           '<div class="nfRow"><button type="button" class="nfBtn" data-t="skip">略過</button><button type="button" class="nfBtn pri" data-t="next">' + (k < STEPS.length - 1 ? '下一步' : '開始使用') + '</button></div></div>';
       };
       var end = function () { try { localStorage.setItem('nt_files_tour', '1'); } catch (e) {} el.classList.remove('on'); setTimeout(function () { el.remove(); }, 260); };
-      el.onclick = function (e) { var b = e.target.closest('[data-t]'); if (!b) return; if (b.dataset.t === 'skip' || k >= STEPS.length - 1) return end(); k++; paint(); };
+      el.onclick = function (e) { if (e.target === el) return end(); var b = e.target.closest('[data-t]'); if (!b) return; if (b.dataset.t === 'skip' || k >= STEPS.length - 1) return end(); k++; paint(); };
       paint(); requestAnimationFrame(function () { el.classList.add('on'); });
     };
     var maybe = function () { try { if (localStorage.getItem('nt_files_tour')) return; } catch (e) { return; } setTimeout(show, 700); };
@@ -8690,6 +8692,10 @@ document.addEventListener('click', function (e) {
   ${F} #nfToast#nfToast{top:22px;bottom:auto;padding:12px 20px;border-radius:22px;background:var(--gdPan)!important;color:var(--gdInk)!important;box-shadow:var(--gdPanS)!important;translate:0 -14px;transition:opacity .2s ease,translate .5s cubic-bezier(.2,.9,.2,1);transform:translateX(-50%)}${F} #nfToast.on{translate:none}
   ${F} #nfList .dvHero :is(h3,p){text-wrap:balance}
   /* AI 整理 */
+  html.gd:not(.gdK) body:has(section[aria-label="AI 整理"]) #ntFiles#ntFiles{opacity:1!important}   /* 原本會半透明，後面的深色桌面透上來變一片灰 */
+  @media(min-width:700px){html.gd #ntHo .hoPick.hoPick{inset:76px 16px 16px}}   /* 選排版：返回鍵原本被左上的切換鍵蓋住，按不到 */
+  @media(min-width:700px) and (orientation:portrait){html.gd #ntHo .hoPick.hoPick{bottom:auto;max-height:calc(100% - 92px)}html.gd #ntHo .hoPkBig.hoPkBig img{flex:0 1 auto;width:100%;height:auto}}
+  html.gd #ntHo .hoPick.hoPick{border-radius:28px;background:var(--gdPan);box-shadow:var(--gdPanS)}html.gd #ntHo .hoPkGrid.hoPkGrid button.on{box-shadow:inset 0 0 0 2px var(--gdLn);background:var(--gdF)}html.gd #ntHo .hoPkTop.hoPkTop .nfBtn.ico{width:44px;height:44px}html.gd #ntHo .hoPkTop.hoPkTop .nfBtn.pri{min-height:44px}
   html.gd div:has(>section[aria-label="AI 整理"]){background:var(--gdVeil)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   html.gd section[aria-label="AI 整理"]{background:var(--gdPan)!important;border:0!important;border-radius:28px!important;box-shadow:var(--gdPanS)!important;color:var(--gdInk)!important}html.gd section[aria-label="AI 整理"]::before,html.gd section[aria-label="AI 整理"]::after{display:none!important}
   html.gd section[aria-label="AI 整理"] ._stats_r2n8g_91>span{background:var(--gdF)!important;border:0!important;border-radius:20px!important}
