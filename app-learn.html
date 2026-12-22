@@ -182,7 +182,7 @@ void main(){
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1837）
+/* Note Things Beta：三段式語音轉接層（build 1222.1843）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -1184,6 +1184,8 @@ class TriLive extends EventTarget {
     if (T && T.spec) { if ((n || 0) < 16 && this.turn === T) setTimeout(() => this.autoTopic(T, (n || 0) + 1), 500); return; }
     const V = window.__v15 || {}, cur = String(V.subj || ''), txt = planTranscript().slice(-1800); if (!txt) return;
     const lastU = (() => { for (let i = G.hist.length - 1; i >= 0; i--) { const m = G.hist[i]; if (m.role !== 'user' || !Array.isArray(m.content)) continue; const b = m.content.filter(c => c.type === 'text' && !/^（系統/.test(c.text)).pop(); if (b) return { m, b }; } return null; })();
+    /* 「繼續、下一題、對、七」這種話看不出科目，已經知道在哪一科就不用再歸（省一次呼叫，也不會剛點了別科又被拉回去） */
+    if (cur && lastU && /^(繼續(上課?|教|講|吧)?|接著(教|講|上)?|下一[節題個步]|跳過|好[的啊]?|可以|對[啊的]?|嗯+|是[的啊]?|不是|不對|不知道|不會|不懂|聽不懂|看不懂|為什麼|再(講|說)一[次遍]|[\d零〇一二兩三四五六七八九十百千點負.]+)$/.test(norm(lastU.b.text))) { if (T) T.topicAuto = true; return; }
     this.topicBusy = true;
     (async () => { try {
         const r = await claude({ model: HAIKU, max_tokens: 220, system: [{ type: 'text', text: '你幫一對一家教 App 把這段對話歸到左側的科目分類。看學生和老師最近的對話，判斷現在在學哪一科。學生的話是語音辨識的文字，篇名、人名、術語常被聽成同音或近音字（例如「竹子舞退寢師」其實是〈燭之武退秦師〉、「拉不拉斯」是拉普拉斯）：先推回最可能的真實名稱再分類，title 寫正確名稱。只輸出 JSON：{"subject":"科目或大主題名稱，2～8 字，例如 微積分、普通物理、電子學、國文、英文、繪畫","title":"這次在教的章節或主題，2～12 字","fixed":"學生最新一句只把同音錯字改對後的句子（沒有錯字就照抄；不要補上前面對話的內容、不要改寫或換成別的問題）"}。如果還只是寒暄、看不出在學什麼，或句子不通、推不出合理的真實名稱，輸出 {"subject":""}；不要因為聽不懂的詞就歸成遊戲或別的科。' + (cur ? '目前的科目是「' + cur + '」：還在同一科就照抄這個名稱（title 寫現在的章節）；學生明顯換到別科才換；學生最新一句要學別的東西（例如「教我線性代數」「我想學素描」），就換成那一科。' : '') + '繁體中文、台灣用語，不要其他文字。' }], messages: [{ role: 'user', content: txt }] });
@@ -1193,6 +1195,7 @@ class TriLive extends EventTarget {
         const sj = String(o.subject || '').trim().slice(0, 12), tt = String(o.title || '').trim().slice(0, 20); if (!sj) { if (T) T.topicAuto = true; return; }
         /* 12/20 晚：以前拿 title 跟 V.tpName（「科目：標題」）比，永遠不一樣 → 同一科每句話都重送一次 topic。同一科就不送（章節由老師自己決定） */
         if (sj === cur) { if (T) T.topicAuto = true; return; }
+        if (String((window.__v15 || {}).subj || '') !== cur) return;   /* 判斷的這幾秒他自己點了別的標籤：照他點的 */
         if ((T && T.topicCalled) || (this.turn && !this.turn.over && this.turn.topicCalled)) return; if (T) T.topicAuto = true;
         const args = { subject: sj }; if (tt) args.title = tt; Log.add('科目', '老師沒呼叫 topic，程式補上：' + sj + (tt ? '／' + tt : ''));
         this.emit({ toolCall: { functionCalls: [{ id: 'autotopic-' + Date.now().toString(36), name: 'topic', args }] } }); }
@@ -2098,17 +2101,22 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   function unheard(qs) { try { const n = name(), r = n && D[n]; (qs || []).forEach(q => { q = String(q || '').trim(); if (!q) return; shows = shows.filter(x => x !== q); if (!r) return; const s = clip(q.split(/[，。；;,:：\n]/)[0], 40), i = r.top.indexOf(s); if (i >= 0) r.top.splice(i, 1); }); if (r) save(); } catch (e) {} }
   function turn(T, hist) {
     if (off() || !T) return; if (T.why === '沒有動靜') return;   /* 自動掛斷的道別不算上課內容 */
-    nTurn++; const n = name(); if (!n) { shows = []; return; }
+    nTurn++; const old = clickT && T.id < clickT, n = old ? prevN : name(); if (!n) { shows = []; return; }
     let u = '';
     if (/學生|打字/.test(T.why || '')) for (let i = hist.length - 1; i >= 0; i--) { const m = hist[i]; if (m.role !== 'user') continue; const t = txt(m.content); if (t && !/^（系統/.test(t)) { u = t; break; } }
+    if (old && /^（我點了左側/.test(u)) u = '';
     const a = String(T.spoken || '').replace(/\s+/g, ' ').trim(), d = shows.splice(0);
     if (!u && !a && !d.length) return;
     snapOf(n); const r = slot(n); r.t = Date.now();
-    try { const V = window.__v15 || {}, tp = String(V.tpName || ''); if (tp) addTopic(n, tp.replace(new RegExp('^' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[：:]?'), '') || tp); } catch (e) {}
+    try { const V = window.__v15 || {}, tp = String(V.tpName || ''); if (tp && !old) addTopic(n, tp.replace(new RegExp('^' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[：:]?'), '') || tp); } catch (e) {}
     d.forEach(q => addTopic(n, q.split(/[，。；;,:：\n]/)[0]));
     r.last.push({ t: Date.now(), u: clip(u, 160), a: clip(a.slice(-500), 260), d: d.length ? clip(d[d.length - 1], 90) : '' });
     while (r.last.length > LAST_MAX) r.last.shift();
     /* 大綱和教到第幾節也要記：以前只放在記憶體，關掉重開就沒了，說「繼續」又被問一次要走哪條路線 */
+    if (!old) keepOl(n, r);   /* 換標籤前那一回合：大綱在點的當下已經替舊標籤存好 */
+    else save();
+  }
+  function keepOl(n, r) {
     try { const o = window.__mixOutline && window.__mixOutline(); if (o && (o.secs || o.plans)) r.ol = { t: Date.now(), name: clip(o.name, 40), cur: +o.cur || 0, secs: o.secs || null, plans: o.secs ? null : o.plans }; else if (o && o.skip) delete r.ol; matKeep(n, o); } catch (e) {}
     save();
   }
@@ -2130,8 +2138,8 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
     FS.keys().then(async ks => {
       const ids = (ks || []).map(String).filter(k => /^lessons\/[^/]+\.json$/.test(k) && !/\.hl\.json$/.test(k)).sort().reverse().slice(0, 30);
       const curId = (() => { try { const l = window.__mixLesson && window.__mixLesson.cur && window.__mixLesson.cur(); return l && !l.end ? String(l.id || '') : ''; } catch (e) { return ''; } })();
-      for (const k of ids) { if (curId && k === 'lessons/' + curId + '.json') continue; const l = await FS.get(k).catch(() => null); if (!l || String(l.subj || '') !== n || !(l.segs || []).length) continue;
-        const segs = l.segs.map(s => clip(s.title || s.q, 30)).filter(Boolean), ls = l.segs[l.segs.length - 1], said = (ls.said || []).filter(Boolean);
+      for (const k of ids) { if (curId && k === 'lessons/' + curId + '.json') continue; const l = await FS.get(k).catch(() => null); if (!l || !(l.segs || []).length || (String(l.subj || '') !== n && !l.segs.some(s => s.subj === n))) continue;
+        const mine = l.segs.filter(s => !s.subj || s.subj === n); if (!mine.length) continue; const segs = mine.map(s => clip(s.title || s.q, 30)).filter(Boolean), ls = mine[mine.length - 1], said = (ls.said || []).filter(Boolean);
         lastLes[n] = { t: l.start, title: l.title || '', segs: segs.slice(-12), tail: clip(said.slice(-2).join(' '), 220), ask: clip(ls.ask, 120) }; thaw(); return; }
     }).catch(() => {});
   }
@@ -2171,9 +2179,9 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
         : '\n這個標籤還沒有上課紀錄：這是第一次上這一科，不要說「上次學到…」，從他想學的地方開始。');
     return frozen;
   }
-  function ctx() { const n = name(); if (!n || off() || !isArmed()) return ''; loadLessons(n); const b = body(n); return '目前標籤：「' + n + '」。' + (b ? '這個標籤之前的進度：\n' + b + '\n教過的不要重教，從上次停下的地方接著教。' : nTurn ? '' : '這個標籤還沒有上課紀錄，從頭帶。'); }
+  function ctx() { const n = name(); curN = n || curN; if (!n || off() || !isArmed()) return ''; loadLessons(n); const b = body(n); return '目前標籤：「' + n + '」。' + (b ? '這個標籤之前的進度：\n' + b + '\n教過的不要重教，從上次停下的地方接著教。' : nTurn ? '' : '這個標籤還沒有上課紀錄，從頭帶。'); }
   /* 分鏡老師（MIX A 語音同步時，每格的 say 就是老師念的話）也要知道：剛開課或剛換標籤的前 3 段給完整進度，之後只給科目名（最近的對話它本來就有） */
-  function sbNote(dry) { const n = name(); if (!n || off() || !isArmed()) return ''; if ((dry ? sbN : sbN++) >= 3) return '\n\n目前的課程標籤（科目）：' + n + '。'; return '\n\n' + ctx(); }
+  function sbNote(dry) { const n = name(); curN = n || curN; if (!n || off() || !isArmed()) return ''; if ((dry ? sbN : sbN++) >= 3) return '\n\n目前的課程標籤（科目）：' + n + '。'; return '\n\n' + ctx(); }
   /* 接著上次時，把上次的大綱還給分鏡老師（教完的、超過 30 天的不還） */
   function outline() { try { if (!askedNow()) return null; const r = D[name()], o = r && r.ol; if (!olOk(o) || Date.now() - (o.t || 0) > 30 * 864e5 || (o.secs && !(o.cur < o.secs.length))) return null; return JSON.parse(JSON.stringify(o)); } catch (e) { return null; } }
   const askedNow = () => { if (off() || !isArmed()) return false; if (RESUME_RE.test(stuX())) asked = true; return asked; };
@@ -2183,7 +2191,10 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   /* 他說「繼續」而且這個標籤真的上過課 → 直接接著教，不要再請他選路線 */
   const going = t => { try { const r = D[name()]; return !off() && isArmed() && !!(r && (r.last || []).length) && (RESUME_RE.test(String(t || '')) || bare(t)); } catch (e) { return false; } };
   /* 換標籤：App 已經切好畫板與 V15.subj；這裡丟掉舊快照、先讀上次的上課紀錄 */
-  function picked(c, byTopic) { armed = true; asked = !byTopic; thaw(); sbN = 0; lesFor = ''; loadLessons(name()); }
+  /* 點標籤時老師那一回合還沒結束，結束時標籤已經換了 → 那一回合說的話、大綱、講義都記到新標籤去。記下點的時間和原本的標籤 */
+  let clickT = 0, prevN = '', curN = '';
+  function leave() { const n = name(); try { if (curN && curN !== n) { clickT = Date.now(); prevN = curN; const o = window.__mixOutline && window.__mixOutline(); if (D[curN] || (o && (o.secs || o.plans))) keepOl(curN, slot(curN)); window.__mixSubjClick && window.__mixSubjClick(curN); } } catch (e) {} curN = n; }
+  function picked(c, byTopic) { if (byTopic) curN = name(); else leave(); armed = true; before = {}; lesT = 0;   /* 換科再換回來：要接的是剛才停下的地方，不是上課前的 */ asked = !byTopic; thaw(); sbN = 0; lesFor = ''; loadLessons(name()); }
   setTimeout(() => { try { const c = tab(); loadLessons(name() || (c && c.name) || ''); } catch (e) {} }, 1500);   /* 先讀好，他說「繼續」時才不用等 */
 
   window.__mixResume = { armed: () => armed, outline, going, mat, peek, block, ctx, sbNote, turn, show, unheard, picked, thaw, reset, gone, exportR, mergeR, name, _data: () => D };
@@ -2328,7 +2339,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
     folder: () => folder, fname: () => LS.get('mixa_gdrive_fname') || '', live: () => !!(tok && Date.now() < exp - 60000 && folder), on: () => LS.get('mixa_gdrive') === '1' && !!folder };
 })();
 
-</script><script id="mxLessons" charset="utf-8" src="mixa/v/learn2.6ed43423a2.js"></script><script id="mxCloudJs" charset="utf-8" src="mixa/v/learn3.5cc741fa4b.js"></script><script id="mxOcr">
+</script><script id="mxLessons" charset="utf-8" src="mixa/v/learn2.276219b37a.js"></script><script id="mxCloudJs" charset="utf-8" src="mixa/v/learn3.5cc741fa4b.js"></script><script id="mxOcr">
 /* MIX A 文字辨識（OCR，Richard 12/20）：雲端空間裡的照片、掃描版 PDF 只辨識一次，存成文字，老師之後只讀文字。
    - 上傳（或從雲端硬碟加入）後背景自動跑：每頁文字（PDF 有文字層的頁直接用，不花錢；沒有的頁才送伺服器 /ocr，千問 qwen-vl-ocr）
      → 整份送 /ocr/sum（qwen-flash）拿「整份一句話＋每頁一句摘要＋目錄」。
@@ -4088,7 +4099,7 @@ const KBDATA=[];
 </script>
 <script charset="utf-8" src="mixa/v/learn5.872a7b81b1.js"></script>
 <script charset="utf-8" src="mixa/v/learn6.e5221c8852.js"></script>
-<script charset="utf-8" src="mixa/v/learn7.cb7c0cf7d3.js"></script>
+<script charset="utf-8" src="mixa/v/learn7.c4e11e3388.js"></script>
 <script id="quietJs">
 /* ===== quiet mode (安靜模式) =====
    圖書館／人多的地方用：不開麥克風。老師照樣用 Live 語音講（戴耳機聽）、畫板照樣畫；

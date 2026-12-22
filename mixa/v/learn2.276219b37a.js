@@ -45,7 +45,7 @@
     if (!L) return;
     L.segs = refs.map(a => { const fr = (a.frames || []).map(frameOf).filter(Boolean); if (!fr.length) return null;
       const w0 = a.w0 || L.start;
-      return { t: w0 - L.start, q: String(a.q || '').slice(0, 600), title: a.title || '', ask: a.askSaid || '',
+      return { t: w0 - L.start, q: String(a.q || '').slice(0, 600), title: a.title || '', subj: (window.__mixSjOf && window.__mixSjOf(a)) || subj(), ask: a.askSaid || '',
         frames: JSON.parse(JSON.stringify(fr)), said: (a.said || []).slice(0, fr.length).map(s => String(s || '')),
         cues: fr.map((_, k) => a.cueAt && a.cueAt[k] ? a.cueAt[k] - w0 : null) }; }).filter(Boolean);
     if (!L.title) { const s = L.segs.find(x => x.title); if (s) L.title = s.title; }
