@@ -140,7 +140,7 @@
   /* ================= 滑輪 ================= */
   R.pulley = async (p) => {
     p = p || {}; const { dk, IK, SB2 } = C2(), sv = el('svg', {}), defs = el('defs', {}, sv), u = uid(); if (dk) sv.classList.add('realc');
-    const ty = String(p.type || p.kind2 || p.mode || 'fixed'); let nMov = /動|mov/i.test(ty) ? 1 : 0; const nn = Math.round(num(p.n || p.strands || p.ropes)); if (/組|block|compound|tackle/i.test(ty)) nMov = isFinite(nn) && nn >= 2 ? Math.min(3, Math.floor(nn / 2)) : 1;
+    const ty = String(p.type || p.kind2 || p.mode || 'fixed'); let nMov = /動|mov/i.test(ty) ? 1 : 0; const nn = Math.round(num(p.n || p.strands || p.ropes)); if (/組|block|compound|tackle/i.test(ty) || nn > 2 && !(p.type || p.kind2 || p.mode)) nMov = isFinite(nn) && nn >= 2 ? Math.min(3, Math.floor(nn / 2)) : 1;
     const strands = nMov ? 2 * nMov : 1, Wt = num(p.load || p.W || p.weight || p.m), wtxt = isFinite(Wt) ? `${Wt}${p.unit || 'N'}` : (p.loadLabel || 'W');
     const metal = grad(defs, u + 'm', [[0, '#e6e9ee'], [.5, '#a9b0ba'], [1, '#6f7782']], 0, 1), wood = grad(defs, u + 'w', [[0, '#b98a5a'], [1, '#8a5f38']], 1), box = grad(defs, u + 'b', [[0, '#7c8794'], [1, '#4d5661']], 1);
     const rP = 30, top = -170, g = el('g', { 'data-k': 'pl:frame' }, sv);
