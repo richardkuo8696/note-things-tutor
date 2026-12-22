@@ -274,10 +274,10 @@
   const home = () => {
     const i = document.getElementById('idle');
     const B = document.body.classList;
-    const on = !!(i && !i.classList.contains('off') && i.getClientRects().length && !B.contains('live') && !B.contains('cvfree'));
+    const on = !!(i && !i.classList.contains('off') && i.getClientRects().length && !B.contains('live') && !B.contains('cvfree') && !document.documentElement.classList.contains('lnGo'));   /* lnGo＝一條線介面按下麥克風的那一刻（app/flow.js） */
     if (document.body.classList.contains('u2home') !== on) document.body.classList.toggle('u2home', on);
   };
-  home();
+  home(); window.__u2home = home;
   setInterval(home, 700);
   new MutationObserver(home).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
