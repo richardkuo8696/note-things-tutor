@@ -296,8 +296,9 @@ sh = rep(sh, '#bSplit.on svg{color:var(--g2)}' + UI2CSS, '#bSplit.on svg{color:v
 # 做法：換並排狀態時用 View Transition：瀏覽器先拍下前後兩張畫面，用合成層把學習頁從整頁「收」到半邊、筆記從旁邊滑進來（離開時反過來），
 # 動畫期間兩個頁面都不用重排。不支援的瀏覽器或開了「減少動態」就照舊直接切換。
 sh = rep(sh, "function set(m,sp,keep){close();const prev=mode;mode=m;if(sp!==undefined)split=sp;",
+         "const lnNow=()=>{for(const f of document.querySelectorAll('iframe'))try{f.offsetWidth;const w=f.contentWindow;if(w.__ntLine)w.__ntLine.now();}catch(e){}};"
          "function set(m,sp,keep){if(!set.vt&&sp!==undefined&&!!sp!==split&&document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){"
-         "set.vt=1;const H=document.documentElement;H.classList.add('vtS',sp?'vtIn':'vtOut');let t;try{t=document.startViewTransition(()=>set(m,sp,keep));}catch(e){set.vt=0;H.classList.remove('vtS','vtIn','vtOut');return set(m,sp,keep);}"
+         "set.vt=1;const H=document.documentElement;H.classList.add('vtS',sp?'vtIn':'vtOut');let t;try{t=document.startViewTransition(()=>{set(m,sp,keep);lnNow();});}catch(e){set.vt=0;H.classList.remove('vtS','vtIn','vtOut');return set(m,sp,keep);}"
          "t.finished.finally(()=>{set.vt=0;H.classList.remove('vtS','vtIn','vtOut');});return;}"
          "close();const prev=mode;mode=m;if(sp!==undefined)split=sp;", 'app 並排動畫')
 VTCSS = ('#fT{view-transition-name:ntL}#fN{view-transition-name:ntN}#sdiv{view-transition-name:ntDiv}#nav{view-transition-name:ntNav}'
@@ -308,7 +309,7 @@ VTCSS = ('#fT{view-transition-name:ntL}#fN{view-transition-name:ntN}#sdiv{view-t
          '::view-transition-image-pair(ntL),::view-transition-image-pair(ntN){overflow:clip;border-radius:inherit}'
          '::view-transition-old(ntL),::view-transition-new(ntL),::view-transition-old(ntN),::view-transition-new(ntN){height:100%;width:auto;object-fit:none;animation-duration:.52s}'
          '::view-transition-old(ntL),::view-transition-new(ntL){object-position:left center;left:0;right:auto}'
-         '::view-transition-old(ntL){animation:vtFade .16s linear both}::view-transition-new(ntL){animation:none;opacity:1}'
+         '::view-transition-old(ntL){animation:vtFade .16s linear both}::view-transition-new(ntL){animation:none;opacity:1}::view-transition-old(ntN){mix-blend-mode:normal;animation:vtFade .12s linear .36s both}::view-transition-new(ntN){mix-blend-mode:normal;animation:vtFade .24s linear reverse both}'
          '@keyframes vtFade{to{opacity:0}}'
          '::view-transition-old(ntN),::view-transition-new(ntN){object-position:left center;left:0;right:auto}'
          '::view-transition-new(ntN):only-child{animation:vtNin .52s cubic-bezier(.2,.85,.2,1) both}'
@@ -391,8 +392,8 @@ sh = rep(sh, "function segPos(){const g=$('segi');if(!g)return;const fo=$('bFold
 sh = rep(sh, "document.querySelectorAll('#seg button').forEach(b=>{if(b.dataset.m==='N')b.onclick=()=>set(nMode());});",
          """let aftN=0;const aft=f=>{const n=++aftN;requestAnimationFrame(()=>setTimeout(()=>{if(n===aftN)f();}));};
 document.querySelectorAll('#seg button').forEach((b,i)=>b.onclick=()=>{segPos(i);aft(()=>set(b.dataset.m==='N'?nMode():b.dataset.m));});
-{const go=$('bFolder').onclick;$('bFolder').onclick=()=>{let f=null;try{f=win('N').__ntFiles;}catch(e){}if(mode!=='L'||split||!ready.N||!f||f.shown())return go();
-  close();segPos(1,true);aft(()=>{if(mode!=='L'||split)return go();f.show();$('bFolder').classList.add('on');set(nMode(),false,true);});};}
+{const go=$('bFolder').onclick;$('bFolder').onclick=()=>{let f=null;const now=v=>{try{win('N').document.documentElement.classList.toggle('nt-files-now',v);}catch(e){}};now(false);try{f=win('N').__ntFiles;}catch(e){}if(mode!=='L'||split||!ready.N||!f||f.shown())return go();
+  close();segPos(1,true);aft(()=>{if(mode!=='L'||split)return go();now(true);f.show();$('bFolder').classList.add('on');set(nMode(),false,true);});};}
 $('bSplit').onclick=e=>{e.stopPropagation();aft(()=>set('L',!split));};""", 'app 先亮再換')
 open(os.path.join(ROOT, 'app.html'), 'w', encoding='utf-8').write(sh)
 print('app: shell %d, learn %d chars' % (len(sh), len(t)))
