@@ -239,7 +239,7 @@ const SBV=(()=>{
      A 版 mixa-s.html：分鏡仍是 Sonnet、照舊有思考；學生剛說完時，先用同一套分鏡規則送一個「不思考、只寫一句接話」的 Sonnet 請求（約 1 秒出聲），
        接話寫完才開始思考、寫分鏡，分鏡知道老師已經說了什麼 → 兩邊不會矛盾（Richard 選這種，不要兩個請求同時跑）。插話後下一段先回答、再把沒講完的接回來。
      B 版（全部 Haiku）12/20 22:06 Richard 試過後放棄：圖不連貫、內容不夠，全部回到 Sonnet。 */
-  const VAR=()=>window.__mixVar||'';const SBM=()=>'claude-sonnet-5-5';
+  const VAR=()=>window.__mixVar||'';const SBM=()=>'claude-sonnet-5-6';
   /* 接話用自己的短提示（12/20 22:00 Richard 體感不到接話）：以前沿用 2.4 萬字的分鏡規則、最後才說「只說一句」，Sonnet 常照樣寫分鏡 JSON → 被丟掉。 */
   const ACK_SYS='你是正在跟學生語音上課的老師。學生剛說完話，白板的畫面和正式講解要再幾秒才準備好。現在你先用一句很短、自然的口語（6 到 22 個字）回應他，讓他馬上知道你聽到了：例如照他的要求說你會怎麼帶他看、請他稍等你畫給他看、或說他也可以先問別的。每次依對話判斷怎麼說，不要每次都同一句。只輸出這句話本身：純文字，不要 JSON、引號、括號或表情符號；不要講內容本身、結論、數字或公式，不要判斷他答對或答錯，不要問學科問題。只有在學生只是說「好」「嗯」「繼續」這種簡短附和時，才只輸出一個字：略';
   let warmT=-1e9;const sbFixed=()=>AP+FIRST+(SYNC()?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE);
@@ -423,7 +423,7 @@ const SBV=(()=>{
     const send=s=>{rec.spec=s;kpost(key,{spec:s});try{window.__mixLesson&&window.__mixLesson.kin(key,s);}catch(e){}if(!first){first=T()-t;log('MIX A','Kinema 元件第一步 '+(first/1000).toFixed(1)+' 秒（'+(ids.join('、')||'通用')+'）');}};
     const onText=(d,text)=>{const s=partial(text);if(!s||!Array.isArray(s.actors)||!s.actors.length||!Array.isArray(s.steps))return;let full=false;try{JSON.parse(text.slice(text.indexOf('{')));full=true;}catch(e){}if(!full)s.steps=s.steps.slice(0,-1);
       if(!s.steps.length||s.steps.length<=sent)return;if(ok(s))return;sent=s.steps.length;send(s);};
-    const call=(messages,stream)=>Claude.call({system:sys,messages,m:'claude-sonnet-5-5',effort:'low',max_tokens:3000,timeout:45000,task:'mixkin',...(stream?{onText}:{})});
+    const call=(messages,stream)=>Claude.call({system:sys,messages,m:'claude-sonnet-5-6',effort:'low',max_tokens:3000,timeout:45000,task:'mixkin',...(stream?{onText}:{})});
     try{const u=[{role:'user',content:user}];let r=await call(u,true);let text=String(r&&r.text||'');let s=fullSpec(text),err=s?ok(s):'不是合法的 JSON 場景';
       if(err){log('MIX A','Kinema 元件沒過檢查，重寫一次：'+err.slice(0,40));r=await call(u.concat([{role:'assistant',content:text||'（空）'},{role:'user',content:'這份場景沒通過引擎檢查：'+err+'\n照訊息修正，只輸出修正後的完整 JSON 物件。'}]),false);
         const s2=fullSpec(String(r&&r.text||''));const e2=s2?ok(s2):'不是合法的 JSON 場景';
@@ -514,7 +514,7 @@ const SBV=(()=>{
       matSet(items,src,false);}catch(e){log('MIX A','講義切題失敗：'+String(e&&e.message||e).slice(0,40));matSet([{t:'講義',x:raw.trim()}],src,false);}finally{MAT.busy--;}}
   /* 照片：Sonnet 看圖逐字抄下來再切題（數學用 LaTeX）；幾分鐘內連傳的照片接在後面（一份講義拍好幾頁） */
   async function matImg(data){MAT.busy++;try{const r=await Claude.call({system:'你是講義抄寫員。把照片裡的講義、題目逐字抄成文字，一字不改、不解題、不補充、不改數字；數學式用 LaTeX（$…$）；圖表用一句話〔圖：…〕描述它畫了什麼與標的數值。再依題目（或小節）切開。只回 JSON：{"items":[{"t":"短標題 4～16 字（例如 第 3 題 二元搜尋樹）","x":"這一題完整原文"}]}，依原文順序。照片不是講義或題目（例如自拍、風景）就回 {"items":[]}。',
-        messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data}},{type:'text',text:'請抄寫並切題。'}]}],m:'claude-sonnet-5-5',effort:'low',max_tokens:8000,timeout:60000,task:'matocr'});
+        messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data}},{type:'text',text:'請抄寫並切題。'}]}],m:'claude-sonnet-5-6',effort:'low',max_tokens:8000,timeout:60000,task:'matocr'});
       const o=jsonOf(r&&r.text);const items=(o.items||[]).map(it=>({t:String(it.t||'').slice(0,24),x:String(it.x||'')}));if(!items.length){log('MIX A','照片不是講義，不存成教材');return;}
       const app=Date.now()-MAT.imgT<240000&&/^照片/.test(MAT.src);MAT.imgT=Date.now();matSet(items,'照片',app);}catch(e){log('MIX A','照片抄寫失敗：'+String(e&&e.message||e).slice(0,40));}finally{MAT.busy--;}}
   window.__mixMat={add:(t,src)=>{if(MATON())matText(t,String(src||'講義'));},img:d=>{if(MATON()&&d)matImg(d);},reset:matReset,state:()=>window.__mixMatState()};
@@ -562,7 +562,7 @@ const SBV=(()=>{
   async function redo(k,list,my,a){const t=T(),f=A.frames[k];log('MIX A','第 '+(k+1)+' 格有重疊，背景重寫');
     try{const prev=A.frames.slice(0,k).map(x=>x.final||x.raw);
       /* 12/20 省費用：背景重寫沿用分鏡同一套系統提示詞（前面整段讀快取），只在最後說明這次只重寫一格 */
-      const r=await Claude.call({system:sbSys(sbFixed(),kinSec(a.kids)+genx(gxTxt(A.q))+'\n\n【這次的工作】不是新的分鏡：只照使用者訊息重寫指定的那一格，輸出格式照使用者訊息的規定。'),messages:[{role:'user',content:RP.replace('{OV}',list.join('\n'))+'\n\n要畫的內容：'+A.q+'\n\n前面幾格：\n'+JSON.stringify(prev)+'\n\n這一格（第 '+k+' 格）：\n'+JSON.stringify(f.final||f.raw)}],m:'claude-sonnet-5-5',effort:'low',max_tokens:2500,timeout:40000,task:'sbredo'});
+      const r=await Claude.call({system:sbSys(sbFixed(),kinSec(a.kids)+genx(gxTxt(A.q))+'\n\n【這次的工作】不是新的分鏡：只照使用者訊息重寫指定的那一格，輸出格式照使用者訊息的規定。'),messages:[{role:'user',content:RP.replace('{OV}',list.join('\n'))+'\n\n要畫的內容：'+A.q+'\n\n前面幾格：\n'+JSON.stringify(prev)+'\n\n這一格（第 '+k+' 格）：\n'+JSON.stringify(f.final||f.raw)}],m:'claude-sonnet-5-6',effort:'low',max_tokens:2500,timeout:40000,task:'sbredo'});
       if(A!==a||A.my!==my)return;let o=null;try{o=parseAll(String(r&&r.text||''));}catch(e){}
       const nf=o&&okFrame(o.frame)?tag(o.frame,a):null;if(nf&&a.h)nf.say=(f.final||f.raw).say;   /* 語音同步時旁白已經在念了，重寫只換畫面 */
       if(!nf||(A.fi??0)>=k){log('MIX A','第 '+(k+1)+' 格重寫'+(nf?'來不及（已經播到）':'失敗'));return;}
@@ -615,7 +615,7 @@ const SBV=(()=>{
            分鏡同時開始、照舊思考。接話只准表示聽到、照他的意思講、請他稍等或先問別的，不講內容 → 不會跟分鏡矛盾。分鏡的第 0 格已經開始念就不念接話。 */
         const am={};let said=0,stop=false,ack='',why='';const t0=T();
         const sq=(A.q.match(/「([\s\S]{1,200}?)」/)||[0,A.q.slice(0,200)])[1];const ackU=(h.ctx?'最近的對話：\n'+String(h.ctx).slice(-1500)+'\n\n':'')+'學生剛說：「'+sq+'」（語音辨識的文字，可能有同音錯字）\n\n請說那一句接話。';
-        Claude.call({meta:am,system:ACK_SYS,messages:[{role:'user',content:ackU}],m:'claude-sonnet-5-5',effort:'low',max_tokens:60,timeout:3500,task:'sback',
+        Claude.call({meta:am,system:ACK_SYS,messages:[{role:'user',content:ackU}],m:'claude-sonnet-5-5',effort:'low',max_tokens:60,timeout:3500,task:'sback' /* 接話要不思考才夠快，5.6 不能關思考，留 5.5 */,
           onText:(d,text)=>{if(A!==a||stop)return;const tx=String(text||'').replace(/^[\s"「『]+/,'');if(/^略/.test(tx)){stop=true;why='模型判斷不用接（略）';try{am.abort&&am.abort();}catch(e){}return;}
             const m=tx.match(/^[\s\S]*?[。！？!?]/),body=(m?m[0]:tx).replace(/[」』"]+$/,'');if(/[{\[]/.test(body)){stop=true;why='模型回了 JSON，丟掉';try{am.abort&&am.abort();}catch(e){}return;}
             if(body.length>said){h.ack(body.slice(said));said=body.length;ack=body;}if(m){stop=true;try{am.abort&&am.abort();}catch(e){}h.ack('',true);}}})

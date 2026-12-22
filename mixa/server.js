@@ -43,6 +43,20 @@
 
   /* ---- 2：Claude 請求改走伺服器 ---- */
   const F = F0, API = 'https://api.anthropic.com/';
+  /* 12/22 Richard：思考用的 Sonnet 換成 5.6。5.6 跟 5.5 有兩點不同，集中在這裡處理，各頁面不用各改一份：
+     1. 不能關思考（between_tools／disabled 會 400）→ 拿掉這個設定，思考多少由 effort 決定。
+     2. 之前的對話、系統提示、工具只要改過，帶回去的 thinking 區塊就會 400 → 被拒時拿掉 thinking 區塊重送一次。
+     伺服器還沒放行 5.6（剛更新的那幾分鐘）→ 這次先用 5.5。 */
+  const S56 = 'claude-sonnet-5-6', isTh = b => !!b && (b.type === 'thinking' || b.type === 'redacted_thinking');
+  const noTh = b => ({ ...b, messages: (b.messages || []).map(m => Array.isArray(m.content) && m.content.some(isTh) ? { ...m, content: m.content.filter(x => !isTh(x)) } : m).filter(m => !Array.isArray(m.content) || m.content.length) });
+  async function send56(u, o, b) {
+    if (b.thinking && b.thinking.type !== 'adaptive') { b = { ...b }; delete b.thinking; }
+    const go = x => F(u, { ...o, body: JSON.stringify(x) });
+    const r = await go(b); if (r.status !== 400) return r;
+    let m = ''; try { m = String((await r.clone().json()).error.message || ''); } catch (e) {}
+    if (/不開放/.test(m) && m.includes(S56)) return go({ ...noTh(b), model: 'claude-sonnet-5-5' });
+    if (/thinking|different conversation/i.test(m) && (b.messages || []).some(x => Array.isArray(x.content) && x.content.some(isTh))) return go(noTh(b));
+    return r; }
   window.fetch = function (input, init) {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : (input && input.url) || '';
     if (!url.startsWith(API)) return F(input, init);
@@ -51,7 +65,9 @@
     ['x-api-key', 'anthropic-dangerous-direct-browser-access'].forEach(k => h.delete(k));
     const t = tok(); if (!t) { Gate.show(); return Promise.reject(new Error('還沒登入：請先登入 Note Things')); }
     h.set('authorization', 'Bearer ' + t);
-    const p = F(BASE + '/claude/' + url.slice(API.length), { ...init, headers: h, ...(input instanceof Request && !init.body ? { method: input.method, body: input.body, duplex: 'half' } : {}) });
+    const u2 = BASE + '/claude/' + url.slice(API.length), o2 = { ...init, headers: h, ...(input instanceof Request && !init.body ? { method: input.method, body: input.body, duplex: 'half' } : {}) };
+    let b56 = null; if (typeof o2.body === 'string' && o2.body.includes(S56)) { try { b56 = JSON.parse(o2.body); } catch (e) {} if (b56 && b56.model !== S56) b56 = null; }
+    const p = b56 ? send56(u2, o2, b56) : F(u2, o2);
     return p.then(r => { if (r.status === 401) { del('nt_srv_sess'); cookie(''); Gate.show('登入已失效，請重新登入'); } return r; });
   };
 

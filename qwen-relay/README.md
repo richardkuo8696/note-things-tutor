@@ -18,7 +18,7 @@
 - `POST /auth/google`、`POST /auth/pass` → 30 天通行證（密碼：同 IP 一小時錯 8 次、全站錯 40 次就暫停一小時）
 - `POST /auth/logout`（`{all:true}`＝這個帳號所有裝置）→ 通行證失效
 - `GET /me` → 通行證是否有效、今天 Claude 和語音各花了多少（`?lite=1` 只驗證）
-- `POST /claude/v1/messages` → Anthropic（只放行 opus/sonnet/haiku 5.5；串流原樣回傳）
+- `POST /claude/v1/messages` → Anthropic（只放行 opus/haiku 5.5、sonnet 5.6/5.5；串流原樣回傳）
 - `GET /ping`、`/ws`（`?p=通行證`）→ 千問即時語音；聽寫按音訊秒數、念稿按字數記花費，到每日上限斷線（4429），單一連線最長 2 小時（4408）
 - `POST /ocr`（一頁圖 → 文字，qwen-vl-ocr）、`POST /ocr/sum`（逐頁文字 → 整份摘要、每頁一句、目錄，qwen-flash）→ 文字辨識；金鑰同 `DASHSCOPE_KEY`，花費算進同一個每日上限（`ocr.js`）
 

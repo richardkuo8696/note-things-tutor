@@ -53,7 +53,7 @@ css = ('<style id="appCss">#ntGoNotes,#ntGoSplit,.mxDrv{display:none!important}'
 t = t.replace('</head>', css + '</head>', 1)
 open(os.path.join(ROOT, 'app-learn.html'), 'w', encoding='utf-8').write(t)
 
-# 筆記頁（12/20 Richard：右下角 AI 球點一下就開下方對話框直接問；不要長按選單（搜尋、框選）；走學習頁同一台伺服器、模型用 Sonnet 5.5）
+# 筆記頁（12/20 Richard：右下角 AI 球點一下就開下方對話框直接問；不要長按選單（搜尋、框選）；走學習頁同一台伺服器、模型用 Sonnet 5.6）
 # 根本原因：筆記的 AI（window.claude.use("sample")）只在 localStorage 有 nqp:key 時才存在，網頁版又不能再有金鑰 → 對話框根本不會出現。
 # 做法：v5-notes.html 再接上和學習頁同一份 mixa/server.js（從 mixa.html 取出），金鑰判斷回答「有」、請求改走伺服器、帶登入通行證。
 # 筆記頁不一進來就擋登入畫面（__ntSrvLazy）：要問 AI 時才請登入；同一個網站和學習頁共用登入。
@@ -67,14 +67,22 @@ n = R('v5-notes.html')
 if n.count(vg['BRIDGE']) != 1:
     sys.exit('app/build.py: v5-notes.html 的 BRIDGE 不是一個')
 NMODEL = ('<script>(function(){var S=window.localStorage,g=Storage.prototype.getItem,s=Storage.prototype.setItem;'
-          'var O={"nqp:model":"claude-sonnet-5-5","nqp:quick":"same"};'
+          'var O={"nqp:model":"claude-sonnet-5-6","nqp:quick":"same"};'
           'Storage.prototype.getItem=function(k){if(this===S&&O.hasOwnProperty(k))return O[k];return g.call(this,k);};'
           'Storage.prototype.setItem=function(k,v){if(this===S&&O.hasOwnProperty(k))return;return s.call(this,k,v);};})();</script>')
 n = n.replace(vg['BRIDGE'], vg['BRIDGE'] + '<script>window.__ntSrvLazy=1;</script>' + srv + NMODEL, 1)
 # AI 球只剩點一下：長按不再展開選單（搜尋、框選截圖、題目卡入口拿掉），開場教學也拿掉那一步
 n = rep(n, 'aiBtn.addEventListener("pointerdown", (e) => { if (open) return; startP =', 'aiBtn.addEventListener("pointerdown", (e) => { if (open || 1) return; startP =', 'app 筆記 AI 球不長按')
 n = rep(n, '["長按右下角的 AI 球", "打開選單：搜尋、框選截圖"], ', '', 'app 筆記開場教學')
-# 設定裡的金鑰與模型欄位藏起來（金鑰在伺服器、模型固定 Sonnet 5.5）
+# 12/22 Richard：思考模型換 Sonnet 5.6（問 AI、自動整理、模型名稱）。一鍵講義（handout.js 的 SONNET）留 5.5：
+# 每份有 NT$5 硬上限，輸出上限照這個算好，5.6 不能關思考、思考也算輸出，會吃掉講義內容的額度
+HOS = "var SONNET = 'claude-sonnet-5-5';"
+if n.count(HOS) != 1:
+    sys.exit('app/build.py: 筆記頁的講義模型不是一個')
+n = n.replace(HOS, '@@HOS@@').replace('claude-sonnet-5-5', 'claude-sonnet-5-6').replace('Claude Sonnet 5.5', 'Claude Sonnet 5.6').replace('"Sonnet 5.5"', '"Sonnet 5.6"').replace('@@HOS@@', HOS)
+if "model: 'claude-sonnet-5-6' });" in n:   # server.js 的退路（伺服器還沒放行 5.6 時先用 5.5）不能被換掉
+    n = n.replace("return go({ ...noTh(b), model: 'claude-sonnet-5-6' });", "return go({ ...noTh(b), model: 'claude-sonnet-5-5' });")
+# 設定裡的金鑰與模型欄位藏起來（金鑰在伺服器、模型固定 Sonnet 5.6）
 NCSS = ('<style id="appNotesCss">h3:has(+#nqpKey),#nqpKey,#nqpKey+small,.row:has(#nqpSave),#nqpKs,h3:has(+#nqpModel),#nqpModel,#nqpQuickL,'
         '#nqpModel+small{display:none!important}</style>')
 n = n.replace('</head>', NCSS + '</head>', 1)

@@ -17,7 +17,7 @@
 
   var def = function (t) { if (!TOOLS[t.name]) order.push(t.name); TOOLS[t.name] = t; };
   var key = function () { return (localStorage.getItem('ntut_claude_key') || localStorage.getItem('nqp:key') || '').trim(); };
-  var model = function () { var m = localStorage.getItem('ntut_agent_model') || ''; return /^claude-/.test(m) ? m : 'claude-sonnet-5-5'; };
+  var model = function () { var m = localStorage.getItem('ntut_agent_model') || ''; return /^claude-/.test(m) && m !== 'claude-sonnet-5-5' ? m : 'claude-sonnet-5-6'; };
   var clip = function (s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n) + '…（後面省略）' : s; };
   var KB = function () { return window.__ntKB || []; };
 
@@ -178,8 +178,8 @@
   };
   var LABEL = { kb_overview: '看資料庫有什麼', kb_search: '查資料庫', kb_read: '讀考古題與上課記錄', list_files: '看筆記本', create_quiz_file: '建立題組', create_cards_file: '建立重點卡', board_note: '寫到畫板' };
 
-  var call = async function (messages, signal) {
-    var body = { model: model(), max_tokens: 16000, system: [{ type: 'text', text: SYSTEM(), cache_control: { type: 'ephemeral' } }],
+  var call = async function (messages, signal, sys) {
+    var body = { model: model(), max_tokens: 16000, system: [{ type: 'text', text: sys, cache_control: { type: 'ephemeral' } }],
       tools: order.map(function (n) { var t = TOOLS[n]; return { name: t.name, description: t.description, input_schema: t.input_schema }; }), messages: messages };
     for (var attempt = 0; ; attempt++) {
       var r;
@@ -201,11 +201,12 @@
     if (!KB().length) return { ok: false, report: '資料庫還沒解鎖，代理人不能工作。', made: [] };
     state.busy = true; state.goal = String(goal || ''); state.made = []; state.ac = new AbortController();
     var ctx = { made: state.made, signal: state.ac.signal, say: function (t) { status('Claude：' + t); } };
+    var sys = SYSTEM();   /* 整個任務用同一份系統提示：中途改掉，Sonnet 5.6 會拒收前面的思考 */
     var usage = { in: 0, out: 0 }, messages = [{ role: 'user', content: '目標：' + state.goal }], report = '', ok = false;
     status('Claude 開始：' + clip(state.goal, 40));
     try {
       for (var step = 1; step <= MAX_STEPS; step++) {
-        var j = await call(messages, ctx.signal);
+        var j = await call(messages, ctx.signal, sys);
         if (j.usage) { usage.in += (j.usage.input_tokens || 0) + (j.usage.cache_read_input_tokens || 0) + (j.usage.cache_creation_input_tokens || 0); usage.out += j.usage.output_tokens || 0; }
         var blocks = j.content || [];
         var uses = blocks.filter(function (b) { return b.type === 'tool_use'; });
