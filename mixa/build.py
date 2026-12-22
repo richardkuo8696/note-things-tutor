@@ -297,7 +297,7 @@ def variant_fix(s):
     （B 版全部 Haiku 12/20 試過後放棄）"""
     s = sub1(s, "const ac=timeout?new AbortController():null,tmo=ac?setTimeout(()=>ac.abort(),timeout):0;",
              "const ac=timeout?new AbortController():null,tmo=ac?setTimeout(()=>ac.abort(),timeout):0;if(meta&&ac)meta.abort=()=>{try{ac.abort();}catch(e){}};", '測試版 A：接話寫完就停')
-    s = sub1(s, "else if(/sonnet-5-5/.test(m)&&task==='draw'&&", "else if(/sonnet-5-5/.test(m)&&task==='sback')body.thinking={type:'between_tools'};else if(/sonnet-5-5/.test(m)&&task==='draw'&&", '測試版 A：接話不思考')
+    s = sub1(s, "else if(/sonnet-5-5/.test(m)&&task==='draw'&&", "else if(/sonnet-5-5/.test(m)&&(task==='sback'||task==='sbdraw'||task==='sbwarm'))body.thinking={type:'between_tools'};else if(/sonnet-5-5/.test(m)&&task==='draw'&&", '測試版 A：接話不思考')
     return s
 
 
@@ -380,6 +380,7 @@ def page():
              "V15.plan=(topic,why)=>{if(!V15.beta||LSG('v15_route')==='0'||!ckey()||!topic)return;try{if(window.__mixPlanHold&&window.__mixPlanHold(topic,why))return;}catch(e){}", '有大綱不排路線')
     # 12/22：防重畫守門是擋「老師自己又叫一次畫圖」。學生開口的第一張圖（bridge firstDraw，id 以 fd 開頭）每回合只有一張、是程式送的，
     # 不能被當成重複丟掉（丟掉就要等 8 秒逾時、再叫大腦重畫）
+    s = sub1(s, "const req=conv(a.request).slice(0,400);if(!req)", "const req=conv(a.request).slice(0,/^fd/.test(String(fc.id||''))?2600:400);if(!req)", '學生貼的題目不截斷')
     s = sub1(s, "if(V15.lastReq===req&&Date.now()-showT<8000)return", "const fd1=/^fd/.test(String(fc.id||''));if(!fd1&&V15.lastReq===req&&Date.now()-showT<8000)return", '第一張圖不擋：同一句')
     s = sub1(s, "if(V15.beta&&Date.now()-showT<2500&&!(((V15.stu||{}).t||0)>showT))", "if(!fd1&&V15.beta&&Date.now()-showT<2500&&!(((V15.stu||{}).t||0)>showT))", '第一張圖不擋：太快')
     s = sub1(s, "if(V15.beta&&RG.on&&((RG.hold&&RG.hold.drop)||(!RG.prompted&&", "if(!fd1&&V15.beta&&RG.on&&((RG.hold&&RG.hold.drop)||(!RG.prompted&&", '第一張圖不擋：沒人問')
