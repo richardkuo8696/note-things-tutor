@@ -14,6 +14,7 @@
     w => w.__ntLine && w.document.documentElement.classList.contains('lnM') && (w.__ntLine.more(false), true),
     w => w.document.documentElement.classList.contains('lnO') && tap(w),
     w => { const p = w.document.body.classList.contains('agmenu') && w.document.getElementById('agPlus'); return p && (p.click(), true); },
+    w => { const b = w.document.querySelector('#nfDlg.on.lnAt [data-x="0"]'); return b && (b.click(), true); },
     w => w.document.querySelector('#v5Pop.open') && tap(w),
     w => w.document.querySelector('#nqMoreM.on,#nqImgMenu.on,#nqPBM.on,#nqFind.on') && (w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), true),
     w => { const L = w.__ntLine, t = L && L.st && L.st(); return t && (t.z ? (L.unzoom(), true) : t.sel >= 0 && (L.hide(), true)); }];
