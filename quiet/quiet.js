@@ -71,8 +71,9 @@
   function typing(on){panel.classList.toggle('typing',on);place();$('qKb').classList.toggle('on',on);if(on)setTimeout(()=>{try{inp.focus();}catch(e){}},30);}
   function set(v){localStorage.setItem(LS,v?'1':'0');tog.setAttribute('aria-pressed',v?'true':'false');const vb=[$('vbtn'),$('hint')].filter(Boolean);
     morph(v?vb:[box()],()=>{document.body.classList.toggle('quiet',v);place();},()=>v?[box()]:vb,[$('cvBar')]);const L=window.__qlive?__qlive():{};
-    if(v){if(L.want){try{__qmicOff();}catch(e){}try{__qtell('（系統：學生剛切到安靜模式，麥克風關了。'+Q.sys().replace(/^\s+/,'')+'）');}catch(e){}stage=lastM?'live':'subj';}draw();if(stage==='live'&&lastM)make(false);}
-    else if(L.want){try{__qstop();}catch(e){}}}
+    if(v){if(L.want){try{__qmicOff();}catch(e){}try{__qtell('（系統：學生剛切到安靜模式，麥克風關了。這是備註，不用回應，現在講到哪就照常講下去。'+Q.sys().replace(/^\s+/,'')+'）');}catch(e){}stage=lastM?'live':'subj';}draw();if(stage==='live'&&lastM)make(false);}
+    /* 上課中從打字換回用說的：麥克風原本開過就直接接回來，課不斷；整堂都用打字開的才要重新連線 */
+    else if(L.want){let ok=false;try{ok=!!(window.__micBack&&__micBack());}catch(e){}if(ok){try{__qtell('（系統：學生改回用說的，安靜模式結束。這是備註，不用回應。）');}catch(e){}}else try{__qstop();}catch(e){}}}
   function fresh(){panel.dataset.st=stage;opts.classList.remove('fresh');void opts.offsetWidth;opts.classList.add('fresh');opts.scrollLeft=0;}
   function head(t){if(headT.textContent===t)return;headT.textContent=t;fx1(headT,[{opacity:0,translate:'0 4px',offset:0}],220);}
   function msg(t){panel.dataset.st=stage;opts.classList.remove('fresh');opts.innerHTML='';const d=document.createElement('div');d.className='msg';d.textContent=t;opts.append(d);}

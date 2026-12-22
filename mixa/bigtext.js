@@ -11,11 +11,11 @@
   const boxOf = (t, inv) => { let q; try { q = t.getBBox(); } catch (e) { return null; } const m = q.width && t.getScreenCTM(); if (!m) return null; const M = inv.multiply(m); return Math.abs(M.b) > .01 ? null : { t, k: M.a, x: q.x * M.a + M.e, y: q.y * M.d + M.f, w: q.width * M.a, h: q.height * M.d }; };
   const cv = document.createElement('canvas').getContext('2d');
   /* 斷行：先看標點和空格，都沒有才在中文字之間斷；數字、英文、括號裡不斷 */
-  function wrap(str, font, w, again) { cv.font = font; /* 「a = g sinθ」這種式子的空格先黏住，不從等號旁邊斷 */ str = str.replace(/ ([=<>≥≤≈≠+−×·/→⇒-]) (?! )/g, '\u00a0$1\u00a0'); const seg = str.match(/(?:[^，；。、：,;\s]|\u00a0)+[，；。、：,;]*(?:(?!\u00a0)\s)*|\s+/g) || [str], out = []; let cur = '';
+  function wrap(str, font, w, again) { cv.font = font; /* 「a = g sinθ」這種式子的空格先黏住，不從等號旁邊斷 */ str = str.replace(/ ([=<>≥≤≈≠+−×·/→⇒-]) (?! )/g, '\u00a0$1\u00a0').replace(/([A-Za-z]) (?=\d)/g, '$1\u00a0');   /* 「BC 2」是一件事，不拆成兩行 */ const seg = str.match(/(?:[^，；。、：,;\s]|\u00a0)+[，；。、：,;]*(?:(?!\u00a0)\s)*|\s+/g) || [str], out = []; let cur = '';
     const push = p => { if (cur && cv.measureText((cur + p).trimEnd()).width > w) { out.push(cur.trimEnd()); cur = p.trimStart(); } else cur += p; };
     seg.forEach(p => { if (cv.measureText(p.trimEnd()).width <= w) return push(p); (p.match(/[\u3400-\u9fff][，；。、：」）]*|[^\u3400-\u9fff]+/g) || [p]).forEach(push); }); if (cur.trim()) out.push(cur.trimEnd());
-    if (!again && out.length > 1 && cv.measureText(out[out.length - 1]).width < w * .3) { const b = wrap(str, font, w * .8, true); if (b.length === out.length) return b; }   /* 最後一行只剩一兩個字：收窄一點再排一次，兩行比較平均 */
-    return out; }
+    if (!again && out.length > 1 && cv.measureText(out[out.length - 1]).width < w * .3) { const b = wrap(str, font, w * .8, true); if (b.length === out.length) return b.map(l => l.replace(/([A-Za-z])\u00a0(?=\d)/g, '$1 ')); }   /* 最後一行只剩一兩個字：收窄一點再排一次，兩行比較平均 */
+    return again ? out : out.map(l => l.replace(/([A-Za-z])\u00a0(?=\d)/g, '$1 ')); }
   SB._wrapCaps = function (s) {
     if (window.__bigText === false || W >= 800 || H < W || !SB._textBoxes || s.hasAttribute('data-capwrap')) return; s.setAttribute('data-capwrap', '1');
     const m0 = s.getScreenCTM(); if (!m0) return; const inv = m0.inverse(), ink = SB._fullBBox(s, true), base = ink.y + ink.height;

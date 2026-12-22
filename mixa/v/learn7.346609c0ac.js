@@ -2174,8 +2174,11 @@ const Tablet=(()=>{let since=0,until=0,timer=0,busy=false;
     try{const r=await fetch(url()+'?op=poll&s='+encodeURIComponent(sec())+'&since='+since);const j=await r.json();if(j&&j.b64){since=j.t;await got(j);}}catch(e){}busy=false;poll();},first?0:2000);first=false;}
   async function got(j){hint('收到平板作答，批改中…');let J;try{J=await toJpeg('data:'+(j.mime||'image/png')+';base64,'+j.b64,1024);}catch(e){hint('平板作答圖片讀不出來');return;}
     const qn=(/q(\d+)/.exec(j.name||'')||[])[1];Board.run('image',{src:J.src,caption:'平板作答 '+(qn?'第 '+qn+' 題':''),w:J.w,h:J.h});
-    if(live&&ws&&ws.readyState===1)feed([{v:J.src.split(',')[1]},{t:'（我剛從平板傳回'+(qn?'第 '+qn+' 題':'')+'的手寫作答圖片，請看圖批改：先說哪裡對，再指出哪一步錯、為什麼；我說先不要給答案時就不要給。請馬上開始講，第一句先說對或錯。）'}]);
-    else hint('收到平板作答，開始上課後老師會批改');}
+    const its=[{v:J.src.split(',')[1]},{t:'（我剛從平板傳回'+(qn?'第 '+qn+' 題':'')+'的手寫作答圖片，請看圖批改：先說哪裡對，再指出哪一步錯、為什麼；我說先不要給答案時就不要給。請馬上開始講，第一句先說對或錯。）'}];
+    if(live&&ws&&ws.readyState===1)feed(its);
+    /* 沒在上課時收到：以前只寫「開始上課後老師會批改」，其實圖就丟了。留著，開始上課就送 */
+    else{hint('收到平板作答，開始上課後老師會批改');clearInterval(pend);const t0=Date.now();pend=setInterval(()=>{if(Date.now()-t0>7200000)return clearInterval(pend);if(live&&ws&&ws.readyState===1){clearInterval(pend);setTimeout(()=>feed(its),600);}},700);}}
+  let pend=0;
   window.__ntGot=got;window.__ntBoard=Board;window.__ntCur=()=>cur?cur.name:'';window.__ntFeed=t=>{if(live&&ws&&ws.readyState===1){feed([{t}]);return true;}return false;};return {push};})();window.__tablet=Tablet;
 /* ---------- Gemini Live ---------- */
 function boardSnap(max){max=max||2400;let t='';try{t=Board.sg.scene(max);}catch(e){}try{document.querySelectorAll('#stage > .blk').forEach(b=>{if(b.__kin&&!b.__gone&&b.__kin.snapshotText)t+='\n動畫場景（'+(b.dataset.sid||'')+'）：'+String(b.__kin.snapshotText()).slice(0,1500);});}catch(e){}return t.slice(0,max+1600);}
@@ -2393,6 +2396,8 @@ const MicKeep=(()=>{let iv=0,busy=false,n=0,nextT=0,sus=0,susTold=false,mut=0,mu
     else{if(mutTold){log('麥克風恢復了');say('麥克風接回來了，可以繼續說',2500);}mut=0;mutTold=false;}}
   addEventListener('pointerdown',()=>{if(wantLive&&actx&&actx.state!=='running'&&actx.state!=='closed')try{actx.resume();}catch(e){}},true);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&wantLive)setTimeout(tick,60);});
+  /* 打字上課換回用說的：這堂課開過麥克風就由看守接回來 */
+  window.__micBack=()=>{if(!iv||!wantLive||!actx||!proc||!stream||proc.context!==actx)return false;nextT=0;setTimeout(tick,30);return true;};
   return {on(){let off=false;try{off=localStorage.getItem('mixa_mickeep')==='0';}catch(e){}if(off)return;clearInterval(iv);n=0;nextT=0;sus=0;susTold=false;mut=0;mutTold=false;lost=0;iv=setInterval(tick,500);}};})();
 async function openMic(){if(window.__quiet&&__quiet.on){stream=null;try{actx=new AudioContext({latencyHint:'balanced'});}catch(e){actx=new AudioContext();}pctx=actx;try{await actx.resume();}catch(e){}outNode=null;await Player.init(actx);try{Ev.add('語音鍵','安靜模式：只開播放')}catch(e){}return;}
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:store.get('mic','')?{exact:store.get('mic','')}:undefined,echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});}
@@ -3988,9 +3993,13 @@ const SBV=(()=>{
   const CN_={一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8};
   /* 「下一節」「跳過這一節」「跳到第三節」→ 直接換節，不等老師寫 sec_done（漏寫的話下一段又回到他說要跳過的那一節） */
   const GO1=new RegExp('^'+PRE_+'(?:我們)?(?:直接)?(?:跳到|跳|到|去|進|進入|換|換到|教|講|上)?下(?:一)?(?:節|章|小節|個章節)'+END_+'$'),GO2=new RegExp('^'+PRE_+'(?:先)?(?:(?:跳過|略過)(?:這|這一|這個)(?:節|章|小節|章節)|(?:這|這一|這個)(?:節|章|小節|章節)(?:先|可以|直接)?(?:跳過|略過))'+END_+'$'),
-    GO3=new RegExp('^'+PRE_+'(?:我們)?(?:直接)?(?:跳到|跳|到|回到|回|去|從|教|講|上)第([一二兩三四五六七八]|[1-8])(?:節|章|小節)(?:開始|教|講)?'+END_+'$');
+    GO3=new RegExp('^'+PRE_+'(?:我們)?(?:直接)?(?:跳到|跳|到|回到|回|去|從|教|講|上)第([一二兩三四五六七八]|[1-8])(?:節|章|小節)(?:開始|教|講)?'+END_+'$'),
+    /* 往回：「回到上一節」「這一節再教一次」「從頭開始教」 */
+    GO4=new RegExp('^'+PRE_+'(?:我們)?(?:跳回|回到|退回|倒回|回|再教|再講|重教|重講)(?:上一|前一|上|前)(?:節|章|小節)(?:再(?:教|講)(?:一次|一遍)?)?'+END_+'$'),
+    GO5=new RegExp('^'+PRE_+'(?:把)?(?:(?:重教|重講|再教一次|再講一次|重新教|重新講)(?:這|這一|這個)(?:節|章|小節)|(?:這|這一|這個)(?:節|章|小節)(?:再|重新|從頭)+(?:教|講|上|來)(?:一次|一遍)?)'+END_+'$'),
+    GO6=new RegExp('^'+PRE_+'(?:我們|整堂課|整個|全部|這堂課)?(?:都)?(?:從頭|重新|從第一節)(?:再|重新)?(?:開始(?:教|上|講)?|教|上|來)(?:一次|一遍|過)?'+END_+'$');
   function goOf(t){if(localStorage.getItem('mixa_say')==='0'||!OL.secs)return null;const n=cmdN(t),L=OL.secs.length;if(!n||n.length>18)return null;
-    if(GO1.test(n)||GO2.test(n))return Math.min(L,Math.min(OL.cur,L)+1);const m=n.match(GO3);if(!m)return null;const k=(CN_[m[1]]||+m[1])-1;return k<L?k:null;}
+    if(GO1.test(n)||GO2.test(n))return Math.min(L,Math.min(OL.cur,L)+1);if(GO4.test(n))return Math.max(0,Math.min(OL.cur,L)-1);if(GO5.test(n))return Math.min(OL.cur,L-1);if(GO6.test(n))return 0;const m=n.match(GO3);if(!m)return null;const k=(CN_[m[1]]||+m[1])-1;return k<L?k:null;}
   /* 12/22 夜「先接一句」。根因：學生答完到老師開口，真模型要 4 秒以上（聽寫確認 1.6＋想和寫第一句 3），這段完全沒聲音。
      分鏡老師出題時就順手把「答對了接什麼」（ok，配 ans 幾種正確講法）和一句提示（hint）寫好，學生一答就念，不多叫 AI。
      只有整句就是答案才算（「不是七吧」「七還是九」都不算）；答案是出題的老師自己寫的，對不上就什麼都不說、照舊等分鏡。
@@ -4049,7 +4058,7 @@ const SBV=(()=>{
         '\n規則：學生沒要求時，這段只教「第 '+(k+1)+' 節」裡的下一小步，不跳到後面的節，也不講大綱外的東西。不要念出節數，也不要說「我們還在第幾節」（畫板上方的進度條已經顯示）。'+
         '這一節的重點都教完了、而且學生剛才答對了這一節的問題（或學生說跳過、下一節、往下教），就在 JSON 最外層加 "sec_done":true，最後一格用一句話總結這一節、預告下一節要學什麼（下一段就進下一節）。'+
         '學生問了大綱外的問題：先簡短回答，最後一句說「好，我們回到第 '+(k+1)+' 節」，不要加 sec_done。學生說想跳過、調整順序或換一條路線：照他說的在 JSON 最外層寫新的 "plans"（只有一條）加 "pick":1，從新大綱的第 1 節教。'+
-        '學生這次說要學的是另一個主題（跟這份大綱不同科，或不同的一章，例如「換教我…」「我想學…」）：這份大綱就作廢，不要回到第 '+(k+1)+' 節，也不要接著講舊的內容；直接為新主題給路線：只寫 1～2 格，say 簡短說 2～3 條路線差在哪，ask 問他想走哪一條，並在 JSON 最外層寫 "plans":[{"name":"路線名稱","secs":["第 1 節標題","第 2 節標題"]}]（每條 3～6 節）。他說直接教就直接教，加 "no_plan":true。'+olLong(k);}
+        '學生這次說要學的是另一個主題（跟這份大綱不同科，或不同的一章，例如「換教我…」「我想學…」）：這份大綱就作廢，不要回到第 '+(k+1)+' 節，也不要接著講舊的內容；直接為新主題給路線：只寫 1～2 格，say 簡短說 2～3 條路線差在哪，ask 問他想走哪一條，並在 JSON 最外層寫 "plans":[{"name":"路線名稱","secs":["第 1 節標題","第 2 節標題"]}]（每條 3～6 節）。他說直接教就直接教，加 "no_plan":true。'+(go!=null&&go<=OL.cur?'\n學生要回頭重聽第 '+(k+1)+' 節：從這一節的開頭重新講一遍，換一個例子或角度；「已經講過」的清單這次不算重複。':olLong(k));}
     if(OL.plans)return '\n\n【等學生選路線】上一段給了學生這幾條學習路線：\n'+OL.plans.map((p,i)=>(i+1)+'. '+p.name+'：'+p.secs.join(' → ')).join('\n')+
       '\n學生這次如果選了（說第幾條、路線的名字、或講得出是哪一條；說「你決定」「都可以」就選第 1 條），在 JSON 最外層加 "pick":數字（從 1 算起），這段就直接開始教那條路線的第 1 節（只教第一小步，照上面的節奏）。學生想自己調整（跳過、加一節、換順序），就照他說的寫一份新的 "plans"（只有一條）加 "pick":1。學生問別的：簡短回答，再用 ask 問他要走哪一條。';
     if(OL.skip||(covTxt()&&!newTp(stuOf(job.req)))||(window.__mixResume&&window.__mixResume.going&&window.__mixResume.going(stuOf(job.req))))return '';
@@ -4251,7 +4260,7 @@ const SBV=(()=>{
     if(!S.plan)return S.state==='solving'?{only:true,t:'\n\n【學生剛傳來一張照片】先看照片。如果是一道要解的題目：用 1～2 格把題目描述的情境畫出來（題目給的物體、數值、條件都標出來，要求的量標問號），say 用一兩句口語說這題在講什麼、要求什麼，最後一句說「我先把它算一遍，你也想想看。」。不要解、不要說答案，不寫 ask、plans。如果不是題目：用一格說你看到什麼，ask 問他想怎麼學。'}:null;
     return {t:'\n\n【拍照解題：正在解的這題】（這份解法已經驗算過，數字、步驟、答案都以它為準，不要自己重算、不要說你有這份資料）\n'+S.full()+'\n'+S.progress()+'\n學生說出答案或想法：對照上面判斷。對就具體稱讚，接著往下一步；錯就說哪裡不對、為什麼，ask 讓他再試，不要直接說答案。一次只推進一步。講完第幾步，就在 JSON 最外層加 "step":那一步的號碼。'+(S.cur>=S.plan.steps.length?'這題已經講完：他要類似題，就換數字出一題新的讓他做。':'')+'學生問的跟這題無關，就照他說的回答，不用拉回這題，也不寫 step，並在 JSON 最外層加 "aside":true；他說不做這題了、或改學別的主題，就加 "solve_end":true。不寫 plans。'};}
   /* 批改平板作答（12/22 夜）：出題時的題目和答案只有大腦知道，負責批改講解的分鏡老師只看得到照片。現在一起帶上 */
-  function qzTxt(job){const m=/(?:第 (\d+) 題)?的手寫作答圖片/.exec(job.req),Z=window.__mixQz;if(!m||!Z||Date.now()-Z.t>7200000)return '';const it=m[1]&&Z.items[m[1]-1]?[Z.items[m[1]-1]]:Z.items;
+  function qzTxt(job){const m=/(?:第 (\d+) 題)?的手寫作答圖片/.exec(job.req),Z=window.__mixQz||(()=>{try{return JSON.parse(localStorage.getItem('mixa_qz')||'null');}catch(e){return null;}})();/* 寫題目時 App 被關掉也記得題目 */if(!m||!Z||!Z.items||Date.now()-Z.t>7200000)return '';const it=m[1]&&Z.items[m[1]-1]?[Z.items[m[1]-1]]:Z.items;
     return '\n\n【批改】老師剛才出的題目'+(it.length>1?'（照圖片判斷他寫的是哪一題）':'')+'：'+it.map((x,i)=>(it.length>1?'\n'+(i+1)+'. ':'')+String(x.q||'').slice(0,600)+'\n　參考答案：'+String(x.a||'').slice(0,900)).join('')+'\n先看懂他每一行寫什麼，再跟參考答案對照（參考答案有疑問就自己重算）。第一句先說對或錯；錯就指出是哪一行、為什麼，把那一行寫在畫面上標出來。看不清楚就說哪裡看不清楚，不要猜。';}
   /* 深度模式（12/22 夜）：按了「深度」其實沒有用。根因：規則只寫在大腦的提示裡，MIX A 現在邊畫邊講的都是分鏡老師，它從來沒收到。mixa_deep=0 關 */
   function deepTxt(){let on=false;try{on=!!(V15.deep&&V15.deep.on);}catch(e){}if(!on||LSG('mixa_deep')==='0')return '';

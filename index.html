@@ -10265,8 +10265,11 @@ const Tablet=(()=>{let since=0,until=0,timer=0,busy=false;
     try{const r=await fetch(url()+'?op=poll&s='+encodeURIComponent(sec())+'&since='+since);const j=await r.json();if(j&&j.b64){since=j.t;await got(j);}}catch(e){}busy=false;poll();},first?0:2000);first=false;}
   async function got(j){hint('收到平板作答，批改中…');let J;try{J=await toJpeg('data:'+(j.mime||'image/png')+';base64,'+j.b64,1024);}catch(e){hint('平板作答圖片讀不出來');return;}
     const qn=(/q(\d+)/.exec(j.name||'')||[])[1];Board.run('image',{src:J.src,caption:'平板作答 '+(qn?'第 '+qn+' 題':''),w:J.w,h:J.h});
-    if(live&&ws&&ws.readyState===1)feed([{v:J.src.split(',')[1]},{t:'（我剛從平板傳回'+(qn?'第 '+qn+' 題':'')+'的手寫作答圖片，請看圖批改：先說哪裡對，再指出哪一步錯、為什麼；我說先不要給答案時就不要給。請馬上開始講，第一句先說對或錯。）'}]);
-    else hint('收到平板作答，開始上課後老師會批改');}
+    const its=[{v:J.src.split(',')[1]},{t:'（我剛從平板傳回'+(qn?'第 '+qn+' 題':'')+'的手寫作答圖片，請看圖批改：先說哪裡對，再指出哪一步錯、為什麼；我說先不要給答案時就不要給。請馬上開始講，第一句先說對或錯。）'}];
+    if(live&&ws&&ws.readyState===1)feed(its);
+    /* 沒在上課時收到：以前只寫「開始上課後老師會批改」，其實圖就丟了。留著，開始上課就送 */
+    else{hint('收到平板作答，開始上課後老師會批改');clearInterval(pend);const t0=Date.now();pend=setInterval(()=>{if(Date.now()-t0>7200000)return clearInterval(pend);if(live&&ws&&ws.readyState===1){clearInterval(pend);setTimeout(()=>feed(its),600);}},700);}}
+  let pend=0;
   return {push};})();window.__tablet=Tablet;
 /* ---------- Gemini Live ---------- */
 function boardSnap(max){max=max||2400;let t='';try{t=Board.sg.scene(max);}catch(e){}try{document.querySelectorAll('#stage > .blk').forEach(b=>{if(b.__kin&&!b.__gone&&b.__kin.snapshotText)t+='\n動畫場景（'+(b.dataset.sid||'')+'）：'+String(b.__kin.snapshotText()).slice(0,1500);});}catch(e){}return t.slice(0,max+1600);}
@@ -13172,8 +13175,9 @@ window.__board=Board;window.__tablet=Tablet;window.__up=Up;window.__mj=mjReady;w
   function typing(on){panel.classList.toggle('typing',on);place();$('qKb').classList.toggle('on',on);if(on)setTimeout(()=>{try{inp.focus();}catch(e){}},30);}
   function set(v){localStorage.setItem(LS,v?'1':'0');tog.setAttribute('aria-pressed',v?'true':'false');const vb=[$('vbtn'),$('hint')].filter(Boolean);
     morph(v?vb:[box()],()=>{document.body.classList.toggle('quiet',v);place();},()=>v?[box()]:vb,[$('cvBar')]);const L=window.__qlive?__qlive():{};
-    if(v){if(L.want){try{__qmicOff();}catch(e){}try{__qtell('（系統：學生剛切到安靜模式，麥克風關了。'+Q.sys().replace(/^\s+/,'')+'）');}catch(e){}stage=lastM?'live':'subj';}draw();if(stage==='live'&&lastM)make(false);}
-    else if(L.want){try{__qstop();}catch(e){}}}
+    if(v){if(L.want){try{__qmicOff();}catch(e){}try{__qtell('（系統：學生剛切到安靜模式，麥克風關了。這是備註，不用回應，現在講到哪就照常講下去。'+Q.sys().replace(/^\s+/,'')+'）');}catch(e){}stage=lastM?'live':'subj';}draw();if(stage==='live'&&lastM)make(false);}
+    /* 上課中從打字換回用說的：麥克風原本開過就直接接回來，課不斷；整堂都用打字開的才要重新連線 */
+    else if(L.want){let ok=false;try{ok=!!(window.__micBack&&__micBack());}catch(e){}if(ok){try{__qtell('（系統：學生改回用說的，安靜模式結束。這是備註，不用回應。）');}catch(e){}}else try{__qstop();}catch(e){}}}
   function fresh(){panel.dataset.st=stage;opts.classList.remove('fresh');void opts.offsetWidth;opts.classList.add('fresh');opts.scrollLeft=0;}
   function head(t){if(headT.textContent===t)return;headT.textContent=t;fx1(headT,[{opacity:0,translate:'0 4px',offset:0}],220);}
   function msg(t){panel.dataset.st=stage;opts.classList.remove('fresh');opts.innerHTML='';const d=document.createElement('div');d.className='msg';d.textContent=t;opts.append(d);}
