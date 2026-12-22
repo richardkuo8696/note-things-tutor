@@ -40,6 +40,8 @@
   html.lnN #nqPg .sh{bottom:14px;width:min(780px,calc(100vw - 28px));transform:translate(-50%,calc(100% + 40px))}html.lnN #nqPg.show .sh{transform:translate(-50%,0)}
   html.lnN #nqPg .hd{padding:18px 20px 10px}html.lnN #nqPg .hd b,html.lnN #nqPg .hd small,html.lnN #nqPg .hd .x,html.lnN #nqPg .seg{margin-top:0}html.lnN #nqPg .sq{height:50px;margin:0 20px 12px;padding:0 5px 0 16px;border-radius:25px}
   html.lnN #nqPg .gr{padding:6px 20px 22px;gap:16px}html.lnN #nqPg .tc{align-content:start}html.lnN #nqPg .tc .im{border-radius:14px}html.lnN #nqPg .tc .mo{position:absolute;top:auto;right:8px;bottom:33px}html.lnN #nqPg .tc .lb{font-size:13px;height:20px;opacity:.85}
+  /* 選到文字方塊：框和圓點往外讓一圈，不壓在字上 */
+  html.lnN #nqImgBox.text .fr{inset:-12px -16px;border-radius:12px}html.lnN #nqImgBox.text .tx{left:16px;top:12px}html.lnN #nqImgBox.text .h[data-h$=w]{translate:-16px 0}html.lnN #nqImgBox.text .h[data-h$=e]{translate:16px 0}html.lnN #nqImgBox.text .h[data-h=nw]{translate:-16px -12px}html.lnN #nqImgBox.text .h[data-h=ne]{translate:16px -12px}html.lnN #nqImgBox.text .h[data-h=sw]{translate:-16px 12px}html.lnN #nqImgBox.text .h[data-h=se]{translate:16px 12px}html.lnN #nqImgBox.text.on~#nqImgBar{translate:0 -16px}
   /* 縮圖的「⋯」選單：跟其他選單同一個樣子，每項前面有圖示；「前往」收起來，點縮圖就會過去 */
   html.lnN #nqPg .menu{padding:8px;border-radius:24px;min-width:200px;background:var(--gdPan,var(--gp))!important;color:var(--lnI);box-shadow:var(--gdPanS,var(--glS))}html.lnN #nqPg .menu [data-a=go]{display:none}
   html.lnN #nqPg .menu button{display:flex;align-items:center;gap:14px;height:46px;padding:0 16px;border-radius:16px;font-size:15px}html.lnN #nqPg .menu button:active,html.lnN #nqPg .menu button:hover{background:var(--gdF,var(--gc))}
