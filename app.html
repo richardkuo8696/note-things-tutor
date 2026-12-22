@@ -30,6 +30,16 @@
     add(document, `
   html.gd body.ui2[data-theme]{--ink:#211d17;--pane:#fbf9f5;--line:rgba(96,74,32,.16);--accent:#a87b29;--on-accent:#fff;--mut:#756d60;${bg('gold')}}
   html.gd.gdK body.ui2[data-theme]{--ink:#f3eee4;--pane:#24211d;--line:rgba(226,192,120,.18);--accent:#d3a954;--on-accent:#241b09;--mut:#aba290;${bg('goldnight')}}
+  /* 登入頁：原本是半透明白蓋在首頁上（後面的字透出來像沒載入好），而且深淺只看系統不看 App 的外觀 */
+  html.gd #ntGate#ntGate{${bg('gold')};color:var(--gdInk);font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif}html.gd.gdK #ntGate#ntGate{${bg('goldnight')}}
+  html.gd #ntGate#ntGate .bx{width:min(400px,calc(100vw - 32px));box-sizing:border-box;padding:40px 32px 28px;border:0;border-radius:32px;background:var(--gdPan);box-shadow:var(--gdPanS);animation:gdGate .5s cubic-bezier(.2,.9,.25,1) both}@keyframes gdGate{from{opacity:0;translate:0 16px;scale:.97}}
+  html.gd #ntGate#ntGate .ntLogo{width:92px;height:92px;margin-bottom:20px;color:var(--gdInk)}html.gd #ntGate#ntGate .ntLs{fill:var(--gdLn)}
+  html.gd #ntGate#ntGate h2{font-size:26px;font-weight:700;letter-spacing:.01em;margin-bottom:8px}html.gd #ntGate#ntGate .sub{font-size:15px;color:inherit;opacity:.74;margin-bottom:24px}
+  html.gd #ntGate#ntGate .alt{color:inherit;opacity:.8;font-size:15px;min-height:44px;padding:0 16px;margin-top:8px;text-decoration:none}html.gd #ntGate#ntGate:has(form.on) .alt{display:none}html.gd #ntGate#ntGate .gbtn:empty{display:none}
+  html.gd #ntGate#ntGate input{min-width:0;height:52px;box-sizing:border-box;padding:0 18px;border-radius:26px;font-size:16px;color:inherit;background:var(--gdF);border:1px solid var(--gdFl);outline:0}html.gd #ntGate#ntGate input:focus{border-color:var(--gdLn);box-shadow:0 0 0 3px rgba(190,148,66,.2)}
+  html.gd #ntGate#ntGate form button{height:52px;padding:0 24px;border-radius:26px;font-size:16px;font-weight:650;background:var(--gdM);color:var(--gdOn);box-shadow:var(--gdMs);cursor:pointer}
+  html.gd #ntGate#ntGate .ntgM{font-size:14px;color:#a33a24}html.gd.gdK #ntGate#ntGate .ntgM{color:#f0a58f}html.gd #ntGate#ntGate .ntgM:empty{display:none}
+  @media(prefers-reduced-motion:reduce){html.gd #ntGate#ntGate .bx{animation:none}}
   html.gd #sbOv{${bg('gold')}}html.gd.gdK #sbOv{${bg('goldnight')}}
   html.gd #lnView{${bg('gold')}}html.gd.gdK #lnView{${bg('goldnight')}}
   /* 深色時分鏡是反相出來的，底會留一塊中性黑：取較亮的顏色，黑底就融進黑金底色 */
@@ -128,6 +138,8 @@ body.fuse #nav{transform:translateX(var(--fx,0px));border-top-right-radius:0;bor
 .ic:hover,.ic.on{color:var(--ink)}.ic.on{background:var(--s2);box-shadow:0 1px 0 rgba(255,255,255,.06) inset}
 .ic svg,#menu svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .div{width:1px;height:20px;background:var(--hair);margin:0 4px}
+/* 鍵看起來 38 高，實際能按的範圍到膠囊邊緣外（至少 50） */
+#nav .ic,#seg button{position:relative}#nav .ic::after,#seg button::after{content:"";position:absolute;inset:-6px -1px}
 #seg{position:relative;display:flex}
 #seg button{position:relative;z-index:1;font-weight:500;font-size:14px;letter-spacing:.02em;width:62px;line-height:38px;color:var(--mut);transition:color var(--T) var(--ez)}
 #seg button.on{color:var(--ink)}
@@ -379,7 +391,7 @@ $('bAudio').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_media_a
     try{f.contentWindow.location.reload();}catch(x){try{fo&&fo.cancel();}catch(y){}}},210);};
 document.querySelectorAll('#vmenu [data-go]').forEach(b=>b.onclick=()=>{location.href=b.dataset.go;});
 
-function segPos(){const g=$('segi');if(!g)return;const fo=$('bFolder').classList.contains('on'),k={L:0,N:1,Q:1}[mode],bs=document.querySelectorAll('#seg button');
+function segPos(to,f1){const g=$('segi');if(!g)return;const go=typeof to==='number',fo=go?!!f1:$('bFolder').classList.contains('on'),k=go?to:{L:0,N:1,Q:1}[mode],bs=document.querySelectorAll('#seg button');
   if(fo){const a=$('seg').getBoundingClientRect(),f=$('bFolder').getBoundingClientRect();g.style.width=f.width+'px';g.style.transform='translateX('+Math.round(f.left-a.left)+'px)';}
   else if(bs[k]){g.style.width=bs[k].offsetWidth+'px';g.style.transform='translateX('+bs[k].offsetLeft+'px)';}
   bs.forEach((b,i)=>b.classList.toggle('on',!fo&&i===k));}
@@ -389,7 +401,11 @@ document.documentElement.classList.toggle('noui2',!ui2On());$('ui2N').textConten
 const lineOn=()=>{try{return localStorage.getItem('nt_line')!=='0';}catch(e){return true;}};$('lineN').textContent=lineOn()?'開':'關';
 $('bLine').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_line',lineOn()?'0':'1');}catch(x){}location.reload();};
 $('bUi2').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_ui2',ui2On()?'0':'1');}catch(x){}location.reload();};
-document.querySelectorAll('#seg button').forEach(b=>{if(b.dataset.m==='N')b.onclick=()=>set(nMode());});
+let aftN=0;const aft=f=>{const n=++aftN;requestAnimationFrame(()=>setTimeout(()=>{if(n===aftN)f();}));};
+document.querySelectorAll('#seg button').forEach((b,i)=>b.onclick=()=>{segPos(i);aft(()=>set(b.dataset.m==='N'?nMode():b.dataset.m));});
+{const go=$('bFolder').onclick;$('bFolder').onclick=()=>{let f=null;try{f=win('N').__ntFiles;}catch(e){}if(mode!=='L'||split||!ready.N||!f||f.shown())return go();
+  close();segPos(1,true);aft(()=>{if(mode!=='L'||split)return go();f.show();$('bFolder').classList.add('on');set(nMode(),false,true);});};}
+$('bSplit').onclick=e=>{e.stopPropagation();aft(()=>set('L',!split));};
 /* 先載看得到的那一頁（12/22 夜）
    根因：學習頁（3.9 MB）和筆記頁（4.2 MB）是同網域的 iframe，共用同一條執行緒。以前開 App 兩頁同時載，
    一段一段輪流跑，眼前那頁要等兩頁都差不多跑完才能用（平板速度約多等 1 倍）。
