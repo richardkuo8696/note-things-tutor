@@ -179,7 +179,7 @@ void main(){
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1712）
+/* Note Things Beta：三段式語音轉接層（build 1222.1720）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -4927,7 +4927,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     contrast: { bg: () => 'none', card: { bg: '#ffffff', bd: '2px solid #000', r: 8, sh: '5px 5px 0 #000' } },
     midnight: { bg: () => stars('#dfe6ff', 26, 260, 1.1) + ',radial-gradient(90% 70% at 70% 0%,rgba(90,110,220,.28),transparent 70%),radial-gradient(70% 50% at 10% 100%,rgba(60,40,140,.25),transparent 70%)',
       fx: 'twinkle', card: { bg: '#141b33', bd: '1px solid rgba(150,170,255,.28)', r: 16, sh: '0 0 0 1px rgba(150,170,255,.06),0 0 26px rgba(110,130,255,.22)' } },
-    chalk: { bg: () => noise('#ffffff', 1.2, .6, .6, 2, 180) + ',radial-gradient(60% 40% at 20% 30%,rgba(255,255,255,.05),transparent 70%),radial-gradient(50% 35% at 75% 70%,rgba(255,255,255,.04),transparent 70%)',
+    chalk: { bg: () => noise('#ffffff', .5, .6, .6, 2, 180) + ',radial-gradient(60% 40% at 20% 30%,rgba(255,255,255,.05),transparent 70%),radial-gradient(50% 35% at 75% 70%,rgba(255,255,255,.04),transparent 70%)',
       card: { bg: '#24372d', bd: '2px dashed rgba(238,244,236,.38)', r: 6, sh: 'none', tex: noise('#ffffff', .5, .6, .6, 2, 180) } },
     forest: { bg: () => svg(200, 200, "<g fill='none' stroke='rgba(160,220,170,.09)' stroke-width='1'><path d='M-10 60 C40 20 90 100 140 50 S220 40 230 60'/><path d='M-10 100 C40 60 90 140 140 90 S220 80 230 100'/><path d='M-10 140 C40 100 90 180 140 130 S220 120 230 140'/><path d='M-10 180 C40 140 90 220 140 170 S220 160 230 180'/><path d='M-10 20 C40 -20 90 60 140 10 S220 0 230 20'/></g>") + ',radial-gradient(80% 60% at 50% 0%,rgba(80,140,90,.18),transparent 70%)',
       card: { bg: '#172519', bd: '1px solid #2e4a36', r: 14, sh: '0 16px 32px -16px rgba(0,0,0,.6)' } },
