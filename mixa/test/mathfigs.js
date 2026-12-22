@@ -96,7 +96,7 @@ const Q = [
   ['triangle', { A: 50, B: 60, a: 5 }, ['5.653'], ['36.87']],
   ['triangle', { A: 90, b: 3, c: 4 }, ['5'], ['2.65']],
   ['triangle', { base: 6, height: 4 }, ['12'], ['36.87']],
-  ['limiting_reagent', { eq: '2H2 + O2 -> 2H2O', H2: 4, O2: 1 }, ['限量試劑O₂']],
+  ['limiting_reagent', { eq: '2H2 + O2 -> 2H2O', H2: 4, O2: 1 }, ['O₂（只夠 1 份）']],
   ['density_column', { items: [{ label: '水', rho: 1 }, { label: '油', rho: .8 }] }, ['油 0.8']],
   ['kepler', { a1: 1, T1: 1, a2: 4 }, ['8']],
   ['electrolysis', { I: 2, t: 965, n: 2 }, ['0.01']],
