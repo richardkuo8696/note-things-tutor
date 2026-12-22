@@ -100,6 +100,7 @@
   html.lnN aside[class*="_sheet_"]{border-radius:26px!important}html.lnN aside[class*="_sheet_"]::before,html.lnN aside[class*="_sheet_"]::after,html.lnN main form.glass.solid::before,html.lnN main form.glass.solid::after{display:none!important}
   html.lnN aside[class*="_sheet_"]:not([data-side=left]):not([data-side=right]){top:calc(var(--lnH) + 8px)!important;max-height:calc(100dvh - var(--lnH) - 22px)!important}
   html.lnN :is(#nqMoreM,#nqImgMenu,#nqPBM,#nqWelcome){border-radius:22px!important}
+  html.lnN :is(#nqMoreM,#nqImgMenu,#nqPBM):is(#nqMoreM,#nqImgMenu,#nqPBM):not(.on){transform:none;transition:opacity .16s ease,translate .2s cubic-bezier(.4,0,.8,.6),scale .2s cubic-bezier(.4,0,.8,.6),visibility 0s .2s!important}   /* 收起：邊縮邊淡，不要彈簧先跳一格 */
   html.lnN main form.glass.solid{border-radius:26px!important}
   /* 筆的面板：暖色、不透到紙上的格線；常用的筆一次全看得到（原本橫著捲，第四枝被切掉）；顏色排成一排 */
   html.lnN.gd aside[class*="_sheet_"]{background:var(--gdPan)!important;border:0!important;box-shadow:var(--gdPanS)!important}
