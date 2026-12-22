@@ -12704,7 +12704,7 @@ function renderRail(){
   const r=$('rail');r.innerHTML='';
   cats.forEach(c=>{const b=document.createElement('button');b.innerHTML='<span class="ic"></span><span class="nm"></span>';b.firstChild.textContent=c.glyph;b.lastChild.textContent=c.name;b.title=c.name;b.setAttribute('aria-label',c.name);if(!seenCats.has(c.id)){b.classList.add('cat');seenCats.add(c.id);}if(cur&&c.id===cur.id)b.classList.add('on');b.onclick=()=>pickCat(c.id);RailDel.wire(b,c);r.append(b);});
   if(cats.length)r.append(document.createElement('hr'));
-  const t=document.createElement('button');t.setAttribute('aria-label','外觀');t.title='外觀';t.innerHTML='<span class="ic"><span class="dots"><i style="background:#58C4DD"></i><i style="background:#d9531c"></i><i style="background:#ffd447"></i><i style="background:#7a52ff"></i></span></span><span class="nm">外觀</span>';t.onclick=e=>{e.stopPropagation();$('themes').classList.toggle('show');$('settings').classList.remove('show');};r.append(t);
+  const t=document.createElement('button');t.setAttribute('aria-label','外觀');t.title='主題';t.innerHTML='<span class="ic"><span class="dots"><i style="background:#58C4DD"></i><i style="background:#d9531c"></i><i style="background:#ffd447"></i><i style="background:#7a52ff"></i></span></span><span class="nm">外觀</span>';t.onclick=e=>{e.stopPropagation();$('themes').classList.toggle('show');$('settings').classList.remove('show');};r.append(t);
   const mu=document.createElement('button');mu.setAttribute('aria-label','背景鋼琴');mu.title='背景鋼琴（點一下開關）';const pl=typeof Music!=='undefined'&&Music.playing();mu.innerHTML='<span class="ic"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'+(pl?'':'<path d="M3 3l18 18"/>')+'</svg></span><span class="nm">'+(pl?'背景鋼琴：開':'背景鋼琴：關')+'</span>';void mu;
   if(typeof Claude!=='undefined')Claude.railBtn(r);const g=document.createElement('button');g.setAttribute('aria-label','設定');g.title='設定';g.innerHTML='<span class="ic">'+gear()+'</span><span class="nm">設定</span>';g.onclick=e=>{e.stopPropagation();openSettings();};r.append(g);
   renderLabel();
@@ -18219,7 +18219,7 @@ const Learner=(()=>{const K='ntut_learn';const get=()=>{try{return JSON.parse(lo
     try{await call({system:'只回覆 ok 兩個字。',messages:[{role:'user',content:'ping'}],max_tokens:256,effort:'low',k,m});msg.textContent='OK，'+MODELS[m].n+' 可以用'+(m0==='auto'?'（自動：依難度在 Haiku／Sonnet／Opus 之間切換）':'');}catch(e){msg.textContent=e instanceof CErr?e.message:'測試失敗';}};
   $('clovX').onclick=close;ov().addEventListener('click',e=>e.stopPropagation());
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov().classList.contains('show'))close();});
-  function railBtn(r){const b=document.createElement('button');b.setAttribute('aria-label','課堂重點');b.title='課堂重點';b.innerHTML='<span class="ic"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h5"/></svg></span><span class="nm">課堂重點</span>';b.onclick=e=>{e.stopPropagation();showList();};r.append(b);}
+  function railBtn(r){const b=document.createElement('button');b.setAttribute('aria-label','課堂重點');b.title='筆記';b.innerHTML='<span class="ic"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h5"/></svg></span><span class="nm">課堂重點</span>';b.onclick=e=>{e.stopPropagation();showList();};r.append(b);}
   /* ---------- 總整理（canvas_snip）：Claude 讀整面畫布＋逐字稿 → 可下載講義（.md／可列印成 PDF 的 HTML），或在畫面上講解 ---------- */
   const CVX=(()=>{
     const scene=()=>{try{return Canvas.sceneText(9000);}catch(e){return opsText();}};
@@ -21088,6 +21088,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   html.gd body.ui2.ui2 :is(#settings,#clov,#ntAgentPanel,#cvPanel header) button:is(.pri,.go,#ssave){background:var(--gdM)!important;color:var(--gdOn)!important;border:0!important;box-shadow:var(--gdMs)!important}
   /* 三個小視窗（交辦、課堂重點、AI 用量）：背後一樣變淡、按鍵一樣、沒東西時縮小不留空白 */
   html.gd body.ui2.ui2 #ntAgentPanel.on{box-shadow:var(--gdPanS),0 0 0 200vmax var(--gdVeil)!important}
+  body.v15m #clov#clov .it .t b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.4}body.v15m[data-hs-th]:not(#zz) #rail#rail{opacity:0!important;pointer-events:none!important}   /* 長標題兩行；選深淺色時底下的選單先讓開 */
   html.gd body.ui2.ui2.v15m #clov:has(#clovB>.empty:only-child){inset:8px!important;height:fit-content!important;margin:auto!important}   /* 手機版面四邊都釘住，縮窄後要自己置中 */
   html.gd body.ui2.ui2 #clov:has(#clovB>.empty:only-child){width:min(460px,calc(100vw - 32px))!important}html.gd body.ui2.ui2 #clov:has(#clovB>.empty:only-child) :is(#clovF,#clovS){display:none!important}
   html body #agCvX#agCvX{position:relative}html body #agCvX#agCvX::after{content:"";position:absolute;inset:-8px}
