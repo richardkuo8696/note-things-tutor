@@ -65,6 +65,10 @@ const VOL_HEAD = '(聽不(到|清楚|見)|老師|欸|你|您|可以|可不可以
 const VOL_RE = new RegExp('^' + VOL_HEAD + '(大聲|小聲|太大聲|太小聲|大|小|太大|太小)(一點點|一點|一些|點|些)*(可以)?(了|嗎|吧|喔|啦|好嗎|好不好|謝謝|聽不到|聽不清楚|我)*$');
 const ANSQ_RE = /聲|音|響|振幅|分貝|頻率/;   /* 老師正在問跟聲音有關的問題時，「大聲一點」多半是答案 */
 /* ask：老師正在等回答的問題（沒有就空的）。等回答時，沒有「一點、太、調、老師」這類字就是答案，不是叫我調音量 */
+/* 分鏡有把問題單獨寫出來（ask）時，要不要放題目卡：只有「在問你意願或狀態」才不放（要不要休息、懂了嗎）。
+   只看真正在問的那一小句，前半句的「想想看」「你現在知道…」不算；拿不準就放，題目寧可多顯示也不可以少 */
+const willAsk = q => { let s = String(q || '').replace(/\s+/g, ''); const i = Math.max(s.lastIndexOf('？'), s.lastIndexOf('?')); if (i > 0) s = s.slice(0, i); const c = s.replace(/[。！!，,：:；;]+$/, '').split(/[，,。！!？?；;：:]/).pop();
+  return /^(那|好|所以|還是|我們|你|現在|接下來|等等|到這裡|這邊|目前|這樣)*(要不要|想不想|想(要|從|先|看|學|試|做|聽|繼續|換|再)|準備好|有(沒有)?(什麼|任何|其他)?(問題|疑問)|還有(什麼|其他)?(問題|疑問))/.test(c) || /((聽|看)?懂(了)?|清楚(了)?|了解(了)?|理解(了)?|跟得上|沒問題|有問題|(這樣|這邊|到這裡|目前)(都)?(可以|好|行|OK))嗎$/i.test(c) || /^(那|我們|可以|要|你)*(繼續|開始|往下|休息)(了|一下)?(嗎|好嗎|吧)$/.test(c) || /^(可以|好|行|OK|對)(嗎|吧)$/i.test(c) || /你手上|^你(平常|之前)/.test(c); };
 const volKey = (t, ask) => { const n = norm(t); if (LS.get('mixa_appcmd', '1') === '0' || !n || n.length > 20) return 0;
   if (/^(老師|請|幫我|把|你)*(聲音|音量)(調|開|轉|放)?(到)?最(大|小)(聲)?(吧|謝謝)?$/.test(n)) return /最大/.test(n) ? 9 : -9;
   if (!VOL_RE.test(n) || !/(聲|音量)/.test(n)) return 0;
@@ -907,7 +911,7 @@ class TriLive extends EventTarget {
   holdEnd() { const h = this.held; if (!h) return 0; this.holdTick(); this.held = null; clearInterval(h.iv); return now() - h.t0; }
   holdOff(why) { if (!this.held) return false; const ms = this.holdEnd(); this.echoUntil = this.playEnd + (STT_P() === 'qw' ? 2500 : 1200); if (this.V) { this.V.aStart = now(); this.V.run = 0; } SV.run = 0; document.body.classList.add('ai'); try { window.__player.hold(false); } catch (e) {}
     Log.add('打斷', why + '：停了 ' + (ms / 1000).toFixed(1) + ' 秒，從原來的地方接著講'); return true; }
-  setCmd(t) { const ask0 = this.cont && this.cont.asked ? this.lastQ : this.turn && this.turn.narAsk ? this.turn.askTxt || this.lastQ : '', k = MSYNC() ? setKey(t, String(ask0 || '')) : '', S = SETS[k]; if (!S) return false; let g = 0; try { g = S.do(); } catch (e) { Log.add('程式', '設定沒做成：' + (e.message || e), true); return false; }
+  setCmd(t) { const ask0 = this.playEnd - now() > 4000 ? '' /* 還在講，問題還沒念到 */ : this.cont && this.cont.asked ? this.lastQ : this.turn && this.turn.narAsk ? this.turn.askTxt || this.lastQ : '', k = MSYNC() ? setKey(t, String(ask0 || '')) : '', S = SETS[k]; if (!S) return false; let g = 0; try { g = S.do(); } catch (e) { Log.add('程式', '設定沒做成：' + (e.message || e), true); return false; }
     const q = this.cont && this.cont.asked ? String(this.lastQ || '').trim() : ''; Log.add('程式', '你說「' + t.slice(0, 12) + '」→ ' + (g ? S.n() : '已經到底了'));
     if (!g) try { window.__triHint && window.__triHint(S.no, 4000); } catch (e) {}
     /* 老師的話已經被這句打斷：設定做好，請老師把剛才沒講完的接著講 */
@@ -1314,9 +1318,11 @@ class TriLive extends EventTarget {
         /* 12/20 Richard：問題卡只在老師真的出題、要他想的時候出現。「你手上的方塊是打亂的嗎？想從第一步開始嗎？」這種問意願／狀態的不算；
            前面老師自己講的內容也不要塞進卡片（以前問句前有數字的句子就帶進來，把講解的話也帶進去了） */
         const PREF = /要不要|想不想|想(要|從|先|看|學|試|做|聽|繼續|換)|準備好|(聽|看)?懂(了)?嗎|清楚嗎|了解嗎|理解嗎|跟得上|有沒有(問題|疑問)|還有(問題|疑問)|可以嗎|好嗎|行嗎|OK嗎|你手上|你(現在|目前|平常|之前)|還是(要|想|先)|繼續嗎|開始嗎|對吧[？?]$/i;
-        if (qq && PREF.test(qq)) { Log.add('問題卡', '不是出題（問意願或狀態），不顯示：' + qq.slice(0, 30)); qq = ''; }
+        /* 有寫 ask 就用 ask，不看有沒有問號（「為什麼會這樣？你說說看。」以前整張卡不見） */
+        const askT = T.narAsk && String(T.askTxt || '').trim(); if (askT) qq = askT;
+        if (qq && (askT ? willAsk(qq) : PREF.test(qq))) { Log.add('問題卡', '不是出題（問意願或狀態），不顯示：' + qq.slice(0, 30)); qq = ''; }
         /* 12/22 夜：分鏡有把問題單獨寫出來（ask）就只放那一句。以前把前一句旁白也接上去，常常等於把答案寫在題目卡上 */
-        if (qq && T.askTxt && norm(sp).endsWith(norm(T.askTxt))) qq = T.askTxt;
+        if (qq && askT) { /* 就放 ask 這一句 */ }
         else if (qq) { const segs = sp.slice(0, sp.length - m[0].length).match(/[^。！!；;]+[。！!；;]/g) || []; let cue = -1; for (let k = segs.length - 1; k >= 0 && k >= segs.length - 3; k--) if (/換你|試一題|試試看|考考你|考你|來練習|練習一下|問你一個|來算一題|例題|題目|請你|你來/.test(segs[k])) { cue = k; break; }
           if (cue >= 0) { const g = segs.slice(cue).join('').replace(/^.*?(換你了?|來試一題|試一題|試試看|考考你|考你|來練習一下?|練習一下|問你一個問題|問你一個|來算一題)[，,：:！!。\s]*/, '').trim(); if ((g + qq).length <= 160) qq = g + qq; }
           else if (/這|它|此|上面|剛才|以上/.test(qq) && segs.length) { const g = segs[segs.length - 1].trim(); if (!/[？?]/.test(g) && (g + qq).length <= 110) qq = g + qq; } }
