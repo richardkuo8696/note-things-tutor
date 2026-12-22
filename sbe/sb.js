@@ -462,13 +462,13 @@
     /* 只給 x、y（比例或座標）沒給 at：照左右順序分欄、上下分列 */
     if (n > 1 && !p.layout && !items.some(it => it.at) && items.every(it => it.x != null && it.y != null && isFinite(+it.x) && isFinite(+it.y))) { const rk = k => { const V = items.map(it => +it[k]), sp = Math.max(...V) - Math.min(...V) || 1, u = [...new Set(V)].sort((a, b) => a - b), m = new Map(); let r = 0; u.forEach((v, i) => { if (i && (v - u[i - 1]) / sp > (k === 'x' ? .12 : .3)) r++; m.set(v, r); }); return V.map(v => m.get(v)); }; const cx = rk('x'), cy = Math.max(...items.map(it => +it.y)) - Math.min(...items.map(it => +it.y)) > (Math.max(...items.map(it => Math.abs(+it.x))) || 1) * .5 ? rk('y') : items.map(() => 0); if (new Set(cx.map((c, i) => c + ',' + cy[i])).size === n) items.forEach((it, i) => { it.at = [cx[i], cy[i]]; }); }
     const lay = p.layout || (n >= 5 && !ARW.length && !items.some(it => it.at) && !(p.groups || []).length ? 'two' : 'row');   /* 五個以上又沒有箭頭：排兩列，一長排會縮得很小、上下全空 */
-    const IC = +p.ic || (n <= 3 ? 132 : 104), CW = 210, CH = 96 + IC + Math.max(0, Math.min(160, +p.vgap || 0)), PR = +p.per || (AREA.w < 700 ? 2 : Math.ceil(n / 2));   /* vgap：列與列之間加高（上下兩列之間有箭頭＋說明字時才放得下） */ const pos = {};
+    const IC = +p.ic || (n <= 3 || (n === 4 && !ARW.length) ? 132 : 104), CW = 210, CH = 96 + IC + Math.max(0, Math.min(160, +p.vgap || 0)), PR = +p.per || (AREA.w < 700 ? 2 : Math.ceil(n / 2));   /* vgap：列與列之間加高（上下兩列之間有箭頭＋說明字時才放得下） */ const pos = {};
     const anyAt = items.some(it => Array.isArray(it.at));
     const tw0 = t => [...String(t || '')].reduce((q, c) => q + (c.charCodeAt(0) > 255 ? 1 : .55), 0);
     const hwE = it => Math.max(IC * (+it.size || 1) * (+it.count > 1 ? 1.3 : 1) / 2, tw0(it.label) * 11, tw0(it.note) * 9) + 8;
     const colOf = (it, i) => anyAt ? ((it.at || [i, 0])[0]) : lay === 'two' ? i % PR : (lay === 'row' || !['cycle', 'column', 'grid'].includes(lay)) ? i : lay === 'grid' ? i % Math.ceil(Math.sqrt(n)) : 0;
     const colW = {}; items.forEach((it, i) => { const c = colOf(it, i); colW[c] = Math.max(colW[c] || 0, hwE(it)); });
-    const colX = {}; let acc = 0; Object.keys(colW).map(Number).sort((a, b) => a - b).forEach((c, j, arr) => { if (j) acc += colW[arr[j - 1]] + colW[c] + (p.gap != null ? +p.gap : 96); colX[c] = acc; });
+    const colX = {}; let acc = 0; Object.keys(colW).map(Number).sort((a, b) => a - b).forEach((c, j, arr) => { if (j) acc += colW[arr[j - 1]] + colW[c] + (p.gap != null ? +p.gap : ARW.length || (p.groups || []).length ? 96 : n > 3 ? 36 : 64 /* 沒有箭頭要放：靠近一點，圖才大 */); colX[c] = acc; });
     items.forEach((it, i) => { let cx, cy;
       if (anyAt) { const [c, r] = it.at || [i, 0]; cx = colX[c]; cy = r * CH; }
       else if (lay === 'cycle' && n > 2) { const R0 = Math.max(130, n * 46), a = -Math.PI / 2 + i * 2 * Math.PI / n; cx = R0 * Math.cos(a) * 1.15; cy = R0 * Math.sin(a); }
