@@ -38,6 +38,7 @@
     { const m = s.match(/^([-+]?(?:\d+\.?\d*|\.\d+))\s*[×x*·]\s*10\s*(?:\^\s*[{(]?\s*([-+]?\d+)|([⁻⁺]?)([⁰¹²³⁴⁵⁶⁷⁸⁹]+))/); if (m) return +(m[1] + 'e' + (m[2] != null ? m[2] : (m[3] === '⁻' ? '-' : '') + [...m[4]].map(c => SUPN.indexOf(c)).join('')));
       const w = s.match(/^([-+]?(?:\d+\.?\d*|\.\d+))\s*(百萬|千萬|萬|億|兆)/); if (w) return +w[1] * BIGN[w[2]]; const c = /^[零〇一二兩三四五六七八九十百半\d.]/.test(s) && /[^\d.\s]/.test(s) && /^[^\d]|成|分之/.test(s) ? numCn(s) : NaN; if (isFinite(c)) return c; }
     if (/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)) return +s;
+    if (/^[-+]?[\d.]+(?:e[-+]?\d+)?\s+K$/.test(s)) return parseFloat(s);   /* 「300 K」是溫度，不是 300 千 */
     const si = s.match(/^([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*([kKMGmuμµnp])\s*(Ω|ohm|F|H|A|V|W|Hz|s\b|$)/);
     if (si && !(si[3] === '' && (si[2] === 'M' || si[2] === 'm'))) return +si[1] * SIK[si[2]];
     if (/π|pi|sqrt|√|\d\s*\/\s*[\d(π√]|\^/i.test(s) && /^[-+\d\s.*/^()πpisqrt√]+$/i.test(s)) { try { const f = tgCompile(s.replace(/pi/gi, 'π').replace(/√\s*(\d+(?:\.\d+)?)/g, 'sqrt($1)').replace(/√/g, 'sqrt'), []), r = f(); if (isFinite(r)) return r; } catch (e) { } }
