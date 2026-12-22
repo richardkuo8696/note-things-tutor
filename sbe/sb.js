@@ -953,7 +953,7 @@
       { const w = yld(); if (w) await w; }
       ov = await overlapCheck(s); }
     // 還是壓到線的字：加白邊（線從字底下穿過，字看得清楚）
-    ov.filter(o => o.kind === 'ink').forEach(o => { const t = o.t, fc = String(t.getAttribute('fill') || '').match(/^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i), lite = fc ? .3 * parseInt(fc[1], 16) + .59 * parseInt(fc[2], 16) + .11 * parseInt(fc[3], 16) > 165 : /^(#fff|white)$/i.test(t.getAttribute('fill') || ''), deep = !!(t.closest && t.closest('.realc'));   /* 深色底（太空）上的字：外框用底色，不然變成白糊一團 */
+    ov.filter(o => o.kind === 'ink').forEach(o => { const t = o.t, fc = String(t.getAttribute('fill') || '').match(/^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i), lite = fc ? .3 * parseInt(fc[1], 16) + .59 * parseInt(fc[2], 16) + .11 * parseInt(fc[3], 16) > 165 : /^(#fff|white)$/i.test(t.getAttribute('fill') || ''), deep = lite && !!(t.closest && t.closest('.realc'));   /* 深色底（太空）上的淺色字：外框用底色，不然變成白糊一團；實景圖上的深色字照樣加白邊 */
       t.setAttribute('paint-order', 'stroke'); t.setAttribute('stroke', deep ? '#0d1424' : lite ? '#33333b' : '#fff'); t.setAttribute('stroke-width', 5); t.setAttribute('stroke-linejoin', 'round'); });
     const left = ov.filter(o => o.kind === 'text');
     SB.issues.push({ kind: 'ov-fix', panel: pid, msg: `偵測到 ${first} 處重疊，引擎重畫後剩 ${left.length} 處字疊字` + (ov.length - left.length ? `、${ov.length - left.length} 處壓線（已加白邊）` : '') });
