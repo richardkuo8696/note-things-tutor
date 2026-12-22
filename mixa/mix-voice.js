@@ -398,11 +398,21 @@ const SBV=(()=>{
   const waitReady=()=>new Promise(r=>{const t0=T();const f=()=>{if(ready||T()-t0>15000)r();else setTimeout(f,60);};f();});
   const engCmd=(cmd,spec)=>{if(cmd==='extend'){if(extPend){extPend.spec=spec;return extPend.p;}const o={spec};o.p=engQ.then(()=>{extPend=null;return rpc('extend',o.spec);});extPend=o;engQ=o.p.catch(()=>{});return o.p;}
     extPend=null;const p=engQ.then(()=>rpc(cmd,spec));engQ=p.catch(()=>{});return p;};
-  function parseAll(t){t=t.replace(/```\w*|```/g,'');const b=t.lastIndexOf('}');const re=/\{\s*"/g;let m;while((m=re.exec(t))){try{return JSON.parse(t.slice(m.index,b+1));}catch(e){}}throw new Error('回傳的不是 JSON');}
+  function parseAll(t){t=t.replace(/```\w*|```/g,'');const b=t.lastIndexOf('}');const re=/\{\s*"/g;let m;while((m=re.exec(t))){try{return JSON.parse(t.slice(m.index,b+1));}catch(e){}}
+    const a=t.indexOf('{');if(a>=0)try{const o=JSON.parse(fixJ(t.slice(a)));log('MIX A','分鏡的括號多寫或漏寫，已修好');return o;}catch(e){}throw new Error('回傳的不是 JSON');}
+  /* 12/22 真模型實測抓到：一格寫完偶爾多一個 }（…]}}}},{"say"…），以前整段 JSON 就讀不了、後面的格全丟 → 聲音照講、畫面停在第一格。
+     照括號配對修：多的收尾丟掉，漏的補上。 */
+  function fixJ(t){const st=[];let o='',ins=false,esc=false;
+    for(const c of t){if(ins){o+=c;if(esc)esc=false;else if(c==='\\')esc=true;else if(c==='"')ins=false;continue;}
+      if(c==='"')ins=true;else if(c==='{'||c==='[')st.push(c);
+      else if(c==='}'){if(st[st.length-1]!=='{')continue;st.pop();}
+      else if(c===']'){if(!st.includes('['))continue;while(st[st.length-1]==='{'){o+='}';st.pop();}st.pop();}
+      o+=c;if(!st.length)break;}
+    return o;}
   function scan(t){const out={title:'',frames:[]};const mt=t.match(/"title"\s*:\s*"((?:[^"\\]|\\.)*)"/);if(mt)try{out.title=JSON.parse('"'+mt[1]+'"');}catch(e){}
     const fi=t.search(/"frames"\s*:\s*\[/);if(fi<0)return out;let i=t.indexOf('[',fi)+1,d=0,s=-1,ins=false,esc=false;
     for(;i<t.length;i++){const c=t[i];if(ins){if(esc)esc=false;else if(c==='\\')esc=true;else if(c==='"')ins=false;continue;}
-      if(c==='"')ins=true;else if(c==='{'||c==='['){if(d===0&&c==='{')s=i;d++;}else if(c==='}'||c===']'){d--;if(d===0&&c==='}'&&s>=0){try{out.frames.push(JSON.parse(t.slice(s,i+1)));}catch(e){}s=-1;}if(d<0)break;}}
+      if(c==='"')ins=true;else if(c==='{'||c==='['){if(d===0&&c==='{')s=i;d++;}else if(c==='}'&&d===0)continue;/* 兩格之間多的 }：略過，見 fixJ */else if(c==='}'||c===']'){d--;if(d===0&&c==='}'&&s>=0){try{out.frames.push(JSON.parse(t.slice(s,i+1)));}catch(e){}s=-1;}if(d<0)break;}}
     return out;}
   const okFrame=f=>f&&typeof f==='object'&&typeof f.say==='string';
   const hash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return 'k'+(h>>>0).toString(36);};
