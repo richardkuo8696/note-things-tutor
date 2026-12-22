@@ -338,6 +338,7 @@
   { const f0 = R.bars; R.bars = async p => { p = G.normP('bars', p || {}) || {}; const L = items(p.items); if (!L.length) return f0(p); const vals = L.map(it => num(it.v != null ? it.v : it.value));
       let q = p; if (/^(desc|asc|大到小|小到大)/.test(String(p.sort || ''))) { const o = L.map((it, i) => [it, vals[i]]).sort((a, b) => /asc|小到大/.test(p.sort) ? a[1] - b[1] : b[1] - a[1]); q = { ...p, items: o.map(x => x[0]), hl: arr(p.hl).map(h => o.findIndex(x => x[0] === L[+h])).filter(i => i >= 0) }; return R.bars({ ...q, sort: null }); }   /* sort：由大到小／由小到大排好再畫（排名一目了然） */
       const s = keep('bars', p, String(L[0].label), () => pickBars(p, L, vals));
+      if ((s === 'lollipop' || s === 'rank') && vals.some(v => v < 0)) { const o = L.map((it, i) => [it, vals[i], i]); if (s === 'rank') o.sort((x, y) => y[1] - x[1]); return f0({ ...p, style: null, dir: 'h', items: o.map(x => x[0]), hl: arr(p.hl).map(h => o.findIndex(x => x[2] === +h)).filter(i => i >= 0) }); }   /* 這兩款沒有負的方向：以前 −3 和 −1.5 都縮成 0 附近的一點 */
       try { if (s === 'icons' && vals.every(v => v >= 0 && Number.isInteger(v) && v <= 20)) return barsIcons(p, L, vals); if (s === 'lollipop') return barsLolli(p, L, vals, false); if (s === 'rank') return barsLolli(p, L, vals, true); } catch (e) { console.warn('bars style', s, e); }
       return f0(p); }; }
 

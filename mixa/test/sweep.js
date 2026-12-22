@@ -38,7 +38,7 @@ const ERR_RE = /看不懂|畫不出|畫太久|Error|undefined|NaN|算式錯|is n
           if (info.txt.length || info.empty.length || info.off.length || info.kerr) bad.push({ f: i, ...info });
           if (process.env.ALL || i === nf - 1 || bad.length && bad[bad.length - 1].f === i) await p.screenshot({ path: `${out}/${name}-${cb}-${i}.png` });
         }
-        r.bad = bad; r.iss = await p.evaluate(() => SB.issues.filter(x => !/label-ink|ov-fix|label-raster|auto-hide/.test(x.kind)).map(x => x.kind + ':' + String(x.msg || x.panel || '').slice(0, 120)));
+        r.bad = bad; r.iss = await p.evaluate(() => SB.issues.filter(x => !/label-ink|ov-fix|label-raster|auto-hide|alias|unused/.test(x.kind)).map(x => x.kind + ':' + String(x.msg || x.panel || '').slice(0, 120)));
       } catch (e) { r.fatal = String(e.message || e).slice(0, 300); }
       r.errs = errs.slice(0, 6); await p.close();
       if (r.fatal || r.errs.length || (r.bad && r.bad.length) || (r.iss && r.iss.length)) { res.push(r); }

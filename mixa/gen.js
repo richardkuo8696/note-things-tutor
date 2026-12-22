@@ -65,24 +65,24 @@
     const sv = el('svg', {}), L = items(p.items), hl = new Set(arr(p.hl).map(Number)), unit = p.unit ? String(p.unit) : '';
     const vals = L.map(it => num(it.v != null ? it.v : it.value)), mx = p.max != null ? num(p.max) : Math.max(...vals.map(Math.abs), 1e-9), hasNeg = vals.some(v => v < 0);
     if (String(p.dir || '') === 'h') {
-      const lw = Math.max(60, ...L.map(it => W(it.label, 22))) + 16, BW = 420, bh = 40, gap = 20;
-      L.forEach((it, i) => { const y = i * (bh + gap), v = vals[i], w = Math.max(3, Math.abs(v) / mx * BW), c = col(it.color, i), k = 'b:' + (it.id || it.label);
+      const lw = Math.max(60, ...L.map(it => W(it.label, 22))) + 16, BW = 420, bh = 40, gap = 20, ng = hasNeg ? Math.max(...vals.map(v => -v)) : 0, sx = BW / (hasNeg ? Math.max(...vals, 0) + ng || 1 : mx), x0 = lw + (hasNeg ? ng * sx + Math.max(...vals.map(v => v < 0 ? W(fmt(v) + unit, 21) : 0)) + 14 : 0);   /* 有負的：0 在中間，負的往左長（以前正負都往右） */
+      L.forEach((it, i) => { const y = i * (bh + gap), v = vals[i], w = Math.max(3, Math.abs(v) * sx), c = col(it.color, i), k = 'b:' + (it.id || it.label);
         txt(sv, it.label, lw - 16, y + bh / 2, { anchor: 'end', base: 'central', size: 22, k: 'bl:' + (it.id || it.label), weight: hl.has(i) ? 700 : null });
-        el('rect', { x: lw, y, width: w, height: bh, rx: 8, fill: hl.size && !hl.has(i) ? soft(c, .45) : c, 'data-k': k, 'data-grow': 'x' }, sv);
-        txt(sv, fmt(v) + unit, lw + w + 12, y + bh / 2, { anchor: 'start', base: 'central', size: 21, fill: hl.has(i) ? ACC : SUB, weight: 600, k: 'bv:' + (it.id || it.label) });
+        el('rect', { x: v < 0 ? x0 - w : x0, y, width: w, height: bh, rx: 8, fill: hl.size && !hl.has(i) ? soft(c, .45) : c, 'data-k': k, ...(v < 0 ? {} : { 'data-grow': 'x' }) }, sv);
+        txt(sv, fmt(v) + unit, v < 0 ? x0 - w - 10 : x0 + w + 12, y + bh / 2, { anchor: v < 0 ? 'end' : 'start', base: 'central', size: 21, fill: hl.has(i) ? ACC : SUB, weight: 600, k: 'bv:' + (it.id || it.label) });
         if (it.note) txt(sv, it.note, lw + w + 12 + W(fmt(v) + unit, 21) + 14, y + bh / 2, { anchor: 'start', base: 'central', size: 18, fill: SUB, k: 'bn:' + (it.id || it.label) }); });
-      el('line', { x1: lw, y1: -8, x2: lw, y2: L.length * (bh + gap) - gap + 8, stroke: '#9a9aa3', 'stroke-width': 2 }, sv);
+      el('line', { x1: x0, y1: -8, x2: x0, y2: L.length * (bh + gap) - gap + 8, stroke: '#9a9aa3', 'stroke-width': 2 }, sv);
     } else {
       const H = 280; let bw = Math.max(56, Math.min(120, Math.max(...L.map(it => W(it.label, 21))) + 4)), gap = Math.max(26, bw * .45); { const per = (AW() + 20) / L.length; if (bw + gap > per) { gap = Math.max(14, per * .3); bw = Math.max(34, per - gap); } }   /* 窄舞台（手機）：長條變細，不要整張被裁掉 */
-      const base = hasNeg ? H * Math.max(...vals) / (Math.max(...vals) - Math.min(...vals) || 1) : H;
+      const base = hasNeg ? H * Math.max(...vals, 0) / (Math.max(...vals, 0) - Math.min(...vals, 0) || 1) : H, lb = (hasNeg ? H + 28 : base) + 34;   /* 有負的：數字寫在長條下面，名稱再往下一行；全部都是負的時基線在最上面 */
       const sc = hasNeg ? H / ((Math.max(...vals, 0) - Math.min(...vals, 0)) || 1) : H / mx;
       const uOnce = unit && Math.max(...vals.map(v => W(fmt(v) + unit, 21))) > bw + gap * .7;   /* 數字＋單位比長條寬（會跟隔壁疊）：單位只在左上寫一次 */
       if (uOnce) txt(sv, '單位：' + unit, -10, (hasNeg ? 0 : base - H) - 48, { anchor: 'start', size: 19, fill: SUB, k: 'bu' });
       L.forEach((it, i) => { const x = i * (bw + gap), v = vals[i], h = Math.max(3, Math.abs(v) * sc), y = v >= 0 ? base - h : base, c = col(it.color, i), id = it.id || it.label;
         el('rect', { x, y, width: bw, height: h, rx: 8, fill: hl.size && !hl.has(i) ? soft(c, .45) : c, 'data-k': 'b:' + id, 'data-grow': v >= 0 ? 'y' : 'y-' }, sv);
         txt(sv, fmt(v) + (uOnce ? '' : unit), x + bw / 2, v >= 0 ? y - 12 : y + h + 26, { size: 21, weight: 600, fill: hl.has(i) ? ACC : SUB, k: 'bv:' + id });
-        txt(sv, it.label, x + bw / 2, (hasNeg ? H : base) + 34, { size: 22, weight: hl.has(i) ? 700 : null, k: 'bl:' + id });
-        if (it.note) txt(sv, it.note, x + bw / 2, (hasNeg ? H : base) + 62, { size: 18, fill: SUB, k: 'bn:' + id }); });
+        txt(sv, it.label, x + bw / 2, lb, { size: 22, weight: hl.has(i) ? 700 : null, k: 'bl:' + id });
+        if (it.note) txt(sv, it.note, x + bw / 2, lb + 28, { size: 18, fill: SUB, k: 'bn:' + id }); });
       el('line', { x1: -10, y1: base, x2: L.length * (bw + gap) - gap + 10, y2: base, stroke: '#9a9aa3', 'stroke-width': 2 }, sv);
     }
     if (p.title) txt(sv, p.title, 0, -44, { anchor: 'start', size: 20, fill: SUB, k: 'bt' });
@@ -219,6 +219,7 @@
     const RG = p.range;
     p.marks = arr(p.marks || p.points).map(m => m && typeof m === 'object' ? { ...m, x: m.x != null ? m.x : m.at != null ? m.at : m.v != null ? m.v : m.value } : { x: m });
     if (p.from == null || p.to == null || num(p.from) === num(p.to)) { const xs = p.marks.map(m => num(m.x)).concat(RG.flatMap(g => [g.from, g.to].filter(v => Math.abs(v) < INF))), lo = Math.min(0, ...xs), hi = Math.max(1, ...xs), pad = Math.max(1, Math.ceil((hi - lo) * .15)); p.from = Math.floor(lo) - pad; p.to = Math.ceil(hi) + pad; }
+    if (num(p.from) > num(p.to)) [p.from, p.to] = [p.to, p.from];   /* 起點終點寫反 */
     if (Math.abs(num(p.to)) <= 1 && Math.abs(num(p.from)) <= 1) p.marks.forEach(m => { if (/%\s*$/.test(String(m.x))) m.x = num(m.x) / 100; });
     const sv = el('svg', {}), a = num(p.from), b = num(p.to), Wd = Math.max(380, Math.min(900, num(p.width) || 720, AW() - 80)), X = v => (Math.max(a - (b - a) * .02, Math.min(b + (b - a) * .02, num(v))) - a) / ((b - a) || 1) * Wd;
     const span = b - a, nice = x => { const e = Math.pow(10, Math.floor(Math.log10(x))), f = x / e; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * e; }, st = p.step ? num(p.step) : nice(span / 10);
@@ -436,14 +437,17 @@
   };
 
   /* ---------- fraction：分數（長條或圓）：n/d 塗幾格；items 多個就上下對齊比大小或看等值 ---------- */
+  if (SB.pname) SB.pname('fraction', 'n d num den numerator denominator top bottom value v frac fraction'.split(' '));
   R.fraction = async p => {
     const sv = el('svg', {}), fx = q => { if (!q || typeof q !== 'object') q = { value: q }; let n = q.n ?? q.num ?? q.numerator ?? q.top, d = q.d ?? q.den ?? q.denominator ?? q.bottom; const m = /^\s*(\d+)\s*\/\s*(\d+)/.exec(String(q.value ?? q.v ?? q.frac ?? q.fraction ?? q.src ?? q.label ?? '')); if (n == null && m) { n = m[1]; d = m[2]; } return { ...q, n, d }; }, L = (p.items ? items(p.items) : [p]).map(fx), circ = String(p.style || '') === 'circle', Bw = Math.max(320, Math.min(560, AW() - 160));
-    L.forEach((it, i) => { const n = Math.max(0, Math.round(num(it.n))), d = Math.max(1, Math.min(48, Math.round(num(it.d)))), c = col(it.color, i), id = it.id || i, g = el('g', { 'data-k': 'fr:' + id }, sv), l0 = it.label != null ? String(it.label) : '', lab = !l0 ? `${n}/${d}` : /\d\s*\/\s*\d/.test(l0) ? l0 : `${l0} ${n}/${d}`;
-      if (!circ) { const y = i * 92, sw = Bw / d; for (let k = 0; k < d; k++) el('rect', { x: k * sw, y, width: sw, height: 56, fill: k < n ? c : soft(c, .1), 'fill-opacity': k < n ? .85 : 1, stroke: k < n ? '#fff' : soft(c, .4), 'stroke-width': 2, 'data-k': `fc:${id}:${k}` }, g);
-        el('rect', { x: 0, y, width: Bw, height: 56, rx: 6, fill: 'none', stroke: c, 'stroke-width': 2.4 }, g); txt(g, lab, Bw + 26, y + 29, { anchor: 'start', size: 28, weight: 800, fill: c, base: 'central' }); }
-      else { const R0 = 110, cx = i * (R0 * 2 + 90); for (let k = 0; k < d; k++) { const a0 = -Math.PI / 2 + k / d * 2 * Math.PI, a1 = a0 + 2 * Math.PI / d, P = a => [cx + R0 * Math.cos(a), R0 * Math.sin(a)], [x0, y0] = P(a0), [x1, y1] = P(a1);
-          el('path', { d: d === 1 ? `M${cx - R0},0 A${R0},${R0} 0 1 1 ${cx + R0},0 A${R0},${R0} 0 1 1 ${cx - R0},0 Z` : `M${cx},0 L${x0},${y0} A${R0},${R0} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1},${y1} Z`, fill: k < n ? c : soft(c, .1), 'fill-opacity': k < n ? .85 : 1, stroke: k < n ? '#fff' : soft(c, .4), 'stroke-width': 2, 'stroke-linejoin': 'round', 'data-k': `fc:${id}:${k}` }, g); }
-        el('circle', { cx, cy: 0, r: R0, fill: 'none', stroke: c, 'stroke-width': 2.4 }, g); txt(g, lab, cx, R0 + 44, { size: 28, weight: 800, fill: c }); } });
+    const whole = it => { const d = Math.round(num(it.d)); return d > 0 ? Math.max(1, Math.min(6, Math.ceil(num(it.n) / d))) : 1; }, whM = Math.max(...L.map(whole)); let cN = 0;
+    L.forEach((it, i) => { const n = Math.max(0, Math.round(num(it.n))), d0 = it.d == null ? 1 : Math.round(num(it.d)), d = Math.max(1, Math.min(48, d0)), c = col(it.color, i), id = it.id || i, g = el('g', { 'data-k': 'fr:' + id }, sv), l0 = it.label != null ? String(it.label) : '', lab = d0 === 0 ? `${l0 ? l0 + ' ' : ''}${n}/0 沒有意義` : !l0 ? `${n}/${d0}` : /\d\s*\/\s*\d/.test(l0) ? l0 : `${l0} ${n}/${d0}`, FN = d0 === 0 ? 0 : n;   /* 分母 0：以前默默改成 1 */
+      if (!circ) { const y = i * 92, wh = whole(it), gp = whM > 1 ? 16 : 0, w1 = (Bw - gp * (whM - 1)) / whM, sw = w1 / d;   /* 假分數（7/4）：畫幾條「1」（每條一樣長才比得出大小），以前只塗滿一條，看起來等於 1 */
+        for (let k = 0; k < d * wh; k++) el('rect', { x: k * sw + Math.floor(k / d) * gp, y, width: sw, height: 56, fill: k < FN ? c : soft(c, .1), 'fill-opacity': k < FN ? .85 : 1, stroke: k < FN ? '#fff' : soft(c, .4), 'stroke-width': 2, 'data-k': `fc:${id}:${k}` }, g);
+        for (let w = 0; w < wh; w++) el('rect', { x: w * (w1 + gp), y, width: w1, height: 56, rx: 6, fill: 'none', stroke: c, 'stroke-width': 2.4 }, g); txt(g, lab, Bw + 26, y + 29, { anchor: 'start', size: 28, weight: 800, fill: c, base: 'central' }); }
+      else { const R0 = 110, wh = whole(it), cx0 = i * 90 + cN * (R0 * 2) + (cN - i) * 24; cN += wh; for (let q = 0; q < wh; q++) { const cx = cx0 + q * (R0 * 2 + 24); for (let k = 0; k < d; k++) { const a0 = -Math.PI / 2 + k / d * 2 * Math.PI, a1 = a0 + 2 * Math.PI / d, P = a => [cx + R0 * Math.cos(a), R0 * Math.sin(a)], [x0, y0] = P(a0), [x1, y1] = P(a1);
+          el('path', { d: d === 1 ? `M${cx - R0},0 A${R0},${R0} 0 1 1 ${cx + R0},0 A${R0},${R0} 0 1 1 ${cx - R0},0 Z` : `M${cx},0 L${x0},${y0} A${R0},${R0} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1},${y1} Z`, fill: k + q * d < FN ? c : soft(c, .1), 'fill-opacity': k + q * d < FN ? .85 : 1, stroke: k + q * d < FN ? '#fff' : soft(c, .4), 'stroke-width': 2, 'stroke-linejoin': 'round', 'data-k': `fc:${id}:${k + q * d}` }, g); }
+        el('circle', { cx, cy: 0, r: R0, fill: 'none', stroke: c, 'stroke-width': 2.4 }, g); } txt(g, lab, cx0 + (wh - 1) * (R0 + 12), R0 + 44, { size: 28, weight: 800, fill: c }); } });
     return sv;
   };
 
@@ -906,6 +910,7 @@
       const ttl = isBin ? `B(n = ${p.n}, p = ${p.p})` : isPoi ? `Poisson(λ = ${p.lambda != null ? p.lambda : p.mean})` : ''; if (ttl && p.showTitle !== false) txt(sv, ttl, 80 + Wd, R0 ? 12 : -12, { anchor: 'end', size: 17, fill: SUB, k: 'ds:ttl' });
       if (p.note) txt(sv, p.note, 10, base + 62, { anchor: 'start', size: 18, fill: SUB, k: 'ds:n' }); sv.dataset.minf = '16'; return sv; }
     /* ---- 連續：常態（可疊幾條比較） ---- */
+    { const sg = p.sigma ?? p.sd ?? p.std; if (sg != null && num(sg) <= 0) throw new Error('normal：標準差要大於 0'); }
     const curves = arr(p.items || p.curves).length ? arr(p.items || p.curves).map((c, i) => ({ mu: num(c.mu != null ? c.mu : c.mean), s: num(c.sigma != null ? c.sigma : c.sd) || 1, label: c.label || '', c: col(c.color, i) })) : [{ mu: num(p.mu != null ? p.mu : p.mean), s: num(p.sigma != null ? p.sigma : p.sd != null ? p.sd : p.std) || 1, label: p.label || '', c: hc }];
     const sym = p.mu == null && p.mean == null && p.sigma == null && p.sd == null && !arr(p.items || p.curves).length, lo = Math.min(...curves.map(c => c.mu - 3.6 * c.s)), hi = Math.max(...curves.map(c => c.mu + 3.6 * c.s)), f = (c, x) => Math.exp(-.5 * ((x - c.mu) / c.s) ** 2) / (c.s * Math.sqrt(2 * Math.PI)), fm = Math.max(...curves.map(c => f(c, c.mu)));
     const X = x => 60 + (x - lo) / (hi - lo) * Wd, Y = y => base - y / fm * Hh, pth = (c, a, b) => { const pts = []; for (let i = 0; i <= 160; i++) { const x = a + (b - a) * i / 160; pts.push(X(x).toFixed(1) + ',' + Y(f(c, x)).toFixed(1)); } return pts; };
@@ -1602,9 +1607,9 @@
     const sv = el('svg', {}), aw = AW(), ph = aw < 760; let f; const src = p.f || p.fn || p.expr || p.function || p.integrand || p.src || 'x^2'; try { f = okv(tgCompile(src)); } catch (e) { throw new Error('integral：' + (e.message || e)); }
     /* 上下限：from/to、range、lower/upper 都收；∞ 用寬一點的範圍畫、數值另外算到收斂 */
     const rg0 = Array.isArray(p.range) ? p.range : Array.isArray(p.bounds) ? p.bounds : Array.isArray(p.limits) ? p.limits : [], ra = p.a ?? p.from ?? p.lower ?? rg0[0] ?? 0, rb = p.b ?? p.to ?? p.upper ?? rg0[1] ?? 2, isI = v => /∞|inf/i.test(String(v)), ia = isI(ra), ib = isI(rb), a = ia ? (ib ? -4 : num(rb) - 6) : num(ra), b = ib ? (ia ? 4 : a + 6) : num(rb);
-    const rdn = v => String(+(+v).toFixed(3)).replace('-', '−'), nm = (v, n) => isI(v) ? (/^\s*[-−]/.test(String(v)) ? '−∞' : '∞') : typeof v === 'string' && /[πe√/]|pi/.test(v) ? v.replace(/pi/g, 'π').replace(/-/g, '−') : rdn(n), la = nm(ra, a), lb = nm(rb, b), x0 = num(p.xmin != null ? p.xmin : a - (b - a) * .15), x1 = num(p.xmax != null ? p.xmax : b + (b - a) * .15);
+    const rdn = v => String(+(+v).toFixed(3)).replace('-', '−'), nm = (v, n) => isI(v) ? (/^\s*[-−]/.test(String(v)) ? '−∞' : '∞') : typeof v === 'string' && /[πe√/]|pi/.test(v) ? v.replace(/pi/g, 'π').replace(/-/g, '−') : rdn(n), la = nm(ra, a), lb = nm(rb, b), x0 = num(p.xmin != null ? p.xmin : a - (b - a || 14) * .15), x1 = num(p.xmax != null ? p.xmax : b + (b - a || 14) * .15);   /* 上下限相同：面積就是 0，圖照畫 */
     const lab = tgLab(src);
-    const N = 240, xs = Array.from({ length: N + 1 }, (_, i) => x0 + (x1 - x0) * i / N), Fv = []; { let acc = 0, prev = null; const h = (b - a) / 600; const I = x => { let s = 0; const n = Math.max(1, Math.round(Math.abs(x - a) / h)), dx = (x - a) / n; for (let k = 0; k < n; k++) { const t = a + (k + .5) * dx; const v = f(t); if (isFinite(v)) s += v * dx; } return s; }; xs.forEach(x => Fv.push(I(x))); /* 中間有衝到無限大的地方（1/x 過 0）：累積面積畫到那裡為止 */ let pole = null; const sg = b >= a ? 1 : -1, ab = xs.map(x => Math.abs(f(x))).filter(isFinite).sort((m, n) => m - n), md = ab[ab.length >> 1] || 1; for (let i = 1; i < xs.length && pole == null; i++) { const u = f(xs[i - 1]), w = f(xs[i]); if (xs[i] > Math.min(a, b) && xs[i - 1] < Math.max(a, b) && (!isFinite(u) || !isFinite(w) || u * w < 0) && Math.max(Math.abs(u) || 0, Math.abs(w) || 0) > 8 * md && Math.abs(f((xs[i - 1] + xs[i]) / 2) || 1e9) > 8 * md && xs[i - 1] > Math.min(a, b) + 1e-9) pole = xs[i - 1]; } if (pole != null) xs.forEach((x, i) => { if (sg > 0 ? x > pole : x < pole) Fv[i] = NaN; }); }
+    const N = 240, xs = Array.from({ length: N + 1 }, (_, i) => x0 + (x1 - x0) * i / N), Fv = []; { let acc = 0, prev = null; const h = (b - a || 4) / 600; const I = x => { let s = 0; const n = Math.max(1, Math.round(Math.abs(x - a) / h)), dx = (x - a) / n; for (let k = 0; k < n; k++) { const t = a + (k + .5) * dx; const v = f(t); if (isFinite(v)) s += v * dx; } return s; }; xs.forEach(x => Fv.push(I(x))); /* 中間有衝到無限大的地方（1/x 過 0）：累積面積畫到那裡為止 */ let pole = null; const sg = b >= a ? 1 : -1, ab = xs.map(x => Math.abs(f(x))).filter(isFinite).sort((m, n) => m - n), md = ab[ab.length >> 1] || 1; for (let i = 1; i < xs.length && pole == null; i++) { const u = f(xs[i - 1]), w = f(xs[i]); if (xs[i] > Math.min(a, b) && xs[i - 1] < Math.max(a, b) && (!isFinite(u) || !isFinite(w) || u * w < 0) && Math.max(Math.abs(u) || 0, Math.abs(w) || 0) > 8 * md && Math.abs(f((xs[i - 1] + xs[i]) / 2) || 1e9) > 8 * md && xs[i - 1] > Math.min(a, b) + 1e-9) pole = xs[i - 1]; } if (pole != null) xs.forEach((x, i) => { if (sg > 0 ? x > pole : x < pole) Fv[i] = NaN; }); }
     const I = x => { const i = Math.round((x - x0) / (x1 - x0) * N); return Fv[Math.max(0, Math.min(N, i))]; }, Ib = (() => { /* 分三種細度算：越算越大就是發散（∫0→1 1/x），以前會給出一個假的數字 */
       const T = ia && ib ? u => [Math.tan(u), 1 / Math.cos(u) ** 2] : ib ? u => [num(ra) + u / (1 - u), 1 / (1 - u) ** 2] : ia ? u => [num(rb) - u / (1 - u), 1 / (1 - u) ** 2] : u => [u, 1], u0 = ia && ib ? -Math.PI / 2 : ia || ib ? 0 : a, u1 = ia && ib ? Math.PI / 2 : ia || ib ? 1 : b;
       const S = n => { let s = 0, mx = 0, bad = 0; const dx = (u1 - u0) / n; for (let k = 0; k < n; k++) { const [x, j] = T(u0 + (k + .5) * dx), v = f(x) * j; if (!isFinite(v)) { bad++; continue; } if (Math.abs(v) > mx) mx = Math.abs(v); s += v * dx; } return [s, mx, bad / n]; }, A1 = S(1000), A2 = S(10000), A3 = S(100000), d1 = A2[0] - A1[0], d2 = A3[0] - A2[0], tol = 1e-4 * Math.max(1, Math.abs(A3[0]));
