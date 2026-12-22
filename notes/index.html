@@ -396,11 +396,14 @@
 (() => {
   const R = document.documentElement, si = window.setInterval.bind(window);
   const busy = () => R.classList.contains("nq-moving") || (R.classList.contains("nq-inking") && performance.now() - (window.__nqPenT || 0) < 1500);
+  /* App 外框切到學習、看不到筆記時：不到 1 秒一次的檢查改成 1 秒一次（以前照跑，首頁放著不動時有四成的工作是藏起來的筆記頁在做）。
+     1 秒以上的（存檔、同步）不變；一切回來馬上補跑 */
+  let away = false; window.__ntAway = (v) => { if (away === !!v) return; away = !!v; window.__nqAway = away; if (!away) try { window.__nqSchKick && window.__nqSchKick(true); } catch (e) {} };
   window.setInterval = function (fn, ms, ...a) {
     if (typeof fn !== "function" || !(ms > 0 && ms <= 2000)) return si(fn, ms, ...a);
-    let owed = false;
+    let ran = 0;
     const j = { owed: false, fn: () => fn(...a) }; if (ms >= 250) (window.__nqIvL = window.__nqIvL || []).push(j);
-    return si(() => { if (j.skip) { j.skip = false; return; } const n = performance.now(); if (busy() || (ms >= 250 && n < (window.__nqAnimBusy || 0) && !(n < (window.__nqAnimPass || 0)))) { j.owed = true; return; } j.owed = false; fn(...a); }, ms);
+    return si(() => { if (j.skip) { j.skip = false; return; } const n = performance.now(); if (away && ms < 1000 && n - ran < 990) return; if (busy() || (ms >= 250 && n < (window.__nqAnimBusy || 0) && !(n < (window.__nqAnimPass || 0)))) { j.owed = true; return; } j.owed = false; ran = n; fn(...a); }, ms);
   };
 })();
 </script>
@@ -1887,9 +1890,9 @@ html[data-nqstyle=aurora] :is(._bar_f8zd9_1,#nqCard){box-shadow:0 0 0 1px rgba(4
   /* 背景輪詢：分頁看不到或正在下筆時暫停，其他時間排在閒置時跑，不搶動畫的影格 */
   /* 所有背景輪詢共用一個排程器（一個計時器），到期的工作一起在閒置時跑；畫面看不到時整個停掉，下筆時只跑慢的 */
   const SCH = { list: [], id: 0, t: 0 }; const ric = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 400 }) : (f) => setTimeout(f, 0);
-  window.__nqSchKick = () => { clearTimeout(SCH.t); SCH.t = 0; schTick(); };
+  window.__nqSchKick = (all) => { if (all) { const n = performance.now(); for (const j of SCH.list) if (j.ms < 1000) j.next = n; } clearTimeout(SCH.t); SCH.t = 0; schTick(); };
   const schTick = () => { SCH.t = 0; if (document.hidden) return schArm(); { const n0 = performance.now(), nb = (window.__nqAnimBusy || 0) - n0; if (nb > 0 && !(n0 < (window.__nqAnimPass || 0))) { SCH.t = setTimeout(schTick, nb + 30); return; } } const now = performance.now(), inking = document.documentElement.classList.contains("nq-inking") && now - (window.__nqPenT || 0) < 2500; const due = SCH.list.filter((j) => now >= j.next && !(inking && j.ms < 2000));
-    if (!due.length) return schArm(); ric((dl) => { let n = 0; for (const j of due) { if (n && dl && dl.timeRemaining && dl.timeRemaining() < 4) break; j.next = performance.now() + j.ms; n++; try { j.fn(...j.a); } catch (e) { console.warn(e); } } schArm(); }); };
+    if (!due.length) return schArm(); ric((dl) => { let n = 0; for (const j of due) { if (n && dl && dl.timeRemaining && dl.timeRemaining() < 4) break; j.next = performance.now() + (window.__nqAway && j.ms < 1000 ? 1000 : j.ms); n++; try { j.fn(...j.a); } catch (e) { console.warn(e); } } schArm(); }); };
   const schArm = () => { if (SCH.t || !SCH.list.length) return; const now = performance.now(); const wait = Math.max(50, Math.min(...SCH.list.map((j) => j.next)) - now); SCH.t = setTimeout(schTick, wait); };
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { clearTimeout(SCH.t); SCH.t = 0; schArm(); } });
   const setInterval = (fn, ms, ...a) => { const j = { id: ++SCH.id, fn, ms: Math.max(50, +ms || 0), a, next: performance.now() + Math.max(50, +ms || 0) }; SCH.list.push(j); clearTimeout(SCH.t); SCH.t = 0; schArm(); return -j.id; };

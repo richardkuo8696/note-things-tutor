@@ -614,11 +614,14 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 (() => {
   const R = document.documentElement, si = window.setInterval.bind(window);
   const busy = () => R.classList.contains("nq-moving") || (R.classList.contains("nq-inking") && performance.now() - (window.__nqPenT || 0) < 1500);
+  /* App 外框切到學習、看不到筆記時：不到 1 秒一次的檢查改成 1 秒一次（以前照跑，首頁放著不動時有四成的工作是藏起來的筆記頁在做）。
+     1 秒以上的（存檔、同步）不變；一切回來馬上補跑 */
+  let away = false; window.__ntAway = (v) => { if (away === !!v) return; away = !!v; window.__nqAway = away; if (!away) try { window.__nqSchKick && window.__nqSchKick(true); } catch (e) {} };
   window.setInterval = function (fn, ms, ...a) {
     if (typeof fn !== "function" || !(ms > 0 && ms <= 2000)) return si(fn, ms, ...a);
-    let owed = false;
+    let ran = 0;
     const j = { owed: false, fn: () => fn(...a) }; if (ms >= 250) (window.__nqIvL = window.__nqIvL || []).push(j);
-    return si(() => { if (j.skip) { j.skip = false; return; } const n = performance.now(); if (busy() || (ms >= 250 && n < (window.__nqAnimBusy || 0) && !(n < (window.__nqAnimPass || 0)))) { j.owed = true; return; } j.owed = false; fn(...a); }, ms);
+    return si(() => { if (j.skip) { j.skip = false; return; } const n = performance.now(); if (away && ms < 1000 && n - ran < 990) return; if (busy() || (ms >= 250 && n < (window.__nqAnimBusy || 0) && !(n < (window.__nqAnimPass || 0)))) { j.owed = true; return; } j.owed = false; ran = n; fn(...a); }, ms);
   };
 })();
 </script>
@@ -2105,9 +2108,9 @@ html[data-nqstyle=aurora] :is(._bar_f8zd9_1,#nqCard){box-shadow:0 0 0 1px rgba(4
   /* 背景輪詢：分頁看不到或正在下筆時暫停，其他時間排在閒置時跑，不搶動畫的影格 */
   /* 所有背景輪詢共用一個排程器（一個計時器），到期的工作一起在閒置時跑；畫面看不到時整個停掉，下筆時只跑慢的 */
   const SCH = { list: [], id: 0, t: 0 }; const ric = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 400 }) : (f) => setTimeout(f, 0);
-  window.__nqSchKick = () => { clearTimeout(SCH.t); SCH.t = 0; schTick(); };
+  window.__nqSchKick = (all) => { if (all) { const n = performance.now(); for (const j of SCH.list) if (j.ms < 1000) j.next = n; } clearTimeout(SCH.t); SCH.t = 0; schTick(); };
   const schTick = () => { SCH.t = 0; if (document.hidden) return schArm(); { const n0 = performance.now(), nb = (window.__nqAnimBusy || 0) - n0; if (nb > 0 && !(n0 < (window.__nqAnimPass || 0))) { SCH.t = setTimeout(schTick, nb + 30); return; } } const now = performance.now(), inking = document.documentElement.classList.contains("nq-inking") && now - (window.__nqPenT || 0) < 2500; const due = SCH.list.filter((j) => now >= j.next && !(inking && j.ms < 2000));
-    if (!due.length) return schArm(); ric((dl) => { let n = 0; for (const j of due) { if (n && dl && dl.timeRemaining && dl.timeRemaining() < 4) break; j.next = performance.now() + j.ms; n++; try { j.fn(...j.a); } catch (e) { console.warn(e); } } schArm(); }); };
+    if (!due.length) return schArm(); ric((dl) => { let n = 0; for (const j of due) { if (n && dl && dl.timeRemaining && dl.timeRemaining() < 4) break; j.next = performance.now() + (window.__nqAway && j.ms < 1000 ? 1000 : j.ms); n++; try { j.fn(...j.a); } catch (e) { console.warn(e); } } schArm(); }); };
   const schArm = () => { if (SCH.t || !SCH.list.length) return; const now = performance.now(); const wait = Math.max(50, Math.min(...SCH.list.map((j) => j.next)) - now); SCH.t = setTimeout(schTick, wait); };
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { clearTimeout(SCH.t); SCH.t = 0; schArm(); } });
   const setInterval = (fn, ms, ...a) => { const j = { id: ++SCH.id, fn, ms: Math.max(50, +ms || 0), a, next: performance.now() + Math.max(50, +ms || 0) }; SCH.list.push(j); clearTimeout(SCH.t); SCH.t = 0; schArm(); return -j.id; };
@@ -8367,6 +8370,9 @@ document.addEventListener('click', function (e) {
   /* 三個小視窗（交辦、課堂重點、AI 用量）：背後一樣變淡、按鍵一樣、沒東西時縮小不留空白 */
   html.gd body.ui2.ui2 #ntAgentPanel.on{box-shadow:var(--gdPanS),0 0 0 200vmax var(--gdVeil)!important}
   html.gd body.ui2.ui2 #clov:has(#clovB>.empty:only-child){width:min(460px,calc(100vw - 32px))!important}html.gd body.ui2.ui2 #clov:has(#clovB>.empty:only-child) :is(#clovF,#clovS){display:none!important}
+  html body #agCvX#agCvX{position:relative}html body #agCvX#agCvX::after{content:"";position:absolute;inset:-8px}
+  html.gd body.ux.ux #inkBar#inkBar button.uxHov:not(.act):not(:disabled){background:var(--gdF)!important}
+  html.gd.gd body #triThink#triThink{background:var(--gdP)!important;color:var(--gdInk)!important;box-shadow:var(--gdPs)!important}html.gd.gd body #triThink#triThink i{background:var(--gdLn)!important}
   html.gd body.ui2.ui2 #clovB>.empty:only-child{padding:26px 22px 34px;font-size:16px;line-height:1.75;color:var(--gdInk);text-wrap:balance}
   html.gd .ntq-btns.ntq-btns button{height:46px;border-radius:23px;border:0;background:var(--gdP);color:var(--gdInk);box-shadow:var(--gdPs);font-size:15px}html.gd .ntq-btns.ntq-btns button.pri{background:var(--gdM);color:var(--gdOn);box-shadow:var(--gdMs)}
   html.gd .ntq-card.ntq-card{padding:22px 24px 24px}html.gd .ntq-card.ntq-card h3 button{width:44px;height:44px;margin:-8px -12px -8px 0;border-radius:22px}html.gd .ntq-card.ntq-card summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer}html.gd .ntq-card.ntq-card summary::before{content:"";width:6px;height:6px;border:solid var(--gdLn);border-width:0 1.6px 1.6px 0;rotate:-45deg;transition:rotate .25s}html.gd .ntq-card.ntq-card details[open]>summary::before{rotate:45deg}
@@ -8396,7 +8402,8 @@ document.addEventListener('click', function (e) {
     if (top) { const me = () => { const P = document.body.dataset.theme === 'ntd' ? K : L, H = document.documentElement; mark(P); if (H.dataset.u2look !== P.id) { H.dataset.u2look = P.id; H.style.setProperty('--u2bg', P.bg); H.style.setProperty('--u2acc', P.g2); } }; me(); new MutationObserver(me).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] }); }
     else try { const P = parent.__v5PalNow(); if (P) window.__ntLook(P); } catch (e) {}
     /* 分鏡卡片：珍珠白、細金邊，圖還是主角；深色時整個舞台會反相，所以 .dk 寫的是反相前的顏色（出來是暖黑） */
-    setInterval(() => { const on = document.documentElement.classList.contains('gd'); document.querySelectorAll('iframe[src*="engine.html"]').forEach(f => { try { const d = f.contentDocument; if (!d || !d.head) return; let s = d.getElementById('gdStg'); if (!s) { s = d.createElement('style'); s.id = 'gdStg'; s.textContent = 'html.gdS.gdS.gdS .panel{background:linear-gradient(165deg,#fcf8ef,#f6efe2 60%,#efe5d2)!important;border-color:rgba(168,123,41,.42)!important;box-shadow:inset 0 0 0 1.5px rgba(255,252,244,.75),0 1px 2px rgba(84,64,26,.06),0 16px 34px -16px rgba(84,64,26,.30)!important}html.gdS.gdS.gdS.dk .panel{background:linear-gradient(165deg,#e6dfd2,#eee8dd)!important;border-color:rgba(112,72,0,.62)!important;box-shadow:inset 0 0 0 1px rgba(120,84,14,.10)!important}html.gdS.gdS.gdS .panel text[paint-order][stroke="#fff"]{stroke:#f6efe2}html.gdS.gdS.gdS.dk .panel text[paint-order][stroke="#fff"]{stroke:#eae4d8}html.gdS.gdS.gdS:not(.dk) #title:after{background:linear-gradient(90deg,#d9b566,#a87b29)!important}'; d.head.appendChild(s); } d.documentElement.classList.toggle('gdS', on); } catch (e) {} }); }, 900);
+    setInterval(() => { const on = document.documentElement.classList.contains('gd'); document.querySelectorAll('iframe[src*="engine.html"]').forEach(f => { try { const d = f.contentDocument; if (!d || !d.head) return; let s = d.getElementById('gdStg'); if (!s) { s = d.createElement('style'); s.id = 'gdStg'; s.textContent = 'html.gdS.gdS.gdS .panel{background:linear-gradient(165deg,#fcf8ef,#f6efe2 60%,#efe5d2)!important;border-color:rgba(168,123,41,.42)!important;box-shadow:inset 0 0 0 1.5px rgba(255,252,244,.75),0 1px 2px rgba(84,64,26,.06),0 16px 34px -16px rgba(84,64,26,.30)!important}html.gdS.gdS.gdS.dk .panel{background:linear-gradient(165deg,#e6dfd2,#eee8dd)!important;border-color:rgba(112,72,0,.62)!important;box-shadow:inset 0 0 0 1px rgba(120,84,14,.10)!important}html.gdS.gdS.gdS .panel text[paint-order][stroke="#fff"]{stroke:#f6efe2}html.gdS.gdS.gdS.dk .panel text[paint-order][stroke="#fff"]{stroke:#eae4d8}html.gdS.gdS.gdS:not(.dk) #title:after{background:linear-gradient(90deg,#d9b566,#a87b29)!important}html.gdS.gdS.gdS.dk #title:after{background:linear-gradient(90deg,#8f6410,#6f4a00)!important}' +
+      /* 老師出的題目：橘紅框改成金色，跟整個畫面同一套 */ 'html.gdS.gdS.gdS [data-k="ask:b"]>rect:nth-of-type(1){fill:#fffcf4;stroke:#bb8d3a}html.gdS.gdS.gdS [data-k="ask:b"]>rect:nth-of-type(2){fill:#a5772a}html.gdS.gdS.gdS [data-k="ask:b"]~rect{stroke:#bb8d3a}html.gdS.gdS.gdS [data-k="ask:b"]>g>rect{stroke:#bb8d3a;stroke-opacity:.55}html.gdS.gdS.gdS [data-k="ask:b"]>g>circle{fill:#bb8d3a;fill-opacity:.2}html.gdS.gdS.gdS [data-k="ask:b"]>g>text:first-of-type{fill:#8a6116}html.gdS.gdS.gdS.dk [data-k="ask:b"]>rect:nth-of-type(1){fill:#efe6d3;stroke:#8f6410}html.gdS.gdS.gdS.dk [data-k="ask:b"]>rect:nth-of-type(2){fill:#83590a}html.gdS.gdS.gdS.dk [data-k="ask:b"]~rect{stroke:#8f6410}html.gdS.gdS.gdS.dk [data-k="ask:b"]>g>rect{stroke:#8f6410;stroke-opacity:.55}html.gdS.gdS.gdS.dk [data-k="ask:b"]>g>circle{fill:#8f6410;fill-opacity:.2}html.gdS.gdS.gdS.dk [data-k="ask:b"]>g>text:first-of-type{fill:#6f4a00}'; d.head.appendChild(s); } d.documentElement.classList.toggle('gdS', on); } catch (e) {} }); }, 900);
   }
 })();
 
@@ -8459,8 +8466,8 @@ document.addEventListener('click', function (e) {
   html.lnN.lnR2{--lnH:126px;--lnT:68px}
   /* 工具列 */
   html.lnN ${TB}{${GL}}
-  html.lnN ${TT}{top:var(--lnT)!important;bottom:auto!important;height:52px!important;min-height:0!important;margin:0!important;padding-top:0!important;padding-bottom:0!important;left:auto!important;right:14px!important;transform:none!important;border-radius:26px!important;clip-path:none!important;animation:none!important;transition:none!important;overflow:visible!important}
-  html.lnN.lnR2 ${TT}{left:50%!important;right:auto!important;transform:translateX(-50%)!important}
+  html.lnN ${TT}${AN}{top:var(--lnT)!important;bottom:auto!important;height:52px!important;min-height:0!important;margin:0!important;padding-top:0!important;padding-bottom:0!important;left:auto!important;right:14px!important;transform:none!important;border-radius:26px!important;clip-path:none!important;animation:none!important;transition:none!important;overflow:visible!important}
+  html.lnN.lnR2 ${TT}${AN}{left:50%!important;right:auto!important;transform:translateX(-50%)!important}
   /* 放左側、右側：貼著邊，上面避開切換鍵、下面避開頁碼列；面板和選單開在旁邊 */
   html.lnN.lnV{--lnH:0px}
   html.lnN ${TV}${AN}{top:76px!important;bottom:76px!important;left:14px!important;right:auto!important;width:54px!important;height:max-content!important;min-height:0!important;max-height:calc(100dvh - 152px)!important;margin:auto 0!important;padding:6px 0!important;box-sizing:border-box;align-items:center!important;transform:none!important;border-radius:27px!important;clip-path:none!important;animation:none!important;transition:none!important;overflow:hidden auto!important;scrollbar-width:none;touch-action:pan-y}
@@ -8489,6 +8496,8 @@ document.addEventListener('click', function (e) {
   html.lnN #nqSw .swEl.cur{transform:none;outline:2.5px solid var(--lnI);outline-offset:2.5px}
   /* 左下 */
   html.lnN ${PB}{${GL};border-radius:22px!important;padding-left:8px!important;padding-right:6px!important;left:max(var(--safe-l,0px),14px)!important;bottom:max(var(--safe-b,0px),14px)!important;transition:opacity .25s ease,translate .25s ease}
+  /* 慣用左手：頁碼列到右下、圓鍵到左下，寫字的手不會擋到（原本左右同時拉住，整條變成滿寬） */
+  html.lnN.lnLH ${PB}{left:auto!important;right:max(var(--safe-r,0px),24px)!important}html.lnN.lnLH #nqAI#nqAI{left:14px!important;right:auto!important;bottom:max(var(--safe-b,0px),18px)!important}
   html.lnN ${PB}::before,html.lnN ${PB}::after{display:none!important}
   html.lnN ${PB} .ib{color:var(--lnI)!important;opacity:.72;border-radius:14px!important}html.lnN ${PB} .ib:hover{opacity:1}
   html.lnN ${PB} :is(._sep_a0upv_22,._sep_f8zd9_43){display:none!important}
@@ -8546,7 +8555,11 @@ document.addEventListener('click', function (e) {
   html.lnN.gd :is(._btn_1v79y_35,._btn_1yi4o_26){border-radius:22px!important;height:44px!important}html.lnN.gd ._go_1ryp0_37{height:40px!important;padding:0 16px!important;border-radius:20px!important}
   html.lnN.gd ._countdown_1ryp0_4{background:var(--gdM)!important;color:var(--gdOn)!important;box-shadow:var(--gdMs)!important}html.lnN.gd ._countdown_1ryp0_4 *{color:inherit!important}
   html.lnN.gd :is(._action_1ryp0_29,._barRow_1471r_173,._answer_l4mik_40,._mini_l4mik_52){background:var(--gdF)!important;border-color:var(--gdFl)!important}html.lnN.gd :is(._action_1ryp0_29,._barRow_1471r_173){border-radius:18px!important}
-  html.lnN.gd aside .nqpBtn{background:var(--gdF)!important;color:var(--gdInk)!important;border-radius:18px!important}html.lnN.gd aside #nqSetQ{border-radius:20px!important;background:var(--gdF)!important}
+  html.lnN.gd aside .nqpBtn{background:var(--gdF)!important;color:var(--gdInk)!important;border-radius:18px!important}
+  /* 設定的搜尋框捲動時停在上面：底下墊不透明的底，字才不會從框裡透出來 */
+  html.lnN{--lnSq:var(--nqSurf,#fdfbf7)}html.lnN.gd{--lnSq:#fdfbf7}html.lnN.gd.gdK{--lnSq:#29251f}
+  html.lnN aside #nqSetQ{border-radius:20px!important;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  html.lnN aside #nqSetQ::before{content:"";position:absolute;z-index:-2;inset:-14px -20px -6px;background:linear-gradient(var(--lnSq) 82%,transparent)}html.lnN aside #nqSetQ::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:20px;background:var(--gdF,rgba(127,127,127,.12))}
   html.lnN aside[aria-label="橡皮擦"] :is(._row_1471r_67,._row_nn30s_41,._row_r2n8g_53)>label:only-of-type{flex:1!important;max-width:none!important;width:100%!important}
   html.lnN aside[aria-label="印章"] p:is(._empty_1471r_193,._empty_1m6kt_193,._empty_1ryp0_43,._empty_nn30s_78){font-size:0!important;padding:18px 20px 24px!important;opacity:1!important}html.lnN aside[aria-label="印章"] p:is(._empty_1471r_193,._empty_1m6kt_193,._empty_1ryp0_43,._empty_nn30s_78)::after{content:"用套索圈起常用的圖或公式，按「存成印章」，之後就能從這裡蓋到任何一頁。";font-size:15px;line-height:1.7;opacity:.75}
   /* 小的鍵：看起來一樣，按得到的範圍加大 */
@@ -8572,7 +8585,7 @@ document.addEventListener('click', function (e) {
   function layout() {
     const n = bar(), ok = !!n; H.classList.toggle('lnN', ok); if (!ok) return;
     if (bead.parentElement !== n) { n.appendChild(bead); key = ''; }
-    const V = n.matches(TV); H.classList.toggle('lnV', V); navR = navSpan(); const two = !V && navR > 0 && navR + 12 + n.offsetWidth + 14 > innerWidth; H.classList.toggle('lnR2', two);
+    const V = n.matches(TV); H.classList.toggle('lnV', V); try { H.classList.toggle('lnLH', window.__hnqSet.get().hand === 'left'); } catch (e) {} navR = navSpan(); const two = !V && navR > 0 && navR + 12 + n.offsetWidth + 14 > innerWidth; H.classList.toggle('lnR2', two);
     const k = [innerWidth, innerHeight, two, V && n.dataset.side].join(); if (k !== lk) { const first = !lk; lk = k; key = ''; const e = ed(); if (e && !first) try { e.fitWidth(); } catch (x) {}  settle(); }
   }
   /* 換大小後，筆記自己還會依寬度比例縮放一次鏡頭（並排來回切時頁首會空一截或被蓋住）：等它做完，回到原本那一頁的頁首 */
@@ -8647,7 +8660,7 @@ document.addEventListener('click', function (e) {
   const up = () => { clearTimeout(wr); clearTimeout(wT); wT = setTimeout(() => H.classList.remove('lnW'), 700); }; addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
 
   /* ---------- 第一次打開：空白紙上的一句話 ---------- */
-  const fst = el('div', 'lnFst', '<svg viewBox="0 0 220 112" aria-hidden="true"><path pathLength="1" d="M12 92C70 90 140 93 210 91"/><path pathLength="1" d="M26 106C25 72 27 40 25 8"/><path pathLength="1" d="M26 90C66 88 78 26 114 25S158 72 204 78"/></svg>拿起筆，直接寫<span>寫完按右下角的圓鍵，老師會看這一頁</span>'); let fd = false; try { fd = localStorage.getItem('nt_np_wrote') === '1'; } catch (e) {}
+  const fst = el('div', 'lnFst', '<svg viewBox="0 0 220 112" aria-hidden="true"><path pathLength="1" d="M12 92C70 90 140 93 210 91"/><path pathLength="1" d="M26 106C25 72 27 40 25 8"/><path pathLength="1" d="M26 90C66 88 78 26 114 25S158 72 204 78"/></svg>拿起筆，直接寫<span>寫完按角落的圓鍵，老師會看這一頁</span>'); let fd = false; try { fd = localStorage.getItem('nt_np_wrote') === '1'; } catch (e) {}
   const fstEnd = () => { fd = true; try { localStorage.setItem('nt_np_wrote', '1'); } catch (e) {} fst.classList.remove('on'); setTimeout(() => fst.remove(), 500); };
   let saw = false; function first() {
     if (fd) { const e = ed(), P = e && e.doc && e.doc.pages; if (!saw && P && P.some(p => p.strokes.length)) { saw = true; fstEnd(); } return; } const e = ed(), P = e && e.doc && e.doc.pages; if (!P || !P.length) return; if (P.length > 1 || P[0].strokes.length || (P[0].paper && (P[0].paper.pdf || P[0].paper.image))) return fstEnd();
