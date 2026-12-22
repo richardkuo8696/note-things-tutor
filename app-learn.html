@@ -51,7 +51,7 @@ void main(){
 }`;
   let cv = null, gl = null, U = null, raf = 0, t0 = 0, off = 0,  fin = 0, th = null, RM = false, lis = false, ptr = null, mz = 0, taps = [], dead = false;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), io = x => x < .5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2;
-  const pick = () => { let k = '', d = false; try { const e = document.documentElement.dataset; k = e.ntskin || (e.u2look === 'gold' ? 'gold' : ''); } catch (e) {} try { d = !!env.dark(); } catch (e) {} if (!HUE[k]) k = d ? 'dark' : 'light'; return { k, h: HUE[k].map(v => v / 255), d }; };
+  const pick = () => { let k = '', d = false; try { const e = document.documentElement.dataset; k = e.ntskin || (e.u2look === 'gold' ? 'gold' : ''); } catch (e) {} try { d = !!env.dark(); } catch (e) {} if (!HUE[k]) k = d ? 'dark' : 'light'; let cu = null; try { const R = document.documentElement, m = R.dataset.u2look === 'custom' && /^#([0-9a-f]{6})$/i.exec(R.style.getPropertyValue('--u2acc').trim()); if (m) { const n = parseInt(m[1], 16), v = [n >> 16, n >> 8 & 255, n & 255], b = 235 / Math.max(60, ...v); cu = v.map(x => Math.min(255, x * b)); k = 'cu' + n; } } catch (e) {}   /* 自訂顏色：光暈跟著重點色，提亮到像光 */ if (cu) return { k, h: cu.map(v => v / 255), d }; return { k, h: HUE[k].map(v => v / 255), d }; };
   function make() {
     cv = document.createElement('canvas'); cv.id = 'lnGlow'; cv.setAttribute('aria-hidden', 'true'); cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;display:none;z-index:4'; document.body.appendChild(cv);
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; dead = true; soft(); });
@@ -182,7 +182,7 @@ void main(){
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.2015）
+/* Note Things Beta：三段式語音轉接層（build 1222.2017）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -5330,5 +5330,5 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.__ntPlan = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
-</script><script id="ntTutorMode" charset="utf-8" src="mixa/v/learn10.f727ab93aa.js"></script><script id="ntGold" charset="utf-8" src="mixa/v/learn11.36dc83f182.js"></script><script id="ntLineUi" charset="utf-8" src="mixa/v/learn12.328353acb6.js"></script><i id="ntEnd" hidden></i></body>
+</script><script id="ntTutorMode" charset="utf-8" src="mixa/v/learn10.f727ab93aa.js"></script><script id="ntGold" charset="utf-8" src="mixa/v/learn11.8f2a210a98.js"></script><script id="ntLineUi" charset="utf-8" src="mixa/v/learn12.328353acb6.js"></script><i id="ntEnd" hidden></i></body>
 </html>
