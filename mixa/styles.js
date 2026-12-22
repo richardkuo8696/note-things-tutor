@@ -46,19 +46,20 @@
   /* 編號圓：做過＝淡橘打勾、現在＝實心橘、還沒＝淡色 */
   const badge = (g, x, y, r, st, i, c) => { el('circle', { cx: x, cy: y, r, fill: st === 'now' ? ACC : st === 'done' ? soft(ACC, .16) : soft(c || BLUE, .14) }, g);
     if (st === 'done') el('path', { d: `M${x - r * .36},${y + r * .02} L${x - r * .08},${y + r * .3} L${x + r * .4},${y - r * .28}`, fill: 'none', stroke: ACC, 'stroke-width': Math.max(2.6, r * .13), 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
+    else if (i == null) el('circle', { cx: x, cy: y, r: r * .3, fill: st === 'now' ? '#fff' : c || BLUE }, g);   /* 內容自己就是「1τ、2τ」這種數字：圓圈裡不再放序號，免得兩組數字混在一起 */
     else txt(g, i + 1, x, y + 1, { size: r * .86, weight: 800, base: 'central', fill: st === 'now' ? '#fff' : c || BLUE }); };
   const stepsLine = (p, L, cur, colDir) => {
-    const sv = el('svg', {}), n = L.length, some = cur >= 0, R0 = 34, C0 = it => col(it.color, 0);
+    const sv = el('svg', {}), n = L.length, some = cur >= 0, R0 = 34, C0 = it => col(it.color, 0), NN = L.length > 1 && L.every(it => /^\s*[-+−]?\d+(\.\d+)?\s*[A-Za-zτμΩωπ%°℃倍]/.test(it.label || '')) ? () => null : i => i;
     if (!colDir) { const cw = Math.max(170, Math.min(250, Math.max(...L.map(it => Math.max(Math.min(W(it.label, 24), 220), it.note ? Math.min(W(it.note, 18), 200) : 0))) + 34));
       if (cw * n > AW() + 10) return stepsLine(p, L, cur, true);
       const ll = L.map(it => wrap(it.label, 24, cw - 22)), mh = Math.max(...ll.map(l => l.length));
-      L.forEach((it, i) => { const cx = i * cw + cw / 2, st = stState(i, cur), id = it.id || i, g = el('g', { 'data-k': 'st:' + id }, sv); badge(g, cx, R0, R0, st, i, C0(it));
+      L.forEach((it, i) => { const cx = i * cw + cw / 2, st = stState(i, cur), id = it.id || i, g = el('g', { 'data-k': 'st:' + id }, sv); badge(g, cx, R0, R0, st, NN(i), C0(it));
         ll[i].forEach((s, j) => txt(g, s, cx, R0 * 2 + 38 + j * 30, { size: 24, weight: st === 'now' ? 800 : 700, fill: st === 'done' ? DONE_T : INK }));
         if (it.note) wrap(it.note, 18, cw - 24).forEach((s, j) => txt(g, s, cx, R0 * 2 + 38 + mh * 30 + j * 25, { size: 18, fill: SUB }));
         if (st === 'now') pulse(live(sv, 'st' + id), cx, R0, R0);
         if (i < n - 1) arr2(sv, cx + R0 + 14, R0, cx + cw - R0 - 14, R0, some && i < cur ? ACC : LINE, 'sa:' + i); }); }
     else { let y = 0; const mw = Math.max(260, Math.min(620, AW() - 110)); const ys = L.map(it => { const l = wrap(it.label, 25, mw), nt = it.note ? wrap(it.note, 19, mw) : [], h = Math.max(R0 * 2, l.length * 32 + nt.length * 26); const r = { y, l, nt, h }; y += h + 34; return r; });
-      L.forEach((it, i) => { const o = ys[i], cy = o.y + R0, st = stState(i, cur), id = it.id || i, g = el('g', { 'data-k': 'st:' + id }, sv); badge(g, R0, cy, R0, st, i, C0(it));
+      L.forEach((it, i) => { const o = ys[i], cy = o.y + R0, st = stState(i, cur), id = it.id || i, g = el('g', { 'data-k': 'st:' + id }, sv); badge(g, R0, cy, R0, st, NN(i), C0(it));
         const th = o.l.length * 32 + o.nt.length * 26; let ty = o.y + Math.max(0, (R0 * 2 - th) / 2) + 25;
         o.l.forEach(s => { txt(g, s, R0 * 2 + 24, ty, { anchor: 'start', size: 25, weight: st === 'now' ? 800 : 700, fill: st === 'done' ? DONE_T : INK }); ty += 32; });
         o.nt.forEach(s => { txt(g, s, R0 * 2 + 24, ty - 3, { anchor: 'start', size: 19, fill: SUB }); ty += 26; });
@@ -173,6 +174,7 @@
     return sv;
   };
   { const f0 = R.steps; R.steps = async p => { p = G.normP('steps', p || {}) || {}; const L = items(p.items || p.steps); if (!L.length) return f0(p); const cur = p.hl == null ? -1 : num(p.hl), s = keep('steps', p, String(L[0].label), () => pickSteps(p, L));
+      if (p._side && !/cycle|timeline|stair/.test(s)) return stepsLine(p, L, cur, true);   /* 旁邊有圖：直排（sb.js 載入時決定） */
       try { if (s === 'chevron') { const r = stepsChevron(p, L, cur); if (r) return r; return stepsLine(p, L, cur, true); } if (s === 'cards') return stepsCards(p, L, cur); if (s === 'stair') return stepsStair(p, L, cur); if (s === 'cycle') return stepsCycle(p, L, cur); if (s === 'timeline') return stepsTimeline(p, L, cur); if (s === 'snake') { const r = stepsSnake(p, L, cur); if (r) return r; } } catch (e) { console.warn('steps style', s, e); }
       return auto() ? stepsLine(p, L, cur, s === 'col' || String(p.dir || '') === 'col' || L.length > 5) : f0(s === 'col' ? { ...p, dir: 'col' } : p); }; }
 
@@ -402,7 +404,7 @@
         for (let j = 0; j < nc; j++) if (/\bid$|^id|編號|學號|序|代號|號碼|座號|年|日期|第/i.test((t.querySelectorAll('th')[j] || {}).textContent || '')) TR.forEach(r => r.children[j] && r.children[j].classList.remove('num'));
         for (let j = 0; j < nc && TR.length >= 3; j++) { const cs = TR.map(r => r.children[j]).filter(Boolean); if (cs.length !== TR.length || !cs.every(td => td.classList.contains('num'))) continue;
           const v = cs.map(td => parseFloat(td.textContent.replace(/[,，\s]/g, '').replace(/^[+]/, '').replace('−', '-'))), mx = Math.max(...v); if (!v.every(x => isFinite(x) && x >= 0) || !(mx > 0) || new Set(v).size < 2) continue;
-          /* 編號、年份、1 2 3… 這種「不是量」的數字不畫長條，也不靠右 */ const hd = ((t.querySelectorAll('th')[j] || {}).textContent || ''); if (/\bid$|^id|編號|學號|序|代號|號碼|座號|年|日期|次數?序|第/i.test(hd) || v.every((x, i) => x === v[0] + i)) { cs.forEach(td => td.classList.remove('num')); continue; }
+          /* 編號、年份、1 2 3… 這種「不是量」的數字不畫長條，也不靠右 */ const hd = ((t.querySelectorAll('th')[j] || {}).textContent || ''); if (/\bid$|^id|編號|學號|序|代號|號碼|座號|年|日期|次數?序|第/i.test(hd) || v.every((x, i) => x === v[0] + i) || v.every(x => x === 0 || x === 1)) {   /* 真值表的 0／1 也不是量：置中，1 用主色粗體 */ if (v.every(x => x === 0 || x === 1)) cs.forEach((td, i) => { if (v[i] === 1 && !td.dataset.hl) td.style.cssText += `;color:${c};font-weight:800`; }); cs.forEach(td => td.classList.remove('num')); continue; }
           cs.forEach((td, i) => { const w = Math.max(2, v[i] / mx * 100).toFixed(1); td.style.setProperty('background-image', `linear-gradient(90deg, ${soft(c, .26)} ${w}%, transparent ${w}%)`, 'important'); td.style.setProperty('background-size', 'calc(100% - 12px) 62%', 'important'); td.style.setProperty('background-position', '6px 50%', 'important'); td.style.setProperty('background-repeat', 'no-repeat', 'important'); }); } } catch (e) { console.warn('table style', e); }
       return d; }; }
 

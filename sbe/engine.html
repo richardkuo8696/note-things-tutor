@@ -57,7 +57,12 @@ async function inspect(spec){ stop(); await SB.load(spec); const H=window.htmlTo
     rep.frames.push({frame:i,say:d.say,on_screen:d.panels,color_issues:d.colorIssues,layout_issues:{text_overlap:c.overlap,cut:c.outside,too_small:c.small}});
     try{ imgs.push(await H.toBlob(stage(),{width:stage().clientWidth||1280,height:stage().clientHeight||800,pixelRatio:.8,backgroundColor:document.documentElement.classList.contains('dk')?(getComputedStyle(document.documentElement).getPropertyValue('--dkbg')||'#1c1c1f'):'#fff',fontEmbedCSS:fontCSS||undefined,skipFonts:!fontCSS})) }catch(e){} }
   rep.engine_issues=SB.issues.slice(); return {rep,imgs}; }
-addEventListener('message',async e=>{ const m=e.data||{}; if(!m.cmd) return; const reply=x=>parent.postMessage(Object.assign({id:m.id},x),'*');
+/* 載入排隊（12/22）：載入要等畫圖，是非同步的。並排、轉向時會連續來好幾個 resize，和 extend 疊在一起跑，
+   第一次載入排到一半尺寸就被換掉，畫面停在半新半舊（圖卡超出畫面、上面空一大片）。改成一個做完才做下一個，被後面蓋過的 resize 直接略過 */
+let Q=Promise.resolve(), rzN=0;
+addEventListener('message',e=>{ const m=e.data||{}; if(!m.cmd) return; if(!/^(play|extend|resize|inspect|describe)$/.test(m.cmd)){ handle(e); return; }
+  const n=m.cmd==='resize'?++rzN:0; Q=Q.then(()=>n&&n!==rzN?parent.postMessage({id:m.id,ok:1},'*'):handle(e)).catch(()=>{}); });
+const handle=(async e=>{ const m=e.data||{}; if(!m.cmd) return; const reply=x=>parent.postMessage(Object.assign({id:m.id},x),'*');
   try{
     if(m.cmd==='goto'){ SB.cue(m.fi); if(!playing&&!SB.done) loopKeep(); return; }
     if(m.cmd==='play'){ stop(); SB.cueT=[]; await SB.load(m.spec); loop(); reply({ok:1,ov:SB.frames.map(F=>F.ovLeft||[])}); }
