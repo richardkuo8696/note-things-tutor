@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
-<head><link rel="expect" href="#ntEnd" blocking="render"><script id="ntHoldJs">(()=>{if(document.readyState!=='loading')return;const st=window.setTimeout,ct=window.clearTimeout,si=window.setInterval;let on=true,q=[];
+<head><script id="ntMissJs">(()=>{let d=0;const go=u=>{if(d||!/\/mixa\/v\/(learn|notes)\d/.test(u||''))return;d=1;let again=0;try{const k='nt_miss'+location.pathname,t=+sessionStorage.getItem(k)||0;again=Date.now()-t<60000;sessionStorage.setItem(k,Date.now())}catch(e){return}if(!again)location.reload();else if(!/keep=1/.test(location.search)&&navigator.serviceWorker&&navigator.serviceWorker.controller)location.replace(location.pathname+'?keep=1')};
+addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='SCRIPT')go(t.src);else if(/Unexpected token '?</.test(e.message||''))go(e.filename)},true)})();</script><link rel="expect" href="#ntEnd" blocking="render"><script id="ntHoldJs">(()=>{if(document.readyState!=='loading')return;const st=window.setTimeout,ct=window.clearTimeout,si=window.setInterval;let on=true,q=[];
 window.setTimeout=function(f,ms,...a){if(!on||typeof f!=='function')return st.call(window,f,ms,...a);const id=st.call(window,()=>{on?q.push([id,f,a]):f(...a)},ms);return id};
 window.clearTimeout=function(id){if(on)q=q.filter(x=>x[0]!==id);return ct.call(window,id)};
 window.setInterval=function(f,ms,...a){return!on||typeof f!=='function'?si.call(window,f,ms,...a):si.call(window,()=>{if(!on)f(...a)},ms)};
