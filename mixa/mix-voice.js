@@ -521,18 +521,41 @@ const SBV=(()=>{
   /* 12/21 Richard：「我說什麼他就一定要照做…章節那些都只是參考」。節奏由學生決定：分鏡回 "pace" → 記住（換科目才清），
      快＝每段可多格、少問、換格不停頓（bridge PAUSE 看 __mixPace）；慢＝每段 1～2 格、多舉例。 */
   const tlog=(k,m)=>{try{log('MIX A',m);}catch(e){}try{window.__triLog&&window.__triLog.add(k,m);}catch(e){}};   /* 寫進上課紀錄（學生複製給我們的那份） */
-  const PACE={v:''};window.__mixPace=()=>PACE.v;
-  function paceTake(sp){const v=String(sp&&sp.pace||'').toLowerCase();if(!/^(fast|slow|normal)$/.test(v))return;const n=v==='normal'?'':v;if(n!==PACE.v){PACE.v=n;tlog('節奏',(n==='fast'?'學生要快':n==='slow'?'學生要慢':'回到正常'));}}
+  const PACE={v:'',r:1};window.__mixPace=()=>PACE.v;
+  /* 12/22 夜 根因：「講快一點」全靠老師記得在 JSON 寫 "pace"，漏寫就等於沒聽到；而且只影響內容，聲音的速度從來沒變過。
+     Richard：「我說快一點或跳過，他就一定要這樣照做」→ 整句就是在講快慢、換節的，程式直接照做（整句比對，題目裡的「車子快一點」不會誤認）。
+     回傳 {v:內容節奏, d:聲音 +1／-1／0 回正常／null 不動}。localStorage mixa_say=0 關。 */
+  const cmdN=t=>String(t||'').replace(/[\s，。！？,.!?、~～]/g,'');
+  const PRE_='(?:老師|欸|誒|那|嗯|好|可以|可不可以|能不能|你|請|麻煩|幫我|拜託|我想|希望|就|再|稍微|都|還是){0,5}',END_='(?:啊|吧|嗎|喔|哦|呀|啦|好了|好嗎|好不好|可以嗎|行嗎|謝謝){0,2}',VERB_='(教|上課|上|節奏|進度|講話|講解|講|說話|說|念|語速|速度|聲音)?(?:的)?(?:速度)?(?:可以|能|要)?(?:得|的)?(?:再|稍微)?';
+  const RX={fast:new RegExp('^'+PRE_+VERB_+'(?:加快|快)(?:一)?(?:點|些)(?:點)?(?:教|講|說)?'+END_+'$'),slow:new RegExp('^'+PRE_+VERB_+'(?:放慢|慢)(?:一)?(?:點|些|慢)(?:點)?(?:教|講|說|來)?'+END_+'$'),
+    tooFast:new RegExp('^'+PRE_+VERB_+'(?:有點|有一點)?(?:太快|不要(?:那麼|這麼|太)快)(?:了)?'+END_+'$'),tooSlow:new RegExp('^'+PRE_+VERB_+'(?:有點|有一點)?(?:太慢|不要(?:那麼|這麼|太)慢)(?:了)?'+END_+'$'),
+    norm:new RegExp('^'+PRE_+'(?:恢復|回到|回|用|照)?(?:正常|原本|原來)(?:的)?(?:速度|節奏)(?:就好|講|教)?'+END_+'$')};
+  /* 老師剛問「變快還是變慢？」時，只回「慢一點」是在回答問題，不是要老師講慢；有說「你、老師、講、教、可以」才算 */
+  const isAns=(n,q)=>{if(!q||!q.frames)return false;const x=String(q.askSaid||((q.said||[]).slice(-1)[0]||''));return /[快慢]/.test((x.match(/[^。！？!?]*[？?]\s*$/)||[q.askSaid?x:''])[0])&&!/(老師|你|請|麻煩|可以|講|教|說|念|語速)/.test(n);};
+  function paceOf(t,q){if(localStorage.getItem('mixa_say')==='0')return null;const n=cmdN(t);if(!n||n.length>18||isAns(n,q))return null;if(RX.norm.test(n))return {v:'',d:0};
+    let m=n.match(RX.fast)||n.match(RX.tooSlow),v='fast',d=1;if(!m){m=n.match(RX.slow)||n.match(RX.tooFast);v='slow';d=-1;}if(!m)return null;return {v,d:/^(教|上課|上|節奏|進度)$/.test(m[1]||'')?null:d};}
+  const RATES=[0.8,0.9,1,1.12,1.25];
+  /* 這句話之後聲音要多快（commit 才記住；搶先回合先算、確認後才記） */
+  window.__mixRate=(t,commit)=>{const p=t?paceOf(t,A):null;let r=PACE.r;if(p&&p.d===0)r=1;else if(p&&p.d)r=RATES[Math.max(0,Math.min(RATES.length-1,RATES.indexOf(r)+p.d))];
+    if(commit&&p)paceSet(p.v);if(commit&&r!==PACE.r){PACE.r=r;tlog('節奏','聲音速度 '+r+' 倍');}return r;};
+  function paceSet(v){if(v!==PACE.v){PACE.v=v;tlog('節奏',(v==='fast'?'學生要快':v==='slow'?'學生要慢':'回到正常'));}}
+  const CN_={一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8};
+  /* 「下一節」「跳過這一節」「跳到第三節」→ 直接換節，不等老師寫 sec_done（漏寫的話下一段又回到他說要跳過的那一節） */
+  const GO1=new RegExp('^'+PRE_+'(?:我們)?(?:直接)?(?:跳到|跳|到|去|進|進入|換|換到|教|講|上)?下(?:一)?(?:節|章|小節|個章節)'+END_+'$'),GO2=new RegExp('^'+PRE_+'(?:先)?(?:(?:跳過|略過)(?:這|這一|這個)(?:節|章|小節|章節)|(?:這|這一|這個)(?:節|章|小節|章節)(?:先|可以|直接)?(?:跳過|略過))'+END_+'$'),
+    GO3=new RegExp('^'+PRE_+'(?:我們)?(?:直接)?(?:跳到|跳|到|回到|回|去|從|教|講|上)第([一二兩三四五六七八]|[1-8])(?:節|章|小節)(?:開始|教|講)?'+END_+'$');
+  function goOf(t){if(localStorage.getItem('mixa_say')==='0'||!OL.secs)return null;const n=cmdN(t),L=OL.secs.length;if(!n||n.length>18)return null;
+    if(GO1.test(n)||GO2.test(n))return Math.min(L,Math.min(OL.cur,L)+1);const m=n.match(GO3);if(!m)return null;const k=(CN_[m[1]]||+m[1])-1;return k<L?k:null;}
+  function paceTake(sp){const v=String(sp&&sp.pace||'').toLowerCase();if(!/^(fast|slow|normal)$/.test(v))return;paceSet(v==='normal'?'':v);}
   /* 12/21：講義整理的進度、學生最新上傳的是哪份（他說「我剛給你的檔案」就是它）→ 寫分鏡的老師也知道 */
   function upTxt(){let t='';try{const P=window.__hoProg;if(P&&P.total){const el=(Date.now()-P.t0)/1000,left=P.done?Math.max(3,Math.round(el/P.done*(P.total-P.done))):Math.max(10,Math.round(P.total*1.5));
       t+='\n\n【講義整理中】《'+P.name+'》已整理 '+P.done+'/'+P.total+' 頁，大約還要 '+left+' 秒。學生問進度就照這個說；他如果在等，可以問他要不要先掛斷（記憶都會留著，回來可以接著上）。';}
     const U=window.__mixLastUp;if(U&&Date.now()-U.t<3*3600e3)t+='\n\n【學生最近上傳的檔案】《'+U.name+'》：他說「我剛給你的檔案」「我給你的講義」就是這一份，優先用它，不要換成別的檔案。';}catch(e){}return t;}
   /* 12/22：「講義整理好了」以前排隊等這回合正常結束才送，被插話就一直拖 → 下一段一開始就講 */
   function hoTxt(){try{const H=window.__hoDone;if(!H||H.told||Date.now()-H.t>10*60000)return '';H.told=true;return '\n\n【講義剛整理好】學生還不知道：第 0 格的第一句先告訴他「你的講義整理好了」，接著馬上回答他剛說的。';}catch(e){return '';}}
-  function paceTxt(){return PACE.v==='fast'?'\n\n【學生要快】學生說過要教快一點：這段可以 4～6 格、一次講完一個完整的觀念，句子精簡、不重複，不用每段都問問題（隔兩三段問一次就好，他說不要問就都不問）。他說慢一點或正常再改回來。':PACE.v==='slow'?'\n\n【學生要慢】學生說過要慢一點：這段只寫 1～2 格、一格只講一件事，多一個生活例子，講完一定用 ask 確認他懂了。':'';}
-  function olTxt(job){if(!OLON()||job.fine)return '';olSync();
-    if(OL.secs){const k=Math.min(OL.cur,OL.secs.length);
-      const ls=OL.secs.map((x,i)=>(i+1)+'. '+x+(i<k?'（教完了）':i===k?'　← 現在在這一節':'')).join('\n');
+  function paceTxt(pv){return pv==='fast'?'\n\n【學生要快】學生說過要教快一點：這段可以 4～6 格、一次講完一個完整的觀念，句子精簡、不重複，不用每段都問問題（隔兩三段問一次就好，他說不要問就都不問）。他說慢一點或正常再改回來。':pv==='slow'?'\n\n【學生要慢】學生說過要慢一點：這段只寫 1～2 格、一格只講一件事，多一個生活例子，講完一定用 ask 確認他懂了。':'';}
+  function olTxt(job,go){if(!OLON()||job.fine)return '';olSync();
+    if(OL.secs){const k=Math.min(go==null?OL.cur:go,OL.secs.length);
+      const ls=OL.secs.map((x,i)=>(i+1)+'. '+x+(i<k?(go!=null&&i>=OL.cur?'（學生說跳過）':'（教完了）'):i===k?'　← 現在在這一節':'')).join('\n');
       if(k>=OL.secs.length)return '\n\n【這堂課的大綱】（學生選的路線「'+OL.name+'」）\n'+ls+'\n大綱的每一節都教完了：這段做總複習，用一張圖把各節串成一條線（每節一句重點、彼此怎麼接），最後 ask 出一題綜合題，並問他要練習題還是換下一個主題。學生問別的就照常回答。';
       return '\n\n【這堂課的大綱】（學生選的路線「'+OL.name+'」，照這個順序教，這是整堂課的骨架）\n'+ls+
         '\n規則：學生沒要求時，這段只教「第 '+(k+1)+' 節」裡的下一小步，不跳到後面的節，也不講大綱外的東西。不要念出節數，也不要說「我們還在第幾節」（畫板上方的進度條已經顯示）。'+
@@ -550,7 +573,7 @@ const SBV=(()=>{
       if(sp.no_plan){OL.skip=true;ch=ch||'學生不要大綱';}
       const pk=parseInt(sp.pick,10);if(OL.plans&&pk>=1&&pk<=OL.plans.length){const p=OL.plans[pk-1];OL.secs=p.secs.slice();OL.name=p.name;OL.cur=0;OL.plans=null;ch='選了「'+p.name+'」（'+OL.secs.length+' 節）';
         try{V15.route={topic:V15.subj||'',secs:OL.secs.slice(),t:Date.now(),src:'outline'};}catch(e){}}
-      else if(sp.sec_done&&!(a&&a.cutK!=null)&&OL.secs&&OL.cur<OL.secs.length){OL.cur++;{const s0=OL.secs,c0=OL.cur;if(a)a.back=()=>{if(OL.secs===s0&&OL.cur===c0){OL.cur=c0-1;tlog('大綱','第 '+c0+' 節還沒聽完就被打斷，留在這一節');}};}ch=OL.cur>=OL.secs.length?'大綱全部教完':'第 '+OL.cur+' 節教完，進第 '+(OL.cur+1)+' 節';}
+      else if(sp.sec_done&&!(a&&a.jump!=null)&&!(a&&a.cutK!=null)&&OL.secs&&OL.cur<OL.secs.length){OL.cur++;{const s0=OL.secs,c0=OL.cur;if(a)a.back=()=>{if(OL.secs===s0&&OL.cur===c0){OL.cur=c0-1;tlog('大綱','第 '+c0+' 節還沒聽完就被打斷，留在這一節');}};}ch=OL.cur>=OL.secs.length?'大綱全部教完':'第 '+OL.cur+' 節教完，進第 '+(OL.cur+1)+' 節';}
     }catch(e){}
     if(ch){log('MIX A','大綱：'+ch);olDraw();}}
   /* 照講義教（12/21 Richard 按卡「照建議做講義模式」：丟一張圖片或一份講義，叫老師照著一題一題教，不能偏移、不能漏）。
@@ -718,8 +741,9 @@ const SBV=(()=>{
       const kp=prevA&&prevA.frames.length?endPanels(prevA.cutK==null?prevA:Object.assign({},prevA,{frames:prevA.frames.slice(0,prevA.cutK+1)})):{};a.keepFrom=kp;const kIds=Object.keys(kp).slice(0,4);
       const kTxt=kIds.length?'\n\n上一段最後還在畫面上的面板（換到這段時會收掉）：'+kIds.map(id=>{const p=kp[id];return id+'（'+(p.kind||'')+(p.cap?'「'+p.cap+'」':'')+'：'+JSON.stringify(p).replace(/"(kind|cap|id|pin)":"?[^,"]*"?,?/g,'').slice(0,70)+'）';}).join('；')+'\n這段還要邊看它邊講（例如剛列的矩陣、電路、題目），就在第 0 格加 "keep":["那塊的 id"]：引擎會把它縮小放在角落留著，不用重畫（這段裡它的 id 是 k_原id，不需要時 hide）。要接著在那張圖上演算或修改，就在這段重新 show 一樣的內容繼續畫，不要換成一張只寫結果的字卡。':'';
       const stu=stuOf(job.req);if(MATON())matPick(stu,a);else MAT.pin=-1;a.matKeep=ORIG_RE.test(stu)||/第.{1,3}題/.test(stu);if(MAT.on&&!a.matMoved&&prevA&&prevA.matNext===MAT.cur&&MAT.cur<MAT.items.length)qPin(MAT.cur,'下一題');
-      const cv=covTxt(),mt=matTxt(job),ot=(MAT.on&&MAT.items.length)?'':olTxt(job).replace(/^\n\n【開課先給路線】[\s\S]*$/,m=>MAT.items.length?'':m),rt=((OLON()&&OL.secs)||MAT.on)?'':routeTxt();
-      const prog=paceTxt()+upTxt()+hoTxt()+mt+ot+(rt?'\n\n這堂課的教學路線（參考，先看學生現在在哪一節，再往下一步推）：\n'+rt:'')+(cv?'\n\n這堂課已經講過（依序，最舊在前；不要重講，接著往下）：\n'+cv:'');
+      const pc=stu?paceOf(stu,prevA):null,go=stu&&OLON()&&!(MAT.on&&MAT.items.length)?goOf(stu):null;a.jump=go;const cv=covTxt(),mt=matTxt(job),ot=(MAT.on&&MAT.items.length)?'':olTxt(job,go).replace(/^\n\n【開課先給路線】[\s\S]*$/,m=>MAT.items.length?'':m),rt=((OLON()&&OL.secs)||MAT.on)?'':routeTxt();
+      const prog=paceTxt(pc?pc.v:PACE.v)+upTxt()+hoTxt()+mt+ot+(rt?'\n\n這堂課的教學路線（參考，先看學生現在在哪一節，再往下一步推）：\n'+rt:'')+(cv?'\n\n這堂課已經講過（依序，最舊在前；不要重講，接著往下）：\n'+cv:'');
+      if(!DRY){if(pc)paceSet(pc.v);if(go!=null&&go!==OL.cur){tlog('大綱','學生說「'+stu.slice(0,14)+'」→ '+(go>=OL.secs.length?'大綱結束，做總複習':'換到第 '+(go+1)+' 節'));OL.cur=go;olDraw();}}
       const img=V15.imgFor?V15.imgFor(job.req):null;const user='要畫的內容（老師的要求）：\n'+a.q+ctx+prog+kTxt+(hctx?'\n\n最近的對話（學生答對、答錯、說聽不懂都在這裡，依他的進度調整快慢）：\n'+String(hctx).slice(-2000):'')+cutTxt(!DRY);
       return {user,img,stu};}
   /* 提早送（12/22 夜）：你停下來後，聽寫要再 1～2.4 秒才確認「講完了」，以前這段時間分鏡老師在空等。
