@@ -87,6 +87,15 @@
 
   R.lab = async p => {
     p = p || {}; const dk = document.documentElement.classList.contains('dk'), IK = dk ? '#e6e6ea' : INK, SB2 = dk ? '#a0a0aa' : SUB, u = 'lb' + (UID++).toString(36) + Math.random().toString(36).slice(2, 5), sv = el('svg', {}), defs = el('defs', {}, sv); glassDefs(defs, u);
+    /* 只寫實驗名稱（"setup":"titration"／"滴定"）：引擎自己把整套器材擺好，不要畫一個寫著 titration 的燒杯 */
+    { const q = p.items || p.objects || p.apparatus || p.setup || p.equipment || p.name || p.type, one = Array.isArray(q) && q.length === 1 ? q[0] : q, nmS = typeof one === 'string' ? one : one && typeof one === 'object' && !Array.isArray(one) ? String(one.type || one.name || '') : '';
+      const PRE = [[/titrat|滴定/i, () => [{ type: 'flask', id: 'f', label: '待測酸＋酚酞', color: '#f4f8ff', to: '#ff9ccf', fill: .35 }, { type: 'burette', over: 'f', label: '標準鹼液' }]],
+        [/distill|蒸餾/i, () => [{ type: 'round', id: 'a', label: '混合液', heat: true, boil: true }, { type: 'thermometer', in: 'a', temp: 78 }, { type: 'beaker', label: '餾出液', fill: .25 }]],
+        [/electroly|電解/i, () => [{ type: 'beaker', id: 'a', label: '電解液', bubbles: true, fill: .75 }, { type: 'battery', label: '電池' }]],
+        [/boil|沸|加熱/i, () => [{ type: 'beaker', id: 'a', label: '水', heat: true, boil: true, steam: true }, { type: 'thermometer', in: 'a', temp: 25, to: 100 }]],
+        ];
+      if (/pendul|單擺/i.test(nmS) && R.shm) return R.shm({ kind: 'shm', type: 'pendulum' });
+      if (nmS && !/beaker|flask|tube|燒杯|試管|錐形瓶/i.test(nmS)) { const h = PRE.find(([re]) => re.test(nmS)); if (h) p = { ...p, items: h[1]() }; } }
     const L0 = arr(p.items || p.objects || p.apparatus || p.setup || p.equipment).filter(x => x != null).map((x, i) => { const o = typeof x === 'string' ? { type: x, label: x } : { ...x }; o.id = String(o.id != null && o.id !== '' ? o.id : 'i' + i); o.t = typeof (o) === 'object' ? typeOf(o) : 'beaker'; return o; });
     if (!L0.length) throw new Error('lab 沒有器材');
     const byId = new Map(L0.map(o => [o.id, o])), par = o => { const r = o.in != null ? 'in' : o.on != null ? 'on' : o.over != null ? 'over' : o.pour != null || o.pours != null || o.into != null ? 'pour' : null; if (!r) return null; const t = String(o[r === 'pour' ? (o.pour != null ? 'pour' : o.pours != null ? 'pours' : 'into') : r]); return byId.has(t) && t !== o.id ? [r, t] : null; };
