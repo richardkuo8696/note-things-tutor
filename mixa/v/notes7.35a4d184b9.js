@@ -1,0 +1,353 @@
+
+/* 平板筆記（12/22 Richard：介面大幅優化、加自己的設計風格；13:28 又說筆和橡皮擦那裡不好看，要圓角、玻璃的效果）
+   1. 工具列、左下頁碼列、面板、選單、AI 對話框全部是同一種圓角玻璃：看得到底下的紙滑過去，上緣一道亮邊。
+   2. 選到的工具上有一顆「玻璃珠」，換工具時像水滴一樣滑過去；珠子底部是一小筆，用你手上那支筆的顏色和粗細。
+   3. 左下只留本子名稱、頁碼、加頁；符合寬度、刪頁、匯出收進「更多」；點頁碼就是頁面總覽。
+   4. 右邊捲動條是一條線，每一頁一個節點。
+   5. 筆在寫的時候，紙上的按鈕全部退開，停筆就回來。
+   只加一層：讀 __hnqUI（工具）、__hnqSet（筆）、__hnqEditor（頁面、相機），不改筆記程式和資料。 */
+(() => {
+  'use strict';
+  if (window.__ntLineN || (() => { try { return localStorage.getItem('nt_line') === '0' || localStorage.getItem('nt_ui2') === '0'; } catch (e) { return false; } })()) return;   /* 關掉「一條線介面」＝原本的筆記介面 */
+  const D = document, H = D.documentElement, el = (t, id, h) => { const e = D.createElement(t); if (id) e.id = id; if (h) e.innerHTML = h; return e; };
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const NV = 'main > nav[aria-label="工具列"]', AN = ':is([data-side],:not([data-side]))', TB = NV + AN + AN, TT = NV + ':not([data-side=left]):not([data-side=right])', TV = NV + ':is([data-side=left],[data-side=right])';   /* TB 不管放哪邊、TT 放上方、TV 放左右側 */
+  const PB = 'main > div.glass.solid:has(> button[aria-label="頁面總覽"])';
+  const css = el('style', 'ntLineCss');
+  const GL = `background:var(--gl)!important;-webkit-backdrop-filter:blur(18px) saturate(1.7)!important;backdrop-filter:blur(18px) saturate(1.7)!important;border:1px solid var(--glE)!important;box-shadow:var(--glS)!important;color:var(--lnI)!important`;
+  css.textContent = `
+  html.lnN{--lnH:68px;--lnT:10px;--lnI:var(--v5ink,#1b1b1b);--lnA:var(--v5g2,#e5533d);
+    --gl:linear-gradient(180deg,rgba(255,255,255,.66),rgba(255,255,255,.36) 55%,rgba(255,255,255,.5));--glE:rgba(255,255,255,.7);--glS:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -10px 16px -12px rgba(255,255,255,.7),0 0 0 .5px rgba(0,0,0,.07),0 10px 26px -10px rgba(0,0,0,.24);
+    --gp:linear-gradient(180deg,rgba(247,246,243,.86),rgba(238,237,233,.78));--gb:linear-gradient(180deg,rgba(255,255,255,.98),rgba(255,255,255,.62));--gc:rgba(255,255,255,.5)}
+  html.lnN.lnDk{--gl:linear-gradient(180deg,rgba(74,74,80,.8),rgba(40,40,44,.76) 55%,rgba(50,50,55,.78));--glE:rgba(255,255,255,.14);--glS:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -10px 16px -12px rgba(255,255,255,.1),0 0 0 .5px rgba(0,0,0,.5),0 12px 28px -10px rgba(0,0,0,.6);
+    --gp:linear-gradient(180deg,rgba(52,52,57,.88),rgba(32,32,36,.84));--gb:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.1));--gc:rgba(255,255,255,.08)}
+  /* 白金／黑金：和學習頁同一套（gold.js） */
+  html.lnN.gd{--lnI:var(--gdInk);--gl:var(--gdG);--glE:var(--gdE);--glS:var(--gdGs);--gp:linear-gradient(180deg,rgba(253,251,246,.94),rgba(244,240,231,.90));--gb:var(--gdP);--gc:rgba(255,255,255,.62)}
+  html.lnN.gd.gdK{--gp:linear-gradient(180deg,rgba(46,42,36,.94),rgba(28,25,22,.92));--gc:rgba(255,236,196,.07)}
+  /* 桌面不是一片平的灰：上緣有光、右下沉一點，和學習頁的底色接得起來 */
+  html.gd #lnSky{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(90% 130px at 18% 0,rgba(255,254,250,.85),rgba(255,254,250,0) 100%),radial-gradient(70% 55% at 106% 108%,rgba(190,160,100,.20),rgba(190,160,100,0) 70%)}
+  html.lnN.gd.gdK :is(${PB},${TB}){background:linear-gradient(180deg,#3a352d,#24211c)!important}   /* 壓在淺色紙上，半透明會變成一塊灰 */
+  /* 短訊息只有一種樣子、一個位置（原本有一半是底部的深灰藥丸） */
+  html.lnN #nqToast#nqToast{top:calc(var(--safe-t,0px) + 76px);bottom:auto!important;padding:11px 20px;border-radius:22px!important;background:var(--gdPan,var(--gp))!important;color:var(--lnI)!important;box-shadow:var(--gdPanS,var(--glS))!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}html.lnN.lnR2 #nqToast#nqToast{top:calc(var(--safe-t,0px) + 134px)}html.lnN #nqToast#nqToast::before,html.lnN #nqToast#nqToast::after{display:none!important}
+  /* 中間有面板開著，短訊息讓到面板右邊，不壓在面板上 */
+  @media(min-width:900px){html.lnN:is([data-nh-9],zz.zz.zz) #nqToast#nqToast,html.lnN:is([data-nh-9],zz.zz.zz) ._toast_1aewd_1{left:78%!important}}
+  /* 省效能狀態（nq-smooth）有一組藍灰底色優先權更高，深色時面板會偏藍、「問 Claude」那列淺色時偏藍白 → 一律用同一組白金／黑金 */
+  html.gd.gd.gd.gd.nq-smooth :is(aside,section,form).glass:is(.solid,:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11)){background:var(--gdPan)!important}
+  /* 頁面總覽的小鍵 */
+  html.gd #nqPg#nqPg .sh{background:var(--gdPan)!important;border:0!important;box-shadow:var(--gdPanS)!important}html.gd #nqPg#nqPg .tc .mo{background:var(--gdP)!important;color:var(--gdInk)!important;box-shadow:var(--gdPs)!important}html.gd #nqPg#nqPg :is(.seg,.sq,.hd .x){background:var(--gdF)!important;border-color:transparent!important}html.gd #nqPg#nqPg .seg button:is(.on,[aria-pressed=true],[aria-selected=true]){background:var(--gdP)!important;color:var(--gdInk)!important;box-shadow:var(--gdPs)!important}   /* 原本深色時底是藍灰、小鍵是整顆白 */
+  html.lnN #nqPg .seg button{min-height:40px;padding:0 18px;border-radius:20px;font-size:14px}html.lnN #nqPg .seg{border-radius:23px;padding:3px}html.lnN #nqPg .hd .x{width:44px;height:44px}html.lnN #nqPg .sq .ix{min-height:40px;padding-inline:16px;border-radius:20px}html.lnN #nqPg .tc .mo{width:32px;height:32px}html.lnN #nqPg .tc .mo::after{content:"";position:absolute;inset:-7px}
+  /* 套索、物件、框選截圖的操作列和手勢小卡：原本各是半透明灰、藍灰，壓在紙上變一塊灰 */
+  html.gd main ._wrap_wqv0i_1>.glass.glass:is(._bar_a0upv_1,._bar_f8zd9_1,._bar_l4mik_11,._bar_nn30s_20,._bar_wqv0i_5):is(._bar_a0upv_1,._bar_f8zd9_1,._bar_l4mik_11,._bar_nn30s_20,._bar_wqv0i_5),html.gd #nqImgBar#nqImgBar,html.gd #nqSnap#nqSnap .bar,html.gd #nqGest#nqGest .cd{background:var(--gdPan)!important;color:var(--gdInk)!important;border:0!important;box-shadow:var(--gdPanS)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  html.gd #nqImgBar#nqImgBar{border-radius:24px;padding:5px}html.gd #nqImgBar#nqImgBar button{border-radius:19px;color:inherit}html.gd #nqSnap#nqSnap .bar{border-radius:26px}html.gd #nqSnap#nqSnap .bar button{border-radius:20px;color:inherit}html.gd #nqGest#nqGest .cd{border-radius:28px}html.gd #nqGest#nqGest .cd>button{border-radius:22px;min-height:44px}
+  html.gd :is(#nqImgBar#nqImgBar,#nqSnap#nqSnap .bar) button.pri,html.gd #nqGest#nqGest .cd>button,html.gd #nqTxDone#nqTxDone{background:var(--gdM)!important;color:var(--gdOn)!important;box-shadow:var(--gdMs)!important}
+  html.gd:is([data-nh-10],#zz.zz) main ._wrap_wqv0i_1>.glass:is(._bar_a0upv_1,._bar_f8zd9_1,._bar_l4mik_11,._bar_nn30s_20,._bar_wqv0i_5){opacity:0!important;pointer-events:none!important}   /* 一次只有一條操作列 */
+  html.gd:not(.gdK) #nqImgBar#nqImgBar button.bad{color:#b5392c!important}
+  html.gd #nqSnap#nqSnap .dim{background:rgba(58,46,24,.30)}html.gd #nqSnap#nqSnap .sel{box-shadow:0 0 0 200vmax rgba(58,46,24,.36);outline-color:#fffaf0}
+  @media(min-width:900px){html.lnN:is([data-nh-4],#zz.zz) #nqToast#nqToast,html.lnN:is([data-nh-4],#zz.zz) ._toast_1aewd_1{left:78%!important}}
+  html.gd #nqFind .bx.bx{background:var(--gdPan)!important;box-shadow:var(--gdPanS)!important;border:0!important;color:var(--gdInk)!important}
+  @media(max-width:899px) and (max-height:760px){html.lnN:is([data-nh-4],#zz.zz) #nqToast#nqToast,html.lnN:is([data-nh-4],#zz.zz) ._toast_1aewd_1{top:auto!important;bottom:84px!important}}   /* 並排矮的時候，操作列就在上面 */
+  html.lnN.lnR2 ._toast_1aewd_1{top:calc(var(--safe-t,0px) + 134px)!important}html.lnN.lnR2 #nqFind#nqFind .bx.bx{margin-top:72px!important}   /* 直拿時上面有兩排：短訊息別蓋到工具列，搜尋別被左上的切換鍵蓋住 */
+  html.gd ._key_nn30s_22.nq-none,html.gd ._key_nn30s_22._eq_nn30s_36{background:var(--gdM)!important;color:var(--gdOn)!important;box-shadow:var(--gdMs)!important}
+  html.gd ._key_nn30s_22._num_nn30s_32{background:var(--gdP)!important;box-shadow:var(--gdPs)!important;color:var(--gdInk)!important}
+  html.gd.gdK #lnSky{background:radial-gradient(90% 130px at 16% 0,rgba(196,156,80,.17),rgba(196,156,80,0) 100%)}
+  html.lnN.gd #nqAI{background:var(--gdM)!important;color:var(--gdOn)!important;border:0!important;box-shadow:var(--gdMs)!important}
+  html.lnN.gd aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) :is(._preset_1471r_37,._brushBtn_1471r_129,:is(._preview_1471r_61,._preview_nn30s_14,._preview_rziz4_50)){background:var(--gc)!important;border-radius:14px!important}
+  html.lnN.gd aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) :is(._preset_1471r_37,._brushBtn_1471r_129):is([aria-pressed=true],.nq-none,._active_f8zd9_15){background:var(--gdP)!important;box-shadow:inset 0 0 0 1.5px var(--gdLn),0 6px 14px -8px rgba(150,108,34,.5)!important;border-color:transparent!important}
+  html.lnN.lnDk .pbd i{outline:1.5px solid rgba(255,240,210,.45);outline-offset:0}
+  html.lnN.lnR2{--lnH:126px;--lnT:68px}
+  /* 工具列 */
+  html.lnN ${TB}{${GL}}
+  html.lnN ${TT}${AN}{top:var(--lnT)!important;bottom:auto!important;height:52px!important;min-height:0!important;margin:0!important;padding-top:0!important;padding-bottom:0!important;left:auto!important;right:14px!important;transform:none!important;border-radius:26px!important;clip-path:none!important;animation:none!important;transition:none!important;overflow:visible!important}
+  html.lnN.lnR2 ${TT}${AN}{left:50%!important;right:auto!important;transform:translateX(-50%)!important}
+  /* 放左側、右側：貼著邊，上面避開切換鍵、下面避開頁碼列；面板和選單開在旁邊 */
+  html.lnN.lnV{--lnH:0px}
+  html.lnN ${TV}${AN}{top:76px!important;bottom:76px!important;left:14px!important;right:auto!important;width:54px!important;height:max-content!important;min-height:0!important;max-height:calc(100dvh - 152px)!important;margin:auto 0!important;padding:6px 0!important;box-sizing:border-box;align-items:center!important;transform:none!important;border-radius:27px!important;clip-path:none!important;animation:none!important;transition:none!important;overflow:hidden auto!important;scrollbar-width:none;touch-action:pan-y}
+  html.lnN ${NV}[data-side=right]${AN}${AN}{left:auto!important;right:22px!important}
+  html.lnN.lnV #lnBead{left:50%;top:0}html.lnN.lnV #nqPB{display:flex!important;flex-direction:column!important;align-items:center!important;margin:0!important;padding:0!important;border:0!important}html.lnN.lnV #nqPB :is(.pbd,.pbt){margin:0!important}
+  html.lnN.lnV aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11)[data-side]{top:76px!important;max-height:calc(100dvh - 92px)!important;width:min(404px,calc(100vw - 108px))!important;max-width:none!important}
+  html.lnN.lnV aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11)[data-side=left]{left:80px!important;right:auto!important}html.lnN.lnV aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11)[data-side=right]{left:auto!important;right:88px!important}
+  html.lnN ${TB}::before,html.lnN ${TB}::after{display:none!important}
+  html.lnN ${TB} ._active_f8zd9_15{opacity:0!important;visibility:hidden}
+  html.lnN ${TB} :is(._dot_a0upv_16,._dot_f8zd9_31){display:none!important}
+  html.lnN ${TB} :is(._sep_a0upv_22,._sep_f8zd9_43){background:transparent!important}
+  html.lnN ${TB} .ib{background:none!important;box-shadow:none!important;color:var(--lnI)!important;opacity:.66;transition:opacity .2s,scale .15s}
+  html.lnN ${TB} .ib svg{transition:translate .35s cubic-bezier(.2,.9,.3,1.2)}
+  html.lnN ${TB} .ib:hover,html.lnN ${TB} .ib[aria-pressed=true]{opacity:1}html.lnN ${TB} .ib:disabled{opacity:.24}
+  html.lnN ${TB} button._tool_f8zd9_13[aria-pressed=true] svg{translate:0 -4px}
+  html.lnN ${TB} .ib:active{scale:.9}
+  #lnBead{position:absolute;left:0;top:50%;width:46px;height:42px;margin:-21px 0 0 -23px;border-radius:17px;z-index:-1;pointer-events:none;background:var(--gb);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -8px 12px -9px color-mix(in srgb,var(--bc,#000) 45%,transparent),0 0 0 .5px rgba(0,0,0,.08),0 6px 14px -6px color-mix(in srgb,var(--bc,#000) 55%,transparent);transition:translate .42s cubic-bezier(.3,1.25,.45,1),box-shadow .3s,opacity .2s}
+  html.lnDk #lnBead{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px -9px color-mix(in srgb,var(--bc,#fff) 70%,transparent),0 6px 14px -6px rgba(0,0,0,.6)}
+  #lnBead svg{position:absolute;left:50%;bottom:4px;width:28px;height:10px;margin-left:-14px;overflow:visible;fill:none;stroke:var(--bc,#1b1b1b);stroke-linecap:round;stroke-linejoin:round}
+  #lnBead path.h{stroke:rgba(255,255,255,.75)}
+  @media(prefers-reduced-motion:reduce){#lnBead{transition:none}}
+  /* 常用顏色 */
+  html.lnN #nqSw{${GL};translate:0 2px;border-radius:24px!important;padding:9px 12px!important;gap:11px!important}
+  html.lnN #nqSw .lab{display:none!important}
+  html.lnN #nqSw .swEl{width:26px;height:26px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 0 5px 6px -2px rgba(255,255,255,.4),0 3px 7px -3px rgba(0,0,0,.45)!important}
+  html.lnN #nqSw .swEl.cur{transform:none;outline:2.5px solid var(--lnI);outline-offset:2.5px}
+  /* 左下 */
+  html.lnN ${PB}{${GL};border-radius:22px!important;padding-left:8px!important;padding-right:6px!important;left:max(var(--safe-l,0px),14px)!important;bottom:max(var(--safe-b,0px),14px)!important;transition:opacity .25s ease,translate .25s ease}
+  /* 慣用左手：頁碼列到右下、圓鍵到左下，寫字的手不會擋到（原本左右同時拉住，整條變成滿寬） */
+  html.lnN.lnLH ${PB}{left:auto!important;right:max(var(--safe-r,0px),24px)!important}html.lnN.lnLH #nqAI#nqAI{left:14px!important;right:auto!important;bottom:max(var(--safe-b,0px),18px)!important}
+  html.lnN ${PB}::before,html.lnN ${PB}::after{display:none!important}
+  html.lnN ${PB} .ib{color:var(--lnI)!important;opacity:.72;border-radius:14px!important}html.lnN ${PB} .ib:hover{opacity:1}
+  html.lnN ${PB} :is(._sep_a0upv_22,._sep_f8zd9_43){display:none!important}
+  html.lnN ${PB} :is(._count_a0upv_23,._count_wqv0i_7){cursor:pointer;padding:0 10px!important;line-height:40px!important;height:40px;box-sizing:content-box;font-size:14px!important;font-variant-numeric:tabular-nums}
+  html.lnN ${PB} > :is([aria-label="符合寬度"],[aria-label="刪除這一頁"],[aria-label="頁面總覽"],[aria-label="匯出 PDF"]){display:none!important}
+  #lnMoN{all:unset;box-sizing:border-box;width:40px;height:40px;display:grid;place-items:center;border-radius:14px;cursor:pointer;color:var(--lnI);opacity:.72;-webkit-tap-highlight-color:transparent}#lnMoN:hover{opacity:1}#lnMoN svg{transition:rotate .3s cubic-bezier(.2,.8,.2,1)}html.lnO #lnMoN svg{rotate:90deg}
+  #lnMoN:focus-visible{outline:2px solid var(--lnA);outline-offset:-2px}
+  html.lnN #nqAI{background:radial-gradient(90% 70% at 35% 12%,rgba(255,255,255,.42),rgba(255,255,255,0) 60%),linear-gradient(180deg,rgba(48,48,52,.92),rgba(18,18,20,.94))!important;color:#fff!important;border:1px solid rgba(255,255,255,.2)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 22px -8px rgba(0,0,0,.5)!important;transition:opacity .25s ease,scale .2s!important}html.lnN #nqAI svg{color:inherit!important;stroke:currentColor!important}
+  html.lnN:not(.gd) #nqAI{background:linear-gradient(180deg,var(--v5g1),var(--v5g2))!important;color:var(--v5on)!important}   /* 紙本、深夜藍、黑板、自訂：跟著那個風格的強調色，不要一顆黑的 */
+  /* 捲動條 */
+  html.lnN #nqBar{top:calc(var(--lnH) + 20px)!important}
+  html.lnN #nqBar #nqThumb{width:4px!important;right:8px!important;border-radius:4px!important;background:var(--lnP,#1b1b1b)!important;box-shadow:none!important;opacity:.9!important}html.lnN #nqBar #nqThumb::after{display:none}
+  html.lnN #nqBar.drag #nqThumb{width:6px!important;right:7px!important}
+  html.lnN #nqBar #nqTrack{display:none}
+  #lnPg{position:absolute;inset:0;pointer-events:none}#lnPg::before{content:"";position:absolute;right:9.25px;top:0;bottom:0;width:1.5px;background:var(--lnP,#1b1b1b);opacity:.22}
+  #lnPg i{position:absolute;right:5.5px;width:9px;height:9px;margin-top:-4.5px;box-sizing:border-box;border-radius:50%;background:var(--lnF,#fcfaf5);border:2px solid var(--lnP,#1b1b1b);transition:scale .25s cubic-bezier(.34,1.4,.64,1),background .2s,border-color .2s}
+  #lnPg i.on{background:var(--lnA);border-color:var(--lnA);scale:1.35;z-index:1}
+  html.lnW ${PB},html.lnW #nqAI,html.lnW #nqBar{opacity:0!important;pointer-events:none!important}
+  /* 面板、選單、對話框 */
+  html.lnN,html.lnN body{--acc:var(--lnA)!important}
+  html.lnN aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11),html.lnN :is(#nqMoreM,#nqImgMenu,#nqPBM,#nqWelcome),html.lnN main form.glass.solid{${GL};background:var(--gp)!important}
+  html.lnN aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11){border-radius:26px!important}html.lnN aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11)::before,html.lnN aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11)::after,html.lnN main form.glass.solid::before,html.lnN main form.glass.solid::after{display:none!important}
+  html.lnN aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11):not([data-side=left]):not([data-side=right]){top:calc(var(--lnH) + 8px)!important;max-height:calc(100dvh - var(--lnH) - 22px)!important}
+  html.lnN :is(#nqMoreM,#nqImgMenu,#nqPBM,#nqWelcome){border-radius:22px!important}
+  html.lnN :is(#nqMoreM,#nqImgMenu,#nqPBM):is(#nqMoreM,#nqImgMenu,#nqPBM):not(.on){transform:none;transition:opacity .16s ease,translate .2s cubic-bezier(.4,0,.8,.6),scale .2s cubic-bezier(.4,0,.8,.6),visibility 0s .2s!important}   /* 收起：邊縮邊淡，不要彈簧先跳一格 */
+  html.lnN main form.glass.solid{border-radius:26px!important}
+  /* 筆的面板：暖色、不透到紙上的格線；常用的筆一次全看得到（原本橫著捲，第四枝被切掉）；顏色排成一排 */
+  html.lnN.gd aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11){background:var(--gdPan)!important;border:0!important;box-shadow:var(--gdPanS)!important}
+  html.lnN aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11)[data-nq-pen]:not([data-side=left]):not([data-side=right]){width:min(404px,calc(100vw - 24px))!important;max-width:none!important}
+  html.lnN aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) h2{font-size:18px!important;font-weight:650!important}
+  html.lnN aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) ._presets_1471r_37{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;overflow:visible!important;margin:0!important;padding:0!important}
+  html.lnN aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) ._presets_1471r_37>button{width:auto!important;min-width:0!important;height:58px!important;padding:6px!important;display:grid!important;place-items:center!important;align-content:center!important;gap:2px!important}
+  html.lnN aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) ._presets_1471r_37>button span{font-size:12px!important;white-space:nowrap;padding:0!important;text-align:center}html.lnN aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) ._presets_1471r_37>button canvas{width:78px!important;max-width:100%;height:24px!important}
+  html.lnN.lnDk aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) :is(._presets_1471r_37,:is(._preview_1471r_61,._preview_nn30s_14,._preview_rziz4_50)) canvas{background:#f4f0e7;border-radius:8px}   /* 黑筆在深色卡片上看不到：畫在一小張紙上 */
+  html.lnN aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11)[data-nq-pen] ._swatches_rziz4_39{display:grid!important;grid-template-columns:repeat(9,minmax(0,1fr))!important;gap:7px!important}html.lnN aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11)[data-nq-pen] :is(._swatch_rziz4_39,._swatch_wqv0i_25){width:auto!important;height:auto!important;aspect-ratio:1}
+  html.lnN.lnDk aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) :is(._swatch_rziz4_39,._swatch_wqv0i_25){outline:1px solid rgba(255,240,210,.28);outline-offset:0}   /* 深色面板上看得到黑色那顆 */
+  html.lnN:is([data-nh-9],zz.zz.zz) #nqSw#nqSw{opacity:0!important;visibility:hidden!important;pointer-events:none!important}   /* 面板開著就有顏色可選，外面那排小色點收起來 */
+  html.lnN.gd :is(#nqMoreM,#nqImgMenu,#nqPBM){background:var(--gdPan)!important;border:0!important;box-shadow:var(--gdPanS)!important;padding:8px!important}
+  html.lnN :is(#nqMoreM,#nqImgMenu) button{min-height:46px!important;border-radius:16px!important;font-size:15px!important;color:var(--lnI)!important}html.lnN.gd :is(#nqMoreM,#nqImgMenu) button svg{color:var(--gdLn)!important;stroke:var(--gdLn)!important}html.lnN.gd :is(#nqMoreM,#nqImgMenu) button:active{background:var(--gdF)!important}
+  /* 左下「更多」：直的選單，圖示加名稱（原本是五個沒有字的圖示） */
+  #lnPgM{position:fixed;z-index:40;min-width:210px;padding:8px;border-radius:24px;background:var(--gdPan,var(--gp));color:var(--lnI);box-shadow:var(--gdPanS,var(--glS));opacity:0;visibility:hidden;translate:0 8px;scale:.96;transform-origin:20% 100%;transition:opacity .2s,translate .32s cubic-bezier(.2,.9,.25,1),scale .32s cubic-bezier(.2,.9,.25,1),visibility 0s .25s}
+  html.lnO #lnPgM{opacity:1;visibility:visible;translate:0 0;scale:1;transition-delay:0s}
+  #lnPgM button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:14px;width:100%;height:48px;padding:0 16px;border-radius:16px;font-size:15px;cursor:pointer;-webkit-tap-highlight-color:transparent}#lnPgM button:active,#lnPgM button:hover{background:var(--gdF,var(--gc))}#lnPgM button:focus-visible{outline:2px solid var(--lnA);outline-offset:-2px}#lnPgM svg{width:20px;height:20px;color:var(--gdLn,var(--lnA))}
+  #lnPgM button.del{color:#b4483a}#lnPgM button.del svg{color:inherit}html.lnDk #lnPgM button.del{color:#ef9184}#lnPgM hr{border:0;height:1px;margin:6px 14px;background:var(--gdFl,var(--glE))}
+  /* 用形狀的時候，工具列要看得出來（平常收在「更多」裡） */
+  html.lnN ${TB} button._tool_f8zd9_13[aria-label="形狀"][aria-label]{display:grid!important;position:relative!important;width:0!important;min-width:0!important;padding:0!important;margin:0!important;opacity:0!important;overflow:hidden;visibility:hidden;pointer-events:none;transition:width .32s cubic-bezier(.2,.9,.25,1),min-width .32s cubic-bezier(.2,.9,.25,1),opacity .2s!important}
+  html.lnN:not(.lnShp) ${TV}${AN} button._tool_f8zd9_13[aria-label="形狀"][aria-label]{height:0!important;min-height:0!important}
+  html.lnN.lnShp ${TB} button._tool_f8zd9_13[aria-label="形狀"][aria-label]{width:44px!important;min-width:44px!important;opacity:1!important;visibility:visible;pointer-events:auto}
+  /* 其他面板、對話框：同一種珍珠白／黑金；分段鍵、主要按鍵、圖示也同一套 */
+  html.lnN.gd :is(section.glass.solid,:is(._box_1v79y_9,._box_1yi4o_6).glass,.nq-none.glass){background:var(--gdPan)!important;border:0!important;border-radius:28px!important;box-shadow:var(--gdPanS)!important;color:var(--gdInk)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  html.lnN.gd :is(section.glass.solid,:is(._box_1v79y_9,._box_1yi4o_6).glass,.nq-none.glass)::before,html.lnN.gd :is(section.glass.solid,:is(._box_1v79y_9,._box_1yi4o_6).glass,.nq-none.glass)::after{display:none!important}
+  html.lnN.gd ._seg_rziz4_20{background:var(--gdF)!important;border-radius:18px!important}html.lnN.gd ._seg_rziz4_20>:is(._thumb_1ryp0_55,._thumb_rziz4_30){background:var(--gdP)!important;border-radius:15px!important;box-shadow:var(--gdPs)!important}
+  html.lnN.gd :is(:is(._primary_1ryp0_46,._primary_1v79y_45,._primary_1yi4o_31,._primary_r2n8g_73),._go_1ryp0_37,._send_l4mik_20,._badge_1v79y_17,#nqGest .ok){background:var(--gdM)!important;color:var(--gdOn)!important;box-shadow:var(--gdMs)!important;border:0!important}
+  html.lnN.gd.gdK section._thread_l4mik_27 p:not([class]):not(._answer_l4mik_40 p){color:var(--gdOn)!important}html.lnN.gd ._toast_1aewd_1{background:var(--gdPan)!important;color:var(--gdInk)!important;box-shadow:var(--gdPanS)!important;border:0!important}
+  html.lnN.gd :is(._btn_1v79y_35,._btn_1yi4o_26){border-radius:22px!important;height:44px!important}html.lnN.gd ._go_1ryp0_37{height:40px!important;padding:0 16px!important;border-radius:20px!important}
+  html.lnN.gd ._countdown_1ryp0_4{background:var(--gdM)!important;color:var(--gdOn)!important;box-shadow:var(--gdMs)!important}html.lnN.gd ._countdown_1ryp0_4 *{color:inherit!important}
+  html.lnN.gd :is(._action_1ryp0_29,._barRow_1471r_173,._answer_l4mik_40,._mini_l4mik_52){background:var(--gdF)!important;border-color:var(--gdFl)!important}html.lnN.gd :is(._action_1ryp0_29,._barRow_1471r_173){border-radius:18px!important}
+  html.lnN.gd aside .nqpBtn{background:var(--gdF)!important;color:var(--gdInk)!important;border-radius:18px!important}
+  /* 設定的搜尋框捲動時停在上面：底下墊不透明的底，字才不會從框裡透出來 */
+  html.lnN{--lnSq:var(--nqSurf,#fdfbf7)}html.lnN.gd{--lnSq:#fdfbf7}html.lnN.gd.gdK{--lnSq:#29251f}
+  html.lnN aside #nqSetQ{border-radius:20px!important;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  html.lnN aside #nqSetQ::before{content:"";position:absolute;z-index:-2;inset:-14px -20px -6px;background:linear-gradient(var(--lnSq) 82%,transparent)}html.lnN aside #nqSetQ::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:20px;background:var(--gdF,rgba(127,127,127,.12))}
+  html.lnN aside[aria-label="橡皮擦"] :is(._row_1471r_67,._row_nn30s_41,._row_r2n8g_53)>label:only-of-type{flex:1!important;max-width:none!important;width:100%!important}
+  html.lnN aside[aria-label="印章"] p:is(._empty_1471r_193,._empty_1m6kt_193,._empty_1ryp0_43,._empty_nn30s_78){font-size:0!important;padding:18px 20px 24px!important;opacity:1!important}html.lnN aside[aria-label="印章"] p:is(._empty_1471r_193,._empty_1m6kt_193,._empty_1ryp0_43,._empty_nn30s_78)::after{content:"用套索圈起常用的圖或公式，按「存成印章」，之後就能從這裡蓋到任何一頁。";font-size:15px;line-height:1.7;opacity:.75}
+  /* 小的鍵：看起來一樣，按得到的範圍加大 */
+  html.lnN #nqSw .swEl{position:relative}html.lnN #nqSw .swEl::after{content:"";position:absolute;inset:-9px -6px}html.lnN ${TB} button[aria-label*="筆盒"]{min-width:40px!important}
+  html.lnN .nqPenAdv{color:var(--lnI)!important;opacity:.75}
+  /* 九顆選項一次攤開太多：先給最常用的三顆（檢查、提示、解），其他按「更多」 */
+  html.lnN #nqWelcome[data-sig=note] .wC button[data-k="1"]{order:-4}html.lnN #nqWelcome[data-sig=note] .wC button[data-k="4"]{order:-3}html.lnN #nqWelcome[data-sig=note] .wC button[data-k="0"]{order:-2}html.lnN #nqWelcome[data-sig=note] .wC button.lnMr{order:-1}
+  html.lnN #nqWelcome[data-sig=note]:not(.lnAll) .wC button:not([data-k="0"],[data-k="1"],[data-k="4"],.lnMr),html.lnN #nqWelcome.lnAll .lnMr{display:none!important}
+  html.lnN #nqWelcome .wC button{animation-delay:0s!important}
+  html.lnN #nqWelcome .wC button{background:var(--gc)!important;color:var(--lnI)!important;border:1px solid var(--glE)!important;border-radius:16px!important;box-shadow:none!important}`;
+  /* 第一次打開的空白紙：畫一筆給你看，寫了就不再出現 */
+  css.textContent += `
+  #lnFst{position:fixed;z-index:1;left:50%;top:46%;translate:-50% -50%;display:grid;justify-items:center;gap:6px;color:#2b2720;text-align:center;pointer-events:none;opacity:0;transition:opacity .35s ease;font:600 22px/1.5 "Noto Sans TC","PingFang TC",system-ui,sans-serif}#lnFst.on{opacity:1}#lnFst.dk{color:#f3eee4}
+  #lnFst svg{width:min(260px,52vw);fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;margin-bottom:12px}#lnFst path{stroke-dasharray:1 1.2;stroke-dashoffset:1.1}#lnFst path:last-child{stroke:#b07f28}
+  #lnFst.on path{animation:lnFs .5s .3s ease-in-out forwards}#lnFst.on path:nth-child(2){animation-delay:.9s}#lnFst.on path:nth-child(3){animation-duration:1.3s;animation-delay:1.6s}
+  #lnFst span{font-weight:450;font-size:16px;opacity:.76}@media(prefers-reduced-motion:reduce){#lnFst path{stroke-dashoffset:0;animation:none!important}}`;
+  D.head.appendChild(css); window.__ntGold && window.__ntGold.add(D, '');
+
+  const sky = el('div', 'lnSky'); sky.setAttribute('aria-hidden', 'true');
+  const bead = el('div', 'lnBead'); bead.setAttribute('aria-hidden', 'true');
+  const bar = () => D.querySelector(TB), pbar = () => D.querySelector(PB);
+  const ed = () => { try { return window.__hnqEditor && window.__hnqEditor(); } catch (e) { return null; } };
+
+  /* ---------- 排版：跟外框左上的切換同一排放得下就一排，放不下兩排 ---------- */
+  let navR = 0, lk = '';
+  function navSpan() { try { if (parent === window) return 0; const n = parent.document.getElementById('nav').getBoundingClientRect(), f = window.frameElement.getBoundingClientRect(); if (!n.width || n.left > f.right - 40 || n.right < f.left + 4 || n.top > f.top + 60 || n.bottom < f.top) return 0; return n.right - f.left; } catch (e) { return 0; } }
+  function layout() {
+    const n = bar(), ok = !!n; H.classList.toggle('lnN', ok); if (!ok) return;
+    if (bead.parentElement !== n) { n.appendChild(bead); key = ''; }
+    const V = n.matches(TV); H.classList.toggle('lnV', V); try { H.classList.toggle('lnLH', window.__hnqSet.get().hand === 'left'); } catch (e) {} navR = navSpan(); const two = !V && navR > 0 && navR + 12 + n.offsetWidth + 14 > innerWidth; H.classList.toggle('lnR2', two);
+    const k = [innerWidth, innerHeight, two, V && n.dataset.side].join(); if (k !== lk) { const first = !lk; lk = k; key = ''; const e = ed(); if (e && !first) try { e.fitWidth(); } catch (x) {}  settle(); }
+  }
+  /* 換大小後，筆記自己還會依寬度比例縮放一次鏡頭（並排來回切時頁首會空一截或被蓋住）：等它做完，回到原本那一頁的頁首 */
+  let sT = [], pgI = 0; const stop = () => { sT.forEach(clearTimeout); sT = []; }; addEventListener('pointerdown', stop, true); addEventListener('wheel', stop, { capture: true, passive: true });
+  function settle() { stop(); const i = pgI; sT = [250, 700, 1300].map((t, j) => setTimeout(() => { const e = ed(), z = e && e.r && e.r.slots[i]; if (z && Math.abs(e.cam.y + z.y * e.cam.scale - window.__nqTopY()) > 2) try { e.goToPage(i); } catch (x) {} if (j === 2) sT = []; }, t)); }
+  const barH = () => H.classList.contains('lnV') ? (navR > 0 ? 64 : 4) : H.classList.contains('lnR2') ? 126 : 68;
+  window.__nqTopY = () => H.classList.contains('lnN') ? barH() + 12 : 28;   /* 頁面從工具列下面開始；往上捲時從玻璃底下經過 */
+
+  /* ---------- 玻璃珠：選到的工具 ---------- */
+  let key = '', bx = null, bv = null;
+  const lum = h => { const n = parseInt(String(h).replace('#', '').slice(0, 6), 16); return isNaN(n) ? 128 : ((n >> 16) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 1000; };
+  /* 紙的畫布不透明，換大小會整塊變黑；鏡頭還在動時引擎不會重填桌面色，直向進並排就黑邊一秒 → 一換大小就先填桌面色 */
+  const skin = e => { const r = e.r; if (!r || r.__lnFill || !r.pctx) return; r.__lnFill = 1; const o = r.resize; r.resize = function (...a) { const c = o.apply(this, a); if (c) { const p = this.pctx; p.setTransform(1, 0, 0, 1, 0, 0); p.fillStyle = e.desk; p.fillRect(0, 0, this.paper.width, this.paper.height); } return c; }; };
+  const bg = () => getComputedStyle(H).getPropertyValue('--v5bg').trim() || '#d5d4d0';
+  const NAME = { pen: '筆', highlighter: '螢光筆', eraser: '橡皮擦', lasso: '套索', ai: 'AI 筆', shape: '形狀' };
+  /* 珠子底部那一小筆（28×10） */
+  const MARK = {
+    shape: () => '<path d="M4 8L24 2.500" stroke-width="2.4"/>',
+    pen: w => `<path d="M4 6.6C9.5 2.4 16.5 8.8 24 4" stroke-width="${w}"/>`,
+    highlighter: () => '<path d="M5 5H23" stroke-width="6.5" opacity=".85"/>',
+    eraser: () => '<path d="M4 6H8.5M19.5 6H24" stroke-width="2.4"/><path d="M12 6h.01M16 6h.01" stroke-width="2.4" opacity=".35"/>',
+    lasso: () => '<path d="M4 6H24" stroke-width="2.4" stroke-dasharray="3.2 4.6"/>',
+    ai: () => '<path d="M4 6H18" stroke-width="2.4"/><path d="M24 6h.01" stroke-width="4.6"/>'
+  };
+  function follow() {
+    let U, S; try { U = window.__hnqUI.get(); S = window.__hnqSet.get(); } catch (e) { return; } const n = bar(); if (!n) return;
+    if (H.classList.contains('lnShp') !== (U.tool === 'shape')) { H.classList.toggle('lnShp', U.tool === 'shape'); [90, 200, 340].forEach(t => setTimeout(follow, t)); }
+    const b = NAME[U.tool] && n.querySelector('button._tool_f8zd9_13[aria-label="' + NAME[U.tool] + '"]'); if (!b) { bead.style.opacity = 0; key = ''; bx = null; return; }
+    const r = b.getBoundingClientRect(), q = n.getBoundingClientRect(), V = H.classList.contains('lnV'), x = V ? Math.round(r.top + r.height / 2 - q.top - n.clientTop + n.scrollTop) : Math.round(r.left + r.width / 2 - q.left - n.clientLeft + n.scrollLeft), at = V ? '0 ' + x + 'px' : x + 'px 0', s = getComputedStyle(H), dk = H.classList.contains('lnDk');
+    const p = S.pens.find(p => p.id === S.activePenId) || S.pens[0], h = S.highlighters.find(p => p.id === S.activeHighlighterId) || S.highlighters[0], t = U.tool;
+    let c = t === 'pen' ? p.style.color : t === 'highlighter' ? h.style.color : t === 'ai' ? s.getPropertyValue('--lnA').trim() : dk ? '#f2f1ee' : '#1b1b1b'; const w = clamp(p.style.width * .95, 1.8, 4.6).toFixed(1);
+    const k = [t, x, c, w, dk, V].join(); if (k === key) return; key = k; if (V !== bv) { bv = V; bx = null; }
+    bead.style.setProperty('--bc', c); let m = MARK[t](w); if (t === 'pen' && dk && lum(c) < 70) m = m.replace('<path', '<path class="h"').replace(/stroke-width="[^"]*"/, 'stroke-width="' + (+w + 2) + '"') + m;   /* 深色介面上的黑筆：外面描一圈亮邊才看得到 */
+    bead.innerHTML = '<svg viewBox="0 0 28 10">' + m + '</svg>';
+    const d = bx === null ? 0 : Math.abs(x - bx); if (bx === null) { bead.style.transition = 'none'; bead.style.translate = at; bead.offsetWidth; bead.style.transition = ''; } else bead.style.translate = at;
+    bead.style.opacity = 1; bx = x; if (d > 4 && !RM) bead.animate([{ scale: '1 1' }, { scale: 1 + Math.min(.45, d / 260) + ' .84', offset: .35 }, { scale: '.95 1.05', offset: .75 }, { scale: '1 1' }], { duration: 440, easing: 'ease-out' });
+  }
+
+  /* ---------- 左下：更多、頁碼＝總覽 ---------- */
+  const mo = el('button', 'lnMoN', '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg>'); mo.type = 'button';
+  const openMore = on => { if (on) pmFill(); H.classList.toggle('lnO', on); mo.setAttribute('aria-expanded', on); mo.setAttribute('aria-label', on ? '收起' : '更多：符合寬度、刪除這一頁、頁面總覽、匯出 PDF'); }; openMore(false);
+  const pm = el('div', 'lnPgM'); pm.setAttribute('role', 'menu'); const pmFill = () => { const p = pbar(); if (!p) return; pm.replaceChildren(); [['頁面總覽'], ['符合寬度', '符合螢幕寬度'], ['匯出 PDF'], 0, ['刪除這一頁', '刪除這一頁', 'del']].forEach(x => { if (!x) return pm.append(el('hr')); const o = p.querySelector('button[aria-label="' + x[0] + '"]'); if (!o) return; const b = el('button', '', o.innerHTML); b.type = 'button'; b.setAttribute('role', 'menuitem'); if (x[2]) b.className = x[2]; b.append(x[1] || x[0]); b.disabled = o.disabled; b.onclick = () => { openMore(false); o.click(); }; pm.append(b); });
+    if (pm.parentElement !== D.body) { D.body.append(pm); pm.offsetWidth; } const r = p.getBoundingClientRect(); pm.style.left = Math.max(12, Math.min(r.right - 210, innerWidth - 226)) + 'px'; pm.style.bottom = innerHeight - r.top + 10 + 'px'; };
+  mo.onclick = () => openMore(!H.classList.contains('lnO'));
+  addEventListener('pointerdown', e => { if (H.classList.contains('lnO') && !(e.target.closest && e.target.closest(PB + ',#lnPgM'))) openMore(false); }, true);
+  addEventListener('click', e => { const c = e.target.closest && e.target.closest(PB + ' :is(._count_a0upv_23,._count_wqv0i_7)'); if (c) try { window.__nqPages(); } catch (x) {} });
+  /* 從「更多」選形狀：第一下只換工具、看不出變化，順便把形狀面板打開，才挑得到直線、箭頭、圓形 */
+  addEventListener('click', e => { if (e.target.closest && e.target.closest('#nqMoreM [data-l="形狀"]')) setTimeout(() => { try { const U = window.__hnqUI.get(), b = bar() && bar().querySelector('button[aria-label="形狀"]'); if (b && U.tool === 'shape' && !U.panel) b.click(); } catch (x) {} }, 120); }, true);
+  /* 工具列在左右側時，「更多工具」開在它旁邊（原本往下開，會超出畫面） */
+  addEventListener('click', e => { const b = e.target.closest && e.target.closest('#nqMore'), n = bar(); if (!b || !n || !n.matches(TV)) return; requestAnimationFrame(() => { const m = D.getElementById('nqMoreM'); if (!m || !m.classList.contains('on')) return; const q = n.getBoundingClientRect(), r = b.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight; m.style.left = (n.dataset.side === 'left' ? q.right + 10 : q.left - w - 10) + 'px'; m.style.top = clamp(r.bottom - h, 12, innerHeight - h - 12) + 'px'; }); }, true);
+  function pages() { const p = pbar(); if (p && mo.parentElement !== p) p.appendChild(mo); const c = p && p.querySelector(':is(._count_a0upv_23,._count_wqv0i_7)'); if (c && !c.title) { c.title = '頁面總覽'; } }
+
+  /* ---------- 右邊捲動條的節點 ---------- */
+  const pg = el('div', 'lnPg'); let pk = '';
+  function nodes() {
+    const b = D.getElementById('nqBar'), th = D.getElementById('nqThumb'), e = ed(); if (!b || !e || !e.r) return; if (pg.parentElement !== b) b.prepend(pg);
+    if (!sT.length) pgI = e.pageIndex || 0;
+    const sl = e.r.slots, s = e.cam.scale, Hh = e.r.size.h; if (!sl.length) return; const last = sl[sl.length - 1], yM = Hh * .5, yN = Hh * .4 - (last.y + last.h) * s, sp = Math.max(1, yM - yN), T = b.clientHeight, t = th.offsetHeight;
+    const step = Math.max(1, Math.ceil(sl.length / Math.max(2, T / 16))), k = [sl.length, s.toFixed(3), T, t, e.pageIndex].join(); if (k === pk) return; pk = k;
+    const L = sl.length < 2 ? [] : sl.map((q, i) => i).filter(i => i % step === 0 || i === e.pageIndex); while (pg.children.length < L.length) pg.append(el('i')); while (pg.children.length > L.length) pg.lastChild.remove();
+    L.forEach((i, j) => { const f = clamp((yM - (window.__nqTopY() - sl[i].y * s)) / sp, 0, 1), c = pg.children[j]; c.style.top = (f * (T - t) + t / 2).toFixed(1) + 'px'; c.classList.toggle('on', i === e.pageIndex); });
+  }
+
+  /* ---------- 桌面顏色＝整個 App 的底色；線在紙上時用看得清楚的顏色 ---------- */
+  let dk = '', dkE = null;
+  function desk() { const e = ed(), c = bg(); if (!sky.isConnected) { const m = D.querySelector('main'); m && m.prepend(sky); } try { const q = parent.document.documentElement.classList; ['gd', 'gdK'].forEach(k => H.classList.toggle(k, q.contains(k))); } catch (x) {} H.classList.toggle('lnDk', lum(c) < 110); if (!e) return; try { const a = parent.document.documentElement.style.getPropertyValue('--lnA'); if (a) H.style.setProperty('--lnA', a); } catch (x) {} if (/^#[0-9a-f]{6}$/i.test(c) && (e !== dkE || c !== dk || e.desk !== c)) { dkE = e; dk = c; try { e.setDesk(c); } catch (x) {} skin(e); H.style.setProperty('--desk', c, 'important'); if (e.fitted !== false) try { e.fitWidth(); } catch (x) {} }
+    let p = '#fcfaf5'; try { p = window.__hnqUI && window.__nqPaperView(e.doc.pages[e.pageIndex].paper).color || p; } catch (x) {} let q = c; try { const z = e.r.slots[e.pageIndex]; if (z && e.cam.x + (z.x + z.w) * e.cam.scale > e.r.size.w - 14) q = p; } catch (x) {} p = q; window.__ntVar('--lnF', p,'#lnPg i'); const l = lum(p); window.__ntVar('--lnP', l > 110 ? '#1b1b1b' : '#f0eee9','#lnPg::before,#lnPg i,#nqThumb'); }
+
+  /* ---------- 寫字時退開 ---------- */
+  let wr = 0, wT = 0; const ink = () => { try { return /pen|highlighter|eraser/.test(window.__hnqUI.get().tool); } catch (e) { return false; } };
+  addEventListener('pointerdown', e => { if (e.pointerType === 'touch' || e.button || !(e.target.tagName === 'CANVAS') || !ink()) return; clearTimeout(wT); wr = setTimeout(() => H.classList.add('lnW'), 220); }, true);
+  const up = () => { clearTimeout(wr); clearTimeout(wT); wT = setTimeout(() => H.classList.remove('lnW'), 700); }; addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
+
+  /* ---------- 第一次打開：空白紙上的一句話 ---------- */
+  const fst = el('div', 'lnFst', '<svg viewBox="0 0 220 112" aria-hidden="true"><path pathLength="1" d="M12 92C70 90 140 93 210 91"/><path pathLength="1" d="M26 106C25 72 27 40 25 8"/><path pathLength="1" d="M26 90C66 88 78 26 114 25S158 72 204 78"/></svg>拿起筆，直接寫<span>寫完按角落的圓鍵，老師會看這一頁</span>'); let fd = false; try { fd = localStorage.getItem('nt_np_wrote') === '1'; } catch (e) {}
+  const fstEnd = () => { fd = true; try { localStorage.setItem('nt_np_wrote', '1'); } catch (e) {} fst.classList.remove('on'); setTimeout(() => fst.remove(), 500); };
+  let saw = false; function first() {
+    if (fd) { const e = ed(), P = e && e.doc && e.doc.pages; if (!saw && P && P.some(p => p.strokes.length)) { saw = true; fstEnd(); } return; } const e = ed(), P = e && e.doc && e.doc.pages; if (!P || !P.length) return; if (P.length > 1 || P[0].strokes.length || (P[0].paper && (P[0].paper.pdf || P[0].paper.image))) return fstEnd();
+    const busy = [...D.querySelectorAll('#ntFiles,#nqOnb,#nqWelcome.on,#nqFind.on,#nqMoreM,#nqRuler,#nqProt,main > aside,section._thread_l4mik_27,[role=dialog]')].some(x => x.id !== 'nqSnap' && x.offsetWidth && (!x.checkVisibility || x.checkVisibility({ opacityProperty: true, visibilityProperty: true }))) || H.classList.contains('lnO') || innerHeight < 420; if (!fst.isConnected) sky.after(fst);   /* 放在紙的正上方、所有面板下面 */ fst.classList.toggle('dk', lum(P[0].paper && P[0].paper.color || '#ffffff') < 110); fst.classList.toggle('on', !busy && innerWidth > 0);
+  }
+  addEventListener('pointerdown', () => { fd = true; fst.classList.remove('on'); }, true);   /* 碰任何地方就退開，這次不再回來（還沒寫過字的話，下次打開再出現） */
+
+  const f0 = window.__v5Fuse; window.__v5Fuse = g => { try { f0 && f0(Object.assign({}, g, { enter: false })); } catch (e) {} setTimeout(slow, 30); };
+  function slow() { if (D.hidden || !innerWidth) return; layout(); pages(); desk(); follow(); nodes(); first(); }
+  /* 單獨打開筆記頁（沒有外框傳配色）：自己套白金／黑金，不然一半深一半淺，左下的字看不見 */
+  if (parent === window && window.__ntGold && window.__v5Pal) { const m = matchMedia('(prefers-color-scheme:dark)'), go = () => { try { window.__v5Pal(window.__ntGold.pal({ id: 'system', dark: m.matches })); slow(); } catch (e) {} }; setTimeout(go, 0); m.addEventListener('change', go); }
+  try { window.__hnqUI.subscribe && window.__hnqUI.subscribe(() => requestAnimationFrame(follow)); } catch (e) {}
+  const mores = () => { const w = D.getElementById('nqWelcome'); if (!w) return; if (!w.classList.contains('on')) { if (w.classList.contains('lnAll')) w.classList.remove('lnAll'); return; }
+    const c = w.querySelector('.wC'); if (w.dataset.sig !== 'note' || !c || c.querySelector('.lnMr')) return; const b = D.createElement('button'); b.type = 'button'; b.className = 'lnMr'; b.textContent = '更多'; b.onclick = e => { e.stopPropagation(); w.classList.add('lnAll'); }; c.append(b); };
+  setInterval(slow, 500); setInterval(() => { if (!D.hidden) { follow(); nodes(); mores(); } }, 120); addEventListener('resize', () => setTimeout(slow, 40)); slow();
+  window.__ntLineN = { slow, st: () => ({ navR, bx, two: H.classList.contains('lnR2'), key, desk: dk }) };
+})();
+
+/* 檔案頁、一鍵講義、AI 整理（12/22 夜）：和學習頁、筆記同一套白金／黑金。
+   根因：檔案頁有自己的一組顏色變數（android/web/files.css），換主題時沒有跟著換，所以選取是灰的、主要按鍵是黑的、遮罩是灰黑的。
+   這裡只把那組變數接到 gold.js，再補清單的樣子；功能和資料都沒動。 */
+(() => {
+  if (!window.__ntLineN) return; const D = document, css = D.createElement('style'); css.id = 'ntFilesUi'; const F = 'html.gd #ntFiles#ntFiles';
+  css.textContent = `
+  ${F},html.gd #nqOnb{--pane:var(--gdF1);--ink:var(--gdInk);--mut:#7c7364;--line:var(--gdFl);--fill:var(--gdF);--fill-h:var(--gdFl);--accent:#a87b29;--on-accent:var(--gdOn);--sheet:#fdfbf6;--field:var(--gdF);--field-line:var(--gdFl);--tint:rgba(190,148,66,.14);--scrim:var(--gdVeil);--ctl-r:16px;--gdF1:rgba(255,254,250,.66)}
+  html.gd.gdK #ntFiles#ntFiles,html.gd.gdK #nqOnb{--mut:#a89e8b;--accent:#d8b065;--sheet:#26221d;--gdF1:rgba(255,236,200,.035)}
+  ${F}{background:radial-gradient(90% 150px at 18% 0,rgba(255,254,250,.9),rgba(255,254,250,0)),radial-gradient(70% 60% at 106% 108%,rgba(190,160,100,.26),rgba(190,160,100,0) 70%),var(--v5bg)!important}
+  html.gd.gdK #ntFiles#ntFiles{background:radial-gradient(90% 160px at 16% 0,rgba(196,156,80,.16),rgba(196,156,80,0)),radial-gradient(70% 60% at 106% 108%,rgba(196,156,80,.10),rgba(196,156,80,0) 70%),var(--v5bg)!important}
+  /* 右上的鍵 */
+  ${F} :is(.nfBtn,.nfMini:not(.ico)),html.gd #v5Add#v5Add,html.gd #v5Gear#v5Gear{background:var(--gdP)!important;color:var(--gdInk)!important;border:0!important;border-radius:23px!important;box-shadow:var(--gdPs)!important;font-weight:600;transition:scale .16s!important}
+  ${F} header :is(.nfBtn,#v5Add,#v5Gear){height:46px;min-width:46px}${F} #nfAI{width:auto!important;padding:0 18px!important}${F} #nfAI span{display:inline!important}
+  html.gd #v5Add#v5Add{width:auto;padding:0 20px 0 16px;display:flex!important;align-items:center;gap:6px;font:600 14px/1 inherit}html.gd #v5Add#v5Add::after{content:"新增";font-size:14px;letter-spacing:.03em}
+  ${F} :is(.nfBtn.pri,#hoGo,#hoSave),html.gd #v5Add#v5Add{background:var(--gdM)!important;color:var(--gdOn)!important;box-shadow:var(--gdMs)!important}
+  ${F} :is(.nfBtn,.nfMini):active,html.gd :is(#v5Add,#v5Gear):active{transform:none;scale:.95}
+  html.gd #v5Pop#v5Pop{background:var(--gdPan);border:0;border-radius:24px;padding:8px;box-shadow:var(--gdPanS)}html.gd #v5Pop button{min-height:48px;border-radius:16px;font-size:15px;color:var(--gdInk)}html.gd #v5Pop button:hover{background:var(--gdF)}html.gd #v5Pop svg{color:var(--gdLn)}
+  /* 左邊資料夾 */
+  ${F} :is(#nfFolders,main){border-radius:26px;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 .75px var(--gdFl)}html.gd.gdK #ntFiles#ntFiles :is(#nfFolders,main){box-shadow:inset 0 1px 0 rgba(255,234,190,.08),0 0 0 .75px var(--gdFl)}
+  ${F} #nfSel{border-radius:16px;background:var(--gdP);box-shadow:var(--gdPs)}
+  ${F} #nfSel::after{content:"";position:absolute;left:0;top:50%;width:3px;height:20px;margin-top:-10px;border-radius:2px;background:var(--gdM)}
+  ${F} #nfFolders button.main{font-weight:500}${F} #nfFolders button{border-radius:16px;margin:0!important;padding-left:14px}${F} #nfFolders button.on{color:var(--gdInk);font-weight:650}${F} #nfFolders button.on i{color:var(--accent)}
+  /* 檔案：左邊是一本小本子 */
+  ${F} main,${F} #nfFolders{background:var(--gdF1)!important}
+  ${F} #nfHead{padding:22px 26px 12px}${F} #nfHead b{font-size:22px;letter-spacing:0}
+  ${F} #nfList{padding:0 14px 18px}${F} #nfList .nfItem{min-height:72px;border:0;border-radius:18px;padding:0 6px 0 12px;gap:16px;contain-intrinsic-size:auto 72px;position:relative}
+  ${F} #nfList .nfItem::after{content:"";position:absolute;left:70px;right:12px;bottom:0;height:1px;background:var(--gdF)}${F} #nfList .nfItem:last-child::after{display:none}
+  ${F} #nfList .nfItem>i{width:42px;height:50px;flex:none;align-items:center;justify-content:center;border-radius:6px 11px 11px 6px;background:var(--gdP);box-shadow:inset 3px 0 0 var(--c0,var(--gdLn)),var(--gdPs)}${F} #nfList .nfItem[style*="--c:"]>i{--c0:var(--c)}
+  ${F} #nfList .nfItem>b{font-size:16px;color:var(--gdInk)}${F} #nfList .nfItem.cur>b{color:var(--gdInk)}${F} #nfList .nfItem.cur{background:var(--gdF)}${F} #nfList .nfMini.ico{border-radius:16px}
+  /* 名稱一行、說明在下面一行：平板直拿、並排時名稱才不會被說明擠掉 */
+  ${F} #nfList .nfItem{display:grid;grid-template-columns:auto minmax(0,1fr);grid-auto-columns:auto;grid-template-rows:1fr 1fr;gap:3px 16px}${F} #nfList .nfItem>*{grid-row:1/3}${F} #nfList .nfItem>i{align-self:center}${F} #nfList .nfItem>b{grid-area:1/2;align-self:end;line-height:1.35}${F} #nfList .nfItem>span{grid-area:2/2;align-self:start;display:block;overflow:hidden;text-overflow:ellipsis;line-height:1.4}${F} #nfList .nfItem>:is(button,.nfMini){align-self:center}${F} #nfList .lvItem>span{padding-left:0}${F} #nfList .lvItem{gap:3px 12px;padding-block:0}${F} #nfList .lvItem .lvB{height:44px;min-height:44px;padding:0 16px;border-radius:22px!important}
+  ${F} #nfFolders button :is(svg,i){flex:none}
+  /* 視窗 */
+  ${F} :is(#ntHo .hoSheet,#nfDlg .nfSheet){background:var(--gdPan);border-radius:28px;box-shadow:var(--gdPanS);color:var(--gdInk)}
+  ${F} #ntHo input[type=text],${F} #ntHo textarea,${F} #nfDlg input{border-radius:18px;padding:13px 18px;font-size:16px}
+  ${F} #ntHo .hoChips button,${F} #ntHo .hoCont,${F} #nfDlg .nfOpts button{border-radius:18px;background:var(--gdF);box-shadow:none}
+  ${F} #ntHo .hoChips button.on,${F} #ntHo .hoCont.on,${F} #nfDlg .nfOpts button.on{background:var(--gdP);box-shadow:inset 0 0 0 1.5px var(--gdLn),0 6px 14px -8px rgba(150,108,34,.5)}
+  ${F} #ntHo .hoLv button.on i{background:var(--gdM);border-color:var(--accent)}${F} #ntHo .hoLv button.past i{background:var(--accent);border-color:var(--accent)}${F} #ntHo .hoLv button.on b{text-decoration:none;color:var(--accent)}
+  ${F} #ntHo .hoStg li.on i{border-color:var(--accent)}${F} #ntHo .hoStg li.done i{background:var(--accent);border-color:var(--accent)}
+  /* 「更多」：跟學習頁的更多一樣，圖示加文字，不用一條條灰底 */
+  ${F} #nfDlg .nfOpts.lnO{gap:2px}${F} #nfDlg .nfOpts.lnO button{background:none;min-height:52px;gap:14px;font-size:16px}${F} #nfDlg .nfOpts.lnO button:is(:hover,:active){background:var(--gdF)}${F} #nfDlg .nfOpts.lnO svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--gdLn);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}${F} #nfDlg .nfOpts.lnO hr{width:calc(100% - 28px);margin:6px 14px;border:0;border-top:1px solid var(--gdFl)}
+  /* 一鍵講義：黏在底部的那塊改用漸層接上去，沒有接縫 */
+  ${F} #ntHo .hoMini .hoGoB{box-shadow:var(--gdMs)!important;border-radius:30px!important}${F} #ntHo .hoMini .hoTiny{background:linear-gradient(transparent,#f6f1e8 40%)!important}html.gd.gdK #ntFiles#ntFiles #ntHo .hoMini .hoTiny{background:linear-gradient(transparent,#1d1b17 40%)!important}
+  html.nt-files.nt-files-now:not(.nt-files-out) #ntFiles#ntFiles{animation:none!important}
+  /* 完成訊息跟筆記的短訊息同一種 */
+  ${F} #nfToast#nfToast{top:22px;bottom:auto;padding:12px 20px;border-radius:22px;background:var(--gdPan)!important;color:var(--gdInk)!important;box-shadow:var(--gdPanS)!important;translate:0 -14px;transition:opacity .2s ease,translate .5s cubic-bezier(.2,.9,.2,1);transform:translateX(-50%)}${F} #nfToast.on{translate:none}
+  ${F} #nfList .dvHero :is(h3,p){text-wrap:balance}
+  /* AI 整理 */
+  html.gd:not(.gdK) body:is([data-nh-11],zz[zz]) #ntFiles#ntFiles{opacity:1!important}   /* 原本會半透明，後面的深色桌面透上來變一片灰 */
+  @media(min-width:700px){html.gd #ntHo .hoPick.hoPick{inset:76px 16px 16px}}   /* 選排版：返回鍵原本被左上的切換鍵蓋住，按不到 */
+  @media(min-width:700px) and (orientation:portrait){html.gd #ntHo .hoPick.hoPick{bottom:auto;max-height:calc(100% - 92px)}html.gd #ntHo .hoPkBig.hoPkBig img{flex:0 1 auto;width:100%;height:auto}}
+  html.gd #ntHo .hoPick.hoPick{border-radius:28px;background:var(--gdPan);box-shadow:var(--gdPanS)}html.gd #ntHo .hoPkGrid.hoPkGrid button.on{box-shadow:inset 0 0 0 2px var(--gdLn);background:var(--gdF)}html.gd #ntHo .hoPkTop.hoPkTop .nfBtn.ico{width:44px;height:44px}html.gd #ntHo .hoPkTop.hoPkTop .nfBtn.pri{min-height:44px}
+  html.gd div:has(>section[aria-label="AI 整理"]){background:var(--gdVeil)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  html.gd section[aria-label="AI 整理"]{background:var(--gdPan)!important;border:0!important;border-radius:28px!important;box-shadow:var(--gdPanS)!important;color:var(--gdInk)!important}html.gd section[aria-label="AI 整理"]::before,html.gd section[aria-label="AI 整理"]::after{display:none!important}
+  html.gd section[aria-label="AI 整理"] ._stats_r2n8g_91>span{background:var(--gdF)!important;border:0!important;border-radius:20px!important}
+  html.gd section[aria-label="AI 整理"] .nqOrgR{min-height:44px}html.gd section[aria-label="AI 整理"] :is(._primary_1ryp0_46,._primary_1v79y_45,._primary_1yi4o_31,._primary_r2n8g_73){height:46px;padding:0 24px;border-radius:23px;background:var(--gdM)!important;color:var(--gdOn)!important;box-shadow:var(--gdMs)!important}
+  html:not(.gd) #ntFiles#ntFiles{--scrim:color-mix(in srgb,var(--v5bg) 76%,transparent)}
+  html.gd #nqOnb{background:var(--gdPan)!important;border-radius:28px!important;box-shadow:var(--gdPanS)!important;color:var(--gdInk)!important}`;
+  D.head.append(css);
+  const G = { 改成: '<path d="M12 4a8 8 0 1 0 0 16z"/><circle cx="12" cy="12" r="8"/>', 新資料夾: '<path d="M4 18V7a2 2 0 0 1 2-2h3l2 2h7a2 2 0 0 1 2 2v9a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 18M12 11v5M9.500 13.500h5"/>', 選裝置: '<rect x="6" y="3.500" width="12" height="17" rx="2.500"/><path d="M11 17.500h2"/>', 使用說明: '<circle cx="12" cy="12" r="8.500"/><path d="M9.800 9.600a2.300 2.300 0 1 1 3.300 2.200c-.8.400-1.100.9-1.100 1.700M12 16.300h.01"/>', 一鍵: '<path d="M5 8h8M17 8h2M5 16h2M11 16h8"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>', 匯入講義: '<path d="M6 4h8l4 4v12H6zM12 10v6M9.500 13.500L12 16l2.500-2.500"/>', 匯出: '<path d="M12 15V4M8 8l4-4 4 4M5 14v5h14v-5"/>', 匯入備份: '<path d="M12 4v11M8 11l4 4 4-4M5 14v5h14v-5"/>', 改名: '<path d="M5 19l1-4L16.500 4.500l3 3L9 18z"/>', 移到資料夾: '<path d="M4 18V7a2 2 0 0 1 2-2h3l2 2h7a2 2 0 0 1 2 2v9a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 18M9 13.500h6M13 11.200l2.300 2.300L13 15.800"/>', 移到垃圾桶: '<path d="M5 7h14M10 7V4.500h4V7M7 7l1 12.500h8L17 7M10.500 11v5M13.500 11v5"/>' };
+  const deck = () => { const o = D.querySelector('#nfDlg .nfOpts:not(.lnO)'); if (!o || ![...o.children].every(b => Object.keys(G).some(k => b.textContent.startsWith(k)))) return; o.classList.add('lnO'); [...o.children].forEach(b => { const k = Object.keys(G).find(k => b.textContent.startsWith(k)); if (!k || b.querySelector('svg')) return; b.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" aria-hidden="true">' + G[k] + '</svg>'); if (/使用說明|匯出|垃圾桶/.test(k)) b.before(D.createElement('hr')); }); };
+  /* 還沒有內容的「上課影片」「雲端硬碟」：跟「裝置資料夾」一樣，中間一張圖、一句話、一顆主要的鍵（鍵還是原本那顆，只搬位置） */
+  const ART = {
+    vid: '<rect class="a1" x="22" y="16" width="76" height="50" rx="8"/><path class="a3" d="M53 32l17 9-17 9z"/><path class="a2" d="M36 78h48"/>',
+    cloud: '<path class="a1" d="M36 64a15 15 0 0 1-2-29.800 24 24 0 0 1 46-3.200A17 17 0 0 1 84 64z"/><path class="a3" d="M60 58V40M52 47l8-8 8 8"/>' };
+  const empty = () => { const l = D.getElementById('nfList'), bar = l && l.querySelector(':scope > .hoBar'), info = l && l.querySelector(':scope > .hoInfo'); if (!bar || !info || l.querySelector('.nfItem')) return;
+    const k = bar.querySelector('[data-c=go]') ? 'cloud' : bar.querySelector('[data-v]') ? 'vid' : ''; if (!k) return; const h = D.createElement('div'); h.className = 'dvHero';
+    h.innerHTML = '<div class="dvArt" aria-hidden="true"><svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + ART[k] + '</svg></div>' + (k === 'vid' ? '<h3>把上過的課變成影片</h3><p>上課時按右上「更多」裡的「做成影片」，這堂課的重點會剪成一支短片，放在這裡。</p>' : '<h3>多一份備份</h3><p>資料平常都在這台裝置上。連了自己的 Google 雲端硬碟，換裝置也看得到。</p>');
+    const m = l.querySelector(':scope > .hoMsg'); info.remove(); l.prepend(h); h.append(bar); if (m) h.append(m);
+    if (k === 'cloud') { const p = D.createElement('p'); p.className = 'hoSub'; p.textContent = 'App 只看得到自己存進去的檔案。'; h.append(p); const t = bar.querySelector('span'); if (t) t.textContent = '連接 Google 雲端硬碟'; } };
+  /* 齒輪打開的是「外觀」：名字和圖示跟著改 */
+  const gear = () => { const g = D.getElementById('v5Gear'); if (g && !g.dataset.ln) { g.dataset.ln = 1; g.setAttribute('aria-label', '外觀'); g.title = '外觀'; g.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500a8.500 8.500 0 1 0 0 17c1.500 0 2-1 1.600-2.200-.5-1.500.3-2.800 1.900-2.800H18a2.500 2.500 0 0 0 2.500-2.500c0-5.200-3.800-9.500-8.500-9.500z"/><path d="M7.800 12h.01M10 8h.01M14.500 7.800h.01" stroke-width="2.6"/></svg>'; } };
+  const note = () => { const n = D.querySelector('#nfList .lvNote'), t = '按下面的「做成影片」，老師會把那堂課剪成短片。'; if (n && n.textContent !== t) n.textContent = t; };
+  const all = () => { deck(); empty(); gear(); note(); };
+  let mo = null; const arm = () => { const f = D.getElementById('ntFiles'); if (!f) return; if (mo) mo.disconnect(); mo = new MutationObserver(all); all(); mo.observe(f, { childList: true, subtree: true }); wo.disconnect(); }, wo = new MutationObserver(arm); wo.observe(D.body || D.documentElement, { childList: true }); arm();
+})();
+
