@@ -145,6 +145,10 @@ const Q = [
   ['operant_conditioning', {}, ['負增強', '正懲罰']], ['memory_model', {}, ['長期記憶']], ['forgetting_curve', {}, ['第 1、3、7、15 天']], ['piaget', {}, ['前運思期']],
   ['golden_ratio', {}, ['1.618']], ['rule_of_thirds', {}, ['交叉點']], ['heart_rate_zones', { age: 20 }, ['120～140', '＝ 200'], ['心房']], ['bmi', { height: 170, weight: 65 }, ['22.5', '正常範圍']],
   ['food_plate', {}, ['全穀雜糧']], ['cpr', {}, ['100～120']], ['basketball_court', {}, ['6.75']], ['baseball_field', {}, ['游擊手']], ['income_statement', { revenue: 500, cogs: 300, expenses: 100, tax: 20 }, ['＝ 80', '16%']],
+  /* 第 25 輪：斜面、碰撞重新設計；月相停在題目的日期 */
+  ['incline', { theta: 37, mass: 5, mu: .25, g: 10 }, ['50 N', '30.1', '39.9', '9.98', '4.02']], ['incline', { theta: 20, mass: 2, mu: .5 }, ['不會滑', '6.7']], ['incline', { theta: 30 }, ['0.5 mg', '4.9 m/s²'], ['19.6']],
+  ['collision', { m1: 1, m2: 2, v1: 4, v2: -1, e: .5 }, ['v₁ ＝ −1', 'v₂ ＝ 1.5', '9 → 2.75']], ['collision', { m1: 2, m2: 1, v1: 3, v2: 0 }, ['v₂ ＝ 4', '沒有損失']], ['inelastic_collision', { m1: 2, m2: 3, v1: 5, v2: 0 }, ['v ＝ 2 m/s', '25 → 10']], ['collision', { m1: 2, m2: 1, v1: 3, v2: 0, v1f: 1 }, ['v₂ ＝ 4']],
+  ['moonphase', { day: 10 }, ['農曆 10 日看到的']],
 ];
 (async () => {
   const b = await chromium.launch(), bad = [];
