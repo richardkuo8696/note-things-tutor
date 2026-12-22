@@ -141,7 +141,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
   /* ---- 1：登入畫面 ---- */
   const Gate = {
     el: null,
-    show(msg) { const go = () => { if (!this.el) this.build(); this.el.style.display = 'flex'; this.msg(msg || ''); this.google(); };
+    show(msg) { const go = () => { if (!this.el) this.build(); const was = this.el.style.display === 'flex'; this.el.style.display = 'flex'; if (!msg && !was) this.msg(''); this.google(); if (msg) this.msg(msg); /* 已經開著、又沒有新訊息：留著原本那句，不然剛說完「登入已失效」就被下一個請求或登入鍵的說明清掉 */ };
       document.body ? go() : document.addEventListener('DOMContentLoaded', go, { once: true }); },
     hide() { if (this.el) this.el.style.display = 'none'; },
     msg(m) { const n = this.el && this.el.querySelector('.ntgM'); if (n) n.textContent = m; },

@@ -2274,13 +2274,14 @@ class TutorPlay extends AudioWorkletProcessor{
       if(m.t==='push'){const d=m.d;if(m.r)this.sr=m.r;if(m.pr)this.pr=m.pr;this.grow(d.length);const N=this.N,b=this.b;let w=this.w;for(let i=0;i<d.length;i++){b[w%N]=d[i];w++;}this.w=w;this.lastPush=currentTime;
         if(this.st===0){this.st=1;this.end=false;this.tgt=PRE+(this.tgt-PRE)*0.8;this.bs=currentTime;}else{this.end=false;if(this.st===1&&this.bs<0)this.bs=currentTime;}this.note(true);}
       else if(m.t==='end'){this.end=true;}
-      else if(m.t==='flush'){this.ep=m.ep||0;this.r=this.w;this.st=0;this.end=false;this.g=0;this.note(false);}
+      else if(m.t==='hold'){if(m.on&&!this.hold){const b=Math.min(6000,Math.floor(this.r-(this.fl||0)));if(b>0&&this.w-this.r+b+8<this.N)this.r-=b;this.hz=false;}this.hold=!!m.on;this.lastPush=currentTime;}
+      else if(m.t==='flush'){this.hold=false;this.fl=this.w;this.ep=m.ep||0;this.r=this.w;this.st=0;this.end=false;this.g=0;this.note(false);}
       else if(m.t==='cfg'){if(m.pr)this.pr=m.pr;}
       else if(m.t==='duck'){this.dk=m.g;}
       else if(m.t==='stat'){this.port.postMessage({t:'stat',under:this.under,starts:this.starts,tgt:this.tgt,buf:(this.w-this.r)/this.sr,maxBuf:this.maxBuf,st:this.st,uT:this.uT});}};}
   grow(n){const used=Math.ceil(this.w-Math.floor(this.r))+4;if(used+n<this.N)return;let M=this.N;while(used+n>=M)M*=2;const nb=new Float32Array(M),s=Math.max(0,Math.floor(this.r)-2);for(let i=s;i<this.w;i++)nb[i%M]=this.b[i%this.N];this.b=nb;this.N=M;}
   note(on){if(on===this.on)return;this.on=on;this.port.postMessage({t:'on',on,under:this.under});}
-  process(_,outs){const o=outs[0][0];if(!o)return true;const N=this.N,b=this.b,step=this.sr/sampleRate*this.pr;let r=this.r;const w=this.w;
+  process(_,outs){const o=outs[0][0];if(!o)return true;if(this.hold){for(let i=0;i<o.length;i++){this.last*=0.985;o[i]=this.last;}this.g=0;if(!this.hz){this.hz=true;this.mv=false;this.pr0=this.r;this.port.postMessage({t:'pos',r:this.r,mv:false,ep:this.ep||0});}return true;}const N=this.N,b=this.b,step=this.sr/sampleRate*this.pr;let r=this.r;const w=this.w;
     if(this.st===1){const av=(w-r)/this.sr;/* 固定播放延遲：從這段第一包到開始播放一律等 tgt 秒（不管片段多大），送得比即時快就自然越墊越多 */if(av>0&&(this.end||(this.bs>=0&&(currentTime-this.bs>=this.tgt||av>=this.tgt*3)))){this.st=2;this.starts++;}
       else if(av<=0&&this.end){this.st=0;this.note(false);}
       else if(av<=0&&currentTime-this.lastPush>1.5){this.st=0;this.note(false);}}
@@ -2353,6 +2354,7 @@ const Player=(()=>{let node=null,ctx=null,on=false,ok=false,url='';
     flush(){try{TStretch.reset();TStretch.flushQ();}catch(e){}ep++;seg.push([inMs,outN]);pos=outN;moving=false;if(node)node.port.postMessage({t:'flush',ep});on=false;},
     speed(){if(node)node.port.postMessage({t:'cfg',pr:pr()});},
     duck(g){if(node)node.port.postMessage({t:'duck',g});},
+    hold(on){if(!node||!ok)return false;node.port.postMessage({t:'hold',on:!!on});return true;},
     stat(){return new Promise(res=>{if(!node)return res(null);Player._st=res;node.port.postMessage({t:'stat'});});},
     idle(){},_st:null,
     reset(){try{node&&node.disconnect();}catch(e){}node=null;ok=false;on=false;}};})();

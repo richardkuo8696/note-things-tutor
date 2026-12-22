@@ -139,7 +139,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
   /* ---- 1：登入畫面 ---- */
   const Gate = {
     el: null,
-    show(msg) { const go = () => { if (!this.el) this.build(); this.el.style.display = 'flex'; this.msg(msg || ''); this.google(); };
+    show(msg) { const go = () => { if (!this.el) this.build(); const was = this.el.style.display === 'flex'; this.el.style.display = 'flex'; if (!msg && !was) this.msg(''); this.google(); if (msg) this.msg(msg); /* 已經開著、又沒有新訊息：留著原本那句，不然剛說完「登入已失效」就被下一個請求或登入鍵的說明清掉 */ };
       document.body ? go() : document.addEventListener('DOMContentLoaded', go, { once: true }); },
     hide() { if (this.el) this.el.style.display = 'none'; },
     msg(m) { const n = this.el && this.el.querySelector('.ntgM'); if (n) n.textContent = m; },
@@ -207,7 +207,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
         let arm = 0; y.onclick = async () => { if (Date.now() - arm > 4000) { arm = Date.now(); y.textContent = '再按一次確定'; return; } await logout(true); Gate.show(); Info.render(); }; b.appendChild(y); } }); }
   };
   const mo = new MutationObserver(() => { if (document.getElementById('btPanel') && !document.querySelector('#btPanel .ntSrvInfo')) Info.render(); });
-  document.addEventListener('DOMContentLoaded', () => { mo.observe(document.body, { childList: true }); Info.render(); if ((!sess() && !window.__ntSrvLazy) || LOGIN) Gate.show(); else Gate.build(); });
+  document.addEventListener('DOMContentLoaded', () => { mo.observe(document.body, { childList: true }); Info.render(); if (!sess() || LOGIN) Gate.show(); else Gate.build(); });
   window.__ntSrv = { base: BASE, token: tok, logout: async all => { await logout(all); Gate.show(); }, me: () => F(BASE + '/me', { headers: { authorization: 'Bearer ' + tok() } }).then(r => r.json()) };
 })();
 
