@@ -6845,12 +6845,15 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
       walk(src, out); return out;
     };
     var MATH = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$([^$\n]+?)\$/g;
-    var math = function (root, doc) {
+    /* 公式一條一條排；每做 12 毫秒就讓出去一次，不然幾十條公式會讓畫面整個停住將近一秒 */
+    var math = async function (root, doc) {
       var w = T(), MJ = w && w.MathJax && w.MathJax.tex2svg ? w.MathJax : null;
       var tw = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT), list = [], n;
       while ((n = tw.nextNode())) if (/\$|\\\[|\\\(/.test(n.nodeValue)) list.push(n);
-      list.forEach(function (tn) {
-        var s = tn.nodeValue, frag = doc.createDocumentFragment(), last = 0, m; MATH.lastIndex = 0;
+      var t0 = performance.now();
+      for (var li = 0; li < list.length; li++) {
+        if (performance.now() - t0 > 12) { await new Promise(function (r) { setTimeout(r, 0); }); t0 = performance.now(); }
+        var tn = list[li], s = tn.nodeValue, frag = doc.createDocumentFragment(), last = 0, m; MATH.lastIndex = 0;
         while ((m = MATH.exec(s))) {
           if (m.index > last) frag.appendChild(doc.createTextNode(s.slice(last, m.index)));
           var disp = m[1] != null || m[2] != null, tex = (m[1] || m[2] || m[3] || m[4] || '').trim(), sp = doc.createElement('span');
@@ -6862,7 +6865,7 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
         }
         if (last < s.length) frag.appendChild(doc.createTextNode(s.slice(last)));
         tn.parentNode.replaceChild(frag, tn);
-      });
+      }
     };
 
     /* ---------- 排版模板（12/20 Richard 從 50 款預覽挑的九款） ----------
@@ -7143,7 +7146,7 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
       var f = await frame(lay);
       try {
         var d = f.contentDocument, root = d.getElementById('doc');
-        root.appendChild(clean(html, d)); math(root, d); try { decorate(root, d); } catch (e) { console.warn('ladder decorate', e); }
+        root.appendChild(clean(html, d)); await math(root, d); try { decorate(root, d); } catch (e) { console.warn('ladder decorate', e); }
         try { await d.fonts.ready; } catch (e) {}
         fitSvg(root);
         await new Promise(function (r) { setTimeout(r, 60); });
