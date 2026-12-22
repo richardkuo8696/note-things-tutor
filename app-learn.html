@@ -381,7 +381,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1158）
+/* Note Things Beta：三段式語音轉接層（build 1222.1201）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -20742,6 +20742,16 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
     add(document, `
   html.gd body.ui2[data-theme]{--ink:#211d17;--pane:#fbf9f5;--line:rgba(96,74,32,.16);--accent:#a87b29;--on-accent:#fff;--mut:#756d60;${bg('gold')}}
   html.gd.gdK body.ui2[data-theme]{--ink:#f3eee4;--pane:#24211d;--line:rgba(226,192,120,.18);--accent:#d3a954;--on-accent:#241b09;--mut:#aba290;${bg('goldnight')}}
+  /* 登入頁：原本是半透明白蓋在首頁上（後面的字透出來像沒載入好），而且深淺只看系統不看 App 的外觀 */
+  html.gd #ntGate#ntGate{${bg('gold')};color:var(--gdInk);font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif}html.gd.gdK #ntGate#ntGate{${bg('goldnight')}}
+  html.gd #ntGate#ntGate .bx{width:min(400px,calc(100vw - 32px));box-sizing:border-box;padding:40px 32px 28px;border:0;border-radius:32px;background:var(--gdPan);box-shadow:var(--gdPanS);animation:gdGate .5s cubic-bezier(.2,.9,.25,1) both}@keyframes gdGate{from{opacity:0;translate:0 16px;scale:.97}}
+  html.gd #ntGate#ntGate .ntLogo{width:92px;height:92px;margin-bottom:20px;color:var(--gdInk)}html.gd #ntGate#ntGate .ntLs{fill:var(--gdLn)}
+  html.gd #ntGate#ntGate h2{font-size:26px;font-weight:700;letter-spacing:.01em;margin-bottom:8px}html.gd #ntGate#ntGate .sub{font-size:15px;color:inherit;opacity:.74;margin-bottom:24px}
+  html.gd #ntGate#ntGate .alt{color:inherit;opacity:.8;font-size:15px;min-height:44px;padding:0 16px;margin-top:8px;text-decoration:none}html.gd #ntGate#ntGate:has(form.on) .alt{display:none}html.gd #ntGate#ntGate .gbtn:empty{display:none}
+  html.gd #ntGate#ntGate input{min-width:0;height:52px;box-sizing:border-box;padding:0 18px;border-radius:26px;font-size:16px;color:inherit;background:var(--gdF);border:1px solid var(--gdFl);outline:0}html.gd #ntGate#ntGate input:focus{border-color:var(--gdLn);box-shadow:0 0 0 3px rgba(190,148,66,.2)}
+  html.gd #ntGate#ntGate form button{height:52px;padding:0 24px;border-radius:26px;font-size:16px;font-weight:650;background:var(--gdM);color:var(--gdOn);box-shadow:var(--gdMs);cursor:pointer}
+  html.gd #ntGate#ntGate .ntgM{font-size:14px;color:#a33a24}html.gd.gdK #ntGate#ntGate .ntgM{color:#f0a58f}html.gd #ntGate#ntGate .ntgM:empty{display:none}
+  @media(prefers-reduced-motion:reduce){html.gd #ntGate#ntGate .bx{animation:none}}
   html.gd #sbOv{${bg('gold')}}html.gd.gdK #sbOv{${bg('goldnight')}}
   html.gd #lnView{${bg('gold')}}html.gd.gdK #lnView{${bg('goldnight')}}
   /* 深色時分鏡是反相出來的，底會留一塊中性黑：取較亮的顏色，黑底就融進黑金底色 */
@@ -20943,7 +20953,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   html.ln body.v15m #triThink{translate:0 -22px}
   .lnG.in{opacity:1;translate:0 0}
   .lnG b{font-size:17px;font-weight:650;line-height:1.35;max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;transition:color .2s}
-  .lnG span{font-size:13px;line-height:1.5;opacity:.58;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .lnG span{font-size:13px;line-height:1.5;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .lnG:focus-visible{outline:2px solid var(--ln);outline-offset:2px}
   html.lnS body :is(#rail,#inkBar,#cvBar,#ntq,#v15mute,#v15depth,#mxVidBtn,#dock,#mxKb,#mxMicP,#v15bar,#v15kb,#gst,#uxHand,#nttBtn){opacity:0!important;pointer-events:none!important;transition:opacity .5s ease!important}
   html.lnS body :is(#dock,#v15kb,#rail,#inkBar) *{pointer-events:none!important}
@@ -20959,7 +20969,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   body.v15m #lnRt button:not(.now) s{display:none}
   #lnRt button:focus-visible,#lnAct button:focus-visible,#lnBack:focus-visible{outline:2px solid var(--ln);outline-offset:2px;border-radius:10px}
   /* 上課時「家教模式」縮成只有圖示，把左邊的線讓給節點 */
-  html.ln body:not(.v15m):not(.u2home) #nttBtn{width:36px!important;padding:0 9px!important}
+  html.ln body #nttBtn#nttBtn{height:44px;border-radius:22px}html.ln body:not(.v15m):not(.u2home) #nttBtn{width:44px!important;padding:0 13px!important}
   /* 窄畫面（並排、手機）上課時，上面那排是路線：家教模式收進「更多」，不要蓋在路線上 */
   /* 並排：左上是外框的切換列、中間是標題，家教模式放左下角 */
   html.ln.u2shell body.v15m.u2home #nttBtn#nttBtn{left:16px!important;top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 28px)!important;translate:none}html.ln.u2shell body.v15m.u2home.agnv #nttBtn#nttBtn{opacity:0!important;pointer-events:none!important}
@@ -20968,7 +20978,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   html.lnPq body.v15m.quiet:not(.agnv) #v15kb#v15kb#v15kb{left:var(--lnPx)!important;top:var(--lnPy)!important;right:auto!important;bottom:auto!important;width:44px!important;height:44px!important;min-height:0!important;padding:0!important;translate:none!important;transform:none!important;background:none!important;border:0!important;box-shadow:none!important}
   html.lnPq body.v15m.quiet:not(.agnv) #v15kb#v15kb #agPlus#agPlus#agPlus{width:44px!important;height:44px!important;margin:0!important}
   html.lnTight body:not(.v15m):not(.u2home) #nttBtn#nttBtn{opacity:0!important;pointer-events:none!important}
-  html.ln body:not(.v15m):not(.u2home) #nttBtn#nttBtn{top:calc(var(--lnLY,0px) - 18px);bottom:auto}
+  html.ln body:not(.v15m):not(.u2home) #nttBtn#nttBtn{top:calc(var(--lnLY,0px) - 22px);bottom:auto}
   html.ln body.v15m:not(.u2home) #nttBtn{opacity:0!important;pointer-events:none!important}
   /* 回看：線的左邊一張小卡（上一張圖的縮圖＋張數），點開是一排縮圖 */
   #lnRc{all:unset;box-sizing:border-box;position:fixed;z-index:21;height:44px;padding:0 14px 0 5px;border-radius:15px;display:none;align-items:center;gap:10px;cursor:pointer;font-size:14px;font-weight:600;white-space:nowrap;background:var(--pane,#fff);color:var(--ink,#111);box-shadow:0 0 0 1px var(--line,rgba(127,127,127,.25)),0 6px 16px -8px rgba(0,0,0,.3);-webkit-tap-highlight-color:transparent;transition:scale .15s,opacity .3s}
@@ -21235,7 +21245,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
     if (ho && (!phone() || pq)) { /* 「＋」：跟打字鍵左右對稱；打字時移到輸入列旁邊，放不下就放它右上方 */ const p = B.classList.contains('quiet') && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth), v = $('vbtn'), o = v && v.offsetParent; let x, y;
       if (p) { const w = p.offsetWidth, l = p.classList.contains('moved') ? p.offsetLeft : (W - w) / 2, side = l + w + 72 < W; x = side ? l + w + 14 : l + w - 48; y = side ? p.offsetTop + p.offsetHeight / 2 - 22 : p.offsetTop - 56; }
       else if (o && v.offsetWidth) { const q = o.getBoundingClientRect(); x = q.left + v.offsetLeft + v.offsetWidth / 2 + 62; y = q.top + v.offsetTop + v.offsetHeight / 2 - 22; }
-      { const l = p ? (p.classList.contains('moved') ? p.offsetLeft : (W - p.offsetWidth) / 2) : 999, up = !!p && l < 140; H.classList.toggle('lnNtUp', up); if (up) H.style.setProperty('--lnNy', Math.round(p.offsetTop - 52) + 'px'); }   /* 家教鍵會蓋到打字列左邊的麥克風：移到打字列上面 */
+      { const l = p ? (p.classList.contains('moved') ? p.offsetLeft : (W - p.offsetWidth) / 2) : 999, up = !!p && l < 140; H.classList.toggle('lnNtUp', up); if (up) H.style.setProperty('--lnNy', Math.round(p.offsetTop - 56) + 'px'); }   /* 家教鍵會蓋到打字列左邊的麥克風：移到打字列上面 */
       if (x != null) { H.style.setProperty('--lnPx', Math.round(x) + 'px'); H.style.setProperty('--lnPy', Math.round(y) + 'px'); } }
     const m = micBox(), ly = lineY(); cen = m.left > W * .62 ? W / 2 : m.left + m.width / 2; if (Math.abs(ly - LY) > .5) { setLY(ly); if (strip) size(); kick(); }
     if (!ho && spA) { spA.cancel(); spA = null; }
@@ -21360,21 +21370,21 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
     set: I('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>')
   };
   const css = document.createElement('style'); css.id = 'lnMenuCss'; css.textContent = `
-  #lnMenu{position:fixed;z-index:30;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 64px);right:16px;width:332px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 84px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;box-sizing:border-box;padding:10px;border-radius:28px;color:var(--gdInk,var(--ink,#111));font:15px/1.35 "Noto Sans TC","PingFang TC",system-ui,sans-serif;background:var(--pane,#fff);border:1px solid var(--line,rgba(127,127,127,.25));box-shadow:0 24px 60px -20px rgba(40,28,8,.45);opacity:0;visibility:hidden;pointer-events:none;transform-origin:calc(100% - 22px) -20px;transform:scale(.86) translateY(-10px);transition:opacity .16s ease,transform .2s cubic-bezier(.4,0,.8,.4),visibility 0s .2s}
+  #lnMenu{position:fixed;z-index:40;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 64px);right:16px;width:332px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 84px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;box-sizing:border-box;padding:10px;border-radius:28px;color:var(--gdInk,var(--ink,#111));font:15px/1.35 "Noto Sans TC","PingFang TC",system-ui,sans-serif;background:var(--pane,#fff);border:1px solid var(--line,rgba(127,127,127,.25));box-shadow:0 24px 60px -20px rgba(40,28,8,.45);opacity:0;visibility:hidden;pointer-events:none;transform-origin:calc(100% - 22px) -20px;transform:scale(.86) translateY(-10px);transition:opacity .16s ease,transform .2s cubic-bezier(.4,0,.8,.4),visibility 0s .2s}
   html.lnM #lnMenu{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:opacity .16s ease,transform .38s cubic-bezier(.2,1.1,.3,1)}
-  html.gd #lnMenu{background:linear-gradient(180deg,rgba(255,254,251,.97),rgba(247,243,235,.96));border-color:var(--gdE);box-shadow:inset 0 1px 0 #fff,0 0 0 .75px rgba(150,118,56,.24),0 28px 60px -22px rgba(84,64,26,.5)}
-  html.gd.gdK #lnMenu{background:linear-gradient(180deg,rgba(48,44,37,.97),rgba(27,25,21,.97));box-shadow:inset 0 1px 0 rgba(255,234,190,.18),0 28px 60px -20px rgba(0,0,0,.8)}
+  html.gd #lnMenu{background:linear-gradient(180deg,#fffefb,#f8f4ec);border-color:var(--gdE);box-shadow:inset 0 1px 0 #fff,0 0 0 .75px rgba(150,118,56,.24),0 28px 60px -22px rgba(84,64,26,.5)}
+  html.gd.gdK #lnMenu{background:linear-gradient(180deg,#302c25,#1c1a16);box-shadow:inset 0 1px 0 rgba(255,234,190,.18),0 28px 60px -20px rgba(0,0,0,.8)}
   #lnMenu button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   #lnMenu button:focus-visible{outline:2px solid var(--ln);outline-offset:-2px}
   #lnMenu svg{flex:none;display:block}
   #lnMenu .tl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
   #lnMenu .tl button{height:92px;padding:14px;border-radius:20px;display:flex;flex-direction:column;justify-content:space-between;background:var(--gdP,rgba(127,127,127,.1));box-shadow:var(--gdPs,none);transition:background-color .25s,color .25s,scale .18s cubic-bezier(.3,1.5,.5,1)}
   #lnMenu .tl button:active{scale:.96}
-  #lnMenu .tl b{font-weight:650;font-size:15px;display:flex;justify-content:space-between;align-items:baseline}#lnMenu .tl em{font-style:normal;font-weight:500;font-size:13px;opacity:.62}
+  #lnMenu .tl b{font-weight:650;font-size:15px;display:flex;justify-content:space-between;align-items:baseline}#lnMenu .tl em{font-style:normal;font-weight:500;font-size:13px;opacity:.74}
   #lnMenu .tl .on{background:var(--gdM,var(--ink,#111));color:var(--gdOn,var(--pane,#fff));box-shadow:var(--gdMs,none)}#lnMenu .tl .on em{opacity:.8}
   #lnMenu .off .w,#lnMenu .tl :not(.off)>svg .x{display:none}
   #lnMenu .rw{display:flex;align-items:center;gap:14px;width:100%;min-height:50px;padding:0 14px;border-radius:16px;font-weight:550;transition:background-color .15s}
-  #lnMenu .rw svg{opacity:.8}#lnMenu .rw span{flex:1;min-width:0}#lnMenu .rw em{font-style:normal;font-weight:500;font-size:13px;opacity:.62;font-variant-numeric:tabular-nums;white-space:nowrap}
+  #lnMenu .rw svg{opacity:.8}#lnMenu .rw span{flex:1;min-width:0}#lnMenu .rw em{font-style:normal;font-weight:500;font-size:13px;opacity:.74;font-variant-numeric:tabular-nums;white-space:nowrap}
   #lnMenu .rw:active{background:rgba(168,123,41,.16)}@media(hover:hover){#lnMenu .rw:hover{background:rgba(168,123,41,.10)}}
   #lnMenu .sg{display:flex;padding:3px;border-radius:15px;background:rgba(120,92,40,.12);gap:2px}#lnMenu .sg button{min-width:44px;height:36px;padding:0 12px;border-radius:12px;font-size:13px;font-weight:600;text-align:center;opacity:.7;transition:opacity .2s,background-color .2s}#lnMenu .sg .on{opacity:1;background:var(--gdP,var(--pane,#fff));box-shadow:var(--gdPs,0 1px 4px rgba(0,0,0,.2))}
   #lnMenu .sb{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -10px 8px;padding:4px 10px}#lnMenu .sb button{flex:none;height:44px;padding:0 16px;border-radius:22px;font-weight:600;font-size:14px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:44px;background:var(--gdP,rgba(127,127,127,.1));box-shadow:var(--gdPs,none)}#lnMenu .sb .on{background:var(--gdM,var(--ink,#111));color:var(--gdOn,var(--pane,#fff));box-shadow:var(--gdMs,none)}
@@ -21440,7 +21450,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   ${S}>div>b{font-size:19px!important;margin-bottom:10px!important}
   ${S} :is(.mxTeachBlk,.mxTiBlk,.mxMicBlk,.mxRecBlk,.mxCloudBlk,.mxLpBlk,#lnOut) label{gap:14px!important;font-size:16px!important;margin:0!important;padding:11px 0!important;align-items:center!important;min-height:52px;box-sizing:border-box;color:inherit!important}
   ${S} label:has(>input[type=checkbox]){flex-direction:row-reverse;justify-content:space-between}
-  ${S} label>span{flex:1}${S} label small:not([class]):not([id]){max-height:none!important;opacity:.66!important;transform:none!important;margin-top:3px!important;font-size:13.5px!important;line-height:1.5}
+  ${S} label>span{flex:1}${S} label small:not([class]):not([id]){max-height:none!important;opacity:.74!important;color:var(--gdInk,var(--ink))!important;transform:none!important;margin-top:3px!important;font-size:13.5px!important;line-height:1.5}
   ${S} .mxTeachBlk .mxFast{border-top:1px solid var(--gdFl,rgba(127,127,127,.25))!important}
   ${S} #lnOut button{min-height:44px!important;padding:0 18px!important;border-radius:22px!important;font-size:14px!important}${S} #u2Adv>summary{display:none!important}${S} #u2Adv>label:not(:has(input)){display:block;margin:18px 0 6px!important;font-size:15px;font-weight:600}
   ${S} :is(.mxLpBlk,.mxRecBlk,.mxCloudBlk,.ntSrvInfo) button,${S} .mxMicRow button{min-height:44px!important;padding:0 18px!important;border-radius:22px!important;font-size:14px!important;margin-top:8px!important;display:inline-flex!important;align-items:center;justify-content:center}
@@ -21538,7 +21548,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   #lnTell .bt button{all:unset;box-sizing:border-box;height:46px;padding:0 22px;border-radius:23px;font-size:15px;font-weight:600;cursor:pointer;display:grid;place-items:center;background:var(--gdP,transparent);box-shadow:var(--gdPs,0 0 0 1px var(--line,#ddd));color:inherit;-webkit-tap-highlight-color:transparent;transition:scale .16s}#lnTell .bt button:active{scale:.95}#lnTell .bt button:focus-visible{outline:2px solid var(--ln);outline-offset:2px}
   #lnTell .bt button.go{background:var(--gdM,var(--ink,#111));box-shadow:var(--gdMs,none);color:var(--gdOn,var(--bg,#fff))}
   body.v15m #lnTell .bt button{flex:1;padding:0 10px}
-  #lnTip{position:fixed;z-index:21;left:var(--tpX,50%);top:var(--tpY,80%);translate:-50% calc(-100% + 8px);padding:10px 18px;border-radius:20px;font-size:15px;font-weight:600;white-space:nowrap;background:var(--gdP,var(--pane,#fff));color:var(--gdInk,var(--ink));box-shadow:var(--gdPs,0 0 0 1px var(--line));opacity:0;pointer-events:none;transition:opacity .3s,translate .5s cubic-bezier(.2,.9,.25,1)}#lnTip.on{opacity:1;translate:-50% -100%}
+  #lnTip{position:fixed;z-index:21;left:var(--tpX,50%);top:var(--tpY,80%);translate:-50% calc(-100% + 8px);padding:10px 18px;border-radius:20px;font-size:15px;font-weight:600;white-space:nowrap;background:var(--gdP,var(--pane,#fff));color:var(--gdInk,var(--ink));box-shadow:var(--gdPs,0 0 0 1px var(--line));opacity:0;pointer-events:none;transition:opacity .3s,translate .5s cubic-bezier(.2,.9,.25,1)}#lnTip.on{opacity:1;translate:-50% -100%}#lnTip.sd{translate:calc(-100% - 8px) -50%}#lnTip.sd.on{translate:-100% -50%}
   @media(prefers-reduced-motion:reduce){#lnTell,#lnTip{transition:opacity .2s}}`; document.head.append(css);
 
   const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -21590,7 +21600,8 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   let told = 1; try { told = localStorage.getItem('nt_told') || LN.items(4).some(t => t.note !== '試試看'); } catch (e) {}
   const tip = el('div', '', '按一下，直接用說的問'); tip.id = 'lnTip'; B.append(tip);
   const place = () => { if (told && !tip.classList.contains('on')) return; const v = $('vbtn'), r = v && v.getBoundingClientRect(), on = !told && !kind && !quiet() && !live() && B.classList.contains('u2home') && !H.classList.contains('lnGo') && !H.classList.contains('lnM') && r && r.width > 0;
-    if (r && r.width) { tip.style.setProperty('--tpX', r.left + r.width / 2 + 'px'); tip.style.setProperty('--tpY', r.top - 16 + 'px'); } tip.classList.toggle('on', !!on); };
+    if (r && r.width) { const sd = r.left > innerWidth * .62 && r.width < 90 && innerWidth > innerHeight; tip.classList.toggle('sd', sd);   /* 手機橫拿：麥克風在右邊，提示放它左邊 */ if (sd) { const k = $('v15kb').getBoundingClientRect(); tip.style.setProperty('--tpX', k.left - 14 + 'px'); tip.style.setProperty('--tpY', r.top + r.height / 2 + 'px'); } else {
+      tip.style.setProperty('--tpX', r.left + r.width / 2 + 'px'); tip.style.setProperty('--tpY', r.top - 16 + 'px'); } } tip.classList.toggle('on', !!on); };
   const done = () => { if (told) return; told = 1; try { localStorage.setItem('nt_told', '1'); } catch (e) {} place(); };
   if (!told) { setTimeout(place, 1900); new MutationObserver(() => { if (live()) done(); else place(); }).observe(B, { attributes: true, attributeFilter: ['class'] }); new MutationObserver(place).observe(H, { attributes: true, attributeFilter: ['class'] }); new MutationObserver(place).observe(box, { attributes: true, attributeFilter: ['class'] }); addEventListener('resize', place); }
   window.__ntTell = { read, show: k => T[k] && T[k](), hide };
