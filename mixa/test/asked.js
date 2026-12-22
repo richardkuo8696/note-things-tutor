@@ -3,6 +3,10 @@
 const { chromium } = require('playwright'), path = require('path');
 /* [種類, 參數, 一定要有, 一定不能有] */
 const Q = [
+  /* 清單外的圖名：以前猜成別的東西（伽凡尼電池畫成動物細胞、產率畫成 0%、鍵能畫成雲霄飛車） */
+  ['galvanic_cell', { anode: 'Zn', cathode: 'Cu' }, ['鹽橋'], ['粒線體']], ['percent_yield', { actual: 18, theoretical: 24 }, ['產率'], ['0%']], ['osmotic_pressure', { M: .1, T: 298 }, ['滲透壓'], ['面積越小']], ['bond_energy', { broken: [{ bond: 'H-H', energy: 436 }, { bond: 'Cl-Cl', energy: 243 }], formed: [{ bond: 'H-Cl', n: 2, energy: 431 }] }, ['−183 kJ', '放熱'], ['起點高度']], ['bond_energy', { equation: 'H2 + Cl2 -> 2HCl' }, ['2 = 2'], ['起點高度']],
+  ['ice_table', { equation: 'H2 + I2 -> 2HI', initial: { H2: 1, I2: 1 } }, ['1 − x', '2x'], ['= 0.5']], ['ice_table', { equation: 'H2 + I2 -> 2HI', initial: { H2: 1, I2: 1 }, equilibrium: { HI: 1.56 } }, ['50.28']], ['ice_table', { equation: 'H2 + I2 -> 2HI', initial: { H2: 1, I2: 1 }, K: 50 }, ['0.78']],
+  ['significant_figures', { value: '0.00420' }, ['3 位有效數字']], ['significant_figures', { value: '1500' }, ['至少 2 位，最多 4 位']], ['significant_figures', { value: '1.050' }, ['4 位有效數字']], ['polar_coordinates', { r: 2, theta: 60 }, ['＝ 1.732']], ['polar_coordinates', { r: 3, theta: '5π/4' }, ['225°', '−2.121']], ['irr', { flows: [-100, 60, 60] }, ['13.07%']], ['cash_flow', { flows: [-100, 30, 40] }, ['第 2 年', '40']], ['em_wave', {}, ['傳播方向']], ['kirchhoff', { V: 12, R1: 100, R2: 200 }, ['40 mA']],
   /* 化學計算：以前只印原式，重量百分比畫成 0% */
   ['oxidation_number', { formula: 'KMnO4' }, ['+7', '第一族金屬']], ['oxidation_number', { formula: 'Cr2O7^2-' }, ['+6']], ['oxidation_number', { formula: 'H2O2' }, ['過氧化物']], ['oxidation_number', { formula: 'NH4NO3' }, [], ['氧化數']], ['oxidation_number', { formula: 'FeS2' }, ['+2'], ['+4']],
   ['redox', { equation: '3Cu + 8HNO3 -> 3Cu(NO3)2 + 2NO + 4H2O' }, ['還原劑 Cu，氧化劑 HNO₃', '+5']], ['redox', { equation: 'HCl + NaOH -> NaCl + H2O' }, ['不是氧化還原']], ['molar_mass', { formula: 'Ca(OH)2' }, ['74.09'], ['先秤重']], ['percent_composition', { formula: 'H2SO4' }, ['32.7%', '65.3%']],
