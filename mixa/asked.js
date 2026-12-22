@@ -88,4 +88,19 @@
 
   /* 只說幾拍：照拍數畫，不是永遠畫 4 拍的範例 */
   pre('rhythm rhythm_pattern', p => { const n = Math.round(num(p.beats)); return n > 0 && n < 13 && !arr(p.notes || p.items || p.pattern).length && !has(p.time ?? p.meter ?? p.signature) ? { ...p, notes: Array(n).fill('quarter') } : null; });
+
+  /* ===== 曲線圖上標的點和線 =====
+     元件只認 {"at":[x,y]} 和 {"on":曲線,"x":…}；老師寫 {"x":2,"label":"A"}、marks、point、"(1,1)"、vline、hline 時整個不見，嘴上說「看 A 點」圖上卻沒有 */
+  pre('plot', p => { const L = v => (v == null || v === true || v === false ? [] : Array.isArray(v) ? (v.length === 2 && v.every(x => typeof x === 'number') ? [v] : v) : [v]), fOf = c => (typeof c === 'string' ? c : c && (c.f ?? c.expr ?? c.fn ?? c.eq ?? c.src ?? c.y)), C = [...arr(p.curves), ...arr(p.fns), ...arr(p.functions), p.f, p.expr, p.fn].filter(has);
+    const IDS = new Set(arr(p.curves).map(c => c && typeof c === 'object' ? String(c.id) : '')); let F; const fn = () => { if (F !== undefined) return F; F = null; for (const c of C) { try { F = G.tgCompile(String(fOf(c))); if (isFinite(F(1)) || isFinite(F(.37))) break; } catch (e) { F = null; } } return F; }, yAt = x => { const f = fn(); let y = NaN; try { y = f ? f(x) : NaN; } catch (e) { } return isFinite(y) ? +y.toFixed(9) : null; };
+    const nz = v => (typeof v === 'number' ? v : has(v) && /^[\s\d.+\-−*/^()πe√]|^pi|^sqrt/.test(String(v)) ? num(v) : NaN), pts = [], lines = []; let changed = 0;
+    const one = (q, only) => { if (q == null) return; if (typeof q === 'object' && !Array.isArray(q) && ((q.on != null && (q.x == null || IDS.has(String(q.on)))) || Array.isArray(q.at) || q.pts)) { pts.push(q); return; }
+      let x = NaN, y = NaN, o = {}; if (Array.isArray(q)) { [x, y] = [nz(q[0]), nz(q[1])]; if (typeof q[2] === 'string') o.label = q[2]; } else if (typeof q === 'object') { o = { ...q }; x = nz(q.x ?? q.at ?? q.value); y = nz(q.y); delete o.on; delete o.x; delete o.y; delete o.at; delete o.value; o.label = q.label ?? q.name ?? q.text; }
+      else { const s = String(q), m = s.match(/^\s*([^\s(（:：＝=]{0,8}?)\s*[:：＝=]?\s*[(（]\s*([^,，]+)[,，]\s*([^)）]+)[)）]\s*$/), m2 = s.match(/^\s*(?:x\s*[=＝])?\s*(-?[\d.]+)\s*$/i); if (m) { x = nz(m[2]); y = nz(m[3]); if (m[1]) o.label = m[1]; } else if (m2) x = +m2[1]; else return; }
+      if (!isFinite(x) && isFinite(y)) { lines.push({ y, label: o.label }); changed = 1; return; } if (!isFinite(x)) { if (only) pts.push(q); return; } if (!isFinite(y)) { y = yAt(x); if (y == null) { lines.push({ x, label: o.label }); changed = 1; return; } }
+      changed = 1; pts.push({ ...o, at: [x, y] }); };
+    const P0 = arr(p.points); P0.forEach(q => one(q, 1)); const K = ['marks', 'mark', 'point', 'dots', 'highlight_points', 'annotations', 'highlight']; K.forEach(k => { if (typeof p[k] !== 'string' || /[(（\d]/.test(p[k])) L(p[k]).forEach(q => one(q)); });
+    const ln = (v, ax) => L(v).flatMap(q => (Array.isArray(q) ? q : [q])).forEach(q => { const o = q && typeof q === 'object' ? q : { v: q }, s = String(o.v ?? o[ax] ?? o.at ?? o.value ?? ''), m = s.match(/^\s*([xy])\s*[=＝]\s*(.+)$/i), a = m ? m[1].toLowerCase() : ax, n = nz(m ? m[2] : s); if (a && isFinite(n)) { lines.push({ [a]: n, label: o.label ?? o.name ?? `${a} = ${String(+n.toFixed(3)).replace('-', '−')}`, ...(o.color ? { color: o.color } : {}) }); changed = 1; } });
+    ['vline', 'vlines', 'xline', 'xlines', 'vertical'].forEach(k => ln(p[k], 'x')); ['hline', 'hlines', 'yline', 'ylines', 'horizontal'].forEach(k => ln(p[k], 'y')); ['asymptote', 'asymptotes', 'guides'].forEach(k => ln(p[k], null)); arr(p.lines).forEach(l => (typeof l === 'string' && /^\s*[xy]\s*[=＝]\s*[-−\d.π]+\s*$/i.test(l) ? ln(l, null) : lines.push(l)));
+    if (!changed || !C.length) return null; const q = { ...p, points: pts, lines }; K.forEach(k => delete q[k]); return q; });
 })();

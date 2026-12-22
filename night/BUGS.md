@@ -119,3 +119,5 @@
 | B113 | 默默教錯 | 高 | 受力圖：net:true 把「true」印在圖上、力的大小有給卻不標、「右上」「30°」默默朝右、寫「50 N」被當成正向力多畫地面、斜面上的分力畫成水平垂直（該是 mg sinθ、mg cosθ）、負角度的斜面上下顛倒；三角柱畫成四角柱、柱體底邊沒標、角錐只給尺寸時變成一張字卡；六拍畫成四拍 | 元件只認自己的寫法；分力沒看斜面角度 | 抓 bug（mixa/asked.js、mixa/gen.js 受力圖、mixa/solid.js） | 已修；檢查 asked.js、換數字檢查 mixa/test/swap.js |
 | B114 | 當機 | 高 | 某些數值會讓整個 App 凍住：槓桿距離 200、滴定濃度 10 M、雙波源 λ 比間距小很多、複數 1000＋2000i、等加速度 t＝1000、RLC 的 L 或 C 寫「?」 | 刻度間隔寫死（1、5、50）或誤差寫死 1e-9，範圍一大就畫幾百幾千條，排字卡死 | 抓 bug（mixa/gen.js、gen2.js） | 已修；檢查 mixa/test/odd.js（8226 種怪寫法） |
 | B115 | 默默教錯 | 中 | note／title／unit／formula 寫成 true 時圖上印「true」；圓的 formula:true 變成 f(x)＝true 的積分圖 | 文字欄沒擋開關值，別名又把 formula 改成函數 | 抓 bug（sbe/sb.js flagIn） | 已修；檢查 odd.js、asked.js |
+| B116 | 默默教錯 | 高 | 給了輸入的正反器、數據卡（95 ＋ %）、根軌跡被換成一行字；正反器只給 3、4 個位元卻畫滿 6 格；反應平衡初始濃度差很多時算到爆掉；向量正交化大數字時格線密到看不見 | 「數字沒用到」的防呆看不到元件動態讀的欄位，誤判後整張圖不畫；時間步長寫死 | 抓 bug（sbe/sb.js drawP、mixa/figs.js、gen.js、gen2.js） | 已修：先拿掉那個欄位重畫比對，圖一樣才算沒用到；檢查 asked.js |
+| B117 | 默默教錯 | 高 | 曲線圖上標的點和線常常不見：只寫 x、寫 marks／point、寫「A(2,4)」、點在沒有的曲線名上、vline／hline／漸近線 | 元件只認 at 和 on 兩種寫法，其他跳過也不報 | 抓 bug（mixa/asked.js） | 已修；檢查 asked.js |
