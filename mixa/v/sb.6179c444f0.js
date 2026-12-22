@@ -116,7 +116,8 @@
   const yld = (() => { let t = performance.now(); const mc = new MessageChannel(), q = []; mc.port1.onmessage = () => { const r = q.shift(); if (r) r(); };
     return () => { if (performance.now() - t < 12) return null; return new Promise(r => { q.push(() => { t = performance.now(); r(); }); mc.port2.postMessage(0); }); }; })();
   SB.yld = yld;
-  const R = {}; SB.R = R;   /* 外掛面板（MIX A 的 kin＝Kinema 元件）從這裡加 */
+  /* 每個元件（含後來外掛、包裝的）認得哪些參數名字：登記時把函式留下，用到才從原始碼找 p.xxx（synP 用） */
+  const RSRC = {}, RNM = {}, R = new Proxy({}, { set(t, k, f) { t[k] = f; if (typeof f === 'function') { (RSRC[k] = RSRC[k] || []).push(f); delete RNM[k]; } return true; } }); SB.R = R; const RXN = {}, RDL = {}; SB.pname = (k, L, to) => { (RXN[k] = RXN[k] || new Set()); (L || []).forEach(x => RXN[k].add(x)); if (to) RDL[k] = to; delete RNM[k]; };   /* 名字不是寫成 p.xxx 的（別名表）用 SB.pname 補 */   /* 外掛面板（MIX A 的 kin＝Kinema 元件）從這裡加 */
   R.tex = async (p) => {   // 式子：LaTeX（含 \ce 化學式），每行一個 key
     const d = document.createElement('div'); d.style.cssText = 'display:inline-block;padding:6px 10px';
     const lines = ((() => { const q = p.src ?? p.tex ?? p.expr ?? p.eq ?? p.rows ?? p.lines ?? p.eqs ?? p.steps ?? p.items ?? ''; return Array.isArray(q) ? q.map(x => x && typeof x === 'object' && x.t == null ? String(x.tex ?? x.src ?? x.eq ?? x.expr ?? x.label ?? '') : x) : String(q).split('\n'); })()).filter(ln => ln != null && String(typeof ln === 'string' ? ln : ln.t ?? '').trim());   /* 模型偶爾寫 tex/expr/eq 或漏給 src：以前畫出「undefined」 */
@@ -227,7 +228,7 @@
             if (!inn(y) && (y > hi) !== (yq > hi)) { put(...edge(xq, yq, x, y).map((v, i) => i ? (yq > hi ? hi : lo) : xq + (x - xq) * ((yq > hi ? hi : lo) - yq) / (y - yq))); put(xq + (x - xq) * ((y > hi ? hi : lo) - yq) / (y - yq), y > hi ? hi : lo); end(); continue; } }
         if (inn(y)) put(x, y); } end();
       const path = el('path', { 'clip-path': `url(#${clipId})`, d: segs.map(s => 'M' + s.map(q => q.map(v => v.toFixed(1)).join(',')).join(' L')).join(' '), stroke: col, 'stroke-width': 4, 'stroke-linejoin': 'round', 'stroke-linecap': o.c.dash ? 'butt' : 'round', fill: 'none', 'stroke-dasharray': o.c.dash ? '9 7' : '' }, g);
-      path.dataset.pts = JSON.stringify(segs.flat());
+      path.dataset.pts = JSON.stringify(segs.flat()); path.dataset.box = [m.l, m.t, pw - m.l - m.r, ph - m.t - m.b].join();
       if (o.c.label) { const vis = segs.flat().filter(q => q[1] > m.t + 10 && q[1] < ph - m.b - 10); const q = vis[Math.round(vis.length * (o.c.labelAt ?? .92)) - 1] || vis[vis.length - 1] || [pw - m.r, m.t];
         const t = el('text', { x: q[0] + 6, y: q[1] - 10, 'font-size': 21, fill: col, 'font-weight': 750, 'data-label': 1, 'data-ax': q[0], 'data-ay': q[1] }, g); t.textContent = o.c.label; } });
     // 先算所有點的資料座標（曲線上的點、交點），之後線可以引用點名
@@ -725,6 +726,7 @@
   }
   /* 把一塊面板裡「要給學生看的內容」全部收出來（不管老師用什麼欄位名稱）；有標籤又有數值的合成「標籤：數值」 */
   const GSKIP = /^(kind|id|as|color|c|style|layout|icon|k|hl|dir|lang|cap|answer|ans|show|type|mode|op|algo|algorithm|shape|body|focus|size|w|h|at|x|y|r|from|to|state|ok|trace|grid|curves|fns|f|expr|src)$/;
+  const kv = p => Object.keys(p).filter(k => !/^(kind|id|as|w|h|at|span|hl|color|style)$/.test(k) && /^[-\d.]+[^\s]{0,8}$/.test(String(p[k]))).slice(0, 5).map(k => k.replace(/_/g, ' ') + ' = ' + p[k]);   /* 只有數字、畫不出圖時，至少把題目的數字寫出來 */
   function gist(p) { const L = [], seen = new Set(); const put = s => { s = String(s).trim(); if (s && s.length <= 90 && L.length < 8 && !seen.has(s) && !/^[\s\d.,:;#()[\]{}|\\/<>=+*^_-]*$/.test(s) && !/^#?[0-9a-f]{6}$/i.test(s)) { seen.add(s); L.push(s); } };
     const go = (v, d) => { if (v == null || d > 4 || typeof v === 'boolean') return; if (typeof v !== 'object') { put(v); return; } if (Array.isArray(v)) { if (v.length > 1 && v.length <= 6 && v.every(x => typeof x === 'string' || typeof x === 'number') && d > 1) { put(v.join('　')); return; } v.forEach(x => go(x, d + 1)); return; }
       const lb = v.label ?? v.name ?? v.title ?? v.term ?? v.t ?? v.k, vl = v.value ?? v.v ?? v.val ?? v.note ?? v.def ?? v.desc; if (lb != null && vl != null && typeof lb !== 'object' && typeof vl !== 'object') { put(lb + '：' + vl + (v.unit || (typeof vl === 'number' && p.unit) || '')); return; }
@@ -744,6 +746,14 @@
         else if (typeof v === 'string') { if (!NKEY.test(k) || (plot && /^(from|to)$/.test(k))) q[k] = nkey(k, v); } } return q; };
     const deep = o => Array.isArray(o) ? (o.length > 1 && o.every(x => typeof nstr(x) === 'number') ? o.map(nstr) : o.map(deep)) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, /^(ang|angle|len|deg|dist|r|x|y|dx|dy)$/.test(k) ? nstr(v) : deep(v)])) : o;
     p = go(p, 0); return p.kind === 'geo' ? deep(p) : p; }
+  /* 參數名字寫得不一樣（speed／v0、theta／angle、mass／m）：以前元件沒讀到就默默用預設數字，畫出來的不是老師出的題目。
+     做法：元件的程式裡讀了哪些名字就是它認得的；老師給了它不認得的，換成它認得、又還沒給的同義名字。 */
+  const SYN = ['work_function workFunction phi φ W 功函數', 'semi_major semiMajor semi_major_axis a 半長軸', 'rate_constant rateConstant k 速率常數', 'acid acid_conc Ca 酸濃度', 'base base_conc Cb 鹼濃度', 'primary N1 turns1 n1 一次側', 'secondary N2 turns2 n2 二次側', 'trials n times 次數', 'volume vol V Va v 體積', 'area A S 面積', 'field B E 場', 'distance L D screen 距離', 'displacement x A 位移', 'v v0 v1 speed velocity vel initial_velocity initialVelocity initial_speed 初速 速度 速率', 'angle ang theta θ deg degree degrees tilt incline slope launch_angle angle1 theta1 θ1 a1 角度 仰角 傾角 入射角', 'm mass m1 質量', 'M mass_big m2', 'h height H h0 y0 高度 高', 'L l length len rope 長度 繩長', 'r radius R rad 半徑', 'T temp temperature 溫度', 'T period 週期', 'f freq frequency f0 頻率', 'lambda wavelength λ wl 波長', 'n count N num number 個數 項數', 'mu μ friction muk mu_k mus coefficient coeff 摩擦係數', 'A amp amplitude 振幅', 'k spring_constant springConstant stiffness K 彈性係數', 'V voltage volt volts vs Vs U emf 電壓', 'I current i amps 電流', 'R resistance ohm ohms r 電阻', 'C capacitance cap_value 電容', 'L inductance 電感', 'P pressure p 壓力', 'P power 功率', 'd distance separation spacing gap_distance 距離 間距', 'q charge Q 電荷 電量', 'g gravity 重力加速度', 't time 時間', 'w width b base 寬 底', 'E energy 能量', 'do object_distance objectDistance dobj u p so 物距', 'f focal focal_length focalLength 焦距', 'F force 力', 'a acceleration acc accel 加速度', 'n1 index1 n_1', 'n2 index2 n_2', 'm1 mass1 m_1', 'm2 mass2 m_2', 'v1 u1 v_1 speed1', 'v2 u2 v_2 speed2', 'q1 charge1 q_1', 'q2 charge2 q_2', 'R1 r1 R_1', 'R2 r2 R_2', 'half halflife half_life halfLife t_half T_half t12 T12 半衰期', 'n0 N0 initial A0 初始量', 'rho density ρ 密度', 'B field magnetic_field magneticField 磁場', 'wn omega_n omegan ωn wn0 natural_frequency', 'zeta damping ζ xi damping_ratio 阻尼比', 'omega w ω angular_velocity angular_frequency 角速度 角頻率', 'mean mu μ average 平均 平均數', 'sd sigma σ std stdev stddev 標準差', 'p prob probability 機率', 'principal P 本金', 'years n t year 年數', 'rate r 利率', 'x0 point at a 切點', 'f fn expr function func equation formula y 函數', 'data values nums numbers list array 數據 資料', 'matrix A M mat 矩陣', 'angle theta θ theta0 θ0 A 擺角'].map(s => s.split(' '));
+  const META = /^(kind|id|as|title|name|label|cap|caption|note|unit|units|color|colors|style|w|h|at|span|size|hl|show|mode|type|dir|layout|dur|desc|description|text|k|_m|answer|animate|animated|grid|axis|legend|theme|lang|focus|width|height)$/;
+  const pnames = (k, dep = 0) => RNM[k] || (RNM[k] = (() => { const o = new Set(RXN[k] || []); RNM[k] = o; if (RDL[k] && RDL[k] !== k) pnames(RDL[k], dep + 1).forEach(x => o.add(x)); (RSRC[k] || []).forEach(f => { const t = Function.prototype.toString.call(f); for (const m of t.matchAll(/\bp0?\s*\.\s*([A-Za-z_λμθφρσωζ]\w*)/g)) o.add(m[1]); for (const m of t.matchAll(/\bp0?\[['"]([^'"]+)['"]\]/g)) o.add(m[1]); for (const m of t.matchAll(/\{([^{}=]*)\}\s*=\s*p\b/g)) m[1].split(',').forEach(x => o.add(x.split(':')[0].trim())); if (dep < 4) for (const m of t.matchAll(/\bR\.([a-z]\w*)\s*\(/g)) if (m[1] !== k && RSRC[m[1]] && m[1] !== 'text') pnames(m[1], dep + 1).forEach(x => o.add(x)); }); return o; })());
+  function synP(p) { if (!p || !R[p.kind] || /^(kin|svg|text|code|tex|music|scene|lab|table|card)$/.test(p.kind)) return p; const N = pnames(p.kind); if (!N.size) return p; const un = Object.keys(p).filter(k => p[k] != null && !N.has(k) && !META.test(k)); if (!un.length) return p;
+    const q = { ...p }, left = [], nz = x => x.replace(/[_\s]/g, '').toLowerCase(), free = z => q[z] == null && N.has(z); for (const k of un) { const c = (k.length > 1 && [...N].find(z => z.length > 1 && z !== k && free(z) && nz(z) === nz(k))) || SYN.filter(g => g.includes(k)).flat().find(z => z !== k && free(z)); if (c) { q[c] = p[k]; SB.issues.push({ kind: 'alias', panel: p.id, msg: p.kind + '.' + k + ' → ' + c }); } else left.push(k); }
+    if (left.length) SB.issues.push({ kind: 'unused', panel: p.id, msg: p.kind + ' 沒用到 ' + left.join('、') }); return q; }
   async function renderPanel0(p) {
     if (p && p.kind !== 'kin' && p.kind !== 'svg') p = halfAll(p);
     p = numIn(p);
@@ -754,11 +764,11 @@
       if (p.body == null && p.def == null && p.sub == null && typeof p.text === 'string' && typeof (p.title ?? p.term ?? p.name) === 'string') p = { ...p, body: p.text };   /* 標題和內文都有（案例、提示）：以前只留下標題 */
       const S = v => (v == null || typeof v === 'boolean' ? [] : Array.isArray(v) ? v.flatMap(S) : typeof v === 'object' ? S(v.text ?? v.label ?? v.title ?? v.name ?? v.def) : [String(v)]), k0 = p.kind, head = S(p.term ?? p.title ?? p.text ?? p.quote ?? p.name ?? p.label ?? p.q)[0], sub = S(p.sub ?? p.def ?? p.note ?? p.body ?? p.desc ?? p.from ?? p.author ?? p.source), pts = S(p.items ?? p.points ?? p.lines ?? p.steps), src = S(p.src ?? p.want);
       if (head && (sub.length || pts.length) && R.card) p = { ...p, kind: 'card', term: head, def: sub.join('，'), points: pts, ...(/quote|poem|verse/.test(k0) ? { style: 'quote', def: '', from: sub[0] } : {}) };
-      else { const L = [...src, ...(head ? [head] : []), ...sub, ...pts]; const G2 = L.length ? L : gist(p); p = { ...p, kind: 'text', src: G2.length ? G2 : [p.cap || ''] }; } }
-    let node; try { node = await Promise.race([(R[p.kind] || R.text)(p), new Promise((_, no) => setTimeout(() => no(new Error('畫太久（超過 6 秒）')), 6000))]); }   /* 任何一塊畫不出來都不能卡住整段播放 */ catch (e) { SB.issues.push({ kind: 'render', panel: p.id, msg: String(e.message || e) }); console.warn('render', p.kind, e);
+      else { const L = [...src, ...(head ? [head] : []), ...sub, ...pts]; const G2 = L.length ? L : gist(p); p = { ...p, kind: 'text', src: G2.length ? G2 : kv(p).length ? kv(p) : [p.cap || ''] }; } }
+    let node; try { node = await Promise.race([(R[p.kind] || R.text)(synP(p)), new Promise((_, no) => setTimeout(() => no(new Error('畫太久（超過 6 秒）')), 6000))]); }   /* 任何一塊畫不出來都不能卡住整段播放 */ catch (e) { SB.issues.push({ kind: 'render', panel: p.id, msg: String(e.message || e) }); console.warn('render', p.kind, e);
       /* 12/21：以前顯示「（畫不出來）」給學生看。改成把這塊要講的字（標題、名詞、標籤）整理成重點卡；連字都沒有才留空 */
       const words = []; const seen = new Set(); const pick = (v, d) => { if (words.length >= 5 || d > 3 || v == null) return; if (typeof v === 'string') { const t = v.trim(); if (t && t.length <= 60 && !/^[#\d.\s,:;=+\-*/^()[\]{}<>|\\]*$/.test(t) && !/^(flowchart|graph|stateDiagram|sequenceDiagram)/i.test(t) && !seen.has(t)) { seen.add(t); words.push(t); } return; } if (Array.isArray(v)) { v.forEach(x => pick(x, d + 1)); return; } if (typeof v === 'object') for (const k of ['title', 'term', 'label', 'name', 'def', 'text', 't', 'items', 'cols', 'steps', 'points', 'src', 'f', 'fn', 'expr']) if (k in v) pick(v[k], d + 1); };
-      if (p.cap) seen.add(String(p.cap).trim()); pick(p, 0); if (!words.length) for (const k of Object.keys(p)) if (words.length < 5 && !/^(kind|id|as|w|h|at|span|hl|color|style)$/.test(k) && /^[-\d.]+[^\s]{0,6}$/.test(String(p[k]))) words.push(k + ' = ' + p[k]);
+      if (p.cap) seen.add(String(p.cap).trim()); pick(p, 0); if (!words.length) words.push(...kv(p));
       if (words.length) { try { node = await R.text({ src: words }); } catch (e2) { node = null; } }
       if (!node) { node = document.createElement('div'); node.className = 'err'; node.style.cssText = 'width:40px;height:20px'; } }
     /* 認得的種類但欄位名稱對不上：以前是一張空白卡片（沒有報錯）→ 把內容收出來寫成文字 */
@@ -1238,7 +1248,7 @@
             tween(.75, p => e.setAttribute('transform', `translate(${dx / kk * (1 - p)},${dy / kk * (1 - p)}) ${base}`), 0, glide);
           } else { const kk = s; tween(.75, p => e.style.transform = `translate(${dx / kk * (1 - p)}px,${dy / kk * (1 - p)}px)`, 0, glide); } }
         const pth = e.tagName === 'path' ? e : e.querySelector && e.querySelector('path[data-pts]'); const op = old && oldMap.get(k); const opth = op && (op.tagName === 'path' ? op : op.querySelector && op.querySelector('path[data-pts]'));
-        if (pth && opth && pth.dataset.pts && opth.dataset.pts && pth.dataset.pts !== opth.dataset.pts) morphPath(pth, JSON.parse(opth.dataset.pts), JSON.parse(pth.dataset.pts));
+        if (pth && opth && pth.dataset.pts && opth.dataset.pts && pth.dataset.pts !== opth.dataset.pts) morphPath(pth, reBox(JSON.parse(opth.dataset.pts), opth.dataset.box, pth.dataset.box), JSON.parse(pth.dataset.pts));
         else if (oldSig.get(k) !== sig(e) && !(Math.abs(dx) + Math.abs(dy) > 1) && !e.__morphed) { const ot = opT(e); e.style.opacity = 0; tween(.4, p => e.style.opacity = p * ot, 0, out); }
       } else allDraw.push(e);
     }
@@ -1306,8 +1316,10 @@
     const ot = opT(e); e.style.opacity = 0; tween(.45, p => e.style.opacity = p * ot, delay, out);
   }
   /* 曲線變形：同一個 x 的高度從舊的滑到新的。照新曲線原本的分段畫，畫完還原成原本的路徑（以前把每一段接成一條，1/x、tan x 會多出連接線） */
+  /* 圖的框變大變小時（例如下面多一張題目卡），舊曲線的點要先換算到新的框。以前直接拿舊像素去對，寬圖縮成窄圖時中間會斷成一個直角缺口 */
+  const reBox = (pts, o, n) => { if (!o || !n || o === n) return pts; const [l0, t0, w0, h0] = o.split(',').map(Number), [l1, t1, w1, h1] = n.split(',').map(Number); return w0 > 0 && h0 > 0 && w1 > 0 && h1 > 0 ? pts.map(q => [l1 + (q[0] - l0) * w1 / w0, t1 + (q[1] - t0) * h1 / h0]) : pts; };
   function morphPath(pth, a, b) { const d1 = pth.getAttribute('d') || '', S = d1.split('M').filter(q => q.trim()).map(q => q.split(/\s*L\s*/).map(v => v.trim().split(',').map(Number))); if (a.length < 2 || !S.length) return;
-    const old = x => { let lo = 0, hi = a.length - 1; if (x < a[0][0] || x > a[hi][0]) return null; while (hi - lo > 1) { const c = (lo + hi) >> 1; if (a[c][0] <= x) lo = c; else hi = c; } const w = a[hi][0] - a[lo][0]; return w > 0 ? a[lo][1] + (a[hi][1] - a[lo][1]) * (x - a[lo][0]) / w : a[lo][1]; }, Y0 = S.map(g => g.map(q => old(q[0]) ?? q[1]));
+    const old = x => { let lo = 0, hi = a.length - 1; if (x < a[0][0] || x > a[hi][0]) return null; while (hi - lo > 1) { const c = (lo + hi) >> 1; if (a[c][0] <= x) lo = c; else hi = c; } const w = a[hi][0] - a[lo][0]; return w > 0 ? a[lo][1] + (a[hi][1] - a[lo][1]) * (x - a[lo][0]) / w : a[lo][1]; }, Y0 = S.map(g => g.map(q => old(q[0]) ?? q[1])); if (S.every((g, i) => g.every((q, k) => Math.abs(q[1] - Y0[i][k]) < .6))) return;
     tween(.9, p => pth.setAttribute('d', p >= 1 ? d1 : S.map((g, i) => 'M' + g.map((q, k) => q[0].toFixed(1) + ',' + (Y0[i][k] + (q[1] - Y0[i][k]) * p).toFixed(1)).join(' L')).join(' '))); }
   function drawFocus(F, quiet) {
     hl.innerHTML = ''; const sr = stage.getBoundingClientRect();

@@ -2806,7 +2806,7 @@
     if (/chart|graph|plot/.test(n)) { if (p.fns || p.curves || p.f || H(p.points)) return as('plot'); if (H(p.items || p.data || p.values) || H(p.series)) return as('bars'); }
     if (H(p.items) && p.items.length > 1 && p.items.every(x => x && typeof x === 'object' && isFinite(parseFloat(x.value ?? x.v)))) return as('bars'); if (H(p.events)) return { ...as('timeline'), items: p.events }; if (H(p.steps)) return { ...as('steps'), items: p.steps }; if (p.tex || p.latex) return { ...as('tex'), src: p.tex || p.latex };
     return null; };
-  Object.entries(AL).forEach(([k, t]) => { if (R[k] || !R[t]) return; R[k] = p => { const q = { ...p, kind: t, as: k };   /* as：模型原本寫的種類名（standing_wave、mirror 也帶著意思） */
+  Object.entries(AL).forEach(([k, t]) => { if (R[k] || !R[t]) return; if (SB.pname) SB.pname(k, [], t); R[k] = p => { const q = { ...p, kind: t, as: k };   /* as：模型原本寫的種類名（standing_wave、mirror 也帶著意思） */
       if (t === 'text' || t === 'tex') q.src = toSrc(p); if (t === 'graph' && !p.src) return /flow/.test(k) && !arr(p.nodes).length && !arr(p.edges || p.links || p.arrows).length && arr(p.steps || p.items).length > 1 ? R.steps({ ...p, kind: 'steps', items: p.steps || p.items }) : arr(p.nodes).length || arr(p.edges || p.links || p.arrows).length ? R.graph(q) : p.root || p.children ? R.tree({ ...p, kind: 'tree' }) : R.text({ ...p, src: toSrc(p) }); if (t === 'plot' && !p.curves && p.f) q.curves = [{ id: 'f', f: p.f, label: p.label }];
       if (t === 'card' && !p.title) q.title = p.term || p.word || p.name || p.label; return R[t](q); }; });
 

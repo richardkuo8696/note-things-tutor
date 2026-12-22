@@ -127,6 +127,8 @@ const WAIT_RE = /(^|[。！？!?\n])\s*[^。！？!?\n]*(學生|使用者|對方
    整句講到工具名稱、request、「畫面上要寫／畫」的就不是給學生聽的，拿掉（正式版不套用） */
 const TOOL_RE = /(^|[。！？!?\n])[^。！？!?\n]*(呼叫\s*(show|topic|read|cloud|search|ask|clear|工具)|\brequest\b|畫面上要(寫|畫|放|顯示|出現)|工具結果|tool_?(use|result)|show\s*[（(])[^。！？!?\n]*[。！？!?]?/gi;
 const speakable = t => { t = String(t); if (VAR()) t = t.replace(TOOL_RE, '$1'); t = t.replace(STAGE_RE, '').replace(META_RE, '').replace(WAIT_RE, '$1$6').replace(/\{=[^{}]*\}?/g, '').replace(/[{}]/g, ''); if (window.__vlab) { t = t.replace(/\\([a-zA-Z]+)/g, (m, c) => LTX[c] !== undefined ? LTX[c] : ''); ALIAS().forEach(([a, b]) => { t = t.split(a).join(b); }); }
+  /* 去掉 Markdown 記號前先看是不是算式：3*5 不能變 35、3~5 天不能變三十五天 */
+  t = t.replace(/(\d\s?)\*(?=\s?\d)/g, '$1×').replace(/(\d\s?)~(?=\s?\d)/g, '$1～').replace(/(^|[^|])\|([A-Za-z0-9+\-−^²³ ]{1,12})\|(?!\|)/g, '$1$2 的絕對值');
   t = speakZH(t.replace(/[*#`|~]/g, '').replace(/\$+/g, '').replace(/\\[a-zA-Z]+/g, '').replace(/[\u{1F000}-\u{1FAFF}☀-➿]/gu, '')).text.replace(/([\u3400-\u9fff])[ \t]+(?=[\u3400-\u9fff])/g, '$1');   /* 12/21：數字轉中文後前後留的空格（「做功 六十 焦耳」）拿掉，避免念的時候在那裡停頓 */
   return (window.__vlab ? LS.get('vlab_simp', '0') : LS.get('tri_simp', '1')) === '1' ? Array.from(t, c => T2S.get(c) || c).join('') : t; };
 const norm = t => String(t).replace(/[\s\p{P}\p{S}]/gu, '');
@@ -1038,7 +1040,7 @@ class TriLive extends EventTarget {
     const n = norm(text);
     const askQ = MSYNC() ? this.lastAsk() : '', waiting = !!askQ || !!(this.cont && this.cont.pending), tool4 = NEEDTOOL_RE.test(askQ);   /* 老師剛問「要不要出練習題到平板？」，學生說好 → 要工具，交給大腦 */
     const contK = MSYNC() && (CONT_RE.test(text) ? (FAST() ? 'cont' : '') : OKRE.test(n) && FASTOK() && !tool4 ? 'ok' : '');
-    const shortA = !contK && MSYNC() && FASTSHORT() && n.length > 0 && n.length < 4 && waiting && !tool4 && !NEEDTOOL_RE.test(text) && !CMD_RE.test(n) && !OKRE.test(n) && !isFiller(text);
+    const shortA = !contK && MSYNC() && FASTSHORT() && n.length > 0 && n.length < 4 && waiting && !tool4 && !NEEDTOOL_RE.test(text) && (!CMD_RE.test(n) || /^(不是|沒有)./.test(n)) && !OKRE.test(n) && !isFiller(text);
     const doIt = !contK && MSYNC() && FASTSHORT() && !tool4 && n.length < 4 && DO_RE.test(n);
     if (contK) { const id = 'fd' + Date.now().toString(36); T.wait[id] = () => { delete T.wait[id]; }; this.watchBoard(T);
       T.fdNar = this.narExpect(T); T.fdSync = true; T.shows = 1; T.lat.plan = now(); Log.add('第一張圖', '快速接著教：跳過大腦，直接交給分鏡老師（' + (contK === 'ok' ? '學生說「' + text.slice(0, 12) + '」' : '自動接著教') + '）');
