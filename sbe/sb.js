@@ -1057,7 +1057,7 @@
      ・其他的排進右邊一欄（直式畫面：由上往下疊），同一欄左右邊切齊、間距固定；已經在欄裡的不動，新加入的接在下面
      ・題目卡橫放在主角下面，和主角同寬，圖不用讓位
      ・卡片填滿自己的格子，內容置中 */
-  const FLOOR = () => AREA.h < 420 ? 7.5 : 13.5;   /* 整張圖看得到比字大重要：手機橫向很矮，寧可字小一點也不要裁掉半張圖 */
+  const FLOOR = () => AREA.h < 420 ? 7.5 : AREA.w < 1100 ? 10.5 : 13.5;   /* 整張圖看得到比字大重要：手機橫向很矮，寧可字小一點也不要裁掉半張圖 */
   function compose(items, prev) {
     if (!items.length) return { ok: true, name: '0', res: [] };   /* 這一格只講話、沒有面板（或前面的都收掉了）：以前整段會載入失敗 */
     const A = AREA, g = A.h < 420 ? 12 : 18, fl = FLOOR(), tMin = A.h < 420 ? 11 : 16 /* 輔助文字最小字級 */, land = A.w >= 760 && A.w > A.h * .95 /* 平板直拿（800×1200）也算直式：主角滿寬在上，其他排下面 */, ask = items.length > 1 ? items.find(i => i.ask) : null, fig = items.some(i => !i.ask && !i.txt && i.w < i.h * 2.6), rest = items.filter(i => i !== ask), P2 = 2 * PAD, FG0 = rest.filter(i => !i.txt && !i.words && i.w < i.h * 2.6).sort((a, b) => b.seq - a.seq)[0] /* 這一格真正的圖（曲線、地圖、電路）：步驟、對照表這類整理用的不可以搶它的位置 */; let best = null;
