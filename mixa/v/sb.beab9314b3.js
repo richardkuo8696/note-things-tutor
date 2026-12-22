@@ -825,8 +825,10 @@
     if (node.tagName.toLowerCase() === 'svg') { node.style.overflow = 'visible'; node.style.width = ''; node.style.height = ''; node.style.transform = '';
       const vb0 = node.viewBox && node.viewBox.baseVal; if (vb0 && vb0.width) { node.setAttribute('width', vb0.width); node.setAttribute('height', vb0.height); }
       if (p.kind === 'svg') fitTextInBoxes(node);
+      if (SB._wrapCaps) try { SB._wrapCaps(node); } catch (e) { SB.issues.push({ kind: 'bigtext-err', panel: p.id, msg: String(e) }); }
       if (!p._m) { if (node.getAttribute('data-placelabels')) await placeLabels(node); { const w = yld(); if (w) await w; } }   /* _m：只要大小（排版用），標籤位置等真正的長寬比決定了再擺一次就好 */
       if (!p._m) try { const r = await fixOverlaps(node, p.id); node.__ov = r.ov; node.__ov0 = r.first; } catch (e) { node.__ov = []; SB.issues.push({ kind: 'ov-err', panel: p.id, msg: String(e) }); }
+      if (!p._m && SB._bigText) try { await SB._bigText(node); } catch (e) { SB.issues.push({ kind: 'bigtext-err', panel: p.id, msg: String(e) }); }
       const fixed = node.getAttribute('data-fixed'); let bb;
       if (fixed) { const [a, b, c, d] = fixed.split(' ').map(Number); bb = { x: a, y: b, width: c, height: d };
         /* 元件自己給的畫布常比內容大（右邊、下面留一塊空白，圖就被縮小）：裁到內容外 14 為止，只裁不放大 */
@@ -904,7 +906,7 @@
     for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i], c = B[j]; if (a.t.contains(c.t) || c.t.contains(a.t)) continue; const ox = Math.min(a.x + a.w, c.x + c.w) - Math.max(a.x, c.x), oy = Math.min(a.y + a.h, c.y + c.h) - Math.max(a.y, c.y);
       if (ox > 2 && oy > a.h * .25 && oy > c.h * .25) res.push({ kind: 'text', t: c.t, t2: a.t, text: c.t.textContent.trim().slice(0, 14) + '／' + a.t.textContent.trim().slice(0, 14) }); }
     return res; }
-  SB._overlapCheck = overlapCheck;
+  SB._overlapCheck = overlapCheck; SB._textBoxes = textBoxes; SB._inkMap = inkMap; SB._fullBBox = fullBBox; SB._svgScale = svgScale;   /* 給 mixa/bigtext.js（手機放大圖裡的字）用 */
   // 偵測到重疊 → 這塊面板由引擎重畫：字在框／圈裡就把框撐大；散落的字改成可搬的標籤，整張重新找位置（不壓線、不疊字），真的沒位置才加白邊保底
   function hostOf(t, b, s) { const cx = b.x + b.w / 2, cy = b.y + b.h / 2; const root = s.getScreenCTM(); const inv = root ? root.inverse() : null; let best = null, ba = 1e18, TB = null;   /* TB：所有字的位置只量一次，不是每個框都重量 */
     s.querySelectorAll('rect,circle,ellipse').forEach(r => { if (r.closest('defs,marker,clipPath') || r.contains(t)) return; const f = r.getAttribute('fill'); if (!f || f === 'none' || r.getAttribute('data-nohost')) { if (!(r.getAttribute('stroke') && r.getAttribute('stroke') !== 'none')) return; }
@@ -1230,7 +1232,7 @@
       let P = SB.panels.get(id);
       if (!P) { const e = document.createElement('div'); e.className = 'panel'; const inner = document.createElement('div'); inner.className = 'inner'; e.appendChild(inner);
         const cap = F.cur.get(id) && F.cur.get(id).cap; if (cap) { const c = document.createElement('div'); c.className = 'cap'; if (SB.mtSet) SB.mtSet(c, cap); else c.textContent = cap; e.appendChild(c); }
-        stage.insertBefore(e, hl); P = { el: e, inner, box: { x: bx, y: by, w: bw, h: bh }, s, ox, oy, node: null, st: { x: bx, y: by, w: bw, h: bh, tx: PAD - ox * s, ty: PAD - oy * s, sx: s, sy: s } }; SB.panels.set(id, P);
+        stage.insertBefore(e, hadOld && stage.querySelector('.panel:not([data-dead])') || hl);   /* 新卡片放在舊卡片下面：舊的滑到旁邊時才不會隔著半透明的新卡片，兩張圖疊在一起 */ P = { el: e, inner, box: { x: bx, y: by, w: bw, h: bh }, s, ox, oy, node: null, st: { x: bx, y: by, w: bw, h: bh, tx: PAD - ox * s, ty: PAD - oy * s, sx: s, sy: s } }; SB.panels.set(id, P);
         Object.assign(e.style, { left: bx + 'px', top: by + 'px', width: bw + 'px', height: bh + 'px' }); e.style.opacity = 0; tween(.55, p => { e.style.opacity = Math.min(1, p * 1.6); e.style.transform = p >= 1 ? '' : `translateY(${(1 - p) * 18}px) scale(${.95 + .05 * back(p)})`; }, order * .22 + (hadOld ? .08 : 0), out); }   /* 新面板：淡入＋微微浮上來 */
       else { /* 舊面板換位置／換大小：框和裡面的圖用同一段時間、同一條曲線一起走。st＝這一刻的框與內容縮放 */
         const st1 = { x: bx, y: by, w: bw, h: bh, tx: PAD - ox * s, ty: PAD - oy * s, sx: s, sy: s }, st0 = P.at || P.st || st1, mv = P.mv = {}, nw = F.rendered[id] && !(P.node && P.node.__src === F.rendered[id].node), whole = nw && P.node && P.spec === JSON.stringify(F.cur.get(id)) && P.rw > 0 && P.rh > 0; P.st = st1;
@@ -1285,7 +1287,7 @@
     const svgs = q => [...(q.tagName === 'svg' ? [q] : []), ...q.querySelectorAll('svg')].filter(v => !v.ownerSVGElement), T0 = keepT && old ? svgs(old).map(v => { try { return v.getCurrentTime(); } catch (_) { return 0; } }) : null;
     inner.appendChild(node); if (T0) svgs(node).forEach((v, i) => { try { v.setCurrentTime(T0[i] || 0); } catch (_) { } });   /* 只是框變了、內容沒變：動畫接著原本的時間走，不要整張空白再從頭畫一次 */
     P.node = node; inner.style.transform = old && fr ? tf4(fr.a0) : tf(s, P.ox || 0, P.oy || 0);   /* 量位置時就用「起點」的縮放：以前用終點的縮放量、卻從起點的縮放開始動，每個東西都差一截，曲線跟座標軸錯開、跑出框 */
-    if (old && fr && fr.whole) {  tween(.22, p => ghost.style.opacity = 1 - p); SB.tweens.push({ t0: SB.time + .24, dur: .01, fn: p => { if (p >= 1) ghost.remove(); } }); return; }   /* 內容沒變：整張圖當一個整體縮放，裡面的東西不各自動、也不重畫 */
+    if (old && fr && fr.whole) { ghost.remove(); return; }   /* 舊的那份立刻拿掉：新的一份從同一個位置、同樣大小接著走；以前慢慢淡出，標題和曲線的名字會疊成兩份 */   /* 內容沒變：整張圖當一個整體縮放，裡面的東西不各自動、也不重畫 */
     const cut = old && fr && fr.kz < .92 && ![...keyed(node).keys()].some(k => oldPos.has(k) && !k.startsWith('tx:'));   /* 舊的比較大、又對不到同一個東西：先收掉舊的再讓新的進來，不要大小兩份疊在一起 */
     if (cut) { node.style.opacity = 0; tween(.22, p => node.style.opacity = p >= 1 ? '' : p, .1, out); }
     if (ghost) { const g = ghost; tween(cut ? .14 : .3, p => g.style.opacity = 1 - p); SB.tweens.push({ t0: SB.time + .32, dur: .01, fn: p => { if (p >= 1) g.remove(); } }); }
@@ -1319,8 +1321,10 @@
     }
     // 沒對到的：依文件順序一筆一筆畫出來
     const loose = [...node.querySelectorAll('path,line,polyline,polygon,circle,ellipse,rect,text,.texl,td,th,div[data-k]')].filter(e => !e.closest('defs,marker,[data-late]') && ![...newMap.values()].some(m => oldPos.has(m.dataset ? m.dataset.k : '') && m.contains(e)));
-    const nItems = loose.length; const span = Math.min(2.2, .5 + nItems * .03);
-    loose.forEach((e, i) => { const d = order * .3 + span * i / Math.max(1, nItems); drawOn(e, d); });
+    /* 座標軸和格線跟著卡片一起淡入，曲線才接著畫：以前格線、軸線也排隊一筆一筆描，新卡片會空白半秒多 */
+    const isAx = e => e.closest && e.closest('[data-k="axes"],[data-k="grid"]'), axs = loose.filter(isAx), ink = axs.length ? loose.filter(e => !isAx(e)) : loose; axs.forEach(e => { const ot = opT(e); e.style.opacity = 0; tween(.35, p => e.style.opacity = p >= 1 ? '' : p * ot, order * .22, out); });
+    const nItems = ink.length; const span = Math.min(2.2, .5 + nItems * .03);
+    ink.forEach((e, i) => { const d = order * .3 + (axs.length ? .15 : 0) + span * i / Math.max(1, nItems); drawOn(e, d); });
     /* data-late：畫完才淡入的一層（例如電路的電流流動小點），不跟著描線 */
     node.querySelectorAll('[data-late]').forEach(e => { if ([...newMap.values()].some(m => oldPos.has(m.dataset ? m.dataset.k : '') && m.contains(e))) return; e.style.opacity = 0; tween(.6, p => e.style.opacity = p >= 1 ? '' : p, order * .3 + span + .15, out); });
   }
