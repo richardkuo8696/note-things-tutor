@@ -120,6 +120,8 @@
     '',
     /* App 外框裡：風格統一在筆記設定調，學習頁左欄的主題鍵收掉；自訂風格的底色、首頁光暈、強調色 */
     'html.u2shell body.ui2 #rail button[title=主題]{display:none!important}',
+    /* 自訂顏色沒有 skin.js 那份風格表：選單、設定、麥克風要跟著他選的紙色和重點色，不要灰黑或死白 */
+    'html[data-u2look=custom] body.ui2[data-theme]{--pane:var(--u2s1)!important;--surf:var(--u2s1)!important;--railbg:var(--u2s1)!important;--ctl-bg:var(--u2s2)!important;--ctl-bg-h:var(--u2s1)!important;--line:var(--u2hair)!important;--ink:var(--u2ink)!important;--c-ink:var(--u2ink)!important;--mut:var(--u2mut)!important;--accent:var(--u2acc)!important;--on-accent:var(--u2on)!important}' +
     'html[data-u2look] body.ui2{background:var(--u2bg)!important}html[data-u2look] body.ui2 #idle{background:transparent!important}',
     'html[data-u2look] #u2Aur i:nth-child(1){background:radial-gradient(closest-side,var(--u2c1),transparent)!important}html[data-u2look] #u2Aur i:nth-child(2){background:radial-gradient(closest-side,var(--u2c2),transparent)!important}html[data-u2look] #u2Aur i:nth-child(3){background:radial-gradient(closest-side,var(--u2c3),transparent)!important}',
     'html[data-u2look] body.ui2 #idle h1::after,html[data-u2look] body.ui2 .ntTitle::after{background:var(--u2acc)!important}',
@@ -202,6 +204,7 @@
     if (base) { delete H.dataset.u2look; ['--u2bg', '--u2acc', '--u2c1', '--u2c2', '--u2c3'].forEach(k => R.removeProperty(k)); return; }
     H.dataset.u2look = P.id;
     R.setProperty('--u2bg', P.bg); R.setProperty('--u2acc', P.g2);
+    ['s1', 's2', 'ink', 'mut', 'on'].forEach(k => R.setProperty('--u2' + k, P[k])); R.setProperty('--u2hair', P.dark ? 'rgba(255,255,255,.1)' : hex(P.ink, .12));   /* 自訂風格用，見下面 u2look=custom */
     R.setProperty('--u2c1', hex(P.g1, P.dark ? .2 : .24)); R.setProperty('--u2c2', hex(P.g2, P.dark ? .16 : .2)); R.setProperty('--u2c3', hex(P.ink, P.dark ? .07 : .06));
   };
   /* 分鏡舞台跟著風格（12/20 Richard 截圖：米色風格上課時舞台還是一大塊白）。

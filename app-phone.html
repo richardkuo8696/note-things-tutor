@@ -386,7 +386,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1727）
+/* Note Things Beta：三段式語音轉接層（build 1222.1734）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -516,6 +516,62 @@ function speakZH(src) {
   map[s.length] = out.length;
   return { text: out, map }; }
 
+/* 念稿第一步（bridge.js 的 speakable 先呼叫，再處理 LaTeX）：LaTeX 的符號指令先換成符號，不然會整個被拿掉。檢查：node mixa/test/say.js */
+const ZH_TEX = { cap: '∩', cup: '∪', in: '∈', notin: '∉', subset: '⊂', subseteq: '⊆', emptyset: '∅', varnothing: '∅', forall: '∀', exists: '∃', land: '∧', wedge: '∧', lor: '∨', vee: '∨', neg: '¬', lnot: '¬', perp: '⊥', parallel: '∥', angle: '∠', triangle: '△', therefore: '∴', because: '∵', nabla: '∇', oint: '∮', equiv: '≡', propto: '∝', cong: '≅', iff: '⇔', Leftrightarrow: '⇔', leftrightarrow: '⇔', oplus: '⊕', mid: '|', vert: '|', lvert: '|', rvert: '|', arcsin: ' arcsin ', arccos: ' arccos ', arctan: ' arctan ', sec: ' sec ', csc: ' csc ', cot: ' cot ', max: ' max ', min: ' min ', det: ' det ' };
+function preTex(t) { if (!/\\/.test(t)) return t;
+  t = t.replace(/\\[dt]?frac\s*\{\s*(d(?:\^\{?2\}?)?|\\partial(?:\s*\^\{?2\}?)?)\s*([a-zA-Z]?)\s*\}\s*\{\s*(?:d|\\partial)\s*([a-z])\s*(?:\^\{?2\}?)?\s*\}/g, (m, d, y, x) => { const D = /partial/.test(d) ? '∂' : 'd', q = /2/.test(d) ? '²' : ''; return D + q + y + '/' + D + x + q + ' '; });
+  if (/\\begin\{[a-z]*(matrix|cases|aligned|array)/.test(t)) t = t.replace(/\s*&\s*/g, '，');
+  return t.replace(/\\([a-zA-Z]+)/g, (m, c) => ZH_TEX[c] || m).replace(/\^\s*\{?\s*(?:T|\\top)\s*\}?(?![a-zA-Z])/g, 'ᵀ'); }
+
+/* 第二步：speakZH 不認得的符號先寫成話。以前這些不是整個不念，就是念成別的意思
+   （P(A|B) 念成 P(AB)、C# 念成 C、¹⁴C 念成「的十四次方 C」、J/(mol·K) 念成「除以 mol 乘 K」） */
+const PZ_U = { m: '公尺', cm: '公分', mm: '毫米', km: '公里', nm: '奈米', s: '秒', ms: '毫秒', min: '分鐘', h: '小時', hr: '小時', g: '公克', kg: '公斤', mg: '毫克', mol: '莫耳', L: '公升', mL: '毫升', J: '焦耳', kJ: '千焦耳', N: '牛頓', kN: '千牛頓', W: '瓦特', kW: '千瓦', V: '伏特', kV: '千伏特', A: '安培', mA: '毫安培', C: '庫侖', F: '法拉', H: '亨利', T: '特斯拉', K: ' K ', '°C': '攝氏度', '℃': '攝氏度', 'Ω': '歐姆', Pa: '帕', kPa: '千帕', cal: '卡', kcal: '大卡', rad: '弧度', eV: '電子伏特', Wb: '韋伯', M: ' M ' };
+const PZ_UK = Object.keys(PZ_U).sort((a, b) => b.length - a.length).join('|'), PZ_1 = '(?:' + PZ_UK + ')(?:\\^?[23]|[²³])?', PZ_M = PZ_1 + '(?:[·⋅]' + PZ_1 + ')*', PZ_D = '(?:' + PZ_1 + '|\\(' + PZ_M + '\\))';
+const PZ_RE = new RegExp('(^|[\\d⁰¹²³⁴⁵⁶⁷⁸⁹] ?|[^A-Za-z0-9²³_/·)] ?)(' + PZ_M + ')((?:/' + PZ_D + ')*)(?![A-Za-z0-9/^(²³⁻])', 'g');
+const pzOne = u => { const m = /^(.*?)\^?([23²³])?$/.exec(u), z = PZ_U[m[1]] || m[1], p = m[2] ? /[2²]/.test(m[2]) ? '平方' : '立方' : ''; return !p ? z : /尺|分$|毫米|公里|奈米|^秒/.test(z) && z !== '公分鐘' ? p + z : z + p; };
+const pzMul = s => s.split(/[·⋅]/).map(pzOne).join('');
+const PZ_EL = { H: '氫', C: '碳', N: '氮', O: '氧', U: '鈾', K: '鉀', Co: '鈷', I: '碘', Na: '鈉', P: '磷', S: '硫', Cl: '氯', Ra: '鐳', Pu: '鈽', He: '氦', Th: '釷', Fe: '鐵', Sr: '鍶', Cs: '銫', Ar: '氬', Rn: '氡', Tc: '鎝', Pb: '鉛', Po: '釙' };
+const PZ_FR = { '½': '1/2', '⅓': '1/3', '⅔': '2/3', '¼': '1/4', '¾': '3/4', '⅕': '1/5', '⅖': '2/5', '⅗': '3/5', '⅘': '4/5', '⅙': '1/6', '⅚': '5/6', '⅛': '1/8', '⅜': '3/8', '⅝': '5/8', '⅞': '7/8' };
+const PZ_SY = { '∧': ' 而且 ', '∨': ' 或 ', '¬': ' 非 ', '∀': ' 對所有 ', '∃': ' 存在 ', '∉': ' 不屬於 ', '⊂': ' 包含於 ', '⊆': ' 包含於 ', '⊃': ' 包含 ', '⊇': ' 包含 ', '∅': '空集合', '∮': '封閉積分 ', '∴': '所以 ', '∵': '因為 ', '∝': ' 正比於 ', '≅': ' 全等於 ', '⇔': ' 若且唯若 ', '↔': ' 若且唯若 ', '⊕': ' XOR ', '∘': ' 合成 ', '△': '三角形 ', '⇌': ' 可逆反應 ', '⟶': '→', 'ᵀ': ' 轉置 ', '⁺': '正' };
+const PZ_SB = { 'ₙ': ' n ', 'ᵢ': ' i ', 'ⱼ': ' j ', 'ₖ': ' k ', 'ₘ': ' m ', 'ₜ': ' t ', 'ₓ': ' x ', 'ₐ': ' a ', 'ₑ': ' e ', 'ₚ': ' p ', 'ₛ': ' s ', 'ₒ': ' o ', 'ᵣ': ' r ', '₊': '加', '₋': '減' };
+const pzSD = s => Array.from(s, c => ({ '⁻': '-' })[c] || (ZH_SUP[c] || String('₀₁₂₃₄₅₆₇₈₉'.indexOf(c)))).join('');
+function preZH(t) { t = String(t == null ? '' : t);
+  const ch = /[A-Z][a-z]?[₂-₉]|[A-Z][a-z]?[²³]?[⁺⁻]/.test(t);
+  t = t
+    /* 直線：條件機率、集合、程式的「或者」 */
+    .replace(/\b(P|Pr)\s*\(([^()|]{1,20})\|([^()|]{1,20})\)/g, (m, p, a, b) => p + '(' + a.trim() + ' 給定 ' + b.trim() + ')')
+    .replace(/\{\s*([a-zA-Z])\s*[|:]\s*/g, '{所有的 $1，滿足 ').replace(/\s*\|\|\s*/g, ' 或者 ').replace(/\s*&&\s*/g, ' 而且 ').replace(/\s*!==?\s*/g, ' 不等於 ').replace(/\s*===?\s*(?=[^=\s])/g, ' = ').replace(/<=(?!>)/g, '≤').replace(/>=/g, '≥').replace(/\b([a-z])\+\+(?!\+)/g, '$1 加加').replace(/\b([a-z])--(?!-)/g, '$1 減減')
+    .replace(/\b(TCP|AC|CPU|SSL|HTTP|CD|Linux)\/(IP|DC|GPU|TLS|HTTPS|DVD|Unix)\b|\b(I)\/(O)\b/g, (m, a, b, c, d) => (a || c) + ' ' + (b || d))
+    /* 音名升降記號（要在拿掉 # 之前） */
+    .replace(/(^|[^A-Za-z])C#(?=[^#]{0,6}(程式|語言|\.NET))/g, '$1C sharp').replace(/(程式語言|程式) ?C#/g, '$1 C sharp').replace(/(^|[^A-Za-z#])([A-G])[#♯](?![A-Za-z#])/g, '$1升 $2').replace(/(^|[^A-Za-z])([A-G])♭/g, '$1降 $2')
+    /* 日期 */
+    .replace(/(^|\D)((?:19|20)\d\d)([/-])(\d{1,2})\3(\d{1,2})(?!\d)/g, '$1$2 年 $4 月 $5 日').replace(/(^|[^\d/])(1[0-2]|[1-9])\/(3[01]|[12]\d|[1-9])(?= ?(是[^，。]{0,3}節|那天|當天|（[一二三四五六日]）|\([一二三四五六日]\)))/g, '$1$2 月 $3 日')
+    /* 九位數以上 */
+    .replace(/(^|[^\d,.])(\d{1,3}(?:,\d{3}){2,3}|[1-9]\d{4,7}0{4})(?![\d,]|\.\d)/g, (m, a, n) => { const d = n.replace(/,/g, ''); if (d.length < 9) return m; const lo = d.slice(-8).replace(/^0+/, ''); return a + d.slice(0, -8) + '億' + (lo ? (lo.length < 8 ? '零' : '') + lo : ''); })
+    /* 帶分數、分數字元、1e-3、2x3 矩陣、1 : 2 */
+    .replace(/(\d)([½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞])/g, (m, a, f) => a + ' 又 ' + PZ_FR[f]).replace(/[½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]/g, f => PZ_FR[f] + ' ').replace(/(\d)[eE]([+-]?\d{1,3})(?![\dA-Za-z])/g, (m, a, e) => a + '×10^' + e.replace('+', '')).replace(/(^|[^\d.])(\d+) ?x ?(\d+)(?![\dA-Za-z])/g, (m, a, x, y) => x === '0' ? m : a + x + '×' + y).replace(/(\d)\s+:\s+(?=\d)/g, '$1:')
+    /* 同位素、立方根 */
+    .replace(/(^|[^A-Za-z0-9)\]）⁰¹²³⁴⁵⁶⁷⁸⁹₀-₉])([⁰¹²³⁴⁵⁶⁷⁸⁹]{1,3})[₀-₉]{0,3}([A-Z][a-z]?)(?![A-Za-z])/g, (m, a, n, e) => PZ_EL[e] ? a + PZ_EL[e] + (n.length > 2 ? Array.from(pzSD(n)).map(c => ZH_DG[+c]).join('') : pzSD(n) + ' ') : m)
+    .replace(/(?:³√|∛)\s*(\([^()]+\)|[\w.]+)/g, '$1 的立方根 ').replace(/(?:⁴√|∜)\s*(\([^()]+\)|[\w.]+)/g, '$1 的四次方根 ')
+    /* 微分、偏微分、梯度、定積分 */
+    .replace(/(?:d|∂)²([a-zA-Z])\s*\/\s*(?:d|∂)([a-z])²/g, (m, y, x) => y + ' 對 ' + x + (m[0] === 'd' ? ' 的二階導數 ' : ' 的二階偏導數 ')).replace(/∂([a-zA-Z])\s*\/\s*∂([a-z])/g, '$1 對 $2 的偏導數 ').replace(/∂\s*\/\s*∂([a-z])/g, '對 $1 偏微分 ').replace(/(^|[^A-Za-z])d\s*\/\s*d([a-z])(?![a-z])/g, '$1對 $2 微分 ').replace(/∇\s*[·⋅]\s*([A-Za-z])/g, '$1 的散度 ').replace(/∇\s*×\s*([A-Za-z])/g, '$1 的旋度 ').replace(/∇²\s*([A-Za-z])/g, '$1 的拉普拉斯 ').replace(/∇\s*([A-Za-z])/g, '$1 的梯度 ').replace(/∇/g, '梯度 ')
+    .replace(/∫\s*([₀-₉]+)\s*([⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ]+)/g, (m, a, b) => '從 ' + pzSD(a) + ' 到 ' + pzSD(b) + ' 積分 ')
+    /* 三角、對數 */
+    .replace(/\b(sin|cos|tan)\s*(?:⁻¹|\^\{?-1\}?)/g, 'arc$1 ').replace(/\b(sin|cos|tan|sec|csc|cot)\s*\^\s*\{?2\}?/g, '$1²').replace(/\blog_\{?(\d{1,2})\}?/g, (m, n) => 'log' + Array.from(n, c => '₀₁₂₃₄₅₆₇₈₉'[+c]).join('')).replace(/\blim\s+([a-z])\s*→/g, '極限 $1 趨近 ')
+    /* 複合單位：kJ/mol 念「千焦耳每莫耳」。沒有數字時，至少要有一個兩個字母以上的單位才算（m/V 是變數） */
+    .replace(PZ_RE, (m, a, n, d) => { if (!d && !/[·⋅]/.test(n)) return m; const x = n + d, num = /[\d⁰¹²³⁴⁵⁶⁷⁸⁹] ?$/.test(a); if (/^(m\/s(²|\^2)?|km\/h|rad\/s)$/.test(x) && num) return m;
+      if (!num && !/(^|[/·⋅(])(cm|mm|km|kg|mol|min|kJ|mL|Pa|rad)/.test(x)) return m; if (num && !/ $/.test(a) && /^[A-Za-z]([·⋅/][A-Za-z])+$/.test(x) && !/^(V\/m|N\/C|N\/m|J\/s|C\/s|J\/K|W\/m)$/.test(x)) return m; if (!d && !/^(N[·⋅]m|J[·⋅]s|A[·⋅]s|C[·⋅]m|V[·⋅]A|A[·⋅]h|W[·⋅]h|V[·⋅]s|T[·⋅]m.?)$/.test(x) && !/(kg|cm|mm|km|mol|min|Pa|kJ)/.test(x)) return m;
+      return a + pzMul(n) + (d.match(/\/(\([^()]*\)|[^/]+)/g) || []).map(q => '每' + q.slice(1).replace(/[()]/g, '').split(/[·⋅]/).map(pzOne).join('每')).join('') + ' '; })
+    .replace(/(\d+(?:\.\d+)?) ?°F/g, '華氏 $1 度').replace(/(\d) ?atm\b/g, '$1 大氣壓').replace(/(\d) ?kcal\b/g, '$1 大卡').replace(/(\d) ?cal\b/g, '$1 卡').replace(/(\d) ?kWh\b/g, '$1 千瓦小時').replace(/(\d) ?mmHg\b/g, '$1 毫米汞柱')
+    /* 階乘、次方的範圍：(x+1)² 要聽得出整個括號一起平方；−3² 是先平方再加負號 */
+    .replace(/(^|[^A-Za-z])([a-z])!(?![=A-Za-z])/g, '$1$2 階乘').replace(/(\([a-z] ?[-−+] ?\d\))!/g, '$1 階乘').replace(/\(([^()\u3400-\u9fff]{2,30})\)(?=\s*(?:[²³⁴⁵⁶⁷⁸⁹ⁿ]|\^))/g, '($1 括號)').replace(/(^|[=(+，：:]\s*)[-−]\s*(\d+(?:\.\d+)?|[a-z])(?=[²³])/g, '$1負的 $2')
+    /* 化學：反應箭頭念「生成」，H₁₂ 念「H 十二」 */
+    .replace(/([A-Za-z₀-₉)⁺⁻\d]|\([a-z]{1,2}\))\s*(?:→|⟶)\s*(?=\d*\s*[A-Z])/g, (m, a) => ch ? a + ' 生成 ' : m).replace(/([A-Z][a-z]?)([₁-₉][₀-₉])(?=[A-Z(]|\b|$)/g, (m, e, n) => ch ? e + zhInt(pzSD(n)) : m)
+    .replace(/([A-Za-z])\u0305/g, '$1 bar ').replace(/([A-Z])['′](?=[A-Z])/g, '$1 prime ').replace(/([a-z]) ?- ?([a-z])(?=\s*[=)+])/g, (m, a, b) => a + ' 減 ' + b).replace(/([=(+]\s*[a-z]) ?- ?([a-z])(?![a-z])/g, '$1 減 $2')
+    .replace(/≡(?=[^，。]{0,12}mod)/g, ' 同餘於 ').replace(/≡/g, ' 恆等於 ').replace(/([²³⁴⁵⁶⁷⁸⁹ⁿ₀-₉)])\s*\/\s*(?=[A-Za-z0-9(√πθ])/g, '$1 除以 ').replace(/0⁺/g, '0 的右邊').replace(/0⁻(?![⁰¹²³⁴⁵⁶⁷⁸⁹])/g, '0 的左邊');
+  t = t.replace(/(^|[^\d.,^A-Za-z)])2 ?(?=(?:毫|千|微|奈|百萬)?(?:公|升|米|莫耳|焦耳|牛頓|伏特|安培|瓦特|庫侖|帕|弧度|特斯拉|大氣壓|大卡|卡(?!\S)))/g, '$1兩');
+  return t.replace(/[∧∨¬∀∃∉⊂⊆⊃⊇∅∮∴∵∝≅⇔↔⊕∘△⇌⟶ᵀ]/g, c => PZ_SY[c]).replace(/[ₙᵢⱼₖₘₜₓₐₑₚₛₒᵣ₊₋]/g, c => PZ_SB[c]); }
+
 const VOICES = { EXAVITQu4vr4xnSDxMaL: 'Sarah（女）', FGY2WhTYpPnrIDTdsKH5: 'Laura（女）', cgSgspJ2msm6clMCkdW9: 'Jessica（女）', pFZP5JQG7iQjIQuC4Bku: 'Lily（女）', SAz9YHcvj6GT2YYXdXww: 'River（中性）', IKne3meq5aSn9XLyUdCD: 'Charlie（男）', bIHbv24MWmeRgasZH58o: 'Will（男）', nPczCjzI2devNBz1zQrb: 'Brian（男）', pqHfZKP75CyOlxlMGBBc: 'Bill（男）' };
 const BRAINS = { 'claude-sonnet-5-6': 'Sonnet 5.6', 'claude-opus-5-5': 'Opus 5.5', 'claude-haiku-5-5': 'Haiku 5.5' };
 const HAIKU = 'claude-haiku-5-5';
@@ -562,24 +618,35 @@ const TOOLONLY = [[/(出|給|派|來|送).{0,5}題目?.{0,8}(平板|手寫|寫�
 /* 「出一題考我」分鏡老師已經出題問了，大腦不用再出一題（以前會連問兩題）；「給老師看」也是分鏡老師就看完了 */
 const needTool = t => { t = String(t || ''); if (/我把筆記這一頁給你看|傳回.{0,8}手寫作答圖片/.test(t)) return false; return NEEDTOOL_RE.test(/平板|手寫|寫/.test(t) ? t : t.replace(/出題|出一題|考我|考考|測驗|小考/g, '')); };
 const toolLead = t => { const n = norm(t); if (LS.get('mixa_appcmd', '1') === '0' || !n || n.length > 40 || /[快慢]/.test(n) || /(不要|不用|別)(再)?(出|送|看|記)/.test(n)) return ''; const x = TOOLONLY.find(r => r[0].test(n)); if (!x) return ''; if (x[2]) { let has = false; try { has = !!(window.__mixMat && window.__mixMat.has && window.__mixMat.has()); } catch (e) {} if (has) return ''; }   /* 講義已經讀進來了：分鏡老師手上有原文，直接教 */ return x[1]; };
+/* 單獨一句就是插話的短詞：老師的稿子裡常常也有同樣的字，不可以當成回音丟掉。真的回音會連前後的字一起收進來 */
+const INTJ_RE = /^(老師|欸|誒|那|可是|啊|等等)*(為什麼(會這樣|這樣|呢)?|為何|不對|不是|不懂|我?(聽|看)不懂|什麼意思|什麼|等一下|等等|再(說|講)一(次|遍)|慢一點|太快了?|怎麼(會|來的)|蛤)(呢|啊|呀|吧|耶|欸|啦|了|老師)*$/, YN_RE = /^(老師)?(不對|不是)(啊|吧|喔|老師)*$/;
 /* 「大聲一點」「太小聲了」：1 變大、-1 變小；聽不出來就 0 */
-const VOL_HEAD = '(老師|欸|你|您|可以|可不可以|能不能|能|請|麻煩|幫我|把|講話|說話|講|說|的|聲音|音量|話|有點|有一點|好像|再|調|開|放|弄|變|好|那|真的)*';
+const VOL_HEAD = '(聽不(到|清楚|見)|老師|欸|你|您|可以|可不可以|能不能|能|請|麻煩|幫我|把|講話|說話|講|說|的|聲音|音量|話|有點|有一點|好像|再|調|開|放|弄|變|好|那|真的)*';
 const VOL_RE = new RegExp('^' + VOL_HEAD + '(大聲|小聲|太大聲|太小聲|大|小|太大|太小)(一點點|一點|一些|點|些)*(可以)?(了|嗎|吧|喔|啦|好嗎|好不好|謝謝|聽不到|聽不清楚|我)*$');
-const volKey = t => { const n = norm(t); if (LS.get('mixa_appcmd', '1') === '0' || !n || n.length > 20 || !VOL_RE.test(n) || !/(聲|音量)/.test(n)) return 0; const m = n.match(/(太?)(大|小)/); return (m[2] === '大' ? 1 : -1) * (m[1] || /^(聲音|音量|你|老師)*(有點|有一點|好像|真的)(大|小)/.test(n) ? -1 : 1); };
+const ANSQ_RE = /聲|音|響|振幅|分貝|頻率/;   /* 老師正在問跟聲音有關的問題時，「大聲一點」多半是答案 */
+/* ask：老師正在等回答的問題（沒有就空的）。等回答時，沒有「一點、太、調、老師」這類字就是答案，不是叫我調音量 */
+const volKey = (t, ask) => { const n = norm(t); if (LS.get('mixa_appcmd', '1') === '0' || !n || n.length > 20) return 0;
+  if (/^(老師|請|幫我|把|你)*(聲音|音量)(調|開|轉|放)?(到)?最(大|小)(聲)?(吧|謝謝)?$/.test(n)) return /最大/.test(n) ? 9 : -9;
+  if (!VOL_RE.test(n) || !/(聲|音量)/.test(n)) return 0;
+  if (ask && !(ANSQ_RE.test(ask) ? /老師|你|您|請|麻煩|幫我|可以|調|聽不/ : /一點|一些|點|太|老師|你|您|請|麻煩|幫我|可以|調|開|聽不/).test(n)) return 0;
+  const m = n.match(/(太?)(大|小)/), bad = m[1] || /(變|變得|越來越)(大|小)聲?了$/.test(n) || /^(聲音|音量|你|老師)*(有點|有一點|好像|真的)(大|小)/.test(n);   /* 「太小聲」「聲音變小了」是在抱怨，要往反方向調 */
+  return (m[2] === '大' ? 1 : -1) * (bad ? -1 : 1); };
 const volPart = t => { const n = norm(t); return !!n && n.length <= 14 && LS.get('mixa_appcmd', '1') !== '0' && (!!setKey(t) || /^(老師|你|您|欸|可以|請|幫我){1,3}$/.test(n) || (new RegExp('^' + VOL_HEAD + '(太|大|小|大聲|小聲|太大|太小|太大聲|太小聲)?(一|一點|點)?$').test(n) && /(聲|音量|大|小)/.test(n)) || /^(老師|請|幫我|可以|把|畫面|背景)*(換|切換|調|改|轉|取消|解除|恢復|靜)(成|到)?(深|淺|黑|白|靜|聲)?$/.test(n)); };
 /* 換深淺色、靜音：App 本來就有的開關，用說的也要真的動 */
 const SET_HEAD = '(老師|欸|請|麻煩|幫我|可以|可不可以|能不能|我想|我要|把|畫面|背景|介面|主題|app|顏色|聲音|先|你)*', SET_END = '(的)?(模式|主題|背景|畫面|介面)?(一下|吧|嗎|好嗎|好不好|謝謝|好了|就好|老師)*$';
-const SET_RE = [['dark', '(換|切|調|轉|改|開|變|打開|關燈)+(換)?(成|到|為)?(深色|黑色|暗色|黑底|夜間)'], ['light', '(換|切|調|轉|改|開|變|打開|開燈)+(換)?(成|到|為)?(淺色|白色|亮色|白底|日間)'], ['unmute', '(取消|關掉|關閉|解除|不要)靜音|恢復(聲音|出聲)|打開聲音'], ['mute', '(開|切|轉|按|改|打開)*(成|到)?(靜音|不要(出聲|發出聲音)|(用|看)字幕)']].map(x => [x[0], new RegExp('^' + SET_HEAD + '(' + x[1] + ')' + SET_END, 'i')]);
-const setKey = t => { const n = norm(t); if (LS.get('mixa_appcmd', '1') === '0' || !n || n.length > 20) return ''; const x = SET_RE.find(r => r[1].test(n)); if (x) return x[0]; const v = volKey(t); return v > 0 ? 'vol1' : v < 0 ? 'vol0' : ''; };
+const SET_RE = [['dark', '(換|切|調|轉|改|開|變|打開|關燈)+(換)?(成|到|為)?(深色|黑色|暗色|黑底|夜間)|(深色|夜間|暗色)模式'], ['light', '(換|切|調|轉|改|開|變|打開|開燈)+(換)?(成|到|為)?(淺色|白色|亮色|白底|日間)|(淺色|日間|亮色)模式'], ['unmute', '(取消|關掉|關閉|解除|不要)靜音|恢復(聲音|出聲)|(打開|開)聲音|開聲音'], ['mute', '(開|切|轉|按|改|打開)*(成|到)?(靜音|不要(出聲|發出聲音)|(用|看)字幕)|(關掉|關閉|關|關上)聲音|聲音(關掉|關閉|關起來)']].map(x => [x[0], new RegExp('^' + SET_HEAD + '(' + x[1] + ')' + SET_END, 'i')]);
+const setKey = (t, ask) => { const n = norm(t); if (LS.get('mixa_appcmd', '1') === '0' || !n || n.length > 20) return ''; const x = SET_RE.find(r => r[1].test(n)); if (x) return x[0]; const v = volKey(t, ask); return v > 1 ? 'vol9' : v < -1 ? 'vol1n' : v > 0 ? 'vol1' : v < 0 ? 'vol0' : ''; };
 const setTheme = v => { try { window.NativeMode && NativeMode.theme && NativeMode.theme(v); } catch (e) {} try { localStorage.setItem('nt_theme', v); } catch (e) {} window.__ntTheme(v); return 1; };
 /* 每個設定：做什麼（回傳 false＝已經到底、做不到）、做完老師說的話、到底時說的話 */
 const SETS = {
   vol1: { do: () => window.__v15gain(1), n: () => '音量調到 ' + Math.round(window.__v15gain() * 100) + '%', ok: '好，我大聲一點。', no: '我這邊已經最大聲了，你把裝置的音量調大。' },
   vol0: { do: () => window.__v15gain(-1), n: () => '音量調到 ' + Math.round(window.__v15gain() * 100) + '%', ok: '好，我小聲一點。', no: '我已經最小聲了。' },
+  vol9: { do: () => { let g = 0, x; for (let i = 0; i < 9 && (x = window.__v15gain(1)); i++) g = x; return g; }, n: () => '音量調到最大', ok: '好，調到最大聲了。', no: '我這邊已經最大聲了，你把裝置的音量調大。' },
+  vol1n: { do: () => { let g = 0, x; for (let i = 0; i < 9 && (x = window.__v15gain(-1)); i++) g = x; return g; }, n: () => '音量調到最小', ok: '好，調到最小聲了。', no: '我已經最小聲了。' },
   dark: { do: () => setTheme('dark'), n: () => '換成深色', ok: '好，換成深色了。' }, light: { do: () => setTheme('light'), n: () => '換成淺色', ok: '好，換成淺色了。' },
   mute: { do: () => (window.__v15mute(true), 1), n: () => '靜音，改看字幕', ok: '好，我改用字幕。' }, unmute: { do: () => (window.__v15mute(false), 1), n: () => '恢復聲音', ok: '好，聲音回來了。' } };
 const appKey = t => { const n = norm(t); if (LS.get('mixa_appcmd', '1') === '0' || !n || n.length > 24) return ''; if (/深度模式/.test(n) && !/(是什麼|什麼是|怎麼|有什麼)/.test(n)) return /(關|不要|不用|退出|取消|停)/.test(n) ? 'deep0' : 'deep1';
-  if (/(影片|重播)/.test(n) && /(做|剪|弄|整理|變|轉|存)(成|個|一個|一支|一下)?/.test(n) && /(把|這堂|這節|剛剛|剛才|今天|課程|內容|重點|精華|幫我)/.test(n) && !/(講解|解釋|關於|怎麼|不要|不用|別)/.test(n)) return 'vid'; if (/筆記/.test(n) && /(整理|做|存|寫|弄|記|變)(成|到|進|一份|一下|個|一個)*.{0,4}筆記/.test(n) && /(今天|這堂|這節|剛剛|剛才|上課|課程|內容|重點|幫我|這些)/.test(n) && !/(怎麼|不要|不用|別|筆記(裡|上|本|的)|我的筆記|講解|給你看)/.test(n)) return 'note'; return ''; };
+  if (/(影片|重播)/.test(n) && /(做|剪|弄|整理|變|轉|存)(成|個|一個|一支|一下)?/.test(n) && /(把|這堂|這節|剛剛|剛才|今天|課程|內容|重點|精華|幫我)/.test(n) && !/(講解|解釋|關於|怎麼|不要|不用|別)/.test(n)) return 'vid'; if (/筆記/.test(n) && /(整理|做|存|寫|弄|記|變)(成|到|進|一份|一下|個|一個)*.{0,4}筆記/.test(n) && (/(今天|這堂|這節|剛剛|剛才|上課|課程|內容|重點|幫我|這些)/.test(n) || /^(老師|請|可以)*整理(成)?(一份)?筆記(吧|嗎|好嗎|謝謝)?$/.test(n)) && !/(怎麼|不要|不用|別|筆記(裡|上|本|的)|我的筆記|講解|給你看)/.test(n)) return 'note'; return ''; };
 const NEEDTOOL_RE = /練習|出題|出一題|出幾題|考我|考考|測驗|小考|平板|手寫|批改|深度|深一點|更深|簡單一點|記住|記得|記下|skill|以後|教法|下課|今天先|到這裡|影片|重播|雲端|硬碟|檔案|檔名|講義|資料夾|考試範圍|照片|圖片|筆記|上傳|提醒|鬧鐘|行事曆|換科|科目/i;
 /* 命令型短句（停、掛斷、大聲點）不是在回答問題 */
 const CMD_RE = /^(停|暫停|等等|等一下|等下|先停|先等|掛斷|關掉|閉嘴|安靜|不要|不用|沒有|不是|大聲|小聲|快一?點|慢一?點|再說|再講|重講|重來|謝謝|掰掰|再見|你好|哈囉|嗨|喂|hi|hello)/i;
@@ -667,7 +734,7 @@ const texSay = t => { if (!/\\|\$/.test(t)) return t;
   return t.replace(/\\lim\s*_\{?\s*([^{}\\]*?)\s*\\(?:to|rightarrow)\s*([^{}\s]*)\s*\}?/g, (m, a, b) => ' ' + a.trim() + ' 趨近 ' + b + ' 時的極限 ').replace(/\\int\s*_\{?([^{}^]*)\}?\s*\^\{?([^{}\s]*)\}?/g, '從 $1 到 $2 積分 ').replace(/\\sum\s*_\{?([^{}^]*)\}?\s*\^\{?([^{}\s]*)\}?/g, '從 $1 到 $2 加總 ')
     .replace(/\^\s*\{?\\circ\}?/g, '°').replace(/\\prime/g, "'").replace(/\\int(?![a-zA-Z])/g, '積分 ').replace(/\\sum(?![a-zA-Z])/g, '總和 ').replace(/\\partial(?![a-zA-Z])/g, '偏 ').replace(/\\div(?![a-zA-Z])/g, '÷').replace(/\\(Rightarrow|implies)(?![a-zA-Z])/g, '，所以 ').replace(/\\(ne)(?![a-zA-Z])/g, '≠').replace(/\\(cdots|ldots|dots)(?![a-zA-Z])/g, '…').replace(/\\(rho|tau|varphi|epsilon|varepsilon|eta|nu|xi|psi|chi|kappa|zeta|Sigma|Phi)(?![a-zA-Z])/g, (m, c) => ({ rho: 'ρ', tau: 'τ', varphi: 'φ', epsilon: 'ε', varepsilon: 'ε', eta: 'η', nu: 'ν', xi: 'ξ', psi: 'ψ', chi: 'χ', kappa: 'κ', zeta: 'ζ', Sigma: 'Σ', Phi: 'Φ' })[c])
     .replace(/_\{([^{}]*)\}/g, '_$1').replace(/\^\{([^{}]*)\}/g, (m, a) => /^[\w-]+$/.test(a) ? '^' + a : '^(' + a + ')'); };
-const speakable = t => { t = texSay(String(t)); if (VAR()) t = t.replace(TOOL_RE, '$1'); t = t.replace(STAGE_RE, '').replace(META_RE, '').replace(WAIT_RE, '$1$6').replace(/\{=[^{}]*\}?/g, '').replace(/[{}]/g, ''); if (window.__vlab) { t = t.replace(/\\([a-zA-Z]+)/g, (m, c) => LTX[c] !== undefined ? LTX[c] : ''); ALIAS().forEach(([a, b]) => { t = t.split(a).join(b); }); }
+const speakable = t => { t = preZH(texSay(preTex(String(t)))); if (VAR()) t = t.replace(TOOL_RE, '$1'); t = t.replace(STAGE_RE, '').replace(META_RE, '').replace(WAIT_RE, '$1$6').replace(/\{=[^{}]*\}?/g, '').replace(/[{}]/g, ''); if (window.__vlab) { t = t.replace(/\\([a-zA-Z]+)/g, (m, c) => LTX[c] !== undefined ? LTX[c] : ''); ALIAS().forEach(([a, b]) => { t = t.split(a).join(b); }); }
   /* 去掉 Markdown 記號前先看是不是算式：3*5 不能變 35、3~5 天不能變三十五天 */
   t = t.replace(/(\d\s?)\*(?=\s?\d)/g, '$1×').replace(/(\d\s?)~(?=\s?\d)/g, '$1～').replace(/(^|[^|])\|([A-Za-z0-9+\-−^²³ ]{1,12})\|(?!\|)/g, '$1$2 的絕對值');
   t = speakZH(t.replace(/[*#`|~]/g, '').replace(/\$+/g, '').replace(/\\[a-zA-Z]+/g, '').replace(/[\u{1F000}-\u{1FAFF}☀-➿]/gu, '')).text.replace(/([\u3400-\u9fff])[ \t]+(?=[\u3400-\u9fff])/g, '$1');   /* 12/21：數字轉中文後前後留的空格（「做功 六十 焦耳」）拿掉，避免念的時候在那裡停頓 */
@@ -1159,11 +1226,13 @@ const CLK = () => { try { return LS.get('mixa_clock', '1') !== '0' && window.__p
 const HUB = { cur: null, n: 0 };
 window.__mixCont = () => MSYNC() && LS.get('mixa_cont', '1') !== '0';
 window.__mixHub = { begin(meta) { const self = HUB.cur, T = self && self.turn; if (!MSYNC() || !T || T.over || T.cut || !T.narQ || !T.narQ.length) return null;
-  const q = T.narQ.shift(); clearTimeout(q.tm); const N = { id: 'n' + (++HUB.n), k: -1, text: '', frames: [], q: [], res: q.res, imm: !self.liveNar(T).some(x => !x.audDone) };
+  const q = T.narQ.shift(); clearTimeout(q.tm); const N = { id: 'n' + (++HUB.n), k: -1, text: '', frames: [], q: [], res: q.res, imm: !self.liveNar(T).some(x => !x.audDone) || (self.playEnd <= now() && !self.held && (self.cueTs || []).every(t => t === T || t.over) && !(T.narList || []).length) };   /* 上一段都收完、喇叭也播完了：不必等那 0.9 秒的收尾 */
   N.cur = N.imm ? 0 : -1; (T.narList = T.narList || []).push(N);
   if (N.imm) setTimeout(() => { if (!N.imm) return; N.z = 1; try { window.__sbv && window.__sbv.cue(N.id, 0); } catch (e) {} }, 0);
   Log.add('同步', '分鏡旁白接上語音' + (N.imm ? '（第一格馬上播）' : '（等前一段念完才換圖）'));
-  return { id: N.id, ctx: planTranscript(), say: (k, d) => self.narSay(T, N, k, d), ack: (d, done) => { if (N.imm && !N.z && N.k < 0) { N.imm = false; N.cur = -1; }   /* 先接的那句念完才換圖 */ self.narAck(T, N, d, done); }, note: m => Log.add('接話', m), end: r => self.narEnd(T, N, r || {}) }; },
+  return { id: N.id, ctx: planTranscript(), say: (k, d) => self.narSay(T, N, k, d), ack: (d, done, show) => {
+      /* show＝「好，我們來看導數」這種跟圖沒有對應的應聲：圖一畫好就先放上去，第一格的話等應聲念完再接。其他（例如「答對了」）念完才換圖 */
+      if (N.imm && N.k < 0 && (show || !N.z)) { N.imm = false; N.cur = -1; if (show && !N.z) try { window.__sbv && window.__sbv.cue(N.id, 0); } catch (e) {} } self.narAck(T, N, d, done); }, note: m => Log.add('接話', m), end: r => self.narEnd(T, N, r || {}) }; },
   cut: () => HUB.cut || null };
 
 /* ---------- 「思考中」提示（12/20 Richard：AI 還沒開口時要看得出來在想，不要讓人白等） ----------
@@ -1355,6 +1424,8 @@ class TriLive extends EventTarget {
       if (now() < this.playEnd + 350 || this.vc || (!T.over && now() < this.playEnd + 3000)) { setTimeout(chk, 120); return; }
       this.heldAns = null; Log.add('聽寫', '當成你的回答：' + t); this.ansOK = true; this.onCommit(t); };
     setTimeout(chk, 120); return true; }
+  /* 是非題快念完時的「不對」「不是」是答案，照舊先記著；其他時候都是插話 */
+  intj(t) { const n = norm(t); if (LS.get('mixa_intj', '1') === '0' || !INTJ_RE.test(n)) return false; if (!YN_RE.test(n)) return true; const T = this.turn; return !(T && T.narAsk && /嗎|對不對|是不是|會不會|有沒有|可不可以|能不能|要不要/.test(T.askTxt || '') && this.playEnd - now() < 4000); }
   tailEcho(t) { const n = norm(t); if (!n) return true; const ref = norm(((this.turn ? this.turn.spoken : '') + this.lastSpoken).slice(-160)); return n.length >= 2 && ref.slice(-120).includes(n); }
   /* 本機人聲偵測：瀏覽器已做回音消除，再用「老師出聲時的殘餘音量」當底，超過 3 倍且累積 0.25 秒＝你開口 */
   vad(b64) { let bin; try { bin = atob(b64); } catch (e) { return; } const n = bin.length >> 1; if (!n) return;
@@ -1378,6 +1449,7 @@ class TriLive extends EventTarget {
     const wait = +LS.get('vc_barge_wait', '1500') || 1500;
     const chk = () => { if (!this.vc) return; /* 你還在出聲就再等一下（聽寫可能慢一點），最多 4 秒 */
       /* 千問出字比較慢：你還有聲音就一直等；停下來後再等一句話的判斷時間（VAD＋0.9 秒）還沒有字，才當作雜音 */
+      if (now() < (this.vc.until || 0)) { this.vc.timer = setTimeout(chk, 200); return; }
       const need = STT_P() === 'qw' ? Math.max(1200, QVAD() * 1000 + 900) : 400, cap = STT_P() === 'qw' ? 20000 : 4000;
       if (now() - (SV.on() ? SV.lastMine() : this.V ? this.V.loud : 0) < need && now() - this.vc.at < cap) { this.vc.timer = setTimeout(chk, 300); return; } this.vadResume(); };
     this.vc.timer = setTimeout(chk, wait); }
@@ -1389,11 +1461,13 @@ class TriLive extends EventTarget {
     h.iv = setInterval(() => { if (this.held !== h) { clearInterval(h.iv); return; } this.holdTick(); if (!this.vc) { h.free = h.free || now(); if (now() - h.free > 400) this.holdOff('沒有人說話'); } else h.free = 0; }, 60); return true; }
   /* 一直誤停（隔壁在講話、風扇、喇叭回音）就會講半句停一下。30 秒內誤停第 2 次起，要聽到久一點的人聲才停（每次多 0.25 秒，最多 1 秒）；真的聽到你說話就恢復成 0.25 秒 */
   bargeMs() { const b = +LS.get('vc_barge_ms', '250') || 250, L = this.falseT = (this.falseT || []).filter(t => now() - t < 30000); return b + Math.min(3, Math.max(0, L.length - 1)) * 250; }
+  /* 你最後一次出聲。根因（12/22 夜）：以前只看音量，房間一直有風扇、冷氣聲就永遠「不安靜」→ 下一段不會提早想，每段中間多空好幾秒。人聲偵測開著時改看「是不是你的人聲」 */
+  loudAt() { return SV.on() ? SV.lastMine() : (this.V && this.V.loud) || 0; }
   holdTick() { const h = this.held; if (!h) return; const d = now() - h.t; h.t = now(); this.playEnd += d; this.nomEnd += d; if (h.T && h.T.a0) h.T.a0 += d; }
   holdEnd() { const h = this.held; if (!h) return 0; this.holdTick(); this.held = null; clearInterval(h.iv); return now() - h.t0; }
   holdOff(why) { if (!this.held) return false; const ms = this.holdEnd(); this.echoUntil = this.playEnd + (STT_P() === 'qw' ? 2500 : 1200); if (this.V) { this.V.aStart = now(); this.V.run = 0; } SV.run = 0; document.body.classList.add('ai'); try { window.__player.hold(false); } catch (e) {}
     Log.add('打斷', why + '：停了 ' + (ms / 1000).toFixed(1) + ' 秒，從原來的地方接著講'); return true; }
-  setCmd(t) { const k = MSYNC() ? setKey(t) : '', S = SETS[k]; if (!S) return false; let g = 0; try { g = S.do(); } catch (e) { Log.add('程式', '設定沒做成：' + (e.message || e), true); return false; }
+  setCmd(t) { const ask0 = this.cont && this.cont.asked ? this.lastQ : this.turn && this.turn.narAsk ? this.turn.askTxt || this.lastQ : '', k = MSYNC() ? setKey(t, String(ask0 || '')) : '', S = SETS[k]; if (!S) return false; let g = 0; try { g = S.do(); } catch (e) { Log.add('程式', '設定沒做成：' + (e.message || e), true); return false; }
     const q = this.cont && this.cont.asked ? String(this.lastQ || '').trim() : ''; Log.add('程式', '你說「' + t.slice(0, 12) + '」→ ' + (g ? S.n() : '已經到底了'));
     if (!g) try { window.__triHint && window.__triHint(S.no, 4000); } catch (e) {}
     /* 老師的話已經被這句打斷：設定做好，請老師把剛才沒講完的接著講 */
@@ -1412,6 +1486,7 @@ class TriLive extends EventTarget {
     this.heardAt = now(); this.stopSaid = false; try { window.__mixCacheWarm && window.__mixCacheWarm('你開口'); } catch (e) {}   /* 12/20：你一開口就先把分鏡快取熱好，你講完時第一格不用重新預填 */
     if (!this.playing() && !this.vc && this.echoTail() && this.recentEcho(t)) return; if (!this.lat.p0) this.lat.p0 = now(); this.lat.pLast = now(); window.__triHeard = t;
     if (this.specOn()) { const T = this.turn; if (T && !T.over && T.spec) { if (norm(t) === T.spec.n) return; this.specDrop(T, '你還在說：' + t.slice(-20)); } if (!this.vc && !this.playing()) { this.specArm(t); return; } }
+    if (this.vc && this.intj(t)) this.vc.until = now() + 2600;   /* 像是「為什麼」：先別急著接著講，等這句講完 */
     if (this.held && volPart(t)) return;   /* 可能是「大聲一點」：等講完再決定，不要先把老師的話丟掉 */
     if (this.vc && !this.tailEcho(t) && !isFiller(t)) { clearTimeout(this.vc.timer); this.vc = null; this.falseT = []; Log.add('聽寫', '聽到你說話：' + t.slice(0, 30)); if (this.held) this.interrupt('開口'); }
     if (this.heardNow() && norm(t).length >= 2 && !this.isEcho(t) && !isFiller(t)) { this.interrupt('插話：' + t);
@@ -1423,14 +1498,14 @@ class TriLive extends EventTarget {
     /* 人聲偵測：這句話的這段時間裡，要真的有你的人聲（夠大聲、夠久）才算你說的；不然是背景的人聲或雜音被轉成字 */
     const svT0 = (this.lat.p0 || now()) - 2500;
     if (t && !okA && SV.on()) { const ms = SV.mineMs(svT0, now()); if (ms < SV.need()) { Log.add('聽寫', '忽略（不是你在講話，人聲 ' + ms + ' 毫秒）：' + t); const T = this.turn; if (T && !T.over && T.spec) this.specDrop(T, '背景聲音'); this.lat = {}; return; } }
-    if (t && !okA && !this.playing() && !this.vc && this.echoTail() && this.recentEcho(t)) { Log.add('聽寫', '忽略（老師剛講完的回音）：' + t); const T = this.turn; if (T && !T.over && T.spec) this.specDrop(T, '是回音'); this.lat = {}; return; }
+    if (t && !okA && !this.playing() && !this.vc && this.echoTail() && this.recentEcho(t) && !(this.intj(t) && !norm((this.turn || {}).spoken || '').replace(/[呢嗎啊]$/, '').endsWith(norm(t)))) { Log.add('聽寫', '忽略（老師剛講完的回音）：' + t); const T = this.turn; if (T && !T.over && T.spec) this.specDrop(T, '是回音'); this.lat = {}; return; }
     { const T = this.turn; if (T && !T.over && T.spec) { const a = norm(t), b = T.spec.n;
         if (a === b || (a.startsWith(b) && a.length - b.length <= 1) || near1(a, b)) { /* 12/22：先讓 App 知道是學生開口，再放出畫圖要求；以前順序相反，App 以為「沒人問就再畫一次」把圖丟掉，等 8 秒重畫 */
           T.utt = t; T.h0 = T.spec.h0; T.img = T.spec.img; this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); try { window.__mixCloud && window.__mixCloud.heard(t); } catch (e) {} this.specOk(T, '聽寫確認一樣，開口'); this.lat = {}; return; }
         this.specDrop(T, '確認的字不一樣：' + t.slice(0, 30)); } }
     if (!t || foreign(t) || !meaningful(t)) { this.lat = {}; return; }
     if (BARGE()) { /* 停下後聽到的不會是回音：只有老師還在出聲時，才擋「整句都是老師最後幾秒講過的話」 */
-      if (!okA && (this.vc || this.heardNow()) && (this.tailEcho(t) || isFiller(t))) { if (!this.holdAns(t)) Log.add('聽寫', '忽略（' + (isFiller(t) ? '附和詞' : '回音') + '）：' + t); this.lat = {}; if (this.vc) { clearTimeout(this.vc.timer); this.vadResume(); } return; }
+      if (!okA && (this.vc || this.heardNow()) && !this.intj(t) && (this.tailEcho(t) || isFiller(t))) { if (!this.holdAns(t)) Log.add('聽寫', '忽略（' + (isFiller(t) ? '附和詞' : '回音') + '）：' + t); this.lat = {}; if (this.vc) { clearTimeout(this.vc.timer); this.vadResume(); } return; }
       if (this.setCmd(t)) return;
       if (this.vc) { clearTimeout(this.vc.timer); this.vc = null; } if (this.held) this.interrupt('開口'); }
     else if (this.playing() && (this.isEcho(t) || isFiller(t))) { Log.add('聽寫', '忽略（' + (isFiller(t) ? '附和詞' : '回音') + '）：' + t); this.lat = {}; return; }
@@ -1561,7 +1636,7 @@ class TriLive extends EventTarget {
     N.frames[k] += d; N.text += d; const c0 = T.curText.length; this.say(T, d); T.curText = T.curText.slice(0, c0); }
   /* A 版：分鏡還在思考、畫第一格前，先念的那句接話。第一格的話已經開始就不念（太晚了）；一出聲就不等圖。 */
   narAck(T, N, d, done) { if (T.cut || this.turn !== T || N.ended) return; if (N.k >= 0) { if (d && !N.ackLate) { N.ackLate = true; Log.add('接話', '太晚，第一格已經開始念，這句不念：' + d); } return; } if (!T.narOpen) { N.q.push(() => this.narAck(T, N, d, done)); return; }
-    if (d) { if (!N.ack0) { N.ack0 = true; if (T.gate && !T.gate.open) T.gate.release('先接話，不等圖'); T.lat.ack = now(); }
+    if (d) { if (!N.ack0) { N.ack0 = true; if (T.gate && !T.gate.open) T.gate.release('先接話，不等圖', true); T.lat.ack = now(); }
       N.ackText = (N.ackText || '') + d; N.text += d; const c0 = T.curText.length; this.say(T, d); T.curText = T.curText.slice(0, c0); }
     if (done && N.ackText) { this.say(T, '', true); Log.add('接話', ((now() - T.lat.t0) / 1000).toFixed(2) + ' 秒：' + N.ackText); this.ackFlush(T, N); } }
   ackFlush(T, N) { clearTimeout(N.holdT); if (N.ackDone) return; N.ackDone = true; const h = N.hold || []; N.hold = []; h.forEach(x => this.narSay(T, N, x[0], x[1])); }
@@ -1681,8 +1756,10 @@ class TriLive extends EventTarget {
 
   /* 看白板（#stage）有沒有新東西出現：第一個東西上板，就放出 Sonnet 的聲音 */
   watchBoard(T) { const st = document.getElementById('stage'); T.gate = { open: false, buf: [], timer: 0 };
-    const open = why => { const g = T.gate; if (!g || g.open) return; g.open = true; clearTimeout(g.timer); try { clearInterval(g.iv); } catch (e) {}
-      if (why) { T.lat.board = now(); Log.add('第一張圖', why + '（' + ((now() - T.lat.t0) / 1000).toFixed(2) + ' 秒）'); }
+    const drew = why => { T.lat.board = now(); Log.add('第一張圖', why + '（' + ((now() - T.lat.t0) / 1000).toFixed(2) + ' 秒）'); };
+    /* talk＝先應聲，聲音不等圖：圖還沒好，繼續看著，真的上板才記時間 */
+    const open = (why, talk) => { const g = T.gate; if (g && g.open && g.watch && /上板/.test(why || '') && !T.cut) { g.watch = 0; clearInterval(g.iv); drew(why); return; } if (!g || g.open) return; g.open = true; clearTimeout(g.timer); if (talk) g.watch = now(); else try { clearInterval(g.iv); } catch (e) {}
+      if (talk) Log.add('第一張圖', why); else if (why) drew(why);
       const b = g.buf; g.buf = []; b.forEach(f => f()); };
     T.gate.release = open; window.__triGateOpen = () => open('第一個圖形上板');
     /* 動畫畫在 #stage 裡的 canvas 上：把最新的那張 canvas 縮成 240×150 取樣（細線縮太小會淡到看不到），跟開始時比，有 30 點以上變了才算圖上板（標題是 SVG 字，不算） */
@@ -1691,7 +1768,7 @@ class TriLive extends EventTarget {
     const snap = () => { const cs = st ? st.querySelectorAll('canvas') : []; const c = cs[cs.length - 1]; if (!c || !c.width || !c.height) return null;
       try { cx.clearRect(0, 0, SW, SH); cx.drawImage(c, 0, 0, SW, SH); const d = cx.getImageData(0, 0, SW, SH).data, o = new Uint8Array(SN); for (let k = 0; k < SN; k++) o[k] = d[k * 4 + 3] > 6 ? 1 + ((d[k * 4] + d[k * 4 + 1] + d[k * 4 + 2]) >> 6) : 0; return { c, o }; } catch (e) { return null; } };
     const base = snap();
-    if (st) { const iv = setInterval(() => { if (!T.gate || T.gate.open || T.cut) { clearInterval(iv); return; } const cur = snap(); if (!cur) return; const bo = base && base.c === cur.c ? base.o : null; let n = 0; for (let k = 0; k < SN; k++) if (cur.o[k] !== (bo ? bo[k] : 0)) n++; if (n >= 30) { clearInterval(iv); open('第一個圖形上板'); } }, 120); T.gate.iv = iv; }
+    if (st) { const iv = setInterval(() => { const g = T.gate; if (!g || T.cut || (g.open && !(g.watch && now() - g.watch < 20000))) { clearInterval(iv); return; } const cur = snap(); if (!cur) return; const bo = base && base.c === cur.c ? base.o : null; let n = 0; for (let k = 0; k < SN; k++) if (cur.o[k] !== (bo ? bo[k] : 0)) n++; if (n >= 30) { clearInterval(iv); open('第一個圖形上板'); } }, 120); T.gate.iv = iv; }
     setTimeout(() => { if (T.gate && !T.gate.open && !T.gate.buf.length) { /* 聲音還沒來，之後聲音來了最多等 1 秒 */ } }, 0);
     setTimeout(() => { if (T.cut) return; open(T.lat.board ? '' : '等圖逾時（6 秒）'); }, 6000); }   /* 12/21：作廢／被打斷的回合不再記「等圖逾時」 */
 
@@ -1806,7 +1883,7 @@ class TriLive extends EventTarget {
         /* 12/20 Richard：「語音並沒有問問題，可是它卻有問題卡」。根因：這裡在念稿「合成完」就跑，但千問合成比播放快，
            問句的聲音還排在後面好幾秒，卡片就先出現了。現在等聲音真的播到最後（playEnd）才顯示，期間換了回合或學生開口就不顯示 */
         if (qq.length >= 4 && window.__mixQ) { const show = () => { if (this.turn !== T || (this.vc && !this.held)) return; const left = this.playEnd - now(); if (left > 50) { setTimeout(show, Math.min(left + 150, 1000)); return; } window.__mixQ(qq); }; show(); } } catch (e) {} }
-    if (wait) { Log.add('接著教', '老師問了問題，等你回答'); const t0 = now(); const chk = () => { if (this.turn !== T || (this.vc && !this.held) || this.readyState !== 1) return; if (window.__mixVid || this.netDown || this.held) { this.contTm = setTimeout(chk, 1000); return; } const quiet = now() - Math.max(this.playEnd, (this.V && this.V.loud) || 0, this.lat.pLast || 0);
+    if (wait) { Log.add('接著教', '老師問了問題，等你回答'); const t0 = now(); const chk = () => { if (this.turn !== T || (this.vc && !this.held) || this.readyState !== 1) return; if (window.__mixVid || this.netDown || this.held) { this.contTm = setTimeout(chk, 1000); return; } const quiet = now() - Math.max(this.playEnd, this.loudAt(), this.lat.pLast || 0);
         if (now() - t0 > 600000) return; if (quiet < 35000) { this.contTm = setTimeout(chk, 1000); return; }
         if (this.cont.nudges >= 1) return; this.cont.nudges = (this.cont.nudges || 0) + 1; this.onText('（系統：學生大約 30 秒沒有回答。用一句話換個方式再問，或給一個小提示；不要說出答案、不要換主題。）'); };
       this.contTm = setTimeout(chk, 1000); return; }
@@ -1817,12 +1894,12 @@ class TriLive extends EventTarget {
     const chk = () => { if (this.turn !== T || (this.vc && !this.held) || this.readyState !== 1) return; const t = now();
       if (this.held) { this.contTm = setTimeout(chk, 200); return; }
       if (window.__mixVid || this.netDown) { this.contTm = setTimeout(chk, 1000); return; }
-      const quiet = t - Math.max(this.playEnd, (this.V && this.V.loud) || 0, this.lat.pLast || 0);
+      const quiet = t - Math.max(this.playEnd, taught ? this.loudAt() : (this.V && this.V.loud) || 0, this.lat.pLast || 0);
       /* 12/22 夜：以前等聲音全部播完再過 1.2 秒，才開始想下一段 → 每段中間空白好幾秒。現在剩 9 秒就先想，寫好排在後面接著播；你一開口照樣停 */
-      const lead = +LS.get('mixa_lead_ms', '9000'), mine = t - Math.max((this.V && this.V.loud) || 0, this.lat.pLast || 0), early = !T.failed && taught && lead > 0 && this.playEnd - t > 0 && this.playEnd - t < lead && mine > 1200 && !this.queue.length;
+      const lead = +LS.get('mixa_lead_ms', '9000'), mine = t - Math.max(this.loudAt(), this.lat.pLast || 0), early = !T.failed && taught && lead > 0 && this.playEnd - t > 0 && this.playEnd - t < lead && mine > 1200 && !this.queue.length;
       /* 房間有雜音（風扇、旁人）時「多久沒聲音」會一直歸零 → 老師停在那裡 20 秒以上。雜音不是你在講話：聽寫 4 秒都沒聽到字就照樣接著教（只限剛才真的有教新的一段；只回一句短話時照舊等到安靜，才不會空轉） */
       const noWord = t - Math.max(this.playEnd, this.lat.pLast || 0);
-      if (!early && (T.failed ? noWord < 6000 : quiet < (gap || +LS.get('mixa_cont_ms', '1200') || 1200) && (!taught || noWord < 4000))) { this.contTm = setTimeout(chk, 200); return; }
+      if (!early && (T.failed ? noWord < 6000 : quiet < (gap || +LS.get('mixa_cont_ms', '1200') || 1200) && noWord < (taught ? 4000 : 20000))) { this.contTm = setTimeout(chk, 200); return; }
       this.cont.n++; Log.add('接著教', '老師沒問問題、你也沒開口 → 接著教（連續第 ' + this.cont.n + ' 次）');
       this.onText('（系統：學生在聽，沒有開口，代表聽懂了。接著教這個主題下一個還沒講過的新重點：直接呼叫 show（request 寫清楚這段要教什麼）。不要重講剛才的內容，不要問他要不要繼續。整個主題都講完了，才小結並出一題考他。）'); };
     this.contTm = setTimeout(chk, 300); }
@@ -16637,7 +16714,7 @@ const SBV=(()=>{
     try{await waitReady();if(A!==a)return;if(a.kids.length)log('MIX A','可用 Kinema 學科包：'+a.kids.join('、'));
       const P0=prep(job,a,prevA,h?h.ctx:'');const stu=P0.stu,img=P0.img;
       if(a.rx&&h&&h.ack){if(a.rx.k==='hint'&&prevA)prevA.hinted=true;tlog('先接一句',a.rx.t);h.ack(a.rx.t,true);}
-      else if(a.lead&&h&&h.ack){tlog('先應一聲',a.lead);h.ack(a.lead,true);}
+      else if(a.lead&&h&&h.ack){tlog('先應一聲',a.lead);h.ack(a.lead,true,true);}
       let user2=P0.user;
       if(VAR()==='s'&&h&&h.ack&&!job.fine&&!img&&/^學生剛說：「/.test(A.q)&&!/接著教這個主題下一個/.test(A.q)){
         /* A 版先接話（Richard「那你試試看」：兩個請求同時發）：接話不思考（call0 task sback → between_tools），只寫一句，約 1 秒出聲；
@@ -19933,6 +20010,8 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     '@keyframes u2Drawer{from{filter:opacity(0);translate:0 16px;scale:.9}60%{filter:opacity(1)}to{filter:none;translate:0 0;scale:1}}',
     /* App 外框裡：風格統一在筆記設定調，學習頁左欄的主題鍵收掉；自訂風格的底色、首頁光暈、強調色 */
     'html.u2shell body.ui2 #rail button[title=主題]{display:none!important}',
+    /* 自訂顏色沒有 skin.js 那份風格表：選單、設定、麥克風要跟著他選的紙色和重點色，不要灰黑或死白 */
+    'html[data-u2look=custom] body.ui2[data-theme]{--pane:var(--u2s1)!important;--surf:var(--u2s1)!important;--railbg:var(--u2s1)!important;--ctl-bg:var(--u2s2)!important;--ctl-bg-h:var(--u2s1)!important;--line:var(--u2hair)!important;--ink:var(--u2ink)!important;--c-ink:var(--u2ink)!important;--mut:var(--u2mut)!important;--accent:var(--u2acc)!important;--on-accent:var(--u2on)!important}' +
     'html[data-u2look] body.ui2{background:var(--u2bg)!important}html[data-u2look] body.ui2 #idle{background:transparent!important}',
     'html[data-u2look] #u2Aur i:nth-child(1){background:radial-gradient(closest-side,var(--u2c1),transparent)!important}html[data-u2look] #u2Aur i:nth-child(2){background:radial-gradient(closest-side,var(--u2c2),transparent)!important}html[data-u2look] #u2Aur i:nth-child(3){background:radial-gradient(closest-side,var(--u2c3),transparent)!important}',
     'html[data-u2look] body.ui2 #idle h1::after,html[data-u2look] body.ui2 .ntTitle::after{background:var(--u2acc)!important}',
@@ -20015,6 +20094,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     if (base) { delete H.dataset.u2look; ['--u2bg', '--u2acc', '--u2c1', '--u2c2', '--u2c3'].forEach(k => R.removeProperty(k)); return; }
     H.dataset.u2look = P.id;
     R.setProperty('--u2bg', P.bg); R.setProperty('--u2acc', P.g2);
+    ['s1', 's2', 'ink', 'mut', 'on'].forEach(k => R.setProperty('--u2' + k, P[k])); R.setProperty('--u2hair', P.dark ? 'rgba(255,255,255,.1)' : hex(P.ink, .12));   /* 自訂風格用，見下面 u2look=custom */
     R.setProperty('--u2c1', hex(P.g1, P.dark ? .2 : .24)); R.setProperty('--u2c2', hex(P.g2, P.dark ? .16 : .2)); R.setProperty('--u2c3', hex(P.ink, P.dark ? .07 : .06));
   };
   /* 分鏡舞台跟著風格（12/20 Richard 截圖：米色風格上課時舞台還是一大塊白）。
