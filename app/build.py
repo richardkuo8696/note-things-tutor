@@ -204,6 +204,14 @@ n = rep(n, '右上「更多」→「匯入講義」', '右上「新增」', 'app
 n = rep(n, '平板上的資料夾裡放講義、上課紀錄，App 隨時拿來用；講義和筆記備份也存回去。資料都在你自己的裝置上。', '講義和上課紀錄放這裡，老師隨時拿來用。資料都留在你的平板上。', 'app 說明 資料夾')
 n = rep(n, '挑你的程度和資料，AI 寫一份從你的程度一階一階往上的講義，有題目、有詳解。', '選你的程度，AI 從簡單寫到難，有題目、有詳解。', 'app 說明 講義')
 n = rep(n, "el.onclick = function (e) { var b = e.target.closest('[data-t]'); if (!b) return;", "el.onclick = function (e) { if (e.target === el) return end(); var b = e.target.closest('[data-t]'); if (!b) return;", 'app 說明 點旁邊關')
+# 講義「選排版」整個壞掉：預設的「大學課本」沒有示範內容，一打開就報錯，後面九款的預覽不畫、按別款也沒反應。
+# 補上示範內容；以後就算哪一款沒有示範，也只有那一款沒預覽，不會拖垮整個畫面
+n = rep(n, "    var SAMPLE = {\n      emt:", r"""    var SAMPLE = {
+      book: { t: '電子學・二極體', s: ['只讓電流走一邊', '導通電壓', '半波整流', '全波整流'], m:
+        '# 二極體\n> 從「電流的單行道」爬到「把交流電變成直流電」\n## 第 1 階　只讓電流走一邊\n[觀察]\n把電池反過來接，燈泡照樣亮；中間串一顆二極體再反接，燈泡就不亮了。\n[/]\n[定義]\n**二極體 (Diode)**：只讓電流從陽極流向陰極的元件。順向時導通，反向時幾乎沒有電流。\n[/]\n[例題] 5 V 電源串一顆矽二極體和 1 kΩ 電阻，電流是多少？\n1. 順向導通，二極體壓降約 $0.7$ V\n2. 電阻上的電壓：$5-0.7=4.3$ V\n3. $I=\\frac{4.3}{1000}=4.3$ mA\n[/]\n[注意]\n先判斷是順向還是反向；反向時電流當作 0，不能再減 0.7 V。\n[/]\n?3 電源改成 12 V，電流變成多少？' },
+      emt:""", 'app 講義排版 示範')
+n = rep(n, "var S0 = SAMPLE[id], plan =", "var S0 = SAMPLE[id]; if (!S0) return Promise.reject(new Error('no sample')); var plan =", 'app 講義排版 沒示範')
+n = rep(n, '看九款預覽', '看預覽', 'app 講義排版 字')
 # 文字方塊打字時看不到字：字色跟著 App 深淺走，但紙不會跟著變深（深色 App＋白紙＝白字）。改成看這一頁的紙色，跟畫到紙上的規則一樣
 n = rep(n, 'ta.id = "nqTxEd"; ta.value = fresh ? "" : b.text;', 'ta.id = "nqTxEd"; { const m = /^#?([\\da-f]{2})([\\da-f]{2})([\\da-f]{2})/i.exec(pg.paper?.color || "#fff"), dk = m && 0.3 * parseInt(m[1], 16) + 0.59 * parseInt(m[2], 16) + 0.11 * parseInt(m[3], 16) < 128; ta.style.color = dk ? "#ececf0" : "#26262b"; } ta.value = fresh ? "" : b.text;', 'app 文字方塊字色')
 open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(n)
