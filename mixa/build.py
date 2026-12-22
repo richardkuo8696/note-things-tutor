@@ -350,6 +350,10 @@ def mic_guard(s):
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&wantLive)setTimeout(tick,60);});
   return {on(){let off=false;try{off=localStorage.getItem('mixa_mickeep')==='0';}catch(e){}if(off)return;clearInterval(iv);n=0;nextT=0;sus=0;susTold=false;mut=0;mutTold=false;lost=0;iv=setInterval(tick,500);}};})();
 """
+    # 12/23 根因：按下麥克風到聽寫連上（約 1～2 秒，網路慢更久）之間說的話，程式有先收著（Pre），但 v15 自己的連線流程忘了把它送出去，
+    # 整段丟掉；畫面卻寫「可以直接開始說」。現在連上就先補送，再接著送即時的聲音。另外小聲說話以前不會開始收，改成一按下就收（最多 10 秒）。
+    s = sub1(s, "try{GT.ready();}catch(e){}live=true;setupOK=true;", "try{GT.ready();}catch(e){}live=true;try{const n=Pre.flush();if(n)Ev.add('麥克風','補送連線前說的 '+(n/10).toFixed(1)+' 秒');}catch(e){}setupOK=true;", '連線前說的話補送')
+    s = sub1(s, "if(!on){if(!(peak>0.03)){", "if(!on){if(!(peak>=0)){", '連線前：一按下就開始收')
     s = sub1(s, "async function openMic(){", js + "async function openMic(){", '麥克風看守')
     return sub1(s, "try{Ev.add('語音鍵','麥克風開了');}catch(e){}", "MicKeep.on();try{Ev.add('語音鍵','麥克風開了');}catch(e){}", '麥克風看守：啟動')
 
