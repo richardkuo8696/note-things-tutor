@@ -1093,7 +1093,7 @@
     const W = small ? 290 : 380, H = Math.min(W * Math.tan(ts), 200), x0 = 30, yT = 30 + (lanes - 1) * gap, yB = yT + H, xR = x0 + H / Math.tan(ts), ux = Math.cos(ts), uy = Math.sin(ts), Lp = Math.hypot(xR - x0, H);
     el('path', { d: `M${x0},${yT} L${xR},${yB} L${x0},${yB}Z`, fill: soft(GRY, .18), stroke: '#8a8a96', 'stroke-width': 2, 'data-k': 'rl2:i' }, sv); txt(sv, `${f2(th)}°`, xR - 46, yB - 8, { size: 15, weight: 700, fill: SUB });
     res.forEach((o, i) => { const cl = PAL[i % PAL.length], oy = -i * gap, g = el('g', { 'data-k': 'rl2:o' + i }, sv);
-      if (i) el('line', { x1: x0, y1: yT + oy, x2: xR, y2: yB + oy, stroke: soft(cl, .7), 'stroke-width': 2, 'stroke-dasharray': '6 4' }, g);
+      if (i) el('path', { d: `M${x0},${yT + oy}L${xR},${yB + oy}l-3,6L${x0},${yT + oy + 7}Z`, fill: '#b08a5b', class: 'realc' }, g);   /* 每一道一條木板，不再是虛線 */
       const s0 = 6, s1 = Lp - 2 * r0 - 6, cX = s => x0 + ux * s + uy * r0, cY = s => yT + oy + uy * s - ux * r0;
       const body = el('g', { transform: `translate(${cX(s0).toFixed(1)},${cY(s0).toFixed(1)})` }, g), rot = el('g', {}, body);
       if (o.c === 0) el('rect', { x: -r0, y: -r0, width: 2 * r0, height: 2 * r0, rx: 3, fill: soft(cl, .5), stroke: cl, 'stroke-width': 2, transform: `rotate(${th})` }, rot);
