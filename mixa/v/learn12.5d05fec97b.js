@@ -241,6 +241,7 @@
   html.ln body #upPill#upPill#upPill{top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 17px)!important;right:70px!important;left:auto!important;max-width:min(340px,calc(100vw - 90px))}html.ln body:not(.v15m) #upPill#upPill{max-width:min(340px,calc(100vw - 380px))}
   html.ln.lnTq.lnTq body #triThink#triThink{left:var(--lnTx)!important;top:var(--lnTy)!important;bottom:auto!important;translate:none!important}html.ln.lnTq body #triThink.on#triThink{transition:opacity .3s,visibility .3s,top .45s cubic-bezier(.2,.8,.2,1)}
   html.ln body[data-hs-tt]:not(#zz) #gst{opacity:0!important}   /* 已經寫「思考中」，旁邊不用再冒一顆「畫圖中」 */
+  html.ln body.v15m.v15land.agnv:not([data-hs-tx]) #qPanel#qPanel#qPanel{display:none!important}   /* 手機橫拿打字：看不見的舊輸入面板還佔著位置，圖被擠小、線穿過圖 */
   html.lnSv body.v15m:not(.v15land) #triThink#triThink{translate:0 -76px}
   html.lnSv body #upPill#upPill{opacity:0!important}
   html.ln body.v15m:not(.v15land) #solveBar#solveBar{transition:opacity .25s,margin-bottom .35s cubic-bezier(.2,.8,.2,1)}html.lnRc body.v15m:not(.v15land) #solveBar#solveBar{margin-bottom:34px}html.lnSv.lnRc body.v15m:not(.v15land) #triThink#triThink{translate:0 -96px}   /* 手機拍題：「剛才的圖」小卡在左下，解題列往上讓，不然蓋到進度點和「提示」 */
@@ -285,7 +286,7 @@
   const home = el('div', 'lnHome', '<h1>今天想搞懂什麼？</h1>'); const cv = el('canvas', 'lnCv'); cv.setAttribute('aria-hidden', 'true'); const cx = cv.getContext('2d');
   B.append(cv, home);
   const N = 2200; let W = 0, HH = 0, dpr = 1, P = null, spans = [], dots = [], its = [], geoK = '';
-  const micBox = () => { if (B.classList.contains('quiet') || B.classList.contains('agnv')) { const p = phone() && !H.classList.contains('lnPq') ? $('v15kb') : [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth); if (p && p.offsetWidth && !p.classList.contains('moved') && !B.classList.contains('v15land')) return { left: W / 2 - 32, top: p.offsetTop, width: 64, height: 64, right: W / 2 + 32, bottom: p.offsetTop + 64 }; }
+  const micBox = () => { if (B.classList.contains('quiet') || B.classList.contains('agnv')) { const p = phone() && !H.classList.contains('lnPq') ? $('v15kb') : [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth); if (p && p.offsetWidth && !p.classList.contains('moved') && (!B.classList.contains('v15land') || B.classList.contains('agnv'))) return { left: W / 2 - 32, top: p.offsetTop, width: 64, height: 64, right: W / 2 + 32, bottom: p.offsetTop + 64 }; }
     const v = $('vbtn'); const r = v && v.getBoundingClientRect(); return r && r.width ? r : { left: W / 2 - 32, top: HH - 130, width: 64, height: 64, right: W / 2 + 32, bottom: HH - 66 }; };
   function resample(pts, n) { const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); const T = L[L.length - 1], o = new Float32Array(n * 2); let j = 0;
     for (let i = 0; i < n; i++) { const d = T * i / (n - 1); while (j < L.length - 2 && L[j + 1] < d) j++; const s = L[j + 1] - L[j] || 1, t = clamp((d - L[j]) / s, 0, 1); o[i * 2] = mix(pts[j][0], pts[j + 1][0], t); o[i * 2 + 1] = mix(pts[j][1], pts[j + 1][1], t); } return { o, L, T }; }
