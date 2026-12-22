@@ -1855,13 +1855,13 @@
   R.ask = async p => {
     const sv = el('svg', {}), small = ph(), q = String(p.q || p.text || p.question || '').trim() || '（題目）', FS = small ? 22 : 28, lab = String(p.label || '題目'), one = W(q, FS) * 1.05;
     /* 卡片寬度跟著題目長度：短題目一行剛好、長題目折成兩三行的方塊。以前一律 960 寬，和圖並排時整張被縮到看不清楚，前面的圖還被收掉 */
-    const W0 = small ? 360 : Math.min(860, Math.max(one <= 460 ? Math.max(360, one + 160) : Math.max(500, Math.sqrt(one * FS * 4.6) + 150), 36 + arr(p.choices || p.options || p.opts).slice(0, 6).reduce((q, c) => q + 78 + W(String(c && typeof c === 'object' ? c.label ?? c.text ?? c.t ?? '' : c), 23), 0)));   /* 選項排得下一列就排一列 */
-    const lines = G.wrap(q, FS, W0 - 150), h1 = lines.length * FS * 1.45 + 44;
+    const W0 = p._w > 0 ? Math.max(300, p._w) : small ? 360 : Math.min(860, Math.max(one <= 460 ? Math.max(360, one + 160) : Math.max(500, Math.sqrt(one * FS * 4.6) + 150), 36 + arr(p.choices || p.options || p.opts).slice(0, 6).reduce((q, c) => q + 78 + W(String(c && typeof c === 'object' ? c.label ?? c.text ?? c.t ?? '' : c), 23), 0)));   /* 選項排得下一列就排一列 */
+    const up = p._w > 0 && p._w < 560, lines = G.wrap(q, FS, W0 - (up ? 48 : 150)), h1 = lines.length * FS * 1.45 + 44 + (up ? 46 : 0);   /* 窄欄：「題目」放在上面，字用整個寬度 */
     /* 選項（choices）：以前寫了也不會出現，學生不知道有哪些可以選 */
     const CH = arr(p.choices || p.options || p.opts).map(c => String(c && typeof c === 'object' ? c.label ?? c.text ?? c.t ?? '' : c).replace(/^\s*[（(]?[A-Ha-h][).）、．]\s*/, '')).filter(Boolean).slice(0, 6), cf = small ? 19 : 23, cp = []; let cx = 24, cy = h1 - 4; CH.forEach((c, i) => { const w = Math.min(W0 - 48, W(c, cf) + 66); if (cx > 24 && cx + w > W0 - 20) { cx = 24; cy += cf + 34; } cp.push([c, i, cx, cy, w]); cx += w + 12; }); const h = CH.length ? cy + cf + 44 : h1;
     const g = el('g', { 'data-k': 'ask:b' }, sv); el('rect', { x: 0, y: 0, width: W0, height: h, rx: 18, fill: soft(ORG, .1), stroke: ORG, 'stroke-width': 2.5 }, g);
-    el('rect', { x: 22, y: h1 / 2 < 60 ? h1 / 2 - 20 : 24, width: 84, height: 40, rx: 10, fill: ORG }, g); txt(g, lab, 64, h1 / 2 < 60 ? h1 / 2 + 7 : 51, { size: 21, weight: 800, fill: '#fff' });
-    lines.forEach((l, i) => txt(g, l, 128, 22 + FS * 1.12 + i * FS * 1.45, { size: FS, weight: 800, anchor: 'start', k: 'ask:l' + i }));
+    el('rect', { x: 22, y: up ? 20 : h1 / 2 < 60 ? h1 / 2 - 20 : 24, width: 84, height: 40, rx: 10, fill: ORG }, g); txt(g, lab, 64, up ? 47 : h1 / 2 < 60 ? h1 / 2 + 7 : 51, { size: 21, weight: 800, fill: '#fff' });
+    lines.forEach((l, i) => txt(g, l, up ? 24 : 128, (up ? 66 : 22) + FS * 1.12 + i * FS * 1.45, { size: FS, weight: 800, anchor: 'start', k: 'ask:l' + i }));
     cp.forEach(([c, i, x, y, w]) => { const u = el('g', { 'data-k': 'ask:c' + i }, g), hh = cf + 22; el('rect', { x, y, width: w, height: hh, rx: hh / 2, fill: '#fff', stroke: soft(ORG, .45), 'stroke-width': 1.5 }, u); el('circle', { cx: x + hh / 2, cy: y + hh / 2, r: hh / 2 - 6, fill: soft(ORG, .2) }, u); txt(u, 'ABCDEF'[i], x + hh / 2, y + hh / 2, { size: cf - 4, weight: 800, fill: ORG, base: 'central' }); txt(u, c, x + hh + 6, y + hh / 2, { size: cf, weight: 600, anchor: 'start', base: 'central' }); });
     g.setAttribute('opacity', 0); el('animate', { attributeName: 'opacity', from: 0, to: 1, begin: '0s', dur: '.35s', fill: 'freeze' }, g);
     el('animateTransform', { attributeName: 'transform', type: 'translate', from: '0 14', to: '0 0', begin: '0s', dur: '.45s', fill: 'freeze', calcMode: 'spline', keyTimes: '0;1', keySplines: '.2 .8 .2 1' }, g);

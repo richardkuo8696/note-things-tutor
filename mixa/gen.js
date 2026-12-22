@@ -590,7 +590,7 @@
      以前只能用 plot 畫折線（沒有斜邊、沒有 X 未知區、沒有時脈邊緣對齊線）。
      wave 字元：0 1 低高、p/n 時脈（正／負緣）、x 未知（斜線）、z 高阻抗（中線）、. 延續前一格、= 或 2–9 資料段（data 給字） ---------- */
   R.timing = async p => {
-    const sv = el('svg', {}), S = items(p.signals || p.rows || p.items || p.waves).map((s, i) => typeof s === 'string' ? { name: 'S' + i, wave: s } : s);
+    const SG = p.signals || p.rows || p.items || p.waves, sv = el('svg', {}), S = (SG && typeof SG === 'object' && !Array.isArray(SG) ? Object.entries(SG).map(([name, w]) => (w && typeof w === 'object' && !Array.isArray(w) ? { name, ...w } : { name, wave: Array.isArray(w) ? w.join('') : w })) : items(SG)).map((s, i) => typeof s === 'string' ? { name: 'S' + i, wave: s } : s);
     const wv = s => { let w = String(s.wave != null ? s.wave : s.values != null ? (Array.isArray(s.values) ? s.values.join('') : s.values) : s.clock || /^(clk|clock)$/i.test(s.name || s.label || '') ? 'p'.repeat(+s.cycles || 0) : '').replace(/[\s,|]/g, ''); return w; };
     let n = Math.max(1, ...S.map(s => wv(s).length), +p.cycles || 0); S.forEach(s => { if (!wv(s).length && (s.clock || /^(clk|clock)$/i.test(s.name || s.label || ''))) s.wave = 'p'.repeat(n); });
     n = Math.max(1, ...S.map(s => wv(s).length));
@@ -2550,20 +2550,24 @@
 
   /* ---------- logic：邏輯閘電路（數位邏輯）：給布林式 expr 或 gates 清單，引擎排成由左到右的閘電路（課本 ANSI 外形），
      values 給輸入 0/1 → 自動算每條線的值：1 的線橘色加粗、0 的線灰色，輸出旁邊標結果；下一格只改 values，線的顏色會換過去 ---------- */
-  const lgParse = src => { const T = String(src).replace(/[·∙⋅*&]/g, ' AND ').replace(/[+|∨]/g, ' OR ').replace(/[⊕^]/g, ' XOR ').replace(/[¬!~]/g, ' NOT ').replace(/([()'’])/g, ' $1 ').split(/\s+/).filter(Boolean).flatMap(t => /^(AND|OR|NOT|XOR|NAND|NOR|XNOR)$/i.test(t) || /^[()'’]$/.test(t) || /^[01]$/.test(t) ? [t] : /^[A-Za-z]+$/.test(t) && t === t.toUpperCase() && t.length > 1 && t.length <= 4 ? t.split('') : [t]);
+  /* 一次給好幾條（半加器「S = A ⊕ B, C = A·B」；逗號、分號、換行、陣列、{S:…, C:…} 都可以）→ [[名字, 式子], …]。以前「B,」「C」「=」被當成輸入，畫出錯的電路（12/23） */
+  const lgList = p => { const L = [], one = (s, nm) => { s = String(s ?? '').replace(/\$/g, '').replace(/\\(?:oplus|veebar)\b/g, '⊕').replace(/\\(?:cdot|land|wedge|times)\b/g, '·').replace(/\\(?:lor|vee)\b/g, '+').replace(/\\(?:neg|lnot)\b/g, '¬').replace(/\\(?:overline|bar)\s*\{([^{}]*)\}/g, "($1)'").replace(/\\(?:quad|qquad|,|;|\s)/g, ' ').replace(/([A-Za-z])[\u0304\u0305]/g, "$1'"); let d = 0, t = ''; const out = []; for (const c of s) { if (c === '(') d++; if (c === ')') d--; if (d <= 0 && /[,，;；、\n]/.test(c)) { out.push(t); t = ''; } else t += c; } out.push(t); out.map(x => x.trim()).filter(Boolean).forEach(x => { const m = x.match(/^([^\s=:()·+⊕'’]+)\s*(?:\([^)]*\))?\s*(?:[:=]+|＝)\s*(?=\S)/); L.push(m ? [m[1], x.slice(m[0].length)] : [nm || null, x]); }); };
+    const any = v => { if (Array.isArray(v)) v.forEach(any); else if (v && typeof v === 'object') { const e = v.expr ?? v.src ?? v.eq ?? v.f; if (e != null) one(e, v.name ?? v.label ?? v.out ?? v.output); else Object.entries(v).forEach(([k, x]) => typeof x === 'string' && one(x, k)); } else if (v != null && typeof v !== 'boolean') one(v); };
+    any(p.expr ?? p.exprs ?? p.expression ?? p.expressions ?? p.equations ?? p.equation ?? p.src ?? (arr(p.outputs).some(x => /[=·+⊕&|^]/.test(String(x?.expr ?? x))) || (p.outputs && typeof p.outputs === 'object' && !Array.isArray(p.outputs)) ? p.outputs : null)); return L; };
+  const lgParse = (src, share) => { const T = String(src).replace(/&&/g, '&').replace(/\|\|/g, '|').replace(/[·∙⋅*&∧]/g, ' AND ').replace(/[+|∨]/g, ' OR ').replace(/[⊕^]/g, ' XOR ').replace(/[¬!~]/g, ' NOT ').replace(/([()'’])/g, ' $1 ').split(/\s+/).filter(Boolean).flatMap(t => /^(AND|OR|NOT|XOR|NAND|NOR|XNOR)$/i.test(t) || /^[()'’]$/.test(t) || /^[01]$/.test(t) ? [t] : /^[A-Za-z]+$/.test(t) && t === t.toUpperCase() && t.length > 1 && t.length <= 4 ? t.split('') : [t]);
     let i = 0; const pk = () => T[i], nx = () => T[i++], up = t => String(t || '').toUpperCase();
     const atom = () => { let t = nx(), n; if (t === '(') { n = orE(); if (pk() === ')') nx(); } else if (up(t) === 'NOT') n = { op: 'NOT', a: [atom()] }; else n = { v: t }; while (pk() === "'" || pk() === '’') { nx(); n = { op: 'NOT', a: [n] }; } return n; };
     const andE = () => { let a = atom(); for (;;) { const t = up(pk()); if (t === 'AND' || t === 'NAND') { nx(); a = { op: t, a: [a, atom()] }; } else if (pk() != null && pk() !== ')' && !/^(OR|XOR|NOR|XNOR)$/.test(t)) a = { op: 'AND', a: [a, atom()] }; else return a; } };
     const xorE = () => { let a = andE(); while (/^(XOR|XNOR)$/.test(up(pk()))) { const o = up(nx()); a = { op: o, a: [a, andE()] }; } return a; };
     const orE = () => { let a = xorE(); while (/^(OR|NOR)$/.test(up(pk()))) { const o = up(nx()); a = { op: o, a: [a, xorE()] }; } return a; };
-    const tree = orE(), gates = [], key = {}; let k = 0;   /* 同一種運算連在一起（A AND B AND C）合成一顆多輸入閘 */
+    const tree = orE(), { gates, key, sub } = share || { gates: [], key: {}, sub: {} }; if (i < T.length) return null; let k = gates.length, bad = false;   /* 同一種運算連在一起（A AND B AND C）合成一顆多輸入閘 */
     const flat = n => { if (!n.op || n.op === 'NOT') return n; const a = n.a.flatMap(c => c.op === n.op && (n.op === 'AND' || n.op === 'OR') ? flat(c).a : [flat(c)]); return { op: n.op, a }; };
-    const emit = n => { if (!n.op) return n.v; const ins = n.a.map(emit), sig = n.op + '(' + ins.join(',') + ')'; if (key[sig]) return key[sig]; const id = 'g' + (++k); key[sig] = id; gates.push({ id, type: n.op, in: ins }); return id; };
-    const out = emit(flat(tree)); return { gates, out }; };
+    const emit = n => { if (!n.op) { const v = String(n.v ?? ''); if (sub[v]) return sub[v]; if (!/^([\p{L}][\p{L}\p{N}_₀-₉]{0,7}|[01])$/u.test(v)) bad = true; return v; } const ins = n.a.map(emit), sig = n.op + '(' + ins.join(',') + ')'; if (key[sig]) return key[sig]; const id = 'g' + (++k); key[sig] = id; gates.push({ id, type: n.op, in: ins }); return id; };
+    const out = emit(flat(tree)); return bad ? null : { gates, out }; };
   R.logic = async p => {
     const sv = el('svg', {}); let G = arr(p.gates).map(g => ({ ...g, type: String(g.type || g.op || 'AND').toUpperCase(), in: arr(g.in || g.inputs).map(String) })), out = p.out != null ? String(p.out) : null;
-    { const ex = String(p.expr || p.src || ''), m = ex.match(/^\s*([A-Za-z]\w*)\s*[:=]+\s*(?=\S)/); if (m) p = { ...p, expr: ex.slice(m[0].length), name: p.name || m[1] }; }   /* 「Y = A & B」：等號左邊是輸出名稱，以前 Y 和 = 都被畫成輸入 */
-    if (!G.length && (p.expr || p.src)) { const r = lgParse(p.expr || p.src); G = r.gates; out = r.out; }
+    /* 好幾個輸出共用輸入和閘；前面算好的名字後面可以拿來用。讀不懂就老實把式子寫出來，不亂畫 */
+    if (!G.length) { const L = lgList(p), share = { gates: [], key: {}, sub: {} }, om = {}, words = () => R.text({ kind: 'text', id: p.id, src: L.map(([n, e]) => (n ? n + ' = ' : '') + e) }); if (!L.length) return sv; let okk = true; L.forEach(([n, e], i) => { const r = okk ? lgParse(e, share) : null; if (!r) { okk = false; return; } let o = r.out; if (!share.gates.some(g => g.id === o)) { if (L.length === 1) { okk = false; return; } share.gates.push({ id: o = 'g' + (share.gates.length + 1), type: 'BUF', in: [r.out] }); } const nm = n || (L.length > 1 ? 'Y' + (i + 1) : p.outLabel || 'Y'); om[nm] = o; if (n && !L.some(([, x]) => x === e && new RegExp(`(^|[^A-Za-z])${n.replace(/[^\w]/g, '.')}([^A-Za-z]|$)`).test(e))) share.sub[n] = o; }); if (!okk) return words(); G = share.gates; p = { ...p, out: om, outLabel: null, expr: L.map(([n, e], i) => `${n || (L.length > 1 ? 'Y' + (i + 1) : 'Y')} = ${e}`).join('　') }; }
     if (!G.length) return sv; if (out == null) out = G[G.length - 1].id;
     const byId = Object.fromEntries(G.map(g => [g.id, g])), inputs = []; G.forEach(g => g.in.forEach(s => { if (!byId[s] && !inputs.includes(s)) inputs.push(s); }));
     const lv = {}; const L = id => lv[id] != null ? lv[id] : (lv[id] = byId[id] ? 1 + Math.max(0, ...byId[id].in.map(L)) : 0); G.forEach(g => L(g.id));
@@ -2611,7 +2615,7 @@
     const xEnd = Math.max(...OUT.map(([v]) => srcPt(v)[0])) + 50;
     OUT.forEach(([v, nm]) => { if (!byId[v]) return; const [sx, sy] = srcPt(v), c = V[v]; el('path', { d: `M${sx},${sy} H${xEnd}`, stroke: on(c), 'stroke-width': sw(c), 'data-k': 'lwo:' + v }, wl); txt(sv, nm, xEnd + 10, sy + 8, { anchor: 'start', size: 24, weight: 800, k: 'lo:' + nm }); if (has && c != null) txt(sv, '= ' + c, xEnd + 16 + W(nm, 24), sy + 8, { anchor: 'start', size: 24, weight: 800, fill: on(c), k: 'lov:' + nm + c }); });
     { const wd = xEnd + 120 + nameW + 40, aw = AW(); if (wd > aw) sv.dataset.minf = String(Math.min(34, Math.ceil(22 * wd / aw) + 1)); }   /* 手機上閘電路比舞台寬：整張一起縮，不要把輸出裁掉 */
-    if (p.expr && p.showExpr !== false) txt(sv, (p.outLabel || 'Y') + ' = ' + p.expr, 0, bot + det * 12 + 40, { anchor: 'start', size: 20, fill: SUB, k: 'lex' });
+    if (p.expr && p.showExpr !== false) txt(sv, /=/.test(p.expr) ? String(p.expr) : (p.outLabel || 'Y') + ' = ' + p.expr, 0, bot + det * 12 + 40, { anchor: 'start', size: 20, fill: SUB, k: 'lex' });
     return sv; };
 
   /* ---------- kmap：卡諾圖（2～4 變數）：格雷碼排列、1/0/X 自動填，groups 畫成圈（跨邊界的圈會從兩邊各畫一半），下面列出化簡結果 ---------- */
