@@ -28,9 +28,12 @@
   /* 提示文字：換成現在真的能做的事 */
   const fix = () => { const t = $('qT'), p = $('qPanel'); if (!t || !p) return; const live = (() => { try { return !!(window.__qlive() || {}).want; } catch (e) { return false; } })(), ty = p.classList.contains('typing'); let s = t.dataset.raw || t.textContent;
     if (t.textContent !== t.dataset.now) s = t.dataset.raw = t.textContent;
-    const busy = /正在想|換一批|正在出/.test(s); const n = live ? (busy ? '正在想你可能的回答' : $('qOpts') && $('qOpts').childElementCount ? '點一個，或自己打' : '打字告訴老師') : ty ? '今天想學什麼？' : s.replace(/點左側同樣的書籤，或打字/, '').replace(/今天想學什麼？按「打字」告訴老師，或點下面/, '今天想學什麼？').replace(live ? /^今天想學.*/ : /$^/, '想問什麼？'); if (t.textContent !== n) t.textContent = n; t.dataset.now = n; };
+    /* 老師在講的時候：標題、說明、輸入框以前三行都寫「打字告訴老師」，各說一件事就好 */
+    const talk = [...(($('qOpts') || {}).children || [])].find(e => /^(老師)?講完會出現/.test(e.textContent)); if (talk && talk.textContent !== '講完會出現可以點的選項') talk.textContent = '講完會出現可以點的選項';
+    const busy = /正在想|換一批|正在出/.test(s); const n = live ? (busy ? '正在想你可能的回答' : $('qOpts') && $('qOpts').querySelector('button') ? '點一個，或自己打' : talk ? '老師在講' : '打字告訴老師') : ty ? '今天想學什麼？' : s.replace(/點左側同樣的書籤，或打字/, '').replace(/今天想學什麼？按「打字」告訴老師，或點下面/, '今天想學什麼？').replace(live ? /^今天想學.*/ : /$^/, '想問什麼？'); if (t.textContent !== n) t.textContent = n; t.dataset.now = n; };
   /* 輸入框裡的字：還沒開始上課時沒有「回答」可言 */
-  const ph = () => { const i = $('qIn'); if (i) i.placeholder = B.classList.contains('u2home') ? '想學什麼都可以打在這裡' : '打字告訴老師，Enter 送出'; };
+  const want = () => { try { return !!(window.__qlive() || {}).want; } catch (e) { return false; } };
+  const ph = () => { const i = $('qIn'); if (i) i.placeholder = !want() && B.classList.contains('u2home') ? '想學什麼都可以打在這裡' : '打字告訴老師，Enter 送出'; };
   /* 直接開始打字就會進輸入框，不用先點它 */
   addEventListener('keydown', e => { const i = $('qIn'); if (!i || !B.classList.contains('quiet') || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.key.length !== 1 || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName) || !i.getClientRects().length) return; i.focus(); }, true);
   const cap0 = () => { const V15 = window.__v15; if (!V15 || !V15.mcap || !$('v15mcap') || !window.__ntLine) return setTimeout(cap0, 800); const c = $('v15mcap'); let t = 0; const at = () => { const q = $('qPanel'), r = B.classList.contains('quiet') && q && q.offsetWidth ? q.getBoundingClientRect().top - 12 : (window.__ntLine.st().LY || innerHeight - 90) - (B.classList.contains('v15m') ? 14 : 18); document.documentElement.style.setProperty('--lnCapB', Math.round(innerHeight - r) + 'px'); };
