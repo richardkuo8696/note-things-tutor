@@ -379,7 +379,7 @@ $('bAudio').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_media_a
     try{f.contentWindow.location.reload();}catch(x){try{fo&&fo.cancel();}catch(y){}}},210);};
 document.querySelectorAll('#vmenu [data-go]').forEach(b=>b.onclick=()=>{location.href=b.dataset.go;});
 
-function segPos(){const g=$('segi');if(!g)return;const fo=$('bFolder').classList.contains('on'),k={L:0,N:1,Q:1}[mode],bs=document.querySelectorAll('#seg button');
+function segPos(to,f1){const g=$('segi');if(!g)return;const go=typeof to==='number',fo=go?!!f1:$('bFolder').classList.contains('on'),k=go?to:{L:0,N:1,Q:1}[mode],bs=document.querySelectorAll('#seg button');
   if(fo){const a=$('seg').getBoundingClientRect(),f=$('bFolder').getBoundingClientRect();g.style.width=f.width+'px';g.style.transform='translateX('+Math.round(f.left-a.left)+'px)';}
   else if(bs[k]){g.style.width=bs[k].offsetWidth+'px';g.style.transform='translateX('+bs[k].offsetLeft+'px)';}
   bs.forEach((b,i)=>b.classList.toggle('on',!fo&&i===k));}
@@ -389,7 +389,11 @@ document.documentElement.classList.toggle('noui2',!ui2On());$('ui2N').textConten
 const lineOn=()=>{try{return localStorage.getItem('nt_line')!=='0';}catch(e){return true;}};$('lineN').textContent=lineOn()?'開':'關';
 $('bLine').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_line',lineOn()?'0':'1');}catch(x){}location.reload();};
 $('bUi2').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_ui2',ui2On()?'0':'1');}catch(x){}location.reload();};
-document.querySelectorAll('#seg button').forEach(b=>{if(b.dataset.m==='N')b.onclick=()=>set(nMode());});
+let aftN=0;const aft=f=>{const n=++aftN;requestAnimationFrame(()=>setTimeout(()=>{if(n===aftN)f();}));};
+document.querySelectorAll('#seg button').forEach((b,i)=>b.onclick=()=>{segPos(i);aft(()=>set(b.dataset.m==='N'?nMode():b.dataset.m));});
+{const go=$('bFolder').onclick;$('bFolder').onclick=()=>{let f=null;try{f=win('N').__ntFiles;}catch(e){}if(mode!=='L'||split||!ready.N||!f||f.shown())return go();
+  close();segPos(1,true);aft(()=>{if(mode!=='L'||split)return go();f.show();$('bFolder').classList.add('on');set(nMode(),false,true);});};}
+$('bSplit').onclick=e=>{e.stopPropagation();aft(()=>set('L',!split));};
 /* 先載看得到的那一頁（12/22 夜）
    根因：學習頁（3.9 MB）和筆記頁（4.2 MB）是同網域的 iframe，共用同一條執行緒。以前開 App 兩頁同時載，
    一段一段輪流跑，眼前那頁要等兩頁都差不多跑完才能用（平板速度約多等 1 倍）。

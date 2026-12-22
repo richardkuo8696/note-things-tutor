@@ -381,7 +381,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1157）
+/* Note Things Beta：三段式語音轉接層（build 1222.1158）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -19167,24 +19167,28 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
       for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) if (shown.has(a) && performance.now() - (at.get(a) || 0) < 60) { shown.add(e); return; }
       shown.add(e); enter(e); }
   }
-  /* 藏起來：用 attributeOldValue 把舊的 class／style 放回去一瞬間拍快照，再改回新的（同一個微任務內，畫面不會閃、程式看到的結果不變） */
-  function hid(e, attr, old) {
-    if (!shown.has(e)) return; shown.delete(e); e.querySelectorAll('*').forEach(c => shown.delete(c));
-    if (skip(e) || busy || !e.isConnected) return;
-    const cur = e.getAttribute(attr);
+  /* 藏起來的：用 attributeOldValue 把舊的 class／style 放回去；被移除的：放回原位。拍完快照再改回新的
+     （同一個微任務內，畫面不會閃、程式看到的結果不變）。
+     整批一起放回去、一起量、再一起復原：以前一個一個來，每個都要重算整頁樣式一次，按麥克風時十幾個東西一起退場就卡住 */
+  const forget = e => { shown.delete(e); e.querySelectorAll('*').forEach(c => shown.delete(c)); };
+  function leave(hidden, removed) {
+    const H = [], G = [];
+    for (const [e, attr, old] of hidden) { if (!shown.has(e)) continue; forget(e); if (!skip(e) && e.isConnected) H.push({ e, attr, old, cur: e.getAttribute(attr) }); }
+    for (const [n, parent, next] of removed) { if (!(n instanceof HTMLElement) || !shown.has(n)) continue; forget(n);
+      if (parent && parent.isConnected && !n.isConnected && !n.querySelector('iframe,video,audio,canvas')) G.push({ n, parent, next }); }
+    if (!H.length && !G.length) return;
+    const put = (e, attr, v) => v === null ? e.removeAttribute(attr) : e.setAttribute(attr, v);
     busy = true;
-    try { old === null ? e.removeAttribute(attr) : e.setAttribute(attr, old);
-      if (vis(e) && area(e) >= 900) ghost(e, e.parentNode, e.nextSibling); }
-    catch (x) {} finally { cur === null ? e.removeAttribute(attr) : e.setAttribute(attr, cur); busy = false; }
-  }
-  /* 被移除：同樣的方法，先放回原位拍快照再拿掉 */
-  function gone(n, parent, next) {
-    if (!(n instanceof HTMLElement) || !shown.has(n)) return; shown.delete(n); n.querySelectorAll('*').forEach(c => shown.delete(c));
-    if (busy || !parent || !parent.isConnected || n.isConnected || skip(n)) return;
-    if (n.querySelector('iframe,video,audio,canvas')) return;
-    busy = true;
-    try { parent.insertBefore(n, next && next.parentNode === parent ? next : null); if (vis(n) && area(n) >= 900) ghost(n, parent, next); }
-    catch (x) {} finally { try { n.remove(); } catch (x) {} busy = false; }
+    try {
+      for (const x of H) put(x.e, x.attr, x.old);
+      for (const x of G.slice().reverse()) if (!x.n.isConnected) x.parent.insertBefore(x.n, x.next && x.next.parentNode === x.parent ? x.next : null);
+      const L = [...H.map(x => [x.e, x.e.parentNode, x.e.nextSibling]), ...G.map(x => [x.n, x.parent, x.next])].filter(x => !skip(x[0]) && vis(x[0]) && area(x[0]) >= 900);
+      for (const x of L) try { ghost(...x); } catch (e) {}
+    } catch (e) {} finally {
+      for (const x of G) try { x.n.remove(); } catch (e) {}
+      for (const x of H) put(x.e, x.attr, x.cur);
+      busy = false;
+    }
   }
   /* 改大小（並排進出、轉向）時十幾個元件一起換位置，每一批都強迫重算整頁樣式，並排動畫就卡住。
      這段時間不做進退場（外框自己有整頁的過渡），停下來再一次補記「誰現在看得見」 */
@@ -19205,18 +19209,20 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   const mo = new MutationObserver(ms => {
     if (busy) return;
     if (performance.now() < quietTo) { for (const m of ms) { late.add(m.target); m.addedNodes.forEach(n => late.add(n)); } if (!lateT) lateT = setTimeout(catchUp, 1000); return; }
-    const seen = new Set();
+    const seen = new Map(), removed = [];
     for (const m of ms) {
-      if (m.type !== 'childList') { if (seen.has(m.target)) continue; seen.add(m.target); }
       if (m.type === 'childList') {
-        m.removedNodes.forEach(n => { if (n instanceof HTMLElement) { gone(n, m.target, m.nextSibling); } });
+        m.removedNodes.forEach(n => { if (n instanceof HTMLElement) removed.push([n, m.target, m.nextSibling]); });
         m.addedNodes.forEach(n => { if (n instanceof HTMLElement && n.dataset.moGhost !== '1') soon.add(n); });
-      } else {
-        const e = m.target; if (!(e instanceof HTMLElement) || e.dataset.moGhost === '1') continue;
-        if (shown.has(e) && !vis(e)) hid(e, m.attributeName, m.oldValue);
-        else if (!(e.closest && e.closest(SKIP_IN))) opened.add(e);
-      }
+      } else if (!seen.has(m.target)) seen.set(m.target, m);
     }
+    const hidden = [];
+    for (const [e, m] of seen) {
+      if (!(e instanceof HTMLElement) || e.dataset.moGhost === '1') continue;
+      if (shown.has(e) && !vis(e)) hidden.push([e, m.attributeName, m.oldValue]);
+      else if (!(e.closest && e.closest(SKIP_IN))) opened.add(e);
+    }
+    leave(hidden, removed);
     if ((soon.size || opened.size) && !soonT) soonT = document.hidden ? setTimeout(settle, 30) : requestAnimationFrame(settle);
     mo.takeRecords();   // 我們自己放回去又拿掉造成的紀錄丟掉
   });
