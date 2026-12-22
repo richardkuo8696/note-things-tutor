@@ -1,40 +1,59 @@
-/* 「一條線」：平板筆記（12/22 Richard：筆記介面也大幅優化、更美觀、加自己的設計風格、不必要的拿掉）
-   1. 沒有浮在紙上的膠囊：最上面一條和桌面同色的平面，左邊是外框的切換，右邊是筆具；下緣就是那條線，線以下是紙。
-   2. 線會告訴你手上拿什麼：在選到的工具下面，用這支筆的顏色和粗細畫一小段——鋼筆是一筆起伏、螢光筆是一段粗的、
-      橡皮擦是線被擦掉一段、套索是一個圈、AI 筆是圈加一顆點。換工具時線滑過去變形。
+/* 平板筆記（12/22 Richard：介面大幅優化、加自己的設計風格；13:28 又說筆和橡皮擦那裡不好看，要圓角、玻璃的效果）
+   1. 工具列、左下頁碼列、面板、選單、AI 對話框全部是同一種圓角玻璃：看得到底下的紙滑過去，上緣一道亮邊。
+   2. 選到的工具上有一顆「玻璃珠」，換工具時像水滴一樣滑過去；珠子底部是一小筆，用你手上那支筆的顏色和粗細。
    3. 左下只留本子名稱、頁碼、加頁；符合寬度、刪頁、匯出收進「更多」；點頁碼就是頁面總覽。
-   4. 右邊捲動條也是一條線，每一頁一個節點。
+   4. 右邊捲動條是一條線，每一頁一個節點。
    5. 筆在寫的時候，紙上的按鈕全部退開，停筆就回來。
    只加一層：讀 __hnqUI（工具）、__hnqSet（筆）、__hnqEditor（頁面、相機），不改筆記程式和資料。 */
 (() => {
   'use strict';
   if (window.__ntLineN) return;
   const D = document, H = D.documentElement, el = (t, id, h) => { const e = D.createElement(t); if (id) e.id = id; if (h) e.innerHTML = h; return e; };
-  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const TB = 'main > nav[aria-label="工具列"]:not([data-side=left]):not([data-side=right])', PB = 'main > div.glass.solid:has(> button[aria-label="頁面總覽"])';
   const css = el('style', 'ntLineCss');
+  const GL = `background:var(--gl)!important;-webkit-backdrop-filter:blur(18px) saturate(1.7)!important;backdrop-filter:blur(18px) saturate(1.7)!important;border:1px solid var(--glE)!important;box-shadow:var(--glS)!important;color:var(--lnI)!important`;
   css.textContent = `
-  html.lnN{--lnH:60px;--lnT:5px;--lnI:var(--v5ink,#1b1b1b);--lnA:var(--v5g2,#e5533d)}html.lnN.lnR2{--lnH:110px;--lnT:52px}
-  #lnTop{position:absolute;left:0;right:0;top:0;height:var(--lnH);background:var(--v5bg,#d5d4d0);z-index:18}
-  #lnInk{position:absolute;left:0;top:calc(var(--lnH) - 6px);width:100%;height:32px;z-index:21;pointer-events:none}
-  html.lnN ${TB}{background:none!important;border-color:transparent!important;box-shadow:none!important;top:var(--lnT)!important;bottom:auto!important;height:56px!important;min-height:0!important;margin:0!important;left:auto!important;right:10px!important;transform:none!important;border-radius:0!important;clip-path:none!important;animation:none!important;transition:none!important}
+  html.lnN{--lnH:68px;--lnT:10px;--lnI:var(--v5ink,#1b1b1b);--lnA:var(--v5g2,#e5533d);
+    --gl:linear-gradient(180deg,rgba(255,255,255,.66),rgba(255,255,255,.36) 55%,rgba(255,255,255,.5));--glE:rgba(255,255,255,.7);--glS:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -10px 16px -12px rgba(255,255,255,.7),0 0 0 .5px rgba(0,0,0,.07),0 10px 26px -10px rgba(0,0,0,.24);
+    --gp:linear-gradient(180deg,rgba(247,246,243,.86),rgba(238,237,233,.78));--gb:linear-gradient(180deg,rgba(255,255,255,.98),rgba(255,255,255,.62));--gc:rgba(255,255,255,.5)}
+  html.lnN.lnDk{--gl:linear-gradient(180deg,rgba(74,74,80,.8),rgba(40,40,44,.76) 55%,rgba(50,50,55,.78));--glE:rgba(255,255,255,.14);--glS:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -10px 16px -12px rgba(255,255,255,.1),0 0 0 .5px rgba(0,0,0,.5),0 12px 28px -10px rgba(0,0,0,.6);
+    --gp:linear-gradient(180deg,rgba(52,52,57,.88),rgba(32,32,36,.84));--gb:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.1));--gc:rgba(255,255,255,.08)}
+  html.lnN.lnR2{--lnH:126px;--lnT:68px}
+  /* 工具列 */
+  html.lnN ${TB}{${GL};top:var(--lnT)!important;bottom:auto!important;height:52px!important;min-height:0!important;margin:0!important;padding-top:0!important;padding-bottom:0!important;left:auto!important;right:14px!important;transform:none!important;border-radius:26px!important;clip-path:none!important;animation:none!important;transition:none!important;overflow:visible!important}
   html.lnN.lnR2 ${TB}{left:50%!important;right:auto!important;transform:translateX(-50%)!important}
   html.lnN ${TB}::before,html.lnN ${TB}::after{display:none!important}
   html.lnN ${TB} [class*="_active_"]{opacity:0!important;visibility:hidden}
   html.lnN ${TB} [class*="_dot_"]{display:none!important}
   html.lnN ${TB} [class*="_sep_"]{background:transparent!important}
-  html.lnN ${TB} .ib{background:none!important;box-shadow:none!important;color:var(--lnI)!important;opacity:.62;transition:opacity .2s,scale .15s}
-  html.lnN ${TB} .ib:hover,html.lnN ${TB} .ib[aria-pressed=true]{opacity:1}html.lnN ${TB} .ib:disabled{opacity:.22}
+  html.lnN ${TB} .ib{background:none!important;box-shadow:none!important;color:var(--lnI)!important;opacity:.66;transition:opacity .2s,scale .15s}
+  html.lnN ${TB} .ib svg{transition:translate .35s cubic-bezier(.2,.9,.3,1.2)}
+  html.lnN ${TB} .ib:hover,html.lnN ${TB} .ib[aria-pressed=true]{opacity:1}html.lnN ${TB} .ib:disabled{opacity:.24}
+  html.lnN ${TB} button[class*="_tool_"][aria-pressed=true] svg{translate:0 -4px}
   html.lnN ${TB} .ib:active{scale:.9}
-  html.lnN ${PB}{background:var(--v5bg,#d5d4d0)!important;border:0!important;box-shadow:none!important;border-radius:14px!important;left:max(var(--safe-l,0px),14px)!important;bottom:max(var(--safe-b,0px),14px)!important;color:var(--lnI)!important;transition:opacity .25s ease,translate .25s ease}
-  html.lnN ${PB} .ib{color:var(--lnI)!important;opacity:.7}html.lnN ${PB} .ib:hover{opacity:1}
+  #lnBead{position:absolute;left:0;top:50%;width:46px;height:42px;margin:-21px 0 0 -23px;border-radius:17px;z-index:-1;pointer-events:none;background:var(--gb);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -8px 12px -9px color-mix(in srgb,var(--bc,#000) 45%,transparent),0 0 0 .5px rgba(0,0,0,.08),0 6px 14px -6px color-mix(in srgb,var(--bc,#000) 55%,transparent);transition:translate .42s cubic-bezier(.3,1.25,.45,1),box-shadow .3s,opacity .2s}
+  html.lnDk #lnBead{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px -9px color-mix(in srgb,var(--bc,#fff) 70%,transparent),0 6px 14px -6px rgba(0,0,0,.6)}
+  #lnBead svg{position:absolute;left:50%;bottom:4px;width:28px;height:10px;margin-left:-14px;overflow:visible;fill:none;stroke:var(--bc,#1b1b1b);stroke-linecap:round;stroke-linejoin:round}
+  #lnBead path.h{stroke:rgba(255,255,255,.75)}
+  @media(prefers-reduced-motion:reduce){#lnBead{transition:none}}
+  /* 常用顏色 */
+  html.lnN #nqSw{${GL};translate:0 2px;border-radius:24px!important;padding:9px 12px!important;gap:11px!important}
+  html.lnN #nqSw .lab{display:none!important}
+  html.lnN #nqSw .swEl{width:26px;height:26px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 0 5px 6px -2px rgba(255,255,255,.4),0 3px 7px -3px rgba(0,0,0,.45)!important}
+  html.lnN #nqSw .swEl.cur{transform:none;outline:2.5px solid var(--lnI);outline-offset:2.5px}
+  /* 左下 */
+  html.lnN ${PB}{${GL};border-radius:22px!important;padding-left:8px!important;padding-right:6px!important;left:max(var(--safe-l,0px),14px)!important;bottom:max(var(--safe-b,0px),14px)!important;transition:opacity .25s ease,translate .25s ease}
+  html.lnN ${PB}::before,html.lnN ${PB}::after{display:none!important}
+  html.lnN ${PB} .ib{color:var(--lnI)!important;opacity:.72;border-radius:14px!important}html.lnN ${PB} .ib:hover{opacity:1}
   html.lnN ${PB} [class*="_sep_"]{display:none!important}
   html.lnN ${PB} [class*="_count_"]{cursor:pointer;padding:0 10px!important;line-height:40px!important;height:40px;box-sizing:content-box;font-size:14px!important;font-variant-numeric:tabular-nums}
   html.lnN:not(.lnO) ${PB} > :is([aria-label="符合寬度"],[aria-label="刪除這一頁"],[aria-label="頁面總覽"],[aria-label="匯出 PDF"]){display:none!important}
-  #lnMoN{all:unset;box-sizing:border-box;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;cursor:pointer;color:var(--lnI);opacity:.7;-webkit-tap-highlight-color:transparent}#lnMoN:hover{opacity:1}#lnMoN svg{transition:rotate .3s cubic-bezier(.2,.8,.2,1)}html.lnO #lnMoN svg{rotate:90deg}
+  #lnMoN{all:unset;box-sizing:border-box;width:40px;height:40px;display:grid;place-items:center;border-radius:14px;cursor:pointer;color:var(--lnI);opacity:.72;-webkit-tap-highlight-color:transparent}#lnMoN:hover{opacity:1}#lnMoN svg{transition:rotate .3s cubic-bezier(.2,.8,.2,1)}html.lnO #lnMoN svg{rotate:90deg}
   #lnMoN:focus-visible{outline:2px solid var(--lnA);outline-offset:-2px}
-  html.lnN #nqAI{background:#1b1b1b!important;color:#fff!important;border:0!important;box-shadow:0 0 0 1.5px rgba(255,255,255,.28)!important;transition:opacity .25s ease,scale .2s!important}html.lnN #nqAI svg{color:inherit!important;stroke:currentColor!important}
-  html.lnN #nqBar{top:calc(var(--lnH) + 26px)!important}
+  html.lnN #nqAI{background:radial-gradient(90% 70% at 35% 12%,rgba(255,255,255,.42),rgba(255,255,255,0) 60%),linear-gradient(180deg,rgba(48,48,52,.92),rgba(18,18,20,.94))!important;color:#fff!important;border:1px solid rgba(255,255,255,.2)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 22px -8px rgba(0,0,0,.5)!important;transition:opacity .25s ease,scale .2s!important}html.lnN #nqAI svg{color:inherit!important;stroke:currentColor!important}
+  /* 捲動條 */
+  html.lnN #nqBar{top:calc(var(--lnH) + 20px)!important}
   html.lnN #nqBar #nqThumb{width:4px!important;right:8px!important;border-radius:4px!important;background:var(--lnP,#1b1b1b)!important;box-shadow:none!important;opacity:.9!important}html.lnN #nqBar #nqThumb::after{display:none}
   html.lnN #nqBar.drag #nqThumb{width:6px!important;right:7px!important}
   html.lnN #nqBar #nqTrack{display:none}
@@ -42,17 +61,18 @@
   #lnPg i{position:absolute;right:5.5px;width:9px;height:9px;margin-top:-4.5px;box-sizing:border-box;border-radius:50%;background:var(--lnF,#f3f3f1);border:2px solid var(--lnP,#1b1b1b);transition:scale .25s cubic-bezier(.34,1.4,.64,1),background .2s,border-color .2s}
   #lnPg i.on{background:var(--lnA);border-color:var(--lnA);scale:1.35;z-index:1}
   html.lnW ${PB},html.lnW #nqAI,html.lnW #nqBar{opacity:0!important;pointer-events:none!important}
-  html.lnN #nqToast{box-shadow:none!important}
-  html.lnN aside[class*="_sheet_"]:not([data-side=left]):not([data-side=right]){top:calc(var(--lnH) + 26px)!important;max-height:calc(100dvh - var(--lnH) - 40px)!important;border:0!important;border-radius:20px!important;background:var(--v5bg,#d5d4d0)!important}
-  html.lnN :is(#nqMoreM,#nqImgMenu,#nqPBM){border:0!important;border-radius:18px!important;background:var(--v5bg,#d5d4d0)!important}
-  /* 整頁只留一個強調色（跟著風格），面板、對話框全部是平面，不要漸層和陰影堆疊 */
+  /* 面板、選單、對話框 */
   html.lnN,html.lnN body{--acc:var(--lnA)!important}
-  html.lnN #nqSw{translate:0 20px;background:var(--v5bg,#d5d4d0)!important;border:0!important;box-shadow:none!important;color:var(--lnI)!important}
-  html.lnN #nqWelcome,html.lnN main form.glass.solid{background:var(--v5bg,#d5d4d0)!important;border:0!important;box-shadow:none!important;color:var(--lnI)!important}
-  html.lnN aside[class*="_sheet_"],html.lnN :is(#nqMoreM,#nqImgMenu,#nqPBM){box-shadow:0 10px 30px rgba(0,0,0,.14)!important}`;
+  html.lnN aside[class*="_sheet_"],html.lnN :is(#nqMoreM,#nqImgMenu,#nqPBM,#nqWelcome),html.lnN main form.glass.solid{${GL};background:var(--gp)!important}
+  html.lnN aside[class*="_sheet_"]{border-radius:26px!important}html.lnN aside[class*="_sheet_"]::before,html.lnN aside[class*="_sheet_"]::after,html.lnN main form.glass.solid::before,html.lnN main form.glass.solid::after{display:none!important}
+  html.lnN aside[class*="_sheet_"]:not([data-side=left]):not([data-side=right]){top:calc(var(--lnH) + 8px)!important;max-height:calc(100dvh - var(--lnH) - 22px)!important}
+  html.lnN :is(#nqMoreM,#nqImgMenu,#nqPBM,#nqWelcome){border-radius:22px!important}
+  html.lnN main form.glass.solid{border-radius:26px!important}
+  html.lnN .nqPenAdv{color:var(--lnI)!important;opacity:.75}
+  html.lnN #nqWelcome .wC button{background:var(--gc)!important;color:var(--lnI)!important;border:1px solid var(--glE)!important;border-radius:16px!important;box-shadow:none!important}`;
   D.head.appendChild(css);
 
-  const top = el('div', 'lnTop'), cv = el('canvas', 'lnInk'); top.setAttribute('aria-hidden', 'true'); cv.setAttribute('aria-hidden', 'true'); const cx = cv.getContext('2d');
+  const bead = el('div', 'lnBead'); bead.setAttribute('aria-hidden', 'true');
   const bar = () => D.querySelector(TB), pbar = () => D.querySelector(PB);
   const ed = () => { try { return window.__hnqEditor && window.__hnqEditor(); } catch (e) { return null; } };
 
@@ -60,49 +80,39 @@
   let navR = 0, lk = '';
   function navSpan() { try { if (parent === window) return 0; const n = parent.document.getElementById('nav').getBoundingClientRect(), f = window.frameElement.getBoundingClientRect(); if (!n.width || n.left > f.right - 40 || n.right < f.left + 4 || n.top > f.top + 60 || n.bottom < f.top) return 0; return n.right - f.left; } catch (e) { return 0; } }
   function layout() {
-    const n = bar(), ok = !!n; H.classList.toggle('lnN', ok); if (!ok) { top.style.display = cv.style.display = 'none'; return; } top.style.display = cv.style.display = '';
-    const m = n.parentElement; if (top.parentElement !== m) m.append(top, cv);
-    navR = navSpan(); const two = navR > 0 && navR + 8 + n.offsetWidth + 10 > innerWidth; H.classList.toggle('lnR2', two);
-    const k = [innerWidth, innerHeight, two].join(); if (k !== lk) { const first = !lk; lk = k; size(); const e = ed(); if (e && !first) try { e.fitWidth(); } catch (x) {} kick(); }
+    const n = bar(), ok = !!n; H.classList.toggle('lnN', ok); if (!ok) return;
+    if (bead.parentElement !== n) { n.appendChild(bead); key = ''; }
+    navR = navSpan(); const two = navR > 0 && navR + 12 + n.offsetWidth + 14 > innerWidth; H.classList.toggle('lnR2', two);
+    const k = [innerWidth, innerHeight, two].join(); if (k !== lk) { const first = !lk; lk = k; key = ''; const e = ed(); if (e && !first) try { e.fitWidth(); } catch (x) {} }
   }
-  const barH = () => H.classList.contains('lnR2') ? 110 : 60;
-  window.__nqTopY = () => H.classList.contains('lnN') ? barH() + 20 : 28;   /* 頁面從線的下面開始 */
+  const barH = () => H.classList.contains('lnR2') ? 126 : 68;
+  window.__nqTopY = () => H.classList.contains('lnN') ? barH() + 12 : 28;   /* 頁面從工具列下面開始；往上捲時從玻璃底下經過 */
 
-  /* ---------- 那條線 ---------- */
-  let W = 0, dpr = 1, raf = 0, cur = null, from = null, to = null, t0 = 0, key = '';
-  function size() { W = innerWidth; dpr = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(32 * dpr); }
-  const seen = (hex, bg) => { const f = h => { const n = parseInt(String(h).replace('#', '').slice(0, 6), 16); return isNaN(n) ? 128 : ((n >> 16) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 1000; }; return Math.abs(f(hex) - f(bg)) < 38; };
-  function read() {
-    let U, S; try { U = window.__hnqUI.get(); S = window.__hnqSet.get(); } catch (e) { return null; } const n = bar(); if (!n) return null;
-    const b = n.querySelector('button[class*="_tool_"][aria-pressed=true]') || [...n.querySelectorAll('button[class*="_tool_"]')].find(b => ({ pen: '筆', highlighter: '螢光筆', eraser: '橡皮擦', lasso: '套索', ai: 'AI 筆' })[U.tool] === b.getAttribute('aria-label')); if (!b) return { k: 'none', x: -100, c: '', w: 2 };
-    const r = b.getBoundingClientRect(), s = getComputedStyle(H), ink = s.getPropertyValue('--lnI').trim() || '#1b1b1b', p = S.pens.find(p => p.id === S.activePenId) || S.pens[0], h = S.highlighters.find(p => p.id === S.activeHighlighterId) || S.highlighters[0];
-    const k = U.tool === 'highlighter' ? 'hl' : U.tool === 'eraser' ? 'er' : U.tool === 'lasso' ? 'la' : U.tool === 'ai' ? 'ai' : 'pen', col = k === 'hl' ? h.style.color : k === 'pen' ? p.style.color : k === 'ai' ? s.getPropertyValue('--lnA').trim() : ink;
-    return { k, x: r.left + r.width / 2, c: col, w: k === 'hl' ? 11 : k === 'pen' ? clamp(p.style.width * 1.15, 2, 7) : 2.5, ink };
-  }
-  /* 各工具在線下畫的樣子：回傳一串點 [相對 x, 線下 y] */
-  const seq = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n)), TAU = Math.PI * 2;
-  const SH = {
-    pen: seq(48, t => { const e = Math.sin(Math.PI * t); return [(t - .5) * 62, e * 7 * (1 - Math.cos(t * TAU * 2.5)) * .62]; }),
-    hl: seq(48, t => [(t - .5) * 46, 6]),
-    er: seq(48, t => [(t - .5) * 40, 0]),
-    la: seq(48, t => { const a = -Math.PI / 2 + t * TAU; return [Math.cos(a) * 15 * Math.sin(Math.PI * Math.min(1, t * 6 + .01)) ** 0 , 9 + Math.sin(a) * 9]; }),
-    ai: seq(48, t => { const a = -Math.PI / 2 + t * TAU; return [Math.cos(a) * 15, 9 + Math.sin(a) * 9]; }),
-    none: seq(48, t => [0, 0])
-  };
-  function draw(now) {
-    raf = 0; if (!to) return; const u = RM ? 1 : clamp((now - t0) / 420, 0, 1), e = 1 - Math.pow(1 - u, 3), a = from || to, x = mix(a.x, to.x, e), P = SH[to.k].map((p, i) => [mix(SH[a.k][i][0], p[0], e), mix(SH[a.k][i][1], p[1], e)]); cur = { ...to, x };
-    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, 32); cx.lineCap = cx.lineJoin = 'round'; const Y = 6, ink = to.ink || '#1b1b1b';
-    const gap = mix(a.k === 'er' ? 22 : 0, to.k === 'er' ? 22 : 0, e); cx.strokeStyle = ink; cx.lineWidth = 2.5; cx.beginPath(); cx.moveTo(-4, Y); if (gap > .5) { cx.lineTo(x - gap, Y); cx.moveTo(x + gap, Y); } cx.lineTo(W + 4, Y); cx.stroke();
-    if (to.k === 'er') { cx.globalAlpha = .28 * e; cx.lineWidth = 2; [[-13, 5, -9, 9], [-1, 6, 2, 11], [11, 5, 14, 8]].forEach(q => { cx.beginPath(); cx.moveTo(x + q[0], Y + q[1]); cx.lineTo(x + q[2], Y + q[3]); cx.stroke(); }); cx.globalAlpha = 1; }
-    else if (to.k !== 'none') { const st = () => { cx.beginPath(); P.forEach((p, i) => i ? cx.lineTo(x + p[0], Y + p[1]) : cx.moveTo(x + p[0], Y + p[1])); cx.stroke(); }; const w = mix(a.w, to.w, e);
-      if (to.k === 'pen' && seen(to.c, bg())) { cx.strokeStyle = ink; cx.lineWidth = w + 2.5; st(); }   /* 筆色跟桌面太像：外面多描一圈才看得到 */
-      cx.strokeStyle = to.c || ink; cx.lineWidth = w; cx.globalAlpha = to.k === 'hl' ? .85 : 1; st(); cx.globalAlpha = 1;
-      if (to.k === 'ai') { cx.fillStyle = to.c; cx.beginPath(); cx.arc(x, Y + 9, 3.2 * e, 0, 7); cx.fill(); } }
-    if (u < 1) kick();
-  }
+  /* ---------- 玻璃珠：選到的工具 ---------- */
+  let key = '', bx = null;
+  const lum = h => { const n = parseInt(String(h).replace('#', '').slice(0, 6), 16); return isNaN(n) ? 128 : ((n >> 16) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 1000; };
   const bg = () => getComputedStyle(H).getPropertyValue('--v5bg').trim() || '#d5d4d0';
-  const kick = () => { if (!raf) raf = requestAnimationFrame(draw); };
-  function follow() { const r = read(); if (!r) return; const k = [r.k, Math.round(r.x), r.c, r.w, r.ink, bg()].join(); if (k === key) return; const jump = !key; key = k; from = jump ? r : cur || r; to = r; t0 = performance.now() - (jump ? 1e4 : 0); if (from.k !== undefined) from = { ...from }; kick(); }
+  const NAME = { pen: '筆', highlighter: '螢光筆', eraser: '橡皮擦', lasso: '套索', ai: 'AI 筆' };
+  /* 珠子底部那一小筆（28×10） */
+  const MARK = {
+    pen: w => `<path d="M4 6.6C9.5 2.4 16.5 8.8 24 4" stroke-width="${w}"/>`,
+    highlighter: () => '<path d="M5 5H23" stroke-width="6.5" opacity=".85"/>',
+    eraser: () => '<path d="M4 6H8.5M19.5 6H24" stroke-width="2.4"/><path d="M12 6h.01M16 6h.01" stroke-width="2.4" opacity=".35"/>',
+    lasso: () => '<path d="M4 6H24" stroke-width="2.4" stroke-dasharray="3.2 4.6"/>',
+    ai: () => '<path d="M4 6H18" stroke-width="2.4"/><path d="M24 6h.01" stroke-width="4.6"/>'
+  };
+  function follow() {
+    let U, S; try { U = window.__hnqUI.get(); S = window.__hnqSet.get(); } catch (e) { return; } const n = bar(); if (!n) return;
+    const b = NAME[U.tool] && n.querySelector('button[class*="_tool_"][aria-label="' + NAME[U.tool] + '"]'); if (!b) { bead.style.opacity = 0; key = ''; bx = null; return; }
+    const r = b.getBoundingClientRect(), q = n.getBoundingClientRect(), x = Math.round(r.left + r.width / 2 - q.left - n.clientLeft + n.scrollLeft), s = getComputedStyle(H), dk = H.classList.contains('lnDk');
+    const p = S.pens.find(p => p.id === S.activePenId) || S.pens[0], h = S.highlighters.find(p => p.id === S.activeHighlighterId) || S.highlighters[0], t = U.tool;
+    let c = t === 'pen' ? p.style.color : t === 'highlighter' ? h.style.color : t === 'ai' ? s.getPropertyValue('--lnA').trim() : dk ? '#f2f1ee' : '#1b1b1b'; const w = clamp(p.style.width * .95, 1.8, 4.6).toFixed(1);
+    const k = [t, x, c, w, dk].join(); if (k === key) return; key = k;
+    bead.style.setProperty('--bc', c); let m = MARK[t](w); if (t === 'pen' && dk && lum(c) < 70) m = m.replace('<path', '<path class="h"').replace(/stroke-width="[^"]*"/, 'stroke-width="' + (+w + 2) + '"') + m;   /* 深色介面上的黑筆：外面描一圈亮邊才看得到 */
+    bead.innerHTML = '<svg viewBox="0 0 28 10">' + m + '</svg>';
+    const d = bx === null ? 0 : Math.abs(x - bx); if (bx === null) { bead.style.transition = 'none'; bead.style.translate = x + 'px 0'; bead.offsetWidth; bead.style.transition = ''; } else bead.style.translate = x + 'px 0';
+    bead.style.opacity = 1; bx = x; if (d > 4 && !RM) bead.animate([{ scale: '1 1' }, { scale: 1 + Math.min(.45, d / 260) + ' .84', offset: .35 }, { scale: '.95 1.05', offset: .75 }, { scale: '1 1' }], { duration: 440, easing: 'ease-out' });
+  }
 
   /* ---------- 左下：更多、頁碼＝總覽 ---------- */
   const mo = el('button', 'lnMoN', '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg>'); mo.type = 'button';
@@ -124,8 +134,8 @@
 
   /* ---------- 桌面顏色＝整個 App 的底色；線在紙上時用看得清楚的顏色 ---------- */
   let dk = '', dkE = null;
-  function desk() { const e = ed(), c = bg(); if (!e) return; try { const a = parent.document.documentElement.style.getPropertyValue('--lnA'); if (a) H.style.setProperty('--lnA', a); } catch (x) {} if (/^#[0-9a-f]{6}$/i.test(c) && (e !== dkE || c !== dk || e.desk !== c)) { dkE = e; dk = c; try { e.setDesk(c); } catch (x) {} H.style.setProperty('--desk', c, 'important'); if (e.fitted !== false) try { e.fitWidth(); } catch (x) {} }
-    let p = '#f3f3f1'; try { p = window.__hnqUI && e.doc.pages[e.pageIndex].paper.color || p; } catch (x) {} let q = c; try { const z = e.r.slots[e.pageIndex]; if (z && e.cam.x + (z.x + z.w) * e.cam.scale > e.r.size.w - 14) q = p; } catch (x) {} p = q; H.style.setProperty('--lnF', p); const n = parseInt(p.slice(1, 7), 16), l = ((n >> 16) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 1000; H.style.setProperty('--lnP', l > 110 ? '#1b1b1b' : '#f0eee9'); }
+  function desk() { const e = ed(), c = bg(); H.classList.toggle('lnDk', lum(c) < 110); if (!e) return; try { const a = parent.document.documentElement.style.getPropertyValue('--lnA'); if (a) H.style.setProperty('--lnA', a); } catch (x) {} if (/^#[0-9a-f]{6}$/i.test(c) && (e !== dkE || c !== dk || e.desk !== c)) { dkE = e; dk = c; try { e.setDesk(c); } catch (x) {} H.style.setProperty('--desk', c, 'important'); if (e.fitted !== false) try { e.fitWidth(); } catch (x) {} }
+    let p = '#f3f3f1'; try { p = window.__hnqUI && e.doc.pages[e.pageIndex].paper.color || p; } catch (x) {} let q = c; try { const z = e.r.slots[e.pageIndex]; if (z && e.cam.x + (z.x + z.w) * e.cam.scale > e.r.size.w - 14) q = p; } catch (x) {} p = q; H.style.setProperty('--lnF', p); const l = lum(p); H.style.setProperty('--lnP', l > 110 ? '#1b1b1b' : '#f0eee9'); }
 
   /* ---------- 寫字時退開 ---------- */
   let wr = 0, wT = 0; const ink = () => { try { return /pen|highlighter|eraser/.test(window.__hnqUI.get().tool); } catch (e) { return false; } };
@@ -136,5 +146,5 @@
   function slow() { if (D.hidden || !innerWidth) return; layout(); pages(); desk(); follow(); nodes(); }
   try { window.__hnqUI.subscribe && window.__hnqUI.subscribe(() => requestAnimationFrame(follow)); } catch (e) {}
   setInterval(slow, 500); setInterval(() => { if (!D.hidden) { follow(); nodes(); } }, 120); addEventListener('resize', () => setTimeout(slow, 40)); slow();
-  window.__ntLineN = { slow, st: () => ({ navR, two: H.classList.contains('lnR2'), key, desk: dk }) };
+  window.__ntLineN = { slow, st: () => ({ navR, bx, two: H.classList.contains('lnR2'), key, desk: dk }) };
 })();
