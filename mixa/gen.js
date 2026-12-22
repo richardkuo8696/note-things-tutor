@@ -136,7 +136,7 @@
   /* ---------- venn：兩三個集合的交集 ---------- */
   R.venn = async p => {
     /* 圓的大小跟內容走：字少就用小圓（整張圖小、字相對大），字多才放大；三圓的位置照半徑等比例 */
-    const sv = el('svg', {}), S = items(p.sets).slice(0, 3), both = arr(p.both || p.common).map(String), hl = arr(p.hl).map(String), FS = 23;
+    const sv = el('svg', {}), S = items(p.sets).slice(0, 3), both = arr(p.both || p.common).map(q => q && typeof q === 'object' ? String(q.label ?? q.name ?? q.text ?? '') : String(q)), hl = arr(p.hl).map(String), FS = 23;
     const wmax = Math.max(60, ...S.flatMap(s => arr(s.items).map(t => W(String(t), FS))), ...both.map(t => W(t, FS + 1)));
     const nmax = Math.max(1, ...S.map(s => arr(s.items).length), both.length), three = S.length === 3;
     const r = Math.round(Math.max(three ? 130 : 120, Math.min(200, Math.max((three ? 1.35 : 1.25) * wmax + 30, nmax * 34 + (three ? 70 : 40)))));
