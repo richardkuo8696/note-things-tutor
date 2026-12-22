@@ -345,8 +345,10 @@
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, `<b style="color:${ACC}">$1</b>`);
   const CH_RE = /^\s*([^：:]{1,10})\s*[：:]\s*([-+]?\d[\d,]*(?:\.\d+)?)\s*([%a-zA-Z\u4e00-\u9fff°μΩ/²³]{0,6})\s*$/;
-  const KV_RE = /^\s*([^：:，,。]{1,12})\s*[：:]\s*(.+)$/, NUM_RE = /^\s*(?:(\d{1,2})[.、)）]|([①②③④⑤⑥⑦⑧⑨⑩])|第([一二三四五六七八九十]{1,2})[步點個]?[，,：:、]?)\s*(.+)$/;
-  const QA_RE = /^\s*(問|答|Q|A|題目|解答|提問|回答)\s*[：:.]\s*(.+)$/i, CK_RE = /^\s*(?:(✓|✔|✅|✗|✘|×|❌)\s*[：:，,、]?|(○|O|對|正確|可以|要|Do|X|錯|錯誤|不可以|不要|Don't)\s*[：:，,、 ])\s*(.+)$/i;
+  const KV_RE = /^\s*(?!\d+\s*[：:]\s*\d)([^：:，,。]{1,12})\s*[：:]\s*(.+)$/,   /* 12:30、7:3 是時間和比例，不是「名稱：內容」 */
+    /* 編號要真的是編號才拿掉：「1.5 公尺」「第一定律」「第一次世界大戰」是內容，不可以切 */
+    NUM_RE = /^\s*(?:(\d{1,2})(?:[、)）]|\.(?!\d))|([①②③④⑤⑥⑦⑧⑨⑩])|第([一二三四五六七八九十]{1,2})(?:步(?!驟)[，,：:、]?|[點個]?[，,：:、]))\s*(.+)$/;
+  const QA_RE = /^\s*(問|答|Q|A|題目|解答|提問|回答)\s*[：:.]\s*(.+)$/i, CK_RE = /^\s*(?:(✓|✔|✅|✗|✘|×|❌)\s*[：:，,、]?|([OX](?=\s*[：:，,、])|○|對|正確|可以|要|Do|錯|錯誤|不可以|不要|Don't)\s*[：:，,、 ])\s*(.+)$/i;
   const ckGood = m => /^(✓|✔|✅|○|O|對|正確|可以|要|do)$/i.test(m[1] || m[2]);
   const pickText = (p, L) => { const s = STY(p); if (/callout|big|強調/.test(s)) return 'callout'; if (/def|kv|名詞/.test(s)) return 'kv'; if (/num|list|編號/.test(s)) return 'num'; if (/qa|dialog|問答/.test(s)) return 'qa'; if (/check|do|對錯/.test(s)) return 'check'; if (/plain|classic/.test(s)) return null;
     if (!auto() || !L.length || L.length > 8) return null;
