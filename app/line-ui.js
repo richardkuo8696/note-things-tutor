@@ -188,7 +188,8 @@
   #sbOv{transform-origin:0 0}
   /* 外框的光只留 glow.js 一種（想的時候）；說話、聆聽看底部的線，不再疊正式版那圈細框 */
   html.ln body #v15glow{display:none!important}
-  html.lnZt #sbOv{transition:translate .5s cubic-bezier(.3,.8,.2,1),scale .5s cubic-bezier(.3,.8,.2,1),height .35s!important}
+  html.lnZt #sbOv#sbOv{background:none!important}html.gdK.lnZt #sbOv#sbOv{mix-blend-mode:lighten}   /* 深色時舞台底是黑的，放大後自成一層，要整層一起融進底色 */
+  html.lnZf #sbOv#sbOv{transition:none!important}html.lnZt:not(.lnZf) #sbOv{transition:translate .5s cubic-bezier(.3,.8,.2,1),scale .5s cubic-bezier(.3,.8,.2,1),height .35s!important}
   #lnAct{position:fixed;z-index:22;left:50%;translate:-50% 10px;display:flex;gap:10px;opacity:0;pointer-events:none;transition:opacity .25s,translate .35s cubic-bezier(.2,.8,.2,1)}#lnAct.on{opacity:1;translate:-50% 0;pointer-events:auto}
   html.lnS body #label,html.u2shell.ln body #label{opacity:0!important}
   html.lnZ body :is(#triThink,#v15ph,#upPill,#hint,#cap){opacity:0!important}
@@ -275,7 +276,7 @@
   const rgbOf = (() => { const m = {}; const c = document.createElement('canvas').getContext('2d'); return k => { if (m[k]) return m[k]; c.fillStyle = '#000'; c.fillStyle = k; const h = c.fillStyle; const n = parseInt(h.slice(1, 7), 16); return m[k] = h[0] === '#' ? [n >> 16, n >> 8 & 255, n & 255] : [17, 17, 17]; }; })();
   const blend = t => { const a = rgbOf(C.ink), b = rgbOf(C.ln); return `rgb(${a.map((v, i) => Math.round(mix(v, b[i], t))).join(',')})`; };
   const lineY = () => { const m = micBox(); return phone() ? (m.left > W * .62 ? HH - 14 : Math.max(20, m.top - 24)) : m.top + m.height / 2; };
-  let LY = 0;
+  let LY = 0; const setLY = v => { LY = v; H.style.setProperty('--lnLY', Math.round(v) + 'px'); };   /* 家教鍵靠這個變數對齊聲音線，兩個一定要一起改（以前只改數字，鍵會跑到左上角） */
   function frame(now) {
     raf = 0; if (M === 0 && !homeOn() && now - tPaint < 30) { kick(); return; } tPaint = now;   /* 聲音線一秒 30 格就夠順 */
     const dt = Math.min(50, now - last || 16); last = now; const ho = homeOn();
@@ -402,10 +403,16 @@
   let zoomed = null; const act = el('div', 'lnAct', '<button type="button" class="lnPill">看不懂</button><button type="button" class="lnPill w">換個畫法</button><button type="button" class="lnPill w">縮回</button>'); B.append(act);
   function panelAt(x, y) { const f = eng(); if (!f || !lesson()) return null; const r = f.getBoundingClientRect(), k = r.width / f.offsetWidth; if (!k) return null; let best = null;
     try { f.contentDocument.querySelectorAll('.panel:not([data-dead])').forEach(p => { if (+getComputedStyle(p).opacity < .4) return; const q = p.getBoundingClientRect(), b = { left: r.left + q.left * k, top: r.top + q.top * k, width: q.width * k, height: q.height * k }; if (x >= b.left && x <= b.left + b.width && y >= b.top && y <= b.top + b.height) best = { p, b }; }); } catch (e) {} return best; }
-  function zoom(h) { const o = $('sbOv'), r = o.getBoundingClientRect(), b = h.b, pad = phone() ? 14 : 48, top = phone() ? 60 : 40, bot = 96, k = Math.min((W - pad * 2) / b.width, (HH - top - bot) / b.height, 4); if (k < 1.12) return;
-    zoomed = { k }; H.classList.add('lnZt', 'lnZ'); o.style.scale = k; const cxp = b.left + b.width / 2 - r.left, cyp = b.top + b.height / 2 - r.top; o.style.translate = `${W / 2 - cxp * k - r.left}px ${top + (HH - top - bot) / 2 - cyp * k - r.top}px`;
+  /* 放大時只留那一張，其他的淡出（以前旁邊那張會被切一半）；老師剛好在換排版時，圖自己跑掉了就跟著它走，圖被收掉就縮回來 */
+  const only = p => { try { const d = eng().contentDocument; if (!d.getElementById('lnFcss')) { const c = d.createElement('style'); c.id = 'lnFcss'; c.textContent = 'html.lnFa .panel,html.lnFa #title,html.lnFa #hl{transition:opacity .3s ease!important}html.lnF .panel:not(.lnFp),html.lnF #title,html.lnF #hl{opacity:0!important}'; d.head.append(c); }
+      const C = d.documentElement.classList; d.querySelectorAll('.lnFp').forEach(e => e.classList.remove('lnFp')); if (p) p.classList.add('lnFp'); if (p) C.add('lnFa'); else setTimeout(() => { if (!zoomed) C.remove('lnFa'); }, 340); C.toggle('lnF', !!p); } catch (e) {} };
+  function aim() { const z = zoomed, o = $('sbOv'); if (!z || !o) return; let q, dead = 1; try { q = z.p.getBoundingClientRect(); dead = !z.p.isConnected || z.p.hasAttribute('data-dead') || q.width < 8; } catch (e) {} if (dead) return unzoom();
+    const n = [q.left, q.top, q.width, q.height]; if (z.q && n.every((v, i) => Math.abs(v - z.q[i]) < 2)) return; z.q = n; const pad = phone() ? 14 : 48, top = phone() ? 60 : 40, bot = 96, w = n[2] * z.f, h = n[3] * z.f, k = Math.max(1, Math.min((W - pad * 2) / w, (HH - top - bot) / h, 4));
+    o.style.scale = k; o.style.translate = `${W / 2 - (z.x + n[0] * z.f + w / 2) * k - z.l}px ${top + (HH - top - bot) / 2 - (z.y + n[1] * z.f + h / 2) * k - z.t}px`; }
+  function zoom(h) { const o = $('sbOv'), r = o.getBoundingClientRect(), e = eng().getBoundingClientRect(), b = h.b, pad = phone() ? 14 : 48; if (Math.min((W - pad * 2) / b.width, (HH - 136) / b.height, 4) < 1.12) return;
+    zoomed = { p: h.p, f: e.width / eng().offsetWidth, x: e.left - r.left, y: e.top - r.top, l: r.left, t: r.top }; H.classList.add('lnZt', 'lnZ'); only(h.p); aim(); const z = zoomed, t0 = performance.now(), go = () => { if (zoomed !== z) return; if (performance.now() - t0 > 540) H.classList.add('lnZf'); aim(); requestAnimationFrame(go); }; requestAnimationFrame(go);   /* 放大的動畫做完後，逐格跟著圖走 */
     act.style.bottom = 'calc(26px + env(safe-area-inset-bottom,0px))'; act.classList.add('on'); quietSet(true); }
-  function unzoom() { if (!zoomed) return; zoomed = null; const o = $('sbOv'); if (o) { o.style.scale = ''; o.style.translate = ''; } H.classList.remove('lnZ'); act.classList.remove('on'); setTimeout(() => { if (!zoomed) H.classList.remove('lnZt'); }, 560); tUse = performance.now(); quietSet(false); }
+  function unzoom() { if (!zoomed) return; zoomed = null; only(null); const o = $('sbOv'); if (o) { o.style.scale = ''; o.style.translate = ''; } H.classList.remove('lnZ', 'lnZf'); act.classList.remove('on'); setTimeout(() => { if (!zoomed) H.classList.remove('lnZt'); }, 560); tUse = performance.now(); quietSet(false); }
   { const [a, b, c] = act.children; a.onclick = () => { unzoom(); say('我看不懂剛才放大的這張圖，換更簡單的方式再講一次。'); }; b.onclick = () => { unzoom(); say('剛才放大的這張圖，換一個角度重新畫給我看。'); }; c.onclick = unzoom; }
   { let d = null; addEventListener('pointerdown', e => { d = null; const t = e.target; if (!e.isPrimary || e.button || !t || !t.closest || !lesson() || penOn() || panelOpen()) return; if (!(t === B || t === H || t.closest('#board,#sbOv,#idle'))) return; d = [e.clientX, e.clientY, performance.now()]; }, true);
     addEventListener('pointerup', e => { if (!d || Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 9 || performance.now() - d[2] > 450) return; d = null; if (zoomed) { unzoom(); return; } if (sel >= 0) { hide(); return; } const h = panelAt(e.clientX, e.clientY); if (h) zoom(h); }, true); }
@@ -422,15 +429,15 @@
       if (p) { const w = p.offsetWidth, l = p.classList.contains('moved') ? p.offsetLeft : (W - w) / 2, side = l + w + 72 < W; x = side ? l + w + 14 : l + w - 48; y = side ? p.offsetTop + p.offsetHeight / 2 - 22 : p.offsetTop - 56; }
       else if (o && v.offsetWidth) { const q = o.getBoundingClientRect(); x = q.left + v.offsetLeft + v.offsetWidth / 2 + 62; y = q.top + v.offsetTop + v.offsetHeight / 2 - 22; }
       if (x != null) { H.style.setProperty('--lnPx', Math.round(x) + 'px'); H.style.setProperty('--lnPy', Math.round(y) + 'px'); } }
-    const m = micBox(), ly = lineY(); cen = m.left > W * .62 ? W / 2 : m.left + m.width / 2; if (Math.abs(ly - LY) > .5) { LY = ly; H.style.setProperty('--lnLY', Math.round(LY) + 'px'); if (strip) size(); kick(); }
+    const m = micBox(), ly = lineY(); cen = m.left > W * .62 ? W / 2 : m.left + m.width / 2; if (Math.abs(ly - LY) > .5) { setLY(ly); if (strip) size(); kick(); }
     if (!ho && spA) { spA.cancel(); spA = null; }
-    if (W !== innerWidth || HH !== innerHeight) { fit(); geoK = ''; hide(); if (zoomed) unzoom(); LY = lineY(); kick(); }
+    if (W !== innerWidth || HH !== innerHeight) { fit(); geoK = ''; hide(); if (zoomed) unzoom(); setLY(lineY()); kick(); }
     if (ho) { let D = ''; try { D = Object.entries(window.__mixResume._data()).map(([k, v]) => k + (v && v.t)).join(); } catch (e) {} const k = [W, HH, Math.round(m.left), Math.round(m.top), D].join('/'); if (k !== geoK && !(M < 1 && P)) { geoK = k; layout(); kick(); } }
     if (!P) layout();
     const L = lesson(), s = [B.dataset.ux, L, B.dataset.theme, H.dataset.u2look, ho].join(); if (s !== sk) { sk = s; colors(); kick(); }
     try { watch(); } catch (e) { console.warn('[line] snap', e); } route(); knots();
     if (!L || !live() || panelOpen() || penOn() || sel >= 0) { if (!zoomed) quietSet(false); if (!L) tUse = performance.now(); } else if (performance.now() - tUse > 4200) quietSet(true);
   }
-  fit(); colors(); setTimeout(colors, 900); LY = lineY(); setInterval(tick, 400); setTimeout(tick, 60);
+  fit(); colors(); setTimeout(colors, 900); setLY(lineY()); setInterval(tick, 400); setTimeout(tick, 60);
   window.__ntLine = { tick, more, items, G, zoom: (x, y) => { const h = panelAt(x, y); if (h) zoom(h); return !!h; }, unzoom, show, hide, st: () => ({ M, W, HH, LY, shots: shots.length, past: past().length, sel, quiet: H.classList.contains('lnS'), z: !!zoomed }) };
 })();
