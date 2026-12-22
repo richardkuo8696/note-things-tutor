@@ -3,7 +3,7 @@
    只取代「跟隨系統／明亮／深色」三個預設風格；使用者自己選的紙本、深夜藍、自訂顏色照舊。 */
 (() => {
   'use strict';
-  if (window.__ntGold) return;
+  if (window.__ntGold || (() => { try { return localStorage.getItem('nt_line') === '0'; } catch (e) { return false; } })()) return;   /* 關掉「一條線介面」＝原本的配色 */
   const L = { id: 'gold', dark: false, bg: '#ece8df', s1: '#fbf9f5', s2: '#efebe2', ink: '#211d17', mut: '#756d60', dim: '#a39a8b', hair: 'rgba(96,74,32,.14)', hi: 'rgba(255,255,255,.85)', g1: '#d9b566', g2: '#a87b29', on: '#ffffff', sh: '0 1px 0 rgba(255,255,255,.9) inset,0 14px 34px -14px rgba(84,64,26,.28),0 2px 6px rgba(84,64,26,.07)' };
   const K = { id: 'goldnight', dark: true, bg: '#141311', s1: '#211f1b', s2: '#2b2823', ink: '#f3eee4', mut: '#aba290', dim: '#7d7566', hair: 'rgba(226,192,120,.14)', hi: 'rgba(255,240,208,.07)', g1: '#efd595', g2: '#d3a954', on: '#241b09', sh: '0 1px 0 rgba(255,236,196,.08) inset,0 16px 36px -14px rgba(0,0,0,.7),0 2px 6px rgba(0,0,0,.3)' };
   /* 珍珠白：左上有光、右下沉一點；黑金：左上一點暖光 */
@@ -21,7 +21,7 @@
   const mark = P => { const c = document.documentElement.classList; c.toggle('gd', !!P && !!BG[P.id]); c.toggle('gdK', !!P && P.id === 'goldnight'); };
   /* 外框：預設風格換成白金／黑金 */
   const pal = P => { const q = ['system', 'light', 'dark'].includes(P.id) ? Object.assign({}, P.dark ? K : L) : P; mark(q); return q; };
-  window.__ntGold = { L, K, BG, add, mark, pal };
+  window.__ntGold = { L, K, BG, add, mark, pal, pics: { light: { d: L.bg, s: L.s1, i: L.ink, sub: L.mut, a: L.g2 }, dark: { d: K.bg, s: K.s1, i: K.ink, sub: K.mut, a: K.g2 } } };
 
   if (window.LINE_PAGE === 'learn' || window.LINE_PAGE === 'phone') {
     add(document, `
@@ -51,7 +51,7 @@
     const look0 = window.__ntLook; if (look0) window.__ntLook = P => { mark(P); look0(P); };
     if (top) { const me = () => { const P = document.body.dataset.theme === 'ntd' ? K : L, H = document.documentElement; mark(P); if (H.dataset.u2look !== P.id) { H.dataset.u2look = P.id; H.style.setProperty('--u2bg', P.bg); H.style.setProperty('--u2acc', P.g2); } }; me(); new MutationObserver(me).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] }); }
     else try { const P = parent.__v5PalNow(); if (P) window.__ntLook(P); } catch (e) {}
-    /* 分鏡卡片：珍珠白、細金邊，圖還是主角 */
-    setInterval(() => { const on = document.documentElement.classList.contains('gd'); document.querySelectorAll('iframe[src*="engine.html"]').forEach(f => { try { const d = f.contentDocument; if (!d || !d.head) return; let s = d.getElementById('gdStg'); if (!s) { s = d.createElement('style'); s.id = 'gdStg'; s.textContent = 'html.gdS:not(.dk) .panel{background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(253,251,246,.70))!important;border-color:rgba(150,118,56,.20)!important;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(84,64,26,.05),0 16px 34px -16px rgba(84,64,26,.26)!important}html.gdS:not(.dk) #title:after{background:linear-gradient(90deg,#d9b566,#a87b29)!important}'; d.head.appendChild(s); } d.documentElement.classList.toggle('gdS', on); } catch (e) {} }); }, 900);
+    /* 分鏡卡片：珍珠白、細金邊，圖還是主角；深色時整個舞台會反相，所以 .dk 寫的是反相前的顏色（出來是暖黑） */
+    setInterval(() => { const on = document.documentElement.classList.contains('gd'); document.querySelectorAll('iframe[src*="engine.html"]').forEach(f => { try { const d = f.contentDocument; if (!d || !d.head) return; let s = d.getElementById('gdStg'); if (!s) { s = d.createElement('style'); s.id = 'gdStg'; s.textContent = 'html.gdS.gdS.gdS .panel{background:linear-gradient(165deg,#fcf8ef,#f6efe2 60%,#efe5d2)!important;border-color:rgba(168,123,41,.42)!important;box-shadow:inset 0 0 0 1.5px rgba(255,252,244,.75),0 1px 2px rgba(84,64,26,.06),0 16px 34px -16px rgba(84,64,26,.30)!important}html.gdS.gdS.gdS.dk .panel{background:linear-gradient(165deg,#e6dfd2,#eee8dd)!important;border-color:rgba(112,72,0,.62)!important;box-shadow:inset 0 0 0 1px rgba(120,84,14,.10)!important}html.gdS.gdS.gdS .panel text[paint-order][stroke="#fff"]{stroke:#f6efe2}html.gdS.gdS.gdS.dk .panel text[paint-order][stroke="#fff"]{stroke:#eae4d8}html.gdS.gdS.gdS:not(.dk) #title:after{background:linear-gradient(90deg,#d9b566,#a87b29)!important}'; d.head.appendChild(s); } d.documentElement.classList.toggle('gdS', on); } catch (e) {} }); }, 900);
   }
 })();
