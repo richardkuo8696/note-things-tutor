@@ -1,4 +1,4 @@
-/* 電子系大一：數位邏輯、電路學、電子學、計算機概論，每題的答案都是另外算好的（12/23）。
+/* 電子系大一：數位邏輯、電路學、電子學、計算機概論、微積分、普通物理，每題的答案都是另外算好的（12/23）。
    用法：node mixa/test/ee.js（先 python3 mixa/build.py）。[種類, 參數, 一定要有, 一定不能有] */
 const Q = [
   ["kmap", {vars: "ABCD", minterms: [1, 3, 7, 11, 15], dc: [0, 2, 5]}, ["A'B'", "CD"]],
@@ -97,7 +97,18 @@ const Q = [
   ['checksum', {data: ['1010', '0110']}, ['檢查碼 1110']],
   ['ip_address', {ip: '172.16.5.4'}, ['255.255.0.0']],
   ['unicode', {char: '中'}, ['U+4E2D', 'E4 B8 AD']],
-  ['ideal_transformer', { n: 5, V1: 110 }, ['22 V']], ['source_follower', { gm: 0.004, RS: 1000 }, ['0.8']], ['feedback_amplifier', { A: 10000, beta: 0.01 }, ['99.01']], ['gain_bandwidth_product', { GBW: '1MHz', gain: 10 }, ['100 kHz']]
+  ['ideal_transformer', { n: 5, V1: 110 }, ['22 V']], ['source_follower', { gm: 0.004, RS: 1000 }, ['0.8']], ['feedback_amplifier', { A: 10000, beta: 0.01 }, ['99.01']], ['gain_bandwidth_product', { GBW: '1MHz', gain: 10 }, ['100 kHz']],
+  /* 微積分 */
+  ['implicit_differentiation', { eq: 'x^2+y^2=25', at: [3, 4] }, ['切線斜率 −3/4']], ['related_rates', { shape: 'cone', r: 3, h: 6, dV: 2, at: 4 }, ['0.1592']], ['optimization', { type: 'fence', perimeter: 100 }, ['最大面積 625']], ['optimization', { type: 'box', side: 12 }, ['體積最大 128']],
+  ['rolle', { f: 'x^2-4x+3', a: 1, b: 3 }, ['c = 2'], ['c = 2，c = 2']], ['linear_approximation', { f: 'sqrt(x)', a: 4, x: 4.1 }, ['≈ 2.025']], ['riemann_sum', { f: 'x^2', a: 0, b: 2, n: 4, type: 'right' }, ['右端點：和 ≈ 3.75']], ['riemann_sum', { f: 'x^2', a: 0, b: 2, n: 4, type: 'left' }, ['和 ≈ 1.75']], ['riemann_sum', { f: 'x^2', a: 0, b: 2, n: 4, type: 'midpoint' }, ['和 ≈ 2.625']],
+  ['shell_method', { f: 'x^2', a: 0, b: 2 }, ['8π']], ['washer_method', { f: 'x', g: 'x^2', a: 0, b: 1 }, ['2π/15']], ['polar_area', { r: '2cos(t)' }, ['π ≈ 3.142'], ['12.57']], ['polar_area', { r: '1+cos(t)' }, ['3π/2 ≈ 4.712']], ['polar_area', { r: '2', a: 0, b: 'pi/2' }, ['π ≈ 3.142']], ['polar_area', { r: '3sin(2t)' }, ['9π/2'], ['重複算']],
+  ['directional_derivative', { f: 'x^2*y', at: [1, 2], dir: [3, 4] }, ['方向導數 16/5']], ['tangent_plane', { f: 'x^2+y^2', at: [1, 1] }, ['2x + 2y − 2']], ['inflection_point', { f: 'x^3-3x^2' }, ['反曲點 (1, −2)']], ['curve_sketching', { f: 'x^3-3x^2' }, ['x ＝ 0 極大', 'x ＝ 2 極小']], ['concavity', { f: 'x^4' }, ['沒有反曲點', '向上彎'], ['整條 向下彎']],
+  ['continuity', { f: '(x^2-1)/(x-1)', at: 1 }, ['不連續'], ['流量']], ['epsilon_delta', { f: '2x+1', at: 1, eps: 0.5 }, ['δ ＝ 1/4']], ['intermediate_value_theorem', { f: 'x^3-x-1', a: 1, b: 2 }, ['1.325']],
+  ['convergence_test', { an: '1/n^2' }, ['收斂：和 p']], ['convergence_test', { an: '1/n' }, ['發散']], ['convergence_test', { an: '(-1)^n/n' }, ['條件收斂']], ['convergence_test', { an: 'n/(n+1)' }, ['沒有變成 0']], ['convergence_test', { an: '1/(n*ln(n))' }, ['積分審斂法']], ['ratio_test', { an: 'n/2^n' }, ['1/2', '收斂']], ['ratio_test', { an: 'n!/10^n' }, ['發散']], ['radius_of_convergence', { an: 'x^n/n!' }, ['∞']], ['radius_of_convergence', { an: '(x-2)^n/3^n' }, ['R ＝ 3', '−1 ＜ x ＜ 5']], ['radius_of_convergence', { an: 'n! x^n' }, ['R ＝ 0']],
+  /* 普通物理 */
+  ['projectile', { v0: 15, h: 20 }, ['2.02 s', '30.3 m']], ['pulley_system', { m1: 2, m2: 3, mu: 0.1 }, ['5.488']], ['conical_pendulum', { L: 1, theta: 30 }, ['1.868 s']], ['center_of_mass', { masses: [1, 2, 3], x: [0, 1, 3] }, ['1.833']], ['angular_momentum', { I1: 2, w1: 3, I2: 1 }, ['6 rad/s']], ['angular_acceleration', { torque: 10, I: 2 }, ['5 rad/s²']], ['escape_velocity', { planet: 'earth' }, ['11.19 km/s']],
+  ['damped_oscillation', { m: 1, k: 100, b: 2 }, ['9.95']], ['damped_oscillation', { m: 1, k: 100, b: 25 }, ['不會晃']], ['doppler', { f: 500, vo: 20 }, ['529.4', '470.6']], ['doppler', { f: 500, vs: 20 }, ['531.3']], ['heat', { m: 0.5, c: 4186, dT: 20 }, ['41860 J']], ['ideal_gas', { n: 1, T: 300, V: 0.0246 }, ['1.001 atm']], ['pv_diagram', { process: 'isothermal', P1: 4, V1: 1, V2: 4 }, ['5.545'], ['絕熱']], ['pv_diagram', { process: 'adiabatic', P1: 4, V1: 1, V2: 2 }, ['1.516', '2.421']],
+  ['electric_field', { q: '1nC', r: 0.1 }, ['899 N/C']], ['parallel_plate', { V: 100, d: 0.01 }, ['10000 V/m']], ['wire_force', { B: 0.5, I: 2, L: 0.3 }, ['0.3 N']], ['diffraction_grating', { lambda: '500nm', lines: 500 }, ['14.48°']], ['youngs_modulus', { F: 1000, A: 0.0001, L: 2, E: 2e11 }, ['伸長 0.1 mm']]
 ];
 const { chromium } = require('playwright'), path = require('path');
 (async () => {
