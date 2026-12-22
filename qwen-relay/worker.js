@@ -366,7 +366,7 @@ export default {
         const [a, b] = await Promise.all([today(env, twDay()), today(env, 'qw:' + twDay())]);
         return json(c, { ok: true, who: who.w, exp: who.x || 0, today: { usd: +a.usd.toFixed(4), n: a.n, cap: claudeCap(env) }, voice: { usd: +b.usd.toFixed(4), cap: qwenCap(env) }, d1: !!env.DB, claude: !!env.ANTHROPIC_KEY, qwen: !!env.DASHSCOPE_KEY });
       }
-      if (u.pathname === '/mcp/approve' || u.pathname === '/inbox' || u.pathname === '/inbox/ack') return await mcpUser(req, env, c, u, who, X);   // Claude 送來的講義（mcp.js）
+      if (u.pathname === '/mcp/approve' || u.pathname === '/inbox' || u.pathname.startsWith('/inbox/')) return await mcpUser(req, env, c, u, who, X);   // Claude 送來的講義（mcp.js）
       if (u.pathname === '/usage') return json(c, await usageReport(env, who.w, u));   // AI 用量點數（usage.js）
       if (u.pathname === '/ping' || u.pathname === '/ws') return await qwen(req, env, ctx, c, u, who);
       if (u.pathname === '/files' || u.pathname.startsWith('/files/')) return await files(req, env, c, u, who);   // 雲端空間（files.js）

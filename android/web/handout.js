@@ -982,7 +982,7 @@
       $('hoSave').onclick = function () { var o = Array.from(el.querySelectorAll('.hoChips button.on')).map(function (b) { return b.dataset.o; }); putSet({ opts: o.length ? o : ['detail'], prompt: $('hoSetP').value.trim(), lay: getSet().lay }); close(); toast('已儲存講義設定'); };
       if ($('hoDl')) $('hoDl').onclick = function () { if (window.__hnqDl) window.__hnqDl(lastPdf.name, lastPdf.blob); };
     };
-    return { open: open, settings: settings, running: function () { return running; }, _layout: layout, _clean: clean, _mark: fromMark, _preview: preview, LAYS: LAYS, usage: function () { try { return JSON.parse(localStorage.getItem('nt_ho_use') || '[]'); } catch (e) { return []; } } };
+    return { open: open, settings: settings, running: function () { return running; }, _layout: layout, _clean: clean, lessons: lessons, lessonText: lessonText, _mark: fromMark, _preview: preview, LAYS: LAYS, usage: function () { try { return JSON.parse(localStorage.getItem('nt_ho_use') || '[]'); } catch (e) { return []; } } };
   })();
 
 
