@@ -271,8 +271,8 @@
   /* 點題目進來的：思考時標題寫點了哪一題 */
   let tap = null; const told = t => { tap = { t, at: Date.now() }; };
   /* 打字送出的也算剛才說的話：以前打完字，等待時的大標題還寫「我在聽，直接說」 */
-  { const typed = () => { const i = $('qIn'), t = i && i.value.trim().replace(/[。．.]$/, ''); if (t) told(t); };
-    addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target && e.target.id === 'qIn') typed(); }, true); addEventListener('click', e => { if (e.target.closest && e.target.closest('#qSend')) typed(); }, true); }
+  { const typed = i => { const t = i && i.value.trim().replace(/[。．.]$/, ''); if (t) told(t); };
+    addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target && e.target.matches && e.target.matches('#qIn,#v15kb input,#v15kb textarea')) typed(e.target); }, true); addEventListener('click', e => { const b = e.target.closest && e.target.closest('#qSend,#v15kb button:not(#agPlus)'); if (b) typed(b.id === 'qSend' ? $('qIn') : $('v15kb').querySelector('input,textarea')); /* 手機的輸入列 */ }, true); }
   const review = p => { pick(p); say('接著上次的內容，帶我複習「' + p.sub + '」的「' + p.name + '」：先不要教新的，先問我一題，看我還記得多少，再把忘掉的重點補起來。'); };
   function resume(p) { pick(p);
     say('接著上次上「' + p.sub + '」' + (p.name !== p.sub ? '，上次教到「' + p.name + '」' : '') + '。'); }
@@ -530,7 +530,7 @@
     /* 開始聽了、老師還沒開始畫：標題留著，不要變成一片空白 */
     const ask = !ho && (live() || H.classList.contains('lnGo')) && !lesson() && (waiting() || !($('idle') && $('idle').classList.contains('off'))); if (home.classList.contains('ask') !== ask) home.classList.toggle('ask', ask);
     const pq = phone() && B.classList.contains('quiet') && !B.classList.contains('agnv'); H.classList.toggle('lnPq', pq);   /* 並排的一半畫面：打字列放最底，「＋」跟平板一樣在它右上方 */
-    { /* 打字上課時「思考中」原本在畫面最上面，壓到課程路線 → 騎在打字列上緣，不蓋到圖卡的字 */ const p = (!phone() || pq) && B.classList.contains('quiet') && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth); H.classList.toggle('lnTq', !!p); if (p) { H.style.setProperty('--lnTx', Math.round(p.classList.contains('moved') ? p.offsetLeft + p.offsetWidth / 2 : W / 2) + 'px'); H.style.setProperty('--lnTy', Math.round(Math.max(64, p.offsetTop - 15)) + 'px'); } }
+    { /* 打字上課時「思考中」原本在畫面最上面，壓到課程路線 → 騎在打字列上緣，不蓋到圖卡的字 */ const p = (!phone() || pq) && B.classList.contains('quiet') && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth); const ph = !p && phone() && !pq; H.classList.toggle('lnTq', !!p || ph); if (ph) { /* 手機：騎在底下那條線上，原本在上面會壓到「看不懂」 */ H.style.setProperty('--lnTx', Math.round(W / 2) + 'px'); H.style.setProperty('--lnTy', Math.round(Math.min(HH - 44, lineY() - 15)) + 'px'); } if (p) { H.style.setProperty('--lnTx', Math.round(p.classList.contains('moved') ? p.offsetLeft + p.offsetWidth / 2 : W / 2) + 'px'); H.style.setProperty('--lnTy', Math.round(Math.max(64, p.offsetTop - 15)) + 'px'); } }
     if (ho && (!phone() || pq)) { /* 「＋」：跟打字鍵左右對稱；打字時移到輸入列旁邊，放不下就放它右上方 */ const p = B.classList.contains('quiet') && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth), v = $('vbtn'), o = v && v.offsetParent; let x, y;
       if (p) { const w = p.offsetWidth, l = p.classList.contains('moved') ? p.offsetLeft : (W - w) / 2, side = l + w + 72 < W; x = side ? l + w + 14 : l + w - 48; y = side ? p.offsetTop + p.offsetHeight / 2 - 22 : p.offsetTop - 56; }
       else if (o && v.offsetWidth) { const q = o.getBoundingClientRect(); x = q.left + v.offsetLeft + v.offsetWidth / 2 + 62; y = q.top + v.offsetTop + v.offsetHeight / 2 - 22; }
