@@ -1,0 +1,13 @@
+// 橡皮擦只重畫擦到的那一塊：擦完跟整頁重畫比，除了筆畫邊緣零星的點，不能有差（少一截、殘影）。node app/test/erase.js；DPR=2 照平板細緻度
+const {open,sleep}=require('./h');(async()=>{const a=await open({touch:true,dpr:+process.env.DPR||1});const T=a.pg.mainFrame();
+await T.evaluate(()=>document.querySelector('#seg button[data-m=N]').click());await sleep(3500);
+await a.N().evaluate(()=>{const e=__hnqEditor(),p=e.doc.pages[0],S=[];for(let s=0;s<300;s++){const x0=60+(s%15)*44,y0=60+Math.floor(s/15)*40,pts=[],H=s%4==0;for(let k=0;k<30;k++)pts.push({x:x0+k*2.2,y:y0+Math.sin(k/3+s)*22,p:.2+k/50});S.push({id:'t'+s,pageId:p.id,kind:H?'highlighter':'pen',style:{width:H?16:2+s%5,opacity:H?.4:1,thinning:.6,smoothing:.55,streamline:.4,color:H?'#ffd60a':'#1d1d1f',brush:H?'highlighter':['fountain','pencil','ballpoint','marker','brush'][s%5],k:.64},points:pts})}p.strokes=p.strokes.concat(S);e.goToPage(0);e.onDocChange({type:'all'});const R=e.r,o=R.drawInkIn.bind(R);window.__pn=0;R.drawInkIn=(...x)=>{const r=o(...x);if(r)__pn++;return r}});await sleep(2000);
+await a.N().evaluate(()=>[...document.querySelectorAll('button')].find(b=>(b.ariaLabel||'').startsWith('橡皮擦')&&b.checkVisibility()).click());await sleep(700);
+const er=async(x,y)=>{await a.pg.mouse.move(x,y);await a.pg.mouse.down();for(let j=0;j<20;j++){await a.pg.mouse.move(x+j*7,y+20*Math.sin(j/2));await sleep(12)}await a.pg.mouse.up();await sleep(300)};
+let bad=0;const cmp=async n=>{const r=await cmp0(n);if(+r.match(/） (\d+)/)[1]>200)bad++;return r};const cmp0=n=>a.N().evaluate(async n=>{const e=__hnqEditor(),c=e.r.ink,x=c.getContext('2d'),g=()=>x.getImageData(0,0,c.width,c.height).data;const A=g();e.r.drawInk(e.doc.pages,e.cam,new Set);const B=g();let d=0,mx=0,bx=[1e9,1e9,0,0];for(let i=0;i<A.length;i++){if((i&3)==3)continue;const j=i|3,q=Math.abs((A[i]-255)*A[j]-(B[i]-255)*B[j])/255;if(q>24){d++;mx=Math.max(mx,q);const X=(i>>2)%c.width,Y=(i>>2)/c.width|0;bx=[Math.min(bx[0],X),Math.min(bx[1],Y),Math.max(bx[2],X),Math.max(bx[3],Y)]}}const r=n+' 局部重畫 '+__pn+' 次，剩 '+e.doc.pages[0].strokes.length+' 筆，看得出差別的點（>24/255） '+d+' 最大差 '+mx+' 範圍 '+(d?bx.join():'');__pn=0;return r},n);
+await er(300,300);await er(500,420);console.log(await cmp('整筆擦'));
+await a.N().evaluate(()=>{const e=__hnqEditor();e.tool={...e.tool,eraserMode:'partial'}});await er(700,350);console.log(await cmp('部分擦'));
+await a.N().evaluate(()=>__hnqEditor().undo());await sleep(300);console.log(await cmp('復原'));
+await a.N().evaluate(()=>{const e=__hnqEditor();e.cam={scale:2.37,x:-300.4,y:-260.7};e.cameraChanged()});await sleep(900);await er(400,380);console.log(await cmp('放大'));
+await a.pg.mouse.wheel(0,220);await sleep(30);await er(500,400);await sleep(500);console.log(await cmp('捲動後馬上擦'));
+console.log(bad?bad+' 項不過':'全部通過',a.errs);await a.close();process.exit(bad?1:0)})()
