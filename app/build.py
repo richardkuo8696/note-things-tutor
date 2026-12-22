@@ -115,6 +115,14 @@ if n.count(HOS) != 1:
 n = n.replace(HOS, '@@HOS@@').replace('claude-sonnet-5-5', 'claude-sonnet-5-6').replace('Claude Sonnet 5.5', 'Claude Sonnet 5.6').replace('"Sonnet 5.5"', '"Sonnet 5.6"').replace('@@HOS@@', HOS)
 if "model: 'claude-sonnet-5-6' });" in n:   # server.js 的退路（伺服器還沒放行 5.6 時先用 5.5）不能被換掉
     n = n.replace("return go({ ...noTh(b), model: 'claude-sonnet-5-6' });", "return go({ ...noTh(b), model: 'claude-sonnet-5-5' });")
+# 12/22 Richard：AI 回答的數學要排成真正的數學式（次方縮小在右上），不要露出 ^。根因與做法寫在 app/notes-math.js
+n = rep(n, '數學式用一般文字寫法（例如 x^2、sqrt(x)、∫、Σ、→），不要使用 LaTeX。',
+        '數學式與帶上下標的符號一律用 LaTeX 包在 $...$ 裡（例如 $x^2$、$\\\\frac{1}{2}mv^2$、$\\\\sqrt{2gh}$、$V_{CE}$），重要的算式獨立一行用 $$...$$，App 會排成真正的數學式；不要用 x^2、sqrt(x) 這種純文字寫法，$ 裡不要放中文。'
+        '唯一例外是呼叫工具時填的內容（筆記本名稱、課程內容、版面文字、算式），那裡只用一般文字，不放 LaTeX。', 'app 筆記數學提示詞')
+n = rep(n, 'escH(maths[+k][1] ? "$$" + maths[+k][0] + "$$" : "$" + maths[+k][0] + "$")', 'escH(window.__nqMx ? window.__nqMx.plain(maths[+k][0]) : maths[+k][0])', 'app 筆記數學還沒排好時')
+n = rep(n, 'onClick:()=>void Gu(e.text)', 'onClick:()=>void Gu(window.__nqMx?window.__nqMx.copy(e.text):e.text)', 'app 筆記複製')
+NMATH = ('<style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqFmt :not(.nqDisp)>.nqM.ok{vertical-align:baseline;overflow:visible}</style>'
+         '<script>window.SB=window.SB||{};</script><script>\n' + R('mixa/mathtext.js') + '\n</script><script>\n' + R('app/notes-math.js') + '\n</script>')
 # 設定裡的金鑰與模型欄位藏起來（金鑰在伺服器、模型固定 Sonnet 5.6）
 NCSS = ('<style id="appNotesCss">h3:has(+#nqpKey),#nqpKey,#nqpKey+small,.row:has(#nqpSave),#nqpKs,h3:has(+#nqpModel),#nqpModel,#nqpQuickL,'
         '#nqpModel+small{display:none!important}</style>')
@@ -122,7 +130,7 @@ n = n.replace('</head>', NCSS + '</head>', 1)
 k = n.rfind('</body>')
 if k < 0:
     sys.exit('app/build.py: 筆記頁找不到 </body>')
-n = n[:k] + GOLD('notes') + NOTESUI + n[k:]
+n = n[:k] + GOLD('notes') + NOTESUI + NMATH + n[k:]
 open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(n)
 
 # 手機正式版（tw.richard.v15，android-v15 外殼的 assets/index.html）：MIX A 原樣＋老師聲音走媒體音量
