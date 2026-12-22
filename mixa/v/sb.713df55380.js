@@ -3,8 +3,9 @@
    引擎負責：各語言的成熟繪圖器 → 自動貼合邊界 → 螢幕空間排版（保證不疊、字夠大）→ 兩格之間自動補動畫（同一個東西平滑移動、新東西一筆一筆畫出）→ 上屏前檢查。 */
 (function () {
   /* 畫面大小：預設 1280×800；外層可用 ?w=&h= 指定（MIX A：跟著畫板的長寬比，整個畫板就是一頁大畫面）。沒有字幕（nosub=1）時下方不用留字幕區 */
-  const QS = new URLSearchParams(location.search), W = Math.max(560, Math.min(2600, +QS.get('w') || 1280)), H = Math.max(400, Math.min(2000, +QS.get('h') || 800));
+  const QS = new URLSearchParams(location.search), szW = v => Math.max(560, Math.min(2600, +v || 1280)), szH = v => Math.max(400, Math.min(2000, +v || 800)); let W = szW(QS.get('w')), H = szH(QS.get('h'));
   const AREA = { x: 28, y: 74, w: W - 56, h: H - 74 - (QS.get('nosub') === '1' ? 40 : 126) }, GAP = 30, PAD = 14;
+  const setSize = (w, h) => { W = szW(w); H = szH(h); AREA.w = W - 56; AREA.h = H - 74 - (QS.get('nosub') === '1' ? 40 : 126); stage.style.setProperty('width', W + 'px', 'important'); stage.style.setProperty('height', H + 'px', 'important'); };
   const MIN_FONT = 18, SOFT_MIN = 16, MAX_SCALE = 2.4, ACC = '#e0662b', INK = '#111';
   const stage = document.getElementById('stage'), hl = document.getElementById('hl'), sub = document.getElementById('sub');
   const meas = document.createElement('div'); meas.style.cssText = 'position:absolute;left:-9000px;top:0;visibility:hidden'; document.body.appendChild(meas);
@@ -78,9 +79,10 @@
   const R = {}; SB.R = R;   /* 外掛面板（MIX A 的 kin＝Kinema 元件）從這裡加 */
   R.tex = async (p) => {   // 式子：LaTeX（含 \ce 化學式），每行一個 key
     const d = document.createElement('div'); d.style.cssText = 'display:inline-block;padding:6px 10px';
-    const lines = (Array.isArray(p.src) ? p.src : String(p.src == null ? (p.tex ?? p.expr ?? p.eq ?? '') : p.src).split('\n')).filter(ln => ln != null && String(typeof ln === 'string' ? ln : ln.t ?? '').trim());   /* 模型偶爾寫 tex/expr/eq 或漏給 src：以前畫出「undefined」 */
+    const lines = ((() => { const q = p.src ?? p.tex ?? p.expr ?? p.eq ?? p.rows ?? p.lines ?? p.eqs ?? p.steps ?? p.items ?? ''; return Array.isArray(q) ? q.map(x => x && typeof x === 'object' && x.t == null ? String(x.tex ?? x.src ?? x.eq ?? x.expr ?? x.label ?? '') : x) : String(q).split('\n'); })()).filter(ln => ln != null && String(typeof ln === 'string' ? ln : ln.t ?? '').trim());   /* 模型偶爾寫 tex/expr/eq 或漏給 src：以前畫出「undefined」 */
+    if (!lines.length) throw new Error('tex 沒有內容');
     for (const ln of lines) { const s = typeof ln === 'string' ? ln : String(ln.t); const row = document.createElement('div'); row.className = 'texl' + (ln.small ? ' small' : '');
-      row.dataset.k = 'L:' + s; row.innerHTML = katex.renderToString(s, { throwOnError: false, trust: false, strict: false, displayMode: false }); d.appendChild(row);
+      row.dataset.k = 'L:' + s; row.innerHTML = katex.renderToString((/\\(lim|sum|prod|int|iint|oint|bigcup|bigcap|max|min)\b/.test(s) ? '\\displaystyle ' : '') + s, { throwOnError: false, trust: false, strict: false, displayMode: false });   /* 獨立一行的 lim、Σ、∫：上下標寫在正上方／正下方（B12） */ d.appendChild(row);
       if (row.querySelector('.katex-error')) SB.issues.push({ kind: 'parse', panel: p.id, msg: s }); }
     return d;
   };
@@ -103,7 +105,7 @@
     const sv = el('svg', {}); const n = p.cells.length, ch = 56; const tw = Math.max(...p.cells.map(v => [...String(v)].reduce((a, c) => a + (c.charCodeAt(0) > 255 ? 24 : 14), 0))); const cw = Math.max(64, tw + 26); const marks = p.marks || {}, hlc = p.hl || {};
     p.cells.forEach((v, i) => { const g = el('g', { 'data-k': 'cell' + (p.keys ? p.keys[i] : i) }, sv);
       const fill = hlc[i] ? ({ hot: '#fde0cf', ok: '#d9f2df', dim: '#eee', key: '#dbe9ff' }[hlc[i]] || hlc[i]) : '#fff';
-      el('rect', { x: i * cw, y: 0, width: cw - 6, height: ch, rx: 8, fill, stroke: hlc[i] === 'dim' ? '#bbb' : INK, 'stroke-width': 2 }, g);
+      el('rect', { x: i * cw, y: 0, width: cw - 6, height: ch, rx: 8, fill: fill === '#fff' ? '#f1f3f9' : fill, stroke: ({ hot: '#eba27d', ok: '#8fcba1', key: '#9dbbee' })[hlc[i]] || '#d3d7e3', 'stroke-width': 2 }, g);
       const t = el('text', { x: i * cw + (cw - 6) / 2, y: ch / 2 + 8, 'text-anchor': 'middle', 'font-size': 24, fill: hlc[i] === 'dim' ? '#999' : INK }, g); t.textContent = v;
       if (p.index) { const ti = el('text', { x: i * cw + (cw - 6) / 2, y: -10, 'text-anchor': 'middle', 'font-size': 18, fill: '#888', 'data-label': 1, 'data-ax': i * cw + (cw - 6) / 2, 'data-ay': -4 }, sv); ti.textContent = (p.index === true ? i : p.index[i]); }
     });
@@ -148,8 +150,8 @@
     const X = d3.scaleLinear([x0, x1], [m.l, pw - m.r]), Y = d3.scaleLinear([y0, y1], [ph - m.b, m.t]);
     const clipId = 'pc' + (++uid); { const dd = el('defs', {}, sv); const cp = el('clipPath', { id: clipId }, dd); el('rect', { x: m.l - 2, y: m.t - 6, width: pw - m.r - m.l + 8, height: ph - m.b - m.t + 8 }, cp); }
     const ax = el('g', { 'data-k': 'axes' }, sv);
-    el('path', { d: `M${m.l},${Y(Math.max(y0, Math.min(y1, 0)))} H${pw - m.r + 10}`, stroke: INK, 'stroke-width': 1.8, fill: 'none' }, ax);
-    el('path', { d: `M${X(Math.max(x0, Math.min(x1, 0)))},${ph - m.b + 4} V${m.t - 10}`, stroke: INK, 'stroke-width': 1.8, fill: 'none' }, ax);
+    el('path', { d: `M${m.l},${Y(Math.max(y0, Math.min(y1, 0)))} H${pw - m.r + 10}`, stroke: '#6b6b75', 'stroke-width': 2, 'stroke-linecap': 'round', fill: 'none' }, ax);
+    el('path', { d: `M${X(Math.max(x0, Math.min(x1, 0)))},${ph - m.b + 4} V${m.t - 10}`, stroke: '#6b6b75', 'stroke-width': 2, 'stroke-linecap': 'round', fill: 'none' }, ax);
     if (p.ticks !== false) {   // 刻度字固定在圖框左緣、下緣（不跟著 0 軸跑進曲線裡，也不給擺字器搬動）
       const yb = ph - m.b, xl = m.l; const yAx = Y(Math.max(y0, Math.min(y1, 0))), xAx = X(Math.max(x0, Math.min(x1, 0)));
       if (Math.abs(yAx - yb) > 2) el('path', { d: `M${m.l},${yb} H${pw - m.r}`, stroke: '#bbb', 'stroke-width': 1.2, fill: 'none' }, ax);
@@ -173,10 +175,10 @@
       if (r.label) { const t = el('text', { x: X(x0) + 16, y: Y(y1) + 24, 'text-anchor': 'start', 'font-size': 22, 'font-weight': 700, fill: '#1f4f9f', 'data-k': 'rl:' + r.label }, g); t.textContent = r.label; } });   /* 標在左上角（不擠在長條之間） */
     Object.entries(curves).forEach(([id, o], i) => { const col = o.c.color || pal[i % pal.length]; const g = el('g', { 'data-k': 'curve:' + id }, sv);
       const segs = []; let cur = []; o.pts.forEach(([x, y]) => { if (!isFinite(y) || y < y0 - (y1 - y0) * .5 || y > y1 + (y1 - y0) * .5) { if (cur.length) segs.push(cur); cur = []; } else cur.push([X(x), Y(y)]); }); if (cur.length) segs.push(cur);
-      const path = el('path', { 'clip-path': `url(#${clipId})`, d: segs.map(s => 'M' + s.map(q => q.map(v => v.toFixed(1)).join(',')).join(' L')).join(' '), stroke: col, 'stroke-width': 3.2, fill: 'none', 'stroke-dasharray': o.c.dash ? '9 7' : '' }, g);
+      const path = el('path', { 'clip-path': `url(#${clipId})`, d: segs.map(s => 'M' + s.map(q => q.map(v => v.toFixed(1)).join(',')).join(' L')).join(' '), stroke: col, 'stroke-width': 4, 'stroke-linejoin': 'round', 'stroke-linecap': o.c.dash ? 'butt' : 'round', fill: 'none', 'stroke-dasharray': o.c.dash ? '9 7' : '' }, g);
       path.dataset.pts = JSON.stringify(segs.flat());
       if (o.c.label) { const vis = segs.flat().filter(q => q[1] > m.t + 10 && q[1] < ph - m.b - 10); const q = vis[Math.round(vis.length * (o.c.labelAt ?? .92)) - 1] || vis[vis.length - 1] || [pw - m.r, m.t];
-        const t = el('text', { x: q[0] + 6, y: q[1] - 10, 'font-size': 19, fill: col, 'font-weight': 600, 'data-label': 1, 'data-ax': q[0], 'data-ay': q[1] }, g); t.textContent = o.c.label; } });
+        const t = el('text', { x: q[0] + 6, y: q[1] - 10, 'font-size': 21, fill: col, 'font-weight': 750, 'data-label': 1, 'data-ax': q[0], 'data-ay': q[1] }, g); t.textContent = o.c.label; } });
     // 先算所有點的資料座標（曲線上的點、交點），之後線可以引用點名
     const PT = {}; p.points = p.points.filter(q => (q.on && curves[q.on] && (!q.on2 || curves[q.on2]) && (q.on2 || isFinite(+q.x))) || (Array.isArray(q.at) && isFinite(+q.at[0]) && isFinite(+q.at[1])));   /* 點在不存在的曲線上、或沒給座標：略過（以前整張丟錯） */
     p.points.forEach(q => { let x, y; if (q.on && q.on2) { const f = curves[q.on].f, g2 = curves[q.on2].f; let a = x0, b = x1, fa = f(a) - g2(a); for (let k = 0; k < 60; k++) { const c = (a + b) / 2, fc = f(c) - g2(c); if (fa * fc <= 0) b = c; else { a = c; fa = fc; } } x = (a + b) / 2; y = f(x); }
@@ -213,8 +215,8 @@
     (p.points || []).forEach((q, i) => { const x = q._x, y = q._y;
       const g = el('g', { 'data-k': 'pt:' + (q.label || i) }, sv);
       if (q.drop) el('path', { d: `M${X(x)},${Y(y)} V${Y(Math.max(y0, 0))} M${X(x)},${Y(y)} H${X(Math.max(x0, 0))}`, stroke: '#999', 'stroke-dasharray': '5 5', 'stroke-width': 1.5, fill: 'none' }, g);
-      el('circle', { cx: X(x), cy: Y(y), r: 6.5, fill: q.color || ACC, stroke: '#fff', 'stroke-width': 2 }, g);
-      if (q.label) { const t = el('text', { x: X(x) + 10, y: Y(y) - 10, 'font-size': 18, fill: INK, 'data-label': 1, 'data-ax': X(x), 'data-ay': Y(y) }, g); t.textContent = q.label; } });
+      el('circle', { cx: X(x), cy: Y(y), r: 15, fill: q.color || ACC, opacity: .18 }, g); el('circle', { cx: X(x), cy: Y(y), r: 8, fill: q.color || ACC, stroke: '#fff', 'stroke-width': 2.5 }, g);
+      if (q.label) { const t = el('text', { x: X(x) + 13, y: Y(y) - 13, 'font-size': 20, 'font-weight': 700, fill: INK, 'data-label': 1, 'data-ax': X(x), 'data-ay': Y(y) }, g); t.textContent = q.label; } });
     const defs = el('defs', {}, sv); const mk = el('marker', { id: 'arr', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, defs); el('path', { d: 'M0,0 L10,5 L0,10 z', fill: '#555' }, mk);
     sv.setAttribute('data-placelabels', '1');
     return sv;
@@ -274,9 +276,9 @@
       (e.sections || []).forEach(sc => { const pts = [sc.startPoint, ...(sc.bendPoints || []), sc.endPoint], bp = sc.bendPoints || [], cub = bp.length && (bp.length + 1) % 3 === 0 && g.nodes.every(n => n.shape === 'circle'); el('path', { d: cub ? `M${pts[0].x},${pts[0].y}` + [...Array((pts.length - 1) / 3)].map((_, j) => ' C' + pts.slice(1 + j * 3, 4 + j * 3).map(q => q.x + ',' + q.y).join(' ')).join('') : 'M' + pts.map(q => q.x + ',' + q.y).join(' L'), stroke: '#444', 'stroke-width': 2, fill: 'none', 'marker-end': mEnd(ge), 'stroke-dasharray': ge.dash ? '6 5' : '' }, gg); });
       (e.labels || []).forEach(l => { const r = el('rect', { x: l.x - 2, y: l.y, width: l.width + 4, height: l.height, fill: '#fff' }, gg); const t = el('text', { x: l.x + l.width / 2, y: l.y + 16, 'text-anchor': 'middle', 'font-size': 18, fill: '#555' }, gg); t.textContent = l.text; }); });
     res.children.forEach(c => { const n = g.nodes.find(q => q.id === c.id); const gg = el('g', { 'data-k': 'n:' + n.id }, sv); const cx = c.x + c.width / 2, cy = c.y + c.height / 2;
-      if (n.shape === 'diamond') el('path', { d: `M${cx},${c.y} L${c.x + c.width},${cy} L${cx},${c.y + c.height} L${c.x},${cy} Z`, fill: '#fff7f0', stroke: INK, 'stroke-width': 2 }, gg);
-      else if (n.shape === 'circle') el('circle', { cx, cy, r: c.width / 2, fill: '#f4f7ff', stroke: INK, 'stroke-width': 2 }, gg);
-      else el('rect', { x: c.x, y: c.y, width: c.width, height: c.height, rx: n.shape === 'round' ? c.height / 2 : 10, fill: '#f6f6f4', stroke: INK, 'stroke-width': 2 }, gg);
+      if (n.shape === 'diamond') el('path', { d: `M${cx},${c.y} L${c.x + c.width},${cy} L${cx},${c.y + c.height} L${c.x},${cy} Z`, fill: '#fcebe2', stroke: '#eeb294', 'stroke-width': 2, 'stroke-linejoin': 'round' }, gg);
+      else if (n.shape === 'circle') el('circle', { cx, cy, r: c.width / 2, fill: '#e3f2e8', stroke: '#9fcfae', 'stroke-width': 2 }, gg);
+      else el('rect', { x: c.x, y: c.y, width: c.width, height: c.height, rx: n.shape === 'round' ? c.height / 2 : 14, fill: n.shape === 'round' ? '#e3f2e8' : '#e8effb', stroke: n.shape === 'round' ? '#9fcfae' : '#abc4ef', 'stroke-width': 2 }, gg);
       n._ls.forEach((l, k) => { const t = el('text', { x: cx, y: cy + (k - (n._ls.length - 1) / 2) * 26 + 7, 'text-anchor': 'middle', 'font-size': FS, fill: INK }, gg); t.textContent = l; }); });
     return sv;
   };
@@ -419,7 +421,7 @@
         if (isDot) { const fz0 = 22; const rr = Math.max(sz * .36, [...String(it.dot)].reduce((q, c) => q + (c.charCodeAt(0) > 255 ? 1 : .6), 0) * fz0 / 2 + 11); el('circle', { cx: x + ox, cy: y + oy, r: rr, fill: col === INK ? '#f1f1f1' : col, 'fill-opacity': col === INK ? 1 : .18, stroke: col, 'stroke-width': 2.5 }, g); const tt = el('text', { x: x + ox, y: y + oy + rr * .32, 'text-anchor': 'middle', 'font-size': fz0, fill: col === INK ? INK : col, 'font-weight': 600 }, g); tt.textContent = it.dot; }
         else if (ic) { const v = ic.v || 24, s = sz / v; const gi = el('g', { transform: `translate(${x + ox - sz / 2},${y + oy - sz / 2}) scale(${s})`, color: col, fill: ic.k === 'f' ? col : 'none', stroke: ic.k === 'f' ? 'none' : col, 'stroke-width': ic.k === 'f' ? 0 : 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
           if (ic.b) gi.innerHTML = ic.b; else (ic.n || []).forEach(([t, a]) => el(t, a, gi)); }
-        else { el('rect', { x: x + ox - sz / 2, y: y + oy - sz * .32, width: sz, height: sz * .64, rx: 12, fill: '#f4f4f4', stroke: col, 'stroke-width': 2 }, g); } }
+        else { el('rect', { x: x + ox - sz / 2, y: y + oy - sz * .32, width: sz, height: sz * .64, rx: 12, fill: col === INK ? '#e8effb' : col, 'fill-opacity': col === INK ? 1 : .16, stroke: 'none' }, g); } }
       const hgt = Math.max(cnt === 1 ? sz : sz * 1.05 * Math.ceil(cnt / per), hotR * 2 + 10);   /* 強調的圓底比圖示大：標籤放在圓底外面 */
       if (!ic && !isDot && cnt === 1) { const t = el('text', { x, y: y + 7, 'text-anchor': 'middle', 'font-size': 20, fill: col }, g); t.textContent = it.label || it.id; }
       else if (it.label) { const t = el('text', { x, y: y + hgt / 2 + 28, 'text-anchor': 'middle', 'font-size': 21, fill: col === INK ? INK : col, 'font-weight': 600 }, g); t.textContent = it.label; }
@@ -624,7 +626,7 @@
       const x1 = n.x + (LR ? n.w / 2 : 0), y1 = n.y + (LR ? 0 : n.h / 2), x2 = c.x - (LR ? c.w / 2 : 0), y2 = c.y - (LR ? 0 : c.h / 2);
       el('path', { d: `M${x1},${y1} L${x2},${y2}`, stroke: col, 'stroke-width': c.path ? 4 : 2.2, fill: 'none' }, g);
       if (c.edge != null && c.edge !== '') { const mx = (x1 + x2) / 2, my = (y1 + y2) / 2; const t = el('text', { x: mx + (LR ? 0 : (x2 < x1 ? -10 : 10)), y: my + (LR ? -8 : 6), 'text-anchor': LR ? 'middle' : (x2 < x1 ? 'end' : 'start'), 'font-size': 18, fill: '#a0441a', 'data-label': 1, 'data-ax': mx, 'data-ay': my }, g); t.textContent = c.edge; } }));
-    all.forEach(n => { if (n._null) return; const [fill, stroke] = HL[n.hl] || ['#f6f6f4', INK]; const g = el('g', { 'data-k': 'tn:' + n._k, opacity: n.hl === 'dim' ? .5 : 1 }, sv);
+    all.forEach(n => { if (n._null) return; const [fill, stroke] = HL[n.hl] || ['#e8effb', '#abc4ef']; const g = el('g', { 'data-k': 'tn:' + n._k, opacity: n.hl === 'dim' ? .5 : 1 }, sv);
       if (n.round) el('circle', { cx: n.x, cy: n.y, r: n.w / 2, fill, stroke, 'stroke-width': n.hl && n.hl !== 'dim' ? 3 : 2 }, g); else el('rect', { x: n.x - n.w / 2, y: n.y - n.h / 2, width: n.w, height: n.h, rx: 10, fill, stroke, 'stroke-width': n.hl && n.hl !== 'dim' ? 3 : 2 }, g);
       const t = el('text', { x: n.x, y: n.y + 7, 'text-anchor': 'middle', 'font-size': 20, fill: INK, 'font-weight': n.hl === 'hot' ? 700 : 400 }, g); t.textContent = n.label;
       if (n.note) { const t2 = el('text', { x: n.x, y: n.y + (LR ? n.h / 2 + 20 : n.h / 2 + 22), 'text-anchor': 'middle', 'font-size': 16, fill: '#666', 'data-label': 1, 'data-ax': n.x, 'data-ay': n.y + n.h / 2 }, g); t2.textContent = n.note; } });
@@ -662,6 +664,7 @@
       if (words.length) { try { node = await R.text({ src: words }); } catch (e2) { node = null; } }
       if (!node) { node = document.createElement('div'); node.className = 'err'; node.style.cssText = 'width:40px;height:20px'; } }
     if (SB.mtOut && p.kind !== 'kin') SB.mtOut(node);
+    if (SB.post && p.kind !== 'kin') try { SB.post(node, p.kind); } catch (e) { console.warn('post', e); }
     if (node.querySelectorAll) { const ns = 'p' + (++uid) + '_'; const ids = new Map(); node.querySelectorAll('[id]').forEach(e => { if (e.closest('[data-noid]')) return; const o = e.id; if (!o || ids.has(o)) return; ids.set(o, ns + o); e.id = ns + o; });   // 每塊面板自己的 id：兩塊面板（或換格時新舊兩版）都用 id="arrow" 時，箭頭頭不會互相搶、消失
       if (ids.size) node.querySelectorAll('*').forEach(e => { for (const a of [...e.attributes]) { if (a.name === 'id' || a.name === 'data-k') continue; let v = a.value; if (!v.includes('#')) continue; const nv = v.replace(/url\(\s*['"]?#([^'")\s]+)['"]?\s*\)/g, (m0, id) => ids.has(id) ? `url(#${ids.get(id)})` : m0).replace(/^#(.+)$/, (m0, id) => ids.has(id) ? '#' + ids.get(id) : m0); if (nv !== v) e.setAttribute(a.name, nv); } }); }
     const box = document.createElement('div'); box.style.cssText = 'position:absolute;left:0;top:0;display:inline-block'; box.appendChild(node); meas.appendChild(box);
@@ -672,7 +675,11 @@
       if (node.getAttribute('data-placelabels')) await placeLabels(node);
       try { const r = await fixOverlaps(node, p.id); node.__ov = r.ov; node.__ov0 = r.first; } catch (e) { node.__ov = []; SB.issues.push({ kind: 'ov-err', panel: p.id, msg: String(e) }); }
       const fixed = node.getAttribute('data-fixed'); let bb;
-      if (fixed) { const [a, b, c, d] = fixed.split(' ').map(Number); bb = { x: a, y: b, width: c, height: d }; } else bb = fullBBox(node);
+      if (fixed) { const [a, b, c, d] = fixed.split(' ').map(Number); bb = { x: a, y: b, width: c, height: d };
+        /* 元件自己給的畫布常比內容大（右邊、下面留一塊空白，圖就被縮小）：裁到內容外 14 為止，只裁不放大 */
+        const f = fullBBox(node), x0 = Math.max(a, f.x - 14), y0 = Math.max(b, f.y - 14), x1 = Math.min(a + c, f.x + f.width + 14), y1 = Math.min(b + d, f.y + f.height + 14); if (x1 - x0 > 60 && y1 - y0 > 40) bb = { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+        /* 反過來，字超出畫布（一行字比預估寬）→ 往外撐到看得到整行，不切字 */
+        const tb = textBoxes(node); if (tb.length) { const X0 = Math.min(bb.x, Math.max(a - 90, Math.min(...tb.map(t => t.x)) - 6)), X1 = Math.max(bb.x + bb.width, Math.min(a + c + 160, Math.max(...tb.map(t => t.x + t.w)) + 8)), Y1 = Math.max(bb.y + bb.height, Math.min(b + d + 60, Math.max(...tb.map(t => t.y + t.h)) + 6)); bb = { x: X0, y: bb.y, width: X1 - X0, height: Y1 - bb.y }; } } else bb = fullBBox(node);
       const pad = 10; node.setAttribute('viewBox', `${bb.x - pad} ${bb.y - pad} ${bb.width + 2 * pad} ${bb.height + 2 * pad}`);
       node.setAttribute('width', bb.width + 2 * pad); node.setAttribute('height', bb.height + 2 * pad); }
     const r = box.getBoundingClientRect(); let minF = 99;
@@ -703,8 +710,10 @@
     return { x: x0 + vb.x, y: y0 + vb.y, width: x1 - x0, height: y1 - y0 }; }
   // ===== 重疊檢查（上屏前，在面板自己的座標裡量）=====
   // 把「除了字以外」的東西畫成一張邊緣圖；每個字的框裡如果有線、箭頭、色塊邊 → 壓線／出圈；字框彼此相交 → 字疊字
+  /* 一開始透明、等一下會淡入並留著的字（各科元件一步步出場）也要算：以前被當成看不見而跳過，出場後才發現疊在別的字上 */
+  const shows = q => { const a = [...q.children].filter(c => c.tagName === 'animate' && c.getAttribute('attributeName') === 'opacity'); return a.length === 1 && a[0].getAttribute('to') === '1' && a[0].getAttribute('fill') === 'freeze'; };
   function textBoxes(s) { const root = s.getScreenCTM(); const inv = root ? root.inverse() : null; const out = [];
-    s.querySelectorAll('text').forEach(t => { if (!t.textContent.trim() || t.closest('defs,marker,clipPath')) return; for (let q = t; q && q !== s; q = q.parentNode) { const o = q.getAttribute && q.getAttribute('opacity'); if ((o != null && parseFloat(o) < .05) || (q.getAttribute && q.getAttribute('display') === 'none')) return; }
+    s.querySelectorAll('text').forEach(t => { if (!t.textContent.trim() || t.closest('defs,marker,clipPath')) return; for (let q = t; q && q !== s; q = q.parentNode) { const o = q.getAttribute && q.getAttribute('opacity'); if ((o != null && parseFloat(o) < .05 && !shows(q)) || (q.getAttribute && q.getAttribute('display') === 'none')) return; }
       let b0; try { b0 = t.getBBox(); } catch (_) { return; } if (!b0.width) return; const pm = inv && t.getScreenCTM() ? inv.multiply(t.getScreenCTM()) : { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
       const xs = [b0.x, b0.x + b0.width], ys = [b0.y, b0.y + b0.height]; const P = []; xs.forEach(x => ys.forEach(y => P.push([x * pm.a + y * pm.c + pm.e, x * pm.b + y * pm.d + pm.f])));
       const x = Math.min(...P.map(q => q[0])), y = Math.min(...P.map(q => q[1])); out.push({ t, x, y, w: Math.max(...P.map(q => q[0])) - x, h: Math.max(...P.map(q => q[1])) - y }); }); return out; }
@@ -761,7 +770,8 @@
       { const w = yld(); if (w) await w; }
       ov = await overlapCheck(s); }
     // 還是壓到線的字：加白邊（線從字底下穿過，字看得清楚）
-    ov.filter(o => o.kind === 'ink').forEach(o => { const t = o.t; t.setAttribute('paint-order', 'stroke'); t.setAttribute('stroke', '#fff'); t.setAttribute('stroke-width', 5); t.setAttribute('stroke-linejoin', 'round'); });
+    ov.filter(o => o.kind === 'ink').forEach(o => { const t = o.t, fc = String(t.getAttribute('fill') || '').match(/^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i), lite = fc ? .3 * parseInt(fc[1], 16) + .59 * parseInt(fc[2], 16) + .11 * parseInt(fc[3], 16) > 165 : /^(#fff|white)$/i.test(t.getAttribute('fill') || ''), deep = !!(t.closest && t.closest('.realc'));   /* 深色底（太空）上的字：外框用底色，不然變成白糊一團 */
+      t.setAttribute('paint-order', 'stroke'); t.setAttribute('stroke', deep ? '#0d1424' : lite ? '#33333b' : '#fff'); t.setAttribute('stroke-width', 5); t.setAttribute('stroke-linejoin', 'round'); });
     const left = ov.filter(o => o.kind === 'text');
     SB.issues.push({ kind: 'ov-fix', panel: pid, msg: `偵測到 ${first} 處重疊，引擎重畫後剩 ${left.length} 處字疊字` + (ov.length - left.length ? `、${ov.length - left.length} 處壓線（已加白邊）` : '') });
     return { ov: left, first }; }
@@ -770,7 +780,7 @@
   // 找不到乾淨位置的才加白色描邊保底，並記進 issues。
   const PLC = new Map();
   async function placeLabels(s) {
-    const hid = t => { for (let q = t; q && q !== s; q = q.parentNode) { const o = q.getAttribute && q.getAttribute('opacity'); if ((o != null && parseFloat(o) < .05) || (q.getAttribute && q.getAttribute('display') === 'none') || (q.getAttribute && q.getAttribute('visibility') === 'hidden')) return true; } return false; };   // 透明（還沒出現）的字不算障礙，也不搬
+    const hid = t => { for (let q = t; q && q !== s; q = q.parentNode) { const o = q.getAttribute && q.getAttribute('opacity'); if ((o != null && parseFloat(o) < .05 && !shows(q)) || (q.getAttribute && q.getAttribute('display') === 'none') || (q.getAttribute && q.getAttribute('visibility') === 'hidden')) return true; } return false; };   // 透明（還沒出現）的字不算障礙，也不搬
     const labs = [...s.querySelectorAll('text[data-label]')].filter(t => t.textContent.trim() && !hid(t)); if (!labs.length) return;
     // 重複標籤：同一錨點、一個字串包含另一個 → 留長的
     const anc = t => [+(t.getAttribute('data-ax') ?? t.getAttribute('x')), +(t.getAttribute('data-ay') ?? t.getAttribute('y'))];
@@ -872,13 +882,25 @@
     if (n === 4) { const cw = (A.w - g) / 2, ch = (A.h - g) / 2; out.push({ name: 'g4', cells: [0, 1, 2, 3].map(i => ({ x: A.x + (i % 2) * (cw + g), y: A.y + Math.floor(i / 2) * (ch + g), w: cw, h: ch })) }); }
     return out;
   }
+  const capS = (it, n) => Math.max(1, Math.min(3.4, (n === 1 ? 50 : 40) / it.minF));
+  /* 照內容大小切格子：小的（一排步驟、一句話）只拿它放到最大所需的高度或寬度，剩下的全給大圖；加起來還有空位就整組靠攏置中。
+     以前只有固定幾種比例，手機上「圖＋一排步驟」時圖被縮到三分之一寬，步驟卻占著半個畫面的空白（12/22 抓 bug B11） */
+  function snug(perm) { const n = perm.length; if (n < 2 || n > 3) return []; const A = LAYA || AREA, g = GAP, out = [];
+    const cut = (tot, needs) => { const sum = needs.reduce((a, b) => a + b, 0); if (sum <= tot) return needs; const r = needs.slice(); let left = tot, open = needs.map((_, i) => i);
+      for (let k = 0; k < n; k++) { const fair = left / open.length, small = open.filter(i => needs[i] <= fair); if (!small.length) { const s2 = open.reduce((a, i) => a + needs[i], 0); open.forEach(i => { r[i] = left * needs[i] / s2; }); break; } small.forEach(i => { r[i] = needs[i]; left -= needs[i]; }); open = open.filter(i => !small.includes(i)); if (!open.length) break; } return r; };
+    const stack = (its, x, y, w, h) => { const c = its.length, hs = cut(h - g * (c - 1), its.map(it => it.h * Math.min((w - 2 * PAD) / it.w, capS(it, n)) + 2 * PAD)); let yy = y + (h - g * (c - 1) - hs.reduce((a, b) => a + b, 0)) / 2; return hs.map(q => { const r = { x, y: yy, w, h: q }; yy += q + g; return r; }); };
+    out.push({ name: 'sc', cells: stack(perm, A.x, A.y, A.w, A.h) });
+    { const ws = cut(A.w - g * (n - 1), perm.map(it => it.w * Math.min((A.h - 2 * PAD) / it.h, capS(it, n)) + 2 * PAD)); let xx = A.x + (A.w - g * (n - 1) - ws.reduce((a, b) => a + b, 0)) / 2; out.push({ name: 'sr', cells: ws.map(q => { const r = { x: xx, y: A.y, w: q, h: A.h }; xx += q + g; return r; }) }); }
+    if (n === 3) for (const r of [.4, .5, .6]) { const lw = (A.w - g) * r; out.push({ name: 'sL' + r, cells: [{ x: A.x, y: A.y, w: lw, h: A.h }, ...stack(perm.slice(1), A.x + lw + g, A.y, A.w - g - lw, A.h)] }); }
+    return out; }
   function layout(items, prev) {   // items: [{id,w,h,minF,focus}]
     let best = null;
-    for (const perm of permutations(items)) for (const a of arrangements(items.length)) {
+    for (const perm of permutations(items)) for (const a of arrangements(items.length).concat(snug(perm))) {
       let score = 0, ok = true; const res = [];
-      perm.forEach((it, i) => { const c = a.cells[i]; const s = Math.min((c.w - 2 * PAD) / it.w, (c.h - 2 * PAD) / it.h, Math.max(1, Math.min(3, 36 / it.minF))); const need = MIN_FONT / it.minF;
-        if (s < need * .98) ok = false; score += Math.log(Math.min(s / need, 2.6)) * (it.focus ? 1.6 : 1); res.push({ id: it.id, cell: c, s }); });
+      perm.forEach((it, i) => { const c = a.cells[i]; const s = Math.min((c.w - 2 * PAD) / it.w, (c.h - 2 * PAD) / it.h, capS(it, items.length)); const need = MIN_FONT / it.minF;
+        if (s < need * .98) ok = false; score += Math.log(Math.min(s / need, 2.6)) * (it.focus ? 1.6 : 1) - 1.4 * Math.max(0, 1.4 - s / need) + .5 * Math.sqrt(it.w * it.h * s * s / ((LAYA || AREA).w * (LAYA || AREA).h)); res.push({ id: it.id, cell: c, s }); });
       if (prev && res.every(r => prev[r.id] && Math.abs(prev[r.id].cell.x - r.cell.x) < 2 && Math.abs(prev[r.id].cell.w - r.cell.w) < 2)) score += .35;   // 穩定：沒必要就不搬家
+      if (a.name[0] === 's') score += .06; if (perm.every((it, i) => it === items[i])) score += .05;   /* 差不多好時：挑靠攏的排法、先出現的放前面 */
       if (!ok) score -= 100;
       if (!best || score > best.score) best = { score, ok, res, name: a.name };
     }
@@ -919,14 +941,14 @@
   // 顏色可以用中文名：模型在旁白說「藍線」，就在圖上給 color:"藍"，引擎換成調色盤上的藍
   const CN = { '紅': '#d1453b', '橘': '#e0662b', '橙': '#e0662b', '黃': '#d9a400', '綠': '#2e9d55', '青': '#1aa3a3', '藍': '#2f6fd6', '紫': '#8b4fc9', '灰': '#8a8a8a', '黑': '#111111' };
   function cnColor(v) { if (Array.isArray(v)) return v.map(cnColor); if (v && typeof v === 'object') { const o = {}; for (const k in v) o[k] = (k === 'color' && typeof v[k] === 'string' && CN[v[k].replace(/色$/, '')]) ? CN[v[k].replace(/色$/, '')] : cnColor(v[k]); return o; } return v; }
-  SB.load = async function (spec) { { let V = setVars(spec.vars); const fr = (Array.isArray(spec.frames) ? spec.frames : []).map(f => f && typeof f === 'object' ? f : { say: typeof f === 'string' ? f : '' }).map(f => { if (f && f.set) V = setVars(f.set, V); VARS = varsSrc(V); return calc(f); }); VARS = varsSrc(V); spec = { ...spec, title: calc(spec.title), frames: fr }; VARS = ''; } spec = cnColor(spec);
+  SB.load = async function (spec, keep) { SB._spec = spec; { let V = setVars(spec.vars); const fr = (Array.isArray(spec.frames) ? spec.frames : []).map(f => f && typeof f === 'object' ? f : { say: typeof f === 'string' ? f : '' }).map(f => { if (f && f.set) V = setVars(f.set, V); VARS = varsSrc(V); return calc(f); }); VARS = varsSrc(V); spec = { ...spec, title: calc(spec.title), frames: fr }; VARS = ''; } spec = cnColor(spec);
     if (!SB._fonts) { const d = document.createElement('div'); d.innerHTML = katex.renderToString('\\int_a^b f(x)\\,dx=\\dfrac{1}{2}\\mathbf{v}\\text{中}\\mathcal{L}'); meas.appendChild(d); await document.fonts.ready; await new Promise(r => setTimeout(r, 300)); await document.fonts.ready; d.remove(); SB._fonts = 1; }
     document.getElementById('title').textContent = spec.title || '';
-    const cur = new Map(); let lastLay = null; const touched = new Map(); SB.frames = [];
+    const cur = new Map(); let lastLay = null; const touched = new Map(), FR = [];   /* 先排在旁邊、排好才換上去：載入新的一格時，正在播的畫面不用停 */
     for (let fi = 0; fi < spec.frames.length; fi++) {
-      const f = spec.frames[fi]; const F = { say: f.say || '', focus: f.focus || [], states: {}, rendered: {} };
+      const f = spec.frames[fi]; const F = { _j: JSON.stringify(f), say: f.say || '', focus: f.focus || [], states: {}, rendered: {} };
       [].concat(f.hide || []).forEach(id => cur.delete(String(id)));
-      for (let [id, p] of Object.entries(f.show && typeof f.show === 'object' ? f.show : {})) { if (!p || typeof p !== 'object') { if (p == null || p === false) continue; p = { kind: 'text', src: [String(p)] }; SB.issues.push({ kind: 'show-str', panel: id, msg: '面板內容不是物件，改當文字顯示' }); }   /* 模型偶爾把面板寫成一串字（"a":"說明…"）：以前 'cap' in 字串 直接丟錯，整段播放失敗（12/20 上課紀錄） */ const P = { ...p, id }; if (!('cap' in p) && cur.get(id) && cur.get(id).cap && cur.get(id).kind === p.kind) P.cap = cur.get(id).cap;   /* 換了種類＝換了內容，舊標題不留 */ cur.set(id, P); touched.set(id, fi); F.rendered[id] = await renderPanel(P); { const w = yld(); if (w) await w; } }
+      for (let [id, p] of Object.entries(f.show && typeof f.show === 'object' ? f.show : {})) { if (!p || typeof p !== 'object') { if (p == null || p === false) continue; p = { kind: 'text', src: [String(p)] }; SB.issues.push({ kind: 'show-str', panel: id, msg: '面板內容不是物件，改當文字顯示' }); }   /* 模型偶爾把面板寫成一串字（"a":"說明…"）：以前 'cap' in 字串 直接丟錯，整段播放失敗（12/20 上課紀錄） */ const P = { ...p, id }; if (!('cap' in p) && cur.get(id) && cur.get(id).cap && cur.get(id).kind === p.kind) P.cap = cur.get(id).cap;   /* 換了種類＝換了內容，舊標題不留 */ cur.set(id, P); touched.set(id, fi); F.rendered[id] = await renderPanel(P); if (F.rendered[id].node.classList && F.rendered[id].node.classList.contains('err')) { delete F.rendered[id]; cur.delete(id); touched.delete(id); SB.log.push('f' + fi + ' ' + id + ' 沒有內容，不顯示空框'); }   /* 整塊沒東西可畫：不要留一個空白框在畫面上 */ { const w = yld(); if (w) await w; } }
       // 引擎自動收畫面：同時最多 3 塊；放不下就收掉最久沒動的（不是焦點的）
       const focusIds = new Set(F.focus.map(s => String(s).split(':')[0]));
       /* 縮到角落的面板不算在主畫面的 3 塊裡 */
@@ -937,7 +959,7 @@
       /* 放不下要收掉一塊時：這塊至少已經看過一格、角落還有位子 → 縮到角落留著，不直接消失 */
       const dropOrPin = d => { if (pins.length < PIN_MAX && touched.get(d) < fi && !(F.rendered[d] && touched.get(d) === fi)) { cur.set(d, { ...cur.get(d), pin: true }); pins.unshift(d); setLA(); SB.log.push('f' + fi + ' ' + d + ' 縮到角落'); } else cur.delete(d); };
       setLA();
-      const sizeOf = id => { for (let k = fi; k >= 0; k--) if (SB.frames[k] && SB.frames[k].rendered[id]) return SB.frames[k].rendered[id]; return F.rendered[id]; };
+      const sizeOf = id => { for (let k = fi; k >= 0; k--) if (FR[k] && FR[k].rendered[id]) return FR[k].rendered[id]; return F.rendered[id]; };
       let lay;
       while (true) {
         if (vis.length > 3) { vis.sort((a, b) => ((touched.get(b) === fi) - (touched.get(a) === fi)) || (focusIds.has(b) - focusIds.has(a)) || touched.get(b) - touched.get(a)); const drop = vis.pop(); dropOrPin(drop); if (!pins.includes(drop)) SB.issues.push({ kind: 'auto-hide', frame: fi, msg: drop + ' 放不下被自動收起' }); SB.log.push(`f${fi} 自動收起 ${drop}`); continue; }
@@ -952,7 +974,7 @@
         if (!foc && r0.s * mf >= 13.5) { lay.ok = true; SB.log.push(`f${fi} ${r0.id} 整塊縮（字 ${(r0.s * mf).toFixed(1)}px），沒有重點區不推近`); } }
       if (!lay.ok) { // 字級是硬底線：單一面板放到最大也達不到 → 不再縮小，改用鏡頭推近「正在講的那一塊」
         const r0 = lay.res[0]; r0.s = MIN_FONT / (F.rendered[r0.id] || sizeOf(r0.id)).minF; r0.zoom = true;
-        const rr = F.rendered[r0.id] || sizeOf(r0.id); const prevR = fi > 0 ? (() => { for (let k = fi - 1; k >= 0; k--) if (SB.frames[k].rendered[r0.id]) return SB.frames[k].rendered[r0.id]; return null; })() : null;
+        const rr = F.rendered[r0.id] || sizeOf(r0.id); const prevR = fi > 0 ? (() => { for (let k = fi - 1; k >= 0; k--) if (FR[k].rendered[r0.id]) return FR[k].rendered[r0.id]; return null; })() : null;
         const reg = regionOf(rr.node, F.focus.filter(x => String(x).split(':')[0] === r0.id).map(x => String(x).slice(String(x).indexOf(':') + 1)), F.rendered[r0.id] && prevR ? prevR.node : null, !!F.rendered[r0.id] && !prevR);
         const vw = (r0.cell.w - 2 * PAD) / r0.s, vh = (r0.cell.h - 2 * PAD) / r0.s; const cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
         const prevV = lastLay && lastLay[r0.id] && lastLay[r0.id].zoom ? lastLay[r0.id] : null;
@@ -960,19 +982,31 @@
         r0.ox = cl(ox, 0, Math.max(0, rr.w - vw)); r0.oy = cl(oy, 0, Math.max(0, rr.h - vh)); r0.vw = vw; r0.vh = vh;
         SB.log.push(`f${fi} ${r0.id} 推近 ×${r0.s.toFixed(2)} 看 (${r0.ox | 0},${r0.oy | 0})`); }
       LAYA = null;
-      { const pa = pinArea(pins.length); if (pa) { const cs = pinCells(pins.length, pa); let acc = 0; pins.forEach((id, i) => { const rr = F.rendered[id] || sizeOf(id); if (!rr) return; const c0 = cs[i], s0 = Math.min((c0.w - 2 * PAD) / rr.w, (c0.h - 2 * PAD) / rr.h, 1);
+      /* 主圖又寬又扁（一排步驟、一句話）：小參考圖改放上面靠右，主圖用整個寬度，不要被擠在左邊七成、下面一大片空白 */
+      let topRow = null; if (pins.length && AREA.w >= 760 && lay.res.length === 1 && lay.ok) { const r0 = lay.res[0], rr = F.rendered[r0.id] || sizeOf(r0.id), sh = Math.round(AREA.h * .27), A2 = { x: AREA.x, y: AREA.y + sh + GAP, w: AREA.w, h: AREA.h - sh - GAP }, s2 = Math.min((A2.w - 2 * PAD) / rr.w, (A2.h - 2 * PAD) / rr.h, capS({ minF: rr.minF }, 1)); if (s2 > r0.s * 1.12) { r0.s = s2; r0.cell = A2; topRow = sh; } }
+      if (topRow) { let right = AREA.x + AREA.w; pins.forEach(id => { const rr = F.rendered[id] || sizeOf(id); if (!rr) return; const s0 = Math.min((AREA.w * .3 - 2 * PAD) / rr.w, (topRow - 2 * PAD) / rr.h, 1), w = rr.w * s0 + 2 * PAD, h = rr.h * s0 + 2 * PAD; right -= w; lay.res.push({ id, cell: { x: right, y: AREA.y, w, h }, s: s0, pin: true }); vis.push(id); right -= 14; }); }
+      else { const pa = pinArea(pins.length); if (pa) { const cs = pinCells(pins.length, pa); let acc = 0; pins.forEach((id, i) => { const rr = F.rendered[id] || sizeOf(id); if (!rr) return; const c0 = cs[i], s0 = Math.min((c0.w - 2 * PAD) / rr.w, (c0.h - 2 * PAD) / rr.h, 1);
         /* 12/21：縮小的參考圖靠角落排（右上往下／手機左上往右），不是在整條的正中間飄著 */
         const c = pa.dir === 'col' ? { x: c0.x, y: pa.strip.y + acc, w: c0.w, h: Math.min(c0.h, rr.h * s0 + 2 * PAD) } : { x: pa.strip.x + acc, y: c0.y, w: Math.min(c0.w, rr.w * s0 + 2 * PAD), h: c0.h }; acc += (pa.dir === 'col' ? c.h : c.w) + 14;
         lay.res.push({ id, cell: c, s: s0, pin: true }); vis.push(id); }); } }
       F.ovLeft = Object.entries(F.rendered).flatMap(([id, R]) => (R.node.__ov || []).map(o => id + '：' + o.text));   // 引擎重畫後還留著的重疊（回報給上層，請模型重寫這格）
       F.lay = {}; lay.res.forEach(r => F.lay[r.id] = r); lastLay = F.lay; F.vis = vis.slice(); F.cur = new Map(cur);
-      SB.frames.push(F);
+      FR.push(F);
     }
+    /* 邊寫邊播（extend）：已經播過的格都沒變，就接著播，不從第 0 秒重跑一遍。
+       12/22：以前每多寫好一格就停住畫面、重新載入、再從頭快轉到現在，課越長每次停得越久 */
+    const old = SB.frames, n0 = SB.fi; let kept = !!keep && n0 >= 0 && n0 < FR.length; for (let k = 0; kept && k <= n0; k++) kept = sameFrame(old[k], FR[k]);
+    if (kept) for (let k = 0; k <= n0; k++) FR[k] = old[k]; SB.frames = FR;
     let t = 0; SB.frames.forEach(F => { F._start = t; F.dur = Math.max(3.2, F.say.replace(/\s/g, '').length / 4.6 + 1.2); t += F.dur; F._end = t; });
-    SB.total = t; SB.fi = -1; SB.time = 0; SB.done = false;
+    SB.total = t; SB._t0 = SB.time; if (!kept) { SB.fi = -1; SB.time = 0; } SB.done = false; SB.kept = kept;
     /* 跟著語音換格（MIX A）：spec.cue＝不自己計時，第 k 格在外層說「念到第 k 格了」（SB.cue）那一刻才出現 */
     SB.cueOn = !!spec.cue; if (SB.cueOn) cueTimes();
   };
+  const sameFrame = (a, b) => { if (!a || !b || a._j !== b._j || a.vis.join() !== b.vis.join()) return false;
+    for (const id of b.vis) { const x = a.lay[id], y = b.lay[id]; if (!x || !y || Math.abs(x.s - y.s) > .002 || !!x.pin !== !!y.pin || ['x', 'y', 'w', 'h'].some(q => Math.abs(x.cell[q] - y.cell[q]) > .6)) return false; }
+    const ka = Object.keys(a.rendered); return ka.length === Object.keys(b.rendered).length && ka.every(id => b.rendered[id] && a.rendered[id].node === b.rendered[id].node); };
+  /* 畫面大小變了（平板、手機轉向，並排開關）：用新的寬高把整段重新排版（不是把舊畫面等比縮小），再回到原本那一格 */
+  SB.resize = async function (w, h) { if (szW(w) === W && szH(h) === H) return false; setSize(w, h); RC.clear(); return true; };
   SB.cueT = [];
   function cueTimes() { SB.frames.forEach((F, k) => { F._start = k === 0 ? 0 : (SB.cueT[k] ?? Infinity); F._end = SB.cueT[k + 1] ?? Infinity; }); SB.total = Infinity; }
   SB.cue = function (k) { for (let j = 1; j <= k; j++) if (SB.cueT[j] == null) SB.cueT[j] = SB.time; if (SB.cueOn) cueTimes(); };
@@ -1002,7 +1036,7 @@
          以前一律換成新複製的 svg → 裡面的 SMIL 動畫（彈簧木塊、單擺、軌道…）每次都從第 0 秒重來，
          而且新舊對位的動畫又把木塊從舊位置拉過去 → 12/20 他看到「木塊一開始會跳動，等分鏡寫完才穩定」 */
       const same = F.rendered[id] && P.node && P.node.__src === F.rendered[id].node;
-      if (F.rendered[id] && !same) { const nn = F.rendered[id].node.cloneNode(true); nn.__src = F.rendered[id].node; swapContent(P, nn, s, order); }
+      if (F.rendered[id] && !same) { const nn = F.rendered[id].node.cloneNode(true); nn.__src = F.rendered[id].node; if (SB.skin) SB.skin(nn);   /* 深色配色（mixa/dark.js）：新舊比對前就換好顏色 */ swapContent(P, nn, s, order); }
       else if (same) P.inner.style.transform = tf(s, ox, oy);
       else P.inner.style.transform = tf(s, ox, oy);
       if (SB.onPanel) try { SB.onPanel(P, s, id); } catch (e) { }   /* 外掛面板：放進畫面、縮放改變時通知 */
