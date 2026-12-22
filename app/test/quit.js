@@ -1,0 +1,4 @@
+// 寫完馬上關掉 App：字還在不在。W=0/200/1000 node app/test/quit.js（毫秒）
+const {open,sleep}=require('./h');(async()=>{const W=+process.env.W;const a=await open({touch:true});const T=a.pg.mainFrame();const go=()=>T.evaluate(()=>document.querySelector('#seg button[data-m=N]').click());const cnt=()=>a.N().evaluate(()=>{const e=__hnqEditor();return e.doc.pages.map(p=>p.strokes.length).join()});const o=[];
+await go();await sleep(3000);for(let r=0;r<3;r++){for(let k=0;k<2;k++){const y=260+r*130+k*50;await a.pg.mouse.move(400,y);await a.pg.mouse.down();for(let i=0;i<20;i++){await a.pg.mouse.move(400+i*8,y+Math.sin(i/3)*20);await sleep(8)}await a.pg.mouse.up();await sleep(120)}const x=await cnt();await sleep(W);await a.pg.reload();await sleep(4500);await go();await sleep(1500);o.push(x+'→'+await cnt())}
+console.log('停',W,o.join('  '),a.errs);await a.close();process.exit()})()

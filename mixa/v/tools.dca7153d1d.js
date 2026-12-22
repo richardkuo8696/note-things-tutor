@@ -19,6 +19,7 @@
   const parseT = s => { if (s == null) return null; if (typeof s === 'number') return [Math.floor(s) % 24, Math.round((s % 1) * 60)]; const m = String(s).match(/(\d{1,2})\s*[:：點時]\s*(\d{1,2})?/); if (m) { let h = +m[1], mi = +(m[2] || 0); if (/下午|晚上|pm/i.test(s) && h < 12) h += 12; if (/半/.test(s)) mi = 30; return [h % 24, mi % 60]; } const n = num(s); return isFinite(n) ? [Math.floor(n) % 24, 0] : null; };
   R.clock = async (p) => {
     p = p || {}; const { dk, IK, SB2 } = C2(), sv = el('svg', {}), defs = el('defs', {}, sv), u = uid(); if (dk) sv.classList.add('realc');
+    { const w = p.time ?? p.from ?? p.t, m = String(w ?? '').match(/^\s*(\d{1,2})\s*[:：]\s*(\d{1,2})/); if (m && (+m[1] > 24 || +m[2] > 59)) return SB.R.text({ kind: 'text', id: p.id, src: [String(w), '時最多到 23，分最多到 59'] }); }   /* 沒有這種時間就不撥鐘 */
     const t0 = parseT(p.time != null ? p.time : p.from != null ? p.from : p.t) || [10, 10], t1 = parseT(p.to);
     const Rr = AW() < 700 ? 118 : 138, g = el('g', { 'data-k': 'ck:face' }, sv);
     el('ellipse', { cx: 6, cy: Rr + 26, rx: Rr * .9, ry: 10, fill: '#000', 'fill-opacity': dk ? .3 : .1 }, g);
@@ -75,7 +76,7 @@
   /* ================= 量角器 ================= */
   R.protractor = async (p) => {
     p = p || {}; const { dk, IK, SB2 } = C2(), sv = el('svg', {}), defs = el('defs', {}, sv), u = uid(); if (dk) sv.classList.add('realc');
-    let A = num(p.angle != null ? p.angle : p.value != null ? p.value : p.deg); if (!isFinite(A)) A = 60; A = Math.max(0, Math.min(180, A)); const st = Math.max(0, Math.min(180 - A, num(p.start) || 0));
+    let A = num(p.angle != null ? p.angle : p.value != null ? p.value : p.deg); if (!isFinite(A)) A = 60; const A0 = ((A % 360) + 360) % 360 || (A ? 360 : 0), big9 = A0 > 180; A = big9 ? 360 - A0 : A0;   /* 超過半圈：量角器量另一邊，再用 360° 減 */ const st = Math.max(0, Math.min(180 - A, num(p.start) || 0));
     const Rr = AW() < 700 ? 190 : 230, g = el('g', { 'data-k': 'pr:body' }, sv);
     el('path', { d: `M${-Rr - 10},8 A${Rr + 10},${Rr + 10} 0 0 1 ${Rr + 10},8 Z`, fill: grad(defs, u + 'pl', [[0, '#dff1ff', .78], [1, '#b6dcf7', .7]], 1), stroke: '#6aa8d8', 'stroke-width': 2 }, g);
     el('path', { d: `M${-Rr * .42},8 A${Rr * .42},${Rr * .42} 0 0 1 ${Rr * .42},8 Z`, fill: dk ? '#1c1c1f' : '#fff', 'fill-opacity': .55, stroke: '#6aa8d8', 'stroke-width': 1.4 }, g);
@@ -89,7 +90,7 @@
     const lv = live(sv, 'pr'), ray = el('path', { d: `M0,8L${P2(...e1)}`, stroke: c, 'stroke-width': 3.4, 'stroke-linecap': 'round', opacity: .55 }, lv);
     el('animateTransform', { attributeName: 'transform', type: 'rotate', values: `0 0 8;0 0 8;${A} 0 8;${A} 0 8`, keyTimes: '0;.15;.7;1', dur: '3.6s', repeatCount: 'indefinite' }, ray);
     const [lx, ly] = pt(0, 8, Rr * .3 + 34, 180 + st + A / 2); txt(sv, p.answer === false ? '？°' : `${+A.toFixed(1)}°`, lx, ly + 8, { size: 22, weight: 800, fill: c, k: 'pr:v' });
-    const kind = A < 90 ? '銳角' : A === 90 ? '直角' : A < 180 ? '鈍角' : '平角'; if (p.kind !== false && A > 0) txt(sv, kind, 0, 56, { size: 19, weight: 700, fill: IK, k: 'pr:k' });
+    const kind = big9 ? `另一邊是 360° − ${+A.toFixed(1)}° = ${+A0.toFixed(1)}°` : A < 90 ? '銳角' : A === 90 ? '直角' : A < 180 ? '鈍角' : '平角'; if (p.kind !== false && (A > 0 || big9)) txt(sv, kind, 0, 56, { size: 19, weight: 700, fill: IK, k: 'pr:k' });
     if (p.title) txt(sv, String(p.title), 0, -Rr - 78, { size: 21, weight: 700, fill: SB2, k: 'pr:t' });
     if (p.note) txt(sv, String(p.note), 0, 88, { size: 18, fill: SB2, k: 'pr:no' });
     return sv; };
@@ -105,17 +106,17 @@
     /* 上面也點幾點（7 減正面的對面不重要，只要看起來像骰子） */ const tv = v === 1 || v === 6 ? 2 : 1; (PIPS[tv]).forEach(([x, y]) => el('ellipse', { cx: (x * .25 * s + d * .5).toFixed(1), cy: (-h - d * .5 + y * .1 * s).toFixed(1), rx: s * .06, ry: s * .03, fill: '#2b2f36' }, g)); return g; };
   R.dice = async (p) => {
     p = p || {}; const { dk, IK, SB2 } = C2(), sv = el('svg', {}), defs = el('defs', {}, sv), u = uid(); if (dk) sv.classList.add('realc'); grad(defs, u + 'df', [[0, '#ffffff'], [1, '#eceef1']], 1);
-    let vals = Array.isArray(p.values) ? p.values : p.values != null ? String(p.values).split(/[\s,，、+]+/) : p.value != null ? [p.value] : null; const n0 = Math.max(1, Math.min(6, Math.round(num(p.count || p.n || (vals ? vals.length : 2))) || 2));
+    let vals = Array.isArray(p.values) ? p.values : p.values != null ? String(p.values).split(/[\s,，、+]+/) : p.value != null ? [p.value] : null; const n0 = Math.max(1, Math.min(12, Math.round(num(p.count || p.n || (vals ? vals.length : 2))) || 2));
     if (!vals || !vals.length) { const h0 = hsh(p.title || p.seed || 'dice'); vals = [...Array(n0)].map((_, i) => 1 + (Math.imul(h0 ^ (i * 2654435761), 2246822519) >>> 0) % 6); }
-    vals = vals.slice(0, 6).map(v => Math.max(1, Math.min(6, Math.round(num(v)) || 1)));
-    const s = AW() < 700 ? 72 : 86, gap = s * 1.9, W = (vals.length - 1) * gap; const base = el('g', { 'data-k': 'dc:dice' }, sv);
-    vals.forEach((v, i) => { el('ellipse', { cx: -W / 2 + i * gap + 8, cy: s * .62, rx: s * .62, ry: 8, fill: '#000', 'fill-opacity': dk ? .3 : .12 }, base); });
-    const still = el('g', {}, base); vals.forEach((v, i) => die(still, -W / 2 + i * gap, 0, s, v, defs, u));
+    vals = vals.slice(0, 12).map(v => Math.max(1, Math.min(6, Math.round(num(v)) || 1)));
+    const s = AW() < 700 ? 72 : 86, gap = s * 1.9, per = vals.length > 6 || AW() < 700 && vals.length > 4 ? Math.ceil(vals.length / (AW() < 700 && vals.length > 8 ? 3 : 2)) : vals.length, W = (per - 1) * gap, rw = Math.ceil(vals.length / per) - 1, GX = i => -W / 2 + (i % per) * gap, GY = i => Math.floor(i / per) * s * 1.7; const base = el('g', { 'data-k': 'dc:dice' }, sv);
+    vals.forEach((v, i) => { el('ellipse', { cx: GX(i) + 8, cy: GY(i) + s * .62, rx: s * .62, ry: 8, fill: '#000', 'fill-opacity': dk ? .3 : .12 }, base); });
+    const still = el('g', {}, base); vals.forEach((v, i) => die(still, GX(i), GY(i), s, v, defs, u));
     /* 滾動：開頭 1.2 秒骰子翻滾（換點數＋傾斜），然後停在結果，循環 */
     if (p.roll !== false) { const TOT = 6, lv = live(sv, 'dc'), seq = 8; const vis = (node, a, b) => el('animate', { attributeName: 'visibility', values: a > 0 ? 'hidden;visible;hidden' : 'visible;hidden', keyTimes: a > 0 ? `0;${(a / TOT).toFixed(4)};${(b / TOT).toFixed(4)}` : `0;${(b / TOT).toFixed(4)}`, dur: TOT + 's', calcMode: 'discrete', repeatCount: 'indefinite' }, node);
       el('animate', { attributeName: 'visibility', values: 'hidden;visible', keyTimes: `0;${(1.4 / TOT).toFixed(4)}`, dur: TOT + 's', calcMode: 'discrete', repeatCount: 'indefinite' }, still);
-      for (let k = 0; k < seq; k++) { const g = el('g', { visibility: 'hidden' }, lv); vals.forEach((v, i) => { const fv = 1 + ((v + k * 3 + i * 2) % 6), jump = -Math.abs(Math.sin((k + 1) / seq * Math.PI * 2)) * s * .5, dd = die(g, -W / 2 + i * gap, jump, s, fv, defs, u); dd.setAttribute('transform', `translate(${(-W / 2 + i * gap).toFixed(1)},${jump.toFixed(1)}) rotate(${((k * 47 + i * 31) % 70) - 35})`); }); vis(g, k * 1.4 / seq, (k + 1) * 1.4 / seq); } }
-    let y = s + 28; if (vals.length > 1 && p.sum !== false) { txt(sv, `${vals.join(' + ')} = ${vals.reduce((a, b) => a + b, 0)}`, 0, y + 8, { size: 22, weight: 700, fill: IK, k: 'dc:sum' }); y += 34; } else if (vals.length === 1) { txt(sv, `擲出 ${vals[0]} 點`, 0, y + 8, { size: 22, weight: 700, fill: IK, k: 'dc:sum' }); y += 34; }
+      for (let k = 0; k < seq; k++) { const g = el('g', { visibility: 'hidden' }, lv); vals.forEach((v, i) => { const fv = 1 + ((v + k * 3 + i * 2) % 6), jump = -Math.abs(Math.sin((k + 1) / seq * Math.PI * 2)) * s * .5, dd = die(g, GX(i), GY(i) + jump, s, fv, defs, u); dd.setAttribute('transform', `translate(${GX(i).toFixed(1)},${(GY(i) + jump).toFixed(1)}) rotate(${((k * 47 + i * 31) % 70) - 35})`); }); vis(g, k * 1.4 / seq, (k + 1) * 1.4 / seq); } }
+    let y = s + 28 + rw * s * 1.7; if (vals.length > 1 && p.sum !== false) { txt(sv, `${vals.join(' + ')} = ${vals.reduce((a, b) => a + b, 0)}`, 0, y + 8, { size: 22, weight: 700, fill: IK, k: 'dc:sum' }); y += 34; } else if (vals.length === 1) { txt(sv, `擲出 ${vals[0]} 點`, 0, y + 8, { size: 22, weight: 700, fill: IK, k: 'dc:sum' }); y += 34; }
     if (p.prob || p.probability) { const pr = String(p.prob || p.probability); txt(sv, pr === 'true' || p.prob === true ? `每一面機率 1/6` : pr, 0, y + 8, { size: 19, weight: 700, fill: ACC, k: 'dc:p' }); y += 30; }
     if (p.title) txt(sv, String(p.title), 0, -s - 30, { size: 21, weight: 700, fill: SB2, k: 'dc:t' });
     if (p.note) txt(sv, String(p.note), 0, y + 8, { size: 18, fill: SB2, k: 'dc:no' });
