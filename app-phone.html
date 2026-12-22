@@ -386,7 +386,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1607）
+/* Note Things Beta：三段式語音轉接層（build 1222.1608）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -16492,10 +16492,12 @@ const SBV=(()=>{
   const STEP_RE=/（解題第 \d+ 步/;
   function svTxt(job){const S=window.__solve;if(!S||!(S.on||S.state==='solving')||LSG('mixa_solve')==='0'||!window.__solveSay||job.fine)return null;
     if(S.plan&&STEP_RE.test(job.req))return {only:true,t:'\n\n【拍照解題】'+S.core()+'\n老師正在用聲音講這一步，你只負責畫。只寫 1 格 frames，把上面要求的這一步一次畫完整；say 照抄這一步的重點（不會念出來）。不要畫後面的步驟、不要自己重算，不寫 ask、plans、sec_done。'};
+    /* 連線慢，題目先算好了老師才開口：讀完題直接問要從哪裡下手 */
+    if(S.plan&&!S.cur&&!S.hints&&/我上傳了圖片/.test(job.req))return {only:true,t:'\n\n【學生剛傳來一道題目的照片】'+S.core()+'\n用 1～2 格把題目描述的情境畫出來（題目給的物體、數值、條件都標出來，要求的量標問號），say 用一兩句口語說這題在講什麼、要求什麼。不要解、不要說答案、不寫 plans。ask 寫「你覺得要先從哪裡下手？」。'};
     if(!S.plan)return S.state==='solving'?{only:true,t:'\n\n【學生剛傳來一張照片】先看照片。如果是一道要解的題目：用 1～2 格把題目描述的情境畫出來（題目給的物體、數值、條件都標出來，要求的量標問號），say 用一兩句口語說這題在講什麼、要求什麼，最後一句說「我先把它算一遍，你也想想看。」。不要解、不要說答案，不寫 ask、plans。如果不是題目：用一格說你看到什麼，ask 問他想怎麼學。'}:null;
     return {t:'\n\n【拍照解題：正在解的這題】（這份解法已經驗算過，數字、步驟、答案都以它為準，不要自己重算、不要說你有這份資料）\n'+S.full()+'\n'+S.progress()+'\n學生說出答案或想法：對照上面判斷。對就具體稱讚，接著往下一步；錯就說哪裡不對、為什麼，ask 讓他再試，不要直接說答案。一次只推進一步。講完第幾步，就在 JSON 最外層加 "step":那一步的號碼。'+(S.cur>=S.plan.steps.length?'這題已經講完：他要類似題，就換數字出一題新的讓他做。':'')+'學生問的跟這題無關，就照他說的回答，不用拉回這題，也不寫 step。不寫 plans。'};}
   /* 「給老師看」（筆記這一頁的截圖）：window.__v15.showImg(jpegBase64)。只給接下來這一段、和 5 分鐘內又提到筆記的那幾段看；不當成講義抄寫切題。之後上傳新照片就以新的為準。 */
-  let SHOW=null;V15.showImg=d=>{SHOW=d?{d:String(d).replace(/^data:[^,]*,/,''),t:Date.now(),n:0}:null;tlog('筆記','學生把筆記這一頁給老師看');};
+  let SHOW=null;V15.showImg=d=>{SHOW=d?{d:String(d).replace(/^data:[^,]*,/,''),t:Date.now(),n:0}:null;try{const L=window.__triLive;if(SHOW&&L)L.send(JSON.stringify({realtimeInput:{video:{data:SHOW.d,mimeType:'image/jpeg'}}}));}catch(e){}   /* 大腦那邊也要看得到，不然它接話時會沒看就評 */tlog('筆記','學生把筆記這一頁給老師看');};
   const showFor=(req,stu)=>{if(!SHOW||Date.now()-SHOW.t>300000||(V15.lastImg&&V15.lastImg.t>SHOW.t)){SHOW=null;return '';}return (!SHOW.n&&Date.now()-SHOW.t<60000&&stu)||/筆記|這一?頁|我寫|寫的|手寫/.test(stu)?SHOW.d:'';};
   const imgNote=img=>SHOW&&img===SHOW.d?'（上面是學生筆記本這一頁的截圖，手寫的字和圖是他自己寫的。先看懂他寫了什麼，說話時指明是哪一行、哪個式子；看不清楚就說看不清楚，不要猜）\n':'（上面是學生上傳的照片）\n';
   function prep(job,a,prevA,hctx){
