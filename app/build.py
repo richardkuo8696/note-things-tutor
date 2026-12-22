@@ -223,6 +223,21 @@ n = rep(n, 'name:`sparkle`,size:18}),`Claude`]', 'name:`sparkle`,size:18}),`老�
 # AI 筆的小卡：以前答案不是數字時只寫「沒有數字，按完整看回答」，要多按一下才看得到。改成沒有數字就直接放回答，那顆切換鍵也不用出現
 n = rep(n, 'glow.classList.toggle("busy", busy && !t); glow.classList.toggle("full", glowFull);\n    const n = numOf(t); gNum.textContent = busy && !t ? "Claude 正在算…" : glowFull ? (n ? "答案：" + n : "") : (n || "（沒有數字，按「完整」看回答）");',
         'glow.classList.toggle("busy", busy && !t);\n    const n = numOf(t), full = glowFull || !!t && !n; glow.classList.toggle("full", full); $("ngMode").hidden = !n; $("ngMode").style.display = n ? "" : "none"; gNum.textContent = busy && !t ? "老師在看…" : full ? (n ? "答案：" + n : "") : n;', 'app AI 筆沒有數字')
+# 形狀：打開先看到五個形狀，點了就收起來可以直接畫；「停住自動變形狀」「對齊」這些不常改的放下面
+def shape_first(t):
+    i = t.index('(0,R.jsxs)(H,{title:`畫完停住自動變形狀`'); j = t.index('(0,R.jsx)(H,{title:`形狀工具`', i); k = t.index('(0,R.jsx)(H,{title:`對齊`', j)
+    assert j - i < 900 and k - j < 700
+    return t[:i] + t[j:k] + t[i:j] + t[k:]
+n = shape_first(n)
+n = rep(n, 'i=e=>M.set(t=>({...t,shape:e}));return(0,R.jsxs)(R.Fragment', 'i=e=>M.set(t=>({...t,shape:e,panel:null}));return(0,R.jsxs)(R.Fragment', 'app 形狀點了就收')
+n = rep(n, 'button[aria-label="${l}"][aria-pressed="true"]`)).find(Boolean), k = a', 'button[aria-label="${l}"][aria-pressed="true"]`)).find(x => x && !x.getClientRects().length), k = a', 'app 工具列已經看得到就不重複標')
+# 手寫轉文字：結果可以直接放回紙上（notes-ui.js 的「放到筆記」）
+n = rep(n, 'function newTextBox() { if (!ed) return;', 'function newTextBox(put) { if (!ed) return; put = typeof put === "string" ? put.slice(0, 3000) : "";', 'app 文字方塊帶字')
+n = rep(n, 'const bh = estTxtH("文字", size, w * W) / Hh, pad', 'const bh = estTxtH(put || "文字", size, w * W) / Hh, pad', 'app 文字方塊帶字 找空位')
+n = rep(n, 'h: estTxtH("文字", size, w * W) / Hh, text: "文字", size, dark: true }', 'h: estTxtH(put || "文字", size, w * W) / Hh, text: put || "文字", size, dark: true }', 'app 文字方塊帶字 內容')
+n = rep(n, 'editTextBox(pid, blocksOf(ed.doc.page(pid)).length - 1, key, true), 40); }', 'editTextBox(pid, blocksOf(ed.doc.page(pid)).length - 1, key, !put), 40); }', 'app 文字方塊帶字 編輯')
+# 圖片很高時上下都放不下編輯列，以前就疊在工具列上 → 改放進圖片裡、工具列下面
+n = rep(n, 'imgBar.style.top = (okT ?? cands[0] ?? Math.min(innerHeight - 52, Y + h + 12)) + "px"', '{ const v = rectOf(q(\'nav[aria-label="工具列"]\')), nb = v && v.r - v.l > v.b - v.t && v.t < innerHeight / 2 ? v.b : 0; imgBar.style.top = (okT ?? clamp(Math.max(Y, nb) + 14, 8, innerHeight - 60)) + "px"; }', 'app 圖片編輯列')
 open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(split(root_vars.hold(root_vars.early_keyframes(n)), 'notes'))
 
 # 手機正式版（tw.richard.v15，android-v15 外殼的 assets/index.html）：MIX A 原樣＋老師聲音走媒體音量
