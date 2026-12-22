@@ -102,6 +102,8 @@
   html.gd body.ui2.ui2 #agMenu#agMenu{background:var(--gdPan)!important;border:0!important;border-radius:26px!important;box-shadow:var(--gdPanS)!important;padding:8px!important}html.gd body.ui2.ui2 #agMenu#agMenu button{color:var(--gdInk)!important;border-radius:18px!important}html.gd body.ui2.ui2 #agMenu#agMenu button svg{color:var(--gdLn)!important;stroke:var(--gdLn)!important}html.gd body.ui2.ui2 #agMenu#agMenu button:active{background:var(--gdF)!important}
   html.gd body.ui2.v15m #v15kb#v15kb #agPlus#agPlus{background:var(--gdP)!important;color:var(--gdInk)!important;box-shadow:var(--gdPs)!important;border:0!important}
   html.gd #ntt#ntt .in{width:min(720px,100%);justify-content:safe center}html.gd #ntt#ntt h2{font-size:clamp(28px,4vw,42px);letter-spacing:-.01em}html.gd #ntt#ntt form{margin-top:10px}html.gd #ntt#ntt form input{height:56px;border-radius:28px;font-size:17px;padding:0 22px}html.gd #ntt#ntt form button{height:56px;border-radius:28px;padding:0 24px}html.gd #ntt#ntt form .mic{width:56px;padding:0}
+  /* 對話清單：每一則原本是一塊灰底，改成一條細線隔開 */
+  html.gd body #cvPanel#cvPanel #cvList .cvi.cvi{background:none!important;border-radius:16px;position:relative}html.gd body #cvPanel#cvPanel #cvList .cvi:is(:hover,:active,.on,.sel){background:var(--gdF)!important}html.gd body #cvPanel#cvPanel #cvList .cvi+.cvi::after{content:"";position:absolute;left:14px;right:14px;top:0;height:1px;background:var(--gdFl);opacity:.6}
   html.gd #nttEnd#nttEnd{background:var(--gdPan);color:var(--gdInk);box-shadow:var(--gdPanS)}
   html.gd #lnRt button.now i{background:var(--gdM);border:0;box-shadow:0 0 0 .5px rgba(128,92,30,.5),0 2px 5px rgba(150,108,34,.45)}`);
     /* 沒有外框（手機）：跟著頁面自己的深淺色 */
