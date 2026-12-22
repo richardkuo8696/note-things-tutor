@@ -166,6 +166,7 @@
   #lnGive.on{opacity:1;translate:none;scale:1;pointer-events:auto;visibility:visible;transition-delay:0s}#lnGive.on:active{scale:.95}#lnGive svg{width:19px;height:19px;color:var(--gdLn,currentColor)}#lnGive:focus-visible{outline:2px solid var(--gdLn,currentColor);outline-offset:3px}html.lnLH #lnGive{right:auto;left:18px}html.lnW #lnGive{opacity:0!important;pointer-events:none!important}
   @media(prefers-reduced-motion:reduce){#lnGive{transition:none}}
   html.gd #nqRuler#nqRuler{background:linear-gradient(180deg,#fffdf7e0,#f1e6cfe0)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-radius:4px 4px 14px 14px;color:#4a3d22;box-shadow:0 10px 26px rgba(70,50,10,.2),inset 0 0 0 1px rgba(168,124,40,.34)}html.gd #nqRuler .edge{background:linear-gradient(90deg,#b07f28,#e2c27a,#b07f28)}html.gd #nqRuler :is(.rot,.x){background:var(--gdP);color:var(--gdInk);box-shadow:var(--gdPs)}
+  .lnStp{all:unset;box-sizing:border-box;display:block;margin:4px auto 14px;height:46px;padding:0 22px;border-radius:23px;font:600 15px/46px "Noto Sans TC","PingFang TC",system-ui,sans-serif;cursor:pointer;background:var(--gdM,#222);color:var(--gdOn,#fff);box-shadow:var(--gdMs,none)}.lnStp:active{scale:.96}.lnStp:focus-visible{outline:2px solid var(--gdLn,currentColor);outline-offset:3px}
   [data-lnt]{font-size:0!important}[data-lnt]::after{content:attr(data-lnt);font-size:15px}
   #lnFst{position:fixed;z-index:1;left:50%;top:46%;translate:-50% -50%;display:grid;justify-items:center;gap:6px;color:#2b2720;text-align:center;pointer-events:none;opacity:0;transition:opacity .35s ease;font:600 22px/1.5 "Noto Sans TC","PingFang TC",system-ui,sans-serif}#lnFst.on{opacity:1}#lnFst.dk{color:#f3eee4}
   #lnFst svg{width:min(260px,52vw);fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;margin-bottom:12px}#lnFst path{stroke-dasharray:1 1.2;stroke-dashoffset:1.1}#lnFst path:last-child{stroke:#b07f28}
@@ -229,7 +230,7 @@
   const pm = el('div', 'lnPgM'); pm.setAttribute('role', 'menu'); const pmFill = () => { const p = pbar(); if (!p) return; pm.replaceChildren(); [['頁面總覽'], ['符合寬度', '符合螢幕寬度'], ['匯出 PDF'], 0, ['刪除這一頁', '刪除這一頁', 'del']].forEach(x => { if (!x) return pm.append(el('hr')); const o = p.querySelector('button[aria-label="' + x[0] + '"]'); if (!o) return; const b = el('button', '', o.innerHTML); b.type = 'button'; b.setAttribute('role', 'menuitem'); if (x[2]) b.className = x[2]; b.append(x[1] || x[0]); b.disabled = o.disabled; b.onclick = () => { openMore(false); o.click(); }; pm.append(b); });
     if (pm.parentElement !== D.body) { D.body.append(pm); pm.offsetWidth; } const r = p.getBoundingClientRect(); pm.style.left = Math.max(12, Math.min(r.right - 210, innerWidth - 226)) + 'px'; pm.style.bottom = innerHeight - r.top + 10 + 'px'; };
   mo.onclick = () => openMore(!H.classList.contains('lnO'));
-  addEventListener('pointerdown', e => { if (H.classList.contains('lnO') && !(e.target.closest && e.target.closest(PB + ',#lnPgM'))) openMore(false); }, true);
+  addEventListener('pointerdown', e => { if (H.classList.contains('lnO') && !mo.contains(e.target) && !(e.target.closest && e.target.closest('#lnPgM'))) openMore(false); }, true);
   addEventListener('click', e => { const c = e.target.closest && e.target.closest(PB + ' [class*="_count_"]'); if (c) try { window.__nqPages(); } catch (x) {} });
   /* 從「更多」選形狀：第一下只換工具、看不出變化，順便把形狀面板打開，才挑得到直線、箭頭、圓形 */
   addEventListener('click', e => { if (e.target.closest && e.target.closest('#nqMoreM [data-l="形狀"]')) setTimeout(() => { try { const U = window.__hnqUI.get(), b = bar() && bar().querySelector('button[aria-label="形狀"]'); if (b && U.tool === 'shape' && !U.panel) b.click(); } catch (x) {} }, 120); }, true);
@@ -287,12 +288,16 @@
       if (!b.parentElement.parentElement.textContent.includes(r.text.trim().slice(0, 6).replace(/[$\\].*/, ''))) return;
       const p = b.cloneNode(false); p.className = b.className + ' lnPut'; p.textContent = '放到筆記'; p.onclick = () => { const s = window.__nqMx ? window.__nqMx.copy(r.text) : r.text; const c = D.querySelector('button[aria-label="隱藏 AI 對話"]'); if (c) c.click(); setTimeout(() => window.__nqTextBox(s.trim()), 260); }; b.before(p); }); }
 
+  /* 印章還是空的：以前只有一段說明，看完要自己關掉、再去工具列找套索 → 一顆鍵直接拿起套索 */
+  function stampGo() { const a = D.querySelector('aside[aria-label="印章"]'); if (!a || a.querySelector('.lnStp')) return; const p = [...a.querySelectorAll('p')].find(x => x.textContent.startsWith('還沒有印章')); if (!p) return;
+    const b = el('button', '', '用套索圈一個'); b.type = 'button'; b.className = 'lnStp'; b.onclick = () => { const x = a.querySelector('button[aria-label="關閉"]'); if (x) x.click(); setTimeout(() => { const l = bar() && bar().querySelector('button[aria-label="套索"]'); if (l && l.getAttribute('aria-pressed') !== 'true') l.click(); }, 60); }; p.after(b); }
+
   /* 選單只聽得到自己這一頁的點擊：按外框或另一半畫面時它不會關，換大小後還會停在半空中 */
   const shut = () => { if (D.querySelector('#nqMoreM.on,#nqImgMenu.on,#nqPBM.on')) D.querySelectorAll('#nqMoreM.on,#nqImgMenu.on,#nqPBM.on').forEach(x => x.classList.remove('on')); };
   addEventListener('blur', shut); let wid = innerWidth; addEventListener('resize', () => { if (Math.abs(innerWidth - wid) > 40) shut(); wid = innerWidth; }); try { if (parent !== window) parent.document.addEventListener('pointerdown', shut, true); } catch (e) {}
 
   const f0 = window.__v5Fuse; window.__v5Fuse = g => { try { f0 && f0(Object.assign({}, g, { enter: false })); } catch (e) {} setTimeout(slow, 30); };
-  function slow() { if (D.hidden || !innerWidth) return; layout(); pages(); desk(); follow(); nodes(); first(); give(); toTxt(); { const m = D.querySelector('#nqImgMenu [data-a=edit]'), p = cur(); if (m && p) { const no = !((((p.paper || {}).template || {}).blocks || []).length || (p.images && p.images.length)); if (m.hidden !== no) { m.hidden = no; m.style.display = no ? 'none' : ''; } } } }
+  function slow() { if (D.hidden || !innerWidth) return; layout(); pages(); desk(); follow(); nodes(); first(); give(); toTxt(); stampGo(); { const m = D.querySelector('#nqImgMenu [data-a=edit]'), p = cur(); if (m && p) { const no = !((((p.paper || {}).template || {}).blocks || []).length || (p.images && p.images.length)); if (m.hidden !== no) { m.hidden = no; m.style.display = no ? 'none' : ''; } } } }
   /* 單獨打開筆記頁（沒有外框傳配色）：自己套白金／黑金，不然一半深一半淺，左下的字看不見 */
   if (parent === window && window.__ntGold && window.__v5Pal) { const m = matchMedia('(prefers-color-scheme:dark)'), go = () => { try { window.__v5Pal(window.__ntGold.pal({ id: 'system', dark: m.matches })); slow(); } catch (e) {} }; setTimeout(go, 0); m.addEventListener('change', go); }
   try { window.__hnqUI.subscribe && window.__hnqUI.subscribe(() => requestAnimationFrame(follow)); } catch (e) {}
