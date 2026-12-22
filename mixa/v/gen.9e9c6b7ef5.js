@@ -37,7 +37,9 @@
   const SUPN = '⁰¹²³⁴⁵⁶⁷⁸⁹', CNN = '零一二三四五六七八九', BIGN = { 百萬: 1e6, 千萬: 1e7, 萬: 1e4, 億: 1e8, 兆: 1e12 };
   const cnum = s => { if (!/^[零〇一二兩三四五六七八九十百千半]+$/.test(s)) return NaN; if (s === '半') return .5; let n = 0, d = 0; for (const c of s.replace(/〇/g, '零').replace(/兩/g, '二')) { const i = CNN.indexOf(c), u = { 十: 10, 百: 100, 千: 1000 }[c]; if (i >= 0) d = i; else if (u) { n += (d || 1) * u; d = 0; } else return NaN; } return n + d; };
   const numCn = s => { let m = s.match(/^百分之(.+)$/); if (m) return isFinite(+m[1]) ? +m[1] : cnum(m[1]); m = s.match(/^([一二兩三四五六七八九\d.]+)成(半)?$/); if (m) return (isFinite(+m[1]) ? +m[1] : cnum(m[1])) * 10 + (m[2] ? 5 : 0); m = s.match(/^(.+)分之(.+)$/); if (m) return (isFinite(+m[2]) ? +m[2] : cnum(m[2])) / (isFinite(+m[1]) ? +m[1] : cnum(m[1])); m = s.match(/^([零〇一二兩三四五六七八九十百千]+)/); return m ? cnum(m[1]) : NaN; };
-  const num = v => { if (typeof v === 'number') return isFinite(v) ? v : 0; const s = String(v == null ? '' : v).trim().replace(/,(?=\d{3})/g, '').replace(/,/g, '').replace(/−/g, '-').replace(/^(?:(?:大約|約|將近|近|超過|不到|至少|最多|共)\s*|[≈~≥≤><]\s*|(?:NT|US)?\$\s*|[¥€£]\s*)+/, '');
+  /* 10 的次方寫法（10^-3 M、1.8×10⁻⁵）換成 1.8e-5，後面的單位留著；整串不是這種寫法就原樣還回去 */
+  const sci = v => { if (typeof v !== 'string' || !/10\s*[\^⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(v)) return v; const s = v.replace(/[−–]/g, '-').replace(/10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/, (_, e) => '10^' + [...e].map(c => (c === '⁻' ? '-' : '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c))).join('')), q = s.match(/^\s*(-?)(?:(\d*\.?\d+)\s*[×x*]\s*)?10\s*\^\s*[({]?\s*(-?\d+)\s*[)}]?\s*([A-Za-zμµΩ°²³\/·%]*)\s*$/); const n = q && `${q[1]}${q[2] || 1}e${q[3]}`; return q ? (q[4] ? `${n} ${q[4]}` : +n) : v; };
+  const num = v => { if (typeof v === 'number') return isFinite(v) ? v : 0; v = sci(v); const s = String(v == null ? '' : v).trim().replace(/,(?=\d{3})/g, '').replace(/,/g, '').replace(/−/g, '-').replace(/^(?:(?:大約|約|將近|近|超過|不到|至少|最多|共)\s*|[≈~≥≤><]\s*|(?:NT|US)?\$\s*|[¥€£]\s*)+/, '');
     { const m = s.match(/^([-+]?(?:\d+\.?\d*|\.\d+))\s*[×x*·]\s*10\s*(?:\^\s*[{(]?\s*([-+]?\d+)|([⁻⁺]?)([⁰¹²³⁴⁵⁶⁷⁸⁹]+))/); if (m) return +(m[1] + 'e' + (m[2] != null ? m[2] : (m[3] === '⁻' ? '-' : '') + [...m[4]].map(c => SUPN.indexOf(c)).join('')));
       const w = s.match(/^([-+]?(?:\d+\.?\d*|\.\d+))\s*(百萬|千萬|萬|億|兆)/); if (w) return +w[1] * BIGN[w[2]]; const c = /^[零〇一二兩三四五六七八九十百半\d.]/.test(s) && /[^\d.\s]/.test(s) && /^[^\d]|成|分之/.test(s) ? numCn(s) : NaN; if (isFinite(c)) return c; }
     if (/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)) return +s;
@@ -2926,7 +2928,7 @@
   function theme(m) { const d = document.documentElement; d.classList.toggle('dk', !!m.dark);
     if (m.dark) { const L = Math.min(.3, Math.max(.04, +m.lum || .11)); const c = 1 - 2 * L; d.style.setProperty('--dkc', c.toFixed(3)); d.style.setProperty('--dki', (1 / c).toFixed(3)); if (m.bg) d.style.setProperty('--dkbg', m.bg); } }
   /* 給 gen2.js（12/20 晚各科元件）共用的小工具 */
-  window.__GEN = { barTitle, el, txt, INK, SUB, ACC, PAL, col, soft, W, wrap, AW, num, fmt, arr, items, marker, live, pulse, mover, mixC, tgCompile, normP, preKinds: PRE_KINDS };
+  window.__GEN = { barTitle, el, txt, INK, SUB, ACC, PAL, col, soft, W, wrap, AW, num, sci, fmt, arr, items, marker, live, pulse, mover, mixC, tgCompile, normP, preKinds: PRE_KINDS };
   addEventListener('message', ev => { const m = ev.data || {}; if (m.cmd === 'theme') theme(m); });
   try { const q = new URLSearchParams(location.search); if (q.get('dk') === '1') theme({ dark: 1, lum: +q.get('lum') || .11, bg: q.get('bg') || '' }); } catch (e) { }
 })();
