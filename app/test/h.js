@@ -1,0 +1,65 @@
+// 離線測試台：不連任何外部服務、不花 API 費用。真的打開 App，伺服器（qwen-relay）、千問語音、Claude 全部用假的回答。
+// const {open}=require('./h'); const a=await open({page:'app.html',w:1280,h:800,dark:false}); … await a.close();
+const http = require('http'), fs = require('fs'), path = require('path');
+let chromium; try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/node-tools/node_modules/playwright')); }
+const ROOT = path.resolve(process.env.APP_ROOT || path.join(__dirname, '..', '..'));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.webmanifest': 'application/json', '.wasm': 'application/wasm' };
+let srv = null;
+function serve() {
+  if (srv) return srv; const cache = new Map();
+  return srv = new Promise(ok => { const s = http.createServer((q, r) => {
+    const p = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (!p.startsWith(ROOT)) { r.writeHead(403); return r.end(); }
+    try { let b = cache.get(p); if (!b) { b = fs.readFileSync(p); cache.set(p, b); } r.writeHead(200, { 'content-type': (MIME[path.extname(p)] || 'application/octet-stream') + (/html|javascript|css|json/.test(MIME[path.extname(p)] || '') ? '; charset=utf-8' : '') }); r.end(b); } catch (e) { r.writeHead(404); r.end(); }
+  }); s.listen(0, '127.0.0.1', () => { s.unref(); ok(s.address().port); }); });
+}
+const SB1 = { title: '導數是什麼', plans: [{ name: '從速度看導數', secs: ['車子開多快', '把時間縮短', '切線斜率', '導數的定義', '算一題'] }], pick: 1, vars: { t: 2 },
+  frames: [{ say: '想像一台車，我們每隔一秒記下它走多遠。', show: { a: { kind: 'plot', fns: [{ y: 'x*x', label: '距離' }], x: [0, 4], y: [0, 16], xlabel: '時間 (s)', ylabel: '距離 (m)' } } },
+    { say: '你看，同樣一秒，後面走的距離比前面多很多。', show: { b: { kind: 'steps', items: ['第 1 秒走了 1 公尺', '第 2 秒走了 3 公尺', '第 3 秒走了 5 公尺'] } } }], ask: '你覺得第 4 秒會走幾公尺？' };
+const SB2 = { title: '把時間縮短', pick: 1, frames: [{ say: '沒錯，第四秒走了七公尺。', show: { c: { kind: 'bars', items: [['第 1 秒', 1], ['第 2 秒', 3], ['第 3 秒', 5], ['第 4 秒', 7]] } } },
+  { say: '把間隔縮得越短，平均速度就越接近那一瞬間的速度。', show: { d: { kind: 'formula', tex: "f'(x)=\\lim_{h\\to 0}\\frac{f(x+h)-f(x)}{h}" } } }], ask: '間隔縮到零的時候，會得到什麼？' };
+const ev = (t, d) => 'event: ' + t + '\ndata: ' + JSON.stringify(d) + '\n\n';
+const sse = (text, stop) => { let s = ev('message_start', { type: 'message_start', message: { id: 'm', type: 'message', role: 'assistant', model: 'x', content: [], usage: { input_tokens: 10, cache_read_input_tokens: 5000, output_tokens: 1 } } }) + ev('content_block_start', { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } });
+  for (let i = 0; i < text.length; i += 24) s += ev('content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: text.slice(i, i + 24) } });
+  return s + ev('content_block_stop', { type: 'content_block_stop', index: 0 }) + ev('message_delta', { type: 'message_delta', delta: { stop_reason: stop || 'end_turn' }, usage: { output_tokens: 20 } }) + ev('message_stop', { type: 'message_stop' }); };
+function kind(bd) { const sys = JSON.stringify(bd.system || ''); if (bd.max_tokens === 0) return 'warm'; if (/這次只要先接一句話|白板的畫面和正式講解要再幾秒/.test(sys)) return 'ack';
+  if (/haiku/.test(bd.model)) { if (/科目分類|歸到左側/.test(sys)) return 'h-topic'; if (/關鍵詞/.test(sys)) return 'h-kt'; } if (/frames|分鏡|第 0 格/.test(sys)) return 'sbdraw'; if (bd.tools && bd.tools.length) return 'brain'; return /haiku/.test(bd.model) ? 'h-other' : 's-other'; }
+
+async function open(o = {}) {
+  const port = await serve(), T0 = Date.now();
+  const b = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
+  const ctx = await b.newContext({ viewport: { width: o.w || 1280, height: o.h || 800 }, deviceScaleFactor: o.dpr || 1, isMobile: !!o.mob, hasTouch: o.touch !== false, colorScheme: o.dark ? 'dark' : 'light', serviceWorkers: 'block', permissions: ['microphone'], locale: 'zh-TW', timezoneId: 'Asia/Taipei' });
+  await ctx.addInitScript(ls => { try { localStorage.setItem('nt_srv_sess', JSON.stringify({ token: 'x', exp: Date.now() + 9e9 })); localStorage.setItem('mic_sv', '0'); if (!sessionStorage.getItem('__t')) { sessionStorage.setItem('__t', '1'); for (const k in ls) localStorage.setItem(k, ls[k]); } } catch (e) {} }, o.ls || {});
+  if (o.init) await ctx.addInitScript(o.init);
+  const errs = [], cons = [], calls = [], net = [], tts = []; let asr = null, sbN = 0; const st = { offline: false, fail: 0, claude: null, delay: 1 };
+  await ctx.route(u => !/^(127\.0\.0\.1|localhost)$/.test(u.hostname) && /^http/.test(u.protocol), async r => {
+    const u = r.request().url(); if (st.offline) return r.abort('internetdisconnected');
+    if (!/qwen-relay/.test(u)) { net.push(u.slice(0, 120)); return r.abort(); }
+    if (!/\/claude\//.test(u)) { if (st.srv) { const x = await st.srv(u, r.request()); if (x) return r.fulfill({ status: x.status || 200, contentType: 'application/json', body: JSON.stringify(x.body || x) }); } return r.fulfill({ status: 200, contentType: 'application/json', body: /\/usage/.test(u) ? '{"ok":true,"rate":33,"today":{"pts":12.4,"items":[]},"thisMonth":{"pts":188,"items":[]},"month":{"pts":188,"items":[]},"cap":{}}' : /\/me/.test(u) ? '{"ok":true,"email":"student@example.com"}' : '{"ok":true}' }); }
+    let bd = {}; try { bd = JSON.parse(r.request().postData() || '{}'); } catch (e) {}
+    const k = kind(bd); calls.push({ t: (Date.now() - T0) / 1000, k, model: bd.model, bd });
+    if (st.fail) return r.fulfill({ status: st.fail, contentType: 'application/json', body: '{"type":"error","error":{"type":"overloaded_error","message":"測試：伺服器忙"}}' });
+    let text = st.claude ? await st.claude(bd, k) : null;
+    if (text == null) text = k === 'h-topic' ? '{"subject":"微積分","title":"導數的意義","fixed":""}' : k === 'h-kt' ? '["導數","切線"]' : k === 'h-other' ? '{}' : k === 'sbdraw' ? JSON.stringify(++sbN === 1 ? SB1 : SB2) : k === 'ack' ? '好，稍等一下。' : k === 'warm' ? '' : '好。導數就是瞬間的變化率，例如 $x^2$ 的導數是 $2x$。';
+    await sleep((/haiku/.test(bd.model) ? 200 : 700) * st.delay);
+    if (bd.stream) return r.fulfill({ status: 200, contentType: 'text/event-stream', body: sse(text) }).catch(() => {});
+    return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'm', type: 'message', role: 'assistant', model: bd.model, content: text ? [{ type: 'text', text }] : [], stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 5 } }) }).catch(() => {});
+  });
+  await ctx.routeWebSocket(/qwen-relay/, ws => { if (st.offline) return ws.close(); const me = {}; ws.onMessage(m => { if (typeof m !== 'string') return; let j; try { j = JSON.parse(m); } catch (e) { return; } const h = j.header || {};
+    if (h.action === 'run-task') { me.task = j.payload.task; if (me.task === 'asr') asr = { ws, id: h.task_id }; ws.send(JSON.stringify({ header: { event: 'task-started', task_id: h.task_id }, payload: {} })); }
+    else if (h.action === 'continue-task' && me.task === 'tts') { const txt = String(((j.payload || {}).input || {}).text || ''); if (txt) tts.push(txt); const n = Math.max(1, Math.round(txt.length * 0.22 * 24000 * 2 / 4800)); (async () => { for (let i = 0; i < n; i++) { const a = Buffer.alloc(4800); for (let k = 0; k < 2400; k++) a.writeInt16LE(Math.round(Math.sin(k / 3.5) * 800), k * 2); try { ws.send(a); } catch (e) { return; } await sleep(15); } })(); }
+    else if (h.action === 'finish-task') setTimeout(() => { try { ws.send(JSON.stringify({ header: { event: 'task-finished', task_id: h.task_id }, payload: {} })); } catch (e) {} }, me.task === 'tts' ? 400 : 50); }); });
+  const pg = await ctx.newPage();
+  pg.on('pageerror', e => errs.push((e.stack || e.message || String(e)).split('\n').slice(0, 3).join(' | ').slice(0, 400)));
+  pg.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|net::|404/.test(m.text())) cons.push(m.text().slice(0, 240)); });
+  const dialogs = []; pg.on('dialog', d => { dialogs.push(d.type() + ':' + d.message().slice(0, 100)); d.dismiss().catch(() => {}); });
+  await pg.goto('http://127.0.0.1:' + port + '/' + (o.page || 'app.html')); await sleep(o.wait || 4500);
+  const fr = re => pg.frames().find(f => re.test(f.url()) && !/engine/.test(f.url()));
+  const a = { b, ctx, pg, errs, cons, calls, net, tts, st, dialogs, sleep, port,
+    L: () => fr(/app-learn|app-phone|mixa\.html/) || pg.mainFrame(), N: () => fr(/app-notes/), sh: (f, q) => pg.screenshot({ path: f, ...(q || {}) }),
+    say: (t, fin = true) => { if (asr) asr.ws.send(JSON.stringify({ header: { event: 'result-generated', task_id: asr.id }, payload: { output: { sentence: { text: t, sentence_end: !!fin, end_time: fin ? 1 : null } } } })); return !!asr; },
+    cpu: async n => { const c = await ctx.newCDPSession(pg); await c.send('Emulation.setCPUThrottlingRate', { rate: n }); return c; },
+    close: () => b.close() };
+  return a;
+}
+module.exports = { open, sleep, ROOT, SB1, SB2 };

@@ -152,6 +152,8 @@ n = rep(n, 'e.text&&(0,R.jsx)(`code`,{children:e.text}),e.note&&(0,R.jsx)(`small
         'e.text&&(0,R.jsx)(`code`,{className:`nqFx`,ref:t=>window.__nqFx?.(t,e.text,!0)}),e.note&&(0,R.jsx)(`small`,{ref:t=>window.__nqFx?.(t,e.note)})', 'app 公式庫顯示')
 n = rep(n, '[e.name,e.text,e.note,e.subject].join(` `)', '[e.name,e.text,window.__nqFx?.find(e.text),e.note,e.subject].join(` `)', 'app 公式庫搜尋')
 n = rep(n, 'var t = whole.trim(), v, ok = false;', 'var t = whole.trim(), v, ok = false; if (window.__nqMx && window.__nqMx.json) t = window.__nqMx.json(t);', 'app JSON 反斜線')
+# 12/22 整夜抓 bug 的筆記修正，每一項的根因寫在 app/notes-fix.py
+nf = {}; exec(compile(R('app/notes-fix.py'), 'app/notes-fix.py', 'exec'), nf); n = nf['fix'](n, rep)
 NMATH = ('<style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqFmt :not(.nqDisp)>.nqM.ok{vertical-align:baseline;overflow:visible}code.nqFx{font-family:inherit;font-size:14px;word-break:normal;overflow-wrap:anywhere}.nqFxM svg{max-width:100%;height:auto;overflow:visible}</style>'
          '<script>window.SB=window.SB||{};</script><script>\n' + R('mixa/mathtext.js') + '\n</script><script>\n' + R('app/notes-math.js') + '\n</script><script>\n' + R('app/notes-math-page.js') + '\n</script>')
 # 設定裡的金鑰與模型欄位藏起來（金鑰在伺服器、模型固定 Sonnet 5.6）
