@@ -162,6 +162,9 @@
   html.lnN #nqWelcome .wC button{background:var(--gc)!important;color:var(--lnI)!important;border:1px solid var(--glE)!important;border-radius:16px!important;box-shadow:none!important}`;
   /* 第一次打開的空白紙：畫一筆給你看，寫了就不再出現 */
   css.textContent += `
+  #lnGive{all:unset;box-sizing:border-box;position:fixed;z-index:40;right:18px;bottom:calc(max(var(--safe-b,0px),18px) + 58px);height:46px;padding:0 18px 0 14px;border-radius:23px;display:flex;align-items:center;gap:8px;font:600 15px/1 "Noto Sans TC","PingFang TC",system-ui,sans-serif;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;background:var(--gdP,var(--v5g1,#fff));color:var(--gdInk,var(--v5on,#222));box-shadow:var(--gdPs,0 6px 18px rgba(0,0,0,.16));opacity:0;translate:0 10px;scale:.96;pointer-events:none;visibility:hidden;transition:opacity .28s ease,translate .42s cubic-bezier(.2,.9,.2,1),scale .2s,visibility 0s .3s}
+  #lnGive.on{opacity:1;translate:none;scale:1;pointer-events:auto;visibility:visible;transition-delay:0s}#lnGive.on:active{scale:.95}#lnGive svg{width:19px;height:19px;color:var(--gdLn,currentColor)}#lnGive:focus-visible{outline:2px solid var(--gdLn,currentColor);outline-offset:3px}html.lnLH #lnGive{right:auto;left:18px}html.lnW #lnGive{opacity:0!important;pointer-events:none!important}
+  @media(prefers-reduced-motion:reduce){#lnGive{transition:none}}
   #lnFst{position:fixed;z-index:1;left:50%;top:46%;translate:-50% -50%;display:grid;justify-items:center;gap:6px;color:#2b2720;text-align:center;pointer-events:none;opacity:0;transition:opacity .35s ease;font:600 22px/1.5 "Noto Sans TC","PingFang TC",system-ui,sans-serif}#lnFst.on{opacity:1}#lnFst.dk{color:#f3eee4}
   #lnFst svg{width:min(260px,52vw);fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;margin-bottom:12px}#lnFst path{stroke-dasharray:1 1.2;stroke-dashoffset:1.1}#lnFst path:last-child{stroke:#b07f28}
   #lnFst.on path{animation:lnFs .5s .3s ease-in-out forwards}#lnFst.on path:nth-child(2){animation-delay:.9s}#lnFst.on path:nth-child(3){animation-duration:1.3s;animation-delay:1.6s}@keyframes lnFs{to{stroke-dashoffset:0}}
@@ -257,13 +260,28 @@
   const fst = el('div', 'lnFst', '<svg viewBox="0 0 220 112" aria-hidden="true"><path pathLength="1" d="M12 92C70 90 140 93 210 91"/><path pathLength="1" d="M26 106C25 72 27 40 25 8"/><path pathLength="1" d="M26 90C66 88 78 26 114 25S158 72 204 78"/></svg>拿起筆，直接寫<span>寫完按角落的圓鍵，老師會看這一頁</span>'); let fd = false; try { fd = localStorage.getItem('nt_np_wrote') === '1'; } catch (e) {}
   const fstEnd = () => { fd = true; try { localStorage.setItem('nt_np_wrote', '1'); } catch (e) {} fst.classList.remove('on'); setTimeout(() => fst.remove(), 500); };
   let saw = false; function first() {
-    if (fd) { const e = ed(), P = e && e.doc && e.doc.pages; if (!saw && P && P.some(p => p.strokes.length)) { saw = true; fstEnd(); } return; } const e = ed(), P = e && e.doc && e.doc.pages; if (!P || !P.length) return; if (P.length > 1 || P[0].strokes.length || (P[0].paper && (P[0].paper.pdf || P[0].paper.image))) return fstEnd();
+    if (fd) { const e = ed(), P = e && e.doc && e.doc.pages; if (!saw && P && P.some(p => p.strokes.length)) { saw = true; fstEnd(); } return; } const e = ed(), P = e && e.doc && e.doc.pages; if (!P || !P.length) return; if (P.length > 1 || P[0].strokes.length || P[0].background || (P[0].images && P[0].images.length) || (P[0].paper && (P[0].paper.pdf || P[0].paper.image))) return fstEnd();
     const busy = [...D.querySelectorAll('#ntFiles,#nqOnb,#nqWelcome.on,#nqFind.on,#nqMoreM,#nqRuler,#nqProt,main > aside,section[class*="_thread_"],[role=dialog]')].some(x => x.id !== 'nqSnap' && x.offsetWidth && (!x.checkVisibility || x.checkVisibility({ opacityProperty: true, visibilityProperty: true }))) || H.classList.contains('lnO') || innerHeight < 420; if (!fst.isConnected) sky.after(fst);   /* 放在紙的正上方、所有面板下面 */ fst.classList.toggle('dk', lum(P[0].paper && P[0].paper.color || '#ffffff') < 110); fst.classList.toggle('on', !busy && innerWidth > 0);
   }
   addEventListener('pointerdown', () => { fd = true; fst.classList.remove('on'); }, true);   /* 碰任何地方就退開，這次不再回來（還沒寫過字的話，下次打開再出現） */
 
+  /* ---------- 並排上課：把這一頁交給正在上課的老師 ----------
+     以前右邊寫完只能問筆記自己的 AI，左邊正在上課的老師看不到（他問你一題，你在筆記上算完，沒辦法給他看）。
+     圖走核心的正式入口 __v15.showImg（大腦和畫圖都看得到），再用 __qsend 說一句話。核心沒有這個入口就不出現這顆鍵。 */
+  const gv = el('button', 'lnGive', '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5M11 6l-6 6 6 6"/></svg><span>給老師看</span>'); gv.type = 'button'; const sent = new WeakMap(); let gB = false;
+  const cls = () => { try { const f = parent !== window && parent.document.getElementById('fT'), c = f && getComputedStyle(f), w = f && f.contentWindow, L = w && w.__triLive; return f.offsetWidth > 80 && c.visibility !== 'hidden' && c.display !== 'none' && !w.document.hidden && L && L.readyState === 1 && w.__qsend && w.__v15 && w.__v15.showImg ? w : null; } catch (e) { return null; } };
+  const cur = () => { const e = ed(), P = e && e.doc && e.doc.pages; return P && P[e.pageIndex || 0]; };
+  function give() { const p = cur(), n = p && p.strokes.length, ai = [...D.querySelectorAll('section[class*="_thread_"],#ntFiles,[role=dialog]')].some(x => x.offsetWidth && (!x.checkVisibility || x.checkVisibility({ opacityProperty: true, visibilityProperty: true }))); const on = gB || !!(n && sent.get(p) !== n && !H.classList.contains('lnW') && !ai && innerWidth > 200 && cls()); if (on && !gv.isConnected) { D.body.append(gv); gv.offsetWidth; } if (on) try { const q = k => parent.document.getElementById(k).getBoundingClientRect(), T = q('fT'), N = q('fN'); gv.firstChild.style.rotate = T.bottom <= N.top + 9 ? '90deg' : T.left > N.left ? '180deg' : ''; } catch (x) {} /* 箭頭指向老師那一邊 */ gv.classList.toggle('on', on); gv.tabIndex = on ? 0 : -1; }
+  gv.onclick = async () => { if (gB) return; const p = cur(), w = cls(); if (!p || !w) return; gB = true; const n = p.strokes.length, t = gv.lastChild; try { const u = await window.__hnqPageImg(p, 1200, 'image/jpeg', .85), d = u && (typeof u === 'string' ? u : u.toDataURL ? u.toDataURL('image/jpeg', .85) : await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(u); })); if (!d || !cls()) throw 0;
+      w.__v15.showImg(d.slice(d.indexOf(',') + 1)); w.__qsend('我把筆記這一頁給你看，幫我看我寫的對不對，哪裡要改。'); sent.set(p, n); t.textContent = '老師在看'; } catch (e) { t.textContent = '沒傳成功，再按一次'; }
+    setTimeout(() => { gB = false; give(); setTimeout(() => { t.textContent = '給老師看'; }, 400); }, 1500); };
+
+  /* 選單只聽得到自己這一頁的點擊：按外框或另一半畫面時它不會關，換大小後還會停在半空中 */
+  const shut = () => { if (D.querySelector('#nqMoreM.on,#nqImgMenu.on,#nqPBM.on')) D.querySelectorAll('#nqMoreM.on,#nqImgMenu.on,#nqPBM.on').forEach(x => x.classList.remove('on')); };
+  addEventListener('blur', shut); let wid = innerWidth; addEventListener('resize', () => { if (Math.abs(innerWidth - wid) > 40) shut(); wid = innerWidth; }); try { if (parent !== window) parent.document.addEventListener('pointerdown', shut, true); } catch (e) {}
+
   const f0 = window.__v5Fuse; window.__v5Fuse = g => { try { f0 && f0(Object.assign({}, g, { enter: false })); } catch (e) {} setTimeout(slow, 30); };
-  function slow() { if (D.hidden || !innerWidth) return; layout(); pages(); desk(); follow(); nodes(); first(); }
+  function slow() { if (D.hidden || !innerWidth) return; layout(); pages(); desk(); follow(); nodes(); first(); give(); }
   /* 單獨打開筆記頁（沒有外框傳配色）：自己套白金／黑金，不然一半深一半淺，左下的字看不見 */
   if (parent === window && window.__ntGold && window.__v5Pal) { const m = matchMedia('(prefers-color-scheme:dark)'), go = () => { try { window.__v5Pal(window.__ntGold.pal({ id: 'system', dark: m.matches })); slow(); } catch (e) {} }; setTimeout(go, 0); m.addEventListener('change', go); }
   try { window.__hnqUI.subscribe && window.__hnqUI.subscribe(() => requestAnimationFrame(follow)); } catch (e) {}
