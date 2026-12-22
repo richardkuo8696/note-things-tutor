@@ -911,7 +911,7 @@ ${ans}`;
     if (!ed || !window.__hnqSave) { toast("這裡不能放圖片"); return; }
     toast("正在放入圖片…");
     try { const bmp = await createImageBitmap(file); const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height)); const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-      const g = c.getContext("2d"); const png = /png|gif|webp/.test(file.type); if (!png) { g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); } g.drawImage(bmp, 0, 0, c.width, c.height);
+      const g = c.getContext("2d"); const png = /png|gif|webp/.test(file.type); if (!png) { g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); } g.drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
       const type = png ? "image/png" : "image/jpeg"; const blob = await new Promise((r) => c.toBlob(r, type, 0.88)); const src = await window.__hnqSave(blob, type); urlCache.set(src, URL.createObjectURL(blob));
       const pid = curPid(), G = geo(pid); if (!G) throw new Error("no page"); const W = G.page.width, Hh = G.page.height, ar = c.width / c.height;
       let w = Math.min(W * 0.55, c.width), h = w / ar; if (h > Hh * 0.5) { h = Hh * 0.5; w = h * ar; }
