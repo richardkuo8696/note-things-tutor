@@ -223,6 +223,8 @@ n = rep(n, 'if (ok !== false) toast(sel.length ? "轉文字中：選取的筆跡
 n = rep(n, 'xu({error:Eu[t]??`連線中斷，請再試一次。（${t}${e&&e.message?`：`+String(e.message).slice(0,90):``}）`})', '(()=>{let w=window.__nqErr?.(t,String(e&&e.message||``),Eu[t])||[Eu[t]||`連線中斷，請再試一次。`,1];window.__nqRe=w[1]?()=>{window.__nqRe=null;u&&(u.blob.__k=u.kind,__snipB=u.blob);bu.set(e=>({...e,error:null,turns:e.turns.filter(e=>e.id!==d.id&&e.id!==f.id)}));zu(d.text,null)}:null;xu({error:w[0]})})()', 'app 筆記 AI 錯誤文字')
 n = rep(n, 'u=__sb?{blob:__sb,kind:`snip`}', 'u=__sb?{blob:__sb,kind:__sb.__k||`snip`}', 'app 筆記 AI 重送圖種類')
 n = rep(n, 'xu({busy:!0,open:!0,error:null});let __sb', 'window.__nqRe=null;xu({busy:!0,open:!0,error:null});let __sb', 'app 筆記 AI 重送清掉')
+# 筆記問 AI：以前送出後那句話還留在輸入列，要等回答才清掉，看起來像沒送出 → 一按就清；沒送成才放回去
+n = rep(n, 'd=async()=>{await zu(c)&&l(``)}', 'd=async()=>{let q=c;n||l(``);await zu(q)||n||l(e=>e||q)}', 'app 筆記 AI 送出就清空')
 n = rep(n, 'r&&(0,R.jsx)(`p`,{className:Ey.error,children:r})', 'r&&(0,R.jsxs)(`p`,{className:Ey.error,children:[(0,R.jsx)(`span`,{children:r}),window.__nqRe&&(0,R.jsx)(`button`,{type:`button`,className:`lnRe`,onClick:()=>window.__nqRe?.(),children:`再送一次`})]})', 'app 筆記 AI 再送一次')
 # 編輯有數學式的文字方塊：框裡放看得懂的寫法（½、√、x²），存回去時沒改到的式子換回原本的（notes-ui.js 的 __lnTx）
 n = rep(n, 'done = true; const txt = ta.value.replace(/\\s+$/, "");', 'done = true; const txt = (tx ? tx.back(ta.value) : ta.value).replace(/\\s+$/, "");', 'app 文字方塊數學存回')
