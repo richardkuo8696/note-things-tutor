@@ -182,7 +182,7 @@ void main(){
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.2118）
+/* Note Things Beta：三段式語音轉接層（build 1222.2126）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -1655,7 +1655,7 @@ class TriLive extends EventTarget {
     this.say(T, '', true); if (T.spoken.trim()) T.tts.end(); else { T.tts.cancel(); T.ttsDone = true; }
     this.maybeEnd(T); }
 
-  callTool(T, b) { if (b.name === 'topic') T.topicCalled = true; if (b.name === 'show') try { window.__mixLearner && window.__mixLearner.show(b.input); window.__mixResume && window.__mixResume.show(b.input); } catch (e) {} if (window.__mixLearner && window.__mixLearner.own(b.name)) { T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: window.__mixLearner.call(b.name, b.input || {}, G.hist, T) }); Log.add('工具', b.name + '（學習檔案）'); return; } if (window.__mixLesson && window.__mixLesson.own(b.name)) { T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: window.__mixLesson.call(b.name, b.input || {}) }); Log.add('工具', b.name + '（上課紀錄）'); return; } if (window.__mixCloud && window.__mixCloud.own(b.name)) { T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: window.__mixCloud.call(b.name, b.input || {}) }); Log.add('工具', b.name + '（雲端）'); return; } if (b.name === 'push_question') { T.narWait = true; try { const it = (b.input || {}).items; if (Array.isArray(it) && it.length) window.__mixQz = { t: Date.now(), title: String(b.input.title || ''), items: it.slice(0, 6) }; } catch (e) {} }   /* 題目送到平板了：等他寫，不要自己往下教 */ let res; let p = new Promise(r => { res = r; }); T.wait[b.id] = out => { delete T.wait[b.id]; res(out); };
+  callTool(T, b) { if (b.name === 'topic') T.topicCalled = true; if (b.name === 'show') try { window.__mixLearner && window.__mixLearner.show(b.input); window.__mixResume && window.__mixResume.show(b.input); } catch (e) {} if (window.__mixLearner && window.__mixLearner.own(b.name)) { T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: window.__mixLearner.call(b.name, b.input || {}, G.hist, T) }); Log.add('工具', b.name + '（學習檔案）'); return; } if (window.__mixLesson && window.__mixLesson.own(b.name)) { T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: window.__mixLesson.call(b.name, b.input || {}) }); Log.add('工具', b.name + '（上課紀錄）'); return; } if (window.__mixCloud && window.__mixCloud.own(b.name)) { T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: window.__mixCloud.call(b.name, b.input || {}) }); Log.add('工具', b.name + '（雲端）'); return; } if (b.name === 'push_question') { T.narWait = true; try { const it = (b.input || {}).items; if (Array.isArray(it) && it.length) window.__mixQz = { t: Date.now(), title: String(b.input.title || ''), items: it.slice(0, 6) }; localStorage.setItem('mixa_qz', JSON.stringify(window.__mixQz)); } catch (e) {} }   /* 題目送到平板了：等他寫，不要自己往下教 */ let res; let p = new Promise(r => { res = r; }); T.wait[b.id] = out => { delete T.wait[b.id]; res(out); };
     if (MSYNC() && b.name === 'show') { T.shows = (T.shows || 0) + 1;
       if (T.shows > 3) { T.held = true; delete T.wait[b.id]; T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: Promise.resolve('（這回合已經講了三段，這一段先不畫，還沒教。學生快聽完時，程式會請你接著教，那時再從這一段開始。）') }); Log.add('同步', '這回合第 4 段，先結束這回合，念完再自動接著教'); return; }
       const np = this.narExpect(T), ap = p.then(out => { np.q.drop(); return out; });   /* App 回覆時還沒開始畫（被 App 擋掉）就不用等旁白 */
@@ -4158,7 +4158,7 @@ const KBDATA=[];
 </script>
 <script charset="utf-8" src="mixa/v/learn5.872a7b81b1.js"></script>
 <script charset="utf-8" src="mixa/v/learn6.e5221c8852.js"></script>
-<script charset="utf-8" src="mixa/v/learn7.084351ea9c.js"></script>
+<script charset="utf-8" src="mixa/v/learn7.346609c0ac.js"></script>
 <script id="quietJs">
 /* ===== quiet mode (安靜模式) =====
    圖書館／人多的地方用：不開麥克風。老師照樣用 Live 語音講（戴耳機聽）、畫板照樣畫；
