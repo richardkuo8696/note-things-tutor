@@ -16,7 +16,7 @@ function serve() {
 const SB1 = { title: '導數是什麼', plans: [{ name: '從速度看導數', secs: ['車子開多快', '把時間縮短', '切線斜率', '導數的定義', '算一題'] }], pick: 1, vars: { t: 2 },
   frames: [{ say: '想像一台車，我們每隔一秒記下它走多遠。', show: { a: { kind: 'plot', fns: [{ y: 'x*x', label: '距離' }], x: [0, 4], y: [0, 16], xlabel: '時間 (s)', ylabel: '距離 (m)' } } },
     { say: '你看，同樣一秒，後面走的距離比前面多很多。', show: { b: { kind: 'steps', items: ['第 1 秒走了 1 公尺', '第 2 秒走了 3 公尺', '第 3 秒走了 5 公尺'] } } }], ask: '你覺得第 4 秒會走幾公尺？' };
-const SB2 = { title: '把時間縮短', pick: 1, frames: [{ say: '沒錯，第四秒走了七公尺。', show: { c: { kind: 'bars', items: [['第 1 秒', 1], ['第 2 秒', 3], ['第 3 秒', 5], ['第 4 秒', 7]] } } },
+const SB2 = { title: '把時間縮短', pick: 1, frames: [{ say: '沒錯，第四秒走了七公尺。', show: { c: { kind: 'bars', items: [1, 3, 5, 7].map((v, i) => ({ label: '第 ' + (i + 1) + ' 秒', v })) } } },
   { say: '把間隔縮得越短，平均速度就越接近那一瞬間的速度。', show: { d: { kind: 'formula', tex: "f'(x)=\\lim_{h\\to 0}\\frac{f(x+h)-f(x)}{h}" } } }], ask: '間隔縮到零的時候，會得到什麼？' };
 const ev = (t, d) => 'event: ' + t + '\ndata: ' + JSON.stringify(d) + '\n\n';
 const sse = (text, stop) => { let s = ev('message_start', { type: 'message_start', message: { id: 'm', type: 'message', role: 'assistant', model: 'x', content: [], usage: { input_tokens: 10, cache_read_input_tokens: 5000, output_tokens: 1 } } }) + ev('content_block_start', { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } });
