@@ -279,7 +279,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1919）
+/* Note Things Beta：三段式語音轉接層（build 1222.1921）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -16044,7 +16044,7 @@ const SBV=(()=>{
     if(ORIG_RE.test(stu))return '問原題';
     if(HUM_RE.test(sj)&&!HCALC_RE.test(q))return '語文類科目';
     if(isCmd(stu))return '短句';
-    if(stu&&/教我|想學|要學|介紹/.test(stu)&&!OL.secs&&!covTxt()&&MAT.pin<0)return '開課給路線';
+    if(stu&&/教我|想學|要學|介紹/.test(stu)&&!OL.secs&&(!covTxt()||newTp(stu))&&MAT.pin<0)return '開課給路線';
     if(stu&&!CALC_RE.test(stu)&&!/\d/.test(stu)&&CONC_RE.test(stu))return '觀念題';
     /* 12/22 計算題也少想（Richard 按卡「測過再改」）：真模型 19 次（分離變數、一階線性、降溫、二階線性、戴維寧、回答老師、換方法）答案全對，第一格平均 3.7 秒。
        提示裡保留「多步驟的計算還是要先算過」。沒測過的照舊先想：推導、證明，和很長的題目。 */
@@ -16436,7 +16436,7 @@ const SBV=(()=>{
         '學生這次說要學的是另一個主題（跟這份大綱不同科，或不同的一章，例如「換教我…」「我想學…」）：這份大綱就作廢，不要回到第 '+(k+1)+' 節，也不要接著講舊的內容；直接為新主題給路線：只寫 1～2 格，say 簡短說 2～3 條路線差在哪，ask 問他想走哪一條，並在 JSON 最外層寫 "plans":[{"name":"路線名稱","secs":["第 1 節標題","第 2 節標題"]}]（每條 3～6 節）。他說直接教就直接教，加 "no_plan":true。';}
     if(OL.plans)return '\n\n【等學生選路線】上一段給了學生這幾條學習路線：\n'+OL.plans.map((p,i)=>(i+1)+'. '+p.name+'：'+p.secs.join(' → ')).join('\n')+
       '\n學生這次如果選了（說第幾條、路線的名字、或講得出是哪一條；說「你決定」「都可以」就選第 1 條），在 JSON 最外層加 "pick":數字（從 1 算起），這段就直接開始教那條路線的第 1 節（只教第一小步，照上面的節奏）。學生想自己調整（跳過、加一節、換順序），就照他說的寫一份新的 "plans"（只有一條）加 "pick":1。學生問別的：簡短回答，再用 ask 問他要走哪一條。';
-    if(OL.skip||covTxt()||(window.__mixResume&&window.__mixResume.going&&window.__mixResume.going(stuOf(job.req))))return '';
+    if(OL.skip||(covTxt()&&!newTp(stuOf(job.req)))||(window.__mixResume&&window.__mixResume.going&&window.__mixResume.going(stuOf(job.req))))return '';
     return '\n\n【開課先給路線】這堂課還沒有大綱。如果學生是要開始學一個主題、一個觀念或一章（不是問一個小問題、不是在做一題具體的題目、也沒說不用大綱），這次先不要開始教：只寫 1～2 格，第 0 格放一張 compare 或 card，列出 2～3 條不同的學習路線（依主題取名，例如「從零慢慢學」「重點總覽」「直接做題」），每條 3～6 節、前一節是後一節的基礎，連成一條線；say 簡短說每條差在哪、適合什麼樣的人；ask 問他想走哪一條（也可以說他想怎麼學）。'+
       '並在 JSON 最外層加 "plans":[{"name":"路線名稱","secs":["第 1 節標題","第 2 節標題"]}]（節標題每個 4～14 字）。學生只是問一個具體的小問題、在解一題題目、或說不用大綱直接教，就照常回答，不寫 plans（說不用大綱時加 "no_plan":true）。';}
   function svTake(sp,a){try{const S=window.__solve,n=parseInt(sp&&sp.step,10);if(!S||!S.on||!S.plan||LSG('mixa_solve')==='0'||!sp)return;S.aside=sp.aside===true;if(sp.solve_end===true){tlog('解題','他改學別的，結束這題');svStop();return;}if(!(n>0))return;const c0=S.cur,c=Math.min(n,S.plan.steps.length);if(c>c0){S.cur=c;S.bar();tlog('解題','老師講到第 '+c+' 步');}}catch(e){}}
@@ -16456,7 +16456,7 @@ const SBV=(()=>{
      （文字：Haiku 只回每段開頭原文當切點，原文由程式切，一字不改；照片：Sonnet 看圖逐字抄下再切）。學生說照講義教 → mat_on，
      題目清單就是大綱（取代自己編的路線），每段帶「這一題的原文全文」，答對才 mat_done 換下一題。localStorage mixa_mat=0 關。 */
   const MATON=()=>LSG('mixa_mat')!=='0';
-  const MAT={src:'',items:[],cur:0,on:false,busy:0,t:0,imgT:0,pin:-1,idle:0};
+  const MAT={src:'',items:[],cur:0,on:false,busy:0,t:0,imgT:0,pin:-1,idle:0,held:-1};
   window.__mixMatState=()=>JSON.parse(JSON.stringify(MAT));
   /* 12/22 Richard：「為什麼它會沒有題目的原文」。根因：老師每次只拿到第 1 段的原文，其他題只有標題；考卷開頭的作答說明還會佔掉第 1 段。
      現在：每一段原文都放進老師的系統提示（單獨一個快取點）；講到哪一題（pin），程式就把那題原文一字不改放在畫面最上方，不靠模型抄。 */
@@ -16502,7 +16502,7 @@ const SBV=(()=>{
   const jsonOf=t=>{t=String(t||'').replace(/```\w*|```/g,'');const i=t.indexOf('{'),j=t.lastIndexOf('}');return mixJ(t.slice(i,j+1));};
   const nsp=t=>String(t||'').replace(/[\s　]/g,'');
   function matSet(items,src,append){items=items.filter(x=>x&&x.x&&String(x.x).trim()).slice(0,60);if(!items.length)return;
-    if(append&&MAT.items.length){MAT.items=MAT.items.concat(items).slice(0,80);}else{MAT.items=items;MAT.cur=0;MAT.on=false;MAT.pin=-1;MAT.idle=0;}
+    if(append&&MAT.items.length){MAT.items=MAT.items.concat(items).slice(0,80);}else{MAT.items=items;MAT.cur=0;MAT.on=false;MAT.pin=-1;MAT.idle=0;MAT.held=-1;}
     MAT.items.forEach(x=>{if(x.info==null)x.info=INFO_RE.test(x.t);});if(MAT.items.every(x=>x.info))MAT.items.forEach(x=>{x.info=false;});if(!MAT.on)MAT.cur=qNext(-1);
     MAT.src=src;MAT.t=Date.now();tlog('講義','原文讀好了：'+MAT.items.length+' 段，每段原文都交給老師');qDraw();try{const L=window.__triLive;if(L&&L.readyState===1&&MAT.items.length){warmT=-1e9;window.__mixCacheWarm('講義原文');}}catch(e){}try{GT.status('講義讀好了（'+MAT.items.length+' 題／段）');setTimeout(()=>{try{GT.status('');}catch(e){}},3000);}catch(e){}olDraw();}
   /* 文字：模型只給切點，原文由程式照切點切，一字不改 */
@@ -16530,11 +16530,14 @@ const SBV=(()=>{
     const RULE='講義的規則：這次講的是講義上的題目時，完全照那題的原文，題目、數字、條件、選項一字不改；原文沒有的不要自己加，真的要補充就先說「補充一下」；不要跳到學生沒問的題。在 JSON 最外層、frames 前面先寫 "mat_q":編號（這段講的是哪一段原文；跟講義無關就寫 0），程式會馬上把那題原文一字不改放在畫面最上方，所以面板不用再抄整題。學生問原題、題目、原文是什麼：直接把那題的題目照原文念出來，不要改寫、不要只說摘要。沒說是哪一題就是剛才在講的那題；真的分不出來才問。原文找不到他說的那題，就老實說找不到，不要自己編題目。';
     const pin=p>=0?'\n\n【畫面最上方正顯示這題的原文】編號 '+(p+1)+'（'+MAT.items[p].t+'）：\n'+MAT.items[p].x.slice(0,4000):'';
     const head='\n\n【學生給的講義】來源：'+MAT.src+'。原文已經讀好，可以直接教，不用等整理。'+(all?'每一段的完整原文在系統提示的【學生給的講義原文】。':'講義很長，這裡只有題目清單和正在講的那題原文。')+'\n清單（編號. 標題）：\n'+list+'\n'+RULE;
-    if(!MAT.on)return head+'學生要你照講義教（照這份、一題一題教、從第一題開始…）時，另外加 "mat_on":true，這段就從第 1 題開始（指定別題就加 "mat_go":編號）。'+pin;
+    if(!MAT.on)return head+'學生要你照講義教（照這份、一題一題教、從第一題開始…）時，另外加 "mat_on":true，這段就從第 '+(MAT.held>=0&&MAT.held<MAT.items.length?MAT.held+1:1)+' 題開始（指定別題就加 "mat_go":編號）。'+pin;
     if(k>=n)return head+'\n【照講義教】所有題目都教完了：學生沒問別的，就用一張圖把各題的重點串起來做總複習，ask 問他要再練哪一題，還是換別的。'+pin;
-    return head+'\n【照講義教】學生沒提別的，就教編號 '+(k+1)+'。這一題教完、而且學生答對了（或確認懂了、說跳過）才加 "mat_done":true，最後一格預告下一題；要跳到別題就加 "mat_go":編號。學生問講義以外的事：簡短回答，再說我們回到這一題；但他說要改學別的主題，就照他說的教新主題，不要拉回來。'+(p===k?pin:pin+'\n\n編號 '+(k+1)+' 原文：\n'+MAT.items[k].x.slice(0,4000));}
+    return head+'\n【照講義教】學生沒提別的，就教編號 '+(k+1)+'。這一題教完、而且學生答對了（或確認懂了、說跳過）才加 "mat_done":true，最後一格預告下一題；要跳到別題就加 "mat_go":編號。學生問講義以外的事：簡短回答，再說我們回到這一題；但他說要改學別的主題，就照他說的教新主題，不要拉回來，並加 "mat_off":true。'+(p===k?pin:pin+'\n\n編號 '+(k+1)+' 原文：\n'+MAT.items[k].x.slice(0,4000));}
+  /* 照講義教到一半說「我想學光合作用」（講義裡沒有的）：以前照講義的狀態一直開著，新主題拿不到大綱，說「繼續」又跳回講義。現在先放下，記住教到哪一題；說「照講義」再接回來 */
+  function matOff(why){if(!MAT.on)return;MAT.on=false;MAT.held=MAT.cur;MAT.pin=-1;if(DRY)return;tlog('講義','先放下講義（'+why+'），停在 '+(MAT.items[MAT.cur]?MAT.items[MAT.cur].t:'最後'));olDraw();qDraw();}
+  function matLeave(u){if(!MAT.on||!MAT.items.length)return;const t=OPENT(u);if(t&&!MAT.items.some(x=>(x.t+x.x).includes(t)))matOff('學生要學「'+t+'」');}
   function matTake(sp,a){if(!MATON()||!sp||!MAT.items.length||sjOf(a)!==subjNow())return;let ch='';const n=MAT.items.length;if(sp.mat_q!=null&&!(a&&a.matQ))matQ(sp.mat_q,a||{});
-    const go=parseInt(sp.mat_go,10);if(sp.mat_on&&!MAT.on){MAT.on=true;MAT.cur=MAT.pin>=0?MAT.pin:qNext(-1);ch='開始照講義教';}
+    const go=parseInt(sp.mat_go,10);if(sp.mat_off===true&&MAT.on){matOff('學生改學別的');return;}if(sp.mat_on&&!MAT.on){MAT.on=true;MAT.cur=MAT.held>=0&&MAT.held<n?MAT.held:MAT.pin>=0?MAT.pin:qNext(-1);MAT.held=-1;ch='開始照講義教';}
     if(go>=1&&go<=n){MAT.on=true;MAT.cur=go-1;ch='跳到第 '+go+' 題';}
     else if(sp.mat_done&&!(a&&a.cutK!=null)&&MAT.on&&MAT.cur<n&&!(a&&a.matMoved)){const m0=MAT.cur;MAT.cur=qNext(MAT.cur);if(a){const m1=MAT.cur,b0=a.back;a.back=()=>{b0&&b0();if(MAT.on&&MAT.cur===m1){MAT.cur=m0;tlog('講義','這題還沒聽完就被打斷，留在這題');}};}ch=MAT.cur>=n?'講義全部教完':'教完一題，下一題是 '+MAT.items[MAT.cur].t;if(a)a.matNext=MAT.cur;}
     if(ch){tlog('講義',ch);olDraw();}}
@@ -16642,15 +16645,17 @@ const SBV=(()=>{
   const DODER=u=>{u=String(u||'').replace(/[，。！？,.!?、\s]/g,'');return u.length<=40&&!/不要|不用|不必|別再?(推|證)|跳過|省略|不想|不懂|看不|哪裡|錯|為什麼(要|會)?(推導|證明)|什麼是.{0,3}(推導|證明)|(推導|證明)(是什麼|完|過了|的(時候|話|目的))/.test(u)&&(/^(老師|那|好|請|可以|能不能|可不可以|能|你|幫我|我想(要|看)?|我要(看)?|想|要|教我|帶我|再|來|直接|給我|怎麼|如何|重新|完整|自己|一起|先)*(推導|證明)/.test(u)||/(推導|證明)(過程)?(一次|一遍|一下|給我(看|聽)|出來|過程)*(嗎|吧|好嗎|好不好|謝謝|老師)?$/.test(u));};
   /* 開課第一句「我想學導數」：先說「好，我們來看導數。」。名稱聽不準（這個、那題、為什麼…）就不說，免得念錯 */
   const OPENT=u=>{const m=String(u||'').replace(/[，。！？,.!?、\s]/g,'').match(/^(?:老師|你好|嗨|那|今天|請|可以|你|我|想要|想|要|來|先|幫我)*(?:教我|學習|學|複習|了解|認識)(?:一下|關於|好|會)*((?!學|習)[^教]{2,10}?)(?:的?(?:課|內容|部分|觀念|概念|單元))?(?:吧|嗎|好嗎|好不好|謝謝|老師)*$/);return m&&!/[這那哪它他你我第題]|怎麼|為什麼|什麼|如何|東西|新的|一點|多少|作業|功課|考|\d/.test(m[1])?m[1]:'';};
-  function leadOf(job,stu,img){if(LSG('mixa_slead')==='0'||!SYNC()||VAR()||job.fine||!stu)return '';const qk=quick(job,img);if(qk==='開課給路線'&&!H.length){const t=OPENT(stu);return t?'好，我們來看'+t+'。':'';}if(qk)return '';if(img)return IMGED===img?'':'好，我看一下這張圖。';const pick=L=>L[stu.length%L.length];
+  /* 已經上了一陣子（沒有大綱），又說要學一個還沒講過的主題：跟剛開課一樣先給路線。以前只有整堂課的第一句才給 */
+  const newTp=u=>{const t=OPENT(u);return !!t&&!covTxt().includes(t);};
+  function leadOf(job,stu,img){if(LSG('mixa_slead')==='0'||!SYNC()||VAR()||job.fine||!stu)return '';const qk=quick(job,img);if(qk==='開課給路線'&&(!H.length||newTp(stu))){const t=OPENT(stu);return t?'好，我們來看'+t+'。':'';}if(qk)return '';if(img)return IMGED===img?'':'好，我看一下這張圖。';const pick=L=>L[stu.length%L.length];
     if(DODER(stu))return pick(/推導/.test(stu)?SLEAD:PLEAD);return stu.length>150?'好，我聽到了，我把你的問題整理一下。':'';}
   function prep(job,a,prevA,hctx){
       const HH=(DRY&&prevA&&prevA.frames.length?H.concat([{q:prevA.q,sj:sjOf(prevA),says:prevA.frames.map(x=>(x.final||x.raw).say),a:prevA}]).slice(-3):H).filter(h=>h.sj===subjNow()||!h.sj).map(h=>h.a&&h.a.cutK!=null?{q:h.q,a:h.a,says:h.says.slice(0,h.a.cutK+1)}:h).filter(h=>h.says.length);
       const ctx=HH.length?'\n\n畫面上剛才已經畫過（這次是接著講或換題；不要重畫一樣的，直接畫新的內容）：\n'+HH.map(h=>'畫過：'+((h.a&&h.a.title)||stuOf(h.q)||h.q.slice(0,120))+'\n旁白：'+h.says.join(' / ').slice(0,300)).join('\n'):'';
       const kp=prevA&&prevA.frames.length&&sjOf(prevA)===subjNow()?endPanels(prevA.cutK==null?prevA:Object.assign({},prevA,{frames:prevA.frames.slice(0,prevA.cutK+1)})):{};a.keepFrom=kp;const kIds=Object.keys(kp).slice(0,4);
       const kTxt=kIds.length?'\n\n上一段最後還在畫面上的面板（換到這段時會收掉）：'+kIds.map(id=>{const p=kp[id];return id+'（'+(p.kind||'')+(p.cap?'「'+p.cap+'」':'')+'：'+JSON.stringify(p).replace(/"(kind|cap|id|pin)":"?[^,"]*"?,?/g,'').slice(0,70)+'）';}).join('；')+'\n這段還要邊看它邊講（例如剛列的矩陣、電路、題目），就在第 0 格加 "keep":["那塊的 id"]：引擎會把它縮小放在角落留著，不用重畫（這段裡它的 id 是 k_原id，不需要時 hide）。要接著在那張圖上演算或修改，就在這段重新 show 一樣的內容繼續畫，不要換成一張只寫結果的字卡。':'';
-      const stu=stuOf(job.req),pin0=(matBack(),MAT.pin);if(MATON())matPick(stu,a);else MAT.pin=-1;a.matKeep=ORIG_RE.test(stu)||/第.{1,3}題/.test(stu);if(MAT.on&&!a.matMoved&&prevA&&prevA.matNext===MAT.cur&&MAT.cur<MAT.items.length)qPin(MAT.cur,'下一題');
-      if(!DRY&&window.__solve&&window.__solve.on&&LSG('mixa_solve')!=='0'&&svEnd(stu)){tlog('解題','他說「'+stu.slice(0,14)+'」，結束這題');svStop();}const pc=stu?paceOf(stu,prevA):null,go=stu&&OLON()&&!(MAT.on&&MAT.items.length)?goOf(stu):null;a.jump=go;const cv=covTxt(),sv=svTxt(job),mt=sv?'':matTxt(job),ot=sv||(MAT.on&&MAT.items.length)?'':olTxt(job,go).replace(/^\n\n【開課先給路線】[\s\S]*$/,m=>MAT.items.length?'':m),rt=(sv||(OLON()&&OL.secs)||MAT.on)?'':routeTxt();
+      const stu=stuOf(job.req),pin0=(matBack(),MAT.pin);matLeave(stu);if(MATON())matPick(stu,a);else MAT.pin=-1;a.matKeep=ORIG_RE.test(stu)||/第.{1,3}題/.test(stu);if(MAT.on&&!a.matMoved&&prevA&&prevA.matNext===MAT.cur&&MAT.cur<MAT.items.length)qPin(MAT.cur,'下一題');
+      if(!DRY&&window.__solve&&window.__solve.on&&LSG('mixa_solve')!=='0'&&svEnd(stu)){tlog('解題','他說「'+stu.slice(0,14)+'」，結束這題');svStop();}const pc=stu?paceOf(stu,prevA):null,go=stu&&OLON()&&!(MAT.on&&MAT.items.length)?goOf(stu):null;a.jump=go;const cv=covTxt(),sv=svTxt(job),mt=sv?'':matTxt(job),ot=sv||(MAT.on&&MAT.items.length)?'':olTxt(job,go).replace(/^\n\n【開課先給路線】[\s\S]*$/,m=>MAT.items.length&&!(MAT.held>=0&&newTp(stu))?'':m),rt=(sv||(OLON()&&OL.secs)||MAT.on)?'':routeTxt();
       const rx=rxOf(stu,prevA,pc,go,MAT.pin>=0&&MAT.pin!==pin0&&(a.matMoved||/題/.test(stu)&&stu.length<=16)?MAT.pin:null,a.matEnd);a.rx=rx;const prog=sv&&sv.only?sv.t:rxTxt(rx)+paceTxt(pc?pc.v:PACE.v)+upTxt()+hoTxt()+(sv?sv.t:'')+qzTxt(job)+deepTxt()+mt+ot+(rt?'\n\n這堂課的教學路線（參考，先看學生現在在哪一節，再往下一步推）：\n'+rt:'')+(cv?'\n\n這堂課已經講過（依序，最舊在前；不要重講，接著往下）：\n'+cv:'');
       if(!DRY){if(pc)paceSet(pc.v);if(go!=null&&go!==OL.cur){tlog('大綱','學生說「'+stu.slice(0,14)+'」→ '+(go>=OL.secs.length?'大綱結束，做總複習':'換到第 '+(go+1)+' 節'));OL.cur=go;olDraw();}}
       const shw=showFor(job.req,stu);if(shw&&!DRY)SHOW.n++;const img=shw||(sv&&sv.only&&window.__solve.plan?null:V15.imgFor?V15.imgFor(job.req):null);const ld=rx||sv?'':leadOf(job,stu,img);if(img&&!DRY)IMGED=img;a.lead=ld;const user='要畫的內容（老師的要求）：\n'+a.q+ctx+(window.__mixResume?window.__mixResume.sbNote(DRY):'')+prog+kTxt+(ld?'\n\n（老師剛剛已經先說了「'+ld+'」。第 0 格直接進入內容，不要再說好的、我們來推導這類開場話。）':'')+(hctx?'\n\n最近的對話（學生答對、答錯、說聽不懂都在這裡，依他的進度調整快慢）：\n'+String(hctx).slice(-2000):'')+cutTxt(!DRY);
