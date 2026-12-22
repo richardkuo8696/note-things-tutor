@@ -11,7 +11,7 @@ function serve() {
   return srv = new Promise(ok => { const s = http.createServer((q, r) => {
     const p = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (!p.startsWith(ROOT)) { r.writeHead(403); return r.end(); }
     try { let b = cache.get(p); if (!b) { b = fs.readFileSync(p); cache.set(p, b); } r.writeHead(200, { 'content-type': (MIME[path.extname(p)] || 'application/octet-stream') + (/html|javascript|css|json/.test(MIME[path.extname(p)] || '') ? '; charset=utf-8' : '') }); r.end(b); } catch (e) { r.writeHead(404); r.end(); }
-  }); s.listen(0, '127.0.0.1', () => { s.unref(); ok(s.address().port); }); });
+  }); s.listen(+process.env.APP_PORT || 0, '127.0.0.1', () => { s.unref(); ok(s.address().port); }); });
 }
 const SB1 = { title: '導數是什麼', plans: [{ name: '從速度看導數', secs: ['車子開多快', '把時間縮短', '切線斜率', '導數的定義', '算一題'] }], pick: 1, vars: { t: 2 },
   frames: [{ say: '想像一台車，我們每隔一秒記下它走多遠。', show: { a: { kind: 'plot', fns: [{ y: 'x*x', label: '距離' }], x: [0, 4], y: [0, 16], xlabel: '時間 (s)', ylabel: '距離 (m)' } } },
@@ -30,7 +30,7 @@ function kind(bd) { const sys = JSON.stringify(bd.system || ''); if (bd.max_toke
 async function open(o = {}) {
   const port = await serve(), T0 = Date.now();
   const b = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
-  const ctx = await b.newContext({ viewport: { width: o.w || 1280, height: o.h || 800 }, deviceScaleFactor: o.dpr || 1, isMobile: !!o.mob, hasTouch: o.touch !== false, colorScheme: o.dark ? 'dark' : 'light', serviceWorkers: 'block', permissions: ['microphone'], locale: 'zh-TW', timezoneId: 'Asia/Taipei' });
+  const ctx = await b.newContext({ storageState: o.state || undefined, viewport: { width: o.w || 1280, height: o.h || 800 }, deviceScaleFactor: o.dpr || 1, isMobile: !!o.mob, hasTouch: o.touch !== false, colorScheme: o.dark ? 'dark' : 'light', serviceWorkers: 'block', permissions: ['microphone'], locale: 'zh-TW', timezoneId: 'Asia/Taipei' });
   await ctx.addInitScript(ls => { try { localStorage.setItem('nt_srv_sess', JSON.stringify({ token: 'x', exp: Date.now() + 9e9 })); localStorage.setItem('mic_sv', '0'); if (!sessionStorage.getItem('__t')) { sessionStorage.setItem('__t', '1'); for (const k in ls) localStorage.setItem(k, ls[k]); } } catch (e) {} }, o.ls || {});
   if (o.init) await ctx.addInitScript(o.init);
   const errs = [], cons = [], calls = [], net = [], tts = []; let asr = null, sbN = 0; const st = { offline: false, fail: 0, claude: null, delay: 1 };
