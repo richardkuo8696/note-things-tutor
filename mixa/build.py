@@ -301,6 +301,26 @@ def variant_fix(s):
     return s
 
 
+def sync_clock(s):
+    """12/22 Richard：連續講久了聲音和畫面對不上。換格要跟喇叭真的播到的位置，不能用算的：
+    播放器每 40 毫秒回報播到第幾個取樣，換算回「原本聲音」的毫秒數（語速加快時播放器會壓縮，長度不同），給語音橋的 cueFire 用。"""
+    s = sub1(s, "this.r=r;const bf=(w-r)/this.sr;", "this.r=r;if(currentTime-(this.pt||0)>=0.04&&(r!==this.pr0||this.mv)){this.mv=r!==this.pr0;this.pt=currentTime;this.pr0=r;this.port.postMessage({t:'pos',r,mv:this.mv,ep:this.ep||0});}const bf=(w-r)/this.sr;", '播放位置：回報')
+    s = sub1(s, "else if(m.t==='flush'){this.r=this.w;", "else if(m.t==='flush'){this.ep=m.ep||0;this.r=this.w;", '播放位置：清空')
+    s = sub1(s, "const pr=()=>(1);\n", """const pr=()=>(1);
+  /* seg：每次送進播放器的一段 [原本聲音累計毫秒, 播放器累計取樣]；pos：播放器回報的位置＋回報時刻（中間用時間補） */
+  let inMs=0,outN=0,seg=[[0,0]],pos=0,posT=0,ep=0,moving=false;
+  const posNow=()=>{const p=pos+(moving?Math.min(120,performance.now()-posT)*24:0);return Math.min(p,outN);};
+  const clkIn=n=>{inMs+=n/24;},clkOut=n=>{outN+=n;seg.push([inMs,outN]);if(seg.length>4000)seg.splice(0,1500);};
+  window.__playClk={ok:()=>ok&&!!node,epoch:()=>ep,pushed:()=>inMs,rate:()=>TStretch.rate(),left:()=>Math.max(0,(outN-posNow())/24),
+    played:()=>{const p=posNow();let a=0,b=seg.length-1;if(p>=seg[b][1])return seg[b][0];while(b-a>1){const m=(a+b)>>1;if(seg[m][1]<=p)a=m;else b=m;}const A=seg[a],B=seg[b];return A[0]+(B[0]-A[0])*Math.max(0,p-A[1])/Math.max(1,B[1]-A[1]);}};
+""", '播放位置：時鐘')
+    s = sub1(s, "node.port.onmessage=e=>{const m=e.data;if(m.t==='on')", "inMs=0;outN=0;seg=[[0,0]];pos=0;moving=false;ep++;{const n0=node,e0=ep;n0.port.postMessage({t:'flush',ep:e0});}\n      node.port.onmessage=e=>{const m=e.data;if(m.t==='pos'){if(m.ep===ep){moving=m.mv;pos=m.r;posT=performance.now();}return;}if(m.t==='on')", '播放位置：接收')
+    s = sub1(s, "let g=f;try{g=TStretch.run(f);}catch(e){g=f;}if(!g.length){on=true;setAI(true);return;}", "let g=f;try{g=TStretch.run(f);}catch(e){g=f;}clkIn(n);if(!g.length){on=true;setAI(true);return;}clkOut(g.length);", '播放位置：送進')
+    s = sub1(s, "if(t&&t.length)node.port.postMessage({t:'push',d:t,", "if(t&&t.length)clkOut(t.length);if(t&&t.length)node.port.postMessage({t:'push',d:t,", '播放位置：尾巴')
+    s = sub1(s, "if(node)node.port.postMessage({t:'flush'});on=false;", "ep++;seg.push([inMs,outN]);pos=outN;moving=false;if(node)node.port.postMessage({t:'flush',ep});on=false;", '播放位置：清空')
+    return s
+
+
 def sonnet56(s):
     """12/22 Richard：思考用的 Sonnet 換 5.6（正式版 mixa.html 與 app-*.html；主線 index.html、舊版頁面不動）。
     5.5 只留在價目表裡，給 A 測試版的「接話」用（5.6 不能關思考，接話要不思考才夠快）。設定裡以前選 5.5 的自動當成 5.6。"""
@@ -334,7 +354,7 @@ def usage_fix(s):
 
 
 def page():
-    s = sonnet56((ROOT / 'index.html').read_text(encoding='utf8'))
+    s = sync_clock(sonnet56((ROOT / 'index.html').read_text(encoding='utf8')))
     # 外層頁面內嵌的 Kinema 換成最新的 engine/dist/kinema.js（Haiku 的元件說明、K.validate 要跟 iframe 裡畫圖的同一版；正式主線不動）
     spec2 = importlib.util.spec_from_file_location('v15_build', ROOT / 'v15' / 'build.py')
     v15b = importlib.util.module_from_spec(spec2); spec2.loader.exec_module(v15b)
