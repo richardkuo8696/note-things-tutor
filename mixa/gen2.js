@@ -1663,7 +1663,7 @@
     const Q = x => sp.reduce((a, s, i) => a * Math.pow(Math.max(I0[i] + s.n * x, 1e-300), s.n), 1);
     let lo = -Infinity, hi = Infinity; sp.forEach((s, i) => { const b = -I0[i] / s.n; if (s.n < 0) hi = Math.min(hi, b); else lo = Math.max(lo, b); });
     if (!isFinite(lo)) lo = -10; if (!isFinite(hi)) hi = 10; let a = lo + (hi - lo) * 1e-12, b = hi - (hi - lo) * 1e-12;
-    for (let k = 0; k < 200; k++) { const m = (a + b) / 2; if (Math.log(Q(m)) > Math.log(K)) b = m; else a = m; } const x = (a + b) / 2, E = sp.map((s, i) => I0[i] + s.n * x), Q0 = Q(0), sg = v => v !== 0 && Math.abs(v) < .01 ? String(+v.toPrecision(3)) : f2(v);
+    for (let k = 0; k < 200; k++) { const m = (a + b) / 2; if (Math.log(Q(m)) > Math.log(K)) b = m; else a = m; } const x = (a + b) / 2, E = sp.map((s, i) => I0[i] + s.n * x), Q0 = Q(0), sg = v => v !== 0 && Math.abs(v) < .1 ? String(+v.toPrecision(3)) : f2(v);
     const nm = sp.map(s => chemF(s.f)), cw = small ? 70 : 100, x0 = small ? 50 : 70, y0 = 30, rh = 34, tw = x0 + cw * sp.length;
     const hd = el('g', { 'data-k': 'ic:h' }, sv); sp.forEach((s, i) => { txt(hd, (Math.abs(s.n) !== 1 ? Math.abs(s.n) : '') + nm[i], x0 + cw * (i + .5), y0 + 6, { size: 16, weight: 800, fill: s.n < 0 ? BLUE : ORG }); if (i < sp.length - 1) txt(hd, sp[i + 1].n > 0 && s.n < 0 ? '⇌' : '+', x0 + cw * (i + 1), y0 + 6, { size: 15, weight: 700, fill: SUB }); }); el('line', { x1: 10, x2: tw, y1: y0 + 16, y2: y0 + 16, stroke: '#c9c9d2', 'stroke-width': 1.2 }, hd); fadeIn(hd, .1);
     const xs = v => (v >= 0 ? '+' : '−') + (Math.abs(v) === 1 ? '' : f2(Math.abs(v))) + 'x';
@@ -1672,11 +1672,11 @@
     el('line', { x1: 10, x2: tw, y1: by + bh, y2: by + bh, stroke: '#b9b9c2', 'stroke-width': 1.2 }, bg);
     sp.forEach((s, i) => { const cx = x0 + cw * (i + .5), h0 = I0[i] / mx * bh, h1 = E[i] / mx * bh, r = el('rect', { x: cx - bw / 2, y: by + bh - h0, width: bw, height: Math.max(h0, .01), rx: 3, fill: s.n < 0 ? BLUE : ORG }, bg);
       el('animate', { attributeName: 'height', from: Math.max(h0, .01), to: Math.max(h1, .01), begin: '2.2s', dur: '1.2s', fill: 'freeze' }, r); el('animate', { attributeName: 'y', from: by + bh - h0, to: by + bh - h1, begin: '2.2s', dur: '1.2s', fill: 'freeze' }, r); txt(bg, nm[i], cx, by + bh + 20, { size: 13, weight: 700, fill: SUB }); });
-    fadeIn(bg, 1.8); T(sv, '濃度：初始 → 平衡', 10, by - 10, { size: 13, weight: 700, fill: SUB, anchor: 'start', k: 'ic:bt', begin: 1.8 });
+    fadeIn(bg, 1.8); T(sv, none ? '題目沒給濃度，先用 1 M 示範' : '濃度：初始 → 平衡', 10, by - 10, { size: 13, weight: 700, fill: SUB, anchor: 'start', k: 'ic:bt', begin: 1.8 });
     const dir = Math.abs(Q0 - K) / K < 1e-9 ? '已在平衡' : Q0 < K ? 'Q < K → 往右（生成物）移動' : 'Q > K → 往左（反應物）移動', rx = small ? 10 : tw + 40, ry = small ? by + bh + 50 : y0 + 10;
     const px = sp.filter(s => s.n > 0).map(s => `[${chemF(s.f)}]${s.n !== 1 ? sup(s.n) : ''}`).join(''), rc = sp.filter(s => s.n < 0).map(s => `[${chemF(s.f)}]${s.n !== -1 ? sup(-s.n) : ''}`).join('');
     const sm = sp.map((s, i) => I0[i] > 0 && s.n < 0 ? Math.abs(s.n * x) / I0[i] : 0).reduce((u, v) => Math.max(u, v), 0);
-    let yy = rowsAt(sv, [['K = ' + px + ' / ' + rc, `= ${f2(K)}`, INK, INK], ['一開始 Q', `= ${f2(Q0)} → ${dir}`], ['解出 x', `= ${sg(x)}（直接解方程式，沒用近似）`, INK, PUR], ['平衡濃度', sp.map((s, i) => `${nm[i]} ${sg(E[i])}`).join('、'), INK, GRN], ['5% 近似可不可以用', sm > 0 ? (sm < .05 ? `可以（x 只占 ${f2(sm * 100, 1)}%）` : `不行（x 占 ${f2(sm * 100, 1)}%，要解方程式）`) : '—', INK, sm < .05 ? GRN : RED]], rx, ry, { k: 'ic:x', kx: 200, gap: 30, size: 15, begin: 1.6, stack: true });
+    let yy = rowsAt(sv, [['K = ' + px + ' / ' + rc, `= ${K && (Math.abs(K) < .01 || K >= 1e5) ? K.toExponential().replace(/^(\d(?:\.\d{1,3})?)\d*e([+-])(\d+)$/, (_, a, g, d) => a + ' × 10' + sup((g === '-' ? '-' : '') + d)) : f2(K)}`, INK, INK], ['一開始 Q', `= ${f2(Q0)} → ${dir}`], ['解出 x', `= ${sg(x)}（直接解方程式，沒用近似）`, INK, PUR], ['平衡濃度', sp.map((s, i) => `${nm[i]} ${sg(E[i])}`).join('、'), INK, GRN], ['5% 近似可不可以用', sm > 0 ? (sm < .05 ? `可以（x 只占 ${f2(sm * 100, 1)}%）` : `不行（x 占 ${f2(sm * 100, 1)}%，要解方程式）`) : '—', INK, sm < .05 ? GRN : RED]], rx, ry, { k: 'ic:x', kx: 200, gap: 30, size: 15, begin: 1.6, stack: true });
     return fin(sv, small ? 380 : rx + 400, Math.max(by + bh + 40, yy + 6), 0, 0); };
 
   /* ---------- limiting：限量試劑（每種反應物「夠做幾份反應」＝莫耳/係數，最短的就是限量；剩多少、生成多少全由引擎算；可給克數自動算分子量） ---------- */
