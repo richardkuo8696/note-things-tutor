@@ -252,7 +252,8 @@ $('bVer').onclick=e=>{e.stopPropagation();$('vmenu').classList.toggle('open');};
 addEventListener('click',()=>$('vmenu').classList.remove('open'));
 addEventListener('pointerdown',e=>{if(!(e.target.closest&&e.target.closest('#vmenu,#bVer')))$('vmenu').classList.remove('open');},true);
 /* 效能（12/20 夜）：寫筆記時學習頁只是藏起來（visibility），裡面的常駐動畫照跑、照重畫，閒置 CPU 多三分之一。藏起來時告訴學習頁暫停動畫（不影響上課中） */
-setInterval(()=>{try{const f=$('fT'),s=getComputedStyle(f),off=s.visibility==='hidden'||+s.opacity<.05;const h=win('T').document.documentElement;if(h.classList.contains('u2off')!==off)h.classList.toggle('u2off',off);const pz=off&&!win('T').document.body.classList.contains('live');if(h.classList.contains('u2pz')!==pz)h.classList.toggle('u2pz',pz);}catch(e){}},400);
+setInterval(()=>{try{const f=$('fT'),s=getComputedStyle(f),off=s.visibility==='hidden'||+s.opacity<.05;const h=win('T').document.documentElement;if(h.classList.contains('u2off')!==off)h.classList.toggle('u2off',off);const pz=off&&!win('T').document.body.classList.contains('live');if(h.classList.contains('u2pz')!==pz)h.classList.toggle('u2pz',pz);}catch(e){}
+  try{const s=getComputedStyle($('fN'));win('N').__ntAway(mode==='L'&&!split&&(s.visibility==='hidden'||+s.opacity<.05));}catch(e){}},400);   /* 反過來也一樣：看不到筆記時，筆記頁的檢查放慢 */
 ['T','N'].forEach(k=>{try{F[k].addEventListener('load',()=>{try{win(k).addEventListener('pointerdown',()=>$('vmenu').classList.remove('open'),true);}catch(e){}});}catch(e){}});
 const audOn=()=>{try{return localStorage.getItem('nt_media_audio')!=='0';}catch(e){return true;}};
 const audDraw=()=>{$('audN').textContent=audOn()?'媒體音量':'通話音量';$('audS').textContent=audOn()?'像看影片一樣用一般音量；外放被自己聲音打斷時改通話音量':'系統回音消除最穩；音量鍵調通話音量';};audDraw();
@@ -329,7 +330,7 @@ sh = rep(sh, "function set(m,sp,keep){close();const prev=mode;mode=m;if(sp!==und
          "function set(m,sp,keep){if(!set.vt&&sp!==undefined&&!!sp!==split&&document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){"
          "set.vt=1;const H=document.documentElement;H.classList.add('vtS',sp?'vtIn':'vtOut');let t;try{t=document.startViewTransition(()=>{set(m,sp,keep);lnNow();});}catch(e){set.vt=0;H.classList.remove('vtS','vtIn','vtOut');return set(m,sp,keep);}"
          "t.finished.finally(()=>{set.vt=0;H.classList.remove('vtS','vtIn','vtOut');});return;}"
-         "close();const prev=mode;mode=m;if(sp!==undefined)split=sp;", 'app 並排動畫')
+         "close();const prev=mode;mode=m;if(sp!==undefined)split=sp;if(m!=='L'||split)try{win('N').__ntAway(false);}catch(e){}", 'app 並排動畫')
 VTCSS = ('#fT{view-transition-name:ntL}#fN{view-transition-name:ntN}#sdiv{view-transition-name:ntDiv}#nav{view-transition-name:ntNav}'
          '::view-transition-group(ntNav){animation-duration:.52s;animation-timing-function:cubic-bezier(.2,.85,.2,1)}'
          'body.L:not(.S) #fN,body:is(.N,.Q):not(.S) #fT{view-transition-name:none}body:not(.S) #sdiv{view-transition-name:none}'
