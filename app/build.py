@@ -65,6 +65,8 @@ def late_mathjax(h):
     h = rep(h, "const mjReady=(async()=>{try{\n", "let mjGo;const mjNow=()=>{if(mjGo){mjGo();mjGo=null;}};const mjReady=(async()=>{try{\n  await new Promise(ok=>{mjGo=ok;const t0=Date.now(),"
             "f=()=>{if(!mjGo)return;const boot=document.documentElement.classList.contains('ntBoot')||document.readyState==='loading';"
             "if(boot&&Date.now()-t0<9000)return setTimeout(f,250);(window.requestIdleCallback||(g=>setTimeout(g,1)))(mjNow,{timeout:4000});};setTimeout(f,1500);});\n", 'app MathJax 晚點載')
+    # 拍照少按一下：「＋」原本要先點「拍照或上傳」才看得到拍照、相簿、檔案 → 三個直接列出來，不用再進第二層
+    h = rep(h, "const cam=bar('拍照或上傳');if(cam)it.push(['cam',cam.innerHTML,'拍照或上傳']);", "if(bar('拍照或上傳'))document.querySelectorAll('#v15sheet button[data-u]').forEach(b=>{const sv=b.querySelector('svg');it.push(['u:'+b.dataset.u,sv?sv.outerHTML:'',b.textContent.trim()]);});", 'app 手機選單 拍照少一層')
     h = rep(h, "try{await mjReady;}catch(e){}box.querySelectorAll('.mjs')", "try{mjNow();await mjReady;}catch(e){}box.querySelectorAll('.mjs')", 'app MathJax 等不及就載')
     return h
 
@@ -102,13 +104,14 @@ if t.count(MQ) != 1:
 t = t.replace(MQ, "matchMedia('(max-width:760px),(max-height:560px) and (max-width:1000px)')")
 sys.path.insert(0, os.path.join(ROOT, 'app'))
 import root_vars
+from split import split
 # 進出並排時，學習頁換手機／平板版面原本要等瀏覽器下一次畫面更新才換 → 整頁排兩次。外框改完寬度就先叫它換（V15.fit），只排一次
 t = rep(t, "mq.addEventListener('change',apply);", "V15.fit=sp=>{V15.fitQ=1;try{B.classList.toggle('nt-split',!!sp);apply();}finally{V15.fitQ=0;}};mq.addEventListener('change',apply);", 'app 版面先換')
 t = rep(t, "function apply(){readEnv();const m=", "function apply(){const fq=V15.fitQ;if(!fq)readEnv();const m=", 'app 版面先換 3')
 t = rep(t, "try{document.documentElement.style.setProperty('--v15tr',(m?V15.topRes():0)+'px');}catch(e){}", "const tr=()=>{try{document.documentElement.style.setProperty('--v15tr',(m?V15.topRes():0)+'px');}catch(e){}};if(!fq)tr();", 'app 版面先換 4')
 t = rep(t, "B.classList.toggle('v15land',m&&land);", "B.classList.toggle('v15land',m&&land);if(fq)tr();", 'app 版面先換 5')
 t = rep(t, "if(k!==lastKey){lastKey=k;try{dispatchEvent(new Event('resize'));}catch(e){}}}", "if(k!==lastKey){lastKey=k;if(!V15.fitQ)try{dispatchEvent(new Event('resize'));}catch(e){}}}", 'app 版面先換 2')
-open(os.path.join(ROOT, 'app-learn.html'), 'w', encoding='utf-8').write(root_vars.hold(root_vars.early_keyframes(root_vars.body_has(root_vars.apply(add_tutor(t, 'learn'), root_vars.LEARN)))))
+open(os.path.join(ROOT, 'app-learn.html'), 'w', encoding='utf-8').write(split(root_vars.hold(root_vars.early_keyframes(root_vars.body_has(root_vars.apply(add_tutor(t, 'learn'), root_vars.LEARN)))), 'learn'))
 
 # 筆記頁（12/20 Richard：右下角 AI 球點一下就開下方對話框直接問；不要長按選單（搜尋、框選）；走學習頁同一台伺服器、模型用 Sonnet 5.6）
 # 根本原因：筆記的 AI（window.claude.use("sample")）只在 localStorage 有 nqp:key 時才存在，網頁版又不能再有金鑰 → 對話框根本不會出現。
@@ -214,7 +217,9 @@ n = rep(n, "var S0 = SAMPLE[id], plan =", "var S0 = SAMPLE[id]; if (!S0) return 
 n = rep(n, '看九款預覽', '看預覽', 'app 講義排版 字')
 # 文字方塊打字時看不到字：字色跟著 App 深淺走，但紙不會跟著變深（深色 App＋白紙＝白字）。改成看這一頁的紙色，跟畫到紙上的規則一樣
 n = rep(n, 'ta.id = "nqTxEd"; ta.value = fresh ? "" : b.text;', 'ta.id = "nqTxEd"; { const m = /^#?([\\da-f]{2})([\\da-f]{2})([\\da-f]{2})/i.exec(pg.paper?.color || "#fff"), dk = m && 0.3 * parseInt(m[1], 16) + 0.59 * parseInt(m[2], 16) + 0.11 * parseInt(m[3], 16) < 128; ta.style.color = dk ? "#ececf0" : "#26262b"; } ta.value = fresh ? "" : b.text;', 'app 文字方塊字色')
-open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(root_vars.hold(root_vars.early_keyframes(n)))
+# 輸入列只寫你要做的事，不寫模型名
+n = rep(n, '`問 Claude（直接送出：解圈選的題目）`:`問 Claude（直接送出：解這一頁）`:`問 Claude`', '`問圈起來的這題`:`問這一頁`:`問老師`', 'app 筆記輸入列')
+open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(split(root_vars.hold(root_vars.early_keyframes(n)), 'notes'))
 
 # 手機正式版（tw.richard.v15，android-v15 外殼的 assets/index.html）：MIX A 原樣＋老師聲音走媒體音量
 m = late_mathjax(R('mixa.html'))

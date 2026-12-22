@@ -386,7 +386,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1519）
+/* Note Things Beta：三段式語音轉接層（build 1222.1541）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -470,6 +470,8 @@ function speakZH(src) {
     /* 負號／減號：前面是開頭、空白、等號、括號 → 負；兩邊是運算元 → 減；數字-數字 → 到（範圍） */
     if (c === '-' || c === '−' || c === '–') {
       const nx = s[i + 1] || '';
+      if (/\d/.test(prev) && /[\^_][{(]?-?\w+[)}]?$/.test(s.slice(0, i)) && /[0-9A-Za-z(]/.test(nx)) { put(i, 1, '減'); i++; continue; }   /* b^2-4ac */
+      if (/[A-Za-z]/.test(nx) && /[=＝(（]\s*$/.test(s.slice(0, i))) { put(i, 1, '負'); i++; continue; }   /* = -b */
       if (/\d/.test(nx) && (!prev || /[\s=(（，,：:＝]/.test(prev))) { put(i, 1, '負'); i++; continue; }
       if (/\d/.test(prev) && /\d/.test(nx) && /^[-−–]\d+(\.\d+)?\s*[=＝≈+×÷*]/.test(rest) || /[=＝+×÷*(]\s*\d+(\.\d+)?$/.test(s.slice(0, i)) && /\d/.test(nx)) { put(i, 1, '減'); i++; continue; }   /* 5-3=2 是減，3-5 天才是到 */
       if (/\d/.test(prev) && /\d/.test(nx) && c !== '−') { put(i, 1, '到'); i++; continue; }
@@ -504,7 +506,7 @@ function speakZH(src) {
     if (c === '_' && /[A-Za-z0-9α-ωΑ-Ω]/.test(prev) && (m = /^_\{?([A-Za-z]{1,4}[0-9]{0,2})\}?/.exec(rest))) { put(i, m[0].length, ' ' + m[1] + ' '); i += m[0].length; continue; }
     if (c === '_') { put(i, 1, ' '); i++; continue; }
     if (c === 'd' && !/[A-Za-z]/.test(prev) && (m = /^d([a-z])\/d([a-z])(?![A-Za-z])/.exec(rest))) { put(i, m[0].length, 'd ' + m[1] + ' d ' + m[2]); i += m[0].length; continue; }
-    if (c === 'N' && !/[A-Za-z]/.test(prev) && (m = /^NT\$? ?(\d{1,3}(?:,\d{3})+|\d+)(?! ?元)/.exec(rest))) { put(i, m[0].length, zhInt(m[1].replace(/,/g, '')) + '元'); i += m[0].length; continue; }
+    if (c === 'N' && !/[A-Za-z]/.test(prev) && (m = /^NT\$? ?(\d{1,3}(?:,\d{3})+|\d+)(?!\d)(?: ?元)?/.exec(rest))) { put(i, m[0].length, zhInt(m[1].replace(/,/g, '')) + '元'); i += m[0].length; continue; }
     /* 斜線：t/τ、V/R → 除以（km/h 這類單位前面已經換掉了） */
     if (c === '/' && /[A-Za-z0-9)）α-ωΑ-Ω]/.test(prev) && /[A-Za-z0-9(（α-ωΑ-Ω]/.test(s[i + 1] || '')) { put(i, 1, '除以'); i++; continue; }
     if (/[A-Za-z]/.test(c) && !/[A-Za-z]/.test(prev) && (m = /^([A-Za-z]+)/.exec(rest)) && ZH_WORDS[m[1].toLowerCase()] && (m[1] === m[1].toLowerCase() || m[1][0] === m[1][0].toUpperCase() && m[1].slice(1) === m[1].slice(1).toLowerCase())) {
@@ -628,7 +630,20 @@ const WAIT_RE = /(^|[。！？!?\n])\s*[^。！？!?\n]*(學生|使用者|對方
 /* 測試版：大腦換 Haiku 時（12/20 比較），它不會先在心裡想，會把打算直接寫成要念的話：「先呼叫 show 教下一個重點……畫面上要寫出……」。
    整句講到工具名稱、request、「畫面上要寫／畫」的就不是給學生聽的，拿掉（正式版不套用） */
 const TOOL_RE = /(^|[。！？!?\n])[^。！？!?\n]*(呼叫\s*(show|topic|read|cloud|search|ask|clear|工具)|\brequest\b|畫面上要(寫|畫|放|顯示|出現)|工具結果|tool_?(use|result)|show\s*[（(])[^。！？!?\n]*[。！？!?]?/gi;
-const speakable = t => { t = String(t); if (VAR()) t = t.replace(TOOL_RE, '$1'); t = t.replace(STAGE_RE, '').replace(META_RE, '').replace(WAIT_RE, '$1$6').replace(/\{=[^{}]*\}?/g, '').replace(/[{}]/g, ''); if (window.__vlab) { t = t.replace(/\\([a-zA-Z]+)/g, (m, c) => LTX[c] !== undefined ? LTX[c] : ''); ALIAS().forEach(([a, b]) => { t = t.split(a).join(b); }); }
+/* 念稿裡的 LaTeX → 中文念法。以前只把指令名稱拿掉，\frac{1}{2} 剩「12」、念成「十二」，\sqrt{3} 念成「三」 */
+const texSay = t => { if (!/\\|\$/.test(t)) return t;
+  const G = '\\{((?:[^{}]|\\{(?:[^{}]|\\{[^{}]*\\})*\\})*)\\}', one = x => /^[\w.πθαβ]*$/.test(x.trim()), wrap = x => { x = x.trim(); return one(x) ? x : '（' + x + '）'; };
+  t = t.replace(/\\\\/g, '，').replace(/\\(?:[,;:! ]|[()[\]])/g, m => /[()[\]]/.test(m) ? '' : ' ').replace(/\\(left|right|big|Big|bigg|Bigg|displaystyle|limits|quad|qquad)(?![a-zA-Z])/g, m => /quad/.test(m) ? '，' : '').replace(/(^|[=(＝$]\s*)-\s*(?=[a-zA-Z\\])/g, '$1負 ').replace(/\\%/g, '%').replace(/\$+/g, '');
+  t = t.replace(/\\(begin|end)\{[^{}]*\}/g, '');
+  for (let n = 0; n < 6; n++) { const o = t;
+    t = t.replace(new RegExp('\\\\[dt]?frac\\s*' + G + '\\s*' + G, 'g'), (m, a, b) => ' ' + b.trim() + ' 分之 ' + a.trim().replace(/^-/, '負') + ' ').replace(/\\[dt]?frac\s*(\d)\s*(\d)/g, ' $2 分之 $1 ')
+      .replace(new RegExp('\\\\sqrt\\s*\\[([^\\]]*)\\]\\s*' + G, 'g'), (m, a, b) => ' ' + a + ' 次根號 ' + b + ' ').replace(new RegExp('\\\\sqrt\\s*' + G, 'g'), (m, a) => '根號 ' + a.trim() + ' ')
+      .replace(new RegExp('\\\\(?:text|textbf|mathrm|mathbf|mathit|operatorname|rm|bf|boxed|underline|hat|widehat|tilde)\\*?\\s*' + G, 'g'), '$1').replace(new RegExp('\\\\(?:vec|overrightarrow)\\s*' + G, 'g'), '向量 $1 ').replace(new RegExp('\\\\(?:bar|overline)\\s*' + G, 'g'), '$1 bar ');
+    if (t === o) break; }
+  return t.replace(/\\lim\s*_\{?\s*([^{}\\]*?)\s*\\(?:to|rightarrow)\s*([^{}\s]*)\s*\}?/g, (m, a, b) => ' ' + a.trim() + ' 趨近 ' + b + ' 時的極限 ').replace(/\\int\s*_\{?([^{}^]*)\}?\s*\^\{?([^{}\s]*)\}?/g, '從 $1 到 $2 積分 ').replace(/\\sum\s*_\{?([^{}^]*)\}?\s*\^\{?([^{}\s]*)\}?/g, '從 $1 到 $2 加總 ')
+    .replace(/\^\s*\{?\\circ\}?/g, '°').replace(/\\prime/g, "'").replace(/\\int(?![a-zA-Z])/g, '積分 ').replace(/\\sum(?![a-zA-Z])/g, '總和 ').replace(/\\partial(?![a-zA-Z])/g, '偏 ').replace(/\\div(?![a-zA-Z])/g, '÷').replace(/\\(Rightarrow|implies)(?![a-zA-Z])/g, '，所以 ').replace(/\\(ne)(?![a-zA-Z])/g, '≠').replace(/\\(cdots|ldots|dots)(?![a-zA-Z])/g, '…').replace(/\\(rho|tau|varphi|epsilon|varepsilon|eta|nu|xi|psi|chi|kappa|zeta|Sigma|Phi)(?![a-zA-Z])/g, (m, c) => ({ rho: 'ρ', tau: 'τ', varphi: 'φ', epsilon: 'ε', varepsilon: 'ε', eta: 'η', nu: 'ν', xi: 'ξ', psi: 'ψ', chi: 'χ', kappa: 'κ', zeta: 'ζ', Sigma: 'Σ', Phi: 'Φ' })[c])
+    .replace(/_\{([^{}]*)\}/g, '_$1').replace(/\^\{([^{}]*)\}/g, (m, a) => /^[\w-]+$/.test(a) ? '^' + a : '^(' + a + ')'); };
+const speakable = t => { t = texSay(String(t)); if (VAR()) t = t.replace(TOOL_RE, '$1'); t = t.replace(STAGE_RE, '').replace(META_RE, '').replace(WAIT_RE, '$1$6').replace(/\{=[^{}]*\}?/g, '').replace(/[{}]/g, ''); if (window.__vlab) { t = t.replace(/\\([a-zA-Z]+)/g, (m, c) => LTX[c] !== undefined ? LTX[c] : ''); ALIAS().forEach(([a, b]) => { t = t.split(a).join(b); }); }
   /* 去掉 Markdown 記號前先看是不是算式：3*5 不能變 35、3~5 天不能變三十五天 */
   t = t.replace(/(\d\s?)\*(?=\s?\d)/g, '$1×').replace(/(\d\s?)~(?=\s?\d)/g, '$1～').replace(/(^|[^|])\|([A-Za-z0-9+\-−^²³ ]{1,12})\|(?!\|)/g, '$1$2 的絕對值');
   t = speakZH(t.replace(/[*#`|~]/g, '').replace(/\$+/g, '').replace(/\\[a-zA-Z]+/g, '').replace(/[\u{1F000}-\u{1FAFF}☀-➿]/gu, '')).text.replace(/([\u3400-\u9fff])[ \t]+(?=[\u3400-\u9fff])/g, '$1');   /* 12/21：數字轉中文後前後留的空格（「做功 六十 焦耳」）拿掉，避免念的時候在那裡停頓 */
@@ -638,7 +653,7 @@ const norm = t => String(t).replace(/[\s\p{P}\p{S}]/gu, '');
    現在：推回的句子長度要跟原句差不多，而且原句的字至少六成還在（同音字改掉的只是少數字）。 */
 const fixOK = (o, f) => { const a = Array.from(norm(o)), b = Array.from(norm(f)); if (!a.length || !b.length) return false; if (b.length > a.length * 1.3 + 6 || b.length < a.length * 0.6) return false;
   const m = new Map(); b.forEach(c => m.set(c, (m.get(c) || 0) + 1)); let k = 0; a.forEach(c => { const v = m.get(c); if (v) { k++; m.set(c, v - 1); } }); return k >= a.length * 0.6; };
-const HOLD_RE = /[0-9A-Za-z.,^_{}()+\-−=<>*\/×÷·²³⁰-⁹ⁿ⁻₀-₉α-ωΑ-Ω°%℃√ ]+$/;
+const HOLD_RE = /[0-9A-Za-z.,^_{}\\$()+\-−=<>*\/×÷·²³⁰-⁹ⁿ⁻₀-₉α-ωΑ-Ω°%℃√ ]+$/;
 const meaningful = t => String(t).replace(/[（(\[][^）)\]]*[）)\]]/g, '').replace(/[\s\p{P}\p{S}]/gu, '').length;
 /* 聽寫確認時只改了一個同音字（連鎖率→連鎖律）不用整題重想：8 字以上、一樣長、只差一個字，而且那個字不是數字、單位、英文或「不沒正負」這種會改變意思的字 */
 const near1 = (a, b) => { if (a.length !== b.length || a.length < 8) return false; let d = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) { if (++d > 1 || !/[\u3400-\u9fff]/.test(a[i]) || !/[\u3400-\u9fff]/.test(b[i]) || /[零〇一二兩三四五六七八九十百千萬億半倍不沒無非正負加減乘除大小高低上下左右前後先]/.test(a[i] + b[i])) return false; } return d === 1; };
@@ -985,7 +1000,7 @@ async function claude1(o) {
         else if (dl.type === 'input_json_delta') b._json += dl.partial_json || '';
         else if (dl.type === 'thinking_delta') b.thinking = (b.thinking || '') + (dl.thinking || '');
         else if (dl.type === 'signature_delta') b.signature = dl.signature; }
-      else if (j.type === 'content_block_stop') { const b = blocks[j.index]; if (b && b.type === 'tool_use') { try { b.input = b._json ? JSON.parse(b._json) : {}; } catch (e) { b.input = {}; b._bad = 1; } delete b._json; o.onTool && o.onTool(b); } }
+      else if (j.type === 'content_block_stop') { const b = blocks[j.index]; if (b && b.type === 'tool_use') { try { b.input = b._json ? (window.__mixJ || JSON.parse)(b._json) : {}; } catch (e) { b.input = {}; b._bad = 1; } delete b._json; o.onTool && o.onTool(b); } }
       else if (j.type === 'message_delta') { if (j.delta && j.delta.stop_reason) stop = j.delta.stop_reason; if (j.usage) Object.assign(usage, j.usage); }
       else if (j.type === 'error') throw new Error('大腦串流錯誤 ' + JSON.stringify(j.error).slice(0, 160)); } };
   for (;;) { const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }).replace(/\r/g, ''); drain(); if (o.signal && o.signal.aborted) break; }
@@ -1263,7 +1278,7 @@ class TriLive extends EventTarget {
     this.topicBusy = true;
     (async () => { try {
         const r = await claude({ model: HAIKU, max_tokens: 220, system: [{ type: 'text', text: '你幫一對一家教 App 把這段對話歸到左側的科目分類。看學生和老師最近的對話，判斷現在在學哪一科。學生的話是語音辨識的文字，篇名、人名、術語常被聽成同音或近音字（例如「竹子舞退寢師」其實是〈燭之武退秦師〉、「拉不拉斯」是拉普拉斯）：先推回最可能的真實名稱再分類，title 寫正確名稱。只輸出 JSON：{"subject":"科目或大主題名稱，2～8 字，例如 微積分、普通物理、電子學、國文、英文、繪畫","title":"這次在教的章節或主題，2～12 字","fixed":"學生最新一句只把同音錯字改對後的句子（沒有錯字就照抄；不要補上前面對話的內容、不要改寫或換成別的問題）"}。如果還只是寒暄、看不出在學什麼，或句子不通、推不出合理的真實名稱，輸出 {"subject":""}；不要因為聽不懂的詞就歸成遊戲或別的科。' + (cur ? '目前的科目是「' + cur + '」：還在同一科就照抄這個名稱（title 寫現在的章節）；學生明顯換到別科才換；學生最新一句要學別的東西（例如「教我線性代數」「我想學素描」），就換成那一科。' : '') + '繁體中文、台灣用語，不要其他文字。' }], messages: [{ role: 'user', content: txt }] });
-        const raw = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join(''), m = raw.match(/\{[\s\S]*\}/), o = m ? JSON.parse(m[0]) : {};
+        const raw = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join(''), m = raw.match(/\{[\s\S]*\}/), o = m ? (window.__mixJ || JSON.parse)(m[0]) : {};
         const fx = String(o.fixed || '').trim().slice(0, 200);
         if (fx && lastU && norm(fx) !== norm(lastU.b.text) && !/（聽寫原文：/.test(lastU.b.text) && fixOK(lastU.b.text, fx)) { const orig = lastU.b.text; lastU.b.text = fx + '（聽寫原文：' + orig.slice(0, 120) + '）'; Log.add('聽寫', '推回原意：' + orig.slice(0, 40) + ' → ' + fx.slice(0, 40)); }
         const sj = String(o.subject || '').trim().slice(0, 12), tt = String(o.title || '').trim().slice(0, 20); if (!sj) { if (T) T.topicAuto = true; return; }
@@ -1436,6 +1451,10 @@ class TriLive extends EventTarget {
     /* 串流是一小段一小段來的：結尾還在寫的數字或式子（例如「2」後面可能接「5 m/s」）先留著，下一段來了再一起轉成念法 */
     let raw = (T.hold || '') + (s || ''); T.hold = '';
     if (!flushNow) { const m = raw.match(HOLD_RE); if (m && m[0].length < 40) { T.hold = m[0]; raw = raw.slice(0, m.index); } }
+    /* 算式還沒寫完（$ 還沒成對、\frac 的大括號還沒收）：等寫完再一起轉成念法 */
+    if (!flushNow && /[\\$]/.test(raw)) { let k = -1; const d = []; raw.replace(/\$(?!\d)/g, (m, i) => { if (!/NT$/.test(raw.slice(0, i))) d.push(i); return m; }); if (d.length % 2) k = d[d.length - 1];
+      const b = raw.lastIndexOf('\\'); if (b >= 0) { const tl = raw.slice(b); if ((tl.match(/\{/g) || []).length > (tl.match(/\}/g) || []).length) { const b0 = raw.slice(0, b + 1).search(/\\[a-zA-Z]+\s*\{[^{}]*\\$/); k = Math.min(k < 0 ? 1e9 : k, b0 >= 0 ? b0 : b); } }
+      if (k >= 0 && raw.length - k < 160) { T.hold = raw.slice(k) + (T.hold || ''); raw = raw.slice(0, k); } }
     /* 還沒寫完的句子如果像是舞台說明（學生…、等…、略），先留著等整句到了再判斷要不要念（WAIT_RE 要看整句） */
     if (!flushNow) { const tl = raw.match(/(^|[。！？!?\n])([^。！？!?\n]*)$/); if (tl && tl[2] && tl[2].length < 60 && (/^\s*(學生|使用者|對方|等|略|不輸出|不用輸出|不要輸出|停下|保持)/.test(tl[2]) || (VAR() && /呼叫|request|畫面上要|工具|show/i.test(tl[2])))) { T.hold = tl[2] + (T.hold || ''); raw = raw.slice(0, raw.length - tl[2].length); } }
     if (!flushNow) { const op = raw.search(/[（(【\[][^）)】\]]*$/); if (op >= 0 && raw.length - op < 90) { T.hold = raw.slice(op) + (T.hold || ''); raw = raw.slice(0, op); } }
@@ -2268,7 +2287,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
         const r = await B.claude({ model: B.HAIKU, max_tokens: 8000, system: [{ type: 'text', text: SYS }], messages: [{ role: 'user', content: msg }] });
         if (r.stop === 'max_tokens') throw new Error('寫太長被截斷（' + k + '）');   /* 12/20：以前上限 3000，檔案變長後每次都寫到一半被切，JSON 沒收尾 →「格式不對」 */
         const raw = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join(''), m = raw.match(/\{[\s\S]*\}/);
-        const o = m ? JSON.parse(m[0]) : null; if (!o) throw new Error('格式不對');
+        const o = m ? (window.__mixJ || JSON.parse)(m[0]) : null; if (!o) throw new Error('格式不對');
         /* 學生自己寫的行（我：）就算 AI 漏了也補回來 */
         /* 12/20 稽核：以前把漏掉的「我：」行補在最後、再從尾巴截字數，最先被截掉的正是學生自己寫的行。現在先留學生的行，字數只從 AI 寫的部分扣 */
         const keepMine = (prev, next, n) => { const mine = String(prev || '').split('\n').filter(l => /^\s*我：/.test(l) && !String(next).includes(l.trim())).join('\n');
@@ -2422,7 +2441,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
       const have = D.skills.map(k => '「' + k.name + '」\n' + k.text).join('\n\n') || '（還沒有）';
       const msg = '學生的原話：' + String(a.what || a.request || '').slice(0, 500) + '\nscope：' + (a.scope || 'auto') + '\n科目：' + (subj() || '未定') + '\n\n已經有的 skill：\n' + have + '\n\n這堂課的對話紀錄：\n' + (log2 || '（還沒有）');
       const r = await B.claude({ model: B.HAIKU, max_tokens: 2000, system: [{ type: 'text', text: SK_SYS }], messages: [{ role: 'user', content: msg }] });
-      const raw = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join(''), m = raw.match(/\{[\s\S]*\}/), o = m ? JSON.parse(m[0]) : null;
+      const raw = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join(''), m = raw.match(/\{[\s\S]*\}/), o = m ? (window.__mixJ || JSON.parse)(m[0]) : null;
       if (!o || !String(o.text || '').trim()) throw new Error('格式不對');
       const name = cap(o.name || '我的教學 skill', 20), rp = String(o.replace || '').trim();
       const i = D.skills.findIndex(k => k.name === rp || k.name === name), sk = { name, text: cap(o.text, SK_MAX + 300), on: true, subj: subj(), all: o.all !== false, upd: Date.now() };
@@ -2792,7 +2811,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
     const B = window.__mixBr; if (!B || !B.claude) throw new Error('AI 還沒準備好，稍後再試');
     let usage = {}; const r = await B.claude({ model: SONNET, max_tokens: 16000, system: [{ type: 'text', text: SYS }], messages: [{ role: 'user', content: '科目：' + (l.subj || '未定') + '\n\n' + lessonText(l) }], onUsage: u => { usage = u || {}; } });
     const raw = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join(''), m = raw.match(/\{[\s\S]*\}/);
-    let o = null; try { o = m ? JSON.parse(m[0]) : null; } catch (e) { o = null; }
+    let o = null; try { o = m ? (window.__mixJ || JSON.parse)(m[0]) : null; } catch (e) { o = null; }
     if (!o || !Array.isArray(o.items)) throw new Error('這次沒整理好');
     const seen = new Set(), items = [];
     o.items.forEach(it => { const i = +it.seg; const s = l.segs[i]; if (!s || seen.has(i)) return; seen.add(i);
@@ -14650,6 +14669,26 @@ const VoiceSwap=(()=>{let want=false,iv=0,t0=0;
     idle(){if(want)setTimeout(go,50);},get pending(){return want;}};})();
 Player.idle=()=>VoiceSwap.idle();
 function accentLine(a){return '';}  /* 他要 Gemini 原本的聲音：不給任何口音／發音指示 */
+const MicKeep=(()=>{let iv=0,busy=false,n=0,nextT=0,sus=0,susTold=false,mut=0,mutTold=false,lost=0;
+  const now=()=>performance.now(),quiet=()=>{try{return !!(window.__quiet&&__quiet.on);}catch(e){return false;}},say=(t,ms)=>{try{window.__triHint&&window.__triHint(t,ms);}catch(e){}},
+    log=(t,b)=>{try{Ev.add('麥克風',t);}catch(e){}try{window.__mixBr.log('麥克風',t);}catch(e){}};
+  const ask=async()=>{const id=store.get('mic','');try{return await navigator.mediaDevices.getUserMedia({audio:{deviceId:id?{exact:id}:undefined,echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});}
+    catch(e){if(e.name==='OverconstrainedError'||e.name==='NotFoundError')return await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});throw e;}};
+  async function reopen(){if(busy)return;busy=true;const my=actx;
+    try{const st=await ask();if(!wantLive||actx!==my||!my||quiet()){st.getTracks().forEach(t=>t.stop());return;}
+      const node=my.createMediaStreamSource(st);try{srcN&&srcN.disconnect();}catch(e){}stream=st;srcN=node;node.connect(proc);log('斷掉 '+((now()-lost)/1000).toFixed(1)+' 秒後接回來了');say('麥克風接回來了，可以繼續說',2500);n=0;lost=0;}
+    catch(e){n++;nextT=now()+Math.min(8000,500*Math.pow(2,n));if(n===1||n%5===0)log('接不回來（'+e.name+'），再試',true);if(n>=2)say(e.name==='NotAllowedError'?'麥克風被關掉了，請重新允許':'麥克風被別的程式用走了，正在等它還回來',9000);}
+    finally{busy=false;}}
+  function tick(){if(!wantLive||!actx){clearInterval(iv);iv=0;return;}if(document.hidden)return;
+    if(actx.state!=='running'&&actx.state!=='closed'){if(!sus){sus=now();log('聲音被系統暫停（'+actx.state+'）',true);}try{const p=actx.resume();p&&p.catch&&p.catch(()=>{});}catch(e){}if(now()-sus>2000&&!susTold){susTold=true;say('聲音被系統暫停了，點一下畫面就會繼續',20000);}}
+    else if(sus){const gap=now()-sus;log('聲音恢復了（停了 '+(gap/1000).toFixed(1)+' 秒）');try{const L=window.__triLive;if(L&&L.playEnd>sus)L.playEnd+=gap;}catch(e){}if(susTold)say('',1);sus=0;susTold=false;}
+    if(quiet()||!proc||!stream)return;const t=stream.getAudioTracks()[0];if(!t)return;
+    if(t.readyState==='ended'){if(!lost){lost=now();log('麥克風斷了',true);}if(now()>=nextT)reopen();}
+    else if(t.muted){if(!mut)mut=now();else if(now()-mut>1500&&!mutTold){mutTold=true;log('系統把麥克風靜音了',true);say('麥克風被別的程式用走了，結束後會自動接回來',20000);}}
+    else{if(mutTold){log('麥克風恢復了');say('麥克風接回來了，可以繼續說',2500);}mut=0;mutTold=false;}}
+  addEventListener('pointerdown',()=>{if(wantLive&&actx&&actx.state!=='running'&&actx.state!=='closed')try{actx.resume();}catch(e){}},true);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&wantLive)setTimeout(tick,60);});
+  return {on(){let off=false;try{off=localStorage.getItem('mixa_mickeep')==='0';}catch(e){}if(off)return;clearInterval(iv);n=0;nextT=0;sus=0;susTold=false;mut=0;mutTold=false;lost=0;iv=setInterval(tick,500);}};})();
 async function openMic(){if(window.__quiet&&__quiet.on){stream=null;try{actx=new AudioContext({latencyHint:'balanced'});}catch(e){actx=new AudioContext();}pctx=actx;try{await actx.resume();}catch(e){}outNode=null;await Player.init(actx);try{Ev.add('語音鍵','安靜模式：只開播放')}catch(e){}return;}
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:store.get('mic','')?{exact:store.get('mic','')}:undefined,echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});}
   catch(e){if(e.name==='OverconstrainedError'||e.name==='NotFoundError')stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});else throw e;}
@@ -15059,7 +15098,7 @@ document.head.appendChild(st);
     if(lv==='cam'){/* 第二層：直接用上傳選單裡的三顆（拍照、相簿、檔案），外加返回 */
       it.push(['back','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>','返回']);
       document.querySelectorAll('#v15sheet button[data-u]').forEach(b=>{const sv=b.querySelector('svg');it.push(['u:'+b.dataset.u,sv?sv.outerHTML:'',b.textContent.trim()]);});}else{
-    const kbb=bar('打字問');if(kbb&&!B.classList.contains('agnv'))it.push(['type',kbb.innerHTML,'打字']);const cam=bar('拍照或上傳');if(cam)it.push(['cam',cam.innerHTML,'拍照或上傳']);
+    const kbb=bar('打字問');if(kbb&&!B.classList.contains('agnv'))it.push(['type',kbb.innerHTML,'打字']);if(bar('拍照或上傳'))document.querySelectorAll('#v15sheet button[data-u]').forEach(b=>{const sv=b.querySelector('svg');it.push(['u:'+b.dataset.u,sv?sv.outerHTML:'',b.textContent.trim()]);});
     if(0)document.querySelectorAll('#agModes button').forEach((b,i)=>{if(i===0&&cam)return;it.push(['m'+i,(b.querySelector('svg')||{}).outerHTML||'',(b.querySelector('span')||b).textContent]);});
     const ch=0&&bar('對話紀錄');if(ch)it.push(['chat',ch.innerHTML,'對話紀錄']);const mn=bar('科目與設定');if(mn)it.push(['menu',mn.innerHTML,'科目與設定']);}
     h+='<div class="gr">'+it.map((x,i)=>'<button type="button" data-a="'+x[0]+'" style="--i:'+i+'">'+x[1]+'<span>'+x[2].replace(/[<&]/g,'')+'</span></button>').join('')+'</div>';m.innerHTML=h;
@@ -15826,7 +15865,7 @@ const SBV=(()=>{
     opt:[/稜鏡|色散|狹縫|繞射|偏振|彩虹|三原色|色光|色彩混合|透視/,
       '• 光與色彩：prism、rainbow 只寫種類；{"kind":"single_slit","a":0.1,"lambda":600}；{"kind":"polarization","angle":60}；{"kind":"color_mixing","type":"rgb|cmy"}；{"kind":"perspective","type":"two_point"}。\n'],
     bio3:[/DNA|複製叉|酵素|酶|腎元|食物[鏈網]|肌肉|骨骼|病毒|細菌|花的|雄蕊|雌蕊|蛋白質|抗體|抗原|免疫|動作電位|心電圖|焰色|層析|岩石循環|岩漿岩|沉積岩|等高線地形|土壤|颱風|氣旋|食物金字塔|人口金字塔/i,
-      '• 生物、地科、化學實驗：只寫種類就好的有 dna enzyme synapse nephron muscle skeleton virus bacteria flower protein_structure immune action_potential ecg flame_test chromatography rock_cycle soil_layers typhoon food_pyramid；{"kind":"plate_boundary","type":"convergent|divergent|transform"}；{"kind":"food_web","links":[["草","兔"],["兔","狐狸"]]}；{"kind":"topographic_map","peaks":[{"h":800,"name":"甲山"}]}；{"kind":"population_pyramid","ages":["0-14","15-64","65+"],"male":[12,70,18],"female":[11,68,21]}。\n'],
+      '• 生物、地科、化學實驗：只寫種類就好的有 dna（雙股）dna_replication（複製叉，會動）enzyme synapse nephron muscle skeleton virus bacteria flower protein_structure immune action_potential ecg flame_test chromatography rock_cycle soil_layers typhoon food_pyramid；{"kind":"plate_boundary","type":"convergent|divergent|transform"}；{"kind":"food_web","links":[["草","兔"],["兔","狐狸"]]}；{"kind":"topographic_map","peaks":[{"h":800,"name":"甲山"}]}；{"kind":"population_pyramid","ages":["0-14","15-64","65+"],"male":[12,70,18],"female":[11,68,21]}。\n'],
     econ:[/\bGDP\b|生產可能|景氣循環|會計|借方|貸方|分錄|T ?字帳|折現|淨現值|\bNPV\b|複利|賽局|囚犯困境|納許/i,
       '• 經濟與會計：{"kind":"gdp","C":60,"I":20,"G":15,"X":5}；{"kind":"ppf","x":"奶油","y":"大砲"}；business_cycle；{"kind":"t_account","name":"現金","debit":[100,50],"credit":[30]}；{"kind":"npv","rate":10,"flows":[-100,50,60,70]}；{"kind":"compound_interest","P":10000,"r":5,"n":10}；{"kind":"payoff_matrix","players":["甲","乙"],"rows":["合作","背叛"],"cols":["合作","背叛"],"values":[["3,3","0,5"],["5,0","1,1"]]}。\n'],
     misc:[/平仄|朝代|句子結構|五線譜|簡譜|音符|節奏|拍號|鋼琴|西洋棋/,
@@ -16030,7 +16069,50 @@ const SBV=(()=>{
   const waitReady=()=>new Promise(r=>{const t0=T();const f=()=>{if(ready||T()-t0>15000)r();else setTimeout(f,60);};f();});
   const engCmd=(cmd,spec)=>{if(cmd==='extend'){if(extPend){extPend.spec=spec;return extPend.p;}const o={spec};o.p=engQ.then(()=>{extPend=null;return rpc('extend',o.spec);});extPend=o;engQ=o.p.catch(()=>{});return o.p;}
     extPend=null;const p=engQ.then(()=>rpc(cmd,spec));engQ=p.catch(()=>{});return p;};
-  function parseAll(t){t=t.replace(/```\w*|```/g,'');const b=t.lastIndexOf('}');const re=/\{\s*"/g;let m;while((m=re.exec(t))){try{return JSON.parse(t.slice(m.index,b+1));}catch(e){}}
+  /* 12/22 夜：AI 手寫的 JSON 偶爾有小錯。LaTeX 少一個反斜線（\sqrt、\frac）、念稿裡有沒跳脫的引號、尾巴多一個逗號、數字寫成 1/2、少一個 }…
+     以前只要一處錯，那一格就整格丟掉：聲音照講、那格沒圖，而且後面每一格的圖都提早一格（格數對不上）；寫完那次整份讀不了，問題和路線也一起掉。
+     這裡在讀之前先整理一次：沒錯的內容一字不動；半路寫到一半的也能用（邊寫邊念、邊畫都走這裡）。 */
+  const TEXC='alpha|approx|angle|bar|beta|begin|bf|big|bigg|bigl|bigr|binom|bmatrix|bmod|boldsymbol|bot|bowtie|boxed|bullet|backslash|because|breve|bigcup|bigcap|bigoplus|flat|forall|frac|frown|fbox|nabla|natural|ne|nearrow|neg|neq|newline|nleq|ngeq|nmid|nolimits|nonumber|not|notin|nparallel|nu|nwarrow|rangle|rbrace|rbrack|rceil|rfloor|rho|right|rightarrow|rightleftharpoons|rightharpoonup|rm|rVert|rvert|tan|tanh|tau|tbinom|text|textbf|textit|textrm|textcolor|tfrac|therefore|theta|tilde|times|tiny|to|top|triangle|triangleq|triangledown'.split('|');
+  const TEXS=new Set(TEXC);let CJ=['',''];
+  /* \nu、\ne 也可能是「換行＋變數 u、e」：這份裡別的 LaTeX 也少了反斜線才當成 ν、≠ */
+  const TEXB=/(?:^|[^\\])\\(?:[ac-egh-mo-qsv-zA-Z(\[{,;]|frac|theta|times|text|beta|rho|right)/;
+  function cleanJ(t){t=String(t||'');if(CJ[0]===t)return CJ[1];let r=t;try{r=cleanJ0(t);}catch(e){}CJ=[t,r];return r;}
+  function cleanJ0(t){const i0=t.search(/\{\s*"/);if(i0<0)return t;const n=t.length,st=[];let o=t.slice(0,i0),i=i0;
+    /* 這個引號是字串結尾嗎：後面要接 : , } ]，而且逗號後面要像是下一個值或下一個欄位 */
+    const last=()=>{let k=o.length;while(k&&/\s/.test(o[k-1]))k--;return k?o[k-1]:'';},cutC=()=>{let k=o.length;while(k&&/\s/.test(o[k-1]))k--;if(o[k-1]===',')o=o.slice(0,k-1)+o.slice(k);};
+    const isEnd=(j,q)=>{let k=j+1;while(k<n&&/\s/.test(t[k]))k++;if(k>=n)return true;const c=t[k];if(c===':'||c==='}'||c===']')return true;if(c==='/'&&t[k+1]==='/')return true;if(c==='"'&&st[st.length-1]==='{'&&/^"\w{1,20}"\s*:/.test(t.slice(k,k+30)))return true;/* 兩個欄位中間少逗號 */if(c!==',')return false;
+      k++;while(k<n&&/\s/.test(t[k]))k++;if(k>=n)return true;if(st[st.length-1]==='{')return /^(["'“}]|\{\s*"|\/\/)/.test(t.slice(k,k+8))&&(!/["'“]/.test(t[k])||/^["'“][\w\u4e00-\u9fff -]*(["'”]\s*(:|$)|$)/.test(t.slice(k,k+40)));return /^(["'“\]{[]|-?[\d.]|true|false|null|\/\/)/i.test(t.slice(k,k+6));};
+    while(i<n){const c=t[i];
+      if(c==='"'||c==='“'||(c==="'"&&/[:,[{]/.test(last()))){const q=c==='“'?'”':c;if(/[^:,[{]/.test(last()))o+=',';o+='"';i++;let shut=false;
+        while(i<n){const d=t[i];
+          if(d==='\\'){const x=t[i+1];if(x===undefined)return o;
+            if(x==='"'||x==='\\'||x==='/'){o+=d+x;i+=2;continue;}
+            if(x==='u'){const h=t.slice(i+2,i+6);if(/^[0-9a-fA-F]{4}$/.test(h)){o+=t.slice(i,i+6);i+=6;continue;}if(i+6>n&&/^[0-9a-fA-F]*$/.test(h))return o;}
+            if(/[bfnrt]/.test(x)){const w=/^[a-zA-Z]+/.exec(t.slice(i+1,i+22))[0];if(i+1+w.length>=n&&w.length>1&&TEXC.some(z=>z.startsWith(w)))return o;
+              if(!TEXS.has(w)||(w==='nu'||w==='ne')&&!TEXB.test(t)){o+=d+x;i+=2;continue;}}
+            o+='\\\\';i++;continue;}
+          if(d===q||(q!=='"'&&d==='"'&&q==='”')){if(d!==q||isEnd(i,q)){o+='"';i++;shut=true;break;}o+=d==='"'?'\\"':d;i++;continue;}
+          if(d==='\n'){o+='\\n';i++;continue;}if(d==='\r'){i++;continue;}if(d==='\t'){o+=' ';i++;continue;}
+          o+=d==='"'?'\\"':d;i++;}
+        if(!shut)return o;continue;}
+      if(c==='/'&&t[i+1]==='/'){const e=t.indexOf('\n',i);if(e<0)return o;i=e;continue;}
+      if(c==='{'||c==='['){const p=last();
+        if(c==='{'&&p===','&&st[st.length-1]==='{'&&st.includes('[')){cutC();while(st[st.length-1]==='{'){o+='}';st.pop();}o+=',';}
+        else if((p==='}'||p===']')&&st[st.length-1]==='[')o+=',';
+        st.push(c);o+=c;i++;continue;}
+      if(c==='}'||c===']'){if(c==='}'&&st[st.length-1]!=='{'){i++;continue;}if(c===']'&&!st.includes('[')){i++;continue;}
+        cutC();if(c===']')while(st[st.length-1]==='{'){o+='}';st.pop();}st.pop();o+=c;i++;if(!st.length)break;continue;}
+      if(/[\s,:]/.test(c)){o+=c;i++;continue;}
+      const w=/^[^,}\]\n"]+/.exec(t.slice(i));if(!w){o+=c;i++;continue;}let v=w[0];i+=v.length;if(i>=n){o+=v;continue;}
+      if(last()===':'||st[st.length-1]==='['){const x=v.trim();
+        if(!/^(true|false|null|-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?)$/.test(x)){if(/^true$/i.test(x))v='true';else if(/^false$/i.test(x))v='false';else if(/^(none|null|undefined|nan)$/i.test(x))v='null';
+          else if(/^[\d.eE\s+\-*/()πpi]+$/.test(x)&&/\d|π|pi/.test(x)){let z=NaN;try{z=Function('return ('+x.replace(/π|\bpi\b/g,'Math.PI').replace(/(^|[^\d.])0+(?=\d)/g,'$1')+')')();}catch(e){}v=isFinite(z)?String(z):JSON.stringify(x);}
+          else v=JSON.stringify(x);}}
+      o+=v;}
+    return o;}
+  /* 其他請 AI 回 JSON 的地方（精華影片、學習檔案、排課、講義切題、工具參數）：先照原樣讀，讀不了才修 */
+  const mixJ=window.__mixJ=t=>{try{return JSON.parse(t);}catch(e){return JSON.parse(cleanJ(t));}};
+  function parseAll(t){t=t.replace(/```\w*|```/g,'');{const c=cleanJ(t),b0=c.lastIndexOf('}'),i0=c.search(/\{\s*"/);if(i0>=0&&b0>i0)try{const o=JSON.parse(c.slice(i0,b0+1));if(c.slice(i0)!==t.slice(i0,i0+c.length-i0))log('MIX A','分鏡的 JSON 有小錯，已修好');return o;}catch(e){}}const b=t.lastIndexOf('}');const re=/\{\s*"/g;let m;while((m=re.exec(t))){try{return JSON.parse(t.slice(m.index,b+1));}catch(e){}}
     const a=t.indexOf('{');if(a>=0)try{const o=JSON.parse(fixJ(t.slice(a)));log('MIX A','分鏡的括號多寫或漏寫，已修好');return o;}catch(e){}throw new Error('回傳的不是 JSON');}
   /* 12/22 真模型實測抓到：一格寫完偶爾多一個 }（…]}}}},{"say"…），以前整段 JSON 就讀不了、後面的格全丟 → 聲音照講、畫面停在第一格。
      照括號配對修：多的收尾丟掉，漏的補上。 */
@@ -16041,11 +16123,13 @@ const SBV=(()=>{
       else if(c===']'){if(!st.includes('['))continue;while(st[st.length-1]==='{'){o+='}';st.pop();}st.pop();}
       o+=c;if(!st.length)break;}
     return o;}
-  function scan(t){const out={title:'',frames:[]};const mt=t.match(/"title"\s*:\s*"((?:[^"\\]|\\.)*)"/);if(mt)try{out.title=JSON.parse('"'+mt[1]+'"');}catch(e){}
+  function scan(t){t=cleanJ(t);const out={title:'',frames:[]};const mt=t.match(/"title"\s*:\s*"((?:[^"\\]|\\.)*)"/);if(mt)try{out.title=JSON.parse('"'+mt[1]+'"');}catch(e){}
     const fi=t.search(/"frames"\s*:\s*\[/);if(fi<0)return out;let i=t.indexOf('[',fi)+1,d=0,s=-1,ins=false,esc=false;
     for(;i<t.length;i++){const c=t[i];if(ins){if(esc)esc=false;else if(c==='\\')esc=true;else if(c==='"')ins=false;continue;}
-      if(c==='"')ins=true;else if(c==='{'||c==='['){if(d===0&&c==='{')s=i;d++;}else if(c==='}'&&d===0)continue;/* 兩格之間多的 }：略過，見 fixJ */else if(c==='}'||c===']'){d--;if(d===0&&c==='}'&&s>=0){try{out.frames.push(JSON.parse(t.slice(s,i+1)));}catch(e){}s=-1;}if(d<0)break;}}
+      if(c==='"')ins=true;else if(c==='{'||c==='['){if(d===0&&c==='{')s=i;d++;}else if(c==='}'&&d===0)continue;/* 兩格之間多的 }：略過，見 fixJ */else if(c==='}'||c===']'){d--;if(d===0&&c==='}'&&s>=0){{const fs=t.slice(s,i+1);let f=null;try{f=JSON.parse(fs);}catch(e){/* 還是讀不了：這格留著念稿、不換圖，後面的格才不會錯位 */const m=fs.match(/"say"\s*:\s*"((?:[^"\\]|\\.)*)"/);if(m)try{f={say:JSON.parse('"'+m[1]+'"'),show:{}};}catch(x){f={say:m[1],show:{}};}}if(f)out.frames.push(f);}s=-1;}if(d<0)break;}}
     return out;}
+  /* 只有圖、沒有 say 的一格：以前整格不要（圖就沒了）→ 併到下一格一起出現 */
+  const noSay=(f,a)=>{if(!f||typeof f!=='object')return f;if(typeof f.say!=='string'){if(f.show&&typeof f.show==='object')a.pendS=Object.assign({},a.pendS,f.show);return f;}if(a.pendS){f.show=Object.assign({},a.pendS,f.show);a.pendS=null;}return f;};
   const okFrame=f=>f&&typeof f==='object'&&typeof f.say==='string';
   const hash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return 'k'+(h>>>0).toString(36);};
   /* 依科目＋這次要畫的內容挑相關的 Kinema 學科包（只挑專業學科；學畫畫、語文、歷史等交給分鏡引擎自己的面板） */
@@ -16274,7 +16358,7 @@ const SBV=(()=>{
       if(ov.style.display==='none'){ov.style.display='block';try{Idle.hide();}catch(e){}}place();}catch(e){log('MIX A','題目原文面板失敗：'+String(e&&e.message||e).slice(0,40));}}
   window.__mixQorig=()=>MAT.pin<0?null:{i:MAT.pin,t:MAT.items[MAT.pin].t};
   const matReset=()=>{MAT.src='';MAT.items=[];MAT.cur=0;MAT.on=false;MAT.t=0;MAT.pin=-1;MAT.idle=0;olDraw();qDraw();};
-  const jsonOf=t=>{t=String(t||'').replace(/```\w*|```/g,'');const i=t.indexOf('{'),j=t.lastIndexOf('}');return JSON.parse(t.slice(i,j+1));};
+  const jsonOf=t=>{t=String(t||'').replace(/```\w*|```/g,'');const i=t.indexOf('{'),j=t.lastIndexOf('}');return mixJ(t.slice(i,j+1));};
   const nsp=t=>String(t||'').replace(/[\s　]/g,'');
   function matSet(items,src,append){items=items.filter(x=>x&&x.x&&String(x.x).trim()).slice(0,60);if(!items.length)return;
     if(append&&MAT.items.length){MAT.items=MAT.items.concat(items).slice(0,80);}else{MAT.items=items;MAT.cur=0;MAT.on=false;MAT.pin=-1;MAT.idle=0;}
@@ -16376,7 +16460,7 @@ const SBV=(()=>{
       try{if(!exprOk(body.replace(/\^/g,'**'),new Set((String(vs||'').match(/const (\w+)=/g)||[]).map(x=>x.slice(6,-1)))))throw 0;const val=new Function(HELP+'return (()=>{'+(vs||'')+'return ('+body.replace(/\^/g,'**')+');})();')();if(typeof val!=='number'||!isFinite(val))throw 0;out+=dg!=null?val.toFixed(dg):(+val.toPrecision(4)).toString();}catch(e){}
       i=k;}
     return out;}
-  function says(a,text){if(!a.h)return;const fi=text.search(/"frames"\s*:\s*\[/);if(fi<0)return;SAYRE.lastIndex=fi;let m,k=0;
+  function says(a,text){if(!a.h)return;text=cleanJ(text);const fi=text.search(/"frames"\s*:\s*\[/);if(fi<0)return;SAYRE.lastIndex=fi;let m,k=0;
     while((m=SAYRE.exec(text))){const raw=unq(m[1]),done=!!m[2];let full=raw.includes('{')?calcSay(raw.replace(/\{(?!=)[^}]*$/,''),varsOf(text,m.index)):raw;if(!done)full=full.replace(/\{[^}]*$/,'');const had=a.said[k]||'';
       if(full.length>had.length&&full.startsWith(had)){a.h.say(k,full.slice(had.length));a.said[k]=full;}
       if(!done)break;k++;}
@@ -16450,10 +16534,10 @@ const SBV=(()=>{
       const qk=quick(job,img);tlog('思考',qk?(Q55()?'不先想，直接講（':'少想一點（')+qk+'）':'先想再講');
       for(let tryN=0;tryN<2;tryN++){let seen=0;const q1=qk&&!tryN,m1=q1&&Q55()?S55:S56;
         try{if(!job.fine){warmT=T();warmM=m1;}const pf=!tryN&&!job.fine&&!img?pfTake(job,prevA,user2):null;if(pf)a.pf=1;const call=o=>raceCall(o,a,pf);const r=await call({meta:(A.meta={}),system:sbSys(AP+FIRST+(h?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE),kinSec(a.kids)+genx(gxTxt(A.q)),matSys(stu)).concat(q1&&m1===S56?[{type:'text',text:QUICK}]:[]),messages:[{role:'user',content}],m:m1,effort:job.fine?'medium':'low',max_tokens:job.fine?9000:6000,timeout:job.fine?120000:60000,task:'sbdraw',
-            onText:(d,text)=>{if(A!==a)return;if(!a.matQ){const mq=String(text||'').match(/"mat_q"\s*:\s*(\d+)\s*[,}]/);if(mq)matQ(mq[1],a);}says(a,String(text||''));const s=scan(String(text||''));if(s.title)A.title=s.title;while(seen<s.frames.length){const f=s.frames[seen++];if(okFrame(f)){if(!A.f0)A.f0=T();A.frames.push({raw:tag(f,a)});push(my);}}}});
+            onText:(d,text)=>{if(A!==a)return;if(!a.matQ){const mq=String(text||'').match(/"mat_q"\s*:\s*(\d+)\s*[,}]/);if(mq)matQ(mq[1],a);}says(a,String(text||''));const s=scan(String(text||''));if(s.title)A.title=s.title;while(seen<s.frames.length){const f=noSay(s.frames[seen++],a);if(okFrame(f)){if(!A.f0)A.f0=T();A.frames.push({raw:tag(f,a)});push(my);}}}});
           if(A!==a)return;
           says(a,String(r&&r.text||''));
-          try{const sp=parseAll(String(r&&r.text||''));olTake(sp,a);planRelease();matTake(sp,a);paceTake(sp);rxTake(sp,a);if(typeof sp.ask==='string'&&sp.ask.trim()&&!a.askSaid&&a.h&&a.said.length){a.askSaid=sp.ask.trim();try{a.h.say(a.said.length-1,(/[。！？!?]$/.test(a.said[a.said.length-1]||'')?'':'。')+a.askSaid);}catch(e){}log('MIX A','問題在其他欄位後面，補念');}if(sp.wait===true||sp.hangup===true)a.wait=true;if(sp.hangup===true)a.hang=true;if(sp.video===true&&!a.vid){a.vid=1;log('MIX A','學生要做成影片：開始整理');setTimeout(()=>{try{window.__mixLesson&&window.__mixLesson.now();}catch(e){}},1200);}if(sp.title)A.title=sp.title;(sp.frames||[]).slice(seen).forEach(f=>{if(okFrame(f))A.frames.push({raw:tag(f,a)});});push(my);}catch(e){if(!A.frames.length)throw e;}
+          try{const sp=parseAll(String(r&&r.text||''));olTake(sp,a);planRelease();matTake(sp,a);paceTake(sp);rxTake(sp,a);if(typeof sp.ask==='string'&&sp.ask.trim()&&!a.askSaid&&a.h&&a.said.length){a.askSaid=sp.ask.trim();try{a.h.say(a.said.length-1,(/[。！？!?]$/.test(a.said[a.said.length-1]||'')?'':'。')+a.askSaid);}catch(e){}log('MIX A','問題在其他欄位後面，補念');}if(sp.wait===true||sp.hangup===true)a.wait=true;if(sp.hangup===true)a.hang=true;if(sp.video===true&&!a.vid){a.vid=1;log('MIX A','學生要做成影片：開始整理');setTimeout(()=>{try{window.__mixLesson&&window.__mixLesson.now();}catch(e){}},1200);}if(sp.title)A.title=sp.title;(sp.frames||[]).slice(seen).forEach(f=>{f=noSay(f,a);if(okFrame(f))A.frames.push({raw:tag(f,a)});});push(my);}catch(e){if(!A.frames.length)throw e;}
           if(A.frames.length)break;throw new Error('沒有任何一格');
         }catch(e){if(A!==a)return;log('MIX A','寫分鏡出錯（'+String(e.message||e).slice(0,40)+'）'+(tryN||A.frames.length?'':'，重寫一次'));if(tryN||A.frames.length){if(!A.frames.length)try{GT.status('動畫沒畫成功','err');setTimeout(()=>{try{GT.status('');}catch(x){}},5000);}catch(x){}break;}}}
       covAdd(a);A.done=true;V15.drawDoneT=Date.now();if(a.h)try{a.h.end({ok:a.frames.length>0,n:a.frames.length,text:a.said.join(' ')+(a.askSaid?' '+a.askSaid:''),ask:a.askSaid||'',wait:!!a.wait,hangup:!!a.hang});}catch(e){}log('MIX A','寫完 '+((T()-A.t0)/1000).toFixed(1)+' 秒（'+A.frames.length+' 格）');try{GT.status('');}catch(e){}
@@ -17020,7 +17104,7 @@ async function start(){
   if(!store.get('key','')){openSettings();return;}
   wantLive=true;Claude.begin();hint(window.__quiet&&__quiet.on?'連線中…':'開啟麥克風…');try{Ev.add('語音鍵','按下');}catch(e){}
   try{await openMic();}catch(e){wantLive=false;hint({NotAllowedError:'麥克風被拒絕：點網址列左邊圖示改成允許',NotReadableError:'麥克風被別的程式占用，先關掉它再試'}[e.name]||'麥克風打不開：'+e.name);stopAll();return;}
-  try{Ev.add('語音鍵','麥克風開了');}catch(e){}try{Lean.reset();}catch(e){}hint('連線中，可以直接開始說');handle=null;store.set('gm_fb','');connect();
+  MicKeep.on();try{Ev.add('語音鍵','麥克風開了');}catch(e){}try{Lean.reset();}catch(e){}hint('連線中，可以直接開始說');handle=null;store.set('gm_fb','');connect();
 }
 function stopAll(){try{window.__commAudio&&__commAudio(false);}catch(e){}try{window.__flow&&__flow.drop();}catch(e){}try{Pre.reset();}catch(e){}try{GT.stop();}catch(e){}try{AEC.teardown();}catch(e){}if(wantLive)Claude.end();wantLive=false;live=false;document.body.classList.remove('live','ai');stopPlay();try{ws&&ws.close(1000);}catch(e){}ws=null;try{stream&&stream.getTracks().forEach(t=>t.stop());}catch(e){}try{actx&&actx.close();if(pctx&&pctx!==actx)pctx.close();}catch(e){}Player.reset();actx=pctx=null;stream=null;setBars(0);}
 $('vbtn').onclick=()=>{if(wantLive){stopAll();hint('按一下開始，問什麼都可以');}else start();};window.__voiceOn=()=>wantLive;window.__voiceStop=msg=>{if(!wantLive)return false;stopAll();hint(msg||'按一下開始，問什麼都可以');return true;};window.__voiceGain=g=>{try{Player.duck(g);}catch(e){}};
@@ -20286,7 +20370,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
 
   /* ---------- AI：聽懂學生的回答、排內容 ---------- */
   async function ask(system, user, max) { const r = await window.__mixBr.claude({ model: M, max_tokens: max, system: [{ type: 'text', text: system }], messages: [{ role: 'user', content: user }] });
-    const t = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join(''), m = t.match(/\{[\s\S]*\}/); if (!m) throw new Error('沒有 JSON'); return JSON.parse(m[0]); }
+    const t = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join(''), m = t.match(/\{[\s\S]*\}/); if (!m) throw new Error('沒有 JSON'); return (window.__mixJ || JSON.parse)(m[0]); }
   const availText = a => { const g = {}; Object.keys(X.okAvail(a)).forEach(k => { const v = a[k], s = v.t + ' 上 ' + v.min + ' 分鐘'; (g[s] = g[s] || []).push(k); }); return Object.keys(g).map(s => '週' + g[s].sort((x, y) => (+x || 7) - (+y || 7)).map(d => X.WK[d]).join('、') + ' ' + s).join('；'); };
   const facts = () => '今天：' + X.ymd(now()) + '（星期' + X.WK[new Date().getDay()] + '）\n考試日期：' + (P.exam || '還不知道') + (P.noExam ? '（沒有考試，這是自己訂的結束日）' : '') + '\n科目：' + (P.subject || '還不知道') + '\n範圍：' + (P.scope || '還不知道') + '\n程度：' + (P.level || '還不知道') + '\n有空的時間：' + (P.avail ? availText(P.avail) : '還不知道') + (P.off.length ? '\n不能上課的日子：' + P.off.join('、') : '');
   const HEAR = `你幫家教老師把學生說的話整理成排課資料。學生的話是語音辨識的文字，可能有同音錯字，照上下文推回正確的詞。只輸出 JSON，只放學生這次有說到的欄位，沒說到的不要寫、不要猜：
@@ -20329,13 +20413,15 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   #ntt input{box-sizing:border-box;height:48px;padding:0 16px;border-radius:24px;border:1.5px solid color-mix(in srgb,var(--ink,#111) 22%,transparent);background:transparent;color:inherit;font:inherit;color-scheme:light dark;margin:0}#ntt input:focus{outline:0;border-color:var(--ink,#111)}
   #ntt form{display:flex;gap:10px;align-items:center;margin-top:auto;padding-top:12px}#ntt form input{flex:1;min-width:0}#ntt form button{flex:none;height:48px;border-radius:24px}#ntt form .mic{width:48px;padding:0}
   #ntt.hear .mic{background:#e5533d;color:#fff;box-shadow:none}#ntt.nomic .mic{display:none}
-  #ntt .days{gap:6px;flex-wrap:nowrap}#ntt .days button{flex:0 1 44px;min-width:0;padding:0}#ntt .got{display:flex;flex-direction:column;gap:4px;font-size:15px;opacity:.68}
+  #ntt .days{gap:6px;flex-wrap:nowrap}#ntt .days button{flex:0 1 44px;min-width:0;padding:0}#ntt .got{display:flex;flex-wrap:wrap;gap:8px}#ntt .got button{min-width:0;max-width:100%;font-weight:500;padding:0 14px}#ntt .got span{overflow:hidden;text-overflow:ellipsis}#ntt .got svg{flex:none;width:15px;height:15px;opacity:.55}
+  #ntt form:has(input:placeholder-shown) .p{display:none}   /* 還沒打字就不放「送出」，不跟上面的選項搶 */
+  #ntt .ln{display:block;height:2px;border-radius:1px;background:var(--gdLn,currentColor);transform-origin:0 50%;animation:nttLn 3s cubic-bezier(.2,.7,.3,1) both}#ntt .ln.lg{animation-duration:20s}@keyframes nttLn{from{transform:scaleX(0)}to{transform:scaleX(1)}}
   #ntt ol{list-style:none;margin:0;padding:0}#ntt li{display:grid;grid-template-columns:104px 1fr;grid-template-rows:auto 1fr;gap:2px 16px;padding:14px 0;border-top:1px solid color-mix(in srgb,var(--ink,#111) 12%,transparent)}#ntt li time{font-size:14px;opacity:.68;font-variant-numeric:tabular-nums;padding-top:2px;grid-row:1/3}#ntt li b{font-weight:600}#ntt li small{grid-column:2;font-size:14px;opacity:.68}#ntt li.done{opacity:.45}#ntt li.bad time{color:#c2402b;opacity:1}
   #nttEnd{position:fixed;left:0;right:0;margin:0 auto;z-index:60;box-sizing:border-box;width:fit-content;max-width:calc(100vw - 24px);display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;justify-content:center;padding:12px 14px;border-radius:26px;background:var(--pane,#fff);color:var(--ink,#111);box-shadow:0 8px 30px rgba(0,0,0,.16),inset 0 0 0 1px rgba(127,127,127,.25);font:15px/1.4 "Noto Sans TC","PingFang TC",system-ui,sans-serif}#nttEnd b{font-weight:600;padding:0 8px}html body #nttEnd button{all:unset;box-sizing:border-box;height:44px;padding:0 18px;border-radius:22px;font-weight:600;white-space:nowrap;cursor:pointer;display:inline-flex;align-items:center;box-shadow:inset 0 0 0 1.5px rgba(127,127,127,.4)}html body #nttEnd button.p{background:var(--ink,#111);color:var(--pane,#fff);box-shadow:none}
-  @media(max-width:560px){#ntt .in{padding:68px 20px 24px}#ntt .row [type=time]{flex:1 0 100%}#ntt .row:has([type=time]) button{flex:1;padding:0 8px}#ntt h2{font-size:25px}#ntt li{grid-template-columns:86px 1fr;gap:2px 12px}#nttEnd b{flex:1 0 100%;text-align:center}}
-  @media(max-height:480px){html #ntt#ntt .in{padding:16px 76px 16px 24px;gap:10px;justify-content:safe center}html #ntt#ntt h2{font-size:24px}html #ntt#ntt .got{flex-flow:row wrap;gap:2px 16px}html #ntt#ntt form{margin-top:0;padding-top:0}html #ntt#ntt :is(form input,form button){height:46px}html #ntt#ntt form .mic{width:46px}}
-  @media(prefers-reduced-motion:reduce){#ntt{transition:none}}`; document.head.append(css);
-  const I = d => '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>', CAL = I('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/>'), MIC = I('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>');
+  @media(max-width:560px){#ntt:not(.hear) form:has(input:not(:placeholder-shown)) .mic{display:none}#ntt .in{padding:68px 20px 24px}#ntt .row [type=time]{flex:1 0 100%}#ntt .row:has([type=time]) button{flex:1;padding:0 8px}#ntt h2{font-size:25px}#ntt li{grid-template-columns:86px 1fr;gap:2px 12px}#nttEnd b{flex:1 0 100%;text-align:center}}
+  @media(max-height:480px){html #ntt#ntt .in{padding:16px 76px 16px 24px;gap:10px;justify-content:safe center}html #ntt#ntt h2{font-size:24px}html #ntt#ntt form{margin-top:0;padding-top:0}html #ntt#ntt :is(form input,form button){height:46px}html #ntt#ntt form .mic{width:46px}}
+  @media(prefers-reduced-motion:reduce){#ntt{transition:none}#ntt .ln{animation:none}}`; document.head.append(css);
+  const I = d => '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>', CAL = I('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/>'), PEN = I('<path d="M5 19l1-4L16.5 4.5l3 3L9 18z"/>'), MIC = I('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>');
   const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'nttBtn'; btn.innerHTML = CAL + '<span>家教模式</span>'; B.append(btn);
   const el = document.createElement('div'); el.id = 'ntt'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '家教模式'); el.innerHTML = '<div class="in"></div>'; B.append(el);
   const box = el.firstChild; let view = 0, open = false, spokeWay = 'tap';
@@ -20352,29 +20438,32 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
 
   /* ---------- 問四件事 ---------- */
   const need = () => !P.exam || !(X.day0(P.exam) > X.day0(X.ymd(now()))) ? 'exam' : !P.subject || !P.scope ? 'scope' : !P.level ? 'level' : !P.avail ? 'avail' : '';
-  const Q = { exam: ['你什麼時候要考試？', '例如：一月十二號考微積分'], scope: ['這次考哪一科，範圍到哪裡？', '例如：微積分，極限到連鎖律'], level: ['這些內容你現在大概會多少？', '例如：課有上，但題目不太會'], avail: ['你哪幾天有空上課？', '例如：平日晚上八點，一次四十分鐘'] };
-  const got = () => { const a = []; if (P.exam) a.push((P.noExam ? '上到 ' : '考試 ') + X.label(X.day0(P.exam))); if (P.subject) a.push(P.subject + (P.scope ? '：' + P.scope : '')); if (P.level) a.push(P.level); return a.length ? '<div class="got">' + a.map(x => '<span>' + esc(x) + '</span>').join('') + '</div>' : ''; };
+  const Q = { exam: ['你什麼時候要考試？', '例如：一月十二號考微積分'], scope: ['這次考哪一科，範圍到哪裡？', '例如：微積分，極限到連鎖律'], level: ['這些內容你現在大概會多少？', '例如：課有上，但題目不太會'], avail: ['你哪幾天有空上課？', '例如：平日晚上八點'] };
+  const got = () => { const a = []; if (P.exam) a.push(['exam', (P.noExam ? '上到 ' : '考試 ') + X.label(X.day0(P.exam))]); if (P.subject) a.push(['scope', P.subject + (P.scope ? '：' + P.scope : '')]); if (P.level) a.push(['level', P.level]);
+    /* 答過的每一項都能按：按錯、說錯就點它重答，不用整個重來 */
+    return a.length ? '<div class="got">' + a.map(x => '<button type="button" data-fix="' + x[0] + '" aria-label="重選：' + esc(x[1]) + '"><span>' + esc(x[1]) + '</span>' + PEN + '</button>').join('') + '</div>' : ''; };
+  el.addEventListener('click', e => { const b = e.target.closest('[data-fix]'); if (!b) return; deaf(); hush(); spokeWay = 'tap'; const k = b.dataset.fix; if (k === 'exam') { P.exam = ''; P.noExam = 0; } else if (k === 'scope') P.subject = P.scope = ''; else P.level = ''; save(); interview(); });
   function interview(first, sorry) { const k = need(); if (!k) return build(); let q = Q[k][0], h = ''; if (k === 'scope' && P.subject) q = P.subject + '這次考到哪裡？'; if (k === 'scope' && P.noExam) q = P.subject ? P.subject + '想學哪些內容？' : '你想學哪一科，學哪些內容？';
     const day = X.day0(X.ymd(now()));
     if (k === 'exam') h = '<div class="row">' + [[7, '一週後'], [14, '兩週後'], [30, '一個月後']].map(x => '<button type="button" data-d="' + x[0] + '">' + x[1] + '</button>').join('') + '<label class="dt">選日期<input type="date" aria-label="選考試日期" min="' + X.ymd(X.addDays(day, 1)) + '" max="' + X.ymd(X.addDays(day, 365)) + '"></label><button type="button" class="t" data-d="0">沒有考試</button></div>';
     if (k === 'scope' && !P.subject) { let c = []; try { c = (window.__qcats() || []).map(x => String(x.name || '')).filter(Boolean).slice(-6); } catch (e) {} h = '<div class="row">' + c.map(n => '<button type="button" data-s="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div>'; }
     if (k === 'level') h = '<div class="row">' + ['完全沒學過', '課有上，但不太會', '大致會，想複習'].map(x => '<button type="button" data-l="' + x + '">' + x + '</button>').join('') + '</div>';
-    if (k === 'avail') h = '<div class="row days">' + [1, 2, 3, 4, 5, 6, 0].map(d => '<button type="button" aria-pressed="false" aria-label="星期' + X.WK[d] + '" data-w="' + d + '">' + X.WK[d] + '</button>').join('') + '</div><div class="row"><input type="time" aria-label="幾點開始" value="20:00">' + [20, 40, 60].map(m => '<button type="button" data-m="' + m + '"' + (m === 40 ? ' class="sel"' : '') + '>' + m + ' 分鐘</button>').join('') + '</div><div class="row"><button type="button" class="p" data-ok disabled>就這些時間</button></div>';
+    if (k === 'avail') h = '<div class="row days">' + [1, 2, 3, 4, 5, 6, 0].map(d => '<button type="button"' + (d > 0 && d < 6 ? ' class="sel" aria-pressed="true"' : ' aria-pressed="false"') + ' aria-label="星期' + X.WK[d] + '" data-w="' + d + '">' + X.WK[d] + '</button>').join('') + '</div><div class="row"><input type="time" aria-label="幾點開始" value="20:00">' + [20, 40, 60].map(m => '<button type="button" data-m="' + m + '"' + (m === 40 ? ' class="sel"' : '') + '>' + m + ' 分鐘</button>').join('') + '</div><div class="row"><button type="button" class="p" data-ok>就這些時間</button></div>';
     let hear; show(got() + '<h2>' + esc((sorry ? '我沒聽懂。' : '') + q) + '</h2>' + h + barHtml(Q[k][1]), b => { hear = bar(heard);
       b.querySelectorAll('[data-d]').forEach(x => { x.onclick = () => { const n = +x.dataset.d; tap(n ? { exam: X.ymd(X.addDays(day, n)) } : { no_exam: true }); }; });
       const dt = b.querySelector('[type=date]'); if (dt) dt.onclick = () => { try { dt.showPicker(); } catch (e) {} };   /* 空的日期欄顯示 mm/dd/yyyy 看不懂 → 蓋成一顆「選日期」 */
       if (dt) dt.onchange = () => { if (X.day0(dt.value) > day) tap({ exam: dt.value }); };
       b.querySelectorAll('[data-s]').forEach(x => { x.onclick = () => tap({ subject: x.dataset.s }); }); b.querySelectorAll('[data-l]').forEach(x => { x.onclick = () => tap({ level: x.dataset.l }); });
-      if (k === 'avail') { let min = 40; const on = new Set(), ok = b.querySelector('[data-ok]'); b.querySelectorAll('[data-w]').forEach(x => { x.onclick = () => { deaf(); hush(); const d = x.dataset.w, s = !on.has(d); s ? on.add(d) : on.delete(d); x.classList.toggle('sel', s); x.setAttribute('aria-pressed', s); ok.disabled = !on.size; }; }); b.querySelectorAll('[data-m]').forEach(x => { x.onclick = () => { min = +x.dataset.m; b.querySelectorAll('[data-m]').forEach(y => y.classList.toggle('sel', y === x)); }; }); ok.onclick = () => tap({ avail: [...on].map(d => ({ d, t: b.querySelector('[type=time]').value || '20:00', min })) }); } });
+      if (k === 'avail') { let min = 40; const on = new Set(['1', '2', '3', '4', '5']) /* 先選好平日，多數人按一下就好 */, ok = b.querySelector('[data-ok]'); b.querySelectorAll('[data-w]').forEach(x => { x.onclick = () => { deaf(); hush(); const d = x.dataset.w, s = !on.has(d); s ? on.add(d) : on.delete(d); x.classList.toggle('sel', s); x.setAttribute('aria-pressed', s); ok.disabled = !on.size; }; }); b.querySelectorAll('[data-m]').forEach(x => { x.onclick = () => { min = +x.dataset.m; b.querySelectorAll('[data-m]').forEach(y => y.classList.toggle('sel', y === x)); }; }); ok.onclick = () => tap({ avail: [...on].map(d => ({ d, t: b.querySelector('[type=time]').value || '20:00', min })) }); } });
     sayThenHear((first ? '我們先約一下進度。' : sorry ? '不好意思，我沒聽懂。' : '') + q, hear); }
   const tap = j => { deaf(); hush(); spokeWay = 'tap'; take(j); interview(); };
   async function heard(t) { deaf(); busy('「' + t + '」'); const v = view, k = need(); let j = null; try { j = await ask(HEAR, facts() + '\n\n老師剛問：' + (Q[k] || ['這樣排可以嗎？'])[0] + '\n學生說：「' + t.slice(0, 600) + '」', 2500); } catch (e) { log('沒整理成：' + (e.message || e)); } if (v !== view) return;
     /* AI 沒回應時，範圍和程度直接用學生的原話，不卡住 */
     if (!j && k === 'scope' && P.subject) j = { scope: t }; if (!j && k === 'level') j = { level: t }; const ok = take(j); interview(false, !ok); }
-  const busy = (t, s) => show('<h2>' + esc(t) + '</h2><p class="sub" role="status">' + esc(s || '老師在記…') + '</p>');
+  const busy = (t, s, long) => show('<h2>' + esc(t) + '</h2><p class="sub" role="status">' + esc(s || '老師在記…') + '</p><i class="ln' + (long ? ' lg' : '') + '" aria-hidden="true"></i>');
 
   /* ---------- 排好 → 討論 → 定案 ---------- */
-  async function build(redo) { busy('我幫你排進度', '大約要十幾秒'); const v = view; let r; try { r = await makePlan(redo); } catch (e) { log('排進度失敗：' + (e.message || e)); if (v !== view) return; show('<h2>進度沒排成功</h2><p class="sub">你剛才說的都記著，再試一次就好。</p><div class="row"><button type="button" class="p">再試一次</button>' + (P.lessons.length ? '<button type="button" data-o>用原本的進度</button>' : '') + '</div>', b => { b.querySelector('.p').onclick = () => build(redo); const o = b.querySelector('[data-o]'); if (o) o.onclick = () => review(place()); }); return; }
+  async function build(redo) { busy('我幫你排進度', '大約要十幾秒', 1); const v = view; let r; try { r = await makePlan(redo); } catch (e) { log('排進度失敗：' + (e.message || e)); if (v !== view) return; show('<h2>進度沒排成功</h2><p class="sub">你剛才說的都記著，再試一次就好。</p><div class="row"><button type="button" class="p">再試一次</button>' + (P.lessons.length ? '<button type="button" data-o>用原本的進度</button>' : '') + '</div>', b => { b.querySelector('.p').onclick = () => build(redo); const o = b.querySelector('[data-o]'); if (o) o.onclick = () => review(place()); }); return; }
     if (v !== view) return; if (r.none) { const pts = r.none === 'pts'; show(got() + '<h2>' + (pts ? '剩下的額度不夠排一堂課' : '考試前沒有可以上課的時間') + '</h2><p class="sub">' + (pts ? '可以改短每次的時間，或等額度更新再排。' : '換幾天有空的時間，我再排一次。') + '</p><div class="row"><button type="button" class="p">重新選時間</button></div>', b => { b.querySelector('.p').onclick = () => { P.avail = null; P.off = []; save(); interview(); }; }); return; }
     review(r, r.say); }
   const list = () => { const nx = X.next(P); return '<ol>' + P.lessons.slice().sort((a, b) => (b.done ? 1 : 0) - (a.done ? 1 : 0) || (a.review || 0) - (b.review || 0)).map(x => '<li class="' + (x.done ? 'done' : !x.at ? 'bad' : '') + '"' + (x === nx ? ' aria-current="step"' : '') + '><time>' + (x.done ? '上完了' : x.at ? X.label(x.at) + '<br>' + X.hm(x.at) : '排不下') + '</time><b>' + esc(x.t) + '</b><small>' + esc(x.secs.join('、')) + '</small></li>').join('') + '</ol>'; };
@@ -20518,9 +20607,9 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   html.gd body.ux[data-ux=idle] #vbtn#vbtn#vbtn#vbtn .uxR{border-color:rgba(184,140,58,.42)!important;border-width:1.5px!important}
   html.gd body.ux[data-ux=idle] #vbtn#vbtn#vbtn#vbtn .uxR::before{color:#c79c4a!important;border-width:1.5px!important}
   /* 其他圓鈕、膠囊：珍珠白（或墨黑）面，細金邊 */
-  html.gd body.ui2 :is(#mxKb,#mxMicP),html.gd body.ux.u2home:not(.v15m) #inkBar button[data-t=add][data-t][data-t],html.gd body #nttBtn#nttBtn:not(.on),html.gd #lnMo,html.gd .lnPill.w,html.gd #lnRc{background:var(--gdP)!important;color:var(--gdInk)!important;border:0!important;box-shadow:var(--gdPs)!important}
+  html.gd body.ui2 :is(#mxKb,#mxMicP),html.gd body.ux.u2home:not(.v15m) #inkBar button[data-t=add][data-t][data-t],html.gd body #nttBtn#nttBtn:not(.on),html.gd #lnMo,html.gd .lnPill.w,html.gd #solveBar#solveBar button:not([data-k=next]),html.gd #lnRc{background:var(--gdP)!important;color:var(--gdInk)!important;border:0!important;box-shadow:var(--gdPs)!important}
   html.gd body.ui2.mxMicPaused #mxMicP#mxMicP,html.gd body .mxVoice.mxVoice{background:var(--gdM)!important;color:var(--gdOn)!important;box-shadow:var(--gdMs)!important}html.gd .mxVoice i{background:var(--gdP);color:var(--gdInk);box-shadow:0 0 0 1px var(--gdLn)}
-  html.gd .lnPill:not(.w),html.gd body #nttBtn#nttBtn.on{background:var(--gdM)!important;color:var(--gdOn)!important;border:0!important;box-shadow:var(--gdMs)!important}
+  html.gd .lnPill:not(.w),html.gd #solveBar#solveBar button[data-k=next],html.gd body #nttBtn#nttBtn.on{background:var(--gdM)!important;color:var(--gdOn)!important;border:0!important;box-shadow:var(--gdMs)!important}
   html.gd body.ui2 :is(#rail,#v15depth,#v15mute,#ntq){color:var(--gdInk)}
   html.gd body.ux.ui2.ui2 #cvBar button{background:var(--gdP)!important;color:var(--gdInk)!important;border:0!important;box-shadow:var(--gdPs)!important}html.gd body.ui2 #cvBadge{background:var(--gdF)!important;color:inherit!important}
   html.gd body.ui2 :is(#settings,#themes,.pop){background:var(--gdG)!important;border:1px solid var(--gdE)!important;box-shadow:var(--gdGs)!important;-webkit-backdrop-filter:blur(20px) saturate(1.5)!important;backdrop-filter:blur(20px) saturate(1.5)!important}
@@ -20557,7 +20646,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   html.gd #ntt#ntt{${bg('gold')};color:var(--gdInk)}html.gd.gdK #ntt#ntt{${bg('goldnight')}}
   html.gd #ntt#ntt button:not(.t):not(.x){background:var(--gdP);color:var(--gdInk);box-shadow:var(--gdPs)}html.gd #ntt#ntt button:is(.p,.sel):not(.t):not(.x),html.gd body #nttEnd#nttEnd button.p{background:var(--gdM);color:var(--gdOn);box-shadow:var(--gdMs)}
   html.gd #ntt#ntt input{background:var(--gdF);border:1px solid var(--gdFl);color-scheme:light}html.gd.gdK #ntt#ntt input{color-scheme:dark}html.gd #ntt#ntt input:focus{border-color:var(--gdLn);box-shadow:0 0 0 3px rgba(190,148,66,.2)}
-  @media(max-width:560px){html.gd #ntt#ntt form{flex-wrap:wrap}html.gd #ntt#ntt form input{flex:1 0 100%;order:-1}html.gd #ntt#ntt form .p{flex:1}}   /* 手機：輸入框自己一整行，例句才不會被切掉 */
+  html.gd #ntt#ntt .got button[data-fix]{background:transparent;box-shadow:inset 0 0 0 1px var(--gdFl)}   /* 答過的只是一圈細線，跟現在要選的分得開 */
   html.gd body.ui2.ui2 #agMenu#agMenu{background:var(--gdPan)!important;border:0!important;border-radius:26px!important;box-shadow:var(--gdPanS)!important;padding:8px!important}html.gd body.ui2.ui2 #agMenu#agMenu button{color:var(--gdInk)!important;border-radius:18px!important}html.gd body.ui2.ui2 #agMenu#agMenu button svg{color:var(--gdLn)!important;stroke:var(--gdLn)!important}html.gd body.ui2.ui2 #agMenu#agMenu button:active{background:var(--gdF)!important}
   html.gd body.ui2.v15m #v15kb#v15kb #agPlus#agPlus{background:var(--gdP)!important;color:var(--gdInk)!important;box-shadow:var(--gdPs)!important;border:0!important}
   html.gd #ntt#ntt .in{width:min(720px,100%);justify-content:safe center}html.gd #ntt#ntt h2{font-size:clamp(28px,4vw,42px);letter-spacing:-.01em}html.gd #ntt#ntt form{margin-top:10px}html.gd #ntt#ntt form input{height:56px;border-radius:28px;font-size:17px;padding:0 22px}html.gd #ntt#ntt form button{height:56px;border-radius:28px;padding:0 24px}html.gd #ntt#ntt form .mic{width:56px;padding:0}
@@ -20723,7 +20812,9 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   .lnG b,.lnG span{flex:none}.lnG.one b{-webkit-line-clamp:1;word-break:break-all}   /* 課名太長：窄畫面一行加「…」，寬畫面最多兩行，不再被壓成半行 */
   .lnG b{font-size:17px;font-weight:650;line-height:1.35;max-width:94%;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;transition:color .2s}
   .lnG span{font-size:13px;line-height:1.5;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-  .lnG:focus-visible{outline:2px solid var(--ln);outline-offset:2px}
+  .lnG:has(u) span{display:flex;align-items:center;gap:8px;overflow:visible;opacity:1;margin-top:3px}.lnG span i{font-style:normal;overflow:hidden;text-overflow:ellipsis;min-width:0}.lnG:has(u) span i{opacity:.72}
+  .lnG u{position:relative;flex:none;text-decoration:none;font-size:13px;font-weight:600;line-height:26px;padding:0 11px;border-radius:13px;background:color-mix(in srgb,var(--ln) 14%,transparent);color:var(--ink,#111)}.lnG u::after{content:"";position:absolute;inset:-9px -10px}.lnG u:active{scale:.95}
+  .lnG:focus-visible,.lnG u:focus-visible{outline:2px solid var(--ln);outline-offset:2px}
   html.lnS body :is(#rail,#inkBar,#cvBar,#ntq,#v15mute,#v15depth,#mxVidBtn,#dock,#mxKb,#mxMicP,#v15bar,#v15kb,#gst,#uxHand,#nttBtn){opacity:0!important;pointer-events:none!important;transition:opacity .5s ease!important}
   html.lnS body :is(#v15kb,#v15bar,#rail,#cvBar,#inkBar) *,html.lnZ body #v15kb *{pointer-events:none!important}   /* 裡面的鍵自己開了 auto：看不見的「＋」會蓋在「看不懂」上面，按了變成開選單 */
   html.lnS body #dock>:is(#vbtn,#hint,.mxVoice),html.lnS body #v15kb .v15subj{pointer-events:none!important}
@@ -20750,7 +20841,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   html.lnPq body.v15m.quiet:not(.agnv) #qPanel#qPanel#qPanel:not(.moved){bottom:calc(var(--v15sb,0px) + 14px)!important}
   html.lnPq body.v15m.quiet:not(.agnv) #v15kb#v15kb#v15kb{left:var(--lnPx)!important;top:var(--lnPy)!important;right:auto!important;bottom:auto!important;width:44px!important;height:44px!important;min-height:0!important;padding:0!important;translate:none!important;transform:none!important;background:none!important;border:0!important;box-shadow:none!important}
   html.lnPq body.v15m.quiet:not(.agnv) #v15kb#v15kb#v15kb#v15kb #agPlus#agPlus#agPlus{width:44px!important;height:44px!important;max-width:44px!important;max-height:44px!important;margin:0!important}
-  html.ln body.nt-split.quiet:not(.v15m) #cvBar#cvBar{right:78px!important}
+  html.ln body.quiet:not(.v15m) #cvBar#cvBar{right:68px!important}html.ln body.quiet:not(.v15m) #lnSay{right:172px}
   html.lnTight body:not(.v15m):not(.u2home) #nttBtn#nttBtn{opacity:0!important;pointer-events:none!important}
   html.ln body:not(.v15m):not(.u2home) #nttBtn#nttBtn{top:calc(var(--lnLY,0px) - 22px);bottom:auto}
   html.ln body.v15m:not(.u2home) #nttBtn{opacity:0!important;pointer-events:none!important}
@@ -20799,7 +20890,20 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   /* 上課中不想開口時：碰一下畫面，右上「⋯」旁邊就有這兩句 */
   #lnSay{position:fixed;z-index:28;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 12px);right:68px;display:flex;gap:8px;opacity:0;visibility:hidden;pointer-events:none;translate:0 -6px;transition:opacity .25s,translate .35s cubic-bezier(.2,.8,.2,1),visibility 0s .3s}
   #lnSay.on{opacity:1;visibility:visible;pointer-events:auto;translate:0 0;transition:opacity .25s,translate .35s cubic-bezier(.2,.8,.2,1),visibility 0s}
+  #lnSay:not(.done) :nth-child(n+3),#lnSay.done :nth-child(-n+2){display:none!important}
   #lnSay .lnPill{height:44px;padding:0 16px;font-size:14px;border-radius:14px}html:is(.lnS,.lnZ) #lnSay{opacity:0;visibility:hidden;pointer-events:none}
+  /* 解題列（提示、下一步、答案）：平板原本固定在底部 96px，正好壓在麥克風後面按不到 → 放到右上「⋯」旁邊，解題時一直都在 */
+  html.ln body:not(.v15m) #solveBar#solveBar{left:auto!important;bottom:auto!important;width:auto!important;transform:none!important;top:12px;right:68px;height:44px;z-index:28;gap:10px;padding:0}
+  html.ln body:not(.v15m) #solveBar .sbStage{flex:none}
+  html.ln #solveBar#solveBar button{height:44px;padding:0 14px;border-radius:14px;font-size:14px;font-weight:600}html.ln #solveBar#solveBar button.sbEnd{width:44px;padding:0}
+  @media (max-width:900px){html.ln body:not(.v15m) #solveBar .sbStage,html.ln body.quiet:not(.v15m) #solveBar .sbDots{display:none}}@media (max-width:700px){html.ln body:not(.v15m) #solveBar .sbDots{display:none}}
+  html.ln body.v15m:not(.v15land) #solveBar#solveBar{margin-bottom:14px}html.ln body.v15m.v15land #solveBar#solveBar{margin-bottom:12px}html.ln body.v15m #solveBar .sbStage{display:none}html.ln body.v15m #solveBar{justify-content:space-between}
+  /* 「整理講義中」：原本蓋在路線和標題上 → 放進最上面那排的空位；解題時不用看 */
+  html.ln body #upPill#upPill#upPill{top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 17px)!important;right:70px!important;left:auto!important;max-width:min(340px,calc(100vw - 90px))}html.ln body:not(.v15m) #upPill#upPill{max-width:min(340px,calc(100vw - 380px))}
+  html.lnSv body.v15m:not(.v15land) #triThink#triThink{translate:0 -76px}
+  html.lnSv body #upPill#upPill{opacity:0!important}
+  html.ln body.quiet:not(.v15m) #solveBar#solveBar{right:172px}
+  html.lnZ #solveBar#solveBar{opacity:0;pointer-events:none}html.lnZ #solveBar#solveBar *{pointer-events:none}
   #lnHome h1.long{font-size:clamp(24px,3vw,36px)!important;max-width:min(78vw,760px)}
   #lnHome h1.sw{opacity:0;translate:0 6px}#lnHome h1{transition:opacity .22s ease,translate .3s cubic-bezier(.2,.8,.2,1)}
   html.ln body.u2home:not(.v15m) #inkBar{left:var(--lnPx)!important;top:var(--lnPy)!important;right:auto!important;bottom:auto!important;transform:none!important;translate:none;padding:0!important;gap:0!important;border-color:transparent!important;width:44px!important;height:44px!important;min-height:0!important;background:none!important;box-shadow:none!important;overflow:visible!important}
@@ -20816,13 +20920,17 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   const when = t => { const d0 = new Date(); d0.setHours(0, 0, 0, 0); const d = Math.ceil((d0 - t) / 864e5); return d <= 0 ? '今天' : d === 1 ? '昨天' : d < 7 ? d + ' 天前' : new Date(t).getMonth() + 1 + '/' + new Date(t).getDate(); };
   function items(max) { if (!max) return [];
     let past = []; try { const D = window.__mixResume._data() || {}; past = Object.keys(D).filter(n => !n.startsWith('__') && D[n] && Array.isArray(D[n].top) && D[n].t).map(n => ({ sub: n, t: D[n].t, name: D[n].top[D[n].top.length - 1] || n })); } catch (e) {}
-    past.sort((a, b) => a.t - b.t); past = past.slice(-max).map(p => ({ label: p.name, note: p.name === p.sub ? when(p.t) : p.sub + '・' + when(p.t), go: () => resume(p), q: [p.name, p.sub] })); const used = new Set(); [...past].reverse().forEach(p => { used.add(p.kind = kindFor(p.q[0], p.q[1], used)); });   /* 最近的先挑 */
+    past.sort((a, b) => a.t - b.t); past = past.slice(-max).map(p => ({ label: p.name, note: p.name === p.sub ? when(p.t) : p.sub + '・' + when(p.t), go: () => { told('接著上：' + p.name); resume(p); }, rv: when(p.t) === '今天' ? null : () => { told('複習：' + p.name); review(p); }, day: when(p.t), q: [p.name, p.sub] })); const used = new Set(); [...past].reverse().forEach(p => { used.add(p.kind = kindFor(p.q[0], p.q[1], used)); });   /* 最近的先挑 */
     const need = past.length >= 2 ? 0 : Math.min(max, 3 + (max > 3 && !past.length ? 1 : 0)) - past.length;
-    return EX.slice(0, Math.max(0, need)).map(([label, kind]) => ({ label, note: '試試看', kind, go: () => say('教我：' + label) })).concat(past);
+    return EX.slice(0, Math.max(0, need)).map(([label, kind]) => ({ label, note: '試試看', kind, go: () => { told(label); say('教我：' + label); } })).concat(past);
   }
-  function resume(p) { let c = null; try { c = (window.__qcats() || []).find(c => c.name === p.sub); const cur = window.__qcur && window.__qcur();
-      if (c && !(cur && cur.id === c.id)) { const b = [...document.querySelectorAll('#rail button')].find(b => b.title === p.sub || (b.textContent || '').trim() === p.sub); if (b) b.click(); } } catch (e) {}
+  /* 點題目進來的：思考時標題寫點了哪一題 */
+  let tap = null; const told = t => { tap = { t, at: Date.now() }; };
+  const review = p => { pick(p); say('接著上次的內容，帶我複習「' + p.sub + '」的「' + p.name + '」：先不要教新的，先問我一題，看我還記得多少，再把忘掉的重點補起來。'); };
+  function resume(p) { pick(p);
     say('接著上次上「' + p.sub + '」' + (p.name !== p.sub ? '，上次教到「' + p.name + '」' : '') + '。'); }
+  function pick(p) { let c = null; try { c = (window.__qcats() || []).find(c => c.name === p.sub); const cur = window.__qcur && window.__qcur();
+      if (c && !(cur && cur.id === c.id)) { const b = [...document.querySelectorAll('#rail button')].find(b => b.title === p.sub || (b.textContent || '').trim() === p.sub); if (b) b.click(); } } catch (e) {} }
 
   /* ---------- 首頁排版：算出整條線的點 ---------- */
   const home = el('div', 'lnHome', '<h1>今天想搞懂什麼？</h1>'); const cv = el('canvas', 'lnCv'); cv.setAttribute('aria-hidden', 'true'); const cx = cv.getContext('2d');
@@ -20854,9 +20962,10 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
     const R = resample(pts, N); P = R.o; spans = marks.map(([a, b]) => [Math.floor(R.L[a] / R.T * (N - 1)), Math.ceil(R.L[b] / R.T * (N - 1))]);
     /* 題目一樣就沿用原本的按鈕，只換位置（重做一次會讓整批淡出淡入，也比較慢） */
     const same = !!(O && O.n === its.map(t => t.label).join()), G0 = [...home.querySelectorAll('.lnG')], keep = same && G0.length === its.length; if (!keep) G0.forEach(e => e.remove());
-    its.forEach((it, i) => { const b = keep ? G0[i] : el('button'); if (!keep) { b.className = 'lnG'; b.type = 'button'; const t = el('b'), s = el('span'); t.textContent = it.label; s.textContent = it.note; b.append(t, s); } b.style.cssText = `left:${it.box[0]}px;top:${it.box[1]}px;width:${it.box[2]}px;height:${it.box[3]}px`;
+    its.forEach((it, i) => { const b = keep ? G0[i] : el('button'); if (!keep) { b.className = 'lnG'; b.type = 'button'; const t = el('b'), s = el('span'); t.textContent = it.label; b.append(t, s); } b.style.cssText = `left:${it.box[0]}px;top:${it.box[1]}px;width:${it.box[2]}px;height:${it.box[3]}px`;
       if (!narrow) b.style.justifyContent = 'flex-start', b.style.paddingTop = (it.box[3] - 58) + 'px'; else b.style.justifyContent = 'flex-start', b.style.paddingTop = (it.box[3] - 44) + 'px';
       b.classList.toggle('one', land || (narrow && HH <= 1000) || (!narrow && HH < 620));
+      { const s = b.lastElementChild, nt = it.rv && it.box[2] < 190 ? it.day : it.note; if (s.dataset.n !== nt) { s.dataset.n = nt; s.textContent = ''; const x = el('i'); x.textContent = nt; s.append(x); if (it.rv) { const u = el('u'); u.textContent = '複習'; u.setAttribute('role', 'button'); u.tabIndex = 0; u.setAttribute('aria-label', '複習「' + it.label + '」'); s.append(u); } } const u = s.querySelector('u'); if (u) { u.onclick = e => { e.stopPropagation(); it.rv(); }; u.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); it.rv(); } }; } }
       b.onpointerenter = () => { hot = i; kick(); }; b.onpointerleave = () => { hot = -1; kick(); }; b.onfocus = () => { hot = i; kick(); }; b.onblur = () => { hot = -1; kick(); };
       b.onclick = () => { hot = i; it.go(); setTimeout(() => { hot = -1; }, 900); };
       if (same) { b.classList.add('in'); if (!keep) home.append(b); if (!RM && O.W === W && O.y[i] !== it.box[1]) b.animate([{ transform: `translateY(${O.y[i] - it.box[1]}px)` }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.3,.75,.2,1)' }); } else home.append(b); });
@@ -21006,8 +21115,12 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   back.onclick = () => { hide(); tray(false); };
 
   /* ---------- 點圖放大 ---------- */
-  const sy = el('div', 'lnSay', '<button type="button" class="lnPill w">看不懂</button><button type="button" class="lnPill w">慢一點</button>'); sy.setAttribute('role', 'group'); sy.setAttribute('aria-label', '跟老師說'); B.append(sy);
+  const sy = el('div', 'lnSay', '<button type="button" class="lnPill w">看不懂</button><button type="button" class="lnPill w">慢一點</button><button type="button" class="lnPill w">課堂重點</button><button type="button" class="lnPill">換題目</button>'); sy.setAttribute('role', 'group'); sy.setAttribute('aria-label', '跟老師說'); B.append(sy);
   sy.children[0].onclick = () => say('我看不懂這裡，換更簡單的方式再講一次。'); sy.children[1].onclick = () => say('請講慢一點。');
+  /* 下課後：以前畫面停在最後一張圖，找不到回首頁的路 → 同一個位置換成「課堂重點」「換題目」 */
+  sy.children[2].onclick = () => { const b = [...document.querySelectorAll('#rail button')].find(b => /筆記/.test(b.title || b.getAttribute('aria-label') || '')); if (b) b.click(); };
+  let sent = false; const goHome = () => { const o = $('sbOv'), i = $('idle'); if (!o || !i || live()) return; if (zoomed) unzoom(); hide(); P = null; geoK = ''; { const c = document.querySelector('#inkBar button[data-t=clear]'); if (c) c.click(); } o.style.display = 'none'; if (i.classList.contains('off')) { i.classList.remove('off'); sent = true; } try { window.__u2home(); } catch (e) {} tick(); };
+  sy.children[3].onclick = goHome;
   let zoomed = null; const act = el('div', 'lnAct', '<button type="button" class="lnPill">看不懂</button><button type="button" class="lnPill w">換個畫法</button><button type="button" class="lnPill w">縮回</button>'); B.append(act);
   function panelAt(x, y) { const f = eng(); if (!f || !lesson()) return null; const r = f.getBoundingClientRect(), k = r.width / f.offsetWidth; if (!k) return null; let best = null;
     try { f.contentDocument.querySelectorAll('.panel:not([data-dead])').forEach(p => { if (+getComputedStyle(p).opacity < .4) return; const q = p.getBoundingClientRect(), b = { left: r.left + q.left * k, top: r.top + q.top * k, width: q.width * k, height: q.height * k }; if (x >= b.left && x <= b.left + b.width && y >= b.top && y <= b.top + b.height) best = { p, b }; }); } catch (e) {} return best; }
@@ -21033,9 +21146,9 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   /* ---------- 主迴圈：0.4 秒看一次狀態，有變才動 ---------- */
   let sk = '';
   /* 首頁那句標題跟著狀態走：開始聽 → 「我在聽」；思考中 → 剛才那句話（知道老師有聽對），不留一片空白 */
-  const waiting = () => { try { return !!window.__mixWaitOn(); } catch (e) { return false; } };
+  const waiting = () => { try { return B.dataset.ux === 'think' || !!window.__mixWaitOn(); } catch (e) { return false; } };
   const lastSay = () => { try { const T = window.__triLive.turn; return T && T.why === '學生說話' ? String(T.utt || '').trim().replace(/[。．.]$/, '') : ''; } catch (e) { return ''; } };
-  const headline = () => { if (!live()) return '今天想搞懂什麼？'; const t = lastSay(); return !waiting() || !t ? '我在聽，直接說' : t.length > 34 ? t.slice(0, 33) + '…' : t; };
+  const headline = () => { if (!live()) return '今天想搞懂什麼？'; const Q = window.__solve; if (Q && (Q.on || Q.state === 'solving')) return Q.title ? '我看到了：' + Q.title : '正在看你的照片'; const t = lastSay() || (tap && Date.now() - tap.at < 20000 ? tap.t : ''); if (t && !lastSay()) return t.length > 34 ? t.slice(0, 33) + '…' : t; return !waiting() || !t ? '我在聽，直接說' : t.length > 34 ? t.slice(0, 33) + '…' : t; };
   function tick() {
     if (H.classList.contains('u2off')) return; listenBars(); navBack();
     const ho = homeOn(); if (home.classList.contains('on') !== ho) { home.classList.toggle('on', ho); if (ho) { shots = []; curKey = ''; hide(); geoK = ''; } kick(); }
@@ -21054,13 +21167,17 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
     if (!P) layout();
     const L = lesson(), s = [B.dataset.ux, L, B.dataset.theme, H.dataset.u2look, ho].join(); if (s !== sk) { sk = s; colors(); kick(); }
     try { watch(); } catch (e) { console.warn('[line] snap', e); } route(); knots();
-    sy.classList.toggle('on', !!L && (live() || B.classList.contains('quiet')) && sel < 0 && !B.classList.contains('agmenu'));
+    const sv = !!($('solveBar') && $('solveBar').classList.contains('on')); H.classList.toggle('lnSv', sv);
+    { const q = B.classList.contains('quiet'), e = $('qEnd'), done = !!L && !live() && (!q || !!e && getComputedStyle(e).display === 'none') && !['conn', 'think'].includes(B.dataset.ux); sy.classList.toggle('done', done); }
+    sy.classList.toggle('on', !!L && sel < 0 && !B.classList.contains('agmenu') && !sv && !($('upPill') && $('upPill').classList.contains('show')));
     { const h = home.querySelector('h1'), t = headline(); if (h.textContent !== t && !h.classList.contains('sw')) { h.classList.add('sw'); setTimeout(() => { const n = headline(); h.textContent = n; h.classList.toggle('long', n.length > 12); h.classList.remove('sw'); }, 200); } }
     if (!L || !live() || panelOpen() || penOn() || sel >= 0) { if (!zoomed) quietSet(false); if (!L) tUse = performance.now(); } else if (performance.now() - tUse > 4200) quietSet(true);
   }
   fit(); colors(); setTimeout(colors, 900); setLY(lineY()); 
   const now = () => { const off = H.classList.contains('u2off'); if (off) H.classList.remove('u2off'); tick(); if (homeOn()) home.querySelectorAll('.lnG').forEach(b => { if (drawn < 1) return; b.style.transition = 'none'; b.classList.add('in'); b.offsetWidth; b.style.transition = ''; }); cancelAnimationFrame(raf); tPaint = -99; frame(performance.now()); if (off) H.classList.add('u2off'); };   /* 並排、收起並排、轉向：同一格就排好，不等下一次輪詢（剛要顯示的那一半瀏覽器還不會發 resize，由外框直接叫） */
   addEventListener('resize', now);
+  /* 第一張圖一上板，等待時的標題馬上收掉（等 0.4 秒一次的檢查會跟圖的標題疊在一起） */
+  const seeOv = () => { const o = $('sbOv'); if (!o) return setTimeout(seeOv, 500); let was = o.style.display !== 'none'; new MutationObserver(() => { const on = o.style.display !== 'none'; if (on === was) return; was = on; if (on) { if (sent) { sent = false; $('idle').classList.add('off'); } home.style.transition = 'none'; home.classList.remove('ask'); tick(); requestAnimationFrame(() => requestAnimationFrame(() => { home.style.transition = ''; })); } }).observe(o, { attributes: true, attributeFilter: ['style'] }); }; seeOv();
   setInterval(tick, 400); setTimeout(tick, 60);
   window.__ntLine = { tick, now, more, items, G, zoom: (x, y) => { const h = panelAt(x, y); if (h) zoom(h); return !!h; }, unzoom, show, hide, st: () => ({ M, W, HH, LY, shots: shots.length, past: past().length, sel, quiet: H.classList.contains('lnS'), z: !!zoomed }) };
 })();

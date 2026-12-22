@@ -243,7 +243,7 @@ const SBV=(()=>{
     opt:[/稜鏡|色散|狹縫|繞射|偏振|彩虹|三原色|色光|色彩混合|透視/,
       '• 光與色彩：prism、rainbow 只寫種類；{"kind":"single_slit","a":0.1,"lambda":600}；{"kind":"polarization","angle":60}；{"kind":"color_mixing","type":"rgb|cmy"}；{"kind":"perspective","type":"two_point"}。\n'],
     bio3:[/DNA|複製叉|酵素|酶|腎元|食物[鏈網]|肌肉|骨骼|病毒|細菌|花的|雄蕊|雌蕊|蛋白質|抗體|抗原|免疫|動作電位|心電圖|焰色|層析|岩石循環|岩漿岩|沉積岩|等高線地形|土壤|颱風|氣旋|食物金字塔|人口金字塔/i,
-      '• 生物、地科、化學實驗：只寫種類就好的有 dna enzyme synapse nephron muscle skeleton virus bacteria flower protein_structure immune action_potential ecg flame_test chromatography rock_cycle soil_layers typhoon food_pyramid；{"kind":"plate_boundary","type":"convergent|divergent|transform"}；{"kind":"food_web","links":[["草","兔"],["兔","狐狸"]]}；{"kind":"topographic_map","peaks":[{"h":800,"name":"甲山"}]}；{"kind":"population_pyramid","ages":["0-14","15-64","65+"],"male":[12,70,18],"female":[11,68,21]}。\n'],
+      '• 生物、地科、化學實驗：只寫種類就好的有 dna（雙股）dna_replication（複製叉，會動）enzyme synapse nephron muscle skeleton virus bacteria flower protein_structure immune action_potential ecg flame_test chromatography rock_cycle soil_layers typhoon food_pyramid；{"kind":"plate_boundary","type":"convergent|divergent|transform"}；{"kind":"food_web","links":[["草","兔"],["兔","狐狸"]]}；{"kind":"topographic_map","peaks":[{"h":800,"name":"甲山"}]}；{"kind":"population_pyramid","ages":["0-14","15-64","65+"],"male":[12,70,18],"female":[11,68,21]}。\n'],
     econ:[/\bGDP\b|生產可能|景氣循環|會計|借方|貸方|分錄|T ?字帳|折現|淨現值|\bNPV\b|複利|賽局|囚犯困境|納許/i,
       '• 經濟與會計：{"kind":"gdp","C":60,"I":20,"G":15,"X":5}；{"kind":"ppf","x":"奶油","y":"大砲"}；business_cycle；{"kind":"t_account","name":"現金","debit":[100,50],"credit":[30]}；{"kind":"npv","rate":10,"flows":[-100,50,60,70]}；{"kind":"compound_interest","P":10000,"r":5,"n":10}；{"kind":"payoff_matrix","players":["甲","乙"],"rows":["合作","背叛"],"cols":["合作","背叛"],"values":[["3,3","0,5"],["5,0","1,1"]]}。\n'],
     misc:[/平仄|朝代|句子結構|五線譜|簡譜|音符|節奏|拍號|鋼琴|西洋棋/,
@@ -447,7 +447,50 @@ const SBV=(()=>{
   const waitReady=()=>new Promise(r=>{const t0=T();const f=()=>{if(ready||T()-t0>15000)r();else setTimeout(f,60);};f();});
   const engCmd=(cmd,spec)=>{if(cmd==='extend'){if(extPend){extPend.spec=spec;return extPend.p;}const o={spec};o.p=engQ.then(()=>{extPend=null;return rpc('extend',o.spec);});extPend=o;engQ=o.p.catch(()=>{});return o.p;}
     extPend=null;const p=engQ.then(()=>rpc(cmd,spec));engQ=p.catch(()=>{});return p;};
-  function parseAll(t){t=t.replace(/```\w*|```/g,'');const b=t.lastIndexOf('}');const re=/\{\s*"/g;let m;while((m=re.exec(t))){try{return JSON.parse(t.slice(m.index,b+1));}catch(e){}}
+  /* 12/22 夜：AI 手寫的 JSON 偶爾有小錯。LaTeX 少一個反斜線（\sqrt、\frac）、念稿裡有沒跳脫的引號、尾巴多一個逗號、數字寫成 1/2、少一個 }…
+     以前只要一處錯，那一格就整格丟掉：聲音照講、那格沒圖，而且後面每一格的圖都提早一格（格數對不上）；寫完那次整份讀不了，問題和路線也一起掉。
+     這裡在讀之前先整理一次：沒錯的內容一字不動；半路寫到一半的也能用（邊寫邊念、邊畫都走這裡）。 */
+  const TEXC='alpha|approx|angle|bar|beta|begin|bf|big|bigg|bigl|bigr|binom|bmatrix|bmod|boldsymbol|bot|bowtie|boxed|bullet|backslash|because|breve|bigcup|bigcap|bigoplus|flat|forall|frac|frown|fbox|nabla|natural|ne|nearrow|neg|neq|newline|nleq|ngeq|nmid|nolimits|nonumber|not|notin|nparallel|nu|nwarrow|rangle|rbrace|rbrack|rceil|rfloor|rho|right|rightarrow|rightleftharpoons|rightharpoonup|rm|rVert|rvert|tan|tanh|tau|tbinom|text|textbf|textit|textrm|textcolor|tfrac|therefore|theta|tilde|times|tiny|to|top|triangle|triangleq|triangledown'.split('|');
+  const TEXS=new Set(TEXC);let CJ=['',''];
+  /* \nu、\ne 也可能是「換行＋變數 u、e」：這份裡別的 LaTeX 也少了反斜線才當成 ν、≠ */
+  const TEXB=/(?:^|[^\\])\\(?:[ac-egh-mo-qsv-zA-Z(\[{,;]|frac|theta|times|text|beta|rho|right)/;
+  function cleanJ(t){t=String(t||'');if(CJ[0]===t)return CJ[1];let r=t;try{r=cleanJ0(t);}catch(e){}CJ=[t,r];return r;}
+  function cleanJ0(t){const i0=t.search(/\{\s*"/);if(i0<0)return t;const n=t.length,st=[];let o=t.slice(0,i0),i=i0;
+    /* 這個引號是字串結尾嗎：後面要接 : , } ]，而且逗號後面要像是下一個值或下一個欄位 */
+    const last=()=>{let k=o.length;while(k&&/\s/.test(o[k-1]))k--;return k?o[k-1]:'';},cutC=()=>{let k=o.length;while(k&&/\s/.test(o[k-1]))k--;if(o[k-1]===',')o=o.slice(0,k-1)+o.slice(k);};
+    const isEnd=(j,q)=>{let k=j+1;while(k<n&&/\s/.test(t[k]))k++;if(k>=n)return true;const c=t[k];if(c===':'||c==='}'||c===']')return true;if(c==='/'&&t[k+1]==='/')return true;if(c==='"'&&st[st.length-1]==='{'&&/^"\w{1,20}"\s*:/.test(t.slice(k,k+30)))return true;/* 兩個欄位中間少逗號 */if(c!==',')return false;
+      k++;while(k<n&&/\s/.test(t[k]))k++;if(k>=n)return true;if(st[st.length-1]==='{')return /^(["'“}]|\{\s*"|\/\/)/.test(t.slice(k,k+8))&&(!/["'“]/.test(t[k])||/^["'“][\w\u4e00-\u9fff -]*(["'”]\s*(:|$)|$)/.test(t.slice(k,k+40)));return /^(["'“\]{[]|-?[\d.]|true|false|null|\/\/)/i.test(t.slice(k,k+6));};
+    while(i<n){const c=t[i];
+      if(c==='"'||c==='“'||(c==="'"&&/[:,[{]/.test(last()))){const q=c==='“'?'”':c;if(/[^:,[{]/.test(last()))o+=',';o+='"';i++;let shut=false;
+        while(i<n){const d=t[i];
+          if(d==='\\'){const x=t[i+1];if(x===undefined)return o;
+            if(x==='"'||x==='\\'||x==='/'){o+=d+x;i+=2;continue;}
+            if(x==='u'){const h=t.slice(i+2,i+6);if(/^[0-9a-fA-F]{4}$/.test(h)){o+=t.slice(i,i+6);i+=6;continue;}if(i+6>n&&/^[0-9a-fA-F]*$/.test(h))return o;}
+            if(/[bfnrt]/.test(x)){const w=/^[a-zA-Z]+/.exec(t.slice(i+1,i+22))[0];if(i+1+w.length>=n&&w.length>1&&TEXC.some(z=>z.startsWith(w)))return o;
+              if(!TEXS.has(w)||(w==='nu'||w==='ne')&&!TEXB.test(t)){o+=d+x;i+=2;continue;}}
+            o+='\\\\';i++;continue;}
+          if(d===q||(q!=='"'&&d==='"'&&q==='”')){if(d!==q||isEnd(i,q)){o+='"';i++;shut=true;break;}o+=d==='"'?'\\"':d;i++;continue;}
+          if(d==='\n'){o+='\\n';i++;continue;}if(d==='\r'){i++;continue;}if(d==='\t'){o+=' ';i++;continue;}
+          o+=d==='"'?'\\"':d;i++;}
+        if(!shut)return o;continue;}
+      if(c==='/'&&t[i+1]==='/'){const e=t.indexOf('\n',i);if(e<0)return o;i=e;continue;}
+      if(c==='{'||c==='['){const p=last();
+        if(c==='{'&&p===','&&st[st.length-1]==='{'&&st.includes('[')){cutC();while(st[st.length-1]==='{'){o+='}';st.pop();}o+=',';}
+        else if((p==='}'||p===']')&&st[st.length-1]==='[')o+=',';
+        st.push(c);o+=c;i++;continue;}
+      if(c==='}'||c===']'){if(c==='}'&&st[st.length-1]!=='{'){i++;continue;}if(c===']'&&!st.includes('[')){i++;continue;}
+        cutC();if(c===']')while(st[st.length-1]==='{'){o+='}';st.pop();}st.pop();o+=c;i++;if(!st.length)break;continue;}
+      if(/[\s,:]/.test(c)){o+=c;i++;continue;}
+      const w=/^[^,}\]\n"]+/.exec(t.slice(i));if(!w){o+=c;i++;continue;}let v=w[0];i+=v.length;if(i>=n){o+=v;continue;}
+      if(last()===':'||st[st.length-1]==='['){const x=v.trim();
+        if(!/^(true|false|null|-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?)$/.test(x)){if(/^true$/i.test(x))v='true';else if(/^false$/i.test(x))v='false';else if(/^(none|null|undefined|nan)$/i.test(x))v='null';
+          else if(/^[\d.eE\s+\-*/()πpi]+$/.test(x)&&/\d|π|pi/.test(x)){let z=NaN;try{z=Function('return ('+x.replace(/π|\bpi\b/g,'Math.PI').replace(/(^|[^\d.])0+(?=\d)/g,'$1')+')')();}catch(e){}v=isFinite(z)?String(z):JSON.stringify(x);}
+          else v=JSON.stringify(x);}}
+      o+=v;}
+    return o;}
+  /* 其他請 AI 回 JSON 的地方（精華影片、學習檔案、排課、講義切題、工具參數）：先照原樣讀，讀不了才修 */
+  const mixJ=window.__mixJ=t=>{try{return JSON.parse(t);}catch(e){return JSON.parse(cleanJ(t));}};
+  function parseAll(t){t=t.replace(/```\w*|```/g,'');{const c=cleanJ(t),b0=c.lastIndexOf('}'),i0=c.search(/\{\s*"/);if(i0>=0&&b0>i0)try{const o=JSON.parse(c.slice(i0,b0+1));if(c.slice(i0)!==t.slice(i0,i0+c.length-i0))log('MIX A','分鏡的 JSON 有小錯，已修好');return o;}catch(e){}}const b=t.lastIndexOf('}');const re=/\{\s*"/g;let m;while((m=re.exec(t))){try{return JSON.parse(t.slice(m.index,b+1));}catch(e){}}
     const a=t.indexOf('{');if(a>=0)try{const o=JSON.parse(fixJ(t.slice(a)));log('MIX A','分鏡的括號多寫或漏寫，已修好');return o;}catch(e){}throw new Error('回傳的不是 JSON');}
   /* 12/22 真模型實測抓到：一格寫完偶爾多一個 }（…]}}}},{"say"…），以前整段 JSON 就讀不了、後面的格全丟 → 聲音照講、畫面停在第一格。
      照括號配對修：多的收尾丟掉，漏的補上。 */
@@ -458,11 +501,13 @@ const SBV=(()=>{
       else if(c===']'){if(!st.includes('['))continue;while(st[st.length-1]==='{'){o+='}';st.pop();}st.pop();}
       o+=c;if(!st.length)break;}
     return o;}
-  function scan(t){const out={title:'',frames:[]};const mt=t.match(/"title"\s*:\s*"((?:[^"\\]|\\.)*)"/);if(mt)try{out.title=JSON.parse('"'+mt[1]+'"');}catch(e){}
+  function scan(t){t=cleanJ(t);const out={title:'',frames:[]};const mt=t.match(/"title"\s*:\s*"((?:[^"\\]|\\.)*)"/);if(mt)try{out.title=JSON.parse('"'+mt[1]+'"');}catch(e){}
     const fi=t.search(/"frames"\s*:\s*\[/);if(fi<0)return out;let i=t.indexOf('[',fi)+1,d=0,s=-1,ins=false,esc=false;
     for(;i<t.length;i++){const c=t[i];if(ins){if(esc)esc=false;else if(c==='\\')esc=true;else if(c==='"')ins=false;continue;}
-      if(c==='"')ins=true;else if(c==='{'||c==='['){if(d===0&&c==='{')s=i;d++;}else if(c==='}'&&d===0)continue;/* 兩格之間多的 }：略過，見 fixJ */else if(c==='}'||c===']'){d--;if(d===0&&c==='}'&&s>=0){try{out.frames.push(JSON.parse(t.slice(s,i+1)));}catch(e){}s=-1;}if(d<0)break;}}
+      if(c==='"')ins=true;else if(c==='{'||c==='['){if(d===0&&c==='{')s=i;d++;}else if(c==='}'&&d===0)continue;/* 兩格之間多的 }：略過，見 fixJ */else if(c==='}'||c===']'){d--;if(d===0&&c==='}'&&s>=0){{const fs=t.slice(s,i+1);let f=null;try{f=JSON.parse(fs);}catch(e){/* 還是讀不了：這格留著念稿、不換圖，後面的格才不會錯位 */const m=fs.match(/"say"\s*:\s*"((?:[^"\\]|\\.)*)"/);if(m)try{f={say:JSON.parse('"'+m[1]+'"'),show:{}};}catch(x){f={say:m[1],show:{}};}}if(f)out.frames.push(f);}s=-1;}if(d<0)break;}}
     return out;}
+  /* 只有圖、沒有 say 的一格：以前整格不要（圖就沒了）→ 併到下一格一起出現 */
+  const noSay=(f,a)=>{if(!f||typeof f!=='object')return f;if(typeof f.say!=='string'){if(f.show&&typeof f.show==='object')a.pendS=Object.assign({},a.pendS,f.show);return f;}if(a.pendS){f.show=Object.assign({},a.pendS,f.show);a.pendS=null;}return f;};
   const okFrame=f=>f&&typeof f==='object'&&typeof f.say==='string';
   const hash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return 'k'+(h>>>0).toString(36);};
   /* 依科目＋這次要畫的內容挑相關的 Kinema 學科包（只挑專業學科；學畫畫、語文、歷史等交給分鏡引擎自己的面板） */
@@ -691,7 +736,7 @@ const SBV=(()=>{
       if(ov.style.display==='none'){ov.style.display='block';try{Idle.hide();}catch(e){}}place();}catch(e){log('MIX A','題目原文面板失敗：'+String(e&&e.message||e).slice(0,40));}}
   window.__mixQorig=()=>MAT.pin<0?null:{i:MAT.pin,t:MAT.items[MAT.pin].t};
   const matReset=()=>{MAT.src='';MAT.items=[];MAT.cur=0;MAT.on=false;MAT.t=0;MAT.pin=-1;MAT.idle=0;olDraw();qDraw();};
-  const jsonOf=t=>{t=String(t||'').replace(/```\w*|```/g,'');const i=t.indexOf('{'),j=t.lastIndexOf('}');return JSON.parse(t.slice(i,j+1));};
+  const jsonOf=t=>{t=String(t||'').replace(/```\w*|```/g,'');const i=t.indexOf('{'),j=t.lastIndexOf('}');return mixJ(t.slice(i,j+1));};
   const nsp=t=>String(t||'').replace(/[\s　]/g,'');
   function matSet(items,src,append){items=items.filter(x=>x&&x.x&&String(x.x).trim()).slice(0,60);if(!items.length)return;
     if(append&&MAT.items.length){MAT.items=MAT.items.concat(items).slice(0,80);}else{MAT.items=items;MAT.cur=0;MAT.on=false;MAT.pin=-1;MAT.idle=0;}
@@ -793,7 +838,7 @@ const SBV=(()=>{
       try{if(!exprOk(body.replace(/\^/g,'**'),new Set((String(vs||'').match(/const (\w+)=/g)||[]).map(x=>x.slice(6,-1)))))throw 0;const val=new Function(HELP+'return (()=>{'+(vs||'')+'return ('+body.replace(/\^/g,'**')+');})();')();if(typeof val!=='number'||!isFinite(val))throw 0;out+=dg!=null?val.toFixed(dg):(+val.toPrecision(4)).toString();}catch(e){}
       i=k;}
     return out;}
-  function says(a,text){if(!a.h)return;const fi=text.search(/"frames"\s*:\s*\[/);if(fi<0)return;SAYRE.lastIndex=fi;let m,k=0;
+  function says(a,text){if(!a.h)return;text=cleanJ(text);const fi=text.search(/"frames"\s*:\s*\[/);if(fi<0)return;SAYRE.lastIndex=fi;let m,k=0;
     while((m=SAYRE.exec(text))){const raw=unq(m[1]),done=!!m[2];let full=raw.includes('{')?calcSay(raw.replace(/\{(?!=)[^}]*$/,''),varsOf(text,m.index)):raw;if(!done)full=full.replace(/\{[^}]*$/,'');const had=a.said[k]||'';
       if(full.length>had.length&&full.startsWith(had)){a.h.say(k,full.slice(had.length));a.said[k]=full;}
       if(!done)break;k++;}
@@ -867,10 +912,10 @@ const SBV=(()=>{
       const qk=quick(job,img);tlog('思考',qk?(Q55()?'不先想，直接講（':'少想一點（')+qk+'）':'先想再講');
       for(let tryN=0;tryN<2;tryN++){let seen=0;const q1=qk&&!tryN,m1=q1&&Q55()?S55:S56;
         try{if(!job.fine){warmT=T();warmM=m1;}const pf=!tryN&&!job.fine&&!img?pfTake(job,prevA,user2):null;if(pf)a.pf=1;const call=o=>raceCall(o,a,pf);const r=await call({meta:(A.meta={}),system:sbSys(AP+FIRST+(h?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE),kinSec(a.kids)+genx(gxTxt(A.q)),matSys(stu)).concat(q1&&m1===S56?[{type:'text',text:QUICK}]:[]),messages:[{role:'user',content}],m:m1,effort:job.fine?'medium':'low',max_tokens:job.fine?9000:6000,timeout:job.fine?120000:60000,task:'sbdraw',
-            onText:(d,text)=>{if(A!==a)return;if(!a.matQ){const mq=String(text||'').match(/"mat_q"\s*:\s*(\d+)\s*[,}]/);if(mq)matQ(mq[1],a);}says(a,String(text||''));const s=scan(String(text||''));if(s.title)A.title=s.title;while(seen<s.frames.length){const f=s.frames[seen++];if(okFrame(f)){if(!A.f0)A.f0=T();A.frames.push({raw:tag(f,a)});push(my);}}}});
+            onText:(d,text)=>{if(A!==a)return;if(!a.matQ){const mq=String(text||'').match(/"mat_q"\s*:\s*(\d+)\s*[,}]/);if(mq)matQ(mq[1],a);}says(a,String(text||''));const s=scan(String(text||''));if(s.title)A.title=s.title;while(seen<s.frames.length){const f=noSay(s.frames[seen++],a);if(okFrame(f)){if(!A.f0)A.f0=T();A.frames.push({raw:tag(f,a)});push(my);}}}});
           if(A!==a)return;
           says(a,String(r&&r.text||''));
-          try{const sp=parseAll(String(r&&r.text||''));olTake(sp,a);planRelease();matTake(sp,a);paceTake(sp);rxTake(sp,a);if(typeof sp.ask==='string'&&sp.ask.trim()&&!a.askSaid&&a.h&&a.said.length){a.askSaid=sp.ask.trim();try{a.h.say(a.said.length-1,(/[。！？!?]$/.test(a.said[a.said.length-1]||'')?'':'。')+a.askSaid);}catch(e){}log('MIX A','問題在其他欄位後面，補念');}if(sp.wait===true||sp.hangup===true)a.wait=true;if(sp.hangup===true)a.hang=true;if(sp.video===true&&!a.vid){a.vid=1;log('MIX A','學生要做成影片：開始整理');setTimeout(()=>{try{window.__mixLesson&&window.__mixLesson.now();}catch(e){}},1200);}if(sp.title)A.title=sp.title;(sp.frames||[]).slice(seen).forEach(f=>{if(okFrame(f))A.frames.push({raw:tag(f,a)});});push(my);}catch(e){if(!A.frames.length)throw e;}
+          try{const sp=parseAll(String(r&&r.text||''));olTake(sp,a);planRelease();matTake(sp,a);paceTake(sp);rxTake(sp,a);if(typeof sp.ask==='string'&&sp.ask.trim()&&!a.askSaid&&a.h&&a.said.length){a.askSaid=sp.ask.trim();try{a.h.say(a.said.length-1,(/[。！？!?]$/.test(a.said[a.said.length-1]||'')?'':'。')+a.askSaid);}catch(e){}log('MIX A','問題在其他欄位後面，補念');}if(sp.wait===true||sp.hangup===true)a.wait=true;if(sp.hangup===true)a.hang=true;if(sp.video===true&&!a.vid){a.vid=1;log('MIX A','學生要做成影片：開始整理');setTimeout(()=>{try{window.__mixLesson&&window.__mixLesson.now();}catch(e){}},1200);}if(sp.title)A.title=sp.title;(sp.frames||[]).slice(seen).forEach(f=>{f=noSay(f,a);if(okFrame(f))A.frames.push({raw:tag(f,a)});});push(my);}catch(e){if(!A.frames.length)throw e;}
           if(A.frames.length)break;throw new Error('沒有任何一格');
         }catch(e){if(A!==a)return;log('MIX A','寫分鏡出錯（'+String(e.message||e).slice(0,40)+'）'+(tryN||A.frames.length?'':'，重寫一次'));if(tryN||A.frames.length){if(!A.frames.length)try{GT.status('動畫沒畫成功','err');setTimeout(()=>{try{GT.status('');}catch(x){}},5000);}catch(x){}break;}}}
       covAdd(a);A.done=true;V15.drawDoneT=Date.now();if(a.h)try{a.h.end({ok:a.frames.length>0,n:a.frames.length,text:a.said.join(' ')+(a.askSaid?' '+a.askSaid:''),ask:a.askSaid||'',wait:!!a.wait,hangup:!!a.hang});}catch(e){}log('MIX A','寫完 '+((T()-A.t0)/1000).toFixed(1)+' 秒（'+A.frames.length+' 格）');try{GT.status('');}catch(e){}

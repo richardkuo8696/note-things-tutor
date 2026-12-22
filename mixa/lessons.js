@@ -174,7 +174,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
     const B = window.__mixBr; if (!B || !B.claude) throw new Error('AI 還沒準備好，稍後再試');
     let usage = {}; const r = await B.claude({ model: SONNET, max_tokens: 16000, system: [{ type: 'text', text: SYS }], messages: [{ role: 'user', content: '科目：' + (l.subj || '未定') + '\n\n' + lessonText(l) }], onUsage: u => { usage = u || {}; } });
     const raw = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join(''), m = raw.match(/\{[\s\S]*\}/);
-    let o = null; try { o = m ? JSON.parse(m[0]) : null; } catch (e) { o = null; }
+    let o = null; try { o = m ? (window.__mixJ || JSON.parse)(m[0]) : null; } catch (e) { o = null; }
     if (!o || !Array.isArray(o.items)) throw new Error('這次沒整理好');
     const seen = new Set(), items = [];
     o.items.forEach(it => { const i = +it.seg; const s = l.segs[i]; if (!s || seen.has(i)) return; seen.add(i);

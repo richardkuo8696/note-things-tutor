@@ -182,7 +182,9 @@
     const pathPts = () => (p.paths || []).flatMap(pathOf);
     /* 範圍容錯：x／y 要是兩個不同的有限數字，否則自動（模型寫過 x:[]、x:[0]、y:"0..10"）；沒有 f 的曲線、式子錯的曲線略過並記下，不讓整張圖畫不出來 */
     const rng = v => Array.isArray(v) && v.length >= 2 && isFinite(+v[0]) && isFinite(+v[1]) && +v[0] !== +v[1] ? [Math.min(+v[0], +v[1]), Math.max(+v[0], +v[1])] : null;
+    const p0c = (Array.isArray(p.curves) ? p.curves : []).filter(c => c && c.f != null && String(c.f).trim()), nCv = p0c.length;
     p = { ...p, x: rng(p.x), y: rng(p.y), curves: (Array.isArray(p.curves) ? p.curves : []).filter(c => { if (!c || c.f == null || String(c.f).trim() === '') return false; try { const f0 = compile(c.f); f0(.5); return true; } catch (e) { SB.issues.push({ kind: 'parse', panel: p.id, msg: '曲線式子 ' + c.f }); return false; } }), points: (Array.isArray(p.points) ? p.points : []).filter(q => q && typeof q === 'object') };
+    if (nCv && !p.curves.length && !p.points.length && !(p.paths || []).length && !(p.lines || []).length) { const e = new Error('plot：式子都看不懂'); e.words = p0c.map(c => (c.label ? c.label + '：' : '') + 'y = ' + String(c.f).replace(/^\s*(y|f\(x\))\s*=\s*/, '')); throw e; }   /* 只剩空座標：改成把式子寫出來 */
     const [x0, x1] = p.x || ((p.paths || []).length ? (() => { const xs = pathPts().map(q => q[0]); const a = Math.min(0, ...xs), b = Math.max(...xs); return [a, b + (b - a) * .1]; })() : [-5, 5]);
     (p.curves || []).forEach((c, i) => { const f = compile(c.f); const fy = x => { const y = f(x); return isFinite(y) ? y : NaN; }; const pts = []; let px = null, py = NaN;
       for (let k = 0; k <= 320; k++) { const x = x0 + (x1 - x0) * k / 320; const y = fy(x);
@@ -726,7 +728,7 @@
   }
   /* 把一塊面板裡「要給學生看的內容」全部收出來（不管老師用什麼欄位名稱）；有標籤又有數值的合成「標籤：數值」 */
   const GSKIP = /^(kind|id|as|color|c|style|layout|icon|k|hl|dir|lang|cap|answer|ans|show|type|mode|op|algo|algorithm|shape|body|focus|size|w|h|at|x|y|r|from|to|state|ok|trace|grid|curves|fns|f|expr|src)$/;
-  const kv = p => Object.keys(p).filter(k => !/^(kind|id|as|w|h|at|span|hl|color|style)$/.test(k) && /^[-\d.]+[^\s]{0,8}$/.test(String(p[k]))).slice(0, 5).map(k => k.replace(/_/g, ' ') + ' = ' + p[k]);   /* 只有數字、畫不出圖時，至少把題目的數字寫出來 */
+  const kv = p => Object.keys(p).filter(k => !/^(_.*|kind|id|as|w|h|at|span|hl|color|style)$/.test(k) && /^[-\d.]+[^\s]{0,8}$/.test(String(p[k]))).slice(0, 5).map(k => k.replace(/_/g, ' ') + ' = ' + p[k]);   /* 只有數字、畫不出圖時，至少把題目的數字寫出來 */
   function gist(p) { const L = [], seen = new Set(); const put = s => { s = String(s).trim(); if (s && s.length <= 90 && L.length < 8 && !seen.has(s) && !/^[\s\d.,:;#()[\]{}|\\/<>=+*^_-]*$/.test(s) && !/^#?[0-9a-f]{6}$/i.test(s)) { seen.add(s); L.push(s); } };
     const go = (v, d) => { if (v == null || d > 4 || typeof v === 'boolean') return; if (typeof v !== 'object') { put(v); return; } if (Array.isArray(v)) { if (v.length > 1 && v.length <= 6 && v.every(x => typeof x === 'string' || typeof x === 'number') && d > 1) { put(v.join('　')); return; } v.forEach(x => go(x, d + 1)); return; }
       const lb = v.label ?? v.name ?? v.title ?? v.term ?? v.t ?? v.k, vl = v.value ?? v.v ?? v.val ?? v.note ?? v.def ?? v.desc; if (lb != null && vl != null && typeof lb !== 'object' && typeof vl !== 'object') { put(lb + '：' + vl + (v.unit || (typeof vl === 'number' && p.unit) || '')); return; }
@@ -751,13 +753,38 @@
   const SYN = ['work_function workFunction phi φ W 功函數', 'semi_major semiMajor semi_major_axis a 半長軸', 'rate_constant rateConstant k 速率常數', 'acid acid_conc Ca 酸濃度', 'base base_conc Cb 鹼濃度', 'primary N1 turns1 n1 一次側', 'secondary N2 turns2 n2 二次側', 'trials n times 次數', 'volume vol V Va v 體積', 'area A S 面積', 'field B E 場', 'distance L D screen 距離', 'displacement x A 位移', 'v v0 v1 speed velocity vel initial_velocity initialVelocity initial_speed 初速 速度 速率', 'angle ang theta θ deg degree degrees tilt incline slope launch_angle angle1 theta1 θ1 a1 角度 仰角 傾角 入射角', 'm mass m1 質量', 'M mass_big m2', 'h height H h0 y0 高度 高', 'L l length len rope 長度 繩長', 'r radius R rad 半徑', 'T temp temperature 溫度', 'T period 週期', 'f freq frequency f0 頻率', 'lambda wavelength λ wl 波長', 'n count N num number 個數 項數', 'mu μ friction muk mu_k mus coefficient coeff 摩擦係數', 'A amp amplitude 振幅', 'k spring_constant springConstant stiffness K 彈性係數', 'V voltage volt volts vs Vs U emf 電壓', 'I current i amps 電流', 'R resistance ohm ohms r 電阻', 'C capacitance cap_value 電容', 'L inductance 電感', 'P pressure p 壓力', 'P power 功率', 'd distance separation spacing gap_distance 距離 間距', 'q charge Q 電荷 電量', 'g gravity 重力加速度', 't time 時間', 'w width b base 寬 底', 'E energy 能量', 'do object_distance objectDistance dobj u p so 物距', 'f focal focal_length focalLength 焦距', 'F force 力', 'a acceleration acc accel 加速度', 'n1 index1 n_1', 'n2 index2 n_2', 'm1 mass1 m_1', 'm2 mass2 m_2', 'v1 u1 v_1 speed1', 'v2 u2 v_2 speed2', 'q1 charge1 q_1', 'q2 charge2 q_2', 'R1 r1 R_1', 'R2 r2 R_2', 'half halflife half_life halfLife t_half T_half t12 T12 半衰期', 'n0 N0 initial A0 初始量', 'rho density ρ 密度', 'B field magnetic_field magneticField 磁場', 'wn omega_n omegan ωn wn0 natural_frequency', 'zeta damping ζ xi damping_ratio 阻尼比', 'omega w ω angular_velocity angular_frequency 角速度 角頻率', 'mean mu μ average 平均 平均數', 'sd sigma σ std stdev stddev 標準差', 'p prob probability 機率', 'principal P 本金', 'years n t year 年數', 'rate r 利率', 'x0 point at a 切點', 'f fn expr function func equation formula y 函數', 'data values nums numbers list array 數據 資料', 'matrix A M mat 矩陣', 'angle theta θ theta0 θ0 A 擺角'].map(s => s.split(' '));
   const META = /^(kind|id|as|title|name|label|cap|caption|note|unit|units|color|colors|style|w|h|at|span|size|hl|show|mode|type|dir|layout|dur|desc|description|text|k|_m|answer|animate|animated|grid|axis|legend|theme|lang|focus|width|height)$/;
   const pnames = (k, dep = 0) => RNM[k] || (RNM[k] = (() => { const o = new Set(RXN[k] || []); RNM[k] = o; if (RDL[k] && RDL[k] !== k) pnames(RDL[k], dep + 1).forEach(x => o.add(x)); (RSRC[k] || []).forEach(f => { const t = Function.prototype.toString.call(f); for (const m of t.matchAll(/\bp0?\s*\.\s*([A-Za-z_λμθφρσωζ]\w*)/g)) o.add(m[1]); for (const m of t.matchAll(/\bp0?\[['"]([^'"]+)['"]\]/g)) o.add(m[1]); for (const m of t.matchAll(/\{([^{}=]*)\}\s*=\s*p\b/g)) m[1].split(',').forEach(x => o.add(x.split(':')[0].trim())); if (dep < 4) for (const m of t.matchAll(/\bR\.([a-z]\w*)\s*\(/g)) if (m[1] !== k && RSRC[m[1]] && m[1] !== 'text') pnames(m[1], dep + 1).forEach(x => o.add(x)); }); return o; })());
+  /* 元件有沒有把整包參數交給別的小函式去讀（那樣從程式看不出讀了哪些名字）*/
+  const viaHelper = (k, d = 0) => (RSRC[k] || []).some(f => [...Function.prototype.toString.call(f).matchAll(/(^|[^.\w])([A-Za-z_]\w*)\(p[,)]/g)].some(m => !/^([fg]\d*|normP|fn|old|catch|if|String|stringify)$/.test(m[2]))) || !!(RDL[k] && RDL[k] !== k && d < 3 && viaHelper(RDL[k], d + 1));
   function synP(p) { if (!p || !R[p.kind] || /^(kin|svg|text|code|tex|music|scene|lab|table|card)$/.test(p.kind)) return p; const N = pnames(p.kind); if (!N.size) return p; const un = Object.keys(p).filter(k => p[k] != null && !N.has(k) && !META.test(k)); if (!un.length) return p;
     const q = { ...p }, left = [], nz = x => x.replace(/[_\s]/g, '').toLowerCase(), free = z => q[z] == null && N.has(z); for (const k of un) { const c = (k.length > 1 && [...N].find(z => z.length > 1 && z !== k && free(z) && nz(z) === nz(k))) || SYN.filter(g => g.includes(k)).flat().find(z => z !== k && free(z)); if (c) { q[c] = p[k]; SB.issues.push({ kind: 'alias', panel: p.id, msg: p.kind + '.' + k + ' → ' + c }); } else left.push(k); }
-    if (left.length) SB.issues.push({ kind: 'unused', panel: p.id, msg: p.kind + ' 沒用到 ' + left.join('、') }); return q; }
+    if (left.length) SB.issues.push({ kind: 'unused', panel: p.id, msg: p.kind + ' 沒用到 ' + left.join('、') });
+    /* 給的數字一個都沒讀到：畫出來只會是預設範例，寧可把老師的數字寫出來 */
+    const given = Object.keys(p).filter(k => p[k] != null && !META.test(k) && k[0] !== '_'), nv = v => typeof v === 'number' || Array.isArray(v) && v.length > 0 && v.every(x => typeof x === 'number') || typeof v === 'string' && /^\s*[-+−]?[\d.]+\s*[a-zA-ZΩμ°%]{0,3}\s*$/.test(v);
+    if (given.length && given.every(k => left.includes(k)) && left.every(k => nv(p[k])) && !viaHelper(p.kind)) { const e = new Error(p.kind + '：給的數字都沒用到'); e.words = left.map(k => k.replace(/_/g, ' ') + ' = ' + (Array.isArray(p[k]) ? p[k].slice(0, 8).join('、') : p[k])); throw e; }
+    return q; }
+  /* 內容缺一塊或寫錯時的整理。原則：畫不對就改用文字說清楚，不要用 0 或預設值頂替（以前「甲：很多」會畫成 0 的長條、分母 0 會改成 1） */
+  const LKEY = /^(items|steps|lines|points|curves|events|bullets|marks|segments|msgs|messages)$/;
+  const HASN = v => typeof v === 'number' ? isFinite(v) : /\d|[πe∞√零]/.test(String(v ?? '')) || !!(v && window.__GEN && window.__GEN.num && window.__GEN.num(v));
+  function tidy(p) {
+    if (!p || typeof p !== 'object' || /^(kin|svg|code|tex|music)$/.test(p.kind)) return p;
+    const blank = v => v == null || typeof v === 'string' && !v.trim() || typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length;
+    for (const k of Object.keys(p)) if (LKEY.test(k) && Array.isArray(p[k]) && p[k].some(blank)) p = { ...p, [k]: p[k].filter(v => !blank(v)) };
+    if (p.kind === 'table') { const cut = r => typeof r === 'string' ? (r.includes('|') ? r.trim().replace(/^\||\|$/g, '').split('|') : r.split(/\t|,|，/)).map(c => c.trim()) : r;
+      let rows = typeof p.rows === 'string' ? p.rows.split(/\n|;|；/).filter(r => r.trim() && !/^[\s|:-]+$/.test(r)).map(cut) : Array.isArray(p.rows) && p.rows.length && p.rows.every(r => typeof r === 'string') && p.rows.some(r => /[|\t]/.test(r)) ? p.rows.filter(r => !/^[\s|:-]+$/.test(r)).map(cut) : p.rows, head = typeof p.head === 'string' ? cut(p.head) : p.head;
+      if (rows !== p.rows || head !== p.head) p = { ...p, rows, ...(head ? { head } : {}) }; }
+    if ((p.kind === 'bars' || p.kind === 'pie') && Array.isArray(p.items) && p.items.length) {
+      const L = p.items.map(q => Array.isArray(q) ? [q[0], q[1]] : q && typeof q === 'object' ? [q.label ?? q.name ?? q.t ?? q.text ?? q.title, q.v ?? q.value ?? q.val ?? q.count ?? q.amount ?? q.percent ?? q.y ?? q.n] : [null, q]);
+      const own = L.every(q => q[0] != null), miss = L.filter(q => !HASN(q[1]));
+      if (own && !miss.length && p.items.some(Array.isArray)) p = { ...p, items: p.items.map(q => Array.isArray(q) && typeof q[1] === 'string' && !/^\s*[-−+]?[\d.,]+\s*%?\s*$/.test(q[1]) ? { label: String(q[0]), v: q[1], ...(q[2] != null ? { note: String(q[2]) } : {}) } : q) };   /* ['甲', '三成'] */
+      if (own && miss.length && !p.items.some(q => q && typeof q === 'object' && !Array.isArray(q) && (q.vals || q.values || q.items || q.parts))) { SB.issues.push({ kind: 'novalue', panel: p.id, msg: p.kind + ' 有項目沒有數字：' + miss.map(q => q[0]).join('、') }); return { kind: 'table', id: p.id, at: p.at, cap: p.cap, title: p.title, head: ['項目', p.unit ? '數值（' + p.unit + '）' : '數值'], rows: L.map(q => [String(q[0]), q[1] == null || q[1] === '' ? '—' : String(q[1])]) }; }
+      if (p.kind === 'pie' && own) { const V = L.map(q => parseFloat(String(q[1]).replace(/−/g, '-').replace(/[^\d.eE+-]/g, ''))); if (V.some(v => v < 0) || V.every(v => v === 0)) p = { ...p, kind: 'bars', style: null }; } }
+    if (p.kind === 'graph' && typeof p.src === 'string') { const C = { '[': ']', '(': ')', '{': '}' }; const s2 = p.src.replace(/^(\s*(?:[^\n]*?(?:-->|---|==>|-\.->)\s*(?:\|[^|\n]*\|\s*)?)?[\w\u4e00-\u9fff]+)([[({])([^\][(){}"\n]*?)(?=\s*(?:-->|---|==>|-\.->|$))/gm, (m, a, o, t) => a + o + t.trimEnd() + C[o]); if (s2 !== p.src) p = { ...p, src: s2 }; }   /* 節點少一個右括號：以前整個節點的字不見 */
+    return p; }
   /* 種類不認得、又一個字都沒寫的面板：以前整格不見，畫面全白。改放這一格正在講的重點（那句話的第一小句） */
   const sayKey = p => { const F = (SB._spec && SB._spec.frames || []).find(f => f && f.show && Object.entries(f.show).some(([k, v]) => k === p.id || v === p)), t = F && String(F.title || F.say || '').replace(/\$[^$]*\$/g, '').split(/[。！？!?；;\n]/)[0].trim(); if (!t) return ['']; const c = t.split(/[，,：:]/); let o = c[0]; for (let i = 1; i < c.length && (o + c[i]).length < 22; i++) o += '，' + c[i]; return [o.slice(0, 34)]; };
   async function renderPanel0(p) {
     if (p && p.kind !== 'kin' && p.kind !== 'svg') p = halfAll(p);
+    p = tidy(p);
     p = numIn(p);
     if (SB.mtIn) p = SB.mtIn(p);   /* 文字裡的 $…$ 數學式：所有元件共用入口處理（mixa/mathtext.js），不必每個元件各自認 LaTeX */
     if (!R[p.kind] && SB.guessKind) p = SB.guessKind(p) || p;   /* 種類名沒看過：先從名字和欄位猜最接近的元件，猜不到才改成文字 */
@@ -770,7 +797,7 @@
     let node; try { node = await Promise.race([(R[p.kind] || R.text)(synP(p)), new Promise((_, no) => setTimeout(() => no(new Error('畫太久（超過 6 秒）')), 6000))]); }   /* 任何一塊畫不出來都不能卡住整段播放 */ catch (e) { SB.issues.push({ kind: 'render', panel: p.id, msg: String(e.message || e) }); console.warn('render', p.kind, e);
       /* 12/21：以前顯示「（畫不出來）」給學生看。改成把這塊要講的字（標題、名詞、標籤）整理成重點卡；連字都沒有才留空 */
       const words = []; const seen = new Set(); const pick = (v, d) => { if (words.length >= 5 || d > 3 || v == null) return; if (typeof v === 'string') { const t = v.trim(); if (t && t.length <= 60 && !/^[#\d.\s,:;=+\-*/^()[\]{}<>|\\]*$/.test(t) && !/^(flowchart|graph|stateDiagram|sequenceDiagram)/i.test(t) && !seen.has(t)) { seen.add(t); words.push(t); } return; } if (Array.isArray(v)) { v.forEach(x => pick(x, d + 1)); return; } if (typeof v === 'object') for (const k of ['title', 'term', 'label', 'name', 'def', 'text', 't', 'items', 'cols', 'steps', 'points', 'src', 'f', 'fn', 'expr']) if (k in v) pick(v[k], d + 1); };
-      if (p.cap) seen.add(String(p.cap).trim()); pick(p, 0); if (!words.length) words.push(...kv(p));
+      if (p.cap) seen.add(String(p.cap).trim()); pick(p, 0); if (e && e.words) words.splice(0, 9, ...e.words); if (!words.length) words.push(...kv(p));
       if (words.length) { try { node = await R.text({ src: words }); } catch (e2) { node = null; } }
       if (!node) { node = document.createElement('div'); node.className = 'err'; node.style.cssText = 'width:40px;height:20px'; } }
     /* 認得的種類但欄位名稱對不上：以前是一張空白卡片（沒有報錯）→ 把內容收出來寫成文字 */
@@ -1111,12 +1138,12 @@
     document.getElementById('title').textContent = spec.title || '';
     const cur = new Map(); let lastLay = null; const touched = new Map(), first = new Map(), FR = [], prevOf = (id, fi) => { for (let k = fi - 1; k >= 0; k--) if (FR[k].rendered[id]) return FR[k].rendered[id]; return null; };   /* 先排在旁邊、排好才換上去：載入新的一格時，正在播的畫面不用停 */
     for (let fi = 0; fi < spec.frames.length; fi++) {
-      const f = spec.frames[fi]; const F = { _j: JSON.stringify(f), say: f.say || '', focus: f.focus || [], states: {}, rendered: {} };
+      const f = spec.frames[fi]; const F = { _j: JSON.stringify(f), say: f.say || '', focus: Array.isArray(f.focus) ? f.focus : f.focus ? [String(f.focus)] : [], states: {}, rendered: {} };
       [].concat(f.hide || []).forEach(id => cur.delete(String(id)));
       for (let [id, p] of Object.entries(f.show && typeof f.show === 'object' ? f.show : {})) { if (!p || typeof p !== 'object') { if (p == null || p === false) continue; p = { kind: 'text', src: [String(p)] }; SB.issues.push({ kind: 'show-str', panel: id, msg: '面板內容不是物件，改當文字顯示' }); }   /* 模型偶爾把面板寫成一串字（"a":"說明…"）：以前 'cap' in 字串 直接丟錯，整段播放失敗（12/20 上課紀錄） */ const P = { ...p, id }; if (!('cap' in p) && cur.get(id) && cur.get(id).cap && cur.get(id).kind === p.kind) P.cap = cur.get(id).cap;   /* 換了種類＝換了內容，舊標題不留 */ { /* 旁邊已經有一張圖時，一排步驟改成直排：橫排又寬又扁，只能和圖上下疊，圖會被壓到剩一小塊 */ const old = cur.get(id); if (STK.test(P.kind) && AREA.w >= 760 && AREA.w > AREA.h * .95 && (old && STK.test(old.kind) ? old._side : [...cur.entries()].some(([k, c]) => { if (k === id || c.kind === 'ask' || TXK.test(c.kind) || WDK.test(c.kind)) return false; const r = F.rendered[k] || prevOf(k, fi); return r && r.w < r.h * 2.6; }))) P._side = 1; }
         if (!cur.has(id)) first.set(id, fi * 100 + first.size); cur.set(id, P); touched.set(id, fi); { const m = ARK(P); F.rendered[id] = await renderPanel(m ? { ...P, _m: 1 } : P); if (m) F.rendered[id].lite = true; } if (F.rendered[id].node.classList && F.rendered[id].node.classList.contains('err')) { delete F.rendered[id]; cur.delete(id); touched.delete(id); SB.log.push('f' + fi + ' ' + id + ' 沒有內容，不顯示空框'); }   /* 整塊沒東西可畫：不要留一個空白框在畫面上 */ { const w = yld(); if (w) await w; } }
       /* 步驟先出來、圖後來才到：步驟跟著改成直排（同一批圓點和字滑過去），側欄裡才讀得到 */
-      if (AREA.w >= 760 && AREA.w > AREA.h * .95) for (const [id, c] of [...cur.entries()]) { if (!STK.test(c.kind) || c._side || F.rendered[id]) continue; const fg = [...cur.entries()].some(([k, q]) => k !== id && q.kind !== 'ask' && !TXK.test(q.kind) && !WDK.test(q.kind) && F.rendered[k] && F.rendered[k].w < F.rendered[k].h * 2.6); if (!fg) continue; const P = { ...c, _side: 1 }; const r = await renderPanel(P); if (r) { cur.set(id, P); F.rendered[id] = r; } }
+      if (AREA.w >= 760 && AREA.w > AREA.h * .95) for (const [id, c] of [...cur.entries()]) { const TL = /^(timeline|events|history)$/.test(c.kind); if (!(STK.test(c.kind) || TL) || c._side || F.rendered[id] && !TL) continue;   /* 時間軸：大圖旁邊只剩一條窄欄，橫的會縮到字看不清（約 8px），新出現的也直接排成直的 */ const fg = [...cur.entries()].some(([k, q]) => k !== id && q.kind !== 'ask' && !TXK.test(q.kind) && !WDK.test(q.kind) && F.rendered[k] && F.rendered[k].w < F.rendered[k].h * 2.6); if (!fg) continue; const P = { ...c, _side: 1 }; const r = await renderPanel(P); if (r) { cur.set(id, P); F.rendered[id] = r; } }
       // 引擎自動收畫面：同時最多 3 塊；放不下就收掉最久沒動的（不是焦點的）
       const focusIds = new Set(F.focus.map(s => String(s).split(':')[0]));
       let vis = [...cur.keys()];
@@ -1196,10 +1223,15 @@
       let P = SB.panels.get(id);
       if (!P) { const e = document.createElement('div'); e.className = 'panel'; const inner = document.createElement('div'); inner.className = 'inner'; e.appendChild(inner);
         const cap = F.cur.get(id) && F.cur.get(id).cap; if (cap) { const c = document.createElement('div'); c.className = 'cap'; if (SB.mtSet) SB.mtSet(c, cap); else c.textContent = cap; e.appendChild(c); }
-        stage.insertBefore(e, hl); P = { el: e, inner, box: { x: bx, y: by, w: bw, h: bh }, s, ox, oy, node: null }; SB.panels.set(id, P);
+        stage.insertBefore(e, hl); P = { el: e, inner, box: { x: bx, y: by, w: bw, h: bh }, s, ox, oy, node: null, st: { x: bx, y: by, w: bw, h: bh, tx: PAD - ox * s, ty: PAD - oy * s, sx: s, sy: s } }; SB.panels.set(id, P);
         Object.assign(e.style, { left: bx + 'px', top: by + 'px', width: bw + 'px', height: bh + 'px' }); e.style.opacity = 0; tween(.55, p => { e.style.opacity = Math.min(1, p * 1.6); e.style.transform = p >= 1 ? '' : `translateY(${(1 - p) * 18}px) scale(${.95 + .05 * back(p)})`; }, order * .22 + (hadOld ? .08 : 0), out); }   /* 新面板：淡入＋微微浮上來 */
-      else { const b0 = P.at || { ...P.box }, s0 = P.at ? P.at.s : P.s, mv = P.mv = {}, ox0 = P.at ? P.at.ox : P.ox || 0, oy0 = P.at ? P.at.oy : P.oy || 0; tween(.65, p => { if (P.mv !== mv) return;   /* 移動到一半又要換位置：從現在的位置接著走，舊的那段作廢 */ const L2 = k => b0[k] + (({ x: bx, y: by, w: bw, h: bh })[k] - b0[k]) * p;
-          const at = P.at = p >= 1 ? null : { x: L2('x'), y: L2('y'), w: L2('w'), h: L2('h'), s: s0 + (s - s0) * p, ox: ox0 + (ox - ox0) * p, oy: oy0 + (oy - oy0) * p }, q = at || { x: bx, y: by, w: bw, h: bh, s, ox, oy }; Object.assign(P.el.style, { left: q.x + 'px', top: q.y + 'px', width: q.w + 'px', height: q.h + 'px' }); P.inner.style.transform = tf(q.s, q.ox, q.oy); }, 0, glide);
+      else { /* 舊面板換位置／換大小：框和裡面的圖用同一段時間、同一條曲線一起走。st＝這一刻的框與內容縮放 */
+        const st1 = { x: bx, y: by, w: bw, h: bh, tx: PAD - ox * s, ty: PAD - oy * s, sx: s, sy: s }, st0 = P.at || P.st || st1, mv = P.mv = {}, nw = F.rendered[id] && !(P.node && P.node.__src === F.rendered[id].node), whole = nw && P.node && P.spec === JSON.stringify(F.cur.get(id)) && P.rw > 0 && P.rh > 0; P.st = st1;
+        let a0 = st0, kz = 1; const A = nw && !L.zoom && !P.zoom && P.node && plotBox(P.node, P.rw, P.rh), B = A && plotBox(F.rendered[id].node, r.w, r.h); if (nw) { if (A && B) { const kx = A[2] / B[2], ky = A[3] / B[3]; a0 = { ...st0, sx: st0.sx * kx, sy: st0.sy * ky, tx: st0.tx + st0.sx * (A[0] - B[0] * kx), ty: st0.ty + st0.sy * (A[1] - B[1] * ky) }; }   /* 曲線圖：新的座標框正好疊在舊的座標框上，軸、格線、曲線、裁切範圍從頭到尾對齊 */
+          else if (whole) a0 = { ...st0, sx: st0.sx * P.rw / r.w, sy: st0.sy * P.rh / r.h };   /* 內容一樣、只是重新排過寬度：新的一份從舊圖的外框開始，整張一起變過去 */
+          else { const k = Math.min(1, (st0.w - PAD) / Math.max(1, r.w * st0.sx), (st0.h - PAD) / Math.max(1, r.h * st0.sy)); kz = k; a0 = L.zoom || P.zoom ? st0 : { ...st0, sx: st0.sx * k, sy: st0.sy * k }; } }   /* 新內容比較大：先縮到裝得進舊框，再一起長大，過程中不會跑出框 */
+        P.from = { a0, st0, whole, kz };
+        tween(MV, p => { if (P.mv !== mv) return;   /* 移動到一半又要換位置：從現在的位置接著走，舊的那段作廢 */ const q = {}; for (const k in st1) q[k] = a0[k] + (st1[k] - a0[k]) * p; P.at = p >= 1 ? null : q; Object.assign(P.el.style, { left: q.x + 'px', top: q.y + 'px', width: q.w + 'px', height: q.h + 'px' }); P.inner.style.transform = p >= 1 ? tf(s, ox, oy) : tf4(q); }, 0, glide);
         P.box = { x: bx, y: by, w: bw, h: bh }; P.s = s; P.ox = ox; P.oy = oy;
         const cap2 = F.cur.get(id) && F.cur.get(id).cap; let ce = P.el.querySelector('.cap');   // 同一塊面板換了標題：標題跟著換
         if ((cap2 || '') !== (ce ? ce.dataset.raw ?? ce.textContent : '')) { if (!cap2) { if (ce) ce.remove(); } else { if (!ce) { ce = document.createElement('div'); ce.className = 'cap'; P.el.appendChild(ce); } const c3 = ce; c3.style.opacity = 0; if (SB.mtSet) SB.mtSet(c3, cap2); else c3.textContent = cap2; tween(.4, p => c3.style.opacity = p, .2); } } }
@@ -1209,9 +1241,10 @@
          以前一律換成新複製的 svg → 裡面的 SMIL 動畫（彈簧木塊、單擺、軌道…）每次都從第 0 秒重來，
          而且新舊對位的動畫又把木塊從舊位置拉過去 → 12/20 他看到「木塊一開始會跳動，等分鏡寫完才穩定」 */
       const same = F.rendered[id] && P.node && P.node.__src === F.rendered[id].node;
+      const isNew = !P.node; if (isNew) P.from = null;
       if (F.rendered[id] && !same) { const nn = F.rendered[id].node.cloneNode(true); nn.__src = F.rendered[id].node; if (SB.skin) SB.skin(nn);   /* 深色配色（mixa/dark.js）：新舊比對前就換好顏色 */ swapContent(P, nn, s, order, P.spec === JSON.stringify(F.cur.get(id))); }
-      else if (same) P.inner.style.transform = tf(s, ox, oy);
-      else P.inner.style.transform = tf(s, ox, oy);
+      else if (isNew) P.inner.style.transform = tf(s, ox, oy);   /* 舊面板的縮放交給上面那段補間：以前這裡直接設成最後的大小，每次換格都會閃一格 */
+      if (F.rendered[id]) { P.rw = r.w; P.rh = r.h; } P.zoom = !!L.zoom;
       P.spec = JSON.stringify(F.cur.get(id));
       if (SB.onPanel) try { SB.onPanel(P, s, id); } catch (e) { }   /* 外掛面板：放進畫面、縮放改變時通知 */
     });
@@ -1229,18 +1262,26 @@
     [...stage.querySelectorAll('.panel[data-dead]')].forEach(e => e.remove());
     const c = SB.check(); const fi = SB.frames.indexOf(F); F.stageOv = c.overlap; if (c.overlap.length) SB.issues.push({ kind: 'stage-ov', frame: fi, msg: c.overlap.map(x => x.join('／')).join('；') });
     drawFocus(F, true); }
+  const plotBox = (n, w, h) => { const e = n.querySelector && n.querySelector('path[data-box]'), v = e && e.dataset.box.split(',').map(Number); if (!(v && v.length === 4 && v.every(isFinite) && v[2] > 0 && v[3] > 0)) return null; const V = (e.ownerSVGElement || e.closest('svg')).viewBox.baseVal; if (!V || !(V.width > 0)) return v; const kx = w / V.width, ky = h / V.height; return [(v[0] - V.x) * kx, (v[1] - V.y) * ky, v[2] * kx, v[3] * ky]; };   /* 座標框在圖裡的位置（換成內層的像素；svg 的 viewBox 可能裁過邊） */
+  const MV = .65;   /* 換格時框、整張圖、圖裡每個東西的移動都用這個秒數和 glide：不同步的話曲線會跟座標軸錯開 */
+  const tf4 = q => `translate(${q.tx}px,${q.ty}px) scale(${q.sx},${q.sy})`;
   const tf = (s, ox, oy) => `translate(${PAD - ox * s}px,${PAD - oy * s}px) scale(${s})`;
   function keyed(root) { const m = new Map(); root.querySelectorAll('[data-k]').forEach(e => { let k = e.dataset.k || e.getAttribute('data-k'); if (!m.has(k)) m.set(k, e); });
     root.querySelectorAll('text').forEach(t => { if (t.closest('[data-k]')) return; const k = 'tx:' + t.textContent.trim(); if (t.textContent.trim() && !m.has(k)) m.set(k, t); }); return m; }
   function swapContent(P, node, s, order, keepT) {
+    const fr = P.from; P.from = null;
+    if (P.node && fr) { const { a0, st0 } = fr, old = P.node; old.style.transformOrigin = '0 0'; old.style.transform = `translate(${(st0.tx - a0.tx) / a0.sx}px,${(st0.ty - a0.ty) / a0.sy}px) scale(${st0.sx / a0.sx},${st0.sy / a0.sy})`; }   /* 框的補間已經把內層換成新圖的起點縮放：舊的那份反向換算回去，留在原地（要在量舊位置之前做，不然每個東西都以為自己沒動） */
     const old = P.node; const oldMap = old ? keyed(old) : new Map(); const oldPos = new Map();
     for (const [k, e] of oldMap) { const r = e.getBoundingClientRect(); oldPos.set(k, r); }
     const sig = e => e.outerHTML.replace(/ style="[^"]*"/g, '').replace(/ id="[^"]*"/g, '').replace(/url\(#[^)]*\)/g, 'url()').replace(/(href)="#[^"]*"/g, '$1=""');   /* 12/21：每次重畫的箭頭頭、漸層、裁切 id 都不一樣（p12_gm…），以前箭頭線、漸層填色每換一格都被當成「變了」淡出再淡入（閃一下） */   /* 比內容不比動畫殘留的 style，不然沒變的東西也會閃一下 */ const oldSig = new Map([...oldMap].map(([k, e]) => [k, sig(e)]));
     const inner = P.inner; const ghost = old; if (ghost) { ghost.style.position = 'absolute'; ghost.style.left = 0; ghost.style.top = 0; }
     const svgs = q => [...(q.tagName === 'svg' ? [q] : []), ...q.querySelectorAll('svg')].filter(v => !v.ownerSVGElement), T0 = keepT && old ? svgs(old).map(v => { try { return v.getCurrentTime(); } catch (_) { return 0; } }) : null;
     inner.appendChild(node); if (T0) svgs(node).forEach((v, i) => { try { v.setCurrentTime(T0[i] || 0); } catch (_) { } });   /* 只是框變了、內容沒變：動畫接著原本的時間走，不要整張空白再從頭畫一次 */
-    P.node = node; inner.style.transform = tf(s, P.ox || 0, P.oy || 0);
-    if (ghost) { const g = ghost; tween(.3, p => g.style.opacity = 1 - p); SB.tweens.push({ t0: SB.time + .32, dur: .01, fn: p => { if (p >= 1) g.remove(); } }); }
+    P.node = node; inner.style.transform = old && fr ? tf4(fr.a0) : tf(s, P.ox || 0, P.oy || 0);   /* 量位置時就用「起點」的縮放：以前用終點的縮放量、卻從起點的縮放開始動，每個東西都差一截，曲線跟座標軸錯開、跑出框 */
+    if (old && fr && fr.whole) {  tween(.22, p => ghost.style.opacity = 1 - p); SB.tweens.push({ t0: SB.time + .24, dur: .01, fn: p => { if (p >= 1) ghost.remove(); } }); return; }   /* 內容沒變：整張圖當一個整體縮放，裡面的東西不各自動、也不重畫 */
+    const cut = old && fr && fr.kz < .92 && ![...keyed(node).keys()].some(k => oldPos.has(k) && !k.startsWith('tx:'));   /* 舊的比較大、又對不到同一個東西：先收掉舊的再讓新的進來，不要大小兩份疊在一起 */
+    if (cut) { node.style.opacity = 0; tween(.22, p => node.style.opacity = p >= 1 ? '' : p, .1, out); }
+    if (ghost) { const g = ghost; tween(cut ? .14 : .3, p => g.style.opacity = 1 - p); SB.tweens.push({ t0: SB.time + .32, dur: .01, fn: p => { if (p >= 1) g.remove(); } }); }
     const newMap = keyed(node); let k2 = 0;
     /* 新舊兩版都有的東西：新版會從舊位置／舊尺寸接著動，舊版那份立刻藏起來（不然淡出的 0.3 秒會看到兩份疊在一起，數字疊字、長條有殘影） */
     const hideOld = k => { const o = oldMap.get(k); if (o) try { o.style.visibility = 'hidden'; } catch (_) { } };
@@ -1249,11 +1290,21 @@
       if (oldPos.has(k)) { const r0 = oldPos.get(k), r1 = e.getBoundingClientRect(); let dx = r0.left - r1.left, dy = r0.top - r1.top; const op0 = old && oldMap.get(k);
         if (op0 && (morphShape(op0, e) || morphD(op0, e))) { dx = 0; dy = 0; hideOld(k); }   /* 同一個長條／圓／框換了大小：直接把尺寸變過去（長條長高、圓變大），不是整塊平移再淡入 */
         if (op0 && countUp(op0, e)) hideOld(k);
-        if (Math.abs(dx) + Math.abs(dy) > 1) { hideOld(k);
+        if (op0 && e.tagName === 'g' && e.querySelector('path[data-pts]') && op0.querySelector('path[data-pts]')) { dx = 0; dy = 0; hideOld(k);   /* 曲線自己會變形過去，整組不再平移（以前兩種一起做，曲線會多跑一段）；只有旁邊的名字跟著移 */
+          const tx = e.querySelectorAll('text'); op0.querySelectorAll('text').forEach((o, i) => { const t = tx[i]; if (!t || t.textContent !== o.textContent) return; const a = o.getBoundingClientRect(), b = t.getBoundingClientRect(), m = t.getScreenCTM(); if (m && Math.abs(a.left - b.left) + Math.abs(a.top - b.top) > 1) { const X = (a.left - b.left) / m.a, Y = (a.top - b.top) / m.d; t.__baseTf = t.getAttribute('transform') || ''; tween(MV, p => t.setAttribute('transform', `translate(${X * (1 - p)},${Y * (1 - p)}) ${t.__baseTf}`), 0, glide); } }); }
+        if (op0 && (k === 'axes' || k === 'grid') && e.tagName === 'g' && oldSig.get(k) !== sig(e)) {   /* 座標範圍變了：軸線和每個刻度數字從舊的位置滑到新的位置，跟曲線一起走；沒有對到的淡入 */
+          const nm = t => t.tagName === 'text' ? 't' + t.textContent + (t.getAttribute('text-anchor') || '') : ln(t), ln = t => { let b; try { b = t.getBBox(); } catch (e) { return 'p'; } return b.width > 200 && b.height < 3 ? 'h' : b.height > 100 && b.width < 3 ? 'v' : 'p' + b.width.toFixed(0) + 'x' + b.height.toFixed(0); }, seen = {}, id9 = t => { const n = nm(t), i = seen[n] = (seen[n] || 0) + 1; return n + '#' + i; }, M0 = new Map([...op0.children].filter(t => k === 'axes' && /^(text|path)$/.test(t.tagName)).map(t => [id9(t), t.getBoundingClientRect()])); for (const n in seen) delete seen[n]; if (k === 'axes') hideOld(k);
+          [...e.children].forEach(t => { const a = /^(text|path)$/.test(t.tagName) && M0.get(id9(t)), b = a && t.getBoundingClientRect(), m = a && e.getScreenCTM(); if (!a || !m) { const ot = opT(t); t.style.opacity = 0; tween(.45, p => t.style.opacity = p >= 1 ? '' : p * ot, .15, out); return; } const X = (a.left + a.width / 2 - b.left - b.width / 2) / m.a, Y = (a.top + a.height / 2 - b.top - b.height / 2) / m.d; if (Math.abs(X) + Math.abs(Y) < .5) return; const base = t.__baseTf = t.getAttribute('transform') || ''; tween(MV, p => t.setAttribute('transform', p >= 1 ? base : `translate(${X * (1 - p)},${Y * (1 - p)}) ${base}`), 0, glide); }); continue; }
+        /* 同一個東西、大小不一樣（字變小、箭頭塊變窄）：從舊的大小接著縮過去。以前只搬左上角，大小兩份會疊在一起 */
+        const kx = r0.width / r1.width, ky = r0.height / r1.height, K = Math.sqrt(kx * ky); let zoomed = false;
+        if (op0 && !e.__morphed && /^(g|text|div|span)$/i.test(e.tagName) && r1.width > 2 && r1.height > 2 && r0.width > 2 && Math.abs(K - 1) > .06 && kx / ky > .7 && kx / ky < 1.4 && e.textContent === op0.textContent && (dx || dy || !e.querySelector('path[data-pts]')) && !e.parentNode.closest('[data-fl]')) { zoomed = true; hideOld(k); e.dataset.fl = 1;
+          if (e instanceof SVGElement) { const pm = e.parentNode.getScreenCTM(), I = pm && pm.inverse(), q = (x, y) => [I.a * x + I.c * y + I.e, I.b * x + I.d * y + I.f]; if (I) { const a = q(r0.left, r0.top), b = q(r1.left, r1.top), base = e.getAttribute('transform') || ''; e.__baseTf = base; tween(MV, p => { if (p >= 1) { e.setAttribute('transform', base); delete e.dataset.fl; return; } const z = K + (1 - K) * p; e.setAttribute('transform', `translate(${a[0] + (b[0] - a[0]) * p - b[0] * z},${a[1] + (b[1] - a[1]) * p - b[1] * z}) scale(${z}) ${base}`); }, 0, glide); } }
+          else { const kk = fr ? fr.a0.sx : s; e.style.transformOrigin = '0 0'; tween(MV, p => { if (p >= 1) delete e.dataset.fl; e.style.transform = p >= 1 ? '' : `translate(${dx / kk * (1 - p)}px,${dy / kk * (1 - p)}px) scale(${K + (1 - K) * p})`; }, 0, glide); } }
+        if (!zoomed && Math.abs(dx) + Math.abs(dy) > 1 && !e.parentNode.closest('[data-fl]')) { hideOld(k);
           if (e instanceof SVGElement) {   // SVG 元素：把位移疊在原本的 transform 屬性前面（不能用 CSS transform，會蓋掉原本的位置）
             const pm = e.parentNode.getScreenCTM(); const kk = pm ? Math.hypot(pm.a, pm.b) : s; const base = e.getAttribute('transform') || ''; e.__baseTf = base;
-            tween(.75, p => e.setAttribute('transform', `translate(${dx / kk * (1 - p)},${dy / kk * (1 - p)}) ${base}`), 0, glide);
-          } else { const kk = s; tween(.75, p => e.style.transform = `translate(${dx / kk * (1 - p)}px,${dy / kk * (1 - p)}px)`, 0, glide); } }
+            tween(MV, p => e.setAttribute('transform', `translate(${dx / kk * (1 - p)},${dy / kk * (1 - p)}) ${base}`), 0, glide);
+          } else { const kk = fr ? fr.a0.sx : s; tween(MV, p => e.style.transform = `translate(${dx / kk * (1 - p)}px,${dy / kk * (1 - p)}px)`, 0, glide); } }
         const pth = e.tagName === 'path' ? e : e.querySelector && e.querySelector('path[data-pts]'); const op = old && oldMap.get(k); const opth = op && (op.tagName === 'path' ? op : op.querySelector && op.querySelector('path[data-pts]'));
         if (pth && opth && pth.dataset.pts && opth.dataset.pts && pth.dataset.pts !== opth.dataset.pts) morphPath(pth, reBox(JSON.parse(opth.dataset.pts), opth.dataset.box, pth.dataset.box), JSON.parse(pth.dataset.pts));
         else if (oldSig.get(k) !== sig(e) && !(Math.abs(dx) + Math.abs(dy) > 1) && !e.__morphed) { const ot = opT(e); e.style.opacity = 0; tween(.4, p => e.style.opacity = p * ot, 0, out); }
@@ -1277,7 +1328,7 @@
     let v0 = n0.map(Number); const v1 = n1.map(Number), parts = d1.split(NUMRE);
     const M = ctmMap(a, b); if (M) { if (!/^[\sMLQCTSZ0-9.,eE+-]*$/.test(d0) || v0.length % 2) return false; const q = []; for (let i = 0; i < v0.length; i += 2) q.push(...mapPt(M, v0[i], v0[i + 1])); v0 = q; }   /* 只有絕對座標成對的 path 才能換算 */
     if (v0.every((v, i) => Math.abs(v - v1[i]) < .5)) return false; b.__morphed = 1;
-    tween(.7, p => { if (p >= 1) { b.setAttribute('d', d1); return; } let o = parts[0]; v1.forEach((v, i) => { o += (v0[i] + (v - v0[i]) * p).toFixed(2) + parts[i + 1]; }); b.setAttribute('d', o); }, 0, glide); return true; }
+    tween(MV, p => { if (p >= 1) { b.setAttribute('d', d1); return; } let o = parts[0]; v1.forEach((v, i) => { o += (v0[i] + (v - v0[i]) * p).toFixed(2) + parts[i + 1]; }); b.setAttribute('d', o); }, 0, glide); return true; }
   const rgbOf = c => { if (!c) return null; c = String(c).trim(); let m = c.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i); if (m) { let h = m[1]; if (h.length === 3) h = h.replace(/./g, x => x + x); const n = parseInt(h, 16); return [n >> 16, n >> 8 & 255, n & 255]; } m = c.match(/^rgba?\(([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)/i); return m ? [+m[1], +m[2], +m[3]] : null; };
   /* 舊元素的座標換算到新元素的座標系（面板換格時常會重新縮放、搬位置：不換算的話變形會先跳一下，跟旁邊平移過去的東西對不上） */
   const ctmMap = (a, b) => { try { const A = a.getScreenCTM && a.getScreenCTM(), B = b.getScreenCTM && b.getScreenCTM(); if (!A || !B) return null; const M = B.inverse().multiply(A); if (Math.abs(M.a - 1) < 1e-3 && Math.abs(M.d - 1) < 1e-3 && Math.abs(M.b) < 1e-3 && Math.abs(M.c) < 1e-3 && Math.abs(M.e) < .3 && Math.abs(M.f) < .3) return null; return M; } catch (_) { return null; } };
@@ -1290,7 +1341,7 @@
   function morphShape(a, b) { const tg = b.tagName && b.tagName.toLowerCase(), ks = SHAPE[tg]; if (!ks || !a.tagName || a.tagName.toLowerCase() !== tg) return false;
     const fr = mapShape(tg, ctmMap(a, b), ks.map(k => parseFloat(a.getAttribute(k)) || 0)), to = ks.map(k => parseFloat(b.getAttribute(k)) || 0); if (fr.every((v, i) => Math.abs(v - to[i]) < .5) && a.getAttribute('fill') === b.getAttribute('fill') && a.getAttribute('stroke') === b.getAttribute('stroke')) return false;
     b.__morphed = 1; const f0 = a.getAttribute('fill'), f1 = b.getAttribute('fill');
-    tween(.7, p => { ks.forEach((k, i) => b.setAttribute(k, (fr[i] + (to[i] - fr[i]) * p).toFixed(2))); }, 0, glide);
+    tween(MV, p => { ks.forEach((k, i) => b.setAttribute(k, (fr[i] + (to[i] - fr[i]) * p).toFixed(2))); }, 0, glide);
     [['fill', a.getAttribute('fill'), b.getAttribute('fill')], ['stroke', a.getAttribute('stroke'), b.getAttribute('stroke')]].forEach(([at, c0, c1]) => { const A = rgbOf(c0), B = rgbOf(c1); if (!A || !B || c0 === c1) return; tween(.55, p => b.setAttribute(at, p >= 1 ? c1 : `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * p)).join(',')})`), 0, out); });   /* 顏色也補間（強調的那條從淡變深），不靠 CSS transition */
     return true; }
   /* 同一個 key 的字只改了數字（例如 120 → 180、35% → 60%）：數字一路數過去，不是整段閃一下 */
@@ -1327,7 +1378,7 @@
   const reBox = (pts, o, n) => { if (!o || !n || o === n) return pts; const [l0, t0, w0, h0] = o.split(',').map(Number), [l1, t1, w1, h1] = n.split(',').map(Number); return w0 > 0 && h0 > 0 && w1 > 0 && h1 > 0 ? pts.map(q => [l1 + (q[0] - l0) * w1 / w0, t1 + (q[1] - t0) * h1 / h0]) : pts; };
   function morphPath(pth, a, b) { const d1 = pth.getAttribute('d') || '', S = d1.split('M').filter(q => q.trim()).map(q => q.split(/\s*L\s*/).map(v => v.trim().split(',').map(Number))); if (a.length < 2 || !S.length) return;
     const old = x => { let lo = 0, hi = a.length - 1; if (x < a[0][0] || x > a[hi][0]) return null; while (hi - lo > 1) { const c = (lo + hi) >> 1; if (a[c][0] <= x) lo = c; else hi = c; } const w = a[hi][0] - a[lo][0]; return w > 0 ? a[lo][1] + (a[hi][1] - a[lo][1]) * (x - a[lo][0]) / w : a[lo][1]; }, Y0 = S.map(g => g.map(q => old(q[0]) ?? q[1])); if (S.every((g, i) => g.every((q, k) => Math.abs(q[1] - Y0[i][k]) < .6))) return;
-    tween(.9, p => pth.setAttribute('d', p >= 1 ? d1 : S.map((g, i) => 'M' + g.map((q, k) => q[0].toFixed(1) + ',' + (Y0[i][k] + (q[1] - Y0[i][k]) * p).toFixed(1)).join(' L')).join(' '))); }
+    tween(MV, p => pth.setAttribute('d', p >= 1 ? d1 : S.map((g, i) => 'M' + g.map((q, k) => q[0].toFixed(1) + ',' + (Y0[i][k] + (q[1] - Y0[i][k]) * p).toFixed(1)).join(' L')).join(' ')), 0, glide); }
   function drawFocus(F, quiet) {
     hl.innerHTML = ''; const sr = stage.getBoundingClientRect();
     F.focus.forEach(fx => { const i0 = String(fx).indexOf(':'); const id = i0 < 0 ? fx : fx.slice(0, i0); const P = SB.panels.get(id); if (!P && i0 >= 0) SB.issues.push({ kind: 'focus-panel-not-on-screen', frame: SB.fi, msg: fx + '（面板 ' + id + ' 這格不在畫面上）' }); if (!P || i0 < 0) return;

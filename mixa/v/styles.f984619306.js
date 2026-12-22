@@ -338,6 +338,7 @@
   { const f0 = R.bars; R.bars = async p => { p = G.normP('bars', p || {}) || {}; const L = items(p.items); if (!L.length) return f0(p); const vals = L.map(it => num(it.v != null ? it.v : it.value));
       let q = p; if (/^(desc|asc|大到小|小到大)/.test(String(p.sort || ''))) { const o = L.map((it, i) => [it, vals[i]]).sort((a, b) => /asc|小到大/.test(p.sort) ? a[1] - b[1] : b[1] - a[1]); q = { ...p, items: o.map(x => x[0]), hl: arr(p.hl).map(h => o.findIndex(x => x[0] === L[+h])).filter(i => i >= 0) }; return R.bars({ ...q, sort: null }); }   /* sort：由大到小／由小到大排好再畫（排名一目了然） */
       const s = keep('bars', p, String(L[0].label), () => pickBars(p, L, vals));
+      if ((s === 'lollipop' || s === 'rank') && vals.some(v => v < 0)) { const o = L.map((it, i) => [it, vals[i], i]); if (s === 'rank') o.sort((x, y) => y[1] - x[1]); return f0({ ...p, style: null, dir: 'h', items: o.map(x => x[0]), hl: arr(p.hl).map(h => o.findIndex(x => x[2] === +h)).filter(i => i >= 0) }); }   /* 這兩款沒有負的方向：以前 −3 和 −1.5 都縮成 0 附近的一點 */
       try { if (s === 'icons' && vals.every(v => v >= 0 && Number.isInteger(v) && v <= 20)) return barsIcons(p, L, vals); if (s === 'lollipop') return barsLolli(p, L, vals, false); if (s === 'rank') return barsLolli(p, L, vals, true); } catch (e) { console.warn('bars style', s, e); }
       return f0(p); }; }
 
@@ -494,7 +495,19 @@
       if (now) el('path', { d: `M${x + 14},${H + 10} H${x + sw - 2}`, stroke: ACC, 'stroke-width': 4, 'stroke-linecap': 'round' }, g); });
     if (p.title) txt(sv, p.title, 0, -22, { anchor: 'start', size: 20, fill: SUB, k: 'tlt' });
     return sv; };
-  { const f0 = R.timeline; if (f0) R.timeline = async p => { p = p || {}; const L = items(p.items || p.events); if (!L.length) return f0(p); const cur = p.hl == null ? -1 : num(p.hl);
+  /* side：旁邊有大圖時用。一個事件一列，年份靠右對齊在線左邊、事件在右邊，窄欄裡字也夠大 */
+  const tlSide = (p, L, cur) => {
+    const sv = el('svg', {}), tw = Math.max(0, ...L.map(it => it.t != null ? W(String(it.t), 21) : 0)), lab = L.map(it => wrap(String(it.label || ''), 22, 210).slice(0, 3)); let y = 0; const ys = [];
+    lab.forEach((ls, i) => { ys.push(y); y += ls.length * 27 + (L[i].note ? 24 : 0) + 22; });
+    el('line', { x1: 0, y1: -14, x2: 0, y2: y - 14, stroke: '#c7c7cf', 'stroke-width': 4, 'stroke-linecap': 'round', 'data-k': 'tl:ax' }, sv);
+    L.forEach((it, i) => { const c = i === cur ? ACC : col(it.color, 0), id = tlId(it, i), g = el('g', { 'data-k': 'tl:' + id }, sv), y0 = ys[i];
+      el('circle', { cx: 0, cy: y0 + 6, r: i === cur ? 10 : 7, fill: c, stroke: '#fff', 'stroke-width': 3 }, g);
+      if (it.t != null) txt(g, it.t, -20, y0 + 13, { anchor: 'end', size: 21, weight: 800, fill: c });
+      lab[i].forEach((s2, j) => txt(g, s2, 20, y0 + 13 + j * 27, { anchor: 'start', size: 22, weight: i === cur ? 800 : 600, fill: INK }));
+      if (it.note) txt(g, wrap(String(it.note), 17, 210)[0], 20, y0 + 11 + lab[i].length * 27, { anchor: 'start', size: 17, fill: SUB });
+      if (i === cur) pulse(live(sv, 'tl' + id), 0, y0 + 6, 10); });
+    return sv; };
+  { const f0 = R.timeline; if (f0) R.timeline = async p => { p = p || {}; const L = items(p.items || p.events); if (!L.length) return f0(p); const cur = p.hl == null ? -1 : num(p.hl); if (p._side) return tlSide(p, L, cur);
       const s = keep('timeline', p, String(L[0].label || ''), () => pickTimeline(p, L)); try { if (s === 'zig' && AW() >= 600) return tlZig(p, L, cur); if (s === 'ribbon' && (AW() - 20) / L.length >= 120) return tlRibbon(p, L, cur); } catch (e) { console.warn('timeline style', s, e); }
       return f0(p); }; }
 
