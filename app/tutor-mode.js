@@ -103,6 +103,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   #ntt button:active{scale:.96}#ntt button.p,#ntt button.sel{background:var(--ink,#111);color:var(--pane,#fff);box-shadow:none}#ntt button.t{box-shadow:none;opacity:.68;padding:0 10px}#ntt button:disabled{opacity:.4;pointer-events:none}
   #ntt .x{position:absolute;top:14px;right:16px;width:44px;padding:0!important;box-shadow:none!important}
   #ntt .dt{position:relative;display:inline-flex;align-items:center;height:44px;padding:0 18px;border-radius:22px;font-size:15px;font-weight:600;background:var(--gdP,transparent);box-shadow:var(--gdPs,inset 0 0 0 1.5px color-mix(in srgb,var(--ink,#111) 22%,transparent));cursor:pointer}#ntt .dt input{position:absolute;inset:0;width:100%!important;height:100%!important;opacity:0;margin:0;padding:0;cursor:pointer}#ntt .dt:focus-within{outline:2px solid var(--ln,currentColor);outline-offset:2px}
+  #ntt ol{order:1}   /* 進度清單放最後：課一多，「想改哪裡」那一欄才不會被擠到畫面外 */
   #ntt .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
   #ntt input{box-sizing:border-box;height:48px;padding:0 16px;border-radius:24px;border:1.5px solid color-mix(in srgb,var(--ink,#111) 22%,transparent);background:transparent;color:inherit;font:inherit;color-scheme:light dark;margin:0}#ntt input:focus{outline:0;border-color:var(--ink,#111)}
   #ntt form{display:flex;gap:10px;align-items:center;margin-top:auto;padding-top:12px}#ntt form input{flex:1;min-width:0}#ntt form button{flex:none;height:48px;border-radius:24px}#ntt form .mic{width:48px;padding:0}
