@@ -8411,6 +8411,10 @@ document.addEventListener('click', function (e) {
   html.lnN.gd.gdK ${PB}{background:linear-gradient(180deg,#3a352d,#24211c)!important}   /* 壓在淺色紙上，半透明會變成一塊灰 */
   /* 短訊息只有一種樣子、一個位置（原本有一半是底部的深灰藥丸） */
   html.lnN #nqToast#nqToast{top:calc(var(--safe-t,0px) + 76px);bottom:auto!important;padding:11px 20px;border-radius:22px!important;background:var(--gdPan,var(--gp))!important;color:var(--lnI)!important;box-shadow:var(--gdPanS,var(--glS))!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}html.lnN.lnR2 #nqToast#nqToast{top:calc(var(--safe-t,0px) + 134px)}html.lnN #nqToast#nqToast::before,html.lnN #nqToast#nqToast::after{display:none!important}
+  /* 中間有面板開著，短訊息讓到面板右邊，不壓在面板上 */
+  @media(min-width:900px){html.lnN:has(aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11):not([data-side=right])) #nqToast#nqToast,html.lnN:has(aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11):not([data-side=right])) ._toast_1aewd_1{left:78%!important}}
+  /* 省效能狀態（nq-smooth）有一組藍灰底色優先權更高，深色時面板會偏藍、「問 Claude」那列淺色時偏藍白 → 一律用同一組白金／黑金 */
+  html.gd.gd.gd.gd.nq-smooth :is(aside,section,form).glass:is(.solid,:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11)){background:var(--gdPan)!important}
   /* 頁面總覽的小鍵 */
   html.lnN #nqPg .seg button{min-height:40px;padding:0 18px;border-radius:20px;font-size:14px}html.lnN #nqPg .seg{border-radius:23px;padding:3px}html.lnN #nqPg .hd .x{width:44px;height:44px}html.lnN #nqPg .sq .ix{min-height:40px;padding-inline:16px;border-radius:20px}html.lnN #nqPg .tc .mo{width:32px;height:32px}html.lnN #nqPg .tc .mo::after{content:"";position:absolute;inset:-7px}
   html.gd #nqFind .bx.bx{background:var(--gdPan)!important;box-shadow:var(--gdPanS)!important;border:0!important;color:var(--gdInk)!important}
