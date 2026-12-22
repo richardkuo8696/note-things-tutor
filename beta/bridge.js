@@ -49,6 +49,9 @@ const FAST = () => LS.get('mixa_fast', '0') === '1';
 const FASTOK = () => LS.get('mixa_fast', '1') !== '0';
 const FASTSHORT = () => LS.get('mixa_short', '1') !== '0';
 /* 要大腦的工具才做得到的事（平板出題、雲端檔案、記住教法、影片、下課、深度模式…）：這種話一律照舊讓大腦接手 */
+/* 整句就是在說下課（12/22 夜 根因：說「今天先到這裡，掰掰」時，分鏡老師和大腦同時回答，一個繼續教、一個道別；道別完又自動接著教）
+   → 只讓大腦總結道別，念完就結束語音。整句比對：「下課鐘是什麼原理」不會誤認 */
+const BYE_RE = /^(老師|好|那|嗯|欸|我|我們|今天|就|先|可以|想|要|謝謝|辛苦){0,6}(下課|(?:(?<=今天|先|就)|上|講|學|教)到(這裡|這邊|此|這)(為止)?|不上|不學|(?<=今天|先)上完|結束(上課|課程|這堂課|今天的課)|掰掰|拜拜|再見|晚安|下次見)(好|了|吧|囉|喔|啦|謝謝|老師|掰掰|拜拜|再見|晚安|下次見|下次再(上|學|繼續)|明天再(上|學|繼續)){0,6}$/;
 const NEEDTOOL_RE = /練習|出題|出一題|出幾題|考我|考考|測驗|小考|平板|手寫|批改|深度|深一點|更深|簡單一點|記住|記得|記下|skill|以後|教法|下課|今天先|到這裡|影片|重播|雲端|硬碟|檔案|檔名|講義|資料夾|考試範圍|照片|圖片|筆記|上傳|提醒|鬧鐘|行事曆|換科|科目/i;
 /* 命令型短句（停、掛斷、大聲點）不是在回答問題 */
 const CMD_RE = /^(停|暫停|等等|等一下|等下|先停|先等|掛斷|關掉|閉嘴|安靜|不要|不用|沒有|不是|大聲|小聲|快一?點|慢一?點|再說|再講|重講|重來|謝謝|掰掰|再見|你好|哈囉|嗨|喂|hi|hello)/i;
@@ -383,6 +386,7 @@ function makeQwStt(cb) { let ws = null, want = false, tid = '', buf = [], ka = n
     send(b64) { if (ws && ws.readyState === 1 && started) { ws.send(b64ToBytes(b64)); lastSend = Date.now(); } else if (want) { buf.push(b64); if (buf.length > 50) buf.shift(); } },
     close() { want = false; shut(); } }; }
 /* 念稿：qwen-audio-tts 串流（每回合一個 task；先備好一條連線，開口不用等連線） */
+let VRATE = 1;   /* 學生要老師講快或講慢（mix-voice __mixRate） */
 const QTTS = (() => { let warmP = null, n = 0; let rate = +LS.get('qw_rate', '0') || 0;   /* 每毫秒念幾個字（每次念完校正，語音同步用） */
   const take = () => { const p = warmP || QW.open(); warmP = null; return p; };
   const prewarm = () => { if (warmP || !QW.ready()) return; const p = QW.open(); warmP = p; p.then(w => { w.onclose = () => { if (warmP === p) warmP = null; }; }).catch(() => { if (warmP === p) warmP = null; }); };
@@ -411,7 +415,7 @@ const QTTS = (() => { let warmP = null, n = 0; let rate = +LS.get('qw_rate', '0'
         else if (h.event === 'task-failed') { Log.add('念稿', '千問失敗：' + (h.error_code || '') + ' ' + (h.error_message || ''), true); err('千問念稿：' + String(h.error_message || h.error_code || '').slice(0, 80)); fin(); } };
       w.onclose = ev => { if (!dead) { if (ev.code !== 1000) Log.add('念稿', '千問連線關閉 ' + ev.code + ' ' + QW.why(ev), true); if (ev.code === 4429) { err('語音：' + QW.why(ev) + '（伺服器的每日語音上限）'); sent = ''; fin(); return; } again('千問念稿連線中斷'); } };
       snd({ header: QW.hdr('run-task', id), payload: { task_group: 'audio', task: 'tts', function: 'SpeechSynthesizer', model: QW.ttsModel(),
-        parameters: { text_type: 'PlainText', voice: QW.voice(), format: 'pcm', sample_rate: 24000, volume: QW.vol(), rate: +LS.get('tri_speed', '1') || 1, pitch: 1, enable_ssml: false }, input: {} } }); })
+        parameters: { text_type: 'PlainText', voice: QW.voice(), format: 'pcm', sample_rate: 24000, volume: QW.vol(), rate: (+LS.get('tri_speed', '1') || 1) * VRATE, pitch: 1, enable_ssml: false }, input: {} } }); })
       .catch(e => { if (/還沒設定|網址不對/.test(e.message || '')) { err(e.message); fin(); } else again(e.message); });
     link(take());
     /* 12/20 Richard：偶爾一個字一個字念、中間空很久。根因：以前大腦串流出來的每一小段（常常只有一兩個字）都立刻送給千問，
@@ -733,7 +737,7 @@ class TriLive extends EventTarget {
   /* 提早想：字又停住 0.25 秒（合起來約 0.55 秒）還沒變，就先讓分鏡老師開始寫，結果收著等聽寫確認（mix-voice __mixPre） */
   preArm(T, o) { const c = ((o.toolCall || {}).functionCalls || []).find(f => f.name === 'show' && /^fd/.test(f.id || '')); if (!c || !window.__mixPre || !MSYNC()) return;
     setTimeout(() => { if (this.turn === T && T.spec && !T.cut) { T.pre = true; try { window.__mixPre.start((c.args || {}).request, planTranscript()); } catch (e) {} } }, +LS.get('mixa_pre_ms', '250') || 250); }
-  specOk(T, why) { const S = T.spec; if (!S) return; T.spec = null; if (/沒確認/.test(why)) T.unconf = true; Log.add('搶先', why + '（省 ' + ((now() - S.t) / 1000).toFixed(2) + ' 秒）');
+  specOk(T, why) { const S = T.spec; if (!S) return; T.spec = null; try { window.__mixRate && window.__mixRate(S.text, true); } catch (e) {} if (/沒確認/.test(why)) T.unconf = true; Log.add('搶先', why + '（省 ' + ((now() - S.t) / 1000).toFixed(2) + ' 秒）');
     (S.held || []).forEach(o => this.emit(o));
     S.buf.forEach(([a, al]) => T.out(a, al)); if (S.fin) T.endTts(); }
   specDrop(T, why) { const S = T.spec; if (!S) return; if (T.pre) try { window.__mixPre.drop(); } catch (e) {} this.abortTurn(); G.hist.length = S.h0; if (S.img && !G.img) G.img = S.img; Log.add('搶先', '作廢：' + why); }
@@ -895,6 +899,7 @@ class TriLive extends EventTarget {
     /* 科目在回合一開始就判斷（12/20 截圖：已經在教線性代數，標籤還是素描）。以前要等整個回合講完、老師又沒呼叫 topic 才補，
        一回合常常 20–40 秒，科目就慢了一整段。現在學生一開口就平行請 Haiku 判斷（約 1 秒），和分鏡同時進行；「好」「繼續」這種短句不判斷 */
     if (/學生|打字/.test(T.why) && !OKRE.test(String(o.text || '').trim())) setTimeout(() => this.autoTopic(T), 0); if (o.spec) T.spec = Object.assign({ buf: [], fin: false, t: now() }, o.spec);
+    try { VRATE = window.__mixRate ? window.__mixRate(/學生|打字/.test(T.why) ? o.text : '', !o.spec) : 1; } catch (e) { VRATE = 1; }
     T.tts = TTS.begin((a, al) => { if (this.turn !== T || T.cut) return; if (T.spec) { T.spec.buf.push([a, al]); return; } out(a, al); },
       () => { if (T.spec) { T.spec.fin = true; return; } endTts(); });
     this.run(T, o).catch(e => { if (T.cut) return; if (e.name === 'AbortError') return; const m = e.message || String(e), busy = NETERR.test(m) || /\b(429|5\d\d)\b|overload/i.test(m); T.failed = busy;
@@ -1084,7 +1089,8 @@ class TriLive extends EventTarget {
     const asked = () => MSYNC() && LS.get('mixa_askstop', '1') !== '0' && !!(T.narAsk || T.narWait || T.narHang) && !NEEDTOOL_RE.test(o.text || '') && !(window.__solve && window.__solve.on) && !T.later.length;
     HUB.cur = this;
     if (o.fixed) { addAssistant([{ type: 'text', text: o.fixed }]); this.say(T, o.fixed, true); T.llmDone = true; T.tts.end(); this.maybeEnd(T); return; }
-    if (o.opener && FIRSTDRAW() && (/學生|打字/.test(o.why || '') || (FAST() && MSYNC() && CONT_RE.test(o.text || ''))) && this.firstDraw(T, o.text)) { T.fdOn = true;
+    if (/學生|打字/.test(o.why || '') && BYE_RE.test(norm(o.text || '')) && !(this.cont && this.cont.asked && /^(再見|晚安|下次見)$/.test(norm(o.text)))) T.bye = true;   /* 老師剛問問題時只回「晚安」可能是在答題 */
+    if (o.opener && !T.bye && FIRSTDRAW() && (/學生|打字/.test(o.why || '') || (FAST() && MSYNC() && CONT_RE.test(o.text || ''))) && this.firstDraw(T, o.text)) { T.fdOn = true;
       if (!T.fdSync) fdSys = { role: 'system', content: '（白板）畫圖助手正依學生這句話畫「第一張圖」，幾秒內就出現在白板上。這張不用你畫：先不要呼叫 show，直接開口講解（可以說「我們看圖」）。講完第一段後，講到需要第二張圖（例如下一個步驟、旋轉、受力變化、推導的下一步）就呼叫 show 畫第二張，再接著講。' }; }
     if (o.opener && OPENER()) { op = await this.opener(T); if (T.cut) return; if (op) { T.tts.text('', true); T.flushed = true; T.since = 0; T.needSoon = true; } }
     else T.lat.opDone = now();
@@ -1149,7 +1155,11 @@ class TriLive extends EventTarget {
   contArm(T) { clearTimeout(this.contTm);
     /* 12/21 Richard：說「先幫我掛斷」「先不要講」，5 秒後老師又自己往下教。根因：「接著教」只看老師最後一句是不是問題，不知道學生叫停。
        現在老師回 wait／hangup：wait＝等他開口才繼續；hangup＝念完就結束語音（記憶照舊留著，重連會補回上課脈絡）。 */
-    if (T.narHang) { Log.add('接著教', '你說掛斷：念完就結束語音'); setTimeout(() => { try { window.__qstop && window.__qstop(); } catch (e) {} }, 700); return; }
+    /* 以前收完聲音 0.7 秒就掛，聲音其實還沒播完，道別被切掉 → 等真的播完；中間你又開口就不掛 */
+    const hang = why => { Log.add('接著教', why + '：念完就結束語音'); const t = () => { if (this.turn !== T || this.vc || this.readyState !== 1) return; if (now() < this.playEnd + 600 || window.__mixVid) { this.contTm = setTimeout(t, 200); return; } try { window.__qstop && window.__qstop(); } catch (e) {} }; this.contTm = setTimeout(t, 700); };
+    if (T.narHang) { hang('你說掛斷'); return; }
+    if (T.bye && !T.cut && !T.failed && !/[？?]\s*$/.test(String(T.spoken || '').trim())) { hang('你說下課'); return; }
+    if (window.__mixEnded && window.__mixEnded >= T.id && !T.cut) { Log.add('接著教', '老師說這堂課教完了：不再自動往下教，等你開口'); if (this.cont) this.cont.pending = false; return; }
     if (T.narWait) { Log.add('接著教', '你說先停：等你開口才繼續'); if (this.cont) this.cont.pending = false; return; }
     if (!this.contOn()) return;
     /* 老師忙線（大腦連不上）時不要一直重試：第一次等 6 秒再接著教，連續兩次就停下等你 */
@@ -1161,6 +1171,7 @@ class TriLive extends EventTarget {
     /* 程式自己發起的回合（提醒、接著教）：之前問的問題學生還沒回答，就繼續等，不要因為提示句沒問號就往下教 */
     const prog = !/學生|打字/.test(T.why);
     if (!prog) this.cont.pending = false;
+    if (!prog || !this.cont.pending) this.cont.asked = !!(T.narAsk || ownAsk);
     if (prog && !String(T.spoken || '').trim()) { this.cont.empty = (this.cont.empty || 0) + 1; if (this.cont.empty >= 2) { Log.add('接著教', '老師連續兩次沒開口，先停下等你'); return; } } else this.cont.empty = 0;
     const wait = T.narAsk || ownAsk || (prog && this.cont.pending);
     if (wait) this.cont.pending = true;

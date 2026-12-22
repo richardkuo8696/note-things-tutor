@@ -141,7 +141,8 @@
   html.ln body.v15m #triThink{translate:0 -22px}
   html.ln #triThink#triThink{white-space:nowrap}html.ln body.v15m.v15land #triThink{left:auto!important;right:104px;top:50%!important;translate:0 -50%;transform:translateX(6px)}html.ln body.v15m.v15land #triThink.on{transform:none}   /* 手機橫拿：放在麥克風左邊，不然會擠成直排蓋住「＋」 */
   .lnG.in{opacity:1;translate:0 0}
-  .lnG b{font-size:17px;font-weight:650;line-height:1.35;max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;transition:color .2s}
+  .lnG b,.lnG span{flex:none}.lnG.one b{-webkit-line-clamp:1;word-break:break-all}   /* 課名太長：窄畫面一行加「…」，寬畫面最多兩行，不再被壓成半行 */
+  .lnG b{font-size:17px;font-weight:650;line-height:1.35;max-width:94%;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;transition:color .2s}
   .lnG span{font-size:13px;line-height:1.5;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .lnG:focus-visible{outline:2px solid var(--ln);outline-offset:2px}
   html.lnS body :is(#rail,#inkBar,#cvBar,#ntq,#v15mute,#v15depth,#mxVidBtn,#dock,#mxKb,#mxMicP,#v15bar,#v15kb,#gst,#uxHand,#nttBtn){opacity:0!important;pointer-events:none!important;transition:opacity .5s ease!important}
@@ -173,6 +174,7 @@
   html.ln body.v15m:not(.u2home) #nttBtn{opacity:0!important;pointer-events:none!important}
   /* 回看：線的左邊一張小卡（上一張圖的縮圖＋張數），點開是一排縮圖 */
   #lnRc{all:unset;box-sizing:border-box;position:fixed;z-index:21;height:44px;padding:0 14px 0 5px;border-radius:15px;display:none;align-items:center;gap:10px;cursor:pointer;font-size:14px;font-weight:600;white-space:nowrap;background:var(--pane,#fff);color:var(--ink,#111);box-shadow:0 0 0 1px var(--line,rgba(127,127,127,.25)),0 6px 16px -8px rgba(0,0,0,.3);-webkit-tap-highlight-color:transparent;transition:scale .15s,opacity .3s}
+  #lnRc.in{height:38px;border-radius:19px;padding:0 13px 0 4px;font-size:13px}#lnRc.in .lnPic{width:46px;height:30px;border-radius:15px}#lnRc.sm s{display:none}
   #lnRc.on{display:flex}#lnRc:active{scale:.96}#lnRc:focus-visible,.lnTh:focus-visible{outline:2px solid var(--ln);outline-offset:2px}
   #lnRc em{font-style:normal;font-weight:500;opacity:.6;font-variant-numeric:tabular-nums}
   .lnPic{position:relative;overflow:hidden;display:block;flex:none;border-radius:10px;background:var(--pane,#fff);box-shadow:inset 0 0 0 1px var(--line,rgba(127,127,127,.25))}
@@ -253,7 +255,7 @@
       const yE = top + n * gap; const d = (n % 2) ? -1 : 1; const q = Math.min(24, Math.max(8, m.top - 6 - yE)); pts.push([mx - d * q, yE]); arc(mx - d * q, yE + q, q, -Math.PI / 2, d > 0 ? 0 : -Math.PI).forEach(p => pts.push(p)); pts.push([mx, m.top + 2]);
     } else {
       const bd = $('board') && $('board').getBoundingClientRect(), x0 = land ? 60 : Math.max(100, bd ? bd.left : 110), xE = land ? m.left - 20 : W - Math.max(190, W * .15), low = !land && HH < 620, yb = land ? HH * .62 : low ? Math.min(HH * .535, m.top - 128) : HH * .535, gh = land ? 90 : low ? clamp(yb - 122, 36, 110) : clamp(HH * .165, 90, 160), slot = (xE - x0) / Math.max(1, n);
-      h1.style.cssText = `left:${x0}px;top:${land || low ? 66 : Math.max(86, yb - gh - Math.min(190, HH * .21))}px;font-size:${land || low ? 28 : clamp(W * .044, 36, 60)}px`;
+      h1.style.cssText = `left:${x0}px;top:${land ? 66 : low ? 76 : Math.max(86, yb - gh - Math.min(190, HH * .21))}px;font-size:${land || low ? 28 : clamp(W * .044, 36, 60)}px`;
       pts.push([x0, yb]);
       its.forEach((it, i) => { const gw = Math.min(slot * .84, gh * A[it.kind]), s = x0 + slot * i + (slot - gw) / 2, g = G[it.kind](), a = pts.length; pts.push([s, yb]); g.forEach(p => pts.push([s + p[0] * gw, yb + p[1] * gh])); dot1(it.kind, i, v => s + v * gw, yb, gh); marks.push([a, pts.length - 1]); it.box = [x0 + slot * i + 8, yb - gh, slot - 16, gh + 76]; });
       if (land) { pts.push([xE - 30, yb]); const y1 = m.top + m.height / 2; seq(20, t => pts.push([mix(xE - 30, m.left + 2, t), mix(yb, y1, ease(t))])); }
@@ -264,6 +266,7 @@
     const same = !!(O && O.n === its.map(t => t.label).join()), G0 = [...home.querySelectorAll('.lnG')], keep = same && G0.length === its.length; if (!keep) G0.forEach(e => e.remove());
     its.forEach((it, i) => { const b = keep ? G0[i] : el('button'); if (!keep) { b.className = 'lnG'; b.type = 'button'; const t = el('b'), s = el('span'); t.textContent = it.label; s.textContent = it.note; b.append(t, s); } b.style.cssText = `left:${it.box[0]}px;top:${it.box[1]}px;width:${it.box[2]}px;height:${it.box[3]}px`;
       if (!narrow) b.style.justifyContent = 'flex-start', b.style.paddingTop = (it.box[3] - 58) + 'px'; else b.style.justifyContent = 'flex-start', b.style.paddingTop = (it.box[3] - 44) + 'px';
+      b.classList.toggle('one', land || (narrow && HH <= 1000) || (!narrow && HH < 620));
       b.onpointerenter = () => { hot = i; kick(); }; b.onpointerleave = () => { hot = -1; kick(); }; b.onfocus = () => { hot = i; kick(); }; b.onblur = () => { hot = -1; kick(); };
       b.onclick = () => { hot = i; it.go(); setTimeout(() => { hot = -1; }, 900); };
       if (same) { b.classList.add('in'); if (!keep) home.append(b); if (!RM && O.W === W && O.y[i] !== it.box[1]) b.animate([{ transform: `translateY(${O.y[i] - it.box[1]}px)` }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.3,.75,.2,1)' }); } else home.append(b); });
@@ -399,7 +402,8 @@
   addEventListener('pointerdown', e => { if (trOn() && !(e.target.closest && e.target.closest('#lnTr,#lnRc,#lnBack'))) tray(false); }, true);
   let rcK = '';
   function knots() { const L = past(), n = L.length, on = lesson() && n > 0; { const p = B.classList.contains('quiet') && !phone() && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth); H.classList.toggle('lnTight', !!p && p.getBoundingClientRect().left < 72); } rc.classList.toggle('on', on); if (!on) { rcK = ''; tray(false); return; }
-    const x = phone() ? 12 : Math.max($('nttBtn') ? 74 : 24, $('board') ? $('board').getBoundingClientRect().left : 74); /* 打字列會壓到就移到它的左上方 */ const qp = B.classList.contains('quiet') && !phone() && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth), qb = qp && qp.getBoundingClientRect(), up = qb && qb.left < x + rc.offsetWidth + 8 && qb.right > x && qb.top < LY + 22 && qb.bottom > LY - 22; rc.style.left = (up ? Math.max(12, qb.left) : x) + 'px'; rc.style.top = (up ? qb.top - 56 : LY - (phone() ? 19 : 22)) + 'px';
+    const x = phone() ? 12 : Math.max($('nttBtn') ? 74 : 24, $('board') ? $('board').getBoundingClientRect().left : 74); /* 打字列會壓到就移到它的左上方 */ const qp = B.classList.contains('quiet') && !phone() && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth), qb = qp && qp.getBoundingClientRect(), up = qb && qb.left < x + 190 /* 固定寬度：收進去會變窄，拿實際寬度判斷會來回跳 */ && qb.right > x && qb.top < LY + 22 && qb.bottom > LY - 22; /* 收進打字列標題那一行的空位，才不會壓到上面的題目卡 */ let sl = null; if (up && qp.id === 'qPanel') { const g = qp.querySelector('#qHead > .sp'), r = g && g.getBoundingClientRect(); if (r && r.width > 118) sl = r; } rc.classList.toggle('sm', !!sl && sl.width < 188); rc.classList.toggle('in', !!sl);
+    rc.style.left = (sl ? sl.right - rc.offsetWidth - 6 : up ? Math.max(12, qb.left) : x) + 'px'; rc.style.top = (sl ? sl.top - 19 : up ? qb.top - 56 : LY - (phone() ? 19 : 22)) + 'px';
     const s = L[n - 1], k = n + s.key + s.html.length + B.dataset.theme; if (k === rcK) return; rcK = k; rc.querySelector('em').textContent = n + ' 張'; rc.setAttribute('aria-label', '回看剛才的 ' + n + ' 張圖'); const p = rc.querySelector('.lnPic'); pic(p, s, p.clientWidth || 54, p.clientHeight || 34); if (trOn()) { tr.classList.remove('on'); tray(true); } }
   function show(i) { const L = past(), s = L[i]; if (!s) return; if (zoomed) unzoom(); if (sel === i) return; sel = i; const o = $('sbOv').getBoundingClientRect(), bg = getComputedStyle($('sbOv')).backgroundColor, bb = getComputedStyle(B).backgroundColor;
     if (!vf) { vf = el('iframe'); vf.setAttribute('sandbox', 'allow-same-origin'); vf.title = '剛才的圖'; vf.srcdoc = '<!doctype html><html><head></head><body></body></html>'; vf.onload = () => { vf.__ok = 1; paint(); }; view.append(vf); }

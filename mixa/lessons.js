@@ -83,7 +83,7 @@
   const tools = () => on() ? TOOLS : [];
   const own = n => n === 'end_lesson' || n === 'make_review_video';
   function call(n, a) { if (n === 'make_review_video') { setTimeout(() => { try { now(); } catch (e) {} }, 300); return Promise.resolve('（畫面上已經開始把這堂課整理成影片了，整理好會出現在檔案管理的「上課影片」。用一句話告訴學生正在整理，不要再畫圖或講課。）'); }
-    setTimeout(() => offer('老師判斷這堂課結束' + (a && a.why ? '：' + String(a.why).slice(0, 40) : '')), 2500);
+    window.__mixEnded = Date.now(); setTimeout(() => offer('老師判斷這堂課結束' + (a && a.why ? '：' + String(a.why).slice(0, 40) : '')), 2500);
     return Promise.resolve('（畫面上已經在問學生要不要整理成精華影片了，你不要再問這件事。用一兩句話總結今天學了什麼、跟他道別。）'); }
 
   /* ---------- 下課時問：要不要整理成精華影片 ---------- */
