@@ -64,7 +64,7 @@
 
   /* ---------- AI：聽懂學生的回答、排內容 ---------- */
   async function ask(system, user, max) { const r = await window.__mixBr.claude({ model: M, max_tokens: max, system: [{ type: 'text', text: system }], messages: [{ role: 'user', content: user }] });
-    const t = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join(''), m = t.match(/\{[\s\S]*\}/); if (!m) throw new Error('沒有 JSON'); return JSON.parse(m[0]); }
+    const t = (r.content || []).filter(b => b.type === 'text').map(b => b.text).join(''), m = t.match(/\{[\s\S]*\}/); if (!m) throw new Error('沒有 JSON'); return (window.__mixJ || JSON.parse)(m[0]); }
   const availText = a => { const g = {}; Object.keys(X.okAvail(a)).forEach(k => { const v = a[k], s = v.t + ' 上 ' + v.min + ' 分鐘'; (g[s] = g[s] || []).push(k); }); return Object.keys(g).map(s => '週' + g[s].sort((x, y) => (+x || 7) - (+y || 7)).map(d => X.WK[d]).join('、') + ' ' + s).join('；'); };
   const facts = () => '今天：' + X.ymd(now()) + '（星期' + X.WK[new Date().getDay()] + '）\n考試日期：' + (P.exam || '還不知道') + (P.noExam ? '（沒有考試，這是自己訂的結束日）' : '') + '\n科目：' + (P.subject || '還不知道') + '\n範圍：' + (P.scope || '還不知道') + '\n程度：' + (P.level || '還不知道') + '\n有空的時間：' + (P.avail ? availText(P.avail) : '還不知道') + (P.off.length ? '\n不能上課的日子：' + P.off.join('、') : '');
   const HEAR = `你幫家教老師把學生說的話整理成排課資料。學生的話是語音辨識的文字，可能有同音錯字，照上下文推回正確的詞。只輸出 JSON，只放學生這次有說到的欄位，沒說到的不要寫、不要猜：
