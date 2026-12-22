@@ -211,7 +211,7 @@
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：A 測試版（Sonnet＋先接話）</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixVar='s';window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.0531）
+/* Note Things Beta：三段式語音轉接層（build 1222.0543）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -15465,10 +15465,16 @@ const SBV=(()=>{
   const HCALC_RE=/計算|推導|證明|方程|積分|微分|化簡|[∫∑√=]/;
   const CONC_RE=/什麼是|是什麼|什麼意思|為什麼|介紹|概念|觀念|舉例|例子|差別|差在哪|不同|定義|重點|用途/;
   const ORIG_RE=/原題|題目原文|題目的原文|原文|題目(是什麼|是甚麼|呢|給我看|在哪|長怎樣|怎麼寫|念)|(看|念)(一下|一遍|給我聽)?題目/;
+  /* 12/22 13:42 Richard 按卡：計算科目裡「好」「跳過」「換個方法」這類短句不用先久想（他說「可以直接跳下面的方法了，這個太簡單了」等了 8.8 秒思考）。
+     句子裡有數字或要算東西的不算短句，照舊先想。 */
+  const CMD_RE=/跳(過|到|下|去|掉)|直接(跳|看|講|教|到|進)|快(一)?點|慢(一)?點|(講|教|說)(得|的)?(太)?(快|慢)|下一(題|個|步|節|段|章|種)|上一(題|個|步|節|段|章)|換(一)?(個|種|成)|繼續|接著|往下|太(簡單|難|長|快|慢)|(聽|看)(不|沒有?)(太|很)?懂|不(太)?(懂|會|知道|清楚|確定)|再(講|說|教|解釋)|重(新)?(講|說|來|教)|我(懂|會|知道|了解|理解)了|沒問題|不用(問|講|教)/;
+  const OK_RE=/^(好|對|嗯|是|可以|沒有|有|不是|不對|懂|會|喔|哦|OK|ok|Okay|okay|謝謝|了|啊|的|呀|吧|就|這樣|老師|[，。！？!?、\s])+$/;
+  const isCmd=u=>{u=String(u||'').trim();return !!u&&u.length<=30&&!/\d/.test(u)&&!CALC_RE.test(u)&&(OK_RE.test(u)||CMD_RE.test(u));};
   const stuOf=q=>{const m=String(q||'').match(/^學生剛說：「([\s\S]*?)」(?=（|。)/);return m?m[1]:'';};
   function quick(job,img){if(LSG('mixa_quick')==='0'||job.fine||img||!SYNC())return '';const stu=stuOf(job.req),q=stu||String(job.req||'').slice(0,200),sj=String(V15.subj||'');
     if(ORIG_RE.test(stu))return '問原題';
     if(HUM_RE.test(sj))return HCALC_RE.test(q)?'':'語文類科目';
+    if(isCmd(stu))return '短句';
     if(stu&&/教我|想學|要學|介紹/.test(stu)&&!OL.secs&&!covTxt()&&MAT.pin<0)return '開課給路線';
     if(stu&&!CALC_RE.test(stu)&&!/\d/.test(stu)&&CONC_RE.test(stu))return '觀念題';
     return '';}
