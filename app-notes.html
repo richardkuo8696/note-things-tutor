@@ -8535,6 +8535,8 @@ document.addEventListener('click', function (e) {
   /* ---------- 玻璃珠：選到的工具 ---------- */
   let key = '', bx = null;
   const lum = h => { const n = parseInt(String(h).replace('#', '').slice(0, 6), 16); return isNaN(n) ? 128 : ((n >> 16) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 1000; };
+  /* 紙的畫布不透明，換大小會整塊變黑；鏡頭還在動時引擎不會重填桌面色，直向進並排就黑邊一秒 → 一換大小就先填桌面色 */
+  const skin = e => { const r = e.r; if (!r || r.__lnFill || !r.pctx) return; r.__lnFill = 1; const o = r.resize; r.resize = function (...a) { const c = o.apply(this, a); if (c) { const p = this.pctx; p.setTransform(1, 0, 0, 1, 0, 0); p.fillStyle = e.desk; p.fillRect(0, 0, this.paper.width, this.paper.height); } return c; }; };
   const bg = () => getComputedStyle(H).getPropertyValue('--v5bg').trim() || '#d5d4d0';
   const NAME = { pen: '筆', highlighter: '螢光筆', eraser: '橡皮擦', lasso: '套索', ai: 'AI 筆', shape: '形狀' };
   /* 珠子底部那一小筆（28×10） */
@@ -8585,7 +8587,7 @@ document.addEventListener('click', function (e) {
 
   /* ---------- 桌面顏色＝整個 App 的底色；線在紙上時用看得清楚的顏色 ---------- */
   let dk = '', dkE = null;
-  function desk() { const e = ed(), c = bg(); if (!sky.isConnected) { const m = D.querySelector('main'); m && m.prepend(sky); } try { const q = parent.document.documentElement.classList; ['gd', 'gdK'].forEach(k => H.classList.toggle(k, q.contains(k))); } catch (x) {} H.classList.toggle('lnDk', lum(c) < 110); if (!e) return; try { const a = parent.document.documentElement.style.getPropertyValue('--lnA'); if (a) H.style.setProperty('--lnA', a); } catch (x) {} if (/^#[0-9a-f]{6}$/i.test(c) && (e !== dkE || c !== dk || e.desk !== c)) { dkE = e; dk = c; try { e.setDesk(c); } catch (x) {} H.style.setProperty('--desk', c, 'important'); if (e.fitted !== false) try { e.fitWidth(); } catch (x) {} }
+  function desk() { const e = ed(), c = bg(); if (!sky.isConnected) { const m = D.querySelector('main'); m && m.prepend(sky); } try { const q = parent.document.documentElement.classList; ['gd', 'gdK'].forEach(k => H.classList.toggle(k, q.contains(k))); } catch (x) {} H.classList.toggle('lnDk', lum(c) < 110); if (!e) return; try { const a = parent.document.documentElement.style.getPropertyValue('--lnA'); if (a) H.style.setProperty('--lnA', a); } catch (x) {} if (/^#[0-9a-f]{6}$/i.test(c) && (e !== dkE || c !== dk || e.desk !== c)) { dkE = e; dk = c; try { e.setDesk(c); } catch (x) {} skin(e); H.style.setProperty('--desk', c, 'important'); if (e.fitted !== false) try { e.fitWidth(); } catch (x) {} }
     let p = '#fcfaf5'; try { p = window.__hnqUI && window.__nqPaperView(e.doc.pages[e.pageIndex].paper).color || p; } catch (x) {} let q = c; try { const z = e.r.slots[e.pageIndex]; if (z && e.cam.x + (z.x + z.w) * e.cam.scale > e.r.size.w - 14) q = p; } catch (x) {} p = q; window.__ntVar('--lnF', p,'#lnPg i'); const l = lum(p); window.__ntVar('--lnP', l > 110 ? '#1b1b1b' : '#f0eee9','#lnPg::before,#lnPg i,#nqThumb'); }
 
   /* ---------- 寫字時退開 ---------- */
@@ -8651,6 +8653,7 @@ document.addEventListener('click', function (e) {
   ${F} #nfDlg .nfOpts.lnO{gap:2px}${F} #nfDlg .nfOpts.lnO button{background:none;min-height:52px;gap:14px;font-size:16px}${F} #nfDlg .nfOpts.lnO button:is(:hover,:active){background:var(--gdF)}${F} #nfDlg .nfOpts.lnO svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--gdLn);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}${F} #nfDlg .nfOpts.lnO hr{width:calc(100% - 28px);margin:6px 14px;border:0;border-top:1px solid var(--gdFl)}
   /* 一鍵講義：黏在底部的那塊改用漸層接上去，沒有接縫 */
   ${F} #ntHo .hoMini .hoGoB{box-shadow:var(--gdMs)!important;border-radius:30px!important}${F} #ntHo .hoMini .hoTiny{background:linear-gradient(transparent,#f6f1e8 40%)!important}html.gd.gdK #ntFiles#ntFiles #ntHo .hoMini .hoTiny{background:linear-gradient(transparent,#1d1b17 40%)!important}
+  html.nt-files.nt-files-now:not(.nt-files-out) #ntFiles#ntFiles{animation:none!important}
   /* AI 整理 */
   html.gd div:has(>section[aria-label="AI 整理"]){background:var(--gdVeil)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   html.gd section[aria-label="AI 整理"]{background:var(--gdPan)!important;border:0!important;border-radius:28px!important;box-shadow:var(--gdPanS)!important;color:var(--gdInk)!important}html.gd section[aria-label="AI 整理"]::before,html.gd section[aria-label="AI 整理"]::after{display:none!important}
