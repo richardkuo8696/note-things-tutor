@@ -386,7 +386,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1623）
+/* Note Things Beta：三段式語音轉接層（build 1222.1633）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -558,10 +558,10 @@ const FASTSHORT = () => LS.get('mixa_short', '1') !== '0';
 const BYE_RE = /^(老師|好|那|嗯|欸|我|我們|今天|就|先|可以|想|要|謝謝|辛苦){0,6}(下課|(?:(?<=今天|先|就)|上|講|學|教)到(這裡|這邊|此|這)(為止)?|不上|不學|(?<=先)這樣|(?<=今天|先)上完|結束(上課|課程|這堂課|今天的課)|掰掰|拜拜|再見|晚安|下次見)(好|了|吧|囉|喔|啦|謝謝|老師|下課|我(要|先)?(去|下線).{0,4}|掰掰|拜拜|再見|晚安|下次見|下次再(上|學|繼續)|明天再(上|學|繼續)){0,6}$/;
 /* 12/22 夜：要用工具才做得到的事（出題到平板、看雲端、記住教法），以前先讓分鏡老師講一段新的內容、還問一個新問題，講完大腦才去做 → 「我說什麼他先講別的」。
    現在這幾種直接交給大腦做，先應一聲。深度模式、做成影片更直接：程式馬上做，不用等 AI 決定。mixa_appcmd=0 關。 */
-const TOOLONLY = [[/(出|給|派|來|送).{0,5}題目?.{0,8}(平板|手寫|寫寫看|來寫|我寫|我練習|我做)|(出|送|傳).{0,8}(練習|題目?).{0,4}(到|在|去).{0,3}(平板|筆記)/, '好，我出題給你。'], [/(看|讀|找|打開|查|列).{0,10}(雲端|硬碟)|(雲端|硬碟).{0,8}(看|讀|找|打開|查|有什麼|有哪些)/, '好，我看一下你的雲端。'], [/(記住|記下|記得).{0,12}(教法|方式|我喜歡|習慣)|以後(都|就|請|也|要).{0,14}(教|講|方式)|做成skill/i, '好，我記下來。']];
+const TOOLONLY = [[/(出|給|派|來|送).{0,5}題目?.{0,8}(平板|手寫|寫寫看|來寫|我寫|我練習|我做)|(出|送|傳).{0,8}(練習|題目?).{0,4}(到|在|去).{0,3}(平板|筆記)/, '好，我出題給你。'], [/(看|讀|找|打開|查|列).{0,10}(雲端|硬碟)|(雲端|硬碟).{0,8}(看|讀|找|打開|查|有什麼|有哪些)/, '好，我看一下你的雲端。'], [/(記住|記下|記得).{0,12}(教法|方式|我喜歡|習慣)|以後(都|就|請|也|要).{0,14}(教|講|方式)|做成skill/i, '好，我記下來。'], [/考試範圍|考哪(裡|些|幾章)|(我|之前|上次)(有)?(放|上傳|存|傳)(過|上去)?的.{0,6}(資料|檔案|講義|筆記|投影片|簡報|pdf|考卷|考古題)|(資料夾|檔案)(裡|裏)/i, '好，我看一下你放的資料。', 1]];
 /* 「出一題考我」分鏡老師已經出題問了，大腦不用再出一題（以前會連問兩題）；「給老師看」也是分鏡老師就看完了 */
 const needTool = t => { t = String(t || ''); if (/我把筆記這一頁給你看|傳回.{0,8}手寫作答圖片/.test(t)) return false; return NEEDTOOL_RE.test(/平板|手寫|寫/.test(t) ? t : t.replace(/出題|出一題|考我|考考|測驗|小考/g, '')); };
-const toolLead = t => { const n = norm(t); if (LS.get('mixa_appcmd', '1') === '0' || !n || n.length > 40 || /[快慢]/.test(n) || /(不要|不用|別)(再)?(出|送|看|記)/.test(n)) return ''; const x = TOOLONLY.find(r => r[0].test(n)); return x ? x[1] : ''; };
+const toolLead = t => { const n = norm(t); if (LS.get('mixa_appcmd', '1') === '0' || !n || n.length > 40 || /[快慢]/.test(n) || /(不要|不用|別)(再)?(出|送|看|記)/.test(n)) return ''; const x = TOOLONLY.find(r => r[0].test(n)); if (!x) return ''; if (x[2]) { let has = false; try { has = !!(window.__mixMat && window.__mixMat.has && window.__mixMat.has()); } catch (e) {} if (has) return ''; }   /* 講義已經讀進來了：分鏡老師手上有原文，直接教 */ return x[1]; };
 const appKey = t => { const n = norm(t); if (LS.get('mixa_appcmd', '1') === '0' || !n || n.length > 24) return ''; if (/深度模式/.test(n) && !/(是什麼|什麼是|怎麼|有什麼)/.test(n)) return /(關|不要|不用|退出|取消|停)/.test(n) ? 'deep0' : 'deep1';
   if (/(影片|重播)/.test(n) && /(做|剪|弄|整理|變|轉|存)(成|個|一個|一支|一下)?/.test(n) && /(把|這堂|這節|剛剛|剛才|今天|課程|內容|重點|精華|幫我)/.test(n) && !/(講解|解釋|關於|怎麼|不要|不用|別)/.test(n)) return 'vid'; return ''; };
 const NEEDTOOL_RE = /練習|出題|出一題|出幾題|考我|考考|測驗|小考|平板|手寫|批改|深度|深一點|更深|簡單一點|記住|記得|記下|skill|以後|教法|下課|今天先|到這裡|影片|重播|雲端|硬碟|檔案|檔名|講義|資料夾|考試範圍|照片|圖片|筆記|上傳|提醒|鬧鐘|行事曆|換科|科目/i;
@@ -15961,7 +15961,10 @@ const SBV=(()=>{
       .then(()=>log('MIX A','預熱分鏡快取（'+(why||'')+'）'+((T()-M.t0)/1000).toFixed(1)+' 秒')).catch(e=>{warmT=-1e9;log('MIX A','預熱失敗：'+String(e&&e.message||e).slice(0,30));});};
   setInterval(()=>{try{const L=window.__triLive;if(L&&L.readyState===1&&T()-warmT>270000)window.__mixCacheWarm('上課中續命');}catch(e){}},30000);
   /* 12/20 省費用（Richard 同意「不影響品質的先做」）：依科目變動的那塊（元件說明＋科目提示）也加快取點，同一科連著畫時整段系統提示詞都讀快取 */
-  const sbSys=(fixed,vary,mat)=>[{type:'text',text:fixed,cache_control:{type:'ephemeral'}}].concat(mat?[{type:'text',text:mat,cache_control:{type:'ephemeral'}}]:[]).concat(vary?[{type:'text',text:vary,cache_control:{type:'ephemeral'}}]:[]);
+  /* 學習檔案和「以後都這樣教我」（12/22 夜）：以前只給大腦看，可是上課的講解現在都是分鏡老師寫的，它從來沒收到 → 記住了也沒照做。
+     內容一堂課只拍一次快照（learner.js block），單獨一段快取，之後每次只算讀快取的錢。mixa_sblp=0 關 */
+  const lpTxt=()=>{if(LSG('mixa_sblp')==='0'||!SYNC())return '';try{const t=String(window.__mixLearner?window.__mixLearner.block():'').trim();return t?t+'\n（以上只影響講什麼、怎麼講；輸出格式照前面的規定，他這次說的話和檔案不一樣時照他這次說的。）':'';}catch(e){return '';}};
+  const sbSys=(fixed,vary,mat)=>[{type:'text',text:fixed,cache_control:{type:'ephemeral'}}].concat((lp=>lp?[{type:'text',text:lp,cache_control:{type:'ephemeral'}}]:[])(lpTxt())).concat(mat?[{type:'text',text:mat,cache_control:{type:'ephemeral'}}]:[]).concat(vary?[{type:'text',text:vary,cache_control:{type:'ephemeral'}}]:[]);
   const FIRST='\n\n【學生說了算】學生明確要求怎麼教（快一點、慢一點、跳過、下一題、不要問、直接給答案、換個方法、少講一點…），一律馬上照做，不用商量、不用勸；下面的格數、每段問一題、大綱順序、講義順序都只是他沒提時的預設。你覺得他的要求跟教材或常理不合（例如期末範圍從第七章開始，他卻說從第一章），先用一句話說明並問他要哪一個，不可以自己改掉他的要求。他要快或慢時，在 JSON 最外層加 "pace":"fast" 或 "pace":"slow"（說回正常就 "pace":"normal"），程式會記住，之後每段都照這個節奏。\n\n【回答方式】這是即時回答：學生剛問，你寫好一格畫面就立刻播。第 0 格是開場：一句話點出等一下要看什麼，畫面放一張最基本、不可能錯、馬上畫得出來的「圖」（scene、card、steps、compare、bars、cells、graph… 選最貼切的，最多 3～5 個東西），不要只放文字。之後逐格展開，每格只加一點新東西，像老師邊講邊畫。整個回答 2～3 格（最多 4 格），一段只講一個重點，最後一格收尾。'+'\n\n【節奏】（12/20 晚 Richard：太快、太跳、前一張圖一下就不見、又一直重講前面）慢慢逐步推進：這一段只往前推一小步，每格講清楚、讓學生看懂再換下一格，不要一段塞完整個主題。畫面要連貫：要計算、推導或比較前面畫過的東西（例如剛列的矩陣 A、B），就留著那張圖、在它旁邊或同一塊面板上一步一步演，不要收掉它直接換成一張只寫結果的字卡；前面的圖還要當參考、但這格要畫新的大圖時，在那塊面板加 "pin":true，引擎會把它縮小放到角落留著（不需要了再 hide）。接著上一段講時，第 0 格直接從上次停下的地方往下一步，不要重述已經講過的內容；要用到前面的結果，一句話帶過就好。'+'\n\n【一格一樣新東西】（12/21 Richard：動畫很炫、很多動態，但吸收不到內容）一格只多出一樣新東西：主圖固定在畫面上，下一格在同一張圖上加一個標示、圈出來、改一個數值或往下算一步（同一個 id 再 show 一次，或用 focus、steps 的 hl 指出現在講哪裡），不要每格換一張新圖；不要同時好幾樣東西在動，畫面要安靜、讓學生的眼睛只看一個地方。不要說「我們現在在第幾節」「我們還在第一節」這類進度話，也不要重複前面講過的開場（畫板上方已有進度條），直接接著講；最後一格用「所以…」收成一句重點。教新觀念時至少給一個不同的角度幫他看懂：生活類比、物理直覺、換一種表示法（圖、式子、表格互換），或跟前面學過的東西並排對照（compare）。\n\n【mark 標註】（12/21 Richard：要老師在圖上點點、描一圈示範前序走訪，以前畫不出來）在任何圖上加標註，位置由引擎算，不要自己寫座標。在一格裡加 "mark":[{"on":"面板id","type":…}]，用圖上的字指東西（at:"50"）。dot 點點（side:left/right/below/above）、ring 圈起來、num 標號（text）、arrow 從 at 指到 to（可加 text）、path 依序穿過 at 列出的幾個東西、trace 拿筆沿整張圖的外圍描一圈：from 是起點、side 是起點在哪一側；ticks:"left|below|right" 會在每個節點那一側點小點，筆經過時依序點亮；seq:"前序" 把順序串起來。二元樹 left＝前序、below＝中序、right＝後序。"unmark":["面板id"] 收掉標註。mark 像雷射筆：畫過幾秒就自己淡掉、不帶到下一格（真的要留到下一格才加 keep:true）。少用：只在凸顯這段的重點、跟學生說明某個東西的那一刻才用，不要每格都畫，畫面要乾淨。學生要你在圖上指出來、點、圈、描、走一遍時，用 mark 加在原本的圖上，不要重畫一張新圖；不要用 note、label 或文字寫「●」之類的符號來代替點、圈、描邊，那些動作一律用 mark。換角度教時（例如畫圈法、描邊、依序點亮）也優先用 mark 做在同一張圖上。';void FIRST0;
   const VOICE='\n\n【這次的情況】有一位語音老師正在用說的講解，你的分鏡是配合老師講解的畫面：畫面上不顯示旁白字幕，say 只用來決定每格停多久，寫成老師這格大約會講的一兩句話就好。依照「要畫的內容」畫，沿用畫面上已有的例子和名稱。';
   /* 語音同步（Richard 12/19 要：語音講什麼、畫面就顯示什麼）：一個作者＋一個時鐘。
@@ -16411,7 +16414,7 @@ const SBV=(()=>{
         messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data}},{type:'text',text:'請抄寫並切題。'}]}],m:'claude-sonnet-5-6',effort:'low',max_tokens:8000,timeout:60000,task:'matocr'});
       const o=jsonOf(r&&r.text);const items=(o.items||[]).map(it=>({t:String(it.t||'').slice(0,24),x:String(it.x||'')}));if(!items.length){log('MIX A','照片不是講義，不存成教材');return;}
       const app=Date.now()-MAT.imgT<240000&&/^照片/.test(MAT.src);MAT.imgT=Date.now();matSet(items,'照片',app);}catch(e){log('MIX A','照片抄寫失敗：'+String(e&&e.message||e).slice(0,40));}finally{MAT.busy--;}}
-  window.__mixMat={add:(t,src)=>{if(MATON())matText(t,String(src||'講義'));},img:d=>{if(MATON()&&d)matImg(d);},reset:matReset,state:()=>window.__mixMatState()};
+  window.__mixMat={add:(t,src)=>{if(MATON())matText(t,String(src||'講義'));},img:d=>{if(MATON()&&d)matImg(d);},reset:matReset,has:()=>!!MAT.items.length,state:()=>window.__mixMatState()};
   {let lastT=0;setInterval(()=>{try{const L=V15.lastImg;if(L&&L.t&&L.t!==lastT){lastT=L.t;window.__mixMat.img(L.data);}}catch(e){}},1000);}
   function matTxt(job){if(!MATON()||job.fine)return '';
     if(!MAT.items.length){if(MAT.busy)return '\n\n【講義】學生剛給的講義還在讀（幾秒）。學生要你照講義教的話，這次只寫 1 格說「我先把講義讀完」，不要憑印象先教講義內容。';
@@ -16519,6 +16522,13 @@ const SBV=(()=>{
   let SHOW=null;V15.showImg=d=>{SHOW=d?{d:String(d).replace(/^data:[^,]*,/,''),t:Date.now(),n:0}:null;try{const L=window.__triLive;if(SHOW&&L)L.send(JSON.stringify({realtimeInput:{video:{data:SHOW.d,mimeType:'image/jpeg'}}}));}catch(e){}   /* 大腦那邊也要看得到，不然它接話時會沒看就評 */tlog('筆記','學生把筆記這一頁給老師看');};
   const showFor=(req,stu)=>{if(!SHOW||Date.now()-SHOW.t>300000||(V15.lastImg&&V15.lastImg.t>SHOW.t)){SHOW=null;return '';}return (!SHOW.n&&Date.now()-SHOW.t<60000&&stu)||/筆記|這一?頁|我寫|寫的|手寫/.test(stu)?SHOW.d:'';};
   const imgNote=img=>SHOW&&img===SHOW.d?'（上面是學生筆記本這一頁的截圖，手寫的字和圖是他自己寫的。先看懂他寫了什麼，說話時指明是哪一行、哪個式子；看不清楚就說看不清楚，不要猜）\n':'（上面是學生上傳的照片）\n';
+  /* 要先想一下的問題（推導、證明、看照片、很長的問題），真模型要 7～8 秒才寫出第一句，這段時間完全沒聲音，學生不知道老師有沒有聽到。
+     推導不能少想（沒測過對不對），所以由程式先回一句短的，不叫 AI；第一格先寫好就不念（bridge narAck）。mixa_slead=0 關。 */
+  const SLEAD=['好，我們從頭推一次，一步一步來。','好，這個我們自己推推看，先從起點開始。','可以，我帶你從最前面慢慢推過來。'],PLEAD=['好，我們來證明它，先看手上有什麼。','可以，我們一步一步證明給自己看。'];
+  /* 只有「請老師推導／證明」才應；「不用推導」「剛剛的推導看不懂」「推導要用到什麼」都不應 */
+  const DODER=u=>{u=String(u||'').replace(/[，。！？,.!?、\s]/g,'');return u.length<=40&&!/不要|不用|不必|別再?(推|證)|跳過|省略|不想|不懂|看不|哪裡|錯|為什麼(要|會)?(推導|證明)|什麼是.{0,3}(推導|證明)|(推導|證明)(是什麼|完|過了|的(時候|話|目的))/.test(u)&&(/^(老師|那|好|請|可以|能不能|可不可以|能|你|幫我|我想(要|看)?|我要(看)?|想|要|教我|帶我|再|來|直接|給我|怎麼|如何|重新|完整|自己|一起|先)*(推導|證明)/.test(u)||/(推導|證明)(過程)?(一次|一遍|一下|給我(看|聽)|出來|過程)*(嗎|吧|好嗎|好不好|謝謝|老師)?$/.test(u));};
+  function leadOf(job,stu,img){if(LSG('mixa_slead')==='0'||!SYNC()||VAR()||job.fine||!stu||quick(job,img))return '';if(img)return '好，我看一下這張圖。';const pick=L=>L[stu.length%L.length];
+    if(DODER(stu))return pick(/推導/.test(stu)?SLEAD:PLEAD);return stu.length>150?'好，我聽到了，我把你的問題整理一下。':'';}
   function prep(job,a,prevA,hctx){
       const HH=(DRY&&prevA&&prevA.frames.length?H.concat([{q:prevA.q,says:prevA.frames.map(x=>(x.final||x.raw).say),a:prevA}]).slice(-3):H).map(h=>h.a&&h.a.cutK!=null?{q:h.q,says:h.says.slice(0,h.a.cutK+1)}:h).filter(h=>h.says.length);
       const ctx=HH.length?'\n\n畫面上剛才已經畫過（這次是接著講或換題；不要重畫一樣的，直接畫新的內容）：\n'+HH.map(h=>'畫過：'+h.q.slice(0,120)+'\n旁白：'+h.says.join(' / ').slice(0,300)).join('\n'):'';
@@ -16528,7 +16538,7 @@ const SBV=(()=>{
       const pc=stu?paceOf(stu,prevA):null,go=stu&&OLON()&&!(MAT.on&&MAT.items.length)?goOf(stu):null;a.jump=go;const cv=covTxt(),sv=svTxt(job),mt=sv?'':matTxt(job),ot=sv||(MAT.on&&MAT.items.length)?'':olTxt(job,go).replace(/^\n\n【開課先給路線】[\s\S]*$/,m=>MAT.items.length?'':m),rt=(sv||(OLON()&&OL.secs)||MAT.on)?'':routeTxt();
       const rx=rxOf(stu,prevA,pc,go,MAT.pin>=0&&MAT.pin!==pin0&&(a.matMoved||/題/.test(stu)&&stu.length<=16)?MAT.pin:null,a.matEnd);a.rx=rx;const prog=sv&&sv.only?sv.t:rxTxt(rx)+paceTxt(pc?pc.v:PACE.v)+upTxt()+hoTxt()+(sv?sv.t:'')+qzTxt(job)+deepTxt()+mt+ot+(rt?'\n\n這堂課的教學路線（參考，先看學生現在在哪一節，再往下一步推）：\n'+rt:'')+(cv?'\n\n這堂課已經講過（依序，最舊在前；不要重講，接著往下）：\n'+cv:'');
       if(!DRY){if(pc)paceSet(pc.v);if(go!=null&&go!==OL.cur){tlog('大綱','學生說「'+stu.slice(0,14)+'」→ '+(go>=OL.secs.length?'大綱結束，做總複習':'換到第 '+(go+1)+' 節'));OL.cur=go;olDraw();}}
-      const shw=showFor(job.req,stu);if(shw&&!DRY)SHOW.n++;const img=shw||(sv&&sv.only&&window.__solve.plan?null:V15.imgFor?V15.imgFor(job.req):null);const user='要畫的內容（老師的要求）：\n'+a.q+ctx+(window.__mixResume?window.__mixResume.sbNote(DRY):'')+prog+kTxt+(hctx?'\n\n最近的對話（學生答對、答錯、說聽不懂都在這裡，依他的進度調整快慢）：\n'+String(hctx).slice(-2000):'')+cutTxt(!DRY);
+      const shw=showFor(job.req,stu);if(shw&&!DRY)SHOW.n++;const img=shw||(sv&&sv.only&&window.__solve.plan?null:V15.imgFor?V15.imgFor(job.req):null);const ld=rx||sv?'':leadOf(job,stu,img);a.lead=ld;const user='要畫的內容（老師的要求）：\n'+a.q+ctx+(window.__mixResume?window.__mixResume.sbNote(DRY):'')+prog+kTxt+(ld?'\n\n（老師剛剛已經先說了「'+ld+'」。第 0 格直接進入內容，不要再說好的、我們來推導這類開場話。）':'')+(hctx?'\n\n最近的對話（學生答對、答錯、說聽不懂都在這裡，依他的進度調整快慢）：\n'+String(hctx).slice(-2000):'')+cutTxt(!DRY);
       return {user,img,stu};}
   /* 提早送（12/22 夜）：你停下來後，聽寫要再 1～2.4 秒才確認「講完了」，以前這段時間分鏡老師在空等。
      現在字停住約 0.55 秒就先把同一份請求送出去，結果先收著、畫面和聲音都不動；確認的字一樣就直接接上，你又往下講就取消。mixa_pre=0 關。 */
@@ -16568,6 +16578,7 @@ const SBV=(()=>{
     try{await waitReady();if(A!==a)return;if(a.kids.length)log('MIX A','可用 Kinema 學科包：'+a.kids.join('、'));
       const P0=prep(job,a,prevA,h?h.ctx:'');const stu=P0.stu,img=P0.img;
       if(a.rx&&h&&h.ack){if(a.rx.k==='hint'&&prevA)prevA.hinted=true;tlog('先接一句',a.rx.t);h.ack(a.rx.t,true);}
+      else if(a.lead&&h&&h.ack){tlog('先應一聲',a.lead);h.ack(a.lead,true);}
       let user2=P0.user;
       if(VAR()==='s'&&h&&h.ack&&!job.fine&&!img&&/^學生剛說：「/.test(A.q)&&!/接著教這個主題下一個/.test(A.q)){
         /* A 版先接話（Richard「那你試試看」：兩個請求同時發）：接話不思考（call0 task sback → between_tools），只寫一句，約 1 秒出聲；

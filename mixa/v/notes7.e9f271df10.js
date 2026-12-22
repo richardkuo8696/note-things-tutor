@@ -117,6 +117,9 @@
   html.lnN main form.glass.solid{border-radius:26px!important}
   /* 筆的面板：暖色、不透到紙上的格線；常用的筆一次全看得到（原本橫著捲，第四枝被切掉）；顏色排成一排 */
   html.lnN.gd aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11){background:var(--gdPan)!important;border:0!important;box-shadow:var(--gdPanS)!important}
+  /* 筆、螢光筆、橡皮擦的面板開在按的那顆鍵正下方，不用把手移到畫面中間（--lnAx 在 axis()） */
+  html.lnN.lnAx aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11):not([data-side=left]):not([data-side=right]){left:var(--lnAx)!important;right:auto!important;transform-origin:50% 0!important}
+  @media(min-width:900px){html.lnN.lnAxR:is([data-nh-11],zz.zz.zz) #nqToast#nqToast#nqToast,html.lnN.lnAxR:is([data-nh-11],zz.zz.zz) ._toast_1aewd_1._toast_1aewd_1{left:30%!important}}
   html.lnN aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11)[data-nq-pen]:not([data-side=left]):not([data-side=right]){width:min(404px,calc(100vw - 24px))!important;max-width:none!important}
   html.lnN aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) h2{font-size:18px!important;font-weight:650!important}
   html.lnN aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) ._presets_1471r_37{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;overflow:visible!important;margin:0!important;padding:0!important}
@@ -168,6 +171,7 @@
   @media(prefers-reduced-motion:reduce){#lnGive{transition:none}}
   html.gd #nqRuler#nqRuler{background:linear-gradient(180deg,#fffdf7e0,#f1e6cfe0)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-radius:4px 4px 14px 14px;color:#4a3d22;box-shadow:0 10px 26px rgba(70,50,10,.2),inset 0 0 0 1px rgba(168,124,40,.34)}html.gd #nqRuler .edge{background:linear-gradient(90deg,#b07f28,#e2c27a,#b07f28)}html.gd #nqRuler :is(.rot,.x){background:var(--gdP);color:var(--gdInk);box-shadow:var(--gdPs)}
   .lnStp{all:unset;box-sizing:border-box;display:block;margin:4px auto 14px;height:46px;padding:0 22px;border-radius:23px;font:600 15px/46px "Noto Sans TC","PingFang TC",system-ui,sans-serif;cursor:pointer;background:var(--gdM,#222);color:var(--gdOn,#fff);box-shadow:var(--gdMs,none)}.lnStp:active{scale:.96}.lnStp:focus-visible{outline:2px solid var(--gdLn,currentColor);outline-offset:3px}
+  [role=toolbar][aria-label^="已選取"]{max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none;height:64px!important;border-radius:22px!important;padding:0 8px!important;box-sizing:border-box}[role=toolbar][aria-label^="已選取"] button{flex:none;width:54px!important;height:56px!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:14px!important}[role=toolbar][aria-label^="已選取"] button::after{content:attr(data-s);position:static!important;font:500 12px/1 "Noto Sans TC","PingFang TC",system-ui,sans-serif;opacity:.86}
   [data-lnt]{font-size:0!important}[data-lnt]::after{content:attr(data-lnt);font-size:15px}
   #lnFst{position:fixed;z-index:1;left:50%;top:46%;translate:-50% -50%;display:grid;justify-items:center;gap:6px;color:#2b2720;text-align:center;pointer-events:none;opacity:0;transition:opacity .35s ease;font:600 22px/1.5 "Noto Sans TC","PingFang TC",system-ui,sans-serif}#lnFst.on{opacity:1}#lnFst.dk{color:#f3eee4}
   #lnFst svg{width:min(260px,52vw);fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;margin-bottom:12px}#lnFst path{stroke-dasharray:1 1.2;stroke-dashoffset:1.1}#lnFst path:last-child{stroke:#b07f28}
@@ -287,7 +291,17 @@
     hit.forEach(e => { e.dataset.lnt = '把手寫的轉成文字'; });
     D.querySelectorAll('section._thread_l4mik_27 button').forEach(b => { if (b.textContent !== '複製' || b.previousElementSibling && b.previousElementSibling.className.includes('lnPut')) return; const B = hit.filter(e => e.compareDocumentPosition(b) & 4).pop(); if (!B) return; const us = T.turns.filter(t => t.role === 'user'), all = hit.indexOf(B), ask = us.filter(t => t.text.startsWith(HWT))[all], r = ask && T.turns[T.turns.indexOf(ask) + 1]; if (!r || !r.text || T.busy || b.parentElement.parentElement.contains(B)) return;
       if (!b.parentElement.parentElement.textContent.includes(r.text.trim().slice(0, 6).replace(/[$\\].*/, ''))) return;
-      const p = b.cloneNode(false); p.className = b.className + ' lnPut'; p.textContent = '放到筆記'; p.onclick = () => { const s = window.__nqMx ? window.__nqMx.copy(r.text) : r.text; const c = D.querySelector('button[aria-label="隱藏 AI 對話"]'); if (c) c.click(); setTimeout(() => window.__nqTextBox(s.trim()), 260); }; b.before(p); }); }
+      const p = b.cloneNode(false); p.className = b.className + ' lnPut'; p.textContent = '放到筆記'; p.onclick = async () => { const s = r.text; if (/[$\\]/.test(s) && window.__nqPx) { p.disabled = true; try { await window.__nqPx.load(); } catch (e) {} p.disabled = false; } /* 數學式先載好排版，高度才量得準；紙上會畫成真正的式子 */ const c = D.querySelector('button[aria-label="隱藏 AI 對話"]'); if (c) c.click(); setTimeout(() => window.__nqTextBox(s.trim()), 260); }; b.before(p); requestAnimationFrame(() => p.scrollIntoView({ block: 'nearest' })); }); }
+
+  /* 工具面板的位置：記住最後按的是工具列哪一顆。別處的按鍵（例如設定）開的面板維持置中 */
+  D.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b || b.closest('aside,#nqMoreM,#nqSw')) return; const r = b.getBoundingClientRect(), H = D.documentElement, on = /^(?:筆(?!記)|螢光筆|橡皮擦|套索)/.test(b.getAttribute('aria-label') || '') && r.top < 140 && innerWidth > 460;
+    H.classList.toggle('lnAx', on); H.classList.toggle('lnAxR', on && r.left > innerWidth / 2); if (on) H.style.setProperty('--lnAx', Math.round(Math.max(214, Math.min(innerWidth - 214, r.left + r.width / 2))) + 'px'); }, true);
+
+  /* 編輯紙上的數學文字：框裡不露出原始碼。show 給學生改，back 把沒動到的式子換回原本的寫法；動過的那一段照他打的存 */
+  window.__lnTx = src => { const M = window.__nqMx; if (!M) return null; let full; try { full = M.fix(src).replace(/\u200b/g, ''); } catch (e) { return null; } const seg = [], SU = '⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ', SD = '₀₁₂₃₄₅₆₇₈₉₊₋ₙ', un = (A, x) => [...x].map(c => '0123456789+-n'[A.indexOf(c)]).join('');
+    const up = x => x.replace(/([\w)\]])([⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ]+)/g, (m, a, b) => a + '^(' + un(SU, b) + ')').replace(/([A-Za-z])([₀-₉₊₋ₙ]+)/g, (m, a, b) => a + '_(' + un(SD, b) + ')');   // 改過的式子裡的 ³、₁ 換成真正的上下標，排版才會一樣大
+    const show = full.replace(/\$\$([^$]+)\$\$|\$([^$\n]+)\$/g, (m, a, b) => { const p = M.plain(a || b); seg.push([p, m]); return p; }).replace(/＄/g, '$'); if (!seg.length) return null;
+    return { show, back: t => { if (t === show) return src; let at = 0, out = ''; const w = c => /[A-Za-z0-9]/.test(c || ''); for (const [p, m] of seg) { if (!p) continue; let i = at - 1; do i = t.indexOf(p, i + 1); while (i >= 0 && (w(p[0]) && w(t[i - 1]) || w(p[p.length - 1]) && w(t[i + p.length]))); if (i < 0) continue; out += up(t.slice(at, i)) + m; at = i + p.length; } return out + up(t.slice(at)); } }; };
 
   /* 印章還是空的：以前只有一段說明，看完要自己關掉、再去工具列找套索 → 一顆鍵直接拿起套索 */
   function stampGo() { const a = D.querySelector('aside[aria-label="印章"]'); if (!a || a.querySelector('.lnStp')) return; const p = [...a.querySelectorAll('p')].find(x => x.textContent.startsWith('還沒有印章')); if (!p) return;
@@ -356,7 +370,7 @@
   ${F} #nfToast#nfToast{top:22px;bottom:auto;padding:12px 20px;border-radius:22px;background:var(--gdPan)!important;color:var(--gdInk)!important;box-shadow:var(--gdPanS)!important;translate:0 -14px;transition:opacity .2s ease,translate .5s cubic-bezier(.2,.9,.2,1);transform:translateX(-50%)}${F} #nfToast.on{translate:none}
   ${F} #nfList .dvHero :is(h3,p){text-wrap:balance}
   /* AI 整理 */
-  html.gd:not(.gdK) body:is([data-nh-11],zz[zz]) #ntFiles#ntFiles{opacity:1!important}   /* 原本會半透明，後面的深色桌面透上來變一片灰 */
+  html.gd:not(.gdK) body:is([data-nh-12],zz[zz]) #ntFiles#ntFiles{opacity:1!important}   /* 原本會半透明，後面的深色桌面透上來變一片灰 */
   @media(min-width:700px){html.gd #ntHo .hoPick.hoPick{inset:76px 16px 16px}}   /* 選排版：返回鍵原本被左上的切換鍵蓋住，按不到 */
   @media(min-width:700px) and (orientation:portrait){html.gd #ntHo .hoPick.hoPick{bottom:auto;max-height:calc(100% - 92px)}html.gd #ntHo .hoPkBig.hoPkBig img{flex:0 1 auto;width:100%;height:auto}}
   html.gd #ntHo .hoPick.hoPick{border-radius:28px;background:var(--gdPan);box-shadow:var(--gdPanS)}html.gd #ntHo .hoPkGrid.hoPkGrid button.on{box-shadow:inset 0 0 0 2px var(--gdLn);background:var(--gdF)}html.gd #ntHo .hoPkTop.hoPkTop .nfBtn.ico{width:44px;height:44px}html.gd #ntHo .hoPkTop.hoPkTop .nfBtn.pri{min-height:44px}

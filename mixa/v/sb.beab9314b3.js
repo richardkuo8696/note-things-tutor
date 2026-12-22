@@ -825,8 +825,10 @@
     if (node.tagName.toLowerCase() === 'svg') { node.style.overflow = 'visible'; node.style.width = ''; node.style.height = ''; node.style.transform = '';
       const vb0 = node.viewBox && node.viewBox.baseVal; if (vb0 && vb0.width) { node.setAttribute('width', vb0.width); node.setAttribute('height', vb0.height); }
       if (p.kind === 'svg') fitTextInBoxes(node);
+      if (SB._wrapCaps) try { SB._wrapCaps(node); } catch (e) { SB.issues.push({ kind: 'bigtext-err', panel: p.id, msg: String(e) }); }
       if (!p._m) { if (node.getAttribute('data-placelabels')) await placeLabels(node); { const w = yld(); if (w) await w; } }   /* _m：只要大小（排版用），標籤位置等真正的長寬比決定了再擺一次就好 */
       if (!p._m) try { const r = await fixOverlaps(node, p.id); node.__ov = r.ov; node.__ov0 = r.first; } catch (e) { node.__ov = []; SB.issues.push({ kind: 'ov-err', panel: p.id, msg: String(e) }); }
+      if (!p._m && SB._bigText) try { await SB._bigText(node); } catch (e) { SB.issues.push({ kind: 'bigtext-err', panel: p.id, msg: String(e) }); }
       const fixed = node.getAttribute('data-fixed'); let bb;
       if (fixed) { const [a, b, c, d] = fixed.split(' ').map(Number); bb = { x: a, y: b, width: c, height: d };
         /* 元件自己給的畫布常比內容大（右邊、下面留一塊空白，圖就被縮小）：裁到內容外 14 為止，只裁不放大 */
@@ -904,7 +906,7 @@
     for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i], c = B[j]; if (a.t.contains(c.t) || c.t.contains(a.t)) continue; const ox = Math.min(a.x + a.w, c.x + c.w) - Math.max(a.x, c.x), oy = Math.min(a.y + a.h, c.y + c.h) - Math.max(a.y, c.y);
       if (ox > 2 && oy > a.h * .25 && oy > c.h * .25) res.push({ kind: 'text', t: c.t, t2: a.t, text: c.t.textContent.trim().slice(0, 14) + '／' + a.t.textContent.trim().slice(0, 14) }); }
     return res; }
-  SB._overlapCheck = overlapCheck;
+  SB._overlapCheck = overlapCheck; SB._textBoxes = textBoxes; SB._inkMap = inkMap; SB._fullBBox = fullBBox; SB._svgScale = svgScale;   /* 給 mixa/bigtext.js（手機放大圖裡的字）用 */
   // 偵測到重疊 → 這塊面板由引擎重畫：字在框／圈裡就把框撐大；散落的字改成可搬的標籤，整張重新找位置（不壓線、不疊字），真的沒位置才加白邊保底
   function hostOf(t, b, s) { const cx = b.x + b.w / 2, cy = b.y + b.h / 2; const root = s.getScreenCTM(); const inv = root ? root.inverse() : null; let best = null, ba = 1e18, TB = null;   /* TB：所有字的位置只量一次，不是每個框都重量 */
     s.querySelectorAll('rect,circle,ellipse').forEach(r => { if (r.closest('defs,marker,clipPath') || r.contains(t)) return; const f = r.getAttribute('fill'); if (!f || f === 'none' || r.getAttribute('data-nohost')) { if (!(r.getAttribute('stroke') && r.getAttribute('stroke') !== 'none')) return; }

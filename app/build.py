@@ -159,8 +159,8 @@ n = rep(n, 't.slice(0,1200),!1,n)', 't.slice(0,2400),!1,n)', 'app 練習題長�
 n = rep(n, 'Gc(t.body,9e3)', 'Gc(t.body,15e3)', 'app 複習材料長度')
 n = rep(n, 'Mn=3e3,Nn=', 'Mn=9e3,Nn=', 'app 紙張文字長度')
 n = rep(n, 'pages:Kc(e,i,a)', 'pages:(await window.__nqPx?.load(),Kc(e,i,a))', 'app 分頁前先載入數學排版')
-n = rep(n, 'function En(e,t,n){let r=bn(),i=[],a=0;', 'function En(e,t,n){let q=window.__nqPx?.layout(e,t,n,{ctx:bn,font:vn,words:xn});if(q)return q;let r=bn(),i=[],a=0;r.textBaseline=`alphabetic`;', 'app 紙張數學排版')
-n = rep(n, 'e.fillText(i.text,n+i.indent,r+i.y);e.restore()}', 'i.runs?window.__nqPx.draw(e,i,n+i.indent,r+i.y,vn):e.fillText(i.text,n+i.indent,r+i.y);e.restore()}window.__nqTxtH=(e,t,n)=>/[$^_√∫∑]|sqrt/.test(e)?Tn(e,n,t).height:0;', 'app 紙張數學畫圖')
+n = rep(n, 'function En(e,t,n){let r=bn(),i=[],a=0;', 'window.__nqTxtH=(e,t,n)=>/[$^_√∫∑]|sqrt/.test(e)?Tn(e,n,t).height:0;function En(e,t,n){let q=window.__nqPx?.layout(e,t,n,{ctx:bn,font:vn,words:xn});if(q)return q;let r=bn(),i=[],a=0;r.textBaseline=`alphabetic`;', 'app 紙張數學排版')
+n = rep(n, 'e.fillText(i.text,n+i.indent,r+i.y);e.restore()}', 'i.runs?window.__nqPx.draw(e,i,n+i.indent,r+i.y,vn):e.fillText(i.text,n+i.indent,r+i.y);e.restore()}', 'app 紙張數學畫圖')
 n = rep(n, 'async function fn(e){await Promise.all(', 'async function fn(e){await window.__nqPx?.ready(e);await Promise.all(', 'app 縮圖與匯出等數學')
 n = rep(n, 'function ln(e){return sn.add(e),', 'function ln(e){window.__nqPx?.onReady(()=>{Cn.clear();for(let e of sn)e()});return sn.add(e),', 'app 數學載好重畫')
 n = rep(n, 'const estTxtH = (text, size, wpx) => {', 'const estTxtH = (text, size, wpx) => { const mh = window.__nqTxtH?.(String(text), size, wpx); if (mh) return mh + 12;', 'app 貼題目高度')
@@ -216,7 +216,11 @@ n = rep(n, "    var SAMPLE = {\n      emt:", r"""    var SAMPLE = {
 n = rep(n, "var S0 = SAMPLE[id], plan =", "var S0 = SAMPLE[id]; if (!S0) return Promise.reject(new Error('no sample')); var plan =", 'app 講義排版 沒示範')
 n = rep(n, '看九款預覽', '看預覽', 'app 講義排版 字')
 # 文字方塊打字時看不到字：字色跟著 App 深淺走，但紙不會跟著變深（深色 App＋白紙＝白字）。改成看這一頁的紙色，跟畫到紙上的規則一樣
-n = rep(n, 'ta.id = "nqTxEd"; ta.value = fresh ? "" : b.text;', 'ta.id = "nqTxEd"; { const m = /^#?([\\da-f]{2})([\\da-f]{2})([\\da-f]{2})/i.exec(pg.paper?.color || "#fff"), dk = m && 0.3 * parseInt(m[1], 16) + 0.59 * parseInt(m[2], 16) + 0.11 * parseInt(m[3], 16) < 128; ta.style.color = dk ? "#ececf0" : "#26262b"; } ta.value = fresh ? "" : b.text;', 'app 文字方塊字色')
+n = rep(n, 'ta.id = "nqTxEd"; ta.value = fresh ? "" : b.text;', 'ta.id = "nqTxEd"; { const m = /^#?([\\da-f]{2})([\\da-f]{2})([\\da-f]{2})/i.exec(pg.paper?.color || "#fff"), dk = m && 0.3 * parseInt(m[1], 16) + 0.59 * parseInt(m[2], 16) + 0.11 * parseInt(m[3], 16) < 128; ta.style.color = dk ? "#ececf0" : "#26262b"; } const tx = fresh ? null : window.__lnTx?.(b.text); ta.value = fresh ? "" : tx ? tx.show : b.text;', 'app 文字方塊字色')
+# 手寫轉文字：對話框一打開就看得到「把手寫的轉成文字」和進度，上面不用再跳一句（答案出來了還寫著「轉文字中」）
+n = rep(n, 'if (ok !== false) toast(sel.length ? "轉文字中：選取的筆跡" : "轉文字中：這一頁"); };', '};', 'app 轉文字提示')
+# 編輯有數學式的文字方塊：框裡放看得懂的寫法（½、√、x²），存回去時沒改到的式子換回原本的（notes-ui.js 的 __lnTx）
+n = rep(n, 'done = true; const txt = ta.value.replace(/\\s+$/, "");', 'done = true; const txt = (tx ? tx.back(ta.value) : ta.value).replace(/\\s+$/, "");', 'app 文字方塊數學存回')
 # 輸入列只寫你要做的事，不寫模型名
 n = rep(n, '`問 Claude（直接送出：解圈選的題目）`:`問 Claude（直接送出：解這一頁）`:`問 Claude`', '`問圈起來的這題`:`問這一頁`:`問老師`', 'app 筆記輸入列')
 n = rep(n, 'name:`sparkle`,size:18}),`Claude`]', 'name:`sparkle`,size:18}),`老師`]', 'app 筆記對話標題')
@@ -235,9 +239,20 @@ n = rep(n, 'button[aria-label="${l}"][aria-pressed="true"]`)).find(Boolean), k =
 n = rep(n, 'function newTextBox() { if (!ed) return;', 'function newTextBox(put) { if (!ed) return; put = typeof put === "string" ? put.slice(0, 3000) : "";', 'app 文字方塊帶字')
 n = rep(n, 'const bh = estTxtH("文字", size, w * W) / Hh, pad', 'const bh = estTxtH(put || "文字", size, w * W) / Hh, pad', 'app 文字方塊帶字 找空位')
 n = rep(n, 'h: estTxtH("文字", size, w * W) / Hh, text: "文字", size, dark: true }', 'h: estTxtH(put || "文字", size, w * W) / Hh, text: put || "文字", size, dark: true }', 'app 文字方塊帶字 內容')
-n = rep(n, 'editTextBox(pid, blocksOf(ed.doc.page(pid)).length - 1, key, true), 40); }', 'editTextBox(pid, blocksOf(ed.doc.page(pid)).length - 1, key, !put), 40); }', 'app 文字方塊帶字 編輯')
+n = rep(n, 'setTimeout(() => editTextBox(pid, blocksOf(ed.doc.page(pid)).length - 1, key, true), 40); }', 'if (put) return toast("已放到筆記"); setTimeout(() => editTextBox(pid, blocksOf(ed.doc.page(pid)).length - 1, key, true), 40); }', 'app 文字方塊帶字 直接放好')   # 不進編輯框：裡面有數學式時，編輯框看到的是原始碼
 # 圖片很高時上下都放不下編輯列，以前就疊在工具列上 → 改放進圖片裡、工具列下面
 n = rep(n, 'imgBar.style.top = (okT ?? cands[0] ?? Math.min(innerHeight - 52, Y + h + 12)) + "px"', '{ const v = rectOf(q(\'nav[aria-label="工具列"]\')), nb = v && v.r - v.l > v.b - v.t && v.t < innerHeight / 2 ? v.b : 0; imgBar.style.top = (okT ?? clamp(Math.max(Y, nb) + 14, 8, innerHeight - 60)) + "px"; }', 'app 圖片編輯列')
+# 套索圈起來的選單：以前是九個沒有字的圖示，看不懂哪顆是印章、公式、錯題。每顆底下放兩三個字，多一顆「轉文字」（只轉圈起來的）
+n = rep(n, '{icon:`palette`,label:`改顏色`,run:()=>r(e=>!e)},', '{icon:`palette`,label:`改顏色`,run:()=>r(e=>!e)},{icon:`totext`,label:`轉文字`,run:c(()=>window.__nqToolbox?.(`text`))},', 'app 套索 轉文字')
+n = rep(n, '"aria-label":e.label,onClick:e.run,children:(0,R.jsx)(z,{name:e.icon,size:20})},e.icon))',
+        '"aria-label":e.label,"data-s":{存成印章:`印章`,存成公式:`公式`,加入錯題本:`錯題`}[e.label]||e.label,onClick:e.run,children:e.icon===`totext`?(0,R.jsx)(`svg`,{viewBox:`0 0 24 24`,width:20,height:20,fill:`none`,stroke:`currentColor`,strokeWidth:1.8,strokeLinecap:`round`,"aria-hidden":!0,children:(0,R.jsx)(`path`,{d:`M5 7.5V5h14v2.5M12 5v14M9 19h6`})}):(0,R.jsx)(z,{name:e.icon,size:20})},e.icon))', 'app 套索 字')
+n = rep(n, '$0=52,ev=12;function tv()', '$0=68,ev=12;function tv()', 'app 套索 高度')
+n = rep(n, 's=Math.min(Math.max(i.x+i.w/2,150),window.innerWidth-150)', 's=Math.max(Math.min(i.x+i.w/2,window.innerWidth-Math.min(300,window.innerWidth/2)),Math.min(300,window.innerWidth/2))', 'app 套索 不出界')
+# 放圖片：以前一律放在畫面正中間，會把下面的字和筆跡整塊蓋住 → 先找沒有東西的位置（往下，再往上），放不下就縮小一點（最多一半）再找，還是不行才照舊
+n = rep(n, 'const x = clamp(ctr[0] - w / 2, 0, W - w), y = clamp(ctr[1] - h / 2, 0, Hh - h);', '''let x = clamp(ctr[0] - w / 2, 0, W - w); let y = clamp(ctr[1] - h / 2, 0, Hh - h);
+      if (!opt?.sr) { const B = blocksOf(G.page).map((b) => [b.x * W, b.y * Hh, (b.x + b.w) * W, (b.y + (b.h || 0)) * Hh]); for (const s of G.page.strokes || []) { let a = 1e9, t = 1e9, r = -1e9, b = -1e9; for (const q of s.points || []) { a = Math.min(a, q.x); r = Math.max(r, q.x); t = Math.min(t, q.y); b = Math.max(b, q.y); } if (r > -1e9) B.push([a, t, r, b]); }
+        const bad = (Y) => B.some((b) => b[0] < x + w && b[2] > x && b[1] < Y + h + 8 && b[3] > Y - 8);
+        if (bad(y)) { let ok = null; const w0 = w, h0 = h, y0 = y; for (const k of [1, 0.8, 0.65, 0.5]) { w = w0 * k; h = h0 * k; x = clamp(ctr[0] - w / 2, 0, W - w); for (let d = 0; d < Hh && ok == null; d += 12) ok = [y0 + d, y0 - d].find((Y) => Y >= 8 && Y + h <= Hh - 8 && !bad(Y)) ?? null; if (ok != null) break; } if (ok == null) { w = w0; h = h0; x = clamp(ctr[0] - w / 2, 0, W - w); } if (ok != null) { y = ok; const sy = G.toS(0, y)[1]; if (sy < 90 || sy + h * G.s > innerHeight - 90) try { ed.panBy(0, Math.max(90, (innerHeight - h * G.s) / 2) - sy); } catch (_) {} } } }''', 'app 圖片找空位')
 open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(split(root_vars.hold(root_vars.early_keyframes(n)), 'notes'))
 
 # 手機正式版（tw.richard.v15，android-v15 外殼的 assets/index.html）：MIX A 原樣＋老師聲音走媒體音量
