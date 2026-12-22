@@ -13827,7 +13827,7 @@ function full(){const p=S.plan;if(!p)return '';return core()+'\n提示（由淺�
 function progress(){const p=S.plan;if(!p)return '';return '目前進度：已給 '+S.hints+'/'+p.hints.length+' 個提示、已講 '+S.cur+'/'+p.steps.length+' 步'+(S.cur>=p.steps.length?'（答案已講完）':'，下一步是第 '+(S.cur+1)+' 步：'+p.steps[S.cur].say)+'。';}
 /* 動作：hint／next／answer；回傳要說的話（給工具用）。按鍵時：無語音直接顯示，語音交給老師講 */
 function act(k,from){const p=S.plan;S.t=Date.now();const btn=from==='btn'||from==='say';
-  const out=(m,v,o)=>{if(btn){if(talk(m,Object.assign({k,from},o)));else if(NV())say(m);else if(live())tell(v);}};
+  const out=(m,v,o)=>{if(S.lead){m=S.lead+m;S.lead='';}if(btn){if(talk(m,Object.assign({k,from},o)));else if(NV())say(m);else if(live())tell(v);}};
   if(!p){const m=S.state==='solving'?'還在解這題，再等我幾秒。':'這題我沒解出來，可以重拍清楚一點，或直接打字告訴我題目。';out(m,'（系統：學生按了按鍵，但解題資料'+(S.state==='solving'?'還在準備':'沒準備好')+'。用一句話跟他說「'+m+'」。）');return {result:m};}
   if(k==='hint'){if(S.hints>=p.hints.length)k='next';else{const h=p.hints[S.hints++];bar();
     out('提示 '+S.hints+'：'+h,'（系統：學生按了「提示」。'+core()+'\n用口語給他這個提示，不要多講、不要說答案：「'+h+'」說完停下來等他想。）',{ask:''});
@@ -13906,7 +13906,14 @@ function el(){let b=document.getElementById('solveBar');if(b)return b;b=document
   b.addEventListener('click',e=>{const x=e.target.closest('button[data-k]');if(!x||x.disabled)return;const k=x.dataset.k;try{navigator.vibrate&&navigator.vibrate(8);}catch(_){}
     if(k==='end'){stop();return;}if(k!=='answer'){S.auto=false;clearTimeout(S.autoT);}act(k,'btn');});
   document.body.append(b);return b;}
-function bar(){if(!S.on)return;const b=el(),p=S.plan;
+/* 做到一半關掉 App：解題資料只在記憶體，重開說「繼續」老師手上沒有這題的數字和做到第幾步，只能憑對話重講。每動一步就存（不存照片），結束就刪；
+   重開後第一句說「繼續」、「接著上次」而且還在同一個標籤，就接回來，把停下的那一步再講一次。只留 24 小時 */
+const KP='mixa_solvekeep',tabN=()=>{try{const c=window.__qcur&&__qcur();return c&&c.name||'';}catch(e){return '';}};
+function keep(){try{if(S.on&&S.plan&&S.cur<S.plan.steps.length+1)localStorage.setItem(KP,JSON.stringify({t:Date.now(),n:tabN(),title:S.title,plan:S.plan,cur:S.cur,hints:S.hints}));}catch(e){}}
+function kept(){try{const o=JSON.parse(localStorage.getItem(KP)||'null');return o&&o.plan&&Array.isArray(o.plan.steps)&&Array.isArray(o.plan.hints)&&o.cur<o.plan.steps.length&&Date.now()-o.t<864e5&&o.n===tabN()?o:null;}catch(e){return null;}}
+S.canBack=t=>!!(!S.on&&S.state!=='solving'&&window.__solveSay&&window.__mixResume&&__mixResume.wantBack&&__mixResume.wantBack(t)&&kept());
+S.back=()=>{const o=kept();if(!o)return false;S.gen++;S.plan=o.plan;S.state='ready';S.img='';S.hints=o.hints||0;S.cur=Math.max(0,(o.cur||0)-1);S.auto=false;S.lead='我們接著做上次那題'+(o.title?'「'+o.title+'」':'')+'。'+(o.cur?'上次做到第 '+o.cur+' 步，我再講一次：':'');log('解題','接回上次做到一半的題目，第 '+(o.cur||0)+' 步');start(o.title);return true;};
+function bar(){if(!S.on)return;keep();const b=el(),p=S.plan;
   const n=p?p.steps.length:4;let h='';for(let i=0;i<n;i++)h+='<i class="'+(i<S.cur?'done':i===S.cur&&p?'now':'')+'"></i>';b.querySelector('.sbDots').innerHTML=h;
   b.querySelector('.sbStage').textContent=!p?(S.state==='fail'?'沒解出來':'解題中'):S.cur>=p.steps.length?'完成':S.cur?'第 '+S.cur+'/'+n+' 步':S.hints?'提示 '+S.hints+'/'+p.hints.length:'讀題';
   b.classList.toggle('busy',!p&&S.state==='solving');
@@ -13923,7 +13930,7 @@ function place(){const b=document.getElementById('solveBar');if(!b||!b.classList
   st.left='50%';st.transform='translateX(-50%)';st.width='min(520px,calc(100vw - 24px))';st.bottom='96px';}
 function start(title){S.on=true;S.title=title||'';S.t=Date.now();const b=el();b.classList.add('on');bar();requestAnimationFrame(()=>b.classList.add('show'));log('解題','進入解題模式：'+(title||''));
   try{dispatchEvent(new Event('resize'));}catch(e){}}
-function stop(quiet){S.on=false;S.gen++;S.plan=null;S.state='';S.wait=null;S.auto=false;clearTimeout(S.autoT);const b=document.getElementById('solveBar');if(b){b.classList.remove('show');setTimeout(()=>{if(!S.on){b.classList.remove('on');try{dispatchEvent(new Event('resize'));}catch(e){}}},280);}if(!quiet)log('解題','結束解題');}
+function stop(quiet){try{localStorage.removeItem(KP);}catch(e){}S.lead='';S.on=false;S.gen++;S.plan=null;S.state='';S.wait=null;S.auto=false;clearTimeout(S.autoT);const b=document.getElementById('solveBar');if(b){b.classList.remove('show');setTimeout(()=>{if(!S.on){b.classList.remove('on');try{dispatchEvent(new Event('resize'));}catch(e){}}},280);}if(!quiet)log('解題','結束解題');}
 S.start=start;S.stop=stop;S.bar=bar;S.core=core;S.full=full;S.progress=progress;S.solve=solve;S.act=act;S.step=step;
 addEventListener('resize',()=>{try{place();}catch(e){}});
 setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000)stop();},500);
