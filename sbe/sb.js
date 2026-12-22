@@ -84,7 +84,7 @@
       if ((m = r.match(/^\\?([a-zA-Z]+\d*)/))) { const w = m[1], nm = V.find(v => v.length > 1 && w.startsWith(v)) || MNAMES.find(k => w.startsWith(k)); i += m[0].length - w.length;
         if (nm && MF[nm]) { T.push({ f: nm }); i += nm.length; } else if (/^(pi|PI)/.test(w)) { T.push({ c: 'Math.PI' }); i += 2; } else { const c = nm || w[0]; T.push(V.includes(c) ? { v: c } : c === 'e' || c === 'E' ? { c: 'Math.E' } : { u: c }); i += c.length; } continue; }
       if (/^[θωφαβλτ]/.test(r)) { T.push(V.includes(r[0]) ? { v: r[0] } : { u: r[0] }); i++; continue; }
-      if ((m = r.match(/^(<=|>=|==|!=|&&|\|\||[-+*\/^(){}\[\],<>?:|_%])/))) { T.push({ o: m[1] }); i += m[1].length; continue; } return null; }
+      if ((m = r.match(/^(<=|>=|==|!=|&&|\|\||[-+*\/^(){}\[\],<>?:|_%!])/))) { T.push({ o: m[1] }); i += m[1].length; continue; } return null; }
     /* 式子用別的字母當變數（sin t、v = 3t）：只有一個不認得的字母、而且沒有 x → 它就是變數 */
     const U = [...new Set(T.filter(t => t.u).map(t => t.u))]; if (U.length === 1 && V.length === 1 && !T.some(t => t.v)) T.forEach(t => { if (t.u) { t.v = V[0]; delete t.u; } }); else if (U.length) return null;
     let p = 0, bar = 0; const at = o => T[p] && T[p].o === o, eat = o => { if (!at(o)) throw 0; p++; };
@@ -98,7 +98,7 @@
     const atom = () => { const t = T[p]; if (!t) throw 0; if (t.n != null) { p++; return '(' + t.n + ')'; } if (t.c) { p++; return t.c; } if (t.v) { p++; return t.v; } if (t.f) { p++; return func(t.f); }
       if (t.o === '(' || t.o === '{' || t.o === '[') return group(); if (t.o === 'frac') { p++; const one = () => at('{') ? group() : atom(), a = one(), b = one(); return `(${a}/${b})`; }
       if (t.o === '|') { p++; bar++; const e = tern(); bar--; eat('|'); return `Math.abs(${e})`; } throw 0; };
-    const power = () => { const a = atom(); if (at('^')) { p++; let sg = ''; while (at('-') || at('+')) { if (at('-')) sg = sg ? '' : '-'; p++; } return `Math.pow(${a},${sg}${power()})`; } return a; };
+    const power = () => { let a = atom(); while (at('!')) { p++; a = `SB.fact(${a})`; } if (at('^')) { p++; let sg = ''; while (at('-') || at('+')) { if (at('-')) sg = sg ? '' : '-'; p++; } return `Math.pow(${a},${sg}${power()})`; } return a; };
     const unary = () => { if (at('-')) { p++; return '(-' + unary() + ')'; } if (at('+')) { p++; return unary(); } let r; if (T[p] && T[p].n != null && T[p + 1] && T[p + 1].o === '/' && T[p + 2] && T[p + 2].n != null && T[p + 3] && (T[p + 3].v || T[p + 3].f)) { r = `(${T[p].n}/${T[p + 2].n})`; p += 3; }   /* 1/2x、3/4 sin x：前面的分數是係數 */
       else r = power(); while (starts()) r = `(${r}*${power()})`; return r; };
     const mul = () => { let r = unary(); while (at('*') || at('/') || at('%')) { const o = T[p++].o; r = `(${r}${o}${unary()})`; } return r; };
@@ -109,6 +109,8 @@
     try { if (!T.length) return null; const r = tern(); return p === T.length ? r : null; } catch (e) { return null; }
   }
   SB.mathJs = mathJs;
+  /* n!：整數直接乘；中間的點用 Γ 函數（史特靈修正），曲線才連得起來 */
+  SB.fact = x => { if (!(x > -1)) return NaN; if (x > 170) return Infinity; if (x % 1 === 0) { let r = 1; for (let i = 2; i <= x; i++) r *= i; return r; } let z = x + 1, d = 1; while (z < 8) d *= z++; return Math.sqrt(2 * Math.PI / z) * Math.pow(z / Math.E, z) * Math.exp(1 / (12 * z) - 1 / (360 * z ** 3)) / d; };
 
   /* ---------- 繪圖器：每種圖一個，輸入是模型熟悉的語言 ---------- */
   let uid = 0;
@@ -798,7 +800,7 @@
       if (p.body == null && p.def == null && p.sub == null && typeof p.text === 'string' && typeof (p.title ?? p.term ?? p.name) === 'string') p = { ...p, body: p.text };   /* 標題和內文都有（案例、提示）：以前只留下標題 */
       const S = v => (v == null || typeof v === 'boolean' ? [] : Array.isArray(v) ? v.flatMap(S) : typeof v === 'object' ? S(v.text ?? v.label ?? v.title ?? v.name ?? v.def) : [String(v)]), k0 = p.kind, head = S(p.term ?? p.title ?? p.text ?? p.quote ?? p.name ?? p.label ?? p.q)[0], sub = S(p.sub ?? p.def ?? p.note ?? p.body ?? p.desc ?? p.from ?? p.author ?? p.source), pts = S(p.items ?? p.points ?? p.lines ?? p.steps), src = S(p.src ?? p.want);
       if (head && (sub.length || pts.length) && R.card) p = { ...p, kind: 'card', term: head, def: sub.join('，'), points: pts, ...(/quote|poem|verse/.test(k0) ? { style: 'quote', def: '', from: sub[0] } : {}) };
-      else { const L = [...src, ...(head ? [head] : []), ...sub, ...pts]; const G2 = L.length ? L : gist(p); p = { ...p, kind: 'text', src: G2.length ? G2 : kv(p).length ? kv(p) : p.cap ? [p.cap] : sayKey(p) }; } }
+      else { const L = [...src, ...(head ? [head] : []), ...sub, ...pts]; const fx = ['f', 'fn', 'expr', 'eq', 'equation', 'formula', 'tf', 'ode', 'src'].map(k => p[k]).find(v => typeof v === 'string' && v.trim() && /[=^+*/()\\]/.test(v)), fz = fx && ['f', 'g', 'h', 'F', 'G', 'H'].filter(k => typeof p[k] === 'string' && p[k].trim() && p[k].length < 60), G2 = L.length ? L : fz && fz.length > 1 ? fz.map(k => (/^\s*[a-zA-Z]\s*(\([^)]*\))?\s*=/.test(p[k]) ? '' : k + ' ＝ ') + p[k].replace(/\$/g, '')).map(s => /\\/.test(s) ? '$' + s.replace('＝', '=') + '$' : s) : fx ? [fx.includes('$') ? fx : /\\/.test(fx) ? '$' + fx + '$' : fx] : gist(p); p = { ...p, kind: 'text', src: G2.length ? G2 : kv(p).length ? kv(p) : p.cap ? [p.cap] : sayKey(p) }; } }
     let node; try { node = await Promise.race([(R[p.kind] || R.text)(synP(p)), new Promise((_, no) => setTimeout(() => no(new Error('畫太久（超過 6 秒）')), 6000))]); }   /* 任何一塊畫不出來都不能卡住整段播放 */ catch (e) { SB.issues.push({ kind: 'render', panel: p.id, msg: String(e.message || e) }); console.warn('render', p.kind, e);
       /* 12/21：以前顯示「（畫不出來）」給學生看。改成把這塊要講的字（標題、名詞、標籤）整理成重點卡；連字都沒有才留空 */
       const words = []; const seen = new Set(); const pick = (v, d) => { if (words.length >= 5 || d > 3 || v == null) return; if (typeof v === 'string') { const t = v.trim(); if (t && t.length <= 60 && !/^[#\d.\s,:;=+\-*/^()[\]{}<>|\\]*$/.test(t) && !/^(flowchart|graph|stateDiagram|sequenceDiagram)/i.test(t) && !seen.has(t)) { seen.add(t); words.push(t); } return; } if (Array.isArray(v)) { v.forEach(x => pick(x, d + 1)); return; } if (typeof v === 'object') for (const k of ['title', 'term', 'label', 'name', 'def', 'text', 't', 'items', 'cols', 'steps', 'points', 'src', 'f', 'fn', 'expr']) if (k in v) pick(v[k], d + 1); };

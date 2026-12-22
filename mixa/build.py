@@ -44,7 +44,7 @@ def engine_html():
     n = s.count('src="lib/')
     s = s.replace('src="lib/', 'src="../sbe/lib/')
     s = sub1(s, '<script src="sb.js"></script>',
-             f'<script src="{versioned(ROOT / "engine/dist/kinema.js", "kinema")}"></script><script src="{versioned(ROOT / "sbe/sb.js", "sb", sb_fix)}"></script><script src="{versioned(D / "kin-host.js", "kin-host")}"></script><script src="{versioned(D / "gen.js", "gen")}"></script><script src="{versioned(D / "dark.js", "dark")}"></script><script src="{versioned(D / "art.js", "art")}"></script><script src="{versioned(D / "styles.js", "styles")}"></script><script src="{versioned(D / "geo.js", "geo")}"></script><script src="{versioned(D / "gen2.js", "gen2")}"></script><script src="{versioned(D / "lab.js", "lab")}"></script><script src="{versioned(D / "cube.js", "cube")}"></script><script src="{versioned(D / "solid.js", "solid")}"></script><script src="{versioned(D / "tools.js", "tools")}"></script><script src="{versioned(D / "figs.js", "figs")}"></script><script src="{versioned(D / "figs2.js", "figs2")}"></script><script src="{versioned(D / "figs3.js", "figs3")}"></script><script src="{versioned(D / "ckt.js", "ckt")}"></script><script src="{versioned(D / "marks.js", "marks")}"></script><script src="{versioned(D / "move.js", "move")}"></script><script src="{versioned(D / "mathtext.js", "mathtext")}"></script>', 'sb.js')
+             f'<script src="{versioned(ROOT / "engine/dist/kinema.js", "kinema")}"></script><script src="{versioned(ROOT / "sbe/sb.js", "sb", sb_fix)}"></script><script src="{versioned(D / "kin-host.js", "kin-host")}"></script><script src="{versioned(D / "gen.js", "gen")}"></script><script src="{versioned(D / "dark.js", "dark")}"></script><script src="{versioned(D / "art.js", "art")}"></script><script src="{versioned(D / "styles.js", "styles")}"></script><script src="{versioned(D / "geo.js", "geo")}"></script><script src="{versioned(D / "gen2.js", "gen2")}"></script><script src="{versioned(D / "lab.js", "lab")}"></script><script src="{versioned(D / "cube.js", "cube")}"></script><script src="{versioned(D / "solid.js", "solid")}"></script><script src="{versioned(D / "tools.js", "tools")}"></script><script src="{versioned(D / "figs.js", "figs")}"></script><script src="{versioned(D / "figs2.js", "figs2")}"></script><script src="{versioned(D / "figs3.js", "figs3")}"></script><script src="{versioned(D / "mathin.js", "mathin")}"></script><script src="{versioned(D / "ckt.js", "ckt")}"></script><script src="{versioned(D / "marks.js", "marks")}"></script><script src="{versioned(D / "move.js", "move")}"></script><script src="{versioned(D / "mathtext.js", "mathtext")}"></script>', 'sb.js')
     s = sub1(s, '<title>分鏡引擎畫面</title>', '<title>MIX A 引擎畫面</title>', '標題')
     # 畫面大小跟著外層畫板（?w=&h=）：舞台 CSS 也要跟著變
     s = sub1(s, '<div id="stage"', '<script>{const q=new URLSearchParams(location.search),w=+q.get("w")||1280,h=+q.get("h")||800;document.write("<style>#stage{width:"+Math.max(560,Math.min(2600,w))+"px!important;height:"+Math.max(400,Math.min(2000,h))+"px!important}#hl{width:100%!important;height:100%!important}</style>");}</script><div id="stage"', '舞台大小')
@@ -321,6 +321,35 @@ def sync_clock(s):
     return s
 
 
+def mic_guard(s):
+    """12/22 夜：上課中接上或拔掉耳機、來電、鬧鐘、別的 App 搶走麥克風之後，老師從此聽不到或沒聲音，畫面還顯示聆聽中。
+    根因：麥克風只在開始上課時打開一次、播放器也只啟動一次；系統把它們關掉後沒有任何程式在看。這裡每 0.5 秒看一次，斷了自己接回來。
+    localStorage mixa_mickeep=0 關。"""
+    js = r"""const MicKeep=(()=>{let iv=0,busy=false,n=0,nextT=0,sus=0,susTold=false,mut=0,mutTold=false,lost=0;
+  const now=()=>performance.now(),quiet=()=>{try{return !!(window.__quiet&&__quiet.on);}catch(e){return false;}},say=(t,ms)=>{try{window.__triHint&&window.__triHint(t,ms);}catch(e){}},
+    log=(t,b)=>{try{Ev.add('麥克風',t);}catch(e){}try{window.__mixBr.log('麥克風',t);}catch(e){}};
+  const ask=async()=>{const id=store.get('mic','');try{return await navigator.mediaDevices.getUserMedia({audio:{deviceId:id?{exact:id}:undefined,echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});}
+    catch(e){if(e.name==='OverconstrainedError'||e.name==='NotFoundError')return await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});throw e;}};
+  async function reopen(){if(busy)return;busy=true;const my=actx;
+    try{const st=await ask();if(!wantLive||actx!==my||!my||quiet()){st.getTracks().forEach(t=>t.stop());return;}
+      const node=my.createMediaStreamSource(st);try{srcN&&srcN.disconnect();}catch(e){}stream=st;srcN=node;node.connect(proc);log('斷掉 '+((now()-lost)/1000).toFixed(1)+' 秒後接回來了');say('麥克風接回來了，可以繼續說',2500);n=0;lost=0;}
+    catch(e){n++;nextT=now()+Math.min(8000,500*Math.pow(2,n));if(n===1||n%5===0)log('接不回來（'+e.name+'），再試',true);if(n>=2)say(e.name==='NotAllowedError'?'麥克風被關掉了，請重新允許':'麥克風被別的程式用走了，正在等它還回來',9000);}
+    finally{busy=false;}}
+  function tick(){if(!wantLive||!actx){clearInterval(iv);iv=0;return;}if(document.hidden)return;
+    if(actx.state!=='running'&&actx.state!=='closed'){if(!sus){sus=now();log('聲音被系統暫停（'+actx.state+'）',true);}try{const p=actx.resume();p&&p.catch&&p.catch(()=>{});}catch(e){}if(now()-sus>2000&&!susTold){susTold=true;say('聲音被系統暫停了，點一下畫面就會繼續',20000);}}
+    else if(sus){const gap=now()-sus;log('聲音恢復了（停了 '+(gap/1000).toFixed(1)+' 秒）');try{const L=window.__triLive;if(L&&L.playEnd>sus)L.playEnd+=gap;}catch(e){}if(susTold)say('',1);sus=0;susTold=false;}
+    if(quiet()||!proc||!stream)return;const t=stream.getAudioTracks()[0];if(!t)return;
+    if(t.readyState==='ended'){if(!lost){lost=now();log('麥克風斷了',true);}if(now()>=nextT)reopen();}
+    else if(t.muted){if(!mut)mut=now();else if(now()-mut>1500&&!mutTold){mutTold=true;log('系統把麥克風靜音了',true);say('麥克風被別的程式用走了，結束後會自動接回來',20000);}}
+    else{if(mutTold){log('麥克風恢復了');say('麥克風接回來了，可以繼續說',2500);}mut=0;mutTold=false;}}
+  addEventListener('pointerdown',()=>{if(wantLive&&actx&&actx.state!=='running'&&actx.state!=='closed')try{actx.resume();}catch(e){}},true);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&wantLive)setTimeout(tick,60);});
+  return {on(){let off=false;try{off=localStorage.getItem('mixa_mickeep')==='0';}catch(e){}if(off)return;clearInterval(iv);n=0;nextT=0;sus=0;susTold=false;mut=0;mutTold=false;lost=0;iv=setInterval(tick,500);}};})();
+"""
+    s = sub1(s, "async function openMic(){", js + "async function openMic(){", '麥克風看守')
+    return sub1(s, "try{Ev.add('語音鍵','麥克風開了');}catch(e){}", "MicKeep.on();try{Ev.add('語音鍵','麥克風開了');}catch(e){}", '麥克風看守：啟動')
+
+
 def sonnet56(s):
     """12/22 Richard：思考用的 Sonnet 換 5.6（正式版 mixa.html 與 app-*.html；主線 index.html、舊版頁面不動）。
     5.5 只留在價目表裡，給 A 測試版的「接話」用（5.6 不能關思考，接話要不思考才夠快）。設定裡以前選 5.5 的自動當成 5.6。"""
@@ -354,7 +383,7 @@ def usage_fix(s):
 
 
 def page():
-    s = sync_clock(sonnet56((ROOT / 'index.html').read_text(encoding='utf8')))
+    s = mic_guard(sync_clock(sonnet56((ROOT / 'index.html').read_text(encoding='utf8'))))
     # 外層頁面內嵌的 Kinema 換成最新的 engine/dist/kinema.js（Haiku 的元件說明、K.validate 要跟 iframe 裡畫圖的同一版；正式主線不動）
     spec2 = importlib.util.spec_from_file_location('v15_build', ROOT / 'v15' / 'build.py')
     v15b = importlib.util.module_from_spec(spec2); spec2.loader.exec_module(v15b)
