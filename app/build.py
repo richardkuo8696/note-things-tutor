@@ -168,7 +168,7 @@ n = rep(n, '[e.name,e.text,e.note,e.subject].join(` `)', '[e.name,e.text,window.
 n = rep(n, 'var t = whole.trim(), v, ok = false;', 'var t = whole.trim(), v, ok = false; if (window.__nqMx && window.__nqMx.json) t = window.__nqMx.json(t);', 'app JSON 反斜線')
 # 12/22 整夜抓 bug 的筆記修正，每一項的根因寫在 app/notes-fix.py
 nf = {}; exec(compile(R('app/notes-fix.py'), 'app/notes-fix.py', 'exec'), nf); n = nf['fix'](n, rep)
-NMATH = ('<style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqFmt :not(.nqDisp)>.nqM.ok{vertical-align:baseline;overflow:visible}code.nqFx{font-family:inherit;font-size:14px;word-break:normal;overflow-wrap:anywhere}.nqFxM svg{max-width:100%;height:auto;overflow:visible}</style>'
+NMATH = ('<style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqFmt :not(.nqDisp)>.nqM.ok{vertical-align:baseline;overflow:visible}code.nqFx.nqFx.nqFx{color:inherit}html.gd.gd.gd.gd button[class*="_primary_"]:disabled{background:var(--gdF,rgba(120,100,60,.1))!important;color:inherit!important;box-shadow:none!important;opacity:.6}code.nqFx{font-family:inherit;font-size:14px;word-break:normal;overflow-wrap:anywhere}.nqFxM svg{max-width:100%;height:auto;overflow:visible}</style>'
          '<script>window.SB=window.SB||{};</script><script>\n' + R('mixa/mathtext.js') + '\n</script><script>\n' + R('app/notes-math.js') + '\n</script><script>\n' + R('app/notes-math-page.js') + '\n</script>')
 # 設定裡的金鑰與模型欄位藏起來（金鑰在伺服器、模型固定 Sonnet 5.6）
 NCSS = ('<style id="appNotesCss">h3:has(+#nqpKey),#nqpKey,#nqpKey+small,.row:has(#nqpSave),#nqpKs,h3:has(+#nqpModel),#nqpModel,#nqpQuickL,'

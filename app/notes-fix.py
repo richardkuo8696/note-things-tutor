@@ -55,4 +55,7 @@ def fix(n, rep):
     # B47 小抄、練習題、讀書計畫的紙是死白配亮藍標題，跟白金配色不搭：改成同一張暖白紙、金色標題（顏色是畫的時候才套，舊的也一起變）
     n = rep(n, 'var kn=`#0a84ff`,An=40', 'var kn=`#a87b29`,An=40', 'app 範本標題金色')
     n = rep(n, 'function Ro(e,t=`blank`){return{...be(),color:`#ffffff`', 'function Ro(e,t=`blank`){return{...be(),color:`#fcfaf5`', 'app 複習材料暖白紙')
+    # B62 空的公式庫、錯題本只寫「還沒有」，看不出要怎麼加
+    n = rep(n, 'children:`還沒有公式`', 'children:`還沒有公式。在筆記上用套索圈起一個式子，按「存成公式」就會收進來。`', 'app 公式庫空白說明')
+    n = rep(n, 'children:`還沒有錯題`', 'children:`還沒有錯題。在筆記上用套索圈起做錯的題目，按「加入錯題本」就會收進來。`', 'app 錯題本空白說明')
     return n
