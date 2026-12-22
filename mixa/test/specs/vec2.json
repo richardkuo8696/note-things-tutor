@@ -1,0 +1,6 @@
+{"title":"x","frames":[
+{"say":"a","show":{"a":{"kind":"vectors","vectors":[{"v":[14.1,0],"label":"vx"}]}}},
+{"say":"a","show":{"a":{"kind":"vectors","vectors":[{"v":[14.1,0],"label":"vx"},{"v":[0,14.1],"label":"vy"}],"op":"none"}}},
+{"say":"a","show":{"a":{"kind":"vectors","vectors":[{"v":[0,-9],"label":"g"}]}}},
+{"say":"a","show":{"a":{"kind":"vectors","u":[3,1],"v":[1,2],"op":"add"}}}
+]}
