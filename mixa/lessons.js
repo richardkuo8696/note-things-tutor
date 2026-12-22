@@ -121,7 +121,7 @@
     '#mxRec .ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#mxRec .ib.on{background:var(--mxfg,#111);color:var(--mxbg,#fff)}' +
     '#mxRec .ls{flex:1;overflow:auto;padding:12px 14px}#mxRec .it{padding:12px 14px;border:1px solid rgba(127,127,127,.3);border-radius:12px;margin:0 0 10px;cursor:pointer}' +
     '#mxRec .it b{display:block;font-size:15px}#mxRec .it small{display:block;opacity:.65}#mxRec .it .tg{display:inline-block;font-size:12px;padding:1px 8px;border-radius:9px;border:1px solid rgba(127,127,127,.4);margin:4px 6px 0 0}' +
-    '#mxRec .pl{flex:1;display:none;flex-direction:column;min-height:0}#mxRec .stg{flex:1;position:relative;overflow:hidden;min-height:0}#mxRec .stg iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;pointer-events:none}' +
+    '#mxRec .pl{flex:1;display:none;flex-direction:column;min-height:0}#mxRec .stg{flex:1;position:relative;overflow:hidden;min-height:0}#mxRec .stg iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;pointer-events:none;transition:opacity .3s ease}#mxRec.ldg .stg iframe{opacity:0;transition:none}' +
     '#mxRec .sub{min-height:48px;padding:8px 16px;font-size:17px;line-height:1.5;text-align:center;border-top:1px solid rgba(127,127,127,.2)}#mxRec .sub.off{visibility:hidden}' +
     '#mxRec .ctl{display:flex;align-items:center;gap:8px;padding:8px 12px 12px;flex-wrap:wrap}#mxRec .tm{font-variant-numeric:tabular-nums;opacity:.75;min-width:92px;text-align:center}' +
     '#mxRec .prog{flex:1 1 160px;height:28px;position:relative;cursor:pointer}#mxRec .prog i{position:absolute;left:0;right:0;top:12px;height:4px;border-radius:2px;background:rgba(127,127,127,.3)}#mxRec .prog u{position:absolute;left:0;top:12px;height:4px;border-radius:2px;background:var(--mxfg,#111)}' +
@@ -337,7 +337,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
     items.forEach(it => { if (!it.seg) it.seg = { title: '', frames: it.says.map(t => ({ say: t || ' ', show: {} })) }; });
     return { items, clips }; }
   async function openPl(id, mode) { { const c = R && R.querySelector('.cs'); if (c) c.style.display = 'none'; }
-    stopPl(); const ls = R.querySelector('.ls'); ls.style.display = 'none'; const pl = R.querySelector('.pl'); pl.style.display = 'flex'; R.querySelector('.sub').textContent = '讀取中…';
+    stopPl(); const ls = R.querySelector('.ls'); ls.style.display = 'none'; const pl = R.querySelector('.pl'); pl.style.display = 'flex'; R.classList.add('ldg'); R.querySelector('.sub').textContent = '讀取中…';
     let l = null, h = null, au = null; try { l = await FS.get(P.les(id)); h = await FS.get(P.hl(id)); if (h && mode === 'hl') au = await FS.get(P.au(id)); } catch (e) {}
     if (!l) { R.querySelector('.sub').textContent = '找不到這堂課'; return; } if (mode === 'hl' && !h) mode = 'raw';
     R.querySelectorAll('.seg button').forEach(b => { b.classList.toggle('on', b.dataset.v === mode); b.disabled = b.dataset.v === 'hl' && !h; });
@@ -356,7 +356,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
   const specOf = it => ({ title: it.seg.title || '', frames: it.seg.frames.map((f, k) => Object.assign({}, f, { say: it.says[k] || ' ' })), cue: true });
   async function show(n) { const P2 = PL, c = P2.clips[n]; if (c.i !== P2.item || c.k < P2.kf) { P2.item = c.i; P2.kf = 0; await rpc('play', specOf(P2.items[c.i])).catch(e => log('上課紀錄', '重播畫面失敗：' + e.message)); if (P2.dead) return; }
     if (c.k !== P2.kf) { post({ cmd: 'goto', fi: c.k }); P2.kf = c.k; }
-    R.querySelector('.sub').textContent = c.text;
+    R.querySelector('.sub').textContent = c.text; R.classList.remove('ldg');
     R.querySelectorAll('.ch button').forEach((b, j) => b.classList.toggle('on', j === c.i)); }
   async function buffer(n) { const P2 = PL, c = P2 && P2.clips[n]; if (!c || !c.a || !ctx) return null; if (!P2.buf.has(n)) P2.buf.set(n, decode(c.a, ctx).catch(() => null)); return P2.buf.get(n); }
   /* 跳到第 n 格：keep＝原本在播就接著播 */
