@@ -182,7 +182,7 @@ void main(){
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.2059）
+/* Note Things Beta：三段式語音轉接層（build 1222.2115）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -407,7 +407,7 @@ const FASTSHORT = () => LS.get('mixa_short', '1') !== '0';
 /* 要大腦的工具才做得到的事（平板出題、雲端檔案、記住教法、影片、下課、深度模式…）：這種話一律照舊讓大腦接手 */
 /* 整句就是在說下課（12/22 夜 根因：說「今天先到這裡，掰掰」時，分鏡老師和大腦同時回答，一個繼續教、一個道別；道別完又自動接著教）
    → 只讓大腦總結道別，念完就結束語音。整句比對：「下課鐘是什麼原理」不會誤認 */
-const BYE_RE = /^(老師|好|那|嗯|欸|我|我們|今天|就|先|可以|想|要|謝謝|辛苦){0,6}(下課|(?:(?<=今天|先|就)|上|講|學|教)到(這裡|這邊|此|這)(為止)?|不上|不學|(?<=先)這樣|(?<=今天|先)上完|結束(上課|課程|這堂課|今天的課)|掰掰|拜拜|再見|晚安|下次見)(好|了|吧|囉|喔|啦|謝謝|老師|下課|我(要|先)?(去|下線).{0,4}|掰掰|拜拜|再見|晚安|下次見|下次再(上|學|繼續)|明天再(上|學|繼續)){0,6}$/;
+const BYE_RE = /^(老師|好|那|嗯|欸|我|我們|今天|就|先|可以|想|要|謝謝|辛苦){0,6}(下課|(?:(?<=今天|先|就)|上|講|學|教)到(這裡|這邊|此|這)(為止)?|不上|不學|(?<=先)這樣|(?<=今天|先)上完|結束(上課|課程|這堂課|今天的課)|掰掰|拜拜|再見|晚安|下次見|不想(上|學)了|(?<=我|要|先)(走|下線|離開)了|(?<=我|要|先|想)去(睡覺?|休息)了|(?<=我|要|先)睡了)(就|好|了|吧|囉|喔|啦|謝謝|老師|下課|我(要|先)?(去|下線).{0,4}|掰掰|拜拜|再見|晚安|下次見|下次再(上|學|繼續)|明天再(上|學|繼續)){0,6}$/;
 /* 12/22 夜：要用工具才做得到的事（出題到平板、看雲端、記住教法），以前先讓分鏡老師講一段新的內容、還問一個新問題，講完大腦才去做 → 「我說什麼他先講別的」。
    現在這幾種直接交給大腦做，先應一聲。深度模式、做成影片更直接：程式馬上做，不用等 AI 決定。mixa_appcmd=0 關。 */
 const TOOLONLY = [[/(出|給|派|來|送).{0,5}題目?.{0,8}(平板|手寫|寫寫看|來寫|我寫|我練習|我做)|(出|送|傳).{0,8}(練習|題目?).{0,4}(到|在|去).{0,3}(平板|筆記)/, '好，我出題給你。'], [/(看|讀|找|打開|查|列).{0,10}(雲端|硬碟)|(雲端|硬碟).{0,8}(看|讀|找|打開|查|有什麼|有哪些)/, '好，我看一下你的雲端。'], [/(記住|記下|記得).{0,12}(教法|方式|我喜歡|習慣)|以後(都|就|請|也|要).{0,14}(教|講|方式)|做成skill/i, '好，我記下來。'], [/考試範圍|考哪(裡|些|幾章)|(我|之前|上次)(有)?(放|上傳|存|傳)(過|上去)?的.{0,6}(資料|檔案|講義|筆記|投影片|簡報|pdf|考卷|考古題)|(資料夾|檔案)(裡|裏)/i, '好，我看一下你放的資料。', 1]];
@@ -438,7 +438,10 @@ const SET_RE = [['dark', '(換|切|調|轉|改|開|變|打開|關燈)+(換)?(成
 /* 「圖放大一點」「字太小看不清楚」：放大畫面上最大的那張圖（跟用手點圖一樣），「縮回去」還原 */
 const zoomDo = on => { const Z = window.__ntLine; if (!Z || !Z.zoom) return 0; if (!on) { Z.unzoom(); return 1; } const o = document.querySelector('#sbOv'); if (!o) return 0; const r = o.getBoundingClientRect(); let b = null;
   for (let i = 1; i < 12; i++) for (let j = 1; j < 10; j++) { const x = r.left + r.width * i / 12, y = r.top + r.height * j / 10, h = Z.at && Z.at(x, y); if (h) { const q = h.b, a = q.width * q.height; if (!b || a > b.a) b = { a, x, y }; } } return b && Z.zoom(b.x, b.y) ? 1 : 0; };
-const setKey = (t, ask) => { const n = norm(t); if (LS.get('mixa_appcmd', '1') === '0' || !n || n.length > 20) return ''; const x = SET_RE.find(r => r[1].test(n)); if (x) return x[0] === 'unzoom' && !document.documentElement.classList.contains('lnZ') ? '' : x[0]; const v = volKey(t, ask); return v > 1 ? 'vol9' : v < -1 ? 'vol1n' : v > 0 ? 'vol1' : v < 0 ? 'vol0' : ''; };
+/* 「今天教到哪了」「還有幾節」：大綱、講義題號程式都知道，不用叫 AI 另外畫一張圖來回答 */
+const WHERE_RE = /^(老師|欸|請問|那|今天|現在|目前|我們|這堂課|課|大綱|講義)*((教|講|上|做|進行)到(哪(裡|邊)?|第幾(節|題|段))|在?第幾(節|題)|(還|後面|總共|全部|一共)+(有|剩|剩下)?(多少|幾)(個)?(節|題|段)|還(有|要)?(多久|多少|幾節)(才|就|可以|能)*(教|上|講|做)?完)(了|啊|呢|要(教|上|做))*$/;
+const whereNow = () => { try { return window.__mixWhere && window.__mixWhere() || ''; } catch (e) { return ''; } };
+const setKey = (t, ask) => { const n = norm(t); if (LS.get('mixa_appcmd', '1') === '0' || !n || n.length > 20) return ''; if (WHERE_RE.test(n) && whereNow()) return 'where'; if (/^(老師|請問|那|欸|現在|是)*幾點(鐘)?(了|啊|呢)*$/.test(n)) return 'clock'; if (/^(老師|欸|那|今天|我們|這堂課|課|已經)*(上|學|教|講)了?多久了$/.test(n) && window.__triLive && window.__triLive.openAt) return 'since'; const x = SET_RE.find(r => r[1].test(n)); if (x) return x[0] === 'unzoom' && !document.documentElement.classList.contains('lnZ') ? '' : x[0]; const v = volKey(t, ask); return v > 1 ? 'vol9' : v < -1 ? 'vol1n' : v > 0 ? 'vol1' : v < 0 ? 'vol0' : ''; };
 const setTheme = v => { try { window.NativeMode && NativeMode.theme && NativeMode.theme(v); } catch (e) {} try { localStorage.setItem('nt_theme', v); } catch (e) {} window.__ntTheme(v); return 1; };
 /* 每個設定：做什麼（回傳 false＝已經到底、做不到）、做完老師說的話、到底時說的話 */
 const SETS = {
@@ -449,9 +452,12 @@ const SETS = {
   dark: { do: () => setTheme('dark'), n: () => '換成深色', ok: '好，換成深色了。' }, light: { do: () => setTheme('light'), n: () => '換成淺色', ok: '好，換成淺色了。' },
   mute: { do: () => (window.__v15mute(true), 1), n: () => '靜音，改看字幕', ok: '好，我改用字幕。' }, unmute: { do: () => (window.__v15mute(false), 1), n: () => '恢復聲音', ok: '好，聲音回來了。' },
   zoom: { do: () => zoomDo(1), n: () => '放大這張圖', ok: '好，放大了。', no: '現在畫面上沒有圖可以放大。' }, unzoom: { do: () => zoomDo(0), n: () => '縮回原本大小', ok: '好，縮回來了。' },
-  ping: { do: () => 1, n: () => '回他聽得到', ok: '聽得到，你說。', okq: '聽得到。' } };
+  ping: { do: () => 1, n: () => '回他聽得到', ok: '聽得到，你說。', okq: '聽得到。' },
+  clock: { do: () => 1, n: () => '回他現在幾點', get ok() { const d = new Date(), h = d.getHours(); const w = '現在' + (h < 5 ? '凌晨' : h < 11 ? '早上' : h < 13 ? '中午' : h < 18 ? '下午' : '晚上') + (h > 12 ? h - 12 : h || 12) + '點' + (d.getMinutes() ? d.getMinutes() + '分' : '整') + '。'; return w; } },
+  since: { do: () => 1, n: () => '回他上多久', get ok() { const m = Math.round((now() - window.__triLive.openAt) / 60000); return m < 1 ? '才剛開始，還不到一分鐘。' : '這次上了 ' + (m < 60 ? m + ' 分鐘' : Math.floor(m / 60) + ' 小時' + (m % 60 ? ' ' + m % 60 + ' 分鐘' : '')) + '。'; } },
+  where: { do: () => { try { window.__triHint && window.__triHint(whereNow(), 7000); } catch (e) {} return 1; }, n: () => '回他教到哪', get ok() { return whereNow(); } } };
 const appKey = t => { const n = norm(t); if (LS.get('mixa_appcmd', '1') === '0' || !n || n.length > 24) return ''; if (/深度模式/.test(n) && !/(是什麼|什麼是|怎麼|有什麼)/.test(n)) return /(關|不要|不用|退出|取消|停)/.test(n) ? 'deep0' : 'deep1';
-  if (/(影片|重播)/.test(n) && /(做|剪|弄|整理|變|轉|存)(成|個|一個|一支|一下)?/.test(n) && /(把|這堂|這節|剛剛|剛才|今天|課程|內容|重點|精華|幫我)/.test(n) && !/(講解|解釋|關於|怎麼|不要|不用|別)/.test(n)) return 'vid'; if (/筆記/.test(n) && /(整理|做|存|寫|弄|記|變)(成|到|進|一份|一下|個|一個)*.{0,4}筆記/.test(n) && (/(今天|這堂|這節|剛剛|剛才|上課|課程|內容|重點|幫我|這些)/.test(n) || /^(老師|請|可以)*整理(成)?(一份)?筆記(吧|嗎|好嗎|謝謝)?$/.test(n)) && !/(怎麼|不要|不用|別|筆記(裡|上|本|的)|我的筆記|講解|給你看)/.test(n)) return 'note'; return ''; };
+  if (/(影片|重播)/.test(n) && /(做|剪|弄|整理|變|轉|存)(成|個|一個|一支|一下)?/.test(n) && /(把|這堂|這節|剛剛|剛才|今天|課程|內容|重點|精華|幫我)/.test(n) && !/(講解|解釋|關於|怎麼|不要|不用|別)/.test(n)) return 'vid'; if (/^(老師|請|幫我|可以|把|今天|剛剛|這堂課|的)*筆記(幫我)?(存|整理|記|留)(起來|下來|一下|好)(吧|好嗎|嗎)?$/.test(n)) return 'note'; if (/筆記/.test(n) && /(整理|做|存|寫|弄|記|變)(成|到|進|一份|一下|個|一個)*.{0,4}筆記/.test(n) && (/(今天|這堂|這節|剛剛|剛才|上課|課程|內容|重點|幫我|這些)/.test(n) || /^(老師|請|可以)*整理(成)?(一份)?筆記(吧|嗎|好嗎|謝謝)?$/.test(n)) && !/(怎麼|不要|不用|別|筆記(裡|上|本|的)|我的筆記|講解|給你看)/.test(n)) return 'note'; return ''; };
 const NEEDTOOL_RE = /練習|出題|出一題|出幾題|考我|考考|測驗|小考|平板|手寫|批改|深度|深一點|更深|簡單一點|記住|記得|記下|skill|以後|教法|下課|今天先|到這裡|影片|重播|雲端|硬碟|檔案|檔名|講義|資料夾|考試範圍|照片|圖片|筆記|上傳|提醒|鬧鐘|行事曆|換科|科目/i;
 /* 命令型短句（停、掛斷、大聲點）不是在回答問題 */
 const CMD_RE = /^(停|暫停|等等|等一下|等下|先停|先等|掛斷|關掉|閉嘴|安靜|不要|不用|沒有|不是|大聲|小聲|快一?點|慢一?點|再說|再講|重講|重來|謝謝|掰掰|再見|你好|哈囉|嗨|喂|hi|hello)/i;
@@ -559,7 +565,8 @@ const PAUSE_RE = /^(老師)?(請)?(你)?(先)?(暫停|停|停下|停下來|停�
 /* 「等我一下我去上廁所」「我先抄一下筆記」「讓我想一下」：以前送去給 AI，他正在抄、正在想的那張圖就被新的一張換掉。這些話由程式直接回一句、停下來等，畫面不動 */
 const WAIT_HEAD = '^(老師|欸|不好意思|抱歉|好|那|嗯|你)*(先)?((等|停)(我)?(一下|一等|下)?)*(讓|給)?(我們|我)*(可以|需要|要|想|先|再|去|得)*', WAIT_TAIL = '(一下|下|再(說|繼續|講|回答|上)|喔|哦|啦|了|吧|好嗎|可以嗎|馬上(回來|好)|很快(回來|就好)?|(你)?(先|再)?(等|停)(我)?(一下|一等|下)?|你?先?(不要|別)(講|說)(話)?)*$';
 const WAIT_KS = [['away', '(去)?(上)?(個|一下)?(廁所|洗手間|化妝室)|(喝|倒|裝)(個|口|杯|一下|一杯|一口)?水|(接|回|打|講)(個|一下|一通)?(電話|訊息)|(拿|找)(個|一下|一個)?(東西|筆|紙|課本|講義|充電器|充電線|計算機|橡皮擦|耳機|水)|開(個|一下)?門|(吃|買)(個|一下)?(飯|東西|早餐|午餐|晚餐|宵夜|藥)|(離開|走開|出去)|休息(個|一下)?([0-9一二兩三四五六七八九十幾半]+(個)?(分鐘|分|小時))?(吧)?'], ['copy', '(把)?(這|那)?(張|個|些|段)?(圖|重點|公式|式子|算式|筆記)?(抄|寫|記|畫)(一下|一抄|完|好)?(下來|起來)?(這|那)?(張|個|些|段)?(筆記|重點|公式|式子|算式|圖)?(下來|起來)?'], ['think', '(自己)?(想|思考|算|看)(一下|一想|一算|一看|看看|想看|算看|想|算)(看)?(這)?(題|個|張圖|題目)?']].map(x => [x[0], new RegExp(WAIT_HEAD + '(' + x[1] + ')' + WAIT_TAIL)]);
-const waitKey = t => { const n = norm(t); if (LS.get('mixa_waitcmd', '1') === '0' || n.length < 4 || n.length > 26 || !/我|休息/.test(n) || /不(用|要)(休息|等)|(抄|寫|記|畫|看|算|想|吃|講|買|喝)(完|好)(了|老師)*$/.test(n)) return ''; const x = WAIT_KS.find(r => r[1].test(n)); return x ? x[0] : ''; };
+const waitKey = t => { const n = norm(t); if (LS.get('mixa_waitcmd', '1') === '0' || n.length < 2 || n.length > 26 || !/我|休息|累|睏/.test(n) || /不(用|要)(休息|等)|(抄|寫|記|畫|看|算|想|吃|講|買|喝)(完|好)(了|老師)*$/.test(n)) return ''; if (/我|累|睏/.test(n) && TIRED_RE.test(n)) return 'tired'; const x = WAIT_KS.find(r => r[1].test(n)); return x ? x[0] : ''; };
+const TIRED_RE = /^(老師|欸|我|好|有點|有一點|真的|太|覺得|今天)*(累|睏|想睡|想睡覺)(了|喔|啊|耶|欸|死)*$/;
 const BACK_RE = /^(老師|好|我|嗯|那|可以|已經|都|OK|ok|了|啊|喔)*(回來|好|抄好|抄完|寫好|寫完|記好|記完|休息好|休息完|弄好|用好|講完|繼續|準備好|可以|想好)(了|吧|啦|囉|喔|上課|開始|講|教|老師)*$/;
 const isFiller = t => /^[嗯恩啊阿呃额欸诶哦喔噢唔哎對对好是喔]{1,4}$/.test(norm(t));
 const foreign = t => /[぀-ヿ가-힯Ѐ-ӿ؀-ۿ฀-๿]/.test(t) && !/[一-鿿]{2,}/.test(t);
@@ -1286,6 +1293,7 @@ class TriLive extends EventTarget {
     /* 老師的話已經被這句打斷：設定做好，請老師把剛才沒講完的接著講 */
     if (!q && !this.held && !this.playing() && this.cutAt && now() - this.cutAt < 12000) { this.didApp = t; return false; }
     this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); this.lat = {}; if (this.vc) { clearTimeout(this.vc.timer); this.vc = null; }
+    if (/^(clock|since)$/.test(k) && (this.held || this.playing())) try { window.__triHint && window.__triHint(S.ok, 6000); } catch (e) {}
     if (this.held) { this.holdOff('設定好了'); return true; } if (this.playing()) return true;   /* 老師正在講：馬上就變，不用停 */
     addUser(userText(t)); this.startTurn({ opener: true, lat: { t0: now() }, why: '改設定', fixed: (g ? (q && S.okq) || S.ok : S.no) + q }); if (this.turn && q) { this.turn.askTxt = q; this.turn.narAsk = true; } else if (this.turn) this.turn.narWait = true; return true; }
   vadResume() { if (!this.vc) return;
@@ -1346,7 +1354,7 @@ class TriLive extends EventTarget {
     const k = waitKey(t); if (!k) { if (W && W.q) this.lastSpoken = W.q; this.awayQ = null; return false; }
     if (this.playing()) this.interrupt('你說「' + t.slice(0, 8) + '」'); if (this.vc) { clearTimeout(this.vc.timer); this.vc = null; } clearTimeout(this.contTm); this.queue = [];
     const half = now() - (this.cutAt || -1e9) < 12000 && this.cutMore, q = W && W.q || (!half && this.cont && this.cont.asked ? String(this.lastQ || '').trim() : ''); Log.add('程式', '你說「' + t.slice(0, 12) + '」→ 停下等你，畫面不動');
-    return this.sayWait(t, k === 'away' ? '好，我等你，回來跟我說一聲。' : k === 'copy' ? '好，慢慢來，好了跟我說。' : '好，你慢慢想。', { k, q, half: !!half }); }
+    return this.sayWait(t, k === 'away' ? '好，我等你，回來跟我說一聲。' : k === 'copy' ? '好，慢慢來，好了跟我說。' : k === 'tired' ? '好，那先休息一下。想接著上就說繼續，今天到這裡就說下課。' : '好，你慢慢想。', { k, q, half: !!half }); }
   sayWait(t, say, W) { this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); addUser(userText(t)); this.lat = {}; this.startTurn({ opener: true, lat: { t0: now() }, why: '等你', fixed: say }); if (this.turn) this.turn.narWait = true; this.awayQ = W; return true; }
   pauseCmd(t) { if (this.waitCmd(t)) return true; if (LS.get('mixa_pausecmd', '1') === '0' || !PAUSE_RE.test(norm(t))) return false; const busy = this.playing() || this.vc;
     if (this.vc) { clearTimeout(this.vc.timer); this.vc = null; } this.interrupt('你說「' + t.slice(0, 8) + '」'); clearTimeout(this.contTm); if (this.cont) { this.cont.pending = false; this.cont.n = 0; } this.queue = []; this.lat = {};
@@ -4149,7 +4157,7 @@ const KBDATA=[];
 </script>
 <script charset="utf-8" src="mixa/v/learn5.872a7b81b1.js"></script>
 <script charset="utf-8" src="mixa/v/learn6.e5221c8852.js"></script>
-<script charset="utf-8" src="mixa/v/learn7.3c283b9df8.js"></script>
+<script charset="utf-8" src="mixa/v/learn7.c37b1d18b0.js"></script>
 <script id="quietJs">
 /* ===== quiet mode (安靜模式) =====
    圖書館／人多的地方用：不開麥克風。老師照樣用 Live 語音講（戴耳機聽）、畫板照樣畫；
@@ -5351,5 +5359,5 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.__ntPlan = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
-</script><script id="ntTutorMode" charset="utf-8" src="mixa/v/learn10.f727ab93aa.js"></script><script id="ntGold" charset="utf-8" src="mixa/v/learn11.8f2a210a98.js"></script><script id="ntLineUi" charset="utf-8" src="mixa/v/learn12.51be0e0893.js"></script><i id="ntEnd" hidden></i></body>
+</script><script id="ntTutorMode" charset="utf-8" src="mixa/v/learn10.f727ab93aa.js"></script><script id="ntGold" charset="utf-8" src="mixa/v/learn11.4cd0da4dda.js"></script><script id="ntLineUi" charset="utf-8" src="mixa/v/learn12.5bacffe391.js"></script><i id="ntEnd" hidden></i></body>
 </html>
