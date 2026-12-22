@@ -391,7 +391,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1814）
+/* Note Things Beta：三段式語音轉接層（build 1222.1816）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -1920,7 +1920,10 @@ class TriLive extends EventTarget {
   playingNar(T) { if (!T || now() > this.playEnd + 150) return null; return this.liveNar(T).find(x => !x.audDone && x.k >= 0) || null; }
   interrupt(why) { const T = this.turn, wasHeld = !!this.held; this.cutAt = now(); if (wasHeld) this.holdEnd(); { const pn = MSYNC() ? this.playingNar(T) : null; if (pn) { const k = pn.ack0 ? pn.cur : Math.max(0, pn.cur); try { window.__mixCutSegs && window.__mixCutSegs(pn.id, k); } catch (e) {}
       /* 回合寫完、聲音還在播時被打斷：對話紀錄寫的是「整段都講了」，補記學生只聽到哪裡 */
-      if (T.over) { const l = lastMsg(); if (l && l.role === 'assistant' && Array.isArray(l.content)) l.content = l.content.concat([{ type: 'text', text: '（學生只聽到「' + this.heardOf(pn).slice(-60) + '」就插話了，後面還沒聽到。）' }]); } } } this.playEnd = 0; this.nomEnd = 0; this.pmap = []; (this.cueTs || []).forEach(t => { t.cueStop = true; }); this.cueTs = []; this.echoUntil = Math.min(this.echoUntil || 0, now() + 800); if (T) T.cueStop = true;   /* 語音同步：聲音停了，畫面也停在這格 */ this.emit({ serverContent: { interrupted: true } }); if (wasHeld) try { window.__player.hold(false); } catch (e) {}
+      if (T.over) { const l = lastMsg(); /* 只有真的還有沒聽到的才註明。以前最後一格念到一半、甚至問題都問完了他才回答，也寫成「後面還沒聽到」，老師會以為他沒聽完、又講一次 */
+        const hd = this.heardOf(pn), more = ((pn.ackText || '') + pn.frames.join('')).slice(hd.length).trim(), left = this.playEnd - now(), tl = hd.length > 60 ? hd.slice(-60).replace(/^[^，。！？,!?]*[，。！？,!?]/, '') || hd.slice(-60) : hd;
+        const nt = more ? '（學生只聽到「' + tl + '」就插話了，後面還沒聽到。）' : left > 3000 ? '（最後一兩句還沒念完學生就插話了。）' : '';
+        if (nt && l && l.role === 'assistant' && Array.isArray(l.content)) l.content = l.content.concat([{ type: 'text', text: nt }]); } } } this.playEnd = 0; this.nomEnd = 0; this.pmap = []; (this.cueTs || []).forEach(t => { t.cueStop = true; }); this.cueTs = []; this.echoUntil = Math.min(this.echoUntil || 0, now() + 800); if (T) T.cueStop = true;   /* 語音同步：聲音停了，畫面也停在這格 */ this.emit({ serverContent: { interrupted: true } }); if (wasHeld) try { window.__player.hold(false); } catch (e) {}
     if (VAR() === 's' && T) { const nl0 = T.narList || [], n0 = nl0[nl0.length - 1]; if (n0 && !n0.audDone) HUB.cut = { id: n0.id, k: Math.max(0, n0.cur), t: Date.now() }; }   /* A 版：記下分鏡講到哪一格被打斷（回合寫完、聲音還在播也算），下一段先回答再接回來 */
     if (!T || T.over) { Log.add('打斷', why + '（停播放）'); return; }
     T.over = true; T.cut = true; try { T.ac.abort(); } catch (e) {} T.tts.cancel(); Log.add('打斷', why);
@@ -2309,7 +2312,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
     if (/學生|打字/.test(T.why || '')) for (let i = hist.length - 1; i >= 0; i--) { const m = hist[i]; if (m.role !== 'user') continue; const t = txt(m.content); if (t && !/^（系統/.test(t)) { u = t; break; } }
     const a = String(T.spoken || '').replace(/\s+/g, ' ').trim(), d = shows.splice(0);
     if (!u && !a && !d.length) return;
-    const r = slot(n); r.t = Date.now();
+    snapOf(n); const r = slot(n); r.t = Date.now();
     try { const V = window.__v15 || {}, tp = String(V.tpName || ''); if (tp) addTopic(n, tp.replace(new RegExp('^' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[：:]?'), '') || tp); } catch (e) {}
     d.forEach(q => addTopic(n, q.split(/[，。；;,:：\n]/)[0]));
     r.last.push({ t: Date.now(), u: clip(u, 160), a: clip(a.slice(-500), 260), d: d.length ? clip(d[d.length - 1], 90) : '' });
@@ -2343,10 +2346,13 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   }
 
   /* ---------- 給老師的內容 ---------- */
+  /* 這堂課自己剛記下的不算「之前的進度」：那些已經在最近的對話裡，再寫一次老師會以為學生是第二次來。用這堂課開始前的樣子 */
+  let before = {}, lesT = 0;
+  const snapOf = n => { if (!lesT) lesT = Date.now(); if (!(n in before)) before[n] = D[n] ? JSON.parse(JSON.stringify(D[n])) : null; };
   function body(n) {
-    const c = tab(), r = D[n], L = lastLes[n], out = [];
+    const c = tab(), r = n in before ? before[n] : D[n], L = lastLes[n], out = [];
     let road = null, hist = [];
-    try { if (c && c.id && window.__qrec) { const R = window.__qrec(c.id) || {}; road = R.road; hist = R.hist || []; } } catch (e) {}
+    try { if (c && c.id && window.__qrec) { const R = window.__qrec(c.id) || {}; road = R.road; hist = (R.hist || []).filter(h => !lesT || (h.t || 0) < lesT - 60000); } } catch (e) {}
     const lastT = Math.max(r ? r.t : 0, L ? L.t : 0, hist.length ? hist[hist.length - 1].t || 0 : 0);
     if (lastT) out.push('- 上次在這個標籤上課：' + when(lastT));
     if (r && r.top.length) out.push('- 教過的主題（舊→新）：' + r.top.join('；'));
@@ -2358,7 +2364,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   }
   let frozen = null, frozenFor = '';
   const thaw = () => { frozen = null; };
-  const reset = () => { thaw(); sbN = 0; };
+  const reset = () => { thaw(); sbN = 0; before = {}; lesT = 0; nTurn = 0; };
   function block() {
     if (off()) return ''; const n = name(); const c = tab(); const A = isArmed(); const k = (c ? c.id : '') + '|' + n + '|' + (A ? 1 : 0);
     if (frozen !== null && frozenFor === k) return frozen; frozenFor = k;
@@ -2374,7 +2380,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
         : '\n這個標籤還沒有上課紀錄：這是第一次上這一科，不要說「上次學到…」，從他想學的地方開始。');
     return frozen;
   }
-  function ctx() { const n = name(); if (!n || off() || !isArmed()) return ''; loadLessons(n); const b = body(n); return '目前標籤：「' + n + '」。' + (b ? '這個標籤之前的進度：\n' + b + '\n教過的不要重教，從上次停下的地方接著教。' : '這個標籤還沒有上課紀錄，從頭帶。'); }
+  function ctx() { const n = name(); if (!n || off() || !isArmed()) return ''; loadLessons(n); const b = body(n); return '目前標籤：「' + n + '」。' + (b ? '這個標籤之前的進度：\n' + b + '\n教過的不要重教，從上次停下的地方接著教。' : nTurn ? '' : '這個標籤還沒有上課紀錄，從頭帶。'); }
   /* 分鏡老師（MIX A 語音同步時，每格的 say 就是老師念的話）也要知道：剛開課或剛換標籤的前 3 段給完整進度，之後只給科目名（最近的對話它本來就有） */
   function sbNote(dry) { const n = name(); if (!n || off() || !isArmed()) return ''; if ((dry ? sbN : sbN++) >= 3) return '\n\n目前的課程標籤（科目）：' + n + '。'; return '\n\n' + ctx(); }
   /* 接著上次時，把上次的大綱還給分鏡老師（教完的、超過 30 天的不還） */
@@ -14881,7 +14887,9 @@ const MicKeep=(()=>{let iv=0,busy=false,n=0,nextT=0,sus=0,susTold=false,mut=0,mu
       const node=my.createMediaStreamSource(st);try{srcN&&srcN.disconnect();}catch(e){}stream=st;srcN=node;node.connect(proc);log('斷掉 '+((now()-lost)/1000).toFixed(1)+' 秒後接回來了');say('麥克風接回來了，可以繼續說',2500);n=0;lost=0;}
     catch(e){n++;nextT=now()+Math.min(8000,500*Math.pow(2,n));if(n===1||n%5===0)log('接不回來（'+e.name+'），再試',true);if(n>=2)say(e.name==='NotAllowedError'?'麥克風被關掉了，請重新允許':'麥克風被別的程式用走了，正在等它還回來',9000);}
     finally{busy=false;}}
-  function tick(){if(!wantLive||!actx){clearInterval(iv);iv=0;return;}if(document.hidden)return;
+  /* 上課中只聽不碰畫面，平板幾分鐘就自己關螢幕，聲音跟著停（App 殼有擋，網頁版沒有）。上課時請瀏覽器不要關，下課就放掉 */
+  let wl=null,wlB=false,wlT=0;const wake=async on=>{if(wlB||!navigator.wakeLock||!!wl===on||(on&&now()<wlT))return;wlB=true;try{if(on){const w=await navigator.wakeLock.request('screen');wl=w;w.addEventListener('release',()=>{if(wl===w)wl=null;});}else{const w=wl;wl=null;await w.release();}}catch(e){wlT=now()+60000;}wlB=false;};
+  function tick(){if(!wantLive||!actx){if(wlB)return;if(wl)wake(false);clearInterval(iv);iv=0;return;}if(document.hidden)return;wake(true);
     if(actx.state!=='running'&&actx.state!=='closed'){if(!sus){sus=now();log('聲音被系統暫停（'+actx.state+'）',true);}try{const p=actx.resume();p&&p.catch&&p.catch(()=>{});}catch(e){}if(now()-sus>2000&&!susTold){susTold=true;say('聲音被系統暫停了，點一下畫面就會繼續',20000);}}
     else if(sus){const gap=now()-sus;log('聲音恢復了（停了 '+(gap/1000).toFixed(1)+' 秒）');try{const L=window.__triLive;if(L&&L.playEnd>sus)L.playEnd+=gap;}catch(e){}if(susTold)say('',1);sus=0;susTold=false;}
     if(quiet()||!proc||!stream)return;const t=stream.getAudioTracks()[0];if(!t)return;
