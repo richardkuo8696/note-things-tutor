@@ -1,0 +1,10 @@
+/* 流程圖有迴圈時，起點要在最前面、每一步照順序往下（12/22 夜：以前「檢查單位」跑到最前面，「收到題目」在中間）。
+   node mixa/test/flow.js */
+const { chromium } = require('playwright'); const path = require('path');
+const T = [['flowchart LR\n A[收到題目] --> B[列出已知]\n B --> C[選公式]\n C --> D[代入數字]\n D --> E[檢查單位]\n E --> F{合理嗎}\n F -->|是| G[寫答案]\n F -->|否| C', ['收到題目', '列出已知', '選公式', '代入數字', '檢查單位', '合理嗎', '寫答案']],
+  ['flowchart TD\n B[讀 n] --> C[印出]\n A[開始] --> B\n C --> D{i 小於 n}\n D -->|是| E[i 加一]\n E --> C\n D -->|否| F[結束]', ['開始', '讀 n', '印出', 'i 小於 n', '結束']],
+  ['stateDiagram-v2\n [*] --> 待機\n 待機 --> 執行: 按下開始\n 執行 --> 暫停: 暫停\n 暫停 --> 執行: 繼續\n 執行 --> [*]', ['待機', '執行', '暫停']]];
+(async () => { const b = await chromium.launch(), bad = []; await Promise.all([[1280, 800], [645, 1000]].map(async ([w, h]) => { const p = await b.newPage({ viewport: { width: w, height: h } }); await p.goto('file://' + path.resolve(__dirname, '..', 'engine.html') + `?nosub=1&w=${w}&h=${h}`); await p.waitForTimeout(700);
+  for (const [src, seq] of T) { const at = await p.evaluate(async ([src, seq]) => { await SB.load({ title: '題', frames: [{ say: '看這裡，這是今天要看的內容。', show: { a: { kind: 'graph', src } } }] }); for (let i = 0; i < 100; i++) SB.advance(1 / 30); const L = [...document.querySelectorAll('.panel')].pop().querySelectorAll('text'); return seq.map(s => { const e = [...L].find(t => t.textContent.replace(/\s/g, '') === s.replace(/\s/g, '')); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }); }, [src, seq]);
+    if (at.some(q => !q)) { bad.push(w + ' 少了字：' + seq.filter((_, i) => !at[i])); continue; } const ok = k => at.every((q, i) => !i || q[k] > at[i - 1][k] - 4), row = at.every((q, i) => !i || q[1] > at[i - 1][1] + 20 || q[0] > at[i - 1][0]); if (!ok(0) && !ok(1) && !row) bad.push(w + ' 順序不對：' + seq.map((s, i) => s + at[i].map(Math.round)).join(' ')); } }));
+  await b.close(); console.log(bad.length ? bad.join('\n') : '全部通過（' + T.length * 2 + ' 張）'); process.exit(bad.length ? 1 : 0); })();
