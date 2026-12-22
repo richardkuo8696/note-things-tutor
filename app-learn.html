@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
-<head><script id="ntHasJs">(()=>{const W=[['set',['settings','clov'],'show'],['th',['themes'],'show'],['io',['idle'],'off'],['mc',['v15mcap'],'on'],['tl',['lnTell'],'on'],['kb',['v15kb'],'has'],['tx',['agTx'],0]],E={},$=i=>document.getElementById(i);
-const put=w=>{const on=w[1].some(i=>{const e=E[i];return e&&e.isConnected&&(w[2]?e.classList.contains(w[2]):e.childNodes.length>0)}),k='data-hs-'+w[0],B=document.body;if(B.hasAttribute(k)!==on)B.toggleAttribute(k,on)};
-const see=()=>{for(const w of W){for(const i of w[1]){const e=$(i);if(e&&e!==E[i]){E[i]=e;new MutationObserver(()=>put(w)).observe(e,w[2]?{attributes:true,attributeFilter:['class']}:{childList:true})}}put(w)}const q=$('qPanel');if(q&&!q.__hs){q.__hs=1;new MutationObserver(see).observe(q,{childList:true})}};
+<head><script id="ntHasJs">(()=>{const W=[['set',['settings.show','clov.show']],['th',['themes.show']],['io',['idle.off']],['mc',['v15mcap.on']],['tl',['lnTell.on']],['kb',['v15kb.has']],['tx',['agTx:x']],['pn',['settings.show','clov.show','themes.show','cvPanel.show','ntt.on','mxSkEd','mxRec']]].map(w=>[w[0],w[1].map(s=>{const m=s.split(/[.:]/);return{id:m[0],c:s.includes('.')?m[1]:'',x:s.includes(':')}})]),E={};
+const put=w=>{const on=w[1].some(i=>{const e=E[i.id];return e&&e.isConnected&&(i.c?e.classList.contains(i.c):!i.x||e.childNodes.length>0)}),k='data-hs-'+w[0],B=document.body;if(B.hasAttribute(k)!==on)B.toggleAttribute(k,on)};
+const see=()=>{const N=[];for(const w of W)for(const i of w[1]){const e=document.getElementById(i.id);if(e&&e!==E[i.id]){E[i.id]=e;N.push(i)}}
+for(const i of N)new MutationObserver(()=>{for(const w of W)if(w[1].some(j=>j.id===i.id))put(w)}).observe(E[i.id],i.x?{childList:true}:{attributes:true,attributeFilter:['class']});
+W.forEach(put);const q=document.getElementById('qPanel');if(q&&!q.__hs){q.__hs=1;new MutationObserver(see).observe(q,{childList:true})}};
 const go=()=>{see();new MutationObserver(see).observe(document.body,{childList:true})};document.body?go():new MutationObserver((m,o)=>{if(document.body){o.disconnect();go()}}).observe(document.documentElement,{childList:true})})();</script><script id="ntVarJs">window.__ntVar=(()=>{const R={};return(k,v,sel)=>{let r=R[k];if(!r){const s=document.createElement('style');s.textContent='@property '+k+'{syntax:"*";inherits:false}'+sel+'{'+k+':'+v+'}';document.head.append(s);const c=s.sheet.cssRules;R[k]={s:c[c.length-1].style,v};return;}if(r.v!==v){r.v=v;r.s.setProperty(k,v);}};})();</script><script id="ntLineGlow">
 /* 「一條線」的思考中光暈（12/22 Richard：最外圍的光暈重新設計，中間亮一個點很怪）
    中間什麼都不放。你講完，光從底部那條線的左右兩端流出去，沿著螢幕邊往上、往下爬，在上緣中央會合；
@@ -384,7 +386,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1429）
+/* Note Things Beta：三段式語音轉接層（build 1222.1431）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -21705,7 +21707,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   const css = document.createElement('style'); css.id = 'lnTellCss'; css.textContent = `
   html.ln #btToast#btToast{display:none!important}
   html.ln body[data-hs-tl]:not(#zz) :is(#gst,#triThink){opacity:0!important}
-  html.ln body:is(.agmenu,.v15rail,:has(#settings.show,#clov.show,#themes.show,#mxSkEd,.pop.show,#cvPanel.show,#ntt.on,#mxRec)) #lnTip{opacity:0!important;pointer-events:none!important}   /* 有視窗或選單開著，提示就先讓開 */
+  html.ln body:is(.agmenu,.v15rail,[data-hs-pn]:not(#zz)) #lnTip{opacity:0!important;pointer-events:none!important}   /* 有視窗或選單開著，提示就先讓開 */
   #lnTell{position:fixed;z-index:60;left:50%;bottom:var(--tlB,150px);width:min(440px,calc(100vw - 32px));box-sizing:border-box;padding:20px;border-radius:28px;display:grid;grid-template-columns:44px 1fr;gap:4px 14px;background:var(--gdPan,var(--pane,#fff));color:var(--gdInk,var(--ink,#111));box-shadow:var(--gdPanS,0 20px 60px -20px rgba(0,0,0,.4));translate:-50% 14px;scale:.97;opacity:0;visibility:hidden;transition:opacity .24s ease,translate .42s cubic-bezier(.2,.9,.25,1),scale .42s cubic-bezier(.2,.9,.25,1),visibility 0s .3s}
   #lnTell.on{translate:-50% 0;scale:1;opacity:1;visibility:visible;transition-delay:0s}
   #lnTell .ic{grid-row:1/3;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--gdF,rgba(0,0,0,.05));color:var(--ln,currentColor)}#lnTell .ic svg{width:22px;height:22px}

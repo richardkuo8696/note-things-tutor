@@ -135,7 +135,7 @@
       if (kind === 'cube') F = [`V = a³ = ${fmt(a ** 3)}${u3}`, `表面積 = 6a² = ${fmt(6 * a * a)}${u2}`];
       else if (kind === 'cuboid') F = [`V = abc = ${fmt(a * b * c)}${u3}`, `表面積 = 2(ab+bc+ca) = ${fmt(2 * (a * b + b * c + c * a))}${u2}`];
       else if (kind === 'cylinder') F = [`V = πr²h = ${fmt(r * r * h)}π ≈ ${fmt(pi * r * r * h)}${u3}`, `表面積 = 2πr² + 2πrh ≈ ${fmt(2 * pi * r * r + 2 * pi * r * h)}${u2}`];
-      else if (kind === 'cone') F = [`V = ⅓πr²h ≈ ${fmt(pi * r * r * h / 3)}${u3}`, `母線 l = √(r²+h²) ≈ ${fmt(Math.hypot(r, h))}${U}`, `表面積 = πr² + πrl ≈ ${fmt(pi * r * r + pi * r * Math.hypot(r, h))}${u2}`];
+      else if (kind === 'cone') F = [`V = ⅓πr²h ≈ ${fmt(pi * r * r * h / 3)}${u3}`, `母線 l = √(r²+h²) ${Number.isInteger(Math.hypot(r, h)) ? '=' : '≈'} ${fmt(Math.hypot(r, h))}${U}`, `表面積 = πr² + πrl ≈ ${fmt(pi * r * r + pi * r * Math.hypot(r, h))}${u2}`];
       else if (kind === 'sphere') F = [`V = ⁴⁄₃πr³ ≈ ${fmt(4 / 3 * pi * r ** 3)}${u3}`, `表面積 = 4πr² ≈ ${fmt(4 * pi * r * r)}${u2}`];
       else if (kind === 'prism' || kind === 'pyramid') { const Ab = ngon * a * a / (4 * Math.tan(pi / ngon)); F = kind === 'prism' ? [`V = 底面積 × h ≈ ${fmt(Ab * h)}${u3}`] : [`V = ⅓ × 底面積 × h ≈ ${fmt(Ab * h / 3)}${u3}`]; }
       else if (kind === 'frustum') F = [`V = ⅓πh(R² + Rr + r²) ≈ ${fmt(pi * h * (r * r + r * r2 + r2 * r2) / 3)}${u3}`];
