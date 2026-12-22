@@ -69,6 +69,11 @@
     /* 晚一點才出場的字也照樣放大，不然前後大小不一 */
     HID.forEach(b => { const t = b.t; b.z = size(t); b.k = b.z * SB._svgScale(t) * fit; if (b.k >= NEED - .5 || t.closest('[data-nobig]') || t.querySelector('textPath,animate[attributeName="font-size"]') || t.hasAttribute('textLength')) return; const want = Math.min(MAX, NEED / b.k);
       for (const f of [want, 1 + (want - 1) * .5]) { const n = grow(b, f); if (n.x < X0 - 8 || n.x + n.w > X1 + 8 || n.y < Y0 - 6 || n.y + n.h > Y1 + 6 || inkOf(n) > inkOf(b) * 1.3 + 3 || HID.some(c => c !== b && worse(n, c.f ? grow(c, c.f) : c, b, c)) || now.some((c, i) => worse(n, c, b, B[i]))) continue; b.f = f; done++; break; } });
+    /* 字墊著淺色底框的：字變大，底框也跟著變大（淺底不算「線」，以前字會跑出框外） */
+    const PL = inv ? [...s.querySelectorAll('rect')].filter(r => !r.closest('defs,clipPath,mask') && !r.querySelector('animate,animateTransform')).map(r => boxOf(r, inv)).filter(r => r && r.k > 0 && r.w < (X1 - X0) * 1.05) : [];
+    B.concat(HID).forEach(b => { if (!b.f) return; const n = grow(b, b.f), r = PL.filter(r => r.x <= b.x + 1 && r.y <= b.y + 3 && r.x + r.w >= b.x + b.w - 1 && r.y + r.h >= b.y + b.h - 3).sort((a, c) => a.w * a.h - c.w * c.h)[0]; if (!r) return;
+      const x0 = Math.max(Math.min(r.x, n.x - 7), Math.min(r.x, X0 - 9)), x1 = Math.min(Math.max(r.x + r.w, n.x + n.w + 7), Math.max(r.x + r.w, X1 + 9)), y0 = Math.min(r.y, n.y), y1 = Math.max(r.y + r.h, n.y + n.h), e = r.t, A = (k, v) => e.setAttribute(k, +v.toFixed(2)); if (x0 === r.x && x1 === r.x + r.w && y0 === r.y && y1 === r.y + r.h) return;
+      A('x', (+e.getAttribute('x') || 0) + (x0 - r.x) / r.k); A('y', (+e.getAttribute('y') || 0) + (y0 - r.y) / r.k); A('width', (x1 - x0) / r.k); A('height', (y1 - y0) / r.k); Object.assign(r, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }); });
     B.concat(HID).forEach(b => { if (!b.f) return; const t = b.t, f = b.f, q = (e, a) => { const v = e.getAttribute(a); if (v && isFinite(v)) e.setAttribute(a, +(v * f).toFixed(2)); };
       t.querySelectorAll('tspan').forEach(e => { const z = e.getAttribute('font-size') || e.style.fontSize; if (z && !/em|%/.test(z)) { e.style.fontSize = ''; e.setAttribute('font-size', +(parseFloat(z) * f).toFixed(2)); } q(e, 'dy'); q(e, 'dx'); });
       t.style.fontSize = ''; t.setAttribute('font-size', +(b.z * f).toFixed(2)); if (size(t) < b.z * f - .3) t.style.fontSize = (b.z * f).toFixed(2) + 'px';
