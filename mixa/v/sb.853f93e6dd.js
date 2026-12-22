@@ -463,13 +463,13 @@
     /* 只給 x、y（比例或座標）沒給 at：照左右順序分欄、上下分列 */
     if (n > 1 && !p.layout && !items.some(it => it.at) && items.every(it => it.x != null && it.y != null && isFinite(+it.x) && isFinite(+it.y))) { const rk = k => { const V = items.map(it => +it[k]), sp = Math.max(...V) - Math.min(...V) || 1, u = [...new Set(V)].sort((a, b) => a - b), m = new Map(); let r = 0; u.forEach((v, i) => { if (i && (v - u[i - 1]) / sp > (k === 'x' ? .12 : .3)) r++; m.set(v, r); }); return V.map(v => m.get(v)); }; const cx = rk('x'), cy = Math.max(...items.map(it => +it.y)) - Math.min(...items.map(it => +it.y)) > (Math.max(...items.map(it => Math.abs(+it.x))) || 1) * .5 ? rk('y') : items.map(() => 0); if (new Set(cx.map((c, i) => c + ',' + cy[i])).size === n) items.forEach((it, i) => { it.at = [cx[i], cy[i]]; }); }
     const lay = p.layout || (n >= 5 && !ARW.length && !items.some(it => it.at) && !(p.groups || []).length ? 'two' : 'row');   /* 五個以上又沒有箭頭：排兩列，一長排會縮得很小、上下全空 */
-    const IC = +p.ic || (n <= 3 ? 132 : 104), CW = 210, CH = 96 + IC + Math.max(0, Math.min(160, +p.vgap || 0)), PR = +p.per || (AREA.w < 700 ? 2 : Math.ceil(n / 2));   /* vgap：列與列之間加高（上下兩列之間有箭頭＋說明字時才放得下） */ const pos = {};
+    const IC = +p.ic || (n <= 3 || (n === 4 && !ARW.length) ? 132 : 104), CW = 210, CH = 96 + IC + Math.max(0, Math.min(160, +p.vgap || 0)), PR = +p.per || (AREA.w < 700 ? 2 : Math.ceil(n / 2));   /* vgap：列與列之間加高（上下兩列之間有箭頭＋說明字時才放得下） */ const pos = {};
     const anyAt = items.some(it => Array.isArray(it.at));
     const tw0 = t => [...String(t || '')].reduce((q, c) => q + (c.charCodeAt(0) > 255 ? 1 : .55), 0);
     const hwE = it => Math.max(IC * (+it.size || 1) * (+it.count > 1 ? 1.3 : 1) / 2, tw0(it.label) * 11, tw0(it.note) * 9) + 8;
     const colOf = (it, i) => anyAt ? ((it.at || [i, 0])[0]) : lay === 'two' ? i % PR : (lay === 'row' || !['cycle', 'column', 'grid'].includes(lay)) ? i : lay === 'grid' ? i % Math.ceil(Math.sqrt(n)) : 0;
     const colW = {}; items.forEach((it, i) => { const c = colOf(it, i); colW[c] = Math.max(colW[c] || 0, hwE(it)); });
-    const colX = {}; let acc = 0; Object.keys(colW).map(Number).sort((a, b) => a - b).forEach((c, j, arr) => { if (j) acc += colW[arr[j - 1]] + colW[c] + (p.gap != null ? +p.gap : 96); colX[c] = acc; });
+    const colX = {}; let acc = 0; Object.keys(colW).map(Number).sort((a, b) => a - b).forEach((c, j, arr) => { if (j) acc += colW[arr[j - 1]] + colW[c] + (p.gap != null ? +p.gap : ARW.length || (p.groups || []).length ? 96 : n > 3 ? 36 : 64 /* 沒有箭頭要放：靠近一點，圖才大 */); colX[c] = acc; });
     items.forEach((it, i) => { let cx, cy;
       if (anyAt) { const [c, r] = it.at || [i, 0]; cx = colX[c]; cy = r * CH; }
       else if (lay === 'cycle' && n > 2) { const R0 = Math.max(130, n * 46), a = -Math.PI / 2 + i * 2 * Math.PI / n; cx = R0 * Math.cos(a) * 1.15; cy = R0 * Math.sin(a); }
@@ -1125,6 +1125,8 @@
         lay = compose(items, lastLay);
         /* 直式出題：圖的字小到看不清（<14px）時，也收掉一張整理用的，把位置讓給圖 */ const tight = lay.ok && AREA.w < 1000 && AREA.h > AREA.w && vis.length === 4 && items.some(i => i.ask) && items.some(i => (i.txt || i.words) && !i.fresh) && lay.res.some(r => { const i = items.find(x => x.id === r.id); return !i.ask && !i.txt && !i.words && r.s * i.minF < 14; });
         if (lay.ok && vis.length <= 4 && !tight || vis.length <= 1) break;
+        /* 只剩「一張圖＋題目」：寧可圖的字小一點也要留著。以前整張收掉，畫面只剩題目，學生看不到題目在問哪張圖 */
+        if (!lay.ok && vis.length === 2 && items.some(i => i.ask) && lay.res.length === 2) { const g = items.find(i => !i.ask), r = lay.res.find(q => q.id === g.id); if (!g.txt && !g.words && r.s * g.minF >= 10) { lay.ok = true; SB.log.push(`f${fi} ${g.id} 和題目一起留著（字 ${(r.s * g.minF).toFixed(1)}px）`); break; } }
         /* 放不下：收掉最久沒動、也不是正在講的那張（它至少已經在側欄看過一格） */
         /* 有題目的時候：題目講到的那張、和真正的圖要留著，先收整理用的步驟、表格、文字（以前先收最早畫的，常常把正在問的那張圖收掉） */
         const AQ = vis.find(id => cur.get(id).kind === 'ask'), rel = id => { if (!AQ) return 0; if (id === AQ) return 99; const c = cur.get(id), it = items.find(x => x.id === id), q = JSON.stringify([cur.get(AQ).q, cur.get(AQ).text, cur.get(AQ).title]).replace(/[^\u4e00-\u9fffA-Za-z0-9]/g, ''), t = JSON.stringify(c) + ((F.rendered[id] || sizeOf(id)).node.textContent || ''); let n = 0; for (let i = 0; i + 1 < q.length; i++) if (/[\u4e00-\u9fff]{2}/.test(q.slice(i, i + 2)) && t.includes(q.slice(i, i + 2))) n++; return (it.txt || it.words ? 0 : 2) + Math.min(3, n) * .8; };
@@ -1205,9 +1207,10 @@
          以前一律換成新複製的 svg → 裡面的 SMIL 動畫（彈簧木塊、單擺、軌道…）每次都從第 0 秒重來，
          而且新舊對位的動畫又把木塊從舊位置拉過去 → 12/20 他看到「木塊一開始會跳動，等分鏡寫完才穩定」 */
       const same = F.rendered[id] && P.node && P.node.__src === F.rendered[id].node;
-      if (F.rendered[id] && !same) { const nn = F.rendered[id].node.cloneNode(true); nn.__src = F.rendered[id].node; if (SB.skin) SB.skin(nn);   /* 深色配色（mixa/dark.js）：新舊比對前就換好顏色 */ swapContent(P, nn, s, order); }
+      if (F.rendered[id] && !same) { const nn = F.rendered[id].node.cloneNode(true); nn.__src = F.rendered[id].node; if (SB.skin) SB.skin(nn);   /* 深色配色（mixa/dark.js）：新舊比對前就換好顏色 */ swapContent(P, nn, s, order, P.spec === JSON.stringify(F.cur.get(id))); }
       else if (same) P.inner.style.transform = tf(s, ox, oy);
       else P.inner.style.transform = tf(s, ox, oy);
+      P.spec = JSON.stringify(F.cur.get(id));
       if (SB.onPanel) try { SB.onPanel(P, s, id); } catch (e) { }   /* 外掛面板：放進畫面、縮放改變時通知 */
     });
     // 焦點：其他面板變淡、被點名的元素加框
@@ -1227,12 +1230,14 @@
   const tf = (s, ox, oy) => `translate(${PAD - ox * s}px,${PAD - oy * s}px) scale(${s})`;
   function keyed(root) { const m = new Map(); root.querySelectorAll('[data-k]').forEach(e => { let k = e.dataset.k || e.getAttribute('data-k'); if (!m.has(k)) m.set(k, e); });
     root.querySelectorAll('text').forEach(t => { if (t.closest('[data-k]')) return; const k = 'tx:' + t.textContent.trim(); if (t.textContent.trim() && !m.has(k)) m.set(k, t); }); return m; }
-  function swapContent(P, node, s, order) {
+  function swapContent(P, node, s, order, keepT) {
     const old = P.node; const oldMap = old ? keyed(old) : new Map(); const oldPos = new Map();
     for (const [k, e] of oldMap) { const r = e.getBoundingClientRect(); oldPos.set(k, r); }
     const sig = e => e.outerHTML.replace(/ style="[^"]*"/g, '').replace(/ id="[^"]*"/g, '').replace(/url\(#[^)]*\)/g, 'url()').replace(/(href)="#[^"]*"/g, '$1=""');   /* 12/21：每次重畫的箭頭頭、漸層、裁切 id 都不一樣（p12_gm…），以前箭頭線、漸層填色每換一格都被當成「變了」淡出再淡入（閃一下） */   /* 比內容不比動畫殘留的 style，不然沒變的東西也會閃一下 */ const oldSig = new Map([...oldMap].map(([k, e]) => [k, sig(e)]));
     const inner = P.inner; const ghost = old; if (ghost) { ghost.style.position = 'absolute'; ghost.style.left = 0; ghost.style.top = 0; }
-    inner.appendChild(node); P.node = node; inner.style.transform = tf(s, P.ox || 0, P.oy || 0);
+    const svgs = q => [...(q.tagName === 'svg' ? [q] : []), ...q.querySelectorAll('svg')].filter(v => !v.ownerSVGElement), T0 = keepT && old ? svgs(old).map(v => { try { return v.getCurrentTime(); } catch (_) { return 0; } }) : null;
+    inner.appendChild(node); if (T0) svgs(node).forEach((v, i) => { try { v.setCurrentTime(T0[i] || 0); } catch (_) { } });   /* 只是框變了、內容沒變：動畫接著原本的時間走，不要整張空白再從頭畫一次 */
+    P.node = node; inner.style.transform = tf(s, P.ox || 0, P.oy || 0);
     if (ghost) { const g = ghost; tween(.3, p => g.style.opacity = 1 - p); SB.tweens.push({ t0: SB.time + .32, dur: .01, fn: p => { if (p >= 1) g.remove(); } }); }
     const newMap = keyed(node); let k2 = 0;
     /* 新舊兩版都有的東西：新版會從舊位置／舊尺寸接著動，舊版那份立刻藏起來（不然淡出的 0.3 秒會看到兩份疊在一起，數字疊字、長條有殘影） */
