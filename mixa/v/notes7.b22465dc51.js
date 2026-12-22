@@ -98,6 +98,12 @@
   #lnMoN:focus-visible{outline:2px solid var(--lnA);outline-offset:-2px}
   html.lnN #nqAI{background:radial-gradient(90% 70% at 35% 12%,rgba(255,255,255,.42),rgba(255,255,255,0) 60%),linear-gradient(180deg,rgba(48,48,52,.92),rgba(18,18,20,.94))!important;color:#fff!important;border:1px solid rgba(255,255,255,.2)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 22px -8px rgba(0,0,0,.5)!important;transition:opacity .25s ease,scale .2s!important}html.lnN #nqAI svg{color:inherit!important;stroke:currentColor!important}
   html.lnN:not(.gd) #nqAI{background:linear-gradient(180deg,var(--v5g1),var(--v5g2))!important;color:var(--v5on)!important}   /* 紙本、深夜藍、黑板、自訂：跟著那個風格的強調色，不要一顆黑的 */
+  /* 送出第一句：建議卡原地讓給對話，以前會先被頂上去再縮掉 */
+  html.lnN ._dock_l4mik_1:has(>._thread_l4mik_27) #nqWelcome{display:none!important}
+  html.lnN ._dock_l4mik_1>._thread_l4mik_27{transform-origin:50% 100%!important}
+  /* 對話列開著時，圓鍵的星星轉成叉叉：一看就知道再按一下會收起來 */
+  html.lnN #nqAI svg{transition:scale .28s cubic-bezier(.2,.8,.2,1),rotate .28s cubic-bezier(.2,.8,.2,1)}html.lnN #nqAI[aria-pressed="true"] svg{scale:0;rotate:90deg}
+  html.lnN #nqAI::after{content:"";position:absolute;inset:0;margin:auto;width:18px;height:18px;border-radius:2px;background:linear-gradient(currentColor 0 0) center/18px 2.4px no-repeat,linear-gradient(currentColor 0 0) center/2.4px 18px no-repeat;rotate:-45deg;scale:0;transition:scale .28s cubic-bezier(.2,.8,.2,1),rotate .28s cubic-bezier(.2,.8,.2,1);pointer-events:none}html.lnN #nqAI[aria-pressed="true"]::after{scale:1;rotate:45deg}
   /* 捲動條 */
   html.lnN #nqBar{top:calc(var(--lnH) + 20px)!important}
   html.lnN #nqBar #nqThumb{width:4px!important;right:8px!important;border-radius:4px!important;background:var(--lnP,#1b1b1b)!important;box-shadow:none!important;opacity:.9!important}html.lnN #nqBar #nqThumb::after{display:none}
