@@ -6,6 +6,9 @@
 (function () {
   if (!window.SB) return;
   const S = new Map(), T = [
+    /* 電路、電子、計概 */
+    ['ones_complement one_complement bitwise_not invert_bits', { value: '0110' }], ['series_parallel series_parallel_circuit combination_circuit', { R1: 2, R2: 6, R3: 3, V: 12 }], ['max_power maximum_power_transfer impedance_matching', { Vth: 20, Rth: 10 }], ['common_source common_source_amplifier cs_amplifier', { gm: .002, RD: 5000 }],
+    ['ip ipv4 ip_class', { ip: '192.168.1.10' }], ['nortons_theorem', { IN: .003, RN: 2000, RL: 4000 }], ['mesh_current_method', { V1: 10, V2: 5, R1: 2, R2: 3, R3: 5 }], ['state_table state_transition_table transition_table', { rows: [['A', 'A', 'B', 0], ['B', 'A', 'B', 1]] }],
     /* 微積分 */
     ['chain_rule', { f: 'sin(x^2)' }], ['product_rule', { f: 'x^2', g: 'sin(x)' }], ['quotient_rule', { f: 'sin(x)', g: 'x' }], ['differentiate differentiation derivative_rules derivative_steps power_rule', { f: 'x^3' }],
     ['lhopital l_hopital lhopitals_rule lhospital hopital', { num: 'sin(x)', den: 'x', at: 0 }], ['integration_by_parts by_parts ibp', { u: 'x', dv: 'e^x' }], ['u_substitution u_sub substitution integration_by_substitution change_of_variables', { f: 'x*sqrt(x^2+1)' }],
