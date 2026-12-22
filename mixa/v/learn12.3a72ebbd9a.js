@@ -240,7 +240,7 @@
   /* 「整理講義中」：原本蓋在路線和標題上 → 放進最上面那排的空位；解題時不用看 */
   html.ln body #upPill#upPill#upPill{top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 17px)!important;right:70px!important;left:auto!important;max-width:min(340px,calc(100vw - 90px))}html.ln body:not(.v15m) #upPill#upPill{max-width:min(340px,calc(100vw - 380px))}
   html.ln.lnTq.lnTq body #triThink#triThink{left:var(--lnTx)!important;top:var(--lnTy)!important;bottom:auto!important;translate:none!important}html.ln.lnTq body #triThink.on#triThink{transition:opacity .3s,visibility .3s,top .45s cubic-bezier(.2,.8,.2,1)}
-  html.ln body[data-hs-tt]:not(#zz) #gst{opacity:0!important}   /* 已經寫「思考中」，旁邊不用再冒一顆「畫圖中」 */
+  html.ln body[data-hs-tt]:not(#zz) #gst,html.lnGw #gst#gst{opacity:0!important}   /* 已經寫「思考中」，旁邊不用再冒一顆「畫圖中」 */
   html.ln body.v15m.v15land.agnv:not([data-hs-tx]) #qPanel#qPanel#qPanel{display:none!important}   /* 手機橫拿打字：看不見的舊輸入面板還佔著位置，圖被擠小、線穿過圖 */
   html.ln body.agmenu #lnRc#lnRc{opacity:0!important;visibility:hidden!important;pointer-events:none!important}   /* 「＋」選單開著：左下的縮圖小卡先收起來，手機上會碰到選單最後一項 */
   html.lnSv body.v15m:not(.v15land) #triThink#triThink{translate:0 -76px}
@@ -567,6 +567,8 @@
   const now = () => { const off = H.classList.contains('u2off'); if (off) H.classList.remove('u2off'); tick(); if (homeOn()) home.querySelectorAll('.lnG').forEach(b => { if (drawn < 1) return; b.style.transition = 'none'; b.classList.add('in'); b.offsetWidth; b.style.transition = ''; }); cancelAnimationFrame(raf); tPaint = -99; frame(performance.now()); if (off) H.classList.add('u2off'); };   /* 並排、收起並排、轉向：同一格就排好，不等下一次輪詢（剛要顯示的那一半瀏覽器還不會發 resize，由外框直接叫） */
   addEventListener('resize', now);
   /* 第一張圖一上板，等待時的標題馬上收掉（等 0.4 秒一次的檢查會跟圖的標題疊在一起） */
+  /* 第一張圖還沒出來時，麥克風旁邊會先閃一下「畫圖中」，不到一秒又換成「思考中」：第一張圖之前只留一個 */
+  const seeG = () => { const g = $('gst'); if (!g) return setTimeout(seeG, 500); const f = () => H.classList.toggle('lnGw', !lesson() && /^\s*畫圖中/.test(g.textContent)); new MutationObserver(f).observe(g, { childList: true, subtree: true, characterData: true }); f(); }; seeG();
   const seeOv = () => { const o = $('sbOv'); if (!o) return setTimeout(seeOv, 500); let was = o.style.display !== 'none'; new MutationObserver(() => { const on = o.style.display !== 'none'; if (on === was) return; was = on; if (on) { if (sent) { sent = false; $('idle').classList.add('off'); } home.style.transition = 'none'; home.classList.remove('ask'); tick(); requestAnimationFrame(() => requestAnimationFrame(() => { home.style.transition = ''; })); } }).observe(o, { attributes: true, attributeFilter: ['style'] }); }; seeOv();
   setInterval(tick, 400); setTimeout(tick, 60);
   window.__ntLine = { tick, now, more, items, G, zoom: (x, y) => { const h = panelAt(x, y); if (h) zoom(h); return !!h; }, at: panelAt, unzoom, show, hide, home: goHome, st: () => ({ M, W, HH, LY, shots: shots.length, past: past().length, cur: !!curKey, sel, quiet: H.classList.contains('lnS'), z: !!zoomed }) };
