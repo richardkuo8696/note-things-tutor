@@ -119,7 +119,7 @@
       const curId = (() => { try { const l = window.__mixLesson && window.__mixLesson.cur && window.__mixLesson.cur(); return l && !l.end ? String(l.id || '') : ''; } catch (e) { return ''; } })();
       for (const k of ids) { if (curId && k === 'lessons/' + curId + '.json') continue; const l = await FS.get(k).catch(() => null); if (!l || !(l.segs || []).length || (String(l.subj || '') !== n && !l.segs.some(s => s.subj === n))) continue;
         const mine = l.segs.filter(s => !s.subj || s.subj === n); if (!mine.length) continue; const segs = mine.map(s => clip(s.title || s.q, 30)).filter(Boolean), ls = mine[mine.length - 1], said = (ls.said || []).filter(Boolean);
-        lastLes[n] = { t: l.start, title: l.title || '', segs: segs.slice(-12), tail: clip(said.slice(-2).join(' '), 220), ask: clip(ls.ask, 120) }; thaw(); return; }
+        lastLes[n] = { t: l.start, title: mine.length === l.segs.length ? l.title || '' : '',   /* 同一堂上過好幾科：整堂的標題是別科的 */ segs: segs.slice(-12), tail: clip(said.slice(-2).join(' '), 220), ask: clip(ls.ask, 120) }; thaw(); return; }
     }).catch(() => {});
   }
 

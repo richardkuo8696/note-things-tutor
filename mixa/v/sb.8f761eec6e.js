@@ -773,6 +773,7 @@
   /* 從程式碼看不出來有讀到（p[k] 這種動態讀法看不出來，正反器給 D＝1011 曾被換成一行字）→ 拿掉那些參數再畫一次，圖一模一樣才算真的沒用到 */
   let UNUSED = null; const bare = n => String(n && n.outerHTML || '').replace(/(id|url|clip|href)[\w="#(:-]*/g, '').replace(/#?[a-z]{2,4}[a-z0-9]{4,8}(?=[")])/g, '');
   async function drawP(p) { UNUSED = null; const q = synP(p), un = UNUSED, f = R[p.kind] || R.text, U = v => (SB._units ? SB._units(v) : v); UNUSED = null; const node = await f(U(q)); if (!node) throw new Error(p.kind + ' 沒有畫出東西');   /* 元件回傳空的：走「改寫成文字」那條，不能讓整格停住 */ if (!un) return node; const q0 = { ...q }; un.keys.forEach(k => delete q0[k]); let n0 = null; try { n0 = await f(U(q0)); } catch (e) { return node; } if (bare(node) === bare(n0)) throw un; return node; }
+  SB.pnames = pnames;
   function synP(p) { if (!p || !R[p.kind] || /^(kin|svg|text|code|tex|music|scene|lab|table|card)$/.test(p.kind)) return p; const N = pnames(p.kind); if (!N.size) return p; const un = Object.keys(p).filter(k => p[k] != null && !N.has(k) && !META.test(k)); if (!un.length) return p;
     const q = { ...p }, left = [], nz = x => x.replace(/[_\s]/g, '').toLowerCase(), free = z => q[z] == null && N.has(z); for (const k of un) { const c = (k.length > 1 && [...N].find(z => z.length > 1 && z !== k && free(z) && nz(z) === nz(k))) || SYN.filter(g => g.includes(k)).flat().find(z => z !== k && free(z)); if (c) { q[c] = p[k]; SB.issues.push({ kind: 'alias', panel: p.id, msg: p.kind + '.' + k + ' → ' + c }); } else left.push(k); }
     if (left.length) SB.issues.push({ kind: 'unused', panel: p.id, msg: p.kind + ' 沒用到 ' + left.join('、') });
@@ -808,7 +809,7 @@
     p = flagIn(p);
     if (p && p.kind !== 'kin' && p.kind !== 'svg') p = halfAll(p);
     p = tidy(p);
-    p = numIn(p);
+    if (!p || !/^sig(nificant)?_?(fig|digit)/.test(p.kind)) p = numIn(p);   /* 有效數字題的 0.00420：轉成數字會掉尾巴的 0，答案就錯了 */
     if (SB.mtIn) p = SB.mtIn(p);   /* 文字裡的 $…$ 數學式：所有元件共用入口處理（mixa/mathtext.js），不必每個元件各自認 LaTeX */
     /* 流程圖忘了寫第一行 graph LR：以前整段原始碼（A[下雨] -->）直接露在畫面上 */
     if (typeof p.src === 'string' && /-->|==>|-\.->/.test(p.src) && !/^\s*(```\w*\s*)?(%%.*\n\s*)?(graph|flowchart|stateDiagram|sequenceDiagram|classDiagram|erDiagram|gantt|pie|mindmap|timeline|journey|gitGraph|quadrantChart|requirementDiagram)\b/i.test(p.src) && (/^(flow|flowchart|graph|mermaid|diagram|process|chain)$/i.test(p.kind) || /\w\s*[\[({][^\])}]+[\])}]/.test(p.src)) && !/^(tex|formula|code|derive|matrix)$/.test(p.kind)) { const s = p.src.replace(/^\s*```\w*\s*|\s*```\s*$/g, ''); p = { ...p, kind: 'graph', src: (s.match(/-->|==>|-\.->/g).length > 5 ? 'graph TD\n' : 'graph LR\n') + s }; }
