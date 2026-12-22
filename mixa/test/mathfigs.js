@@ -155,6 +155,8 @@ const Q = [
   ['wave', { A: 2, f: 3, v: 6 }, ['λ ＝ v / f ＝ 2 m', '0.333 s']], ['wave', { amplitude: 2, wavelength: 3, period: .5 }, ['f ＝ 1 / T ＝ 2 Hz', 'f λ ＝ 6 m/s']], ['wave', { f: 6e14, v: 3e8 }, ['5×10⁻⁷ m']],
   ['atwood', { m1: 1, m2: 5, g: 10 }, ['6.67', '16.7 N', 'm₂ 比較重']],
   ['lens', { f: 10, do: 30, h: 4 }, ['q ＝ 15', '−0.5', '實像、倒立、縮小', '＝ 2']], ['lens', { f: 10, do: 5 }, ['q ＝ −10', '虛像、正立、放大']], ['lens', { f: 10, do: 20, type: 'concave' }, ['−6.67', '虛像、正立、縮小']],
+  /* 第 41 輪：電路照老師給的名字寫；電流源、電表不可以變成電壓源或不見；有寫接點就照接點 */
+  ['circuit', { components: [{ type: 'V', name: 'Vs', value: '12V' }, { type: 'R', name: 'R1', value: '1k' }, { type: 'R', name: 'RL', value: '2k' }] }, ['Vs', '12 V', 'RL'], ['V1', 'R2']], ['circuit', { components: [{ type: 'V', name: 'Vin', value: '5V', nodes: ['a', '0'] }, { type: 'resistor', name: 'R_th', value: '1k', nodes: ['a', 'b'] }, { type: 'C', name: 'C_in', value: '1u', nodes: ['b', '0'] }] }, ['Vin', 'Rth', 'Cin'], ['_']], ['circuit', { components: [{ type: 'I', name: 'IB', value: '2mA' }, { type: 'R', name: 'RB', value: '1k' }] }, ['IB', '2 mA', 'RB'], ['V1']], ['circuit', { components: [{ type: 'battery', name: 'E', value: '9V' }, { type: 'R', name: '燈泡', value: '3' }] }, ['E', '燈泡'], ['V1']],
   /* 第 40 輪：泡泡圖和文字卡改成實景 */
   ['metamorphosis', {}, ['卵', '幼蟲', '蛹', '成蟲']], ['seed_germination', {}, ['胚根', '子葉']], ['immune_response', {}, ['抗體', '記憶']], ['reflex_arc', {}, ['脊髓', '運動神經']], ['boiling', {}, ['蒸發', '沸騰', '100 °C']], ['air_pressure', {}, ['76 cm', '真空']], ['el_nino', {}, ['信風弱', '暖水']], ['rock_cycle', {}, ['岩漿', '變質岩', '沉積岩']], ['nitrogen_cycle', {}, ['根瘤菌固氮', '脫氮']],
   /* 第 39 輪：電鍍以前畫成電解水；三態、牛頓擺、過濾、三種雨、衛星 */
