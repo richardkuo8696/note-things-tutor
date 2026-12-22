@@ -23,7 +23,7 @@
   ${S}>div>b{font-size:19px!important;margin-bottom:10px!important}
   ${S} :is(.mxTeachBlk,.mxTiBlk,.mxMicBlk,.mxRecBlk,.mxCloudBlk,.mxLpBlk,#lnOut) label{gap:14px!important;font-size:16px!important;margin:0!important;padding:11px 0!important;align-items:center!important;min-height:52px;box-sizing:border-box;color:inherit!important}
   ${S} label:has(>input[type=checkbox]){flex-direction:row-reverse;justify-content:space-between}
-  ${S} label>span{flex:1}${S} label small:not([class]):not([id]){max-height:none!important;opacity:.66!important;transform:none!important;margin-top:3px!important;font-size:13.5px!important;line-height:1.5}
+  ${S} label>span{flex:1}${S} label small:not([class]):not([id]){max-height:none!important;opacity:.74!important;color:var(--gdInk,var(--ink))!important;transform:none!important;margin-top:3px!important;font-size:13.5px!important;line-height:1.5}
   ${S} .mxTeachBlk .mxFast{border-top:1px solid var(--gdFl,rgba(127,127,127,.25))!important}
   ${S} #lnOut button{min-height:44px!important;padding:0 18px!important;border-radius:22px!important;font-size:14px!important}${S} #u2Adv>summary{display:none!important}${S} #u2Adv>label:not(:has(input)){display:block;margin:18px 0 6px!important;font-size:15px;font-weight:600}
   ${S} :is(.mxLpBlk,.mxRecBlk,.mxCloudBlk,.ntSrvInfo) button,${S} .mxMicRow button{min-height:44px!important;padding:0 18px!important;border-radius:22px!important;font-size:14px!important;margin-top:8px!important;display:inline-flex!important;align-items:center;justify-content:center}

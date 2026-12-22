@@ -141,7 +141,7 @@
   html.ln body.v15m #triThink{translate:0 -22px}
   .lnG.in{opacity:1;translate:0 0}
   .lnG b{font-size:17px;font-weight:650;line-height:1.35;max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;transition:color .2s}
-  .lnG span{font-size:13px;line-height:1.5;opacity:.58;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .lnG span{font-size:13px;line-height:1.5;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .lnG:focus-visible{outline:2px solid var(--ln);outline-offset:2px}
   html.lnS body :is(#rail,#inkBar,#cvBar,#ntq,#v15mute,#v15depth,#mxVidBtn,#dock,#mxKb,#mxMicP,#v15bar,#v15kb,#gst,#uxHand,#nttBtn){opacity:0!important;pointer-events:none!important;transition:opacity .5s ease!important}
   html.lnS body :is(#dock,#v15kb,#rail,#inkBar) *{pointer-events:none!important}
@@ -157,7 +157,7 @@
   body.v15m #lnRt button:not(.now) s{display:none}
   #lnRt button:focus-visible,#lnAct button:focus-visible,#lnBack:focus-visible{outline:2px solid var(--ln);outline-offset:2px;border-radius:10px}
   /* 上課時「家教模式」縮成只有圖示，把左邊的線讓給節點 */
-  html.ln body:not(.v15m):not(.u2home) #nttBtn{width:36px!important;padding:0 9px!important}
+  html.ln body #nttBtn#nttBtn{height:44px;border-radius:22px}html.ln body:not(.v15m):not(.u2home) #nttBtn{width:44px!important;padding:0 13px!important}
   /* 窄畫面（並排、手機）上課時，上面那排是路線：家教模式收進「更多」，不要蓋在路線上 */
   /* 並排：左上是外框的切換列、中間是標題，家教模式放左下角 */
   html.ln.u2shell body.v15m.u2home #nttBtn#nttBtn{left:16px!important;top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 28px)!important;translate:none}html.ln.u2shell body.v15m.u2home.agnv #nttBtn#nttBtn{opacity:0!important;pointer-events:none!important}
@@ -166,7 +166,7 @@
   html.lnPq body.v15m.quiet:not(.agnv) #v15kb#v15kb#v15kb{left:var(--lnPx)!important;top:var(--lnPy)!important;right:auto!important;bottom:auto!important;width:44px!important;height:44px!important;min-height:0!important;padding:0!important;translate:none!important;transform:none!important;background:none!important;border:0!important;box-shadow:none!important}
   html.lnPq body.v15m.quiet:not(.agnv) #v15kb#v15kb #agPlus#agPlus#agPlus{width:44px!important;height:44px!important;margin:0!important}
   html.lnTight body:not(.v15m):not(.u2home) #nttBtn#nttBtn{opacity:0!important;pointer-events:none!important}
-  html.ln body:not(.v15m):not(.u2home) #nttBtn#nttBtn{top:calc(var(--lnLY,0px) - 18px);bottom:auto}
+  html.ln body:not(.v15m):not(.u2home) #nttBtn#nttBtn{top:calc(var(--lnLY,0px) - 22px);bottom:auto}
   html.ln body.v15m:not(.u2home) #nttBtn{opacity:0!important;pointer-events:none!important}
   /* 回看：線的左邊一張小卡（上一張圖的縮圖＋張數），點開是一排縮圖 */
   #lnRc{all:unset;box-sizing:border-box;position:fixed;z-index:21;height:44px;padding:0 14px 0 5px;border-radius:15px;display:none;align-items:center;gap:10px;cursor:pointer;font-size:14px;font-weight:600;white-space:nowrap;background:var(--pane,#fff);color:var(--ink,#111);box-shadow:0 0 0 1px var(--line,rgba(127,127,127,.25)),0 6px 16px -8px rgba(0,0,0,.3);-webkit-tap-highlight-color:transparent;transition:scale .15s,opacity .3s}
@@ -433,7 +433,7 @@
     if (ho && (!phone() || pq)) { /* 「＋」：跟打字鍵左右對稱；打字時移到輸入列旁邊，放不下就放它右上方 */ const p = B.classList.contains('quiet') && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth), v = $('vbtn'), o = v && v.offsetParent; let x, y;
       if (p) { const w = p.offsetWidth, l = p.classList.contains('moved') ? p.offsetLeft : (W - w) / 2, side = l + w + 72 < W; x = side ? l + w + 14 : l + w - 48; y = side ? p.offsetTop + p.offsetHeight / 2 - 22 : p.offsetTop - 56; }
       else if (o && v.offsetWidth) { const q = o.getBoundingClientRect(); x = q.left + v.offsetLeft + v.offsetWidth / 2 + 62; y = q.top + v.offsetTop + v.offsetHeight / 2 - 22; }
-      { const l = p ? (p.classList.contains('moved') ? p.offsetLeft : (W - p.offsetWidth) / 2) : 999, up = !!p && l < 140; H.classList.toggle('lnNtUp', up); if (up) H.style.setProperty('--lnNy', Math.round(p.offsetTop - 52) + 'px'); }   /* 家教鍵會蓋到打字列左邊的麥克風：移到打字列上面 */
+      { const l = p ? (p.classList.contains('moved') ? p.offsetLeft : (W - p.offsetWidth) / 2) : 999, up = !!p && l < 140; H.classList.toggle('lnNtUp', up); if (up) H.style.setProperty('--lnNy', Math.round(p.offsetTop - 56) + 'px'); }   /* 家教鍵會蓋到打字列左邊的麥克風：移到打字列上面 */
       if (x != null) { H.style.setProperty('--lnPx', Math.round(x) + 'px'); H.style.setProperty('--lnPy', Math.round(y) + 'px'); } }
     const m = micBox(), ly = lineY(); cen = m.left > W * .62 ? W / 2 : m.left + m.width / 2; if (Math.abs(ly - LY) > .5) { setLY(ly); if (strip) size(); kick(); }
     if (!ho && spA) { spA.cancel(); spA = null; }

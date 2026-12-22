@@ -39,6 +39,8 @@ body.fuse #nav{transform:translateX(var(--fx,0px));border-top-right-radius:0;bor
 .ic:hover,.ic.on{color:var(--ink)}.ic.on{background:var(--s2);box-shadow:0 1px 0 rgba(255,255,255,.06) inset}
 .ic svg,#menu svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .div{width:1px;height:20px;background:var(--hair);margin:0 4px}
+/* 鍵看起來 38 高，實際能按的範圍到膠囊邊緣外（至少 50） */
+#nav .ic,#seg button{position:relative}#nav .ic::after,#seg button::after{content:"";position:absolute;inset:-6px -1px}
 #seg{position:relative;display:flex}
 #seg button{position:relative;z-index:1;font-weight:500;font-size:14px;letter-spacing:.02em;width:62px;line-height:38px;color:var(--mut);transition:color var(--T) var(--ez)}
 #seg button.on{color:var(--ink)}
