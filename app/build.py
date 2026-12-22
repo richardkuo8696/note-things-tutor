@@ -194,6 +194,8 @@ def exact_class(h):
         return '.' + L[0] if len(L) == 1 else ':is(' + ','.join('.' + t for t in L) + ')'
     return re.sub(r'\[class([*^])=(["\']?)([\w-]+)\2\]', f, h)
 n = root_vars.apply(exact_class(n), root_vars.NOTES)
+# 螢光筆的面板跟筆一樣：第一層只留預設組、顏色、粗細、不透明度，其餘收進「進階設定」（原本一長條要捲）
+n = rep(n, '!== "筆") continue; const bd = sh.querySelector(', '!== "筆" && sh.querySelector("h2")?.textContent.trim() !== "螢光筆") continue; const bd = sh.querySelector(', 'app 螢光筆面板')
 open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(n)
 
 # 手機正式版（tw.richard.v15，android-v15 外殼的 assets/index.html）：MIX A 原樣＋老師聲音走媒體音量
