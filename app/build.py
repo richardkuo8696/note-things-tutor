@@ -99,7 +99,15 @@ MQ = "matchMedia('(max-width:760px),(max-height:560px)')"
 if t.count(MQ) != 1:
     sys.exit('app/build.py: 找不到手機版面的判斷式')
 t = t.replace(MQ, "matchMedia('(max-width:760px),(max-height:560px) and (max-width:1000px)')")
-open(os.path.join(ROOT, 'app-learn.html'), 'w', encoding='utf-8').write(add_tutor(t, 'learn'))
+sys.path.insert(0, os.path.join(ROOT, 'app'))
+import root_vars
+# 進出並排時，學習頁換手機／平板版面原本要等瀏覽器下一次畫面更新才換 → 整頁排兩次。外框改完寬度就先叫它換（V15.fit），只排一次
+t = rep(t, "mq.addEventListener('change',apply);", "V15.fit=sp=>{V15.fitQ=1;try{B.classList.toggle('nt-split',!!sp);apply();}finally{V15.fitQ=0;}};mq.addEventListener('change',apply);", 'app 版面先換')
+t = rep(t, "function apply(){readEnv();const m=", "function apply(){const fq=V15.fitQ;if(!fq)readEnv();const m=", 'app 版面先換 3')
+t = rep(t, "try{document.documentElement.style.setProperty('--v15tr',(m?V15.topRes():0)+'px');}catch(e){}", "const tr=()=>{try{document.documentElement.style.setProperty('--v15tr',(m?V15.topRes():0)+'px');}catch(e){}};if(!fq)tr();", 'app 版面先換 4')
+t = rep(t, "B.classList.toggle('v15land',m&&land);", "B.classList.toggle('v15land',m&&land);if(fq)tr();", 'app 版面先換 5')
+t = rep(t, "if(k!==lastKey){lastKey=k;try{dispatchEvent(new Event('resize'));}catch(e){}}}", "if(k!==lastKey){lastKey=k;if(!V15.fitQ)try{dispatchEvent(new Event('resize'));}catch(e){}}}", 'app 版面先換 2')
+open(os.path.join(ROOT, 'app-learn.html'), 'w', encoding='utf-8').write(root_vars.apply(add_tutor(t, 'learn'), root_vars.LEARN))
 
 # 筆記頁（12/20 Richard：右下角 AI 球點一下就開下方對話框直接問；不要長按選單（搜尋、框選）；走學習頁同一台伺服器、模型用 Sonnet 5.6）
 # 根本原因：筆記的 AI（window.claude.use("sample")）只在 localStorage 有 nqp:key 時才存在，網頁版又不能再有金鑰 → 對話框根本不會出現。
@@ -184,13 +192,13 @@ def exact_class(h):
             return '.nq-none' if v.endswith('_') else m.group(0)   # 新版已經沒有的類別（_dialog_、_on_）：永遠選不到
         return '.' + L[0] if len(L) == 1 else ':is(' + ','.join('.' + t for t in L) + ')'
     return re.sub(r'\[class([*^])=(["\']?)([\w-]+)\2\]', f, h)
-n = exact_class(n)
+n = root_vars.apply(exact_class(n), root_vars.NOTES)
 open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(n)
 
 # 手機正式版（tw.richard.v15，android-v15 外殼的 assets/index.html）：MIX A 原樣＋老師聲音走媒體音量
 m = late_mathjax(R('mixa.html'))
 j = m.find('<head>') + len('<head>')
-open(os.path.join(ROOT, 'app-phone.html'), 'w', encoding='utf-8').write(add_tutor(m[:j] + MEDIA + m[j:], 'phone'))
+open(os.path.join(ROOT, 'app-phone.html'), 'w', encoding='utf-8').write(root_vars.apply(add_tutor(m[:j] + MEDIA + m[j:], 'phone'), root_vars.LEARN))
 
 # 外框
 sh = vg['icons'](R('v5/shell.html'))
@@ -386,6 +394,7 @@ sh = rep(sh, "$('bFolder').onclick=()=>{close();const w=win('N');", "$('bFolder'
 sh = rep(sh, "  if(!keep)$('bFolder').classList.remove('on');segPos();\n", "  lazy.see();if(!ready.N&&prev==='L'&&m!=='L'&&lazy.up)lazy.after('N',()=>{if(mode!=='L'){const w=win('N');w.__ntNoLanding=true;w.__ntFiles.hide();}});if(!keep)$('bFolder').classList.remove('on');segPos();\n", 'app 換模式時載入')
 # 先亮再換（12/22 量：慢 4 倍時按「檔案」要 0.38～0.52 秒畫面才有第一個反應，因為換頁、畫檔案清單、量版面全擠在同一下點擊裡）。
 # 改成按下去那一格先把滑塊移過去，下一格才換頁；檔案頁先畫好再換過去，少量一次版面。連按時只做最後一次
+sh = rep(sh, "set.z=nz;['T','N']", "set.z=nz;if(ch[0])try{win('T').__v15.fit(split);}catch(e){}['T','N']", 'app 換寬度先換版面')
 sh = rep(sh, "function segPos(){const g=$('segi');if(!g)return;const fo=$('bFolder').classList.contains('on'),k={L:0,N:1,Q:1}[mode],bs=",
          "function segPos(to,f1){const g=$('segi');if(!g)return;const go=typeof to==='number',fo=go?!!f1:$('bFolder').classList.contains('on'),k=go?to:{L:0,N:1,Q:1}[mode],bs=", 'app 滑塊先移')
 sh = rep(sh, "document.querySelectorAll('#seg button').forEach(b=>{if(b.dataset.m==='N')b.onclick=()=>set(nMode());});",
