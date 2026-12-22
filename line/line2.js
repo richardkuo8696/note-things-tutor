@@ -148,13 +148,25 @@
   #lnRt button:focus-visible,#lnAct button:focus-visible,#lnBack:focus-visible{outline:2px solid var(--ln);outline-offset:2px;border-radius:10px}
   /* 上課時「家教模式」縮成只有圖示，把左邊的線讓給節點 */
   html.ln body:not(.v15m):not(.u2home) #nttBtn{width:36px!important;padding:0!important;gap:0!important;justify-content:center;font-size:0!important}
-  #lnKn{position:fixed;z-index:21;height:44px;touch-action:none;cursor:pointer;display:none}#lnKn.on{display:block}
-  #lnKn i{position:absolute;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:var(--pane,#fff);border:2.5px solid var(--ink,#111);box-sizing:border-box;transition:scale .25s cubic-bezier(.34,1.56,.64,1),background .2s,border-color .2s;animation:lnKn .5s cubic-bezier(.34,1.56,.64,1)}
-  #lnKn i.sel{scale:1.7;background:var(--ln);border-color:var(--ln)}@media(hover:hover){#lnKn i:hover{scale:1.35}}
-  @keyframes lnKn{from{scale:0}}
+  /* 窄畫面（並排、手機）上課時，上面那排是路線：家教模式收進「更多」，不要蓋在路線上 */
+  html.ln:not(.lnM) body.v15m:not(.u2home) #nttBtn{opacity:0!important;pointer-events:none!important}
+  /* 回看：線的左邊一張小卡（上一張圖的縮圖＋張數），點開是一排縮圖 */
+  #lnRc{all:unset;box-sizing:border-box;position:fixed;z-index:21;height:44px;padding:0 14px 0 5px;border-radius:15px;display:none;align-items:center;gap:10px;cursor:pointer;font-size:14px;font-weight:600;white-space:nowrap;background:var(--pane,#fff);color:var(--ink,#111);box-shadow:0 0 0 1px var(--line,rgba(127,127,127,.25)),0 6px 16px -8px rgba(0,0,0,.3);-webkit-tap-highlight-color:transparent;transition:scale .15s,opacity .3s}
+  #lnRc.on{display:flex}#lnRc:active{scale:.96}#lnRc:focus-visible,.lnTh:focus-visible{outline:2px solid var(--ln);outline-offset:2px}
+  #lnRc em{font-style:normal;font-weight:500;opacity:.6;font-variant-numeric:tabular-nums}
+  .lnPic{position:relative;overflow:hidden;display:block;flex:none;border-radius:10px;background:var(--pane,#fff);box-shadow:inset 0 0 0 1px var(--line,rgba(127,127,127,.25))}
+  .lnPic iframe{color-scheme:light;position:absolute;left:0;top:0;border:0;transform-origin:0 0;pointer-events:none}
+  #lnRc .lnPic{width:54px;height:34px}#lnRc .lnPic::after,.lnTh .lnPic::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--line,rgba(127,127,127,.25))}
+  #lnTr{position:fixed;z-index:23;box-sizing:border-box;display:flex;gap:10px;padding:12px;border-radius:22px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;background:var(--pane,#fff);border:1px solid var(--line,rgba(127,127,127,.25));box-shadow:0 18px 40px -18px rgba(0,0,0,.4);opacity:0;visibility:hidden;translate:0 10px;scale:.98;transform-origin:0 100%;transition:opacity .2s ease,translate .3s cubic-bezier(.2,.8,.2,1),scale .3s cubic-bezier(.2,.8,.2,1),visibility 0s linear .2s}
+  #lnTr.on{opacity:1;visibility:visible;translate:0 0;scale:1;transition:opacity .2s ease,translate .3s cubic-bezier(.2,.8,.2,1),scale .3s cubic-bezier(.2,.8,.2,1)}#lnTr::-webkit-scrollbar{display:none}
+  html.gd #lnTr{background:var(--gdG);border-color:var(--gdE);box-shadow:var(--gdGs);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5)}
+  .lnTh{all:unset;box-sizing:border-box;flex:none;width:148px;cursor:pointer;color:var(--ink,#111);-webkit-tap-highlight-color:transparent;transition:translate .2s cubic-bezier(.2,.8,.2,1)}
+  .lnTh .lnPic{width:148px;height:92px;border-radius:13px;transition:box-shadow .2s}.lnTh span{display:block;margin:7px 2px 0;font-size:13px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lnTh.sel .lnPic::after{box-shadow:inset 0 0 0 2.5px var(--ln)}.lnTh.sel span{font-weight:650}@media(hover:hover){.lnTh:hover{translate:0 -3px}}.lnTh:active{scale:.97}
+  body.v15m #lnRc{height:38px;padding:0 10px 0 4px;border-radius:13px;font-size:13px;gap:7px}body.v15m #lnRc .lnPic{width:44px;height:30px}body.v15m #lnRc s{display:none}#lnRc s{text-decoration:none}
   #lnView{position:fixed;z-index:5;overflow:hidden;opacity:0;visibility:hidden;transition:opacity .22s ease,visibility 0s linear .22s}
   #lnView.on{opacity:1;visibility:visible;transition:opacity .22s ease}
-  #lnView iframe{position:absolute;border:0;transform-origin:0 0;pointer-events:none}
+  #lnView iframe{color-scheme:light;position:absolute;border:0;transform-origin:0 0;pointer-events:none}
   .lnPill{all:unset;box-sizing:border-box;height:44px;padding:0 20px;border-radius:22px;display:inline-flex;align-items:center;font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap;background:var(--ink,#111);color:var(--pane,#fff);-webkit-tap-highlight-color:transparent;transition:scale .15s}
   .lnPill:active{scale:.95}.lnPill.w{background:var(--pane,#fff);color:var(--ink,#111);box-shadow:inset 0 0 0 1.5px var(--ink,#111)}
   #lnBack{position:fixed;z-index:22;left:50%;translate:-50% 8px;opacity:0;pointer-events:none;transition:opacity .2s,translate .3s cubic-bezier(.2,.8,.2,1),scale .15s}#lnBack.on{opacity:1;translate:-50% 0;pointer-events:auto}
@@ -166,7 +178,7 @@
   #lnAct{position:fixed;z-index:22;left:50%;translate:-50% 10px;display:flex;gap:10px;opacity:0;pointer-events:none;transition:opacity .25s,translate .35s cubic-bezier(.2,.8,.2,1)}#lnAct.on{opacity:1;translate:-50% 0;pointer-events:auto}
   html.lnS body #label,html.u2shell.ln body #label{opacity:0!important}
   html.lnZ body :is(#triThink,#v15ph,#upPill,#hint,#cap){opacity:0!important}
-  html.lnZ #lnRt,html.lnZ #lnKn{opacity:0;pointer-events:none}#lnRt,#lnKn{transition:opacity .3s}
+  html.lnZ :is(#lnRt,#lnRc,#lnTr){opacity:0;pointer-events:none}#lnRt{transition:opacity .3s}
   /* 12/22 Richard：不必要的拿掉。平常只留要用的，其他收進右上一顆「更多」（html.lnM 時才出現，功能一個都沒少） */
   html.ln:not(.lnM) body :is(#rail,#ntq,#v15mute,#v15depth){opacity:0!important;visibility:hidden!important;pointer-events:none!important}
   html.ln body :is(#rail,#ntq,#v15mute,#v15depth){transition:opacity .25s ease,visibility .25s!important}
@@ -179,9 +191,9 @@
   html.ln body.ux.u2home:not(.v15m) #inkBar button[data-t=add][data-t]{width:44px!important;height:44px!important;margin:0!important;border-radius:50%!important;background:var(--pane,#fff)!important;color:var(--ink,#111)!important;box-shadow:0 0 0 1px var(--line,rgba(127,127,127,.25))!important}
   html.ln body.ux #inkBar button[data-t][data-t]{background:transparent!important;color:var(--ink,#111)!important}html.ln body.ux #inkBar button[data-t][data-t] svg{stroke:currentColor!important}html.ln body.ux #inkBar button[data-t][data-t].act{background:var(--ink,#111)!important;color:var(--pane,#fff)!important}
   html.ln body #nttBtn:not(.on){box-shadow:none!important}
-  @media(prefers-reduced-motion:reduce){#lnKn i{animation:none}html.lnZt #sbOv{transition:none!important}}`;
+  @media(prefers-reduced-motion:reduce){#lnTr,.lnTh{transition:none!important}html.lnZt #sbOv{transition:none!important}}`;
   document.head.appendChild(css); H.classList.add('ln');
-  if (shell) try { const s = shell.document.createElement('style'); s.textContent = 'html{--gA:linear-gradient(180deg,rgba(255,255,255,.66),rgba(255,255,255,.36) 55%,rgba(255,255,255,.5));--gE:rgba(255,255,255,.7);--gS:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 .5px rgba(0,0,0,.08),0 10px 26px -10px rgba(0,0,0,.22);--gB:linear-gradient(180deg,#fff,rgba(255,255,255,.62));--gT:inset 0 1px 0 #fff,0 0 0 .5px rgba(0,0,0,.08),0 6px 14px -7px rgba(0,0,0,.35)}html.lnDk{--gA:linear-gradient(180deg,rgba(74,74,80,.8),rgba(40,40,44,.76) 55%,rgba(50,50,55,.78));--gE:rgba(255,255,255,.14);--gS:inset 0 1px 0 rgba(255,255,255,.22),0 12px 28px -10px rgba(0,0,0,.6);--gB:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.1));--gT:inset 0 1px 0 rgba(255,255,255,.4),0 6px 14px -6px rgba(0,0,0,.6)}#nav{transition:opacity .5s ease;height:52px!important;box-sizing:border-box!important;border-radius:26px!important;clip-path:none!important;background:var(--gA)!important;border:1px solid var(--gE)!important;box-shadow:var(--gS)!important;-webkit-backdrop-filter:blur(18px) saturate(1.7)!important;backdrop-filter:blur(18px) saturate(1.7)!important}#nav .div{visibility:hidden}#nav #segi{border-radius:16px!important;background:var(--gB)!important;box-shadow:var(--gT)!important}#nav #segi::after{content:"";position:absolute;left:50%;bottom:3px;width:20px;height:2.5px;margin-left:-10px;border-radius:2px;background:var(--lnA,#e5533d)}#nav #seg button.on{font-weight:700}#nav .ic.on{background:none!important;box-shadow:none!important}body.lnS #nav{opacity:0!important;pointer-events:none!important}'; shell.document.head.appendChild(s); } catch (e) {}
+  if (shell) try { const s = shell.document.createElement('style'); s.textContent = 'html{--gA:linear-gradient(180deg,rgba(255,255,255,.66),rgba(255,255,255,.36) 55%,rgba(255,255,255,.5));--gE:rgba(255,255,255,.7);--gS:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 .5px rgba(0,0,0,.08),0 10px 26px -10px rgba(0,0,0,.22);--gB:linear-gradient(180deg,#fff,rgba(255,255,255,.62));--gT:inset 0 1px 0 #fff,0 0 0 .5px rgba(0,0,0,.08),0 6px 14px -7px rgba(0,0,0,.35)}html.lnDk{--gA:linear-gradient(180deg,rgba(74,74,80,.8),rgba(40,40,44,.76) 55%,rgba(50,50,55,.78));--gE:rgba(255,255,255,.14);--gS:inset 0 1px 0 rgba(255,255,255,.22),0 12px 28px -10px rgba(0,0,0,.6);--gB:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.1));--gT:inset 0 1px 0 rgba(255,255,255,.4),0 6px 14px -6px rgba(0,0,0,.6)}html.gd{--gA:var(--gdG);--gE:var(--gdE);--gS:var(--gdGs);--gB:var(--gdP);--gT:var(--gdPs)}html.gd #nav #segi::after{background:linear-gradient(90deg,#e2c27a,#b98a37)!important}html.gd #nav #seg button.on svg{color:var(--gdLn);stroke:var(--gdLn)}#nav{transition:opacity .5s ease;height:52px!important;box-sizing:border-box!important;border-radius:26px!important;clip-path:none!important;background:var(--gA)!important;border:1px solid var(--gE)!important;box-shadow:var(--gS)!important;-webkit-backdrop-filter:blur(18px) saturate(1.7)!important;backdrop-filter:blur(18px) saturate(1.7)!important}#nav .div{visibility:hidden}#nav #segi{border-radius:16px!important;background:var(--gB)!important;box-shadow:var(--gT)!important}#nav #segi::after{content:"";position:absolute;left:50%;bottom:3px;width:20px;height:2.5px;margin-left:-10px;border-radius:2px;background:var(--lnA,#e5533d)}#nav #seg button.on{font-weight:700}#nav .ic.on{background:none!important;box-shadow:none!important}body.lnS #nav{opacity:0!important;pointer-events:none!important}'; shell.document.head.appendChild(s); shell.__ntGold && shell.__ntGold.add(shell.document, ''); } catch (e) {}
 
   /* ---------- 首頁資料：每個標籤最後教到的主題，舊 → 新 ---------- */
   const EX = [['為什麼聲音是一種波', 'wave'], ['微積分到底在算什麼', 'integral'], ['丟出去的球會落在哪', 'bounce'], ['資料怎麼排成一棵樹', 'tree']];
@@ -261,7 +273,8 @@
     cx.lineCap = cx.lineJoin = 'round'; const e = ease(M), mh = phone() ? 15 : H.classList.contains('lnS') ? 30 : 17, sg = Math.min(190, W * .24), ph = now / 1000;
     const Y = x => { const g = Math.exp(-(((x - cen) / sg) ** 2)); return LY + amp * mh * g * (st === 'speak' ? Math.sin(x / 26 - ph * 6) * .75 + Math.sin(x / 11 + ph * 4.3) * .25 : Math.sin(x / 9 - ph * 17) * .6 + Math.sin(x / 5.2 + ph * 23) * .4); };
     const vis = H.classList.contains('lnZ') || (!ho && M === 0 && !lesson() && !B.classList.contains('live')) ? 0 : 1; if (!vis && !busy) return;
-    cx.strokeStyle = blend(hue); cx.lineWidth = mix(2.5, 3.4, e); cx.globalAlpha = vis ? mix(H.classList.contains('lnS') || hue > .3 ? 1 : .85, 1, e) : 0;
+    cx.strokeStyle = blend(hue); if (M > 0 && H.classList.contains('gd')) { const q = micBox(), g = cx.createLinearGradient(0, q.top - Math.max(150, HH * .3), 0, q.top); g.addColorStop(0, blend(hue)); g.addColorStop(1, blend(mix(hue, 1, e))); cx.strokeStyle = g; }
+    cx.lineWidth = mix(2.5, 3.4, e); cx.globalAlpha = vis ? mix(H.classList.contains('lnS') || hue > .3 ? 1 : .85, 1, e) : 0;
     cx.beginPath();
     if (M === 0) { for (let x = -4; x <= W + 4; x += Math.abs(x - cen) < sg * 2.2 ? 3 : 24) x < 0 ? cx.moveTo(x, Y(x)) : cx.lineTo(x, Y(x)); }
     else { const n = Math.floor(dr * (N - 1)); for (let i = 0; i <= n; i++) { const u = i / (N - 1), k = ease(clamp(M * 1.35 - (1 - u) * .35, 0, 1)), qx = u * W, x = mix(qx, P[i * 2], k), y = mix(Y(qx), P[i * 2 + 1], k); i ? cx.lineTo(x, y) : cx.moveTo(x, y); } }
@@ -299,7 +312,10 @@
   const mo = el('button', 'lnMo', '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18.5" cy="12" r="1.8"/></svg>'); mo.type = 'button'; mo.setAttribute('aria-label', '更多：科目、設定、深度模式、用量、靜音'); B.append(mo); let tMo = 0;
   const more = on => { H.classList.toggle('lnM', on); tMo = performance.now(); }; mo.onclick = e => { e.stopPropagation(); more(true); };
   addEventListener('pointerdown', e => { if (!H.classList.contains('lnM')) return; if (e.target.closest && e.target.closest('#rail,#ntq,.ntq-root,#v15mute,#v15depth,#settings,#themes,.pop,[role=dialog],#lnMo')) { tMo = performance.now(); return; } more(false); }, true);
-  const quietSet = on => { if (H.classList.contains('lnS') === on) return; H.classList.toggle('lnS', on); try { shell && shell.document.body.classList.toggle('lnS', on); } catch (e) {} kick(); };
+  /* 外框的切換列只有在學習頁佔滿畫面時才跟著退場；切到筆記或並排時要一直在 */
+  const whole = () => { try { const f = window.frameElement, r = f.getBoundingClientRect(), s = shell.getComputedStyle(f); return r.width > shell.innerWidth * .9 && r.left < 40 && r.right > shell.innerWidth - 40 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > .5 && s.pointerEvents !== 'none'; } catch (e) { return false; } };
+  const navBack = () => { try { if (shell && shell.document.body.classList.contains('lnS') && !whole()) shell.document.body.classList.remove('lnS'); } catch (e) {} };
+  const quietSet = on => { if (H.classList.contains('lnS') === on) return; H.classList.toggle('lnS', on); try { shell && shell.document.body.classList.toggle('lnS', on && whole()); } catch (e) {} kick(); };
   const wake = () => { tUse = performance.now(); if (!zoomed) quietSet(false); };
   ['pointerdown', 'keydown', 'wheel'].forEach(t => addEventListener(t, wake, { capture: true, passive: true }));
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse') wake(); }, { capture: true, passive: true });
@@ -317,7 +333,7 @@
   }
 
   /* ---------- 回看：每張圖留一份靜態快照（複製分鏡畫面，不花 AI） ---------- */
-  const kn = el('div', 'lnKn'), view = el('div', 'lnView'), back = el('button', 'lnBack', '回到現在'); back.type = 'button'; back.className = 'lnPill'; kn.setAttribute('role', 'slider'); kn.setAttribute('aria-label', '回看剛才的圖'); B.append(view, kn, back);
+  const rc = el('button', 'lnRc', '<span class="lnPic" aria-hidden="true"></span><span><s>剛才的圖 </s><em></em></span>'), tr = el('div', 'lnTr'), view = el('div', 'lnView'), back = el('button', 'lnBack', '回到現在'); rc.type = back.type = 'button'; back.className = 'lnPill'; tr.setAttribute('role', 'group'); tr.setAttribute('aria-label', '剛才的圖'); B.append(view, rc, tr, back);
   const MAX = 10; let shots = [], curKey = '', lastSig = '', sel = -1, vf = null;
   const keyOf = SB => { try { const f = SB.frames[0]; return String(f && f.say || '') + '|' + JSON.stringify(f && f.show || {}).slice(0, 200); } catch (e) { return ''; } };
   function snap(w) { const d = w.document, s = d.getElementById('stage'); if (!s || !s.querySelector('.panel')) return null; const c = s.cloneNode(true); c.querySelectorAll('script,[data-dead]').forEach(e => e.remove());
@@ -327,24 +343,37 @@
     const f = eng(); if (!f || !lesson()) return; let w, SB; try { w = f.contentWindow; SB = w.SB; } catch (e) { return; } if (!SB || !SB.frames || !SB.frames.length || SB.fi < 0) return;
     const k = keyOf(SB); if (!k) return; const nw = k !== curKey; if (nw) { curKey = k; lastSig = ''; if (zoomed) unzoom(); }
     const t0 = SB.time - ((SB.frames[SB.fi] || {})._start || 0), sig = k.length + '/' + SB.fi + '/' + (SB.done ? 1 : 0) + '/' + Math.min(4, Math.floor(SB.time / 1.5)); if (sig === lastSig) return; lastSig = sig;
-    const s = snap(w); if (!s) return; s.key = k; const i = shots.findIndex(x => x.key === k); if (i >= 0) shots[i] = s; else { shots.push(s); if (shots.length > MAX) { shots.shift(); if (sel > 0) sel--; } knots(); }
+    const s = snap(w); if (!s) return; s.key = k; s.name = nameOf(k); const i = shots.findIndex(x => x.key === k); if (i >= 0) shots[i] = s; else { shots.push(s); if (shots.length > MAX) { shots.shift(); if (sel > 0) sel--; } knots(); }
   }
   /* 節點只放「已經過去」的圖；現在這張就在畫面上 */
   const past = () => shots.filter(s => s.key !== curKey);
-  function knotGeo() { const m = micBox(), n = past().length, x0 = phone() ? 22 : Math.max($('nttBtn') ? 86 : 40, ($('board') ? $('board').getBoundingClientRect().left : 110)), x1 = phone() ? W / 2 - Math.min(80, W * .2) : m.left - 120; return { x0, step: Math.min(46, Math.max(10, (x1 - x0) / Math.max(1, n))), n }; }
-  function knots() { const n = past().length, on = lesson() && n > 0; kn.classList.toggle('on', on); if (!on) return; const g = knotGeo(); kn.style.left = g.x0 - 16 + 'px'; kn.style.width = g.step * (n - 1) + 32 + 'px'; kn.style.top = LY - 22 + 'px';
-    while (kn.children.length < n) kn.append(el('i')); while (kn.children.length > n) kn.lastChild.remove(); [...kn.children].forEach((e, i) => { e.style.left = 16 + i * g.step + 'px'; e.classList.toggle('sel', i === sel); }); }
+  /* 縮圖下面的字：老師講那張圖的第一句 */
+  const nameOf = k => { const t = k.split('|')[0].replace(/^(好|那|你看|來|想像一下|我們)[，、,]?\s*/, ''), a = t.split(/[，。？！,?!；：]/).find(x => x.trim().length > 1) || t; return a.trim().slice(0, 14); };
+  /* 縮圖＝同一份靜態快照縮小（字型檔不重複載，省記憶體） */
+  let sty = ''; const styles = () => { if (!sty) try { eng().contentDocument.querySelectorAll('style').forEach(e => { sty += '<style>' + e.textContent.replace(/@font-face\s*\{[^}]*\}/g, '') + '</style>'; }); } catch (e) {} return sty; };
+  function pic(box, s, w, h) { const f = el('iframe'); f.setAttribute('sandbox', 'allow-same-origin'); f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); const k = Math.max(w / s.w, h / s.h * .92); f.style.cssText = `width:${s.w}px;height:${s.h}px;transform:translate(${(w - s.w * k) / 2}px,${(h - s.h * k) / 2}px) scale(${k})`;
+    /* 對準圖真正有東西的範圍，直向時才不會縮成一片空白 */
+    f.onload = () => { try { let a = 1e9, b = 1e9, c = 0, d = 0; f.contentDocument.querySelectorAll('.panel').forEach(p => { const r = p.getBoundingClientRect(); if (r.width < 8 || r.height < 8) return; a = Math.min(a, r.left); b = Math.min(b, r.top); c = Math.max(c, r.right); d = Math.max(d, r.bottom); }); if (c <= a || d <= b) return; const z = Math.min((w - 10) / (c - a), (h - 10) / (d - b)); f.style.transform = `translate(${w / 2 - (a + c) / 2 * z}px,${h / 2 - (b + d) / 2 * z}px) scale(${z})`; } catch (e) {} };
+    f.srcdoc = '<!doctype html><html class="' + s.cls + '"><head>' + styles() + '<style>*{animation:none!important;transition:none!important}</style></head><body>' + s.html + '</body></html>'; box.textContent = ''; box.append(f); box.style.background = getComputedStyle(B).getPropertyValue('--pane') || '#fff'; }
+  const trOn = () => tr.classList.contains('on');
+  function tray(on) { if (on === trOn()) return; tr.classList.toggle('on', on); rc.setAttribute('aria-expanded', on); if (!on) { setTimeout(() => { if (!trOn()) tr.textContent = ''; }, 260); return; }
+    const L = past(); tr.textContent = ''; L.forEach((s, i) => { const b = el('button', '', '<div class="lnPic" aria-hidden="true"></div><span></span>'); b.type = 'button'; b.className = 'lnTh' + (i === sel ? ' sel' : ''); b.lastChild.textContent = i + 1 + '　' + (s.name || '第 ' + (i + 1) + ' 張'); pic(b.firstChild, s, 148, 92); b.onclick = () => { sel === i ? hide() : show(i); mark(); }; tr.append(b); });
+    const m = rc.getBoundingClientRect(), x = phone() ? 10 : m.left; tr.style.cssText = `left:${x}px;bottom:${HH - m.top + 10}px;max-width:${W - x - (phone() ? 10 : 24)}px`; requestAnimationFrame(() => { tr.scrollLeft = 1e5; }); }
+  const mark = () => [...tr.children].forEach((b, i) => b.classList.toggle('sel', i === sel));
+  rc.onclick = () => tray(!trOn());
+  addEventListener('pointerdown', e => { if (trOn() && !(e.target.closest && e.target.closest('#lnTr,#lnRc,#lnBack'))) tray(false); }, true);
+  let rcK = '';
+  function knots() { const L = past(), n = L.length, on = lesson() && n > 0; rc.classList.toggle('on', on); if (!on) { rcK = ''; tray(false); return; }
+    const x = phone() ? 12 : Math.max($('nttBtn') ? 74 : 24, $('board') ? $('board').getBoundingClientRect().left : 74); rc.style.left = x + 'px'; rc.style.top = LY - (phone() ? 19 : 22) + 'px';
+    const s = L[n - 1], k = n + s.key + s.html.length + B.dataset.theme; if (k === rcK) return; rcK = k; rc.querySelector('em').textContent = n + ' 張'; rc.setAttribute('aria-label', '回看剛才的 ' + n + ' 張圖'); const p = rc.querySelector('.lnPic'); pic(p, s, p.clientWidth || 54, p.clientHeight || 34); if (trOn()) { tr.classList.remove('on'); tray(true); } }
   function show(i) { const L = past(), s = L[i]; if (!s) return; if (zoomed) unzoom(); if (sel === i) return; sel = i; const o = $('sbOv').getBoundingClientRect(), bg = getComputedStyle($('sbOv')).backgroundColor, bb = getComputedStyle(B).backgroundColor;
     if (!vf) { vf = el('iframe'); vf.setAttribute('sandbox', 'allow-same-origin'); vf.title = '剛才的圖'; vf.srcdoc = '<!doctype html><html><head></head><body></body></html>'; vf.onload = () => { vf.__ok = 1; paint(); }; view.append(vf); }
     const oh = rt.classList.contains('on') ? 30 : 0; view.style.cssText = `left:${o.left}px;top:${o.top + oh}px;width:${o.width}px;height:${o.height - oh}px;background:${/, 0\)|transparent/.test(bg) ? bb : bg}`;
     const k = Math.min(o.width / s.w, (o.height - oh) / s.h); vf.style.cssText = `width:${s.w}px;height:${s.h}px;left:${(o.width - s.w * k) / 2}px;top:${(o.height - oh - s.h * k) / 2}px;transform:scale(${k})`;
     paint(); view.classList.add('on'); back.style.top = Math.round(o.bottom - 52) + 'px'; back.classList.add('on'); knots(); }
-  function paint() { const s = past()[sel]; if (!vf || !vf.__ok || !s) return; const d = vf.contentDocument; if (!d.__css) { d.__css = 1; try { eng().contentDocument.querySelectorAll('style').forEach(e => d.head.appendChild(d.importNode(e, true))); } catch (e) {} } d.documentElement.className = s.cls; d.body.innerHTML = s.html; }
-  function hide() { if (sel < 0) return; sel = -1; view.classList.remove('on'); back.classList.remove('on'); knots(); }
-  back.onclick = hide;
-  { let dn = false; const at = e => { const g = knotGeo(); show(clamp(Math.round((e.clientX - g.x0) / g.step), 0, g.n - 1)); };
-    kn.addEventListener('pointerdown', e => { dn = true; const g = knotGeo(), i = clamp(Math.round((e.clientX - g.x0) / g.step), 0, g.n - 1); try { kn.setPointerCapture(e.pointerId); } catch (x) {} if (i === sel) { hide(); dn = false; } else at(e); e.stopPropagation(); });
-    kn.addEventListener('pointermove', e => { if (dn) at(e); }); ['pointerup', 'pointercancel'].forEach(t => kn.addEventListener(t, () => { dn = false; })); }
+  function paint() { const s = past()[sel]; if (!vf || !vf.__ok || !s) return; const d = vf.contentDocument; if (!d.__css) { d.__css = 1; try { eng().contentDocument.querySelectorAll('style').forEach(e => d.head.appendChild(d.importNode(e, true))); } catch (e) {} } if (!d.__clr) { d.__clr = 1; const c = d.createElement('style'); c.textContent = 'html.gdS,html.gdS body,html.gdS #stage{background:transparent!important}'; d.head.appendChild(c); } d.documentElement.className = s.cls; d.documentElement.classList.toggle('gdS', H.classList.contains('gd')); d.body.innerHTML = s.html; }
+  function hide() { if (sel < 0) return; sel = -1; view.classList.remove('on'); back.classList.remove('on'); mark(); knots(); }
+  back.onclick = () => { hide(); tray(false); };
 
   /* ---------- 點圖放大 ---------- */
   let zoomed = null; const act = el('div', 'lnAct', '<button type="button" class="lnPill">看不懂</button><button type="button" class="lnPill w">換個畫法</button><button type="button" class="lnPill w">縮回</button>'); B.append(act);
@@ -362,7 +391,7 @@
   /* ---------- 主迴圈：0.4 秒看一次狀態，有變才動 ---------- */
   let sk = '';
   function tick() {
-    if (H.classList.contains('u2off')) return; listenBars();
+    if (H.classList.contains('u2off')) return; listenBars(); navBack();
     const ho = homeOn(); if (home.classList.contains('on') !== ho) { home.classList.toggle('on', ho); if (ho) { shots = []; curKey = ''; hide(); geoK = ''; } kick(); }
     /* 開始聽了、老師還沒開始畫：標題留著，不要變成一片空白 */
     const ask = !ho && live() && !lesson() && !($('idle') && $('idle').classList.contains('off')) && !(window.__mixWaitOn && window.__mixWaitOn()); if (home.classList.contains('ask') !== ask) home.classList.toggle('ask', ask);
