@@ -286,10 +286,21 @@
   R.scope = async p => {
     const sv = el('svg', {}), small = ph(), Wd = Math.min(small ? AW() - 60 : 640, 680), Hd = small ? 230 : 270, x0 = 52, y0 = 14;
     if (/bode|波德|頻率響應/i.test(String(p.preset || p.type || p.circuit || ''))) return R.bode({ ...p, type: p.filter, preset: null });   /* 寫成示波器的波德圖：以前會默默畫成一條正弦波 */
-    const ty = String(p.preset || p.type || p.circuit || ''), Vp = num(p.Vp || p.Vm || p.amp || 10), fq = num(p.f || p.freq || 60) > 0 ? num(p.f || p.freq || 60) : 60, Tp = 1 / fq, Vd = p.Vd != null ? num(p.Vd) : .7, cyc = num(p.cycles || 3);
+    /* 只給振幅、頻率、波形的寫法（signals／waves／channels 或整張一條）：照數字畫；以前這些欄位沒讀，會默默畫成 10 V、60 Hz 的正弦波 */
+    const pk = (o, ...k) => { for (const x of k) if (o[x] != null && o[x] !== '' && typeof o[x] !== 'object') return o[x]; return null; };
+    const hz = o => { const f = pk(o, 'freq', 'frequency', 'hz', 'fq'), f1 = typeof o.f === 'number' || /^\s*[\d.]+\s*[kKM]?(Hz)?\s*$/i.test(String(o.f ?? '')) ? o.f : null, T = pk(o, 'T', 'period'), w = pk(o, 'omega', 'w'); const v = f != null ? num(f) : f1 != null ? num(f1) : T != null ? 1 / num(T) : w != null ? num(w) / (2 * Math.PI) : NaN; return v > 0 && isFinite(v) ? v : NaN; };
+    const va = o => { const v = pk(o, 'amp', 'amplitude', 'A', 'Vp', 'Vm', 'peak', 'V'); if (v != null) return num(v); const pp = pk(o, 'Vpp', 'pp'); if (pp != null) return num(pp) / 2; const rm = pk(o, 'Vrms', 'rms'); return rm != null ? num(rm) * Math.SQRT2 : NaN; };
+    const shp = o => { const w = [o.wave, o.shape, o.waveform, o.type].filter(x => typeof x === 'string').join(' ').toLowerCase(); return /square|方波/.test(w) ? 'q' : /tri|三角/.test(w) ? 't' : /saw|ramp|鋸齒/.test(w) ? 'w' : /\bdc\b|直流/.test(w) ? 'd' : /cos|餘弦/.test(w) ? 'c' : /sin|正弦/.test(w) ? 's' : ''; };
+    const wv = (o, A0, F0) => { const A = isNaN(va(o)) ? A0 : va(o), F = hz(o) || F0, k = shp(o) || 's', off = pk(o, 'offset', 'dc', 'bias') != null ? num(pk(o, 'offset', 'dc', 'bias')) : 0, ph0 = pk(o, 'phase', 'phi') != null ? num(pk(o, 'phase', 'phi')) / 360 : 0; return k === 'd' ? () => A + off : t => { const u = F * t + ph0, r = ((u % 1) + 1) % 1; return off + A * (k === 'q' ? (r < .5 ? 1 : -1) : k === 't' ? (r < .25 ? 4 * r : r < .75 ? 2 - 4 * r : 4 * r - 4) : k === 'w' ? 2 * r - 1 : Math.sin(2 * Math.PI * (u + (k === 'c' ? .25 : 0)))); }; };
+    const Lw = [p.signals, p.waves, p.channels, p.traces, p.items, p.curves].map(arr).find(L => L.length) || [], isEq = q => ['v', 'expr', 'fn', 'eq', 'y'].some(k => typeof q[k] === 'string' && /[a-z(]/i.test(q[k])) || typeof q.f === 'string' && /[a-z]\w*\s*\(|\bt\b/i.test(q.f);
+    const plain = Lw.length > 0 && Lw.every(q => q && typeof q === 'object' && !isEq(q) && (!isNaN(va(q)) || !isNaN(hz(q)) || shp(q))), solo = !Lw.length && !/half|full|bridge|filter|ripple|cap|clip|limit|pwm|rc|phase/i.test(String(p.preset || p.type || p.circuit || '')) && !/^am$/i.test(String(p.preset || p.type || '')) && !!shp(p) && p.R == null && p.C == null && p.tau == null;
+    if (plain || solo) { const F0 = hz(p) || Lw.map(q => hz(q)).find(x => x > 0) || 60, L = plain ? Lw : [p], Fs = L.map(q => hz(q) || F0).filter((x, i) => shp(L[i]) !== 'd'), A0 = isNaN(va(p)) ? 1 : va(p);
+      p = { ...p, preset: 'given', type: null, circuit: null, _tr: L.slice(0, 4).map((q, i) => ({ f: wv(q, A0, F0), label: String(q.label ?? q.name ?? (plain ? '' : 'v')), c: col(q.color, i), dash: q.dash })), t: p.t ?? p.tEnd ?? num(p.cycles || 3) / Math.min(...(Fs.length ? Fs : [F0])) }; }
+    const ty = String(p.preset || p.type || p.circuit || ''), Vp = isNaN(va(p)) || !va(p) ? 10 : va(p), fq = hz(p) || 60, Tp = 1 / fq, Vd = p.Vd != null ? num(p.Vd) : .7, cyc = num(p.cycles || 3);
     let tr = [], tEnd = cyc * Tp, note = p.note || '', yl = p.yl || 'v (V)';
     const sinv = t => Vp * Math.sin(2 * Math.PI * fq * t);
-    if (/half/.test(ty)) { tr = [{ f: sinv, label: 'vᵢₙ', c: GRY, dash: 1 }, { f: t => Math.max(0, sinv(t) - Vd), label: 'vₒᵤₜ（半波）', c: BLUE }]; note = note || `二極體只在正半週導通，輸出峰值 = Vp − 0.7 = ${f2(Vp - Vd)} V，頻率仍是 ${fq} Hz`; }
+    if (p._tr) tr = p._tr;
+    else if (/half/.test(ty)) { tr = [{ f: sinv, label: 'vᵢₙ', c: GRY, dash: 1 }, { f: t => Math.max(0, sinv(t) - Vd), label: 'vₒᵤₜ（半波）', c: BLUE }]; note = note || `二極體只在正半週導通，輸出峰值 = Vp − 0.7 = ${f2(Vp - Vd)} V，頻率仍是 ${fq} Hz`; }
     else if (/full|bridge/.test(ty)) { const dd = /bridge/.test(ty) ? 2 * Vd : Vd; tr = [{ f: sinv, label: 'vᵢₙ', c: GRY, dash: 1 }, { f: t => Math.max(0, Math.abs(sinv(t)) - dd), label: 'vₒᵤₜ（全波）', c: BLUE }]; note = note || `兩個半週都翻上來，輸出頻率變 2f = ${2 * fq} Hz，峰值 ≈ ${f2(Vp - dd)} V（${/bridge/.test(ty) ? '橋式經過 2 顆二極體' : '中心抽頭'}）`; }
     else if (/filter|ripple|cap/.test(ty)) { const Rl = num(p.R || 1000), Cc = num(p.C || 470e-6), full = !/half/.test(String(p.rect || 'full')), Vm = Vp - (full ? 2 * Vd : Vd), tau = Rl * Cc; const N = 1200; let v = 0; const arrV = []; for (let i = 0; i <= N; i++) { const t = i / N * tEnd, src = full ? Math.abs(sinv(t)) - 2 * Vd : sinv(t) - Vd; v = Math.max(src, v * Math.exp(-(tEnd / N) / tau)); arrV.push(v); }
       const rect = t => Math.max(0, (full ? Math.abs(sinv(t)) - 2 * Vd : sinv(t) - Vd)); const Vr = Vm / ((full ? 2 : 1) * fq * Rl * Cc);
@@ -299,7 +310,7 @@
     else if (/am/.test(ty)) { const fc = num(p.fc || fq * 10), m = num(p.m != null ? p.m : .5); tEnd = 2 / fq; tr = [{ f: t => Vp * (1 + m * Math.sin(2 * Math.PI * fq * t)) * Math.sin(2 * Math.PI * fc * t), label: `AM 已調波（m = ${m}）`, c: BLUE, fine: 1 }, { f: t => Vp * (1 + m * Math.sin(2 * Math.PI * fq * t)), label: '包絡線＝訊息', c: ORG, dash: 1 }]; note = note || '載波的振幅跟著訊息變；m > 1 會過調變失真'; }
     else if (/rc|square/.test(ty)) { const tau = p.R != null && p.C != null ? num(p.R) * num(p.C) : num(p.tau || Tp / 8); const N = 1200; let v = 0; const arrV = [], sq = t => ((t * fq) % 1) < .5 ? Vp : 0; for (let i = 0; i <= N; i++) { const t = i / N * tEnd; v += (sq(t) - v) * (1 - Math.exp(-(tEnd / N) / tau)); arrV.push(v); } tr = [{ f: sq, label: '方波輸入', c: GRY, dash: 1, step: 1 }, { arr: arrV, label: 'v_C（電容電壓）', c: BLUE }]; note = note || `τ = RC = ${f2(tau)} s：τ 比半週期小就充得滿，大就變成三角波`; }
     else if (/phase/.test(ty)) { const phd = num(p.phase != null ? p.phase : 90); tr = [{ f: sinv, label: p.l1 || 'v', c: BLUE }, { f: t => num(p.Ip || Vp * .7) * Math.sin(2 * Math.PI * fq * t - phd * Math.PI / 180), label: p.l2 || ('i（落後 ' + phd + '°）'), c: ORG }]; note = note || `相位差 ${phd}° ＝ 時間差 ${f2(phd / 360 * Tp * 1000)} ms`; }
-    else tr = arr(p.traces || p.items).slice(0, 4).map((q, i) => { let f; try { const src = String(q.f || q.v || q.expr || 'sin(t)').replace(/\bpi\b/g, 'π'); f = G.tgCompile(src, ['t']); f(0); } catch (e) { f = () => 0; } return { f, label: q.label || '', c: col(q.color, i), dash: q.dash }; });
+    else tr = Lw.slice(0, 4).map((q, i) => { let f; try { let src = String(q.f || q.v || q.expr || q.fn || q.eq || q.y || 'sin(t)').replace(/\bpi\b/g, 'π'); if (!/\bt\b/.test(src)) src = src.replace(/\bx\b/g, 't'); f = G.tgCompile(src, ['t']); f(0); } catch (e) { f = () => 0; } return { f, label: q.label || '', c: col(q.color, i), dash: q.dash }; });
     if (p.t != null || p.tEnd != null) tEnd = num(p.t || p.tEnd);
     if (!tr.length) tr = [{ f: sinv, label: 'v', c: BLUE }];
     const N = 900, data = tr.map(q => { if (q.arr) return q.arr.map((v, i) => [i / (q.arr.length - 1) * tEnd, v]); const out = []; for (let i = 0; i <= N; i++) { const t = i / N * tEnd; let v; try { v = q.f(t); } catch (e) { v = 0; } out.push([t, isFinite(v) ? v : 0]); } return out; });
@@ -311,6 +322,8 @@
       const lg = el('g', { 'data-k': 'sc:l' + i }, sv), lx = x0 + 10 + i * Math.min(230, Wd / tr.length), ly = y0 + Hd + 58; el('line', { x1: lx, x2: lx + 22, y1: ly - 5, y2: ly - 5, stroke: q.c, 'stroke-width': 3, 'stroke-dasharray': q.dash ? '5 4' : null }, lg); txt(lg, q.label, lx + 28, ly, { size: small ? 13 : 14, weight: 700, fill: q.c, anchor: 'start' }); });
     if (note) T(sv, note, x0, y0 + Hd + 86, { size: small ? 13 : 15, fill: INK, weight: 600, anchor: 'start', k: 'sc:n', begin: 1.4 });
     return fin(sv, x0 + Wd + 10, y0 + Hd + 96, -4, 0); };
+
+  ['oscilloscope', 'waveforms', 'signal_waveform'].forEach(k => { if (!R[k]) R[k] = R.scope; });
 
   /* ---------- induction：法拉第電磁感應＋冷次定律。磁鐵真的進出線圈，旁邊磁通量 Φ(t) 和感應電動勢 ε = −N dΦ/dt 同步畫出、
      游標跟著走、檢流計指針跟著 ε 左右擺；ε 由 Φ 數值微分得到（不是背的） ---------- */
