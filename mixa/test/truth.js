@@ -6,6 +6,14 @@ const file = path.resolve(process.argv[2] || path.join(__dirname, '../engine.htm
 
 /* [題目, [要出現的字…]]：字裡的空白不計 */
 const TXT = [
+  [{ kind: 'voltage_divider', V: 12, R: [1000, 2000] }, ['I＝12÷3kΩ＝4mA', 'Vₒᵤₜ＝8V']], [{ kind: 'kvl', V: 10, R: [2, 3] }, ['2A', '4V', '6V']], [{ kind: 'parallel_circuit', V: 12, R: [2, 3, 6] }, ['6A＋4A＋2A＝12A', '等效電阻1Ω']],
+  [{ kind: 'rc_charging', R: 10000, C: 1e-4, V: 5 }, ['10kΩ×100μF＝1s', '63.2%', '95%', '3.16V']], [{ kind: 'rl_circuit', R: 100, L: .5, V: 10 }, ['5ms']], [{ kind: 'wheatstone', R1: 10, R2: 20, R3: 30 }, ['60Ω', '平衡']], [{ kind: 'wheatstone', R1: 10, R2: 20, R3: 30, R4: 50, V: 10 }, ['0.417V', '不平衡']],
+  [{ kind: 'load_line', VCC: 12, RC: 2400, beta: 100, IB: [10, 20, 30] }, ['Q（7.06V，2.06mA）']], [{ kind: 'sampling', f: 5, fs: 6 }, ['不夠', '1Hz']], [{ kind: 'sampling', f: 3, fs: 8 }, ['夠：8大於2×3＝6']], [{ kind: 'sampling', f: 7, fs: 10 }, ['3Hz']], [{ kind: 'adc', bits: 3, Vref: 5 }, ['8階', '0.625V']],
+  [{ kind: 'subnet', ip: '192.168.1.130/26' }, ['255.255.255.192', '192.168.1.128', '192.168.1.191', '62台']], [{ kind: 'subnet', ip: '10.5.77.3/20' }, ['255.255.240.0', '10.5.64.0', '10.5.79.255', '4,094台']],
+  [{ kind: 'huffman', freq: { A: 45, B: 13, C: 12, D: 16, E: 9, F: 5 } }, ['平均2.24位元']], [{ kind: 'lcs', a: 'AGGTAB', b: 'GXTXAYB' }, ['GTAB', '長度4']], [{ kind: 'edit_distance', a: 'kitten', b: 'sitting' }, ['最少3步']],
+  [{ kind: 'knapsack', W: 7, items: [{ w: 1, v: 1 }, { w: 3, v: 4 }, { w: 4, v: 5 }, { w: 5, v: 7 }] }, ['最值錢9', '（重7）']], [{ kind: 'matrix_multiply', A: [[1, 2, 3], [4, 5, 6]], B: [[7, 8], [9, 10], [11, 12]] }, ['58', '64', '139', '154']], [{ kind: 'matrix_multiply', A: [[1, 2]], B: [[1, 2]] }, ['不能乘']],
+  [{ kind: 'avl', data: [3, 1, 2] }, ['LR型']], [{ kind: 'mux', inputs: 4, select: '10' }, ['第2條輸入']], [{ kind: 'decoder', n: 3, value: 5 }, ['Y5＝1', '輸入101']], [{ kind: 'counter', bits: 3, mod: 5 }, ['模5計數器']], [{ kind: 'shift_register', input: '1011' }, ['1101']],
+  [{ kind: 'caesar', text: 'XYZ', shift: 3 }, ['A→D', 'XAYBZC']], [{ kind: 'network_topology', type: 'mesh', n: 5 }, ['10條線']],
   [{ kind: 'truth_table', expr: "F=AB'+CD" }, ['Σm(3, 7, 8, 9, 10, 11, 15)', 'CD ＋ AB′']], [{ kind: 'truth_table', expr: 'A XOR B' }, ['Σm(1, 2)']], [{ kind: 'truth_table', gate: 'NAND' }, ['Σm(0, 1, 2)']], [{ kind: 'truth_table', expr: "(A+B)(A'+C)" }, ['Σm(2, 3, 5, 7)']],
   [{ kind: 'kmap', minterms: [0, 2, 5, 7, 8, 10, 13, 15] }, ["B'D'", 'BD']], [{ kind: 'kmap', vars: 'ABC', minterms: [3, 5, 6, 7] }, ['BC', 'AC', 'AB']], [{ kind: 'kmap', vars: 'ABCD', minterms: [1, 3, 7, 11, 15], dc: [0, 2, 5] }, ['CD']],
   [{ kind: 'full_adder', a: 1, b: 1, cin: 1 }, ['和 S＝1', '進位＝1']], [{ kind: 'full_adder', a: 1, b: 0, cin: 0 }, ['和 S＝1', '進位＝0']], [{ kind: 'seven_segment', value: 7 }, ['a、b、c', '0111']],
