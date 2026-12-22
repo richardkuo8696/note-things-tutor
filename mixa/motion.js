@@ -148,5 +148,8 @@
     document.querySelectorAll('body *').forEach(e => { if (e instanceof HTMLElement && floating(e) && vis(e)) shown.add(e); });
     mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ['class', 'style', 'hidden', 'open'] });
   }
-  if (document.body) setTimeout(boot, 0); else document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 0));
+  /* 開啟時整頁還蓋著（html.ntBoot），十幾支程式輪流加元件，每一批都要重算整頁樣式才知道有沒有浮出來 → 平板開啟多花約 0.7 秒，卻沒人看得到。
+     等開啟畫面淡入後才開始盯。 */
+  const wait = () => document.documentElement.classList.contains('ntBoot') && performance.now() < 9000 ? setTimeout(wait, 120) : boot();
+  if (document.body) setTimeout(wait, 0); else document.addEventListener('DOMContentLoaded', () => setTimeout(wait, 0));
 })();
