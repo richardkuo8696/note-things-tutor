@@ -830,6 +830,8 @@
       if (p.cap) seen.add(String(p.cap).trim()); pick(p, 0); if (e && e.words) words.splice(0, 9, ...e.words); if (!words.length) words.push(...kv(p));
       if (words.length) { try { node = await R.text({ src: words }); } catch (e2) { node = null; } }
       if (!node) { node = document.createElement('div'); node.className = 'err'; node.style.cssText = 'width:40px;height:20px'; } }
+    /* 只叫了圖名、什麼資料都沒給，畫出來是空的：改畫課本上的標準例子並寫明（mixa/samples.js） */
+    if (SB.sample && (!node || !node.querySelector || !node.querySelector(INKED))) { const q = SB.sample(p); if (q) try { const n = await drawP(q), svg = n && n.tagName && n.tagName.toLowerCase() === 'svg'; if (n && (String(n.textContent || '').trim() || n.querySelector(INKED))) { const b = document.createElement('div'), t = document.createElement('div'); if (svg) { node = n; p = { ...q, title: q.title ? q.title + '（例子）' : '示範用的例子' }; } else { t.textContent = '這是示範用的例子'; t.style.cssText = 'font-size:18px;line-height:1.4;margin-top:8px;color:#5d5d66;text-align:center'; b.style.cssText = 'display:inline-block'; b.append(n, t); node = b; p = q; } } } catch (e) { console.warn('sample', p.kind, e); } }
     /* 認得的種類但欄位名稱對不上：以前是一張空白卡片（沒有報錯）→ 把內容收出來寫成文字 */
     if (node && p.kind !== 'kin' && node.querySelector && !String(node.textContent || '').trim() && !node.querySelector(INKED) && !/^(img|canvas|image)$/i.test(node.tagName)) { const L = gist(p); SB.issues.push({ kind: 'empty', panel: p.id, msg: p.kind + ' 畫出來是空的，改寫成文字' }); if (L.length) try { node = await R.text({ kind: 'text', id: p.id, src: L }); } catch (e) { } else { node = document.createElement('div'); node.className = 'err'; node.style.cssText = 'width:40px;height:20px'; } /* 連一個字都沒有：整塊拿掉，不留空框 */ }
     /* 內容對不上：老師寫的字一個都沒出現在圖上，代表這個元件沒讀到資料、畫的是預設範例（人物介紹畫成化學反應能量圖）→ 改用文字，錯的圖比沒有圖更糟 */
@@ -1521,5 +1523,5 @@
     return out;
   };
   mermaid.initialize({ startOnLoad: false, theme: 'base', sequence: { actorMargin: 90, messageMargin: 32, wrap: true, width: 190, messageFontSize: 20, actorFontSize: 20, noteFontSize: 19, mirrorActors: false, boxMargin: 8 }, themeCSS: '.messageText,.labelText,.loopText,.edgeLabel{paint-order:stroke;stroke:#fff;stroke-width:6px;stroke-linejoin:round}', flowchart: { htmlLabels: false, curve: 'basis' }, themeVariables: { primaryColor: '#e8effb', primaryBorderColor: '#abc4ef', primaryTextColor: '#1d1d22', lineColor: '#5a6472', secondaryColor: '#fcebe2', tertiaryColor: '#e3f2e8', fontSize: '19px', fontFamily: 'Noto Sans CJK TC, sans-serif' }, securityLevel: 'strict' });
-  SB._render = renderPanel; window.__sbReady = true;
+  SB._render = renderPanel; SB._tidy = p => numIn(tidy(p)); window.__sbReady = true;
 })();
