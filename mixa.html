@@ -279,7 +279,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1822）
+/* Note Things Beta：三段式語音轉接層（build 1222.1832）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -19948,7 +19948,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     /* App 外框裡：風格統一在筆記設定調，學習頁左欄的主題鍵收掉；自訂風格的底色、首頁光暈、強調色 */
     'html.u2shell body.ui2 #rail button[title=主題]{display:none!important}',
     /* 自訂顏色沒有 skin.js 那份風格表：選單、設定、麥克風要跟著他選的紙色和重點色，不要灰黑或死白 */
-    'html[data-u2look=custom] body.ui2[data-theme]{--pane:var(--u2s1)!important;--surf:var(--u2s1)!important;--railbg:var(--u2s1)!important;--ctl-bg:var(--u2s2)!important;--ctl-bg-h:var(--u2s1)!important;--line:var(--u2hair)!important;--ink:var(--u2ink)!important;--c-ink:var(--u2ink)!important;--mut:var(--u2mut)!important;--accent:var(--u2acc)!important;--on-accent:var(--u2on)!important}' +
+    'html[data-u2look=custom] body.ui2[data-theme]{--pane:var(--u2s1)!important;--surf:var(--u2s1)!important;--railbg:var(--u2s1)!important;--ctl-bg:var(--u2s2)!important;--ctl-bg-h:var(--u2s1)!important;--line:var(--u2hair)!important;--ink:var(--u2ink)!important;--c-ink:var(--u2ink)!important;--mut:color-mix(in srgb,var(--u2ink) 72%,var(--u2s1))!important;--accent:var(--u2acc)!important;--on-accent:var(--u2on)!important}' +
     'html[data-u2look] body.ui2{background:var(--u2bg)!important}html[data-u2look] body.ui2 #idle{background:transparent!important}',
     'html[data-u2look] #u2Aur i:nth-child(1){background:radial-gradient(closest-side,var(--u2c1),transparent)!important}html[data-u2look] #u2Aur i:nth-child(2){background:radial-gradient(closest-side,var(--u2c2),transparent)!important}html[data-u2look] #u2Aur i:nth-child(3){background:radial-gradient(closest-side,var(--u2c3),transparent)!important}',
     'html[data-u2look] body.ui2 #idle h1::after,html[data-u2look] body.ui2 .ntTitle::after{background:var(--u2acc)!important}',

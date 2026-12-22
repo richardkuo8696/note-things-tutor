@@ -111,7 +111,7 @@ t = rep(t, "function apply(){readEnv();const m=", "function apply(){const fq=V15
 t = rep(t, "try{document.documentElement.style.setProperty('--v15tr',(m?V15.topRes():0)+'px');}catch(e){}", "const tr=()=>{try{document.documentElement.style.setProperty('--v15tr',(m?V15.topRes():0)+'px');}catch(e){}};if(!fq)tr();", 'app 版面先換 4')
 t = rep(t, "B.classList.toggle('v15land',m&&land);", "B.classList.toggle('v15land',m&&land);if(fq)tr();", 'app 版面先換 5')
 t = rep(t, "if(k!==lastKey){lastKey=k;try{dispatchEvent(new Event('resize'));}catch(e){}}}", "if(k!==lastKey){lastKey=k;if(!V15.fitQ)try{dispatchEvent(new Event('resize'));}catch(e){}}}", 'app 版面先換 2')
-open(os.path.join(ROOT, 'app-learn.html'), 'w', encoding='utf-8').write(split(root_vars.hold(root_vars.early_keyframes(root_vars.body_has(root_vars.apply(add_tutor(t, 'learn'), root_vars.LEARN)))), 'learn'))
+open(os.path.join(ROOT, 'app-learn.html'), 'w', encoding='utf-8').write(split(root_vars.hold(root_vars.size_media(root_vars.early_keyframes(root_vars.body_has(root_vars.apply(add_tutor(t, 'learn'), root_vars.LEARN))))), 'learn'))
 
 # 筆記頁（12/20 Richard：右下角 AI 球點一下就開下方對話框直接問；不要長按選單（搜尋、框選）；走學習頁同一台伺服器、模型用 Sonnet 5.6）
 # 根本原因：筆記的 AI（window.claude.use("sample")）只在 localStorage 有 nqp:key 時才存在，網頁版又不能再有金鑰 → 對話框根本不會出現。
@@ -259,12 +259,12 @@ n = rep(n, 'const x = clamp(ctr[0] - w / 2, 0, W - w), y = clamp(ctr[1] - h / 2,
       if (!opt?.sr) { const B = blocksOf(G.page).map((b) => [b.x * W, b.y * Hh, (b.x + b.w) * W, (b.y + (b.h || 0)) * Hh]); for (const s of G.page.strokes || []) { let a = 1e9, t = 1e9, r = -1e9, b = -1e9; for (const q of s.points || []) { a = Math.min(a, q.x); r = Math.max(r, q.x); t = Math.min(t, q.y); b = Math.max(b, q.y); } if (r > -1e9) B.push([a, t, r, b]); }
         const bad = (Y) => B.some((b) => b[0] < x + w && b[2] > x && b[1] < Y + h + 8 && b[3] > Y - 8);
         if (bad(y)) { let ok = null; const w0 = w, h0 = h, y0 = y; for (const k of [1, 0.8, 0.65, 0.5]) { w = w0 * k; h = h0 * k; x = clamp(ctr[0] - w / 2, 0, W - w); for (let d = 0; d < Hh && ok == null; d += 12) ok = [y0 + d, y0 - d].find((Y) => Y >= 8 && Y + h <= Hh - 8 && !bad(Y)) ?? null; if (ok != null) break; } if (ok == null) { w = w0; h = h0; x = clamp(ctr[0] - w / 2, 0, W - w); } if (ok != null) { y = ok; const sy = G.toS(0, y)[1]; if (sy < 90 || sy + h * G.s > innerHeight - 90) try { ed.panBy(0, Math.max(90, (innerHeight - h * G.s) / 2) - sy); } catch (_) {} } } }''', 'app 圖片找空位')
-open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(split(root_vars.hold(root_vars.early_keyframes(n)), 'notes'))
+open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(split(root_vars.hold(root_vars.size_media(root_vars.early_keyframes(n))), 'notes'))
 
 # 手機正式版（tw.richard.v15，android-v15 外殼的 assets/index.html）：MIX A 原樣＋老師聲音走媒體音量
 m = late_mathjax(R('mixa.html'))
 j = m.find('<head>') + len('<head>')
-open(os.path.join(ROOT, 'app-phone.html'), 'w', encoding='utf-8').write(root_vars.hold(root_vars.early_keyframes(root_vars.body_has(root_vars.apply(add_tutor(m[:j] + MEDIA + m[j:], 'phone'), root_vars.LEARN)))))
+open(os.path.join(ROOT, 'app-phone.html'), 'w', encoding='utf-8').write(root_vars.hold(root_vars.size_media(root_vars.early_keyframes(root_vars.body_has(root_vars.apply(add_tutor(m[:j] + MEDIA + m[j:], 'phone'), root_vars.LEARN))))))
 
 # 外框
 sh = vg['icons'](R('v5/shell.html'))

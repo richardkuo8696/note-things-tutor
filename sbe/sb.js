@@ -797,7 +797,12 @@
     return p; }
   /* 種類不認得、又一個字都沒寫的面板：以前整格不見，畫面全白。改放這一格正在講的重點（那句話的第一小句） */
   const sayKey = p => { const F = (SB._spec && SB._spec.frames || []).find(f => f && f.show && Object.entries(f.show).some(([k, v]) => k === p.id || v === p)), t = F && String(F.title || F.say || '').replace(/\$[^$]*\$/g, '').split(/[。！？!?；;\n]/)[0].trim(); if (!t) return ['']; const c = t.split(/[，,：:]/); let o = c[0]; for (let i = 1; i < c.length && (o + c[i]).length < 22; i++) o += '，' + c[i]; return [o.slice(0, 34)]; };
+  /* 文字欄位寫成 true（老師以為是開關）：當作沒寫，用元件自己的字。不清掉的話圖上會印「true」，
+     formula:true 還會被當成函數 f＝true，圓的面積畫成積分。立體圖的 formula:true 是真的開關，留著 */
+  const FLAGTXT = ['title', 'note', 'label', 'unit', 'caption', 'formula', 'xlabel', 'ylabel', 'indicator'];
+  const flagIn = p => { if (!p || typeof p !== 'object') return p; const bad = FLAGTXT.filter(t => p[t] === true && !(t === 'formula' && /^(solid|cube|rubik|blocks|fold|cylinder|cone|sphere|prism|pyramid|cuboid|frustum)$/.test(p.kind))); if (!bad.length) return p; const q = { ...p }; bad.forEach(t => delete q[t]); return q; };
   async function renderPanel0(p) {
+    p = flagIn(p);
     if (p && p.kind !== 'kin' && p.kind !== 'svg') p = halfAll(p);
     p = tidy(p);
     p = numIn(p);
