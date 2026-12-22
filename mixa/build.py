@@ -408,6 +408,9 @@ def page():
     # 就當成重複丟掉，還回報 ok → 老師以為教過了，那段既沒畫也沒聲音。語音同步時一段圖＝一段講解，所以改成兩句幾乎一樣（兩邊都 85% 以上相同）才擋
     s = sub1(s, "&&V15.reqSim(req,V15.lastReq)>=0.5))", "&&(LSG('mixa_sync')!=='0'&&window.__mixHub?V15.reqSame(req,V15.lastReq):V15.reqSim(req,V15.lastReq)>=0.5)))", '接著教不誤擋')
     s = sub1(s, "setTimeout(()=>rej(new Error('aec timeout')),2500);});", "setTimeout(()=>rej(new Error('aec timeout')),2500);});got.catch(()=>{});", '取消到一半時不要留下未處理的錯誤')
+    # 12/22 夜：開課時科目判斷（約 1 秒）會重建底下的舊畫板，畫板是空的就叫出「今天想搞懂什麼？」；它晚 0.2 秒才出現，第一格剛好已經上來 → 首頁標題疊在後面，
+    # 4 秒後分鏡以為回到首頁就把自己收掉，圖整個不見。上課中只要分鏡還在畫面上，就不准叫出首頁
+    s = sub1(s, "show(){if(shown)return;try{if(window.__mixWaitOn&&window.__mixWaitOn())return;}catch(e){}", "show(){if(shown)return;try{if(window.__mixWaitOn&&window.__mixWaitOn())return;if(document.body.classList.contains('live')&&window.__mixShowing&&window.__mixShowing())return;}catch(e){}", '上課中不跳回首頁標題')
     s = sub1(s, "V15.reqSim=(a,b)=>{", "V15.reqSame=(a,b)=>{const f=t=>String(t||'').replace(/[\\s，。；：、,.;:]/g,'');a=f(a);b=f(b);if(!a||!b)return false;if(a===b)return true;if((a.match(/\\d+|[一二三四五六七八九十上中下左右正負]/g)||[]).join()!==(b.match(/\\d+|[一二三四五六七八九十上中下左右正負]/g)||[]).join())return false;const g=t=>{const o=new Set();for(let i=0;i+1<t.length;i++)o.add(t.slice(i,i+2));return o;};const A=g(a),B=g(b);let k=0;A.forEach(x=>{if(B.has(x))k++;});return k/Math.max(1,A.size,B.size)>=0.85;};\nV15.reqSim=(a,b)=>{", '幾乎一樣才算重複')
     # 簡轉繁表 S2T 宣告在 App 的 __main 函式裡面，語音 bridge 的 s2t() 找 window.S2T 找不到，就原樣放行 → 千問聽寫的簡體字直接顯示、送給老師（12/20 截圖「档案之类」）
     s = sub1(s, "let cats=store.getJ('cats',[]),cur=null;", "window.S2T=S2T;let cats=store.getJ('cats',[]),cur=null;", '簡轉繁表給語音 bridge 用')
