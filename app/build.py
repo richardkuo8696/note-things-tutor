@@ -49,6 +49,7 @@ WAIT1 = ("const WAIT=window.__lnGlow?window.__lnGlow({dark:()=>dkNow().dark,off:
 
 
 def add_tutor(h, page):
+    h = rep(h, "open('筆記',notes().length+' 份')", "open('課堂重點',notes().length+' 份')", 'app 課堂重點標題')   # 選單叫「課堂重點」，打開也要叫同一個名字
     if h.count(WAIT0) != 1:
         sys.exit('app/build.py: 思考中動畫 WAIT 不是一個（mixa/mix-voice.js 改過，一條線的光暈要跟著改）')
     h = h.replace(WAIT0, WAIT1).replace('<head>', '<head>' + GLOW, 1)
