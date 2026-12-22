@@ -119,9 +119,10 @@
   html.lnN section[class*="_thread_"] [class*="_error_"]{display:flex!important;align-items:center;justify-content:space-between;gap:14px;background:var(--gdF)!important;color:var(--gdInk)!important;border-radius:18px!important;padding:10px 10px 10px 16px!important;min-height:44px;font-size:15px!important;line-height:1.5!important}
   html.lnN .lnRe{all:unset;box-sizing:border-box;flex:none;height:44px;padding:0 20px;border-radius:22px;background:var(--gdM);box-shadow:var(--gdMs);color:var(--gdOn);font-size:15px;font-weight:600;display:grid;place-items:center;cursor:pointer;transition:scale .16s}html.lnN .lnRe:active{scale:.95}
   html.lnN #ntTell#ntTell{top:calc(var(--lnH,64px) + 12px)}   /* 連線提示放工具列下面，不蓋住工具 */
-  /* 筆、螢光筆、橡皮擦的面板開在按的那顆鍵正下方，不用把手移到畫面中間（--lnAx 在 axis()） */
+  /* 筆、螢光筆、橡皮擦的面板開在按的那顆鍵正下方，「⋯」裡選的接在選單那一側，不用把手移到畫面中間（--lnAx 在 axis()） */
   html.lnN.lnAx aside[class*="_sheet_"]:not([data-side=left]):not([data-side=right]){left:var(--lnAx)!important;right:auto!important;transform-origin:50% 0!important}
-  @media(min-width:900px){html.lnN.lnAxR:has(aside[class*="_sheet_"]:not([data-side])) #nqToast#nqToast#nqToast,html.lnN.lnAxR:has(aside[class*="_sheet_"]:not([data-side])) [class*="_toast_"][class*="_toast_"]{left:30%!important}}
+  html.lnN.lnAxR:has(aside[class*="_sheet_"]:not([data-side=left]):not([data-side=right])) #nqAI#nqAI{opacity:0!important;pointer-events:none!important}   /* 長面板會碰到右下角的圓鍵：開著時先讓開 */
+  @media(min-width:900px){html.lnN.lnAxR:has(aside[class*="_sheet_"]:not([data-side=left]):not([data-side=right])) #nqToast#nqToast#nqToast,html.lnN.lnAxR:has(aside[class*="_sheet_"]:not([data-side=left]):not([data-side=right])) [class*="_toast_"][class*="_toast_"]{left:30%!important}}
   html.lnN aside[class*="_sheet_"][data-nq-pen]:not([data-side=left]):not([data-side=right]){width:min(404px,calc(100vw - 24px))!important;max-width:none!important}
   html.lnN aside[class*="_sheet_"] h2{font-size:18px!important;font-weight:650!important}
   html.lnN aside[class*="_sheet_"] [class*="_presets_"]{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;overflow:visible!important;margin:0!important;padding:0!important}
@@ -296,7 +297,8 @@
       const p = b.cloneNode(false); p.className = b.className + ' lnPut'; p.textContent = '放到筆記'; p.onclick = async () => { const s = r.text; if (/[$\\]/.test(s) && window.__nqPx) { p.disabled = true; try { await window.__nqPx.load(); } catch (e) {} p.disabled = false; } /* 數學式先載好排版，高度才量得準；紙上會畫成真正的式子 */ const c = D.querySelector('button[aria-label="隱藏 AI 對話"]'); if (c) c.click(); setTimeout(() => window.__nqTextBox(s.trim()), 260); }; b.before(p); requestAnimationFrame(() => p.scrollIntoView({ block: 'nearest' })); }); }
 
   /* 工具面板的位置：記住最後按的是工具列哪一顆。別處的按鍵（例如設定）開的面板維持置中 */
-  D.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b || b.closest('aside,#nqMoreM,#nqSw')) return; const r = b.getBoundingClientRect(), H = D.documentElement, on = /^(?:筆(?!記)|螢光筆|橡皮擦|套索)/.test(b.getAttribute('aria-label') || '') && r.top < 140 && innerWidth > 460;
+  D.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!e.isTrusted || !b || b.closest('aside,#nqMoreM,#nqSw')) return;   /* 選單會代按藏起來的鍵，不算 */
+    const r = b.getBoundingClientRect(), H = D.documentElement, on = (b.id === 'nqMore' || /^(?:筆(?!記)|螢光筆|橡皮擦|套索)/.test(b.getAttribute('aria-label') || '')) && r.top < 140 && innerWidth > 460;
     H.classList.toggle('lnAx', on); H.classList.toggle('lnAxR', on && r.left > innerWidth / 2); if (on) H.style.setProperty('--lnAx', Math.round(Math.max(214, Math.min(innerWidth - 214, r.left + r.width / 2))) + 'px'); }, true);
 
   /* 筆記 AI 出錯時給學生看的話；第二個值＝能不能重送 */
