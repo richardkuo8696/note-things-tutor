@@ -219,6 +219,10 @@ n = rep(n, '看九款預覽', '看預覽', 'app 講義排版 字')
 n = rep(n, 'ta.id = "nqTxEd"; ta.value = fresh ? "" : b.text;', 'ta.id = "nqTxEd"; { const m = /^#?([\\da-f]{2})([\\da-f]{2})([\\da-f]{2})/i.exec(pg.paper?.color || "#fff"), dk = m && 0.3 * parseInt(m[1], 16) + 0.59 * parseInt(m[2], 16) + 0.11 * parseInt(m[3], 16) < 128; ta.style.color = dk ? "#ececf0" : "#26262b"; } ta.value = fresh ? "" : b.text;', 'app 文字方塊字色')
 # 輸入列只寫你要做的事，不寫模型名
 n = rep(n, '`問 Claude（直接送出：解圈選的題目）`:`問 Claude（直接送出：解這一頁）`:`問 Claude`', '`問圈起來的這題`:`問這一頁`:`問老師`', 'app 筆記輸入列')
+n = rep(n, 'name:`sparkle`,size:18}),`Claude`]', 'name:`sparkle`,size:18}),`老師`]', 'app 筆記對話標題')
+# AI 筆的小卡：以前答案不是數字時只寫「沒有數字，按完整看回答」，要多按一下才看得到。改成沒有數字就直接放回答，那顆切換鍵也不用出現
+n = rep(n, 'glow.classList.toggle("busy", busy && !t); glow.classList.toggle("full", glowFull);\n    const n = numOf(t); gNum.textContent = busy && !t ? "Claude 正在算…" : glowFull ? (n ? "答案：" + n : "") : (n || "（沒有數字，按「完整」看回答）");',
+        'glow.classList.toggle("busy", busy && !t);\n    const n = numOf(t), full = glowFull || !!t && !n; glow.classList.toggle("full", full); $("ngMode").hidden = !n; $("ngMode").style.display = n ? "" : "none"; gNum.textContent = busy && !t ? "老師在看…" : full ? (n ? "答案：" + n : "") : n;', 'app AI 筆沒有數字')
 open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(split(root_vars.hold(root_vars.early_keyframes(n)), 'notes'))
 
 # 手機正式版（tw.richard.v15，android-v15 外殼的 assets/index.html）：MIX A 原樣＋老師聲音走媒體音量
