@@ -134,6 +134,17 @@ const Q = [
   ['heat_exchanger', { Th_in: 100, Th_out: 60, Tc_in: 20, Tc_out: 50, flow: 'parallel' }, ['33.66']],
   ['pipe_flow', { D: 0.05, v: 2 }, ['100,000', '3.93', '紊流']],
   ['rankine_cycle', { h1: 192, h2: 195, h3: 3231, h4: 2115 }, ['36.7%']],
+  /* 第 24 輪：資工、統計、心理、藝術、健康 */
+  ['deadlock', {}, ['互相等', '循環等待']], ['cache_mapping', { type: 'direct', blocks: 8, address: 13 }, ['餘 5', '標籤 1']],
+  ['regex', { pattern: 'a*b' }, ['出現 0 次以上', 'aaab'], ['電話', '09']],
+  ['recursion_tree', { f: 'T(n)=2T(n/2)+n' }, ['O(n log n)', 'n/4'], ['fib']], ['recursion_tree', { f: 'T(n)=3T(n/2)+n' }, ['2.25n', '1.58']], ['master_theorem', { a: 2, b: 2, d: 2 }, ['O(n²)']],
+  ['hamming_code', { data: '1011' }, ['0110011']], ['hamming_code', { received: '0110111' }, ['第 5 位錯了', '0110011']], ['parity', { bits: '1011001' }, ['10110010']], ['parity', { bits: '1011', type: 'odd' }, ['補 0']],
+  ['perceptron', { weights: [0.5, -0.4], bias: 0.1, inputs: [1, 0] }, ['＝ 0.6', '輸出 1']], ['decision_tree', { root: '天氣' }, ['濕度高？', '不打']],
+  ['t_test', { mean1: 80, mean2: 75, s1: 5, s2: 6, n1: 20, n2: 20 }, ['2.863', '2.024', '0.0068', '拒絕'], ['2.1，']], ['t_test', { mean: 52, mu0: 50, sd: 6, n: 16 }, ['1.333', '2.131', '不能拒絕']],
+  ['anova', { groups: [[5, 6, 7], [8, 9, 10], [4, 5, 6]] }, ['F ＝ 13', '0.0066']], ['central_limit', {}, ['中央極限定理', '抽 30 個']],
+  ['operant_conditioning', {}, ['負增強', '正懲罰']], ['memory_model', {}, ['長期記憶']], ['forgetting_curve', {}, ['第 1、3、7、15 天']], ['piaget', {}, ['前運思期']],
+  ['golden_ratio', {}, ['1.618']], ['rule_of_thirds', {}, ['交叉點']], ['heart_rate_zones', { age: 20 }, ['120～140', '＝ 200'], ['心房']], ['bmi', { height: 170, weight: 65 }, ['22.5', '正常範圍']],
+  ['food_plate', {}, ['全穀雜糧']], ['cpr', {}, ['100～120']], ['basketball_court', {}, ['6.75']], ['baseball_field', {}, ['游擊手']], ['income_statement', { revenue: 500, cogs: 300, expenses: 100, tax: 20 }, ['＝ 80', '16%']],
 ];
 (async () => {
   const b = await chromium.launch(), bad = [];
