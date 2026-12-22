@@ -4,7 +4,7 @@
    筆或游標靠近，那一側的光會湧過去；點一下，光從手指的位置盪到邊框。
    光在按鈕後面，不會把按鈕染色。只用一張低解析度的 WebGL 畫布（放大後自然柔和），顏色跟著風格固定（深色＝金、淺色＝紅）。
    boot.js 把正式版的 const WAIT=(()=>{…})() 換成優先用這裡；找不到就照舊用正式版的動畫。
-   介面跟正式版的 WAIT 一樣：start()／end()／on()。 */
+   介面跟正式版的 WAIT 一樣：start()／end()／on()；什麼時候亮由下面的 tick() 決定。 */
 window.__lnGlow = env => {
   'use strict';
   const HUE = { light: [255, 62, 38], dark: [255, 184, 56], paper: [236, 132, 28], sepia: [214, 116, 36], mint: [0, 200, 158], matcha: [128, 190, 30], ocean: [20, 132, 255], sakura: [255, 84, 142], lavender: [146, 92, 255], nordic: [52, 146, 226], contrast: [255, 62, 38], midnight: [255, 184, 56], chalk: [255, 220, 110], forest: [38, 200, 96], blueprint: [60, 156, 255], aurora: [40, 236, 190], coffee: [230, 130, 40], sunset: [255, 112, 40], neon: [255, 40, 204], oled: [255, 184, 56] };
@@ -32,7 +32,7 @@ void main(){
   float z=(h2(gl_FragCoord.xy+fract(T))-.5)/200.;e=clamp(e+z*step(.004,e),0.,1.);
   gl_FragColor=D>.5?vec4(col*e,e*.6):vec4(col*e,e);
 }`;
-  let cv = null, gl = null, U = null, raf = 0, t0 = 0, off = 0, kill = 0, fin = 0, th = null, RM = false, lis = false, ptr = null, mz = 0, taps = [], dead = false;
+  let cv = null, gl = null, U = null, raf = 0, t0 = 0, off = 0,  fin = 0, th = null, RM = false, lis = false, ptr = null, mz = 0, taps = [], dead = false;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), io = x => x < .5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2;
   const pick = () => { let k = '', d = false; try { k = document.documentElement.dataset.ntskin || ''; } catch (e) {} try { d = !!env.dark(); } catch (e) {} if (!HUE[k]) k = d ? 'dark' : 'light'; return { k, h: HUE[k].map(v => v / 255), d }; };
   function make() {
@@ -62,20 +62,39 @@ void main(){
     gl.uniform3fv(U.H, th.h); gl.uniform3f(U.M, ptr ? ptr.x : 0, ptr ? ptr.y : 0, RM ? 0 : mz); gl.uniform3fv(U.K, K); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   let lineYv = 0, tP = 0;
-  function stop() { cancelAnimationFrame(raf); raf = 0; clearTimeout(kill); clearTimeout(fin); off = 0; listen(false); taps = []; if (cv) cv.style.display = 'none'; }
+  function stop() { cancelAnimationFrame(raf); raf = 0; clearTimeout(fin); off = 0; listen(false); taps = []; if (cv) cv.style.display = 'none'; }
+  function show() {
+    if (!cv) { try { make(); } catch (e) { gl = null; dead = true; console.warn('[line] glow', e); } }
+    try { env.hideIdle(); } catch (e) {}
+    th = pick(); try { RM = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    clearTimeout(fin); off = 0; ptr = null; mz = 0; taps = []; lineYv = lineY(); t0 = performance.now(); cv.style.display = 'block'; if (dead) { soft(); cv.style.opacity = 1; } listen(true); cancelAnimationFrame(raf); raf = requestAnimationFrame(draw);
+    try { env.log('MIX A', '思考光暈亮起（' + th.k + '）'); } catch (e) {}
+  }
+  function hide(why) { if (!raf || off) return; off = performance.now(); if (dead) cv.style.opacity = 0; clearTimeout(fin); fin = setTimeout(stop, 660); try { env.log('MIX A', '思考光暈收起（' + why + '）'); } catch (e) {} }
+
+  /* ---------- 什麼時候亮（12/22 Richard：思考中就亮、思考完就收，不要來回好幾次） ----------
+     正式版是「事件一來就開、一來就關」：你講到一半稍微停頓，系統就先搶著想（還沒確認你講完）→ 亮；你接著講，搶先的作廢 → 滅。
+     一句話停幾次就閃幾次；兩句合成一題重想時也會滅了又亮。
+     這裡不聽那些事件，改看回合的真實狀態，一題只亮一次：
+     亮＝確認你講完了（不是搶先的回合）而且老師還沒開口。
+     收＝第一張圖出來，或老師開始講（只是先說「等一下」就繼續亮著等圖），或回合真的停了 0.6 秒以上。 */
+  let doneT = null, idle0 = 0, on0 = 0;
+  const lit = () => !!raf && !off;
+  function tick() {
+    if (window.__mixWait !== noop) window.__mixWait = noop;   /* 舊的開關事件一律不理 */
+    const now = performance.now(), L = window.__triLive, T = L && L.readyState < 2 ? L.turn : null;
+    const run = !!T && !T.over && !T.cut && T !== doneT, talk = run && T.firstAudio && !(T.lat && T.lat.ack);
+    if (!lit()) { if (run && !talk && !T.spec && !T.firstAudio && /學生|打字/.test(T.why || '') && !env.off()) { on0 = now; idle0 = 0; show(); } return; }
+    if (talk) { doneT = T; hide('老師開口'); return; }
+    if (now - on0 > 45000) { doneT = T; hide('太久'); return; }
+    if (run) idle0 = 0; else if (!idle0) idle0 = now; else if (now - idle0 > 600) hide('回合停了');
+  }
+  const noop = () => {};
+  setInterval(tick, 100);
   const me = {
-    start() {
-      try {
-        if (env.off()) return; if (!cv) { try { make(); } catch (e) { gl = null; dead = true; console.warn('[line] glow', e); } }
-        try { env.hideIdle(); } catch (e) {}
-        const again = raf && !off; th = pick(); try { RM = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-        clearTimeout(kill); clearTimeout(fin); kill = setTimeout(me.end, 15000); if (again) return;   /* 已經亮著就不要重來一次 */
-        off = 0; ptr = null; mz = 0; taps = []; lineYv = lineY(); t0 = performance.now(); cv.style.display = 'block'; if (dead) { soft(); cv.style.opacity = 1; } listen(true); cancelAnimationFrame(raf); raf = requestAnimationFrame(draw);
-        try { env.log('MIX A', '等待動畫開始（一條線，' + th.k + '）'); } catch (e) {}
-      } catch (e) { console.warn('[line] glow', e); }
-    },
-    end() { if (!raf || off) return; off = performance.now(); clearTimeout(kill); if (dead) cv.style.opacity = 0; clearTimeout(fin); fin = setTimeout(stop, 660); },
-    on: () => !!raf && !off
+    start() {},
+    end() { const L = window.__triLive; doneT = (L && L.turn) || null; hide('第一張圖出來'); },   /* 只剩第一格上畫板會叫到這裡 */
+    on: lit
   };
   return me;
 };

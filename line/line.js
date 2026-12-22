@@ -165,7 +165,9 @@
   let hot = -1, hotV = [], raf = 0, tDraw = -1, drawn = 0, M = 1, Mt = 1, tM = 0, m0 = 1, wide = 0, lv = 0, amp = 0, last = 0, hue = 0;
   let strip = false, cen = 0, tPaint = 0;   /* 上課時畫布縮成底部一條（90px 高），不重畫整個螢幕 */
   const homeOn = () => B.classList.contains('u2home');
-  const state = () => B.dataset.ux || 'idle';
+  /* 搶先想（還沒確認你講完）不算在想，不然你一停頓線就變來變去 */
+  const spec = () => { const L = window.__triLive, T = L && L.turn; return !!(T && T.spec && !T.over && !T.cut); };
+  const state = () => { const s = B.dataset.ux || 'idle'; return s === 'think' && spec() ? 'listen' : s; };
   const barLv = () => { let b = 0; document.querySelectorAll('#vbtn .v15wv i').forEach(i => { const m = /scaleY\(([\d.]+)\)/.exec(i.style.transform || ''); if (m) b = Math.max(b, (+m[1] - .14) / .86); }); return clamp(b, 0, 1); };
   let C = { ink: '#111', ln: '#e5533d' };
   const colors = () => { const s = getComputedStyle(B); C = { ink: s.getPropertyValue('--ink').trim() || '#111', ln: s.getPropertyValue('--ln').trim() || '#e5533d' }; };
