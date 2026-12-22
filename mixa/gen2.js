@@ -401,7 +401,7 @@
     return fin(sv, x0 + L + 90, y0 + 142, 0, 20); };
 
   /* 式子編譯：用錯變數（例如 polar 寫成 x）或算不出來時回 null，元件改用預設，不會整張圖 NaN */
-  const cmp = (src, vs) => { try { const f = G.tgCompile(String(src).replace(/\bpi\b/g, 'π'), vs); if (!f) return null; const t = [.731, 1.37].map(a => { try { return f(...vs.map((_, i) => a + i * .29)); } catch (e) { return NaN; } }); if (!t.some(isFinite)) return null; return (...a) => { try { return f(...a); } catch (e) { return NaN; } }; } catch (e) { return null; } };
+  const cmp = (src, vs) => { try { const f = G.tgCompile(String(src).replace(/\bpi\b/g, 'π'), vs); if (!f) return null; const t = [.731, 1.37, 1, 2].map(a => { try { return f(...vs.map((_, i) => a + (a % 1 ? i * .29 : i))); } catch (e) { return NaN; } }); if (!t.some(isFinite)) return null; return (...a) => { try { return f(...a); } catch (e) { return NaN; } }; } catch (e) { return null; } };
   /* ---------- vectors：二維向量運算（加減、純量倍、內積與夾角、投影、張成 span）。座標、角度、投影長度都由引擎算 ---------- */
   /* 一串向量（各自的起點、大小、方向），op 是 add 時再畫合向量 */
   const vecList = (p, L) => { const sv = el('svg', {}), small = ph(), C = [BLUE, ORG, GRN, PUR, RED, '#0f8f8f'], sum = L.reduce((s, q) => [s[0] + q.d[0], s[1] + q.d[1]], [0, 0]), add = p.op === 'add' || p.sum || p.resultant, B = L.map(q => ({ ...q, t: [q.f[0] + q.d[0], q.f[1] + q.d[1]] })); if (add) B.push({ d: sum, f: [0, 0], t: sum, n: p.sumLabel || '合', c: null, r: 1 });
@@ -514,8 +514,8 @@
       const gm = Math.max(...gs.map(q => Math.hypot(q[2], q[3]))) || 1, L = Sz / m * .42, gg = el('g', { 'data-k': 'ct:gr' }, sv); gs.forEach(([x, y, gx, gy]) => { const r = Math.hypot(gx, gy) / gm; if (r < .05) return; const X1 = A.X(x), Y1 = A.Y(y), X2 = X1 + gx / gm * L / Math.max(r, .4) * r, Y2 = Y1 - gy / gm * L / Math.max(r, .4) * r; el('line', { x1: X1, y1: Y1, x2: X2, y2: Y2, stroke: GRY, 'stroke-width': 1.6 }, gg); arrowHead(gg, X1, Y1, X2, Y2, GRY, 7); }); fadeIn(gg, 1.4); }
     let l1 = p.peaks ? '同一條線上的每一點一樣高' : `f(x, y) = ${p.f || 'x^2 + y^2'}　等高線上 f 一樣高`; const pt = p.point ? arr(p.point).map(num) : null;
     if (pt) { const h = 1e-5, gx = (ev(pt[0] + h, pt[1]) - ev(pt[0] - h, pt[1])) / 2 / h, gy = (ev(pt[0], pt[1] + h) - ev(pt[0], pt[1] - h)) / 2 / h, gm = Math.hypot(gx, gy) || 1, X1 = A.X(pt[0]), Y1 = A.Y(pt[1]); const g2 = arrow(sv, X1, Y1, X1 + gx / gm * 60, Y1 - gy / gm * 60, ORG, 3.4, 'ct:pg'); fadeIn(g2, 2); const dd = el('circle', { cx: X1, cy: Y1, r: 6, fill: ORG, 'data-k': 'ct:pt' }, sv); fadeIn(dd, 1.9); l1 = `∇f(${f2(pt[0])}, ${f2(pt[1])}) = (${f2(gx, 3)}, ${f2(gy, 3)})　|∇f| = ${f2(Math.hypot(gx, gy), 3)}（最陡的上坡方向）`; }
-    T(sv, l1, x0, y0 + Sz + 50, { size: small ? 13 : 15, weight: 700, anchor: 'start', k: 'ct:t1', begin: 1.6 }); T(sv, p.note || '灰色箭頭＝梯度：指向上坡最陡的方向，而且永遠垂直等高線；線越密坡越陡', x0, y0 + Sz + 74, { size: small ? 12 : 14, fill: SUB, anchor: 'start', k: 'ct:t2' });
-    return fin(sv, Math.max(x0 + Sz + 10, small ? 0 : 560), y0 + Sz + 84, -4, 0); };
+    T(sv, l1, x0, y0 + Sz + 50, { size: small ? 15 : 16, weight: 700, anchor: 'start', k: 'ct:t1', begin: 1.6 }); const y9 = noteAt(sv, p.note || '灰色箭頭＝梯度：指向上坡最陡的方向，而且永遠垂直等高線；線越密坡越陡', x0, y0 + Sz + 90, Math.max(Sz, small ? 340 : 460), 'ct:t2');
+    return fin(sv, Math.max(x0 + Sz + 10, small ? 0 : 560), y9 + 4, -4, 0); };
 
   /* ---------- series：無窮級數（幾何、p 級數、調和、交錯調和，或自訂 aₙ）。長條＝每一項 aₙ，折線＝部分和 Sₙ，
      收斂的畫出極限虛線；判斷用的是對應的檢定（幾何看 |r|、p 級數看 p），自訂式子只說數值觀察 ---------- */
@@ -1206,7 +1206,9 @@
     return fin(sv, small ? 380 : gx + gw + 40, Math.max(cy + 160, yy + 6), 0, 0); };
 
   /* ---------- heatx：雙套管熱交換器（順流／逆流），沿管長的冷熱流溫度曲線、LMTD、Q＝UA·LMTD 由引擎算 ---------- */
+  if (SB.pname) SB.pname('heatx', 'Th1 Th_in T1 hot_in Th2 Th_out T2 hot_out Tc1 Tc_in t1 cold_in Tc2 Tc_out t2 cold_out hot cold'.split(' '));
   R.heatx = async p => {
+    { const al = { Thi: ['Th1', 'Th_in', 'T1', 'hot_in'], Tho: ['Th2', 'Th_out', 'T2', 'hot_out'], Tci: ['Tc1', 'Tc_in', 't1', 'cold_in'], Tco: ['Tc2', 'Tc_out', 't2', 'cold_out'] }; p = { ...p }; for (const k in al) if (p[k] == null) for (const z of al[k]) if (p[z] != null) { p[k] = p[z]; break; } if (Array.isArray(p.hot)) [p.Thi, p.Tho] = p.hot; if (Array.isArray(p.cold)) [p.Tci, p.Tco] = p.cold; }
     const sv = el('svg', {}), small = ph(), ctr = !/par|順/.test(String(p.flow || p.type || 'counter')), Thi = num(p.Thi ?? 150), Tho = num(p.Tho ?? 90), Tci = num(p.Tci ?? 30), Tco = num(p.Tco ?? 70), U = p.U != null ? num(p.U) : null, Ar = p.A != null ? num(p.A) : null;
     const d1 = ctr ? Thi - Tco : Thi - Tci, d2 = ctr ? Tho - Tci : Tho - Tco, ok = d1 > 0 && d2 > 0, lm = !ok ? NaN : Math.abs(d1 - d2) < 1e-9 ? d1 : (d1 - d2) / Math.log(d1 / d2);
     const g = el('g', { 'data-k': 'hx:p' }, sv), x0 = 74, w = small ? 270 : 380, y0 = 30;
@@ -1222,7 +1224,7 @@
     const rx = small ? 20 : x0 + w + 50, ry = small ? gy + gh + 60 : 50, rows = [[ctr ? '逆流' : '順流', `熱 ${f2(Thi)}→${f2(Tho)}°C，冷 ${f2(Tci)}→${f2(Tco)}°C`, INK, INK]];
     if (!ok) rows.push(['溫度交叉', '這組溫度在' + (ctr ? '逆' : '順') + '流做不到（ΔT ≤ 0）', INK, RED]);
     else { rows.push(['LMTD = (ΔT₁ − ΔT₂)/ln(ΔT₁/ΔT₂)', `= ${f2(lm)} °C`, INK, GRN]); if (U && Ar) rows.push(['Q = U·A·LMTD', `= ${f2(U * Ar * lm / 1000)} kW`, INK, GRN]); else if (U && p.Q) rows.push(['需要面積 A = Q/(U·LMTD)', `= ${f2(num(p.Q) / (U * lm))} m²`, INK, GRN]); }
-    const d1p = Thi - Tci, d2p = Tho - Tco; if (ctr && d2p > 0) rows.push(['同樣溫度改順流', `LMTD = ${f2((d1p - d2p) / Math.log(d1p / d2p))} °C（比較小 → 要更大面積）`, SUB, SUB]); else if (ctr && ok) rows.push(['同樣溫度改順流', '做不到：冷流出口高於熱流出口（只有逆流可以）', SUB, RED]);
+    const d1p = Thi - Tci, d2p = Tho - Tco; if (ctr && ok && d1p > 0 && d2p > 0) { const l2 = Math.abs(d1p - d2p) < 1e-9 ? d1p : (d1p - d2p) / Math.log(d1p / d2p); rows.push(['同樣溫度改順流', `LMTD = ${f2(l2)} °C（${lm - l2 > 1e-3 ? '比較小 → 要更大面積' : '一樣大：有一邊溫度不變時，順流逆流沒差別'}）`, SUB, SUB]); } else if (ctr && ok) rows.push(['同樣溫度改順流', '做不到：冷流出口高於熱流出口（只有逆流可以）', SUB, RED]);
     let yy = rowsAt(sv, rows, rx, ry, { k: 'hx:r', gap: 28, size: 15, begin: 1.4, stack: true });
     yy = noteAt(sv, p.note || '逆流時兩流體溫差沿管長比較平均，平均溫差較大、效率較高，所以工廠多用逆流', rx, yy + 4, small ? 330 : 330, 'hx:n');
     return fin(sv, small ? 380 : rx + 360, Math.max(gy + gh + 50, yy + 6), 0, 0); };
@@ -1240,7 +1242,7 @@
     const cv = el('path', { d: pathD(pts.map(q => [X(q[0]), Y(q[1])])), fill: 'none', stroke: BLUE, 'stroke-width': 3.2, 'data-k': 'pl:c' }, sv); drawIn(cv, .4, 2.4);
     const ray = el('line', { x1: cx, y1: cy, x2: cx, y2: cy, stroke: ORG, 'stroke-width': 2, 'data-k': 'pl:ray' }, sv), kt = Array.from({ length: 41 }, (_, i) => i / 40), endp = kt.map(u => { const t = t0 + (t1 - t0) * u, r = f(t); return [X(r * Math.cos(t)), Y(r * Math.sin(t))]; });
     el('animate', { attributeName: 'x2', values: endp.map(q => q[0].toFixed(1)).join(';'), dur: '2.4s', begin: '.4s', fill: 'freeze' }, ray); el('animate', { attributeName: 'y2', values: endp.map(q => q[1].toFixed(1)).join(';'), dur: '2.4s', begin: '.4s', fill: 'freeze' }, ray);
-    const rx = small ? 20 : S + 60, ry = small ? S + 50 : 50, rows = [[`r = ${String(p.r || p.f || '1+cos(θ)').replace(/\bt\b/g, 'θ')}`, `θ 從 ${f2(t0)} 到 ${f2(t1)}`, INK, SUB], ['x = r cosθ，y = r sinθ', null, SUB]];
+    const rx = small ? 20 : S + 60, ry = small ? S + 50 : 50, rows = [[p._lab || `r = ${String(p.r || p.f || '1+cos(θ)').replace(/(^|[^a-zA-Z])t(?![a-zA-Z])/g, '$1θ')}`, `θ 從 ${f2(t0)} 到 ${f2(t1)}`, INK, SUB], ['x = r cosθ，y = r sinθ', null, SUB]];
     if (Ar != null) rows.push(['面積 = ½∫ r² dθ', `= ${f2(Ar)}（θ ∈ [${f2(ab[0])}, ${f2(ab[1])}]）`, INK, GRN]);
     let yy = rowsAt(sv, rows, rx, ry, { k: 'pl:r', gap: 28, size: 15, begin: 1, stack: true });
     yy = noteAt(sv, p.note || '橘色射線轉到哪裡，r 就是那個角度離原點多遠；面積用「很多小扇形 ½r²dθ」加起來', rx, yy + 4, small ? 330 : 330, 'pl:n');
