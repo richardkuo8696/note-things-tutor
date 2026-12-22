@@ -928,7 +928,7 @@ const SBV=(()=>{
     if(!S.plan)return S.state==='solving'?{only:true,t:'\n\n【學生剛傳來一張照片】先看照片。如果是一道要解的題目：用 1～2 格把題目描述的情境畫出來（題目給的物體、數值、條件都標出來，要求的量標問號），say 用一兩句口語說這題在講什麼、要求什麼，最後一句說「我先把它算一遍，你也想想看。」。不要解、不要說答案，不寫 ask、plans。如果不是題目：用一格說你看到什麼，ask 問他想怎麼學。'}:null;
     return {t:'\n\n【拍照解題：正在解的這題】（這份解法已經驗算過，數字、步驟、答案都以它為準，不要自己重算、不要說你有這份資料）\n'+S.full()+'\n'+S.progress()+'\n學生說出答案或想法：對照上面判斷。對就具體稱讚，接著往下一步；錯就說哪裡不對、為什麼，ask 讓他再試，不要直接說答案。一次只推進一步。講完第幾步，就在 JSON 最外層加 "step":那一步的號碼。'+(S.cur>=S.plan.steps.length?'這題已經講完：他要類似題，就換數字出一題新的讓他做。':'')+'學生問的跟這題無關，就照他說的回答，不用拉回這題，也不寫 step，並在 JSON 最外層加 "aside":true；他說不做這題了、或改學別的主題，就加 "solve_end":true。不寫 plans。'};}
   /* 批改平板作答（12/22 夜）：出題時的題目和答案只有大腦知道，負責批改講解的分鏡老師只看得到照片。現在一起帶上 */
-  function qzTxt(job){const m=/(?:第 (\d+) 題)?的手寫作答圖片/.exec(job.req),Z=window.__mixQz;if(!m||!Z||Date.now()-Z.t>7200000)return '';const it=m[1]&&Z.items[m[1]-1]?[Z.items[m[1]-1]]:Z.items;
+  function qzTxt(job){const m=/(?:第 (\d+) 題)?的手寫作答圖片/.exec(job.req),Z=window.__mixQz||(()=>{try{return JSON.parse(localStorage.getItem('mixa_qz')||'null');}catch(e){return null;}})();/* 寫題目時 App 被關掉也記得題目 */if(!m||!Z||!Z.items||Date.now()-Z.t>7200000)return '';const it=m[1]&&Z.items[m[1]-1]?[Z.items[m[1]-1]]:Z.items;
     return '\n\n【批改】老師剛才出的題目'+(it.length>1?'（照圖片判斷他寫的是哪一題）':'')+'：'+it.map((x,i)=>(it.length>1?'\n'+(i+1)+'. ':'')+String(x.q||'').slice(0,600)+'\n　參考答案：'+String(x.a||'').slice(0,900)).join('')+'\n先看懂他每一行寫什麼，再跟參考答案對照（參考答案有疑問就自己重算）。第一句先說對或錯；錯就指出是哪一行、為什麼，把那一行寫在畫面上標出來。看不清楚就說哪裡看不清楚，不要猜。';}
   /* 深度模式（12/22 夜）：按了「深度」其實沒有用。根因：規則只寫在大腦的提示裡，MIX A 現在邊畫邊講的都是分鏡老師，它從來沒收到。mixa_deep=0 關 */
   function deepTxt(){let on=false;try{on=!!(V15.deep&&V15.deep.on);}catch(e){}if(!on||LSG('mixa_deep')==='0')return '';

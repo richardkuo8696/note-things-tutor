@@ -1299,7 +1299,7 @@ class TriLive extends EventTarget {
     this.say(T, '', true); if (T.spoken.trim()) T.tts.end(); else { T.tts.cancel(); T.ttsDone = true; }
     this.maybeEnd(T); }
 
-  callTool(T, b) { if (b.name === 'topic') T.topicCalled = true; if (b.name === 'push_question') { T.narWait = true; try { const it = (b.input || {}).items; if (Array.isArray(it) && it.length) window.__mixQz = { t: Date.now(), title: String(b.input.title || ''), items: it.slice(0, 6) }; } catch (e) {} }   /* 題目送到平板了：等他寫，不要自己往下教 */ let res; let p = new Promise(r => { res = r; }); T.wait[b.id] = out => { delete T.wait[b.id]; res(out); };
+  callTool(T, b) { if (b.name === 'topic') T.topicCalled = true; if (b.name === 'push_question') { T.narWait = true; try { const it = (b.input || {}).items; if (Array.isArray(it) && it.length) window.__mixQz = { t: Date.now(), title: String(b.input.title || ''), items: it.slice(0, 6) }; localStorage.setItem('mixa_qz', JSON.stringify(window.__mixQz)); } catch (e) {} }   /* 題目送到平板了：等他寫，不要自己往下教 */ let res; let p = new Promise(r => { res = r; }); T.wait[b.id] = out => { delete T.wait[b.id]; res(out); };
     if (MSYNC() && b.name === 'show') { T.shows = (T.shows || 0) + 1;
       if (T.shows > 3) { T.held = true; delete T.wait[b.id]; T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: Promise.resolve('（這回合已經講了三段，這一段先不畫，還沒教。學生快聽完時，程式會請你接著教，那時再從這一段開始。）') }); Log.add('同步', '這回合第 4 段，先結束這回合，念完再自動接著教'); return; }
       const np = this.narExpect(T), ap = p.then(out => { np.q.drop(); return out; });   /* App 回覆時還沒開始畫（被 App 擋掉）就不用等旁白 */
