@@ -596,7 +596,7 @@ const SBV=(()=>{
   /* 學生這句話講的是哪一題：說得出題號而且只有一段符合才由程式決定；兩大題都有第 1 題這種分不出來的，交給老師在回覆開頭寫 mat_q */
   function matPick(stu,a){if(!MAT.items.length||!stu)return;const m=stu.match(new RegExp('第\\s*('+NUMC+')\\s*題(?!目)'));let to=-1;
     if(m){const n=cnN(m[1]),L=MAT.items.map((x,i)=>!x.info&&qNo(x)===n?i:-1).filter(i=>i>=0);if(L.length===1)to=L[0];else if(L.length>1&&!L.includes(MAT.pin)){MAT.pin=-1;if(!DRY)qDraw();}}
-    else if(/下一題/.test(stu)&&!/沒有下一題/.test(stu)){const b=MAT.on?MAT.cur:MAT.pin;if(b>=0){to=qNext(b);if(to>=MAT.items.length){if(MAT.on)MAT.cur=to;a.matMoved=true;to=-1;}}}
+    else if((/下一題/.test(stu)&&!/(沒有|不要|先不|還沒).{0,3}下一題/.test(stu))||/^.{0,6}((跳過|略過)(這|這一|這個)題|(這|這一|這個)題(我)?(都)?(先|可以|直接|會了|懂了)?(跳過|略過))(吧|了|好了|好不好|可以嗎|嗎|謝謝)?$/.test(cmdN(stu))){const b=MAT.on?MAT.cur:MAT.pin;if(b>=0){to=qNext(b);if(to>=MAT.items.length){if(MAT.on)MAT.cur=to;a.matMoved=true;to=-1;}}}
     else if(/上一題/.test(stu)){const b=MAT.on?MAT.cur:MAT.pin;if(b>0)to=qPrev(b);}
     else if(ORIG_RE.test(stu)&&MAT.pin<0&&!MAT.on){const L=MAT.items.map((x,i)=>x.info?-1:i).filter(i=>i>=0);if(L.length===1)to=L[0];}
     if(to>=0){if(MAT.on){MAT.cur=to;a.matMoved=true;if(!DRY)olDraw();}qPin(to,'學生指定');}
