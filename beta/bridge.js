@@ -210,7 +210,9 @@ const PAUSE_RE = /^(老師)?(請)?(你)?(先)?(暫停|停|停下|停下來|停�
 /* 「等我一下我去上廁所」「我先抄一下筆記」「讓我想一下」：以前送去給 AI，他正在抄、正在想的那張圖就被新的一張換掉。這些話由程式直接回一句、停下來等，畫面不動 */
 const WAIT_HEAD = '^(老師|欸|不好意思|抱歉|好|那|嗯|你)*(先)?((等|停)(我)?(一下|一等|下)?)*(讓|給)?(我們|我)*(可以|需要|要|想|先|再|去|得)*', WAIT_TAIL = '(一下|下|再(說|繼續|講|回答|上)|喔|哦|啦|了|吧|好嗎|可以嗎|馬上(回來|好)|很快(回來|就好)?|(你)?(先|再)?(等|停)(我)?(一下|一等|下)?|你?先?(不要|別)(講|說)(話)?)*$';
 const WAIT_KS = [['away', '(去)?(上)?(個|一下)?(廁所|洗手間|化妝室)|(喝|倒|裝)(個|口|杯|一下|一杯|一口)?水|(接|回|打|講)(個|一下|一通)?(電話|訊息)|(拿|找)(個|一下|一個)?(東西|筆|紙|課本|講義|充電器|充電線|計算機|橡皮擦|耳機|水)|開(個|一下)?門|(吃|買)(個|一下)?(飯|東西|早餐|午餐|晚餐|宵夜|藥)|(離開|走開|出去)|休息(個|一下)?([0-9一二兩三四五六七八九十幾半]+(個)?(分鐘|分|小時))?(吧)?'], ['copy', '(把)?(這|那)?(張|個|些|段)?(圖|重點|公式|式子|算式|筆記)?(抄|寫|記|畫)(一下|一抄|完|好)?(下來|起來)?(這|那)?(張|個|些|段)?(筆記|重點|公式|式子|算式|圖)?(下來|起來)?'], ['think', '(自己)?(想|思考|算|看)(一下|一想|一算|一看|看看|想看|算看|想|算)(看)?(這)?(題|個|張圖|題目)?']].map(x => [x[0], new RegExp(WAIT_HEAD + '(' + x[1] + ')' + WAIT_TAIL)]);
-const waitKey = t => { const n = norm(t); if (LS.get('mixa_waitcmd', '1') === '0' || n.length < 2 || n.length > 26 || !/我|休息|累|睏/.test(n) || /不(用|要)(休息|等)|(抄|寫|記|畫|看|算|想|吃|講|買|喝)(完|好)(了|老師)*$/.test(n)) return ''; if (/我|累|睏/.test(n) && TIRED_RE.test(n)) return 'tired'; const x = WAIT_KS.find(r => r[1].test(n)); return x ? x[0] : ''; };
+/* 「等等我還沒抄完」「先不要換圖」「太快了我來不及抄」：最怕的就是這時候圖被換掉 */
+const KEEPFIG_RE = /^(老師|欸|等等|等一下|等我一下|等下|先|你|太快了?|講太快了?|慢一點|我|都|好像|還|真的|可以|請)*(還?沒有?(抄|寫|記|看)(完|好|清楚)|(抄|寫|記|看)不(完|及|下來)|來不及(抄|寫|記|看)|(不要|別)(急著|那麼快|這麼快|馬上|再)?(換|切|翻)(掉)?(這|那)?(張)?(圖|畫面|頁|下一張|走|掉)?|(圖|畫面|這張圖|這張|這頁)(先)?(不要|別)(動|換|換掉|切|切掉|消失|不見)|(圖|畫面|這張圖|這張)(先)?(留|停)(著|一下|在這裡?))(這|那)?(張|個)?(圖|公式|筆記|重點)?(耶|欸|啊|喔|啦|了|好嗎|等我一下|等我|等一下)*$/;
+const waitKey = t => { const n = norm(t); if (LS.get('mixa_waitcmd', '1') === '0' || n.length < 2 || n.length > 26) return ''; if (KEEPFIG_RE.test(n)) return 'copy'; if (!/我|休息|累|睏/.test(n) || /^(休息|累|睏|想睡|睡覺)$|不(用|要)(休息|等)|(抄|寫|記|畫|看|算|想|吃|講|買|喝)(完|好)(了|老師)*$/.test(n)) return ''; if (/我|累|睏/.test(n) && TIRED_RE.test(n)) return 'tired'; const x = WAIT_KS.find(r => r[1].test(n)); return x ? x[0] : ''; };
 const TIRED_RE = /^(老師|欸|我|好|有點|有一點|真的|太|覺得|今天)*(累|睏|想睡|想睡覺)(了|喔|啊|耶|欸|死)*$/;
 const BACK_RE = /^(老師|好|我|嗯|那|可以|已經|都|OK|ok|了|啊|喔)*(回來|好|抄好|抄完|寫好|寫完|記好|記完|休息好|休息完|弄好|用好|講完|繼續|準備好|可以|想好)(了|吧|啦|囉|喔|上課|開始|講|教|老師)*$/;
 const isFiller = t => /^[嗯恩啊阿呃额欸诶哦喔噢唔哎對对好是喔]{1,4}$/.test(norm(t));
@@ -998,7 +1000,9 @@ class TriLive extends EventTarget {
       /* 走開超過三分鐘，「剛才講到哪」以前會過期，回來就從別的地方開始講 */
       if (W.half) try { window.__mixCutKeep && window.__mixCutKeep(); } catch (e) {}
       if (W.auto && window.__solve && window.__solve.on && window.__solve.cur < window.__solve.plan.steps.length) { this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); addUser(userText(t)); this.lat = {}; window.__solve.act('answer', 'say'); return true; }
-      if (!W.q) return false; const q = W.q; this.sayWait(t, '好，我們接著。' + q, null); if (this.turn) { this.turn.narWait = false; this.turn.narAsk = true; this.turn.askTxt = this.lastQ = q; } return true; }
+      /* 沒有題目在等：不管他說「好了」「抄好了」「我回來了」，都當成「繼續」。以前三個字以內的會先去問大腦，接不回剛才那段 */
+      if (!W.q) { if (window.__solve && window.__solve.on) return false; this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t + '（接著上）'); addUser(userText(t)); this.lat = {}; this.startTurn({ opener: true, lat: { t0: now() }, why: '學生說話', text: '繼續' }); return true; }
+      const q = W.q; this.sayWait(t, '好，我們接著。' + q, null); if (this.turn) { this.turn.narWait = false; this.turn.narAsk = true; this.turn.askTxt = this.lastQ = q; } return true; }
     const k = waitKey(t); if (!k) { if (W && W.q) this.lastSpoken = W.q; this.awayQ = null; return false; }
     const auto = this.solveHold(); if (this.playing()) this.interrupt('你說「' + t.slice(0, 8) + '」'); if (this.vc) { clearTimeout(this.vc.timer); this.vc = null; } clearTimeout(this.contTm); this.queue = [];
     const half = now() - (this.cutAt || -1e9) < 12000 && this.cutMore, q = W && W.q || (!half && this.cont && this.cont.asked ? String(this.lastQ || '').trim() : ''); Log.add('程式', '你說「' + t.slice(0, 12) + '」→ 停下等你，畫面不動');
