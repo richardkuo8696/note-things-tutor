@@ -3506,7 +3506,7 @@ ${ans}`;
   const isTyping = () => { const a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !a.closest(OURS)); };
   addEventListener("focusin", () => { if (isTyping() && !root.classList.contains("nq-typing")) root.classList.add("nq-typing"); }, true);
   addEventListener("focusout", () => setTimeout(() => { if (!isTyping() && root.classList.contains("nq-typing")) root.classList.remove("nq-typing"); }, 150), true);
-  const underCheck = () => { const v = [...document.querySelectorAll('[class^="_veil_"],[role="dialog"]')].some((el) => { if (el.closest(OURS) || el.dataset.nqGhost) return false; const r = el.getBoundingClientRect(); return r.width >= innerWidth * 0.9 && r.height >= innerHeight * 0.9; });
+  const VEILS = '[class^="_veil_"],[role="dialog"]'; const underCheck = () => { const v = [...document.querySelectorAll(VEILS)].some((el) => { if (el.closest(OURS) || el.dataset.nqGhost) return false; const r = el.getBoundingClientRect(); return r.width >= innerWidth * 0.9 && r.height >= innerHeight * 0.9; });
     if (root.classList.contains("nq-under") !== v) root.classList.toggle("nq-under", v); return v; };
   const setStyle = (el, p, v) => { if (el.style[p] !== v) el.style[p] = v; };
   function layout() {
@@ -3605,7 +3605,7 @@ ${ans}`;
     else c.animate([{ opacity: 1, transform: "none", filter: "blur(0)" }, { opacity: 0, transform: "translateY(10px) scale(.88)", filter: "blur(6px)" }], { duration: 330, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }).onfinish = () => c.remove(); setTimeout(() => c.remove(), 1100); return c; };
   const __pq = new Set(); let __pqT = 0; const __pqF = () => { __pqT = 0; const L = [...__pq]; __pq.clear(); for (const n of L) if (n.isConnected && panelLike(n)) animIn(n); }; /* run17：一次排版處理 */
   if (!RM) setTimeout(() => new MutationObserver((ms) => { for (const m of ms) { for (const n of m.addedNodes) if (n.nodeType === 1) { __pq.add(n); if (!__pqT) __pqT = requestAnimationFrame(__pqF); } for (const n of m.removedNodes) if (n.nodeType === 1 && seen.has(n) && !n.isConnected && !n.__nqOut) { /* __nqOut：已經在原地縮回去了，不要再放一份影子重播 */ const k = String(n.className); gone.set(k, performance.now());
-      const gh = animOut(n); requestAnimationFrame(() => { const again = [...document.getElementsByClassName(n.classList[0] || "__none")].some((x) => !x.dataset.nqGhost && String(x.className) === k); if (again && gh) gh.remove(); }); } } if (ms.some((m) => [...m.addedNodes, ...m.removedNodes].some((x) => x.nodeType === 1 && !x.dataset?.nqGhost))) underCheck(); })
+      const gh = animOut(n); requestAnimationFrame(() => { const again = [...document.getElementsByClassName(n.classList[0] || "__none")].some((x) => !x.dataset.nqGhost && String(x.className) === k); if (again && gh) gh.remove(); }); } } if (ms.some((m) => [...m.addedNodes, ...m.removedNodes].some((x) => x.nodeType === 1 && !x.dataset?.nqGhost && (x.matches(VEILS) || x.querySelector(VEILS))))) underCheck(); }) /* 只有對話框、遮罩進出才量：以前捲動時頁碼文字、節點一換就強迫整頁排版（平板每次約 27 毫秒，一直掉格） */
     .observe(document.body, { childList: true, subtree: true }), 2500);
 
   /* 題目卡自動找最佳位置：when the card covers handwriting, slide it to the spot with the least ink that touches no UI (prefers staying close, then top-right) */
