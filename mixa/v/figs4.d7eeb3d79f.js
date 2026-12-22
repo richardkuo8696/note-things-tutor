@@ -24,7 +24,7 @@
   const run = (sv, d, n, dur, c, r, k) => { const g = el('g', { 'data-k': k || null }, sv); for (let i = 0; i < n; i++) { const o = el('circle', { r: r || 6, fill: c, stroke: '#fff', 'stroke-width': 1.5 }, g); el('animateMotion', { path: d, dur: dur + 's', begin: (-dur * i / n).toFixed(2) + 's', repeatCount: 'indefinite' }, o); } return g; };
 
   /* ================= 沒給內容時的課本例子 ================= */
-  def('levels', { levels: [{ id: 1, label: 'n = 1', E: -13.6 }, { id: 2, label: 'n = 2', E: -3.4 }, { id: 3, label: 'n = 3', E: -1.51 }, { id: 4, label: 'n = 4', E: -0.85 }], unit: 'eV', transitions: [[2, 1], [3, 2], [4, 2]], note: '氫原子的能階：往下跳會放出光子，能量差越大，光的波長越短' });
+  def('levels', p => (/type|semi|band|半導體|能帶|本質|intrin|^[np]$/i.test(String(p.type || p.as || '')) ? {} : { levels: [{ id: 1, label: 'n = 1', E: -13.6 }, { id: 2, label: 'n = 2', E: -3.4 }, { id: 3, label: 'n = 3', E: -1.51 }, { id: 4, label: 'n = 4', E: -0.85 }], unit: 'eV', transitions: [[2, 1], [3, 2], [4, 2]], note: '氫原子的能階：往下跳會放出光子，能量差越大，光的波長越短' }));
   def('pipeline', { instructions: ['LW', 'ADD', 'SUB', 'SW'] });
   def('fsm', { states: ['綠燈', '黃燈', '紅燈'], start: '綠燈', transitions: [['綠燈', '黃燈', '時間到'], ['黃燈', '紅燈', '時間到'], ['紅燈', '綠燈', '時間到']] }); def('automaton', { states: ['S0', 'S1', 'S2'], start: 'S0', accept: ['S2'], transitions: [['S0', 'S1', '1'], ['S0', 'S0', '0'], ['S1', 'S2', '0'], ['S1', 'S1', '1'], ['S2', 'S1', '1'], ['S2', 'S0', '0']] });
   def('er_diagram', { entities: [{ name: '學生', attrs: ['學號 PK', '姓名', '系所'] }, { name: '選課', attrs: ['學號 FK', '課號 FK', '成績'] }, { name: '課程', attrs: ['課號 PK', '課名', '學分'] }], relations: [{ from: '學生', to: '選課', label: '1 : N' }, { from: '課程', to: '選課', label: '1 : N' }] });
