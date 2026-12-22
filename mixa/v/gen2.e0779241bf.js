@@ -346,7 +346,7 @@
      板上電荷數量跟 Q 成比例、中間畫均勻電場線；next 格改 d 或 κ 就看得到數字怎麼變 ---------- */
   R.capacitor = async p => {
     /* 題目直接給 C（或給 C 和 Q）：以前不讀，用預設的面積和距離另外算一個 C，數字全錯 */
-    const sv = el('svg', {}), small = ph(), k = num(p.k || p.kappa || p.er || 1), e0 = 8.854e-12, C0 = num(p.C ?? p.cap ?? p.capacitance) || 0, Q0 = (v => { const m = String(v ?? '').match(/^\s*([\d.]+(?:e-?\d+)?)\s*([mμuµnp])\s*C\s*$/); return m ? +m[1] * { m: 1e-3, μ: 1e-6, u: 1e-6, µ: 1e-6, n: 1e-9, p: 1e-12 }[m[2]] : num(v) || 0; })(p.Q ?? p.charge), hasA = (p.A ?? p.area) != null, hasD = (p.d ?? p.gap) != null, geo = !C0 || hasA || hasD;
+    const sv = el('svg', {}), small = ph(), k = num(p.k || p.kappa || p.er || 1), e0 = 8.854e-12, C1 = p.C ?? p.cap ?? p.capacitance, C0 = (/[a-zμµ]/i.test(String(C1 ?? '').replace(/e-?\d/i, '')) || !(num(C1) >= .5) ? num(C1) : num(C1) * 1e-6) || 0, /* 只寫 10 的電容是 10 μF，不會是 10 法拉 */ Q0 = (v => { const m = String(v ?? '').match(/^\s*([\d.]+(?:e-?\d+)?)\s*([mμuµnp])\s*C\s*$/); return m ? +m[1] * { m: 1e-3, μ: 1e-6, u: 1e-6, µ: 1e-6, n: 1e-9, p: 1e-12 }[m[2]] : num(v) || 0; })(p.Q ?? p.charge), hasA = (p.A ?? p.area) != null, hasD = (p.d ?? p.gap) != null, geo = !C0 || hasA || hasD;
     let A0 = num(p.A || p.area || 0.01), d = num(p.d || p.gap || 0.001); if (C0 && hasA && !hasD) d = k * e0 * A0 / C0; else if (C0 && hasD && !hasA) A0 = C0 * d / (k * e0);
     const Cc = C0 || k * e0 * A0 / d, V = p.V != null ? num(p.V) : Q0 ? Q0 / Cc : 12, Q = Cc * V, E = V / d, U = .5 * Cc * V * V, unitF = v => v >= 1e-6 ? f2(v * 1e6) + ' μF' : v >= 1e-9 ? f2(v * 1e9) + ' nF' : f2(v * 1e12) + ' pF', unitC = v => v >= 1e-6 ? f2(v * 1e6) + ' μC' : v >= 1e-9 ? f2(v * 1e9) + ' nC' : f2(v * 1e12) + ' pC';
     const pw = 260, gap = Math.max(70, Math.min(200, 70 + Math.log10(d / 1e-4 + 1) * 70)), x0 = 30, yT = 50, yB = yT + gap;
@@ -586,7 +586,7 @@
       if (giv.length) { const re = giv.filter(q => q.j < lhs.length), lim = (re.length ? re : giv).reduce((a, q) => q.n / cf[q.j] < a.n / cf[a.j] ? q : a), ext = lim.n / cf[lim.j];
         const hd = ['物質', '係數', 'M (g/mol)', '反應掉／生成 (mol)', '質量 (g)'], cws = small ? [72, 42, 70, 110, 120] : [100, 56, 96, 150, 150]; let xx = 0; const gh = el('g', { 'data-k': 'rx:th' }, sv); hd.forEach((h, i) => { txt(gh, h, xx + cws[i] / 2, y, { size: 13, weight: 800, fill: SUB }); xx += cws[i]; }); fadeIn(gh, 1.8);
         sp.forEach((f, j) => { const n = ext * cf[j], m = n * molar(f), isG = giv.find(q => q.j === j), row = [prettyF(f), cf[j], f2(molar(f), 2), (j < lhs.length ? '−' : '+') + f2(n, 3), f2(m, 3) + (isG && lim.j !== j && j < lhs.length ? `（剩 ${f2(isG.n * molar(f) - m, 3)}）` : '')]; let xq = 0; const gr = el('g', { 'data-k': 'rx:tr' + j }, sv); if (lim.j === j) el('rect', { x: -4, y: y + 10 + j * 28, width: cws.reduce((a, b) => a + b) + 8, height: 26, rx: 6, fill: soft(ORG, .16) }, gr); row.forEach((c, i) => { txt(gr, String(c), xq + cws[i] / 2, y + 28 + j * 28, { size: 15, weight: i === 0 || (isG && i === 4) ? 700 : 500, fill: isG && i >= 3 ? BLUE : INK }); xq += cws[i]; }); fadeIn(gr, 2 + j * .2); });
-        y += 40 + sp.length * 28; W1 = Math.max(W1, cws.reduce((a, b) => a + b)); G.wrap((giv.length > 1 ? `限量試劑：${prettyF(lim.f)}（n ÷ 係數最小），` : '') + `反應進行 ${f2(ext, 3)} 次「一份反應」：每個物質的莫耳 = 係數 × ${f2(ext, 3)}`, 14, W1).forEach(t => { T(sv, t, 0, y, { size: 14, weight: 700, fill: ORG, anchor: 'start', begin: 2.6, k: 'rx:lim' + y }); y += 22; }); y += 2; } }
+        y += 40 + sp.length * 28; W1 = Math.max(W1, cws.reduce((a, b) => a + b)); G.wrap((giv.length > 1 ? `限量試劑：${prettyF(lim.f)}（n ÷ 係數最小），` : '') + `反應進行 ${f2(ext, 3)} 份：莫耳數＝係數 × ${f2(ext, 3)}`, 14, W1).forEach(t => { T(sv, t, 0, y, { size: 14, weight: 700, fill: ORG, anchor: 'start', begin: 2.6, k: 'rx:lim' + y }); y += 22; }); y += 2; } }
     T(sv, p.note || (coef ? '反應前後，每種原子一樣多' : '這個式子找不到唯一的配平（檢查化學式）'), Math.max(W0, W1) / 2, y + 2, { size: small ? 15 : 17, fill: coef ? SUB : RED, anchor: 'middle', k: 'rx:n' });
     return fin(sv, Math.max(W0, W1, 300), y + 14, -6, 0); };
 
@@ -1238,7 +1238,7 @@
     return fin(sv, small ? 380 : rx + 360, Math.max(gy + gh + 50, yy + 6), 0, 0); };
 
   /* ---------- polar：極座標曲線 r = f(θ)，隨 θ 掃描畫出、標出目前的 θ 射線；給 area 由引擎算 ½∫r²dθ 並塗色 ---------- */
-  R.polar = async p => {
+  R.polar = async p => { const piS = v => { for (const d of [1, 2, 3, 4, 6]) { const k = v * d / Math.PI, n = Math.round(k); if (n && Math.abs(k - n) < 1e-3) return `${n < 0 ? '−' : ''}${Math.abs(n) === 1 ? '' : Math.abs(n)}π${d > 1 ? '/' + d : ''}`; } return f2(v); };
     const sv = el('svg', {}), small = ph(), src = String(p.r || p.f || '1+cos(t)').replace(/θ|theta/g, 't'), f = cmp(src, ['t']) || (t => 1 + Math.cos(t)), ang = v => typeof v === 'string' && /π|pi/.test(v) ? (cmp(v.replace(/pi/g, 'π'), ['t']) || (() => NaN))(0) : num(v), t1 = p.t1 != null ? ang(p.t1) : 2 * Math.PI, t0 = p.t0 != null ? ang(p.t0) : 0; let Ar = null, ab = null;
     const N = 360, pts = Array.from({ length: N + 1 }, (_, i) => { const t = t0 + (t1 - t0) * i / N, r = f(t); return [r * Math.cos(t), r * Math.sin(t)]; }).filter(q => isFinite(q[0]) && isFinite(q[1]));
     const m = Math.max(1, ...pts.map(q => Math.max(Math.abs(q[0]), Math.abs(q[1])))) * 1.12, S = small ? 300 : 340, sc = S / 2 / m, cx = S / 2 + 10, cy = S / 2 + 10, X = x => cx + x * sc, Y = y => cy - y * sc;
@@ -1250,8 +1250,8 @@
     const cv = el('path', { d: pathD(pts.map(q => [X(q[0]), Y(q[1])])), fill: 'none', stroke: BLUE, 'stroke-width': 3.2, 'data-k': 'pl:c' }, sv); drawIn(cv, .4, 2.4);
     const ray = el('line', { x1: cx, y1: cy, x2: cx, y2: cy, stroke: ORG, 'stroke-width': 2, 'data-k': 'pl:ray' }, sv), kt = Array.from({ length: 41 }, (_, i) => i / 40), endp = kt.map(u => { const t = t0 + (t1 - t0) * u, r = f(t); return [X(r * Math.cos(t)), Y(r * Math.sin(t))]; });
     el('animate', { attributeName: 'x2', values: endp.map(q => q[0].toFixed(1)).join(';'), dur: '2.4s', begin: '.4s', fill: 'freeze' }, ray); el('animate', { attributeName: 'y2', values: endp.map(q => q[1].toFixed(1)).join(';'), dur: '2.4s', begin: '.4s', fill: 'freeze' }, ray);
-    const rx = small ? 20 : S + 60, ry = small ? S + 50 : 50, rows = [[p._lab || `r = ${String(p.r || p.f || '1+cos(θ)').replace(/(^|[^a-zA-Z])t(?![a-zA-Z])/g, '$1θ')}`, `θ 從 ${f2(t0)} 到 ${f2(t1)}`, INK, SUB], ['x = r cosθ，y = r sinθ', null, SUB]];
-    if (Ar != null) rows.push(['面積 = ½∫ r² dθ', `= ${f2(Ar)}（θ ∈ [${f2(ab[0])}, ${f2(ab[1])}]）`, INK, GRN]);
+    const rx = small ? 20 : S + 60, ry = small ? S + 50 : 50, rows = [[p._lab || `r = ${String(p.r || p.f || '1+cos(θ)').replace(/(^|[^a-zA-Z])t(?![a-zA-Z])/g, '$1θ')}`, `θ 從 ${piS(t0)} 到 ${piS(t1)}`, INK, SUB], ['x = r cosθ，y = r sinθ', null, SUB]];
+    if (Ar != null) rows.push(['面積 = ½∫ r² dθ', `= ${f2(Ar)}（θ ∈ [${piS(ab[0])}, ${piS(ab[1])}]）`, INK, GRN]);
     let yy = rowsAt(sv, rows, rx, ry, { k: 'pl:r', gap: 28, size: 15, begin: 1, stack: true });
     yy = noteAt(sv, p.note || '橘色射線轉到哪裡，r 就是那個角度離原點多遠；面積用「很多小扇形 ½r²dθ」加起來', rx, yy + 4, small ? 330 : 330, 'pl:n');
     return fin(sv, small ? 380 : rx + 350, Math.max(S + 30, yy + 6), 0, 0); };
