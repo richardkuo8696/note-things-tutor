@@ -909,7 +909,10 @@ ${ans}`;
       const pid = curPid(), G = geo(pid); if (!G) throw new Error("no page"); const W = G.page.width, Hh = G.page.height, ar = c.width / c.height;
       let w = Math.min(W * 0.55, c.width), h = w / ar; if (h > Hh * 0.5) { h = Hh * 0.5; w = h * ar; }
       if (opt?.sr) { const a = G.toP(opt.sr.x, opt.sr.y), b = G.toP(opt.sr.x + opt.sr.w, opt.sr.y + opt.sr.h); w = Math.min(W * 0.95, Math.abs(b[0] - a[0])); h = w / ar; if (h > Hh * 0.95) { h = Hh * 0.95; w = h * ar; } }
-      const ctr = G.toP(innerWidth / 2, innerHeight / 2); const x = clamp(ctr[0] - w / 2, 0, W - w), y = clamp(ctr[1] - h / 2, 0, Hh - h);
+      const ctr = G.toP(innerWidth / 2, innerHeight / 2); let x = clamp(ctr[0] - w / 2, 0, W - w); let y = clamp(ctr[1] - h / 2, 0, Hh - h);
+      if (!opt?.sr) { const B = blocksOf(G.page).map((b) => [b.x * W, b.y * Hh, (b.x + b.w) * W, (b.y + (b.h || 0)) * Hh]); for (const s of G.page.strokes || []) { let a = 1e9, t = 1e9, r = -1e9, b = -1e9; for (const q of s.points || []) { a = Math.min(a, q.x); r = Math.max(r, q.x); t = Math.min(t, q.y); b = Math.max(b, q.y); } if (r > -1e9) B.push([a, t, r, b]); }
+        const bad = (Y) => B.some((b) => b[0] < x + w && b[2] > x && b[1] < Y + h + 8 && b[3] > Y - 8);
+        if (bad(y)) { let ok = null; const w0 = w, h0 = h, y0 = y; for (const k of [1, 0.8, 0.65, 0.5]) { w = w0 * k; h = h0 * k; x = clamp(ctr[0] - w / 2, 0, W - w); for (let d = 0; d < Hh && ok == null; d += 12) ok = [y0 + d, y0 - d].find((Y) => Y >= 8 && Y + h <= Hh - 8 && !bad(Y)) ?? null; if (ok != null) break; } if (ok == null) { w = w0; h = h0; x = clamp(ctr[0] - w / 2, 0, W - w); } if (ok != null) { y = ok; const sy = G.toS(0, y)[1]; if (sy < 90 || sy + h * G.s > innerHeight - 90) try { ed.panBy(0, Math.max(90, (innerHeight - h * G.s) / 2) - sy); } catch (_) {} } } }
       const blk = { kind: "image", src, x: x / W, y: y / Hh, w: w / W, h: h / Hh, cx: 0, cy: 0, cw: 1, ch: 1, ar, text: "", accent: false };
       if (blocksOf(G.page).length >= 40) { toast("這頁物件太多了"); return; }
       setBlocks(G.page, [...blocksOf(G.page), blk]); imgEditMode(true); setTimeout(() => selectImg(pid, blocksOf(ed.doc.page(pid)).length - 1), 60);
@@ -1017,7 +1020,7 @@ ${ans}`;
       const free = (y0) => { let yy = y0; for (let g = 0; g < 400; g++) { const hit = B.find(([a, b2]) => b2 + pad > yy && a - pad < yy + bh); if (!hit) return yy; yy = hit[1] + pad; } return null; };
       const top0 = (window.__nqTopY?.() ?? 28) / Hh; let f = free(y); if (f == null || f + bh > 0.96) f = free(Math.max(0.02, top0)); if (f != null && f + bh <= 0.96) y = f; } catch (_) {}
     const blk = { kind: "text", x, y, w, h: estTxtH(put || "文字", size, w * W) / Hh, text: put || "文字", size, dark: true }; const key = "tb" + Date.now();
-    setBlocks(G.page, [...blocksOf(G.page), blk], key); try { const [, sy] = G.toS(0, y * Hh); if (sy < 70 || sy > innerHeight * 0.7) { ed.panBy(0, innerHeight * 0.35 - sy); } } catch (_) {} setTimeout(() => editTextBox(pid, blocksOf(ed.doc.page(pid)).length - 1, key, !put), 40); }
+    setBlocks(G.page, [...blocksOf(G.page), blk], key); try { const [, sy] = G.toS(0, y * Hh); if (sy < 70 || sy > innerHeight * 0.7) { ed.panBy(0, innerHeight * 0.35 - sy); } } catch (_) {} if (put) return toast("已放到筆記"); setTimeout(() => editTextBox(pid, blocksOf(ed.doc.page(pid)).length - 1, key, true), 40); }
   function editTextBox(pid, idx, key, fresh) { const G = geo(pid); if (!G) return; let pg = ed.doc.page(pid); const b = blocksOf(pg)[idx]; if (!b || b.kind !== "text") return; key = key || "tb" + Date.now();
     const W = G.page.width, Hh = G.page.height; const [X, Y] = G.toS(b.x * W, b.y * Hh); const fs = (b.size || 15) * G.s;
     const bl = blocksOf(pg).slice(); bl.splice(idx, 1); setBlocks(pg, bl, key);
