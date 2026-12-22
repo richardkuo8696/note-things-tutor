@@ -13788,7 +13788,7 @@ const SOLVER='你是很細心的解題老師。學生拍了一張照片。先判
  +'規則：\n- 不是題目就只輸出 {"problem":false,"title":"照片內容 10 字內"}，立刻結束。\n- 一律繁體中文（台灣用語）；式子用一般文字寫（例如 v² = v0² + 2as），不要 LaTeX、不要 Markdown。\n'
  +'- steps 3～7 步，每步只做一件事，照順序從題目情境一路做到答案；第一步是把題目描述的情境演出來（只放題目給的東西，未知量標問號）。最後一步一定是寫出答案。\n'
  +'- 有好幾小題時，steps 依小題順序排，每步的 say 開頭標小題號。\n- 看不清楚的字或數值，在 statement 裡用「（看不清楚）」標出來，不要自己編。\n- work 與 verify 一定要算完再寫 hints 和 steps；steps、hints、answer 裡的每個數字都要和驗算過的 work 一致。';
-function pj(t){t=String(t||'');const a=t.indexOf('{');if(a<0)return null;let s=t.slice(a);const b=s.lastIndexOf('}');if(b<0)return null;s=s.slice(0,b+1);try{return JSON.parse(s);}catch(e){}try{return JSON.parse(s.replace(/,\s*([}\]])/g,'$1'));}catch(e){return null;}}
+function pj(t){t=String(t||'');const a=t.indexOf('{');if(a<0)return null;let s=t.slice(a);const b=s.lastIndexOf('}');if(b<0)return null;s=s.slice(0,b+1);try{return JSON.parse(s);}catch(e){}try{return JSON.parse(s.replace(/,\s*([}\]])/g,'$1'));}catch(e){}try{return window.__mixJ?window.__mixJ(s):null;}catch(e){return null;}}
 function clean(p){['title','statement','find','answer','pitfall','work','verify'].forEach(k=>{if(p[k]!=null)p[k]=conv(p[k]);});
   p.given=(Array.isArray(p.given)?p.given:p.given?[p.given]:[]).map(conv);
   p.hints=(Array.isArray(p.hints)?p.hints:[]).map(conv).filter(Boolean).slice(0,4);
@@ -13805,15 +13805,19 @@ async function solve(img,note){const my=++S.gen;S.plan=null;S.state='solving';S.
     if(!p&&k===0)log('解題','第一次沒解好（'+err.slice(0,30)+'），重解一次');}
   if(my!==S.gen)return;
   if(!p||p.problem!==true){S.state=p?'':'fail';log('解題',p?'不是題目：'+(p.title||''):'背景解題失敗：'+err.slice(0,40));
-    if(!p){if(!S.on)start('');bar();if(NV())say('這題我沒解出來，可以重拍清楚一點，或直接打字告訴我題目。');}else{if(S.on)stop(true);if(NV())say('收到照片了，想問它什麼？');}done(null);return;}
+    if(!p){if(!S.on)start('');bar();if(talk('這題我沒解出來。可以重拍清楚一點，或直接把題目念給我聽。',{wait:1}));else if(NV())say('這題我沒解出來，可以重拍清楚一點，或直接打字告訴我題目。');}else{if(S.on)stop(true);if(NV())say('收到照片了，想問它什麼？');}done(null);return;}
   S.plan=p;S.state='ready';if(!S.on)start(p.title);log('解題','解好了：'+p.steps.length+' 步、'+p.hints.length+' 個提示（已驗算）');done(p);
   /* 解好了：開始讀題（情境動畫在上傳時已經先畫了，這裡只問第一個引導問題） */
   const q='這題要求'+(p.find||'答案')+'。你覺得要先從哪裡下手？';
-  if(NV()){say(q);}
+  if(talk('這題我算好了。'+q,{wait:1,ask:'你覺得要先從哪裡下手？'}));
+  else if(NV()){say(q);}
   else if(live())tell('（系統：這題的解題資料準備好了。'+core()+'\n現在用一兩句口語說題目在講什麼、要求什麼，再問他「你覺得要先從哪裡下手？」，然後停下來等他。不要呼叫 show，也不要解。）');
   bar();}
 
 /* ---------- 2. 一步一步：由程式拿驗算過的那一步 ---------- */
+/* 12/22 夜（MIX A）：以前按「下一步」同時叫兩個 AI：一個照步驟畫圖、一個照步驟講話，兩份內容各寫各的，圖和聲音對不起來，還要等 3～5 秒。
+   現在 MIX A 有 window.__solveSay（beta/bridge.js）：驗算過的那句話直接用老師的聲音念，畫圖的只畫那一步、一格。沒有 __solveSay 的頁面照舊。 */
+const talk=(t,o)=>{try{return !!(window.__solveSay&&window.__solveSay(t,o||{}));}catch(e){return false;}};
 const NUM='\n\n（解題第 {k} 步：畫面上所有數值和算式一律照上面寫的抄，不要自己重算或改數字。）';
 function draw(req,k){try{window.__v15draw&&__v15draw(req+NUM.replace('{k}',k),false);}catch(e){console.warn('[solve] draw',e);}}
 function say(t){try{const x=T();if(x&&x.put){x.put(t);try{x.hist.push({role:'assistant',content:t});if(x.hist.length>16)x.hist.splice(0,x.hist.length-16);}catch(e){}}}catch(e){}}
@@ -13822,18 +13826,18 @@ function full(){const p=S.plan;if(!p)return '';return core()+'\n提示（由淺�
   +'\n解法：'+p.steps.map((s,i)=>' 第 '+(i+1)+' 步：'+s.say).join('')+'\n答案：'+p.answer+(p.pitfall?'\n易錯：'+p.pitfall:'');}
 function progress(){const p=S.plan;if(!p)return '';return '目前進度：已給 '+S.hints+'/'+p.hints.length+' 個提示、已講 '+S.cur+'/'+p.steps.length+' 步'+(S.cur>=p.steps.length?'（答案已講完）':'，下一步是第 '+(S.cur+1)+' 步：'+p.steps[S.cur].say)+'。';}
 /* 動作：hint／next／answer；回傳要說的話（給工具用）。按鍵時：無語音直接顯示，語音交給老師講 */
-function act(k,from){const p=S.plan;S.t=Date.now();const btn=from==='btn';
-  const out=(m,v)=>{if(btn){if(NV())say(m);else if(live())tell(v);}};
+function act(k,from){const p=S.plan;S.t=Date.now();const btn=from==='btn'||from==='say';
+  const out=(m,v,o)=>{if(btn){if(talk(m,Object.assign({k,from},o)));else if(NV())say(m);else if(live())tell(v);}};
   if(!p){const m=S.state==='solving'?'還在解這題，再等我幾秒。':'這題我沒解出來，可以重拍清楚一點，或直接打字告訴我題目。';out(m,'（系統：學生按了按鍵，但解題資料'+(S.state==='solving'?'還在準備':'沒準備好')+'。用一句話跟他說「'+m+'」。）');return {result:m};}
   if(k==='hint'){if(S.hints>=p.hints.length)k='next';else{const h=p.hints[S.hints++];bar();
-    out('提示 '+S.hints+'：'+h,'（系統：學生按了「提示」。'+core()+'\n用口語給他這個提示，不要多講、不要說答案：「'+h+'」說完停下來等他想。）');
+    out('提示 '+S.hints+'：'+h,'（系統：學生按了「提示」。'+core()+'\n用口語給他這個提示，不要多講、不要說答案：「'+h+'」說完停下來等他想。）',{ask:''});
     return {result:'提示 '+S.hints+'：'+h,note:'只講這個提示，說完停下來等他。不要說答案。'};}}
   if(S.cur>=p.steps.length){S.auto=false;const m='答案是 '+p.answer+'。'+(p.pitfall?'要小心：'+p.pitfall:'');out(m,'（系統：學生要看答案。用口語說：'+m+'）');return {result:m};}
   if(k==='answer')S.auto=true;
-  const i=S.cur++,st=p.steps[i];bar();if(st.show)draw(st.show,i+1);
+  const i=S.cur++,st=p.steps[i],mix=btn&&!!window.__solveSay;bar();if(st.show&&!mix)draw(st.show,i+1);
   const last=S.cur>=p.steps.length;const sy=/[。！？.!?]$/.test(st.say)?st.say:st.say+'。';const m=sy+(last?'答案：'+p.answer+'。':(st.ask&&!S.auto?st.ask:''));
-  out(m,'（系統：學生按了「'+(k==='answer'?'答案':'下一步')+'」。'+core()+'\n現在講第 '+(i+1)+'/'+p.steps.length+' 步，畫面正在畫這一步（不要呼叫 show）。用口語講這一步，數字照這裡：「'+st.say+'」'+(last?'再說答案：'+p.answer+'。':(st.ask&&!S.auto?'講完問他：「'+st.ask+'」然後停下來等他。':'講完停一下。'))+'）');
-  clearTimeout(S.autoT);if(S.auto&&!last)S.autoT=setTimeout(()=>{if(S.auto&&S.on)act('answer','btn');},NV()?9000:16000);else S.auto=false;
+  out(m,'（系統：學生按了「'+(k==='answer'?'答案':'下一步')+'」。'+core()+'\n現在講第 '+(i+1)+'/'+p.steps.length+' 步，畫面正在畫這一步（不要呼叫 show）。用口語講這一步，數字照這裡：「'+st.say+'」'+(last?'再說答案：'+p.answer+'。':(st.ask&&!S.auto?'講完問他：「'+st.ask+'」然後停下來等他。':'講完停一下。'))+'）',{ask:last||S.auto?'':st.ask||'這一步可以嗎？',tail:last?(p.pitfall?'要小心：'+p.pitfall.replace(/[。]+$/,'')+'。':'')+'要不要再來一題類似的？':S.auto||st.ask?'':'這一步可以嗎？'});if(st.show&&mix)draw(st.show,i+1);
+  clearTimeout(S.autoT);if(S.auto&&!last&&window.__solveIdle&&window.__solveIdle(()=>{if(S.auto&&S.on)act('answer','btn');}));else if(S.auto&&!last)S.autoT=setTimeout(()=>{if(S.auto&&S.on)act('answer','btn');},NV()?9000:16000);else S.auto=false;
   return {result:'第 '+(i+1)+'/'+p.steps.length+' 步：'+st.say+(last?' 答案：'+p.answer:''),note:'畫面正在畫這一步（不要再呼叫 show）。用口語講這一步，數字照這裡，講完'+(last?'說答案。':'問他懂不懂就停下來等他。')};}
 
 /* ---------- 3. 給老師的規則 ---------- */
@@ -13874,8 +13878,10 @@ const SCENE='把照片裡這道題目描述的情境用動畫演出來：題目�
     const go=imgs.length>=1&&imgs.length<=3&&!isAnswer(txt)&&!isDoc(txt);
     if(go){const G='如果是一道題目就照【拍照解題】的方式：用一兩句說題目在問什麼，說「我先把這題整理一下」就停，不要解';
       try{(items||[]).forEach(it=>{if(it&&it.t&&!it.v)it.t=String(it.t).replace('再問我要講解、解題，還是用動畫重畫',G+'；不是題目才問我要講解還是用動畫重畫').replace('（用一句話跟我說收到了，問我要從哪裡開始。）','（'+G+'；不是題目就用一句話跟我說收到了，問我要從哪裡開始。）');});}catch(e){}
-      solve(imgs[0]);setTimeout(()=>{if(S.state==='solving'||S.on)draw(SCENE,1);},50);}
+      solve(imgs[0]);}
     const r=g0.apply(this,arguments);
+    /* MIX A：老師讀題那一段自己會邊畫邊講題目情境，不用另外再畫一張沒聲音的（會被蓋掉） */
+    if(go&&(r||!window.__solveSay))setTimeout(()=>{if(S.state==='solving'||S.on)draw(SCENE,1);},50);
     /* 無語音模式：不用等他打字，顯示讀題中；解好之後程式自己問第一個引導問題（照片留在解題資料裡，不另外送給文字老師） */
     if(go&&r&&NV()){try{const x=T();if(x)x.img=null;}catch(e){}say('讀題中…');}
     return r;};})(0);
@@ -13918,7 +13924,7 @@ function place(){const b=document.getElementById('solveBar');if(!b||!b.classList
 function start(title){S.on=true;S.title=title||'';S.t=Date.now();const b=el();b.classList.add('on');bar();requestAnimationFrame(()=>b.classList.add('show'));log('解題','進入解題模式：'+(title||''));
   try{dispatchEvent(new Event('resize'));}catch(e){}}
 function stop(quiet){S.on=false;S.gen++;S.plan=null;S.state='';S.wait=null;S.auto=false;clearTimeout(S.autoT);const b=document.getElementById('solveBar');if(b){b.classList.remove('show');setTimeout(()=>{if(!S.on){b.classList.remove('on');try{dispatchEvent(new Event('resize'));}catch(e){}}},280);}if(!quiet)log('解題','結束解題');}
-S.start=start;S.stop=stop;S.solve=solve;S.act=act;S.step=step;
+S.start=start;S.stop=stop;S.bar=bar;S.core=core;S.full=full;S.progress=progress;S.solve=solve;S.act=act;S.step=step;
 addEventListener('resize',()=>{try{place();}catch(e){}});
 setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000)stop();},500);
 })();
