@@ -38,21 +38,24 @@ if '【開課先給路線】' not in R('mixa.html') or '"no_plan":true）。' no
 # 只在最後加一層，MIX A 核心不改；思考中的動畫換成優先用 line-glow.js。nt_line=0 就整層不跑＝原本的介面。
 LINE = '<script id="ntLineUi">\n%s\n</script>' % R('app/line-ui.js')
 GLOW = '<script id="ntLineGlow">\n%s\n</script>' % R('app/line-glow.js')
-if (LINE + GLOW).count('</script') != 2:
+# 白金／黑金配色（gold.js）外框、學習、筆記三頁共用；LINE_PAGE 告訴它在哪一頁。筆記頁介面在 notes-ui.js
+GOLD = lambda page: '<script id="ntGold">window.LINE_PAGE="%s";\n%s\n</script>' % (page, R('app/gold.js'))
+NOTESUI = '<script id="ntNotesUi">\n%s\n</script>' % R('app/notes-ui.js')
+if (LINE + GLOW + GOLD('learn') + NOTESUI).count('</script') != 4:
     sys.exit('app/build.py: 一條線的程式不可含 </script')
 WAIT0 = 'const WAIT=(()=>{'
 WAIT1 = ("const WAIT=window.__lnGlow?window.__lnGlow({dark:()=>dkNow().dark,off:()=>LSG('mixa_wait')==='0',"
          "hideIdle:()=>Idle.hide(),log:(a,b)=>log(a,b)}):(()=>{")
 
 
-def add_tutor(h):
+def add_tutor(h, page):
     if h.count(WAIT0) != 1:
         sys.exit('app/build.py: 思考中動畫 WAIT 不是一個（mixa/mix-voice.js 改過，一條線的光暈要跟著改）')
     h = h.replace(WAIT0, WAIT1).replace('<head>', '<head>' + GLOW, 1)
     k = h.rfind('</body>')
     if k < 0:
         sys.exit('app/build.py: 找不到 </body>')
-    return h[:k] + TUTOR + LINE + h[k:]
+    return h[:k] + TUTOR + GOLD(page) + LINE + h[k:]
 
 
 # 學習頁：MIX A＋App 接線。BRIDGE 放 <head> 最前面（標成 App、接上外框的 NativeMode），伺服器登入程式（mixa/server.js）緊接在後
@@ -81,7 +84,7 @@ t = t[:i] + vg['BRIDGE'] + MEDIA + t[i:]
 css = ('<style id="appCss">#ntGoNotes,#ntGoSplit,.mxDrv{display:none!important}'
        'html body.v15m.v15m #v15depth,html body.v15m.v15m #qTog,html body.v15m.v15m #v15mute,html body.v15m.v15m #ntq{top:66px!important}html body.v15m.v15m #cmpHud{top:112px!important}html body.v15m.v15m #nttBtn{top:66px!important}</style>')
 t = t.replace('</head>', css + '</head>', 1)
-open(os.path.join(ROOT, 'app-learn.html'), 'w', encoding='utf-8').write(add_tutor(t))
+open(os.path.join(ROOT, 'app-learn.html'), 'w', encoding='utf-8').write(add_tutor(t, 'learn'))
 
 # 筆記頁（12/20 Richard：右下角 AI 球點一下就開下方對話框直接問；不要長按選單（搜尋、框選）；走學習頁同一台伺服器、模型用 Sonnet 5.6）
 # 根本原因：筆記的 AI（window.claude.use("sample")）只在 localStorage 有 nqp:key 時才存在，網頁版又不能再有金鑰 → 對話框根本不會出現。
@@ -116,12 +119,16 @@ if "model: 'claude-sonnet-5-6' });" in n:   # server.js 的退路（伺服器還
 NCSS = ('<style id="appNotesCss">h3:has(+#nqpKey),#nqpKey,#nqpKey+small,.row:has(#nqpSave),#nqpKs,h3:has(+#nqpModel),#nqpModel,#nqpQuickL,'
         '#nqpModel+small{display:none!important}</style>')
 n = n.replace('</head>', NCSS + '</head>', 1)
+k = n.rfind('</body>')
+if k < 0:
+    sys.exit('app/build.py: 筆記頁找不到 </body>')
+n = n[:k] + GOLD('notes') + NOTESUI + n[k:]
 open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(n)
 
 # 手機正式版（tw.richard.v15，android-v15 外殼的 assets/index.html）：MIX A 原樣＋老師聲音走媒體音量
 m = R('mixa.html')
 j = m.find('<head>') + len('<head>')
-open(os.path.join(ROOT, 'app-phone.html'), 'w', encoding='utf-8').write(add_tutor(m[:j] + MEDIA + m[j:]))
+open(os.path.join(ROOT, 'app-phone.html'), 'w', encoding='utf-8').write(add_tutor(m[:j] + MEDIA + m[j:], 'phone'))
 
 # 外框
 sh = vg['icons'](R('v5/shell.html'))
@@ -276,7 +283,7 @@ sh = rep(sh, "d.addEventListener('pointermove',e=>{if(!on)return;let x=e.clientX
 sh = rep(sh, "function geo(){const W=innerWidth*(split?", "function geo(){const W=innerWidth*(split&&!matchMedia('(orientation:portrait)').matches?", 'app 直向並排寬度')
 # 淺色預設風格（12/20 Richard：筆記頁桌面調暗後，工具列、面板、檔案頁還是太亮）：不要純白，改淡灰＋半透明（不是黑）
 sh = rep(sh, "function applyLook(){const L=look();P=palOf(L);",
-         "function applyLook(){const L=look();P=palOf(L);if(!P.dark&&['system','light','dark'].includes(P.id)){P.s1='rgba(234,233,229,.86)';P.s2='rgba(214,213,209,.9)';P.bg='#d5d4d0';P.hair='rgba(0,0,0,.07)';}", 'app 淺色不要純白')
+         "function applyLook(){const L=look();P=palOf(L);if(window.__ntGold)P=__ntGold.pal(P);else if(!P.dark&&['system','light','dark'].includes(P.id)){P.s1='rgba(234,233,229,.86)';P.s2='rgba(214,213,209,.9)';P.bg='#d5d4d0';P.hair='rgba(0,0,0,.07)';}", 'app 淺色不要純白')
 # 筆記、出題合併（12/20 Richard：不要再分筆記跟出題，全部在筆記裡解決；出題變成檔案頁左側的「出題」主資料夾，AI 出的題目也放那裡）。
 # 分頁只留「學習」「筆記」；按「筆記」回到目前打開的那本（筆記或出題庫都可以，不再強制切回筆記庫），選取框在出題庫時也停在「筆記」。
 import re as _re
@@ -285,6 +292,10 @@ if _n != 1:
     sys.exit('app/build.py: 找不到出題分頁（%d）' % _n)
 sh = _re.sub(r'<button data-m="Q">.*?出題</button>', '', sh)
 MERGEJS = "document.querySelectorAll('#seg button').forEach(b=>{if(b.dataset.m==='N')b.onclick=()=>set(nMode());});\n"
+# 外觀選單的「跟隨系統／明亮／深色」縮圖也畫成白金、黑金（關掉一條線介面時照舊）
+sh = rep(sh, "function drawSet(){", "function drawSet(){if(window.__ntGold)Object.assign(PAL,__ntGold.pics);", 'app 外觀縮圖')
+sh = rep(sh, 'linear-gradient(135deg,#0d0d0d 50%,#c9a96a 50%)', "'+(window.__ntGold?'#c9a04c':'linear-gradient(135deg,#0d0d0d 50%,#c9a96a 50%)')+'", 'app 外觀縮圖金點')
+sh = sh.replace('<head>', '<head>' + GOLD('shell'), 1)
 sh = rep(sh, "F.T.src='app-learn.html';", MERGEJS + "F.T.src='app-learn.html';", 'app 筆記分頁不切庫')
 sh = sh.replace('</body>', '<script>\n' + R('app/tap.js') + '\n</script>\n</body>', 1) if sh.count('</body>') == 1 else sys.exit('app/build.py: 外框 </body> 不是一個')
 open(os.path.join(ROOT, 'app.html'), 'w', encoding='utf-8').write(sh)
