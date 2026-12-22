@@ -242,6 +242,7 @@
   html.ln.lnTq.lnTq body #triThink#triThink{left:var(--lnTx)!important;top:var(--lnTy)!important;bottom:auto!important;translate:none!important}html.ln.lnTq body #triThink.on#triThink{transition:opacity .3s,visibility .3s,top .45s cubic-bezier(.2,.8,.2,1)}
   html.ln body[data-hs-tt]:not(#zz) #gst{opacity:0!important}   /* 已經寫「思考中」，旁邊不用再冒一顆「畫圖中」 */
   html.ln body.v15m.v15land.agnv:not([data-hs-tx]) #qPanel#qPanel#qPanel{display:none!important}   /* 手機橫拿打字：看不見的舊輸入面板還佔著位置，圖被擠小、線穿過圖 */
+  html.ln body.agmenu #lnRc#lnRc{opacity:0!important;visibility:hidden!important;pointer-events:none!important}   /* 「＋」選單開著：左下的縮圖小卡先收起來，手機上會碰到選單最後一項 */
   html.lnSv body.v15m:not(.v15land) #triThink#triThink{translate:0 -76px}
   html.lnSv body #upPill#upPill{opacity:0!important}
   html.ln body.v15m:not(.v15land) #solveBar#solveBar{transition:opacity .25s,margin-bottom .35s cubic-bezier(.2,.8,.2,1)}html.lnRc body.v15m:not(.v15land) #solveBar#solveBar{margin-bottom:34px}html.lnSv.lnRc body.v15m:not(.v15land) #triThink#triThink{translate:0 -96px}   /* 手機拍題：「剛才的圖」小卡在左下，解題列往上讓，不然蓋到進度點和「提示」 */
@@ -778,7 +779,7 @@
   @media(min-width:701px) and (max-height:480px){${S}{height:calc(100dvh - 16px)!important;padding-top:14px!important}#lnSetNav{margin-top:44px;gap:0}html.ln body.ui2.ui2 #settings.lnSec #lnSetNav#lnSetNav button{height:min(44px,calc((100dvh - 84px)/6))}}   /* 手機橫拿：六類都要看得到 */
   @media(max-width:700px){${S.replace('html.ln', 'html.ln.lnFr')}.show{top:70px!important;bottom:auto!important;height:min(720px,calc(100dvh - 82px))!important;margin:0!important;translate:none!important}}   /* 有左上切換列時（平板分割畫面），標題要讓開 */
   @media(min-width:701px) and (min-height:481px) and (max-height:780px){${S.replace('html.ln', 'html.ln.lnFr')}{top:calc(50% + 29px)!important;height:min(640px,calc(100dvh - 82px))!important}}   /* 直拿並排：畫面寬但矮，一樣要讓開 */
-  html.ln body:has(#settings.show) :is(#lnSay#lnSay,#lnMo#lnMo,#lnRc#lnRc){opacity:0!important;visibility:hidden!important;pointer-events:none!important}   /* 設定開著時，上課的小按鍵不要浮在上面 */
+  html.ln body[data-hs-se]:not(#zz) :is(#lnSay#lnSay,#lnMo#lnMo,#lnRc#lnRc){opacity:0!important;visibility:hidden!important;pointer-events:none!important}   /* 設定開著時，上課的小按鍵不要浮在上面 */
   @media(max-width:700px){${S}{height:min(720px,calc(100dvh - 40px))!important;padding:18px 18px 0!important}${S}{left:8px!important;right:8px!important;width:auto!important}${S}.show{display:flex!important;flex-direction:column;align-items:stretch}${S}>*{flex:none}${S}>h2{margin:0 0 10px!important;font-size:22px!important}${S}>.row:has(#sclose){margin:auto -18px 0!important;padding:36px 18px 20px!important}
     #lnSetNav{position:sticky;flex-direction:row;overflow-x:auto;scrollbar-width:none;margin:0 -18px 14px;padding:4px 18px;box-sizing:border-box;width:calc(100% + 36px)!important;max-width:none!important;min-width:0;align-self:flex-start;-webkit-mask:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 34px),transparent);mask:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 34px),transparent)}${S}>h2{position:static}html.ln body.ui2.ui2 #settings.lnSec #lnSetNav#lnSetNav button{flex:none;height:42px;gap:8px;padding:0 14px!important}}`;
   document.head.append(css);
