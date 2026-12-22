@@ -379,7 +379,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1131）
+/* Note Things Beta：三段式語音轉接層（build 1222.1135）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -19472,7 +19472,9 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   const st = document.createElement('style'); st.id = 'mixaMotion';
   /* 3. 按鈕狀態漸變：:where() 是零優先權，有寫 transition 的元件維持自己的 */
   st.textContent = ':where(button,[role=button],[role=switch],[role=tab],.pill,.chip){transition:background-color .2s ease,color .2s ease,border-color .2s ease,box-shadow .2s ease,opacity .2s ease,scale .08s ease}' +
-    ':where(input,select,textarea){transition:border-color .2s ease,box-shadow .2s ease,background-color .2s ease}';
+    ':where(input,select,textarea){transition:border-color .2s ease,box-shadow .2s ease,background-color .2s ease}' +
+    /* 看不見（已經淡出）的思考點、狀態點、語音波紋先停住，不要在背後一直動、耗電 */
+    '#triThink:not(.on) i,#gst:not(.show) i,html.lnS #vbtn .v15wv i,html.lnS #vbtn .uxR::before,html.lnS #vbtn .uxR::after{animation-play-state:paused!important}';
   (document.head || document.documentElement).appendChild(st);
 
   const vis = e => { if (!e.isConnected) return false; const s = getComputedStyle(e); return s.display !== 'none' && s.visibility !== 'hidden' && e.getClientRects().length > 0; };
@@ -19580,6 +19582,17 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   let quietTo = 0, late = new Set(), lateT = 0;
   addEventListener('resize', () => { quietTo = performance.now() + 900; }, true);
   function catchUp() { lateT = 0; const L = late; late = new Set(); L.forEach(e => { if (!(e instanceof HTMLElement) || !e.isConnected || skip(e)) return; if (floating(e)) vis(e) ? shown.add(e) : shown.delete(e); for (const c of e.children) if (floating(c) && !skip(c) && vis(c)) shown.add(c); }); }
+  /* 進場檢查集中到下一格畫出來之前做一次。以前每一批變動都當場量一次整頁樣式，
+     老師換圖時一格裡重算好幾次（慢 4 倍時單次卡 0.14 秒）；晚到同一格內做，畫面看到的一樣 */
+  let soon = new Set(), opened = new Set(), soonT = 0;
+  function settle() {
+    soonT = 0; const A = soon, O = opened; soon = new Set(); opened = new Set();
+    if (performance.now() < quietTo) { A.forEach(n => late.add(n)); O.forEach(n => late.add(n)); if (!lateT) lateT = setTimeout(catchUp, 1000); return; }
+    A.forEach(n => { if (n.isConnected) look(n); });
+    O.forEach(e => { if (!e.isConnected) return; look(e);
+      /* 父層一打開，裡面浮著的子元件（例如遮罩裡的卡片）也算進來 */
+      if (vis(e)) for (const c of e.children) if (c instanceof HTMLElement && !shown.has(c) && floating(c) && vis(c)) shown.add(c); });
+  }
   const mo = new MutationObserver(ms => {
     if (busy) return;
     if (performance.now() < quietTo) { for (const m of ms) { late.add(m.target); m.addedNodes.forEach(n => late.add(n)); } if (!lateT) lateT = setTimeout(catchUp, 1000); return; }
@@ -19588,15 +19601,14 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
       if (m.type !== 'childList') { if (seen.has(m.target)) continue; seen.add(m.target); }
       if (m.type === 'childList') {
         m.removedNodes.forEach(n => { if (n instanceof HTMLElement) { gone(n, m.target, m.nextSibling); } });
-        m.addedNodes.forEach(n => { if (n instanceof HTMLElement && n.dataset.moGhost !== '1') look(n); });
+        m.addedNodes.forEach(n => { if (n instanceof HTMLElement && n.dataset.moGhost !== '1') soon.add(n); });
       } else {
         const e = m.target; if (!(e instanceof HTMLElement) || e.dataset.moGhost === '1') continue;
         if (shown.has(e) && !vis(e)) hid(e, m.attributeName, m.oldValue);
-        else look(e);
-        /* 父層一打開，裡面浮著的子元件（例如遮罩裡的卡片）也算進來 */
-        if (vis(e)) for (const c of e.children) if (c instanceof HTMLElement && !shown.has(c) && floating(c) && vis(c)) shown.add(c);
+        else if (!(e.closest && e.closest(SKIP_IN))) opened.add(e);
       }
     }
+    if ((soon.size || opened.size) && !soonT) soonT = document.hidden ? setTimeout(settle, 30) : requestAnimationFrame(settle);
     mo.takeRecords();   // 我們自己放回去又拿掉造成的紀錄丟掉
   });
   function boot() {
