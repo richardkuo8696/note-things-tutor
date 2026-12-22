@@ -617,9 +617,9 @@ window.__mixCont = () => MSYNC() && LS.get('mixa_cont', '1') !== '0';
 window.__mixHub = { begin(meta) { const self = HUB.cur, T = self && self.turn; if (!MSYNC() || !T || T.over || T.cut || !T.narQ || !T.narQ.length) return null;
   const q = T.narQ.shift(); clearTimeout(q.tm); const N = { id: 'n' + (++HUB.n), k: -1, text: '', frames: [], q: [], res: q.res, imm: !self.liveNar(T).some(x => !x.audDone) };
   N.cur = N.imm ? 0 : -1; (T.narList = T.narList || []).push(N);
-  if (N.imm) setTimeout(() => { try { window.__sbv && window.__sbv.cue(N.id, 0); } catch (e) {} }, 0);
+  if (N.imm) setTimeout(() => { if (!N.imm) return; N.z = 1; try { window.__sbv && window.__sbv.cue(N.id, 0); } catch (e) {} }, 0);
   Log.add('同步', '分鏡旁白接上語音' + (N.imm ? '（第一格馬上播）' : '（等前一段念完才換圖）'));
-  return { id: N.id, ctx: planTranscript(), say: (k, d) => self.narSay(T, N, k, d), ack: (d, done) => self.narAck(T, N, d, done), note: m => Log.add('接話', m), end: r => self.narEnd(T, N, r || {}) }; },
+  return { id: N.id, ctx: planTranscript(), say: (k, d) => self.narSay(T, N, k, d), ack: (d, done) => { if (N.imm && !N.z && N.k < 0) { N.imm = false; N.cur = -1; }   /* 先接的那句念完才換圖 */ self.narAck(T, N, d, done); }, note: m => Log.add('接話', m), end: r => self.narEnd(T, N, r || {}) }; },
   cut: () => HUB.cut || null };
 
 /* ---------- 「思考中」提示（12/20 Richard：AI 還沒開口時要看得出來在想，不要讓人白等） ----------
@@ -959,7 +959,7 @@ class TriLive extends EventTarget {
       Log.add('同步', '分鏡旁白寫完（' + (N.k + 1) + ' 格、' + N.text.length + ' 字）'); N.res(N.text); };
     if (T.cut || this.turn !== T) { N.ended = true; N.audDone = true; N.res(N.text); return; } if (!T.narOpen) N.q.push(fin); else fin(); }
   narFlush(T) { T.narOpen = true; (T.narList || []).forEach(N => { const q = N.q; N.q = []; q.forEach(x => typeof x === 'function' ? x() : this.narSay(T, N, x[0], x[1])); }); }
-  heardOf(N) { return N ? N.frames.slice(0, Math.max(0, N.cur) + 1).join('') : ''; }
+  heardOf(N) { return !N ? '' : N.ack0 ? N.ackText + N.frames.slice(0, N.cur + 1).join('') : N.frames.slice(0, Math.max(0, N.cur) + 1).join(''); }   /* 先接一句時，那句念完前一格都還沒聽到 */
   /* 念稿逐字時間 → 每格第一個字開始播的時刻 → 叫畫面換格（沒有逐字時間就用每秒約 4.5 字估） */
 /* 12/22 Richard：連續講久了，聲音已經講到前面，畫面還在後面。根因：以前用「送進播放器的時間＋聲音長度」算換格時刻，
      調過語速（播放器會壓縮）、播放中斷過，真正播到的時刻就跟算的不一樣，而且越講越偏。
@@ -1216,7 +1216,7 @@ class TriLive extends EventTarget {
   /* 打斷：停大腦、停念稿、告訴 App（它會停掉播放），把學生沒聽到的部分記進對話 */
   /* 正在播的是哪一段、第幾格（老師常先寫好後面兩三段，最後寫的不一定是正在念的） */
   playingNar(T) { if (!T || now() > this.playEnd + 150) return null; return this.liveNar(T).find(x => !x.audDone && x.k >= 0) || null; }
-  interrupt(why) { const T = this.turn; { const pn = MSYNC() ? this.playingNar(T) : null; if (pn) { const k = Math.max(0, pn.cur); try { window.__mixCutSegs && window.__mixCutSegs(pn.id, k); } catch (e) {}
+  interrupt(why) { const T = this.turn; { const pn = MSYNC() ? this.playingNar(T) : null; if (pn) { const k = pn.ack0 ? pn.cur : Math.max(0, pn.cur); try { window.__mixCutSegs && window.__mixCutSegs(pn.id, k); } catch (e) {}
       /* 回合寫完、聲音還在播時被打斷：對話紀錄寫的是「整段都講了」，補記學生只聽到哪裡 */
       if (T.over) { const l = lastMsg(); if (l && l.role === 'assistant' && Array.isArray(l.content)) l.content = l.content.concat([{ type: 'text', text: '（學生只聽到「' + this.heardOf(pn).slice(-60) + '」就插話了，後面還沒聽到。）' }]); } } } this.playEnd = 0; this.nomEnd = 0; this.pmap = []; (this.cueTs || []).forEach(t => { t.cueStop = true; }); this.cueTs = []; this.echoUntil = Math.min(this.echoUntil || 0, now() + 800); if (T) T.cueStop = true;   /* 語音同步：聲音停了，畫面也停在這格 */ this.emit({ serverContent: { interrupted: true } });
     if (VAR() === 's' && T) { const nl0 = T.narList || [], n0 = nl0[nl0.length - 1]; if (n0 && !n0.audDone) HUB.cut = { id: n0.id, k: Math.max(0, n0.cur), t: Date.now() }; }   /* A 版：記下分鏡講到哪一格被打斷（回合寫完、聲音還在播也算），下一段先回答再接回來 */
