@@ -139,6 +139,7 @@
   html body #lnHome#lnHome .lnG,html body.ux #lnHome#lnHome .lnG.uxHov,html body #lnRt#lnRt button,html body.ux #lnRt#lnRt button.uxHov{background:none!important;box-shadow:none!important;scale:none}
   #lnHome.ask{opacity:1;visibility:visible}#lnHome.ask .lnG{opacity:0!important;pointer-events:none!important}
   html.ln body.v15m #triThink{translate:0 -22px}
+  html.ln #triThink#triThink{white-space:nowrap}html.ln body.v15m.v15land #triThink{left:auto!important;right:104px;top:50%!important;translate:0 -50%;transform:translateX(6px)}html.ln body.v15m.v15land #triThink.on{transform:none}   /* 手機橫拿：放在麥克風左邊，不然會擠成直排蓋住「＋」 */
   .lnG.in{opacity:1;translate:0 0}
   .lnG b{font-size:17px;font-weight:650;line-height:1.35;max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;transition:color .2s}
   .lnG span{font-size:13px;line-height:1.5;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
