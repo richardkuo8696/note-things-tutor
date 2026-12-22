@@ -279,7 +279,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1540）
+/* Note Things Beta：三段式語音轉接層（build 1222.1541）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -14561,6 +14561,26 @@ const VoiceSwap=(()=>{let want=false,iv=0,t0=0;
     idle(){if(want)setTimeout(go,50);},get pending(){return want;}};})();
 Player.idle=()=>VoiceSwap.idle();
 function accentLine(a){return '';}  /* 他要 Gemini 原本的聲音：不給任何口音／發音指示 */
+const MicKeep=(()=>{let iv=0,busy=false,n=0,nextT=0,sus=0,susTold=false,mut=0,mutTold=false,lost=0;
+  const now=()=>performance.now(),quiet=()=>{try{return !!(window.__quiet&&__quiet.on);}catch(e){return false;}},say=(t,ms)=>{try{window.__triHint&&window.__triHint(t,ms);}catch(e){}},
+    log=(t,b)=>{try{Ev.add('麥克風',t);}catch(e){}try{window.__mixBr.log('麥克風',t);}catch(e){}};
+  const ask=async()=>{const id=store.get('mic','');try{return await navigator.mediaDevices.getUserMedia({audio:{deviceId:id?{exact:id}:undefined,echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});}
+    catch(e){if(e.name==='OverconstrainedError'||e.name==='NotFoundError')return await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});throw e;}};
+  async function reopen(){if(busy)return;busy=true;const my=actx;
+    try{const st=await ask();if(!wantLive||actx!==my||!my||quiet()){st.getTracks().forEach(t=>t.stop());return;}
+      const node=my.createMediaStreamSource(st);try{srcN&&srcN.disconnect();}catch(e){}stream=st;srcN=node;node.connect(proc);log('斷掉 '+((now()-lost)/1000).toFixed(1)+' 秒後接回來了');say('麥克風接回來了，可以繼續說',2500);n=0;lost=0;}
+    catch(e){n++;nextT=now()+Math.min(8000,500*Math.pow(2,n));if(n===1||n%5===0)log('接不回來（'+e.name+'），再試',true);if(n>=2)say(e.name==='NotAllowedError'?'麥克風被關掉了，請重新允許':'麥克風被別的程式用走了，正在等它還回來',9000);}
+    finally{busy=false;}}
+  function tick(){if(!wantLive||!actx){clearInterval(iv);iv=0;return;}if(document.hidden)return;
+    if(actx.state!=='running'&&actx.state!=='closed'){if(!sus){sus=now();log('聲音被系統暫停（'+actx.state+'）',true);}try{const p=actx.resume();p&&p.catch&&p.catch(()=>{});}catch(e){}if(now()-sus>2000&&!susTold){susTold=true;say('聲音被系統暫停了，點一下畫面就會繼續',20000);}}
+    else if(sus){const gap=now()-sus;log('聲音恢復了（停了 '+(gap/1000).toFixed(1)+' 秒）');try{const L=window.__triLive;if(L&&L.playEnd>sus)L.playEnd+=gap;}catch(e){}if(susTold)say('',1);sus=0;susTold=false;}
+    if(quiet()||!proc||!stream)return;const t=stream.getAudioTracks()[0];if(!t)return;
+    if(t.readyState==='ended'){if(!lost){lost=now();log('麥克風斷了',true);}if(now()>=nextT)reopen();}
+    else if(t.muted){if(!mut)mut=now();else if(now()-mut>1500&&!mutTold){mutTold=true;log('系統把麥克風靜音了',true);say('麥克風被別的程式用走了，結束後會自動接回來',20000);}}
+    else{if(mutTold){log('麥克風恢復了');say('麥克風接回來了，可以繼續說',2500);}mut=0;mutTold=false;}}
+  addEventListener('pointerdown',()=>{if(wantLive&&actx&&actx.state!=='running'&&actx.state!=='closed')try{actx.resume();}catch(e){}},true);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&wantLive)setTimeout(tick,60);});
+  return {on(){let off=false;try{off=localStorage.getItem('mixa_mickeep')==='0';}catch(e){}if(off)return;clearInterval(iv);n=0;nextT=0;sus=0;susTold=false;mut=0;mutTold=false;lost=0;iv=setInterval(tick,500);}};})();
 async function openMic(){if(window.__quiet&&__quiet.on){stream=null;try{actx=new AudioContext({latencyHint:'balanced'});}catch(e){actx=new AudioContext();}pctx=actx;try{await actx.resume();}catch(e){}outNode=null;await Player.init(actx);try{Ev.add('語音鍵','安靜模式：只開播放')}catch(e){}return;}
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:store.get('mic','')?{exact:store.get('mic','')}:undefined,echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});}
   catch(e){if(e.name==='OverconstrainedError'||e.name==='NotFoundError')stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});else throw e;}
@@ -15737,7 +15757,7 @@ const SBV=(()=>{
     opt:[/稜鏡|色散|狹縫|繞射|偏振|彩虹|三原色|色光|色彩混合|透視/,
       '• 光與色彩：prism、rainbow 只寫種類；{"kind":"single_slit","a":0.1,"lambda":600}；{"kind":"polarization","angle":60}；{"kind":"color_mixing","type":"rgb|cmy"}；{"kind":"perspective","type":"two_point"}。\n'],
     bio3:[/DNA|複製叉|酵素|酶|腎元|食物[鏈網]|肌肉|骨骼|病毒|細菌|花的|雄蕊|雌蕊|蛋白質|抗體|抗原|免疫|動作電位|心電圖|焰色|層析|岩石循環|岩漿岩|沉積岩|等高線地形|土壤|颱風|氣旋|食物金字塔|人口金字塔/i,
-      '• 生物、地科、化學實驗：只寫種類就好的有 dna enzyme synapse nephron muscle skeleton virus bacteria flower protein_structure immune action_potential ecg flame_test chromatography rock_cycle soil_layers typhoon food_pyramid；{"kind":"plate_boundary","type":"convergent|divergent|transform"}；{"kind":"food_web","links":[["草","兔"],["兔","狐狸"]]}；{"kind":"topographic_map","peaks":[{"h":800,"name":"甲山"}]}；{"kind":"population_pyramid","ages":["0-14","15-64","65+"],"male":[12,70,18],"female":[11,68,21]}。\n'],
+      '• 生物、地科、化學實驗：只寫種類就好的有 dna（雙股）dna_replication（複製叉，會動）enzyme synapse nephron muscle skeleton virus bacteria flower protein_structure immune action_potential ecg flame_test chromatography rock_cycle soil_layers typhoon food_pyramid；{"kind":"plate_boundary","type":"convergent|divergent|transform"}；{"kind":"food_web","links":[["草","兔"],["兔","狐狸"]]}；{"kind":"topographic_map","peaks":[{"h":800,"name":"甲山"}]}；{"kind":"population_pyramid","ages":["0-14","15-64","65+"],"male":[12,70,18],"female":[11,68,21]}。\n'],
     econ:[/\bGDP\b|生產可能|景氣循環|會計|借方|貸方|分錄|T ?字帳|折現|淨現值|\bNPV\b|複利|賽局|囚犯困境|納許/i,
       '• 經濟與會計：{"kind":"gdp","C":60,"I":20,"G":15,"X":5}；{"kind":"ppf","x":"奶油","y":"大砲"}；business_cycle；{"kind":"t_account","name":"現金","debit":[100,50],"credit":[30]}；{"kind":"npv","rate":10,"flows":[-100,50,60,70]}；{"kind":"compound_interest","P":10000,"r":5,"n":10}；{"kind":"payoff_matrix","players":["甲","乙"],"rows":["合作","背叛"],"cols":["合作","背叛"],"values":[["3,3","0,5"],["5,0","1,1"]]}。\n'],
     misc:[/平仄|朝代|句子結構|五線譜|簡譜|音符|節奏|拍號|鋼琴|西洋棋/,
@@ -16976,7 +16996,7 @@ async function start(){
   if(!store.get('key','')){openSettings();return;}
   wantLive=true;Claude.begin();hint(window.__quiet&&__quiet.on?'連線中…':'開啟麥克風…');try{Ev.add('語音鍵','按下');}catch(e){}
   try{await openMic();}catch(e){wantLive=false;hint({NotAllowedError:'麥克風被拒絕：點網址列左邊圖示改成允許',NotReadableError:'麥克風被別的程式占用，先關掉它再試'}[e.name]||'麥克風打不開：'+e.name);stopAll();return;}
-  try{Ev.add('語音鍵','麥克風開了');}catch(e){}try{Lean.reset();}catch(e){}hint('連線中，可以直接開始說');handle=null;store.set('gm_fb','');connect();
+  MicKeep.on();try{Ev.add('語音鍵','麥克風開了');}catch(e){}try{Lean.reset();}catch(e){}hint('連線中，可以直接開始說');handle=null;store.set('gm_fb','');connect();
 }
 function stopAll(){try{window.__commAudio&&__commAudio(false);}catch(e){}try{window.__flow&&__flow.drop();}catch(e){}try{Pre.reset();}catch(e){}try{GT.stop();}catch(e){}try{AEC.teardown();}catch(e){}if(wantLive)Claude.end();wantLive=false;live=false;document.body.classList.remove('live','ai');stopPlay();try{ws&&ws.close(1000);}catch(e){}ws=null;try{stream&&stream.getTracks().forEach(t=>t.stop());}catch(e){}try{actx&&actx.close();if(pctx&&pctx!==actx)pctx.close();}catch(e){}Player.reset();actx=pctx=null;stream=null;setBars(0);}
 $('vbtn').onclick=()=>{if(wantLive){stopAll();hint('按一下開始，問什麼都可以');}else start();};window.__voiceOn=()=>wantLive;window.__voiceStop=msg=>{if(!wantLive)return false;stopAll();hint(msg||'按一下開始，問什麼都可以');return true;};window.__voiceGain=g=>{try{Player.duck(g);}catch(e){}};
