@@ -11,6 +11,8 @@ export const kindOf = (k) => { k = String(k || '').trim(); return RIGS[k] ? k : 
 /* 空的欄位、空的項目等於沒寫，讓元件用預設值 */
 const tidy = (v) => Array.isArray(v) ? v.filter(x => x != null).map(tidy) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([, x]) => x != null).map(([k, x]) => [k, tidy(x)])) : v;
 export function buildRig(spec, dark) {
+  /* 2D 引擎的駐波寫成 wave 的一種 */
+  if (spec && spec.kind === 'wave' && spec.type === 'standing') spec = Object.assign({}, spec, { kind: 'standing', type: 'string', ns: spec.ns || [spec.n || 1] });
   const kind = kindOf(spec && spec.kind), f = RIGS[kind]; if (!f) throw new Error('沒有「' + (spec && spec.kind) + '」這個 3D 元件');
   const p = Object.assign(spec.kind === 'pendulum' ? { type: 'pendulum' } : {}, tidy(spec)), K = new Kit({ dark }); f(p, K);
   /* 安全網：算出 NaN 的元件不能上畫面（跟 2D 引擎一樣，寧可報錯換 2D） */
