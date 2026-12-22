@@ -5,60 +5,73 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
-<title>Note Things</title><script>window.__v15beta=1</script><script id="ntQuota">/* Note Things 用量限制（實測用，12/15 Richard 要求）
- * - 按實際 AI 用量扣點：點數 ＝ 成本（美元）× 32 × 2.8 ÷ 10，1 點＝NT$10（12/15 他要提高每點價值；與商業版 demo 相同算法）
- * - 語音（Gemini Live）讀每回合的 usageMetadata；畫圖／整理（Claude）讀回應的 usage
- * - 額度 6 點（＝NT$60）；用完就擋住語音與畫圖，顯示「用量已滿，無法使用」
- * - 用量圓圈：繞完一圈＝用完，90% 變紅。畫面只顯示百分比與約剩幾分鐘（他覺得看點數掉很快），圓圈平滑地走；確切點數收在「詳細」
- * 資料存在 localStorage nt_quota（只在這台裝置）。
+<title>Note Things</title><script>window.__v15beta=1</script><script id="ntQuota">/* Note Things AI 用量點數（12/20 Richard 重新評估：「一點大概就當作一塊錢的費用」）
+ * - 1 點＝NT$1 的實際 AI 成本：點數＝美元 × USD_TWD ÷ NTD_PER_POINT（不再乘 2.8 的售價倍數；售價之後另外決定）。
+ * - 有登入伺服器的頁面（MIX A 正式版，window.__ntSrv）：數字一律用伺服器帳本（GET /usage），
+ *   包含 Claude 各模型 token（含快取）、網路搜尋、千問聽寫、念稿、OCR；這一頁只負責顯示。
+ * - 沒有伺服器的舊頁面：照舊在這台裝置自己算（Gemini Live 語音＋Claude），存 localStorage nt_quota2，按台灣日期分天。
+ * - 圓圈中間＝今天用了幾點；點開看今天／本月總點數與各項明細。
+ * - 目前測試期無上限：LIMIT.on＝false。要開上限：改這裡（只擋這台裝置），或在伺服器設 USER_DAY_PTS／USER_MONTH_PTS（擋所有裝置，建議）。
  */
 (function () {
   if (window.NTQuota) return;
-  /* 12/15 20:34 他：「手機版本的目前用量請你重置，改成六百個點數」→ 手機 App（UA 含 NoteThingsV15）額度 600 點，裝新版後第一次開啟自動歸零一次（g600 標記）；平板／網頁照舊 6 點 */
-  const PHONE = /NoteThingsV15/.test(navigator.userAgent || '');
-  const KEY = 'nt_quota', PT_NTD = 10, CAP0 = PHONE ? 600 : 6, RATE = 32 * 2.8 / PT_NTD, EST_PER_HOUR = 160 / PT_NTD;
+  const USD_TWD = 33;          // 匯率常數（美元 → 台幣，12/18 約 33.1）。伺服器 /usage 有回 rate 時以伺服器為準（Cloudflare 變數 USD_TWD）
+  const NTD_PER_POINT = 1;     // 1 點＝NT$1
+  const LIMIT = { on: false, day: 0, month: 0 };   // 上限開關（預設關）；伺服器回的 cap 不是 0 時改用伺服器的
+  const KEY = 'nt_quota2', POLL_MS = 30000;
   // 美元／百萬 token。Gemini Live：文字入、音訊入、文字出（含思考）、音訊出
   const GEM = { tin: 0.75, ain: 3, tout: 4.5, aout: 12 };
-  // Claude：輸入、輸出、快取讀、快取寫
-  const CL = { haiku: [0.10, 0.50, 0.01, 0.125], sonnet: [2, 10, 0.10, 2.5], opus: [4, 20, 0.20, 5] };
+  // Claude：輸入、輸出、快取讀（快取寫 5 分鐘＝輸入 × 1.25、1 小時＝輸入 × 2）。Haiku 一次超過 10 萬 token 用長文單價
+  const CL = { 'claude-haiku': [0.10, 0.50, 0.01], 'claude-sonnet': [2, 10, 0.10], 'claude-opus': [4, 20, 0.20] }, HAIKU_LONG = [0.5, 2.5, 0.05];
   const now = () => Date.now();
-  let S = load(); try { if (PHONE) localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  const twDay = t => new Date((t || now()) + 8 * 3600e3).toISOString().slice(0, 10);
+
+  /* ───── 這台裝置自己的帳（沒有伺服器時用） ───── */
+  let S = load();
   function load() {
-    try {
-      const s = JSON.parse(localStorage.getItem(KEY));
-      if (s && s.cap && PHONE && s.g600 !== 1) return fresh();
-      if (s && s.cap) {
-        if (!s.unit) {   // 舊資料是 1 點＝NT$1：換成 1 點＝NT$10，金額不變
-          s.cap /= 10; s.used /= 10; s.voice /= 10; s.draw /= 10; (s.log || []).forEach(x => { x.p = x.p / 10; }); s.unit = PT_NTD;
-        }
-        return s;
-      }
-    } catch (e) {}
-    return fresh();
+    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.days) return s; } catch (e) {}
+    const s = { v: 2, days: {}, liveMs: 0, first: 0, last: 0, old: 0 };
+    try { const o = JSON.parse(localStorage.getItem('nt_quota')); if (o && o.usd) s.old = o.usd; } catch (e) {}   // 改版前累計（美元），只顯示
+    return s;
   }
-  function fresh() { return { unit: PT_NTD, cap: CAP0, used: 0, voice: 0, draw: 0, usd: 0, first: 0, last: 0, liveMs: 0, warned: 0, full: 0, log: [], g600: PHONE ? 1 : 0 }; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
-  /* 12/15 20:45 他：「請你先把目前的用量都設到無上限」（網頁、平板、手機都是）。只記錄用了多少，不擋、不提醒、不跳用量已滿。
-     要恢復額度：NOLIMIT 改回 false */
-  const NOLIMIT = true;
-  const left = () => Math.max(0, S.cap - S.used);
-  const frac = () => Math.min(1, S.used / S.cap);
-  const isFull = () => !NOLIMIT && S.used >= S.cap;
-
-  function charge(kind, usd, detail) {
+  function rec(item, usd, f) {
     if (!(usd > 0)) return;
-    const p = usd * RATE, t = now();
-    S.used += p; S.usd += usd; S[kind] += p;
-    if (!S.first) S.first = t;
-    S.last = t;
-    S.log.push({ t, k: kind === 'voice' ? 'v' : 'd', p: Math.round(p * 10000) / 10000, m: detail || '' });
-    if (S.log.length > 3000) S.log.splice(0, S.log.length - 3000);
-    if (isFull() && !S.full) S.full = t;
-    save(); paint(); warn();
-    if (isFull()) block();
+    const d = twDay(), day = S.days[d] = S.days[d] || {}, m = day[item] = day[item] || { usd: 0, n: 0 };
+    m.usd += usd; m.n++; for (const k in f || {}) m[k] = (m[k] || 0) + (f[k] || 0);
+    const t = now(); if (!S.first) S.first = t; S.last = t;
+    const ks = Object.keys(S.days).sort(); while (ks.length > 70) delete S.days[ks.shift()];   // 留 70 天
+    save(); paint(); if (isFull()) block();
   }
 
-  /* ───── 語音：包住 WebSocket ───── */
+  /* ───── 伺服器帳本（MIX A） ───── */
+  let SV = null, SVt = 0, SVerr = '', pending = 0, inflight = null;
+  const srv = () => { const s = window.__ntSrv; return s && s.base && s.token && s.token() ? s : null; };
+  function pull() {
+    const s = srv(); if (!s) return Promise.resolve(null);
+    if (inflight) return inflight;
+    inflight = realFetch(s.base + '/usage', { headers: { authorization: 'Bearer ' + s.token() }, cache: 'no-store' })
+      .then(r => r.json()).then(j => { if (j && j.ok && j.today && j.thisMonth) { SV = j; SVt = now(); SVerr = ''; } else SVerr = (j && j.error) || '讀不到'; })
+      .catch(e => { SVerr = '連不到伺服器'; }).finally(() => { inflight = null; paint(); refreshPanel(); });
+    return inflight;
+  }
+  const soon = () => { clearTimeout(pending); pending = setTimeout(pull, 2500); };   // Claude 回完、伺服器記完帳之後再讀
+
+  /* 統一的顯示資料：{src, rate, today:{pts,items}, month:{pts,items}, days, cap} */
+  function view() {
+    if (SV) return { src: 'server', rate: SV.rate || USD_TWD, today: SV.today, month: SV.thisMonth, days: SV.days || [],
+      cap: SV.cap && (SV.cap.day || SV.cap.month) ? SV.cap : (LIMIT.on ? LIMIT : { day: 0, month: 0 }) };
+    const d = twDay(), mon = d.slice(0, 7), sum = keys => { const by = {}; let usd = 0;
+      keys.forEach(k => { const day = S.days[k] || {}; for (const it in day) { const m = by[it] = by[it] || { item: it }; for (const c in day[it]) m[c] = (m[c] || 0) + day[it][c]; usd += day[it].usd; } });
+      const items = Object.values(by).map(m => ({ ...m, pts: pts(m.usd) })).sort((a, b) => b.usd - a.usd); return { usd, pts: pts(usd), items }; };
+    const mk = Object.keys(S.days).filter(k => k.startsWith(mon)).sort();
+    return { src: 'local', rate: USD_TWD, today: sum([d]), month: sum(mk), days: mk.map(k => ({ day: k, pts: pts(Object.values(S.days[k]).reduce((a, m) => a + m.usd, 0)) })),
+      cap: LIMIT.on ? LIMIT : { day: 0, month: 0 } };
+  }
+  const pts = usd => usd * (SV && SV.rate || USD_TWD) / NTD_PER_POINT;
+  function isFull() { const v = view(), c = v.cap || {}; return !!((c.day && v.today.pts >= c.day) || (c.month && v.month.pts >= c.month)); }
+
+  /* ───── 語音（舊頁面的 Gemini Live）：包住 WebSocket ───── */
   const RealWS = window.WebSocket, open = new Set();
   let liveT0 = 0;
   function voiceCost(m) {
@@ -66,7 +79,7 @@
     const pin = by(m.promptTokensDetails), pout = by(m.responseTokensDetails);
     const ain = pin.AUDIO || 0, aout = pout.AUDIO || 0;
     const tin = Math.max(0, (m.promptTokenCount || 0) - ain), tout = Math.max(0, (m.responseTokenCount || 0) - aout) + (m.thoughtsTokenCount || 0);
-    return (tin * GEM.tin + ain * GEM.ain + tout * GEM.tout + aout * GEM.aout) / 1e6;
+    return { usd: (tin * GEM.tin + ain * GEM.ain + tout * GEM.tout + aout * GEM.aout) / 1e6, tin: tin + ain, tout: tout + aout };
   }
   function W(url, proto) {
     const u = String(url);
@@ -82,7 +95,7 @@
         if (typeof txt !== 'string') txt = txt instanceof Blob ? await txt.text() : new TextDecoder().decode(txt);
         if (txt.indexOf('usageMetadata') < 0) return;
         const m = JSON.parse(txt).usageMetadata;
-        if (m) charge('voice', voiceCost(m), 'voice');
+        if (m) { const c = voiceCost(m); rec('gemini', c.usd, { tin: c.tin, tout: c.tout }); }
       } catch (_) {}
     });
     return ws;
@@ -91,29 +104,36 @@
   ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'].forEach(k => { W[k] = RealWS[k]; });
   window.WebSocket = W;
 
-  /* ───── 畫圖、整理：包住 fetch ───── */
+  /* ───── Claude：包住 fetch。有伺服器時只用來「回完就去讀伺服器帳本」；沒有伺服器時自己算 ───── */
   const realFetch = window.fetch.bind(window);
+  const tagOf = m => /haiku/i.test(m) ? 'claude-haiku' : /opus/i.test(m) ? 'claude-opus' : 'claude-sonnet';
   function claudeCost(model, u) {
-    const pr = /haiku/i.test(model) ? CL.haiku : /opus/i.test(model) ? CL.opus : CL.sonnet;
-    return ((u.input_tokens || 0) * pr[0] + (u.output_tokens || 0) * pr[1] + (u.cache_read_input_tokens || 0) * pr[2] + (u.cache_creation_input_tokens || 0) * pr[3]) / 1e6;
+    const tag = tagOf(model), tin = u.input_tokens || 0, cr = u.cache_read_input_tokens || 0, cw = u.cache_creation_input_tokens || 0, tout = u.output_tokens || 0;
+    const cw1h = Math.min(cw, (u.cache_creation && u.cache_creation.ephemeral_1h_input_tokens) || 0);
+    const p = tag === 'claude-haiku' && tin + cr + cw > 100000 ? HAIKU_LONG : CL[tag];
+    const ns = (u.server_tool_use && u.server_tool_use.web_search_requests) || 0;
+    if (ns) rec('search', ns * 0.01, {});
+    rec(tag, (tin * p[0] + (cw - cw1h) * p[0] * 1.25 + cw1h * p[0] * 2 + cr * p[2] + tout * p[1]) / 1e6, { tin, tout, tcr: cr, tcw: cw });
   }
   window.fetch = function (input, init) {
     const url = typeof input === 'string' ? input : (input && input.url) || '';
     if (!/^https:\/\/api\.anthropic\.com\/v1\/messages/.test(url)) return realFetch(input, init);
-    if (isFull()) { setTimeout(() => showFull(), 0); return Promise.resolve(new Response(JSON.stringify({ type: 'error', error: { type: 'quota', message: '用量已滿，無法使用' } }), { status: 402, headers: { 'content-type': 'application/json' } })); }
+    if (LIMIT.on && !SV && isFull()) { setTimeout(() => showFull(), 0); return Promise.resolve(new Response(JSON.stringify({ type: 'error', error: { type: 'quota', message: 'AI 點數已用完' } }), { status: 402, headers: { 'content-type': 'application/json' } })); }
     let model = '';
     try { model = JSON.parse((init && init.body) || '{}').model || ''; } catch (_) {}
-    const tag = /haiku/i.test(model) ? 'haiku' : /opus/i.test(model) ? 'opus' : 'sonnet';
     return realFetch(input, init).then(r => {
       try {
-        const ct = r.headers.get('content-type') || '';
-        const c = r.clone();
+        if (r.status === 429) r.clone().json().then(j => { if (j && j.points) showFull((j.error && j.error.message) || ''); }).catch(() => {});   // 伺服器點數上限
+        const c = r.clone(), ct = r.headers.get('content-type') || '', local = !srv();
+        const done = u => { if (local) { if (u) claudeCost(model, u); } else soon(); };
+        if (!r.ok) return r;
         if (ct.includes('event-stream')) {
           // 串流：message_start 帶輸入用量，最後的 message_delta 帶輸出用量
           (async () => {
             const rd = c.body.getReader(), dec = new TextDecoder(); let buf = '', u = {};
             for (;;) {
-              const { done, value } = await rd.read(); if (done) break;
+              const { done: end, value } = await rd.read(); if (end) break;
+              if (!local) continue;
               buf += dec.decode(value, { stream: true });
               let i; while ((i = buf.indexOf('\n')) >= 0) {
                 const line = buf.slice(0, i); buf = buf.slice(i + 1);
@@ -121,20 +141,21 @@
                 try {
                   const j = JSON.parse(line.slice(5)), x = (j.message && j.message.usage) || j.usage || {};
                   for (const k of ['input_tokens', 'cache_read_input_tokens', 'cache_creation_input_tokens', 'output_tokens']) if (x[k] != null) u[k] = Math.max(u[k] || 0, x[k]);
+                  if (x.cache_creation) u.cache_creation = x.cache_creation; if (x.server_tool_use) u.server_tool_use = x.server_tool_use;
                 } catch (_) {}
               }
             }
-            charge('draw', claudeCost(model, u), tag);
+            done(u);
           })().catch(() => {});
         } else {
-          c.json().then(j => { if (j && j.usage) charge('draw', claudeCost(model, j.usage), tag); }).catch(() => {});
+          c.json().then(j => done(j && j.usage)).catch(() => {});
         }
       } catch (_) {}
       return r;
     });
   };
 
-  /* 用完：關掉語音連線 */
+  /* 用完（只有開了上限才會）：關掉語音連線 */
   function block() {
     open.forEach(ws => { try { ws.close(4002, 'quota'); } catch (_) {} });
     showFull();
@@ -148,26 +169,46 @@
 .ntq-root{--ntq-bg:#fff;--ntq-ink:#111;--ntq-mute:#6b6b70;--ntq-line:#e6e6e9;--ntq-soft:#f4f4f5;--ntq-acc:#111;--ntq-warn:#b3261e;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
 html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-theme="dark"] .ntq-root{--ntq-bg:#26262a;--ntq-ink:#eeede9;--ntq-mute:#a5a4a0;--ntq-line:#3a3a3f;--ntq-soft:#2f2f34;--ntq-acc:#c9a862;--ntq-warn:#f08a80}
 .ntq-scrim{position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,.32);display:flex;align-items:center;justify-content:center;padding:16px}
-.ntq-card{width:min(420px,100%);max-height:calc(100% - 32px);overflow:auto;background:var(--ntq-bg);color:var(--ntq-ink);border-radius:20px;padding:20px 20px 16px;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+.ntq-card{width:min(440px,100%);max-height:calc(100% - 32px);overflow:auto;background:var(--ntq-bg);color:var(--ntq-ink);border-radius:20px;padding:20px 20px 16px;box-shadow:0 18px 50px rgba(0,0,0,.25)}
 .ntq-card h3{margin:0 0 14px;font-size:19px;display:flex;justify-content:space-between;align-items:center}
 .ntq-card h3 button{border:0;background:none;color:inherit;font-size:22px;line-height:1;padding:4px 6px;cursor:pointer}
-.ntq-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
-.ntq-h span{color:var(--ntq-mute);font-size:14px}.ntq-h b{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
-.ntq-bar{height:10px;border-radius:5px;background:var(--ntq-soft);overflow:hidden}.ntq-bar i{display:block;height:100%;border-radius:5px;background:var(--ntq-acc)}
-.ntq-red .ntq-bar i{background:var(--ntq-warn)}.ntq-red .ntq-h b{color:var(--ntq-warn)}
-.ntq-g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
-.ntq-g div{background:var(--ntq-soft);border-radius:12px;padding:10px}.ntq-g small{display:block;color:var(--ntq-mute);font-size:12px}.ntq-g b{font-size:15px;font-variant-numeric:tabular-nums}
-.ntq-note{color:var(--ntq-mute);font-size:13px;line-height:1.6;margin:8px 0 0}
-.ntq-more{margin-top:4px}.ntq-more summary{cursor:pointer;color:var(--ntq-mute);font-size:13px;padding:4px 0}
+.ntq-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ntq-two button{text-align:left;background:var(--ntq-soft);border:1.5px solid transparent;border-radius:14px;padding:10px 12px;color:inherit;font:inherit;cursor:pointer}
+.ntq-two button.on{border-color:var(--ntq-acc)}
+.ntq-two small{display:block;color:var(--ntq-mute);font-size:12px}.ntq-two b{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}.ntq-two i{font-style:normal;font-size:13px;color:var(--ntq-mute);margin-left:3px}
+.ntq-cap{margin-top:6px;height:6px;border-radius:3px;background:var(--ntq-line);overflow:hidden}.ntq-cap i{display:block;height:100%;background:var(--ntq-acc)}
+.ntq-list{margin:12px 0 0;padding:0;list-style:none}
+.ntq-list li{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--ntq-line)}
+.ntq-list li:last-child{border-bottom:0}.ntq-list span{font-size:14px}.ntq-list small{display:block;color:var(--ntq-mute);font-size:12px;margin-top:2px}
+.ntq-list b{font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap}
+.ntq-empty{color:var(--ntq-mute);font-size:13px;padding:10px 0}
+.ntq-note{color:var(--ntq-mute);font-size:12.5px;line-height:1.6;margin:10px 0 0}
+.ntq-more{margin-top:6px}.ntq-more summary{cursor:pointer;color:var(--ntq-mute);font-size:13px;padding:4px 0}
+.ntq-days{display:flex;align-items:flex-end;gap:3px;height:56px;margin-top:6px}.ntq-days i{flex:1;min-width:3px;background:var(--ntq-acc);border-radius:2px 2px 0 0;opacity:.8}
 .ntq-btns{display:flex;gap:8px;margin-top:14px}
 .ntq-btns button{flex:1;height:40px;border-radius:12px;border:1px solid var(--ntq-line);background:var(--ntq-bg);color:var(--ntq-ink);font:inherit;font-size:14px;cursor:pointer}
 .ntq-btns button.pri{background:var(--ntq-acc);color:var(--ntq-bg);border-color:var(--ntq-acc)}
 .ntq-full{text-align:center}.ntq-full .big{font-size:22px;font-weight:800;margin:8px 0 6px}
 .ntq-toast{position:fixed;z-index:2147483002;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);transform:translateX(-50%);max-width:min(92vw,420px);background:#111;color:#fff;border-radius:14px;padding:10px 16px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .ntq-toast.err{background:#b3261e}`;
-  let btn, toastT;
+  let btn, toastT, tab = 'today';
+  const fmtP = p => p >= 1000 ? (p / 1000).toFixed(p >= 10000 ? 0 : 1) + 'k' : p >= 100 ? String(Math.round(p)) : p >= 10 ? p.toFixed(0) : p.toFixed(1);
+  const fmtP2 = p => p >= 100 ? Math.round(p).toLocaleString() : p >= 1 ? p.toFixed(1) : p.toFixed(2);
+  const fmtN = n => n >= 1e6 ? (n / 1e6).toFixed(1) + ' 百萬' : n >= 1e4 ? (n / 1e4).toFixed(1) + ' 萬' : Math.round(n).toLocaleString();
   const fmtMin = ms => { const m = Math.round(ms / 60000); return m >= 60 ? Math.floor(m / 60) + ' 小時 ' + (m % 60) + ' 分' : m + ' 分鐘'; };
-  const fmtT = t => { if (!t) return '—'; const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  const LABEL = { 'claude-opus': 'Claude Opus', 'claude-sonnet': 'Claude Sonnet', 'claude-haiku': 'Claude Haiku', search: '網路搜尋',
+    asr: '聽寫（千問）', tts: '老師念稿（千問）', ocr: '文字辨識 OCR', 'ocr-sum': '講義摘要與目錄', gemini: 'Gemini 語音' };
+  function detailOf(m) {
+    const t = [];
+    if (/^claude/.test(m.item)) { t.push(fmtN(m.n || 0) + ' 次'); if (m.tin) t.push('輸入 ' + fmtN(m.tin)); if (m.tcr) t.push('快取讀 ' + fmtN(m.tcr)); if (m.tcw) t.push('快取寫 ' + fmtN(m.tcw)); if (m.tout) t.push('輸出 ' + fmtN(m.tout)); return t.join('・') + ' token'; }
+    if (m.item === 'search') return fmtN(m.n || 0) + ' 次';
+    if (m.item === 'asr') return '音訊 ' + fmtMin((m.sec || 0) * 1000) + (m.tin ? '・' + fmtN(m.tin) + ' token' : '');
+    if (m.item === 'tts') return fmtN(m.chars || 0) + ' 字' + (m.tout ? '・' + fmtN(m.tout) + ' token' : '');
+    if (m.item === 'ocr') return fmtN(m.n || 0) + ' 頁';
+    if (m.item === 'ocr-sum') return fmtN(m.n || 0) + ' 份';
+    if (m.item === 'gemini') return '輸入 ' + fmtN(m.tin || 0) + '・輸出 ' + fmtN(m.tout || 0) + ' token';
+    return '';
+  }
   const ring = (f, size = 22, sw = 3) => { const r = (size - sw) / 2, c = 2 * Math.PI * r, d = Math.max(0, Math.min(1, f)) * c;
     return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="${sw}"/><circle class="on"${d < 0.05 ? ' opacity="0"' : ''} cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${d.toFixed(2)} ${c.toFixed(2)}" transform="rotate(-90 ${size / 2} ${size / 2})"/></svg>`; };
   function mount() {
@@ -177,6 +218,8 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
     btn.onclick = () => isFull() ? showFull() : showPanel();
     document.body.appendChild(btn); paint(); place();
     addEventListener('resize', place); setInterval(place, 700);
+    pull(); setInterval(() => { if (!document.hidden) pull(); }, POLL_MS);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
   }
   /* 位置：手機放右上角（畫板工具列往左讓）；電腦、平板放在右上角「無語音模式」開關的左邊，不重疊 */
   function place() {
@@ -184,44 +227,20 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
     const mob = document.body.classList.contains('v15m');
     const q = document.getElementById('qTog'), r = q && q.getBoundingClientRect();
     let css = '';
-    /* 12/15 他：手機圖標放右上角 → 放最右邊，畫板工具列（#cvBar）往左讓一格；橫拿時右邊是按鈕列，放在它左邊 */
     if (mob) css = 'right:calc(var(--v15sr,env(safe-area-inset-right,0px)) + ' + 12 + 'px);left:auto';
     else if (r && r.width && r.top < 80) css = 'right:' + Math.round(innerWidth - r.left + 8) + 'px;left:auto;top:' + Math.round(r.top + r.height / 2 - 18) + 'px';
-    // 主題選單（左上角彈出）打開時先讓開
     const th = document.getElementById('themes');
     if (mob && th && +getComputedStyle(th).opacity > 0.3) css += ';visibility:hidden';
     if (btn.dataset.pos !== css) { btn.dataset.pos = css; btn.style.cssText = css; }
   }
-  /* 顯示用的進度：每次扣點後不直接跳過去，而是每秒最多走 1.5%，看起來是慢慢用掉 */
-  let shown = -1, smoothT = 0;
-  function smooth() {
-    const f = frac();
-    if (shown < 0 || shown > f) shown = f;
-    if (shown < f) { shown = Math.min(f, shown + 0.0015); if (!smoothT) smoothT = setInterval(() => { paint(); if (shown >= frac()) { clearInterval(smoothT); smoothT = 0; } }, 100); }
-    return shown;
-  }
-  const leftPct = () => Math.max(0, Math.round((1 - smooth()) * 100));
-  function estMin() {
-    const st = stats(), rate = st.live > 10 * 60000 && st.perHour ? st.perHour : EST_PER_HOUR;
-    return Math.max(0, Math.round(left() / rate * 60));
-  }
   function paint() {
     if (!btn) return;
-    if (NOLIMIT) {   // 無上限：圓圈不填，中間寫已用點數
-      const u = S.used < 10 ? S.used.toFixed(1) : String(Math.round(S.used));
-      btn.innerHTML = ring(0, 30, 2.5) + '<b class="ntq-n">' + u + '</b>'; btn.className = 'ntq-root';
-      btn.setAttribute('aria-label', 'AI 已用 ' + u + ' 點（無上限），點一下看詳細'); btn.title = 'AI 已用 ' + u + ' 點（無上限）';
-      const lp = document.getElementById('ntqPct'); if (lp) lp.textContent = u + ' 點'; return;
-    }
-    const f = smooth(), pct = Math.round(f * 100);
-    /* 12/15 他：圓圈在平板上看起來像「載入中」（用量 0 時只有一圈淡灰＋一個點）。
-       中間寫百分比；12/15 10:11 他又說「不要剩下多少，而是以使用多少」→ 圓圈與數字都顯示已用 */
-    btn.innerHTML = ring(f, 30, 2.5) + '<b class="ntq-n">' + pct + '</b>';
+    const v = view(), p = v.today.pts, c = v.cap || {}, f = c.day ? p / c.day : c.month ? v.month.pts / c.month : 0;
+    const html = ring(f, 30, 2.5) + '<b class="ntq-n">' + fmtP(p) + '</b>';
+    if (btn.dataset.h !== html) { btn.dataset.h = html; btn.innerHTML = html; }
     btn.className = 'ntq-root' + (f >= 0.9 ? ' red' : '');
-    btn.setAttribute('aria-label', 'AI 已用 ' + pct + '%，點一下看詳細');
-    const lp = document.getElementById('ntqPct'); if (lp) lp.textContent = pct + '%';
-    const lb = document.getElementById('ntqBarI'); if (lb) lb.style.width = pct + '%';
-    btn.title = 'AI 已用 ' + pct + '%';
+    const t = 'AI 用量：今天 ' + fmtP2(p) + ' 點、本月 ' + fmtP2(v.month.pts) + ' 點（1 點＝NT$' + NTD_PER_POINT + '）';
+    btn.setAttribute('aria-label', t + '，點一下看明細'); btn.title = t;
   }
   function toast(msg, err) {
     let el = document.querySelector('.ntq-toast');
@@ -229,85 +248,63 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
     el.textContent = msg; el.classList.toggle('err', !!err); el.hidden = false;
     clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 4200);
   }
-  function warn() {
-    if (NOLIMIT) return;
-    const f = frac(), lv = f >= 1 ? 3 : f >= 0.9 ? 2 : f >= 0.75 ? 1 : 0;
-    if (lv <= (S.warned || 0)) return;
-    S.warned = lv; save();
-    if (lv === 3) return;   // 用完另外跳「用量已滿」
-    if (lv === 1) toast('AI 用量剩 25%，約可再上 ' + fmtMin(estMin() * 60000) + '。');
-    if (lv === 2) toast('AI 用量剩 10%，快用完了。', true);
-  }
-  function stats() {
-    const live = S.liveMs + (liveT0 ? now() - liveT0 : 0);
-    const perHour = live > 60000 ? S.used / (live / 3600000) : 0;
-    return { live, perHour, span: S.first ? (S.last || now()) - S.first : 0 };
-  }
   function card(html, cls) {
     close();
     const sc = document.createElement('div'); sc.className = 'ntq-scrim ntq-root'; sc.id = 'ntqScrim';
-    sc.innerHTML = `<div class="ntq-card ${cls || ''}" role="dialog" aria-modal="true">${html}</div>`;
+    sc.innerHTML = `<div class="ntq-card ${cls || ''}" role="dialog" aria-modal="true" aria-label="AI 用量">${html}</div>`;
     sc.addEventListener('click', e => { if (e.target === sc) close(); });
     document.body.appendChild(sc);
-    const x = sc.querySelector('[data-x]'); if (x) x.onclick = close;
+    sc.querySelectorAll('[data-x]').forEach(x => { x.onclick = close; });
     return sc;
   }
   function close() { const s = document.getElementById('ntqScrim'); if (s) s.remove(); }
-  function detail() {
-    const st = stats();
-    const pv = S.used > 0 ? Math.round(S.voice / S.used * 100) : 0;
-    return `<div class="ntq-g">
-      <div><small>語音佔</small><b>${pv}%</b></div>
-      <div><small>畫圖、整理佔</small><b>${S.used > 0 ? 100 - pv : 0}%</b></div>
-      <div><small>語音連線總時間</small><b>${fmtMin(st.live)}</b></div>
-      <div><small>已用點數</small><b>${S.used.toFixed(2)} 點</b></div>
-      <div><small>第一次使用</small><b>${fmtT(S.first)}</b></div>
-      <div><small>${S.full ? '用完的時間' : '最近一次使用'}</small><b>${fmtT(S.full || S.last)}</b></div>
-    </div>
-    <details class="ntq-more"><summary>詳細</summary>
-      <p class="ntq-note">${NOLIMIT ? '目前無上限' : '額度 ' + S.cap + ' 點'}（1 點＝NT$${PT_NTD}），已用 ${S.used.toFixed(2)} 點${NOLIMIT ? '' : '，剩 ' + left().toFixed(2) + ' 點'}。語音 ${S.voice.toFixed(2)} 點、畫圖整理 ${S.draw.toFixed(2)} 點。按實際 AI 用量扣：每段老師講話約 0.2～0.5 點，一般動畫不到 0.01 點，精細版動畫約 0.5～0.9 點。</p>
-    </details>`;
-  }
-  function showPanel() {
-    const f = smooth(), pct = Math.round(f * 100), m = estMin();
-    if (NOLIMIT) {
-      const s2 = card(`<h3>AI 用量<button type="button" data-x aria-label="關閉">×</button></h3>
-        <div class="ntq-h"><span>已使用</span><b id="ntqPct">${S.used.toFixed(1)} 點</b></div>
-        <p class="ntq-note">目前沒有用量上限，只記錄用了多少（1 點＝NT$${PT_NTD}）。</p>
-        ${detail()}
-        <div class="ntq-btns"><button type="button" id="ntqCopy">複製用量紀錄</button><button type="button" class="pri" data-x>好</button></div>`);
-      s2.querySelector('#ntqCopy').onclick = copyLog; return;
-    }
-    const sc = card(`<h3>AI 用量<button type="button" data-x aria-label="關閉">×</button></h3>
-      <div class="${f >= 0.9 ? 'ntq-red' : ''}">
-        <div class="ntq-h"><span>已使用</span><b id="ntqPct">${pct}%</b></div>
-        <div class="ntq-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i id="ntqBarI" style="width:${pct}%"></i></div>
+  function body() {
+    const v = view(), c = v.cap || {}, cur = tab === 'month' ? v.month : v.today;
+    const capBar = (val, cap) => cap ? `<div class="ntq-cap"><i style="width:${Math.min(100, val / cap * 100).toFixed(1)}%"></i></div><small>上限 ${cap} 點</small>` : '';
+    const items = (cur.items || []).filter(m => m.pts >= 0.005);
+    const max = Math.max(1, ...v.days.map(d => d.pts));
+    const live = S.liveMs + (liveT0 ? now() - liveT0 : 0);
+    return `<div class="ntq-two">
+        <button type="button" data-tab="today" class="${tab === 'today' ? 'on' : ''}"><small>今天</small><b>${fmtP2(v.today.pts)}</b><i>點</i>${capBar(v.today.pts, c.day)}</button>
+        <button type="button" data-tab="month" class="${tab === 'month' ? 'on' : ''}"><small>本月</small><b>${fmtP2(v.month.pts)}</b><i>點</i>${capBar(v.month.pts, c.month)}</button>
       </div>
-      <p class="ntq-note">約可再上 ${fmtMin(m * 60000)}${stats().live > 10 * 60000 ? '（照你目前的用法估算）' : '（以老師一直講課估算）'}。</p>
-      ${detail()}
-      <div class="ntq-btns"><button type="button" id="ntqCopy">複製用量紀錄</button><button type="button" class="pri" data-x>好</button></div>`);
-    sc.querySelector('#ntqCopy').onclick = copyLog;
+      ${items.length ? '<ul class="ntq-list">' + items.map(m => `<li><span>${LABEL[m.item] || m.item}<small>${detailOf(m)}</small></span><b>${fmtP2(m.pts)} 點</b></li>`).join('') + '</ul>'
+        : `<div class="ntq-empty">${tab === 'month' ? '這個月' : '今天'}還沒有用到 AI。</div>`}
+      <p class="ntq-note">1 點＝NT$${NTD_PER_POINT} 的實際 AI 成本（匯率 1 美元＝${v.rate} 元）。${c.day || c.month ? '' : '目前測試期沒有上限，只記錄用了多少。'}<br>
+      ${v.src === 'server' ? '數字來自伺服器帳本，包含 Claude、網路搜尋、千問聽寫與念稿、文字辨識，所有裝置合計。' + (SVt ? '更新於 ' + new Date(SVt).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }) + '。' : '')
+        : '這一頁沒有登入伺服器，數字只算這台裝置看得到的 AI 用量。' + (SVerr && srv() ? '（伺服器：' + SVerr + '）' : '')}</p>
+      <details class="ntq-more"><summary>本月每天</summary>
+        ${v.days.length ? `<div class="ntq-days" aria-hidden="true">${v.days.map(d => `<i title="${d.day.slice(5)}：${fmtP2(d.pts)} 點" style="height:${Math.max(4, d.pts / max * 100).toFixed(0)}%"></i>`).join('')}</div>
+        <p class="ntq-note">${v.days.map(d => d.day.slice(5).replace('-', '/') + ' ' + fmtP2(d.pts) + ' 點').join('・')}</p>` : '<p class="ntq-note">還沒有紀錄。</p>'}
+        ${live > 60000 ? `<p class="ntq-note">Gemini 語音連線總時間 ${fmtMin(live)}。</p>` : ''}
+        ${S.old ? `<p class="ntq-note">改版前（12/20 前）這台裝置累計約 ${fmtP2(S.old * USD_TWD)} 點，沒有分天，不算進上面。</p>` : ''}
+        ${v.src === 'server' && SV && SV.note ? `<p class="ntq-note">${SV.note}。</p>` : ''}
+      </details>
+      <div class="ntq-btns"><button type="button" id="ntqCopy">複製用量紀錄</button><button type="button" class="pri" data-x>好</button></div>`;
   }
-  function showFull() {
+  function wire(sc) {
+    sc.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { tab = b.dataset.tab; refreshPanel(); }; });
+    const cp = sc.querySelector('#ntqCopy'); if (cp) cp.onclick = copyLog;
+    sc.querySelectorAll('[data-x]').forEach(x => { x.onclick = close; });
+  }
+  function refreshPanel() { const sc = document.getElementById('ntqScrim'), cd = sc && sc.querySelector('.ntq-card[data-p]'); if (!cd) return; cd.querySelector('.ntq-body').innerHTML = body(); wire(sc); }
+  function showPanel() {
+    const sc = card(`<h3>AI 用量<button type="button" data-x aria-label="關閉">×</button></h3><div class="ntq-body">${body()}</div>`);
+    sc.querySelector('.ntq-card').dataset.p = '1'; wire(sc); pull();
+  }
+  function showFull(msg) {
     mount();
     if (document.getElementById('ntqScrim')) return;
     const sc = card(`<div class="ntq-full"><div style="color:var(--ntq-warn)">${ring(1, 56, 5)}</div>
-      <div class="big">用量已滿，無法使用</div>
-      <p class="ntq-note">這次的 AI 用量已經用完，語音老師和畫圖都已停止。之前的內容都還在。</p></div>
-      ${detail()}
+      <div class="big">AI 點數已用完</div>
+      <p class="ntq-note">${msg || '已達到設定的點數上限，語音老師和畫圖都先停止。之前的內容都還在。'}</p></div>
       <div class="ntq-btns"><button type="button" id="ntqCopy">複製用量紀錄</button><button type="button" class="pri" data-x>知道了</button></div>`, 'ntq-red');
-    sc.querySelector('#ntqCopy').onclick = copyLog;
+    wire(sc);
   }
   function report() {
-    const st = stats();
-    const lines = ['Note Things AI 用量紀錄（1 點＝NT$' + PT_NTD + '）', '額度 ' + S.cap + ' 點，已用 ' + S.used.toFixed(2) + ' 點（US$' + S.usd.toFixed(3) + '）',
-      '語音 ' + S.voice.toFixed(2) + ' 點、畫圖整理 ' + S.draw.toFixed(2) + ' 點',
-      '語音連線總時間 ' + fmtMin(st.live) + '，平均每小時 ' + (st.perHour ? st.perHour.toFixed(1) : '—') + ' 點',
-      '第一次使用 ' + fmtT(S.first) + '，' + (S.full ? '用完 ' + fmtT(S.full) : '最近 ' + fmtT(S.last)), '', '每 10 分鐘用量（點）：'];
-    const b = {};
-    S.log.forEach(x => { const k = Math.floor(x.t / 600000) * 600000; (b[k] = b[k] || { v: 0, d: 0 })[x.k] += x.p; });
-    Object.keys(b).sort().forEach(k => lines.push(fmtT(+k) + '  語音 ' + b[k].v.toFixed(3) + '  畫圖 ' + b[k].d.toFixed(3)));
-    return lines.join('\n');
+    const v = view(), line = (t, x) => [t + ' ' + fmtP2(x.pts) + ' 點'].concat((x.items || []).map(m => '  ' + (LABEL[m.item] || m.item) + ' ' + fmtP2(m.pts) + ' 點（' + detailOf(m) + '）'));
+    return ['Note Things AI 用量（1 點＝NT$' + NTD_PER_POINT + ' 實際成本，匯率 ' + v.rate + '；來源：' + (v.src === 'server' ? '伺服器' : '這台裝置') + '）']
+      .concat(line('今天 ' + twDay(), v.today), line('本月', v.month), ['', '本月每天：'], v.days.map(d => '  ' + d.day + ' ' + fmtP2(d.pts) + ' 點')).join('\n');
   }
   async function copyLog() {
     const txt = report();
@@ -315,11 +312,12 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
     catch (_) { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('已複製用量紀錄'); } catch (e) { toast('無法複製', true); } ta.remove(); }
   }
 
-  window.NTQuota = { state: () => JSON.parse(JSON.stringify(S)), left, report, open: showPanel,
-    // 測試／重新給點：NTQuota.reset(6)
-    reset(cap) { S = fresh(); S.cap = cap || CAP0; save(); paint(); close(); } };
+  window.NTQuota = { view, report, open: showPanel, refresh: pull, state: () => JSON.parse(JSON.stringify(S)),
+    left: () => { const v = view(), c = v.cap || {}; return c.day ? Math.max(0, c.day - v.today.pts) : Infinity; },
+    // 清掉這台裝置自己的紀錄（伺服器帳本不受影響）
+    reset() { S = { v: 2, days: {}, liveMs: 0, first: 0, last: 0, old: 0 }; save(); paint(); close(); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
-  if (isFull()) setTimeout(showFull, 800);
+  if (isFull()) setTimeout(() => showFull(), 800);
 })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1520,7 +1518,7 @@ body.nt-split #inkBar{right:30px}body.nt-split #cvBar{right:30px!important}
     var s = document.getElementById('ntGoSplit'); if (s) s.classList.toggle('on', NT.mode() === 'split');
     document.body.classList.toggle('nt-split', NT.mode() === 'split');
   };
-  document.addEventListener('nt-mode', function () { paint(); try { dispatchEvent(new Event('resize')); } catch (e) {} });
+  document.addEventListener('nt-mode', function () { paint(); try { if (!window.__ntRz) dispatchEvent(new Event('resize')); } catch (e) {} });
   var start = function () {
     var rail = document.getElementById('rail'); if (!rail) return; place();
     new MutationObserver(place).observe(rail, { childList: true });
@@ -1593,7 +1591,7 @@ body.nt-split #inkBar{right:30px}body.nt-split #cvBar{right:30px!important}
 
   var def = function (t) { if (!TOOLS[t.name]) order.push(t.name); TOOLS[t.name] = t; };
   var key = function () { return (localStorage.getItem('ntut_claude_key') || localStorage.getItem('nqp:key') || '').trim(); };
-  var model = function () { var m = localStorage.getItem('ntut_agent_model') || ''; return /^claude-/.test(m) ? m : 'claude-sonnet-5-5'; };
+  var model = function () { var m = localStorage.getItem('ntut_agent_model') || ''; return /^claude-/.test(m) && m !== 'claude-sonnet-5-5' ? m : 'claude-sonnet-5-6'; };
   var clip = function (s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n) + '…（後面省略）' : s; };
   var KB = function () { return window.__ntKB || []; };
 
@@ -1754,8 +1752,8 @@ body.nt-split #inkBar{right:30px}body.nt-split #cvBar{right:30px!important}
   };
   var LABEL = { kb_overview: '看資料庫有什麼', kb_search: '查資料庫', kb_read: '讀考古題與上課記錄', list_files: '看筆記本', create_quiz_file: '建立題組', create_cards_file: '建立重點卡', board_note: '寫到畫板' };
 
-  var call = async function (messages, signal) {
-    var body = { model: model(), max_tokens: 16000, system: [{ type: 'text', text: SYSTEM(), cache_control: { type: 'ephemeral' } }],
+  var call = async function (messages, signal, sys) {
+    var body = { model: model(), max_tokens: 16000, system: [{ type: 'text', text: sys, cache_control: { type: 'ephemeral' } }],
       tools: order.map(function (n) { var t = TOOLS[n]; return { name: t.name, description: t.description, input_schema: t.input_schema }; }), messages: messages };
     for (var attempt = 0; ; attempt++) {
       var r;
@@ -1777,11 +1775,12 @@ body.nt-split #inkBar{right:30px}body.nt-split #cvBar{right:30px!important}
     if (!KB().length) return { ok: false, report: '資料庫還沒解鎖，代理人不能工作。', made: [] };
     state.busy = true; state.goal = String(goal || ''); state.made = []; state.ac = new AbortController();
     var ctx = { made: state.made, signal: state.ac.signal, say: function (t) { status('Claude：' + t); } };
+    var sys = SYSTEM();   /* 整個任務用同一份系統提示：中途改掉，Sonnet 5.6 會拒收前面的思考 */
     var usage = { in: 0, out: 0 }, messages = [{ role: 'user', content: '目標：' + state.goal }], report = '', ok = false;
     status('Claude 開始：' + clip(state.goal, 40));
     try {
       for (var step = 1; step <= MAX_STEPS; step++) {
-        var j = await call(messages, ctx.signal);
+        var j = await call(messages, ctx.signal, sys);
         if (j.usage) { usage.in += (j.usage.input_tokens || 0) + (j.usage.cache_read_input_tokens || 0) + (j.usage.cache_creation_input_tokens || 0); usage.out += j.usage.output_tokens || 0; }
         var blocks = j.content || [];
         var uses = blocks.filter(function (b) { return b.type === 'tool_use'; });
@@ -1843,6 +1842,9 @@ body.nt-split #inkBar{right:30px}body.nt-split #cvBar{right:30px!important}
     };
     el.addEventListener('click', function (e) { e.stopPropagation(); });
     document.addEventListener('click', function () { el.classList.remove('on'); });
+    /* 按別的鍵（有些會 stopPropagation，例如左欄「筆記」）或 Esc 也要收，免得兩個面板疊在一起 */
+    document.addEventListener('pointerdown', function (e) { if (el.classList.contains('on') && !el.contains(e.target) && !(e.target.closest && e.target.closest('#ntAgentBtn'))) el.classList.remove('on'); }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') el.classList.remove('on'); });
     document.body.appendChild(el); return el;
   };
   var openPanel = function () { var p = panel(); p.__chips(); requestAnimationFrame(function () { p.classList.add('on'); }); };
@@ -10391,9 +10393,9 @@ self.onmessage=e=>{const code=String(e.data);const logs=[];const lg=(...a)=>{if(
 const Idle=(()=>{const box=$('idle'),sv=$('idleSvg');let shown=true;
   const CH=[['這章在講什麼？','這一章到底在講什麼？請從最基本的地方開始講。'],['列出期末考全部重點','幫我列出期末考這一章所有可能考的重點，我們一點一點學。'],['從最基礎教我','我完全不會，請從最基礎的觀念開始教我，你主動問我問題。']];
   function draw(a){sv.innerHTML='';const {glyphs,writeOne,el}=Board.api;const g=el('g',{},sv);const r=glyphs(g,0,48,'今天想搞懂什麼？',46,'ink',{weight:600});const b=g.getBBox();sv.setAttribute('width',Math.ceil(b.width+8));sv.setAttribute('height',64);sv.setAttribute('viewBox',(b.x-4)+' 0 '+Math.ceil(b.width+8)+' 64');
-    if(a!==false){const n=r.els.length,D=1800,d=900;r.els.forEach((e,i)=>writeOne(e,300+i*(D-d)/(n-1),d));}}
+    if(a!==false){const n=r.els.length,D=1800,d=900;r.els.forEach((e,i)=>writeOne(e,300+i*(D-d)/Math.max(1,n-1),d));}}
   function chips(){const c=$('chips');c.innerHTML='';CH.forEach(([l,t],i)=>{const b=document.createElement('button');b.textContent=l;b.style.animationDelay=(1.6+i*0.12)+'s';b.onclick=()=>sendText(t);c.append(b);});}
-  return {draw,show(){if(shown)return;shown=true;box.classList.remove('off');draw();},hide(){if(!shown)return;shown=false;box.classList.add('off');},init(){draw();chips();}};})();
+  return {draw,show(){if(shown)return;try{if(window.__mixWaitOn&&window.__mixWaitOn())return;}catch(e){}/* 等待動畫播放中不要跳回首頁標題（換科目標籤會呼叫 Board.load） */shown=true;box.classList.remove('off');draw();},hide(){if(!shown)return;shown=false;box.classList.add('off');},init(){draw();chips();}};})();
 
 /* ---------- tools for Gemini ---------- */
 const S='STRING',N='NUMBER',A=(t)=>({type:'ARRAY',items:t}),O=(p,r)=>({type:'OBJECT',properties:p,required:r});
@@ -10764,13 +10766,16 @@ const Tablet=(()=>{let since=0,until=0,timer=0,busy=false;
     const data={subject:cur?cur.name:'家教練習',title:cl(a.title||'家教練習'),id:'tutor-'+Date.now(),start:0,updatedAt:new Date().toISOString(),items};
     if(window.__ntApk&&window.__ntSend){const er=await window.__ntSend(data);if(er)return '送出失敗：'+er;}else{try{const r=await fetch(url(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({s:sec(),op:'push',data})});const j=await r.json();if(!j.ok)return '送出失敗：'+(j.err||r.status);}catch(e){return '送出失敗：'+e.message;}}
     if(!window.__ntApk){since=Date.now()-3000;until=Date.now()+40*60000;first=true;poll();}Board.run('quiz',{title:(data.title||'練習')+'（也送到平板了）',items:items.slice(0,window.__ntApk?3:99).map(x=>({tag:x.tag,q:x.q}))});
-    return figNote+(window.__ntApk?'已在筆記的出題頁建立新檔案「'+data.title+'」（'+items.length+' 題），畫面已並排顯示手寫頁。':'已送到平板（約 10～20 秒後出現在手寫筆記 App 出題模式）。')+'請學生寫完按紙飛機，你會自動收到作答圖片。現在先停下來等他。';}
+    return figNote+(window.__ntApk?'已在檔案頁「出題」資料夾建立新檔案「'+data.title+'」（'+items.length+' 題），畫面已並排顯示手寫頁。':'已送到平板（約 10～20 秒後出現在手寫筆記 App 出題模式）。')+'請學生寫完按紙飛機，你會自動收到作答圖片。現在先停下來等他。';}
   let first=false;function poll(){clearTimeout(timer);if(Date.now()>until)return;timer=setTimeout(async()=>{if(busy)return poll();busy=true;
     try{const r=await fetch(url()+'?op=poll&s='+encodeURIComponent(sec())+'&since='+since);const j=await r.json();if(j&&j.b64){since=j.t;await got(j);}}catch(e){}busy=false;poll();},first?0:2000);first=false;}
   async function got(j){hint('收到平板作答，批改中…');let J;try{J=await toJpeg('data:'+(j.mime||'image/png')+';base64,'+j.b64,1024);}catch(e){hint('平板作答圖片讀不出來');return;}
     const qn=(/q(\d+)/.exec(j.name||'')||[])[1];Board.run('image',{src:J.src,caption:'平板作答 '+(qn?'第 '+qn+' 題':''),w:J.w,h:J.h});
-    if(live&&ws&&ws.readyState===1)feed([{v:J.src.split(',')[1]},{t:'（我剛從平板傳回'+(qn?'第 '+qn+' 題':'')+'的手寫作答圖片，請看圖批改：先說哪裡對，再指出哪一步錯、為什麼；我說先不要給答案時就不要給。請馬上開始講，第一句先說對或錯。）'}]);
-    else hint('收到平板作答，開始上課後老師會批改');}
+    const its=[{v:J.src.split(',')[1]},{t:'（我剛從平板傳回'+(qn?'第 '+qn+' 題':'')+'的手寫作答圖片，請看圖批改：先說哪裡對，再指出哪一步錯、為什麼；我說先不要給答案時就不要給。請馬上開始講，第一句先說對或錯。）'}];
+    if(live&&ws&&ws.readyState===1)feed(its);
+    /* 沒在上課時收到：以前只寫「開始上課後老師會批改」，其實圖就丟了。留著，開始上課就送 */
+    else{hint('收到平板作答，開始上課後老師會批改');clearInterval(pend);const t0=Date.now();pend=setInterval(()=>{if(Date.now()-t0>7200000)return clearInterval(pend);if(live&&ws&&ws.readyState===1){clearInterval(pend);setTimeout(()=>feed(its),600);}},700);}}
+  let pend=0;
   window.__ntGot=got;window.__ntBoard=Board;window.__ntCur=()=>cur?cur.name:'';window.__ntFeed=t=>{if(live&&ws&&ws.readyState===1){feed([{t}]);return true;}return false;};return {push};})();window.__tablet=Tablet;
 /* ---------- Gemini Live ---------- */
 function boardSnap(max){max=max||2400;let t='';try{t=Board.sg.scene(max);}catch(e){}try{document.querySelectorAll('#stage > .blk').forEach(b=>{if(b.__kin&&!b.__gone&&b.__kin.snapshotText)t+='\n動畫場景（'+(b.dataset.sid||'')+'）：'+String(b.__kin.snapshotText()).slice(0,1500);});}catch(e){}return t.slice(0,max+1600);}
@@ -11340,6 +11345,7 @@ S+' #agToday:not(.empty)::after{content:"";position:absolute;top:6px;right:7px;w
 'body.v15m.v15land #agMenu{right:calc(var(--v15sr) + 12px)}'+
 'body.v15m:not(.v15land) #agMenu{left:0;right:0;margin-inline:auto;width:min(240px,calc(100% - 20px))}body.v15m.v15land #agMenu{left:auto;width:240px}'+
 S+'.agmenu #agMenu{display:flex}'+
+'#agMenu[data-q]{display:none!important;transition:none!important}'+
 '#agMenu .sj{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 8px;border-bottom:1px solid var(--line);margin-bottom:2px}#agMenu .sj::-webkit-scrollbar{display:none}'+
 '#agMenu .sj b{font-weight:500;font-size:12px;color:var(--mut,#888);align-self:center;white-space:nowrap;padding:0 4px}'+
 '#agMenu .sj button{all:unset;flex:none;padding:7px 13px;border-radius:16px;border:1px solid var(--line);font-size:14px;color:var(--ink);white-space:nowrap;cursor:pointer}#agMenu .sj button.on{background:var(--ink);color:var(--pane)}'+
@@ -11352,23 +11358,43 @@ S+'.agmenu #agMenu{display:flex}'+
 document.head.appendChild(st);
   const B=document.body,X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
   const subs=()=>{const r=$('rail');if(!r)return [];const k=[...r.children],hr=k.findIndex(x=>x.tagName==='HR');return (hr<0?[]:k.slice(0,hr)).filter(x=>x.tagName==='BUTTON'&&!x.classList.contains('v15more'));};
-  const close=()=>{if(!B.classList.contains('agmenu'))return;B.classList.remove('agmenu');const m=$('agMenu'),p=$('agPlus');V15.morph&&V15.morph(m,p,false);};
-  const build=()=>{const m=$('agMenu');const L=subs();
+  /* 12/20 他：按＋→「拍照或上傳」，會在原本的選單上再疊一層畫面把舊的蓋住，很亂。
+     根因：同一條路有兩個獨立的面板——＋選單（#agMenu）和舊按鈕列留下的上傳選單（#v15sheet），各自有開關動畫、彼此不知道對方：
+     點「拍照或上傳」時＋選單一邊縮回＋（影子殼＋介面淡出快照），上傳選單一邊從看不見的舊按鈕長出來，同一時間畫面上有兩三層殼疊著；
+     兩個面板也沒有互斥（上傳選單開著時再按＋，＋選單直接疊在上面）。
+     修法：＋選單是手機首頁唯一的選單。「拍照或上傳」在同一個框裡換成第二層（拍照、從相簿選、選檔案、返回），框只做高度變形，不再開第二個面板；
+     ＋選單打開時先關掉其他底部面板，其他面板（上傳選單、側欄）打開時＋選單立刻收起（不跑縮回動畫，免得兩層同時在動）。 */
+  const close=quick=>{if(!B.classList.contains('agmenu'))return;const m=$('agMenu'),p=$('agPlus');if(quick&&m){m.dataset.q='1';(m.__v15m||[]).forEach(x=>{try{x.cancel();}catch(_){}});if(m.__v15g){m.__v15g.remove();m.__v15g=null;}}B.classList.remove('agmenu');if(m&&m.dataset.q){requestAnimationFrame(()=>{delete m.dataset.q;});}else V15.morph&&V15.morph(m,p,false);};
+  const build=lv=>{const m=$('agMenu');const L=subs();m.dataset.lv=lv||'';
     /* 12/15 他選「留 3 項，其他靠打字」：＋只剩打字（語音模式）、拍照或上傳、科目與設定；科目列、模式、對話紀錄不放進來 */
     let h='';if(0&&L.length){h+='<div class="sj"><b>科目</b>'+L.map((b,i)=>'<button type="button" data-s="'+i+'"'+(b.classList.contains('on')?' class="on"':'')+'>'+((b.querySelector('.nm')||b).textContent.trim().replace(/[<&]/g,''))+'</button>').join('')+'</div>';}
     const it=[];const bar=l=>document.querySelector('#v15bar button[aria-label="'+l+'"]');
+    if(lv==='cam'){/* 第二層：直接用上傳選單裡的三顆（拍照、相簿、檔案），外加返回 */
+      it.push(['back','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>','返回']);
+      document.querySelectorAll('#v15sheet button[data-u]').forEach(b=>{const sv=b.querySelector('svg');it.push(['u:'+b.dataset.u,sv?sv.outerHTML:'',b.textContent.trim()]);});}else{
     const kbb=bar('打字問');if(kbb&&!B.classList.contains('agnv'))it.push(['type',kbb.innerHTML,'打字']);const cam=bar('拍照或上傳');if(cam)it.push(['cam',cam.innerHTML,'拍照或上傳']);
     if(0)document.querySelectorAll('#agModes button').forEach((b,i)=>{if(i===0&&cam)return;it.push(['m'+i,(b.querySelector('svg')||{}).outerHTML||'',(b.querySelector('span')||b).textContent]);});
-    const ch=0&&bar('對話紀錄');if(ch)it.push(['chat',ch.innerHTML,'對話紀錄']);const mn=bar('科目與設定');if(mn)it.push(['menu',mn.innerHTML,'科目與設定']);
+    const ch=0&&bar('對話紀錄');if(ch)it.push(['chat',ch.innerHTML,'對話紀錄']);const mn=bar('科目與設定');if(mn)it.push(['menu',mn.innerHTML,'科目與設定']);}
     h+='<div class="gr">'+it.map((x,i)=>'<button type="button" data-a="'+x[0]+'" style="--i:'+i+'">'+x[1]+'<span>'+x[2].replace(/[<&]/g,'')+'</span></button>').join('')+'</div>';m.innerHTML=h;
     m.onclick=e=>{const b=e.target.closest('button');if(!b)return;try{navigator.vibrate&&navigator.vibrate(8);}catch(_){}
       if(b.dataset.s!=null){const t=subs()[+b.dataset.s];try{t&&t.click();}catch(_){}B.classList.remove('v15rail');m.querySelectorAll('.sj button').forEach(x=>x.classList.toggle('on',x===b));setTimeout(()=>{close();const ta=document.querySelector('#v15kb textarea');ta&&ta.focus();},160);return;}
-      const a=b.dataset.a;close();if(a==='type'){B.classList.add('agtype');setTimeout(()=>{const ta=document.querySelector('#v15kb textarea');ta&&ta.focus();},80);return;}setTimeout(()=>{if(/^m\d/.test(a)){const t=document.querySelectorAll('#agModes button')[+a.slice(1)];t&&t.click();}else{const t=bar({cam:'拍照或上傳',chat:'對話紀錄',menu:'科目與設定'}[a]);t&&t.click();}},a==='cam'?0:120);};};
+      const a=b.dataset.a;
+      if(a==='cam'||a==='back'){swap(a==='cam'?'cam':'');return;}
+      if(a&&a.startsWith('u:')){const t=document.querySelector('#v15sheet button[data-u="'+a.slice(2)+'"]');close(true);try{t&&t.click();}catch(_){}return;}/* 同一個點擊裡直接開檔案選擇（瀏覽器要求要在使用者的點擊當下） */
+      close(a==='menu');if(a==='type'){B.classList.add('agtype');setTimeout(()=>{const ta=document.querySelector('#v15kb textarea');ta&&ta.focus();},80);return;}setTimeout(()=>{if(/^m\d/.test(a)){const t=document.querySelectorAll('#agModes button')[+a.slice(1)];t&&t.click();}else{const t=bar({cam:'拍照或上傳',chat:'對話紀錄',menu:'科目與設定'}[a]);t&&t.click();}},a==='cam'?0:120);};};
+  /* 換層：框從舊高度平滑變到新高度，新的選項依序淡入；同一個框，不會出現第二層殼 */
+  const swap=lv=>{const m=$('agMenu');if(!m)return;const h0=m.getBoundingClientRect().height,y0=m.getBoundingClientRect().bottom;build(lv);const r=m.getBoundingClientRect(),h1=r.height;
+    if(!RM.matches&&Math.abs(h1-h0)>1){try{(m.__v15sw||{}).cancel&&m.__v15sw.cancel();m.__v15sw=m.animate([{height:h0+'px',overflow:'hidden'},{height:h1+'px',overflow:'hidden'}],{duration:320,easing:'cubic-bezier(.22,1,.36,1)'});}catch(_){}}
+    m.querySelectorAll('.gr button').forEach((b,i)=>{try{b.animate([{opacity:0,translate:(lv?'12px':'-12px')+' 0'},{opacity:1,translate:'0 0'}],{duration:260,delay:60+i*25,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'});}catch(_){}});
+    const f=m.querySelector('.gr button'+(lv?':not([data-a="back"])':''));try{f&&f.focus({preventScroll:true});}catch(_){}};
+  const RM=matchMedia('(prefers-reduced-motion:reduce)');
   const wire=()=>{const kb=$('v15kb');if(!kb||!kb.querySelector('textarea'))return false;if($('agPlus'))return true;
     const p=document.createElement('button');p.type='button';p.id='agPlus';p.setAttribute('aria-label','更多功能');p.innerHTML=X;kb.insertBefore(p,kb.querySelector('textarea'));
     const m=document.createElement('div');m.id='agMenu';m.setAttribute('role','menu');m.setAttribute('aria-label','更多功能');document.body.append(m);
-    p.onclick=e=>{e.stopPropagation();if(B.classList.contains('agmenu')){close();return;}build();try{document.activeElement&&document.activeElement.blur();}catch(_){}B.classList.add('agmenu');requestAnimationFrame(()=>V15.morph&&V15.morph(m,p,true));};
+    p.onclick=e=>{e.stopPropagation();if(B.classList.contains('agmenu')){close();return;}['v15sheet','v15rail','v15kb'].forEach(k=>B.classList.remove(k));build('');try{document.activeElement&&document.activeElement.blur();}catch(_){}B.classList.add('agmenu');requestAnimationFrame(()=>V15.morph&&V15.morph(m,p,true));};
     document.addEventListener('pointerdown',e=>{if(B.classList.contains('agmenu')&&!e.target.closest('#agMenu,#agPlus'))close();},true);
+    /* 互斥：別的底部面板（上傳選單、側欄）一打開，＋選單就立刻收起 */
+    new MutationObserver(()=>{if(B.classList.contains('agmenu')&&(B.classList.contains('v15sheet')||B.classList.contains('v15rail')))close(true);}).observe(B,{attributes:true,attributeFilter:['class']});
     kb.querySelector('textarea').addEventListener('focus',close);
     const cv=$('cvPanel'),hd=cv&&cv.querySelector('header');if(hd&&!$('agCvX')){const x=document.createElement('button');x.type='button';x.id='agCvX';x.setAttribute('aria-label','關閉');x.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';x.onclick=()=>{try{$('cvBtn').click();}catch(_){}};hd.append(x);}
     return true;};
@@ -13237,6 +13263,8 @@ var Handout=(()=>{
 請逐頁整理，只輸出一個 JSON 物件（不要其他文字、不要程式碼框）：
 {"pages":[{"page":頁碼,"title":"這頁的主題（≤16 字）","points":["重點，每條一句（2～6 條）"],"formulas":["LaTeX 公式，不要加 $"],"keywords":["關鍵字（中英皆可，3～8 個）"],"text":"這頁的主要文字內容（照抄重要句子、例題題目、數值，≤500 字）"}]}
 規則：繁體中文（台灣用語），專有名詞可中英並列；公式一律 LaTeX（JSON 裡反斜線要寫兩個）；只寫頁面上真的有的內容；空白頁或只有圖的頁也要列出（title 寫「圖：…」）。頁碼用我標的頁碼。`;
+  /* 12/21 Richard：上傳講義整理 2 分半。根因之一：每頁叫模型把原文重抄一遍（text，輸出最多 500 字），文字檔本來就有原文 → 文字頁不抄，原文由程式放。 */
+  const HSYS_T=HSYS.replace(/,"text":"[^"]*"/,'');
   const SSYS=`你把一份講義的逐頁索引濃縮成給語音家教看的摘要。只輸出 JSON：{"summary":"整份講義在講什麼（≤120 字，繁體中文）","topics":["主要章節或主題（≤8 個，每個 ≤12 字）"]}，不要其他文字。`;
   function parseJ(s){s=String(s||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```\s*$/,'');try{return JSON.parse(s);}catch(e){const a=s.indexOf('{'),b=s.lastIndexOf('}');if(a>=0&&b>a)try{return JSON.parse(s.slice(a,b+1));}catch(e2){}}return null;}
   const arr=(v,n,m)=>(Array.isArray(v)?v:[]).map(x=>String(x==null?'':x).trim()).filter(Boolean).slice(0,n).map(x=>m?clip(x,m):x);
@@ -13244,10 +13272,11 @@ var Handout=(()=>{
     const content=[{type:'text',text:'講義《'+d.name+'》共 '+d.N+' 頁，以下是第 '+pgs[0].p+'～'+pgs[pgs.length-1].p+' 頁。'}];
     pgs.forEach(p=>{content.push({type:'text',text:'【第 '+p.p+' 頁】'+(p.text?'擷取文字：\n'+clip(p.text,2500):'（沒有文字層，請看圖）')});
       if(p.img)content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:p.img.split(',')[1]}});});
-    for(let lv=0;lv<2;lv++){const r=await Claude.call({system:HSYS,messages:[{role:'user',content}],max_tokens:Math.min(8000,1200*pgs.length+600),effort:'low',task:'index',hint:scan?'scan':'',level:lv,timeout:+(window.__handoutTMO||120000)});
+    const txtOnly=!pgs.some(p=>p.img)&&pgs.every(p=>p.text&&p.text.length>=40);
+    for(let lv=0;lv<2;lv++){const r=await Claude.call({system:txtOnly?HSYS_T:HSYS,messages:[{role:'user',content}],max_tokens:Math.min(8000,(txtOnly?500:1200)*pgs.length+600),effort:'low',task:'index',hint:scan?'scan':'',level:lv,timeout:+(window.__handoutTMO||120000)});
       const j=parseJ(r.text);const L=j&&Array.isArray(j.pages)?j.pages:null;
       if(L&&L.length){const by={};L.forEach(x=>{if(x&&+x.page)by[+x.page]=x;});const fill=pgs.map((p,i)=>by[p.p]||L[i]||null);
-        if(fill.filter(Boolean).length>=Math.ceil(pgs.length/2))return fill.map(x=>x&&{title:clip(S2T.conv(String(x.title||'')),24),points:arr(x.points,6,120).map(S2T.conv),formulas:arr(x.formulas,6,200),keywords:arr(x.keywords,8,24).map(S2T.conv),note:clip(S2T.conv(String(x.text||'')),700)});}}
+        if(fill.filter(Boolean).length>=Math.ceil(pgs.length/2))return fill.map((x,i)=>x&&{title:clip(S2T.conv(String(x.title||'')),24),points:arr(x.points,6,120).map(S2T.conv),formulas:arr(x.formulas,6,200),keywords:arr(x.keywords,8,24).map(S2T.conv),note:clip(S2T.conv(String((txtOnly?pgs[i].text:x.text)||'')),700)});}}
     return null;}  /* 兩次都解析失敗（第二次已升一級模型） */
   async function summarize(d){try{const idx=d.pages.map(p=>'p'+p.p+' '+(p.title||'')+'：'+(p.points||[]).slice(0,2).join('；')).join('\n').slice(0,6000);
       const r=await Claude.call({system:SSYS,messages:[{role:'user',content:'講義《'+d.name+'》（'+d.N+' 頁）逐頁索引：\n'+idx}],max_tokens:800,effort:'low',task:'handout_sum',timeout:60000});const j=parseJ(r.text);
@@ -13289,19 +13318,24 @@ var Handout=(()=>{
     const few=pages.length<=2;  /* 一兩張圖（例如題目照片）直接給 Gemini 看，不算大量 */
     if(hasKey()){d.status='claude';
       if(few)pages.filter(p=>p.img).forEach(p=>acc.v.push(p.img.split(',')[1]));
-      acc.t.push('（我上傳了'+(J.k==='img'?'圖片':'講義')+'《'+J.name+'》，共 '+d.N+' 頁。'+(few&&pages.some(p=>p.img)?'圖我也傳給你了。':'')+'Claude 正在逐頁整理，整理好會再告訴你摘要'+(few?'。）':'；在那之前不要猜內容。）'));acc.u.push('《'+J.name+'》');
+      acc.t.push('（我上傳了'+(J.k==='img'?'圖片':'講義')+'《'+J.name+'》，共 '+d.N+' 頁。'+(few&&pages.some(p=>p.img)?'圖我也傳給你了。':'')+'Claude 正在逐頁整理（大約 '+Math.max(10,Math.round(Math.ceil(pages.length/(pages.some(p=>p.img)?BATCH:TBATCH))/4*(pages.some(p=>p.img)?20:9)))+' 秒），整理好會再告訴你摘要'+(few?'。）':'；在那之前不要猜內容。如果我要等，告訴我大約還要多久，問我要不要先掛斷（這堂課的記憶都會留著，回來可以接著上）。）'));acc.u.push('《'+J.name+'》');
+      try{window.__mixLastUp={name:J.name,t:Date.now()};const ft=pages.map(p=>p.text||'').join('\n').trim();if(ft.length>300&&window.__mixMat)window.__mixMat.add(ft,J.name);}catch(e){}
       Up.pill('Claude 整理講義中 0/'+pages.length+' 頁');indexAll(d,pages).catch(e=>console.warn('handout',e&&e.message));}
     else{/* 沒有金鑰：本機文字索引；全部檔案合計只送前 3 頁圖，不一次灌給 Gemini */
       pages.filter(p=>p.img).slice(0,SEND).forEach(p=>acc.v.push(p.img.split(',')[1]));const txt=pages.slice(0,SEND).map(p=>p.text?(d.N>1?'【第 '+p.p+' 頁】\n':'')+p.text:'').join('\n').trim();
       const hasTxt=pages.some(p=>p.text&&p.text.length>20);acc.ok++;acc.u.push('《'+J.name+'》');
       acc.t.push('（我上傳了《'+J.name+'》，共 '+d.N+' 頁'+(d.N>SEND?'，先傳前 '+Math.min(SEND,pages.length)+' 頁給你'+(hasTxt?'，其餘頁已建文字索引':''):'')+(txt?'，前面的文字：\n'+clip(txt,2000):'')+'）');
       if(d.N>SEND)acc.big=1;}}
-  async function indexAll(d,pages){const per=pages.some(p=>p.img)?BATCH:TBATCH;let done=0,err='';
-    for(let i=0;i<pages.length;i+=per){const pg=pages.slice(i,i+per);let res=null;
-      Up.pill('Claude 整理講義中 '+done+'/'+pages.length+' 頁');
-      try{res=await indexBatch(d,pg);}catch(e){err=(e&&e.message)||'Claude 整理失敗';if(!/逾時|金鑰|忙線|連不到/.test(err))err='部分頁 Claude 沒整理到（'+err+'），那幾頁用本機文字索引';else{err='Claude 整理講義'+(/逾時/.test(err)?'逾時':'失敗：'+err)+'（第 '+pg[0].p+'～'+pg[pg.length-1].p+' 頁），'+(/逾時/.test(err)?'其餘頁改用本機文字索引':'改用本機文字索引');break;}}
+  /* 12/21：以前一批做完才做下一批（每批 10～17 秒，12 批要 2 分半）→ 同時跑 4 批。進度放 window.__hoProg，老師看得到還要多久。 */
+  async function indexAll(d,pages){const per=pages.some(p=>p.img)?BATCH:TBATCH;let done=0,err='',stop=false;const t0=Date.now();
+    const jobs=[];for(let i=0;i<pages.length;i+=per)jobs.push(i);
+    const prog=()=>{Up.pill('Claude 整理講義中 '+done+'/'+pages.length+' 頁');try{window.__hoProg={name:d.name,done,total:pages.length,t0};}catch(e){}};prog();
+    const one=async i=>{const pg=pages.slice(i,i+per);let res=null;
+      try{res=await indexBatch(d,pg);}catch(e){err=(e&&e.message)||'Claude 整理失敗';if(!/逾時|金鑰|忙線|連不到/.test(err))err='部分頁 Claude 沒整理到（'+err+'），那幾頁用本機文字索引';else{err='Claude 整理講義'+(/逾時/.test(err)?'逾時':'失敗：'+err)+'（第 '+pg[0].p+'～'+pg[pg.length-1].p+' 頁），'+(/逾時/.test(err)?'其餘頁改用本機文字索引':'改用本機文字索引');stop=true;return;}}
       if(res)res.forEach((x,k)=>{if(!x)return;const P=d.pages[i+k];Object.assign(P,{title:x.title||P.title,points:x.points,formulas:x.formulas,keywords:x.keywords,note:x.note,ai:true});});
-      done+=pg.length;Up.pill('Claude 整理講義中 '+done+'/'+pages.length+' 頁');}
+      done+=pg.length;prog();};
+    const pool=async()=>{while(jobs.length&&!stop){await one(jobs.shift());}};
+    await Promise.all([pool(),pool(),pool(),pool()]);try{window.__hoProg=null;}catch(e){}
     const ok=d.pages.filter(p=>p.ai).length;
     if(ok){const s=await summarize(d);d.summary=s.summary||('共 '+d.N+' 頁：'+d.pages.slice(0,6).map(p=>p.title).filter(Boolean).join('、'));d.topics=s.topics;}
     d.status=ok?(err?'part':'done'):'local';await putDoc(d);if(ok)saveNote(d);
@@ -13614,8 +13648,9 @@ window.__board=Board;window.__tablet=Tablet;window.__up=Up;window.__mj=mjReady;w
     $('qMin').onclick=()=>setMin(true);mini.onclick=e=>{e.stopPropagation();if(mini.dataset.drag){delete mini.dataset.drag;return;}setMin(false);};
     drag($('qHead'),panel);drag(mini,mini);addEventListener('resize',()=>place());mini.addEventListener('pointerdown',e=>e.stopPropagation());
     moreB.onclick=()=>{if(stage==='live')make(true);else if(stage==='topic'&&subj)topics(true);else draw();};
-    endB.onclick=()=>{try{window.__qstop&&__qstop();}catch(e){}stage='subj';subj=null;draw();};
-    let kn='';setInterval(()=>{const L=window.__qlive?__qlive():{};endB.style.display=L.want?'':'none';if(stage==='subj'){const k=kb().map(c=>c.id+c.name).join();if(k!==kn){kn=k;draw();}}},800);
+    endB.onclick=()=>{try{window.__qstop&&__qstop();}catch(e){}gen++;shown=[];stage='subj';subj=null;draw();};
+    let kn='',off0=0;setInterval(()=>{const L=window.__qlive?__qlive():{};endB.style.display=L.want?'':'none';
+      /* 送出後課已經停了（切到背景太久、斷線）：不要一直寫「已送出」等不到老師，把選項放回來 */if(L.want||stage!=='live'||shown.length)off0=0;else if(!off0)off0=Date.now();else if(Date.now()-off0>5000){off0=0;gen++;shown=GENERIC.slice(0,4).map(([l,t])=>({l,t}));head('課停在這裡，點一個就接著上');chips(shown.map(o=>[o.l,o.t]));}if(stage==='subj'){const k=kb().map(c=>c.id+c.name).join();if(k!==kn){kn=k;draw();}}},800);
     if(Q.on)document.body.classList.add('quiet');if(localStorage.getItem(LM)==='1')document.body.classList.add('qmin');draw();place();}
   /* ---------- 拖動：按住說明列（或收起來的小膠囊）拖到任何地方，記住位置；點兩下握把回到底部正中間 ---------- */
   const LP='ntut_quiet_pos';
@@ -13646,8 +13681,9 @@ window.__board=Board;window.__tablet=Tablet;window.__up=Up;window.__mj=mjReady;w
   function typing(on){panel.classList.toggle('typing',on);place();$('qKb').classList.toggle('on',on);if(on)setTimeout(()=>{try{inp.focus();}catch(e){}},30);}
   function set(v){localStorage.setItem(LS,v?'1':'0');tog.setAttribute('aria-pressed',v?'true':'false');const vb=[$('vbtn'),$('hint')].filter(Boolean);
     morph(v?vb:[box()],()=>{document.body.classList.toggle('quiet',v);place();},()=>v?[box()]:vb,[$('cvBar')]);const L=window.__qlive?__qlive():{};
-    if(v){if(L.want){try{__qmicOff();}catch(e){}try{__qtell('（系統：學生剛切到安靜模式，麥克風關了。'+Q.sys().replace(/^\s+/,'')+'）');}catch(e){}stage=lastM?'live':'subj';}draw();if(stage==='live'&&lastM)make(false);}
-    else if(L.want){try{__qstop();}catch(e){}}}
+    if(v){if(L.want){try{__qmicOff();}catch(e){}try{__qtell('（系統：學生剛切到安靜模式，麥克風關了。這是備註，不用回應，現在講到哪就照常講下去。'+Q.sys().replace(/^\s+/,'')+'）');}catch(e){}stage=lastM?'live':'subj';}draw();if(stage==='live'&&lastM)make(false);}
+    /* 上課中從打字換回用說的：麥克風原本開過就直接接回來，課不斷；整堂都用打字開的才要重新連線 */
+    else if(L.want){let ok=false;try{ok=!!(window.__micBack&&__micBack());}catch(e){}if(ok){try{__qtell('（系統：學生改回用說的，安靜模式結束。這是備註，不用回應。）');}catch(e){}}else try{__qstop();}catch(e){}}}
   function fresh(){panel.dataset.st=stage;opts.classList.remove('fresh');void opts.offsetWidth;opts.classList.add('fresh');opts.scrollLeft=0;}
   function head(t){if(headT.textContent===t)return;headT.textContent=t;fx1(headT,[{opacity:0,translate:'0 4px',offset:0}],220);}
   function msg(t){panel.dataset.st=stage;opts.classList.remove('fresh');opts.innerHTML='';const d=document.createElement('div');d.className='msg';d.textContent=t;opts.append(d);}
@@ -13692,7 +13728,7 @@ window.__board=Board;window.__tablet=Tablet;window.__up=Up;window.__mj=mjReady;w
   /* ---------- 上課中：老師每講完一段，Haiku 預先寫 4 個學生可能的回應 ---------- */
   const SYS='你替一位在圖書館上課、不能開口的大學生，預先寫好他可能想回老師的話，讓他用點的。只輸出 JSON：{"o":[{"l":"按鈕上的短字（最多 14 字）","t":"送給老師的完整一句話（學生口吻，最多 45 字）"}]}，剛好 4 個，彼此不同。\n規則：\n1. 老師最後問了問題（要他回答、選擇或計算）：其中一個是正確或最合理的回答（要真的寫出答案，不是「我知道」），一個是常見的錯誤或只對一半的回答（看起來要像真的，不要標示對錯），一個是「我不確定，給我一點提示」這類，一個是追問或請老師換個方式。四個的順序要打亂。\n2. 老師在問要不要照大綱／可不可以／要從哪裡開始：給「好，就照這樣開始」、「從第 N 個開始」、「我想改成……（具體）」、「先講考試會考的重點」這類。\n3. 老師沒問問題：給和剛剛內容直接相關、具體的選擇，例如：繼續下一個重點、針對某個具體名詞說「X 是什麼意思？」、請他舉例或畫圖、出一題考我、換更簡單的講法。不要空泛。\n4. 不要和「已經給過的選項」重複。繁體中文（台灣用語），專有名詞可中英並列（國文不用英文）。';
   function pj(t){t=String(t||'');const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)return null;try{return JSON.parse(t.slice(a,b+1));}catch(e){return null;}}
-  async function make(more){if(!Q.on)return;const my=++gen;stage='live';moreB.style.display='';
+  async function make(more){if(!Q.on)return;if(!more&&window.__qlive&&!__qlive().want)return;/* 按了結束上課，老師最後那段才收尾：不再把上課的選項叫回來 */const my=++gen;stage='live';moreB.style.display='';
     head(more?'換一批…':'想怎麼回老師？點一下，或按「打字」');
     if(!ckey()){const pool=GENERIC.slice();if(more)pool.push(pool.shift(),pool.shift());shown=pool.slice(0,4).map(([l,t])=>({l,t}));chips(shown.map(o=>[o.l,o.t]));return;}
     if(shown.length)opts.classList.add('old');else msg('正在想你可能的回應…');let hist='';try{hist=(window.__log?__log.since(Date.now()-20*60000):[]).slice(-6).map(e=>(e.u?'學生：'+e.u.slice(0,120)+'\n':'')+(e.m?'老師：'+e.m.slice(-300):'')).join('\n');}catch(e){}
@@ -13700,7 +13736,7 @@ window.__board=Board;window.__tablet=Tablet;window.__up=Up;window.__mj=mjReady;w
     try{const r=await window.__claude.call({system:SYS,messages:[{role:'user',content:(hist?'最近的對話：\n'+hist+'\n\n':'')+'老師最後講的這一段：\n'+lastM.slice(-700)+(prev.length?'\n\n已經給過的選項：'+prev.join('、'):'')}],max_tokens:600,m:HK,effort:'low',task:'quiet',tag:'安靜模式選項',timeout:12000});
       const j=pj(r.text);if(j&&Array.isArray(j.o))out=j.o.filter(o=>o&&o.l).map(o=>({l:String(o.l).slice(0,24),t:String(o.t||o.l).slice(0,120)})).slice(0,4);}catch(e){console.warn('[quiet] options',e);}
     if(my!==gen)return;opts.classList.remove('old');
-    if(!out.length){out=GENERIC.slice(0,4).map(([l,t])=>({l,t}));head('（選項產生失敗，先用通用的）');}
+    if(!out.length){out=GENERIC.slice(0,4).map(([l,t])=>({l,t}));head('想怎麼回老師？點一下，或按「打字」');}
     shown=out;chips(shown.map(o=>[o.l,o.t]));if(document.body.classList.contains('qmin')){mini.classList.remove('new');void mini.offsetWidth;mini.classList.add('new');mini.querySelector('span').textContent='有新的回答選項';}}
 
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
@@ -14263,7 +14299,7 @@ const SOLVER='你是很細心的解題老師。學生拍了一張照片。先判
  +'規則：\n- 不是題目就只輸出 {"problem":false,"title":"照片內容 10 字內"}，立刻結束。\n- 一律繁體中文（台灣用語）；式子用一般文字寫（例如 v² = v0² + 2as），不要 LaTeX、不要 Markdown。\n'
  +'- steps 3～7 步，每步只做一件事，照順序從題目情境一路做到答案；第一步是把題目描述的情境演出來（只放題目給的東西，未知量標問號）。最後一步一定是寫出答案。\n'
  +'- 有好幾小題時，steps 依小題順序排，每步的 say 開頭標小題號。\n- 看不清楚的字或數值，在 statement 裡用「（看不清楚）」標出來，不要自己編。\n- work 與 verify 一定要算完再寫 hints 和 steps；steps、hints、answer 裡的每個數字都要和驗算過的 work 一致。';
-function pj(t){t=String(t||'');const a=t.indexOf('{');if(a<0)return null;let s=t.slice(a);const b=s.lastIndexOf('}');if(b<0)return null;s=s.slice(0,b+1);try{return JSON.parse(s);}catch(e){}try{return JSON.parse(s.replace(/,\s*([}\]])/g,'$1'));}catch(e){return null;}}
+function pj(t){t=String(t||'');const a=t.indexOf('{');if(a<0)return null;let s=t.slice(a);const b=s.lastIndexOf('}');if(b<0)return null;s=s.slice(0,b+1);try{return JSON.parse(s);}catch(e){}try{return JSON.parse(s.replace(/,\s*([}\]])/g,'$1'));}catch(e){}try{return window.__mixJ?window.__mixJ(s):null;}catch(e){return null;}}
 function clean(p){['title','statement','find','answer','pitfall','work','verify'].forEach(k=>{if(p[k]!=null)p[k]=conv(p[k]);});
   p.given=(Array.isArray(p.given)?p.given:p.given?[p.given]:[]).map(conv);
   p.hints=(Array.isArray(p.hints)?p.hints:[]).map(conv).filter(Boolean).slice(0,4);
@@ -14280,15 +14316,19 @@ async function solve(img,note){const my=++S.gen;S.plan=null;S.state='solving';S.
     if(!p&&k===0)log('解題','第一次沒解好（'+err.slice(0,30)+'），重解一次');}
   if(my!==S.gen)return;
   if(!p||p.problem!==true){S.state=p?'':'fail';log('解題',p?'不是題目：'+(p.title||''):'背景解題失敗：'+err.slice(0,40));
-    if(!p){if(!S.on)start('');bar();if(NV())say('這題我沒解出來，可以重拍清楚一點，或直接打字告訴我題目。');}else{if(S.on)stop(true);if(NV())say('收到照片了，想問它什麼？');}done(null);return;}
+    if(!p){if(!S.on)start('');bar();if(talk('這題我沒解出來。可以重拍清楚一點，或直接把題目念給我聽。',{wait:1}));else if(NV())say('這題我沒解出來，可以重拍清楚一點，或直接打字告訴我題目。');}else{if(S.on)stop(true);if(NV())say('收到照片了，想問它什麼？');}done(null);return;}
   S.plan=p;S.state='ready';if(!S.on)start(p.title);log('解題','解好了：'+p.steps.length+' 步、'+p.hints.length+' 個提示（已驗算）');done(p);
   /* 解好了：開始讀題（情境動畫在上傳時已經先畫了，這裡只問第一個引導問題） */
   const q='這題要求'+(p.find||'答案')+'。你覺得要先從哪裡下手？';
-  if(NV()){say(q);}
+  if(talk('這題我算好了。'+q,{wait:1,ask:'你覺得要先從哪裡下手？'}));
+  else if(NV()){say(q);}
   else if(live())tell('（系統：這題的解題資料準備好了。'+core()+'\n現在用一兩句口語說題目在講什麼、要求什麼，再問他「你覺得要先從哪裡下手？」，然後停下來等他。不要呼叫 show，也不要解。）');
   bar();}
 
 /* ---------- 2. 一步一步：由程式拿驗算過的那一步 ---------- */
+/* 12/22 夜（MIX A）：以前按「下一步」同時叫兩個 AI：一個照步驟畫圖、一個照步驟講話，兩份內容各寫各的，圖和聲音對不起來，還要等 3～5 秒。
+   現在 MIX A 有 window.__solveSay（beta/bridge.js）：驗算過的那句話直接用老師的聲音念，畫圖的只畫那一步、一格。沒有 __solveSay 的頁面照舊。 */
+const talk=(t,o)=>{try{return !!(window.__solveSay&&window.__solveSay(t,o||{}));}catch(e){return false;}};
 const NUM='\n\n（解題第 {k} 步：畫面上所有數值和算式一律照上面寫的抄，不要自己重算或改數字。）';
 function draw(req,k){try{window.__v15draw&&__v15draw(req+NUM.replace('{k}',k),false);}catch(e){console.warn('[solve] draw',e);}}
 function say(t){try{const x=T();if(x&&x.put){x.put(t);try{x.hist.push({role:'assistant',content:t});if(x.hist.length>16)x.hist.splice(0,x.hist.length-16);}catch(e){}}}catch(e){}}
@@ -14297,18 +14337,18 @@ function full(){const p=S.plan;if(!p)return '';return core()+'\n提示（由淺�
   +'\n解法：'+p.steps.map((s,i)=>' 第 '+(i+1)+' 步：'+s.say).join('')+'\n答案：'+p.answer+(p.pitfall?'\n易錯：'+p.pitfall:'');}
 function progress(){const p=S.plan;if(!p)return '';return '目前進度：已給 '+S.hints+'/'+p.hints.length+' 個提示、已講 '+S.cur+'/'+p.steps.length+' 步'+(S.cur>=p.steps.length?'（答案已講完）':'，下一步是第 '+(S.cur+1)+' 步：'+p.steps[S.cur].say)+'。';}
 /* 動作：hint／next／answer；回傳要說的話（給工具用）。按鍵時：無語音直接顯示，語音交給老師講 */
-function act(k,from){const p=S.plan;S.t=Date.now();const btn=from==='btn';
-  const out=(m,v)=>{if(btn){if(NV())say(m);else if(live())tell(v);}};
+function act(k,from){const p=S.plan;S.t=Date.now();const btn=from==='btn'||from==='say';
+  const out=(m,v,o)=>{if(S.lead){m=S.lead+m;S.lead='';}if(btn){if(talk(m,Object.assign({k,from},o)));else if(NV())say(m);else if(live())tell(v);}};
   if(!p){const m=S.state==='solving'?'還在解這題，再等我幾秒。':'這題我沒解出來，可以重拍清楚一點，或直接打字告訴我題目。';out(m,'（系統：學生按了按鍵，但解題資料'+(S.state==='solving'?'還在準備':'沒準備好')+'。用一句話跟他說「'+m+'」。）');return {result:m};}
   if(k==='hint'){if(S.hints>=p.hints.length)k='next';else{const h=p.hints[S.hints++];bar();
-    out('提示 '+S.hints+'：'+h,'（系統：學生按了「提示」。'+core()+'\n用口語給他這個提示，不要多講、不要說答案：「'+h+'」說完停下來等他想。）');
+    out('提示 '+S.hints+'：'+h,'（系統：學生按了「提示」。'+core()+'\n用口語給他這個提示，不要多講、不要說答案：「'+h+'」說完停下來等他想。）',{ask:''});
     return {result:'提示 '+S.hints+'：'+h,note:'只講這個提示，說完停下來等他。不要說答案。'};}}
   if(S.cur>=p.steps.length){S.auto=false;const m='答案是 '+p.answer+'。'+(p.pitfall?'要小心：'+p.pitfall:'');out(m,'（系統：學生要看答案。用口語說：'+m+'）');return {result:m};}
   if(k==='answer')S.auto=true;
-  const i=S.cur++,st=p.steps[i];bar();if(st.show)draw(st.show,i+1);
+  const i=S.cur++,st=p.steps[i],mix=btn&&!!window.__solveSay;bar();if(st.show&&!mix)draw(st.show,i+1);
   const last=S.cur>=p.steps.length;const sy=/[。！？.!?]$/.test(st.say)?st.say:st.say+'。';const m=sy+(last?'答案：'+p.answer+'。':(st.ask&&!S.auto?st.ask:''));
-  out(m,'（系統：學生按了「'+(k==='answer'?'答案':'下一步')+'」。'+core()+'\n現在講第 '+(i+1)+'/'+p.steps.length+' 步，畫面正在畫這一步（不要呼叫 show）。用口語講這一步，數字照這裡：「'+st.say+'」'+(last?'再說答案：'+p.answer+'。':(st.ask&&!S.auto?'講完問他：「'+st.ask+'」然後停下來等他。':'講完停一下。'))+'）');
-  clearTimeout(S.autoT);if(S.auto&&!last)S.autoT=setTimeout(()=>{if(S.auto&&S.on)act('answer','btn');},NV()?9000:16000);else S.auto=false;
+  out(m,'（系統：學生按了「'+(k==='answer'?'答案':'下一步')+'」。'+core()+'\n現在講第 '+(i+1)+'/'+p.steps.length+' 步，畫面正在畫這一步（不要呼叫 show）。用口語講這一步，數字照這裡：「'+st.say+'」'+(last?'再說答案：'+p.answer+'。':(st.ask&&!S.auto?'講完問他：「'+st.ask+'」然後停下來等他。':'講完停一下。'))+'）',{ask:last||S.auto?'':st.ask||'這一步可以嗎？',tail:last?(p.pitfall?'要小心：'+p.pitfall.replace(/[。]+$/,'')+'。':'')+'要不要再來一題類似的？':S.auto||st.ask?'':'這一步可以嗎？'});if(st.show&&mix)draw(st.show,i+1);
+  clearTimeout(S.autoT);if(S.auto&&!last&&window.__solveIdle&&window.__solveIdle(()=>{if(S.auto&&S.on)act('answer','btn');}));else if(S.auto&&!last)S.autoT=setTimeout(()=>{if(S.auto&&S.on)act('answer','btn');},NV()?9000:16000);else S.auto=false;
   return {result:'第 '+(i+1)+'/'+p.steps.length+' 步：'+st.say+(last?' 答案：'+p.answer:''),note:'畫面正在畫這一步（不要再呼叫 show）。用口語講這一步，數字照這裡，講完'+(last?'說答案。':'問他懂不懂就停下來等他。')};}
 
 /* ---------- 3. 給老師的規則 ---------- */
@@ -14349,8 +14389,10 @@ const SCENE='把照片裡這道題目描述的情境用動畫演出來：題目�
     const go=imgs.length>=1&&imgs.length<=3&&!isAnswer(txt)&&!isDoc(txt);
     if(go){const G='如果是一道題目就照【拍照解題】的方式：用一兩句說題目在問什麼，說「我先把這題整理一下」就停，不要解';
       try{(items||[]).forEach(it=>{if(it&&it.t&&!it.v)it.t=String(it.t).replace('再問我要講解、解題，還是用動畫重畫',G+'；不是題目才問我要講解還是用動畫重畫').replace('（用一句話跟我說收到了，問我要從哪裡開始。）','（'+G+'；不是題目就用一句話跟我說收到了，問我要從哪裡開始。）');});}catch(e){}
-      solve(imgs[0]);setTimeout(()=>{if(S.state==='solving'||S.on)draw(SCENE,1);},50);}
+      solve(imgs[0]);}
     const r=g0.apply(this,arguments);
+    /* MIX A：老師讀題那一段自己會邊畫邊講題目情境，不用另外再畫一張沒聲音的（會被蓋掉） */
+    if(go&&(r||!window.__solveSay))setTimeout(()=>{if(S.state==='solving'||S.on)draw(SCENE,1);},50);
     /* 無語音模式：不用等他打字，顯示讀題中；解好之後程式自己問第一個引導問題（照片留在解題資料裡，不另外送給文字老師） */
     if(go&&r&&NV()){try{const x=T();if(x)x.img=null;}catch(e){}say('讀題中…');}
     return r;};})(0);
@@ -14375,7 +14417,14 @@ function el(){let b=document.getElementById('solveBar');if(b)return b;b=document
   b.addEventListener('click',e=>{const x=e.target.closest('button[data-k]');if(!x||x.disabled)return;const k=x.dataset.k;try{navigator.vibrate&&navigator.vibrate(8);}catch(_){}
     if(k==='end'){stop();return;}if(k!=='answer'){S.auto=false;clearTimeout(S.autoT);}act(k,'btn');});
   document.body.append(b);return b;}
-function bar(){if(!S.on)return;const b=el(),p=S.plan;
+/* 做到一半關掉 App：解題資料只在記憶體，重開說「繼續」老師手上沒有這題的數字和做到第幾步，只能憑對話重講。每動一步就存（不存照片），結束就刪；
+   重開後第一句說「繼續」、「接著上次」而且還在同一個標籤，就接回來，把停下的那一步再講一次。只留 24 小時 */
+const KP='mixa_solvekeep',tabN=()=>{try{const c=window.__qcur&&__qcur();return c&&c.name||'';}catch(e){return '';}};
+function keep(){try{if(S.on&&S.plan&&S.cur<S.plan.steps.length+1)localStorage.setItem(KP,JSON.stringify({t:Date.now(),n:tabN(),title:S.title,plan:S.plan,cur:S.cur,hints:S.hints}));}catch(e){}}
+function kept(){try{const o=JSON.parse(localStorage.getItem(KP)||'null');return o&&o.plan&&Array.isArray(o.plan.steps)&&Array.isArray(o.plan.hints)&&o.cur<o.plan.steps.length&&Date.now()-o.t<864e5&&o.n===tabN()?o:null;}catch(e){return null;}}
+S.canBack=t=>!!(!S.on&&S.state!=='solving'&&window.__solveSay&&window.__mixResume&&__mixResume.wantBack&&__mixResume.wantBack(t)&&kept());
+S.back=()=>{const o=kept();if(!o)return false;S.gen++;S.plan=o.plan;S.state='ready';S.img='';S.hints=o.hints||0;S.cur=Math.max(0,(o.cur||0)-1);S.auto=false;S.lead='我們接著做上次那題'+(o.title?'「'+o.title+'」':'')+'。'+(o.cur?'上次做到第 '+o.cur+' 步，我再講一次：':'');log('解題','接回上次做到一半的題目，第 '+(o.cur||0)+' 步');start(o.title);return true;};
+function bar(){if(!S.on)return;keep();const b=el(),p=S.plan;
   const n=p?p.steps.length:4;let h='';for(let i=0;i<n;i++)h+='<i class="'+(i<S.cur?'done':i===S.cur&&p?'now':'')+'"></i>';b.querySelector('.sbDots').innerHTML=h;
   b.querySelector('.sbStage').textContent=!p?(S.state==='fail'?'沒解出來':'解題中'):S.cur>=p.steps.length?'完成':S.cur?'第 '+S.cur+'/'+n+' 步':S.hints?'提示 '+S.hints+'/'+p.hints.length:'讀題';
   b.classList.toggle('busy',!p&&S.state==='solving');
@@ -14392,8 +14441,8 @@ function place(){const b=document.getElementById('solveBar');if(!b||!b.classList
   st.left='50%';st.transform='translateX(-50%)';st.width='min(520px,calc(100vw - 24px))';st.bottom='96px';}
 function start(title){S.on=true;S.title=title||'';S.t=Date.now();const b=el();b.classList.add('on');bar();requestAnimationFrame(()=>b.classList.add('show'));log('解題','進入解題模式：'+(title||''));
   try{dispatchEvent(new Event('resize'));}catch(e){}}
-function stop(quiet){S.on=false;S.gen++;S.plan=null;S.state='';S.wait=null;S.auto=false;clearTimeout(S.autoT);const b=document.getElementById('solveBar');if(b){b.classList.remove('show');setTimeout(()=>{if(!S.on){b.classList.remove('on');try{dispatchEvent(new Event('resize'));}catch(e){}}},280);}if(!quiet)log('解題','結束解題');}
-S.start=start;S.stop=stop;S.solve=solve;S.act=act;S.step=step;
+function stop(quiet){try{localStorage.removeItem(KP);}catch(e){}S.lead='';S.on=false;S.gen++;S.plan=null;S.state='';S.wait=null;S.auto=false;clearTimeout(S.autoT);const b=document.getElementById('solveBar');if(b){b.classList.remove('show');setTimeout(()=>{if(!S.on){b.classList.remove('on');try{dispatchEvent(new Event('resize'));}catch(e){}}},280);}if(!quiet)log('解題','結束解題');}
+S.start=start;S.stop=stop;S.bar=bar;S.core=core;S.full=full;S.progress=progress;S.solve=solve;S.act=act;S.step=step;
 addEventListener('resize',()=>{try{place();}catch(e){}});
 setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000)stop();},500);
 })();

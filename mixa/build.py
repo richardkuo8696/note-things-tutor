@@ -44,7 +44,7 @@ def engine_html():
     n = s.count('src="lib/')
     s = s.replace('src="lib/', 'src="../sbe/lib/')
     s = sub1(s, '<script src="sb.js"></script>',
-             f'<script src="{versioned(ROOT / "engine/dist/kinema.js", "kinema")}"></script><script src="{versioned(ROOT / "sbe/sb.js", "sb", sb_fix)}"></script><script src="{versioned(D / "kin-host.js", "kin-host")}"></script><script src="{versioned(D / "gen.js", "gen")}"></script><script src="{versioned(D / "art.js", "art")}"></script><script src="{versioned(D / "styles.js", "styles")}"></script><script src="{versioned(D / "geo.js", "geo")}"></script><script src="{versioned(D / "gen2.js", "gen2")}"></script><script src="{versioned(D / "lab.js", "lab")}"></script><script src="{versioned(D / "cube.js", "cube")}"></script><script src="{versioned(D / "solid.js", "solid")}"></script><script src="{versioned(D / "tools.js", "tools")}"></script><script src="{versioned(D / "ckt.js", "ckt")}"></script><script src="{versioned(D / "marks.js", "marks")}"></script><script src="{versioned(D / "mathtext.js", "mathtext")}"></script>', 'sb.js')
+             f'<script src="{versioned(ROOT / "engine/dist/kinema.js", "kinema")}"></script><script src="{versioned(ROOT / "sbe/sb.js", "sb", sb_fix)}"></script><script src="{versioned(D / "kin-host.js", "kin-host")}"></script><script src="{versioned(D / "gen.js", "gen")}"></script><script src="{versioned(D / "dark.js", "dark")}"></script><script src="{versioned(D / "art.js", "art")}"></script><script src="{versioned(D / "styles.js", "styles")}"></script><script src="{versioned(D / "geo.js", "geo")}"></script><script src="{versioned(D / "gen2.js", "gen2")}"></script><script src="{versioned(D / "lab.js", "lab")}"></script><script src="{versioned(D / "cube.js", "cube")}"></script><script src="{versioned(D / "solid.js", "solid")}"></script><script src="{versioned(D / "tools.js", "tools")}"></script><script src="{versioned(D / "figs.js", "figs")}"></script><script src="{versioned(D / "figs2.js", "figs2")}"></script><script src="{versioned(D / "figs3.js", "figs3")}"></script><script src="{versioned(D / "mathin.js", "mathin")}"></script><script src="{versioned(D / "calcs.js", "calcs")}"></script><script src="{versioned(D / "calcpics.js", "calcpics")}"></script><script src="{versioned(D / "figs4.js", "figs4")}"></script><script src="{versioned(D / "figs5.js", "figs5")}"></script><script src="{versioned(D / "figs6.js", "figs6")}"></script><script src="{versioned(D / "figs7.js", "figs7")}"></script><script src="{versioned(D / "figs8.js", "figs8")}"></script><script src="{versioned(D / "figs9.js", "figs9")}"></script><script src="{versioned(D / "figs10.js", "figs10")}"></script><script src="{versioned(D / "figs11.js", "figs11")}"></script><script src="{versioned(D / "figs12.js", "figs12")}"></script><script src="{versioned(D / "figs13.js", "figs13")}"></script><script src="{versioned(D / "figs14.js", "figs14")}"></script><script src="{versioned(D / "figs15.js", "figs15")}"></script><script src="{versioned(D / "figs16.js", "figs16")}"></script><script src="{versioned(D / "figs17.js", "figs17")}"></script><script src="{versioned(D / "figs18.js", "figs18")}"></script><script src="{versioned(D / "figs19.js", "figs19")}"></script><script src="{versioned(D / "figs20.js", "figs20")}"></script><script src="{versioned(D / "chem.js", "chem")}"></script><script src="{versioned(D / "names.js", "names")}"></script><script src="{versioned(D / "ee.js", "ee")}"></script><script src="{versioned(D / "ee2.js", "ee2")}"></script><script src="{versioned(D / "cs.js", "cs")}"></script><script src="{versioned(D / "calx.js", "calx")}"></script><script src="{versioned(D / "phy.js", "phy")}"></script><script src="{versioned(D / "lin.js", "lin")}"></script><script src="{versioned(D / "stat.js", "stat")}"></script><script src="{versioned(D / "namein.js", "namein")}"></script><script src="{versioned(D / "topics.js", "topics")}"></script><script src="{versioned(D / "asked.js", "asked")}"></script><script src="{versioned(D / "samples.js", "samples")}"></script><script src="{versioned(D / "bigtext.js", "bigtext")}"></script><script src="{versioned(D / "units.js", "units")}"></script><script src="{versioned(D / "ckt.js", "ckt")}"></script><script src="{versioned(D / "marks.js", "marks")}"></script><script src="{versioned(D / "move.js", "move")}"></script><script src="{versioned(D / "mathtext.js", "mathtext")}"></script>', 'sb.js')
     s = sub1(s, '<title>分鏡引擎畫面</title>', '<title>MIX A 引擎畫面</title>', '標題')
     # 畫面大小跟著外層畫板（?w=&h=）：舞台 CSS 也要跟著變
     s = sub1(s, '<div id="stage"', '<script>{const q=new URLSearchParams(location.search),w=+q.get("w")||1280,h=+q.get("h")||800;document.write("<style>#stage{width:"+Math.max(560,Math.min(2600,w))+"px!important;height:"+Math.max(400,Math.min(2000,h))+"px!important}#hl{width:100%!important;height:100%!important}</style>");}</script><div id="stage"', '舞台大小')
@@ -255,12 +255,12 @@ def resume_app(s):
     s = sub1(s, "const V15={on:true,n:0,busy:0,conns:0,beta:!!window.__v15beta};window.__v15=V15;",
              "const V15={on:true,n:0,busy:0,conns:0,beta:!!window.__v15beta};window.__v15=V15;try{const ci=localStorage.getItem('ntut_cur')||'';if(!cur&&ci&&localStorage.getItem('mixa_resume_off')!=='1'){cur=cats.find(c=>c.id===ci)||null;if(cur)setTimeout(()=>{try{renderRail();}catch(e){}},0);}}catch(e){}", '接續：打開 App 停在上次的標籤（不當成這堂課的科目，V15.subj 等學生說或點標籤才設）')
     s = sub1(s, "function pickCat(id){const c=cats.find(x=>x.id===id);if(!c)return;if(cur&&cur.id===id)return;cur=c;store.set('cur',id);renderRail();const r=rec(id);Board.load(r.ops);\n  if(live)sendText('（我點了左側的「'+c.name+'」）請用 topic 切到「'+c.name+'」，簡短說我們上次學到哪，然後接著帶我。');}",
-             "function pickCat(id){const c=cats.find(x=>x.id===id);if(!c)return;if(cur&&cur.id===id)return;cur=c;store.set('cur',id);renderRail();const r=rec(id);Board.load(r.ops);\n  try{const V15=window.__v15||{};if(V15.subj!==c.name){V15.cov=[];V15.packs=[];V15.lastImg=null;V15.route=null;}V15.subj=c.name;V15.tpName=c.name;V15.stuSince=false;window.__mixResume&&__mixResume.picked(c);}catch(e){}\n  const ask='（我點了左側的「'+c.name+'」標籤，要接著上次繼續上）先用一兩句說我們上次學到哪，然後直接接著教下一步。';if(live)sendText(ask);else{pending=ask;try{hint('按麥克風或打字，從上次接著上「'+c.name+'」');}catch(e){}}}",
+             "function pickCat(id){const c=cats.find(x=>x.id===id);if(!c)return;if(cur&&cur.id===id)return;/* 點之前正在講的那句先記到原本的標籤（以前等插話才記，會記到新標籤）*/if(live&&cur)try{pushHist();capU='';capM='';capMr='';}catch(e){}cur=c;store.set('cur',id);renderRail();const r=rec(id);Board.load(r.ops);\n  try{const V15=window.__v15||{};if(V15.subj!==c.name){V15.cov=[];V15.packs=[];V15.lastImg=null;V15.route=null;}V15.subj=c.name;V15.tpName=c.name;V15.stuSince=false;window.__mixResume&&__mixResume.picked(c);}catch(e){}\n  const ask='（我點了左側的「'+c.name+'」標籤，要接著上次繼續上）先用一兩句說我們上次學到哪，然後直接接著教下一步。';if(live)sendText(ask);else{pending=ask;try{hint('按麥克風或打字，從上次接著上「'+c.name+'」');}catch(e){}}}",
              '接續：點標籤接著上')
     s = sub1(s, "function sendText(t){try{GT.userText();}catch(e){}window.__stuTx=t;if(!wantLive){pending=t;start();return;}",
              "function sendText(t){try{GT.userText();}catch(e){}window.__stuTx=t;if(!wantLive){pending=(pending&&pending!==t&&/^（我點了左側/.test(pending)?pending+'\\n':'')+t;start();return;}", '接續：點標籤後第一句一起送')
     s = sub1(s, "if(sj)topicTool(a);try{V15.plan(V15.tpName||sj,(V15.stu||{}).x);}catch(e){}}catch(e){console.warn('[v15] topic',e);}return {id:fc.id,name:fc.name,response:LSG('v15_nb_off')?{result:'ok'}:{result:'ok',scheduling:'SILENT'}};}",
-             "if(sj){const pc=cur&&cur.id;topicTool(a);try{if(window.__mixResume&&cur&&(cur.id!==pc||!__mixResume.armed())){__mixResume.picked(cur);tres=__mixResume.ctx();}}catch(e){}}try{V15.plan(V15.tpName||sj,(V15.stu||{}).x);}catch(e){}}catch(e){console.warn('[v15] topic',e);}const tr=tres?'ok。'+tres:'ok';return {id:fc.id,name:fc.name,response:LSG('v15_nb_off')?{result:tr}:{result:tr,scheduling:'SILENT'}};}",
+             "if(sj){const pc=cur&&cur.id;topicTool(a);try{if(window.__mixResume&&cur&&(cur.id!==pc||!__mixResume.armed())){__mixResume.picked(cur,1);tres=__mixResume.ctx();}}catch(e){}}try{V15.plan(V15.tpName||sj,(V15.stu||{}).x);}catch(e){}}catch(e){console.warn('[v15] topic',e);}const tr=tres?'ok。'+tres:'ok';return {id:fc.id,name:fc.name,response:LSG('v15_nb_off')?{result:tr}:{result:tr,scheduling:'SILENT'}};}",
              '接續：換標籤時告訴老師上次的進度')
     # 12/20 晚：tres 原本宣告在 try 裡、在外面用 → ReferenceError，整批工具回覆丟掉，老師呼叫 topic 的那回合卡住
     s = sub1(s, "if(fc.name==='topic'){try{const sj=String(a.subject||'').trim();",
@@ -318,7 +318,48 @@ def sync_clock(s):
     s = sub1(s, "let g=f;try{g=TStretch.run(f);}catch(e){g=f;}if(!g.length){on=true;setAI(true);return;}", "let g=f;try{g=TStretch.run(f);}catch(e){g=f;}clkIn(n);if(!g.length){on=true;setAI(true);return;}clkOut(g.length);", '播放位置：送進')
     s = sub1(s, "if(t&&t.length)node.port.postMessage({t:'push',d:t,", "if(t&&t.length)clkOut(t.length);if(t&&t.length)node.port.postMessage({t:'push',d:t,", '播放位置：尾巴')
     s = sub1(s, "if(node)node.port.postMessage({t:'flush'});on=false;", "ep++;seg.push([inMs,outN]);pos=outN;moving=false;if(node)node.port.postMessage({t:'flush',ep});on=false;", '播放位置：清空')
+    # 停住（mixa_hold）：聽到你開口先停住不丟掉；是咳嗽或雜音就從停住前 0.25 秒接著播，不用重新想
+    s = sub1(s, "process(_,outs){const o=outs[0][0];if(!o)return true;", "process(_,outs){const o=outs[0][0];if(!o)return true;if(this.hold){for(let i=0;i<o.length;i++){this.last*=0.985;o[i]=this.last;}this.g=0;if(!this.hz){this.hz=true;this.mv=false;this.pr0=this.r;this.port.postMessage({t:'pos',r:this.r,mv:false,ep:this.ep||0});}return true;}", '停住：不往前播')
+    s = sub1(s, "else if(m.t==='flush'){this.ep=m.ep||0;", "else if(m.t==='hold'){if(m.on&&!this.hold){const b=Math.min(6000,Math.floor(this.r-(this.fl||0)));if(b>0&&this.w-this.r+b+8<this.N)this.r-=b;this.hz=false;}this.hold=!!m.on;this.lastPush=currentTime;}\n      else if(m.t==='flush'){this.hold=false;this.fl=this.w;this.ep=m.ep||0;", '停住：訊息')
+    s = sub1(s, "    duck(g){if(node)node.port.postMessage({t:'duck',g});},", "    duck(g){if(node)node.port.postMessage({t:'duck',g});},\n    hold(on){if(!node||!ok)return false;node.port.postMessage({t:'hold',on:!!on});return true;},", '停住：開關')
     return s
+
+
+def mic_guard(s):
+    """12/22 夜：上課中接上或拔掉耳機、來電、鬧鐘、別的 App 搶走麥克風之後，老師從此聽不到或沒聲音，畫面還顯示聆聽中。
+    根因：麥克風只在開始上課時打開一次、播放器也只啟動一次；系統把它們關掉後沒有任何程式在看。這裡每 0.5 秒看一次，斷了自己接回來。
+    localStorage mixa_mickeep=0 關。"""
+    js = r"""const MicKeep=(()=>{let iv=0,busy=false,n=0,nextT=0,sus=0,susTold=false,mut=0,mutTold=false,lost=0;
+  const now=()=>performance.now(),quiet=()=>{try{return !!(window.__quiet&&__quiet.on);}catch(e){return false;}},say=(t,ms)=>{try{window.__triHint&&window.__triHint(t,ms);}catch(e){}},
+    log=(t,b)=>{try{Ev.add('麥克風',t);}catch(e){}try{window.__mixBr.log('麥克風',t);}catch(e){}};
+  const ask=async()=>{const id=store.get('mic','');try{return await navigator.mediaDevices.getUserMedia({audio:{deviceId:id?{exact:id}:undefined,echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});}
+    catch(e){if(e.name==='OverconstrainedError'||e.name==='NotFoundError')return await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});throw e;}};
+  async function reopen(){if(busy)return;busy=true;const my=actx;
+    try{const st=await ask();if(!wantLive||actx!==my||!my||quiet()){st.getTracks().forEach(t=>t.stop());return;}
+      const node=my.createMediaStreamSource(st);try{srcN&&srcN.disconnect();}catch(e){}stream=st;srcN=node;node.connect(proc);log('斷掉 '+((now()-lost)/1000).toFixed(1)+' 秒後接回來了');say('麥克風接回來了，可以繼續說',2500);n=0;lost=0;}
+    catch(e){n++;nextT=now()+Math.min(8000,500*Math.pow(2,n));if(n===1||n%5===0)log('接不回來（'+e.name+'），再試',true);if(n>=2)say(e.name==='NotAllowedError'?'麥克風被關掉了，請重新允許':'麥克風被別的程式用走了，正在等它還回來',9000);}
+    finally{busy=false;}}
+  /* 上課中只聽不碰畫面，平板幾分鐘就自己關螢幕，聲音跟著停（App 殼有擋，網頁版沒有）。上課時請瀏覽器不要關，下課就放掉 */
+  let wl=null,wlB=false,wlT=0;const wake=async on=>{if(wlB||!navigator.wakeLock||!!wl===on||(on&&now()<wlT))return;wlB=true;try{if(on){const w=await navigator.wakeLock.request('screen');wl=w;w.addEventListener('release',()=>{if(wl===w)wl=null;});}else{const w=wl;wl=null;await w.release();}}catch(e){wlT=now()+60000;}wlB=false;};
+  function tick(){if(!wantLive||!actx){if(wlB)return;if(wl)wake(false);clearInterval(iv);iv=0;return;}if(document.hidden)return;wake(true);
+    if(actx.state!=='running'&&actx.state!=='closed'){if(!sus){sus=now();log('聲音被系統暫停（'+actx.state+'）',true);}try{const p=actx.resume();p&&p.catch&&p.catch(()=>{});}catch(e){}if(now()-sus>2000&&!susTold){susTold=true;say('聲音被系統暫停了，點一下畫面就會繼續',20000);}}
+    else if(sus){const gap=now()-sus;log('聲音恢復了（停了 '+(gap/1000).toFixed(1)+' 秒）');try{const L=window.__triLive;if(L&&L.playEnd>sus)L.playEnd+=gap;}catch(e){}if(susTold)say('',1);sus=0;susTold=false;}
+    if(quiet()||!proc||!stream)return;const t=stream.getAudioTracks()[0];if(!t)return;
+    if(t.readyState==='ended'){if(!lost){lost=now();log('麥克風斷了',true);}if(now()>=nextT)reopen();}
+    else if(t.muted){if(!mut)mut=now();else if(now()-mut>1500&&!mutTold){mutTold=true;log('系統把麥克風靜音了',true);say('麥克風被別的程式用走了，結束後會自動接回來',20000);}}
+    else{if(mutTold){log('麥克風恢復了');say('麥克風接回來了，可以繼續說',2500);}mut=0;mutTold=false;}}
+  addEventListener('pointerdown',()=>{if(wantLive&&actx&&actx.state!=='running'&&actx.state!=='closed')try{actx.resume();}catch(e){}},true);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&wantLive)setTimeout(tick,60);});
+  /* 打字上課換回用說的：這堂課開過麥克風就由看守接回來 */
+  window.__micBack=()=>{if(!iv||!wantLive||!actx||!proc||!stream||proc.context!==actx)return false;nextT=0;setTimeout(tick,30);return true;};
+  return {on(){let off=false;try{off=localStorage.getItem('mixa_mickeep')==='0';}catch(e){}if(off)return;clearInterval(iv);n=0;nextT=0;sus=0;susTold=false;mut=0;mutTold=false;lost=0;iv=setInterval(tick,500);}};})();
+"""
+    # 12/23 根因：按下麥克風到聽寫連上（約 1～2 秒，網路慢更久）之間說的話，程式有先收著（Pre），但 v15 自己的連線流程忘了把它送出去，
+    # 整段丟掉；畫面卻寫「可以直接開始說」。現在連上就先補送，再接著送即時的聲音。另外小聲說話以前不會開始收，改成一按下就收（最多 10 秒）。
+    s = sub1(s, "try{GT.ready();}catch(e){}live=true;setupOK=true;", "try{GT.ready();}catch(e){}live=true;try{const n=Pre.flush();if(n)Ev.add('麥克風','補送連線前說的 '+(n/10).toFixed(1)+' 秒');}catch(e){}setupOK=true;", '連線前說的話補送')
+    s = sub1(s, "if(!on){if(!(peak>0.03)){", "if(!on){if(!(peak>=0)){", '連線前：一按下就開始收')
+    s = sub1(s, "async function openMic(){", js + "async function openMic(){", '麥克風看守')
+    return sub1(s, "try{Ev.add('語音鍵','麥克風開了');}catch(e){}", "MicKeep.on();try{Ev.add('語音鍵','麥克風開了');}catch(e){}", '麥克風看守：啟動')
 
 
 def sonnet56(s):
@@ -354,7 +395,7 @@ def usage_fix(s):
 
 
 def page():
-    s = sync_clock(sonnet56((ROOT / 'index.html').read_text(encoding='utf8')))
+    s = mic_guard(sync_clock(sonnet56((ROOT / 'index.html').read_text(encoding='utf8'))))
     # 外層頁面內嵌的 Kinema 換成最新的 engine/dist/kinema.js（Haiku 的元件說明、K.validate 要跟 iframe 裡畫圖的同一版；正式主線不動）
     spec2 = importlib.util.spec_from_file_location('v15_build', ROOT / 'v15' / 'build.py')
     v15b = importlib.util.module_from_spec(spec2); spec2.loader.exec_module(v15b)
@@ -402,8 +443,16 @@ def page():
     # 不能被當成重複丟掉（丟掉就要等 8 秒逾時、再叫大腦重畫）
     s = sub1(s, "const req=conv(a.request).slice(0,400);if(!req)", "const req=conv(a.request).slice(0,/^fd/.test(String(fc.id||''))?2600:400);if(!req)", '學生貼的題目不截斷')
     s = sub1(s, "if(V15.lastReq===req&&Date.now()-showT<8000)return", "const fd1=/^fd/.test(String(fc.id||''));if(!fd1&&V15.lastReq===req&&Date.now()-showT<8000)return", '第一張圖不擋：同一句')
-    s = sub1(s, "if(V15.beta&&Date.now()-showT<2500&&!(((V15.stu||{}).t||0)>showT))", "if(!fd1&&V15.beta&&Date.now()-showT<2500&&!(((V15.stu||{}).t||0)>showT))", '第一張圖不擋：太快')
+    s = sub1(s, "if(V15.beta&&Date.now()-showT<2500&&!(((V15.stu||{}).t||0)>showT))", "if(!fd1&&V15.beta&&Date.now()-showT<2500&&!(((V15.stu||{}).t||0)>showT)&&!(LSG('mixa_sync')!=='0'&&window.__mixHub&&!V15.reqSame(req,V15.lastReq)))", '第一張圖不擋：太快')
     s = sub1(s, "if(V15.beta&&RG.on&&((RG.hold&&RG.hold.drop)||(!RG.prompted&&", "if(!fd1&&V15.beta&&RG.on&&((RG.hold&&RG.hold.drop)||(!RG.prompted&&", '第一張圖不擋：沒人問')
+    # 12/22 夜：自動接著教（沒人開口）時，下一段的要求常跟上一段很像（「講黃河的上游」「講黃河的下游」）。舊規則只看較短那句有沒有一半相同，
+    # 就當成重複丟掉，還回報 ok → 老師以為教過了，那段既沒畫也沒聲音。語音同步時一段圖＝一段講解，所以改成兩句幾乎一樣（兩邊都 85% 以上相同）才擋
+    s = sub1(s, "&&V15.reqSim(req,V15.lastReq)>=0.5))", "&&(LSG('mixa_sync')!=='0'&&window.__mixHub?V15.reqSame(req,V15.lastReq):V15.reqSim(req,V15.lastReq)>=0.5)))", '接著教不誤擋')
+    s = sub1(s, "setTimeout(()=>rej(new Error('aec timeout')),2500);});", "setTimeout(()=>rej(new Error('aec timeout')),2500);});got.catch(()=>{});", '取消到一半時不要留下未處理的錯誤')
+    # 12/22 夜：開課時科目判斷（約 1 秒）會重建底下的舊畫板，畫板是空的就叫出「今天想搞懂什麼？」；它晚 0.2 秒才出現，第一格剛好已經上來 → 首頁標題疊在後面，
+    # 4 秒後分鏡以為回到首頁就把自己收掉，圖整個不見。上課中只要分鏡還在畫面上，就不准叫出首頁
+    s = sub1(s, "show(){if(shown)return;try{if(window.__mixWaitOn&&window.__mixWaitOn())return;}catch(e){}", "show(){if(shown)return;try{if(window.__mixWaitOn&&window.__mixWaitOn())return;if(document.body.classList.contains('live')&&window.__mixShowing&&window.__mixShowing())return;}catch(e){}", '上課中不跳回首頁標題')
+    s = sub1(s, "V15.reqSim=(a,b)=>{", "V15.reqSame=(a,b)=>{const f=t=>String(t||'').replace(/[\\s，。；：、,.;:]/g,'');a=f(a);b=f(b);if(!a||!b)return false;if(a===b)return true;if((a.match(/\\d+|[一二三四五六七八九十上中下左右正負]/g)||[]).join()!==(b.match(/\\d+|[一二三四五六七八九十上中下左右正負]/g)||[]).join())return false;const g=t=>{const o=new Set();for(let i=0;i+1<t.length;i++)o.add(t.slice(i,i+2));return o;};const A=g(a),B=g(b);let k=0;A.forEach(x=>{if(B.has(x))k++;});return k/Math.max(1,A.size,B.size)>=0.85;};\nV15.reqSim=(a,b)=>{", '幾乎一樣才算重複')
     # 簡轉繁表 S2T 宣告在 App 的 __main 函式裡面，語音 bridge 的 s2t() 找 window.S2T 找不到，就原樣放行 → 千問聽寫的簡體字直接顯示、送給老師（12/20 截圖「档案之类」）
     s = sub1(s, "let cats=store.getJ('cats',[]),cur=null;", "window.S2T=S2T;let cats=store.getJ('cats',[]),cur=null;", '簡轉繁表給語音 bridge 用')
     # 主題只留統一的淺色／深色：拿掉「舊版風格」收合與舊主題；存過舊主題的人退回深色
@@ -480,7 +529,7 @@ def page():
         p['AP'] = p['AP'].replace(_o, _j.dumps(_n, ensure_ascii=False)[1:-1])
     js = js.replace('__SB_AP__', p['AP']).replace('__SB_FIRST__', p['FIRST']).replace('__SB_RP__', p['RP'])
     # 分鏡老師（語音同步時它寫的 say 就是老師念的話）也要知道目前標籤與上次進度（mixa/resume.js）；放在使用者訊息，不動系統提示快取
-    js = sub1(js, "const user='要畫的內容（老師的要求）：\\n'+A.q+ctx+", "const user='要畫的內容（老師的要求）：\\n'+A.q+ctx+(window.__mixResume?window.__mixResume.sbNote():'')+", '接續：分鏡老師知道目前標籤')
+    js = sub1(js, "const user='要畫的內容（老師的要求）：\\n'+a.q+ctx+", "const user='要畫的內容（老師的要求）：\\n'+a.q+ctx+(window.__mixResume?window.__mixResume.sbNote(DRY):'')+", '接續：分鏡老師知道目前標籤')
     if '</script' in js:
         sys.exit('[mixa] mix-voice.js 不可含 </script')
     s = sub1(s, 'async function draw15(job){const id=++V15.n;', js + '\nasync function draw15(job){if(window.__sbv)return window.__sbv.draw(job);const id=++V15.n;', '換畫圖引擎')

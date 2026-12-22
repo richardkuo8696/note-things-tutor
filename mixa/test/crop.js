@@ -1,0 +1,9 @@
+/* 圖沒有指定重點區時，任何畫面大小都要看得到整張（不能只看到左上角）。並排、並排直放、手機橫直、平板各跑一次。
+   用法：node mixa/test/crop.js [split,splitP,phoneL,phone,tab]（約 40 秒） */
+const { chromium } = require('playwright'),fs=require('fs'),path=require('path');
+const D=__dirname+'/specs/',P=new Map();for(const f of fs.readdirSync(D)){try{const s=JSON.parse(fs.readFileSync(D+f));for(const fr of s.frames)for(const [k,q] of Object.entries(fr.show||{}))if(q&&q.kind){const j=JSON.stringify(q);if(!P.has(j))P.set(j,q);}}catch(e){}}
+const L=[...P.values()];const S=[['split',1013,1000],['splitP',1016,655],['phoneL',1181,497],['phone',610,1071],['tab',1569,800]].filter(x=>!process.argv[2]||process.argv[2].split(',').includes(x[0]));
+(async()=>{const b=await chromium.launch();console.log('panels',L.length);const jobs=[];for(const s of S)for(let w=0;w<Math.ceil(4/S.length);w++)jobs.push([s,w,Math.ceil(4/S.length)]);const res={};let ji=0;
+await Promise.all(Array.from({length:4},async()=>{while(ji<jobs.length){const [[n,w,h],o,m]=jobs[ji++];const p=await b.newPage({viewport:{width:w,height:h}});await p.goto('file://'+path.join(__dirname,'../engine.html')+'?nosub=1&w='+w+'&h='+h);await p.waitForTimeout(700);
+for(let i=o;i<L.length;i+=m){const r=await p.evaluate(async q=>{SB.log.length=0;try{await SB.load({title:'題',frames:[{say:'看。',show:{a:q}}]});}catch(e){return 'ERR '+e.message}return SB.log.filter(x=>/推近/.test(x)&&!/不推近/.test(x)).join('|');},L[i]).catch(e=>'ERR '+e.message.slice(0,60));if(r)(res[n]=res[n]||[]).push([L[i].kind,r,JSON.stringify(L[i]).slice(0,160)]);}await p.close();}}));
+await b.close();for(const n in res){console.log('==',n,res[n].length);res[n].slice(0,+process.argv[3]||25).forEach(x=>console.log('  ',x.join('  ')));}const bad=Object.values(res).reduce((a,x)=>a+x.length,0);console.log(bad?'有 '+bad+' 張被裁':'全部看得到整張');process.exit(bad?1:0);})()

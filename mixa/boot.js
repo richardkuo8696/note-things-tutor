@@ -2,7 +2,7 @@
    根因：手機首頁是好幾支程式接力排出來的（引擎 → 手機版面 v15m → 助理首頁、＋鍵 → ux／ui2／mobile 外觀），
    每一支都在上一支之後才改畫面，所以開啟的頭 2 秒會依序露出：白底、金色大圓（語音鍵還沒套手機樣式）、灰色側欄滑走、
    「輸入問題」舊輸入列、標題閃兩次、右上角按鈕跳位。
-   修法：一開始就用主題底色蓋住，等版面排好（主要按鈕位置連續 3 次量都不動）才一次淡入；最多等 4.5 秒，
+   修法：一開始就用主題底色蓋住，等版面排好（主要按鈕位置連續 3 次量都一樣）才一次淡入；最多等 4.5 秒，
    登入畫面一出現就立刻顯示。localStorage nt_boot=0 可關掉。 */
 (function () {
   try {
@@ -11,6 +11,8 @@
     try { if (window.NativeMode && NativeMode.themeNow) dark = NativeMode.themeNow() !== 'light'; } catch (e) {}
     if (dark === null) { var v = localStorage.getItem('nt_theme'); dark = v ? v !== 'light' : matchMedia('(prefers-color-scheme: dark)').matches; }
     var bg = dark ? '#1e1e20' : '#ffffff';
+    /* 在 App 外框裡用外框現在的底色，重載學習頁時才不會閃一下黑或白 */
+    try { var P = parent !== window && parent.__v5PalNow && parent.__v5PalNow(); if (P && P.bg) bg = P.bg; } catch (e) {}
     d.classList.add('ntBoot');
     var st = document.createElement('style');
     st.id = 'ntBootCss';
@@ -23,6 +25,8 @@
       return KEYS.map(function (k) {
         var e = document.querySelector(k); if (!e) return '-';
         var r = e.getBoundingClientRect(), c = getComputedStyle(e);
+        /* 看不見的（首頁把用量圈等收起來）之後再移位也沒人看到，不要為它多等（12/22 量：用量圈晚 0.7 秒才就位，整頁陪它等） */
+        if (+c.opacity < .02) return '0';
         return Math.round(r.left) + ',' + Math.round(r.top) + ',' + Math.round(r.width) + ',' + Math.round(r.height) + c.opacity.slice(0, 3);
       }).join('|');
     };
@@ -41,9 +45,9 @@
       if (ready && b.classList.contains('v15m') && !document.getElementById('agPlus') && el < 3500) ready = false;
       if (ready) {
         var s = sig();
-        if (s === last) { if (++same >= 3) return reveal(); } else { same = 0; last = s; }
+        if (s === last) { if (++same >= 2) return reveal(); } else { same = 0; last = s; }
       }
-      setTimeout(tick, 100);
+      setTimeout(tick, ready ? 80 : 100);
     };
     setTimeout(tick, 100);
   } catch (e) {

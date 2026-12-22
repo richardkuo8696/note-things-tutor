@@ -4,8 +4,8 @@
    只取代「跟隨系統／明亮／深色」三個預設風格；使用者自己選的紙本、深夜藍、自訂顏色照舊。 */
 (() => {
   'use strict';
-  if (window.__ntGold || (() => { try { return localStorage.getItem('nt_line') === '0'; } catch (e) { return false; } })()) return;   /* 關掉「一條線介面」＝原本的配色 */
-  const L = { id: 'gold', dark: false, bg: '#ece8df', s1: '#fbf9f5', s2: '#efebe2', ink: '#211d17', mut: '#756d60', dim: '#a39a8b', hair: 'rgba(96,74,32,.14)', hi: 'rgba(255,255,255,.85)', g1: '#d9b566', g2: '#a87b29', on: '#ffffff', sh: '0 1px 0 rgba(255,255,255,.9) inset,0 14px 34px -14px rgba(84,64,26,.28),0 2px 6px rgba(84,64,26,.07)' };
+  if (window.__ntGold || (() => { try { return localStorage.getItem('nt_line') === '0' || localStorage.getItem('nt_ui2') === '0'; } catch (e) { return false; } })()) return;   /* 關掉「一條線介面」＝原本的配色 */
+  const L = { id: 'gold', dark: false, bg: '#ece8df', s1: '#fbf9f5', s2: '#efebe2', ink: '#211d17', mut: '#6a6255', dim: '#a39a8b', hair: 'rgba(96,74,32,.14)', hi: 'rgba(255,255,255,.85)', g1: '#d9b566', g2: '#a87b29', on: '#ffffff', sh: '0 1px 0 rgba(255,255,255,.9) inset,0 14px 34px -14px rgba(84,64,26,.28),0 2px 6px rgba(84,64,26,.07)' };
   const K = { id: 'goldnight', dark: true, bg: '#141311', s1: '#211f1b', s2: '#2b2823', ink: '#f3eee4', mut: '#aba290', dim: '#7d7566', hair: 'rgba(226,192,120,.14)', hi: 'rgba(255,240,208,.07)', g1: '#efd595', g2: '#d3a954', on: '#241b09', sh: '0 1px 0 rgba(255,236,196,.08) inset,0 16px 36px -14px rgba(0,0,0,.7),0 2px 6px rgba(0,0,0,.3)' };
   /* 珍珠白：左上有光、右下沉一點；黑金：左上一點暖光 */
   const BG = {
@@ -17,7 +17,9 @@
   const METAL = 'radial-gradient(75% 55% at 34% 14%,rgba(255,252,238,.85),rgba(255,252,238,0) 70%),linear-gradient(155deg,#f4dfa9 0%,#dcb768 34%,#b98a37 68%,#d9b566 100%)';
   const vars = `--gdM:${METAL};--gdMs:inset 0 1px 0 rgba(255,250,232,.85),inset 0 -1px 1px rgba(104,72,16,.35),0 0 0 .5px rgba(128,92,30,.45),0 10px 22px -8px rgba(150,108,34,.55),0 2px 5px rgba(120,86,28,.22);--gdOn:#2a1f0a;`;
   const glass = `html.gd{${vars}--gdP:linear-gradient(180deg,#fffefc 0%,#f8f5ee 60%,#f1ede3 100%);--gdPs:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(150,118,56,.10),0 0 0 .75px rgba(150,118,56,.26),0 8px 20px -10px rgba(84,64,26,.32),0 1px 3px rgba(84,64,26,.08);--gdE:rgba(255,255,255,.85);--gdG:linear-gradient(180deg,rgba(255,254,251,.80),rgba(250,247,240,.58) 55%,rgba(253,251,246,.72));--gdGs:inset 0 1px 0 #fff,inset 0 -10px 16px -13px rgba(188,150,74,.30),0 0 0 .75px rgba(150,118,56,.22),0 14px 30px -14px rgba(84,64,26,.34);--gdInk:#211d17;--gdLn:#a87b29}
-  html.gd.gdK{--gdP:linear-gradient(180deg,#322e28 0%,#25221d 60%,#1d1b17 100%);--gdPs:inset 0 1px 0 rgba(255,234,190,.16),0 0 0 .75px rgba(214,172,92,.30),0 10px 22px -10px rgba(0,0,0,.7);--gdE:rgba(230,194,120,.20);--gdG:linear-gradient(180deg,rgba(60,55,47,.82),rgba(33,30,26,.80) 55%,rgba(42,38,32,.82));--gdGs:inset 0 1px 0 rgba(255,234,190,.20),inset 0 -10px 16px -13px rgba(214,172,92,.28),0 0 0 .5px rgba(0,0,0,.5),0 14px 30px -12px rgba(0,0,0,.65);--gdInk:#f3eee4;--gdLn:#d9b260}`;
+  html.gd.gdK{--gdP:linear-gradient(180deg,#322e28 0%,#25221d 60%,#1d1b17 100%);--gdPs:inset 0 1px 0 rgba(255,234,190,.16),0 0 0 .75px rgba(214,172,92,.30),0 10px 22px -10px rgba(0,0,0,.7);--gdE:rgba(230,194,120,.20);--gdG:linear-gradient(180deg,rgba(56,51,43,.96),rgba(33,30,26,.96) 55%,rgba(40,36,30,.96));--gdGs:inset 0 1px 0 rgba(255,234,190,.20),inset 0 -10px 16px -13px rgba(214,172,92,.28),0 0 0 .5px rgba(0,0,0,.5),0 14px 30px -12px rgba(0,0,0,.65);--gdInk:#f3eee4;--gdLn:#d9b260}
+  html.gd{--gdF:rgba(122,94,40,.075);--gdFl:rgba(150,118,56,.24);--gdPan:linear-gradient(180deg,#fffefb 0%,#faf7f0 62%,#f5f0e6 100%);--gdPanS:inset 0 1px 0 #fff,0 0 0 .75px rgba(150,118,56,.26),0 34px 70px -26px rgba(84,64,26,.52),0 4px 14px rgba(84,64,26,.08);--gdVeil:rgba(240,234,223,.74)}
+  html.gd.gdK{--gdF:rgba(255,232,186,.065);--gdFl:rgba(226,192,120,.22);--gdPan:linear-gradient(180deg,#2c2822 0%,#221f1a 60%,#1c1a16 100%);--gdPanS:inset 0 1px 0 rgba(255,234,190,.16),0 0 0 .75px rgba(214,172,92,.30),0 34px 70px -24px rgba(0,0,0,.85);--gdVeil:rgba(12,11,9,.66)}`;
   const add = (d, css) => { const s = d.createElement('style'); s.id = 'ntGoldCss'; s.textContent = glass + css; d.head.appendChild(s); };
   const mark = P => { const c = document.documentElement.classList; c.toggle('gd', !!P && !!BG[P.id]); c.toggle('gdK', !!P && P.id === 'goldnight'); };
   /* 外框：預設風格換成白金／黑金 */
@@ -26,12 +28,42 @@
 
   if (window.LINE_PAGE === 'learn' || window.LINE_PAGE === 'phone') {
     add(document, `
-  html.gd body.ui2[data-theme]{--ink:#211d17;--pane:#fbf9f5;--line:rgba(96,74,32,.16);--accent:#a87b29;--on-accent:#fff;--mut:#756d60;${bg('gold')}}
+  html.gd body.ui2[data-theme]{--ink:#211d17;--pane:#fbf9f5;--line:rgba(96,74,32,.16);--accent:#a87b29;--on-accent:#fff;--mut:#6a6255;${bg('gold')}}
   html.gd.gdK body.ui2[data-theme]{--ink:#f3eee4;--pane:#24211d;--line:rgba(226,192,120,.18);--accent:#d3a954;--on-accent:#241b09;--mut:#aba290;${bg('goldnight')}}
+  html.gd body.ui2 #cvPanel .cvi:is(:hover,.on){background:var(--gdF)!important}
+  /* 做成影片的進度小卡、上課紀錄和播放器（mixa/lessons.js 自己帶灰底黑鍵） */
+  html.gd body .mxCard.mxCard{bottom:min(calc(100dvh - var(--lnLY,100dvh) + 58px),46dvh);padding:20px;border:0;border-radius:28px;background:var(--gdPan);color:var(--gdInk);box-shadow:var(--gdPanS);font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif;font-size:15px;animation:gdCard .42s cubic-bezier(.2,.9,.25,1) both}@keyframes gdCard{from{opacity:0;translate:0 14px;scale:.97}}
+  html.gd body .mxCard b{font-size:17px;font-weight:650}html.gd body .mxCard p{opacity:.76;margin-bottom:14px}
+  html.gd body .mxBtn.mxBtn{min-height:46px;padding:0 20px;border:0;border-radius:23px;background:var(--gdP);color:var(--gdInk);box-shadow:var(--gdPs);transition:scale .16s}html.gd body .mxBtn.mxBtn:active{scale:.96}html.gd body .mxBtn.mxBtn.pri{background:var(--gdM);color:var(--gdOn);box-shadow:var(--gdMs)}
+  html.gd body .mxBar{background:var(--gdF);box-shadow:inset 0 0 0 1px var(--gdFl)}html.gd body .mxBar i{background:var(--gdLn);border-radius:3px}
+  html.gd #mxRec#mxRec{${bg('gold')};color:var(--gdInk);font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif;font-size:15px}html.gd.gdK #mxRec#mxRec{${bg('goldnight')}}
+  html.gd #mxRec#mxRec :is(.hd,.cs){border:0;padding-top:14px}html.gd.u2shell #mxRec#mxRec .hd{padding-left:min(320px,42vw)}html.gd #mxRec#mxRec .hd b{font-size:18px;font-weight:650}
+  html.gd #mxRec#mxRec :is(.mxX,.ib){height:44px;border:0;border-radius:22px;background:var(--gdP);color:var(--gdInk);box-shadow:var(--gdPs)}html.gd #mxRec#mxRec .ib{width:44px}html.gd #mxRec#mxRec .ib.on{color:var(--gdLn)}html.gd #mxRec#mxRec .ib[data-a=play]{width:56px;height:56px;border-radius:28px;background:var(--gdM);color:var(--gdOn);box-shadow:var(--gdMs)}
+  html.gd #mxRec#mxRec .ls{padding:12px 20px 24px}html.gd #mxRec#mxRec .it{max-width:860px;margin:0 auto 12px;padding:18px 20px;border:0;border-radius:24px;background:var(--gdPan);box-shadow:var(--gdPs)}html.gd #mxRec#mxRec .it b{font-size:17px}html.gd #mxRec#mxRec small{opacity:.74;font-size:14px}html.gd #mxRec#mxRec .it .tg{border:0;background:var(--gdF);font-size:13px;padding:3px 12px;border-radius:12px;margin-top:8px}
+  html.gd #mxRec#mxRec .sub{border:0;font-size:19px}html.gd #mxRec#mxRec .ctl{gap:12px;margin:0 16px 12px;padding:10px 14px;border-radius:36px;background:var(--gdG);box-shadow:var(--gdGs)}html.gd #mxRec#mxRec .prog i{background:var(--gdF);box-shadow:inset 0 0 0 1px var(--gdFl)}html.gd #mxRec#mxRec .prog u{background:var(--gdLn)}html.gd #mxRec#mxRec .prog s{background:var(--gdFl)}
+  html.gd #mxRec#mxRec .ch{padding:4px 20px 16px;gap:8px}html.gd #mxRec#mxRec .ch button{min-height:44px;padding:0 18px;border:0;border-radius:22px;font-size:14px;background:var(--gdF)}html.gd #mxRec#mxRec .ch button.on{background:var(--gdP);box-shadow:var(--gdPs);color:var(--gdInk);font-weight:650}
+  html.gd #mxRec#mxRec .seg{border:0;border-radius:22px;background:var(--gdF);padding:3px}html.gd #mxRec#mxRec .seg button{min-height:38px;padding:0 16px;border-radius:19px}html.gd #mxRec#mxRec .seg button.on{background:var(--gdP);box-shadow:var(--gdPs);color:var(--gdInk)}
+  @media(max-width:640px) and (orientation:portrait){html.u2shell #mxRec#mxRec .hd{padding:70px 14px 6px!important}}   /* 手機直拿：標題放到左上切換列下面，原本被蓋住 */
+  html.gd #mxRec#mxRec .stg{background:none!important}html.gd #mxRec .stg iframe{-webkit-mask:linear-gradient(transparent,#000 2%,#000 94%,transparent);mask:linear-gradient(transparent,#000 2%,#000 94%,transparent)}html.gd.gdK #mxRec .stg iframe{mix-blend-mode:lighten}
+  html.gd #mxRec#mxRec .cs{width:100%;max-width:900px;box-sizing:border-box;margin:0 auto;padding-inline:20px}html.gd #mxRec#mxRec .it .mxBtn:last-child:not(:only-child):not(.pri){flex:0 0 auto;margin-left:auto;background:none;box-shadow:none;opacity:.74}
+  @media(max-width:560px){html.gd #mxRec#mxRec .ctl{border-radius:30px;justify-content:center;gap:10px}html.gd #mxRec#mxRec .prog{order:-2;flex:1 1 60%}html.gd #mxRec#mxRec .tm{order:-1}html.gd #mxRec#mxRec .seg button{padding:0 12px}}
+  @media(prefers-reduced-motion:reduce){html.gd body .mxCard.mxCard{animation:none}}
+  /* 登入頁：原本是半透明白蓋在首頁上（後面的字透出來像沒載入好），而且深淺只看系統不看 App 的外觀 */
+  html.gd #ntGate#ntGate{${bg('gold')};color:var(--gdInk);font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif}html.gd.gdK #ntGate#ntGate{${bg('goldnight')}}
+  html.gd #ntGate#ntGate .bx{width:min(400px,calc(100vw - 32px));box-sizing:border-box;padding:40px 32px 28px;border:0;border-radius:32px;background:var(--gdPan);box-shadow:var(--gdPanS);animation:gdGate .5s cubic-bezier(.2,.9,.25,1) both}@keyframes gdGate{from{opacity:0;translate:0 16px;scale:.97}}
+  html.gd #ntGate#ntGate .ntLogo{width:92px;height:92px;margin-bottom:20px;color:var(--gdInk)}html.gd #ntGate#ntGate .ntLs{fill:var(--gdLn)}
+  html.gd #ntGate#ntGate h2{font-size:26px;font-weight:700;letter-spacing:.01em;margin-bottom:8px}html.gd #ntGate#ntGate .sub{font-size:15px;color:inherit;opacity:.74;margin-bottom:24px}
+  html.gd #ntGate#ntGate .alt{color:inherit;opacity:.8;font-size:15px;min-height:44px;padding:0 16px;margin-top:8px;text-decoration:none}html.gd #ntGate#ntGate:has(form.on) .alt{display:none}html.gd #ntGate#ntGate .gbtn:empty{display:none}
+  html.gd #ntGate#ntGate input{min-width:0;height:52px;box-sizing:border-box;padding:0 18px;border-radius:26px;font-size:16px;color:inherit;background:var(--gdF);border:1px solid var(--gdFl);outline:0}html.gd #ntGate#ntGate input:focus{border-color:var(--gdLn);box-shadow:0 0 0 3px rgba(190,148,66,.2)}
+  html.gd #ntGate#ntGate form button{height:52px;padding:0 24px;border-radius:26px;font-size:16px;font-weight:650;background:var(--gdM);color:var(--gdOn);box-shadow:var(--gdMs);cursor:pointer}
+  html.gd #ntGate#ntGate .ntgM{font-size:14px;color:#a33a24}html.gd.gdK #ntGate#ntGate .ntgM{color:#f0a58f}html.gd #ntGate#ntGate .ntgM:empty{display:none}
+  @media(prefers-reduced-motion:reduce){html.gd #ntGate#ntGate .bx{animation:none}}
   html.gd #sbOv{${bg('gold')}}html.gd.gdK #sbOv{${bg('goldnight')}}
   html.gd #lnView{${bg('gold')}}html.gd.gdK #lnView{${bg('goldnight')}}
   /* 深色時分鏡是反相出來的，底會留一塊中性黑：取較亮的顏色，黑底就融進黑金底色 */
   html.gd.gdK :is(#sbOv,#lnView) iframe{mix-blend-mode:lighten}
+  html[data-u2look]:not(.gd) body.ui2 #ntt#ntt{background:var(--skbg,none),var(--u2bg)!important}body[data-theme=ntd] #ntt input{color-scheme:dark}   /* 家教模式：和首頁同一張底，不要一片素色 */
+  html[data-ntskin]:not(.gd) body[data-theme=ntd] :is(#sbOv,#lnView iframe){mix-blend-mode:lighten}   /* 黑板的粉筆底紋、深夜藍的星點要接得起來，舞台不可自成一塊深色方塊 */
   html.gd #u2Aur{display:none!important}
   /* 麥克風＝整個 App 唯一一顆大金鈕 */
   html.gd body.ux.ui2[data-ux] #vbtn#vbtn#vbtn#vbtn{background:var(--gdM)!important;border:0!important;box-shadow:var(--gdMs)!important}
@@ -40,13 +72,60 @@
   html.gd body.ux[data-ux=idle] #vbtn#vbtn#vbtn#vbtn .uxR{border-color:rgba(184,140,58,.42)!important;border-width:1.5px!important}
   html.gd body.ux[data-ux=idle] #vbtn#vbtn#vbtn#vbtn .uxR::before{color:#c79c4a!important;border-width:1.5px!important}
   /* 其他圓鈕、膠囊：珍珠白（或墨黑）面，細金邊 */
-  html.gd body.ui2 :is(#mxKb,#mxMicP),html.gd body.ux.u2home:not(.v15m) #inkBar button[data-t=add][data-t][data-t],html.gd body #nttBtn#nttBtn:not(.on),html.gd #lnMo,html.gd .lnPill.w,html.gd #lnRc{background:var(--gdP)!important;color:var(--gdInk)!important;border:0!important;box-shadow:var(--gdPs)!important}
+  html.gd body.ui2 :is(#mxKb,#mxMicP),html.gd body.ux.u2home:not(.v15m) #inkBar button[data-t=add][data-t][data-t],html.gd body #nttBtn#nttBtn:not(.on),html.gd #lnMo,html.gd .lnPill.w,html.gd #solveBar#solveBar button:not([data-k=next]),html.gd #lnRc{background:var(--gdP)!important;color:var(--gdInk)!important;border:0!important;box-shadow:var(--gdPs)!important}
   html.gd body.ui2.mxMicPaused #mxMicP#mxMicP,html.gd body .mxVoice.mxVoice{background:var(--gdM)!important;color:var(--gdOn)!important;box-shadow:var(--gdMs)!important}html.gd .mxVoice i{background:var(--gdP);color:var(--gdInk);box-shadow:0 0 0 1px var(--gdLn)}
-  html.gd .lnPill:not(.w),html.gd body #nttBtn#nttBtn.on{background:var(--gdM)!important;color:var(--gdOn)!important;border:0!important;box-shadow:var(--gdMs)!important}
+  html.gd .lnPill:not(.w),html.gd #solveBar#solveBar button[data-k=next],html.gd body #nttBtn#nttBtn.on{background:var(--gdM)!important;color:var(--gdOn)!important;border:0!important;box-shadow:var(--gdMs)!important}
   html.gd body.ui2 :is(#rail,#v15depth,#v15mute,#ntq){color:var(--gdInk)}
+  html.gd body.ux.ui2.ui2 #cvBar button{background:var(--gdP)!important;color:var(--gdInk)!important;border:0!important;box-shadow:var(--gdPs)!important}html.gd body.ui2 #cvBadge{background:var(--gdF)!important;color:inherit!important}
   html.gd body.ui2 :is(#settings,#themes,.pop){background:var(--gdG)!important;border:1px solid var(--gdE)!important;box-shadow:var(--gdGs)!important;-webkit-backdrop-filter:blur(20px) saturate(1.5)!important;backdrop-filter:blur(20px) saturate(1.5)!important}
   html.gd body:not(.u2home) #inkBar{background:var(--gdG)!important;border:1px solid var(--gdE)!important;box-shadow:var(--gdGs)!important}
   html.gd #lnHome h1{color:var(--gdInk)}
+  /* 畫筆選到的那一格：金色，不是一塊純黑／純白 */
+  html.gd body.ux.ui2.ui2 #inkBar button[data-t][data-t].act{background:var(--gdM)!important;box-shadow:var(--gdMs)!important}html.gd body.ux.ui2.ui2 #inkBar button[data-t][data-t].act svg{stroke:var(--gdOn)!important}
+  /* 面板、視窗：全部同一種珍珠白（黑金），欄位凹下去、主要按鈕是金色；遮罩是帶一點暖色的霧，不是死白或灰 */
+  html.gd body.ui2.ui2::after{background-color:var(--gdVeil)!important}
+  html[data-u2look]:not(.gd) body.ui2.ui2::after{background-color:color-mix(in srgb,var(--u2bg) 74%,transparent)!important}   /* 黑板、紙本等風格：設定後面的遮罩用該風格的底色，不要一片灰或死白 */html.gd .ntq-scrim.ntq-scrim{background:var(--gdVeil)}
+  html:not(.gd) body.ui2.ui2:not(.v15m) :is(#settings,#clov,#cvPanel,#catDel,#ntAgentPanel){border-radius:26px!important}
+  html.gd body.ui2.ui2 :is(#settings,#clov,#cvPanel,#catDel,#ntAgentPanel),html.gd .ntq-card.ntq-card{background:var(--gdPan)!important;border:0!important;border-radius:28px!important;box-shadow:var(--gdPanS)!important;color:var(--gdInk)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  html.gd .ntq-root{--ntq-ink:var(--gdInk);--ntq-soft:var(--gdF);--ntq-line:var(--gdFl);--ntq-acc:var(--gdLn);--ntq-mute:var(--mut)}
+  html.gd body.ui2.ui2 :is(#settings,#clov,#cvPanel,#ntAgentPanel) :is(textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=range])){background-color:var(--gdF)!important;border:1px solid var(--gdFl)!important;border-radius:14px!important;color:var(--gdInk)!important;color-scheme:light}html.gd.gdK body.ui2.ui2 :is(#settings,#ntAgentPanel) :is(textarea,select,input){color-scheme:dark}
+  html.gd body.ui2.ui2 :is(#settings,#clov,#ntAgentPanel) :is(textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=range])):focus{outline:0!important;border-color:var(--gdLn)!important;box-shadow:0 0 0 3px rgba(190,148,66,.2)!important}
+  html.gd body.ui2.ui2 :is(#settings,#clov,#ntAgentPanel,#cvPanel header,#catDel) button:not(.x):not(#agCvX):not(.pri):not(.go):not(.danger){background:var(--gdP)!important;color:var(--gdInk)!important;border:0!important;box-shadow:var(--gdPs)!important}
+  html.gd body.ui2.ui2 :is(#settings,#clov,#ntAgentPanel,#cvPanel header) button:is(.pri,.go,#ssave){background:var(--gdM)!important;color:var(--gdOn)!important;border:0!important;box-shadow:var(--gdMs)!important}
+  /* 三個小視窗（交辦、課堂重點、AI 用量）：背後一樣變淡、按鍵一樣、沒東西時縮小不留空白 */
+  html.gd body.ui2.ui2 #ntAgentPanel.on{box-shadow:var(--gdPanS),0 0 0 200vmax var(--gdVeil)!important}
+  body.v15m #clov#clov .it .t b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.4}body.v15m:has(#themes.show) #rail#rail{opacity:0!important;pointer-events:none!important}   /* 長標題兩行；選深淺色時底下的選單先讓開 */
+  html.gd body.ui2.ui2.v15m #clov:has(#clovB>.empty:only-child){inset:8px!important;height:fit-content!important;margin:auto!important}   /* 手機版面四邊都釘住，縮窄後要自己置中 */
+  html.gd body.ui2.ui2 #clov:has(#clovB>.empty:only-child){width:min(460px,calc(100vw - 32px))!important}html.gd body.ui2.ui2 #clov:has(#clovB>.empty:only-child) :is(#clovF,#clovS){display:none!important}
+  html body #agCvX#agCvX{position:relative}html body #agCvX#agCvX::after{content:"";position:absolute;inset:-8px}
+  html.gd body.ux.ux #inkBar#inkBar button.uxHov:not(.act):not(:disabled){background:var(--gdF)!important}
+  html.gd.gd body #triThink#triThink{background:var(--gdP)!important;color:var(--gdInk)!important;box-shadow:var(--gdPs)!important}html.gd.gd body #gst#gst{background:var(--gdP)!important;color:var(--gdInk)!important;border-color:transparent!important;box-shadow:var(--gdPs)!important}html.gd.gd body #triThink#triThink i{background:var(--gdLn)!important}
+  html.gd body.ui2.ui2 #clovB>.empty:only-child{padding:26px 22px 34px;font-size:16px;line-height:1.75;color:var(--gdInk);text-wrap:balance}
+  html.gd .ntq-btns.ntq-btns button{height:46px;border-radius:23px;border:0;background:var(--gdP);color:var(--gdInk);box-shadow:var(--gdPs);font-size:15px}html.gd .ntq-btns.ntq-btns button.pri{background:var(--gdM);color:var(--gdOn);box-shadow:var(--gdMs)}
+  html.gd .ntq-card.ntq-card{padding:22px 24px 24px}html.gd .ntq-card.ntq-card h3 button{width:44px;height:44px;margin:-8px -12px -8px 0;border-radius:22px}html.gd .ntq-card.ntq-card summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer}html.gd .ntq-card.ntq-card summary::before{content:"";width:6px;height:6px;border:solid var(--gdLn);border-width:0 1.6px 1.6px 0;rotate:-45deg;transition:rotate .25s}html.gd .ntq-card.ntq-card details[open]>summary::before{rotate:45deg}
+  html.gd.ln body.ui2.u2home:has(:is(#settings,#clov).show) button[data-t=add]{opacity:0!important;pointer-events:none!important;transition:opacity .25s}
+  html.gd body.ui2.ui2 #ntAgentPanel{padding:26px!important}html.gd body.ui2.ui2 #ntAgentPanel h3{font-size:20px;margin-bottom:6px}html.gd body.ui2.ui2 #ntAgentPanel p{font-size:14px}html.gd body.ui2.ui2 #ntAgentPanel textarea{min-height:92px;font-size:16px;padding:14px 16px}html.gd body.ui2.ui2 #ntAgentPanel .chips button{font-size:14px;min-height:40px;padding:0 16px}html.gd body.ui2.ui2 #ntAgentPanel .row button{font-size:15px;min-height:44px;padding:0 22px;border-radius:22px}
+  html.gd body.ui2.ui2 #cvPanel header button:not(#agCvX){height:36px;padding:0 14px;border-radius:18px;font-size:13px}
+  /* 勾選框＝開關 */
+  /* 設定的開關：每種外觀都是同一種滑動開關（原本只有白金有，其他外觀的「進階」還會把字擠成一直排） */
+  html.gd{--gdSw:linear-gradient(180deg,#d9b566,#b98a37)}
+  html body.ui2.ui2 #settings input[type=checkbox]{-webkit-appearance:none!important;appearance:none!important;flex:none!important;box-sizing:border-box;position:relative;width:46px!important;height:28px!important;min-height:0!important;margin:0!important;border:0!important;border-radius:14px!important;background:var(--gdF,color-mix(in srgb,var(--ink) 12%,transparent))!important;box-shadow:inset 0 0 0 1px var(--gdFl,color-mix(in srgb,var(--ink) 16%,transparent))!important;cursor:pointer;transition:background-color .25s!important}
+  html body.ui2.ui2 #settings input[type=checkbox]::before{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:linear-gradient(180deg,#fff,#f1ebdd);box-shadow:0 1px 4px rgba(60,44,14,.38);transition:translate .28s cubic-bezier(.3,1.3,.5,1)}
+  html body.ui2.ui2 #settings input[type=checkbox]:checked{background:var(--gdSw,var(--u2acc,var(--ink)))!important;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.18)!important}html body.ui2.ui2 #settings input[type=checkbox]:checked::before{translate:18px 0}
+  html body.ui2.ui2 #settings input[type=radio]{accent-color:var(--gdLn,var(--u2acc,var(--ink)))!important;width:20px!important;height:20px!important}html body.ui2.ui2 #settings input:is([type=checkbox],[type=radio]):focus-visible{outline:2px solid var(--gdLn,var(--u2acc,var(--ink)));outline-offset:2px}
+  /* 家教模式 */
+  html.gd #ntt#ntt{${bg('gold')};color:var(--gdInk)}html.gd.gdK #ntt#ntt{${bg('goldnight')}}
+  html.gd #ntt#ntt button:not(.t):not(.x){background:var(--gdP);color:var(--gdInk);box-shadow:var(--gdPs)}html.gd #ntt#ntt button:is(.p,.sel):not(.t):not(.x),html.gd body #nttEnd#nttEnd button.p{background:var(--gdM);color:var(--gdOn);box-shadow:var(--gdMs)}
+  html.gd #ntt#ntt input{background:var(--gdF);border:1px solid var(--gdFl);color-scheme:light}html.gd.gdK #ntt#ntt input{color-scheme:dark}html.gd #ntt#ntt input:focus{border-color:var(--gdLn);box-shadow:0 0 0 3px rgba(190,148,66,.2)}
+  html.gd #ntt#ntt .got button[data-fix]{background:transparent;box-shadow:inset 0 0 0 1px var(--gdFl)}   /* 答過的只是一圈細線，跟現在要選的分得開 */
+  html.gd body.ui2.ui2.v15m #v15scrim#v15scrim{background:color-mix(in srgb,var(--gdVeil) 78%,transparent)!important}   /* 手機「科目與設定」：和「＋」選單同一種面板，後面不要一片灰 */
+  html.gd body.ui2.ui2.v15m.v15rail #rail#rail{background:var(--gdPan)!important;border:0!important;border-radius:26px!important;box-shadow:var(--gdPanS)!important}html.gd body.ui2.ui2.v15m.v15rail #rail#rail :is(button,.nm){color:var(--gdInk)!important;opacity:1}html.gd body.ui2.ui2.v15m.v15rail #rail#rail button svg{color:var(--gdLn)!important;stroke:var(--gdLn)!important}
+  html.gd body.ui2.ui2 #agMenu#agMenu{background:var(--gdPan)!important;border:0!important;border-radius:26px!important;box-shadow:var(--gdPanS)!important;padding:8px!important}html.gd body.ui2.ui2 #agMenu#agMenu button{color:var(--gdInk)!important;border-radius:18px!important}html.gd body.ui2.ui2 #agMenu#agMenu button svg{color:var(--gdLn)!important;stroke:var(--gdLn)!important}html.gd body.ui2.ui2 #agMenu#agMenu button:active{background:var(--gdF)!important}
+  html.gd body.ui2.v15m #v15kb#v15kb #agPlus#agPlus{background:var(--gdP)!important;color:var(--gdInk)!important;box-shadow:var(--gdPs)!important;border:0!important}
+  html #ntt#ntt .in{width:min(720px,100%);justify-content:safe center}html #ntt#ntt h2{font-size:clamp(28px,4vw,42px);letter-spacing:-.01em}html #ntt#ntt form{margin-top:10px}html #ntt#ntt form input{height:56px;border-radius:28px;font-size:17px;padding:0 22px}html #ntt#ntt form button{height:56px;border-radius:28px;padding:0 24px}html #ntt#ntt form .mic{width:56px;padding:0}
+  /* 對話清單：每一則原本是一塊灰底，改成一條細線隔開 */
+  html.gd body #cvPanel#cvPanel #cvList .cvi.cvi{background:none!important;border-radius:16px;position:relative}html.gd body #cvPanel#cvPanel #cvList .cvi:is(:hover,:active,.on,.sel){background:var(--gdF)!important}html.gd body #cvPanel#cvPanel #cvList .cvi+.cvi::after{content:"";position:absolute;left:14px;right:14px;top:0;height:1px;background:var(--gdFl);opacity:.6}
+  html.gd #nttEnd#nttEnd{background:var(--gdPan);color:var(--gdInk);box-shadow:var(--gdPanS)}
   html.gd #lnRt button.now i{background:var(--gdM);border:0;box-shadow:0 0 0 .5px rgba(128,92,30,.5),0 2px 5px rgba(150,108,34,.45)}`);
     /* 沒有外框（手機）：跟著頁面自己的深淺色 */
     let top = true; try { top = !(parent !== window && parent.__v5Look); } catch (e) {}
@@ -54,7 +133,10 @@
     if (top) { const me = () => { const P = document.body.dataset.theme === 'ntd' ? K : L, H = document.documentElement; mark(P); if (H.dataset.u2look !== P.id) { H.dataset.u2look = P.id; H.style.setProperty('--u2bg', P.bg); H.style.setProperty('--u2acc', P.g2); } }; me(); new MutationObserver(me).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] }); }
     else try { const P = parent.__v5PalNow(); if (P) window.__ntLook(P); } catch (e) {}
     /* 分鏡卡片：珍珠白、細金邊，圖還是主角；深色時整個舞台會反相，所以 .dk 寫的是反相前的顏色（出來是暖黑） */
-    setInterval(() => { const on = document.documentElement.classList.contains('gd'); document.querySelectorAll('iframe[src*="engine.html"]').forEach(f => { try { const d = f.contentDocument; if (!d || !d.head) return; let s = d.getElementById('gdStg'); if (!s) { s = d.createElement('style'); s.id = 'gdStg'; s.textContent = 'html.gdS.gdS.gdS .panel{background:linear-gradient(165deg,#fcf8ef,#f6efe2 60%,#efe5d2)!important;border-color:rgba(168,123,41,.42)!important;box-shadow:inset 0 0 0 1.5px rgba(255,252,244,.75),0 1px 2px rgba(84,64,26,.06),0 16px 34px -16px rgba(84,64,26,.30)!important}html.gdS.gdS.gdS.dk .panel{background:linear-gradient(165deg,#e6dfd2,#eee8dd)!important;border-color:rgba(112,72,0,.62)!important;box-shadow:inset 0 0 0 1px rgba(120,84,14,.10)!important}html.gdS.gdS.gdS .panel text[paint-order][stroke="#fff"]{stroke:#f6efe2}html.gdS.gdS.gdS.dk .panel text[paint-order][stroke="#fff"]{stroke:#eae4d8}html.gdS.gdS.gdS:not(.dk) #title:after{background:linear-gradient(90deg,#d9b566,#a87b29)!important}'; d.head.appendChild(s); } d.documentElement.classList.toggle('gdS', on); } catch (e) {} }); }, 900);
+    setInterval(() => { const on = document.documentElement.classList.contains('gd'); document.querySelectorAll('iframe[src*="engine.html"]').forEach(f => { try { const d = f.contentDocument; if (!d || !d.head) return; let s = d.getElementById('gdStg'); if (!s) { s = d.createElement('style'); s.id = 'gdStg'; s.textContent = 'html.gdS.gdS.gdS .panel{background:linear-gradient(165deg,#fcf8ef,#f6efe2 60%,#efe5d2)!important;border-color:rgba(168,123,41,.42)!important;box-shadow:inset 0 0 0 1.5px rgba(255,252,244,.75),0 1px 2px rgba(84,64,26,.06),0 16px 34px -16px rgba(84,64,26,.30)!important}html.gdS.gdS.gdS.dk .panel{background:linear-gradient(165deg,#e6dfd2,#eee8dd)!important;border-color:rgba(112,72,0,.62)!important;box-shadow:inset 0 0 0 1px rgba(120,84,14,.10)!important}html.gdS.gdS.gdS .panel text[paint-order][stroke="#fff"]{stroke:#f6efe2}html.gdS.gdS.gdS.dk .panel text[paint-order][stroke="#fff"]{stroke:#eae4d8}html.gdS.gdS.gdS:not(.dk) #title:after{background:linear-gradient(90deg,#d9b566,#a87b29)!important}html.gdS.gdS.gdS.dk #title:after{background:linear-gradient(90deg,#8f6410,#6f4a00)!important}' +
+      /* 老師出的題目：橘紅框改成金色，跟整個畫面同一套 */ 'html.gdS.gdS.gdS [data-k="ask:b"]>rect:nth-of-type(1){fill:#fffcf4;stroke:#bb8d3a}html.gdS.gdS.gdS [data-k="ask:b"]>rect:nth-of-type(2){fill:#a5772a}html.gdS.gdS.gdS [data-k="ask:b"]~rect{stroke:#bb8d3a}html.gdS.gdS.gdS [data-k="ask:b"]>g>rect{stroke:#bb8d3a;stroke-opacity:.55}html.gdS.gdS.gdS [data-k="ask:b"]>g>circle{fill:#bb8d3a;fill-opacity:.2}html.gdS.gdS.gdS [data-k="ask:b"]>g>text:first-of-type{fill:#8a6116}html.gdS.gdS.gdS.dk [data-k="ask:b"]>rect:nth-of-type(1){fill:#efe6d3;stroke:#8f6410}html.gdS.gdS.gdS.dk [data-k="ask:b"]>rect:nth-of-type(2){fill:#83590a}html.gdS.gdS.gdS.dk [data-k="ask:b"]~rect{stroke:#8f6410}html.gdS.gdS.gdS.dk [data-k="ask:b"]>g>rect{stroke:#8f6410;stroke-opacity:.55}html.gdS.gdS.gdS.dk [data-k="ask:b"]>g>circle{fill:#8f6410;fill-opacity:.2}html.gdS.gdS.gdS.dk [data-k="ask:b"]>g>text:first-of-type{fill:#6f4a00}' +
+      /* 黑板、深夜藍：線和按鍵本來就是金色，題目和標題底線不要另外跳一個橘紅 */ 'html #title#title:empty:after{opacity:0!important}html.gdQ.gdQ.gdQ.dk [data-k="ask:b"]>rect:nth-of-type(1),html.gdQ.gdQ.gdQ.dk [data-k="ask:b"]~rect,html.gdQ.gdQ.gdQ.dk [data-k="ask:b"]>g>rect{stroke:#8f6410}html.gdQ.gdQ.gdQ.dk [data-k="ask:b"]>rect:nth-of-type(2){fill:#83590a}html.gdQ.gdQ.gdQ.dk [data-k="ask:b"]>g>circle{fill:#8f6410;fill-opacity:.2}html.gdQ.gdQ.gdQ.dk [data-k="ask:b"]>g>text:first-of-type{fill:#6f4a00}html.gdQ.gdQ.gdQ.dk #title:after{background:linear-gradient(90deg,#8f6410,#6f4a00)!important}' +
+      /* 自訂顏色：題目卡和標題底線跟著他選的重點色 */ 'html.gdC.gdC.gdC:not(.dk) [data-k="ask:b"]>rect:nth-of-type(1){fill:color-mix(in srgb,var(--lnQ) 6%,#fff)}html.gdC.gdC.gdC:not(.dk) [data-k="ask:b"]>rect:nth-of-type(1),html.gdC.gdC.gdC:not(.dk) [data-k="ask:b"]~rect,html.gdC.gdC.gdC:not(.dk) [data-k="ask:b"]>g>rect{stroke:var(--lnQ)}html.gdC.gdC.gdC:not(.dk) [data-k="ask:b"]>rect:nth-of-type(2){fill:color-mix(in srgb,var(--lnQ) 88%,#000)}html.gdC.gdC.gdC:not(.dk) [data-k="ask:b"]>g>circle{fill:var(--lnQ);fill-opacity:.2}html.gdC.gdC.gdC:not(.dk) [data-k="ask:b"]>g>text:first-of-type{fill:color-mix(in srgb,var(--lnQ) 72%,#000)}html.gdC.gdC.gdC:not(.dk) #title:after{background:var(--lnQ)!important}html.gdC.gdC.gdC.dk [data-k="ask:b"]>rect:nth-of-type(1){fill:color-mix(in srgb,var(--lnQ) 14%,transparent)}html.gdC.gdC.gdC.dk [data-k="ask:b"]>rect:nth-of-type(1),html.gdC.gdC.gdC.dk [data-k="ask:b"]~rect,html.gdC.gdC.gdC.dk [data-k="ask:b"]>g>rect{stroke:var(--lnQ)}html.gdC.gdC.gdC.dk [data-k="ask:b"]>rect:nth-of-type(2){fill:color-mix(in srgb,var(--lnQ) 62%,#fff)}html.gdC.gdC.gdC.dk [data-k="ask:b"]>g>circle{fill:var(--lnQ);fill-opacity:.2}html.gdC.gdC.gdC.dk [data-k="ask:b"]>g>text:first-of-type{fill:var(--lnQ)}html.gdC.gdC.gdC.dk #title:after{background:var(--lnQ)!important}'; d.head.appendChild(s); } d.documentElement.classList.toggle('gdS', on); const cu = document.documentElement.dataset.u2look === 'custom', ac = cu && document.documentElement.style.getPropertyValue('--u2acc').trim(); d.documentElement.classList.toggle('gdC', !!ac); if (ac && d.documentElement.style.getPropertyValue('--lnQ') !== ac) d.documentElement.style.setProperty('--lnQ', ac); d.documentElement.classList.toggle('gdQ', !on && document.body.dataset.theme === 'ntd' && !!document.documentElement.dataset.ntskin); } catch (e) {} }); }, 900);
   }
 })();
 
@@ -99,6 +181,8 @@ body.fuse #nav{transform:translateX(var(--fx,0px));border-top-right-radius:0;bor
 .ic:hover,.ic.on{color:var(--ink)}.ic.on{background:var(--s2);box-shadow:0 1px 0 rgba(255,255,255,.06) inset}
 .ic svg,#menu svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .div{width:1px;height:20px;background:var(--hair);margin:0 4px}
+/* 鍵看起來 38 高，實際能按的範圍到膠囊邊緣外（至少 50） */
+#nav .ic,#seg button{position:relative}#nav .ic::after,#seg button::after{content:"";position:absolute;inset:-6px -1px}
 #seg{position:relative;display:flex}
 #seg button{position:relative;z-index:1;font-weight:500;font-size:14px;letter-spacing:.02em;width:62px;line-height:38px;color:var(--mut);transition:color var(--T) var(--ez)}
 #seg button.on{color:var(--ink)}
@@ -126,13 +210,13 @@ body.S #menu{right:calc(var(--b) + var(--side))}body.S.left #menu{right:var(--si
 #cover b{font-weight:500;font-size:13px;letter-spacing:.3em;color:var(--dim)}
 
 /* 外觀設定（檔案頁右上角齒輪打開） */
-#set{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(0,0,0,.38);opacity:0;pointer-events:none;transition:opacity .3s var(--ez)}
+#set{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 76%,transparent);opacity:0;pointer-events:none;transition:opacity .3s var(--ez)}
 #set.open{opacity:1;pointer-events:auto}
-#setp{width:min(560px,calc(100vw - 48px));background:var(--s1);border:1px solid var(--hair);border-radius:24px;padding:22px 22px 18px;box-shadow:0 1px 0 var(--hi) inset,0 30px 80px rgba(0,0,0,.45);
+#setp{width:min(560px,calc(100vw - 48px));background:var(--s1);border:1px solid var(--hair);border-radius:24px;padding:22px 22px 18px;box-shadow:0 1px 0 var(--hi) inset,0 34px 70px -26px rgba(0,0,0,.5);
   transform:translateY(10px) scale(.97);transition:transform .35s var(--ez)}
 #set.open #setp{transform:none}
 #seth{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
-#seth b{font-weight:600;font-size:15px;letter-spacing:.02em;color:var(--mut)}
+#seth b{font-weight:650;font-size:18px;letter-spacing:0;color:var(--ink)}
 #stys{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .sty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 4px 10px;border-radius:16px;color:var(--mut);font-size:13px;letter-spacing:.06em;transition:background .2s,color .2s}
 .sty:hover{background:var(--s2)}.sty.on{color:var(--ink);background:var(--s2)}
@@ -140,21 +224,21 @@ body.S #menu{right:calc(var(--b) + var(--side))}body.S.left #menu{right:var(--si
 .sty.on .sw{box-shadow:0 0 0 2px var(--g2)}
 .sw i{position:absolute;inset:0}.sw i+i{inset:18% 14% 0 30%;border-radius:6px 6px 0 0}.sw u{position:absolute;right:10%;bottom:10%;width:18%;aspect-ratio:1;border-radius:50%}
 #dn{display:flex;align-items:center;gap:14px;margin-top:16px;padding-top:16px;border-top:1px solid var(--hair);font-size:13px;letter-spacing:.06em}
-#dnT{display:flex;align-items:center;gap:10px;color:var(--ink)}
-#dnT i{width:34px;height:20px;border-radius:10px;background:var(--s2);border:1px solid var(--hair);position:relative;transition:background .25s}
-#dnT i::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--mut);transition:transform .25s var(--ez),background .25s}
-#set.dn #dnT i{background:var(--g2)}#set.dn #dnT i::after{transform:translateX(14px);background:#fff}
+#dnT{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px;letter-spacing:0;color:var(--ink)}
+#dnT i{width:48px;height:28px;border-radius:14px;background:var(--s2);border:1px solid var(--hair);position:relative;transition:background .25s}
+#dnT i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--mut);transition:transform .25s var(--ez),background .25s}
+#set.dn #dnT i{background:var(--g2)}#set.dn #dnT i::after{transform:translateX(20px);background:#fff}
 .dnl{display:flex;align-items:center;gap:6px;color:var(--mut);opacity:.35;pointer-events:none;transition:opacity .25s}
 #set.dn .dnl{opacity:1;pointer-events:auto}
 .dnl svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.dnl select{height:32px;border-radius:9px;border:1px solid var(--hair);background:var(--s2);color:var(--ink);padding:0 8px;font:inherit}
+.dnl select{height:40px;border-radius:14px;border:1px solid var(--hair);background:var(--s2);color:var(--ink);padding:0 10px;font:inherit}
 #cus{display:none;grid-template-columns:repeat(3,1fr) auto;gap:12px;align-items:end;margin-top:16px;padding-top:16px;border-top:1px solid var(--hair)}
 #set.cus #cus{display:grid}
 #cus label{display:flex;flex-direction:column;gap:6px;font-size:12px;letter-spacing:.08em;color:var(--mut)}
-#cus input{width:100%;height:36px;border:1px solid var(--hair);border-radius:10px;background:none;padding:2px;cursor:pointer}
-#cDark{height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--hair);font-size:13px;color:var(--ink)}
+#cus input{width:100%;height:44px;border:1px solid var(--hair);border-radius:10px;background:none;padding:2px;cursor:pointer}
+#cDark{height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--hair);font-size:13px;color:var(--ink)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-#more,#menu{display:none!important}#vmenu{position:fixed;top:calc(var(--top) + 56px);left:var(--side);min-width:230px;background:var(--s1);border:1px solid var(--hair);border-radius:16px;padding:6px;box-shadow:0 1px 0 var(--hi) inset,0 20px 50px rgba(0,0,0,.5);z-index:60;opacity:0;transform:translateY(-6px) scale(.97);transform-origin:top left;pointer-events:none;transition:opacity .22s var(--ez),transform .22s var(--ez)}#vmenu.open{opacity:1;transform:none;pointer-events:auto}#vmenu button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;font-size:14px;letter-spacing:.01em}#vmenu button:hover{background:var(--s2)}#vmenu small{display:block;color:var(--mut);font-size:12px;margin-top:2px}#vmenu .hd{padding:8px 12px 4px;font-size:12px;color:var(--mut);letter-spacing:.06em}#bSplit.on{color:var(--ink);background:var(--s2)}#bSplit.on svg{color:var(--g2)}@media(min-width:560px){html:not(.noui2) #seg button{width:80px;display:inline-flex;align-items:center;justify-content:center;gap:6px}}#seg i{transition:transform var(--T) var(--ez),width var(--T) var(--ez)!important}#bFolder{position:relative;z-index:2}#bFolder.on{background:transparent!important;box-shadow:none!important}#seg .sgi{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}#seg button.on .sgi{transform:scale(1.15)}@media(max-width:559px){#seg .sgi{display:none}}html.noui2 #seg .sgi{display:none}#vmenu small{display:none}#vmenu button{transition:background .2s,transform .2s}#vmenu.open button{animation:u2In .3s cubic-bezier(.2,.8,.2,1) both}#vmenu.open button:nth-of-type(2){animation-delay:.04s}#vmenu.open button:nth-of-type(3){animation-delay:.08s}@keyframes u2In{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}html.noui2 #vmenu.open button{animation:none}#sx{display:none!important}body.S .fr{transition:opacity .25s ease,filter .25s ease,transform var(--T) var(--ez),visibility 0s}body.snapT #fT,body.snapN #fN{opacity:.28!important;filter:saturate(.4)}#sdiv i{transition:background .2s,height .25s cubic-bezier(.34,1.56,.64,1),width .2s}body.snapT #sdiv i,body.snapN #sdiv i{background:var(--g1)!important;height:96px!important;width:6px!important}#fT{view-transition-name:ntL}#fN{view-transition-name:ntN}#sdiv{view-transition-name:ntDiv}#nav{view-transition-name:ntNav}::view-transition-group(ntNav){animation-duration:.52s;animation-timing-function:cubic-bezier(.2,.85,.2,1)}body.L:not(.S) #fN,body:is(.N,.Q):not(.S) #fT{view-transition-name:none}body:not(.S) #sdiv{view-transition-name:none}html.vtS .fr{transition:none!important}::view-transition-group(ntL),::view-transition-group(ntN),::view-transition-group(ntDiv){animation-duration:.52s;animation-timing-function:cubic-bezier(.2,.85,.2,1)}::view-transition-image-pair(ntL),::view-transition-image-pair(ntN){overflow:clip;border-radius:inherit}::view-transition-old(ntL),::view-transition-new(ntL),::view-transition-old(ntN),::view-transition-new(ntN){height:100%;width:auto;object-fit:none;animation-duration:.52s}::view-transition-old(ntL),::view-transition-new(ntL){object-position:left center;left:0;right:auto}::view-transition-old(ntL){animation:vtFade .16s linear both}::view-transition-new(ntL){animation:none;opacity:1}@keyframes vtFade{to{opacity:0}}::view-transition-old(ntN),::view-transition-new(ntN){object-position:left center;left:0;right:auto}::view-transition-new(ntN):only-child{animation:vtNin .52s cubic-bezier(.2,.85,.2,1) both}::view-transition-old(ntN):only-child{animation:vtNout .42s cubic-bezier(.4,0,.2,1) both}::view-transition-new(ntL):only-child{animation:vtLin .52s cubic-bezier(.2,.85,.2,1) both}::view-transition-old(ntL):only-child{animation:vtLout .42s cubic-bezier(.4,0,.2,1) both}::view-transition-new(ntDiv):only-child{animation:vtDiv .5s cubic-bezier(.2,.85,.2,1) both}::view-transition-old(ntDiv):only-child{animation:vtDiv .3s ease reverse both}@keyframes vtNin{from{transform:translateX(42%);opacity:0}60%{opacity:1}to{transform:none;opacity:1}}@keyframes vtNout{to{transform:translateX(42%);opacity:0}}@keyframes vtLin{from{transform:translateX(-42%);opacity:0}60%{opacity:1}to{transform:none;opacity:1}}@keyframes vtLout{to{transform:translateX(-42%);opacity:0}}@keyframes vtDiv{from{opacity:0;transform:scaleY(.3)}to{opacity:1;transform:none}}@media (orientation:portrait){body.S #fT{left:0!important;width:100%!important;top:0;height:var(--a)}body.S #fN{left:0!important;width:100%!important;top:var(--a);height:var(--b)}body.S.left #fN{top:0}body.S.left #fT{top:var(--b)}#sdiv{left:0!important;right:0;width:auto!important;top:var(--a);bottom:auto!important;height:28px;margin:-14px 0 0!important;cursor:row-resize}body.S.left #sdiv{top:var(--b)}#sdiv i{width:56px!important;height:6px!important}body.snapT #sdiv i,body.snapN #sdiv i{width:96px!important;height:6px!important}::view-transition-old(ntL),::view-transition-new(ntL),::view-transition-old(ntN),::view-transition-new(ntN){width:100%;height:auto;object-position:center top}@keyframes vtNin{from{transform:translateY(42%);opacity:0}60%{opacity:1}to{transform:none;opacity:1}}@keyframes vtNout{to{transform:translateY(42%);opacity:0}}@keyframes vtLin{from{transform:translateY(-42%);opacity:0}60%{opacity:1}to{transform:none;opacity:1}}@keyframes vtLout{to{transform:translateY(-42%);opacity:0}}@keyframes vtDiv{from{opacity:0;transform:scaleX(.3)}to{opacity:1;transform:none}}}
+#more,#menu{display:none!important}#vmenu{position:fixed;top:calc(var(--top) + 56px);left:var(--side);min-width:230px;background:var(--s1);border:1px solid var(--hair);border-radius:16px;padding:6px;box-shadow:0 1px 0 var(--hi) inset,0 20px 50px rgba(0,0,0,.5);z-index:60;opacity:0;transform:translateY(-6px) scale(.97);transform-origin:top left;pointer-events:none;transition:opacity .22s var(--ez),transform .22s var(--ez)}#vmenu.open{opacity:1;transform:none;pointer-events:auto}#vmenu button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;font-size:14px;letter-spacing:.01em}#vmenu button:hover{background:var(--s2)}#vmenu small{display:block;color:var(--mut);font-size:12px;margin-top:2px}#vmenu .hd{padding:8px 12px 4px;font-size:12px;color:var(--mut);letter-spacing:.06em}#bSplit.on{color:var(--ink);background:var(--s2)}#bSplit.on svg{color:var(--g2)}@media(min-width:560px){html:not(.noui2) #seg button{width:80px;display:inline-flex;align-items:center;justify-content:center;gap:6px}}#seg i{transition:transform var(--T) var(--ez),width var(--T) var(--ez)!important}#bFolder{position:relative;z-index:2}#bFolder.on{background:transparent!important;box-shadow:none!important}#seg .sgi{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}#seg button.on .sgi{transform:scale(1.15)}@media(max-width:559px){#seg .sgi{display:none}}html.noui2 #seg .sgi{display:none}#vmenu small{display:none}#vmenu button{transition:background .2s,transform .2s}#vmenu.open button{animation:u2In .3s cubic-bezier(.2,.8,.2,1) both}#vmenu.open button:nth-of-type(2){animation-delay:.04s}#vmenu.open button:nth-of-type(3){animation-delay:.08s}@keyframes u2In{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}html.noui2 #vmenu.open button{animation:none}#sx{display:none!important}body.S .fr{transition:opacity .25s ease,filter .25s ease,transform var(--T) var(--ez),visibility 0s}body.snapT #fT,body.snapN #fN{opacity:.28!important;filter:saturate(.4)}#sdiv i{transition:background .2s,height .25s cubic-bezier(.34,1.56,.64,1),width .2s}body.snapT #sdiv i,body.snapN #sdiv i{background:var(--g1)!important;height:96px!important;width:6px!important}#fT{view-transition-name:ntL}#fN{view-transition-name:ntN}#sdiv{view-transition-name:ntDiv}#nav{view-transition-name:ntNav}::view-transition-group(ntNav){animation-duration:.52s;animation-timing-function:cubic-bezier(.2,.85,.2,1)}body.L:not(.S) #fN,body:is(.N,.Q):not(.S) #fT{view-transition-name:none}body:not(.S) #sdiv{view-transition-name:none}html.vtS .fr{transition:none!important}::view-transition-group(ntL),::view-transition-group(ntN),::view-transition-group(ntDiv){animation-duration:.52s;animation-timing-function:cubic-bezier(.2,.85,.2,1)}::view-transition-image-pair(ntL),::view-transition-image-pair(ntN){overflow:clip;border-radius:inherit}::view-transition-old(ntL),::view-transition-new(ntL),::view-transition-old(ntN),::view-transition-new(ntN){height:100%;width:auto;object-fit:none;animation-duration:.52s}::view-transition-old(ntL),::view-transition-new(ntL){object-position:left center;left:0;right:auto}::view-transition-old(ntL){animation:vtFade .16s linear both}::view-transition-new(ntL){animation:none;opacity:1}::view-transition-old(ntN){mix-blend-mode:normal;animation:vtFade .12s linear .36s both}::view-transition-new(ntN){mix-blend-mode:normal;animation:vtFade .24s linear reverse both}@keyframes vtFade{to{opacity:0}}::view-transition-old(ntN),::view-transition-new(ntN){object-position:left center;left:0;right:auto}::view-transition-new(ntN):only-child{animation:vtNin .52s cubic-bezier(.2,.85,.2,1) both}::view-transition-old(ntN):only-child{animation:vtNout .42s cubic-bezier(.4,0,.2,1) both}::view-transition-new(ntL):only-child{animation:vtLin .52s cubic-bezier(.2,.85,.2,1) both}::view-transition-old(ntL):only-child{animation:vtLout .42s cubic-bezier(.4,0,.2,1) both}::view-transition-new(ntDiv):only-child{animation:vtDiv .5s cubic-bezier(.2,.85,.2,1) both}::view-transition-old(ntDiv):only-child{animation:vtDiv .3s ease reverse both}@keyframes vtNin{from{transform:translateX(42%);opacity:0}60%{opacity:1}to{transform:none;opacity:1}}@keyframes vtNout{to{transform:translateX(42%);opacity:0}}@keyframes vtLin{from{transform:translateX(-42%);opacity:0}60%{opacity:1}to{transform:none;opacity:1}}@keyframes vtLout{to{transform:translateX(-42%);opacity:0}}@keyframes vtDiv{from{opacity:0;transform:scaleY(.3)}to{opacity:1;transform:none}}@media (orientation:portrait){body.S #fT{left:0!important;width:100%!important;top:0;height:var(--a)}body.S #fN{left:0!important;width:100%!important;top:var(--a);height:var(--b)}body.S.left #fN{top:0}body.S.left #fT{top:var(--b)}#sdiv{left:0!important;right:0;width:auto!important;top:var(--a);bottom:auto!important;height:28px;margin:-14px 0 0!important;cursor:row-resize}body.S.left #sdiv{top:var(--b)}#sdiv i{width:56px!important;height:6px!important}body.snapT #sdiv i,body.snapN #sdiv i{width:96px!important;height:6px!important}::view-transition-old(ntL),::view-transition-new(ntL),::view-transition-old(ntN),::view-transition-new(ntN){width:100%;height:auto;object-position:center top}@keyframes vtNin{from{transform:translateY(42%);opacity:0}60%{opacity:1}to{transform:none;opacity:1}}@keyframes vtNout{to{transform:translateY(42%);opacity:0}}@keyframes vtLin{from{transform:translateY(-42%);opacity:0}60%{opacity:1}to{transform:none;opacity:1}}@keyframes vtLout{to{transform:translateY(-42%);opacity:0}}@keyframes vtDiv{from{opacity:0;transform:scaleX(.3)}to{opacity:1;transform:none}}}
 </style></head><body class="L">
 <iframe class="fr" id="fT" title="學習" allow="microphone; autoplay; clipboard-write"></iframe>
 <iframe class="fr" id="fN" title="筆記" allow="clipboard-write"></iframe>
@@ -181,6 +265,14 @@ body.S #menu{right:calc(var(--b) + var(--side))}body.S.left #menu{right:var(--si
 {
 const $=id=>document.getElementById(id),B=document.body,F={T:$('fT'),N:$('fN')};
 let mode='L',split=false,shown=false;const ready={T:false,N:false};
+const lazy={asked:{},q:{T:[],N:[]},cb:{T:[],N:[]},last:0,calm:0,SRC:{T:'app-learn.html',N:'app-notes.html'},
+  touch(){lazy.last=performance.now();lazy.calm=0;},need:()=>mode==='L'?'T':'N',
+  load(k){if(lazy.asked[k])return;lazy.asked[k]=1;F[k].src=lazy.SRC[k];try{F[k].contentWindow.addEventListener('pointerdown',lazy.touch,true);}catch(e){}},
+  see(){if(split){lazy.load('T');lazy.load('N');}else lazy.load(lazy.need());},
+  post(k,s){let t=null;try{t=win(k);if(t&&t.__ntMsg&&!lazy.q[k].length){t.__ntMsg(s);return;}}catch(e){return;}lazy.q[k].push(s);if(lazy.q[k].length>60)lazy.q[k].shift();lazy.load(k);},
+  after(k,f){lazy.cb[k].push(f);lazy.load(k);if(ready[k])lazy.ready(k);},
+  ready(k){let w=null;try{w=win(k);if(!w.__ntMsg)return;}catch(e){return;}if(k==='N'&&!w.__ntFiles)return;ready[k]=true;
+    const q=lazy.q[k].splice(0),c=lazy.cb[k].splice(0);q.forEach(s=>{try{w.__ntMsg(s);}catch(e){}});c.forEach(f=>{try{f();}catch(e){}});}};
 const win=k=>{try{return F[k].contentWindow;}catch(e){return null;}};
 const other=w=>w===win('T')?'N':'T';
 const nativeName=()=>split?'split':(mode==='L'?'tutor':'notes');
@@ -188,30 +280,30 @@ const tell=()=>{['T','N'].forEach(k=>{const w=win(k);try{w&&w.__ntMode&&w.__ntMo
 const hand=()=>{try{return localStorage.getItem('v5_hand')||'right';}catch(e){return 'right';}};
 /* 給兩個頁面用的 NativeMode（App 外殼的網頁版） */
 window.__v5Bridge=w=>({
-  post:s=>{const t=win(other(w));setTimeout(()=>{try{t&&t.__ntMsg&&t.__ntMsg(s);}catch(e){}},0);},
+  post:s=>{const k=other(w);setTimeout(()=>lazy.post(k,s),0);},
   go:m=>{if(m==='split')set(mode==='L'?'L':mode,true);else if(m==='tutor'||m==='home')set('L',false);else if(m==='notes')set(nMode(),false);},
   current:()=>nativeName(),
-  ready:k=>{ready[k==='tutor'?'T':'N']=true;if(ready.T&&ready.N||k==='tutor')reveal();},
+  ready:k=>{const f=k==='tutor'?'T':'N';ready[f]=true;lazy.ready(f);if(lazy.need()===f||ready.T&&ready.N)reveal();},
   hasTutor:()=>true,anim:()=>{},filesShown:()=>{},
-  theme:()=>{},themeNow:()=>'dark',hand:h=>{try{localStorage.setItem('v5_hand',h);}catch(e){}B.classList.toggle('left',h==='left');},handNow:hand,commAudio:()=>{}
+  theme:t=>setLook({style:t==='light'?'light':'dark',auto:'off'}),themeNow:()=>{try{const h=String(P.bg).replace('#',''),n=parseInt(h.slice(0,6),16);return ((n>>16)*299+(n>>8&255)*587+(n&255)*114)/1000>128?'light':'dark';}catch(e){return 'dark';}},hand:h=>{try{localStorage.setItem('v5_hand',h);}catch(e){}B.classList.toggle('left',h==='left');},handNow:hand,commAudio:()=>{}
 });
 const reveal=()=>{if(shown)return;shown=true;$('cover').classList.add('off');};
 setTimeout(reveal,6000);
 const nMode=()=>{try{const w=win('N');return w.__nqMode&&w.__nqMode()==='quiz'?'Q':'N';}catch(e){return 'N';}};
 const close=()=>$('menu').classList.remove('open');
-function set(m,sp,keep){if(!set.vt&&sp!==undefined&&!!sp!==split&&document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){set.vt=1;const H=document.documentElement;H.classList.add('vtS',sp?'vtIn':'vtOut');let t;try{t=document.startViewTransition(()=>set(m,sp,keep));}catch(e){set.vt=0;H.classList.remove('vtS','vtIn','vtOut');return set(m,sp,keep);}t.finished.finally(()=>{set.vt=0;H.classList.remove('vtS','vtIn','vtOut');});return;}close();const prev=mode;mode=m;if(sp!==undefined)split=sp;
+const lnNow=()=>{for(const f of document.querySelectorAll('iframe'))try{f.offsetWidth;const w=f.contentWindow;if(w.__ntLine)w.__ntLine.now();}catch(e){}};function set(m,sp,keep){if(!set.vt&&sp!==undefined&&!!sp!==split&&document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){set.vt=1;const H=document.documentElement;H.classList.add('vtS',sp?'vtIn':'vtOut');let t;try{t=document.startViewTransition(()=>{set(m,sp,keep);lnNow();});}catch(e){set.vt=0;H.classList.remove('vtS','vtIn','vtOut');return set(m,sp,keep);}t.ready.catch(()=>{});t.finished.finally(()=>{set.vt=0;H.classList.remove('vtS','vtIn','vtOut');});return;}close();const prev=mode;mode=m;if(sp!==undefined)split=sp;if(m!=='L'||split)try{win('N').__ntAway(false);}catch(e){}
   B.className=m+(split?' S':'')+(hand()==='left'?' left':'');
   const w=win('N');
   if((m==='N'||m==='Q')&&w){if(!keep)try{if(w.__ntFiles&&w.__ntFiles.hide)w.__ntFiles.hide();}catch(e){}
     try{const cur=w.__nqMode&&w.__nqMode();const want=m==='Q'?'quiz':'note';if(cur!==want&&w.__nqSetMode)w.__nqSetMode(want);}catch(e){}}
-  if(!keep)$('bFolder').classList.remove('on');segPos();
+  lazy.see();if(!ready.N&&prev==='L'&&m!=='L'&&lazy.up)lazy.after('N',()=>{if(mode!=='L'){const w=win('N');w.__ntNoLanding=true;w.__ntFiles.hide();}});if(!keep)$('bFolder').classList.remove('on');segPos();
   try{localStorage.setItem('v5_mode',m);}catch(e){}
-  tell();try{F.T.contentWindow.dispatchEvent(new Event('resize'));F.N.contentWindow.dispatchEvent(new Event('resize'));}catch(e){}
+  const nz=['T','N'].map(k=>F[k].offsetWidth+'x'+F[k].offsetHeight),ch=nz.map((z,i)=>z!==set.z?.[i]);set.z=nz;if(ch[0])try{win('T').__v15.fit(split);}catch(e){}['T','N'].forEach((k,i)=>{try{win(k).__ntRz=ch[i];}catch(e){}});tell();['T','N'].forEach((k,i)=>{try{if(!ch[i])win(k).dispatchEvent(new Event('resize'));win(k).__ntRz=false;}catch(e){}});
   geo();setTimeout(geo,500);state();
   const ent=(m==='N'||m==='Q')&&prev==='L';fuse(ent);setTimeout(()=>fuse(),500);
 }
 document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>set(b.dataset.m));
-$('bFolder').onclick=()=>{close();const w=win('N');if(mode==='L')set(nMode(),false);
+$('bFolder').onclick=()=>{close();if(!ready.N){if(mode==='L')set(nMode(),false);lazy.after('N',()=>{const f=win('N').__ntFiles;if(mode!=='L'&&f&&!f.shown())$('bFolder').onclick();});return;}const w=win('N');if(mode==='L')set(nMode(),false);
   try{const f=w.__ntFiles;if(f){if(f.shown&&f.shown()){f.hide();$('bFolder').classList.remove('on');}else{f.show();$('bFolder').classList.add('on');}}}catch(e){}segPos();};
 $('bMore').onclick=e=>{e.stopPropagation();$('menu').classList.toggle('open');};
 addEventListener('click',close);$('menu').onclick=e=>e.stopPropagation();
@@ -286,7 +378,7 @@ function palOf(L){const id=effId(L);let b;
     hair:dark?'rgba(255,255,255,.07)':mono?'#e5e5e5':'rgba(0,0,0,.08)',hi:dark?'rgba(255,255,255,.05)':'rgba(255,255,255,.7)',g1,g2,on:lum(g2)>.32?'#2a2216':'#ffffff',
     sh:dark?'0 1px 0 rgba(255,255,255,.05) inset,0 10px 30px rgba(0,0,0,.38),0 2px 6px rgba(0,0,0,.25)':(mono?'0 4px 16px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04)':'0 1px 0 rgba(255,255,255,.7) inset,0 10px 30px rgba(0,0,0,.08),0 2px 6px rgba(0,0,0,.05)')};}
 let P=null;
-function applyLook(){const L=look();P=palOf(L);if(window.__ntGold)P=__ntGold.pal(P);else if(!P.dark&&['system','light','dark'].includes(P.id)){P.s1='rgba(234,233,229,.86)';P.s2='rgba(214,213,209,.9)';P.bg='#d5d4d0';P.hair='rgba(0,0,0,.07)';}const r=document.documentElement.style;
+function applyLook(){const L=look();P=palOf(L);if(window.__ntGold)P=__ntGold.pal(P);else if(!P.dark&&['system','light','dark'].includes(P.id)){P.s1='rgba(234,233,229,.86)';P.s2='rgba(214,213,209,.9)';P.bg='#d5d4d0';P.hair='rgba(0,0,0,.07)';}const r=document.documentElement.style;document.documentElement.classList.toggle('lnDk',!!P.dark);   /* 深夜藍、黑板：左上切換列也要跟著變深 */
   [['bg','bg'],['s1','s1'],['s2','s2'],['ink','ink'],['mut','mut'],['dim','dim'],['hair','hair'],['hi','hi'],['g1','g1'],['g2','g2'],['sh','sh']].forEach(([k,v])=>r.setProperty('--'+k,P[v]));
   document.querySelectorAll('.fr').forEach(f=>f.style.colorScheme=P.dark?'dark':'light');
   try{document.querySelector('meta[name=theme-color]').content=P.bg;}catch(e){}
@@ -330,7 +422,8 @@ $('bVer').onclick=e=>{e.stopPropagation();$('vmenu').classList.toggle('open');};
 addEventListener('click',()=>$('vmenu').classList.remove('open'));
 addEventListener('pointerdown',e=>{if(!(e.target.closest&&e.target.closest('#vmenu,#bVer')))$('vmenu').classList.remove('open');},true);
 /* 效能（12/20 夜）：寫筆記時學習頁只是藏起來（visibility），裡面的常駐動畫照跑、照重畫，閒置 CPU 多三分之一。藏起來時告訴學習頁暫停動畫（不影響上課中） */
-setInterval(()=>{try{const f=$('fT'),s=getComputedStyle(f),off=s.visibility==='hidden'||+s.opacity<.05;const h=win('T').document.documentElement;if(h.classList.contains('u2off')!==off)h.classList.toggle('u2off',off);}catch(e){}},400);
+setInterval(()=>{try{const f=$('fT'),s=getComputedStyle(f),off=s.visibility==='hidden'||+s.opacity<.05;const h=win('T').document.documentElement;if(h.classList.contains('u2off')!==off)h.classList.toggle('u2off',off);const pz=off&&!win('T').document.body.classList.contains('live');if(h.classList.contains('u2pz')!==pz)h.classList.toggle('u2pz',pz);}catch(e){}
+  try{const s=getComputedStyle($('fN'));win('N').__ntAway(mode==='L'&&!split&&(s.visibility==='hidden'||+s.opacity<.05));}catch(e){}},400);   /* 反過來也一樣：看不到筆記時，筆記頁的檢查放慢 */
 ['T','N'].forEach(k=>{try{F[k].addEventListener('load',()=>{try{win(k).addEventListener('pointerdown',()=>$('vmenu').classList.remove('open'),true);}catch(e){}});}catch(e){}});
 const audOn=()=>{try{return localStorage.getItem('nt_media_audio')!=='0';}catch(e){return true;}};
 const audDraw=()=>{$('audN').textContent=audOn()?'媒體音量':'通話音量';$('audS').textContent=audOn()?'像看影片一樣用一般音量；外放被自己聲音打斷時改通話音量':'系統回音消除最穩；音量鍵調通話音量';};audDraw();
@@ -342,7 +435,7 @@ $('bAudio').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_media_a
     try{f.contentWindow.location.reload();}catch(x){try{fo&&fo.cancel();}catch(y){}}},210);};
 document.querySelectorAll('#vmenu [data-go]').forEach(b=>b.onclick=()=>{location.href=b.dataset.go;});
 
-function segPos(){const g=$('segi');if(!g)return;const fo=$('bFolder').classList.contains('on'),k={L:0,N:1,Q:1}[mode],bs=document.querySelectorAll('#seg button');
+function segPos(to,f1){const g=$('segi');if(!g)return;const go=typeof to==='number',fo=go?!!f1:$('bFolder').classList.contains('on'),k=go?to:{L:0,N:1,Q:1}[mode],bs=document.querySelectorAll('#seg button');
   if(fo){const a=$('seg').getBoundingClientRect(),f=$('bFolder').getBoundingClientRect();g.style.width=f.width+'px';g.style.transform='translateX('+Math.round(f.left-a.left)+'px)';}
   else if(bs[k]){g.style.width=bs[k].offsetWidth+'px';g.style.transform='translateX('+bs[k].offsetLeft+'px)';}
   bs.forEach((b,i)=>b.classList.toggle('on',!fo&&i===k));}
@@ -352,8 +445,30 @@ document.documentElement.classList.toggle('noui2',!ui2On());$('ui2N').textConten
 const lineOn=()=>{try{return localStorage.getItem('nt_line')!=='0';}catch(e){return true;}};$('lineN').textContent=lineOn()?'開':'關';
 $('bLine').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_line',lineOn()?'0':'1');}catch(x){}location.reload();};
 $('bUi2').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_ui2',ui2On()?'0':'1');}catch(x){}location.reload();};
-document.querySelectorAll('#seg button').forEach(b=>{if(b.dataset.m==='N')b.onclick=()=>set(nMode());});
-F.T.src='app-learn.html';F.N.src='app-notes.html';
+let aftN=0;const aft=f=>{const n=++aftN;requestAnimationFrame(()=>setTimeout(()=>{if(n===aftN)f();}));};
+document.querySelectorAll('#seg button').forEach((b,i)=>b.onclick=()=>{segPos(i);aft(()=>set(b.dataset.m==='N'?nMode():b.dataset.m,false));});   /* 並排時按「學習」或「筆記」＝那一頁變全畫面；以前只有標記移動，看起來像沒反應 */
+{const go=$('bFolder').onclick;$('bFolder').onclick=()=>{let f=null;const now=v=>{try{win('N').document.documentElement.classList.toggle('nt-files-now',v);}catch(e){}};now(false);try{f=win('N').__ntFiles;}catch(e){}if(mode!=='L'||!ready.N||!f||f.shown())return go();
+  close();segPos(1,true);aft(()=>{if(mode!=='L')return go();now(true);f.show();$('bFolder').classList.add('on');requestAnimationFrame(()=>setTimeout(()=>set(nMode(),false,true)));});};}
+$('bSplit').onclick=e=>{e.stopPropagation();aft(()=>set('L',!split));};
+/* 先載看得到的那一頁（12/22 夜）
+   根因：學習頁（3.9 MB）和筆記頁（4.2 MB）是同網域的 iframe，共用同一條執行緒。以前開 App 兩頁同時載，
+   一段一段輪流跑，眼前那頁要等兩頁都差不多跑完才能用（平板速度約多等 1 倍）。
+   做法：只載目前模式要用的那頁；它排好、而且手指停了一下，才在背景載另一頁。
+   還沒載好就切過去／按檔案／並排 → 立刻載，好了接著做。兩頁互傳的訊息在對方載好前先排隊（以前會直接不見）。
+   localStorage nt_lazy=0＝跟以前一樣兩頁一起載。 */
+F.T.addEventListener('load',()=>lazy.ready('T'));F.N.addEventListener('load',()=>lazy.ready('N'));
+['pointerdown','keydown'].forEach(t=>addEventListener(t,lazy.touch,true));
+lazy.see();lazy.up=1;
+{let off=false;try{off=localStorage.getItem('nt_lazy')==='0';}catch(e){}
+  if(off){lazy.load('T');lazy.load('N');}
+  const t0=performance.now(),tick=()=>{
+    if(lazy.asked.T&&lazy.asked.N)return;
+    const k=lazy.need(),el=performance.now()-t0;let ok=false;
+    try{const h=win(k).document.documentElement;ok=ready[k]&&!h.classList.contains('ntBoot');}catch(e){}
+    if(el>9000||(ok&&performance.now()-lazy.last>900&&++lazy.calm>=3)){lazy.load('T');lazy.load('N');return;}
+    if(!ok)lazy.calm=0;setTimeout(tick,250);};
+  setTimeout(tick,600);}
+
 }
 </script><script>
 /* 點擊回饋（12/20 Richard：所有互動都有動畫、按下去就感覺得到）：外框、學習（MIX A）、筆記三頁共用。
@@ -407,6 +522,51 @@ F.T.src='app-learn.html';F.N.src='app-notes.html';
       setTimeout(() => mo.disconnect(), 800);
     }
   }, { capture: true, passive: true });
+})();
+
+/* 平板的「返回」（手勢或返回鍵）：以前按下去整個 App 就退出，正在上的課也斷了。
+   改成先收起最上面那一層（視窗、選單、放大的圖、檔案頁），沒有東西可收時才問「再按一次離開」。
+   做法：碰過畫面後放一格假的瀏覽紀錄，返回時先吃掉那一格。外框和手機版共用，localStorage nt_back=0 關掉。 */
+(() => {
+  try { if (localStorage.getItem('nt_back') === '0') return; } catch (e) {}
+  const fr = () => [...document.querySelectorAll('iframe.fr')], me = () => (history.state || {}).ntBack === 1;
+  const live = () => fr().filter(e => getComputedStyle(e).pointerEvents !== 'none').map(e => e.contentWindow);
+  const arm = () => { if (!me()) try { history.pushState({ ntBack: 1 }, ''); } catch (e) {} };
+  const seen = e => { if (!e) return false; const b = e.getBoundingClientRect(); if (b.width < 4 || b.height < 4) return false; const w = e.ownerDocument.defaultView, x = b.left + b.width / 2, y = b.top + b.height / 2; if (x < 0 || y < 0 || x > w.innerWidth || y > w.innerHeight) return false; const h = e.ownerDocument.elementFromPoint(x, y); return !!h && (e === h || e.contains(h)); };
+  const X = '[aria-label^="關閉"],[aria-label^="收起視窗"],[data-a=x],#nfDlg.on [data-x="0"],#setx,#sclose,button.x';
+  /* 沒有叉叉的：點外面就收的選單、放大的圖 */
+  const tap = w => { w.document.body.dispatchEvent(new w.PointerEvent('pointerdown', { bubbles: true })); return true; };
+  const own = [
+    w => w.__ntLine && w.document.documentElement.classList.contains('lnM') && (w.__ntLine.more(false), true),
+    w => w.document.documentElement.classList.contains('lnO') && tap(w),
+    w => { const p = w.document.body.classList.contains('agmenu') && w.document.getElementById('agPlus'); return p && (p.click(), true); },
+    w => { const b = w.document.querySelector('#nfDlg.on.lnAt [data-x="0"]'); return b && (b.click(), true); },
+    w => w.document.querySelector('#v5Pop.open') && tap(w),
+    w => w.document.querySelector('#nqMoreM.on,#nqImgMenu.on,#nqPBM.on,#nqFind.on') && (w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), true),
+    w => { const L = w.__ntLine, t = L && L.st && L.st(); return t && (t.z ? (L.unzoom(), true) : t.sel >= 0 && (L.hide(), true)); }];
+  const shut = w => { let d; try { d = w.document; if (!d.body) return false; } catch (e) { return false; }
+    for (const f of own) try { if (f(w)) return true; } catch (e) {}
+    const b = [...d.querySelectorAll(X)].filter(seen).pop(); if (b) { b.click(); return true; }
+    const ai = d.querySelector('#nqAI[aria-pressed="true"]'); if (ai && !d.documentElement.classList.contains('nt-files')) { ai.click(); return true; }   /* 筆記的對話列 */
+    return false; };
+  let bye = null, last = 0;
+  const toast = () => { if (!bye) { bye = document.createElement('div'); bye.setAttribute('role', 'status'); bye.textContent = '再按一次返回就離開'; bye.style.cssText = 'position:fixed;z-index:2147483600;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 132px);translate:-50% 0;padding:13px 22px;border-radius:24px;background:rgba(38,34,28,.92);color:#fdf6e6;font:600 15px/1.4 "Noto Sans TC","PingFang TC",system-ui,sans-serif;box-shadow:0 12px 30px -10px rgba(40,28,8,.5);pointer-events:none;opacity:0;transition:opacity .25s ease'; document.body.append(bye); bye.offsetWidth; }
+    bye.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => { bye.style.opacity = 0; }, 2200); };
+  addEventListener('popstate', () => { if (me()) return;
+    const f = fr(), ws = live(); let done = shut(window);
+    for (const w of ws) if (!done) done = shut(w);
+    if (!done && f.length) { const b = document.getElementById('bFolder'); if (b && b.classList.contains('on')) { b.click(); done = true; } }
+    if (done) arm(); else toast(); });
+  /* 手機 APK 的返回鍵走 __pkBack：原本只認得設定和打字列，補上其他視窗 */
+  if (!fr().length) { const p = window.__pkBack; window.__pkBack = () => !!(p && p()) || shut(window); }
+  const hook = w => { esc(w); try { w.addEventListener('pointerdown', arm, { capture: true, passive: true }); } catch (e) {} };
+  /* 接鍵盤的平板：Esc 也收最上面那個視窗。先讓視窗自己的 Esc 處理，還開著才按它的叉叉；正在打字時不管 */
+  const top = w => [...w.document.querySelectorAll(X)].filter(seen).pop();
+  const esc = w => { try { w.addEventListener('keydown', e => { if (e.key !== 'Escape' || e.isComposing || e.repeat) return; const t = e.target; let b = top(w);
+    if (!b && w === window && fr().length) { for (const q of live()) if (shut(q)) return; return; }   /* 焦點還在外框：直接收裡面那一頁的 */
+    if (!b || t && t.matches && t.matches('input,textarea,[contenteditable]') && t.value !== '') return;
+    setTimeout(() => { if (b.isConnected && top(w) === b) b.click(); }, 140); }, true); } catch (e) {} };
+  hook(window); fr().forEach(e => e.addEventListener('load', () => hook(e.contentWindow)));
 })();
 
 </script>

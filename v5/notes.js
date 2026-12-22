@@ -31,8 +31,8 @@
     g.addEventListener('click', function (e) { e.stopPropagation(); try { parent.__v5Settings(); } catch (x) {} });
     h.appendChild(g); h.appendChild(b);
   };
-  new MutationObserver(function () { place(); }).observe(document.documentElement, { childList: true, subtree: false });
-  var t = setInterval(function () { place(); if (document.getElementById('v5Add')) clearInterval(t); }, 500);
+  /* #ntFiles 是加在 body 底下，原本看錯地方、靠每 0.5 秒檢查才補上 → 打開檔案頁半秒後整排鍵往左跳一下。現在它一出現就放好 */
+  var mo = new MutationObserver(function () { place(); if (document.getElementById('v5Add')) mo.disconnect(); }); mo.observe(document.body || document.documentElement, { childList: true }); place();
 })();
 
 /* 外框傳來的整個 App 配色 */
@@ -45,7 +45,7 @@ window.__v5Pal = function (P) {
     '--fill-h': P.dark ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.09)', '--accent': P.g2, '--on-accent': P.on, '--sheet': P.s1, '--field': P.bg, '--field-line': P.hair, '--thumb': P.s2, '--tint': P.g2 + '22' };
   for (var k in V) f.style.setProperty(k, V[k]);
 };
-(function () { var t = setInterval(function () { if (!document.getElementById('ntFiles')) return; clearInterval(t); try { var P = parent.__v5PalNow && parent.__v5PalNow(); if (P) window.__v5Pal(P); } catch (e) {} }, 400); })();
+(function () { var go = function () { if (!document.getElementById('ntFiles')) return false; try { var P = parent.__v5PalNow && parent.__v5PalNow(); if (P) window.__v5Pal(P); } catch (e) {} return true; }; if (go()) return; var o = new MutationObserver(function () { if (go()) o.disconnect(); }); o.observe(document.body || document.documentElement, { childList: true }); })();
 
 /* 外框傳來：左上「檔案｜學習｜筆記｜出題」膠囊在哪裡。放得下就把筆刷列接在膠囊右邊、整條置中（融合成一條）；
    放不下（直拿、並排）就把筆刷列放在膠囊下面一排、置中。外框只量一次寬度，動畫只動 transform／left。 */

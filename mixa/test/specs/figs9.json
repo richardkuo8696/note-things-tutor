@@ -1,0 +1,1 @@
+{"title":"專科圖 9","frames":[{"say":"四變數真值表","show":{"p0":{"kind":"truth_table","expr":"F=AB'+CD"}}},{"say":"命題真假","show":{"p1":{"kind":"truth_table","expr":"p->q","tf":true}}}]}

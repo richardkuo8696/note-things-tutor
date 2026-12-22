@@ -22,7 +22,11 @@
   const st = document.createElement('style'); st.id = 'mixaMotion';
   /* 3. 按鈕狀態漸變：:where() 是零優先權，有寫 transition 的元件維持自己的 */
   st.textContent = ':where(button,[role=button],[role=switch],[role=tab],.pill,.chip){transition:background-color .2s ease,color .2s ease,border-color .2s ease,box-shadow .2s ease,opacity .2s ease,scale .08s ease}' +
-    ':where(input,select,textarea){transition:border-color .2s ease,box-shadow .2s ease,background-color .2s ease}';
+    ':where(input,select,textarea){transition:border-color .2s ease,box-shadow .2s ease,background-color .2s ease}' +
+    /* 看不見（已經淡出）的思考點、狀態點、語音波紋先停住，不要在背後一直動、耗電 */
+    '#triThink:not(.on) i,#gst:not(.show) i,html.lnS #vbtn .v15wv i,html.lnS #vbtn .uxR::before,html.lnS #vbtn .uxR::after{animation-play-state:paused!important}' +
+    /* 語音鍵淡出後，裡面九根音條只剩「給聲音線讀音量」的用途：不用再補間，不然每一格都要重算 */
+    'html.lnS #vbtn .v15wv i{transition:none!important}';
   (document.head || document.documentElement).appendChild(st);
 
   const vis = e => { if (!e.isConnected) return false; const s = getComputedStyle(e); return s.display !== 'none' && s.visibility !== 'hidden' && e.getClientRects().length > 0; };
@@ -69,7 +73,7 @@
     'font', 'letter-spacing', 'line-height', 'text-align', 'white-space', 'box-shadow', 'opacity', 'transform', 'translate', 'scale', 'flex-direction', 'align-items', 'justify-content', 'gap',
     'flex', 'grid-template-columns', 'grid-template-rows', 'place-items', 'overflow', 'z-index', 'fill', 'stroke', 'stroke-width', 'object-fit', 'vertical-align', 'text-overflow', 'backdrop-filter', 'outline'];
   function ghost(e, parent, next) {
-    if (RM() || !parent || !parent.isConnected) return;
+    if (RM() || !parent || !parent.isConnected || (e.classList && e.classList.contains('lnG'))) return;   /* 首頁題目自己會排，不留影子（並排切換時會疊在新的線上） */
     if (e.querySelector && e.querySelector('iframe,video,audio,canvas')) return;
     const all = [e, ...e.querySelectorAll('*')]; if (all.length > 160) return;
     const r = e.getBoundingClientRect(); if (!r.width || !r.height) return;
@@ -106,41 +110,63 @@
       for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) if (shown.has(a) && performance.now() - (at.get(a) || 0) < 60) { shown.add(e); return; }
       shown.add(e); enter(e); }
   }
-  /* 藏起來：用 attributeOldValue 把舊的 class／style 放回去一瞬間拍快照，再改回新的（同一個微任務內，畫面不會閃、程式看到的結果不變） */
-  function hid(e, attr, old) {
-    if (!shown.has(e)) return; shown.delete(e); e.querySelectorAll('*').forEach(c => shown.delete(c));
-    if (skip(e) || busy || !e.isConnected) return;
-    const cur = e.getAttribute(attr);
+  /* 藏起來的：用 attributeOldValue 把舊的 class／style 放回去；被移除的：放回原位。拍完快照再改回新的
+     （同一個微任務內，畫面不會閃、程式看到的結果不變）。
+     整批一起放回去、一起量、再一起復原：以前一個一個來，每個都要重算整頁樣式一次，按麥克風時十幾個東西一起退場就卡住 */
+  const forget = e => { shown.delete(e); e.querySelectorAll('*').forEach(c => shown.delete(c)); };
+  function leave(hidden, removed) {
+    const H = [], G = [];
+    for (const [e, attr, old] of hidden) { if (!shown.has(e)) continue; forget(e); if (!skip(e) && e.isConnected) H.push({ e, attr, old, cur: e.getAttribute(attr) }); }
+    for (const [n, parent, next] of removed) { if (!(n instanceof HTMLElement) || !shown.has(n)) continue; forget(n);
+      if (parent && parent.isConnected && !n.isConnected && !n.querySelector('iframe,video,audio,canvas')) G.push({ n, parent, next }); }
+    if (!H.length && !G.length) return;
+    const put = (e, attr, v) => v === null ? e.removeAttribute(attr) : e.setAttribute(attr, v);
     busy = true;
-    try { old === null ? e.removeAttribute(attr) : e.setAttribute(attr, old);
-      if (vis(e) && area(e) >= 900) ghost(e, e.parentNode, e.nextSibling); }
-    catch (x) {} finally { cur === null ? e.removeAttribute(attr) : e.setAttribute(attr, cur); busy = false; }
+    try {
+      for (const x of H) put(x.e, x.attr, x.old);
+      for (const x of G.slice().reverse()) if (!x.n.isConnected) x.parent.insertBefore(x.n, x.next && x.next.parentNode === x.parent ? x.next : null);
+      const L = [...H.map(x => [x.e, x.e.parentNode, x.e.nextSibling]), ...G.map(x => [x.n, x.parent, x.next])].filter(x => !skip(x[0]) && vis(x[0]) && area(x[0]) >= 900);
+      for (const x of L) try { ghost(...x); } catch (e) {}
+    } catch (e) {} finally {
+      for (const x of G) try { x.n.remove(); } catch (e) {}
+      for (const x of H) put(x.e, x.attr, x.cur);
+      busy = false;
+    }
   }
-  /* 被移除：同樣的方法，先放回原位拍快照再拿掉 */
-  function gone(n, parent, next) {
-    if (!(n instanceof HTMLElement) || !shown.has(n)) return; shown.delete(n); n.querySelectorAll('*').forEach(c => shown.delete(c));
-    if (busy || !parent || !parent.isConnected || n.isConnected || skip(n)) return;
-    if (n.querySelector('iframe,video,audio,canvas')) return;
-    busy = true;
-    try { parent.insertBefore(n, next && next.parentNode === parent ? next : null); if (vis(n) && area(n) >= 900) ghost(n, parent, next); }
-    catch (x) {} finally { try { n.remove(); } catch (x) {} busy = false; }
+  /* 改大小（並排進出、轉向）時十幾個元件一起換位置，每一批都強迫重算整頁樣式，並排動畫就卡住。
+     這段時間不做進退場（外框自己有整頁的過渡），停下來再一次補記「誰現在看得見」 */
+  let quietTo = 0, late = new Set(), lateT = 0;
+  addEventListener('resize', () => { quietTo = performance.now() + 900; }, true);
+  function catchUp() { lateT = 0; const L = late; late = new Set(); L.forEach(e => { if (!(e instanceof HTMLElement) || !e.isConnected || skip(e)) return; if (floating(e)) vis(e) ? shown.add(e) : shown.delete(e); for (const c of e.children) if (floating(c) && !skip(c) && vis(c)) shown.add(c); }); }
+  /* 進場檢查集中到下一格畫出來之前做一次。以前每一批變動都當場量一次整頁樣式，
+     老師換圖時一格裡重算好幾次（慢 4 倍時單次卡 0.14 秒）；晚到同一格內做，畫面看到的一樣 */
+  let soon = new Set(), opened = new Set(), soonT = 0;
+  function settle() {
+    soonT = 0; const A = soon, O = opened; soon = new Set(); opened = new Set();
+    if (performance.now() < quietTo) { A.forEach(n => late.add(n)); O.forEach(n => late.add(n)); if (!lateT) lateT = setTimeout(catchUp, 1000); return; }
+    A.forEach(n => { if (n.isConnected) look(n); });
+    O.forEach(e => { if (!e.isConnected) return; look(e);
+      /* 父層一打開，裡面浮著的子元件（例如遮罩裡的卡片）也算進來 */
+      if (vis(e)) for (const c of e.children) if (c instanceof HTMLElement && !shown.has(c) && floating(c) && vis(c)) shown.add(c); });
   }
   const mo = new MutationObserver(ms => {
     if (busy) return;
-    const seen = new Set();
+    if (performance.now() < quietTo) { for (const m of ms) { late.add(m.target); m.addedNodes.forEach(n => late.add(n)); } if (!lateT) lateT = setTimeout(catchUp, 1000); return; }
+    const seen = new Map(), removed = [];
     for (const m of ms) {
-      if (m.type !== 'childList') { if (seen.has(m.target)) continue; seen.add(m.target); }
       if (m.type === 'childList') {
-        m.removedNodes.forEach(n => { if (n instanceof HTMLElement) { gone(n, m.target, m.nextSibling); } });
-        m.addedNodes.forEach(n => { if (n instanceof HTMLElement && n.dataset.moGhost !== '1') look(n); });
-      } else {
-        const e = m.target; if (!(e instanceof HTMLElement) || e.dataset.moGhost === '1') continue;
-        if (shown.has(e) && !vis(e)) hid(e, m.attributeName, m.oldValue);
-        else look(e);
-        /* 父層一打開，裡面浮著的子元件（例如遮罩裡的卡片）也算進來 */
-        if (vis(e)) for (const c of e.children) if (c instanceof HTMLElement && !shown.has(c) && floating(c) && vis(c)) shown.add(c);
-      }
+        m.removedNodes.forEach(n => { if (n instanceof HTMLElement) removed.push([n, m.target, m.nextSibling]); });
+        m.addedNodes.forEach(n => { if (n instanceof HTMLElement && n.dataset.moGhost !== '1') soon.add(n); });
+      } else if (!seen.has(m.target)) seen.set(m.target, m);
     }
+    const hidden = [];
+    for (const [e, m] of seen) {
+      if (!(e instanceof HTMLElement) || e.dataset.moGhost === '1') continue;
+      if (shown.has(e) && !vis(e)) hidden.push([e, m.attributeName, m.oldValue]);
+      else if (!(e.closest && e.closest(SKIP_IN))) opened.add(e);
+    }
+    leave(hidden, removed);
+    if ((soon.size || opened.size) && !soonT) soonT = document.hidden ? setTimeout(settle, 30) : requestAnimationFrame(settle);
     mo.takeRecords();   // 我們自己放回去又拿掉造成的紀錄丟掉
   });
   function boot() {
@@ -148,5 +174,8 @@
     document.querySelectorAll('body *').forEach(e => { if (e instanceof HTMLElement && floating(e) && vis(e)) shown.add(e); });
     mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ['class', 'style', 'hidden', 'open'] });
   }
-  if (document.body) setTimeout(boot, 0); else document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 0));
+  /* 開啟時整頁還蓋著（html.ntBoot），十幾支程式輪流加元件，每一批都要重算整頁樣式才知道有沒有浮出來 → 平板開啟多花約 0.7 秒，卻沒人看得到。
+     等開啟畫面淡入後才開始盯。 */
+  const wait = () => document.documentElement.classList.contains('ntBoot') && performance.now() < 9000 ? setTimeout(wait, 120) : boot();
+  if (document.body) setTimeout(wait, 0); else document.addEventListener('DOMContentLoaded', () => setTimeout(wait, 0));
 })();

@@ -1,0 +1,61 @@
+{
+ "開課": {
+  "s-other": 1,
+  "warm": 1,
+  "sbdraw": 1,
+  "h-topic": 1,
+  "h-kt": 1
+ },
+ "回答一題": {
+  "s-other": 1,
+  "warm": 1,
+  "sbdraw": 2,
+  "h-topic": 2,
+  "h-kt": 2
+ },
+ "老師只說話不畫圖": {
+  "s-other": 1,
+  "warm": 1,
+  "sbdraw": 2,
+  "h-topic": 1,
+  "brain": 2,
+  "h-kt": 1
+ },
+ "只說話不畫圖_安靜": {
+  "s-other": 1,
+  "warm": 1,
+  "sbdraw": 2,
+  "h-topic": 1,
+  "brain": 7,
+  "h-kt": 6
+ },
+ "老師用工具畫圖": {
+  "s-other": 1,
+  "warm": 1,
+  "sbdraw": 2,
+  "h-topic": 2,
+  "h-kt": 2
+ },
+ "插話": {
+  "s-other": 1,
+  "warm": 1,
+  "sbdraw": 2,
+  "h-topic": 2,
+  "h-kt": 2
+ },
+ "沒人回答二十秒": {
+  "s-other": 1,
+  "warm": 1,
+  "sbdraw": 1,
+  "h-topic": 1,
+  "h-kt": 1
+ },
+ "打字上課": {
+  "s-other": 1,
+  "warm": 1,
+  "sbdraw": 1,
+  "h-topic": 1,
+  "h-kt": 1,
+  "h-other": 1
+ }
+}

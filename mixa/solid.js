@@ -64,10 +64,22 @@
     const thetas = [...Array(K + 1)].map((_, i) => th0 + (spin ? i * 2 * Math.PI / K : 0));
     const base = p.color && /^#/.test(String(p.color)) ? String(p.color) : ['#5b8def', '#3fb07a', '#f0a33a', '#9a72d8', '#2fb2c4', '#e2665a'][[...nm].reduce((s, ch) => s + ch.charCodeAt(0), 0) % 6];
     const sv = el('svg', {}); if (dk) sv.classList.add('realc');
+    /* 旋轉體（球、圓柱、圓錐、圓台）怎麼轉都長一樣：直接畫光滑曲面＋漸層，不用幾十個小面逐格動畫（12/22：球一次凍住畫面 1 秒以上，面跟面之間還有接縫） */
+    const RV = kind === 'sphere' || M.F.some(f => f.s) && /^(cylinder|cone|frustum)$/.test(kind);
+    if (RV) { const g = el('g', { 'data-k': 'sd:m', class: 'artc' }, sv), df = el('defs', {}, g), id = 'sr' + Math.random().toString(36).slice(2, 7), grad = (t, at, S) => { const q = el(t, { id: id + t[0], ...at }, df); S.forEach(([o, c]) => el('stop', { offset: o, 'stop-color': c }, q)); return `url(#${id}${t[0]})`; }, ed0 = dk ? '#dfe3ea' : shade(base, -.42), f1 = v => +v.toFixed(1);
+      const y0 = Math.min(...M.V.map(v => v[1])), y1 = Math.max(...M.V.map(v => v[1])), line = (d, hid) => el('path', { d, fill: 'none', stroke: ed0, 'stroke-width': hid ? 1.6 : 2.6, 'stroke-linecap': 'round', 'stroke-dasharray': hid ? '6 6' : null, opacity: hid ? .5 : 1 }, g), half = (y, q, front) => { const rx = q * Sc, ry = q * spn * Sc, cy = -y * cp * Sc; return `M${f1(-rx)},${f1(cy)} A${f1(rx)},${f1(ry)} 0 0 ${front ? 0 : 1} ${f1(rx)},${f1(cy)}`; };
+      const secR = Y => kind === 'sphere' ? Math.sqrt(Math.max(0, r * r - Y * Y)) : kind === 'cylinder' ? r : r + ((kind === 'cone' ? 0 : r2) - r) * (Y - y0) / (y1 - y0);
+      if (kind === 'sphere') { const R0 = r * Sc; el('circle', { cx: 0, cy: 0, r: R0, fill: grad('radialGradient', { cx: '36%', cy: '30%', r: '78%' }, [[0, shade(base, .62)], [.35, shade(base, .2)], [.75, shade(base, -.08)], [1, shade(base, -.34)]]), 'fill-opacity': .92 }, g); line(half(0, r, 0), 1); line(half(0, r, 1)); el('ellipse', { cx: -R0 * .36, cy: -R0 * .44, rx: R0 * .2, ry: R0 * .12, fill: '#fff', opacity: .3, transform: `rotate(-32 ${f1(-R0 * .36)} ${f1(-R0 * .44)})` }, g); }
+      else { const rt = kind === 'cone' ? 0 : kind === 'cylinder' ? r : r2, D = (y1 - y0) * cp / Math.max(spn, 1e-6), sf = Math.max(-1, Math.min(1, (r - rt) / D)), cf = Math.sqrt(1 - sf * sf), P3 = (q, y, sg) => [sg * q * cf * Sc, (-y * cp - q * spn * sf) * Sc], bl = P3(r, y0, -1), br = P3(r, y0, 1), tl = P3(rt, y1, -1), tr = P3(rt, y1, 1), ry = r * spn * Sc;
+        const side = grad('linearGradient', { x1: 0, x2: 1, y1: 0, y2: 0 }, [[0, shade(base, -.12)], [.28, shade(base, .42)], [.6, shade(base, .04)], [1, shade(base, -.3)]]);
+        el('path', { d: `M${f1(tl[0])},${f1(tl[1])} L${f1(bl[0])},${f1(bl[1])} A${f1(r * Sc)},${f1(ry)} 0 1 0 ${f1(br[0])},${f1(br[1])} L${f1(tr[0])},${f1(tr[1])}${rt ? ` A${f1(rt * Sc)},${f1(rt * spn * Sc)} 0 0 1 ${f1(tl[0])},${f1(tl[1])}` : ''} Z`, fill: side, 'fill-opacity': .92 }, g);
+        if (rt) el('ellipse', { cx: 0, cy: f1(-y1 * cp * Sc), rx: f1(rt * Sc), ry: f1(rt * spn * Sc), fill: shade(base, .5), stroke: ed0, 'stroke-width': 2.6 }, g);
+        line(half(y0, r, 0), 1); line(half(y0, r, 1)); line(`M${f1(tl[0])},${f1(tl[1])} L${f1(bl[0])},${f1(bl[1])}`); line(`M${f1(tr[0])},${f1(tr[1])} L${f1(br[0])},${f1(br[1])}`); }
+      if (p.section != null && p.section !== false) { const fr = p.section === true ? .5 : Math.max(.02, Math.min(.98, num(p.section))), Y = y0 + (y1 - y0) * (isFinite(fr) ? fr : .5), q = secR(Y); el('ellipse', { cx: 0, cy: f1(-Y * cp * Sc), rx: f1(q * Sc), ry: f1(q * spn * Sc), fill: ACC, 'fill-opacity': .38, stroke: ACC, 'stroke-width': 2.4 }, g); } }
     const stage = spin ? live(sv, 'sd') : el('g', { 'data-k': 'sd:m' }, sv);
     const A = (node, attr, vals, disc) => { if (!spin) return; if (vals.every(v => v === vals[0])) { node.setAttribute(attr, vals[0]); return; } anim(node, { attributeName: attr, values: vals.join(';'), dur: PER + 's', calcMode: disc ? 'discrete' : 'linear' }); };
-    const VK = thetas.map(t => M.V.map(v => rotY(v, t))), PK = VK.map(Vs => Vs.map(proj));
-    const FN = M.F.map(f => normal(M, f)), visK = thetas.map(t => FN.map(N => dot(rotY(N, t), fwd) > 1e-4));
+    const VK = (RV ? [thetas[0]] : thetas).map(t => M.V.map(v => rotY(v, t))), PK = VK.map(Vs => Vs.map(proj));
+    if (!RV) { const FN = M.F.map(f => normal(M, f)), visK = thetas.map(t => FN.map(N => dot(rotY(N, t), fwd) > 1e-4));
     /* 稜：兩個相鄰面；平滑面之間只在輪廓（一面看得到、一面看不到）時畫 */
     const EM = new Map(); M.F.forEach((f, fi) => f.v.forEach((q, i) => { const w = f.v[(i + 1) % f.v.length], k = q < w ? q + '_' + w : w + '_' + q; if (!EM.has(k)) EM.set(k, { a: Math.min(q, w), b: Math.max(q, w), f: [] }); EM.get(k).f.push(fi); }));
     const E = [...EM.values()];
@@ -75,15 +87,15 @@
     const segD = (e, k) => 'M' + P2(...PK[k][e.a]) + 'L' + P2(...PK[k][e.b]);
     const gH = el('g', {}, stage), gF = el('g', {}, stage), gV = el('g', {}, stage);
     const lw = 2.6, ec = dk ? '#dfe3ea' : '#2b2f36';
-    E.forEach(e => { const st = thetas.map((_, k) => shown(e, k)); if (st.every(s => s === 'n')) return; const ds = thetas.map((_, k) => segD(e, k));
+    for (const e of E) { { const w = SB.yld && SB.yld(); if (w) await w; } const st = thetas.map((_, k) => shown(e, k)); if (st.every(s => s === 'n')) continue; const ds = thetas.map((_, k) => segD(e, k));
       if (st.some(s => s === 'h')) { const ph = el('path', { d: ds[0], stroke: ec, 'stroke-width': 1.6, 'stroke-dasharray': '6 5', opacity: st[0] === 'h' ? .55 : 0, fill: 'none' }, gH); A(ph, 'd', ds); A(ph, 'opacity', st.map(s => s === 'h' ? .55 : 0), 1); }
-      if (st.some(s => s === 'v')) { const pv = el('path', { d: ds[0], stroke: ec, 'stroke-width': lw, 'stroke-linecap': 'round', opacity: st[0] === 'v' ? 1 : 0, fill: 'none' }, gV); A(pv, 'd', ds); A(pv, 'opacity', st.map(s => s === 'v' ? 1 : 0), 1); } });
+      if (st.some(s => s === 'v')) { const pv = el('path', { d: ds[0], stroke: ec, 'stroke-width': lw, 'stroke-linecap': 'round', opacity: st[0] === 'v' ? 1 : 0, fill: 'none' }, gV); A(pv, 'd', ds); A(pv, 'opacity', st.map(s => s === 'v' ? 1 : 0), 1); } }
     M.F.forEach((f, fi) => { const vv = thetas.map((_, k) => visK[k][fi]); if (!vv.some(Boolean)) return; const ds = thetas.map((_, k) => 'M' + f.v.map(q => P2(...PK[k][q])).join('L') + 'Z'), fl = thetas.map(t => shade(base, Math.max(-.28, Math.min(.22, (dot(rotY(FN[fi], t), LIGHT) - .4) * .5))));
       const pf = el('path', { d: ds[0], fill: fl[0], 'fill-opacity': .78, stroke: f.s ? fl[0] : 'none', 'stroke-width': f.s ? .8 : 0, 'stroke-linejoin': 'round', opacity: vv[0] ? 1 : 0 }, gF); A(pf, 'd', ds); A(pf, 'fill', fl); if (f.s) A(pf, 'stroke', fl); A(pf, 'opacity', vv.map(v => v ? 1 : 0), 1); });
     /* 截面：水平面 y = 高度比例（0 底、1 頂） */
     if (p.section != null && p.section !== false) { const ys = M.V.map(v => v[1]), y0 = Math.min(...ys), y1 = Math.max(...ys), fr = p.section === true ? .5 : Math.max(.02, Math.min(.98, num(p.section))), Y = y0 + (y1 - y0) * (isFinite(fr) ? fr : .5);
       const pts = []; E.forEach(e => { const A3 = M.V[e.a], B3 = M.V[e.b]; if ((A3[1] - Y) * (B3[1] - Y) < 0) { const t = (Y - A3[1]) / (B3[1] - A3[1]); pts.push([A3[0] + (B3[0] - A3[0]) * t, Y, A3[2] + (B3[2] - A3[2]) * t]); } });
-      if (pts.length >= 3) { pts.sort((u, v) => Math.atan2(u[2], u[0]) - Math.atan2(v[2], v[0])); const ds = thetas.map(t => 'M' + pts.map(q => P2(...proj(rotY(q, t)))).join('L') + 'Z'); const ps = el('path', { d: ds[0], fill: ACC, 'fill-opacity': .32, stroke: ACC, 'stroke-width': 2.4, 'stroke-linejoin': 'round' }, gV); A(ps, 'd', ds); } }
+      if (pts.length >= 3) { pts.sort((u, v) => Math.atan2(u[2], u[0]) - Math.atan2(v[2], v[0])); const ds = thetas.map(t => 'M' + pts.map(q => P2(...proj(rotY(q, t)))).join('L') + 'Z'); const ps = el('path', { d: ds[0], fill: ACC, 'fill-opacity': .32, stroke: ACC, 'stroke-width': 2.4, 'stroke-linejoin': 'round' }, gV); A(ps, 'd', ds); } } }
     /* 尺寸標示：沿某條稜或半徑，跟著轉 */
     const marks = []; let hDim = ''; const lab = (P, Q, t, off) => marks.push({ P, Q, t, off });
     const Ys = M.V.map(v => v[1]), yb = Math.min(...Ys), yt = Math.max(...Ys);
@@ -91,7 +103,7 @@
       if (kind === 'cube' || kind === 'cuboid') { const [aa, bb, cc] = kind === 'cube' ? [a, a, a] : [a, b, c]; lab([-aa / 2, -bb / 2, cc / 2], [aa / 2, -bb / 2, cc / 2], (p.la || fmt(aa)) + U, [0, 26]); if (kind === 'cuboid') { lab([aa / 2, -bb / 2, cc / 2], [aa / 2, bb / 2, cc / 2], (p.lb || fmt(bb)) + U, [30, 0]); lab([aa / 2, -bb / 2, cc / 2], [aa / 2, -bb / 2, -cc / 2], (p.lc || fmt(cc)) + U, [26, 14]); } }
       else if (kind === 'cylinder' || kind === 'cone' || kind === 'frustum') { lab([0, yb, 0], [r, yb, 0], 'r = ' + fmt(r) + U, [0, 22]); hDim = 'h = ' + fmt(h) + U; }
       else if (kind === 'sphere') { lab([0, 0, 0], [r, 0, 0], 'r = ' + fmt(r) + U, [0, -14]); }
-      else if (kind === 'pyramid' || kind === 'prism') hDim = 'h = ' + fmt(h) + U; }
+      else if (kind === 'pyramid' || kind === 'prism') { hDim = 'h = ' + fmt(h) + U; if (num(p.a || p.side || p.edge || p.l || p.length) > 0) { const Bv = M.V.filter(v => Math.abs(v[1] - yb) < 1e-6), e = Bv.map((v, i) => [v, Bv[(i + 1) % Bv.length]]).filter(([u, w]) => Math.abs(Math.hypot(u[0] - w[0], u[2] - w[2]) - a) < 1e-3).sort((s, t) => t[0][2] + t[1][2] - s[0][2] - s[1][2])[0]; if (e) lab(e[0], e[1], 'a = ' + fmt(a) + U, [0, 26]); } } }
     if (marks.length) { const gM = el('g', {}, stage); marks.forEach((m, i) => { const ds = thetas.map(t => 'M' + P2(...proj(rotY(m.P, t))) + 'L' + P2(...proj(rotY(m.Q, t)))); const pm = el('path', { d: ds[0], stroke: ACC, 'stroke-width': 2.6, 'stroke-dasharray': m.P[0] === 0 && m.P[2] === 0 ? '7 5' : 'none', fill: 'none' }, gM); A(pm, 'd', ds);
         const xs = thetas.map(t => { const u = proj(rotY(m.P, t)), w = proj(rotY(m.Q, t)); const mx0 = (u[0] + w[0]) / 2, my0 = (u[1] + w[1]) / 2, L = Math.hypot(mx0, my0); /* 往外推（離開立體中心），轉到哪都不壓在面上 */ return L > 20 ? [mx0 + mx0 / L * 30, my0 + my0 / L * 24 + 6] : [mx0 + m.off[0], my0 + m.off[1] + 6]; });
         const tt = el('text', { x: xs[0][0].toFixed(1), y: xs[0][1].toFixed(1), 'font-size': 18, 'font-weight': 700, fill: ACC, 'text-anchor': 'middle', 'paint-order': 'stroke', stroke: dk ? '#1c1c1f' : '#fff', 'stroke-width': 4 }, gM); tt.textContent = m.t; if (spin) { tt.setAttribute('visibility', 'hidden'); el('set', { attributeName: 'visibility', to: 'visible', begin: '0s', fill: 'freeze' }, tt); }   /* 跟著轉的字：版面檢查不要去搬它（搬了會留下引線） */ A(tt, 'x', xs.map(q => q[0].toFixed(1))); A(tt, 'y', xs.map(q => q[1].toFixed(1))); }); }
@@ -123,7 +135,7 @@
       if (kind === 'cube') F = [`V = a³ = ${fmt(a ** 3)}${u3}`, `表面積 = 6a² = ${fmt(6 * a * a)}${u2}`];
       else if (kind === 'cuboid') F = [`V = abc = ${fmt(a * b * c)}${u3}`, `表面積 = 2(ab+bc+ca) = ${fmt(2 * (a * b + b * c + c * a))}${u2}`];
       else if (kind === 'cylinder') F = [`V = πr²h = ${fmt(r * r * h)}π ≈ ${fmt(pi * r * r * h)}${u3}`, `表面積 = 2πr² + 2πrh ≈ ${fmt(2 * pi * r * r + 2 * pi * r * h)}${u2}`];
-      else if (kind === 'cone') F = [`V = ⅓πr²h ≈ ${fmt(pi * r * r * h / 3)}${u3}`, `母線 l = √(r²+h²) ≈ ${fmt(Math.hypot(r, h))}${U}`, `表面積 = πr² + πrl ≈ ${fmt(pi * r * r + pi * r * Math.hypot(r, h))}${u2}`];
+      else if (kind === 'cone') F = [`V = ⅓πr²h ≈ ${fmt(pi * r * r * h / 3)}${u3}`, `母線 l = √(r²+h²) ${Number.isInteger(Math.hypot(r, h)) ? '=' : '≈'} ${fmt(Math.hypot(r, h))}${U}`, `表面積 = πr² + πrl ≈ ${fmt(pi * r * r + pi * r * Math.hypot(r, h))}${u2}`];
       else if (kind === 'sphere') F = [`V = ⁴⁄₃πr³ ≈ ${fmt(4 / 3 * pi * r ** 3)}${u3}`, `表面積 = 4πr² ≈ ${fmt(4 * pi * r * r)}${u2}`];
       else if (kind === 'prism' || kind === 'pyramid') { const Ab = ngon * a * a / (4 * Math.tan(pi / ngon)); F = kind === 'prism' ? [`V = 底面積 × h ≈ ${fmt(Ab * h)}${u3}`] : [`V = ⅓ × 底面積 × h ≈ ${fmt(Ab * h / 3)}${u3}`]; }
       else if (kind === 'frustum') F = [`V = ⅓πh(R² + Rr + r²) ≈ ${fmt(pi * h * (r * r + r * r2 + r2 * r2) / 3)}${u3}`];
@@ -150,18 +162,22 @@
     const ctr = [a / 2, b / 2, c / 2], big = Math.max(a + 2 * b, c + 2 * b + c), Sc = (AW() < 700 ? 230 : 300) / big;
     const proj = v => { const w = sub(v, ctr); return [dot(w, cam.r) * Sc, -dot(w, cam.u) * Sc]; };
     const sv = el('svg', {}); if (dk) sv.classList.add('realc');
-    const draw = (par, phi, noLab, onlyLab) => { const F = faces(phi).map(f => { const cen = f.pts.reduce((s0, v) => [s0[0] + v[0] / 4, s0[1] + v[1] / 4, s0[2] + v[2] / 4], [0, 0, 0]); let N = nz(cross(sub(f.pts[1], f.pts[0]), sub(f.pts[3], f.pts[0]))); return { ...f, cen, N, d: dot(sub(cen, ctr), cam.f) }; }).sort((x, y) => x.d - y.d);
-      F.forEach(f => { const fac = dot(f.N, cam.f), outside = f.i === 0 ? -1 : 1; const front = fac * outside < 0 ? .0 : -.22; const c0 = shade(COL[f.i], Math.abs(fac) < .05 ? -.1 : front - (1 - Math.abs(fac)) * .12);
-        const pts = f.pts.map(proj); if (!onlyLab) el('path', { d: 'M' + pts.map(q => P2(...q)).join('L') + 'Z', fill: c0, stroke: '#2b2f36', 'stroke-width': 2, 'stroke-linejoin': 'round', 'fill-opacity': .96 }, par);
-        if (!noLab && L6[f.i] && Math.abs(fac) > .25) { const m = proj(f.cen); const t = el('text', { x: m[0].toFixed(1), y: (m[1] + 7).toFixed(1), 'font-size': 19, 'font-weight': 700, fill: '#2b2f36', 'text-anchor': 'middle' }, par); t.textContent = L6[f.i]; } }); };
-    /* 時間軸：攤平停 1.2s → 摺 2.6s → 停 1.6s → 攤開 1.6s */
-    const H0 = 1.2, TF = 2.6, H1 = 1.6, TU = 1.6, TOT = H0 + TF + H1 + TU, KF = 18, KU = 12, ez = x => x < .5 ? 2 * x * x : 1 - 2 * (1 - x) * (1 - x);
-    const still = el('g', { 'data-k': 'fd:flat' }, sv); draw(still, 0, 1);   /* 字放在動畫層：靜態層的字會被重疊檢查推出面外 */
-    const lv = live(sv, 'fd'), win = (t0, t1, node) => { const A0 = t0 / TOT, B0 = t1 / TOT, KT = ['0'], VV = ['hidden']; if (A0 > 0) { KT.push(A0.toFixed(5)); VV.push('visible'); } else VV[0] = 'visible'; if (B0 < 1) { KT.push(B0.toFixed(5)); VV.push('hidden'); }
-      el('animate', { attributeName: 'visibility', values: VV.join(';'), keyTimes: KT.join(';'), dur: TOT + 's', calcMode: 'discrete', repeatCount: 'indefinite' }, node); };
-    win(0, H0, still); { const gl = el('g', { visibility: 'hidden' }, lv); draw(gl, 0, 0, 1); win(0, H0, gl); }
-    for (let i = 1; i <= KF; i++) { const g = el('g', { visibility: 'hidden' }, lv); draw(g, ez(i / KF) * Math.PI / 2); const t0 = H0 + TF * (i - 1) / KF; win(t0, i === KF ? H0 + TF + H1 : t0 + TF / KF, g); }
-    for (let i = 1; i <= KU; i++) { const g = el('g', { visibility: 'hidden' }, lv); draw(g, (1 - ez(i / KU)) * Math.PI / 2); const t0 = H0 + TF + H1 + TU * (i - 1) / KU; win(t0, i === KU ? TOT : t0 + TU / KU, g); }
+    const look = phi => faces(phi).map(f => { const cen = f.pts.reduce((s0, v) => [s0[0] + v[0] / 4, s0[1] + v[1] / 4, s0[2] + v[2] / 4], [0, 0, 0]), N = nz(cross(sub(f.pts[1], f.pts[0]), sub(f.pts[3], f.pts[0])));
+      const fac = dot(N, cam.f), outside = f.i === 0 ? -1 : 1, front = fac * outside < 0 ? .0 : -.22, m = proj(cen);
+      return { i: f.i, z: dot(sub(cen, ctr), cam.f), d: 'M' + f.pts.map(proj).map(q => P2(...q)).join('L') + 'Z', c: shade(COL[f.i], Math.abs(fac) < .05 ? -.1 : front - (1 - Math.abs(fac)) * .12), x: m[0].toFixed(1), y: (m[1] + 7).toFixed(1), on: Math.abs(fac) > .25 }; });
+    /* 時間軸：攤平停 1.2s → 摺 2.6s → 停 1.6s → 攤開 1.6s。
+       12/22：以前是 30 張定格輪流顯示（一秒 7 張，看起來一頓一頓，又有一千多個字疊在一起拖慢重疊檢查）→ 改成六個面自己連續變形 */
+    const H0 = 1.2, TF = 2.6, H1 = 1.6, TU = 1.6, TOT = H0 + TF + H1 + TU, KF = 26, KU = 18, ez = x => x < .5 ? 2 * x * x : 1 - 2 * (1 - x) * (1 - x), KY = [[0, 0]];
+    for (let i = 0; i <= KF; i++) KY.push([H0 + TF * i / KF, ez(i / KF) * Math.PI / 2]); for (let i = 0; i <= KU; i++) KY.push([H0 + TF + H1 + TU * i / KU, (1 - ez(i / KU)) * Math.PI / 2]);
+    const FS = KY.map(k => look(k[1])), KT = KY.map(k => Math.min(1, k[0] / TOT).toFixed(5)).join(';'), OD = FS.map(F => F.slice().sort((x, y) => x.z - y.z).map(f => f.i).join(''));
+    const still = el('g', { 'data-k': 'fd:flat' }, sv), lv = live(sv, 'fd');
+    const an = (node, attr, vals, mode) => { if (vals.every(v => v === vals[0])) { node.setAttribute(attr, vals[0]); return; } el('animate', { attributeName: attr, values: vals.join(';'), keyTimes: KT, dur: TOT + 's', calcMode: mode || 'linear', repeatCount: 'indefinite' }, node); };
+    /* 誰在前面會隨角度變：前後順序相同的一段共用一組，換順序時才換下一組 */
+    const runs = []; OD.forEach((o, k) => { const r = runs[runs.length - 1]; if (r && r.o === o) r.b = k; else runs.push({ o, a: k, b: k }); });
+    runs.forEach((r, ri) => { const g = el('g', ri ? { visibility: 'hidden' } : {}, lv), t0 = KY[r.a][0] / TOT, t1 = ri + 1 < runs.length ? KY[runs[ri + 1].a][0] / TOT : 1;
+      if (runs.length > 1) { const T0 = ['0'], V0 = [t0 > 0 ? 'hidden' : 'visible']; if (t0 > 0) { T0.push(t0.toFixed(5)); V0.push('visible'); } if (t1 < 1) { T0.push(t1.toFixed(5)); V0.push('hidden'); } el('animate', { attributeName: 'visibility', values: V0.join(';'), keyTimes: T0.join(';'), dur: TOT + 's', calcMode: 'discrete', repeatCount: 'indefinite' }, g); }
+      [...r.o].forEach(ch => { const i = +ch, S = FS.map(F => F[i]), q = el('path', { d: S[r.a].d, fill: S[r.a].c, stroke: '#2b2f36', 'stroke-width': 2, 'stroke-linejoin': 'round', 'fill-opacity': .96 }, g); an(q, 'd', S.map(f => f.d)); an(q, 'fill', S.map(f => f.c));
+        if (L6[i]) { const t = el('text', { x: S[r.a].x, y: S[r.a].y, 'font-size': 19, 'font-weight': 700, fill: '#1d2127', stroke: '#fff', 'stroke-width': 4, 'paint-order': 'stroke', 'stroke-linejoin': 'round', 'text-anchor': 'middle', opacity: S[r.a].on ? 1 : 0 }, g); t.textContent = L6[i]; an(t, 'x', S.map(f => f.x)); an(t, 'y', S.map(f => f.y)); an(t, 'opacity', S.map(f => f.on ? 1 : 0), 'discrete'); } }); });
     /* 版面外框：涵蓋攤平與摺好 */ const ext = [0, .5, 1].flatMap(t => faces(t * Math.PI / 2).flatMap(f => f.pts.map(proj))), x0 = Math.min(...ext.map(q => q[0])) - 10, x1 = Math.max(...ext.map(q => q[0])) + 10, y0 = Math.min(...ext.map(q => q[1])) - 10, y1 = Math.max(...ext.map(q => q[1])) + 10;
     el('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, fill: 'none', stroke: 'none' }, still);
     if (p.title) txt(sv, String(p.title), (x0 + x1) / 2, y0 - 14, { size: 21, weight: 700, fill: SB2, k: 'fd:t' });

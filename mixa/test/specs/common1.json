@@ -1,0 +1,10 @@
+{"title":"x","frames":[
+{"say":"a","show":{"a":{"kind":"flow","src":"A[下雨] --> B[地面濕]\nB --> C[路滑]\nC --> D[要慢走]"}}},
+{"say":"a","show":{"a":{"kind":"tree","root":{"label":"動物","children":[{"label":"脊椎","children":[{"label":"魚"},{"label":"鳥"}]},{"label":"無脊椎","children":[{"label":"昆蟲"},{"label":"貝類"}]}]}}}},
+{"say":"a","show":{"a":{"kind":"venn","sets":[{"label":"哺乳類","items":["狗","貓"]},{"label":"會飛","items":["老鷹"]}],"center":"蝙蝠"}}},
+{"say":"a","show":{"a":{"kind":"tree","root":{"label":"8","children":[{"label":"3","children":[{"label":"1"},{"label":"6"}]},{"label":"10"}]}}}},
+{"say":"a","show":{"a":{"kind":"tree","dir":"LR","root":{"label":"能量","children":[{"label":"動能"},{"label":"位能","children":[{"label":"重力位能"},{"label":"彈力位能"}]}]}}}},
+{"say":"a","show":{"a":{"kind":"table","head":["物質","熔點","沸點"],"rows":[["水","0 °C","100 °C"],["酒精","−114 °C","78 °C"],["鐵","1538 °C","2862 °C"]]}}},
+{"say":"a","show":{"a":{"kind":"flowchart","src":"開始 --> 讀題\n讀題 --> 會嗎{會嗎?}\n會嗎 -->|會| 寫\n會嗎 -->|不會| 問老師\n問老師 --> 讀題\n寫 --> 結束"}}},
+{"say":"a","show":{"a":{"kind":"network","nodes":["A","B","C","D"],"edges":[["A","B",3],["B","C",2],["A","D",6],["C","D",1]],"path":["A","B","C","D"]}}}
+]}
