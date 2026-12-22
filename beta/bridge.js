@@ -1015,7 +1015,7 @@ class TriLive extends EventTarget {
 
   /* ---- 一個回合：Haiku 搶先說第一句，同一時間 Sonnet 接手後面 ---- */
   /* 12/22：連線關掉後，舊老師的計時器（等回答 35 秒、接著教）還在跑，會自己開口，跟重連後的新老師搶同一份對話 → 大腦 400、念稿逾時 */
-  hush() { if (this.netDown) { this.netDown = false; try { window.__triHint && window.__triHint('', 1); } catch (e) {} } clearTimeout(this.contTm); clearTimeout(this.specTm); if (this.vc) { clearTimeout(this.vc.timer); this.vc = null; } if (this.held) { this.holdEnd(); try { window.__player.hold(false); } catch (e) {} } this.queue = []; (this.cueTs || []).forEach(t => { t.cueStop = true; }); this.cueTs = []; }
+  hush() { this.hangCut(); if (this.netDown) { this.netDown = false; try { window.__triHint && window.__triHint('', 1); } catch (e) {} } clearTimeout(this.contTm); clearTimeout(this.specTm); if (this.vc) { clearTimeout(this.vc.timer); this.vc = null; } if (this.held) { this.holdEnd(); try { window.__player.hold(false); } catch (e) {} } this.queue = []; (this.cueTs || []).forEach(t => { t.cueStop = true; }); this.cueTs = []; }
   startTurn(o) { if (this.readyState !== 1) return; if (this.noteOpen && /學生|打字/.test(o.why || '') && !o.spec) { this.noteOpen = false; try { const c = document.getElementById('clov'); if (c && c.classList.contains('show')) document.getElementById('clovX').click(); } catch (e) {} }   /* 用說的打開的筆記蓋在畫板上：你一接著說就收起來 */
     this.lastWhy = o.why || ''; clearTimeout(this.contTm); if (this.cont && /學生|打字/.test(o.why || '')) { this.cont.n = 0; this.cont.nudges = 0; this.cont.empty = 0; this.cont.idle = 0; } if (this.turn && !this.turn.over) this.interrupt('新回合');
     const T = this.turn = { id: Date.now(), ac: new AbortController(), over: false, cut: false, spoken: '', said: '', since: 0, flushed: false, llmDone: false, ttsDone: false,
@@ -1356,12 +1356,17 @@ class TriLive extends EventTarget {
   /* 打斷：停大腦、停念稿、告訴 App（它會停掉播放），把學生沒聽到的部分記進對話 */
   /* 正在播的是哪一段、第幾格（老師常先寫好後面兩三段，最後寫的不一定是正在念的） */
   playingNar(T) { if (!T || now() > this.playEnd + 150) return null; return this.liveNar(T).find(x => !x.audDone && x.k >= 0) || null; }
+  /* 正在念的那一段屬於哪一回合（下一段常常已經先想好，this.turn 是更後面那一回合） */
+  turnOf(N, T) { return (this.cueTs || []).concat(T).find(t => t && (t.narList || []).includes(N)) || T; }
+  /* 每秒記一次「念到哪」，App 突然被關掉時靠它改回來（resume.js live） */
+  heardTick() { const R = window.__mixResume; if (!R || !R.live) return; const T = this.turn, pn = MSYNC() ? this.playingNar(T) : null; if (!pn) return R.live(null); const X = this.turnOf(pn, T), nl = X.narList || [], hd = nl.slice(0, nl.indexOf(pn) + 1).map(x => this.heardOf(x)).join('').trim(), more = ((pn.ackText || '') + pn.frames.join('')).slice(this.heardOf(pn).length).trim();
+    if (!more && X.over && X === T) return R.live(null); const k = pn.ack0 ? pn.cur : Math.max(0, pn.cur); R.live(Object.assign({ id: X.id, why: X.why, heard: hd, hist: G.hist }, window.__mixHeard ? window.__mixHeard(pn.id, k) : {})); }
   interrupt(why) { const T = this.turn, wasHeld = !!this.held; this.cutAt = now(); if (wasHeld) this.holdEnd(); { const pn = MSYNC() ? this.playingNar(T) : null; if (pn) { const k = pn.ack0 ? pn.cur : Math.max(0, pn.cur); try { window.__mixCutSegs && window.__mixCutSegs(pn.id, k); } catch (e) {}
       /* 回合寫完、聲音還在播時被打斷：對話紀錄寫的是「整段都講了」，補記學生只聽到哪裡 */
       if (T.over || (T.llmDone && !T.pendUses && !(T.fdSync && !T.fdAdded))) { const l = lastMsg(); /* 還在合成聲音（T.over 之前）就被打斷也要註明。只有真的還有沒聽到的才註明。以前最後一格念到一半、甚至問題都問完了他才回答，也寫成「後面還沒聽到」，老師會以為他沒聽完、又講一次 */
         const hd = this.heardOf(pn), more = ((pn.ackText || '') + pn.frames.join('')).slice(hd.length).trim(), left = this.playEnd - now(), tl = hd.length > 60 ? hd.slice(-60).replace(/^[^，。！？,!?]*[，。！？,!?]/, '') || hd.slice(-60) : hd;
         const nt = more ? '（學生只聽到「' + tl + '」就插話了，後面還沒聽到。）' : left > 3000 ? '（最後一兩句還沒念完學生就插話了。）' : '';
-        if (nt && T.over) try { window.__mixResume && window.__mixResume.cut(hd, T.id); } catch (e) {}   /* 存下的進度也改成聽到的部分 */
+        if (nt && T.over) try { window.__mixResume && window.__mixResume.cut(hd, this.turnOf(pn, T).id); } catch (e) {}   /* 存下的進度也改成聽到的部分 */
         if (nt && l && l.role === 'assistant' && Array.isArray(l.content)) l.content = l.content.concat([{ type: 'text', text: nt }]); } } } this.playEnd = 0; this.nomEnd = 0; this.pmap = []; (this.cueTs || []).forEach(t => { t.cueStop = true; }); this.cueTs = []; this.echoUntil = Math.min(this.echoUntil || 0, now() + 800); if (T) T.cueStop = true;   /* 語音同步：聲音停了，畫面也停在這格 */ this.emit({ serverContent: { interrupted: true } }); if (wasHeld) try { window.__player.hold(false); } catch (e) {}
     if (VAR() === 's' && T) { const nl0 = T.narList || [], n0 = nl0[nl0.length - 1]; if (n0 && !n0.audDone) HUB.cut = { id: n0.id, k: Math.max(0, n0.cur), t: Date.now() }; }   /* A 版：記下分鏡講到哪一格被打斷（回合寫完、聲音還在播也算），下一段先回答再接回來 */
     if (!T || T.over) { Log.add('打斷', why + '（停播放）'); return; }
@@ -1386,6 +1391,12 @@ class TriLive extends EventTarget {
       if (T.curTools.length) addUser(T.curTools.map(t => ({ type: 'tool_result', tool_use_id: t.id, content: '（已送出；老師被打斷）' })));
       Object.values(T.wait).forEach(w => w('（被打斷）')); }
     if (T.later.length) addUser([{ type: 'text', text: T.later.join('\n') }]); }
+  /* 念到一半掛斷（按麥克風、說再見、斷線）：以前只有「插話」會改成聽到的部分，掛斷的話整段都算教過，再接上來就跳過那段。做法和插話一樣，只是不再碰播放器 */
+  hangCut() { try { const T = this.turn, pn = MSYNC() && T ? this.playingNar(T) : null, R = window.__mixResume; if (!pn) { R && R.live && R.live(null); return; }
+      const X = this.turnOf(pn, T), nl = X.narList || [], hd = nl.slice(0, nl.indexOf(pn) + 1).map(x => this.heardOf(x)).join('').trim(), more = ((pn.ackText || '') + pn.frames.join('')).slice(this.heardOf(pn).length).trim() || !X.over; R && R.live && R.live(null);
+      if (!more) return; try { window.__mixCutSegs && window.__mixCutSegs(pn.id, pn.ack0 ? pn.cur : Math.max(0, pn.cur)); } catch (e) {}
+      if (X.over) { R && R.cut(hd, X.id, '學生就掛斷了'); const l = lastMsg(), tl = hd.length > 60 ? hd.slice(-60) : hd; if (l && l.role === 'assistant' && Array.isArray(l.content)) l.content = l.content.concat([{ type: 'text', text: '（學生只聽到「' + tl + '」就掛斷了，後面還沒聽到。）' }]); }
+      else if (hd && R) R.turn({ id: X.id, why: X.why, spoken: hd + '（講到這裡學生就掛斷了）' }, G.hist); } catch (e) { Log.add('接續', '掛斷時記進度：' + (e.message || e)); } }
   abortTurn() { try { window.__mixWait && window.__mixWait(0); } catch (e) {} const T = this.turn; if (T && !T.over) { T.over = true; T.cut = true; try { T.ac.abort(); } catch (e) {} T.tts.cancel(); } }
 }
 TriLive.CONNECTING = 0; TriLive.OPEN = 1; TriLive.CLOSING = 2; TriLive.CLOSED = 3;
@@ -1529,5 +1540,6 @@ ${window.__vlab ? `<div style="margin-top:14px;padding-top:10px;border-top:1px s
     h.text(speakable('你好，我是你的家教老師。我們今天來看導數，也就是切線的斜率。'), true); h.end(); }
   return { mount, tick, toast, open }; })();
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => UI.mount()); else UI.mount();
+setInterval(() => { const L = window.__triLive; try { L && L.readyState === 1 && L.heardTick(); } catch (e) {} }, 1000);
 setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
 })();

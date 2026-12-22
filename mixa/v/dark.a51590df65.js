@@ -47,7 +47,7 @@
     const st = e.getAttribute('style'); if (st && /#|rgb|hsl|white|black/i.test(st)) { const n = css(st); if (n !== st) e.setAttribute('style', n); }
     if (/^(animate|set)$/i.test(tg)) { const an = e.getAttribute('attributeName'); if (/^(fill|stroke|stop-color)$/.test(an)) { const role = an === 'fill' && e.parentNode && TXT.test(e.parentNode.tagName) ? 't' : an === 'fill' ? 'f' : ''; for (const a of ['values', 'from', 'to']) { const v = e.getAttribute(a); if (v) e.setAttribute(a, v.split(';').map(x => conv(x.trim(), role)).join(';')); } } }
     else if (/^style$/i.test(tg)) e.textContent = css(e.textContent); };
-  const walk = (e, top) => { if (e.nodeType !== 1) return; const cs = e.classList; if (cs && (cs.contains('realc') || cs.contains('artc') || cs.contains('kinph') || cs.contains('kinhost'))) return;   /* mask 靠黑白決定透不透，也不能換 */ if (/^(img|image|video|canvas|mask)$/i.test(e.tagName)) return;
+  const walk = (e, top) => { if (e.nodeType !== 1) return; const cs = e.classList; if (cs && (cs.contains('realc') || cs.contains('artc') || cs.contains('kinph') || cs.contains('kinhost'))) { if (cs.contains('realc') || cs.contains('artc')) e.querySelectorAll('.onbg').forEach(one); return; }   /* 實景圖保留原色，但寫在卡片底色上的字（標題、圖說）要跟著換，不然深字疊深底 */   /* mask 靠黑白決定透不透，也不能換 */ if (/^(img|image|video|canvas|mask)$/i.test(e.tagName)) return;
     if (e.tagName === 'svg' && !e.__sk && !e.getAttribute('fill') && !e.style.fill && !e.closest('.katex')) e.style.color = conv('#111', '') , e.setAttribute('fill', '#111');
     one(e); for (let c = e.firstElementChild; c; c = c.nextElementSibling) walk(c); };
   SB.skin = n => { if (isDk() && n) walk(n); return n; };

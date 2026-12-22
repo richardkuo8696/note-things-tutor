@@ -3916,6 +3916,8 @@ const SBV=(()=>{
   /* 12/22 夜 根因：分鏡一寫完就記成「講過了」、大綱也往下一節推，但學生插話時後面幾格根本還沒聽到 → 之後老師以為教過，直接跳過那段內容。
      現在：被打斷時照「真的念到第幾格」改回來——沒聽到的格不算講過、還沒聽完就不算教完一節；沒講完的重點留著，回答完學生再接回去。mixa_cutback=0 關。 */
   let CUT=null;
+  /* 正在念第 k 格時：後面還沒聽完的段落裡，大綱實際該停在第幾節、哪些段落根本還沒開始（resume.js 記「念到哪」用） */
+  window.__mixHeard=(id,k)=>{try{const all=WQ.concat(A&&!WQ.includes(A)?[A]:[]).filter(x=>x&&x.h),i=all.findIndex(x=>x.h.id===id);if(i<0)return {};let c=OL.cur;all.slice(i).forEach((x,j)=>{if(x.back&&x.frames.length>(j?-1:k)+1)c--;});return {cur:OL.secs?Math.max(0,c):undefined,un:all.slice(i+1).map(x=>x.q)};}catch(e){return {};}};
   window.__mixCutSegs=(id,k)=>{try{if(LSG('mixa_cutback')==='0')return;const all=WQ.concat(A&&!WQ.includes(A)?[A]:[]).filter(x=>x&&x.h),i=all.findIndex(x=>x.h.id===id);if(i<0)return;
       const rem=[];let undone=false;all.slice(i).forEach((x,j)=>{const h=j?-1:k;x.cutK=h;x.frames.slice(h+1).forEach(f=>{const y=(f.final||f.raw||{}).say;if(y)rem.push(String(y));});if(x.frames.length>h+1||!x.done)undone=true;
         COV.list=COV.list.map(c=>c.id===x.h.id?Object.assign({},c,{pts:c.pts.slice(0,h+1)}):c).filter(c=>c.pts.length);
