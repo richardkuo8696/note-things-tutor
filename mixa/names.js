@@ -88,7 +88,7 @@
       return R.graphalgo({ ...p, kind: 'graphalgo', algo, edges: E, start: p.start ?? p.from ?? p.source, end: p.end ?? p.to ?? p.target }); }; }));
   /* ---------- 名字不同，就要看得出差別（第二批） ----------
      根因：同義名字只登記「借哪一張圖」，名字本身的意思沒有傳過去：價格上限只剩供需圖、單利畫出複利、位置時間圖被「time」猜成時鐘 */
-  const put = (names, ps, f) => names.split(' ').forEach(k => { R[k] = f; if (SB.pname) SB.pname(k, ps.split(' ')); }), any = (p, ...K) => { for (const k of K) if (has(p[k])) return p[k]; };
+  const put = (names, ps, f) => names.split(' ').forEach(k => { R[k] = f; if (SB.pname) SB.pname(k, ps.split(' ')); }), any = (p, ...K) => { for (const k of K) if (has(p[k])) return window.__GEN.sci ? window.__GEN.sci(p[k]) : p[k]; };
   if (R.optics) { const O = 'f focal d do u object h height'; [['concave_mirror', 'concave mirror'], ['convex_mirror', 'convex mirror'], ['concave_lens diverging_lens', 'concave'], ['convex_lens converging_lens', 'convex']].forEach(([n, t]) => put(n, O, p => R.optics({ ...p, kind: 'optics', type: t }))); }
   if (R.market) [['price_ceiling rent_control', 'ceiling', 4], ['price_floor minimum_wage', 'floor', 8]].forEach(([n, t, d]) => put(n, 'demand supply price value level P ceiling floor note', p => { p = p || {}; const own = has(p.demand) || has(p.supply), v = num(any(p, t, 'price', 'value', 'level', 'P')); return R.market({ kind: 'market', id: p.id, title: p.title, note: p.note, demand: p.demand, supply: p.supply, ...(isFinite(v) && v > 0 && (own || v < 10) ? { [t]: v } : own ? {} : { [t]: d }) }); }));
   if (R.heating) put('cooling_curve', 'mass from to T0 T1 mp bp substance name note', p => R.heating({ ...p, kind: 'heating', cool: 1 }));
