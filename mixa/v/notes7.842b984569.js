@@ -163,6 +163,9 @@
   html.lnN #nqWelcome .wC button{background:var(--gc)!important;color:var(--lnI)!important;border:1px solid var(--glE)!important;border-radius:16px!important;box-shadow:none!important}`;
   /* 第一次打開的空白紙：畫一筆給你看，寫了就不再出現 */
   css.textContent += `
+  #lnGive{all:unset;box-sizing:border-box;position:fixed;z-index:40;right:18px;bottom:calc(max(var(--safe-b,0px),18px) + 58px);height:46px;padding:0 18px 0 14px;border-radius:23px;display:flex;align-items:center;gap:8px;font:600 15px/1 "Noto Sans TC","PingFang TC",system-ui,sans-serif;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;background:var(--gdP,var(--v5g1,#fff));color:var(--gdInk,var(--v5on,#222));box-shadow:var(--gdPs,0 6px 18px rgba(0,0,0,.16));opacity:0;translate:0 10px;scale:.96;pointer-events:none;visibility:hidden;transition:opacity .28s ease,translate .42s cubic-bezier(.2,.9,.2,1),scale .2s,visibility 0s .3s}
+  #lnGive.on{opacity:1;translate:none;scale:1;pointer-events:auto;visibility:visible;transition-delay:0s}#lnGive.on:active{scale:.95}#lnGive svg{width:19px;height:19px;color:var(--gdLn,currentColor)}#lnGive:focus-visible{outline:2px solid var(--gdLn,currentColor);outline-offset:3px}html.lnLH #lnGive{right:auto;left:18px}html.lnW #lnGive{opacity:0!important;pointer-events:none!important}
+  @media(prefers-reduced-motion:reduce){#lnGive{transition:none}}
   #lnFst{position:fixed;z-index:1;left:50%;top:46%;translate:-50% -50%;display:grid;justify-items:center;gap:6px;color:#2b2720;text-align:center;pointer-events:none;opacity:0;transition:opacity .35s ease;font:600 22px/1.5 "Noto Sans TC","PingFang TC",system-ui,sans-serif}#lnFst.on{opacity:1}#lnFst.dk{color:#f3eee4}
   #lnFst svg{width:min(260px,52vw);fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;margin-bottom:12px}#lnFst path{stroke-dasharray:1 1.2;stroke-dashoffset:1.1}#lnFst path:last-child{stroke:#b07f28}
   #lnFst.on path{animation:lnFs .5s .3s ease-in-out forwards}#lnFst.on path:nth-child(2){animation-delay:.9s}#lnFst.on path:nth-child(3){animation-duration:1.3s;animation-delay:1.6s}
@@ -258,13 +261,28 @@
   const fst = el('div', 'lnFst', '<svg viewBox="0 0 220 112" aria-hidden="true"><path pathLength="1" d="M12 92C70 90 140 93 210 91"/><path pathLength="1" d="M26 106C25 72 27 40 25 8"/><path pathLength="1" d="M26 90C66 88 78 26 114 25S158 72 204 78"/></svg>拿起筆，直接寫<span>寫完按角落的圓鍵，老師會看這一頁</span>'); let fd = false; try { fd = localStorage.getItem('nt_np_wrote') === '1'; } catch (e) {}
   const fstEnd = () => { fd = true; try { localStorage.setItem('nt_np_wrote', '1'); } catch (e) {} fst.classList.remove('on'); setTimeout(() => fst.remove(), 500); };
   let saw = false; function first() {
-    if (fd) { const e = ed(), P = e && e.doc && e.doc.pages; if (!saw && P && P.some(p => p.strokes.length)) { saw = true; fstEnd(); } return; } const e = ed(), P = e && e.doc && e.doc.pages; if (!P || !P.length) return; if (P.length > 1 || P[0].strokes.length || (P[0].paper && (P[0].paper.pdf || P[0].paper.image))) return fstEnd();
+    if (fd) { const e = ed(), P = e && e.doc && e.doc.pages; if (!saw && P && P.some(p => p.strokes.length)) { saw = true; fstEnd(); } return; } const e = ed(), P = e && e.doc && e.doc.pages; if (!P || !P.length) return; if (P.length > 1 || P[0].strokes.length || P[0].background || (P[0].images && P[0].images.length) || (P[0].paper && (P[0].paper.pdf || P[0].paper.image))) return fstEnd();
     const busy = [...D.querySelectorAll('#ntFiles,#nqOnb,#nqWelcome.on,#nqFind.on,#nqMoreM,#nqRuler,#nqProt,main > aside,section._thread_l4mik_27,[role=dialog]')].some(x => x.id !== 'nqSnap' && x.offsetWidth && (!x.checkVisibility || x.checkVisibility({ opacityProperty: true, visibilityProperty: true }))) || H.classList.contains('lnO') || innerHeight < 420; if (!fst.isConnected) sky.after(fst);   /* 放在紙的正上方、所有面板下面 */ fst.classList.toggle('dk', lum(P[0].paper && P[0].paper.color || '#ffffff') < 110); fst.classList.toggle('on', !busy && innerWidth > 0);
   }
   addEventListener('pointerdown', () => { fd = true; fst.classList.remove('on'); }, true);   /* 碰任何地方就退開，這次不再回來（還沒寫過字的話，下次打開再出現） */
 
+  /* ---------- 並排上課：把這一頁交給正在上課的老師 ----------
+     以前右邊寫完只能問筆記自己的 AI，左邊正在上課的老師看不到（他問你一題，你在筆記上算完，沒辦法給他看）。
+     圖走核心的正式入口 __v15.showImg（大腦和畫圖都看得到），再用 __qsend 說一句話。核心沒有這個入口就不出現這顆鍵。 */
+  const gv = el('button', 'lnGive', '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5M11 6l-6 6 6 6"/></svg><span>給老師看</span>'); gv.type = 'button'; const sent = new WeakMap(); let gB = false;
+  const cls = () => { try { const f = parent !== window && parent.document.getElementById('fT'), c = f && getComputedStyle(f), w = f && f.contentWindow, L = w && w.__triLive; return f.offsetWidth > 80 && c.visibility !== 'hidden' && c.display !== 'none' && !w.document.hidden && L && L.readyState === 1 && w.__qsend && w.__v15 && w.__v15.showImg ? w : null; } catch (e) { return null; } };
+  const cur = () => { const e = ed(), P = e && e.doc && e.doc.pages; return P && P[e.pageIndex || 0]; };
+  function give() { const p = cur(), n = p && p.strokes.length, ai = [...D.querySelectorAll('section._thread_l4mik_27,#ntFiles,[role=dialog]')].some(x => x.offsetWidth && (!x.checkVisibility || x.checkVisibility({ opacityProperty: true, visibilityProperty: true }))); const on = gB || !!(n && sent.get(p) !== n && !H.classList.contains('lnW') && !ai && innerWidth > 200 && cls()); if (on && !gv.isConnected) { D.body.append(gv); gv.offsetWidth; } if (on) try { const q = k => parent.document.getElementById(k).getBoundingClientRect(), T = q('fT'), N = q('fN'); gv.firstChild.style.rotate = T.bottom <= N.top + 9 ? '90deg' : T.left > N.left ? '180deg' : ''; } catch (x) {} /* 箭頭指向老師那一邊 */ gv.classList.toggle('on', on); gv.tabIndex = on ? 0 : -1; }
+  gv.onclick = async () => { if (gB) return; const p = cur(), w = cls(); if (!p || !w) return; gB = true; const n = p.strokes.length, t = gv.lastChild; try { const u = await window.__hnqPageImg(p, 1200, 'image/jpeg', .85), d = u && (typeof u === 'string' ? u : u.toDataURL ? u.toDataURL('image/jpeg', .85) : await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(u); })); if (!d || !cls()) throw 0;
+      w.__v15.showImg(d.slice(d.indexOf(',') + 1)); w.__qsend('我把筆記這一頁給你看，幫我看我寫的對不對，哪裡要改。'); sent.set(p, n); t.textContent = '老師在看'; } catch (e) { t.textContent = '沒傳成功，再按一次'; }
+    setTimeout(() => { gB = false; give(); setTimeout(() => { t.textContent = '給老師看'; }, 400); }, 1500); };
+
+  /* 選單只聽得到自己這一頁的點擊：按外框或另一半畫面時它不會關，換大小後還會停在半空中 */
+  const shut = () => { if (D.querySelector('#nqMoreM.on,#nqImgMenu.on,#nqPBM.on')) D.querySelectorAll('#nqMoreM.on,#nqImgMenu.on,#nqPBM.on').forEach(x => x.classList.remove('on')); };
+  addEventListener('blur', shut); let wid = innerWidth; addEventListener('resize', () => { if (Math.abs(innerWidth - wid) > 40) shut(); wid = innerWidth; }); try { if (parent !== window) parent.document.addEventListener('pointerdown', shut, true); } catch (e) {}
+
   const f0 = window.__v5Fuse; window.__v5Fuse = g => { try { f0 && f0(Object.assign({}, g, { enter: false })); } catch (e) {} setTimeout(slow, 30); };
-  function slow() { if (D.hidden || !innerWidth) return; layout(); pages(); desk(); follow(); nodes(); first(); }
+  function slow() { if (D.hidden || !innerWidth) return; layout(); pages(); desk(); follow(); nodes(); first(); give(); }
   /* 單獨打開筆記頁（沒有外框傳配色）：自己套白金／黑金，不然一半深一半淺，左下的字看不見 */
   if (parent === window && window.__ntGold && window.__v5Pal) { const m = matchMedia('(prefers-color-scheme:dark)'), go = () => { try { window.__v5Pal(window.__ntGold.pal({ id: 'system', dark: m.matches })); slow(); } catch (e) {} }; setTimeout(go, 0); m.addEventListener('change', go); }
   try { window.__hnqUI.subscribe && window.__hnqUI.subscribe(() => requestAnimationFrame(follow)); } catch (e) {}
@@ -331,6 +349,11 @@
   html.gd section[aria-label="AI 整理"] ._stats_r2n8g_91>span{background:var(--gdF)!important;border:0!important;border-radius:20px!important}
   html.gd section[aria-label="AI 整理"] .nqOrgR{min-height:44px}html.gd section[aria-label="AI 整理"] :is(._primary_1ryp0_46,._primary_1v79y_45,._primary_1yi4o_31,._primary_r2n8g_73){height:46px;padding:0 24px;border-radius:23px;background:var(--gdM)!important;color:var(--gdOn)!important;box-shadow:var(--gdMs)!important}
   html:not(.gd) #ntFiles#ntFiles{--scrim:color-mix(in srgb,var(--v5bg) 76%,transparent)}
+  ${F} #nfList .nfEmpty.lnE{margin:18px auto 0}${F} #nfList .nfEmpty.lnE .hoBar{display:none}
+  ${F} .lnStart{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;padding:22px 12px 8px;max-width:860px;animation:dvIn .45s cubic-bezier(.2,.8,.2,1) both}
+  ${F} .lnStart button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;gap:4px;padding:20px 22px;border-radius:24px;background:var(--gdP);box-shadow:var(--gdPs);color:var(--gdInk);transition:scale .16s}${F} .lnStart button:active{scale:.97}${F} .lnStart button:focus-visible{outline:2px solid var(--gdLn);outline-offset:3px}
+  ${F} .lnStart svg{width:96px;height:72px;margin:0 0 8px}${F} .lnStart .a3{stroke:var(--gdLn)}${F} .lnStart b{font-size:17px;font-weight:650}${F} .lnStart span{font-size:14px;color:var(--mut)}
+  @media(max-width:640px){${F} .lnStart{grid-template-columns:1fr;gap:10px;padding:16px 4px}${F} .lnStart button{display:grid;grid-template-columns:64px 1fr;column-gap:14px;padding:12px 16px;align-items:center}${F} .lnStart svg{width:64px;height:48px;margin:0;grid-row:1/3}${F} .lnStart b{align-self:end}${F} .lnStart span{align-self:start}}
   html.gd #nqOnb{background:var(--gdPan)!important;border-radius:28px!important;box-shadow:var(--gdPanS)!important;color:var(--gdInk)!important}`;
   D.head.append(css);
   const G = { 改成: '<path d="M12 4a8 8 0 1 0 0 16z"/><circle cx="12" cy="12" r="8"/>', 新資料夾: '<path d="M4 18V7a2 2 0 0 1 2-2h3l2 2h7a2 2 0 0 1 2 2v9a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 18M12 11v5M9.500 13.500h5"/>', 選裝置: '<rect x="6" y="3.500" width="12" height="17" rx="2.500"/><path d="M11 17.500h2"/>', 使用說明: '<circle cx="12" cy="12" r="8.500"/><path d="M9.800 9.600a2.300 2.300 0 1 1 3.300 2.200c-.8.400-1.100.9-1.100 1.700M12 16.300h.01"/>', 一鍵: '<path d="M5 8h8M17 8h2M5 16h2M11 16h8"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>', 匯入講義: '<path d="M6 4h8l4 4v12H6zM12 10v6M9.500 13.500L12 16l2.500-2.500"/>', 匯出: '<path d="M12 15V4M8 8l4-4 4 4M5 14v5h14v-5"/>', 匯入備份: '<path d="M12 4v11M8 11l4 4 4-4M5 14v5h14v-5"/>', 改名: '<path d="M5 19l1-4L16.500 4.500l3 3L9 18z"/>', 移到資料夾: '<path d="M4 18V7a2 2 0 0 1 2-2h3l2 2h7a2 2 0 0 1 2 2v9a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 18M9 13.500h6M13 11.200l2.300 2.300L13 15.800"/>', 移到垃圾桶: '<path d="M5 7h14M10 7V4.500h4V7M7 7l1 12.500h8L17 7M10.500 11v5M13.500 11v5"/>' };
@@ -347,7 +370,18 @@
   /* 齒輪打開的是「外觀」：名字和圖示跟著改 */
   const gear = () => { const g = D.getElementById('v5Gear'); if (g && !g.dataset.ln) { g.dataset.ln = 1; g.setAttribute('aria-label', '外觀'); g.title = '外觀'; g.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500a8.500 8.500 0 1 0 0 17c1.500 0 2-1 1.600-2.200-.5-1.500.3-2.800 1.900-2.800H18a2.500 2.500 0 0 0 2.500-2.500c0-5.200-3.800-9.500-8.500-9.500z"/><path d="M7.800 12h.01M10 8h.01M14.500 7.800h.01" stroke-width="2.6"/></svg>'; } };
   const note = () => { const n = D.querySelector('#nfList .lvNote'), t = '按下面的「做成影片」，老師會把那堂課剪成短片。'; if (n && n.textContent !== t) n.textContent = t; };
-  const all = () => { deck(); empty(); gear(); note(); };
+  /* 第一次打開檔案頁：以前先跳三頁說明擋在前面，關掉後是一大片空白。現在直接把那三件事做成可以按的卡片放在空白處，檔案多了自己消失。
+     三頁說明還在：「更多」裡的「使用說明」。 */
+  if (window.__ntTour) window.__ntTour.maybe = () => {};
+  const PIC = {
+    imp: '<rect class="a1" x="18" y="16" width="42" height="56" rx="6"/><path class="a1" d="M28 32h22M28 43h22M28 54h13"/><path class="a3" d="M70 44h30M89 33l11 11-11 11"/>',
+    ho: '<path class="a1" d="M34 12h36l16 16v50H34z"/><path class="a1" d="M46 66h10v-9h10v-9h10"/><path class="a3" d="M54 22c.8 5 3 7.2 8 8-5 .8-7.2 3-8 8-.8-5-3-7.2-8-8 5-.8 7.2-3 8-8z"/>',
+    dev: '<path class="a1" d="M22 28a6 6 0 0 1 6-6h18l7 8h39a6 6 0 0 1 6 6v34a6 6 0 0 1-6 6H28a6 6 0 0 1-6-6z"/><path class="a3" d="M60 64V44M51 52l9-9 9 9"/>' };
+  const start = () => { const l = D.getElementById('nfList'), on = D.querySelector('#nfFolders button.on'), old = l && l.querySelector(':scope > .lnStart'); if (!l || !on) return;
+    const e = l.querySelector(':scope > .nfEmpty'), n = l.querySelectorAll('.nfItem').length, want = /^\s*(全部|筆記)/.test(on.textContent) && (e || (n && n < 3)); if (!want) { if (old) old.remove(); return; } if (old) return;
+    const dev = window.__ntDev && window.__ntDev.kind() !== 'none' && !window.__ntDev.has(), w = D.createElement('div'); w.className = 'lnStart';
+    w.innerHTML = [['imp', '匯入講義', 'PDF、照片，直接在上面寫'], ['ho', '一鍵生成講義', '打一個主題就好'], dev && ['dev', '選裝置資料夾', '講義隨時拿來用']].filter(Boolean).map(x => '<button type="button" data-e="' + x[0] + '"><svg aria-hidden="true" viewBox="' + { imp: 17, ho: 33, dev: 21 }[x[0]] + ' 0 120 90" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + PIC[x[0]] + '</svg><b>' + x[1] + '</b><span>' + x[2] + '</span></button>').join(''); if (e) e.classList.add('lnE'); l.append(w); };
+  const all = () => { deck(); empty(); gear(); note(); start(); };
   let mo = null; const arm = () => { const f = D.getElementById('ntFiles'); if (!f) return; if (mo) mo.disconnect(); mo = new MutationObserver(all); all(); mo.observe(f, { childList: true, subtree: true }); wo.disconnect(); }, wo = new MutationObserver(arm); wo.observe(D.body || D.documentElement, { childList: true }); arm();
 })();
 

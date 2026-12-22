@@ -84,7 +84,7 @@
       if ((m = r.match(/^\\?([a-zA-Z]+\d*)/))) { const w = m[1], nm = V.find(v => v.length > 1 && w.startsWith(v)) || MNAMES.find(k => w.startsWith(k)); i += m[0].length - w.length;
         if (nm && MF[nm]) { T.push({ f: nm }); i += nm.length; } else if (/^(pi|PI)/.test(w)) { T.push({ c: 'Math.PI' }); i += 2; } else { const c = nm || w[0]; T.push(V.includes(c) ? { v: c } : c === 'e' || c === 'E' ? { c: 'Math.E' } : { u: c }); i += c.length; } continue; }
       if (/^[θωφαβλτ]/.test(r)) { T.push(V.includes(r[0]) ? { v: r[0] } : { u: r[0] }); i++; continue; }
-      if ((m = r.match(/^(<=|>=|==|!=|&&|\|\||[-+*\/^(){}\[\],<>?:|_%])/))) { T.push({ o: m[1] }); i += m[1].length; continue; } return null; }
+      if ((m = r.match(/^(<=|>=|==|!=|&&|\|\||[-+*\/^(){}\[\],<>?:|_%!])/))) { T.push({ o: m[1] }); i += m[1].length; continue; } return null; }
     /* 式子用別的字母當變數（sin t、v = 3t）：只有一個不認得的字母、而且沒有 x → 它就是變數 */
     const U = [...new Set(T.filter(t => t.u).map(t => t.u))]; if (U.length === 1 && V.length === 1 && !T.some(t => t.v)) T.forEach(t => { if (t.u) { t.v = V[0]; delete t.u; } }); else if (U.length) return null;
     let p = 0, bar = 0; const at = o => T[p] && T[p].o === o, eat = o => { if (!at(o)) throw 0; p++; };
@@ -98,7 +98,7 @@
     const atom = () => { const t = T[p]; if (!t) throw 0; if (t.n != null) { p++; return '(' + t.n + ')'; } if (t.c) { p++; return t.c; } if (t.v) { p++; return t.v; } if (t.f) { p++; return func(t.f); }
       if (t.o === '(' || t.o === '{' || t.o === '[') return group(); if (t.o === 'frac') { p++; const one = () => at('{') ? group() : atom(), a = one(), b = one(); return `(${a}/${b})`; }
       if (t.o === '|') { p++; bar++; const e = tern(); bar--; eat('|'); return `Math.abs(${e})`; } throw 0; };
-    const power = () => { const a = atom(); if (at('^')) { p++; let sg = ''; while (at('-') || at('+')) { if (at('-')) sg = sg ? '' : '-'; p++; } return `Math.pow(${a},${sg}${power()})`; } return a; };
+    const power = () => { let a = atom(); while (at('!')) { p++; a = `SB.fact(${a})`; } if (at('^')) { p++; let sg = ''; while (at('-') || at('+')) { if (at('-')) sg = sg ? '' : '-'; p++; } return `Math.pow(${a},${sg}${power()})`; } return a; };
     const unary = () => { if (at('-')) { p++; return '(-' + unary() + ')'; } if (at('+')) { p++; return unary(); } let r; if (T[p] && T[p].n != null && T[p + 1] && T[p + 1].o === '/' && T[p + 2] && T[p + 2].n != null && T[p + 3] && (T[p + 3].v || T[p + 3].f)) { r = `(${T[p].n}/${T[p + 2].n})`; p += 3; }   /* 1/2x、3/4 sin x：前面的分數是係數 */
       else r = power(); while (starts()) r = `(${r}*${power()})`; return r; };
     const mul = () => { let r = unary(); while (at('*') || at('/') || at('%')) { const o = T[p++].o; r = `(${r}${o}${unary()})`; } return r; };
@@ -109,6 +109,8 @@
     try { if (!T.length) return null; const r = tern(); return p === T.length ? r : null; } catch (e) { return null; }
   }
   SB.mathJs = mathJs;
+  /* n!：整數直接乘；中間的點用 Γ 函數（史特靈修正），曲線才連得起來 */
+  SB.fact = x => { if (!(x > -1)) return NaN; if (x > 170) return Infinity; if (x % 1 === 0) { let r = 1; for (let i = 2; i <= x; i++) r *= i; return r; } let z = x + 1, d = 1; while (z < 8) d *= z++; return Math.sqrt(2 * Math.PI / z) * Math.pow(z / Math.E, z) * Math.exp(1 / (12 * z) - 1 / (360 * z ** 3)) / d; };
 
   /* ---------- 繪圖器：每種圖一個，輸入是模型熟悉的語言 ---------- */
   let uid = 0;
@@ -688,6 +690,9 @@
     const root = norm(p.root || (p.nodes && p.nodes[0]) || { label: '?' }, 'r'); if (!p.root) SB.issues.push({ kind: 'tree', panel: p.id, msg: 'tree 要給 root' });
     const all = []; (function walk(n, d) { n.d = d; all.push(n); n.kids.forEach(c => walk(c, d + 1)); })(root, 0);
     all.forEach(n => { const w = n._null ? 20 : tw(n.label); n.round = !n._null && [...n.label].length <= 3; n.w = n.round ? Math.max(48, w + 22) : w + 30; n.h = n.round ? n.w : 46; });
+    /* 概念分類（動物→脊椎→魚）：同一種圓角框、每一大支一個顏色、彎的連線；數字或代號的樹（資料結構）維持圓圈 */
+    const cpt = !all.some(n => n._null || n.path || n.hl) && all.filter(n => /[\u4e00-\u9fff]|[A-Za-z]{3}/.test(n.label)).length >= all.length * .7, TC = ['#2f6fd6', '#e0662b', '#2e9d55', '#8b4fc9', '#1aa3a3', '#c9941a', '#d1453b'];
+    if (cpt) { root.kids.forEach((k, i) => (function w(n) { n.bc = TC[i % 7]; n.kids.forEach(w); })(k)); all.forEach(n => { n.round = false; n.w = Math.max(76, tw(n.label) * (n.d ? 1.04 : 1.2) + 40); n.h = n.d ? 48 : 56; }); }
     const gap = 26, dGap = LR ? 70 : 64; let next = 0; const sizeOf = n => LR ? n.h : n.w;
     (function place(n) { if (!n.kids.length) { n.c = next + sizeOf(n) / 2; next += sizeOf(n) + gap; return; } n.kids.forEach(place); const a = n.kids[0].c, b = n.kids[n.kids.length - 1].c; n.c = (a + b) / 2;
       if (n.kids.length === 1 && p.binary !== false && n.kids[0]._side) n.c = n.kids[0].c; })(root);
@@ -696,11 +701,11 @@
     const HL = { hot: ['#fde0cf', '#e0662b'], ok: ['#dff3e4', '#2e9d55'], dim: ['#f4f4f4', '#bbb'], key: ['#dce8fb', '#2f6fd6'] };
     all.forEach(n => n.kids.forEach(c => { if (c._null) return; const g = el('g', { 'data-k': 'te:' + n._k + '>' + c._k }, sv); const col = c.edgeColor ? (CN[c.edgeColor] || c.edgeColor) : (c.hl === 'dim' ? '#ccc' : '#555');
       const x1 = n.x + (LR ? n.w / 2 : 0), y1 = n.y + (LR ? 0 : n.h / 2), x2 = c.x - (LR ? c.w / 2 : 0), y2 = c.y - (LR ? 0 : c.h / 2);
-      el('path', { d: `M${x1},${y1} L${x2},${y2}`, stroke: col, 'stroke-width': c.path ? 4 : 2.2, fill: 'none' }, g);
+      el('path', cpt ? { d: LR ? `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}` : `M${x1},${y1} C${x1},${(y1 + y2) / 2} ${x2},${(y1 + y2) / 2} ${x2},${y2}`, stroke: c.edgeColor ? col : c.bc, 'stroke-width': n.d ? 2.4 : 3.2, 'stroke-linecap': 'round', opacity: .7, fill: 'none' } : { d: `M${x1},${y1} L${x2},${y2}`, stroke: col, 'stroke-width': c.path ? 4 : 2.2, fill: 'none' }, g);
       if (c.edge != null && c.edge !== '') { const mx = (x1 + x2) / 2, my = (y1 + y2) / 2; const t = el('text', { x: mx + (LR ? 0 : (x2 < x1 ? -10 : 10)), y: my + (LR ? -8 : 6), 'text-anchor': LR ? 'middle' : (x2 < x1 ? 'end' : 'start'), 'font-size': 18, fill: '#a0441a', 'data-label': 1, 'data-ax': mx, 'data-ay': my }, g); t.textContent = c.edge; } }));
     all.forEach(n => { if (n._null) return; const [fill, stroke] = HL[n.hl] || ['#e8effb', '#abc4ef']; const g = el('g', { 'data-k': 'tn:' + n._k, opacity: n.hl === 'dim' ? .5 : 1 }, sv);
-      if (n.round) el('circle', { cx: n.x, cy: n.y, r: n.w / 2, fill, stroke, 'stroke-width': n.hl && n.hl !== 'dim' ? 3 : 2 }, g); else el('rect', { x: n.x - n.w / 2, y: n.y - n.h / 2, width: n.w, height: n.h, rx: 10, fill, stroke, 'stroke-width': n.hl && n.hl !== 'dim' ? 3 : 2 }, g);
-      const t = el('text', { x: n.x, y: n.y + 7, 'text-anchor': 'middle', 'font-size': 20, fill: INK, 'font-weight': n.hl === 'hot' ? 700 : 400 }, g); t.textContent = n.label;
+      if (cpt) el('rect', { x: n.x - n.w / 2, y: n.y - n.h / 2, width: n.w, height: n.h, rx: n.h / 2, fill: n.d ? n.bc : '#e0662b', 'fill-opacity': n.d === 0 ? 1 : n.d === 1 ? .16 : .07, stroke: n.d ? n.bc : 'none', 'stroke-width': n.d === 1 ? 2.6 : 1.8 }, g); else if (n.round) el('circle', { cx: n.x, cy: n.y, r: n.w / 2, fill, stroke, 'stroke-width': n.hl && n.hl !== 'dim' ? 3 : 2 }, g); else el('rect', { x: n.x - n.w / 2, y: n.y - n.h / 2, width: n.w, height: n.h, rx: 10, fill, stroke, 'stroke-width': n.hl && n.hl !== 'dim' ? 3 : 2 }, g);
+      const t = el('text', { x: n.x, y: n.y + 7, 'text-anchor': 'middle', 'font-size': cpt && !n.d ? 23 : 20, fill: cpt && !n.d ? '#fff' : INK, 'font-weight': cpt ? (n.d === 0 ? 800 : n.d === 1 ? 700 : 500) : n.hl === 'hot' ? 700 : 400 }, g); t.textContent = n.label;
       if (n.note) { const t2 = el('text', { x: n.x, y: n.y + (LR ? n.h / 2 + 20 : n.h / 2 + 22), 'text-anchor': 'middle', 'font-size': 16, fill: '#666', 'data-label': 1, 'data-ax': n.x, 'data-ay': n.y + n.h / 2 }, g); t2.textContent = n.note; } });
     sv.setAttribute('data-placelabels', '1'); return sv; };
   R.svg = async (p) => {   // 逃生口：模型自己畫的示意圖（引擎仍負責貼合邊界、字不疊、排版）
@@ -787,13 +792,15 @@
     p = tidy(p);
     p = numIn(p);
     if (SB.mtIn) p = SB.mtIn(p);   /* 文字裡的 $…$ 數學式：所有元件共用入口處理（mixa/mathtext.js），不必每個元件各自認 LaTeX */
+    /* 流程圖忘了寫第一行 graph LR：以前整段原始碼（A[下雨] -->）直接露在畫面上 */
+    if (typeof p.src === 'string' && /-->|==>|-\.->/.test(p.src) && !/^\s*(```\w*\s*)?(%%.*\n\s*)?(graph|flowchart|stateDiagram|sequenceDiagram|classDiagram|erDiagram|gantt|pie|mindmap|timeline|journey|gitGraph|quadrantChart|requirementDiagram)\b/i.test(p.src) && (/^(flow|flowchart|graph|mermaid|diagram|process|chain)$/i.test(p.kind) || /\w\s*[\[({][^\])}]+[\])}]/.test(p.src)) && !/^(tex|formula|code|derive|matrix)$/.test(p.kind)) { const s = p.src.replace(/^\s*```\w*\s*|\s*```\s*$/g, ''); p = { ...p, kind: 'graph', src: (s.match(/-->|==>|-\.->/g).length > 5 ? 'graph TD\n' : 'graph LR\n') + s }; }
     if (!R[p.kind] && SB.guessKind) p = SB.guessKind(p) || p;   /* 種類名沒看過：先從名字和欄位猜最接近的元件，猜不到才改成文字 */
     const known = !!R[p.kind]; if (!known) { SB.issues.push({ kind: 'unknown-kind', panel: p.id, msg: '不認得的面板種類 ' + p.kind });
       /* 不認得的種類（例如 callout、quote）：把裡面寫的字整理成名詞卡或文字，絕不把「畫不出來」秀給學生看 */
       if (p.body == null && p.def == null && p.sub == null && typeof p.text === 'string' && typeof (p.title ?? p.term ?? p.name) === 'string') p = { ...p, body: p.text };   /* 標題和內文都有（案例、提示）：以前只留下標題 */
       const S = v => (v == null || typeof v === 'boolean' ? [] : Array.isArray(v) ? v.flatMap(S) : typeof v === 'object' ? S(v.text ?? v.label ?? v.title ?? v.name ?? v.def) : [String(v)]), k0 = p.kind, head = S(p.term ?? p.title ?? p.text ?? p.quote ?? p.name ?? p.label ?? p.q)[0], sub = S(p.sub ?? p.def ?? p.note ?? p.body ?? p.desc ?? p.from ?? p.author ?? p.source), pts = S(p.items ?? p.points ?? p.lines ?? p.steps), src = S(p.src ?? p.want);
       if (head && (sub.length || pts.length) && R.card) p = { ...p, kind: 'card', term: head, def: sub.join('，'), points: pts, ...(/quote|poem|verse/.test(k0) ? { style: 'quote', def: '', from: sub[0] } : {}) };
-      else { const L = [...src, ...(head ? [head] : []), ...sub, ...pts]; const G2 = L.length ? L : gist(p); p = { ...p, kind: 'text', src: G2.length ? G2 : kv(p).length ? kv(p) : p.cap ? [p.cap] : sayKey(p) }; } }
+      else { const L = [...src, ...(head ? [head] : []), ...sub, ...pts]; const fx = ['f', 'fn', 'expr', 'eq', 'equation', 'formula', 'tf', 'ode', 'src'].map(k => p[k]).find(v => typeof v === 'string' && v.trim() && /[=^+*/()\\]/.test(v)), fz = fx && ['f', 'g', 'h', 'F', 'G', 'H'].filter(k => typeof p[k] === 'string' && p[k].trim() && p[k].length < 60), G2 = L.length ? L : fz && fz.length > 1 ? fz.map(k => (/^\s*[a-zA-Z]\s*(\([^)]*\))?\s*=/.test(p[k]) ? '' : k + ' ＝ ') + p[k].replace(/\$/g, '')).map(s => /\\/.test(s) ? '$' + s.replace('＝', '=') + '$' : s) : fx ? [fx.includes('$') ? fx : /\\/.test(fx) ? '$' + fx + '$' : fx] : gist(p); p = { ...p, kind: 'text', src: G2.length ? G2 : kv(p).length ? kv(p) : p.cap ? [p.cap] : sayKey(p) }; } }
     let node; try { node = await Promise.race([(R[p.kind] || R.text)(synP(p)), new Promise((_, no) => setTimeout(() => no(new Error('畫太久（超過 6 秒）')), 6000))]); }   /* 任何一塊畫不出來都不能卡住整段播放 */ catch (e) { SB.issues.push({ kind: 'render', panel: p.id, msg: String(e.message || e) }); console.warn('render', p.kind, e);
       /* 12/21：以前顯示「（畫不出來）」給學生看。改成把這塊要講的字（標題、名詞、標籤）整理成重點卡；連字都沒有才留空 */
       const words = []; const seen = new Set(); const pick = (v, d) => { if (words.length >= 5 || d > 3 || v == null) return; if (typeof v === 'string') { const t = v.trim(); if (t && t.length <= 60 && !/^[#\d.\s,:;=+\-*/^()[\]{}<>|\\]*$/.test(t) && !/^(flowchart|graph|stateDiagram|sequenceDiagram)/i.test(t) && !seen.has(t)) { seen.add(t); words.push(t); } return; } if (Array.isArray(v)) { v.forEach(x => pick(x, d + 1)); return; } if (typeof v === 'object') for (const k of ['title', 'term', 'label', 'name', 'def', 'text', 't', 'items', 'cols', 'steps', 'points', 'src', 'f', 'fn', 'expr']) if (k in v) pick(v[k], d + 1); };
@@ -1040,7 +1047,7 @@
         if (it === FG0 && !r.hero) { const fh = it.h * r.s; sc -= Math.max(0, 12 - f) * .35 + Math.max(0, .3 - fh / A.h) * 6; }   /* 圖當配角時也要讀得到：刻度字 12px、高度三成以下扣分 */
         const q = prev && prev[it.id]; if (q) { const d = Math.hypot(q.cell.x - r.cell.x, q.cell.y - r.cell.y), ds = Math.abs(Math.log(q.s / r.s)); sc -= .9 * Math.min(1, d / 500) + .25 * Math.min(1, ds) + (d > 2 ? .12 : 0); } });
       if (!ok) sc -= 50; if (!best || sc > best.sc) best = { sc, ok, name, res: res.map(r => ({ id: r.it.id, cell: r.cell, s: r.s, fill: true, rows: name === 'rows', left: r.left || !r.hero && r.it.txt, rail: !r.hero && r.it !== ask, pin: !r.hero && r.it !== ask && !r.it.fresh && !r.it.focus })) }; };
-    if (items.length === 1 && items[0].txt) { const it = items[0], s = fit(it, A.w, A.h, land ? 46 : 38); if (F(it, s) >= MIN_FONT * .98) { const h = Math.min(A.h, it.h * s + P2 * 1.6), w = Math.min(A.w, Math.max(land ? A.w * .56 : A.w, it.w * s + P2 * 1.6)); if (h < A.h * .8) return { ok: true, name: '1', res: [{ id: it.id, cell: { x: A.x + (A.w - w) / 2, y: A.y + (land ? Math.min((A.h - h) * .32, A.h * .2) : 0), w, h }, s, fill: true }] }; } }   /* 只有一張短文字卡：框貼著內容，不撐成整面空白 */
+    if (items.length === 1 && items[0].txt) { const it = items[0], s = fit(it, A.w * .92, A.h * .8, it.tex ? (land ? 64 : 48) : land ? 54 : 42);   /* 整個畫面只有這一句：字放大到像板書，不是中間一張小紙條 */ if (F(it, s) >= MIN_FONT * .98) { const h = Math.min(A.h, it.h * s + P2 * 1.6), w = Math.min(A.w, Math.max(land ? A.w * .56 : A.w, it.w * s + P2 * 1.6)); if (h < A.h * .8) return { ok: true, name: '1', res: [{ id: it.id, cell: { x: A.x + (A.w - w) / 2, y: A.y + (land ? Math.min((A.h - h) * .32, A.h * .2) : 0), w, h }, s, fill: true }] }; } }   /* 只有一張短文字卡：框貼著內容，不撐成整面空白 */
     if (items.length === 1) { const it = items[0], s = fit(it, A.w, A.h, 58);
       if (!land && it.h * s < A.h * .5 && F(it, s) >= MIN_FONT * .98) { const h = Math.max(A.h * .34, it.h * s + P2 * 2.4); return { ok: true, name: '1', res: [{ id: it.id, cell: { x: A.x, y: A.y, w: A.w, h }, s, fill: true }] }; }   /* 直式只有一張扁的圖：框跟著圖的高度、放在上面，下一張接在它下面，不用整張搬家 */
  return { ok: F(it, s) >= MIN_FONT * .98, name: '1', res: [{ id: it.id, cell: { ...A }, s, fill: true }] }; }

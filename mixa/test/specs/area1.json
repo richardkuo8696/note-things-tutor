@@ -1,0 +1,14 @@
+{"title":"面積","frames":[
+{"say":"a","show":{"a":{"kind":"rectangle","w":6,"h":4,"unit":"cm"}}},
+{"say":"a","show":{"a":{"kind":"parallelogram","b":7,"h":4}}},
+{"say":"a","show":{"a":{"kind":"area","shape":"triangle","b":6,"h":4}}},
+{"say":"a","show":{"a":{"kind":"trapezoid","a":3,"b":7,"h":4,"unit":"cm"}}},
+{"say":"a","show":{"a":{"kind":"rhombus","d1":8,"d2":5}}},
+{"say":"a","show":{"a":{"kind":"circle","r":5}}},
+{"say":"a","show":{"a":{"kind":"circumference","r":5}}},
+{"say":"a","show":{"a":{"kind":"sector","r":6,"angle":120}}},
+{"say":"a","show":{"a":{"kind":"trapezoid"}}},
+{"say":"a","show":{"a":{"kind":"inequality","expr":"x > 2","min":-2,"max":6}}},
+{"say":"a","show":{"a":{"kind":"circle"}}},
+{"say":"a","show":{"a":{"kind":"perimeter","shape":"rectangle","w":8,"h":3}}}
+]}

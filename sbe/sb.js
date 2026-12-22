@@ -690,6 +690,9 @@
     const root = norm(p.root || (p.nodes && p.nodes[0]) || { label: '?' }, 'r'); if (!p.root) SB.issues.push({ kind: 'tree', panel: p.id, msg: 'tree 要給 root' });
     const all = []; (function walk(n, d) { n.d = d; all.push(n); n.kids.forEach(c => walk(c, d + 1)); })(root, 0);
     all.forEach(n => { const w = n._null ? 20 : tw(n.label); n.round = !n._null && [...n.label].length <= 3; n.w = n.round ? Math.max(48, w + 22) : w + 30; n.h = n.round ? n.w : 46; });
+    /* 概念分類（動物→脊椎→魚）：同一種圓角框、每一大支一個顏色、彎的連線；數字或代號的樹（資料結構）維持圓圈 */
+    const cpt = !all.some(n => n._null || n.path || n.hl) && all.filter(n => /[\u4e00-\u9fff]|[A-Za-z]{3}/.test(n.label)).length >= all.length * .7, TC = ['#2f6fd6', '#e0662b', '#2e9d55', '#8b4fc9', '#1aa3a3', '#c9941a', '#d1453b'];
+    if (cpt) { root.kids.forEach((k, i) => (function w(n) { n.bc = TC[i % 7]; n.kids.forEach(w); })(k)); all.forEach(n => { n.round = false; n.w = Math.max(76, tw(n.label) * (n.d ? 1.04 : 1.2) + 40); n.h = n.d ? 48 : 56; }); }
     const gap = 26, dGap = LR ? 70 : 64; let next = 0; const sizeOf = n => LR ? n.h : n.w;
     (function place(n) { if (!n.kids.length) { n.c = next + sizeOf(n) / 2; next += sizeOf(n) + gap; return; } n.kids.forEach(place); const a = n.kids[0].c, b = n.kids[n.kids.length - 1].c; n.c = (a + b) / 2;
       if (n.kids.length === 1 && p.binary !== false && n.kids[0]._side) n.c = n.kids[0].c; })(root);
@@ -698,11 +701,11 @@
     const HL = { hot: ['#fde0cf', '#e0662b'], ok: ['#dff3e4', '#2e9d55'], dim: ['#f4f4f4', '#bbb'], key: ['#dce8fb', '#2f6fd6'] };
     all.forEach(n => n.kids.forEach(c => { if (c._null) return; const g = el('g', { 'data-k': 'te:' + n._k + '>' + c._k }, sv); const col = c.edgeColor ? (CN[c.edgeColor] || c.edgeColor) : (c.hl === 'dim' ? '#ccc' : '#555');
       const x1 = n.x + (LR ? n.w / 2 : 0), y1 = n.y + (LR ? 0 : n.h / 2), x2 = c.x - (LR ? c.w / 2 : 0), y2 = c.y - (LR ? 0 : c.h / 2);
-      el('path', { d: `M${x1},${y1} L${x2},${y2}`, stroke: col, 'stroke-width': c.path ? 4 : 2.2, fill: 'none' }, g);
+      el('path', cpt ? { d: LR ? `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}` : `M${x1},${y1} C${x1},${(y1 + y2) / 2} ${x2},${(y1 + y2) / 2} ${x2},${y2}`, stroke: c.edgeColor ? col : c.bc, 'stroke-width': n.d ? 2.4 : 3.2, 'stroke-linecap': 'round', opacity: .7, fill: 'none' } : { d: `M${x1},${y1} L${x2},${y2}`, stroke: col, 'stroke-width': c.path ? 4 : 2.2, fill: 'none' }, g);
       if (c.edge != null && c.edge !== '') { const mx = (x1 + x2) / 2, my = (y1 + y2) / 2; const t = el('text', { x: mx + (LR ? 0 : (x2 < x1 ? -10 : 10)), y: my + (LR ? -8 : 6), 'text-anchor': LR ? 'middle' : (x2 < x1 ? 'end' : 'start'), 'font-size': 18, fill: '#a0441a', 'data-label': 1, 'data-ax': mx, 'data-ay': my }, g); t.textContent = c.edge; } }));
     all.forEach(n => { if (n._null) return; const [fill, stroke] = HL[n.hl] || ['#e8effb', '#abc4ef']; const g = el('g', { 'data-k': 'tn:' + n._k, opacity: n.hl === 'dim' ? .5 : 1 }, sv);
-      if (n.round) el('circle', { cx: n.x, cy: n.y, r: n.w / 2, fill, stroke, 'stroke-width': n.hl && n.hl !== 'dim' ? 3 : 2 }, g); else el('rect', { x: n.x - n.w / 2, y: n.y - n.h / 2, width: n.w, height: n.h, rx: 10, fill, stroke, 'stroke-width': n.hl && n.hl !== 'dim' ? 3 : 2 }, g);
-      const t = el('text', { x: n.x, y: n.y + 7, 'text-anchor': 'middle', 'font-size': 20, fill: INK, 'font-weight': n.hl === 'hot' ? 700 : 400 }, g); t.textContent = n.label;
+      if (cpt) el('rect', { x: n.x - n.w / 2, y: n.y - n.h / 2, width: n.w, height: n.h, rx: n.h / 2, fill: n.d ? n.bc : '#e0662b', 'fill-opacity': n.d === 0 ? 1 : n.d === 1 ? .16 : .07, stroke: n.d ? n.bc : 'none', 'stroke-width': n.d === 1 ? 2.6 : 1.8 }, g); else if (n.round) el('circle', { cx: n.x, cy: n.y, r: n.w / 2, fill, stroke, 'stroke-width': n.hl && n.hl !== 'dim' ? 3 : 2 }, g); else el('rect', { x: n.x - n.w / 2, y: n.y - n.h / 2, width: n.w, height: n.h, rx: 10, fill, stroke, 'stroke-width': n.hl && n.hl !== 'dim' ? 3 : 2 }, g);
+      const t = el('text', { x: n.x, y: n.y + 7, 'text-anchor': 'middle', 'font-size': cpt && !n.d ? 23 : 20, fill: cpt && !n.d ? '#fff' : INK, 'font-weight': cpt ? (n.d === 0 ? 800 : n.d === 1 ? 700 : 500) : n.hl === 'hot' ? 700 : 400 }, g); t.textContent = n.label;
       if (n.note) { const t2 = el('text', { x: n.x, y: n.y + (LR ? n.h / 2 + 20 : n.h / 2 + 22), 'text-anchor': 'middle', 'font-size': 16, fill: '#666', 'data-label': 1, 'data-ax': n.x, 'data-ay': n.y + n.h / 2 }, g); t2.textContent = n.note; } });
     sv.setAttribute('data-placelabels', '1'); return sv; };
   R.svg = async (p) => {   // 逃生口：模型自己畫的示意圖（引擎仍負責貼合邊界、字不疊、排版）
@@ -789,6 +792,8 @@
     p = tidy(p);
     p = numIn(p);
     if (SB.mtIn) p = SB.mtIn(p);   /* 文字裡的 $…$ 數學式：所有元件共用入口處理（mixa/mathtext.js），不必每個元件各自認 LaTeX */
+    /* 流程圖忘了寫第一行 graph LR：以前整段原始碼（A[下雨] -->）直接露在畫面上 */
+    if (typeof p.src === 'string' && /-->|==>|-\.->/.test(p.src) && !/^\s*(```\w*\s*)?(%%.*\n\s*)?(graph|flowchart|stateDiagram|sequenceDiagram|classDiagram|erDiagram|gantt|pie|mindmap|timeline|journey|gitGraph|quadrantChart|requirementDiagram)\b/i.test(p.src) && (/^(flow|flowchart|graph|mermaid|diagram|process|chain)$/i.test(p.kind) || /\w\s*[\[({][^\])}]+[\])}]/.test(p.src)) && !/^(tex|formula|code|derive|matrix)$/.test(p.kind)) { const s = p.src.replace(/^\s*```\w*\s*|\s*```\s*$/g, ''); p = { ...p, kind: 'graph', src: (s.match(/-->|==>|-\.->/g).length > 5 ? 'graph TD\n' : 'graph LR\n') + s }; }
     if (!R[p.kind] && SB.guessKind) p = SB.guessKind(p) || p;   /* 種類名沒看過：先從名字和欄位猜最接近的元件，猜不到才改成文字 */
     const known = !!R[p.kind]; if (!known) { SB.issues.push({ kind: 'unknown-kind', panel: p.id, msg: '不認得的面板種類 ' + p.kind });
       /* 不認得的種類（例如 callout、quote）：把裡面寫的字整理成名詞卡或文字，絕不把「畫不出來」秀給學生看 */
@@ -1042,7 +1047,7 @@
         if (it === FG0 && !r.hero) { const fh = it.h * r.s; sc -= Math.max(0, 12 - f) * .35 + Math.max(0, .3 - fh / A.h) * 6; }   /* 圖當配角時也要讀得到：刻度字 12px、高度三成以下扣分 */
         const q = prev && prev[it.id]; if (q) { const d = Math.hypot(q.cell.x - r.cell.x, q.cell.y - r.cell.y), ds = Math.abs(Math.log(q.s / r.s)); sc -= .9 * Math.min(1, d / 500) + .25 * Math.min(1, ds) + (d > 2 ? .12 : 0); } });
       if (!ok) sc -= 50; if (!best || sc > best.sc) best = { sc, ok, name, res: res.map(r => ({ id: r.it.id, cell: r.cell, s: r.s, fill: true, rows: name === 'rows', left: r.left || !r.hero && r.it.txt, rail: !r.hero && r.it !== ask, pin: !r.hero && r.it !== ask && !r.it.fresh && !r.it.focus })) }; };
-    if (items.length === 1 && items[0].txt) { const it = items[0], s = fit(it, A.w, A.h, land ? 46 : 38); if (F(it, s) >= MIN_FONT * .98) { const h = Math.min(A.h, it.h * s + P2 * 1.6), w = Math.min(A.w, Math.max(land ? A.w * .56 : A.w, it.w * s + P2 * 1.6)); if (h < A.h * .8) return { ok: true, name: '1', res: [{ id: it.id, cell: { x: A.x + (A.w - w) / 2, y: A.y + (land ? Math.min((A.h - h) * .32, A.h * .2) : 0), w, h }, s, fill: true }] }; } }   /* 只有一張短文字卡：框貼著內容，不撐成整面空白 */
+    if (items.length === 1 && items[0].txt) { const it = items[0], s = fit(it, A.w * .92, A.h * .8, it.tex ? (land ? 64 : 48) : land ? 54 : 42);   /* 整個畫面只有這一句：字放大到像板書，不是中間一張小紙條 */ if (F(it, s) >= MIN_FONT * .98) { const h = Math.min(A.h, it.h * s + P2 * 1.6), w = Math.min(A.w, Math.max(land ? A.w * .56 : A.w, it.w * s + P2 * 1.6)); if (h < A.h * .8) return { ok: true, name: '1', res: [{ id: it.id, cell: { x: A.x + (A.w - w) / 2, y: A.y + (land ? Math.min((A.h - h) * .32, A.h * .2) : 0), w, h }, s, fill: true }] }; } }   /* 只有一張短文字卡：框貼著內容，不撐成整面空白 */
     if (items.length === 1) { const it = items[0], s = fit(it, A.w, A.h, 58);
       if (!land && it.h * s < A.h * .5 && F(it, s) >= MIN_FONT * .98) { const h = Math.max(A.h * .34, it.h * s + P2 * 2.4); return { ok: true, name: '1', res: [{ id: it.id, cell: { x: A.x, y: A.y, w: A.w, h }, s, fill: true }] }; }   /* 直式只有一張扁的圖：框跟著圖的高度、放在上面，下一張接在它下面，不用整張搬家 */
  return { ok: F(it, s) >= MIN_FONT * .98, name: '1', res: [{ id: it.id, cell: { ...A }, s, fill: true }] }; }

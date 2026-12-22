@@ -1,0 +1,10 @@
+{"title":"常見說法","frames":[
+{"say":"a","show":{"a":{"kind":"reflection","angle":35}}},
+{"say":"a","show":{"a":{"kind":"reflection"}}},
+{"say":"a","show":{"a":{"kind":"similar_triangles","sides":[6,5,4],"k":1.5}}},
+{"say":"a","show":{"a":{"kind":"congruent"}}},
+{"say":"a","show":{"a":{"kind":"dot_product","u":[3,1],"v":[1,2]}}},
+{"say":"a","show":{"a":{"kind":"cross_product","u":[3,1],"v":[1,2]}}},
+{"say":"a","show":{"a":{"kind":"vector_projection","u":[3,1],"v":[1,2]}}},
+{"say":"a","show":{"a":{"kind":"similar_triangles","sides":[3,4,5],"big":[6,8,10]}}}
+]}
