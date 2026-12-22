@@ -7,6 +7,7 @@ const root = (f, a, b) => { for (let i = 0; i < 200; i++) { const m = (a + b) / 
 const weakPH = (Ka, Ca, Va, Cb, Vb) => root(p => { const H = 10 ** -p, OH = 1e-14 / H, V = Va + Vb; return Cb * Vb / V + H - OH - Ca * Va / V * Ka / (Ka + H); }, 0, 14);
 const T = [
   [{ kind: 'incline', angle: 37, mu: 0.25, m: 3 }, { N: 3 * g * cos(37 * D), 動摩擦力: 0.25 * 3 * g * cos(37 * D), a: g * (sin(37 * D) - 0.25 * cos(37 * D)) }],
+  [{ kind: 'relativity', beta: 0.6, t0: 2, L0: 5 }, { 'γ': 1.25, 時間膨脹: 2.5, 長度收縮: 4 }], [{ kind: 'relativity', v: 0.99 * c }, { 'γ': 1 / sqrt(1 - 0.99 ** 2) }],
   [{ kind: 'incline', angle: 12, mu: 0.4, m: 3 }, { 靜摩擦力: 3 * g * sin(12 * D), a: 0 }],
   [{ kind: 'projectile', v0: 25, angle: 53, h: 10 }, (() => { const vx = 25 * cos(53 * D), vy = 25 * sin(53 * D), t = (vy + sqrt(vy * vy + 2 * g * 10)) / g; return { 飛行時間: t, 射程: vx * t, 最高: 10 + vy * vy / 2 / g }; })()],
   [{ kind: 'fall', h: 45, drag: false }, { 落下: sqrt(90 / g), 落地速率: sqrt(90 * g) }], [{ kind: 'fall', m: 70, vt: 50, h: 300 }, { 落地速率: 50 * sqrt(1 - exp(-2 * g * 300 / 2500)) }],

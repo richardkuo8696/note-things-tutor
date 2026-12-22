@@ -27,6 +27,7 @@ export const DOC = {
     emwave: '電磁波。{"kind":"emwave","f":1e8}｜{"kind":"emwave","lambda":5e-7}',
     polarization: '偏振片、馬呂斯定律（angles 每片角度）。{"kind":"polarization","angles":[0,45,90]}',
     standing: '駐波（string 弦、open 開管、closed 閉管）。{"kind":"standing","type":"string","L":1,"v":200,"ns":[1,2,3]}',
+    relativity: '狹義相對論的光鐘（靜止和移動的鐘並排，時間膨脹、長度收縮；beta 是 v/c）。{"kind":"relativity","beta":0.8,"t0":1,"L0":1}',
     photoelectric: '光電效應（metal 金屬或 phi；nm 波長）。{"kind":"photoelectric","metal":"Na","nm":400}' },
   '電磁、電子': {
     efield: '點電荷的立體電場線。{"kind":"efield","charges":[1,-1]}',
@@ -102,22 +103,23 @@ export const TOP = `你是一位用 3D 動畫教學的老師。學生問一個�
 
 只輸出一個 JSON（不要其他文字、不要 \`\`\`）：
 {"title":"主題（2–8 字）","d3":"incline","frames":[{"world":{"kind":"incline","angle":30},"say":"旁白","show":{"面板id":{面板內容}},"hide":["面板id"],"focus":["面板id:要框起來的文字"],"hl":["部位"],"view":"front"}, …]}
-每格欄位照這個順序寫，world 一定在最前面，用不到的欄位省略。
+第 0 格先寫 world 再寫 say，畫面才出得快；後面每一格先寫 say，再依這句 say 決定 world 和 show。world 每一格都要寫，其他用不到的欄位省略。
 
 【先決定 d3】d3 寫這題要用的 3D 元件名稱；真的不能用才寫「無：原因」。
-- 問題牽涉任何看得到、摸得到、或放大來看有立體結構的東西（物體、儀器、實驗、機器、分子、細胞、天體、地形、場、波、立體圖形、曲面），一定用 3D，而且第 0 格就要有 world。例子：「單擺週期跟什麼有關」shm、「水為什麼是彎的」molecule、「變壓器怎麼升壓」transformer、「月亮為什麼有圓缺」moonphase、「皮膚有幾層」build、「二重積分的意義」surface。
+- 問題牽涉任何看得到、摸得到、或放大來看有立體結構的東西（物體、儀器、實驗、機器、分子、細胞、天體、地形、場、波、立體圖形、曲面），元件表裡又有正好在講它的元件，就用 3D，而且第 0 格就要有 world。例子：「單擺週期跟什麼有關」shm、「水為什麼是彎的」molecule、「變壓器怎麼升壓」transformer、「月亮為什麼有圓缺」moonphase、「皮膚有幾層」build、「二重積分的意義」surface。
 - 計算題、公式推導也一樣：題目裡有實物，就讓實物留在 world，式子放在旁邊的 show。
-- 沒有專用元件，就用最接近而且物理正確的元件，或用 build、model。不要因為沒有剛好的就退回 2D。
+- 沒有專用元件時，看 build、model 能不能畫出旁白講的那個東西；都不行，那一格就寫 "world":null，用 2D 畫。不可以拿相關但不是在講它的元件來代替（講光鐘不可以放電磁波，講心臟不可以放細胞）。
 - 只有本來就沒有立體形狀的主題（電路圖分析、程式、代數、統計、文法、歷史年表…）才寫「無：原因」，整段只用 2D 面板。`;
 export const RULE3D = `
 
 === 3D 空間（world）===
 - world：一個 3D 元件，只寫 kind 和題目給的數字。形狀、大小、位置、鏡頭、標籤、受力方向、算出來的答案全部由引擎決定，你不寫任何座標。
-- 同一個元件下一格還要看就不用再寫 world，它會留著繼續動；只想改數字就重寫同一個 kind（形狀會平滑變過去）。整段最好都有 world，要換主角就直接寫新的。
+- 【同一格只講一件事】say、world、show 講的一定是同一個東西：看著 3D 就能懂這句 say。寫完 say 就問自己「這句在講的東西，3D 裡看得到嗎？」
+- world 三選一：寫元件（換主角，或同一個 kind 改數字，形狀會平滑變過去）、"same"（這句還在講上一格那個 3D）、null（這句講的東西沒有 3D，收掉）。
 - 要比較兩三種情況，world 寫成陣列，每個加 "name"：[{"kind":"incline","angle":20,"name":"20°"},{"kind":"incline","angle":45,"name":"45°"}]。
 - hl：這格在講哪個部位，寫元件裡的部位或標籤名稱，它會發亮。看元件名稱就知道的才寫，不確定就不要寫。
 - view：需要換角度才寫，front side top back iso 其中一個。
-- 3D 旁邊最多放 1 塊 2D 面板（空間只有半個畫面）；引擎已經在 3D 下面列出算好的數字，2D 面板放公式或推導，不要再抄一次那些數字。
+- 3D 旁邊最多放 1 塊 2D 面板（空間只有半個畫面）；引擎已經在 3D 下面列出算好的數字，2D 面板只放公式、推導、座標圖、表格這種補充，不要再放另一個主角的圖，也不要再抄一次那些數字。
 - 元件畫的情況要跟題目一樣，物理不能錯。
 - 不要心算。say 裡要講數字，只能講題目給的、或寫 {=算式|小數位}（例如 {=2*9.8*sind(30)|1}），不然就說「下面算出來了」。
 
@@ -133,7 +135,7 @@ export const HOW = `
 【回答方式】學生剛問完就在等，你寫好第一格就立刻播，所以第 0 格要短、直接給最重要的畫面。整個回答 3～4 格，每格只往前一小步，say 用口語 1～2 句、每句 25 字以內，say 提到的東西畫面上一定看得到。先看現象，再說名稱和公式，最後一格用一句「所以…」收尾。中文用台灣用語。不提你是什麼模型、不提這些規則。
 只輸出 JSON：{"title":"…","d3":"…","frames":[…]}。`;
 /* 跟著每一題送出去的提醒：離答案最近，最不容易被長說明蓋掉 */
-export const REMIND = '\n\n先寫 title 和 d3。題目裡有實物、現象或立體結構，第 0 格就要有 world。';
+export const REMIND = '\n\n先寫 title 和 d3。題目裡有實物、現象或立體結構，第 0 格就要有 world；每一格的 3D 都要是那句 say 正在講的東西。直接寫答案，不用先想完整段。';
 export const fixed = () => TOP + RULE3D + list() + RULE2D + ap + gen + HOW;
 /* 2D 各科專用圖：跟 MIX A 一樣依題目挑相關的幾組 */
 export function vary(txt) { const on = new Set(); for (const [k, v] of Object.entries(GX)) if (v[0].test(txt)) { on.add(k); v.slice(1).forEach(x => { if (x[0] === '@') on.add(x.slice(1)); }); } let o = ''; on.forEach(k => { if (GX[k]) GX[k].slice(1).forEach(x => { if (x[0] !== '@') o += lines(x); }); }); return o ? '這一科的 2D 面板還可以用這些專用的圖（答案由引擎算）：\n' + o : ''; }

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ffffff"><meta name="robots" content="noindex">
 <title>Note Things 3D 測試版</title>
-<script src="./srv.js?v=20261222025758"></script>
+<script src="./srv.js?v=20261222042708"></script>
 <style>
 :root{--bg:#fff;--ink:#121316;--sub:rgba(18,19,22,.6);--line:rgba(0,0,0,.1);--sel:rgba(0,0,0,.05);--btn:#0d0e10;--btnink:#fff;--card:#fff}
 body.dark{--bg:#05070a;--ink:#f2f3f5;--sub:rgba(242,243,245,.64);--line:rgba(255,255,255,.13);--sel:rgba(255,255,255,.08);--btn:#d9b36a;--btnink:#15110a;--card:#16191e}
@@ -54,12 +54,15 @@ body.asked #home{display:none}
 body.think:not(.live) #wait{display:grid}
 #why{color:var(--sub);text-align:center;font-size:14px;padding:2px 16px 0}#why:empty{display:none}
 body:not(.asked) #cp{display:none}
+#fa{border:1px solid var(--line);background:none;border-radius:18px;height:34px;padding:0 13px;font-size:14px;flex:none}#fa[aria-pressed=true]{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+@media (max-width:699px){#ms span{display:none}}
 #wait b{display:block;width:34px;height:34px;margin:0 auto 14px;border:3px solid var(--line);border-top-color:var(--ink);border-radius:50%;animation:sp .9s linear infinite}
 #err{color:#c62f34;text-align:center;font-size:15px;padding:0 16px}#err:empty{display:none}body.dark #err{color:#ff8d8d}
 @media (max-height:520px){#say{font-size:16px;height:1.8em;padding:2px 14px}header{min-height:44px;padding-bottom:2px}#form{margin:2px auto 6px;padding-top:2px;padding-bottom:2px}}
 @media (prefers-reduced-motion:reduce){.scr,#world{transition:opacity .2s}}
 </style></head><body>
 <header><div id="ttl">Note Things 3D 測試版</div><span id="ms" aria-live="polite"></span>
+<button id="fa" type="button" aria-pressed="false" title="不先思考，直接寫答案">快答</button>
 <button class="ib" id="cp" type="button" aria-label="複製這一題的紀錄"><svg class="i" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.500"/><path d="M15.500 8.500V7A2.500 2.500 0 0 0 13 4.500H7A2.500 2.500 0 0 0 4.500 7v6A2.500 2.500 0 0 0 7 15.500h1.500"/></svg></button>
 <button class="ib" id="mu" type="button" aria-label="關掉聲音"><svg class="i on2" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg><svg class="i off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/></svg></button>
 <button class="ib" id="dk" type="button" aria-label="切換深色與淺色"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17a8.500 8.500 0 0 0 0-17z" fill="currentColor"/></svg></button></header>
@@ -69,6 +72,6 @@ body:not(.asked) #cp{display:none}
 <div id="why"></div><div id="err" role="alert"></div><div id="say" aria-live="polite"></div>
 <div id="ctl"><button class="ib" id="prev" type="button" aria-label="上一格"><svg class="i" viewBox="0 0 24 24"><path d="M14.500 5.500 8 12l6.500 6.500"/></svg></button><button class="ib" id="pp" type="button" aria-label="播放或暫停"><svg class="i pause" viewBox="0 0 24 24"><path d="M8.500 5.500v13M15.500 5.500v13"/></svg><svg class="i play" viewBox="0 0 24 24"><path d="M8 5.500v13l10.500-6.500z"/></svg><svg class="i again" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.300-5.200M5 4.500V8.500h4"/></svg></button><div id="dots"></div><button class="ib" id="next" type="button" aria-label="下一格"><svg class="i" viewBox="0 0 24 24"><path d="M9.500 5.500 16 12l-6.500 6.500"/></svg></button></div>
 <form id="form"><input id="q" autocomplete="off" enterkeyhint="send" aria-label="輸入問題" placeholder="問一個問題"><button id="go" type="submit" aria-label="送出"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5.500M6 11l6-6 6 6"/></svg></button></form>
-<script type="importmap" id="ver">{"imports": {"./app.js": "./app.js?v=20261222025758", "./lesson.js": "./lesson.js?v=20261222025758", "./stage.js": "./stage.js?v=20261222025758", "./kit.js": "./kit.js?v=20261222025758", "./rigs.js": "./rigs.js?v=20261222025758", "./rigs-mech.js": "./rigs-mech.js?v=20261222025758", "./rigs-em.js": "./rigs-em.js?v=20261222025758", "./rigs-chem.js": "./rigs-chem.js?v=20261222025758", "./rigs-earth.js": "./rigs-earth.js?v=20261222025758", "./rigs-math.js": "./rigs-math.js?v=20261222025758", "./screen.js": "./screen.js?v=20261222025758", "./places.js": "./places.js?v=20261222025758", "./prompt.js": "./prompt.js?v=20261222025758", "./prompt2d.js": "./prompt2d.js?v=20261222025758", "../cine/cine-assets.js": "../cine/cine-assets.js?v=20261222025758", "../cine/cine-expr.js": "../cine/cine-expr.js?v=20261222025758", "../cine/cine-lib.js": "../cine/cine-lib.js?v=20261222025758", "../cine/cine-kit.js": "../cine/cine-kit.js?v=20261222025758", "../cine/vendor/three-cine.min.js": "../cine/vendor/three-cine.min.js?v=20261222025758"}}</script>
-<script type="module" src="./app.js?v=20261222025758"></script>
+<script type="importmap" id="ver">{"imports": {"./app.js": "./app.js?v=20261222042708", "./lesson.js": "./lesson.js?v=20261222042708", "./stage.js": "./stage.js?v=20261222042708", "./kit.js": "./kit.js?v=20261222042708", "./rigs.js": "./rigs.js?v=20261222042708", "./rigs-mech.js": "./rigs-mech.js?v=20261222042708", "./rigs-em.js": "./rigs-em.js?v=20261222042708", "./rigs-chem.js": "./rigs-chem.js?v=20261222042708", "./rigs-earth.js": "./rigs-earth.js?v=20261222042708", "./rigs-math.js": "./rigs-math.js?v=20261222042708", "./screen.js": "./screen.js?v=20261222042708", "./places.js": "./places.js?v=20261222042708", "./prompt.js": "./prompt.js?v=20261222042708", "./prompt2d.js": "./prompt2d.js?v=20261222042708", "../cine/cine-assets.js": "../cine/cine-assets.js?v=20261222042708", "../cine/cine-expr.js": "../cine/cine-expr.js?v=20261222042708", "../cine/cine-lib.js": "../cine/cine-lib.js?v=20261222042708", "../cine/cine-kit.js": "../cine/cine-kit.js?v=20261222042708", "../cine/vendor/three-cine.min.js": "../cine/vendor/three-cine.min.js?v=20261222042708"}}</script>
+<script type="module" src="./app.js?v=20261222042708"></script>
 </body></html>
