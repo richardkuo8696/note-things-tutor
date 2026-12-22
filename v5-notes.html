@@ -1638,7 +1638,7 @@ html:has(#nqImgBar.on) #nqImgBox .del{display:none}
 /* 優化 8：寫字時的專注模式，其他浮動元件淡到 15%，抬筆後回來（題目卡保留，方便看題） */
 #nqAI,#nqLBtn,#nqQG,#nqExam,.nqTbMore,#nqGlow{transition:opacity .35s ease}
 html.nq-inking :is(#nqAI,#nqLBtn,#nqExam,.nqTbMore):not(.tuck){opacity:.15!important}
-html.nq-inking :is([class*="_bar_a0upv"],button[aria-label^="切換到"]){opacity:.15;transition:opacity .35s ease}
+html.nq-inking [class*="_bar_a0upv"],html.nq-inking :where(.glass)[aria-label^="切換到"]:is(button,.nq-none){opacity:.15;transition:opacity .35s ease}
 /* 優化 12：按壓回饋一致、鍵盤焦點清楚 */
 :is(#nqRad,#nqPg,.nq3,#nqSide,#nqZW,#nqImgBar,#nqCard,#nqWelcome,#nqOnb,.nqEmpty) button:not(:disabled):active{scale:.96}
 :is(#nqRad,#nqPg,.nq3,#nqSide,#nqZW,#nqImgBar,#nqCard,#nqWelcome,#nqOnb,.nqEmpty) button{transition:scale .25s var(--nqSp),filter .25s var(--nqSp)}
@@ -4007,7 +4007,8 @@ ${ans}`;
 #nqFxTop:empty{display:none}
 #nqFxTop *{position:absolute;display:block;will-change:transform}
 html.nq-inking #nqFxTop{opacity:0;transition:opacity .18s ease}
-html.nq-inking #nqFxTop *,html.nqfx-hold #nqFxTop *{animation-play-state:paused!important}
+#nqFxTop *{animation-play-state:var(--fxPs,running)!important}
+html.nq-inking #nqFxTop,html.nqfx-hold #nqFxTop{--fxPs:paused}
 html.nqfxui[data-nqsurf] :is(.glass,aside[class*="_sheet_"],#nqCard,#nqLook .sh,.nq3 .sh,#nqSetQ,#nqFind .bx,#nqMoreM,#nqWelcome){background-image:var(--fxUI)!important}
 #nqFxTop .bub{left:var(--x);bottom:-60px;width:var(--s);height:var(--s);border-radius:50%;border:1.5px solid var(--c);background:var(--c2);animation:nqFxUp var(--d) linear var(--dl) infinite}
 @keyframes nqFxUp{from{transform:translate3d(0,0,0)}50%{transform:translate3d(var(--dx),-55vh,0)}to{transform:translate3d(0,calc(-100vh - 120px),0)}}
@@ -4594,14 +4595,14 @@ nav.glass[class*="_bar_"],div.glass[class*="_bar_"],button.glass[class*="_toggle
 html[data-theme=dark] nav.glass[class*="_bar_"],html[data-theme=dark] div.glass[class*="_bar_"],html[data-theme=dark] button.glass[class*="_toggle_"]{background-color:rgba(36,36,40,.96)}
 @media (prefers-color-scheme:dark){html:where(:not([data-theme=light])) nav.glass[class*="_bar_"],html:where(:not([data-theme=light])) div.glass[class*="_bar_"],html:where(:not([data-theme=light])) button.glass[class*="_toggle_"]{background-color:rgba(36,36,40,.96)}}
 /* 10 捲動、縮放時：裝飾性的循環動畫先停，讓畫面專心跟手 */
-html.nq-moving *,html.nq-moving *::before,html.nq-moving *::after{animation-play-state:paused!important}
-html.nq-moving #nqBar,html.nq-moving #nqThumb{animation-play-state:running!important}
+/* （暫停的程式在下面 idleAnims；用樣式寫「html.nq-moving *」會讓每次開始、停止捲動都整頁重算） */
 /* 11 問 Claude 的回答框：最多佔畫面 40%（原本 52%），不再蓋住半頁 */
 html ._dock_l4mik_1 ._thread_l4mik_27{max-height:min(40vh,420px)}
 /* 12 寫字時回答框變淡、可以穿透，筆跡寫到它下面也看得到；抬筆後恢復 */
 ._dock_l4mik_1{transition:opacity .22s cubic-bezier(.2,.8,.2,1)}
-html.nq-inking ._dock_l4mik_1{opacity:.16;pointer-events:none}
-html.nq-inking ._dock_l4mik_1 *{pointer-events:none!important}
+/* 狀態寫成變數往下傳，不要寫「html.狀態 … *」：那樣 <html> 一換 class，瀏覽器就要把整頁每個元素重算一次（每次下筆、放開都卡一下） */
+html ._dock_l4mik_1>*{pointer-events:var(--dkPe,auto)!important}
+html.nq-inking ._dock_l4mik_1{opacity:.16;pointer-events:none;--dkPe:none}
 /* 13 小按鈕的觸控範圍至少 44px（筆記／出題切換、筆記本「…」） */
 .nqLibSeg button,[class*="_more_1m6kt_"]{position:relative}
 .nqLibSeg button::before,[class*="_more_1m6kt_"]::before{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
@@ -4611,6 +4612,11 @@ html.nq-inking ._dock_l4mik_1 *{pointer-events:none!important}
   const R = document.documentElement;
   /* 14 捲動、縮放中的狀態（nq-moving）：手指在畫布上、或畫面在移動時 */
   let mvT = 0, fingers = 0;
+  /* 捲動、縮放、拖曳時：一直循環的裝飾動畫先停，停下來再接著動。直接停那幾個動畫，不靠樣式（每次開始、停止捲動才不會整頁重算） */
+  const idleAnims = new Set(); let idleOn = false;
+  new MutationObserver(() => { const on = R.classList.contains("nq-moving"); if (on === idleOn) return; idleOn = on;
+    if (on) { for (const a of document.getAnimations()) { const el = a.effect && a.effect.target; if (a.playState !== "running" || !el || /^nq(Bar|Thumb)$/.test(el.id) || a.effect.getTiming().iterations !== Infinity) continue; a.pause(); idleAnims.add(a); } }
+    else { for (const a of idleAnims) if (a.playState === "paused") try { a.play(); } catch (e) {} idleAnims.clear(); } }).observe(R, { attributes: true, attributeFilter: ["class"] });
   const moveOn = () => { if (!R.classList.contains("nq-moving")) R.classList.add("nq-moving"); clearTimeout(mvT); mvT = setTimeout(() => { if (!fingers) R.classList.remove("nq-moving"); }, 260); clearTimeout(moveOn.s); moveOn.s = setTimeout(() => { fingers = 0; R.classList.remove("nq-moving"); }, 4000); };
   addEventListener("pointerdown", (e) => { if (e.pointerType === "touch" && e.target?.tagName === "CANVAS") { fingers++; moveOn(); } }, true);
   const up = (e) => { if (e.pointerType === "touch" && fingers > 0) { fingers--; if (!fingers) moveOn(); } };

@@ -279,7 +279,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：A 測試版（Sonnet＋先接話）</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixVar='s';window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1210）
+/* Note Things Beta：三段式語音轉接層（build 1222.1211）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -19389,7 +19389,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     'html body.ui2 #rail button:hover .ic{transform:scale(1.12);transition:transform .25s ' + SP + '}',
     /* ---------- 右側工具列：沒筆跡時收起橡皮擦和清除 ---------- */
     `html body.ui2 #inkBar button:is([data-t=eraser],[data-t=clear]){transition:max-height .35s ${EZ},margin .35s ${EZ},opacity .25s ease,transform .35s ${SP}!important;max-height:52px;overflow:hidden}`,
-    'html body.ui2 #inkBar:has(button[data-t=clear]:disabled):not(:has(button[data-t=eraser].act)) button:is([data-t=eraser],[data-t=clear]){max-height:0!important;margin:0!important;opacity:0!important;transform:scale(.4)!important;pointer-events:none}',
+    'html body.ui2 #inkBar:has(button[data-t=clear]:disabled):not(:has(button[data-t=eraser].act)) button[data-t=eraser],html body.ui2 #inkBar:has(button[data-t=clear]:disabled):not(:has(button[data-t=eraser].act)) button[data-t=clear]{max-height:0!important;margin:0!important;opacity:0!important;transform:scale(.4)!important;pointer-events:none}',
     /* ---------- 設定：說明小字收起來，點到那一項才展開 ---------- */
     'html body.ui2 #settings #buildV{display:none!important}',
     /* 說明小字展開：高度目標貼近實際字高（以前 120px，大半時間花在看不到的高度上 → 一下就彈出來），變慢、透明度晚一點才淡入，滑鼠掃過不會閃 */
@@ -19438,7 +19438,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     'html body.ux.ui2:is([data-ux=conn],[data-ux=listen],[data-ux=think],[data-ux=speak]) #vbtn#vbtn#vbtn.uxHov{box-shadow:0 0 0 7px color-mix(in srgb,var(--accent) 16%,transparent),0 10px 26px color-mix(in srgb,var(--accent) 40%,transparent)!important}',
     'html body.ux.ui2[data-ux=conn] #vbtn#vbtn#vbtn .uxR{background:conic-gradient(from var(--uxA),var(--accent) 0 22%,transparent 30% 50%,var(--accent) 50% 72%,transparent 80%)}',
     /* 外框把學習頁藏起來（在寫筆記、看檔案）時暫停所有常駐動畫；上課中不停，免得回來時狀態不同步 */
-    'html.u2off body:not(.live) *,html.u2off body:not(.live) *::before,html.u2off body:not(.live) *::after{animation-play-state:paused!important}',
+    'html.u2pz *,html.u2pz *::before,html.u2pz *::after{animation-play-state:paused!important}',
     /* 設定「雲端空間」的勾選框被設定頁通用 input 規則撐成 364×44 的大黑框、字掉到下一行：改回跟其他勾選一樣 18px、同一行 */
     'html :is(#settings,#shSet) .mxCloudBlk label{display:flex!important;align-items:center;gap:8px;margin:8px 0!important;font-size:14px}',
     'html :is(#settings,#shSet) .mxCloudBlk input[type=checkbox]{width:18px!important;height:18px!important;min-width:0!important;flex:none;margin:0 2px 0 0!important;padding:0!important;accent-color:var(--ink,#111)}',
@@ -19750,7 +19750,8 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     '@keyframes skA{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(8%,6%,0) scale(1.12)}}',
     '@keyframes skT{from{opacity:.25}to{opacity:1}}',
     '@keyframes skP{from{opacity:.55;transform:scale(1)}to{opacity:1;transform:scale(1.08)}}',
-    'body.live #ntSkin *,body.ai #ntSkin *,html.ntSkinStill #ntSkin *{animation-play-state:paused!important}',
+    /* 用變數往下傳，不寫「body.ai … *」：那樣老師每次開口、停下來都會讓整頁每個元素重算一次 */
+    '#ntSkin *{animation-play-state:var(--skPs,running)!important}body.live #ntSkin,body.ai #ntSkin,html.ntSkinStill #ntSkin{--skPs:paused}',
     '@media (prefers-reduced-motion:reduce){#ntSkin *{animation:none!important}}',
     /* 背景要透出來：底色交給 #ntSkin，畫板、分鏡外層、首頁不再蓋一層實色 */
     'html[data-ntskin] body.ui2{background:var(--u2bg)!important}',
