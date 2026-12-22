@@ -35,6 +35,8 @@
     requestAnimationFrame(() => kind && box.classList.add('on')); if (ms) tm = setTimeout(hide, ms);
   }
   let pass = 0; const again = () => { pass = Date.now() + 1200; const v = $('vbtn'); if (v) v.click(); }, type = () => { try { window.__mixText.enter(true); } catch (e) {} }, typeB = go => quiet() ? null : ['改用打字', type, go];
+  /* 什麼都還沒教就停下來：回首頁，不留一片空白 */
+  const home = () => { const t = LN.st(); if (!live() && !t.past && !t.cur) LN.home(); };
   const S = (...a) => a.filter(Boolean);
   const T = {
     mic: () => show('mic', 'mic', '麥克風沒有打開', app ? '到系統的「設定」，在應用程式裡找到這個 App，把麥克風權限改成允許。' : '點網址左邊的小圖示，把麥克風改成允許。', S(typeB(), ['再試一次', again, 1])),
@@ -44,12 +46,15 @@
     drop: () => show('drop', 'net', '網路斷了', '連上之後老師會接著講。', [], 0),
     slow: () => show('slow', 'net', '連線不太穩', '正在重新連線，等一下就好。', [], 4500),
     cap: () => show('cap', 'time', '今天的語音時間用完了', '還是可以打字問老師，明天就能再用說的。', S(['知道了'], typeB(1))),
+    pts: s => { const m = /這個月|本月/.test(s), d = /今天|每日|明天/.test(s); show('pts', 'time', m ? '這個月的額度用完了' : d ? '今天的額度用完了' : '額度用完了', (m ? '下個月會自動補滿。' : d ? '明天會自動補滿。' : '') + (B.classList.contains('v15m') && parent === window ? '課也都還在。' : '筆記照常能寫，課也都還在。'), [window.NTQuota && ['看用量', () => window.NTQuota.open()], ['知道了', home, 1]].filter(Boolean)); },
+    again: () => { const q = ask; if (!q) return T.full(); show('again', 'bad', '老師剛才沒接上', '你問的是「' + (q.length > 40 ? q.slice(0, 39) + '…' : q) + '」', [typeB(), ['再送一次', () => { try { window.__qsend(q); } catch (e) {} }, 1]]); },
     login: () => show('login', 'bad', '登入過期了', '重新登入後就能接著上課，學過的內容都還在。', [['知道了'], ['重新登入', () => { try { top.location.reload(); } catch (e) { location.reload(); } }, 1]]),
     full: () => show('full', 'time', '老師現在有點忙', '等幾秒，再說一次剛才那句。', [], 7000),
     err: () => show('err', 'bad', '剛才那一步沒有成功', '再說一次，或換個方式問問看。', [], 5000)
   };
   function read(s) {
     s = String(s || ''); if (!s) return;
+    if (/點數(已)?用完|花費已到上限/.test(s)) return T.pts(s);
     if (/麥克風被拒|NotAllowed|Permission/.test(s)) return T.mic(); if (/別的程式占用|NotReadable/.test(s)) return T.busy(); if (/麥克風打不開/.test(s)) return /NotFound/.test(s) ? T.none() : T.busy();
     if (/每日語音上限|額度|用完/.test(s)) return T.cap(); if (/登入|401|金鑰|通行密碼/.test(s)) return T.login();
     if (/429|529|overload|錯誤 ?5\d\d/i.test(s)) return T.full();
@@ -59,6 +64,10 @@
   window.__lnTell = read; /* mixa/server.js 斷線重送時用 */
   const see = (id, f) => { const e = $(id); if (!e) return setTimeout(() => see(id, f), 1500); new MutationObserver(() => f(e.textContent)).observe(e, { childList: true, characterData: true, subtree: true }); };
   see('hint', s => { if (/麥克風(被|打不開)|連不上|重新連線/.test(s)) read(s); }); see('btToast', read);
+  /* 老師試了兩次都沒接上：那句問題還在，按一下就再送，不用重講 */
+  let ask = '', said = ''; see('cap', s => { if (s === said) return; said = s; if (/^你：/.test(s)) { ask = s.slice(2).trim(); if (kind === 'again') hide(); } else if (/^老師：.{0,6}剛剛連線有點忙/.test(s)) T.again(); });
+  /* 額度用完：用量圓圈那支會跳一張只寫「已用完」的小窗，課卻還開著、老師一直請你再說一次。改成這張（什麼時候恢復、現在能做什麼），並停下這堂課 */
+  new MutationObserver(() => { const q = $('ntqScrim'), f = q && q.querySelector('.ntq-full'); if (!f) return; const m = (f.querySelector('.ntq-note') || f).textContent; q.remove(); T.pts(m); if (live()) again(); }).observe(B, { childList: true });
 
   /* 沒網路：按下去之前就講，不要讓他等；「再試一次」一定放行（有些裝置會誤報沒網路） */
   const stop = e => { if (navigator.onLine !== false || live() || Date.now() < pass) return; const t = e.target; if (!t.closest) return;
