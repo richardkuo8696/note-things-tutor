@@ -3573,6 +3573,18 @@ const SBV=(()=>{
       '• 生物、地科、化學實驗：只寫種類就好的有 dna（雙股）dna_replication（複製叉，會動）enzyme synapse nephron muscle skeleton virus bacteria flower protein_structure immune action_potential ecg flame_test chromatography rock_cycle soil_layers typhoon food_pyramid；{"kind":"plate_boundary","type":"convergent|divergent|transform"}；{"kind":"food_web","links":[["草","兔"],["兔","狐狸"]]}；{"kind":"topographic_map","peaks":[{"h":800,"name":"甲山"}]}；{"kind":"population_pyramid","ages":["0-14","15-64","65+"],"male":[12,70,18],"female":[11,68,21]}。\n'],
     econ:[/\bGDP\b|生產可能|景氣循環|會計|借方|貸方|分錄|T ?字帳|折現|淨現值|\bNPV\b|複利|賽局|囚犯困境|納許/i,
       '• 經濟與會計：{"kind":"gdp","C":60,"I":20,"G":15,"X":5}；{"kind":"ppf","x":"奶油","y":"大砲"}；business_cycle；{"kind":"t_account","name":"現金","debit":[100,50],"credit":[30]}；{"kind":"npv","rate":10,"flows":[-100,50,60,70]}；{"kind":"compound_interest","P":10000,"r":5,"n":10}；{"kind":"payoff_matrix","players":["甲","乙"],"rows":["合作","背叛"],"cols":["合作","背叛"],"values":[["3,3","0,5"],["5,0","1,1"]]}。\n'],
+    ckt3:[/重疊定理|superposition|節點電壓|節點分析|nodal|稽納|齊納|zener|相量|phasor/i,
+      '• 電路定理：{"kind":"superposition","V1":12,"V2":6,"R1":2000,"R2":3000,"R3":6000}；節點電壓法 {"kind":"nodal","G":[[0.5,-0.2],[-0.2,0.4]],"I":[3,1]}；稽納穩壓 {"kind":"zener","Vin":12,"Vz":5.1,"R":330,"RL":1000}；電壓電流相量 {"kind":"phasor","V":110,"I":5,"phi":30}。\n'],
+    calc3:[/相關變率|related rates?|拉格朗日|lagrange|棣美弗|隸美弗|de ?moivre|不等式|inequalit|交叉相乘|正比|比例式/i,
+      '• 相關變率 {"kind":"related_rates","shape":"ladder","L":5,"x":3,"dx":1}；拉格朗日乘數 {"kind":"lagrange","f":"x*y","g":"x+y","c":10}；棣美弗 {"kind":"demoivre","r":2,"theta":30,"n":3}；不等式數線 {"kind":"inequality","eq":"2x-3>5"}；比例式 {"kind":"proportion","a":2,"b":3,"c":8,"d":"x"}。\n'],
+    eng3:[/關係子句|關係代名詞|形容詞子句|relative (clause|pronoun)|被動|passive|比較級|最高級|comparative|superlative|不規則動詞|動詞三態|irregular|介系詞|preposition|間接引述|直接引述|轉述|reported speech|indirect speech|重音|音節|syllable|stress/i,
+      '• 英文文法：{"kind":"relative_clause","sentence":"The boy who lives next door plays the piano."}；{"kind":"passive_voice","active":"The cat ate the fish."}；{"kind":"comparison","adj":"happy"}；{"kind":"irregular_verbs","verbs":["go","take","see"]}；{"kind":"preposition","preps":["in","on","under"]}；{"kind":"reported_speech","direct":"I am tired","speaker":"Tom"}；{"kind":"word_stress","syllables":["ba","na","na"],"stressed":2}。變化形由引擎寫。\n'],
+    chi3:[/六書|象形|指事|會意|形聲|轉注|假借|通假|文言|古文|翻譯|朝代|唐朝|宋朝|明朝|清朝|漢朝|導火線|戰爭.{0,6}原因|原因.{0,6}戰爭|近因|遠因/,
+      '• 六書 {"kind":"six_writings","char":"江"}；文言對照白話 {"kind":"classical_translation","original":"學而時習之，不亦說乎？","translation":"學了又時常溫習，不也很愉快嗎？"}；通假字 {"kind":"tongjia","char":"說","as":"悅"}；朝代年表 {"kind":"dynasty_timeline","from":"唐","to":"清"}；歷史事件的原因 {"kind":"historical_cause","event":"第一次世界大戰","causes":["軍備競賽","同盟對立","民族主義"],"trigger":"塞拉耶佛事件"}。\n'],
+    land3:[/河流地形|曲流|沖積扇|三角洲|瀑布|侵蝕|堆積|海岸|海蝕|喀斯特|石灰岩|鐘乳石|冰河|冰川|U ?型谷|V ?型谷|行星風系|信風|貿易風|西風帶|氣壓帶|人口轉型|人口轉變|比例尺/i,
+      '• 地形與人文地理，只寫種類就好：river_landforms coastal_landforms karst glacier_landforms wind_belts demographic_transition；比例尺換算 {"kind":"map_scale","scale":"1:50000","distance_cm":4}。\n'],
+    mech3:[/莫耳圓|mohr|主應力|principal stress|四連桿|連桿|linkage|熱交換|heat exchanger|LMTD|雷諾數|reynolds|層流|紊流|亂流|管流|朗肯|郎肯|rankine|汽輪機|蒸汽循環/i,
+      '• 機械：{"kind":"mohr_circle","sx":80,"sy":20,"txy":30}；{"kind":"four_bar","a":2,"b":5,"c":4,"d":6}；{"kind":"heat_exchanger","Th_in":100,"Th_out":60,"Tc_in":20,"Tc_out":45}；{"kind":"pipe_flow","D":0.05,"v":0.8}；{"kind":"rankine_cycle","h1":192,"h2":200,"h3":3230,"h4":2300}。\n'],
     misc:[/平仄|朝代|句子結構|五線譜|簡譜|音符|節奏|拍號|鋼琴|西洋棋/,
       '• 其他：平仄 {"kind":"pingze","src":"床前明月光"}；朝代年表 {"kind":"dynasty"}；簡譜 {"kind":"jianpu","notes":"1 1 5 5 6 6 5 -","lyrics":"一閃一閃亮晶晶"}；{"kind":"rhythm","time":"3/4","notes":["二分","四分"]}；{"kind":"piano","notes":["C","E","G"]}；{"kind":"chessboard","fen":"…"}。\n'],
     blank:[/英文|english|grammar|文法|時態|克漏字|填空/i,
@@ -3728,7 +3740,8 @@ const SBV=(()=>{
   let rfT=0;const refit=()=>{clearTimeout(rfT);rfT=setTimeout(()=>{try{if(!ov||!fr||!ready||!mAR)return;const ar=arNow();if(Math.abs(ar-mAR)/mAR<.12)return;mAR=ar;stage();fr.style.width=SW+'px';fr.style.height=SH+'px';place();engCmd('resize',{w:SW,h:SH}).then(()=>place()).catch(()=>{});log('MIX A','畫板長寬變了，重新排版 '+SW+'×'+SH);}catch(e){}},250);};
   /* 第一格前先暖機（12/22 夜）：引擎第一次排版要另外準備字型和量字，平板上約半秒，剛好落在第一堂課的第一格。開 App 閒下來時先偷偷排一張看不到的 */
   let warmed=false;const warmEng=()=>{if(warmed||!ready||A||E||(ov&&ov.style.display!=='none'))return;warmed=true;const t0=T();
-    engQ=engQ.then(()=>rpc('play',{title:'',cue:true,frames:[{say:'',show:{a:{kind:'card',title:'一',text:'1'}}}]})).then(()=>rpc('play',{title:'',cue:true,frames:[{say:''}]})).then(()=>rpc('stop')).then(()=>log('MIX A','引擎暖機 '+Math.round(T()-t0)+' 毫秒')).catch(()=>{});};
+    engQ=engQ.then(()=>rpc('play',{title:'',cue:true,frames:[{say:'',show:{a:{kind:'card',title:'一',text:'1'}}}]})).then(()=>rpc('play',{title:'',cue:true,frames:[{say:''}]})).then(async()=>{   /* 讓收掉的動畫走完再停；以前馬上停，那張「一」留在畫板裡，第一堂課一打開先看到它。這時開始上課就不等 */
+      for(let i=0;i<18&&!A;i++)await new Promise(k=>setTimeout(k,50));if(!A)await rpc('stop');}).then(()=>log('MIX A','引擎暖機 '+Math.round(T()-t0)+' 毫秒')).catch(()=>{});};
   function remountIfNeeded(){if(!ov||!mAR)return;const ar=arNow();if(Math.abs(ar-mAR)/mAR<.12||(A&&A.sent))return;
     try{ov.remove();}catch(e){}ov=null;fr=null;ready=false;mount();}
   const pre=()=>{try{if(!ov)mount();}catch(e){}};

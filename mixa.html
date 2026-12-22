@@ -279,7 +279,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1843）
+/* Note Things Beta：三段式語音轉接層（build 1222.1902）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -1811,15 +1811,18 @@ class TriLive extends EventTarget {
   playingNar(T) { if (!T || now() > this.playEnd + 150) return null; return this.liveNar(T).find(x => !x.audDone && x.k >= 0) || null; }
   interrupt(why) { const T = this.turn, wasHeld = !!this.held; this.cutAt = now(); if (wasHeld) this.holdEnd(); { const pn = MSYNC() ? this.playingNar(T) : null; if (pn) { const k = pn.ack0 ? pn.cur : Math.max(0, pn.cur); try { window.__mixCutSegs && window.__mixCutSegs(pn.id, k); } catch (e) {}
       /* 回合寫完、聲音還在播時被打斷：對話紀錄寫的是「整段都講了」，補記學生只聽到哪裡 */
-      if (T.over) { const l = lastMsg(); /* 只有真的還有沒聽到的才註明。以前最後一格念到一半、甚至問題都問完了他才回答，也寫成「後面還沒聽到」，老師會以為他沒聽完、又講一次 */
+      if (T.over || (T.llmDone && !T.pendUses && !(T.fdSync && !T.fdAdded))) { const l = lastMsg(); /* 還在合成聲音（T.over 之前）就被打斷也要註明。只有真的還有沒聽到的才註明。以前最後一格念到一半、甚至問題都問完了他才回答，也寫成「後面還沒聽到」，老師會以為他沒聽完、又講一次 */
         const hd = this.heardOf(pn), more = ((pn.ackText || '') + pn.frames.join('')).slice(hd.length).trim(), left = this.playEnd - now(), tl = hd.length > 60 ? hd.slice(-60).replace(/^[^，。！？,!?]*[，。！？,!?]/, '') || hd.slice(-60) : hd;
         const nt = more ? '（學生只聽到「' + tl + '」就插話了，後面還沒聽到。）' : left > 3000 ? '（最後一兩句還沒念完學生就插話了。）' : '';
+        if (nt && T.over) try { window.__mixResume && window.__mixResume.cut(hd, T.id); } catch (e) {}   /* 存下的進度也改成聽到的部分 */
         if (nt && l && l.role === 'assistant' && Array.isArray(l.content)) l.content = l.content.concat([{ type: 'text', text: nt }]); } } } this.playEnd = 0; this.nomEnd = 0; this.pmap = []; (this.cueTs || []).forEach(t => { t.cueStop = true; }); this.cueTs = []; this.echoUntil = Math.min(this.echoUntil || 0, now() + 800); if (T) T.cueStop = true;   /* 語音同步：聲音停了，畫面也停在這格 */ this.emit({ serverContent: { interrupted: true } }); if (wasHeld) try { window.__player.hold(false); } catch (e) {}
     if (VAR() === 's' && T) { const nl0 = T.narList || [], n0 = nl0[nl0.length - 1]; if (n0 && !n0.audDone) HUB.cut = { id: n0.id, k: Math.max(0, n0.cur), t: Date.now() }; }   /* A 版：記下分鏡講到哪一格被打斷（回合寫完、聲音還在播也算），下一段先回答再接回來 */
     if (!T || T.over) { Log.add('打斷', why + '（停播放）'); return; }
     T.over = true; T.cut = true; try { T.ac.abort(); } catch (e) {} T.tts.cancel(); Log.add('打斷', why);
     this.lastSpoken = T.spoken.slice(-400);
     const nl = T.narList || [], nN = nl[nl.length - 1], nh = this.heardOf(nN);
+    /* 以前只有整段講完的回合才記進度：講到一半被插話的那段，他問了什麼、聽到哪裡，關掉重開就都沒了 */
+    try { const hd = nl.map(x => this.heardOf(x)).join('').trim(); if (hd && window.__mixResume) window.__mixResume.turn({ id: T.id, why: T.why, spoken: hd + '（講到這裡他就插話了）' }, G.hist); } catch (e) {}
     if (MSYNC() && T.fdSync && !T.fdAdded && nl.length && !T.pendUses) { T.llmDone = true; addAssistant([{ type: 'text', text: T.curText.trim() + this.heardOf(nl[0]) + '（學生聽到這裡就插話了，白板停在這格）' }]); Object.values(T.wait).forEach(w => w('（被打斷）')); }
     if (!T.llmDone && T.pendUses) { addUser(T.pendUses.map(u => ({ type: 'tool_result', tool_use_id: u.id, content: u.name === 'show' && nN && MSYNC() ? '（畫面和講解播到一半被學生打斷，白板停在那格；學生聽到的是：「' + nh.slice(0, 1200) + '」）' : '（已送出；老師被打斷）' }))); T.pendUses = null; Object.values(T.wait).forEach(w => w('（被打斷）')); }
     else if (!T.llmDone) { const txt = T.curText; let heard = txt;
@@ -2213,6 +2216,8 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
     if (!old) keepOl(n, r);   /* 換標籤前那一回合：大綱在點的當下已經替舊標籤存好 */
     else save();
   }
+  /* 講完才被插話：剛記下的那一回合，老師說的改成學生真的聽到的 */
+  function cut(heard, id) { const n = clickT && id < clickT ? prevN : name(), r = n && D[n], x = r && r.last[r.last.length - 1]; if (!x || !x.a || Date.now() - x.t > 120000) return; const h = String(heard || '').replace(/\s+/g, ' ').trim(); x.a = (h ? clip(h.slice(-500), 240) : '') + '（講到這裡他就插話了）'; save(); }
   function keepOl(n, r) {
     try { const o = window.__mixOutline && window.__mixOutline(); if (o && (o.secs || o.plans)) r.ol = { t: Date.now(), name: clip(o.name, 40), cur: +o.cur || 0, secs: o.secs || null, plans: o.secs ? null : o.plans }; else if (o && o.skip) delete r.ol; matKeep(n, o); } catch (e) {}
     save();
@@ -2294,7 +2299,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   function picked(c, byTopic) { if (byTopic) curN = name(); else leave(); armed = true; before = {}; lesT = 0;   /* 換科再換回來：要接的是剛才停下的地方，不是上課前的 */ asked = !byTopic; thaw(); sbN = 0; lesFor = ''; loadLessons(name()); }
   setTimeout(() => { try { const c = tab(); loadLessons(name() || (c && c.name) || ''); } catch (e) {} }, 1500);   /* 先讀好，他說「繼續」時才不用等 */
 
-  window.__mixResume = { armed: () => armed, outline, going, mat, peek, block, ctx, sbNote, turn, show, unheard, picked, thaw, reset, gone, exportR, mergeR, name, _data: () => D };
+  window.__mixResume = { armed: () => armed, outline, going, mat, peek, block, ctx, sbNote, turn, cut, show, unheard, picked, thaw, reset, gone, exportR, mergeR, name, _data: () => D };
 })();
 
 </script><script id="mxLearner">
@@ -15976,6 +15981,18 @@ const SBV=(()=>{
       '• 生物、地科、化學實驗：只寫種類就好的有 dna（雙股）dna_replication（複製叉，會動）enzyme synapse nephron muscle skeleton virus bacteria flower protein_structure immune action_potential ecg flame_test chromatography rock_cycle soil_layers typhoon food_pyramid；{"kind":"plate_boundary","type":"convergent|divergent|transform"}；{"kind":"food_web","links":[["草","兔"],["兔","狐狸"]]}；{"kind":"topographic_map","peaks":[{"h":800,"name":"甲山"}]}；{"kind":"population_pyramid","ages":["0-14","15-64","65+"],"male":[12,70,18],"female":[11,68,21]}。\n'],
     econ:[/\bGDP\b|生產可能|景氣循環|會計|借方|貸方|分錄|T ?字帳|折現|淨現值|\bNPV\b|複利|賽局|囚犯困境|納許/i,
       '• 經濟與會計：{"kind":"gdp","C":60,"I":20,"G":15,"X":5}；{"kind":"ppf","x":"奶油","y":"大砲"}；business_cycle；{"kind":"t_account","name":"現金","debit":[100,50],"credit":[30]}；{"kind":"npv","rate":10,"flows":[-100,50,60,70]}；{"kind":"compound_interest","P":10000,"r":5,"n":10}；{"kind":"payoff_matrix","players":["甲","乙"],"rows":["合作","背叛"],"cols":["合作","背叛"],"values":[["3,3","0,5"],["5,0","1,1"]]}。\n'],
+    ckt3:[/重疊定理|superposition|節點電壓|節點分析|nodal|稽納|齊納|zener|相量|phasor/i,
+      '• 電路定理：{"kind":"superposition","V1":12,"V2":6,"R1":2000,"R2":3000,"R3":6000}；節點電壓法 {"kind":"nodal","G":[[0.5,-0.2],[-0.2,0.4]],"I":[3,1]}；稽納穩壓 {"kind":"zener","Vin":12,"Vz":5.1,"R":330,"RL":1000}；電壓電流相量 {"kind":"phasor","V":110,"I":5,"phi":30}。\n'],
+    calc3:[/相關變率|related rates?|拉格朗日|lagrange|棣美弗|隸美弗|de ?moivre|不等式|inequalit|交叉相乘|正比|比例式/i,
+      '• 相關變率 {"kind":"related_rates","shape":"ladder","L":5,"x":3,"dx":1}；拉格朗日乘數 {"kind":"lagrange","f":"x*y","g":"x+y","c":10}；棣美弗 {"kind":"demoivre","r":2,"theta":30,"n":3}；不等式數線 {"kind":"inequality","eq":"2x-3>5"}；比例式 {"kind":"proportion","a":2,"b":3,"c":8,"d":"x"}。\n'],
+    eng3:[/關係子句|關係代名詞|形容詞子句|relative (clause|pronoun)|被動|passive|比較級|最高級|comparative|superlative|不規則動詞|動詞三態|irregular|介系詞|preposition|間接引述|直接引述|轉述|reported speech|indirect speech|重音|音節|syllable|stress/i,
+      '• 英文文法：{"kind":"relative_clause","sentence":"The boy who lives next door plays the piano."}；{"kind":"passive_voice","active":"The cat ate the fish."}；{"kind":"comparison","adj":"happy"}；{"kind":"irregular_verbs","verbs":["go","take","see"]}；{"kind":"preposition","preps":["in","on","under"]}；{"kind":"reported_speech","direct":"I am tired","speaker":"Tom"}；{"kind":"word_stress","syllables":["ba","na","na"],"stressed":2}。變化形由引擎寫。\n'],
+    chi3:[/六書|象形|指事|會意|形聲|轉注|假借|通假|文言|古文|翻譯|朝代|唐朝|宋朝|明朝|清朝|漢朝|導火線|戰爭.{0,6}原因|原因.{0,6}戰爭|近因|遠因/,
+      '• 六書 {"kind":"six_writings","char":"江"}；文言對照白話 {"kind":"classical_translation","original":"學而時習之，不亦說乎？","translation":"學了又時常溫習，不也很愉快嗎？"}；通假字 {"kind":"tongjia","char":"說","as":"悅"}；朝代年表 {"kind":"dynasty_timeline","from":"唐","to":"清"}；歷史事件的原因 {"kind":"historical_cause","event":"第一次世界大戰","causes":["軍備競賽","同盟對立","民族主義"],"trigger":"塞拉耶佛事件"}。\n'],
+    land3:[/河流地形|曲流|沖積扇|三角洲|瀑布|侵蝕|堆積|海岸|海蝕|喀斯特|石灰岩|鐘乳石|冰河|冰川|U ?型谷|V ?型谷|行星風系|信風|貿易風|西風帶|氣壓帶|人口轉型|人口轉變|比例尺/i,
+      '• 地形與人文地理，只寫種類就好：river_landforms coastal_landforms karst glacier_landforms wind_belts demographic_transition；比例尺換算 {"kind":"map_scale","scale":"1:50000","distance_cm":4}。\n'],
+    mech3:[/莫耳圓|mohr|主應力|principal stress|四連桿|連桿|linkage|熱交換|heat exchanger|LMTD|雷諾數|reynolds|層流|紊流|亂流|管流|朗肯|郎肯|rankine|汽輪機|蒸汽循環/i,
+      '• 機械：{"kind":"mohr_circle","sx":80,"sy":20,"txy":30}；{"kind":"four_bar","a":2,"b":5,"c":4,"d":6}；{"kind":"heat_exchanger","Th_in":100,"Th_out":60,"Tc_in":20,"Tc_out":45}；{"kind":"pipe_flow","D":0.05,"v":0.8}；{"kind":"rankine_cycle","h1":192,"h2":200,"h3":3230,"h4":2300}。\n'],
     misc:[/平仄|朝代|句子結構|五線譜|簡譜|音符|節奏|拍號|鋼琴|西洋棋/,
       '• 其他：平仄 {"kind":"pingze","src":"床前明月光"}；朝代年表 {"kind":"dynasty"}；簡譜 {"kind":"jianpu","notes":"1 1 5 5 6 6 5 -","lyrics":"一閃一閃亮晶晶"}；{"kind":"rhythm","time":"3/4","notes":["二分","四分"]}；{"kind":"piano","notes":["C","E","G"]}；{"kind":"chessboard","fen":"…"}。\n'],
     blank:[/英文|english|grammar|文法|時態|克漏字|填空/i,
@@ -16131,7 +16148,8 @@ const SBV=(()=>{
   let rfT=0;const refit=()=>{clearTimeout(rfT);rfT=setTimeout(()=>{try{if(!ov||!fr||!ready||!mAR)return;const ar=arNow();if(Math.abs(ar-mAR)/mAR<.12)return;mAR=ar;stage();fr.style.width=SW+'px';fr.style.height=SH+'px';place();engCmd('resize',{w:SW,h:SH}).then(()=>place()).catch(()=>{});log('MIX A','畫板長寬變了，重新排版 '+SW+'×'+SH);}catch(e){}},250);};
   /* 第一格前先暖機（12/22 夜）：引擎第一次排版要另外準備字型和量字，平板上約半秒，剛好落在第一堂課的第一格。開 App 閒下來時先偷偷排一張看不到的 */
   let warmed=false;const warmEng=()=>{if(warmed||!ready||A||E||(ov&&ov.style.display!=='none'))return;warmed=true;const t0=T();
-    engQ=engQ.then(()=>rpc('play',{title:'',cue:true,frames:[{say:'',show:{a:{kind:'card',title:'一',text:'1'}}}]})).then(()=>rpc('play',{title:'',cue:true,frames:[{say:''}]})).then(()=>rpc('stop')).then(()=>log('MIX A','引擎暖機 '+Math.round(T()-t0)+' 毫秒')).catch(()=>{});};
+    engQ=engQ.then(()=>rpc('play',{title:'',cue:true,frames:[{say:'',show:{a:{kind:'card',title:'一',text:'1'}}}]})).then(()=>rpc('play',{title:'',cue:true,frames:[{say:''}]})).then(async()=>{   /* 讓收掉的動畫走完再停；以前馬上停，那張「一」留在畫板裡，第一堂課一打開先看到它。這時開始上課就不等 */
+      for(let i=0;i<18&&!A;i++)await new Promise(k=>setTimeout(k,50));if(!A)await rpc('stop');}).then(()=>log('MIX A','引擎暖機 '+Math.round(T()-t0)+' 毫秒')).catch(()=>{});};
   function remountIfNeeded(){if(!ov||!mAR)return;const ar=arNow();if(Math.abs(ar-mAR)/mAR<.12||(A&&A.sent))return;
     try{ov.remove();}catch(e){}ov=null;fr=null;ready=false;mount();}
   const pre=()=>{try{if(!ov)mount();}catch(e){}};

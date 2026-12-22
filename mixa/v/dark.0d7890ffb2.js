@@ -60,7 +60,7 @@
       for (const r of R) { if (!r.style || !r.selectorText || /html\.dk|:root|^html|^body|katex/.test(r.selectorText)) continue; const d = []; for (const p of COLP) { const v = r.style.getPropertyValue(p); if (!v || /inherit|initial|transparent|currentcolor/i.test(v) && !/#|rgb/.test(v)) continue; const n = convAll(v, p === 'color' ? 't' : /^background/.test(p) ? 'f' : ''); if (n !== v) d.push(p + ':' + n + (r.style.getPropertyPriority(p) ? '!important' : '')); }
         if (d.length) out.push(r.selectorText.split(',').map(x => 'html.dk ' + x.trim()).join(',') + '{' + d.join(';') + '}'); } }
     const hx = q => 'rgb(' + q.join(',') + ')', edge = SF.map(v => Math.min(255, v + 20));
-    out.push(`html.dk #stage{background:transparent;color:#ececf0}html.dk .panel{background:${hx(SF)};border-color:${hx(edge)};box-shadow:0 1px 0 rgba(255,255,255,.045) inset,0 14px 34px -18px rgba(0,0,0,.7)}html.dk .kinwait{background:rgba(255,255,255,.05)!important}html.dk .panel .cap{background:${hx(SF)}}html.dk .panel text[stroke="#fff"],html.dk .panel text[stroke="#ffffff"]{stroke:${hx(SF)}}`);
+    out.push(`html.dk #stage{background:transparent;color:#ececf0}html.dk .panel{background:${hx(SF)};border-color:${hx(edge)};box-shadow:0 1px 0 rgba(255,255,255,.045) inset,0 14px 34px -18px rgba(0,0,0,.7)}html.dk .kinwait{background:rgba(255,255,255,.05)!important}html.dk .panel .cap{background:${hx(SF)}}html.dk .panel text[stroke="#fff"],html.dk .panel text[stroke="#ffffff"]{stroke:${hx(SF)}}html.dk .panel .realc text[stroke="#fff"]{stroke:#fff}`);   /* 實景圖保留真實顏色：字的白邊也留著 */
     sheet.textContent = out.join('\n'); }
 
   /* ---- 外層頁面塞進來的「反相前」顏色：照舊濾鏡算出畫面上該有的顏色 ---- */
