@@ -219,6 +219,11 @@ n = rep(n, '看九款預覽', '看預覽', 'app 講義排版 字')
 n = rep(n, 'ta.id = "nqTxEd"; ta.value = fresh ? "" : b.text;', 'ta.id = "nqTxEd"; { const m = /^#?([\\da-f]{2})([\\da-f]{2})([\\da-f]{2})/i.exec(pg.paper?.color || "#fff"), dk = m && 0.3 * parseInt(m[1], 16) + 0.59 * parseInt(m[2], 16) + 0.11 * parseInt(m[3], 16) < 128; ta.style.color = dk ? "#ececf0" : "#26262b"; } const tx = fresh ? null : window.__lnTx?.(b.text); ta.value = fresh ? "" : tx ? tx.show : b.text;', 'app 文字方塊字色')
 # 手寫轉文字：對話框一打開就看得到「把手寫的轉成文字」和進度，上面不用再跳一句（答案出來了還寫著「轉文字中」）
 n = rep(n, 'if (ok !== false) toast(sel.length ? "轉文字中：選取的筆跡" : "轉文字中：這一頁"); };', '};', 'app 轉文字提示')
+# 筆記 AI 出錯：不露出 upstream_error 這種技術字，寫發生什麼事；可以重送的給一顆「再送一次」，連當時附的圖一起重送（文字在 notes-ui.js 的 __nqErr）
+n = rep(n, 'xu({error:Eu[t]??`連線中斷，請再試一次。（${t}${e&&e.message?`：`+String(e.message).slice(0,90):``}）`})', '(()=>{let w=window.__nqErr?.(t,String(e&&e.message||``),Eu[t])||[Eu[t]||`連線中斷，請再試一次。`,1];window.__nqRe=w[1]?()=>{window.__nqRe=null;u&&(u.blob.__k=u.kind,__snipB=u.blob);bu.set(e=>({...e,error:null,turns:e.turns.filter(e=>e.id!==d.id&&e.id!==f.id)}));zu(d.text,null)}:null;xu({error:w[0]})})()', 'app 筆記 AI 錯誤文字')
+n = rep(n, 'u=__sb?{blob:__sb,kind:`snip`}', 'u=__sb?{blob:__sb,kind:__sb.__k||`snip`}', 'app 筆記 AI 重送圖種類')
+n = rep(n, 'xu({busy:!0,open:!0,error:null});let __sb', 'window.__nqRe=null;xu({busy:!0,open:!0,error:null});let __sb', 'app 筆記 AI 重送清掉')
+n = rep(n, 'r&&(0,R.jsx)(`p`,{className:Ey.error,children:r})', 'r&&(0,R.jsxs)(`p`,{className:Ey.error,children:[(0,R.jsx)(`span`,{children:r}),window.__nqRe&&(0,R.jsx)(`button`,{type:`button`,className:`lnRe`,onClick:()=>window.__nqRe?.(),children:`再送一次`})]})', 'app 筆記 AI 再送一次')
 # 編輯有數學式的文字方塊：框裡放看得懂的寫法（½、√、x²），存回去時沒改到的式子換回原本的（notes-ui.js 的 __lnTx）
 n = rep(n, 'done = true; const txt = ta.value.replace(/\\s+$/, "");', 'done = true; const txt = (tx ? tx.back(ta.value) : ta.value).replace(/\\s+$/, "");', 'app 文字方塊數學存回')
 # 輸入列只寫你要做的事，不寫模型名
