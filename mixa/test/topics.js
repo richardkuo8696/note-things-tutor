@@ -6,7 +6,7 @@ const NAMES = 'rc_circuit rl_circuit rlc_circuit rc_filter low_pass_filter high_
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1280, height: 800 } });
   await p.goto('file://' + path.resolve(process.env.PAGE || path.join(__dirname, '../engine.html'))).catch(() => {}); await p.waitForFunction(() => window.SB && SB.topicTable, null, { timeout: 20000 });
-  const r = await p.evaluate(async names => { const INK = 'path,rect,circle,ellipse,line,polyline,polygon,image,img,canvas,use', blank = [], unknown = []; let n = 0;
+  const r = await p.evaluate(async names => { const INK = '.katex,path,rect,circle,ellipse,line,polyline,polygon,image,img,canvas,use', blank = [], unknown = []; let n = 0;
     for (const k of new Set([...names, ...Object.keys(SB.topicTable)])) { n++; if (SB.R[k]) continue; const g = SB.guessKind({ kind: k, id: 'a' }); if (!g || !SB.R[g.kind]) { unknown.push(k); continue; } const ink = async q => { try { const d = q && await SB.R[q.kind](q); return !!(d && d.querySelector && d.querySelector(INK)); } catch (e) { return false; } }; if (!await ink(g) && !await ink(SB.sample && SB.sample(g))) blank.push(k + ' → ' + g.kind); }
     return { n, blank, unknown }; }, NAMES);
   console.log(`主題名 ${r.n} 個，還不認得 ${r.unknown.length} 個：${r.unknown.join(' ')}`); r.blank.forEach(x => console.log('✗ 接了但是空的：' + x)); await b.close(); process.exit(r.blank.length ? 1 : 0);
