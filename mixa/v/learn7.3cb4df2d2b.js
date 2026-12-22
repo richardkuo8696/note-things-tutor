@@ -3913,7 +3913,9 @@ const SBV=(()=>{
   const olReset=()=>{PACE.v='';OL.plans=null;OL.secs=null;OL.name='';OL.cur=0;OL.skip=false;olDraw();};
   function olSync(){const sj=subjNow();if(OL.sj&&sj&&OL.sj!==sj){OL.sj=sj;
       /* 12/22 夜：學生說「換教線性代數」時，分鏡老師常比「換科目」先寫好新主題的路線；接著科目換過去，剛給的路線就被清掉，下一段又重問一次。剛寫的（20 秒內）是新主題的，留著 */
-      if(OL.plT&&Date.now()-OL.plT<20000){olDraw();return;}olReset();return;}if(sj)OL.sj=sj;}
+      if(OL.plT&&Date.now()-OL.plT<20000){olDraw();return;}olReset();}else if(sj)OL.sj=sj;olBack();}
+  /* 重開 App、點回標籤說「繼續」：上次的大綱和教到第幾節接回來（mixa/resume.js 記著）。mixa_olkeep=0 關 */
+  function olBack(){if(OL.secs||OL.plans||OL.skip||LSG('mixa_olkeep')==='0')return;try{const o=window.__mixResume&&window.__mixResume.outline&&window.__mixResume.outline();if(!o)return;OL.name=o.name||'';OL.cur=o.cur||0;OL.secs=o.secs||null;OL.plans=o.secs?null:o.plans;tlog('大綱',OL.secs?'接回上次的大綱「'+OL.name+'」，第 '+(OL.cur+1)+' 節':'接回上次給的路線，等學生選');olDraw();}catch(e){}}
   window.__mixOutline=()=>JSON.parse(JSON.stringify(OL));
   window.__mixOutlineReset=()=>{olReset();};
   /* 12/22：背景排教學路線（V15.plan，一次 Sonnet）只在「沒有大綱」時才有用；學生選了大綱，排好的路線就被丟掉，等於白跑。
@@ -4004,7 +4006,7 @@ const SBV=(()=>{
         '學生這次說要學的是另一個主題（跟這份大綱不同科，或不同的一章，例如「換教我…」「我想學…」）：這份大綱就作廢，不要回到第 '+(k+1)+' 節，也不要接著講舊的內容；直接為新主題給路線：只寫 1～2 格，say 簡短說 2～3 條路線差在哪，ask 問他想走哪一條，並在 JSON 最外層寫 "plans":[{"name":"路線名稱","secs":["第 1 節標題","第 2 節標題"]}]（每條 3～6 節）。他說直接教就直接教，加 "no_plan":true。';}
     if(OL.plans)return '\n\n【等學生選路線】上一段給了學生這幾條學習路線：\n'+OL.plans.map((p,i)=>(i+1)+'. '+p.name+'：'+p.secs.join(' → ')).join('\n')+
       '\n學生這次如果選了（說第幾條、路線的名字、或講得出是哪一條；說「你決定」「都可以」就選第 1 條），在 JSON 最外層加 "pick":數字（從 1 算起），這段就直接開始教那條路線的第 1 節（只教第一小步，照上面的節奏）。學生想自己調整（跳過、加一節、換順序），就照他說的寫一份新的 "plans"（只有一條）加 "pick":1。學生問別的：簡短回答，再用 ask 問他要走哪一條。';
-    if(OL.skip||covTxt())return '';
+    if(OL.skip||covTxt()||(window.__mixResume&&window.__mixResume.going&&window.__mixResume.going(stuOf(job.req))))return '';
     return '\n\n【開課先給路線】這堂課還沒有大綱。如果學生是要開始學一個主題、一個觀念或一章（不是問一個小問題、不是在做一題具體的題目、也沒說不用大綱），這次先不要開始教：只寫 1～2 格，第 0 格放一張 compare 或 card，列出 2～3 條不同的學習路線（依主題取名，例如「從零慢慢學」「重點總覽」「直接做題」），每條 3～6 節、前一節是後一節的基礎，連成一條線；say 簡短說每條差在哪、適合什麼樣的人；ask 問他想走哪一條（也可以說他想怎麼學）。'+
       '並在 JSON 最外層加 "plans":[{"name":"路線名稱","secs":["第 1 節標題","第 2 節標題"]}]（節標題每個 4～14 字）。學生只是問一個具體的小問題、在解一題題目、或說不用大綱直接教，就照常回答，不寫 plans（說不用大綱時加 "no_plan":true）。';}
   function svTake(sp,a){try{const S=window.__solve,n=parseInt(sp&&sp.step,10);if(!S||!S.on||!S.plan||!(n>0)||LSG('mixa_solve')==='0')return;const c0=S.cur,c=Math.min(n,S.plan.steps.length);if(c>c0){S.cur=c;S.bar();tlog('解題','老師講到第 '+c+' 步');}}catch(e){}}
@@ -4478,7 +4480,7 @@ connect=function(){
         if(fc.name==='topic'){let tres='';try{const sj=String(a.subject||'').trim();
           /* 第 8 輪：英文講到一半被催，老師自己換成物理（學生根本沒提）→ 學生上次換主題後都沒開口，就不准換科目 */
           if(V15.beta&&sj&&V15.subj&&sj!==V15.subj&&!V15.stuSince&&!/^autotopic-/.test(String(fc.id||''))&&LSG('v15_topicgate')!=='0'){log('程式','擋掉換科目：學生沒有要換（留在 '+V15.subj+'）');return {id:fc.id,name:fc.name,response:{result:'rejected',note:'學生沒有說要換科目，繼續教'+V15.subj+'。'}};}
-          if(sj&&sj!==V15.subj){V15.stuSince=false;V15.n++;V15.packs=[];}if(V15.beta&&sj&&V15.subj&&sj!==V15.subj)V15.lastImg=null;if(sj&&sj!==V15.subj)V15.cov=[];if(sj)V15.subj=sj;try{const tn=conv(String(a.title||a.topic||a.name||'').trim());V15.tpName=[sj,tn].filter(Boolean).join('：');}catch(e){}if(sj){const pc=cur&&cur.id;topicTool(a);try{if(window.__mixResume&&cur&&(cur.id!==pc||!__mixResume.armed())){__mixResume.picked(cur);tres=__mixResume.ctx();}}catch(e){}}try{V15.plan(V15.tpName||sj,(V15.stu||{}).x);}catch(e){}}catch(e){console.warn('[v15] topic',e);}const tr=tres?'ok。'+tres:'ok';return {id:fc.id,name:fc.name,response:LSG('v15_nb_off')?{result:tr}:{result:tr,scheduling:'SILENT'}};}
+          if(sj&&sj!==V15.subj){V15.stuSince=false;V15.n++;V15.packs=[];}if(V15.beta&&sj&&V15.subj&&sj!==V15.subj)V15.lastImg=null;if(sj&&sj!==V15.subj)V15.cov=[];if(sj)V15.subj=sj;try{const tn=conv(String(a.title||a.topic||a.name||'').trim());V15.tpName=[sj,tn].filter(Boolean).join('：');}catch(e){}if(sj){const pc=cur&&cur.id;topicTool(a);try{if(window.__mixResume&&cur&&(cur.id!==pc||!__mixResume.armed())){__mixResume.picked(cur,1);tres=__mixResume.ctx();}}catch(e){}}try{V15.plan(V15.tpName||sj,(V15.stu||{}).x);}catch(e){}}catch(e){console.warn('[v15] topic',e);}const tr=tres?'ok。'+tres:'ok';return {id:fc.id,name:fc.name,response:LSG('v15_nb_off')?{result:tr}:{result:tr,scheduling:'SILENT'}};}
         if(fc.name!=='show')return {id:fc.id,name:fc.name,response:{result:'error: 沒有這個工具'}};
         const req=conv(a.request).slice(0,/^fd/.test(String(fc.id||''))?2600:400);if(!req)return {id:fc.id,name:fc.name,response:{result:'error: request 是空的'}};
         if(!ckey())return {id:fc.id,name:fc.name,response:{result:'這台裝置還沒設定動畫功能，這次沒有動畫。直接用說的講清楚，不要提到動畫。'}};
