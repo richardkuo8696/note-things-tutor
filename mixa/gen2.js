@@ -2160,6 +2160,8 @@
       lever: p => { if (p.items || p.masses || p.loads || p.weights || !(p.left || p.right)) return p; const sd = (o, sg) => (Array.isArray(o) && typeof o[0] === 'object' ? o : [o]).filter(Boolean).map(q => Array.isArray(q) ? { m: q[0], d: sg * Math.abs(num(q[1])) } : { ...q, d: sg * Math.abs(num(q.d ?? q.x ?? q.pos ?? q.r ?? q.distance ?? 1)) }); return { ...p, items: sd(p.left, -1).concat(sd(p.right, 1)) }; },
       gas: p => { const n = num(p.n ?? p.N); if (!n || n >= 8) return p; const T0 = num(p.T ?? p.temp ?? p.temperature) || 0, V = num(p.V), P = num(p.P), R0 = .0821, r = v => String(+(+v).toPrecision(4)); return { ...p, n: undefined, N: undefined, note: p.note || (T0 && V ? `PV = nRT → P = ${r(n)} × 0.0821 × ${r(T0)} ÷ ${r(V)} L = ${r(n * R0 * T0 / V)} atm` : T0 && P ? `PV = nRT → V = ${r(n)} × 0.0821 × ${r(T0)} ÷ ${r(P)} atm = ${r(n * R0 * T0 / P)} L` : undefined) }; },   /* n = 1 是 1 mol，不是盒子裡只有 1 顆 */
     };
+    if (SB.pname) Object.entries(ALI).forEach(([k, A]) => SB.pname(k, Object.keys(A).concat(...Object.values(A))));
+    if (SB.pname) Object.entries(pre).forEach(([k, f]) => SB.pname(k, [...String(f).matchAll(/\bp\.([A-Za-z_]\w*)/g)].map(m => m[1])));
     Object.keys({ ...ALI, ...pre }).forEach(k => { const f0 = R[k], A = ALI[k] || {}; if (typeof f0 !== 'function') return; R[k] = (p, ...rest) => { if (p && typeof p === 'object') { let q = p; for (const c in A) if (q[c] == null) { const a = A[c].find(x => q[x] != null && !(typeof q[x] === 'object' && /^(k|K|v|n)$/.test(c))); if (a) { q = q === p ? { ...p } : q; q[c] = q[a]; } } if (pre[k]) q = pre[k](q); p = q; } return f0(p, ...rest); }; }); }
 
   /* ======== 安全網：元件畫出 NaN（參數看不懂）時，一次拿掉一個參數重畫，找到是哪個參數壞掉；
