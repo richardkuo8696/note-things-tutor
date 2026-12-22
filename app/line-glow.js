@@ -34,7 +34,7 @@ void main(){
 }`;
   let cv = null, gl = null, U = null, raf = 0, t0 = 0, off = 0,  fin = 0, th = null, RM = false, lis = false, ptr = null, mz = 0, taps = [], dead = false;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), io = x => x < .5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2;
-  const pick = () => { let k = '', d = false; try { const e = document.documentElement.dataset; k = e.ntskin || (e.u2look === 'gold' ? 'gold' : ''); } catch (e) {} try { d = !!env.dark(); } catch (e) {} if (!HUE[k]) k = d ? 'dark' : 'light'; return { k, h: HUE[k].map(v => v / 255), d }; };
+  const pick = () => { let k = '', d = false; try { const e = document.documentElement.dataset; k = e.ntskin || (e.u2look === 'gold' ? 'gold' : ''); } catch (e) {} try { d = !!env.dark(); } catch (e) {} if (!HUE[k]) k = d ? 'dark' : 'light'; let cu = null; try { const R = document.documentElement, m = R.dataset.u2look === 'custom' && /^#([0-9a-f]{6})$/i.exec(R.style.getPropertyValue('--u2acc').trim()); if (m) { const n = parseInt(m[1], 16), v = [n >> 16, n >> 8 & 255, n & 255], b = 235 / Math.max(60, ...v); cu = v.map(x => Math.min(255, x * b)); k = 'cu' + n; } } catch (e) {}   /* 自訂顏色：光暈跟著重點色，提亮到像光 */ if (cu) return { k, h: cu.map(v => v / 255), d }; return { k, h: HUE[k].map(v => v / 255), d }; };
   function make() {
     cv = document.createElement('canvas'); cv.id = 'lnGlow'; cv.setAttribute('aria-hidden', 'true'); cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;display:none;z-index:4'; document.body.appendChild(cv);
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; dead = true; soft(); });
