@@ -5343,7 +5343,7 @@ html.nq-moreopen nav[aria-label="工具列"] :is(button[aria-label="形狀"],but
   { let n = 0; const t = setInterval(() => { if (fix() || ++n > 40) clearInterval(t); }, 500); }
   /* 筆的面板：進階設定收合 */
   const AK = "nq:penAdv"; const adv = () => { try { return localStorage.getItem(AK) === "1"; } catch (e) { return false; } };
-  const penUI = () => { for (const sh of document.querySelectorAll(':is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11)')) { if (sh.dataset.nqGhost != null || sh.querySelector(":scope > header h2, h2")?.textContent.trim() !== "筆") continue; const bd = sh.querySelector('._body_1471r_31'); if (!bd) continue;
+  const penUI = () => { for (const sh of document.querySelectorAll(':is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11)')) { if (sh.dataset.nqGhost != null || sh.querySelector(":scope > header h2, h2")?.textContent.trim() !== "筆" && sh.querySelector("h2")?.textContent.trim() !== "螢光筆") continue; const bd = sh.querySelector('._body_1471r_31'); if (!bd) continue;
       if (sh.dataset.nqPen == null) sh.dataset.nqPen = ""; if (adv()) sh.dataset.nqAdv = ""; else delete sh.dataset.nqAdv;
       for (const sec of bd.querySelectorAll(":scope > section")) { const k = sec.querySelector("h3")?.textContent.trim() || ""; if (sec.dataset.nqK !== k) sec.dataset.nqK = k;
         if (k === "名稱") sec.classList.add("nqAdvRow");
@@ -8422,6 +8422,8 @@ document.addEventListener('click', function (e) {
   html.gd #nqPg#nqPg .sh{background:var(--gdPan)!important;border:0!important;box-shadow:var(--gdPanS)!important}html.gd #nqPg#nqPg .tc .mo{background:var(--gdP)!important;color:var(--gdInk)!important;box-shadow:var(--gdPs)!important}html.gd #nqPg#nqPg :is(.seg,.sq,.hd .x){background:var(--gdF)!important;border-color:transparent!important}html.gd #nqPg#nqPg .seg button:is(.on,[aria-pressed=true],[aria-selected=true]){background:var(--gdP)!important;color:var(--gdInk)!important;box-shadow:var(--gdPs)!important}   /* 原本深色時底是藍灰、小鍵是整顆白 */
   html.lnN #nqPg .seg button{min-height:40px;padding:0 18px;border-radius:20px;font-size:14px}html.lnN #nqPg .seg{border-radius:23px;padding:3px}html.lnN #nqPg .hd .x{width:44px;height:44px}html.lnN #nqPg .sq .ix{min-height:40px;padding-inline:16px;border-radius:20px}html.lnN #nqPg .tc .mo{width:32px;height:32px}html.lnN #nqPg .tc .mo::after{content:"";position:absolute;inset:-7px}
   html.gd #nqFind .bx.bx{background:var(--gdPan)!important;box-shadow:var(--gdPanS)!important;border:0!important;color:var(--gdInk)!important}
+  html.lnN.lnR2 ._toast_1aewd_1{top:calc(var(--safe-t,0px) + 134px)!important}html.lnN.lnR2 #nqFind#nqFind .bx.bx{margin-top:72px!important}   /* 直拿時上面有兩排：短訊息別蓋到工具列，搜尋別被左上的切換鍵蓋住 */
+  html.gd ._key_nn30s_22.nq-none,html.gd ._key_nn30s_22._eq_nn30s_36{background:var(--gdM)!important;color:var(--gdOn)!important;box-shadow:var(--gdMs)!important}
   html.gd ._key_nn30s_22._num_nn30s_32{background:var(--gdP)!important;box-shadow:var(--gdPs)!important;color:var(--gdInk)!important}
   html.gd.gdK #lnSky{background:radial-gradient(90% 130px at 16% 0,rgba(196,156,80,.17),rgba(196,156,80,0) 100%)}
   html.lnN.gd #nqAI{background:var(--gdM)!important;color:var(--gdOn)!important;border:0!important;box-shadow:var(--gdMs)!important}
@@ -8486,6 +8488,8 @@ document.addEventListener('click', function (e) {
   html.lnN aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) ._presets_1471r_37>button span{font-size:12px!important;white-space:nowrap;padding:0!important;text-align:center}html.lnN aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) ._presets_1471r_37>button canvas{width:78px!important;max-width:100%;height:24px!important}
   html.lnN.lnDk aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) :is(._presets_1471r_37,:is(._preview_1471r_61,._preview_nn30s_14,._preview_rziz4_50)) canvas{background:#f4f0e7;border-radius:8px}   /* 黑筆在深色卡片上看不到：畫在一小張紙上 */
   html.lnN aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11)[data-nq-pen] ._swatches_rziz4_39{display:grid!important;grid-template-columns:repeat(9,minmax(0,1fr))!important;gap:7px!important}html.lnN aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11)[data-nq-pen] :is(._swatch_rziz4_39,._swatch_wqv0i_25){width:auto!important;height:auto!important;aspect-ratio:1}
+  html.lnN.lnDk aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) :is(._swatch_rziz4_39,._swatch_wqv0i_25){outline:1px solid rgba(255,240,210,.28);outline-offset:0}   /* 深色面板上看得到黑色那顆 */
+  html.lnN:has(aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11):not([data-side=right])) #nqSw#nqSw{opacity:0!important;visibility:hidden!important;pointer-events:none!important}   /* 面板開著就有顏色可選，外面那排小色點收起來 */
   html.lnN.gd :is(#nqMoreM,#nqImgMenu,#nqPBM){background:var(--gdPan)!important;border:0!important;box-shadow:var(--gdPanS)!important;padding:8px!important}
   html.lnN :is(#nqMoreM,#nqImgMenu) button{min-height:46px!important;border-radius:16px!important;font-size:15px!important;color:var(--lnI)!important}html.lnN.gd :is(#nqMoreM,#nqImgMenu) button svg{color:var(--gdLn)!important;stroke:var(--gdLn)!important}html.lnN.gd :is(#nqMoreM,#nqImgMenu) button:active{background:var(--gdF)!important}
   /* 左下「更多」：直的選單，圖示加名稱（原本是五個沒有字的圖示） */
