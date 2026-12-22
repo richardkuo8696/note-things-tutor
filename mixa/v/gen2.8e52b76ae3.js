@@ -59,6 +59,7 @@
     pace(sv); };
   /* 座標框：回傳 X(v)、Y(v) 換算；log:true 時 x 是對數刻度 */
   const axes = (sv, o) => { const { x, y, w, h, xr, yr, k } = o, lg = !!o.log, L = v => lg ? Math.log10(v) : v;
+    if (![...xr, ...yr].every(isFinite) || (lg && !(xr[0] > 0))) throw Error('座標範圍不是數字');   /* 老師把數值寫成「?」「未知」：交給外面改成字卡，不要畫到無限大卡死 */
     const X = v => x + (L(v) - L(xr[0])) / (L(xr[1]) - L(xr[0])) * w, Y = v => y + h - (v - yr[0]) / (yr[1] - yr[0]) * h;
     const g = el('g', { 'data-k': k + ':ax' }, sv), gc = '#e4e4ea';
     if (lg) { for (let e = Math.floor(L(xr[0])); e <= Math.ceil(L(xr[1])); e++) { const v = Math.pow(10, e); if (v >= xr[0] * .999 && v <= xr[1] * 1.001) { el('line', { x1: X(v), x2: X(v), y1: y, y2: y + h, stroke: gc, 'stroke-width': 1.2 }, g); if (o.xt !== false) txt(g, o.xfmt ? o.xfmt(v) : (e >= -2 && e <= 3 ? String(v) : '10' + sup(e)), X(v), y + h + 20, { size: 14, fill: SUB }); }
@@ -70,7 +71,7 @@
     if (o.xl) txt(g, o.xl, x + w, y + h + 40, { size: 15, fill: SUB, anchor: 'end', weight: 600 });
     if (o.yl) txt(g, o.yl, x + 4, y - 10, { size: 15, fill: SUB, anchor: 'start', weight: 600 });
     return { X, Y, g }; };
-  const niceTicks = (a, b, n) => { const span = b - a || 1, st0 = span / (n || 5), mg = Math.pow(10, Math.floor(Math.log10(st0))), st = [1, 2, 2.5, 5, 10].map(m => m * mg).find(s => s >= st0) || st0, out = []; for (let v = Math.ceil(a / st - 1e-9) * st; v <= b + 1e-9; v += st) out.push(+v.toFixed(10)); return out; };
+  const niceTicks = (a, b, n) => { const span = b - a || 1, st0 = span / (n || 5), mg = Math.pow(10, Math.floor(Math.log10(st0))), st = [1, 2, 2.5, 5, 10].map(m => m * mg).find(s => s >= st0) || st0, out = []; if (!isFinite(a) || !isFinite(b)) return []; /* 誤差要跟著刻度大小走：寫死 1e-9 的話，10⁻⁹ 等級的數會多出刻度，更小的會跑幾萬圈卡死 */ for (let i = Math.ceil(a / st - 1e-6), e = Math.floor(b / st + 1e-6); i <= e && out.length < 200; i++) out.push(i ? +(i * st).toPrecision(12) : 0); return out; };
 
   /* ======== 多項式與複數（自動控制、電路共用）======== */
   const C = { add: (a, b) => [a[0] + b[0], a[1] + b[1]], sub: (a, b) => [a[0] - b[0], a[1] - b[1]], mul: (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]], div: (a, b) => { const d = b[0] * b[0] + b[1] * b[1] || 1e-300; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; }, abs: a => Math.hypot(a[0], a[1]) };
