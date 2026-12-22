@@ -397,6 +397,9 @@
   const cmp = (src, vs) => { try { const f = G.tgCompile(String(src).replace(/\bpi\b/g, 'π'), vs); if (!f) return null; const t = [.731, 1.37].map(a => { try { return f(...vs.map((_, i) => a + i * .29)); } catch (e) { return NaN; } }); if (!t.some(isFinite)) return null; return (...a) => { try { return f(...a); } catch (e) { return NaN; } }; } catch (e) { return null; } };
   /* ---------- vectors：二維向量運算（加減、純量倍、內積與夾角、投影、張成 span）。座標、角度、投影長度都由引擎算 ---------- */
   R.vectors = async p => {
+    /* 老師寫成一串向量 vectors:[{from,to,label}]：以前整個沒讀到，畫出預設的 (3,1)、(1,2)，內容是錯的 */
+    const VL = arr(p.vectors || p.items || p.list).map(q => { if (Array.isArray(q)) return { d: q.slice(0, 2).map(num) }; if (!q || typeof q !== 'object') return null; const t = q.to || q.v || q.vec || q.value || q.comp || (q.x != null ? [q.x, q.y] : null); if (!Array.isArray(t)) return null; const f = Array.isArray(q.from) ? q.from : [0, 0]; return { d: [num(t[0]) - num(f[0]), num(t[1]) - num(f[1])], n: q.label || q.name || q.id }; }).filter(Boolean);
+    if (VL.length && !p.u && !p.v) { const [a, b] = VL, nm = [a.n || 'u', (b && b.n) || 'v']; const sv = await R.vectors({ ...p, vectors: null, items: null, list: null, u: a.d, v: b ? b.d : [0, 0], op: p.op || (b ? 'none' : 'scale'), k: b ? p.k : p.k != null ? p.k : 1 }); if (a.n || (b && b.n)) sv.querySelectorAll('text').forEach(t => { [...t.childNodes].forEach(c => { if (c.nodeType === 3) c.nodeValue = c.nodeValue.replace(/(^|[^A-Za-z])([uv])(?![A-Za-z])/g, (m, h, z) => h + (z === 'u' ? nm[0] : nm[1])); }); }); return sv; }
     const sv = el('svg', {}), small = ph(), u = v2d(p.u || p.a, [3, 1]), v = v2d(p.v || p.b, [1, 2]), op = String(p.op || 'add'), k = num(p.k != null ? p.k : 2);
     const dot = u[0] * v[0] + u[1] * v[1], nu = Math.hypot(...u), nv = Math.hypot(...v), ang = Math.acos(Math.max(-1, Math.min(1, dot / (nu * nv || 1)))) * 180 / Math.PI, pc = dot / (nv * nv || 1), pr = [v[0] * pc, v[1] * pc];
     const res = op === 'sub' ? [u[0] - v[0], u[1] - v[1]] : op === 'scale' ? [u[0] * k, u[1] * k] : op === 'proj' ? pr : [u[0] + v[0], u[1] + v[1]];
@@ -409,6 +412,7 @@
       vec([0, 0], u, BLUE, 'u', .2, 'u'); vec([0, 0], v, ORG, 'v', .5, 'v'); line = ind ? `det[u v] = ${f2(det)} ≠ 0 → 線性獨立，span 是整個平面` : 'det = 0 → u、v 共線（線性相依），span 只是一條直線'; }
     else { vec([0, 0], u, BLUE, 'u', .2, 'u'); if (op !== 'scale') vec([0, 0], v, ORG, 'v', .5, 'v');
       if (op === 'add') { vec(u, res, ORG, '', 1, 'v2', 1); vec(v, res, BLUE, '', 1.1, 'u2', 1); vec([0, 0], res, GRN, 'u+v', 1.5, 'r'); line = `u + v = (${f2(u[0])} + ${f2(v[0])}, ${f2(u[1])} + ${f2(v[1])}) = (${f2(res[0])}, ${f2(res[1])})　頭接尾／平行四邊形`; }
+      else if (op === 'none') line = '';
       else if (op === 'sub') { vec(v, u, GRN, 'u−v', 1.2, 'r'); line = `u − v = (${f2(res[0])}, ${f2(res[1])})：從 v 的頭指到 u 的頭`; }
       else if (op === 'scale') { vec([0, 0], res, GRN, k + 'u', 1, 'r'); line = `${k}u = (${f2(res[0])}, ${f2(res[1])})：方向${k < 0 ? '相反' : '不變'}、長度 ×${Math.abs(k)}`; }
       else { vec([0, 0], pr, GRN, '投影', 1.2, 'r', 0, -2.2); /* 投影一定和 v 共線：標籤放 v 的另一側 */ const pl = el('line', { x1: X(u[0]), y1: Y(u[1]), x2: X(pr[0]), y2: Y(pr[1]), stroke: GRY, 'stroke-width': 2, 'stroke-dasharray': '5 4', 'data-k': 'vc:pp' }, sv); fadeIn(pl, 1.2);
@@ -1791,11 +1795,14 @@
   R.ask = async p => {
     const sv = el('svg', {}), small = ph(), q = String(p.q || p.text || p.question || '').trim() || '（題目）', FS = small ? 22 : 28, lab = String(p.label || '題目'), one = W(q, FS) * 1.05;
     /* 卡片寬度跟著題目長度：短題目一行剛好、長題目折成兩三行的方塊。以前一律 960 寬，和圖並排時整張被縮到看不清楚，前面的圖還被收掉 */
-    const W0 = small ? 360 : Math.min(860, one <= 460 ? Math.max(360, one + 160) : Math.max(500, Math.sqrt(one * FS * 4.6) + 150));
-    const lines = G.wrap(q, FS, W0 - 150), h = lines.length * FS * 1.45 + 44;
+    const W0 = small ? 360 : Math.min(860, Math.max(one <= 460 ? Math.max(360, one + 160) : Math.max(500, Math.sqrt(one * FS * 4.6) + 150), 36 + arr(p.choices || p.options || p.opts).slice(0, 6).reduce((q, c) => q + 78 + W(String(c && typeof c === 'object' ? c.label ?? c.text ?? c.t ?? '' : c), 23), 0)));   /* 選項排得下一列就排一列 */
+    const lines = G.wrap(q, FS, W0 - 150), h1 = lines.length * FS * 1.45 + 44;
+    /* 選項（choices）：以前寫了也不會出現，學生不知道有哪些可以選 */
+    const CH = arr(p.choices || p.options || p.opts).map(c => String(c && typeof c === 'object' ? c.label ?? c.text ?? c.t ?? '' : c).replace(/^\s*[（(]?[A-Ha-h][).）、．]\s*/, '')).filter(Boolean).slice(0, 6), cf = small ? 19 : 23, cp = []; let cx = 24, cy = h1 - 4; CH.forEach((c, i) => { const w = Math.min(W0 - 48, W(c, cf) + 66); if (cx > 24 && cx + w > W0 - 20) { cx = 24; cy += cf + 34; } cp.push([c, i, cx, cy, w]); cx += w + 12; }); const h = CH.length ? cy + cf + 44 : h1;
     const g = el('g', { 'data-k': 'ask:b' }, sv); el('rect', { x: 0, y: 0, width: W0, height: h, rx: 18, fill: soft(ORG, .1), stroke: ORG, 'stroke-width': 2.5 }, g);
-    el('rect', { x: 22, y: h / 2 < 60 ? h / 2 - 20 : 24, width: 84, height: 40, rx: 10, fill: ORG }, g); txt(g, lab, 64, h / 2 < 60 ? h / 2 + 7 : 51, { size: 21, weight: 800, fill: '#fff' });
+    el('rect', { x: 22, y: h1 / 2 < 60 ? h1 / 2 - 20 : 24, width: 84, height: 40, rx: 10, fill: ORG }, g); txt(g, lab, 64, h1 / 2 < 60 ? h1 / 2 + 7 : 51, { size: 21, weight: 800, fill: '#fff' });
     lines.forEach((l, i) => txt(g, l, 128, 22 + FS * 1.12 + i * FS * 1.45, { size: FS, weight: 800, anchor: 'start', k: 'ask:l' + i }));
+    cp.forEach(([c, i, x, y, w]) => { const u = el('g', { 'data-k': 'ask:c' + i }, g), hh = cf + 22; el('rect', { x, y, width: w, height: hh, rx: hh / 2, fill: '#fff', stroke: soft(ORG, .45), 'stroke-width': 1.5 }, u); el('circle', { cx: x + hh / 2, cy: y + hh / 2, r: hh / 2 - 6, fill: soft(ORG, .2) }, u); txt(u, 'ABCDEF'[i], x + hh / 2, y + hh / 2, { size: cf - 4, weight: 800, fill: ORG, base: 'central' }); txt(u, c, x + hh + 6, y + hh / 2, { size: cf, weight: 600, anchor: 'start', base: 'central' }); });
     g.setAttribute('opacity', 0); el('animate', { attributeName: 'opacity', from: 0, to: 1, begin: '0s', dur: '.35s', fill: 'freeze' }, g);
     el('animateTransform', { attributeName: 'transform', type: 'translate', from: '0 14', to: '0 0', begin: '0s', dur: '.45s', fill: 'freeze', calcMode: 'spline', keyTimes: '0;1', keySplines: '.2 .8 .2 1' }, g);
     const pl = el('rect', { x: 0, y: 0, width: W0, height: h, rx: 18, fill: 'none', stroke: ORG, 'stroke-width': 2.5, opacity: 0 }, sv); el('animate', { attributeName: 'opacity', values: '0;.8;0', begin: '.5s', dur: '1.6s', repeatCount: '2' }, pl);
