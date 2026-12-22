@@ -209,7 +209,7 @@ def cloud_hooks(br):
     br = sub1(br, "if (window.__mixLesson) this.tools = this.tools.concat(window.__mixLesson.tools());",
               "if (window.__mixLesson) this.tools = this.tools.concat(window.__mixLesson.tools()); if (window.__mixCloud) this.tools = this.tools.concat(window.__mixCloud.tools());", '雲端：老師的讀檔工具')
     br = sub1(br, "Log.add('學生', t); this.emit", "try { window.__mixCloud && window.__mixCloud.heard(t); } catch (e) {} Log.add('學生', t); this.emit", '雲端：學生提到雲端就檢查')
-    br = sub1(br, "this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); return;", "this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); try { window.__mixCloud && window.__mixCloud.heard(t); } catch (e) {} return;", '雲端：學生提到雲端就檢查（搶先回答路徑）')
+    br = sub1(br, "this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); this.specOk(", "this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); try { window.__mixCloud && window.__mixCloud.heard(t); } catch (e) {} this.specOk(", '雲端：學生提到雲端就檢查（搶先回答路徑）')
     br = sub1(br, "Log.add('工具', b.name + '（上課紀錄）'); return; }",
               "Log.add('工具', b.name + '（上課紀錄）'); return; } if (window.__mixCloud && window.__mixCloud.own(b.name)) { T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: window.__mixCloud.call(b.name, b.input || {}) }); Log.add('工具', b.name + '（雲端）'); return; }", '雲端：讀檔在這裡處理')
     # cloud_look 回傳「文字＋圖」陣列（老師看講義那一頁的原圖），工具結果不能一律轉成字串
@@ -375,6 +375,14 @@ def page():
     # 現在只認「換主題、改講別的、跳過、從頭、回到…」這種明確改方向；聽不懂、要例題、快慢由老師當場調整，不重排整條路線。（12/20 上課紀錄：老師每次 show 都順手呼叫 topic、章節名字每次都改一點，一分鐘重排四次，每次一個 Sonnet 呼叫）
     s = sub1(s, "if(V15.route&&V15.route.topic===topic&&!!V15.route.deep===dp)return;",
              "const rdir=!!(V15.route&&V15.stu&&V15.stu.t>V15.route.t&&/換(個|一個)?(主題|單元|章節?|題目|方向|內容|科目?)|改(講|教|成|學)|跳過|先(講|教|學)|不要(講|教)|回到|回去(講|教)|重新(講|教|開始)|從頭|(講|教|學)(別的|另一|其他)|換別的|下一(章|節|個主題|單元)/.test(String(V15.stu.x||'')));if(!rdir&&V15.route&&V15.route.topic===topic&&!!V15.route.deep===dp)return;if(!rdir&&V15.route&&!!V15.route.deep===dp&&String(V15.route.topic).split('：')[0]===String(topic).split('：')[0]&&Date.now()-V15.route.t<180000)return;if(rdir)log('程式','學生要求改方向，重排教學路線');", '教學路線不重複排；學生要求改方向時一定重排')
+    # 12/22：有大綱就不另外排教學路線（mix-voice.js __mixPlanHold）
+    s = sub1(s, "V15.plan=(topic,why)=>{if(!V15.beta||LSG('v15_route')==='0'||!ckey()||!topic)return;",
+             "V15.plan=(topic,why)=>{if(!V15.beta||LSG('v15_route')==='0'||!ckey()||!topic)return;try{if(window.__mixPlanHold&&window.__mixPlanHold(topic,why))return;}catch(e){}", '有大綱不排路線')
+    # 12/22：防重畫守門是擋「老師自己又叫一次畫圖」。學生開口的第一張圖（bridge firstDraw，id 以 fd 開頭）每回合只有一張、是程式送的，
+    # 不能被當成重複丟掉（丟掉就要等 8 秒逾時、再叫大腦重畫）
+    s = sub1(s, "if(V15.lastReq===req&&Date.now()-showT<8000)return", "const fd1=/^fd/.test(String(fc.id||''));if(!fd1&&V15.lastReq===req&&Date.now()-showT<8000)return", '第一張圖不擋：同一句')
+    s = sub1(s, "if(V15.beta&&Date.now()-showT<2500&&!(((V15.stu||{}).t||0)>showT))", "if(!fd1&&V15.beta&&Date.now()-showT<2500&&!(((V15.stu||{}).t||0)>showT))", '第一張圖不擋：太快')
+    s = sub1(s, "if(V15.beta&&RG.on&&((RG.hold&&RG.hold.drop)||(!RG.prompted&&", "if(!fd1&&V15.beta&&RG.on&&((RG.hold&&RG.hold.drop)||(!RG.prompted&&", '第一張圖不擋：沒人問')
     # 簡轉繁表 S2T 宣告在 App 的 __main 函式裡面，語音 bridge 的 s2t() 找 window.S2T 找不到，就原樣放行 → 千問聽寫的簡體字直接顯示、送給老師（12/20 截圖「档案之类」）
     s = sub1(s, "let cats=store.getJ('cats',[]),cur=null;", "window.S2T=S2T;let cats=store.getJ('cats',[]),cur=null;", '簡轉繁表給語音 bridge 用')
     # 主題只留統一的淺色／深色：拿掉「舊版風格」收合與舊主題；存過舊主題的人退回深色

@@ -453,6 +453,14 @@ const SBV=(()=>{
   function olSync(){const sj=subjNow();if(OL.sj&&sj&&OL.sj!==sj){OL.sj=sj;olReset();return;}if(sj)OL.sj=sj;}
   window.__mixOutline=()=>JSON.parse(JSON.stringify(OL));
   window.__mixOutlineReset=()=>{olReset();};
+  /* 12/22：背景排教學路線（V15.plan，一次 Sonnet）只在「沒有大綱」時才有用；學生選了大綱，排好的路線就被丟掉，等於白跑。
+     有大綱（或正等他選）就不排；這堂課第一段還沒寫完、不知道會不會給大綱時先記著，寫完確定沒有大綱才排。 */
+  let planHeld=null,planGo=false;
+  window.__mixPlanHold=(topic,why)=>{if(!OLON()||planGo||LSG('mixa_planhold')==='0')return false;const sj=subjNow(),same=!OL.sj||!sj||OL.sj===sj;
+    if(same&&(OL.secs||OL.plans)){planHeld=null;tlog('大綱','已經有大綱，不另外排教學路線');return true;}
+    if(!(same&&OL.skip)&&!covTxt()){planHeld={topic,why};return true;}
+    return false;};
+  function planRelease(){const h=planHeld;if(!h)return;planHeld=null;if(OL.secs||OL.plans)return;planGo=true;try{V15.plan(h.topic,h.why);}catch(e){}planGo=false;}
   const olT=x=>String(x||'').replace(/\s+/g,' ').trim().slice(0,40);
   /* 12/21 Richard：「我說什麼他就一定要照做…章節那些都只是參考」。節奏由學生決定：分鏡回 "pace" → 記住（換科目才清），
      快＝每段可多格、少問、換格不停頓（bridge PAUSE 看 __mixPace）；慢＝每段 1～2 格、多舉例。 */
@@ -627,7 +635,7 @@ const SBV=(()=>{
             onText:(d,text)=>{if(A!==a)return;says(a,String(text||''));const s=scan(String(text||''));if(s.title)A.title=s.title;while(seen<s.frames.length){const f=s.frames[seen++];if(okFrame(f)){if(!A.f0)A.f0=T();A.frames.push({raw:tag(f,a)});push(my);}}}});
           if(A!==a)return;
           says(a,String(r&&r.text||''));
-          try{const sp=parseAll(String(r&&r.text||''));olTake(sp);matTake(sp);paceTake(sp);if(typeof sp.ask==='string'&&sp.ask.trim()&&!a.askSaid&&a.h&&a.said.length){a.askSaid=sp.ask.trim();try{a.h.say(a.said.length-1,(/[。！？!?]$/.test(a.said[a.said.length-1]||'')?'':'。')+a.askSaid);}catch(e){}log('MIX A','問題在其他欄位後面，補念');}if(sp.wait===true||sp.hangup===true)a.wait=true;if(sp.hangup===true)a.hang=true;if(sp.video===true&&!a.vid){a.vid=1;log('MIX A','學生要做成影片：開始整理');setTimeout(()=>{try{window.__mixLesson&&window.__mixLesson.now();}catch(e){}},1200);}if(sp.title)A.title=sp.title;(sp.frames||[]).slice(seen).forEach(f=>{if(okFrame(f))A.frames.push({raw:tag(f,a)});});push(my);}catch(e){if(!A.frames.length)throw e;}
+          try{const sp=parseAll(String(r&&r.text||''));olTake(sp);planRelease();matTake(sp);paceTake(sp);if(typeof sp.ask==='string'&&sp.ask.trim()&&!a.askSaid&&a.h&&a.said.length){a.askSaid=sp.ask.trim();try{a.h.say(a.said.length-1,(/[。！？!?]$/.test(a.said[a.said.length-1]||'')?'':'。')+a.askSaid);}catch(e){}log('MIX A','問題在其他欄位後面，補念');}if(sp.wait===true||sp.hangup===true)a.wait=true;if(sp.hangup===true)a.hang=true;if(sp.video===true&&!a.vid){a.vid=1;log('MIX A','學生要做成影片：開始整理');setTimeout(()=>{try{window.__mixLesson&&window.__mixLesson.now();}catch(e){}},1200);}if(sp.title)A.title=sp.title;(sp.frames||[]).slice(seen).forEach(f=>{if(okFrame(f))A.frames.push({raw:tag(f,a)});});push(my);}catch(e){if(!A.frames.length)throw e;}
           if(A.frames.length)break;throw new Error('沒有任何一格');
         }catch(e){if(A!==a)return;log('MIX A','寫分鏡出錯（'+String(e.message||e).slice(0,40)+'）'+(tryN||A.frames.length?'':'，重寫一次'));if(tryN||A.frames.length){if(!A.frames.length)try{GT.status('動畫沒畫成功','err');setTimeout(()=>{try{GT.status('');}catch(x){}},5000);}catch(x){}break;}}}
       covAdd(a);A.done=true;V15.drawDoneT=Date.now();if(a.h)try{a.h.end({ok:a.frames.length>0,n:a.frames.length,text:a.said.join(' ')+(a.askSaid?' '+a.askSaid:''),ask:a.askSaid||'',wait:!!a.wait,hangup:!!a.hang});}catch(e){}log('MIX A','寫完 '+((T()-A.t0)/1000).toFixed(1)+' 秒（'+A.frames.length+' 格）');try{GT.status('');}catch(e){}
