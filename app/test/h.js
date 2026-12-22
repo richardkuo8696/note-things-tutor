@@ -22,6 +22,8 @@ const ev = (t, d) => 'event: ' + t + '\ndata: ' + JSON.stringify(d) + '\n\n';
 const sse = (text, stop) => { let s = ev('message_start', { type: 'message_start', message: { id: 'm', type: 'message', role: 'assistant', model: 'x', content: [], usage: { input_tokens: 10, cache_read_input_tokens: 5000, output_tokens: 1 } } }) + ev('content_block_start', { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } });
   for (let i = 0; i < text.length; i += 24) s += ev('content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: text.slice(i, i + 24) } });
   return s + ev('content_block_stop', { type: 'content_block_stop', index: 0 }) + ev('message_delta', { type: 'message_delta', delta: { stop_reason: stop || 'end_turn' }, usage: { output_tokens: 20 } }) + ev('message_stop', { type: 'message_stop' }); };
+/* 大腦決定要畫圖時回傳工具呼叫：st.claude 對 'brain' 回傳 { show: '這段要教什麼' } */
+const sseShow = q => ev('message_start', { type: 'message_start', message: { id: 'm', type: 'message', role: 'assistant', model: 'x', content: [], usage: { input_tokens: 10, output_tokens: 1 } } }) + ev('content_block_start', { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'tu' + Date.now(), name: 'show', input: {} } }) + ev('content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: JSON.stringify({ request: q }) } }) + ev('content_block_stop', { type: 'content_block_stop', index: 0 }) + ev('message_delta', { type: 'message_delta', delta: { stop_reason: 'tool_use' }, usage: { output_tokens: 20 } }) + ev('message_stop', { type: 'message_stop' });
 function kind(bd) { const sys = JSON.stringify(bd.system || ''); if (bd.max_tokens === 0) return 'warm'; if (/這次只要先接一句話|白板的畫面和正式講解要再幾秒/.test(sys)) return 'ack';
   if (/haiku/.test(bd.model)) { if (/科目分類|歸到左側/.test(sys)) return 'h-topic'; if (/關鍵詞/.test(sys)) return 'h-kt'; } if (/frames|分鏡|第 0 格/.test(sys)) return 'sbdraw'; if (bd.tools && bd.tools.length) return 'brain'; return /haiku/.test(bd.model) ? 'h-other' : 's-other'; }
 
@@ -42,7 +44,7 @@ async function open(o = {}) {
     let text = st.claude ? await st.claude(bd, k) : null;
     if (text == null) text = k === 'h-topic' ? '{"subject":"微積分","title":"導數的意義","fixed":""}' : k === 'h-kt' ? '["導數","切線"]' : k === 'h-other' ? '{}' : k === 'sbdraw' ? JSON.stringify(++sbN === 1 ? SB1 : SB2) : k === 'ack' ? '好，稍等一下。' : k === 'warm' ? '' : '好。導數就是瞬間的變化率，例如 $x^2$ 的導數是 $2x$。';
     await sleep((/haiku/.test(bd.model) ? 200 : 700) * st.delay);
-    if (bd.stream) return r.fulfill({ status: 200, contentType: 'text/event-stream', body: sse(text) }).catch(() => {});
+    if (bd.stream) return r.fulfill({ status: 200, contentType: 'text/event-stream', body: text.show ? sseShow(text.show) : sse(text) }).catch(() => {});
     return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'm', type: 'message', role: 'assistant', model: bd.model, content: text ? [{ type: 'text', text }] : [], stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 5 } }) }).catch(() => {});
   });
   await ctx.routeWebSocket(/qwen-relay/, ws => { if (st.offline) return ws.close(); const me = {}; ws.onMessage(m => { if (typeof m !== 'string') return; let j; try { j = JSON.parse(m); } catch (e) { return; } const h = j.header || {};
