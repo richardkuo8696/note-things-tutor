@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
-<head><script id="ntVarJs">window.__ntVar=(()=>{const R={};return(k,v,sel)=>{let r=R[k];if(!r){const s=document.createElement('style');s.textContent='@property '+k+'{syntax:"*";inherits:false}'+sel+'{'+k+':'+v+'}';document.head.append(s);const c=s.sheet.cssRules;R[k]={s:c[c.length-1].style,v};return;}if(r.v!==v){r.v=v;r.s.setProperty(k,v);}};})();</script><script id="ntLineGlow">
+<head><script id="ntHasJs">(()=>{const W=[['set',['settings','clov'],'show'],['th',['themes'],'show'],['io',['idle'],'off'],['mc',['v15mcap'],'on'],['tl',['lnTell'],'on'],['kb',['v15kb'],'has'],['tx',['agTx'],0]],E={},$=i=>document.getElementById(i);
+const put=w=>{const on=w[1].some(i=>{const e=E[i];return e&&e.isConnected&&(w[2]?e.classList.contains(w[2]):e.childNodes.length>0)}),k='data-hs-'+w[0],B=document.body;if(B.hasAttribute(k)!==on)B.toggleAttribute(k,on)};
+const see=()=>{for(const w of W){for(const i of w[1]){const e=$(i);if(e&&e!==E[i]){E[i]=e;new MutationObserver(()=>put(w)).observe(e,w[2]?{attributes:true,attributeFilter:['class']}:{childList:true})}}put(w)}const q=$('qPanel');if(q&&!q.__hs){q.__hs=1;new MutationObserver(see).observe(q,{childList:true})}};
+const go=()=>{see();new MutationObserver(see).observe(document.body,{childList:true})};document.body?go():new MutationObserver((m,o)=>{if(document.body){o.disconnect();go()}}).observe(document.documentElement,{childList:true})})();</script><script id="ntVarJs">window.__ntVar=(()=>{const R={};return(k,v,sel)=>{let r=R[k];if(!r){const s=document.createElement('style');s.textContent='@property '+k+'{syntax:"*";inherits:false}'+sel+'{'+k+':'+v+'}';document.head.append(s);const c=s.sheet.cssRules;R[k]={s:c[c.length-1].style,v};return;}if(r.v!==v){r.v=v;r.s.setProperty(k,v);}};})();</script><script id="ntLineGlow">
 /* 「一條線」的思考中光暈（12/22 Richard：最外圍的光暈重新設計，中間亮一個點很怪）
    中間什麼都不放。你講完，光從底部那條線的左右兩端流出去，沿著螢幕邊往上、往下爬，在上緣中央會合；
    思考時整圈柔光像水一樣慢慢流動、有厚有薄；第一張圖一出來，光沿原路收回線裡。
@@ -381,7 +384,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1258）
+/* Note Things Beta：三段式語音轉接層（build 1222.1302）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -4735,11 +4738,11 @@ body[data-theme=paper] #settings .row button.pri,body[data-theme=paper] #clov .f
 #clov .x:hover{transform:rotate(90deg)}
 /* 彈窗開著時，後面的畫面退到霧面後方（不會有東西從彈窗旁邊露出來搶視線） */
 body::after{content:"";position:fixed;inset:0;z-index:19;pointer-events:none;opacity:0;background:color-mix(in srgb,var(--bg) 55%,transparent);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);transition:opacity .35s ease;visibility:hidden}
-body:has(#settings.show,#clov.show)::after{opacity:1;visibility:visible}
+body[data-hs-set]:not(#zz)::after{opacity:1;visibility:visible}
 body[data-theme] #vtry{border:var(--ctl-bd)!important;border-radius:var(--ctl-r)!important}
 /* 不重疊：主題選單開著時，首頁問候先退場；窄螢幕左欄展開時也是；窄螢幕的對話面板往上讓開語音鍵 */
-body:has(#themes.show) #idle{opacity:0!important;pointer-events:none}
-@media (max-width:1000px){body:has(#rail:is(:hover,:focus-within,.peek)) #idle{opacity:0!important;pointer-events:none}}
+body[data-hs-th]:not(#zz) #idle{opacity:0!important;pointer-events:none}
+@media (max-width:1000px){body > #rail:is(:hover,:focus-within,.peek) ~ #idle{opacity:0!important;pointer-events:none}}
 @media (min-width:721px) and (max-width:1000px){#cvPanel{bottom:140px;max-height:calc(100vh - 64px - 140px)}}
 #drop{border-color:rgba(var(--glow),.7)}
 #drop div{background:var(--surf);border:var(--surf-bd);border-radius:var(--pill-r);box-shadow:var(--pill-sh)}
@@ -5024,7 +5027,7 @@ body.quiet #cvBar{bottom:auto;top:16px;right:186px}
 #settings,#clov{transform:translate(-50%,-50%) scale(.97)}
 #settings.show,#clov.show{transform:translate(-50%,-50%)}
 body::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:color-mix(in srgb,var(--bg) 70%,transparent);transition:opacity var(--t-base) var(--ez),visibility 0s linear var(--t-base)}
-body:has(#settings.show,#clov.show)::after{transition:opacity var(--t-base) var(--ez),visibility 0s}
+body[data-hs-set]:not(#zz)::after{transition:opacity var(--t-base) var(--ez),visibility 0s}
 @keyframes trRow{from{opacity:0;transform:translateY(7px)}}
 .pop.show>*:nth-child(-n+14),#cvPanel.show>*:nth-child(-n+14){animation:trRow .32s var(--ez) backwards}
 .pop.show>*:nth-child(2),#cvPanel.show>*:nth-child(2){animation-delay:16ms}.pop.show>*:nth-child(3),#cvPanel.show>*:nth-child(3){animation-delay:32ms}.pop.show>*:nth-child(4),#cvPanel.show>*:nth-child(4){animation-delay:48ms}.pop.show>*:nth-child(5),#cvPanel.show>*:nth-child(5){animation-delay:64ms}.pop.show>*:nth-child(6),#cvPanel.show>*:nth-child(6){animation-delay:80ms}.pop.show>*:nth-child(7),#cvPanel.show>*:nth-child(7){animation-delay:96ms}.pop.show>*:nth-child(8),#cvPanel.show>*:nth-child(8){animation-delay:112ms}.pop.show>*:nth-child(9),#cvPanel.show>*:nth-child(9){animation-delay:128ms}.pop.show>*:nth-child(10),#cvPanel.show>*:nth-child(10){animation-delay:144ms}.pop.show>*:nth-child(11),#cvPanel.show>*:nth-child(11){animation-delay:160ms}.pop.show>*:nth-child(12),#cvPanel.show>*:nth-child(12){animation-delay:176ms}.pop.show>*:nth-child(13),#cvPanel.show>*:nth-child(13){animation-delay:192ms}.pop.show>*:nth-child(14),#cvPanel.show>*:nth-child(14){animation-delay:208ms}
@@ -5033,7 +5036,7 @@ body.lite .pop.show>*,body.lite #cvPanel.show>*{animation:none}
 </style>
 <style id="perfCss">
 #rail,#rail.peek,#inkBar,.ui-pill,#cvBar button,#chips button,#catToast,#catDel,#upPill,#gst{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-#drop:not(.show),.pop:not(.show),#cvPanel:not(.show),#cvTip:not(.show),#clov:not(.show),body:not(:has(#settings.show,#clov.show))::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#drop:not(.show),.pop:not(.show),#cvPanel:not(.show),#cvTip:not(.show),#clov:not(.show),body:not([data-hs-set]:not(#zz))::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 body.lite *,body.lite *::before,body.lite *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 body.lite #glow{animation:none!important}
 #glow{transition:opacity .7s ease,transform 1.1s cubic-bezier(.22,.9,.2,1)!important}
@@ -15347,13 +15350,13 @@ document.head.appendChild(st);
 'body.v15m.agnv :is(#qOpts,#qHead,#qRow,#qMini){display:none!important}'+
 'body.v15m.agnv #qPanel:not(.moved){display:flex!important;bottom:calc(var(--v15sb) + 12px + var(--v15kbh,64px) + 6px)!important}'+
 'body.v15m.v15land.agnv #qPanel:not(.moved){bottom:calc(var(--v15sb) + 12px + var(--v15kbh,64px) + 8px)!important}'+
-'body.v15m.agnv:not(:has(#agTx:not(:empty))) #qPanel{display:none!important;opacity:0;scale:.97}'+
+'body.v15m.agnv:not([data-hs-tx]:not(#zz)) #qPanel{display:none!important;opacity:0;scale:.97}'+
 'body.v15m.agnv #qPanel{opacity:1;scale:1;transform-origin:50% 100%;transition:opacity .3s ease,scale .4s cubic-bezier(.22,1,.36,1),bottom .38s cubic-bezier(.22,1,.36,1),display .4s allow-discrete!important}'+
 '@starting-style{body.v15m.agnv #qPanel{opacity:0;scale:.97}}'+
 'body.v15m.agnv #agTx{interpolate-size:allow-keywords;height:auto;transition:height .35s cubic-bezier(.22,1,.36,1)}'+
 'body.v15m.agnv #agv{bottom:calc(var(--v15sb,0px) + 24px + var(--agqp,0px) + var(--v15kbh,0px))!important}'+
 '#v15kb .v15subj{display:none}body.v15m.agnv #v15kb .v15subj{display:flex;max-height:0;opacity:0;padding-top:0!important;padding-bottom:0!important;pointer-events:none;transition:max-height .38s cubic-bezier(.22,1,.36,1),opacity .25s ease,padding .38s cubic-bezier(.22,1,.36,1)}'+
-'body.v15m.agnv:not(:has(#agTx:not(:empty))) #v15kb .v15subj{max-height:52px;opacity:1;padding-top:2px!important;padding-bottom:4px!important;pointer-events:auto}'+
+'body.v15m.agnv:not([data-hs-tx]:not(#zz)) #v15kb .v15subj{max-height:52px;opacity:1;padding-top:2px!important;padding-bottom:4px!important;pointer-events:auto}'+
 '#v15kb .v15subj{flex-basis:100%;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 4px;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent)}#v15kb .v15subj::-webkit-scrollbar{display:none}'+
 '#v15kb .v15subj b{font-weight:500;font-size:12px;color:var(--mut,#888);align-self:center;white-space:nowrap;padding:0 4px}'+
 'body.v15m #v15kb .v15subj button{all:unset;width:auto!important;height:auto!important;display:block!important;flex:none;padding:7px 13px;border-radius:16px;border:1px solid var(--line);font:14px var(--ui,system-ui);color:var(--ink);background:var(--pane);white-space:nowrap;transition:background .2s,color .2s,transform .15s}'+
@@ -15392,7 +15395,7 @@ S+' #v15hello b{font-size:24px!important;font-weight:600!important;letter-spacin
 S+' #agModes{display:flex!important;flex-wrap:wrap;justify-content:center;gap:8px!important;width:auto!important;max-width:min(92vw,400px);margin:20px auto 0!important;transition:opacity .25s ease,translate .4s '+E+'}'+
 S+' #agModes button{aspect-ratio:auto!important;min-height:0!important;height:auto!important;flex-direction:row!important;gap:0!important;padding:8px 14px!important;border-radius:18px!important;font-size:14px!important;box-shadow:none!important;background:transparent!important}'+
 S+' #agModes button:nth-child(n+4),'+S+' #agModes .agi{display:none!important}'+
-S+':is(:has(#v15kb.has),:has(#agTx:not(:empty))) #agModes{opacity:0;translate:0 8px;pointer-events:none}'+
+S+':is([data-hs-kb]:not(#zz),[data-hs-tx]:not(#zz)) #agModes{opacity:0;translate:0 8px;pointer-events:none}'+
 /* 提醒：左上角鈴鐺 */
 S+' #agToday{position:fixed!important;z-index:9;left:calc(var(--v15sl,0px) + 12px);top:calc(var(--v15st,0px) + 10px);margin:0!important;width:36px!important;height:36px!important;min-height:0!important;padding:0!important;border-radius:50%!important;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.08)!important}'+
 S+' #agToday :is(span,small){display:none!important}'+S+' #agToday .agi{width:18px;height:18px;color:var(--ink)}'+
@@ -15476,7 +15479,7 @@ document.head.appendChild(st);
 'html.v15vt::view-transition-old(v15mic),html.v15vt::view-transition-new(v15mic){height:100%}'+
 'html.v15vt::view-transition-old(v15ta),html.v15vt::view-transition-new(v15ta){width:auto;height:auto}'+
 'html.v15vt::view-transition-old(v15ta){animation-duration:.14s}html.v15vt::view-transition-new(v15ta){animation-delay:.16s;animation-duration:.26s}'+
-'body.v15m:has(#idle.off) > #agToday,body.v15m.agshow > #agToday{opacity:0;pointer-events:none}body.v15m > #agToday{transition:opacity .3s ease}';
+'body.v15m[data-hs-io]:not(#zz) > #agToday,body.v15m.agshow > #agToday{opacity:0;pointer-events:none}body.v15m > #agToday{transition:opacity .3s ease}';
 document.head.appendChild(st);
   const home=()=>{const t=$('agToday');if(!t)return;const want=V15.mob;
     if(want&&t.parentNode!==B)B.append(t);else if(!want&&t.parentNode===B){const h=$('v15hello'),i=$('idle');(h&&h.parentNode===i)?h.after(t):i&&i.prepend(t);}};
@@ -19961,7 +19964,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     ...[2, 3, 4, 5, 6, 7, 8].map(n => `html body.ui2 #settings.show>*:nth-child(${n}){animation-delay:${(n - 1) * 0.035}s}`),
     /* 設定底下一排按鈕字不折行 */
     /* 設定、筆記面板開著時，底下的語音鍵、打字鍵、小麥克風、手勢提示整組淡出（以前打字鍵／小麥克風層級比面板高，浮在面板上面） */
-    'body.ui2:has(:is(#settings,#clov).show) :is(#dock,#mxKb,#mxMicP,.mxVoice,#uxHand,#v15kb,#cvBtn,#cvBar,#cmpHud,#btPill){opacity:0!important;pointer-events:none!important;transition:opacity .25s ease!important}',
+    'body.ui2[data-hs-set]:not(#zz) :is(#dock,#mxKb,#mxMicP,.mxVoice,#uxHand,#v15kb,#cvBtn,#cvBar,#cmpHud,#btPill){opacity:0!important;pointer-events:none!important;transition:opacity .25s ease!important}',
     'html body.ui2 #settings .mxLpBlk div:not(.mxSk):has(>button){display:flex!important;flex-wrap:wrap;gap:6px}html body.ui2 #settings .mxLpBlk div>button:not(.mxSkPv){white-space:nowrap;flex:1 0 auto;width:auto!important}',
     /* 勾選框、單選：黑白（深色金）＋勾下去彈一下 */
     'body.ui2 :is(#settings,.pop) input:is([type=checkbox],[type=radio]){accent-color:var(--ink,#111)}[data-theme=ntd] :is(#settings,.pop) input:is([type=checkbox],[type=radio]){accent-color:#e3c48d}',
@@ -20022,7 +20025,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     /* 12/21 第二輪：深色模式點右上角用量圓圈，跳出來的「AI 用量」卡是整張白的。根因：用量卡的深色變數只認 html[data-theme]，MIX A 的主題寫在 body[data-theme=ntd] */
     'body[data-theme=ntd] .ntq-root{--ntq-bg:#26262a;--ntq-ink:#eeede9;--ntq-mute:#a5a4a0;--ntq-line:#3a3a3f;--ntq-soft:#2f2f34;--ntq-acc:#c9a862;--ntq-warn:#f08a80}',
     /* 手機開主題選單時原本整個首頁（標題、建議鍵、光暈）直接消失，只剩兩個選項浮在空白畫面上。主題選單在下方、不會跟首頁重疊 → 跟＋選單一樣淡到背景 */
-    'html body.ui2.v15m:has(#themes.show) #idle{opacity:.28!important;translate:0 -6px!important;pointer-events:none}',
+    'html body.ui2.v15m[data-hs-th]:not(#zz) #idle{opacity:.28!important;translate:0 -6px!important;pointer-events:none}',
     '#u2Adv{margin:14px 0 6px;border:1px solid rgba(127,127,127,.28);border-radius:14px;padding:0 12px}',
     '#u2Adv>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:12px 0;font-weight:600;font-size:14px}',
     '#u2Adv>summary::-webkit-details-marker{display:none}',
@@ -21549,7 +21552,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   @media(max-height:560px){${P}{display:grid!important;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 10px;padding:8px 10px}${P} #qOpts{grid-column:1/-1;grid-row:1}${P} #qHead{grid-row:2;cursor:default}${P} #qHead>:not(.mxVoice){display:none!important}${P} #qRow{grid-row:2;margin:0}html.ln body.quiet.quiet.qmin #qPanel#qPanel{display:none!important}}
   /* 靜音時老師的話：完整的句子放在一張小卡上，留到老師講下一段，不再切掉後半、不再五秒就消失 */
   html.ln body.v15mute #v15mcap#v15mcap{display:block!important;-webkit-line-clamp:none;overflow:hidden;box-sizing:border-box;width:max-content;max-width:min(640px,calc(100vw - 32px));bottom:var(--lnCapB,120px)!important;padding:14px 22px;border-radius:24px;text-align:left;font-size:17px;line-height:1.6;background:var(--gdPan,var(--pane));color:var(--gdInk,var(--ink));box-shadow:var(--gdPanS,0 10px 30px -10px rgba(0,0,0,.3));scale:.97;transition:opacity .25s ease,scale .3s cubic-bezier(.2,.9,.25,1),bottom .3s cubic-bezier(.2,.9,.25,1)}
-  html.ln body.v15mute #v15mcap#v15mcap.on{opacity:1!important;scale:1}html.ln body.v15mute:has(#v15mcap.on) :is(#lnRc,#nttBtn){opacity:0!important;pointer-events:none!important}
+  html.ln body.v15mute #v15mcap#v15mcap.on{opacity:1!important;scale:1}html.ln body.v15mute[data-hs-mc]:not(#zz) :is(#lnRc,#nttBtn){opacity:0!important;pointer-events:none!important}
   ${P} #qOpts{min-height:46px;gap:8px}${P}:not([data-st=live]) #qOpts{max-height:104px}${P} #qOpts button{height:44px;padding:0 18px;border-radius:22px;font-size:15px}
   ${P} #qRow{gap:8px}${P} #qRow button{min-width:44px;height:48px}${P} #qIn{height:48px;border-radius:24px;padding:0 20px;font-size:16px}${P} #qSend{height:48px;border-radius:24px;padding:0 24px}
   html.gd body.ui2.ui2.quiet #qPanel#qPanel #qOpts button{background:var(--gdP);border:0;color:var(--gdInk);box-shadow:var(--gdPs)}
@@ -21582,7 +21585,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   const app = !!window.NativePocket || /; wv\)/.test(navigator.userAgent);
   const css = document.createElement('style'); css.id = 'lnTellCss'; css.textContent = `
   html.ln #btToast#btToast{display:none!important}
-  html.ln body:has(#lnTell.on) :is(#gst,#triThink){opacity:0!important}
+  html.ln body[data-hs-tl]:not(#zz) :is(#gst,#triThink){opacity:0!important}
   html.ln body:is(.agmenu,.v15rail,:has(#settings.show,#clov.show,#themes.show,#mxSkEd,.pop.show,#cvPanel.show,#ntt.on,#mxRec)) #lnTip{opacity:0!important;pointer-events:none!important}   /* 有視窗或選單開著，提示就先讓開 */
   #lnTell{position:fixed;z-index:60;left:50%;bottom:var(--tlB,150px);width:min(440px,calc(100vw - 32px));box-sizing:border-box;padding:20px;border-radius:28px;display:grid;grid-template-columns:44px 1fr;gap:4px 14px;background:var(--gdPan,var(--pane,#fff));color:var(--gdInk,var(--ink,#111));box-shadow:var(--gdPanS,0 20px 60px -20px rgba(0,0,0,.4));translate:-50% 14px;scale:.97;opacity:0;visibility:hidden;transition:opacity .24s ease,translate .42s cubic-bezier(.2,.9,.25,1),scale .42s cubic-bezier(.2,.9,.25,1),visibility 0s .3s}
   #lnTell.on{translate:-50% 0;scale:1;opacity:1;visibility:visible;transition-delay:0s}
