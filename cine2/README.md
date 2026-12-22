@@ -6,3 +6,9 @@
 - `prompt2d.js`、`srv.js`、`places.js` 是 `build.py` 從 mixa/、vcmp/ 抽出來的，不要手改。改完任何檔案跑 `python3 cine2/build.py`（會換版本號）。
 - 檢查：`node test/unit.mjs`、`calc.js`（數值）、`sweep.js 2 0`／`2 1`（出框、重疊、跳動）、`fuzz.js 1`（亂寫參數）、`stream.js`（整條流程）、`page.js`（截圖）。
 - 正式版（app.html、mixa.html）沒有連到這裡。
+
+## 3D 沒出現時怎麼查
+- 按右上角「複製這一題的紀錄」：有每一格是 3D 還是 2D、原因、各階段秒數、模型原本寫的內容。
+- 每個 2D 格子下面會寫原因：AI 判斷不用、元件用不了、沒畫出來。
+- 暫停只能用 app.js 的 `pause()` 改；舞台不可自己另記一份（12/22 按過暫停後舞台一直凍住，就是這樣來的）。
+- 3D 有的元件不可以再出現在 2D 說明裡（prompt.js 自動拿掉，unit.mjs 會檢查）；同名但不同用途的列在 `KEEP2D`。

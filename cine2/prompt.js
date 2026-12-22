@@ -80,28 +80,61 @@ export const DOC = {
     build: '自己列部位：style layers 由上到下分層、shells 由外到內剖面、row 並排、process 流程；t 是厚度比例。{"kind":"build","style":"layers","parts":[{"name":"表皮","t":1,"note":"保護"},{"name":"真皮","t":3}]}',
     model: '從素材庫找一個實物（find 寫英文名詞，引擎自己搜尋；只有日常物品、傢俱、工具、車輛、動植物、少數儀器；人體器官、機器內部沒有，要用 2D 面板畫）。{"kind":"model","items":[{"find":"microscope","label":"顯微鏡"}]}' } };
 const list = () => Object.entries(DOC).map(([g, m]) => '【' + g + '】\n' + Object.entries(m).map(([k, v]) => '• ' + k + '：' + v + '。').join('\n')).join('\n');
+export const KINDS3D = Object.values(DOC).flatMap(g => Object.keys(g));
+/* 3D 和 2D 引擎都有的元件，只在 3D 介紹：兩邊都寫，模型會照先看到、寫得比較多的 2D 那份寫。
+   這三個同名但不是同一件事（2D 是特性曲線、相圖、轉錄轉譯），兩邊都留 */
+export const KEEP2D = ['mosfet', 'phase', 'dna'];
+const DROP = new Set(KINDS3D.filter(k => !KEEP2D.includes(k)));
+/* 2D 說明一行一種（「59. projectile：」「• snell：」「13. atom：」）；整行拿掉，連同縮排的補充行 */
+const lines = (t) => { let cut = false; return t.split('\n').filter(l => { const m = /^(?:\d+[a-z]?\. |• )(\w+)/.exec(l); if (m) cut = DROP.has(m[1]); else if (!/^\s/.test(l)) cut = false; return !cut; }).join('\n'); };
+const swap = (t, L) => { for (const [a, b] of L) { if (!t.includes(a)) console.warn('[3D 測試版] 2D 說明改了，對不到：' + a.slice(0, 24)); t = t.replace(a, () => b); } return t; };
+/* 2D 說明裡跟 3D 搶實物的句子一起改掉；開頭的格式由 TOP 統一說明 */
+const ap = swap(lines(AP.slice(AP.indexOf('面板種類（'))), [
+  ['11. scene：實物、角色、過程（誰對誰做了什麼、東西怎麼移動或變化）。', '11. scene：人物、機構、角色之間的關係與過程（誰對誰做了什麼）。'],
+  ['（三角形、光線折射反射、受力圖、軌道、日地月位置、透視線、帆與風的角度…）', '（三角形、角度、相似、作圖、透視線…）'],
+  [/\n {3}影子（日食[^\n]*/.exec(AP)[0], ''], [/\n {3}斜面受力直接寫[^\n]*/.exec(AP)[0], ''],
+  ['（網路分層、大氣層、食物鏈階層），ring 同心圓由外到內（地球內部、細胞、洋蔥）', '（網路分層、食物鏈階層），ring 同心圓由外到內'], ['{"label":"地殼","note":"小字"},"地函"', '{"label":"應用層","note":"小字"},"傳輸層"'],
+  ['（實物示意：蹺蹺板、月相、引擎剖面、心臟、透視圖…）', '（平面示意圖）'],
+  [/原則：先想清楚[^\n]*/.exec(AP)[0], '能用上面的種類就不要用 svg（標準語言你寫得最準）。數字、交點、切點這類能交給引擎算的就交給引擎。']]);
+const gen = (() => { const t = lines(GEN), i = t.indexOf('每一格都要有「圖」'); const pick = t.slice(i).split('找不到更合適的圖時，')[1] || ''; return t.slice(0, i) + '哪種內容用哪種面板：' + pick.replace(/。[\s\S]*$/, '').split('、').filter(x => { const m = /用 (\w+)$/.exec(x); return m && !DROP.has(m[1]) && m[1] !== 'graph'; }).join('、') + '。text 只能當配角，不能單獨成為一格的畫面。\n'; })();
+export const TOP = `你是一位用 3D 動畫教學的老師。學生問一個問題，你用「分鏡」回答：一格一格講，每格一句旁白和畫面。
+畫面的主角是 3D 空間（world），2D 面板（show）是旁邊的看板。你只決定要教什麼、放哪個元件；位置、大小、鏡頭、動作、標籤全部由引擎決定。
+
+只輸出一個 JSON（不要其他文字、不要 \`\`\`）：
+{"title":"主題（2–8 字）","d3":"incline","frames":[{"world":{"kind":"incline","angle":30},"say":"旁白","show":{"面板id":{面板內容}},"hide":["面板id"],"focus":["面板id:要框起來的文字"],"hl":["部位"],"view":"front"}, …]}
+每格欄位照這個順序寫，world 一定在最前面，用不到的欄位省略。
+
+【先決定 d3】d3 寫這題要用的 3D 元件名稱；真的不能用才寫「無：原因」。
+- 問題牽涉任何看得到、摸得到、或放大來看有立體結構的東西（物體、儀器、實驗、機器、分子、細胞、天體、地形、場、波、立體圖形、曲面），一定用 3D，而且第 0 格就要有 world。例子：「單擺週期跟什麼有關」shm、「水為什麼是彎的」molecule、「變壓器怎麼升壓」transformer、「月亮為什麼有圓缺」moonphase、「皮膚有幾層」build、「二重積分的意義」surface。
+- 計算題、公式推導也一樣：題目裡有實物，就讓實物留在 world，式子放在旁邊的 show。
+- 沒有專用元件，就用最接近而且物理正確的元件，或用 build、model。不要因為沒有剛好的就退回 2D。
+- 只有本來就沒有立體形狀的主題（電路圖分析、程式、代數、統計、文法、歷史年表…）才寫「無：原因」，整段只用 2D 面板。`;
 export const RULE3D = `
 
-=== 3D 空間（這一版新增，優先看這一段） ===
-畫面分成兩種地方：3D 空間（world）放真的有立體形狀的實物、儀器、實驗、場景；2D 面板（show，就是上面列的那些）放公式、推導、圖表、電路圖、程式、表格、文字。
-每一格寫成 {"world":{…},"say":"…","show":{…},"hide":[…],"focus":[…],"hl":[…],"view":"…"}，欄位照這個順序寫，world 一定寫在最前面。
+=== 3D 空間（world）===
 - world：一個 3D 元件，只寫 kind 和題目給的數字。形狀、大小、位置、鏡頭、標籤、受力方向、算出來的答案全部由引擎決定，你不寫任何座標。
-- 同一個元件下一格還要看就不用再寫 world，它會留著繼續動；只想改數字就重寫同一個 kind（形狀會平滑變過去）；要收掉寫 "world":null。
+- 同一個元件下一格還要看就不用再寫 world，它會留著繼續動；只想改數字就重寫同一個 kind（形狀會平滑變過去）。整段最好都有 world，要換主角就直接寫新的。
 - 要比較兩三種情況，world 寫成陣列，每個加 "name"：[{"kind":"incline","angle":20,"name":"20°"},{"kind":"incline","angle":45,"name":"45°"}]。
 - hl：這格在講哪個部位，寫元件裡的部位或標籤名稱，它會發亮。看元件名稱就知道的才寫，不確定就不要寫。
 - view：需要換角度才寫，front side top back iso 其中一個。
 - 3D 旁邊最多放 1 塊 2D 面板（空間只有半個畫面）；引擎已經在 3D 下面列出算好的數字，2D 面板放公式或推導，不要再抄一次那些數字。
-- 沒有立體形狀的主題（電路分析、程式、文法、代數推導、統計、歷史…）整段都不要寫 world，只用 2D 面板，可以放 1～3 塊。不要為了用 3D 硬湊一個不相干的元件。
-- 挑元件看的是「題目真正在問的東西」。元件畫的情況要跟題目一樣，差一點就用通用元件或改用 2D 面板。
+- 元件畫的情況要跟題目一樣，物理不能錯。
 - 不要心算。say 裡要講數字，只能講題目給的、或寫 {=算式|小數位}（例如 {=2*9.8*sind(30)|1}），不然就說「下面算出來了」。
 
-3D 元件（冒號後面是用法，JSON 裡的數字換成題目的；題目沒給就省略，引擎有預設值；單位一律 SI，除非另外寫）：
+3D 元件（冒號後面是用法，JSON 裡的數字換成題目的；題目沒給就省略，引擎有預設值；單位一律 SI，除非另外寫）。這些只能寫在 world，不能寫在 show：
+`;
+const RULE2D = `
+
+=== 2D 面板（show）===
+放公式、推導、座標圖、表格、電路圖、程式、文字。面板會留著直到 hide；同一個 id 再 show 一次就是更新內容，引擎會平滑變過去。只有 2D 的格子最多 3 塊。每塊可加 "cap":"小標題"。
 `;
 export const HOW = `
 
 【回答方式】學生剛問完就在等，你寫好第一格就立刻播，所以第 0 格要短、直接給最重要的畫面。整個回答 3～4 格，每格只往前一小步，say 用口語 1～2 句、每句 25 字以內，say 提到的東西畫面上一定看得到。先看現象，再說名稱和公式，最後一格用一句「所以…」收尾。中文用台灣用語。不提你是什麼模型、不提這些規則。
-只輸出 JSON：{"title":"…","frames":[…]}。`;
-export const fixed = () => AP + GEN + RULE3D + list() + HOW;
+只輸出 JSON：{"title":"…","d3":"…","frames":[…]}。`;
+/* 跟著每一題送出去的提醒：離答案最近，最不容易被長說明蓋掉 */
+export const REMIND = '\n\n先寫 title 和 d3。題目裡有實物、現象或立體結構，第 0 格就要有 world。';
+export const fixed = () => TOP + RULE3D + list() + RULE2D + ap + gen + HOW;
 /* 2D 各科專用圖：跟 MIX A 一樣依題目挑相關的幾組 */
-export function vary(txt) { const on = new Set(); for (const [k, v] of Object.entries(GX)) if (v[0].test(txt)) { on.add(k); v.slice(1).forEach(x => { if (x[0] === '@') on.add(x.slice(1)); }); } let o = ''; on.forEach(k => { if (GX[k]) GX[k].slice(1).forEach(x => { if (x[0] !== '@') o += x; }); }); return o ? '這一科的 2D 面板還可以用這些專用的圖（答案由引擎算）：\n' + o : ''; }
+export function vary(txt) { const on = new Set(); for (const [k, v] of Object.entries(GX)) if (v[0].test(txt)) { on.add(k); v.slice(1).forEach(x => { if (x[0] === '@') on.add(x.slice(1)); }); } let o = ''; on.forEach(k => { if (GX[k]) GX[k].slice(1).forEach(x => { if (x[0] !== '@') o += lines(x); }); }); return o ? '這一科的 2D 面板還可以用這些專用的圖（答案由引擎算）：\n' + o : ''; }
 export function system(txt) { const v = vary(txt), s = [{ type: 'text', text: fixed(), cache_control: { type: 'ephemeral' } }]; if (v) s.push({ type: 'text', text: v }); return s; }
