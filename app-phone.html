@@ -381,7 +381,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1253）
+/* Note Things Beta：三段式語音轉接層（build 1222.1254）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -17477,7 +17477,7 @@ const Learner=(()=>{const K='ntut_learn';const get=()=>{try{return JSON.parse(lo
   function showNote(n){const {B,F}=open(n.subject+'・重點整理',new Date(n.t).toLocaleString('zh-TW',{hour12:false}));renderMd(B,n.md);
     if(window.__v15&&window.__v15.mob){btn(F,'存成 PDF',()=>CVX.pdf(n),true);return;}btn(F,'下載 .md',()=>dl(fname(n),n.md),true);btn(F,'下載講義',()=>CVX.html(n));btn(F,'存成 PDF',()=>CVX.pdf(n));btn(F,'在畫面上講解',b=>CVX.boardNote(n,b));btn(F,'複製',b=>copy(n.md,b));const sp=document.createElement('span');sp.className='sp';F.append(sp);btn(F,'所有筆記',()=>showList());btn(F,'關閉',close);}
   const notes=()=>store.getJ('notes',[]);const saveNotes=v=>store.setJ('notes',v.slice(-60));
-  function showList(){const {B,F}=open('筆記',notes().length+' 份');const L=notes().slice().reverse();
+  function showList(){const {B,F}=open('課堂重點',notes().length+' 份');const L=notes().slice().reverse();
     if(!L.length)B.innerHTML='<div class="empty">還沒有筆記。上完課跟老師說「幫我整理重點」，或結束語音時會自動整理。</div>';
     L.forEach(n=>{const it=document.createElement('div');it.className='it';it.innerHTML='<div class="t"><b></b><small></small></div>';it.querySelector('b').textContent=(n.md.split('\n').find(l=>/^#\s/.test(l))||n.md.split('\n').find(l=>l.trim())||n.subject).replace(/^[#\-*\s]+|[*$`]/g,'').slice(0,30);it.querySelector('small').textContent=new Date(n.t).toLocaleString('zh-TW',{hour12:false});
       btn(it,'開啟',()=>showNote(n));btn(it,'下載',()=>dl(fname(n),n.md));btn(it,'刪除',()=>{saveNotes(notes().filter(x=>x.id!==n.id));showList();});B.append(it);});
@@ -21088,6 +21088,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
 (() => {
   if (!window.__ntLine) return; const P = 'html.ln body.ui2.ui2.quiet #qPanel#qPanel', $ = i => document.getElementById(i), B = document.body;
   const css = document.createElement('style'); css.id = 'lnTypeCss'; css.textContent = `
+  html.ln .mxVoice>i{display:none!important}   /* 麥克風上那顆小鍵盤看不懂，還凸出框外 */
   ${P}{gap:8px;padding:8px 12px 12px;border-radius:28px;width:min(720px,calc(100vw - 32px))}html.gd body.ui2.ui2.quiet #qPanel#qPanel{background:var(--gdPan)!important;border:0!important;box-shadow:var(--gdPanS)!important;contain:layout}
   ${P} #qHead{height:44px;gap:4px;font-size:14px;letter-spacing:0}${P} #qT{padding-left:6px;color:var(--gdInk,var(--ink));font-weight:550}
   ${P} #qHead button:not(.mxVoice){height:40px;min-width:40px;border-radius:20px;font-size:14px;padding:0 12px}${P} #qHead button.ic{width:40px;padding:0}${P} #qHead #qGrip{width:36px;min-width:36px;margin:0;opacity:.5}
