@@ -43,6 +43,7 @@
     busy: () => show('busy', 'mic', '麥克風正在被別的程式用', '關掉正在錄音或通話的程式，再按一次。', S(typeB(), ['再試一次', again, 1])),
     none: () => show('none', 'mic', '找不到麥克風', '這台裝置沒有可以用的麥克風，用打字也能上課。', S(['再試一次', again], typeB(1))),
     net: () => show('net', 'net', '現在沒有網路', B.classList.contains('v15m') && parent === window ? '老師要連上網路才能回答。' : '老師要連上網路才能回答。筆記還是可以照常寫。', [['知道了'], ['再試一次', again, 1]]),
+    off: () => show('off', 'net', '連不上老師', '檢查一下網路，再按一次。', [['知道了'], ['再試一次', again, 1]]),
     drop: () => show('drop', 'net', '網路斷了', '連上之後老師會接著講。', [], 0),
     slow: () => show('slow', 'net', '連線不太穩', '正在重新連線，等一下就好。', [], 4500),
     cap: () => show('cap', 'time', '今天的語音時間用完了', '還是可以打字問老師，明天就能再用說的。', S(['知道了'], typeB(1))),
@@ -55,6 +56,7 @@
   function read(s) {
     s = String(s || ''); if (!s) return;
     if (/這句沒有送出去/.test(s) && live()) return T.again('網路斷了'); if (kind === 'again' && /重新連線/.test(s)) return;   /* 重試到底了：給「再送一次」，別再寫等一下就好 */
+    if (/連不上老師/.test(s) && navigator.onLine !== false) return T.off(); if (kind === 'off' && /重新連線|已結束/.test(s)) return;   /* 一開始就連不上：課已經停了，不會自己接回來 */
     if (/點數(已)?用完|花費已到上限/.test(s)) return T.pts(s);
     if (/麥克風被拒|NotAllowed|Permission/.test(s)) return T.mic(); if (/別的程式占用|NotReadable/.test(s)) return T.busy(); if (/麥克風打不開/.test(s)) return /NotFound/.test(s) ? T.none() : T.busy();
     if (/每日語音上限|額度|用完/.test(s)) return T.cap(); if (/登入|401|金鑰|通行密碼/.test(s)) return T.login();
@@ -74,7 +76,7 @@
   const stop = e => { if (navigator.onLine !== false || live() || Date.now() < pass) return; const t = e.target; if (!t.closest) return;
     if (e.type === 'keydown' ? e.key === 'Enter' && !e.isComposing && t.closest('#qIn,#v15kb input,#v15kb textarea') : t.closest('#vbtn,.lnG,#qSend,#qOpts button,.mxVoice')) { e.preventDefault(); e.stopImmediatePropagation(); T.net(); } };
   window.addEventListener('click', stop, true); window.addEventListener('keydown', stop, true);
-  addEventListener('offline', () => { if (live()) T.drop(); }); addEventListener('online', () => { if (kind === 'net' || kind === 'drop' || kind === 'slow') hide(); });
+  addEventListener('offline', () => { if (live()) T.drop(); }); addEventListener('online', () => { if (kind === 'net' || kind === 'off' || kind === 'drop' || kind === 'slow') hide(); });
   document.addEventListener('pointerdown', e => { if (kind && !box.contains(e.target) && kind !== 'drop') hide(); }, true);
 
   /* 第一次使用：麥克風上面一句話，開始過一次就不再出現 */
