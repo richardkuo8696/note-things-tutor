@@ -393,6 +393,7 @@ const QTTS = (() => { let warmP = null, n = 0; let rate = +LS.get('qw_rate', '0'
    上一段念完、塞一段靜音，再放下一段。靜音的位置就是換格的時刻（不用再估），畫面和聲音對得更準。localStorage mixa_pause（毫秒，0 關）。 */
 const PAUSE = () => { try { if (window.__mixPace && window.__mixPace() === 'fast') return 0; } catch (e) {} const v = +LS.get('mixa_pause', '600'); return isFinite(v) ? Math.max(0, Math.min(2000, v)) : 600; };
 const QSEG = (() => { const zeros = ms => { const n = Math.round(ms * 24) * 2, u = new Uint8Array(n); return bytesToB64(u); };
+  const MARK = 40;   /* 12/22：停頓設 0（學生要快）時也塞 40 毫秒當記號。以前 0 就不分段，換格改用語速估，講久了差好幾秒 */
   function begin(onAudio, onFinal) { const segs = []; let i = 0, ended = false, dead = false, finSent = false;
     const adv = () => { if (dead) return; while (segs[i] && segs[i].fin) { const nx = segs[i + 1]; if (!nx) break; i++; if (nx.pre) onAudio(zeros(nx.pre), { brk: nx.pre }); nx.buf.forEach(a => onAudio(a, null)); nx.buf = []; }
       if (ended && !finSent && segs[i] && segs[i].fin && i === segs.length - 1) { finSent = true; onFinal(); } };
@@ -400,11 +401,11 @@ const QSEG = (() => { const zeros = ms => { const n = Math.round(ms * 24) * 2, u
       sg.h = QTTS.begin(a => { if (dead) return; if (me === i) onAudio(a, null); else sg.buf.push(a); }, () => { sg.fin = true; adv(); }); return sg; };
     let cur = mk(0);
     return { text(t, flush) { if (!dead) cur.h.text(t, flush); },
-      brk(ms) { if (dead || ended) return false; cur.h.end(); cur = mk(ms); return true; },
+      brk(ms) { if (dead || ended) return false; cur.h.end(); cur = mk(Math.max(MARK, ms || 0)); return true; },
       end() { if (dead || ended) return; ended = true; cur.h.end(); adv(); },
       cancel() { if (dead) return; dead = true; segs.forEach(sg => { try { sg.h.cancel(); } catch (e) {} }); } }; }
   return { begin }; })();
-const TTS = { begin: (a, b) => (TTSP() === 'qw' ? (MSYNC() && PAUSE() > 0 ? QSEG : QTTS) : TTS_EL).begin(a, b), warm: () => TTSP() === 'qw' ? QTTS.warm() : TTS_EL.warm(), close() { TTS_EL.close(); QTTS.close(); },
+const TTS = { begin: (a, b) => (TTSP() === 'qw' ? (MSYNC() ? QSEG : QTTS) : TTS_EL).begin(a, b), warm: () => TTSP() === 'qw' ? QTTS.warm() : TTS_EL.warm(), close() { TTS_EL.close(); QTTS.close(); },
   rate: () => TTSP() === 'qw' ? QTTS.rate() : 0 };
 
 /* ---------- Claude 串流（文字、工具呼叫都收） ---------- */
@@ -535,6 +536,17 @@ function trim() { const H = G.hist; let guard = 0;
   /* 圖片很貴：只留最近 2 張，更早的換成一行字 */
   let imgs = 0; for (let i = H.length - 1; i >= 0; i--) { const c = H[i].content; if (!Array.isArray(c)) continue; for (let j = c.length - 1; j >= 0; j--) if (c[j].type === 'image' && ++imgs > 2) c[j] = { type: 'text', text: '（這裡原本有一張圖片／畫面截圖）' }; }
   while ((H.length > 60 || (H.length && (H[0].role !== 'user' || H[0].content.some(b => b.type === 'tool_result')))) && guard++ < 200) H.shift(); }
+/* 12/22：工具呼叫沒有配到結果時，Claude 會一直回 400，之後每回合都壞。送出前補上缺的結果、拿掉沒有對應的結果（正常時什麼都不改） */
+function healHist() { const H = G.hist; let fix = 0;
+  for (let i = 0; i < H.length; i++) { const m = H[i]; if (!Array.isArray(m.content)) continue;
+    if (m.role === 'user') { const p = H[i - 1], ids = p && p.role === 'assistant' && Array.isArray(p.content) ? p.content.filter(b => b.type === 'tool_use').map(b => b.id) : [], seen = new Set();
+      const c = m.content.filter(b => { if (b.type !== 'tool_result') return true; if (!ids.includes(b.tool_use_id) || seen.has(b.tool_use_id)) return false; seen.add(b.tool_use_id); return true; });
+      if (c.length !== m.content.length) { fix++; m.content = c.length ? c : [{ type: 'text', text: '（系統：繼續。）' }]; } continue; }
+    const uses = m.content.filter(b => b.type === 'tool_use'); if (!uses.length) continue; const n = H[i + 1];
+    const has = n && n.role === 'user' && Array.isArray(n.content) ? n.content.filter(b => b.type === 'tool_result').map(b => b.tool_use_id) : [];
+    const miss = uses.filter(u => !has.includes(u.id)).map(u => ({ type: 'tool_result', tool_use_id: u.id, content: '（已送出；沒有收到結果）' })); if (!miss.length) continue; fix++;
+    if (n && n.role === 'user') n.content = miss.concat(typeof n.content === 'string' ? [{ type: 'text', text: n.content }] : n.content); else H.splice(i + 1, 0, { role: 'user', content: miss }); }
+  if (fix) Log.add('大腦', '對話紀錄缺工具結果，已補好 ' + fix + ' 處', true); }
 function userText(t) { const b = []; if (G.img) { b.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: G.img } }); G.img = null; } b.push({ type: 'text', text: t }); return b; }
 /* 12/20：這堂課的專有名詞（每回合講完 Haiku 從對話抽的＋設定裡自己填的）：同一份給千問聽寫當熱詞，也給老師、大腦、驗算對照同音字 */
 const asrTerms = () => { try { return KT.list().slice(0, 40).join('、'); } catch (e) { return ''; } };
@@ -554,10 +566,12 @@ const MSYNC = () => !!window.__mixSync && LS.get('mixa_sync', '1') !== '0';
 const SYNC_SYS = `
 - （畫圖與講解一起）呼叫 show 時，畫圖助手會照你的 request 一起寫好這段的講解，並用你的聲音邊畫邊念，畫面跟著念到的地方換。所以要教內容就先呼叫 show：request 寫清楚這段要教什麼、用哪個例子與數值、講到哪裡、最後要不要問學生問題；呼叫前最多說一句很短的過場。工具結果回來後不要重講那段講解，只做下一步（問學生、或下一段再呼叫 show）。不要自己長篇講解而不呼叫 show。\n- 你輸出的每一個字都會直接念給學生聽：不要寫括號說明、系統訊息、你的打算或推理（例如「（上一段已經問了問題，所以不輸出）」）。要停下等學生就只輸出「略」一個字（不會念出來；不要寫狀態說明，你寫的每個字都會被念給學生聽）。\n- 問學生的問題只能考已經教過、畫面上看得到的東西；還沒教的（例如只教了中序就問後序）要先教，或在問句裡先把需要的規則講出來。問題會顯示在畫面上的問題卡，學生只看卡片和畫面就要能作答。`;
 const SYNC_AFTER = '（系統：上面那段是你剛才配合白板分鏡講的話，學生正在聽，畫面跟著念到的地方換。不要重講那段。如果那段最後已經問了學生問題（等他回答），就只輸出「略」這一個字（程式會略過、不會念出來；不要寫「等學生回答」這類說明，你寫的每個字都會被念給學生聽）、停下等學生；沒有問問題就直接呼叫 show 接著教下一個新的重點（request 寫清楚下一段要教什麼），不要自己講內容、不要問他要不要繼續。學生沒開口就代表聽懂了，你只在真的要他回答時才停。）';
+/* 播放器的位置（mixa/build.py sync_clock 接的）：pushed／played 是原本聲音的毫秒數，left 是喇叭還要播多久 */
+const CLK = () => { try { return LS.get('mixa_clock', '1') !== '0' && window.__playClk && window.__playClk.ok() ? window.__playClk : null; } catch (e) { return null; } };
 const HUB = { cur: null, n: 0 };
 window.__mixCont = () => MSYNC() && LS.get('mixa_cont', '1') !== '0';
 window.__mixHub = { begin(meta) { const self = HUB.cur, T = self && self.turn; if (!MSYNC() || !T || T.over || T.cut || !T.narQ || !T.narQ.length) return null;
-  const q = T.narQ.shift(); clearTimeout(q.tm); const N = { id: 'n' + (++HUB.n), k: -1, text: '', frames: [], q: [], res: q.res, imm: !(T.narList || []).some(x => !x.audDone) };
+  const q = T.narQ.shift(); clearTimeout(q.tm); const N = { id: 'n' + (++HUB.n), k: -1, text: '', frames: [], q: [], res: q.res, imm: !self.liveNar(T).some(x => !x.audDone) };
   N.cur = N.imm ? 0 : -1; (T.narList = T.narList || []).push(N);
   if (N.imm) setTimeout(() => { try { window.__sbv && window.__sbv.cue(N.id, 0); } catch (e) {} }, 0);
   Log.add('同步', '分鏡旁白接上語音' + (N.imm ? '（第一格馬上播）' : '（等前一段念完才換圖）'));
@@ -601,11 +615,11 @@ class TriLive extends EventTarget {
      學生說「我想學魔術方塊」，聽寫停在「我想學習魔術」時就先畫出「魔術入門」、科目變成「魔術」，作廢後畫面還留著（12/20 截圖）。
      現在這段期間的工具呼叫也先收著，確認句子一樣才送出；作廢就丟掉。 */
   emit(o) { if (this.readyState !== 1) return; { const T = this.turn; if (o && o.toolCall && T && !T.over && T.spec) { (T.spec.held = T.spec.held || []).push(o); return; } } const ev = new MessageEvent('message', { data: JSON.stringify(o) }); try { this.onmessage && this.onmessage(ev); } catch (e) { console.error(e); } this.dispatchEvent(ev); }
-  close(code, reason) { if (this.readyState >= 2) return; this.readyState = 3; this.abortTurn(); try { this.stt && this.stt.close(); } catch (e) {}
+  close(code, reason) { if (this.readyState >= 2) return; this.readyState = 3; this.hush(); this.abortTurn(); try { this.stt && this.stt.close(); } catch (e) {}
     const ev = new CloseEvent('close', { code: code || 1000, reason: reason || '', wasClean: true }); let by = ''; try { by = String(new Error().stack || '').split('\n').slice(2, 6).map(l => (l.match(/at ([\w.$<>]+)/) || [])[1]).filter(x => x && !/^(Object|close|TriLive)/.test(x)).slice(0, 3).join('←'); } catch (e) {}
     Log.add('連線', '關閉 ' + (code || 1000) + (reason ? '：' + reason : '') + (by ? '（由 ' + by + '）' : ''));
     setTimeout(() => { try { this.onclose && this.onclose(ev); } catch (e) { console.error(e); } this.dispatchEvent(ev); }, 0); if (window.__triLive === this) window.__triLive = null; }
-  fail(reason) { if (this.readyState >= 2) return; this.readyState = 3; this.abortTurn(); try { this.stt && this.stt.close(); } catch (e) {}
+  fail(reason) { if (this.readyState >= 2) return; this.readyState = 3; this.hush(); this.abortTurn(); try { this.stt && this.stt.close(); } catch (e) {}
     const ev = new CloseEvent('close', { code: 4000, reason, wasClean: false }); setTimeout(() => { try { this.onclose && this.onclose(ev); } catch (e) {} this.dispatchEvent(ev); }, 0); }
   send(d) { if (this.readyState !== 1) return; let m; try { m = typeof d === 'string' ? JSON.parse(d) : null; } catch (e) { return; } if (!m) return;
     if (m.setup) return this.onSetup(m.setup);
@@ -791,7 +805,9 @@ class TriLive extends EventTarget {
     addUser(userText(t)); this.startTurn({ opener: true, lat: { t0: now() }, why: sys ? '程式提示' : '打字', text: t }); }
 
   /* ---- 一個回合：Haiku 搶先說第一句，同一時間 Sonnet 接手後面 ---- */
-  startTurn(o) { this.lastWhy = o.why || ''; clearTimeout(this.contTm); if (this.cont && /學生|打字/.test(o.why || '')) { this.cont.n = 0; this.cont.nudges = 0; this.cont.empty = 0; } if (this.turn && !this.turn.over) this.interrupt('新回合');
+  /* 12/22：連線關掉後，舊老師的計時器（等回答 35 秒、接著教）還在跑，會自己開口，跟重連後的新老師搶同一份對話 → 大腦 400、念稿逾時 */
+  hush() { clearTimeout(this.contTm); clearTimeout(this.specTm); if (this.vc) { clearTimeout(this.vc.timer); this.vc = null; } this.queue = []; (this.cueTs || []).forEach(t => { t.cueStop = true; }); this.cueTs = []; }
+  startTurn(o) { if (this.readyState !== 1) return; this.lastWhy = o.why || ''; clearTimeout(this.contTm); if (this.cont && /學生|打字/.test(o.why || '')) { this.cont.n = 0; this.cont.nudges = 0; this.cont.empty = 0; } if (this.turn && !this.turn.over) this.interrupt('新回合');
     const T = this.turn = { id: Date.now(), ac: new AbortController(), over: false, cut: false, spoken: '', said: '', since: 0, flushed: false, llmDone: false, ttsDone: false,
       wait: {}, later: [], marks: [], why: o.why || '', aud: 0, a0: 0, curText: '', curTools: [], lat: o.lat || { t0: now() }, firstAudio: false };
     const out = (a, al) => {
@@ -810,10 +826,14 @@ class TriLive extends EventTarget {
 
   playAudio(T, a, al) { if (this.turn !== T || T.cut) return;
         if (!T.firstAudio && /學生|打字/.test(T.why) && window.__mixQ) try { window.__mixQ(null); } catch (e) {}
-        if (!T.firstAudio) { T.firstAudio = true; T.lat.voice = now(); T.a0 = now(); this.playEnd = now(); if (T.lat.t0) { G.lastVoice = (T.lat.voice - T.lat.t0) / 1000; UI.tick(); } }
+        if (!T.firstAudio) { T.firstAudio = true; T.lat.voice = now(); T.a0 = now(); this.playEnd = Math.max(this.playEnd, now()); if (T.lat.t0) { G.lastVoice = (T.lat.voice - T.lat.t0) / 1000; UI.tick(); } }
         if (al && al.chars) al.chars.forEach((c, k) => T.marks.push({ t: T.aud + (al.charStartTimesMs[k] || 0), c }));
-        const ms = (a.length * 3 / 4) / 48; if (MSYNC()) this.cueScan(T, Math.max(this.playEnd, now()), al, ms, a); T.aud += ms; this.playEnd = Math.max(this.playEnd, now()) + ms; this.echoUntil = this.playEnd + (STT_P() === 'qw' ? 2500 : 1200);
-        this.emit({ serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: a } }] } } }); }
+        const ms = (a.length * 3 / 4) / 48, cs = Math.max(this.nomEnd || 0, now()); if (MSYNC()) this.cueScan(T, cs, al, ms, a); T.aud += ms; this.nomEnd = cs + ms; this.playEnd = Math.max(this.playEnd, now()) + ms;
+        const C0 = CLK(), p0 = C0 ? C0.pushed() : 0;
+        this.emit({ serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: a } }] } } });
+        /* 這段聲音真的進了播放器（沒靜音）才有喇叭端的位置可以對；調過語速時，播完的時間也照實際剩下的算 */
+        const C1 = CLK(); if (C1 && C1.pushed() > p0) { (this.pmap = this.pmap || []).push({ w: cs, ms, p: p0, ep: C1.epoch() }); if (this.pmap.length > 3000) this.pmap.splice(0, 1000); if (C1.rate() !== 1) this.playEnd = now() + C1.left(); }
+        this.echoUntil = this.playEnd + (STT_P() === 'qw' ? 2500 : 1200); }
 
   say(T, s, flushNow) { if (T.cut) return; if (s) s = s.replace(/\uFEFF|ï»¿/g, '');   /* 模型被要求「不要輸出」時偶爾吐出 BOM（或被當成 Latin-1 的 ï»¿），不能念出來，也會擋到問句判斷 */ if (s) { T.said += s; T.curText += s; this.emit({ serverContent: { outputTranscription: { text: s } } }); }
     /* 串流是一小段一小段來的：結尾還在寫的數字或式子（例如「2」後面可能接「5 m/s」）先留著，下一段來了再一起轉成念法 */
@@ -839,7 +859,7 @@ class TriLive extends EventTarget {
     q.drop = () => { const i = T.narQ.indexOf(q); if (i >= 0) { T.narQ.splice(i, 1); clearTimeout(q.tm); q.res(''); } }; p.q = q; return p; }
   narSay(T, N, k, d) { if (T.cut || this.turn !== T || N.ended) return; if (!T.narOpen) { N.q.push([k, d]); return; }
     if (N.ack0 && !N.ackDone) { (N.hold = N.hold || []).push([k, d]); if (!N.holdT) N.holdT = setTimeout(() => this.ackFlush(T, N), 1500); return; }   /* A 版：接話還沒念完，第一格的話先等（最多 1.5 秒），不把接話砍半 */
-    if (k !== N.k) { this.say(T, '', true); let bi = null; if (k > 0 && T.tts && T.tts.brk && T.tts.brk(PAUSE())) { bi = T.brkN || 0; T.brkN = bi + 1; } if (!(k === 0 && N.imm)) (T.cues = T.cues || []).push({ N, k, pos: T.spC || 0, bi }); N.k = k; N.frames[k] = ''; }
+    if (k !== N.k) { this.say(T, '', true); let bi = null; if ((k > 0 || !N.imm) && T.tts && T.tts.brk && T.tts.brk(PAUSE())) { bi = T.brkN || 0; T.brkN = bi + 1; } if (!(k === 0 && N.imm)) (T.cues = T.cues || []).push({ N, k, pos: T.spC || 0, bi }); N.k = k; N.frames[k] = ''; }
     N.frames[k] += d; N.text += d; const c0 = T.curText.length; this.say(T, d); T.curText = T.curText.slice(0, c0); }
   /* A 版：分鏡還在思考、畫第一格前，先念的那句接話。第一格的話已經開始就不念（太晚了）；一出聲就不等圖。 */
   narAck(T, N, d, done) { if (T.cut || this.turn !== T || N.ended) return; if (N.k >= 0) { if (d && !N.ackLate) { N.ackLate = true; Log.add('接話', '太晚，第一格已經開始念，這句不念：' + d); } return; } if (!T.narOpen) { N.q.push(() => this.narAck(T, N, d, done)); return; }
@@ -854,7 +874,22 @@ class TriLive extends EventTarget {
   narFlush(T) { T.narOpen = true; (T.narList || []).forEach(N => { const q = N.q; N.q = []; q.forEach(x => typeof x === 'function' ? x() : this.narSay(T, N, x[0], x[1])); }); }
   heardOf(N) { return N ? N.frames.slice(0, Math.max(0, N.cur) + 1).join('') : ''; }
   /* 念稿逐字時間 → 每格第一個字開始播的時刻 → 叫畫面換格（沒有逐字時間就用每秒約 4.5 字估） */
-  cueFire(T, c, at) { setTimeout(() => { if (T.cut || T.cueStop || this.turn !== T) return; c.N.cur = Math.max(c.N.cur, c.k); if (c.end) c.N.audDone = true; try { window.__sbv && window.__sbv.cue(c.N.id, c.k); } catch (e) {} }, Math.max(0, at - now())); }
+/* 12/22 Richard：連續講久了，聲音已經講到前面，畫面還在後面。根因：以前用「送進播放器的時間＋聲音長度」算換格時刻，
+     調過語速（播放器會壓縮）、播放中斷過，真正播到的時刻就跟算的不一樣，而且越講越偏。
+     現在：換格的那個點換算成播放器裡的位置，喇叭真的播到那裡才換圖。靜音或舊播放方式沒有位置可對，才照算的時刻。
+     換了回合也照換：聲音收完就算回合結束，但喇叭可能還在播（例如程式插一句「講義整理好了」），只有被打斷才停。 */
+  cueFire(T, c, at) { if (!(this.cueTs = this.cueTs || []).includes(T)) { this.cueTs.push(T); if (this.cueTs.length > 6) this.cueTs.shift(); } let seen = -1, seenAt = now();
+    const fire = () => { c.N.cur = Math.max(c.N.cur, c.k); if (c.end) c.N.audDone = true; try { window.__sbv && window.__sbv.cue(c.N.id, c.k, !!c.end); } catch (e) {} };
+    const wait = () => { if (T.cut || T.cueStop || this.readyState !== 1) return; const C = CLK(), M = this.pmap || []; let e = null;
+      if (C) for (let i = M.length - 1; i >= 0; i--) if (M[i].w <= at + 1) { e = M[i]; break; }
+      if (!e || e.ep !== C.epoch()) { const d = at - now(); if (d <= 0) return fire(); return setTimeout(wait, Math.min(d, 100)); }
+      const off = at - e.w, over = Math.max(0, off - e.ms), pos = C.played(), left = e.p + Math.min(off, e.ms) - pos;
+      if (left <= 12) return over ? setTimeout(() => { if (!(T.cut || T.cueStop)) fire(); }, over) : fire();
+      /* 播放器停住超過 4 秒又過了算好的時刻：不要一直卡著 */
+      if (pos !== seen) { seen = pos; seenAt = now(); } else if (now() - seenAt > 4000 && now() > at) return fire();
+      setTimeout(wait, Math.max(20, Math.min(200, left / 2))); };
+    setTimeout(wait, 0); }
+  liveNar(T) { return (this.cueTs || []).concat(T).filter((t, i, L) => L.indexOf(t) === i && !t.cut && !t.cueStop).reduce((L, t) => L.concat(t.narList || []), []); }
   cueScan(T, cs, al, ms, a) { T.cues = T.cues || [];
     if (al && al.chars && al.chars.length) { al.chars.forEach((ch, i) => { if (/\s/.test(ch)) return; const idx = T.alC || 0; T.alC = idx + 1;
       while (T.cues.length && T.cues[0].pos <= idx) { const c = T.cues.shift(); this.cueFire(T, c, cs + (al.charStartTimesMs[i] || 0) + (c.extra || 0)); } }); return; }
@@ -884,7 +919,7 @@ class TriLive extends EventTarget {
       else if (c.end && fin) tgt = Q.aud;
       T.cues.shift(); this.cueFire(T, c, this.qwWall(Q, tgt) + (c.extra || 0)); } }
   /* 這回合的聲音全部到了：剩下還沒換的格都要換（ElevenLabs 也一樣，放在最後一段聲音念完時） */
-  cueFinish(T) { if (T.qw) { this.qwResolve(T, true); return; } while (T.cues && T.cues.length) { const c = T.cues.shift(); this.cueFire(T, c, Math.max(now(), this.playEnd) + (c.extra || 0) - (c.end ? 0 : 300)); } }
+  cueFinish(T) { if (T.qw) { this.qwResolve(T, true); return; } while (T.cues && T.cues.length) { const c = T.cues.shift(); this.cueFire(T, c, Math.max(now(), this.nomEnd || 0) + (c.extra || 0) - (c.end ? 0 : 300)); } }
 
   async opener(T) { const t0 = now(); let txt = '', done = false; const ac = new AbortController(); const onAbort = () => ac.abort(); T.ac.signal.addEventListener('abort', onAbort);
     return await new Promise(resolve => { const fin = why => { if (done) return; done = true; T.ac.signal.removeEventListener('abort', onAbort); try { ac.abort(); } catch (e) {}
@@ -980,7 +1015,7 @@ class TriLive extends EventTarget {
     let extra = op ? [{ role: 'system', content: contSys(op) }] : []; if (fdSys) extra.push(fdSys);
     for (let step = 0; step < 6 && !stopAsk; step++) { if (T.cut) return;
       T.curTools = []; const tAsk = now(), len0 = T.curText.length;
-      let res; const ask = model => claude({ model, max_tokens: is56(model) ? 4000 : 1500, system: sysText(this.sys), messages: withTerms(G.hist.concat(extra, HKB(model))), tools: this.tools, signal: T.ac.signal, cache: true,
+      healHist(); let res; const ask = model => claude({ model, max_tokens: is56(model) ? 4000 : 1500, system: sysText(this.sys), messages: withTerms(G.hist.concat(extra, HKB(model))), tools: this.tools, signal: T.ac.signal, cache: true,
         onText: d => { if (T.cut) return; if (!T.lat.tok) { T.lat.tok = now(); T.lat.ask = tAsk; } T.ownText = (T.ownText || '') + d; this.say(T, d); },
         onTool: b => { if (T.cut) return; T.tts.text('', true); T.since = 0; T.needSoon = true;
           if (T.fdOn && b.name === 'show' && ((step === 0 && !T.fdSync && T.curText.length - len0 < 25) || sameDraw(T.fdReq, (b.input || {}).request))) { Log.add('畫圖', 'Sonnet 想再畫第一張，略過（Haiku 已在畫）'); T.curTools.push({ id: b.id, name: b.name, input: b.input || {}, p: Promise.resolve('這張跟白板上的第一張圖重複（第一張畫的是：' + String(T.fdReq || '').slice(0, 120) + '），這次不重畫。接著講解；需要不同內容的第二張圖再呼叫 show。') }); return; }
@@ -1058,7 +1093,7 @@ class TriLive extends EventTarget {
         /* 12/20 Richard：「語音並沒有問問題，可是它卻有問題卡」。根因：這裡在念稿「合成完」就跑，但千問合成比播放快，
            問句的聲音還排在後面好幾秒，卡片就先出現了。現在等聲音真的播到最後（playEnd）才顯示，期間換了回合或學生開口就不顯示 */
         if (qq.length >= 4 && window.__mixQ) { const show = () => { if (this.turn !== T || this.vc) return; const left = this.playEnd - now(); if (left > 50) { setTimeout(show, Math.min(left + 150, 1000)); return; } window.__mixQ(qq); }; show(); } } catch (e) {} }
-    if (wait) { Log.add('接著教', '老師問了問題，等你回答'); const t0 = now(); const chk = () => { if (this.turn !== T || this.vc) return; const quiet = now() - Math.max(this.playEnd, (this.V && this.V.loud) || 0, this.lat.pLast || 0);
+    if (wait) { Log.add('接著教', '老師問了問題，等你回答'); const t0 = now(); const chk = () => { if (this.turn !== T || this.vc || this.readyState !== 1) return; const quiet = now() - Math.max(this.playEnd, (this.V && this.V.loud) || 0, this.lat.pLast || 0);
         if (now() - t0 > 600000) return; if (quiet < 35000) { this.contTm = setTimeout(chk, 1000); return; }
         if (this.cont.nudges >= 1) return; this.cont.nudges = (this.cont.nudges || 0) + 1; this.onText('（系統：學生大約 30 秒沒有回答。用一句話換個方式再問，或給一個小提示；不要說出答案、不要換主題。）'); };
       this.contTm = setTimeout(chk, 1000); return; }
@@ -1071,7 +1106,7 @@ class TriLive extends EventTarget {
     this.contTm = setTimeout(chk, 300); }
 
   /* 打斷：停大腦、停念稿、告訴 App（它會停掉播放），把學生沒聽到的部分記進對話 */
-  interrupt(why) { const T = this.turn; this.playEnd = 0; this.echoUntil = Math.min(this.echoUntil || 0, now() + 800); if (T) T.cueStop = true;   /* 語音同步：聲音停了，畫面也停在這格 */ this.emit({ serverContent: { interrupted: true } });
+  interrupt(why) { const T = this.turn; this.playEnd = 0; this.nomEnd = 0; this.pmap = []; (this.cueTs || []).forEach(t => { t.cueStop = true; }); this.cueTs = []; this.echoUntil = Math.min(this.echoUntil || 0, now() + 800); if (T) T.cueStop = true;   /* 語音同步：聲音停了，畫面也停在這格 */ this.emit({ serverContent: { interrupted: true } });
     if (VAR() === 's' && T) { const nl0 = T.narList || [], n0 = nl0[nl0.length - 1]; if (n0 && !n0.audDone) HUB.cut = { id: n0.id, k: Math.max(0, n0.cur), t: Date.now() }; }   /* A 版：記下分鏡講到哪一格被打斷（回合寫完、聲音還在播也算），下一段先回答再接回來 */
     if (!T || T.over) { Log.add('打斷', why + '（停播放）'); return; }
     T.over = true; T.cut = true; try { T.ac.abort(); } catch (e) {} T.tts.cancel(); Log.add('打斷', why);

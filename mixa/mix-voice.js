@@ -400,7 +400,7 @@ const SBV=(()=>{
       document.addEventListener('transitionend',e=>{if(/background/.test(e.propertyName||''))sync();},true);}catch(e){}
     addEventListener('message',e=>{if(!fr||e.source!==fr.contentWindow)return;const m=e.data||{};
       if(m.ev==='ready'){ready=true;return;}
-      if(m.ev==='frame'&&A){A.fi=m.fi;}if(m.ev==='frame'){const z=E||A;if(z&&z.cueAt&&z.cueAt[m.fi]==null)z.cueAt[m.fi]=Date.now();}
+      if(m.ev==='frame'){const z=E||A;if(z){z.fi=m.fi;if(z.cueAt&&z.cueAt[m.fi]==null)z.cueAt[m.fi]=Date.now();}}
       if(m.ev==='end'&&A&&!(A.sent<A.frames.length||!A.done))log('MIX A','播完（'+A.frames.length+' 格）');
       if(m.id&&pend.has(m.id)){const p=pend.get(m.id);pend.delete(m.id);m.error?p.rej(new Error(m.error)):p.res(m);}});}
   const rpc=(cmd,spec)=>new Promise((res,rej)=>{const id=++rid;pend.set(id,{res,rej});fr.contentWindow.postMessage({cmd,spec,id},'*');});
@@ -473,7 +473,7 @@ const SBV=(()=>{
   function endPanels(a){const cur={};try{(a&&a.frames||[]).forEach(x=>{const f=x.final||x.raw||{};[].concat(f.hide||[]).forEach(id=>{delete cur[String(id)];});Object.entries(f.show&&typeof f.show==='object'?f.show:{}).forEach(([id,p])=>{if(p&&typeof p==='object')cur[id]=Object.assign({},cur[id]&&cur[id].kind===p.kind?cur[id]:{},p);});});}catch(e){}return cur;}
   const keepIn=(f,a)=>{const ks=[].concat(f&&f.keep||[]).map(String);if(!ks.length||!a.keepFrom)return f;const sh=Object.assign({},f.show||{});let n=0;
     ks.forEach(k=>{const id=k.replace(/^k_/,''),p=a.keepFrom[id];if(p&&!sh['k_'+id]){sh['k_'+id]=Object.assign({},p,{pin:true});n++;}});return n?Object.assign({},f,{show:sh}):f;};
-  const shown=()=>A.frames.map(x=>keepIn(x.final||x.raw,A));
+  const shown=a=>(a||A).frames.map(x=>keepIn(x.final||x.raw,a||A));
   /* 這堂課講過什麼（依序）：分鏡老師只看得到最近三段，常把前面講過的又講一次。每段寫完記下標題和每格第一句，換科目就清掉 */
   const COV={sj:null,list:[]};
   function covAdd(a){try{const sj=subjNow();if(COV.sj!==sj){COV.sj=sj;COV.list=[];}const pts=(a.frames||[]).map(x=>String((x.final||x.raw||{}).say||'').split(/[。！？!?]/)[0].slice(0,28)).filter(Boolean);if(!pts.length)return;
@@ -637,27 +637,34 @@ const SBV=(()=>{
       place();}catch(e){}}
   function setBoard(){try{const f=[],w=[];shown().forEach(x=>{Object.values(x.show||{}).forEach(p=>{if(p&&p.kind==='tex')[].concat(p.src||[]).forEach(s=>f.push(String(s).slice(0,60)));if(p&&p.kind==='kin'&&p.want)w.push(String(p.want).slice(0,60));});if(x.say)w.push(String(x.say).slice(0,40));});
     V15.board={t:Date.now(),title:A.title||'',f:f.slice(-4),w:w.slice(-4)};}catch(e){}}
-  function push(my){if(!A||A.my!==my)return;if(A.h&&!A.go)return;const n=A.frames.length;if(n<=A.sent)return;const spec={title:A.title||'',frames:shown(),cue:!!A.h};const first=!A.sent,s0=A.sent;A.sent=n;const a=A;try{for(let i=s0;i<n;i++){const f=(A.frames[i]&&A.frames[i].raw)||{},ms=[].concat(f.mark||f.marks||[]).filter(m=>m&&typeof m==='object');if(ms.length)tlog('標註','第 '+(i+1)+' 格用標註：'+ms.map(m=>String(m.type||m.kind||'dot')+(m.seq?'（順序）':'')).join('、'));}}catch(e){}
-    if(first){try{WAIT.end();}catch(e){}try{window.__mixQ(null);}catch(e){}E=a;ov.style.display='block';olDraw();place();try{Idle.hide();}catch(e){}const ms=T()-A.t0;tlog('分鏡','第一格上畫板 '+(ms/1000).toFixed(1)+' 秒'+f0why(A));try{GT.status('');}catch(e){}
+  /* 12/22 根因：老師會先把後面兩三段寫好，以前只記得最新一段和畫面上那段，第三段一開始寫，還在排隊的第二段就被忘掉
+     → 聲音照講、那一段的圖整段沒出現。現在排隊中的段落都留著，念到哪段就放哪段。 */
+  const WQ=[];const bySeg=hid=>[A,E].concat(WQ).find(x=>x&&x.h&&x.h.id===hid)||null;
+  function push(my,a0){const a=a0||A;if(!a||a.my!==my)return;if(a.h&&!a.go)return;const n=a.frames.length;if(n<=a.sent)return;const spec={title:a.title||'',frames:shown(a),cue:!!a.h};const first=!a.sent,s0=a.sent;a.sent=n;try{for(let i=s0;i<n;i++){const f=(a.frames[i]&&a.frames[i].raw)||{},ms=[].concat(f.mark||f.marks||[]).filter(m=>m&&typeof m==='object');if(ms.length)tlog('標註','第 '+(i+1)+' 格用標註：'+ms.map(m=>String(m.type||m.kind||'dot')+(m.seq?'（順序）':'')).join('、'));}}catch(e){}
+    if(first){try{WAIT.end();}catch(e){}try{window.__mixQ(null);}catch(e){}E=a;ov.style.display='block';olDraw();place();try{Idle.hide();}catch(e){}const ms=T()-a.t0;tlog('分鏡','第一格上畫板 '+(ms/1000).toFixed(1)+' 秒'+f0why(a));try{GT.status('');}catch(e){}
       try{window.__cmpFirst&&window.__cmpFirst();}catch(e){}try{window.__triGateOpen&&window.__triGateOpen();}catch(e){}
       engCmd('play',spec).then(r=>onOv(r,my,a)).catch(e=>log('MIX A','播放失敗：'+String(e.message||e).slice(0,40)));}
     else engCmd('extend',spec).then(r=>onOv(r,my,a)).catch(()=>{});
-    if(first&&A.h)A.cues.forEach(k=>gotoF(k));
-    setBoard();}
+    if(first&&a.h)a.cues.forEach(k=>gotoF(k));
+    if(a===A)setBoard();}
   /* 語音念到第 k 格（bridge 用逐字時間算出來）：k＝0 開始播；之後換格 */
   const gotoF=k=>{if(k>0)engQ=engQ.then(()=>{try{fr.contentWindow.postMessage({cmd:'goto',fi:k},'*');}catch(e){}});};
-  function cue(hid,k){const a=A;if(!a||!a.h||a.h.id!==hid){if(E&&E.h&&E.h.id===hid&&k>0)gotoF(k);return;}
-    if(k===0){if(!a.go){a.go=true;push(a.my);}return;}if(!a.sent){a.cues.push(k);return;}gotoF(k);}
-  function onOv(r,my,a){if(!r||!r.ov||A!==a||A.my!==my)return;
-    r.ov.forEach((list,k)=>{if(!list||!list.length||k===0)return;const f=A.frames[k];if(!f||f.redo||(A.fi??0)>=k)return;f.redo=1;redo(k,list,my,a);});}
-  async function redo(k,list,my,a){const t=T(),f=A.frames[k];log('MIX A','第 '+(k+1)+' 格有重疊，背景重寫');
-    try{const prev=A.frames.slice(0,k).map(x=>x.final||x.raw);
+  function cue(hid,k,end){const a=bySeg(hid);if(!a)return;if(end){lagLog(a);if(k>=a.frames.length)return;}if(k>0||a.frames.length)(a.want=a.want||[])[k]=Date.now();   /* 第一格還沒寫好就開口＝在等圖，不算對不上 */
+    if(k===0){if(!a.go){a.go=true;push(a.my,a);}return;}if(!a.sent){a.cues.push(k);return;}if(E===a)gotoF(k);}   /* 畫面已經換到別段就不動，免得把新的那段往後跳 */
+  /* 報告用：這段每格「念到」和「圖真的出現」差多少，和老師語速 */
+  function lagLog(a){try{const d=(a.want||[]).map((w,k)=>w==null||k>=a.frames.length?null:a.cueAt[k]==null?-1:Math.max(0,a.cueAt[k]-w)/1000).filter(x=>x!=null);if(!d.length)return;const no=d.filter(x=>x<0).length,mx=Math.max(0,...d);let v='正常';try{const C=window.__playClk;if(C&&C.rate()!==1)v=C.rate()+' 倍';}catch(e){}
+    tlog('話圖',(no||mx>1.5?'沒對齊':'對齊')+'：'+d.length+' 格，圖最慢 '+mx.toFixed(1)+' 秒'+(no?'，'+no+' 格沒出現':'')+'，老師語速 '+v);}catch(e){}}
+  const alive=a=>!!a&&(a===A||a===E);
+  function onOv(r,my,a){if(!r||!r.ov||!alive(a)||a.my!==my)return;
+    r.ov.forEach((list,k)=>{if(!list||!list.length||k===0)return;const f=a.frames[k];if(!f||f.redo||(a.fi??0)>=k)return;f.redo=1;redo(k,list,my,a);});}
+  async function redo(k,list,my,a){const t=T(),f=a.frames[k];log('MIX A','第 '+(k+1)+' 格有重疊，背景重寫');
+    try{const prev=a.frames.slice(0,k).map(x=>x.final||x.raw);
       /* 12/20 省費用：背景重寫沿用分鏡同一套系統提示詞（前面整段讀快取），只在最後說明這次只重寫一格 */
-      const r=await Claude.call({system:sbSys(sbFixed(),kinSec(a.kids)+genx(gxTxt(A.q))+'\n\n【這次的工作】不是新的分鏡：只照使用者訊息重寫指定的那一格，輸出格式照使用者訊息的規定。'),messages:[{role:'user',content:RP.replace('{OV}',list.join('\n'))+'\n\n要畫的內容：'+A.q+'\n\n前面幾格：\n'+JSON.stringify(prev)+'\n\n這一格（第 '+k+' 格）：\n'+JSON.stringify(f.final||f.raw)}],m:'claude-sonnet-5-6',effort:'low',max_tokens:2500,timeout:40000,task:'sbredo'});
-      if(A!==a||A.my!==my)return;let o=null;try{o=parseAll(String(r&&r.text||''));}catch(e){}
+      const r=await Claude.call({system:sbSys(sbFixed(),kinSec(a.kids)+genx(gxTxt(A.q))+'\n\n【這次的工作】不是新的分鏡：只照使用者訊息重寫指定的那一格，輸出格式照使用者訊息的規定。'),messages:[{role:'user',content:RP.replace('{OV}',list.join('\n'))+'\n\n要畫的內容：'+a.q+'\n\n前面幾格：\n'+JSON.stringify(prev)+'\n\n這一格（第 '+k+' 格）：\n'+JSON.stringify(f.final||f.raw)}],m:'claude-sonnet-5-6',effort:'low',max_tokens:2500,timeout:40000,task:'sbredo'});
+      if(!alive(a)||a.my!==my)return;let o=null;try{o=parseAll(String(r&&r.text||''));}catch(e){}
       const nf=o&&okFrame(o.frame)?tag(o.frame,a):null;if(nf&&a.h)nf.say=(f.final||f.raw).say;   /* 語音同步時旁白已經在念了，重寫只換畫面 */
-      if(!nf||(A.fi??0)>=k){log('MIX A','第 '+(k+1)+' 格重寫'+(nf?'來不及（已經播到）':'失敗'));return;}
-      f.final=nf;log('MIX A','第 '+(k+1)+' 格重寫好了（'+((T()-t)/1000).toFixed(1)+' 秒）');if(k<A.sent)engCmd('extend',{title:A.title||'',frames:shown()}).then(r2=>onOv(r2,my,a)).catch(()=>{});
+      if(!nf||(a.fi??0)>=k){log('MIX A','第 '+(k+1)+' 格重寫'+(nf?'來不及（已經播到）':'失敗'));return;}
+      f.final=nf;log('MIX A','第 '+(k+1)+' 格重寫好了（'+((T()-t)/1000).toFixed(1)+' 秒）');if(k<a.sent&&(E===a||!E))engCmd('extend',{title:a.title||'',frames:shown(a),cue:!!a.h}).then(r2=>onOv(r2,my,a)).catch(()=>{});
     }catch(e){log('MIX A','第 '+(k+1)+' 格重寫失敗');}}
   /* 逐字讀出還在寫的 say（不用等整格寫完就能開始念） */
   const SAYRE=/"say"\s*:\s*"((?:[^"\\]|\\.)*)("?)/g;
@@ -689,6 +696,7 @@ const SBV=(()=>{
     const prevA=A;if(prevA&&prevA.frames.length)H.push({q:prevA.q,says:prevA.frames.map(x=>(x.final||x.raw).say)});while(H.length>3)H.shift();
     try{const L=(window.__drawReqs=window.__drawReqs||[]);L.push({t:Date.now(),req:String(job.req||''),src:/^(學生剛才說|老師正在講解)/.test(String(job.req||''))?'自動補圖':job.fine?'精細版':'老師要求'});while(L.length>12)L.shift();}catch(e){}
     let h=null;if(SYNC())try{h=window.__mixHub.begin({req:String(job.req||'')});}catch(e){h=null;}
+    if(A&&A.h){WQ.push(A);while(WQ.length>5)WQ.shift();}
     A={q:String(job.req||''),my,frames:[],sent:0,title:'',done:false,fi:-1,t0:T(),kids:kinPacks(job.req),h,go:false,cues:[],said:[],w0:Date.now(),cueAt:[]};const a=A;try{window.__mixLesson&&window.__mixLesson.seg(a);}catch(e){}
     if(h)log('MIX A','語音同步：旁白就是老師念的話，念到哪格畫面才換到哪格');
     try{await waitReady();if(A!==a)return;if(a.kids.length)log('MIX A','可用 Kinema 學科包：'+a.kids.join('、'));
