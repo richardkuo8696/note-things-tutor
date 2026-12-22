@@ -524,6 +524,7 @@ const PLAN_SYS = `你是白板助教，跟語音老師一起上課。學生剛�
 function planTranscript() { const out = []; G.hist.slice(-8).forEach(m => { const t = (Array.isArray(m.content) ? m.content : [{ type: 'text', text: String(m.content || '') }]).filter(c => c.type === 'text').map(c => c.text).join(' ').trim();
     if (t && m.role !== 'system') out.push((m.role === 'user' ? (/^（(系統|我上傳|我剛上傳)/.test(t) ? '程式通知：' : '學生：') : '老師：') + t.slice(0, /^（(系統|我上傳|我剛上傳)/.test(t) ? 1200 : 300)); });   /* 12/21：講義整理好等通知以前被截在 300 字、還標成學生說的 */ return out.join('\n'); }
 const G = { hist: [], sid: '', img: null };
+const HO_RE = /^（系統：(Claude 已整理好|講義已建本機文字索引)/;
 function lastMsg() { return G.hist[G.hist.length - 1]; }
 function addUser(blocks) { blocks = blocks.filter(Boolean); if (!blocks.length) return; const l = lastMsg();
   if (l && l.role === 'user') { const tr = blocks.filter(b => b.type === 'tool_result'), rest = blocks.filter(b => b.type !== 'tool_result'); l.content = tr.concat(l.content, rest); }
@@ -776,8 +777,13 @@ class TriLive extends EventTarget {
     Log.add('學生', t); this.emit({ serverContent: { inputTranscription: { text: said } } });
     if (SV.on()) SV.learn(svT0, now());
     const h0 = G.hist.length, img = G.img; addUser(userText(t)); this.startTurn({ opener: true, lat, why: '學生說話', text: t }); if (this.turn) { this.turn.h0 = h0; this.turn.utt = t; this.turn.img = img; } }
+  /* 12/22：講義整理好了 → 程式直接用老師的聲音講一句，不經過大腦（以前大腦收到常只回「略」，學生不知道整理好了）。下一段分鏡先講過就不重複。 */
+  hoSay(t) { const H = window.__hoDone || (window.__hoDone = {}), say = '你的講義整理好了，想看哪一題，直接跟我說題號就可以。'; addUser(userText(t)); Log.add('程式', '講義整理好了' + (H.told ? '（剛才已經告訴你）' : '：直接說一句'));
+    if (H.told) { addAssistant([{ type: 'text', text: '（已經告訴學生講義整理好了。）' }]); return; }
+    H.told = true; this.startTurn({ opener: true, lat: { t0: now() }, why: '程式提示', fixed: say }); }
   onText(t) { const sys = /^（(系統|這是提醒)/.test(t) || /（這是提醒/.test(t);
     if (/不用回應|不要回應|不用回覆|不需要回應/.test(t) && sys) { if (this.turn) this.turn.later.push(t); else addUser([{ type: 'text', text: t }]); Log.add('程式', '備註（不回應）：' + t.slice(0, 40)); return; }
+    if (HO_RE.test(t)) { window.__hoDone = { t: Date.now(), told: false }; if (!this.turn || this.turn.over) { this.hoSay(t); return; } }
     if (sys && this.turn && !this.turn.over) { this.queue.push(t); Log.add('程式', '排隊：' + t.slice(0, 40)); return; }
     if (!sys) { if (this.cont) this.cont.n = 0; clearTimeout(this.contTm); }
     if (!sys && this.playing()) this.interrupt('打字');
@@ -919,7 +925,7 @@ class TriLive extends EventTarget {
     this.watchBoard(T);   /* 聲音從現在起等圖（最多等 1 秒） */
     if (MSYNC()) { /* 語音同步：不先叫 Haiku 想畫什麼，學生原話＋最近對話直接交給分鏡老師一邊畫一邊講（省掉約 1 秒） */
       T.fdNar = this.narExpect(T); T.fdSync = true; T.shows = 1; T.lat.plan = now(); Log.add('第一張圖', '語音同步：直接交給分鏡老師邊畫邊講：' + text.slice(0, 60));
-      go('學生剛說：「' + text.slice(0, 200) + '」' + asrNote + (shortA && askQ ? '（這是在回答老師剛剛問的：「' + askQ + '」）' : '') + '。由你一邊畫一邊講這一段（每格的 say 會用老師的聲音念給學生聽）：要解題就從題目的圖形與已知量開始一步一步講，要學概念就從核心圖開始；學生說圖錯了就照他說的重畫；學生在回答問題就先講他答得對不對再往下。');
+      go('學生剛說：「' + text.slice(0, 1500) + '」' + asrNote + (shortA && askQ ? '（這是在回答老師剛剛問的：「' + askQ + '」）' : '') + '。由你一邊畫一邊講這一段（每格的 say 會用老師的聲音念給學生聽）：要解題就從題目的圖形與已知量開始一步一步講，要學概念就從核心圖開始；學生說圖錯了就照他說的重畫；學生在回答問題就先講他答得對不對再往下。');
       return true; }
     if (LS.get('beta_fdplan', '1') === '0') {
       /* 邊寫邊畫：直接把學生原話交給 Haiku 畫（快，但 12/16 實測較容易畫錯） */
@@ -962,6 +968,7 @@ class TriLive extends EventTarget {
        學生這句話要用到工具（平板出題、雲端、記住…）或附了圖片時，照舊讓大腦接手。mixa_askstop=0 關。 */
     const asked = () => MSYNC() && LS.get('mixa_askstop', '1') !== '0' && !!(T.narAsk || T.narWait || T.narHang) && !NEEDTOOL_RE.test(o.text || '') && !(window.__solve && window.__solve.on) && !T.later.length;
     HUB.cur = this;
+    if (o.fixed) { addAssistant([{ type: 'text', text: o.fixed }]); this.say(T, o.fixed, true); T.llmDone = true; T.tts.end(); this.maybeEnd(T); return; }
     if (o.opener && FIRSTDRAW() && (/學生|打字/.test(o.why || '') || (FAST() && MSYNC() && CONT_RE.test(o.text || ''))) && this.firstDraw(T, o.text)) { T.fdOn = true;
       if (!T.fdSync) fdSys = { role: 'system', content: '（白板）畫圖助手正依學生這句話畫「第一張圖」，幾秒內就出現在白板上。這張不用你畫：先不要呼叫 show，直接開口講解（可以說「我們看圖」）。講完第一段後，講到需要第二張圖（例如下一個步驟、旋轉、受力變化、推導的下一步）就呼叫 show 畫第二張，再接著講。' }; }
     if (o.opener && OPENER()) { op = await this.opener(T); if (T.cut) return; if (op) { T.tts.text('', true); T.flushed = true; T.since = 0; T.needSoon = true; } }
@@ -1016,6 +1023,7 @@ class TriLive extends EventTarget {
   maybeEnd(T) { if (T !== this.turn || T.over || !T.llmDone || !T.ttsDone) return; T.over = true; this.contArm(T); this.lastSpoken = T.spoken.slice(-400); if (STT_P() === 'qw') setTimeout(() => { try { this.stt && this.stt.refresh && this.stt.refresh(); } catch (e) {} }, 400); if (!T.topicCalled && !T.topicAuto && /學生|打字/.test(T.why || '')) setTimeout(() => this.autoTopic(T), 200); if (window.__vlab) setTimeout(() => this.ktUpdate(), 300);
     this.emit({ serverContent: { generationComplete: true } }); this.emit({ serverContent: { turnComplete: true } });
     this.emit({ sessionResumptionUpdate: { resumable: true, newHandle: G.sid } });
+    if (this.queue.length) { const ho = this.queue.filter(x => HO_RE.test(x)); this.queue = this.queue.filter(x => !HO_RE.test(x)); if (ho.length) setTimeout(() => { if (this.readyState !== 1) return; if (this.turn && !this.turn.over) { this.queue.push(ho[0]); return; } this.hoSay(ho[0]); }, 60); }
     if (this.queue.length) { const q = this.queue.join('\n'); this.queue = []; addUser(userText(q)); setTimeout(() => { if (this.readyState === 1 && (!this.turn || this.turn.over)) this.startTurn({ opener: true, lat: { t0: now() }, why: '程式提示' }); }, 30); } }
 
   /* ---- MIX A：老師只有在問學生問題時才停（Richard 的規則），否則念完就接著教 ----
