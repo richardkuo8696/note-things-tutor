@@ -61,6 +61,7 @@
   html.gd #lnView{${bg('gold')}}html.gd.gdK #lnView{${bg('goldnight')}}
   /* 深色時分鏡是反相出來的，底會留一塊中性黑：取較亮的顏色，黑底就融進黑金底色 */
   html.gd.gdK :is(#sbOv,#lnView) iframe{mix-blend-mode:lighten}
+  html[data-u2look]:not(.gd) body.ui2 #ntt#ntt{background:var(--skbg,none),var(--u2bg)!important}body[data-theme=ntd] #ntt input{color-scheme:dark}   /* 家教模式：和首頁同一張底，不要一片素色 */
   html[data-ntskin]:not(.gd) body[data-theme=ntd] :is(#sbOv,#lnView iframe){mix-blend-mode:lighten}   /* 黑板的粉筆底紋、深夜藍的星點要接得起來，舞台不可自成一塊深色方塊 */
   html.gd #u2Aur{display:none!important}
   /* 麥克風＝整個 App 唯一一顆大金鈕 */
