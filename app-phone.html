@@ -394,7 +394,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.2303）
+/* Note Things Beta：三段式語音轉接層（build 1222.2313）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -20934,7 +20934,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   const hoOK = () => { try { const w = parent !== window && parent.document.getElementById('fN'); return !!(w && w.contentWindow.__ntHandout && parent.document.getElementById('bFolder')); } catch (e) { return false; } };
   function handout(topic) { close(); try { const D = parent.document, w = D.getElementById('fN').contentWindow; if (!(w.__ntFiles.shown && w.__ntFiles.shown())) D.getElementById('bFolder').click(); setTimeout(() => w.__ntHandout.open({ topic: topic.slice(0, 60) }), 450); } catch (e) { log('講義打不開：' + (e.message || e)); } }
   function agree() { deaf(); hush(); P.ok = P.ok || now(); save(); label(); const nx = X.next(P), ho = hoOK(); if (!nx) return home();
-    const late = nx.at && nx.at < now(), when = nx.at && !late ? (X.ymd(nx.at) === X.ymd(now()) ? '今天 ' : X.label(nx.at) + ' ') + X.hm(nx.at) : ''; show('<h2>約好了' + (when ? '，' + when + ' 見' : late ? '，今天就可以開始' : '') + '</h2><p>第一堂是「' + esc(nx.t) + '」。' + (ho ? '要不要我先幫你做這堂的講義？' : '') + '</p><div class="row">' + (ho ? '<button type="button" class="p" data-h>做這堂的講義</button>' : '') + '<button type="button" data-g' + (ho ? '' : ' class="p"') + '>現在就上第一堂</button><button type="button" class="t" data-a="x">先這樣</button></div>', b => { const h = b.querySelector('[data-h]'); if (h) h.onclick = () => handout(P.subject + ' ' + nx.t); b.querySelector('[data-g]').onclick = () => start(nx); });
+    const late = nx.at && nx.at < now(), when = nx.at && !late ? (X.ymd(nx.at) === X.ymd(now()) ? '今天 ' : X.label(nx.at) + ' ') + X.hm(nx.at) : ''; show('<h2>約好了' + (when ? '，<span style="white-space:nowrap">' + when + ' 見</span>' : late ? '，今天就可以開始' : '') + '</h2><p>第一堂是「' + esc(nx.t) + '」。' + (ho ? '要不要我先幫你做這堂的講義？' : '') + '</p><div class="row">' + (ho ? '<button type="button" class="p" data-h>做這堂的講義</button>' : '') + '<button type="button" data-g' + (ho ? '' : ' class="p"') + '>現在就上第一堂</button><button type="button" class="t" data-a="x">先這樣</button></div>', b => { const h = b.querySelector('[data-h]'); if (h) h.onclick = () => handout(P.subject + ' ' + nx.t); b.querySelector('[data-g]').onclick = () => start(nx); });
     speak('好，約好了。第一堂我們上' + nx.t + '。' + (ho ? '要不要我先幫你做這堂的講義？' : '')); }
 
   /* ---------- 約好之後按進來：今天上什麼 ---------- */
