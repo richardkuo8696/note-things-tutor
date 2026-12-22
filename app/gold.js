@@ -42,6 +42,7 @@
   html.gd #mxRec#mxRec .sub{border:0;font-size:19px}html.gd #mxRec#mxRec .ctl{gap:12px;margin:0 16px 12px;padding:10px 14px;border-radius:36px;background:var(--gdG);box-shadow:var(--gdGs)}html.gd #mxRec#mxRec .prog i{background:var(--gdF);box-shadow:inset 0 0 0 1px var(--gdFl)}html.gd #mxRec#mxRec .prog u{background:var(--gdLn)}html.gd #mxRec#mxRec .prog s{background:var(--gdFl)}
   html.gd #mxRec#mxRec .ch{padding:4px 20px 16px;gap:8px}html.gd #mxRec#mxRec .ch button{min-height:44px;padding:0 18px;border:0;border-radius:22px;font-size:14px;background:var(--gdF)}html.gd #mxRec#mxRec .ch button.on{background:var(--gdP);box-shadow:var(--gdPs);color:var(--gdInk);font-weight:650}
   html.gd #mxRec#mxRec .seg{border:0;border-radius:22px;background:var(--gdF);padding:3px}html.gd #mxRec#mxRec .seg button{min-height:38px;padding:0 16px;border-radius:19px}html.gd #mxRec#mxRec .seg button.on{background:var(--gdP);box-shadow:var(--gdPs);color:var(--gdInk)}
+  @media(max-width:640px) and (orientation:portrait){html.u2shell #mxRec#mxRec .hd{padding:70px 14px 6px!important}}   /* 手機直拿：標題放到左上切換列下面，原本被蓋住 */
   html.gd #mxRec#mxRec .stg{background:none!important}html.gd #mxRec .stg iframe{-webkit-mask:linear-gradient(transparent,#000 2%,#000 94%,transparent);mask:linear-gradient(transparent,#000 2%,#000 94%,transparent)}html.gd.gdK #mxRec .stg iframe{mix-blend-mode:lighten}
   html.gd #mxRec#mxRec .cs{width:100%;max-width:900px;box-sizing:border-box;margin:0 auto;padding-inline:20px}html.gd #mxRec#mxRec .it .mxBtn:last-child:not(:only-child):not(.pri){flex:0 0 auto;margin-left:auto;background:none;box-shadow:none;opacity:.74}
   @media(max-width:560px){html.gd #mxRec#mxRec .ctl{border-radius:30px;justify-content:center;gap:10px}html.gd #mxRec#mxRec .prog{order:-2;flex:1 1 60%}html.gd #mxRec#mxRec .tm{order:-1}html.gd #mxRec#mxRec .seg button{padding:0 12px}}
@@ -60,6 +61,7 @@
   html.gd #lnView{${bg('gold')}}html.gd.gdK #lnView{${bg('goldnight')}}
   /* 深色時分鏡是反相出來的，底會留一塊中性黑：取較亮的顏色，黑底就融進黑金底色 */
   html.gd.gdK :is(#sbOv,#lnView) iframe{mix-blend-mode:lighten}
+  html[data-u2look]:not(.gd) body.ui2 #ntt#ntt{background:var(--skbg,none),var(--u2bg)!important}body[data-theme=ntd] #ntt input{color-scheme:dark}   /* 家教模式：和首頁同一張底，不要一片素色 */
   html[data-ntskin]:not(.gd) body[data-theme=ntd] :is(#sbOv,#lnView iframe){mix-blend-mode:lighten}   /* 黑板的粉筆底紋、深夜藍的星點要接得起來，舞台不可自成一塊深色方塊 */
   html.gd #u2Aur{display:none!important}
   /* 麥克風＝整個 App 唯一一顆大金鈕 */
