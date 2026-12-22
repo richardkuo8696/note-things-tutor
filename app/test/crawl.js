@@ -19,7 +19,7 @@ async function hit(a, k) { const [pf, ...s] = k.split(' '), sel = s.join(' '); c
     } catch (e) { res.push({ id, lab: p.map(x => x.n).join(' > '), fatal: e.message.slice(0, 200) }); } finally { if (a) await a.close().catch(() => {}); live--; } } };
   await Promise.all(Array.from({ length: PAR }, work)); res.sort((x, y) => x.id - y.id);
   fs.writeFileSync(path.join(OUT, 'res.json'), JSON.stringify({ res, bad: [...bads.values()] }, null, 1));
-  console.log('走訪', res.length, '步'); for (const r of res) if (r.fatal || r.errs.length || r.cons.length || r.same || r.st || r.dialogs.length) console.log(r.id, r.lab, r.fatal || '', r.same ? '【沒反應】' : '', r.st, r.errs.join(' ;; '), r.cons.join(' ;; '), r.dialogs.join());
+  console.log('走訪', res.length, '步'); for (const r of res) { r.errs = r.errs || []; r.cons = r.cons || []; r.dialogs = r.dialogs || []; } for (const r of res) if (r.fatal || r.errs.length || r.cons.length || r.same || r.st || r.dialogs.length) console.log(r.id, r.lab, r.fatal || '', r.same ? '【沒反應】' : '', r.st, r.errs.join(' ;; '), r.cons.join(' ;; '), r.dialogs.join());
   console.log('---- 外觀'); for (const b of bads.values()) console.log(b.join(' | '));
   if (res.some(r => r.fatal || r.errs && r.errs.length)) process.exitCode = 1;
 })();
