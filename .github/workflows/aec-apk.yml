@@ -97,7 +97,11 @@ jobs:
           git worktree add "$RUNNER_TEMP/v15" origin/claude/v15-apk
           # phone_merge_main：先把最新主線合進手機外殼（跟正式版重包手機前 merge main 一樣），手機才有最新的網頁內容
           if python3 -c "import json,sys;sys.exit(0 if json.load(open('aec/build.json')).get('phone_merge_main') else 1)"; then
-            cd "$RUNNER_TEMP/v15" && git -c user.name=ci -c user.email=ci@local merge --no-edit origin/main
+            cd "$RUNNER_TEMP/v15"
+            git -c user.name=ci -c user.email=ci@local merge --no-edit origin/main || {
+              python3 "$GITHUB_WORKSPACE/aec/resolve_phone.py"
+              git add app/build.py && git -c user.name=ci -c user.email=ci@local commit --no-edit
+            }
           fi
       - name: Bundle web app (same as the phone official build)
         working-directory: ${{ runner.temp }}/v15
