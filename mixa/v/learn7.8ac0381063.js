@@ -3915,7 +3915,7 @@ const SBV=(()=>{
       /* 12/22 夜：學生說「換教線性代數」時，分鏡老師常比「換科目」先寫好新主題的路線；接著科目換過去，剛給的路線就被清掉，下一段又重問一次。剛寫的（20 秒內）是新主題的，留著 */
       if(OL.plT&&Date.now()-OL.plT<20000){olDraw();return;}olReset();}else if(sj)OL.sj=sj;olBack();}
   /* 重開 App、點回標籤說「繼續」：上次的大綱和教到第幾節接回來（mixa/resume.js 記著）。mixa_olkeep=0 關 */
-  function olBack(){if(OL.secs||OL.plans||OL.skip||LSG('mixa_olkeep')==='0')return;try{const o=window.__mixResume&&window.__mixResume.outline&&window.__mixResume.outline();if(!o)return;OL.name=o.name||'';OL.cur=o.cur||0;OL.secs=o.secs||null;OL.plans=o.secs?null:o.plans;tlog('大綱',OL.secs?'接回上次的大綱「'+OL.name+'」，第 '+(OL.cur+1)+' 節':'接回上次給的路線，等學生選');olDraw();}catch(e){}}
+  function olBack(){if(OL.secs||OL.plans||OL.skip||LSG('mixa_olkeep')==='0')return;try{const o=window.__mixResume&&window.__mixResume.outline&&window.__mixResume.outline();if(!o)return;OL.name=o.name||'';OL.cur=o.cur||0;OL.secs=o.secs||null;OL.plans=o.secs?null:o.plans;if(DRY)return;tlog('大綱',OL.secs?'接回上次的大綱「'+OL.name+'」，第 '+(OL.cur+1)+' 節':'接回上次給的路線，等學生選');olDraw();}catch(e){}}
   window.__mixOutline=()=>JSON.parse(JSON.stringify(OL));
   window.__mixOutlineReset=()=>{olReset();};
   /* 12/22：背景排教學路線（V15.plan，一次 Sonnet）只在「沒有大綱」時才有用；學生選了大綱，排好的路線就被丟掉，等於白跑。
@@ -4067,6 +4067,8 @@ const SBV=(()=>{
       if(ov.style.display==='none'){ov.style.display='block';try{Idle.hide();}catch(e){}}place();}catch(e){log('MIX A','題目原文面板失敗：'+String(e&&e.message||e).slice(0,40));}}
   window.__mixQorig=()=>MAT.pin<0?null:{i:MAT.pin,t:MAT.items[MAT.pin].t};
   const matReset=()=>{MAT.src='';MAT.items=[];MAT.cur=0;MAT.on=false;MAT.t=0;MAT.pin=-1;MAT.idle=0;olDraw();qDraw();};
+  /* 重開後說「繼續」：上次照著教的講義原文和第幾題一起接回來（mixa/resume.js 記著） */
+  function matBack(){if(!MATON()||MAT.items.length||MAT.busy||LSG('mixa_olkeep')==='0')return;try{const o=window.__mixResume&&window.__mixResume.mat&&window.__mixResume.mat();if(!o)return;MAT.src=String(o.src||'講義');MAT.items=o.items;MAT.cur=Math.min(+o.cur||0,o.items.length-1);MAT.on=!!o.on;MAT.pin=o.on?-1:MAT.cur;MAT.idle=0;MAT.t=Date.now();if(DRY)return;tlog('講義','接回上次的講義《'+MAT.src.slice(0,30)+'》，'+MAT.items[MAT.cur].t);olDraw();qDraw();}catch(e){}}
   const jsonOf=t=>{t=String(t||'').replace(/```\w*|```/g,'');const i=t.indexOf('{'),j=t.lastIndexOf('}');return mixJ(t.slice(i,j+1));};
   const nsp=t=>String(t||'').replace(/[\s　]/g,'');
   function matSet(items,src,append){items=items.filter(x=>x&&x.x&&String(x.x).trim()).slice(0,60);if(!items.length)return;
@@ -4211,7 +4213,7 @@ const SBV=(()=>{
       const ctx=HH.length?'\n\n畫面上剛才已經畫過（這次是接著講或換題；不要重畫一樣的，直接畫新的內容）：\n'+HH.map(h=>'畫過：'+h.q.slice(0,120)+'\n旁白：'+h.says.join(' / ').slice(0,300)).join('\n'):'';
       const kp=prevA&&prevA.frames.length?endPanels(prevA.cutK==null?prevA:Object.assign({},prevA,{frames:prevA.frames.slice(0,prevA.cutK+1)})):{};a.keepFrom=kp;const kIds=Object.keys(kp).slice(0,4);
       const kTxt=kIds.length?'\n\n上一段最後還在畫面上的面板（換到這段時會收掉）：'+kIds.map(id=>{const p=kp[id];return id+'（'+(p.kind||'')+(p.cap?'「'+p.cap+'」':'')+'：'+JSON.stringify(p).replace(/"(kind|cap|id|pin)":"?[^,"]*"?,?/g,'').slice(0,70)+'）';}).join('；')+'\n這段還要邊看它邊講（例如剛列的矩陣、電路、題目），就在第 0 格加 "keep":["那塊的 id"]：引擎會把它縮小放在角落留著，不用重畫（這段裡它的 id 是 k_原id，不需要時 hide）。要接著在那張圖上演算或修改，就在這段重新 show 一樣的內容繼續畫，不要換成一張只寫結果的字卡。':'';
-      const stu=stuOf(job.req),pin0=MAT.pin;if(MATON())matPick(stu,a);else MAT.pin=-1;a.matKeep=ORIG_RE.test(stu)||/第.{1,3}題/.test(stu);if(MAT.on&&!a.matMoved&&prevA&&prevA.matNext===MAT.cur&&MAT.cur<MAT.items.length)qPin(MAT.cur,'下一題');
+      const stu=stuOf(job.req),pin0=(matBack(),MAT.pin);if(MATON())matPick(stu,a);else MAT.pin=-1;a.matKeep=ORIG_RE.test(stu)||/第.{1,3}題/.test(stu);if(MAT.on&&!a.matMoved&&prevA&&prevA.matNext===MAT.cur&&MAT.cur<MAT.items.length)qPin(MAT.cur,'下一題');
       const pc=stu?paceOf(stu,prevA):null,go=stu&&OLON()&&!(MAT.on&&MAT.items.length)?goOf(stu):null;a.jump=go;const cv=covTxt(),sv=svTxt(job),mt=sv?'':matTxt(job),ot=sv||(MAT.on&&MAT.items.length)?'':olTxt(job,go).replace(/^\n\n【開課先給路線】[\s\S]*$/,m=>MAT.items.length?'':m),rt=(sv||(OLON()&&OL.secs)||MAT.on)?'':routeTxt();
       const rx=rxOf(stu,prevA,pc,go,MAT.pin>=0&&MAT.pin!==pin0&&(a.matMoved||/題/.test(stu)&&stu.length<=16)?MAT.pin:null,a.matEnd);a.rx=rx;const prog=sv&&sv.only?sv.t:rxTxt(rx)+paceTxt(pc?pc.v:PACE.v)+upTxt()+hoTxt()+(sv?sv.t:'')+qzTxt(job)+deepTxt()+mt+ot+(rt?'\n\n這堂課的教學路線（參考，先看學生現在在哪一節，再往下一步推）：\n'+rt:'')+(cv?'\n\n這堂課已經講過（依序，最舊在前；不要重講，接著往下）：\n'+cv:'');
       if(!DRY){if(pc)paceSet(pc.v);if(go!=null&&go!==OL.cur){tlog('大綱','學生說「'+stu.slice(0,14)+'」→ '+(go>=OL.secs.length?'大綱結束，做總複習':'換到第 '+(go+1)+' 節'));OL.cur=go;olDraw();}}
@@ -4223,8 +4225,8 @@ const SBV=(()=>{
   const pfDrop=why=>{const p=PF;PF=null;if(!p)return;p.dead=true;try{p.meta.abort&&p.meta.abort();}catch(e){}if(why)tlog('提早想',why);};
   const reqOf=(job,a,P0,m1,q1)=>({system:sbSys(sbFixed(),kinSec(a.kids)+genx(gxTxt(a.q)),matSys(P0.stu)).concat(q1&&m1===S56?[{type:'text',text:QUICK}]:[]),messages:[{role:'user',content:P0.img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:P0.img}},{type:'text',text:imgNote(P0.img)+P0.user}]:P0.user}],m:m1,effort:'low',max_tokens:6000,timeout:60000,task:'sbdraw'});
   window.__mixPre={start(req,hctx){if(!PFON()||!stuOf(req))return;pfDrop();const job={req:String(req)};let P0,a;
-      const sv=JSON.stringify([MAT.cur,MAT.pin,MAT.idle]),ho=window.__hoDone&&window.__hoDone.told,L=window.__triLog;DRY=true;
-      try{a={q:job.req,frames:[],kids:kinPacks(job.req)};P0=prep(job,a,A,hctx);}catch(e){P0=null;}finally{DRY=false;[MAT.cur,MAT.pin,MAT.idle]=JSON.parse(sv);if(window.__hoDone)window.__hoDone.told=ho;void L;}
+      const sv=Object.assign({},MAT),sv2=Object.assign({},OL),un=window.__mixResume&&window.__mixResume.peek?window.__mixResume.peek(stuOf(req)):null,ho=window.__hoDone&&window.__hoDone.told,L=window.__triLog;DRY=true;
+      try{a={q:job.req,frames:[],kids:kinPacks(job.req)};P0=prep(job,a,A,hctx);}catch(e){P0=null;}finally{DRY=false;Object.assign(MAT,sv);Object.assign(OL,sv2);if(un)un();if(window.__hoDone)window.__hoDone.told=ho;void L;}
       if(!P0||P0.img)return;const qk=quick(job,null),m1=qk&&Q55()?S55:S56,p=PF={key:job.req,sj:subjNow(),prev:A,t:T(),user:P0.user,text:'',cb:null,meta:{},dead:false,bad:false};
       p.p=Claude.call(Object.assign(reqOf(job,a,P0,m1,!!qk),{meta:p.meta,onText:(d,t)=>{if(p.dead)return;p.text=String(t||'');p.cb&&p.cb(d,p.text);}}));p.p.catch(()=>{p.bad=true;});tlog('提早想','字停住了，先請分鏡老師開始想');},
     drop:()=>pfDrop('你還在講，取消')};

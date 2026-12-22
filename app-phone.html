@@ -386,7 +386,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1757）
+/* Note Things Beta：三段式語音轉接層（build 1222.1758）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -2259,7 +2259,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   /* 刪掉的標籤（名稱 → 刪除時間）：別台同步過來時不再補回來。存在 D 的保留鍵 '\u0000gone' */
   const G0 = '\u0000gone'; const goneMap = () => (D[G0] = D[G0] && typeof D[G0] === 'object' ? D[G0] : {});
   const tabs = () => Object.keys(D).filter(k => k !== G0);
-  function gone(n) { n = String(n || ''); if (!n) return; goneMap()[n] = Date.now(); delete D[n]; save(); }
+  function gone(n) { n = String(n || ''); if (!n) return; goneMap()[n] = Date.now(); delete D[n]; save(); const m = mats(); if (m[n]) { delete m[n]; matPut(m); } }
   function exportR() { let cats = []; try { cats = ((window.__qcats && window.__qcats()) || []).map(c => ({ name: String(c.name || ''), glyph: String(c.glyph || '') })).filter(c => c.name); } catch (e) {}
     return { v: 1, tabs: Object.fromEntries(tabs().map(k => [k, D[k]])), gone: goneMap(), cats }; }
   function mergeR(R) { if (!R || R.v !== 1) return false; let ch = false; const gm = goneMap();
@@ -2282,7 +2282,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   const BARE_RE = /^(老師|好|嗯|那|我|我們|可以|請|來)*(繼續|接著|往下|回來了)(上課|上|教|講|學|下去)*(吧|了|囉|啊|好嗎|嗎)?$/;
   let nTurn = 0, asked = false;   /* asked＝他自己點標籤或說要接著上；只是剛好講到同一科不算，不把舊大綱塞回來 */
   const bare = t => BARE_RE.test(String(t || '').replace(/[\s，。！？,.!?、]/g, ''));
-  const stuX = () => { try { return String(((window.__v15 || {}).stu || {}).x || ''); } catch (e) { return ''; } };
+  let hear = ''; const stuX = () => { if (hear) return hear; try { return String(((window.__v15 || {}).stu || {}).x || ''); } catch (e) { return ''; } };
   const isArmed = () => { if (!armed && tab() && (RESUME_RE.test(stuX()) || (!nTurn && bare(stuX())))) { armed = asked = true; sbN = 0; } return armed; };
   const name = () => { const c = tab(); if (c && c.name && isArmed()) return String(c.name); try { return String((window.__v15 || {}).subj || '').trim(); } catch (e) { return ''; } };
   const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; };
@@ -2310,9 +2310,19 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
     r.last.push({ t: Date.now(), u: clip(u, 160), a: clip(a.slice(-500), 260), d: d.length ? clip(d[d.length - 1], 90) : '' });
     while (r.last.length > LAST_MAX) r.last.shift();
     /* 大綱和教到第幾節也要記：以前只放在記憶體，關掉重開就沒了，說「繼續」又被問一次要走哪條路線 */
-    try { const o = window.__mixOutline && window.__mixOutline(); if (o && (o.secs || o.plans)) r.ol = { t: Date.now(), name: clip(o.name, 40), cur: +o.cur || 0, secs: o.secs || null, plans: o.secs ? null : o.plans }; else if (o && o.skip) delete r.ol; } catch (e) {}
+    try { const o = window.__mixOutline && window.__mixOutline(); if (o && (o.secs || o.plans)) r.ol = { t: Date.now(), name: clip(o.name, 40), cur: +o.cur || 0, secs: o.secs || null, plans: o.secs ? null : o.plans }; else if (o && o.skip) delete r.ol; matKeep(n, o); } catch (e) {}
     save();
   }
+
+  /* 照講義教到第幾題也要記：以前講義原文只放在記憶體，重開後要重傳一次、又從第 1 題開始。
+     原文比較大，另外放一個鍵、只留最近 3 個標籤，不跟著雲端同步。 */
+  const MK = 'mixa_matkeep'; const mats = () => { try { const j = JSON.parse(localStorage.getItem(MK) || '{}'); return j && typeof j === 'object' && !Array.isArray(j) ? j : {}; } catch (e) { return {}; } };
+  const matPut = m => { const ks = Object.keys(m).sort((a, b) => (m[b].t || 0) - (m[a].t || 0)); ks.slice(3).forEach(k => delete m[k]); for (let i = Math.min(ks.length, 3); i >= 0; i--) { try { const j = JSON.stringify(m); if (j.length < 4e5) { localStorage.setItem(MK, j); return; } } catch (e) {} if (i > 0) delete m[ks[i - 1]]; } };
+  let matSig = '';
+  function matKeep(n, o) { const M = window.__mixMat && window.__mixMat.state && window.__mixMat.state(); if (!M) return;
+    if (!M.items.length || !(M.on || M.pin >= 0)) { if (o && o.secs && !M.items.length) { const m = mats(); if (m[n]) { delete m[n]; matPut(m); matSig = ''; } } return; }
+    const sig = [n, M.src, M.items.length, M.items[0].x.length, M.on, M.cur].join('|'); if (sig === matSig) return; matSig = sig; const m = mats();
+    if (M.on && M.cur >= M.items.length) delete m[n]; else m[n] = { t: Date.now(), src: M.src, on: !!M.on, cur: M.on ? M.cur : Math.max(0, M.pin), items: M.items.map(x => ({ t: x.t, x: x.x, info: !!x.info })) }; matPut(m); }
 
   /* ---------- 上次上課紀錄（lessons/，IndexedDB）：換標籤時先讀好，給提示詞用 ---------- */
   const lastLes = {}; let lesFor = '';
@@ -2363,14 +2373,18 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   /* 分鏡老師（MIX A 語音同步時，每格的 say 就是老師念的話）也要知道：剛開課或剛換標籤的前 3 段給完整進度，之後只給科目名（最近的對話它本來就有） */
   function sbNote(dry) { const n = name(); if (!n || off() || !isArmed()) return ''; if ((dry ? sbN : sbN++) >= 3) return '\n\n目前的課程標籤（科目）：' + n + '。'; return '\n\n' + ctx(); }
   /* 接著上次時，把上次的大綱還給分鏡老師（教完的、超過 30 天的不還） */
-  function outline() { try { if (off() || !isArmed()) return null; if (RESUME_RE.test(stuX())) asked = true; if (!asked) return null; const r = D[name()], o = r && r.ol; if (!olOk(o) || Date.now() - (o.t || 0) > 30 * 864e5 || (o.secs && !(o.cur < o.secs.length))) return null; return JSON.parse(JSON.stringify(o)); } catch (e) { return null; } }
+  function outline() { try { if (!askedNow()) return null; const r = D[name()], o = r && r.ol; if (!olOk(o) || Date.now() - (o.t || 0) > 30 * 864e5 || (o.secs && !(o.cur < o.secs.length))) return null; return JSON.parse(JSON.stringify(o)); } catch (e) { return null; } }
+  const askedNow = () => { if (off() || !isArmed()) return false; if (RESUME_RE.test(stuX())) asked = true; return asked; };
+  function mat() { try { if (!askedNow()) return null; const o = mats()[name()]; return o && Array.isArray(o.items) && o.items.length && o.items.every(x => x && typeof x.x === 'string') && Date.now() - (o.t || 0) < 30 * 864e5 ? o : null; } catch (e) { return null; } }
+  /* 話還沒確認就先想的時候：先當他說了這句來看，看完還原 */
+  function peek(t) { const s = [armed, asked, sbN, frozen, frozenFor, hear]; hear = String(t || ''); return () => { [armed, asked, sbN, frozen, frozenFor, hear] = s; }; }
   /* 他說「繼續」而且這個標籤真的上過課 → 直接接著教，不要再請他選路線 */
   const going = t => { try { const r = D[name()]; return !off() && isArmed() && !!(r && (r.last || []).length) && (RESUME_RE.test(String(t || '')) || bare(t)); } catch (e) { return false; } };
   /* 換標籤：App 已經切好畫板與 V15.subj；這裡丟掉舊快照、先讀上次的上課紀錄 */
   function picked(c, byTopic) { armed = true; asked = !byTopic; thaw(); sbN = 0; lesFor = ''; loadLessons(name()); }
-  setTimeout(() => { try { loadLessons(name()); } catch (e) {} }, 1500);
+  setTimeout(() => { try { const c = tab(); loadLessons(name() || (c && c.name) || ''); } catch (e) {} }, 1500);   /* 先讀好，他說「繼續」時才不用等 */
 
-  window.__mixResume = { armed: () => armed, outline, going, block, ctx, sbNote, turn, show, unheard, picked, thaw, reset, gone, exportR, mergeR, name, _data: () => D };
+  window.__mixResume = { armed: () => armed, outline, going, mat, peek, block, ctx, sbNote, turn, show, unheard, picked, thaw, reset, gone, exportR, mergeR, name, _data: () => D };
 })();
 
 </script><script id="mxLearner">
@@ -16395,7 +16409,7 @@ const SBV=(()=>{
       /* 12/22 夜：學生說「換教線性代數」時，分鏡老師常比「換科目」先寫好新主題的路線；接著科目換過去，剛給的路線就被清掉，下一段又重問一次。剛寫的（20 秒內）是新主題的，留著 */
       if(OL.plT&&Date.now()-OL.plT<20000){olDraw();return;}olReset();}else if(sj)OL.sj=sj;olBack();}
   /* 重開 App、點回標籤說「繼續」：上次的大綱和教到第幾節接回來（mixa/resume.js 記著）。mixa_olkeep=0 關 */
-  function olBack(){if(OL.secs||OL.plans||OL.skip||LSG('mixa_olkeep')==='0')return;try{const o=window.__mixResume&&window.__mixResume.outline&&window.__mixResume.outline();if(!o)return;OL.name=o.name||'';OL.cur=o.cur||0;OL.secs=o.secs||null;OL.plans=o.secs?null:o.plans;tlog('大綱',OL.secs?'接回上次的大綱「'+OL.name+'」，第 '+(OL.cur+1)+' 節':'接回上次給的路線，等學生選');olDraw();}catch(e){}}
+  function olBack(){if(OL.secs||OL.plans||OL.skip||LSG('mixa_olkeep')==='0')return;try{const o=window.__mixResume&&window.__mixResume.outline&&window.__mixResume.outline();if(!o)return;OL.name=o.name||'';OL.cur=o.cur||0;OL.secs=o.secs||null;OL.plans=o.secs?null:o.plans;if(DRY)return;tlog('大綱',OL.secs?'接回上次的大綱「'+OL.name+'」，第 '+(OL.cur+1)+' 節':'接回上次給的路線，等學生選');olDraw();}catch(e){}}
   window.__mixOutline=()=>JSON.parse(JSON.stringify(OL));
   window.__mixOutlineReset=()=>{olReset();};
   /* 12/22：背景排教學路線（V15.plan，一次 Sonnet）只在「沒有大綱」時才有用；學生選了大綱，排好的路線就被丟掉，等於白跑。
@@ -16547,6 +16561,8 @@ const SBV=(()=>{
       if(ov.style.display==='none'){ov.style.display='block';try{Idle.hide();}catch(e){}}place();}catch(e){log('MIX A','題目原文面板失敗：'+String(e&&e.message||e).slice(0,40));}}
   window.__mixQorig=()=>MAT.pin<0?null:{i:MAT.pin,t:MAT.items[MAT.pin].t};
   const matReset=()=>{MAT.src='';MAT.items=[];MAT.cur=0;MAT.on=false;MAT.t=0;MAT.pin=-1;MAT.idle=0;olDraw();qDraw();};
+  /* 重開後說「繼續」：上次照著教的講義原文和第幾題一起接回來（mixa/resume.js 記著） */
+  function matBack(){if(!MATON()||MAT.items.length||MAT.busy||LSG('mixa_olkeep')==='0')return;try{const o=window.__mixResume&&window.__mixResume.mat&&window.__mixResume.mat();if(!o)return;MAT.src=String(o.src||'講義');MAT.items=o.items;MAT.cur=Math.min(+o.cur||0,o.items.length-1);MAT.on=!!o.on;MAT.pin=o.on?-1:MAT.cur;MAT.idle=0;MAT.t=Date.now();if(DRY)return;tlog('講義','接回上次的講義《'+MAT.src.slice(0,30)+'》，'+MAT.items[MAT.cur].t);olDraw();qDraw();}catch(e){}}
   const jsonOf=t=>{t=String(t||'').replace(/```\w*|```/g,'');const i=t.indexOf('{'),j=t.lastIndexOf('}');return mixJ(t.slice(i,j+1));};
   const nsp=t=>String(t||'').replace(/[\s　]/g,'');
   function matSet(items,src,append){items=items.filter(x=>x&&x.x&&String(x.x).trim()).slice(0,60);if(!items.length)return;
@@ -16691,7 +16707,7 @@ const SBV=(()=>{
       const ctx=HH.length?'\n\n畫面上剛才已經畫過（這次是接著講或換題；不要重畫一樣的，直接畫新的內容）：\n'+HH.map(h=>'畫過：'+h.q.slice(0,120)+'\n旁白：'+h.says.join(' / ').slice(0,300)).join('\n'):'';
       const kp=prevA&&prevA.frames.length?endPanels(prevA.cutK==null?prevA:Object.assign({},prevA,{frames:prevA.frames.slice(0,prevA.cutK+1)})):{};a.keepFrom=kp;const kIds=Object.keys(kp).slice(0,4);
       const kTxt=kIds.length?'\n\n上一段最後還在畫面上的面板（換到這段時會收掉）：'+kIds.map(id=>{const p=kp[id];return id+'（'+(p.kind||'')+(p.cap?'「'+p.cap+'」':'')+'：'+JSON.stringify(p).replace(/"(kind|cap|id|pin)":"?[^,"]*"?,?/g,'').slice(0,70)+'）';}).join('；')+'\n這段還要邊看它邊講（例如剛列的矩陣、電路、題目），就在第 0 格加 "keep":["那塊的 id"]：引擎會把它縮小放在角落留著，不用重畫（這段裡它的 id 是 k_原id，不需要時 hide）。要接著在那張圖上演算或修改，就在這段重新 show 一樣的內容繼續畫，不要換成一張只寫結果的字卡。':'';
-      const stu=stuOf(job.req),pin0=MAT.pin;if(MATON())matPick(stu,a);else MAT.pin=-1;a.matKeep=ORIG_RE.test(stu)||/第.{1,3}題/.test(stu);if(MAT.on&&!a.matMoved&&prevA&&prevA.matNext===MAT.cur&&MAT.cur<MAT.items.length)qPin(MAT.cur,'下一題');
+      const stu=stuOf(job.req),pin0=(matBack(),MAT.pin);if(MATON())matPick(stu,a);else MAT.pin=-1;a.matKeep=ORIG_RE.test(stu)||/第.{1,3}題/.test(stu);if(MAT.on&&!a.matMoved&&prevA&&prevA.matNext===MAT.cur&&MAT.cur<MAT.items.length)qPin(MAT.cur,'下一題');
       const pc=stu?paceOf(stu,prevA):null,go=stu&&OLON()&&!(MAT.on&&MAT.items.length)?goOf(stu):null;a.jump=go;const cv=covTxt(),sv=svTxt(job),mt=sv?'':matTxt(job),ot=sv||(MAT.on&&MAT.items.length)?'':olTxt(job,go).replace(/^\n\n【開課先給路線】[\s\S]*$/,m=>MAT.items.length?'':m),rt=(sv||(OLON()&&OL.secs)||MAT.on)?'':routeTxt();
       const rx=rxOf(stu,prevA,pc,go,MAT.pin>=0&&MAT.pin!==pin0&&(a.matMoved||/題/.test(stu)&&stu.length<=16)?MAT.pin:null,a.matEnd);a.rx=rx;const prog=sv&&sv.only?sv.t:rxTxt(rx)+paceTxt(pc?pc.v:PACE.v)+upTxt()+hoTxt()+(sv?sv.t:'')+qzTxt(job)+deepTxt()+mt+ot+(rt?'\n\n這堂課的教學路線（參考，先看學生現在在哪一節，再往下一步推）：\n'+rt:'')+(cv?'\n\n這堂課已經講過（依序，最舊在前；不要重講，接著往下）：\n'+cv:'');
       if(!DRY){if(pc)paceSet(pc.v);if(go!=null&&go!==OL.cur){tlog('大綱','學生說「'+stu.slice(0,14)+'」→ '+(go>=OL.secs.length?'大綱結束，做總複習':'換到第 '+(go+1)+' 節'));OL.cur=go;olDraw();}}
@@ -16703,8 +16719,8 @@ const SBV=(()=>{
   const pfDrop=why=>{const p=PF;PF=null;if(!p)return;p.dead=true;try{p.meta.abort&&p.meta.abort();}catch(e){}if(why)tlog('提早想',why);};
   const reqOf=(job,a,P0,m1,q1)=>({system:sbSys(sbFixed(),kinSec(a.kids)+genx(gxTxt(a.q)),matSys(P0.stu)).concat(q1&&m1===S56?[{type:'text',text:QUICK}]:[]),messages:[{role:'user',content:P0.img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:P0.img}},{type:'text',text:imgNote(P0.img)+P0.user}]:P0.user}],m:m1,effort:'low',max_tokens:6000,timeout:60000,task:'sbdraw'});
   window.__mixPre={start(req,hctx){if(!PFON()||!stuOf(req))return;pfDrop();const job={req:String(req)};let P0,a;
-      const sv=JSON.stringify([MAT.cur,MAT.pin,MAT.idle]),ho=window.__hoDone&&window.__hoDone.told,L=window.__triLog;DRY=true;
-      try{a={q:job.req,frames:[],kids:kinPacks(job.req)};P0=prep(job,a,A,hctx);}catch(e){P0=null;}finally{DRY=false;[MAT.cur,MAT.pin,MAT.idle]=JSON.parse(sv);if(window.__hoDone)window.__hoDone.told=ho;void L;}
+      const sv=Object.assign({},MAT),sv2=Object.assign({},OL),un=window.__mixResume&&window.__mixResume.peek?window.__mixResume.peek(stuOf(req)):null,ho=window.__hoDone&&window.__hoDone.told,L=window.__triLog;DRY=true;
+      try{a={q:job.req,frames:[],kids:kinPacks(job.req)};P0=prep(job,a,A,hctx);}catch(e){P0=null;}finally{DRY=false;Object.assign(MAT,sv);Object.assign(OL,sv2);if(un)un();if(window.__hoDone)window.__hoDone.told=ho;void L;}
       if(!P0||P0.img)return;const qk=quick(job,null),m1=qk&&Q55()?S55:S56,p=PF={key:job.req,sj:subjNow(),prev:A,t:T(),user:P0.user,text:'',cb:null,meta:{},dead:false,bad:false};
       p.p=Claude.call(Object.assign(reqOf(job,a,P0,m1,!!qk),{meta:p.meta,onText:(d,t)=>{if(p.dead)return;p.text=String(t||'');p.cb&&p.cb(d,p.text);}}));p.p.catch(()=>{p.bad=true;});tlog('提早想','字停住了，先請分鏡老師開始想');},
     drop:()=>pfDrop('你還在講，取消')};

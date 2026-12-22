@@ -179,7 +179,7 @@ void main(){
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1757）
+/* Note Things Beta：三段式語音轉接層（build 1222.1758）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -2052,7 +2052,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   /* 刪掉的標籤（名稱 → 刪除時間）：別台同步過來時不再補回來。存在 D 的保留鍵 '\u0000gone' */
   const G0 = '\u0000gone'; const goneMap = () => (D[G0] = D[G0] && typeof D[G0] === 'object' ? D[G0] : {});
   const tabs = () => Object.keys(D).filter(k => k !== G0);
-  function gone(n) { n = String(n || ''); if (!n) return; goneMap()[n] = Date.now(); delete D[n]; save(); }
+  function gone(n) { n = String(n || ''); if (!n) return; goneMap()[n] = Date.now(); delete D[n]; save(); const m = mats(); if (m[n]) { delete m[n]; matPut(m); } }
   function exportR() { let cats = []; try { cats = ((window.__qcats && window.__qcats()) || []).map(c => ({ name: String(c.name || ''), glyph: String(c.glyph || '') })).filter(c => c.name); } catch (e) {}
     return { v: 1, tabs: Object.fromEntries(tabs().map(k => [k, D[k]])), gone: goneMap(), cats }; }
   function mergeR(R) { if (!R || R.v !== 1) return false; let ch = false; const gm = goneMap();
@@ -2075,7 +2075,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   const BARE_RE = /^(老師|好|嗯|那|我|我們|可以|請|來)*(繼續|接著|往下|回來了)(上課|上|教|講|學|下去)*(吧|了|囉|啊|好嗎|嗎)?$/;
   let nTurn = 0, asked = false;   /* asked＝他自己點標籤或說要接著上；只是剛好講到同一科不算，不把舊大綱塞回來 */
   const bare = t => BARE_RE.test(String(t || '').replace(/[\s，。！？,.!?、]/g, ''));
-  const stuX = () => { try { return String(((window.__v15 || {}).stu || {}).x || ''); } catch (e) { return ''; } };
+  let hear = ''; const stuX = () => { if (hear) return hear; try { return String(((window.__v15 || {}).stu || {}).x || ''); } catch (e) { return ''; } };
   const isArmed = () => { if (!armed && tab() && (RESUME_RE.test(stuX()) || (!nTurn && bare(stuX())))) { armed = asked = true; sbN = 0; } return armed; };
   const name = () => { const c = tab(); if (c && c.name && isArmed()) return String(c.name); try { return String((window.__v15 || {}).subj || '').trim(); } catch (e) { return ''; } };
   const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; };
@@ -2103,9 +2103,19 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
     r.last.push({ t: Date.now(), u: clip(u, 160), a: clip(a.slice(-500), 260), d: d.length ? clip(d[d.length - 1], 90) : '' });
     while (r.last.length > LAST_MAX) r.last.shift();
     /* 大綱和教到第幾節也要記：以前只放在記憶體，關掉重開就沒了，說「繼續」又被問一次要走哪條路線 */
-    try { const o = window.__mixOutline && window.__mixOutline(); if (o && (o.secs || o.plans)) r.ol = { t: Date.now(), name: clip(o.name, 40), cur: +o.cur || 0, secs: o.secs || null, plans: o.secs ? null : o.plans }; else if (o && o.skip) delete r.ol; } catch (e) {}
+    try { const o = window.__mixOutline && window.__mixOutline(); if (o && (o.secs || o.plans)) r.ol = { t: Date.now(), name: clip(o.name, 40), cur: +o.cur || 0, secs: o.secs || null, plans: o.secs ? null : o.plans }; else if (o && o.skip) delete r.ol; matKeep(n, o); } catch (e) {}
     save();
   }
+
+  /* 照講義教到第幾題也要記：以前講義原文只放在記憶體，重開後要重傳一次、又從第 1 題開始。
+     原文比較大，另外放一個鍵、只留最近 3 個標籤，不跟著雲端同步。 */
+  const MK = 'mixa_matkeep'; const mats = () => { try { const j = JSON.parse(localStorage.getItem(MK) || '{}'); return j && typeof j === 'object' && !Array.isArray(j) ? j : {}; } catch (e) { return {}; } };
+  const matPut = m => { const ks = Object.keys(m).sort((a, b) => (m[b].t || 0) - (m[a].t || 0)); ks.slice(3).forEach(k => delete m[k]); for (let i = Math.min(ks.length, 3); i >= 0; i--) { try { const j = JSON.stringify(m); if (j.length < 4e5) { localStorage.setItem(MK, j); return; } } catch (e) {} if (i > 0) delete m[ks[i - 1]]; } };
+  let matSig = '';
+  function matKeep(n, o) { const M = window.__mixMat && window.__mixMat.state && window.__mixMat.state(); if (!M) return;
+    if (!M.items.length || !(M.on || M.pin >= 0)) { if (o && o.secs && !M.items.length) { const m = mats(); if (m[n]) { delete m[n]; matPut(m); matSig = ''; } } return; }
+    const sig = [n, M.src, M.items.length, M.items[0].x.length, M.on, M.cur].join('|'); if (sig === matSig) return; matSig = sig; const m = mats();
+    if (M.on && M.cur >= M.items.length) delete m[n]; else m[n] = { t: Date.now(), src: M.src, on: !!M.on, cur: M.on ? M.cur : Math.max(0, M.pin), items: M.items.map(x => ({ t: x.t, x: x.x, info: !!x.info })) }; matPut(m); }
 
   /* ---------- 上次上課紀錄（lessons/，IndexedDB）：換標籤時先讀好，給提示詞用 ---------- */
   const lastLes = {}; let lesFor = '';
@@ -2156,14 +2166,18 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   /* 分鏡老師（MIX A 語音同步時，每格的 say 就是老師念的話）也要知道：剛開課或剛換標籤的前 3 段給完整進度，之後只給科目名（最近的對話它本來就有） */
   function sbNote(dry) { const n = name(); if (!n || off() || !isArmed()) return ''; if ((dry ? sbN : sbN++) >= 3) return '\n\n目前的課程標籤（科目）：' + n + '。'; return '\n\n' + ctx(); }
   /* 接著上次時，把上次的大綱還給分鏡老師（教完的、超過 30 天的不還） */
-  function outline() { try { if (off() || !isArmed()) return null; if (RESUME_RE.test(stuX())) asked = true; if (!asked) return null; const r = D[name()], o = r && r.ol; if (!olOk(o) || Date.now() - (o.t || 0) > 30 * 864e5 || (o.secs && !(o.cur < o.secs.length))) return null; return JSON.parse(JSON.stringify(o)); } catch (e) { return null; } }
+  function outline() { try { if (!askedNow()) return null; const r = D[name()], o = r && r.ol; if (!olOk(o) || Date.now() - (o.t || 0) > 30 * 864e5 || (o.secs && !(o.cur < o.secs.length))) return null; return JSON.parse(JSON.stringify(o)); } catch (e) { return null; } }
+  const askedNow = () => { if (off() || !isArmed()) return false; if (RESUME_RE.test(stuX())) asked = true; return asked; };
+  function mat() { try { if (!askedNow()) return null; const o = mats()[name()]; return o && Array.isArray(o.items) && o.items.length && o.items.every(x => x && typeof x.x === 'string') && Date.now() - (o.t || 0) < 30 * 864e5 ? o : null; } catch (e) { return null; } }
+  /* 話還沒確認就先想的時候：先當他說了這句來看，看完還原 */
+  function peek(t) { const s = [armed, asked, sbN, frozen, frozenFor, hear]; hear = String(t || ''); return () => { [armed, asked, sbN, frozen, frozenFor, hear] = s; }; }
   /* 他說「繼續」而且這個標籤真的上過課 → 直接接著教，不要再請他選路線 */
   const going = t => { try { const r = D[name()]; return !off() && isArmed() && !!(r && (r.last || []).length) && (RESUME_RE.test(String(t || '')) || bare(t)); } catch (e) { return false; } };
   /* 換標籤：App 已經切好畫板與 V15.subj；這裡丟掉舊快照、先讀上次的上課紀錄 */
   function picked(c, byTopic) { armed = true; asked = !byTopic; thaw(); sbN = 0; lesFor = ''; loadLessons(name()); }
-  setTimeout(() => { try { loadLessons(name()); } catch (e) {} }, 1500);
+  setTimeout(() => { try { const c = tab(); loadLessons(name() || (c && c.name) || ''); } catch (e) {} }, 1500);   /* 先讀好，他說「繼續」時才不用等 */
 
-  window.__mixResume = { armed: () => armed, outline, going, block, ctx, sbNote, turn, show, unheard, picked, thaw, reset, gone, exportR, mergeR, name, _data: () => D };
+  window.__mixResume = { armed: () => armed, outline, going, mat, peek, block, ctx, sbNote, turn, show, unheard, picked, thaw, reset, gone, exportR, mergeR, name, _data: () => D };
 })();
 
 </script><script id="mxLearner" charset="utf-8" src="mixa/v/learn1.cd464220fc.js"></script><script id="mxDrive">
@@ -4068,7 +4082,7 @@ const KBDATA=[];
 </script>
 <script charset="utf-8" src="mixa/v/learn5.872a7b81b1.js"></script>
 <script charset="utf-8" src="mixa/v/learn6.e5221c8852.js"></script>
-<script charset="utf-8" src="mixa/v/learn7.3cb4df2d2b.js"></script>
+<script charset="utf-8" src="mixa/v/learn7.8ac0381063.js"></script>
 <script id="quietJs">
 /* ===== quiet mode (安靜模式) =====
    圖書館／人多的地方用：不開麥克風。老師照樣用 Live 語音講（戴耳機聽）、畫板照樣畫；
