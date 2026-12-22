@@ -381,7 +381,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1209）
+/* Note Things Beta：三段式語音轉接層（build 1222.1210）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -20291,6 +20291,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
     add(document, `
   html.gd body.ui2[data-theme]{--ink:#211d17;--pane:#fbf9f5;--line:rgba(96,74,32,.16);--accent:#a87b29;--on-accent:#fff;--mut:#756d60;${bg('gold')}}
   html.gd.gdK body.ui2[data-theme]{--ink:#f3eee4;--pane:#24211d;--line:rgba(226,192,120,.18);--accent:#d3a954;--on-accent:#241b09;--mut:#aba290;${bg('goldnight')}}
+  html.gd body.ui2 #cvPanel .cvi:is(:hover,.on){background:var(--gdF)!important}
   /* 登入頁：原本是半透明白蓋在首頁上（後面的字透出來像沒載入好），而且深淺只看系統不看 App 的外觀 */
   html.gd #ntGate#ntGate{${bg('gold')};color:var(--gdInk);font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif}html.gd.gdK #ntGate#ntGate{${bg('goldnight')}}
   html.gd #ntGate#ntGate .bx{width:min(400px,calc(100vw - 32px));box-sizing:border-box;padding:40px 32px 28px;border:0;border-radius:32px;background:var(--gdPan);box-shadow:var(--gdPanS);animation:gdGate .5s cubic-bezier(.2,.9,.25,1) both}@keyframes gdGate{from{opacity:0;translate:0 16px;scale:.97}}
@@ -20523,9 +20524,11 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   /* 並排：左上是外框的切換列、中間是標題，家教模式放左下角 */
   html.ln.u2shell body.v15m.u2home #nttBtn#nttBtn{left:16px!important;top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 28px)!important;translate:none}html.ln.u2shell body.v15m.u2home.agnv #nttBtn#nttBtn{opacity:0!important;pointer-events:none!important}
   html.ln.lnNtUp body.quiet.quiet.u2home:not(.agnv) #nttBtn#nttBtn#nttBtn{left:16px!important;top:var(--lnNy)!important;bottom:auto!important;translate:none}
+  html.lnPq body.v15m.quiet:not(.agnv) #qPanel#qPanel#qPanel{opacity:1!important}   /* 老師講話時整塊變淡，看起來像不能按 */
   html.lnPq body.v15m.quiet:not(.agnv) #qPanel#qPanel#qPanel:not(.moved){bottom:calc(var(--v15sb,0px) + 14px)!important}
   html.lnPq body.v15m.quiet:not(.agnv) #v15kb#v15kb#v15kb{left:var(--lnPx)!important;top:var(--lnPy)!important;right:auto!important;bottom:auto!important;width:44px!important;height:44px!important;min-height:0!important;padding:0!important;translate:none!important;transform:none!important;background:none!important;border:0!important;box-shadow:none!important}
   html.lnPq body.v15m.quiet:not(.agnv) #v15kb#v15kb #agPlus#agPlus#agPlus{width:44px!important;height:44px!important;margin:0!important}
+  html.ln body.nt-split.quiet:not(.v15m) #cvBar#cvBar{right:78px!important}
   html.lnTight body:not(.v15m):not(.u2home) #nttBtn#nttBtn{opacity:0!important;pointer-events:none!important}
   html.ln body:not(.v15m):not(.u2home) #nttBtn#nttBtn{top:calc(var(--lnLY,0px) - 22px);bottom:auto}
   html.ln body.v15m:not(.u2home) #nttBtn{opacity:0!important;pointer-events:none!important}
@@ -20837,8 +20840,11 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   html.ln body #nttBtn svg{flex:none}html.ln body #nttBtn span{transition:opacity .22s ease}html.ln body:not(.v15m):not(.u2home) #nttBtn span{opacity:0}
   html.ln body.v15m #v15kb #agPlus#agPlus{max-width:52px;max-height:52px;transition:width .48s ${EZ},height .48s ${EZ},max-width .48s ${EZ},max-height .48s ${EZ},opacity .22s ease,background .2s,rotate .4s!important}
   html.ln body.v15m #v15kb{transition:width .45s ${EZ},left .45s ${EZ},right .45s ${EZ},padding .45s ${EZ},gap .48s ${EZ}}
-  html.ln.lnGo body.v15m:not(.agnv):not(.agtype) #v15kb#v15kb{gap:0!important}
-  html.ln.lnGo body.v15m:not(.agnv):not(.agtype) #v15kb#v15kb #agPlus#agPlus#agPlus{width:0!important;height:0!important;max-width:0!important;max-height:0!important;margin:0!important;opacity:0;pointer-events:none;overflow:hidden}
+  /* 手機上課中「＋」留著：打字、拍照都在裡面，以前一開始上課就收掉，要先結束才能拍題目 */
+  html.ln body.v15m:is(.live,.v15m):not(.agnv):not(.agtype) #v15kb#v15kb#v15kb{gap:8px!important}
+  html.ln body.v15m:not(.agnv):not(.agtype) #v15kb#v15kb#v15kb #agPlus#agPlus#agPlus{width:52px!important;height:52px!important;max-width:52px!important;max-height:52px!important;opacity:1;pointer-events:auto}
+  html.ln body.v15m.v15land:not(.agnv):not(.agtype) #agMenu#agMenu{top:66px;bottom:auto!important;max-height:calc(100vh - 82px)!important}   /* 橫拿時膠囊是直的，用它的高度當底邊會把選單切掉一半 */
+  html.ln.lnS body.v15m #v15kb#v15kb #agPlus#agPlus#agPlus{pointer-events:none}
   html.ln.lnGo body.v15m:not(.agnv):not(.agtype):not(.v15land) #v15kb#v15kb #vbtn#vbtn#vbtn{flex:none!important;width:148px!important;height:52px!important;border-radius:26px!important}
   html.ln.lnGo body.v15m.v15land:not(.agnv):not(.agtype) #v15kb#v15kb #vbtn#vbtn#vbtn{flex:none!important;width:52px!important;height:96px!important;border-radius:26px!important}
   @media(prefers-reduced-motion:reduce){html.ln body :is(#vbtn#vbtn#vbtn#vbtn,#mxKb,#mxMicP,#cvBar,#nttBtn#nttBtn,#v15kb,#agPlus){transition:none!important}}`;
@@ -20888,7 +20894,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   const shut = () => setTimeout(() => { const p = inBar(); if (!p || phone()) return; back(); away = [run(p, [{ clipPath: open, opacity: 1, scale: 1, translate: '0 0' }, { clipPath: cap(p), opacity: 1, scale: 1, translate: '0 0' }], { duration: 230, fill: 'forwards' })]; setTimeout(back, 900); }, 0);
   addEventListener('click', e => { if (!e.target.closest) return; if (e.target.closest('#mxKb')) gather(); else if (e.target.closest('.mxVoice') && quiet()) shut(); }, true);
   let q0 = quiet();
-  const mode = () => { const q = quiet(); if (q === q0) return; q0 = q; const old = plus(); back(); LN.tick(); if (phone()) return; fly(old);
+  const mode = () => { const q = quiet(); if (q === q0) return; q0 = q; const old = plus(); back(); LN.tick(); if (phone()) return; run($('cvBar'), [{ opacity: 0, translate: q ? '0 -8px' : '0 8px' }, { opacity: 0, translate: q ? '0 -8px' : '0 8px', offset: .3 }, {}], { duration: 420 }); fly(old);
     if (q) { const p = inBar(); p && run(p, [{ clipPath: cap(p) }, { clipPath: open }], { duration: 420 }); }
     else { follow(); const v = $('vbtn'), o = v && v.offsetParent, x = o ? o.getBoundingClientRect().left + v.offsetLeft + v.offsetWidth / 2 : innerWidth / 2; [$('mxKb'), $('mxMicP')].filter(box).forEach(e => run(e, [{ translate: mid(e, x) * .8 + 'px 0', scale: .6, opacity: 0 }, { opacity: 1, offset: .4 }, {}], { duration: 380 })); } };
 
