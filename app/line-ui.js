@@ -156,7 +156,7 @@
   #lnRt button.did i{background:currentColor}#lnRt button.now i{width:13px;height:13px;border-color:var(--ln);background:var(--ln)}
   #lnRt button s{text-decoration:none;overflow:hidden;text-overflow:ellipsis}
   #lnRt u{flex:1 1 12px;min-width:8px;height:2px;border-radius:2px;background:currentColor;opacity:.16}#lnRt u.did{opacity:.7}
-  body.v15m #lnRt button:not(.now) s{display:none}
+  body.v15m #lnRt button:not(.now) s{display:none}#lnRt.few button:not(.now) s{display:none}#lnRt.few button:not(.now){flex:none;padding:0 6px;margin-inline:-6px}   /* 每站只剩一兩個字時不如不寫：只留點，寫出現在這一站 */
   #lnRt button:focus-visible,#lnAct button:focus-visible,#lnBack:focus-visible{outline:2px solid var(--ln);outline-offset:2px;border-radius:10px}
   /* 上課時「家教模式」縮成只有圖示，把左邊的線讓給節點 */
   html.ln body #nttBtn#nttBtn{height:44px;border-radius:22px}html.ln body:not(.v15m):not(.u2home) #nttBtn{width:44px!important;padding:0 13px!important}
@@ -167,7 +167,7 @@
   html.lnPq body.v15m.quiet:not(.agnv) #qPanel#qPanel#qPanel{opacity:1!important}   /* 老師講話時整塊變淡，看起來像不能按 */
   html.lnPq body.v15m.quiet:not(.agnv) #qPanel#qPanel#qPanel:not(.moved){bottom:calc(var(--v15sb,0px) + 14px)!important}
   html.lnPq body.v15m.quiet:not(.agnv) #v15kb#v15kb#v15kb{left:var(--lnPx)!important;top:var(--lnPy)!important;right:auto!important;bottom:auto!important;width:44px!important;height:44px!important;min-height:0!important;padding:0!important;translate:none!important;transform:none!important;background:none!important;border:0!important;box-shadow:none!important}
-  html.lnPq body.v15m.quiet:not(.agnv) #v15kb#v15kb #agPlus#agPlus#agPlus{width:44px!important;height:44px!important;margin:0!important}
+  html.lnPq body.v15m.quiet:not(.agnv) #v15kb#v15kb#v15kb#v15kb #agPlus#agPlus#agPlus{width:44px!important;height:44px!important;max-width:44px!important;max-height:44px!important;margin:0!important}
   html.ln body.nt-split.quiet:not(.v15m) #cvBar#cvBar{right:78px!important}
   html.lnTight body:not(.v15m):not(.u2home) #nttBtn#nttBtn{opacity:0!important;pointer-events:none!important}
   html.ln body:not(.v15m):not(.u2home) #nttBtn#nttBtn{top:calc(var(--lnLY,0px) - 22px);bottom:auto}
@@ -180,6 +180,8 @@
   .lnPic{position:relative;overflow:hidden;display:block;flex:none;border-radius:10px;background:var(--pane,#fff);box-shadow:inset 0 0 0 1px var(--line,rgba(127,127,127,.25))}
   .lnPic iframe{color-scheme:light;position:absolute;left:0;top:0;border:0;transform-origin:0 0;pointer-events:none}
   #lnRc .lnPic{width:54px;height:34px}#lnRc .lnPic::after,.lnTh .lnPic::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--line,rgba(127,127,127,.25))}
+  /* 「對話」從按鍵下面打開（原本在畫面右下，離按鍵很遠，還蓋到打字列） */
+  html.ln body.ui2.ui2:not(.v15m) #cvPanel#cvPanel{top:66px!important;bottom:auto!important;right:76px!important;width:min(380px,calc(100vw - 100px));max-height:min(560px,calc(100dvh - 96px))!important;z-index:24;transform:translateY(-10px) scale(.96);transform-origin:72% 0}html.ln body.ui2.ui2:not(.v15m) #cvPanel#cvPanel.show{transform:none}
   #lnTr{position:fixed;z-index:23;box-sizing:border-box;display:flex;gap:10px;padding:12px;border-radius:22px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;background:var(--pane,#fff);border:1px solid var(--line,rgba(127,127,127,.25));box-shadow:0 18px 40px -18px rgba(0,0,0,.4);opacity:0;visibility:hidden;translate:0 10px;scale:.98;transform-origin:0 100%;transition:opacity .2s ease,translate .3s cubic-bezier(.2,.8,.2,1),scale .3s cubic-bezier(.2,.8,.2,1),visibility 0s linear .2s}
   #lnTr.on{opacity:1;visibility:visible;translate:0 0;scale:1;transition:opacity .2s ease,translate .3s cubic-bezier(.2,.8,.2,1),scale .3s cubic-bezier(.2,.8,.2,1)}#lnTr::-webkit-scrollbar{display:none}
   html.gd #lnTr{background:var(--gdG);border-color:var(--gdE);box-shadow:var(--gdGs);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5)}
@@ -360,14 +362,14 @@
   if (shell) try { shell.addEventListener('pointerdown', () => { wake(); more(false); }, true); shell.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') wake(); }, true); } catch (e) {}
 
   /* ---------- 路線（讀 #sbOutline 的內容，外觀換成一條線上的站） ---------- */
-  const rt = el('div', 'lnRt'); B.append(rt); let rtK = '', rtNm = '', rtN = 0;
+  const rt = el('div', 'lnRt'); B.append(rt); let rtK = '', rtNm = '', rtN = 0, rtW = 0;
   function route() {
     const o = $('sbOutline'), ov = $('sbOv'); const dots = o ? [...o.querySelectorAll('span[title]')] : []; const on = lesson() && dots.length > 0;
     H.classList.toggle('lnRaw', !!o && !dots.length); rt.classList.toggle('on', on); if (!on) return;
     const now = dots.findIndex(d => d.style.width === '18px'), names = dots.map(d => d.title), r = $('board').getBoundingClientRect(), k = names.join('|') + now;
-    rt.style.left = r.left + 'px'; rt.style.top = r.top + 'px'; rt.style.width = r.width + 'px'; if (k === rtK) return; if (now < 0 && rtK && ++rtN < 3) return; rtN = 0; rtK = k;
-    const cur = now < 0 ? names.length : now, nk = names.join('|'), cls = i => i < cur ? 'did' : i === cur ? 'now' : ''; if (nk === rtNm) { rt.querySelectorAll('button').forEach((b, i) => { b.className = cls(i); }); rt.querySelectorAll('u').forEach((u, i) => { u.className = i < cur ? 'did' : ''; }); return; } rtNm = nk; rt.textContent = '';   /* 同一條路線只換狀態，不重做（重做會閃一下，節點也沒有過渡） */
-    names.forEach((n, i) => { if (i) { const u = el('u'); if (i <= cur) u.className = 'did'; rt.append(u); } const b = el('button'); b.type = 'button'; b.className = i < cur ? 'did' : i === cur ? 'now' : ''; b.title = n; const s = el('s'); s.textContent = n; b.append(el('i'), s); b.onclick = () => { if (!b.classList.contains('now')) say('我想跳到第 ' + (i + 1) + ' 節「' + n + '」。'); }; rt.append(b); });
+    rt.style.left = r.left + 'px'; rt.style.top = r.top + 'px'; rt.style.width = r.width + 'px'; const few = () => { rtW = Math.round(r.width); rt.classList.remove('few'); rt.classList.toggle('few', [...rt.querySelectorAll('button:not(.now) s')].some(e => e.offsetWidth && e.scrollWidth > e.clientWidth + 1 && e.clientWidth < 72)); }; if (rtW !== Math.round(r.width) && k === rtK) few(); if (k === rtK) return; if (now < 0 && rtK && ++rtN < 3) return; rtN = 0; rtK = k;
+    const cur = now < 0 ? names.length : now, nk = names.join('|'), cls = i => i < cur ? 'did' : i === cur ? 'now' : ''; if (nk === rtNm) { rt.querySelectorAll('button').forEach((b, i) => { b.className = cls(i); }); rt.querySelectorAll('u').forEach((u, i) => { u.className = i < cur ? 'did' : ''; }); few(); return; } rtNm = nk; rt.textContent = '';   /* 同一條路線只換狀態，不重做（重做會閃一下，節點也沒有過渡） */
+    names.forEach((n, i) => { if (i) { const u = el('u'); if (i <= cur) u.className = 'did'; rt.append(u); } const b = el('button'); b.type = 'button'; b.className = i < cur ? 'did' : i === cur ? 'now' : ''; b.title = n; const s = el('s'); s.textContent = n; b.append(el('i'), s); b.onclick = () => { if (!b.classList.contains('now')) say('我想跳到第 ' + (i + 1) + ' 節「' + n + '」。'); }; rt.append(b); }); few();
   }
 
   /* ---------- 回看：每張圖留一份靜態快照（複製分鏡畫面，不花 AI） ---------- */
@@ -399,6 +401,7 @@
     const m = rc.getBoundingClientRect(), x = phone() ? 10 : m.left; tr.style.cssText = `left:${x}px;bottom:${HH - m.top + 10}px;max-width:${W - x - (phone() ? 10 : 24)}px`; requestAnimationFrame(() => { tr.scrollLeft = 1e5; }); }
   const mark = () => [...tr.children].forEach((b, i) => b.classList.toggle('sel', i === sel));
   rc.onclick = () => tray(!trOn());
+  addEventListener('pointerdown', e => { const p = $('cvPanel'); if (p && p.classList.contains('show') && $('cvBtn') && !(e.target.closest && e.target.closest('#cvPanel,#cvBar,#cvTip,#clov,#catDel,[role=dialog]'))) $('cvBtn').click(); }, true);   /* 對話清單：點外面就收起來（平板上沒有叉） */
   addEventListener('pointerdown', e => { if (trOn() && !(e.target.closest && e.target.closest('#lnTr,#lnRc,#lnBack'))) tray(false); }, true);
   let rcK = '';
   function knots() { const L = past(), n = L.length, on = lesson() && n > 0; { const p = B.classList.contains('quiet') && !phone() && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth); H.classList.toggle('lnTight', !!p && p.getBoundingClientRect().left < 72); } rc.classList.toggle('on', on); if (!on) { rcK = ''; tray(false); return; }
