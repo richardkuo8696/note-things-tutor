@@ -289,7 +289,7 @@
       const yE = top + n * gap; const d = (n % 2) ? -1 : 1; const q = Math.min(24, Math.max(8, m.top - 6 - yE)); pts.push([mx - d * q, yE]); arc(mx - d * q, yE + q, q, -Math.PI / 2, d > 0 ? 0 : -Math.PI).forEach(p => pts.push(p)); pts.push([mx, m.top + 2]);
     } else {
       const bd = $('board') && $('board').getBoundingClientRect(), x0 = land ? 60 : Math.max(100, bd ? bd.left : 110), xE = land ? m.left - 20 : W - Math.max(190, W * .15), low = !land && HH < 620, yb = land ? HH * .62 : low ? Math.min(HH * .535, m.top - 128) : HH * .535, gh = land ? 90 : low ? clamp(yb - 122, 36, 110) : clamp(HH * .165, 90, 160), slot = (xE - x0) / Math.max(1, n);
-      h1.style.cssText = `left:${x0}px;top:${land ? 66 : low ? 76 : Math.max(86, yb - gh - Math.min(190, HH * .21))}px;font-size:${land || low ? 28 : clamp(W * .044, 36, 60)}px`;
+      h1.style.cssText = `left:${x0}px;top:${land ? (parent !== window ? 74 : 66) : low ? 76 : Math.max(86, yb - gh - Math.min(190, HH * .21))}px;font-size:${land || low ? 28 : clamp(W * .044, 36, 60)}px`;
       pts.push([x0, yb]);
       its.forEach((it, i) => { const gw = Math.min(slot * .84, gh * A[it.kind]), s = x0 + slot * i + (slot - gw) / 2, g = G[it.kind](), a = pts.length; pts.push([s, yb]); g.forEach(p => pts.push([s + p[0] * gw, yb + p[1] * gh])); dot1(it.kind, i, v => s + v * gw, yb, gh); marks.push([a, pts.length - 1]); it.box = [x0 + slot * i + 8, yb - gh, slot - 16, gh + 76]; });
       if (land) { pts.push([xE - 30, yb]); const y1 = m.top + m.height / 2; seq(20, t => pts.push([mix(xE - 30, m.left + 2, t), mix(yb, y1, ease(t))])); }
