@@ -174,7 +174,7 @@
 
   const names = d => [...new Set(Object.entries(d.v).filter(([, q]) => q[4] == null || q[3].length).flatMap(([k, q]) => [k].concat(q[3] || [])))], LISTY = ['items', 'steps', 'src', 'text', 'points', 'rows', 'bars', 'lines', 'cols', 'parts', 'nodes', 'curves', 'charges'];
   const wantsList = p => LISTY.some(k => Array.isArray(p[k]) ? p[k].length : typeof p[k] === 'string' && p[k].trim());
-  const words = p => { const g = SB.guessKind && SB.guessKind({ ...p, kind: 'x_' + p.kind }); if (g && R[g.kind]) return R[g.kind](g); throw new Error('不是計算題'); };
+  const words = p => { const g = !p.__guessed && SB.guessKind && SB.guessKind({ ...p, kind: 'x_' + p.kind }); if (g && R[g.kind] && g.kind !== p.kind) return R[g.kind]({ ...g, __guessed: 1 });   /* 只猜一次：猜回自己會一直繞，整個畫面卡死（5 ÷ 0） */ throw new Error('不是計算題'); };
   Object.entries(NM).forEach(([n, id]) => { if (R[n]) return; const d = D[id]; R[n] = p => { const q = run(d, p); if (!q.given.length && wantsList(p)) return words(p); return calc(d, p); }; if (SB.pname) SB.pname(n, names(d)); });
   /* 名字已經有人用、但給的是這種數字時，改走公式 */
   const take = (k, id, test) => { const g = R[k], d = D[id]; if (!g || !d) return; if (SB.pname) SB.pname(k, names(d)); R[k] = p => test(p || {}) ? calc(d, p) : g(p); }, H = (p, ...k) => k.every(x => p[x] != null && typeof p[x] !== 'object');
