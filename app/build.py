@@ -65,6 +65,8 @@ def late_mathjax(h):
     h = rep(h, "const mjReady=(async()=>{try{\n", "let mjGo;const mjNow=()=>{if(mjGo){mjGo();mjGo=null;}};const mjReady=(async()=>{try{\n  await new Promise(ok=>{mjGo=ok;const t0=Date.now(),"
             "f=()=>{if(!mjGo)return;const boot=document.documentElement.classList.contains('ntBoot')||document.readyState==='loading';"
             "if(boot&&Date.now()-t0<9000)return setTimeout(f,250);(window.requestIdleCallback||(g=>setTimeout(g,1)))(mjNow,{timeout:4000});};setTimeout(f,1500);});\n", 'app MathJax 晚點載')
+    # 拍照少按一下：「＋」原本要先點「拍照或上傳」才看得到拍照、相簿、檔案 → 三個直接列出來，不用再進第二層
+    h = rep(h, "const cam=bar('拍照或上傳');if(cam)it.push(['cam',cam.innerHTML,'拍照或上傳']);", "if(bar('拍照或上傳'))document.querySelectorAll('#v15sheet button[data-u]').forEach(b=>{const sv=b.querySelector('svg');it.push(['u:'+b.dataset.u,sv?sv.outerHTML:'',b.textContent.trim()]);});", 'app 手機選單 拍照少一層')
     h = rep(h, "try{await mjReady;}catch(e){}box.querySelectorAll('.mjs')", "try{mjNow();await mjReady;}catch(e){}box.querySelectorAll('.mjs')", 'app MathJax 等不及就載')
     return h
 
@@ -214,6 +216,8 @@ n = rep(n, "var S0 = SAMPLE[id], plan =", "var S0 = SAMPLE[id]; if (!S0) return 
 n = rep(n, '看九款預覽', '看預覽', 'app 講義排版 字')
 # 文字方塊打字時看不到字：字色跟著 App 深淺走，但紙不會跟著變深（深色 App＋白紙＝白字）。改成看這一頁的紙色，跟畫到紙上的規則一樣
 n = rep(n, 'ta.id = "nqTxEd"; ta.value = fresh ? "" : b.text;', 'ta.id = "nqTxEd"; { const m = /^#?([\\da-f]{2})([\\da-f]{2})([\\da-f]{2})/i.exec(pg.paper?.color || "#fff"), dk = m && 0.3 * parseInt(m[1], 16) + 0.59 * parseInt(m[2], 16) + 0.11 * parseInt(m[3], 16) < 128; ta.style.color = dk ? "#ececf0" : "#26262b"; } ta.value = fresh ? "" : b.text;', 'app 文字方塊字色')
+# 輸入列只寫你要做的事，不寫模型名
+n = rep(n, '`問 Claude（直接送出：解圈選的題目）`:`問 Claude（直接送出：解這一頁）`:`問 Claude`', '`問圈起來的這題`:`問這一頁`:`問老師`', 'app 筆記輸入列')
 open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(root_vars.hold(root_vars.early_keyframes(n)))
 
 # 手機正式版（tw.richard.v15，android-v15 外殼的 assets/index.html）：MIX A 原樣＋老師聲音走媒體音量

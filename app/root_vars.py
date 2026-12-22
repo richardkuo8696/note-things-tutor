@@ -172,5 +172,7 @@ def early_keyframes(h):
 
 
 def hold(h):
-    i = h.index('<head>') + 6
-    return h[:i] + HOLD + h[i:]
+    # 整頁解析完之前瀏覽器不要畫這一頁（反正 boot.js 蓋著）：不然每載幾支程式就替還沒排好的畫面重算一次樣式。
+    # 不支援 rel=expect 的舊版 WebView 會直接忽略這行。
+    i, j = h.index('<head>') + 6, h.rindex('</body>')
+    return h[:i] + '<link rel="expect" href="#ntEnd" blocking="render">' + HOLD + h[i:j] + '<i id="ntEnd" hidden></i>' + h[j:]
