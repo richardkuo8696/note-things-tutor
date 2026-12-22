@@ -55,7 +55,7 @@ const TXT = [
   [{ kind: 'doppler', v: 34, f: 1000 }, ['1111.1 Hz', '909.1 Hz']], [{ kind: 'doppler', v: 340, vs: 85, f: 300 }, ['400 Hz（變高）', '240 Hz（變低）']],
   [{ kind: 'gas', n: 1, T: 300, V: 10 }, ['2.463 atm']],
   [{ kind: 'decay', half: 5, n0: 100 }, ['t ＝ 5：剩 50', 't ＝ 10：剩 25']],
-  [{ kind: 'interference', d: .1, lambda: 500, L: 1 }, ['= 5 mm']], [{ kind: 'interference', d: .25, lambda: 633, L: 2 }, ['5.06 mm']],
+  [{ kind: 'interference', d: .1, lambda: 500, L: 1 }, ['＝ 5 mm']], [{ kind: 'interference', d: .25, lambda: 633, L: 2 }, ['5.06 mm']],
   [{ kind: 'titration', Ca: .1, Va: 25, Cb: .1 }, ['當量點 25 mL，pH 7']],
   [{ kind: 'buoyancy', rho: 600, V: .001 }, ['浸入 60%', '5.88 N']], [{ kind: 'buoyancy', rho: 7800, V: .001 }, ['9.8 N', '66.6 N', '沉到底']],
   [{ kind: 'bernoulli', d1: 4, d2: 2, v1: 1 }, ['＝ 4 m/s', '−7.5 kPa']], [{ kind: 'bernoulli', d1: 4, d2: 2, v1: 1, P1: 150000 }, ['142.5 kPa']],
