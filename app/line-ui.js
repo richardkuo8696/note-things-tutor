@@ -451,7 +451,7 @@
   sy.children[0].onclick = () => say('我看不懂這裡，換更簡單的方式再講一次。'); sy.children[1].onclick = () => say('請講慢一點。');
   /* 下課後：以前畫面停在最後一張圖，找不到回首頁的路 → 同一個位置換成「課堂重點」「換題目」 */
   sy.children[2].onclick = () => { const b = [...document.querySelectorAll('#rail button')].find(b => /筆記/.test(b.title || b.getAttribute('aria-label') || '')); if (b) b.click(); };
-  let sent = false; const goHome = () => { const o = $('sbOv'), i = $('idle'); if (!o || !i || live()) return; if (zoomed) unzoom(); hide(); P = null; geoK = ''; o.style.display = 'none'; if (i.classList.contains('off')) { i.classList.remove('off'); sent = true; } try { window.__u2home(); } catch (e) {} tick(); };
+  let sent = false; const goHome = () => { const o = $('sbOv'), i = $('idle'); if (!o || !i || live()) return; if (zoomed) unzoom(); hide(); P = null; geoK = ''; { const c = document.querySelector('#inkBar button[data-t=clear]'); if (c) c.click(); } o.style.display = 'none'; if (i.classList.contains('off')) { i.classList.remove('off'); sent = true; } try { window.__u2home(); } catch (e) {} tick(); };
   sy.children[3].onclick = goHome;
   let zoomed = null; const act = el('div', 'lnAct', '<button type="button" class="lnPill">看不懂</button><button type="button" class="lnPill w">換個畫法</button><button type="button" class="lnPill w">縮回</button>'); B.append(act);
   function panelAt(x, y) { const f = eng(); if (!f || !lesson()) return null; const r = f.getBoundingClientRect(), k = r.width / f.offsetWidth; if (!k) return null; let best = null;
@@ -500,7 +500,7 @@
     const L = lesson(), s = [B.dataset.ux, L, B.dataset.theme, H.dataset.u2look, ho].join(); if (s !== sk) { sk = s; colors(); kick(); }
     try { watch(); } catch (e) { console.warn('[line] snap', e); } route(); knots();
     const sv = !!($('solveBar') && $('solveBar').classList.contains('on')); H.classList.toggle('lnSv', sv);
-    { const done = !!L && !live() && !B.classList.contains('quiet') && !['conn', 'think'].includes(B.dataset.ux); sy.classList.toggle('done', done); }
+    { const q = B.classList.contains('quiet'), e = $('qEnd'), done = !!L && !live() && (!q || !!e && getComputedStyle(e).display === 'none') && !['conn', 'think'].includes(B.dataset.ux); sy.classList.toggle('done', done); }
     sy.classList.toggle('on', !!L && sel < 0 && !B.classList.contains('agmenu') && !sv && !($('upPill') && $('upPill').classList.contains('show')));
     { const h = home.querySelector('h1'), t = headline(); if (h.textContent !== t && !h.classList.contains('sw')) { h.classList.add('sw'); setTimeout(() => { const n = headline(); h.textContent = n; h.classList.toggle('long', n.length > 12); h.classList.remove('sw'); }, 200); } }
     if (!L || !live() || panelOpen() || penOn() || sel >= 0) { if (!zoomed) quietSet(false); if (!L) tUse = performance.now(); } else if (performance.now() - tUse > 4200) quietSet(true);
