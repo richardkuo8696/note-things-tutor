@@ -8,6 +8,7 @@
   const app = !!window.NativePocket || /; wv\)/.test(navigator.userAgent);
   const css = document.createElement('style'); css.id = 'lnTellCss'; css.textContent = `
   html.ln #btToast#btToast{display:none!important}
+  html.ln body:has(#lnTell.on) :is(#gst,#triThink){opacity:0!important}
   #lnTell{position:fixed;z-index:60;left:50%;bottom:var(--tlB,150px);width:min(440px,calc(100vw - 32px));box-sizing:border-box;padding:20px;border-radius:28px;display:grid;grid-template-columns:44px 1fr;gap:4px 14px;background:var(--gdPan,var(--pane,#fff));color:var(--gdInk,var(--ink,#111));box-shadow:var(--gdPanS,0 20px 60px -20px rgba(0,0,0,.4));translate:-50% 14px;scale:.97;opacity:0;visibility:hidden;transition:opacity .24s ease,translate .42s cubic-bezier(.2,.9,.25,1),scale .42s cubic-bezier(.2,.9,.25,1),visibility 0s .3s}
   #lnTell.on{translate:-50% 0;scale:1;opacity:1;visibility:visible;transition-delay:0s}
   #lnTell .ic{grid-row:1/3;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--gdF,rgba(0,0,0,.05));color:var(--ln,currentColor)}#lnTell .ic svg{width:22px;height:22px}
@@ -43,15 +44,18 @@
     slow: () => show('slow', 'net', '連線不太穩', '正在重新連線，等一下就好。', [], 4500),
     cap: () => show('cap', 'time', '今天的語音時間用完了', '還是可以打字問老師，明天就能再用說的。', S(['知道了'], typeB(1))),
     login: () => show('login', 'bad', '登入過期了', '重新登入後就能接著上課，學過的內容都還在。', [['知道了'], ['重新登入', () => { try { top.location.reload(); } catch (e) { location.reload(); } }, 1]]),
+    full: () => show('full', 'time', '老師現在有點忙', '等幾秒，再說一次剛才那句。', [], 7000),
     err: () => show('err', 'bad', '剛才那一步沒有成功', '再說一次，或換個方式問問看。', [], 5000)
   };
   function read(s) {
     s = String(s || ''); if (!s) return;
     if (/麥克風被拒|NotAllowed|Permission/.test(s)) return T.mic(); if (/別的程式占用|NotReadable/.test(s)) return T.busy(); if (/麥克風打不開/.test(s)) return /NotFound/.test(s) ? T.none() : T.busy();
     if (/每日語音上限|額度|用完/.test(s)) return T.cap(); if (/登入|401|金鑰|通行密碼/.test(s)) return T.login();
+    if (/429|529|overload|錯誤 ?5\d\d/i.test(s)) return T.full();
     if (navigator.onLine === false) return live() ? T.drop() : T.net(); if (/重新連線|連不上|關閉|逾時|網路|timeout|fetch|Network|聽寫|念稿|50\d|529|overload/i.test(s)) return T.slow();
     T.err();
   }
+  window.__lnTell = read; /* mixa/server.js 斷線重送時用 */
   const see = (id, f) => { const e = $(id); if (!e) return setTimeout(() => see(id, f), 1500); new MutationObserver(() => f(e.textContent)).observe(e, { childList: true, characterData: true, subtree: true }); };
   see('hint', s => { if (/麥克風(被|打不開)|連不上|重新連線/.test(s)) read(s); }); see('btToast', read);
 
