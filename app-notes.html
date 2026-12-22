@@ -7169,6 +7169,8 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
     };
     /* 設定裡的排版預覽：九款各用一科示範（12/20 Richard：國文、英文、微積分、電學、化學、物理、哲學、歷史…） */
     var SAMPLE = {
+      book: { t: '電子學・二極體', s: ['只讓電流走一邊', '導通電壓', '半波整流', '全波整流'], m:
+        '# 二極體\n> 從「電流的單行道」爬到「把交流電變成直流電」\n## 第 1 階　只讓電流走一邊\n[觀察]\n把電池反過來接，燈泡照樣亮；中間串一顆二極體再反接，燈泡就不亮了。\n[/]\n[定義]\n**二極體 (Diode)**：只讓電流從陽極流向陰極的元件。順向時導通，反向時幾乎沒有電流。\n[/]\n[例題] 5 V 電源串一顆矽二極體和 1 kΩ 電阻，電流是多少？\n1. 順向導通，二極體壓降約 $0.7$ V\n2. 電阻上的電壓：$5-0.7=4.3$ V\n3. $I=\\frac{4.3}{1000}=4.3$ mA\n[/]\n[注意]\n先判斷是順向還是反向；反向時電流當作 0，不能再減 0.7 V。\n[/]\n?3 電源改成 12 V，電流變成多少？' },
       emt: { t: '電學・節點電壓法', s: ['節點與參考點', '用 KCL 列方程式', '解聯立', '加入電壓源'], m:
         '# 節點電壓法\n> 從「會用 KCL」爬到「任何電路都能一次列完方程式」\n## 第 1 階　節點與參考點\n[觀察]\n導線連在一起的地方電壓都一樣，所以整塊導線可以當成「一個點」。\n[/]\n[定義]\n**節點電壓**：某個節點相對於參考點的電壓，寫成 $v_1, v_2$。**參考點**：自己選一個節點當 0 V。\n[/]\n[例題] 兩個節點、三個電阻，列出節點 1 的方程式。\n1. 每條支路都寫「流出」：$\\frac{v_1}{4}+\\frac{v_1-v_2}{2}=2$\n2. 整理：$3v_1-2v_2=8$\n[/]\n[注意]\n一律寫流出，就不用先猜方向；算出負號代表其實是流進。\n[/]\n?3 把 2 Ω 換成 4 Ω，重新列出節點 1 的方程式。' },
       card: { t: '生物・細胞呼吸', s: ['葡萄糖拆開', '糖解作用', '克氏循環', '電子傳遞鏈'], m:
@@ -7338,7 +7340,7 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
     var prevCache = {};
     var preview = function (id) {
       if (prevCache[id]) return prevCache[id];
-      var S0 = SAMPLE[id], plan = { start: '', noLad: 1, steps: S0.s.map(function (t, i) { return { k: i + 1, title: t }; }) };
+      var S0 = SAMPLE[id]; if (!S0) return Promise.reject(new Error('no sample')); var plan = { start: '', noLad: 1, steps: S0.s.map(function (t, i) { return { k: i + 1, title: t }; }) };
       return (prevCache[id] = layout(fromMark(S0.m), S0.t, null, plan, { lay: id, first: true, scale: 1 }).then(function (r) { return URL.createObjectURL(r.jpgs[0]); }).catch(function (e) { delete prevCache[id]; throw e; }));
     };
 
@@ -7568,7 +7570,7 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
       var S = getSet();
       el.innerHTML = '<div class="hoSheet" role="dialog" aria-label="一鍵生成學習講義設定"><div class="hoTop"><h2>一鍵生成學習講義設定</h2></div>' +
         '<label class="hoL">預設形式（可複選）</label><div class="hoChips">' + OPTS.map(function (o) { return '<button type="button" data-o="' + o.k + '" class="' + (S.opts.indexOf(o.k) >= 0 ? 'on' : '') + '"><b>' + o.n + '</b><small>' + o.d + '</small></button>'; }).join('') + '</div>' +
-        '<label class="hoL">排版</label><button type="button" class="hoLayB" id="hoLayB"><span class="hoSw" id="hoLaySw"></span><b id="hoLayN"></b><span class="hoSub">看九款預覽</span><i></i></button>' +
+        '<label class="hoL">排版</label><button type="button" class="hoLayB" id="hoLayB"><span class="hoSw" id="hoLaySw"></span><b id="hoLayN"></b><span class="hoSub">看預覽</span><i></i></button>' +
         '<label class="hoL">講義提示詞（每次生成都會帶上）</label><textarea id="hoSetP" rows="6" placeholder="寫你要的講義風格與特色，例如：&#10;- 每節開頭先用生活例子&#10;- 公式旁邊寫一句白話解釋&#10;- 題目偏考試題型、配分標出來">' + esc(S.prompt) + '</textarea>' +
         (lastPdf ? '<button type="button" class="nfBtn" id="hoDl">' + IC.save + '<span>下載上一份講義 PDF</span></button>' : '') +
         '<div class="nfRow"><button type="button" class="nfBtn" data-x>取消</button><button type="button" class="nfBtn pri" id="hoSave">儲存</button></div></div>';
@@ -8691,6 +8693,9 @@ document.addEventListener('click', function (e) {
   ${F} #nfList .dvHero :is(h3,p){text-wrap:balance}
   /* AI 整理 */
   html.gd:not(.gdK) body:has(section[aria-label="AI 整理"]) #ntFiles#ntFiles{opacity:1!important}   /* 原本會半透明，後面的深色桌面透上來變一片灰 */
+  @media(min-width:700px){html.gd #ntHo .hoPick.hoPick{inset:76px 16px 16px}}   /* 選排版：返回鍵原本被左上的切換鍵蓋住，按不到 */
+  @media(min-width:700px) and (orientation:portrait){html.gd #ntHo .hoPick.hoPick{bottom:auto;max-height:calc(100% - 92px)}html.gd #ntHo .hoPkBig.hoPkBig img{flex:0 1 auto;width:100%;height:auto}}
+  html.gd #ntHo .hoPick.hoPick{border-radius:28px;background:var(--gdPan);box-shadow:var(--gdPanS)}html.gd #ntHo .hoPkGrid.hoPkGrid button.on{box-shadow:inset 0 0 0 2px var(--gdLn);background:var(--gdF)}html.gd #ntHo .hoPkTop.hoPkTop .nfBtn.ico{width:44px;height:44px}html.gd #ntHo .hoPkTop.hoPkTop .nfBtn.pri{min-height:44px}
   html.gd div:has(>section[aria-label="AI 整理"]){background:var(--gdVeil)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   html.gd section[aria-label="AI 整理"]{background:var(--gdPan)!important;border:0!important;border-radius:28px!important;box-shadow:var(--gdPanS)!important;color:var(--gdInk)!important}html.gd section[aria-label="AI 整理"]::before,html.gd section[aria-label="AI 整理"]::after{display:none!important}
   html.gd section[aria-label="AI 整理"] ._stats_r2n8g_91>span{background:var(--gdF)!important;border:0!important;border-radius:20px!important}
