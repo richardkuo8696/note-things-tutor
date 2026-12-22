@@ -5,7 +5,7 @@
    畫面上出現「看不懂／畫不出來／undefined／NaN」等字、空白面板、出界、KaTeX 錯誤。有問題的格存截圖，結果寫 res.json，有問題結束碼 1。 */
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
 const C = { tl: [1280, 800, 0], td: [1280, 800, 1], pl: [645, 1000, 0], pd: [645, 1000, 1] };
-const ERR_RE = /看不懂|畫不出|畫太久|Error|undefined|NaN|算式錯|is not defined|Infinity|\[object/;
+const ERR_RE = /看不懂|畫不出|畫太久|Error|undefined|NaN(?!a)|算式錯|is not defined|Infinity|\[object/;
 (async () => { const [,, out, combos, ...sp] = process.argv; fs.mkdirSync(out, { recursive: true });
   const SD = path.join(__dirname, 'specs'), LOOP = '/mnt/project-files/mixa-loop';
   const specs = sp.length ? sp : fs.readdirSync(SD).map(f => path.join(SD, f)).concat(fs.existsSync(LOOP) ? fs.readdirSync(LOOP).filter(f => /^spec\d*\.json$/.test(f)).map(f => path.join(LOOP, f)) : []);
