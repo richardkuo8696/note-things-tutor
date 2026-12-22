@@ -198,7 +198,8 @@
   }
   /* 換大小後，筆記自己還會依寬度比例縮放一次鏡頭（並排來回切時頁首會空一截或被蓋住）：等它做完，回到原本那一頁的頁首 */
   let sT = [], pgI = 0; const stop = () => { sT.forEach(clearTimeout); sT = []; }; addEventListener('pointerdown', stop, true); addEventListener('wheel', stop, { capture: true, passive: true });
-  function settle() { stop(); const i = pgI; sT = [250, 700, 1300].map((t, j) => setTimeout(() => { const e = ed(), z = e && e.r && e.r.slots[i]; if (z && Math.abs(e.cam.y + z.y * e.cam.scale - window.__nqTopY()) > 2) try { e.goToPage(i); } catch (x) {} if (j === 2) sT = []; }, t)); }
+  function settle() { stop(); const i = pgI; sT = [250, 700, 1300, 1900].map((t, j) => setTimeout(() => { const e = ed(), z = e && e.r && e.r.slots[i]; if (z && Math.abs(e.cam.x - innerWidth / 2) > 3) try { e.fitWidth(); } catch (x) {}   /* 很快進出並排：引擎會拿舊的寬度晚一步縮放，紙只剩半邊 */
+    if (z && Math.abs(e.cam.y + z.y * e.cam.scale - window.__nqTopY()) > 2) try { e.goToPage(i); } catch (x) {} if (j === 3) sT = []; }, t)); }
   const barH = () => H.classList.contains('lnV') ? (navR > 0 ? 64 : 4) : H.classList.contains('lnR2') ? 126 : 68;
   window.__nqTopY = () => H.classList.contains('lnN') ? barH() + 12 : 28;   /* 頁面從工具列下面開始；往上捲時從玻璃底下經過 */
 
@@ -289,6 +290,8 @@
 
   /* 手寫轉文字：對話裡不秀那一大串指令，轉好的字可以一下放回紙上（以前只能複製，再自己開文字方塊貼上） */
   const HWT = '請把圖中的手寫內容逐字轉成打字文字';
+  /* 一送出就換，不等下一次巡視（以前那串指令會先露出一秒多） */
+  { const go = () => { const f = window.__hnqAskSnip; if (!f || f.lnT) return !!f; const w = window.__hnqAskSnip = function (b, t) { if (String(t || '').startsWith(HWT)) { const t0 = performance.now(), k = () => { toTxt(); if (performance.now() - t0 < 2500) requestAnimationFrame(k); }; k(); } return f.apply(this, arguments); }; w.lnT = 1; return true; }; const iv = setInterval(() => { if (go()) clearInterval(iv); }, 500); }
   function toTxt() { let T; try { T = window.__hnqAsk.get(); } catch (e) { return; } if (!T || !T.turns || !T.turns.some(t => t.role === 'user' && t.text.startsWith(HWT))) return;
     const w = D.createTreeWalker(D.querySelector('section[class*="_thread_"]') || D.createElement('i'), 4); let x; const hit = []; while ((x = w.nextNode())) if (x.data.startsWith(HWT)) hit.push(x.parentElement);
     hit.forEach(e => { e.dataset.lnt = '把手寫的轉成文字'; });

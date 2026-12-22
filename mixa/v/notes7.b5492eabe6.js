@@ -199,7 +199,8 @@
   }
   /* 換大小後，筆記自己還會依寬度比例縮放一次鏡頭（並排來回切時頁首會空一截或被蓋住）：等它做完，回到原本那一頁的頁首 */
   let sT = [], pgI = 0; const stop = () => { sT.forEach(clearTimeout); sT = []; }; addEventListener('pointerdown', stop, true); addEventListener('wheel', stop, { capture: true, passive: true });
-  function settle() { stop(); const i = pgI; sT = [250, 700, 1300].map((t, j) => setTimeout(() => { const e = ed(), z = e && e.r && e.r.slots[i]; if (z && Math.abs(e.cam.y + z.y * e.cam.scale - window.__nqTopY()) > 2) try { e.goToPage(i); } catch (x) {} if (j === 2) sT = []; }, t)); }
+  function settle() { stop(); const i = pgI; sT = [250, 700, 1300, 1900].map((t, j) => setTimeout(() => { const e = ed(), z = e && e.r && e.r.slots[i]; if (z && Math.abs(e.cam.x - innerWidth / 2) > 3) try { e.fitWidth(); } catch (x) {}   /* 很快進出並排：引擎會拿舊的寬度晚一步縮放，紙只剩半邊 */
+    if (z && Math.abs(e.cam.y + z.y * e.cam.scale - window.__nqTopY()) > 2) try { e.goToPage(i); } catch (x) {} if (j === 3) sT = []; }, t)); }
   const barH = () => H.classList.contains('lnV') ? (navR > 0 ? 64 : 4) : H.classList.contains('lnR2') ? 126 : 68;
   window.__nqTopY = () => H.classList.contains('lnN') ? barH() + 12 : 28;   /* 頁面從工具列下面開始；往上捲時從玻璃底下經過 */
 
@@ -290,6 +291,8 @@
 
   /* 手寫轉文字：對話裡不秀那一大串指令，轉好的字可以一下放回紙上（以前只能複製，再自己開文字方塊貼上） */
   const HWT = '請把圖中的手寫內容逐字轉成打字文字';
+  /* 一送出就換，不等下一次巡視（以前那串指令會先露出一秒多） */
+  { const go = () => { const f = window.__hnqAskSnip; if (!f || f.lnT) return !!f; const w = window.__hnqAskSnip = function (b, t) { if (String(t || '').startsWith(HWT)) { const t0 = performance.now(), k = () => { toTxt(); if (performance.now() - t0 < 2500) requestAnimationFrame(k); }; k(); } return f.apply(this, arguments); }; w.lnT = 1; return true; }; const iv = setInterval(() => { if (go()) clearInterval(iv); }, 500); }
   function toTxt() { let T; try { T = window.__hnqAsk.get(); } catch (e) { return; } if (!T || !T.turns || !T.turns.some(t => t.role === 'user' && t.text.startsWith(HWT))) return;
     const w = D.createTreeWalker(D.querySelector('section._thread_l4mik_27') || D.createElement('i'), 4); let x; const hit = []; while ((x = w.nextNode())) if (x.data.startsWith(HWT)) hit.push(x.parentElement);
     hit.forEach(e => { e.dataset.lnt = '把手寫的轉成文字'; });
@@ -388,12 +391,15 @@
   html.gd section[aria-label="AI 整理"]{background:var(--gdPan)!important;border:0!important;border-radius:28px!important;box-shadow:var(--gdPanS)!important;color:var(--gdInk)!important}html.gd section[aria-label="AI 整理"]::before,html.gd section[aria-label="AI 整理"]::after{display:none!important}
   html.gd section[aria-label="AI 整理"] ._stats_r2n8g_91>span{background:var(--gdF)!important;border:0!important;border-radius:20px!important}
   html.gd section[aria-label="AI 整理"] .nqOrgR{min-height:44px}html.gd section[aria-label="AI 整理"] :is(._primary_1ryp0_46,._primary_1v79y_45,._primary_1yi4o_31,._primary_r2n8g_73){height:46px;padding:0 24px;border-radius:23px;background:var(--gdM)!important;color:var(--gdOn)!important;box-shadow:var(--gdMs)!important}
+  /* 黑板、紙本、深夜藍等風格沒有白金／黑金那組顏色：這幾塊共用的樣式改拿該風格自己的紙色、字色、重點色 */
+  html:not(.gd) :is(#ntFiles .lnStart,section[aria-label="AI 整理"],section._thread_l4mik_27){--gdP:color-mix(in srgb,var(--ink) 5%,var(--sheet,var(--v5bg,#888)));--gdPs:inset 0 0 0 1px var(--line),0 12px 26px -16px rgba(0,0,0,.4);--gdInk:var(--ink);--gdLn:var(--accent,var(--acc));--gdF:color-mix(in srgb,var(--accent,var(--acc)) 16%,transparent);--gdM:var(--accent,var(--acc));--gdMs:none;--gdOn:#fff}
+  section[aria-label="AI 整理"] :is(._error_l4mik_58,._error_nn30s_18,._error_r2n8g_29){background:var(--gdF)!important;color:var(--gdInk)!important;border-radius:16px!important;font-size:15px!important}
   html:not(.gd) #ntFiles#ntFiles{--scrim:color-mix(in srgb,var(--v5bg) 76%,transparent)}
-  ${F} #nfList .nfEmpty.lnE{margin:18px auto 0}${F} #nfList .nfEmpty.lnE .hoBar{display:none}
-  ${F} .lnStart{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;padding:22px 12px 8px;max-width:860px;animation:dvIn .45s cubic-bezier(.2,.8,.2,1) both}
-  ${F} .lnStart button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;gap:4px;padding:20px 22px;border-radius:24px;background:var(--gdP);box-shadow:var(--gdPs);color:var(--gdInk);transition:scale .16s}${F} .lnStart button:active{scale:.97}${F} .lnStart button:focus-visible{outline:2px solid var(--gdLn);outline-offset:3px}
-  ${F} .lnStart svg{width:96px;height:72px;margin:0 0 8px}${F} .lnStart .a3{stroke:var(--gdLn)}${F} .lnStart b{font-size:17px;font-weight:650}${F} .lnStart span{font-size:14px;color:var(--mut)}
-  @media(max-width:640px){${F} .lnStart{grid-template-columns:1fr;gap:10px;padding:16px 4px}${F} .lnStart button{display:grid;grid-template-columns:64px 1fr;column-gap:14px;padding:12px 16px;align-items:center}${F} .lnStart svg{width:64px;height:48px;margin:0;grid-row:1/3}${F} .lnStart b{align-self:end}${F} .lnStart span{align-self:start}}
+  #ntFiles#ntFiles #nfList .nfEmpty.lnE{margin:18px auto 0}#ntFiles#ntFiles #nfList .nfEmpty.lnE .hoBar{display:none}
+  #ntFiles#ntFiles .lnStart{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;padding:22px 12px 8px;max-width:860px;animation:dvIn .45s cubic-bezier(.2,.8,.2,1) both}
+  #ntFiles#ntFiles .lnStart button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;gap:4px;padding:20px 22px;border-radius:24px;background:var(--gdP);box-shadow:var(--gdPs);color:var(--gdInk);transition:scale .16s}#ntFiles#ntFiles .lnStart button:active{scale:.97}#ntFiles#ntFiles .lnStart button:focus-visible{outline:2px solid var(--gdLn);outline-offset:3px}
+  #ntFiles#ntFiles .lnStart svg{width:96px;height:72px;margin:0 0 8px}#ntFiles#ntFiles .lnStart .a3{stroke:var(--gdLn)}#ntFiles#ntFiles .lnStart b{font-size:17px;font-weight:650}#ntFiles#ntFiles .lnStart span{font-size:14px;color:var(--mut)}
+  @media(max-width:640px){#ntFiles#ntFiles .lnStart{grid-template-columns:1fr;gap:10px;padding:16px 4px}#ntFiles#ntFiles .lnStart button{display:grid;grid-template-columns:48px 1fr;column-gap:12px;padding:12px 14px;align-items:center}#ntFiles#ntFiles .lnStart svg{width:48px;height:36px;margin:0;grid-row:1/3}#ntFiles#ntFiles .lnStart b{align-self:end}#ntFiles#ntFiles .lnStart span{align-self:start}}
   html.gd #nqOnb{background:var(--gdPan)!important;border-radius:28px!important;box-shadow:var(--gdPanS)!important;color:var(--gdInk)!important}`;
   D.head.append(css);
   const G = { 改成: '<path d="M12 4a8 8 0 1 0 0 16z"/><circle cx="12" cy="12" r="8"/>', 新資料夾: '<path d="M4 18V7a2 2 0 0 1 2-2h3l2 2h7a2 2 0 0 1 2 2v9a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 18M12 11v5M9.500 13.500h5"/>', 選裝置: '<rect x="6" y="3.500" width="12" height="17" rx="2.500"/><path d="M11 17.500h2"/>', 使用說明: '<circle cx="12" cy="12" r="8.500"/><path d="M9.800 9.600a2.300 2.300 0 1 1 3.300 2.200c-.8.400-1.100.9-1.100 1.700M12 16.300h.01"/>', 一鍵: '<path d="M5 8h8M17 8h2M5 16h2M11 16h8"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>', 匯入講義: '<path d="M6 4h8l4 4v12H6zM12 10v6M9.500 13.500L12 16l2.500-2.500"/>', 匯出: '<path d="M12 15V4M8 8l4-4 4 4M5 14v5h14v-5"/>', 匯入備份: '<path d="M12 4v11M8 11l4 4 4-4M5 14v5h14v-5"/>', 改名: '<path d="M5 19l1-4L16.500 4.500l3 3L9 18z"/>', 移到資料夾: '<path d="M4 18V7a2 2 0 0 1 2-2h3l2 2h7a2 2 0 0 1 2 2v9a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 18M9 13.500h6M13 11.200l2.300 2.300L13 15.800"/>', 移到垃圾桶: '<path d="M5 7h14M10 7V4.500h4V7M7 7l1 12.500h8L17 7M10.500 11v5M13.500 11v5"/>' };
@@ -422,6 +428,8 @@
     const dev = window.__ntDev && window.__ntDev.kind() !== 'none' && !window.__ntDev.has(), w = D.createElement('div'); w.className = 'lnStart';
     w.innerHTML = [['imp', '匯入講義', 'PDF、照片，直接在上面寫'], ['ho', '一鍵生成講義', '打一個主題就好'], dev && ['dev', '選裝置資料夾', '講義隨時拿來用']].filter(Boolean).map(x => '<button type="button" data-e="' + x[0] + '"><svg aria-hidden="true" viewBox="' + { imp: 17, ho: 33, dev: 21 }[x[0]] + ' 0 120 90" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + PIC[x[0]] + '</svg><b>' + x[1] + '</b><span>' + x[2] + '</span></button>').join(''); if (e) e.classList.add('lnE'); l.append(w); };
   const all = () => { deck(); empty(); gear(); note(); start(); };
+  /* 「AI 整理」是檔案頁的視窗：切去筆記時先收起來，回檔案頁再出現，整理到一半不會中斷 */
+  let wf = false; new MutationObserver(() => { const f = D.documentElement.classList.contains('nt-files'); if (f === wf) return; wf = f; const v = D.querySelector('section[aria-label="AI 整理"]'); if (v && v.parentElement) { v.parentElement.style.display = f ? '' : 'none'; D.documentElement.classList.toggle('nt-org', f); } }).observe(D.documentElement, { attributes: true, attributeFilter: ['class'] });
   let mo = null; const arm = () => { const f = D.getElementById('ntFiles'); if (!f) return; if (mo) mo.disconnect(); mo = new MutationObserver(all); all(); mo.observe(f, { childList: true, subtree: true }); wo.disconnect(); }, wo = new MutationObserver(arm); wo.observe(D.body || D.documentElement, { childList: true }); arm();
 })();
 

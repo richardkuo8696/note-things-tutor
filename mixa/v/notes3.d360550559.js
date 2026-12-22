@@ -822,6 +822,8 @@ ${ans}`;
   /* ── 自動適應：題目卡停在上方角落而會碰到工具列時，工具列自動精簡（收掉紙張、計算機、設定）；卡片或動畫面板擠到底部時，底部列和對話框自動變窄 ── */
   let fullTool = null, tbcVotes = 0, bbcVotes = 0, dockcVotes = 0;
   let btnZone = null;
+  /* 對話框一打開就用對的寬度（以前等兩次巡視，開了兩秒多才突然變窄） */
+  new MutationObserver((l) => { if (btnZone && root.classList.contains("nq-ai") && !/\bnq-ai\b/.test(l[0].oldValue || "")) adapt(null, null); }).observe(root, { attributes: true, attributeFilter: ["class"], attributeOldValue: true });
   function adapt(card2, lesson2) { const W = innerWidth; const nav = q('nav[aria-label="工具列"]'); const side = nav?.dataset.side;
     if (nav && !root.classList.contains("nq-tbc")) fullTool = rectOf(nav);
     const top = card2 && fullTool && (!side || side === "top") && card2.t < fullTool.b + 24 && card2.l < fullTool.r + 10 && card2.r > fullTool.l - 10;
@@ -832,7 +834,7 @@ ${ans}`;
     bbcVotes = lowHit(dk0) ? 2 : clamp(bbcVotes + (lowHit(card2) || lowHit(lesson2) ? 1 : -1), -2, 2); if (bbcVotes >= 2) root.classList.add("nq-bbc"); if (bbcVotes <= -2) root.classList.remove("nq-bbc");
     const dk = root.classList.contains("nq-ai") ? q('._dock_l4mik_1') : null; const dkr = dk && !root.classList.contains("nq-dockc") ? (dk.__full = rectOf(dk)) : dk?.__full;
     const dHit = (r) => r && dkr && r.b > dkr.t - 10 && r.t < dkr.b && r.l < dkr.r + 10 && r.r > dkr.l - 10;
-    dockcVotes = clamp(dockcVotes + (dk && (dHit(card2) || dHit(lesson2) || dHit(btnZone)) ? 1 : -1), -2, 2); if (dockcVotes >= 2) root.classList.add("nq-dockc"); if (dockcVotes <= -2) root.classList.remove("nq-dockc"); }
+    dockcVotes = dHit(btnZone) ? 2 : clamp(dockcVotes + (dk && (dHit(card2) || dHit(lesson2)) ? 1 : -1), -2, 2); if (dockcVotes >= 2) root.classList.add("nq-dockc"); if (dockcVotes <= -2) root.classList.remove("nq-dockc"); }
 
   /* ══ 圖片：拍照或選圖片放進頁面（不佔整頁），可以移動、縮放、裁切、刪除。圖片存在頁面版面裡，在筆跡下面，會一起存檔、復原、匯出 PDF、給 AI 看 ══ */
   const imgMenu = document.createElement("div"); imgMenu.id = "nqImgMenu";
@@ -909,7 +911,7 @@ ${ans}`;
     if (!ed || !window.__hnqSave) { toast("這裡不能放圖片"); return; }
     toast("正在放入圖片…");
     try { const bmp = await createImageBitmap(file); const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height)); const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-      const g = c.getContext("2d"); const png = /png|gif|webp/.test(file.type); if (!png) { g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); } g.drawImage(bmp, 0, 0, c.width, c.height);
+      const g = c.getContext("2d"); const png = /png|gif|webp/.test(file.type); if (!png) { g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); } g.drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
       const type = png ? "image/png" : "image/jpeg"; const blob = await new Promise((r) => c.toBlob(r, type, 0.88)); const src = await window.__hnqSave(blob, type); urlCache.set(src, URL.createObjectURL(blob));
       const pid = curPid(), G = geo(pid); if (!G) throw new Error("no page"); const W = G.page.width, Hh = G.page.height, ar = c.width / c.height;
       let w = Math.min(W * 0.55, c.width), h = w / ar; if (h > Hh * 0.5) { h = Hh * 0.5; w = h * ar; }
@@ -2628,7 +2630,7 @@ aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11),#nqLook .sh,.nq3 .sh{
       const left = clamp(R.x + R.w / 2 - bw / 2, 8, Math.max(8, vw() - bw - 8)); Object.assign(BAR.style, { left: left + "px", top: top + "px" });
       BAR.style.setProperty("--ox", clamp(R.x + R.w / 2 - left, 0, bw) + "px"); BAR.style.setProperty("--oy", below ? "0" : "100%"); };
     const growBar = () => { if (RM) return; BAR.animate([{ transform: "scale(.6)" }, { transform: "scale(1.03)", offset: 0.6 }, { transform: "none" }], { duration: 300, easing: "cubic-bezier(.2,1.1,.3,1)" }); };
-    const open = () => { if (on) return; if (!window.__hnqEditor?.()) { toast("這裡不能截圖"); return; } try { window.__nqRadial?.(false); } catch (e) {} on = true; R = null; busy = false; BAR.classList.remove("asking"); INP.value = ""; OV.classList.add("on"); OV.classList.remove("has", "drag"); paint();
+    const open = () => { if (on) return; if (!window.__hnqEditor?.()) { toast("這裡不能截圖"); return; } try { window.__nqRadial?.(false); } catch (e) {} on = true; R = null; busy = false; BAR.classList.remove("asking"); INP.value = ""; ((b) => OV.style.setProperty("--tb", (b && b.width > b.height && b.top < 200 ? b.bottom + 12 : 0) + "px"))(document.querySelector('nav[aria-label="工具列"]')?.getBoundingClientRect()), OV.classList.add("on"); OV.classList.remove("has", "drag"); paint();
       if (!RM) OV.querySelector(".tip").animate([{ transform: "translate(0,-14px) scale(.9)" }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,1.1,.3,1)" }); };
     const close = () => { if (!on) return; on = false; op = null; R = null; OV.classList.remove("on", "has", "drag"); BAR.classList.remove("asking"); try { INP.blur(); } catch (e) {} };
     window.__nqSnip = (v) => (v === false ? close() : on ? close() : open()); window.__nqSnipOpen = () => on;

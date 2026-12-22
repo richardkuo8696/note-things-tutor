@@ -61,6 +61,7 @@ window.LINE_PAGE="notes";
   html.gd #lnView{${bg('gold')}}html.gd.gdK #lnView{${bg('goldnight')}}
   /* 深色時分鏡是反相出來的，底會留一塊中性黑：取較亮的顏色，黑底就融進黑金底色 */
   html.gd.gdK :is(#sbOv,#lnView) iframe{mix-blend-mode:lighten}
+  html[data-ntskin]:not(.gd) body[data-theme=ntd] :is(#sbOv,#lnView iframe){mix-blend-mode:lighten}   /* 黑板的粉筆底紋、深夜藍的星點要接得起來，舞台不可自成一塊深色方塊 */
   html.gd #u2Aur{display:none!important}
   /* 麥克風＝整個 App 唯一一顆大金鈕 */
   html.gd body.ux.ui2[data-ux] #vbtn#vbtn#vbtn#vbtn{background:var(--gdM)!important;border:0!important;box-shadow:var(--gdMs)!important}
@@ -80,7 +81,8 @@ window.LINE_PAGE="notes";
   /* 畫筆選到的那一格：金色，不是一塊純黑／純白 */
   html.gd body.ux.ui2.ui2 #inkBar button[data-t][data-t].act{background:var(--gdM)!important;box-shadow:var(--gdMs)!important}html.gd body.ux.ui2.ui2 #inkBar button[data-t][data-t].act svg{stroke:var(--gdOn)!important}
   /* 面板、視窗：全部同一種珍珠白（黑金），欄位凹下去、主要按鈕是金色；遮罩是帶一點暖色的霧，不是死白或灰 */
-  html.gd body.ui2.ui2::after{background-color:var(--gdVeil)!important}html.gd .ntq-scrim.ntq-scrim{background:var(--gdVeil)}
+  html.gd body.ui2.ui2::after{background-color:var(--gdVeil)!important}
+  html[data-u2look]:not(.gd) body.ui2.ui2::after{background-color:color-mix(in srgb,var(--u2bg) 74%,transparent)!important}   /* 黑板、紙本等風格：設定後面的遮罩用該風格的底色，不要一片灰或死白 */html.gd .ntq-scrim.ntq-scrim{background:var(--gdVeil)}
   html.gd body.ui2.ui2 :is(#settings,#clov,#cvPanel,#catDel,#ntAgentPanel),html.gd .ntq-card.ntq-card{background:var(--gdPan)!important;border:0!important;border-radius:28px!important;box-shadow:var(--gdPanS)!important;color:var(--gdInk)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   html.gd .ntq-root{--ntq-ink:var(--gdInk);--ntq-soft:var(--gdF);--ntq-line:var(--gdFl);--ntq-acc:var(--gdLn);--ntq-mute:var(--mut)}
   html.gd body.ui2.ui2 :is(#settings,#clov,#cvPanel,#ntAgentPanel) :is(textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=range])){background-color:var(--gdF)!important;border:1px solid var(--gdFl)!important;border-radius:14px!important;color:var(--gdInk)!important;color-scheme:light}html.gd.gdK body.ui2.ui2 :is(#settings,#ntAgentPanel) :is(textarea,select,input){color-scheme:dark}

@@ -386,7 +386,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1709）
+/* Note Things Beta：三段式語音轉接層（build 1222.1727）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -1198,6 +1198,17 @@ window.__mixHub = { begin(meta) { const self = HUB.cur, T = self && self.turn; i
       if (el) el.classList.toggle('on', show); } catch (e) {} }, 120); })();
 
 /* ---------- 假連線：對 App 來說就是原本的語音 AI ---------- */
+/* 人走開了（12/22 夜）。根因：老師問完等不到回答，30 秒後補問一次就什麼都不做，但麥克風、聽寫、快取續命一直開著，忘了關就一直計費、耗電。
+   10 分鐘沒聽到你說話、沒碰畫面、老師也沒在講 → 說一聲就掛斷（上課內容照舊留著，再按麥克風接著上）。你說先停、或正在寫老師出的題目時放寬到 25 分鐘。mixa_idle_min 可改分鐘數，0＝不掛。 */
+const IDLE = (() => { let L = null, iv = 0, touch = 0; const hit = () => { touch = now(); };
+  const hook = () => { const W = [window]; try { if (window.parent !== window) { W.push(window.parent); [...window.parent.document.querySelectorAll('iframe')].forEach(f => W.push(f.contentWindow)); } } catch (e) {} W.forEach(w => { try { if (w && !w.__ntIdle) { w.__ntIdle = 1; ['pointerdown', 'keydown', 'wheel'].forEach(k => w.addEventListener(k, hit, { capture: true, passive: true })); } } catch (e) {} }); };
+  const tick = () => { if (!L || L.readyState !== 1) { clearInterval(iv); iv = 0; return; } hook(); const base = +LS.get('mixa_idle_min', '10'); if (!(base > 0) || !L.stt) return;
+    if (L.playing() || L.held || L.vc || window.__mixVid || (window.__solve && window.__solve.state === 'solving')) { L.idleB = now(); return; }
+    const lim = base * (L.turn && L.turn.narWait || L.stopSaid ? 2.5 : 1) * 60000, q = now() - Math.max(touch, L.idleB || 0, L.heardAt || 0, L.openAt || 0);
+    if (q < lim) return; L.openAt = now(); Log.add('程式', Math.round(q / 60000) + ' 分鐘沒有動靜：說一聲就掛斷');
+    addUser([{ type: 'text', text: '（系統：學生 ' + Math.round(q / 60000) + ' 分鐘沒有動靜，程式已經道別並結束語音。他回來時接著剛才的地方上。）' }]);
+    L.startTurn({ opener: true, lat: { t0: now() }, why: '沒有動靜', fixed: '你好像先去忙了，我先掛斷。剛剛上的都留著，回來按一下麥克風就能接著上。' }); if (L.turn) L.turn.narHang = true; };
+  return { start(l) { L = l; l.openAt = now(); hook(); clearInterval(iv); iv = setInterval(tick, 5000); } }; })();
 class TriLive extends EventTarget {
   constructor(url) { super(); this.url = String(url); this.readyState = 0; this.protocol = ''; this.extensions = ''; this.bufferedAmount = 0; this.binaryType = 'blob';
     this.onopen = this.onmessage = this.onclose = this.onerror = null;
@@ -1236,7 +1247,7 @@ class TriLive extends EventTarget {
     if ((STT_P() === 'qw' || TTSP() === 'qw') && !QW.ready()) { err('還沒設定千問中轉站：已打開 Beta 設定，填好網址和通行密碼後再按一次麥克風'); UI.open(); this.fail('還沒設定千問中轉站'); return; }
     if (TTSP() === 'el' && !kE()) { err('還沒有 ElevenLabs 金鑰：已打開 Beta 設定，貼上後再按一次麥克風'); UI.open(); this.fail('還沒有 ElevenLabs 金鑰'); return; }
     if (STT_P() === 'el' && !kE()) { err('還沒有 ElevenLabs 金鑰：已打開 Beta 設定，貼上後再按一次麥克風'); UI.open(); this.fail('還沒有 ElevenLabs 金鑰'); return; }
-    window.__svBr = this; if (!window.__svSub) { window.__svSub = 1; SV.sub(() => { const b = window.__svBr; b && b.svTick && b.svTick(); }); } SV.load();
+    IDLE.start(this); window.__svBr = this; if (!window.__svSub) { window.__svSub = 1; SV.sub(() => { const b = window.__svBr; b && b.svTick && b.svTick(); }); } SV.load();
     const cb = { partial: t2 => this.onPartial(t2), commit: t2 => this.onCommit(t2), net: (st, x) => this.onNet(st, x),
       ctx: () => { const V = window.__v15 || {}; return { terms: KT.list(), subject: String(V.subj || '').slice(0, 12), teacher: ((this.turn ? this.turn.spoken : '') || this.lastSpoken || '').slice(-200) }; } };
     this.stt = STT_P() === 'dg' ? makeDgStt(cb) : STT_P() === 'qw' ? makeQwStt(cb) : makeElStt(cb);
@@ -1398,7 +1409,7 @@ class TriLive extends EventTarget {
     this.vc = null; if (this.held) (this.falseT = this.falseT || []).push(now()); if (this.holdOff('沒聽到字（雜音）')) return; if (this.turn && !this.turn.over) return;
     Log.add('打斷', '沒聽到字（雜音），接著講'); this.onText('（系統：剛才是雜音，不是學生說話。從被打斷的地方自然接著講下去，不要重講已經講過的、也不要提到雜音。）'); }
   onPartial(t) { if (!t || foreign(t) || !meaningful(t) || MICPAUSE()) return; if (SV.on() && now() - SV.lastMine() > 1500) return;   /* 人聲偵測：這段時間沒有你的人聲＝背景聲音被轉成字 */
-    try { window.__mixCacheWarm && window.__mixCacheWarm('你開口'); } catch (e) {}   /* 12/20：你一開口就先把分鏡快取熱好，你講完時第一格不用重新預填 */
+    this.heardAt = now(); this.stopSaid = false; try { window.__mixCacheWarm && window.__mixCacheWarm('你開口'); } catch (e) {}   /* 12/20：你一開口就先把分鏡快取熱好，你講完時第一格不用重新預填 */
     if (!this.playing() && !this.vc && this.echoTail() && this.recentEcho(t)) return; if (!this.lat.p0) this.lat.p0 = now(); this.lat.pLast = now(); window.__triHeard = t;
     if (this.specOn()) { const T = this.turn; if (T && !T.over && T.spec) { if (norm(t) === T.spec.n) return; this.specDrop(T, '你還在說：' + t.slice(-20)); } if (!this.vc && !this.playing()) { this.specArm(t); return; } }
     if (this.held && volPart(t)) return;   /* 可能是「大聲一點」：等講完再決定，不要先把老師的話丟掉 */
@@ -1442,7 +1453,7 @@ class TriLive extends EventTarget {
   pauseCmd(t) { if (LS.get('mixa_pausecmd', '1') === '0' || !PAUSE_RE.test(norm(t))) return false; const busy = this.playing() || this.vc;
     if (this.vc) { clearTimeout(this.vc.timer); this.vc = null; } this.interrupt('你說「' + t.slice(0, 8) + '」'); clearTimeout(this.contTm); if (this.cont) { this.cont.pending = false; this.cont.n = 0; } this.queue = []; this.lat = {};
     this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); addUser(userText(t)); addAssistant([{ type: 'text', text: '（照學生說的停下來等他，等他開口才繼續。）' }]);
-    Log.add('接著教', '你說停：' + (busy ? '馬上停' : '不再自動往下教') + '，等你開口'); try { window.__mixWait && window.__mixWait(0); window.__triHint && window.__triHint('已停下，說「繼續」接著上', 4000); } catch (e) {} return true; }
+    this.stopSaid = true; Log.add('接著教', '你說停：' + (busy ? '馬上停' : '不再自動往下教') + '，等你開口'); try { window.__mixWait && window.__mixWait(0); window.__triHint && window.__triHint('已停下，說「繼續」接著上', 4000); } catch (e) {} return true; }
   /* 12/22 夜：老師問完，你說「沒聽清楚」「你剛才問什麼」→ 直接把問題再念一次。以前會重新想一段（4 秒多），還常換成別的問題。
      只有老師剛問完、正在等你回答時才這樣；其他時候照舊交給老師。mixa_again=0 關。 */
   againCmd(t) { if (LS.get('mixa_again', '1') === '0' || !MSYNC() || !AGAIN_RE.test(norm(t)) || (this.turn && !this.turn.over) || !(this.cont && this.cont.asked)) return false; const q = String(this.lastQ || '').trim(); if (!q) return false;
@@ -20193,9 +20204,9 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     nordic: { bg: () => 'repeating-linear-gradient(0deg,rgba(0,0,0,.04) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,rgba(0,0,0,.035) 0 1px,transparent 1px 5px)',
       card: { bg: '#f7f6f3', bd: '1px solid #d4d1ca', r: 6, sh: '0 1px 2px rgba(0,0,0,.05),0 8px 20px -12px rgba(0,0,0,.2)' } },
     contrast: { bg: () => 'none', card: { bg: '#ffffff', bd: '2px solid #000', r: 8, sh: '5px 5px 0 #000' } },
-    midnight: { bg: () => stars('#dfe6ff', 26, 260, 1.1) + ',radial-gradient(90% 70% at 70% 0%,rgba(90,110,220,.28),transparent 70%),radial-gradient(70% 50% at 10% 100%,rgba(60,40,140,.25),transparent 70%)',
+    midnight: { bg: () => 'radial-gradient(90% 70% at 70% 0%,rgba(90,110,220,.28),transparent 70%),radial-gradient(70% 50% at 10% 100%,rgba(60,40,140,.25),transparent 70%)',
       fx: 'twinkle', card: { bg: '#141b33', bd: '1px solid rgba(150,170,255,.28)', r: 16, sh: '0 0 0 1px rgba(150,170,255,.06),0 0 26px rgba(110,130,255,.22)' } },
-    chalk: { bg: () => noise('#ffffff', 1.2, .6, .6, 2, 180) + ',radial-gradient(60% 40% at 20% 30%,rgba(255,255,255,.05),transparent 70%),radial-gradient(50% 35% at 75% 70%,rgba(255,255,255,.04),transparent 70%)',
+    chalk: { bg: () => noise('#ffffff', .5, .6, .6, 2, 180) + ',radial-gradient(60% 40% at 20% 30%,rgba(255,255,255,.05),transparent 70%),radial-gradient(50% 35% at 75% 70%,rgba(255,255,255,.04),transparent 70%)',
       card: { bg: '#24372d', bd: '2px dashed rgba(238,244,236,.38)', r: 6, sh: 'none', tex: noise('#ffffff', .5, .6, .6, 2, 180) } },
     forest: { bg: () => svg(200, 200, "<g fill='none' stroke='rgba(160,220,170,.09)' stroke-width='1'><path d='M-10 60 C40 20 90 100 140 50 S220 40 230 60'/><path d='M-10 100 C40 60 90 140 140 90 S220 80 230 100'/><path d='M-10 140 C40 100 90 180 140 130 S220 120 230 140'/><path d='M-10 180 C40 140 90 220 140 170 S220 160 230 180'/><path d='M-10 20 C40 -20 90 60 140 10 S220 0 230 20'/></g>") + ',radial-gradient(80% 60% at 50% 0%,rgba(80,140,90,.18),transparent 70%)',
       card: { bg: '#172519', bd: '1px solid #2e4a36', r: 14, sh: '0 16px 32px -16px rgba(0,0,0,.6)' } },
@@ -20233,7 +20244,8 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     aurora: '<i style="position:absolute;left:-20%;top:-30%;width:90%;height:90%;border-radius:50%;background:radial-gradient(closest-side,rgba(60,230,190,.30),transparent);animation:skA 26s ease-in-out infinite alternate"></i>' +
       '<i style="position:absolute;right:-25%;top:-10%;width:85%;height:80%;border-radius:50%;background:radial-gradient(closest-side,rgba(140,90,255,.26),transparent);animation:skA 32s ease-in-out -9s infinite alternate-reverse"></i>' +
       '<i style="position:absolute;left:20%;bottom:-40%;width:80%;height:80%;border-radius:50%;background:radial-gradient(closest-side,rgba(40,170,255,.18),transparent);animation:skA 38s ease-in-out -17s infinite alternate"></i>',
-    twinkle: '<i style="position:absolute;inset:0;background:' + stars('#ffffff', 14, 340, 1.4).replace(/"/g, "'") + ';animation:skT 5.5s ease-in-out infinite alternate"></i>',
+    twinkle: '<i style="position:absolute;inset:0;background:' + stars('#dfe6ff', 26, 260, 1.1).replace(/"/g, '&quot;') + '"></i>' +
+      '<i style="position:absolute;inset:0;background:' + stars('#ffffff', 14, 340, 1.4).replace(/"/g, '&quot;') + ';animation:skT 5.5s ease-in-out infinite alternate"></i>',
     pulse: '<i style="position:absolute;left:10%;right:10%;bottom:-30%;height:70%;border-radius:50%;background:radial-gradient(closest-side,rgba(200,90,255,.32),transparent);animation:skP 7s ease-in-out infinite alternate"></i>',
     glow: '<i style="position:absolute;left:15%;right:15%;bottom:-35%;height:75%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,140,90,.28),transparent);animation:skP 9s ease-in-out infinite alternate"></i>',
     ocean: '<i style="position:absolute;left:-10%;right:-10%;bottom:-20%;height:60%;background:radial-gradient(60% 50% at 50% 100%,rgba(70,160,220,.22),transparent 70%);animation:skP 11s ease-in-out infinite alternate"></i>',
@@ -20244,7 +20256,9 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     '#ntSkin{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .8s ease}',
     'html[data-ntskin] #ntSkin{opacity:1}',
     '#ntSkin>b{position:absolute;inset:0;background:var(--skbg);transition:opacity .6s ease}',
-    '#ntSkin>i{position:absolute;inset:0}',
+    '#ntSkin>i{position:absolute;inset:0;transition:opacity .6s ease}',
+    /* 上課時收掉星點：會透到圖卡上，在座標圖裡看起來像資料點 */
+    'html[data-ntskin=midnight] body.ui2:not(.u2home) #ntSkin>i{opacity:0}',
     '@keyframes skA{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(8%,6%,0) scale(1.12)}}',
     '@keyframes skT{from{opacity:.25}to{opacity:1}}',
     '@keyframes skP{from{opacity:.55;transform:scale(1)}to{opacity:1;transform:scale(1.08)}}',
@@ -20727,6 +20741,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   html.gd #lnView{${bg('gold')}}html.gd.gdK #lnView{${bg('goldnight')}}
   /* 深色時分鏡是反相出來的，底會留一塊中性黑：取較亮的顏色，黑底就融進黑金底色 */
   html.gd.gdK :is(#sbOv,#lnView) iframe{mix-blend-mode:lighten}
+  html[data-ntskin]:not(.gd) body[data-theme=ntd] :is(#sbOv,#lnView iframe){mix-blend-mode:lighten}   /* 黑板的粉筆底紋、深夜藍的星點要接得起來，舞台不可自成一塊深色方塊 */
   html.gd #u2Aur{display:none!important}
   /* 麥克風＝整個 App 唯一一顆大金鈕 */
   html.gd body.ux.ui2[data-ux] #vbtn#vbtn#vbtn#vbtn{background:var(--gdM)!important;border:0!important;box-shadow:var(--gdMs)!important}
@@ -20746,7 +20761,8 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   /* 畫筆選到的那一格：金色，不是一塊純黑／純白 */
   html.gd body.ux.ui2.ui2 #inkBar button[data-t][data-t].act{background:var(--gdM)!important;box-shadow:var(--gdMs)!important}html.gd body.ux.ui2.ui2 #inkBar button[data-t][data-t].act svg{stroke:var(--gdOn)!important}
   /* 面板、視窗：全部同一種珍珠白（黑金），欄位凹下去、主要按鈕是金色；遮罩是帶一點暖色的霧，不是死白或灰 */
-  html.gd body.ui2.ui2::after{background-color:var(--gdVeil)!important}html.gd .ntq-scrim.ntq-scrim{background:var(--gdVeil)}
+  html.gd body.ui2.ui2::after{background-color:var(--gdVeil)!important}
+  html[data-u2look]:not(.gd) body.ui2.ui2::after{background-color:color-mix(in srgb,var(--u2bg) 74%,transparent)!important}   /* 黑板、紙本等風格：設定後面的遮罩用該風格的底色，不要一片灰或死白 */html.gd .ntq-scrim.ntq-scrim{background:var(--gdVeil)}
   html.gd body.ui2.ui2 :is(#settings,#clov,#cvPanel,#catDel,#ntAgentPanel),html.gd .ntq-card.ntq-card{background:var(--gdPan)!important;border:0!important;border-radius:28px!important;box-shadow:var(--gdPanS)!important;color:var(--gdInk)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   html.gd .ntq-root{--ntq-ink:var(--gdInk);--ntq-soft:var(--gdF);--ntq-line:var(--gdFl);--ntq-acc:var(--gdLn);--ntq-mute:var(--mut)}
   html.gd body.ui2.ui2 :is(#settings,#clov,#cvPanel,#ntAgentPanel) :is(textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=range])){background-color:var(--gdF)!important;border:1px solid var(--gdFl)!important;border-radius:14px!important;color:var(--gdInk)!important;color-scheme:light}html.gd.gdK body.ui2.ui2 :is(#settings,#ntAgentPanel) :is(textarea,select,input){color-scheme:dark}

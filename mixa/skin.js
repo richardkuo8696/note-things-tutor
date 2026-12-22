@@ -38,9 +38,9 @@
     nordic: { bg: () => 'repeating-linear-gradient(0deg,rgba(0,0,0,.04) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,rgba(0,0,0,.035) 0 1px,transparent 1px 5px)',
       card: { bg: '#f7f6f3', bd: '1px solid #d4d1ca', r: 6, sh: '0 1px 2px rgba(0,0,0,.05),0 8px 20px -12px rgba(0,0,0,.2)' } },
     contrast: { bg: () => 'none', card: { bg: '#ffffff', bd: '2px solid #000', r: 8, sh: '5px 5px 0 #000' } },
-    midnight: { bg: () => stars('#dfe6ff', 26, 260, 1.1) + ',radial-gradient(90% 70% at 70% 0%,rgba(90,110,220,.28),transparent 70%),radial-gradient(70% 50% at 10% 100%,rgba(60,40,140,.25),transparent 70%)',
+    midnight: { bg: () => 'radial-gradient(90% 70% at 70% 0%,rgba(90,110,220,.28),transparent 70%),radial-gradient(70% 50% at 10% 100%,rgba(60,40,140,.25),transparent 70%)',
       fx: 'twinkle', card: { bg: '#141b33', bd: '1px solid rgba(150,170,255,.28)', r: 16, sh: '0 0 0 1px rgba(150,170,255,.06),0 0 26px rgba(110,130,255,.22)' } },
-    chalk: { bg: () => noise('#ffffff', 1.2, .6, .6, 2, 180) + ',radial-gradient(60% 40% at 20% 30%,rgba(255,255,255,.05),transparent 70%),radial-gradient(50% 35% at 75% 70%,rgba(255,255,255,.04),transparent 70%)',
+    chalk: { bg: () => noise('#ffffff', .5, .6, .6, 2, 180) + ',radial-gradient(60% 40% at 20% 30%,rgba(255,255,255,.05),transparent 70%),radial-gradient(50% 35% at 75% 70%,rgba(255,255,255,.04),transparent 70%)',
       card: { bg: '#24372d', bd: '2px dashed rgba(238,244,236,.38)', r: 6, sh: 'none', tex: noise('#ffffff', .5, .6, .6, 2, 180) } },
     forest: { bg: () => svg(200, 200, "<g fill='none' stroke='rgba(160,220,170,.09)' stroke-width='1'><path d='M-10 60 C40 20 90 100 140 50 S220 40 230 60'/><path d='M-10 100 C40 60 90 140 140 90 S220 80 230 100'/><path d='M-10 140 C40 100 90 180 140 130 S220 120 230 140'/><path d='M-10 180 C40 140 90 220 140 170 S220 160 230 180'/><path d='M-10 20 C40 -20 90 60 140 10 S220 0 230 20'/></g>") + ',radial-gradient(80% 60% at 50% 0%,rgba(80,140,90,.18),transparent 70%)',
       card: { bg: '#172519', bd: '1px solid #2e4a36', r: 14, sh: '0 16px 32px -16px rgba(0,0,0,.6)' } },
@@ -78,7 +78,8 @@
     aurora: '<i style="position:absolute;left:-20%;top:-30%;width:90%;height:90%;border-radius:50%;background:radial-gradient(closest-side,rgba(60,230,190,.30),transparent);animation:skA 26s ease-in-out infinite alternate"></i>' +
       '<i style="position:absolute;right:-25%;top:-10%;width:85%;height:80%;border-radius:50%;background:radial-gradient(closest-side,rgba(140,90,255,.26),transparent);animation:skA 32s ease-in-out -9s infinite alternate-reverse"></i>' +
       '<i style="position:absolute;left:20%;bottom:-40%;width:80%;height:80%;border-radius:50%;background:radial-gradient(closest-side,rgba(40,170,255,.18),transparent);animation:skA 38s ease-in-out -17s infinite alternate"></i>',
-    twinkle: '<i style="position:absolute;inset:0;background:' + stars('#ffffff', 14, 340, 1.4).replace(/"/g, "'") + ';animation:skT 5.5s ease-in-out infinite alternate"></i>',
+    twinkle: '<i style="position:absolute;inset:0;background:' + stars('#dfe6ff', 26, 260, 1.1).replace(/"/g, '&quot;') + '"></i>' +
+      '<i style="position:absolute;inset:0;background:' + stars('#ffffff', 14, 340, 1.4).replace(/"/g, '&quot;') + ';animation:skT 5.5s ease-in-out infinite alternate"></i>',
     pulse: '<i style="position:absolute;left:10%;right:10%;bottom:-30%;height:70%;border-radius:50%;background:radial-gradient(closest-side,rgba(200,90,255,.32),transparent);animation:skP 7s ease-in-out infinite alternate"></i>',
     glow: '<i style="position:absolute;left:15%;right:15%;bottom:-35%;height:75%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,140,90,.28),transparent);animation:skP 9s ease-in-out infinite alternate"></i>',
     ocean: '<i style="position:absolute;left:-10%;right:-10%;bottom:-20%;height:60%;background:radial-gradient(60% 50% at 50% 100%,rgba(70,160,220,.22),transparent 70%);animation:skP 11s ease-in-out infinite alternate"></i>',
@@ -89,7 +90,9 @@
     '#ntSkin{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .8s ease}',
     'html[data-ntskin] #ntSkin{opacity:1}',
     '#ntSkin>b{position:absolute;inset:0;background:var(--skbg);transition:opacity .6s ease}',
-    '#ntSkin>i{position:absolute;inset:0}',
+    '#ntSkin>i{position:absolute;inset:0;transition:opacity .6s ease}',
+    /* 上課時收掉星點：會透到圖卡上，在座標圖裡看起來像資料點 */
+    'html[data-ntskin=midnight] body.ui2:not(.u2home) #ntSkin>i{opacity:0}',
     '@keyframes skA{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(8%,6%,0) scale(1.12)}}',
     '@keyframes skT{from{opacity:.25}to{opacity:1}}',
     '@keyframes skP{from{opacity:.55;transform:scale(1)}to{opacity:1;transform:scale(1.08)}}',
