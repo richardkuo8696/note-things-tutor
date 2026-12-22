@@ -221,7 +221,8 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
       document.head.appendChild(st); const d = this.el = document.createElement('div'); d.id = 'ntTell'; d.setAttribute('role', 'status'); d.setAttribute('aria-live', 'polite');
       d.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/></svg><span></span>';
       d.addEventListener('click', e => { const b = e.target.closest('button'); this.clear(); if (b && this.run) { try { this.run(); } catch (x) {} } }); document.body.appendChild(d); return d; },
-    say(t, o) { o = o || {}; const d = this.mount(); if (!d || !t) return; this.id = o.id || ''; this.run = o.run; d.querySelector('span').textContent = t; const b = d.querySelector('button'); if (b) b.remove();
+    /* 一條線介面有自己的提示卡（app/tell.js），那時全部交給它，同一件事只說一次；它也看 #hint 和 #btToast，所以只有重新連線這種要另外告訴它 */
+    say(t, o) { o = o || {}; if (window.__lnTell) { if (o.id === 'net') window.__lnTell(t); return; } const d = this.mount(); if (!d || !t) return; this.id = o.id || ''; this.run = o.run; d.querySelector('span').textContent = t; const b = d.querySelector('button'); if (b) b.remove();
       if (o.act) { const n = document.createElement('button'); n.type = 'button'; n.textContent = o.act; d.appendChild(n); }
       /* 外框左上的膠囊、右上的「⋯」在窄畫面會擋到，往下移一排 */
       d.classList.toggle('lo', innerWidth < 1000 || document.body.classList.contains('v15m')); d.classList.add('on'); clearTimeout(this.tm); this.tm = setTimeout(() => this.clear(), o.ms || 5000); },
@@ -378,7 +379,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1126）
+/* Note Things Beta：三段式語音轉接層（build 1222.1128）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -21413,6 +21414,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   const app = !!window.NativePocket || /; wv\)/.test(navigator.userAgent);
   const css = document.createElement('style'); css.id = 'lnTellCss'; css.textContent = `
   html.ln #btToast#btToast{display:none!important}
+  html.ln body:has(#lnTell.on) :is(#gst,#triThink){opacity:0!important}
   #lnTell{position:fixed;z-index:60;left:50%;bottom:var(--tlB,150px);width:min(440px,calc(100vw - 32px));box-sizing:border-box;padding:20px;border-radius:28px;display:grid;grid-template-columns:44px 1fr;gap:4px 14px;background:var(--gdPan,var(--pane,#fff));color:var(--gdInk,var(--ink,#111));box-shadow:var(--gdPanS,0 20px 60px -20px rgba(0,0,0,.4));translate:-50% 14px;scale:.97;opacity:0;visibility:hidden;transition:opacity .24s ease,translate .42s cubic-bezier(.2,.9,.25,1),scale .42s cubic-bezier(.2,.9,.25,1),visibility 0s .3s}
   #lnTell.on{translate:-50% 0;scale:1;opacity:1;visibility:visible;transition-delay:0s}
   #lnTell .ic{grid-row:1/3;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--gdF,rgba(0,0,0,.05));color:var(--ln,currentColor)}#lnTell .ic svg{width:22px;height:22px}
@@ -21448,15 +21450,18 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
     slow: () => show('slow', 'net', '連線不太穩', '正在重新連線，等一下就好。', [], 4500),
     cap: () => show('cap', 'time', '今天的語音時間用完了', '還是可以打字問老師，明天就能再用說的。', S(['知道了'], typeB(1))),
     login: () => show('login', 'bad', '登入過期了', '重新登入後就能接著上課，學過的內容都還在。', [['知道了'], ['重新登入', () => { try { top.location.reload(); } catch (e) { location.reload(); } }, 1]]),
+    full: () => show('full', 'time', '老師現在有點忙', '等幾秒，再說一次剛才那句。', [], 7000),
     err: () => show('err', 'bad', '剛才那一步沒有成功', '再說一次，或換個方式問問看。', [], 5000)
   };
   function read(s) {
     s = String(s || ''); if (!s) return;
     if (/麥克風被拒|NotAllowed|Permission/.test(s)) return T.mic(); if (/別的程式占用|NotReadable/.test(s)) return T.busy(); if (/麥克風打不開/.test(s)) return /NotFound/.test(s) ? T.none() : T.busy();
     if (/每日語音上限|額度|用完/.test(s)) return T.cap(); if (/登入|401|金鑰|通行密碼/.test(s)) return T.login();
+    if (/429|529|overload|錯誤 ?5\d\d/i.test(s)) return T.full();
     if (navigator.onLine === false) return live() ? T.drop() : T.net(); if (/重新連線|連不上|關閉|逾時|網路|timeout|fetch|Network|聽寫|念稿|50\d|529|overload/i.test(s)) return T.slow();
     T.err();
   }
+  window.__lnTell = read; /* mixa/server.js 斷線重送時用 */
   const see = (id, f) => { const e = $(id); if (!e) return setTimeout(() => see(id, f), 1500); new MutationObserver(() => f(e.textContent)).observe(e, { childList: true, characterData: true, subtree: true }); };
   see('hint', s => { if (/麥克風(被|打不開)|連不上|重新連線/.test(s)) read(s); }); see('btToast', read);
 
