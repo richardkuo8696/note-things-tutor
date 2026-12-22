@@ -988,7 +988,7 @@ class TriLive extends EventTarget {
     if (this.turn) { this.turn.narAsk = true; this.turn.askTxt = this.lastQ = o.ask || ''; } }
   solveKey(t) { const S = window.__solve; if (!S || !S.on || !S.plan || !MSYNC() || LS.get('mixa_solve', '1') === '0' || S.cur >= S.plan.steps.length) return ''; const n = norm(t); if (!n || n.length > 14) return '';
     if (/(看|給|講|說|公布|告訴|知道).{0,4}答案|^答案(是什麼|呢)?$/.test(n) && !/(我|對).{0,3}答案(是|對)/.test(n)) return 'answer';
-    if (/提示/.test(n) && !/不(用|要|需要)/.test(n)) return 'hint'; if (/^(老師|我|還是|這個|這題|真的|完全|好像|都|也)*(不會|不知道|沒有?(頭緒|想法)|想不(到|出來))(耶|欸|啦|了|做|怎麼做)*$/.test(n)) return S.cur ? 'next' : 'hint';
+    if (/提示/.test(n) && !/不(用|要|需要)/.test(n)) return 'hint'; if (!S.aside && /^(老師|我|還是|這個|這題|真的|完全|好像|都|也)*(不會|不知道|沒有?(頭緒|想法)|想不(到|出來))(耶|欸|啦|了|做|怎麼做)*$/.test(n)) return S.cur ? 'next' : 'hint';
     if (/^(老師|好|那|請|然後|可以|懂了|會了|知道了|了解|我)*(下一步|繼續|往下|然後呢|接下來呢?|懂了|會了|知道了|了解)(吧|呢|了|啊|講)?$/.test(n) || (this.lastQ === '這一步可以嗎？' && OKRE.test(n))) return 'next'; return ''; }
   solveCmd(t) { const k = this.solveKey(t); if (!k) return false; if (this.vc) { clearTimeout(this.vc.timer); this.vc = null; } if (this.playing()) this.interrupt('你說「' + t.slice(0, 8) + '」'); this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); addUser(userText(t)); this.lat = {};
     const S = window.__solve; if (k !== 'answer') S.auto = false; S.act(k, 'say'); return true; }
