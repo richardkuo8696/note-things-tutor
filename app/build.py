@@ -336,6 +336,10 @@ MERGEJS = "document.querySelectorAll('#seg button').forEach(b=>{if(b.dataset.m==
 # 外觀選單的「跟隨系統／明亮／深色」縮圖也畫成白金、黑金（關掉一條線介面時照舊）
 sh = rep(sh, "function drawSet(){", "function drawSet(){if(window.__ntGold)Object.assign(PAL,__ntGold.pics);", 'app 外觀縮圖')
 sh = rep(sh, 'linear-gradient(135deg,#0d0d0d 50%,#c9a96a 50%)', "'+(window.__ntGold?'#c9a04c':'linear-gradient(135deg,#0d0d0d 50%,#c9a96a 50%)')+'", 'app 外觀縮圖金點')
+# 並排進出（12/22 夜）：以前每頁收到 3～5 次 resize（外框假的、模式切換假的、瀏覽器真的），每次都整頁重排 → 大小真的變了就只等瀏覽器那一次
+sh = rep(sh, "tell();try{F.T.contentWindow.dispatchEvent(new Event('resize'));F.N.contentWindow.dispatchEvent(new Event('resize'));}catch(e){}",
+         "const nz=['T','N'].map(k=>F[k].offsetWidth+'x'+F[k].offsetHeight),ch=nz.map((z,i)=>z!==set.z?.[i]);set.z=nz;"
+         "['T','N'].forEach((k,i)=>{try{win(k).__ntRz=ch[i];}catch(e){}});tell();['T','N'].forEach((k,i)=>{try{if(!ch[i])win(k).dispatchEvent(new Event('resize'));win(k).__ntRz=false;}catch(e){}});", 'app 換模式只重排一次')
 sh = sh.replace('<head>', '<head>' + GOLD('shell'), 1)
 sh = rep(sh, "F.T.src='app-learn.html';", MERGEJS + "F.T.src='app-learn.html';", 'app 筆記分頁不切庫')
 sh = sh.replace('</body>', '<script>\n' + R('app/tap.js') + '\n</script>\n</body>', 1) if sh.count('</body>') == 1 else sys.exit('app/build.py: 外框 </body> 不是一個')

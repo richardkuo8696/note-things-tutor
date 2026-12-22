@@ -23,7 +23,7 @@
     var s = document.getElementById('ntGoSplit'); if (s) s.classList.toggle('on', NT.mode() === 'split');
     document.body.classList.toggle('nt-split', NT.mode() === 'split');
   };
-  document.addEventListener('nt-mode', function () { paint(); try { dispatchEvent(new Event('resize')); } catch (e) {} });
+  document.addEventListener('nt-mode', function () { paint(); try { if (!window.__ntRz) dispatchEvent(new Event('resize')); } catch (e) {} });
   var start = function () {
     var rail = document.getElementById('rail'); if (!rail) return; place();
     new MutationObserver(place).observe(rail, { childList: true });
