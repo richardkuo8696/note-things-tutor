@@ -94,6 +94,11 @@ t = t[:i] + vg['BRIDGE'] + MEDIA + t[i:]
 css = ('<style id="appCss">#ntGoNotes,#ntGoSplit,.mxDrv{display:none!important}'
        'html body.v15m.v15m #v15depth,html body.v15m.v15m #qTog,html body.v15m.v15m #v15mute,html body.v15m.v15m #ntq{top:66px!important}html body.v15m.v15m #cmpHud{top:112px!important}html body.v15m.v15m #nttBtn{top:66px!important}</style>')
 t = t.replace('</head>', css + '</head>', 1)
+# 平板橫拿時打字鍵盤彈出來，視窗高度剩 450 左右，會被當成「橫拿的手機」而整個換成手機版面、輸入框被換掉 → 手機橫拿最寬約 960，超過 1000 就不換
+MQ = "matchMedia('(max-width:760px),(max-height:560px)')"
+if t.count(MQ) != 1:
+    sys.exit('app/build.py: 找不到手機版面的判斷式')
+t = t.replace(MQ, "matchMedia('(max-width:760px),(max-height:560px) and (max-width:1000px)')")
 open(os.path.join(ROOT, 'app-learn.html'), 'w', encoding='utf-8').write(add_tutor(t, 'learn'))
 
 # 筆記頁（12/20 Richard：右下角 AI 球點一下就開下方對話框直接問；不要長按選單（搜尋、框選）；走學習頁同一台伺服器、模型用 Sonnet 5.6）
