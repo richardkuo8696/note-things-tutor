@@ -986,12 +986,12 @@ class TriLive extends EventTarget {
   solveSay(t, o) { if (this.playing()) this.interrupt('解題'); clearTimeout(this.contTm); if (o.from !== 'say') addUser([{ type: 'text', text: '（系統：學生按了「' + ({ hint: '提示', next: '下一步', answer: '答案' }[o.k] || '解題') + '」，程式已經直接講了。）' }]);
     t = String(t || '').trim() + (o.tail || ''); if (o.ask && !norm(t).endsWith(norm(o.ask))) t += o.ask; Log.add('解題', '直接講：' + t.slice(0, 60)); this.startTurn({ opener: true, lat: { t0: now() }, why: '解題', fixed: t });
     if (this.turn) { this.turn.narAsk = true; this.turn.askTxt = this.lastQ = o.ask || ''; } }
-  solveKey(t) { const S = window.__solve; if (!S || !S.on || !S.plan || !MSYNC() || LS.get('mixa_solve', '1') === '0' || S.cur >= S.plan.steps.length) return ''; const n = norm(t); if (!n || n.length > 14) return '';
+  solveKey(t) { const S = window.__solve; if (S && S.canBack && MSYNC() && LS.get('mixa_solve', '1') !== '0' && S.canBack(t)) return 'back'; if (!S || !S.on || !S.plan || !MSYNC() || LS.get('mixa_solve', '1') === '0' || S.cur >= S.plan.steps.length) return ''; const n = norm(t); if (!n || n.length > 14) return '';
     if (/(看|給|講|說|公布|告訴|知道).{0,4}答案|^答案(是什麼|呢)?$/.test(n) && !/(我|對).{0,3}答案(是|對)/.test(n)) return 'answer';
     if (/提示/.test(n) && !/不(用|要|需要)/.test(n)) return 'hint'; if (!S.aside && /^(老師|我|還是|這個|這題|真的|完全|好像|都|也)*(不會|不知道|沒有?(頭緒|想法)|想不(到|出來))(耶|欸|啦|了|做|怎麼做)*$/.test(n)) return S.cur ? 'next' : 'hint';
     if (/^(老師|好|那|請|然後|可以|懂了|會了|知道了|了解|我)*(下一步|繼續|往下|然後呢|接下來呢?|懂了|會了|知道了|了解)(吧|呢|了|啊|講)?$/.test(n) || (this.lastQ === '這一步可以嗎？' && OKRE.test(n))) return 'next'; return ''; }
   solveCmd(t) { const k = this.solveKey(t); if (!k) return false; if (this.vc) { clearTimeout(this.vc.timer); this.vc = null; } if (this.playing()) this.interrupt('你說「' + t.slice(0, 8) + '」'); this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); addUser(userText(t)); this.lat = {};
-    const S = window.__solve; if (k !== 'answer') S.auto = false; S.act(k, 'say'); return true; }
+    const S = window.__solve; if (k !== 'answer') S.auto = false; if (k === 'back' && !S.back()) return false; S.act(k === 'back' ? 'next' : k, 'say'); return true; }
   appCmd(t) { const k = MSYNC() ? appKey(t) : ''; if (!k) return false; const D = window.__v15deep, M = window.__mixLesson;
     if (/^deep/.test(k)) { if (!D || !D.set) return false; const on = k === 'deep1', was = D.on === on; D.set(on, 'teacher'); Log.add('程式', '你說「' + t.slice(0, 12) + '」→ 深度模式' + (on ? '打開' : '關掉') + (was ? '（本來就是）' : '')); this.didApp = t; return false; }   /* 開關完，老師照新的深度接著教 */
     if (k === 'note') { const K = window.__claude; if (!K || !K.tool) return false; if (this.vc) { clearTimeout(this.vc.timer); this.vc = null; } if (this.playing()) this.interrupt('你說整理成筆記'); clearTimeout(this.contTm); this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); addUser(userText(t)); this.lat = {};

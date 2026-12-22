@@ -1290,9 +1290,10 @@
   const MEN = { H: 2.2, Be: 1.57, B: 2.04, C: 2.55, N: 3.04, O: 3.44, F: 3.98, Al: 1.61, Si: 1.9, P: 2.19, S: 2.58, Cl: 3.16, Ge: 2.01, As: 2.18, Se: 2.55, Br: 2.96, Kr: 3, Sb: 2.05, Te: 2.1, I: 2.66, Xe: 2.6 };
   const MPER = e => ({ H: 1, He: 1 }[e] || ('Li Be B C N O F Ne'.split(' ').includes(e) ? 2 : 3));
   const MCOL = { H: '#ffffff', C: '#4a4a52', N: '#2f6fd6', O: '#d1453b', F: '#2e9d55', Cl: '#2e9d55', Br: '#a0522d', I: '#8b4fc9', S: '#b07d00', P: '#d65a1f', B: '#c96a6a', Be: '#5f8f22', Xe: '#148a8a', Kr: '#148a8a', Si: '#c9a26b', Se: '#b07d00', As: '#8b4fc9', Al: '#9a9aa6' };
-  const MANG = { H2O: 104.5, NH3: 107, H2S: 92, PH3: 93.5, SO2: 119, O3: 117, NO2: 134, OF2: 103, SCl2: 103, NF3: 102, H3O: 107, ClF3: 87.5, SF4: 102, BrF5: 85, XeOF4: 91, PCl3: 100, NCl3: 107, CH2O: 116, COCl2: 111, SOCl2: 107 };
+  const MANG = { H2O: 104.5, NH3: 107, H2S: 92, PH3: 93.5, SO2: 119, O3: 117, NO2: 134, OF2: 103, SCl2: 103, NF3: 102, ClF3: 87.5, SF4: 102, BrF5: 85, XeOF4: 91, PCl3: 100, NCl3: 107, CH2O: 116, COCl2: 111, SOCl2: 107 };
   const MSHAPE = { '2.0': ['直線形', 'linear', 180], '3.0': ['平面三角形', 'trigonal planar', 120], '3.1': ['角形（彎曲）', 'bent', 120], '4.0': ['正四面體', 'tetrahedral', 109.5], '4.1': ['三角錐', 'trigonal pyramidal', 109.5], '4.2': ['角形（彎曲）', 'bent', 109.5],
     '5.0': ['雙三角錐', 'trigonal bipyramidal', 90], '5.1': ['翹翹板形', 'seesaw', 90], '5.2': ['T 形', 'T-shaped', 90], '5.3': ['直線形', 'linear', 180], '6.0': ['正八面體', 'octahedral', 90], '6.1': ['四角錐', 'square pyramidal', 90], '6.2': ['平面四方形', 'square planar', 90] };
+  const molAng = (nm, q) => (q ? { 'NO2-1': 115, 'ClO2-1': 111, 'H3O1': 107 }[nm + q] : MANG[nm]);   /* 離子和同式的中性分子角度不同：NO₂ 是 134°，NO₂⁻ 是 115°，NO₂⁺ 是直線 */
   const MHYB = { 2: 'sp', 3: 'sp²', 4: 'sp³', 5: 'sp³d', 6: 'sp³d²' };
   /* 理想方向（x 右、y 上、z 朝向觀看者）；每種（立體數.孤對數）給一組好看的擺法：先列鍵、後列孤對 */
   const MDIR = (() => { const s = Math.sqrt(8 / 9), c = -1 / 3, T = a => [s * Math.cos(a), c, s * Math.sin(a)], d = Math.PI / 180;
@@ -1326,7 +1327,7 @@
     if (MPER(center) >= 3 && p.expand !== false) { let g = 0; while (fc() > 0 && g++ < 6) { const c = T.filter(t => canDbl(t) && tfc(t) < 0).sort((a, b) => tfc(a) - tfc(b))[0]; if (!c) break; c.lp--; c.o++; } }
     const sn = T.length + cl + odd, key = sn + '.' + (cl + odd), sh = MSHAPE[key] || (T.length === 1 ? ['直線形', 'linear', 180] : null);
     const nm = (p.formula && molParse(p.formula).s) || center + (() => { const c = {}; lig.forEach(e => c[e] = (c[e] || 0) + 1); return Object.entries(c).map(([e, n]) => e + (n > 1 ? n : '')).join(''); })();
-    const ang = p.angle != null ? num(p.angle) : MANG[nm] != null ? MANG[nm] : sh ? sh[2] : null;
+    const ang = p.angle != null ? num(p.angle) : molAng(nm, q) != null ? molAng(nm, q) : sh ? sh[2] : null;
     const sym = sh && /^(linear|trigonal planar|tetrahedral|trigonal bipyramidal|octahedral|square planar)$/.test(sh[1]) && new Set(lig).size === 1;   /* 同種外圍原子、對稱形狀 → 共振後鍵都一樣，偶極抵消 */
     return { center, T, q, tot, cl, odd, sn, key, sh, ang, hyb: T.length > 1 ? MHYB[sn] : null, polar: T.length === 1 ? lig[0] !== center : !sym, cfc: fc(), tfc, nm }; };
   const molFmt = s => String(s).replace(/(\d+)/g, m => [...m].map(d => '₀₁₂₃₄₅₆₇₈₉'[d]).join(''));
@@ -1402,7 +1403,7 @@
     const lx = 40 + Rl + 30, ly = 30 + Rl + 40, sx = showL ? (ph ? lx + Rl + 60 + R3 + 40 : lx + Rl + 110 + R3 + 40) : 40 + R3 + 30, sy = ly;
     if (showL) { txt(sv, '路易斯結構', lx, 18, { size: 17 + (ph ? 0 : 3), fill: SUB, weight: 700, k: 'ml:t1' }); molLewis(sv, M, lx, ly, Rl, 'ml'); }
     if (show3) { txt(sv, '立體形狀', sx, 18, { size: 17 + (ph ? 0 : 3), fill: SUB, weight: 700, k: 'ml:t2' }); mol3d(sv, M, sx, sy, R3, 'ml'); }
-    const info = [['化學式', molFmt(M.nm) + (M.q ? molQ(M.q) : '')], ['價電子', M.tot + ' 個'], ['VSEPR', 'AX' + (M.T.length > 1 ? molFmt(M.T.length) : '') + (M.cl + M.odd ? 'E' + (M.cl + M.odd > 1 ? molFmt(M.cl + M.odd) : '') : '') + '（立體數 ' + M.sn + '）'], ['形狀', M.sh ? M.sh[0] : '—'], ['鍵角', M.ang && M.T.length > 1 ? (M.ang === 109.5 || MANG[M.nm] == null ? '' : '約 ') + (+M.ang.toFixed(1)) + '°' : '—'], ['混成', M.hyb || '—'], ['極性', M.q ? '—（離子）' : M.polar ? '極性分子' : '非極性分子']];
+    const info = [['化學式', molFmt(M.nm) + (M.q ? molQ(M.q) : '')], ['價電子', M.tot + ' 個'], ['VSEPR', 'AX' + (M.T.length > 1 ? molFmt(M.T.length) : '') + (M.cl + M.odd ? 'E' + (M.cl + M.odd > 1 ? molFmt(M.cl + M.odd) : '') : '') + '（立體數 ' + M.sn + '）'], ['形狀', M.sh ? M.sh[0] : '—'], ['鍵角', M.ang && M.T.length > 1 ? (M.ang === 109.5 || molAng(M.nm, M.q) == null ? '' : '約 ') + (+M.ang.toFixed(1)) + '°' : '—'], ['混成', M.hyb || '—'], ['極性', M.q ? '—（離子）' : M.polar ? '極性分子' : '非極性分子']];
     if (p.note) info.push(['', p.note]);
     const ix = ph ? 30 : sx + R3 + 90, iy = ph ? sy + R3 + 70 : 34, lh = ph ? 34 : 45, cols = ph ? 2 : 1, z = ph ? 0 : 4;
     info.forEach((r, i) => { const c = i % cols, rr = Math.floor(i / cols), x = ix + c * Math.min(300, (aw - 60) / 2), y = iy + rr * lh; if (r[0]) txt(sv, r[0], x, y, { anchor: 'start', size: 16 + z, fill: SUB, k: 'mi:' + i + 'a' }); txt(sv, r[1], x + (r[0] ? (ph ? 78 : 92) : 0), y, { anchor: 'start', size: (r[0] === '形狀' ? 21 : 19) + z, weight: r[0] === '形狀' || r[0] === '鍵角' ? 700 : 500, fill: r[0] === '形狀' ? '#2f6fd6' : r[0] === '鍵角' ? ACC : INK, k: 'mi:' + i }); });

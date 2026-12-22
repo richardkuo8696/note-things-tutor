@@ -3917,7 +3917,7 @@ const SBV=(()=>{
      現在：被打斷時照「真的念到第幾格」改回來——沒聽到的格不算講過、還沒聽完就不算教完一節；沒講完的重點留著，回答完學生再接回去。mixa_cutback=0 關。 */
   let CUT=null;
   /* 正在念第 k 格時：後面還沒聽完的段落裡，大綱實際該停在第幾節、哪些段落根本還沒開始（resume.js 記「念到哪」用） */
-  window.__mixHeard=(id,k)=>{try{const all=WQ.concat(A&&!WQ.includes(A)?[A]:[]).filter(x=>x&&x.h),i=all.findIndex(x=>x.h.id===id);if(i<0)return {};let c=OL.cur;all.slice(i).forEach((x,j)=>{if(x.back&&x.frames.length>(j?-1:k)+1)c--;});return {cur:OL.secs?Math.max(0,c):undefined,un:all.slice(i+1).map(x=>x.q)};}catch(e){return {};}};
+  window.__mixHeard=(id,k)=>{try{const all=WQ.concat(A&&!WQ.includes(A)?[A]:[]).filter(x=>x&&x.h),i=all.findIndex(x=>x.h.id===id);if(i<0)return {};let c=OL.cur,m;all.slice(i).forEach((x,j)=>{if(!x.back||!(x.frames.length>(j?-1:k)+1))return;if(x.olBk)c--;if(x.matBk!=null&&m==null)m=x.matBk;});return {cur:OL.secs?Math.max(0,c):undefined,mat:MAT.on?m:undefined,un:all.slice(i+1).map(x=>x.q)};}catch(e){return {};}};
   window.__mixCutSegs=(id,k)=>{try{if(LSG('mixa_cutback')==='0')return;const all=WQ.concat(A&&!WQ.includes(A)?[A]:[]).filter(x=>x&&x.h),i=all.findIndex(x=>x.h.id===id);if(i<0)return;
       const rem=[];let undone=false;all.slice(i).forEach((x,j)=>{const h=j?-1:k;x.cutK=h;x.frames.slice(h+1).forEach(f=>{const y=(f.final||f.raw||{}).say;if(y)rem.push(String(y));});if(x.frames.length>h+1||!x.done)undone=true;
         COV.list=COV.list.map(c=>c.id===x.h.id?Object.assign({},c,{pts:c.pts.slice(0,h+1)}):c).filter(c=>c.pts.length);
@@ -4040,7 +4040,7 @@ const SBV=(()=>{
       if(sp.no_plan){OL.skip=true;ch=ch||'學生不要大綱';}
       const pk=parseInt(sp.pick,10);if(OL.plans&&pk>=1&&pk<=OL.plans.length){const p=OL.plans[pk-1];OL.secs=p.secs.slice();OL.name=p.name;OL.cur=0;OL.plans=null;ch='選了「'+p.name+'」（'+OL.secs.length+' 節）';
         try{V15.route={topic:V15.subj||'',secs:OL.secs.slice(),t:Date.now(),src:'outline'};}catch(e){}}
-      else if(sp.sec_done&&!(a&&a.jump!=null)&&!(a&&a.cutK!=null)&&OL.secs&&OL.cur<OL.secs.length){OL.cur++;{const s0=OL.secs,c0=OL.cur;if(a)a.back=()=>{if(OL.secs===s0&&OL.cur===c0){OL.cur=c0-1;tlog('大綱','第 '+c0+' 節還沒聽完就被打斷，留在這一節');}};}ch=OL.cur>=OL.secs.length?'大綱全部教完':'第 '+OL.cur+' 節教完，進第 '+(OL.cur+1)+' 節';}
+      else if(sp.sec_done&&!(a&&a.jump!=null)&&!(a&&a.cutK!=null)&&OL.secs&&OL.cur<OL.secs.length){OL.cur++;{const s0=OL.secs,c0=OL.cur;if(a){a.olBk=1;a.back=()=>{if(OL.secs===s0&&OL.cur===c0){OL.cur=c0-1;tlog('大綱','第 '+c0+' 節還沒聽完就被打斷，留在這一節');}};}}ch=OL.cur>=OL.secs.length?'大綱全部教完':'第 '+OL.cur+' 節教完，進第 '+(OL.cur+1)+' 節';}
     }catch(e){}
     if(ch){log('MIX A','大綱：'+ch);olDraw();}}
   /* 照講義教（12/21 Richard 按卡「照建議做講義模式」：丟一張圖片或一份講義，叫老師照著一題一題教，不能偏移、不能漏）。
@@ -4136,7 +4136,7 @@ const SBV=(()=>{
   function matTake(sp,a){if(!MATON()||!sp||!MAT.items.length||sjOf(a)!==subjNow())return;let ch='';const n=MAT.items.length;if(sp.mat_q!=null&&!(a&&a.matQ))matQ(sp.mat_q,a||{});
     const go=parseInt(sp.mat_go,10);if(sp.mat_off===true&&MAT.on){matOff('學生改學別的');return;}if(sp.mat_on&&!MAT.on){MAT.on=true;MAT.cur=MAT.held>=0&&MAT.held<n?MAT.held:MAT.pin>=0?MAT.pin:qNext(-1);MAT.held=-1;ch='開始照講義教';}
     if(go>=1&&go<=n){MAT.on=true;MAT.cur=go-1;ch='跳到第 '+go+' 題';}
-    else if(sp.mat_done&&!(a&&a.cutK!=null)&&MAT.on&&MAT.cur<n&&!(a&&a.matMoved)){const m0=MAT.cur;MAT.cur=qNext(MAT.cur);if(a){const m1=MAT.cur,b0=a.back;a.back=()=>{b0&&b0();if(MAT.on&&MAT.cur===m1){MAT.cur=m0;tlog('講義','這題還沒聽完就被打斷，留在這題');}};}ch=MAT.cur>=n?'講義全部教完':'教完一題，下一題是 '+MAT.items[MAT.cur].t;if(a)a.matNext=MAT.cur;}
+    else if(sp.mat_done&&!(a&&a.cutK!=null)&&MAT.on&&MAT.cur<n&&!(a&&a.matMoved)){const m0=MAT.cur;MAT.cur=qNext(MAT.cur);if(a){const m1=MAT.cur,b0=a.back;a.matBk=m0;a.back=()=>{b0&&b0();if(MAT.on&&MAT.cur===m1){MAT.cur=m0;tlog('講義','這題還沒聽完就被打斷，留在這題');}};}ch=MAT.cur>=n?'講義全部教完':'教完一題，下一題是 '+MAT.items[MAT.cur].t;if(a)a.matNext=MAT.cur;}
     if(ch){tlog('講義',ch);olDraw();}}
   /* 老師在回覆開頭寫 mat_q → 不等整段寫完就換成那題原文 */
   function matQ(v,a){const q=parseInt(v,10);if(!(q>=0)||a.matQ)return;a.matQ=true;if(!MAT.items.length)return;if(q===0){MAT.idle++;if(!a.matKeep)qPin(-1);return;}qPin(q-1,'老師正在講');}
