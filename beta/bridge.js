@@ -1052,8 +1052,8 @@ class TriLive extends EventTarget {
   ackFlush(T, N) { clearTimeout(N.holdT); if (N.ackDone) return; N.ackDone = true; const h = N.hold || []; N.hold = []; h.forEach(x => this.narSay(T, N, x[0], x[1])); }
   narEnd(T, N, r) { if (N.ended) return; if (N.ack0 && !N.ackDone) { setTimeout(() => this.narEnd(T, N, r), 100); return; } if (r.ask) { T.askTxt = this.lastQ = String(r.ask).replace(/\s+/g, ' ').trim(); T.narAsk = true; N.ask = true; } else if (N.text) T.narAsk = false; if (r.wait) T.narWait = true; if (r.hangup) T.narHang = true; const fin = () => { if (N.ended) return; N.ended = true; this.say(T, '', true);
       if (N.text) (T.cues = T.cues || []).push({ N, k: Math.max(r.n || 0, N.k + 1), pos: Math.max(0, (T.spC || 0) - 1), extra: 900, end: true }); else N.audDone = true;
-      Log.add('同步', '分鏡旁白寫完（' + (N.k + 1) + ' 格、' + N.text.length + ' 字）'); N.res(N.text); };
-    if (T.cut || this.turn !== T) { N.ended = true; N.audDone = true; N.res(N.text); return; } if (!T.narOpen) N.q.push(fin); else fin(); }
+      Log.add('同步', '分鏡旁白寫完（' + (N.k + 1) + ' 格、' + N.text.length + ' 字）'); N.res(N.text === (N.ackText || '') ? '' : N.text /* 只應了一聲、圖沒畫成：不算教過，交給大腦接手 */); };
+    if (T.cut || this.turn !== T) { N.ended = true; N.audDone = true; N.res(N.text === (N.ackText || '') ? '' : N.text /* 只應了一聲、圖沒畫成：不算教過，交給大腦接手 */); return; } if (!T.narOpen) N.q.push(fin); else fin(); }
   narFlush(T) { T.narOpen = true; (T.narList || []).forEach(N => { const q = N.q; N.q = []; q.forEach(x => typeof x === 'function' ? x() : this.narSay(T, N, x[0], x[1])); }); }
   heardOf(N) { return !N ? '' : N.ack0 ? N.ackText + N.frames.slice(0, N.cur + 1).join('') : N.frames.slice(0, Math.max(0, N.cur) + 1).join(''); }   /* 先接一句時，那句念完前一格都還沒聽到 */
   /* 念稿逐字時間 → 每格第一個字開始播的時刻 → 叫畫面換格（沒有逐字時間就用每秒約 4.5 字估） */
