@@ -521,10 +521,12 @@
     if (r.cssRules && !r.style) { fix(r.cssRules); continue; }
     const st = r.style; if (!st) continue;
     if (st.animationIterationCount && /infinite/.test(st.animationIterationCount)) continue;
-    for (const p of ["transition-duration", "transition-delay", "animation-duration", "animation-delay"]) { const v = st.getPropertyValue(p); if (v && /\d/.test(v)) st.setProperty(p, T(v), st.getPropertyPriority(p)); }
+    /* 12/22：同一條規則以前乘兩次（先改 transition-duration，再讀到已經放慢的 transition 又乘一次）→ 0.35 秒變 0.9 秒，按鈕和面板像慢半拍。讀得到簡寫就只改簡寫 */
+    for (const p of ["transition-duration", "transition-delay", "animation-duration", "animation-delay"]) { if (/\d/.test(st.getPropertyValue(p.split("-")[0]))) continue; const v = st.getPropertyValue(p); if (v && /\d/.test(v)) st.setProperty(p, T(v), st.getPropertyPriority(p)); }
     for (const p of ["transition", "animation"]) { const v = st.getPropertyValue(p); if (v && /\d/.test(v) && !/infinite/.test(v)) { const pr = st.getPropertyPriority(p); st.setProperty(p, T(v), pr); } }
   } catch (e) {} } };
   const run = () => { for (const sh of document.styleSheets) { if (done.has(sh)) continue; try { const rr = sh.cssRules; done.add(sh); fix(rr); } catch (e) { done.add(sh); } } };
+  window.__nqSlowRun = run;   /* 節奏統一（nqRun1 的 norm）先等這裡做完，慢平板和快電腦的結果才會一樣 */
   let q = 0; const kick = () => { if (q) return; q = requestAnimationFrame(() => { q = 0; run(); }); };
   document.addEventListener("DOMContentLoaded", run); addEventListener("load", run);
   new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeName === "STYLE" || n.nodeName === "LINK") return kick(); }).observe(document.documentElement, { childList: true, subtree: true });
@@ -856,7 +858,8 @@ html.nq-smooth #nqCTab.ping::before{animation:nqCTabPing2 1.4s ease-in-out 2!imp
         if (r instanceof CSSKeyframesRule) { for (const k of r.cssRules) if (k.style.filter && /blur\(/.test(k.style.filter)) k.style.filter = noBlur(k.style.filter); continue; }
         if (done.has(r)) continue; done.add(r);
         const s = r.style; if (s && s.filter && /blur\(/.test(s.filter)) s.setProperty("filter", noBlur(s.filter), s.getPropertyPriority("filter")); } catch (e) {} } };
-  const all = () => { for (const ss of document.styleSheets) { try { strip(ss.cssRules); } catch (e) {} } };
+  const okS = new WeakMap(); const sk = (ss) => ss.cssRules.length + "/" + (ss.__nqN ?? "");   /* 沒變過的樣式表不重走（同 run20） */
+  const all = () => { for (const ss of document.styleSheets) { try { if (okS.get(ss) === sk(ss)) continue; strip(ss.cssRules); okS.set(ss, sk(ss)); } catch (e) {} } };
   all(); [300, 1500, 4000, 9000].forEach((t) => setTimeout(all, t));
   const mo = new MutationObserver((ms) => { if (ms.some((m) => [...m.addedNodes].some((n) => n.nodeName === "STYLE" || n.nodeName === "LINK"))) setTimeout(all, 0); });
   mo.observe(document.head, { childList: true }); mo.observe(document.body, { childList: true });
@@ -908,7 +911,9 @@ window.__nqMorph = (el, a, ms) => { try { if (matchMedia("(prefers-reduced-motio
     const i = Array.prototype.indexOf.call(par.cssRules, r); if (i < 0) return;
     try { par.insertRule(parts.map((p) => p + BOOST).join(",") + "{" + P.map((p) => p + ":" + s.getPropertyValue(p)).join(";") + "}", i + 1); P.forEach((p) => s.removeProperty(p)); } catch (e) {} };
   const walk = (list) => { if (!list) return; for (const r of list) { try { if (r instanceof CSSKeyframesRule) continue; if (r.cssRules && r.cssRules.length && !(r instanceof CSSStyleRule)) { walk(r.cssRules); continue; } fixImp(r, list); fixRule(r); } catch (e) {} } };
-  const all = () => { for (const ss of document.styleSheets) { try { walk(ss.cssRules); } catch (e) {} } };
+  /* 開啟速度（12/22）：以前每多一個樣式表就把全部幾千條規則重走一遍，開啟時跑 20 幾次。沒變過的樣式表（條數、動畫改寫程式的記號都一樣）跳過 */
+  const okS = new WeakMap(); const sk = (ss) => ss.cssRules.length + "/" + (ss.__nqN ?? "");
+  const all = () => { for (const ss of document.styleSheets) { try { if (okS.get(ss) === sk(ss)) continue; walk(ss.cssRules); okS.set(ss, sk(ss)); } catch (e) {} } };
   all(); document.addEventListener("DOMContentLoaded", all); [300, 1500, 4000, 9000].forEach((t) => setTimeout(all, t));
   const mo = new MutationObserver((ms) => { if (ms.some((m) => [...m.addedNodes].some((n) => n.nodeName === "STYLE" || n.nodeName === "LINK"))) setTimeout(all, 0); });
   mo.observe(document.head, { childList: true }); mo.observe(document.body, { childList: true });
@@ -996,8 +1001,9 @@ window.__nqMorph = (el, a, ms) => { try { if (matchMedia("(prefers-reduced-motio
   const emo = new MutationObserver((ms) => { const S = new Set(); for (const m of ms) S.add(m.target); if (D.classList.contains("nq-moving") || D.classList.contains("nq-inking")) { S.forEach((el) => { const st = FL.get(el); if (st && !(st.an && st.an.playState === "running")) st.c = null; }); return; } S.forEach(check); });
   const adopt = () => { try { document.querySelectorAll(FSEL).forEach((el) => { if (FL.has(el)) return; FL.set(el, { c: null, an: null }); emo.observe(el, { attributes: true, attributeFilter: ["style", "class"] }); check(el); }); } catch (e) {} };
   const QUIET = /^(nq-inking|nq-moving|nq-typing|nq-smooth|nq-lite|nqfxui)$/;
-  const hmo = new MutationObserver((ms) => { let rel = false; for (const m of ms) { if (m.attributeName !== "class") { rel = true; break; } const a = new Set((m.oldValue || "").split(/\s+/)), b = new Set((m.target.className || "").split(/\s+/)); for (const x of a) if (x && !b.has(x) && !QUIET.test(x)) rel = true; for (const x of b) if (x && !a.has(x) && !QUIET.test(x)) rel = true; if (rel) break; }
-    if (!rel) return; adopt(); FL.forEach((_, el) => check(el)); });
+  let hT = 0; const hmo = new MutationObserver((ms) => { let rel = false; for (const m of ms) { if (m.attributeName !== "class") { rel = true; break; } const a = new Set((m.oldValue || "").split(/\s+/)), b = new Set((m.target.className || "").split(/\s+/)); for (const x of a) if (x && !b.has(x) && !QUIET.test(x)) rel = true; for (const x of b) if (x && !a.has(x) && !QUIET.test(x)) rel = true; if (rel) break; }
+    /* 同一格裡外框類別可能連換好幾次（開啟時），每次都量全部小元件＝每次都重算整頁樣式 → 併到下一格畫之前量一次 */
+    if (!rel || hT) return; hT = requestAnimationFrame(() => { hT = 0; adopt(); FL.forEach((_, el) => check(el)); }); });
   hmo.observe(D, { attributes: true, attributeOldValue: true });
   const boot = () => { adopt(); if (document.body) hmo.observe(document.body, { attributes: true, attributeOldValue: true, attributeFilter: ["class"] }); };
   document.addEventListener("DOMContentLoaded", boot); [600, 2000, 5000, 12000].forEach((t) => setTimeout(boot, t));
@@ -4794,7 +4800,7 @@ html.nq-inking ._dock_l4mik_1 *{pointer-events:none!important}
       if (s.animationDuration && !/infinite/.test(s.animationIterationCount || "")) { const v = fixD(s.animationDuration); v && s.setProperty("animation-duration", v, s.getPropertyPriority("animation-duration")); const e2 = s.animationTimingFunction && fixE(s.animationTimingFunction); e2 && s.setProperty("animation-timing-function", e2); }
     } catch (e) {} } };
   const done = new WeakSet();
-  const norm = () => { if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; for (const sh of document.styleSheets) { if (done.has(sh)) continue; try { walk(sh.cssRules); done.add(sh); } catch (e) {} } };
+  const norm = () => { if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; window.__nqSlowRun?.(); for (const sh of document.styleSheets) { if (done.has(sh)) continue; try { walk(sh.cssRules); done.add(sh); } catch (e) {} } };
   setTimeout(norm, 300); setTimeout(norm, 2500); setTimeout(norm, 8000);
   window.__nqRun1 = { norm, version: "2026-12-10" };
 })();

@@ -181,6 +181,14 @@ body.S #menu{right:calc(var(--b) + var(--side))}body.S.left #menu{right:var(--si
 {
 const $=id=>document.getElementById(id),B=document.body,F={T:$('fT'),N:$('fN')};
 let mode='L',split=false,shown=false;const ready={T:false,N:false};
+const lazy={asked:{},q:{T:[],N:[]},cb:{T:[],N:[]},last:0,calm:0,SRC:{T:'app-learn.html',N:'app-notes.html'},
+  touch(){lazy.last=performance.now();lazy.calm=0;},need:()=>mode==='L'?'T':'N',
+  load(k){if(lazy.asked[k])return;lazy.asked[k]=1;F[k].src=lazy.SRC[k];try{F[k].contentWindow.addEventListener('pointerdown',lazy.touch,true);}catch(e){}},
+  see(){if(split){lazy.load('T');lazy.load('N');}else lazy.load(lazy.need());},
+  post(k,s){let t=null;try{t=win(k);if(t&&t.__ntMsg&&!lazy.q[k].length){t.__ntMsg(s);return;}}catch(e){return;}lazy.q[k].push(s);if(lazy.q[k].length>60)lazy.q[k].shift();lazy.load(k);},
+  after(k,f){lazy.cb[k].push(f);lazy.load(k);if(ready[k])lazy.ready(k);},
+  ready(k){let w=null;try{w=win(k);if(!w.__ntMsg)return;}catch(e){return;}if(k==='N'&&!w.__ntFiles)return;ready[k]=true;
+    const q=lazy.q[k].splice(0),c=lazy.cb[k].splice(0);q.forEach(s=>{try{w.__ntMsg(s);}catch(e){}});c.forEach(f=>{try{f();}catch(e){}});}};
 const win=k=>{try{return F[k].contentWindow;}catch(e){return null;}};
 const other=w=>w===win('T')?'N':'T';
 const nativeName=()=>split?'split':(mode==='L'?'tutor':'notes');
@@ -188,10 +196,10 @@ const tell=()=>{['T','N'].forEach(k=>{const w=win(k);try{w&&w.__ntMode&&w.__ntMo
 const hand=()=>{try{return localStorage.getItem('v5_hand')||'right';}catch(e){return 'right';}};
 /* 給兩個頁面用的 NativeMode（App 外殼的網頁版） */
 window.__v5Bridge=w=>({
-  post:s=>{const t=win(other(w));setTimeout(()=>{try{t&&t.__ntMsg&&t.__ntMsg(s);}catch(e){}},0);},
+  post:s=>{const k=other(w);setTimeout(()=>lazy.post(k,s),0);},
   go:m=>{if(m==='split')set(mode==='L'?'L':mode,true);else if(m==='tutor'||m==='home')set('L',false);else if(m==='notes')set(nMode(),false);},
   current:()=>nativeName(),
-  ready:k=>{ready[k==='tutor'?'T':'N']=true;if(ready.T&&ready.N||k==='tutor')reveal();},
+  ready:k=>{const f=k==='tutor'?'T':'N';ready[f]=true;lazy.ready(f);if(lazy.need()===f||ready.T&&ready.N)reveal();},
   hasTutor:()=>true,anim:()=>{},filesShown:()=>{},
   theme:()=>{},themeNow:()=>'dark',hand:h=>{try{localStorage.setItem('v5_hand',h);}catch(e){}B.classList.toggle('left',h==='left');},handNow:hand,commAudio:()=>{}
 });
@@ -204,14 +212,14 @@ function set(m,sp,keep){if(!set.vt&&sp!==undefined&&!!sp!==split&&document.start
   const w=win('N');
   if((m==='N'||m==='Q')&&w){if(!keep)try{if(w.__ntFiles&&w.__ntFiles.hide)w.__ntFiles.hide();}catch(e){}
     try{const cur=w.__nqMode&&w.__nqMode();const want=m==='Q'?'quiz':'note';if(cur!==want&&w.__nqSetMode)w.__nqSetMode(want);}catch(e){}}
-  if(!keep)$('bFolder').classList.remove('on');segPos();
+  lazy.see();if(!ready.N&&prev==='L'&&m!=='L'&&lazy.up)lazy.after('N',()=>{if(mode!=='L'){const w=win('N');w.__ntNoLanding=true;w.__ntFiles.hide();}});if(!keep)$('bFolder').classList.remove('on');segPos();
   try{localStorage.setItem('v5_mode',m);}catch(e){}
   tell();try{F.T.contentWindow.dispatchEvent(new Event('resize'));F.N.contentWindow.dispatchEvent(new Event('resize'));}catch(e){}
   geo();setTimeout(geo,500);state();
   const ent=(m==='N'||m==='Q')&&prev==='L';fuse(ent);setTimeout(()=>fuse(),500);
 }
 document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>set(b.dataset.m));
-$('bFolder').onclick=()=>{close();const w=win('N');if(mode==='L')set(nMode(),false);
+$('bFolder').onclick=()=>{close();if(!ready.N){if(mode==='L')set(nMode(),false);lazy.after('N',()=>{const f=win('N').__ntFiles;if(mode!=='L'&&f&&!f.shown())$('bFolder').onclick();});return;}const w=win('N');if(mode==='L')set(nMode(),false);
   try{const f=w.__ntFiles;if(f){if(f.shown&&f.shown()){f.hide();$('bFolder').classList.remove('on');}else{f.show();$('bFolder').classList.add('on');}}}catch(e){}segPos();};
 $('bMore').onclick=e=>{e.stopPropagation();$('menu').classList.toggle('open');};
 addEventListener('click',close);$('menu').onclick=e=>e.stopPropagation();
@@ -353,7 +361,25 @@ const lineOn=()=>{try{return localStorage.getItem('nt_line')!=='0';}catch(e){ret
 $('bLine').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_line',lineOn()?'0':'1');}catch(x){}location.reload();};
 $('bUi2').onclick=e=>{e.stopPropagation();try{localStorage.setItem('nt_ui2',ui2On()?'0':'1');}catch(x){}location.reload();};
 document.querySelectorAll('#seg button').forEach(b=>{if(b.dataset.m==='N')b.onclick=()=>set(nMode());});
-F.T.src='app-learn.html';F.N.src='app-notes.html';
+/* 先載看得到的那一頁（12/22 夜）
+   根因：學習頁（3.9 MB）和筆記頁（4.2 MB）是同網域的 iframe，共用同一條執行緒。以前開 App 兩頁同時載，
+   一段一段輪流跑，眼前那頁要等兩頁都差不多跑完才能用（平板速度約多等 1 倍）。
+   做法：只載目前模式要用的那頁；它排好、而且手指停了一下，才在背景載另一頁。
+   還沒載好就切過去／按檔案／並排 → 立刻載，好了接著做。兩頁互傳的訊息在對方載好前先排隊（以前會直接不見）。
+   localStorage nt_lazy=0＝跟以前一樣兩頁一起載。 */
+F.T.addEventListener('load',()=>lazy.ready('T'));F.N.addEventListener('load',()=>lazy.ready('N'));
+['pointerdown','keydown'].forEach(t=>addEventListener(t,lazy.touch,true));
+lazy.see();lazy.up=1;
+{let off=false;try{off=localStorage.getItem('nt_lazy')==='0';}catch(e){}
+  if(off){lazy.load('T');lazy.load('N');}
+  const t0=performance.now(),tick=()=>{
+    if(lazy.asked.T&&lazy.asked.N)return;
+    const k=lazy.need(),el=performance.now()-t0;let ok=false;
+    try{const h=win(k).document.documentElement;ok=ready[k]&&!h.classList.contains('ntBoot');}catch(e){}
+    if(el>9000||(ok&&performance.now()-lazy.last>900&&++lazy.calm>=3)){lazy.load('T');lazy.load('N');return;}
+    if(!ok)lazy.calm=0;setTimeout(tick,250);};
+  setTimeout(tick,600);}
+
 }
 </script><script>
 /* 點擊回饋（12/20 Richard：所有互動都有動畫、按下去就感覺得到）：外框、學習（MIX A）、筆記三頁共用。
