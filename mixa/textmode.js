@@ -55,7 +55,7 @@
   document.head.appendChild(st);
 
   const hap = () => { try { (window.NativePocket && NativePocket.haptic) ? NativePocket.haptic() : navigator.vibrate && navigator.vibrate(8); } catch (e) {} };
-  const toast = t => { try { window.V15 && V15.toast && V15.toast(t); } catch (e) {} };
+  const toast = t => { try { if (window.__ntNotice) return window.__ntNotice(t); const V = window.V15 || window.__v15; V && V.toast && V.toast(t); } catch (e) {} };
   const focusIn = () => setTimeout(() => { try { const t = document.querySelector('body.v15m #v15kb textarea'); if (t) { t.focus(); return; } const k = $('qKb'); if (k && !k.classList.contains('on')) k.click(); else { const i = document.querySelector('#qPanel input,#qPanel textarea'); i && i.focus(); } } catch (e) {} }, 380);
 
   /* 進入／離開文字輸入模式（沿用安靜模式的切換，它會處理麥克風、提示詞、畫面變形） */
