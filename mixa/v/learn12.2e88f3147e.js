@@ -726,7 +726,7 @@
     R = { depth: [D && go(D), 1], snd: [S && go(S), 1], plan: [n && go(n)], agent: [A && go(A)], note: [N && go(N)], chat: [C && go(C)], look: [() => shell().__v5Settings()], light: [() => theme('淺色'), 1], dark: [() => theme('深色'), 1], use: [U && go(U)], set: [G && go(G)] };
   }
   m.addEventListener('click', e => { const b = e.target.closest('[data-k]'), r = b && R[b.dataset.k]; if (!r || !r[0]) return; e.stopPropagation(); if (!r[1]) LN.more(false); r[0](); if (r[1]) { const k = b.dataset.k; setTimeout(() => { draw(); const x = m.querySelector('[data-k=' + k + ']'); x && x.focus({ preventScroll: true }); }, 60); } });
-  m.addEventListener('keydown', e => { if (e.key === 'Escape') { LN.more(false); $('lnMo').focus({ preventScroll: true }); } });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && document.documentElement.classList.contains('lnM')) { LN.more(false); $('lnMo').focus({ preventScroll: true }); } });
   let was = false; new MutationObserver(() => { const o = H.classList.contains('lnM'); if (o === was) return; was = o; $('lnMo').setAttribute('aria-expanded', o); if (!o) return; m.scrollTop = 0; draw();
     if (!RM.matches) [...m.querySelectorAll('.sb,.tl button,.ls > .rw')].forEach((x, i) => x.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: 30 + i * 22, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
   }).observe(H, { attributes: true, attributeFilter: ['class'] });

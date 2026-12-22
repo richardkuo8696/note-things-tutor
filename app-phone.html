@@ -394,7 +394,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.2026）
+/* Note Things Beta：三段式語音轉接層（build 1222.2027）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -21780,7 +21780,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
     R = { depth: [D && go(D), 1], snd: [S && go(S), 1], plan: [n && go(n)], agent: [A && go(A)], note: [N && go(N)], chat: [C && go(C)], look: [() => shell().__v5Settings()], light: [() => theme('淺色'), 1], dark: [() => theme('深色'), 1], use: [U && go(U)], set: [G && go(G)] };
   }
   m.addEventListener('click', e => { const b = e.target.closest('[data-k]'), r = b && R[b.dataset.k]; if (!r || !r[0]) return; e.stopPropagation(); if (!r[1]) LN.more(false); r[0](); if (r[1]) { const k = b.dataset.k; setTimeout(() => { draw(); const x = m.querySelector('[data-k=' + k + ']'); x && x.focus({ preventScroll: true }); }, 60); } });
-  m.addEventListener('keydown', e => { if (e.key === 'Escape') { LN.more(false); $('lnMo').focus({ preventScroll: true }); } });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && document.documentElement.classList.contains('lnM')) { LN.more(false); $('lnMo').focus({ preventScroll: true }); } });
   let was = false; new MutationObserver(() => { const o = H.classList.contains('lnM'); if (o === was) return; was = o; $('lnMo').setAttribute('aria-expanded', o); if (!o) return; m.scrollTop = 0; draw();
     if (!RM.matches) [...m.querySelectorAll('.sb,.tl button,.ls > .rw')].forEach((x, i) => x.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: 30 + i * 22, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
   }).observe(H, { attributes: true, attributeFilter: ['class'] });
@@ -22007,6 +22007,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
 (() => {
   try { if (localStorage.getItem('nt_back') === '0') return; } catch (e) {}
   const fr = () => [...document.querySelectorAll('iframe.fr')], me = () => (history.state || {}).ntBack === 1;
+  const live = () => fr().filter(e => getComputedStyle(e).pointerEvents !== 'none').map(e => e.contentWindow);
   const arm = () => { if (!me()) try { history.pushState({ ntBack: 1 }, ''); } catch (e) {} };
   const seen = e => { if (!e) return false; const b = e.getBoundingClientRect(); if (b.width < 4 || b.height < 4) return false; const w = e.ownerDocument.defaultView, x = b.left + b.width / 2, y = b.top + b.height / 2; if (x < 0 || y < 0 || x > w.innerWidth || y > w.innerHeight) return false; const h = e.ownerDocument.elementFromPoint(x, y); return !!h && (e === h || e.contains(h)); };
   const X = '[aria-label^="關閉"],[aria-label^="收起視窗"],[data-a=x],#nfDlg.on [data-x="0"],#setx,#sclose,button.x';
@@ -22028,13 +22029,19 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   const toast = () => { if (!bye) { bye = document.createElement('div'); bye.setAttribute('role', 'status'); bye.textContent = '再按一次返回就離開'; bye.style.cssText = 'position:fixed;z-index:2147483600;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 132px);translate:-50% 0;padding:13px 22px;border-radius:24px;background:rgba(38,34,28,.92);color:#fdf6e6;font:600 15px/1.4 "Noto Sans TC","PingFang TC",system-ui,sans-serif;box-shadow:0 12px 30px -10px rgba(40,28,8,.5);pointer-events:none;opacity:0;transition:opacity .25s ease'; document.body.append(bye); bye.offsetWidth; }
     bye.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => { bye.style.opacity = 0; }, 2200); };
   addEventListener('popstate', () => { if (me()) return;
-    const f = fr(), ws = f.length ? f.filter(e => getComputedStyle(e).pointerEvents !== 'none').map(e => e.contentWindow) : []; let done = shut(window);
+    const f = fr(), ws = live(); let done = shut(window);
     for (const w of ws) if (!done) done = shut(w);
     if (!done && f.length) { const b = document.getElementById('bFolder'); if (b && b.classList.contains('on')) { b.click(); done = true; } }
     if (done) arm(); else toast(); });
   /* 手機 APK 的返回鍵走 __pkBack：原本只認得設定和打字列，補上其他視窗 */
   if (!fr().length) { const p = window.__pkBack; window.__pkBack = () => !!(p && p()) || shut(window); }
-  const hook = w => { try { w.addEventListener('pointerdown', arm, { capture: true, passive: true }); } catch (e) {} };
+  const hook = w => { esc(w); try { w.addEventListener('pointerdown', arm, { capture: true, passive: true }); } catch (e) {} };
+  /* 接鍵盤的平板：Esc 也收最上面那個視窗。先讓視窗自己的 Esc 處理，還開著才按它的叉叉；正在打字時不管 */
+  const top = w => [...w.document.querySelectorAll(X)].filter(seen).pop();
+  const esc = w => { try { w.addEventListener('keydown', e => { if (e.key !== 'Escape' || e.isComposing || e.repeat) return; const t = e.target; let b = top(w);
+    if (!b && w === window && fr().length) { for (const q of live()) if (shut(q)) return; return; }   /* 焦點還在外框：直接收裡面那一頁的 */
+    if (!b || t && t.matches && t.matches('input,textarea,[contenteditable]') && t.value !== '') return;
+    setTimeout(() => { if (b.isConnected && top(w) === b) b.click(); }, 140); }, true); } catch (e) {} };
   hook(window); fr().forEach(e => e.addEventListener('load', () => hook(e.contentWindow)));
 })();
 
