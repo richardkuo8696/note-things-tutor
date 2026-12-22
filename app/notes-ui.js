@@ -321,7 +321,12 @@
 
   /* 選單只聽得到自己這一頁的點擊：按外框或另一半畫面時它不會關，換大小後還會停在半空中 */
   const shut = () => { if (D.querySelector('#nqMoreM.on,#nqImgMenu.on,#nqPBM.on')) D.querySelectorAll('#nqMoreM.on,#nqImgMenu.on,#nqPBM.on').forEach(x => x.classList.remove('on')); };
+  addEventListener('keydown', e => { if (e.key === 'Escape' && D.querySelector('#nqMoreM.on,#nqImgMenu.on,#nqPBM.on')) { shut(); e.stopPropagation(); } }, true);
   addEventListener('blur', shut); let wid = innerWidth; addEventListener('resize', () => { if (Math.abs(innerWidth - wid) > 40) shut(); wid = innerWidth; }); try { if (parent !== window) parent.document.addEventListener('pointerdown', shut, true); } catch (e) {}
+
+  /* 工具面板：開「⋯」時先收，兩塊才不會疊在一起；在紙上寫完第一筆也收（等放開才收，不打擾正在寫的那一筆） */
+  const putAway = all => { const x = D.querySelector(all ? 'aside[class*="_sheet_"] button[aria-label="關閉"]' : 'aside[class*="_sheet_"]:is([aria-label^="筆"],[aria-label^="螢光筆"],[aria-label="橡皮擦"],[aria-label="形狀"],[aria-label^="套索"],[data-nq-pen]) button[aria-label="關閉"]'); if (x) x.click(); };
+  D.addEventListener('pointerdown', e => { if (e.isTrusted && e.target.closest?.('#nqMore')) putAway(true); else if (e.isTrusted && e.isPrimary && e.target.tagName === 'CANVAS' && e.target.closest('main') && !e.target.closest('aside')) addEventListener('pointerup', () => setTimeout(() => putAway(), 0), { once: true, capture: true }); }, true);
 
   const f0 = window.__v5Fuse; window.__v5Fuse = g => { try { f0 && f0(Object.assign({}, g, { enter: false })); } catch (e) {} setTimeout(slow, 30); };
   function slow() { if (D.hidden || !innerWidth) return; layout(); pages(); desk(); follow(); nodes(); first(); give(); toTxt(); stampGo(); { const m = D.querySelector('#nqImgMenu [data-a=edit]'), p = cur(); if (m && p) { const no = !((((p.paper || {}).template || {}).blocks || []).length || (p.images && p.images.length)); if (m.hidden !== no) { m.hidden = no; m.style.display = no ? 'none' : ''; } } } }
