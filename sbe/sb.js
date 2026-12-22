@@ -227,7 +227,7 @@
             if (!inn(y) && (y > hi) !== (yq > hi)) { put(...edge(xq, yq, x, y).map((v, i) => i ? (yq > hi ? hi : lo) : xq + (x - xq) * ((yq > hi ? hi : lo) - yq) / (y - yq))); put(xq + (x - xq) * ((y > hi ? hi : lo) - yq) / (y - yq), y > hi ? hi : lo); end(); continue; } }
         if (inn(y)) put(x, y); } end();
       const path = el('path', { 'clip-path': `url(#${clipId})`, d: segs.map(s => 'M' + s.map(q => q.map(v => v.toFixed(1)).join(',')).join(' L')).join(' '), stroke: col, 'stroke-width': 4, 'stroke-linejoin': 'round', 'stroke-linecap': o.c.dash ? 'butt' : 'round', fill: 'none', 'stroke-dasharray': o.c.dash ? '9 7' : '' }, g);
-      path.dataset.pts = JSON.stringify(segs.flat());
+      path.dataset.pts = JSON.stringify(segs.flat()); path.dataset.box = [m.l, m.t, pw - m.l - m.r, ph - m.t - m.b].join();
       if (o.c.label) { const vis = segs.flat().filter(q => q[1] > m.t + 10 && q[1] < ph - m.b - 10); const q = vis[Math.round(vis.length * (o.c.labelAt ?? .92)) - 1] || vis[vis.length - 1] || [pw - m.r, m.t];
         const t = el('text', { x: q[0] + 6, y: q[1] - 10, 'font-size': 21, fill: col, 'font-weight': 750, 'data-label': 1, 'data-ax': q[0], 'data-ay': q[1] }, g); t.textContent = o.c.label; } });
     // 先算所有點的資料座標（曲線上的點、交點），之後線可以引用點名
@@ -300,7 +300,7 @@
     const stg = document.getElementById('stage'), FW = Math.max(480, ((stg && stg.clientWidth) || 1280) - 100), FH = Math.max(360, ((stg && stg.clientHeight) || 800) - 240);
     let best = null;
     for (const d of [dir, dir === 'RIGHT' || dir === 'LEFT' ? 'DOWN' : 'RIGHT']) for (const wrap of g.edges.length === g.nodes.length - 1 && g.edges.every((e, i) => e.from === g.nodes[i].id && e.to === g.nodes[i + 1].id) ? ['OFF'] : ['OFF', 'MULTI_EDGE']) for (const mo of ['NODES_AND_EDGES', 'NONE']) for (const rt of (g.nodes.length > 1 && g.nodes.every(n => n.shape === 'circle') ? ['SPLINES'] : g.edges.length > g.nodes.length * 1.25 ? ['ORTHOGONAL', 'POLYLINE'] : ['ORTHOGONAL'])) {
-      const res = await elk.layout({ id: 'root', layoutOptions: { 'elk.algorithm': 'layered', 'elk.direction': d, 'elk.edgeRouting': rt, 'elk.spacing.nodeNode': g.edges.length > g.nodes.length * 1.25 ? '44' : '28', 'elk.layered.spacing.nodeNodeBetweenLayers': '46', 'elk.spacing.edgeLabel': '4', 'elk.layered.wrapping.strategy': wrap, 'elk.layered.considerModelOrder.strategy': mo, 'elk.layered.crossingMinimization.forceNodeModelOrder': mo !== 'NONE', 'elk.layered.cycleBreaking.strategy': mo !== 'NONE' ? 'MODEL_ORDER' : 'GREEDY', 'elk.aspectRatio': String(FW / FH), 'elk.edgeLabels.inline': 'true', 'elk.layered.nodePlacement.strategy': 'BRANDES_KOEPF', 'elk.layered.nodePlacement.bk.fixedAlignment': 'BALANCED' }, children: kids.map(k => ({ ...k })), edges: es.map(e => ({ ...e, labels: e.labels.map(l => ({ ...l })) })) });
+      const res = await elk.layout({ id: 'root', layoutOptions: { 'elk.algorithm': 'layered', 'elk.direction': d, 'elk.edgeRouting': rt, 'elk.spacing.nodeNode': g.edges.length > g.nodes.length * 1.25 ? '44' : '28', 'elk.layered.spacing.nodeNodeBetweenLayers': '46', 'elk.spacing.edgeLabel': '4', 'elk.layered.wrapping.strategy': wrap, 'elk.layered.considerModelOrder.strategy': mo, 'elk.layered.crossingMinimization.forceNodeModelOrder': mo !== 'NONE', 'elk.layered.cycleBreaking.strategy': 'DEPTH_FIRST', 'elk.aspectRatio': String(FW / FH), 'elk.edgeLabels.inline': 'true', 'elk.layered.nodePlacement.strategy': 'BRANDES_KOEPF', 'elk.layered.nodePlacement.bk.fixedAlignment': 'BALANCED' }, children: kids.map(k => ({ ...k })), edges: es.map(e => ({ ...e, labels: e.labels.map(l => ({ ...l })) })) });
       const fit = Math.min(FW / res.width, FH / res.height), fit2 = FW < 700 ? Math.min(FW / res.width, Math.min(FH, 420) / res.height) : fit; /* 直的舞台：高度之後還要分給別張圖，排得扁一點才不會一縮就看不見 */ const xs = crossings(res);   // 先求整張放得下（不用推近裁切），再求線交叉少，最後才照作者方向
       const sc = (fit >= .8 ? 10 : 0) + Math.min(fit2, 1.6) * (d === dir ? 1.3 : 1) * (wrap === 'OFF' ? 1.3 : 1) * (mo !== 'NONE' ? 1.04 : 1) - xs * .25; if (!best || sc > best.sc) best = { sc, res }; }
     /* 一條直線的流程、一排放不下：排成整齊的蛇形（往右、下一列往左），每格一樣寬。以前交給 elk 折行，會變成 1、2、1、1 個一列，線繞來繞去 */
@@ -757,8 +757,8 @@
       else { const L = [...src, ...(head ? [head] : []), ...sub, ...pts]; const G2 = L.length ? L : gist(p); p = { ...p, kind: 'text', src: G2.length ? G2 : [p.cap || ''] }; } }
     let node; try { node = await Promise.race([(R[p.kind] || R.text)(p), new Promise((_, no) => setTimeout(() => no(new Error('畫太久（超過 6 秒）')), 6000))]); }   /* 任何一塊畫不出來都不能卡住整段播放 */ catch (e) { SB.issues.push({ kind: 'render', panel: p.id, msg: String(e.message || e) }); console.warn('render', p.kind, e);
       /* 12/21：以前顯示「（畫不出來）」給學生看。改成把這塊要講的字（標題、名詞、標籤）整理成重點卡；連字都沒有才留空 */
-      const words = []; const seen = new Set(); const pick = (v, d) => { if (words.length >= 5 || d > 3 || v == null) return; if (typeof v === 'string') { const t = v.trim(); if (t && t.length <= 60 && !/^[#\d.\s,:;=+\-*/^()[\]{}<>|\\]*$/.test(t) && !/^(flowchart|graph|stateDiagram|sequenceDiagram)/i.test(t) && !seen.has(t)) { seen.add(t); words.push(t); } return; } if (Array.isArray(v)) { v.forEach(x => pick(x, d + 1)); return; } if (typeof v === 'object') for (const k of ['title', 'term', 'label', 'name', 'def', 'text', 't', 'items', 'cols', 'steps', 'points', 'src']) if (k in v) pick(v[k], d + 1); };
-      if (p.cap) seen.add(String(p.cap).trim()); pick(p, 0);
+      const words = []; const seen = new Set(); const pick = (v, d) => { if (words.length >= 5 || d > 3 || v == null) return; if (typeof v === 'string') { const t = v.trim(); if (t && t.length <= 60 && !/^[#\d.\s,:;=+\-*/^()[\]{}<>|\\]*$/.test(t) && !/^(flowchart|graph|stateDiagram|sequenceDiagram)/i.test(t) && !seen.has(t)) { seen.add(t); words.push(t); } return; } if (Array.isArray(v)) { v.forEach(x => pick(x, d + 1)); return; } if (typeof v === 'object') for (const k of ['title', 'term', 'label', 'name', 'def', 'text', 't', 'items', 'cols', 'steps', 'points', 'src', 'f', 'fn', 'expr']) if (k in v) pick(v[k], d + 1); };
+      if (p.cap) seen.add(String(p.cap).trim()); pick(p, 0); if (!words.length) for (const k of Object.keys(p)) if (words.length < 5 && !/^(kind|id|as|w|h|at|span|hl|color|style)$/.test(k) && /^[-\d.]+[^\s]{0,6}$/.test(String(p[k]))) words.push(k + ' = ' + p[k]);
       if (words.length) { try { node = await R.text({ src: words }); } catch (e2) { node = null; } }
       if (!node) { node = document.createElement('div'); node.className = 'err'; node.style.cssText = 'width:40px;height:20px'; } }
     /* 認得的種類但欄位名稱對不上：以前是一張空白卡片（沒有報錯）→ 把內容收出來寫成文字 */
@@ -1238,7 +1238,7 @@
             tween(.75, p => e.setAttribute('transform', `translate(${dx / kk * (1 - p)},${dy / kk * (1 - p)}) ${base}`), 0, glide);
           } else { const kk = s; tween(.75, p => e.style.transform = `translate(${dx / kk * (1 - p)}px,${dy / kk * (1 - p)}px)`, 0, glide); } }
         const pth = e.tagName === 'path' ? e : e.querySelector && e.querySelector('path[data-pts]'); const op = old && oldMap.get(k); const opth = op && (op.tagName === 'path' ? op : op.querySelector && op.querySelector('path[data-pts]'));
-        if (pth && opth && pth.dataset.pts && opth.dataset.pts && pth.dataset.pts !== opth.dataset.pts) morphPath(pth, JSON.parse(opth.dataset.pts), JSON.parse(pth.dataset.pts));
+        if (pth && opth && pth.dataset.pts && opth.dataset.pts && pth.dataset.pts !== opth.dataset.pts) morphPath(pth, reBox(JSON.parse(opth.dataset.pts), opth.dataset.box, pth.dataset.box), JSON.parse(pth.dataset.pts));
         else if (oldSig.get(k) !== sig(e) && !(Math.abs(dx) + Math.abs(dy) > 1) && !e.__morphed) { const ot = opT(e); e.style.opacity = 0; tween(.4, p => e.style.opacity = p * ot, 0, out); }
       } else allDraw.push(e);
     }
@@ -1306,8 +1306,10 @@
     const ot = opT(e); e.style.opacity = 0; tween(.45, p => e.style.opacity = p * ot, delay, out);
   }
   /* 曲線變形：同一個 x 的高度從舊的滑到新的。照新曲線原本的分段畫，畫完還原成原本的路徑（以前把每一段接成一條，1/x、tan x 會多出連接線） */
+  /* 圖的框變大變小時（例如下面多一張題目卡），舊曲線的點要先換算到新的框。以前直接拿舊像素去對，寬圖縮成窄圖時中間會斷成一個直角缺口 */
+  const reBox = (pts, o, n) => { if (!o || !n || o === n) return pts; const [l0, t0, w0, h0] = o.split(',').map(Number), [l1, t1, w1, h1] = n.split(',').map(Number); return w0 > 0 && h0 > 0 && w1 > 0 && h1 > 0 ? pts.map(q => [l1 + (q[0] - l0) * w1 / w0, t1 + (q[1] - t0) * h1 / h0]) : pts; };
   function morphPath(pth, a, b) { const d1 = pth.getAttribute('d') || '', S = d1.split('M').filter(q => q.trim()).map(q => q.split(/\s*L\s*/).map(v => v.trim().split(',').map(Number))); if (a.length < 2 || !S.length) return;
-    const old = x => { let lo = 0, hi = a.length - 1; if (x < a[0][0] || x > a[hi][0]) return null; while (hi - lo > 1) { const c = (lo + hi) >> 1; if (a[c][0] <= x) lo = c; else hi = c; } const w = a[hi][0] - a[lo][0]; return w > 0 ? a[lo][1] + (a[hi][1] - a[lo][1]) * (x - a[lo][0]) / w : a[lo][1]; }, Y0 = S.map(g => g.map(q => old(q[0]) ?? q[1]));
+    const old = x => { let lo = 0, hi = a.length - 1; if (x < a[0][0] || x > a[hi][0]) return null; while (hi - lo > 1) { const c = (lo + hi) >> 1; if (a[c][0] <= x) lo = c; else hi = c; } const w = a[hi][0] - a[lo][0]; return w > 0 ? a[lo][1] + (a[hi][1] - a[lo][1]) * (x - a[lo][0]) / w : a[lo][1]; }, Y0 = S.map(g => g.map(q => old(q[0]) ?? q[1])); if (S.every((g, i) => g.every((q, k) => Math.abs(q[1] - Y0[i][k]) < .6))) return;
     tween(.9, p => pth.setAttribute('d', p >= 1 ? d1 : S.map((g, i) => 'M' + g.map((q, k) => q[0].toFixed(1) + ',' + (Y0[i][k] + (q[1] - Y0[i][k]) * p).toFixed(1)).join(' L')).join(' '))); }
   function drawFocus(F, quiet) {
     hl.innerHTML = ''; const sr = stage.getBoundingClientRect();

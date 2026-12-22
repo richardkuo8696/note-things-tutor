@@ -4,8 +4,9 @@
 nav.glass, #nqCard, #ntFiles, .glass{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
 /* 頂端工具列：霧面深灰膠囊，靠右；「筆記庫」由外框左上角的資料夾鍵代替 */
 main > nav.glass{background:var(--v5s1)!important;border:1px solid var(--v5hair)!important;border-radius:16px!important;box-shadow:var(--v5sh)!important;
-  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;top:var(--v5top)!important}
-@media (min-width:1000px){main > nav.glass{left:auto!important;right:24px!important;transform:none!important;margin:0!important}}
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+main > nav.glass:not([data-side=left]):not([data-side=right]){top:var(--v5top)!important}
+@media (min-width:1000px){main > nav.glass:not([data-side=left]):not([data-side=right]){left:auto!important;right:24px!important;transform:none!important;margin:0!important}}
 main > nav.glass button[aria-label="筆記庫"]{display:none!important}
 main > nav.glass{color:var(--v5ink)!important;--fg:var(--v5ink)}
 main > nav.glass .ib{border-radius:12px!important;color:var(--v5mut)!important}
@@ -24,12 +25,13 @@ main > div.glass.solid .ib:hover{color:var(--v5ink)!important}
 /* 拖右邊捲動條時的頁碼泡泡：原本白字配淺底（效能模式把底色改淺）看不到字 */
 #nqTip{background:var(--v5s1)!important;color:var(--v5ink)!important;border:1px solid var(--v5hair)!important;box-shadow:var(--v5sh)!important;font-size:14px!important;padding:8px 13px!important}
 /* 筆刷列：跟左上膠囊同一條水平線；放得下就接在膠囊右邊融合成一整條，放不下就在下一排置中 */
-html.v5top main > nav.glass{top:var(--v5ft)!important;transition:left .45s cubic-bezier(.2,.8,.2,1),top .45s cubic-bezier(.2,.8,.2,1),border-radius .45s cubic-bezier(.2,.8,.2,1)!important}
-html.v5fuse main > nav.glass{left:var(--v5fx)!important;right:auto!important;transform:none!important;margin:0!important;min-height:var(--v5fh);
+/* 只管放在上方的工具列：放左側、右側時套上去，會被拉到畫面正中間 */
+html.v5top main > nav.glass:not([data-side=left]):not([data-side=right]){top:var(--v5ft)!important;transition:left .45s cubic-bezier(.2,.8,.2,1),top .45s cubic-bezier(.2,.8,.2,1),border-radius .45s cubic-bezier(.2,.8,.2,1)!important}
+html.v5fuse main > nav.glass:not([data-side=left]):not([data-side=right]){left:var(--v5fx)!important;right:auto!important;transform:none!important;margin:0!important;min-height:var(--v5fh);
   border-top-left-radius:0!important;border-bottom-left-radius:0!important;border-left-color:transparent!important;clip-path:inset(-40px -40px -40px 0)}
-html.v5below main > nav.glass{left:50%!important;right:auto!important;transform:translateX(-50%)!important;margin:0!important}
-html.v5fuse main > nav.glass.v5in{animation:v5in .45s cubic-bezier(.2,.8,.2,1) both}
-html.v5below main > nav.glass.v5in{animation:v5inb .45s cubic-bezier(.2,.8,.2,1) both}
+html.v5below main > nav.glass:not([data-side=left]):not([data-side=right]){left:50%!important;right:auto!important;transform:translateX(-50%)!important;margin:0!important}
+html.v5fuse main > nav.glass:not([data-side=left]):not([data-side=right]).v5in{animation:v5in .45s cubic-bezier(.2,.8,.2,1) both}
+html.v5below main > nav.glass:not([data-side=left]):not([data-side=right]).v5in{animation:v5inb .45s cubic-bezier(.2,.8,.2,1) both}
 @keyframes v5in{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
 @keyframes v5inb{from{opacity:0;transform:translateX(-50%) translateY(-8px)}to{opacity:1;transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){html.v5top main > nav.glass{transition:none!important;animation:none!important}}
