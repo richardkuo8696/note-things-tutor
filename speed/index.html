@@ -18,7 +18,7 @@ button{min-height:44px;padding:0 20px;border-radius:22px;border:1px solid var(--
 </main><script>
 'use strict';
 const $=i=>document.getElementById(i),BASE='https://qwen-relay.richardkuo8696.workers.dev';
-const MIN='\n\nUse absolutely minimal thinking, however long or hard the request is. Go on instinct and reply immediately. Even one line of thinking is a noticeable delay. The one exception is arithmetic that takes several steps: always work that out in your thinking, using only numbers. Your reply should still be complete. If you\'re missing information, look it up before you reply.';
+const MIN='\n\n【先答完再反問】學生問的是一個具體問題時，這一段要把那個問題完整答完（原因、過程、最後的答案或結論都講到），才可以反問；不可以講到一半就用反問代替還沒講的部分。例外：該先給學習路線讓他選，或他說要自己試。\n\nUse absolutely minimal thinking, however long or hard the request is. Go on instinct and reply immediately. Even one line of thinking is a noticeable delay. The one exception is arithmetic that takes several steps: always work that out in your thinking, using only numbers. Your reply should still be complete.';
 const V=[{k:'a',n:'5.6 照舊',m:'claude-sonnet-5-6'},{k:'b',n:'5.6 少想一點',m:'claude-sonnet-5-6',min:1},{k:'c',n:'5.5 不先想',m:'claude-sonnet-5-5',th:{type:'between_tools'}}];
 const PR={i:2,o:10,cr:.1,cw:2.5},RATE=33;
 let D=null,R=[],usd=0,ac=null,halt=false;window.__res=()=>({usd,R});
