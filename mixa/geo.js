@@ -88,7 +88,8 @@
   const findC = (w, s) => { s = nm(s); if (!s) return null; const k = low(s); const en = CN[k] || CN[low(s.replace(/(國|王國|共和國)$/, ''))]; return w.by[low(en || s)] || null; };
   /* 12/21 效能：地圖一張要 0.45 秒（平板慢 4 倍時 1.8 秒，播放中會卡一下）。根因：每次都把 177 國全部投影、量面積、海名逐國做點在多邊形內測試。
      → 每國的外框（經緯度）、本土多邊形只算一次；區域圖只畫看得到的國家；同一個視角的國界路徑留著下一格直接用。 */
-  const BB = f => f._bb || (f._bb = d3.geoBounds(f));
+  /* 外框直接取座標的最大最小值（資料在換日線已經切開，不必用球面算法；177 國一次省下平板約 0.3 秒） */
+  const BB = f => { if (f._bb) return f._bb; let x0 = 180, y0 = 90, x1 = -180, y1 = -90; const go = c => { if (typeof c[0] === 'number') { if (c[0] < x0) x0 = c[0]; if (c[0] > x1) x1 = c[0]; if (c[1] < y0) y0 = c[1]; if (c[1] > y1) y1 = c[1]; } else c.forEach(go); }; go(f.geometry.coordinates); return (f._bb = [[x0, y0], [x1, y1]]); };
   /* 國界資料很細（俄羅斯一國 12 萬字、點和點只差 0.1 px）：投影後把離上一點不到 0.8 px 的點丟掉，看起來一樣、路徑小很多 */
   /* 地名標籤自己找位置：右上、右下、左上、左下、正上、正下，先避開所有地點的點，再避開已放的字（倫敦／巴黎、可倫坡／卡利卡特擠在一起） */
   const twd = (s, z) => [...String(s)].reduce((a, ch) => a + (ch.charCodeAt(0) > 255 ? z : z * .58), 0);
@@ -141,6 +142,8 @@
     if (isW) proj = d3.geoNaturalEarth1().rotate([-(num(p.center) || (places.length || HL.size ? 10 : 0)), 0]).fitExtent([[M, M], [PW - M, PH - M]], { type: 'Sphere' });
     else { const [x0, y0, x1, y1] = view, cx = (x0 + x1) / 2, mp = []; for (let i = 0; i <= 8; i++) { mp.push([x0 + (x1 - x0) * i / 8, y0], [x0 + (x1 - x0) * i / 8, y1]); } for (let j = 0; j <= 6; j++) mp.push([x0, y0 + (y1 - y0) * j / 6], [x1, y0 + (y1 - y0) * j / 6]);
       proj = d3.geoMercator().rotate([-cx, 0]).fitExtent([[M + 8, M + 8], [PW - M - 8, PH - M - 8]], { type: 'MultiPoint', coordinates: mp }); }
+    /* 國界的點已經很密，不必再用 d3 的「自動補點」（一張世界地圖七成時間花在這裡）；經緯線、海的外框仍照原本的補點 */
+    const lproj = (isW ? d3.geoNaturalEarth1() : d3.geoMercator()).rotate(proj.rotate()).scale(proj.scale()).translate(proj.translate()).precision(0), lpath = d3.geoPath(lproj).digits(1);
     const path = d3.geoPath(proj).digits(1), span = isW ? 360 : Math.max(view[2] - view[0], (view[3] - view[1]) * 1.3);
     const inV = ([x, y]) => x > 4 && x < PW - 4 && y > 4 && y < PH - 4;
     /* 區域圖：畫面四邊反推出看得到的經緯度範圍，範圍外的國家不畫（外框跨換日線的照畫） */
@@ -149,13 +152,14 @@
     const FV = w.fc.features.filter(seen);
     const cpid = uid('mc'), cp = el('clipPath', { id: cpid }, defs(sv)); if (isW) el('path', { d: path({ type: 'Sphere' }) }, cp); else el('rect', { x: 0, y: 0, width: PW, height: PH, rx: 12 }, cp);
     /* 海：上淺下深的漸層 */ const og = uid('og'), lg = el('linearGradient', { id: og, x1: 0, y1: 0, x2: 0, y2: 1 }, defs(sv)); el('stop', { offset: 0, 'stop-color': '#dcebf8' }, lg); el('stop', { offset: 1, 'stop-color': '#c4dcf1' }, lg);
-    if (isW) el('path', { d: path({ type: 'Sphere' }), fill: `url(#${og})`, stroke: '#9fb8d0', 'stroke-width': 1.2, 'data-k': 'm:sea' }, sv); else el('rect', { x: 0, y: 0, width: PW, height: PH, rx: 12, fill: `url(#${og})`, 'data-k': 'm:sea' }, sv);
+    if (isW) el('path', { d: path({ type: 'Sphere' }), fill: `url(#${og})`, stroke: '#9fb8d0', 'stroke-width': 1.2, 'data-k': 'm:sea', 'data-inkfill': '#f5f1e8' }, sv); else el('rect', { x: 0, y: 0, width: PW, height: PH, rx: 12, fill: `url(#${og})`, 'data-k': 'm:sea', 'data-inkfill': '#f5f1e8' }, sv);
     const gm = el('g', { 'clip-path': `url(#${cpid})` }, sv);
     /* 經緯線：世界圖每 30°，區域圖依跨度挑 */ const gstep = isW ? 30 : span > 60 ? 20 : span > 25 ? 10 : span > 10 ? 5 : 2;
-    el('path', { d: path(d3.geoGraticule().step([gstep, gstep])()), fill: 'none', stroke: '#fff', 'stroke-width': .8, opacity: .75, 'data-k': 'm:grat' }, gm);
+    { const gr = d3.geoGraticule().step([gstep, gstep]); if (LLB && LLB[0] > -180 && LLB[2] < 180) { const f = (v, u) => Math.max(-u, Math.min(u, v)), q = [[Math.floor(LLB[0] / gstep) * gstep, f(Math.floor(LLB[1] / gstep) * gstep, 80)], [Math.ceil(LLB[2] / gstep) * gstep, f(Math.ceil(LLB[3] / gstep) * gstep, 84)]]; gr.extent([[f(q[0][0], 180), q[0][1]], [f(q[1][0], 180) + .001, q[1][1] + .001]]); }   /* 只算看得到的那幾條，不算整個地球 */
+      el('path', { d: path(gr()), fill: 'none', stroke: '#fff', 'stroke-width': .8, opacity: .75, 'data-k': 'm:grat', 'data-noink': 1 }, gm); }
     if (p.equator !== false && (isW || (view[1] < 0 && view[3] > 0))) { el('path', { d: path({ type: 'LineString', coordinates: d3.range(-180, 181, 5).map(x => [x, 0]) }), fill: 'none', stroke: '#e58a5a', 'stroke-width': 1.1, 'stroke-dasharray': '6 5', opacity: .8 }, gm); }
     const land = el('g', { 'data-k': 'm:land' }, gm);
-    FV.forEach(f => { const d = pcGet(proj, f, path); if (!d) return; const h = HL.get(f); const e = el('path', { d, fill: h ? h.c : '#f5f1e8', stroke: h ? '#a57a5c' : '#bdb5a6', 'stroke-width': h ? 1.1 : .6, 'stroke-linejoin': 'round', 'data-k': h ? 'cn:' + f._n : null }, land); if (h) fadeIn(e, .35, .6); });
+    FV.forEach(f => { const d = pcGet(proj, f, lpath); if (!d) return; const h = HL.get(f); const e = el('path', { d, fill: h ? h.c : '#f5f1e8', stroke: h ? '#a57a5c' : '#bdb5a6', 'stroke-width': h ? 1.1 : .6, 'stroke-linejoin': 'round', 'data-k': h ? 'cn:' + f._n : null, 'data-noink': h ? null : 1 }, land); if (h) fadeIn(e, .35, .6); });
     /* 河流 */ const autoR = !isW && span < 75 && view[0] < 122 && view[2] > 100 && view[1] < 36 && view[3] > 29 ? ['黃河', '長江'] : [];
     const RVB = [], PBX = places.map(q => { const z = proj(q._ll); return z ? [z[0] - 10, z[1] - 24, twd(q._lab || '', 16) + 26, 32] : null; }).filter(Boolean);
     [...new Set([...autoR, ...rivN])].forEach((rn, i) => { const d = path({ type: 'LineString', coordinates: RIV[rn] }); if (!d) return; const e = el('path', { d, fill: 'none', stroke: '#4f8fd6', 'stroke-width': rivN.includes(rn) ? 3 : 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-k': 'rv:' + rn }, gm); drawIn(e, .3 + i * .2, 1.2);
@@ -176,12 +180,12 @@
       const ce = proj(f.c); if (ce && inV(ce)) { const fz0 = f.auto ? 13.5 : 16, fw0 = twd(f.lab, fz0); LB.push([ce[0] - fw0 / 2, ce[1] + (f.t === 'range' ? -10 : 5) - fz0 * .9, fw0, fz0 * 1.2]); const t = txt(g, f.lab, ce[0], ce[1] + (f.t === 'range' ? -10 : 5), { size: fz0, fill: sc, weight: 800, k: 'ftl:' + f.zh }); if (f.t === 'sea' || f.t === 'lake') t.setAttribute('font-style', 'italic'); t.setAttribute('paint-order', 'stroke'); t.setAttribute('stroke', '#fffdf6'); t.setAttribute('stroke-width', 3.2); t.setAttribute('data-label', 1); t.setAttribute('data-ax', ce[0]); t.setAttribute('data-ay', ce[1]); } });
     const lab = el('g', { 'data-k': 'm:labs' }, sv);
     const boxes = [], hit = (x, y, w2, h2) => boxes.some(b => x - w2 / 2 < b[0] + b[2] / 2 && x + w2 / 2 > b[0] - b[2] / 2 && Math.abs(y - b[1]) < (h2 + b[3]) / 2) || LB.some(b => ovl([x - w2 / 2, y - h2 / 2, w2, h2], b));
-    const cLab = (f, s, strong) => { let c = proj(d3.geoCentroid(mainland(f))); if (!c || !isFinite(c[0]) || !inV(c) || !path(mainland(f))) return; const fs = strong ? 17 : 13, tw = [...s].length * fs * .95 + 6, th = fs + 6;
+    const cLab = (f, s, strong) => { let c = proj(d3.geoCentroid(mainland(f))); if (!c || !isFinite(c[0]) || !inV(c) || !pcGet(proj, f, lpath)) return; const fs = strong ? 17 : 13, tw = [...s].length * fs * .95 + 6, th = fs + 6;
       /* 標籤互相擋住：淡色的直接不標；亮的國家上下左右挪一下，挪不開也照標（字詞重疊靠 placeLabels 再推） */
       if (hit(c[0], c[1], tw, th)) { if (!strong) return; const alt = [[0, -20], [0, 20], [tw * .6, 0], [-tw * .6, 0], [0, -38], [0, 38]].map(([dx, dy]) => [c[0] + dx, c[1] + dy]).find(q => inV(q) && !hit(q[0], q[1], tw, th)); if (alt) c = alt; }
       boxes.push([c[0], c[1], tw, th]); LB.push([c[0] - tw / 2, c[1] - th / 2, tw, th]); const t = txt(lab, s, c[0], c[1] + 5, { size: strong ? 17 : 13, fill: strong ? '#7a3b14' : '#8f877a', weight: strong ? 800 : 500, k: 'cl:' + f._n }); t.setAttribute('data-label', 1); t.setAttribute('data-ax', c[0]); t.setAttribute('data-ay', c[1]); if (strong) { t.setAttribute('paint-order', 'stroke'); t.setAttribute('stroke', '#fff8ef'); t.setAttribute('stroke-width', 3); } fadeIn(t, strong ? .7 : .5); };
     HL.forEach((h, f) => { if (h.lab) cLab(f, h.lab, 1); });
-    if (!isW && p.labels !== false) { const cand = FV.filter(f => !HL.has(f)).map(f => { const b = path.bounds(mainland(f)); return { f, a: (b[1][0] - b[0][0]) * (b[1][1] - b[0][1]) }; }).filter(o => o.a > PW * PH * .012).sort((a, b) => b.a - a.a).slice(0, 10); cand.forEach(o => cLab(o.f, zhOf(o.f), 0)); }
+    if (!isW && p.labels !== false) { const cand = FV.filter(f => !HL.has(f)).map(f => { const b = lpath.bounds(mainland(f)); return { f, a: (b[1][0] - b[0][0]) * (b[1][1] - b[0][1]) }; }).filter(o => o.a > PW * PH * .012).sort((a, b) => b.a - a.a).slice(0, 10); cand.forEach(o => cLab(o.f, zhOf(o.f), 0)); }
     /* 方位參考：模型給的點太少時，淡淡標幾個看得到的大城市，才知道這裡在哪（不搶主角） */
     if (!isW && span < 50 && p.anchors !== false) { const used = new Set(places.map(q => q._lab)); let n = 0; ['北京', '上海', '南京', '西安', '洛陽', '成都', '重慶', '武漢', '長沙', '廣州', '杭州', '開封', '蘭州', '拉薩', '臺北', '香港', '東京', '首爾', '曼谷', '新德里', '巴黎', '倫敦', '羅馬', '柏林', '莫斯科', '伊斯坦堡', '開羅', '紐約'].forEach(nm2 => { if (n >= 5 || used.has(nm2)) return; const q = GZ[low(nm2)], xy = q && proj(q.ll); if (!xy || !inV(xy) || xy[0] < 30 || xy[0] > PW - 30 || places.some(pl => { const z = proj(pl._ll); return z && Math.hypot(z[0] - xy[0], z[1] - xy[1]) < 50; })) return; n++; const g = el('g', { 'data-k': 'anc:' + nm2, opacity: .75 }, lab); el('circle', { cx: xy[0], cy: xy[1], r: 3, fill: '#9a9286' }, g); const t = txt(g, q.zh, xy[0] + 6, xy[1] - 5, { size: 12.5, fill: '#8a8276', anchor: 'start' }); t.setAttribute('data-label', 1); t.setAttribute('data-ax', xy[0]); t.setAttribute('data-ay', xy[1]); }); }
     /* 路線：大圓弧、照順序一段一段畫出來，站點編號 */
@@ -227,11 +231,11 @@
     const places = arr(p.places || p.cities).map(placeOf).filter(q => q._ll);
     let ctr = null; if (p.center != null) { if (Array.isArray(p.center)) ctr = p.center.map(num); else { const q = look(p.center); if (q) ctr = q.ll; else { const f = findC(w, p.center); if (f) ctr = d3.geoCentroid(mainland(f)); else { const rv = REGK[low(p.center)]; if (Array.isArray(rv)) ctr = [(rv[0] + rv[2]) / 2, (rv[1] + rv[3]) / 2]; } } } }
     if (!ctr) { const pts = [...places.map(q => q._ll), ...[...HL.keys()].map(f => d3.geoCentroid(mainland(f)))]; ctr = pts.length ? [d3.mean(pts, q => q[0]), d3.mean(pts, q => q[1])] : [121, 22]; }
-    const tilt = Math.max(-60, Math.min(60, ctr[1] * .8)), proj = d3.geoOrthographic().rotate([-ctr[0], -tilt]).translate([cx, cy]).scale(r).clipAngle(90), path = d3.geoPath(proj).digits(1);
+    const tilt = Math.max(-60, Math.min(60, ctr[1] * .8)), proj = d3.geoOrthographic().rotate([-ctr[0], -tilt]).translate([cx, cy]).scale(r).clipAngle(90), path = d3.geoPath(proj).digits(1), lpath = d3.geoPath(d3.geoOrthographic().rotate(proj.rotate()).translate([cx, cy]).scale(r).clipAngle(90).precision(0)).digits(1);
     /* 大氣光暈＋海洋立體漸層 */ el('circle', { cx, cy, r: r + 10, fill: radial(sv, [[.88, '#5fa8ff', .0], [.93, '#6fb4ff', .45], [1, '#6fb4ff', 0]]) }, sv);
     const oc = el('circle', { cx, cy, r, fill: radial(sv, [[0, '#4c8fe0'], [.75, '#2a64b4'], [1, '#173f7a']]), 'data-k': 'g:sea' }, sv);
-    el('path', { d: path(d3.geoGraticule().step([15, 15])()), fill: 'none', stroke: '#9cc4ff', 'stroke-width': .6, opacity: .45 }, sv);
-    const gl = el('g', { 'data-k': 'g:land' }, sv); w.fc.features.forEach(f => { const b = BB(f); if (b[0][0] <= b[1][0] && d3.geoDistance([(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2], [ctr[0], tilt]) > Math.PI / 2 + d3.geoDistance(b[0], b[1]) / 2 + .1) return;   /* 背面的國家不投影 */ const d = pcGet(proj, f, path); if (!d) return; const h = HL.get(f); const e = el('path', { d, fill: h ? h.c : '#cfe3b8', stroke: h ? '#fff' : '#8fa97a', 'stroke-width': h ? 1.2 : .5 }, gl); if (h) fadeIn(e, .4, .6); });
+    el('path', { d: path(d3.geoGraticule().step([15, 15])()), fill: 'none', stroke: '#9cc4ff', 'stroke-width': .6, opacity: .45, 'data-noink': 1 }, sv);
+    const gl = el('g', { 'data-k': 'g:land' }, sv); w.fc.features.forEach(f => { const b = BB(f); if (b[0][0] <= b[1][0] && d3.geoDistance([(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2], [ctr[0], tilt]) > Math.PI / 2 + d3.geoDistance(b[0], b[1]) / 2 + .1) return;   /* 背面的國家不投影 */ const d = pcGet(proj, f, lpath); if (!d) return; const h = HL.get(f); const e = el('path', { d, 'data-noink': h ? null : 1, fill: h ? h.c : '#cfe3b8', stroke: h ? '#fff' : '#8fa97a', 'stroke-width': h ? 1.2 : .5 }, gl); if (h) fadeIn(e, .4, .6); });
     /* 特殊緯線：赤道、回歸線、極圈（看得到的那段才畫），標在右側邊緣 */
     const LAT = [[0, '赤道', '#ff9d5c', null], [23.44, '北回歸線', '#ffd36b', '7 5'], [-23.44, '南回歸線', '#ffd36b', '7 5'], [66.56, '北極圈', '#bfe6ff', '4 5'], [-66.56, '南極圈', '#bfe6ff', '4 5']];
     if (p.lines !== false) LAT.forEach(([la, n, c, da], i) => { const d = path({ type: 'LineString', coordinates: d3.range(-180, 181, 3).map(x => [x, la]) }); if (!d) return; const e = el('path', { d, fill: 'none', stroke: c, 'stroke-width': la === 0 ? 2.2 : 1.5, 'stroke-dasharray': da, 'data-k': 'g:lat' + i }, sv); drawIn(e, .5 + i * .15, .8);
