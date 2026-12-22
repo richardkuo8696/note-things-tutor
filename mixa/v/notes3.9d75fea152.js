@@ -1966,7 +1966,7 @@ ${ans}`;
         de.style.setProperty("--nqSurf", st.s); de.style.setProperty("--tint", st.s + "c8"); de.style.setProperty("--tint-strong", st.s + "f2");
         if (st.line) de.style.setProperty("--line", st.line); if (st.fill) { de.style.setProperty("--fill", st.fill); de.style.setProperty("--fill-strong", st.fill.replace(/[\d.]+\)$/, (m) => (parseFloat(m) * 1.8).toFixed(2) + ")")); } }
       else { delete ds.nqstyle; delete ds.nqsurf; }
-      const f = LOOK.font === "style" ? (st.font || "") : LOOK.font; if (f && f !== "default") ds.nqfont = f; else delete ds.nqfont;
+      const f = LOOK.font === "style" ? "" : LOOK.font; if (f && f !== "default") ds.nqfont = f; else delete ds.nqfont;
       if (LOOK.lay !== "standard") ds.nqlay = LOOK.lay; else delete ds.nqlay;
       if (LOOK.hand === "left") ds.nqhand = "left"; else delete ds.nqhand;
       if (LOOK.corner !== "round") ds.nqcorner = LOOK.corner; else delete ds.nqcorner;
