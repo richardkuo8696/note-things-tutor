@@ -1312,9 +1312,9 @@
     if (old) { const pat = k => k.replace(/-?\d[\d,]*\.?\d*/g, '#'), one = (ks, other) => { const m = new Map(); for (const k of ks) if (k.startsWith('tx:') && !other.has(k)) { const q = pat(k); if (q !== k && q !== 'tx:#') m.set(q, m.has(q) ? null : k); } return m; }, nk = keyed(node), O = one(oldMap.keys(), nk), N = one(nk.keys(), oldMap);
       for (const [q, k1] of N) { const k0 = O.get(q); if (!k0 || !k1) continue; oldMap.set(k1, oldMap.get(k0)); oldPos.set(k1, oldPos.get(k0)); oldMap.delete(k0); oldPos.delete(k0); } }
     if (old) { calmIn(old, null); calmIn(node, new Set(oldMap.keys())); } oldSig = new Map([...oldMap].map(([k, e]) => [k, sig(e)]));
-    const cut = old && fr && fr.kz < .92 && ![...keyed(node).keys()].some(k => oldPos.has(k) && !k.startsWith('tx:'));   /* 舊的比較大、又對不到同一個東西：先收掉舊的再讓新的進來，不要大小兩份疊在一起 */
-    if (cut) { node.style.opacity = 0; tween(.22, p => node.style.opacity = p >= 1 ? '' : p, .1, out); }
-    if (ghost) { const g = ghost; tween(cut ? .14 : .3, p => g.style.opacity = 1 - p); SB.tweens.push({ t0: SB.time + .32, dur: .01, fn: p => { if (p >= 1) g.remove(); } }); }
+    const alien = old && fr && ![...keyed(node).keys()].some(k => oldPos.has(k) && !k.startsWith('tx:')), cut = alien;   /* 對不到同一個東西：先收掉舊的再讓新的進來，不要兩份疊在一起（12/23 以前只有舊圖比較大時才這樣，大圖換成一行式子時字會疊在圖上） */
+    if (cut) { node.style.opacity = 0; tween(.22, p => node.style.opacity = p >= 1 ? '' : p, fr.kz < .92 ? .1 : .14, out); }
+    if (ghost) { const g = ghost; tween(cut ? fr.kz < .92 ? .14 : .2 : .3, p => { g.style.opacity = 1 - p; const q = alien && P.at, o = fr && fr.st0; if (q) { const k = Math.min(1, q.w / o.w, q.h / o.h); g.style.transform = `translate(${(o.tx * k - q.tx) / q.sx}px,${(o.ty * k - q.ty) / q.sy}px) scale(${o.sx * k / q.sx},${o.sy * k / q.sy})`; } });   /* 12/23：換成完全不同的圖時，舊的那份淡出前留在原地；卡片變小就跟著卡片縮小。以前外層往新圖的大小縮放，舊圖也跟著變大、跑出卡片 */ SB.tweens.push({ t0: SB.time + .32, dur: .01, fn: p => { if (p >= 1) g.remove(); } }); }
     const newMap = keyed(node); let k2 = 0;
     /* 新舊兩版都有的東西：新版會從舊位置／舊尺寸接著動，舊版那份立刻藏起來（不然淡出的 0.3 秒會看到兩份疊在一起，數字疊字、長條有殘影） */
     const hideOld = k => { const o = oldMap.get(k); if (o) try { o.style.visibility = 'hidden'; } catch (_) { } };

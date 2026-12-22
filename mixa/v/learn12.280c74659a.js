@@ -223,8 +223,8 @@
   #lnMo{all:unset;box-sizing:border-box;position:fixed;z-index:29;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 12px);right:16px;width:44px;height:44px;display:grid;place-items:center;border-radius:14px;color:var(--ink,#111);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .25s,scale .15s}
   #lnMo:active{scale:.9}#lnMo:focus-visible{outline:2px solid var(--ln);outline-offset:-2px}html.lnS #lnMo{opacity:0;pointer-events:none}
   /* 上課中不想開口時：碰一下畫面，右上「⋯」旁邊就有這兩句 */
-  #lnSay{position:fixed;z-index:28;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 12px);right:68px;display:flex;gap:8px;opacity:0;visibility:hidden;pointer-events:none;translate:0 -6px;transition:opacity .25s,translate .35s cubic-bezier(.2,.8,.2,1),visibility 0s .3s}
-  #lnSay.on{opacity:1;visibility:visible;pointer-events:auto;translate:0 0;transition:opacity .25s,translate .35s cubic-bezier(.2,.8,.2,1),visibility 0s}
+  #lnSay{position:fixed;z-index:28;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 12px);right:68px;display:flex;gap:8px;opacity:0;visibility:hidden;pointer-events:none;translate:0 -6px;transition:opacity .25s,right .32s cubic-bezier(.2,.8,.2,1),translate .35s cubic-bezier(.2,.8,.2,1),visibility 0s .3s}
+  #lnSay.on{opacity:1;visibility:visible;pointer-events:auto;translate:0 0;transition:opacity .25s,right .32s cubic-bezier(.2,.8,.2,1),translate .35s cubic-bezier(.2,.8,.2,1),visibility 0s}
   #lnSay:not(.done) :nth-child(n+3),#lnSay.done :nth-child(-n+2){display:none!important}
   #lnSay:has([aria-busy]){opacity:0!important;pointer-events:none!important;transition:opacity .09s!important}   /* 進度由「整理重點中」那顆說，兩顆不要疊在一起 */
   #clovF .lnFx,#clovF:not(.lnAll) .lnFm{display:none!important}
@@ -237,6 +237,7 @@
   html.ln body.v15m:not(.v15land) #solveBar#solveBar{margin-bottom:14px}html.ln body.v15m.v15land #solveBar#solveBar{margin-bottom:12px}html.ln body.v15m #solveBar .sbStage{display:none}html.ln body.v15m #solveBar{justify-content:space-between}
   /* 「整理講義中」：原本蓋在路線和標題上 → 放進最上面那排的空位；解題時不用看 */
   html.ln body #upPill#upPill#upPill{top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 17px)!important;right:70px!important;left:auto!important;max-width:min(340px,calc(100vw - 90px))}html.ln body:not(.v15m) #upPill#upPill{max-width:min(340px,calc(100vw - 380px))}
+  html.ln.lnTq body #triThink#triThink{left:var(--lnTx)!important;top:var(--lnTy)!important;bottom:auto!important;translate:none!important}
   html.lnSv body.v15m:not(.v15land) #triThink#triThink{translate:0 -76px}
   html.lnSv body #upPill#upPill{opacity:0!important}
   html.ln body.quiet:not(.v15m) #solveBar#solveBar{right:172px}
@@ -248,6 +249,10 @@
   html.ln body.ux.u2home:not(.v15m) #inkBar button[data-t=add][data-t]{width:44px!important;height:44px!important;margin:0!important;border-radius:50%!important;background:var(--pane,#fff)!important;color:var(--ink,#111)!important;box-shadow:0 0 0 1px var(--line,rgba(127,127,127,.25))!important}
   html.ln body.ux #inkBar button[data-t][data-t]{background:transparent!important;color:var(--ink,#111)!important}html.ln body.ux #inkBar button[data-t][data-t] svg{stroke:currentColor!important}html.ln body.ux #inkBar button[data-t][data-t].act{background:var(--ink,#111)!important;color:var(--pane,#fff)!important}
   html.ln body #nttBtn:not(.on){box-shadow:none!important}
+  /* 暫停收音後按鈕會退場，畫面上要一直看得到「沒在聽」，不然老師問問題時對著它講半天都沒反應 */
+  #lnMp{position:fixed;z-index:22;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));translate:-50% 8px;height:44px;padding:0 18px 0 14px;border-radius:22px;display:flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s,translate .4s cubic-bezier(.2,.8,.2,1),visibility 0s .4s}
+  html.lnS:not(.lnZ) body.mxMicPaused:not(.quiet) #lnMp{opacity:1;visibility:visible;pointer-events:auto;translate:-50% 0;transition:opacity .4s .3s,translate .4s cubic-bezier(.2,.8,.2,1) .3s,visibility 0s}
+  @media(max-height:500px){#lnMp{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 8px)}}
   @media(prefers-reduced-motion:reduce){#lnTr,.lnTh{transition:none!important}html.lnZt #sbOv{transition:none!important}}`;
   document.head.appendChild(css); H.classList.add('ln');
   if (shell) try { const s = shell.document.createElement('style'); s.textContent = 'html{--gA:linear-gradient(180deg,rgba(255,255,255,.66),rgba(255,255,255,.36) 55%,rgba(255,255,255,.5));--gE:rgba(255,255,255,.7);--gS:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 .5px rgba(0,0,0,.08),0 10px 26px -10px rgba(0,0,0,.22);--gB:linear-gradient(180deg,#fff,rgba(255,255,255,.62));--gT:inset 0 1px 0 #fff,0 0 0 .5px rgba(0,0,0,.08),0 6px 14px -7px rgba(0,0,0,.35)}html.lnDk{--gA:linear-gradient(180deg,color-mix(in srgb,var(--s1) 88%,#fff),var(--s1) 60%);--gE:rgba(255,255,255,.14);--gS:inset 0 1px 0 rgba(255,255,255,.22),0 12px 28px -10px rgba(0,0,0,.6);--gB:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.1));--gT:inset 0 1px 0 rgba(255,255,255,.4),0 6px 14px -6px rgba(0,0,0,.6)}#bVer{display:none!important}html.gd{--gA:var(--gdG);--gE:var(--gdE);--gS:var(--gdGs);--gB:var(--gdP);--gT:var(--gdPs)}html.gd #nav #segi::after{background:linear-gradient(90deg,#e2c27a,#b98a37)!important}html.gd #nav #seg button.on svg{color:var(--gdLn);stroke:var(--gdLn)}#nav{transition:opacity .5s ease;height:52px!important;box-sizing:border-box!important;border-radius:26px!important;clip-path:none!important;background:var(--gA)!important;border:1px solid var(--gE)!important;box-shadow:var(--gS)!important;-webkit-backdrop-filter:blur(18px) saturate(1.7)!important;backdrop-filter:blur(18px) saturate(1.7)!important}#nav .div{visibility:hidden}#nav #segi{border-radius:16px!important;background:var(--gB)!important;box-shadow:var(--gT)!important}#nav #segi::after{content:"";position:absolute;left:50%;bottom:3px;width:20px;height:2.5px;margin-left:-10px;border-radius:2px;background:var(--lnA,#e5533d)}#nav #seg button.on{font-weight:700}#nav .ic.on{background:none!important;box-shadow:none!important}body.lnS #nav{opacity:0!important;pointer-events:none!important}'; shell.document.head.appendChild(s); shell.__ntGold && shell.__ntGold.add(shell.document, ''); } catch (e) {}
@@ -263,6 +268,9 @@
   }
   /* 點題目進來的：思考時標題寫點了哪一題 */
   let tap = null; const told = t => { tap = { t, at: Date.now() }; };
+  /* 打字送出的也算剛才說的話：以前打完字，等待時的大標題還寫「我在聽，直接說」 */
+  { const typed = () => { const i = $('qIn'), t = i && i.value.trim().replace(/[。．.]$/, ''); if (t) told(t); };
+    addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target && e.target.id === 'qIn') typed(); }, true); addEventListener('click', e => { if (e.target.closest && e.target.closest('#qSend')) typed(); }, true); }
   const review = p => { pick(p); say('接著上次的內容，帶我複習「' + p.sub + '」的「' + p.name + '」：先不要教新的，先問我一題，看我還記得多少，再把忘掉的重點補起來。'); };
   function resume(p) { pick(p);
     say('接著上次上「' + p.sub + '」' + (p.name !== p.sub ? '，上次教到「' + p.name + '」' : '') + '。'); }
@@ -335,7 +343,8 @@
     if (M !== Mt) { const t = clamp((now - tM) / (RM ? 1 : 760), 0, 1); M = mix(m0, Mt, t); busy = true; if (t >= 1) M = Mt; }
     if (tDraw < 0) tDraw = now; if (drawn < 1) { drawn = RM ? 1 : clamp((now - tDraw - 250) / 2300, 0, 1); busy = true; }
     const dr = 1 - Math.pow(1 - drawn, 2.2); home.querySelectorAll('.lnG').forEach((b, i) => { const on = ho && spans[i] && dr * N >= spans[i][1] - 20; if (on !== b.classList.contains('in')) b.classList.toggle('in', !!on); });
-    const st = state(), talk = !ho && (st === 'speak' || st === 'listen'); if (talk) { lv = mix(lv, barLv(), .35); }
+    const st = state(), talk = !ho && (st === 'speak' || st === 'listen'); if (talk) { lv = mix(lv, st === 'listen' && B.classList.contains('mxMicPaused') ? 0 : barLv(), .35); }   /* 暫停收音時線是平的：沒在聽就不要跟著聲音動 */
+   
     const a1 = ho ? 0 : st === 'speak' ? .42 + .58 * Math.abs(Math.sin(now / 410) * Math.sin(now / 173 + 1)) : st === 'listen' ? (lv > LOUD ? Math.min(1, .22 + Math.sqrt(lv) * .75) : 0) : 0; amp = mix(amp, a1, Math.min(1, dt / 90)); if (amp > .004 || a1) busy = true; else amp = 0;
     const hq = st === 'speak' && !ho ? 1 : 0; hue = mix(hue, hq, Math.min(1, dt / 160)); if (Math.abs(hue - hq) > .01) busy = true; else hue = hq;
     const sp = M === 0; if (sp !== strip) { strip = sp; size(); }
@@ -407,6 +416,7 @@
   }
 
   /* ---------- 回看：每張圖留一份靜態快照（複製分鏡畫面，不花 AI） ---------- */
+  const mp = el('button', 'lnMp', '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="8.5" y="3" width="7" height="11" rx="3.5"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3M4 3l16 18"/></svg><span>麥克風暫停中，點一下恢復</span>'); mp.type = 'button'; mp.className = 'lnPill'; mp.onclick = e => { e.stopPropagation(); if (window.__micPaused && window.__micPaused()) $('mxMicP')?.click(); wake(); }; B.append(mp);
   const rc = el('button', 'lnRc', '<span class="lnPic" aria-hidden="true"></span><span><s>剛才的圖 </s><em></em></span>'), tr = el('div', 'lnTr'), view = el('div', 'lnView'), back = el('button', 'lnBack', '回到現在'); rc.type = back.type = 'button'; back.className = 'lnPill'; tr.setAttribute('role', 'group'); tr.setAttribute('aria-label', '剛才的圖'); B.append(view, rc, tr, back);
   const MAX = 10; let shots = [], curKey = '', lastSig = '', sel = -1, vf = null;
   const keyOf = SB => { try { const f = SB.frames[0]; return String(f && f.say || '') + '|' + JSON.stringify(f && f.show || {}).slice(0, 200); } catch (e) { return ''; } };
@@ -448,8 +458,8 @@
   addEventListener('pointerdown', e => { if (trOn() && !(e.target.closest && e.target.closest('#lnTr,#lnRc,#lnBack'))) tray(false); }, true);
   let rcK = '';
   function knots() { const L = past(), n = L.length, on = lesson() && n > 0; { const p = B.classList.contains('quiet') && !phone() && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth); H.classList.toggle('lnTight', !!p && p.getBoundingClientRect().left < 72); } rc.classList.toggle('on', on); if (!on) { rcK = ''; tray(false); return; }
-    const x = phone() ? 12 : Math.max($('nttBtn') ? 74 : 24, $('board') ? $('board').getBoundingClientRect().left : 74); /* 打字列會壓到就移到它的左上方 */ const qp = B.classList.contains('quiet') && !phone() && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth), qb = qp && qp.getBoundingClientRect(), up = qb && qb.left < x + 190 /* 固定寬度：收進去會變窄，拿實際寬度判斷會來回跳 */ && qb.right > x && qb.top < LY + 22 && qb.bottom > LY - 22; /* 收進打字列標題那一行的空位，才不會壓到上面的題目卡 */ let sl = null; if (up && qp.id === 'qPanel') { const g = qp.querySelector('#qHead > .sp'), r = g && g.getBoundingClientRect(); if (r && r.width > 118) sl = r; } rc.classList.toggle('sm', !!sl && sl.width < 188); rc.classList.toggle('in', !!sl);
-    rc.style.left = (sl ? sl.right - rc.offsetWidth - 6 : up ? Math.max(12, qb.left) : x) + 'px'; rc.style.top = (sl ? sl.top - 19 : up ? qb.top - 56 : LY - (phone() ? 19 : 22)) + 'px';
+    const x = phone() ? 12 : Math.max($('nttBtn') ? 74 : 24, $('board') ? $('board').getBoundingClientRect().left : 74); /* 打字列會壓到就移到它的左上方 */ const qp = B.classList.contains('quiet') && !phone() && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth), qb = qp && qp.getBoundingClientRect(), up = qb && qb.left < x + 190 /* 固定寬度：收進去會變窄，拿實際寬度判斷會來回跳 */ && qb.right > x && qb.top < LY + 22 && qb.bottom > LY - 22; /* 收進打字列標題那一行的空位，才不會壓到上面的題目卡 */ let sl = null; if (up && qp.id === 'qPanel') { const g = qp.querySelector('#qHead > .sp'), r = g && g.getBoundingClientRect(); if (r && r.width > 118) sl = r; } /* 直拿或並排時左邊空位不夠，會蓋住「打字」鍵 → 先往左靠，還是不夠就只留縮圖和張數 */ const kb = !phone() && !up && $('mxKb'), kl = kb && kb.offsetWidth ? kb.getBoundingClientRect().left - 8 : 1e9, tight = x + 172 > kl, xl = tight ? Math.min(x, Math.max($('nttBtn') ? 74 : 12, kl - 172)) : x; rc.classList.toggle('sm', sl ? sl.width < 188 : tight && xl + 172 > kl); rc.classList.toggle('in', !!sl);
+    rc.style.left = (sl ? sl.right - rc.offsetWidth - 6 : up ? Math.max(12, qb.left) : xl) + 'px'; rc.style.top = (sl ? sl.top - 19 : up ? qb.top - 56 : Math.min(LY - (phone() ? 19 : 22), phone() ? HH - 42 : 1e9)) + 'px'   /* 手機橫拿時線貼著底邊，小卡不能跟著掉出畫面 */;
     const s = L[n - 1], k = n + s.key + s.html.length + B.dataset.theme; if (k === rcK) return; rcK = k; rc.querySelector('em').textContent = n + ' 張'; rc.setAttribute('aria-label', '回看剛才的 ' + n + ' 張圖'); const p = rc.querySelector('.lnPic'); pic(p, s, p.clientWidth || 54, p.clientHeight || 34); if (trOn()) { tr.classList.remove('on'); tray(true); } }
   function show(i) { const L = past(), s = L[i]; if (!s) return; if (zoomed) unzoom(); if (sel === i) return; sel = i; const o = $('sbOv').getBoundingClientRect(), bg = getComputedStyle($('sbOv')).backgroundColor, bb = getComputedStyle(B).backgroundColor;
     if (!vf) { vf = el('iframe'); vf.setAttribute('sandbox', 'allow-same-origin'); vf.title = '剛才的圖'; vf.srcdoc = '<!doctype html><html><head></head><body></body></html>'; vf.onload = () => { vf.__ok = 1; paint(); }; view.append(vf); 
@@ -518,6 +528,7 @@
     /* 開始聽了、老師還沒開始畫：標題留著，不要變成一片空白 */
     const ask = !ho && (live() || H.classList.contains('lnGo')) && !lesson() && (waiting() || !($('idle') && $('idle').classList.contains('off'))); if (home.classList.contains('ask') !== ask) home.classList.toggle('ask', ask);
     const pq = phone() && B.classList.contains('quiet') && !B.classList.contains('agnv'); H.classList.toggle('lnPq', pq);   /* 並排的一半畫面：打字列放最底，「＋」跟平板一樣在它右上方 */
+    { /* 打字上課時「思考中」原本在畫面最上面，壓到課程路線 → 騎在打字列上緣，不蓋到圖卡的字 */ const p = (!phone() || pq) && B.classList.contains('quiet') && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth); H.classList.toggle('lnTq', !!p); if (p) { H.style.setProperty('--lnTx', Math.round(p.classList.contains('moved') ? p.offsetLeft + p.offsetWidth / 2 : W / 2) + 'px'); H.style.setProperty('--lnTy', Math.round(Math.max(64, p.offsetTop - 15)) + 'px'); } }
     if (ho && (!phone() || pq)) { /* 「＋」：跟打字鍵左右對稱；打字時移到輸入列旁邊，放不下就放它右上方 */ const p = B.classList.contains('quiet') && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth), v = $('vbtn'), o = v && v.offsetParent; let x, y;
       if (p) { const w = p.offsetWidth, l = p.classList.contains('moved') ? p.offsetLeft : (W - w) / 2, side = l + w + 72 < W; x = side ? l + w + 14 : l + w - 48; y = side ? p.offsetTop + p.offsetHeight / 2 - 22 : p.offsetTop - 56; }
       else if (o && v.offsetWidth) { const q = o.getBoundingClientRect(); x = q.left + v.offsetLeft + v.offsetWidth / 2 + 62; y = q.top + v.offsetTop + v.offsetHeight / 2 - 22; }
