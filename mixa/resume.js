@@ -82,6 +82,8 @@
     if (!old) keepOl(n, r);   /* 換標籤前那一回合：大綱在點的當下已經替舊標籤存好 */
     else save();
   }
+  /* 講完才被插話：剛記下的那一回合，老師說的改成學生真的聽到的 */
+  function cut(heard, id) { const n = clickT && id < clickT ? prevN : name(), r = n && D[n], x = r && r.last[r.last.length - 1]; if (!x || !x.a || Date.now() - x.t > 120000) return; const h = String(heard || '').replace(/\s+/g, ' ').trim(); x.a = (h ? clip(h.slice(-500), 240) : '') + '（講到這裡他就插話了）'; save(); }
   function keepOl(n, r) {
     try { const o = window.__mixOutline && window.__mixOutline(); if (o && (o.secs || o.plans)) r.ol = { t: Date.now(), name: clip(o.name, 40), cur: +o.cur || 0, secs: o.secs || null, plans: o.secs ? null : o.plans }; else if (o && o.skip) delete r.ol; matKeep(n, o); } catch (e) {}
     save();
@@ -163,5 +165,5 @@
   function picked(c, byTopic) { if (byTopic) curN = name(); else leave(); armed = true; before = {}; lesT = 0;   /* 換科再換回來：要接的是剛才停下的地方，不是上課前的 */ asked = !byTopic; thaw(); sbN = 0; lesFor = ''; loadLessons(name()); }
   setTimeout(() => { try { const c = tab(); loadLessons(name() || (c && c.name) || ''); } catch (e) {} }, 1500);   /* 先讀好，他說「繼續」時才不用等 */
 
-  window.__mixResume = { armed: () => armed, outline, going, mat, peek, block, ctx, sbNote, turn, show, unheard, picked, thaw, reset, gone, exportR, mergeR, name, _data: () => D };
+  window.__mixResume = { armed: () => armed, outline, going, mat, peek, block, ctx, sbNote, turn, cut, show, unheard, picked, thaw, reset, gone, exportR, mergeR, name, _data: () => D };
 })();
