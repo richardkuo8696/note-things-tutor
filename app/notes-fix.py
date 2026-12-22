@@ -47,4 +47,9 @@ def fix(n, rep):
             '    let seen = null; const dots = mb.innerHTML; let cur = ""; const mark = () => { const a = MORE.map((l) => q(`nav[aria-label="工具列"] button[aria-label="${l}"][aria-pressed="true"]`)).find(Boolean), k = a ? a.getAttribute("aria-label") + a.innerHTML : ""; if (k === cur) return; cur = k; mb.innerHTML = a ? a.querySelector("svg").outerHTML : dots; mb.toggleAttribute("data-use", !!a); mb.title = a ? "正在用：" + a.getAttribute("aria-label") : "更多工具"; };\n'
             '    { const st = document.createElement("style"); st.textContent = "#nqMore[data-use]{opacity:1!important;color:var(--gdLn,var(--acc,#0a84ff))!important;background:var(--gdP,var(--acc-soft,rgba(127,127,127,.14)))!important;box-shadow:inset 0 0 0 1.5px var(--gdLn,var(--acc,#0a84ff))!important;border-radius:14px}"; document.head.appendChild(st); }\n'
             '    { let k = 0; const early = () => { ensure(); if (!seen && k++ < 200) setTimeout(early, 50); }; early(); } /* 工具列一出現就放進去；以前要等 0.6～1.5 秒才長出來，整條工具列會跳一下 */\n    setInterval(ensure, 1500);', 'app 更多工具顯示正在用的工具')
+    # B44 預設紙張偏冷灰，放在白金底色上很突兀（Richard：不要死白、不要灰）。預設改成暖白；
+    # 以前用預設色建立的頁只在畫的時候換成同一個暖白，存的資料不動。#f3f3f1 不在可以選的紙張裡，所以不會動到他自己挑的顏色。
+    n = rep(n, 'function be(){return{color:`#f3f3f1`,pattern:`grid`,spacing:36,lineColor:`#a6a6ad`,lineOpacity:.2}}',
+            'function be(){return{color:`#fcfaf5`,pattern:`grid`,spacing:36,lineColor:`#b0a48c`,lineOpacity:.26}}function __pv(e){return e&&e.color===`#f3f3f1`?{...e,color:`#fcfaf5`,lineColor:e.lineColor===`#a6a6ad`?`#b0a48c`:e.lineColor,lineOpacity:e.lineOpacity===.2?.26:e.lineOpacity}:e}window.__nqPaperView=__pv;', 'app 預設紙張暖白')
+    n = rep(n, 'function Bn(e,t,n,r,i,a){e.save()', 'function Bn(e,t,n,r,i,a){r=__pv(r),e.save()', 'app 舊預設紙張顯示暖白')
     return n

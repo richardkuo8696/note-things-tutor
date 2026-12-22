@@ -1,0 +1,22 @@
+// AI 呼叫次數回歸：同一個情境，叫 AI 的次數（依類別）不可以比正式版多。多叫就是多花錢，也常常代表迴圈空轉。
+// 建基準：APP_ROOT=versions/official-1222 node app/test/calls.js base ；比對：node app/test/calls.js [情境…]
+const { open, sleep } = require('./h'), S = require('./scenes'), fs = require('fs'), path = require('path');
+const BASE = path.join(__dirname, 'calls-base.json'), click = (a, s) => a.L().evaluate(s => document.querySelector(s).click(), s);
+const idle = async (a, max = 60) => { let n = 0; for (let k = 0; k < max && n < 3; k++) { await sleep(500); n = await a.L().evaluate(() => !!window.__triLive && !__triLive.playing()) ? n + 1 : 0; } };
+const T = {
+  開課: async a => { await S.lesson.go(a); await idle(a); },
+  回答一題: async a => { await S.lesson.go(a); await idle(a); a.say('七公尺'); await sleep(3000); await idle(a); },
+  老師只說話不畫圖: async a => { a.st.claude = async (b, k) => k === 'sbdraw' ? '不好意思，這題我用說的。' : k === 'brain' ? '這個我直接用說的就好。' : null; await S.lesson.go(a); await sleep(20000); },
+  老師用工具畫圖: async a => { a.st.claude = async (b, k) => k === 'brain' ? (/tool_result/.test(JSON.stringify(b.messages.slice(-1))) ? ' ' : { show: '導數的意義' }) : null; await S.lesson.go(a); await idle(a); a.say('有'); await sleep(3000); await idle(a); },
+  插話: async a => { await S.lesson.go(a); await sleep(500); a.say('等一下，為什麼是平方'); await sleep(3000); await idle(a); },
+  沒人回答二十秒: async a => { await S.lesson.go(a); await idle(a); await sleep(20000); },
+  打字上課: async a => { await S.text.go(a); await a.L().evaluate(() => { [...document.querySelectorAll('textarea,input')].find(e => e.checkVisibility() && e.offsetWidth > 80).focus(); }); await a.pg.keyboard.type('我想學導數'); await a.pg.keyboard.press('Enter'); await sleep(4000); await idle(a); await sleep(3000); }
+};
+(async () => {
+  const mk = process.argv[2] === 'base', want = process.argv.slice(2).filter(x => x !== 'base'), base = mk ? {} : JSON.parse(fs.readFileSync(BASE)); let bad = 0;
+  for (const k of Object.keys(T)) { if (want.length && !want.includes(k)) continue; let a; const r = {};
+    try { a = await open({}); await T[k](a); for (const c of a.calls) r[c.k] = (r[c.k] || 0) + 1; } catch (e) { console.log('不過', k, e.message.slice(0, 200)); bad++; }
+    const errs = a ? a.errs : []; if (a) await a.close(); if (mk) { base[k] = r; console.log(k, JSON.stringify(r)); continue; }
+    const more = Object.keys(r).filter(x => r[x] > ((base[k] || {})[x] || 0)); if (more.length || errs.length) bad++;
+    console.log(more.length || errs.length ? '不過' : '過', k, JSON.stringify(r), '正式版', JSON.stringify(base[k]), more.length ? '變多：' + more.join('、') : '', errs[0] || ''); }
+  if (mk) fs.writeFileSync(BASE, JSON.stringify(base, null, 1)); else console.log(bad ? bad + ' 項不過' : '全部通過'); process.exit(bad ? 1 : 0); })();
