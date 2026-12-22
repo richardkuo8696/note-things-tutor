@@ -5551,7 +5551,7 @@ const Learner=(()=>{const K='ntut_learn';const get=()=>{try{return JSON.parse(lo
     if(window.__v15&&window.__v15.mob){btn(F,'存成 PDF',()=>CVX.pdf(n),true);return;}btn(F,'下載 .md',()=>dl(fname(n),n.md),true);btn(F,'下載講義',()=>CVX.html(n));btn(F,'存成 PDF',()=>CVX.pdf(n));btn(F,'在畫面上講解',b=>CVX.boardNote(n,b));btn(F,'複製',b=>copy(n.md,b));const sp=document.createElement('span');sp.className='sp';F.append(sp);btn(F,'所有筆記',()=>showList());btn(F,'關閉',close);}
   const notes=()=>store.getJ('notes',[]);const saveNotes=v=>store.setJ('notes',v.slice(-60));
   function showList(){const {B,F}=open('課堂重點',notes().length+' 份');const L=notes().slice().reverse();
-    if(!L.length)B.innerHTML='<div class="empty">還沒有筆記。上完課跟老師說「幫我整理重點」，或結束語音時會自動整理。</div>';
+    if(!L.length)B.innerHTML='<div class="empty">還沒有重點。下課時會自動整理，也可以跟老師說「幫我整理重點」。</div>';
     L.forEach(n=>{const it=document.createElement('div');it.className='it';it.innerHTML='<div class="t"><b></b><small></small></div>';it.querySelector('b').textContent=(n.md.split('\n').find(l=>/^#\s/.test(l))||n.md.split('\n').find(l=>l.trim())||n.subject).replace(/^[#\-*\s]+|[*$`]/g,'').slice(0,30);it.querySelector('small').textContent=new Date(n.t).toLocaleString('zh-TW',{hour12:false});
       btn(it,'開啟',()=>showNote(n));btn(it,'下載',()=>dl(fname(n),n.md));btn(it,'刪除',()=>{saveNotes(notes().filter(x=>x.id!==n.id));showList();});B.append(it);});
     const sp=document.createElement('span');sp.className='sp';F.append(sp);btn(F,'關閉',close);}
