@@ -47,7 +47,7 @@ import java.util.Set;
  *   AudioRecord（VOICE_RECOGNITION，16 kHz）→ WebRTC AEC3（參考＝網頁真正送去喇叭的聲音，依播出時間對齊）
  *   → DTLN-aec 神經網路（吃 AEC3 線性輸出＋對齊後的參考，把殘留回音清掉、保留學生聲音）
  *   → AGC2 自動增益 → 網頁（getUserMedia 被換成這條聲音）
- * AEC3 剛開始還沒收斂的前幾秒，輸出 AEC3 完整結果（回音壓最乾淨），收斂後淡入神經網路那條（雙講時學生聲音保留最多）。
+ * 老師出聲的前約 4 秒輸出 AEC3 完整結果（回音壓最乾淨），之後固定淡入神經網路那條（雙講時學生聲音保留最多）。
  *
  * 網頁那邊的程式在 assets/aec/aec-shim.js，於每個頁面（含 iframe）載入前注入：
  *   - 換掉 getUserMedia；
@@ -185,7 +185,7 @@ public final class NTAec {
 
     void loop(JavaScriptReplyProxy reply) {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO);
-        AudioRecord rec = null; Dtln dt = null; long h = 0, agc = 0;
+        AudioRecord rec = null; Dtln[] dt = {null}; long h = 0, agc = 0;
         try {
             int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
             rec = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, RATE / 5 * 2));
@@ -193,7 +193,7 @@ public final class NTAec {
             h = nCreate(LEAD, 0);
             agc = nAgcCreate();
             eng = h;
-            try { dt = new Dtln(act, "aec/dtln_aec_128"); } catch (Throwable e) { dt = null; why = "神經網路載入失敗：" + e.getMessage(); }
+            try { dt[0] = new Dtln(act, "aec/dtln_aec_" + (net = 256)); } catch (Throwable e) { dt[0] = null; why = "神經網路載入失敗：" + e.getMessage(); }
             rec.startRecording();
             ui.post(() -> reply.postMessage("{\"t\":\"started\"}"));
             run(rec, h, agc, dt, reply);
@@ -206,7 +206,7 @@ public final class NTAec {
             try { if (rec != null) { rec.stop(); rec.release(); } } catch (Exception e) { }
             if (h != 0) nDestroy(h);
             if (agc != 0) nAgcDestroy(agc);
-            if (dt != null) dt.close();
+            if (dt[0] != null) dt[0].close();
             ui.post(this::paint);
         }
     }
@@ -217,8 +217,11 @@ public final class NTAec {
     // 量測（給畫面上的小字）
     volatile float aecMs, dtMs, totMs, waitMs, loadPct, micDb, outDb, lagMs;
     volatile int sent;
+    volatile int net = 256;               // 神經網路大小：預設 256；裝置跑不動自動換 128
+    static final float NET_MAX_MS = 5f;   // 每 8 ms 一跳，平均超過 5 ms 就算跑不動
 
-    void run(AudioRecord rec, long h, long agc, Dtln dt, JavaScriptReplyProxy reply) {
+    void run(AudioRecord rec, long h, long agc, Dtln[] own, JavaScriptReplyProxy reply) {
+        Dtln dt = own[0];
         short[] buf = new short[FRAME];
         ArrayDeque<long[]> capQ = new ArrayDeque<>();  // [capIdx, readNs]
         ArrayDeque<short[]> pcmQ = new ArrayDeque<>();
@@ -275,8 +278,11 @@ public final class NTAec {
                         }
                     }
                 }
+                if (dt != null && net == 256 && dt.runs > 250 && dt.avgMs > NET_MAX_MS) {
+                    try { Dtln small = new Dtln(act, "aec/dtln_aec_128"); dt.close(); dt = small; own[0] = small; net = 128; } catch (Throwable e) { }
+                }
                 if (dt != null) dtMs = dt.avgMs * 1.25f;  // 每 10 ms 平均 1.25 跳
-                // 混合：收斂滿 1 秒後 200 ms 淡入神經網路那條；發散時 50 ms 退回
+                // 混合：老師出聲滿 3 秒再過 1 秒後 200 ms 淡入神經網路那條；發散時 50 ms 退回
                 boolean useDt = dt != null && md == 0 && convSince >= 0 && frames - convSince >= RATE;
                 float step = useDt ? 1f / 3200 : -1f / 800;
                 double eIn = 0, eOut = 0;
@@ -347,8 +353,8 @@ public final class NTAec {
             else if (mode() == 3) s = "回音消除・原版（跟以前完全一樣）\n點一下換回回音消除・重新按語音鍵後生效";
             else if (!running) s = "回音消除・" + M[mode()] + "・還沒開麥克風（點一下換模式）";
             else if (sp.getBoolean("mini", false)) s = "回音消除・" + M[mode()];
-            else s = String.format(Locale.TAIWAN, "回音消除・%s（點一下換）\n每 10 ms 處理 %.2f ms（AEC3 %.2f＋神經網路 %.2f），佔一核 %.0f%%\n回音延遲 %s・等參考 %.0f ms・麥克風 %.0f dB → 送出 %.0f dB",
-                    M[mode()], totMs, aecMs, dtMs, loadPct, lagMs < 0 ? "估算中" : String.format(Locale.TAIWAN, "%.0f ms", lagMs - LEAD / 16f), waitMs, micDb, outDb);
+            else s = String.format(Locale.TAIWAN, "回音消除・%s（點一下換）\n每 10 ms 處理 %.2f ms（AEC3 %.2f＋神經網路%d %.2f），佔一核 %.0f%%\n回音延遲 %s・等參考 %.0f ms・麥克風 %.0f dB → 送出 %.0f dB",
+                    M[mode()], totMs, aecMs, net, dtMs, loadPct, lagMs < 0 ? "估算中" : String.format(Locale.TAIWAN, "%.0f ms", lagMs - LEAD / 16f), waitMs, micDb, outDb);
             badge.setText(s);
         } catch (Exception e) { }
     }

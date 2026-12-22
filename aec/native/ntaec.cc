@@ -165,7 +165,9 @@ void Engine::Process(int64_t cap_idx, const int16_t* in, int16_t* out, float* re
     }
     double lin_erle = 10 * std::log10((p_->em_s + 1) / (p_->el_s + 1));
     p_->st.lin_erle = static_cast<float>(lin_erle);
-    if (!p_->conv && p_->active_frames >= 300 && p_->delay_ms >= 0 && lin_erle > 12) p_->conv = true;
+    // 12/22 實機：平板喇叭有動態音效＋失真，線性濾波器常常只能消約 6 dB，以前要求 12 dB 會一直停在「完整輸出」，
+    // 把學生聲音一起壓掉（要用叫的才插得了話）。改成老師出聲滿 3 秒、估出延遲就切換，剩下的回音交給神經網路。
+    if (!p_->conv && p_->active_frames >= 300 && p_->delay_ms >= 0) p_->conv = true;
     bool conv = p_->opt.aec && have && p_->conv;
     bool diverged = el > em * 2.0 + kFrame * 4.0;
     p_->st.using_linear = conv && !diverged;

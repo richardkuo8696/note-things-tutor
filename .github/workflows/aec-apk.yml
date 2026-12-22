@@ -45,6 +45,9 @@ jobs:
           cp aec/android/aec-shim.js $A/aec/
           # DTLN-aec 模型（MIT，breizhn/DTLN-aec，固定版本＋校驗）
           R=https://raw.githubusercontent.com/breizhn/DTLN-aec/9d24e128b4f409db18227b8babb343016625921f/pretrained_models
+          curl -fsSL -o $A/aec/dtln_aec_256_1.tflite $R/dtln_aec_256_1.tflite
+          curl -fsSL -o $A/aec/dtln_aec_256_2.tflite $R/dtln_aec_256_2.tflite
+          printf '%s  %s\n%s  %s\n' 4a3a588b69fd79d837bc068b579a26faa92cac39dddbb00001d2dc1c3d869d60 $A/aec/dtln_aec_256_1.tflite fa2590243aad1bf893c5be45b20709e8c50feec65e3604d1d52bae6eeddc23d3 $A/aec/dtln_aec_256_2.tflite | sha256sum -c -
           curl -fsSL -o $A/aec/dtln_aec_128_1.tflite $R/dtln_aec_128_1.tflite
           curl -fsSL -o $A/aec/dtln_aec_128_2.tflite $R/dtln_aec_128_2.tflite
           printf '%s  %s\n%s  %s\n' 8d241b3a732af8ca140b2e30043e56a6c3c7800c46e22c26f4eea2f70974ad1e $A/aec/dtln_aec_128_1.tflite 350bb01a1152ae3cabe09fe5e868ef2f7d8b988a9f22aae44f140195f6493126 $A/aec/dtln_aec_128_2.tflite | sha256sum -c -
@@ -125,6 +128,9 @@ jobs:
           mkdir -p $A/aec $V/app/src/main/java/tw/richard/notes
           cp aec/android/aec-shim.js $A/aec/
           R=https://raw.githubusercontent.com/breizhn/DTLN-aec/9d24e128b4f409db18227b8babb343016625921f/pretrained_models
+          curl -fsSL -o $A/aec/dtln_aec_256_1.tflite $R/dtln_aec_256_1.tflite
+          curl -fsSL -o $A/aec/dtln_aec_256_2.tflite $R/dtln_aec_256_2.tflite
+          printf '%s  %s\n%s  %s\n' 4a3a588b69fd79d837bc068b579a26faa92cac39dddbb00001d2dc1c3d869d60 $A/aec/dtln_aec_256_1.tflite fa2590243aad1bf893c5be45b20709e8c50feec65e3604d1d52bae6eeddc23d3 $A/aec/dtln_aec_256_2.tflite | sha256sum -c -
           curl -fsSL -o $A/aec/dtln_aec_128_1.tflite $R/dtln_aec_128_1.tflite
           curl -fsSL -o $A/aec/dtln_aec_128_2.tflite $R/dtln_aec_128_2.tflite
           printf '%s  %s\n%s  %s\n' 8d241b3a732af8ca140b2e30043e56a6c3c7800c46e22c26f4eea2f70974ad1e $A/aec/dtln_aec_128_1.tflite 350bb01a1152ae3cabe09fe5e868ef2f7d8b988a9f22aae44f140195f6493126 $A/aec/dtln_aec_128_2.tflite | sha256sum -c -
