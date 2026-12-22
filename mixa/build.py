@@ -318,6 +318,10 @@ def sync_clock(s):
     s = sub1(s, "let g=f;try{g=TStretch.run(f);}catch(e){g=f;}if(!g.length){on=true;setAI(true);return;}", "let g=f;try{g=TStretch.run(f);}catch(e){g=f;}clkIn(n);if(!g.length){on=true;setAI(true);return;}clkOut(g.length);", '播放位置：送進')
     s = sub1(s, "if(t&&t.length)node.port.postMessage({t:'push',d:t,", "if(t&&t.length)clkOut(t.length);if(t&&t.length)node.port.postMessage({t:'push',d:t,", '播放位置：尾巴')
     s = sub1(s, "if(node)node.port.postMessage({t:'flush'});on=false;", "ep++;seg.push([inMs,outN]);pos=outN;moving=false;if(node)node.port.postMessage({t:'flush',ep});on=false;", '播放位置：清空')
+    # 停住（mixa_hold）：聽到你開口先停住不丟掉；是咳嗽或雜音就從停住前 0.25 秒接著播，不用重新想
+    s = sub1(s, "process(_,outs){const o=outs[0][0];if(!o)return true;", "process(_,outs){const o=outs[0][0];if(!o)return true;if(this.hold){for(let i=0;i<o.length;i++){this.last*=0.985;o[i]=this.last;}this.g=0;if(!this.hz){this.hz=true;this.mv=false;this.pr0=this.r;this.port.postMessage({t:'pos',r:this.r,mv:false,ep:this.ep||0});}return true;}", '停住：不往前播')
+    s = sub1(s, "else if(m.t==='flush'){this.ep=m.ep||0;", "else if(m.t==='hold'){if(m.on&&!this.hold){const b=Math.min(6000,Math.floor(this.r-(this.fl||0)));if(b>0&&this.w-this.r+b+8<this.N)this.r-=b;this.hz=false;}this.hold=!!m.on;this.lastPush=currentTime;}\n      else if(m.t==='flush'){this.hold=false;this.fl=this.w;this.ep=m.ep||0;", '停住：訊息')
+    s = sub1(s, "    duck(g){if(node)node.port.postMessage({t:'duck',g});},", "    duck(g){if(node)node.port.postMessage({t:'duck',g});},\n    hold(on){if(!node||!ok)return false;node.port.postMessage({t:'hold',on:!!on});return true;},", '停住：開關')
     return s
 
 

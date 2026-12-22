@@ -113,4 +113,17 @@
       const want = LSg(DEF, '0') === '1'; if (want !== quiet()) t.click(); };
     setTimeout(() => go(0), 600); };
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot); else boot();
+
+  /* 「大聲一點」「小聲一點」（12/22 夜，bridge volCmd）：在靜音那一級後面再接一級音量，正在講的這句馬上就變。
+     放大時多一道限幅，不會破音。存 localStorage v15_gain，沒調過就完全不接。 */
+  try {
+    const P = window.__player, V = window.__v15, K = 'v15_gain', N = new WeakMap(), get = () => { const v = +LSg(K, '1'); return v >= .3 && v <= 2.6 ? v : 1; };
+    const hook = () => { try { const m = V._mg, v = get(); if (!m || (v === 1 && !N.has(m.context))) return; const c = m.context; let n = N.get(c);
+      if (!n) { const g = c.createGain(), l = c.createDynamicsCompressor(); l.threshold.value = -3; l.knee.value = 0; l.ratio.value = 20; l.attack.value = .002; l.release.value = .1; g.gain.value = 1; n = { g, l }; N.set(c, n); }
+      const out = outNode || c.destination; [m, n.g, n.l].forEach(x => { try { x.disconnect(); } catch (e) {} }); m.connect(n.g); if (v > 1) { n.g.connect(n.l); n.l.connect(out); } else n.g.connect(out);
+      n.g.gain.setTargetAtTime(v, c.currentTime, .04); } catch (e) { console.warn('[mixa] 音量', e); } };
+    if (P && V) { const i0 = P.init, r0 = P.route; P.init = async function () { const r = await i0.apply(this, arguments); hook(); return r; }; P.route = function () { const r = r0.apply(this, arguments); hook(); return r; };
+      /* 0＝已經到底；回傳新的倍數 */
+      window.__v15gain = d => { const a = get(); if (!d) return a; const b = +Math.max(.3, Math.min(2.6, d > 0 ? a * 1.5 : a / 1.5)).toFixed(2); if (b === a) return 0; try { localStorage.setItem(K, String(Math.abs(b - 1) < .06 ? 1 : b)); } catch (e) {} hook(); return get(); }; }
+  } catch (e) { console.warn('[mixa] 音量', e); }
 })();
