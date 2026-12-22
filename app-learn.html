@@ -182,7 +182,7 @@ void main(){
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.2130）
+/* Note Things Beta：三段式語音轉接層（build 1222.2138）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -4236,7 +4236,7 @@ const KBDATA=[];
   function typing(on){panel.classList.toggle('typing',on);place();$('qKb').classList.toggle('on',on);if(on)setTimeout(()=>{try{inp.focus();}catch(e){}},30);}
   function set(v){localStorage.setItem(LS,v?'1':'0');tog.setAttribute('aria-pressed',v?'true':'false');const vb=[$('vbtn'),$('hint')].filter(Boolean);
     morph(v?vb:[box()],()=>{document.body.classList.toggle('quiet',v);place();},()=>v?[box()]:vb,[$('cvBar')]);const L=window.__qlive?__qlive():{};
-    if(v){if(L.want){try{__qmicOff();}catch(e){}try{__qtell('（系統：學生剛切到安靜模式，麥克風關了。這是備註，不用回應，現在講到哪就照常講下去。'+Q.sys().replace(/^\s+/,'')+'）');}catch(e){}stage=lastM?'live':'subj';}draw();if(stage==='live'&&lastM)make(false);}
+    if(v){if(L.want){try{__qmicOff();}catch(e){}try{__qtell('（系統：學生剛切到安靜模式，麥克風關了。這是備註，不用回應，現在講到哪就照常講下去。'+Q.sys().replace(/^\s+/,'')+'）');}catch(e){}try{const e=(window.__log?__log.since(Date.now()-20*60000):[]).filter(x=>x.m).pop();if(e)lastM=e.m;}catch(e){}stage=lastM||(window.__triLive||{}).turn?'live':'subj';}draw();if(stage==='live'&&lastM)make(false);}
     /* 上課中從打字換回用說的：麥克風原本開過就直接接回來，課不斷；整堂都用打字開的才要重新連線 */
     else if(L.want){let ok=false;try{ok=!!(window.__micBack&&__micBack());}catch(e){}if(ok){try{__qtell('（系統：學生改回用說的，安靜模式結束。這是備註，不用回應。）');}catch(e){}}else try{__qstop();}catch(e){}}}
   function fresh(){panel.dataset.st=stage;opts.classList.remove('fresh');void opts.offsetWidth;opts.classList.add('fresh');opts.scrollLeft=0;}
