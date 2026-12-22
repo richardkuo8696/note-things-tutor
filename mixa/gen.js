@@ -2362,7 +2362,7 @@
        上方字幕同步顯示第幾步、哪個盤子從哪根到哪根（播一次停在完成畫面） ---------- */
   R.hanoi = async p => {
     const sv = el('svg', {}), aw = AW(), ph = aw < 760, n = Math.max(1, Math.min(5, Math.round(num(p.n || p.disks || p.count || 3)))), T = +(p.step || (n > 3 ? .55 : .8)), PG = ['A', 'B', 'C'];
-    const W = Math.min(ph ? aw - 40 : 640, 680), pw = W / 3, dh = 22, base = 70 + (n + 2) * dh + 20, py = 70, mvs = [], sol = (k, a, b, c) => { if (!k) return; sol(k - 1, a, c, b); mvs.push([k, a, c]); sol(k - 1, b, a, c); };
+    const W = Math.min(ph ? aw - 40 : 640, 680), pw = W / 3, dh = n <= 3 ? 36 : 30, base = 78 + (n + 1) * dh + 20, py = 78, mvs = [], sol = (k, a, b, c) => { if (!k) return; sol(k - 1, a, c, b); mvs.push([k, a, c]); sol(k - 1, b, a, c); };
     sol(n, 0, 1, 2); const M = mvs.length, tot = (M + 1.2) * T, cols = ['#2f6fd6', '#e0662b', '#2e9d55', '#8b4fc9', '#d1453b'];
     el('rect', { x: 8, y: base, width: W - 16, height: 10, rx: 4, fill: soft('#8a8a96', .45), 'data-k': 'hn:b' }, sv);
     PG.forEach((s, i) => { const x = pw * (i + .5); el('rect', { x: x - 4, y: py, width: 8, height: base - py, rx: 4, fill: soft('#8a8a96', .6), 'data-k': 'hn:p' + i }, sv); txt(sv, s, x, base + 32, { size: 16, weight: 700, fill: SUB, k: 'hn:pl' + i }); });
