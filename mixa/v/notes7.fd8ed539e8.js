@@ -117,6 +117,9 @@
   html.lnN main form.glass.solid{border-radius:26px!important}
   /* 筆的面板：暖色、不透到紙上的格線；常用的筆一次全看得到（原本橫著捲，第四枝被切掉）；顏色排成一排 */
   html.lnN.gd aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11){background:var(--gdPan)!important;border:0!important;box-shadow:var(--gdPanS)!important}
+  html.lnN section._thread_l4mik_27 :is(._error_l4mik_58,._error_nn30s_18,._error_r2n8g_29){display:flex!important;align-items:center;justify-content:space-between;gap:14px;background:var(--gdF)!important;color:var(--gdInk)!important;border-radius:18px!important;padding:10px 10px 10px 16px!important;min-height:44px;font-size:15px!important;line-height:1.5!important}
+  html.lnN .lnRe{all:unset;box-sizing:border-box;flex:none;height:44px;padding:0 20px;border-radius:22px;background:var(--gdM);box-shadow:var(--gdMs);color:var(--gdOn);font-size:15px;font-weight:600;display:grid;place-items:center;cursor:pointer;transition:scale .16s}html.lnN .lnRe:active{scale:.95}
+  html.lnN #ntTell#ntTell{top:calc(var(--lnH,64px) + 12px)}   /* 連線提示放工具列下面，不蓋住工具 */
   /* 筆、螢光筆、橡皮擦的面板開在按的那顆鍵正下方，不用把手移到畫面中間（--lnAx 在 axis()） */
   html.lnN.lnAx aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11):not([data-side=left]):not([data-side=right]){left:var(--lnAx)!important;right:auto!important;transform-origin:50% 0!important}
   @media(min-width:900px){html.lnN.lnAxR:is([data-nh-11],zz.zz.zz) #nqToast#nqToast#nqToast,html.lnN.lnAxR:is([data-nh-11],zz.zz.zz) ._toast_1aewd_1._toast_1aewd_1{left:30%!important}}
@@ -296,6 +299,11 @@
   /* 工具面板的位置：記住最後按的是工具列哪一顆。別處的按鍵（例如設定）開的面板維持置中 */
   D.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b || b.closest('aside,#nqMoreM,#nqSw')) return; const r = b.getBoundingClientRect(), H = D.documentElement, on = /^(?:筆(?!記)|螢光筆|橡皮擦|套索)/.test(b.getAttribute('aria-label') || '') && r.top < 140 && innerWidth > 460;
     H.classList.toggle('lnAx', on); H.classList.toggle('lnAxR', on && r.left > innerWidth / 2); if (on) H.style.setProperty('--lnAx', Math.round(Math.max(214, Math.min(innerWidth - 214, r.left + r.width / 2))) + 'px'); }, true);
+
+  /* 筆記 AI 出錯時給學生看的話；第二個值＝能不能重送 */
+  window.__nqErr = (code, msg, old) => /點數|花費已到上限/.test(msg) ? [/這個月/.test(msg) ? '這個月的額度用完了，下個月會自動補滿。筆記照常能寫。' : '今天的額度用完了，明天會自動補滿。筆記照常能寫。', 0]
+    : code === 'rate_limited' ? ['老師現在有點忙，等幾秒再送。', 1] : /還沒登入|登入|not_granted|session_expired/.test(code + msg) ? ['登入過期了，到「學習」重新登入就能接著問。', 0]
+    : navigator.onLine === false || /網路|fetch|連不到|Network|Load failed/i.test(msg) ? ['網路斷了，這句還沒送出去。', 1] : old ? [old.replace(/這個檢視/g, '現在').replace(/ ?Claude ?/g, '老師'), 0] : ['老師剛才沒接上。', 1];
 
   /* 編輯紙上的數學文字：框裡不露出原始碼。show 給學生改，back 把沒動到的式子換回原本的寫法；動過的那一段照他打的存 */
   window.__lnTx = src => { const M = window.__nqMx; if (!M) return null; let full; try { full = M.fix(src).replace(/\u200b/g, ''); } catch (e) { return null; } const seg = [], SU = '⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ', SD = '₀₁₂₃₄₅₆₇₈₉₊₋ₙ', un = (A, x) => [...x].map(c => '0123456789+-n'[A.indexOf(c)]).join('');
