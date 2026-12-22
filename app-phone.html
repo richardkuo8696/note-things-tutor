@@ -394,7 +394,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.2201）
+/* Note Things Beta：三段式語音轉接層（build 1222.2207）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -12690,7 +12690,7 @@ function renderRail(){
   const r=$('rail');r.innerHTML='';
   cats.forEach(c=>{const b=document.createElement('button');b.innerHTML='<span class="ic"></span><span class="nm"></span>';b.firstChild.textContent=c.glyph;b.lastChild.textContent=c.name;b.title=c.name;b.setAttribute('aria-label',c.name);if(!seenCats.has(c.id)){b.classList.add('cat');seenCats.add(c.id);}if(cur&&c.id===cur.id)b.classList.add('on');b.onclick=()=>pickCat(c.id);RailDel.wire(b,c);r.append(b);});
   if(cats.length)r.append(document.createElement('hr'));
-  const t=document.createElement('button');t.setAttribute('aria-label','主題');t.title='主題';t.innerHTML='<span class="ic"><span class="dots"><i style="background:#58C4DD"></i><i style="background:#d9531c"></i><i style="background:#ffd447"></i><i style="background:#7a52ff"></i></span></span><span class="nm">主題</span>';t.onclick=e=>{e.stopPropagation();$('themes').classList.toggle('show');$('settings').classList.remove('show');};r.append(t);
+  const t=document.createElement('button');t.setAttribute('aria-label','外觀');t.title='外觀';t.innerHTML='<span class="ic"><span class="dots"><i style="background:#58C4DD"></i><i style="background:#d9531c"></i><i style="background:#ffd447"></i><i style="background:#7a52ff"></i></span></span><span class="nm">外觀</span>';t.onclick=e=>{e.stopPropagation();$('themes').classList.toggle('show');$('settings').classList.remove('show');};r.append(t);
   const mu=document.createElement('button');mu.setAttribute('aria-label','背景鋼琴');mu.title='背景鋼琴（點一下開關）';const pl=typeof Music!=='undefined'&&Music.playing();mu.innerHTML='<span class="ic"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'+(pl?'':'<path d="M3 3l18 18"/>')+'</svg></span><span class="nm">'+(pl?'背景鋼琴：開':'背景鋼琴：關')+'</span>';void mu;
   if(typeof Claude!=='undefined')Claude.railBtn(r);const g=document.createElement('button');g.setAttribute('aria-label','設定');g.title='設定';g.innerHTML='<span class="ic">'+gear()+'</span><span class="nm">設定</span>';g.onclick=e=>{e.stopPropagation();openSettings();};r.append(g);
   renderLabel();
@@ -18139,7 +18139,7 @@ const Learner=(()=>{const K='ntut_learn';const get=()=>{try{return JSON.parse(lo
     if(window.__v15&&window.__v15.mob){btn(F,'存成 PDF',()=>CVX.pdf(n),true);return;}btn(F,'下載 .md',()=>dl(fname(n),n.md),true);btn(F,'下載講義',()=>CVX.html(n));btn(F,'存成 PDF',()=>CVX.pdf(n));btn(F,'在畫面上講解',b=>CVX.boardNote(n,b));btn(F,'複製',b=>copy(n.md,b));const sp=document.createElement('span');sp.className='sp';F.append(sp);btn(F,'所有筆記',()=>showList());btn(F,'關閉',close);}
   const notes=()=>store.getJ('notes',[]);const saveNotes=v=>store.setJ('notes',v.slice(-60));
   function showList(){const {B,F}=open('課堂重點',notes().length+' 份');const L=notes().slice().reverse();
-    if(!L.length)B.innerHTML='<div class="empty">還沒有筆記。上完課跟老師說「幫我整理重點」，或結束語音時會自動整理。</div>';
+    if(!L.length)B.innerHTML='<div class="empty">還沒有重點。下課時會自動整理，也可以跟老師說「幫我整理重點」。</div>';
     L.forEach(n=>{const it=document.createElement('div');it.className='it';it.innerHTML='<div class="t"><b></b><small></small></div>';it.querySelector('b').textContent=(n.md.split('\n').find(l=>/^#\s/.test(l))||n.md.split('\n').find(l=>l.trim())||n.subject).replace(/^[#\-*\s]+|[*$`]/g,'').slice(0,30);it.querySelector('small').textContent=new Date(n.t).toLocaleString('zh-TW',{hour12:false});
       btn(it,'開啟',()=>showNote(n));btn(it,'下載',()=>dl(fname(n),n.md));btn(it,'刪除',()=>{saveNotes(notes().filter(x=>x.id!==n.id));showList();});B.append(it);});
     const sp=document.createElement('span');sp.className='sp';F.append(sp);btn(F,'關閉',close);}
@@ -18205,7 +18205,7 @@ const Learner=(()=>{const K='ntut_learn';const get=()=>{try{return JSON.parse(lo
     try{await call({system:'只回覆 ok 兩個字。',messages:[{role:'user',content:'ping'}],max_tokens:256,effort:'low',k,m});msg.textContent='OK，'+MODELS[m].n+' 可以用'+(m0==='auto'?'（自動：依難度在 Haiku／Sonnet／Opus 之間切換）':'');}catch(e){msg.textContent=e instanceof CErr?e.message:'測試失敗';}};
   $('clovX').onclick=close;ov().addEventListener('click',e=>e.stopPropagation());
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov().classList.contains('show'))close();});
-  function railBtn(r){const b=document.createElement('button');b.setAttribute('aria-label','筆記');b.title='筆記（Claude 整理的重點）';b.innerHTML='<span class="ic"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h5"/></svg></span><span class="nm">筆記</span>';b.onclick=e=>{e.stopPropagation();showList();};r.append(b);}
+  function railBtn(r){const b=document.createElement('button');b.setAttribute('aria-label','課堂重點');b.title='課堂重點';b.innerHTML='<span class="ic"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h5"/></svg></span><span class="nm">課堂重點</span>';b.onclick=e=>{e.stopPropagation();showList();};r.append(b);}
   /* ---------- 總整理（canvas_snip）：Claude 讀整面畫布＋逐字稿 → 可下載講義（.md／可列印成 PDF 的 HTML），或在畫面上講解 ---------- */
   const CVX=(()=>{
     const scene=()=>{try{return Canvas.sceneText(9000);}catch(e){return opsText();}};
@@ -21074,6 +21074,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   html.gd body.ui2.ui2 :is(#settings,#clov,#ntAgentPanel,#cvPanel header) button:is(.pri,.go,#ssave){background:var(--gdM)!important;color:var(--gdOn)!important;border:0!important;box-shadow:var(--gdMs)!important}
   /* 三個小視窗（交辦、課堂重點、AI 用量）：背後一樣變淡、按鍵一樣、沒東西時縮小不留空白 */
   html.gd body.ui2.ui2 #ntAgentPanel.on{box-shadow:var(--gdPanS),0 0 0 200vmax var(--gdVeil)!important}
+  html.gd body.ui2.ui2.v15m #clov:has(#clovB>.empty:only-child){inset:8px!important;height:fit-content!important;margin:auto!important}   /* 手機版面四邊都釘住，縮窄後要自己置中 */
   html.gd body.ui2.ui2 #clov:has(#clovB>.empty:only-child){width:min(460px,calc(100vw - 32px))!important}html.gd body.ui2.ui2 #clov:has(#clovB>.empty:only-child) :is(#clovF,#clovS){display:none!important}
   html body #agCvX#agCvX{position:relative}html body #agCvX#agCvX::after{content:"";position:absolute;inset:-8px}
   html.gd body.ux.ux #inkBar#inkBar button.uxHov:not(.act):not(:disabled){background:var(--gdF)!important}
@@ -21096,6 +21097,8 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   html.gd #ntt#ntt button:not(.t):not(.x){background:var(--gdP);color:var(--gdInk);box-shadow:var(--gdPs)}html.gd #ntt#ntt button:is(.p,.sel):not(.t):not(.x),html.gd body #nttEnd#nttEnd button.p{background:var(--gdM);color:var(--gdOn);box-shadow:var(--gdMs)}
   html.gd #ntt#ntt input{background:var(--gdF);border:1px solid var(--gdFl);color-scheme:light}html.gd.gdK #ntt#ntt input{color-scheme:dark}html.gd #ntt#ntt input:focus{border-color:var(--gdLn);box-shadow:0 0 0 3px rgba(190,148,66,.2)}
   html.gd #ntt#ntt .got button[data-fix]{background:transparent;box-shadow:inset 0 0 0 1px var(--gdFl)}   /* 答過的只是一圈細線，跟現在要選的分得開 */
+  html.gd body.ui2.ui2.v15m #v15scrim#v15scrim{background:color-mix(in srgb,var(--gdVeil) 78%,transparent)!important}   /* 手機「科目與設定」：和「＋」選單同一種面板，後面不要一片灰 */
+  html.gd body.ui2.ui2.v15m.v15rail #rail#rail{background:var(--gdPan)!important;border:0!important;border-radius:26px!important;box-shadow:var(--gdPanS)!important}html.gd body.ui2.ui2.v15m.v15rail #rail#rail :is(button,.nm){color:var(--gdInk)!important;opacity:1}html.gd body.ui2.ui2.v15m.v15rail #rail#rail button svg{color:var(--gdLn)!important;stroke:var(--gdLn)!important}
   html.gd body.ui2.ui2 #agMenu#agMenu{background:var(--gdPan)!important;border:0!important;border-radius:26px!important;box-shadow:var(--gdPanS)!important;padding:8px!important}html.gd body.ui2.ui2 #agMenu#agMenu button{color:var(--gdInk)!important;border-radius:18px!important}html.gd body.ui2.ui2 #agMenu#agMenu button svg{color:var(--gdLn)!important;stroke:var(--gdLn)!important}html.gd body.ui2.ui2 #agMenu#agMenu button:active{background:var(--gdF)!important}
   html.gd body.ui2.v15m #v15kb#v15kb #agPlus#agPlus{background:var(--gdP)!important;color:var(--gdInk)!important;box-shadow:var(--gdPs)!important;border:0!important}
   html #ntt#ntt .in{width:min(720px,100%);justify-content:safe center}html #ntt#ntt h2{font-size:clamp(28px,4vw,42px);letter-spacing:-.01em}html #ntt#ntt form{margin-top:10px}html #ntt#ntt form input{height:56px;border-radius:28px;font-size:17px;padding:0 22px}html #ntt#ntt form button{height:56px;border-radius:28px;padding:0 24px}html #ntt#ntt form .mic{width:56px;padding:0}
