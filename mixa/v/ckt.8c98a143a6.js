@@ -715,7 +715,13 @@
     /* 電流控制的相依電源（F、H）提到的電壓源名稱不算連線；控制端節點（E、G 的第 3、4 個）也不算 */
     const groups = new Map(); L.forEach(l => { const ns = nodes(l).filter(n => n !== '0'); const r = ns.length ? f(ns[0]) : '_'; if (!groups.has(r)) groups.set(r, []); groups.get(r).push(l); });
     if (groups.size < 2 || [...groups.values()].some(g => g.length < 2)) return null; return [...groups.values()].map(g => g.join('\n')); }
+  /* 網表寫在別的欄位（netlist、lines…）、寫成元件清單、或用分號隔開也要認得；以前會留下一個空白框 */
+  const srcOf = p => { let v = [p.src, p.netlist, p.net, p.spice, p.lines, p.code].find(x => x != null && x !== '' && !(Array.isArray(x) && !x.length));
+    if (v == null) v = p.components || p.elements || p.parts || p.items || ''; if (!Array.isArray(v)) return String(v).replace(/\\n/g, '\n').replace(/\s*;\s*/g, '\n');
+    const TY = { resistor: 'R', 電阻: 'R', capacitor: 'C', 電容: 'C', inductor: 'L', 電感: 'L', diode: 'D', 二極體: 'D', voltage: 'V', source: 'V', battery: 'V', 電壓源: 'V', 電池: 'V', current: 'I', 電流源: 'I' }, cnt = {};
+    return v.map(o => { if (typeof o === 'string') return o; if (!o) return ''; const ns = o.nodes || o.pins || (o.from != null ? [o.from, o.to] : o.a != null ? [o.a, o.b] : null); if (!ns) return ''; const t0 = String(o.type || o.kind || '').toLowerCase(), k = Object.keys(TY).find(q => t0.includes(q)), L = k ? TY[k] : (t0[0] || 'R').toUpperCase(); let nm = String(o.name || o.ref || o.id || '').replace(/\s+/g, ''); if (!nm || nm[0].toUpperCase() !== L && k) { cnt[L] = (cnt[L] || 0) + 1; nm = L + cnt[L]; } return [nm, ...ns, String(o.value ?? o.val ?? '').replace(/\s+(?=[a-zA-ZΩμ])/g, '')].join(' ').trim(); }).filter(Boolean).join('\n'); };
   R.circuit = async p => {
+    if (!p.__part) { const src = srcOf(p); if (src.split('\n').filter(l => /^\s*[A-Za-z]\w*\s+\S+\s+\S+/.test(l)).length < 1) throw new Error('circuit：沒有網表'); p = { ...p, src }; }
     if (!p.__part) { const parts = splitParts(p.src); if (parts) { try { const S = []; for (const q of parts) S.push(await R.circuit({ ...p, src: q, __part: 1 }));
         const box = s => { const h = document.createElementNS(NS, 'svg'); h.style.cssText = 'position:absolute;left:-9999px;top:0'; document.body.appendChild(h); h.appendChild(s); const b = s.getBBox(); h.remove(); return b; };
         const sv = el('svg', {}), BX = S.map(box), HM = Math.max(...BX.map(b => b.height)); let x = 0; S.forEach((s, i) => { const b = BX[i], g = el('g', { 'data-k': 'pt' + i, transform: `translate(${x - b.x},${HM - b.height - b.y})` }, sv); [...s.childNodes].forEach(n => { const k = n.getAttribute && n.getAttribute('data-k'); if (k && i) n.setAttribute('data-k', i + k); g.appendChild(n); }); x += b.width + (NAR ? 60 : 90); });

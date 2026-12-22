@@ -36,8 +36,19 @@
     an.forEach(a => { a.e.setAttribute('begin', (a.b * k).toFixed(2) + 's'); if (!a.loop && a.d) a.e.setAttribute('dur', Math.max(.18, a.d * k).toFixed(2) + 's'); }); };
   /* 所有元件畫好後共用的收尾（sbe/sb.js renderPanel0 呼叫）：
      1. 12～15 級的小標籤放大一點（平板上看不清楚）；擠到別的字會由重疊檢查挪開
-     2. 分段出場的元件加快到齊 */
-  SB.post = (sv, kind) => { if (!sv || !sv.querySelectorAll || String(sv.tagName).toLowerCase() !== 'svg' || !sv.getAttribute('data-fixed') || sv.dataset.posted) return; sv.dataset.posted = 1;
+     2. 分段出場的元件加快到齊
+     3. 裡面寫字的黑框白底節點（樹、圖、陣列格、狀態機、二分搜尋…）換成和流程圖、步驟同一套：淡色底、柔和的邊 */
+  const lumH = c => { let m = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!m) { const q = /^#([0-9a-f]{3})$/i.exec(c || ''); if (!q) return c === 'white' ? 255 : c === 'black' ? 0 : null; m = [0, q[1].replace(/./g, z => z + z)]; } const n = parseInt(m[1], 16); return .3 * (n >> 16) + .59 * (n >> 8 & 255) + .11 * (n & 255); };
+  const KEEPBOX = /circuit|logic|gate|ckt|flipflop|lab|scene|kin|music|staff|rubik|solid|fold|clock|ruler|dice|protractor|coin|shading|hatching|proportion|poem|blocks|lewis|atom|orbital|mol|svg/;
+  const softBox = (sv, kind) => { if (KEEPBOX.test(kind) || sv.classList.contains('realc')) return; const T0 = [...sv.querySelectorAll('text')].map(t => [t, +t.getAttribute('x'), +t.getAttribute('y')]);
+    sv.querySelectorAll('rect,circle,ellipse').forEach(e => { const st = lumH(e.getAttribute('stroke')), fl = e.getAttribute('fill'), lf = lumH(fl); if (st == null || st > 70 || e.closest('defs,marker,clipPath') || +e.getAttribute('stroke-width') < 1.4) return; const none = !fl || fl === 'none'; if (!none && (lf == null || lf < 200)) return;
+      const n = k => +e.getAttribute(k) || 0, B = e.tagName === 'rect' ? [n('x'), n('y'), n('width'), n('height')] : (r => [n('cx') - r[0], n('cy') - r[1], 2 * r[0], 2 * r[1]])(e.tagName === 'circle' ? [n('r'), n('r')] : [n('rx'), n('ry')]); if (B[2] > 330 || B[3] > 200) return;
+      if (!T0.some(([t, x, y]) => t.parentNode === e.parentNode && x >= B[0] && x <= B[0] + B[2] && y >= B[1] && y <= B[1] + B[3] + 2)) return;
+      e.setAttribute('stroke', '#aebfe0'); e.setAttribute('stroke-width', Math.min(2, +e.getAttribute('stroke-width') || 2)); if (!none && lf > 252) e.setAttribute('fill', '#f3f7fe');
+      e.querySelectorAll('animate').forEach(a => { const k = a.getAttribute('attributeName'); if (k === 'stroke' || k === 'fill') ['values', 'from', 'to'].forEach(q => { const v = a.getAttribute(q); if (v) a.setAttribute(q, v.split(';').map(c => { const l = lumH(c.trim()); return k === 'stroke' ? (l != null && l < 70 ? '#aebfe0' : c) : (l != null && l > 252 ? '#f3f7fe' : c); }).join(';')); }); });
+      if (e.tagName === 'rect' && !+e.getAttribute('rx') && B[2] < 200 && !/table|kmap|truth|grid|heap|array|matrix|stack|queue|memory|cell/.test(kind)) e.setAttribute('rx', 6); }); };
+  SB.post = (sv, kind) => { if (sv && sv.querySelectorAll && String(sv.tagName).toLowerCase() === 'svg' && !sv.dataset.posted) try { softBox(sv, String(kind)); } catch (e) { console.warn('softBox', e); }
+    if (!sv || !sv.querySelectorAll || String(sv.tagName).toLowerCase() !== 'svg' || !sv.getAttribute('data-fixed') || sv.dataset.posted) return; sv.dataset.posted = 1;
     if (!/^(dcsolve|gramschmidt)$/.test(kind)) sv.querySelectorAll('text').forEach(t => { const f = +t.getAttribute('font-size'); if (f >= 11 && f < 16.5) t.setAttribute('font-size', Math.min(16.5, f * 1.15).toFixed(1)); });
     pace(sv); };
   /* 座標框：回傳 X(v)、Y(v) 換算；log:true 時 x 是對數刻度 */
@@ -764,7 +775,8 @@
       fadeIn(g, (o.begin || 1) + i * .2); }); return yy; };
   /* 補充說明：淡底圓角小框，和計算結果分得開 */
   const noteAt = (sv, s, x, y, w, k) => { const z = 16.5, ls = G.wrap(String(s), z, w - 42), lh = 24, h = ls.length * lh + 18; el('rect', { x, y: y - 12, width: Math.min(w, Math.max(...ls.map(t => W(t, z) * 1.04)) + 30), height: h, rx: 11, fill: '#f3f3f6', 'data-k': k + 'bx' }, sv);
-    ls.forEach((t, i) => T(sv, t, x + 14, y + 11 + i * lh, { size: z, fill: SUB, anchor: 'start', k: k + i })); return y + h; };
+    /* 補充說明最後才出現，不要算式還沒出來就先看到底下一個灰框 */ const g = el('g', {}, sv); g.appendChild(sv.lastChild.previousSibling);
+    ls.forEach((t, i) => T(g, t, x + 14, y + 11 + i * lh, { size: z, fill: SUB, anchor: 'start', k: k + i })); fadeIn(g, 2.2); return y + h; };
   const nmColor = nm => { if (nm < 380) return PUR; if (nm > 750) return '#b03030'; const st = [[380, '#7a3cc9'], [450, '#2f5fe0'], [495, '#1aa3a3'], [530, '#2e9d55'], [580, '#d9b400'], [610, '#e0802b'], [660, '#d1453b'], [750, '#a02020']]; for (let i = 1; i < st.length; i++) if (nm <= st[i][0]) return mixC(st[i - 1][1], st[i][1], (nm - st[i - 1][0]) / (st[i][0] - st[i - 1][0])); return RED; };
 
   /* ---------- buoyancy：浮力（阿基米德）。浮、沉、懸浮、浸入比例、浮力與重量都由引擎算，物體真的落下再停在平衡位置 ---------- */
@@ -832,7 +844,7 @@
     const ln = el('path', { d: `M${ax.X(0)},${ax.Y(-phi)} L${ax.X(f0 / U)},${ax.Y(0)}`, stroke: GRY, 'stroke-width': 2, 'stroke-dasharray': '6 5', fill: 'none', 'data-k': 'pe:d' }, sv); fadeIn(ln, 1.2);
     const l2 = el('path', { d: `M${ax.X(f0 / U)},${ax.Y(0)} L${ax.X(fm / U)},${ax.Y(Km)}`, stroke: BLUE, 'stroke-width': 3, fill: 'none', 'data-k': 'pe:k' }, sv); drawIn(l2, 1.2, .8);
     const dot = el('circle', { cx: ax.X(f / U), cy: ax.Y(Math.max(0, KE)), r: 7, fill: ok ? GRN : RED, 'data-k': 'pe:pt' }, sv); fadeIn(dot, 2);
-    T(sv, `f₀ = ${f2(f0)} Hz`, ax.X(f0 / U), ax.Y(0) + 22, { size: 13, weight: 700, fill: PUR, k: 'pe:f0', begin: 1.4 }); T(sv, `−φ`, ax.X(0) + 8, ax.Y(-phi) + 5, { size: 13, fill: SUB, anchor: 'start', k: 'pe:mp', begin: 1.4 });
+    T(sv, `f₀ = ${f2(f0)} Hz`, ax.X(f0 / U) + 8, ax.Y(0) + 24, { size: 13, weight: 700, fill: PUR, anchor: 'start', k: 'pe:f0', begin: 1.4 }); T(sv, `−φ`, ax.X(0) + 8, ax.Y(-phi) + 5, { size: 13, fill: SUB, anchor: 'start', k: 'pe:mp', begin: 1.4 });
     const rx = small ? 20 : gx, ry = gy + gh + 60;
     let yy = rowsAt(sv, [['E = hf', `= ${f2(E)} eV`], ['KE_max = hf − φ', ok ? `= ${f2(E)} − ${f2(phi)} = ${f2(KE)} eV` : `= ${f2(KE)} < 0 → 沒有光電子`, INK, ok ? GRN : RED], ['截止電壓 V₀ = KE/e', ok ? `= ${f2(KE)} V` : '—']], rx, ry, { k: 'pe:r', kx: 170, gap: 30, size: 16, stack: small });
     yy = noteAt(sv, p.note || '斜率就是普朗克常數 h（每種金屬都一樣）；光的強度只改變電子「數量」，不改變每顆的能量', rx, yy + 4, small ? 330 : 400, 'pe:n');
@@ -1629,7 +1641,7 @@
   const cpx = v => { if (Array.isArray(v)) return [num(v[0]), num(v[1] || 0)]; if (typeof v === 'number') return [v, 0]; const s = String(v == null ? '' : v).replace(/\s+/g, '').replace(/[ij]/, 'j'); if (s === 'open' || s === '∞' || s === 'inf') return [1e12, 0]; if (s === 'short') return [0, 0]; const m = s.match(/^([-+]?[\d.]+(?:e[-+]?\d+)?)?(?:([-+])j?([\d.]*)j?)?$/); if (!m) return [num(s), 0]; const re = +(m[1] || 0), im = m[2] ? (m[2] === '-' ? -1 : 1) * (+(m[3] || 1)) : 0; return /j/.test(s) && !m[2] && m[1] ? [0, re] : [re, im]; };
   R.tline = async p => {
     const sv = el('svg', {}), small = ph(), Z0 = num(p.Z0 || 50), ZL = cpx(p.ZL != null ? p.ZL : '100'), Gm = C.div(C.sub(ZL, [Z0, 0]), C.add(ZL, [Z0, 0])), g = C.abs(Gm), VS = g >= .9999 ? Infinity : (1 + g) / (1 - g), RL = g > 0 ? -20 * Math.log10(g) : Infinity, th = Math.atan2(Gm[1], Gm[0]);
-    const gx = 60, gy = 40, gw = small ? 280 : 440, gh = 170, A = axes(sv, { x: gx, y: gy, w: gw, h: gh, xr: [1, 0], yr: [-2.1, 2.1], k: 'tl', zero: true, xticks: [1, .75, .5, .25, 0], xfmt: v => v ? f2(v) + 'λ' : '負載', yticks: [-2, -1, 0, 1, 2], xl: '離負載距離 d', yl: 'V（入射＝1）' });
+    const gx = 60, gy = 40, gw = small ? 280 : 440, gh = small ? 170 : 200, A = axes(sv, { x: gx, y: gy, w: gw, h: gh, xr: [1, 0], yr: [-2.1, 2.1], k: 'tl', zero: true, xticks: [1, .75, .5, .25, 0], xfmt: v => v ? f2(v) + 'λ' : '負載', yticks: [-2, -1, 0, 1, 2], xl: '離負載距離 d', yl: 'V（入射＝1）' });
     const N = 160, ds = Array.from({ length: N + 1 }, (_, i) => i / N), env = d => C.abs(C.add([1, 0], C.mul(Gm, [Math.cos(-4 * Math.PI * d), Math.sin(-4 * Math.PI * d)])));
     /* 以負載為 d=0：V(d) = e^{jβd} + Γ e^{−jβd} */
     const Vd = (d, wt) => { const b = 2 * Math.PI * d, inc = [Math.cos(b + wt), Math.sin(b + wt)], ref = C.mul(Gm, [Math.cos(-b + wt), Math.sin(-b + wt)]); return inc[0] + ref[0]; };
@@ -1642,7 +1654,7 @@
     if (p.l != null || p.len != null) { const l = num(p.l != null ? p.l : p.len), t = Math.tan(2 * Math.PI * l), Zin = C.mul([Z0, 0], C.div(C.add(ZL, [0, Z0 * t]), C.add([Z0, 0], C.mul([0, t], ZL)))); rows.push([`線長 ${f2(l)}λ 的輸入阻抗 Zin`, `= ${zs(Zin)}`, INK, PUR]); }
     const rx = small ? 20 : gx + gw + 60, ry = small ? gy + gh + 70 : gy;
     let yy = rowsAt(sv, [['Z₀ / ZL', `${f2(Z0)} Ω ／ ${zs(ZL)}`, INK, INK]].concat(rows), rx, ry, { k: 'tl:r', kx: 230, gap: 30, size: 15, begin: 1.8, stack: true });
-    yy = noteAt(sv, p.note || '入射波和反射波疊加成駐波：橘線是電壓振幅的包絡，藍線是某一瞬間；ZL = Z₀ 時包絡是平的（匹配）', rx, yy + 4, small ? 340 : 330, 'tl:n');
+    { const n = p.note || '入射波和反射波疊加成駐波：橘線是電壓振幅的包絡，藍線是某一瞬間；ZL = Z₀ 時包絡是平的（匹配）'; if (small) yy = noteAt(sv, n, rx, yy + 4, 340, 'tl:n'); else yy = Math.max(yy, noteAt(sv, n, gx, gy + gh + 62, gw, 'tl:n')); }
     return fin(sv, small ? 380 : rx + 350, Math.max(gy + gh + 50, yy + 6), 0, 0); };
 
   /* ---------- passive：英文主動 → 被動（模型只給 S、V（原形）、O、時態；be 動詞、過去分詞、代名詞受格由引擎做） ---------- */
@@ -1777,17 +1789,17 @@
 
   /* ---------- ask：老師出的題目，直接當畫面裡的一塊面板（12/20 Richard：不要浮動的問題卡，題目要畫在畫面上，其他東西縮小讓位） ---------- */
   R.ask = async p => {
-    const sv = el('svg', {}), small = ph(), q = String(p.q || p.text || p.question || '').trim() || '（題目）', FS = small ? 24 : 32, lab = String(p.label || '題目'), one = W(q, FS) * 1.05;
+    const sv = el('svg', {}), small = ph(), q = String(p.q || p.text || p.question || '').trim() || '（題目）', FS = small ? 22 : 28, lab = String(p.label || '題目'), one = W(q, FS) * 1.05;
     /* 卡片寬度跟著題目長度：短題目一行剛好、長題目折成兩三行的方塊。以前一律 960 寬，和圖並排時整張被縮到看不清楚，前面的圖還被收掉 */
     const W0 = small ? 360 : Math.min(860, one <= 460 ? Math.max(360, one + 160) : Math.max(500, Math.sqrt(one * FS * 4.6) + 150));
     const lines = G.wrap(q, FS, W0 - 150), h = lines.length * FS * 1.45 + 44;
     const g = el('g', { 'data-k': 'ask:b' }, sv); el('rect', { x: 0, y: 0, width: W0, height: h, rx: 18, fill: soft(ORG, .1), stroke: ORG, 'stroke-width': 2.5 }, g);
-    el('rect', { x: 22, y: 24, width: 84, height: 40, rx: 10, fill: ORG }, g); txt(g, lab, 64, 51, { size: 21, weight: 800, fill: '#fff' });
+    el('rect', { x: 22, y: h / 2 < 60 ? h / 2 - 20 : 24, width: 84, height: 40, rx: 10, fill: ORG }, g); txt(g, lab, 64, h / 2 < 60 ? h / 2 + 7 : 51, { size: 21, weight: 800, fill: '#fff' });
     lines.forEach((l, i) => txt(g, l, 128, 22 + FS * 1.12 + i * FS * 1.45, { size: FS, weight: 800, anchor: 'start', k: 'ask:l' + i }));
     g.setAttribute('opacity', 0); el('animate', { attributeName: 'opacity', from: 0, to: 1, begin: '0s', dur: '.35s', fill: 'freeze' }, g);
     el('animateTransform', { attributeName: 'transform', type: 'translate', from: '0 14', to: '0 0', begin: '0s', dur: '.45s', fill: 'freeze', calcMode: 'spline', keyTimes: '0;1', keySplines: '.2 .8 .2 1' }, g);
     const pl = el('rect', { x: 0, y: 0, width: W0, height: h, rx: 18, fill: 'none', stroke: ORG, 'stroke-width': 2.5, opacity: 0 }, sv); el('animate', { attributeName: 'opacity', values: '0;.8;0', begin: '.5s', dur: '1.6s', repeatCount: '2' }, pl);
-    return fin(sv, W0, h, 0, 0); };
+    sv.dataset.cap = 1.05; sv.dataset.bare = 1;   /* 和別的圖並排時不要被放得比主圖的字還大（12/22 抓 bug B40） */ return fin(sv, W0, h, 0, 0); };
 
   /* ======== 安全網：元件畫出 NaN（參數看不懂）時，一次拿掉一個參數重畫，找到是哪個參數壞掉；
      重畫成功就在圖下方註明「某參數看不懂、改用預設」，都不行就丟錯讓分鏡改顯示文字，不會給學生看一張壞圖 ======== */

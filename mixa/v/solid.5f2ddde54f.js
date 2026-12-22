@@ -150,18 +150,22 @@
     const ctr = [a / 2, b / 2, c / 2], big = Math.max(a + 2 * b, c + 2 * b + c), Sc = (AW() < 700 ? 230 : 300) / big;
     const proj = v => { const w = sub(v, ctr); return [dot(w, cam.r) * Sc, -dot(w, cam.u) * Sc]; };
     const sv = el('svg', {}); if (dk) sv.classList.add('realc');
-    const draw = (par, phi, noLab, onlyLab) => { const F = faces(phi).map(f => { const cen = f.pts.reduce((s0, v) => [s0[0] + v[0] / 4, s0[1] + v[1] / 4, s0[2] + v[2] / 4], [0, 0, 0]); let N = nz(cross(sub(f.pts[1], f.pts[0]), sub(f.pts[3], f.pts[0]))); return { ...f, cen, N, d: dot(sub(cen, ctr), cam.f) }; }).sort((x, y) => x.d - y.d);
-      F.forEach(f => { const fac = dot(f.N, cam.f), outside = f.i === 0 ? -1 : 1; const front = fac * outside < 0 ? .0 : -.22; const c0 = shade(COL[f.i], Math.abs(fac) < .05 ? -.1 : front - (1 - Math.abs(fac)) * .12);
-        const pts = f.pts.map(proj); if (!onlyLab) el('path', { d: 'M' + pts.map(q => P2(...q)).join('L') + 'Z', fill: c0, stroke: '#2b2f36', 'stroke-width': 2, 'stroke-linejoin': 'round', 'fill-opacity': .96 }, par);
-        if (!noLab && L6[f.i] && Math.abs(fac) > .25) { const m = proj(f.cen); const t = el('text', { x: m[0].toFixed(1), y: (m[1] + 7).toFixed(1), 'font-size': 19, 'font-weight': 700, fill: '#2b2f36', 'text-anchor': 'middle' }, par); t.textContent = L6[f.i]; } }); };
-    /* 時間軸：攤平停 1.2s → 摺 2.6s → 停 1.6s → 攤開 1.6s */
-    const H0 = 1.2, TF = 2.6, H1 = 1.6, TU = 1.6, TOT = H0 + TF + H1 + TU, KF = 18, KU = 12, ez = x => x < .5 ? 2 * x * x : 1 - 2 * (1 - x) * (1 - x);
-    const still = el('g', { 'data-k': 'fd:flat' }, sv); draw(still, 0, 1);   /* 字放在動畫層：靜態層的字會被重疊檢查推出面外 */
-    const lv = live(sv, 'fd'), win = (t0, t1, node) => { const A0 = t0 / TOT, B0 = t1 / TOT, KT = ['0'], VV = ['hidden']; if (A0 > 0) { KT.push(A0.toFixed(5)); VV.push('visible'); } else VV[0] = 'visible'; if (B0 < 1) { KT.push(B0.toFixed(5)); VV.push('hidden'); }
-      el('animate', { attributeName: 'visibility', values: VV.join(';'), keyTimes: KT.join(';'), dur: TOT + 's', calcMode: 'discrete', repeatCount: 'indefinite' }, node); };
-    win(0, H0, still); { const gl = el('g', { visibility: 'hidden' }, lv); draw(gl, 0, 0, 1); win(0, H0, gl); }
-    for (let i = 1; i <= KF; i++) { const g = el('g', { visibility: 'hidden' }, lv); draw(g, ez(i / KF) * Math.PI / 2); const t0 = H0 + TF * (i - 1) / KF; win(t0, i === KF ? H0 + TF + H1 : t0 + TF / KF, g); }
-    for (let i = 1; i <= KU; i++) { const g = el('g', { visibility: 'hidden' }, lv); draw(g, (1 - ez(i / KU)) * Math.PI / 2); const t0 = H0 + TF + H1 + TU * (i - 1) / KU; win(t0, i === KU ? TOT : t0 + TU / KU, g); }
+    const look = phi => faces(phi).map(f => { const cen = f.pts.reduce((s0, v) => [s0[0] + v[0] / 4, s0[1] + v[1] / 4, s0[2] + v[2] / 4], [0, 0, 0]), N = nz(cross(sub(f.pts[1], f.pts[0]), sub(f.pts[3], f.pts[0])));
+      const fac = dot(N, cam.f), outside = f.i === 0 ? -1 : 1, front = fac * outside < 0 ? .0 : -.22, m = proj(cen);
+      return { i: f.i, z: dot(sub(cen, ctr), cam.f), d: 'M' + f.pts.map(proj).map(q => P2(...q)).join('L') + 'Z', c: shade(COL[f.i], Math.abs(fac) < .05 ? -.1 : front - (1 - Math.abs(fac)) * .12), x: m[0].toFixed(1), y: (m[1] + 7).toFixed(1), on: Math.abs(fac) > .25 }; });
+    /* 時間軸：攤平停 1.2s → 摺 2.6s → 停 1.6s → 攤開 1.6s。
+       12/22：以前是 30 張定格輪流顯示（一秒 7 張，看起來一頓一頓，又有一千多個字疊在一起拖慢重疊檢查）→ 改成六個面自己連續變形 */
+    const H0 = 1.2, TF = 2.6, H1 = 1.6, TU = 1.6, TOT = H0 + TF + H1 + TU, KF = 26, KU = 18, ez = x => x < .5 ? 2 * x * x : 1 - 2 * (1 - x) * (1 - x), KY = [[0, 0]];
+    for (let i = 0; i <= KF; i++) KY.push([H0 + TF * i / KF, ez(i / KF) * Math.PI / 2]); for (let i = 0; i <= KU; i++) KY.push([H0 + TF + H1 + TU * i / KU, (1 - ez(i / KU)) * Math.PI / 2]);
+    const FS = KY.map(k => look(k[1])), KT = KY.map(k => Math.min(1, k[0] / TOT).toFixed(5)).join(';'), OD = FS.map(F => F.slice().sort((x, y) => x.z - y.z).map(f => f.i).join(''));
+    const still = el('g', { 'data-k': 'fd:flat' }, sv), lv = live(sv, 'fd');
+    const an = (node, attr, vals, mode) => { if (vals.every(v => v === vals[0])) { node.setAttribute(attr, vals[0]); return; } el('animate', { attributeName: attr, values: vals.join(';'), keyTimes: KT, dur: TOT + 's', calcMode: mode || 'linear', repeatCount: 'indefinite' }, node); };
+    /* 誰在前面會隨角度變：前後順序相同的一段共用一組，換順序時才換下一組 */
+    const runs = []; OD.forEach((o, k) => { const r = runs[runs.length - 1]; if (r && r.o === o) r.b = k; else runs.push({ o, a: k, b: k }); });
+    runs.forEach((r, ri) => { const g = el('g', ri ? { visibility: 'hidden' } : {}, lv), t0 = KY[r.a][0] / TOT, t1 = ri + 1 < runs.length ? KY[runs[ri + 1].a][0] / TOT : 1;
+      if (runs.length > 1) { const T0 = ['0'], V0 = [t0 > 0 ? 'hidden' : 'visible']; if (t0 > 0) { T0.push(t0.toFixed(5)); V0.push('visible'); } if (t1 < 1) { T0.push(t1.toFixed(5)); V0.push('hidden'); } el('animate', { attributeName: 'visibility', values: V0.join(';'), keyTimes: T0.join(';'), dur: TOT + 's', calcMode: 'discrete', repeatCount: 'indefinite' }, g); }
+      [...r.o].forEach(ch => { const i = +ch, S = FS.map(F => F[i]), q = el('path', { d: S[r.a].d, fill: S[r.a].c, stroke: '#2b2f36', 'stroke-width': 2, 'stroke-linejoin': 'round', 'fill-opacity': .96 }, g); an(q, 'd', S.map(f => f.d)); an(q, 'fill', S.map(f => f.c));
+        if (L6[i]) { const t = el('text', { x: S[r.a].x, y: S[r.a].y, 'font-size': 19, 'font-weight': 700, fill: '#2b2f36', 'text-anchor': 'middle', opacity: S[r.a].on ? 1 : 0 }, g); t.textContent = L6[i]; an(t, 'x', S.map(f => f.x)); an(t, 'y', S.map(f => f.y)); an(t, 'opacity', S.map(f => f.on ? 1 : 0), 'discrete'); } }); });
     /* 版面外框：涵蓋攤平與摺好 */ const ext = [0, .5, 1].flatMap(t => faces(t * Math.PI / 2).flatMap(f => f.pts.map(proj))), x0 = Math.min(...ext.map(q => q[0])) - 10, x1 = Math.max(...ext.map(q => q[0])) + 10, y0 = Math.min(...ext.map(q => q[1])) - 10, y1 = Math.max(...ext.map(q => q[1])) + 10;
     el('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, fill: 'none', stroke: 'none' }, still);
     if (p.title) txt(sv, String(p.title), (x0 + x1) / 2, y0 - 14, { size: 21, weight: 700, fill: SB2, k: 'fd:t' });

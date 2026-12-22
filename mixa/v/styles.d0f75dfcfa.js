@@ -18,7 +18,8 @@
   const MEMO = new Map(); const keep = (kind, p, key, fn) => { if (STY(p)) return fn(); const k = kind + '|' + (p.id || '') + '|' + key; if (MEMO.has(k)) return MEMO.get(k); const v = fn(); MEMO.set(k, v); if (MEMO.size > 800) MEMO.clear(); return v; };
 
   /* ================= steps：流程步驟 ================= */
-  const YEAR_RE = /^\s*((?:西元前|公元前|前)?\s*\d{1,4}\s*(?:年代|年|世紀)?|\d{1,4}\s*(?:BC|AD|BCE|CE)|[一二三四五六七八九十百千]+\s*世紀)/i;
+  /* 年份：有「年／世紀／BC」才算短數字，否則要三四位數而且後面不是單位（1τ、50%、100 V 不是年份；12/22 抓 bug B36） */
+  const YEAR_RE = /^\s*((?:西元前|公元前|前)?\s*\d{1,4}\s*(?:年代|年|世紀)|(?:西元前|公元前|前)\s*\d{1,4}|\d{1,4}\s*(?:BCE|BC|AD|CE)(?![a-z])|\d{3,4}(?=\s*(?:$|[：:、,，\-–—~～()（）]|[\u4e00-\u9fff](?<![元人倍次個公克度分秒歐伏安瓦牛焦帕米])))|[一二三四五六七八九十百千]+\s*世紀)/i;
   const stState = (i, cur) => i < cur ? 'done' : i === cur ? 'now' : 'todo';
   const pickSteps = (p, L) => {
     const s = STY(p); if (/chev|arrow|箭/.test(s)) return 'chevron'; if (/card|tile|grid|卡/.test(s)) return 'cards'; if (/stair|level|階/.test(s)) return 'stair'; if (/cycle|loop|ring|循環/.test(s)) return 'cycle'; if (/time|年/.test(s)) return 'timeline'; if (/snake|zig|蛇|跑道/.test(s)) return 'snake'; if (/row|line/.test(s)) return 'line'; if (/col/.test(s) || String(p.dir || '') === 'col') return 'col';
@@ -184,15 +185,15 @@
     if (pts.length >= 1) return pickBy(term, ['split', null]);
     return pickBy(term, ['hero', null, 'split']); };
   const cardHero = p => {
-    const sv = el('svg', {}), term = String(p.term || p.title || ''), c = col(p.color, 1), FS = W(term, 64) > Math.min(AW(), 720) - 40 ? 46 : 64, Wd = Math.max(400, Math.min(700, AW(), Math.max(W(term, FS) + 60, Math.min(W(p.def, 28), 600) + 60)));
-    const g = el('g', {}, sv), m = Wd / 2; let y = 0;
+    const sv = el('svg', {}), term = String(p.term || p.title || ''), c = col(p.color, 1), FS = W(term, 64) > Math.min(AW(), 720) - 40 ? 46 : 64, Wd = Math.max(300, Math.min(700, AW() - 10, Math.max(W(term, FS) + 12, W(p.en, 24) + 12, Math.min(W(p.def, 28), 600) + 12, ...arr(p.points).map(x => W(x, 23) + 8), Math.min(W(p.eg || '', 21) + 44, 560))));
+    const g = el('g', {}, sv), m = 0; let y = 0;
     el('rect', { x: 0, y: 0, width: Wd, height: 1, fill: 'none', 'data-k': 'cdw' }, g);   /* 只撐寬度，不畫框：面板本身就是卡片 */
-    el('rect', { x: m - 30, y: 14, width: 60, height: 7, rx: 3.5, fill: c, 'data-k': 'cdbar' }, g);
-    y = 34 + FS; txt(g, term, m, y, { size: FS, weight: 850, k: 'cdt', fill: INK });
-    if (p.en) { y += 38; txt(g, p.en, m, y, { size: 24, fill: c, weight: 600, k: 'cde' }); }
-    y += 22; wrap(p.def || '', 28, Wd - 40).forEach((s, j) => { y += 41; txt(g, s, m, y, { size: 28, fill: '#3a3a42', k: 'cdd' + j }); });
-    if (arr(p.points).length) y += 8; arr(p.points).forEach((s, j) => { y += 37; txt(g, s, m, y, { size: 23, fill: SUB, k: 'cdp' + j }); });
-    if (p.eg) { y += 26; const ls = wrap(p.eg, 21, Wd - 90); el('rect', { x: 20, y, width: Wd - 40, height: ls.length * 31 + 26, rx: 16, fill: soft(c, .1), 'data-k': 'cdeg' }, g); ls.forEach((s, j) => txt(g, s, m, y + 35 + j * 31, { size: 21, fill: '#45454d', k: 'cdg' + j })); y += ls.length * 31 + 26; }
+    el('rect', { x: 2, y: 14, width: 60, height: 7, rx: 3.5, fill: c, 'data-k': 'cdbar' }, g);
+    y = 34 + FS; txt(g, term, m, y, { anchor: 'start', size: FS, weight: 850, k: 'cdt', fill: INK });
+    if (p.en) { y += 38; txt(g, p.en, 2, y, { anchor: 'start', size: 24, fill: c, weight: 600, k: 'cde' }); }
+    y += 22; wrap(p.def || '', 28, Wd).forEach((s, j) => { y += 41; txt(g, s, 2, y, { anchor: 'start', size: 28, fill: '#3a3a42', k: 'cdd' + j }); });
+    if (arr(p.points).length) y += 8; arr(p.points).forEach((s, j) => { y += 37; txt(g, s, 2, y, { anchor: 'start', size: 23, fill: SUB, k: 'cdp' + j }); });
+    if (p.eg) { y += 26; const ls = wrap(p.eg, 21, Wd - 40); el('rect', { x: 0, y, width: Wd, height: ls.length * 31 + 26, rx: 16, fill: soft(c, .1), 'data-k': 'cdeg' }, g); ls.forEach((s, j) => txt(g, s, 20, y + 35 + j * 31, { anchor: 'start', size: 21, fill: '#45454d', k: 'cdg' + j })); y += ls.length * 31 + 26; }
     el('rect', { x: 0, y: y + 14, width: Wd, height: 1, fill: 'none' }, g);
     return sv; };
   const cardSplit = p => {
