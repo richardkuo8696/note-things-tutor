@@ -243,7 +243,11 @@ const SBV=(()=>{
   /* 接話用自己的短提示（12/20 22:00 Richard 體感不到接話）：以前沿用 2.4 萬字的分鏡規則、最後才說「只說一句」，Sonnet 常照樣寫分鏡 JSON → 被丟掉。 */
   const ACK_SYS='你是正在跟學生語音上課的老師。學生剛說完話，白板的畫面和正式講解要再幾秒才準備好。現在你先用一句很短、自然的口語（6 到 22 個字）回應他，讓他馬上知道你聽到了：例如照他的要求說你會怎麼帶他看、請他稍等你畫給他看、或說他也可以先問別的。每次依對話判斷怎麼說，不要每次都同一句。只輸出這句話本身：純文字，不要 JSON、引號、括號或表情符號；不要講內容本身、結論、數字或公式，不要判斷他答對或答錯，不要問學科問題。只有在學生只是說「好」「嗯」「繼續」這種簡短附和時，才只輸出一個字：略';
   /* 12/22 Richard 按卡「看題目決定要不要想」：出聲前最久的一段是 Sonnet 先思考（約 8 秒，佔輸出約七成）。5.6 不能關思考 →
-     國文這類科目、觀念題、問原題、開課給路線用 5.5 不思考；計算、推導、看圖、拿不準的照舊用 5.6 先想。localStorage mixa_quick=0 全部照舊。 */
+     國文這類科目、觀念題、問原題、開課給路線先不久想；計算、推導、看圖、拿不準的照舊先想。localStorage mixa_quick=0 全部照舊。
+     12/22 13:27 真模型實測後他選「5.6 少想一點」（speed/，每種 11 次，第一句寫出來：5.6 照舊 6.4 秒、5.6＋下面這段 3.3 秒、5.5 不思考 1.8 秒）：
+     這幾類改回 5.6，系統提示最後加官方的少思考寫法。放在快取點後面，兩種題目共用同一份 5.6 快取。實測裡 5.6 有時沒答完就反問 → 加「先答完再反問」。
+     localStorage mixa_quick=55 退回 5.5 不思考。 */
+  const QUICK='\n\n【先答完再反問】學生問的是一個具體問題時，這一段要把那個問題完整答完（原因、過程、最後的答案或結論都講到），才可以反問；不可以講到一半就用反問代替還沒講的部分。例外：該先給學習路線讓他選，或他說要自己試。\n\nUse absolutely minimal thinking, however long or hard the request is. Go on instinct and reply immediately. Even one line of thinking is a noticeable delay. The one exception is arithmetic that takes several steps: always work that out in your thinking, using only numbers. Your reply should still be complete.';
   const HUM_RE=/國文|國語|中文|英文|英語|日文|韓文|外語|文學|作文|歷史|地理|公民|社會|哲學|倫理|法律|音樂|美術|素描|繪畫|藝術|心理|政治|語言/;
   const CALC_RE=/計算|算出|算一下|算算|怎麼算|算式|推導|證明|求出|求解|解題|解這題|方程|化簡|積分|微分|導數|極限|矩陣|行列式|特徵值|機率|配平|卡諾|真值表|[∫∑√=]|\\frac|\d\s*[+\-*\/×÷^]\s*\d/;
   const HCALC_RE=/計算|推導|證明|方程|積分|微分|化簡|[∫∑√=]/;
@@ -256,9 +260,9 @@ const SBV=(()=>{
     if(stu&&/教我|想學|要學|介紹/.test(stu)&&!OL.secs&&!covTxt()&&MAT.pin<0)return '開課給路線';
     if(stu&&!CALC_RE.test(stu)&&!/\d/.test(stu)&&CONC_RE.test(stu))return '觀念題';
     return '';}
-  let warmM=S55;
+  const Q55=()=>LSG('mixa_quick')==='55';let warmM=S56;
   let warmT=-1e9;const sbFixed=()=>AP+FIRST+(SYNC()?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE);
-  window.__mixCacheWarm=why=>{if(LSG('mixa_warm')==='0'||T()-warmT<240000)return;warmT=T();const M={};if(LSG('mixa_quick')==='0')warmM=S56;
+  window.__mixCacheWarm=why=>{if(LSG('mixa_warm')==='0'||T()-warmT<240000)return;warmT=T();const M={};
     Claude.call({system:sbSys(sbFixed(),'',matSys('')),messages:[{role:'user',content:'warmup'}],m:warmM,effort:'low',max_tokens:0,timeout:20000,task:'sbwarm',meta:M})
       .then(()=>log('MIX A','預熱分鏡快取（'+(why||'')+'）'+((T()-M.t0)/1000).toFixed(1)+' 秒')).catch(e=>{warmT=-1e9;log('MIX A','預熱失敗：'+String(e&&e.message||e).slice(0,30));});};
   setInterval(()=>{try{const L=window.__triLive;if(L&&L.readyState===1&&T()-warmT>270000)window.__mixCacheWarm('上課中續命');}catch(e){}},30000);
@@ -691,9 +695,9 @@ const SBV=(()=>{
           .catch(e=>{if(!stop)why='請求失敗：'+String(e&&e.message||e).slice(0,40);}).then(()=>{if(A!==a)return;if(ack&&!stop)h.ack('',true);const sec=((T()-t0)/1000).toFixed(1);if(!ack){const w=why||'沒有回字';log('MIX A','接話沒念（'+w+'，'+sec+' 秒）');try{h.note&&h.note('沒念：'+w+'（'+sec+' 秒）');}catch(e){}}});
         user2+='\n\n（老師在你寫這段的同時，可能已經先用一句話回應了學生，例如說收到、照他的意思講、請他稍等。第 0 格直接進入內容，不要再說收到、好的、我來畫給你看這類開場話。）';}
       const content=img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:'（上面是學生上傳的照片）\n'+user2}]:user2;
-      const qk=quick(job,img);tlog('思考',qk?'不先想，直接講（'+qk+'）':'先想再講');
-      for(let tryN=0;tryN<2;tryN++){let seen=0;const m1=qk&&!tryN?S55:S56;
-        try{if(!job.fine){warmT=T();warmM=m1;}const r=await Claude.call({meta:(A.meta={}),system:sbSys(AP+FIRST+(h?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE),kinSec(a.kids)+genx(gxTxt(A.q)),matSys(stu)),messages:[{role:'user',content}],m:m1,effort:job.fine?'medium':'low',max_tokens:job.fine?9000:6000,timeout:job.fine?120000:60000,task:'sbdraw',
+      const qk=quick(job,img);tlog('思考',qk?(Q55()?'不先想，直接講（':'少想一點（')+qk+'）':'先想再講');
+      for(let tryN=0;tryN<2;tryN++){let seen=0;const q1=qk&&!tryN,m1=q1&&Q55()?S55:S56;
+        try{if(!job.fine){warmT=T();warmM=m1;}const r=await Claude.call({meta:(A.meta={}),system:sbSys(AP+FIRST+(h?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE),kinSec(a.kids)+genx(gxTxt(A.q)),matSys(stu)).concat(q1&&m1===S56?[{type:'text',text:QUICK}]:[]),messages:[{role:'user',content}],m:m1,effort:job.fine?'medium':'low',max_tokens:job.fine?9000:6000,timeout:job.fine?120000:60000,task:'sbdraw',
             onText:(d,text)=>{if(A!==a)return;if(!a.matQ){const mq=String(text||'').match(/"mat_q"\s*:\s*(\d+)\s*[,}]/);if(mq)matQ(mq[1],a);}says(a,String(text||''));const s=scan(String(text||''));if(s.title)A.title=s.title;while(seen<s.frames.length){const f=s.frames[seen++];if(okFrame(f)){if(!A.f0)A.f0=T();A.frames.push({raw:tag(f,a)});push(my);}}}});
           if(A!==a)return;
           says(a,String(r&&r.text||''));
