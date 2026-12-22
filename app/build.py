@@ -214,6 +214,8 @@ n = rep(n, "var S0 = SAMPLE[id], plan =", "var S0 = SAMPLE[id]; if (!S0) return 
 n = rep(n, '看九款預覽', '看預覽', 'app 講義排版 字')
 # 文字方塊打字時看不到字：字色跟著 App 深淺走，但紙不會跟著變深（深色 App＋白紙＝白字）。改成看這一頁的紙色，跟畫到紙上的規則一樣
 n = rep(n, 'ta.id = "nqTxEd"; ta.value = fresh ? "" : b.text;', 'ta.id = "nqTxEd"; { const m = /^#?([\\da-f]{2})([\\da-f]{2})([\\da-f]{2})/i.exec(pg.paper?.color || "#fff"), dk = m && 0.3 * parseInt(m[1], 16) + 0.59 * parseInt(m[2], 16) + 0.11 * parseInt(m[3], 16) < 128; ta.style.color = dk ? "#ececf0" : "#26262b"; } ta.value = fresh ? "" : b.text;', 'app 文字方塊字色')
+# 輸入列只寫你要做的事，不寫模型名
+n = rep(n, '`問 Claude（直接送出：解圈選的題目）`:`問 Claude（直接送出：解這一頁）`:`問 Claude`', '`問圈起來的這題`:`問這一頁`:`問老師`', 'app 筆記輸入列')
 open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(root_vars.hold(root_vars.early_keyframes(n)))
 
 # 手機正式版（tw.richard.v15，android-v15 外殼的 assets/index.html）：MIX A 原樣＋老師聲音走媒體音量
