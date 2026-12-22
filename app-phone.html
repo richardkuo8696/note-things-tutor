@@ -384,7 +384,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1338）
+/* Note Things Beta：三段式語音轉接層（build 1222.1348）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -20207,7 +20207,8 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   async function makePlan(redo) { await usage(); const keep = redo ? P.lessons.filter(x => x.done || x.sec) : []; const a = X.afford(X.slots(P, now()), U, rate()), sh = X.shape(a.slots.length); if (!sh.max) return { none: a.cut ? 'pts' : 'time' };
     const mins = Object.values(P.avail).map(x => x.min).sort((x, y) => x - y), mid = mins[mins.length >> 1], ns = Math.max(2, Math.min(5, Math.round(mid / 9))); let prof = ''; try { const D = window.__mixLearner.data(), s = D.subjects && D.subjects[P.subject]; prof = s && s.text ? '\n\n以前上課的紀錄（教過的不用從頭排）：\n' + s.text.slice(0, 1500) : ''; } catch (e) {}
     const u = facts() + '\n\n最多 ' + sh.max + ' 堂，每堂約 ' + mid + ' 分鐘，每堂 ' + ns + ' 節。' + (keep.length ? '\n已經上過或上到一半的（不要再排）：' + keep.map(x => x.t).join('、') : '') + (redo ? '\n\n目前的安排：\n' + P.lessons.filter(x => !x.done && !x.review).map((x, i) => (i + 1) + '. ' + x.t + '：' + x.secs.join('／')).join('\n') + '\n學生要改：' + redo + '\n照他說的改，其他不要動，輸出完整的新安排。' : '') + prof;
-    let L = null, say = ''; for (let i = 0; i < 2 && !L; i++) { const j = await ask(PLAN, u + (i ? '\n（上一份堂數超過上限或格式不對，請重寫）' : ''), 8000); L = X.lessons(j, sh.max); say = String(j.say || '').slice(0, 80); }
+    let L = null, say = ''; for (let i = 0; i < 2 && !L; i++) { const j = await ask(PLAN, u + (i ? '\n（上一份堂數超過上限或格式不對，請重寫）' : ''), 8000); L = X.lessons(j, i ? Math.max(24, sh.max) : sh.max);   /* 第二次還是超過堂數就收下：排不下的 place() 會說有幾堂，比整份失敗好 */ 
+      say = String(j.say || '').slice(0, 80); }
     if (!L) throw new Error('排出來的內容不能用'); P.lessons = keep.concat(L); if (sh.review) P.lessons.push(X.review(P)); const r = place(); save(); return Object.assign(r, { say }); }
 
   /* ---------- 畫面 ---------- */
@@ -20273,7 +20274,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   const busy = (t, s) => show('<h2>' + esc(t) + '</h2><p class="sub" role="status">' + esc(s || '老師在記…') + '</p>');
 
   /* ---------- 排好 → 討論 → 定案 ---------- */
-  async function build(redo) { busy('我幫你排進度', '大約要十幾秒'); const v = view; let r; try { r = await makePlan(redo); } catch (e) { log('排進度失敗：' + (e.message || e)); if (v !== view) return; show('<h2>進度沒排成功</h2><p class="sub">你剛才說的都記著，再試一次就好。</p><div class="row"><button type="button" class="p">再試一次</button></div>', b => { b.querySelector('.p').onclick = () => build(redo); }); return; }
+  async function build(redo) { busy('我幫你排進度', '大約要十幾秒'); const v = view; let r; try { r = await makePlan(redo); } catch (e) { log('排進度失敗：' + (e.message || e)); if (v !== view) return; show('<h2>進度沒排成功</h2><p class="sub">你剛才說的都記著，再試一次就好。</p><div class="row"><button type="button" class="p">再試一次</button>' + (P.lessons.length ? '<button type="button" data-o>用原本的進度</button>' : '') + '</div>', b => { b.querySelector('.p').onclick = () => build(redo); const o = b.querySelector('[data-o]'); if (o) o.onclick = () => review(place()); }); return; }
     if (v !== view) return; if (r.none) { const pts = r.none === 'pts'; show(got() + '<h2>' + (pts ? '剩下的額度不夠排一堂課' : '考試前沒有可以上課的時間') + '</h2><p class="sub">' + (pts ? '可以改短每次的時間，或等額度更新再排。' : '換幾天有空的時間，我再排一次。') + '</p><div class="row"><button type="button" class="p">重新選時間</button></div>', b => { b.querySelector('.p').onclick = () => { P.avail = null; P.off = []; save(); interview(); }; }); return; }
     review(r, r.say); }
   const list = () => { const nx = X.next(P); return '<ol>' + P.lessons.slice().sort((a, b) => (b.done ? 1 : 0) - (a.done ? 1 : 0) || (a.review || 0) - (b.review || 0)).map(x => '<li class="' + (x.done ? 'done' : !x.at ? 'bad' : '') + '"' + (x === nx ? ' aria-current="step"' : '') + '><time>' + (x.done ? '上完了' : x.at ? X.label(x.at) + '<br>' + X.hm(x.at) : '排不下') + '</time><b>' + esc(x.t) + '</b><small>' + esc(x.secs.join('、')) + '</small></li>').join('') + '</ol>'; };
