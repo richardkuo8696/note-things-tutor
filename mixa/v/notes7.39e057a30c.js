@@ -290,6 +290,10 @@
       if (!b.parentElement.parentElement.textContent.includes(r.text.trim().slice(0, 6).replace(/[$\\].*/, ''))) return;
       const p = b.cloneNode(false); p.className = b.className + ' lnPut'; p.textContent = '放到筆記'; p.onclick = async () => { const s = r.text; if (/[$\\]/.test(s) && window.__nqPx) { p.disabled = true; try { await window.__nqPx.load(); } catch (e) {} p.disabled = false; } /* 數學式先載好排版，高度才量得準；紙上會畫成真正的式子 */ const c = D.querySelector('button[aria-label="隱藏 AI 對話"]'); if (c) c.click(); setTimeout(() => window.__nqTextBox(s.trim()), 260); }; b.before(p); requestAnimationFrame(() => p.scrollIntoView({ block: 'nearest' })); }); }
 
+  /* 編輯紙上的數學文字：框裡不露出原始碼。show 給學生改，back 把沒動到的式子換回原本的寫法；動過的那一段照他打的存 */
+  window.__lnTx = src => { const M = window.__nqMx; if (!M) return null; let full; try { full = M.fix(src).replace(/\u200b/g, ''); } catch (e) { return null; } const seg = []; const show = full.replace(/\$\$([^$]+)\$\$|\$([^$\n]+)\$/g, (m, a, b) => { const p = M.plain(a || b); seg.push([p, m]); return p; }).replace(/＄/g, '$'); if (!seg.length) return null;
+    return { show, back: t => { if (t === show) return src; let at = 0, out = ''; const w = c => /[A-Za-z0-9]/.test(c || ''); for (const [p, m] of seg) { if (!p) continue; let i = at - 1; do i = t.indexOf(p, i + 1); while (i >= 0 && (w(p[0]) && w(t[i - 1]) || w(p[p.length - 1]) && w(t[i + p.length]))); if (i < 0) continue; out += t.slice(at, i) + m; at = i + p.length; } return out + t.slice(at); } }; };
+
   /* 印章還是空的：以前只有一段說明，看完要自己關掉、再去工具列找套索 → 一顆鍵直接拿起套索 */
   function stampGo() { const a = D.querySelector('aside[aria-label="印章"]'); if (!a || a.querySelector('.lnStp')) return; const p = [...a.querySelectorAll('p')].find(x => x.textContent.startsWith('還沒有印章')); if (!p) return;
     const b = el('button', '', '用套索圈一個'); b.type = 'button'; b.className = 'lnStp'; b.onclick = () => { const x = a.querySelector('button[aria-label="關閉"]'); if (x) x.click(); setTimeout(() => { const l = bar() && bar().querySelector('button[aria-label="套索"]'); if (l && l.getAttribute('aria-pressed') !== 'true') l.click(); }, 60); }; p.after(b); }
