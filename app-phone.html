@@ -394,7 +394,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.2038）
+/* Note Things Beta：三段式語音轉接層（build 1222.2059）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -768,6 +768,11 @@ const near1 = (a, b) => { if (a.length !== b.length || a.length < 8) return fals
 /* 叫老師停：整句就只是「暫停／停／等一下／先不要講」才算，後面還有別的話就照常交給老師 */
 const AGAIN_RE = /^(老師|欸|蛤|啊|抱歉|不好意思|我|剛剛|剛才|你|那|可以|可不可以|請|麻煩){0,5}(沒聽清楚|沒聽到|聽不清楚|沒有聽清楚|沒有聽到|(說|問|講)(了|的是)?(什麼|甚麼|啥)|(的)?問題(是什麼|是甚麼|再(說|念|講|問)一(次|遍))|再(問|念)一(次|遍)(問題)?)(了|啊|嗎|呢|好嗎)?$/;
 const PAUSE_RE = /^(老師)?(請)?(你)?(先)?(暫停|停|停下|停下來|停一下|停一停|等一下|等等|等下|等我一下|等一等|不要講|不要說|不要講話|別講|別說話|休息一下|安靜|閉嘴|stop|pause)(一下)?(老師|喔|哦|了|啦|吧|好嗎|好不好)*$/i;
+/* 「等我一下我去上廁所」「我先抄一下筆記」「讓我想一下」：以前送去給 AI，他正在抄、正在想的那張圖就被新的一張換掉。這些話由程式直接回一句、停下來等，畫面不動 */
+const WAIT_HEAD = '^(老師|欸|不好意思|抱歉|好|那|嗯|你)*(先)?((等|停)(我)?(一下|一等|下)?)*(讓|給)?(我們|我)*(可以|需要|要|想|先|再|去|得)*', WAIT_TAIL = '(一下|下|再(說|繼續|講|回答|上)|喔|哦|啦|了|吧|好嗎|可以嗎|馬上(回來|好)|很快(回來|就好)?|(你)?(先|再)?(等|停)(我)?(一下|一等|下)?|你?先?(不要|別)(講|說)(話)?)*$';
+const WAIT_KS = [['away', '(去)?(上)?(個|一下)?(廁所|洗手間|化妝室)|(喝|倒|裝)(個|口|杯|一下|一杯|一口)?水|(接|回|打|講)(個|一下|一通)?(電話|訊息)|(拿|找)(個|一下|一個)?(東西|筆|紙|課本|講義|充電器|充電線|計算機|橡皮擦|耳機|水)|開(個|一下)?門|(吃|買)(個|一下)?(飯|東西|早餐|午餐|晚餐|宵夜|藥)|(離開|走開|出去)|休息(個|一下)?([0-9一二兩三四五六七八九十幾半]+(個)?(分鐘|分|小時))?(吧)?'], ['copy', '(把)?(這|那)?(張|個|些|段)?(圖|重點|公式|式子|算式|筆記)?(抄|寫|記|畫)(一下|一抄|完|好)?(下來|起來)?(這|那)?(張|個|些|段)?(筆記|重點|公式|式子|算式|圖)?(下來|起來)?'], ['think', '(自己)?(想|思考|算|看)(一下|一想|一算|一看|看看|想看|算看|想|算)(看)?(這)?(題|個|張圖|題目)?']].map(x => [x[0], new RegExp(WAIT_HEAD + '(' + x[1] + ')' + WAIT_TAIL)]);
+const waitKey = t => { const n = norm(t); if (LS.get('mixa_waitcmd', '1') === '0' || n.length < 4 || n.length > 26 || !/我|休息/.test(n) || /不(用|要)(休息|等)|(抄|寫|記|畫|看|算|想|吃|講|買|喝)(完|好)(了|老師)*$/.test(n)) return ''; const x = WAIT_KS.find(r => r[1].test(n)); return x ? x[0] : ''; };
+const BACK_RE = /^(老師|好|我|嗯|那|可以|已經|都|OK|ok|了|啊|喔)*(回來|好|抄好|抄完|寫好|寫完|記好|記完|休息好|休息完|弄好|用好|講完|繼續|準備好|可以|想好)(了|吧|啦|囉|喔|上課|開始|講|教|老師)*$/;
 const isFiller = t => /^[嗯恩啊阿呃额欸诶哦喔噢唔哎對对好是喔]{1,4}$/.test(norm(t));
 const foreign = t => /[぀-ヿ가-힯Ѐ-ӿ؀-ۿ฀-๿]/.test(t) && !/[一-鿿]{2,}/.test(t);
 /* ---------- 人聲偵測（12/20 Richard：麥克風太靈敏，一點點外界聲音就收進去、打斷老師；小聲講也要聽得到） ----------
@@ -1376,7 +1381,7 @@ class TriLive extends EventTarget {
   specArm(t) { this.specT = t; clearTimeout(this.specTm); this.specTm = setTimeout(() => this.specGo(), +LS.get('vlab_spec_ms', '300') || 300); }
   specGo() { const t = this.specT; if (!t || this.vc || this.playing()) return;
     if (this.V && now() - this.V.loud < 250) { this.specTm = setTimeout(() => this.specGo(), 120); return; }
-    const n = norm(t); if ((n.length < 3 && !/^(繼續|跳過|不懂|懂了|會了|知道)$/.test(n)) || isFiller(t) || PAUSE_RE.test(n) || (AGAIN_RE.test(n) && this.lastQ && this.cont && this.cont.asked) || this.solveKey(t) || appKey(t) || setKey(t)) return;
+    const n = norm(t); if ((n.length < 3 && !/^(繼續|跳過|不懂|懂了|會了|知道)$/.test(n)) || isFiller(t) || PAUSE_RE.test(n) || (AGAIN_RE.test(n) && this.lastQ && this.cont && this.cont.asked) || this.solveKey(t) || appKey(t) || setKey(t) || waitKey(t) || (this.awayQ && BACK_RE.test(n))) return;
     /* 上一句還沒開口就又在講：不搶先，等聽寫確認後跟上一句合成同一句（onCommit） */
     { const P = this.turn; if (MERGE() && P && !P.over && !P.firstAudio && P.utt) return; }
     const h0 = G.hist.length, img = G.img; addUser(userText(t)); Log.add('搶先', '先照聽到的開始想：' + t.slice(0, 40));
@@ -1545,10 +1550,20 @@ class TriLive extends EventTarget {
   /* 12/22：講義整理好了 → 程式直接用老師的聲音講一句，不經過大腦（以前大腦收到常只回「略」，學生不知道整理好了）。下一段分鏡先講過就不重複。 */
   /* 12/22 夜 根因：只說「暫停」會先送去大腦想，幾秒後老師照樣自己往下教。Richard：「我說什麼他就一定要照做」
      → 程式直接停：聲音、畫面停在這格，不叫 AI、不再自動接著教或催你；你說「繼續」（或問別的）才接著上。 */
-  pauseCmd(t) { if (LS.get('mixa_pausecmd', '1') === '0' || !PAUSE_RE.test(norm(t))) return false; const busy = this.playing() || this.vc;
+  waitCmd(t) { if (!MSYNC()) return false; const W = this.awayQ; if (W && BACK_RE.test(norm(t)) && !(W.k !== 'think' && /想好/.test(t))) { this.awayQ = null;
+      if (W.k === 'think') { if (!/想好|算好|好了/.test(t)) { if (W.q) this.lastSpoken = W.q; return false; } return this.sayWait(t, '好，你說。', W); }
+      /* 走開超過三分鐘，「剛才講到哪」以前會過期，回來就從別的地方開始講 */
+      if (W.half) try { window.__mixCutKeep && window.__mixCutKeep(); } catch (e) {}
+      if (!W.q) return false; const q = W.q; this.sayWait(t, '好，我們接著。' + q, null); if (this.turn) { this.turn.narWait = false; this.turn.narAsk = true; this.turn.askTxt = this.lastQ = q; } return true; }
+    const k = waitKey(t); if (!k) { if (W && W.q) this.lastSpoken = W.q; this.awayQ = null; return false; }
+    if (this.playing()) this.interrupt('你說「' + t.slice(0, 8) + '」'); if (this.vc) { clearTimeout(this.vc.timer); this.vc = null; } clearTimeout(this.contTm); this.queue = [];
+    const half = now() - (this.cutAt || -1e9) < 12000 && this.cutMore, q = W && W.q || (!half && this.cont && this.cont.asked ? String(this.lastQ || '').trim() : ''); Log.add('程式', '你說「' + t.slice(0, 12) + '」→ 停下等你，畫面不動');
+    return this.sayWait(t, k === 'away' ? '好，我等你，回來跟我說一聲。' : k === 'copy' ? '好，慢慢來，好了跟我說。' : '好，你慢慢想。', { k, q, half: !!half }); }
+  sayWait(t, say, W) { this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); addUser(userText(t)); this.lat = {}; this.startTurn({ opener: true, lat: { t0: now() }, why: '等你', fixed: say }); if (this.turn) this.turn.narWait = true; this.awayQ = W; return true; }
+  pauseCmd(t) { if (this.waitCmd(t)) return true; if (LS.get('mixa_pausecmd', '1') === '0' || !PAUSE_RE.test(norm(t))) return false; const busy = this.playing() || this.vc;
     if (this.vc) { clearTimeout(this.vc.timer); this.vc = null; } this.interrupt('你說「' + t.slice(0, 8) + '」'); clearTimeout(this.contTm); if (this.cont) { this.cont.pending = false; this.cont.n = 0; } this.queue = []; this.lat = {};
     this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); addUser(userText(t)); addAssistant([{ type: 'text', text: '（照學生說的停下來等他，等他開口才繼續。）' }]);
-    this.stopSaid = true; Log.add('接著教', '你說停：' + (busy ? '馬上停' : '不再自動往下教') + '，等你開口'); try { window.__mixWait && window.__mixWait(0); window.__triHint && window.__triHint('已停下，說「繼續」接著上', 4000); } catch (e) {} return true; }
+    this.awayQ = { k: 'pause', q: '', half: now() - (this.cutAt || -1e9) < 12000 && this.cutMore }; this.stopSaid = true; Log.add('接著教', '你說停：' + (busy ? '馬上停' : '不再自動往下教') + '，等你開口'); try { window.__mixWait && window.__mixWait(0); window.__triHint && window.__triHint('已停下，說「繼續」接著上', 4000); } catch (e) {} return true; }
   /* 12/22 夜：老師問完，你說「沒聽清楚」「你剛才問什麼」→ 直接把問題再念一次。以前會重新想一段（4 秒多），還常換成別的問題。
      只有老師剛問完、正在等你回答時才這樣；其他時候照舊交給老師。mixa_again=0 關。 */
   againCmd(t) { if (LS.get('mixa_again', '1') === '0' || !MSYNC() || !AGAIN_RE.test(norm(t)) || (this.turn && !this.turn.over) || !(this.cont && this.cont.asked)) return false; const q = String(this.lastQ || '').trim(); if (!q) return false;
@@ -1731,7 +1746,7 @@ class TriLive extends EventTarget {
   /* 第一張圖（12/16 08:22 改）：不再先叫 Haiku「決定畫什麼」，學生一說完就直接叫 App 的 show，
      App 的 Haiku 邊寫邊畫（第一個東西約 1.5 秒上板）。打招呼、附和這種短句在本機就略過。 */
   /* 老師最後講的話裡，結尾那句問題（沒有就空字串） */
-  lastAsk() { let t = String(this.lastSpoken || '').trim(); if (!t || /^略/.test(t)) t = ''; if (!t) for (let i = G.hist.length - 1; i >= 0; i--) { const m = G.hist[i]; if (m.role !== 'assistant') continue; t = (Array.isArray(m.content) ? m.content : []).filter(c => c.type === 'text' && !/^\s*略/.test(c.text)).map(c => c.text).join(' ').trim(); if (t) break; }
+  lastAsk() { if (this.awayQ && this.awayQ.q) return this.awayQ.q.slice(-120); let t = String(this.lastSpoken || '').trim(); if (!t || /^略/.test(t)) t = ''; if (!t) for (let i = G.hist.length - 1; i >= 0; i--) { const m = G.hist[i]; if (m.role !== 'assistant') continue; t = (Array.isArray(m.content) ? m.content : []).filter(c => c.type === 'text' && !/^\s*略/.test(c.text)).map(c => c.text).join(' ').trim(); if (t) break; }
     const m = t.match(/[^。！!？?；;\n]*[？?]\s*$/); return m ? m[0].trim().slice(-120) : ''; }
   firstDraw(T, text) { const tool = this.tools.find(t => t.name === 'show'); text = String(text || '').trim(); if (text.length > 300) try { window.__mixMat && window.__mixMat.add(text, '貼上的文字'); } catch (e) {} if (!tool || !text) return null;
     const asrNote = /學生/.test(T.why || '') ? '（這是語音辨識的文字：像同音或近音錯字的專有名詞，照科目和上下文推回正確的詞' + (asrTerms() ? '；這堂課的專有名詞：' + asrTerms().split('、').slice(0, 20).join('、') : '') + '）' : '';
@@ -1934,7 +1949,7 @@ class TriLive extends EventTarget {
   /* 每秒記一次「念到哪」，App 突然被關掉時靠它改回來（resume.js live） */
   heardTick() { const R = window.__mixResume; if (!R || !R.live) return; const T = this.turn, pn = MSYNC() ? this.playingNar(T) : null; if (!pn) return R.live(null); const X = this.turnOf(pn, T), nl = X.narList || [], hd = nl.slice(0, nl.indexOf(pn) + 1).map(x => this.heardOf(x)).join('').trim(), more = ((pn.ackText || '') + pn.frames.join('')).slice(this.heardOf(pn).length).trim();
     if (!more && X.over && X === T) return R.live(null); const k = pn.ack0 ? pn.cur : Math.max(0, pn.cur); R.live(Object.assign({ id: X.id, why: X.why, heard: hd, hist: G.hist }, window.__mixHeard ? window.__mixHeard(pn.id, k) : {})); }
-  interrupt(why) { const T = this.turn, wasHeld = !!this.held; this.cutAt = now(); if (wasHeld) this.holdEnd(); { const pn = MSYNC() ? this.playingNar(T) : null; if (pn) { const k = pn.ack0 ? pn.cur : Math.max(0, pn.cur); try { window.__mixCutSegs && window.__mixCutSegs(pn.id, k); } catch (e) {}
+  interrupt(why) { const T = this.turn, wasHeld = !!this.held; this.cutAt = now(); this.cutMore = false; if (wasHeld) this.holdEnd(); { const pn = MSYNC() ? this.playingNar(T) : null; if (pn) { this.cutMore = !this.turnOf(pn, T).over || !!((pn.ackText || '') + pn.frames.join('')).slice(this.heardOf(pn).length).trim(); const k = pn.ack0 ? pn.cur : Math.max(0, pn.cur); try { window.__mixCutSegs && window.__mixCutSegs(pn.id, k); } catch (e) {}
       /* 回合寫完、聲音還在播時被打斷：對話紀錄寫的是「整段都講了」，補記學生只聽到哪裡 */
       if (T.over || (T.llmDone && !T.pendUses && !(T.fdSync && !T.fdAdded))) { const l = lastMsg(); /* 還在合成聲音（T.over 之前）就被打斷也要註明。只有真的還有沒聽到的才註明。以前最後一格念到一半、甚至問題都問完了他才回答，也寫成「後面還沒聽到」，老師會以為他沒聽完、又講一次 */
         const hd = this.heardOf(pn), more = ((pn.ackText || '') + pn.frames.join('')).slice(hd.length).trim(), left = this.playEnd - now(), tl = hd.length > 60 ? hd.slice(-60).replace(/^[^，。！？,!?]*[，。！？,!?]/, '') || hd.slice(-60) : hd;
@@ -16484,6 +16499,7 @@ const SBV=(()=>{
       const now=S[S.length-1];S.forEach(s=>{const x=s.t+JSON.stringify(s.p);s.w=bg.filter(b=>x.includes(b)).length*100+(s===now?-50:s.i);if(/一開始|第一張/.test(stu)&&s===S[0])s.w+=1000;});
       a.recalls={};S.forEach(s=>{a.recalls[s.i]=s.p;});const pick=S.slice().sort((a,b)=>b.w-a.w).slice(0,3).map(s=>({s,x:JSON.stringify(s.p).slice(0,1500)})).sort((a,b)=>a.s.i-b.s.i);
       return '\n\n【學生要看前面的圖】這次不是畫新的圖：從下面挑出他說的那一張（沒說清楚就是目前畫面的前一張），第 0 格寫 "recall":那張的編號（不用寫 show，程式會把那張原樣放回來），say 用一句話帶他回到那張圖，再接著回答他。這堂課畫過的圖（舊→新）：'+S.map(s=>s.i+'. '+(s.t||'（沒有標題）')+(s===now?'（目前畫面）':'')).join('；')+'\n內容：\n'+pick.map(o=>o.s.i+'. '+o.s.t+'：'+o.x).join('\n');}catch(e){return '';}}
+  window.__mixCutKeep=()=>{if(CUT)CUT.t=Date.now();};
   function cutTxt(use){const c=CUT;if(!c||Date.now()-c.t>180000)return '';if(use)CUT=null;
     return '\n\n【剛才被打斷】上一段（講「'+c.pq+'」）'+(c.k<0?'還沒開始講':'只講到第 '+(c.k+1)+' 格')+'，學生就插話了。'+(c.rem.length?'還沒講到的部分：'+c.rem.join(' / ').slice(0,700).replace(/[。\s]+$/,'')+'。':'')+'這次先完全照學生剛說的做；如果剛才那段還沒講完、而且跟現在的內容相關，就用一句話接回去（例如「好，我們回到剛才那張圖」），把沒講完的重點接著講完（可以把剛才那張圖畫回來），不要從頭重講。學生說跳過、換題或改問別的主題就不用接回。';}
   function covTxt(){try{const sj=subjNow();if(COV.sj!==sj||!COV.list.length)return '';let t=COV.list.map((x,i)=>(i+1)+'. '+x.head+x.pts.join('／')).join('\n');if(t.length>1500)t=t.slice(-1500);return t;}catch(e){return '';}}
@@ -18657,8 +18673,9 @@ window.__board=Board;window.__tablet=Tablet;window.__up=Up;window.__mj=mjReady;w
     $('qMin').onclick=()=>setMin(true);mini.onclick=e=>{e.stopPropagation();if(mini.dataset.drag){delete mini.dataset.drag;return;}setMin(false);};
     drag($('qHead'),panel);drag(mini,mini);addEventListener('resize',()=>place());mini.addEventListener('pointerdown',e=>e.stopPropagation());
     moreB.onclick=()=>{if(stage==='live')make(true);else if(stage==='topic'&&subj)topics(true);else draw();};
-    endB.onclick=()=>{try{window.__qstop&&__qstop();}catch(e){}stage='subj';subj=null;draw();};
-    let kn='';setInterval(()=>{const L=window.__qlive?__qlive():{};endB.style.display=L.want?'':'none';if(stage==='subj'){const k=kb().map(c=>c.id+c.name).join();if(k!==kn){kn=k;draw();}}},800);
+    endB.onclick=()=>{try{window.__qstop&&__qstop();}catch(e){}gen++;shown=[];stage='subj';subj=null;draw();};
+    let kn='',off0=0;setInterval(()=>{const L=window.__qlive?__qlive():{};endB.style.display=L.want?'':'none';
+      /* 送出後課已經停了（切到背景太久、斷線）：不要一直寫「已送出」等不到老師，把選項放回來 */if(L.want||stage!=='live'||shown.length)off0=0;else if(!off0)off0=Date.now();else if(Date.now()-off0>5000){off0=0;gen++;shown=GENERIC.slice(0,4).map(([l,t])=>({l,t}));head('課停在這裡，點一個就接著上');chips(shown.map(o=>[o.l,o.t]));}if(stage==='subj'){const k=kb().map(c=>c.id+c.name).join();if(k!==kn){kn=k;draw();}}},800);
     if(Q.on)document.body.classList.add('quiet');if(localStorage.getItem(LM)==='1')document.body.classList.add('qmin');draw();place();}
   /* ---------- 拖動：按住說明列（或收起來的小膠囊）拖到任何地方，記住位置；點兩下握把回到底部正中間 ---------- */
   const LP='ntut_quiet_pos';
@@ -18735,7 +18752,7 @@ window.__board=Board;window.__tablet=Tablet;window.__up=Up;window.__mj=mjReady;w
   /* ---------- 上課中：老師每講完一段，Haiku 預先寫 4 個學生可能的回應 ---------- */
   const SYS='你替一位在圖書館上課、不能開口的大學生，預先寫好他可能想回老師的話，讓他用點的。只輸出 JSON：{"o":[{"l":"按鈕上的短字（最多 14 字）","t":"送給老師的完整一句話（學生口吻，最多 45 字）"}]}，剛好 4 個，彼此不同。\n規則：\n1. 老師最後問了問題（要他回答、選擇或計算）：其中一個是正確或最合理的回答（要真的寫出答案，不是「我知道」），一個是常見的錯誤或只對一半的回答（看起來要像真的，不要標示對錯），一個是「我不確定，給我一點提示」這類，一個是追問或請老師換個方式。四個的順序要打亂。\n2. 老師在問要不要照大綱／可不可以／要從哪裡開始：給「好，就照這樣開始」、「從第 N 個開始」、「我想改成……（具體）」、「先講考試會考的重點」這類。\n3. 老師沒問問題：給和剛剛內容直接相關、具體的選擇，例如：繼續下一個重點、針對某個具體名詞說「X 是什麼意思？」、請他舉例或畫圖、出一題考我、換更簡單的講法。不要空泛。\n4. 不要和「已經給過的選項」重複。繁體中文（台灣用語），專有名詞可中英並列（國文不用英文）。';
   function pj(t){t=String(t||'');const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)return null;try{return JSON.parse(t.slice(a,b+1));}catch(e){return null;}}
-  async function make(more){if(!Q.on)return;const my=++gen;stage='live';moreB.style.display='';
+  async function make(more){if(!Q.on)return;if(!more&&window.__qlive&&!__qlive().want)return;/* 按了結束上課，老師最後那段才收尾：不再把上課的選項叫回來 */const my=++gen;stage='live';moreB.style.display='';
     head(more?'換一批…':'想怎麼回老師？點一下，或按「打字」');
     if(!ckey()){const pool=GENERIC.slice();if(more)pool.push(pool.shift(),pool.shift());shown=pool.slice(0,4).map(([l,t])=>({l,t}));chips(shown.map(o=>[o.l,o.t]));return;}
     if(shown.length)opts.classList.add('old');else msg('正在想你可能的回應…');let hist='';try{hist=(window.__log?__log.since(Date.now()-20*60000):[]).slice(-6).map(e=>(e.u?'學生：'+e.u.slice(0,120)+'\n':'')+(e.m?'老師：'+e.m.slice(-300):'')).join('\n');}catch(e){}
@@ -18743,7 +18760,7 @@ window.__board=Board;window.__tablet=Tablet;window.__up=Up;window.__mj=mjReady;w
     try{const r=await window.__claude.call({system:SYS,messages:[{role:'user',content:(hist?'最近的對話：\n'+hist+'\n\n':'')+'老師最後講的這一段：\n'+lastM.slice(-700)+(prev.length?'\n\n已經給過的選項：'+prev.join('、'):'')}],max_tokens:600,m:HK,effort:'low',task:'quiet',tag:'安靜模式選項',timeout:12000});
       const j=pj(r.text);if(j&&Array.isArray(j.o))out=j.o.filter(o=>o&&o.l).map(o=>({l:String(o.l).slice(0,24),t:String(o.t||o.l).slice(0,120)})).slice(0,4);}catch(e){console.warn('[quiet] options',e);}
     if(my!==gen)return;opts.classList.remove('old');
-    if(!out.length){out=GENERIC.slice(0,4).map(([l,t])=>({l,t}));head('（選項產生失敗，先用通用的）');}
+    if(!out.length){out=GENERIC.slice(0,4).map(([l,t])=>({l,t}));head('想怎麼回老師？點一下，或按「打字」');}
     shown=out;chips(shown.map(o=>[o.l,o.t]));if(document.body.classList.contains('qmin')){mini.classList.remove('new');void mini.offsetWidth;mini.classList.add('new');mini.querySelector('span').textContent='有新的回答選項';}}
 
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
@@ -21290,7 +21307,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   /* 上課中不想開口時：碰一下畫面，右上「⋯」旁邊就有這兩句 */
   #lnSay{position:fixed;z-index:28;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 12px);right:68px;display:flex;gap:8px;opacity:0;visibility:hidden;pointer-events:none;translate:0 -6px;transition:opacity .25s,right .32s cubic-bezier(.2,.8,.2,1),translate .35s cubic-bezier(.2,.8,.2,1),visibility 0s .3s}
   #lnSay.on{opacity:1;visibility:visible;pointer-events:auto;translate:0 0;transition:opacity .25s,right .32s cubic-bezier(.2,.8,.2,1),translate .35s cubic-bezier(.2,.8,.2,1),visibility 0s}
-  #lnSay:not(.done) :nth-child(n+3),#lnSay.done :nth-child(-n+2){display:none!important}
+  #lnSay:not(.done) :is(:nth-child(3),:nth-child(4)),#lnSay.done :nth-child(-n+2),#lnSay.done .go,html:not(.lnHd) #lnSay .go,html.lnHd #lnSay :nth-child(2){display:none!important}#lnSay .go{order:-1}
   #lnSay:has([aria-busy]){opacity:0!important;pointer-events:none!important;transition:opacity .09s!important}   /* 進度由「整理重點中」那顆說，兩顆不要疊在一起 */
   #clovF .lnFx,#clovF:not(.lnAll) .lnFm{display:none!important}
   #lnSay .lnPill{height:44px;padding:0 16px;font-size:14px;border-radius:14px}html:is(.lnS,.lnZ) #lnSay{opacity:0;visibility:hidden;pointer-events:none}
@@ -21319,6 +21336,10 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   html.ln body.ux #inkBar button[data-t][data-t]{background:transparent!important;color:var(--ink,#111)!important}html.ln body.ux #inkBar button[data-t][data-t] svg{stroke:currentColor!important}html.ln body.ux #inkBar button[data-t][data-t].act{background:var(--ink,#111)!important;color:var(--pane,#fff)!important}
   html.ln body #nttBtn:not(.on){box-shadow:none!important}
   /* 暫停收音後按鈕會退場，畫面上要一直看得到「沒在聽」，不然老師問問題時對著它講半天都沒反應 */
+  /* 說了「我先抄一下」「等我一下」「先停」以後：老師在等，線的正中間放一顆「繼續」，不用想要講什麼才接得下去 */
+  #lnGoB{position:fixed;z-index:22;left:50%;top:calc(var(--lnGy,0px) - 24px);translate:-50% 0;height:48px;padding:0 24px 0 18px;border-radius:24px;gap:10px;font-size:16px;scale:.8;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s,scale .3s cubic-bezier(.3,1.3,.6,1),visibility 0s .25s}
+  #lnGoB svg{width:16px;height:16px;flex:none}
+  html.lnS.lnHd:not(.lnZ) body:not(.quiet):not(.mxMicPaused) #lnGoB{scale:1;opacity:1;visibility:visible;pointer-events:auto;transition:opacity .3s .15s,scale .42s cubic-bezier(.3,1.3,.6,1) .15s,visibility 0s}
   #lnMp{position:fixed;z-index:22;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));translate:-50% 8px;height:44px;padding:0 18px 0 14px;border-radius:22px;display:flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s,translate .4s cubic-bezier(.2,.8,.2,1),visibility 0s .4s}
   html.lnS:not(.lnZ) body.mxMicPaused:not(.quiet) #lnMp{opacity:1;visibility:visible;pointer-events:auto;translate:-50% 0;transition:opacity .4s .3s,translate .4s cubic-bezier(.2,.8,.2,1) .3s,visibility 0s}
   @media(max-height:500px){#lnMp{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 8px)}}
@@ -21468,7 +21489,8 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   const whole = () => { try { const f = window.frameElement, r = f.getBoundingClientRect(), s = shell.getComputedStyle(f); return r.width > shell.innerWidth * .9 && r.left < 40 && r.right > shell.innerWidth - 40 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > .5 && s.pointerEvents !== 'none'; } catch (e) { return false; } };
   const navBack = () => { try { if (shell && shell.document.body.classList.contains('lnS') && !whole()) shell.document.body.classList.remove('lnS'); } catch (e) {} };
   const quietSet = on => { if (H.classList.contains('lnS') === on) return; H.classList.toggle('lnS', on); try { shell && shell.document.body.classList.toggle('lnS', on && whole()); } catch (e) {} kick(); };
-  const wake = () => { tUse = performance.now(); if (!zoomed) quietSet(false); };
+  const wake = e => { if (e && e.type === 'pointerdown' && e.target && e.target.closest && e.target.closest('#lnGoB')) return;   /* 麥克風先不要回到手指底下，不然同一下會按到「下課」 */
+    tUse = performance.now(); if (!zoomed) quietSet(false); };
   ['pointerdown', 'keydown', 'wheel'].forEach(t => addEventListener(t, wake, { capture: true, passive: true }));
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse') wake(); }, { capture: true, passive: true });
   if (shell) try { shell.addEventListener('pointerdown', () => { wake(); more(false); }, true); shell.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') wake(); }, true); } catch (e) {}
@@ -21546,7 +21568,11 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   back.onclick = () => { hide(); tray(false); };
 
   /* ---------- 點圖放大 ---------- */
-  const sy = el('div', 'lnSay', '<button type="button" class="lnPill w">看不懂</button><button type="button" class="lnPill w">慢一點</button><button type="button" class="lnPill w">課堂重點</button><button type="button" class="lnPill">換題目</button>'); sy.setAttribute('role', 'group'); sy.setAttribute('aria-label', '跟老師說'); B.append(sy);
+  const sy = el('div', 'lnSay', '<button type="button" class="lnPill w">看不懂</button><button type="button" class="lnPill w">慢一點</button><button type="button" class="lnPill w">課堂重點</button><button type="button" class="lnPill">換題目</button><button type="button" class="lnPill go">繼續</button>'); sy.setAttribute('role', 'group'); sy.setAttribute('aria-label', '跟老師說'); B.append(sy);
+  const gb = el('button', 'lnGoB', '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.6v10.8c0 .8.9 1.300 1.600.8l7.800-5.400a1 1 0 0 0 0-1.600L5.600 1.800C4.900 1.300 4 1.800 4 2.600z"/></svg><span>繼續</span>'); gb.type = 'button'; gb.className = 'lnPill'; B.append(gb);
+  let hdOff = 0, hdW = null; const held = () => { const T = window.__triLive; try { return live() && T && T.awayQ && !T.playing() && T.awayQ !== hdW && Date.now() > hdOff ? T.awayQ : null; } catch (e) { return null; } };
+  const goOn = e => { e.preventDefault(); e.stopPropagation(); const h = held(); if (!h) return; hdOff = Date.now() + 1500; hdW = h; H.classList.remove('lnHd'); say(h.k === 'think' ? '我想好了' : '好了，繼續'); };
+  gb.onclick = sy.children[4].onclick = goOn;
   sy.children[0].onclick = () => say('我看不懂這裡，換更簡單的方式再講一次。'); sy.children[1].onclick = () => say('請講慢一點。');
   /* 下課後：以前畫面停在最後一張圖，找不到回首頁的路 → 同一個位置換成「課堂重點」「換題目」 */
   /* 課堂重點：這堂有整理好的就直接打開；沒有就現在整理（以前短一點的課按下去只看到「還沒有筆記」，走進死路）。
@@ -21611,6 +21637,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
     const L = lesson(), s = [B.dataset.ux, L, B.dataset.theme, H.dataset.u2look, ho].join(); if (s !== sk) { sk = s; colors(); kick(); }
     try { watch(); } catch (e) { console.warn('[line] snap', e); } route(); knots();
     const sv = !!($('solveBar') && $('solveBar').classList.contains('on')); H.classList.toggle('lnSv', sv);
+    { const h = held(), o = !!h; if (o !== H.classList.contains('lnHd')) { H.classList.toggle('lnHd', o); if (o) { const t = h.k === 'think' ? '想好了' : '繼續'; gb.querySelector('span').textContent = t; sy.children[4].textContent = t; } } if (o) { const y = Math.round(LY) + 'px'; if (gb.style.getPropertyValue('--lnGy') !== y) gb.style.setProperty('--lnGy', y); } }
     { const q = B.classList.contains('quiet'), e = $('qEnd'), done = !!L && !live() && (!q || !!e && getComputedStyle(e).display === 'none') && !['conn', 'think'].includes(B.dataset.ux); sy.classList.toggle('done', done); }
     sy.classList.toggle('on', !!L && sel < 0 && !B.classList.contains('agmenu') && !sv && !($('upPill') && $('upPill').classList.contains('show')));
     { const h = home.querySelector('h1'), t = headline(); if (h.textContent !== t && !h.classList.contains('sw')) { h.classList.add('sw'); setTimeout(() => { const n = headline(); h.textContent = n; h.classList.toggle('long', n.length > 12); h.classList.remove('sw'); }, 200); } }

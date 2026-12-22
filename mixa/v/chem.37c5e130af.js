@@ -5,7 +5,10 @@
 (function () {
   const G = window.__GEN, C = G && G.chem; if (!C || !window.SB) return;
   const R = SB.R, { arr, num } = G, has = v => v != null && v !== '', f2 = (v, d = 2) => String(+(+v).toFixed(d)).replace('-', '−'), gcd = (a, b) => (b ? gcd(b, a % b) : a);
-  const reg = (names, f) => names.split(' ').forEach(k => { if (!R[k]) R[k] = f; if (SB.pname) SB.pname(k, 'formula substance compound molecule name src eq equation reaction mass given percent percentages masses elements items M molar_mass empirical isotopes actual theoretical'.split(' ')); });
+  /* 老師只叫了圖名、什麼都沒給：畫一個課本上的標準例子，並寫明是例子，不要留一塊「資料不夠」 */
+  const EX = { formula_mass: { formula: 'H2O' }, percent_composition: { formula: 'H2O' }, empirical_formula: { percent: { C: 40, H: 6.7, O: 53.3 }, M: 180 }, oxidation_number: { formula: 'KMnO4' }, redox: { equation: 'Zn + Cu2+ -> Zn2+ + Cu' }, balance_equation: { equation: 'H2 + O2 -> H2O' } };
+  const blank = p => Object.entries(p || {}).every(([k, v]) => /^(?:kind|id|title|label|text|name|note|hl|style|at|w|h|x|y|size|color)$/.test(k) && !(typeof v === 'string' && (/->|→|⟶|=>|=/.test(v) || parse(v))) || !has(v));
+  const reg = (names, f0) => names.split(' ').forEach((k, i, L) => { const ex = EX[L[0]], f = ex ? p => (blank(p) ? f0({ id: p && p.id, kind: k, ...ex, note: '這是示範用的例子' }) : f0(p)) : f0; if (!R[k]) R[k] = f; if (SB.pname) SB.pname(k, 'formula substance compound molecule name src eq equation reaction mass given percent percentages masses elements items M molar_mass empirical isotopes actual theoretical'.split(' ')); });
   const NAME = { 水: 'H2O', 二氧化碳: 'CO2', 氨: 'NH3', 甲烷: 'CH4', 食鹽: 'NaCl', 氯化鈉: 'NaCl', 葡萄糖: 'C6H12O6', 蔗糖: 'C12H22O11', 硫酸: 'H2SO4', 硝酸: 'HNO3', 鹽酸: 'HCl', 氫氧化鈉: 'NaOH', 氫氧化鈣: 'Ca(OH)2', 碳酸鈣: 'CaCO3', 硫酸銅: 'CuSO4', 過錳酸鉀: 'KMnO4', 乙醇: 'C2H5OH', 醋酸: 'CH3COOH' };
   /* 化學式＋電荷：MnO4-、Cr2O7^2-、Cr2O72-、SO4 2-、Fe3+ */
   const parse = f => { let s = String(f ?? '').trim(); s = NAME[s] || s; s = s.replace(/[₀-₉]/g, c => '₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).replace(/⁰|¹|²|³|⁴|⁵|⁶|⁷/g, c => '^' + '⁰¹²³⁴⁵⁶⁷'.indexOf(c)).replace(/⁺/g, '+').replace(/[⁻−]/g, '-').replace(/\((?:s|l|g|aq)\)\s*$/i, '').replace(/[{}$]/g, '').trim(); let q = 0, m;

@@ -606,6 +606,7 @@ const SBV=(()=>{
       const now=S[S.length-1];S.forEach(s=>{const x=s.t+JSON.stringify(s.p);s.w=bg.filter(b=>x.includes(b)).length*100+(s===now?-50:s.i);if(/一開始|第一張/.test(stu)&&s===S[0])s.w+=1000;});
       a.recalls={};S.forEach(s=>{a.recalls[s.i]=s.p;});const pick=S.slice().sort((a,b)=>b.w-a.w).slice(0,3).map(s=>({s,x:JSON.stringify(s.p).slice(0,1500)})).sort((a,b)=>a.s.i-b.s.i);
       return '\n\n【學生要看前面的圖】這次不是畫新的圖：從下面挑出他說的那一張（沒說清楚就是目前畫面的前一張），第 0 格寫 "recall":那張的編號（不用寫 show，程式會把那張原樣放回來），say 用一句話帶他回到那張圖，再接著回答他。這堂課畫過的圖（舊→新）：'+S.map(s=>s.i+'. '+(s.t||'（沒有標題）')+(s===now?'（目前畫面）':'')).join('；')+'\n內容：\n'+pick.map(o=>o.s.i+'. '+o.s.t+'：'+o.x).join('\n');}catch(e){return '';}}
+  window.__mixCutKeep=()=>{if(CUT)CUT.t=Date.now();};
   function cutTxt(use){const c=CUT;if(!c||Date.now()-c.t>180000)return '';if(use)CUT=null;
     return '\n\n【剛才被打斷】上一段（講「'+c.pq+'」）'+(c.k<0?'還沒開始講':'只講到第 '+(c.k+1)+' 格')+'，學生就插話了。'+(c.rem.length?'還沒講到的部分：'+c.rem.join(' / ').slice(0,700).replace(/[。\s]+$/,'')+'。':'')+'這次先完全照學生剛說的做；如果剛才那段還沒講完、而且跟現在的內容相關，就用一句話接回去（例如「好，我們回到剛才那張圖」），把沒講完的重點接著講完（可以把剛才那張圖畫回來），不要從頭重講。學生說跳過、換題或改問別的主題就不用接回。';}
   function covTxt(){try{const sj=subjNow();if(COV.sj!==sj||!COV.list.length)return '';let t=COV.list.map((x,i)=>(i+1)+'. '+x.head+x.pts.join('／')).join('\n');if(t.length>1500)t=t.slice(-1500);return t;}catch(e){return '';}}
