@@ -373,7 +373,7 @@ sh = rep(sh, "function set(m,sp,keep){close();const prev=mode;mode=m;if(sp!==und
          "const lnNow=()=>{for(const f of document.querySelectorAll('iframe'))try{f.offsetWidth;const w=f.contentWindow;if(w.__ntLine)w.__ntLine.now();}catch(e){}};"
          "function set(m,sp,keep){if(!set.vt&&sp!==undefined&&!!sp!==split&&document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){"
          "set.vt=1;const H=document.documentElement;H.classList.add('vtS',sp?'vtIn':'vtOut');let t;try{t=document.startViewTransition(()=>{set(m,sp,keep);lnNow();});}catch(e){set.vt=0;H.classList.remove('vtS','vtIn','vtOut');return set(m,sp,keep);}"
-         "t.finished.finally(()=>{set.vt=0;H.classList.remove('vtS','vtIn','vtOut');});return;}"
+         "t.ready.catch(()=>{});t.finished.finally(()=>{set.vt=0;H.classList.remove('vtS','vtIn','vtOut');});return;}"
          "close();const prev=mode;mode=m;if(sp!==undefined)split=sp;if(m!=='L'||split)try{win('N').__ntAway(false);}catch(e){}", 'app 並排動畫')
 VTCSS = ('#fT{view-transition-name:ntL}#fN{view-transition-name:ntN}#sdiv{view-transition-name:ntDiv}#nav{view-transition-name:ntNav}'
          '::view-transition-group(ntNav){animation-duration:.52s;animation-timing-function:cubic-bezier(.2,.85,.2,1)}'
