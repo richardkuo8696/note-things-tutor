@@ -740,7 +740,7 @@
     else if (ty === 'nowp') { bar(-0.18, 0.18, BLUE, 'b', .3, 1); lab(0, '此刻正在做', BLUE, 0, 1.1, 14); }
     else if (ty === 'pastp') { bar(-0.7, -0.3, BLUE, 'b', .3, 1); cross(-0.5, RED, 'x', 1.1); lab(-0.5, '那時正在做（被另一件事打斷）', BLUE, 0, 1.2, 14); }
     else if (ty === 'futp') { bar(0.35, 0.75, BLUE, 'b', .3, 1); cross(0.55, RED, 'x', 1.1); lab(0.55, '那時會正在做', BLUE, 0, 1.2, 14); }
-    else if (ty === 'tonow') { bar(-0.6, 0, BLUE, 'b', .3, 0, 1); lab(-0.3, '從過去 → 到現在（for / since）', BLUE, 0, 1.2, 14); }
+    else if (ty === 'tonow') { bar(-0.6, 0, BLUE, 'b', .3, 0, 1); lab(-0.72, '從過去到現在（for / since）', BLUE, 0, 1.2, 14); }
     else if (ty === 'tonowp') { bar(-0.6, 0, BLUE, 'b', .3, 1, 1); lab(-0.3, '從過去一直做到現在、還在做', BLUE, 0, 1.2, 14); }
     else if (ty === 'before') { dot(-0.7, BLUE, 'd1', .3); dot(-0.3, RED, 'd2', .8); lab(-0.7, '先完成（had p.p.）', BLUE, 0, .5, 34); lab(-0.3, '過去的另一件事（V-ed）', RED, 1, 1, 0); const a = arrow(sv, X(-0.68), y - 6, X(-0.32), y - 6, GRY, 1.6, 'tn:ar'); fadeIn(a, 1.3); }
     else if (ty === 'beforep') { bar(-0.85, -0.35, BLUE, 'b', .3, 1, 1); dot(-0.3, RED, 'd2', 1.1); lab(-0.6, '一直在做', BLUE, 0, 1, 14); lab(-0.3, '過去某時', RED, 1, 1.2, 0); }
