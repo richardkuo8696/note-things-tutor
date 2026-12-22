@@ -391,7 +391,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1222.1529）
+/* Note Things Beta：三段式語音轉接層（build 1222.1530）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -15515,7 +15515,7 @@ document.head.appendChild(st);
     if(lv==='cam'){/* 第二層：直接用上傳選單裡的三顆（拍照、相簿、檔案），外加返回 */
       it.push(['back','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>','返回']);
       document.querySelectorAll('#v15sheet button[data-u]').forEach(b=>{const sv=b.querySelector('svg');it.push(['u:'+b.dataset.u,sv?sv.outerHTML:'',b.textContent.trim()]);});}else{
-    const kbb=bar('打字問');if(kbb&&!B.classList.contains('agnv'))it.push(['type',kbb.innerHTML,'打字']);const cam=bar('拍照或上傳');if(cam)it.push(['cam',cam.innerHTML,'拍照或上傳']);
+    const kbb=bar('打字問');if(kbb&&!B.classList.contains('agnv'))it.push(['type',kbb.innerHTML,'打字']);if(bar('拍照或上傳'))document.querySelectorAll('#v15sheet button[data-u]').forEach(b=>{const sv=b.querySelector('svg');it.push(['u:'+b.dataset.u,sv?sv.outerHTML:'',b.textContent.trim()]);});
     if(0)document.querySelectorAll('#agModes button').forEach((b,i)=>{if(i===0&&cam)return;it.push(['m'+i,(b.querySelector('svg')||{}).outerHTML||'',(b.querySelector('span')||b).textContent]);});
     const ch=0&&bar('對話紀錄');if(ch)it.push(['chat',ch.innerHTML,'對話紀錄']);const mn=bar('科目與設定');if(mn)it.push(['menu',mn.innerHTML,'科目與設定']);}
     h+='<div class="gr">'+it.map((x,i)=>'<button type="button" data-a="'+x[0]+'" style="--i:'+i+'">'+x[1]+'<span>'+x[2].replace(/[<&]/g,'')+'</span></button>').join('')+'</div>';m.innerHTML=h;
@@ -21308,7 +21308,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   html.ln body:not(.v15m) #solveBar .sbStage{flex:none}
   html.ln #solveBar#solveBar button{height:44px;padding:0 14px;border-radius:14px;font-size:14px;font-weight:600}html.ln #solveBar#solveBar button.sbEnd{width:44px;padding:0}
   @media (max-width:900px){html.ln body:not(.v15m) #solveBar .sbStage,html.ln body.quiet:not(.v15m) #solveBar .sbDots{display:none}}@media (max-width:700px){html.ln body:not(.v15m) #solveBar .sbDots{display:none}}
-  html.ln body.v15m:not(.v15land) #solveBar#solveBar{margin-bottom:14px}html.ln body.v15m #solveBar .sbStage{display:none}html.ln body.v15m #solveBar{justify-content:space-between}
+  html.ln body.v15m:not(.v15land) #solveBar#solveBar{margin-bottom:14px}html.ln body.v15m.v15land #solveBar#solveBar{margin-bottom:12px}html.ln body.v15m #solveBar .sbStage{display:none}html.ln body.v15m #solveBar{justify-content:space-between}
   /* 「整理講義中」：原本蓋在路線和標題上 → 放進最上面那排的空位；解題時不用看 */
   html.ln body #upPill#upPill#upPill{top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 17px)!important;right:70px!important;left:auto!important;max-width:min(340px,calc(100vw - 90px))}html.ln body:not(.v15m) #upPill#upPill{max-width:min(340px,calc(100vw - 380px))}
   html.lnSv body.v15m:not(.v15land) #triThink#triThink{translate:0 -76px}
