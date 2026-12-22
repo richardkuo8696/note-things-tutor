@@ -198,7 +198,7 @@
   body.v15m #lnRc{height:38px;padding:0 10px 0 4px;border-radius:13px;font-size:13px;gap:7px}body.v15m #lnRc .lnPic{width:44px;height:30px}body.v15m #lnRc s{display:none}#lnRc s{text-decoration:none}
   #lnView{position:fixed;z-index:5;overflow:hidden;opacity:0;visibility:hidden;transition:opacity .22s ease,visibility 0s linear .22s}
   #lnView.on{opacity:1;visibility:visible;transition:opacity .22s ease}
-  #lnView iframe{color-scheme:light;position:absolute;border:0;transform-origin:0 0;pointer-events:none}
+  #lnView iframe{color-scheme:light;position:absolute;border:0;transform-origin:0 0;pointer-events:none}#lnView.on iframe{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
   .lnPill{all:unset;box-sizing:border-box;height:44px;padding:0 20px;border-radius:22px;display:inline-flex;align-items:center;font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap;background:var(--ink,#111);color:var(--pane,#fff);-webkit-tap-highlight-color:transparent;transition:scale .15s}
   .lnPill:active{scale:.95}.lnPill.w{background:var(--pane,#fff);color:var(--ink,#111);box-shadow:inset 0 0 0 1.5px var(--ink,#111)}
   #lnBack{position:fixed;z-index:22;left:50%;translate:-50% 8px;opacity:0;pointer-events:none;transition:opacity .2s,translate .3s cubic-bezier(.2,.8,.2,1),scale .15s}#lnBack.on{opacity:1;translate:-50% 0;pointer-events:auto}
@@ -438,9 +438,9 @@
     } catch (e) {} };
     f.srcdoc = '<!doctype html><html class="' + s.cls + '"><head>' + styles() + '<style>*{animation:none!important;transition:none!important}html,body,#stage{background:transparent!important}</style></head><body>' + s.html + '</body></html>'; box.textContent = ''; box.append(f); box.style.background = getComputedStyle(B).getPropertyValue('--pane') || '#fff'; }
   const trOn = () => tr.classList.contains('on');
-  function tray(on) { if (on === trOn()) return; tr.classList.toggle('on', on); rc.setAttribute('aria-expanded', on); if (!on) { setTimeout(() => { if (!trOn()) tr.textContent = ''; }, 260); return; }
-    const L = past(); tr.textContent = ''; L.forEach((s, i) => { const b = el('button', '', '<div class="lnPic" aria-hidden="true"></div><span></span>'); b.type = 'button'; b.className = 'lnTh' + (i === sel ? ' sel' : ''); b.lastChild.textContent = i + 1 + '　' + (s.name || '第 ' + (i + 1) + ' 張'); pic(b.firstChild, s, 148, 92); b.onclick = () => { sel === i ? hide() : show(i); mark(); }; tr.append(b); });
-    const m = rc.getBoundingClientRect(), x = phone() ? 10 : m.left; tr.style.cssText = `left:${x}px;bottom:${HH - m.top + 10}px;max-width:${W - x - (phone() ? 10 : 24)}px`; requestAnimationFrame(() => { tr.scrollLeft = 1e5; }); }
+  function tray(on) { if (on === trOn()) return; tr.classList.toggle('on', on); rc.setAttribute('aria-expanded', on); if (!on) { replace(); setTimeout(() => { if (!trOn()) tr.textContent = ''; }, 260); return; }
+    const L = past(); tr.textContent = ''; L.forEach((s, i) => { const b = el('button', '', '<div class="lnPic" aria-hidden="true"></div><span></span>'); b.type = 'button'; b.className = 'lnTh' + (i === sel ? ' sel' : ''); b.lastChild.textContent = i + 1 + '　' + (s.name || '第 ' + (i + 1) + ' 張'); pic(b.firstChild, s, 148, 92); b.onclick = () => { if (HH < 520 && sel !== i) tray(false); /* 手機橫拿很矮：選了就收起盤子，圖才有地方 */ sel === i ? hide() : show(i); mark(); }; tr.append(b); });
+    const m = rc.getBoundingClientRect(), x = phone() ? 10 : m.left; tr.style.cssText = `left:${x}px;bottom:${HH - m.top + 10}px;max-width:${W - x - (phone() ? 10 : 24)}px`; requestAnimationFrame(() => { tr.scrollLeft = 1e5; }); replace(); }
   const mark = () => [...tr.children].forEach((b, i) => b.classList.toggle('sel', i === sel));
   rc.onclick = () => tray(!trOn());
   addEventListener('pointerdown', e => { const p = $('cvPanel'); if (p && p.classList.contains('show') && $('cvBtn') && !(e.target.closest && e.target.closest('#cvPanel,#cvBar,#cvTip,#clov,#catDel,[role=dialog]'))) $('cvBtn').click(); }, true);   /* 對話清單：點外面就收起來（平板上沒有叉） */
@@ -451,10 +451,16 @@
     rc.style.left = (sl ? sl.right - rc.offsetWidth - 6 : up ? Math.max(12, qb.left) : x) + 'px'; rc.style.top = (sl ? sl.top - 19 : up ? qb.top - 56 : LY - (phone() ? 19 : 22)) + 'px';
     const s = L[n - 1], k = n + s.key + s.html.length + B.dataset.theme; if (k === rcK) return; rcK = k; rc.querySelector('em').textContent = n + ' 張'; rc.setAttribute('aria-label', '回看剛才的 ' + n + ' 張圖'); const p = rc.querySelector('.lnPic'); pic(p, s, p.clientWidth || 54, p.clientHeight || 34); if (trOn()) { tr.classList.remove('on'); tray(true); } }
   function show(i) { const L = past(), s = L[i]; if (!s) return; if (zoomed) unzoom(); if (sel === i) return; sel = i; const o = $('sbOv').getBoundingClientRect(), bg = getComputedStyle($('sbOv')).backgroundColor, bb = getComputedStyle(B).backgroundColor;
-    if (!vf) { vf = el('iframe'); vf.setAttribute('sandbox', 'allow-same-origin'); vf.title = '剛才的圖'; vf.srcdoc = '<!doctype html><html><head></head><body></body></html>'; vf.onload = () => { vf.__ok = 1; paint(); }; view.append(vf); }
-    const oh = rt.classList.contains('on') ? 30 : 0; view.style.cssText = `left:${o.left}px;top:${o.top + oh}px;width:${o.width}px;height:${o.height - oh}px;background:${/, 0\)|transparent/.test(bg) ? bb : bg}`;
-    const k = Math.min(o.width / s.w, (o.height - oh) / s.h); vf.style.cssText = `width:${s.w}px;height:${s.h}px;left:${(o.width - s.w * k) / 2}px;top:${(o.height - oh - s.h * k) / 2}px;transform:scale(${k})`;
-    paint(); view.classList.add('on'); { /* 縮圖盤開著時別壓到它：旁邊放得下就往右讓，放不下就到它上面 */ const e = trOn() ? tr.offsetLeft + tr.offsetWidth + 10 : 0, h = back.offsetWidth / 2, x = Math.max(W / 2, e + h), fit = x + h < W - 8; back.style.left = (fit ? x : W / 2) + 'px'; back.style.top = Math.round(fit ? o.bottom - 52 : Math.min(o.bottom - 52, tr.offsetTop - 54)) + 'px'; } back.classList.add('on'); knots(); }
+    if (!vf) { vf = el('iframe'); vf.setAttribute('sandbox', 'allow-same-origin'); vf.title = '剛才的圖'; vf.srcdoc = '<!doctype html><html><head></head><body></body></html>'; vf.onload = () => { vf.__ok = 1; paint(); }; view.append(vf); 
+      new ResizeObserver(() => { if (sel >= 0) replace(); }).observe($('sbOv')); }   /* 按鍵退場、轉向時舞台會變大小，舊圖要跟著，不然邊邊露出現在的圖 */
+    view.style.background = /, 0\)|transparent/.test(bg) ? bb : bg; replace();
+    paint(); view.classList.add('on'); back.classList.add('on'); knots(); }
+  /* 縮圖盤開著時，舊圖縮到它上面，下緣才不會被蓋住；盤子收起來再放大回去 */
+  function place(o, oh, s) { const x = tr.offsetLeft + tr.offsetWidth + 18, cut = !trOn() ? (HH < 520 ? 46 : 0) : Math.max(0, o.bottom - (tr.offsetTop - 12) + (x + back.offsetWidth < W ? 0 : 50 /* 「回到現在」疊在盤子上面時，也留給它 */)), ah = Math.max(120, o.height - oh - cut), k = Math.min(o.width / s.w, ah / s.h);
+    view.style.left = o.left + 'px'; view.style.top = o.top + oh + 'px'; view.style.width = o.width + 'px'; view.style.height = o.height - oh + 'px';
+    vf.style.cssText = `width:${s.w}px;height:${s.h}px;left:0;top:0;transform:translate(${(o.width - s.w * k) / 2}px,${(ah - s.h * k) / 2}px) scale(${k})`;
+    { /* 縮圖盤開著時別壓到它：旁邊放得下就往右讓，放不下就到它上面 */ const e = trOn() ? tr.offsetLeft + tr.offsetWidth + 10 : 0, h = back.offsetWidth / 2, x = Math.max(W / 2, e + h), fit = x + h < W - 8; back.style.left = (fit ? x : W / 2) + 'px'; back.style.top = Math.round(fit ? o.bottom - 52 : Math.min(o.bottom - 52, tr.offsetTop - 54)) + 'px'; } }
+  const replace = () => { const s = sel >= 0 && vf && past()[sel]; if (s) place($('sbOv').getBoundingClientRect(), rt.classList.contains('on') ? 30 : 0, s); };
   function paint() { const s = past()[sel]; if (!vf || !vf.__ok || !s) return; const d = vf.contentDocument; if (!d.__css) { d.__css = 1; try { eng().contentDocument.querySelectorAll('style').forEach(e => d.head.appendChild(d.importNode(e, true))); } catch (e) {} } if (!d.__clr) { d.__clr = 1; const c = d.createElement('style'); c.textContent = 'html.gdS,html.gdS body,html.gdS #stage{background:transparent!important}'; d.head.appendChild(c); } d.documentElement.className = s.cls; d.documentElement.classList.toggle('gdS', H.classList.contains('gd')); d.body.innerHTML = s.html; }
   function hide() { if (sel < 0) return; sel = -1; view.classList.remove('on'); back.classList.remove('on'); mark(); knots(); }
   back.onclick = () => { hide(); tray(false); };
