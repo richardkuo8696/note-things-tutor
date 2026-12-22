@@ -350,6 +350,8 @@ def mic_guard(s):
     else{if(mutTold){log('麥克風恢復了');say('麥克風接回來了，可以繼續說',2500);}mut=0;mutTold=false;}}
   addEventListener('pointerdown',()=>{if(wantLive&&actx&&actx.state!=='running'&&actx.state!=='closed')try{actx.resume();}catch(e){}},true);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&wantLive)setTimeout(tick,60);});
+  /* 打字上課換回用說的：這堂課開過麥克風就由看守接回來 */
+  window.__micBack=()=>{if(!iv||!wantLive||!actx||!proc||!stream||proc.context!==actx)return false;nextT=0;setTimeout(tick,30);return true;};
   return {on(){let off=false;try{off=localStorage.getItem('mixa_mickeep')==='0';}catch(e){}if(off)return;clearInterval(iv);n=0;nextT=0;sus=0;susTold=false;mut=0;mutTold=false;lost=0;iv=setInterval(tick,500);}};})();
 """
     # 12/23 根因：按下麥克風到聽寫連上（約 1～2 秒，網路慢更久）之間說的話，程式有先收著（Pre），但 v15 自己的連線流程忘了把它送出去，
