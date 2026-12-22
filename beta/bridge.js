@@ -828,6 +828,8 @@ class TriLive extends EventTarget {
     if (T && T.spec) { if ((n || 0) < 16 && this.turn === T) setTimeout(() => this.autoTopic(T, (n || 0) + 1), 500); return; }
     const V = window.__v15 || {}, cur = String(V.subj || ''), txt = planTranscript().slice(-1800); if (!txt) return;
     const lastU = (() => { for (let i = G.hist.length - 1; i >= 0; i--) { const m = G.hist[i]; if (m.role !== 'user' || !Array.isArray(m.content)) continue; const b = m.content.filter(c => c.type === 'text' && !/^（系統/.test(c.text)).pop(); if (b) return { m, b }; } return null; })();
+    /* 「繼續、下一題、對、七」這種話看不出科目，已經知道在哪一科就不用再歸（省一次呼叫，也不會剛點了別科又被拉回去） */
+    if (cur && lastU && /^(繼續(上課?|教|講|吧)?|接著(教|講|上)?|下一[節題個步]|跳過|好[的啊]?|可以|對[啊的]?|嗯+|是[的啊]?|不是|不對|不知道|不會|不懂|聽不懂|看不懂|為什麼|再(講|說)一[次遍]|[\d零〇一二兩三四五六七八九十百千點負.]+)$/.test(norm(lastU.b.text))) { if (T) T.topicAuto = true; return; }
     this.topicBusy = true;
     (async () => { try {
         const r = await claude({ model: HAIKU, max_tokens: 220, system: [{ type: 'text', text: '你幫一對一家教 App 把這段對話歸到左側的科目分類。看學生和老師最近的對話，判斷現在在學哪一科。學生的話是語音辨識的文字，篇名、人名、術語常被聽成同音或近音字（例如「竹子舞退寢師」其實是〈燭之武退秦師〉、「拉不拉斯」是拉普拉斯）：先推回最可能的真實名稱再分類，title 寫正確名稱。只輸出 JSON：{"subject":"科目或大主題名稱，2～8 字，例如 微積分、普通物理、電子學、國文、英文、繪畫","title":"這次在教的章節或主題，2～12 字","fixed":"學生最新一句只把同音錯字改對後的句子（沒有錯字就照抄；不要補上前面對話的內容、不要改寫或換成別的問題）"}。如果還只是寒暄、看不出在學什麼，或句子不通、推不出合理的真實名稱，輸出 {"subject":""}；不要因為聽不懂的詞就歸成遊戲或別的科。' + (cur ? '目前的科目是「' + cur + '」：還在同一科就照抄這個名稱（title 寫現在的章節）；學生明顯換到別科才換；學生最新一句要學別的東西（例如「教我線性代數」「我想學素描」），就換成那一科。' : '') + '繁體中文、台灣用語，不要其他文字。' }], messages: [{ role: 'user', content: txt }] });
@@ -837,6 +839,7 @@ class TriLive extends EventTarget {
         const sj = String(o.subject || '').trim().slice(0, 12), tt = String(o.title || '').trim().slice(0, 20); if (!sj) { if (T) T.topicAuto = true; return; }
         /* 12/20 晚：以前拿 title 跟 V.tpName（「科目：標題」）比，永遠不一樣 → 同一科每句話都重送一次 topic。同一科就不送（章節由老師自己決定） */
         if (sj === cur) { if (T) T.topicAuto = true; return; }
+        if (String((window.__v15 || {}).subj || '') !== cur) return;   /* 判斷的這幾秒他自己點了別的標籤：照他點的 */
         if ((T && T.topicCalled) || (this.turn && !this.turn.over && this.turn.topicCalled)) return; if (T) T.topicAuto = true;
         const args = { subject: sj }; if (tt) args.title = tt; Log.add('科目', '老師沒呼叫 topic，程式補上：' + sj + (tt ? '／' + tt : ''));
         this.emit({ toolCall: { functionCalls: [{ id: 'autotopic-' + Date.now().toString(36), name: 'topic', args }] } }); }
@@ -1355,15 +1358,18 @@ class TriLive extends EventTarget {
   playingNar(T) { if (!T || now() > this.playEnd + 150) return null; return this.liveNar(T).find(x => !x.audDone && x.k >= 0) || null; }
   interrupt(why) { const T = this.turn, wasHeld = !!this.held; this.cutAt = now(); if (wasHeld) this.holdEnd(); { const pn = MSYNC() ? this.playingNar(T) : null; if (pn) { const k = pn.ack0 ? pn.cur : Math.max(0, pn.cur); try { window.__mixCutSegs && window.__mixCutSegs(pn.id, k); } catch (e) {}
       /* 回合寫完、聲音還在播時被打斷：對話紀錄寫的是「整段都講了」，補記學生只聽到哪裡 */
-      if (T.over) { const l = lastMsg(); /* 只有真的還有沒聽到的才註明。以前最後一格念到一半、甚至問題都問完了他才回答，也寫成「後面還沒聽到」，老師會以為他沒聽完、又講一次 */
+      if (T.over || (T.llmDone && !T.pendUses && !(T.fdSync && !T.fdAdded))) { const l = lastMsg(); /* 還在合成聲音（T.over 之前）就被打斷也要註明。只有真的還有沒聽到的才註明。以前最後一格念到一半、甚至問題都問完了他才回答，也寫成「後面還沒聽到」，老師會以為他沒聽完、又講一次 */
         const hd = this.heardOf(pn), more = ((pn.ackText || '') + pn.frames.join('')).slice(hd.length).trim(), left = this.playEnd - now(), tl = hd.length > 60 ? hd.slice(-60).replace(/^[^，。！？,!?]*[，。！？,!?]/, '') || hd.slice(-60) : hd;
         const nt = more ? '（學生只聽到「' + tl + '」就插話了，後面還沒聽到。）' : left > 3000 ? '（最後一兩句還沒念完學生就插話了。）' : '';
+        if (nt && T.over) try { window.__mixResume && window.__mixResume.cut(hd, T.id); } catch (e) {}   /* 存下的進度也改成聽到的部分 */
         if (nt && l && l.role === 'assistant' && Array.isArray(l.content)) l.content = l.content.concat([{ type: 'text', text: nt }]); } } } this.playEnd = 0; this.nomEnd = 0; this.pmap = []; (this.cueTs || []).forEach(t => { t.cueStop = true; }); this.cueTs = []; this.echoUntil = Math.min(this.echoUntil || 0, now() + 800); if (T) T.cueStop = true;   /* 語音同步：聲音停了，畫面也停在這格 */ this.emit({ serverContent: { interrupted: true } }); if (wasHeld) try { window.__player.hold(false); } catch (e) {}
     if (VAR() === 's' && T) { const nl0 = T.narList || [], n0 = nl0[nl0.length - 1]; if (n0 && !n0.audDone) HUB.cut = { id: n0.id, k: Math.max(0, n0.cur), t: Date.now() }; }   /* A 版：記下分鏡講到哪一格被打斷（回合寫完、聲音還在播也算），下一段先回答再接回來 */
     if (!T || T.over) { Log.add('打斷', why + '（停播放）'); return; }
     T.over = true; T.cut = true; try { T.ac.abort(); } catch (e) {} T.tts.cancel(); Log.add('打斷', why);
     this.lastSpoken = T.spoken.slice(-400);
     const nl = T.narList || [], nN = nl[nl.length - 1], nh = this.heardOf(nN);
+    /* 以前只有整段講完的回合才記進度：講到一半被插話的那段，他問了什麼、聽到哪裡，關掉重開就都沒了 */
+    try { const hd = nl.map(x => this.heardOf(x)).join('').trim(); if (hd && window.__mixResume) window.__mixResume.turn({ id: T.id, why: T.why, spoken: hd + '（講到這裡他就插話了）' }, G.hist); } catch (e) {}
     if (MSYNC() && T.fdSync && !T.fdAdded && nl.length && !T.pendUses) { T.llmDone = true; addAssistant([{ type: 'text', text: T.curText.trim() + this.heardOf(nl[0]) + '（學生聽到這裡就插話了，白板停在這格）' }]); Object.values(T.wait).forEach(w => w('（被打斷）')); }
     if (!T.llmDone && T.pendUses) { addUser(T.pendUses.map(u => ({ type: 'tool_result', tool_use_id: u.id, content: u.name === 'show' && nN && MSYNC() ? '（畫面和講解播到一半被學生打斷，白板停在那格；學生聽到的是：「' + nh.slice(0, 1200) + '」）' : '（已送出；老師被打斷）' }))); T.pendUses = null; Object.values(T.wait).forEach(w => w('（被打斷）')); }
     else if (!T.llmDone) { const txt = T.curText; let heard = txt;
