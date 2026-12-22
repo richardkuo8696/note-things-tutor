@@ -55,6 +55,8 @@ const BYE_RE = /^(老師|好|那|嗯|欸|我|我們|今天|就|先|可以|想|�
 const NEEDTOOL_RE = /練習|出題|出一題|出幾題|考我|考考|測驗|小考|平板|手寫|批改|深度|深一點|更深|簡單一點|記住|記得|記下|skill|以後|教法|下課|今天先|到這裡|影片|重播|雲端|硬碟|檔案|檔名|講義|資料夾|考試範圍|照片|圖片|筆記|上傳|提醒|鬧鐘|行事曆|換科|科目/i;
 /* 命令型短句（停、掛斷、大聲點）不是在回答問題 */
 const CMD_RE = /^(停|暫停|等等|等一下|等下|先停|先等|掛斷|關掉|閉嘴|安靜|不要|不用|沒有|不是|大聲|小聲|快一?點|慢一?點|再說|再講|重講|重來|謝謝|掰掰|再見|你好|哈囉|嗨|喂|hi|hello)/i;
+/* 三個字以內、但意思很清楚的上課指令（12/22 夜 根因：短於 4 個字的一律先給大腦想，比較慢；「下一題」「慢一點」這種由程式照做的指令也因此沒生效）→ 直接交給分鏡老師 */
+const DO_RE = /^(下一?(節|題|章)|上一?(節|題)|第[一二兩三四五六七八九十\d]{1,2}(題|節|章)|跳過|換一?題|再(說|講)(一次)?|重講|再一次|再?(快|慢)一?點|太(快|慢)了?|為什麼|不懂|不會|看不懂|聽不懂|舉例)$/;
 const CONT_RE = /^（系統：學生在聽，沒有開口/;
 const OKRE = /^(好|好的|好啊|對|嗯|ok|okay|可以|繼續|往下|下一個|然後呢|懂了|知道了|了解|有懂|我懂了|聽懂了|沒問題|是|是的)+$/i;
 function kC() { let k = LS.get('ntut_claude_key').trim(); if (k) return k;
@@ -1031,12 +1033,13 @@ class TriLive extends EventTarget {
     const askQ = MSYNC() ? this.lastAsk() : '', waiting = !!askQ || !!(this.cont && this.cont.pending), tool4 = NEEDTOOL_RE.test(askQ);   /* 老師剛問「要不要出練習題到平板？」，學生說好 → 要工具，交給大腦 */
     const contK = MSYNC() && (CONT_RE.test(text) ? (FAST() ? 'cont' : '') : OKRE.test(n) && FASTOK() && !tool4 ? 'ok' : '');
     const shortA = !contK && MSYNC() && FASTSHORT() && n.length > 0 && n.length < 4 && waiting && !tool4 && !NEEDTOOL_RE.test(text) && !CMD_RE.test(n) && !OKRE.test(n) && !isFiller(text);
+    const doIt = !contK && MSYNC() && FASTSHORT() && !tool4 && n.length < 4 && DO_RE.test(n);
     if (contK) { const id = 'fd' + Date.now().toString(36); T.wait[id] = () => { delete T.wait[id]; }; this.watchBoard(T);
       T.fdNar = this.narExpect(T); T.fdSync = true; T.shows = 1; T.lat.plan = now(); Log.add('第一張圖', '快速接著教：跳過大腦，直接交給分鏡老師（' + (contK === 'ok' ? '學生說「' + text.slice(0, 12) + '」' : '自動接著教') + '）');
       if (contK === 'ok') try { window.__mixWait && window.__mixWait(1); } catch (e) {}
       const req = (contK === 'ok' ? '學生剛說：「' + text.slice(0, 40) + '」。' + (askQ ? '（老師剛剛問：「' + askQ + '」。' + (/^(對|是|沒問題)/.test(n) ? '這題如果有對錯，先講他答得對不對、為什麼，再往下。' : '') + '）' : '') : '學生在聽、沒有開口，代表聽懂了。') + '接著教這個主題下一個還沒講過的新重點（看最近的對話：老師上一段講到哪、問了什麼、學生怎麼回答），沿著原本的教學順序往前推一步，不要重講已經講過的內容。如果老師剛問學生要不要做某件事（例如看例題、練習、換主題），學生說好就照那件事做。整個主題都講完了，就小結並在 ask 出一題考他。由你一邊畫一邊講（每格的 say 會用老師的聲音念給學生聽）。';
       this.emit({ toolCall: { functionCalls: [{ id, name: 'show', args: { request: req } }] } }); T.fdReq = req; return true; }
-    if ((n.length < 4 && !shortA) || /^(嗨|哈囉|hi|hello|你好|謝謝|好|對|嗯|ok|不用|沒有|可以|繼續|是|不是|懂了|知道了|了解)+$/i.test(n) || isFiller(text)) { Log.add('第一張圖', '短句不畫：' + text.slice(0, 20)); return null; }
+    if ((n.length < 4 && !shortA && !doIt) || /^(嗨|哈囉|hi|hello|你好|謝謝|好|對|嗯|ok|不用|沒有|可以|繼續|是|不是|懂了|知道了|了解)+$/i.test(n) || isFiller(text)) { Log.add('第一張圖', '短句不畫：' + text.slice(0, 20)); return null; }
     try { window.__mixWait && window.__mixWait(1); } catch (e) {}   /* 12/21：等第一張圖的過場動畫（金／紅／藍隨機），第一格上板就淡掉 */
     const id = 'fd' + Date.now().toString(36); T.wait[id] = () => { delete T.wait[id]; };
     const go = (req, subject) => { if (T.cut) return; T.fdReq = req; FD.reqs.push(req); if (FD.reqs.length > 6) FD.reqs.shift();
@@ -1045,7 +1048,7 @@ class TriLive extends EventTarget {
     this.watchBoard(T);   /* 聲音從現在起等圖（最多等 1 秒） */
     if (MSYNC()) { /* 語音同步：不先叫 Haiku 想畫什麼，學生原話＋最近對話直接交給分鏡老師一邊畫一邊講（省掉約 1 秒） */
       T.fdNar = this.narExpect(T); T.fdSync = true; T.shows = 1; T.lat.plan = now(); Log.add('第一張圖', '語音同步：直接交給分鏡老師邊畫邊講：' + text.slice(0, 60));
-      go('學生剛說：「' + text.slice(0, 1500) + '」' + asrNote + (shortA && askQ ? '（這是在回答老師剛剛問的：「' + askQ + '」）' : '') + '。由你一邊畫一邊講這一段（每格的 say 會用老師的聲音念給學生聽）：要解題就從題目的圖形與已知量開始一步一步講，要學概念就從核心圖開始；學生說圖錯了就照他說的重畫；學生在回答問題就先講他答得對不對再往下。');
+      go('學生剛說：「' + text.slice(0, 1500) + '」' + asrNote + (shortA && !doIt && askQ ? '（這是在回答老師剛剛問的：「' + askQ + '」）' : '') + '。由你一邊畫一邊講這一段（每格的 say 會用老師的聲音念給學生聽）：要解題就從題目的圖形與已知量開始一步一步講，要學概念就從核心圖開始；學生說圖錯了就照他說的重畫；學生在回答問題就先講他答得對不對再往下。');
       return true; }
     if (LS.get('beta_fdplan', '1') === '0') {
       /* 邊寫邊畫：直接把學生原話交給 Haiku 畫（快，但 12/16 實測較容易畫錯） */
