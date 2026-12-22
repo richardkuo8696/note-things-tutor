@@ -62,8 +62,10 @@
     el('animate', { attributeName: 'opacity', values: '0;.9;.9;0', keyTimes: '0;.12;.85;1', dur: dur + 's', begin: (begin || 0) + 's', repeatCount: 'indefinite' }, ci); return ci; };
 
   /* ---------- bars：數量比較（長條圖），比例由引擎算 ---------- */
+  /* 標題：置中、跟其他圖同一種字，太長就往上折行 */
+  const barTitle = (sv, t, x0, x1, y) => { if (t) wrap(t, 22, Math.max(300, x1 - x0)).reverse().forEach((q, i) => txt(sv, q, (x0 + x1) / 2, y - i * 30, { size: 22, weight: 700, k: 'bt' + (i || '') })); };
   R.bars = async p => {
-    const sv = el('svg', {}), L = items(p.items), hl = new Set(arr(p.hl).map(Number)), unit = p.unit ? String(p.unit) : '';
+    let tx = [0, 300, -44]; const sv = el('svg', {}), L = items(p.items), hl = new Set(arr(p.hl).map(Number)), unit = p.unit ? String(p.unit) : '';
     const vals = L.map(it => num(it.v != null ? it.v : it.value)), mx = p.max != null ? num(p.max) : Math.max(...vals.map(Math.abs), 1e-9), hasNeg = vals.some(v => v < 0);
     if (String(p.dir || '') === 'h') {
       const lw = Math.max(60, ...L.map(it => W(it.label, 22))) + 16, BW = 420, bh = 40, gap = 20, ng = hasNeg ? Math.max(...vals.map(v => -v)) : 0, sx = BW / (hasNeg ? Math.max(...vals, 0) + ng || 1 : mx), x0 = lw + (hasNeg ? ng * sx + Math.max(...vals.map(v => v < 0 ? W(fmt(v) + unit, 21) : 0)) + 14 : 0);   /* 有負的：0 在中間，負的往左長（以前正負都往右） */
@@ -72,9 +74,9 @@
         el('rect', { x: v < 0 ? x0 - w : x0, y, width: w, height: bh, rx: 8, fill: hl.size && !hl.has(i) ? soft(c, .45) : c, 'data-k': k, ...(v < 0 ? {} : { 'data-grow': 'x' }) }, sv);
         txt(sv, fmt(v) + unit, v < 0 ? x0 - w - 10 : x0 + w + 12, y + bh / 2, { anchor: v < 0 ? 'end' : 'start', base: 'central', size: 21, fill: hl.has(i) ? ACC : SUB, weight: 600, k: 'bv:' + (it.id || it.label) });
         if (it.note) txt(sv, it.note, lw + w + 12 + W(fmt(v) + unit, 21) + 14, y + bh / 2, { anchor: 'start', base: 'central', size: 18, fill: SUB, k: 'bn:' + (it.id || it.label) }); });
-      el('line', { x1: x0, y1: -8, x2: x0, y2: L.length * (bh + gap) - gap + 8, stroke: '#9a9aa3', 'stroke-width': 2 }, sv);
+      el('line', { x1: x0, y1: -8, x2: x0, y2: L.length * (bh + gap) - gap + 8, stroke: '#9a9aa3', 'stroke-width': 2 }, sv); tx = [0, x0 + sx * Math.max(...vals, 0) + 70, -30];
     } else {
-      const H = 280; let bw = Math.max(56, Math.min(120, Math.max(...L.map(it => W(it.label, 21))) + 4)), gap = Math.max(26, bw * .45); { const per = (AW() + 20) / L.length; if (bw + gap > per) { gap = Math.max(14, per * .3); bw = Math.max(34, per - gap); } }   /* 窄舞台（手機）：長條變細，不要整張被裁掉 */
+      const H = 280; let bw = Math.max(56, Math.min(120, Math.max(...L.map(it => W(it.label, 21))) + 4)), gap = Math.max(26, bw * .45); { const per = (AW() + 20) / L.length; if (bw + gap > per) { gap = Math.max(14, per * .3); bw = Math.max(34, per - gap); } else { const per1 = Math.min(230, Math.min(AW() - 60, 560) / L.length); if (per1 > bw + gap) { bw = Math.min(130, Math.max(bw, per1 * .6)); gap = per1 - bw; } } }   /* 窄舞台（手機）：長條變細，不要整張被裁掉 */
       const base = hasNeg ? H * Math.max(...vals, 0) / (Math.max(...vals, 0) - Math.min(...vals, 0) || 1) : H, lb = (hasNeg ? H + 28 : base) + 34;   /* 有負的：數字寫在長條下面，名稱再往下一行；全部都是負的時基線在最上面 */
       const sc = hasNeg ? H / ((Math.max(...vals, 0) - Math.min(...vals, 0)) || 1) : H / mx;
       const uOnce = unit && Math.max(...vals.map(v => W(fmt(v) + unit, 21))) > bw + gap * .7;   /* 數字＋單位比長條寬（會跟隔壁疊）：單位只在左上寫一次 */
@@ -84,9 +86,9 @@
         txt(sv, fmt(v) + (uOnce ? '' : unit), x + bw / 2, v >= 0 ? y - 12 : y + h + 26, { size: 21, weight: 600, fill: hl.has(i) ? ACC : SUB, k: 'bv:' + id });
         txt(sv, it.label, x + bw / 2, lb, { size: 22, weight: hl.has(i) ? 700 : null, k: 'bl:' + id });
         if (it.note) txt(sv, it.note, x + bw / 2, lb + 28, { size: 18, fill: SUB, k: 'bn:' + id }); });
-      el('line', { x1: -10, y1: base, x2: L.length * (bw + gap) - gap + 10, y2: base, stroke: '#9a9aa3', 'stroke-width': 2 }, sv);
+      el('line', { x1: -10, y1: base, x2: L.length * (bw + gap) - gap + 10, y2: base, stroke: '#9a9aa3', 'stroke-width': 2 }, sv); tx = [-10, L.length * (bw + gap) - gap + 10, (hasNeg ? 0 : base - H) - (uOnce ? 88 : 58)];
     }
-    if (p.title) txt(sv, p.title, 0, -44, { anchor: 'start', size: 20, fill: SUB, k: 'bt' });
+    barTitle(sv, p.title, tx[0], tx[1], tx[2]);
     return sv;
   };
 
@@ -851,7 +853,7 @@
     el('path', { d: `M10,${Y(hi) - 20} V${Hh + 40} H${X(1) + 80 + dhW}`, fill: 'none', stroke: INK, 'stroke-width': 2, 'marker-end': marker(sv, INK), 'data-k': 'pf:ax' }, sv);
     txt(sv, p.yLabel || '能量', 18, Y(hi) - 28, { anchor: 'start', size: 17, fill: SUB }); txt(sv, p.xLabel || '反應進行 →', X(1) + 60 + dhW, Hh + 66, { anchor: 'end', size: 17, fill: SUB });
     curve(seq, '#2f6fd6', false, 'pf:c');
-    if (cat) { const cs = [Er]; cat.forEach((v, i) => { cs.push(v); if (i < cat.length - 1) cs.push(mids[i] != null ? mids[i] : (v + Ep) / 2); }); cs.push(Ep); while (cs.length < seq.length) cs.splice(cs.length - 1, 0, cs[cs.length - 2]); curve(cs.length === seq.length ? cs : seq, ACC, true, 'pf:cat'); txt(sv, p.catLabel || '加催化劑', X(.5 / peaks.length) + 30, Y(cat[0]) - 10, { anchor: 'start', size: 17, weight: 700, fill: ACC, k: 'pf:catl' }); }
+    if (cat) { const cs = [Er]; cat.forEach((v, i) => { cs.push(v); if (i < cat.length - 1) cs.push(mids[i] != null ? mids[i] : (v + Ep) / 2); }); cs.push(Ep); while (cs.length < seq.length) cs.splice(cs.length - 1, 0, cs[cs.length - 2]); curve(cs.length === seq.length ? cs : seq, ACC, true, 'pf:cat'); txt(sv, p.catLabel || '加催化劑', X(.5 / peaks.length), Y(cat[0]) + 28, { anchor: 'middle', size: 17, weight: 700, fill: ACC, k: 'pf:catl' }); }
     txt(sv, gl(p.reactants, '反應物'), X(0) - 20, Y(Er) - 14, { size: 18, weight: 700, fill: INK, k: 'pf:r' }); txt(sv, gl(p.products, '產物'), X(1) + 20, Y(Ep) - 14, { size: 18, weight: 700, fill: INK, k: 'pf:p' });
     /* Ea：從反應物平台量到第一個峰（垂直雙向箭頭，放在峰的左側一點） */
     const pk = Y(peaks[0]), xe = X(.5 / (peaks.length * 2 - 1 + 1)) - 26; el('line', { x1: X(0) - 50, y1: Y(Er), x2: xe + 30, y2: Y(Er), stroke: '#b5b5be', 'stroke-width': 1.2, 'stroke-dasharray': '4 4' }, sv);
@@ -1509,7 +1511,7 @@
       const tl = el('line', { x1: X(xp - L * 1.4), y1: Y(yP - m0 * L * 1.4), x2: X(xp + L * 1.4), y2: Y(yP + m0 * L * 1.4), stroke: '#2e9d55', 'stroke-width': 2, 'stroke-dasharray': '7 5', 'data-k': 'tg:tan' }, top);
       const sl = el('line', { stroke: ACC, 'stroke-width': 2.8, 'data-k': 'tg:sec' }, top), ext = (x1 - x0) * .7, sg = hs.map(h => { const m = (f(xp + h) - yP) / h; return [X(xp - ext * .35), Y(yP - m * ext * .35), X(xp + ext * .65), Y(yP + m * ext * .65)].map(v => v.toFixed(1)); }); ['x1', 'y1', 'x2', 'y2'].forEach((a2, i) => A(sl, a2, sg.map(s => s[i])));
       const q = el('circle', { r: 6.5, fill: ACC, 'data-k': 'tg:q' }, sv); A(q, 'cx', hs.map(h => X(xp + h).toFixed(1))); A(q, 'cy', hs.map(h => Y(f(xp + h)).toFixed(1)));
-      const hb = el('path', { stroke: SUB, 'stroke-width': 1.6, fill: 'none' }, sv); A(hb, 'd', hs.map(h => `M${X(xp).toFixed(1)},${(40 + H1 + 12)} H${X(xp + h).toFixed(1)}`)); txt(sv, 'h', X(xp) + 10, 40 + H1 + 32, { size: 16, weight: 700, fill: SUB, k: 'tg:h' });
+      const hb = el('path', { stroke: SUB, 'stroke-width': 1.6, fill: 'none' }, sv); A(hb, 'd', hs.map(h => `M${X(xp).toFixed(1)},${(40 + H1 + 12)} H${X(xp + h).toFixed(1)}`)); txt(sv, 'h', X(xp) + 12, 40 + H1 + 32, { size: 16, weight: 700, fill: SUB, k: 'tg:h' });
       el('circle', { cx: X(xp), cy: Y(yP), r: 6.5, fill: '#2f6fd6', 'data-k': 'tg:p' }, sv); txt(sv, 'P', X(xp) - 14, Y(yP) - 12, { size: 18, weight: 700, fill: '#2f6fd6', k: 'tg:pt' });
       const RN = 24, ry = 40 + H1 + 70; for (let i = 0; i < RN; i++) { const h = h0 * Math.pow(.012, Math.min(1, i / (RN - 1) / .85)), m = (f(xp + h) - yP) / h, t = txt(sv, `h = ${h < .01 ? h.toFixed(3) : rd(h)}　割線斜率 = ${rd(m)}`, W / 2, ry, { size: 19, weight: 700, fill: ACC }); t.setAttribute('data-tick', '1'); if (i) t.setAttribute('display', 'none'); const v = [], k2 = []; for (let j = 0; j < RN; j++) { v.push(j === i ? 'inline' : 'none'); k2.push((j / RN).toFixed(4)); } v.push(i === RN - 1 ? 'inline' : 'none'); k2.push('1'); el('animate', { attributeName: 'display', values: v.join(';'), keyTimes: k2.join(';'), dur: dur + 's', repeatCount: 'indefinite', calcMode: 'discrete' }, t); }
       txt(sv, `h → 0：割線斜率 → 切線斜率 f′(${rd(xp)}) = ${rd(m0)}`, W / 2, ry + 32, { size: 18, weight: 700, fill: '#2e9d55', k: 'tg:lim' }); sv.setAttribute('data-fixed', `-10 0 ${W + 30} ${ry + 46}`); }
@@ -1599,13 +1601,13 @@
     if (showRes) P.forEach((q, i) => { const ln = el('line', { x1: X(q.x), y1: Y(q.y), x2: X(q.x), y2: Y(a + b * q.x), stroke: '#d1453b', 'stroke-width': 1.4, 'stroke-dasharray': '3 3', opacity: .75, 'data-k': 'sc:r' + i }, sv); const t0 = 0.25 + n * .06 + 0.9; el('animate', { attributeName: 'opacity', values: '0;0;.75', keyTimes: `0;${(t0 / (t0 + .5)).toFixed(3)};1`, dur: (t0 + .5) + 's', fill: 'freeze' }, ln); });
     const ll = el('line', { x1: X(x0), y1: Y(a + b * x0), x2: X(x1), y2: Y(a + b * x1), stroke: ACC, 'stroke-width': 3, 'data-k': 'sc:line' }, sv), L = Math.hypot(X(x1) - X(x0), Y(a + b * x1) - Y(a + b * x0)); ll.setAttribute('stroke-dasharray', L.toFixed(1)); const t1 = 0.25 + n * .06; el('animate', { attributeName: 'stroke-dashoffset', values: `${L.toFixed(1)};${L.toFixed(1)};0`, keyTimes: `0;${(t1 / (t1 + .8)).toFixed(3)};1`, dur: (t1 + .8) + 's', fill: 'freeze' }, ll);
     P.forEach((q, i) => { const c = gs.length ? PAL[gs.indexOf(q.g) % PAL.length] : '#2f6fd6', d = el('circle', { cx: X(q.x).toFixed(1), cy: Y(q.y).toFixed(1), r: 6, fill: c, stroke: '#fff', 'stroke-width': 1.6, 'data-k': 'sc:p' + i }, sv), tb = 0.25 + i * .06, td = tb + .35; el('animate', { attributeName: 'r', values: '0;0;8;6', keyTimes: `0;${(tb / td).toFixed(3)};${((tb + .21) / td).toFixed(3)};1`, dur: td + 's', fill: 'freeze' }, d); });
-    el('circle', { cx: X(mx), cy: Y(my), r: 6, fill: '#fff', stroke: '#8b4fc9', 'stroke-width': 2.4, 'data-k': 'sc:mean' }, sv); txt(sv, '(x̄, ȳ)', X(mx) + 10, Y(my) + 20, { anchor: 'start', size: 16, fill: '#8b4fc9', weight: 700, k: 'sc:mt' });
+    el('circle', { cx: X(mx), cy: Y(my), r: 6, fill: '#fff', stroke: '#8b4fc9', 'stroke-width': 2.4, 'data-k': 'sc:mean' }, sv); txt(sv, '(x̄, ȳ)', X(mx) + 14, Y(my) + (b < 0 ? -14 : 28), { anchor: 'start', size: 16, fill: '#8b4fc9', weight: 700, k: 'sc:mt' }); { const t = sv.lastChild; t.setAttribute('stroke', '#fff'); t.setAttribute('stroke-width', '5'); t.setAttribute('paint-order', 'stroke'); }
     if (p.predict != null) { const xp = num(p.predict), yp = a + b * xp; el('path', { d: `M${X(xp)},${H} V${Y(yp)} H0`, fill: 'none', stroke: '#2e9d55', 'stroke-width': 1.6, 'stroke-dasharray': '5 4', 'data-k': 'sc:pr' }, sv); el('rect', { x: X(xp) - 7, y: Y(yp) - 7, width: 14, height: 14, fill: '#2e9d55', transform: `rotate(45 ${X(xp)} ${Y(yp)})`, 'data-k': 'sc:pd' }, sv); txt(sv, `x = ${f2(xp)} → ŷ = ${f2(yp)}`, X(xp) + (X(xp) > W * .6 ? -14 : 12), Y(yp) + (X(xp) > W * .6 ? 26 : -12), { anchor: X(xp) > W * .6 ? 'end' : 'start', size: 18, weight: 700, fill: '#2e9d55', k: 'sc:prt' }); { const t = sv.lastChild; t.setAttribute('stroke', '#fff'); t.setAttribute('stroke-width', '5'); t.setAttribute('paint-order', 'stroke'); } }
     /* 右邊（手機在下）：式子與相關 */ const ix = ph ? 0 : W + 50, iy = ph ? H + 86 : 24, strength = Math.abs(r) > .8 ? '強' : Math.abs(r) > .5 ? '中度' : '弱', dir = r > 0 ? '正' : '負';
     const rows = [[`ŷ = ${f2(a)} ${b < 0 ? '−' : '+'} ${f2(Math.abs(b))}x`, 24, INK, 700], [`斜率 b = ${f2(b)}：x 每加 1，y 平均${b < 0 ? '少' : '多'} ${f2(Math.abs(b))}`, 17, SUB, 500], [`r = ${r.toFixed(3)}（${Math.abs(r) > .3 ? strength + dir + '相關' : '幾乎無相關'}）`, 20, ACC, 700], [`R² = ${(r * r).toFixed(3)}：${Math.round(r * r * 100)}% 的變化由 x 解釋`, 17, SUB, 500], [`n = ${n}`, 16, SUB, 500]];
     if (showRes) rows.push(['紅色虛線＝殘差（實際 − 預測）', 16, '#d1453b', 500]); if (p.note) rows.push([p.note, 16, SUB, 500]);
     rows.forEach((rw, i) => txt(sv, rw[0], ix, iy + i * (ph ? 29 : 38), { anchor: 'start', size: rw[1], fill: rw[2], weight: rw[3], k: 'sc:i' + i }));
-    if (gs.length) gs.forEach((g, i) => { const yy = iy + rows.length * (ph ? 26 : 32) + 10 + i * 24; el('circle', { cx: ix + 6, cy: yy - 5, r: 6, fill: PAL[i % PAL.length] }, sv); txt(sv, g, ix + 18, yy, { anchor: 'start', size: 14, fill: INK, k: 'sc:g' + i }); });
+    if (gs.length) gs.forEach((g, i) => { const yy = iy + rows.length * (ph ? 29 : 38) + 6 + i * 24; el('circle', { cx: ix + 6, cy: yy - 5, r: 6, fill: PAL[i % PAL.length] }, sv); txt(sv, g, ix + 18, yy, { anchor: 'start', size: 14, fill: INK, k: 'sc:g' + i }); });
     sv.dataset.minf = '16'; return sv; };
 
   /* ---------- integral：定積分＝面積的累積（微積分基本定理）。以前 plot 只能塗一塊靜止的面積，看不出 A(x) 怎麼長出來、為什麼 A′(x) = f(x)；
@@ -1712,7 +1714,7 @@
     txt(sv, grow ? '細胞（每個隨機分裂）' : '原子核（每個隨機衰變）', gx, 20, { anchor: 'start', size: 15, weight: 700, fill: SUB, k: 'dc:gt' });
     for (let i = 0; i < M; i++) { const r = Math.floor(i / 10), c = i % 10, td = tD[order[i]], f = tf(td); const d = el('circle', { cx: gx + c * cs + cs / 2, cy: gy + r * cs + cs / 2, r: cs * .34, fill: grow ? c0 : c1 }, sv);
       if (td < Tm) el('animate', { attributeName: 'fill', values: grow ? `${c0};${c0};${c1};${c1}` : `${c1};${c1};${c0};${c0}`, keyTimes: `0;${f.toFixed(4)};${Math.min(.999, f + .015).toFixed(4)};1`, dur: dur + 's', repeatCount: 'indefinite' }, d); }
-    /* 曲線 */ const ox = ph ? gx + 60 : gx + 10 * cs + 60, oy = ph ? gy + 10 * cs + 50 : gy, W = ph ? Math.min(aw - 80, 420) : Math.min(460, aw - ox - 60), H = ph ? 200 : 10 * cs, X = t => ox + t / Tm * W, Y = n => oy + (1 - n / N0 * (grow ? 1 / Math.pow(2, nH) : 1)) * H, Nf = t => grow ? N0 * Math.pow(2, t / Th) : N0 * Math.pow(2, -t / Th);
+    /* 曲線 */ const gw = Math.max(60, 22 + String('N₀ = ' + N0 + unit).length * 8.4), ox = ph ? gx + gw : gx + 10 * cs + gw, oy = ph ? gy + 10 * cs + 50 : gy, W = ph ? Math.min(aw - 80, 420) : Math.min(460, aw - ox - 60), H = ph ? 200 : 10 * cs, X = t => ox + t / Tm * W, Y = n => oy + (1 - n / N0 * (grow ? 1 / Math.pow(2, nH) : 1)) * H, Nf = t => grow ? N0 * Math.pow(2, t / Th) : N0 * Math.pow(2, -t / Th);
     const Yv = n => grow ? oy + (1 - n / (N0 * Math.pow(2, nH))) * H : oy + (1 - n / N0) * H;
     el('path', { d: `M${ox},${oy - 8} V${oy + H} H${ox + W + 8}`, fill: 'none', stroke: INK, 'stroke-width': 1.5, 'marker-end': marker(sv, INK), 'data-k': 'dc:ax' }, sv); txt(sv, 't' + (tu ? `（${tu.trim()}）` : ''), ox + W + 10, oy + H - 10, { anchor: 'end', size: 14, fill: SUB });
     let d = ''; for (let i = 0; i <= 160; i++) { const t = Tm * i / 160; d += (i ? ' L' : 'M') + X(t).toFixed(1) + ',' + Yv(Nf(t)).toFixed(1); } el('path', { d, fill: 'none', stroke: c1, 'stroke-width': 3, 'data-k': 'dc:c' }, sv);
@@ -2027,8 +2029,10 @@
       /* z₁ 旋轉＋伸縮成 z₃ */ const gh = el('path', { d: `M${ox},${oy} L${X(z1[0])},${Y(z1[1])}`, stroke: ACC, 'stroke-width': 2, 'stroke-dasharray': '6 4', fill: 'none', opacity: 0 }, sv); const vs = [], K = 24; for (let i = 0; i <= K; i++) { const t = i / K, r = Math.hypot(...z1) * Math.pow(Math.hypot(...z2), t), a = a1 + a2 * t; vs.push(`M${ox},${oy} L${(ox + r * S * Math.cos(a)).toFixed(1)},${(oy - r * S * Math.sin(a)).toFixed(1)}`); }
       el('animate', { attributeName: 'd', values: vs.join(';'), begin: '2s', dur: '1.6s', fill: 'freeze' }, gh); el('animate', { attributeName: 'opacity', from: 0, to: .8, begin: '2s', dur: '.2s', fill: 'freeze' }, gh); }
     vec(z3, ACC, 'cx:z3', null, op === 'add' ? 2.2 : 3.4); lab(z3, ACC, L3 || (op === 'add' ? 'z₁ + z₂' : 'z₁ · z₂'), 'cx:l3');
-    const iy = 40 + Hp + 34, mid = 10 + Wp / 2, rows = [['z₁', z1, '#2f6fd6'], p._inv ? ['z₂', zb, '#2e9d55'] : ['z₂', z2, '#2e9d55'], [L3 || (op === 'add' ? 'z₁ + z₂' : 'z₁ · z₂'), z3, ACC]]; rows.forEach(([n, z, c], i) => txt(sv, `${n} = ${fmt(z)}　= ${pol(z)}`, mid, iy + i * 24, { size: ph ? 14 : 16, weight: 700, fill: c, k: 'cx:r' + i }));
-    txt(sv, p.note || (p._inv === 'sub' ? '減法＝加上反方向的 z₂（綠色箭頭轉 180° 再接上去）' : p._inv === 'div' ? `除法＝長度相除（${+Math.hypot(...z1).toFixed(2)}÷${+Math.hypot(...zb).toFixed(2)}）、角度相減（${Math.round(a1 * 180 / Math.PI)}°−${Math.round(Math.atan2(zb[1], zb[0]) * 180 / Math.PI)}°）` : op === 'add' ? '加法＝向量頭接尾（實部加實部、虛部加虛部）' : `乘法＝長度相乘（${(+Math.hypot(...z1).toFixed(2))}×${(+Math.hypot(...z2).toFixed(2))}）、角度相加（${Math.round(a1 * 180 / Math.PI)}°+${Math.round(a2 * 180 / Math.PI)}°）`), mid, iy + 78, { size: ph ? 13 : 15, fill: SUB, k: 'cx:nt' });
+    const iy = 40 + Hp + 34, mid = 10 + Wp / 2, rows = [['z₁', z1, '#2f6fd6'], p._inv ? ['z₂', zb, '#2e9d55'] : ['z₂', z2, '#2e9d55'], [L3 || (op === 'add' ? 'z₁ + z₂' : 'z₁ · z₂'), z3, ACC]]; if (!ph) rows.forEach(([n, z, c], i) => { txt(sv, `${n} = ${fmt(z)}`, Wp + 60, 40 + Hp / 2 - 70 + i * 52, { anchor: 'start', size: 21, weight: 700, fill: c, k: 'cx:r' + i }); txt(sv, `= ${pol(z)}`, Wp + 60, 40 + Hp / 2 - 46 + i * 52, { anchor: 'start', size: 17, weight: 600, fill: c, k: 'cx:s' + i }); }); else rows.forEach(([n, z, c], i) => txt(sv, `${n} = ${fmt(z)}　= ${pol(z)}`, mid, iy + i * 24, { size: ph ? 14 : 16, weight: 700, fill: c, k: 'cx:r' + i }));
+    const nt9 = p.note || (p._inv === 'sub' ? '減法＝加上反方向的 z₂（綠色箭頭轉 180° 再接上去）' : p._inv === 'div' ? `除法＝長度相除（${+Math.hypot(...z1).toFixed(2)}÷${+Math.hypot(...zb).toFixed(2)}）、角度相減（${Math.round(a1 * 180 / Math.PI)}°−${Math.round(Math.atan2(zb[1], zb[0]) * 180 / Math.PI)}°）` : op === 'add' ? '加法＝向量頭接尾（實部加實部、虛部加虛部）' : `乘法＝長度相乘（${(+Math.hypot(...z1).toFixed(2))}×${(+Math.hypot(...z2).toFixed(2))}）、角度相加（${Math.round(a1 * 180 / Math.PI)}°+${Math.round(a2 * 180 / Math.PI)}°）`);
+    if (!ph) { const nl = wrap(nt9, 17, 330); nl.forEach((t, i) => txt(sv, t, Wp + 60, 40 + Hp / 2 + 104 + i * 25, { anchor: 'start', size: 17, fill: SUB, k: 'cx:nt' + i })); sv.setAttribute('data-fixed', `0 0 ${Wp + 410} ${Math.max(Hp + 60, 40 + Hp / 2 + 120 + nl.length * 25)}`); sv.dataset.minf = '17'; return sv; }
+    txt(sv, nt9, mid, iy + 78, { size: ph ? 13 : 15, fill: SUB, k: 'cx:nt' });
     const FW = Math.max(Wp + 20, ph ? aw - 60 : 440); sv.setAttribute('data-fixed', `${mid - FW / 2} 0 ${FW} ${iy + 92}`); sv.dataset.minf = '17'; return sv; };
 
   /* ---------- collision：一維碰撞（動量守恆）。以前只能畫兩個方塊加箭頭，碰後速度常算錯、也不會動；
@@ -2330,7 +2334,7 @@
       if (!tir) ray(cx, cy, cx + Lr * Math.sin(rd(a2)), cy + Lr * Math.cos(rd(a2)), c, 3, b0 + dur * .5, dur * .5, 1, 'sn:t' + i);
       if (!fan) { const r1 = 52, r2 = 64; if (a > 1) { arc(r1, 0, a, false, c, b0 + dur * .5, 'sn:a1'); const m = rd(Math.min(84, a + 14)); lbl(`θ₁ = ${(+a.toFixed(1))}°`, cx - (r1 + 6) * Math.sin(m) - 4, cy - (r1 + 6) * Math.cos(m) + 4, c, b0 + dur * .5, 'sn:t1', 'end'); }
         if (!tir && a2 > 1) { arc(r2, 0, a2, true, '#2f6fd6', b0 + dur, 'sn:a2'); const m = rd(Math.min(84, a2 + 14)); lbl(`θ₂ = ${(+a2.toFixed(1))}°`, cx + (r2 + 6) * Math.sin(m) + 4, cy + (r2 + 6) * Math.cos(m) + 8, '#2f6fd6', b0 + dur, 'sn:t2', 'start'); }
-        if (tir) lbl('全反射', cx + Lr * .55 * Math.sin(rd(a)) + 10, cy - Lr * .55 * Math.cos(rd(a)), '#d1453b', b0 + dur, 'sn:tir', 'start'); }
+        if (tir) lbl('全反射', cx + Lr * .55 * Math.sin(rd(a)) + 12, cy - Lr * .55 * Math.cos(rd(a)) + 24, '#d1453b', b0 + dur, 'sn:tir', 'start'); }
       res.push({ a, a2, tir }); });
     const ty = H + 32, f = v => (+v.toFixed(1)) + '°', r0 = res[0];
     let main = fan ? '入射 → 折射：' + res.map(q => `${f(q.a)}→${q.tir ? '全反射' : f(q.a2)}`).join('　') : r0.tir ? `${n1.toFixed(2)} × sin ${f(r0.a)} = ${(n1 * Math.sin(rd(r0.a))).toFixed(2)} > ${n2.toFixed(2)}：找不到折射角 → 全反射` : `${n1.toFixed(2)} × sin ${f(r0.a)} = ${n2.toFixed(2)} × sin θ₂ → θ₂ = ${f(r0.a2)}`;
@@ -2889,7 +2893,7 @@
   function theme(m) { const d = document.documentElement; d.classList.toggle('dk', !!m.dark);
     if (m.dark) { const L = Math.min(.3, Math.max(.04, +m.lum || .11)); const c = 1 - 2 * L; d.style.setProperty('--dkc', c.toFixed(3)); d.style.setProperty('--dki', (1 / c).toFixed(3)); if (m.bg) d.style.setProperty('--dkbg', m.bg); } }
   /* 給 gen2.js（12/20 晚各科元件）共用的小工具 */
-  window.__GEN = { el, txt, INK, SUB, ACC, PAL, col, soft, W, wrap, AW, num, fmt, arr, items, marker, live, pulse, mover, mixC, tgCompile, normP, preKinds: PRE_KINDS };
+  window.__GEN = { barTitle, el, txt, INK, SUB, ACC, PAL, col, soft, W, wrap, AW, num, fmt, arr, items, marker, live, pulse, mover, mixC, tgCompile, normP, preKinds: PRE_KINDS };
   addEventListener('message', ev => { const m = ev.data || {}; if (m.cmd === 'theme') theme(m); });
   try { const q = new URLSearchParams(location.search); if (q.get('dk') === '1') theme({ dark: 1, lum: +q.get('lum') || .11, bg: q.get('bg') || '' }); } catch (e) { }
 })();

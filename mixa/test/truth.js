@@ -63,7 +63,7 @@ const TXT = [
   [{ kind: 'standing', n: 3, L: 1 }, ['0.667 m']],
   [{ kind: 'rolling', angle: 30 }, ['2.45 m/s²', '3.267 m/s²', '3.5 m/s²']],
   [{ kind: 'relativity', v: .8 }, ['1.667', '0.6 m']],
-  [{ kind: 'thevenin', V: 12, R1: 4, R2: 12 }, ['= 9 V', '3 Ω', '6750 mW']],
+  [{ kind: 'thevenin', V: 12, R1: 4, R2: 12 }, ['= 9 V', '3 Ω', '6.75 W']],
   [{ kind: 'rlc', R: 10, L: .1, C: .001 }, ['f₀ = 15.92 Hz', '= 1　頻寬']],
   [{ kind: 'opgain', Rf: 20, Rin: 10, type: 'inverting' }, ['= -2']], [{ kind: 'opgain', Rf: 20, Rin: 10, type: 'noninverting' }, ['= 3']],
   [{ kind: 'bjtbias', VCC: 12, RB: 470, RC: 2.2, beta: 100 }, ['24.04 μA', '2.404 mA', '6.711 V', '主動區']],
