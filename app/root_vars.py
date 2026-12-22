@@ -17,7 +17,12 @@ LEARN = {
     '--v15tr': ('document.documentElement.style', '#board'),
     '--v15kbh': ('document.body.style', '#qPanel,#agv,#idle,#agMenu,#v15mcap'),
     '--lnCapB': ('document.documentElement.style', '#v15mcap'),
-    '--lnLY': ('H.style', '#nttBtn,.mxCard'),
+    '--lnLY': ('H.style', '#nttBtn,.mxCard,#cvPanel'),
+    '--lnPx': ('H.style', '#v15kb,#inkBar'),
+    '--lnPy': ('H.style', '#v15kb,#inkBar'),
+    '--lnTx': ('H.style', '#triThink'),
+    '--lnTy': ('H.style', '#triThink'),
+    '--lnNy': ('H.style', '#nttBtn'),
 }
 NOTES = {
     '--v5ft': ('r', 'main > nav.glass,aside'),
@@ -46,25 +51,26 @@ def apply(h, table):
     for k, (who, sel) in table.items():
         w2 = who + ".setProperty('" + k + "',"
         n = h.count(w2)
-        if n != 1 or len(re.findall(r"setProperty\(\s*['\"`]" + k + r"['\"`]", h)) != 1:
-            warn('%s 應該剛好寫入一處，現在 %d 處，照原樣' % (k, n))
+        if n < 1 or len(re.findall(r"setProperty\(\s*['\"`]" + k + r"['\"`]", h)) != n:
+            warn('%s 有別的寫法在寫入（認得的 %d 處），照原樣' % (k, n))
             continue
         o = others(h, k, sel)
         if o:
             warn('%s 還有別的元件在用（%s），照原樣；要加速請加進名單' % (k, o))
             continue
-        i = h.index(w2) + len(w2)
-        d, q, j = 1, '', i                      # 找到這次呼叫的右括號
-        while d:
-            c = h[j]
-            if q:
-                if c == '\\': j += 1
-                elif c == q: q = ''
-            elif c in '\'"`': q = c
-            elif c == '(': d += 1
-            elif c == ')': d -= 1
-            j += 1
-        h = h[:i - len(w2)] + "window.__ntVar('" + k + "'," + h[i:j - 1] + ",'" + sel + "')" + h[j:]
+        while w2 in h:
+            i = h.index(w2) + len(w2)
+            d, q, j = 1, '', i                      # 找到這次呼叫的右括號
+            while d:
+                c = h[j]
+                if q:
+                    if c == '\\': j += 1
+                    elif c == q: q = ''
+                elif c in '\'"`': q = c
+                elif c == '(': d += 1
+                elif c == ')': d -= 1
+                j += 1
+            h = h[:i - len(w2)] + "window.__ntVar('" + k + "'," + h[i:j - 1] + ",'" + sel + "')" + h[j:]
     # 登記要在最前面一次做完：載入途中才登記，瀏覽器會把整頁樣式重算一遍
     reg = '<style id="ntVarCss">' + ''.join('@property %s{syntax:"*";inherits:false}' % k for k in table if "__ntVar('%s'" % k in h) + '</style>'
     i = h.index('<head>') + 6
@@ -82,10 +88,12 @@ HAS = {   # :has() 裡的寫法 → body 上的屬性
     '#lnTell.on': 'data-hs-tl',
     '#v15kb.has': 'data-hs-kb',
     '#agTx:not(:empty)': 'data-hs-tx',
+    '#triThink.on': 'data-hs-tt',
+    '#nttEnd': 'data-hs-ne',
     '#settings.show,#clov.show,#themes.show,#mxSkEd,.pop.show,#cvPanel.show,#ntt.on,#mxRec': 'data-hs-pn',   # .pop 只有前三個
 }
 # 每一項：[屬性, 要看的元件（id 或 id.class；id:x 是「裡面有東西」）]，只看 body 的直接子層和這幾個元件自己
-HASJS = """<script id="ntHasJs">(()=>{const W=[['set',['settings.show','clov.show']],['th',['themes.show']],['io',['idle.off']],['mc',['v15mcap.on']],['tl',['lnTell.on']],['kb',['v15kb.has']],['tx',['agTx:x']],['pn',['settings.show','clov.show','themes.show','cvPanel.show','ntt.on','mxSkEd','mxRec']]].map(w=>[w[0],w[1].map(s=>{const m=s.split(/[.:]/);return{id:m[0],c:s.includes('.')?m[1]:'',x:s.includes(':')}})]),E={};
+HASJS = """<script id="ntHasJs">(()=>{const W=[['set',['settings.show','clov.show']],['th',['themes.show']],['io',['idle.off']],['mc',['v15mcap.on']],['tl',['lnTell.on']],['kb',['v15kb.has']],['tx',['agTx:x']],['tt',['triThink.on']],['ne',['nttEnd']],['pn',['settings.show','clov.show','themes.show','cvPanel.show','ntt.on','mxSkEd','mxRec']]].map(w=>[w[0],w[1].map(s=>{const m=s.split(/[.:]/);return{id:m[0],c:s.includes('.')?m[1]:'',x:s.includes(':')}})]),E={};
 const put=w=>{const on=w[1].some(i=>{const e=E[i.id];return e&&e.isConnected&&(i.c?e.classList.contains(i.c):!i.x||e.childNodes.length>0)}),k='data-hs-'+w[0],B=document.body;if(B.hasAttribute(k)!==on)B.toggleAttribute(k,on)};
 const see=()=>{const N=[];for(const w of W)for(const i of w[1]){const e=document.getElementById(i.id);if(e&&e!==E[i.id]){E[i.id]=e;N.push(i)}}
 for(const i of N)new MutationObserver(()=>{for(const w of W)if(w[1].some(j=>j.id===i.id))put(w)}).observe(E[i.id],i.x?{childList:true}:{attributes:true,attributeFilter:['class']});
