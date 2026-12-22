@@ -290,7 +290,7 @@
       const yE = top + n * gap; const d = (n % 2) ? -1 : 1; const q = Math.min(24, Math.max(8, m.top - 6 - yE)); pts.push([mx - d * q, yE]); arc(mx - d * q, yE + q, q, -Math.PI / 2, d > 0 ? 0 : -Math.PI).forEach(p => pts.push(p)); pts.push([mx, m.top + 2]);
     } else {
       const bd = $('board') && $('board').getBoundingClientRect(), x0 = land ? 60 : Math.max(100, bd ? bd.left : 110), xE = land ? m.left - 20 : W - Math.max(190, W * .15), low = !land && HH < 620, yb = land ? HH * .62 : low ? Math.min(HH * .535, m.top - 128) : HH * .535, gh = land ? 90 : low ? clamp(yb - 122, 36, 110) : clamp(HH * .165, 90, 160), slot = (xE - x0) / Math.max(1, n);
-      h1.style.cssText = `left:${x0}px;top:${land ? 66 : low ? 76 : Math.max(86, yb - gh - Math.min(190, HH * .21))}px;font-size:${land || low ? 28 : clamp(W * .044, 36, 60)}px`;
+      h1.style.cssText = `left:${x0}px;top:${land ? (parent !== window ? 74 : 66) : low ? 76 : Math.max(86, yb - gh - Math.min(190, HH * .21))}px;font-size:${land || low ? 28 : clamp(W * .044, 36, 60)}px`;
       pts.push([x0, yb]);
       its.forEach((it, i) => { const gw = Math.min(slot * .84, gh * A[it.kind]), s = x0 + slot * i + (slot - gw) / 2, g = G[it.kind](), a = pts.length; pts.push([s, yb]); g.forEach(p => pts.push([s + p[0] * gw, yb + p[1] * gh])); dot1(it.kind, i, v => s + v * gw, yb, gh); marks.push([a, pts.length - 1]); it.box = [x0 + slot * i + 8, yb - gh, slot - 16, gh + 76]; });
       if (land) { pts.push([xE - 30, yb]); const y1 = m.top + m.height / 2; seq(20, t => pts.push([mix(xE - 30, m.left + 2, t), mix(yb, y1, ease(t))])); }
@@ -729,7 +729,7 @@
     ['acc', '帳號', '.ntSrvInfo', '<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/>'],
     ['adv', '進階', '#u2Adv', '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>']
   ];
-  const css = document.createElement('style'); css.id = 'lnSetCss'; const S = 'html.ln body.ui2.ui2 #settings.lnSec';
+  const css = document.createElement('style'); css.id = 'lnSetCss'; if (parent !== window) document.documentElement.classList.add('lnFr'); const S = 'html.ln body.ui2.ui2 #settings.lnSec';
   css.textContent = `
   ${S}{box-sizing:border-box!important;width:min(820px,calc(100vw - 32px))!important;max-width:none!important;height:min(640px,calc(100dvh - 48px))!important;max-height:none!important;padding:22px 26px 0!important;overflow-y:auto;scrollbar-width:none}
   ${S}.show{display:grid!important;grid-template-columns:184px minmax(0,1fr);grid-template-rows:repeat(29,auto) 1fr auto;column-gap:28px}
@@ -760,6 +760,7 @@
   html.ln body.ui2.ui2 #settings.lnSec #lnSetNav#lnSetNav button:active{scale:.97}html.ln body.ui2.ui2 #settings.lnSec #lnSetNav#lnSetNav button.on{opacity:1;font-weight:650;background:var(--gdP,rgba(127,127,127,.14))!important;box-shadow:var(--gdPs,none)!important}#lnSetNav button.on svg{color:var(--gdLn,currentColor)}
   html.ln body.ui2.ui2 #settings.lnSec #lnSetNav#lnSetNav button:focus-visible{outline:2px solid var(--gdLn,currentColor);outline-offset:-2px}
   @media(min-width:701px) and (max-height:480px){${S}{height:calc(100dvh - 16px)!important;padding-top:14px!important}#lnSetNav{margin-top:44px;gap:0}html.ln body.ui2.ui2 #settings.lnSec #lnSetNav#lnSetNav button{height:min(44px,calc((100dvh - 84px)/6))}}   /* 手機橫拿：六類都要看得到 */
+  @media(max-width:700px){${S.replace('html.ln', 'html.ln.lnFr')}.show{top:70px!important;bottom:auto!important;height:min(720px,calc(100dvh - 82px))!important;margin:0!important;translate:none!important}}   /* 有左上切換列時（平板分割畫面），標題要讓開 */
   @media(max-width:700px){${S}{height:min(720px,calc(100dvh - 40px))!important;padding:18px 18px 0!important}${S}{left:8px!important;right:8px!important;width:auto!important}${S}.show{display:flex!important;flex-direction:column;align-items:stretch}${S}>*{flex:none}${S}>h2{margin:0 0 10px!important;font-size:22px!important}${S}>.row:has(#sclose){margin:auto -18px 0!important;padding:36px 18px 20px!important}
     #lnSetNav{position:sticky;flex-direction:row;overflow-x:auto;scrollbar-width:none;margin:0 -18px 14px;padding:4px 18px;box-sizing:border-box;width:calc(100% + 36px)!important;max-width:none!important;min-width:0;align-self:flex-start;-webkit-mask:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 34px),transparent);mask:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 34px),transparent)}${S}>h2{position:static}html.ln body.ui2.ui2 #settings.lnSec #lnSetNav#lnSetNav button{flex:none;height:42px;gap:8px;padding:0 14px!important}}`;
   document.head.append(css);
@@ -855,7 +856,7 @@
   #lnTell .bt button{all:unset;box-sizing:border-box;height:46px;padding:0 22px;border-radius:23px;font-size:15px;font-weight:600;cursor:pointer;display:grid;place-items:center;background:var(--gdP,transparent);box-shadow:var(--gdPs,0 0 0 1px var(--line,#ddd));color:inherit;-webkit-tap-highlight-color:transparent;transition:scale .16s}#lnTell .bt button:active{scale:.95}#lnTell .bt button:focus-visible{outline:2px solid var(--ln);outline-offset:2px}
   #lnTell .bt button.go{background:var(--gdM,var(--ink,#111));box-shadow:var(--gdMs,none);color:var(--gdOn,var(--bg,#fff))}
   body.v15m #lnTell .bt button{flex:1;padding:0 10px}
-  #lnTip{position:fixed;z-index:21;left:var(--tpX,50%);top:var(--tpY,80%);translate:-50% calc(-100% + 8px);padding:10px 18px;border-radius:20px;font-size:15px;font-weight:600;white-space:nowrap;background:var(--gdP,var(--pane,#fff));color:var(--gdInk,var(--ink));box-shadow:var(--gdPs,0 0 0 1px var(--line));opacity:0;pointer-events:none;transition:opacity .3s,translate .5s cubic-bezier(.2,.9,.25,1)}#lnTip.on{opacity:1;translate:-50% -100%}#lnTip.sd{translate:calc(-100% - 8px) -50%}#lnTip.sd.on{translate:-100% -50%}
+  #lnTip{position:fixed;z-index:21;left:var(--tpX,50%);top:var(--tpY,80%);translate:-50% calc(-100% + 8px);padding:10px 18px;border-radius:20px;font-size:15px;font-weight:600;white-space:nowrap;background:var(--gdP,var(--pane,#fff));color:var(--gdInk,var(--ink));box-shadow:var(--gdPs,0 0 0 1px var(--line));opacity:0;pointer-events:none;transition:opacity .3s,translate .5s cubic-bezier(.2,.9,.25,1)}#lnTip.on{opacity:1;translate:-50% -100%}#lnTip.sd{translate:calc(-100% - 8px) -50%}#lnTip.sd.on{translate:-100% -50%}#lnTip.sd.su{translate:-100% calc(-100% + 8px)}#lnTip.sd.su.on{translate:-100% -100%}
   @media(prefers-reduced-motion:reduce){#lnTell,#lnTip{transition:opacity .2s}}`; document.head.append(css);
 
   const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -919,7 +920,7 @@
   let told = 1; try { told = localStorage.getItem('nt_told') || LN.items(4).some(t => t.note !== '試試看'); } catch (e) {}
   const tip = el('div', '', '按一下，直接用說的問'); tip.id = 'lnTip'; B.append(tip);
   const place = () => { if (told && !tip.classList.contains('on')) return; const v = $('vbtn'), r = v && v.getBoundingClientRect(), on = !told && !kind && !quiet() && !live() && B.classList.contains('u2home') && !H.classList.contains('lnGo') && !H.classList.contains('lnM') && r && r.width > 0;
-    if (r && r.width) { const sd = r.left > innerWidth * .62 && r.width < 90 && innerWidth > innerHeight; tip.classList.toggle('sd', sd);   /* 手機橫拿：麥克風在右邊，提示放它左邊 */ if (sd) { const k = $('v15kb').getBoundingClientRect(); tip.style.setProperty('--tpX', k.left - 14 + 'px'); tip.style.setProperty('--tpY', r.top + r.height / 2 + 'px'); } else {
+    if (r && r.width) { const sd = r.left > innerWidth * .62 && r.width < 90 && innerWidth > innerHeight; tip.classList.toggle('sd', sd);   /* 手機橫拿：麥克風在右邊，提示放它左邊 */ if (sd) { const k = $('v15kb').getBoundingClientRect(), up = k.top > 122; /* 上面放得下就放上面，放左邊會蓋到圖 */ tip.classList.toggle('su', up); tip.style.setProperty('--tpX', (up ? k.right : k.left - 14) + 'px'); tip.style.setProperty('--tpY', (up ? k.top - 12 : r.top + r.height / 2) + 'px'); } else {
       tip.style.setProperty('--tpX', r.left + r.width / 2 + 'px'); tip.style.setProperty('--tpY', r.top - 16 + 'px'); } } tip.classList.toggle('on', !!on); };
   const done = () => { if (told) return; told = 1; try { localStorage.setItem('nt_told', '1'); } catch (e) {} place(); };
   if (!told) { setTimeout(place, 1900); new MutationObserver(() => { if (live()) done(); else place(); }).observe(B, { attributes: true, attributeFilter: ['class'] }); new MutationObserver(place).observe(H, { attributes: true, attributeFilter: ['class'] }); new MutationObserver(place).observe(box, { attributes: true, attributeFilter: ['class'] }); addEventListener('resize', place); }
