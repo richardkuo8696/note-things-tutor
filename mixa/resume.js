@@ -108,7 +108,7 @@
   function matKeep(n, o) { const M = window.__mixMat && window.__mixMat.state && window.__mixMat.state(); if (!M) return;
     if (!M.items.length || !(M.on || M.pin >= 0)) { if (o && o.secs && !M.items.length) { const m = mats(); if (m[n]) { delete m[n]; matPut(m); matSig = ''; } } return; }
     const sig = [n, M.src, M.items.length, M.items[0].x.length, M.on, M.cur].join('|'); if (sig === matSig) return; matSig = sig; const m = mats();
-    m[n] = {   /* 教完的也先留著（cur＝題數，mat() 不會還）：最後一題念到一半 App 被關掉時還要退得回來 */ t: Date.now(), src: M.src, on: !!M.on, cur: M.on ? M.cur : Math.max(0, M.pin), items: M.items.map(x => ({ t: x.t, x: x.x, info: !!x.info })) }; matPut(m); }
+    m[n] = {   /* 教完的也先留著（cur＝題數，mat() 不會還）：最後一題念到一半 App 被關掉時還要退得回來 */ t: Date.now(), src: M.src, on: !!M.on, cur: M.on ? M.cur : Math.max(0, M.pin), items: M.items.map(x => ({ t: x.t, x: x.x, info: !!x.info, q: !!x.q })) }; matPut(m); }
 
   /* ---------- 上次上課紀錄（lessons/，IndexedDB）：換標籤時先讀好，給提示詞用 ---------- */
   const lastLes = {}; let lesFor = '';
