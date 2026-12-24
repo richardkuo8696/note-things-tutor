@@ -689,7 +689,7 @@ const withTerms = msgs => { const tl = termLine(); return tl ? msgs.concat([{ ro
 const MSYNC = () => !!window.__mixSync && LS.get('mixa_sync', '1') !== '0';
 const SYNC_SYS = `
 - （畫圖與講解一起）呼叫 show 時，畫圖助手會照你的 request 一起寫好這段的講解，並用你的聲音邊畫邊念，畫面跟著念到的地方換。所以要教內容就先呼叫 show：request 寫清楚這段要教什麼、用哪個例子與數值、講到哪裡、最後要不要問學生問題；呼叫前最多說一句很短的過場。工具結果回來後不要重講那段講解，只做下一步（問學生、或下一段再呼叫 show）。不要自己長篇講解而不呼叫 show。\n- 你輸出的每一個字都會直接念給學生聽：不要寫括號說明、系統訊息、你的打算或推理（例如「（上一段已經問了問題，所以不輸出）」）。要停下等學生就只輸出「略」一個字（不會念出來；不要寫狀態說明，你寫的每個字都會被念給學生聽）。\n- 問學生的問題只能考已經教過、畫面上看得到的東西；還沒教的（例如只教了中序就問後序）要先教，或在問句裡先把需要的規則講出來。問題會顯示在畫面上的問題卡，學生只看卡片和畫面就要能作答。`;
-const SYNC_AFTER = '（系統：上面那段是你剛才配合白板分鏡講的話，學生正在聽，畫面跟著念到的地方換。不要重講那段。如果那段最後已經問了學生問題（等他回答），就只輸出「略」這一個字（程式會略過、不會念出來；不要寫「等學生回答」這類說明，你寫的每個字都會被念給學生聽）、停下等學生；沒有問問題就直接呼叫 show 接著教下一個新的重點（request 寫清楚下一段要教什麼），不要自己講內容、不要問他要不要繼續。學生沒開口就代表聽懂了，你只在真的要他回答時才停。）';
+const SYNC_AFTER = '（系統：上面那段是你剛才配合白板分鏡講的話，學生正在聽，畫面跟著念到的地方換。不要重講那段。如果那段最後已經問了學生問題（等他回答），就只輸出「略」這一個字（程式會略過、不會念出來；不要寫「等學生回答」這類說明，你寫的每個字都會被念給學生聽）、停下等學生；沒有問問題就直接呼叫 show 接著教下一個新的重點（request 寫清楚下一段要教什麼），不要自己講內容、不要問他要不要繼續。學生沒開口就照這樣往下，你只在真的要他回答時才停。）';
 /* 播放器的位置（mixa/build.py sync_clock 接的）：pushed／played 是原本聲音的毫秒數，left 是喇叭還要播多久 */
 const CLK = () => { try { return LS.get('mixa_clock', '1') !== '0' && window.__playClk && window.__playClk.ok() ? window.__playClk : null; } catch (e) { return null; } };
 const HUB = { cur: null, n: 0 };
@@ -1223,7 +1223,7 @@ class TriLive extends EventTarget {
     if (contK) { const id = 'fd' + Date.now().toString(36); T.wait[id] = () => { delete T.wait[id]; }; this.watchBoard(T);
       T.fdNar = this.narExpect(T); T.fdSync = true; T.shows = 1; T.lat.plan = now(); Log.add('第一張圖', '快速接著教：跳過大腦，直接交給分鏡老師（' + (contK === 'ok' ? '學生說「' + text.slice(0, 12) + '」' : '自動接著教') + '）');
       if (contK === 'ok') try { window.__mixWait && window.__mixWait(1); } catch (e) {}
-      const req = (contK === 'ok' ? '學生剛說：「' + text.slice(0, 40) + '」。' + (askQ ? '（老師剛剛問：「' + askQ + '」。' + (/^(對|是|沒問題)/.test(n) ? '這題如果有對錯，先講他答得對不對、為什麼，再往下。' : '') + '）' : '') : '學生在聽、沒有開口，代表聽懂了。') + '接著教這個主題下一個還沒講過的新重點（看最近的對話：老師上一段講到哪、問了什麼、學生怎麼回答），沿著原本的教學順序往前推一步，不要重講已經講過的內容。如果老師剛問學生要不要做某件事（例如看例題、練習、換主題），學生說好就照那件事做。整個主題都講完了，就小結並在 ask 出一題考他。由你一邊畫一邊講（每格的 say 會用老師的聲音念給學生聽）。';
+      const req = (contK === 'ok' ? '學生剛說：「' + text.slice(0, 40) + '」。' + (askQ ? '（老師剛剛問：「' + askQ + '」。' + (/^(對|是|沒問題)/.test(n) ? '這題如果有對錯，先講他答得對不對、為什麼，再往下。' : '') + '）' : '') : '學生在聽、沒有開口（不代表他聽懂了，也不用停下來問）。') + '接著教這個主題下一個還沒講過的新重點（看最近的對話：老師上一段講到哪、問了什麼、學生怎麼回答），沿著原本的教學順序往前推一步；剛才那個觀念這一步用得到，就一句話帶過當工具。如果老師剛問學生要不要做某件事（例如看例題、練習、換主題），學生說好就照那件事做。整個主題都講完了，就小結並在 ask 出一題考他。由你一邊畫一邊講（每格的 say 會用老師的聲音念給學生聽）。';
       this.emit({ toolCall: { functionCalls: [{ id, name: 'show', args: { request: req } }] } }); T.fdReq = req; return true; }
     if ((n.length < 4 && !shortA && !doIt) || /^(嗨|哈囉|hi|hello|你好|謝謝|好|對|嗯|ok|不用|沒有|可以|繼續|是|不是|懂了|知道了|了解)+$/i.test(n) || isFiller(text)) { Log.add('第一張圖', '短句不畫：' + text.slice(0, 20)); return null; }
     try { window.__mixWait && window.__mixWait(1); } catch (e) {}   /* 12/21：等第一張圖的過場動畫（金／紅／藍隨機），第一格上板就淡掉 */
@@ -1406,7 +1406,7 @@ class TriLive extends EventTarget {
       const noWord = t - Math.max(this.playEnd, this.lat.pLast || 0);
       if (!early && (T.failed ? noWord < 6000 : quiet < (gap || +LS.get('mixa_cont_ms', '1200') || 1200) && noWord < (taught ? 4000 : 20000))) { this.contTm = setTimeout(chk, 200); return; }
       this.cont.n++; Log.add('接著教', '老師沒問問題、你也沒開口 → 接著教（連續第 ' + this.cont.n + ' 次）');
-      this.onText('（系統：學生在聽，沒有開口，代表聽懂了。接著教這個主題下一個還沒講過的新重點：直接呼叫 show（request 寫清楚這段要教什麼）。不要重講剛才的內容，不要問他要不要繼續。整個主題都講完了，才小結並出一題考他。）'); };
+      this.onText('（系統：學生在聽，沒有開口。接著教這個主題下一個還沒講過的新重點：直接呼叫 show（request 寫清楚這段要教什麼）。不要重講剛才的內容，不要問他要不要繼續。整個主題都講完了，才小結並出一題考他。）'); };
     this.contTm = setTimeout(chk, 300); }
 
   /* 打斷：停大腦、停念稿、告訴 App（它會停掉播放），把學生沒聽到的部分記進對話 */
