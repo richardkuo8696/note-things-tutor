@@ -79,11 +79,11 @@
   const TOOLS = [{ name: 'end_lesson', description: '這堂課的內容已經教完、或學生說要下課／今天先到這裡時呼叫。程式會在畫面上問學生要不要把這堂課整理成精華影片（你不用自己問）。呼叫後用一兩句話總結今天學了什麼並道別。學生只是暫停、還要繼續上，就不要呼叫。',
     input_schema: { type: 'object', properties: { why: { type: 'string', description: '為什麼判斷這堂課結束，一句話' } } } },
     /* 12/21 Richard：說「幫我做成影片」老師沒做。根因：老師沒有做影片的工具（只有畫面上的鍵）。學生明確要把這堂課做成影片／精華／重播時呼叫 */
-    { name: 'make_review_video', description: '學生明確要求把這堂課（或剛才學的內容）整理成影片、精華影片或重播時呼叫。程式會在畫面上開始整理（整理好會出現在檔案管理的「上課影片」）。呼叫後只用一句話告訴學生正在整理，不要畫圖、不要講課內容。學生只是提到影片、或在問別的，就不要呼叫。',
+    { name: 'make_review_video', description: '學生明確要求把這堂課（或剛才學的內容）整理成影片、精華影片或重播時呼叫。程式會在畫面上開始整理（整理好會出現在檔案管理的「上課紀錄」）。呼叫後只用一句話告訴學生正在整理，不要畫圖、不要講課內容。學生只是提到影片、或在問別的，就不要呼叫。',
     input_schema: { type: 'object', properties: {} } }];
   const tools = () => on() ? TOOLS : [];
   const own = n => n === 'end_lesson' || n === 'make_review_video';
-  function call(n, a) { if (n === 'make_review_video') { setTimeout(() => { try { now(); } catch (e) {} }, 300); return Promise.resolve('（畫面上已經開始把這堂課整理成影片了，整理好會出現在檔案管理的「上課影片」。用一句話告訴學生正在整理，不要再畫圖或講課。）'); }
+  function call(n, a) { if (n === 'make_review_video') { setTimeout(() => { try { now(); } catch (e) {} }, 300); return Promise.resolve('（畫面上已經開始把這堂課整理成影片了，整理好會出現在檔案管理的「上課紀錄」。用一句話告訴學生正在整理，不要再畫圖或講課。）'); }
     window.__mixEnded = Date.now(); setTimeout(() => offer('老師判斷這堂課結束' + (a && a.why ? '：' + String(a.why).slice(0, 40) : '')), 2500);
     return Promise.resolve('（畫面上已經在問學生要不要整理成精華影片了，你不要再問這件事。用一兩句話總結今天學了什麼、跟他道別。）'); }
 
@@ -238,7 +238,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
       try { dispatchEvent(new CustomEvent('mixvid', { detail: { id } })); } catch (e) {}
       const u = h.usage || {}, usd = ((u.input_tokens || 0) * 3 + (u.output_tokens || 0) * 15) / 1e6;
       log('上課紀錄', '精華影片完成：' + fmtT(h.dur) + '，聲音 ' + Math.round(h.bytes / 1024) + ' KB，Sonnet 約 US$' + usd.toFixed(3));
-      showCard('精華影片整理好了', '「' + (h.title || l.title || id) + '」' + fmtT(h.dur) + (ok < cl.filter(c => c.text).length ? '（有幾格配音失敗，會只顯示字幕）' : '') + '。之後在檔案管理的「上課影片」、或設定的「上課紀錄」都能重看。', [['現在看', () => { hideCard(); open(id, 'hl'); }], ['存成影片', () => exportMp4(id, 'hl')], ['稍後', hideCard]]);
+      showCard('精華影片整理好了', '「' + (h.title || l.title || id) + '」' + fmtT(h.dur) + (ok < cl.filter(c => c.text).length ? '（有幾格配音失敗，會只顯示字幕）' : '') + '。之後在檔案管理的「上課紀錄」、或設定的「上課紀錄」都能重看。', [['現在看', () => { hideCard(); open(id, 'hl'); }], ['存成影片', () => exportMp4(id, 'hl')], ['稍後', hideCard]]);
     } catch (e) { log('上課紀錄', '整理精華失敗：' + (e.message || e)); showCard('精華影片沒有整理成功', (/[\u4e00-\u9fff]/.test(String(e.message || e)) ? String(e.message || e) : '這次沒整理好') + '。之後可以在設定的「上課紀錄」再按一次整理。', [['重試', () => { making.delete(id); make(id); }], ['關閉', hideCard]]); }
     finally { making.delete(id); } }
   const fmtT = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + pad(s % 60); };
@@ -465,7 +465,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
   /* ---------- 上課中自己決定：右上「做成影片」（12/20 晚 Richard）----------
      根因：以前只靠「下課」判斷（學生說下課、老師 end_lesson、或結束語音且內容夠長）才問，常判斷錯：
      有時只是隨便開來看看，過兩分鐘才想把現在的內容變成課程。現在由他自己按：深度模式左邊一顆「做成影片」，
-     按下就把這次上課（到目前為止）整理成精華影片，不看長度門檻；做好的影片在檔案管理「上課影片」裡看。 */
+     按下就把這次上課（到目前為止）整理成精華影片，不看長度門檻；做好的影片在檔案管理「上課紀錄」裡看。 */
   async function latest() { let ks = []; try { ks = (await FS.keys()).map(String); } catch (e) { return null; }
     const ids = ks.filter(k => /^lessons\/[^/]+\.json$/.test(k) && !/\.hl\.json$/.test(k)).map(k => k.slice(8, -5)).sort().reverse();
     for (const id of ids) { try { const l = await FS.get(P.les(id)); if (l && l.segs && l.segs.length) return l; } catch (e) {} } return null; }
@@ -473,7 +473,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
     if (!on()) { showCard('上課紀錄關著', '設定裡「上課紀錄」打開「記錄上課」，之後上的課才能做成影片。', [['關閉', hideCard]]); return; }
     if (L) snap();
     if (L && L.segs.length) {
-      if (making.has(L.id)) { showCard('正在整理這堂課', '整理好會在這裡通知你，也會出現在檔案管理的「上課影片」。', [['好', hideCard]]); return; }
+      if (making.has(L.id)) { showCard('正在整理這堂課', '整理好會在這裡通知你，也會出現在檔案管理的「上課紀錄」。', [['好', hideCard]]); return; }
       const l = L; l.asked = 2; l.hlStale = 0; l.askN = l.segs.length; await flushNow(); log('上課紀錄', '學生按「做成影片」：' + l.segs.length + ' 段'); make(l.id); return; }
     const p = await latest();
     if (!p) { showCard('這次還沒有內容', '老師講過、畫過東西之後，再按一次就能把這次上課做成影片。', [['好', hideCard]]); return; }
@@ -481,7 +481,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
     showCard('這次還沒有新內容', '要把上一堂「' + (p.title || p.subj || '上課') + '」（' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '）做成影片嗎？',
       [['做成影片', () => make(p.id)], ['取消', hideCard]]);
   }
-  /* 給檔案管理「上課影片」：每堂課的摘要（不含分鏡內容） */
+  /* 給檔案管理「上課紀錄」：每堂課的摘要（不含分鏡內容） */
   async function list() { let ks = []; try { ks = (await FS.keys()).map(String); } catch (e) { return []; }
     const ids = ks.filter(k => /^lessons\/[^/]+\.json$/.test(k) && !/\.hl\.json$/.test(k)).map(k => k.slice(8, -5)).sort().reverse(), out = [];
     for (const id of ids) { let l = null, h = null; try { l = await FS.get(P.les(id)); h = ks.includes(P.hl(id)) ? await FS.get(P.hl(id)) : null; } catch (e) {} if (!l || !l.segs || !l.segs.length) continue;

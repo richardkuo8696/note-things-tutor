@@ -115,7 +115,7 @@
       var now = ed.doc.pages, add = now.filter(function (p) { return !had.has(p.id); }); if (!add.length) throw new Error('加入失敗');
       var rest = now.filter(function (p) { return had.has(p.id); }), want = rest.slice(0, at).concat(add, rest.slice(at));   /* 匯入會放在目前頁後面，這裡排到指定的位置 */
       if (want.some(function (p, i) { return p !== now[i]; })) ed.doc.commit({ kind: 'pages', before: now, after: want });
-      return { text: '已加 ' + add.length + ' 頁到「' + clip(f.n.title) + '」，在第 ' + (at + 1) + '～' + (at + add.length) + ' 頁。', say: '「' + clip(f.n.title) + '」加了 ' + add.length + ' 頁' };
+      return { text: '已加 ' + add.length + ' 頁到「' + clip(f.n.title) + '」，在第 ' + (at + 1) + '～' + (at + add.length) + ' 頁。', at: at + 1, say: '「' + clip(f.n.title) + '」加了 ' + add.length + ' 頁' };
     },
     remove_pages: async function (a) {
       var f = alive(await find(a.notebook)); need(); await use(f.lib); var ed = await openNb(a.notebook), ps = ed.doc.pages, S = new Set(a.pages);
@@ -179,5 +179,5 @@
   };
   var run = function () { if (!navigator.locks) return pull(); return navigator.locks.request('nt-inbox', { ifAvailable: true }, function (l) { return l ? pull() : null; }); };   /* 同一台開兩個分頁也只收一次 */
   setInterval(function () { if (Date.now() - last >= (linked ? (Date.now() - hotT < 60000 ? HOT : FAST) : EVERY)) run(); }, 1000);
-  window.__ntInbox = { pull: run };
+  window.__ntInbox = { pull: run, op: OP };
 })();
