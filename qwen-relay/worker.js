@@ -48,7 +48,7 @@ import { mcpPublic, mcpUser } from './mcp.js';
 import { record, usageReport, pointsOver, claudeItem, CLAUDE_PRICE, SEARCH_USD, QW_PRICE } from './usage.js';
 
 const DEF_CID = '728866418475-m7dno0bq9hv88nf3kot4150eru8gsl8h.apps.googleusercontent.com';
-const DEF_ORIGINS = ['https://richardkuo8696.github.io', '*.note-things-tutor.pages.dev', 'https://appassets.androidplatform.net', 'http://localhost', 'http://127.0.0.1'];
+const DEF_ORIGINS = ['https://richardkuo8696.github.io', '*.note-things-tutor.pages.dev', 'https://appassets.androidplatform.net', 'notethings://localhost' /* iPad 版 ios/ */, 'http://localhost', 'http://127.0.0.1'];
 const MODELS = CLAUDE_PRICE;   // 只放行這幾個；單價在 usage.js
 const MAX_TOKENS = 32000;
 const SESSION_DAYS = 30;
