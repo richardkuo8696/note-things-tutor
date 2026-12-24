@@ -1,0 +1,201 @@
+import UIKit
+import WebKit
+
+/// iPad 外殼：一個 WKWebView 開正式版 app.html（學習、筆記、並排都在同一頁裡切換）。
+final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler, UIDocumentPickerDelegate {
+    private var web: WKWebView!
+    private var printWeb: WKWebView?
+    private var printName = ""
+    private var saving: URL?
+    private var edge = UIColor.systemBackground
+
+    override var preferredStatusBarStyle: UIStatusBarStyle { edge.isLight(in: traitCollection) ? .darkContent : .lightContent }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        if let hex = UserDefaults.standard.string(forKey: "edgeHex"), let c = UIColor(hex: hex) { edge = c }
+
+        let conf = WKWebViewConfiguration()
+        conf.setURLSchemeHandler(WebFiles(), forURLScheme: WebFiles.scheme)
+        conf.allowsInlineMediaPlayback = true
+        conf.mediaTypesRequiringUserActionForPlayback = []          // 老師的聲音不用先點畫面
+        conf.defaultWebpagePreferences.preferredContentMode = .mobile   // 不然 iPad 會自稱 Mac，網頁的平板省效能設定不會開
+        conf.applicationNameForUserAgent = "NotesApp/1 NoteThings/2 NoteThingsIOS/1"
+        let js = try! String(contentsOf: Bundle.main.url(forResource: "shell", withExtension: "js")!, encoding: .utf8)
+        conf.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        conf.userContentController.add(self, name: "shell")
+
+        web = WKWebView(frame: .zero, configuration: conf)
+        web.uiDelegate = self
+        web.navigationDelegate = self
+        web.isOpaque = false
+        web.scrollView.bounces = false
+        web.scrollView.contentInsetAdjustmentBehavior = .never
+        #if DEBUG
+        web.isInspectable = true
+        #endif
+        web.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(web)
+        let safe = view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            web.topAnchor.constraint(equalTo: safe.topAnchor),
+            web.leadingAnchor.constraint(equalTo: safe.leadingAnchor),
+            web.trailingAnchor.constraint(equalTo: safe.trailingAnchor),
+            web.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)   // 鍵盤出來時整頁讓開；沒鍵盤＝安全範圍底部
+        ])
+        paintEdge()
+        web.load(URLRequest(url: WebFiles.home))
+        #if DEBUG
+        probe()
+        #endif
+    }
+
+    // MARK: 網頁呼叫外殼
+
+    func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
+        guard m.frameInfo.securityOrigin.protocol == WebFiles.scheme, let o = m.body as? [String: Any] else { return }
+        switch o["do"] as? String {
+        case "edge":
+            guard let hex = o["hex"] as? String, let c = UIColor(hex: hex) else { return }
+            UserDefaults.standard.set(hex, forKey: "edgeHex")
+            edge = c
+            paintEdge()
+        case "save":
+            guard let b64 = o["data"] as? String, let data = Data(base64Encoded: b64, options: .ignoreUnknownCharacters) else { return say("存檔失敗") }
+            save(data, name: o["name"] as? String ?? "download")
+        case "print":
+            printHTML(o["html"] as? String ?? "", name: o["name"] as? String ?? "Note Things")
+        default: break
+        }
+    }
+
+    private func paintEdge() {
+        view.backgroundColor = edge
+        web.backgroundColor = edge
+        setNeedsStatusBarAppearanceUpdate()
+    }
+
+    /// 讓學生選要存到「檔案」App 的哪裡
+    private func save(_ data: Data, name: String) {
+        let safe = name.components(separatedBy: CharacterSet(charactersIn: "/\\:")).joined(separator: "-")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let file = dir.appendingPathComponent(safe.isEmpty ? "download" : safe)
+        do {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            try data.write(to: file)
+        } catch { return say("存檔失敗：" + error.localizedDescription) }
+        saving = dir
+        let p = UIDocumentPickerViewController(forExporting: [file], asCopy: true)
+        p.delegate = self
+        front.present(p, animated: true)
+    }
+
+    func documentPicker(_ c: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { cleanSaving() }
+    func documentPickerWasCancelled(_ c: UIDocumentPickerViewController) { cleanSaving() }
+    private func cleanSaving() { if let d = saving { try? FileManager.default.removeItem(at: d) }; saving = nil }
+
+    /// 網頁把排好的 HTML 交過來，載入後開系統列印（可以存成 PDF）
+    private func printHTML(_ html: String, name: String) {
+        let w = WKWebView(frame: CGRect(x: 0, y: 0, width: 794, height: 1123))
+        w.navigationDelegate = self
+        printWeb = w
+        printName = name
+        w.loadHTMLString(html, baseURL: nil)
+    }
+
+    func webView(_ w: WKWebView, didFinish navigation: WKNavigation!) {
+        guard w === printWeb else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in   // 等數學式排好
+            guard let self, w === self.printWeb else { return }
+            let info = UIPrintInfo(dictionary: nil)
+            info.jobName = self.printName
+            info.outputType = .general
+            let p = UIPrintInteractionController.shared
+            p.printInfo = info
+            p.printFormatter = w.viewPrintFormatter()
+            p.present(from: CGRect(x: self.view.bounds.midX, y: self.view.bounds.midY, width: 1, height: 1), in: self.view, animated: true) { _, _, _ in self.printWeb = nil }
+        }
+    }
+
+    // MARK: 網頁導覽與權限
+
+    func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        guard w === web, let u = a.request.url, let s = u.scheme?.lowercased(), a.targetFrame?.isMainFrame != false,
+              ["http", "https", "mailto"].contains(s) else { return decisionHandler(.allow) }
+        UIApplication.shared.open(u)   // 外部連結開 Safari，App 自己的頁面不會被換掉
+        decisionHandler(.cancel)
+    }
+
+    func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? { nil }
+
+    func webView(_ w: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType, decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+        decisionHandler(origin.protocol == WebFiles.scheme && type == .microphone ? .grant : .deny)   // iPadOS 自己還會問一次麥克風權限
+    }
+
+    /// 記憶體不足時系統會關掉網頁程序，畫面會變空白：重新載入（筆記都已存在 IndexedDB）
+    func webViewWebContentProcessDidTerminate(_ w: WKWebView) { if w === web { w.load(URLRequest(url: WebFiles.home)) } }
+
+    // MARK: 網頁的 alert／confirm／prompt（WKWebView 不會自己顯示）
+
+    private var front: UIViewController { var v: UIViewController = self; while let n = v.presentedViewController { v = n }; return v }
+
+    private func say(_ text: String) {
+        let a = UIAlertController(title: nil, message: text, preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "好", style: .default))
+        front.present(a, animated: true)
+    }
+
+    func webView(_ w: WKWebView, runJavaScriptAlertPanelWithMessage t: String, initiatedByFrame f: WKFrameInfo, completionHandler done: @escaping () -> Void) {
+        let a = UIAlertController(title: nil, message: t, preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "好", style: .default) { _ in done() })
+        front.present(a, animated: true)
+    }
+
+    func webView(_ w: WKWebView, runJavaScriptConfirmPanelWithMessage t: String, initiatedByFrame f: WKFrameInfo, completionHandler done: @escaping (Bool) -> Void) {
+        let a = UIAlertController(title: nil, message: t, preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "取消", style: .cancel) { _ in done(false) })
+        a.addAction(UIAlertAction(title: "確定", style: .default) { _ in done(true) })
+        front.present(a, animated: true)
+    }
+
+    func webView(_ w: WKWebView, runJavaScriptTextInputPanelWithPrompt t: String, defaultText: String?, initiatedByFrame f: WKFrameInfo, completionHandler done: @escaping (String?) -> Void) {
+        let a = UIAlertController(title: nil, message: t, preferredStyle: .alert)
+        a.addTextField { $0.text = defaultText }
+        a.addAction(UIAlertAction(title: "取消", style: .cancel) { _ in done(nil) })
+        a.addAction(UIAlertAction(title: "確定", style: .default) { [weak a] _ in done(a?.textFields?.first?.text) })
+        front.present(a, animated: true)
+    }
+
+    // MARK: 雲端自動檢查（只有 Debug 版有，UITests 用）
+
+    #if DEBUG
+    /// NT_PROBE_JS：啟動 NT_PROBE_AFTER 秒後在網頁裡執行的程式，回傳值寫到 NT_PROBE_OUT
+    private func probe() {
+        let env = ProcessInfo.processInfo.environment
+        guard let js = env["NT_PROBE_JS"], let out = env["NT_PROBE_OUT"] else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (Double(env["NT_PROBE_AFTER"] ?? "") ?? 15)) { [weak self] in
+            self?.web.callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { r in
+                let s: String
+                switch r {
+                case .success(let v): s = String(describing: v)
+                case .failure(let e): s = "ERROR " + String(describing: e)
+                }
+                try? s.write(toFile: out, atomically: true, encoding: .utf8)
+            }
+        }
+    }
+    #endif
+}
+
+private extension UIColor {
+    convenience init?(hex: String) {
+        guard hex.count == 7, hex.hasPrefix("#"), let n = UInt32(hex.dropFirst(), radix: 16) else { return nil }
+        self.init(red: CGFloat(n >> 16 & 255) / 255, green: CGFloat(n >> 8 & 255) / 255, blue: CGFloat(n & 255) / 255, alpha: 1)
+    }
+
+    func isLight(in t: UITraitCollection) -> Bool {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0
+        resolvedColor(with: t).getRed(&r, green: &g, blue: &b, alpha: nil)
+        return 0.299 * r + 0.587 * g + 0.114 * b >= 0.55
+    }
+}

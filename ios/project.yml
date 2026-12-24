@@ -1,0 +1,45 @@
+# iPad 版 Xcode 專案的來源。.xcodeproj 不進 repo，由 XcodeGen 產生：cd ios && xcodegen
+name: NoteThings
+options:
+  bundleIdPrefix: tw.richard
+  deploymentTarget: { iOS: "17.0" }
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "2"
+targets:
+  NoteThings:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - { path: Web, type: folder, buildPhase: resources }   # ios/bundle.sh 產生
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: tw.richard.notes
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Note Things
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: zh-Hant
+        UILaunchScreen: {}
+        UIRequiresFullScreen: false
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSMicrophoneUsageDescription: 上課時用麥克風聽你說話，讓 AI 老師回答。
+        NSCameraUsageDescription: 拍下題目或講義，放進筆記或拿來問 AI 老師。
+        ITSAppUsesNonExemptEncryption: false
+  NoteThingsUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{ target: NoteThings }]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES } }
+schemes:
+  NoteThings:
+    build: { targets: { NoteThings: all, NoteThingsUITests: [test] } }
+    test: { targets: [NoteThingsUITests] }
