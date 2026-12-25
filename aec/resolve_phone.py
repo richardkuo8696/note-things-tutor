@@ -11,7 +11,9 @@ if s.count('<<<<<<< ') != 1:
 a = s.index('<<<<<<< '); a1 = s.index('\n', a) + 1
 b = s.index('=======\n', a1); c = s.index('>>>>>>> ', b); c1 = s.index('\n', c) + 1
 ours, theirs = s[a1:b], s[b + 8:c]
-if ours.count(W) != 1 or theirs.strip().count('\n') or 'add_tutor(' not in theirs:
+# 主線那行會在外面多包幾層處理（root_vars…），整行照用，只把裡面的內容換成手機這邊組好的 m
+M = 'm[:j] + MEDIA + m[j:]'
+if ours.count(W) != 1 or theirs.strip().count('\n') or theirs.count(M) != 1 or 'add_tutor(' not in theirs:
     sys.exit('app/build.py 衝突內容和預期不同，要人工看')
-s = s[:a] + ours.replace(W, W.replace('write(m)', "write(add_tutor(m, 'phone'))")) + s[c1:]
+s = s[:a] + ours.replace(W, theirs.replace(M, 'm')) + s[c1:]
 open('app/build.py', 'w', encoding='utf-8').write(s)
