@@ -1,0 +1,25 @@
+/* 溶解（12/26）：食鹽放進水裡，晶體一顆一顆被水分子拉開、散到整杯；糖這種不會解離的整顆分子散開；放太多會剩在杯底。
+   以前老師寫 dissolve 沒有這種圖，畫面只剩「NaCl、水」兩行字 */
+(function () {
+  const G = window.__GEN; if (!G || !window.SB) return; const R = SB.R, { el, txt } = G, SUB = '#6b6b75';
+  const ION = [[/NaCl|食鹽|氯化鈉|^鹽|salt/i, 'NaCl', ['Na⁺', '#2f6fd6', 11], ['Cl⁻', '#2e9d55', 15]], [/KNO3|硝酸鉀/i, 'KNO₃', ['K⁺', '#8b4fc9', 13], ['NO₃⁻', '#e0662b', 16]], [/CuSO4|硫酸銅/i, 'CuSO₄', ['Cu²⁺', '#2f6fd6', 12], ['SO₄²⁻', '#d9a400', 17]], [/NaOH|氫氧化鈉/i, 'NaOH', ['Na⁺', '#2f6fd6', 11], ['OH⁻', '#d1453b', 13]], [/KCl|氯化鉀/i, 'KCl', ['K⁺', '#8b4fc9', 13], ['Cl⁻', '#2e9d55', 15]]];
+  const ks = ['dissolve', 'dissolving', 'dissolution', 'ion_dissociation', 'dissociation', 'solvation', 'hydration_shell'];
+  const f = async p => {
+    const s = [p.solute, p.substance, p.formula, p.solid, p.salt, p.item, p.label].filter(v => typeof v === 'string').join(' ') || 'NaCl', I = ION.find(q => q[0].test(s)), sugar = !I && /糖|sugar|glucose|C6H12O6|C12H22O11/i.test(s), nm = I ? I[1] : String(p.solute || p.substance || p.formula || (sugar ? '糖' : s)), A = I ? I[2] : [nm, '#e0662b', 14], B = I ? I[3] : A;
+    const sat = /過飽和|飽和|saturat/i.test(String(p.state || '') + String(p.note || '') + (p.saturated ? 'saturated' : '')), sv = el('svg', {}), w = 420, h = 330, wy = 62;
+    /* 杯子和水 */ el('path', { d: `M4,${wy} H${w - 4} V${h - 26} Q${w - 4},${h - 4} ${w - 26},${h - 4} H26 Q4,${h - 4} 4,${h - 26} Z`, fill: '#e8f3fd', 'data-k': 'ds:w' }, sv); el('path', { d: `M4,${wy} H${w - 4}`, stroke: '#8fbdea', 'stroke-width': 2, 'data-k': 'ds:s' }, sv);
+    el('path', { d: `M-8,0 Q2,2 2,14 V${h - 26} Q2,${h - 2} 26,${h - 2} H${w - 26} Q${w - 2},${h - 2} ${w - 2},${h - 26} V14 Q${w - 2},2 ${w + 8},0`, fill: 'none', stroke: '#8a94a6', 'stroke-width': 2.4, 'stroke-linecap': 'round', 'data-k': 'ds:c' }, sv);
+    /* 晶體在杯底：4×3；散開後的位置用黃金角鋪滿整杯，不會疊在一起 */
+    const n = 12, cx = w / 2, by = h - 26, g = 30, ends = Array.from({ length: n }, (_, i) => { const c = i % 4, r = Math.floor(i / 4), jx = [0, 14, -10][r] + (i % 2 ? 6 : -6), jy = (c % 2 ? 14 : -8); return [58 + c * 101 + jx, wy + 46 + r * 76 + jy]; });
+    for (let i = 0; i < n; i++) { const r0 = Math.floor(i / 4), c0 = i % 4, X0 = cx + (c0 - 1.5) * g, Y0 = by - (2 - r0) * (g - 1), stay = sat && r0 === 2 || sat && r0 === 1 && c0 === 1, [X, Y] = stay ? [X0, Y0] : ends[i], T = I ? ((r0 + c0) % 2 ? B : A) : A, o = el('g', { 'data-k': 'ds:' + i, transform: `translate(${X},${Y})` }, sv);
+      if (!stay) { const gg = el('g', { opacity: 0 }, o); for (let q = 0; q < 4; q++) { const a = Math.PI / 4 + q * Math.PI / 2 + i, d = T[2] + 11, ox = Math.cos(a) * d, oy = Math.sin(a) * d, neg = T === A && I, u = neg ? 1 : -1; /* 正離子：水的氧端朝它；負離子：氫端朝它 */ const hx = ox + Math.cos(a) * 5 * u, hy = oy + Math.sin(a) * 5 * u, px = -Math.sin(a) * 4.5, py = Math.cos(a) * 4.5; el('circle', { cx: hx + px, cy: hy + py, r: 2.6, fill: '#ffffff', stroke: '#9fb4cc', 'stroke-width': 1 }, gg); el('circle', { cx: hx - px, cy: hy - py, r: 2.6, fill: '#ffffff', stroke: '#9fb4cc', 'stroke-width': 1 }, gg); el('circle', { cx: ox, cy: oy, r: 4.4, fill: '#e58a80' }, gg); }
+        el('animate', { attributeName: 'opacity', from: 0, to: 1, begin: (1.5 + i * .16).toFixed(2) + 's', dur: '.5s', fill: 'freeze' }, gg);
+        el('animateTransform', { attributeName: 'transform', type: 'translate', values: `${X0},${Y0};${X0},${Y0};${(X0 + X) / 2 + (i % 2 ? 12 : -12)},${(Y0 + Y) / 2};${X},${Y}`, keyTimes: '0;.3;.68;1', calcMode: 'spline', keySplines: '0 0 1 1;.4 0 .6 1;.2 .6 .3 1', dur: (1.6 + i * .16).toFixed(2) + 's', fill: 'freeze' }, o);
+        el('animateTransform', { attributeName: 'transform', type: 'translate', additive: 'sum', values: `0,0;${i % 2 ? 4 : -4},${i % 3 ? 3 : -3};0,0`, dur: (3.2 + i % 4 * .5) + 's', begin: '4s', repeatCount: 'indefinite' }, o); }
+      el('circle', { cx: 0, cy: 0, r: T[2], fill: T[1], 'fill-opacity': .92 }, o); if (I) txt(o, T === A ? '+' : '−', 0, 1, { size: 17, weight: 700, fill: '#ffffff', base: 'central' }); }
+    /* 圖例：右邊 */ const lx = w + 44; let y = 78; const L = I ? [[A, A[0]], [B, B[0]]] : [[A, nm + ' 分子']]; L.forEach(([q, t], i) => { const o = el('g', { 'data-k': 'ds:l' + i }, sv); el('circle', { cx: lx, cy: y, r: q[2], fill: q[1] }, o); txt(o, t, lx + 28, y, { anchor: 'start', size: 24, weight: 600, base: 'central' }); y += 44; });
+    { const o = el('g', { 'data-k': 'ds:lw' }, sv); el('circle', { cx: lx, cy: y, r: 6, fill: '#e58a80' }, o); [-1, 1].forEach(u => el('circle', { cx: lx + 7, cy: y + u * 6, r: 3.4, fill: '#ffffff', stroke: '#9fb4cc', 'stroke-width': 1 }, o)); txt(o, '水分子', lx + 28, y, { anchor: 'start', size: 24, base: 'central' }); y += 62; }
+    const eq = I ? `${nm} → ${A[0]} + ${B[0]}` : `${nm}：整顆散開，不變離子`; txt(sv, eq, lx - 14, y, { anchor: 'start', size: 23, weight: 700, k: 'ds:e' }); txt(sv, sat ? '飽和：剩下的沉在杯底' : I ? '水分子把離子一顆顆拉開' : '水分子圍住每一顆分子', lx - 14, y + 34, { anchor: 'start', size: 20, fill: SUB, k: 'ds:n' });
+    return sv; };
+  ks.forEach(k => { if (!R[k]) R[k] = f; if (SB.pname) SB.pname(k, ['solute', 'solvent', 'substance', 'formula', 'solid', 'salt', 'state', 'saturated', 'label', 'note']); });
+})();
