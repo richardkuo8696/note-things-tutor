@@ -1,5 +1,5 @@
 /* 沒看說明書的老師會怎麼寫（12/26）：同一件事用各種欄位名、各種形狀寫，元件都要讀得懂。
-   第一段：畫出來之後圖上要看得到這些字；第二段：全部 105 種寫法不可以有丟掉的欄位、空白或錯誤。
+   第一段：畫出來之後圖上要看得到這些字；第二段：全部 125 種寫法不可以有丟掉的欄位、空白或錯誤。
    node mixa/test/natural.js [engine.html] */
 const path = require('path');
 const S = [
@@ -107,11 +107,31 @@ const S = [
 {kind:'mean_value_theorem',f:'x^2',domain:[1,3]},
 {kind:'bisection',f:'x^2-5',x:[2,3]},
 {kind:'convection',place:'房間',source:'冷氣'},
+{kind:'collision',masses:[2,3],velocities:[5,0],type:'inelastic'},
+{kind:'punnett',mother:'X^BX^b',father:'X^BY'},
+{kind:'normal',mu:170,sigma:5,range:[165,175]},
+{kind:'histogram',values:[1,2,2,3,3,3,4],bins:4},
+{kind:'quadratic',coefficients:[1,-4,3]},
+{kind:'inequality',from:-2,to:5,closed:[true,false]},
+{kind:'logistic',L:100,k:1,x0:5},
+{kind:'earthquake',P:6,S:3.5,distance:120},
+{kind:'triangle',angles:[30,60,90],hypotenuse:10},
+{kind:'coordinates',points:{A:[1,2],B:[4,6]}},
+{kind:'motion_graph',type:'v-t',points:[[0,0],[4,8],[10,8]]},
+{kind:'magnetic_field',type:'loop',I:2,r:0.1},
+{kind:'magnetic_field',type:'solenoid',n:200,I:2},
+{kind:'energy_levels',levels:[-13.6,-3.4,-1.51],transition:[3,2]},
+{kind:'solubility',salt:'KNO3',temp:60},
+{kind:'buoyancy',density:0.8,volume:100},
+{kind:'reaction_rate',order:1,k:0.1,A0:1},
+{kind:'action_potential',threshold:-55,rest:-70},
+{kind:'electric_field',charges:[1,-1]},
+{kind:'partial_fraction',f:'1/((x+1)(x+2))'},
 ];
 
 
 /* [第幾種, 圖上要有的字] */
-const NEED = [[96, '真正9'], [97, '8.667'], [98, '8.6667'], [99, '4.333'], [100, '152.05'], [101, '125.7'], [102, 'c=2'], [103, '2.125'], [104, '冷'], [0, 'Cin Cout S'], [1, 'A B'], [4, '19 第1列×第1行'], [5, '43 第2列×第1行'], [11, 'x y 1 4'], [14, '時間 距離 20'], [18, '之前 之後 水溫80°C'], [25, '蘋果 香蕉 5 3'], [26, 'A B 2 6'], [27, '1911 武昌起義'], [30, '移項 同除以2'], [32, '歐姆定律'], [33, '引力 距離'], [34, '壓力 體積'], [37, '重點 一 二'], [43, '生物 動物 狗 樹'], [49, '9V 3V 6V'], [50, '135mA 90mA 45mA'], [51, '箱子 重力20N 正向力20N 推力10N'], [52, '書 重力5N 支撐力5N'], [58, 'H₂ O₂'], [63, '偶數 質數 2 4 3'], [66, 'lo hi'], [68, '輸出'], [75, '長度 5 53.13°'], [90, '注意單位'], [94, '2x 3 7']];
+const NEED = [[105, '2kg 3kg 5m/s'], [106, '帶因'], [107, '68.3%'], [108, '次數 3'], [109, '1或3'], [110, '-2≤x<5'], [111, '(5,50)'], [112, '14.3'], [113, '8.66'], [114, 'A(1,2) B(4,6)'], [115, '64'], [116, '1.26×10'], [117, '螺線管'], [118, 'n=3 1.89'], [119, '110'], [120, '80%'], [121, '6.931'], [122, '去極化'], [123, '從正出發，到負結束'], [124, '分母先拆開'], [96, '真正9'], [97, '8.667'], [98, '8.6667'], [99, '4.333'], [100, '152.05'], [101, '125.7'], [102, 'c=2'], [103, '2.125'], [104, '冷'], [0, 'Cin Cout S'], [1, 'A B'], [4, '19 第1列×第1行'], [5, '43 第2列×第1行'], [11, 'x y 1 4'], [14, '時間 距離 20'], [18, '之前 之後 水溫80°C'], [25, '蘋果 香蕉 5 3'], [26, 'A B 2 6'], [27, '1911 武昌起義'], [30, '移項 同除以2'], [32, '歐姆定律'], [33, '引力 距離'], [34, '壓力 體積'], [37, '重點 一 二'], [43, '生物 動物 狗 樹'], [49, '9V 3V 6V'], [50, '135mA 90mA 45mA'], [51, '箱子 重力20N 正向力20N 推力10N'], [52, '書 重力5N 支撐力5N'], [58, 'H₂ O₂'], [63, '偶數 質數 2 4 3'], [66, 'lo hi'], [68, '輸出'], [75, '長度 5 53.13°'], [90, '注意單位'], [94, '2x 3 7']];
 /* 力的方向：[第幾種, 名字, 箭頭該往哪] */
 const DIRS = [[51, '重力', 'down'], [51, '正向力', 'up'], [51, '推力', 'right'], [52, '重力', 'down'], [52, '支撐力', 'up'], [53, 'mg', 'down'], [53, 'N', 'up']];
 (async () => { let pw; try { pw = require('playwright'); } catch (e) { pw = require(require('child_process').execSync('npm root -g').toString().trim() + '/playwright'); }

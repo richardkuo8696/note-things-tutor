@@ -39,14 +39,14 @@ table.sbt th{background:#f2f2f2}
 <script src="sb.js"></script>
 <script>
 {
-let raf=0, playing=false, lastFi=-1, fontCSS=null;
+let raf=0, hidT=0, playing=false, lastFi=-1, fontCSS=null;
 const stage=()=>document.getElementById('stage');
-function stop(){ cancelAnimationFrame(raf); playing=false; }
+function stop(){ cancelAnimationFrame(raf); clearTimeout(hidT); playing=false; }
 function loop(){ lastFi=-1; loopKeep(); }
 function loopKeep(){ let t0=performance.now(); playing=true;
-  const step=now=>{ if(!playing) return; const dt=Math.min(.1,(now-t0)/1000); t0=now; SB.advance(dt);
+  const step=now=>{ if(!playing) return; const hid=SB.hidden&&SB.hidden(), dt=Math.min(hid?.4:.1,Math.max(0,(now-t0)/1000)); t0=now; SB.advance(dt);
     if(SB.fi!==lastFi){ lastFi=SB.fi; const f=SB.frames[lastFi]; parent.postMessage({ev:'frame',fi:lastFi,say:f&&f.say||''},'*'); }
-    if(!SB.done) raf=requestAnimationFrame(step); else { playing=false; parent.postMessage({ev:'end'},'*'); } };
+    if(!SB.done){ if(hid) hidT=setTimeout(()=>{ raf=requestAnimationFrame(step); },180); /* 看不見時一秒走五次就夠 */ else raf=requestAnimationFrame(step); } else { playing=false; parent.postMessage({ev:'end'},'*'); } };
   raf=requestAnimationFrame(step); }
 async function inspect(spec){ stop(); await SB.load(spec); const H=window.htmlToImage;
   if(fontCSS===null){ try{ fontCSS=await H.getFontEmbedCSS(stage()) }catch(e){ fontCSS='' } }
