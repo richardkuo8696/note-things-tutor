@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>連接 Claude｜Note Things</title><link rel="icon" href="icon-192.png">
+<!-- Claude 連接器的「允許」頁（qwen-relay/mcp.js 的 /mcp/authorize 會轉到這裡）。用原本的 Note Things 登入，按「允許」後伺服器才發一次性的授權碼給 Claude。 -->
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#fff;color:#111;font:15px/1.6 system-ui,-apple-system,"Noto Sans TC",sans-serif;padding:20px}
+main{width:min(380px,100%);padding:28px 24px;border:1px solid #e5e5e5;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.08)}
+h1{margin:0 0 8px;font-size:20px;line-height:1.4}p{margin:8px 0;color:#55555a}ul{margin:12px 0;padding-left:20px}b{color:inherit}#acc,#host{color:#111;font-weight:600;overflow-wrap:anywhere}
+.row{display:flex;gap:10px;margin-top:20px}button{flex:1;min-height:46px;border-radius:12px;border:1px solid #ccc;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+#ok{background:#111;border-color:#111;color:#fff}button:disabled{opacity:.5}button:focus-visible{outline:2px solid #b08a3e;outline-offset:2px}#msg{min-height:22px;color:#b00020}
+@media (prefers-color-scheme:dark){body{background:#141416;color:#eee}main{background:#1d1d1f;border-color:#333}p{color:#aaa}#acc,#host{color:#eee}button{border-color:#555}#ok{background:#f1ece2;border-color:#f1ece2;color:#111}#msg{color:#ff8a80}}
+</style></head><body><main>
+<h1>讓 Claude 使用你的 Note Things？</h1>
+<p>帳號：<span id="acc"></span><br>送回：<span id="host"></span></p>
+<ul id="what"><li>把講義送進平板</li><li class="full">看你的筆記、手寫和上課紀錄</li><li class="full">改名、搬資料夾、加頁、移除頁、丟到垃圾桶</li><li>不能永久刪除，也不能用你的 AI 點數</li></ul>
+<p class="full">Claude 看過的內容會留在你和 Claude 的對話裡。</p>
+<p>只有你剛剛自己在 Claude 按了「連接」，才按允許。</p>
+<div id="msg" role="alert"></div>
+<div class="row"><button type="button" id="no">取消</button><button type="button" id="ok">允許</button></div>
+</main><script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, SRV = 'https://qwen-relay.richardkuo8696.workers.dev', q = new URLSearchParams(location.search), p = {};
+  ['client_id', 'redirect_uri', 'response_type', 'code_challenge', 'code_challenge_method', 'state', 'resource', 'scope'].forEach(function (k) { if (q.has(k)) p[k] = q.get(k); });
+  var login = function () { location.replace('/login?next=' + encodeURIComponent('/mcp-connect' + location.search)); };
+  var s = null; try { s = JSON.parse(localStorage.getItem('nt_srv_sess') || 'null'); } catch (e) {}
+  if (window.top !== window) { document.body.textContent = ''; return; }
+  if (!s || !s.token || !(s.exp > Date.now() + 60000)) return login();
+  $('acc').textContent = s.who || '通行密碼';
+  try { $('host').textContent = new URL(p.redirect_uri).hostname; } catch (e) { $('msg').textContent = '這個連結不完整，請從 Claude 重新按「連接」。'; $('ok').disabled = true; }
+  if ((p.scope || '').split(/\s+/).indexOf('notes') < 0) document.querySelectorAll('.full').forEach(function (e) { e.remove(); });
+  $('no').onclick = function () { history.length > 1 ? history.back() : window.close(); $('msg').textContent = '已取消，可以關掉這一頁。'; $('ok').disabled = true; };
+  $('ok').onclick = async function () {
+    $('ok').disabled = true; $('msg').textContent = '';
+    try {
+      var r = await fetch(SRV + '/mcp/approve', { method: 'POST', headers: { authorization: 'Bearer ' + s.token, 'content-type': 'application/json' }, body: JSON.stringify(p) });
+      if (r.status === 401) { localStorage.removeItem('nt_srv_sess'); return login(); }
+      var j = await r.json(); if (!j.ok) throw new Error(j.error || '伺服器回 ' + r.status);
+      location.replace(j.url);
+    } catch (e) { $('msg').textContent = '連接失敗：' + (e.message || e); $('ok').disabled = false; }
+  };
+})();
+</script></body></html>

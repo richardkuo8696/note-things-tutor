@@ -22,12 +22,15 @@
   html.ln body.u2home:not(.v15m) #mxMicP{translate:-62px 0;scale:.5}
   html.ln body #cvBar{transition:opacity .35s ease,visibility .35s,translate .42s ${EZ}}
   html.ln body.u2home:not(.v15m) #cvBar{translate:18px 0}
-  html.ln body #nttBtn#nttBtn{interpolate-size:allow-keywords;overflow:hidden;transition:width .48s ${EZ},padding .48s ${EZ},opacity .3s ease,visibility .3s,scale .15s,background-color .2s,color .2s!important}
+  html.ln body #nttBtn#nttBtn{interpolate-size:allow-keywords;overflow:hidden;transition:top .42s ${EZ},width .48s ${EZ},padding .48s ${EZ},opacity .3s ease,visibility .3s,scale .15s,background-color .2s,color .2s!important}
   html.ln body #nttBtn svg{flex:none}html.ln body #nttBtn span{transition:opacity .22s ease}html.ln body:not(.v15m):not(.u2home) #nttBtn span{opacity:0}
   html.ln body.v15m #v15kb #agPlus#agPlus{max-width:52px;max-height:52px;transition:width .48s ${EZ},height .48s ${EZ},max-width .48s ${EZ},max-height .48s ${EZ},opacity .22s ease,background .2s,rotate .4s!important}
   html.ln body.v15m #v15kb{transition:width .45s ${EZ},left .45s ${EZ},right .45s ${EZ},padding .45s ${EZ},gap .48s ${EZ}}
-  html.ln.lnGo body.v15m:not(.agnv):not(.agtype) #v15kb#v15kb{gap:0!important}
-  html.ln.lnGo body.v15m:not(.agnv):not(.agtype) #v15kb#v15kb #agPlus#agPlus#agPlus{width:0!important;height:0!important;max-width:0!important;max-height:0!important;margin:0!important;opacity:0;pointer-events:none;overflow:hidden}
+  /* 手機上課中「＋」留著：打字、拍照都在裡面，以前一開始上課就收掉，要先結束才能拍題目 */
+  html.ln body.v15m:is(.live,.v15m):not(.agnv):not(.agtype) #v15kb#v15kb#v15kb{gap:8px!important}
+  html.ln body.v15m:not(.agnv):not(.agtype) #v15kb#v15kb#v15kb #agPlus#agPlus#agPlus{width:52px!important;height:52px!important;max-width:52px!important;max-height:52px!important;opacity:1;pointer-events:auto}
+  html.ln body.v15m.v15land:not(.agnv):not(.agtype) #agMenu#agMenu{top:66px;bottom:auto!important;max-height:calc(100vh - 82px)!important}   /* 橫拿時膠囊是直的，用它的高度當底邊會把選單切掉一半 */
+  html.ln.lnS body.v15m #v15kb#v15kb #agPlus#agPlus#agPlus{pointer-events:none}
   html.ln.lnGo body.v15m:not(.agnv):not(.agtype):not(.v15land) #v15kb#v15kb #vbtn#vbtn#vbtn{flex:none!important;width:148px!important;height:52px!important;border-radius:26px!important}
   html.ln.lnGo body.v15m.v15land:not(.agnv):not(.agtype) #v15kb#v15kb #vbtn#vbtn#vbtn{flex:none!important;width:52px!important;height:96px!important;border-radius:26px!important}
   @media(prefers-reduced-motion:reduce){html.ln body :is(#vbtn#vbtn#vbtn#vbtn,#mxKb,#mxMicP,#cvBar,#nttBtn#nttBtn,#v15kb,#agPlus){transition:none!important}}`;
@@ -44,17 +47,26 @@
   /* ---------- 首頁的「＋」和上課的工具列是同一個東西：開始時飛過去再展開 ---------- */
   const plus = () => box(document.querySelector('#inkBar button[data-t=add]'));
   function fly(old) {
-    const bar = $('inkBar'), p = plus(); if (!old || !bar || !p || phone()) return; const r = bar.getBoundingClientRect(), dx = old.left + old.width / 2 - p.left - p.width / 2, dy = old.top + old.height / 2 - p.top - p.height / 2; if (Math.hypot(dx, dy) < 3) return;
+    const bar = $('inkBar'); bar && bar.getAnimations().forEach(a => { if (a.id === 'lnFly') a.cancel(); });   /* 還在飛的先停，不然會把飛到一半的位置算成終點 */
+    const p = plus(); if (!old || !bar || !p || phone()) return; const r = bar.getBoundingClientRect(), dx = old.left + old.width / 2 - p.left - p.width / 2, dy = old.top + old.height / 2 - p.top - p.height / 2; if (Math.hypot(dx, dy) < 3) return;
     const k = [{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], big = r.height > p.height * 1.6; if (big) { k[0].clipPath = `inset(${p.top - r.top}px ${r.right - p.right}px ${r.bottom - p.bottom}px ${p.left - r.left}px round 22px)`; k.splice(1, 0, { translate: '0 0', clipPath: k[0].clipPath, offset: .68, easing: EZ }); k[2].clipPath = 'inset(-30px -30px -30px -30px round 40px)'; }
-    bar.getAnimations().forEach(a => { if (a.id === 'lnFly') a.cancel(); }); const a = run(bar, k, { duration: big ? 720 : 560 }); if (a) a.id = 'lnFly';
+    const a = run(bar, k, { duration: big ? 720 : 560 }); if (a) a.id = 'lnFly';
   }
 
   /* ---------- 開始／結束 ---------- */
   let hold = 0, bye = 0, tm = 0;
   const want = () => { const n = performance.now(); if (n < bye) return false; return B.classList.contains('live') || (!quiet() && (B.dataset.ux === 'conn' || n < hold)); };
+  /* 回到首頁時，直的工具列原本一格就不見 → 留一份影子往右淡出（外觀照抄，因為換成首頁後它的樣式就變了） */
+  const KEEP = ['display', 'placeItems', 'width', 'height', 'margin', 'padding', 'border', 'borderRadius', 'background', 'color', 'opacity', 'fill', 'stroke', 'strokeWidth', 'strokeLinecap', 'strokeLinejoin', 'boxShadow', 'boxSizing'];
+  function ghost(e) {
+    const r = e && e.getBoundingClientRect(), c = r && getComputedStyle(e); if (!r || r.height < 90 || +c.opacity < .4 || RM.matches) return null;
+    const g = e.cloneNode(true), a = e.querySelectorAll('*'); g.querySelectorAll('*').forEach((n, i) => { const q = getComputedStyle(a[i]); KEEP.forEach(k => { n.style[k] = q[k]; }); });
+    g.removeAttribute('id'); g.inert = true; g.style.cssText = `position:fixed;z-index:19;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:${c.gap};padding:${c.padding};border-radius:${c.borderRadius};background:${c.background};box-shadow:${c.boxShadow};pointer-events:none`; return g;
+  }
   function sync() {
-    watch(); const on = want(); if (H.classList.contains('lnGo') === on) return; const old = plus();
-    H.classList.toggle('lnGo', on); try { window.__u2home && window.__u2home(); } catch (e) {} LN.tick(); follow(); if (on) fly(old); else if (!phone()) run(document.querySelector('#inkBar button[data-t=add]'), [{ scale: .3, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 340, delay: 150, fill: 'backwards' });   /* 等語音鍵縮回圓形才冒出來，不然會壓在膠囊上 */
+    watch(); const on = want(); if (H.classList.contains('lnGo') === on) return; const old = plus(), gh = on || phone() ? null : ghost($('inkBar'));
+    H.classList.toggle('lnGo', on); try { window.__u2home && window.__u2home(); } catch (e) {} LN.tick(); follow(); if (gh && B.classList.contains('u2home')) { B.append(gh); const a = run(gh, [{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '18px 0' }], { duration: 260, fill: 'forwards' }); if (a) a.onfinish = () => gh.remove(); else gh.remove(); }
+    if (on) fly(old); else if (!phone()) run(document.querySelector('#inkBar button[data-t=add]'), [{ scale: .3, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 340, delay: 150, fill: 'backwards' });   /* 等語音鍵縮回圓形才冒出來，不然會壓在膠囊上 */
   }
   const later = ms => { clearTimeout(tm); tm = setTimeout(sync, ms); };
   addEventListener('click', e => { const v = e.target.closest && e.target.closest('#vbtn'); if (!v || quiet()) return; const n = performance.now(); if (want()) { bye = n + 700; hold = 0; later(720); } else { bye = 0; hold = n + 900; later(920); } sync(); }, true);
@@ -68,7 +80,7 @@
   const shut = () => setTimeout(() => { const p = inBar(); if (!p || phone()) return; back(); away = [run(p, [{ clipPath: open, opacity: 1, scale: 1, translate: '0 0' }, { clipPath: cap(p), opacity: 1, scale: 1, translate: '0 0' }], { duration: 230, fill: 'forwards' })]; setTimeout(back, 900); }, 0);
   addEventListener('click', e => { if (!e.target.closest) return; if (e.target.closest('#mxKb')) gather(); else if (e.target.closest('.mxVoice') && quiet()) shut(); }, true);
   let q0 = quiet();
-  const mode = () => { const q = quiet(); if (q === q0) return; q0 = q; const old = plus(); back(); LN.tick(); if (phone()) return; fly(old);
+  const mode = () => { const q = quiet(); if (q === q0) return; q0 = q; const old = plus(); back(); LN.tick(); if (phone()) return; run($('cvBar'), [{ opacity: 0, translate: q ? '0 -8px' : '0 8px' }, { opacity: 0, translate: q ? '0 -8px' : '0 8px', offset: .3 }, {}], { duration: 420 }); fly(old);
     if (q) { const p = inBar(); p && run(p, [{ clipPath: cap(p) }, { clipPath: open }], { duration: 420 }); }
     else { follow(); const v = $('vbtn'), o = v && v.offsetParent, x = o ? o.getBoundingClientRect().left + v.offsetLeft + v.offsetWidth / 2 : innerWidth / 2; [$('mxKb'), $('mxMicP')].filter(box).forEach(e => run(e, [{ translate: mid(e, x) * .8 + 'px 0', scale: .6, opacity: 0 }, { opacity: 1, offset: .4 }, {}], { duration: 380 })); } };
 

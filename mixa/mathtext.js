@@ -79,13 +79,20 @@
   const deep = (v, f) => typeof v === 'string' ? f(v) : Array.isArray(v) ? v.map(x => deep(x, f)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deep(x, f)])) : v;
   const RAW = new Set(['svg', 'kin', 'code']);                                                    // 自己有語法：不動（svg 畫完再補）
   const KEEP = /^(id|kind|style|color|icon|type|smiles|key|lang|src_code)$/, EXPR = /^(f|fn|fx|fy|fz|g|expr|cond|eq|dy|dx|func|function)$/;
-  const TEXK = { tex: /^(src|tex|expr|eq|t)$/, formula: /^(t|tex|src)$/, derive: /^(l|r|t|op|steps|lines|items)$/, matrix: /^(rows|m|name|note_tex|with|rhs)$/ };
+  const TEXK = { tex: /^(src|tex|expr|eqs?|t|rows|lines|steps|items|label)$/, formula: /^(t|tex|src|eq|latex)$/, derive: /^(l|r|t|op|steps|lines|items)$/, matrix: /^(rows|m|name|note_tex|with|rhs)$/ };
+  /* 別名也要列：寫成 equation 時以前被當一般文字轉換，式子變成方框亂碼 */
+  TEXK.equation = TEXK.latex = TEXK.math = TEXK.eq = /^(src|tex|latex|math|expr|eqs?|t|rows|lines|steps|items|label)$/; TEXK.calc = TEXK.derivation = TEXK.steps_math = TEXK.derive; TEXK.determinant = TEXK.matrix;
   const RICH = new Set(['table', 'text', 'formula', 'derive']);
   SB.mtIn = p => { if (!p || typeof p !== 'object' || RAW.has(p.kind)) return p; let j; try { j = JSON.stringify(p); } catch (e) { return p; } if (!j.includes('$') && !j.includes('\\\\')) return p;
     if (p.kind === 'graph' || p.kind === 'flow') return { ...p, ...Object.fromEntries(Object.entries(p).map(([k, v]) => [k, KEEP.test(k) ? v : deep(v, SB.mtPlain)])) };
     const T = TEXK[p.kind], rich = RICH.has(p.kind);
     const walk = (v, k, inTex) => { if (typeof v === 'string') return KEEP.test(k) ? v : inTex || EXPR.test(k) ? undollar(v) : cv(v, rich); if (Array.isArray(v)) return v.map(x => walk(x, k, inTex)); if (v && typeof v === 'object') { const o = {}; for (const q in v) o[q] = walk(v[q], q, T ? T.test(q) : false); return o; } return v; };
     return walk(p, '', false); };
+
+  /* 顏色寫中文（綠、紅色、深藍）或亂寫（primary）：瀏覽器看不懂就整條線不見 → 畫完統一換成看得見的顏色 */
+  const ZHC = [[/黑/, '#2b2b33'], [/白/, '#ffffff'], [/灰/, '#8a8a96'], [/[粉]/, '#d6568c'], [/紫/, '#8b4fc9'], [/[青]/, '#1aa3a3'], [/[藍蓝]/, '#2f6fd6'], [/[綠绿]/, '#2e9d55'], [/[黃黄金]/, '#d99a16'], [/[橙橘]/, '#e0662b'], [/[棕褐咖]/, '#9b6a3f'], [/[紅红]/, '#d1453b']];
+  SB.colorFix = v => { const s = String(v).trim(); if (!s || /^(none|currentColor|inherit|transparent|context-(fill|stroke)|url\(|var\()/i.test(s) || CSS.supports('color', s)) return v; const h = ZHC.find(([r]) => r.test(s)); return h ? h[1] : (window.__GEN && __GEN.ACC) || '#e0662b'; };
+  const fixColors = root => { [root, ...root.querySelectorAll('[fill],[stroke],[stop-color]')].forEach(e => ['fill', 'stroke', 'stop-color'].forEach(a => { const v = e.getAttribute && e.getAttribute(a); if (!v || v[0] === '#' || /^(animate|set)/.test(e.tagName)) return; const w = SB.colorFix(v); if (w !== v) e.setAttribute(a, w); })); };
 
   /* 畫完之後 */
   const supsub = s => s.replace(/([\p{L}\p{N})\]])\^(?:\{([^{}]*)\}|\(([^()]{1,12})\)|([+\-−]?(?:\d+(?:\.\d+)?|[A-Za-zα-ω])[A-Za-zα-ω]?(?![A-Za-z])))/gu, (m, a, b, c, d) => a + script((b || c || d || '').replace(/-/g, '−'), true)).replace(/((?:^|[^\p{L}\p{N}_])[\p{L}])_(?:\{([^{}]*)\}|([A-Za-z0-9]{1,3})(?![\p{L}\p{N}_]))/gu, (m, a, b, c) => a + script(b || c || '', false));
@@ -102,6 +109,7 @@
       if (tex) { try { const e = document.createElement('span'); e.className = 'mtk'; e.innerHTML = katex.renderToString(tex.replace(/^\s*\\displaystyle/, ''), { throwOnError: true, trust: false, strict: false }); fr.appendChild(e); return; } catch (e) { } }
       plainHtml(q, fr); }); t.parentNode.replaceChild(fr, t); }
   SB.mtOut = root => { if (!root || !root.querySelectorAll) return root;
+    try { fixColors(root); } catch (e) { }
     try { [root, ...root.querySelectorAll('*')].forEach(e => { if (e.attributes) for (const a of e.attributes) if (MARK.test(a.value)) e.setAttribute(a.name, a.value.replace(MARKG, '')); });
       const W = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), L = []; while (W.nextNode()) { const v = W.currentNode.nodeValue; if (/[\x91-\x97$\\^_]/.test(v)) L.push(W.currentNode); }
       L.forEach(t => { const P = t.parentElement; if (!P || P.closest('.katex,.cdx,pre,code,style,script,defs,title,desc,.kinph')) return; const svg = P.namespaceURI === NS; let s = t.nodeValue;

@@ -35,6 +35,7 @@
      GET  /ping?p=通行證 ／ /ws?p=通行證  → 千問
      GET/PUT/DELETE /files…            → 雲端空間（R2，綁定 FILES；做法在 files.js）
      POST /ocr ／ /ocr/sum              → 文字辨識（千問 qwen-vl-ocr／qwen-flash，金鑰同 DASHSCOPE_KEY；做法在 ocr.js），花費算進 Claude 同一個每日上限
+     /mcp、/.well-known/oauth-*         → Claude 連接器：在 Claude App 把講義送到平板（mcp.js）；平板用 GET /inbox、POST /inbox/ack 收
      GET  /usage                        → 這個帳號今天／本月的 AI 用量點數與各項明細（usage.js 的說明）
 
    AI 用量點數（12/20 Richard：「一點就當作一塊錢的費用」）：
@@ -43,6 +44,7 @@
 
 import { files } from './files.js';
 import { ocr } from './ocr.js';
+import { mcpPublic, mcpUser } from './mcp.js';
 import { record, usageReport, pointsOver, claudeItem, CLAUDE_PRICE, SEARCH_USD, QW_PRICE } from './usage.js';
 
 const DEF_CID = '728866418475-m7dno0bq9hv88nf3kot4150eru8gsl8h.apps.googleusercontent.com';
@@ -322,6 +324,8 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { headers: c });
     const pass = String(env.ACCESS_PASS || '');
     try {
+      const X = { db, hmacKey, notRevoked, allowed, bearer };
+      if (secretOf(env)) { const r = await mcpPublic(req, env, u, X); if (r) return r; }   // Claude 連接器（mcp.js）：用自己的權杖，不收通行證
       if (u.pathname === '/auth/google' && req.method === 'POST') {
         if (!secretOf(env)) return json(c, { ok: false, error: '伺服器還沒設定 ANTHROPIC_KEY' }, 500);
         const { credential } = await req.json().catch(() => ({}));
@@ -362,6 +366,7 @@ export default {
         const [a, b] = await Promise.all([today(env, twDay()), today(env, 'qw:' + twDay())]);
         return json(c, { ok: true, who: who.w, exp: who.x || 0, today: { usd: +a.usd.toFixed(4), n: a.n, cap: claudeCap(env) }, voice: { usd: +b.usd.toFixed(4), cap: qwenCap(env) }, d1: !!env.DB, claude: !!env.ANTHROPIC_KEY, qwen: !!env.DASHSCOPE_KEY });
       }
+      if (u.pathname === '/mcp/approve' || u.pathname === '/inbox' || u.pathname.startsWith('/inbox/')) return await mcpUser(req, env, c, u, who, X);   // Claude 送來的講義（mcp.js）
       if (u.pathname === '/usage') return json(c, await usageReport(env, who.w, u));   // AI 用量點數（usage.js）
       if (u.pathname === '/ping' || u.pathname === '/ws') return await qwen(req, env, ctx, c, u, who);
       if (u.pathname === '/files' || u.pathname.startsWith('/files/')) return await files(req, env, c, u, who);   // 雲端空間（files.js）

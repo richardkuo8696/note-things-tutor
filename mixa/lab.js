@@ -24,6 +24,7 @@
     if (t === 'tube') return { o: 'M-15,-156 L-15,-22 A15,15 0 0 0 15,-22 L15,-156', i: 'M-12,-154 L-12,-22 A12,12 0 0 0 12,-22 L12,-154 Z', top: -156, mw: 15, ih: 145, rack: 1 };
     return { o: 'M-21,-210 L-21,-12 L21,-12 L21,-210', i: 'M-18,-206 L-18,-14 L18,-14 L18,-206 Z', top: -210, mw: 21, ih: 192, foot: 1 }; };
   let UID = 0;
+  const ZHN = { beaker: '燒杯', flask: '錐形瓶', 'erlenmeyer flask': '錐形瓶', 'round flask': '燒瓶', round: '燒瓶', 'test tube': '試管', tube: '試管', cylinder: '量筒', 'graduated cylinder': '量筒', burner: '酒精燈', 'bunsen burner': '本生燈', 'alcohol lamp': '酒精燈', thermometer: '溫度計', balance: '電子秤', scale: '電子秤', burette: '滴定管', dropper: '滴管', pipette: '滴管', spring: '彈簧', weight: '砝碼', magnet: '磁鐵', battery: '電池', bulb: '燈泡', stopwatch: '碼錶' };
   const glassDefs = (defs, u) => {
     const g = el('linearGradient', { id: u + 'gl', x1: 0, y1: 0, x2: 1, y2: 0 }, defs);
     [[0, .42], [.18, .14], [.55, .06], [.85, .2], [1, .45]].forEach(([o, a]) => el('stop', { offset: o, 'stop-color': '#bcd6e8', 'stop-opacity': a }, g));
@@ -87,8 +88,19 @@
 
   R.lab = async p => {
     p = p || {}; const dk = document.documentElement.classList.contains('dk'), IK = dk ? '#e6e6ea' : INK, SB2 = dk ? '#a0a0aa' : SUB, u = 'lb' + (UID++).toString(36) + Math.random().toString(36).slice(2, 5), sv = el('svg', {}), defs = el('defs', {}, sv); glassDefs(defs, u);
-    const L0 = arr(p.items || p.objects || p.apparatus || p.setup || p.equipment).filter(x => x != null).map((x, i) => { const o = typeof x === 'string' ? { type: x, label: x } : { ...x }; o.id = String(o.id != null && o.id !== '' ? o.id : 'i' + i); o.t = typeof (o) === 'object' ? typeOf(o) : 'beaker'; return o; });
+    /* 只寫實驗名稱（"setup":"titration"／"滴定"）：引擎自己把整套器材擺好，不要畫一個寫著 titration 的燒杯 */
+    { const q = p.items || p.objects || p.apparatus || p.setup || p.equipment || p.name || p.type, one = Array.isArray(q) && q.length === 1 ? q[0] : q, nmS = typeof one === 'string' ? one : one && typeof one === 'object' && !Array.isArray(one) ? String(one.type || one.name || '') : '';
+      const PRE = [[/titrat|滴定/i, () => [{ type: 'flask', id: 'f', label: '待測酸＋酚酞', color: '#f4f8ff', to: '#ff9ccf', fill: .35 }, { type: 'burette', over: 'f', label: '標準鹼液' }]],
+        [/distill|蒸餾/i, () => [{ type: 'round', id: 'a', label: '混合液', heat: true, boil: true }, { type: 'thermometer', in: 'a', temp: 78 }, { type: 'beaker', label: '餾出液', fill: .25 }]],
+        [/electroly|電解/i, () => [{ type: 'beaker', id: 'a', label: '電解液', bubbles: true, fill: .75 }, { type: 'battery', label: '電池' }]],
+        [/boil|沸|加熱/i, () => [{ type: 'beaker', id: 'a', label: '水', heat: true, boil: true, steam: true }, { type: 'thermometer', in: 'a', temp: 25, to: 100 }]],
+        ];
+      if (/distill|蒸餾/i.test(nmS) && R.distillation) return R.distillation({ ...p, kind: 'distillation' });
+      if (/pendul|單擺/i.test(nmS) && R.shm) return R.shm({ kind: 'shm', type: 'pendulum' });
+      if (nmS && !/beaker|flask|tube|燒杯|試管|錐形瓶/i.test(nmS)) { const h = PRE.find(([re]) => re.test(nmS)); if (h) p = { ...p, items: h[1]() }; } }
+    const L0 = arr(p.items || p.objects || p.apparatus || p.setup || p.equipment).filter(x => x != null).map((x, i) => { const o = typeof x === 'string' ? { type: x, label: ZHN[x.toLowerCase().trim()] || x } : { ...x }; if (o.label == null && o.name && ZHN[String(o.name).toLowerCase()]) o.label = ZHN[String(o.name).toLowerCase()]; o.id = String(o.id != null && o.id !== '' ? o.id : 'i' + i); o.t = typeof (o) === 'object' ? typeOf(o) : 'beaker'; return o; });
     if (!L0.length) throw new Error('lab 沒有器材');
+    { const bu = L0.filter(o => o.t === 'burette'), v = L0.filter(o => o.t === 'flask' || o.t === 'beaker'); if (bu.length === 1 && v.length === 1 && !bu[0].over && !bu[0].in && L0.length === 2) { bu[0].over = v[0].id; if (v[0].fill == null) v[0].fill = .35; } }   /* 滴定管和錐形瓶一起出現：架在瓶口上方滴，不要並排站在桌上 */
     const byId = new Map(L0.map(o => [o.id, o])), par = o => { const r = o.in != null ? 'in' : o.on != null ? 'on' : o.over != null ? 'over' : o.pour != null || o.pours != null || o.into != null ? 'pour' : null; if (!r) return null; const t = String(o[r === 'pour' ? (o.pour != null ? 'pour' : o.pours != null ? 'pours' : 'into') : r]); return byId.has(t) && t !== o.id ? [r, t] : null; };
     const top = L0.filter(o => !par(o)), kids = id => L0.filter(o => { const q = par(o); return q && q[1] === id; });
     if (dk) sv.classList.add('realc'); const bench = el('g', { 'data-k': 'lab:bench' }, sv); let x = 0, row = 0; const pos = new Map(), rows = [[]], lim = AW() < 700 ? Math.max(480, AW() * 1.05) : Math.max(760, AW() * 1.25);
@@ -164,7 +176,7 @@
       let y = ry + 46 + ls.length * 25; if (kidsOn.length) { txt(sv, '＋' + kidsOn.join('、'), px, y, { size: 17, fill: SB2, k: 'lab:k' + o.id }); y += 22; }
       if (o.note) wrap(String(o.note), 17, 170).slice(0, 2).forEach((s2, j) => txt(sv, s2, px, y + j * 22, { size: 17, fill: SB2, k: 'lab:n' + o.id + j })); });
     labels.forEach(l => { if (!l.t) return; txt(sv, l.t, l.x, l.y, { anchor: l.side ? 'start' : 'end', size: 18, weight: 700, fill: IK, k: 'lab:c' + l.id }); if (l.note) txt(sv, String(l.note), l.x, l.y + 22, { anchor: l.side ? 'start' : 'end', size: 16, fill: SB2, k: 'lab:cn' + l.id }); });
-    if (p.title) txt(sv, String(p.title), -30, minY - 34, { anchor: 'start', size: 21, weight: 700, fill: SB2, k: 'lab:t' });
+    if (p.title) txt(sv, String(p.title), -30, minY - (L0.some(o => o.steam || o.boil || o.vapor) ? 78 : 34), { anchor: 'start', size: 21, weight: 700, fill: SB2, k: 'lab:t' });
     if (p.result || p.observe) { const rs = String(p.result || p.observe); txt(sv, rs, total / 2, RY[RY.length - 1] + 120, { size: 20, weight: 700, fill: ACC, k: 'lab:r' }); }
     sv.setAttribute('data-placelabels', '1'); return sv; };
   /* 模型常寫的別名 */

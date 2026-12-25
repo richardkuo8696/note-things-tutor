@@ -1,0 +1,10 @@
+{"title":"向量","frames":[
+{"say":"a","show":{"a":{"kind":"vectors","u":[3,1],"v":[1,2]}}},
+{"say":"a","show":{"a":{"kind":"dot_product","u":[3,1],"v":[1,2]}}},
+{"say":"a","show":{"a":{"kind":"cross_product","u":[3,1],"v":[1,2]}}},
+{"say":"a","show":{"a":{"kind":"vector_projection","u":[-4,1],"v":[1,2]}}},
+{"say":"a","show":{"a":{"kind":"vectors","u":[3,1],"v":[1,2],"op":"span"}}},
+{"say":"a","show":{"a":{"kind":"vectors","u":[2,1],"k":-2,"op":"scale"}}},
+{"say":"a","show":{"a":{"kind":"vectors","u":[30,10],"v":[-10,40],"op":"sub"}}},
+{"say":"a","show":{"a":{"kind":"vectors","vectors":[{"label":"F1","v":[3,4]},{"label":"F2","v":[-2,1]},{"label":"F3","v":[0,-6]}],"op":"add"}}}
+]}

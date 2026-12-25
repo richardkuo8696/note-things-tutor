@@ -36,6 +36,7 @@ export async function onRequest(ctx) {
   if (m && await valid(ctx.env, decodeURIComponent(m[1]))) {
     const r = await ctx.next(); const h = new Headers(r.headers);
     h.set('x-robots-tag', 'noindex');
+    if (/^\/mcp-connect(\.html)?$/.test(u.pathname)) { h.set('content-security-policy', "frame-ancestors 'none'"); h.set('x-frame-options', 'DENY'); h.set('referrer-policy', 'no-referrer'); h.set('cache-control', 'no-store'); }   // 允許 Claude 連接的頁面：不給別的網站嵌進去騙人按
     return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
   }
   const nav = ctx.request.method === 'GET' && (ctx.request.headers.get('accept') || '').includes('text/html');

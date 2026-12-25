@@ -1,0 +1,14 @@
+{"title":"x","frames":[
+{"say":"a","show":{"a":{"kind":"dialog","items":[{"who":"店員","text":"Can I help you?","tr":"需要幫忙嗎？"},{"who":"我","text":"I'm looking for a pair of running shoes, size nine."},{"who":"店員","text":"Sure, this way."}]}}},
+{"say":"a","show":{"a":{"kind":"histogram","data":[55,62,68,71,73,75,78,80,82,85,88,91,95]}}},
+{"say":"a","show":{"a":{"kind":"normal","mu":170,"sigma":6,"shade":{"gt":176}}}},
+{"say":"a","show":{"a":{"kind":"dist","n":10,"p":0.3}}},
+{"say":"a","show":{"a":{"kind":"boxplot","data":[2,4,5,6,7,8,9,10,24]}}},
+{"say":"a","show":{"a":{"kind":"normal","mu":0,"sigma":1,"rule":true}}},
+{"say":"a","show":{"a":{"kind":"force","forces":[{"label":"重力","dir":"down","size":3},{"label":"正向力","dir":"up","size":3}]}}},
+{"say":"a","show":{"a":{"kind":"number_line","min":-3,"max":5,"points":[-1,2]}}},
+{"say":"a","show":{"a":{"kind":"inequality","expr":"x > 2","min":-2,"max":6}}},
+{"say":"a","show":{"a":{"kind":"area","shape":"triangle","b":6,"h":4}}},
+{"say":"a","show":{"a":{"kind":"pictograph","items":[{"label":"蘋果","v":5},{"label":"香蕉","v":3}]}}},
+{"say":"a","show":{"a":{"kind":"gantt","items":[{"label":"讀書","from":1,"to":4},{"label":"練習","from":3,"to":7},{"label":"考試","from":8,"to":9}]}}}
+]}

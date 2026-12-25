@@ -18,6 +18,7 @@
   var toast = function (t) { var a = FA(); if (a) a.toast(t); };
   var SONNET = 'claude-sonnet-5-5';
   var OPTS = [{ k: 'detail', n: '詳細', d: '完整講解、推導、多個例題' }, { k: 'sum', n: '摘要', d: '精簡整理，一章一兩頁' }, { k: 'key', n: '重點', d: '公式、觀念、易錯點、考前速讀' }, { k: 'quiz', n: '題目', d: '由淺到深的練習題＋詳解' }];
+  if (window.__ntMerge) OPTS.push({ k: 'cheat', n: '小抄', d: '考前一兩頁，只留公式、步驟、易錯點' });
   var SK = 'nt_ho_set';
   var getSet = function () { try { var o = JSON.parse(localStorage.getItem(SK) || 'null'); if (o && Array.isArray(o.opts)) return { opts: o.opts.filter(function (k) { return OPTS.some(function (x) { return x.k === k; }); }), prompt: String(o.prompt || ''), lay: String(o.lay || 'book') }; } catch (e) {} return { opts: ['detail', 'quiz'], prompt: '', lay: 'book' }; };
   var putSet = function (o) { try { localStorage.setItem(SK, JSON.stringify(o)); } catch (e) {} };
@@ -124,9 +125,9 @@
     var draw = function (head, list) {
       host = { head: head, list: list };
       var d = D(), on = driveOn();
-      head.innerHTML = '<b>雲端硬碟</b><span>' + (on ? esc((d && d.fname()) || 'Note Things') + (files ? '・' + files.length + ' 個檔案' : '') : '還沒連接') + '</span>';
+      head.innerHTML = (window.__ntMerge ? window.__ntMerge.back : '') + '<b>雲端硬碟</b><span>' + (on ? esc((d && d.fname()) || 'Note Things') + (files ? '・' + files.length + ' 個檔案' : '') : '還沒連接') + '</span>';
       var bar = '<div class="hoBar">' + (on
-        ? '<button type="button" class="nfBtn" data-c="up">' + IC.up + '<span>上傳檔案</span></button><button type="button" class="nfBtn" data-c="bak">' + IC.save + '<span>備份筆記</span></button><button type="button" class="nfBtn" data-c="ref">' + IC.sync + '<span>重新整理</span></button><button type="button" class="nfBtn" data-c="off">中斷連線</button>'
+        ? '<button type="button" class="nfBtn" data-c="up">' + IC.up + '<span>上傳檔案</span></button><button type="button" class="nfBtn" data-c="bak">' + IC.save + '<span>備份筆記</span></button><button type="button" class="nfBtn" data-c="ref">' + IC.sync + '<span>重新整理</span></button>' + (window.__ntMerge ? '<button type="button" class="nfBtn" data-c="mng">容量與清理</button>' : '') + '<button type="button" class="nfBtn" data-c="off">中斷連線</button>'
         : '<button type="button" class="nfBtn pri" data-c="go">' + IC.cloud + '<span>連接 Google 雲端硬碟（選用）</span></button>') + '</div>' +
         (msg ? '<p class="hoMsg">' + esc(msg) + '</p>' : '');
       var body = '';
@@ -139,7 +140,7 @@
       list.onclick = function (e) {
         var b = e.target.closest('[data-c]');
         if (b) { var k = b.dataset.c;
-          if (k === 'go') connect(); else if (k === 'ref') refresh(); else if (k === 'bak') backup(true);
+          if (k === 'go') connect(); else if (k === 'mng') window.__ntMerge.toLearn(function (w) { w.__mixCloud.open(); }); else if (k === 'ref') refresh(); else if (k === 'bak') backup(true);
           else if (k === 'off') { FA().dialog({ title: '中斷雲端硬碟連線？', text: '雲端硬碟上的檔案都還在，之後可以再連。', ok: '中斷連線', danger: true }).then(function (y) { if (y) { try { D().off(); } catch (x) {} files = null; redraw(); } }); }
           else if (k === 'up') pickUp(); return; }
         var r = e.target.closest('[data-cf]'); if (r && files) open(files[+r.dataset.cf]);
@@ -153,7 +154,7 @@
       var inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.accept = 'application/pdf,image/*,.txt,.md,.csv,.docx,.pptx,.xlsx';
       inp.onchange = function () { var fs = Array.from(inp.files || []); if (fs.length) upload(fs, subj); }; inp.click();
     };
-    return { draw: draw, count: count, refresh: refresh, connect: connect, autoBackup: autoBackup, upload: upload, files: function () { return files; } };
+    return { draw: draw, count: count, refresh: refresh, connect: connect, autoBackup: autoBackup, backup: backup, upload: upload, files: function () { return files; } };
   })();
 
   /* ================= 一鍵生成學習講義 ================= */
@@ -254,7 +255,8 @@
       detail: '【詳細】觀念與推導寫完整，每節一個範例。',
       sum: '【摘要】觀念部分更短，每節幾句話加一個範例就好，把篇幅留給題目。',
       key: '【重點】觀念部分改成條列與方框（公式、必背觀念、解題流程、常錯點），總整理加一張公式總表。',
-      quiz: '【題目】題目放最多：練習題寫到 12～15 題，題型多樣（計算、觀念、判斷、應用）。'
+      quiz: '【題目】題目放最多：練習題寫到 12～15 題，題型多樣（計算、觀念、判斷、應用）。',
+      cheat: '【考前小抄】一到兩頁、1,500 字以內，不照上面的結構：不要導論、範例、練習題、詳解。只留公式（附符號意義）、解題步驟、常錯點，用方框、條列和表格排緊。有附錯題時，優先收會錯的那幾個觀念。'
     };
     var levelText = function (lv) {
       if (lv.cont) return '學生已經讀完上一份同主題講義，最後學到「' + lv.cont.title + '」。' + (lv.cont.next ? '上一份寫的下一步：' + lv.cont.next + '。' : '') + '這一份從那裡接著往上，不要重講。';
@@ -430,12 +432,15 @@
       walk(src, out); return out;
     };
     var MATH = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$([^$\n]+?)\$/g;
-    var math = function (root, doc) {
+    /* 公式一條一條排；每做 12 毫秒就讓出去一次，不然幾十條公式會讓畫面整個停住將近一秒 */
+    var math = async function (root, doc) {
       var w = T(), MJ = w && w.MathJax && w.MathJax.tex2svg ? w.MathJax : null;
       var tw = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT), list = [], n;
       while ((n = tw.nextNode())) if (/\$|\\\[|\\\(/.test(n.nodeValue)) list.push(n);
-      list.forEach(function (tn) {
-        var s = tn.nodeValue, frag = doc.createDocumentFragment(), last = 0, m; MATH.lastIndex = 0;
+      var t0 = performance.now();
+      for (var li = 0; li < list.length; li++) {
+        if (performance.now() - t0 > 12) { await new Promise(function (r) { setTimeout(r, 0); }); t0 = performance.now(); }
+        var tn = list[li], s = tn.nodeValue, frag = doc.createDocumentFragment(), last = 0, m; MATH.lastIndex = 0;
         while ((m = MATH.exec(s))) {
           if (m.index > last) frag.appendChild(doc.createTextNode(s.slice(last, m.index)));
           var disp = m[1] != null || m[2] != null, tex = (m[1] || m[2] || m[3] || m[4] || '').trim(), sp = doc.createElement('span');
@@ -447,7 +452,7 @@
         }
         if (last < s.length) frag.appendChild(doc.createTextNode(s.slice(last)));
         tn.parentNode.replaceChild(frag, tn);
-      });
+      }
     };
 
     /* ---------- 排版模板（12/20 Richard 從 50 款預覽挑的九款） ----------
@@ -728,7 +733,7 @@
       var f = await frame(lay);
       try {
         var d = f.contentDocument, root = d.getElementById('doc');
-        root.appendChild(clean(html, d)); math(root, d); try { decorate(root, d); } catch (e) { console.warn('ladder decorate', e); }
+        root.appendChild(clean(html, d)); await math(root, d); try { decorate(root, d); } catch (e) { console.warn('ladder decorate', e); }
         try { await d.fonts.ready; } catch (e) {}
         fitSvg(root);
         await new Promise(function (r) { setTimeout(r, 60); });
@@ -778,6 +783,7 @@
       var local = [], lvSel = +(localStorage.getItem('nt_ho_lv') || 1) || 0, useCont = true;
       /* 程度：五個點一條直線；同主題有上一份就多一顆「接著第 k 階」 */
       var drawLv = function () {
+        if (!$('hoTopic')) return; /* 打完主題馬上按生成，這個計時才到，欄位已經換掉了 */
         var cont = getLad($('hoTopic').value.trim()), off = cont && useCont;
         $('hoLvWrap').innerHTML = '<div class="hoLv' + (off ? ' off' : '') + '">' + LEVELS.map(function (L0) { return '<button type="button" data-lv="' + L0.k + '" title="' + L0.d + '" class="' + (!off && L0.k === lvSel ? 'on' : '') + (!off && L0.k < lvSel ? ' past' : '') + '"><i></i><b>' + L0.n + '</b></button>'; }).join('') + '</div>' +
           (cont ? '<button type="button" class="hoCont' + (useCont ? ' on' : '') + '" data-cont title="' + esc(cont.next || '') + '"><b>接著上一份往下學</b><span>' + esc(cont.title) + '</span></button>' : '');
@@ -812,6 +818,13 @@
       if (cf.length) html += '<div class="hoGrp">雲端硬碟</div>' + cf.map(function (f, i) { var sj = f.path.split('/')[1], on = want.indexOf(f.path) >= 0 || (!want.length && hit(sj));
         return '<label class="hoChk"><input type="checkbox" data-cf="' + i + '"' + (on ? ' checked' : '') + '><span>' + esc(f.path.split('/').pop()) + '</span><em>' + esc(sj) + '</em></label>'; }).join('');
 
+      /* 12/25 合併：手寫筆記、錯題本、公式庫也能當資料（以前只有筆記裡的「複習」讀得到，那邊又讀不到上課紀錄） */
+      var nbs = [], wantN = pre.nb || [];
+      if (window.__ntMerge) { nbs = await window.__ntMerge.books(); if (!el.classList.contains('on') || !$('hoSrc')) return;
+        if (nbs.length) html = '<div class="hoGrp">我的筆記（手寫也看得懂，最多讀 12 頁）</div>' + nbs.map(function (n, i) { var on = wantN.length ? wantN.indexOf(n.id) >= 0 : !want.length && kw && hit(n.subj);
+          return '<label class="hoChk"><input type="checkbox" data-nb="' + i + '"' + (on && nbs.filter(function (x, j) { return j < i && hit(x.subj); }).length < 3 ? ' checked' : '') + '><span>' + esc(n.title) + '</span><em>' + esc((n.subj ? n.subj + '・' : '') + n.pages + ' 頁') + '</em></label>'; }).join('') + html;
+        var ex = window.__ntMerge.extras(); if (ex.length) html += '<div class="hoGrp">複習</div>' + ex.map(function (x, i) { return '<label class="hoChk"><input type="checkbox" data-ex="' + i + '"><span>' + esc(x.label) + '</span><em>' + x.n + '</em></label>'; }).join('');
+      }
       if (!html && !Dev.has()) html = '<p class="hoSub">還沒有上課紀錄或資料，用主題就能生成。</p>';
       var df = []; if (Dev.has()) { try { df = (Dev.files() || await Dev.list()).slice(0, 60); } catch (e) {} }
       var wantD = pre.dev || [];
@@ -826,9 +839,11 @@
           les: Array.from(el.querySelectorAll('[data-les]:checked')).map(function (c) { return L[+c.dataset.les]; }),
           cloud: Array.from(el.querySelectorAll('[data-cf]:checked')).map(function (c) { return cf[+c.dataset.cf]; }),
           dev: Array.from(el.querySelectorAll('[data-df]:checked')).map(function (c) { return df[+c.dataset.df]; }),
+          nb: Array.from(el.querySelectorAll('[data-nb]:checked')).map(function (c) { return nbs[+c.dataset.nb]; }),
+          ex: Array.from(el.querySelectorAll('[data-ex]:checked')).map(function (c) { return ex[+c.dataset.ex]; }),
           local: Array.from(el.querySelectorAll('[data-l]:checked')).map(function (c) { return local[+c.dataset.l]; })
         };
-        if (!pick.topic && !pick.les.length && !pick.cloud.length && !pick.local.length && !pick.dev.length) { toast('寫個主題，或勾一個資料來源'); return; }
+        if (!pick.topic && !pick.les.length && !pick.cloud.length && !pick.local.length && !pick.dev.length && !pick.nb.length && !pick.ex.length) { toast('寫個主題，或勾一個資料來源'); return; }
         run(pick);
       };
     };
@@ -871,34 +886,38 @@
         p.les.forEach(function (x) { var l = x.l, t = cut(lessonText(l), 24000); srcs.push({ label: '上課紀錄：' + (l.title || '') + '（' + (l.subj || '') + ' ' + day(l.start) + '）', text: t }); });
         for (var i = 0; i < p.cloud.length; i++) { progress('讀雲端硬碟檔案 ' + (i + 1) + '／' + p.cloud.length + '…', 0.03);
           try { srcs.push({ label: '雲端檔案：' + p.cloud[i].path.replace(/^up\//, ''), text: cut(await w.__mixCloud.readText(p.cloud[i].path), 30000) }); } catch (e) { toast(p.cloud[i].path.split('/').pop() + ' 讀不了：' + (e.message || e)); } }
-        for (var d2 = 0; d2 < (p.dev || []).length; d2++) { progress('讀裝置資料夾檔案 ' + (d2 + 1) + '／' + p.dev.length + '…', 0.035, null, 1); try { p.local.push(await Dev.read(p.dev[d2])); } catch (e) { toast(e.message || String(e)); } }
+        for (var d2 = 0; d2 < (p.dev || []).length; d2++) { progress('讀裝置資料夾檔案 ' + (d2 + 1) + '／' + p.dev.length + '…', 0.035, null, 1); try { p.local.push(await Dev.read(p.dev[d2])); p.dev.splice(d2--, 1); } catch (e) { toast(e.message || String(e)); } }
         for (var j = 0; j < p.local.length; j++) { progress('讀檔案 ' + (j + 1) + '／' + p.local.length + '…', 0.04);
           try { var r = await fileText(p.local[j]); if (r.text) srcs.push({ label: '檔案：' + p.local[j].name, text: cut(r.text, 30000) }); if (r.img) imgs.push(r.img); if (r.imgs) imgs = imgs.concat(r.imgs); }
           catch (e) { toast(p.local[j].name + '：' + (e.message || e)); } }
+        (p.ex || []).forEach(function (x) { srcs.push({ label: x.label, text: cut(x.text, 12000) }); });
+        var nbI = p.done || !(p.nb || []).length ? null : await window.__ntMerge.pageImgs(p.nb, 12, function (t) { progress(t, 0.045, null, 1); });
+        if (nbI) { imgs = nbI.imgs.concat(imgs.slice(0, 4)); srcs.push({ label: '附圖說明', text: '前 ' + nbI.imgs.length + ' 張圖是學生自己的手寫筆記頁（' + p.nb.map(function (n) { return n.title; }).join('、') + '），內容以它為主，字跡看不清楚就用原理推回來。' }); }
         /* 總長上限：平均裁 */
         var tot = srcs.reduce(function (n, s) { return n + s.text.length; }, 0);
         if (tot > budget) srcs.forEach(function (s) { s.text = cut(s.text, Math.floor(s.text.length * budget / tot)); });
-        imgs = imgs.slice(0, 4);
+        if (!nbI) imgs = imgs.slice(0, 4);
         var prof = ''; try { var D = w.__mixLearner && w.__mixLearner.data(); if (D) { prof = String(D.profile || ''); var sj = p.topic && Object.keys(D.subjects || {}).find(function (k) { return p.topic.indexOf(k) >= 0 || k.indexOf(p.topic) >= 0; }); if (sj) prof += '\n科目「' + sj + '」學過的：\n' + String(D.subjects[sj].text || ''); } } catch (e) {}
         var plan = null, got = 0, acc = '', t0 = Date.now();
         /* 費用硬上限：依輸入長度算輸出上限；資料太長就再裁到輸出至少留 6,000 token */
         var mk = function () { return buildUser(p.topic, p.opts, p.prompt, srcs, cut(prof, 2000), p.lv); };
         var inTok = function () { return estTok(SYS) + estTok(mk()) + imgs.length * 1600 + 50; };
-        for (var g = 0; g < 6 && budgetOut(inTok()) < 6000; g++) { if (imgs.length > 2) imgs = imgs.slice(0, imgs.length - 2); else srcs.forEach(function (s) { s.text = cut(s.text, Math.floor(s.text.length * 0.7)); }); }
+        for (var g = 0; g < 12 && budgetOut(inTok()) < 6000; g++) { if (nbI && srcs.some(function (s) { return s.text.length > 5000; })) srcs.forEach(function (s) { s.text = cut(s.text, Math.max(4000, Math.floor(s.text.length * 0.7))); }); else if (imgs.length > 2) imgs = imgs.slice(0, imgs.length - 2); else srcs.forEach(function (s) { s.text = cut(s.text, Math.floor(s.text.length * 0.7)); }); }
         var maxOut = budgetOut(inTok());
         if (maxOut < 4000) throw new Error('資料太多，超過每份 NT$' + HO_CAP + ' 的上限；請少選幾個來源');
         var content = []; for (var k = 0; k < imgs.length; k++) content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: await blobToB64(imgs[k]) } });
         content.push({ type: 'text', text: mk() });
         progress('AI 正在寫講義…', 0.06, null, 1);
-        var res = await w.__mixBr.claude({ model: SONNET, max_tokens: maxOut, system: [{ type: 'text', text: SYS }], messages: [{ role: 'user', content: content }], signal: abort.signal,
+        /* 上一次已經寫好、後面排版才失敗：再試一次時直接用寫好的，不重寫、不重複花費 */
+        var res = p.done || await w.__mixBr.claude({ model: SONNET, max_tokens: maxOut, system: [{ type: 'text', text: SYS }], messages: [{ role: 'user', content: content }], signal: abort.signal,
           onText: function (d) { got += d.length; acc += d; var sec = Math.round((Date.now() - t0) / 1000); if (got % 40 < d.length) progress('AI 正在寫講義…已寫約 ' + got + ' 字（' + sec + ' 秒）', Math.min(0.7, 0.06 + got / 15000), null, 1, acc); } });
         if (abort.signal.aborted) throw new Error('已停止');
         var raw = (res.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('').replace(/^```(?:html|markdown|md)?\s*|```\s*$/g, '').trim();
         /* 驗算：只送練習題＋詳解給 Sonnet 重算，有錯的題換掉 */
-        var chk = null, qa = qaPart(raw), spent = twdOf((res.usage && (res.usage.input_tokens || 0) + (res.usage.cache_read_input_tokens || 0) + (res.usage.cache_creation_input_tokens || 0)) || inTok(), (res.usage && res.usage.output_tokens) || estTok(raw));
+        var chk = null, qa = p.done ? '' : qaPart(raw), spent = twdOf((res.usage && (res.usage.input_tokens || 0) + (res.usage.cache_read_input_tokens || 0) + (res.usage.cache_creation_input_tokens || 0)) || inTok(), (res.usage && res.usage.output_tokens) || estTok(raw));
         var cOut = Math.min(3000, Math.floor((HO_CAP - spent - twdOf(estTok(CHECK_SYS + qa), 0)) / (10e-6 * TWD)));
         if (qa && cOut >= 600) {
-          progress('Sonnet 正在逐題驗算…', 0.74, null, 2);
+          progress('正在逐題驗算…', 0.74, null, 2);
           try {
             chk = await w.__mixBr.claude({ model: SONNET, max_tokens: cOut, system: [{ type: 'text', text: CHECK_SYS }], messages: [{ role: 'user', content: [{ type: 'text', text: qa }] }], signal: abort.signal });
             var ct = (chk.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('').trim();
@@ -907,8 +926,9 @@
         }
         var nextLine = (raw.match(/^%%\s*接續\s*(.*)$/m) || [])[1] || '';
         var html = /^</.test(raw) ? raw : fromMark(raw);
-        var use = logUse([res && res.usage, chk && chk.usage], raw.length);
-        if (html.length < 200) throw new Error('AI 沒有寫出講義內容');
+        var use = p.done ? p.use : logUse([res && res.usage, chk && chk.usage], raw.length);
+        if (html.length < 200) throw new Error('這次沒有寫出內容。');
+        p.done = { content: [{ type: 'text', text: raw }] }; p.use = use;
         var title = (new DOMParser().parseFromString(html, 'text/html').querySelector('h1') || {}).textContent || p.topic || '學習講義';
         title = String(title).trim().slice(0, 40);
         progress('排版中…', 0.88, null, 3);
@@ -931,8 +951,11 @@
         try { navigator.vibrate && navigator.vibrate(18); } catch (e) {}
       } catch (e) {
         running = false;
-        var m = e && e.name === 'AbortError' ? '已停止' : (e.message || String(e));
-        if (el) { el.classList.add('on'); el.innerHTML = '<div class="hoSheet"><h2>講義沒有生成</h2><p>' + esc(m) + '</p><div class="nfRow"><button type="button" class="nfBtn" data-x>關閉</button></div></div>'; el.onclick = function (ev) { if (ev.target === el || ev.target.closest('[data-x]')) close(); }; }
+        var m = e && e.name === 'AbortError' ? '已停止' : (e.message || String(e)), stop = m === '已停止';
+        console.warn('講義', e);
+        if (!stop) m = navigator.onLine === false || /fetch|network|load failed|斷線/i.test(m) ? '網路斷了，連上之後再試一次。' : /\b(429|5\d\d)\b|overload|rate.?limit/i.test(m) ? '老師現在有點忙，等一下再試。' : /^[\x00-\x7f]*$/.test(m) ? '中途出了點問題，再試一次通常就好。' : m.replace(/([^。！？])$/, '$1。');
+        if (!stop) m += p.done ? '內容已經寫好了，再試只會重新排版。' : '你選的主題和資料都還在。';
+        if (el) { el.classList.add('on'); el.innerHTML = '<div class="hoSheet"><h2>' + (stop ? '已經停止' : '講義沒有做完') + '</h2><p>' + esc(stop ? '你選的主題和資料都還在。' : m) + '</p><div class="nfRow"><button type="button" class="nfBtn" data-x>關閉</button><button type="button" class="nfBtn pri" data-re>再試一次</button></div></div>'; el.onclick = function (ev) { if (ev.target.closest('[data-re]')) { el.innerHTML = ''; run(p); return; } if (ev.target === el || ev.target.closest('[data-x]')) close(); }; }
       } finally { abort = null; }
     };
     var lastPdf = null;
@@ -982,7 +1005,7 @@
       $('hoSave').onclick = function () { var o = Array.from(el.querySelectorAll('.hoChips button.on')).map(function (b) { return b.dataset.o; }); putSet({ opts: o.length ? o : ['detail'], prompt: $('hoSetP').value.trim(), lay: getSet().lay }); close(); toast('已儲存講義設定'); };
       if ($('hoDl')) $('hoDl').onclick = function () { if (window.__hnqDl) window.__hnqDl(lastPdf.name, lastPdf.blob); };
     };
-    return { open: open, settings: settings, running: function () { return running; }, _layout: layout, _clean: clean, _mark: fromMark, _preview: preview, LAYS: LAYS, usage: function () { try { return JSON.parse(localStorage.getItem('nt_ho_use') || '[]'); } catch (e) { return []; } } };
+    return { open: open, settings: settings, running: function () { return running; }, _layout: layout, _clean: clean, lessons: lessons, lessonText: lessonText, _mark: fromMark, _preview: preview, LAYS: LAYS, usage: function () { try { return JSON.parse(localStorage.getItem('nt_ho_use') || '[]'); } catch (e) { return []; } } };
   })();
 
 
@@ -1075,7 +1098,7 @@
     var draw = function (head, list) {
       host = { head: head, list: list };
       var k = kind(), nm = name();
-      head.innerHTML = '<b>裝置資料夾</b><span>' + (nm ? esc(nm) + (files ? '・' + files.length + ' 個檔案' : '') : '還沒選資料夾') + '</span>';
+      head.innerHTML = (window.__ntMerge ? window.__ntMerge.back : '') + '<b>裝置資料夾</b><span>' + (nm ? esc(nm) + (files ? '・' + files.length + ' 個檔案' : '') : '還沒選資料夾') + '</span>';
       var h = '';
       if (!nm) {
         h = '<div class="dvHero"><div class="dvArt" aria-hidden="true">' + ART.folder + '</div><h3>選一個平板上的資料夾</h3><p>把上課紀錄、講義、考試範圍放在這個資料夾，App 隨時拿來用：加入筆記、一鍵生成講義。生成的講義 PDF 和筆記備份也會存回這裡。</p>' +
@@ -1104,7 +1127,7 @@
       if (nm && !files && !msg) refresh();
     };
     if (kind() === 'fsa') loadH();
-    return { kind: kind, has: has, name: name, pick: choose, list: list, read: read, write: write, draw: draw, autoBackup: autoBackup, count: function () { return files ? files.length : ''; }, files: function () { return files; } };
+    return { kind: kind, has: has, name: name, pick: choose, list: list, read: read, write: write, draw: draw, autoBackup: autoBackup, backup: backup, count: function () { return files ? files.length : ''; }, files: function () { return files; } };
   })();
 
   /* ================= 讓人知道有這些功能：第一次打開檔案頁的三步導覽（更多 → 使用說明 可以再看） ================= */
@@ -1116,6 +1139,7 @@
   var Tour = (function () {
     var STEPS = [
       { art: 'imp', h: '匯入檔案', p: 'PDF、照片放進來就變成筆記本，每一頁都可以直接寫。', where: '右上「更多」→「匯入講義」' },
+      window.__ntMerge ? { art: 'folder', h: '備份一次就好', p: '選一個平板資料夾或連雲端硬碟，之後會自動備份。', where: '左邊「備份與同步」' } :
       { art: 'folder', h: '選一個資料夾', p: '平板上的資料夾裡放講義、上課紀錄，App 隨時拿來用；講義和筆記備份也存回去。資料都在你自己的裝置上。', where: '左邊「裝置資料夾」' },
       { art: 'ho', h: '一鍵生成講義', p: '挑你的程度和資料，AI 寫一份從你的程度一階一階往上的講義，有題目、有詳解。', where: '右上「一鍵生成講義」' }
     ];

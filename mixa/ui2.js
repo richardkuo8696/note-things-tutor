@@ -24,7 +24,8 @@
     if (end && end.parentElement && end.parentElement !== s) end.parentElement.before(l); else s.appendChild(l);
   };
   setTimeout(addToggle, 1200);
-  if (off) return;
+  /* 關掉時深淺色還是要跟外框一致（不然外框是淺色、學習頁停在深色） */
+  if (off) { window.__ntLook = P => { try { P && window.__ntTheme && window.__ntTheme(P.dark ? 'dark' : 'light'); } catch (e) {} }; try { const P = parent !== window && parent.__v5PalNow && parent.__v5PalNow(); if (P) window.__ntLook(P); } catch (e) {} return; }
   B.classList.add('ui2');
   /* 設定簡化（12/20 夜）：登入以下全是少用的進階項目（中轉網址、回音消除、對話記錄、安裝成 App、模型、效能記錄、清除記錄…），
      一大串攤開看不懂 → 收進一個「進階」摺疊，元素原封不動搬進去（id 不變，儲存照常） */
@@ -83,7 +84,7 @@
     'html body.ui2 #rail button:hover .ic{transform:scale(1.12);transition:transform .25s ' + SP + '}',
     /* ---------- 右側工具列：沒筆跡時收起橡皮擦和清除 ---------- */
     `html body.ui2 #inkBar button:is([data-t=eraser],[data-t=clear]){transition:max-height .35s ${EZ},margin .35s ${EZ},opacity .25s ease,transform .35s ${SP}!important;max-height:52px;overflow:hidden}`,
-    'html body.ui2 #inkBar:has(button[data-t=clear]:disabled):not(:has(button[data-t=eraser].act)) button:is([data-t=eraser],[data-t=clear]){max-height:0!important;margin:0!important;opacity:0!important;transform:scale(.4)!important;pointer-events:none}',
+    'html body.ui2 #inkBar:has(button[data-t=clear]:disabled):not(:has(button[data-t=eraser].act)) button[data-t=eraser],html body.ui2 #inkBar:has(button[data-t=clear]:disabled):not(:has(button[data-t=eraser].act)) button[data-t=clear]{max-height:0!important;margin:0!important;opacity:0!important;transform:scale(.4)!important;pointer-events:none}',
     /* ---------- 設定：說明小字收起來，點到那一項才展開 ---------- */
     'html body.ui2 #settings #buildV{display:none!important}',
     /* 說明小字展開：高度目標貼近實際字高（以前 120px，大半時間花在看不到的高度上 → 一下就彈出來），變慢、透明度晚一點才淡入，滑鼠掃過不會閃 */
@@ -118,6 +119,8 @@
     '@keyframes u2Drawer{from{filter:opacity(0);translate:0 16px;scale:.9}60%{filter:opacity(1)}to{filter:none;translate:0 0;scale:1}}',
     /* App 外框裡：風格統一在筆記設定調，學習頁左欄的主題鍵收掉；自訂風格的底色、首頁光暈、強調色 */
     'html.u2shell body.ui2 #rail button[title=主題]{display:none!important}',
+    /* 自訂顏色沒有 skin.js 那份風格表：選單、設定、麥克風要跟著他選的紙色和重點色，不要灰黑或死白 */
+    'html[data-u2look=custom] body.ui2[data-theme]{--pane:var(--u2s1)!important;--surf:var(--u2s1)!important;--railbg:var(--u2s1)!important;--ctl-bg:var(--u2s2)!important;--ctl-bg-h:var(--u2s1)!important;--line:var(--u2hair)!important;--ink:var(--u2ink)!important;--c-ink:var(--u2ink)!important;--mut:color-mix(in srgb,var(--u2ink) 72%,var(--u2s1))!important;--accent:var(--u2acc)!important;--on-accent:var(--u2on)!important}' +
     'html[data-u2look] body.ui2{background:var(--u2bg)!important}html[data-u2look] body.ui2 #idle{background:transparent!important}',
     'html[data-u2look] #u2Aur i:nth-child(1){background:radial-gradient(closest-side,var(--u2c1),transparent)!important}html[data-u2look] #u2Aur i:nth-child(2){background:radial-gradient(closest-side,var(--u2c2),transparent)!important}html[data-u2look] #u2Aur i:nth-child(3){background:radial-gradient(closest-side,var(--u2c3),transparent)!important}',
     'html[data-u2look] body.ui2 #idle h1::after,html[data-u2look] body.ui2 .ntTitle::after{background:var(--u2acc)!important}',
@@ -132,7 +135,7 @@
     'html body.ux.ui2:is([data-ux=conn],[data-ux=listen],[data-ux=think],[data-ux=speak]) #vbtn#vbtn#vbtn.uxHov{box-shadow:0 0 0 7px color-mix(in srgb,var(--accent) 16%,transparent),0 10px 26px color-mix(in srgb,var(--accent) 40%,transparent)!important}',
     'html body.ux.ui2[data-ux=conn] #vbtn#vbtn#vbtn .uxR{background:conic-gradient(from var(--uxA),var(--accent) 0 22%,transparent 30% 50%,var(--accent) 50% 72%,transparent 80%)}',
     /* 外框把學習頁藏起來（在寫筆記、看檔案）時暫停所有常駐動畫；上課中不停，免得回來時狀態不同步 */
-    'html.u2off body:not(.live) *,html.u2off body:not(.live) *::before,html.u2off body:not(.live) *::after{animation-play-state:paused!important}',
+    'html.u2pz *,html.u2pz *::before,html.u2pz *::after{animation-play-state:paused!important}',
     /* 設定「雲端空間」的勾選框被設定頁通用 input 規則撐成 364×44 的大黑框、字掉到下一行：改回跟其他勾選一樣 18px、同一行 */
     'html :is(#settings,#shSet) .mxCloudBlk label{display:flex!important;align-items:center;gap:8px;margin:8px 0!important;font-size:14px}',
     'html :is(#settings,#shSet) .mxCloudBlk input[type=checkbox]{width:18px!important;height:18px!important;min-width:0!important;flex:none;margin:0 2px 0 0!important;padding:0!important;accent-color:var(--ink,#111)}',
@@ -200,6 +203,7 @@
     if (base) { delete H.dataset.u2look; ['--u2bg', '--u2acc', '--u2c1', '--u2c2', '--u2c3'].forEach(k => R.removeProperty(k)); return; }
     H.dataset.u2look = P.id;
     R.setProperty('--u2bg', P.bg); R.setProperty('--u2acc', P.g2);
+    ['s1', 's2', 'ink', 'mut', 'on'].forEach(k => R.setProperty('--u2' + k, P[k])); R.setProperty('--u2hair', P.dark ? 'rgba(255,255,255,.1)' : hex(P.ink, .12));   /* 自訂風格用，見下面 u2look=custom */
     R.setProperty('--u2c1', hex(P.g1, P.dark ? .2 : .24)); R.setProperty('--u2c2', hex(P.g2, P.dark ? .16 : .2)); R.setProperty('--u2c3', hex(P.ink, P.dark ? .07 : .06));
   };
   /* 分鏡舞台跟著風格（12/20 Richard 截圖：米色風格上課時舞台還是一大塊白）。
