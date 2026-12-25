@@ -1,0 +1,130 @@
+微積分|老師我想知道為什麼曲線在最高點的時候斜率會是零|tangent
+微積分|那個逼近某個數但是不等於它到底是什麼意思|limit
+微積分|把一塊面積切成很多小長方形再加起來|integral
+微積分|繞著 x 軸轉一圈的體積怎麼算|revolution,washer_method,shell_method
+微積分|用多項式去逼近 sin x|taylor
+微積分|梯子往下滑的那種題目，兩個變數都在變|related_rates
+微積分|在限制條件下找最大值|lagrange
+微積分|這個無窮級數到底會不會收斂|series,harmonic_series
+微積分|r 等於 2 cos theta 的圖長怎樣|polar
+微積分|平均變化率跟某一點的瞬時變化率會一樣嗎，均值定理|mvt
+微積分|二重積分到底在算什麼|doubleint
+微積分|力沿著一條彎彎的路徑做功要怎麼算|line_integral
+微積分|dy/dx 等於 x 減 y 這種方程式的解長怎樣|slopefield
+微積分|方波可以用很多 sin 疊出來|fourier
+線性代數|矩陣乘上一個向量會把它變到哪裡|lintrans
+線性代數|用高斯消去法解三元一次方程組|rref
+線性代數|行列式沿著第一列展開|cofactor
+線性代數|特徵向量是什麼意思|lintrans
+線性代數|兩個矩陣怎麼相乘|matrix_multiply
+線性代數|向量投影到另一個向量上|vectors
+線性代數|怎麼把一組向量變成互相垂直的|gramschmidt
+線性代數|找一條最靠近所有點的直線|lsq,scatter
+機率|檢查呈陽性，真的生病的機率是多少|bayes
+機率|丟十次硬幣剛好六次正面|dist,coin
+機率|鐘形曲線左右一個標準差佔多少|dist
+機率|第一次抽到紅球不放回，第二次又抽到紅球|ptree
+機率|p 值小於 0.05 是什麼意思|hypothesis_test
+物理|丟一顆球出去，幾度會最遠|projectile
+物理|木塊放在斜坡上會不會滑下來|incline
+物理|兩台車撞在一起黏住之後速度多少|collision
+物理|雲霄飛車在最高點的動能跟位能|energycons
+物理|彈簧上掛一個東西一直上下晃|shm
+物理|船為什麼會浮在水上|buoyancy
+物理|飛機的機翼上面空氣流得比較快|bernoulli
+物理|行星離太陽近的時候跑比較快|kepler
+物理|救護車開過去聲音變低|doppler
+物理|筷子插在水裡看起來斷掉|snell
+物理|兩個狹縫後面為什麼會有一條一條的亮紋|interference
+物理|凸透鏡成像，東西放在兩倍焦距外|optics
+物理|光照在金屬上會打出電子|photoelectric
+物理|氣體壓縮體積變小壓力變大|gas
+物理|冰加熱變成水再變成水蒸氣溫度怎麼變|heating
+物理|放射性元素過了一段時間剩一半|decay
+物理|兩個人用滑輪掛著不同重量的東西|atwood,pulley
+物理|坐在旋轉的東西上為什麼會被往外甩|circular
+電磁學|正電荷跟負電荷周圍的力線|field
+電磁學|磁鐵插進線圈為什麼會有電|induction
+電磁學|用一個球面把電荷包起來算電場|gauss
+電磁學|帶電粒子在磁場裡會轉圈|lorentz
+電磁學|兩片平行板中間充電|capacitor
+電磁學|長直導線周圍的磁場|bfield,ampere
+電路學|繞一圈電壓加起來是零|kvl
+電路學|把複雜的電路換成一個電壓源加一個電阻|thevenin
+電路學|電容充電電壓慢慢上升|rc_charging
+電路學|兩顆電阻並聯總電阻多少|parallel_circuit
+電路學|用節點電壓法算這題|nodal,dcsolve
+電路學|一次只留一個電源再加起來|superposition
+電路學|電感電容電阻串在一起會共振|rlc
+電路學|三相電源星形跟三角形|threephase,deltay
+電路學|功率因數太低要加電容改善|powerfactor
+電子學|二極體順向偏壓跟逆向偏壓差在哪|diode_curve,pn_junction
+電子學|把交流電變成直流電|rectifier
+電子學|電晶體的工作點要怎麼找|bjtbias,load_line
+電子學|MOSFET 什麼時候會進入飽和區|mosfet
+電子學|運算放大器反相放大的倍數|opgain
+電子學|用兩顆電晶體複製電流|current_mirror
+電子學|把超過某個電壓的波形切掉|clipper
+數位邏輯|卡諾圖怎麼圈|kmap
+數位邏輯|JK 正反器輸出什麼時候會變|flipflop,timing
+數位邏輯|兩個一位元加起來還要考慮進位|full_adder,half_adder
+數位邏輯|八個輸入選一個輸出|mux
+數位邏輯|把 AND 跟 NOT 換成 OR 的那個定律|demorgan
+數位邏輯|設計一個偵測 101 的狀態機|fsm
+計概|十進位 45 換成二進位|baseconv
+計概|負數在電腦裡面怎麼存|twos
+計概|二元樹左右高度不平衡要旋轉|avl
+計概|快速排序的分割過程|sort
+計概|在排好的資料裡每次砍一半找|bsearch
+計概|找兩個城市之間最短路徑|graphalgo
+計概|函式自己呼叫自己|recursion
+計概|先進後出跟先進先出|ds
+計概|出現越多次的字母編碼越短|huffman
+計概|記憶體位址跟指標的關係|pointer
+計概|三向交握是怎麼連線的|handshake
+計概|網路七層|osi
+計概|類神經網路怎麼學習|neural_network
+計概|小偷背包裝得下多少東西|knapsack
+自動控制|這個系統的步階響應會不會過衝|step
+自動控制|增益邊限跟相位邊限怎麼看|bode,nyquist
+自動控制|K 變大的時候極點會往哪裡跑|rootlocus
+自動控制|用羅斯表判斷穩定|routh
+自動控制|比例積分微分控制器各自做什麼|pid
+化學|碳的電子怎麼排|atom
+化學|水分子為什麼是彎的|molecule
+化學|雙氧水分解催化劑加快反應|kinetics,profile
+化學|哪個反應物先用完|limiting
+化學|加壓之後平衡會往哪邊跑|equilibrium
+化學|用氫氧化鈉滴定鹽酸|titration
+化學|鋅銅電池電子往哪邊流|galvanic
+化學|平衡化學方程式|rxn
+化學|醋的酸鹼值是多少|phscale
+材料|鋼棒拉到斷掉的曲線|stress_strain
+機械|一根樑中間放重物，剪力跟彎矩|beam
+機械|橋的桁架每根桿子受力|truss
+生物|心臟怎麼把血打到全身|heart
+生物|豌豆高的跟矮的雜交|punnett
+生物|DNA 轉錄成 RNA|dna
+生物|細胞分裂的過程|mitosis
+生物|老鷹吃蛇蛇吃老鼠|food_web
+地科|為什麼有夏天跟冬天|seasons
+地科|月亮為什麼有時候圓有時候缺|moonphase
+地科|日食是怎麼發生的|eclipse
+地科|板塊碰撞形成高山|plate_boundary
+歷史|唐朝宋朝元朝的先後順序|dynasty_timeline
+地理|台灣的位置在哪裡|map,globe
+地理|少子化的人口結構|population_pyramid
+國文|這首絕句的平仄|pingze,poem
+國文|這句話用了什麼修辭|rhetoric
+國文|這句文言文幫我翻成白話|classical_translation
+英文|這個句子的主詞動詞受詞|sentence
+英文|現在完成式什麼時候用|tense
+英文|which 跟 that 引導的子句|relative_clause,clause
+英文|如果我是你我就會去，這種假設語氣|conditional
+經濟|颱風過後菜價為什麼會漲|market
+經濟|存十萬利率百分之二複利十年|interest
+經濟|兩個廠商要不要降價的策略|payoff_matrix
+會計|借方貸方怎麼記|t_account
+美術|畫一顆球的明暗|shading
+美術|房子往遠處越來越小要怎麼畫|perspective
+音樂|C 大調的音階在鋼琴哪裡|piano,music

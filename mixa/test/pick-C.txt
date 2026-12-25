@@ -1,0 +1,102 @@
+微積分|我想複習一下極限的那個 epsilon delta|limit
+微積分|連鎖律我一直搞不懂裡面外面|tangent
+微積分|求函數的最大最小值要先做什麼|tangent,lagrange
+微積分|瑕積分上限是無限大要怎麼處理|integral
+微積分|收斂半徑怎麼求|series,taylor
+微積分|用極座標算愛心圖形的面積|polar
+微積分|微分方程用分離變數法|slopefield
+微積分|梯度為什麼跟等高線垂直|contour
+微積分|甜甜圈的體積|revolution,washer_method,shell_method
+微積分|在馬鞍上面那個點是最高還是最低|surface,contour
+微積分|把週期訊號拆成一堆正弦波|fourier
+微積分|兩個偏微分相等就表示走哪條路都一樣|line_integral,contour,vector_field,greens_theorem
+線代|為什麼行列式等於零就沒有反矩陣|lintrans,cofactor
+線代|旋轉矩陣怎麼來的|lintrans
+線代|內積等於零代表什麼|vectors
+線代|矩陣的秩是什麼|null_space,rref
+線代|最小平方法的公式怎麼推|lsq
+機率|條件機率跟獨立事件差在哪|ptree,bayes
+機率|常態分佈的面積怎麼查|dist
+機率|一百個人抽樣推估全台灣的支持率|confidence_interval
+機率|賭博玩久了為什麼一定輸|lln
+機率|公車平均十分鐘來一班等超過二十分鐘的機率|dist
+物理|牛頓第三定律馬拉車|forces
+物理|電梯往下加速的時候體重計變輕|forces,motion
+物理|摩天輪最低點座椅給你的力|circular
+物理|兩個溜冰的人互相推開|collision
+物理|水平丟出去的石頭跟直接放開誰先落地|projectile,motion
+物理|花式溜冰手收起來就轉更快|rolling,circular,gyroscope,parallel_axis_theorem
+物理|水壩底部為什麼要做比較厚|buoyancy,pipe_flow
+物理|保溫瓶為什麼不會散熱|heating,heat_equation
+物理|空氣柱共鳴的長度|standing
+物理|油膜在馬路上有彩色|interference
+物理|CD 片反光變彩色|single_slit,interference
+物理|凹面鏡化妝鏡|optics
+物理|海市蜃樓|snell
+物理|卡諾熱機的效率|pvcycle
+物理|碳十四怎麼測年代|decay
+物理|電子像波一樣有波長|photoelectric,interference,single_slit,tunneling,infinite_square_well,levels,uncertainty_principle
+物理|雙生子哪個比較老|relativity
+電磁學|避雷針為什麼是尖的|field
+電磁學|電容裡面塞塑膠片以後電容值|dielectric,capacitor
+電磁學|螺線管裡面的磁場|ampere,bfield
+電磁學|兩條平行電線會互相吸|bfield,ampere,lorentz
+電磁學|冷次定律方向怎麼判斷|induction
+電磁學|傳輸線阻抗不匹配會反射|tline
+電路學|克希荷夫電流定律|nodal,kvl,dcsolve
+電路學|諾頓等效|thevenin
+電路學|最大功率轉移|thevenin
+電路學|RL 電路打開開關以後的電流|rc_charging,rlc
+電路學|複數阻抗怎麼算|phasor,rlc
+電路學|電表接錯會燒掉嗎|multimeter
+電子學|共射極放大器的增益|bjtbias,load_line,bjt_curves
+電子學|橋式整流後面加電容漣波|rectifier
+電子學|NMOS 的閾值電壓|mosfet,mos_capacitor
+電子學|反相加法器用 OPA 怎麼做|opgain
+電子學|CMOS 反相器的轉移曲線|inverter
+電子學|LED 要串多大的電阻|diode_curve,circuit,voltage_divider
+電子學|取樣頻率不夠會怎樣|sampling
+數位邏輯|布林代數化簡|kmap,logic,demorgan
+數位邏輯|D 型正反器跟閂鎖|flipflop
+數位邏輯|漣波計數器|counter
+數位邏輯|三對八解碼器|decoder
+數位邏輯|競爭冒險|timing,kmap
+數位邏輯|紅綠燈控制器設計|fsm
+計概|十六進位 FF 是多少|baseconv
+計概|快取記憶體的命中率|cpu,memory_hierarchy
+計概|鏈結串列插入一個節點|ds,doubly_linked_list
+計概|廣度優先搜尋|graphalgo,tree
+計概|雜湊表碰撞怎麼辦|ds
+計概|合併排序|sort
+計概|費氏數列用遞迴很慢|recursion
+計概|兩個 DNA 序列有多像|lcs
+計概|堆積排序的堆|sort,ds,tree
+計概|HTTPS 為什麼安全|encryption
+計概|決策樹怎麼決定先問哪個|decision_tree
+計概|RSA|encryption
+自控|阻尼比跟超越量|step
+自控|二階系統的響應|step
+自控|狀態回授|blockdiag
+自控|轉移函數怎麼從方塊圖化簡|blockdiag
+化學|氧化還原半反應|galvanic,electrolysis,rxn
+化學|八隅體規則|molecule,chem,atom
+化學|混成軌域 sp3|orbitals,molecule
+化學|勒沙特列原理|equilibrium
+化學|緩衝溶液|titration,phscale
+化學|莫耳數換算|rxn,limiting
+化學|苯環|chem,molecule
+材料|相圖的共晶點|phase
+機械|凸輪連桿機構|four_bar
+生物|減數分裂跟有絲分裂差在哪|mitosis
+生物|胰島素怎麼降低血糖|enzyme,immune_response,synapse,digestion
+生物|ABO 血型遺傳|punnett
+地科|為什麼南半球季節相反|seasons
+地科|聖嬰現象|wind_belts,climograph,map
+歷史|明治維新的影響|historical_cause,timeline
+國文|水調歌頭賞析|poem
+國文|通假字|tongjia
+英文|假設語氣與過去事實相反|conditional
+英文|字根 bio|morph
+經濟|彈性大的東西漲價收入會變少|market
+經濟|比較利益|ppf
+美術|兩點透視|perspective

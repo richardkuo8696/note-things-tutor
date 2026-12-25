@@ -1,0 +1,130 @@
+微積分|分母越來越靠近零的時候整個會變多大|limit
+微積分|怎麼知道函數在哪裡一直往上爬哪裡往下掉|tangent
+微積分|從 0 到 3 曲線下面那塊有多大|integral
+微積分|一片一片的圓盤疊成一顆球|revolution
+微積分|分數很複雜要拆成兩個簡單的分數再積分|partialfrac
+微積分|地形圖上往哪個方向走最陡|contour
+微積分|用切線一直猜一直猜找方程式的根|newton
+微積分|氣球越吹越大，半徑增加的速度|related_rates
+微積分|一直加一半、再一半、再一半會不會到無限大|series
+微積分|風在每個地方吹的方向跟強度都不同|vector_field
+線性代數|把整個平面轉九十度再拉長|lintrans
+線性代數|兩支箭頭加起來|vectors
+線性代數|三條方程式列成表格一步步消掉變數|rref
+線性代數|這幾個向量是不是有一個是多餘的|linear_independence
+線性代數|實驗數據點用直線去配|lsq,scatter
+機率|擲兩顆骰子點數和是七|dice
+機率|丟越多次平均越接近一半|lln
+機率|考試成績大部分集中在中間|dist
+機率|明天下雨的機率只跟今天有關|markov_chain,ptree
+機率|身高跟體重有沒有關係|scatter
+物理|大砲打出去的砲彈飛行路線|projectile
+物理|推箱子推不動是因為什麼力|forces,friction
+物理|翹翹板兩邊要怎麼平衡|lever
+物理|撞球打到另一顆球停住了|collision
+物理|從高處放開小球落地速度|motion,energycons
+物理|盪鞦韆來回一次多久|shm
+物理|輪胎在地上滾沒有滑|rolling
+物理|大齒輪帶小齒輪誰轉得快|gears
+物理|水管變細水流變快|pipe_flow,bernoulli
+物理|鐵塊會沉木頭會浮|buoyancy
+物理|繩子兩端固定抖動出現不動的點|standing
+物理|白光通過三角玻璃變成七種顏色|prism
+物理|近視要戴哪一種鏡片|optics,eye
+物理|從水裡往上看超過某個角度光出不去|snell
+物理|太陽眼鏡為什麼可以擋反光|polarization
+物理|火箭上的時鐘走比較慢|relativity
+物理|原子裡面電子跳下來會發光|levels
+物理|汽車引擎吸氣壓縮爆炸排氣|pvcycle,engine
+電磁學|發電機是怎麼發電的|induction
+電磁學|兩顆帶電的球互相排斥|field
+電磁學|馬達為什麼會轉|motor,lorentz
+電磁學|電磁波是怎麼往前傳的|emwave
+電路學|兩個電阻串聯每個分到多少伏特|voltage_divider
+電路學|手機充電器裡面怎麼把 110 伏變小|transformer
+電路學|關掉開關以後電容慢慢放電|rc_charging
+電路學|交流電的電壓電流差了 90 度|phasor
+電路學|四個電阻接成菱形中間接電表|wheatstone
+電子學|P 型跟 N 型半導體接在一起|pn_junction
+電子學|穩壓用的二極體|zener
+電子學|收音機怎麼把聲音放到電波上|am_modulation,fm_modulation
+電子學|把聲音變成 0 跟 1 的數位訊號|adc,sampling
+電子學|電晶體放大訊號的條件|bjtbias,load_line,bjt_curves
+電子學|示波器上的波形怎麼讀|scope
+數位邏輯|把所有輸入可能列成一張表|truth_table
+數位邏輯|從 0 數到 9 再歸零的電路|counter
+數位邏輯|數字顯示器每一段怎麼亮|seven_segment
+數位邏輯|資料一格一格往右推|shift_register
+計概|小數點的數字在電腦怎麼表示|ieee754
+計概|一直比較相鄰兩個然後交換|sort
+計概|排隊買票那種資料結構|ds
+計概|一個一個走過樹的節點|tree
+計概|三根柱子搬圓盤|hanoi
+計概|程式跑多久跟資料量的關係|big_o
+計概|很多程式輪流用 CPU|cpu_scheduling
+計概|記憶體滿了要把誰踢出去|page_replacement
+計概|IP 位址怎麼切成小網段|subnet
+計概|每個字母往後移三格的密碼|caesar
+計概|兩張資料表用學號合起來|join
+計概|CPU 一次做好幾個指令的不同階段|pipeline
+計概|模型猜對幾個猜錯幾個的表|confusion_matrix
+計概|同時兩個程式搶同一個變數|semaphore
+自動控制|冷氣溫度到了自己會停|blockdiag,open_loop,pid
+自動控制|不同頻率放大多少的圖|bode
+自動控制|極點在左半邊還是右半邊|pole_zero_plot
+化學|鈉跟氯怎麼結合在一起|atom,molecule,chem
+化學|越往右越會搶電子|periodic
+化學|溫度高反應比較快|kinetics
+化學|放熱反應的能量圖|profile
+化學|電鍍是怎麼做的|electrolysis
+化學|檸檬汁是酸還是鹼|phscale
+化學|水在不同壓力溫度下是冰還是水|phase
+化學|蒸餾塔要幾層|mccabe
+化學|鹽巴的晶體長怎樣|crystal
+化學|不同金屬燒起來顏色不同|flame_test
+化學|為什麼水的沸點特別高|intermolecular_forces
+機械|懸在牆外的陽台會彎多少|cantilever,beam
+機械|某個角度切下去的應力最大|mohr_circle
+生物|肺泡怎麼交換氧氣|lungs
+生物|吃下去的東西怎麼被消化|digestion
+生物|植物怎麼用陽光做養分|photosynthesis
+生物|神經怎麼傳訊號|neuron,action_potential,synapse
+生物|打疫苗身體會記得病毒|immune_response,virus
+生物|腎臟怎麼過濾血液|kidney,nephron
+地科|海水每天漲退兩次|tide
+地科|地底下一層一層是什麼|earthlayers
+地科|颱風的結構|typhoon
+地科|水蒸發變成雲再下雨|water_cycle
+地科|星星最後會變成什麼|starlife
+地科|地震是哪一邊往上哪一邊往下|fault,reverse_fault
+地理|一公分代表實際多少公里|map_scale
+地理|每個月的溫度跟雨量圖|climograph
+地理|山的高低用一圈一圈的線表示|topographic_map
+歷史|第一次世界大戰為什麼會爆發|historical_cause
+歷史|清朝末年發生哪些大事的順序|timeline,dynasty_timeline
+國文|這首七言律詩在講什麼|poem
+國文|象形跟形聲差在哪|six_writings
+國文|之乎者也這個字在這裡什麼意思|gloss,classical_translation
+英文|過去式跟過去完成式差在哪|tense
+英文|這個單字拆開來每個部分的意思|morph
+英文|in on at 要用哪一個|preposition
+英文|把主動改成被動|passive
+英文|他說他很累要怎麼轉述|reported_speech
+英文|go 的過去式不規則|irregular_verbs
+經濟|政府加稅買賣的量會變少|market
+經濟|景氣好跟不好一直輪流|business_cycle
+經濟|只能生產槍或奶油要怎麼選|ppf
+經濟|現在投資一百萬以後每年賺二十萬划不划算|npv
+會計|資產等於負債加業主權益|balance_sheet
+美術|人的頭跟身體比例|proportion
+美術|哪些顏色放在一起很搭|colorwheel
+美術|用線條交叉畫出陰影|hatching,shading
+音樂|四分音符跟八分音符|rhythm,music
+音樂|Do Mi Sol 一起彈|chord
+數學|兩邊長三跟四斜邊多少|triangle
+數學|橢圓的兩個焦點|conic
+數學|每次都加三的數列|sequence
+數學|x 大於 2 而且小於 5 畫在線上|inequality,numline
+數學|圓柱跟圓錐體積差幾倍|solid
+數學|三分之一加四分之一|fraction
+數學|i 的平方是負一|complex
