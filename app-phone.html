@@ -394,7 +394,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1225.1826）
+/* Note Things Beta：三段式語音轉接層（build 1225.1834）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -22299,7 +22299,8 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   /* ---------- 手勢：線和語音鍵共用 ---------- */
   const FAR = 52, HOLD = 380; let g = null, doneAt = -1e9, upX = 0, upY = 0, upSrc = '', mic0 = false, micT = 0;
   /* 誤觸：筆正在寫（學習頁或並排的筆記）和寫完 1.5 秒內，線讓開給筆，靠上來的手掌也不算；一大片的接觸是手掌，不是手指 */
-  let penAt = -1e9, penTm = 0; const writing = () => performance.now() - penAt < 1500, palm = e => e.pointerType === 'touch' && Math.max(e.width || 0, e.height || 0) > 84;
+  const PALM = /NoteThingsIOS/.test(navigator.userAgent) ? 50 : 84;   /* iPad 外殼把接觸面乘過 .38（ios/App/pencil.js），界線要跟著小；兩個數字都是估的，寧可漏擋手掌也不要擋到手指 */
+  let penAt = -1e9, penTm = 0; const writing = () => performance.now() - penAt < 1500, palm = e => e.pointerType === 'touch' && Math.max(e.width || 0, e.height || 0) > PALM;
   const penSee = e => { if (e.pointerType !== 'pen' || !e.buttons || (e.target.closest && e.target.closest('#lnHit,#lnKy,button,input,textarea'))) return; if (writing() && performance.now() - penAt < 200) return; penAt = performance.now(); hit.style.pointerEvents = 'none'; clearTimeout(penTm); penTm = setTimeout(penOff, 1500);
     if (g) { const own = g.h && g.own && heardAt <= hs; drop(); if (own && V.held()) V.goOn(); } };   /* 手掌先靠到線、筆才落下：剛才那個按住不算 */
   const penOff = () => { if (writing()) { penTm = setTimeout(penOff, 300); return; } hit.style.pointerEvents = ''; };
