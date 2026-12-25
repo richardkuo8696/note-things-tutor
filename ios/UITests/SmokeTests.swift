@@ -191,7 +191,7 @@ final class SmokeTests: XCTestCase {
         const L = E.doc.pages.flatMap(p => p.strokes).slice(N.__n), S = N.__ntPenStat, B = E.host.getBoundingClientRect(), k = E.r.dpr;
         const ink = q => { const d = E.r.ictx.getImageData(Math.round((q[0] - B.left) * k) - 6, Math.round((q[1] - B.top) * k) - 6, 13, 13).data; let m = 0; for (let i = 3; i < d.length; i += 4) m = Math.max(m, d[i]); return m; };
         const holes = (S.log || []).map(s => s.filter(q => ink(q) < 100).length);
-        return JSON.stringify({ got: N.__down, saved: L.length, native: S.native, cancelled: S.cancelled, missing: S.missing, head: S.head, tail: S.tail, real: N.__down - (S.sent || 0), dup: S.missing - Math.max(0, S.native - (N.__down - (S.sent || 0))), holes, bad: holes.filter(h => h > 2).length });
+        return JSON.stringify({ got: N.__down, saved: L.length, native: S.native, cancelled: S.cancelled, missing: S.missing, head: S.head, tail: S.tail, unhold: S.unhold || 0, real: N.__down - (S.sent || 0), dup: S.missing - Math.max(0, S.native - (N.__down - (S.sent || 0))), holes, bad: holes.filter(h => h > 2).length });
         """
         // 每筆 0.07 秒、間隔 0.05 秒，連續 24 筆，做兩輪
         for round in 0..<2 {
@@ -236,7 +236,7 @@ final class SmokeTests: XCTestCase {
         const s = T.__ntVoice.st(), t = T.__triLive, o = { held: s.held, frozen: !!(t && t.held), ux: T.document.body.dataset.ux, live: T.document.body.classList.contains('live'), said: T.__said, tts: T.__tts, gum: T.__gum, sel: String(T.getSelection()), ev: T.__ev.splice(0) };
         o.word = o.ev.some(e => /^click:lnK/.test(e)); return JSON.stringify(o);
         """
-        let speaking = T + "for (let i = 0; i < 80 && T.document.body.dataset.ux !== 'speak'; i++) await new Promise(r => setTimeout(r, 250)); await new Promise(r => setTimeout(r, 800));"
+        let speaking = T + "for (let i = 0; i < 80 && !(T.document.body.dataset.ux === 'speak' && T.__ntVoice.st().hit); i++) await new Promise(r => setTimeout(r, 250)); await new Promise(r => setTimeout(r, 800));"
 
         let a = try run(n, .portrait, js: """
         window.__v5Bridge(window).go('tutor');   // 上一個測試可能停在檔案頁

@@ -35,10 +35,20 @@
   addEventListener('pointerdown', function (e) {
     if (e.pointerType !== 'pen') return;
     if (contact && down && !syn) send(down.el, 'pointerup', down.id, down.at, 0);   /* 上一筆沒收到放開就又下筆：先補一個，不然引擎會把上一筆整個丟掉 */
-    down = { el: e.target, id: e.pointerId, at: [e.clientX, e.clientY, raw(e)] };
+    down = { el: e.target, id: e.pointerId, at: [e.clientX, e.clientY, raw(e)], x: e.clientX, y: e.clientY, t: e.timeStamp };
     contact = true; lo = 1; hi = 0; n = 0; see(e);
   }, true);
   addEventListener('pointermove', function (e) { if (contact && e.pointerType === 'pen') see(e); }, { capture: true, passive: true });
+  /* 停住 0.6 秒變橡皮擦：引擎是用「多久沒收到移動」判斷。網頁卡住時移動還在排隊，會誤以為筆停著，
+     結果那一筆沒寫出來，還把經過的筆跡擦掉 → 收到移動時看它真正發生的時間，0.6 秒內就動了的話換回寫字，前面的墨水接著畫 */
+  var early = window.PointerEvent && PointerEvent.prototype.getCoalescedEvents;
+  var unhold = function (e) {
+    if (e.pointerType !== 'pen' || !contact || syn || !down) return;
+    var E = window.__hnqEditor && __hnqEditor(), A = E && E.__arm; if (!A || !A.draft || E.mode !== 'erase') return;
+    if (!(early ? early.call(e) : []).concat(e).some(function (q) { return q.timeStamp - down.t < 600 && Math.hypot(q.clientX - down.x, q.clientY - down.y) > 6; })) return;
+    E.__arm = null; E.draft = A.draft; E.mode = 'draw'; E.__hE = 0; E.scene.cursor = null; E.lastErase = null; E.events.emit('hold', false); if (window.__ntPenStat) __ntPenStat.unhold = (__ntPenStat.unhold || 0) + 1;
+  };
+  addEventListener('pointermove', unhold, { capture: true, passive: true }); addEventListener('pointerup', unhold, true);
   var lift = function (e) {
     if (e.pointerType !== 'pen') return;
     if (contact && down && !syn && e.type === 'pointerup' && Math.hypot(e.clientX - down.at[0], e.clientY - down.at[1]) > 1) send(down.el, 'pointermove', down.id, [e.clientX, e.clientY, down.at[2]], 1);   /* 引擎不看放開的位置，快筆的尾巴會短一截 */

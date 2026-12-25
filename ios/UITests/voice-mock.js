@@ -53,7 +53,9 @@
     async speak(t) { if (!t) return; W.__tts++; for (let i = 0, n = Math.max(1, Math.round(t.length * 5)); i < n; i++) { this.say(Int16Array.from({ length: 2400 }, (_, k) => Math.round(Math.sin(k / 3.5) * 800)).buffer); await wait(15); } }   // 每個字 0.5 秒，比真的慢：雲端機器一來一回要幾秒，念太快會測到一半就講完
     close() { if (this.readyState > 1) return; this.readyState = 3; setTimeout(() => this.fire('close', new CloseEvent('close', { code: 1000 })), 0); }
   }
-  ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'].forEach((k, v) => { FakeSocket[k] = FakeSocket.prototype[k] = v; }); W.WebSocket = FakeSocket;
+  ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'].forEach((k, v) => { FakeSocket[k] = FakeSocket.prototype[k] = v; });
+  /* App 自己也有一層假連線；機器慢時這支會比它晚載入，不可以蓋掉它，只換掉真的要連出去的 */
+  const Before = W.WebSocket; W.WebSocket = new Proxy(FakeSocket, { construct: (F, [url, p]) => /qwen-relay/.test(String(url)) ? new F(url) : new Before(url, p) });
   /* 學生說了一句話 */
   W.__say = (text, end = true) => { if (asr) asr.ws.event('result-generated', asr.id, { output: { sentence: { text, sentence_end: end, end_time: end ? 1 : null } } }); return !!asr; };
 
