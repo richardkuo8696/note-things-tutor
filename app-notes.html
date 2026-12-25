@@ -3561,7 +3561,7 @@ document.addEventListener('click', function (e) {
   }
 
   /* 來源的鍵把東西吐出來、吸回去時跟著鼓一下 */
-  const bump = window.__ntBump = (e, delay) => { if (!e || !e.isConnected || !e.offsetWidth) return; const b = num(getComputedStyle(e).scale); if (b !== 1) return; e.animate([{ scale: '1 1' }, { scale: '1.13 1.08', offset: .28 }, { scale: '.96 .99', offset: .58 }, { scale: '1.01 1', offset: .8 }, { scale: '1 1' }], { duration: 420, delay: delay || 0, easing: 'ease-in-out' }); };
+  const bump = window.__ntBump = (e, delay) => { if (!e || !e.isConnected || !e.offsetWidth || document.documentElement.classList.contains('v15vt') /* 手機切換打字／語音時整塊已經在變形，再疊動畫會被擋下並丟錯 */) return; const b = num(getComputedStyle(e).scale); if (b !== 1) return; e.animate([{ scale: '1 1' }, { scale: '1.13 1.08', offset: .28 }, { scale: '.96 .99', offset: .58 }, { scale: '1.01 1', offset: .8 }, { scale: '1 1' }], { duration: 420, delay: delay || 0, easing: 'ease-in-out' }); };
 
   /* 選單從按的那顆鍵流出來，關掉時拉長、流回那顆鍵；裡面的列一個接一個。
      （列從 .06 開始淡入：筆記頁會把從 0 淡入改成從 0 放大） */
