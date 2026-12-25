@@ -37,12 +37,15 @@
     if (!ready()) throw new Error('還沒設定 Google 用戶端 ID');
     if (NAT) return natToken(interactive);
     if (inApp) throw new Error('App 裡不能登入 Google，請用瀏覽器開網頁版');
+    /* 12/25 Richard：按一鍵生成講義會閃出 Google 登入視窗，不到 0.1 秒又消失。根因：網頁的權杖約一小時就過期，Google 這套登入「安靜更新」（prompt:'none'）也一定會開一個視窗再關掉，
+       而讀雲端清單、上傳都會順手來更新。所以沒有按「連接」這類按鍵時，過期就直接說要再連一次，絕對不開視窗。App 外殼有原生授權，安靜更新真的不會跳畫面，照舊。 */
+    if (!interactive) throw Object.assign(new Error('雲端硬碟要再連一次'), { again: 1 });
     await loadGis();
     return new Promise((ok, no) => {
       tc = google.accounts.oauth2.initTokenClient({ client_id: CID, scope: SCOPE,
         callback: r => { if (r && r.access_token) { tok = r.access_token; exp = Date.now() + (+r.expires_in || 3600) * 1000; LS.set('mixa_gdrive', '1'); SS.set('mixa_gdrive_tok', JSON.stringify({ t: tok, exp })); ok(tok); } else no(new Error((r && r.error) || '沒有授權')); },
         error_callback: e => no(new Error(e && e.type === 'popup_closed' ? '登入視窗被關掉了' : e && e.type === 'popup_failed_to_open' ? '登入視窗被擋，請按「同步」再試' : '登入失敗')) });
-      tc.requestAccessToken({ prompt: interactive ? '' : 'none' });
+      tc.requestAccessToken({ prompt: '' });
     });
   }
   async function api(url, o = {}) {

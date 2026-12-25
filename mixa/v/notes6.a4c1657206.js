@@ -60,12 +60,15 @@
     var C = function () { var w = T(); return w && w.__mixCloud; };
     var D = function () { var w = T(); return w && w.__mixDrive; };
     var count = function () { return files ? files.length : ''; };
+    /* 使用者自己按的（備份、上傳、重新整理）：過期就在這一下重新連；自己打開頁面、背景做的事不可以跳 Google 視窗（drive.js token） */
+    var stale = function () { var d = D(); return !!(d && driveOn() && !d.native && d.live && !d.live()); };
+    var renew = async function () { if (stale()) await D().token(true); };
     var refresh = async function (quiet) {
       if (!D() || !C()) { msg = '學習頁還沒載入，等一下再試'; return redraw(); }
       if (!driveOn()) { files = null; msg = ''; return redraw(); }
       busy = true; if (!quiet) { msg = '讀取中…'; redraw(); }
       try { var L = await C().list(); files = (L.files || []).filter(function (f) { return f.path.indexOf('up/') === 0; }).sort(function (a, b) { return b.t - a.t; }); msg = ''; }
-      catch (e) { msg = e.message || String(e); }
+      catch (e) { msg = stale() ? '' : e.message || String(e); }
       busy = false; redraw();
     };
     var connect = async function () {
@@ -85,7 +88,7 @@
     var safeName = function (s) { return String(s || '檔案').replace(/[\\/:*?"<>|#%]/g, '_').slice(0, 80); };
     var upload = async function (fs, subj) {
       var c = C(); if (!c || !driveOn()) { toast('請先連接雲端硬碟'); return; }
-      var L = null; try { L = await c.list(); } catch (e) { toast(e.message || '雲端硬碟讀取失敗'); return; }
+      var L = null; try { await renew(); L = await c.list(); } catch (e) { toast(e.message || '雲端硬碟讀取失敗'); return; }
       var ok = 0;
       for (var i = 0; i < fs.length; i++) {
         var f = fs[i]; msg = '上傳 ' + (i + 1) + '／' + fs.length + '：' + f.name; redraw();
@@ -98,7 +101,7 @@
     var backup = async function (loud) {
       var c = C(); if (!c || !driveOn() || !window.__hnqBackup) { if (loud) toast('請先連接雲端硬碟'); return; }
       try {
-        if (loud) { msg = '正在備份筆記…'; redraw(); }
+        if (loud) { await renew(); msg = '正在備份筆記…'; redraw(); }
         var j = await window.__hnqBackup(); if (!j) throw new Error('筆記還沒準備好');
         await c.upload('study/筆記備份.json', new Blob([j], { type: 'application/json' }), 'application/json');
         localStorage.setItem('nt_cloud_bak', String(Date.now()));
@@ -127,7 +130,7 @@
       host = { head: head, list: list };
       var d = D(), on = driveOn();
       head.innerHTML = (window.__ntMerge ? window.__ntMerge.back : '') + '<b>雲端硬碟</b><span>' + (on ? esc((d && d.fname()) || 'Note Things') + (files ? '・' + files.length + ' 個檔案' : '') : '還沒連接') + '</span>';
-      var bar = '<div class="hoBar">' + (on
+      var bar = '<div class="hoBar">' + (on && stale() ? '<button type="button" class="nfBtn pri" data-c="go">' + IC.cloud + '<span>再連一次</span></button>' : '') + (on
         ? '<button type="button" class="nfBtn" data-c="up">' + IC.up + '<span>上傳檔案</span></button><button type="button" class="nfBtn" data-c="bak">' + IC.save + '<span>備份筆記</span></button><button type="button" class="nfBtn" data-c="ref">' + IC.sync + '<span>重新整理</span></button>' + (window.__ntMerge ? '<button type="button" class="nfBtn" data-c="mng">容量與清理</button>' : '') + '<button type="button" class="nfBtn" data-c="off">中斷連線</button>'
         : '<button type="button" class="nfBtn pri" data-c="go">' + IC.cloud + '<span>連接 Google 雲端硬碟（選用）</span></button>') + '</div>' +
         (msg ? '<p class="hoMsg">' + esc(msg) + '</p>' : '');
@@ -141,7 +144,7 @@
       list.onclick = function (e) {
         var b = e.target.closest('[data-c]');
         if (b) { var k = b.dataset.c;
-          if (k === 'go') connect(); else if (k === 'mng') window.__ntMerge.toLearn(function (w) { w.__mixCloud.open(); }); else if (k === 'ref') refresh(); else if (k === 'bak') backup(true);
+          if (k === 'go') connect(); else if (k === 'mng') window.__ntMerge.toLearn(function (w) { w.__mixCloud.open(); }); else if (k === 'ref') renew().then(function () { refresh(); }, function (x) { toast(x.message || String(x)); }); else if (k === 'bak') backup(true);
           else if (k === 'off') { FA().dialog({ title: '中斷雲端硬碟連線？', text: '雲端硬碟上的檔案都還在，之後可以再連。', ok: '中斷連線', danger: true }).then(function (y) { if (y) { try { D().off(); } catch (x) {} files = null; redraw(); } }); }
           else if (k === 'up') pickUp(); return; }
         var r = e.target.closest('[data-cf]'); if (r && files) open(files[+r.dataset.cf]);
@@ -802,6 +805,7 @@
         if (e.target === el || e.target.closest('[data-x]')) return close();
         var c = e.target.closest('.hoChips button'); if (c) { c.classList.toggle('on'); return; }
         var v = e.target.closest('[data-lv]'); if (v) { lvSel = +v.dataset.lv; try { localStorage.setItem('nt_ho_lv', String(lvSel)); } catch (x) {} useCont = false; drawLv(); return; }
+        if (e.target.closest('[data-cfgo]')) { T().__mixDrive.token(true).then(function () { open(Object.assign({}, pre, { topic: $('hoTopic').value })); }, function () {}); return; }
         if (e.target.closest('[data-cont]')) { useCont = !useCont; drawLv(); return; }
       };
       $('hoAdd').onclick = function () {
@@ -812,6 +816,7 @@
       /* 上課紀錄＋雲端硬碟檔案 */
       var L = await lessons(), cf = [];
       if (driveOn()) { try { var CL = T().__mixCloud; cf = ((await CL.list()).files || []).filter(function (f) { return f.path.indexOf('up/') === 0 && !/\.(json)$/i.test(f.path) || /\.講義\.json$/.test(f.path); }).sort(function (a, b) { return b.t - a.t; }).slice(0, 40); } catch (e) {} }
+      var again = driveOn() && !cf.length && (function () { try { var d = T().__mixDrive; return !d.native && !d.live(); } catch (e) { return false; } })();
       if (!el.classList.contains('on')) return;
       var want = (pre.cloud || []), kw = String(subj || '').trim();
       var hit = function (s) { return kw && s && (s.indexOf(kw) >= 0 || kw.indexOf(s) >= 0); };
@@ -820,6 +825,7 @@
         return '<label class="hoChk"><input type="checkbox" data-les="' + i + '"' + (on ? ' checked' : '') + '><span>' + esc(l.title || '上課紀錄') + '</span><em>' + esc((l.subj ? l.subj + '・' : '') + day(l.start)) + '</em></label>'; }).join('');
       if (cf.length) html += '<div class="hoGrp">雲端硬碟</div>' + cf.map(function (f, i) { var sj = f.path.split('/')[1], on = want.indexOf(f.path) >= 0 || (!want.length && hit(sj));
         return '<label class="hoChk"><input type="checkbox" data-cf="' + i + '"' + (on ? ' checked' : '') + '><span>' + esc(f.path.split('/').pop()) + '</span><em>' + esc(sj) + '</em></label>'; }).join('');
+      else if (again) html += '<div class="hoGrp">雲端硬碟</div><button type="button" class="nfBtn" data-cfgo>' + IC.cloud + '<span>連接</span></button>';
 
       /* 12/25 合併：手寫筆記、錯題本、公式庫也能當資料（以前只有筆記裡的「複習」讀得到，那邊又讀不到上課紀錄） */
       var nbs = [], wantN = pre.nb || [];
