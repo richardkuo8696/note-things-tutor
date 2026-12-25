@@ -24,7 +24,8 @@ for f in PAGES:
     put(f, t[:i] + shim + t[i:]); need |= {'mixa/v/' + x.split('/')[-1] for x in refs(t)}
 for f in sorted(need): put(f)
 for f in sorted((R / 'sbe/lib').rglob('*')):
-    if f.is_file(): (O / f.relative_to(R)).parent.mkdir(parents=True, exist_ok=True); shutil.copy(f, O / f.relative_to(R))
+    if f.is_file() and f.name != 'world.js' and 'icons' not in f.relative_to(R / 'sbe/lib').parts[:-1]:   # 圖示庫、世界地圖用到才載，展示的那段課用不到
+        (O / f.relative_to(R)).parent.mkdir(parents=True, exist_ok=True); shutil.copy(f, O / f.relative_to(R))
 for f in ['index.html', 'seed.json']: shutil.copy(R / 'demo' / f, O / f)
 L = [p for p in O.rglob('*') if p.is_file()]; print(len(L), 'files', round(sum(p.stat().st_size for p in L) / 1e6, 1), 'MB')
 bad = [str(p.relative_to(O)) for p in L if p.suffix in ('.html', '.js', '.json') and re.search(r'AIza[\w-]{30}|sk-ant-\w{8}|richardkuo', p.read_text(errors='ignore'))]; print('殘留', bad)

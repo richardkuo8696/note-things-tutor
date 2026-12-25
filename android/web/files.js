@@ -68,7 +68,8 @@
         (o.input != null ? '<input id="nfIn" type="text" maxlength="60" value="' + esc(o.input) + '" placeholder="' + esc(o.placeholder || '') + '">' : '') +
         (o.options ? '<div class="nfOpts">' + o.options.map(function (x, i) { return '<button type="button" data-o="' + i + '" class="' + (x.on ? 'on' : '') + (x.danger ? ' danger' : '') + '">' + (x.icon || '') + '<span>' + esc(x.label) + '</span></button>'; }).join('') + '</div>' : '') +
         '<div class="nfRow"><button type="button" data-x="0" class="nfBtn">取消</button>' + (o.ok ? '<button type="button" data-x="1" class="nfBtn ' + (o.danger ? 'danger' : 'pri') + '">' + esc(o.ok) + '</button>' : '') + '</div></div>';
-      var done = function (v) { d.classList.remove('on'); d.onclick = null; setTimeout(function () { if (!d.classList.contains('on')) d.innerHTML = ''; }, 220); res(v); };
+      var sh = d.firstElementChild, clear = function () { if (d.firstElementChild === sh) d.innerHTML = ''; };
+      var done = function (v) { d.onclick = null; if (window.__ntFluid) window.__ntFluid.bye(d, sh, clear); else { d.classList.remove('on'); setTimeout(function () { if (!d.classList.contains('on')) clear(); }, 220); } res(v); };
       d.onclick = function (e) {
         if (e.target === d) return done(null);
         var b = e.target.closest('button'); if (!b) return;
@@ -179,7 +180,7 @@
     clearInterval(orgT); var seen = false, n = 0;
     orgT = setInterval(function () {
       var open = !!document.querySelector('section[aria-label="AI 整理"]'); if (open) seen = true;
-      if ((seen && !open) || (!seen && ++n > 20)) { clearInterval(orgT); document.documentElement.classList.remove('nt-org'); lastKey = ''; draw(); }
+      if ((seen && !open) || (!seen && ++n > 20)) { clearInterval(orgT); document.documentElement.classList.remove('nt-org'); draw(); }   /* 內容沒變就不重畫，不然關掉視窗時清單會整個消失再浮上來 */
     }, 250);
   };
 
