@@ -141,11 +141,11 @@ final class SmokeTests: XCTestCase {
     }
 
     /// 送一段 js 給已經開著的 App，等結果
-    func more(_ name: String, js: String) throws -> [String: Any] {
+    func more(_ name: String, js: String, wait: Double = 60) throws -> [String: Any] {
         let file = "\(out)/\(name).json"
         try FileManager.default.removeItem(atPath: file)
         try js.write(toFile: file + ".next", atomically: true, encoding: .utf8)
-        let end = Date().addingTimeInterval(60)
+        let end = Date().addingTimeInterval(wait)
         while !FileManager.default.fileExists(atPath: file), Date() < end { Thread.sleep(forTimeInterval: 0.3) }
         let s = try String(contentsOfFile: file, encoding: .utf8)
         print("PROBE \(name): \(s)")
@@ -256,7 +256,7 @@ final class SmokeTests: XCTestCase {
         let x = try XCTUnwrap(a["x"] as? Double), y = try XCTUnwrap(a["y"] as? Double) + top
         func swipe(_ dx: Double) -> [[Double]] { (0...10).map { [Double($0) * 0.025, x + dx * Double($0) / 10, y] } }
         play([[[0, x, y], [0.08, x, y]]])
-        let b = try more(n, js: T + "for (let i = 0; i < 60 && !T.document.body.classList.contains('live'); i++) await new Promise(r => setTimeout(r, 250)); await new Promise(r => setTimeout(r, 1000)); T.__say('我想學導數'); " + speaking.replacingOccurrences(of: T, with: "") + "return JSON.stringify({ live: T.document.body.classList.contains('live'), hint: (T.document.getElementById('hint') || {}).textContent, y: T.__ntLine.st().LY });")
+        let b = try more(n, js: T + "for (let i = 0; i < 60 && !T.document.body.classList.contains('live'); i++) await new Promise(r => setTimeout(r, 250)); await new Promise(r => setTimeout(r, 1000)); T.__say('我想學導數'); " + speaking.replacingOccurrences(of: T, with: "") + "const ctx = async () => { const c = new T.AudioContext(), t0 = performance.now(), ok = await Promise.race([c.resume().then(() => 'ok', e => String(e)), new Promise(r => setTimeout(() => r('沒有回應'), 4000))]), a = c.currentTime; await new Promise(r => setTimeout(r, 500)); return [ok, c.state, Math.round(performance.now() - t0), c.currentTime - a, T.__mic && T.__mic.state] }; return JSON.stringify({ live: T.document.body.classList.contains('live'), audio: await ctx(), gum: T.__gum, ev: T.__ev.slice(0, 8), hint: (T.document.getElementById('hint') || {}).textContent, y: T.__ntLine.st().LY });", wait: 150)
         XCTAssertEqual(b["live"] as? Bool, true, "按語音鍵沒有開始上課")
         let ly = try XCTUnwrap(b["y"] as? Double) + top, tap = [[0, 48, ly], [0.08, 48, ly]]
 
