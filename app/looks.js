@@ -2,25 +2,24 @@
    根因：這三種外觀以前只有底色不同，點綴色都用同一個預設金色，按鍵也沒有自己的樣子。
    做法：和白金／黑金共用同一套元件樣式（html.gd），這裡只換一組顏色與材質變數，所以每個面板、按鍵都一起變。
    外框、學習頁、筆記頁、手機都載入這一份。色票的點綴色在 app/build.py 的 lookpal()。
-   流動的光：幾張 96 像素的小圖放大成柔光，只動 transform（合成層），一秒只走 10 格；寫字、縮放、上課中、看不到時停住。
+   流動的光：一張 80×50 的小畫布放大成柔光，一秒畫 12 次；寫字、縮放、上課中、看不到時停住。
+   深夜藍不要白色的點、紙本不要一條一條的線（12/25 Richard）。
    nt_flow=0 不要流動。 */
 (() => {
   'use strict';
   const D = document, H = D.documentElement;
   const svg = (w, h, b) => 'url("data:image/svg+xml,' + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'>${b}</svg>`) + '")';
-  /* 紋路：r,g,b＝顏色 0～1；k＝濃度；fx,fy＝粗細（兩個不同就是有方向的纖維） */
+  /* 紋路：r,g,b＝顏色 0～1；k＝濃度；fx,fy＝粗細 */
   const grain = (r, g, b, k, fx, fy, oct, sz, cut = .5) => svg(sz, sz, `<filter id='n' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='${fx} ${fy}' numOctaves='${oct}' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 ${r} 0 0 0 0 ${g} 0 0 0 0 ${b} ${k} 0 0 0 ${-k * cut}'/></filter><rect width='100%' height='100%' filter='url(#n)'/>`);
-  let sd = 11; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
-  const stars = (n, sz) => { sd = 11; let s = ''; for (let i = 0; i < n; i++) s += `<circle cx='${(rnd() * sz).toFixed(1)}' cy='${(rnd() * sz).toFixed(1)}' r='${(.4 + rnd()).toFixed(2)}' fill='#dff2ff' opacity='${(.2 + rnd() * .55).toFixed(2)}'/>`; return svg(sz, sz, s); };
-  /* 紙裡夾的長纖維 */
-  const fibre = () => { sd = 23; let s = ''; for (let i = 0; i < 34; i++) { const x = rnd() * 420, y = rnd() * 420, a = rnd() * 6.28, l = 14 + rnd() * 34, c = (rnd() - .5) * 18; s += `<path d='M${x.toFixed(0)} ${y.toFixed(0)}q${(Math.cos(a) * l / 2 + c).toFixed(0)} ${(Math.sin(a) * l / 2 - c).toFixed(0)} ${(Math.cos(a) * l).toFixed(0)} ${(Math.sin(a) * l).toFixed(0)}' stroke='${i % 4 ? '#7d5a2c' : '#fffaf0'}' stroke-opacity='${i % 4 ? .2 : .7}' stroke-width='${(.5 + rnd() * .6).toFixed(1)}' fill='none'/>`; } return svg(420, 420, s); };
+  /* 紙面：細緻均勻的顆粒加一點凹凸，沒有任何方向的線條 */
+  const tooth = () => svg(240, 240, "<filter id='t' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='5' stitchTiles='stitch'/><feDiffuseLighting surfaceScale='.9' lighting-color='#fff'><feDistantLight azimuth='235' elevation='58'/></feDiffuseLighting><feColorMatrix values='0 0 0 0 .33 0 0 0 0 .22 0 0 0 0 .07 -1.5 0 0 0 1.35'/></filter><rect width='100%' height='100%' filter='url(#t)'/>");
   /* 板擦擦過的痕跡 */
   const smear = () => svg(900, 640, "<filter id='b' x='-20%' y='-40%' width='140%' height='180%'><feGaussianBlur stdDeviation='16'/></filter><g fill='none' stroke='#f2f7ef' stroke-linecap='round' filter='url(#b)'><path d='M60 150C220 60 420 210 620 110' stroke-width='58' stroke-opacity='.055'/><path d='M260 330C460 250 640 400 860 300' stroke-width='74' stroke-opacity='.045'/><path d='M30 520C200 440 380 580 560 500' stroke-width='50' stroke-opacity='.05'/></g>");
 
   const LK = {
     midnight: {
       dark: 1, bc: '#070c1a', ink: '#e8f2ff', mut: '#9ab0d6', pane: '#111a34', on: '#04142a', ln: '#62cfff', pic: '#1f7fe0', ring: '98,207,255',
-      st: () => stars(30, 340), bi: () => `linear-gradient(rgba(110,190,255,.055) 1px,transparent 1px) 0 0/56px 56px,linear-gradient(90deg,rgba(110,190,255,.055) 1px,transparent 1px) 0 0/56px 56px,radial-gradient(80% 60% at 78% -8%,#17305f 0%,rgba(23,48,95,0) 70%),radial-gradient(70% 55% at 6% 108%,#24195a 0%,rgba(36,25,90,0) 70%),linear-gradient(165deg,#0a1226,#060a16)`,
+      bi: () => `linear-gradient(rgba(110,190,255,.055) 1px,transparent 1px) 0 0/56px 56px,linear-gradient(90deg,rgba(110,190,255,.055) 1px,transparent 1px) 0 0/56px 56px,radial-gradient(80% 60% at 78% -8%,#17305f 0%,rgba(23,48,95,0) 70%),radial-gradient(70% 55% at 6% 108%,#24195a 0%,rgba(36,25,90,0) 70%),linear-gradient(165deg,#0a1226,#060a16)`,
       M: 'linear-gradient(150deg,#b4efff 0%,#5fcbff 42%,#4a93ff 100%)', Ms: 'inset 0 1px 0 rgba(255,255,255,.38),0 0 0 .75px rgba(140,222,255,.6),0 0 20px -4px rgba(74,176,255,.6),0 8px 18px -10px rgba(0,0,0,.6)',
       P: 'linear-gradient(180deg,#1b2a50,#121d3b)', Ps: 'inset 0 1px 0 rgba(180,230,255,.10),0 0 0 1px rgba(98,207,255,.34),0 0 16px -5px rgba(74,176,255,.42),0 8px 16px -10px rgba(0,0,0,.7)',
       G: 'linear-gradient(180deg,rgba(24,38,74,.96),rgba(13,21,44,.96))', Gs: 'inset 0 1px 0 rgba(180,230,255,.10),0 0 0 .75px rgba(98,207,255,.22),0 0 24px -8px rgba(74,176,255,.35),0 14px 30px -12px rgba(0,0,0,.7)', E: 'rgba(98,207,255,.20)',
@@ -42,7 +41,7 @@
     },
     paper: {
       dark: 0, bc: '#e3d5b8', ink: '#2a2520', mut: '#6b5c45', pane: '#faf3e2', on: '#fdf7e8', ln: '#2b5490', ring: '43,84,144',
-      bi: () => `${fibre()} 0 0/420px 420px,${grain(.36, .24, .08, .55, .011, .34, 3, 260)},${grain(.3, .2, .08, .5, .85, .85, 1, 180)},radial-gradient(90% 70% at 22% 0%,rgba(255,248,226,.75),rgba(255,248,226,0) 70%),linear-gradient(170deg,#ecdfc4,#dccba8)`,
+      bi: () => `${tooth()} 0 0/240px 240px,${grain(.36, .24, .08, .16, .012, .012, 2, 520)},radial-gradient(90% 70% at 22% 0%,rgba(255,248,226,.75),rgba(255,248,226,0) 70%),linear-gradient(170deg,#ecdfc4,#dccba8)`,
       M: 'linear-gradient(180deg,#3a68a8,#27508a)', Ms: 'inset 0 1px 0 rgba(255,255,255,.18),0 2px 0 #1b3a68,0 9px 16px -10px rgba(27,58,104,.8)',
       P: 'linear-gradient(180deg,#fdf7e8,#f6ecd5)', Ps: '0 0 0 1px rgba(112,82,38,.32),0 2px 0 rgba(112,82,38,.26),0 9px 16px -11px rgba(84,58,20,.55)',
       G: 'linear-gradient(180deg,rgba(252,246,231,.98),rgba(245,236,214,.98))', Gs: '0 0 0 1px rgba(112,82,38,.26),0 2px 0 rgba(112,82,38,.16),0 14px 28px -16px rgba(84,58,20,.55)', E: 'rgba(255,250,236,.4)',
@@ -80,26 +79,26 @@
 
   let flowOn = true; try { flowOn = localStorage.getItem('nt_flow') !== '0'; } catch (e) {}
   /* 流動的光。原本三團各佔一整層，畫面靜止時也要一直疊三層滿版半透明，筆記頁用電多一倍以上；
-     改成先畫在一張 80×50 的小畫布，一秒 8 次，瀏覽器放大時自然糊開，螢幕上永遠只有一層。
+     改成先畫在一張 80×50 的小畫布，一秒 12 次，瀏覽器放大時自然糊開，螢幕上永遠只有一層。
      f.still(true) 停住（提筆、縮放時）；上課中、頁面看不到、使用者關掉動態效果時也不畫。 */
   const W = 80, HH = 50, calm = matchMedia('(prefers-reduced-motion:reduce)');
   function blob([c, a]) { const v = D.createElement('canvas'); v.width = v.height = 64; const x = v.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); [[0, 1], [.25, .82], [.5, .44], [.75, .13], [1, 0]].forEach(([p, k]) => g.addColorStop(p, `rgba(${c},${a * k})`)); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return v; }
   const away = () => { try { const e = window.frameElement; if (!e) return false; const s = parent.getComputedStyle(e); return s.visibility === 'hidden' || +s.opacity < .05; } catch (e) { return false; } };
   const busy = () => H.classList.contains('ntSkinStill') || D.body.classList.contains('live') || D.body.classList.contains('ai');
   function flow(k) {
-    const f = D.createElement('div'); f.className = 'lkFlow'; f.setAttribute('aria-hidden', 'true'); if (LK[k].st) f.style.background = LK[k].st(); f.still = () => {};
+    const f = D.createElement('div'); f.className = 'lkFlow'; f.setAttribute('aria-hidden', 'true'); f.still = () => {};
     if (!flowOn) return f;
     const v = D.createElement('canvas'), x = v.getContext('2d'); v.width = W; v.height = HH; f.append(v);
-    const B = LK[k].flow.map((b, i) => ({ v: blob(b), x: parseFloat(b[2]) / 100, y: parseFloat(b[3]) / 100, w: b[4] / 100, h: b[5] * 1.3 / 100, s: 1 / (15 + i * 3.7), p: i * 2.1 }));
+    const B = LK[k].flow.map((b, i) => ({ v: blob(b), x: parseFloat(b[2]) / 100, y: parseFloat(b[3]) / 100, w: b[4] / 100, h: b[5] * 1.3 / 100, s: 1 / (3.4 + i * 1.3), p: i * 2.1 }));
     let t = 0, n = 0, hold = false, off = false, was = false;
-    const draw = () => { x.clearRect(0, 0, W, HH); for (const b of B) { const a = t * b.s + b.p; x.drawImage(b.v, (b.x + Math.sin(a) * .22) * W, (b.y + Math.cos(a * .8) * .17) * HH, b.w * W, b.h * HH); } };
+    const draw = () => { x.clearRect(0, 0, W, HH); for (const b of B) { const a = t * b.s + b.p; x.drawImage(b.v, (b.x + Math.sin(a) * .34) * W, (b.y + Math.cos(a * .8) * .26) * HH, b.w * W, b.h * HH); } };
     draw();
     const id = setInterval(() => {
       if (f.isConnected) was = true; else { if (was) clearInterval(id); return; }
       if (hold || D.hidden || calm.matches || busy()) return;
-      if (n++ % 6 === 0) off = away(); if (off) return;
-      t += .125; draw();
-    }, 125);
+      if (n++ % 10 === 0) off = away(); if (off) return;
+      t += .08; draw();
+    }, 80);
     f.still = b => { hold = b; };
     return f;
   }
