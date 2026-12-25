@@ -174,7 +174,7 @@ function geo(){const W=innerWidth*(split?parseFloat(getComputedStyle(B).getPrope
 /* 筆記／出題（不並排、不在檔案頁）：量筆刷列寬度，放得下就整條置中接起來；放不下就讓筆刷列排到下一排 */
 let fuseKey='';
 function fuse(enter){const w=win('N');let fs=false;try{fs=!!(w.__ntFiles&&w.__ntFiles.shown&&w.__ntFiles.shown());}catch(e){}
-  const on=(mode==='N'||mode==='Q')&&!split&&!fs;let sz=null;try{sz=w&&w.__v5BarSize&&w.__v5BarSize();}catch(e){}
+  const on=(mode==='N'||mode==='Q')&&!split&&!fs;let sz=null;try{sz=fs?fuse.sz:fuse.sz=w&&w.__v5BarSize&&w.__v5BarSize();}catch(e){}/* 檔案頁蓋著時筆刷列看不到，用上次量的：現量會逼檔案頁在按下去的當下多排一次版 */
   const n=$('nav'),side=parseFloat(getComputedStyle(n).left)||12,top=parseFloat(getComputedStyle(n).top)||12,nw=n.offsetWidth,nh=46;
   /* 12/15 他：膠囊和筆刷列的融合動畫很差 → 各自獨立：膠囊固定在左上不動；筆刷列是自己的一條，
      同一排置中放得下（不碰到膠囊、右上工具）就放同一排，放不下才放下一排。不再接成一整條。 */

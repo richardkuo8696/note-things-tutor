@@ -29,7 +29,8 @@
     if (out.length > 1 && [...out[out.length - 1]].length === 1 && [...out[out.length - 2]].length >= 4) { const pv = [...out[out.length - 2]]; out[out.length - 1] = pv.pop() + out[out.length - 1]; out[out.length - 2] = pv.join(''); }
     return out.map(x => x.replace(/\u0001/g, ' ').trim()).filter(Boolean); };
   /* 舞台可用寬度（手機上舞台較窄）：面板太寬會被迫縮小到字級底線以下、改成鏡頭推近只看一部分，所以寬的圖先照舞台寬度排 */
-  const AW = () => { const st = document.getElementById('stage'); return Math.max(480, ((st && st.clientWidth) || 1280) - 100); };
+  /* 引擎要這張圖換個排法時（直的卡片：圖在上、式子在下）會指定寬度；_awq＝這張圖有看寬度，才值得換排法試試 */
+  const AW = () => { SB._awq = 1; if (SB._awf) return SB._awf; const st = document.getElementById('stage'); return Math.max(480, ((st && st.clientWidth) || 1280) - 100); };
   /* 數字容錯：模型常寫 "2pi"、"π/4"、"1/2"、"√2"、"4.7k"、"10 kΩ"、"220 μF"、"5 mA"；以前 parseFloat 只取開頭數字（"2pi"→2、"1/2"→1、"10k"→10）畫錯也不報。
      M 與結尾的 m 不當倍率（0.1 M 是莫耳濃度、5 m 是公尺） */
   const SIK = { k: 1e3, K: 1e3, M: 1e6, G: 1e9, m: 1e-3, u: 1e-6, μ: 1e-6, µ: 1e-6, n: 1e-9, p: 1e-12 };
@@ -76,10 +77,10 @@
       const lw = Math.max(60, ...L.map(it => W(it.label, 22))) + 16, BW = 420, bh = 40, gap = 20, ng = hasNeg ? Math.max(...vals.map(v => -v)) : 0, sx = BW / (hasNeg ? Math.max(...vals, 0) + ng || 1 : mx), x0 = lw + (hasNeg ? ng * sx + Math.max(...vals.map(v => v < 0 ? W(fmt(v) + unit, 21) : 0)) + 14 : 0);   /* 有負的：0 在中間，負的往左長（以前正負都往右） */
       L.forEach((it, i) => { const y = i * (bh + gap), v = vals[i], w = Math.max(3, Math.abs(v) * sx), c = col(it.color, i), k = 'b:' + (it.id || it.label);
         txt(sv, it.label, lw - 16, y + bh / 2, { anchor: 'end', base: 'central', size: 22, k: 'bl:' + (it.id || it.label), weight: hl.has(i) ? 700 : null });
-        el('rect', { x: v < 0 ? x0 - w : x0, y, width: w, height: bh, rx: 8, fill: hl.size && !hl.has(i) ? soft(c, .45) : c, 'data-k': k, ...(v < 0 ? {} : { 'data-grow': 'x' }) }, sv);
+        el('rect', { x: v < 0 ? x0 - w : x0, y, width: w, height: bh, rx: 3, fill: hl.size && !hl.has(i) ? soft(c, .45) : c, 'data-k': k, ...(v < 0 ? {} : { 'data-grow': 'x' }) }, sv);
         txt(sv, fmt(v) + unit, v < 0 ? x0 - w - 10 : x0 + w + 12, y + bh / 2, { anchor: v < 0 ? 'end' : 'start', base: 'central', size: 21, fill: hl.has(i) ? ACC : SUB, weight: 600, k: 'bv:' + (it.id || it.label) });
         if (it.note) txt(sv, it.note, lw + w + 12 + W(fmt(v) + unit, 21) + 14, y + bh / 2, { anchor: 'start', base: 'central', size: 18, fill: SUB, k: 'bn:' + (it.id || it.label) }); });
-      el('line', { x1: x0, y1: -8, x2: x0, y2: L.length * (bh + gap) - gap + 8, stroke: '#9a9aa3', 'stroke-width': 2 }, sv); tx = [0, x0 + sx * Math.max(...vals, 0) + 70, -30];
+      el('line', { x1: x0, y1: -8, x2: x0, y2: L.length * (bh + gap) - gap + 8, stroke: '#a9abb6', 'stroke-width': 1.4 }, sv); tx = [0, x0 + sx * Math.max(...vals, 0) + 70, -30];
     } else {
       const H = 280; let bw = Math.max(56, Math.min(120, Math.max(...L.map(it => W(it.label, 21))) + 4)), gap = Math.max(26, bw * .45); { const per = (AW() + 20) / L.length; if (bw + gap > per) { gap = Math.max(14, per * .3); bw = Math.max(34, per - gap); } else { const per1 = Math.min(230, Math.min(AW() - 60, 560) / L.length); if (per1 > bw + gap) { bw = Math.min(130, Math.max(bw, per1 * .6)); gap = per1 - bw; } } }   /* 窄舞台（手機）：長條變細，不要整張被裁掉 */
       const base = hasNeg ? H * Math.max(...vals, 0) / (Math.max(...vals, 0) - Math.min(...vals, 0) || 1) : H, lb = (hasNeg ? H + 28 : base) + 34;   /* 有負的：數字寫在長條下面，名稱再往下一行；全部都是負的時基線在最上面 */
@@ -87,11 +88,11 @@
       const uOnce = unit && Math.max(...vals.map(v => W(fmt(v) + unit, 21))) > bw + gap * .7;   /* 數字＋單位比長條寬（會跟隔壁疊）：單位只在左上寫一次 */
       if (uOnce) txt(sv, '單位：' + unit, -10, (hasNeg ? 0 : base - H) - 48, { anchor: 'start', size: 19, fill: SUB, k: 'bu' });
       L.forEach((it, i) => { const x = i * (bw + gap), v = vals[i], h = Math.max(3, Math.abs(v) * sc), y = v >= 0 ? base - h : base, c = col(it.color, i), id = it.id || it.label;
-        el('rect', { x, y, width: bw, height: h, rx: 8, fill: hl.size && !hl.has(i) ? soft(c, .45) : c, 'data-k': 'b:' + id, 'data-grow': v >= 0 ? 'y' : 'y-' }, sv);
+        el('rect', { x, y, width: bw, height: h, rx: 3, fill: hl.size && !hl.has(i) ? soft(c, .45) : c, 'data-k': 'b:' + id, 'data-grow': v >= 0 ? 'y' : 'y-' }, sv);
         txt(sv, fmt(v) + (uOnce ? '' : unit), x + bw / 2, v >= 0 ? y - 12 : y + h + 26, { size: 21, weight: 600, fill: hl.has(i) ? ACC : SUB, k: 'bv:' + id });
         txt(sv, it.label, x + bw / 2, lb, { size: 22, weight: hl.has(i) ? 700 : null, k: 'bl:' + id });
         if (it.note) txt(sv, it.note, x + bw / 2, lb + 28, { size: 18, fill: SUB, k: 'bn:' + id }); });
-      el('line', { x1: -10, y1: base, x2: L.length * (bw + gap) - gap + 10, y2: base, stroke: '#9a9aa3', 'stroke-width': 2 }, sv); tx = [-10, L.length * (bw + gap) - gap + 10, (hasNeg ? 0 : base - H) - (uOnce ? 88 : 58)];
+      el('line', { x1: -10, y1: base, x2: L.length * (bw + gap) - gap + 10, y2: base, stroke: '#a9abb6', 'stroke-width': 1.4 }, sv); tx = [-10, L.length * (bw + gap) - gap + 10, (hasNeg ? 0 : base - H) - (uOnce ? 88 : 58)];
     }
     barTitle(sv, p.title, tx[0], tx[1], tx[2]);
     return sv;
@@ -106,9 +107,9 @@
     const rh = []; for (let r = 0; r < n; r++) rh.push(Math.max(1, ...lines.map(L => (L[r] || ['']).length)) * 30 + 26);
     const HH = 64; let y = HH + 14; const ys = rh.map(h => { const a = y; y += h + 8; return a; });
     C.forEach((c, i) => { const x = rl + i * (cw + gap), cc = col(c.color, i), id = c.id || c.title || i;
-      el('rect', { x, y: 0, width: cw, height: y - 8 + 6, rx: 16, fill: soft(cc, .07), stroke: soft(cc, .35), 'stroke-width': 1.5, 'data-k': 'cmb:' + id }, sv);
-      el('rect', { x, y: 0, width: cw, height: HH, rx: 16, fill: cc, 'data-k': 'cmh:' + id }, sv); el('rect', { x, y: HH - 16, width: cw, height: 16, fill: cc }, sv);
-      txt(sv, c.title || '', x + cw / 2, HH / 2 + 1, { size: 26, weight: 700, fill: '#fff', base: 'central', k: 'cmt:' + id });
+      el('rect', { x, y: 0, width: cw, height: y - 8 + 6, rx: 14, fill: soft(cc, .035), stroke: soft(cc, .4), 'stroke-width': 1.3, 'data-k': 'cmb:' + id }, sv);
+      el('line', { x1: x + 20, y1: HH, x2: x + cw - 20, y2: HH, stroke: soft(cc, .4), 'stroke-width': 1.2, 'data-k': 'cmh:' + id }, sv);
+      txt(sv, c.title || '', x + cw / 2, HH / 2 + 1, { size: 26, weight: 700, fill: cc, base: 'central', k: 'cmt:' + id });
       lines[i].forEach((ls, r) => { const hot = hl.includes(i + ':' + r) || hl.includes(String(r)); const g = el('g', { 'data-k': 'cmi:' + id + ':' + r }, sv);
         if (hot) el('rect', { x: x + 8, y: ys[r] - 4, width: cw - 16, height: rh[r] - 10, rx: 10, fill: soft(ACC, .16) }, g);
         el('circle', { cx: x + 22, cy: ys[r] + 16, r: 4.5, fill: cc }, g);
@@ -124,20 +125,20 @@
     const R0 = 30, am = marker(sv, '#a5a5ad');
     if (!col0) { const cw = Math.max(150, Math.min(230, Math.max(...L.map(it => Math.min(W(it.label, 22), 210))) + 30));
       L.forEach((it, i) => { const cx = i * cw + cw / 2, st = i < cur ? 'done' : i === cur ? 'now' : 'todo', id = it.id || i; const g = el('g', { 'data-k': 'st:' + id }, sv);
-        el('circle', { cx, cy: R0, r: R0, fill: st === 'now' ? ACC : st === 'done' ? '#e9e9ee' : '#fff', stroke: st === 'now' ? ACC : '#bdbdc5', 'stroke-width': 2.5 }, g);
-        txt(g, st === 'done' ? '✓' : i + 1, cx, R0 + 1, { size: 24, weight: 700, base: 'central', fill: st === 'now' ? '#fff' : st === 'done' ? '#9a9aa3' : INK });
+        el('circle', { cx, cy: R0, r: R0, fill: st === 'now' ? soft(ACC, .1) : '#ffffff', stroke: st === 'now' ? ACC : '#b9bbc6', 'stroke-width': st === 'now' ? 2.2 : 1.6 }, g);
+        txt(g, st === 'done' ? '✓' : i + 1, cx, R0 + 1, { size: 24, weight: 600, base: 'central', fill: st === 'now' ? ACC : st === 'done' ? '#9a9aa3' : INK });
         wrap(it.label, 22, cw - 20).forEach((s, j) => txt(g, s, cx, R0 * 2 + 34 + j * 28, { size: 22, weight: st === 'now' ? 700 : null, fill: st === 'done' ? '#8a8a93' : INK }));
         if (it.note) wrap(it.note, 18, cw - 20).forEach((s, j) => txt(g, s, cx, R0 * 2 + 34 + (wrap(it.label, 22, cw - 20).length) * 28 + 4 + j * 24, { size: 18, fill: SUB }));
         if (st === 'now') pulse(live(sv, 'st' + id), cx, R0, R0);
-        if (i < L.length - 1) el('line', { x1: cx + R0 + 10, y1: R0, x2: cx + cw - R0 - 12, y2: R0, stroke: '#a5a5ad', 'stroke-width': 2.5, 'marker-end': am, 'data-k': 'sa:' + i }, sv); }); }
+        if (i < L.length - 1) el('line', { x1: cx + R0 + 10, y1: R0, x2: cx + cw - R0 - 12, y2: R0, stroke: '#a5a5ad', 'stroke-width': 1.7, 'marker-end': am, 'data-k': 'sa:' + i }, sv); }); }
     else { const gy = 92;
       L.forEach((it, i) => { const cy = i * gy + R0, st = i < cur ? 'done' : i === cur ? 'now' : 'todo', id = it.id || i; const g = el('g', { 'data-k': 'st:' + id }, sv);
-        el('circle', { cx: R0, cy, r: R0, fill: st === 'now' ? ACC : st === 'done' ? '#e9e9ee' : '#fff', stroke: st === 'now' ? ACC : '#bdbdc5', 'stroke-width': 2.5 }, g);
-        txt(g, st === 'done' ? '✓' : i + 1, R0, cy + 1, { size: 24, weight: 700, base: 'central', fill: st === 'now' ? '#fff' : st === 'done' ? '#9a9aa3' : INK });
+        el('circle', { cx: R0, cy, r: R0, fill: st === 'now' ? soft(ACC, .1) : '#ffffff', stroke: st === 'now' ? ACC : '#b9bbc6', 'stroke-width': st === 'now' ? 2.2 : 1.6 }, g);
+        txt(g, st === 'done' ? '✓' : i + 1, R0, cy + 1, { size: 24, weight: 600, base: 'central', fill: st === 'now' ? ACC : st === 'done' ? '#9a9aa3' : INK });
         txt(g, it.label, R0 * 2 + 22, it.note ? cy - 6 : cy + 1, { anchor: 'start', size: 23, weight: st === 'now' ? 700 : null, base: 'central', fill: st === 'done' ? '#8a8a93' : INK });
         if (it.note) txt(g, it.note, R0 * 2 + 22, cy + 22, { anchor: 'start', size: 18, fill: SUB, base: 'central' });
         if (st === 'now') pulse(live(sv, 'st' + id), R0, cy, R0);
-        if (i < L.length - 1) el('line', { x1: R0, y1: cy + R0 + 6, x2: R0, y2: cy + gy - R0 - 8, stroke: '#a5a5ad', 'stroke-width': 2.5, 'marker-end': am, 'data-k': 'sa:' + i }, sv); }); }
+        if (i < L.length - 1) el('line', { x1: R0, y1: cy + R0 + 6, x2: R0, y2: cy + gy - R0 - 8, stroke: '#a5a5ad', 'stroke-width': 1.7, 'marker-end': am, 'data-k': 'sa:' + i }, sv); }); }
     return sv;
   };
 
@@ -150,7 +151,7 @@
     const r = Math.round(Math.max(three ? 130 : 120, Math.min(200, Math.max((three ? 1.35 : 1.25) * wmax + 30, nmax * 34 + (three ? 70 : 40)))));
     const k = r / 170, C = three ? [[-95 * k, -60 * k], [95 * k, -60 * k], [0, 100 * k]] : [[-110 * k, 0], [110 * k, 0]];
     S.forEach((s, i) => { const c = col(s.color, i), [x, y] = C[i] || [0, 0], hot = hl.includes(String(i)) || hl.includes(s.label);
-      el('circle', { cx: x, cy: y, r, fill: c, 'fill-opacity': hot ? .26 : .14, stroke: c, 'stroke-width': hot ? 4 : 2.5, 'data-k': 'vs:' + (s.id || s.label || i) }, sv);
+      el('circle', { cx: x, cy: y, r, fill: c, 'fill-opacity': hot ? .18 : .07, stroke: c, 'stroke-width': hot ? 2.8 : 1.6, 'data-k': 'vs:' + (s.id || s.label || i) }, sv);
       const lx = three ? x * 1.9 : x * 1.25, ly = three ? (y < 0 ? y - r - 10 : y + r + 36) : -r - 16;
       txt(sv, s.label || '', lx, ly, { size: 27, weight: 700, fill: c, k: 'vl:' + (s.id || s.label || i) });
       const own = arr(s.items).map(String), ox = three ? x * 1.4 : x * 1.5, oy = three ? y * 1.4 : 0;
@@ -177,7 +178,7 @@
   /* ---------- pie：比例（圓餅／甜甜圈），百分比由引擎算 ---------- */
   R.pie = async p => {
     const sv = el('svg', {}), L = items(p.items), vals = L.map(it => Math.max(0, num(it.v != null ? it.v : it.value))), tot = vals.reduce((a, b) => a + b, 0) || 1, hl = new Set(arr(p.hl).map(Number));
-    const r = 150, ri = p.donut === false ? 0 : 78; let a = -Math.PI / 2;
+    const r = 150, ri = p.donut === false ? 0 : 96; let a = -Math.PI / 2;
     const arc = (a0, a1, R1, R0) => { const lg = a1 - a0 > Math.PI ? 1 : 0, P = (R, t) => [R * Math.cos(t), R * Math.sin(t)]; const [x0, y0] = P(R1, a0), [x1, y1] = P(R1, a1); if (!R0) return `M0,0 L${x0},${y0} A${R1},${R1} 0 ${lg} 1 ${x1},${y1} Z`; const [x2, y2] = P(R0, a1), [x3, y3] = P(R0, a0); return `M${x0},${y0} A${R1},${R1} 0 ${lg} 1 ${x1},${y1} L${x2},${y2} A${R0},${R0} 0 ${lg} 0 ${x3},${y3} Z`; };
     const labs = [];
     L.forEach((it, i) => { const f = vals[i] / tot, a1 = a + f * Math.PI * 2 - (L.length > 1 ? .012 : 0), c = col(it.color, i), mid = (a + a1) / 2, pop = hl.has(i) ? 12 : 0, id = it.id || it.label;
@@ -272,15 +273,15 @@
   R.timeline = async p => {
     const sv = el('svg', {}), L = items(p.items || p.events), cur = p.hl == null ? -1 : num(p.hl), n = L.length;
     const gap = Math.max(130, Math.min(220, (AW() - 40) / Math.max(1, Math.ceil(n / 2) + .5))), vert = n * gap / 2 > AW() * 1.05 || String(p.dir || '') === 'col';
-    if (!vert) { const len = (n - 1) * gap / 2 + 60; el('line', { x1: -30, y1: 0, x2: len + 10, y2: 0, stroke: '#9a9aa3', 'stroke-width': 3, 'stroke-linecap': 'round' }, sv);
+    if (!vert) { const len = (n - 1) * gap / 2 + 60; el('line', { x1: -30, y1: 0, x2: len + 10, y2: 0, stroke: '#b9bbc6', 'stroke-width': 1.6, 'stroke-linecap': 'round' }, sv);
       L.forEach((it, i) => { const x = i * gap / 2, up = i % 2 === 0, c = i === cur ? ACC : col(it.color, 0), id = it.id || it.label || i, g = el('g', { 'data-k': 'tl:' + id }, sv);
         el('line', { x1: x, y1: 0, x2: x, y2: up ? -34 : 34, stroke: soft(c, .6), 'stroke-width': 2 }, g); el('circle', { cx: x, cy: 0, r: i === cur ? 10 : 7, fill: c, stroke: '#fff', 'stroke-width': 3 }, g);
         const ls = wrap(it.label, 21, gap - 16), y0 = up ? -48 - ls.length * 27 - (it.t != null ? 28 : 0) : 56;
-        if (it.t != null) txt(g, it.t, x, up ? y0 + 22 : y0 + 2, { size: 20, weight: 800, fill: c });
+        if (it.t != null) txt(g, it.t, x, up ? y0 + 22 : y0 + 2, { size: 20, weight: 700, fill: c });
         ls.forEach((s, j) => txt(g, s, x, (up ? y0 + 22 + (it.t != null ? 28 : 0) : y0 + 2 + (it.t != null ? 28 : 0)) + j * 27, { size: 21, weight: i === cur ? 700 : null }));
         if (it.note) txt(g, it.note, x, up ? y0 - 6 : y0 + 2 + (it.t != null ? 28 : 0) + ls.length * 27, { size: 18, fill: SUB });
         if (i === cur) pulse(live(sv, 'tl' + id), x, 0, 10); }); }
-    else { el('line', { x1: 0, y1: -20, x2: 0, y2: n * 78, stroke: '#9a9aa3', 'stroke-width': 3, 'stroke-linecap': 'round' }, sv);
+    else { el('line', { x1: 0, y1: -20, x2: 0, y2: n * 78, stroke: '#b9bbc6', 'stroke-width': 1.6, 'stroke-linecap': 'round' }, sv);
       L.forEach((it, i) => { const y = i * 78 + 10, c = i === cur ? ACC : col(it.color, 0), id = it.id || it.label || i, g = el('g', { 'data-k': 'tl:' + id }, sv);
         el('circle', { cx: 0, cy: y, r: i === cur ? 10 : 7, fill: c, stroke: '#fff', 'stroke-width': 3 }, g);
         if (it.t != null) txt(g, it.t, -22, y + 1, { anchor: 'end', size: 20, weight: 800, fill: c, base: 'central' });
@@ -299,11 +300,11 @@
     const hh = L.map(it => it.note ? 32 : 24), padA = (i, a) => { const sx = Math.abs(Math.sin(a)), cx = Math.abs(Math.cos(a)); return (Math.min(sx > .01 ? bw / 2 / sx : 1e9, cx > .01 ? hh[i] / cx : 1e9) + 12) / R0; };
     L.forEach((_, i) => { const a0 = pos[i][2], a1 = pos[(i + 1) % n][2] + (i + 1 === n ? Math.PI * 2 : 0), s0 = a0 + padA(i, a0), s1 = a1 - padA((i + 1) % n, a1) - 4 / R0; if (s1 - s0 < 10 / R0) return;
       const P = t => [R0 * Math.cos(t), R0 * Math.sin(t)], [x0, y0] = P(s0), [x1, y1] = P(s1);
-      el('path', { d: `M${x0},${y0} A${R0},${R0} 0 ${s1 - s0 > Math.PI ? 1 : 0} 1 ${x1},${y1}`, fill: 'none', stroke: '#9a9aa3', 'stroke-width': 2.5, 'marker-end': am, 'data-k': 'ca:' + i }, sv); });
+      el('path', { d: `M${x0},${y0} A${R0},${R0} 0 ${s1 - s0 > Math.PI ? 1 : 0} 1 ${x1},${y1}`, fill: 'none', stroke: '#b0b2bd', 'stroke-width': 1.7, 'marker-end': am, 'data-k': 'ca:' + i }, sv); });
     L.forEach((it, i) => { const [x, y] = pos[i], c = col(it.color, i), now = i === cur, id = it.id || it.label || i, g = el('g', { 'data-k': 'cn:' + id }, sv), h = it.note ? 64 : 48;
-      el('rect', { x: x - bw / 2, y: y - h / 2, width: bw, height: h, rx: h / 2, fill: now ? ACC : soft(c, .16), stroke: now ? ACC : c, 'stroke-width': 2 }, g);
-      txt(g, it.label, x, it.note ? y - 9 : y + 1, { size: 22, weight: 700, base: 'central', fill: now ? '#fff' : INK });
-      if (it.note) txt(g, it.note, x, y + 16, { size: 18, base: 'central', fill: now ? '#fff' : SUB }); });
+      el('rect', { x: x - bw / 2, y: y - h / 2, width: bw, height: h, rx: h / 2, fill: now ? soft(ACC, .1) : soft(c, .05), stroke: now ? ACC : soft(c, .55), 'stroke-width': now ? 1.9 : 1.4 }, g);
+      txt(g, it.label, x, it.note ? y - 9 : y + 1, { size: 22, weight: now ? 750 : 600, base: 'central', fill: INK });
+      if (it.note) txt(g, it.note, x, y + 16, { size: 18, base: 'central', fill: SUB }); });
     if (p.center) txt(sv, p.center, 0, 1, { size: 26, weight: 800, base: 'central', fill: SUB, k: 'cc' });
     if (p.flow !== false) { const lg = live(sv, 'cy'); sv.insertBefore(lg, sv.firstChild); mover(lg, `M0,${-R0} A${R0},${R0} 0 1 1 -0.01,${-R0}`, Math.max(5, n * 1.6), ACC, 0, 6); }
     return sv;
@@ -313,13 +314,14 @@
   R.quad = async p => {
     const sv = el('svg', {}), wd = AW() >= 760, S = wd ? 390 : Math.min(250, (AW() - 120) / 2), S2 = wd ? 232 : S, fA = wd ? 22 : 18, it = items(p.items), xl = arr(p.x || ['低', '高']).map(String), yl = arr(p.y || ['低', '高']).map(String), q = arr(p.names || p.quads).map(String);
     const fills = ['#2f6fd6', '#2e9d55', '#d9a400', '#e0662b'];
-    [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([cx, cy], k) => { const x = cx * S, y = (1 - cy) * S2; el('rect', { x: x + 3, y: y + 3, width: S - 6, height: S2 - 6, rx: 14, fill: soft(fills[k], .1), 'data-k': 'qq' + k }, sv); if (q[k]) txt(sv, q[k], x + S / 2, y + 38, { size: 26, weight: 700, fill: fills[k], k: 'qn' + k }); });
-    el('line', { x1: 0, y1: S2 * 2 + 6, x2: S * 2 + 24, y2: S2 * 2 + 6, stroke: '#6b6b75', 'stroke-width': 2.5, 'marker-end': marker(sv, '#6b6b75') }, sv);
-    el('line', { x1: -6, y1: S2 * 2, x2: -6, y2: -24, stroke: '#6b6b75', 'stroke-width': 2.5, 'marker-end': marker(sv, '#6b6b75') }, sv);
+    [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([cx, cy], k) => { const x = cx * S, y = (1 - cy) * S2; el('rect', { x: x + 3, y: y + 3, width: S - 6, height: S2 - 6, rx: 8, fill: soft(fills[k], .045), stroke: soft(fills[k], .3), 'stroke-width': 1.2, 'data-k': 'qq' + k }, sv); if (q[k]) txt(sv, q[k], x + S / 2, y + 38, { size: 26, weight: 700, fill: fills[k], k: 'qn' + k }); });
+    el('line', { x1: 0, y1: S2 * 2 + 6, x2: S * 2 + 24, y2: S2 * 2 + 6, stroke: '#8a8c97', 'stroke-width': 1.6, 'marker-end': marker(sv, '#8a8c97') }, sv);
+    el('line', { x1: -6, y1: S2 * 2, x2: -6, y2: -24, stroke: '#8a8c97', 'stroke-width': 1.6, 'marker-end': marker(sv, '#8a8c97') }, sv);
     if (p.xlabel) txt(sv, p.xlabel, S, S2 * 2 + 66, { size: 21, weight: 700, k: 'qxl' }); if (p.ylabel) txt(sv, p.ylabel, -18, -36, { size: 21, weight: 700, anchor: 'start', k: 'qyl' });
     xl.forEach((s, i) => txt(sv, s, i * S + S / 2, S2 * 2 + 34, { size: fA, fill: SUB })); yl.forEach((s, i) => txt(sv, s, -16, (1 - i) * S2 + S2 / 2, { size: fA, fill: SUB, anchor: 'end', base: 'central' }));
     /* 每個象限的項目：整塊置中、項目靠左對齊（圓點對齊成一條直線），圓點用象限的顏色；太多太長就縮字 */
-    const byQ = [[], [], [], []]; it.forEach(o => { const qv = Math.round(num(o.q != null ? o.q : o.quad)); byQ[Math.max(0, Math.min(3, (qv || 1) - 1))].push(o); });
+    const byQ = [[], [], [], []], noQ = it.length > 1 && it.length <= 4 && it.every(o => o.q == null && o.quad == null);   /* 四個項目都沒說放哪：一格一個，照「右上、左上、左下、右下」最重要的先放（以前全擠在左下） */
+    it.forEach((o, i) => { if (noQ) { byQ[[3, 2, 0, 1][i]].push(o); return; } const qv = Math.round(num(o.q != null ? o.q : o.quad)); byQ[Math.max(0, Math.min(3, (qv || 1) - 1))].push(o); });
     byQ.forEach((L, k) => { if (!L.length) return; const cx = k % 2, cy = k > 1 ? 1 : 0, c = fills[k], fs = Math.max(18, Math.min(25, (S - 60) / Math.max(1, ...L.map(o => W(o.label, 1))), (S2 - (q[k] ? 74 : 40)) / L.length / 1.6));
       const lh = fs * 1.6, bwid = Math.max(...L.map(o => W(o.label, fs))) + 20, x0 = cx * S + Math.max(14, (S - bwid) / 2), top = q[k] ? 50 : 8, y0 = (1 - cy) * S2 + top + Math.max(0, (S2 - top - 12 - L.length * lh) / 2) + lh * .72;
       L.forEach((o, j) => { const y = y0 + j * lh, g = el('g', { 'data-k': 'qi:' + (o.id || o.label) }, sv); el('circle', { cx: x0 + 5, cy: y - fs * .32, r: 5.5, fill: o.color ? col(o.color, k) : c }, g); txt(g, o.label, x0 + 18, y, { size: fs, anchor: 'start' }); }); });
@@ -331,32 +333,33 @@
     /* rows:[1,2,3,4]：一列一列排成三角形或梯形（1＋2＋3＋4），以前畫成 10×10 的灰點 */
     if (Array.isArray(p.rows) && p.rows.length && p.rows.every(v => isFinite(+v) && +v >= 0 && +v <= 24)) { const sv = el('svg', {}), Rw = p.rows.map(Number), g = 46, mx = Math.max(...Rw); Rw.forEach((n, i) => { for (let k = 0; k < n; k++) el('circle', { cx: (k - (n - 1) / 2) * g, cy: i * g, r: 17, fill: col(p.color, p.color ? 0 : i), 'data-k': `dr${i}_${k}` }, sv); txt(sv, String(n), mx / 2 * g + 26, i * g, { anchor: 'start', size: 24, weight: 700, fill: col(p.color, p.color ? 0 : i), base: 'central', k: 'drn' + i }); });
       const t = Rw.join(' + ') + ' = ' + Rw.reduce((a, b) => a + b, 0); txt(sv, p.label && !t.replace(/\s/g, '').startsWith(String(p.label).replace(/\s/g, '')) ? p.label + '　' + t : t, 0, Rw.length * g + 22, { size: 26, weight: 750, k: 'drt' }); return sv; }
-    const sv = el('svg', {}), n = Math.max(1, Math.min(400, Math.round(num(p.n || p.total || 100)))), cols = Math.round(num(p.cols)) || (n <= 10 ? n : n <= 100 ? 10 : 20), r = n > 100 ? 9 : 13, g = r * 2 + 8;
+    const sv = el('svg', {}), N0 = Math.max(1, Math.round(num(p.n || p.total || 100))), per = N0 > 1000 ? Math.pow(10, Math.ceil(Math.log10(N0 / 1000))) : 1 /* 一千個以上：一個點代表 10、100…個，下面會寫。以前超過 400 就默默剪成 400，「一千人裡十個」變成「四百人裡十個」 */, n = Math.max(1, Math.round(N0 / per)), cols = Math.round(num(p.cols)) || (n <= 10 ? n : n <= 100 ? 10 : n <= 400 ? 20 : 40), r = n > 400 ? 6 : n > 100 ? 9 : 13, g = r * 2 + (n > 400 ? 5 : 8);
     const groups = arr(p.groups).length ? items(p.groups) : [{ v: num(p.hl != null ? p.hl : p.k), label: p.label, color: p.color || '橘' }];
-    let at = 0; const owner = []; groups.forEach((gp, gi) => { for (let k = 0; k < Math.round(num(gp.v)); k++) owner[at++] = gi; });
+    let at = 0; const owner = []; groups.forEach((gp, gi) => { const v = num(gp.v), c = v > 0 ? Math.max(1, Math.round(v / per)) : 0; for (let k = 0; k < c; k++) owner[at++] = gi; });
     for (let i = 0; i < n; i++) { const o = owner[i], c = o == null ? '#d5d5dc' : col(groups[o].color, o + 1); el('circle', { cx: (i % cols) * g, cy: Math.floor(i / cols) * g, r, fill: c, 'data-k': 'd' + i }, sv); }
     const rows = Math.ceil(n / cols); let ly = rows * g + 22;
-    groups.forEach((gp, gi) => { if (!gp.label && gp.v == null) return; const c = col(gp.color, gi + 1), gg = el('g', { 'data-k': 'dl' + gi }, sv); el('circle', { cx: 6, cy: ly - 7, r: 8, fill: c }, gg); txt(gg, (gp.label ? gp.label + '　' : '') + fmt(num(gp.v)) + ' / ' + n, 22, ly, { anchor: 'start', size: 21, weight: 700, fill: c }); ly += 32; });
+    groups.forEach((gp, gi) => { if (!gp.label && gp.v == null) return; const c = col(gp.color, gi + 1), gg = el('g', { 'data-k': 'dl' + gi }, sv); el('circle', { cx: 6, cy: ly - 7, r: 8, fill: c }, gg); txt(gg, (gp.label ? gp.label + '　' : '') + fmt(num(gp.v)) + ' / ' + N0, 22, ly, { anchor: 'start', size: 21, weight: 700, fill: c }); ly += 32; });
+    if (per > 1) txt(sv, '一個點 = ' + per, 0, ly, { anchor: 'start', size: 18, fill: SUB, k: 'dper' });
     return sv;
   };
 
   /* ---------- gauge：刻度尺（pH、溫度、分數、風險…）：區段上色，指針指到數值 ---------- */
-  R.gauge = async p => {
+  R.gauge = async p => { if (p.zones == null) { const z = [p.bands, p.ranges, p.levels, p.segments, p.sections].find(q => Array.isArray(q) && q.length); if (z) p = { ...p, zones: z }; }   /* 區段的別種寫法：以前整段不見，只剩一條藍色 */
     const sv = el('svg', {}), a = num(p.min), b = p.max != null ? num(p.max) : 100, v = num(p.v != null ? p.v : p.value), Wd = Math.max(380, Math.min(680, AW() - 80)), X = t => (Math.max(a, Math.min(b, t)) - a) / ((b - a) || 1) * Wd;
     /* 百分比、速度、風險、壓力這類「儀表」讀數畫成弧形錶盤：單獨一張時撐得起畫面；pH、溫度這種要對刻度的留直尺 */
     const zc = z => z.color ? z : /發燒|危險|過高|太高|高風險|超標|超速|警戒|danger|high/i.test(z.label || '') ? { ...z, color: '紅' } : /正常|安全|適中|理想|normal|safe|good/i.test(z.label || '') ? { ...z, color: '綠' } : /過低|太低|偏低|冷|low/i.test(z.label || '') ? { ...z, color: '藍' } : /注意|偏高|中等|warn|mid/i.test(z.label || '') ? { ...z, color: '橘' } : z;
     const dialQ = /dial|arc|round|錶|儀表/.test(String(p.style || p.as || p.type || '')) || !/bar|line|ruler|尺/.test(String(p.style || p.as || p.type || '')) && !/pH|溫|°|年|世紀/i.test((p.label || '') + (p.unit || '')) && (/^\s*(%|km\/h|公里|rpm|轉|分|V|A|W|Pa|atm|bar|psi|dB|分貝)/i.test(String(p.unit || '')) || /速度|風險|壓力|濕度|電量|油量|音量|進度|信心|難度/.test(p.label || ''));
-    if (dialQ) { const R1 = 150, T0 = 28, A0 = Math.PI * 5 / 6, SW = Math.PI * 4 / 3, th = t => A0 + (Math.max(a, Math.min(b, t)) - a) / ((b - a) || 1) * SW, pt = (r, q) => [(r * Math.cos(q)).toFixed(2), (r * Math.sin(q)).toFixed(2)].join(','), arcP = (q0, q1) => { const n = 40, L = []; for (let i = 0; i <= n; i++) L.push(pt(R1, q0 + (q1 - q0) * i / n)); return 'M' + L.join(' L'); };
+    if (dialQ) { const R1 = 150, T0 = 14, A0 = Math.PI * 5 / 6, SW = Math.PI * 4 / 3, th = t => A0 + (Math.max(a, Math.min(b, t)) - a) / ((b - a) || 1) * SW, pt = (r, q) => [(r * Math.cos(q)).toFixed(2), (r * Math.sin(q)).toFixed(2)].join(','), arcP = (q0, q1) => { const n = 40, L = []; for (let i = 0; i <= n; i++) L.push(pt(R1, q0 + (q1 - q0) * i / n)); return 'M' + L.join(' L'); };
       const zs = arr(p.zones).length ? items(p.zones).map(zc) : null; let fr = a, hc = zs ? null : col(p.color, 1); if (!zs) hc = col(p.color || '藍', 0);
       if (zs) zs.forEach((z, i) => { const f = z.from != null ? num(z.from) : fr, to = z.to != null ? num(z.to) : i === zs.length - 1 ? b : f + (b - f) / (zs.length - i), c = col(z.color, i), on = v >= f && (v < to || i === zs.length - 1), gp = .012; if (on) hc = c; el('path', { d: arcP(th(f) + (i ? gp : 0), th(to) - (i < zs.length - 1 ? gp : 0)), fill: 'none', stroke: c, 'stroke-width': T0, 'stroke-opacity': on ? 1 : .28, 'data-k': 'gz' + i }, sv);
         if (z.label) { const q = (th(f) + th(to)) / 2, cx = Math.cos(q), X9 = (R1 + 56) * cx, Y9 = (R1 + 52) * Math.sin(q); txt(sv, z.label, X9, Y9, { size: 19, weight: 700, fill: c, base: 'central', anchor: cx > .3 ? 'start' : cx < -.3 ? 'end' : 'middle', k: 'gzl' + i }); } fr = to; });
       else { el('path', { d: arcP(A0, A0 + SW), fill: 'none', stroke: hc, 'stroke-width': T0, 'stroke-opacity': .15, 'stroke-linecap': 'round', 'data-k': 'gz0' }, sv); el('path', { d: arcP(A0, Math.max(A0 + .01, th(v))), fill: 'none', stroke: hc, 'stroke-width': T0, 'stroke-linecap': 'round', 'data-k': 'gzv' }, sv); }
       const s0 = (b - a) / 5, e0 = Math.pow(10, Math.floor(Math.log10(s0))), f0 = s0 / e0, st = (f0 < 1.5 ? 1 : f0 < 3 ? 2 : f0 < 7 ? 5 : 10) * e0; for (let t = Math.ceil(a / st) * st, k = 0; t <= b + 1e-9 && k < 20; t += st, k++) { const q = th(t); txt(sv, fmt(+t.toFixed(6)), (R1 - 36) * Math.cos(q), (R1 - 36) * Math.sin(q), { size: 17, fill: SUB, base: 'central', k: 'gt' + k }); }
       if (zs) { const q = th(v), g = el('g', { 'data-k': 'gp' }, sv); el('path', { d: `M${pt(R1 + 17, q)} L${pt(R1 + 34, q - .07)} L${pt(R1 + 34, q + .07)} Z`, fill: hc, stroke: hc, 'stroke-width': 3, 'stroke-linejoin': 'round' }, g); }
-      const vs = fmt(v), us = String(p.unit || ''); txt(sv, vs + us, 0, -4, { size: Math.min(58, 170 / Math.max(1, W(vs + us, 1))), weight: 800, fill: INK, base: 'central', k: 'gpv' }); if (p.label) txt(sv, p.label, 0, W(p.label, 22) > 170 ? 124 : 44, { size: 22, weight: 600, fill: SUB, base: 'central', k: 'gpl' }); sv.dataset.minf = '17'; return sv; }
+      const vs = fmt(v), us = String(p.unit || ''); txt(sv, vs + us, 0, -4, { size: Math.min(58, 170 / Math.max(1, W(vs + us, 1))), weight: 700, fill: INK, base: 'central', k: 'gpv' }); if (p.label) txt(sv, p.label, 0, W(p.label, 22) > 170 ? 124 : 44, { size: 22, weight: 600, fill: SUB, base: 'central', k: 'gpl' }); sv.dataset.minf = '17'; return sv; }
     if (!arr(p.zones).length && /^\s*pH/i.test(p.label || '') && b === 14) p = { ...p, zones: [{ from: 0, to: 6.5, label: '酸性', color: '紅' }, { from: 6.5, to: 7.5, label: '中性', color: '綠' }, { from: 7.5, to: 14, label: '鹼性', color: '藍' }] };
     /* 沒分區段：淺色軌道＋填到數值的實色（以前整條同色，看不出到哪裡）。有區段：淺色分段，數值落在的那一段才上實色。刻度緊貼尺，細線對位 */
-    const zoned = arr(p.zones).length > 0, Z = zoned ? items(p.zones).map(zc) : [{ to: b, color: p.color || '藍' }], BH = 26, x = X(v); let from = p.zones && Z[0].from != null ? num(Z[0].from) : a, hc = null, cr = 'gc' + Math.random().toString(36).slice(2, 7);
+    const zoned = arr(p.zones).length > 0, Z = zoned ? items(p.zones).map(zc) : [{ to: b, color: p.color || '藍' }], BH = 12, x = X(v); let from = p.zones && Z[0].from != null ? num(Z[0].from) : a, hc = null, cr = 'gc' + Math.random().toString(36).slice(2, 7);
     const df = el('defs', {}, sv), cp = el('clipPath', { id: cr }, df); el('rect', { x: 0, y: 0, width: Wd, height: BH, rx: BH / 2 }, cp); const tr = el('g', { 'clip-path': `url(#${cr})`, 'data-k': 'gtr' }, sv);
     Z.forEach((z, i) => { const f = z.from != null ? num(z.from) : from, to = z.to != null ? num(z.to) : i === Z.length - 1 ? b : f + (b - f) / (Z.length - i), c = col(z.color, i), on = v >= f && (v < to || i === Z.length - 1); if (on) hc = c;
       el('rect', { x: X(f), y: 0, width: Math.max(1, X(to) - X(f) - (zoned && i < Z.length - 1 ? 2 : 0)), height: BH, fill: c, 'fill-opacity': zoned ? (on ? .95 : .3) : .16, 'data-k': 'gz' + i }, tr); if (!zoned) el('rect', { x: 0, y: 0, width: Math.max(BH, x), height: BH, rx: BH / 2, fill: c, 'data-k': 'gzv' }, tr);
@@ -420,11 +423,11 @@
 
   /* ---------- stat：大數字（關鍵數值一眼看到）：一到四個並排 ---------- */
   R.stat = async p => {
-    const sv = el('svg', {}), L = items(p.items || [p]).slice(0, 4), per = L.length > 2 && (AW() - 20) / L.length - 16 < 190 ? 2 : L.length, cw = Math.max(190, Math.min(260, (AW() - 20) / Math.max(1, per) - 16));   /* 手機上三四個放不下一排：改兩個一排 */
+    const sv = el('svg', {}), L = items(p.items || [p]).slice(0, 4), per = p._nar ? 1 /* 手機的半寬小卡：一排一個 */ : L.length > 2 && (AW() - 20) / L.length - 16 < 190 ? 2 : L.length, cw = Math.max(190, Math.min(260, (AW() - 20) / Math.max(1, per) - 16));   /* 手機上三四個放不下一排：改兩個一排 */
     L.forEach((it, i) => { const x = (i % per) * (cw + 18), y0 = Math.floor(i / per) * 168, c = col(it.color, i), id = it.id || it.label || i, g = el('g', { 'data-k': 'sx:' + id, transform: y0 ? `translate(0,${y0})` : null }, sv);
-      el('rect', { x, y: 0, width: cw, height: 150, rx: 18, fill: soft(c, .1), 'data-k': 'sb:' + id }, g);
-      const vs = String(it.v != null ? it.v : it.value != null ? it.value : ''), us = it.unit ? Math.max(15, Math.min(22, 22 * cw * .5 / W(it.unit, 22))) : 0, uw = it.unit ? W(it.unit, us) + 6 : 0, fs = Math.max(24, Math.min(52, (cw - 32 - uw) / Math.max(1, W(vs, 1))));   /* 數字＋單位一起量，放不下先縮單位再縮數字，不會超出卡片 */
-      const vw = W(vs, fs), t = txt(g, vs, it.unit ? x + (cw - vw - uw) / 2 : x + cw / 2, 78, { anchor: it.unit ? 'start' : 'middle', size: fs, weight: 800, fill: c, k: 'sv:' + id }); if (it.unit) { const u = el('tspan', { 'font-size': us, fill: SUB, dx: 6 }, t); u.textContent = it.unit; }
+      el('rect', { x, y: 0, width: cw, height: 150, rx: 14, fill: '#fcfcfd', stroke: '#dddfe6', 'stroke-width': 1.3, 'data-k': 'sb:' + id }, g); el('rect', { x: x + cw / 2 - 16, y: 0, width: 32, height: 2.6, rx: 1.3, fill: c }, g);
+      const vs = String(it.v != null ? it.v : it.value != null ? it.value : ''), us = it.unit ? Math.max(15, Math.min(22, 22 * cw * .5 / W(it.unit, 22))) : 0, uw = it.unit ? W(it.unit, us) + 6 : 0, fs = Math.max(24, Math.min(52, (cw - 52 - uw) / Math.max(1, W(vs, 1))));   /* 數字＋單位一起量，放不下先縮單位再縮數字，不會超出卡片 */
+      const vw = W(vs, fs), t = txt(g, vs, it.unit ? x + (cw - vw - uw) / 2 : x + cw / 2, 78, { anchor: it.unit ? 'start' : 'middle', size: fs, weight: 700, fill: c, k: 'sv:' + id }); if (it.unit) { const u = el('tspan', { 'font-size': us, fill: SUB, dx: 6 }, t); u.textContent = it.unit; }
       wrap(it.label || '', 23, cw - 24).slice(0, 2).forEach((s, j) => txt(g, s, x + cw / 2, 116 + j * 25, { size: 23, weight: 600, fill: '#45454d' })); });
     return sv;
   };
@@ -433,8 +436,8 @@
   R.pyramid = async p => {
     const sv = el('svg', {}), L = items(p.items || p.levels), _v = L.forEach(x => { if (x.note == null && (x.value ?? x.v) != null) x.note = String(x.value ?? x.v) + (p.unit || x.unit || ''); }), n = Math.max(1, L.length), hl = new Set(arr(p.hl).map(Number)), H = 62, Bw = Math.max(360, Math.min(560, AW() - (L.some(x => x.note) ? 260 : 40)));
     L.forEach((it, i) => { const y0 = i * (H + 6), w0 = Bw * (i + .8) / (n + .8), w1 = Bw * (i + 1.8) / (n + .8), mw = (w0 + w1) / 2 - 18, fz = Math.max(15, Math.min(22, 22 * mw / Math.max(1, W(it.label, 22)))), c = col(it.color, i), id = it.id || it.label || i, hot = hl.has(i), g = el('g', { 'data-k': 'py:' + id }, sv);
-      el('path', { d: `M${-w0 / 2},${y0} L${w0 / 2},${y0} L${w1 / 2},${y0 + H} L${-w1 / 2},${y0 + H} Z`, fill: hot ? c : soft(c, .2), stroke: c, 'stroke-width': hot ? 3 : 1.6, 'stroke-linejoin': 'round' }, g);
-      txt(g, it.label, 0, y0 + H / 2 + 1, { size: fz, weight: 700, base: 'central', fill: hot ? '#fff' : INK });
+      el('path', { d: `M${-w0 / 2},${y0} L${w0 / 2},${y0} L${w1 / 2},${y0 + H} L${-w1 / 2},${y0 + H} Z`, fill: soft(c, hot ? .2 : .06), stroke: hot ? c : soft(c, .6), 'stroke-width': hot ? 2.2 : 1.3, 'stroke-linejoin': 'round' }, g);
+      txt(g, it.label, 0, y0 + H / 2 + 1, { size: fz, weight: hot ? 750 : 600, base: 'central', fill: INK });
       if (it.note) { const xr = Bw / 2 + 30; el('line', { x1: w1 / 2 - (w1 - w0) / 4 + 6, y1: y0 + H / 2, x2: xr - 8, y2: y0 + H / 2, stroke: '#c5c5cd', 'stroke-width': 1.5, 'stroke-dasharray': '3 4' }, g); txt(g, it.note, xr, y0 + H / 2 + 1, { anchor: 'start', size: 19, fill: SUB, base: 'central' }); } });
     sv.dataset.minf = 20;   /* 塔尖的小字不算主字級：整張可以照 20px 縮，不要因為塔尖字小就被裁掉右邊說明 */
     if (p.up || p.down) { const ah = marker(sv, SUB), x = -Bw / 2 - 34, yb = n * (H + 6) - 6; el('line', { x1: x, y1: p.up ? yb : 0, x2: x, y2: p.up ? 6 : yb - 6, stroke: SUB, 'stroke-width': 2.5, 'marker-end': ah, 'data-k': 'pya' }, sv);
@@ -484,11 +487,11 @@
     const sv = el('svg', {}), L = items(p.items), Wd = Math.max(300, Math.min(AW() - 40, 60 + Math.max(...L.map(it => Math.max(W(it.label, 23), W(it.note || '', 19))), 160) + 40)); let y = 0;
     if (p.title) { txt(sv, p.title, 0, 6, { anchor: 'start', size: 25, weight: 800, k: 'ckt' }); y = 36; }
     L.forEach((it, i) => { const st = it.ok === true || it.ok === 'ok' || it.ok === 1 ? 'ok' : it.ok === false || it.ok === 'no' || it.ok === 0 ? 'no' : 'q', id = it.id || it.label || i, g = el('g', { 'data-k': 'ck:' + id }, sv), h = it.note ? 72 : 56, c = st === 'ok' ? '#2e9d55' : st === 'no' ? '#d1453b' : '#a5a5ad';
-      el('rect', { x: 0, y, width: Wd, height: h - 8, rx: 12, fill: st === 'q' ? '#fafafc' : soft(c, .1), stroke: st === 'q' ? '#e3e3e8' : soft(c, .45), 'stroke-width': 1.5 }, g);
-      const cy = y + (h - 8) / 2; el('circle', { cx: 30, cy, r: 15, fill: st === 'q' ? '#fff' : c, stroke: c, 'stroke-width': 2 }, g);
-      if (st === 'ok') el('path', { d: `M22,${cy} L28,${cy + 6} L39,${cy - 6}`, stroke: '#fff', 'stroke-width': 3.4, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
-      else if (st === 'no') el('path', { d: `M24,${cy - 6} L36,${cy + 6} M36,${cy - 6} L24,${cy + 6}`, stroke: '#fff', 'stroke-width': 3.4, fill: 'none', 'stroke-linecap': 'round' }, g);
-      txt(g, it.label, 58, it.note ? cy - 9 : cy + 1, { anchor: 'start', size: 23, weight: st === 'q' ? null : 700, base: 'central', fill: st === 'no' ? '#8a8a93' : INK });
+      el('rect', { x: 0, y, width: Wd, height: h - 8, rx: 10, fill: st === 'q' ? '#fcfcfd' : soft(c, .035), stroke: st === 'q' ? '#dddfe6' : soft(c, .35), 'stroke-width': 1.3 }, g);
+      const cy = y + (h - 8) / 2; el('circle', { cx: 30, cy, r: 13, fill: '#ffffff', stroke: c, 'stroke-width': 1.6 }, g);
+      if (st === 'ok') el('path', { d: `M24,${cy} L28.5,${cy + 4.6} L36.5,${cy - 4.6}`, stroke: c, 'stroke-width': 2.2, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
+      else if (st === 'no') el('path', { d: `M25.5,${cy - 4.5} L34.5,${cy + 4.5} M34.5,${cy - 4.5} L25.5,${cy + 4.5}`, stroke: c, 'stroke-width': 2.2, fill: 'none', 'stroke-linecap': 'round' }, g);
+      txt(g, it.label, 58, it.note ? cy - 9 : cy + 1, { anchor: 'start', size: 23, weight: st === 'q' ? null : 600, base: 'central', fill: st === 'no' ? '#8a8a93' : INK });
       if (it.note) txt(g, it.note, 58, cy + 18, { anchor: 'start', size: 19, base: 'central', fill: st === 'q' ? SUB : c });
       y += h; });
     if (p.result) { const ok = L.every(it => it.ok === true || it.ok === 'ok' || it.ok === 1); el('rect', { x: 0, y: y + 4, width: Wd, height: 54, rx: 12, fill: ok ? '#2e9d55' : '#d1453b', 'data-k': 'ckr' }, sv); txt(sv, p.result, Wd / 2, y + 32, { size: 24, weight: 800, fill: '#fff', base: 'central', k: 'ckrt' }); }
@@ -501,9 +504,9 @@
     const lines = []; let line = [], x = 0; Wd.forEach((w, i) => { const tw = Math.max(W(w.t, FS) + 10, w.tag ? W(w.tag, 18) + 14 : 0); if (x + tw > maxW && line.length) { lines.push(line); line = []; x = 0; } line.push({ ...w, i, x, tw }); x += tw + (/^[\x00-\x7f]+$/.test(w.t) ? 18 : 6); }); if (line.length) lines.push(line);
     let y = 0; const tags = Wd.some(w => w.tag);
     lines.forEach(L => { L.forEach(w => { const c = w.color ? col(w.color, 0) : w.tag ? PAL[(['主', '動', '受', '形', '副', '介', '連', '補'].findIndex(k => String(w.tag).includes(k)) + 8) % 8] : INK, hot = hl.has(w.i), g = el('g', { 'data-k': 'sw:' + w.i }, sv), cx = w.x + w.tw / 2;
-        if (hot) el('rect', { x: w.x - 4, y: y - FS + 2, width: w.tw + 8, height: FS + 14, rx: 8, fill: soft(ACC, .18) }, g);
+        if (hot) el('rect', { x: w.x - 4, y: y - FS + 2, width: w.tw + 8, height: FS + 14, rx: 6, fill: soft(ACC, .12) }, g);
         txt(g, w.t, cx, y, { size: FS, weight: hot ? 800 : 600, fill: hot ? ACC : INK });
-        if (w.tag) { el('path', { d: `M${w.x + 2},${y + 14} V${y + 20} H${w.x + w.tw - 2} V${y + 14}`, stroke: c, 'stroke-width': 2.4, fill: 'none', 'stroke-linecap': 'round' }, g); txt(g, w.tag, cx, y + 44, { size: 18, weight: 700, fill: c }); } });
+        if (w.tag) { el('path', { d: `M${w.x + 2},${y + 14} V${y + 20} H${w.x + w.tw - 2} V${y + 14}`, stroke: c, 'stroke-width': 1.6, fill: 'none', 'stroke-linecap': 'round' }, g); txt(g, w.tag, cx, y + 44, { size: 18, weight: 700, fill: c }); } });
       y += tags ? 96 : 58; });
     if (p.tr) wrap(p.tr, 22, maxW).forEach((s, j) => txt(sv, s, 0, y + j * 30 - 6, { anchor: 'start', size: 22, fill: SUB, k: 'str' + j }));
     return sv;
@@ -514,7 +517,7 @@
     const sv = el('svg', {}), M = arr(p.msgs || p.lines).map(m => typeof m === 'object' && m ? m : { t: String(m) }), who0 = M.length ? M[0].who : null, maxB = Math.max(260, Math.min(460, AW() * .62)), Wd = Math.max(420, Math.min(AW() - 40, 560)); let y = 0;
     M.forEach((m, i) => { const left = (m.side ? m.side === 'left' : m.who === who0), c = left ? '#2f6fd6' : '#e0662b', ls = wrap(m.t || '', 24, maxB - 36), tr = m.tr ? wrap(m.tr, 19, maxB - 36) : [], bw = Math.min(maxB, Math.max(...ls.map(s => W(s, 24)), ...tr.map(s => W(s, 19)), 40) + 36), bh = ls.length * 32 + tr.length * 26 + 26, x = left ? 0 : Wd - bw, g = el('g', { 'data-k': 'ch:' + i }, sv);
       if (m.who) { txt(g, m.who, left ? x + 6 : x + bw - 6, y + 4, { anchor: left ? 'start' : 'end', size: 18, weight: 700, fill: c }); y += 12; }
-      { const q = 20, a = left ? 5 : q, b = left ? q : 5;   /* 說話那一側的下角收尖：以前另外貼一個小三角形，和泡泡接不起來 */ el('path', { d: `M${x + q},${y} H${x + bw - q} Q${x + bw},${y} ${x + bw},${y + q} V${y + bh - b} Q${x + bw},${y + bh} ${x + bw - b},${y + bh} H${x + a} Q${x},${y + bh} ${x},${y + bh - a} V${y + q} Q${x},${y} ${x + q},${y} Z`, fill: left ? '#e4edfd' : '#fde8dc' }, g); }
+      { const q = 20, a = left ? 5 : q, b = left ? q : 5;   /* 說話那一側的下角收尖：以前另外貼一個小三角形，和泡泡接不起來 */ el('path', { d: `M${x + q},${y} H${x + bw - q} Q${x + bw},${y} ${x + bw},${y + q} V${y + bh - b} Q${x + bw},${y + bh} ${x + bw - b},${y + bh} H${x + a} Q${x},${y + bh} ${x},${y + bh - a} V${y + q} Q${x},${y} ${x + q},${y} Z`, fill: left ? '#f4f7fd' : '#fdf6f1', stroke: left ? '#c3d3f0' : '#efcfbc', 'stroke-width': 1.3 }, g); }
       ls.forEach((s, j) => txt(g, s, x + 18, y + 34 + j * 32, { anchor: 'start', size: 24, fill: INK }));
       tr.forEach((s, j) => txt(g, s, x + 18, y + 34 + ls.length * 32 + j * 26 - 4, { anchor: 'start', size: 19, fill: SUB }));
       y += bh + 26; });
@@ -535,22 +538,23 @@
   R.matrix = async p => {
     const rows = arr(p.rows || p.m).map(r => arr(r)), hl = p.hl || {}, hr = new Set(arr(hl.row).map(Number)), hc = new Set(arr(hl.col).map(Number)), hcell = new Set(arr(hl.cells || hl.cell).map(String)), env = { '(': 'pmatrix', '|': 'vmatrix', '{': 'Bmatrix', '': 'matrix' }[p.bracket != null ? String(p.bracket) : '['] || 'bmatrix';
     const body = rows.map((r, i) => r.map((v, j) => { const t = String(v); return hr.has(i) || hc.has(j) || hcell.has(i + ',' + j) ? `\\textcolor{#e0662b}{\\boldsymbol{${t}}}` : t; }).join(' & ')).join(' \\\\ ');
-    const d = document.createElement('div'); d.className = 'mtx'; d.dataset.k = 'mx'; d.innerHTML = K((p.name || p.label ? (p.name || p.label) + ' = ' : '') + `\\begin{${env}} ${body} \\end{${env}}` + (p.after ? ' ' + p.after : ''), { displayMode: true });
+    const d = document.createElement('div'); d.className = 'mtx'; d.dataset.k = 'mx'; d.dataset.eq = 1; d.innerHTML = K((p.name || p.label ? (p.name || p.label) + ' = ' : '') + `\\begin{${env}} ${body} \\end{${env}}` + (p.after ? ' ' + p.after : ''), { displayMode: true });
     if (p.note) { const n = document.createElement('div'); n.className = 'mtn'; n.textContent = p.note; d.appendChild(n); }
     return d;
   };
 
   /* ---------- code：程式碼（任何語言）：行號、簡單上色、hl 強調現在講的行、notes 在行旁寫說明、out 是執行結果；下一格多一行就只畫新的那行 ---------- */
   const KW = new Set('if elif else for while in return def class import from as with try except finally lambda and or not None True False pass break continue yield global function var let const new this null undefined true false public private static void int float double char bool boolean string String include using namespace struct switch case default do echo fn mut impl print printf scanf cout cin endl begin end then module wire reg assign always input output'.split(' '));
-  const hiCode = s => { const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); let out = '', m; const re = /(#(?!include)[^\n]*|\/\/[^\n]*|--[^\n]*)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_]\w*)\b(?=\s*\()|\b([A-Za-z_#]\w*)\b/g; let i = 0;
+  const hiCode = (s, py /* Python 的 // 是整除，-- 也不是註解 */) => { const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); let out = '', m; const re = py ? /(#[^\n]*)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_]\w*)\b(?=\s*\()|\b([A-Za-z_#]\w*)\b/g : /(#(?!include)[^\n]*|\/\/[^\n]*|--[^\n]*)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_]\w*)\b(?=\s*\()|\b([A-Za-z_#]\w*)\b/g; let i = 0;
     while ((m = re.exec(s))) { out += esc(s.slice(i, m.index)); const t = esc(m[0]); out += m[1] ? `<span class="cc">${t}</span>` : m[2] ? `<span class="cs">${t}</span>` : m[3] ? `<span class="cn">${t}</span>` : m[4] ? (KW.has(m[4]) ? `<span class="ck">${t}</span>` : `<span class="cf">${t}</span>`) : KW.has(m[5]) || /^#\w+/.test(m[5]) ? `<span class="ck">${t}</span>` : t; i = m.index + m[0].length; }
     return out + esc(s.slice(i)); };
   R.code = async p => {
     const src = Array.isArray(p.lines) ? p.lines.join('\n') : String(p.src != null ? p.src : p.code != null ? p.code : ''), L = src.replace(/\t/g, '    ').replace(/\n+$/, '').split('\n'), hl = new Set(arr(p.hl).map(Number)), notes = p.notes || {}; if (hl.size && Math.max(...hl) >= L.length && !hl.has(0)) { const h = [...hl].map(x => x - 1); hl.clear(); h.forEach(x => hl.add(x)); }   /* 從 1 開始數的寫法 */
     const narrow = AW() < 760, d = document.createElement('div'); d.className = 'cdx'; d.dataset.minf = '17';
     if (p.title || p.lang) { const h = document.createElement('div'); h.className = 'cdh'; h.dataset.k = 'cdh'; h.textContent = String(p.title || p.lang); d.appendChild(h); }
+    const py = /^\s*(py|python)/i.test(String(p.lang || p.language || '')) || !p.lang && /^\s*(def |elif |from \w+ import|for .+ in .+:\s*$)/m.test(src);
     const tb = document.createElement('table'); d.appendChild(tb);
-    L.forEach((ln, i) => { const tr = tb.insertRow(); tr.dataset.k = 'cl:' + i + ':' + ln; if (hl.has(i)) tr.className = 'hot'; const a = tr.insertCell(), b = tr.insertCell(); a.className = 'no'; a.textContent = i + 1; b.className = 'ln'; b.innerHTML = hiCode(ln) || '&nbsp;';
+    L.forEach((ln, i) => { const tr = tb.insertRow(); tr.dataset.k = 'cl:' + i + ':' + ln; if (hl.has(i)) tr.className = 'hot'; const a = tr.insertCell(), b = tr.insertCell(); a.className = 'no'; a.textContent = i + 1; b.className = 'ln'; b.innerHTML = hiCode(ln, py) || '&nbsp;';
       const n = notes[i] != null ? notes[i] : notes[String(i)]; if (n != null) { if (narrow) { const t2 = tb.insertRow(); t2.dataset.k = 'cn:' + i; t2.className = 'nt'; t2.insertCell(); const c = t2.insertCell(); c.textContent = '↑ ' + n; } else { const c = tr.insertCell(); c.className = 'nt'; c.textContent = '← ' + n; } } });
     if (p.out != null) { const o = document.createElement('div'); o.className = 'cdo'; o.dataset.k = 'cdo:' + p.out; const h = document.createElement('span'); h.textContent = p.outLabel || '輸出'; o.appendChild(h); const pre = document.createElement('pre'); pre.textContent = String(p.out); o.appendChild(pre); d.appendChild(o); }
     return d; };
@@ -1083,7 +1087,10 @@
      → 給需求、供給（"P = 100 - 2Q" 或預設），引擎算均衡、畫投影、shift 畫移動箭頭與新均衡、ceiling／floor 畫短缺或過剩、surplus 塗剩餘三角形 ---------- */
   R.market = async p => {
     const sv = el('svg', {}), aw = AW(), ph = aw < 760, Wd = ph ? Math.min(aw - 120, 440) : Math.min(520, aw - 420), Hh = ph ? 400 : 380;
-    const lin = (v, d) => { if (v == null) return d; if (typeof v === 'object') return { a: num(v.a != null ? v.a : v.intercept), b: num(v.b != null ? v.b : v.slope) }; const s = String(v).replace(/\s/g, '').replace(/^P=/i, '').replace(/[−–]/g, '-'), m = s.match(/([-+]?\d*\.?\d*)\*?Q/i), b = m ? (m[1] === '' || m[1] === '+' ? 1 : m[1] === '-' ? -1 : parseFloat(m[1])) : 0, a = parseFloat(s.replace(/([-+]?\d*\.?\d*)\*?Q/i, '') || '0') || 0; return { a, b }; };
+    const lin = (v, d) => { if (v == null) return d;
+      /* 各種寫法：P=100-Q、100-x、Q=100-2P、Qd=50-P（數量寫成價格的函數就反過來解）、只寫「向右下」就用預設 */
+      if (typeof v === 'string') { let t = v.replace(/\s|\*/g, '').replace(/[−–]/g, '-').replace(/[qQ][ds]?(?![a-z])/g, 'Q'); const inv = /^Q=/.test(t) || !/Q/.test(t) && /P/.test(t.replace(/^P=/, '')); t = t.replace(/^[A-Za-z]=/, ''); const L = (t.match(/[-+]?[^-+]+/g) || []); let a = 0, b = 0, bad = !L.length; L.forEach(q => { const m = q.match(/^([-+]?)(\d*\.?\d*)(?:\/(\d+\.?\d*))?([A-Za-z])?(?:\/(\d+\.?\d*))?$/); if (!m || !m[2] && !m[4]) { bad = true; return; } const k = (m[1] === '-' ? -1 : 1) * (m[2] ? +m[2] : 1) / (m[3] ? +m[3] : 1) / (m[5] ? +m[5] : 1); if (m[4]) b += k; else a += k; }); if (bad) return d; return inv && b ? { a: -a / b, b: 1 / b } : { a, b }; }
+      if (typeof v === 'object') return { a: num(v.a != null ? v.a : v.intercept), b: num(v.b != null ? v.b : v.slope) }; const s = String(v).replace(/\s/g, '').replace(/^P=/i, '').replace(/[−–]/g, '-'), m = s.match(/([-+]?\d*\.?\d*)\*?Q/i), b = m ? (m[1] === '' || m[1] === '+' ? 1 : m[1] === '-' ? -1 : parseFloat(m[1])) : 0, a = parseFloat(s.replace(/([-+]?\d*\.?\d*)\*?Q/i, '') || '0') || 0; return { a, b }; };
     const D = lin(p.demand, { a: 10, b: -1 }), S = lin(p.supply, { a: 2, b: 1 }); if (D.b > 0) D.b = -D.b;   /* P = a + bQ */
     const eq = (d, s) => { const q = (s.a - d.a) / (d.b - s.b); return [q, d.a + d.b * q]; };
     const sh = v => v == null ? 0 : typeof v === 'number' ? v : /right|增|右|up|上/.test(v) ? 1 : /left|減|左|down|下/.test(v) ? -1 : 0, shD = sh(p.shift && (p.shift.demand != null ? p.shift.demand : p.shift.D)), shS = sh(p.shift && (p.shift.supply != null ? p.shift.supply : p.shift.S));
@@ -1427,7 +1434,7 @@
     const info = [['化學式', molFmt(M.nm) + (M.q ? molQ(M.q) : '')], ['價電子', M.tot + ' 個'], ['VSEPR', 'AX' + (M.T.length > 1 ? molFmt(M.T.length) : '') + (M.cl + M.odd ? 'E' + (M.cl + M.odd > 1 ? molFmt(M.cl + M.odd) : '') : '') + '（立體數 ' + M.sn + '）'], ['形狀', M.sh ? M.sh[0] : '—'], ['鍵角', M.ang && M.T.length > 1 ? (M.ang === 109.5 || molAng(M.nm, M.q) == null ? '' : '約 ') + (+M.ang.toFixed(1)) + '°' : '—'], ['混成', M.hyb || '—'], ['極性', M.q ? '—（離子）' : M.polar ? '極性分子' : '非極性分子']];
     if (p.note) info.push(['', p.note]);
     const ix = ph ? 30 : sx + R3 + 90, iy = ph ? sy + R3 + 70 : 34, lh = ph ? 34 : 45, cols = ph ? 2 : 1, z = ph ? 0 : 4;
-    info.forEach((r, i) => { const c = i % cols, rr = Math.floor(i / cols), x = ix + c * Math.min(300, (aw - 60) / 2), y = iy + rr * lh; if (r[0]) txt(sv, r[0], x, y, { anchor: 'start', size: 16 + z, fill: SUB, k: 'mi:' + i + 'a' }); txt(sv, r[1], x + (r[0] ? (ph ? 78 : 92) : 0), y, { anchor: 'start', size: (r[0] === '形狀' ? 21 : 19) + z, weight: r[0] === '形狀' || r[0] === '鍵角' ? 700 : 500, fill: r[0] === '形狀' ? '#2f6fd6' : r[0] === '鍵角' ? ACC : INK, k: 'mi:' + i }); });
+    info.forEach((r, i) => { const c = i % cols, rr = Math.floor(i / cols), x = ix + c * Math.max(264, Math.min(300, (aw - 60) / 2)), y = iy + rr * lh; if (r[0]) txt(sv, r[0], x, y, { anchor: 'start', size: 16 + z, fill: SUB, k: 'mi:' + i + 'a' }); txt(sv, r[1], x + (r[0] ? (ph ? 78 : 92) : 0), y, { anchor: 'start', size: (r[0] === '形狀' ? 21 : 19) + z, weight: r[0] === '形狀' || r[0] === '鍵角' ? 700 : 500, fill: r[0] === '形狀' ? '#2f6fd6' : r[0] === '鍵角' ? ACC : INK, k: 'mi:' + i }); });
     sv.dataset.minf = '16'; return sv; };
 
   /* ---------- sort：排序演算法動畫（泡沫、選擇、插入、合併、快速）。以前只能用 cells 畫幾列陣列，看不出「誰跟誰比、怎麼換」；
@@ -1490,10 +1497,10 @@
     const curve = f => { const pts = []; for (let x = 0; x <= gw; x += 2) pts.push((gx + x).toFixed(1) + ',' + (cy - f(2 * PI * x / per) * sc).toFixed(1)); return 'M' + pts.join(' L'); }, cg = el('g', { 'clip-path': `url(#${cid})` }), dS = curve(S);
     el('path', { d: curve(tgt), fill: 'none', stroke: '#9a9aa6', 'stroke-width': 1.6, 'stroke-dasharray': '6 5', 'data-k': 'fo:tgt' }, sv); el('path', { d: dS, fill: 'none', stroke: soft(ACC, .4), 'stroke-width': 2.4, 'stroke-linejoin': 'round', 'data-k': 'fo:sum0' }, sv); sv.appendChild(cg); el('path', { d: dS, fill: 'none', stroke: ACC, 'stroke-width': 3.4, 'stroke-linejoin': 'round', 'data-k': 'fo:sum' }, cg);
     const dot = el('circle', { cx: gx, cy, r: 5.5, fill: ACC }, sv); an(dot, 'cy', twice(ys)); an(dot, 'cx', gxs);
-    /* 係數長條＋級數式 */ const bh = ph ? 56 : 66, by = cy + Rt * 1.3 + bh + 34, bwid = Math.min(34, (ph ? aw - 80 : 520) / Math.max(T.length, 6)), amax = Math.max(...T.map(q => Math.abs(q.a)));
+    /* 係數長條＋級數式 */ const bh = ph ? 56 : 66, by = cy + Rt * 1.3 + bh + 34, bwid = Math.min(34, (ph ? aw - 80 : 260) / Math.max(T.length, 6)) /* 整張圖的寬度不隨項數變：以前 3 項換 15 項時整張被重新縮放，軸和曲線半路對不上 */, every = Math.ceil(24 / bwid), amax = Math.max(...T.map(q => Math.abs(q.a)));
     txt(sv, '各項係數', 0, by - bh - 6, { anchor: 'start', size: 15, fill: SUB, weight: 700, k: 'fo:bt' }); el('path', { d: `M0,${by} H${T.length * bwid + 10}`, stroke: INK, 'stroke-width': 1.4 }, sv);
-    T.forEach((q, j) => { const h = Math.abs(q.a) / amax * bh, x = 6 + j * bwid; el('rect', { x: x.toFixed(1), y: (by - h).toFixed(1), width: (bwid * .62).toFixed(1), height: h.toFixed(1), rx: 2, fill: PAL[j % PAL.length], 'data-k': 'fo:b' + j, 'data-grow': 'y' }, sv); if (T.length <= 12 || j % 2 === 0) txt(sv, q.k, x + bwid * .31, by + 17, { size: 13, fill: SUB }); });
-    const fx = Math.min(T.length * bwid + 50, ph ? 0 : 9e9), fy = ph ? by + 50 : by - bh / 2;
+    T.forEach((q, j) => { const h = Math.abs(q.a) / amax * bh, x = 6 + j * bwid; el('rect', { x: x.toFixed(1), y: (by - h).toFixed(1), width: (bwid * .62).toFixed(1), height: h.toFixed(1), rx: 2, fill: PAL[j % PAL.length], 'data-k': 'fo:b' + j, 'data-grow': 'y' }, sv); if (j % every === 0) txt(sv, q.k, x + bwid * .31, by + 17, { size: 13, fill: SUB }); });
+    const fx = ph ? 0 : 300, fy = ph ? by + 50 : by - bh / 2;
     const FM = { sq: 'f(t) = 4/π · [ sin t + sin 3t / 3 + sin 5t / 5 + … ]', tri: 'f(t) = 8/π² · [ sin t − sin 3t / 9 + sin 5t / 25 − … ]', saw: 'f(t) = 2/π · [ sin t − sin 2t / 2 + sin 3t / 3 − … ]' }[kind];
     txt(sv, p.formula || FM, fx, fy, { anchor: 'start', size: ph ? 16 : 18, weight: 700, fill: INK, k: 'fo:fm' }); txt(sv, p.note || (kind === 'sq' && T.length >= 4 ? '項數越多越像方波，但跳躍處永遠多出約 9% 的突起（吉布斯現象）' : '第 k 項轉 k 倍快、半徑＝係數'), fx, fy + 28, { anchor: 'start', size: 15, fill: SUB, k: 'fo:nt' });
     sv.setAttribute('data-fixed', `-4 0 ${Math.max(gx + gw + 30, ph ? 0 : fx + 520)} ${ph ? fy + 40 : by + 26}`); sv.dataset.minf = '18'; return sv; };
@@ -2791,7 +2798,7 @@
     if (kind === 'timeline' && o.t == null) { const t = pick(o, ['year', 'date', 'time', 'when', 'period']); if (t != null) o.t = String(t); }
     if (kind === 'check' && o.ok == null) { let k = pick(o, ['done', 'checked', 'pass', 'status', 'state', 'result', 'value']); if (typeof k === 'string') k = OKY.test(k.trim()) ? true : OKN.test(k.trim()) ? false : null; if (k != null) o.ok = !!k; }
     if (kind === 'chat') { if (o.who == null) { const w = pick(o, ['speaker', 'role', 'name', 'from', 'by']); if (w != null) o.who = String(w); } if (o.t == null) { const t = pick(o, ['text', 'msg', 'message', 'content', 'say', 'line', 'label']); if (t != null) o.t = String(t); } if (o.tr == null && o.translation != null) o.tr = o.translation; }
-    if (kind === 'sentence' && o.t == null) { const t = pick(o, ['word', 'text', 'label', 'w']); if (t != null) o.t = String(t); if (o.tag == null && o.pos != null) o.tag = o.pos; if (o.tag == null && o.role != null) o.tag = o.role; }
+    if (kind === 'sentence') { if (o.t == null) { const t = pick(o, ['word', 'text', 'label', 'w']); if (t != null) o.t = String(t); } if (o.tag == null) o.tag = pick(o, ['pos', 'role', 'type', 'func', 'function', 'part']); /* 寫 t 又寫 role 時，主詞、動詞的標示以前整個不見 */ const Z = { s: '主詞 S', v: '動詞 V', o: '受詞 O', c: '補語 C', m: '修飾 M', io: '間接受詞', do: '直接受詞', oc: '受詞補語', sc: '主詞補語', subject: '主詞 S', verb: '動詞 V', object: '受詞 O', complement: '補語 C', modifier: '修飾 M', n: '名詞', noun: '名詞', adj: '形容詞', adjective: '形容詞', adv: '副詞', adverb: '副詞', prep: '介系詞', preposition: '介系詞', conj: '連接詞', conjunction: '連接詞', pron: '代名詞', pronoun: '代名詞', det: '限定詞', article: '冠詞', aux: '助動詞' }; if (typeof o.tag === 'string') o.tag = Z[o.tag.trim().toLowerCase().replace(/\.$/, '')] || o.tag; }
     return o; };
   const side = c => { if (c == null) return null; if (Array.isArray(c)) return { items: c }; if (typeof c !== 'object') return { title: String(c), items: [] }; const o = { ...c }; if (o.title == null) { const t = pick(o, ['label', 'name', 'term', 'heading']); if (t != null) o.title = String(t); } if (!o.items) { const L = pick(o, ['points', 'list', 'features', 'traits', 'facts', 'values', 'data']); if (L) o.items = arr(L); } return o; };
   const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
@@ -2850,7 +2857,7 @@
     if (!S.length) { const D = arr(p.values || (Array.isArray(p.y) && p.y.length > 2 ? p.y : null) || p.items || p.data || p.points); if (D.length) S = [{ name: p.name || '', v: D }]; }
     S.forEach(s => { if (s.v.some(q => q && typeof q === 'object')) { if (!lab.length) lab = s.v.map(q => Array.isArray(q) ? q[0] : pick(q, ['label', 'name', 't', 'x', 'date', 'year', 'month'])); s.v = s.v.map(q => Array.isArray(q) ? q[1] : q && typeof q === 'object' ? pick(q, ['v', 'value', 'y', 'val', 'count']) : q); } s.v = s.v.map(v => v == null || v === '' ? NaN : num(v)); });
     S = S.filter(s => s.v.filter(isFinite).length > 1).slice(0, 5); if (!S.length) return null; const n = Math.max(...S.map(s => s.v.length)); return { S, n, lab: [...Array(n)].map((_, i) => String(lab[i] ?? i + 1)), xs: lab.length === n && n > 2 && lab.every(q => q !== '' && q != null && isFinite(+q)) && lab.every((q, i) => !i || +q > +lab[i - 1]) ? lab.map(Number) : null }; };
-  const drawLine = p => { const D = lineOf(p); if (!D) return null; const { S, n, lab, xs } = D, sv = el('svg', {}), wd = p._ar && p._ar >= 1.5 && AW() >= 760 ? Math.round(400 * p._ar) : Math.max(420, Math.min(760, AW() - 40)), H = p._ar ? Math.max(220, Math.round(wd / p._ar) - 100) : 300, all = S.flatMap(s => s.v.filter(isFinite)); let lo = Math.min(...all), hi = Math.max(...all); if (lo > 0 && lo < hi * .55) lo = 0; if (hi === lo) { hi += 1; lo -= 1; }
+  const drawLine = p => { const D = lineOf(p); if (!D) return null; const { S, n, lab, xs } = D, sv = el('svg', {}), wd = p._ar && p._ar >= 1.5 && AW() >= 760 ? Math.round(400 * p._ar) : p._ar && AW() >= 760 ? 520 /* 方的框畫小一點再放大，字才夠大 */ : Math.max(420, Math.min(760, AW() - 40)), H = p._ar ? Math.max(220, Math.round(wd / p._ar) - 100) : 300, all = S.flatMap(s => s.v.filter(isFinite)); let lo = Math.min(...all), hi = Math.max(...all); if (lo > 0 && lo < hi * .55) lo = 0; if (hi === lo) { hi += 1; lo -= 1; }
     const raw = (hi - lo) / 4, m10 = Math.pow(10, Math.floor(Math.log10(raw))), st = [1, 2, 2.5, 5, 10].map(k => k * m10).find(k => k >= raw) || raw; lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st; const multi = S.length > 1, nm0 = multi ? Math.max(...S.map(s => W(s.name || '', 20))) + 18 : 26, X = i => 58 + (n < 2 ? 0 : xs ? (xs[i] - xs[0]) / (xs[n - 1] - xs[0]) : i / (n - 1)) * (wd - 58 - nm0) /* 橫軸是數字就照比例放：0、2、5、9 分不能畫成等距 */, Y = v => 20 + (1 - (v - lo) / (hi - lo)) * (H - 20), f = v => String(+(+v).toFixed(6)).replace(/\B(?=(\d{3})+(?!\d))/g, m => m);
     for (let t = lo; t <= hi + st * .01; t += st) { const y = Y(t); el('line', { x1: 50, y1: y, x2: X(n - 1) + 8, y2: y, stroke: Math.abs(t - lo) < st * .01 ? '#b9bdc8' : '#ececf1', 'stroke-width': Math.abs(t - lo) < st * .01 ? 2 : 1.3 }, sv); txt(sv, f(t), 42, y, { anchor: 'end', size: 17, fill: SUB, base: 'central' }); }
     { const u = [p.ylabel, p.unit && (p.ylabel ? '（' + p.unit + '）' : p.unit)].filter(Boolean).join(''); if (u) txt(sv, u, 50, -10, { anchor: W(u, 17) > 46 ? 'start' : 'end', size: 17, fill: SUB }); if (p.xlabel) txt(sv, p.xlabel, X(n - 1) + 8, H + 58, { anchor: 'end', size: 17, fill: SUB }); } const gapX = n > 1 ? X(1) - X(0) : 99, sk = Math.max(1, Math.ceil((Math.max(...lab.map(l => W(l, 18))) + 12) / gapX)); { let last = -1e9; lab.forEach((l, i) => { if (xs ? X(i) - last < W(l, 18) + 14 : i % sk !== 0) return; last = X(i); txt(sv, l, X(i), H + 30, { size: 18, fill: INK, k: 'lx:' + l }); }); }
@@ -2858,20 +2865,25 @@
     S.forEach((s, i) => { const c = col(s.color || (multi ? null : p.color), i), k = 'ln:' + (s.name || i), P = s.v.map((v, j) => isFinite(v) ? [X(j), Y(v)] : null).filter(Boolean), d = P.map((q, j) => (j ? 'L' : 'M') + q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' '), len = P.reduce((q, z, j) => j ? q + Math.hypot(z[0] - P[j - 1][0], z[1] - P[j - 1][1]) : 0, 0), g = el('g', { 'data-k': k }, sv);
       if (!multi) el('path', { d: `${d} L${P[P.length - 1][0].toFixed(1)},${Y(lo)} L${P[0][0].toFixed(1)},${Y(lo)} Z`, fill: soft(c, .1), stroke: 'none' }, g);
       const ln = el('path', { d, fill: 'none', stroke: c, 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': len.toFixed(0) + ' ' + (len + 9).toFixed(0) }, g); el('animate', { attributeName: 'stroke-dashoffset', from: len.toFixed(0), to: 0, begin: '0s', dur: '.9s', fill: 'freeze', calcMode: 'spline', keyTimes: '0;1', keySplines: '.3 0 .2 1' }, ln);
-      const mx = Math.max(...s.v.filter(isFinite)), mn = Math.min(...s.v.filter(isFinite)); s.v.forEach((v, j) => { if (!isFinite(v)) return; if (n <= 14) el('circle', { cx: X(j), cy: Y(v), r: 6, fill: '#fff', stroke: c, 'stroke-width': 3.2 }, g); if (!multi && (n <= 8 || v === mx || v === mn)) { const up = !(j > 0 && j < n - 1 && s.v[j - 1] > v && s.v[j + 1] > v && Y(v) < H - 40); txt(g, f(v), X(j), up ? Y(v) - 16 : Y(v) + 30, { size: 19, weight: 750, fill: c }); } });
+      const mx = Math.max(...s.v.filter(isFinite)), mn = Math.min(...s.v.filter(isFinite)); s.v.forEach((v, j) => { if (!isFinite(v)) return; if (n <= 14) el('circle', { cx: X(j), cy: Y(v), r: 6, fill: '#fff', stroke: c, 'stroke-width': 3.2 }, g); if (!multi && (n <= 8 || v === mx || v === mn)) { const up = !(j > 0 && j < n - 1 && s.v[j - 1] > v && s.v[j + 1] > v && Y(v) < H - 40), w9 = W(f(v), 19) / 2 + 3;
+        /* 數字不壓在線上：上、下、往左右挪一點都試，挑離線最遠又不出界的（以前一律放正上方，陡的那段會從數字中間穿過去） */
+        const hit = (x, y) => { let q = 0; for (const i of [j - 1, j]) { if (i < 0 || i > n - 2 || !isFinite(s.v[i]) || !isFinite(s.v[i + 1])) continue; for (let t = 0; t <= 40; t++) { const px = X(i) + (X(i + 1) - X(i)) * t / 40, py = Y(s.v[i]) + (Y(s.v[i + 1]) - Y(s.v[i])) * t / 40; if (Math.abs(px - x) < w9 && py > y - 18 && py < y + 4) q++; } } return q; };
+        const C = [up, !up].flatMap((u, a) => [0, -w9 * .6, w9 * .6, -w9 - 8, w9 + 8].map((dx, b) => { const y = Math.abs(dx) > w9 ? Y(v) + (u ? -4 : 18) : u ? Y(v) - 16 : Y(v) + 30, x = X(j) + dx; return [x, y, hit(x, y) * 10 + a * 4 + b * 1.5 + (y > H - 4 ? 60 : 0) + (x - w9 < 46 ? 60 : 0) /* 第一點的數字不壓到左邊刻度 */]; })).sort((a, b) => a[2] - b[2])[0];
+        txt(g, f(v), C[0], C[1], { size: 19, weight: 750, fill: c }); } });
       if (multi) { const e = ends.find(q => q.i === i); txt(g, s.name || '', X(e.k) + 14, e.y, { anchor: 'start', size: 20, weight: 750, fill: c, base: 'central' }); } });
     return sv; };
   R.line = R.linechart = R.line_chart = R.trend = R.linegraph = async p => (!arr(p.curves).length && !p.fns && !p.f && drawLine(p)) || R.plot({ ...p, kind: 'plot' });
   { const pl0 = R.plot; if (pl0) R.plot = async p => { if (p && !arr(p.curves).length && !p.fns && !p.functions && !p.f && !p.expr && (p.series || p.values || p.data || (Array.isArray(p.points) && p.points.length > 2) || (p.labels && p.y))) { const q = drawLine(p); if (q) return q; } return pl0(p); }; }
-  /* 分組長條：同一組裡幾個系列並排（1990 對 2020、男對女） */
-  R.gbars = R.grouped_bars = R.groupedbars = R.grouped = R.bar_group = async p => { const D = lineOf({ ...p, labels: p.labels || p.groups || p.categories, values: p.values }); if (!D) return R.bars({ ...p, kind: 'bars' }); const { S, n, lab } = D, m = S.length, sv = el('svg', {}), H = 270, lim = AW() - 30, bw = Math.max(20, Math.min(62, (lim / n - 34) / m)), gw = Math.max(bw * m + (m - 1) * 5, Math.max(...lab.map(l => W(l, 21)))) , step = gw + 44, mx = Math.max(...S.flatMap(s => s.v.filter(isFinite)), 1e-9), unit = p.unit ? String(p.unit) : '';
-    let lx = 0; S.forEach((s, j) => { const c = col(s.color, j), g = el('g', { 'data-k': 'gbl:' + (s.name || j) }, sv); el('rect', { x: lx, y: -62, width: 20, height: 20, rx: 6, fill: c }, g); txt(g, s.name || '', lx + 28, -51, { anchor: 'start', size: 20, weight: 700, base: 'central' }); lx += 28 + W(s.name || '', 20) + 30; });
+  /* 分組長條：同一組裡幾個系列並排（1990 對 2020、男對女）。排不成幾組就當普通長條畫（叫原本的 bars，不然兩邊會互相叫個沒完、整頁當掉） */
+  const b00 = R.bars;
+  R.gbars = R.grouped_bars = R.groupedbars = R.grouped = R.bar_group = async p => { const D = lineOf({ ...p, labels: p.labels || p.groups || p.categories, values: p.values }); if (!D) return b00({ ...p, kind: 'bars', series: undefined, items: p.items || p.series }); const { S, n, lab } = D, m = S.length, sv = el('svg', {}), H = 270, lim = AW() - 30, bw = Math.max(20, Math.min(62, (lim / n - 34) / m)), gw = Math.max(bw * m + (m - 1) * 5, Math.max(...lab.map(l => W(l, 21)))) , step = gw + 44, mx = Math.max(...S.flatMap(s => s.v.filter(isFinite)), 1e-9), unit = p.unit ? String(p.unit) : '';
+    let lx = 0; S.forEach((s, j) => { const c = col(s.color, j), g = el('g', { 'data-k': 'gbl:' + (s.name || j) }, sv); el('rect', { x: lx + 3, y: -58, width: 14, height: 14, rx: 3, fill: c }, g); txt(g, s.name || '', lx + 28, -51, { anchor: 'start', size: 20, weight: 700, base: 'central' }); lx += 28 + W(s.name || '', 20) + 30; });
     lab.forEach((l, i) => { const x0 = i * step + (gw - (bw * m + (m - 1) * 5)) / 2; S.forEach((s, j) => { const v = s.v[i]; if (!isFinite(v)) return; const c = col(s.color, j), h = Math.max(3, Math.max(0, v) / mx * H), x = x0 + j * (bw + 5), k = (s.name || j) + ':' + l; el('rect', { x, y: H - h, width: bw, height: h, rx: Math.min(9, bw / 4), fill: c, 'data-k': 'gb:' + k, 'data-grow': 'y' }, sv); const t = fmt(v) + (W(fmt(v) + unit, 18) <= bw + 6 ? unit : ''); txt(sv, t, x + bw / 2, H - h - 10, { size: 18, weight: 700, fill: c, k: 'gbv:' + k }); }); txt(sv, l, i * step + gw / 2, H + 32, { size: 21, weight: 600, k: 'gbx:' + l }); });
-    el('line', { x1: -10, y1: H, x2: n * step - 34, y2: H, stroke: '#9a9aa3', 'stroke-width': 2 }, sv); return sv; };
+    el('line', { x1: -10, y1: H, x2: n * step - 34, y2: H, stroke: '#9a9aa3', 'stroke-width': 1.4 }, sv); return sv; };
   { const b0 = R.bars; R.bars = async p => { if (p && !Array.isArray(p.items) && arr(p.series).filter(s => s && typeof s === 'object').length > 1) return R.gbars(p); return b0(p); }; }
   /* 三態、階段變化：東西畫成插圖，箭頭寫上變化的名字 */
   { const s0 = R.states || (R.fsm && (p => R.fsm({ ...p, kind: 'fsm' }))); R.states = R.phases = R.stages = p => { const I = arr(p.items || p.states || p.nodes), A = arr(p.arrows || p.transitions || p.changes); if (I.length > 1 && I.length < 7 && A.length >= I.length - 1 && A.length <= 2 * I.length && A.every(a => typeof a === 'string' && !/->|→/.test(a))) { const L = I.map(nm); return R.graph(graphFix({ kind: 'graph', id: p.id, dir: 'LR', nodes: L, edges: A.map((a, i) => i < L.length - 1 ? [i, i + 1, a] : [2 * L.length - 3 - i + 1, 2 * L.length - 3 - i, a]).filter(e => e[0] >= 0 && e[1] >= 0) })); } return p.kind === 'phases' || p.kind === 'stages' ? R.steps({ ...p, kind: 'steps', items: I }) : s0 ? s0(p) : R.steps({ ...p, kind: 'steps', items: I }); }; }
-  if (!R.riemann) R.riemann = R.riemann_sum = p => { const a = num(p.a ?? p.from ?? (arr(p.range)[0] ?? 0)), b = num(p.b ?? p.to ?? (arr(p.range)[1] ?? 2)), pad = (b - a) * .2; return R.plot({ ...p, kind: 'plot', x: Array.isArray(p.x) ? p.x : [Math.min(0, a), b + pad], curves: [{ id: 'f', f: p.fn || p.f || p.expr || p.function || 'x^2', label: p.label }], riemann: { under: 'f', from: a, to: b, n: num(p.n || p.rects) || 6, rule: /right|右/.test(p.rule || p.method || '') ? 'right' : /mid|中/.test(p.rule || p.method || '') ? 'mid' : 'left', label: 'n = ' + (num(p.n || p.rects) || 6) } }); };
+  if (!R.riemann) R.riemann = R.riemann_sum = p => { const rg = [p.range, p.interval, p.limits, p.x, p.domain].map(q => typeof q === 'string' ? q.split(/[,，~～]|\s+/).filter(Boolean) : q).find(q => Array.isArray(q) && q.length === 2 && q.every(v => isFinite(num(v)))) || [] /* 只寫 x: [0, 3]：積分就是從 0 到 3。以前只當成軸的範圍、照樣只加到 2，和就教錯了（12/26） */, a = num(p.a ?? p.from ?? rg[0] ?? 0), b = num(p.b ?? p.to ?? rg[1] ?? 2), pad = (b - a) * .2; return R.plot({ ...p, kind: 'plot', x: Array.isArray(p.x) ? p.x : [Math.min(0, a), b + pad], curves: [{ id: 'f', f: p.fn || p.f || p.expr || p.function || 'x^2', label: p.label }], riemann: { under: 'f', from: a, to: b, n: num(p.n || p.rects) || 6, rule: /right|右/.test(p.rule || p.method || '') ? 'right' : /mid|中/.test(p.rule || p.method || '') ? 'mid' : 'left', label: 'n = ' + (num(p.n || p.rects) || 6) } }); };
   /* 單字表：單字和意思一列一組，不要拆成八個點 */
   R.vocab = R.vocabulary = R.glossary = p => { if (!p.words && !p.items && !p.terms && !p.list && (p.word || p.term)) return R.card({ kind: 'card', id: p.id, term: String(p.word || p.term), en: String(p.pron || p.reading || p.pinyin || p.romaji || p.ipa || p.phonetic || p.pos || ''), def: String(p.meaning || p.mean || p.def || p.definition || p.zh || p.tr || p.translation || p.desc || p.text || p.note || ''), points: arr(p.example || p.examples || p.sentence).map(nm) }); const L = arr(p.words || p.items || p.terms || p.list).map(w => w && typeof w === 'object' ? [pick(w, ['word', 'term', 't', 'en', 'label', 'name']), pick(w, ['meaning', 'mean', 'def', 'definition', 'zh', 'tr', 'note', 'desc', 'translation']), pick(w, ['example', 'eg', 'sentence'])] : String(w).split(/\s*[:：—–]\s*/)).filter(r => r[0]); const e3 = L.some(r => r[2]); return R.table({ kind: 'table', id: p.id, head: ['單字', '意思', ...(e3 ? ['例句'] : [])], rows: L.map(r => [r[0] || '', r[1] || '', ...(e3 ? [r[2] || ''] : [])]) }); };
   /* 答案、結論：數值放大，文字用重點句 */
@@ -2935,16 +2947,16 @@
     '.drv{display:inline-block;padding:10px 14px}.drv table{border-collapse:collapse}.drv td{padding:7px 6px;font-size:30px;vertical-align:middle;white-space:nowrap}.drv td.l{text-align:right}.drv td.op{text-align:center;padding:7px 10px}.drv td.r{text-align:left}.drv td.n{font-size:19px;color:#6b6b75;padding-left:26px;font-weight:500}' +
     '.drv tr.hot td{background:#fdeee4}.drv tr.hot td.l{border-radius:10px 0 0 10px}.drv tr.hot td.n{border-radius:0 10px 10px 0;color:#c0501d;font-weight:700}' +
     '.mtx{display:inline-block;padding:6px 14px;font-size:30px;text-align:center}.mtx .katex-display{margin:.2em 0}.mtn{font-size:19px;color:#6b6b75;margin-top:4px}' +
-    '.panel .cap{font-size:17px!important;color:#55555f!important;font-weight:600}' +
+    '.panel .cap{font-size:18px!important;color:#45454f!important;font-weight:600}' +
     /* 表格：課本／簡報風格（外框圓角、表頭淡底、只留細橫線、隔列淡底），取代黑色粗格線 */
-    'table.sbt{border-collapse:separate!important;border-spacing:0;font-size:21px;border:1.5px solid #d2d2da;border-radius:12px;overflow:hidden;background:#fff}' +
+    'table.sbt{border-collapse:separate!important;border-spacing:0;font-size:21px;border:1px solid #dddfe6;border-radius:12px;overflow:hidden;background:#fff}' +
     'table.sbt td,table.sbt th{border:none!important;padding:11px 20px;line-height:1.35}' +
-    'table.sbt th{background:#f0f0f4!important;font-weight:750;color:#1d1d22;border-bottom:1.5px solid #d2d2da!important}' +
+    'table.sbt th{background:#fafafc!important;font-weight:650;color:#1d1d22;border-bottom:1px solid #dddfe6!important}' +
     'table.sbt td{border-top:1px solid #ececf1!important;color:#26262c}' +
     'table.sbt tr:nth-child(2) td{border-top:none!important}' +
     'table.sbt td+td,table.sbt th+th{border-left:1px solid #ececf1!important}' +
     'table.sbt tr:nth-child(odd) td:not([data-hl]){background:#fafafc}' +
-    'table.sbt td[data-hl]{box-shadow:inset 0 0 0 2px #e0662b}';
+    'table.sbt td[data-hl]{box-shadow:inset 0 0 0 1.5px #e0662b}';
   document.head.appendChild(css);
   function theme(m) { const d = document.documentElement; d.classList.toggle('dk', !!m.dark);
     if (m.dark) { const L = Math.min(.3, Math.max(.04, +m.lum || .11)); const c = 1 - 2 * L; d.style.setProperty('--dkc', c.toFixed(3)); d.style.setProperty('--dki', (1 / c).toFixed(3)); if (m.bg) d.style.setProperty('--dkbg', m.bg); } }

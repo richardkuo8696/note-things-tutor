@@ -13,7 +13,7 @@
   #lnTell{position:fixed;z-index:60;left:50%;bottom:var(--tlB,150px);width:min(440px,calc(100vw - 32px));box-sizing:border-box;padding:20px;border-radius:28px;display:grid;grid-template-columns:44px 1fr;gap:4px 14px;background:var(--gdPan,var(--pane,#fff));color:var(--gdInk,var(--ink,#111));box-shadow:var(--gdPanS,0 20px 60px -20px rgba(0,0,0,.4));translate:-50% 14px;scale:.97;opacity:0;visibility:hidden;transition:opacity .24s ease,translate .42s cubic-bezier(.2,.9,.25,1),scale .42s cubic-bezier(.2,.9,.25,1),visibility 0s .3s}
   #lnTell.on{translate:-50% 0;scale:1;opacity:1;visibility:visible;transition-delay:0s}
   #lnTell .ic{grid-row:1/3;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--gdF,rgba(0,0,0,.05));color:var(--ln,currentColor)}#lnTell .ic svg{width:22px;height:22px}
-  #lnTell b{font-size:17px;font-weight:650;line-height:1.4;align-self:end}#lnTell p{margin:0;font-size:15px;line-height:1.55;opacity:.74}
+  #lnTell b{font-size:17px;font-weight:600;line-height:1.4;align-self:end}#lnTell p{margin:0;font-size:15px;line-height:1.55;opacity:.74}
   #lnTell:not(.has) b:only-of-type{align-self:center}
   #lnTell .bt{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;margin-top:14px}#lnTell .bt:empty{display:none}
   #lnTell .bt button{all:unset;box-sizing:border-box;height:46px;padding:0 22px;border-radius:23px;font-size:15px;font-weight:600;cursor:pointer;display:grid;place-items:center;background:var(--gdP,transparent);box-shadow:var(--gdPs,0 0 0 1px var(--line,#ddd));color:inherit;-webkit-tap-highlight-color:transparent;transition:scale .16s}#lnTell .bt button:active{scale:.95}#lnTell .bt button:focus-visible{outline:2px solid var(--ln);outline-offset:2px}
@@ -80,12 +80,12 @@
   document.addEventListener('pointerdown', e => { if (kind && !box.contains(e.target) && kind !== 'drop') hide(); }, true);
 
   /* 第一次使用：麥克風上面一句話，開始過一次就不再出現 */
-  let told = 1; try { told = localStorage.getItem('nt_told') || LN.items(4).some(t => t.note !== '試試看'); } catch (e) {}
+  let told = 1; try { told = localStorage.getItem('nt_told') || LN.items(4).some(t => t.note); } catch (e) {}
   const tip = el('div', '', '按一下，直接用說的問'); tip.id = 'lnTip'; B.append(tip);
   const place = () => { if (told && !tip.classList.contains('on')) return; const v = $('vbtn'), r = v && v.getBoundingClientRect(), on = !told && !kind && !quiet() && !live() && B.classList.contains('u2home') && !H.classList.contains('lnGo') && !H.classList.contains('lnM') && r && r.width > 0;
     if (r && r.width) { const sd = r.left > innerWidth * .62 && r.width < 90 && innerWidth > innerHeight; tip.classList.toggle('sd', sd);   /* 手機橫拿：麥克風在右邊，提示放它左邊 */ if (sd) { const k = $('v15kb').getBoundingClientRect(), up = k.top > 122; /* 上面放得下就放上面，放左邊會蓋到圖 */ tip.classList.toggle('su', up); tip.style.setProperty('--tpX', (up ? k.right : k.left - 14) + 'px'); tip.style.setProperty('--tpY', (up ? k.top - 12 : r.top + r.height / 2) + 'px'); } else {
       tip.style.setProperty('--tpX', r.left + r.width / 2 + 'px'); tip.style.setProperty('--tpY', r.top - 16 + 'px'); } } tip.classList.toggle('on', !!on); };
   const done = () => { if (told) return; told = 1; try { localStorage.setItem('nt_told', '1'); } catch (e) {} place(); };
   if (!told) { setTimeout(place, 1900); new MutationObserver(() => { if (live()) done(); else place(); }).observe(B, { attributes: true, attributeFilter: ['class'] }); new MutationObserver(place).observe(H, { attributes: true, attributeFilter: ['class'] }); new MutationObserver(place).observe(box, { attributes: true, attributeFilter: ['class'] }); addEventListener('resize', place); }
-  window.__ntTell = { read, show: k => T[k] && T[k](), hide };
+  window.__ntTell = { place: () => told || place(), read, show: k => T[k] && T[k](), hide };
 })();
