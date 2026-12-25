@@ -38,7 +38,7 @@ targets:
     platform: iOS
     sources: [UITests]
     dependencies: [{ target: NoteThings }]
-    settings: { base: { GENERATE_INFOPLIST_FILE: YES } }
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES, SWIFT_OBJC_BRIDGING_HEADER: UITests/NTTouch.h } }
 schemes:
   NoteThings:
     build: { targets: { NoteThings: all, NoteThingsUITests: [test] } }
