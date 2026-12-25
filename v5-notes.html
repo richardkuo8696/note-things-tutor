@@ -584,9 +584,12 @@ nav[aria-label="工具列"]:not([data-side=left]):not([data-side=right]) #nqPB .
 /* AI 對話框：關閉時往 AI 球縮回去，不用彈簧（彈簧會縮過頭翻面） */
 html:not(.nq-ai) [class^="_dock_"]{transition:opacity .35s ease .2s,scale .5s cubic-bezier(.45,0,.8,.45),filter .5s cubic-bezier(.45,0,.8,.45),visibility 0s .55s,width .6s var(--nqSp)!important;transform-origin:calc(100% - 30px) calc(100% + 50px)!important}
 /* 「更多」選單：關閉用緩出曲線 */
-#nqMoreM:not(.on){transition:opacity .25s ease .1s,translate .3s ease-in,scale .32s cubic-bezier(.45,0,.8,.45),filter .32s cubic-bezier(.45,0,.8,.45)!important}
+#nqMoreM:not(.on){transition:opacity .25s ease .1s,translate .3s ease-in,scale .32s cubic-bezier(.45,0,.8,.45),filter .32s cubic-bezier(.45,0,.8,.45),visibility 0s .35s!important}
 [data-nq-ghost]{pointer-events:none!important}
-#nqFind:not(.on) .bx{transition:opacity .25s ease .15s,translate .35s ease-in,scale .35s cubic-bezier(.45,0,.8,.45),filter .35s cubic-bezier(.45,0,.8,.45)!important}
+/* 搜尋框：和其他面板同一種進出（app/fluid.js 的時間和曲線）；看不見要等淡完才設，不然一關就整塊不見 */
+#nqFind .bx{filter:none!important;transition:opacity .17s ease-in-out,translate .28s cubic-bezier(.25,.1,.2,1),scale .28s cubic-bezier(.25,.1,.2,1),visibility 0s!important}
+#nqFind:not(.on) .bx{transition:opacity .17s ease-in-out .11s,translate .28s cubic-bezier(.8,0,.75,.9),scale .28s cubic-bezier(.8,0,.75,.9),visibility 0s .28s!important}
+#nqFind .vl{transition:opacity .28s ease-in-out!important}
 </style>
 <style>/* run13：新功能樣式（進場、退場都用縮放，不用彈簧縮到 0 以免翻面） */
 .nqF{position:fixed;inset:0;z-index:2147482999;visibility:hidden;pointer-events:none;transition:visibility 0s .5s}
@@ -2232,7 +2235,7 @@ html[data-nqstyle=aurora] :is(._bar_f8zd9_1,#nqCard){box-shadow:0 0 0 1px rgba(4
   /* AI 對話默認隱藏 */
   const aiBtn = $("nqAI");
   const setAI = (on) => { const was = root.classList.contains("nq-ai"), fl = window.__ntFluid, dk = fl && was !== on && document.querySelector('[class^="_dock_"]'), fb = dk && dk.querySelector("form"), fo = { src: aiBtn, body: fb, stay: true };
-    if (fb && !on) fl.close(dk, fo);   /* 對話列流回圓鍵；要在換 class 之前開始，換了就先縮小了 */
+    if (fb && !on) fl.close(dk, fo);   /* 要在換 class 之前開始，換了就先藏起來了 */
     root.classList.toggle("nq-ai", on); aiBtn.setAttribute("aria-pressed", on); aiBtn.setAttribute("aria-label", on ? "隱藏 AI 對話" : "顯示 AI 對話");
     if (on && !was) { aiBtn.classList.remove("pulse"); void aiBtn.offsetWidth; aiBtn.classList.add("pulse"); } if (fb && on) { dk.style.setProperty("transition", "none", "important"); if (!fl.open(dk, fo)) dk.style.removeProperty("transition"); }
     setTimeout(layout, 30); };
@@ -2725,7 +2728,7 @@ ${ans}`;
 
   /* ── 全 App 的彈簧：把 App 自己的 --spring 換成更 Q 彈的真彈簧曲線 ── */
   try { if (CSS.supports("transition-timing-function", "linear(0, 1)")) root.style.setProperty("--spring", springCurve(250, 15, 60).e); } catch (e) {}
-  /* ── 收起／展開工具列：工具列變形成小膠囊（反過來也是），按鈕依序彈出，不再是瞬間切換 ── */
+  /* ── 收起／展開工具列：工具列淡掉、小膠囊淡進來（反過來也是），不變形 ── */
   let tbFrom = null;
   document.addEventListener("pointerdown", (e) => { const b2 = e.target.closest?.('button[aria-label="收起工具列"]'); const pill = e.target.closest?.('[class*="_pill_f8zd9"]');
     if (b2) { const nav = b2.closest("nav"); tbFrom = { kind: "collapse", r: nav.getBoundingClientRect(), ghost: nav.cloneNode(true) }; }
@@ -2733,15 +2736,11 @@ ${ans}`;
   const tbMorph = () => { const f = tbFrom; tbFrom = null; if (!f || RM) return;
     if (f.kind === "collapse") { const pill = q('[class*="_pill_f8zd9"]'); if (!pill) return; const pr = pill.getBoundingClientRect(), g = f.ghost; g.removeAttribute("aria-label"); g.dataset.nqGhost = "1"; g.setAttribute("aria-hidden", "true");
       Object.assign(g.style, { position: "fixed", left: f.r.left + "px", top: f.r.top + "px", width: f.r.width + "px", height: f.r.height + "px", margin: "0", transform: "none", animation: "none", pointerEvents: "none", zIndex: "19", transformOrigin: "50% 50%" });
-      document.body.appendChild(g); const sx = pr.width / f.r.width, sy = pr.height / f.r.height, dx = pr.left + pr.width / 2 - (f.r.left + f.r.width / 2), dy = pr.top + pr.height / 2 - (f.r.top + f.r.height / 2);
-      [...g.children].forEach((c2, k) => c2.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.6)" }], { duration: 220, delay: Math.abs(k - g.children.length / 2) * 8, fill: "forwards", easing: "ease-in" }));
-      g.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${dx}px,${dy}px) scale(${sx},${sy})`, opacity: 0.2 }], { duration: SP.d * 820, easing: SP.e, fill: "forwards" }).onfinish = () => g.remove(); setTimeout(() => g.remove(), 1500);
-      pill.style.animation = "none"; pill.animate([{ opacity: 0, transform: pill.style.transform || getComputedStyle(pill).transform }, { opacity: 1 }], { duration: 320, delay: 120, easing: "ease-out", fill: "backwards" }); }
-    else { const nav = q('nav[aria-label="工具列"]'); if (!nav) return; const nr = nav.getBoundingClientRect(); nav.style.animation = "none";
-      const ix = Math.max(0, (nr.width - f.r.width) / 2), iy = Math.max(0, (nr.height - f.r.height) / 2), cx = f.r.left + f.r.width / 2 - (nr.left + nr.width / 2), cy = f.r.top + f.r.height / 2 - (nr.top + nr.height / 2);
-      nav.animate([{ clipPath: `inset(${iy}px ${Math.max(0, ix - cx)}px ${iy}px ${Math.max(0, ix + cx)}px round 22px)` }, { clipPath: "inset(0px 0px 0px 0px round 28px)" }], { duration: SP.d * 1000, easing: SP.e });
-      const kids = [...nav.querySelectorAll(":scope > .ib, :scope > [class*='_tools_'] > .ib, :scope > [class*='_sep_']")]; const mid = kids.length / 2;
-      kids.forEach((c2, k) => c2.animate([{ opacity: 0, transform: "scale(.5)" }, { opacity: 1, transform: "none" }], { duration: SP.d * 1000, delay: Math.abs(k - mid) * 22, easing: SP.e, fill: "backwards" })); } };
+      const dx = pr.left + pr.width / 2 - (f.r.left + f.r.width / 2), dy = pr.top + pr.height / 2 - (f.r.top + f.r.height / 2), n = Math.max(1, Math.hypot(dx, dy)), k = Math.min(1, 14 / n); document.body.appendChild(g);
+      g.animate([{ translate: "0 0", opacity: 1 }, { translate: `${dx * k}px ${dy * k}px`, opacity: 0 }], { duration: 175, easing: "ease-in-out", fill: "forwards" }).onfinish = () => g.remove(); setTimeout(() => g.remove(), 900);
+      pill.style.animation = "none"; pill.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 175, delay: 60, easing: "ease-out", fill: "backwards" }); }
+    else { const nav = q('nav[aria-label="工具列"]'); if (!nav) return; const r = nav.getBoundingClientRect(), dx = f.r.left + f.r.width / 2 - r.left - r.width / 2, dy = f.r.top + f.r.height / 2 - r.top - r.height / 2, k = Math.min(1, 14 / Math.max(1, Math.hypot(dx, dy))); nav.style.animation = "none";
+      nav.animate([{ opacity: 0, translate: `${dx * k}px ${dy * k}px` }, { opacity: 1, translate: "0 0" }], { duration: 175, easing: "cubic-bezier(.25,.1,.2,1)" }); } };   /* 筆記頁的 animate() 會把時間乘 1.6，175 就是 280 毫秒 */
   new MutationObserver(() => { if (tbFrom) requestAnimationFrame(tbMorph); }).observe(document.body, { childList: true, subtree: true });
 
   /* ── 自動適應：題目卡停在上方角落而會碰到工具列時，工具列自動精簡（收掉紙張、計算機、設定）；卡片或動畫面板擠到底部時，底部列和對話框自動變窄 ── */
@@ -3159,10 +3158,10 @@ ${ans}`;
   setInterval(() => { if (!root.classList.contains("nq-ai")) return; const th = q('[class^="_dock_"] [class*="_thread_"]'); if (th) threadRect = th.getBoundingClientRect(); }, 250);
   new MutationObserver((ms) => { if (RM) return; for (const m of ms) { if (!(m.target instanceof HTMLElement) || !/^_dock_/.test(m.target.className)) continue; // 只看對話框裡真的對話區，不看殘影
       for (const n of m.addedNodes) if (n instanceof HTMLElement && !n.dataset.nqGhost && /_thread_/.test(n.className)) { const r = n.getBoundingClientRect();
-        n.animate(newChatFx ? [{ opacity: 0, transform: "translateX(40px)" }, { opacity: 1, transform: "none" }] : [{ opacity: 0, transform: "translateY(18px) scale(.97)", clipPath: `inset(${Math.round(r.height * 0.55)}px 0 0 0 round 24px)` }, { opacity: 1, transform: "none", clipPath: "inset(0 0 0 0 round 24px)" }], { duration: SP.d * 1000, easing: SP.e }); }
+        n.animate(newChatFx ? [{ opacity: 0, transform: "translateX(40px)" }, { opacity: 1, transform: "none" }] : [{ opacity: 0, transform: "translateY(18px) scale(.97)" }, { opacity: 1, transform: "none" }], { duration: SP.d * 1000, easing: SP.e }); }
       for (const n of m.removedNodes) if (n instanceof HTMLElement && !n.dataset.nqGhost && /_thread_/.test(n.className) && threadRect && threadRect.height) { const r = threadRect, g = n.cloneNode(true); g.dataset.nqGhost = "1"; g.setAttribute("aria-hidden", "true");
         Object.assign(g.style, { position: "fixed", left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", margin: 0, zIndex: 18, pointerEvents: "none", transformOrigin: "50% 100%" }); document.body.appendChild(g);
-        g.animate(newChatFx ? [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateX(-60px) scale(.96)" }] : [{ opacity: 1, transform: "none", clipPath: "inset(0 0 0 0 round 24px)" }, { opacity: 0, transform: "translateY(24px) scale(.96)", clipPath: `inset(${Math.round(r.height * 0.6)}px 0 0 0 round 24px)` }], { duration: 340, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" }).onfinish = () => g.remove(); setTimeout(() => g.remove(), 800); } } })
+        g.animate(newChatFx ? [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateX(-60px) scale(.96)" }] : [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(18px) scale(.97)" }], { duration: 340, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" }).onfinish = () => g.remove(); setTimeout(() => g.remove(), 800); } } })
     .observe(document.body, { childList: true, subtree: true });
 
   /* ── 新對話：舊對話存進歷史、滑走，換成乾淨的新對話頁（常用開頭＋最近的對話） ── */
@@ -3428,10 +3427,10 @@ ${ans}`;
   const panelLike = (el) => { if (!(el instanceof HTMLElement) || el.dataset.nqGhost || el.closest(OURS) || el.tagName === "CANVAS" || el.querySelector("canvas.paper-layer")) return false;
     const cs = getComputedStyle(el); if (!(cs.position === "fixed" || cs.position === "absolute" || el.getAttribute("role") === "dialog")) return false; const r = el.getBoundingClientRect(); return r.width >= 200 && r.height >= 100; };
   const hasOwnAnim = (el) => [el, ...el.querySelectorAll(":scope > *, :scope > * > *")].slice(0, 12).some((x) => getComputedStyle(x).animationName !== "none");
-  const animIn = (el) => { if (/^(ntHo|nfDlg|ntTour)$/.test(el.id)) return;   /* 檔案頁的視窗：背景自己淡入，視窗自己流出來 */ const r = el.getBoundingClientRect(); seen.set(el, r); setTimeout(() => { if (el.isConnected) seen.set(el, el.getBoundingClientRect()); }, 650); if (window.__ntFluid?.has(el) || hasOwnAnim(el) || performance.now() - (gone.get(String(el.className)) || -1e9) < 500) return;
+  const animIn = (el) => { if (/^(ntHo|nfDlg|ntTour)$/.test(el.id)) return;   /* 檔案頁的視窗：背景自己淡入，視窗由 app/fluid.js 淡入 */ const r = el.getBoundingClientRect(); seen.set(el, r); setTimeout(() => { if (el.isConnected) seen.set(el, el.getBoundingClientRect()); }, 650); if (window.__ntFluid?.has(el) || hasOwnAnim(el) || performance.now() - (gone.get(String(el.className)) || -1e9) < 500) return;
     const full = r.width >= innerWidth * 0.9 && r.height >= innerHeight * 0.9;
     if (full) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "ease-out" }); const inner = [...el.children].find((c) => c.getBoundingClientRect().width < r.width * 0.98) || el.firstElementChild;
-      inner && anim(inner, [{ opacity: 0, transform: "translateY(22px) scale(.97)" }, { opacity: 1, transform: "none" }], { spring: "soft" }); }
+      inner && !window.__ntFluid?.has(inner) && !window.__ntFluid?.open(inner) && anim(inner, [{ opacity: 0, transform: "translateY(22px) scale(.97)" }, { opacity: 1, transform: "none" }], { spring: "soft" }); }
     else anim(el, [{ opacity: 0, transform: "translateY(12px) scale(.95)" }, { opacity: 1, transform: "none" }]); };
   const animOut = (el) => { const r = seen.get(el); if (!r || !r.width) return; if (el.dataset.nqGhost) return; const c = el.cloneNode(true); c.removeAttribute("id"); c.setAttribute("aria-hidden", "true"); c.dataset.nqGhost = "1";
     Object.assign(c.style, { position: "fixed", left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", margin: "0", transform: "none", translate: "none", pointerEvents: "none", zIndex: "2147482000" });
@@ -4168,22 +4167,21 @@ html[data-nqico=spring] button[class*="_tool_"][aria-pressed=true] svg{transform
         const sv = b.querySelector("svg"); if (sv) try { icoSelect(sv, fam); } catch (er) {} } }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["aria-pressed"], attributeOldValue: true });
     /* 圓形轉場從手指點下的地方擴散 */
     wrap.addEventListener("pointerdown", (e) => { de.style.setProperty("--vx", e.clientX + "px"); de.style.setProperty("--vy", e.clientY + "px"); }, true);
-    /* ══ 動態一致化（12/10）：東西不突然出現或消失，也不淡入淡出——一律從點下的位置長出來、縮回去；
-       不用 steps 閃爍；動畫只動 transform（合成器執行），手機變慢時自動降級，避免掉幀。 ══ */
+    /* ══ 動態一致化（12/10）：東西不突然出現或消失。
+       12/25 晚 Richard 不要變形的轉場：以前一律從點下的位置由小長大、縮回去，現在統一成淡入淡出加一點點縮放。
+       不用 steps 閃爍；只動透明度和 scale（合成器執行），手機變慢時自動降級，避免掉幀。 ══ */
     { const D = document.documentElement, OV = /(^|\s)_(sheet|sheetSide|pop|menu|toast|panel|dock|newCard|tip|popover|dialog)_|(^|\s)nq3(\s|$)/, VEIL = /_veil_|(^|\s)veil(\s|$)/;
-      const SMALL = "0", KSMALL = "0.02", EIN = "cubic-bezier(.2,.9,.25,1)", EOUT = "cubic-bezier(.5,0,.75,.25)";
-      let PT = { x: innerWidth / 2, y: innerHeight / 2, t: -1e9 };
-      addEventListener("pointerdown", (e) => { PT = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
       const calm = () => RM;
-      /* 1. CSS：@keyframes 裡透明度 0 的那一格改成縮到很小；隱藏狀態的 opacity:0 改成 scale；轉場改成動 scale */
+      /* 1. CSS：隱藏狀態的 opacity:0 淡完就縮成 0（不擋點擊）。只看得到淡入淡出；大小在淡完那一刻才瞬間變 0、出現時先瞬間還原，
+            看不出縮放，但很多程式用「大小是不是 0」判斷面板有沒有開（例如 nq-under 會收掉 AI 球），一定要變 0。visibility 不要碰：有些元件是別處刻意藏的，會被打開。
+            --nqSd＝大小要等多久才變：出現的規則寫 0s，藏的規則還原成預設（淡出的時間） */
       const isZero = (v) => v !== "" && parseFloat(v) <= 0.05;
       const ENTER = new Set();
       function fixKeyframes(kr) { if (kr.__nq) return; kr.__nq = 1; const fr = [...kr.cssRules]; if (!fr.some((k) => isZero(k.style.opacity))) return;
-        if (!fr.some((k) => isZero(k.style.opacity) && !/(^|,)\s*(0%|from)\s*(,|$)/.test(k.keyText))) ENTER.add(kr.name);
-        for (const k of fr) { const o = k.style.opacity; if (o === "") continue; k.style.removeProperty("opacity");
-          if (isZero(o)) { const t = k.style.transform; k.style.setProperty("transform", (t && t !== "none" ? t + " " : "") + `scale(${KSMALL})`); } } }
+        if (!fr.some((k) => isZero(k.style.opacity) && !/(^|,)\s*(0%|from)\s*(,|$)/.test(k.keyText))) ENTER.add(kr.name); }
       const addScaleTr = (st) => { const tr = st.getPropertyValue("transition"); if (!tr || !/opacity/.test(tr) || /(^|,)\s*scale\s/.test(tr)) return;
-        const m = tr.split(/,(?![^(]*\))/).find((x) => /^\s*opacity\b/.test(x)); if (m) st.setProperty("transition", tr + "," + m.replace(/opacity/, "scale"), st.getPropertyPriority("transition")); };
+        const m = tr.split(/,(?![^(]*\))/).find((x) => /^\s*opacity\b/.test(x)); if (!m) return; const ms = (m.replace(/\([^)]*\)/g, "").match(/-?[\d.]+m?s\b/g) || []).reduce((a, x) => a + parseFloat(x) * (/ms$/.test(x) ? 1 : 1000), 0);
+        st.setProperty("transition", tr + `,scale 0s linear var(--nqSd,${ms}ms)`, st.getPropertyPriority("transition")); };
       const DIM = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(0?\.\d+)\s*\)/;
       function fixStyleRule(r) { const st = r.style, sel = r.selectorText || ""; if (!st) return; addScaleTr(st);
         /* 進場動畫不要 forwards 停在最後一格：結束後交還一般圖層，畫面才會用正確解析度重畫（不糊、不消失） */
@@ -4197,10 +4195,10 @@ html[data-nqico=spring] button[class*="_tool_"][aria-pressed=true] svg{transform
         const lastC = (x) => x.replace(/\([^()]*(\([^()]*\)[^()]*)*\)/g, "()").trim().split(/[\s>+~]+/).pop() || "";
         if (sel.replace(/\([^()]*(\([^()]*\)[^()]*)*\)/g, "()").split(",").some((x) => /::?(before|after|placeholder|selection|-webkit)|^(input|select|textarea|canvas)\b|veil|\[type=/.test(lastC(x)))) return;
         const pr = st.getPropertyPriority("opacity");
-        if (parseFloat(op) > 0.05) { if (!st.scale) st.setProperty("scale", "1", pr); return; }
+        if (parseFloat(op) > 0.05) { st.setProperty("--nqSd", "0s", pr); if (!st.scale) st.setProperty("scale", "1", pr); return; }
         if (!isZero(op)) return;
         const collapse = /^0(fr|px)?$/.test(st.maxHeight || st.maxWidth || st.width || "x") || /0fr/.test(st.gridTemplateRows || st.gridTemplateColumns || "");
-        st.removeProperty("opacity"); if (!collapse) st.setProperty("scale", SMALL, pr); }
+        st.setProperty("--nqSd", "initial", pr); if (!collapse && !st.scale) st.setProperty("scale", "0", pr); }
       function walkK(rules) { for (const r of rules) { try { if (r.type === 7) fixKeyframes(r); else if (r.cssRules && r.type !== 1) walkK(r.cssRules); } catch (e) {} } }
       function walk(rules) { for (const r of rules) { try { if (r.type === 1) { fixStyleRule(r); if (r.cssRules?.length) walk(r.cssRules); } else if (r.type !== 7 && r.cssRules) walk(r.cssRules); } catch (e) {} } }
       const seen = new WeakSet(); const scan = () => { const todo = []; for (const s of document.styleSheets) { try { const n = s.cssRules.length; if (seen.has(s) && s.__nqN === n) continue; seen.add(s); s.__nqN = n; todo.push(s); } catch (e) {} }
@@ -4208,7 +4206,7 @@ html[data-nqico=spring] button[class*="_tool_"][aria-pressed=true] svg{transform
       scan(); new MutationObserver(() => scan()).observe(document.head, { childList: true }); new MutationObserver((ms) => { if (ms.some((m) => [...m.addedNodes].some((n) => n.nodeName === "STYLE" || n.nodeName === "LINK"))) scan(); }).observe(document.body, { childList: true });
       /* 背景遮罩不再變暗（淡入淡出的來源，也最耗效能）；只留點擊攔截 */
       const mcss = document.createElement("style"); mcss.id = "nqMotionCss";
-      mcss.textContent = `[class*="_veil_"]:not([class*="_veil_2rnmq"],[class*="_veil_1m6kt"]){animation:none!important}   /* 遮罩本身不縮放，裡面的視窗自己從鍵裡流出來 */
+      mcss.textContent = `[class*="_veil_"]:not([class*="_veil_2rnmq"],[class*="_veil_1m6kt"]){animation:none!important}   /* 遮罩本身不縮放，裡面的視窗自己進來 */
 [class*="_veil_"],.nq3 .veil,#nqPg .veil{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 #nqLook,#nqGest{background:transparent!important}
 html[data-nqvt]::view-transition-old(root){animation:none!important}
@@ -4222,39 +4220,33 @@ html.nq-lite :not(canvas){-webkit-backdrop-filter:none!important;backdrop-filter
 html.nq-lite [data-nqico] svg,html.nq-lite svg{filter:none!important}
 aside[class*="_sheet_"],#nqLook .sh,.nq3 .sh{contain:layout style}`;
       document.body.appendChild(mcss);
-      /* 2. JS 動畫（Element.animate）：一樣把透明度換成縮放；steps 閃爍改成平滑；不動 blur */
-      const origin = (el) => { try { const r = el.getBoundingClientRect(); if (!r.width) return null; const recent = performance.now() - PT.t < 900;
-          const x = recent ? Math.min(Math.max(PT.x - r.left, 0), r.width) : r.width / 2, y = recent ? Math.min(Math.max(PT.y - r.top, 0), r.height) : r.height / 2; return `${x.toFixed(0)}px ${y.toFixed(0)}px`; } catch (e) { return null; } };
+      /* 2. JS 動畫（Element.animate）：steps 閃爍改成平滑 */
       const parentMoving = (el) => { for (let p = el.parentElement, i = 0; p && i < 6; p = p.parentElement, i++) { if (p.__nqAnim > performance.now()) return true; } return false; };
       const _animate = Element.prototype.animate;
       Element.prototype.animate = function (kf, opt) { try {
           const o = typeof opt === "number" ? { duration: opt } : { ...(opt || {}) }; const dur = +o.duration || 0;
           if (typeof o.easing === "string" && /steps\(/.test(o.easing)) o.easing = "ease-out";
           if (Array.isArray(kf) && kf.length && dur && o.iterations !== Infinity) {
-            const hasOp = kf.some((k) => k && k.opacity !== undefined && +k.opacity < 1);
-            if (hasOp) { const zero = kf.some((k) => k && k.opacity !== undefined && +k.opacity <= 0.05); if (zero && inVeil(this)) return _animate.call(this, [{ outlineOffset: "0px" }, { outlineOffset: "0px" }], o);   /* 遮罩本身不淡入：它的霧自己淡，裡面的視窗正從鍵裡流出來，一起淡會變半透明 */ if (zero && this.offsetWidth >= innerWidth * 0.9 && this.offsetHeight >= innerHeight * 0.9) { this.__nqAnim = performance.now() + dur; return _animate.call(this, kf, o); }   /* 蓋滿整個畫面的層照原樣淡入淡出：縮放會看到一塊長方形的邊往外撐 */ const grow = zero && !parentMoving(this);
-              kf = kf.map((k) => { if (!k || k.opacity === undefined) return k; const { opacity, ...rest } = k; if (grow && +opacity <= 0.05) rest.scale = KSMALL; return rest; });
-              if (grow && +(kf[0]?.scale ?? 1) < 0.1 && /forwards|both/.test(o.fill || "")) o.fill = "backwards";
-              if (grow) { this.__nqGrow = true; const og = origin(this); if (og) kf = kf.map((k) => ({ ...k, transformOrigin: og })); } }
+            if (inVeil(this) && kf.some((k) => k && k.opacity !== undefined && +k.opacity <= 0.05)) return _animate.call(this, [{ outlineOffset: "0px" }, { outlineOffset: "0px" }], o);   /* 遮罩本身不淡入：它的霧自己淡，裡面的視窗自己進來，一起淡會變半透明 */
             /* run15：保留動態模糊（Richard 12/11 要求） */
             this.__nqAnim = performance.now() + dur + (+o.delay || 0); kick(dur + (+o.delay || 0)); }
-          const an = _animate.call(this, kf, o); if (this.__nqGrow) { const el = this; this.__nqGrow = false; an.finished.then(() => crisp(el), () => {}); } return an; } catch (e) { return _animate.call(this, kf, opt); } };
+          return _animate.call(this, kf, o); } catch (e) { return _animate.call(this, kf, opt); } };
       /* 從很小長大的圖層，結束時重新點陣化一次，避免字和線條糊掉或沒畫出來 */
       const __cq = new Set(); let __cqT = 0; const __cqF = () => { __cqT = 0; const L = [...__cq].filter((el) => el.isConnected && !el.__nqOut); __cq.clear(); if (!L.length) return; const W = L.map((el) => el.style.willChange); L.forEach((el) => { el.style.willChange = "auto"; }); requestAnimationFrame(() => { L.forEach((el) => { el.style.willChange = "transform"; }); requestAnimationFrame(() => { L.forEach((el, i) => { el.style.willChange = W[i]; }); }); }); };
       const crisp = (el) => { if (!el || !el.style) return; if (document.documentElement.classList.contains("nq-smooth") && el.offsetWidth * el.offsetHeight > 120000) return; __cq.add(el); if (!__cqT) __cqT = setTimeout(__cqF, 140); };
       addEventListener("animationend", (e) => { if (e.target instanceof HTMLElement) crisp(e.target); }, true);
-      /* 3. 出現：新加進畫面的浮動面板、選單、提示，如果自己沒有進場動畫，就從點下的地方長出來 */
+      /* 3. 出現：新加進畫面的浮動面板、選單、提示，如果自己沒有進場動畫，就淡進來 */
       const inVeil = (c) => (c instanceof HTMLElement && /_veil_(?!2rnmq|1m6kt)/.test(typeof c.className === "string" ? c.className : "") ? c.firstElementChild : null);   /* 遮罩裡置中的視窗：會動的是視窗，不是遮罩 */
       const isOv = (el) => { if (!(el instanceof HTMLElement) || el.id === "nqFxTop" || /^(SCRIPT|STYLE|CANVAS|LINK)$/.test(el.tagName)) return false;
         const c = typeof el.className === "string" ? el.className : ""; if (VEIL.test(c)) return false;
         return OV.test(c) || /^(dialog|menu|tooltip|alertdialog)$/.test(el.getAttribute("role") || "") || (/^nq/.test(el.id) && el.parentElement === document.body); };
       const visibleBox = (el) => { const cs = getComputedStyle(el); if (cs.display === "none" || cs.visibility === "hidden" || !/fixed|absolute/.test(cs.position)) return null; const r = el.getBoundingClientRect(); return r.width * r.height > 900 ? r : null; };
-      const grow = (el, out) => { if (calm()) return null; const og = origin(el); const __b = (() => { try { const r = el.getBoundingClientRect(); return !document.documentElement.classList.contains("nq-smooth") && r.width * r.height <= 120000; } catch (_) { return false; } })(); const a = _animate.call(el, __b ? (out ? [{ scale: "1", filter: "blur(0px)" }, { scale: KSMALL, filter: "blur(7px)" }] : [{ scale: KSMALL, filter: "blur(7px)" }, { scale: "1", filter: "blur(0px)" }]) : (out ? [{ scale: "1" }, { scale: KSMALL }] : [{ scale: KSMALL }, { scale: "1" }]), { duration: out ? 300 : 340, easing: out ? EOUT : EIN, fill: out ? "forwards" : "none" });
-        if (og) { const prev = el.style.transformOrigin; el.style.transformOrigin = og; a.finished.then(() => { if (!out) { el.style.transformOrigin = prev; crisp(el); } }).catch(() => {}); } el.__nqAnim = performance.now() + 360; kick(360); return a; };
-      const __gq = new Set(); let __gqT = 0; const __gqF = () => { __gqT = 0; const L = [...__gq]; __gq.clear(); for (const n of L) { if (!n.isConnected || n.__nqOut) continue; if (parentMoving(n)) continue; if (window.__ntFluid?.open(n)) continue;   /* 流體變形：從按的那顆鍵流出來（app/fluid.js） */
+      const grow = (el, out) => { if (calm()) return null; const k = [{ opacity: 0, scale: ".97" }, { opacity: 1, scale: "1" }], a = new Animation(new KeyframeEffect(el, out ? k.reverse() : k, { duration: 240, easing: "cubic-bezier(.25,.1,.2,1)", fill: out ? "forwards" : "none" }), document.timeline); a.play();
+        el.__nqAnim = performance.now() + 260; kick(260); return a; };   /* 小提示這類不歸 app/fluid.js 管的：同一種淡入淡出 */
+      const __gq = new Set(); let __gqT = 0; const __gqF = () => { __gqT = 0; const L = [...__gq]; __gq.clear(); for (const n of L) { if (!n.isConnected || n.__nqOut) continue; if (parentMoving(n)) continue; if (window.__ntFluid?.open(n)) continue;   /* 面板的進出（app/fluid.js） */
           if (n.getAnimations().some((a) => a.playState === "running")) continue; if (!visibleBox(n)) continue; grow(n, false); } }; /* run17 */
       new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) { if (n.__nqOut) { n.__nqOut = false; n.classList.remove("nqOut"); window.__ntFluid?.stop(n); n.style.pointerEvents = ""; try { n.inert = false; } catch (e) {} n.getAnimations().forEach((a) => a.cancel()); continue; } const w = inVeil(n) || n; if (w === n && !isOv(n)) continue; __gq.add(w); } if (__gq.size && !__gqT) __gqT = requestAnimationFrame(__gqF); }).observe(document.body, { childList: true, subtree: true });
-      /* 4. 消失：浮動面板被移除時，先縮回點下的位置再真的移除（點擊會穿過去，不擋操作） */
+      /* 4. 消失：浮動面板被移除時，先淡掉再真的移除（點擊會穿過去，不擋操作） */
       const target = (c) => { if (!(c instanceof HTMLElement) || !c.isConnected || c.__nqOut) return null; if (inVeil(c)) return inVeil(c); if (isOv(c)) return c;
         if (c.childElementCount > 0 && c.childElementCount < 6) { for (const k of c.children) if (isOv(k)) return k; } return null; };
       const leave = (c, doRemove) => { const t = target(c); if (!t || calm()) return false;
@@ -5554,8 +5546,8 @@ html[data-nt-theme=light] #ntFiles{--bg:#eeede9;--pane:#f7f6f3;--ink:#1f1f22;--m
 #nfDlg{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;visibility:hidden;pointer-events:none;transition:visibility 0s .32s}
 /* 視窗後面的霧自己一層，整片一起淡進淡出（12/25：原本和視窗綁在一起，被當成面板從一點放大，看起來是一塊邊很利的長方形往外撐） */
 :is(#nfDlg,#ntHo,#ntTour)::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--scrim);opacity:0;transition:opacity .32s ease}
-:is(#nfDlg,#ntHo,#ntTour).bye::before{animation:ntScrimOut .5s ease-in-out both}@keyframes ntScrimOut{from{opacity:1}to{opacity:.06}}   /* 收的時候霧跟著視窗一起走完，不要先亮起來 */
-:is(#nfDlg,#ntHo,#ntTour).on::before{opacity:1;animation:ntScrim .46s ease backwards}@keyframes ntScrim{from{opacity:.06}}
+:is(#nfDlg,#ntHo,#ntTour).bye::before{animation:ntScrimOut .28s ease-in-out both}@keyframes ntScrimOut{from{opacity:1}to{opacity:.06}}   /* 收的時候霧跟著視窗一起走完，不要先亮起來 */
+:is(#nfDlg,#ntHo,#ntTour).on::before{opacity:1;animation:ntScrim .28s ease backwards}@keyframes ntScrim{from{opacity:.06}}
 :is(#nfDlg,#ntHo,#ntTour):is(.on,.bye){visibility:visible;transition:none}
 :is(#nfDlg,#ntHo,#ntTour)>div{transition:opacity .22s ease,transform .3s cubic-bezier(.22,1,.36,1)}:is(#nfDlg,#ntHo,#ntTour):not(.on)>div{opacity:0}:is(#nfDlg,#ntHo,#ntTour).bye>div{transform:none!important}
 #nfDlg.on{pointer-events:auto}
@@ -8209,9 +8201,6 @@ document.addEventListener('click', function (e) {
   const spring = t => Math.exp(-6.2 * t) * Math.cos(9.4 * t);   /* 1 → 0，中間越過一次再停 */
   const N = 16, SP = Array.from({ length: N + 1 }, (_, i) => i === N ? 0 : spring(i / N));
   const seq = f => [{ v: 0, offset: 0 }, ...SP.map((v, i) => ({ v, offset: (DN + UP * i / N) / (DN + UP) }))].map((k, i) => Object.assign(f(k.v), { offset: k.offset, easing: i ? 'linear' : 'cubic-bezier(.3,0,.3,1)' }));
-  /* 像水：寬和高不同步，寬慢半拍才跟上，回彈時一邊鼓起來另一邊還在收 */
-  const lag = t => Math.exp(-6.2 * t) * (Math.cos(9.4 * t) + .5 * Math.sin(9.4 * t)), SX = SP.map((v, i) => i === N ? 0 : lag(i / N));
-  const seq2 = f => seq(v => ({ v })).map((k, i) => { const { v, ...o } = k; return Object.assign(o, f(i ? SX[i - 1] : 0, v)); });
   const num = v => v === 'none' ? 1 : parseFloat(v);
 
   /* 圖示照它的意思動：加號、叉叉轉一圈，復原往回擺，下一個往前推，筆晃一下像在寫，其他的彈一下 */
@@ -8235,23 +8224,12 @@ document.addEventListener('click', function (e) {
 
   const run = new WeakMap(); let cur = null;
   const free = () => { if (!cur) return; clearTimeout(cur.tm); const L = cur.L; cur = null; L.forEach(a => { if (a.playState === 'paused') a.play(); }); };
-  /* 旁邊的鍵像同一片水：按下時往這顆靠，放開時被推開再回來（只量左右各兩顆，跟這顆一起量完才動） */
-  function around(t, r) {
-    const p = t.parentElement, out = []; if (!p) return out; const K = [...p.children], i = K.indexOf(t), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    for (const s of [-1, 1]) for (let j = i + s, d = 1; K[j] && d < 3 && Math.abs(j - i) < 5; j += s) {
-      const e = K[j]; if (!e.matches('button,[role=button],[role=menuitem],[role=tab]') || !e.offsetWidth) continue; const q = e.getBoundingClientRect(), c = getComputedStyle(e);
-      const gx = Math.max(q.left - r.right, r.left - q.right), gy = Math.max(q.top - r.bottom, r.top - q.bottom); if (Math.max(gx, gy) > 36 || c.translate !== 'none' || +c.opacity < .1) break;
-      const A = 2.6 / d, x = cx - q.left - q.width / 2, y = cy - q.top - q.height / 2, h = Math.abs(gx) > 0 && gx > gy; out.push({ e, x: h ? Math.sign(x) * A : 0, y: h ? 0 : Math.sign(y) * A }); d++;
-    }
-    return out;
-  }
-  function press(t, r, cs, e, near) {
+  function press(t, r, cs, e) {
     free(); const old = run.get(t); old && old.cancel();
     let b = num(cs.scale); if (!(b > 0) || cs.scale.includes(' ')) return null; if (b > .84 && b < 1) b = 1;   /* 上一次還沒彈完，回到原本大小算起 */
     const M = Math.max(r.width, r.height), S = Math.max(.88, 1 - (4 + M * .012) / M), m = Math.min(e.clientX - r.left, r.right - e.clientX, e.clientY - r.top, r.bottom - e.clientY);
     /* transform 固定住：筆記的鍵自己也寫了按下縮小，兩個疊在一起會縮太多 */
-    const L = [], px = 1 - Math.max(.92, 1 - 4 / r.height), ux = 1 - S, uy = Math.max(px, r.height > 120 ? 0 : ux); if (m > 3 || e.pointerType === 'touch') { const tf = /^matrix\([\d.]+, 0, 0, [\d.]+, 0, 0\)$/.test(cs.transform) ? 'none' : cs.transform, a = t.animate(seq2((x, y) => ({ scale: b * (1 - ux * x) + ' ' + b * (1 - uy * y), transform: tf })), { duration: DN + UP }); a.hold = 1; L.push(a); run.set(t, a); }   /* 滑鼠或筆按在最邊上就不縮，不然放開時已經在鍵外面，會變成沒按到 */
-    near.forEach(n => { const o = run.get(n.e); if (o && o.playState === 'running') return; const a = n.e.animate(seq2(x => ({ translate: n.x * x + 'px ' + n.y * x + 'px' })), { duration: DN + UP }); a.hold = 1; L.push(a); });
+    const L = []; if (m > 3 || e.pointerType === 'touch') { const tf = /^matrix\([\d.]+, 0, 0, [\d.]+, 0, 0\)$/.test(cs.transform) ? 'none' : cs.transform, a = t.animate(seq(v => ({ scale: String(b * (1 - (1 - S) * v)), transform: tf })), { duration: DN + UP }); a.hold = 1; L.push(a); run.set(t, a); }   /* 滑鼠或筆按在最邊上就不縮，不然放開時已經在鍵外面，會變成沒按到 */
     const g = icon(t); g && L.push(g);
     cur = { L, tm: setTimeout(() => L.forEach(a => { if (a.hold) { a.pause(); a.currentTime = DN; } }), DN - 6) }; return g;
   }
@@ -8278,39 +8256,30 @@ document.addEventListener('click', function (e) {
         if (under) { put(p, 'isolation', 'isolate'); put(t, 'z-index', '-1'); }   /* 路過別顆時從字的下面過去，不蓋住字 */
         s.style.cssText = `position:absolute;left:${-t.clientLeft}px;top:${-t.clientTop}px;width:${w}px;height:${h}px;z-index:-1;pointer-events:none;border-radius:${x.borderRadius};background:${b1[0]};box-shadow:${b1[1]}`;
         put(t, 'transition', 'none'); put(t, 'background', b0[0]); put(t, 'box-shadow', b0[1]); put(t, 'isolation', 'isolate');   /* 還沒滑到：先維持沒選到的樣子 */
-        t.append(s); const T = 460, go = Math.min(.55, Math.hypot(dx, dy) / 320 + .12), hz = Math.abs(dx) > Math.abs(dy), P = (k, x, y) => `translate(${dx * k}px,${dy * k}px) scale(${x},${y})`;   /* 水滴：路上順著方向拉長、另一邊變細，到了先壓扁再停 */
+        t.append(s);
         const m = { s, end: () => { if (pills.get(t) !== m) return; pills.delete(t); s.remove(); const tr = keep.filter(q => q[1] === 'transition')[0]; keep.forEach(q => q !== tr && (q[2] ? q[0].style.setProperty(q[1], q[2], q[3]) : q[0].style.removeProperty(q[1]))); getComputedStyle(t).backgroundColor; tr[2] ? t.style.setProperty('transition', tr[2], tr[3]) : t.style.removeProperty('transition'); } };
-        pills.set(t, m); const f = play(s, [{ transform: P(1, a.width / w, a.height / h), easing: 'cubic-bezier(.5,0,.7,.6)' }, { transform: P(.45, hz ? 1 + go : .94, hz ? .84 : 1 + go), offset: .38, easing: 'cubic-bezier(.2,.5,.3,1)' }, { transform: P(-.03, hz ? .95 : 1.02, hz ? 1.05 : .95), offset: .74, easing: 'ease-in-out' }, { transform: 'none' }], T); f.onfinish = f.oncancel = m.end;
+        pills.set(t, m); const f = play(s, [{ transform: `translate(${dx}px,${dy}px) scale(${a.width / w},${a.height / h})` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.3,.1,.2,1)' }); f.onfinish = f.oncancel = m.end;
       });
     };
     t.addEventListener('click', go, { once: true }); setTimeout(() => t.removeEventListener('click', go), 900); return true;
   }
 
-  /* 來源的鍵把東西吐出來、吸回去時跟著鼓一下 */
-  const bump = window.__ntBump = (e, delay) => { if (!e || !e.isConnected || !e.offsetWidth || document.documentElement.classList.contains('v15vt') /* 手機切換打字／語音時整塊已經在變形，再疊動畫會被擋下並丟錯 */) return; const b = num(getComputedStyle(e).scale); if (b !== 1) return; e.animate([{ scale: '1 1' }, { scale: '1.13 1.08', offset: .28 }, { scale: '.96 .99', offset: .58 }, { scale: '1.01 1', offset: .8 }, { scale: '1 1' }], { duration: 420, delay: delay || 0, easing: 'ease-in-out' }); };
+  /* 輕輕彈一下（引導在用）；手機切換打字／語音時整塊已經在動，再疊動畫會被擋下並丟錯 */
+  window.__ntBump = (e, delay) => { if (!e || !e.isConnected || !e.offsetWidth || document.documentElement.classList.contains('v15vt')) return; if (num(getComputedStyle(e).scale) !== 1) return; e.animate([{ scale: '1' }, { scale: '1.07', offset: .35 }, { scale: '1' }], { duration: 320, delay: delay || 0, easing: 'ease-in-out' }); };
 
-  /* 選單從按的那顆鍵流出來，關掉時拉長、流回那顆鍵；裡面的列一個接一個。
-     （列從 .06 開始淡入：筆記頁會把從 0 淡入改成從 0 放大） */
+  /* 選單、設定、課堂重點的進出：全部交給 app/fluid.js 那一種（淡入加一點點移動，收起倒著放） */
   const H = document.documentElement, on = e => e.classList.contains('on');
   const MENU = { lnMenu: () => H.classList.contains('lnM'), lnPgM: () => H.classList.contains('lnO'), agMenu: () => document.body.classList.contains('agmenu'), nqMoreM: on, nqImgMenu: on, v5Pop: e => e.classList.contains('open'), settings: e => e.classList.contains('show'), clov: e => e.classList.contains('show'), ntAgentPanel: on }, open = {}, src = {}, watch = new WeakSet();
   function flowIn(m, id) {
-    m.__fl && m.__fl.end && m.__fl.end(); const r = m.getBoundingClientRect(); if (!r.width) return; const s = at && performance.now() - at.n < 1200 && !m.contains(at.t) ? at : null; src[id] = s && s.t;
-    if (s) m.style.transformOrigin = [(s.x - r.left) / r.width, (s.y - r.top) / r.height].map(v => Math.round(Math.max(0, Math.min(1, v)) * 100) + '%').join(' ');
-    if (id === 'settings') { if (s) m.__fl = m.animate([{ scale: '.86 .8' }, { scale: '1 1' }], { duration: 540, easing: 'cubic-bezier(.3,.2,.2,1)' }); return; }   /* 大視窗：幅度小一點，裡面的列原本就會一個個進來 */
-    const f = s && window.__ntFluid && window.__ntFluid.open(m, { src: s.t }); if (f) { m.__fl = { cancel: () => window.__ntFluid.stop(m) }; return; }   /* 外框、影子跟著同一個水的形狀走（app/fluid.js）；沒有來源鍵才用下面的縮放 */
-    const L = [...m.querySelectorAll('button,[role=menuitem]')].filter(b => b.offsetWidth).slice(0, 14), far = s && s.y > r.top + r.height / 2;   /* 離來源近的先到 */
-    const a = m.animate([{ scale: '.6 .4', opacity: .1 }, { opacity: 1, offset: .5 }, { scale: '1 1', opacity: 1 }], { duration: 500, easing: 'cubic-bezier(.3,.2,.2,1)' }); m.__fl = a;
-    (far ? L.reverse() : L).forEach((b, i) => b.animate([{ opacity: .06, translate: `0 ${far ? -14 : 14}px` }, { opacity: 1, translate: '0 0' }], { duration: 320, delay: 40 + i * 20, easing: EZ, fill: 'backwards' }));
+    m.__fl && m.__fl.end && m.__fl.end(); if (!m.offsetWidth) return; const s = at && performance.now() - at.n < 1200 && !m.contains(at.t) ? at.t : null; src[id] = s;
+    if (window.__ntFluid && window.__ntFluid.open(m, { src: s })) m.__fl = { cancel: () => window.__ntFluid.stop(m) };
   }
   function flowOut(m, id) {
-    const wet = window.__ntFluid && window.__ntFluid.has(m); if (!wet) m.__fl && m.__fl.cancel(); m.classList.add('lnBye');   /* lnBye＝正在流回去：先留著打開時的排版，流完才真的藏 */
-    const set0 = id === 'settings';   /* 這幾項寫在元素上，不寫進動畫：混進去整段就不能交給合成層跑 */
-    const v = { visibility: 'visible', 'pointer-events': 'none', 'z-index': set0 ? '60' : '' }, to = set0 ? '.8 .7' : '.5 .3';
-    for (const k in v) v[k] && m.style.setProperty(k, v[k], 'important');
-    const b = src[id], w = wet && window.__ntFluid.close(m, { src: b }); if (w) { const o = m.__fl = { cancel: () => window.__ntFluid.stop(m) }; o.end = () => { if (m.__fl !== o) return; m.__fl = null; m.style.setProperty('transition', 'none', 'important'); m.classList.remove('lnBye'); for (const k in v) m.style.removeProperty(k); requestAnimationFrame(() => requestAnimationFrame(() => m.style.removeProperty('transition'))); }; w.finished.then(o.end); src[id] = null; return; }
-    const a = m.__fl = m.animate([{ scale: '1 1', opacity: 1 }, { opacity: 1, offset: .25 }, { scale: to, opacity: 0 }], { duration: set0 ? 460 : 400, easing: 'cubic-bezier(.4,0,.4,1)', fill: 'forwards' });
-    a.end = () => { a.end = null; m.style.setProperty('transition', 'none', 'important'); m.classList.remove('lnBye'); for (const k in v) v[k] && m.style.removeProperty(k); a.cancel(); requestAnimationFrame(() => requestAnimationFrame(() => m.style.removeProperty('transition'))); }; a.onfinish = () => a.end && a.end();
-    if (b) bump(b.offsetWidth ? b : null, 300); src[id] = null;
+    m.classList.add('lnBye');   /* lnBye＝正在收：先留著打開時的排版，收完才真的藏 */
+    const v = { visibility: 'visible', 'pointer-events': 'none', 'z-index': id === 'settings' ? '60' : '' }; for (const k in v) v[k] && m.style.setProperty(k, v[k], 'important');
+    const w = window.__ntFluid && window.__ntFluid.close(m, { src: src[id] }), o = m.__fl = {}; src[id] = null;
+    o.end = () => { if (m.__fl !== o) return; m.__fl = null; window.__ntFluid && window.__ntFluid.stop(m); m.style.setProperty('transition', 'none', 'important'); m.classList.remove('lnBye'); for (const k in v) m.style.removeProperty(k); requestAnimationFrame(() => requestAnimationFrame(() => m.style.removeProperty('transition'))); };
+    w ? w.finished.then(o.end) : o.end();
   }
   function check() { for (const id in MENU) { const m = document.getElementById(id); if (!m) continue; if (!watch.has(m)) { watch.add(m); mo.observe(m, { attributes: true, attributeFilter: ['class'] }); } const o = MENU[id](m); if (o === !!open[id]) continue; open[id] = o; if (o) requestAnimationFrame(() => open[id] && flowIn(m, id)); else flowOut(m, id); } }
   const mo = new MutationObserver(check); const eye = () => { mo.observe(H, { attributes: true, attributeFilter: ['class'] }); mo.observe(document.body, { attributes: true, attributeFilter: ['class'] }); }; document.body ? eye() : addEventListener('DOMContentLoaded', eye);
@@ -8323,9 +8292,9 @@ document.addEventListener('click', function (e) {
     const t = e.target.closest && e.target.closest('button,[role=button],[role=menuitem],[role=switch],[role=tab],a[href],summary,select');
     if (!t || t.disabled || t.closest('canvas,#sbOv')) return;
     /* 先一次量完，再一次動：同一個點擊裡寫完樣式又量位置，整頁會多算一次 */
-    const r = t.getBoundingClientRect(), cs = getComputedStyle(t), c = cs.color, rad = cs.borderRadius, near = r.width < 420 ? around(t, r) : []; let ic = null; at = { t, x: r.left + r.width / 2, y: r.top + r.height / 2, n: performance.now() }; window.__ntTap = at;
+    const r = t.getBoundingClientRect(), cs = getComputedStyle(t), c = cs.color, rad = cs.borderRadius; let ic = null; at = { t, x: r.left + r.width / 2, y: r.top + r.height / 2, n: performance.now() }; window.__ntTap = at;
     const sl = slide(t); menus();
-    if (t.tagName !== 'SELECT') try { ic = press(t, r, cs, e, near); } catch (x) {}
+    if (t.tagName !== 'SELECT') try { ic = press(t, r, cs, e); } catch (x) {}
     if (rips.length < 2) { const n = document.createElement('div'), b = document.createElement('div'); n.style.cssText = FIX + 'overflow:hidden;contain:strict'; b.style.cssText = `position:absolute;left:0;top:0;border-radius:50%;width:${RIP}px;height:${RIP}px;opacity:0`; n.append(b); document.body.appendChild(n); rips.push(n); }
     const rip = rips[ri++ % rips.length], k = Math.min(3.4, Math.max(.48, Math.hypot(r.width, r.height) * 1.3 / RIP)), tr = `translate(${e.clientX - r.left - RIP / 2}px,${e.clientY - r.top - RIP / 2}px) scale(`, dot1 = rip.firstChild, op = sl ? .08 : .22;   /* 有底會滑過來的分頁，光圈很淡就好，不然填滿按鍵又像第二塊底 */
     /* 光圈只在這顆鍵裡面：外面包一層和鍵一樣大、一樣圓角的框 */
