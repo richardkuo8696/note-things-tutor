@@ -35,7 +35,7 @@
       if (c === '\\') { const m = /^\\([A-Za-z]+)\*?/.exec(s.slice(i)); if (!m) { const n = s[i + 1] || ''; i += 2; return n === '\\' ? '；' : /[,;: ]/.test(n) ? ' ' : n === '!' ? '' : n === '|' ? '‖' : n; }
         i += m[0].length; const n = m[1];
         if (/^[dtc]?frac$/.test(n)) { const a = arg(), b = arg(); return paren(a) + '/' + paren(b); }
-        if (n === 'sqrt') { const k = opt(), a = arg(), r = k ? script(lin(k), true) : ''; return r + '√' + paren(a); }
+        if (n === 'sqrt') { const k = opt(), a = arg(), r = k ? script(lin(k), true) : ''; return r + '√' + (/^(\d+(\.\d+)?|.)$/u.test(a) || /^\([^()]*\)$/.test(a) ? a : '(' + a + ')'); }
         if (n === 'binom') { const a = arg(), b = arg(); return 'C(' + a + ',' + b + ')'; }
         if (n === 'pmod') return ' (mod ' + arg() + ')';
         if (n === 'ce') { const g = grp() || ''; return g.replace(/<=>/g, ' ⇌ ').replace(/->/g, ' → ').replace(/\^\{?(\d*[+-])\}?/g, (q, a) => script(a.replace('-', '−'), true)).replace(/_\{?(\w+)\}?/g, (q, a) => script(a, false)).replace(/([A-Za-z)\]])(\d+)/g, (q, a, b) => a + script(b, false)); }
@@ -98,24 +98,37 @@
   const supsub = s => s.replace(/([\p{L}\p{N})\]])\^(?:\{([^{}]*)\}|\(([^()]{1,12})\)|([+\-−]?(?:\d+(?:\.\d+)?|[A-Za-zα-ω])[A-Za-zα-ω]?(?![A-Za-z])))/gu, (m, a, b, c, d) => a + script((b || c || d || '').replace(/-/g, '−'), true)).replace(/((?:^|[^\p{L}\p{N}_])[\p{L}])_(?:\{([^{}]*)\}|([A-Za-z0-9]{1,3})(?![\p{L}\p{N}_]))/gu, (m, a, b, c) => a + script(b || c || '', false));
   const toks = s => { const o = []; let mode = 0, cur = ''; const push = () => { if (cur) o.push([mode, cur]); cur = ''; }; for (const c of s) { if (c === S1) { push(); mode = 1; } else if (c === B1) { push(); mode = -1; } else if (c === S2 || c === B2) { push(); mode = 0; } else if (c === M1 || c === M2) continue; else cur += c; } push(); return o; };
   const NS = 'http://www.w3.org/2000/svg';
-  function svgText(t, s) { const L = toks(s), P = t.parentNode; let back = 0; if (L.every(x => !x[0])) { t.nodeValue = L.map(x => x[1]).join(''); return; }
-    const fr = document.createDocumentFragment(); L.forEach(([m, x]) => { const e = document.createElementNS(NS, 'tspan'); e.setAttribute('class', 'mts');
-      if (m) { e.style.fontSize = '.7em'; const d = m > 0 ? -.52 : .26; e.setAttribute('dy', (d + back / .7).toFixed(3) + 'em'); back = -d * .7; } else { if (back) e.setAttribute('dy', back.toFixed(3) + 'em'); back = 0; }
-      e.textContent = x; fr.appendChild(e); });
-    if (back && t.nextSibling) { const e = document.createElementNS(NS, 'tspan'); e.setAttribute('dy', back.toFixed(3) + 'em'); e.textContent = '\u200b'; fr.appendChild(e); }
+  /* 根號（12/25 Richard：「2 要在根號裡面」）：字型的 √ 只是一個字，橫線蓋不到後面的數字。
+     這裡把 √ 換成 KaTeX 的勾、後面整個數字或括號加上線；字的內容不變，找字、念稿、動畫都照舊。
+     線的高度本來跟著各裝置的字型走，所以線的字型固定成 NTrad（只有空白的小字型），真正的字仍用原來的字型。
+     沒寫括號時蓋到哪：√2、√0.5、√LC、√2gh、√2π 整串；√2a、√3i 只蓋數字；√(…) 蓋整個括號，括號就不用畫了 */
+  const RW = /[\p{Script=Latin}\p{Script=Greek}\d.⁰¹²³⁴-⁹⁺⁻ⁿ₀-₉∞]/u;
+  function rads(L) { const C = []; L.forEach(([m, x]) => [...x].forEach(c => C.push({ m, c, d: 0 }))); let hit = false;
+    for (let i = 0; i < C.length; i++) { if (C[i].c !== '√') continue; let a = i + 1; if (C[a] && C[a].c === ' ') a++; if (!C[a]) continue; let e = a;
+      if (/[(（]/.test(C[a].c)) { let k = 0; for (e = a; e < C.length; e++) { if (/[(（]/.test(C[e].c)) k++; else if (/[)）]/.test(C[e].c) && !--k) break; } if (e >= C.length || e === a + 1) continue; C[a].h = C[e].h = 1; for (let q = a + 1; q < e; q++) C[q].d = 1; }
+      else { while (C[e] && RW.test(C[e].c)) e++; while (e > a && C[e - 1].c === '.') e--; if (e === a) continue; const t = C.slice(a, e).map(q => q.c).join(''), n = /^\d+(\.\d+)?/.exec(t); if (n && t.length > n[0].length) { const z = t.slice(n[0].length); if (/^[a-zA-Z]$/.test(z) || /^(sin|cos|tan|ln|log|cm|mm|km|kg|Hz)/.test(z)) e = a + n[0].length; } for (let q = a; q < e; q++) C[q].d = 1; }
+      C[i].r = 1; hit = true; }
+    if (!hit) return null; const O = []; C.forEach(q => { const k = q.r ? 'r' : q.h ? 'h' : q.d ? 'd' : ''; const z = O[O.length - 1]; if (z && z.k === k && z.m === q.m && k !== 'r') z.x += q.c; else O.push({ m: q.m, k, x: q.c, d: q.d }); }); return O; }
+  let FAM = null; const fam = () => FAM || (FAM = getComputedStyle(document.getElementById('stage') || document.body).fontFamily || 'sans-serif');
+  const radCss = (e, q) => { if (q.k === 'r') { e.classList.add('rs'); if (q.d) { e.classList.add('ra'); e.style.fontFamily = 'NTrad,KaTeX_Main'; } } else if (q.k === 'h') e.style.fontSize = '0'; else if (q.k === 'd') { e.classList.add('ra'); e.style.fontFamily = (q.m > 0 ? 'NTradU,' : q.m < 0 ? 'NTradD,' : 'NTrad,') + fam(); if (q.m) e.style.textDecorationThickness = '.086em'; } };
+  function svgText(t, s) { const L = toks(s), P = t.parentNode, O = rads(L); let back = 0; if (!O && L.every(x => !x[0])) { t.nodeValue = L.map(x => x[1]).join(''); return; }
+    const fr = document.createDocumentFragment(); (O || L.map(([m, x]) => ({ m, x, k: '' }))).forEach(q => { const m = q.m, e = document.createElementNS(NS, 'tspan'); e.setAttribute('class', 'mts'); const z = m ? .7 : 1, g = q.k === 'r' && !q.d ? 1.12 : 1;
+      /* back＝目前離基線多高（母字級的 em）；每段換成自己字級的 em */ const to = m > 0 ? -.364 : m < 0 ? .182 : 0, dy = q.k === 'h' ? 0 : to - back; if (z * g !== 1) e.style.fontSize = (z * g).toFixed(3) + 'em'; if (Math.abs(dy) > 1e-6) { e.setAttribute('dy', (dy / (z * g)).toFixed(3) + 'em'); back = to; }
+      radCss(e, q); e.textContent = q.x; fr.appendChild(e); });
+    if (back && t.nextSibling) { const e = document.createElementNS(NS, 'tspan'); e.setAttribute('dy', (-back).toFixed(3) + 'em'); e.textContent = '\u200b'; fr.appendChild(e); }
     P.replaceChild(fr, t); }
-  const plainHtml = (s, fr) => toks(s).forEach(([m, x]) => { if (!m) { fr.appendChild(document.createTextNode(x)); return; } const e = document.createElement(m > 0 ? 'sup' : 'sub'); e.style.cssText = 'font-size:.7em;line-height:0'; e.textContent = x; fr.appendChild(e); });
+  const plainHtml = (s, fr) => { const L = toks(s), O = rads(L); (O || L.map(([m, x]) => ({ m, x, k: '' }))).forEach(q => { if (!q.m && !q.k) { fr.appendChild(document.createTextNode(q.x)); return; } const e = document.createElement(q.k || !q.m ? 'span' : q.m > 0 ? 'sup' : 'sub'); if (q.m) e.style.cssText = 'font-size:.7em;line-height:0' + (q.k ? ';vertical-align:' + (q.m > 0 ? '.52em' : '-.26em') : ''); if (q.k === 'r' && !q.m && !q.d) e.style.cssText = 'font-size:1.12em;line-height:0'; radCss(e, q); e.textContent = q.x; fr.appendChild(e); }); };
   function htmlText(t, s) { const fr = document.createDocumentFragment(); s.split(/(\x96[^\x97]*\x97)/).forEach(q => { if (!q) return; const w = q[0] === M1 && q.slice(-1) === M2, tex = w && MAP.get(q.slice(1, -1));
       if (tex) { try { const e = document.createElement('span'); e.className = 'mtk'; e.innerHTML = katex.renderToString(tex.replace(/^\s*\\displaystyle/, ''), { throwOnError: true, trust: false, strict: false }); fr.appendChild(e); return; } catch (e) { } }
       plainHtml(q, fr); }); t.parentNode.replaceChild(fr, t); }
   SB.mtOut = root => { if (!root || !root.querySelectorAll) return root;
     try { fixColors(root); } catch (e) { }
     try { [root, ...root.querySelectorAll('*')].forEach(e => { if (e.attributes) for (const a of e.attributes) if (MARK.test(a.value)) e.setAttribute(a.name, a.value.replace(MARKG, '')); });
-      const W = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), L = []; while (W.nextNode()) { const v = W.currentNode.nodeValue; if (/[\x91-\x97$\\^_]/.test(v)) L.push(W.currentNode); }
-      L.forEach(t => { const P = t.parentElement; if (!P || P.closest('.katex,.cdx,pre,code,style,script,defs,title,desc,.kinph')) return; const svg = P.namespaceURI === NS; let s = t.nodeValue;
-        if (has(s)) s = cv(s, !svg); s = s.split(/(\x96[^\x97]*\x97)/).map(q => q[0] === M1 ? q : supsub(q)).join(''); if (s === t.nodeValue && !MARK.test(s)) return; if (svg) svgText(t, s); else htmlText(t, s); });
+      const W = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), L = []; while (W.nextNode()) { const v = W.currentNode.nodeValue; if (/[\x91-\x97$\\^_√]/.test(v)) L.push(W.currentNode); }
+      L.forEach(t => { const P = t.parentElement; if (!P || P.closest('.katex,.cdx,pre,code,style,script,defs,title,desc,.kinph,.rs,.ra')) return; const svg = P.namespaceURI === NS; let s = t.nodeValue;
+        if (has(s)) s = cv(s, !svg); s = s.split(/(\x96[^\x97]*\x97)/).map(q => q[0] === M1 ? q : supsub(q)).join(''); if (s === t.nodeValue && !MARK.test(s) && !/√./.test(s)) return; if (svg) svgText(t, s); else htmlText(t, s); });
     } catch (e) { console.warn('mathtext', e); } return root; };
   /* 一行標題（面板標題） */
-  SB.mtSet = (e, s) => { e.textContent = e.dataset.raw = String(s); if (/[$\\^_]/.test(String(s))) SB.mtOut(e); return e; };
-  const css = document.createElement('style'); css.textContent = '.mtk .katex{font-size:1.08em;line-height:1.25}.sbt th .mtk .katex{font-weight:700}.cap .mtk .katex{font-size:1em}'; document.head.appendChild(css);
+  SB.mtSet = (e, s) => { e.textContent = e.dataset.raw = String(s); if (/[$\\^_√]/.test(String(s))) SB.mtOut(e); return e; };
+  const css = document.createElement('style'); const RF = 'data:font/ttf;base64,AAEAAAAKAIAAAwAgT1MvMkVkQugAAAEoAAAAYGNtYXAADABzAAABkAAAADRnbHlmAAAAAAAAAcwAAAABaGVhZC29g0gAAACsAAAANmhoZWEDXgAqAAAA5AAAACRobXR4ARgAAAAAAYgAAAAGbG9jYQAAAAAAAAHEAAAABm1heHAAAwACAAABCAAAACBuYW1lO+wyswAAAdAAAABacG9zdAAHADwAAAIsAAAAJgABAAAAAQAAPmSpsF8PPPUAAwPoAAAAAOdToTQAAAAA51OhNAAAAAAAAAAAAAAAAwACAAAAAAAAAAEAAANc/xAAAAEYAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAEAAAACAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwEYAZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAPz8/PwAAACAAIANc/xAAAANcAPAAAAAAAAAAAAAAAAAAAAAgAAABGAAAAAAAAAAAAAIAAAADAAAAFAADAAEAAAAUAAQAIAAAAAQABAABAAAAIP//AAAAIP///+EAAQAAAAAAAAAAAAAAAAAAAAAAAAAEADYAAQAAAAAAAQAFAAAAAQAAAAAAAgAHAAUAAwABBAkAAQAKAAwAAwABBAkAAgAOABZOVHJhZFJlZ3VsYXIATgBUAHIAYQBkAFIAZQBnAHUAbABhAHIAAAACAAAAAAAAAAAAPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAADAAA='; css.textContent = [['NTrad', 86], ['NTradU', 71], ['NTradD', 149]].map(([n, a]) => `@font-face{font-family:${n};src:url(${RF});font-weight:100 900;ascent-override:${a}%}`).join('') + '.rs{font-family:KaTeX_Main}.ra{text-decoration:overline;text-decoration-thickness:.06em}.mtk .katex{font-size:1.08em;line-height:1.25}.sbt th .mtk .katex{font-weight:700}.cap .mtk .katex{font-size:1em}'; document.head.appendChild(css);
 })();

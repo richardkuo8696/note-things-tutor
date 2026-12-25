@@ -1237,7 +1237,7 @@ class TriLive extends EventTarget {
     const askQ = MSYNC() ? this.lastAsk() : '', waiting = !!askQ || !!(this.cont && this.cont.pending), tool4 = NEEDTOOL_RE.test(askQ);   /* 老師剛問「要不要出練習題到平板？」，學生說好 → 要工具，交給大腦 */
     const contK = MSYNC() && (CONT_RE.test(text) ? (FAST() ? 'cont' : '') : OKRE.test(n) && FASTOK() && !tool4 ? 'ok' : '');
     const shortA = !contK && MSYNC() && FASTSHORT() && n.length > 0 && n.length < 4 && waiting && !tool4 && !NEEDTOOL_RE.test(text) && (!CMD_RE.test(n) || /^(不是|沒有)./.test(n)) && !OKRE.test(n) && !isFiller(text);
-    const doIt = !contK && MSYNC() && FASTSHORT() && !tool4 && n.length < 4 && (DO_RE.test(n) || AR1() && /^(我)?(會|學過|講過|教過|略過|跳)了?$/.test(n));
+    const doIt = !contK && MSYNC() && FASTSHORT() && !tool4 && n.length < 4 && (DO_RE.test(n) || AR1() && /^((我)?(會|學過|講過|教過|略過|跳)了?|選?第?[一二兩三四五六][條個種])$/.test(n));
     if (contK) { const id = 'fd' + Date.now().toString(36); T.wait[id] = () => { delete T.wait[id]; }; this.watchBoard(T);
       T.fdNar = this.narExpect(T); T.fdSync = true; T.shows = 1; T.lat.plan = now(); Log.add('第一張圖', '快速接著教：跳過大腦，直接交給分鏡老師（' + (contK === 'ok' ? '學生說「' + text.slice(0, 12) + '」' : '自動接著教') + '）');
       if (contK === 'ok') try { window.__mixWait && window.__mixWait(1); } catch (e) {}
