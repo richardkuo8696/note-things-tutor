@@ -394,7 +394,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1223.1009）
+/* Note Things Beta：三段式語音轉接層（build 1225.0056）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -19810,6 +19810,11 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   const at = new WeakMap();      // 最後一次進場的時間（避免同一個東西一秒內反覆開關時一直抖）
 
   /* 手機切換模式的 View Transition 進行中，App 會讓輸入列裡的 animate() 丟錯（故意擋住，免得疊兩層動畫）→ 這裡接住，不要讓觀察器整批中斷 */
+  /* 從手指剛按的地方來，關掉時回那裡去（12/25 Richard：每個東西都要跟另一個有關聯）。app/tap.js 記下最後按的位置 */
+  const from = new WeakMap();
+  const origin = (c, r) => { const t = window.__ntTap; if (!t || performance.now() - t.n > 900 || c.contains(t.t)) return null; const x = (t.x - r.left - r.width / 2) * .16, y = (t.y - r.top - r.height / 2) * .16, k = Math.min(1, 64 / (Math.hypot(x, y) || 1)); return { x: Math.round(x * k), y: Math.round(y * k) }; };
+  const flow = (c, o) => { from.set(c, o); return [{ opacity: 0, translate: `${o.x}px ${o.y}px`, scale: '.86 .8' }, { opacity: 1, offset: .35 }, { translate: `${-o.x * .04}px ${-o.y * .04}px`, scale: '1.008 1.014', offset: .66 }, { opacity: 1, translate: '0 0', scale: '1 1' }]; };
+  const plain = c => { const s = getComputedStyle(c); return s.scale === 'none' && (s.translate === 'none' || s.translate === '0px'); };
   function enter(e) { try { enter0(e); } catch (x) {} }
   function enter0(e) {
     if (moving(e)) return;
@@ -19820,7 +19825,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
       e.animate([{ opacity: 0 }, { opacity: cs.opacity }], { duration: 180, easing: 'ease-out' });
       let card = null, best = 0;
       for (const c of e.children) { if (!(c instanceof HTMLElement) || !vis(c)) continue; const a = area(c); if (a > best && a < innerWidth * innerHeight * 0.85) { best = a; card = c; } }
-      if (card && !rm && !moving(card)) card.animate(lift(card, 0.94, 12), { duration: 260, easing: EASE });
+      if (card && !rm && !moving(card)) { const o = plain(card) && origin(card, card.getBoundingClientRect()); o ? card.animate(flow(card, o), { duration: 420, easing: 'cubic-bezier(.25,.7,.35,1)' }) : card.animate(lift(card, 0.94, 12), { duration: 260, easing: EASE }); }
       return;
     }
     if (rm) { e.animate([{ opacity: 0 }, { opacity: cs.opacity }], { duration: 160, easing: 'ease-out' }); return; }
@@ -19866,7 +19871,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     const gr = g.getBoundingClientRect();
     g.style.left = (r.left * 2 - gr.left) + 'px'; g.style.top = (r.top * 2 - gr.top) + 'px';
     const sc = bigScrim(e);
-    const a = g.animate(sc ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.97' }], { duration: sc ? 180 : 150, easing: 'ease-in', fill: 'forwards' });
+    const a = g.animate(sc ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.94 .91', translate: from.has(e) ? `${from.get(e).x * .5}px ${from.get(e).y * .5}px` : '0 0' }], { duration: sc ? 180 : 150, easing: 'ease-in', fill: 'forwards' });
     const done = () => { try { g.remove(); } catch (x) {} }; a.onfinish = done; setTimeout(done, 400);
   }
 
@@ -20647,7 +20652,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
 <script id="ntTap">
 /* 點擊回饋（12/20 Richard：所有互動都有動畫、按下去就感覺得到）：外框、學習（MIX A）、筆記三頁共用。
    點任何按鈕，從手指位置擴散一圈淡光；語音鍵按下再往外噴一圈小光點。
-   只用一個共用的固定元素＋Web Animations，不改按鈕本身、不加樣式表（筆記頁會改寫樣式表）、不碰畫布與畫板。
+   只用 Web Animations，不加樣式表（筆記頁會改寫樣式表）、不碰畫布與畫板。
    localStorage nt_ui2=0 或系統「減少動態效果」時不做。 */
 (() => {
   /* 12/21 他手機截圖：按＋之後，＋鍵上蓋一塊淡藍色菱形。根因：Android WebView 預設的點擊藍框（tap highlight）；
@@ -20658,7 +20663,6 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return;
   const EZ = 'cubic-bezier(.2,.8,.2,1)';
   const FIX = 'position:fixed;left:0;top:0;border-radius:50%;pointer-events:none;z-index:2147483000;';
-  let rip = null;
   const dot = (x0, y0, x1, y1, c) => {
     const s = document.createElement('i');
     s.style.cssText = FIX + 'width:6px;height:6px;margin:-3px 0 0 -3px;background:' + c;
@@ -20666,16 +20670,129 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     s.animate([{ transform: `translate(${x0}px,${y0}px)`, opacity: .85 }, { transform: `translate(${x1}px,${y1}px) scale(.2)`, opacity: 0 }],
       { duration: 520 + Math.random() * 160, easing: EZ }).onfinish = () => s.remove();
   };
+
+  /* 12/25 Richard：「任何一個按鈕的動畫能不能更多、更順」。
+     根因（app/test/press.js 逐顆量，手指點 60 毫秒）：按下去縮一下全靠 CSS 的 :active，手指快點時它只存在一兩格，
+     七成的鍵看起來完全沒動；而且各檔案各寫各的，外框和筆記有些鍵根本沒寫。
+     做法：按下那一刻就把「壓下去→彈回來」整段交給瀏覽器的合成層跑，手指多快放開都看得完整，
+     後面換頁、開面板把主執行緒卡住時也不會跟著停。按住不放就停在壓下去的樣子，放開才彈回。
+     全部只動 scale、rotate、translate、opacity，不改大小、陰影、模糊，不換 html／body 的 class。 */
+  const DN = 80, UP = 440;   /* 壓下、彈回各幾毫秒 */
+  const spring = t => Math.exp(-6.2 * t) * Math.cos(9.4 * t);   /* 1 → 0，中間越過一次再停 */
+  const N = 16, SP = Array.from({ length: N + 1 }, (_, i) => i === N ? 0 : spring(i / N));
+  const seq = f => [{ v: 0, offset: 0 }, ...SP.map((v, i) => ({ v, offset: (DN + UP * i / N) / (DN + UP) }))].map((k, i) => Object.assign(f(k.v), { offset: k.offset, easing: i ? 'linear' : 'cubic-bezier(.3,0,.3,1)' }));
+  /* 像水：寬和高不同步，寬慢半拍才跟上，回彈時一邊鼓起來另一邊還在收 */
+  const lag = t => Math.exp(-6.2 * t) * (Math.cos(9.4 * t) + .5 * Math.sin(9.4 * t)), SX = SP.map((v, i) => i === N ? 0 : lag(i / N));
+  const seq2 = f => seq(v => ({ v })).map((k, i) => { const { v, ...o } = k; return Object.assign(o, f(i ? SX[i - 1] : 0, v)); });
+  const num = v => v === 'none' ? 1 : parseFloat(v);
+
+  /* 圖示照它的意思動：加號、叉叉轉一圈，復原往回擺，下一個往前推，筆晃一下像在寫，其他的彈一下 */
+  const ACT = [
+    [/復原|上一步$/, v => ({ rotate: -38 * v + 'deg' })], [/重做/, v => ({ rotate: 38 * v + 'deg' })],
+    [/刪除|垃圾|清除|清空/, 'shake'], [/上一|返回|收起|往前/, v => ({ translate: -5 * v + 'px 0' })], [/下一|送出|展開|繼續|開始/, v => ({ translate: 5 * v + 'px 0' })],
+    [/下載|匯入|儲存|存成/, v => ({ translate: '0 ' + 5 * v + 'px' })], [/上傳|匯出|分享|傳給/, v => ({ translate: '0 ' + -5 * v + 'px' })],
+    [/筆$|^筆|橡皮擦|套索|尺|改/, v => ({ rotate: -16 * v + 'deg' })], [/設定|外觀|重新|換/, v => ({ rotate: 34 * v + 'deg' })]
+  ];
+  const POP = v => ({ scale: String(1 - .24 * v) });
+  const OWN = '#vbtn,#agPlus,#nqAI,#lnMo';   /* 這幾顆的圖示本來就有自己的變化 */
+  const cross = g => { const q = g.querySelectorAll('path,line,rect,circle,polyline,polygon'), d = [...q].map(e => e.getAttribute('d') || '').join(''); return q.length && q.length < 3 && d.length < 44 && !g.querySelector('rect,circle,polygon'); };
+  function icon(t) {
+    if (t.matches(OWN)) return null; const g = t.querySelector('svg'); if (!g || g.clientWidth > 40) return null;
+    const c = getComputedStyle(g), nm = (t.getAttribute('aria-label') || t.title || t.textContent || '').trim(), o = { duration: DN + UP };
+    if (/^(關閉|取消|新增|加入|放一)/.test(nm) && c.rotate === 'none' && cross(g)) return g.animate([{ rotate: '0deg' }, { rotate: '96deg', offset: .7 }, { rotate: '90deg' }], { duration: 420, easing: EZ });   /* 轉 90 度長得一樣，停下來不會跳 */
+    const f = (ACT.find(a => a[0].test(nm)) || [0, POP])[1];
+    if (f === 'shake') return c.rotate === 'none' ? g.animate([0, -11, 9, -6, 3, 0].map(r => ({ rotate: r + 'deg' })), { duration: 420, easing: 'ease-in-out' }) : null;
+    const k = Object.keys(f(0))[0]; if (c[k] !== 'none') return null; return g.animate(seq(f), o);
+  }
+
+  const run = new WeakMap(); let cur = null;
+  const free = () => { if (!cur) return; clearTimeout(cur.tm); const L = cur.L; cur = null; L.forEach(a => { if (a.playState === 'paused') a.play(); }); };
+  /* 旁邊的鍵像同一片水：按下時往這顆靠，放開時被推開再回來（只量左右各兩顆，跟這顆一起量完才動） */
+  function around(t, r) {
+    const p = t.parentElement, out = []; if (!p) return out; const K = [...p.children], i = K.indexOf(t), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    for (const s of [-1, 1]) for (let j = i + s, d = 1; K[j] && d < 3 && Math.abs(j - i) < 5; j += s) {
+      const e = K[j]; if (!e.matches('button,[role=button],[role=menuitem],[role=tab]') || !e.offsetWidth) continue; const q = e.getBoundingClientRect(), c = getComputedStyle(e);
+      const gx = Math.max(q.left - r.right, r.left - q.right), gy = Math.max(q.top - r.bottom, r.top - q.bottom); if (Math.max(gx, gy) > 36 || c.translate !== 'none' || +c.opacity < .1) break;
+      const A = 2.6 / d, x = cx - q.left - q.width / 2, y = cy - q.top - q.height / 2, h = Math.abs(gx) > 0 && gx > gy; out.push({ e, x: h ? Math.sign(x) * A : 0, y: h ? 0 : Math.sign(y) * A }); d++;
+    }
+    return out;
+  }
+  function press(t, r, cs, e, near) {
+    free(); const old = run.get(t); old && old.cancel();
+    let b = num(cs.scale); if (!(b > 0) || cs.scale.includes(' ')) return null; if (b > .84 && b < 1) b = 1;   /* 上一次還沒彈完，回到原本大小算起 */
+    const M = Math.max(r.width, r.height), S = Math.max(.88, 1 - (4 + M * .012) / M), m = Math.min(e.clientX - r.left, r.right - e.clientX, e.clientY - r.top, r.bottom - e.clientY);
+    /* transform 固定住：筆記的鍵自己也寫了按下縮小，兩個疊在一起會縮太多 */
+    const L = [], px = 1 - Math.max(.92, 1 - 4 / r.height), ux = 1 - S, uy = Math.max(px, r.height > 120 ? 0 : ux); if (m > 3 || e.pointerType === 'touch') { const tf = /^matrix\([\d.]+, 0, 0, [\d.]+, 0, 0\)$/.test(cs.transform) ? 'none' : cs.transform, a = t.animate(seq2((x, y) => ({ scale: b * (1 - ux * x) + ' ' + b * (1 - uy * y), transform: tf })), { duration: DN + UP }); a.hold = 1; L.push(a); run.set(t, a); }   /* 滑鼠或筆按在最邊上就不縮，不然放開時已經在鍵外面，會變成沒按到 */
+    near.forEach(n => { const o = run.get(n.e); if (o && o.playState === 'running') return; const a = n.e.animate(seq2(x => ({ translate: n.x * x + 'px ' + n.y * x + 'px' })), { duration: DN + UP }); a.hold = 1; L.push(a); });
+    const g = icon(t); g && L.push(g);
+    cur = { L, tm: setTimeout(() => L.forEach(a => { if (a.hold) { a.pause(); a.currentTime = DN; } }), DN - 6) }; return g;
+  }
+  addEventListener('pointerup', free, { capture: true, passive: true }); addEventListener('pointercancel', free, { capture: true, passive: true }); addEventListener('blur', free);
+
+  /* 同一排裡換選另一個：底色從舊的滑到新的，不是一個滅一個亮 */
+  const isOn = e => e.classList.contains('on') || e.classList.contains('sel') || ['aria-pressed', 'aria-selected', 'aria-checked'].some(k => e.getAttribute(k) === 'true') || (e.hasAttribute('aria-current') && e.getAttribute('aria-current') !== 'false');
+  const clear = c => /^(transparent|rgba\(0, 0, 0, 0\))$/.test(c.backgroundColor) && c.backgroundImage === 'none';
+  function slide(t) {
+    const p = t.parentElement; if (!p || p.children.length > 14 || isOn(t)) return; const o = [...p.children].find(e => e !== t && e.tagName === t.tagName && isOn(e)); if (!o) return;
+    const a = o.getBoundingClientRect();
+    const go = () => requestAnimationFrame(() => {
+      if (!t.isConnected || !isOn(t) || isOn(o)) return; const z = t.getBoundingClientRect(), x = getComputedStyle(t); if (!z.width || !a.width) return;
+      const w = t.offsetWidth, h = t.offsetHeight, dx = a.left + a.width / 2 - z.left - z.width / 2, dy = a.top + a.height / 2 - z.top - z.height / 2;
+      setTimeout(() => {   /* 等顏色的漸變走完一點才拿得到新的底色 */
+        if (!t.isConnected || !isOn(t)) return; const an = t.getAnimations().filter(q => q.transitionProperty && /background|shadow/.test(q.transitionProperty)); an.forEach(q => q.finish());
+        if (clear(x)) return; const s = document.createElement('i'); s.setAttribute('aria-hidden', 'true');
+        s.style.cssText = `position:absolute;left:${-t.clientLeft}px;top:${-t.clientTop}px;width:${w}px;height:${h}px;z-index:-1;pointer-events:none;border-radius:${x.borderRadius};background:${x.background};box-shadow:${x.boxShadow}`;
+        const ps = x.position === 'static' && t.style.position; if (ps !== false) t.style.position = 'relative';
+        t.append(s); const T = 460, hide = t.animate([{ background: 'transparent', boxShadow: 'none', isolation: 'isolate' }, { background: 'transparent', boxShadow: 'none', isolation: 'isolate' }], T);
+        const go = Math.min(.55, Math.hypot(dx, dy) / 320 + .12), hz = Math.abs(dx) > Math.abs(dy), P = (k, x, y) => `translate(${dx * k}px,${dy * k}px) scale(${x},${y})`;   /* 水滴：路上順著方向拉長、另一邊變細，到了先壓扁再停 */
+        s.animate([{ transform: P(1, a.width / w, a.height / h), easing: 'cubic-bezier(.5,0,.7,.6)' }, { transform: P(.45, hz ? 1 + go : .94, hz ? .84 : 1 + go), offset: .38, easing: 'cubic-bezier(.2,.5,.3,1)' }, { transform: P(-.03, hz ? .95 : 1.02, hz ? 1.05 : .95), offset: .74, easing: 'ease-in-out' }, { transform: 'none' }], T); hide.onfinish = hide.oncancel = () => { s.remove(); if (ps !== false) t.style.position = ps; };
+      }, 0);
+    });
+    t.addEventListener('click', go, { once: true }); setTimeout(() => t.removeEventListener('click', go), 900);
+  }
+
+  /* 來源的鍵把東西吐出來、吸回去時跟著鼓一下 */
+  const bump = window.__ntBump = (e, delay) => { if (!e || !e.isConnected || !e.offsetWidth) return; const b = num(getComputedStyle(e).scale); if (b !== 1) return; e.animate([{ scale: '1 1' }, { scale: '1.13 1.08', offset: .28 }, { scale: '.96 .99', offset: .58 }, { scale: '1.01 1', offset: .8 }, { scale: '1 1' }], { duration: 420, delay: delay || 0, easing: 'ease-in-out' }); };
+
+  /* 選單從按的那顆鍵流出來，關掉時拉長、流回那顆鍵；裡面的列一個接一個。
+     （列從 .06 開始淡入：筆記頁會把從 0 淡入改成從 0 放大） */
+  const H = document.documentElement, on = e => e.classList.contains('on');
+  const MENU = { lnMenu: () => H.classList.contains('lnM'), lnPgM: () => H.classList.contains('lnO'), agMenu: () => document.body.classList.contains('agmenu'), nqMoreM: on, nqImgMenu: on, settings: e => e.classList.contains('show') }, open = {}, src = {}, watch = new WeakSet();
+  function flowIn(m, id) {
+    m.__fl && m.__fl.end && m.__fl.end(); const r = m.getBoundingClientRect(); if (!r.width) return; const s = at && performance.now() - at.n < 1200 && !m.contains(at.t) ? at : null; src[id] = s && s.t;
+    if (s) m.style.transformOrigin = [(s.x - r.left) / r.width, (s.y - r.top) / r.height].map(v => Math.round(Math.max(0, Math.min(1, v)) * 100) + '%').join(' ');
+    if (id === 'settings') { if (s) m.__fl = m.animate([{ scale: '.8 .72' }, { scale: '.985 1.012', offset: .5 }, { scale: '1.004 .997', offset: .76 }, { scale: '1 1' }], { duration: 480, easing: 'cubic-bezier(.3,.6,.4,1)' }); return; }   /* 大視窗：幅度小一點，裡面的列原本就會一個個進來 */
+    const L = [...m.querySelectorAll('button,[role=menuitem]')].filter(b => b.offsetWidth).slice(0, 14), far = s && s.y > r.top + r.height / 2;   /* 離來源近的先到 */
+    const a = m.animate([{ scale: '.5 .2', opacity: .2 }, { scale: '.93 1.06', opacity: 1, offset: .42 }, { scale: '1.02 .985', offset: .7 }, { scale: '1 1', opacity: 1 }], { duration: 460, easing: 'cubic-bezier(.3,.6,.4,1)' }); m.__fl = a;
+    (far ? L.reverse() : L).forEach((b, i) => b.animate([{ opacity: .06, translate: `0 ${far ? -14 : 14}px` }, { opacity: 1, translate: '0 0' }], { duration: 320, delay: 40 + i * 20, easing: EZ, fill: 'backwards' }));
+  }
+  function flowOut(m, id) {
+    m.__fl && m.__fl.cancel(); m.classList.add('lnBye');   /* lnBye＝正在流回去：先留著打開時的排版，流完才真的藏 */
+    const set0 = id === 'settings';   /* 這幾項寫在元素上，不寫進動畫：混進去整段就不能交給合成層跑 */
+    const v = { visibility: 'visible', 'pointer-events': 'none', 'z-index': set0 ? '60' : '' }, to = set0 ? '.6 .4' : '.24 .1';
+    for (const k in v) v[k] && m.style.setProperty(k, v[k], 'important');
+    const a = m.__fl = m.animate([{ scale: '1 1', opacity: 1 }, { scale: set0 ? '.97 1.02' : '.9 1.05', opacity: 1, offset: .32 }, { scale: to, opacity: 0 }], { duration: set0 ? 300 : 260, easing: 'cubic-bezier(.45,0,.75,.6)', fill: 'forwards' });
+    a.end = () => { a.end = null; m.style.setProperty('transition', 'none', 'important'); m.classList.remove('lnBye'); for (const k in v) v[k] && m.style.removeProperty(k); a.cancel(); requestAnimationFrame(() => requestAnimationFrame(() => m.style.removeProperty('transition'))); }; a.onfinish = () => a.end && a.end();
+    const b = src[id]; if (b) bump(b.offsetWidth ? b : null, 190); src[id] = null;
+  }
+  function check() { for (const id in MENU) { const m = document.getElementById(id); if (!m) continue; if (!watch.has(m)) { watch.add(m); mo.observe(m, { attributes: true, attributeFilter: ['class'] }); } const o = MENU[id](m); if (o === !!open[id]) continue; open[id] = o; if (o) requestAnimationFrame(() => open[id] && flowIn(m, id)); else flowOut(m, id); } }
+  const mo = new MutationObserver(check); const eye = () => { mo.observe(H, { attributes: true, attributeFilter: ['class'] }); mo.observe(document.body, { attributes: true, attributeFilter: ['class'] }); }; document.body ? eye() : addEventListener('DOMContentLoaded', eye);
+  const menus = () => addEventListener('click', () => requestAnimationFrame(check), { once: true, capture: true });
+
+  const RIP = 100; let rips = [], ri = 0;
+  let at = null;
   addEventListener('pointerdown', e => {
     if (e.button > 0) return;
-    const t = e.target.closest && e.target.closest('button,[role=button],a[href],summary,select');
+    const t = e.target.closest && e.target.closest('button,[role=button],[role=menuitem],[role=switch],[role=tab],a[href],summary,select');
     if (!t || t.disabled || t.closest('canvas,#sbOv')) return;
-    if (!rip) { rip = document.createElement('div'); rip.style.cssText = FIX + 'opacity:0'; document.body.appendChild(rip); }
-    const r = t.getBoundingClientRect(), c = getComputedStyle(t).color;
-    const d = Math.min(160, Math.max(48, Math.hypot(r.width, r.height) * 1.1)), x = e.clientX - d / 2, y = e.clientY - d / 2;
-    rip.style.width = rip.style.height = d + 'px';
+    /* 先一次量完，再一次動：同一個點擊裡寫完樣式又量位置，整頁會多算一次 */
+    const r = t.getBoundingClientRect(), cs = getComputedStyle(t), c = cs.color, near = r.width < 420 ? around(t, r) : []; let ic = null; at = { t, x: r.left + r.width / 2, y: r.top + r.height / 2, n: performance.now() }; window.__ntTap = at;
+    slide(t); menus();
+    if (t.tagName !== 'SELECT') try { ic = press(t, r, cs, e, near); } catch (x) {}
+    if (rips.length < 2) { const n = document.createElement('div'); n.style.cssText = FIX + `width:${RIP}px;height:${RIP}px;opacity:0`; document.body.appendChild(n); rips.push(n); }
+    const rip = rips[ri++ % rips.length], k = Math.min(1.6, Math.max(.48, Math.hypot(r.width, r.height) * 1.1 / RIP)), tr = `translate(${e.clientX - RIP / 2}px,${e.clientY - RIP / 2}px) scale(`;
     rip.style.background = c;
-    rip.animate([{ transform: `translate(${x}px,${y}px) scale(.15)`, opacity: .22 }, { transform: `translate(${x}px,${y}px) scale(1)`, opacity: 0 }], { duration: 480, easing: EZ });
+    rip.animate([{ transform: tr + k * .15 + ')', opacity: .22 }, { transform: tr + k + ')', opacity: 0 }], { duration: 480, easing: EZ });
     if (t.id === 'vbtn') {
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = Math.max(r.width, r.height) / 2;
       const dark = (document.body.dataset.theme || document.documentElement.dataset.theme) === 'ntd';
@@ -20688,7 +20805,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     if (window.MutationObserver && !t.closest('canvas')) {
       const mo = new MutationObserver(ms => {
         if (!ms.some(m => m.type === 'childList' ? [...m.addedNodes].some(n => n.nodeName === 'svg' || (n.querySelector && n.querySelector('svg'))) : m.target.nodeName !== 'BUTTON')) return;
-        mo.disconnect();
+        mo.disconnect(); ic && ic.cancel();
         const g = t.querySelector('svg');
         g && g.animate([{ transform: 'scale(.5) rotate(-12deg)', opacity: .2 }, { transform: 'scale(1.08)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: EZ });
       });
@@ -21140,7 +21257,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
     /* 沒有外框（手機）：跟著頁面自己的深淺色 */
     let top = true; try { top = !(parent !== window && parent.__v5Look); } catch (e) {}
     const look0 = window.__ntLook; if (look0) window.__ntLook = P => { mark(P); look0(P); };
-    if (top) { const me = () => { const P = document.body.dataset.theme === 'ntd' ? K : L, H = document.documentElement; mark(P); if (H.dataset.u2look !== P.id) { H.dataset.u2look = P.id; H.style.setProperty('--u2bg', P.bg); H.style.setProperty('--u2acc', P.g2); } }; me(); new MutationObserver(me).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] }); }
+    if (top) { const me = window.__ntGold.me = () => { if (window.__ntPL) return; const P = document.body.dataset.theme === 'ntd' ? K : L, H = document.documentElement; mark(P); if (H.dataset.u2look !== P.id) { H.dataset.u2look = P.id; H.style.setProperty('--u2bg', P.bg); H.style.setProperty('--u2acc', P.g2); } }; me(); new MutationObserver(me).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] }); }
     else try { const P = parent.__v5PalNow(); if (P) window.__ntLook(P); } catch (e) {}
     /* 分鏡卡片：珍珠白、細金邊，圖還是主角；深色時整個舞台會反相，所以 .dk 寫的是反相前的顏色（出來是暖黑） */
     setInterval(() => { const on = document.documentElement.classList.contains('gd'); document.querySelectorAll('iframe[src*="engine.html"]').forEach(f => { try { const d = f.contentDocument; if (!d || !d.head) return; let s = d.getElementById('gdStg'); if (!s) { s = d.createElement('style'); s.id = 'gdStg'; s.textContent = 'html.gdS.gdS.gdS .panel{background:linear-gradient(165deg,#fcf8ef,#f6efe2 60%,#efe5d2)!important;border-color:rgba(168,123,41,.42)!important;box-shadow:inset 0 0 0 1.5px rgba(255,252,244,.75),0 1px 2px rgba(84,64,26,.06),0 16px 34px -16px rgba(84,64,26,.30)!important}html.gdS.gdS.gdS.dk .panel{background:linear-gradient(165deg,#e6dfd2,#eee8dd)!important;border-color:rgba(112,72,0,.62)!important;box-shadow:inset 0 0 0 1px rgba(120,84,14,.10)!important}html.gdS.gdS.gdS .panel text[paint-order][stroke="#fff"]{stroke:#f6efe2}html.gdS.gdS.gdS.dk .panel text[paint-order][stroke="#fff"]{stroke:#eae4d8}html.gdS.gdS.gdS:not(.dk) #title:after{background:linear-gradient(90deg,#d9b566,#a87b29)!important}html.gdS.gdS.gdS.dk #title:after{background:linear-gradient(90deg,#8f6410,#6f4a00)!important}' +
@@ -21860,10 +21977,13 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   #lnMenu .rw:active{background:rgba(168,123,41,.16)}@media(hover:hover){#lnMenu .rw:hover{background:rgba(168,123,41,.10)}}
   #lnMenu .sg{display:flex;padding:3px;border-radius:15px;background:rgba(120,92,40,.12);gap:2px}#lnMenu .sg button{min-width:44px;height:36px;padding:0 12px;border-radius:12px;font-size:13px;font-weight:600;text-align:center;opacity:.7;transition:opacity .2s,background-color .2s}#lnMenu .sg .on{opacity:1;background:var(--gdP,var(--pane,#fff));box-shadow:var(--gdPs,0 1px 4px rgba(0,0,0,.2))}
   #lnMenu .sb{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -10px 8px;padding:4px 10px}#lnMenu .sb button{flex:none;height:44px;padding:0 16px;border-radius:22px;font-weight:600;font-size:14px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:44px;background:var(--gdP,rgba(127,127,127,.1));box-shadow:var(--gdPs,none)}#lnMenu .sb{align-items:center}#lnMenu .sb{-webkit-mask:linear-gradient(90deg,transparent,#000 var(--ml,0px),#000 calc(100% - var(--mr,0px)),transparent);mask:linear-gradient(90deg,transparent,#000 var(--ml,0px),#000 calc(100% - var(--mr,0px)),transparent)}#lnMenu .sb i{flex:none;font-style:normal;font-size:13px;color:var(--mut);padding:0 4px 0 6px}#lnMenu .sb .on{box-shadow:inset 0 0 0 1.5px var(--gdLn,var(--ink,#111)),0 6px 14px -8px rgba(150,108,34,.5)}
+  #lnMenu .sw7{display:grid;grid-template-columns:repeat(7,1fr);padding:2px 4px 10px}#lnMenu .sw7 button{display:grid;justify-items:center;gap:6px;padding:4px 0;font-size:11px;line-height:1.2;white-space:nowrap;opacity:.8}#lnMenu .sw7 i{position:relative;width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(128,110,80,.35)}#lnMenu .sw7 u{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 2px var(--pane,#fff)}html.gd #lnMenu .sw7 u{box-shadow:0 0 0 2px #faf7f0}html.gd.gdK #lnMenu .sw7 u{box-shadow:0 0 0 2px #242019}#lnMenu .sw7 [aria-checked=true]{opacity:1;font-weight:650}#lnMenu .sw7 [aria-checked=true] i{outline:2px solid var(--ln);outline-offset:2.5px}
+  #lnMenu .sw7 button:focus-visible{outline:2px solid var(--ln);outline-offset:-1px;border-radius:12px}#lnMenu .sw7 [aria-checked=true]:focus-visible{outline:none}
+  #lnMenu .cus{display:flex;gap:8px;padding:0 10px 10px}#lnMenu .cus label{flex:1;display:flex;align-items:center;gap:8px;font-size:13px}#lnMenu .cus input{appearance:none;-webkit-appearance:none;width:34px;height:34px;padding:0;border:0;border-radius:12px;background:none;overflow:hidden}#lnMenu .cus input::-webkit-color-swatch-wrapper{padding:0}#lnMenu .cus input::-webkit-color-swatch{border:1px solid rgba(128,110,80,.35);border-radius:12px}
   #lnMenu hr{border:0;height:1px;margin:6px 14px;background:currentColor;opacity:.1}
   html.lnM #catDel{left:50%!important;top:50%!important;translate:-50% -50%;z-index:40}
   html.ln #lnMo svg circle{transition:transform .3s cubic-bezier(.2,.8,.2,1);transform-origin:12px 12px}html.lnM #lnMo svg{rotate:90deg}html.ln #lnMo svg{transition:rotate .3s cubic-bezier(.2,.8,.2,1)}
-  @media(max-height:560px){#lnMenu{width:520px}#lnMenu .tl button{height:64px}#lnMenu .ls{display:grid;grid-template-columns:1fr 1fr}#lnMenu hr{display:none}}
+  @media(max-height:560px){#lnMenu{width:520px}#lnMenu .tl button{height:64px}#lnMenu .ls{display:grid;grid-template-columns:1fr 1fr}#lnMenu hr{display:none}#lnMenu .ls>:is(.lk,.sw7,.cus){grid-column:1/-1}#lnMenu .lk{padding-bottom:0}}
   @media(prefers-reduced-motion:reduce){#lnMenu,html.lnM #lnMenu{transition:none}}`;
   document.head.append(css);
   const m = document.createElement('div'); m.id = 'lnMenu'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', '更多'); B.append(m);
@@ -21874,13 +21994,14 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   const dark = () => B.dataset.theme === 'ntd', theme = n => { const b = [...document.querySelectorAll('#themes button')].find(b => b.textContent.trim() === n); if (b && !b.classList.contains('on')) b.click(); };
   let R = [];   /* 每一列：[鍵名, 是否要出現, 按下去做什麼, 按完要不要留著選單] */
   function draw() {
+    const PL = window.__ntPLook;   /* 手機：跟平板一樣七種外觀（phone-look.js） */
     const D = $('v15depth'), S = $('v15mute'), U = $('ntq'), L = subs(), n = $('nttBtn'), hid = n && +getComputedStyle(n).opacity < .1, A = rail('交辦'), N = rail('筆記'), C = $('cvBtn'), chat = C && document.querySelectorAll('#cvList > *').length, G = rail('設定');
     const u = U ? (U.getAttribute('aria-label') || '').match(/今天\s*([\d.]+)/) : null, ring = U && U.querySelector('circle.on');
     const row = (k, i, t, e) => '<button type="button" class="rw" data-k="' + k + '">' + i + '<span>' + t + '</span>' + (e || '') + '</button>', tile = (k, i, t, v, c) => '<button type="button" class="' + c + '" data-k="' + k + '" aria-pressed="' + v + '">' + i + '<b>' + t + '<em>' + (v ? '開' : '關') + '</em></b></button>';
     m.innerHTML = (L.length ? '<div class="sb" aria-label="科目"><i>科目</i></div>' : '') +
       '<div class="tl">' + (D ? tile('depth', IC.depth, '深度模式', on(D), on(D) ? 'on' : '') : '') + (S ? tile('snd', IC.snd, '老師聲音', !on(S), on(S) ? 'off' : 'on') : '') + '</div><div class="ls">' +
       (hid ? row('plan', IC.plan, '家教模式') : '') + (A ? row('agent', IC.agent, '交辦 Claude') : '') + (N ? row('note', IC.note, '課堂重點') : '') + (chat ? row('chat', IC.chat, '這堂課的對話') : '') + '<hr>' +
-      (shell() ? row('look', IC.look, '外觀') : '<div class="rw">' + IC.look + '<span>外觀</span><div class="sg"><button type="button" data-k="light"' + (dark() ? '' : ' class="on"') + '>淺色</button><button type="button" data-k="dark"' + (dark() ? ' class="on"' : '') + '>深色</button></div></div>') +
+      (shell() ? row('look', IC.look, '外觀') : PL ? '<div class="rw lk">' + IC.look + '<span>外觀</span></div><div class="sw7" role="radiogroup" aria-label="外觀">' + PL.list().map(x => '<button type="button" role="radio" data-k="look:' + x.id + '" aria-checked="' + (x.id === PL.now()) + '"><i style="background:' + (x.d ? 'linear-gradient(135deg,' + x.d + ' 50%,' + x.s + ' 50%)' : 'linear-gradient(135deg,#f8f5ee 50%,#211f1b 50%)') + '"><u style="background:' + (x.a || '#c9a04c') + '"></u></i>' + x.n + '</button>').join('') + '</div>' + (PL.now() === 'custom' ? '<div class="cus">' + [['d', '背景'], ['s', '紙張'], ['a', '重點']].map(([k, t]) => '<label>' + t + '<input type="color" data-c="' + k + '" value="' + PL.custom()[k] + '"></label>').join('') + '</div>' : '') : '<div class="rw">' + IC.look + '<span>外觀</span><div class="sg"><button type="button" data-k="light"' + (dark() ? '' : ' class="on"') + '>淺色</button><button type="button" data-k="dark"' + (dark() ? ' class="on"' : '') + '>深色</button></div></div>') +
       (U ? row('use', IC.use, 'AI 用量', '<em>今天 ' + (u ? (+u[1]).toFixed(1) : '0.0') + ' 點</em>') : '') + (G ? row('set', IC.set, '設定') : '') + '</div>';
     const c = m.querySelector('.rw circle.on'); if (c) { const d = ring && (ring.getAttribute('stroke-dasharray') || '').split(/\s+/).map(Number), f = d && d[1] ? d[0] / (d[0] + d[1] < 90 && d[1] > 80 ? d[1] : d[0] + d[1]) : 0; c.setAttribute('stroke-dasharray', (f * 75.4).toFixed(1) + ' 75.4'); if (!(f > .004)) c.style.display = 'none'; }
     const sb = m.querySelector('.sb'); if (sb) L.forEach(b => { const x = document.createElement('button'); x.type = 'button'; x.textContent = b.title; x.classList.toggle('on', b.classList.contains('on')); let t = 0, held = 0;
@@ -21891,11 +22012,11 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
     if (sb) { const o = sb.querySelector('.on'), ed = () => { sb.style.setProperty('--ml', Math.min(36, sb.scrollLeft) + 'px'); sb.style.setProperty('--mr', Math.max(0, Math.min(36, sb.scrollWidth - sb.clientWidth - sb.scrollLeft)) + 'px'); }; if (o) sb.scrollLeft = o.offsetLeft - (sb.clientWidth - o.offsetWidth) / 2; sb.onscroll = ed; ed(); }
     const go = e => () => e.click();
     R = { depth: [D && go(D), 1], snd: [S && go(S), 1], plan: [n && go(n)], agent: [A && go(A)], note: [N && go(N)], chat: [C && go(C)], look: [() => shell().__v5Settings()], light: [() => theme('淺色'), 1], dark: [() => theme('深色'), 1], use: [U && go(U)], set: [G && go(G)] };
+    if (PL) PL.list().forEach(x => { R['look:' + x.id] = [() => PL.set(x.id), 1]; }); m.querySelectorAll('[data-c]').forEach(i => { i.oninput = () => PL.setCustom({ [i.dataset.c]: i.value }); });
   }
-  m.addEventListener('click', e => { const b = e.target.closest('[data-k]'), r = b && R[b.dataset.k]; if (!r || !r[0]) return; e.stopPropagation(); if (!r[1]) LN.more(false); r[0](); if (r[1]) { const k = b.dataset.k; setTimeout(() => { draw(); const x = m.querySelector('[data-k=' + k + ']'); x && x.focus({ preventScroll: true }); }, 60); } });
+  m.addEventListener('click', e => { const b = e.target.closest('[data-k]'), r = b && R[b.dataset.k]; if (!r || !r[0]) return; e.stopPropagation(); if (!r[1]) LN.more(false); r[0](); if (r[1]) { const k = b.dataset.k; setTimeout(() => { draw(); const x = m.querySelector('[data-k="' + k + '"]'); x && x.focus({ preventScroll: true }); }, 60); } });
   addEventListener('keydown', e => { if (e.key === 'Escape' && document.documentElement.classList.contains('lnM')) { LN.more(false); $('lnMo').focus({ preventScroll: true }); } });
   let was = false; new MutationObserver(() => { const o = H.classList.contains('lnM'); if (o === was) return; was = o; $('lnMo').setAttribute('aria-expanded', o); if (!o) return; m.scrollTop = 0; draw();
-    if (!RM.matches) [...m.querySelectorAll('.sb,.tl button,.ls > .rw')].forEach((x, i) => x.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: 30 + i * 22, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
   }).observe(H, { attributes: true, attributeFilter: ['class'] });
 })();
 
@@ -21916,7 +22037,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   const css = document.createElement('style'); css.id = 'lnSetCss'; if (parent !== window) document.documentElement.classList.add('lnFr'); const S = 'html.ln body.ui2.ui2 #settings.lnSec';
   css.textContent = `
   ${S}{box-sizing:border-box!important;width:min(820px,calc(100vw - 32px))!important;max-width:none!important;height:min(640px,calc(100dvh - 48px))!important;max-height:none!important;padding:22px 26px 0!important;overflow-y:auto;scrollbar-width:none}
-  ${S}.show{display:grid!important;grid-template-columns:184px minmax(0,1fr);grid-template-rows:repeat(29,auto) 1fr auto;column-gap:28px}
+  ${S}:is(.show,.lnBye){display:grid!important;grid-template-columns:184px minmax(0,1fr);grid-template-rows:repeat(29,auto) 1fr auto;column-gap:28px}
   ${S}>*{grid-column:2;animation:none!important}${S}>h2{grid-column:1;grid-row:1;align-self:start;position:sticky;top:0;margin:4px 0 14px 12px!important;font-size:24px!important}
   ${S}>[data-off]{display:none!important}
   ${S}>:is(.mxTeachBlk,.mxTiBlk,.mxLpBlk,.mxRecBlk,.mxCloudBlk,.mxMicBlk,.ntSrvInfo,#u2Adv){border:0!important;padding:0!important;margin:0 0 26px!important;font-size:15px!important}
@@ -21944,10 +22065,13 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   html.ln body.ui2.ui2 #settings.lnSec #lnSetNav#lnSetNav button:active{scale:.97}html.ln body.ui2.ui2 #settings.lnSec #lnSetNav#lnSetNav button.on{opacity:1;font-weight:650;background:var(--gdP,rgba(127,127,127,.14))!important;box-shadow:var(--gdPs,none)!important}#lnSetNav button.on svg{color:var(--gdLn,currentColor)}
   html.ln body.ui2.ui2 #settings.lnSec #lnSetNav#lnSetNav button:focus-visible{outline:2px solid var(--gdLn,currentColor);outline-offset:-2px}
   @media(min-width:701px) and (max-height:480px){${S}{height:calc(100dvh - 16px)!important;padding-top:14px!important}#lnSetNav{margin-top:44px;gap:0}html.ln body.ui2.ui2 #settings.lnSec #lnSetNav#lnSetNav button{height:min(44px,calc((100dvh - 84px)/6))}}   /* 手機橫拿：六類都要看得到 */
-  @media(max-width:700px){${S.replace('html.ln', 'html.ln.lnFr')}.show{top:70px!important;bottom:auto!important;height:min(720px,calc(100dvh - 82px))!important;margin:0!important;translate:none!important}}   /* 有左上切換列時（平板分割畫面），標題要讓開 */
+  html.ln body.ui2.ui2 #clov#clov #clovB .it.lnR{position:relative;display:flex;align-items:center;gap:6px;min-height:64px;box-sizing:border-box;padding:10px 6px 10px 12px;border-radius:18px}html.ln body.ui2.ui2 #clov#clov #clovB .it.lnR .t{flex:1;min-width:0}html.ln body.ui2.ui2 #clov#clov #clovB .it.lnR .t b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  html.ln body.ui2.ui2 #clov#clov #clovB .it.lnR .op{position:absolute!important;inset:0;width:auto!important;height:auto!important;max-width:none!important;margin:0!important;padding:0!important;border-radius:18px!important;background:none!important;box-shadow:none!important}html.ln body.ui2.ui2 #clov#clov #clovB .it.lnR .op:active{background:var(--gdF,rgba(127,127,127,.12))!important}
+  html.ln body.ui2.ui2 #clov#clov #clovB .it.lnR .ic{position:relative;z-index:1;flex:none;display:grid;place-items:center;min-width:44px!important;width:44px;height:44px;padding:0!important;border-radius:22px!important}html.ln body.ui2.ui2 #clov#clov #clovB .it.lnR .ic:not(.sure){background:none!important;box-shadow:none!important;opacity:.72}html.ln body.ui2.ui2 #clov#clov #clovB .it.lnR .ic.sure{width:auto;padding:0 14px!important;color:#fff!important;background:#b4432f!important;font-size:13px}
+  @media(max-width:700px){${S.replace('html.ln', 'html.ln.lnFr')}:is(.show,.lnBye){top:70px!important;bottom:auto!important;height:min(720px,calc(100dvh - 82px))!important;margin:0!important;translate:none!important}}   /* 有左上切換列時（平板分割畫面），標題要讓開 */
   @media(min-width:701px) and (min-height:481px) and (max-height:780px){${S.replace('html.ln', 'html.ln.lnFr')}{top:calc(50% + 29px)!important;height:min(640px,calc(100dvh - 82px))!important}}   /* 直拿並排：畫面寬但矮，一樣要讓開 */
   html.ln body[data-hs-set]:not(#zz) :is(#lnSay#lnSay,#lnMo#lnMo,#lnRc#lnRc){opacity:0!important;visibility:hidden!important;pointer-events:none!important}   /* 設定、課堂重點開著時，上課的小按鍵不要浮在上面 */
-  @media(max-width:700px){${S}{height:min(720px,calc(100dvh - 40px))!important;padding:18px 18px 0!important}${S}{left:8px!important;right:8px!important;width:auto!important}${S}.show{display:flex!important;flex-direction:column;align-items:stretch}${S}>*{flex:none}${S}>h2{margin:0 0 10px!important;font-size:22px!important}${S}>.row:has(#sclose){margin:auto -18px 0!important;padding:36px 18px 20px!important}
+  @media(max-width:700px){${S}{height:min(720px,calc(100dvh - 40px))!important;padding:18px 18px 0!important}${S}{left:8px!important;right:8px!important;width:auto!important}${S}:is(.show,.lnBye){display:flex!important;flex-direction:column;align-items:stretch}${S}>*{flex:none}${S}>h2{margin:0 0 10px!important;font-size:22px!important}${S}>.row:has(#sclose){margin:auto -18px 0!important;padding:36px 18px 20px!important}
     #lnSetNav{position:sticky;flex-direction:row;overflow-x:auto;scrollbar-width:none;margin:0 -18px 14px;padding:4px 18px;box-sizing:border-box;width:calc(100% + 36px)!important;max-width:none!important;min-width:0;align-self:flex-start;-webkit-mask:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 34px),transparent);mask:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 34px),transparent)}${S}>h2{position:static}html.ln body.ui2.ui2 #settings.lnSec #lnSetNav#lnSetNav button{flex:none;height:42px;gap:8px;padding:0 14px!important}}`;
   document.head.append(css);
   const nav = document.createElement('div'); nav.id = 'lnSetNav'; nav.setAttribute('role', 'tablist'); nav.setAttribute('aria-label', '設定分類'); let cur = 'teach';
@@ -21978,6 +22102,17 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   s.addEventListener('change', e => { if (e.target.closest('#u2Adv') && e.target.id) s.classList.add('dirty'); });
   let show = false; new MutationObserver(m => { const o = s.classList.contains('show'); if (o !== show) { show = o; if (o) { cur = 'teach'; s.classList.remove('dirty'); sort(); s.scrollTop = 0; } } else if (m.some(x => x.type === 'childList')) sort(); }).observe(s, { attributes: true, attributeFilter: ['class'], childList: true });
   setTimeout(sort, 1600); setTimeout(sort, 4300);
+
+  /* 課堂重點清單（12/25：手機一列塞三顆字鍵太擠，標題被擠成好幾行）：點整列就打開，下載和刪除改成小圖示；刪除要再按一次確認，圖示小容易誤按 */
+  const SVG = d => '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
+  const list = document.getElementById('clovB');
+  const tidy = () => list.querySelectorAll('.it:not(.lnR)').forEach(it => {
+    const [o, d, x] = it.querySelectorAll('button'); if (!x) return; it.classList.add('lnR'); const t = it.querySelector('b').textContent;
+    o.className = 'op'; o.textContent = ''; o.setAttribute('aria-label', '開啟：' + t); d.className = x.className = 'ic'; d.innerHTML = SVG('<path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19.5h14"/>'); d.setAttribute('aria-label', '下載：' + t);
+    x.innerHTML = SVG('<path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7M10.5 11v5M13.5 11v5"/>'); x.setAttribute('aria-label', '刪除：' + t); const del = x.onclick; let tm = 0;
+    x.onclick = e => { e.stopPropagation(); if (x.classList.contains('sure')) return clearTimeout(tm), del.call(x, e); const h = x.innerHTML; x.classList.add('sure'); x.textContent = '確定刪除'; tm = setTimeout(() => { x.classList.remove('sure'); x.innerHTML = h; }, 3000); };
+  });
+  if (list) { new MutationObserver(tidy).observe(list, { childList: true }); tidy(); }
 })();
 
 /* 平板打字回答列（12/22）：跟白金／黑金同一套，鍵加大到手指好按；提示文字講現在該做什麼。
@@ -22118,6 +22253,52 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
 })();
 
 </script><script>
+/* 手機的外觀（12/25 Richard：平板、桌面、手機風格要一致）。
+   根因：紙本、深夜藍、黑板、自訂顏色寫在平板的外框（v5/shell.html），手機沒有外框，所以只有深淺色。
+   色票直接取自外框那一段（app/build.py 把它放進下面的 PALETTE），只有一份，不會兩邊不同步。
+   設定存在同一個鍵 nq:look。沒選過的人照原本的深淺色，不改他現在看到的樣子。 */
+(() => {
+  'use strict';
+  const G = window.__ntGold; if (!G || !window.__ntLook) return;
+  const win = () => null;   /* 外框會去問筆記頁有沒有別的風格，手機沒有 */
+  const STY=[['system','跟隨系統'],['light','明亮'],['dark','深色'],['paper','紙本'],['midnight','深夜藍'],['chalk','黑板'],['custom','自訂']];
+const PAL={light:{d:'#ffffff',s:'#ffffff',i:'#0d0d0d',sub:'#6b6b6b',mono:1},dark:{d:'#111113',s:'#232326',i:'#f5f5f7'},paper:{d:'#e7dfcf',s:'#fbf7ee',i:'#2b261f',sub:'#7b705f'},
+  midnight:{d:'#0a0f1f',s:'#161d35',i:'#e8ecff',sub:'#9aa6c9'},chalk:{d:'#1b2a22',s:'#26392f',i:'#eef4ec',sub:'#a7bba8'}};
+const rgb=h=>{h=String(h||'').replace('#','');if(h.length===3)h=h.replace(/./g,c=>c+c);const n=parseInt(h,16)||0;return [(n>>16)&255,(n>>8)&255,n&255];};
+const hex=a=>'#'+a.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
+const mix=(a,b,t)=>hex(rgb(a).map((v,k)=>v+(rgb(b)[k]-v)*t));
+const lum=h=>{const [r,g,b]=rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4;});return .2126*r+.7152*g+.0722*b;};
+const sysDark=matchMedia('(prefers-color-scheme: dark)');
+const look=()=>{try{return JSON.parse(localStorage.getItem('nq:look')||'{}');}catch(e){return {};}};
+const CDEF={d:'#e6e1d6',s:'#fbfaf6',a:'#e8590c',dark:'light'};
+const effId=L=>{if(L.auto==='daynight'){const d=new Date(),h=d.getHours()+d.getMinutes()/60,a=+(L.dayFrom??7),z=+(L.dayTo??18);const day=a<=z?h>=a&&h<z:h>=a||h<z;return day?(L.day||'paper'):(L.night||'midnight');}return L.style||'system';};
+function palOf(L){const id=effId(L);let b;
+  if(id==='custom'){const c=Object.assign({},CDEF,L.custom||{});b={d:c.d,s:c.s,i:lum(c.s)>.35?'#1d1d1f':'#f5f5f7',a:c.a};}
+  else if(id==='system')b=PAL[sysDark.matches?'dark':'light'];
+  else if(PAL[id])b=PAL[id];
+  else{let n=null;try{n=win('N').__nqLookNow();}catch(e){}b=n?{d:n.d,s:n.s,i:n.i,sub:n.sub}:PAL.dark;}
+  const dark=lum(b.s)<.3;const a=b.a||null;
+  /* 淺色（預設）＝白底黑色按鈕（他 12/14 23:12 要像 ChatGPT 乾淨）；深色保留金色；紙本等其他風格照舊 */
+  const mono=!a&&!dark&&(b.mono||id==='system');
+  const g1=a?mix(a,'#ffffff',.22):mono?'#3a3a3a':dark?'#dcc08a':'#cfb27a',g2=a?a:mono?'#0d0d0d':dark?'#b48f55':'#a8884c';
+  return {id,dark,bg:b.d,s1:b.s,s2:mix(b.s,b.i,dark?.07:.05),ink:b.i,mut:b.sub||mix(b.i,b.s,.45),dim:mix(b.i,b.s,.66),
+    hair:dark?'rgba(255,255,255,.07)':mono?'#e5e5e5':'rgba(0,0,0,.08)',hi:dark?'rgba(255,255,255,.05)':'rgba(255,255,255,.7)',g1,g2,on:lum(g2)>.32?'#2a2216':'#ffffff',
+    sh:dark?'0 1px 0 rgba(255,255,255,.05) inset,0 10px 30px rgba(0,0,0,.38),0 2px 6px rgba(0,0,0,.25)':(mono?'0 4px 16px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04)':'0 1px 0 rgba(255,255,255,.7) inset,0 10px 30px rgba(0,0,0,.08),0 2px 6px rgba(0,0,0,.05)')};}
+
+  const nowId = () => { const L = look(); return L.style || (document.body.dataset.theme === 'ntd' ? 'dark' : 'light'); };
+  function apply() {
+    const L = look(); if (!L.style) return; const id = effId(L), base = ['system', 'light', 'dark'].includes(id), P = G.pal(palOf(L));
+    window.__ntPL = base ? null : P.id; window.__ntLook(P); if (base) G.me && G.me(); try { window.NativeEdge && /^#[0-9a-f]{6}$/i.test(P.bg) && NativeEdge.color(P.bg); } catch (e) {}
+    setTimeout(() => { const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = P.bg; }, 60);   /* 換深淺色時舊的監看會先寫一次，要排在它後面 */
+  }
+  const save = o => { const L = Object.assign(look(), o, { auto: 'off' }); try { localStorage.setItem('nq:look', JSON.stringify(L)); } catch (e) {} apply(); };
+  window.__ntPLook = {
+    now: nowId, set: id => save({ style: id }), custom: () => Object.assign({}, CDEF, look().custom || {}), setCustom: c => save({ style: 'custom', custom: Object.assign({}, CDEF, look().custom || {}, c) }),
+    list: () => STY.map(([id, n]) => { const c = Object.assign({}, CDEF, look().custom || {}), b = id === 'custom' ? c : G.pics[id] || PAL[id] || null; return { id, n: id === 'system' ? '自動' : n, d: b && b.d, s: b && b.s, a: b && (b.a || (lum(b.s) < .3 ? '#c9a96a' : '#a8884c')) }; })
+  };
+  apply(); sysDark.addEventListener('change', apply);
+})();
+
 /* 平板的「返回」（手勢或返回鍵）：以前按下去整個 App 就退出，正在上的課也斷了。
    改成先收起最上面那一層（視窗、選單、放大的圖、檔案頁），沒有東西可收時才問「再按一次離開」。
    做法：碰過畫面後放一格假的瀏覽紀錄，返回時先吃掉那一格。外框和手機版共用，localStorage nt_back=0 關掉。 */

@@ -41,6 +41,11 @@
   const at = new WeakMap();      // 最後一次進場的時間（避免同一個東西一秒內反覆開關時一直抖）
 
   /* 手機切換模式的 View Transition 進行中，App 會讓輸入列裡的 animate() 丟錯（故意擋住，免得疊兩層動畫）→ 這裡接住，不要讓觀察器整批中斷 */
+  /* 從手指剛按的地方來，關掉時回那裡去（12/25 Richard：每個東西都要跟另一個有關聯）。app/tap.js 記下最後按的位置 */
+  const from = new WeakMap();
+  const origin = (c, r) => { const t = window.__ntTap; if (!t || performance.now() - t.n > 900 || c.contains(t.t)) return null; const x = (t.x - r.left - r.width / 2) * .16, y = (t.y - r.top - r.height / 2) * .16, k = Math.min(1, 64 / (Math.hypot(x, y) || 1)); return { x: Math.round(x * k), y: Math.round(y * k) }; };
+  const flow = (c, o) => { from.set(c, o); return [{ opacity: 0, translate: `${o.x}px ${o.y}px`, scale: '.86 .8' }, { opacity: 1, offset: .35 }, { translate: `${-o.x * .04}px ${-o.y * .04}px`, scale: '1.008 1.014', offset: .66 }, { opacity: 1, translate: '0 0', scale: '1 1' }]; };
+  const plain = c => { const s = getComputedStyle(c); return s.scale === 'none' && (s.translate === 'none' || s.translate === '0px'); };
   function enter(e) { try { enter0(e); } catch (x) {} }
   function enter0(e) {
     if (moving(e)) return;
@@ -51,7 +56,7 @@
       e.animate([{ opacity: 0 }, { opacity: cs.opacity }], { duration: 180, easing: 'ease-out' });
       let card = null, best = 0;
       for (const c of e.children) { if (!(c instanceof HTMLElement) || !vis(c)) continue; const a = area(c); if (a > best && a < innerWidth * innerHeight * 0.85) { best = a; card = c; } }
-      if (card && !rm && !moving(card)) card.animate(lift(card, 0.94, 12), { duration: 260, easing: EASE });
+      if (card && !rm && !moving(card)) { const o = plain(card) && origin(card, card.getBoundingClientRect()); o ? card.animate(flow(card, o), { duration: 420, easing: 'cubic-bezier(.25,.7,.35,1)' }) : card.animate(lift(card, 0.94, 12), { duration: 260, easing: EASE }); }
       return;
     }
     if (rm) { e.animate([{ opacity: 0 }, { opacity: cs.opacity }], { duration: 160, easing: 'ease-out' }); return; }
@@ -97,7 +102,7 @@
     const gr = g.getBoundingClientRect();
     g.style.left = (r.left * 2 - gr.left) + 'px'; g.style.top = (r.top * 2 - gr.top) + 'px';
     const sc = bigScrim(e);
-    const a = g.animate(sc ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.97' }], { duration: sc ? 180 : 150, easing: 'ease-in', fill: 'forwards' });
+    const a = g.animate(sc ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.94 .91', translate: from.has(e) ? `${from.get(e).x * .5}px ${from.get(e).y * .5}px` : '0 0' }], { duration: sc ? 180 : 150, easing: 'ease-in', fill: 'forwards' });
     const done = () => { try { g.remove(); } catch (x) {} }; a.onfinish = done; setTimeout(done, 400);
   }
 

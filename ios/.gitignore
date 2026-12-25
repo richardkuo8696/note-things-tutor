@@ -1,0 +1,5 @@
+Web/
+NoteThings.xcodeproj/
+build/
+App/Info.plist
+UITests/Info.plist

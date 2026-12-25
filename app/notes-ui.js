@@ -116,6 +116,8 @@
   /* 送出第一句：建議卡原地讓給對話，以前會先被頂上去再縮掉 */
   html.lnN [class*="_dock_"]:has(>[class*="_thread_"]) #nqWelcome{display:none!important}
   html.lnN [class*="_dock_"]>[class*="_thread_"]{transform-origin:50% 100%!important}
+  /* 「有什麼想問的」卡片從對話列後面升上來，不是從一個點放大（.06：筆記頁會把接近 0 的透明度改成縮放） */
+  html.lnN #nqWelcome#nqWelcome{scale:1!important;transform:none!important;opacity:.06;translate:0 26px;transition:opacity .14s ease,translate .26s cubic-bezier(.2,.8,.2,1)!important}html.lnN #nqWelcome#nqWelcome.on{opacity:1;translate:0 0}
   /* 對話列開著時，圓鍵的星星轉成叉叉：一看就知道再按一下會收起來 */
   html.lnN #nqAI svg{transition:scale .28s cubic-bezier(.2,.8,.2,1),rotate .28s cubic-bezier(.2,.8,.2,1)}html.lnN #nqAI[aria-pressed="true"] svg{scale:0;rotate:90deg}
   html.lnN #nqAI::after{content:"";position:absolute;inset:0;margin:auto;width:18px;height:18px;border-radius:2px;background:linear-gradient(currentColor 0 0) center/18px 2.4px no-repeat,linear-gradient(currentColor 0 0) center/2.4px 18px no-repeat;rotate:-45deg;scale:0;transition:scale .28s cubic-bezier(.2,.8,.2,1),rotate .28s cubic-bezier(.2,.8,.2,1);pointer-events:none}html.lnN #nqAI[aria-pressed="true"]::after{scale:1;rotate:45deg}
