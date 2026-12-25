@@ -19,8 +19,8 @@
   const css = document.createElement('style'); css.id = 'lnMenuCss'; css.textContent = `
   #lnMenu{position:fixed;z-index:40;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 64px);right:16px;width:332px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 84px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;box-sizing:border-box;padding:10px;border-radius:28px;color:var(--gdInk,var(--ink,#111));font:15px/1.35 "Noto Sans TC","PingFang TC",system-ui,sans-serif;background:var(--pane,#fff);border:1px solid var(--line,rgba(127,127,127,.25));box-shadow:0 24px 60px -20px rgba(40,28,8,.45);opacity:0;visibility:hidden;pointer-events:none;transform-origin:calc(100% - 22px) -20px;transform:scale(.86) translateY(-10px);transition:opacity .16s ease,transform .2s cubic-bezier(.4,0,.8,.4),visibility 0s .2s}
   html.lnM #lnMenu{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:opacity .16s ease,transform .38s cubic-bezier(.2,1.1,.3,1)}
-  html.gd #lnMenu{background:linear-gradient(180deg,#fffefb,#f8f4ec);border-color:var(--gdE);box-shadow:inset 0 1px 0 #fff,0 0 0 .75px rgba(150,118,56,.24),0 28px 60px -22px rgba(84,64,26,.5)}
-  html.gd.gdK #lnMenu{background:linear-gradient(180deg,#302c25,#1c1a16);box-shadow:inset 0 1px 0 rgba(255,234,190,.18),0 28px 60px -20px rgba(0,0,0,.8)}
+  html.gd #lnMenu{background:linear-gradient(180deg,#fffefb,#f8f4ec);border-color:var(--gdE);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 0 .75px rgba(150,118,56,.24),0 28px 60px -22px rgba(84,64,26,.5)}
+  html.gd.gdK #lnMenu{background:linear-gradient(180deg,#302c25,#1c1a16);box-shadow:inset 0 1px 0 rgba(255,234,190,.12),0 28px 60px -20px rgba(0,0,0,.8)}
   #lnMenu button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   #lnMenu button:focus-visible{outline:2px solid var(--ln);outline-offset:-2px}
   #lnMenu svg{flex:none;display:block}
