@@ -37,6 +37,8 @@ if '【開課先給路線】' not in R('mixa.html') or '"no_plan":true）。' no
 # 「一條線」介面（12/22 Richard：把新的 UI 介面直接加到正式版）。說明見 app/line-ui.md
 # 只在最後加一層，MIX A 核心不改；思考中的動畫換成優先用 line-glow.js。nt_line=0 就整層不跑＝原本的介面。
 LINE = '<script id="ntLineUi">\n%s\n</script>' % (R('app/line-ui.js') + '\n' + R('app/flow.js') + '\n' + R('app/more.js') + '\n' + R('app/settings-ui.js') + '\n' + R('app/type-ui.js') + '\n' + R('app/tell.js'))
+MERGE = '<script id="ntMerge">\n%s\n</script>' % R('app/merge.js')   # 12/25 合併筆記重複功能，說明在 app/merge.md
+MERGEL = '<script id="ntMergeL">\n%s\n</script>' % R('app/merge-learn.js')
 GLOW = '<script id="ntLineGlow">\n%s\n</script>' % R('app/line-glow.js')
 # 白金／黑金配色（gold.js）外框、學習、筆記三頁共用；LINE_PAGE 告訴它在哪一頁。筆記頁介面在 notes-ui.js
 GOLD = lambda page: '<script id="ntGold">window.LINE_PAGE="%s";\n%s\n</script>' % (page, R('app/gold.js'))
@@ -51,6 +53,19 @@ WAIT1 = ("const WAIT=window.__lnGlow?window.__lnGlow({dark:()=>dkNow().dark,off:
 def add_tutor(h, page):
     h = rep(h, "open('筆記',notes().length+' 份')", "open('課堂重點',notes().length+' 份')", 'app 課堂重點標題')   # 選單叫「課堂重點」，打開也要叫同一個名字
     h = rep(h, '還沒有筆記。上完課跟老師說「幫我整理重點」，或結束語音時會自動整理。', '還沒有重點。下課時會自動整理，也可以跟老師說「幫我整理重點」。', 'app 課堂重點空的')
+    # 課堂重點以前只留最後 60 份，第 61 份起最舊的會不見
+    h = rep(h, "store.setJ('notes',v.slice(-60))", "store.setJ('notes',v.slice(-300))", 'app 課堂重點份數')
+    h = rep(h, "store.setJ('notes',L.slice(-60))", "store.setJ('notes',L.slice(-300))", 'app 課堂重點份數 2')
+    h = h.replace('「上課影片」', '「上課紀錄」')
+    if page == 'learn':
+        h = rep(h, "renderMd(B,n.md);\n    if(window.__v15&&window.__v15.mob)", "renderMd(B,n.md);\n    if(parent!==window&&!/^## 第 \\d+ 頁/m.test(n.md))btn(F,'到筆記看',()=>window.__ntToNotes(n));if(window.__v15&&window.__v15.mob)", 'app 到筆記看')
+        # 筆記頁匯入的講義：老師也查得到。只拆頁、抽文字、存進同一個講義庫，不叫 AI、不顯示、不打斷上課
+        h = rep(h, "return {take,tool,prompt,load,docs:()=>docs,_db:db};",
+                "async function quiet(f,sj){if(!docs.length)await load();const k=Up.kind(f);if(!k)return;const r=await filePages(f,k,()=>{});if(!r.pages.length)return;const id='h'+Date.now().toString(36)+(seq++),"
+                "d={id,name:f.name,kind:k,subj:'_',subjName:sj||'未分類',nt:1,t:Date.now(),N:Math.max(r.N,r.pages.length),status:'local',summary:'',topics:[],pages:r.pages.map((p,i)=>({p:i+1,img:!!p.img,w:p.w||0,h:p.h||0,text:p.text||'',title:firstLine(p.text)}))};"
+                "for(let i=0;i<r.pages.length;i++)if(r.pages[i].img)await putImg(id+':'+(i+1),r.pages[i].img);docs.push(d);await putDoc(d);return d;}return {take,tool,prompt,load,quiet,docs:()=>docs,_db:db};", 'app 筆記講義給老師')
+        h = rep(h, "m=docs.filter(d=>d.subj===s);return", "m=docs.filter(d=>d.subj===s||d.nt);return", 'app 筆記講義給老師 科目')
+        h = h.replace('打開雲端空間</button>', '備份與同步</button>')
     if page == 'phone':   # 手機「科目與設定」裡的鍵也叫「課堂重點」。title 不能改：「⋯」選單、圖示、語音指令都用它找鍵
         h = rep(h, "b.setAttribute('aria-label','筆記');b.title='筆記（Claude 整理的重點）';", "b.setAttribute('aria-label','課堂重點');b.title='筆記';", 'app 手機課堂重點鍵')
         h = rep(h, '<path d="M9 13h7M9 17h5"/></svg></span><span class="nm">筆記</span>', '<path d="M9 13h7M9 17h5"/></svg></span><span class="nm">課堂重點</span>', 'app 手機課堂重點字')
@@ -66,7 +81,7 @@ def add_tutor(h, page):
     k = h.rfind('</body>')
     if k < 0:
         sys.exit('app/build.py: 找不到 </body>')
-    return h[:k] + TUTOR + GOLD(page) + LINE + ('<script>\n' + R('app/back.js') + '\n</script>' if page == 'phone' else '') + h[k:]   # 平板的返回由外框管
+    return h[:k] + TUTOR + GOLD(page) + LINE + (MERGEL if page == 'learn' else '') + ('<script>\n' + R('app/back.js') + '\n</script>' if page == 'phone' else '') + h[k:]   # 平板的返回由外框管
 
 
 # 開啟速度（12/22 夜）：學習頁一打開就解壓並執行 0.9 MB 的 MathJax，但首頁一個數學式都沒有（動畫裡的數學走分鏡引擎自己的排版）。
@@ -140,6 +155,16 @@ NMODEL = ('<script>(function(){var S=window.localStorage,g=Storage.prototype.get
           'var O={"nqp:model":"claude-sonnet-5-6","nqp:quick":"same"};'
           'Storage.prototype.getItem=function(k){if(this===S&&O.hasOwnProperty(k))return O[k];return g.call(this,k);};'
           'Storage.prototype.setItem=function(k,v){if(this===S&&O.hasOwnProperty(k))return;return s.call(this,k,v);};})();</script>')
+# 12/25 合併筆記重複功能（app/merge.md）：出題模式開關、第二套生成、寫死的考試日期
+n = rep(n, '<button data-mode="1" class="wMode">${MODE === "quiz" ? "出題模式 開" : "出題模式 關"}</button>', '', 'app 出題模式開關')
+n = rep(n, '["切換出題模式／筆記模式", () => window.__nqSetMode?.(root.classList.contains("nq-quiz") ? "note" : "quiz", true)], ', '', 'app 出題模式指令')
+n = rep(n, '"有新題目，開出題模式看"', '"有新題目，在檔案的「出題」裡"', 'app 出題提示')
+n = rep(n, 'function Pc(e=new Date){', 'function Pc(e=new Date){return window.__ntMerge.exam();', 'app 考試日期')
+n = rep(n, 'function Mo(e){return bo.get()', 'window.__ntFormulas=()=>Mo();function Mo(e){return bo.get()', 'app 公式庫給講義')
+n = rep(n, '(0,A.useState)(e?`mistakes`:`tools`)', '(0,A.useState)(`mistakes`)', 'app 複習分頁')
+n = rep(n, '(0,R.jsx)(G0,{}),(0,R.jsx)(fd,{label:`分頁`,value:t,onChange:n,options:[{value:`tools`,label:`複習工具`},', '(0,R.jsx)(G0,{}),(0,R.jsx)(`button`,{type:`button`,className:`nqBtn mgGen`,onClick:()=>{Fe.set(e=>({...e,panel:null}));window.__ntMerge.gen()},children:`生成講義、考題、小抄`}),(0,R.jsx)(fd,{label:`分頁`,value:t,onChange:n,options:[', 'app 複習生成入口')
+n = rep(n, 't===`tools`&&(0,R.jsx)(W0,{}),', '', 'app 複習工具拿掉')
+n = n.replace('<head>', '<head>' + MERGE, 1)
 n = n.replace(vg['BRIDGE'], vg['BRIDGE'] + '<script>window.__ntSrvLazy=1;</script>' + srv + NMODEL, 1)
 # AI 球只剩點一下：長按不再展開選單（搜尋、框選截圖、題目卡入口拿掉），開場教學也拿掉那一步
 n = rep(n, 'aiBtn.addEventListener("pointerdown", (e) => { if (open) return; startP =', 'aiBtn.addEventListener("pointerdown", (e) => { if (open || 1) return; startP =', 'app 筆記 AI 球不長按')
