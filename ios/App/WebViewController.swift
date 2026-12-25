@@ -3,7 +3,7 @@ import WebKit
 
 /// iPad 外殼：一個 WKWebView 開正式版 app.html（學習、筆記、並排都在同一頁裡切換）。
 final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler, UIDocumentPickerDelegate, UIPencilInteractionDelegate {
-    private var web: WKWebView!
+    private(set) var web: WKWebView!
     private let update = WebUpdate()
     private lazy var files = WebFiles(root: update.dir)
     private var leftAt = Date()
@@ -82,6 +82,7 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
         guard w === web else { return }
         scribble = nil
         setScribble(false)
+        (view.window as? PenWindow)?.paper = false
     }
 
     // MARK: 開啟網頁與自動更新（WebUpdate）
@@ -153,7 +154,10 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
             UserDefaults.standard.set(hex, forKey: "edgeHex")
             edge = c
             paintEdge()
-        case "scribble": setScribble(o["on"] as? Bool ?? false)
+        case "paper":
+            let on = o["on"] as? Bool ?? false
+            setScribble(!on)
+            (view.window as? PenWindow)?.paper = on
         case "save":
             guard let b64 = o["data"] as? String, let data = Data(base64Encoded: b64, options: .ignoreUnknownCharacters) else { return say("存檔失敗") }
             save(data, name: o["name"] as? String ?? "download")

@@ -19,7 +19,7 @@ final class SmokeTests: XCTestCase {
         let file = "\(out)/\(name).json"
         try? FileManager.default.removeItem(atPath: file)
         let app = XCUIApplication()
-        app.launchEnvironment = ["NT_PROBE_JS": js, "NT_PROBE_OUT": file, "NT_PROBE_AFTER": String(after), "NT_UPDATE_URL": update ?? "file:///tmp/nt-upd/none/"]
+        app.launchEnvironment = ["NT_PROBE_JS": js, "NT_PROBE_OUT": file, "NT_PROBE_AFTER": String(after), "NT_UPDATE_URL": update ?? "file:///tmp/nt-upd/none/", "NT_PEN_FINGER": "1"]
         app.launch()
         let end = Date().addingTimeInterval(90)
         while !FileManager.default.fileExists(atPath: file), Date() < end { Thread.sleep(forTimeInterval: 0.5) }
@@ -157,21 +157,29 @@ final class SmokeTests: XCTestCase {
 
         _ = try more(n, js: N + """
         E.fitWidth(); await new Promise(r => setTimeout(r, 600));
-        Object.defineProperty(N.PointerEvent.prototype, 'pointerType', { configurable: true, get: () => 'pen' });
+        Object.defineProperty(N.PointerEvent.prototype, 'pointerType', { configurable: true, get: () => 'pen' }); N.__ntPenAny = true;
         N.__n = E.doc.pages.flatMap(p => p.strokes).length; N.__down = 0; N.addEventListener('pointerdown', () => N.__down++, true);
         return JSON.stringify({ n: N.__n });
         """)
-        let count = N + "const L = E.doc.pages.flatMap(p => p.strokes).slice(N.__n); return JSON.stringify({ down: N.__down, saved: L.length, points: L.map(s => s.points.length) });"
-        // 每筆 0.07 秒、間隔 0.05 秒，連續 24 筆
-        play((0..<24).map { let x = 120 + Double($0 % 12) * 48, y = 300 + Double($0 / 12) * 70; return line(Double($0) * 0.12, 0.07, x, y, x + 24, y + 40) })
-        Thread.sleep(forTimeInterval: 3)
-        let d = try more(n, js: count)
-        XCTAssertEqual(d["down"] as? Int, 24, "有幾筆沒有送到筆記頁")
-        XCTAssertEqual(d["saved"] as? Int, 24, "有幾筆沒有存下來")
-        play([(0...1200).map { let i = Double($0); return [i / 120, 120 + i * 0.45, 520 + sin(i / 9) * 26] }])
-        Thread.sleep(forTimeInterval: 10)
+        // 外殼記到的每一筆，從頭到尾在紙上都要有墨水。got＝網頁自己收到幾筆，fix＝核對後補了幾筆
+        let count = N + """
+        const L = E.doc.pages.flatMap(p => p.strokes).slice(N.__n), S = N.__ntPenStat, B = E.host.getBoundingClientRect(), k = E.r.dpr;
+        const ink = q => { const d = E.r.ictx.getImageData(Math.round((q[0] - B.left) * k) - 6, Math.round((q[1] - B.top) * k) - 6, 13, 13).data; let m = 0; for (let i = 3; i < d.length; i += 4) m = Math.max(m, d[i]); return m; };
+        const holes = (S.log || []).map(s => s.filter(q => ink(q) < 100).length);
+        return JSON.stringify({ got: N.__down, saved: L.length, native: S.native, cancelled: S.cancelled, missing: S.missing, head: S.head, tail: S.tail, holes, bad: holes.filter(h => h).length });
+        """
+        // 每筆 0.07 秒、間隔 0.05 秒，連續 24 筆，做兩輪
+        for round in 0..<2 {
+            play((0..<24).map { let x = 120 + Double($0 % 12) * 48, y = 300 + Double($0 / 12 + round * 2) * 60; return line(Double($0) * 0.12, 0.07, x, y, x + 24, y + 40) })
+            Thread.sleep(forTimeInterval: 3)
+            let d = try more(n, js: count)
+            XCTAssertEqual(d["native"] as? Int, 24 * (round + 1), "外殼沒有記到每一筆")
+            XCTAssertEqual(d["bad"] as? Int, 0, "有幾筆沒有畫出來，或少一段")
+        }
+        play([(0...1200).map { let i = Double($0); return [i / 120, 120 + i * 0.45, 620 + sin(i / 9) * 26] }])
+        Thread.sleep(forTimeInterval: 4)
         let e = try more(n, js: count)
-        XCTAssertEqual(e["saved"] as? Int, 25)
+        XCTAssertEqual(e["native"] as? Int, 49)
         shot("touch-written")
 
         let f = try more(n, js: N + """

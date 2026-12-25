@@ -7,6 +7,7 @@
    4. 手指：iPad 回報的手指寬度是半徑的兩倍（一般 24～52，手掌 200 以上），比 Android 大很多，
       筆記引擎用 38 分手指和手掌，結果兩指縮放、單指滑動都被當成手掌 → 換算成和 Android 差不多的大小。
    5. 筆的點：iPad 每秒 240 點，慢慢寫時點和點不到 1 像素、還會前後抖，筆畫邊緣會出現白色小缺口 → 先整理過再給引擎。
+   6. WebKit 在連續快寫時會漏接筆：外殼另外記下每一筆，放開後核對，漏的補畫。
    設定（localStorage）：nt_pcl_tap、nt_pcl_squeeze = auto|eraser|prev|wheel|undo|ai|off；nt_pcl_tilt = 1；nt_pcl_feel = light|mid|firm */
 (function () {
   if (window.__ntPencilOn) return; window.__ntPencilOn = 1;
@@ -26,15 +27,22 @@
     if (kind === '0' || (kind !== '1' && !p)) return .5;
     return Math.min(1, Math.pow(p, feel));
   } });
-  var down = null;   /* 上一筆沒收到放開（系統吃掉了）就又下筆：先替它補一個放開，不然引擎會把上一筆整個丟掉 */
+  var down = null, syn = false;   /* syn＝自己補的事件 */
+  var send = function (el, type, id, q, b) {
+    syn = true;
+    try { el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerType: 'pen', pointerId: id, isPrimary: true, clientX: q[0], clientY: q[1], pressure: q[2] || 0, altitudeAngle: Math.PI / 2, buttons: b })); } finally { syn = false; }
+  };
   addEventListener('pointerdown', function (e) {
     if (e.pointerType !== 'pen') return;
-    if (contact && down) down.target.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerType: 'pen', pointerId: down.id, isPrimary: true, clientX: down.x, clientY: down.y }));
-    down = { target: e.target, id: e.pointerId, x: e.clientX, y: e.clientY };
+    if (contact && down && !syn) send(down.el, 'pointerup', down.id, down.at, 0);   /* 上一筆沒收到放開就又下筆：先補一個，不然引擎會把上一筆整個丟掉 */
+    down = { el: e.target, id: e.pointerId, at: [e.clientX, e.clientY, raw(e)] };
     contact = true; lo = 1; hi = 0; n = 0; see(e);
   }, true);
   addEventListener('pointermove', function (e) { if (contact && e.pointerType === 'pen') see(e); }, { capture: true, passive: true });
-  var lift = function (e) { if (e.pointerType !== 'pen') return; contact = false; if (n >= 8 && hi - lo <= .005 && kind !== '0') { kind = '0'; put('nt_pcl_p', '0'); } };
+  var lift = function (e) {
+    if (e.pointerType !== 'pen') return;
+    if (contact && down && !syn && e.type === 'pointerup' && Math.hypot(e.clientX - down.at[0], e.clientY - down.at[1]) > 1) send(down.el, 'pointermove', down.id, [e.clientX, e.clientY, down.at[2]], 1);   /* 引擎不看放開的位置，快筆的尾巴會短一截 */
+    contact = false; if (n >= 8 && hi - lo <= .005 && kind !== '0') { kind = '0'; put('nt_pcl_p', '0'); } };
   addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
 
   /* ── 4 手指大小：寬 100（半徑 50）以上才算手掌 ── */
@@ -61,6 +69,43 @@
     tidyMap.set(this, out); return out;
   };
 
+  /* ── 6 核對漏掉的筆畫：網頁收到的（got）和外殼記到的比，整筆沒收到、頭或尾少一段就補畫 ── */
+  var got = [], cur = null, stat = window.__ntPenStat = { native: 0, cancelled: 0, missing: 0, head: 0, tail: 0 };
+  var trace = function (e) { if (cur) { (rawCo ? rawCo.call(e) : []).concat(e).forEach(function (q) { cur.pts.push([q.clientX, q.clientY]); }); down.at = [e.clientX, e.clientY, raw(e)]; } };
+  addEventListener('pointerdown', function (e) { if (e.pointerType !== 'pen' || syn) return; cur = { t: performance.now(), pts: [[e.clientX, e.clientY]] }; got.push(cur); if (got.length > 60) got.shift(); }, true);
+  addEventListener('pointermove', function (e) { if (cur && !syn && e.pointerType === 'pen') trace(e); }, { capture: true, passive: true });
+  addEventListener('pointerup', function (e) { if (e.pointerType === 'pen' && !syn && cur) { trace(e); cur = null; } }, true);
+  addEventListener('pointercancel', function (e) { if (e.pointerType === 'pen') cur = null; }, true);
+  var len = function (a) { var d = 0; for (var i = 1; i < a.length; i++) d += Math.hypot(a[i][0] - a[i - 1][0], a[i][1] - a[i - 1][1]); return d; };
+  var near = function (a, q) { return Math.hypot(a[0] - q[0], a[1] - q[1]) <= 6; };
+  var redraw = function (pts, view) {
+    var E = window.__hnqEditor && __hnqEditor(), c = E && E.cam; if (!c || pts.length < 1) return false;
+    var u = window.__hnqUI && __hnqUI.get().tool; if (u !== 'pen' && u !== 'highlighter' && u !== 'eraser') return false;
+    var b = E.host.getBoundingClientRect(), k = c.scale / view.scale;   /* 等核對時畫面可能已經捲動或縮放 */
+    pts = pts.map(function (q) { return [(q[0] - b.left - view.x) * k + c.x + b.left, (q[1] - b.top - view.y) * k + c.y + b.top, q[2]]; });
+    var el = document.elementFromPoint(pts[0][0], pts[0][1]); if (!el || el.tagName !== 'CANVAS') return false;
+    send(el, 'pointerdown', 990, pts[0], 1);
+    for (var i = 1; i < pts.length; i++) send(el, 'pointermove', 990, pts[i], 1);
+    send(el, 'pointerup', 990, pts[pts.length - 1], 0); return true;
+  };
+  var check = function (s) {
+    if (contact) return setTimeout(check, 60, s);   /* 正在寫，等這一筆放開 */
+    var g = null, i = 0, h = -1, t = -1, N = s.pts;
+    for (var a = 0; a < got.length && !g; a++) if (!got[a].used && got[a].t > s.t0 - 100 && got[a].t < s.t1 + 1500) for (i = 0; i < N.length; i++) if (near(N[i], got[a].pts[0])) { g = got[a]; h = i; break; }
+    if (!g) { if (redraw(N, s.view)) stat.missing++; return; }
+    g.used = true; var z = g.pts[g.pts.length - 1]; for (i = N.length - 1; i > h && t < 0; i--) if (near(N[i], z)) t = i;
+    if (len(N.slice(0, h + 1)) > 12 && redraw(N.slice(0, h + 1), s.view)) stat.head++;
+    if (len(N.slice(Math.max(t, h))) > 12 && redraw(N.slice(Math.max(t, h)), s.view)) stat.tail++;
+  };
+  window.__ntStrokeIn = function (s) {
+    if (!s.pen && !window.__ntPenAny) return;
+    stat.native++; if (window.__ntPenAny) (stat.log = stat.log || []).push(s.pts);
+    if (s.cancelled || !s.pts.length) { stat.cancelled++; return; }   /* 系統收走的（例如從角落滑出截圖）不補 */
+    var E = window.__hnqEditor && __hnqEditor(); if (!E || !E.cam) return;
+    var now = performance.now(); s.t0 = now - s.from; s.t1 = now - s.to; s.view = { x: E.cam.x, y: E.cam.y, scale: E.cam.scale };
+    setTimeout(function () { requestAnimationFrame(function () { check(s); }); }, 300);
+  };
+
   /* ── 2 外殼 → 最上層 → 筆記頁（座標換成筆記頁自己的）── */
   if (window === top) {
     window.__ntPencil = function (g, d) {
@@ -68,14 +113,19 @@
       var r = f.getBoundingClientRect(); if (r.width < 50 || !f.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return;
       d = d || {}; w.__ntPencilIn(g, { pref: d.pref, x: d.x == null ? null : d.x - r.left, y: d.y == null ? null : d.y - r.top });
     };
-    /* 看得到紙就請外殼關掉「隨手寫」，學習頁、檔案頁再打開（那裡沒有紙，打字欄位可以用筆寫）*/
+    /* 外殼記下的一筆（PenWindow.swift）→ 筆記頁核對 */
+    window.__ntStroke = function (s) {
+      var f = document.getElementById('fN'), w = f && f.contentWindow; if (!w || !w.__ntStrokeIn) return;
+      var r = f.getBoundingClientRect(); s.pts.forEach(function (p) { p[0] -= r.left; p[1] -= r.top; }); w.__ntStrokeIn(s);
+    };
+    /* 看得到紙：請外殼關掉「隨手寫」、開始記筆畫。學習頁、檔案頁沒有紙，打字欄位可以用筆寫 */
     var was = null;
     setInterval(function () {
       var f = document.getElementById('fN'), paper = false;
       if (f && f.getBoundingClientRect().width >= 50 && f.checkVisibility({ opacityProperty: true, visibilityProperty: true })) {
         var F = f.contentWindow && f.contentWindow.__ntFiles; paper = !(F && F.shown && F.shown());
       }
-      if (paper !== was) { was = paper; window.webkit.messageHandlers.shell.postMessage({ do: 'scribble', on: !paper }); }
+      if (paper !== was) { was = paper; window.webkit.messageHandlers.shell.postMessage({ do: 'paper', on: paper }); }
     }, 300);
     return;
   }
@@ -139,7 +189,7 @@
   /* 隨手寫（Scribble）會把連續快寫的筆畫攔去辨識，網頁就收不到那一筆 → 在紙上碰到就告訴系統網頁自己處理 */
   var mine = function (e) {
     if (!onPaper(e) || !e.cancelable) return;
-    var pen = [].some.call(e.changedTouches, function (t) { return t.touchType === 'stylus'; });
+    var pen = [].some.call(e.changedTouches, function (t) { return t.touchType === 'stylus'; }) || !!window.__ntPenAny;
     if (e.type === 'touchstart' && !pen) return;
     if (pen && e.type === 'touchstart') { var f = document.activeElement; if (f && f !== document.body && f.blur) f.blur(); }   /* 擋掉預設動作後，鍵盤不會自己收 */
     e.preventDefault();
