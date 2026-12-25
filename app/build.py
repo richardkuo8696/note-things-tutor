@@ -48,6 +48,10 @@ if 'function palOf' not in PLOOK:
     sys.exit('app/build.py: 手機外觀找不到外框的色票')
 # 流體變形（fluid.js）三頁都要有：選單的外框和影子跟著水的形狀走，tap.js、筆記面板、檔案頁的視窗共用
 GOLD = lambda page: '<script id="ntGold">window.LINE_PAGE="%s";\n%s\n%s\n%s\n</script>' % (page, R('app/hush.js'), R('app/fluid.js'), R('app/gold.js'))
+# 手機複習技能（12/25 Richard：「請大幅度升級」）：字卡、錯題換數字、考前衝刺。說明在 app/skills.md
+SKILLS = '<script id="ntSkills">\n%s\n%s\n</script>' % (R('app/skills-core.js'), R('app/skills.js'))
+if SKILLS.count('</script') != 1:
+    sys.exit('app/build.py: 複習技能的程式不可含 </script')
 NOTESUI = '<script id="ntNotesUi">\n%s\n</script>' % (R('app/notes-ui.js') + '\n' + R('app/files-ui.js'))
 if (LINE + GLOW + GOLD('learn') + NOTESUI).count('</script') != 4:
     sys.exit('app/build.py: 一條線的程式不可含 </script')
@@ -97,7 +101,7 @@ def add_tutor(h, page):
     k = h.rfind('</body>')
     if k < 0:
         sys.exit('app/build.py: 找不到 </body>')
-    return h[:k] + TUTOR + GOLD(page) + LINE + (MERGEL if page == 'learn' else '') + ('<script>\n' + PLOOK + '\n' + R('app/back.js') + '\n</script>' if page == 'phone' else '') + h[k:]   # 平板的返回由外框管
+    return h[:k] + TUTOR + GOLD(page) + LINE + (MERGEL if page == 'learn' else '') + (SKILLS if page == 'phone' else '') + ('<script>\n' + PLOOK + '\n' + R('app/back.js') + '\n</script>' if page == 'phone' else '') + h[k:]   # 平板的返回由外框管
 
 
 # 開啟速度（12/22 夜）：學習頁一打開就解壓並執行 0.9 MB 的 MathJax，但首頁一個數學式都沒有（動畫裡的數學走分鏡引擎自己的排版）。

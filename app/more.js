@@ -13,6 +13,7 @@
     chat: I('<path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4.5 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M8 9.5h8M8 12.5h5"/>'),
     look: I('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor" stroke="none"/>'),
     plan: I('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/>'),
+    sk: I('<rect x="3.5" y="7.5" width="13" height="13" rx="3"/><path d="M8 4h9.5a3 3 0 0 1 3 3v9.5"/>'),
     use: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="15" cy="15" r="12" opacity=".22"/><circle class="on" cx="15" cy="15" r="12" stroke-linecap="round" transform="rotate(-90 15 15)"/></svg>',
     set: I('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>')
   };
@@ -58,7 +59,7 @@
     const row = (k, i, t, e) => '<button type="button" class="rw" data-k="' + k + '">' + i + '<span>' + t + '</span>' + (e || '') + '</button>', tile = (k, i, t, v, c) => '<button type="button" class="' + c + '" data-k="' + k + '" aria-pressed="' + v + '">' + i + '<b>' + t + '<em>' + (v ? '開' : '關') + '</em></b></button>';
     m.innerHTML = (L.length ? '<div class="sb" aria-label="科目"><i>科目</i></div>' : '') +
       '<div class="tl">' + (D ? tile('depth', IC.depth, '深度模式', on(D), on(D) ? 'on' : '') : '') + (S ? tile('snd', IC.snd, '老師聲音', !on(S), on(S) ? 'off' : 'on') : '') + '</div><div class="ls">' +
-      (hid ? row('plan', IC.plan, '家教模式') : '') + (A ? row('agent', IC.agent, '交辦 Claude') : '') + (N ? row('note', IC.note, '課堂重點') : '') + (chat ? row('chat', IC.chat, '這堂課的對話') : '') + '<hr>' +
+      (window.__ntSk ? row('sk', IC.sk, '複習') : '') + (hid ? row('plan', IC.plan, '家教模式') : '') + (A ? row('agent', IC.agent, '交辦 Claude') : '') + (N ? row('note', IC.note, '課堂重點') : '') + (chat ? row('chat', IC.chat, '這堂課的對話') : '') + '<hr>' +
       (shell() ? row('look', IC.look, '外觀') : PL ? '<div class="rw lk">' + IC.look + '<span>外觀</span></div><div class="sw7" role="radiogroup" aria-label="外觀">' + PL.list().map(x => '<button type="button" role="radio" data-k="look:' + x.id + '" aria-checked="' + (x.id === PL.now()) + '"><i style="background:' + (x.d ? 'linear-gradient(135deg,' + x.d + ' 50%,' + x.s + ' 50%)' : 'linear-gradient(135deg,#f8f5ee 50%,#211f1b 50%)') + '"><u style="background:' + (x.a || '#c9a04c') + '"></u></i>' + x.n + '</button>').join('') + '</div>' + (PL.now() === 'custom' ? '<div class="cus">' + [['d', '背景'], ['s', '紙張'], ['a', '重點']].map(([k, t]) => '<label>' + t + '<input type="color" data-c="' + k + '" value="' + PL.custom()[k] + '"></label>').join('') + '</div>' : '') : '<div class="rw">' + IC.look + '<span>外觀</span><div class="sg"><button type="button" data-k="light"' + (dark() ? '' : ' class="on"') + '>淺色</button><button type="button" data-k="dark"' + (dark() ? ' class="on"' : '') + '>深色</button></div></div>') +
       (U ? row('use', IC.use, 'AI 用量', '<em>今天 ' + (u ? (+u[1]).toFixed(1) : '0.0') + ' 點</em>') : '') + (G ? row('set', IC.set, '設定') : '') + '</div>';
     const c = m.querySelector('.rw circle.on'); if (c) { const d = ring && (ring.getAttribute('stroke-dasharray') || '').split(/\s+/).map(Number), f = d && d[1] ? d[0] / (d[0] + d[1] < 90 && d[1] > 80 ? d[1] : d[0] + d[1]) : 0; c.setAttribute('stroke-dasharray', (f * 75.4).toFixed(1) + ' 75.4'); if (!(f > .004)) c.style.display = 'none'; }
@@ -69,7 +70,7 @@
     /* 科目很多：打開就看得到現在這一科，兩邊淡出表示還可以滑 */
     if (sb) { const o = sb.querySelector('.on'), ed = () => { sb.style.setProperty('--ml', Math.min(36, sb.scrollLeft) + 'px'); sb.style.setProperty('--mr', Math.max(0, Math.min(36, sb.scrollWidth - sb.clientWidth - sb.scrollLeft)) + 'px'); }; if (o) sb.scrollLeft = o.offsetLeft - (sb.clientWidth - o.offsetWidth) / 2; sb.onscroll = ed; ed(); }
     const go = e => () => e.click();
-    R = { depth: [D && go(D), 1], snd: [S && go(S), 1], plan: [n && go(n)], agent: [A && go(A)], note: [N && go(N)], chat: [C && go(C)], look: [() => shell().__v5Settings()], light: [() => theme('淺色'), 1], dark: [() => theme('深色'), 1], use: [U && go(U)], set: [G && go(G)] };
+    R = { depth: [D && go(D), 1], snd: [S && go(S), 1], plan: [n && go(n)], sk: [window.__ntSk && (() => window.__ntSk.open($('lnMo')))], agent: [A && go(A)], note: [N && go(N)], chat: [C && go(C)], look: [() => shell().__v5Settings()], light: [() => theme('淺色'), 1], dark: [() => theme('深色'), 1], use: [U && go(U)], set: [G && go(G)] };
     if (PL) PL.list().forEach(x => { R['look:' + x.id] = [() => PL.set(x.id), 1]; }); m.querySelectorAll('[data-c]').forEach(i => { i.oninput = () => PL.setCustom({ [i.dataset.c]: i.value }); });
   }
   m.addEventListener('click', e => { const b = e.target.closest('[data-k]'), r = b && R[b.dataset.k]; if (!r || !r[0]) return; e.stopPropagation(); if (!r[1]) LN.more(false); r[0](); if (r[1]) { const k = b.dataset.k; setTimeout(() => { draw(); const x = m.querySelector('[data-k="' + k + '"]'); x && x.focus({ preventScroll: true }); }, 60); } });
