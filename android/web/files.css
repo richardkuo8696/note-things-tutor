@@ -3,7 +3,7 @@ html.nt-files body > *:not(#ntFiles):not(script):not(style){visibility:hidden!im
 html.nt-files #ntFiles{display:flex}
 /* 例外：AI 整理的面板（筆記程式自己的）要蓋在檔案頁上面 */
 html.nt-files.nt-org div:has(> section[aria-label="AI 整理"]){visibility:visible!important}
-html.nt-files.nt-org #ntFiles{z-index:-1;pointer-events:none;opacity:.45}
+html.nt-files.nt-org #ntFiles{z-index:-1;pointer-events:none}
 /* 外觀：純色暗灰、平面，不用玻璃和漸層。按鈕形狀、圓角、強調色和學習模式同一套（ui-polish 的 --ctl-r 12px、--accent）。 */
 #ntFiles{--bg:#1e1e21;--pane:#26262a;--ink:#ecebe8;--mut:#9b9a96;--line:#34343a;--fill:rgba(255,255,255,.06);--fill-h:rgba(255,255,255,.1);--accent:#c9a96a;--on-accent:#1e1e21;--danger:#cf8a80;--thumb:#3a3a40;--sheet:#2c2c31;--field:#1e1e21;--field-line:#3a3a40;--toast:#34343a;--tint:rgba(201,169,106,.14);--scrim:rgba(0,0,0,.5);--ctl-r:12px;--press:scale(.97);
  display:none;position:fixed;inset:0;z-index:2147483600;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.4 'Noto Sans TC','Microsoft JhengHei','PingFang TC',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;contain:strict;overflow:hidden}
@@ -52,8 +52,14 @@ html[data-nt-theme=light] #ntFiles{--bg:#eeede9;--pane:#f7f6f3;--ink:#1f1f22;--m
 #nfList .nfMini[data-restore]{background:var(--fill);color:var(--ink)}
 #nfList p{margin:40px 12px;color:var(--mut);font-size:14px;line-height:1.7}
 /* 小對話框與提示 */
-#nfDlg{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .2s ease}
-#nfDlg.on{opacity:1;pointer-events:auto}
+#nfDlg{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;visibility:hidden;pointer-events:none;transition:visibility 0s .32s}
+/* 視窗後面的霧自己一層，整片一起淡進淡出（12/25：原本和視窗綁在一起，被當成面板從一點放大，看起來是一塊邊很利的長方形往外撐） */
+:is(#nfDlg,#ntHo,#ntTour)::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--scrim);opacity:0;transition:opacity .32s ease}
+:is(#nfDlg,#ntHo,#ntTour).bye::before{animation:ntScrimOut .5s ease-in-out both}@keyframes ntScrimOut{from{opacity:1}to{opacity:.06}}   /* 收的時候霧跟著視窗一起走完，不要先亮起來 */
+:is(#nfDlg,#ntHo,#ntTour).on::before{opacity:1;animation:ntScrim .46s ease backwards}@keyframes ntScrim{from{opacity:.06}}
+:is(#nfDlg,#ntHo,#ntTour):is(.on,.bye){visibility:visible;transition:none}
+:is(#nfDlg,#ntHo,#ntTour)>div{transition:opacity .22s ease,transform .3s cubic-bezier(.22,1,.36,1)}:is(#nfDlg,#ntHo,#ntTour):not(.on)>div{opacity:0}:is(#nfDlg,#ntHo,#ntTour).bye>div{transform:none!important}
+#nfDlg.on{pointer-events:auto}
 #nfDlg .nfSheet{width:min(420px,100%);max-height:100%;overflow-y:auto;padding:22px;border-radius:18px;background:var(--sheet);transform:translateY(10px) scale(.97);transition:transform var(--t-base) var(--ez)}
 #nfDlg.on .nfSheet{transform:none}
 #nfDlg h2{margin:0 0 6px;font-size:18px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

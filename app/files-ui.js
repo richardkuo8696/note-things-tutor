@@ -2,7 +2,7 @@
    根因：檔案頁有自己的一組顏色變數（android/web/files.css），換主題時沒有跟著換，所以選取是灰的、主要按鍵是黑的、遮罩是灰黑的。
    這裡只把那組變數接到 gold.js，再補清單的樣子；功能和資料都沒動。 */
 (() => {
-  if (!window.__ntLineN) return; const D = document, css = D.createElement('style'); css.id = 'ntFilesUi'; const F = 'html.gd #ntFiles#ntFiles';
+  if (!window.__ntLineN) return; const D = document, css = D.createElement('style'); css.id = 'ntFilesUi'; const F = 'html.gd #ntFiles#ntFiles', A = 'html:is(.gd,:not(.gd)) #ntFiles#ntFiles';   /* A：每種外觀都要有的版面（尺寸、位置、線條）。只寫在 F 底下的話，黑板、紙本等外觀的圖示會撐滿、變成黑色色塊 */
   css.textContent = `
   ${F},html.gd #nqOnb{--pane:var(--gdF1);--ink:var(--gdInk);--mut:#6a6255;--line:var(--gdFl);--fill:var(--gdF);--fill-h:var(--gdFl);--accent:#a87b29;--on-accent:var(--gdOn);--sheet:#fdfbf6;--field:var(--gdF);--field-line:var(--gdFl);--tint:rgba(190,148,66,.14);--scrim:var(--gdVeil);--ctl-r:16px;--gdF1:rgba(255,254,250,.66)}
   html.gd.gdK #ntFiles#ntFiles,html.gd.gdK #nqOnb{--mut:#a89e8b;--accent:#d8b065;--sheet:#26221d;--gdF1:rgba(255,236,200,.035)}
@@ -16,7 +16,7 @@
   ${F} :is(.nfBtn,.nfMini):active,html.gd :is(#v5Add,#v5Gear):active{transform:none;scale:.95}
   html.gd #v5Pop#v5Pop{background:var(--gdPan);border:0;border-radius:24px;padding:8px;box-shadow:var(--gdPanS)}html.gd #v5Pop button{min-height:48px;border-radius:16px;font-size:15px;color:var(--gdInk)}html.gd #v5Pop button:hover{background:var(--gdF)}html.gd #v5Pop svg{color:var(--gdLn)}
   /* 左邊資料夾 */
-  ${F} :is(#nfFolders,main){border-radius:26px;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 .75px var(--gdFl)}html.gd.gdK #ntFiles#ntFiles :is(#nfFolders,main){box-shadow:inset 0 1px 0 rgba(255,234,190,.08),0 0 0 .75px var(--gdFl)}
+  ${F} :is(#nfFolders,main){border-radius:26px;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 0 .75px var(--gdFl)}html.gd.gdK #ntFiles#ntFiles :is(#nfFolders,main){box-shadow:inset 0 1px 0 rgba(255,234,190,.08),0 0 0 .75px var(--gdFl)}
   ${F} #nfSel{border-radius:16px;background:var(--gdP);box-shadow:var(--gdPs)}
   ${F} #nfSel::after{content:"";position:absolute;left:0;top:50%;width:3px;height:20px;margin-top:-10px;border-radius:2px;background:var(--gdM)}
   ${F} #nfFolders button.main{font-weight:500}${F} #nfFolders button{border-radius:16px;margin:0!important;padding-left:14px}${F} #nfFolders button.tr{margin-top:auto!important}${F} #nfFolders button.on{color:var(--gdInk);font-weight:650}${F} #nfFolders button.on i{color:var(--accent)}
@@ -39,11 +39,11 @@
   ${F} #ntHo .hoStg li.on i{border-color:var(--accent)}${F} #ntHo .hoStg li.done i{background:var(--accent);border-color:var(--accent)}
   /* 「更多」：跟學習頁的更多一樣，圖示加文字，不用一條條灰底 */
   /* 「⋯」的選單：從按下去的那顆鍵長出來，不再跳到畫面正中間、整頁變暗（跟「新增」、學習頁的「⋯」一致）。點旁邊就收 */
-  ${F} #nfDlg#nfDlg.lnAt{background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:0}
-  ${F} #nfDlg.lnAt .nfSheet{position:absolute;left:var(--lnMx);top:var(--lnMy);width:336px;max-height:calc(100% - 24px);padding:12px;border-radius:26px;transform-origin:var(--lnMo);transform:scale(.86);transition:transform .26s cubic-bezier(.2,.9,.25,1)}
-  ${F} #nfDlg.lnAt.on .nfSheet{transform:none}
-  ${F} #nfDlg.lnAt .nfRow{display:none}${F} #nfDlg.lnAt .nfOpts{margin-top:0}${F} #nfDlg.lnAt h2{margin:6px 14px 8px;font-size:15px}${F} #nfDlg.lnAt.lnAt0 h2{display:none}
-  ${F} #nfDlg .nfOpts.lnO{gap:2px}${F} #nfDlg .nfOpts.lnO button{background:none;min-height:52px;gap:14px;font-size:16px}${F} #nfDlg .nfOpts.lnO button:is(:hover,:active){background:var(--gdF)}${F} #nfDlg .nfOpts.lnO svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--gdLn);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}${F} #nfDlg .nfOpts.lnO hr{width:calc(100% - 28px);margin:6px 14px;border:0;border-top:1px solid var(--gdFl)}
+  ${A} #nfDlg#nfDlg.lnAt{padding:0}${A} #nfDlg#nfDlg.lnAt::before{display:none}
+  ${A} #nfDlg.lnAt .nfSheet{position:absolute;left:var(--lnMx);top:var(--lnMy);width:336px;max-height:calc(100% - 24px);padding:12px;border-radius:26px;transform-origin:var(--lnMo);transform:scale(.86);transition:transform .26s cubic-bezier(.2,.9,.25,1)}
+  ${A} #nfDlg.lnAt.on .nfSheet{transform:none}
+  ${A} #nfDlg.lnAt .nfRow{display:none}${A} #nfDlg.lnAt .nfOpts{margin-top:0}${A} #nfDlg.lnAt h2{margin:6px 14px 8px;font-size:15px}${A} #nfDlg.lnAt.lnAt0 h2{display:none}
+  ${A} #nfDlg .nfOpts.lnO{gap:2px}${A} #nfDlg .nfOpts.lnO button{background:none;min-height:52px;gap:14px;font-size:16px}${A} #nfDlg .nfOpts.lnO button:is(:hover,:active){background:var(--gdF)}${A} #nfDlg .nfOpts.lnO svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--gdLn);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}${A} #nfDlg .nfOpts.lnO hr{width:calc(100% - 28px);margin:6px 14px;border:0;border-top:1px solid var(--gdFl)}
   /* 一鍵講義：黏在底部的那塊改用漸層接上去，沒有接縫 */
   ${F} #ntHo .hoMini .hoGoB{box-shadow:var(--gdMs)!important;border-radius:30px!important}${F} #ntHo .hoMini .hoTiny{background:linear-gradient(transparent,#f6f1e8 40%)!important}html.gd.gdK #ntFiles#ntFiles #ntHo .hoMini .hoTiny{background:linear-gradient(transparent,#1d1b17 40%)!important}
   html.nt-files.nt-files-now:not(.nt-files-out) #ntFiles#ntFiles{animation:none!important}
@@ -56,14 +56,16 @@
   html #ntHo#ntHo .hoPick.hoPick{inset:76px 16px 16px}@media(max-width:699px){html #ntHo#ntHo .hoPick.hoPick{inset:68px 6px 6px}}   /* 選排版：返回鍵原本被左上的切換鍵蓋住，按不到 */
   @media(min-width:700px) and (orientation:portrait){html #ntHo#ntHo .hoPick.hoPick{bottom:auto;max-height:calc(100% - 92px)}html #ntHo#ntHo .hoPkBig.hoPkBig img{flex:0 1 auto;width:100%;height:auto}}
   html.gd #ntHo .hoPick.hoPick{border-radius:28px;background:var(--gdPan);box-shadow:var(--gdPanS)}html.gd #ntHo .hoPkGrid.hoPkGrid button.on{box-shadow:inset 0 0 0 2px var(--gdLn);background:var(--gdF)}html.gd #ntHo .hoPkTop.hoPkTop .nfBtn.ico{width:44px;height:44px}html.gd #ntHo .hoPkTop.hoPkTop .nfBtn.pri{min-height:44px}
-  html.gd div:has(>section[aria-label="AI 整理"]){background:var(--gdVeil)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  /* AI 整理後面的霧：和檔案頁其他視窗同一層做法，整片淡進淡出；nqOut＝正在收 */
+  div:has(>section[aria-label="AI 整理"])::before{content:"";position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--v5bg) 76%,transparent);animation:ntVeilIn .46s ease backwards;transition:opacity .3s ease}html.gd div:has(>section[aria-label="AI 整理"])::before{background:var(--gdVeil)}div.nqOut:has(>section[aria-label="AI 整理"])::before{animation:ntScrimOut .5s ease-in-out both}@keyframes ntVeilIn{from{opacity:.06}}
   html.gd section[aria-label="AI 整理"]{background:var(--gdPan)!important;border:0!important;border-radius:28px!important;box-shadow:var(--gdPanS)!important;color:var(--gdInk)!important}html.gd section[aria-label="AI 整理"]::before,html.gd section[aria-label="AI 整理"]::after{display:none!important}
   html.gd section[aria-label="AI 整理"] [class*="_stats_"]>span{background:var(--gdF)!important;border:0!important;border-radius:20px!important}
   html.gd section[aria-label="AI 整理"] .nqOrgR{min-height:44px}html.gd section[aria-label="AI 整理"] [class*="_primary_"]{height:46px;padding:0 24px;border-radius:23px;background:var(--gdM)!important;color:var(--gdOn)!important;box-shadow:var(--gdMs)!important}
   /* 黑板、紙本、深夜藍等風格沒有白金／黑金那組顏色：這幾塊共用的樣式改拿該風格自己的紙色、字色、重點色 */
-  html:not(.gd) :is(#ntFiles .lnStart,section[aria-label="AI 整理"],section[class*="_thread_"]){--gdP:color-mix(in srgb,var(--ink) 5%,var(--sheet,var(--v5bg,#888)));--gdPs:inset 0 0 0 1px var(--line),0 12px 26px -16px rgba(0,0,0,.4);--gdInk:var(--ink);--gdLn:var(--accent,var(--acc));--gdF:color-mix(in srgb,var(--accent,var(--acc)) 16%,transparent);--gdM:var(--accent,var(--acc));--gdMs:none;--gdOn:#fff}
+  html:not(.gd) :is(#ntFiles #nfDlg,#ntFiles .lnStart,section[aria-label="AI 整理"],section[class*="_thread_"]){--gdP:color-mix(in srgb,var(--ink) 5%,var(--sheet,var(--v5bg,#888)));--gdPs:inset 0 0 0 1px var(--line),0 12px 26px -16px rgba(0,0,0,.4);--gdInk:var(--ink);--gdLn:var(--accent,var(--acc));--gdFl:var(--line);--gdF:color-mix(in srgb,var(--accent,var(--acc)) 16%,transparent);--gdM:var(--accent,var(--acc));--gdMs:none;--gdOn:#fff}
   section[aria-label="AI 整理"] [class*="_error_"]{background:var(--gdF)!important;color:var(--gdInk)!important;border-radius:16px!important;font-size:15px!important}
   html:not(.gd) #ntFiles#ntFiles #nfList .nfItem.cur>b{color:color-mix(in srgb,var(--accent) 45%,var(--ink))}html:not(.gd) #ntFiles#ntFiles{--mut:color-mix(in srgb,var(--ink) 76%,var(--sheet))!important}   /* 小字原本在紙本上只有 4 比 1 */
+  html:not(.gd) #ntFiles#ntFiles #nfDlg.lnAt .nfSheet{background:var(--gdP);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent),0 24px 60px -16px rgba(0,0,0,.5),0 6px 18px -6px rgba(0,0,0,.28)}   /* 小選單和後面的清單同色，要有邊和影子才分得開 */
   html:not(.gd) #ntFiles#ntFiles{--scrim:color-mix(in srgb,var(--v5bg) 76%,transparent)}
   #ntFiles#ntFiles #nfList .nfEmpty.lnE{margin:18px auto 0}#ntFiles#ntFiles #nfList .nfEmpty.lnE .hoBar{display:none}
   #ntFiles#ntFiles .lnStart{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;padding:22px 12px 8px;max-width:860px;animation:dvIn .45s cubic-bezier(.2,.8,.2,1) both}
@@ -103,11 +105,11 @@
   const PIC = {
     imp: '<rect class="a1" x="18" y="16" width="42" height="56" rx="6"/><path class="a1" d="M28 32h22M28 43h22M28 54h13"/><path class="a3" d="M70 44h30M89 33l11 11-11 11"/>',
     ho: '<path class="a1" d="M34 12h36l16 16v50H34z"/><path class="a1" d="M46 66h10v-9h10v-9h10"/><path class="a3" d="M54 22c.8 5 3 7.2 8 8-5 .8-7.2 3-8 8-.8-5-3-7.2-8-8 5-.8 7.2-3 8-8z"/>',
-    dev: '<path class="a1" d="M22 28a6 6 0 0 1 6-6h18l7 8h39a6 6 0 0 1 6 6v34a6 6 0 0 1-6 6H28a6 6 0 0 1-6-6z"/><path class="a3" d="M60 64V44M51 52l9-9 9 9"/>' };
+    sync: '<path class="a1" d="M22 28a6 6 0 0 1 6-6h18l7 8h39a6 6 0 0 1 6 6v34a6 6 0 0 1-6 6H28a6 6 0 0 1-6-6z"/><path class="a3" d="M60 64V44M51 52l9-9 9 9"/>' };
   const start = () => { const l = D.getElementById('nfList'), on = D.querySelector('#nfFolders button.on'), old = l && l.querySelector(':scope > .lnStart'); if (!l || !on) return;
     const e = l.querySelector(':scope > .nfEmpty'), n = l.querySelectorAll('.nfItem').length, want = /^\s*(全部|筆記)/.test(on.textContent) && (e || (n && n < 3)); if (!want) { if (old) old.remove(); return; } if (old) return;
-    const dev = window.__ntDev && window.__ntDev.kind() !== 'none' && !window.__ntDev.has(), w = D.createElement('div'); w.className = 'lnStart';
-    w.innerHTML = [['imp', '匯入講義', 'PDF、照片，直接在上面寫'], ['ho', '一鍵生成講義', '打一個主題就好'], dev && ['dev', '選裝置資料夾', '講義隨時拿來用']].filter(Boolean).map(x => '<button type="button" data-e="' + x[0] + '"><svg aria-hidden="true" viewBox="' + { imp: 17, ho: 33, dev: 21 }[x[0]] + ' 0 120 90" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + PIC[x[0]] + '</svg><b>' + x[1] + '</b><span>' + x[2] + '</span></button>').join(''); if (e) e.classList.add('lnE'); l.append(w); };
+    const dev = window.__ntMerge && !window.__ntMerge.linked(), w = D.createElement('div'); w.className = 'lnStart';
+    w.innerHTML = [['imp', '匯入講義', 'PDF、照片，直接在上面寫'], ['ho', '一鍵生成講義', '打一個主題就好'], dev && ['sync', '自動備份', '資料夾、雲端硬碟']].filter(Boolean).map(x => '<button type="button" data-e="' + x[0] + '"><svg aria-hidden="true" viewBox="' + { imp: 17, ho: 33, sync: 21 }[x[0]] + ' 0 120 90" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + PIC[x[0]] + '</svg><b>' + x[1] + '</b><span>' + x[2] + '</span></button>').join(''); if (e) e.classList.add('lnE'); l.append(w); };
   const all = () => { deck(); at(); empty(); gear(); note(); start(); };
   /* 「AI 整理」是檔案頁的視窗：切去筆記時先收起來，回檔案頁再出現，整理到一半不會中斷 */
   let wf = false; new MutationObserver(() => { const f = D.documentElement.classList.contains('nt-files'); if (f === wf) return; wf = f; const v = D.querySelector('section[aria-label="AI 整理"]'); if (v && v.parentElement) { v.parentElement.style.display = f ? '' : 'none'; D.documentElement.classList.toggle('nt-org', f); } }).observe(D.documentElement, { attributes: true, attributeFilter: ['class'] });

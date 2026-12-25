@@ -360,7 +360,7 @@
   /* ---------- 雲端頁 ---------- */
   let R = null, tab = 'all', busy = 0;
   const q = s => R.querySelector(s);
-  function toast(m) { if (!R) { log('雲端', m); return; } const t = q('.toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 3200); }
+  function toast(m) { if (window.__ntHush && __ntHush(m)) return; if (!R) { log('雲端', m); return; } const t = q('.toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 3200); }
   function root() {
     if (R) return R; addCss(); R = document.createElement('div'); R.id = 'mxCloud';
     R.innerHTML = '<div class="hd"><button type="button" class="ib" data-a="back" title="返回" aria-label="返回">' + svg('back', 22) + '</button><b>雲端空間</b>' +
@@ -720,7 +720,7 @@
     rc.style.display = 'flex'; clearTimeout(rc._t); rc._t = setTimeout(() => { rc.style.display = 'none'; }, 40000); }
   function askReconnect() {
     const d = window.__mixDrive; if (!useDrive() || !d || !d.ok || !d.ok() || d.inApp) return;
-    card('老師要讀你的雲端檔案，需要' + (d.folder() ? '重新' : '先') + '連接 Google 雲端硬碟', '連接雲端硬碟', async () => { if (d.folder()) await d.token(true); else await d.pick(); await list(); afterConnect(); }); }
+    card('老師要讀你的雲端檔案，需要' + (d.folder() ? '重新' : '先') + '連接 Google 雲端硬碟', '連接雲端硬碟', async () => { await (d.auto ? d.auto() : d.pick()); await list(); afterConnect(); }); }
   /* 學生一提到雲端、考試範圍、講義：檢查老師到底看不看得到，看不到就在畫面上直接給下一步的按鈕（不靠老師解釋） */
   const ASK_RE = /雲端|硬碟|考試範圍|考試|段考|期末|期中|範圍|我的檔案|我放的|講義|筆記|資料夾/;
   let hintAt = 0;

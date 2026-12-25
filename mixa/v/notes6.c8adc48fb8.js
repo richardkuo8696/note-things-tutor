@@ -60,12 +60,15 @@
     var C = function () { var w = T(); return w && w.__mixCloud; };
     var D = function () { var w = T(); return w && w.__mixDrive; };
     var count = function () { return files ? files.length : ''; };
+    /* 使用者自己按的（備份、上傳、重新整理）：過期就在這一下重新連；自己打開頁面、背景做的事不可以跳 Google 視窗（drive.js token） */
+    var stale = function () { var d = D(); return !!(d && driveOn() && !d.native && d.live && !d.live()); };
+    var renew = async function () { if (stale()) await D().token(true); };
     var refresh = async function (quiet) {
       if (!D() || !C()) { msg = '學習頁還沒載入，等一下再試'; return redraw(); }
       if (!driveOn()) { files = null; msg = ''; return redraw(); }
       busy = true; if (!quiet) { msg = '讀取中…'; redraw(); }
       try { var L = await C().list(); files = (L.files || []).filter(function (f) { return f.path.indexOf('up/') === 0; }).sort(function (a, b) { return b.t - a.t; }); msg = ''; }
-      catch (e) { msg = e.message || String(e); }
+      catch (e) { msg = stale() ? '' : e.message || String(e); }
       busy = false; redraw();
     };
     var connect = async function () {
@@ -75,17 +78,17 @@
       msg = '連接中…'; redraw();
       try {
         await d.token(true);
-        if (!d.folder()) await d.pick();   /* App 裡：用（或建立）雲端硬碟最上層的「Note Things」 */
+        if (!d.folder()) await (d.auto ? d.auto() : d.pick());   /* 用（或建立）雲端硬碟最上層的「Note Things」，不用自己挑資料夾 */
         await d.sync(false);
-        msg = ''; await refresh(true); toast('已連接雲端硬碟：' + (d.fname() || 'Note Things'));
-        backup(false);
-      } catch (e) { msg = e.message || String(e); redraw(); }
+        msg = ''; await refresh(true); if (!(window.__ntMerge && FA().sel() === 'sync')) toast('已連接雲端硬碟：' + (d.fname() || 'Note Things'));   /* 備份與同步那頁水滿了就看得出來 */
+        backup(false); return true;
+      } catch (e) { msg = e.message || String(e); redraw(); return /關掉|沒有選|access_denied/.test(msg) ? 0 : false; }   /* 0＝自己關掉或不同意，不是出錯 */
     };
     var subjDir = function (s) { return String(s || '未分類').replace(/[\\/:*?"<>|#%]/g, '_').slice(0, 30) || '未分類'; };
     var safeName = function (s) { return String(s || '檔案').replace(/[\\/:*?"<>|#%]/g, '_').slice(0, 80); };
     var upload = async function (fs, subj) {
       var c = C(); if (!c || !driveOn()) { toast('請先連接雲端硬碟'); return; }
-      var L = null; try { L = await c.list(); } catch (e) { toast(e.message || '雲端硬碟讀取失敗'); return; }
+      var L = null; try { await renew(); L = await c.list(); } catch (e) { toast(e.message || '雲端硬碟讀取失敗'); return; }
       var ok = 0;
       for (var i = 0; i < fs.length; i++) {
         var f = fs[i]; msg = '上傳 ' + (i + 1) + '／' + fs.length + '：' + f.name; redraw();
@@ -98,7 +101,7 @@
     var backup = async function (loud) {
       var c = C(); if (!c || !driveOn() || !window.__hnqBackup) { if (loud) toast('請先連接雲端硬碟'); return; }
       try {
-        if (loud) { msg = '正在備份筆記…'; redraw(); }
+        if (loud) { await renew(); msg = '正在備份筆記…'; redraw(); }
         var j = await window.__hnqBackup(); if (!j) throw new Error('筆記還沒準備好');
         await c.upload('study/筆記備份.json', new Blob([j], { type: 'application/json' }), 'application/json');
         localStorage.setItem('nt_cloud_bak', String(Date.now()));
@@ -122,12 +125,12 @@
       } else if (act === 'ho') Gen.open({ cloud: [f.path], topic: f.path.split('/')[1] === '未分類' ? '' : f.path.split('/')[1] });
     };
     var host = null;
-    var redraw = function () { if (host && host.isConnected && FA() && FA().sel() === 'cloud') draw(host.head, host.list); };
+    var redraw = function () { if (host && host.isConnected && FA() && FA().sel() === 'cloud') FA().soft(function () { draw(host.head, host.list); }); };
     var draw = function (head, list) {
       host = { head: head, list: list };
       var d = D(), on = driveOn();
       head.innerHTML = (window.__ntMerge ? window.__ntMerge.back : '') + '<b>雲端硬碟</b><span>' + (on ? esc((d && d.fname()) || 'Note Things') + (files ? '・' + files.length + ' 個檔案' : '') : '還沒連接') + '</span>';
-      var bar = '<div class="hoBar">' + (on
+      var bar = '<div class="hoBar">' + (on && stale() ? '<button type="button" class="nfBtn pri" data-c="go">' + IC.cloud + '<span>再連一次</span></button>' : '') + (on
         ? '<button type="button" class="nfBtn" data-c="up">' + IC.up + '<span>上傳檔案</span></button><button type="button" class="nfBtn" data-c="bak">' + IC.save + '<span>備份筆記</span></button><button type="button" class="nfBtn" data-c="ref">' + IC.sync + '<span>重新整理</span></button>' + (window.__ntMerge ? '<button type="button" class="nfBtn" data-c="mng">容量與清理</button>' : '') + '<button type="button" class="nfBtn" data-c="off">中斷連線</button>'
         : '<button type="button" class="nfBtn pri" data-c="go">' + IC.cloud + '<span>連接 Google 雲端硬碟（選用）</span></button>') + '</div>' +
         (msg ? '<p class="hoMsg">' + esc(msg) + '</p>' : '');
@@ -141,7 +144,7 @@
       list.onclick = function (e) {
         var b = e.target.closest('[data-c]');
         if (b) { var k = b.dataset.c;
-          if (k === 'go') connect(); else if (k === 'mng') window.__ntMerge.toLearn(function (w) { w.__mixCloud.open(); }); else if (k === 'ref') refresh(); else if (k === 'bak') backup(true);
+          if (k === 'go') connect(); else if (k === 'mng') window.__ntMerge.toLearn(function (w) { w.__mixCloud.open(); }); else if (k === 'ref') renew().then(function () { refresh(); }, function (x) { toast(x.message || String(x)); }); else if (k === 'bak') backup(true);
           else if (k === 'off') { FA().dialog({ title: '中斷雲端硬碟連線？', text: '雲端硬碟上的檔案都還在，之後可以再連。', ok: '中斷連線', danger: true }).then(function (y) { if (y) { try { D().off(); } catch (x) {} files = null; redraw(); } }); }
           else if (k === 'up') pickUp(); return; }
         var r = e.target.closest('[data-cf]'); if (r && files) open(files[+r.dataset.cf]);
@@ -760,7 +763,7 @@
     };
 
     /* ---------- 面板 ---------- */
-    var close = function () { if (el) { el.classList.remove('on'); setTimeout(function () { if (el && !el.classList.contains('on')) el.innerHTML = ''; }, 240); } };
+    var close = function (keep) { if (!el) return; var sh = el.querySelector('.hoSheet'), clear = function () { if (el && keep !== 1 && el.querySelector('.hoSheet') === sh) el.innerHTML = ''; }; if (window.__ntFluid) return window.__ntFluid.bye(el, sh, clear); el.classList.remove('on'); setTimeout(function () { if (!el.classList.contains('on')) clear(); }, 240); };
     var open = async function (pre) {
       pre = pre || {};
       var host = $('ntFiles'); if (!host) return;
@@ -802,6 +805,7 @@
         if (e.target === el || e.target.closest('[data-x]')) return close();
         var c = e.target.closest('.hoChips button'); if (c) { c.classList.toggle('on'); return; }
         var v = e.target.closest('[data-lv]'); if (v) { lvSel = +v.dataset.lv; try { localStorage.setItem('nt_ho_lv', String(lvSel)); } catch (x) {} useCont = false; drawLv(); return; }
+        if (e.target.closest('[data-cfgo]')) { T().__mixDrive.token(true).then(function () { open(Object.assign({}, pre, { topic: $('hoTopic').value })); }, function () {}); return; }
         if (e.target.closest('[data-cont]')) { useCont = !useCont; drawLv(); return; }
       };
       $('hoAdd').onclick = function () {
@@ -812,6 +816,7 @@
       /* 上課紀錄＋雲端硬碟檔案 */
       var L = await lessons(), cf = [];
       if (driveOn()) { try { var CL = T().__mixCloud; cf = ((await CL.list()).files || []).filter(function (f) { return f.path.indexOf('up/') === 0 && !/\.(json)$/i.test(f.path) || /\.講義\.json$/.test(f.path); }).sort(function (a, b) { return b.t - a.t; }).slice(0, 40); } catch (e) {} }
+      var again = driveOn() && !cf.length && (function () { try { var d = T().__mixDrive; return !d.native && !d.live(); } catch (e) { return false; } })();
       if (!el.classList.contains('on')) return;
       var want = (pre.cloud || []), kw = String(subj || '').trim();
       var hit = function (s) { return kw && s && (s.indexOf(kw) >= 0 || kw.indexOf(s) >= 0); };
@@ -820,6 +825,7 @@
         return '<label class="hoChk"><input type="checkbox" data-les="' + i + '"' + (on ? ' checked' : '') + '><span>' + esc(l.title || '上課紀錄') + '</span><em>' + esc((l.subj ? l.subj + '・' : '') + day(l.start)) + '</em></label>'; }).join('');
       if (cf.length) html += '<div class="hoGrp">雲端硬碟</div>' + cf.map(function (f, i) { var sj = f.path.split('/')[1], on = want.indexOf(f.path) >= 0 || (!want.length && hit(sj));
         return '<label class="hoChk"><input type="checkbox" data-cf="' + i + '"' + (on ? ' checked' : '') + '><span>' + esc(f.path.split('/').pop()) + '</span><em>' + esc(sj) + '</em></label>'; }).join('');
+      else if (again) html += '<div class="hoGrp">雲端硬碟</div><button type="button" class="nfBtn" style="margin-bottom:14px" data-cfgo>' + IC.cloud + '<span>連接</span></button>';
 
       /* 12/25 合併：手寫筆記、錯題本、公式庫也能當資料（以前只有筆記裡的「複習」讀得到，那邊又讀不到上課紀錄） */
       var nbs = [], wantN = pre.nb || [];
@@ -859,7 +865,7 @@
           '<ol class="hoStg"><li data-s="1"><i></i>撰寫講義</li><li data-s="2"><i></i>驗算題目</li><li data-s="3"><i></i>排版成筆記</li></ol>' +
           '<div class="hoBarP"><i></i></div><p class="hoNow"></p><div class="hoLad"></div>' +
           '<p class="hoSub">可以先隱藏這個視窗去做別的事，好了會通知你；不要關掉 App。</p><div class="nfRow"><button type="button" class="nfBtn" data-hide>先隱藏</button><button type="button" class="nfBtn danger" data-stop>停止</button></div></div>';
-        el.onclick = function (e) { if (e.target.closest('[data-hide]')) el.classList.remove('on'); if (e.target.closest('[data-stop]') && abort) abort.abort(); };
+        el.onclick = function (e) { if (e.target.closest('[data-hide]')) close(1); if (e.target.closest('[data-stop]') && abort) abort.abort(); };
         R = el.querySelector('.hoRun');
       }
       R.querySelector('.hoBarP i').style.width = Math.round((pct || 0) * 100) + '%';
@@ -1088,7 +1094,7 @@
     var autoBackup = function () { setTimeout(function () { if (kind() === 'native' && has() && Date.now() - +(localStorage.getItem('nt_dev_bak') || 0) > 6 * 3600e3) backup(false); }, 5000); };
     var refresh = async function () { msg = '讀取中…'; redraw(); try { files = await list(); msg = ''; } catch (e) { files = null; msg = e.message || String(e); } redraw(); };
     var host = null;
-    var redraw = function () { if (host && host.list.isConnected && FA() && FA().sel() === 'dev') draw(host.head, host.list); };
+    var redraw = function () { if (host && host.list.isConnected && FA() && FA().sel() === 'dev') FA().soft(function () { draw(host.head, host.list); }); };
     var choose = async function () { try { var n = await pick(); files = null; toast('已選資料夾「' + n + '」'); if (FA() && FA().go) FA().go('dev'); refresh(); } catch (e) { if (e && e.name !== 'AbortError') toast(e.message || String(e)); } };
     var open = async function (f) {
       var a = FA(), canNote = /\.(pdf|png|jpe?g|webp)$/i.test(f.name), m = synced();
@@ -1130,7 +1136,7 @@
       if (nm && !files && !msg) refresh();
     };
     if (kind() === 'fsa') loadH();
-    return { kind: kind, has: has, name: name, pick: choose, list: list, read: read, write: write, draw: draw, autoBackup: autoBackup, backup: backup, count: function () { return files ? files.length : ''; }, files: function () { return files; } };
+    return { kind: kind, has: has, name: name, ask: pick, reset: function () { files = null; }, pick: choose, list: list, read: read, write: write, draw: draw, autoBackup: autoBackup, backup: backup, count: function () { return files ? files.length : ''; }, files: function () { return files; } };
   })();
 
   /* ================= 讓人知道有這些功能：第一次打開檔案頁的三步導覽（更多 → 使用說明 可以再看） ================= */
@@ -1151,11 +1157,12 @@
       var el = document.createElement('div'); el.id = 'ntTour'; host.appendChild(el); var k = 0;
       var paint = function () {
         var s = STEPS[k];
-        el.innerHTML = '<div class="tuSheet" role="dialog" aria-label="使用說明"><div class="tuArt" data-k="' + k + '">' + ART[s.art] + '</div><h2>' + s.h + '</h2><p>' + s.p + '</p><small>在哪裡：' + s.where + '</small>' +
+        var sh = el.firstElementChild; if (!sh) { el.innerHTML = '<div class="tuSheet" role="dialog" aria-label="使用說明"></div>'; sh = el.firstElementChild; }   /* 換下一步只換裡面，外框留著 */
+        sh.innerHTML = '<div class="tuArt" data-k="' + k + '">' + ART[s.art] + '</div><h2>' + s.h + '</h2><p>' + s.p + '</p><small>在哪裡：' + s.where + '</small>' +
           '<div class="tuDots">' + STEPS.map(function (x, i) { return '<i class="' + (i === k ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
-          '<div class="nfRow"><button type="button" class="nfBtn" data-t="skip">略過</button><button type="button" class="nfBtn pri" data-t="next">' + (k < STEPS.length - 1 ? '下一步' : '開始使用') + '</button></div></div>';
+          '<div class="nfRow"><button type="button" class="nfBtn" data-t="skip">略過</button><button type="button" class="nfBtn pri" data-t="next">' + (k < STEPS.length - 1 ? '下一步' : '開始使用') + '</button></div>';
       };
-      var end = function () { try { localStorage.setItem('nt_files_tour', '1'); } catch (e) {} el.classList.remove('on'); setTimeout(function () { el.remove(); }, 260); };
+      var end = function () { try { localStorage.setItem('nt_files_tour', '1'); } catch (e) {} if (window.__ntFluid) return window.__ntFluid.bye(el, el.firstElementChild, function () { el.remove(); }); el.classList.remove('on'); setTimeout(function () { el.remove(); }, 260); };
       el.onclick = function (e) { if (e.target === el) return end(); var b = e.target.closest('[data-t]'); if (!b) return; if (b.dataset.t === 'skip' || k >= STEPS.length - 1) return end(); k++; paint(); };
       paint(); requestAnimationFrame(function () { el.classList.add('on'); });
     };

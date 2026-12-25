@@ -113,7 +113,7 @@
   const ensureLayer = () => { if (layer && layer.isConnected) return layer; layer = document.createElement('div'); layer.id = 'ntSkin'; layer.setAttribute('aria-hidden', 'true'); layer.innerHTML = '<b></b><i></i>'; B.prepend(layer); return layer; };
 
   function apply(P) {
-    P0 = P; const sk = P && SK[P.id];
+    P0 = P; const X = window.__ntLooks, lk = P && X && X.has(P.id) ? X.LK[P.id] : null; if (lk && !SK[P.id].lk) SK[P.id] = { bg: () => X.back(P.id), lk: 1, ln: lk.ln, card: Object.assign({}, lk.card, { tex: lk.card.tex && SK[P.id].card.tex }) };   /* 深夜藍、黑板、紙本：外觀在 app/looks.js */ const sk = P && SK[P.id];
     if (!sk) { delete H.dataset.ntskin; cur = null; stage(); return; }
     cur = P.id; H.dataset.ntskin = P.id;
     const L = ensureLayer(), R = H.style;
@@ -124,7 +124,7 @@
     R.setProperty('--skink', P.ink || (P.dark ? '#eee' : '#222'));
     R.setProperty('--skmut', P.mut || (P.dark ? '#aaa' : '#666'));
     R.setProperty('--skr2', Math.max(4, Math.min(22, sk.card.r + 4)) + 'px');
-    const fx = L.querySelector('i'); const want = sk.fx || ''; if (fx.dataset.k !== want) { fx.dataset.k = want; fx.innerHTML = FX[want] || ''; }
+    const fx = L.querySelector('i'); const want = sk.fx || ''; if (sk.lk) { if (fx.dataset.k !== 'lk' + cur) { fx.dataset.k = 'lk' + cur; fx.replaceChildren(X.flow(cur)); } } else if (fx.dataset.k !== want) { fx.dataset.k = want; fx.innerHTML = FX[want] || ''; }
     stage();
   }
 
@@ -133,7 +133,7 @@
     const k = sk.card, f = s => dk ? preAll(s, c) : s;
     const tex = k.tex && !dk ? ',' + k.tex : '';
     return 'html.u2t .panel{background:' + f(k.bg) + tex + '!important;border:' + f(k.bd) + '!important;border-radius:' + k.r + 'px!important;box-shadow:' + (k.sh === 'none' ? 'none' : f(k.sh)) + '!important}' +
-      'html.u2t .panel .cap{background:transparent!important;top:-25px!important;left:6px!important;padding:0!important}';
+      'html.u2t .panel .cap{background:transparent!important;top:-25px!important;left:6px!important;padding:0!important}html.u2t #title{right:32px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis}html.u2t #title:has(~.panel:not([data-dead])>.cap:not(:empty)):after{opacity:0!important}' + (sk.lk ? 'html.u2t.u2t #title:after{background:' + f(sk.ln) + '!important}' : '');
   };
   function stage() {
     const sk = cur && SK[cur];
