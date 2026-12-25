@@ -486,7 +486,7 @@ def page():
     s = sub1(s, '<script id="ntQuota">', '<script id="mxResume">\n' + rs + '\n</script><script id="ntQuota">', '課程標籤接續')
     s = sub1(s, '<script id="ntQuota">', '<script id="mxLearner">\n' + lp + '\n</script><script id="mxDrive">\n' + dv + '\n</script><script id="ntQuota">', '學習檔案')
     # 每堂課的費用和秒數（mixa/lessoncost.js，Richard 12/25）
-    s = sub1(s, '<script id="ntQuota">', '<script id="mxCost">\n' + (D / 'lessoncost.js').read_text(encoding='utf8') + '\n</script><script id="ntQuota">', '每堂課費用')
+    s = sub1(s, '<script id="ntQuota">', '<script id="mxCost">\n' + (D / 'lessoncost.js').read_text(encoding='utf8') + '\n</script><script id="mxListen">\n' + (D / 'listen.js').read_text(encoding='utf8') + '\n</script><script id="ntQuota">', '每堂課費用')
     # 用量面板多一區「每堂課」（面板程式在 v15.html 裡，這裡只改這一版）
     s = sub1(s, "還沒有用到 AI。</div>`}\n", "還沒有用到 AI。</div>`}\n      ${window.__lessonCost ? window.__lessonCost.html() : ''}\n", '用量面板：每堂課')
     s = sub1(s, "+ fmtP2(d.pts) + ' 點')).join('\\n');", "+ fmtP2(d.pts) + ' 點'), window.__lessonCost ? ['', window.__lessonCost.text()] : []).join('\\n');", '用量紀錄：每堂課')

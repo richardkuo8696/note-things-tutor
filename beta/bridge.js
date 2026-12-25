@@ -1602,6 +1602,13 @@ ${window.__vlab ? `<div style="margin-top:14px;padding-top:10px;border-top:1px s
         const buf = ac.createBuffer(1, k, 24000); buf.copyToChannel(f, 0); const src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination); at = Math.max(at, ac.currentTime + 0.05); src.start(at); at += buf.duration;
         if (!first) { first = now(); n.textContent = '開口 ' + ((first - t0) / 1000).toFixed(2) + ' 秒'; } }, () => { if (!first) n.textContent = '沒有聲音（看最近紀錄）'; });
     h.text(speakable('你好，我是你的家教老師。我們今天來看導數，也就是切線的斜率。'), true); h.end(); }
+  /* 念法試聽清單（mixa/listen.js）用：跟上課同一個聲音、同一套念稿規則念一小段，念完才 resolve；raw 是直接送這個寫法 */
+  window.__sayAs = t => speakable(String(t)).trim();
+  window.__sayTry = (t, raw) => new Promise((ok, no) => { if (TTSP() === 'qw' && !QW.ready()) return no(new Error('還沒登入'));
+    try { ac = ac || new AudioContext(); ac.resume(); } catch (e) { return no(e); } let at = 0, done = 0; const fin = () => { if (done) return; done = 1; clearTimeout(to); setTimeout(() => at ? ok() : no(new Error('沒有聲音')), Math.max(0, (at - ac.currentTime) * 1000)); }, to = setTimeout(fin, 12000);
+    const h = TTS.begin(a => { const b = atob(a), k = b.length >> 1, f = new Float32Array(k); if (!k) return; for (let i = 0; i < k; i++) { let v = b.charCodeAt(2 * i) | (b.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; f[i] = v / 32768; }
+      const buf = ac.createBuffer(1, k, 24000); buf.copyToChannel(f, 0); const s = ac.createBufferSource(); s.buffer = buf; s.connect(ac.destination); at = Math.max(at, ac.currentTime + 0.05); s.start(at); at += buf.duration; }, fin);
+    h.text(raw ? String(t) : speakable(String(t)), true); h.end(); });
   return { mount, tick, toast, open }; })();
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => UI.mount()); else UI.mount();
 setInterval(() => { const L = window.__triLive; try { L && L.readyState === 1 && L.heardTick(); } catch (e) {} }, 1000);

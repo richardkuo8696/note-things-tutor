@@ -1,0 +1,82 @@
+微積分|邊長越小的格子鋪滿曲線下面，總面積慢慢固定下來|y=x^2，0 到 3|integral
+微積分|曲線上一點放大再放大，看起來變成一條直線|y=x^3 在 x=1|tangent,limit,plot
+微積分|兩條曲線在同一點都碰到零，比的是誰斜率大|x^2-1 和 x-1，x=1|tangent,limit,plot
+微積分|一塊鐵板有的地方重有的地方輕，把每小塊加起來得到總重|密度 x+y，0 到 1|doubleint,density,surface
+微積分|水倒進圓錐杯，水面上升越來越慢|半徑 3、高 6，每秒 2|related_rates
+微積分|把曲線繞著軸轉一圈變成花瓶，切成薄片|y=sqrt(x)，0 到 4|revolution,washer_method,shell_method
+微積分|多項式一項一項加上去，越來越貼近 sin|sin x，在 0 展開|taylor
+微積分|站在山坡上，往哪個方向走最陡|f=x^2+y^2，點 (1,2)|contour,surface,gradient_descent
+微積分|沿著彎路推箱子，每一小步的力乘位移加起來|力 (y,x)，路徑 y=x^2|line_integral,work_split
+微積分|每一項越加越小，總和卻停不下來|1+1/2+1/3|harmonic_series,series
+高等微積分|不管把範圍縮多小，總能找到有理數|0 和 0.001|dense_line,nested,numline
+高等微積分|一段一段切半，永遠夾住那個數|2 的平方根|nested,bsearch,dense_line,numline
+線性代數|整張方格紙被拉歪，原本的小方塊變成平行四邊形|矩陣 [[2,1],[0,1]]|lintrans
+線性代數|兩根箭頭其實在同一條線上，走不出這條線|(1,2) 和 (2,4)|linear_independence,vectors
+線性代數|一列一列消掉，最後只剩階梯形|[[1,2,3],[2,5,7]]|rref
+線性代數|散亂的點中間找一條離大家最近的線|(1,2),(2,3),(3,5)|lsq,scatter
+線性代數|某些方向的箭頭變換之後不轉彎，只伸長|[[2,0],[0,3]]|lintrans
+機率|一直擲，正面的比例慢慢靠近一半|硬幣 200 次|lln,coin
+機率|檢查陽性的人裡真正生病的其實很少|盛行率 1%，準確率 99%|bayes
+機率|身高大多擠在中間，兩邊越來越少|平均 170 標準差 6|dist
+物理|往上斜斜丟出去的球，水平一直等速、垂直先慢後快|20 m/s，40 度|projectile
+物理|桌上的書靜止，因為往下的力和往上的力一樣大|重 10 N|forces,balance
+物理|斜坡越陡，箱子越容易滑下去|30 度，2 kg|incline,forces
+物理|兩顆球撞在一起黏住，速度變慢|2 kg 3 m/s 撞 1 kg|collision
+物理|繩子綁著石頭轉，斷掉就沿切線飛出去|半徑 1，速度 4|circular
+物理|從高處滑下，高度少掉的變成速度|高 5 公尺，2 kg|energycons
+物理|彈簧上的東西來回跑，畫出波浪|振幅 0.2，週期 2|shm
+物理|離支點越遠，越小的力就能抬起來|左邊 30 N 1 公尺，右邊 3 公尺|lever
+物理|救護車靠近時聲音變尖|聲速 340，車速 30|doppler
+物理|光從水裡出來會偏，角度太大就出不來|n=1.33，50 度|snell
+物理|兩個縫出來的波，有的地方加強有的抵消|間距 0.2 mm，波長 600|interference
+物理|磁鐵插進線圈，電流計動一下，拔出來反方向|N 極|induction
+物理|帶電粒子進到磁場就繞圈|v=2e6，B=0.5|lorentz
+物理|水管變細，水流變快、壓力變小|面積 4 到 1，速度 2|bernoulli
+物理|船浮在水上，排開的水重剛好等於船重|密度 0.6|buoyancy
+電子學|基極一點點電流，控制集極很大的電流|beta 100，Ib 20 uA|bjt_curves,bjtbias,load_line
+電子學|交流電負半邊被擋掉，電容把凹下去的補平|峰值 10 V|rectifier
+電子學|輸入小信號，輸出放大十倍又上下顛倒|Rf 10k，Rin 1k|opgain,scope
+電子學|門打開之前沒有電流，超過門檻才慢慢變大|Vth 1 V|mosfet,diode_curve
+電路學|電容慢慢充滿，一開始快、後來越來越慢|10 V，1k，100 uF|rc_charging
+電路學|複雜的電路從兩端看進去，等於一個電源加一個電阻|12 V，4 歐，6 歐|thevenin
+電路學|電流碰到岔路，電阻小的那邊分到比較多|12 V，2 歐和 6 歐|parallel_circuit,dcsolve
+電路學|每繞一圈，電壓升降加起來是零|9 V，1 歐 2 歐|kvl,dcsolve
+自動控制|調大增益，反應變快但會衝過頭再晃回來|zeta 0.3，wn 5|step,pid
+自動控制|增益一直加，極點往右半邊跑就不穩|1/(s(s+2))|rootlocus
+數位邏輯|相鄰的 1 圈起來，變數就消掉|m(0,1,2,3)|kmap
+數位邏輯|時脈一來，資料才被記住|D 觸發|flipflop,timing
+數位邏輯|最低位滿了就進位，像里程表|4 位元|counter,baseconv
+數位邏輯|選擇線決定哪一條輸入通過|四選一|mux
+計算機概論|每次猜中間，範圍砍一半|1 到 100，找 73|bsearch
+計算機概論|大的泡泡一直往後浮|5,3,8,1|sort
+計算機概論|函式一直呼叫自己，做完再一層層回來|階乘 4|recursion,stack_frame
+計算機概論|後放進去的先拿出來|1,2,3|ds
+計算機概論|變數裡存的不是值，是另一格的門牌號碼|0x10 指到 0x20|pointer,memory_map
+計算機概論|負數怎麼存，反過來再加一|-5，8 位元|twos
+計算機概論|資料多十倍，有的方法慢十倍、有的慢一百倍|n、n^2|big_o
+計算機概論|好幾條指令像工廠產線一樣疊在一起跑|5 階段，4 道指令|pipeline
+化學|一邊先用完，另一邊就剩下|H2 5 莫耳，O2 2 莫耳|limiting
+化學|鹼一滴一滴加，酸鹼值突然跳上去|0.1 M，25 mL|titration
+化學|鋅片溶掉，銅片變厚，電子從導線跑過去|Zn、Cu|galvanic
+化學|加壓之後，反應往分子少的那邊跑|N2+3H2|equilibrium
+化學|催化劑讓山頭變矮，但起點終點不變|活化能 80 降到 50|profile,kinetics
+化學|加熱冰塊，融化時溫度停住不動|100 g|heating
+化學|電子對互相推開，分子變成彎的|H2O|molecule
+生物|細胞核裡的密碼抄一份，帶出去做蛋白質|ATGCCG|dna
+生物|染色體排在中間，再被拉到兩邊|2n=4|mitosis
+生物|高莖和矮莖的後代，四個裡面有三個高|Tt x Tt|punnett
+生物|電訊號一路傳過去，膜內外正負對調|-70 mV|action_potential,neuron
+地科|地球歪著繞太陽，所以有冷有熱|23.5 度|seasons
+地科|月亮每天被照亮的那面，我們看到的不一樣|滿月|moonphase
+地科|海洋板塊鑽到大陸板塊底下|隱沒|plate_boundary,plates
+經濟|價格太高東西賣不掉，太低又搶不到|均衡 30 元|market
+經濟|兩個人都為自己想，結果都更糟|囚徒|payoff_matrix
+經濟|利息再生利息，後面越滾越快|1 萬，5%，20 年|interest
+國文|一句一句看每個字是什麼意思|學而時習之|gloss,classical_translation
+國文|把月亮寫成人，會陪他喝酒|舉杯邀明月|rhetoric,poem
+英文|動作在過去開始，一直到現在還在做|have been studying 三年|tense
+英文|後面那一小句是在說明前面的人|the man who lives here|relative_clause,clause
+英文|把受詞搬到前面當主角|The cat ate the fish|passive
+音樂|三個音疊在一起，中間那個降半音就變憂傷|C E G|piano,chord,music
+美術|越遠的東西越小，線都往同一點跑|一點透視|perspective
+歷史|幾個朝代誰先誰後，各撐多久|唐 宋 元|dynasty_timeline,timeline
