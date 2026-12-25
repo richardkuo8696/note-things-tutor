@@ -43,7 +43,7 @@ const FIRSTDRAW = () => LS.get('beta_firstdraw', '1') !== '0';
    還要先等大腦（Sonnet）想好再呼叫 show，分鏡老師（另一個 Sonnet）才開始寫 → 兩個 Sonnet 串在一起。
    開啟後這兩種回合也直接交給分鏡老師，大腦在這段講稿寫完後照常接手（決定下一段、何時停下來問）。 */
 try { const f = new URLSearchParams(location.search).get('fast'); if (f === '1' || f === '0') localStorage.setItem('mixa_fast', f); } catch (e) {}
-const FAST = () => LS.get('mixa_fast', '0') === '1';
+const FAST = () => LS.get('mixa_fast', '0') === '1' || !!(window.__mixAR && window.__mixAR());   /* 新架構只有一個老師，自動接著教也不經過大腦 */
 /* 12/22 Richard「先把已經知道的修掉」（提速、省 Sonnet）：學生說「好／繼續」、或很短地回答老師剛問的問題（「東海」「第一條」），
    也直接交給分鏡老師，不再先讓大腦想一輪。自動接著教（學生沒開口）照舊，仍由 mixa_fast=1 才開。mixa_fast=0 或 mixa_short=0 關。 */
 const FASTOK = () => LS.get('mixa_fast', '1') !== '0';
@@ -834,9 +834,10 @@ class TriLive extends EventTarget {
     const h0 = G.hist.length, img = G.img; addUser(userText(t)); Log.add('搶先', '先照聽到的開始想：' + t.slice(0, 40));
     this.startTurn({ opener: true, lat: { t0: (this.lat && this.lat.pLast) || now() }, why: '學生說話', text: t, spec: { n, h0, img, text: t } });
     const T = this.turn; setTimeout(() => { if (this.turn === T && T.spec) this.specOk(T, '聽寫 2.5 秒沒確認，直接開口'); }, 2500); }
+  /* 新架構：字停住約 1.5 秒（幾乎確定講完）才開始想。12/25 那堂提早想的常常作廢重來，每次都要付一份輸入。 */
   /* 提早想：字又停住 0.25 秒（合起來約 0.55 秒）還沒變，就先讓分鏡老師開始寫，結果收著等聽寫確認（mix-voice __mixPre） */
   preArm(T, o) { const c = ((o.toolCall || {}).functionCalls || []).find(f => f.name === 'show' && /^fd/.test(f.id || '')); if (!c || !window.__mixPre || !MSYNC()) return;
-    setTimeout(() => { if (this.turn === T && T.spec && !T.cut) { T.pre = true; try { window.__mixPre.start((c.args || {}).request, planTranscript()); } catch (e) {} } }, +LS.get('mixa_pre_ms', '') || (window.__mixAR && window.__mixAR() ? 500 : 250)); }
+    setTimeout(() => { if (this.turn === T && T.spec && !T.cut) { T.pre = true; try { window.__mixPre.start((c.args || {}).request, planTranscript()); } catch (e) {} } }, +LS.get('mixa_pre_ms', '') || (window.__mixAR && window.__mixAR() ? 1200 : 250)); }
   specOk(T, why) { const S = T.spec; if (!S) return; T.spec = null; try { window.__mixRate && window.__mixRate(S.text, true); } catch (e) {} if (/沒確認/.test(why)) { T.unconf = true; T.unN = S.n; T.utt = S.text; T.h0 = S.h0; T.img = S.img; } Log.add('搶先', why + '（省 ' + ((now() - S.t) / 1000).toFixed(2) + ' 秒）');
     (S.held || []).forEach(o => this.emit(o));
     S.buf.forEach(([a, al]) => T.out(a, al)); if (S.fin) T.endTts(); }
@@ -976,7 +977,8 @@ class TriLive extends EventTarget {
   onCommit(t) { const okA = this.ansOK; this.ansOK = false; clearTimeout(this.specTm); this.specT = ''; if (t) window.__triHeard = t;
     if (MICPAUSE()) { this.lat = {}; return; }
     /* 人聲偵測：這句話的這段時間裡，要真的有你的人聲（夠大聲、夠久）才算你說的；不然是背景的人聲或雜音被轉成字 */
-    const svT0 = (this.lat.p0 || now()) - 2500;
+    /* 短句常常沒有先出現半句字（p0 空的），確認的字又晚 2～4 秒到，只往前看 2.5 秒就整句漏掉：「我已經會了」人聲算成 0 毫秒 */
+    const svT0 = this.lat.p0 ? this.lat.p0 - 2500 : now() - 5000;
     if (t && !okA && SV.on()) { const ms = SV.mineMs(svT0, now()); if (ms < SV.need()) { Log.add('聽寫', '忽略（不是你在講話，人聲 ' + ms + ' 毫秒）：' + t); const T = this.turn; if (T && !T.over && T.spec) this.specDrop(T, '背景聲音'); this.lat = {}; return; } }
     if (t && !okA && !this.playing() && !this.vc && this.echoTail() && this.recentEcho(t) && !(this.intj(t) && !norm((this.turn || {}).spoken || '').replace(/[呢嗎啊]$/, '').endsWith(norm(t)))) { Log.add('聽寫', '忽略（老師剛講完的回音）：' + t); const T = this.turn; if (T && !T.over && T.spec) this.specDrop(T, '是回音'); this.lat = {}; return; }
     { const T = this.turn; if (T && !T.over && T.spec) { const a = norm(t), b = T.spec.n;
@@ -1083,14 +1085,14 @@ class TriLive extends EventTarget {
       wait: {}, later: [], marks: [], why: o.why || '', aud: 0, a0: 0, curText: '', curTools: [], lat: o.lat || { t0: now() }, firstAudio: false };
     const out = (a, al) => {
         /* 話等圖：第一張圖還沒上板，聲音先收著；從第一段聲音算起最多等 1 秒 */
-        const g = T.gate; if (g && !g.open) { if (!g.buf.length) g.timer = setTimeout(() => g.release('等圖 1 秒到，先開口'), +LS.get('beta_waitdraw', '1000') || 1000); g.buf.push(() => this.playAudio(T, a, al)); return; }
+        const g = T.gate; if (g && !g.open) { if (!g.buf.length) { const w = window.__mixAR && window.__mixAR() ? 30 : +LS.get('beta_waitdraw', '1000') || 1000;   /* 新架構的圖在老師念第一句時才挑好，等也等不到，直接開口 */ g.timer = setTimeout(() => g.release(w < 100 ? '不等圖，先開口' : '等圖 1 秒到，先開口', w < 100), w); }; g.buf.push(() => this.playAudio(T, a, al)); return; }
         this.playAudio(T, a, al); };
     const endTts = () => { const fin = () => { if (MSYNC()) try { this.cueFinish(T); } catch (e) {} T.ttsDone = true; this.maybeEnd(T); }; const g = T.gate; if (g && !g.open) g.buf.push(fin); else fin(); };
     /* 語音實驗版「搶先回答」：還沒確認你講完時，聲音先收著（T.spec），確認聽到的字一樣才放出來 */
     T.out = out; T.endTts = endTts; T.why = o.why || '';
     /* 科目在回合一開始就判斷（12/20 截圖：已經在教線性代數，標籤還是素描）。以前要等整個回合講完、老師又沒呼叫 topic 才補，
        一回合常常 20–40 秒，科目就慢了一整段。現在學生一開口就平行請 Haiku 判斷（約 1 秒），和分鏡同時進行；「好」「繼續」這種短句不判斷 */
-    if (/學生|打字/.test(T.why) && !OKRE.test(String(o.text || '').trim())) setTimeout(() => this.autoTopic(T), 0); if (o.spec) T.spec = Object.assign({ buf: [], fin: false, t: now() }, o.spec);
+    if (/學生|打字/.test(T.why) && !OKRE.test(String(o.text || '').trim()) && !(window.__mixAR && window.__mixAR() && /跳過|略過|不要|不用/.test(o.text || '') && !/教我|想學|換成/.test(o.text || ''))/* 「物理的部分直接跳過」不是要換到物理 */) setTimeout(() => this.autoTopic(T), 0); if (o.spec) T.spec = Object.assign({ buf: [], fin: false, t: now() }, o.spec);
     try { VRATE = window.__mixRate ? window.__mixRate(/學生|打字/.test(T.why) ? o.text : '', !o.spec) : 1; } catch (e) { VRATE = 1; }
     T.tts = TTS.begin((a, al) => { if (this.turn !== T || T.cut) return; if (T.spec) { T.spec.buf.push([a, al]); return; } out(a, al); },
       () => { if (T.spec) { T.spec.fin = true; return; } endTts(); });
@@ -1296,7 +1298,11 @@ class TriLive extends EventTarget {
     else T.lat.opDone = now();
     T.narOpen = true; this.narFlush(T);
     if (T.fdNar) { const nt = await T.fdNar; T.fdNar = null; if (T.cut) return;
-      if (nt) { addAssistant([{ type: 'text', text: (op || '') + nt }]); op = ''; T.fdAdded = T.taught = true; if (asked()) { stopAsk = true; Log.add('同步', '這段已經問了學生，等他回答（不再多叫一次大腦）'); } else addUser([{ type: 'text', text: SYNC_AFTER }]); }
+      if (nt) { addAssistant([{ type: 'text', text: (op || '') + nt }]); op = ''; T.fdAdded = T.taught = true; if (asked()) { stopAsk = true; Log.add('同步', '這段已經問了學生，等他回答（不再多叫一次大腦）'); }
+        /* 12/25 根因：新架構裡其實有兩個老師。分鏡老師講完一段沒問問題，就再請大腦想下一段要教什麼，大腦寫好再交給分鏡老師重想一次。
+           大腦看不到大綱和進度，常把他剛說會了的又排進來，每段也多付一次 Sonnet。現在同一個老師接著教：這回合到這裡，念到剩 9 秒時由「接著教」直接請分鏡老師寫下一段。 */
+        else if (window.__mixAR && window.__mixAR() && (!needTool(o.text || '') || this.didApp === o.text) && !T.later.length) { stopAsk = true; Log.add('同步', '同一個老師接著教，不另外請大腦'); }
+        else addUser([{ type: 'text', text: SYNC_AFTER }]); }
       else { T.fdOn = false; T.fdSync = false; Log.add('同步', '分鏡沒接上，老師照舊自己講'); } }
     let extra = op ? [{ role: 'system', content: contSys(op) }] : []; if (fdSys) extra.push(fdSys);
     for (let step = 0; step < 6 && !stopAsk; step++) { if (T.cut) return;
