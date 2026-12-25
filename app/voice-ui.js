@@ -132,12 +132,13 @@
 
   /* ---------- 擺位置：跟著線走 ---------- */
   const gl = el('em', '', '<b class="pa"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2.500" width="3.600" height="11" rx="1.500"/><rect x="9.400" y="2.500" width="3.600" height="11" rx="1.500"/></svg></b><b class="go"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.600v10.800c0 .8.9 1.300 1.600.8l7.800-5.400a1 1 0 0 0 0-1.600L5.600 1.800C4.900 1.300 4 1.800 4 2.600z"/></svg><span>繼續</span></b>'); gl.className = 'lnGl'; vb.append(gl);
-  let key = '', nm0 = vb.getAttribute('aria-label') || '語音';
+  let nu = false;   /* 前三堂課：第一次輪到學生回答時，再讓按鍵出來一次，看得到麥克風在聽 */
+  let key = '', lb = '', nm0 = vb.getAttribute('aria-label') || '語音';
   function paint() {
     const q = V.geo(), ph = B.classList.contains('v15m'), live = V.live(), les = V.lesson(), ty = typing(), busy = V.busy(), sv = H.classList.contains('lnSv'), quiet = V.quiet(), t = T(), h = live && !!V.held(), st = V.state();
-    const wait = !!(live && les && !h && st === 'listen' && t && t.cont && t.cont.asked && !(t.playing && t.playing()));   /* 老師問完、正在等你 */
+    const wait = !!(live && les && !h && st === 'listen' && t && t.cont && t.cont.asked && !(t.playing && t.playing())); if (wait && nu) { nu = false; V.wake(); }   /* 老師問完、正在等你 */
     const base = live && les && !ty && !busy, words = base && !land() && !sv && (!quiet || wait) && !(quiet && B.classList.contains('mxMicPaused'));
-    const gs = !live || ty ? '' : h ? 'go' : les && (st === 'speak' || st === 'think') ? 'pause' : ''; if (vb.dataset.g !== gs) { vb.dataset.g = gs; vb.setAttribute('aria-label', gs === 'go' ? '繼續' : gs === 'pause' ? '暫停' : live && les ? '暫停' : live ? '結束' : nm0); gl.querySelector('.go span').textContent = h && V.held().k === 'think' ? '想好了' : '繼續'; }
+    const gs = !live || ty ? '' : h ? 'go' : les && (st === 'speak' || st === 'think') ? 'pause' : ''; const nm = gs === 'go' ? '繼續' : gs === 'pause' || live && les ? '暫停' : live ? '結束' : nm0; if (vb.dataset.g !== gs || nm !== lb) { vb.dataset.g = gs; vb.setAttribute('aria-label', lb = nm); gl.querySelector('.go span').textContent = h && V.held().k === 'think' ? '想好了' : '繼續'; }
     const kb = $('v15kb'); if (ph && kb && end.parentNode !== kb) kb.prepend(end); else if (!ph && end.parentNode !== B) B.append(end);
     const k = [Math.round(q.LY), Math.round(q.cen), q.W, ph, words, wait, quiet, base, live && !ty && !busy && !quiet].join(); if (k === key) return; key = k;
     hit.classList.toggle('on', base); hit.style.top = Math.round(q.LY - (land() ? 30 : 24)) + 'px'; hit.style.height = land() ? '44px' : ''; ky.style.top = Math.round(q.LY - 22) + 'px'; ky.classList.toggle('on', words);
@@ -148,7 +149,7 @@
     end.classList.toggle('on', live && !ty && !busy && !quiet); if (!ph) end.style.top = Math.round(q.LY - 22) + 'px';
   }
   /* 前三堂課：老師第一次開口後，那排鍵自己出現一次，幾秒後照原本的規則退場 */
-  let shown = false; const first = () => { if (!V.live()) { shown = false; return; } if (shown || !V.lesson() || V.state() !== 'speak' || typing() || V.busy()) return; shown = true; let n = 3; try { n = +(localStorage.getItem('nt_vkeys') || 0); if (n < 3) localStorage.setItem('nt_vkeys', n + 1); } catch (e) {} if (n < 3) setTimeout(() => { if (V.live() && !V.held()) V.wake(); }, 900); };
+  let shown = false; const first = () => { if (!V.live()) { shown = nu = false; return; } if (shown || !V.lesson() || V.state() !== 'speak' || typing() || V.busy()) return; shown = true; let n = 3; try { n = +(localStorage.getItem('nt_vkeys') || 0); if (n < 3) localStorage.setItem('nt_vkeys', n + 1); } catch (e) {} if (n < 3) nu = true; if (n < 3) setTimeout(() => { if (V.live() && !V.held()) V.wake(); }, 900); };
   let tm = 0; const run = () => { clearInterval(tm); tm = 0; if (!V.live()) first(); if (V.live() && !H.classList.contains('u2off')) tm = setInterval(() => { words(); rest(); first(); paint(); }, 150); words(); paint(); };
   let was = ''; new MutationObserver(() => { const k = ['live', 'quiet', 'agnv', 'v15m', 'v15land', 'agmenu', 'mxMicPaused'].map(c => B.classList.contains(c) ? 1 : 0).join('') + B.dataset.ux; if (k === was) return; was = k; run(); }).observe(B, { attributes: true, attributeFilter: ['class', 'data-ux'] });
   new MutationObserver(() => { if (V.live()) { if (!tm) run(); else paint(); } }).observe(H, { attributes: true, attributeFilter: ['class'] }); addEventListener('resize', () => setTimeout(paint, 0)); run();
