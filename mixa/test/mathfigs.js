@@ -343,6 +343,12 @@ const Q = [
   ['vernier_caliper', { value: 23.4 }, ['第 4 條', '23.4 mm']], ['vernier_caliper', { value: 1.265, unit: 'cm' }, ['第 13 條', '12.65 mm', '1.265 cm']], ['vernier_caliper', { value: 8 }, ['正好對齊', '8 + 0.0 = 8.0']], ['vernier_caliper', { value: 12.34, least: .02 }, ['第 17 條', '12.34 mm']],
   ['cartesian_product', { A: [1, 2, 3], B: ['x', 'y'] }, ['(3, y)', '3 × 2 = 6']], ['pi', { r: 5, unit: 'cm' }, ['直徑 10 cm', '31.42 cm']], ['solubility_curve', { salt: 'KNO3', from: 60, to: 20 }, ['110', '31.6', '78.4 g']], ['solubility_curve', { salt: '食鹽', T: 20 }, ['36 g']],
   ['perpendicular_bisector', { length: 7 }, ['3.5']], ['symmetry', { shape: '正六邊形' }, ['對稱軸 6 條', '60°', '一圈重合 6 次']], ['symmetry', { shape: 'parallelogram' }, ['沒有對稱軸', '180°', '2 次']], ['symmetry', { shape: '等腰三角形' }, ['對稱軸 1 條', '沒有旋轉對稱']],
+  /* 12/25 figs23：線積分與做功 */
+  ['force_split', { F: [3, 4], d: [2, 0] }, ['F = 5 N', '水平 3 N', '垂直 4 N', '位移 2 m', '3 × 2 = 6 J', '4 × 0 = 0 J', 'W = 6 + 0 = 6 J']], ['force_split', { mag: 10, ang: 30, d: 5 }, ['8.66', '垂直 5 N', '43.3 J']], ['force_split', { F: [3, 4] }, ['53.1°'], ['位移', 'J']], ['resolve_force', { F: [-3, 4] }, ['水平 −3 N', 'F = 5 N']],
+  ['work_split', { F: [3, 4], d: [2, 0], unit: 'J', label: 'F' }, ['垂直 4 N', 'W = 6 + 0 = 6 J', '不做功'], ['F = 6']], ['work_split', { F: [4, 3], d: [3, 2], unit: 'J', label: 'F' }, ['dW = 12 + 6 = 18 J']], ['work_split', { F: [3, 4], d: [0, 2] }, ['W = 0 + 8 = 8']],
+  ['curve_step', { x: 't', y: 't^2', t: .5, dt: .1 }, ['dt', '2t dt', 'dr', '橫 0.1，直 0.1']], ['curve_step', { y: 'x^3', x: 1, dx: .1 }, ['3x² dx', '直 0.3']], ['curve_step', { x: 't', y: 't^2', t: .5, dt: .1, labels: { dx: '往右', dy: '往上' } }, ['往右', '往上']],
+  ['line_integral', { F: ['y', 'x'], r: ['t', 't^2'], t: [0, 1] }, ['切到無限細 = 1']], ['line_integral', { F: ['-y', 'x'], r: ['cos(t)', 'sin(t)'], t: [0, '2*pi'], n: 6 }, ['6.283']], ['line_integral', { F: '(x, y)', r: '(t, 2t)', t: [0, 1] }, ['切到無限細 = 2.5']], ['line_integral', { F: [3, 4], r: ['2t', '0'], t: [0, 1] }, ['切到無限細 = 6']],
+  ['geo', { points: { P: [0, 0], R: [3, 4] }, vecs: [{ from: 'P', to: 'R', label: 'F' }], notes: [{ at: [1, 2], text: '斜著拉' }, '這是底下的字'] }, ['斜著拉', '這是底下的字', 'P'], ['R']],
 ];
 (async () => {
   const b = await chromium.launch(), bad = [];
