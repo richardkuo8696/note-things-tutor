@@ -217,7 +217,7 @@
     /* −3 dB 頻寬（低通／帶通時） */
     const dc = tf.d[tf.d.length - 1] ? 20 * Math.log10(Math.abs(tf.n[tf.n.length - 1] / tf.d[tf.d.length - 1])) : -Infinity, pk = Math.max(...mags, isFinite(dc) ? dc : -Infinity), d3 = pk - 3.0103, bi = pts.findIndex((q, i) => i > 0 && pts[i - 1][1] >= d3 && q[1] < d3), bw = bi > 0 ? [pts[bi - 1][0] * Math.pow(pts[bi][0] / pts[bi - 1][0], (pts[bi - 1][1] - d3) / (pts[bi - 1][1] - pts[bi][1]))] : null; let ln = 'H(s) = ' + tfStr(tf);
     if (p.filter || p.type) ln = (String(p.filter || p.type).includes('high') ? '高通' : String(p.filter || p.type).includes('band') ? '帶通' : '低通') + `濾波器　截止 ${hz ? 'f' : 'ω'}c = ${xf(uniq[0] || 1)}${hz ? ' Hz' : ' rad/s'}（−3 dB、相位 ${String(p.filter || p.type).includes('high') ? '+45°' : '−45°'}）`;
-    if (bw && !(p.filter || p.type)) ln += `　−3 dB 在 ${hz ? 'f' : 'ω'} ≈ ${xf(bw[0])}`;
+    if (bw && !(p.filter || p.type)) ln += `　−3 dB 在 ${hz ? 'f' : 'ω'} ≈ ${xf(+bw[0].toPrecision(3))}`;
     T(sv, ln, x0, y2 + Hp + 58, { size: small ? 13 : 15, weight: 700, fill: INK, anchor: 'start', k: 'bd:t' }); if (p.note) T(sv, p.note, x0, y2 + Hp + 82, { size: 14, fill: SUB, anchor: 'start', k: 'bd:n' });
     return fin(sv, x0 + Wd + 10, y2 + Hp + (p.note ? 92 : 68), -6, 0); };
 

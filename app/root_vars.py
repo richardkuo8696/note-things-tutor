@@ -138,7 +138,7 @@ def notes_has(h):
 const T=new RegExp('(^| )('+[...new Set(U.match(/[#.][\w-]+/g))].filter(x=>x!=='.on').map(x=>x.slice(1)).join('|')+')( |$)');
 // 只有「多了或少了元素」和「名單上的元件換 class」才需要重查，寫字和捲動時的小變動直接略過
 const hit=m=>m.type==='attributes'?m.attributeName!=='class'||T.test(m.target.id)||T.test(m.target.getAttribute('class')||''):[...m.addedNodes,...m.removedNodes].some(n=>n.nodeType===1);
-const f=M=>{if(!M.some(hit))return;const any=!!document.querySelector(U);if(!any&&!was)return;was=0;for(const[q,k]of S){const on=any&&!!document.querySelector(q);if(on)was=1;for(const e of[R,document.body])if(e&&e.hasAttribute(k)!==on)e.toggleAttribute(k,on)}};
+const f=M=>{if(!M.some(hit))return;const L=[...document.querySelectorAll(U)];if(!L.length&&!was)return;was=0;for(const[q,k]of S){const on=L.some(e=>e.matches(q));if(on)was=1;for(const e of[R,document.body])if(e&&e.hasAttribute(k)!==on)e.toggleAttribute(k,on)}};
 new MutationObserver(f).observe(R,{childList:true,subtree:true,attributes:true,attributeFilter:['class','data-side']})})();</script>""" % json.dumps(list(want.items()), ensure_ascii=False)
     i = h.index('<head>') + 6
     return h[:i] + js + h[i:]
