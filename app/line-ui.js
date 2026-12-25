@@ -344,7 +344,13 @@
   const voice = now => { const V = window.__v15, m = V && V._mg; if (!m || V.muted) return -1; let a = AN.get(m); if (!a) { try { a = m.context.createAnalyser(); a.fftSize = 512; m.connect(a); AN.set(m, a); } catch (e) { return -1; } vBuf = vBuf || new Uint8Array(512); }
     a.getByteTimeDomainData(vBuf); let q = 0; for (let i = 0; i < 512; i += 2) { const v = vBuf[i] - 128; q += v * v; } q = Math.sqrt(q / 256) / 128; if (q > .002) vZero = now; if (now - vZero > 1500) return -1; const g = Math.min(1, Math.sqrt(q) * 2.1); vLv = mix(vLv, g, g > vLv ? .55 : .2); return vLv; };
   /* 手指碰到線（voice-ui.js 給的）：線像弦一樣跟著手指，放開彈回去 */
-  const PL = { on: 0, x: 0, y: 0, a: 0, t0: 0, go: 0, x0: 0, k: 0 };
+  const PL = { on: 0, x: 0, y: 0, x0: 0, k: 0, sx: 0, sy: 0, vy: 0, sk: 0, vk: 0, live: 0 };   /* x、y、k＝手指要它到的地方；s 開頭＝線現在真的在的地方，v＝速度 */
+  /* 彈簧：手指在上面跟得緊，放開鬆一點、多盪一下。位置和速度一直留著，所以彈到一半再碰會從那裡接下去，不會跳 */
+  const pluck = dt => { const ty = PL.on ? PL.y : 0, tk = PL.on ? PL.k : 0; if (RM) { PL.sy = PL.vy = PL.vk = 0; PL.sk = tk; PL.sx = PL.x; return PL.live = PL.on || PL.sk ? 1 : 0; }
+    const n = Math.max(1, Math.ceil(dt / 8)), h = dt / n / 1000, K = PL.on ? 1100 : 420, D = PL.on ? 56 : 17;
+    for (let i = 0; i < n; i++) { PL.vy += (K * (ty - PL.sy) - D * PL.vy) * h; PL.sy += PL.vy * h; PL.vk += (520 * (tk - PL.sk) - 40 * PL.vk) * h; PL.sk += PL.vk * h; }
+    PL.sx += (PL.x - PL.sx) * (1 - Math.exp(-dt / 26));
+    if (!PL.on && Math.abs(PL.sy) < .15 && Math.abs(PL.vy) < 3 && PL.sk < .01) { PL.sy = PL.vy = PL.sk = PL.vk = 0; return PL.live = 0; } return PL.live = 1; };
   let C = { ink: '#111', ln: '#e5533d' };
   const low = c => { const m = /^#([0-9a-f]{6})$/i.exec(c), n = m ? parseInt(m[1], 16) : 0; return !!m && (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11 < 128; };
   const colors = () => { const s = getComputedStyle(B); C = { ink: s.getPropertyValue('--ink').trim() || '#111', ln: s.getPropertyValue('--ln').trim() || '#e5533d' }; const ink = C.ink, bg = H.dataset.u2look === 'custom' ? H.style.getPropertyValue('--u2bg').trim() : '', mx = !!bg && low(bg) === low(ink), dk = mx && low(bg); H.classList.toggle('lnMx', mx); H.classList.toggle('lnMxL', dk);   /* 自訂顏色：底和紙一深一淺時，直接放在底上的字和線改看底的深淺（--ink 是給紙上用的） */ if (mx) C.ink = dk ? '#f5f5f7' : '#1d1d1f'; try { if (shell) { const g = shell.document.documentElement.style; if (mx) g.setProperty('--gA', s.getPropertyValue('--pane').trim() || '#fff'); else g.removeProperty('--gA'); const R = shell.document.documentElement; R.style.setProperty('--lnA', C.ln); const m = (ink.match(/^#([0-9a-f]{2})/i) || [])[1]; R.classList.toggle('lnDk', m ? parseInt(m, 16) > 128 : false); } } catch (e) {} };
@@ -352,8 +358,9 @@
   const blend = t => { const a = rgbOf(C.ink), b = rgbOf(C.ln); return `rgb(${a.map((v, i) => Math.round(mix(v, b[i], t))).join(',')})`; };
   const lineY = () => { const m = micBox(); return phone() ? (m.left > W * .62 ? HH - 14 : Math.max(20, m.top - 24)) : m.top + m.height / 2; };
   let LY = 0; const setLY = v => { LY = v; H.style.setProperty('--lnLY', Math.round(v) + 'px'); };   /* 家教鍵靠這個變數對齊聲音線，兩個一定要一起改（以前只改數字，鍵會跑到左上角） */
+  let rest = 0;
   function frame(now) {
-    raf = 0; if (M === 0 && !homeOn() && now > beadT && now - tPaint < 30) { kick(); return; } tPaint = now;   /* 聲音線一秒 30 格就夠順 */
+    raf = 0; tPaint = now;   /* 聲音線一秒 30 格就夠順，小聲、停頓時 20 格，中間用計時器等：空等的每一格也會讓整頁重新合成一次；手指碰著或在彈時每格都畫 */
     const dt = Math.min(50, now - last || 16); last = now; const ho = homeOn();
     const want = ho ? 1 : 0; if (want !== Mt) { Mt = want; m0 = M; tM = now; if (!ho) drawn = 1; else if (M < .05) { m0 = M; } }
     let busy = false;
@@ -371,16 +378,16 @@
     /* 波的方向就是誰在說：老師說話，波從中間往外送；你說話，波從兩邊往中間收。
        按鍵都在的時候中間被語音鍵佔住，波峰改到鍵的兩側；只剩線的時候在正中間。兩端固定不動，像一根弦 */
     const half = Math.max(cen, W - cen), hole = alone ? 0 : phone() ? 40 : 150, wide = alone ? Math.min(300, W * .3) : Math.min(210, W * .22), dir = st === 'speak' ? -1 : 1;
-    if (PL.t0) { const t = (now - PL.t0) / 1000; PL.a = Math.exp(-6.5 * t) * Math.cos(24 * t); if (t > .75) { PL.t0 = 0; PL.a = 0; } else busy = true; } else if (PL.on) busy = true;
+    if ((PL.on || PL.live) && (pluck(dt) || PL.on)) busy = true; const pk = PL.live;
     const Yk = (x, k) => { const d = Math.abs(x - cen), u = (d - hole) / wide, g = Math.exp(-u * u) * (1 - Math.min(1, d / half) ** 6); let y = LY;
       if (amp) y += amp * mh * g * (k ? .62 : 1) * (st === 'speak' ? Math.sin(d / 30 + dir * ph * 7 + k * 1.1) * .72 + Math.sin(d / 13 + dir * ph * 5.2 + k * 2.3) * .28 : Math.sin(d / 15 + dir * ph * 13 + k * 1.3) * .62 + Math.sin(d / 7.5 + dir * ph * 19 + k * 2.1) * .38);
-      if (PL.a) y += PL.y * PL.a * Math.exp(-Math.abs(x - PL.x) / 62) * (k ? .8 - k * .25 : 1); return y; }, Y = x => Yk(x, 0);
+      if (pk) { const w = (x - PL.sx) / 74; y += PL.sy * Math.exp(-w * w) * (k ? .55 : 1); } return y; }, Y = x => Yk(x, 0);
     const vis = H.classList.contains('lnZ') || (!ho && M === 0 && !lesson() && !B.classList.contains('live') && !H.classList.contains('lnGo')) ? 0 : 1; if (!vis && !busy) return;
     cx.strokeStyle = blend(hue); if (M > 0 && H.classList.contains('gd')) { const q = phone() ? LY + 24 : LY - 32, g = cx.createLinearGradient(0, q - Math.max(150, HH * .3), 0, q); g.addColorStop(0, blend(hue)); g.addColorStop(1, blend(mix(hue, 1, e))); cx.strokeStyle = g; }
     cx.lineWidth = mix(2, 2.25, e); cx.globalAlpha = vis ? mix(H.classList.contains('lnS') || hue > .3 ? 1 : .85, 1, e) : 0;
     cx.beginPath();
-    const near = hole + wide * 2.2, run = k => { cx.beginPath(); for (let x = -4; x <= W + 4; x += Math.abs(x - cen) < near && amp || PL.a && Math.abs(x - PL.x) < 260 ? k ? 8 : 5 : 24) x < 0 ? cx.moveTo(x, Yk(x, k)) : cx.lineTo(x, Yk(x, k)); };
-    if (M === 0) { /* 主線後面跟一條細線，安靜時疊成一條 */ if (vis && (amp > .02 || PL.a)) { const ga = cx.globalAlpha, w = cx.lineWidth, c = cx.strokeStyle; cx.strokeStyle = C.ln; cx.lineWidth = 1.2; cx.globalAlpha = ga * .5; run(1); cx.stroke(); cx.globalAlpha = ga; cx.lineWidth = w; cx.strokeStyle = c; } run(0); }
+    const near = hole + wide * 2.2, run = k => { cx.beginPath(); for (let x = -4; x <= W + 4; x += Math.abs(x - cen) < near && amp || pk && Math.abs(x - PL.sx) < 260 ? k ? 9 : 6 : 24) x < 0 ? cx.moveTo(x, Yk(x, k)) : cx.lineTo(x, Yk(x, k)); };
+    if (M === 0) { /* 主線後面跟一條細線，安靜時疊成一條 */ if (vis && (amp > .06 || pk)) { const ga = cx.globalAlpha, w = cx.lineWidth, c = cx.strokeStyle; cx.strokeStyle = C.ln; cx.lineWidth = 1.2; cx.globalAlpha = ga * .5; run(1); cx.stroke(); cx.globalAlpha = ga; cx.lineWidth = w; cx.strokeStyle = c; } run(0); }
     else { /* 開始上課：整條線順著自己被收進麥克風，聲音線同時從麥克風往兩邊長出來；結束時倒著放 */
       const n = Math.floor(dr * (N - 1)), a = Math.floor((1 - e) * n), o = half * clamp(1 - e * 1.25, 0, 1);
       for (let i = a; i <= n; i++) i > a ? cx.lineTo(Q[i * 2], Q[i * 2 + 1]) : cx.moveTo(Q[i * 2], Q[i * 2 + 1]);
@@ -396,13 +403,14 @@
       cx.globalAlpha = 1; cx.strokeStyle = g; cx.lineWidth = 2.75; cx.beginPath(); cx.moveTo(cen - half, LY); cx.lineTo(cen + half, LY); cx.stroke(); busy = true; }
     cx.globalAlpha = 1; if (now < beadT) busy = true; beads(now);
     /* 手指拉著的那一點和走過的路 */
-    if (M === 0 && PL.k > .01 && vis) { cx.strokeStyle = cx.fillStyle = C.ln; cx.lineWidth = 2.75; cx.globalAlpha = Math.min(1, PL.k * 1.6); cx.beginPath(); const a = Math.min(PL.x0, PL.x), b = Math.max(PL.x0, PL.x); for (let x = a; ; x = Math.min(b, x + 4)) { x === a ? cx.moveTo(x, Y(x)) : cx.lineTo(x, Y(x)); if (x >= b) break; } cx.stroke(); cx.globalAlpha = 1; cx.beginPath(); cx.arc(PL.x, Y(PL.x), 4 + 6 * PL.k, 0, 7); cx.fill(); if (!PL.on && !PL.go) { PL.k = Math.max(0, PL.k - dt / 200); } busy = true; }
-    if (busy) kick();
+    if (M === 0 && PL.sk > .02 && vis) { const q = Math.min(1, PL.sk); cx.strokeStyle = cx.fillStyle = C.ln; cx.lineWidth = 2.75; cx.globalAlpha = Math.min(1, q * 1.6); cx.beginPath(); const a = Math.min(PL.x0, PL.sx), b = Math.max(PL.x0, PL.sx); for (let x = a; ; x = Math.min(b, x + 6)) { x === a ? cx.moveTo(x, Y(x)) : cx.lineTo(x, Y(x)); if (x >= b) break; } cx.stroke(); cx.globalAlpha = 1; cx.beginPath(); cx.arc(PL.sx, Y(PL.sx), 3 + 6 * PL.sk, 0, 7); cx.fill(); }
+    if (busy) { if (M === 0 && !homeOn() && now > beadT && !PL.on && !PL.live) rest = setTimeout(() => { rest = 0; kick(); }, (amp < .3 ? 50 : 33) - 10); else kick(); }
   }
   /* 「串在線上」（12/25）：按鍵半透明時看得到線從裡面穿過去，像疊在線上。畫完線就把每顆按鍵那一塊從畫布上挖掉，
      線到按鍵的邊就斷、另一邊再接出來；不是蓋底色，背後的流光照樣看得到。
-     按鍵變寬、淡入淡出、移動時斷口每格跟著量；都沒動就沿用上次的位置，不多量版面。 */
-  const BEAD = ['lnK0', 'lnK1', 'lnK2', 'lnK3', 'lnEnd', 'vbtn', 'mxKb', 'mxMicP', 'lnGoB', 'lnMp', 'lnTip', 'nttBtn', 'qPanel', 'qMini', 'v15kb', 'v15bar'], beadS = '#' + BEAD.join(',#'); let beadT = 0, beadL = [], beadK = '';
+     按鍵變寬、淡入淡出、移動時斷口每格跟著量；都沒動就沿用上次的位置，不多量版面。
+     語音鍵裡的音條一直在變，但鍵本身沒動，不算（算進去等於整堂課每一格都重量、重畫）。 */
+  const BEAD = ['lnK0', 'lnK1', 'lnK2', 'lnK3', 'lnEnd', 'lnCue', 'vbtn', 'mxKb', 'mxMicP', 'lnGoB', 'lnMp', 'lnTip', 'nttBtn', 'qPanel', 'qMini', 'v15kb', 'v15bar'], beadS = '#' + BEAD.join(',#'); let beadT = 0, beadL = [], beadK = '';
   function beadRead() {
     beadL = []; for (const id of BEAD) { const e = $(id); if (!e || !e.offsetWidth) continue; const q = e.getBoundingClientRect(); if (strip && (q.bottom < LY - SH || q.top > LY + SH)) continue; let o = 1; for (let n = e; n && n !== B; n = n.parentElement) { const c = getComputedStyle(n); if (c.visibility === 'hidden') { o = 0; break; } o *= +c.opacity; } if (o < .02) continue; const c = getComputedStyle(e); if (/^v15/.test(id) && c.backgroundImage === 'none' && /, 0\)$|transparent/.test(c.backgroundColor)) continue; beadL.push([q.left, q.top, q.width, q.height, Math.min(parseFloat(c.borderTopLeftRadius) || 0, q.height / 2, q.width / 2), o]); }
     const k = beadL.map(b => b.map(v => v.toFixed(1)).join()).join(';'), ch = k !== beadK; beadK = k; return ch;
@@ -415,8 +423,8 @@
     cx.globalCompositeOperation = 'source-over';
   }
   const beadGo = ms => { beadT = Math.max(beadT, performance.now() + ms); kick(); };
-  ['transitionrun', 'transitionend', 'pointerdown', 'pointerup'].forEach(t => document.addEventListener(t, e => { if (e.target.closest && e.target.closest(beadS)) beadGo(t === 'transitionrun' ? 700 : 500); }, { capture: true, passive: true }));
-  const kick = () => { if (!raf && !document.hidden && !H.classList.contains('u2off')) raf = requestAnimationFrame(frame); };
+  ['transitionrun', 'transitionend', 'pointerdown', 'pointerup'].forEach(t => document.addEventListener(t, e => { if (e.target.closest && e.target.closest(beadS) && !(t !== 'pointerdown' && e.target.closest('.v15wv,.uxR,.lnGl'))) beadGo(t === 'transitionrun' ? 700 : 500); }, { capture: true, passive: true }));
+  const kick = () => { if (rest) { if (!PL.on && !PL.live) return; clearTimeout(rest); rest = 0; } if (!raf && !document.hidden && !H.classList.contains('u2off')) raf = requestAnimationFrame(frame); };
   document.addEventListener('visibilitychange', kick);
   /* 安靜時線不重畫（省電）；一聽到你的聲音就要自己醒來，不然整段回答線都不會動 */
   const ears = new MutationObserver(() => { if (!raf && state() === 'listen' && barLv() > LOUD) kick(); }); let heard = null;
