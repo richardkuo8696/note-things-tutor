@@ -5498,8 +5498,9 @@ html.nq-smooth [class*="_card_1m6kt"].nqLate{content-visibility:hidden;contain-i
 #ntGoSplit.on{background:#26262a;color:#ecebe8;box-shadow:0 0 0 1px #34343a}
 @media (prefers-color-scheme:dark){#ntGoSplit{color:#ecebe8;box-shadow:0 0 0 1px #34343a}#ntGoSplit svg{color:#c7cbd1}}
 #ntGoSplit.on svg{color:#c9a96a}
-/* 檔案頁顯示時：底下的編輯頁與所有浮動工具整個不畫 */
-html.nt-files body > *:not(#ntFiles):not(script):not(style){visibility:hidden!important}
+/* 檔案頁顯示時：底下的編輯頁與所有浮動工具整個不畫。
+   記號 data-nfh 由 files.js 的 veil() 直接貼在那幾塊上。以前寫「html.nt-files body > *」：選到「任何元素」的規則，瀏覽器在換 class 時會把整頁六百多個元素全部重算（慢 4 倍時 60～90 ms，每次切換都卡一下）→ 這個檔案裡不要再寫以 * 結尾的狀態規則 */
+html body > [data-nfh]:not(#ntFiles):not(script):not(style){visibility:hidden!important}
 html.nt-files #ntFiles{display:flex}
 /* 例外：AI 整理的面板（筆記程式自己的）要蓋在檔案頁上面 */
 html.nt-files.nt-org div:has(> section[aria-label="AI 整理"]){visibility:visible!important}
@@ -5555,7 +5556,7 @@ html[data-nt-theme=light] #ntFiles{--bg:#eeede9;--pane:#f7f6f3;--ink:#1f1f22;--m
 #nfDlg{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;visibility:hidden;pointer-events:none;transition:visibility 0s .32s}
 /* 視窗後面的霧自己一層，整片一起淡進淡出（12/25：原本和視窗綁在一起，被當成面板從一點放大，看起來是一塊邊很利的長方形往外撐） */
 :is(#nfDlg,#ntHo,#ntTour)::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--scrim);opacity:0;transition:opacity .32s ease}
-:is(#nfDlg,#ntHo,#ntTour).bye::before{animation:ntScrimOut .28s ease-in-out both}@keyframes ntScrimOut{from{opacity:1}to{opacity:.06}}   /* 收的時候霧跟著視窗一起走完，不要先亮起來 */
+:is(#nfDlg,#ntHo,#ntTour).bye::before{animation:ntScrimOut .42s ease-in-out both}@keyframes ntScrimOut{from{opacity:1}to{opacity:.06}}   /* 收的時候霧跟著視窗一起走完，不要先亮起來 */
 :is(#nfDlg,#ntHo,#ntTour).on::before{opacity:1;animation:ntScrim .28s ease backwards}@keyframes ntScrim{from{opacity:.06}}
 :is(#nfDlg,#ntHo,#ntTour):is(.on,.bye){visibility:visible;transition:none}
 :is(#nfDlg,#ntHo,#ntTour)>div{transition:opacity .22s ease,transform .3s cubic-bezier(.22,1,.36,1)}:is(#nfDlg,#ntHo,#ntTour):not(.on)>div{opacity:0}:is(#nfDlg,#ntHo,#ntTour).bye>div{transform:none!important}
@@ -5609,7 +5610,7 @@ html.nt-files #ntFiles .nfBody > main{animation:nfMnIn .5s cubic-bezier(.22,1,.3
 @keyframes nfSdIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
 @keyframes nfMnIn{from{opacity:0;transform:translateY(12px) scale(.992)}to{opacity:1;transform:none}}
 html.nt-files-out #ntFiles{animation:nfOut2 .36s cubic-bezier(.4,0,.2,1) both}
-html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) both}
+html.nt-files-out #ntFiles > :is(header,.nfBody){animation:nfKidOut .2s cubic-bezier(.4,0,1,1) both}
 @keyframes nfOut2{0%{opacity:1}50%{opacity:1;background-color:var(--desk,#1e1c19)}100%{opacity:0;background-color:var(--desk,#1e1c19)}}
 @keyframes nfKidOut{to{opacity:0;transform:scale(.985) translateY(-4px)}}
 /* 清單換資料夾：每列依序浮上的間隔加大一點、距離小一點，比較柔 */
@@ -5619,7 +5620,7 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
 @media (prefers-reduced-motion:reduce){#ntFiles,#ntFiles *{animation:none!important;transition:none!important}}
 /* 12/21：打開檔案頁時，筆記頁原本立刻被藏起來 → 檔案頁還在淡入（手機慢時要等 0.3 秒才畫好）的那段露出深色桌面，
    畫面變「深 → 灰 → 淺」。改成筆記頁等檔案頁淡入完才藏，中間是兩頁直接交叉淡入 */
-html.nt-files.nt-files-in body > #root{visibility:visible!important}
+/* → 現在由 veil() 決定：#root 最後才貼記號 */
 /* 一鍵生成學習講義面板、雲端硬碟頁（android/web/handout.js）。變數沿用 files.css 的 #ntFiles */
 #ntHo{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:20px;visibility:hidden;pointer-events:none;transition:visibility 0s .32s}
 #ntHo.on{pointer-events:auto}
@@ -6416,6 +6417,15 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
   var schedule = function () { if (!shown || drawT) return; drawT = setTimeout(function () { drawT = 0; draw(); }, 80); };
 
   var outT = 0, inT = 0;
+  /* 「一鍵生成講義」第一次打開要現算每一種字的大小（慢 4 倍時約 60 ms，第二次約 5 ms）：檔案頁打開後趁空檔先排一次 */
+  var done1 = 0, rehearse = function () { var F = window.__ntFluid; if (done1 || !F || !F.calm) return; done1 = 1; setTimeout(function () { F.calm(function () { if (shown && window.__ntHandout && window.__ntHandout.dry) window.__ntHandout.dry(); else done1 = 0; }); }, 700); };
+  /* 底下的東西藏起來：浮動工具馬上藏，編輯頁（#root）等檔案頁淡入完才藏。之後才冒出來的也要藏 */
+  var veilMO = null, veil = function (on, root) {
+    var B = document.body, k = B.children, i, e;
+    for (i = 0; i < k.length; i++) { e = k[i]; if (e.id === 'ntFiles' || /^(SCRIPT|STYLE|LINK)$/.test(e.tagName) || (on && e.id === 'root' && !root)) continue; if (e.hasAttribute('data-nfh') !== on) e.toggleAttribute('data-nfh', on); }
+    if (on && !veilMO) { veilMO = new MutationObserver(function () { veil(true, !inT); }); veilMO.observe(B, { childList: true }); }
+    if (!on && veilMO) { veilMO.disconnect(); veilMO = null; }
+  };
   var closeOld = function () { try { var l = lib(), s = st(); if (l && s && s.open) l.set(Object.assign({}, s, { open: false })); } catch (e) {} };
   var show = function () {
     if (shown) return; shown = true; page();
@@ -6424,7 +6434,7 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
     closeOld();
     clearTimeout(outT); document.documentElement.classList.remove('nt-files-out', 'nt-files-hold');
     document.documentElement.classList.add('nt-files', 'nt-files-in');
-    clearTimeout(inT); inT = setTimeout(function () { document.documentElement.classList.remove('nt-files-in'); }, 420);
+    veil(true); clearTimeout(inT); inT = setTimeout(function () { inT = 0; document.documentElement.classList.remove('nt-files-in'); veil(true, true); rehearse(); }, 420);
     lastKey = ''; other = null;
     draw();
     tellShown();
@@ -6432,6 +6442,12 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
     try { window.__ntDev && window.__ntDev.autoBackup(); } catch (e) {}
     try { window.__ntTour && window.__ntTour.maybe(); } catch (e) {}
   };
+  /* 檔案頁本身也趁空檔先建好、看不見地排一次版，第一次按「檔案」就不用從零開始 */
+  setTimeout(function () { var F = window.__ntFluid; if (!F || !F.calm) return; F.calm(function () {
+    if (shown || $('ntFiles') || !st()) return;
+    var el = page(), z = 'display:flex!important;visibility:hidden!important;pointer-events:none!important;animation:none!important'; draw();
+    el.style.cssText = z; el.offsetHeight; requestAnimationFrame(function () { requestAnimationFrame(function () { el.style.cssText = ''; }); });
+  }); }, 3000);
   /* 告訴外殼檔案頁已經畫好（外殼第一次進筆記時用一張純色遮罩蓋住載入過程，收到才掀開） */
   var tellShown = function () {
     requestAnimationFrame(function () { requestAnimationFrame(function () {
@@ -6442,7 +6458,7 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
   var hide = function () {
     if (!shown) return; shown = false;
     /* 先讓編輯頁在檔案頁底下畫好（這一下最花時間，被蓋著看不到），畫好後檔案頁才淡出 */
-    clearTimeout(inT); var h = document.documentElement; h.classList.remove('nt-files', 'nt-org', 'nt-files-in'); h.classList.add('nt-files-hold');
+    clearTimeout(inT); inT = 0; veil(false); var h = document.documentElement; h.classList.remove('nt-files', 'nt-org', 'nt-files-in'); h.classList.add('nt-files-hold');
     clearTimeout(outT);
     var go = function () { if (shown) return; h.classList.remove('nt-files-hold'); h.classList.add('nt-files-out'); outT = setTimeout(function () { h.classList.remove('nt-files-out'); }, 380); };
     /* 等到連續兩格都順（編輯頁忙完）才開始淡出，最多等 0.7 秒 */
@@ -7292,7 +7308,7 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
         '<textarea id="hoPrompt" rows="2" placeholder="（選填）講義要求，例如：多用生活例子">' + esc(S.prompt) + '</textarea>' +
         '</div></div>' +
         '<button type="button" class="nfBtn pri hoGoB" id="hoGo">' + IC.ho + '<span>生成</span></button><p class="hoSub hoTiny">約 3～5 分鐘，完成後變成一本可以寫的筆記</p></div>';
-      el.classList.add('on');
+      if (!pre.dry) el.classList.add('on');
       var local = [], lvSel = +(localStorage.getItem('nt_ho_lv') || 1) || 0, useCont = true;
       /* 程度：五個點一條直線；同主題有上一份就多一顆「接著第 k 階」 */
       var drawLv = function () {
@@ -7304,10 +7320,11 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
       };
       var cnt = function () { var k = el.querySelectorAll('#hoAdv input[type=checkbox]:checked').length; $('hoCnt').textContent = k ? k + ' 份' : ''; };
       $('hoMoreB').onclick = function () { var o = el.classList.toggle('adv'); this.setAttribute('aria-expanded', o ? 'true' : 'false'); };
-      el.addEventListener('change', function (e) { if (e.target.type === 'checkbox') cnt(); });
+      el.onchange = function (e) { if (e.target.type === 'checkbox') cnt(); };
       var drawLay = function () { var L1 = layOf(getSet().lay); $('hoLayN').textContent = L1.n; $('hoLaySw').innerHTML = L1.sw.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join(''); };
       drawLay(); $('hoLayB').onclick = function () { picker(drawLay); };
-      drawLv(); var tT = 0; $('hoTopic').addEventListener('input', function () { clearTimeout(tT); tT = setTimeout(drawLv, 250); });
+      drawLv(); if (pre.dry) { el.offsetHeight; return; }   /* 排練：看不見的時候先排一次版，第一次按就不用現算字的大小 */
+      var tT = 0; $('hoTopic').addEventListener('input', function () { clearTimeout(tT); tT = setTimeout(drawLv, 250); });
       el.onclick = function (e) {
         if (e.target === el || e.target.closest('[data-x]')) return close();
         var c = e.target.closest('.hoChips button'); if (c) { c.classList.toggle('on'); return; }
@@ -7521,7 +7538,8 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
       $('hoSave').onclick = function () { var o = Array.from(el.querySelectorAll('.hoChips button.on')).map(function (b) { return b.dataset.o; }); putSet({ opts: o.length ? o : ['detail'], prompt: $('hoSetP').value.trim(), lay: getSet().lay }); close(); toast('已儲存講義設定'); };
       if ($('hoDl')) $('hoDl').onclick = function () { if (window.__hnqDl) window.__hnqDl(lastPdf.name, lastPdf.blob); };
     };
-    return { open: open, settings: settings, running: function () { return running; }, _layout: layout, _clean: clean, lessons: lessons, lessonText: lessonText, _mark: fromMark, _preview: preview, LAYS: LAYS, usage: function () { try { return JSON.parse(localStorage.getItem('nt_ho_use') || '[]'); } catch (e) { return []; } } };
+    var dry = function () { if (running || (el && el.innerHTML)) return; open({ dry: true }); requestAnimationFrame(function () { requestAnimationFrame(function () { if (el && !el.classList.contains('on') && !el.classList.contains('bye')) el.innerHTML = ''; }); }); };
+    return { open: open, dry: dry, settings: settings, running: function () { return running; }, _layout: layout, _clean: clean, lessons: lessons, lessonText: lessonText, _mark: fromMark, _preview: preview, LAYS: LAYS, usage: function () { try { return JSON.parse(localStorage.getItem('nt_ho_use') || '[]'); } catch (e) { return []; } } };
   })();
 
 

@@ -14,7 +14,7 @@ const T=new RegExp('(^| )('+[...new Set(U.match(/[#.][\w-]+/g))].filter(x=>x!=='
 // 只有「多了或少了元素」和「名單上的元件換 class」才需要重查，寫字和捲動時的小變動直接略過
 const hit=m=>m.type==='attributes'?m.attributeName!=='class'||T.test(m.target.id)||T.test(m.target.getAttribute('class')||''):[...m.addedNodes,...m.removedNodes].some(n=>n.nodeType===1);
 const f=M=>{if(!M.some(hit))return;const any=!!document.querySelector(U);if(!any&&!was)return;was=0;for(const[q,k]of S){const on=any&&!!document.querySelector(q);if(on)was=1;for(const e of[R,document.body])if(e&&e.hasAttribute(k)!==on)e.toggleAttribute(k,on)}};
-new MutationObserver(f).observe(R,{childList:true,subtree:true,attributes:true,attributeFilter:['class','data-side']})})();</script><style id="ntVarCss">@property --v5ft{syntax:"*";inherits:false}@property --v5fx{syntax:"*";inherits:false}@property --v5fh{syntax:"*";inherits:false}@property --lnF{syntax:"*";inherits:false}@property --lnP{syntax:"*";inherits:false}</style><script id="ntVarJs">window.__ntVar=(()=>{const R={};return(k,v,sel)=>{let r=R[k];if(!r){const s=document.createElement('style');s.textContent=sel+'{'+k+':'+v+'}';document.head.append(s);const c=s.sheet.cssRules;R[k]={s:c[c.length-1].style,v};return;}if(r.v!==v){r.v=v;r.s.setProperty(k,v);}};})();</script><script id="ntMerge" charset="utf-8" src="mixa/v/notes0.b8a1ece10c.js"></script><script>window.__ntApk=1;try{if(parent!==window&&parent.__v5Bridge)window.NativeMode=parent.__v5Bridge(window);}catch(e){}</script><script>window.__ntSrvLazy=1;</script><script id="ntSrv" charset="utf-8" src="mixa/v/notes1.6d6a9d8a76.js"></script><script>(function(){var S=window.localStorage,g=Storage.prototype.getItem,s=Storage.prototype.setItem;var O={"nqp:model":"claude-sonnet-5-6","nqp:quick":"same"};Storage.prototype.getItem=function(k){if(this===S&&O.hasOwnProperty(k))return O[k];return g.call(this,k);};Storage.prototype.setItem=function(k,v){if(this===S&&O.hasOwnProperty(k))return;return s.call(this,k,v);};})();</script>
+new MutationObserver(f).observe(R,{childList:true,subtree:true,attributes:true,attributeFilter:['class','data-side']})})();</script><style id="ntVarCss">@property --v5ft{syntax:"*";inherits:false}@property --v5fx{syntax:"*";inherits:false}@property --lnAx{syntax:"*";inherits:false}@property --v5fh{syntax:"*";inherits:false}@property --lnF{syntax:"*";inherits:false}@property --lnP{syntax:"*";inherits:false}</style><script id="ntVarJs">window.__ntVar=(()=>{const R={};return(k,v,sel)=>{let r=R[k];if(!r){const s=document.createElement('style');s.textContent=sel+'{'+k+':'+v+'}';document.head.append(s);const c=s.sheet.cssRules;R[k]={s:c[c.length-1].style,v};return;}if(r.v!==v){r.v=v;r.s.setProperty(k,v);}};})();</script><script id="ntMerge" charset="utf-8" src="mixa/v/notes0.b8a1ece10c.js"></script><script>window.__ntApk=1;try{if(parent!==window&&parent.__v5Bridge)window.NativeMode=parent.__v5Bridge(window);}catch(e){}</script><script>window.__ntSrvLazy=1;</script><script id="ntSrv" charset="utf-8" src="mixa/v/notes1.6d6a9d8a76.js"></script><script>(function(){var S=window.localStorage,g=Storage.prototype.getItem,s=Storage.prototype.setItem;var O={"nqp:model":"claude-sonnet-5-6","nqp:quick":"same"};Storage.prototype.getItem=function(k){if(this===S&&O.hasOwnProperty(k))return O[k];return g.call(this,k);};Storage.prototype.setItem=function(k,v){if(this===S&&O.hasOwnProperty(k))return;return s.call(this,k,v);};})();</script>
 
 <meta name="theme-color" content="#12346e">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2331,8 +2331,9 @@ html.nq-smooth ._card_1m6kt_129.nqLate{content-visibility:hidden;contain-intrins
 #ntGoSplit.on{background:#26262a;color:#ecebe8;box-shadow:0 0 0 1px #34343a}
 @media (prefers-color-scheme:dark){#ntGoSplit{color:#ecebe8;box-shadow:0 0 0 1px #34343a}#ntGoSplit svg{color:#c7cbd1}}
 #ntGoSplit.on svg{color:#c9a96a}
-/* 檔案頁顯示時：底下的編輯頁與所有浮動工具整個不畫 */
-html.nt-files body > *:not(#ntFiles):not(script):not(style){visibility:hidden!important}
+/* 檔案頁顯示時：底下的編輯頁與所有浮動工具整個不畫。
+   記號 data-nfh 由 files.js 的 veil() 直接貼在那幾塊上。以前寫「html.nt-files body > *」：選到「任何元素」的規則，瀏覽器在換 class 時會把整頁六百多個元素全部重算（慢 4 倍時 60～90 ms，每次切換都卡一下）→ 這個檔案裡不要再寫以 * 結尾的狀態規則 */
+html body > [data-nfh]:not(#ntFiles):not(script):not(style){visibility:hidden!important}
 html.nt-files #ntFiles{display:flex}
 /* 例外：AI 整理的面板（筆記程式自己的）要蓋在檔案頁上面 */
 html.nt-files.nt-org div:has(> section[aria-label="AI 整理"]){visibility:visible!important}
@@ -2388,7 +2389,7 @@ html[data-nt-theme=light] #ntFiles{--bg:#eeede9;--pane:#f7f6f3;--ink:#1f1f22;--m
 #nfDlg{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;visibility:hidden;pointer-events:none;transition:visibility 0s .32s}
 /* 視窗後面的霧自己一層，整片一起淡進淡出（12/25：原本和視窗綁在一起，被當成面板從一點放大，看起來是一塊邊很利的長方形往外撐） */
 :is(#nfDlg,#ntHo,#ntTour)::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--scrim);opacity:0;transition:opacity .32s ease}
-:is(#nfDlg,#ntHo,#ntTour).bye::before{animation:ntScrimOut .28s ease-in-out both}@keyframes ntScrimOut{from{opacity:1}to{opacity:.06}}   /* 收的時候霧跟著視窗一起走完，不要先亮起來 */
+:is(#nfDlg,#ntHo,#ntTour).bye::before{animation:ntScrimOut .42s ease-in-out both}@keyframes ntScrimOut{from{opacity:1}to{opacity:.06}}   /* 收的時候霧跟著視窗一起走完，不要先亮起來 */
 :is(#nfDlg,#ntHo,#ntTour).on::before{opacity:1;animation:ntScrim .28s ease backwards}@keyframes ntScrim{from{opacity:.06}}
 :is(#nfDlg,#ntHo,#ntTour):is(.on,.bye){visibility:visible;transition:none}
 :is(#nfDlg,#ntHo,#ntTour)>div{transition:opacity .22s ease,transform .3s cubic-bezier(.22,1,.36,1)}:is(#nfDlg,#ntHo,#ntTour):not(.on)>div{opacity:0}:is(#nfDlg,#ntHo,#ntTour).bye>div{transform:none!important}
@@ -2442,7 +2443,7 @@ html.nt-files #ntFiles .nfBody > main{animation:nfMnIn .5s cubic-bezier(.22,1,.3
 @keyframes nfSdIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
 @keyframes nfMnIn{from{opacity:0;transform:translateY(12px) scale(.992)}to{opacity:1;transform:none}}
 html.nt-files-out #ntFiles{animation:nfOut2 .36s cubic-bezier(.4,0,.2,1) both}
-html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) both}
+html.nt-files-out #ntFiles > :is(header,.nfBody){animation:nfKidOut .2s cubic-bezier(.4,0,1,1) both}
 @keyframes nfOut2{0%{opacity:1}50%{opacity:1;background-color:var(--desk,#1e1c19)}100%{opacity:0;background-color:var(--desk,#1e1c19)}}
 @keyframes nfKidOut{to{opacity:0;transform:scale(.985) translateY(-4px)}}
 /* 清單換資料夾：每列依序浮上的間隔加大一點、距離小一點，比較柔 */
@@ -2452,7 +2453,7 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
 @media (prefers-reduced-motion:reduce){#ntFiles,#ntFiles *{animation:none!important;transition:none!important}}
 /* 12/21：打開檔案頁時，筆記頁原本立刻被藏起來 → 檔案頁還在淡入（手機慢時要等 0.3 秒才畫好）的那段露出深色桌面，
    畫面變「深 → 灰 → 淺」。改成筆記頁等檔案頁淡入完才藏，中間是兩頁直接交叉淡入 */
-html.nt-files.nt-files-in body > #root{visibility:visible!important}
+/* → 現在由 veil() 決定：#root 最後才貼記號 */
 /* 一鍵生成學習講義面板、雲端硬碟頁（android/web/handout.js）。變數沿用 files.css 的 #ntFiles */
 #ntHo{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:20px;visibility:hidden;pointer-events:none;transition:visibility 0s .32s}
 #ntHo.on{pointer-events:auto}
@@ -2874,8 +2875,8 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
 })();
 
 </script>
-<script charset="utf-8" src="mixa/v/notes5.dd2e40d5f0.js"></script>
-<script charset="utf-8" src="mixa/v/notes6.e95d0a0047.js"></script>
+<script charset="utf-8" src="mixa/v/notes5.d9ea146f93.js"></script>
+<script charset="utf-8" src="mixa/v/notes6.4a3a9eb713.js"></script>
 <script charset="utf-8" src="mixa/v/notes7.976f55fa0f.js"></script>
 <script>
 /* 檔案管理「上課影片」（12/20 晚 Richard：上課時按「做成影片」做好的精華影片，要能在檔案管理直接看）。
@@ -3324,7 +3325,7 @@ document.addEventListener('click', function (e) {
 })();
 
 </script>
-<script id="ntGold" charset="utf-8" src="mixa/v/notes8.c55e7e469f.js"></script><script id="ntNotesUi" charset="utf-8" src="mixa/v/notes9.1278aa5de6.js"></script><style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqFmt :not(.nqDisp)>.nqM.ok{vertical-align:baseline;overflow:visible}code.nqFx.nqFx.nqFx{color:inherit}html.gd.gd.gd.gd button:is(._primary_1ryp0_46,._primary_1v79y_45,._primary_1yi4o_31,._primary_r2n8g_73):disabled{background:var(--gdF,rgba(120,100,60,.1))!important;color:inherit!important;box-shadow:none!important;opacity:.6}code.nqFx{font-family:inherit;font-size:14px;word-break:normal;overflow-wrap:anywhere}.nqFxM svg{max-width:100%;height:auto;overflow:visible}</style><script>window.SB=window.SB||{};</script><script charset="utf-8" src="mixa/v/notes10.1a36d00cb0.js"></script><script>
+<script id="ntGold" charset="utf-8" src="mixa/v/notes8.6169bf1448.js"></script><script id="ntNotesUi" charset="utf-8" src="mixa/v/notes9.8a3622a8e5.js"></script><style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqFmt :not(.nqDisp)>.nqM.ok{vertical-align:baseline;overflow:visible}code.nqFx.nqFx.nqFx{color:inherit}html.gd.gd.gd.gd button:is(._primary_1ryp0_46,._primary_1v79y_45,._primary_1yi4o_31,._primary_r2n8g_73):disabled{background:var(--gdF,rgba(120,100,60,.1))!important;color:inherit!important;box-shadow:none!important;opacity:.6}code.nqFx{font-family:inherit;font-size:14px;word-break:normal;overflow-wrap:anywhere}.nqFxM svg{max-width:100%;height:auto;overflow:visible}</style><script>window.SB=window.SB||{};</script><script charset="utf-8" src="mixa/v/notes10.1a36d00cb0.js"></script><script>
 /* 筆記 AI 回答的數學式（12/22 Richard：次方要縮小寫在右上，不要露出 ^ 這類符號）
    根因：筆記模式的提示詞叫模型「用 x^2、sqrt(x) 這種一般文字寫，不要用 LaTeX」，只有出題模式才叫它用 LaTeX；
    而對話框的排版程式只認得 $...$，所以 ^ 原樣露出來。
