@@ -1,5 +1,6 @@
-/* 檔案頁顯示時：底下的編輯頁與所有浮動工具整個不畫 */
-html.nt-files body > *:not(#ntFiles):not(script):not(style){visibility:hidden!important}
+/* 檔案頁顯示時：底下的編輯頁與所有浮動工具整個不畫。
+   記號 data-nfh 由 files.js 的 veil() 直接貼在那幾塊上。以前寫「html.nt-files body > *」：選到「任何元素」的規則，瀏覽器在換 class 時會把整頁六百多個元素全部重算（慢 4 倍時 60～90 ms，每次切換都卡一下）→ 這個檔案裡不要再寫以 * 結尾的狀態規則 */
+html body > [data-nfh]:not(#ntFiles):not(script):not(style){visibility:hidden!important}
 html.nt-files #ntFiles{display:flex}
 /* 例外：AI 整理的面板（筆記程式自己的）要蓋在檔案頁上面 */
 html.nt-files.nt-org div:has(> section[aria-label="AI 整理"]){visibility:visible!important}
@@ -55,7 +56,7 @@ html[data-nt-theme=light] #ntFiles{--bg:#eeede9;--pane:#f7f6f3;--ink:#1f1f22;--m
 #nfDlg{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;visibility:hidden;pointer-events:none;transition:visibility 0s .32s}
 /* 視窗後面的霧自己一層，整片一起淡進淡出（12/25：原本和視窗綁在一起，被當成面板從一點放大，看起來是一塊邊很利的長方形往外撐） */
 :is(#nfDlg,#ntHo,#ntTour)::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--scrim);opacity:0;transition:opacity .32s ease}
-:is(#nfDlg,#ntHo,#ntTour).bye::before{animation:ntScrimOut .28s ease-in-out both}@keyframes ntScrimOut{from{opacity:1}to{opacity:.06}}   /* 收的時候霧跟著視窗一起走完，不要先亮起來 */
+:is(#nfDlg,#ntHo,#ntTour).bye::before{animation:ntScrimOut .42s ease-in-out both}@keyframes ntScrimOut{from{opacity:1}to{opacity:.06}}   /* 收的時候霧跟著視窗一起走完，不要先亮起來 */
 :is(#nfDlg,#ntHo,#ntTour).on::before{opacity:1;animation:ntScrim .28s ease backwards}@keyframes ntScrim{from{opacity:.06}}
 :is(#nfDlg,#ntHo,#ntTour):is(.on,.bye){visibility:visible;transition:none}
 :is(#nfDlg,#ntHo,#ntTour)>div{transition:opacity .22s ease,transform .3s cubic-bezier(.22,1,.36,1)}:is(#nfDlg,#ntHo,#ntTour):not(.on)>div{opacity:0}:is(#nfDlg,#ntHo,#ntTour).bye>div{transform:none!important}
@@ -109,7 +110,7 @@ html.nt-files #ntFiles .nfBody > main{animation:nfMnIn .5s cubic-bezier(.22,1,.3
 @keyframes nfSdIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
 @keyframes nfMnIn{from{opacity:0;transform:translateY(12px) scale(.992)}to{opacity:1;transform:none}}
 html.nt-files-out #ntFiles{animation:nfOut2 .36s cubic-bezier(.4,0,.2,1) both}
-html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) both}
+html.nt-files-out #ntFiles > :is(header,.nfBody){animation:nfKidOut .2s cubic-bezier(.4,0,1,1) both}
 @keyframes nfOut2{0%{opacity:1}50%{opacity:1;background-color:var(--desk,#1e1c19)}100%{opacity:0;background-color:var(--desk,#1e1c19)}}
 @keyframes nfKidOut{to{opacity:0;transform:scale(.985) translateY(-4px)}}
 /* 清單換資料夾：每列依序浮上的間隔加大一點、距離小一點，比較柔 */
@@ -119,4 +120,4 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
 @media (prefers-reduced-motion:reduce){#ntFiles,#ntFiles *{animation:none!important;transition:none!important}}
 /* 12/21：打開檔案頁時，筆記頁原本立刻被藏起來 → 檔案頁還在淡入（手機慢時要等 0.3 秒才畫好）的那段露出深色桌面，
    畫面變「深 → 灰 → 淺」。改成筆記頁等檔案頁淡入完才藏，中間是兩頁直接交叉淡入 */
-html.nt-files.nt-files-in body > #root{visibility:visible!important}
+/* → 現在由 veil() 決定：#root 最後才貼記號 */
