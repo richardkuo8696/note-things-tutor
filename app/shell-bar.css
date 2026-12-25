@@ -10,7 +10,7 @@ html.gd #nav #seg button.on svg{color:var(--gdLn);stroke:var(--gdLn)}
 #nav{transition:opacity .5s ease;height:52px!important;box-sizing:border-box!important;border-radius:26px!important;clip-path:none!important;background:var(--gA)!important;border:1px solid var(--gE)!important;box-shadow:var(--gS)!important;-webkit-backdrop-filter:var(--ntBl,blur(18px) saturate(1.7))!important;backdrop-filter:var(--ntBl,blur(18px) saturate(1.7))!important}
 #nav .div{visibility:hidden}
 #nav #segi{border-radius:16px!important;background:var(--gB)!important;box-shadow:var(--gT)!important}
-#nav #segi::after{content:"";position:absolute;left:50%;bottom:3px;width:20px;height:2.5px;margin-left:-10px;border-radius:2px;background:var(--lnA,#e5533d)}
+#nav #segi::after{content:"";position:absolute;left:50%;bottom:3px;width:20px;height:2.5px;margin-left:-10px;border-radius:2px;background:var(--lnA,var(--g2,#e5533d))}
 #nav #seg button.on{font-weight:700}
 #nav .ic.on{background:none!important;box-shadow:none!important}
 body.lnS #nav{opacity:0!important;pointer-events:none!important}
