@@ -216,7 +216,7 @@
   const STG = 'html.u2t,html.u2t body,html.u2t #stage{background:transparent!important}' +
     'html.u2t .panel{background:rgba(255,255,255,.42)!important;border-color:rgba(70,55,30,.13)!important;box-shadow:0 1px 2px rgba(40,30,10,.04),0 10px 28px rgba(40,30,10,.05)!important}' +
     'html.u2t.dk .panel{background:rgba(0,0,0,.06)!important}' +
-    'html.u2t .panel .cap{background:transparent!important;top:-25px!important;left:6px!important;padding:0!important}';
+    'html.u2t .panel .cap{background:transparent!important;top:-25px!important;left:6px!important;padding:0!important}html.u2t #title{right:32px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis}html.u2t #title:has(~.panel:not([data-dead])>.cap:not(:empty)):after{opacity:0!important}';
   const stg = () => {
     const on = !!document.documentElement.dataset.u2look;
     document.querySelectorAll('iframe[src*="engine.html"]').forEach(f => {
