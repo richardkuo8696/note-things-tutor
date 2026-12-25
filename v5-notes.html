@@ -7738,7 +7738,30 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
     for (var i = 0; i < SZ.length; i++) { var b = await window.__hnqPageImg(p, SZ[i][0], 'image/jpeg', SZ[i][1]); if (!b) throw new Error('頁面畫不出來'); s = await b64(b); if (s.length <= max) return s; }
     throw new Error('這頁圖片太大');
   };
-  var clone = function (p) { var id = crypto.randomUUID(); return Object.assign({}, p, { id: id, strokes: (p.strokes || []).map(function (t) { return Object.assign({}, t, { id: crypto.randomUUID(), pageId: id }); }) }); };
+  var clone = function (p) { var id = crypto.randomUUID(); return Object.assign({}, p, { id: id, paper: JSON.parse(JSON.stringify(p.paper || {})), strokes: (p.strokes || []).map(function (t) { return Object.assign({}, t, { id: crypto.randomUUID(), pageId: id }); }) }); };
+  /* 從存檔重讀，確認這些頁真的存進那本（手寫、底圖、文字框都要在）。那本不能是開著的，開著的會讀到記憶體裡的 */
+  var onDisk = async function (id, want) {
+    if (window.__hnqLib().get().currentId === id) return false;
+    var m = {}; ((await window.__hnqLoadNb(id)) || []).forEach(function (p) { m[p.id] = p; });
+    return want.every(function (p) { var q = m[p.id]; return q && same(p, q) && JSON.stringify(q.paper || {}) === JSON.stringify(p.paper || {}); });
+  };
+  var same = function (p, q) { var n = function (x) { return (x.strokes || []).reduce(function (t, k) { return t + k.points.length; }, 0); }; return (p.strokes || []).length === (q.strokes || []).length && n(p) === n(q) && (p.background || {}).src === (q.background || {}).src; };
+  var saved = async function () { await wait(100); for (var i = 0; i < 80; i++) { var t = window.__hnqLib().get().status; if (t === 'saved') return true; if (t === 'error') return false; await wait(150); } return false; };
+  /* 頁面換了編號，跟著頁面的另外兩份資料也抄過去：版本紀錄（IndexedDB nq-hist）、AI 讀過的搜尋關鍵字 */
+  var carry = async function (pairs, from, to) {
+    try {
+      var a = get('nq:pidx:' + from, {}), b = get('nq:pidx:' + to, {}), hit = false;
+      pairs.forEach(function (x) { if (a[x[0]]) { b[x[1]] = a[x[0]]; hit = true; } }); if (hit) put('nq:pidx:' + to, b);
+      await new Promise(function (ok) {
+        var q = indexedDB.open('nq-hist', 1); q.onupgradeneeded = function () { q.result.createObjectStore('snaps'); }; q.onerror = q.onblocked = ok;
+        q.onsuccess = function () {
+          var d = q.result, t = d.transaction('snaps', 'readwrite'), st = t.objectStore('snaps'), end = function () { d.close(); ok(); }; t.oncomplete = t.onerror = t.onabort = end;
+          pairs.forEach(function (x) { var g = st.get(x[0]); g.onsuccess = function () { if (g.result) st.put(g.result, x[1]); }; });
+        };
+      });
+    } catch (e) { console.warn('[搬頁] 版本紀錄沒跟過去', e); }
+  };
+  var span = function (at, n) { return n > 1 ? '第 ' + (at + 1) + '～' + (at + n) + ' 頁' : '第 ' + (at + 1) + ' 頁'; };
   var OP = {
     list_notebooks: async function (a) {
       var L = await libs(), out = [], cur = window.__hnqLib().get().currentId;
@@ -7785,15 +7808,63 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
       if (want.some(function (p, i) { return p !== now[i]; })) ed.doc.commit({ kind: 'pages', before: now, after: want });
       return { text: '已加 ' + add.length + ' 頁到「' + clip(f.n.title) + '」，在第 ' + (at + 1) + '～' + (at + add.length) + ' 頁。', at: at + 1, say: '「' + clip(f.n.title) + '」加了 ' + add.length + ' 頁' };
     },
+    /* 搬頁／複製頁。跨筆記本的順序：先把複本存進目的地 → 從存檔重讀確認 → 才移除原頁。
+       哪一步中斷，原頁都還在，最多是兩邊各有一份。 */
+    move_pages: async function (a) {
+      var f = alive(await find(a.notebook)), neu = a.new_title !== undefined, to = a.to_notebook || a.notebook, nm = clip(f.n.title) || '未命名';
+      if (neu && a.to_notebook) throw new Error('to_notebook 和 new_title 只能填一個');
+      if (a.folder !== undefined && !neu) throw new Error('folder 只在用 new_title 建新筆記本時填；整本換資料夾用 update_notebook');
+      if (new Set(a.pages).size !== a.pages.length) throw new Error('pages 裡有重複的頁碼');
+      var g = neu ? null : alive(await find(to)); need(); await use(f.lib);
+      var ed = await openNb(a.notebook), ps = ed.doc.pages;
+      var pick = a.pages.map(function (k) { if (!ps[k - 1]) throw new Error('沒有第 ' + k + ' 頁，這本共 ' + ps.length + ' 頁'); return ps[k - 1]; }), n = pick.length;
+      var ids = new Set(pick.map(function (p) { return p.id; })), pg = '第 ' + a.pages.join('、') + ' 頁';
+
+      if (!neu && to === a.notebook) {   /* 同一本：調順序，或就地複製。一次改動，在筆記裡按復原就回來 */
+        var cut = a.after === undefined ? (a.copy ? Math.max.apply(null, a.pages) : ps.length) : Math.min(a.after, ps.length), put1 = a.copy ? pick.map(clone) : pick;
+        var keep = function (p) { return a.copy || !ids.has(p.id); }, head = ps.slice(0, cut).filter(keep), want = head.concat(put1, ps.slice(cut).filter(keep));
+        if (a.copy) await carry(pick.map(function (p, i) { return [p.id, put1[i].id]; }), to, to);
+        if (want.some(function (p, i) { return p !== ps[i]; })) { ed.doc.commit({ kind: 'pages', before: ps, after: want }); if (!(await saved())) throw new Error('頁面順序改了，但還沒存好，請使用者看一下平板'); }
+        return { text: '「' + nm + '」原本的' + pg + (a.copy ? '複製了一份，在' : '現在是') + span(head.length, n) + '。', say: '「' + nm + '」已' + (a.copy ? '複製 ' + n + ' 頁' : '調整頁面順序') };
+      }
+
+      var cp = pick.map(clone), at = 0, title = '';
+      if (neu) {
+        title = clip(a.new_title); if (!title) throw new Error('名稱不能空白');
+        var fd = a.folder === undefined ? null : clip(a.folder, 20), sid = fd === null ? f.n.subjectId : fd ? folderId(fd) : null;
+        await window.__hnqNewNb({ title: title, subjectId: sid, pages: cp }); to = window.__hnqLib().get().currentId;
+        if (!to || to === a.notebook) throw new Error('建立新筆記本失敗，原本的頁沒有動');
+      } else {
+        title = clip(g.n.title) || '未命名'; await use(g.lib); var e2 = await openNb(to), old = e2.doc.pages; at = a.after === undefined ? old.length : Math.min(a.after, old.length);
+        e2.doc.commit({ kind: 'pages', before: old, after: old.slice(0, at).concat(cp, old.slice(at)) });
+      }
+      await carry(pick.map(function (p, i) { return [p.id, cp[i].id]; }), a.notebook, to);
+      if (!(await saved())) throw new Error('存進「' + title + '」失敗。原本的頁都還在，沒有動；「' + title + '」可能多出幾頁');
+      need(); await use(f.lib); ed = await openNb(a.notebook);
+      if (!(await onDisk(to, cp))) throw new Error('「' + title + '」裡的頁核對不過。原本的頁都還在，沒有動；「' + title + '」可能多出幾頁');
+      var where = '「' + title + '」' + span(at, n) + '（編號 ' + to + '）', back = ' 要復原：從那本把' + span(at, n) + '搬回 ' + a.notebook + '。';
+      if (a.copy) return { text: '已把「' + nm + '」' + pg + '複製到' + where + '。', say: '已複製 ' + n + ' 頁到「' + title + '」' };
+
+      var now = ed.doc.pages;
+      if (pick.some(function (p) { var q = now.find(function (x) { return x.id === p.id; }); return !q || !same(p, q); })) throw new Error('搬到一半原本的頁又被改過，所以沒有移除；現在兩本都有，請使用者看一下');
+      if (now.length === n) {   /* 整本都搬走：原本那本整本進垃圾桶，頁面都還在裡面 */
+        try { await OP.trash_notebook({ notebook: a.notebook }); } catch (e) { return { text: '頁面已在' + where + '。原本那本沒有丟掉（' + e.message + '），所以兩邊都有。' }; }
+        return { text: '已把「' + nm + '」全部 ' + n + ' 頁搬到' + where + '。原本那本已空，移到垃圾桶，30 天內可還原。', say: '「' + nm + '」整本搬進「' + title + '」' };
+      }
+      ed.doc.commit({ kind: 'pages', before: now, after: now.filter(function (p) { return !ids.has(p.id); }) });
+      if (!(await saved())) throw new Error('頁面已在' + where + '，但原本那本還沒存好，可能兩邊都有，請使用者看一下平板');
+      return { text: '已把「' + nm + '」' + pg + '搬到' + where + '，手寫一起過去。' + back, say: '已搬 ' + n + ' 頁到「' + title + '」' };
+    },
     remove_pages: async function (a) {
       var f = alive(await find(a.notebook)); need(); await use(f.lib); var ed = await openNb(a.notebook), ps = ed.doc.pages, S = new Set(a.pages);
       a.pages.forEach(function (k) { if (!ps[k - 1]) throw new Error('沒有第 ' + k + ' 頁，這本共 ' + ps.length + ' 頁'); });
       if (S.size >= ps.length) throw new Error('不能移除全部頁面，要整本丟掉請用 trash_notebook');
       /* 先另存一本再移除：中途失敗最多是多一本，不會少頁 */
       var ids = new Set(ps.filter(function (p, i) { return S.has(i + 1); }).map(function (p) { return p.id; })), t = clip(f.n.title, 45) + '（移除的頁）';
-      await window.__hnqNewNb({ title: t, subjectId: f.n.subjectId, pages: ps.filter(function (p) { return ids.has(p.id); }).map(clone) });
-      var l = window.__hnqLib().get(), bk = l.currentId; if (!bk || bk === a.notebook || l.status === 'error' || ((await window.__hnqLoadNb(bk)) || []).length !== ids.size) throw new Error('備份移除的頁失敗，沒有動原本的筆記');
-      ed = await openNb(a.notebook); patch(bk, { trashedAt: new Date() });
+      var bak = ps.filter(function (p) { return ids.has(p.id); }).map(clone); await window.__hnqNewNb({ title: t, subjectId: f.n.subjectId, pages: bak });
+      var bk = window.__hnqLib().get().currentId, ok = bk && bk !== a.notebook && await saved(); ed = await openNb(a.notebook);
+      if (!ok || !(await onDisk(bk, bak))) throw new Error('備份移除的頁失敗，沒有動原本的筆記');
+      patch(bk, { trashedAt: new Date() });
       var now = ed.doc.pages; ed.doc.commit({ kind: 'pages', before: now, after: now.filter(function (p) { return !ids.has(p.id); }) });
       return { text: '已從「' + clip(f.n.title) + '」移除 ' + ids.size + ' 頁，另存在垃圾桶的「' + t + '」，30 天內可還原（編號 ' + bk + '）。', say: '「' + clip(f.n.title) + '」移除 ' + ids.size + ' 頁，垃圾桶可還原' };
     },
@@ -7816,7 +7887,7 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
       return { text: '「' + clip(x.l.title) + '」' + (e < t.length ? '（還有後面，下次 from=' + e + '）' : '') + '\n' + t.slice(s, e) };
     }
   };
-  var FILES = { open_notebook: 1, add_pages: 1, remove_pages: 1 };   /* 一定要在檔案頁才做；還沒在就先不認領，等使用者回到檔案頁 */
+  var FILES = { open_notebook: 1, add_pages: 1, move_pages: 1, remove_pages: 1 };   /* 一定要在檔案頁才做；還沒在就先不認領，等使用者回到檔案頁 */
   var doJob = async function (j) {
     if (!OP[j.op] || (FILES[j.op] && !filesOn())) return;
     if (!(await api('/inbox/claim', { id: j.id, dev: dev() })).ok) return;
