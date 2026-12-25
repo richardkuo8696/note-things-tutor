@@ -108,7 +108,7 @@
       st.textContent = `#btToast{display:none!important}
 #ntTell{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top,0px));translate:-50% 0;z-index:2147483100;display:flex;align-items:center;gap:10px;box-sizing:border-box;max-width:min(560px,calc(100vw - 32px));padding:10px 16px;border-radius:20px;
 background:var(--gdG,var(--pane,#fff));color:var(--gdInk,var(--ink,#1d1d1f));box-shadow:var(--gdGs,0 10px 30px -12px rgba(0,0,0,.4),0 0 0 .75px rgba(127,127,127,.28));-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
-font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pretty;opacity:0;scale:.96;visibility:hidden;transform:translateY(-10px);transition:opacity .22s ease,scale .3s cubic-bezier(.2,.9,.3,1.1),transform .3s cubic-bezier(.2,.9,.3,1.1),visibility 0s linear .3s}
+font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pretty;opacity:0;scale:.96;visibility:hidden;transform:translateY(-10px);transition:opacity .22s ease,scale .55s cubic-bezier(.28,.4,.1,1),transform .55s cubic-bezier(.28,.4,.1,1),visibility 0s linear .3s}
 #ntTell.on{opacity:1;scale:1;visibility:visible;transform:none;transition-delay:0s}#ntTell.lo{top:max(70px,calc(env(safe-area-inset-top,0px) + 70px))}
 #ntTell svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--gdLn,var(--accent,#a87b29));stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #ntTell button{all:unset;box-sizing:border-box;flex:none;min-height:36px;display:grid;place-items:center;padding:0 14px;border-radius:18px;background:var(--gdM,var(--ink,#1d1d1f));color:var(--gdOn,var(--pane,#fff));font:600 13.5px/1 inherit;font-family:inherit;white-space:nowrap;cursor:pointer}
