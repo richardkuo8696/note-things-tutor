@@ -166,15 +166,29 @@ window.LINE_PAGE="learn";
   const set = (e, k, v) => v == null ? e.style.removeProperty(k) : e.style.setProperty(k, v, 'important');
   const POSE = ['scale', 'translate', 'transform'], pose = new WeakMap();   /* 打開時的位置和大小：收的時候 class 已經拿掉，樣式會先變，要照打開的樣子收 */
   function tidy(J, gone) {
-    const { el } = J; if (live.get(el) !== J) return; live.delete(el); clearTimeout(J.tm); J.fog && J.fog.end(); set(el, 'transition', 'none');
-    set(el, 'visibility', gone && !J.stay ? 'hidden' : null); ['will-change', 'pointer-events', 'opacity', ...POSE].forEach(k => set(el, k, null)); void el.offsetWidth; set(el, 'transition', null);
+    const { el } = J; if (live.get(el) !== J) return; live.delete(el); clearTimeout(J.tm); clearTimeout(J.gt); J.fog && J.fog.end(); set(el, 'transition', 'none'); J.free && J.free();
+    set(el, 'visibility', gone && !J.stay ? 'hidden' : null); ['will-change', 'pointer-events', 'opacity', ...POSE].forEach(k => set(el, k, null)); if (J.glass) blur(el, null); if (gone && J.glass) set(el, 'background-color', null); void el.offsetWidth;
+    if (gone || !J.glass) return set(el, 'transition', null);
+    set(el, 'transition', 'background-color .36s ease'); set(el, 'background-color', null); el.__ntGl = setTimeout(() => { if (!live.has(el)) set(el, 'transition', null); }, 400);
   }
+  /* 玻璃面板動的時候先用實色的底，停下來才慢慢變透。背後的模糊只要面板在動，每一格都要整塊重算，是「⋯」選單掉格的原因 */
+  const blur = (el, v) => ['backdrop-filter', '-webkit-backdrop-filter'].forEach(k => set(el, k, v));
+  const glassy = cs => { const b = cs.backdropFilter || cs.webkitBackdropFilter; return !!b && b !== 'none'; };
   /* 柔邊：每個頁面兩張小圖輪流用，放在 html 底下（放 body 會被「檔案頁打開時藏掉其他東西」一起藏）。平常透明度幾乎是 0、不佔畫面更新 */
   const M = 192, BOX = 122, pool = [];
   function paint(c, col, sig, R) {
     const key = col + sig + '/' + R; if (c.__k === key) return; c.__k = key; const g = c.getContext('2d'), p = (M - BOX) / 2; g.clearRect(0, 0, M, M);
     g.shadowColor = col; g.shadowBlur = sig * 2; g.shadowOffsetX = M * 2; g.fillStyle = '#000'; g.beginPath(); const x = p - M * 2, e = x + BOX, f = p + BOX;   /* 形狀畫在畫布外面，只留它的柔邊影子：Safari 不認得 ctx.filter */
     g.moveTo(x + R, p); g.arcTo(e, p, e, f, R); g.arcTo(e, f, x, f, R); g.arcTo(x, f, x, p, R); g.arcTo(x, p, e, p, R); g.closePath(); g.fill();
+    /* 中間挖淡一半：整片實色的話，內容會先露出來、變一片白、再出現，像閃一下。挖到一半剛好讓內容從頭到尾只會越來越清楚 */
+    const d = Math.min(sig * 1.6 + 4, BOX * .3); g.save(); g.globalCompositeOperation = 'destination-out'; g.shadowColor = 'rgba(0,0,0,.5)'; g.beginPath(); g.rect(x + d, p + d, BOX - d * 2, BOX - d * 2); g.fill(); g.restore();
+  }
+  /* WebKit（iPad）把面板縮小時，裡面 position:sticky 的東西會照縮小後的高度算，「生成」鍵會壓到上面幾列。動的時候先換成一樣位置的 relative，停下來還原 */
+  const WK = /AppleWebKit/.test(navigator.userAgent) && !/Chrom|Android/.test(navigator.userAgent);
+  function pin(el) {
+    const L = [...el.querySelectorAll('*')].filter(e => /sticky/.test(getComputedStyle(e).position)), A = L.map(e => e.getBoundingClientRect().top); if (!L.length) return null;
+    L.forEach(e => { set(e, 'position', 'relative'); set(e, 'top', '0px'); set(e, 'bottom', 'auto'); }); const B = L.map(e => e.getBoundingClientRect().top); L.forEach((e, i) => { set(e, 'top', (A[i] - B[i]).toFixed(1) + 'px'); });
+    return () => L.forEach(e => ['position', 'top', 'bottom'].forEach(k => set(e, k, null)));
   }
   function warm() { while (pool.length < 2) { const c = D.createElement('canvas'); c.width = c.height = M; c.setAttribute('aria-hidden', 'true'); c.dataset.nqGhost = '1'; c.className = 'ntMist';
     c.style.cssText = `position:fixed!important;left:0!important;top:0!important;width:${M}px!important;height:${M}px!important;margin:0!important;border:0!important;background:none!important;pointer-events:none!important;z-index:2147483000;transform-origin:0 0!important;transition:none!important;opacity:.001;will-change:transform,opacity;contain:strict`; D.documentElement.append(c); pool.push(c); paint(c, 'rgb(255,255,255)', 8, 12); } }
@@ -207,12 +221,12 @@ window.LINE_PAGE="learn";
     const [tx, ty = '0px'] = P[1] === 'none' ? ['0px'] : P[1].split(' '), sc = P[0] === 'none' ? '1' : P[0];   /* 加在面板自己的位置上，置中的視窗不會跑掉 */
     const at = [['1', `${tx} ${ty}`, sc], ['0', `calc(${tx} + ${x.toFixed(1)}px) calc(${ty} + ${y.toFixed(1)}px)`, sc.split(' ').map(v => v * s0).join(' ')]], put = s => ['opacity', 'translate', 'scale'].forEach((k, i) => set(el, k, at[s][i])), see = p => sm(.02, .34, p);
     /* 用寫在元素上的 transition，不用動畫：樣式表裡標 !important 的位置、透明度會壓過動畫，壓不過 transition */
-    const J = { el, out, stay: o.stay, quick: out && last && performance.now() - last.t < 900 && el.contains(last.b) && !/關閉|取消|完成/.test((last.b.ariaLabel || '') + last.b.textContent), fog: soft(p => { const k = s0 + (1 - s0) * p; return { x: ax + (cx - ax) * k + dx * (1 - p), y: ay + (cy - ay) * k + dy * (1 - p), w: r.width * k, h: r.height * k }; }, tone(el, cs)) }; let ok; live.set(el, J); set(el, 'will-change', 'opacity, transform');
+    const J = { el, out, stay: o.stay, quick: out && last && performance.now() - last.t < 900 && el.contains(last.b) && !/關閉|取消|完成/.test((last.b.ariaLabel || '') + last.b.textContent), glass: glassy(cs) && (cs.getPropertyValue('--gdPanF').trim() || tone(el, cs)), fog: soft(p => { const k = s0 + (1 - s0) * p; return { x: ax + (cx - ax) * k + dx * (1 - p), y: ay + (cy - ay) * k + dy * (1 - p), w: r.width * k, h: r.height * k }; }, tone(el, cs)) }; J.free = WK && pin(el); let ok; live.set(el, J); clearTimeout(el.__ntGl); if (J.glass && !out) { blur(el, 'none'); set(el, 'background-color', J.glass); } set(el, 'will-change', 'opacity, transform');
     J.run = () => {
       const now = performance.now(), dir = J.out, g = dir ? 0 : 1, K = SPR[dir ? (J.quick ? 2 : 1) : 0], u = J.S ? Math.min((now - J.t0) / 1000, J.S.T / 1000) : 0, S = J.S ? spring(J.S.at(u), J.S.vel(u), g, K) : spring(1 - g, 0, g, K), t = S.T; if (J.S) { const v = clamp(S.at(0), -.05, 1.05); set(el, 'transition', 'none'); set(el, 'opacity', see(v)); set(el, 'translate', `calc(${tx} + ${(x * (1 - v)).toFixed(2)}px) calc(${ty} + ${(y * (1 - v)).toFixed(2)}px)`); set(el, 'scale', sc.split(' ').map(q => q * (s0 + (1 - s0) * v)).join(' ')); void el.offsetWidth; }   /* 打斷：先釘在當下的樣子。直接改方向的話，瀏覽器會自作主張把時間縮短，速度就接不起來 */
-      J.S = S; J.t0 = now; if (!dir) pace();
+      J.S = S; J.t0 = now;
       const p = new Promise(q => { ok = q; }), done = ok, n = J.n = (J.n || 0) + 1; J.api = { finished: p, effect: { getComputedTiming: () => ({ endTime: t + 160 }) } }; set(el, 'pointer-events', dir ? 'none' : null);
-      const mv = curve(S, v => v, g); set(el, 'transition', `opacity ${t}ms ${curve(S, see, g)},translate ${t}ms ${mv},scale ${t}ms ${mv}`); put(dir ? 1 : 0); J.fog.run(S);
+      const mv = curve(S, v => v, g); set(el, 'transition', `opacity ${t}ms ${curve(S, see, g)},translate ${t}ms ${mv},scale ${t}ms ${mv}${J.glass ? ',background-color .12s linear' : ''}`); put(dir ? 1 : 0); if (J.glass) { set(el, 'background-color', J.glass); if (out) J.gt ||= setTimeout(() => live.get(el) === J && blur(el, 'none'), 130); } J.fog.run(S);
       const end = () => { if (live.get(el) !== J || J.n !== n) return; tidy(J, dir); done(); }; clearTimeout(J.tm); J.tm = setTimeout(end, t + 160);   /* 保險：分頁在背景時 transition 不會走 */
       Promise.all(el.getAnimations().filter(q => q.transitionProperty).map(q => q.finished)).then(end, () => {});
     };
@@ -247,14 +261,7 @@ window.LINE_PAGE="learn";
   }
   addEventListener('pointerdown', note, { capture: true, passive: true });
   const Q0 = spring(0, 0, 1, [.42, 1]);
-  /* 玻璃（app/gold.js 的 backdrop-filter）在面板動的時候每一格都要重新模糊。平板跟不上就自己退回實色（html.ntNoGl），記在這台裝置上：
-     連續三次打開裡有兩次，中間那幾格一半以上超過 26 毫秒才算；開頭 120 毫秒不算，那是程式在排版。 */
-  const slow = []; let gl = true; try { if (localStorage.getItem('nt_nogl') === '1') { gl = false; D.documentElement.classList.add('ntNoGl'); } } catch (e) {}
-  function pace() {
-    if (!gl || pace.on) return; pace.on = 1; const L = [], t0 = performance.now(); let l = 0; const q = t => { if (t - t0 > 120) { if (l) L.push(t - l); l = t; } if (t - t0 < 480) return requestAnimationFrame(q);
-      pace.on = 0; if (L.length < 3 || D.hidden) return; slow.push(L.sort((a, b) => a - b)[L.length >> 1] > 26); if (slow.length > 3) slow.shift(); if (slow.filter(Boolean).length > 1) { gl = false; setTimeout(() => { D.documentElement.classList.add('ntNoGl'); try { localStorage.setItem('nt_nogl', '1'); } catch (e) {} }, 500); } }; requestAnimationFrame(q);
-  }
-  window.__ntFluid = { ease: { duration: Q0.T, easing: curve(Q0, v => v, 1) }, bye, calm, open: (el, o = {}) => start(el, false, o), close: (el, o = {}) => start(el, true, o), has: el => live.has(el) || mine.has(el), busy: el => live.has(el), in: e => { for (const k of live.keys()) if (k !== e && k.contains(e)) return true; return false; }, stop: el => { const J = live.get(el); J && tidy(J); } };
+  window.__ntFluid = { ease: { duration: Q0.T, easing: curve(Q0, v => v, 1) }, bye, calm, open: (el, o = {}) => start(el, false, o), close: (el, o = {}) => start(el, true, o), has: el => live.has(el) || mine.has(el), busy: el => live.has(el), moving: () => live.size > 0, in: e => { for (const k of live.keys()) if (k !== e && k.contains(e)) return true; return false; }, stop: el => { const J = live.get(el); J && tidy(J); } };
 })();
 
 /* 白金／黑金（12/22 Richard：白底配金色、黑金；學習和筆記要同一套，不要死白，要有漸層和一點暗的地方）

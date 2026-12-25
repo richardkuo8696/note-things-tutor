@@ -1269,7 +1269,10 @@ ${ans}`;
     inp.addEventListener("input", filt); inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); if (none.hidden && inp.value.trim()) { const f = bd.querySelector(":scope > section:not([hidden])"); f && f.scrollIntoView({ behavior: "smooth", block: "start" }); } else toAI(); } });
     ab.onclick = toAI; none.addEventListener("click", (e) => { if (e.target.closest("button")) toAI(); }); };
   /* 設定一打開就加上（不等輪詢，寫字中也不會被延後）；輪詢只當備援 */
-  window.__nqSettingsUI = [setQ]; { let t = 0; new MutationObserver(() => { if (t) return; t = requestAnimationFrame(() => { t = 0; for (const f of window.__nqSettingsUI) try { f(); } catch (e) { console.warn(e); } }); }).observe(document.body, { childList: true, subtree: true }); }
+  window.__nqSettingsUI = [setQ]; { let t = 0; const all = () => { for (const f of window.__nqSettingsUI) try { f(); } catch (e) { console.warn(e); } };
+    /* 面板剛放進頁面就馬上加（還沒排版）。以前等到下一格，整塊面板要排兩次版，第一次打開特別卡 */
+    const sheet = (n) => n.nodeType === 1 && (/_sheet_/.test(n.className) || (n.firstElementChild && n.querySelector(':is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11)')));
+    new MutationObserver((ms) => { if (ms.some((m) => { for (const n of m.addedNodes) if (sheet(n)) return true; return false; })) return all(); if (t) return; t = requestAnimationFrame(() => { t = 0; all(); }); }).observe(document.body, { childList: true, subtree: true }); }
   setInterval(setQ, 400);
   const CHIPS = [["解這一頁", () => fillAsk("", true)], ["檢查我寫的", () => fillAsk("幫我檢查這一頁我寫的過程，指出哪一步錯、為什麼，先不要直接給答案。", true)],
     ["出 3 題類似題", () => tutorQuestions(3)], ["用動畫講觀念", () => fillAsk("用最直觀的方式講解這一頁題目背後的觀念，並做成動畫。", true)], ["給我提示就好", () => fillAsk("這一題給我一個提示就好，不要給答案。", true)],
