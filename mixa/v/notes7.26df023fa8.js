@@ -108,11 +108,11 @@
   const GL = `background:var(--gl)!important;-webkit-backdrop-filter:var(--ntBl,blur(18px) saturate(1.7))!important;backdrop-filter:var(--ntBl,blur(18px) saturate(1.7))!important;border:1px solid var(--glE)!important;box-shadow:var(--glS)!important;color:var(--lnI)!important`;
   css.textContent = `
   html.lnN{--lnH:68px;--lnT:10px;--lnI:var(--v5ink,#1b1b1b);--lnA:var(--v5g2,#e5533d);
-    --gl:linear-gradient(180deg,rgba(255,255,255,.66),rgba(255,255,255,.36) 55%,rgba(255,255,255,.5));--glE:rgba(255,255,255,.7);--glS:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -10px 16px -12px rgba(255,255,255,.7),0 0 0 .5px rgba(0,0,0,.07),0 10px 26px -10px rgba(0,0,0,.24);
+    --gl:linear-gradient(180deg,rgba(255,255,255,.66),rgba(255,255,255,.36) 55%,rgba(255,255,255,.5));--glE:rgba(255,255,255,.5);--glS:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -10px 16px -12px rgba(255,255,255,.4),0 0 0 .5px rgba(0,0,0,.07),0 10px 26px -10px rgba(0,0,0,.24);
     --gp:linear-gradient(180deg,rgba(247,246,243,.86),rgba(238,237,233,.78));--gb:linear-gradient(180deg,rgba(255,255,255,.98),rgba(255,255,255,.62));--gc:rgba(255,255,255,.5)}
   html.lnN.ntSm{--gl:linear-gradient(180deg,rgba(255,255,255,.98),rgba(248,248,247,.95) 55%,rgba(252,252,252,.97))}
-  html.lnN.lnDk{--gl:linear-gradient(180deg,rgba(74,74,80,.8),rgba(40,40,44,.76) 55%,rgba(50,50,55,.78));--glE:rgba(255,255,255,.14);--glS:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -10px 16px -12px rgba(255,255,255,.1),0 0 0 .5px rgba(0,0,0,.5),0 12px 28px -10px rgba(0,0,0,.6);
-    --gp:linear-gradient(180deg,rgba(52,52,57,.88),rgba(32,32,36,.84));--gb:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.1));--gc:rgba(255,255,255,.08)}
+  html.lnN.lnDk{--gl:linear-gradient(180deg,rgba(74,74,80,.8),rgba(40,40,44,.76) 55%,rgba(50,50,55,.78));--glE:rgba(255,255,255,.14);--glS:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -10px 16px -12px rgba(255,255,255,.1),0 0 0 .5px rgba(0,0,0,.5),0 12px 28px -10px rgba(0,0,0,.6);
+    --gp:linear-gradient(180deg,rgba(52,52,57,.88),rgba(32,32,36,.84));--gb:linear-gradient(180deg,rgba(255,255,255,.21),rgba(255,255,255,.1));--gc:rgba(255,255,255,.08)}
   html.lnN.lnDk.ntSm{--gl:linear-gradient(180deg,rgba(74,74,80,.97),rgba(40,40,44,.97) 55%,rgba(50,50,55,.97))}
   /* 白金／黑金：和學習頁同一套（gold.js） */
   html.lnN.gd,html.lnN.gd.ntSm{--gl:var(--gdG)}html.lnN.gd{--lnI:var(--gdInk);--glE:var(--gdE);--glS:var(--gdGs);--gp:linear-gradient(180deg,rgba(253,251,246,.94),rgba(244,240,231,.90));--gb:var(--gdP);--gc:rgba(255,255,255,.62)}
@@ -182,8 +182,8 @@
   html.lnN ${TB} .ib:hover,html.lnN ${TB} .ib[aria-pressed=true]{opacity:1}html.lnN ${TB} .ib:disabled{opacity:.24}
   html.lnN ${TB} button._tool_f8zd9_13[aria-pressed=true] svg{translate:0 -4px}
   html.lnN ${TB} .ib:active{scale:.9}
-  #lnBead{position:absolute;left:0;top:50%;width:46px;height:42px;margin:-21px 0 0 -23px;border-radius:17px;z-index:-1;pointer-events:none;background:var(--gb);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -8px 12px -9px color-mix(in srgb,var(--bc,#000) 45%,transparent),0 0 0 .5px rgba(0,0,0,.08),0 6px 14px -6px color-mix(in srgb,var(--bc,#000) 55%,transparent);transition:translate .42s cubic-bezier(.3,1.25,.45,1),box-shadow .3s,opacity .2s}
-  html.lnDk #lnBead{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 12px -9px color-mix(in srgb,var(--bc,#fff) 70%,transparent),0 6px 14px -6px rgba(0,0,0,.6)}
+  #lnBead{position:absolute;left:0;top:50%;width:46px;height:42px;margin:-21px 0 0 -23px;border-radius:17px;z-index:-1;pointer-events:none;background:var(--gb);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -8px 12px -9px color-mix(in srgb,var(--bc,#000) 45%,transparent),0 0 0 .5px rgba(0,0,0,.08),0 6px 14px -6px color-mix(in srgb,var(--bc,#000) 55%,transparent);transition:translate .42s cubic-bezier(.3,1.25,.45,1),box-shadow .3s,opacity .2s}
+  html.lnDk #lnBead{box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -8px 12px -9px color-mix(in srgb,var(--bc,#fff) 70%,transparent),0 6px 14px -6px rgba(0,0,0,.6)}
   #lnBead svg{position:absolute;left:50%;bottom:4px;width:28px;height:10px;margin-left:-14px;overflow:visible;fill:none;stroke:var(--bc,#1b1b1b);stroke-linecap:round;stroke-linejoin:round}
   #lnBead path.h{stroke:rgba(255,255,255,.75)}
   @media(prefers-reduced-motion:reduce){#lnBead{transition:none}}
@@ -203,7 +203,7 @@
   html.lnN ${PB} > :is([aria-label="符合寬度"],[aria-label="刪除這一頁"],[aria-label="頁面總覽"],[aria-label="匯出 PDF"]){display:none!important}
   #lnMoN{all:unset;box-sizing:border-box;width:40px;height:40px;display:grid;place-items:center;border-radius:14px;cursor:pointer;color:var(--lnI);opacity:.72;-webkit-tap-highlight-color:transparent}#lnMoN:hover{opacity:1}#lnMoN svg{transition:rotate .3s cubic-bezier(.2,.8,.2,1)}html.lnO #lnMoN svg{rotate:90deg}
   #lnMoN:focus-visible{outline:2px solid var(--lnA);outline-offset:-2px}
-  html.lnN #nqAI{background:radial-gradient(90% 70% at 35% 12%,rgba(255,255,255,.42),rgba(255,255,255,0) 60%),linear-gradient(180deg,rgba(48,48,52,.92),rgba(18,18,20,.94))!important;color:#fff!important;border:1px solid rgba(255,255,255,.2)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 22px -8px rgba(0,0,0,.5)!important;transition:opacity .25s ease,scale .2s!important}html.lnN #nqAI svg{color:inherit!important;stroke:currentColor!important}
+  html.lnN #nqAI{background:radial-gradient(90% 70% at 35% 12%,rgba(255,255,255,.27),rgba(255,255,255,0) 60%),linear-gradient(180deg,rgba(48,48,52,.92),rgba(18,18,20,.94))!important;color:#fff!important;border:1px solid rgba(255,255,255,.2)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 10px 22px -8px rgba(0,0,0,.5)!important;transition:opacity .25s ease,scale .2s!important}html.lnN #nqAI svg{color:inherit!important;stroke:currentColor!important}
   html.lnN:not(.gd) #nqAI{background:linear-gradient(180deg,var(--v5g1),var(--v5g2))!important;color:var(--v5on)!important}   /* 紙本、深夜藍、黑板、自訂：跟著那個風格的強調色，不要一顆黑的 */
   /* 送出第一句：建議卡原地讓給對話，以前會先被頂上去再縮掉 */
   html.lnN ._dock_l4mik_1:has(>._thread_l4mik_27) #nqWelcome{display:none!important}
@@ -480,7 +480,7 @@
   ${F} :is(.nfBtn,.nfMini):active,html.gd :is(#v5Add,#v5Gear):active{transform:none;scale:.95}
   html.gd #v5Pop#v5Pop{background:var(--gdPan);border:0;border-radius:24px;padding:8px;box-shadow:var(--gdPanS)}html.gd #v5Pop button{min-height:48px;border-radius:16px;font-size:15px;color:var(--gdInk)}html.gd #v5Pop button:hover{background:var(--gdF)}html.gd #v5Pop svg{color:var(--gdLn)}
   /* 左邊資料夾 */
-  ${F} :is(#nfFolders,main){border-radius:26px;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 .75px var(--gdFl)}html.gd.gdK #ntFiles#ntFiles :is(#nfFolders,main){box-shadow:inset 0 1px 0 rgba(255,234,190,.08),0 0 0 .75px var(--gdFl)}
+  ${F} :is(#nfFolders,main){border-radius:26px;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 0 .75px var(--gdFl)}html.gd.gdK #ntFiles#ntFiles :is(#nfFolders,main){box-shadow:inset 0 1px 0 rgba(255,234,190,.08),0 0 0 .75px var(--gdFl)}
   ${F} #nfSel{border-radius:16px;background:var(--gdP);box-shadow:var(--gdPs)}
   ${F} #nfSel::after{content:"";position:absolute;left:0;top:50%;width:3px;height:20px;margin-top:-10px;border-radius:2px;background:var(--gdM)}
   ${F} #nfFolders button.main{font-weight:500}${F} #nfFolders button{border-radius:16px;margin:0!important;padding-left:14px}${F} #nfFolders button.tr{margin-top:auto!important}${F} #nfFolders button.on{color:var(--gdInk);font-weight:650}${F} #nfFolders button.on i{color:var(--accent)}

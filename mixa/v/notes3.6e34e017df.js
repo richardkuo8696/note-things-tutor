@@ -208,7 +208,7 @@
   if (lensOK && "ResizeObserver" in window) { let lt = 0; new ResizeObserver(() => { clearTimeout(lt); lt = setTimeout(makeLens, 160); }).observe(card); setTimeout(makeLens, 400); }
 
   /* 傳到對話：paper + ink layers of what is on screen become one PNG in this artifact's assets ("send-…png"); Claude in the chat reads it with list_assets / read_asset */
-  const toast = (m) => { const t = $("nqToast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2400); };
+  const toast = (m) => { if (window.__ntHush && __ntHush(m)) return; const t = $("nqToast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 2400); };
   let assets = null;
   setTimeout(async () => { try { window.__nqTutorMcp = window.__nqTutorMcp || await window.claude?.use?.("mcp"); window.__nqTutorLt = window.__nqTutorLt || await window.__nqTutorMcp?.listTools?.(); } catch (e) {} }, 3000);
   (async () => { try { assets = await window.claude?.use?.("assets"); } catch (e) { assets = null; } if (assets) root.classList.add("nq-send"); })();
