@@ -10,6 +10,7 @@ import android.media.AudioFormat;
 import android.media.AudioRecord;
 import android.media.AudioTimestamp;
 import android.media.MediaRecorder;
+import android.media.audiofx.AcousticEchoCanceler;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -157,7 +158,7 @@ public final class NTAec {
     Thread th;
     final Object lk = new Object();
 
-    int mode() { return sp.getInt("mode", 0); }  // 0 完整（AEC3＋神經網路）1 只有 AEC3 2 外殼收音但不處理 3 原版（完全照以前：網頁自己收音、不經過外殼）
+    int mode() { return sp.getInt("mode", 0); }  // 0 完整（AEC3＋神經網路）1 只有 AEC3 2 外殼收音但不處理 3 原版（完全照以前：網頁自己收音、不經過外殼）4 手機內建（VOICE_COMMUNICATION 收音，用手機廠商自己的回音消除，不經過我們的）
 
     void start(JavaScriptReplyProxy reply) {
         // 原版模式：告訴網頁改用原本的收音（aec-shim.js 收到 error 就退回原本的 getUserMedia）
@@ -185,11 +186,16 @@ public final class NTAec {
 
     void loop(JavaScriptReplyProxy reply) {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO);
-        AudioRecord rec = null; Dtln[] dt = {null}; long h = 0, agc = 0;
+        AudioRecord rec = null; AcousticEchoCanceler hwAec = null; Dtln[] dt = {null}; long h = 0, agc = 0;
         try {
             int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
-            rec = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, RATE / 5 * 2));
+            recMode = mode();
+            rec = new AudioRecord(recMode == 4 ? MediaRecorder.AudioSource.VOICE_COMMUNICATION : MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, RATE / 5 * 2));
             if (rec.getState() != AudioRecord.STATE_INITIALIZED) throw new Exception("麥克風開不起來");
+            if (recMode == 4) {
+                hw = "沒有";
+                if (AcousticEchoCanceler.isAvailable()) { hwAec = AcousticEchoCanceler.create(rec.getAudioSessionId()); if (hwAec != null) { hwAec.setEnabled(true); hw = hwAec.getEnabled() ? "已開" : "開不起來"; } }
+            }
             h = nCreate(LEAD, 0);
             agc = nAgcCreate();
             eng = h;
@@ -204,6 +210,7 @@ public final class NTAec {
             running = false;
             eng = 0;
             try { if (rec != null) { rec.stop(); rec.release(); } } catch (Exception e) { }
+            if (hwAec != null) hwAec.release();
             if (h != 0) nDestroy(h);
             if (agc != 0) nAgcDestroy(agc);
             if (dt[0] != null) dt[0].close();
@@ -217,6 +224,8 @@ public final class NTAec {
     // 量測（給畫面上的小字）
     volatile float aecMs, dtMs, totMs, waitMs, loadPct, micDb, outDb, lagMs;
     volatile int sent;
+    volatile boolean clipping;
+    volatile int recMode; volatile String hw = "";
     volatile int net = 256;               // 神經網路大小：預設 256；裝置跑不動自動換 128
     static final float NET_MAX_MS = 5f;   // 每 8 ms 一跳，平均超過 5 ms 就算跑不動
 
@@ -235,6 +244,7 @@ public final class NTAec {
         float[] fullFifo = new float[RATE]; int fW = 0, fR = 0;          // 延後的 AEC3 完整輸出
         for (int i = 0; i < DT_DELAY; i++) fullFifo[fW++] = 0;
         float w = 0; long convSince = -1;
+        int far = 0; float clip = 0, gain = 2f;   // 老師出聲（含 300 ms 尾巴）、爆音比例、老師出聲時的放大倍數
         short[] batch = new short[FRAME * 2]; int bn = 0;
         long lastPaint = 0; double busy = 0, span = 0; long tLoop = System.nanoTime();
         while (running) {
@@ -260,7 +270,7 @@ public final class NTAec {
                 capQ.poll(); short[] in = pcmQ.poll();
                 long t0 = System.nanoTime();
                 waitMs = waitMs * 0.98f + (t0 - c[1]) / 1e6f * 0.02f;
-                int md = mode();
+                int md = recMode == 4 || mode() == 4 ? recMode == 4 ? 4 : 0 : mode();
                 nProcess(h, c[0], in, full, lin, refal);
                 long t1 = System.nanoTime();
                 aecMs = aecMs * 0.98f + (t1 - t0) / 1e6f * 0.02f;
@@ -291,11 +301,28 @@ public final class NTAec {
                     float d = 0;
                     if (md == 0 && dt != null && dtR != dtW) { d = dtFifo[dtR]; dtR = (dtR + 1) % RATE; }
                     w = Math.max(0, Math.min(1, w + step));
-                    float y = md == 2 ? in[i] / 32768f : md == 1 ? full[i] / 32768f : (1 - w) * f + w * d;
+                    float y = md == 2 || md == 4 ? in[i] / 32768f : md == 1 ? full[i] / 32768f : (1 - w) * f + w * d;
                     outS[i] = (short) Math.max(-32768, Math.min(32767, Math.round(y * 32767)));
                     eIn += (double) in[i] * in[i];
                 }
-                if (md != 2) nAgc(agc, outS);
+                // 自動增益只在老師沒出聲時用。老師出聲時它會把清剩的回音當成「很小聲的人」一路放大（模擬約 20 dB），
+                // 網頁就以為有人插話；所以老師出聲時改固定小幅放大，麥克風被大音量灌爆（爆音）時再壓低。
+                double eRef = 0; int top = 0;
+                for (int i = 0; i < FRAME; i++) { eRef += refal[i] * refal[i]; if (Math.abs((int) in[i]) >= 32000) top++; }
+                far = eRef > FRAME * 1.5e-3 * 1.5e-3 ? 30 : Math.max(0, far - 1);
+                clip += 0.01f * ((top >= 3 ? 1 : 0) - clip);
+                clipping = clip > 0.03f;
+                if (md == 4 || md == 2) { }
+                else if (far > 0) {
+                    float to = clipping ? 0.5f : 2f;   // −6 dB／＋6 dB
+                    for (int i = 0; i < FRAME; i++) { gain += (to - gain) * 0.01f; outS[i] = (short) Math.max(-32768, Math.min(32767, Math.round(outS[i] * gain))); }
+                } else {
+                    double a0 = 1, a1 = 1;
+                    for (int i = 0; i < FRAME; i++) a0 += (double) outS[i] * outS[i];
+                    nAgc(agc, outS);
+                    for (int i = 0; i < FRAME; i++) a1 += (double) outS[i] * outS[i];
+                    if (a0 > FRAME * 900.0) gain = (float) Math.max(0.5, Math.min(8, Math.sqrt(a1 / a0)));  // 記住目前放大多少，老師一出聲從這裡接過去，不會突然跳一下
+                }
                 for (int i = 0; i < FRAME; i++) eOut += (double) outS[i] * outS[i];
                 micDb = (float) (10 * Math.log10(eIn / FRAME + 1) - 90.3);
                 outDb = (float) (10 * Math.log10(eOut / FRAME + 1) - 90.3);
@@ -343,18 +370,20 @@ public final class NTAec {
                 FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
                 lp.bottomMargin = dp(90);
                 ((FrameLayout) act.findViewById(android.R.id.content)).addView(badge, lp);
-                badge.setOnClickListener(v -> { sp.edit().putInt("mode", (mode() + 1) % 4).apply(); paint(); });
+                badge.setOnClickListener(v -> { sp.edit().putInt("mode", (mode() + 1) % 5).apply(); paint(); });
                 badge.setOnLongClickListener(v -> { sp.edit().putBoolean("mini", !sp.getBoolean("mini", false)).apply(); paint(); return true; });
             }
             badge.bringToFront();
-            String[] M = {"完整（AEC3＋神經網路）", "只有 AEC3", "不處理（原始聲音）", "原版（跟以前完全一樣）"};
+            String[] M = {"完整（AEC3＋神經網路）", "只有 AEC3", "不處理（原始聲音）", "原版（跟以前完全一樣）", "手機內建"};
             String s;
             if (!why.isEmpty() && !running) s = "回音消除不能用：" + why;
             else if (mode() == 3) s = "回音消除・原版（跟以前完全一樣）\n點一下換回回音消除・重新按語音鍵後生效";
+            else if (running && (mode() == 4) != (recMode == 4)) s = "回音消除・" + M[mode()] + "\n重新按語音鍵後生效（點一下換）";
+            else if (running && recMode == 4 && !sp.getBoolean("mini", false)) s = String.format(Locale.TAIWAN, "回音消除・手機內建（%s）（點一下換）\n麥克風 %.0f dB", hw, micDb);
             else if (!running) s = "回音消除・" + M[mode()] + "・還沒開麥克風（點一下換模式）";
             else if (sp.getBoolean("mini", false)) s = "回音消除・" + M[mode()];
-            else s = String.format(Locale.TAIWAN, "回音消除・%s（點一下換）\n每 10 ms 處理 %.2f ms（AEC3 %.2f＋神經網路%d %.2f），佔一核 %.0f%%\n回音延遲 %s・等參考 %.0f ms・麥克風 %.0f dB → 送出 %.0f dB",
-                    M[mode()], totMs, aecMs, net, dtMs, loadPct, lagMs < 0 ? "估算中" : String.format(Locale.TAIWAN, "%.0f ms", lagMs - LEAD / 16f), waitMs, micDb, outDb);
+            else s = String.format(Locale.TAIWAN, "回音消除・%s（點一下換）\n每 10 ms 處理 %.2f ms（AEC3 %.2f＋神經網路%d %.2f），佔一核 %.0f%%\n回音延遲 %s・等參考 %.0f ms・麥克風 %.0f dB%s → 送出 %.0f dB",
+                    M[mode()], totMs, aecMs, net, dtMs, loadPct, lagMs < 0 ? "估算中" : String.format(Locale.TAIWAN, "%.0f ms", lagMs - LEAD / 16f), waitMs, micDb, clipping ? "（爆音）" : "", outDb);
             badge.setText(s);
         } catch (Exception e) { }
     }
