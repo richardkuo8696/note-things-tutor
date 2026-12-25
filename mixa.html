@@ -279,7 +279,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1225.0124）
+/* Note Things Beta：三段式語音轉接層（build 1225.0208）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -20493,7 +20493,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   const ensureLayer = () => { if (layer && layer.isConnected) return layer; layer = document.createElement('div'); layer.id = 'ntSkin'; layer.setAttribute('aria-hidden', 'true'); layer.innerHTML = '<b></b><i></i>'; B.prepend(layer); return layer; };
 
   function apply(P) {
-    P0 = P; const sk = P && SK[P.id];
+    P0 = P; const X = window.__ntLooks, lk = P && X && X.has(P.id) ? X.LK[P.id] : null; if (lk && !SK[P.id].lk) SK[P.id] = { bg: () => X.back(P.id), lk: 1, ln: lk.ln, card: Object.assign({}, lk.card, { tex: lk.card.tex && SK[P.id].card.tex }) };   /* 深夜藍、黑板、紙本：外觀在 app/looks.js */ const sk = P && SK[P.id];
     if (!sk) { delete H.dataset.ntskin; cur = null; stage(); return; }
     cur = P.id; H.dataset.ntskin = P.id;
     const L = ensureLayer(), R = H.style;
@@ -20504,7 +20504,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     R.setProperty('--skink', P.ink || (P.dark ? '#eee' : '#222'));
     R.setProperty('--skmut', P.mut || (P.dark ? '#aaa' : '#666'));
     R.setProperty('--skr2', Math.max(4, Math.min(22, sk.card.r + 4)) + 'px');
-    const fx = L.querySelector('i'); const want = sk.fx || ''; if (fx.dataset.k !== want) { fx.dataset.k = want; fx.innerHTML = FX[want] || ''; }
+    const fx = L.querySelector('i'); const want = sk.fx || ''; if (sk.lk) { if (fx.dataset.k !== 'lk' + cur) { fx.dataset.k = 'lk' + cur; fx.replaceChildren(X.flow(cur)); } } else if (fx.dataset.k !== want) { fx.dataset.k = want; fx.innerHTML = FX[want] || ''; }
     stage();
   }
 
@@ -20513,7 +20513,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     const k = sk.card, f = s => dk ? preAll(s, c) : s;
     const tex = k.tex && !dk ? ',' + k.tex : '';
     return 'html.u2t .panel{background:' + f(k.bg) + tex + '!important;border:' + f(k.bd) + '!important;border-radius:' + k.r + 'px!important;box-shadow:' + (k.sh === 'none' ? 'none' : f(k.sh)) + '!important}' +
-      'html.u2t .panel .cap{background:transparent!important;top:-25px!important;left:6px!important;padding:0!important}';
+      'html.u2t .panel .cap{background:transparent!important;top:-25px!important;left:6px!important;padding:0!important}' + (sk.lk ? 'html.u2t.u2t #title:after{background:' + f(sk.ln) + '!important}' : '');
   };
   function stage() {
     const sk = cur && SK[cur];

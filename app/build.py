@@ -42,11 +42,18 @@ MERGEL = '<script id="ntMergeL">\n%s\n</script>' % R('app/merge-learn.js')
 GLOW = '<script id="ntLineGlow">\n%s\n</script>' % R('app/line-glow.js')
 # 白金／黑金配色（gold.js）外框、學習、筆記三頁共用；LINE_PAGE 告訴它在哪一頁。筆記頁介面在 notes-ui.js
 # 手機外觀：色票取自外框，只有一份
-_sh = R('v5/shell.html')
+def lookpal(s):   # 三種外觀各自的點綴色（12/25：不要都用金色）；其餘在 app/looks.js。外框和手機共用
+    s = rep(s, "paper:{d:'#e7dfcf',s:'#fbf7ee',i:'#2b261f',sub:'#7b705f'}", "paper:{d:'#e3d5b8',s:'#faf3e2',i:'#2a2520',sub:'#6b5c45',a:'#2b5490',on:'#fdf7e8'}", '外觀 紙本')
+    s = rep(s, "midnight:{d:'#0a0f1f',s:'#161d35',i:'#e8ecff',sub:'#9aa6c9'},chalk:{d:'#1b2a22',s:'#26392f',i:'#eef4ec',sub:'#a7bba8'}",
+            "midnight:{d:'#070c1a',s:'#111a34',i:'#e8f2ff',sub:'#9ab0d6',a:'#4fb9ff',on:'#04142a'},chalk:{d:'#1b2a22',s:'#26392f',i:'#f1f5ec',sub:'#b2c4b4',a:'#f2aa9e',on:'#3b1814'}", '外觀 深夜藍 黑板')
+    return rep(s, "g1,g2,on:lum(g2)>.32", "g1,g2,on:b.on||(lum(g2)>.32", '外觀 字色').replace("?'#2a2216':'#ffffff',", "?'#2a2216':'#ffffff'),", 1)
+
+
+_sh = lookpal(R('v5/shell.html'))
 PLOOK = R('app/phone-look.js').replace('/*PALETTE*/', _sh[_sh.index('const STY=['):_sh.index('let P=null;')])
 if 'function palOf' not in PLOOK:
     sys.exit('app/build.py: 手機外觀找不到外框的色票')
-GOLD = lambda page: '<script id="ntGold">window.LINE_PAGE="%s";\n%s\n%s\n</script>' % (page, R('app/hush.js'), R('app/gold.js'))
+GOLD = lambda page: '<script id="ntGold">window.LINE_PAGE="%s";\n%s\n%s\n</script>' % (page, R('app/hush.js') + '\n' + R('app/looks.js'), R('app/gold.js'))
 NOTESUI = '<script id="ntNotesUi">\n%s\n</script>' % (R('app/fluid.js') + '\n' + R('app/notes-ui.js') + '\n' + R('app/files-ui.js'))
 if (LINE + GLOW + GOLD('learn') + NOTESUI).count('</script') != 4:
     sys.exit('app/build.py: 一條線的程式不可含 </script')
@@ -227,6 +234,9 @@ NMATH = ('<style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqF
 NCSS = ('<style id="appNotesCss">h3:has(+#nqpKey),#nqpKey,#nqpKey+small,.row:has(#nqpSave),#nqpKs,h3:has(+#nqpModel),#nqpModel,#nqpQuickL,'
         '#nqpModel+small{display:none!important}</style>')
 n = n.replace('</head>', NCSS + '</head>', 1)
+# 紙張周圍的桌面可以是透明的，露出後面那層流動的光（深夜藍、黑板、紙本，見 notes-ui.js 的 desk()）；其他外觀照舊塗滿
+n = rep(n, 'r.setTransform(1,0,0,1,0,0),r.fillStyle=n,r.fillRect(0,0,this.paper.width,this.paper.height)', 'r.setTransform(1,0,0,1,0,0),n===`transparent`?r.clearRect(0,0,this.paper.width,this.paper.height):(r.fillStyle=n,r.fillRect(0,0,this.paper.width,this.paper.height))', 'app 桌面透明')
+n = rep(n, 'P.fillStyle=this.desk,P.fillRect(0,0,R.paper.width,R.paper.height)', 'this.desk===`transparent`?P.clearRect(0,0,R.paper.width,R.paper.height):(P.fillStyle=this.desk,P.fillRect(0,0,R.paper.width,R.paper.height))', 'app 桌面透明 縮放中')
 n = rep(n, 'function sv(){let e=j(Fe,e=>e.toast);return e?', 'function sv(){let e=j(Fe,e=>e.toast);return e&&!(window.__ntHush&&__ntHush(e.text))?', 'app 提示 筆記核心')
 n = rep(n, 'const toast = (m) => { const t = $("nqToast");', 'const toast = (m) => { if (window.__ntHush && __ntHush(m)) return; const t = $("nqToast");', 'app 提示 筆記')
 n = rep(n, 'function toast(m) { var t = document.getElementById("nqToast");', 'function toast(m) { if (window.__ntHush && __ntHush(m)) return; var t = document.getElementById("nqToast");', 'app 提示 筆記設定')
@@ -323,7 +333,7 @@ j = m.find('<head>') + len('<head>')
 open(os.path.join(ROOT, 'app-phone.html'), 'w', encoding='utf-8').write(root_vars.hold(root_vars.size_media(root_vars.early_keyframes(root_vars.body_has(root_vars.apply(add_tutor(m[:j] + MEDIA + m[j:], 'phone'), root_vars.LEARN))))))
 
 # 外框
-sh = vg['icons'](R('v5/shell.html'))
+sh = lookpal(vg['icons'](R('v5/shell.html')))
 sh = rep(sh, '<title>Note Things（新版介面測試）</title>', '<title>Note Things</title>', 'app 標題')
 sh = rep(sh, "F.T.src='v5-learn.html';", "F.T.src='app-learn.html';", 'app 學習頁')
 sh = rep(sh, "F.N.src='v5-notes.html';", "F.N.src='app-notes.html';", 'app 筆記頁')
