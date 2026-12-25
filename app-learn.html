@@ -24,7 +24,7 @@ const go=()=>{see();new MutationObserver(see).observe(document.body,{childList:t
    介面跟正式版的 WAIT 一樣：start()／end()／on()；什麼時候亮由下面的 tick() 決定。 */
 if ((() => { try { return localStorage.getItem('nt_line') !== '0' && localStorage.getItem('nt_ui2') !== '0'; } catch (e) { return true; } })()) window.__lnGlow = env => {
   'use strict';
-  const HUE = { gold: [226, 164, 52], light: [255, 62, 38], dark: [255, 184, 56], paper: [236, 132, 28], sepia: [214, 116, 36], mint: [0, 200, 158], matcha: [128, 190, 30], ocean: [20, 132, 255], sakura: [255, 84, 142], lavender: [146, 92, 255], nordic: [52, 146, 226], contrast: [255, 62, 38], midnight: [255, 184, 56], chalk: [255, 220, 110], forest: [38, 200, 96], blueprint: [60, 156, 255], aurora: [40, 236, 190], coffee: [230, 130, 40], sunset: [255, 112, 40], neon: [255, 40, 204], oled: [255, 184, 56] };
+  const HUE = { gold: [226, 164, 52], light: [255, 62, 38], dark: [255, 184, 56], paper: [206, 72, 46], sepia: [214, 116, 36], mint: [0, 200, 158], matcha: [128, 190, 30], ocean: [20, 132, 255], sakura: [255, 84, 142], lavender: [146, 92, 255], nordic: [52, 146, 226], contrast: [255, 62, 38], midnight: [64, 178, 255], chalk: [255, 158, 142], forest: [38, 200, 96], blueprint: [60, 156, 255], aurora: [40, 236, 190], coffee: [230, 130, 40], sunset: [255, 112, 40], neon: [255, 40, 204], oled: [255, 184, 56] };
   const VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
   const FS = `precision highp float;
 uniform vec2 R;uniform float S,T,F,A,LY,D,B;uniform vec3 H;uniform vec3 M;uniform vec3 K[4];
@@ -2308,7 +2308,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   /* App 外殼有原生雲端硬碟授權（NTAuth.drive，Android AuthorizationClient）就用它拿權杖（12/20 Richard：App 裡也要用自己的雲端硬碟）。
      平板正式版的學習頁在 iframe 裡，外殼的物件和回呼都在最上層頁面。沒有的舊版 APK 才算「App 裡不能用」。 */
   const NAT = (() => { try { const n = window.NTAuth || (top !== window && top.NTAuth); return n && typeof n.drive === 'function' ? n : null; } catch (e) { return null; } })();
-  const inApp = !NAT && /; wv\)|NoteThingsApp/i.test(navigator.userAgent);
+  const inApp = !NAT && (/; wv\)|NoteThingsApp/i.test(navigator.userAgent) || location.protocol === 'notethings:');   /* iPad 外殼還沒有雲端硬碟授權 */
   function natToken(interactive) { return new Promise((ok, no) => {
     const cb = (good, v) => { if (good && v) { tok = v; exp = Date.now() + 55 * 60e3; LS.set('mixa_gdrive', '1'); SS.set('mixa_gdrive_tok', JSON.stringify({ t: tok, exp })); ok(tok); } else no(new Error(v || '沒有授權')); };
     try { window.__ntDriveResult = cb; if (top !== window) top.__ntDriveResult = cb; } catch (e) {}
@@ -2326,12 +2326,15 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
     if (!ready()) throw new Error('還沒設定 Google 用戶端 ID');
     if (NAT) return natToken(interactive);
     if (inApp) throw new Error('App 裡不能登入 Google，請用瀏覽器開網頁版');
+    /* 12/25 Richard：按一鍵生成講義會閃出 Google 登入視窗，不到 0.1 秒又消失。根因：網頁的權杖約一小時就過期，Google 這套登入「安靜更新」（prompt:'none'）也一定會開一個視窗再關掉，
+       而讀雲端清單、上傳都會順手來更新。所以沒有按「連接」這類按鍵時，過期就直接說要再連一次，絕對不開視窗。App 外殼有原生授權，安靜更新真的不會跳畫面，照舊。 */
+    if (!interactive) throw Object.assign(new Error('雲端硬碟要再連一次'), { again: 1 });
     await loadGis();
     return new Promise((ok, no) => {
       tc = google.accounts.oauth2.initTokenClient({ client_id: CID, scope: SCOPE,
         callback: r => { if (r && r.access_token) { tok = r.access_token; exp = Date.now() + (+r.expires_in || 3600) * 1000; LS.set('mixa_gdrive', '1'); SS.set('mixa_gdrive_tok', JSON.stringify({ t: tok, exp })); ok(tok); } else no(new Error((r && r.error) || '沒有授權')); },
         error_callback: e => no(new Error(e && e.type === 'popup_closed' ? '登入視窗被關掉了' : e && e.type === 'popup_failed_to_open' ? '登入視窗被擋，請按「同步」再試' : '登入失敗')) });
-      tc.requestAccessToken({ prompt: interactive ? '' : 'none' });
+      tc.requestAccessToken({ prompt: '' });
     });
   }
   async function api(url, o = {}) {
@@ -2360,6 +2363,12 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
             folder = f.id; fileId = ''; LS.set('mixa_gdrive_folder', f.id); LS.set('mixa_gdrive_fname', f.name || ''); LS.set('mixa_gdrive_file', ''); render(); ok(f); }
           else if (d.action === P.Action.CANCEL) no(new Error('沒有選資料夾')); }).build().setVisible(true);
     }); }
+  /* 12/25 Richard：連雲端硬碟要一按就好。原本 Google 帳號按完，還要在 Google 的選擇器裡挑資料夾（點兩下會進到空的地方，看起來像壞掉）。
+     現在一律自己用（或建立）最上層的「Note Things」，只剩 Google 那一次同意；想換資料夾的，設定裡的「換資料夾」還在。 */
+  async function auto() { await token(true); if (folder) return folder;
+    try { const f = ((await (await api(API + '/files?q=' + q("name='Note Things' and mimeType='application/vnd.google-apps.folder' and trashed=false") + '&fields=files(id,name)&spaces=drive')).json()).files || [])[0];
+      if (f) { folder = f.id; fileId = ''; LS.set('mixa_gdrive_folder', f.id); LS.set('mixa_gdrive_fname', f.name); LS.set('mixa_gdrive_file', ''); render(); return f.id; } } catch (e) { if (/過期|40[13]/.test(e.message || '')) throw e; }
+    return mkFolder(); }
   /* 不想自己選：在雲端硬碟最上層建一個「Note Things」資料夾直接用 */
   async function mkFolder() {
     await token(true);
@@ -2390,7 +2399,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   async function sync(interactive) {
     if (busy) return; busy = true; setSt('同步中…');
     try { await token(interactive);
-      if (!folder) await pickFolder();
+      if (!folder) await auto();
       try { await pull(); } catch (e) { if (e.nf) { fileId = ''; LS.set('mixa_gdrive_file', ''); await pull(); } else throw e; }
       await push(); setSt('已同步 ' + new Date().toLocaleTimeString('zh-TW', { hour12: false })); log('雲端硬碟', '學習檔案已同步');  try { window.__mixCloud && window.__mixCloud.afterConnect(); } catch (e) {} }
     catch (e) { setSt(e.message || String(e)); log('雲端硬碟', '同步失敗：' + (e.message || e)); }
@@ -2421,11 +2430,11 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
     b.appendChild(d); render(); }); }
   setInterval(inject, 1500);
   /* 雲端空間（mixa/cloud.js）暫時用雲端硬碟當儲存處（Richard 12/20：R2 先不開）：借它權杖、資料夾和 API */
-  window.__mixDrive = { sync, dirty, off, state: () => state, token, pick: pickFolder, pickFiles, mkFolder, inApp, native: !!NAT, ok: ready,
+  window.__mixDrive = { sync, dirty, off, state: () => state, token, pick: pickFolder, auto, warm: () => { if (ready() && !NAT && !inApp) loadGis().catch(() => {}); }, pickFiles, mkFolder, inApp, native: !!NAT, ok: ready,
     folder: () => folder, fname: () => LS.get('mixa_gdrive_fname') || '', live: () => !!(tok && Date.now() < exp - 60000 && folder), on: () => LS.get('mixa_gdrive') === '1' && !!folder };
 })();
 
-</script><script id="mxLessons" charset="utf-8" src="mixa/v/learn2.58e274e2de.js"></script><script id="mxCloudJs" charset="utf-8" src="mixa/v/learn3.8c97110de1.js"></script><script id="mxOcr">
+</script><script id="mxLessons" charset="utf-8" src="mixa/v/learn2.58e274e2de.js"></script><script id="mxCloudJs" charset="utf-8" src="mixa/v/learn3.c4900d6fd1.js"></script><script id="mxOcr">
 /* MIX A 文字辨識（OCR，Richard 12/20）：雲端空間裡的照片、掃描版 PDF 只辨識一次，存成文字，老師之後只讀文字。
    - 上傳（或從雲端硬碟加入）後背景自動跑：每頁文字（PDF 有文字層的頁直接用，不花錢；沒有的頁才送伺服器 /ocr，千問 qwen-vl-ocr）
      → 整份送 /ocr/sum（qwen-flash）拿「整份一句話＋每頁一句摘要＋目錄」。
@@ -5227,7 +5236,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   const ensureLayer = () => { if (layer && layer.isConnected) return layer; layer = document.createElement('div'); layer.id = 'ntSkin'; layer.setAttribute('aria-hidden', 'true'); layer.innerHTML = '<b></b><i></i>'; B.prepend(layer); return layer; };
 
   function apply(P) {
-    P0 = P; const sk = P && SK[P.id];
+    P0 = P; const X = window.__ntLooks, lk = P && X && X.has(P.id) ? X.LK[P.id] : null; if (lk && !SK[P.id].lk) SK[P.id] = { bg: () => X.back(P.id), lk: 1, ln: lk.ln, card: Object.assign({}, lk.card, { tex: lk.card.tex && SK[P.id].card.tex }) };   /* 深夜藍、黑板、紙本：外觀在 app/looks.js */ const sk = P && SK[P.id];
     if (!sk) { delete H.dataset.ntskin; cur = null; stage(); return; }
     cur = P.id; H.dataset.ntskin = P.id;
     const L = ensureLayer(), R = H.style;
@@ -5238,7 +5247,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     R.setProperty('--skink', P.ink || (P.dark ? '#eee' : '#222'));
     R.setProperty('--skmut', P.mut || (P.dark ? '#aaa' : '#666'));
     R.setProperty('--skr2', Math.max(4, Math.min(22, sk.card.r + 4)) + 'px');
-    const fx = L.querySelector('i'); const want = sk.fx || ''; if (fx.dataset.k !== want) { fx.dataset.k = want; fx.innerHTML = FX[want] || ''; }
+    const fx = L.querySelector('i'); const want = sk.fx || ''; if (sk.lk) { if (fx.dataset.k !== 'lk' + cur) { fx.dataset.k = 'lk' + cur; fx.replaceChildren(X.flow(cur)); } } else if (fx.dataset.k !== want) { fx.dataset.k = want; fx.innerHTML = FX[want] || ''; }
     stage();
   }
 
@@ -5247,7 +5256,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     const k = sk.card, f = s => dk ? preAll(s, c) : s;
     const tex = k.tex && !dk ? ',' + k.tex : '';
     return 'html.u2t .panel{background:' + f(k.bg) + tex + '!important;border:' + f(k.bd) + '!important;border-radius:' + k.r + 'px!important;box-shadow:' + (k.sh === 'none' ? 'none' : f(k.sh)) + '!important}' +
-      'html.u2t .panel .cap{background:transparent!important;top:-25px!important;left:6px!important;padding:0!important}html.u2t #title{right:32px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis}html.u2t #title:has(~.panel:not([data-dead])>.cap:not(:empty)):after{opacity:0!important}';
+      'html.u2t .panel .cap{background:transparent!important;top:-25px!important;left:6px!important;padding:0!important}html.u2t #title{right:32px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis}html.u2t #title:has(~.panel:not([data-dead])>.cap:not(:empty)):after{opacity:0!important}' + (sk.lk ? 'html.u2t.u2t #title:after{background:' + f(sk.ln) + '!important}' : '');
   };
   function stage() {
     const sk = cur && SK[cur];
@@ -5373,7 +5382,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   }
 
   /* 來源的鍵把東西吐出來、吸回去時跟著鼓一下 */
-  const bump = window.__ntBump = (e, delay) => { if (!e || !e.isConnected || !e.offsetWidth) return; const b = num(getComputedStyle(e).scale); if (b !== 1) return; e.animate([{ scale: '1 1' }, { scale: '1.13 1.08', offset: .28 }, { scale: '.96 .99', offset: .58 }, { scale: '1.01 1', offset: .8 }, { scale: '1 1' }], { duration: 420, delay: delay || 0, easing: 'ease-in-out' }); };
+  const bump = window.__ntBump = (e, delay) => { if (!e || !e.isConnected || !e.offsetWidth || document.documentElement.classList.contains('v15vt') /* 手機切換打字／語音時整塊已經在變形，再疊動畫會被擋下並丟錯 */) return; const b = num(getComputedStyle(e).scale); if (b !== 1) return; e.animate([{ scale: '1 1' }, { scale: '1.13 1.08', offset: .28 }, { scale: '.96 .99', offset: .58 }, { scale: '1.01 1', offset: .8 }, { scale: '1 1' }], { duration: 420, delay: delay || 0, easing: 'ease-in-out' }); };
 
   /* 選單從按的那顆鍵流出來，關掉時拉長、流回那顆鍵；裡面的列一個接一個。
      （列從 .06 開始淡入：筆記頁會把從 0 淡入改成從 0 放大） */
@@ -5507,7 +5516,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.__ntPlan = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
-</script><script id="ntTutorMode" charset="utf-8" src="mixa/v/learn10.13ee92b9b4.js"></script><script id="ntGold" charset="utf-8" src="mixa/v/learn11.4e3fa6d10b.js"></script><script id="ntLineUi" charset="utf-8" src="mixa/v/learn12.93d518f358.js"></script><script id="ntMergeL">
+</script><script id="ntTutorMode" charset="utf-8" src="mixa/v/learn10.13ee92b9b4.js"></script><script id="ntGold" charset="utf-8" src="mixa/v/learn11.3252e0eeb0.js"></script><script id="ntLineUi" charset="utf-8" src="mixa/v/learn12.efd37b894c.js"></script><script id="ntMergeL">
 /* 筆記重複功能合併，學習頁這一邊（說明在 app/merge.md）。不碰上課流程。 */
 (() => {
   const N = () => { try { const f = parent !== window && parent.document.getElementById('fN'); return f && f.contentWindow; } catch (e) { return null; } };

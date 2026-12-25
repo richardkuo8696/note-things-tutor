@@ -26,6 +26,7 @@
   html.lnN.gd,html.lnN.gd.ntSm{--gl:var(--gdG)}html.lnN.gd{--lnI:var(--gdInk);--glE:var(--gdE);--glS:var(--gdGs);--gp:linear-gradient(180deg,rgba(253,251,246,.94),rgba(244,240,231,.90));--gb:var(--gdP);--gc:rgba(255,255,255,.62)}
   html.lnN.gd.gdK{--gp:linear-gradient(180deg,rgba(46,42,36,.94),rgba(28,25,22,.92));--gc:rgba(255,236,196,.07)}
   /* 桌面不是一片平的灰：上緣有光、右下沉一點，和學習頁的底色接得起來 */
+  #lnBk{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;contain:strict}
   html.gd #lnSky{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(90% 130px at 18% 0,rgba(255,254,250,.85),rgba(255,254,250,0) 100%),radial-gradient(70% 55% at 106% 108%,rgba(190,160,100,.20),rgba(190,160,100,0) 70%)}
   html.lnN.gd.gdK :is(${PB},${TB}){background:linear-gradient(180deg,#3a352d,#24211c)!important}   /* 壓在淺色紙上，半透明會變成一塊灰 */
   /* 短訊息只有一種樣子、一個位置（原本有一半是底部的深灰藥丸） */
@@ -238,7 +239,23 @@
   let key = '', bx = null, bv = null;
   const lum = h => { const n = parseInt(String(h).replace('#', '').slice(0, 6), 16); return isNaN(n) ? 128 : ((n >> 16) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 1000; };
   /* 紙的畫布不透明，換大小會整塊變黑；鏡頭還在動時引擎不會重填桌面色，直向進並排就黑邊一秒 → 一換大小就先填桌面色 */
-  const skin = e => { const r = e.r; if (!r || r.__lnFill || !r.pctx) return; r.__lnFill = 1; const o = r.resize; r.resize = function (...a) { const c = o.apply(this, a); if (c) { const p = this.pctx; p.setTransform(1, 0, 0, 1, 0, 0); p.fillStyle = e.desk; p.fillRect(0, 0, this.paper.width, this.paper.height); } return c; }; };
+  const skin = e => { const r = e.r; if (!r || r.__lnFill || !r.pctx) return; r.__lnFill = 1; const o = r.resize; r.resize = function (...a) { const c = o.apply(this, a); if (c) { const p = this.pctx; p.setTransform(1, 0, 0, 1, 0, 0); if (e.desk === 'transparent') p.clearRect(0, 0, this.paper.width, this.paper.height); else { p.fillStyle = e.desk; p.fillRect(0, 0, this.paper.width, this.paper.height); } } return c; }; };
+  /* 深夜藍、黑板、紙本（looks.js）：紙張周圍露出後面那張有紋路、光會慢慢流動的底，紙面本身不動。
+     紙的畫布平常不透明（比較省），選到這三種外觀才換成透明的一張。提筆、縮放、捲動時光先停住，停手 1.6 秒才繼續；看不到筆記時也停。 */
+  const lkB = el('div', 'lnBk'); lkB.setAttribute('aria-hidden', 'true'); let lkK = '', lkF = null, lkT = 0, lkS = false;
+  const still = v => { if (v === lkS) return; lkS = v; if (lkF) lkF.still(v); };
+  const touch = () => { if (!lkF) return; still(true); clearTimeout(lkT); lkT = setTimeout(() => still(false), 1600); };
+  ['pointerdown', 'pointermove', 'wheel'].forEach(t => addEventListener(t, e => { if (t !== 'pointermove' || e.buttons) touch(); }, { capture: true, passive: true }));
+  function back(e) {
+    const X = window.__ntLooks, k = X && X.has(H.dataset.lk) ? H.dataset.lk : '';
+    if (k !== lkK) { lkK = k; lkB.replaceChildren(); lkF = null; if (k) { lkB.style.background = X.back(k); lkF = X.flow(k); lkS = false; lkB.append(lkF); } }
+    if (!k) { lkB.remove(); return false; }
+    if (!lkB.isConnected) { const m = D.querySelector('main'); m && m.prepend(lkB); }
+    const r = e && e.r; if (!r || !r.pctx) return false;
+    if (!e.__lkD) { e.__lkD = 1; const o = e.setDesk; e.setDesk = function (c) { return o.call(this, lkK ? 'transparent' : c); }; }   /* 引擎換外觀時會自己把桌面塗回純色，一換就露出一秒 */
+    if (r.pctx.getContextAttributes && !r.pctx.getContextAttributes().alpha) { const o = r.paper, n = o.cloneNode(false); n.width = o.width; n.height = o.height; const x = n.getContext('2d'); if (!x) return false; o.replaceWith(n); r.paper = n; r.pctx = x; e.markDirty('paper'); }
+    return true;
+  }
   const bg = () => getComputedStyle(H).getPropertyValue('--v5bg').trim() || '#d5d4d0';
   const NAME = { pen: '筆', highlighter: '螢光筆', eraser: '橡皮擦', lasso: '套索', ai: 'AI 筆', shape: '形狀' };
   /* 珠子底部那一小筆（28×10） */
@@ -291,7 +308,7 @@
 
   /* ---------- 桌面顏色＝整個 App 的底色；線在紙上時用看得清楚的顏色 ---------- */
   let dk = '', dkE = null;
-  function desk() { const e = ed(), c = bg(); if (!sky.isConnected) { const m = D.querySelector('main'); m && m.prepend(sky); } try { const q = parent.document.documentElement.classList; ['gd', 'gdK'].forEach(k => H.classList.toggle(k, q.contains(k))); } catch (x) {} H.classList.toggle('lnDk', lum(c) < 110); if (!e) return; try { const a = parent.document.documentElement.style.getPropertyValue('--lnA'); if (a) H.style.setProperty('--lnA', a); } catch (x) {} if (/^#[0-9a-f]{6}$/i.test(c) && (e !== dkE || c !== dk || e.desk !== c)) { dkE = e; dk = c; try { e.setDesk(c); } catch (x) {} skin(e); H.style.setProperty('--desk', c, 'important'); if (e.fitted !== false) try { e.fitWidth(); } catch (x) {} }
+  function desk() { const e = ed(); let c = bg(); if (!sky.isConnected) { const m = D.querySelector('main'); m && m.prepend(sky); } try { const q = parent.document.documentElement.classList; ['gd', 'gdK'].forEach(k => H.classList.toggle(k, q.contains(k))); const k = parent.document.documentElement.dataset.lk || ''; if ((H.dataset.lk || '') !== k) { if (k) H.dataset.lk = k; else delete H.dataset.lk; } } catch (x) {} H.classList.toggle('lnDk', lum(c) < 110); if (!e) return; try { const a = H.dataset.lk && window.__ntLooks ? window.__ntLooks.LK[H.dataset.lk].ln : parent.document.documentElement.style.getPropertyValue('--lnA'); if (a) H.style.setProperty('--lnA', a); } catch (x) {} const c0 = c; c = back(e) ? 'transparent' : c; if ((c === 'transparent' || /^#[0-9a-f]{6}$/i.test(c)) && (e !== dkE || c !== dk || e.desk !== c)) { dkE = e; dk = c; try { e.setDesk(c); } catch (x) {} skin(e); H.style.setProperty('--desk', c0, 'important'); if (e.fitted !== false) try { e.fitWidth(); } catch (x) {} }
     let p = '#fcfaf5'; try { p = window.__hnqUI && window.__nqPaperView(e.doc.pages[e.pageIndex].paper).color || p; } catch (x) {} let q = c; try { const z = e.r.slots[e.pageIndex]; if (z && e.cam.x + (z.x + z.w) * e.cam.scale > e.r.size.w - 14) q = p; } catch (x) {} p = q; H.style.setProperty('--lnF', p); const l = lum(p); H.style.setProperty('--lnP', l > 110 ? '#1b1b1b' : '#f0eee9'); }
 
   /* ---------- 寫字時退開 ---------- */
@@ -366,6 +383,7 @@
   try { window.__hnqUI.subscribe && window.__hnqUI.subscribe(() => requestAnimationFrame(follow)); } catch (e) {}
   const mores = () => { const w = D.getElementById('nqWelcome'); if (!w) return; if (!w.classList.contains('on')) { if (w.classList.contains('lnAll')) w.classList.remove('lnAll'); return; }
     const c = w.querySelector('.wC'); if (w.dataset.sig !== 'note' || !c || c.querySelector('.lnMr')) return; const b = D.createElement('button'); b.type = 'button'; b.className = 'lnMr'; b.textContent = '更多'; b.onclick = e => { e.stopPropagation(); w.classList.add('lnAll'); }; c.append(b); };
+  if (parent !== window) try { new MutationObserver(() => desk()).observe(parent.document.documentElement, { attributes: true, attributeFilter: ['data-lk'] }); } catch (e) {}
   setInterval(slow, 500); setInterval(() => { if (!D.hidden) { follow(); nodes(); mores(); } }, 120); addEventListener('resize', () => setTimeout(slow, 40)); slow();
   window.__ntLineN = { slow, st: () => ({ navR, bx, two: H.classList.contains('lnR2'), key, desk: dk }) };
 })();
