@@ -1,0 +1,22 @@
+name: iPad web update
+# main 上線時把網頁包成 iPad App 自動更新用的檔案，放在 Release「ipad-web」。Android 的更新（web-latest）在 notes-apk.yml，互不影響。
+on:
+  push:
+    branches: [main]
+    paths: ["android/bundle.py", "android/web/**", "notes/**", "index.html", "v5/**", "vendor/**", "app/**", "mixa.html", "mixa/**", "sbe/lib/**", "login.html", "ios/bundle.sh", "ios/pack.py", ".github/workflows/ipad-web.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: ipad-web }
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash ios/bundle.sh && python3 ios/pack.py out
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view ipad-web >/dev/null 2>&1 || gh release create ipad-web --title "Note Things iPad 網頁自動更新" --notes "iPad App 開啟時自動下載，不用手動安裝。" --prerelease --target "${{ github.sha }}"
+          gh release upload ipad-web out/web.pack --clobber   # 先放內容再放版本；中間被抓到的話 SHA-256 不符，App 會略過
+          gh release upload ipad-web out/web.json --clobber

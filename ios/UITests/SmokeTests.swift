@@ -1,25 +1,37 @@
 import XCTest
 
-/// 雲端 Mac 上的檢查：App 開得起來、網頁功能在 WKWebView 裡可用、各畫面截圖（存到 NT_OUT，預設 /tmp/nt-shots）。
+/// 雲端 Mac 上的檢查：App 開得起來、網頁功能在 WKWebView 裡可用、各畫面截圖（存到 /tmp/nt-shots）。
 final class SmokeTests: XCTestCase {
-    let out = "/tmp/nt-shots"
+    /// 每台模擬器各放一個資料夾，例如 /tmp/nt-shots/iPad-mini-A17-Pro
+    let out = "/tmp/nt-shots/" + (ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] ?? "iPad")
+        .components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }.joined(separator: "-")
 
     override func setUp() {
         continueAfterFailure = true
         try? FileManager.default.createDirectory(atPath: out, withIntermediateDirectories: true)
     }
 
+    /// 有筆記本時，筆記頁一開會先停在檔案頁：關掉它，等到紙真的在最上面（雲端機器慢，連續三次都看得到才算）
+    let paper = """
+    for (let i = 0, ok = 0; i < 120 && ok < 3; i++) {
+      N.__ntNoLanding = true; const F = N.__ntFiles;
+      if (F && F.shown()) { ok = 0; document.getElementById('bFolder').click(); await new Promise(r => setTimeout(r, 1500)); }
+      ok = N.__hnqEditor && N.document.elementFromPoint(N.innerWidth / 2, N.innerHeight / 2)?.tagName === 'CANVAS' ? ok + 1 : 0;
+      await new Promise(r => setTimeout(r, 500));
+    }
+    """
+
     func shot(_ name: String) { try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/\(name).png")) }
 
     /// 開 App、執行 js、等結果；回傳 JSON
-    func run(_ name: String, _ side: UIDeviceOrientation, js: String) throws -> [String: Any] {
+    func run(_ name: String, _ side: UIDeviceOrientation, js: String, after: Int = 15, update: String? = nil) throws -> [String: Any] {
         XCUIDevice.shared.orientation = side
         let file = "\(out)/\(name).json"
         try? FileManager.default.removeItem(atPath: file)
         let app = XCUIApplication()
-        app.launchEnvironment = ["NT_PROBE_JS": js, "NT_PROBE_OUT": file, "NT_PROBE_AFTER": "15"]
+        app.launchEnvironment = ["NT_PROBE_JS": "for (let i = 0; i < 100 && typeof window.__v5Bridge !== 'function'; i++) await new Promise(r => setTimeout(r, 500));\n" + js, "NT_PROBE_OUT": file, "NT_PROBE_AFTER": String(after), "NT_UPDATE_URL": update ?? "file:///tmp/nt-upd/none/", "NT_PEN_FINGER": "1"]
         app.launch()
-        let end = Date().addingTimeInterval(90)
+        let end = Date().addingTimeInterval(170)
         while !FileManager.default.fileExists(atPath: file), Date() < end { Thread.sleep(forTimeInterval: 0.5) }
         Thread.sleep(forTimeInterval: 1.5)
         shot(name)
@@ -51,6 +63,7 @@ final class SmokeTests: XCTestCase {
         XCTAssertEqual(r["ls"] as? Bool, true)
         XCTAssertEqual(r["idb"] as? Bool, true, "筆記資料庫不能用")
         XCTAssertEqual(r["wasm"] as? String, "200 application/wasm")
+        XCTAssertEqual(r["server"] as? String, "HTTP 401", "連不上伺服器，會不能登入（沒登入時應該回 401）")
     }
 
     func test2Notes() throws {
@@ -65,5 +78,150 @@ final class SmokeTests: XCTestCase {
 
     func test3Portrait() throws {
         _ = try run("learn-portrait", .portrait, js: "return JSON.stringify({ size: innerWidth + 'x' + innerHeight });")
+    }
+
+    /// 模擬器沒有真的 Apple Pencil：用網頁事件假裝一支沒有壓力的筆寫一劃，再用外殼的入口打開工具盤。
+    func test4Pencil() throws {
+        let r = try run("pencil-landscape", .landscapeLeft, js: """
+        window.__v5Bridge(window).go('notes');
+        await new Promise(r => setTimeout(r, 12000));
+        const N = document.getElementById('fN').contentWindow, P = N.PointerEvent.prototype, o = { size: innerWidth + 'x' + innerHeight };
+        o.coalesced = 'getCoalescedEvents' in P; o.predicted = 'getPredictedEvents' in P; o.altitude = 'altitudeAngle' in P;
+        \(paper)   // 雲端機器慢，等紙出來
+        const x = N.innerWidth / 2, y = N.innerHeight / 2, c = N.document.elementFromPoint(x, y); c.setPointerCapture = () => {};
+        const f = (t, i, b) => c.dispatchEvent(new N.PointerEvent(t, { bubbles: true, cancelable: true, pointerType: 'pen', pointerId: 7, isPrimary: true, clientX: x + i * 8, clientY: y + Math.sin(i / 2) * 12, pressure: 0, buttons: b }));
+        f('pointerdown', 0, 1); for (let i = 1; i < 20; i++) { f('pointermove', i, 1); await new Promise(r => setTimeout(r, 12)); } f('pointerup', 20, 0);
+        await new Promise(r => setTimeout(r, 300));
+        const s = N.__hnqEditor().doc.pages.flatMap(p => p.strokes).pop(); o.points = s ? s.points.length : 0; o.p = s ? s.points[Math.floor(s.points.length / 2)].p : null;
+        window.__ntPencil('tap', { pref: 'switchEraser' }); o.tap = N.__hnqUI.get().tool; window.__ntPencil('tap', { pref: 'switchEraser' });
+        window.__ntPencil('squeeze', { pref: 'showContextualPalette', x: innerWidth / 2, y: innerHeight / 2 });
+        for (let i = 0; i < 20 && !o.palette; i++) { await new Promise(r => setTimeout(r, 300)); const q = N.document.getElementById('ntPcl'), b = q && q.getBoundingClientRect(); o.palette = !!b && b.width > 300 && b.left >= 0 && b.right <= N.innerWidth; }
+        return JSON.stringify(o);
+        """)
+        XCTAssertGreaterThan(r["points"] as? Int ?? 0, 5, "筆寫不出筆跡")
+        XCTAssertEqual(r["p"] as? Double ?? 0, 0.5, accuracy: 0.01, "沒有壓力的筆應該用固定粗細")
+        XCTAssertEqual(r["tap"] as? String, "eraser")
+        XCTAssertEqual(r["palette"] as? Bool, true, "工具盤沒有完整顯示")
+    }
+
+    func test5Split() throws {
+        _ = try run("split-landscape", .landscapeLeft, js: "window.__v5Bridge(window).go('split'); await new Promise(r => setTimeout(r, 12000)); return JSON.stringify({ size: innerWidth + 'x' + innerHeight });")
+    }
+
+    func test6NotesPortrait() throws {
+        _ = try run("notes-portrait", .portrait, js: "window.__v5Bridge(window).go('notes'); await new Promise(r => setTimeout(r, 12000)); return JSON.stringify({ size: innerWidth + 'x' + innerHeight });")
+    }
+
+    /// 等這次的更新檢查做完，回傳結果（雲端機器慢，下載和解開可能要一陣子）
+    func checked(_ name: String) throws -> String {
+        for _ in 0..<40 {
+            if let s = try more(name, js: "return JSON.stringify({ update });")["update"] as? String, !s.isEmpty { return s }
+            Thread.sleep(forTimeInterval: 2)
+        }
+        return "沒有等到"
+    }
+
+    /// 自動更新。更新檔由 ios.yml 放在 /tmp/nt-upd：good 正常、bad 開不起來、torn 內容和 SHA-256 不符，版本一個比一個新。
+    func test7Update() throws {
+        let look = "return JSON.stringify({ t: (await fetch('webver.json').then(r => r.json())).t, mark: localStorage.getItem('nt_upd') });"
+        func at(_ d: String) -> String { "file:///tmp/nt-upd/\(d)/" }
+        let a = try run("update-1-download", .landscapeLeft, js: "localStorage.setItem('nt_upd', 'kept'); " + look, update: at("good"))
+        XCTAssertNotEqual(a["t"] as? Int, 4_000_000_001, "下載當下不應該換掉正在用的頁面")
+        XCTAssertEqual(try checked("update-1-download"), "下載好 4000000001")
+        let b = try run("update-2-good", .landscapeLeft, js: look, update: at("bad"))
+        XCTAssertEqual(try checked("update-2-good"), "下載好 4000000002")
+        XCTAssertEqual(b["t"] as? Int, 4_000_000_001, "重開後沒有換上新版")
+        XCTAssertEqual(b["mark"] as? String, "kept", "更新後資料不見了")
+        let c = try run("update-3-bad", .landscapeLeft, js: look, after: 50, update: at("torn"))
+        XCTAssertTrue(try checked("update-3-bad").contains("broken"), "核對不符的更新不應該收下")
+        XCTAssertEqual(c["t"] as? Int, 4_000_000_001, "新版壞掉時沒有退回上一個能用的版本")
+        let d = try run("update-4-torn", .landscapeLeft, js: look)
+        XCTAssertEqual(d["t"] as? Int, 4_000_000_001, "核對不符的更新不可以用")
+        XCTAssertEqual(d["mark"] as? String, "kept")
+    }
+
+    /// 送一段 js 給已經開著的 App，等結果
+    func more(_ name: String, js: String) throws -> [String: Any] {
+        let file = "\(out)/\(name).json"
+        try FileManager.default.removeItem(atPath: file)
+        try js.write(toFile: file + ".next", atomically: true, encoding: .utf8)
+        let end = Date().addingTimeInterval(60)
+        while !FileManager.default.fileExists(atPath: file), Date() < end { Thread.sleep(forTimeInterval: 0.3) }
+        let s = try String(contentsOfFile: file, encoding: .utf8)
+        print("PROBE \(name): \(s)")
+        return try XCTUnwrap(JSONSerialization.jsonObject(with: Data(s.utf8)) as? [String: Any], s)
+    }
+
+    func play(_ paths: [[[Double]]]) {
+        XCTAssertNil(NTTouch.play(paths.map { $0.map { $0.map { NSNumber(value: $0) } } }, orientation: 1))
+        Thread.sleep(forTimeInterval: 1)
+    }
+
+    /// 走 iPadOS 真的觸控流程：兩指縮放、單指滑動、連續快寫、寫很久、檔案頁動畫。
+    /// 模擬器沒有 Pencil，寫字用手指事件、在網頁裡改稱是筆；「隨手寫」只看得到有沒有拿掉，攔不攔筆要實機才知道。
+    func test8Touch() throws {
+        let n = "touch-portrait", N = "const N = document.getElementById('fN').contentWindow, E = N.__hnqEditor();"
+        let cam = N + "return JSON.stringify({ s: E.cam.scale, x: E.cam.x, y: E.cam.y, w: N.__w });"
+        let a = try run(n, .portrait, js: "window.__v5Bridge(window).go('notes'); await new Promise(r => setTimeout(r, 12000)); { const N = document.getElementById('fN').contentWindow; \(paper) }" + N + """
+        N.__w = []; N.addEventListener('pointerdown', e => N.__w.push(Math.round(e.width * 10) / 10), true);
+        return JSON.stringify({ s: E.cam.scale, y: E.cam.y, w: innerWidth, h: innerHeight, sheetsMixed: Array.isArray(N.document.styleSheets) });
+        """)
+        let a2 = try more(n, js: "return JSON.stringify({ off: !interactions.some(i => i.includes('Scribble')) });")
+        XCTAssertEqual(a2["off"] as? Bool, true, "隨手寫沒有關掉")
+        let w = try XCTUnwrap(a["w"] as? Double), cx = w / 2, cy = 560.0
+        func line(_ t0: Double, _ dur: Double, _ x0: Double, _ y0: Double, _ x1: Double, _ y1: Double) -> [[Double]] {
+            (0...20).map { let k = Double($0) / 20; return [t0 + dur * k, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k] }
+        }
+        play([line(0, 0.5, cx - 60, cy, cx - 200, cy), line(0, 0.5, cx + 60, cy, cx + 200, cy)])
+        let b = try more(n, js: cam)
+        XCTAssertGreaterThan(b["s"] as? Double ?? 0, (a["s"] as? Double ?? 9) * 1.5, "兩指不能縮放")
+        play([line(0, 0.4, cx, cy + 150, cx, cy - 100)])
+        let c = try more(n, js: cam)
+        XCTAssertLessThan(c["y"] as? Double ?? 0, (b["y"] as? Double ?? 0) - 100, "單指不能滑動")
+
+        _ = try more(n, js: N + """
+        E.fitWidth(); await new Promise(r => setTimeout(r, 600));
+        Object.defineProperty(N.PointerEvent.prototype, 'pointerType', { configurable: true, get: () => 'pen' }); N.__ntPenAny = true;
+        N.__n = E.doc.pages.flatMap(p => p.strokes).length; N.__down = 0; N.addEventListener('pointerdown', () => N.__down++, true);
+        return JSON.stringify({ n: N.__n });
+        """)
+        // 外殼記到的每一筆，從頭到尾在紙上都要有墨水。got＝網頁自己收到幾筆，fix＝核對後補了幾筆
+        let count = N + """
+        const L = E.doc.pages.flatMap(p => p.strokes).slice(N.__n), S = N.__ntPenStat, B = E.host.getBoundingClientRect(), k = E.r.dpr;
+        const ink = q => { const d = E.r.ictx.getImageData(Math.round((q[0] - B.left) * k) - 6, Math.round((q[1] - B.top) * k) - 6, 13, 13).data; let m = 0; for (let i = 3; i < d.length; i += 4) m = Math.max(m, d[i]); return m; };
+        const holes = (S.log || []).map(s => s.filter(q => ink(q) < 100).length);
+        return JSON.stringify({ got: N.__down, saved: L.length, native: S.native, cancelled: S.cancelled, missing: S.missing, head: S.head, tail: S.tail, real: N.__down - (S.sent || 0), dup: S.missing - Math.max(0, S.native - (N.__down - (S.sent || 0))), holes, bad: holes.filter(h => h > 2).length });
+        """
+        // 每筆 0.07 秒、間隔 0.05 秒，連續 24 筆，做兩輪
+        for round in 0..<2 {
+            play((0..<24).map { let x = 120 + Double($0 % 12) * 48, y = 300 + Double($0 / 12 + round * 2) * 60; return line(Double($0) * 0.12, 0.07, x, y, x + 24, y + 40) })
+            Thread.sleep(forTimeInterval: 3)
+            let d = try more(n, js: count)
+            // 機器太忙時模擬器自己會少送幾筆（外殼和網頁都收不到），所以和外殼記到的比，不和 24 比
+            XCTAssertGreaterThan(d["native"] as? Int ?? 0, 12 * (round + 1), "外殼沒有記到筆畫")
+            XCTAssertEqual(d["dup"] as? Int, 0, "網頁有收到的筆又重複補畫")
+            XCTAssertEqual(d["bad"] as? Int, 0, "有幾筆沒有畫出來，或少一段")
+        }
+        play([(0...1200).map { let i = Double($0); return [i / 120, 120 + i * 0.45, 620 + sin(i / 9) * 26] }])
+        Thread.sleep(forTimeInterval: 4)
+        let e = try more(n, js: count)
+        XCTAssertEqual(e["dup"] as? Int, 0, "網頁有收到的筆又重複補畫")
+        shot("touch-written")
+
+        let f = try more(n, js: N + """
+        document.getElementById('bFolder').click();
+        await new Promise(r => setTimeout(r, 1500));
+        const q = N.document.getElementById('ntFiles'), g = q ? q.getAnimations().flatMap(a => a.effect.getKeyframes()).map(k => [k.opacity, k.transform]) : null;
+        return JSON.stringify({ frames: g, open: N.document.documentElement.className });
+        """)
+        XCTAssertFalse((f["frames"] as? [Any] ?? []).isEmpty, "檔案頁沒有打開")
+        XCTAssertFalse(String(describing: f["frames"]).contains("scale(0.02)"), "檔案頁還是從小點長出來")
+        shot("touch-files")
+        let g = try more(n, js: "return JSON.stringify({ off: !interactions.some(i => i.includes('Scribble')) });")
+        XCTAssertEqual(g["off"] as? Bool, false, "檔案頁的打字欄位應該可以用隨手寫")
+        let h = try more(n, js: "document.getElementById('bFolder').click(); await new Promise(r => setTimeout(r, 1500)); return '{}';")
+        XCTAssertNotNil(h)
+        let k = try more(n, js: "return JSON.stringify({ off: !interactions.some(i => i.includes('Scribble')) });")
+        XCTAssertEqual(k["off"] as? Bool, true, "回到紙上後隨手寫沒有關掉")
     }
 }
