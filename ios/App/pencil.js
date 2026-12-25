@@ -7,7 +7,7 @@
    4. 手指：iPad 回報的手指寬度是半徑的兩倍（一般 24～52，手掌 200 以上），比 Android 大很多，
       筆記引擎用 38 分手指和手掌，結果兩指縮放、單指滑動都被當成手掌 → 換算成和 Android 差不多的大小。
    5. 筆的點：iPad 每秒 240 點，慢慢寫時點和點不到 1 像素、還會前後抖，筆畫邊緣會出現白色小缺口 → 先整理過再給引擎。
-   6. WebKit 在連續快寫時會漏接筆：外殼另外記下每一筆，放開後核對，漏的補畫。
+   6. 網頁可能收不到某一筆（系統手勢先攔走）：外殼另外記下每一筆，放開後照順序核對，漏的補畫。
    設定（localStorage）：nt_pcl_tap、nt_pcl_squeeze = auto|eraser|prev|wheel|undo|ai|off；nt_pcl_tilt = 1；nt_pcl_feel = light|mid|firm */
 (function () {
   if (window.__ntPencilOn) return; window.__ntPencilOn = 1;
@@ -86,17 +86,43 @@
     var el = document.elementFromPoint(pts[0][0], pts[0][1]); if (!el || el.tagName !== 'CANVAS') return false;
     send(el, 'pointerdown', 990, pts[0], 1);
     for (var i = 1; i < pts.length; i++) send(el, 'pointermove', 990, pts[i], 1);
-    send(el, 'pointerup', 990, pts[pts.length - 1], 0); return true;
+    send(el, 'pointerup', 990, pts[pts.length - 1], 0); stat.sent = (stat.sent || 0) + 1; return true;
   };
-  var check = function (s) {
-    if (contact) return setTimeout(check, 60, s);   /* 正在寫，等這一筆放開 */
-    var g = null, i = 0, h = -1, t = -1, N = s.pts;
-    for (var a = 0; a < got.length && !g; a++) if (!got[a].used && got[a].t > s.t0 - 1500 && got[a].t < s.t1 + 1500) for (i = 0; i < N.length; i++) if (near(N[i], got[a].pts[0])) { g = got[a]; h = i; break; }
-    if (!g && performance.now() - s.t1 < 900) return setTimeout(check, 100, s);   /* 網頁忙的時候觸控會晚到，太早補會多一筆 */
-    if (!g) { if (redraw(N, s.view)) stat.missing++; return; }
-    g.used = true; var z = g.pts[g.pts.length - 1]; for (i = N.length - 1; i > h && t < 0; i--) if (near(N[i], z)) t = i;
-    if (len(N.slice(0, h + 1)) > 12 && redraw(N.slice(0, h + 1), s.view)) stat.head++;
-    if (len(N.slice(Math.max(t, h))) > 12 && redraw(N.slice(Math.max(t, h)), s.view)) stat.tail++;
+  /* 網頁忙的時候觸控會晚好幾秒才到，但順序不會變：後面的筆畫都對上了、這一筆還沒有，或網頁已經 1.5 秒沒有新的筆，才算真的漏掉 */
+  var wait = [], timer = 0, webT = -1e9;
+  ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach(function (k) { addEventListener(k, function (e) { if (e.pointerType === 'pen' && !syn && (contact || k !== 'pointermove')) webT = performance.now(); }, { capture: true, passive: true }); });
+  /* 補了之後那一筆才到：把補的那份拿掉 */
+  var redone = [], lasts = function () { return __hnqEditor().doc.pages.map(function (p) { return p.strokes[p.strokes.length - 1]; }); };
+  addEventListener('pointerup', function (e) {
+    if (e.pointerType !== 'pen' || syn || !redone.length || !got.length) return;
+    var g = got[got.length - 1], z = g.pts[g.pts.length - 1], now = performance.now();
+    setTimeout(function () { redone = redone.filter(function (d) {
+      var N = d.s.pts; if (now - d.t > 15000) return false;
+      if (g.used || !near(N[0], g.pts[0]) || !near(N[N.length - 1], z)) return true;
+      g.used = true; var D = __hnqEditor().doc, on = D.pages.some(function (p) { return p.strokes.indexOf(d.ink) >= 0; });
+      if (on) { D.commit({ kind: 'strokes', removed: [d.ink], added: [] }); stat.missing--; } return false;
+    }); }, 0);
+  }, true);
+  var find = function (s) {
+    for (var a = 0; a < got.length; a++) if (!got[a].used && got[a].t > s.t0 - 1500) for (var i = 0; i < s.pts.length; i++) if (near(s.pts[i], got[a].pts[0])) return { g: got[a], h: i };
+    return null;
+  };
+  var check = function () {
+    timer = 0;
+    while (wait.length) {
+      if (contact) { timer = setTimeout(check, 60); return; }   /* 正在寫，等這一筆放開 */
+      var s = wait[0], m = find(s), N = s.pts, now = performance.now();
+      if (!m && !wait.slice(1).some(find) && (now - webT < 1500 || now - s.t1 < 1500)) { timer = setTimeout(check, 100); return; }
+      wait.shift();
+      if (!m) {
+        var old = lasts(); if (!redraw(N, s.view)) continue;
+        stat.missing++; lasts().forEach(function (q, k) { if (q && q !== old[k]) redone.push({ s: s, ink: q, t: now }); }); if (redone.length > 30) redone.shift(); continue;
+      }
+      m.g.used = true;
+      var h = m.h, t = -1, z = m.g.pts[m.g.pts.length - 1]; for (var i = N.length - 1; i > h && t < 0; i--) if (near(N[i], z)) t = i;
+      if (len(N.slice(0, h + 1)) > 12 && redraw(N.slice(0, h + 1), s.view)) stat.head++;
+      if (len(N.slice(Math.max(t, h))) > 12 && redraw(N.slice(Math.max(t, h)), s.view)) stat.tail++;
+    }
   };
   window.__ntStrokeIn = function (s) {
     if (!s.pen && !window.__ntPenAny) return;
@@ -104,7 +130,7 @@
     if (s.cancelled || !s.pts.length) { stat.cancelled++; return; }   /* 系統收走的（例如從角落滑出截圖）不補 */
     var E = window.__hnqEditor && __hnqEditor(); if (!E || !E.cam) return;
     var now = performance.now(); s.t0 = now - s.from; s.t1 = now - s.to; s.view = { x: E.cam.x, y: E.cam.y, scale: E.cam.scale };
-    setTimeout(function () { requestAnimationFrame(function () { check(s); }); }, 300);
+    wait.push(s); if (!timer) timer = setTimeout(check, 100);
   };
 
   /* ── 2 外殼 → 最上層 → 筆記頁（座標換成筆記頁自己的）── */

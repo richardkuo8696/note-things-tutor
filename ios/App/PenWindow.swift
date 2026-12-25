@@ -2,7 +2,7 @@ import UIKit
 import WebKit
 
 /// 每一筆 Apple Pencil 的完整軌跡，直接從系統送進視窗的觸控記下來。
-/// WebKit 的觸控要等手勢判斷結束才會重新開始接收，連續快寫時會整筆漏掉或只收到一段；這裡在手勢判斷之前，不會漏。
+/// 系統手勢（例如隨手寫）可能先攔走筆的觸控，網頁就收不到；這裡在手勢判斷之前，都看得到。
 /// 寫字照常由網頁即時處理，放開後把這一筆交給 pencil.js 核對，漏的才補上。
 final class PenWindow: UIWindow {
     weak var web: WKWebView?
