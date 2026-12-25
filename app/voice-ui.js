@@ -14,7 +14,7 @@
   const el = (t, id, h) => { const e = document.createElement(t); if (id) e.id = id; if (h) e.innerHTML = h; return e; };
   const typing = () => B.classList.contains('quiet') || B.classList.contains('agnv'), land = () => B.classList.contains('v15land'), T = () => window.__triLive || null;
   const css = el('style', 'lnVoiceCss'); css.textContent = `
-  #lnHit{position:fixed;z-index:7;left:32px;right:32px;height:48px;display:none;touch-action:none;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}#lnHit.on{display:block}
+  #lnHit{position:fixed;z-index:5;left:32px;right:32px;height:48px;display:none;touch-action:none;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}#lnHit.on{display:block}
   html.ln body.live #vbtn#vbtn{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
   #lnKy{position:fixed;z-index:20;left:0;right:0;height:44px;pointer-events:none;color:var(--ink,#111)}#lnKy>div{position:absolute;top:0;display:flex;align-items:center;gap:6px}
   #lnKy button,#lnEnd{all:unset;box-sizing:border-box;height:44px;padding:0 14px;display:flex;align-items:center;font-size:15px;font-weight:600;letter-spacing:.02em;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .26s ease,visibility 0s .26s}
@@ -23,14 +23,15 @@
   #lnKy button#lnK0,#lnKy button#lnK1,#lnKy button#lnK2,#lnKy button#lnK3,body:not(.v15m) #lnEnd#lnEnd{background:none!important;box-shadow:none!important;border:0!important}
   #lnKy button.hit{color:var(--ln)}
   #lnEnd{position:fixed;z-index:20;right:20px;color:var(--ink,#111)}
-  body.v15m #lnKy>div{position:static}body.v15m #lnKy{display:flex;justify-content:space-evenly;padding:0 10px}body.v15m #lnKy>div{gap:0;flex:1;justify-content:space-evenly}body.v15m #lnKy button{padding:0 9px;height:34px;margin-top:5px}body.v15land #lnKy{display:none}
+  body.v15m #lnKy>div{position:static}body.v15m #lnKy{display:flex;justify-content:space-evenly;padding:0 10px}body.v15m #lnKy>div{gap:0;flex:1;justify-content:space-evenly}body.v15m #lnKy button{padding:0 9px;height:34px}body.v15land #lnKy{display:none}
   /* 手機：下課在語音鍵右邊，和左邊的「＋」對稱 */
   body.v15m #v15kb#v15kb #lnEnd#lnEnd{position:static;order:9;flex:none;width:52px;height:52px;padding:0;border-radius:50%;justify-content:center;font-size:14px;display:none;color:var(--ink,#111)!important;transform:none!important;background:color-mix(in srgb,var(--ink,#111) 7%,var(--pane,#fff))}
   html.lnGo body.v15m.live:not(.agnv):not(.agtype) #v15kb#v15kb #lnEnd#lnEnd{display:flex;opacity:1;visibility:visible;pointer-events:auto}html.lnS body.v15m #v15kb#v15kb #lnEnd#lnEnd{pointer-events:none}
   html.ln.lnGo body.v15m.live:not(.agnv):not(.agtype):not(.v15land) #v15kb#v15kb #vbtn#vbtn#vbtn{width:124px!important}
   html.lnGo body.v15m.v15land.live:not(.agnv):not(.agtype) #v15kb#v15kb{bottom:calc(50% - 108px)!important}body.v15m.v15land #v15kb#v15kb #lnEnd#lnEnd{height:44px}   /* 橫拿多了一顆「下課」，整條往下讓出右上角的「⋯」 */
   /* 語音鍵上看得出按下去會怎樣：老師在講＝暫停的兩槓，停住＝繼續 */
-  #vbtn>.lnGl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:9px;font-style:normal;font-size:16px;font-weight:650;color:var(--gdOn,var(--pane,#fff));pointer-events:none}
+  #vbtn>.lnGl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:9px;font-style:normal;font-size:16px;font-weight:650;color:var(--gdMicOn,var(--gdOn,var(--pane,#fff)));pointer-events:none}
+  #vbtn>.lnGl :is(path,rect){fill:currentColor!important;stroke:none!important}
   #vbtn#vbtn#vbtn>.lnGl svg{width:18px;height:18px;opacity:1!important;transform:none!important;stroke:none!important;fill:currentColor;flex:none}
   #vbtn>.lnGl>*{transition:opacity .2s ease,scale .3s cubic-bezier(.3,1.3,.6,1)}
   #vbtn>.lnGl .pa{position:absolute;right:20px;display:grid;opacity:0;scale:.6}#vbtn>.lnGl .go{display:flex;align-items:center;gap:9px;opacity:0;scale:.8}
