@@ -14,7 +14,7 @@
   const el = (t, id, h) => { const e = document.createElement(t); if (id) e.id = id; if (h) e.innerHTML = h; return e; };
   const typing = () => B.classList.contains('quiet') || B.classList.contains('agnv'), land = () => B.classList.contains('v15land'), T = () => window.__triLive || null;
   const css = el('style', 'lnVoiceCss'); css.textContent = `
-  html.ln body.live #triThink.lnOff#triThink{opacity:0!important;transition:none!important}
+  html.lnHd body.live #triThink#triThink#triThink,html.ln body.live #triThink.lnOff#triThink{opacity:0!important;transition:none!important}
   #lnHit{position:fixed;z-index:5;left:32px;right:32px;height:48px;display:none;touch-action:none;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}#lnHit.on{display:block}
   html.ln body.live #vbtn#vbtn{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
   #lnKy{position:fixed;z-index:20;left:0;right:0;height:44px;pointer-events:none;color:var(--ink,#111)}#lnKy>div{position:absolute;top:0;display:flex;align-items:center;gap:6px}
@@ -77,7 +77,7 @@
     if (ok) U = { t, vc, k: 'pause', at: performance.now() }; else { t.vc = null; V.say('暫停'); quietHint(); } stopAt = performance.now(); }
   let stopAt = 0; const rest = () => { const u = window.__ntHold(), h = u || V.held(); if (!h) { micBack(); return; } const n = performance.now() - Math.max(stopAt, heardAt);
     if (stopAt && n > 20000 && !micP() && !g) { micAuto = true; micSet(true); } if (u && n > 180000) { release(); V.say('暫停'); quietHint(); } };
-  function toggle() { if (!canStop()) return false; if (window.__ntHold() || V.held()) V.goOn(); else stop(); words(); LN.tick(); paint(); return true; }
+  function toggle() { if (!canStop()) return false; if (window.__ntHold() || V.held()) V.goOn(); else stop(); H.classList.toggle('lnHd', !!V.held()); words(); LN.tick(); paint(); return true; }
 
   /* ---------- 線的反應 ---------- */
   const ring = x => { if (land()) return; PL.on = PL.k = 0; if (!PL.live) PL.sx = x; PL.x = PL.x0 = x; PL.vy -= 560; PL.live = 1; V.kick(); };
@@ -128,7 +128,7 @@
   let last = '', heardAt = 0; const clean = s => String(s || '').trim().replace(/[。．.]$/, '');
   window.__ntHear = () => V.live() && V.asking() && V.state() === 'listen' && performance.now() - heardAt < 4000 ? clean(last) : '';
   const words = () => { const h = window.__triHeard || '', st = V.state(); if (h !== last) { last = h; if (h && st === 'listen') { heardAt = performance.now(); if (V.asking()) LN.tick(); } } const n = performance.now(), on = !!last && V.live() && V.lesson() && !typing() && st === 'listen' && n - heardAt < 2600 && !V.busy();
-    if (on) { const t = clean(last), b = wd.firstChild; if (b.textContent !== t) b.textContent = t; const q = V.geo(); wd.style.left = Math.round(land() ? q.W / 2 : q.cen) + 'px'; wd.style.top = Math.round(land() ? 14 : V.quiet() ? q.LY - (B.classList.contains('v15m') ? 40 : 56) : B.classList.contains('v15m') ? q.LY - 40 : q.LY - 76) + 'px'; } wd.classList.toggle('on', on); const th = $('triThink'); if (th) th.classList.toggle('lnOff', on || (st === 'listen' && !!window.__ntHold())); };
+    if (on) { const t = clean(last), b = wd.firstChild; if (b.textContent !== t) b.textContent = t; const q = V.geo(); wd.style.left = Math.round(land() ? q.W / 2 : q.cen) + 'px'; wd.style.top = Math.round(land() ? 14 : V.quiet() ? q.LY - (B.classList.contains('v15m') ? 40 : 56) : B.classList.contains('v15m') ? q.LY - 40 : q.LY - 76) + 'px'; } wd.classList.toggle('on', on); const th = $('triThink'); if (th) th.classList.toggle('lnOff', on || !!V.held()); };
 
   /* ---------- 擺位置：跟著線走 ---------- */
   const gl = el('em', '', '<b class="pa"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2.500" width="3.600" height="11" rx="1.500"/><rect x="9.400" y="2.500" width="3.600" height="11" rx="1.500"/></svg></b><b class="go"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.600v10.800c0 .8.9 1.300 1.600.8l7.800-5.400a1 1 0 0 0 0-1.600L5.600 1.800C4.900 1.300 4 1.800 4 2.600z"/></svg><span>繼續</span></b>'); gl.className = 'lnGl'; vb.append(gl);
