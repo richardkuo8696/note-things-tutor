@@ -7298,7 +7298,7 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
         return '<label class="hoChk"><input type="checkbox" data-les="' + i + '"' + (on ? ' checked' : '') + '><span>' + esc(l.title || '上課紀錄') + '</span><em>' + esc((l.subj ? l.subj + '・' : '') + day(l.start)) + '</em></label>'; }).join('');
       if (cf.length) html += '<div class="hoGrp">雲端硬碟</div>' + cf.map(function (f, i) { var sj = f.path.split('/')[1], on = want.indexOf(f.path) >= 0 || (!want.length && hit(sj));
         return '<label class="hoChk"><input type="checkbox" data-cf="' + i + '"' + (on ? ' checked' : '') + '><span>' + esc(f.path.split('/').pop()) + '</span><em>' + esc(sj) + '</em></label>'; }).join('');
-      else if (again) html += '<div class="hoGrp">雲端硬碟</div><button type="button" class="nfBtn" data-cfgo>' + IC.cloud + '<span>連接</span></button>';
+      else if (again) html += '<div class="hoGrp">雲端硬碟</div><button type="button" class="nfBtn" style="margin-bottom:14px" data-cfgo>' + IC.cloud + '<span>連接</span></button>';
 
       /* 12/25 合併：手寫筆記、錯題本、公式庫也能當資料（以前只有筆記裡的「複習」讀得到，那邊又讀不到上課紀錄） */
       var nbs = [], wantN = pre.nb || [];
