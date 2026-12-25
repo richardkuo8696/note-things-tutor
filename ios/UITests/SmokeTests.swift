@@ -108,13 +108,13 @@ final class SmokeTests: XCTestCase {
         let r = try run("split-landscape", .landscapeLeft, js: """
         const b = window.__v5Bridge(window), wait = ms => new Promise(r => setTimeout(r, ms)), o = { size: innerWidth + 'x' + innerHeight };
         const at = () => ['fT', 'fN'].map(i => { const e = document.getElementById(i), r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(getComputedStyle(e).opacity * 100)] });
-        const film = async (f, ms) => { const R = []; let on = true; const tick = () => { R.push(at().flat()); if (on) requestAnimationFrame(tick) }; tick(); await f(); await wait(ms); on = false; let j = 0; for (let i = 1; i < R.length; i++) j = Math.max(j, ...[0, 1, 3, 4].map(k => Math.abs(R[i][k] - R[i - 1][k]))); return { frames: R.length, jump: j, end: at() } };
-        b.go('split'); await wait(12000); b.go('tutor'); await wait(4000);
-        o.open = await film(async () => b.go('split'), 3000); o.close = await film(async () => b.go('tutor'), 3000);
-        o.undo = await film(async () => { b.go('split'); await wait(160); b.go('tutor') }, 3000);
-        o.again = await film(async () => { b.go('split'); await wait(160); b.go('tutor'); await wait(160); b.go('split') }, 3000); o.mode = b.current();
+        const settle = async m => { const t0 = performance.now(); let same = 0, last = ''; while (performance.now() - t0 < 40000 && same < 6) { await wait(250); const s = JSON.stringify(at()) + b.current() + /vtS/.test(document.documentElement.className); same = s === last && b.current() === m && !/true$/.test(s) ? same + 1 : 0; last = s } return { ms: Math.round(performance.now() - t0), mode: b.current(), end: at() } };   // 沒有顯示卡的雲端機器，系統轉場要好幾秒
+        await wait(6000); b.go('tutor'); await settle('tutor');
+        b.go('split'); o.open = await settle('split'); b.go('tutor'); o.close = await settle('tutor');
+        b.go('split'); await wait(160); b.go('tutor'); o.undo = await settle('tutor');
+        b.go('split'); await wait(160); b.go('tutor'); await wait(160); b.go('split'); o.again = await settle('split');
         return JSON.stringify(o);
-        """)
+        """, wait: 330)
         func end(_ k: String) -> [[Double]] { (r[k] as? [String: Any])?["end"] as? [[Double]] ?? [] }
         XCTAssertEqual(end("again"), end("open"), "並排開到一半反悔再打開，位置和直接打開不一樣")
         XCTAssertEqual(end("undo"), end("close"), "並排開到一半反悔，沒有回到原來的位置")
