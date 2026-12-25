@@ -6,6 +6,7 @@ html.lnDk{--gA:var(--s1);--gE:transparent;--gS:0 0 0 1px rgba(255,255,255,.11),0
 #bVer{display:none!important}
 html.gd{--gA:var(--gdG);--gE:var(--gdE);--gS:var(--gdGs);--gB:var(--gdF);--gT:inset 0 0 0 1px var(--gdFl)}
 html.gd #nav #seg button.on svg{color:var(--gdLn);stroke:var(--gdLn)}
+html #nav #seg button svg,html #nav #seg button svg *{stroke-width:2}html #nav>button svg,html #nav>button svg *{stroke-width:1.85}
 #nav{transition:opacity .5s ease;height:52px!important;box-sizing:border-box!important;border-radius:26px!important;clip-path:none!important;background:var(--gA)!important;border:1px solid var(--gE)!important;box-shadow:var(--gS)!important;-webkit-backdrop-filter:var(--ntBl,blur(18px) saturate(1.7))!important;backdrop-filter:var(--ntBl,blur(18px) saturate(1.7))!important}
 #nav .div{visibility:hidden}
 #nav #segi{border-radius:16px!important;background:var(--gB)!important;box-shadow:var(--gT)!important}

@@ -7,11 +7,11 @@
   /* 觸控平板：毛玻璃（backdrop-filter）每一格都要把底下重新模糊一次，捲動、縮放會掉格 → 拿掉模糊、底色補到幾乎不透明（ntSm）。
      判斷和筆記頁的 nq-smooth 相同；工具列的毛玻璃一律寫 var(--ntBl,blur(…))，不要直接寫 blur */
   { let p = null; try { p = localStorage.getItem('nq:smooth'); } catch (e) {} const m = q => matchMedia(q).matches; if (p === '1' || (p !== '0' && m('(any-pointer: coarse)') && !m('(pointer: fine) and (hover: hover)'))) document.documentElement.classList.add('ntSm'); }
-  const L = { id: 'gold', dark: false, bg: '#f2eee6', s1: '#fcfbf9', s2: '#f1ede4', ink: '#1c1a16', mut: '#665d50', dim: '#9c968c', hair: 'rgba(32,26,14,.10)', hi: 'rgba(255,255,255,.85)', g1: '#c9a55c', g2: '#a67c33', on: '#ffffff', sh: '0 0 0 1px rgba(32,26,14,.09),0 18px 40px -24px rgba(32,24,8,.32)' };
+  const L = { id: 'gold', dark: false, bg: '#f7f5f1', s1: '#fdfcfb', s2: '#f3f1ec', ink: '#1c1a16', mut: '#665d50', dim: '#9c968c', hair: 'rgba(32,26,14,.10)', hi: 'rgba(255,255,255,.85)', g1: '#c9a55c', g2: '#a67c33', on: '#ffffff', sh: '0 0 0 1px rgba(32,26,14,.09),0 18px 40px -24px rgba(32,24,8,.32)' };
   const K = { id: 'goldnight', dark: true, bg: '#0f0f10', s1: '#18181a', s2: '#212123', ink: '#f3f0ea', mut: '#a8a298', dim: '#78736b', hair: 'rgba(255,248,232,.11)', hi: 'rgba(255,240,208,.05)', g1: '#ecd6a6', g2: '#dcc08a', on: '#1d170b', sh: '0 0 0 1px rgba(255,248,232,.10),0 18px 40px -20px rgba(0,0,0,.8)' };
   /* 珍珠白：左上有光、右下沉一點；黑金：左上一點暖光 */
   const BG = {
-    gold: 'radial-gradient(120% 80% at 24% -12%,#fffefc 0%,rgba(255,254,252,0) 66%),linear-gradient(172deg,#f9f7f2 0%,#f3efe7 58%,#eae4d8 100%)',
+    gold: 'radial-gradient(120% 80% at 24% -12%,#ffffff 0%,rgba(255,255,255,0) 66%),linear-gradient(172deg,#fcfbf9 0%,#f7f5f1 58%,#f0ede6 100%)',
     goldnight: 'radial-gradient(110% 70% at 24% -14%,rgba(255,246,226,.065) 0%,rgba(255,246,226,0) 64%),linear-gradient(172deg,#151516 0%,#0f0f10 58%,#0a0a0b 100%)'
   };
   /* 底色一定要寫：分鏡引擎靠它判斷深淺；漸層固定在螢幕上，疊起來的層才接得起來 */
@@ -24,13 +24,22 @@
      2. 金色只做細節（圈、線、字、小圖示），不拿來塗滿一大塊。淺色的主要按鍵是墨黑配香檳金字，深色反過來。
      3. AI 的入口（麥克風、AI 圓鍵）是同一個記號：黑色的芯、一圈車削過的金環（--gdMic）。
      4. 選到的東西＝一圈金色細線（--gdA、--gdAs），不是另一塊實心金。 */
+  /* 玻璃（12/26 Richard：流體效果要跟 Apple 的介面一樣有質感）。浮在上面、開一下就收的東西（選單、面板、視窗、提示）是同一種薄玻璃：
+     半透明底 --gdPan、背後柔化 --gdPanB、邊緣一道左上亮右下暗的細光（在 --gdPanS 裡）、背後變淡 --gdVeil；現成 class 是 .ntGlass。
+     內容卡、清單、鍵不用玻璃，用不透明的 --gdPanO 或 --gdP。一直在畫面上的工具列照舊走 --ntBl（觸控平板不模糊，寫字縮放才不會每格重算）。
+     深色玻璃要先把背後壓暗（brightness），不然壓在白紙上會變一塊灰。
+     觸控平板和手機（ntSm）不用即時模糊，打開時會掉格（12/26 量過）：html.ntNoGl 改用事先調好的 --gdPanO，同樣的細光和影子，看起來是同一種材質；nt_glass=0 也走這裡。--gdPanF 是它底部的單色，給黏在底下的那排鍵墊底。 */
+  { let n = 0; try { n = localStorage.getItem('nt_glass') === '0'; } catch (e) {} if (n || document.documentElement.classList.contains('ntSm') || !(CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdrop-filter', 'blur(1px)'))) document.documentElement.classList.add('ntNoGl'); }
   const RING = 'conic-gradient(from 215deg,#8d6a2c,#e9cf95 9%,#fff3d2 15%,#d2ac62 24%,#8d6a2c 38%,#d9b873 50%,#fdeec7 60%,#c59c4e 70%,#86632a 84%,#8d6a2c) border-box';
   const vars = `--gdM:linear-gradient(180deg,#28251f,#1a1815);--gdMs:0 0 0 1px #1a1815;--gdOn:#f3dfb0;--gdMic:linear-gradient(180deg,#26231e,#131210) padding-box,${RING};--gdMicS:0 0 0 1px rgba(60,42,10,.22),0 10px 24px -12px rgba(40,28,6,.55);--gdMicOn:#f4e0b2;`;
   const glass = `html.gd{--gdBc:${L.bg};--gdBi:${BG.gold};${vars}--gdP:#fdfcfa;--gdPs:0 0 0 1px rgba(32,26,14,.105);--gdE:transparent;--gdG:rgba(253,252,250,.86);--gdGs:0 0 0 1px rgba(32,26,14,.085),0 12px 32px -20px rgba(32,24,8,.30);--gdInk:#1c1a16;--gdLn:#9c7430;--gdA:#fffdf8;--gdAs:inset 0 0 0 1.5px #b08a42}
   html.ntSm{--ntBl:none}html.gd.ntSm{--gdG:rgba(253,252,250,.97)}
   html.gd.gdK{--gdBc:${K.bg};--gdBi:${BG.goldnight};--gdM:linear-gradient(180deg,#ecd6a6,#dfc48c);--gdMs:0 0 0 1px rgba(255,240,205,.16);--gdOn:#1d170b;--gdMic:linear-gradient(180deg,#1b1a18,#0a0a0a) padding-box,${RING};--gdMicS:0 0 0 1px rgba(0,0,0,.6),0 0 30px -10px rgba(226,192,120,.34);--gdP:#1c1c1d;--gdPs:0 0 0 1px rgba(255,248,232,.115);--gdG:rgba(24,24,25,.97);--gdGs:0 0 0 1px rgba(255,248,232,.10),0 16px 36px -18px rgba(0,0,0,.8);--gdInk:#f3f0ea;--gdLn:#dcc08a;--gdA:#24221d;--gdAs:inset 0 0 0 1.5px #c9a865}
-  html.gd{--gdF:rgba(116,88,36,.075);--gdFl:rgba(84,62,24,.17);--gdPan:#fcfbf8;--gdPanS:0 0 0 1px rgba(32,26,14,.09),0 40px 80px -36px rgba(32,24,8,.38),0 8px 24px -16px rgba(32,24,8,.16);--gdVeil:rgba(242,237,227,.76)}
-  html.gd.gdK{--gdF:rgba(255,248,232,.06);--gdFl:rgba(255,248,232,.145);--gdPan:#171718;--gdPanS:0 0 0 1px rgba(255,248,232,.115),0 40px 80px -30px rgba(0,0,0,.9);--gdVeil:rgba(8,8,9,.70)}`;
+  html.gd{--gdF:rgba(104,84,44,.062);--gdFl:rgba(84,62,24,.17);--gdPanF:#faf9f6;--gdPanO:linear-gradient(170deg,#ffffff,#fcfbf9 34%,#faf9f6 72%);--gdPan:rgba(252,251,247,.8);--gdPanB:blur(26px) saturate(1.7);--gdPanS:inset 1px 1px 0 -.25px rgba(255,255,255,.95),inset -1px -1px 0 -.25px rgba(255,255,255,.5),0 0 0 1px rgba(32,26,14,.085),0 40px 80px -36px rgba(32,24,8,.38),0 8px 24px -16px rgba(32,24,8,.16);--gdVeil:rgba(243,241,236,.66)}
+  html.gd.gdK{--gdF:rgba(255,248,232,.06);--gdFl:rgba(255,248,232,.145);--gdPanF:#151516;--gdPanO:linear-gradient(170deg,#1f1f20,#19191a 34%,#151516 72%);--gdPan:rgba(24,24,25,.8);--gdPanB:blur(26px) saturate(1.5) brightness(.3);--gdPanS:inset 1px 1px 0 -.25px rgba(255,244,220,.26),inset -1px -1px 0 -.25px rgba(255,244,220,.09),0 0 0 1px rgba(0,0,0,.5),0 40px 80px -30px rgba(0,0,0,.9);--gdVeil:rgba(6,6,7,.56)}
+  .ntGlass{background:var(--gdPan);-webkit-backdrop-filter:var(--gdPanB);backdrop-filter:var(--gdPanB);box-shadow:var(--gdPanS);border:0;border-radius:28px}
+  html.gd body.nt-split{--gdPan:var(--gdPanO);--gdPanB:none}   /* 並排時兩頁一起合成，省效能的規則會關掉模糊 → 退回實色 */
+  html.gd.ntNoGl.ntNoGl.ntNoGl{--gdPan:var(--gdPanO);--gdPanB:none}@media(prefers-reduced-transparency:reduce){html.gd.gd.gd.gd{--gdPan:var(--gdPanO);--gdPanB:none}}`;
   const add = (d, css) => { const s = d.createElement('style'); s.id = 'ntGoldCss'; s.textContent = glass + css + (LKS ? LKS.css : ''); d.head.appendChild(s); };
   const mark = P => { const c = document.documentElement.classList; const k = !!LKS && LKS.mark(P); c.toggle('gd', k || !!P && !!BG[P.id]); c.toggle('gdK', k ? !!P.dark : !!P && P.id === 'goldnight'); };
   /* 外框：預設風格換成白金／黑金 */
@@ -43,14 +52,14 @@
   html.gd.gdK body.ui2[data-theme]{--ink:#f3f0ea;--pane:#18181a;--line:rgba(255,248,232,.13);--accent:#dcc08a;--on-accent:#1d170b;--mut:#a8a298;${bg('goldnight')}}
   html.gd body.ui2 #cvPanel .cvi:is(:hover,.on){background:var(--gdF)!important}
   /* 做成影片的進度小卡、上課紀錄和播放器（mixa/lessons.js 自己帶灰底黑鍵） */
-  html.gd body .mxCard.mxCard{bottom:min(calc(100dvh - var(--lnLY,100dvh) + 58px),46dvh);padding:20px;border:0;border-radius:28px;background:var(--gdPan);color:var(--gdInk);box-shadow:var(--gdPanS);font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif;font-size:15px;animation:gdCard .42s cubic-bezier(.2,.9,.25,1) both}@keyframes gdCard{from{opacity:0;translate:0 14px;scale:.97}}
+  html.gd body .mxCard.mxCard{bottom:min(calc(100dvh - var(--lnLY,100dvh) + 58px),46dvh);padding:20px;border:0;border-radius:28px;background:var(--gdPan);-webkit-backdrop-filter:var(--gdPanB)!important;backdrop-filter:var(--gdPanB)!important;color:var(--gdInk);box-shadow:var(--gdPanS);font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif;font-size:15px;animation:gdCard .42s cubic-bezier(.2,.9,.25,1) both}@keyframes gdCard{from{opacity:0;translate:0 14px;scale:.97}}
   html.gd body .mxCard b{font-size:17px;font-weight:650}html.gd body .mxCard p{opacity:.76;margin-bottom:14px}
   html.gd body .mxBtn.mxBtn{min-height:46px;padding:0 20px;border:0;border-radius:23px;background:var(--gdP);color:var(--gdInk);box-shadow:var(--gdPs);transition:scale .16s}html.gd body .mxBtn.mxBtn:active{scale:.96}html.gd body .mxBtn.mxBtn.pri{background:var(--gdM);color:var(--gdOn);box-shadow:var(--gdMs)}
   html.gd body .mxBar{background:var(--gdF);box-shadow:inset 0 0 0 1px var(--gdFl)}html.gd body .mxBar i{background:var(--gdLn);border-radius:3px}
   html.gd #mxRec#mxRec{${bg('gold')};color:var(--gdInk);font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif;font-size:15px}html.gd.gdK #mxRec#mxRec{${bg('goldnight')}}
   html.gd #mxRec#mxRec :is(.hd,.cs){border:0;padding-top:14px}html.gd.u2shell #mxRec#mxRec .hd{padding-left:min(320px,42vw)}html.gd #mxRec#mxRec .hd b{font-size:18px;font-weight:650}
   html.gd #mxRec#mxRec :is(.mxX,.ib){height:44px;border:0;border-radius:22px;background:var(--gdP);color:var(--gdInk);box-shadow:var(--gdPs)}html.gd #mxRec#mxRec .ib{width:44px}html.gd #mxRec#mxRec .ib.on{color:var(--gdLn)}html.gd #mxRec#mxRec .ib[data-a=play]{width:56px;height:56px;border-radius:28px;background:var(--gdM);color:var(--gdOn);box-shadow:var(--gdMs)}
-  html.gd #mxRec#mxRec .ls{padding:12px 20px 24px}html.gd #mxRec#mxRec .it{max-width:860px;margin:0 auto 12px;padding:18px 20px;border:0;border-radius:24px;background:var(--gdPan);box-shadow:var(--gdPs)}html.gd #mxRec#mxRec .it b{font-size:17px}html.gd #mxRec#mxRec small{opacity:.74;font-size:14px}html.gd #mxRec#mxRec .it .tg{border:0;background:var(--gdF);font-size:13px;padding:3px 12px;border-radius:12px;margin-top:8px}
+  html.gd #mxRec#mxRec .ls{padding:12px 20px 24px}html.gd #mxRec#mxRec .it{max-width:860px;margin:0 auto 12px;padding:18px 20px;border:0;border-radius:24px;background:var(--gdPanO);box-shadow:var(--gdPs)}html.gd #mxRec#mxRec .it b{font-size:17px}html.gd #mxRec#mxRec small{opacity:.74;font-size:14px}html.gd #mxRec#mxRec .it .tg{border:0;background:var(--gdF);font-size:13px;padding:3px 12px;border-radius:12px;margin-top:8px}
   html.gd #mxRec#mxRec .sub{border:0;font-size:19px}html.gd #mxRec#mxRec .ctl{gap:12px;margin:0 16px 12px;padding:10px 14px;border-radius:36px;background:var(--gdG);box-shadow:var(--gdGs)}html.gd #mxRec#mxRec .prog i{background:var(--gdF);box-shadow:inset 0 0 0 1px var(--gdFl)}html.gd #mxRec#mxRec .prog u{background:var(--gdLn)}html.gd #mxRec#mxRec .prog s{background:var(--gdFl)}
   html.gd #mxRec#mxRec .ch{padding:4px 20px 16px;gap:8px}html.gd #mxRec#mxRec .ch button{min-height:44px;padding:0 18px;border:0;border-radius:22px;font-size:14px;background:var(--gdF)}html.gd #mxRec#mxRec .ch button.on{background:var(--gdP);box-shadow:var(--gdPs);color:var(--gdInk);font-weight:650}
   html.gd #mxRec#mxRec .seg{border:0;border-radius:22px;background:var(--gdF);padding:3px}html.gd #mxRec#mxRec .seg button{min-height:38px;padding:0 16px;border-radius:19px}html.gd #mxRec#mxRec .seg button.on{background:var(--gdP);box-shadow:var(--gdPs);color:var(--gdInk)}
@@ -61,7 +70,7 @@
   @media(prefers-reduced-motion:reduce){html.gd body .mxCard.mxCard{animation:none}}
   /* 登入頁：原本是半透明白蓋在首頁上（後面的字透出來像沒載入好），而且深淺只看系統不看 App 的外觀 */
   html.gd #ntGate#ntGate{${bg('gold')};color:var(--gdInk);font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif}html.gd.gdK #ntGate#ntGate{${bg('goldnight')}}
-  html.gd #ntGate#ntGate .bx{width:min(400px,calc(100vw - 32px));box-sizing:border-box;padding:40px 32px 28px;border:0;border-radius:32px;background:var(--gdPan);box-shadow:var(--gdPanS);animation:gdGate .5s cubic-bezier(.2,.9,.25,1) both}@keyframes gdGate{from{opacity:0;translate:0 16px;scale:.97}}
+  html.gd #ntGate#ntGate .bx{width:min(400px,calc(100vw - 32px));box-sizing:border-box;padding:40px 32px 28px;border:0;border-radius:32px;background:var(--gdPanO);box-shadow:var(--gdPanS);animation:gdGate .5s cubic-bezier(.2,.9,.25,1) both}@keyframes gdGate{from{opacity:0;translate:0 16px;scale:.97}}
   html.gd #ntGate#ntGate .ntLogo{width:92px;height:92px;margin-bottom:20px;color:var(--gdInk)}html.gd #ntGate#ntGate .ntLs{fill:var(--gdLn)}
   html.gd #ntGate#ntGate h2{font-size:26px;font-weight:700;letter-spacing:.01em;margin-bottom:8px}html.gd #ntGate#ntGate .sub{font-size:15px;color:inherit;opacity:.74;margin-bottom:24px}
   html.gd #ntGate#ntGate .alt{color:inherit;opacity:.8;font-size:15px;min-height:44px;padding:0 16px;margin-top:8px;text-decoration:none}html.gd #ntGate#ntGate:has(form.on) .alt{display:none}html.gd #ntGate#ntGate .gbtn:empty{display:none}
@@ -83,6 +92,16 @@
   html.gd body.ux[data-ux=idle] #vbtn#vbtn#vbtn#vbtn .uxR{border-color:rgba(184,140,58,.42)!important;border-width:1.5px!important}
   html.gd body.ux[data-ux=idle] #vbtn#vbtn#vbtn#vbtn .uxR::before{color:#c79c4a!important;border-width:1.5px!important}
   html.gd body.ux.ui2[data-ux] #vbtn#vbtn#vbtn#vbtn .uxR{border-width:1px!important}html.gd body.ux.ui2[data-ux] #vbtn#vbtn#vbtn#vbtn .uxR::before,html.gd body.ux.ui2[data-ux] #vbtn#vbtn#vbtn#vbtn .uxR::after{border-width:1px!important}   /* 聲音往外擴的圈：細線，和金環同一種粗細 */
+  /* 語音鍵的光：連線＝外圈一道細光繞、在想＝光沿著金環走、在聽＝外圈跟音量、在說＝細線往外擴。在想那道只轉 transform，外面用遮罩留一圈，不用每格重畫 */
+  /* 圖示粗細：不管多大，畫出來都約 1.5px（24 格的圖示：22px→1.64、20px→1.8、19px→1.9、18px→2）；數字等寬 */
+  html.ln #lnMenu .bt svg,html.ln #lnMenu .rw svg:not([viewBox="0 0 30 30"]),html.ln #vbtn svg{stroke-width:1.64}html.ln #lnMenu .rw svg[viewBox="0 0 30 30"]{stroke-width:2.05}html.lnN #nqImgBtn svg{stroke-width:1.64!important}
+  html.ln body.ui2 #mxKb#mxKb#mxKb,html.ln body.ui2 #mxMicP#mxMicP#mxMicP{border-radius:50%!important}html body #settings .mxCloudBlk .st{opacity:.86!important;color:inherit!important}
+  html.gd body{font-variant-numeric:tabular-nums}html.gd .ntq-two b{font-size:32px!important;font-weight:450!important;letter-spacing:-.035em;line-height:1.1}
+  body.ux.ui2[data-ux=conn] #vbtn#vbtn#vbtn#vbtn .uxR{padding:1.5px!important;background:conic-gradient(from var(--uxA),transparent 0 8%,var(--gdLn,#c79c4a) 44%,transparent 46% 58%,var(--gdLn,#c79c4a) 94%,transparent 96%)!important;animation-duration:1.5s!important}
+  body.ux.ui2[data-ux=think] #vbtn#vbtn#vbtn#vbtn .uxR{inset:-2.5px!important;transform:none!important;border:0!important;padding:2.5px;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;animation:none!important}
+  body.ux.ui2[data-ux=think] #vbtn#vbtn#vbtn#vbtn .uxR::after{display:none!important}
+  body.ux.ui2[data-ux=think] #vbtn#vbtn#vbtn#vbtn .uxR::before{inset:auto!important;left:50%!important;top:50%!important;width:calc(100% + 24px);aspect-ratio:1;border:0!important;opacity:1!important;translate:-50% -50%;background:conic-gradient(transparent 0 12%,var(--gdMicL,#fffaf0) 44%,transparent 46% 62%,var(--gdMicL,#fffaf0) 94%,transparent 96%);animation:gdOrb 2.4s linear infinite!important;will-change:transform}@keyframes gdOrb{to{transform:rotate(360deg)}}
+  @media(prefers-reduced-motion:reduce){body.ux.ui2[data-ux] #vbtn#vbtn#vbtn#vbtn .uxR::before{animation-duration:8s!important}}
   /* 其他圓鈕、膠囊：珍珠白（或墨黑）面，細金邊 */
   html.gd body.ui2 :is(#mxKb,#mxMicP),html.gd body.ux.u2home:not(.v15m) #inkBar button[data-t=add][data-t][data-t],html.gd body #nttBtn#nttBtn:not(.on),html.gd #lnMo,html.gd .lnPill.w,html.gd #solveBar#solveBar button:not([data-k=next]),html.gd #lnRc{background:var(--gdP)!important;color:var(--gdInk)!important;border:0!important;box-shadow:var(--gdPs)!important}
   html.gd body.ui2.mxMicPaused #mxMicP#mxMicP,html.gd body .mxVoice.mxVoice{background:var(--gdM)!important;color:var(--gdOn)!important;box-shadow:var(--gdMs)!important}html.gd .mxVoice i{background:var(--gdP);color:var(--gdInk);box-shadow:0 0 0 1px var(--gdLn)}
@@ -99,7 +118,7 @@
   html.gd body.ui2.ui2::after{background-color:var(--gdVeil)!important}
   html[data-u2look]:not(.gd) body.ui2.ui2::after{background-color:color-mix(in srgb,var(--u2bg) 74%,transparent)!important}   /* 黑板、紙本等風格：設定後面的遮罩用該風格的底色，不要一片灰或死白 */html.gd .ntq-scrim.ntq-scrim{background:var(--gdVeil)}
   html:not(.gd) body.ui2.ui2:not(.v15m) :is(#settings,#clov,#cvPanel,#catDel,#ntAgentPanel){border-radius:26px!important}
-  html.gd body.ui2.ui2 :is(#settings,#clov,#cvPanel,#catDel,#ntAgentPanel),html.gd .ntq-card.ntq-card{background:var(--gdPan)!important;border:0!important;border-radius:28px!important;box-shadow:var(--gdPanS)!important;color:var(--gdInk)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  html.gd body.ui2.ui2 :is(#settings,#clov,#cvPanel,#catDel,#ntAgentPanel),html.gd .ntq-card.ntq-card{background:var(--gdPan)!important;-webkit-backdrop-filter:var(--gdPanB)!important;backdrop-filter:var(--gdPanB)!important;border:0!important;border-radius:28px!important;box-shadow:var(--gdPanS)!important;color:var(--gdInk)!important}
   html.gd .ntq-root{--ntq-ink:var(--gdInk);--ntq-soft:var(--gdF);--ntq-line:var(--gdFl);--ntq-acc:var(--gdLn);--ntq-mute:var(--mut)}
   html.gd body.ui2.ui2 :is(#settings,#clov,#cvPanel,#ntAgentPanel) :is(textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=range])){background-color:var(--gdF)!important;border:1px solid var(--gdFl)!important;border-radius:14px!important;color:var(--gdInk)!important;color-scheme:light}html.gd.gdK body.ui2.ui2 :is(#settings,#ntAgentPanel) :is(textarea,select,input){color-scheme:dark}
   html.gd body.ui2.ui2 :is(#settings,#clov,#ntAgentPanel) :is(textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=range])):focus{outline:0!important;border-color:var(--gdLn)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--gdLn) 20%,transparent)!important}
@@ -132,13 +151,13 @@
   html.gd #ntt#ntt input{background:var(--gdF);border:1px solid var(--gdFl);color-scheme:light}html.gd.gdK #ntt#ntt input{color-scheme:dark}html.gd #ntt#ntt input:focus{border-color:var(--gdLn);box-shadow:0 0 0 3px color-mix(in srgb,var(--gdLn) 20%,transparent)}
   html.gd #ntt#ntt .got button[data-fix]{background:transparent;box-shadow:inset 0 0 0 1px var(--gdFl)}   /* 答過的只是一圈細線，跟現在要選的分得開 */
   html.gd body.ui2.ui2.v15m #v15scrim#v15scrim{background:color-mix(in srgb,var(--gdVeil) 78%,transparent)!important}   /* 手機「科目與設定」：和「＋」選單同一種面板，後面不要一片灰 */
-  html.gd body.ui2.ui2.v15m.v15rail #rail#rail{background:var(--gdPan)!important;border:0!important;border-radius:26px!important;box-shadow:var(--gdPanS)!important}html.gd body.ui2.ui2.v15m.v15rail #rail#rail :is(button,.nm){color:var(--gdInk)!important;opacity:1}html.gd body.ui2.ui2.v15m.v15rail #rail#rail button svg{color:var(--gdLn)!important;stroke:var(--gdLn)!important}
-  html.gd body.ui2.ui2 #agMenu#agMenu{background:var(--gdPan)!important;border:0!important;border-radius:26px!important;box-shadow:var(--gdPanS)!important;padding:8px!important}html.gd body.ui2.ui2 #agMenu#agMenu button{color:var(--gdInk)!important;border-radius:18px!important}html.gd body.ui2.ui2 #agMenu#agMenu button svg{color:var(--gdLn)!important;stroke:var(--gdLn)!important}html.gd body.ui2.ui2 #agMenu#agMenu button:active{background:var(--gdF)!important}
+  html.gd body.ui2.ui2.v15m.v15rail #rail#rail{background:var(--gdPan)!important;-webkit-backdrop-filter:var(--gdPanB)!important;backdrop-filter:var(--gdPanB)!important;border:0!important;border-radius:26px!important;box-shadow:var(--gdPanS)!important}html.gd body.ui2.ui2.v15m.v15rail #rail#rail :is(button,.nm){color:var(--gdInk)!important;opacity:1}html.gd body.ui2.ui2.v15m.v15rail #rail#rail button svg{color:var(--gdLn)!important;stroke:var(--gdLn)!important}
+  html.gd body.ui2.ui2 #agMenu#agMenu{background:var(--gdPan)!important;-webkit-backdrop-filter:var(--gdPanB)!important;backdrop-filter:var(--gdPanB)!important;border:0!important;border-radius:26px!important;box-shadow:var(--gdPanS)!important;padding:8px!important}html.gd body.ui2.ui2 #agMenu#agMenu button{color:var(--gdInk)!important;border-radius:18px!important}html.gd body.ui2.ui2 #agMenu#agMenu button svg{color:var(--gdLn)!important;stroke:var(--gdLn)!important}html.gd body.ui2.ui2 #agMenu#agMenu button:active{background:var(--gdF)!important}
   html.gd body.ui2.v15m #v15kb#v15kb #agPlus#agPlus{background:var(--gdF)!important;color:var(--gdInk)!important;box-shadow:none!important;border:0!important}
   html #ntt#ntt .in{width:min(720px,100%);justify-content:safe center}html #ntt#ntt h2{font-size:clamp(28px,4vw,42px);letter-spacing:-.01em}html #ntt#ntt form{margin-top:10px}html #ntt#ntt form input{height:56px;border-radius:28px;font-size:17px;padding:0 22px}html #ntt#ntt form button{height:56px;border-radius:28px;padding:0 24px}html #ntt#ntt form .mic{width:56px;padding:0}
   /* 對話清單：每一則原本是一塊灰底，改成一條細線隔開 */
   html.gd body #cvPanel#cvPanel #cvList .cvi.cvi{background:none!important;border-radius:16px;position:relative}html.gd body #cvPanel#cvPanel #cvList .cvi:is(:hover,:active,.on,.sel){background:var(--gdF)!important}html.gd body #cvPanel#cvPanel #cvList .cvi+.cvi::after{content:"";position:absolute;left:14px;right:14px;top:0;height:1px;background:var(--gdFl);opacity:.6}
-  html.gd #nttEnd#nttEnd{background:var(--gdPan);color:var(--gdInk);box-shadow:var(--gdPanS)}
+  html.gd #nttEnd#nttEnd{background:var(--gdPan);-webkit-backdrop-filter:var(--gdPanB)!important;backdrop-filter:var(--gdPanB)!important;color:var(--gdInk);box-shadow:var(--gdPanS)}
   html.gd #lnRt button.now i{background:var(--gdLn);border:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--gdLn) 20%,transparent)}`);
     /* 沒有外框（手機）：跟著頁面自己的深淺色 */
     let top = true; try { top = !(parent !== window && parent.__v5Look); } catch (e) {}
