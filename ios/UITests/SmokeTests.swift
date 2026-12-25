@@ -11,6 +11,16 @@ final class SmokeTests: XCTestCase {
         try? FileManager.default.createDirectory(atPath: out, withIntermediateDirectories: true)
     }
 
+    /// 有筆記本時，筆記頁一開會先停在檔案頁：關掉它，等到紙真的在最上面（雲端機器慢，連續三次都看得到才算）
+    let paper = """
+    for (let i = 0, ok = 0; i < 120 && ok < 3; i++) {
+      N.__ntNoLanding = true; const F = N.__ntFiles;
+      if (F && F.shown()) { ok = 0; document.getElementById('bFolder').click(); await new Promise(r => setTimeout(r, 1500)); }
+      ok = N.__hnqEditor && N.document.elementFromPoint(N.innerWidth / 2, N.innerHeight / 2)?.tagName === 'CANVAS' ? ok + 1 : 0;
+      await new Promise(r => setTimeout(r, 500));
+    }
+    """
+
     func shot(_ name: String) { try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/\(name).png")) }
 
     /// 開 App、執行 js、等結果；回傳 JSON
@@ -21,7 +31,7 @@ final class SmokeTests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment = ["NT_PROBE_JS": js, "NT_PROBE_OUT": file, "NT_PROBE_AFTER": String(after), "NT_UPDATE_URL": update ?? "file:///tmp/nt-upd/none/", "NT_PEN_FINGER": "1"]
         app.launch()
-        let end = Date().addingTimeInterval(90)
+        let end = Date().addingTimeInterval(130)
         while !FileManager.default.fileExists(atPath: file), Date() < end { Thread.sleep(forTimeInterval: 0.5) }
         Thread.sleep(forTimeInterval: 1.5)
         shot(name)
@@ -77,7 +87,7 @@ final class SmokeTests: XCTestCase {
         await new Promise(r => setTimeout(r, 12000));
         const N = document.getElementById('fN').contentWindow, P = N.PointerEvent.prototype, o = { size: innerWidth + 'x' + innerHeight };
         o.coalesced = 'getCoalescedEvents' in P; o.predicted = 'getPredictedEvents' in P; o.altitude = 'altitudeAngle' in P;
-        for (let i = 0; i < 80 && !(N.__hnqEditor && N.document.elementFromPoint(N.innerWidth / 2, N.innerHeight / 2)?.tagName === 'CANVAS'); i++) await new Promise(r => setTimeout(r, 500));   // 雲端機器慢，等紙出來
+        \(paper)   // 雲端機器慢，等紙出來
         const x = N.innerWidth / 2, y = N.innerHeight / 2, c = N.document.elementFromPoint(x, y); c.setPointerCapture = () => {};
         const f = (t, i, b) => c.dispatchEvent(new N.PointerEvent(t, { bubbles: true, cancelable: true, pointerType: 'pen', pointerId: 7, isPrimary: true, clientX: x + i * 8, clientY: y + Math.sin(i / 2) * 12, pressure: 0, buttons: b }));
         f('pointerdown', 0, 1); for (let i = 1; i < 20; i++) { f('pointermove', i, 1); await new Promise(r => setTimeout(r, 12)); } f('pointerup', 20, 0);
@@ -152,7 +162,7 @@ final class SmokeTests: XCTestCase {
     func test8Touch() throws {
         let n = "touch-portrait", N = "const N = document.getElementById('fN').contentWindow, E = N.__hnqEditor();"
         let cam = N + "return JSON.stringify({ s: E.cam.scale, x: E.cam.x, y: E.cam.y, w: N.__w });"
-        let a = try run(n, .portrait, js: "window.__v5Bridge(window).go('notes'); await new Promise(r => setTimeout(r, 12000)); { const N = document.getElementById('fN').contentWindow; for (let i = 0; i < 80 && !(N.__hnqEditor && N.document.elementFromPoint(N.innerWidth / 2, N.innerHeight / 2)?.tagName === 'CANVAS'); i++) await new Promise(r => setTimeout(r, 500)); }" + N + """
+        let a = try run(n, .portrait, js: "window.__v5Bridge(window).go('notes'); await new Promise(r => setTimeout(r, 12000)); { const N = document.getElementById('fN').contentWindow; \(paper) }" + N + """
         N.__w = []; N.addEventListener('pointerdown', e => N.__w.push(Math.round(e.width * 10) / 10), true);
         return JSON.stringify({ s: E.cam.scale, y: E.cam.y, w: innerWidth, h: innerHeight, sheetsMixed: Array.isArray(N.document.styleSheets) });
         """)
