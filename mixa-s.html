@@ -279,7 +279,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：A 測試版（Sonnet＋先接話）</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixVar='s';window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1225.0327）
+/* Note Things Beta：三段式語音轉接層（build 1225.0333）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -20648,7 +20648,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   }
 
   /* 來源的鍵把東西吐出來、吸回去時跟著鼓一下 */
-  const bump = window.__ntBump = (e, delay) => { if (!e || !e.isConnected || !e.offsetWidth) return; const b = num(getComputedStyle(e).scale); if (b !== 1) return; e.animate([{ scale: '1 1' }, { scale: '1.13 1.08', offset: .28 }, { scale: '.96 .99', offset: .58 }, { scale: '1.01 1', offset: .8 }, { scale: '1 1' }], { duration: 420, delay: delay || 0, easing: 'ease-in-out' }); };
+  const bump = window.__ntBump = (e, delay) => { if (!e || !e.isConnected || !e.offsetWidth || document.documentElement.classList.contains('v15vt') /* 手機切換打字／語音時整塊已經在變形，再疊動畫會被擋下並丟錯 */) return; const b = num(getComputedStyle(e).scale); if (b !== 1) return; e.animate([{ scale: '1 1' }, { scale: '1.13 1.08', offset: .28 }, { scale: '.96 .99', offset: .58 }, { scale: '1.01 1', offset: .8 }, { scale: '1 1' }], { duration: 420, delay: delay || 0, easing: 'ease-in-out' }); };
 
   /* 選單從按的那顆鍵流出來，關掉時拉長、流回那顆鍵；裡面的列一個接一個。
      （列從 .06 開始淡入：筆記頁會把從 0 淡入改成從 0 放大） */
