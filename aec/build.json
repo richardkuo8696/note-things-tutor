@@ -1,8 +1,8 @@
 {
   "_說明": "official=true：用正式版套件名稱（tw.richard.notes／tw.richard.v15）打包，蓋過正式版安裝、資料保留；版本號要 ≥ 正式版目前最新的建置號，之後正式版的新建置才蓋得過來。official=false：獨立測試 App（.aec）。",
   "official": true,
-  "vc_tablet": 5001,
-  "vc_phone": 306,
+  "vc_tablet": 5002,
+  "vc_phone": 307,
   "phone_merge_main": true,
   "_說明2": "vc 取比正式版大很多的數字（平板 900、手機 301），避免別的 thread 重包正式版又把回音版蓋掉；phone_merge_main=true 手機外殼先合併最新主線。"
 }
