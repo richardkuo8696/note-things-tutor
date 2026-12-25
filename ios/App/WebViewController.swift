@@ -4,6 +4,10 @@ import WebKit
 /// iPad 外殼：一個 WKWebView 開正式版 app.html（學習、筆記、並排都在同一頁裡切換）。
 final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler, UIDocumentPickerDelegate, UIPencilInteractionDelegate {
     private var web: WKWebView!
+    private let update = WebUpdate()
+    private lazy var files = WebFiles(root: update.dir)
+    private var leftAt = Date()
+    private var loads = 0
     private var printWeb: WKWebView?
     private var printName = ""
     private var saving: URL?
@@ -16,7 +20,7 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
         if let hex = UserDefaults.standard.string(forKey: "edgeHex"), let c = UIColor(hex: hex) { edge = c }
 
         let conf = WKWebViewConfiguration()
-        conf.setURLSchemeHandler(WebFiles(), forURLScheme: WebFiles.scheme)
+        conf.setURLSchemeHandler(files, forURLScheme: WebFiles.scheme)
         conf.allowsInlineMediaPlayback = true
         conf.mediaTypesRequiringUserActionForPlayback = []          // 老師的聲音不用先點畫面
         conf.defaultWebpagePreferences.preferredContentMode = .mobile   // 不然 iPad 會自稱 Mac，網頁的平板省效能設定不會開
@@ -49,10 +53,73 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
         pencil.delegate = self
         view.addInteraction(pencil)
         paintEdge()
-        web.load(URLRequest(url: WebFiles.home))
+        start()
+        lookForUpdate()
+        let nc = NotificationCenter.default
+        nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in self?.leftAt = Date() }
+        nc.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in self?.back() }
         #if DEBUG
         probe()
         #endif
+    }
+
+    // MARK: 開啟網頁與自動更新（WebUpdate）
+
+    private func start() {
+        files.root = update.dir
+        loads += 1
+        web.load(URLRequest(url: WebFiles.home))
+        if update.unproven { prove(loads, left: 15) }
+    }
+
+    /// 剛換上的新版：30 秒內主畫面和學習頁有開起來才算數，不然退回上一版
+    private func prove(_ load: Int, left: Int) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+            guard let self, load == self.loads, self.update.unproven else { return }
+            let js = "const d = document.getElementById('fT')?.contentDocument; return typeof window.__v5Bridge === 'function' && d?.readyState === 'complete' && d.body.childElementCount > 0"
+            self.web.callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { [weak self] r in
+                guard let self, load == self.loads else { return }
+                if case .success(let v) = r, v as? Bool == true { return self.update.markGood() }
+                if left > 1 { return self.prove(load, left: left - 1) }
+                self.update.markBad()
+                self.start()
+            }
+        }
+    }
+
+    private func lookForUpdate() {
+        update.check { [weak self] in self?.hint("新版已下載，下次開啟就會換上") }
+    }
+
+    /// iPad 的 App 常常一直留在背景，不會重開：離開 15 分鐘以上又沒在上課，回來時直接換上新版
+    private func back() {
+        if update.hasNewer, Date().timeIntervalSince(leftAt) > 900, web.microphoneCaptureState == .none {
+            update.choose()
+            start()
+        }
+        lookForUpdate()
+    }
+
+    /// 底部的小字，幾秒後自己消失，不擋操作
+    private func hint(_ text: String) {
+        let l = UILabel()
+        l.text = "　" + text + "　"
+        l.font = .preferredFont(forTextStyle: .subheadline)
+        l.textColor = .systemBackground
+        l.backgroundColor = UIColor.label.withAlphaComponent(0.85)
+        l.layer.cornerRadius = 18
+        l.clipsToBounds = true
+        l.isUserInteractionEnabled = false
+        l.alpha = 0
+        l.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(l)
+        NSLayoutConstraint.activate([
+            l.heightAnchor.constraint(equalToConstant: 36),
+            l.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            l.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor, constant: -84)
+        ])
+        UIView.animate(withDuration: 0.25) { l.alpha = 1 }
+        UIView.animate(withDuration: 0.25, delay: 3, options: []) { l.alpha = 0 } completion: { _ in l.removeFromSuperview() }
     }
 
     // MARK: 網頁呼叫外殼
@@ -169,7 +236,7 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
     }
 
     /// 記憶體不足時系統會關掉網頁程序，畫面會變空白：重新載入（筆記都已存在 IndexedDB）
-    func webViewWebContentProcessDidTerminate(_ w: WKWebView) { if w === web { w.load(URLRequest(url: WebFiles.home)) } }
+    func webViewWebContentProcessDidTerminate(_ w: WKWebView) { if w === web { start() } }
 
     // MARK: 網頁的 alert／confirm／prompt（WKWebView 不會自己顯示）
 

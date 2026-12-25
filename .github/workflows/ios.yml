@@ -45,6 +45,13 @@ jobs:
               else: print('沒有這款模擬器：'+key, file=sys.stderr)
           " | tee /tmp/devices.txt
           test -s /tmp/devices.txt
+          # 自動更新測試用的三包網頁（見 SmokeTests.test7Update）
+          for k in good:4000000001 bad:4000000002 torn:4000000003; do
+            d=/tmp/nt-upd/${k%%:*}; mkdir -p "$d"; cp -r ios/Web "$d/src"; echo "{\"t\": ${k##*:}}" > "$d/src/webver.json"
+          done
+          python3 -c "open('/tmp/nt-upd/bad/src/app.html','w').write('<title>bad</title>' + ' ' * 30000)"
+          for k in good bad torn; do python3 ios/pack.py /tmp/nt-upd/$k /tmp/nt-upd/$k/src; done
+          echo x >> /tmp/nt-upd/torn/web.pack
           BAD=0; ONLY=""
           while read -r ID NAME <&3; do
             echo "== $NAME"

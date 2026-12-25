@@ -1,20 +1,23 @@
 import WebKit
 
-/// 把 App 內建的網頁（Web 資料夾）用 notethings://localhost/ 提供給 WKWebView。
+/// 把網頁（App 內建的 Web 資料夾，或 WebUpdate 下載的新版）用 notethings://localhost/ 提供給 WKWebView。
 /// 筆記、設定（IndexedDB、localStorage）都綁在這個來源上，上線後網址不可以再改，不然使用者的筆記會看不到。
 final class WebFiles: NSObject, WKURLSchemeHandler {
     static let scheme = "notethings"
     static let origin = "notethings://localhost"
     static let home = URL(string: origin + "/app.html")!
 
-    private let root = Bundle.main.resourceURL!.appendingPathComponent("Web").standardizedFileURL
+    var root: URL { didSet { root = root.standardizedFileURL } }   // 只在重新載入整頁前換，同一頁不會混到兩個版本
     private let queue = DispatchQueue(label: "web-files", qos: .userInitiated, attributes: .concurrent)
     private var live = Set<ObjectIdentifier>()   // 只在主執行緒用：被取消的請求不可以再回覆，否則會當掉
+
+    init(root: URL) { self.root = root.standardizedFileURL }
 
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
         let id = ObjectIdentifier(task)
         live.insert(id)
         let url = task.request.url!
+        let root = self.root
         let file = root.appendingPathComponent(url.path).standardizedFileURL
         let inside = file.path.hasPrefix(root.path + "/")
         queue.async {

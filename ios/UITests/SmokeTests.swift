@@ -14,12 +14,12 @@ final class SmokeTests: XCTestCase {
     func shot(_ name: String) { try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/\(name).png")) }
 
     /// 開 App、執行 js、等結果；回傳 JSON
-    func run(_ name: String, _ side: UIDeviceOrientation, js: String) throws -> [String: Any] {
+    func run(_ name: String, _ side: UIDeviceOrientation, js: String, after: Int = 15, update: String? = nil) throws -> [String: Any] {
         XCUIDevice.shared.orientation = side
         let file = "\(out)/\(name).json"
         try? FileManager.default.removeItem(atPath: file)
         let app = XCUIApplication()
-        app.launchEnvironment = ["NT_PROBE_JS": js, "NT_PROBE_OUT": file, "NT_PROBE_AFTER": "15"]
+        app.launchEnvironment = ["NT_PROBE_JS": js, "NT_PROBE_OUT": file, "NT_PROBE_AFTER": String(after), "NT_UPDATE_URL": update ?? "file:///tmp/nt-upd/none/"]
         app.launch()
         let end = Date().addingTimeInterval(90)
         while !FileManager.default.fileExists(atPath: file), Date() < end { Thread.sleep(forTimeInterval: 0.5) }
@@ -99,5 +99,21 @@ final class SmokeTests: XCTestCase {
 
     func test6NotesPortrait() throws {
         _ = try run("notes-portrait", .portrait, js: "window.__v5Bridge(window).go('notes'); await new Promise(r => setTimeout(r, 12000)); return JSON.stringify({ size: innerWidth + 'x' + innerHeight });")
+    }
+
+    /// 自動更新。更新檔由 ios.yml 放在 /tmp/nt-upd：good 正常、bad 開不起來、torn 內容和 SHA-256 不符，版本一個比一個新。
+    func test7Update() throws {
+        let look = "return JSON.stringify({ t: (await fetch('webver.json').then(r => r.json())).t, mark: localStorage.getItem('nt_upd') });"
+        func at(_ d: String) -> String { "file:///tmp/nt-upd/\(d)/" }
+        let a = try run("update-1-download", .landscapeLeft, js: "localStorage.setItem('nt_upd', 'kept'); " + look, update: at("good"))
+        XCTAssertNotEqual(a["t"] as? Int, 4_000_000_001, "下載當下不應該換掉正在用的頁面")
+        let b = try run("update-2-good", .landscapeLeft, js: look, update: at("bad"))
+        XCTAssertEqual(b["t"] as? Int, 4_000_000_001, "重開後沒有換上新版")
+        XCTAssertEqual(b["mark"] as? String, "kept", "更新後資料不見了")
+        let c = try run("update-3-bad", .landscapeLeft, js: look, after: 50, update: at("torn"))
+        XCTAssertEqual(c["t"] as? Int, 4_000_000_001, "新版壞掉時沒有退回上一個能用的版本")
+        let d = try run("update-4-torn", .landscapeLeft, js: look)
+        XCTAssertEqual(d["t"] as? Int, 4_000_000_001, "核對不符的更新不可以用")
+        XCTAssertEqual(d["mark"] as? String, "kept")
     }
 }

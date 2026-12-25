@@ -15,4 +15,5 @@ cp mixa/v/*.js "$W/mixa/v/"
 cp -r sbe/lib "$W/sbe/"
 cp vendor/three.min.js "$W/vendor/"
 cp vendor/silero/* "$W/vendor/silero/"
+echo "{\"t\": $(git log -1 --format=%ct)}" > "$W/webver.json"   # 網頁版本＝commit 時間，自動更新用它比新舊
 du -sh "$W"
