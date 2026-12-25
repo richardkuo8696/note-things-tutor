@@ -506,6 +506,11 @@ sh = rep(sh, "tell();try{F.T.contentWindow.dispatchEvent(new Event('resize'));F.
          "const nz=['T','N'].map(k=>F[k].offsetWidth+'x'+F[k].offsetHeight),ch=nz.map((z,i)=>z!==set.z?.[i]);set.z=nz;"
          "['T','N'].forEach((k,i)=>{try{win(k).__ntRz=ch[i];}catch(e){}});tell();['T','N'].forEach((k,i)=>{try{if(!ch[i])win(k).dispatchEvent(new Event('resize'));win(k).__ntRz=false;}catch(e){}});", 'app 換模式只重排一次')
 sh = sh.replace('<head>', '<head>' + GOLD('shell'), 1)
+# 左上工具列的樣子一開始就寫在外框裡（放 head 最後面，金色樣式再排到它後面）；關掉「一條線介面」時拿掉，和學習頁 line-ui.js 的 LOFF 同一個條件
+if sh.count('</head>') != 1:
+    sys.exit('app/build.py: 外框 </head> 不是一個')
+sh = sh.replace('</head>', '<style id="ntBar">\n' + R('app/shell-bar.css') + """</style><script>(()=>{let off=false;try{off=localStorage.getItem('nt_line')==='0'||localStorage.getItem('nt_ui2')==='0';}catch(e){}
+if(off)document.getElementById('ntBar').remove();else if(window.__ntGold)__ntGold.add(document,'');})();</script></head>""", 1)
 sh = rep(sh, "F.T.src='app-learn.html';", MERGEJS + "F.T.src='app-learn.html';", 'app 筆記分頁不切庫')
 sh = sh.replace('</body>', '<script>\n' + R('app/tap.js') + '\n' + R('app/back.js') + '\n</script>\n</body>', 1) if sh.count('</body>') == 1 else sys.exit('app/build.py: 外框 </body> 不是一個')
 # 開啟速度（12/22 夜）：學習頁和筆記頁同一條執行緒，以前一開 App 兩頁一起載，互相搶 → 看得到的那頁慢一倍。說明見 app/lazy-frames.js

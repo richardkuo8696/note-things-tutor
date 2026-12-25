@@ -1,0 +1,17 @@
+/* 外框左上工具列。由 app/build.py 寫進 app.html 的 <head>，第一眼就是這個樣子。
+   以前由學習頁載入完才塞進外框，載入慢時會先看到舊的工具列（12/25）。 */
+html{--gA:linear-gradient(180deg,rgba(255,255,255,.66),rgba(255,255,255,.36) 55%,rgba(255,255,255,.5));--gE:rgba(255,255,255,.5);--gS:inset 0 1px 0 rgba(255,255,255,.6),0 0 0 .5px rgba(0,0,0,.08),0 10px 26px -10px rgba(0,0,0,.22);--gB:linear-gradient(180deg,#fff,rgba(255,255,255,.62));--gT:inset 0 1px 0 rgba(255,255,255,.65),0 0 0 .5px rgba(0,0,0,.08),0 6px 14px -7px rgba(0,0,0,.35)}
+html.ntSm{--gA:linear-gradient(180deg,rgba(255,255,255,.98),rgba(248,248,247,.95) 55%,rgba(252,252,252,.97))}
+html.lnDk{--gA:linear-gradient(180deg,color-mix(in srgb,var(--s1) 88%,#fff),var(--s1) 60%);--gE:rgba(255,255,255,.14);--gS:inset 0 1px 0 rgba(255,255,255,.14),0 12px 28px -10px rgba(0,0,0,.6);--gB:linear-gradient(180deg,rgba(255,255,255,.21),rgba(255,255,255,.1));--gT:inset 0 1px 0 rgba(255,255,255,.26),0 6px 14px -6px rgba(0,0,0,.6)}
+#bVer{display:none!important}
+html.gd{--gA:var(--gdG);--gE:var(--gdE);--gS:var(--gdGs);--gB:var(--gdP);--gT:var(--gdPs)}
+html.gd #nav #segi::after{background:linear-gradient(90deg,#e2c27a,#b98a37)!important}
+html.gd #nav #seg button.on svg{color:var(--gdLn);stroke:var(--gdLn)}
+#nav{transition:opacity .5s ease;height:52px!important;box-sizing:border-box!important;border-radius:26px!important;clip-path:none!important;background:var(--gA)!important;border:1px solid var(--gE)!important;box-shadow:var(--gS)!important;-webkit-backdrop-filter:var(--ntBl,blur(18px) saturate(1.7))!important;backdrop-filter:var(--ntBl,blur(18px) saturate(1.7))!important}
+#nav .div{visibility:hidden}
+#nav #segi{border-radius:16px!important;background:var(--gB)!important;box-shadow:var(--gT)!important}
+#nav #segi::after{content:"";position:absolute;left:50%;bottom:3px;width:20px;height:2.5px;margin-left:-10px;border-radius:2px;background:var(--lnA,var(--g2,#e5533d))}
+#nav #seg button.on{font-weight:700}
+#nav .ic.on{background:none!important;box-shadow:none!important}
+body.lnS #nav{opacity:0!important;pointer-events:none!important}
+html.gd #cover,html.gd .fr{background-color:var(--gdBc);background-image:var(--gdBi)}
