@@ -182,7 +182,7 @@ void main(){
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1225.0124）
+/* Note Things Beta：三段式語音轉接層（build 1225.0200）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -2308,7 +2308,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   /* App 外殼有原生雲端硬碟授權（NTAuth.drive，Android AuthorizationClient）就用它拿權杖（12/20 Richard：App 裡也要用自己的雲端硬碟）。
      平板正式版的學習頁在 iframe 裡，外殼的物件和回呼都在最上層頁面。沒有的舊版 APK 才算「App 裡不能用」。 */
   const NAT = (() => { try { const n = window.NTAuth || (top !== window && top.NTAuth); return n && typeof n.drive === 'function' ? n : null; } catch (e) { return null; } })();
-  const inApp = !NAT && /; wv\)|NoteThingsApp/i.test(navigator.userAgent);
+  const inApp = !NAT && (/; wv\)|NoteThingsApp/i.test(navigator.userAgent) || location.protocol === 'notethings:');   /* iPad 外殼還沒有雲端硬碟授權 */
   function natToken(interactive) { return new Promise((ok, no) => {
     const cb = (good, v) => { if (good && v) { tok = v; exp = Date.now() + 55 * 60e3; LS.set('mixa_gdrive', '1'); SS.set('mixa_gdrive_tok', JSON.stringify({ t: tok, exp })); ok(tok); } else no(new Error(v || '沒有授權')); };
     try { window.__ntDriveResult = cb; if (top !== window) top.__ntDriveResult = cb; } catch (e) {}
@@ -2360,6 +2360,12 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
             folder = f.id; fileId = ''; LS.set('mixa_gdrive_folder', f.id); LS.set('mixa_gdrive_fname', f.name || ''); LS.set('mixa_gdrive_file', ''); render(); ok(f); }
           else if (d.action === P.Action.CANCEL) no(new Error('沒有選資料夾')); }).build().setVisible(true);
     }); }
+  /* 12/25 Richard：連雲端硬碟要一按就好。原本 Google 帳號按完，還要在 Google 的選擇器裡挑資料夾（點兩下會進到空的地方，看起來像壞掉）。
+     現在一律自己用（或建立）最上層的「Note Things」，只剩 Google 那一次同意；想換資料夾的，設定裡的「換資料夾」還在。 */
+  async function auto() { await token(true); if (folder) return folder;
+    try { const f = ((await (await api(API + '/files?q=' + q("name='Note Things' and mimeType='application/vnd.google-apps.folder' and trashed=false") + '&fields=files(id,name)&spaces=drive')).json()).files || [])[0];
+      if (f) { folder = f.id; fileId = ''; LS.set('mixa_gdrive_folder', f.id); LS.set('mixa_gdrive_fname', f.name); LS.set('mixa_gdrive_file', ''); render(); return f.id; } } catch (e) { if (/過期|40[13]/.test(e.message || '')) throw e; }
+    return mkFolder(); }
   /* 不想自己選：在雲端硬碟最上層建一個「Note Things」資料夾直接用 */
   async function mkFolder() {
     await token(true);
@@ -2390,7 +2396,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   async function sync(interactive) {
     if (busy) return; busy = true; setSt('同步中…');
     try { await token(interactive);
-      if (!folder) await pickFolder();
+      if (!folder) await auto();
       try { await pull(); } catch (e) { if (e.nf) { fileId = ''; LS.set('mixa_gdrive_file', ''); await pull(); } else throw e; }
       await push(); setSt('已同步 ' + new Date().toLocaleTimeString('zh-TW', { hour12: false })); log('雲端硬碟', '學習檔案已同步');  try { window.__mixCloud && window.__mixCloud.afterConnect(); } catch (e) {} }
     catch (e) { setSt(e.message || String(e)); log('雲端硬碟', '同步失敗：' + (e.message || e)); }
@@ -2421,11 +2427,11 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
     b.appendChild(d); render(); }); }
   setInterval(inject, 1500);
   /* 雲端空間（mixa/cloud.js）暫時用雲端硬碟當儲存處（Richard 12/20：R2 先不開）：借它權杖、資料夾和 API */
-  window.__mixDrive = { sync, dirty, off, state: () => state, token, pick: pickFolder, pickFiles, mkFolder, inApp, native: !!NAT, ok: ready,
+  window.__mixDrive = { sync, dirty, off, state: () => state, token, pick: pickFolder, auto, warm: () => { if (ready() && !NAT && !inApp) loadGis().catch(() => {}); }, pickFiles, mkFolder, inApp, native: !!NAT, ok: ready,
     folder: () => folder, fname: () => LS.get('mixa_gdrive_fname') || '', live: () => !!(tok && Date.now() < exp - 60000 && folder), on: () => LS.get('mixa_gdrive') === '1' && !!folder };
 })();
 
-</script><script id="mxLessons" charset="utf-8" src="mixa/v/learn2.58e274e2de.js"></script><script id="mxCloudJs" charset="utf-8" src="mixa/v/learn3.8c97110de1.js"></script><script id="mxOcr">
+</script><script id="mxLessons" charset="utf-8" src="mixa/v/learn2.58e274e2de.js"></script><script id="mxCloudJs" charset="utf-8" src="mixa/v/learn3.c4900d6fd1.js"></script><script id="mxOcr">
 /* MIX A 文字辨識（OCR，Richard 12/20）：雲端空間裡的照片、掃描版 PDF 只辨識一次，存成文字，老師之後只讀文字。
    - 上傳（或從雲端硬碟加入）後背景自動跑：每頁文字（PDF 有文字層的頁直接用，不花錢；沒有的頁才送伺服器 /ocr，千問 qwen-vl-ocr）
      → 整份送 /ocr/sum（qwen-flash）拿「整份一句話＋每頁一句摘要＋目錄」。
@@ -5505,7 +5511,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.__ntPlan = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
-</script><script id="ntTutorMode" charset="utf-8" src="mixa/v/learn10.13ee92b9b4.js"></script><script id="ntGold" charset="utf-8" src="mixa/v/learn11.5dfdd5f079.js"></script><script id="ntLineUi" charset="utf-8" src="mixa/v/learn12.96613bad16.js"></script><script id="ntMergeL">
+</script><script id="ntTutorMode" charset="utf-8" src="mixa/v/learn10.13ee92b9b4.js"></script><script id="ntGold" charset="utf-8" src="mixa/v/learn11.5dfdd5f079.js"></script><script id="ntLineUi" charset="utf-8" src="mixa/v/learn12.ee720b031b.js"></script><script id="ntMergeL">
 /* 筆記重複功能合併，學習頁這一邊（說明在 app/merge.md）。不碰上課流程。 */
 (() => {
   const N = () => { try { const f = parent !== window && parent.document.getElementById('fN'); return f && f.contentWindow; } catch (e) { return null; } };

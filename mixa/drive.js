@@ -19,7 +19,7 @@
   /* App 外殼有原生雲端硬碟授權（NTAuth.drive，Android AuthorizationClient）就用它拿權杖（12/20 Richard：App 裡也要用自己的雲端硬碟）。
      平板正式版的學習頁在 iframe 裡，外殼的物件和回呼都在最上層頁面。沒有的舊版 APK 才算「App 裡不能用」。 */
   const NAT = (() => { try { const n = window.NTAuth || (top !== window && top.NTAuth); return n && typeof n.drive === 'function' ? n : null; } catch (e) { return null; } })();
-  const inApp = !NAT && /; wv\)|NoteThingsApp/i.test(navigator.userAgent);
+  const inApp = !NAT && (/; wv\)|NoteThingsApp/i.test(navigator.userAgent) || location.protocol === 'notethings:');   /* iPad 外殼還沒有雲端硬碟授權 */
   function natToken(interactive) { return new Promise((ok, no) => {
     const cb = (good, v) => { if (good && v) { tok = v; exp = Date.now() + 55 * 60e3; LS.set('mixa_gdrive', '1'); SS.set('mixa_gdrive_tok', JSON.stringify({ t: tok, exp })); ok(tok); } else no(new Error(v || '沒有授權')); };
     try { window.__ntDriveResult = cb; if (top !== window) top.__ntDriveResult = cb; } catch (e) {}
@@ -71,6 +71,12 @@
             folder = f.id; fileId = ''; LS.set('mixa_gdrive_folder', f.id); LS.set('mixa_gdrive_fname', f.name || ''); LS.set('mixa_gdrive_file', ''); render(); ok(f); }
           else if (d.action === P.Action.CANCEL) no(new Error('沒有選資料夾')); }).build().setVisible(true);
     }); }
+  /* 12/25 Richard：連雲端硬碟要一按就好。原本 Google 帳號按完，還要在 Google 的選擇器裡挑資料夾（點兩下會進到空的地方，看起來像壞掉）。
+     現在一律自己用（或建立）最上層的「Note Things」，只剩 Google 那一次同意；想換資料夾的，設定裡的「換資料夾」還在。 */
+  async function auto() { await token(true); if (folder) return folder;
+    try { const f = ((await (await api(API + '/files?q=' + q("name='Note Things' and mimeType='application/vnd.google-apps.folder' and trashed=false") + '&fields=files(id,name)&spaces=drive')).json()).files || [])[0];
+      if (f) { folder = f.id; fileId = ''; LS.set('mixa_gdrive_folder', f.id); LS.set('mixa_gdrive_fname', f.name); LS.set('mixa_gdrive_file', ''); render(); return f.id; } } catch (e) { if (/過期|40[13]/.test(e.message || '')) throw e; }
+    return mkFolder(); }
   /* 不想自己選：在雲端硬碟最上層建一個「Note Things」資料夾直接用 */
   async function mkFolder() {
     await token(true);
@@ -101,7 +107,7 @@
   async function sync(interactive) {
     if (busy) return; busy = true; setSt('同步中…');
     try { await token(interactive);
-      if (!folder) await pickFolder();
+      if (!folder) await auto();
       try { await pull(); } catch (e) { if (e.nf) { fileId = ''; LS.set('mixa_gdrive_file', ''); await pull(); } else throw e; }
       await push(); setSt('已同步 ' + new Date().toLocaleTimeString('zh-TW', { hour12: false })); log('雲端硬碟', '學習檔案已同步');  try { window.__mixCloud && window.__mixCloud.afterConnect(); } catch (e) {} }
     catch (e) { setSt(e.message || String(e)); log('雲端硬碟', '同步失敗：' + (e.message || e)); }
@@ -132,6 +138,6 @@
     b.appendChild(d); render(); }); }
   setInterval(inject, 1500);
   /* 雲端空間（mixa/cloud.js）暫時用雲端硬碟當儲存處（Richard 12/20：R2 先不開）：借它權杖、資料夾和 API */
-  window.__mixDrive = { sync, dirty, off, state: () => state, token, pick: pickFolder, pickFiles, mkFolder, inApp, native: !!NAT, ok: ready,
+  window.__mixDrive = { sync, dirty, off, state: () => state, token, pick: pickFolder, auto, warm: () => { if (ready() && !NAT && !inApp) loadGis().catch(() => {}); }, pickFiles, mkFolder, inApp, native: !!NAT, ok: ready,
     folder: () => folder, fname: () => LS.get('mixa_gdrive_fname') || '', live: () => !!(tok && Date.now() < exp - 60000 && folder), on: () => LS.get('mixa_gdrive') === '1' && !!folder };
 })();

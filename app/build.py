@@ -37,6 +37,7 @@ if '【開課先給路線】' not in R('mixa.html') or '"no_plan":true）。' no
 # 「一條線」介面（12/22 Richard：把新的 UI 介面直接加到正式版）。說明見 app/line-ui.md
 # 只在最後加一層，MIX A 核心不改；思考中的動畫換成優先用 line-glow.js。nt_line=0 就整層不跑＝原本的介面。
 LINE = '<script id="ntLineUi">\n%s\n</script>' % (R('app/line-ui.js') + '\n' + R('app/flow.js') + '\n' + R('app/more.js') + '\n' + R('app/settings-ui.js') + '\n' + R('app/type-ui.js') + '\n' + R('app/tell.js'))
+WATER = '<script id="ntWaterJs">\n%s\n</script>' % R('app/water.js')   # 水流導覽（12/25），說明在 app/water.md
 MERGE = '<script id="ntMerge">\n%s\n</script>' % R('app/merge.js')   # 12/25 合併筆記重複功能，說明在 app/merge.md
 MERGEL = '<script id="ntMergeL">\n%s\n</script>' % R('app/merge-learn.js')
 GLOW = '<script id="ntLineGlow">\n%s\n</script>' % R('app/line-glow.js')
@@ -96,7 +97,7 @@ def add_tutor(h, page):
     k = h.rfind('</body>')
     if k < 0:
         sys.exit('app/build.py: 找不到 </body>')
-    return h[:k] + TUTOR + GOLD(page) + LINE + (MERGEL if page == 'learn' else '') + ('<script>\n' + PLOOK + '\n' + R('app/back.js') + '\n</script>' if page == 'phone' else '') + h[k:]   # 平板的返回由外框管
+    return h[:k] + TUTOR + GOLD(page) + LINE + (MERGEL if page == 'learn' else '') + ('<script>\n' + PLOOK + '\n' + R('app/back.js') + '\n</script>' + WATER if page == 'phone' else '') + h[k:]   # 平板的返回由外框管
 
 
 # 開啟速度（12/22 夜）：學習頁一打開就解壓並執行 0.9 MB 的 MathJax，但首頁一個數學式都沒有（動畫裡的數學走分鏡引擎自己的排版）。
@@ -527,5 +528,7 @@ document.querySelectorAll('#seg button').forEach((b,i)=>b.onclick=()=>{segPos(i)
 {const go=$('bFolder').onclick;$('bFolder').onclick=()=>{let f=null;const now=v=>{try{win('N').document.documentElement.classList.toggle('nt-files-now',v);}catch(e){}};now(false);try{f=win('N').__ntFiles;}catch(e){}if(mode!=='L'||!ready.N||!f||f.shown())return go();
   close();segPos(1,true);aft(()=>{if(mode!=='L')return go();now(true);f.show();$('bFolder').classList.add('on');requestAnimationFrame(()=>setTimeout(()=>set(nMode(),false,true)));});};}
 $('bSplit').onclick=e=>{e.stopPropagation();aft(()=>set('L',!split));};""", 'app 先亮再換')
+k = sh.rfind('</body>')
+sh = sh[:k] + WATER + sh[k:]
 open(os.path.join(ROOT, 'app.html'), 'w', encoding='utf-8').write(sh)
 print('app: shell %d, learn %d chars' % (len(sh), len(t)))

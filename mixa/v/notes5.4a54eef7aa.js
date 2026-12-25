@@ -75,11 +75,11 @@
       msg = '連接中…'; redraw();
       try {
         await d.token(true);
-        if (!d.folder()) await d.pick();   /* App 裡：用（或建立）雲端硬碟最上層的「Note Things」 */
+        if (!d.folder()) await (d.auto ? d.auto() : d.pick());   /* 用（或建立）雲端硬碟最上層的「Note Things」，不用自己挑資料夾 */
         await d.sync(false);
-        msg = ''; await refresh(true); toast('已連接雲端硬碟：' + (d.fname() || 'Note Things'));
-        backup(false);
-      } catch (e) { msg = e.message || String(e); redraw(); }
+        msg = ''; await refresh(true); if (!(window.__ntMerge && FA().sel() === 'sync')) toast('已連接雲端硬碟：' + (d.fname() || 'Note Things'));   /* 備份與同步那頁水滿了就看得出來 */
+        backup(false); return true;
+      } catch (e) { msg = e.message || String(e); redraw(); return false; }
     };
     var subjDir = function (s) { return String(s || '未分類').replace(/[\\/:*?"<>|#%]/g, '_').slice(0, 30) || '未分類'; };
     var safeName = function (s) { return String(s || '檔案').replace(/[\\/:*?"<>|#%]/g, '_').slice(0, 80); };
@@ -1130,7 +1130,7 @@
       if (nm && !files && !msg) refresh();
     };
     if (kind() === 'fsa') loadH();
-    return { kind: kind, has: has, name: name, pick: choose, list: list, read: read, write: write, draw: draw, autoBackup: autoBackup, backup: backup, count: function () { return files ? files.length : ''; }, files: function () { return files; } };
+    return { kind: kind, has: has, name: name, ask: pick, reset: function () { files = null; }, pick: choose, list: list, read: read, write: write, draw: draw, autoBackup: autoBackup, backup: backup, count: function () { return files ? files.length : ''; }, files: function () { return files; } };
   })();
 
   /* ================= 讓人知道有這些功能：第一次打開檔案頁的三步導覽（更多 → 使用說明 可以再看） ================= */
