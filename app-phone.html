@@ -394,7 +394,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1225.0433）
+/* Note Things Beta：三段式語音轉接層（build 1225.0442）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -19810,7 +19810,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   const vis = e => { if (!e.isConnected) return false; const s = getComputedStyle(e); return s.display !== 'none' && s.visibility !== 'hidden' && e.getClientRects().length > 0; };
   const floating = e => { if (!(e instanceof HTMLElement)) return false; if (e.getAttribute('role') === 'dialog' || e.tagName === 'DIALOG') return true;
     const p = getComputedStyle(e).position; return p === 'fixed' || p === 'absolute'; };
-  const skip = e => SKIP_ID.test(e.id || '') || !!(e.closest && e.closest(SKIP_IN)) || e.dataset.moGhost === '1';
+  const skip = e => SKIP_ID.test(e.id || '') || !!(e.closest && e.closest(SKIP_IN)) || e.dataset.moGhost === '1' || e.classList.contains('ntSoft') || !!(window.__ntFluid && window.__ntFluid.has(e));   /* app/fluid.js 在管進出的面板：這裡再做一次會在流回去之後又閃出一塊 */
   const area = e => { const r = e.getBoundingClientRect(); return r.width * r.height; };
   const bigScrim = e => { const r = e.getBoundingClientRect(); return r.width >= innerWidth * 0.9 && r.height >= innerHeight * 0.9; };
   /* 正在動（自己的 transition／animation，或我們剛幫它做的）就不另外加 */
@@ -20672,6 +20672,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return;
   const EZ = 'cubic-bezier(.2,.8,.2,1)';
   const FIX = 'position:fixed;left:0;top:0;border-radius:50%;pointer-events:none;z-index:2147483000;';
+  const play = (e, k, o) => { const a = new Animation(new KeyframeEffect(e, k, o)); a.play(); return a; };   /* 筆記頁的 animate() 會把時間乘 1.6：滑動和光圈要三頁一樣快，直接用原生的 */
   const dot = (x0, y0, x1, y1, c) => {
     const s = document.createElement('i');
     s.style.cssText = FIX + 'width:6px;height:6px;margin:-3px 0 0 -3px;background:' + c;
@@ -20741,23 +20742,30 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   /* 同一排裡換選另一個：底色從舊的滑到新的，不是一個滅一個亮 */
   const isOn = e => e.classList.contains('on') || e.classList.contains('sel') || ['aria-pressed', 'aria-selected', 'aria-checked'].some(k => e.getAttribute(k) === 'true') || (e.hasAttribute('aria-current') && e.getAttribute('aria-current') !== 'false');
   const clear = c => /^(transparent|rgba\(0, 0, 0, 0\))$/.test(c.backgroundColor) && c.backgroundImage === 'none';
+  /* 滑動時全程只有一塊底：這顆自己的底先收起來，舊的那顆立刻清掉，滑到了才換回來。
+     12/25 他截圖：兩塊底疊在一起。根因：分頁的底色樣式標了 !important，會壓過動畫，用動畫藏不掉；要寫在元素上並同樣標 !important。 */
+  const pills = new WeakMap(), look = c => [c.background, c.boxShadow];
   function slide(t) {
-    const p = t.parentElement; if (!p || p.children.length > 14 || isOn(t)) return; const o = [...p.children].find(e => e !== t && e.tagName === t.tagName && isOn(e)); if (!o) return;
-    const a = o.getBoundingClientRect();
-    const go = () => requestAnimationFrame(() => {
-      if (!t.isConnected || !isOn(t) || isOn(o)) return; const z = t.getBoundingClientRect(), x = getComputedStyle(t); if (!z.width || !a.width) return;
-      const w = t.offsetWidth, h = t.offsetHeight, dx = a.left + a.width / 2 - z.left - z.width / 2, dy = a.top + a.height / 2 - z.top - z.height / 2;
-      setTimeout(() => {   /* 等顏色的漸變走完一點才拿得到新的底色 */
-        if (!t.isConnected || !isOn(t)) return; const an = t.getAnimations().filter(q => q.transitionProperty && /background|shadow/.test(q.transitionProperty)); an.forEach(q => q.finish());
-        if (clear(x)) return; const s = document.createElement('i'); s.setAttribute('aria-hidden', 'true');
-        s.style.cssText = `position:absolute;left:${-t.clientLeft}px;top:${-t.clientTop}px;width:${w}px;height:${h}px;z-index:-1;pointer-events:none;border-radius:${x.borderRadius};background:${x.background};box-shadow:${x.boxShadow}`;
-        const ps = x.position === 'static' && t.style.position; if (ps !== false) t.style.position = 'relative';
-        t.append(s); const T = 460, hide = t.animate([{ background: 'transparent', boxShadow: 'none', isolation: 'isolate' }, { background: 'transparent', boxShadow: 'none', isolation: 'isolate' }], T);
-        const go = Math.min(.55, Math.hypot(dx, dy) / 320 + .12), hz = Math.abs(dx) > Math.abs(dy), P = (k, x, y) => `translate(${dx * k}px,${dy * k}px) scale(${x},${y})`;   /* 水滴：路上順著方向拉長、另一邊變細，到了先壓扁再停 */
-        s.animate([{ transform: P(1, a.width / w, a.height / h), easing: 'cubic-bezier(.5,0,.7,.6)' }, { transform: P(.45, hz ? 1 + go : .94, hz ? .84 : 1 + go), offset: .38, easing: 'cubic-bezier(.2,.5,.3,1)' }, { transform: P(-.03, hz ? .95 : 1.02, hz ? 1.05 : .95), offset: .74, easing: 'ease-in-out' }, { transform: 'none' }], T); hide.onfinish = hide.oncancel = () => { s.remove(); if (ps !== false) t.style.position = ps; };
-      }, 0);
-    });
-    t.addEventListener('click', go, { once: true }); setTimeout(() => t.removeEventListener('click', go), 900);
+    const p = t.parentElement; if (!p || p.children.length > 14 || isOn(t)) return; const K = [...p.children], o = K.find(e => e !== t && e.tagName === t.tagName && isOn(e)); if (!o) return; const b0 = look(getComputedStyle(t));
+    const go = () => {
+      const was = pills.get(o), a = (was ? was.s : o).getBoundingClientRect();   /* 還在滑就又點別顆：從滑到一半的地方接著走 */
+      requestAnimationFrame(() => {
+        if (!t.isConnected || !isOn(t) || isOn(o)) return; const z = t.getBoundingClientRect(), x = getComputedStyle(t); if (!z.width || !a.width) return;
+        const w = t.offsetWidth, h = t.offsetHeight, dx = a.left + a.width / 2 - z.left - z.width / 2, dy = a.top + a.height / 2 - z.top - z.height / 2;
+        [t, o].forEach(e => e.getAnimations().forEach(q => q.transitionProperty && /background|shadow/.test(q.transitionProperty) && q.finish()));   /* 顏色漸變直接走完，才拿得到新的底色，舊的也不會留著慢慢淡 */
+        was && was.end(); const b1 = look(x); if (clear(x) || b1[0] === b0[0]) return;   /* 選到前後底一樣（例如色票）：那不是選取底，不能滑走 */
+        const s = document.createElement('i'); s.setAttribute('aria-hidden', 'true');
+        const under = K.every(e => e === t || clear(getComputedStyle(e))), keep = [], put = (e, k, v) => { keep.push([e, k, e.style.getPropertyValue(k), e.style.getPropertyPriority(k)]); e.style.setProperty(k, v, 'important'); };
+        if (x.position === 'static') put(t, 'position', 'relative');
+        if (under) { put(p, 'isolation', 'isolate'); put(t, 'z-index', '-1'); }   /* 路過別顆時從字的下面過去，不蓋住字 */
+        s.style.cssText = `position:absolute;left:${-t.clientLeft}px;top:${-t.clientTop}px;width:${w}px;height:${h}px;z-index:-1;pointer-events:none;border-radius:${x.borderRadius};background:${b1[0]};box-shadow:${b1[1]}`;
+        put(t, 'transition', 'none'); put(t, 'background', b0[0]); put(t, 'box-shadow', b0[1]); put(t, 'isolation', 'isolate');   /* 還沒滑到：先維持沒選到的樣子 */
+        t.append(s); const T = 460, go = Math.min(.55, Math.hypot(dx, dy) / 320 + .12), hz = Math.abs(dx) > Math.abs(dy), P = (k, x, y) => `translate(${dx * k}px,${dy * k}px) scale(${x},${y})`;   /* 水滴：路上順著方向拉長、另一邊變細，到了先壓扁再停 */
+        const m = { s, end: () => { if (pills.get(t) !== m) return; pills.delete(t); s.remove(); const tr = keep.filter(q => q[1] === 'transition')[0]; keep.forEach(q => q !== tr && (q[2] ? q[0].style.setProperty(q[1], q[2], q[3]) : q[0].style.removeProperty(q[1]))); getComputedStyle(t).backgroundColor; tr[2] ? t.style.setProperty('transition', tr[2], tr[3]) : t.style.removeProperty('transition'); } };
+        pills.set(t, m); const f = play(s, [{ transform: P(1, a.width / w, a.height / h), easing: 'cubic-bezier(.5,0,.7,.6)' }, { transform: P(.45, hz ? 1 + go : .94, hz ? .84 : 1 + go), offset: .38, easing: 'cubic-bezier(.2,.5,.3,1)' }, { transform: P(-.03, hz ? .95 : 1.02, hz ? 1.05 : .95), offset: .74, easing: 'ease-in-out' }, { transform: 'none' }], T); f.onfinish = f.oncancel = m.end;
+      });
+    };
+    t.addEventListener('click', go, { once: true }); setTimeout(() => t.removeEventListener('click', go), 900); return true;
   }
 
   /* 來源的鍵把東西吐出來、吸回去時跟著鼓一下 */
@@ -20766,25 +20774,25 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   /* 選單從按的那顆鍵流出來，關掉時拉長、流回那顆鍵；裡面的列一個接一個。
      （列從 .06 開始淡入：筆記頁會把從 0 淡入改成從 0 放大） */
   const H = document.documentElement, on = e => e.classList.contains('on');
-  const MENU = { lnMenu: () => H.classList.contains('lnM'), lnPgM: () => H.classList.contains('lnO'), agMenu: () => document.body.classList.contains('agmenu'), nqMoreM: on, nqImgMenu: on, v5Pop: e => e.classList.contains('open'), settings: e => e.classList.contains('show') }, open = {}, src = {}, watch = new WeakSet();
+  const MENU = { lnMenu: () => H.classList.contains('lnM'), lnPgM: () => H.classList.contains('lnO'), agMenu: () => document.body.classList.contains('agmenu'), nqMoreM: on, nqImgMenu: on, v5Pop: e => e.classList.contains('open'), settings: e => e.classList.contains('show'), clov: e => e.classList.contains('show'), ntAgentPanel: on }, open = {}, src = {}, watch = new WeakSet();
   function flowIn(m, id) {
     m.__fl && m.__fl.end && m.__fl.end(); const r = m.getBoundingClientRect(); if (!r.width) return; const s = at && performance.now() - at.n < 1200 && !m.contains(at.t) ? at : null; src[id] = s && s.t;
     if (s) m.style.transformOrigin = [(s.x - r.left) / r.width, (s.y - r.top) / r.height].map(v => Math.round(Math.max(0, Math.min(1, v)) * 100) + '%').join(' ');
-    if (id === 'settings') { if (s) m.__fl = m.animate([{ scale: '.8 .72' }, { scale: '.985 1.012', offset: .5 }, { scale: '1.004 .997', offset: .76 }, { scale: '1 1' }], { duration: 480, easing: 'cubic-bezier(.3,.6,.4,1)' }); return; }   /* 大視窗：幅度小一點，裡面的列原本就會一個個進來 */
+    if (id === 'settings') { if (s) m.__fl = m.animate([{ scale: '.86 .8' }, { scale: '1 1' }], { duration: 540, easing: 'cubic-bezier(.3,.2,.2,1)' }); return; }   /* 大視窗：幅度小一點，裡面的列原本就會一個個進來 */
     const f = s && window.__ntFluid && window.__ntFluid.open(m, { src: s.t }); if (f) { m.__fl = { cancel: () => window.__ntFluid.stop(m) }; return; }   /* 外框、影子跟著同一個水的形狀走（app/fluid.js）；沒有來源鍵才用下面的縮放 */
     const L = [...m.querySelectorAll('button,[role=menuitem]')].filter(b => b.offsetWidth).slice(0, 14), far = s && s.y > r.top + r.height / 2;   /* 離來源近的先到 */
-    const a = m.animate([{ scale: '.5 .2', opacity: .2 }, { scale: '.93 1.06', opacity: 1, offset: .42 }, { scale: '1.02 .985', offset: .7 }, { scale: '1 1', opacity: 1 }], { duration: 460, easing: 'cubic-bezier(.3,.6,.4,1)' }); m.__fl = a;
+    const a = m.animate([{ scale: '.6 .4', opacity: .1 }, { opacity: 1, offset: .5 }, { scale: '1 1', opacity: 1 }], { duration: 500, easing: 'cubic-bezier(.3,.2,.2,1)' }); m.__fl = a;
     (far ? L.reverse() : L).forEach((b, i) => b.animate([{ opacity: .06, translate: `0 ${far ? -14 : 14}px` }, { opacity: 1, translate: '0 0' }], { duration: 320, delay: 40 + i * 20, easing: EZ, fill: 'backwards' }));
   }
   function flowOut(m, id) {
     const wet = window.__ntFluid && window.__ntFluid.has(m); if (!wet) m.__fl && m.__fl.cancel(); m.classList.add('lnBye');   /* lnBye＝正在流回去：先留著打開時的排版，流完才真的藏 */
     const set0 = id === 'settings';   /* 這幾項寫在元素上，不寫進動畫：混進去整段就不能交給合成層跑 */
-    const v = { visibility: 'visible', 'pointer-events': 'none', 'z-index': set0 ? '60' : '' }, to = set0 ? '.6 .4' : '.24 .1';
+    const v = { visibility: 'visible', 'pointer-events': 'none', 'z-index': set0 ? '60' : '' }, to = set0 ? '.8 .7' : '.5 .3';
     for (const k in v) v[k] && m.style.setProperty(k, v[k], 'important');
     const b = src[id], w = wet && window.__ntFluid.close(m, { src: b }); if (w) { const o = m.__fl = { cancel: () => window.__ntFluid.stop(m) }; o.end = () => { if (m.__fl !== o) return; m.__fl = null; m.style.setProperty('transition', 'none', 'important'); m.classList.remove('lnBye'); for (const k in v) m.style.removeProperty(k); requestAnimationFrame(() => requestAnimationFrame(() => m.style.removeProperty('transition'))); }; w.finished.then(o.end); src[id] = null; return; }
-    const a = m.__fl = m.animate([{ scale: '1 1', opacity: 1 }, { scale: set0 ? '.97 1.02' : '.9 1.05', opacity: 1, offset: .32 }, { scale: to, opacity: 0 }], { duration: set0 ? 300 : 260, easing: 'cubic-bezier(.45,0,.75,.6)', fill: 'forwards' });
+    const a = m.__fl = m.animate([{ scale: '1 1', opacity: 1 }, { opacity: 1, offset: .25 }, { scale: to, opacity: 0 }], { duration: set0 ? 460 : 400, easing: 'cubic-bezier(.4,0,.4,1)', fill: 'forwards' });
     a.end = () => { a.end = null; m.style.setProperty('transition', 'none', 'important'); m.classList.remove('lnBye'); for (const k in v) v[k] && m.style.removeProperty(k); a.cancel(); requestAnimationFrame(() => requestAnimationFrame(() => m.style.removeProperty('transition'))); }; a.onfinish = () => a.end && a.end();
-    if (b) bump(b.offsetWidth ? b : null, 190); src[id] = null;
+    if (b) bump(b.offsetWidth ? b : null, 300); src[id] = null;
   }
   function check() { for (const id in MENU) { const m = document.getElementById(id); if (!m) continue; if (!watch.has(m)) { watch.add(m); mo.observe(m, { attributes: true, attributeFilter: ['class'] }); } const o = MENU[id](m); if (o === !!open[id]) continue; open[id] = o; if (o) requestAnimationFrame(() => open[id] && flowIn(m, id)); else flowOut(m, id); } }
   const mo = new MutationObserver(check); const eye = () => { mo.observe(H, { attributes: true, attributeFilter: ['class'] }); mo.observe(document.body, { attributes: true, attributeFilter: ['class'] }); }; document.body ? eye() : addEventListener('DOMContentLoaded', eye);
@@ -20797,13 +20805,14 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     const t = e.target.closest && e.target.closest('button,[role=button],[role=menuitem],[role=switch],[role=tab],a[href],summary,select');
     if (!t || t.disabled || t.closest('canvas,#sbOv')) return;
     /* 先一次量完，再一次動：同一個點擊裡寫完樣式又量位置，整頁會多算一次 */
-    const r = t.getBoundingClientRect(), cs = getComputedStyle(t), c = cs.color, near = r.width < 420 ? around(t, r) : []; let ic = null; at = { t, x: r.left + r.width / 2, y: r.top + r.height / 2, n: performance.now() }; window.__ntTap = at;
-    slide(t); menus();
+    const r = t.getBoundingClientRect(), cs = getComputedStyle(t), c = cs.color, rad = cs.borderRadius, near = r.width < 420 ? around(t, r) : []; let ic = null; at = { t, x: r.left + r.width / 2, y: r.top + r.height / 2, n: performance.now() }; window.__ntTap = at;
+    const sl = slide(t); menus();
     if (t.tagName !== 'SELECT') try { ic = press(t, r, cs, e, near); } catch (x) {}
-    if (rips.length < 2) { const n = document.createElement('div'); n.style.cssText = FIX + `width:${RIP}px;height:${RIP}px;opacity:0`; document.body.appendChild(n); rips.push(n); }
-    const rip = rips[ri++ % rips.length], k = Math.min(1.6, Math.max(.48, Math.hypot(r.width, r.height) * 1.1 / RIP)), tr = `translate(${e.clientX - RIP / 2}px,${e.clientY - RIP / 2}px) scale(`;
-    rip.style.background = c;
-    rip.animate([{ transform: tr + k * .15 + ')', opacity: .22 }, { transform: tr + k + ')', opacity: 0 }], { duration: 480, easing: EZ });
+    if (rips.length < 2) { const n = document.createElement('div'), b = document.createElement('div'); n.style.cssText = FIX + 'overflow:hidden;contain:strict'; b.style.cssText = `position:absolute;left:0;top:0;border-radius:50%;width:${RIP}px;height:${RIP}px;opacity:0`; n.append(b); document.body.appendChild(n); rips.push(n); }
+    const rip = rips[ri++ % rips.length], k = Math.min(3.4, Math.max(.48, Math.hypot(r.width, r.height) * 1.3 / RIP)), tr = `translate(${e.clientX - r.left - RIP / 2}px,${e.clientY - r.top - RIP / 2}px) scale(`, dot1 = rip.firstChild, op = sl ? .08 : .22;   /* 有底會滑過來的分頁，光圈很淡就好，不然填滿按鍵又像第二塊底 */
+    /* 光圈只在這顆鍵裡面：外面包一層和鍵一樣大、一樣圓角的框 */
+    Object.assign(rip.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: /^0(px|%)?$/.test(rad) ? '12px' : rad }); dot1.style.background = c;
+    rip.__a && rip.__a.cancel(); rip.__a = play(dot1, [{ transform: tr + k * .15 + ')', opacity: op }, { transform: tr + k + ')', opacity: 0 }], { duration: 480, easing: EZ });
     if (t.id === 'vbtn') {
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = Math.max(r.width, r.height) / 2;
       const dark = (document.body.dataset.theme || document.documentElement.dataset.theme) === 'ntd';
@@ -21265,12 +21274,17 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
    影子和外框也跟著同一個形狀走（12/25 Richard：外框和陰影突然跳過去）：以前路上只畫一圈淡影，到最後一格才換成面板真正的大影子。
    現在讀面板自己的 box-shadow，每一格照水的形狀畫在一張四到六分之一大小的畫布上再放大（影子本來就是糊的，看不出差別，也不必讓整塊面板即時模糊），
    一滴水時影子又小又貼，長大才慢慢散開，最後一格和面板真正的影子一樣。
+   收回要像展開倒過來（12/25 Richard：縮回去不連貫，像硬疊一塊東西上去）。根因：內容在前 60 毫秒就淡光，剩下的路只有一塊全白的色塊蓋在已經變亮的頁面上；到了鍵上又是整塊蓋住字再突然不見。
+   現在內容跟著水的形狀一起被帶走、一起變小，邊走邊淡；快到鍵的時候水自己淡進鍵裡；背景的霧和形狀同時走完。展開、收回走同一條路。
    只在進出那 0.3 秒跑，跑完畫布就清掉、不佔顯示記憶體；沒有常駐的計時器。
    用法：__ntFluid.open(面板, {src: 鍵})、__ntFluid.close(面板, {src: 鍵}) 回傳 {finished, effect}（跟 animate() 一樣用）；找不到來源鍵或開了「減少動態效果」回傳 null，照舊的走。 */
 (() => {
   const RM = matchMedia('(prefers-reduced-motion:reduce)'), D = document;
-  const IN = 320, OUT = 360, LAG = .8, N = 24, SHOW = .82;   /* 毫秒、毫秒、遠近兩端差多少、切幾片、開到幾成時內容出現 */
+  const LAG = .5, N = 24, SHOW = [.3, .8];   /* 遠近兩端差多少、切幾片、內容從幾成開始看得見到完全清楚 */
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, soft = t => t * t * (3 - 2 * t);
+  /* 時間和速度（12/25 Richard：還是卡卡的，不要移動那麼快）。根因不是掉格：以前展開 320 毫秒、一起步就最快，遠端那頭 0.1 秒就衝完全程，
+     600 px 的路第一格跳 63 px、最快一格跳 155 px，60 幀再穩看起來也是一格一格跳。現在照距離給 440～600 毫秒，頭尾都是慢慢起步、慢慢停，最快一格約 45 px；展開、收回同一條曲線。 */
+  const pace = p => .62 * p + .38 * soft(p), span = G => clamp(400 + .32 * Math.hypot(G.P.near + G.S.sg * G.P.len - G.S.u, G.P.mid - G.S.c), 440, 600);
   const from = new WeakMap(), live = new Map(); let last = null;
   /* 筆記頁把 animate() 包了好幾層（放慢、把淡入改成縮放），這裡直接用原生的 */
   const play = (e, k, o) => { try { const a = new Animation(new KeyframeEffect(e, k, o), D.timeline); a.play(); return a; } catch (x) { return null; } };
@@ -21292,20 +21306,20 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   const shades = c => c.boxShadow.split(/,(?![^(]*\))/).map(t => { const q = t.match(COL), n = t.replace(COL, '').match(/-?[\d.]+px/g); return q && n && !/inset/.test(t) ? { c: q[0], x: parseFloat(n[0]), y: parseFloat(n[1]), b: parseFloat(n[2] || 0), s: parseFloat(n[3] || 0) } : null; }).filter(q => q && (q.b > 1 || Math.abs(q.y) > 1) && q.b < 200 && q.s < 60);
 
   /* ---------- 畫布：一塊面板用兩張（影子在下、水在上），最多兩組，輪流用 ---------- */
-  const pool = [], tmp = D.createElement('canvas'), FAR = 4000;   /* 影子畫在外面多遠，只留影子 */
+  const pool = [], FAR = 4000;   /* 影子畫在外面多遠，只留影子 */
   const cv = n => { const c = D.createElement('canvas'); c.setAttribute('aria-hidden', 'true'); c.dataset.nqGhost = '1'; c.className = n; return c; };
-  function canvas(host, z) { let c = pool.find(x => !x.on); if (!c) { c = cv('ntFluid'); c.sh = cv('ntFluidS'); pool.push(c); } c.on = 1; for (const e of [c.sh, c]) { e.style.cssText = `position:fixed;left:0;top:0;margin:0;transform-origin:0 0;pointer-events:none;z-index:${z};contain:strict`; if (e.parentNode !== host) host.append(e); } return c; }
-  const drop = c => { c.on = 0; for (const e of [c, c.sh]) { e.width = e.height = 0; e.style.display = 'none'; } };
+  function canvas(host, z) { let c = pool.find(x => !x.on); if (!c) { c = cv('ntFluid'); c.sh = cv('ntFluidS'); c.tmp = D.createElement('canvas'); pool.push(c); } c.on = 1; for (const e of [c.sh, c]) { e.style.cssText = `position:fixed;left:0;top:0;margin:0;transform-origin:0 0;pointer-events:none;z-index:${z};contain:strict`; if (e.parentNode !== host) host.append(e); } return c; }
+  const drop = c => { c.on = 0; for (const e of [c, c.sh, c.tmp]) { e.width = e.height = 0; e.style.display = 'none'; e.style.opacity = ''; } };
 
   /* ---------- 形狀：k＝1 是整塊面板，0 是縮在鍵裡的一滴 ---------- */
   function outline(k, P, S) {
     const L = [], R = [], v = S.v, sg = S.sg;
     for (let i = 0; i <= N; i++) {
-      const s = .5 - .5 * Math.cos(Math.PI * i / N), a = clamp(k * (1 + LAG) - LAG * (1 - s), 0, 1), e = soft(a), w = Math.pow(a, 2.3), neck = S.r * (1 - .5 * Math.sin(Math.PI * Math.min(1, k * 1.4)));   /* 還沒流到的那一段：中途細一點，不會細成一根線 */
+      const s = .5 - .5 * Math.cos(Math.PI * i / N), a = clamp(k * (1 + LAG) - LAG * (1 - s), 0, 1), e = soft(a), w = Math.pow(soft(a), 1.35), neck = S.r * (1 - .5 * Math.sin(Math.PI * Math.min(1, k * 1.4)));   /* 還沒流到的那一段：中途細一點，不會細成一根線 */
       const u = mix(S.u + sg * (2 * s - 1) * S.r, P.near + sg * s * P.len, e), c = mix(S.c, P.mid, soft(Math.min(1, a * 1.25))) + Math.sin(s * 7 + k * 8) * 22 * a * (1 - a), h = mix(neck, P.half, w);
       L.push(v ? [c - h, u] : [u, c - h]); R.push(v ? [c + h, u] : [u, c + h]);
     }
-    return cap(L, R, v ? 1 : 0, mix(P.rad, 1e3, soft(clamp((1 - k) * 1.6, 0, 1))), S.r), L.concat(R.reverse());
+    return cap(L, R, v ? 1 : 0, mix(P.rad, Math.max(P.rad, Math.min(P.half, P.len / 2)), soft(clamp((1 - k) * 1.35, 0, 1))), S.r), L.concat(R.reverse());
   }
   /* 兩頭收圓：照當下真正的長度算。只照最後的長度算，剛流出來那幾格會是切平的 */
   function cap(L, R, a, rad, r) {
@@ -21320,7 +21334,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
 
   const set = (e, k, v) => v == null ? e.style.removeProperty(k) : e.style.setProperty(k, v, 'important');
   const POSE = ['scale', 'translate', 'transform'], pose = new WeakMap();   /* 打開時的位置和大小：收的時候 class 已經拿掉，樣式會先縮回去，要照打開的樣子收 */
-  function tidy(J, gone) { const { el, body } = J; ['opacity', 'will-change', ...POSE, 'visibility', 'pointer-events'].forEach(k => set(el, k, null)); set(body, 'clip-path', null); if (gone && !J.stay) { set(el, 'visibility', 'hidden'); } else if (J.stay) void el.offsetWidth; set(el, 'transition', null); drop(J.c); live.delete(el); }
+  function tidy(J, gone) { const { el, body } = J; ['opacity', 'will-change', ...POSE, 'visibility', 'pointer-events'].forEach(k => set(el, k, null)); J.loose(1); set(body, 'clip-path', null); if (gone && !J.stay) { set(el, 'visibility', 'hidden'); } else if (J.stay) void el.offsetWidth; set(el, 'transition', null); drop(J.c); live.delete(el); }
 
   function start(el, out, o) {
     if (RM.matches || !el || !el.isConnected || el.dataset.nqGhost || /toast|_tip_/i.test(el.id + ' ' + el.className)) return null;   /* 提示訊息不是從鍵裡出來的 */ const body = o.body || el, was = live.get(el);
@@ -21332,11 +21346,18 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
     const cols = paint(body); if (!cols) return null; from.set(el, src);
     if (!out) { el.getAnimations().forEach(q => q.cancel()); if (!o.stay) set(el, 'animation', 'none'); }   /* 舊的進場動畫（縮放）停掉，不然量到的是縮小時的位置 */
     const z = o.z ?? (box0 && (cs0.zIndex === 'auto' || cs0.position === 'static') ? -1 : (parseInt(cs0.zIndex) || 1) - 1), csb = getComputedStyle(body), shs = shades(csb), thin = cols.some(q => { const m = q.match(/[,/] ?([\d.]+)\)$/); return m && /rgba|\//.test(q) && +m[1] < .97; }), c = canvas(o.host || el.parentElement, z), line = edge(csb), round = getComputedStyle(src).borderRadius === '50%' && paint(src), tint = round && round[Math.min(1, round.length - 1)], x = c.getContext('2d');
+    const calm = () => o.stay || el.getAnimations().forEach(q => q.cancel());   /* 開的路上別的程式又補一段進場縮放：停掉，不然記下來的是縮放到一半的大小，收的第一格會跳 */
     const J = { el, body, out, c, k: out ? 1 : 0, v0: out ? 1 : 0, t: 0, stay: o.stay }; live.set(el, J);
+    /* 內容跟著形狀：把面板整塊對到水當下的外框（只動 transform，不重新排版）。home0＝沒有任何位移縮放時的左上角 */
+    const org = body.style.transformOrigin; let home0 = null;
+    const seat = () => { set(body, 'transform-origin', '0 0'); POSE.forEach(k => set(body, k, 'none')); const q = body.getBoundingClientRect(); home0 = { x: q.left, y: q.top, w: q.width || 1, h: q.height || 1 }; };
+    const free = J.loose = all => { set(body, 'transform-origin', null); set(body, 'box-shadow', null); if (org) body.style.transformOrigin = org; POSE.forEach((k, i) => set(body, k, !all && J.out && body === el && pose.has(el) ? pose.get(el)[i] : null)); if (!all && o.stay && body === el) set(el, 'scale', '1'); };
+    const lay = () => [body.offsetLeft, body.offsetTop, body.offsetWidth, body.offsetHeight, el.offsetLeft, el.offsetTop].join(); let was0 = '';
     let ok, G = geo(body, sr), box = null, prev = 0, hit = 0;
-    J.fresh = () => { const p = new Promise(q => { ok = q; }); J.api = { finished: p, effect: { getComputedTiming: () => ({ endTime: J.out ? OUT * 2 : IN }) } }; hit = 0; set(el, 'pointer-events', J.out ? 'none' : null); }; J.fresh();
-    set(el, 'transition', 'none'); set(el, 'will-change', 'opacity'); if (!out) set(el, 'opacity', '0'); if (o.stay) { set(el, 'scale', '1'); set(el, 'visibility', 'visible'); }
-    const SS = w0 * h0 > 2e5 ? 6 : 4, pd = Math.min(150, 12 + Math.max(0, ...shs.map(q => q.b + Math.max(0, q.s) + Math.max(Math.abs(q.x), Math.abs(q.y))))), y = c.sh.getContext('2d'), t2 = tmp.getContext('2d');
+    J.fresh = () => { const p = new Promise(q => { ok = q; }); J.api = { finished: p, effect: { getComputedTiming: () => ({ endTime: J.out ? 1200 : 600 }) } }; hit = 0; set(el, 'pointer-events', J.out ? 'none' : null); }; J.fresh();
+    set(el, 'transition', 'none'); set(el, 'will-change', 'opacity, transform'); if (!out) set(el, 'opacity', '0'); if (o.stay) { set(el, 'scale', '1'); set(el, 'visibility', 'visible'); }
+    if (!out) live.forEach(q => { if (q.out && q !== J && q.c.parentNode === c.parentNode) for (const e of [q.c, q.c.sh]) e.style.zIndex = Math.min(z - 1, +e.style.zIndex || 0); });   /* 選單正在流回去、視窗正在開：收的那個走在下面，不蓋到新的 */
+    const SS = w0 * h0 > 2e5 ? 6 : 4, pd = Math.min(150, 12 + Math.max(0, ...shs.map(q => q.b + Math.max(0, q.s) + Math.max(Math.abs(q.x), Math.abs(q.y))))), y = c.sh.getContext('2d'), tmp = c.tmp, t2 = tmp.getContext('2d');   /* 每組各用各的：選單正在收、視窗正在開，兩個同時跑時大小不一樣 */
     const size = () => { const { r } = G, l = Math.floor(Math.min(r.left, sr.left) - 4), t = Math.floor(Math.min(r.top, sr.top) - 4), w = Math.ceil(Math.max(r.right, sr.right) + 4 - l), h = Math.ceil(Math.max(r.bottom, sr.bottom) + 4 - t); if (box && box.l === l && box.t === t && box.w === w && box.h === h) return; const q = Math.min(devicePixelRatio || 1, 1.5); box = { l, t, w, h, q };
       const fit = (e, l, t, w, h, q) => { e.width = Math.ceil(w * q); e.height = Math.ceil(h * q); e.style.width = e.width / q + 'px'; e.style.height = e.height / q + 'px'; e.style.transform = `translate(${l}px,${t}px)`; }; fit(c, l, t, w, h, q); if (shs.length) { fit(c.sh, l - pd, t - pd, w + pd * 2, h + pd * 2, 1 / SS); tmp.width = c.sh.width; tmp.height = c.sh.height; } };
     const shape = p => { const w = new Path2D(), n = p.length, m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; let a = m(p[n - 1], p[0]); w.moveTo(a[0], a[1]); for (let i = 0; i < n; i++) { const b = m(p[i], p[(i + 1) % n]); w.quadraticCurveTo(p[i][0], p[i][1], b[0], b[1]); } w.closePath(); return w; };
@@ -21346,22 +21367,24 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
       for (const q of shs) { stamp(t2, w, q.s * f); y.shadowColor = q.c; y.shadowBlur = q.b * f / SS; y.shadowOffsetX = q.x * f / SS + FAR; y.shadowOffsetY = q.y * f / SS; y.drawImage(tmp, -FAR, 0); }
       if (thin) { stamp(t2, w, -SS); y.shadowColor = 'transparent'; y.globalCompositeOperation = 'destination-out'; y.drawImage(tmp, 0, 0); } };   /* 半透明的面板底下不能透出影子 */
     const draw = k => {
-      if (k >= 1) { x.clearRect(0, 0, 1e5, 1e5); y.clearRect(0, 0, 1e5, 1e5); set(el, 'opacity', '1'); set(body, 'clip-path', null); return; }   /* 整塊面板：用它自己的影子，兩個疊著會變深 */
-      const p = outline(k, G.P, G.S), { r } = G; x.setTransform(box.q, 0, 0, box.q, -box.l * box.q, -box.t * box.q); x.clearRect(box.l, box.t, box.w, box.h);
+      if (k >= 1) { free(); x.clearRect(0, 0, 1e5, 1e5); y.clearRect(0, 0, 1e5, 1e5); set(el, 'opacity', '1'); set(body, 'clip-path', null); return; }   /* 整塊面板：用它自己的影子，兩個疊著會變深 */
+      const p = outline(k, G.P, G.S); const v = G.S.v, a = v ? 1 : 0, M = p.length - 1; let t = 1e9, b = -1e9, m = 0, hw = 0; for (let i = 0; i <= N; i++) { t = Math.min(t, p[i][1]); b = Math.max(b, p[M - i][1]); const h = (p[M - i][1 - a] - p[i][1 - a]) / 2; if (h > hw) hw = h, m = (p[M - i][1 - a] + p[i][1 - a]) / 2; } x.setTransform(box.q, 0, 0, box.q, -box.l * box.q, -box.t * box.q); x.clearRect(box.l, box.t, box.w, box.h);
       const w = shape(p); shade(w, k);
-      const g = x.createLinearGradient(0, r.top, 0, r.bottom); cols.forEach((q, i) => g.addColorStop(i / (cols.length - 1), q)); x.fillStyle = g; x.fill(w);
+      const g = x.createLinearGradient(0, t, 0, b); cols.forEach((q, i) => g.addColorStop(i / (cols.length - 1), q)); x.fillStyle = g; x.fill(w);
       if (tint && k < .6) { x.globalAlpha = soft(1 - k / .6) * .9; x.fillStyle = tint; x.fill(w); x.globalAlpha = 1; } if (line) { x.strokeStyle = line; x.lineWidth = 1; x.stroke(w); }
-      const op = clamp((k - SHOW) / (1 - SHOW), 0, 1); set(el, 'opacity', String(op)); set(body, 'clip-path', op > 0 && k < 1 ? 'polygon(' + p.map(q => `${(q[0] - r.left).toFixed(1)}px ${(q[1] - r.top).toFixed(1)}px`).join() + ')' : null);
+      const op = soft(clamp((k - SHOW[0]) / (SHOW[1] - SHOW[0]), 0, 1)), melt = String(soft(clamp(k / .14, 0, 1))); set(el, 'opacity', String(op)); c.style.opacity = c.sh.style.opacity = melt;
+      if (op > 0) { if (!home0) seat(); /* 內容放在水最胖的那一段（離鍵遠的那頭），只會變小不會被拉大 */
+        const ln = Math.abs(p[N][a] - p[0][a]), g = Math.min(ln, G.P.len * mix(.55, 1, k)), z0 = p[N][a] - (G.S.sg > 0 ? g : 0), sx = Math.max(.05, v ? hw * 2 / home0.w : g / home0.w), sy = Math.max(.05, v ? g / home0.h : hw * 2 / home0.h), l = v ? m - hw : z0, t = v ? z0 : m - hw;
+        set(body, 'box-shadow', 'none'); set(body, 'transform', `matrix(${sx},0,0,${sy},${l - home0.x},${t - home0.y})`); set(body, 'clip-path', 'polygon(' + p.map(q => `${((q[0] - l) / sx).toFixed(1)}px ${((q[1] - t) / sy).toFixed(1)}px`).join() + ')'); } else set(body, 'clip-path', null);
     };
     const land = () => { const s = src, g = s.querySelector('svg') || s; if (window.__ntBump) return window.__ntBump(s); play(g, [{ scale: '1 1' }, { scale: '1.2 .84', offset: .28 }, { scale: '.93 1.08', offset: .58 }, { scale: '1 1' }], { duration: 440, easing: 'ease-out' }); };
-    const end = () => { const done = ok; tidy(J, J.out); if (!J.out) { const c = getComputedStyle(el); pose.set(el, POSE.map(k => c[k])); }
-      if (!J.out) { const v = G.S.v, f = (a, b) => ({ scale: v ? `${b} ${a}` : `${a} ${b}` }); play(body, [f(1, 1), { ...f(1.016, .994), offset: .3 }, { ...f(.996, 1.002), offset: .65 }, f(1, 1)], { duration: 380, easing: 'ease-in-out' }); }
+    const end = () => { const done = ok, keep = () => { const c = getComputedStyle(el); pose.set(el, POSE.map(k => c[k])); }; if (!J.out && !J.stay) calm(), keep(); tidy(J, J.out); if (!J.out && J.stay) keep();   /* 還關著 transition 的時候記：放開之後量到的是半路上的大小，收的第一格會跳一下 */
       done(); };
     const step = now => {
       if (live.get(el) !== J) return; if (!el.isConnected) { tidy(J); ok(); return; }
       J.t += prev ? clamp(now - prev, 0, 34) : 0; prev = now;   /* 剛打開那一格常常很長：慢的格子不跳過，照順序走完 */
-      const p = clamp(J.t / ((J.out ? OUT : IN) * Math.max(.35, Math.abs(J.v0 - (J.out ? 0 : 1)))), 0, 1); J.k = J.out ? J.v0 * (1 - .55 * Math.pow(p, 1.15) - .45 * soft(p)) : mix(J.v0, 1, 1 - Math.pow(1 - p, 2.2));
-      if (!J.out && J.t < 90) G = geo(body, sr);
+      const p = clamp(J.t / (span(G) * Math.max(.35, Math.abs(J.v0 - (J.out ? 0 : 1)))), 0, 1); J.k = mix(J.v0, J.out ? 0 : 1, pace(p));
+      if (!J.out && J.t < 90) { const s = lay(); if (s !== was0) { was0 = s; calm(); free(); G = geo(body, sr); home0 = null; } }   /* 剛打開時別的程式還會補東西進來：大小或位置真的變了才重量，每一格都量會卡 */
       size(); draw(J.k); if (J.out && J.k < .2 && !hit) { hit = 1; land(); }
       if (p >= 1) end(); else requestAnimationFrame(step);
     };
@@ -21372,6 +21395,29 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
     const a = sheet && box.classList.contains('on') && start(sheet, true, {}); box.classList.remove('on'); const end = () => { box.classList.remove('bye'); if (!box.classList.contains('on')) clear(); };
     if (a) { box.classList.add('bye'); a.finished.then(end); } else setTimeout(end, 260);
   }
+  /* 面板裡面換內容（多一列、少一列、換下一步）：以前舊的瞬間不見、下面的瞬間補上、外框瞬間變矮。
+     按下去的時候先記住每一塊在哪；內容一換，舊的那塊淡掉、留下來的從原位滑過去、新的淡進來、外框跟著長高或縮矮。只在按了面板裡的東西之後一秒內看著。 */
+  const SOFT = 'aside[class*="_sheet_"],#ntTour .tuSheet,#nfDlg>div,#ntHo>div,#clov,#ntAgentPanel'; let mem = null;
+  function note(e) {
+    const el = e.target.closest && e.target.closest(SOFT); if (!el || RM.matches || live.has(el)) return; if (mem) mem.mo.disconnect();
+    const o = el.getBoundingClientRect(), at = new Map(); let n = 0; const go = (p, d) => { for (const k of p.children) { if (n > 90) return; const r = k.getBoundingClientRect(); if (r.width * r.height < 60 || k instanceof SVGElement) continue; n++; at.set(k, r); if (d < 4) go(k, d + 1); } }; go(el, 0);
+    const M = mem = { el, o, at, mo: new MutationObserver(L => swap(M, L)) }; M.mo.observe(el, { childList: true, subtree: true }); setTimeout(() => { M.mo.disconnect(); if (mem === M) mem = null; }, 1000);
+  }
+  function swap(M, L) {
+    const { el, o, at } = M; if (!el.isConnected || live.has(el) || el.offsetWidth < 90) return; const gone = new Set(), add = new Set(), host = new Set();
+    for (const m of L) { if (m.target.closest('svg,.ntSoft')) continue; for (const k of m.removedNodes) if (at.has(k) && !k.isConnected && !k.dataset.nqGhost) gone.add(k), host.add(m.target); for (const k of m.addedNodes) if (k.nodeType === 1 && k.isConnected && !k.classList.contains('ntSoft') && !k.dataset.nqGhost && !(k instanceof SVGElement) && getComputedStyle(k).position !== 'absolute' && k.offsetHeight > 14) add.add(k), host.add(m.target); }
+    if (!host.size) return; const now = el.getBoundingClientRect(), dh = now.height - o.height, big = [...gone].reduce((s, k) => s + at.get(k).width * at.get(k).height, 0) + [...add].reduce((s, k) => s + k.offsetWidth * k.offsetHeight, 0); if (big < 3000 || big > 9e5) return;
+    M.mo.disconnect(); const mv = [], T = 260, E = 'cubic-bezier(.3,.7,.2,1)';
+    for (let p of host) for (; p && el.contains(p); p = p.parentElement) for (const k of p.children) { const a = at.get(k); if (!a || add.has(k) || mv.some(q => q[0] === k)) continue; const b = k.getBoundingClientRect(), dy = a.top - o.top - (b.top - now.top), dx = a.left - o.left - (b.left - now.left); if (![...host].some(h => h !== k && k.contains(h)) && Math.abs(dy) + Math.abs(dx) > 2) mv.push([k, dx, dy]); }
+    if (gone.size && getComputedStyle(el).position === 'static') { el.style.position = 'relative'; setTimeout(() => el.style.removeProperty('position'), 320); } const S = el.scrollTop;
+    for (const k of gone) { const a = at.get(k), g = k.cloneNode(true); g.querySelectorAll('svg *').forEach(q => { q.style.strokeDashoffset = '0'; }); g.querySelectorAll('[id]').forEach(q => q.removeAttribute('id')); g.removeAttribute('id'); g.classList.add('ntSoft'); g.dataset.nqGhost = '1'; g.setAttribute('aria-hidden', 'true'); g.inert = true;
+      g.style.cssText += `;position:absolute!important;left:${a.left - o.left - el.clientLeft}px!important;top:${a.top - o.top - el.clientTop + S}px!important;width:${a.width}px!important;height:${a.height}px!important;margin:0!important;pointer-events:none!important;animation:none!important;box-sizing:border-box!important`; el.append(g); const f = play(g, [{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-out', fill: 'forwards' }), rm = () => { g.__nqOut = true; g.parentNode && g.parentNode.removeChild(g); };   /* __nqOut：筆記頁不要再幫它做一次退場 */ f ? f.finished.then(rm, rm) : rm(); }
+    add.forEach(k => play(k, [{ opacity: 0 }, { opacity: 1 }], { duration: T, delay: gone.size ? 70 : 0, easing: 'ease-out', fill: 'backwards' }));
+    mv.forEach(([k, x, y]) => play(k, [{ translate: `${x}px ${y}px` }, { translate: '0 0' }], { duration: T, easing: E }));
+    const dw = now.width - o.width, box = r => ({ width: r.width + 'px', height: r.height + 'px', minHeight: '0px', maxHeight: 'none', overflow: 'hidden' }); if (Math.abs(dh) < 2 && Math.abs(dw) < 2 && Math.abs(now.left - o.left) + Math.abs(now.top - o.top) < 2) return;
+    const a = play(el, [box(o), box(now)], { duration: T, easing: E }), r1 = el.getBoundingClientRect(), x = o.left - r1.left, y = o.top - r1.top; if (a && Math.abs(x) + Math.abs(y) > 2 && getComputedStyle(el).translate === 'none') play(el, [{ translate: `${x}px ${y}px` }, { translate: '0 0' }], { duration: T, easing: E });   /* 先套上舊的大小再量差多少：置中的視窗變矮時上緣會自己往下走 */
+  }
+  addEventListener('pointerdown', note, { capture: true, passive: true });
   window.__ntFluid = { bye, open: (el, o = {}) => start(el, false, o), close: (el, o = {}) => start(el, true, o), has: el => live.has(el) || from.has(el), busy: el => live.has(el), stop: el => { const J = live.get(el); J && tidy(J); } };
 })();
 
@@ -21465,6 +21511,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   /* 畫筆選到的那一格：金色，不是一塊純黑／純白 */
   html.gd body.ux.ui2.ui2 #inkBar button[data-t][data-t].act{background:var(--gdM)!important;box-shadow:var(--gdMs)!important}html.gd body.ux.ui2.ui2 #inkBar button[data-t][data-t].act svg{stroke:var(--gdOn)!important}
   /* 面板、視窗：全部同一種珍珠白（黑金），欄位凹下去、主要按鈕是金色；遮罩是帶一點暖色的霧，不是死白或灰 */
+  body.ui2.ui2:not([data-hs-set]:not(#zz))::after{transition:opacity .5s cubic-bezier(.45,0,.55,1),visibility 0s .5s}   /* 收的時候霧跟著視窗一起走完 */
   html.gd body.ui2.ui2::after{background-color:var(--gdVeil)!important}
   html[data-u2look]:not(.gd) body.ui2.ui2::after{background-color:color-mix(in srgb,var(--u2bg) 74%,transparent)!important}   /* 黑板、紙本等風格：設定後面的遮罩用該風格的底色，不要一片灰或死白 */html.gd .ntq-scrim.ntq-scrim{background:var(--gdVeil)}
   html:not(.gd) body.ui2.ui2:not(.v15m) :is(#settings,#clov,#cvPanel,#catDel,#ntAgentPanel){border-radius:26px!important}
@@ -21475,7 +21522,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   html.gd body.ui2.ui2 :is(#settings,#clov,#ntAgentPanel,#cvPanel header,#catDel) button:not(.x):not(#agCvX):not(.pri):not(.go):not(.danger){background:var(--gdP)!important;color:var(--gdInk)!important;border:0!important;box-shadow:var(--gdPs)!important}
   html.gd body.ui2.ui2 :is(#settings,#clov,#ntAgentPanel,#cvPanel header) button:is(.pri,.go,#ssave){background:var(--gdM)!important;color:var(--gdOn)!important;border:0!important;box-shadow:var(--gdMs)!important}
   /* 三個小視窗（交辦、課堂重點、AI 用量）：背後一樣變淡、按鍵一樣、沒東西時縮小不留空白 */
-  html.gd body.ui2.ui2 #ntAgentPanel.on{box-shadow:var(--gdPanS),0 0 0 200vmax var(--gdVeil)!important}
+  #ntAgentVeil{position:fixed;inset:0;z-index:68;background:var(--gdVeil,color-mix(in srgb,var(--u2bg,var(--bg)) 74%,transparent));opacity:0;visibility:hidden;pointer-events:none;transition:opacity .5s cubic-bezier(.45,0,.55,1),visibility 0s .5s}#ntAgentPanel.on~#ntAgentVeil{opacity:1;visibility:visible;transition:opacity .3s ease,visibility 0s}
   body.v15m #clov#clov .it .t b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.4}body.v15m[data-hs-th]:not(#zz) #rail#rail{opacity:0!important;pointer-events:none!important}   /* 長標題兩行；選深淺色時底下的選單先讓開 */
   html.gd body.ui2.ui2.v15m #clov:has(#clovB>.empty:only-child){inset:8px!important;height:fit-content!important;margin:auto!important}   /* 手機版面四邊都釘住，縮窄後要自己置中 */
   html.gd body.ui2.ui2 #clov:has(#clovB>.empty:only-child){width:min(460px,calc(100vw - 32px))!important}html.gd body.ui2.ui2 #clov:has(#clovB>.empty:only-child) :is(#clovF,#clovS){display:none!important}
@@ -22216,7 +22263,11 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   let p0 = B.classList.contains('mxMicPaused');
   const pause = () => { const p = B.classList.contains('mxMicPaused'); if (p === p0) return; p0 = p; const b = $('mxMicP'); if (box(b)) run(b, [{ scale: 1 }, { scale: 1.14, offset: .35 }, { scale: 1 }], { duration: 320 }); };
 
-  new MutationObserver(() => { mode(); pause(); sync(); }).observe(B, { attributes: true, attributeFilter: ['class', 'data-ux'] });
+  /* 上課、下課換畫面：家教模式那顆從原本的高度走到新的位置（定位方式從 top 換成 bottom，transition 接不起來，所以量兩次補上） */
+  let tb = null, uh = B.classList.contains('u2home'); addEventListener('pointerdown', () => { const b = $('nttBtn'); tb = b && +getComputedStyle(b).opacity > .5 ? b.getBoundingClientRect() : null; }, { capture: true, passive: true });
+  const move = () => { const u = B.classList.contains('u2home'); if (u === uh) return; uh = u; const b = $('nttBtn'), a = tb; if (!b || !a) return; const r = b.getBoundingClientRect(), y = a.top - r.top, x = a.left - r.left; if (Math.abs(x) + Math.abs(y) > 3) run(b, [{ transform: `translate(${x}px,${y}px)` }, { transform: 'none' }]); };
+
+  new MutationObserver(() => { mode(); pause(); move(); sync(); }).observe(B, { attributes: true, attributeFilter: ['class', 'data-ux'] });
   watch(); sync();
 })();
 
@@ -22380,9 +22431,15 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
     outer(); who(); lp(); if (!a.open) a.open = true;
     [...nav.children].forEach(b => { const k = b.dataset.k, on = k === cur, has = [...s.children].some(e => e !== nav && of(e) === k); b.style.display = has ? '' : 'none'; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); s.dataset.sec = cur;
   }
-  function go(k, move) { cur = k; sort(); s.scrollTop = 0; if (move && !matchMedia('(prefers-reduced-motion:reduce)').matches) [...s.children].filter(e => e !== nav && !e.hasAttribute('data-off') && of(e)).forEach((e, i) => e.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 240, delay: i * 40, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' })); const b = nav.querySelector('.on'); if (b && move) nav.scrollTo({ left: b.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' }); }
+  /* 換分類：舊的先淡掉再換新的進來，不是一格就整頁換掉 */
+  let tg = 0; function go(k, move) {
+    if (move && k === cur) return; const old = move && !matchMedia('(prefers-reduced-motion:reduce)').matches ? [...s.children].filter(e => e !== nav && !e.hasAttribute('data-off') && of(e)) : []; if (!old.length) return turn(k, move);
+    const n = ++tg; [...nav.children].forEach(b => { const on = b.dataset.k === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    const L = old.map(e => e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, easing: 'ease-out', fill: 'forwards' })); setTimeout(() => { if (n === tg) turn(k, move); L.forEach(a => a.cancel()); }, 115);
+  }
+  function turn(k, move) { const sv = s.querySelector('#ssave'), h0 = sv && sv.offsetWidth; cur = k; sort(); if (move && sv && !h0 && sv.offsetWidth) sv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' }); s.scrollTop = 0; if (move && !matchMedia('(prefers-reduced-motion:reduce)').matches) [...s.children].filter(e => e !== nav && !e.hasAttribute('data-off') && of(e)).forEach((e, i) => e.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 240, delay: i * 40, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' })); const b = nav.querySelector('.on'); if (b && move) nav.scrollTo({ left: b.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' }); }
   s.addEventListener('change', e => { if (e.target.closest('#u2Adv') && e.target.id) s.classList.add('dirty'); });
-  let show = false; new MutationObserver(m => { const o = s.classList.contains('show'); if (o !== show) { show = o; if (o) { cur = 'teach'; s.classList.remove('dirty'); sort(); s.scrollTop = 0; } } else if (m.some(x => x.type === 'childList')) sort(); }).observe(s, { attributes: true, attributeFilter: ['class'], childList: true });
+  let show = false; new MutationObserver(m => { const o = s.classList.contains('show'); if (o !== show) { show = o; if (o) { tg++; cur = 'teach'; s.classList.remove('dirty'); sort(); s.scrollTop = 0; } } else if (m.some(x => x.type === 'childList')) sort(); }).observe(s, { attributes: true, attributeFilter: ['class'], childList: true });
   setTimeout(sort, 1600); setTimeout(sort, 4300);
 
   /* 課堂重點清單（12/25：手機一列塞三顆字鍵太擠，標題被擠成好幾行）：點整列就打開，下載和刪除改成小圖示；刪除要再按一次確認，圖示小容易誤按 */

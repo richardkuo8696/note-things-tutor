@@ -575,7 +575,7 @@ html:has(button[aria-label="關閉筆記庫"]) #nqExam,html:has(form[aria-label=
 #nqExam.pause{background:rgba(120,120,128,.85)!important;cursor:pointer}
 ._result_nn30s_15,._expr_nn30s_9{min-width:0;overflow-wrap:anywhere}._resultRow_nn30s_15{min-width:0;flex-wrap:wrap}
 ._body_1471r_31{-webkit-mask-image:linear-gradient(#000 calc(100% - 18px),transparent);mask-image:linear-gradient(#000 calc(100% - 18px),transparent)}
-nav[aria-label="工具列"] #nqPB:not(.cl) :is(button[aria-label="黑色鋼筆"],button[aria-label="藍色原子筆"],button[aria-label="紅色批改筆"],button[aria-label="放一支筆進筆盒"]){min-width:32px!important;width:32px!important}
+nav[aria-label="工具列"] #nqPB:not(.cl) :is(button[aria-label="黑色鋼筆"],button[aria-label="藍色原子筆"],button[aria-label="紅色批改筆"],button[aria-label="放一支筆進筆盒"]){min-width:0!important;width:32px!important}
 /* 筆盒收起：筆的寬度真的變 0（上面那行鎖 32px 只在展開時生效），直式工具列改成高度變 0；箭頭收起前後同寬，不會跳 */
 nav[aria-label="工具列"] #nqPB.cl .pbd{min-width:0!important;width:0!important}nav[aria-label="工具列"]:is([data-side=left],[data-side=right]) #nqPB.cl .pbd{width:40px!important;height:0!important;min-height:0!important}
 nav[aria-label="工具列"]:not([data-side=left]):not([data-side=right]) #nqPB .pbt{min-width:30px!important;width:30px!important}
@@ -625,6 +625,10 @@ html:not(.nq-ai) [class^="_dock_"]{transition:opacity .35s ease .2s,scale .5s cu
 #nqRuler,#nqProt{position:fixed;left:0;top:0;z-index:16;transform-origin:0 0;visibility:hidden;pointer-events:none;touch-action:none;color:#1c1c1e}
 #nqRuler.on,#nqProt.on{visibility:visible;pointer-events:auto;animation:nqToolIn .5s var(--nqSp,ease)}
 @keyframes nqToolIn{from{scale:.02}}
+/* 用 class 開關、關掉那一刻直接不見的小工具：留 .26 秒淡掉再真的藏（起點寫 .06，寫 0 會被「動態一致化」改成縮放） */
+#nqRuler,#nqProt,#nqAnsTab,#nqCTab{opacity:.06;transition:opacity .26s ease,visibility 0s .26s,display .26s allow-discrete}
+:is(#nqRuler,#nqProt,#nqAnsTab,#nqCTab).on{opacity:1;transition:opacity .26s ease,visibility 0s,display .26s allow-discrete,transform .35s ease}
+@starting-style{:is(#nqAnsTab,#nqCTab).on{opacity:.06}}
 #nqRuler{height:64px;border-radius:6px;background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 6px 22px rgba(0,0,0,.18),inset 0 0 0 1px rgba(0,0,0,.12);cursor:grab}
 #nqRuler .edge{position:absolute;left:0;right:0;top:0;height:2px;background:var(--nqA,#0a84ff)}
 #nqRuler .ticks{position:absolute;left:12px;right:12px;top:2px;height:16px}#nqRuler .ticks i{position:absolute;top:0;width:1px;background:currentColor;opacity:.6}
@@ -1570,7 +1574,7 @@ html.nq-exam #nqQG{display:none}
 #nqGlow.busy #ngNum{font-size:15px;font-weight:500;background:linear-gradient(90deg,rgba(127,127,127,.55),var(--nqA),rgba(127,127,127,.55));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:nqShim 1.4s linear infinite}
 @keyframes nqShim{to{background-position:-200% 0}}
 [class^="_dock_"] [class^="_answer_"]{border-radius:14px;box-shadow:0 0 0 .5px rgba(var(--nqAr),.22)}
-html.nq-ai [class^="_dock_"] [class^="_answer_"]:last-child{animation:nqAnsIn .6s var(--nqSp)}
+html.nq-ai [class^="_dock_"] [class^="_answer_"]:last-child{animation:nqAnsIn .6s var(--nqSp)}html:not(.nq-ai) [class^="_dock_"] [class^="_answer_"]{animation:none!important}   /* 收起對話時不要改回另一個進場動畫：會重播，回答整塊閃掉 */
 @keyframes nqAnsIn{from{box-shadow:0 0 0 2px rgba(var(--nqAr),.5)}to{box-shadow:0 0 0 .5px rgba(var(--nqAr),.22)}}
 html.nq-under #nqCard,html.nq-under #nqBar,html.nq-under #nqAI,html.nq-under #nqGlow{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .2s,visibility .2s!important}
 /* 寫字時：不做毛玻璃與折射、暫停動畫，讓筆跡不卡（果凍感） */
@@ -4220,7 +4224,7 @@ aside[class*="_sheet_"],#nqLook .sh,.nq3 .sh{contain:layout style}`;
           if (typeof o.easing === "string" && /steps\(/.test(o.easing)) o.easing = "ease-out";
           if (Array.isArray(kf) && kf.length && dur && o.iterations !== Infinity) {
             const hasOp = kf.some((k) => k && k.opacity !== undefined && +k.opacity < 1);
-            if (hasOp) { const zero = kf.some((k) => k && k.opacity !== undefined && +k.opacity <= 0.05); if (zero && this.offsetWidth >= innerWidth * 0.9 && this.offsetHeight >= innerHeight * 0.9) { this.__nqAnim = performance.now() + dur; return _animate.call(this, kf, o); }   /* 蓋滿整個畫面的層照原樣淡入淡出：縮放會看到一塊長方形的邊往外撐 */ const grow = zero && !parentMoving(this);
+            if (hasOp) { const zero = kf.some((k) => k && k.opacity !== undefined && +k.opacity <= 0.05); if (zero && inVeil(this)) return _animate.call(this, [{ outlineOffset: "0px" }, { outlineOffset: "0px" }], o);   /* 遮罩本身不淡入：它的霧自己淡，裡面的視窗正從鍵裡流出來，一起淡會變半透明 */ if (zero && this.offsetWidth >= innerWidth * 0.9 && this.offsetHeight >= innerHeight * 0.9) { this.__nqAnim = performance.now() + dur; return _animate.call(this, kf, o); }   /* 蓋滿整個畫面的層照原樣淡入淡出：縮放會看到一塊長方形的邊往外撐 */ const grow = zero && !parentMoving(this);
               kf = kf.map((k) => { if (!k || k.opacity === undefined) return k; const { opacity, ...rest } = k; if (grow && +opacity <= 0.05) rest.scale = KSMALL; return rest; });
               if (grow && +(kf[0]?.scale ?? 1) < 0.1 && /forwards|both/.test(o.fill || "")) o.fill = "backwards";
               if (grow) { this.__nqGrow = true; const og = origin(this); if (og) kf = kf.map((k) => ({ ...k, transformOrigin: og })); } }
@@ -4272,7 +4276,7 @@ aside[class*="_sheet_"],#nqLook .sh,.nq3 .sh{contain:layout style}`;
       const q2 = sh.querySelector("#nqSetQ"), bd = q2?.parentElement || sh.querySelector('[class*="_body_"]'); if (!bd) return; const b = document.createElement("button"); b.type = "button"; b.className = "nqLookBtn";
       b.innerHTML = `<span class="sw"></span><span><b>外觀與排版</b><small></small></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>`;
       b.addEventListener("click", () => openLook(b)); if (q2) q2.after(b); else bd.prepend(b); drawBtn(); };
-    (window.__nqSettingsUI ||= []).push(lookBtn); setInterval(lookBtn, 500);
+    (window.__nqSettingsUI ||= []).push(lookBtn);
     applyLook(false); pullLook(); document.addEventListener("visibilitychange", () => { if (!document.hidden) pullLook(); }); }
 
   /* ══════════ 第三階段：頁面搜尋、版本紀錄、安靜批改、弱點地圖、變形題、講義並排 ══════════ */
@@ -5461,7 +5465,7 @@ html.nq-smooth [class*="_card_1m6kt"].nqLate{content-visibility:hidden;contain-i
     b.addEventListener("click", window.__nqpOpen);
     if (anchor) anchor.after(b); else bd.prepend(b);
   }
-  setInterval(addBtn, 600);
+  (window.__nqSettingsUI = window.__nqSettingsUI || []).push(addBtn);   /* 跟設定面板同一格加好；原本每 0.6 秒才檢查，面板打開後會突然多一列、把下面往下推 */
   /* 第一次打開安裝版：沒有金鑰就自動打開設定 */
   setTimeout(function () { if (!C.key() && LS.get("nqp:seen", "") !== "1") { LS.set("nqp:seen", "1"); window.__nqpOpen(); } }, 2500);
 })();
