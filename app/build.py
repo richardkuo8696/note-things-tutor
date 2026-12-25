@@ -41,6 +41,11 @@ MERGE = '<script id="ntMerge">\n%s\n</script>' % R('app/merge.js')   # 12/25 合
 MERGEL = '<script id="ntMergeL">\n%s\n</script>' % R('app/merge-learn.js')
 GLOW = '<script id="ntLineGlow">\n%s\n</script>' % R('app/line-glow.js')
 # 白金／黑金配色（gold.js）外框、學習、筆記三頁共用；LINE_PAGE 告訴它在哪一頁。筆記頁介面在 notes-ui.js
+# 手機外觀：色票取自外框，只有一份
+_sh = R('v5/shell.html')
+PLOOK = R('app/phone-look.js').replace('/*PALETTE*/', _sh[_sh.index('const STY=['):_sh.index('let P=null;')])
+if 'function palOf' not in PLOOK:
+    sys.exit('app/build.py: 手機外觀找不到外框的色票')
 GOLD = lambda page: '<script id="ntGold">window.LINE_PAGE="%s";\n%s\n</script>' % (page, R('app/gold.js'))
 NOTESUI = '<script id="ntNotesUi">\n%s\n</script>' % (R('app/fluid.js') + '\n' + R('app/notes-ui.js') + '\n' + R('app/files-ui.js'))
 if (LINE + GLOW + GOLD('learn') + NOTESUI).count('</script') != 4:
@@ -81,7 +86,7 @@ def add_tutor(h, page):
     k = h.rfind('</body>')
     if k < 0:
         sys.exit('app/build.py: 找不到 </body>')
-    return h[:k] + TUTOR + GOLD(page) + LINE + (MERGEL if page == 'learn' else '') + ('<script>\n' + R('app/back.js') + '\n</script>' if page == 'phone' else '') + h[k:]   # 平板的返回由外框管
+    return h[:k] + TUTOR + GOLD(page) + LINE + (MERGEL if page == 'learn' else '') + ('<script>\n' + PLOOK + '\n' + R('app/back.js') + '\n</script>' if page == 'phone' else '') + h[k:]   # 平板的返回由外框管
 
 
 # 開啟速度（12/22 夜）：學習頁一打開就解壓並執行 0.9 MB 的 MathJax，但首頁一個數學式都沒有（動畫裡的數學走分鏡引擎自己的排版）。
