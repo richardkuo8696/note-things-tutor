@@ -326,7 +326,8 @@ const SBV=(()=>{
      12/25 11:11 Richard：「原本提示詞跟現在提示詞，你不能有任何的差異」→ 預設用跟正式版一字不差的畫圖說明，這份短目錄收起來（localStorage mixa_kd=1 才用）。
      省錢改靠 varyOf（各科說明只加不換，快取不重寫）和 Haiku 接話。 */
   /* 新架構（figpick.js）：Sonnet 只想怎麼教，Haiku 挑圖 */
-  const AR=()=>LSG('mixa_arch')==='1'&&SYNC()&&!VAR();
+  const ARS=(()=>{try{return sessionStorage.getItem('mixa_arch');}catch(e){return null;}})();const AR=()=>(ARS||LSG('mixa_arch'))==='1'&&SYNC()&&!VAR();   /* new.html 只在那個分頁打開 */
+  window.__mixAR=()=>AR();
   const KDON=()=>LSG('mixa_kd')==='1'&&SYNC()&&!AR();
   const KD=(()=>{const R=[];let sec='';__KINDS__.split('\n').forEach(l=>{if(!l||/^\/\//.test(l))return;if(/^==/.test(l)){sec=l;return;}const p=l.split('¦').map(x=>x.trim()),i=p[0].indexOf('{');if(p.length<4)return;
       const names=(i<0?p[0]:p[0].slice(0,i)).split('、');
