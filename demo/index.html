@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Note Things 展示</title>
+<meta name="claude:search" content="Note Things 平板學習與手寫筆記 App 的可操作展示頁：打開就開始新手引導，可以重看引導、切換白金、黑金、深夜藍、黑板、紙本五種外觀，進入學習、筆記、檔案頁。內容是範例，不連網路服務。">
+<style>
+:root{--bg:#f3eee4;--ink:#231c10;--on:#b48a3a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:500 15px/1 "PingFang TC","Noto Sans TC",system-ui,sans-serif}
+body{display:flex;flex-direction:column}
+nav{flex:none;height:48px;display:flex;align-items:center;gap:4px;padding:0 10px;overflow-x:auto;scrollbar-width:none;transition:background .35s,color .35s;background:var(--bg)}
+nav button{flex:none;height:44px;min-width:44px;padding:0 12px;border:0;background:none;color:inherit;font:inherit;border-radius:22px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+nav button:focus-visible{outline:2px solid var(--on);outline-offset:-3px}
+#again{font-weight:700}
+#looks{display:flex;margin:0 auto}
+#looks button{padding:0;display:grid;place-items:center}
+#looks i{width:24px;height:24px;border-radius:50%;box-shadow:0 0 0 1px rgba(128,128,128,.5);transition:transform .25s cubic-bezier(.3,1.5,.5,1),box-shadow .25s}
+#looks [aria-pressed=true] i{transform:scale(1.12);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--on)}
+iframe{flex:1;width:100%;min-height:0;border:0;display:block;opacity:0;transition:opacity .4s}iframe.in{opacity:1}
+.ph #go{display:none}.ph #looks{margin:0 0 0 auto}
+</style>
+</head>
+<body>
+<nav aria-label="展示"><button id="again" type="button">重看引導</button><div id="looks"></div><div id="go"><button type="button" data-m="L">學習</button><button type="button" data-m="N">筆記</button><button type="button" data-m="F">檔案</button></div></nav>
+<iframe id="app" title="Note Things" allow="autoplay; clipboard-write; fullscreen"></iframe>
+<script>
+{
+  const $ = i => document.getElementById(i), A = $('app'), w = () => A.contentWindow, nap = d => new Promise(r => setTimeout(r, d));
+  const phone = Math.min(innerWidth, screen.width) < 600; document.body.classList.toggle('ph', phone);
+  /* [外觀, 名字, 底色, 字色, 點綴, 色票] */
+  const L = [['light', '白金', '#f3eee4', '#231c10', '#b48a3a', 'linear-gradient(135deg,#fffdf8 50%,#d5aa55 50%)'], ['dark', '黑金', '#14120e', '#f3e9d2', '#d9b262', 'linear-gradient(135deg,#1b1813 50%,#d9b262 50%)'], ['midnight', '深夜藍', '#0e1626', '#e6edf9', '#4fb6ff', 'linear-gradient(135deg,#0d1b3a 50%,#4fb6ff 50%)'], ['chalk', '黑板', '#1f3329', '#eef4ea', '#f2a9a0', 'linear-gradient(135deg,#24402f 50%,#f2a9a0 50%)'], ['paper', '紙本', '#efe6d3', '#33281a', '#c0362c', 'linear-gradient(135deg,#ecdcb4 50%,#c0362c 50%)']];
+  let cur = 'light';
+  const paint = () => { const l = L.find(x => x[0] === cur), r = document.documentElement.style; r.setProperty('--bg', l[2]); r.setProperty('--ink', l[3]); r.setProperty('--on', l[4]); for (const b of $('looks').children) b.setAttribute('aria-pressed', b.dataset.l === cur); };
+  const look = id => { cur = id; paint(); try { const s = w(), n = s.document.getElementById('fN'); if (s.__ntPLook) s.__ntPLook.set(id); else { const o = { style: id, auto: 'off' }, f = n && n.contentWindow; if (f && f.__nqSetLook) f.__nqSetLook(o); else localStorage.setItem('nq:look', JSON.stringify(o)); s.__v5Look(); } } catch (e) { console.warn(e); } };
+  $('looks').innerHTML = L.map(l => `<button type="button" data-l="${l[0]}" aria-label="${l[1]}" title="${l[1]}"><i style="background:${l[5]}"></i></button>`).join('');
+  $('looks').onclick = e => { const b = e.target.closest('button'); if (b) look(b.dataset.l); };
+  const T = () => { try { return w().__ntWater; } catch (e) {} };
+  const quit = async () => { const t = T(); if (t && t.on()) { t.stop(); for (let i = 0; i < 40 && t.on(); i++) await nap(50); } };
+  $('again').onclick = async () => { await quit(); const t = T(); t && t.run(); };
+  $('go').onclick = async e => { const b = e.target.closest('button'); if (!b) return; await quit(); const d = w().document, m = b.dataset.m; (m === 'F' ? d.getElementById('bFolder') : d.querySelector('#seg button[data-m=' + m + ']')).click(); };
+  /* 每次打開都從頭來：清掉上次的，放進範例筆記，再打開 App */
+  const wipe = n => new Promise(ok => { const q = indexedDB.deleteDatabase(n); q.onsuccess = q.onerror = q.onblocked = ok; });
+  (async () => {
+    paint();
+    try { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('nt_srv_sess', JSON.stringify({ token: 'demo', exp: Date.now() + 9e9 })); localStorage.setItem('mic_sv', '0'); localStorage.setItem('nq:look', JSON.stringify({ style: 'light', auto: 'off' })); } catch (e) {}
+    try {
+      for (const n of ['nqp-store', 'nq-hist', 'nt_dev', 'nt_share']) await wipe(n); const docs = await (await fetch('seed.json')).json();
+      await new Promise((ok, no) => { const q = indexedDB.open('nqp-store', 1); q.onupgradeneeded = () => { q.result.createObjectStore('docs'); q.result.createObjectStore('blobs'); }; q.onerror = no; q.onsuccess = () => { const db = q.result, t = db.transaction('docs', 'readwrite'), s = t.objectStore('docs'); for (const [k, v] of docs) s.put(v, k); t.oncomplete = () => { db.close(); ok(); }; t.onerror = no; }; });
+    } catch (e) { console.warn('[展示]', e); }
+    A.onload = () => A.classList.add('in'); A.src = phone ? 'app-phone.html' : 'app.html';
+  })();
+}
+</script>
+</body>
+</html>

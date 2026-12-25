@@ -496,11 +496,11 @@
   const PIC = {
     imp: '<rect class="a1" x="18" y="16" width="42" height="56" rx="6"/><path class="a1" d="M28 32h22M28 43h22M28 54h13"/><path class="a3" d="M70 44h30M89 33l11 11-11 11"/>',
     ho: '<path class="a1" d="M34 12h36l16 16v50H34z"/><path class="a1" d="M46 66h10v-9h10v-9h10"/><path class="a3" d="M54 22c.8 5 3 7.2 8 8-5 .8-7.2 3-8 8-.8-5-3-7.2-8-8 5-.8 7.2-3 8-8z"/>',
-    dev: '<path class="a1" d="M22 28a6 6 0 0 1 6-6h18l7 8h39a6 6 0 0 1 6 6v34a6 6 0 0 1-6 6H28a6 6 0 0 1-6-6z"/><path class="a3" d="M60 64V44M51 52l9-9 9 9"/>' };
+    sync: '<path class="a1" d="M22 28a6 6 0 0 1 6-6h18l7 8h39a6 6 0 0 1 6 6v34a6 6 0 0 1-6 6H28a6 6 0 0 1-6-6z"/><path class="a3" d="M60 64V44M51 52l9-9 9 9"/>' };
   const start = () => { const l = D.getElementById('nfList'), on = D.querySelector('#nfFolders button.on'), old = l && l.querySelector(':scope > .lnStart'); if (!l || !on) return;
     const e = l.querySelector(':scope > .nfEmpty'), n = l.querySelectorAll('.nfItem').length, want = /^\s*(全部|筆記)/.test(on.textContent) && (e || (n && n < 3)); if (!want) { if (old) old.remove(); return; } if (old) return;
-    const dev = window.__ntDev && window.__ntDev.kind() !== 'none' && !window.__ntDev.has(), w = D.createElement('div'); w.className = 'lnStart';
-    w.innerHTML = [['imp', '匯入講義', 'PDF、照片，直接在上面寫'], ['ho', '一鍵生成講義', '打一個主題就好'], dev && ['dev', '選裝置資料夾', '講義隨時拿來用']].filter(Boolean).map(x => '<button type="button" data-e="' + x[0] + '"><svg aria-hidden="true" viewBox="' + { imp: 17, ho: 33, dev: 21 }[x[0]] + ' 0 120 90" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + PIC[x[0]] + '</svg><b>' + x[1] + '</b><span>' + x[2] + '</span></button>').join(''); if (e) e.classList.add('lnE'); l.append(w); };
+    const dev = window.__ntMerge && !window.__ntMerge.linked(), w = D.createElement('div'); w.className = 'lnStart';
+    w.innerHTML = [['imp', '匯入講義', 'PDF、照片，直接在上面寫'], ['ho', '一鍵生成講義', '打一個主題就好'], dev && ['sync', '自動備份', '資料夾、雲端硬碟']].filter(Boolean).map(x => '<button type="button" data-e="' + x[0] + '"><svg aria-hidden="true" viewBox="' + { imp: 17, ho: 33, sync: 21 }[x[0]] + ' 0 120 90" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + PIC[x[0]] + '</svg><b>' + x[1] + '</b><span>' + x[2] + '</span></button>').join(''); if (e) e.classList.add('lnE'); l.append(w); };
   const all = () => { deck(); at(); empty(); gear(); note(); start(); };
   /* 「AI 整理」是檔案頁的視窗：切去筆記時先收起來，回檔案頁再出現，整理到一半不會中斷 */
   let wf = false; new MutationObserver(() => { const f = D.documentElement.classList.contains('nt-files'); if (f === wf) return; wf = f; const v = D.querySelector('section[aria-label="AI 整理"]'); if (v && v.parentElement) { v.parentElement.style.display = f ? '' : 'none'; D.documentElement.classList.toggle('nt-org', f); } }).observe(D.documentElement, { attributes: true, attributeFilter: ['class'] });
