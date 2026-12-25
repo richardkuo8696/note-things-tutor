@@ -115,8 +115,11 @@
       d = d || {}; w.__ntPencilIn(g, { pref: d.pref, x: d.x == null ? null : d.x - r.left, y: d.y == null ? null : d.y - r.top });
     };
     /* 外殼記下的一筆（PenWindow.swift）→ 筆記頁核對 */
+    var top0 = [];   /* 筆點在最上層的東西（選單、開場引導）：不是寫在紙上，不可以補進筆記 */
+    addEventListener('pointerdown', function (e) { if (e.pointerType === 'pen') { top0.push([e.clientX, e.clientY, performance.now()]); if (top0.length > 30) top0.shift(); } }, true);
     window.__ntStroke = function (s) {
-      var f = document.getElementById('fN'), w = f && f.contentWindow; if (!w || !w.__ntStrokeIn) return;
+      var f = document.getElementById('fN'), w = f && f.contentWindow, a = s.pts[0], t = performance.now() - s.from; if (!w || !w.__ntStrokeIn || !a) return;
+      if (document.elementFromPoint(a[0], a[1]) !== f || top0.some(function (q) { return Math.abs(q[2] - t) < 1500 && Math.hypot(q[0] - a[0], q[1] - a[1]) < 8; })) return;
       var r = f.getBoundingClientRect(); s.pts.forEach(function (p) { p[0] -= r.left; p[1] -= r.top; }); w.__ntStrokeIn(s);
     };
     /* 看得到紙：請外殼關掉「隨手寫」、開始記筆畫。學習頁、檔案頁沒有紙，打字欄位可以用筆寫 */

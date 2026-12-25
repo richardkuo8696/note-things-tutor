@@ -30,6 +30,11 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
             let js = try! String(contentsOf: Bundle.main.url(forResource: name, withExtension: "js")!, encoding: .utf8)
             conf.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         }
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["NT_PROBE_JS"] != nil {   // 自動檢查時不要跳開場引導
+            conf.userContentController.addUserScript(WKUserScript(source: "try { localStorage.setItem('nt_flow', '1') } catch (e) {}", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        #endif
         conf.userContentController.add(self, name: "shell")
 
         web = WKWebView(frame: .zero, configuration: conf)
