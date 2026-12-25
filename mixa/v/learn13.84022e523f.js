@@ -642,7 +642,7 @@
    每個手勢都有看得到的鍵：線上「再講一次、看不懂、慢一點、往下」、語音鍵、右端「下課」。平常只有線，碰一下畫面才出現；
    老師問完、等你回答時，只留「看不懂、給提示」。
    停：借用核心「你開口時先停住」那一套（holdOn），聲音停在原處、畫面不動、不叫 AI；再點一下從停的地方接著播。
-   停了 20 秒沒說話就關麥克風，3 分鐘還沒回來就改成一般的暫停，讓「太久沒動就下課」照常計時。
+   停了 60 秒沒說話就關麥克風，3 分鐘還沒回來就改成一般的暫停，讓「太久沒動就下課」照常計時。
    iPad：不看 PointerEvent.width；聲音和麥克風在按下語音鍵那一刻就開好了，按住時不用再開。手勢區離左右邊緣 32px、不在畫面最下緣，避開系統手勢。 */
 (() => {
   const LN = window.__ntLine; if (!LN || !LN.v) return; const V = LN.v, PL = V.pl, $ = i => document.getElementById(i), B = document.body, H = document.documentElement;
@@ -711,7 +711,7 @@
     const vc = { at: performance.now(), timer: 0, ext: 1, until: 1e15 }; if (t.vc) clearTimeout(t.vc.timer); let ok = false; try { t.vc = vc; ok = !!t.held || t.holdOn(); } catch (e) { console.warn('[voice] hold', e); }
     if (ok) U = { t, vc, k: 'pause', at: performance.now() }; else { t.vc = null; V.say('暫停'); quietHint(); } stopAt = performance.now(); }
   let stopAt = 0; const rest = () => { const u = window.__ntHold(), h = u || V.held(); if (!h) { micBack(); return; } const n = performance.now() - Math.max(stopAt, heardAt);
-    if (stopAt && n > 20000 && !micP() && !g) { micAuto = true; micSet(true); } if (u && n > 180000) { release(); V.say('暫停'); quietHint(); } };
+    if (stopAt && n > 60000 && !micP() && !g) { micAuto = true; micSet(true); } if (u && n > 180000) { release(); V.say('暫停'); quietHint(); } };
   function toggle() { if (!canStop()) return false; if (window.__ntHold() || V.held()) V.goOn(); else stop(); H.classList.toggle('lnHd', !!V.held()); words(); LN.tick(); paint(); return true; }
 
   /* ---------- 線的反應 ---------- */
@@ -723,8 +723,15 @@
 
   /* ---------- 手勢：線和語音鍵共用 ---------- */
   const FAR = 52, HOLD = 380; let g = null, doneAt = -1e9, upX = 0, upY = 0, upSrc = '', mic0 = false, micT = 0;
+  /* 誤觸：筆正在寫（學習頁或並排的筆記）和寫完 1.5 秒內，線讓開給筆，靠上來的手掌也不算；一大片的接觸是手掌，不是手指 */
+  let penAt = -1e9, penTm = 0; const writing = () => performance.now() - penAt < 1500, palm = e => e.pointerType === 'touch' && Math.max(e.width || 0, e.height || 0) > 84;
+  const penSee = e => { if (e.pointerType !== 'pen' || !e.buttons || (e.target.closest && e.target.closest('#lnHit,#lnKy,button,input,textarea'))) return; if (writing() && performance.now() - penAt < 200) return; penAt = performance.now(); hit.style.pointerEvents = 'none'; clearTimeout(penTm); penTm = setTimeout(penOff, 1500);
+    if (g) { const own = g.h && g.own && heardAt <= hs; drop(); if (own && V.held()) V.goOn(); } };   /* 手掌先靠到線、筆才落下：剛才那個按住不算 */
+  const penOff = () => { if (writing()) { penTm = setTimeout(penOff, 300); return; } hit.style.pointerEvents = ''; };
+  const penOn = w => { try { if (w.__ntPenW === window) return; w.__ntPenW = window; ['pointerdown', 'pointermove'].forEach(t => w.addEventListener(t, penSee, { capture: true, passive: true })); } catch (e) {} };
+  const penAll = () => { penOn(window); try { if (parent !== window) parent.document.querySelectorAll('iframe').forEach(f => f.contentWindow && penOn(f.contentWindow)); } catch (e) {} };
   function down(e, src) {
-    if (!e.isPrimary || e.button) { if (g) drop(); return; } if (!canStop()) return; if (g) drop();
+    if (!e.isPrimary || e.button) { if (g) drop(); return; } if (palm(e) || writing() && src !== 'mic') return; if (!canStop()) return; if (g) drop();
     g = { id: e.pointerId, src, x: e.clientX, y: e.clientY, t: performance.now(), m: '' }; if (src !== 'word') try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {}
     const G = g; g.tm = setTimeout(() => { G.tm = setTimeout(() => { if (g === G && !G.m) hold(); }, 50); }, HOLD - 50);   /* 分兩段：畫面忙的時候讓排隊的滑動先進來，不會被當成按住 */
     if (!PL.live) PL.sx = e.clientX; Object.assign(PL, { on: 1, live: 1, x: e.clientX, x0: e.clientX, y: 3, k: 0 }); V.kick();
@@ -745,7 +752,7 @@
     if (G.h) unhold(); if (G.m === 'hold') return; if (!G.m) { toggle(); return; } if (!(G.go || quick)) return;
     if (a === 'next' && V.held()) { V.goOn(); LN.tick(); } else if (a) send(a);
   }
-  let hs = 0; function hold() { if (!canStop()) return; g.m = 'hold'; g.h = 1; clearTimeout(micT); if (!micAuto && micP()) mic0 = true; micAuto = false; micSet(false); hs = heardAt; if (g.src === 'word') try { ky.setPointerCapture(g.id); } catch (x) {} if (V.state() !== 'listen' || V.held()) stop();   /* 正在等你說的時候沒有東西要停，只要開麥克風 */
+  let hs = 0; function hold() { if (!canStop()) return; g.m = 'hold'; g.h = 1; clearTimeout(micT); if (!micAuto && micP()) mic0 = true; micAuto = false; micSet(false); hs = heardAt; if (g.src === 'word') try { ky.setPointerCapture(g.id); } catch (x) {} g.own = !V.held(); if (V.state() !== 'listen' || V.held()) stop();   /* 正在等你說的時候沒有東西要停，只要開麥克風 */
     if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) {} PL.k = 1.2; V.kick(); LN.tick(); }
   /* 放開：最後幾個字還在路上，等老師接到話才把麥克風關回去 */
   function unhold() { const t0 = performance.now(), id = (T() || {}).turn; if (!mic0) return; clearTimeout(micT); (function wait() { const n = performance.now() - t0, t = T(), said = t && t.turn && t.turn !== id; if (g && g.m === 'hold') return; if (V.live() && !said && n < (heardAt > hs ? 5000 : 1500)) { micT = setTimeout(wait, 150); return; } mic0 = false; micSet(true); })(); }
@@ -786,7 +793,7 @@
   }
   /* 前三堂課：老師第一次開口後，那排鍵自己出現一次，幾秒後照原本的規則退場 */
   let shown = false; const first = () => { if (!V.live()) { shown = nu = false; return; } if (shown || !V.lesson() || V.state() !== 'speak' || typing() || V.busy()) return; shown = true; let n = 3; try { n = +(localStorage.getItem('nt_vkeys') || 0); if (n < 3) localStorage.setItem('nt_vkeys', n + 1); } catch (e) {} if (n < 3) nu = true; if (n < 3) setTimeout(() => { if (V.live() && !V.held()) V.wake(); }, 900); };
-  let tm = 0; const run = () => { clearInterval(tm); tm = 0; if (!V.live()) first(); if (V.live() && !H.classList.contains('u2off')) tm = setInterval(() => { words(); rest(); first(); paint(); }, 150); words(); paint(); };
+  let tm = 0; const run = () => { clearInterval(tm); tm = 0; if (!V.live()) first(); else penAll(); if (V.live() && !H.classList.contains('u2off')) tm = setInterval(() => { words(); rest(); first(); paint(); }, 150); words(); paint(); };
   let was = ''; new MutationObserver(() => { const k = ['live', 'quiet', 'agnv', 'v15m', 'v15land', 'agmenu', 'mxMicPaused'].map(c => B.classList.contains(c) ? 1 : 0).join('') + B.dataset.ux; if (k === was) return; was = k; run(); }).observe(B, { attributes: true, attributeFilter: ['class', 'data-ux'] });
   new MutationObserver(() => { if (V.live()) { if (!tm) run(); else paint(); } }).observe(H, { attributes: true, attributeFilter: ['class'] }); addEventListener('resize', () => setTimeout(paint, 0)); run();
   window.__ntVoice = { toggle, send, st: () => ({ g: vb.dataset.g, held: !!V.held(), hit: hit.classList.contains('on'), words: K.filter(b => b.classList.contains('on') && ky.classList.contains('on')).map(b => b.textContent) }) };
