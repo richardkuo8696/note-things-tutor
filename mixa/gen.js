@@ -331,7 +331,7 @@
     /* rows:[1,2,3,4]：一列一列排成三角形或梯形（1＋2＋3＋4），以前畫成 10×10 的灰點 */
     if (Array.isArray(p.rows) && p.rows.length && p.rows.every(v => isFinite(+v) && +v >= 0 && +v <= 24)) { const sv = el('svg', {}), Rw = p.rows.map(Number), g = 46, mx = Math.max(...Rw); Rw.forEach((n, i) => { for (let k = 0; k < n; k++) el('circle', { cx: (k - (n - 1) / 2) * g, cy: i * g, r: 17, fill: col(p.color, p.color ? 0 : i), 'data-k': `dr${i}_${k}` }, sv); txt(sv, String(n), mx / 2 * g + 26, i * g, { anchor: 'start', size: 24, weight: 700, fill: col(p.color, p.color ? 0 : i), base: 'central', k: 'drn' + i }); });
       const t = Rw.join(' + ') + ' = ' + Rw.reduce((a, b) => a + b, 0); txt(sv, p.label && !t.replace(/\s/g, '').startsWith(String(p.label).replace(/\s/g, '')) ? p.label + '　' + t : t, 0, Rw.length * g + 22, { size: 26, weight: 750, k: 'drt' }); return sv; }
-    const sv = el('svg', {}), n = Math.max(1, Math.min(400, Math.round(num(p.n || p.total || 100)))), cols = Math.round(num(p.cols)) || (n <= 20 ? n : n <= 100 ? 10 : 20), r = n > 100 ? 9 : 13, g = r * 2 + 8;
+    const sv = el('svg', {}), n = Math.max(1, Math.min(400, Math.round(num(p.n || p.total || 100)))), cols = Math.round(num(p.cols)) || (n <= 10 ? n : n <= 100 ? 10 : 20), r = n > 100 ? 9 : 13, g = r * 2 + 8;
     const groups = arr(p.groups).length ? items(p.groups) : [{ v: num(p.hl != null ? p.hl : p.k), label: p.label, color: p.color || '橘' }];
     let at = 0; const owner = []; groups.forEach((gp, gi) => { for (let k = 0; k < Math.round(num(gp.v)); k++) owner[at++] = gi; });
     for (let i = 0; i < n; i++) { const o = owner[i], c = o == null ? '#d5d5dc' : col(groups[o].color, o + 1); el('circle', { cx: (i % cols) * g, cy: Math.floor(i / cols) * g, r, fill: c, 'data-k': 'd' + i }, sv); }

@@ -17,7 +17,7 @@
   const save = () => { try { localStorage.setItem('mixa_listen', JSON.stringify(M)); } catch (e) {} }, show = t => { const m = t.match(/^\$(.*)\$$/); if (m && window.katex) try { return window.katex.renderToString(m[1], { throwOnError: false }); } catch (e) {} return t.replace(/[&<]/g, c => c === '&' ? '&amp;' : '&lt;').replace(/_([A-Za-z]+)/g, '<sub>$1</sub>'); };
   const css = `#mxL{position:fixed;inset:0;z-index:2147483000;overflow:auto;background:#fff;color:#111;font:16px/1.5 system-ui,"Noto Sans TC",sans-serif;-webkit-overflow-scrolling:touch}
 #mxL .w{max-width:760px;margin:0 auto;padding:20px 16px 110px}#mxL h1{font-size:22px;margin:6px 0 4px}#mxL h2{font-size:15px;margin:26px 0 8px;color:#6b5a26}
-#mxL .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}#mxL .g.s{grid-template-columns:1fr}
+#mxL .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;align-items:start}#mxL .g.s{grid-template-columns:1fr}
 #mxL .i{border:1px solid #e2ddcd;border-radius:12px;display:flex;flex-wrap:wrap;align-items:stretch;overflow:hidden}#mxL .i.on{border-color:#a8862a;box-shadow:0 0 0 1px #a8862a}#mxL .i.no{background:#fbf6e6}
 #mxL button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:48px;padding:6px 12px}#mxL .p{flex:1;text-align:left;font-size:18px;overflow-wrap:anywhere}#mxL .p sub{font-size:.7em}
 #mxL .x{font-size:14px;color:#777;border-left:1px solid #eee8d8}#mxL .no .x{color:#8a5a00;font-weight:600}#mxL .a{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding:0 8px 8px}#mxL .a button{border:1px solid #d8cfb2;border-radius:10px;min-height:44px;font-size:15px}#mxL .a button.k{background:#111;color:#fff}

@@ -45,6 +45,11 @@ conic{type:ellipse|hyperbola|parabola|circle,a?,b?,p?} ¦ 圓錐曲線 ¦ 橢圓
 complex{z1:"3+1i",z2?,op?:add|mul} ¦ 複數平面 ¦ 複數|虛數|極式|共軛|複數平面 ¦ add 是頭接尾，mul 是角度相加、長度相乘，同時列出 a+bi 和極式。{"z1":"3+1i","z2":"1+2i","op":"mul"} ¦ 虛數 i的平方 複數
 demoivre{r,theta°,n} ¦ 棣美弗定理 ¦ 棣美弗|隸美弗|de ?moivre|n 次方根 ¦ {"r":2,"theta":30,"n":3}
 inequality{eq} ¦ 不等式解在數線上 ¦ 不等式|inequalit ¦ 只給不等式，解由引擎算。{"eq":"2x-3>5"} ¦ 大於 小於 不等式 範圍
+order_of_operations{expr} ¦ 算式一步一步縮短，先括號、次方、乘除、加減 ¦ 四則|先乘除|括號|運算順序 ¦ {"expr":"2+3*(7-4)^2"} ¦ 先算哪個
+cartesian_product{A,B} ¦ 一個配每一個，格子一格一格填滿 ¦ 配對|笛卡兒積|組合數 ¦ {"A":[1,2,3],"B":["x","y"]} ¦ 有幾種搭配
+pi{d 或 r,unit?} ¦ 圓滾一圈，走過三個直徑多一點 ¦ 圓周率|圓周長 ¦ {"d":10,"unit":"cm"} ¦ 3.14 哪來的
+perpendicular_bisector{length?,A?,B?} ¦ 兩弧相交連線，線上的點到兩端一樣遠 ¦ 垂直平分線|尺規作圖 ¦ {"length":6} ¦ 怎麼找正中間
+symmetry{shape} ¦ 圖形轉一格又和原來重合，畫出對稱軸 ¦ 對稱|旋轉對稱|對稱軸 ¦ shape 寫正方形、正六邊形、長方形、平行四邊形、菱形、等腰三角形。{"shape":"正方形"} ¦ 轉幾度會一樣
 sequence{items:[…,"?"]} ¦ 等差、等比數列 ¦ 數列|等差|等比|公差|公比|sequence ¦ 公差、公比由引擎標在兩項之間。也可給首項：{"a1":2,"d":3,"n":6}｜{"a1":3,"r":2,"n":5}。{"items":[2,5,8,"?"]} ¦ 每次加 等差 等比 數列 規律
 spiral{n} ¦ 費波那契螺旋 ¦ 費[波氏]|黃金比例|黃金螺旋|fibonacci ¦ {"n":8}
 angle{deg} ¦ 一個角 ¦ 銳角|鈍角|補角|餘角|量角 ¦ {"deg":60}
@@ -56,6 +61,7 @@ fold{a,b,c,labels?} ¦ 展開圖摺成盒子 ¦ 展開圖|摺成|摺紙盒 ¦ {"
 rubik{n?,moves:"R U R' U'",net?,scramble?} ¦ 魔術方塊 ¦ 魔術方塊|魔方|rubik ¦ {"n":3,"moves":"R U R' U'","net":true}
 clock{time,to?} ¦ 時鐘 ¦ 幾點|時鐘|鐘面|經過多久 ¦ {"time":"3:40","to":"4:15"}
 ruler{length,from,to,object?} ¦ 直尺 ¦ 直尺|量長度|刻度 ¦ object 可寫鉛筆、橡皮擦、葉子、線段。{"length":15,"from":2,"to":9.5,"object":"鉛筆"}
+vernier_caliper{value,unit?:mm|cm,least?:0.1|0.05|0.02} ¦ 游標滑到定位，找出對齊的那一條再相加 ¦ 游標|卡尺 ¦ {"value":23.4} ¦ 卡尺怎麼讀
 protractor{angle°} ¦ 量角器 ¦ 量角器 ¦ {"angle":65}
 == 微積分
 limit{f,a|left,right,a} ¦ 極限，左右逼近 ¦ 極限|limit|連續|左極限|右極限|逼近 ¦ 畫出洞和兩側的點往 a 靠近，附數值表；左右極限不同會判斷不存在。分段函數給 left、right。{"f":"(x^2-1)/(x-1)","a":1}｜{"left":"x+1","right":"x^2","a":1} ¦ 越來越靠近 逼近 趨近 接近但是碰不到 分母變零 無限靠近
@@ -250,6 +256,7 @@ titration{acid,Ca,Va,Cb}|{base,…} ¦ 滴定曲線 ¦ 滴定|當量點|緩衝|�
 galvanic{anode,cathode,ca?,cc?} ¦ 電池 ¦ 伽凡尼|galvanic|化學電池|鋅銅|還原電位|能斯特|nernst|氧化還原|redox ¦ E°、電子流向、能斯特修正由引擎算。{"anode":"Zn","cathode":"Cu","ca":0.1,"cc":1} ¦ 電池 鋅銅 電子往哪流 發電
 electrolysis{solution,anode,cathode} ¦ 電解 ¦ 電解|電鍍|法拉第電解 ¦ {"solution":"CuSO4","anode":"O2","cathode":"Cu"} ¦ 電鍍 通電分解 電解水
 phase{substance:water|CO2,point?:[°C,atm]} ¦ 相圖 ¦ 相圖|三相點|臨界點|昇華|超臨界 ¦ {"substance":"water","point":[50,0.05]} ¦ 冰水汽 三相點 壓力溫度 乾冰
+solubility_curve{salt?:KNO3|NaCl|KCl,from?,to?} ¦ 降溫時點沿線移動，溶不下的析出（0～80°C） ¦ 溶解度|結晶|析出 ¦ {"salt":"KNO3","from":60,"to":20} ¦ 冷掉為什麼有晶體
 crystal{type:sc|bcc|fcc,r?,M?} ¦ 晶胞 ¦ 晶體|晶格|晶胞|crystal|面心|體心|FCC|BCC|堆積率|配位數 ¦ 給 r（pm）和 M 會算密度。{"type":"fcc","r":128,"M":63.55} ¦ 晶體 鹽巴 堆起來 晶格
 flame_test、chromatography ¦ 焰色、層析，只寫 kind ¦ 焰色|層析 ¦ {} ¦ 燒 火焰顏色 煙火
 mccabe{alpha,xD,xB,zF,R,q} ¦ 蒸餾塔板數 ¦ 蒸餾|distill|McCabe|回流比|塔板 ¦ {"alpha":2.5,"xD":0.95,"xB":0.05,"zF":0.5,"R":2,"q":1} ¦ 蒸餾塔 幾層 酒精分離
