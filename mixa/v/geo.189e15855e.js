@@ -135,12 +135,14 @@
     const w = await loadWorld(), sv = el('svg', {}), small = ph(), PW = small ? Math.min(600, AW() + 20) : 860, PH = small ? 470 : 500, miss = [];
     /* 亮的國家：highlight（字串或 {name,color,label}）＋ groups/areas（[{label,color,names:[…]}]，有圖例） */
     const HL = new Map(), legend = [];
-    arr(p.highlight || p.countries).forEach((h, i) => { const o = typeof h === 'string' ? { name: h } : (h || {}); const f = findC(w, o.name || o.country); if (!f) { if (nm(o.name)) miss.push(nm(o.name)); return; } HL.set(f, { c: o.color || '#f3c9ad', lab: o.label === false ? null : nm(o.label) || (CN[low(o.name)] && nm(o.name)) || zhOf(f) }); });
+    const HP = [];   /* highlight 寫的是城市（台北、高雄）：標成一個亮的點，以前什麼都沒畫 */
+    arr(p.highlight || p.countries).forEach((h, i) => { const o = typeof h === 'string' ? { name: h } : (h || {}); const f = findC(w, o.name || o.country); if (!f) { const q = placeOf(o); if (q._ll) HP.push({ ...o, color: o.color || '#e0662b' }); else if (nm(o.name)) miss.push(nm(o.name)); return; } HL.set(f, { c: o.color || '#f3c9ad', lab: o.label === false ? null : nm(o.label) || (CN[low(o.name)] && nm(o.name)) || zhOf(f) }); });
     arr(p.groups || p.areas || p.regions).forEach((g, i) => { if (!g) return; const c = g.color || ['#f4a974', '#7fb0e8', '#86cf98', '#c4a3e8', '#f08e86', '#e8c95a'][i % 6]; let any = 0;
       arr(g.names || g.countries || g.items).forEach(n => { const f = findC(w, n); if (!f) { miss.push(nm(n)); return; } any = 1; HL.set(f, { c, lab: g.showNames === false ? null : zhOf(f) }); }); if (any || g.label) legend.push([nm(g.label || g.name || ''), c]); });
     const feats = []; arr(p.features || p.terrain && Array.isArray(p.terrain) && p.terrain || p.landforms).forEach(n => { const f = lookF(typeof n === 'string' ? n : n && n.name); if (f) feats.push(Object.assign({ lab: typeof n === 'object' && n.label || f.zh }, f)); else if (n) miss.push(nm(typeof n === 'string' ? n : n.name)); });
     /* 河流寫在 places 裡（「濁水溪」「淡水河」）：以前找不到就什麼都沒畫 → 改畫成河 */
     { const isR = x => { const t = nm(x && typeof x === 'object' ? x.name || x.label || '' : x); return !!(RIV[t] || RIVAL[low(t)]); }, PK = ['places', 'cities', 'points', 'markers'].find(k => Array.isArray(p[k])); if (PK && p[PK].some(isR)) p = { ...p, rivers: [...arr(p.rivers || p.river), ...p[PK].filter(isR).map(x => typeof x === 'object' ? x.name || x.label : x)], [PK]: p[PK].filter(x => !isR(x)) }; }
+    if (HP.length) { const PK = ['places', 'cities', 'points', 'markers'].find(k => Array.isArray(p[k])) || 'places', had = new Set(arr(p[PK]).map(x => low(x && x.name || x))); p = { ...p, [PK]: [...arr(p[PK]), ...HP.filter(h => !had.has(low(h.name)))] }; }
     const places = arr(p.places || p.cities || p.points || p.markers).map(placeOf).filter(q => { const f = lookF(q.name) || lookF(q.label); if (q._ll && !f) return true; if (f) { feats.push(Object.assign({ lab: q._lab || f.zh, color: q.color }, f)); return false; } const c = findC(w, q.name); if (c) { q._ll = d3.geoCentroid(mainland(c)).map(v => +v.toFixed(2)); q._country = 1; return true; } if (q._lab) miss.push(q._lab); return false; });
     /* terrain:true → 看得到的地形全部標出（地形圖） */ const wantT = p.terrain === true || /地形|terrain|landform|physical/i.test(nm([p.mode, p.style, p.title, p.cap, p.caption].filter(Boolean).join(' ')));
     /* 路線：{from,to,via,label} 或 {path:[地名…]}；地名可以不在 places 裡 */
@@ -150,7 +152,7 @@
       const pts = seq.map(ptOf).filter(Boolean); return pts.length >= 2 ? { r, pts, c: r.color || PAL[i % PAL.length] } : null; }).filter(Boolean);
     /* 地名全部查不到：不要畫一張什麼都沒標的世界地圖，改把地點（或路線順序）整理成步驟 */
     if (miss.length && !places.length && !HL.size && !feats.length && !routes.length && !(p.region && REGK[low(p.region)])) { const ns = [...new Set(miss)].filter(Boolean).slice(0, 6); console.warn('[geo] 地名都查不到，改列出地點：' + ns.join('、')); return ns.length > 1 ? R.steps({ kind: 'steps', items: ns }) : R.card({ kind: 'card', term: ns[0], def: nm(p.title || p.cap || '') }); }
-    const rivN = arr(p.rivers || p.river).map(x => { const k = low(x); return RIV[nm(x)] ? nm(x) : RIVAL[k] || Object.keys(RIV).find(z => z.includes(nm(x)) || nm(x).includes(z.replace(/河$/, ''))); }).filter(Boolean);
+    const allR = [p.rivers, p.river].some(v => v === true || /^(true|all|全部|主要河流)$/.test(nm(v))), rivN = (allR ? Object.keys(RIV) : arr(p.rivers || p.river)).map(x => { const k = low(x); return RIV[nm(x)] ? nm(x) : RIVAL[k] || Object.keys(RIV).find(z => z.includes(nm(x)) || nm(x).includes(z.replace(/河$/, ''))); }).filter(Boolean);
     if (arr(p.rivers || p.river).some(x => /兩河/.test(x))) rivN.push('幼發拉底河', '底格里斯河');
     /* 取景：region 指定 → 用它；否則包住亮的國家（太大的國家像俄羅斯不決定）＋地點＋路線；太散就看全世界 */
     const rk = low(p.region || p.view || p.area || p.focus || ''); let view = REGK[rk] || null;

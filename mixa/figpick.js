@@ -158,8 +158,8 @@
   const lackOf=(s,D)=>{const T=thingOf(s);return T.filter(w=>{const k=keyOf(w);return !D.includes(visN(w))&&!(k&&D.includes(k)&&T.filter(x=>keyOf(x)===k).length<2);});};
   const lackAll=(S,own)=>{const D=Object.values(own).map(drawnOf).join('|');return [].concat(...S.map(s=>lackOf(s,D))).map(visN);};
   /* 看得出形狀的詞：自己填座標的圖要真的有那個形狀 */
-  const SHAPES=[[/半圓|圓弧|弧線/,'圓弧（geo 用 arcs、vector_field 用 path 的 arc）',p=>p.kind==='geo'?(p.arcs||[]).length||(p.circles||[]).length:!!(p.path&&(p.path.arc||Array.isArray(p.path.r)||p.path.circle))],
-    [/[兩二]個?(?:並排|相鄰|小)*的?(?:小?方格|正方形|長方形|小格|格子|三角形)|兩格|左右兩(?!邊|側|端)/,'兩塊分開的圖形（geo 用兩塊 polys）',p=>p.kind==='geo'?(p.polys||[]).length>1||(p.circles||[]).length>1:false],
+  const SHAPES=[[/半圓|圓弧|弧線/,'圓弧（geo 用 arcs、vector_field 用 path 的 arc）',p=>p.kind==='geo'?(p.arcs||[]).length||(p.circles||[]).length:[p.path].concat(p.paths).some(q=>q&&(q.arc||Array.isArray(q.r)||q.circle))],
+    [/[兩二]個?(?:並排|相鄰|小)*的?(?:小?方格|正方形|長方形|小格|格子|三角形)|兩格|左右兩(?!邊|側|端)/,'兩塊分開的圖形（geo 用兩塊 polys，向量場用 paths 寫兩塊）',p=>p.kind==='geo'?(p.polys||[]).length>1||(p.circles||[]).length>1:(p.paths||[]).length>1],
     [/三角形/,'三角形',p=>p.kind==='geo'?(p.polys||[]).some(q=>(q.pts||q).length===3)||(p.segs||[]).length>2:p.path!=null]];
   function wantChk(S,S1,show,on){const own=Object.assign({},on,show),D=Object.values(own).map(drawnOf).join('|'),hard=[],un=[];const put=(name,why)=>{const k=keyOf(name),L=S1.map((t,i)=>i).filter(i=>k&&visN(S1[i]).includes(k));if(L.length)L.forEach(i=>hard.push({i,why}));else un.push(why);};
     S.forEach(s=>{const p=own[s.id];if(!p)return;if(!TXTK.test(p.kind)||GEOY.test(s.have)){const miss=lackOf(s,D);miss.forEach(w=>put(w,'要標在圖上的「'+w+'」沒有畫'));}
@@ -210,7 +210,7 @@
       if(p.kind==='geo'){const L=E.filter(e=>e.pt&&F[e.n]&&F[e.n].pt),df=k=>L.filter(e=>Math.hypot(e.pt[0]-k*F[e.n].pt[0],e.pt[1]-k*F[e.n].pt[1])>.02*Math.max(1,k)),off=df(1),K=L.filter(e=>Math.hypot(...F[e.n].pt)>.01).map(e=>Math.hypot(...e.pt)/Math.hypot(...F[e.n].pt)),same=K.some(k=>k>.01&&!df(k).length);if(!same&&off.length&&off.length<L.length&&L.length>2)off.forEach(e=>{e.pt[0]=F[e.n].pt[0];e.pt[1]=F[e.n].pt[1];o.push(e.n+' 的座標');});}}catch(e){}});return o;}
   const MIRR=/[左右](手|腳|眼|耳|腦|肺|腎|心|室|撇|派|翼)/;
   /* 改不掉的：左右上下標反、先後錯、對照表放錯欄、曲線走勢不對、點不在線上。回傳 [{n:名字,why}] */
-  function wrongOf(S,p){const o=[],T=S.map(s=>s.want+'。'+s.have).join('。');if(!p)return o;const Q=p._pos||[],at=n=>{const k=visN(n),L=Q.filter(q=>q.t===k),M=L.length?L:Q.filter(q=>q.t.startsWith(k)||q.t.endsWith(k));return M.length===1||M.length>1&&M.every(q=>Math.abs(q.x-M[0].x)<30&&Math.abs(q.y-M[0].y)<60)?M[0]:null;},cmp=(a,b,ax,w)=>{const x=at(a),y=at(b);if(!x||!y||x===y)return;const d=ax==='x'?x.x-y.x:x.y-y.y,g=Math.max(6,(ax==='x'?Math.min(x.w,y.w):Math.min(x.h,y.h))*.5);if(d>g)o.push({n:a,m:b,why:'「'+a+'」要在「'+b+'」的'+w+'，現在反過來了'});};
+  function wrongOf(S,p){const o=[],T=S.map(s=>s.want+'。'+s.have).join('。');if(!p)return o;const Q=p._pos||[],at=n=>{const k=visN(n),L=Q.filter(q=>q.t===k),M=L.length?L:Q.filter(q=>q.t.startsWith(k)||q.t.endsWith(k));return M.length===1||M.length>1&&M.every(q=>Math.abs(q.x-M[0].x)<30&&Math.abs(q.y-M[0].y)<160)?M[0]:null;},cmp=(a,b,ax,w)=>{const x=at(a),y=at(b);if(!x||!y||x===y)return;const d=ax==='x'?x.x-y.x:x.y-y.y,g=Math.max(6,(ax==='x'?Math.min(x.w,y.w):Math.min(x.h,y.h))*.5);if(d>g)o.push({n:a,m:b,why:'「'+a+'」要在「'+b+'」的'+w+'，現在反過來了'});};
     if(Q.length>1&&!MIRR.test(T)){const N=[...new Set(Q.map(q=>q.t))];
       N.forEach(a=>{[['左','右','x','左邊'],['上','下','y','上面']].forEach(([l,r,ax,w])=>{if(a.startsWith(l)&&a.length<9){const b=r+a.slice(1);if(N.includes(b))cmp(a,b,ax,w);}});});
       const X={左:[],右:[],上:[],下:[]};S.forEach(s=>clauseOf(s.have).forEach(c=>{const n=onlyN(c,N.filter(x=>x.length>1||/[A-Zα-ω\u4e00-\u9fff]/.test(x)));if(!n||/^[左右上下]/.test(n))return;const L=[...cutN(c.s,n).matchAll(/(往|向|朝|的)?(左|右|上|下)(邊|側|欄|半|方|面|圖|端)/g)];if(L.length===1&&!L[0][1])X[L[0][2]].push(n);}));
@@ -336,9 +336,10 @@
   /* 不指圖、沒有式子和結果的句子，圖還沒好也可以先念。
      根因（14:12 那堂講到一半沒聲音 4 次，最久 3.5 秒）：只放第 0 格的第一句，約 2 秒就念完，圖要 4～5 秒才核對完；後面的格整格都要等。
      現在：聲音快念完、圖還沒好時，把這格開頭連續幾句不指圖的先念；說到圖的那句還是等圖。localStorage mixa_dry=0 關 */
-  const safeS=t=>!(SPC.test(t)&&!EQS.test(t))&&!/看|這裡|那裡|圖|畫/.test(t)&&!(t.match(SIDE)||[]).length&&!symOf(t).length&&!resOf(t).length;
+  const safeS=t=>!(SPC.test(t)&&!EQS.test(t))&&!/看|這裡|那裡|圖|畫|兩邊|圈出|沿|垂直|[兩三四五]條|都是[零一二三四五六七八九十\d]/.test(t)&&!(t.match(SIDE)||[]).length&&!symOf(t).length&&!resOf(t).length;
   /* first：第 0 格的第一句照舊放寬（「先看這個」可以），其他句子說到圖就停 */
   function safeOf(t,n,first){let o='';for(const x of String(t).match(/[^。！？!?；;]+[。！？!?；;]+/g)||[]){if(!n--)break;const ok=safeS(x)||first&&!o&&!(SPC.test(x)&&!EQS.test(x)||symOf(x).length||resOf(x).length);if(!ok)break;o+=x;}return o;}
+  window.__mixSafe=(t,k)=>safeOf(t,4,!k);
   const sayDry=()=>{if(LSG('mixa_dry')==='0')return false;const L=window.__triLive;return !!(L&&L.playEnd>0&&L.playEnd-performance.now()<1500);};
   function dryTick(a){if(a.dT)return;a.dT=setInterval(()=>{if(a.dead||a.stop||!a.fw||A!==a){clearInterval(a.dT);a.dT=0;return;}if(sayDry())sayRel(a);},250);}
   function sayRel(a,all){if(!a.h||!a.saw)return;for(let k=a.rk||0;k<a.saw.length;k++){const w=a.saw[k],g=(a.fOk||[])[k];let t=g&&g.say!=null&&w.done?g.say:w.t;if(!g&&!all){const dry=sayDry();if(k&&!dry)return;t=safeOf(w.t,dry?4:1,!k);if(!t)return;}else if(g&&g.say!=null&&!w.done)return;
