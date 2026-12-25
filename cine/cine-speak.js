@@ -1,4 +1,4 @@
-/* 念稿前處理：把旁白裡的數字、單位、符號、希臘字母改成中文念法，念稿模型才不會亂念或念成英文。
+/* 念稿前處理：把旁白裡的數字、單位、符號改成中文念法，希臘字母改成英文名稱，英文單字、縮寫、變數定好怎麼念。
    speakZH(s) → { text: 要送去念的字, map: 原字位置 → 念稿字位置（長度 = 原字數 + 1） }
    這個檔案 cine/ 直接 import，beta/build.py 也會去掉 export 後內嵌進 bridge.js（兩邊共用同一份）。 */
 const ZH_DG = '零一二三四五六七八九';
@@ -25,26 +25,58 @@ const ZH_UNITS = [['km/h', '公里每小時'], ['m/s²', '公尺每平方秒'], 
   ['μs', '微秒'], ['ns', '奈秒'], ['ps', '皮秒'], ['μm', '微米'], ['nm', '奈米'], ['Ah', '安培小時'], ['kg', '公斤'], ['km', '公里'], ['cm', '公分'], ['mm', '毫米'], ['ms', '毫秒'], ['min', '分鐘'], ['rad', '弧度'], ['°C', '攝氏度'], ['℃', '攝氏度'],
   ['V', '伏特', 1], ['A', '安培', 1], ['W', '瓦特', 1], ['J', '焦耳'], ['N', '牛頓'], ['C', '庫侖'], ['F', '法拉'], ['H', '亨利'],
   ['T', '特斯拉'], ['L', '公升'], ['m', '公尺'], ['s', '秒'], ['g', '公克'], ['h', '小時'], ['°', '度', 1], ['%', '', 1]];
-const ZH_GREEK = { α: '阿法', β: '貝塔', γ: '嘎瑪', δ: '德爾塔', Δ: '德爾塔', ε: '艾普西隆', θ: '西塔', λ: '蘭姆達', μ: '謬', π: '派', ρ: '肉', σ: '西格瑪', Σ: '西格瑪', τ: '陶', φ: '斐', Φ: '斐', ω: '歐米嘎', Ω: '歐姆', η: '伊塔', κ: '卡帕', ν: '紐', ξ: '克西', ψ: '普西', χ: '卡伊', ζ: '截塔' };
+/* 希臘字母（12/25 Richard：「Epsilon 他都會念成艾普西隆」「所有的希臘字母、英文字一定要念對」）
+   根因：這裡以前把字母和英文單字換成中文諧音（艾普西隆、嘎瑪、肉），大寫的 Γ Θ Λ Ξ Π Ψ 又沒列 → 現在一律送英文名稱，大小寫、異體字都在表裡。
+   例外只有幾個：英文名稱剛好是中文拼音（pi、xi、mu、nu、chi），念稿模型可能念成「批、西、木」→ 寫成同音、不會看錯的字。要改哪個字母怎麼念，只改這一張表。 */
+const GK_NAMES = { α: 'alpha', β: 'beta', γ: 'gamma', δ: 'delta', ε: 'epsilon', ζ: 'zeta', η: 'eta', θ: 'theta', ι: 'iota', κ: 'kappa', λ: 'lambda', μ: 'mu', ν: 'nu', ξ: 'xi', ο: 'omicron', π: 'pi', ρ: 'rho', σ: 'sigma', τ: 'tau', υ: 'upsilon', φ: 'phi', χ: 'chi', ψ: 'psi', ω: 'omega' };
+const GK_SAY = { pi: '派', chi: 'kai', mu: 'mew', nu: 'new', xi: 'ksai' };
+const gkSay = n => ' ' + (GK_SAY[n] || n) + ' ';
+const GK_SAME = { ϵ: 'ε', ϑ: 'θ', ϕ: 'φ', ϖ: 'π', ϱ: 'ρ', ς: 'σ', ϰ: 'κ', 'µ': 'μ' };
+const gkOf = c => GK_NAMES[GK_SAME[c] || c.toLowerCase()];
 const ZH_OPS = { '=': '等於', '≈': '約等於', '≒': '約等於', '≠': '不等於', '≤': '小於等於', '≥': '大於等於', '×': '乘', '·': '乘', '⋅': '乘', '÷': '除以', '±': '正負', '√': '根號', '∫': '積分', '∑': '總和', '∞': '無限大', '∂': '偏', '∠': '角', '⊥': '垂直', '∥': '平行', '→': '到', '⇒': '所以', '∩': '交集', '∪': '聯集', '∈': '屬於' };
 const ZH_SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', 'ⁿ': 'n', '⁻': '負' };
 const ZH_SUB = { '₀': '零', '₁': '一', '₂': '二', '₃': '三', '₄': '四', '₅': '五', '₆': '六', '₇': '七', '₈': '八', '₉': '九' };
-const zhPow = e => e === '2' ? '的平方' : e === '3' ? '的立方' : '的' + speakZH(e).text + '次方';
+const zhPow = e => e === '2' ? '的平方' : e === '3' ? '的立方' : '的' + speakNum(e).text + '次方';
 const AN = /[A-Za-z0-9)\]）²³⁰¹⁴⁵⁶⁷⁸⁹ⁿ₀-₉]/;
 /* 長度單位的平方、立方：念「平方公分」不念「公分的平方」 */
 const ZH_LEN = /^(公里|公尺|公分|毫米|微米|奈米)$/;
 /* 數字後面接的單位（tight＝不用空白也算） */
 function zhUnitAt(after) { for (const [u, zh, tight] of ZH_UNITS) { const mm = new RegExp('^( ?)' + u.replace(/[\^/.]/g, '\\$&') + '(?![A-Za-z])').exec(after);
     if (mm && (mm[1] || tight || u.length > 1)) return { len: mm[0].length, zh, u }; } return null; }
-/* 英文拼的希臘字母、ohm：整個字才換（不碰 alphabet、Betamax 之類） */
-const ZH_WORDS = { alpha: '阿法', beta: '貝塔', gamma: '嘎瑪', delta: '德爾塔', epsilon: '艾普西隆', theta: '西塔', lambda: '蘭姆達', sigma: '西格瑪', tau: '陶', phi: '斐', omega: '歐米嘎', ohm: '歐姆', ohms: '歐姆' };
+/* 英文單字、縮寫、變數：送去念之前確定每一段英文該「整個念」還是「一個字母一個字母念」。只改寫法，不翻成中文 */
+const EN_FN = { sin: 'sine', cos: 'cosine', tan: 'tangent', sec: 'secant', csc: 'cosecant', cot: 'cotangent', arcsin: 'arc sine', arccos: 'arc cosine', arctan: 'arc tangent', sinh: 'hyperbolic sine', cosh: 'hyperbolic cosine', tanh: 'hyperbolic tangent', ln: 'L N', det: 'determinant', exp: 'exponential' };
+/* 大寫縮寫裡當成一個字念的；其他有母音的短縮寫（CE、IC、PID、ADC）一個字母一個字母念，沒有母音的（RC、BJT）本來就會這樣念 */
+const EN_CAP = { MOSFET: 'mosfet', FET: 'fet', JFET: 'J fet', MOS: 'mos', CMOS: 'C mos', NMOS: 'N mos', PMOS: 'P mos', RAM: 'ram', ROM: 'rom', DRAM: 'D ram', SRAM: 'S ram', AND: 'and', OR: 'or', NOT: 'not', NOR: 'nor', NAND: 'nand', XOR: 'X or', XNOR: 'X nor', ASCII: 'ask key', JSON: 'Jason', NASA: 'nasa', LAN: 'lan', CAD: 'cad', FIFO: 'fifo', LIFO: 'lifo', NATO: 'nato', AIDS: 'aids', SPICE: 'spice', PIN: 'pin', ON: 'on', OFF: 'off', HIGH: 'high', LOW: 'low', TRUE: 'true', SET: 'set', YES: 'yes', NO: 'no', OK: 'OK', IF: 'if', ELSE: 'else', FOR: 'for', END: 'end', JOIN: 'join', FROM: 'from', INTO: 'into', LIKE: 'like', CASE: 'case' };
+const EN_MIX = { dB: 'D B', pH: 'P H', pn: 'P N', npn: 'N P N', pnp: 'P N P', Vcc: 'V C C', Vdd: 'V D D', Vee: 'V E E', Vss: 'V S S', Vin: 'V in', Vout: 'V out', Vth: 'V T H', th: 'T H', WiFi: 'Wi-Fi', emf: 'E M F', mgh: 'M G H', dy: 'D Y', xy: 'X Y', yz: 'Y Z' };
+const EN_KEEP = /^(is|it|in|on|of|or|to|do|go|no|so|we|he|me|my|by|be|up|us|ok|if|am|an|as|hi|oh|the|and|out|mod|max|min|log|lim|bar|bit)$/i;
+const EN_OPB = /(等於|加|減|乘|除以|負|大於|小於|對|從|到|的?平方|立方|次方|[零一二三四五六七八九十兩])\s*$/, EN_OPA = /^\s*(等於|加|減|乘|除以|大於|小於|的平方|的立方|次方)/;
+const spell = w => ' ' + Array.from(w.toUpperCase()).join(' ') + ' ';
+function enSay(w, before, after) {
+  const lo = w.toLowerCase(), cap = w === w.toUpperCase(), plain = w === lo || w[0] !== lo[0] && w.slice(1) === lo.slice(1);
+  if (EN_MIX[w] && !(w === 'th' && /[A-Za-z]\s?$/.test(before) && !/(^|[^A-Za-z])[A-Za-z]\s$/.test(before))) return ' ' + EN_MIX[w] + ' ';
+  if (EN_FN[w]) return ' ' + EN_FN[w] + ' ';
+  if (plain && GK_SAY[lo] && w.length > 1) return gkSay(lo);
+  if (w.length === 1) { if (!/[aeiou]/.test(w)) return null; const nx = /^\s+([A-Za-z]{2,})/.exec(after); return nx && !EN_FN[nx[1]] ? null : w.toUpperCase(); }   /* a → 不要念成「啊」；英文句子裡的 a pen 不動 */
+  if (cap) { if (EN_CAP[w]) return ' ' + EN_CAP[w] + ' '; return w.length <= 4 && /[AEIOU]/.test(w) ? spell(w) : null; }
+  if (EN_KEEP.test(w)) return null;
+  if (w === lo && w.length <= 4 && !/[aeiouy]/.test(w)) return spell(w);   /* dx、kx、mg */
+  if (w.length <= 2 && (EN_OPB.test(before) || EN_OPA.test(after)) && !(w[0] !== lo[0] && w[1] === lo[1])) return spell(w);   /* 式子裡的 at、ax、iR；NaCl、Ca 這類元素不動 */
+  return null; }
+/* 只看英文段落，回傳新字串和位置對照（畫面換格用） */
+function enPass(t) { let out = '', i = 0; const map = new Array(t.length + 1), re = /[A-Za-z]+/g; let m;
+  const cp = e => { while (i < e) { map[i++] = out.length; out += t[i - 1]; } };
+  while ((m = re.exec(t))) { cp(m.index); const w = m[0], e = m.index + w.length; if (/['’]$/.test(t.slice(0, m.index)) || /^['’][a-z]/.test(t.slice(e))) { cp(e); continue; }
+    const r = enSay(w, t.slice(Math.max(0, m.index - 24), m.index), t.slice(e, e + 24)); if (r == null) { cp(e); continue; } while (i < e) map[i++] = out.length; out += r; }
+  cp(t.length); map[t.length] = out.length; return { out, map }; }
 /* 工程寫法的倍數：10k、4.7K、2.2M（後面不是字母才算） */
 const ZH_MULT = { k: 3, K: 3, M: 6 };
 function zhScaled(ip, fp, e) { const d = (ip + (fp || '')).replace(/^0+(?=\d)/, ''), pt = ip.length + e; let I, F;
   if (d.length <= pt) { I = d + '0'.repeat(pt - d.length); F = ''; } else { I = d.slice(0, pt); F = d.slice(pt).replace(/0+$/, ''); }
   I = I.replace(/^0+(?=\d)/, '') || '0'; return zhNum(I, F); }
 
-export function speakZH(src) {
+/* 兩步：先把數字、單位、符號寫成中文，再決定每段英文怎麼念 */
+export function speakZH(src) { const a = speakNum(src), b = enPass(a.text); return { text: b.out, map: a.map.map(k => b.map[k]) }; }
+function speakNum(src) {
   const s = String(src == null ? '' : src); let out = ''; const map = new Array(s.length + 1);
   const put = (i, len, t) => { for (let k = 0; k < len; k++) map[i + k] = out.length; out += t; };
   let i = 0;
@@ -108,9 +140,8 @@ export function speakZH(src) {
     if (c === 'N' && !/[A-Za-z]/.test(prev) && (m = /^NT\$? ?(\d{1,3}(?:,\d{3})+|\d+)(?!\d)(?: ?元)?/.exec(rest))) { put(i, m[0].length, zhInt(m[1].replace(/,/g, '')) + '元'); i += m[0].length; continue; }
     /* 斜線：t/τ、V/R → 除以（km/h 這類單位前面已經換掉了） */
     if (c === '/' && /[A-Za-z0-9)）α-ωΑ-Ω]/.test(prev) && /[A-Za-z0-9(（α-ωΑ-Ω]/.test(s[i + 1] || '')) { put(i, 1, '除以'); i++; continue; }
-    if (/[A-Za-z]/.test(c) && !/[A-Za-z]/.test(prev) && (m = /^([A-Za-z]+)/.exec(rest)) && ZH_WORDS[m[1].toLowerCase()] && (m[1] === m[1].toLowerCase() || m[1][0] === m[1][0].toUpperCase() && m[1].slice(1) === m[1].slice(1).toLowerCase())) {
-      put(i, m[1].length, ZH_WORDS[m[1].toLowerCase()]); i += m[1].length; continue; }
-    if (ZH_GREEK[c]) { put(i, 1, ZH_GREEK[c]); i++; continue; }
+    if (c === 'Ω' && /單位\S{0,3}\s*$/.test(s.slice(0, i))) { put(i, 1, '歐姆'); i++; continue; }
+    if (gkOf(c)) { put(i, 1, gkSay(gkOf(c))); i++; continue; }
     put(i, 1, c); i++; }
   map[s.length] = out.length;
   return { text: out, map }; }
