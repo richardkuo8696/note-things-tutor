@@ -117,6 +117,11 @@
   after('forces freebody fbd free_body', n => { const F = qa(n, 'fa:'); if (!F.length) return; put(q(n, 'fgnd'), 0); put(q(n, 'fbody'), .1); F.forEach((e, i) => put(e, .7 + i * .75, 'draw', .6)); });
   after('levels', n => { const L = qa(n, 'lvl:').filter(e => e.tagName === 'g'); if (L.length < 2) return; const y = e => at(e.querySelector('line') || e, 'y1'); L.slice().sort((a, b) => y(b) - y(a)).forEach((e, i) => put(e, i * .55, 'from:0,24', .55)); });
 
+  /* 電子一個一個填進去：低的先滿，同一層先每格一個、再回頭配對 */
+  after('orbitals electron_config electron_configuration', n => { const A = qa(n, 'or:').filter(e => /^or:[^:]+:\d+[ud]$/.test(e.dataset.k)); if (A.length < 2) return; const O = [], S = {}; A.forEach(e => { const [, o, m] = e.dataset.k.split(':'); if (!S[o]) { S[o] = { u: [], d: [] }; O.push(o); } S[o][m.slice(-1)].push(e); }); const st = Math.min(.38, 5.4 / A.length); let i = 0; qa(n, 'or:').forEach(e => { if (!A.includes(e)) put(e, 0); }); O.forEach(o => [...S[o].u, ...S[o].d].forEach(e => put(e, .6 + st * i++, 'pop', .35))); [...n.children].filter(e => e.tagName === 'text' && !/^or:/.test(e.dataset.k || '')).forEach((e, j) => put(e, j < 2 ? 0 : .8 + st * i)); });
+  /* 刻度尺：指針從最左邊滑到那個數；錶盤：弧從頭長到那裡 */
+  after('gauge meter_scale ph_scale thermometer_scale', n => { const g = q(n, 'gp'), pth = g && g.querySelector('path'), z = q(n, 'gzv'); if (z) put(z, .5, z.tagName === 'path' ? 'draw' : 'wipe', 1.5); if (!pth) return; const m = nums(pth.getAttribute('d')); if (q(n, 'gtr') && m[0] > 40) put(g, .5, `from:${(-m[0]).toFixed(0)},0`, 1.5); else put(g, 1.2, 'pop'); });
+
   /* ---------- 自己寫的動作 ---------- */
   /* 天平：東西一個一個放上去，哪邊重就往哪邊沉，最後停在該停的位置 */
   after('balance', n => { const b = q(n, 'bbm'); if (!b || !q(n, 'bpanL')) return; b.setAttribute('data-n', qa(n, 'biL:').length + ',' + qa(n, 'biR:').length); own(n, 'biL:', 'biR:', 'beq', 'bpan', 'bstrL', 'bstrR'); put(b, 0, 'js:balance', 3.6); });
