@@ -11,6 +11,7 @@ html #nav #seg button svg,html #nav #seg button svg *{stroke-width:2}html #nav>b
 #nav .div{visibility:hidden}
 #nav #segi{border-radius:16px!important;background:var(--gB)!important;box-shadow:var(--gT)!important}
 #nav #seg button{font-size:15px}
+html:not(.gd) #nav #seg button:not(.on){color:color-mix(in srgb,var(--ink) 80%,transparent)}
 #nav #seg button.on{font-weight:600}
 #nav .ic.on{background:none!important;box-shadow:none!important}
 body.lnS #nav{opacity:0!important;pointer-events:none!important}

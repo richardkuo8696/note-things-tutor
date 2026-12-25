@@ -108,7 +108,7 @@
   html.lnN ${PB} [class*="_sep_"]{display:none!important}
   html.lnN ${PB} [class*="_count_"]{cursor:pointer;padding:0 10px!important;line-height:40px!important;height:40px;box-sizing:content-box;font-size:15px!important;font-variant-numeric:tabular-nums}
   html.lnN ${PB} > :is([aria-label="符合寬度"],[aria-label="刪除這一頁"],[aria-label="頁面總覽"],[aria-label="匯出 PDF"]){display:none!important}
-  html.lnN ${PB} [class*="_count_"] i{opacity:1!important;color:color-mix(in srgb,var(--lnI) 66%,transparent)!important}
+  html.lnN ${PB} [class*="_count_"] i{opacity:1!important;color:color-mix(in srgb,var(--lnI) 66%,transparent)!important}html.lnN:not(.gd) ${PB} [class*="_count_"],html.lnN:not(.gd) ${PB} [class*="_count_"] i{color:color-mix(in srgb,var(--lnI) 80%,transparent)!important}
   #lnMoN{all:unset;box-sizing:border-box;width:40px;height:40px;display:grid;place-items:center;border-radius:14px;cursor:pointer;color:var(--lnI);opacity:.72;-webkit-tap-highlight-color:transparent}#lnMoN:hover{opacity:1}#lnMoN svg{transition:rotate .3s cubic-bezier(.2,.8,.2,1)}html.lnO #lnMoN svg{rotate:90deg}
   #lnMoN:focus-visible{outline:2px solid var(--lnA);outline-offset:-2px}
   html.lnN #nqAI{background:#1b1b1d!important;color:#fff!important;border:1px solid rgba(255,255,255,.2)!important;box-shadow:0 10px 24px -14px rgba(0,0,0,.5)!important;transition:opacity .25s ease,scale .2s!important}html.lnN #nqAI svg{color:inherit!important;stroke:currentColor!important}
