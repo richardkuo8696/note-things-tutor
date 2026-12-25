@@ -180,11 +180,16 @@ def early_keyframes(h):
     return h[:i] + '<style id="ntKeyCss">' + ''.join(keep) + '</style>' + h[i:]
 
 
+# 瀏覽器的 classList.add／remove 就算沒有東西要改，也會通知所有在監看 class 的程式。定時檢查的程式每次都這樣呼叫一下，
+# 沒人在用時八個監看程式和畫圖引擎也一秒被叫醒三次（12/25 量到）。沒變就不要叫。
+SAME = r"""<script id="ntSameJs">(()=>{const P=DOMTokenList.prototype;for(const[m,has]of[['add',true],['remove',false]]){const o=P[m];P[m]=function(...a){for(let i=0;i<a.length;i++)if(a[i]===''||this.contains(a[i])!==has)return o.apply(this,a)}}})();</script>"""
+
+
 def hold(h):
     # 整頁解析完之前瀏覽器不要畫這一頁（反正 boot.js 蓋著）：不然每載幾支程式就替還沒排好的畫面重算一次樣式。
     # 不支援 rel=expect 的舊版 WebView 會直接忽略這行。
     i, j = h.index('<head>') + 6, h.rindex('</body>')
-    return h[:i] + '<link rel="expect" href="#ntEnd" blocking="render">' + HOLD + h[i:j] + '<i id="ntEnd" hidden></i>' + h[j:]
+    return h[:i] + '<link rel="expect" href="#ntEnd" blocking="render">' + SAME + HOLD + h[i:j] + '<i id="ntEnd" hidden></i>' + h[j:]
 
 
 # 頁面一變寬或變窄（進出並排、轉向、鍵盤彈出），只要樣式表裡有一條跟尺寸有關的 @media 換了結果，瀏覽器就把「整張表」對到的元件全部重算。

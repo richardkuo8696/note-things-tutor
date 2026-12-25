@@ -5,7 +5,7 @@
   const D = document, wait = ms => new Promise(r => setTimeout(r, ms));
   const T = () => { try { const f = parent !== window && parent.document.getElementById('fT'); return f && f.contentWindow; } catch (e) { return null; } };
   const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
-  const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { console.warn('[合併] 存不進去', k, e); } };
+  const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { console.warn('[合併] 存不進去', k, e); return false; } };
   const FA = () => window.__ntFilesApi, FP = () => window.__ntFiles, OP = () => window.__ntInbox && window.__ntInbox.op;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const lib = () => window.__hnqLib && window.__hnqLib().get();
@@ -30,6 +30,8 @@
   const alive = id => { const l = lib(); return !!(l && l.index && l.index.notebooks.some(n => n.id === id && !n.trashedAt)); };
   const addSums = async (sj, list) => {
     const nbs = get(NBS, {}), md = list.map(mark).join('\n'), title = '課堂重點' + (sj === '課堂重點' ? '' : '・' + sj); let id = nbs[sj], at = 1;
+    /* 空間滿了記不住「放過了」，每次打開都會再加一份一樣的：先確定記得住才放 */
+    { const dn = get(DONE, {}), big = { ...dn }; for (const n of list) big[n.id] = { nb: '-'.repeat(40), p: 9999 }; const ok = put(DONE, big); if (ok) put(DONE, dn); if (!ok) { list.forEach(n => tries[n.id]--); throw new Error('空間滿了'); } }
     if (!(await FA().switchTo('note'))) throw new Error('切換到筆記失敗');
     if (id && alive(id)) at = (await OP().add_pages({ notebook: id, content: md })).at;
     else {
@@ -61,15 +63,21 @@
   /* ---------- 3 匯入一次，兩邊都有 ---------- */
   const sig = f => (f.name || '') + ':' + f.size, SEEN = 'nt_share_seen', saw = f => { const L = get(SEEN, []); L.push(sig(f)); put(SEEN, L.slice(-300)); };
   /* 筆記 → 老師：拆頁、抽文字存進老師查得到的講義庫。不叫 AI、不花點數，也不打斷正在上的課 */
-  const share = (files, folder) => { const L = [...files].filter(f => { if (get(SEEN, []).includes(sig(f))) return false; saw(f); return true; }); if (!L.length) return;
-    setTimeout(async () => { const w = T(); if (!w || !w.Handout || !w.Handout.quiet) return; for (const f of L) { const b = await f.arrayBuffer(); for (let i = 0; i < 4; i++) try { await w.Handout.quiet(new w.File([b.slice(0)], f.name, { type: f.type }), folder || ''); break; } catch (e) { console.warn('[給老師看]', f.name, e); await wait(60000); } } }, 4000); };   /* 讀 PDF 的程式要連網才載得到：沒網路就隔一分鐘再試 */
+  /* 讀 PDF 的程式要連網才載得到。以前只在記憶體裡試 4 次：沒網路或先關掉 App，老師就永遠看不到那份（已經記成放過了）。現在先存進佇列，讀成功才拿掉，下次打開接著試 */
+  const share = async (files, folder) => { for (const f of files) { if (get(SEEN, []).includes(sig(f))) continue; saw(f); try { await tx('readwrite', s => s.add({ name: f.name, type: f.type, blob: f, folder: folder || '', n: 0 }), 'nt_teach'); } catch (e) { console.warn('[給老師看]', e); } } setTimeout(teach, 4000); };
+  let teaching = false; const teach = async () => { const w = T(); if (teaching || navigator.onLine === false || !w || !w.Handout || !w.Handout.quiet) return; teaching = true;
+    try { for (const k of await tx('readonly', s => s.getAllKeys(), 'nt_teach')) { const x = await tx('readonly', s => s.get(k), 'nt_teach'); if (!x) continue;
+      try { await w.Handout.quiet(new w.File([await x.blob.arrayBuffer()], x.name, { type: x.type }), x.folder); await tx('readwrite', s => s.delete(k), 'nt_teach'); }
+      catch (e) { console.warn('[給老師看]', x.name, e); if (navigator.onLine === false) break; await tx('readwrite', s => x.n >= 7 ? s.delete(k) : s.put({ ...x, n: x.n + 1 }, k), 'nt_teach'); } } } catch (e) { console.warn('[給老師看]', e); }
+    teaching = false; };
+  setTimeout(teach, 20000); setInterval(teach, 120000); addEventListener('online', () => setTimeout(teach, 3000));
   /* 老師 → 筆記：在學習頁加入的 PDF（merge-learn.js 放進 nt_share）變成筆記本 */
-  const db = () => new Promise((res, rej) => { const r = indexedDB.open('nt_share', 1); r.onupgradeneeded = () => r.result.createObjectStore('f', { autoIncrement: true }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-  const tx = async (mode, f) => { const d = await db(); try { return await new Promise((res, rej) => { const t = d.transaction('f', mode), q = f(t.objectStore('f')); t.oncomplete = () => res(q.result); t.onerror = () => rej(t.error); }); } finally { d.close(); } };
+  const db = nm => new Promise((res, rej) => { const r = indexedDB.open(nm || 'nt_share', 1); r.onupgradeneeded = () => r.result.createObjectStore('f', { autoIncrement: true }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const tx = async (mode, f, nm) => { const d = await db(nm); try { return await new Promise((res, rej) => { const t = d.transaction('f', mode), q = f(t.objectStore('f')); t.oncomplete = () => res(q.result); t.onerror = () => rej(t.error); }); } finally { d.close(); } };
   const shareIn = async () => {
     let ks; try { ks = await tx('readonly', s => s.getAllKeys()); } catch (e) { return false; } if (!ks.length) return false; busy = true;
-    try { await locked(async () => { const cur = lib().currentId, key = window.__hnqLibApi.key(); for (const k of ks) { if (!canDraw()) return; const x = await tx('readonly', s => s.get(k)); await tx('readwrite', s => s.delete(k)); if (!x) continue;
-      try { await FA().importToNotes([new File([x.blob], x.name, { type: 'application/pdf' })], x.subj || '講義', true); FA().toast('「' + x.name.replace(/\.pdf$/i, '') + '」也放進筆記了'); } catch (e) { if ((x.n || 0) < 2) await tx('readwrite', s => s.add({ ...x, n: (x.n || 0) + 1 })); throw e; } }
+    try { await locked(async () => { const cur = lib().currentId, key = window.__hnqLibApi.key(); for (const k of ks) { if (!canDraw()) return; const x = await tx('readonly', s => s.get(k)), n = ((x && x.n) || 0) + 1; if (!x) continue; if (n > 3) { await tx('readwrite', s => s.delete(k)); continue; } await tx('readwrite', s => s.put({ ...x, n }, k));   /* 放進去了才拿掉：做到一半被關掉，下次還在 */
+      try { await FA().importToNotes([new File([x.blob], x.name, { type: 'application/pdf' })], x.subj || '講義', true); await tx('readwrite', s => s.delete(k)); FA().toast('「' + x.name.replace(/\.pdf$/i, '') + '」也放進筆記了'); } catch (e) { console.warn('[加入筆記]', x.name, e); } }
       if (key === 'library') await reopen(cur); }); } catch (e) { console.warn('[加入筆記]', e); }
     busy = false; return true;
   };
@@ -113,12 +121,12 @@
   const row = (k, ic, b, s) => '<div class="nfItem mgRow" role="button" tabindex="0" data-s="' + k + '"><i>' + ic + '</i><b>' + b + '</b><span>' + s + '</span><em class="mgGo">' + I.go + '</em></div>';
   const cup = (k, ic, b) => '<button type="button" class="mgCup" data-s="' + k + '"><em aria-hidden="true"><svg viewBox="0 0 400 264" preserveAspectRatio="none"><defs><linearGradient id="mgG' + k + '" x1="0" y1="0" x2="0" y2="1"><stop class="g1" offset="0"/><stop class="g2" offset="1"/></linearGradient></defs><path fill="url(#mgG' + k + ')" d="M0 8C33 0 67 0 100 8S167 16 200 8 267 0 300 8 367 16 400 8V264H0z"/></svg></em>' + ic + '<b>' + b + '</b><span></span></button>';
   const drawSync = (head, list) => {
-    const Dv = window.__ntDev, dv = !!(Dv && Dv.has()), dr = driveOn(), t = lastBak(), d = new Date(t), fn = (() => { try { return T().__mixDrive.fname(); } catch (e) { return ''; } })(), dvk = Dv && Dv.kind() !== 'none', cd = canDrive() || dr;
+    const Dv = window.__ntDev, dv = !!(Dv && Dv.has()), dr = driveOn(), old1 = dr && window.__ntCloudView.stale(), t = lastBak(), d = new Date(t), fn = (() => { try { return T().__mixDrive.fname(); } catch (e) { return ''; } })(), dvk = Dv && Dv.kind() !== 'none', cd = canDrive() || dr;
     if (cd && !dr && !TRY) try { T().__mixDrive.warm(); } catch (e) {}   /* Google 登入程式先載好，按下去馬上就開 */
     const st = t ? '上次備份 ' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : '還沒備份過', kind = 'S' + !!dvk + cd, old = list.__mg === kind && !!list.querySelector(':scope>.mgRow');
     if (!head.querySelector('.mgSt')) { head.innerHTML = '<b>備份與同步</b><span class="mgSt"></span>'; const e = head.lastChild; e.textContent = e.__t = st; } else swap(head.querySelector('.mgSt'), st);
     if (!old) { list.innerHTML = (dvk || cd ? '<div class="mgCups">' + (dvk ? cup('dev', I.dev, /Android|iPad/.test(navigator.userAgent) ? '平板資料夾' : '電腦資料夾') : '') + (cd ? cup('cloud', I.cloud, 'Google 雲端硬碟') : '') + '</div>' : '') + row('file', I.out, '存成一個備份檔', '含講義圖片，換平板時用這個') + row('back', I.back, '從備份檔還原', '現有的筆記不會不見'); list.__mg = kind; }
-    for (const c of list.querySelectorAll('.mgCup')) { const k = c.dataset.s, on = k === 'dev' ? dv : dr, go = act === k, was = c.classList.contains('on'), sp = c.lastElementChild, s = on ? String(k === 'dev' ? Dv.name() : fn || 'Note Things') : go ? '連接中' : fail === k ? '沒連上，再按一次' : TRY && k === 'cloud' ? '正式版才能連' : '連接';
+    for (const c of list.querySelectorAll('.mgCup')) { const k = c.dataset.s, on = k === 'dev' ? dv : dr && !old1, go = act === k, was = c.classList.contains('on'), sp = c.lastElementChild, s = on ? String(k === 'dev' ? Dv.name() : fn || 'Note Things') : go ? '連接中' : fail === k ? '沒連上，再按一次' : TRY && k === 'cloud' ? '正式版才能連' : k === 'cloud' && old1 ? '要再連一次' : '連接';
       c.classList.toggle('on', on); c.classList.toggle('go', go && !on); c.setAttribute('aria-label', c.querySelector('b').textContent + (on ? '，已連接' : '')); if (old) swap(sp, s); else sp.textContent = sp.__t = s;
       if (go) flow(c, true); else if (old && on && !was) { flow(c, true); setTimeout(() => act !== k && flow(c, false), 700); } else flow(c, false); }
     /* 立即備份：連好了才有。出現時下面兩列順著讓開 */
@@ -126,8 +134,8 @@
       if (old) { R.forEach((e, i) => { const v = e.isConnected ? y[i] - e.getBoundingClientRect().top : 0; if (v) mv(e, [{ transform: 'translateY(' + v + 'px)' }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.2,.9,.25,1)' }); }); const e = list.querySelector(':scope>[data-s=now]'); if (e) mv(e, [{ opacity: 0, transform: 'translateY(-14px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 120, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' }); } }
     const again = () => { if (FA().sel() === 'sync' && list.isConnected) drawSync(head, list); };
     list.onclick = async e => { const b = e.target.closest('[data-s]'); if (!b) return; const k = b.dataset.s;
-      if (k === 'dev') { if (dv) FA().go('dev'); else link('dev', again); } else if (k === 'cloud') { if (dr) FA().go('cloud'); else if (TRY) { flow(b, true); setTimeout(() => flow(b, false), 500); } else link('cloud', again); } else if (k === 'back') D.getElementById('nfBak').click();
-      else if (k === 'file') { if (await FA().backupFile()) localStorage.setItem('nt_file_bak', String(Date.now())); again(); } else { if (dv) await Dv.backup(true); if (dr) await window.__ntCloudView.backup(true); again(); } };
+      if (k === 'dev') { if (dv) FA().go('dev'); else link('dev', again); } else if (k === 'cloud') { if (dr && !window.__ntCloudView.stale()) FA().go('cloud'); else if (TRY) { flow(b, true); setTimeout(() => flow(b, false), 500); } else link('cloud', again); } else if (k === 'back') D.getElementById('nfBak').click();
+      else if (k === 'file') { if (await FA().backupFile()) localStorage.setItem('nt_file_bak', String(Date.now())); again(); } else { await Promise.all([dv && Dv.backup(true), dr && window.__ntCloudView.backup(true)]); again(); } };
     list.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.mgRow')) { e.preventDefault(); e.target.click(); } };
   };
   D.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#nfList [data-e=sync]'); if (b) FA().go('sync', b.getBoundingClientRect()); });

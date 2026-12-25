@@ -57,6 +57,8 @@ def build_notes():
     n = rep(n, 'async function Kv(){Iv({...Pv,open:!0,picked:nqOrgInit()})', 'window.__ntOrganize=()=>Kv();async function Kv(){Iv({...Pv,open:!0,picked:nqOrgInit()})', 'notes AI 整理')
     # 檔案頁的「匯入備份」：把筆記程式的匯入函式露出來（講義圖片由 files.js 先還原再交給它）
     n = rep(n, 'async function _v(e){let t=zs();if(t)try{let n=await hv(', 'window.__ntImportBackup=e=>_v(e);async function _v(e){let t=zs();if(t)try{let n=await hv(', 'notes 匯入備份')
+    # 還原到最後會問「也要套用備份裡的設定嗎」，那個視窗在檔案頁底下看不到，還原就停在那裡，設定、印章、行事曆都沒回來（12/25）→ 用檔案頁的視窗問
+    n = rep(n, 'await Xu(`也要套用備份裡的設定嗎？`', 'await (window.__ntAsk||Xu)(`也要套用備份裡的設定嗎？`', 'notes 匯入備份的設定')
     # 檔案頁同時列出筆記與出題兩個筆記庫：唯讀讀另一個庫的索引（不切換、不寫入）
     n = rep(n, 'window.__hnqLibApi={key:()=>us?.lk,', 'window.__hnqLibApi={peek:async k=>Ii(await us.kv.get(k)),key:()=>us?.lk,', 'notes 讀另一個筆記庫')
     # 筆記模式的強調色對齊學習模式（青藍）；出題模式的橘色不動
