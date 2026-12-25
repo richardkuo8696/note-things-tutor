@@ -1,0 +1,56 @@
+# 同一種手感（12/26 Richard：「讓整個 UI 界面更流暢、更順暢」）：開關、滑塊、分頁、面板、清單都用同一條彈簧。
+# 根因：每一輪介面各寫各的曲線（量到五十多種：有的彈過頭、有的越走越快才停），擺在一起就一個急、一個慢、一個抖。
+# 一個一個改，下次新加的又會不一樣 → 建置最後統一換：
+#   走到定位、彈過頭、先慢後快的曲線 → SPRING（app/fluid.js 滑動用的彈簧 [.42,1] 壓成一條貝茲，最多差 2%，不會衝過頭；WebKit 也能用）
+#   時間只收樣式表裡的：0.28～0.8 秒 → 0.55 秒；0.16～0.28 秒 → 0.28 秒。更短的是變色，更長的是等待、呼吸，不動
+#   程式裡寫的（easing:…）只換曲線、不換時間：後面常跟著同樣長的計時器
+# 不動：老師畫的圖（引擎在另一個 iframe；學習頁自己的圖用 easing 寫的、KEEP 名單的動畫）、按下去的縮放（tap.js）、面板彈簧（fluid.js）、開場引導（water.js）
+import re
+
+SPRING = 'cubic-bezier(.28,.4,.1,1)'
+SKIP = ('ntTap', 'ntWaterJs')                       # 自己有整套手感的
+KEEP = re.compile(r'(catIn|lbSwap|stIn|draw|stroke)\b')   # 上課的圖和字幕
+CB = re.compile(r'cubic-bezier\(\s*([\d.-]+)\s*,\s*([\d.-]+)\s*,\s*([\d.-]+)\s*,\s*([\d.-]+)\s*\)')
+T0 = re.compile(r'(?<![\w.-])(\d*\.?\d+)(ms|s)(\s+)$')   # 時間寫在曲線前面
+T1 = re.compile(r'^(\s+)(\d*\.?\d+)(ms|s)\b')            # 時間寫在曲線後面
+
+
+# 會移動的屬性配瀏覽器內建的 ease → 一樣換掉（變色、變淡的 ease 不動）
+MV = re.compile(r'(?<![\w-])(transform|translate|scale|rotate|width|height|left|right|top|bottom|max-height)(\s+)(\d*\.?\d+)(ms|s)\s+ease(?:-in-out|-in|-out)?(?![\w-])')
+
+
+def _t(v, u):
+    s = float(v) * (.001 if u == 'ms' else 1)
+    n = .55 if .28 <= s <= .8 else .28 if .16 <= s < .28 else s
+    return None if n == s else ('%g' % n).lstrip('0') + 's'
+
+
+def _body(b, js_skip):
+    b = MV.sub(lambda m: m[0] if not .16 <= float(m[3]) * (.001 if m[4] == 'ms' else 1) <= .8 else '%s%s%s %s' % (m[1], m[2], _t(m[3], m[4]) or m[3] + m[4], SPRING), b)
+    out, i = [], 0
+    for m in CB.finditer(b):
+        if m.start() < i:
+            continue
+        pre, post = b[max(0, m.start() - 60):m.start()], b[m.end():m.end() + 12]
+        a, d = T0.search(pre), T1.match(post)
+        if (not a and not d and js_skip) or KEEP.search(re.split(r'[,;:{]', pre)[-1]):
+            continue
+        s, e, new, tail = m.start(), m.end(), SPRING, ''
+        if a:
+            n = _t(a[1], a[2])
+            if n:
+                s, new = m.start() - len(a[0]), n + a[3] + SPRING
+        elif d:
+            n = _t(d[2], d[3])
+            if n:
+                e, tail = m.end() + d.end(), d[1] + n
+        out += [b[i:s], new, tail]
+        i = e
+    return ''.join(out) + b[i:]
+
+
+def one(h):
+    def tag(m):
+        k = re.search(r'\bid="?([\w-]+)', m[2])
+        return m[0] if k and k[1] in SKIP else '<%s%s>%s</%s>' % (m[1], m[2], _body(m[3], 'window.__main=' in m[3]), m[1])
+    return re.sub(r'<(script|style)([^>]*)>(.*?)</\1>', tag, h, flags=re.S)
