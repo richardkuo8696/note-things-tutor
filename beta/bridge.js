@@ -152,7 +152,7 @@ window.__triReport = () => { try { const L = Log.lines, pick = re => L.filter(x 
     const v = lat.map(x => { const m = x.match(/聽到聲音 ([\d.]+) 秒/); return m ? +m[1] : null; }).filter(x => x != null).sort((a, b) => a - b);
     const med = v.length ? v[Math.floor(v.length / 2)].toFixed(1) : '—', mx = v.length ? v[v.length - 1].toFixed(1) : '—';
     return '語音橋（MIX A 實際走的路）：你說了 ' + stu.length + ' 句；說完到聽到老師聲音 中位數 ' + med + ' 秒、最慢 ' + mx + ' 秒；被丟掉的話 ' + drop.length + ' 句；打斷 ' + cut.length + ' 次；錯誤 ' + errs.length + ' 個\n' +
-      (drop.length ? '被丟掉的話（最近 15）：\n' + drop.slice(-15).join('\n') + '\n' : '') + '每回合延遲（最近 15）：\n' + (lat.slice(-15).join('\n') || '（還沒有）') + '\n\n' + (window.__useText ? window.__useText() : '') + '\n\n語音橋紀錄（最近 150 行）：\n' + L.slice(-150).join('\n'); } catch (e) { return '語音橋紀錄讀取失敗：' + e.message; } };
+      (drop.length ? '被丟掉的話（最近 15）：\n' + drop.slice(-15).join('\n') + '\n' : '') + '每回合延遲（最近 15）：\n' + (lat.slice(-15).join('\n') || '（還沒有）') + '\n\n' + (window.__lessonCost ? window.__lessonCost.text() + '\n\n' : '') + (window.__useText ? window.__useText() : '') + '\n\n語音橋紀錄（最近 150 行）：\n' + L.slice(-150).join('\n'); } catch (e) { return '語音橋紀錄讀取失敗：' + e.message; } };
 let lastErr = '';
 /* 12/22 夜：畫面上只講人話（原文留在上課紀錄）。以前會直接跳「大腦錯誤 529 Overloaded」「千問中轉站連線逾時」 */
 const NETERR = /中轉站連線|連不到|連線(失敗|逾時)|沒回應|Failed to fetch|NetworkError|Load failed|network/i;
@@ -701,7 +701,7 @@ window.__mixHub = { begin(meta) { const self = HUB.cur, T = self && self.turn; i
   Log.add('同步', '分鏡旁白接上語音' + (N.imm ? '（第一格馬上播）' : '（等前一段念完才換圖）'));
   return { id: N.id, ctx: planTranscript(), say: (k, d) => self.narSay(T, N, k, d), ack: (d, done, show) => {
       /* show＝「好，我們來看導數」這種跟圖沒有對應的應聲：圖一畫好就先放上去，第一格的話等應聲念完再接。其他（例如「答對了」）念完才換圖 */
-      if (N.imm && N.k < 0 && (show || !N.z)) { N.imm = false; N.cur = -1; if (show && !N.z) try { window.__sbv && window.__sbv.cue(N.id, 0); } catch (e) {} } self.narAck(T, N, d, done); }, note: m => Log.add('接話', m), end: r => self.narEnd(T, N, r || {}) }; },
+      if (N.imm && N.k < 0 && (show || !N.z)) { N.imm = false; N.cur = -1; if (show && !N.z) try { window.__sbv && window.__sbv.cue(N.id, 0); } catch (e) {} } self.narAck(T, N, d, done); }, begun: () => N.k >= 0, note: m => Log.add('接話', m), end: r => self.narEnd(T, N, r || {}) }; },
   cut: () => HUB.cut || null };
 
 /* ---------- 「思考中」提示（12/20 Richard：AI 還沒開口時要看得出來在想，不要讓人白等） ----------
@@ -1095,7 +1095,7 @@ class TriLive extends EventTarget {
 
   playAudio(T, a, al) { if (this.turn !== T || T.cut) return;
         if (!T.firstAudio && /學生|打字/.test(T.why) && window.__mixQ) try { window.__mixQ(null); } catch (e) {}
-        if (!T.firstAudio) { T.firstAudio = true; T.lat.voice = now(); T.a0 = now(); this.playEnd = Math.max(this.playEnd, now()); if (T.lat.t0) { G.lastVoice = (T.lat.voice - T.lat.t0) / 1000; UI.tick(); } }
+        if (!T.firstAudio) { T.firstAudio = true; T.lat.voice = now(); T.a0 = now(); this.playEnd = Math.max(this.playEnd, now()); if (T.lat.t0) { G.lastVoice = (T.lat.voice - T.lat.t0) / 1000; UI.tick(); try { window.__lessonCost && window.__lessonCost.lat(G.lastVoice, T.why); } catch (e) {} } }
         if (al && al.chars) al.chars.forEach((c, k) => T.marks.push({ t: T.aud + (al.charStartTimesMs[k] || 0), c }));
         const ms = (a.length * 3 / 4) / 48, cs = Math.max(this.nomEnd || 0, now()); if (MSYNC()) this.cueScan(T, cs, al, ms, a); T.aud += ms; this.nomEnd = cs + ms; this.playEnd = Math.max(this.playEnd, now()) + ms;
         const C0 = CLK(), p0 = C0 ? C0.pushed() : 0;

@@ -481,6 +481,13 @@ def page():
         sys.exit('[mixa] resume.js 不可含 </script')
     s = sub1(s, '<script id="ntQuota">', '<script id="mxResume">\n' + rs + '\n</script><script id="ntQuota">', '課程標籤接續')
     s = sub1(s, '<script id="ntQuota">', '<script id="mxLearner">\n' + lp + '\n</script><script id="mxDrive">\n' + dv + '\n</script><script id="ntQuota">', '學習檔案')
+    # 每堂課的費用和秒數（mixa/lessoncost.js，Richard 12/25）
+    s = sub1(s, '<script id="ntQuota">', '<script id="mxCost">\n' + (D / 'lessoncost.js').read_text(encoding='utf8') + '\n</script><script id="ntQuota">', '每堂課費用')
+    # 用量面板多一區「每堂課」（面板程式在 v15.html 裡，這裡只改這一版）
+    s = sub1(s, "還沒有用到 AI。</div>`}\n", "還沒有用到 AI。</div>`}\n      ${window.__lessonCost ? window.__lessonCost.html() : ''}\n", '用量面板：每堂課')
+    s = sub1(s, "+ fmtP2(d.pts) + ' 點')).join('\\n');", "+ fmtP2(d.pts) + ' 點'), window.__lessonCost ? ['', window.__lessonCost.text()] : []).join('\\n');", '用量紀錄：每堂課')
+    s = sub1(s, 'refresh: pull,', 'refresh: pull, repaint: refreshPanel,', '用量面板：重畫')
+    s = sub1(s, '.ntq-note{color', '.ntq-h{margin:16px 0 0;font-size:14px;font-weight:600}.ntq-list small+small{margin-top:4px;line-height:1.55}\n.ntq-note{color', '用量面板：樣式')
     # 上課紀錄＋精華影片重播（mixa/lessons.js，Richard 12/20）
     ls = (D / 'lessons.js').read_text(encoding='utf8').replace('@@MP4MUX@@', 'mixa/' + versioned(D / 'lib' / 'mp4-muxer.js', 'mp4-muxer'))   # 存成影片才載入
     if '</script' in ls:
@@ -527,9 +534,10 @@ def page():
                    ('（國名用英文 Natural Earth 名稱）', '（國名中英文都可；內建查不到的地名才給 lon、lat）')]:
         assert p['AP'].count(_o) == 1, '地圖說明錨點變了：' + _o
         p['AP'] = p['AP'].replace(_o, _j.dumps(_n, ensure_ascii=False)[1:-1])
+    js = js.replace('__KINDS__', _j.dumps((D / 'kinds.txt').read_text(encoding='utf8'), ensure_ascii=False))   # 圖的說明書（12/25）
     js = js.replace('__SB_AP__', p['AP']).replace('__SB_FIRST__', p['FIRST']).replace('__SB_RP__', p['RP'])
     # 分鏡老師（語音同步時它寫的 say 就是老師念的話）也要知道目前標籤與上次進度（mixa/resume.js）；放在使用者訊息，不動系統提示快取
-    js = sub1(js, "const user='要畫的內容（老師的要求）：\\n'+a.q+ctx+", "const user='要畫的內容（老師的要求）：\\n'+a.q+ctx+(window.__mixResume?window.__mixResume.sbNote(DRY):'')+", '接續：分鏡老師知道目前標籤')
+    js = sub1(js, "const user='要畫的內容（老師的要求）：\\n'+(a.hkGo?a.q.replace('；學生在回答問題就先講他答得對不對再往下',''):a.q)+ctx+", "const user='要畫的內容（老師的要求）：\\n'+(a.hkGo?a.q.replace('；學生在回答問題就先講他答得對不對再往下',''):a.q)+ctx+(window.__mixResume?window.__mixResume.sbNote(DRY):'')+", '接續：分鏡老師知道目前標籤')
     if '</script' in js:
         sys.exit('[mixa] mix-voice.js 不可含 </script')
     s = sub1(s, 'async function draw15(job){const id=++V15.n;', js + '\nasync function draw15(job){if(window.__sbv)return window.__sbv.draw(job);const id=++V15.n;', '換畫圖引擎')

@@ -175,6 +175,7 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
 .ntq-list li:last-child{border-bottom:0}.ntq-list span{font-size:14px}.ntq-list small{display:block;color:var(--ntq-mute);font-size:12px;margin-top:2px}
 .ntq-list b{font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap}
 .ntq-empty{color:var(--ntq-mute);font-size:13px;padding:10px 0}
+.ntq-h{margin:16px 0 0;font-size:14px;font-weight:600}.ntq-list small+small{margin-top:4px;line-height:1.55}
 .ntq-note{color:var(--ntq-mute);font-size:12.5px;line-height:1.6;margin:10px 0 0}
 .ntq-more{margin-top:6px}.ntq-more summary{cursor:pointer;color:var(--ntq-mute);font-size:13px;padding:4px 0}
 .ntq-days{display:flex;align-items:flex-end;gap:3px;height:56px;margin-top:6px}.ntq-days i{flex:1;min-width:3px;background:var(--ntq-acc);border-radius:2px 2px 0 0;opacity:.8}
@@ -263,6 +264,7 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
       </div>
       ${items.length ? '<ul class="ntq-list">' + items.map(m => `<li><span>${LABEL[m.item] || m.item}<small>${detailOf(m)}</small></span><b>${fmtP2(m.pts)} 點</b></li>`).join('') + '</ul>'
         : `<div class="ntq-empty">${tab === 'month' ? '這個月' : '今天'}還沒有用到 AI。</div>`}
+      ${window.__lessonCost ? window.__lessonCost.html() : ''}
       <p class="ntq-note">1 點＝NT$${NTD_PER_POINT} 的實際 AI 成本（匯率 1 美元＝${v.rate} 元）。${c.day || c.month ? '' : '目前測試期沒有上限，只記錄用了多少。'}<br>
       ${v.src === 'server' ? '數字來自伺服器帳本，包含 Claude、網路搜尋、千問聽寫與念稿、文字辨識，所有裝置合計。' + (SVt ? '更新於 ' + new Date(SVt).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }) + '。' : '')
         : '這一頁沒有登入伺服器，數字只算這台裝置看得到的 AI 用量。' + (SVerr && srv() ? '（伺服器：' + SVerr + '）' : '')}</p>
@@ -297,7 +299,7 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
   function report() {
     const v = view(), line = (t, x) => [t + ' ' + fmtP2(x.pts) + ' 點'].concat((x.items || []).map(m => '  ' + (LABEL[m.item] || m.item) + ' ' + fmtP2(m.pts) + ' 點（' + detailOf(m) + '）'));
     return ['Note Things AI 用量（1 點＝NT$' + NTD_PER_POINT + ' 實際成本，匯率 ' + v.rate + '；來源：' + (v.src === 'server' ? '伺服器' : '這台裝置') + '）']
-      .concat(line('今天 ' + twDay(), v.today), line('本月', v.month), ['', '本月每天：'], v.days.map(d => '  ' + d.day + ' ' + fmtP2(d.pts) + ' 點')).join('\n');
+      .concat(line('今天 ' + twDay(), v.today), line('本月', v.month), ['', '本月每天：'], v.days.map(d => '  ' + d.day + ' ' + fmtP2(d.pts) + ' 點'), window.__lessonCost ? ['', window.__lessonCost.text()] : []).join('\n');
   }
   async function copyLog() {
     const txt = report();
@@ -305,7 +307,7 @@ html[data-theme="ntd"] .ntq-root,html[data-theme="deep"] .ntq-root,html[data-the
     catch (_) { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('已複製用量紀錄'); } catch (e) { toast('無法複製', true); } ta.remove(); }
   }
 
-  window.NTQuota = { view, report, open: showPanel, refresh: pull, state: () => JSON.parse(JSON.stringify(S)),
+  window.NTQuota = { view, report, open: showPanel, refresh: pull, repaint: refreshPanel, state: () => JSON.parse(JSON.stringify(S)),
     left: () => { const v = view(), c = v.cap || {}; return c.day ? Math.max(0, c.day - v.today.pts) : Infinity; },
     // 清掉這台裝置自己的紀錄（伺服器帳本不受影響）
     reset() { S = { v: 2, days: {}, liveMs: 0, first: 0, last: 0, old: 0 }; save(); paint(); close(); } };
