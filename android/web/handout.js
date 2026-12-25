@@ -1154,9 +1154,10 @@
       var el = document.createElement('div'); el.id = 'ntTour'; host.appendChild(el); var k = 0;
       var paint = function () {
         var s = STEPS[k];
-        el.innerHTML = '<div class="tuSheet" role="dialog" aria-label="使用說明"><div class="tuArt" data-k="' + k + '">' + ART[s.art] + '</div><h2>' + s.h + '</h2><p>' + s.p + '</p><small>在哪裡：' + s.where + '</small>' +
+        var sh = el.firstElementChild; if (!sh) { el.innerHTML = '<div class="tuSheet" role="dialog" aria-label="使用說明"></div>'; sh = el.firstElementChild; }   /* 換下一步只換裡面，外框留著 */
+        sh.innerHTML = '<div class="tuArt" data-k="' + k + '">' + ART[s.art] + '</div><h2>' + s.h + '</h2><p>' + s.p + '</p><small>在哪裡：' + s.where + '</small>' +
           '<div class="tuDots">' + STEPS.map(function (x, i) { return '<i class="' + (i === k ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
-          '<div class="nfRow"><button type="button" class="nfBtn" data-t="skip">略過</button><button type="button" class="nfBtn pri" data-t="next">' + (k < STEPS.length - 1 ? '下一步' : '開始使用') + '</button></div></div>';
+          '<div class="nfRow"><button type="button" class="nfBtn" data-t="skip">略過</button><button type="button" class="nfBtn pri" data-t="next">' + (k < STEPS.length - 1 ? '下一步' : '開始使用') + '</button></div>';
       };
       var end = function () { try { localStorage.setItem('nt_files_tour', '1'); } catch (e) {} if (window.__ntFluid) return window.__ntFluid.bye(el, el.firstElementChild, function () { el.remove(); }); el.classList.remove('on'); setTimeout(function () { el.remove(); }, 260); };
       el.onclick = function (e) { var b = e.target.closest('[data-t]'); if (!b) return; if (b.dataset.t === 'skip' || k >= STEPS.length - 1) return end(); k++; paint(); };
