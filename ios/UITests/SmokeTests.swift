@@ -105,7 +105,20 @@ final class SmokeTests: XCTestCase {
     }
 
     func test5Split() throws {
-        _ = try run("split-landscape", .landscapeLeft, js: "window.__v5Bridge(window).go('split'); await new Promise(r => setTimeout(r, 12000)); return JSON.stringify({ size: innerWidth + 'x' + innerHeight });")
+        let r = try run("split-landscape", .landscapeLeft, js: """
+        const b = window.__v5Bridge(window), wait = ms => new Promise(r => setTimeout(r, ms)), o = { size: innerWidth + 'x' + innerHeight };
+        const at = () => ['fT', 'fN'].map(i => { const e = document.getElementById(i), r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(getComputedStyle(e).opacity * 100)] });
+        const film = async (f, ms) => { const R = []; let on = true; const tick = () => { R.push(at().flat()); if (on) requestAnimationFrame(tick) }; tick(); await f(); await wait(ms); on = false; let j = 0; for (let i = 1; i < R.length; i++) j = Math.max(j, ...[0, 1, 3, 4].map(k => Math.abs(R[i][k] - R[i - 1][k]))); return { frames: R.length, jump: j, end: at() } };
+        b.go('split'); await wait(12000); b.go('tutor'); await wait(4000);
+        o.open = await film(async () => b.go('split'), 3000); o.close = await film(async () => b.go('tutor'), 3000);
+        o.undo = await film(async () => { b.go('split'); await wait(160); b.go('tutor') }, 3000);
+        o.again = await film(async () => { b.go('split'); await wait(160); b.go('tutor'); await wait(160); b.go('split') }, 3000); o.mode = b.current();
+        return JSON.stringify(o);
+        """)
+        func end(_ k: String) -> [[Double]] { (r[k] as? [String: Any])?["end"] as? [[Double]] ?? [] }
+        XCTAssertEqual(end("again"), end("open"), "並排開到一半反悔再打開，位置和直接打開不一樣")
+        XCTAssertEqual(end("undo"), end("close"), "並排開到一半反悔，沒有回到原來的位置")
+        XCTAssertEqual(end("open").map { $0[2] }, [100, 100], "並排沒有兩頁都出現")
     }
 
     func test6NotesPortrait() throws {
@@ -248,7 +261,7 @@ final class SmokeTests: XCTestCase {
         const t0 = performance.now(); while (!mic() && performance.now() - t0 < 200000) await new Promise(r => setTimeout(r, 500));   // 雲端機器剛開機時很慢，等語音鍵真的看得到
         if (!mic()) return JSON.stringify({ stuck: T.document.readyState + ' ' + T.document.documentElement.className + ' ' + !!T.__ntVoice });
         const ready = Math.round(performance.now() - t0); await new Promise(r => setTimeout(r, 5000));
-        T.__ev = []; for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'touchend', 'click', 'contextmenu']) T.addEventListener(t, e => T.__ev.push(t + ':' + (e.target.id || e.target.tagName)), true);
+        T.__ev = []; for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'touchend', 'click', 'contextmenu']) T.addEventListener(t, e => T.__ev.push(t + ':' + (e.target.id || e.target.tagName) + '@' + T.document.body.dataset.ux), true);
         T.__said = []; let last = ''; T.setInterval(() => { const s = T.document.getElementById('cap').textContent; if (s !== last) { last = s; T.__said.push(s.slice(0, 24)); } }, 60);
         const r = T.document.getElementById('vbtn').getBoundingClientRect(); return JSON.stringify({ x: r.x + r.width / 2, y: r.y + r.height / 2, top, ready });
         """, wait: 330)
@@ -257,7 +270,7 @@ final class SmokeTests: XCTestCase {
         let x = try XCTUnwrap(a["x"] as? Double), y = try XCTUnwrap(a["y"] as? Double) + top
         func swipe(_ dx: Double) -> [[Double]] { (0...10).map { [Double($0) * 0.025, x + dx * Double($0) / 10, y] } }
         play([[[0, x, y], [0.08, x, y]]])
-        let b = try more(n, js: T + "for (const t0 = performance.now(); performance.now() - t0 < 60000 && !T.document.body.classList.contains('live');) await new Promise(r => setTimeout(r, 250)); await new Promise(r => setTimeout(r, 1000)); T.__say('我想學導數'); " + speaking.replacingOccurrences(of: T, with: "") + "const ctx = async () => { const c = new T.AudioContext(), t0 = performance.now(), ok = await Promise.race([c.resume().then(() => 'ok', e => String(e)), new Promise(r => setTimeout(() => r('沒有回應'), 4000))]), a = c.currentTime; await new Promise(r => setTimeout(r, 500)); return [ok, c.state, Math.round(performance.now() - t0), c.currentTime - a, T.__mic && T.__mic.state] }; return JSON.stringify({ live: T.document.body.classList.contains('live'), audio: await ctx(), gum: T.__gum, ev: T.__ev.slice(0, 8), hint: (T.document.getElementById('hint') || {}).textContent, y: T.__ntLine.st().LY });", wait: 170)
+        let b = try more(n, js: T + "for (const t0 = performance.now(); performance.now() - t0 < 60000 && !T.document.body.classList.contains('live');) await new Promise(r => setTimeout(r, 250)); await new Promise(r => setTimeout(r, 1000)); T.__say('我想學導數'); " + speaking.replacingOccurrences(of: T, with: "") + "return JSON.stringify({ live: T.document.body.classList.contains('live'), gum: T.__gum, ev: T.__ev.slice(0, 8), hint: (T.document.getElementById('hint') || {}).textContent, y: T.__ntLine.st().LY });", wait: 170)
         XCTAssertEqual(b["live"] as? Bool, true, "按語音鍵沒有開始上課")
         let ly = try XCTUnwrap(b["y"] as? Double) + top, tap = [[0, 48, ly], [0.08, 48, ly]]
 
