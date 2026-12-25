@@ -176,20 +176,19 @@
   html.lnPq body.v15m.quiet:not(.agnv) #qPanel#qPanel#qPanel:not(.moved){bottom:calc(var(--v15sb,0px) + 14px)!important}
   html.lnPq body.v15m.quiet:not(.agnv) #v15kb#v15kb#v15kb{left:var(--lnPx)!important;top:var(--lnPy)!important;right:auto!important;bottom:auto!important;width:44px!important;height:44px!important;min-height:0!important;padding:0!important;translate:none!important;transform:none!important;background:none!important;border:0!important;box-shadow:none!important}
   html.lnPq body.v15m.quiet:not(.agnv) #v15kb#v15kb#v15kb#v15kb #agPlus#agPlus#agPlus{width:44px!important;height:44px!important;max-width:44px!important;max-height:44px!important;margin:0!important}
-  html.ln body.quiet:not(.v15m) #cvBar#cvBar{right:68px!important}html.ln body.quiet:not(.v15m) :is(#lnSay,#nttEnd#nttEnd){right:172px}
-  html.lnTight body:not(.v15m):not(.u2home) #nttBtn#nttBtn{opacity:0!important;pointer-events:none!important}
-  html.ln body:not(.v15m):not(.u2home) #nttBtn#nttBtn{top:calc(var(--lnLY,0px) - 22px);bottom:auto}
+  html.ln body #cvBar#cvBar{opacity:0!important;visibility:hidden!important;pointer-events:none!important}   /* 「對話」收進右上角「⋯」（more.js），主畫面不放 */
+  html.ln body:not(.v15m):not(.u2home) #nttBtn#nttBtn{left:30px;top:calc(var(--lnCy,var(--lnLY,0px)) - 66px);bottom:auto}   /* 左側欄：由下往上是家教鍵、剛才的圖，都在底下那條線的上方（位置在 knots()） */
   html.ln body.v15m:not(.u2home) #nttBtn{opacity:0!important;pointer-events:none!important}
   /* 回看：線的左邊一張小卡（上一張圖的縮圖＋張數），點開是一排縮圖 */
   #lnRc{all:unset;box-sizing:border-box;position:fixed;z-index:21;height:44px;padding:0 14px 0 5px;border-radius:15px;display:none;align-items:center;gap:10px;cursor:pointer;font-size:14px;font-weight:600;white-space:nowrap;background:var(--pane,#fff);color:var(--ink,#111);box-shadow:0 0 0 1px var(--line,rgba(127,127,127,.25)),0 6px 16px -8px rgba(0,0,0,.3);-webkit-tap-highlight-color:transparent;transition:scale .15s,opacity .3s}
-  #lnRc.in{height:38px;border-radius:19px;padding:0 13px 0 4px;font-size:13px}#lnRc.in .lnPic{width:46px;height:30px;border-radius:15px}#lnRc.sm s{display:none}
+  html.ln body:not(.v15m) #lnRc{width:84px;height:78px;padding:5px;flex-direction:column;gap:4px;font-size:12.5px;border-radius:16px}html.ln body:not(.v15m) #lnRc .lnPic{width:74px;height:46px;border-radius:12px}#lnRc s{display:none}
   #lnRc.on{display:flex}#lnRc:active{scale:.96}#lnRc:focus-visible,.lnTh:focus-visible{outline:2px solid var(--ln);outline-offset:2px}
   #lnRc em{font-style:normal;font-weight:500;opacity:.6;font-variant-numeric:tabular-nums}
   .lnPic{position:relative;overflow:hidden;display:block;flex:none;border-radius:10px;background:var(--pane,#fff);box-shadow:inset 0 0 0 1px var(--line,rgba(127,127,127,.25))}
   .lnPic iframe{color-scheme:light;position:absolute;left:0;top:0;border:0;transform-origin:0 0;pointer-events:none}
   #lnRc .lnPic{width:54px;height:34px}#lnRc .lnPic::after,.lnTh .lnPic::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--line,rgba(127,127,127,.25))}
-  /* 「對話」從按鍵下面打開（原本在畫面右下，離按鍵很遠，還蓋到打字列） */
-  html.ln body.ui2.ui2:not(.v15m) #cvPanel#cvPanel{top:66px!important;bottom:auto!important;right:76px!important;width:min(380px,calc(100vw - 100px));max-height:min(560px,calc(100dvh - 96px))!important;z-index:24;transform:translateY(-10px) scale(.96);transform-origin:72% 0}html.ln body.ui2.ui2:not(.v15m):not(.quiet) #cvPanel#cvPanel{top:auto!important;bottom:calc(100dvh - var(--lnLY,calc(100dvh - 95px)) + 48px)!important;right:84px!important;max-height:min(560px,calc(var(--lnLY,100dvh) - 110px))!important;transform:translateY(12px) scale(.94);transform-origin:96% 100%}   /* 「對話」鍵在右下，清單就從它上面長出來；以前開在右上角，按下去要轉頭找。打字時鍵在右上，照舊 */
+  /* 「對話」從右上角「⋯」下面打開 */
+  html.ln body.ui2.ui2:not(.v15m) #cvPanel#cvPanel{top:66px!important;bottom:auto!important;right:76px!important;width:min(380px,calc(100vw - 100px));max-height:min(560px,calc(100dvh - 96px))!important;z-index:24;transform:translateY(-10px) scale(.96);transform-origin:100% 0}
   html.ln body.ui2.ui2:not(.v15m) #cvPanel#cvPanel.show{transform:none}
   html.ln #cvPanel #cvAll{display:none!important}html.ln #cvList:not(:has(.cvi.on)) .cvi:last-child .a{display:block}   /* 「全覽」是舊畫布的鍵，現在按了畫面不會動；最新一則直接打開，一眼看到老師剛才說了什麼 */
   #lnTr{position:fixed;z-index:23;box-sizing:border-box;display:flex;gap:10px;padding:12px;border-radius:22px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;background:var(--pane,#fff);border:1px solid var(--line,rgba(127,127,127,.25));box-shadow:0 18px 40px -18px rgba(0,0,0,.4);opacity:0;visibility:hidden;translate:0 10px;scale:.98;transform-origin:0 100%;transition:opacity .2s ease,translate .3s cubic-bezier(.2,.8,.2,1),scale .3s cubic-bezier(.2,.8,.2,1),visibility 0s linear .2s}
@@ -198,7 +197,7 @@
   .lnTh{all:unset;box-sizing:border-box;flex:none;width:148px;cursor:pointer;color:var(--ink,#111);-webkit-tap-highlight-color:transparent;transition:translate .2s cubic-bezier(.2,.8,.2,1)}
   .lnTh .lnPic{width:148px;height:92px;border-radius:13px;transition:box-shadow .2s}.lnTh span{display:block;margin:7px 2px 0;font-size:13px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .lnTh.sel .lnPic::after{box-shadow:inset 0 0 0 2.5px var(--ln)}.lnTh.sel span{font-weight:650}@media(hover:hover){.lnTh:hover{translate:0 -3px}}.lnTh:active{scale:.97}
-  body.v15m #lnRc{height:38px;padding:0 10px 0 4px;border-radius:13px;font-size:13px;gap:7px}body.v15m #lnRc .lnPic{width:44px;height:30px}body.v15m #lnRc s{display:none}#lnRc s{text-decoration:none}
+  body.v15m #lnRc{width:54px;height:40px;padding:4px;border-radius:13px;font-size:12px}body.v15m #lnRc .lnPic{width:46px;height:32px;border-radius:10px}body.v15m #lnRc em{position:absolute;right:-6px;top:-7px;min-width:20px;height:20px;box-sizing:border-box;padding:0 5px;border-radius:10px;line-height:20px;text-align:center;opacity:1;font-weight:650;background:var(--ink,#111);color:var(--pane,#fff)}
   #lnView{position:fixed;z-index:5;overflow:hidden;opacity:0;visibility:hidden;transition:opacity .22s ease,visibility 0s linear .22s}
   #lnView.on{opacity:1;visibility:visible;transition:opacity .22s ease}
   #lnView iframe{color-scheme:light;position:absolute;border:0;transform-origin:0 0;pointer-events:none}#lnView.on iframe{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
@@ -349,7 +348,7 @@
   const lineY = () => { const m = micBox(); return phone() ? (m.left > W * .62 ? HH - 14 : Math.max(20, m.top - 24)) : m.top + m.height / 2; };
   let LY = 0; const setLY = v => { LY = v; window.__ntVar('--lnLY', Math.round(v) + 'px','#nttBtn,.mxCard,#cvPanel'); };   /* 家教鍵靠這個變數對齊聲音線，兩個一定要一起改（以前只改數字，鍵會跑到左上角） */
   function frame(now) {
-    raf = 0; if (M === 0 && !homeOn() && now - tPaint < 30) { kick(); return; } tPaint = now;   /* 聲音線一秒 30 格就夠順 */
+    raf = 0; if (M === 0 && !homeOn() && now > beadT && now - tPaint < 30) { kick(); return; } tPaint = now;   /* 聲音線一秒 30 格就夠順 */
     const dt = Math.min(50, now - last || 16); last = now; const ho = homeOn();
     const want = ho ? 1 : 0; if (want !== Mt) { Mt = want; m0 = M; tM = now; if (!ho) drawn = 1; else if (M < .05) { m0 = M; } }
     let busy = false;
@@ -383,8 +382,25 @@
       const at = (o, v) => g.addColorStop(clamp(.5 + o / half / 2, 0, 1), `rgba(${c},${v * al})`), up = o => clamp(1 - (o - half) / w, 0, 1);   /* 走出線的盡頭就淡掉，交給外框 */
       at(-x - w, 0); at(-x, up(x)); if (x > w) { at(-x + w, 0); at(x - w, 0); } else at(0, 1 - x / w); at(x, up(x)); at(x + w, 0);
       cx.globalAlpha = 1; cx.strokeStyle = g; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(cen - half, LY); cx.lineTo(cen + half, LY); cx.stroke(); busy = true; }
-    cx.globalAlpha = 1; if (busy) kick();
+    cx.globalAlpha = 1; if (now < beadT) busy = true; beads(now); if (busy) kick();
   }
+  /* 「串在線上」（12/25）：按鍵半透明時看得到線從裡面穿過去，像疊在線上。畫完線就把每顆按鍵那一塊從畫布上挖掉，
+     線到按鍵的邊就斷、另一邊再接出來；不是蓋底色，背後的流光照樣看得到。
+     按鍵變寬、淡入淡出、移動時斷口每格跟著量；都沒動就沿用上次的位置，不多量版面。 */
+  const BEAD = ['vbtn', 'mxKb', 'mxMicP', 'lnGoB', 'lnMp', 'lnTip', 'nttBtn', 'qPanel', 'qMini', 'v15kb', 'v15bar'], beadS = '#' + BEAD.join(',#'); let beadT = 0, beadL = [], beadK = '';
+  function beadRead() {
+    beadL = []; for (const id of BEAD) { const e = $(id); if (!e || !e.offsetWidth) continue; const q = e.getBoundingClientRect(); if (strip && (q.bottom < LY - 45 || q.top > LY + 45)) continue; let o = 1; for (let n = e; n && n !== B; n = n.parentElement) { const c = getComputedStyle(n); if (c.visibility === 'hidden') { o = 0; break; } o *= +c.opacity; } if (o < .02) continue; const c = getComputedStyle(e); if (/^v15/.test(id) && c.backgroundImage === 'none' && /, 0\)$|transparent/.test(c.backgroundColor)) continue; beadL.push([q.left, q.top, q.width, q.height, Math.min(parseFloat(c.borderTopLeftRadius) || 0, q.height / 2, q.width / 2), o]); }
+    const k = beadL.map(b => b.map(v => v.toFixed(1)).join()).join(';'), ch = k !== beadK; beadK = k; return ch;
+  }
+  function beads(now) {
+    if (now < beadT) beadRead(); if (!beadL.length) return;
+    cx.globalCompositeOperation = 'destination-out'; cx.fillStyle = '#000';
+    for (const [x, y, w, h, rd, o] of beadL) { cx.globalAlpha = Math.min(1, o * 1.2); cx.beginPath(); cx.roundRect(x + 1, y + 1, w - 2, h - 2, rd); cx.fill(); }   /* 按鍵淡出多少，線就接回多少 */
+    cx.globalAlpha = 1;
+    cx.globalCompositeOperation = 'source-over';
+  }
+  const beadGo = ms => { beadT = Math.max(beadT, performance.now() + ms); kick(); };
+  ['transitionrun', 'transitionend', 'pointerdown', 'pointerup'].forEach(t => document.addEventListener(t, e => { if (e.target.closest && e.target.closest(beadS)) beadGo(t === 'transitionrun' ? 700 : 500); }, { capture: true, passive: true }));
   const kick = () => { if (!raf && !document.hidden && !H.classList.contains('u2off')) raf = requestAnimationFrame(frame); };
   document.addEventListener('visibilitychange', kick);
   /* 安靜時線不重畫（省電）；一聽到你的聲音就要自己醒來，不然整段回答線都不會動 */
@@ -431,7 +447,7 @@
 
   /* ---------- 回看：每張圖留一份靜態快照（複製分鏡畫面，不花 AI） ---------- */
   const mp = el('button', 'lnMp', '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="8.5" y="3" width="7" height="11" rx="3.5"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3M4 3l16 18"/></svg><span>麥克風暫停中，點一下恢復</span>'); mp.type = 'button'; mp.className = 'lnPill'; mp.onclick = e => { e.stopPropagation(); if (window.__micPaused && window.__micPaused()) $('mxMicP')?.click(); wake(); }; B.append(mp);
-  const rc = el('button', 'lnRc', '<span class="lnPic" aria-hidden="true"></span><span><s>剛才的圖 </s><em></em></span>'), tr = el('div', 'lnTr'), view = el('div', 'lnView'), back = el('button', 'lnBack', '回到現在'); rc.type = back.type = 'button'; back.className = 'lnPill'; tr.setAttribute('role', 'group'); tr.setAttribute('aria-label', '剛才的圖'); B.append(view, rc, tr, back);
+  const rc = el('button', 'lnRc', '<span class="lnPic" aria-hidden="true"></span><em></em>'), tr = el('div', 'lnTr'), view = el('div', 'lnView'), back = el('button', 'lnBack', '回到現在'); rc.type = back.type = 'button'; back.className = 'lnPill'; tr.setAttribute('role', 'group'); tr.setAttribute('aria-label', '剛才的圖'); B.append(view, rc, tr, back);
   const MAX = 10; let shots = [], curKey = '', lastSig = '', sel = -1, vf = null;
   const keyOf = SB => { try { const f = SB.frames[0]; return String(f && f.say || '') + '|' + JSON.stringify(f && f.show || {}).slice(0, 200); } catch (e) { return ''; } };
   function snap(w) { const d = w.document, s = d.getElementById('stage'); if (!s || !s.querySelector('.panel')) return null; const c = s.cloneNode(true); c.querySelectorAll('script,[data-dead]').forEach(e => e.remove());
@@ -465,16 +481,24 @@
   const trOn = () => tr.classList.contains('on');
   function tray(on) { if (on === trOn()) return; tr.classList.toggle('on', on); rc.setAttribute('aria-expanded', on); if (!on) { replace(); setTimeout(() => { if (!trOn()) tr.textContent = ''; }, 260); return; }
     const L = past(); tr.textContent = ''; L.forEach((s, i) => { const b = el('button', '', '<div class="lnPic" aria-hidden="true"></div><span></span>'); b.type = 'button'; b.className = 'lnTh' + (i === sel ? ' sel' : ''); b.lastChild.textContent = i + 1 + '　' + (s.name || '第 ' + (i + 1) + ' 張'); pic(b.firstChild, s, 148, 92); b.onclick = () => { if (HH < 520 && sel !== i) tray(false); /* 手機橫拿很矮：選了就收起盤子，圖才有地方 */ sel === i ? hide() : show(i); mark(); }; tr.append(b); });
-    const m = rc.getBoundingClientRect(), x = phone() ? 10 : m.left; tr.style.cssText = `left:${x}px;bottom:${HH - m.top + 10}px;max-width:${W - x - (phone() ? 10 : 24)}px`; requestAnimationFrame(() => { tr.scrollLeft = 1e5; }); replace(); }
+    const m = rc.getBoundingClientRect(); tr.style.cssText = !phone() ? `left:${m.right + 12}px;bottom:${HH - m.bottom}px;max-width:${W - m.right - 36}px;transform-origin:0 100%` : m.left > W / 2 ? `left:auto;right:${W - m.left + 10}px;bottom:${HH - m.bottom}px;max-width:${m.left - 20}px;transform-origin:100% 100%` : `left:10px;bottom:${HH - m.top + 10}px;max-width:${W - 20}px`; requestAnimationFrame(() => { tr.scrollLeft = 1e5; }); replace(); }
   const mark = () => [...tr.children].forEach((b, i) => b.classList.toggle('sel', i === sel));
   rc.onclick = () => tray(!trOn());
   addEventListener('pointerdown', e => { const p = $('cvPanel'); if (p && p.classList.contains('show') && $('cvBtn') && !(e.target.closest && e.target.closest('#cvPanel,#cvBar,#cvTip,#clov,#catDel,[role=dialog]'))) $('cvBtn').click(); }, true);   /* 對話清單：點外面就收起來（平板上沒有叉） */
   addEventListener('pointerdown', e => { if (trOn() && !(e.target.closest && e.target.closest('#lnTr,#lnRc,#lnBack'))) tray(false); }, true);
   let rcK = '';
-  function knots() { const L = past(), n = L.length, on = lesson() && n > 0; { const p = B.classList.contains('quiet') && !phone() && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth); H.classList.toggle('lnTight', !!p && p.getBoundingClientRect().left < 72); } rc.classList.toggle('on', on); H.classList.toggle('lnRc', on); if (!on) { rcK = ''; tray(false); return; }
-    const x = phone() ? 12 : Math.max($('nttBtn') ? 74 : 24, $('board') ? $('board').getBoundingClientRect().left : 74); /* 打字列會壓到就移到它的左上方 */ const qp = B.classList.contains('quiet') && !phone() && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth), qb = qp && qp.getBoundingClientRect(), up = qb && qb.left < x + 190 /* 固定寬度：收進去會變窄，拿實際寬度判斷會來回跳 */ && qb.right > x && qb.top < LY + 22 && qb.bottom > LY - 22; /* 收進打字列標題那一行的空位，才不會壓到上面的題目卡 */ let sl = null; if (up && qp.id === 'qPanel') { const g = qp.querySelector('#qHead > .sp'), r = g && g.getBoundingClientRect(); if (r && r.width > 118) sl = r; } /* 直拿或並排時左邊空位不夠，會蓋住「打字」鍵 → 先往左靠，還是不夠就只留縮圖和張數 */ const kb = !phone() && !up && $('mxKb'), kl = kb && kb.offsetWidth ? kb.getBoundingClientRect().left - 8 : 1e9, tight = x + 172 > kl, xl = tight ? Math.min(x, Math.max($('nttBtn') ? 74 : 12, kl - 172)) : x; rc.classList.toggle('sm', sl ? sl.width < 188 : tight && xl + 172 > kl); rc.classList.toggle('in', !!sl);
-    rc.style.left = (sl ? sl.right - rc.offsetWidth - 6 : up ? Math.max(12, qb.left) : xl) + 'px'; rc.style.top = (sl ? sl.top - 19 : up ? qb.top - 56 : Math.min(LY - (phone() ? 19 : 22), phone() ? HH - 42 : 1e9)) + 'px'   /* 手機橫拿時線貼著底邊，小卡不能跟著掉出畫面 */;
-    const s = L[n - 1], k = n + s.key + s.html.length + B.dataset.theme; if (k === rcK) return; rcK = k; rc.querySelector('em').textContent = n + ' 張'; rc.setAttribute('aria-label', '回看剛才的 ' + n + ' 張圖'); const p = rc.querySelector('.lnPic'); pic(p, s, p.clientWidth || 54, p.clientHeight || 34); if (trOn()) { tr.classList.remove('on'); tray(true); } }
+  /* 左側欄（12/25）：家教鍵和「剛才的圖」疊在圖卡左邊，都在底下那條線的上方。打字列伸到左邊時整欄往上讓。
+     手機沒有左側欄：直拿放麥克風左邊、線的下方；橫拿放麥克風那一欄的最下面。 */
+  function knots() {
+    const L = past(), n = L.length, on = lesson() && n > 0, P2 = !phone() && B.classList.contains('quiet') && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth), q = P2 && P2.getBoundingClientRect(), base = Math.round(q && q.left < 104 && q.top < LY && q.bottom > LY - 160 ? Math.max(240, q.top + 8) : LY), nb = $('nttBtn');
+    if (nb && !phone()) { const v = base + 'px'; if (nb.style.getPropertyValue('--lnCy') !== v) nb.style.setProperty('--lnCy', v); }
+    rc.classList.toggle('on', on); H.classList.toggle('lnRc', on); if (!on) { rcK = ''; tray(false); return; }
+    let x = 10, y = base - (nb ? 156 : 100);
+    if (phone()) { const land = B.classList.contains('v15land'), v = [$('v15kb'), $('v15bar')].map(e => e && e.offsetWidth ? e.getBoundingClientRect() : null).filter(Boolean), typing = B.classList.contains('quiet') || B.classList.contains('agnv');
+      if (land) { x = W - 72; y = Math.min(LY - 52, HH - 60); } else { x = 14; y = Math.max(LY + 12, Math.min(HH - 48, v.length ? v[0].top + v[0].height / 2 - 20 : LY + 24)); }
+      if (typing || !land && v.some(b => b.left < x + 60 && b.bottom > y && b.top < y + 40)) { x = 14; y = LY - 56; } }
+    rc.style.left = Math.round(x) + 'px'; rc.style.top = Math.round(y) + 'px';
+    const s = L[n - 1], k = n + s.key + s.html.length + B.dataset.theme; if (k === rcK) return; rcK = k; rc.querySelector('em').textContent = phone() ? n : n + ' 張'; rc.setAttribute('aria-label', '回看剛才的 ' + n + ' 張圖'); const p = rc.querySelector('.lnPic'); pic(p, s, p.clientWidth || 54, p.clientHeight || 34); if (trOn()) { tr.classList.remove('on'); tray(true); } }
   function show(i) { const L = past(), s = L[i]; if (!s) return; if (zoomed) unzoom(); if (sel === i) return; sel = i; const o = $('sbOv').getBoundingClientRect(), bg = getComputedStyle($('sbOv')).backgroundColor, bb = getComputedStyle(B).backgroundColor;
     if (!vf) { vf = el('iframe'); vf.setAttribute('sandbox', 'allow-same-origin'); vf.title = '剛才的圖'; vf.srcdoc = '<!doctype html><html><head></head><body></body></html>'; vf.onload = () => { vf.__ok = 1; paint(); }; view.append(vf); 
       new ResizeObserver(() => { if (sel >= 0) replace(); }).observe($('sbOv')); }   /* 按鍵退場、轉向時舞台會變大小，舊圖要跟著，不然邊邊露出現在的圖 */
@@ -546,7 +570,7 @@
     /* 開始聽了、老師還沒開始畫：標題留著，不要變成一片空白 */
     const ask = !ho && (live() || H.classList.contains('lnGo')) && !lesson() && (waiting() || !($('idle') && $('idle').classList.contains('off'))); if (home.classList.contains('ask') !== ask) home.classList.toggle('ask', ask);
     const pq = phone() && B.classList.contains('quiet') && !B.classList.contains('agnv'); H.classList.toggle('lnPq', pq);   /* 並排的一半畫面：打字列放最底，「＋」跟平板一樣在它右上方 */
-    { /* 打字上課時「思考中」原本在畫面最上面，壓到課程路線 → 騎在打字列上緣，不蓋到圖卡的字 */ const p = (!phone() || pq) && B.classList.contains('quiet') && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth); const ph = !p && !pq && !(phone() && (H.classList.contains('lnSv') || B.classList.contains('v15land'))); H.classList.toggle('lnTq', !!p || ph); if (ph) { /* 手機：騎在底下那條線上，原本在上面會壓到「看不懂」。停下來時線上是「繼續」鍵：平板把字排在它右邊，放不下才讓到上面 */ const hd = H.classList.contains('lnHd') && H.classList.contains('lnS'), hw = ($('triThink') || {}).offsetWidth || 240, sx = W / 2 + 60 + hw / 2, side = hd && sx + hw / 2 < W - 10; window.__ntVar('--lnTx', Math.round(phone() ? W / 2 : micBox().left + micBox().width / 2) + 'px','#triThink'); window.__ntVar('--lnTy', Math.round(phone() || H.classList.contains('lnS') ? Math.min(HH - 44, lineY() - (hd && !side ? 62 : 15)) : micBox().top - 46) + 'px','#triThink'); const th = $('triThink'), rr = rc.classList.contains('on') && rc.getBoundingClientRect(); if (side) window.__ntVar('--lnTx', Math.round(sx) + 'px','#triThink'); else if (th && rr && th.offsetWidth > 130 && rr.right + 8 > W / 2 - th.offsetWidth / 2 && (phone() || H.classList.contains('lnS'))) { const a = rr.right + 8, b = W - 10; if (b - a >= th.offsetWidth) window.__ntVar('--lnTx', Math.round(a + th.offsetWidth / 2) + 'px','#triThink'); else window.__ntVar('--lnTy', Math.round(rr.top - 36) + 'px','#triThink'); } }   /* 平板：按鍵退場時也滑到線上，按鍵回來再讓上去 */ if (p) { window.__ntVar('--lnTx', Math.round(p.classList.contains('moved') ? p.offsetLeft + p.offsetWidth / 2 : W / 2) + 'px','#triThink'); window.__ntVar('--lnTy', Math.round(Math.max(64, p.offsetTop - 15)) + 'px','#triThink'); } }
+    { /* 打字上課時「思考中」原本在畫面最上面，壓到課程路線 → 騎在打字列上緣，不蓋到圖卡的字 */ const p = (!phone() || pq) && B.classList.contains('quiet') && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth); const ph = !p && !pq && !(phone() && (H.classList.contains('lnSv') || B.classList.contains('v15land'))); H.classList.toggle('lnTq', !!p || ph); if (ph) { /* 在線的正上方，不壓到線；停下來時線上有「繼續」鍵，再往上讓一點 */ const hd = H.classList.contains('lnHd') && H.classList.contains('lnS'); window.__ntVar('--lnTx', Math.round(phone() ? W / 2 : micBox().left + micBox().width / 2) + 'px','#triThink'); window.__ntVar('--lnTy', Math.round(phone() || H.classList.contains('lnS') ? Math.min(HH - 44, lineY() - (hd ? 64 : phone() ? 43 : 50)) : micBox().top - 46) + 'px','#triThink'); }   /* 按鍵在的時候：麥克風上方 */ if (p) { window.__ntVar('--lnTx', Math.round(p.classList.contains('moved') ? p.offsetLeft + p.offsetWidth / 2 : W / 2) + 'px','#triThink'); window.__ntVar('--lnTy', Math.round(Math.max(64, p.offsetTop - 15)) + 'px','#triThink'); } }
     if (ho && (!phone() || pq)) { /* 「＋」：跟打字鍵左右對稱；打字時移到輸入列旁邊，放不下就放它右上方 */ const p = B.classList.contains('quiet') && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth), v = $('vbtn'), o = v && v.offsetParent; let x, y;
       if (p) { const w = p.offsetWidth, l = p.classList.contains('moved') ? p.offsetLeft : (W - w) / 2, side = l + w + 72 < W; x = side ? l + w + 14 : l + w - 48; y = side ? p.offsetTop + p.offsetHeight / 2 - 22 : p.offsetTop - 56; }
       else if (o && v.offsetWidth) { const q = o.getBoundingClientRect(); x = q.left + v.offsetLeft + v.offsetWidth / 2 + 62; y = q.top + v.offsetTop + v.offsetHeight / 2 - 22; }
@@ -556,6 +580,7 @@
     if (!ho && spA) { spA.cancel(); spA = null; }
     if (W !== innerWidth || HH !== innerHeight) { fit(); geoK = ''; hide(); if (zoomed) unzoom(); setLY(lineY()); kick(); }
     if (ho) { let D = ''; try { D = Object.entries(window.__mixResume._data()).map(([k, v]) => k + (v && v.t)).join(); } catch (e) {} const k = [W, HH, Math.round(m.left), Math.round(m.top), D].join('/'); if (k !== geoK && !(M < 1 && P)) { geoK = k; layout(); kick(); } }
+    if (performance.now() > beadT && beadRead()) beadGo(600);
     if (!P) layout();
     const L = lesson(), s = [B.dataset.ux, L, B.dataset.theme, H.dataset.u2look, H.dataset.lk, H.style.getPropertyValue('--u2bg'), H.style.getPropertyValue('--u2acc'), ho].join(); if (s !== sk) { sk = s; colors(); kick(); }
     try { watch(); } catch (e) { console.warn('[line] snap', e); } route(); knots();
@@ -726,12 +751,12 @@
   let R = [];   /* 每一列：[鍵名, 是否要出現, 按下去做什麼, 按完要不要留著選單] */
   function draw() {
     const PL = window.__ntPLook;   /* 手機：跟平板一樣七種外觀（phone-look.js） */
-    const D = $('v15depth'), S = $('v15mute'), U = $('ntq'), L = subs(), n = $('nttBtn'), hid = n && +getComputedStyle(n).opacity < .1, A = rail('交辦'), N = rail('筆記'), C = $('cvBtn'), chat = C && document.querySelectorAll('#cvList > *').length, G = rail('設定');
+    const D = $('v15depth'), S = $('v15mute'), U = $('ntq'), L = subs(), n = $('nttBtn'), hid = n && +getComputedStyle(n).opacity < .1, A = rail('交辦'), N = rail('筆記'), C = $('cvBtn'), chat = C && (($('cvBadge') || {}).textContent || '').trim(), G = rail('設定');
     const u = U ? (U.getAttribute('aria-label') || '').match(/今天\s*([\d.]+)/) : null, ring = U && U.querySelector('circle.on');
     const row = (k, i, t, e) => '<button type="button" class="rw" data-k="' + k + '">' + i + '<span>' + t + '</span>' + (e || '') + '</button>', tile = (k, i, t, v, c) => '<button type="button" class="' + c + '" data-k="' + k + '" aria-pressed="' + v + '">' + i + '<b>' + t + '<em>' + (v ? '開' : '關') + '</em></b></button>';
     m.innerHTML = (L.length ? '<div class="sb" aria-label="科目"><i>科目</i></div>' : '') +
       '<div class="tl">' + (D ? tile('depth', IC.depth, '深度模式', on(D), on(D) ? 'on' : '') : '') + (S ? tile('snd', IC.snd, '老師聲音', !on(S), on(S) ? 'off' : 'on') : '') + '</div><div class="ls">' +
-      (hid ? row('plan', IC.plan, '家教模式') : '') + (A ? row('agent', IC.agent, '交辦 Claude') : '') + (N ? row('note', IC.note, '課堂重點') : '') + (chat ? row('chat', IC.chat, '這堂課的對話') : '') + '<hr>' +
+      (hid ? row('plan', IC.plan, '家教模式') : '') + (A ? row('agent', IC.agent, '交辦 Claude') : '') + (N ? row('note', IC.note, '課堂重點') : '') + (chat ? row('chat', IC.chat, '這堂課的對話', '<em>' + chat + ' 句</em>') : '') + '<hr>' +
       (shell() ? row('look', IC.look, '外觀') : PL ? '<div class="rw lk">' + IC.look + '<span>外觀</span></div><div class="sw7" role="radiogroup" aria-label="外觀">' + PL.list().map(x => '<button type="button" role="radio" data-k="look:' + x.id + '" aria-checked="' + (x.id === PL.now()) + '"><i style="background:' + (x.d ? 'linear-gradient(135deg,' + x.d + ' 50%,' + x.s + ' 50%)' : 'linear-gradient(135deg,#f8f5ee 50%,#211f1b 50%)') + '"><u style="background:' + (x.a || '#c9a04c') + '"></u></i>' + x.n + '</button>').join('') + '</div>' + (PL.now() === 'custom' ? '<div class="cus">' + [['d', '背景'], ['s', '紙張'], ['a', '重點']].map(([k, t]) => '<label>' + t + '<input type="color" data-c="' + k + '" value="' + PL.custom()[k] + '"></label>').join('') + '</div>' : '') : '<div class="rw">' + IC.look + '<span>外觀</span><div class="sg"><button type="button" data-k="light"' + (dark() ? '' : ' class="on"') + '>淺色</button><button type="button" data-k="dark"' + (dark() ? ' class="on"' : '') + '>深色</button></div></div>') +
       (U ? row('use', IC.use, 'AI 用量', '<em>今天 ' + (u ? (+u[1]).toFixed(1) : '0.0') + ' 點</em>') : '') + (G ? row('set', IC.set, '設定') : '') + '</div>';
     const c = m.querySelector('.rw circle.on'); if (c) { const d = ring && (ring.getAttribute('stroke-dasharray') || '').split(/\s+/).map(Number), f = d && d[1] ? d[0] / (d[0] + d[1] < 90 && d[1] > 80 ? d[1] : d[0] + d[1]) : 0; c.setAttribute('stroke-dasharray', (f * 75.4).toFixed(1) + ' 75.4'); if (!(f > .004)) c.style.display = 'none'; }

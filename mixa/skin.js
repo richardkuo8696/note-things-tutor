@@ -133,7 +133,7 @@
     const k = sk.card, f = s => dk ? preAll(s, c) : s;
     const tex = k.tex && !dk ? ',' + k.tex : '';
     return 'html.u2t .panel{background:' + f(k.bg) + tex + '!important;border:' + f(k.bd) + '!important;border-radius:' + k.r + 'px!important;box-shadow:' + (k.sh === 'none' ? 'none' : f(k.sh)) + '!important}' +
-      'html.u2t .panel .cap{background:transparent!important;top:-25px!important;left:6px!important;padding:0!important}' + (sk.lk ? 'html.u2t.u2t #title:after{background:' + f(sk.ln) + '!important}' : '');
+      'html.u2t .panel .cap{background:transparent!important;top:-25px!important;left:6px!important;padding:0!important}html.u2t #title{right:32px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis}html.u2t #title:has(~.panel:not([data-dead])>.cap:not(:empty)):after{opacity:0!important}' + (sk.lk ? 'html.u2t.u2t #title:after{background:' + f(sk.ln) + '!important}' : '');
   };
   function stage() {
     const sk = cur && SK[cur];
