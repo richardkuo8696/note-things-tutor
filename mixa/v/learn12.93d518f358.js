@@ -395,7 +395,8 @@
   function beads(now) {
     if (now < beadT) beadRead(); if (!beadL.length) return;
     cx.globalCompositeOperation = 'destination-out'; cx.fillStyle = '#000';
-    for (const [x, y, w, h, rd, o] of beadL) { const k = Math.min(1, o * 1.15), ww = (w - 2) * k, hh = h - 2; cx.beginPath(); cx.roundRect(x + w / 2 - ww / 2, y + 1, ww, hh, Math.min(rd, ww / 2)); cx.fill(); }   /* 淡入淡出時斷口從中間張開、合起來，不會突然少一截 */
+    for (const [x, y, w, h, rd, o] of beadL) { cx.globalAlpha = Math.min(1, o * 1.2); cx.beginPath(); cx.roundRect(x + 1, y + 1, w - 2, h - 2, rd); cx.fill(); }   /* 按鍵淡出多少，線就接回多少 */
+    cx.globalAlpha = 1;
     cx.globalCompositeOperation = 'source-over';
   }
   const beadGo = ms => { beadT = Math.max(beadT, performance.now() + ms); kick(); };
