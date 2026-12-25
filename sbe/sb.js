@@ -14,6 +14,10 @@
   /* 出現、描線用「先快後慢」（一開始就看得到東西在動，同樣秒數感覺更快更俐落）；搬移、縮放維持前後都慢 */
   const out = t => 1 - Math.pow(1 - t, 3);
   /* 彈出：先快、稍微衝過頭一點點再回來（新東西「放上去」的手感）；搬移：快出慢停（比前後都慢的 ease 俐落） */
+  /* 一群有字的東西同時從 a 滑到 b：起點、終點都不相疊，半路卻疊在一起的有哪些。回傳同一類（名字冒號前相同）的全部 */
+  const crossing = L => { const mid = (q, p) => { const f = n => q.a[n] + (q.b[n] - q.a[n]) * p; return { left: f('left'), top: f('top'), width: f('width'), height: f('height') }; }, hit = (m, n) => { const w = Math.min(m.left + m.width, n.left + n.width) - Math.max(m.left, n.left), h = Math.min(m.top + m.height, n.top + n.height) - Math.max(m.top, n.top); return w > 0 && h > 0 ? w * h / Math.min(m.width * m.height, n.width * n.height) : 0; };
+    if (L.length < 4 || L.length > 60) return null; const P = [0, .25, .5, .75, 1].map(p => L.map(q => mid(q, p))), bad = new Set(); for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) if (hit(P[0][i], P[0][j]) < .05 && hit(P[4][i], P[4][j]) < .05 && [1, 2, 3].some(t => hit(P[t][i], P[t][j]) > .2)) { bad.add(i); bad.add(j); }
+    if (bad.size < 2) return null; const pre = k => String(k).split(':')[0], K = new Set([...bad].map(i => pre(L[i].k))); if (window.__XN) window.__XN.push([...K]); return new Set(L.filter(q => K.has(pre(q.k))).map(q => q.e)); };
   const back = t => { const c = 1.45; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
   const glide = t => 1 - Math.pow(1 - t, 4);
   /* 換格那一瞬要量幾十個東西的舊位置、新位置。量一個、改一個，瀏覽器每次都得重排 → 平板上會頓一下。
@@ -1565,6 +1569,8 @@
   function swapContent(P, node, s, lag, keepT, again) {
     const fr = P.from; P.from = null;
     if (P.node && fr) { const { a0, st0 } = fr, old = P.node; old.style.transformOrigin = '0 0'; old.style.transform = `translate(${(st0.tx - a0.tx) / a0.sx}px,${(st0.ty - a0.ty) / a0.sy}px) scale(${st0.sx / a0.sx},${st0.sy / a0.sy})`; }   /* 框的補間已經把內層換成新圖的起點縮放：舊的那份反向換算回去，留在原地（要在量舊位置之前做，不然每個東西都以為自己沒動） */
+    /* 卡片縮小、圖同時換排法時，還沒到位的字和線會有一瞬間在卡片右邊、下面的外面 → 換格這段時間裁在卡片內（左、上留給標題） */
+    if (P.node && fr && P.inner.parentNode) { const box = P.inner.parentNode, id = box.__cut = (box.__cut || 0) + 1; box.style.clipPath = 'inset(-40px -8px -8px -40px)'; tween(MV + .05, p => { if (p >= 1 && box.__cut === id) box.style.clipPath = ''; }, 0); }
     const old = P.node; const oldMap = old ? keyed(old) : new Map(); const oldPos = new Map();
     for (const [k, e] of oldMap) { const r = e.getBoundingClientRect(); oldPos.set(k, r); }
     const sig = e => e.outerHTML.replace(/ style="[^"]*"/g, '').replace(/ id="[^"]*"/g, '').replace(/url\(#[^)]*\)/g, 'url()').replace(/(href)="#[^"]*"/g, '$1=""');   /* 12/21：每次重畫的箭頭頭、漸層、裁切 id 都不一樣（p12_gm…），以前箭頭線、漸層填色每換一格都被當成「變了」淡出再淡入（閃一下） */   /* 比內容不比動畫殘留的 style，不然沒變的東西也會閃一下 */ let oldSig = null;
@@ -1595,10 +1601,13 @@
     const allDraw = [], noOp = h => h.replace(/^(<\w+[^>]*?) opacity="[^"]*"/, '$1');
     /* 新位置一次量完。包在別的有名字的東西裡面的（外層先移了，它的位置才對）等輪到時再量 */
     const top9 = new Map(); for (const [k, e] of newMap) if (oldPos.has(k) && !moved.includes(e) && !(e.parentNode.closest && e.parentNode.closest('[data-k]'))) top9.set(e, e.getBoundingClientRect());
+    /* 說明欄從一欄改成兩欄：每一列各自滑到新位置，半路會互相穿過、字疊成一團 → 會撞在一起的那一群不滑，舊的先淡掉、新的直接在新位置出現（12/26） */
+    const crossed = old && fr /* 卡片大小沒變、只改數字時照樣滑 */ ? crossing([...top9].map(([e, b]) => { const k = e.getAttribute('data-k'); return { k, e, a: oldPos.get(k), b }; }).filter(q => q.k && q.a && q.a.width > 2 && q.b.width > 2 && (q.e.textContent || '').trim() && !q.e.querySelector('path,line,circle,ellipse,rect,polygon,polyline,image,canvas'))) : null;   /* 只看純文字，圖本身照樣滑過去 */
     HOLD = []; try { for (const [k, e] of newMap) {
+      if (crossed && crossed.has(e)) { const o = oldMap.get(k), o0 = o ? opT(o) : 0, ot = opT(e); if (o) tween(.14, p => o.style.opacity = (1 - p) * o0, 0, out); e.style.opacity = 0; tween(.3, p => e.style.opacity = p >= 1 ? '' : p * ot, .2, out); continue; }
       if (moved.includes(e)) continue; if (HOLD.length && !top9.has(e) && oldPos.has(k)) flush();
       if (oldPos.has(k)) { const r0 = oldPos.get(k), r1 = top9.get(e) || e.getBoundingClientRect(); let dx = r0.left - r1.left, dy = r0.top - r1.top; const op0 = old && oldMap.get(k);
-        if (op0 && [...e.children].some(c => /^animateMotion$/i.test(c.tagName))) { const ot = opT(e); hideOld(k); e.style.opacity = 0; tween(.3, p => e.style.opacity = p >= 1 ? '' : p * ot, MV * .7, out); continue; }   /* 沿著路線跑的點：自己有路線，不可以再加平移（會飛離曲線）；等曲線變好再出現 */
+        if (op0 && ([...e.children].some(c => /^animateMotion$/i.test(c.tagName)) || /^lv:/.test(k) && Math.abs(dx) + Math.abs(dy) > 1 && e.querySelector('animate[repeatCount="indefinite"]'))) { const ot = opT(e); hideOld(k); e.style.opacity = 0; tween(.3, p => e.style.opacity = p >= 1 ? '' : p * ot, MV * .7, out); continue; }   /* 沿著路線跑的點（lv: 也是）：自己有路線，量到的位置每一刻都不同，不可以再加平移（會飛離曲線）；等曲線變好再出現 */
         if (op0 && Math.abs(dx) + Math.abs(dy) < 1 && opT(op0) !== opT(e) && noOp(oldSig.get(k)) === noOp(sig(e))) { const o0 = opT(op0), o1 = opT(e); hideOld(k); e.style.opacity = o0; tween(.4, p => e.style.opacity = p >= 1 ? '' : o0 + (o1 - o0) * p, 0, out); continue; }   /* 只是變亮或變淡：從原本的深淺接著變，不要先消失再出現 */
         if (op0 && e.tagName === 'g' && op0.tagName === 'g' && !/^(axes|grid)$/.test(k) && !e.querySelector('path[data-pts]') && oldSig.get(k) !== sig(e) && deepMorph(op0, e, oldPos)) { hideOld(k); continue; }
         if (op0 && (morphShape(op0, e) || morphD(op0, e))) { dx = 0; dy = 0; hideOld(k); }   /* 同一個長條／圓／框換了大小：直接把尺寸變過去（長條長高、圓變大），不是整塊平移再淡入 */
