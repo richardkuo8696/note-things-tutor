@@ -16,8 +16,7 @@
   html.gd #v5Pop#v5Pop{background:var(--gdPan);border:0;border-radius:24px;padding:8px;box-shadow:var(--gdPanS)}html.gd #v5Pop button{min-height:48px;border-radius:16px;font-size:15px;color:var(--gdInk)}html.gd #v5Pop button:hover{background:var(--gdF)}html.gd #v5Pop svg{color:var(--gdLn)}
   /* 左邊資料夾 */
   ${F} :is(#nfFolders,main){border-radius:26px;box-shadow:0 0 0 1px var(--gdFl)}html.gd.gdK #ntFiles#ntFiles :is(#nfFolders,main){box-shadow:0 0 0 1px var(--gdFl)}
-  ${F} #nfSel{border-radius:16px;background:var(--gdP);box-shadow:var(--gdPs)}
-  ${F} #nfSel::after{content:"";position:absolute;left:0;top:50%;width:3px;height:20px;margin-top:-10px;border-radius:2px;background:var(--gdM)}
+  html #v5Gear#v5Gear svg,html #v5Gear#v5Gear svg *{stroke-width:1.85!important}${F} #nfSel{border-radius:16px;background:var(--gdF);box-shadow:none}
   ${F} #nfFolders button.main{font-weight:500}${F} #nfFolders button{border-radius:16px;margin:0!important;padding-left:14px}${F} #nfFolders button.tr{margin-top:auto!important}${F} #nfFolders button.on{color:var(--gdInk);font-weight:650}${F} #nfFolders button.on i{color:var(--accent)}
   /* 檔案：左邊是一本小本子 */
   ${F} main,${F} #nfFolders{background:var(--gdF1)!important}
