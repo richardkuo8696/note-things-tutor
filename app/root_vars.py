@@ -27,6 +27,7 @@ LEARN = {
 NOTES = {
     '--v5ft': ('r', 'main > nav.glass,aside'),
     '--v5fx': ('r', 'main > nav.glass'),
+    '--lnAx': ('H.style', 'aside'),   # 每按一顆不同的工具鍵都會變：寫在根元素時第一次點要重算五百多個元件（慢 4 倍約 100～170 ms）
     '--v5fh': ('r', 'main > nav.glass'),
     '--lnF': ('H.style', '#lnPg i'),
     '--lnP': ('H.style', '#lnPg::before,#lnPg i,#nqThumb'),
