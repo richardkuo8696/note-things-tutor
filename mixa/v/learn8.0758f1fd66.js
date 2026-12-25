@@ -4419,7 +4419,7 @@ const SBV=(()=>{
       i=k;}
     return out;}
   function says(a,text){if(!a.h)return;text=cleanJ(text);const fi=text.search(/"frames"\s*:\s*\[/);if(fi<0)return;SAYRE.lastIndex=fi;let m,k=0;
-    while((m=SAYRE.exec(text))){const raw=unq(m[1]),done=!!m[2];let full=raw.includes('{')?calcSay(raw.replace(/\{(?!=)[^}]*$/,''),varsOf(text,m.index)):raw;if(!done)full=full.replace(/\{[^}]*$/,'');if(AR()){(a.saw=a.saw||[])[k]={t:full,done};if(!done)break;k++;continue;}const had=a.said[k]||'';
+    while((m=SAYRE.exec(text))){const raw=unq(m[1]),done=!!m[2];let full=raw.includes('{')?calcSay(raw.replace(/\{(?!=)[^}]*$/,''),varsOf(text,m.index)):raw;if(!done)full=full.replace(/\{[^}]*$/,'');if(AR()){{const o=(a.saw=a.saw||[])[k]||(a.saw[k]={});o.t=full;if(done&&!o.done)o.t1=T();o.done=done;}if(!done)break;k++;continue;}const had=a.said[k]||'';
       if(full.length>had.length&&full.startsWith(had)){a.h.say(k,full.slice(had.length));a.said[k]=full;}
       if(!done)break;k++;}
     if(AR())sayRel(a);
@@ -4524,7 +4524,7 @@ const SBV=(()=>{
        程式：檢查圖種、必要數字是不是題目給的、算式對不對、引擎畫不畫得出來（figChk）；不過就把原因告訴 Haiku 重挑一次；還是不行就用 see 的重點排一張文字（figBack），不編數字。
      Haiku 等的時間藏在老師第一句話裡：老師邊寫邊念，圖好了才上板，不擋聲音。
      localStorage mixa_arch=1 開；預設關（正式版、省錢版照舊）。 */
-  const FGS={n:0,ok:0,re:0,fb:0,ms:[],k:{},why:[]};window.__mixFig=()=>JSON.parse(JSON.stringify(FGS));
+  const FGS={n:0,ok:0,re:0,fb:0,ms:[],k:{},why:[],rms:[],xms:[],gap:[],hold:[]};/* rms 重畫多花的、xms 改寫那句的、hold 話寫好了還在等圖的、gap 真的沒聲音的空檔（毫秒） */window.__mixFig=()=>JSON.parse(JSON.stringify(FGS));
   const FSTILL=new Set('card compare tex formula derive text bars table numline pie timeline tree graph cells geo plot matrix code check stat venn pyramid quad layers dots balance gauge fraction tape unitcircle angle blocks ptree dist forces levels nodal logic kmap timing fsm ds network decision_tree orbitals molecule chem punnett food_pyramid dynasty_timeline fill_blank market piano music chord chessboard harmonic_series discontinuity linear_independence common_collector photodiode optocoupler strain_gauge multimeter fourier_transform moore_machine encoder demorgan uart doubly_linked_list blockchain tunneling uncertainty_principle miller_indices newman_projection dipole_moment intermolecular_forces functional_groups'.split(' '));
   window.__mixStill=k=>FSTILL.has(k);
   /* ── Sonnet 看的說明：講話、教法、安全都跟原本一樣，只有「怎麼畫」換成「要看到什麼」 ── */
@@ -4696,8 +4696,8 @@ const SBV=(()=>{
   const unusedOf=show=>Object.entries(show||{}).flatMap(([id,p])=>(p&&p._un||[]).map(k=>p.kind+' 沒有「'+k+'」這個欄位，你寫在裡面的東西沒有畫出來'));
   /* 圖補不出來的句子：請 Haiku 照畫面上有的改寫；改不成就不念 */
   const FX_SYS='老師念的稿子要跟畫面一致。給你畫面上看得到的字，和幾句「畫面上沒有」的話。把每一句改寫成只講畫面上有的東西，意思和數字不變，口語、不長於原句，不可以提到畫面上沒有的邊、線、箭頭、方向、顏色。沒辦法改就寫空字串。只輸出 JSON：{"句子編號":"改寫後的話"}';
-  async function sayFix(S1,hard,show,on,side){const out=S1.slice(),W=seenOf(show,on,side);let o={};try{const r=await Claude.call({system:[{type:'text',text:FX_SYS}],messages:[{role:'user',content:'畫面上看得到：'+Object.values(W.by).map(x=>x.t.slice(0,500)).concat(side).join('；')+'\n\n整段話：'+S1.join('')+'\n\n要改的：\n'+hard.map(h=>(h.i+1)+'. '+S1[h.i]).join('\n')}],m:'claude-haiku-5-5',effort:'low',max_tokens:400,timeout:3000,task:'figfix'});o=parseAll(String(r&&r.text||''))||{};}catch(e){}
-    hard.forEach(h=>{const q=String(o[h.i+1]||'').trim(),src=numSet(S1.join('')),ok=q&&!SPC.test(q)&&!(q.match(SIDE)||[]).some(x=>!W.all.includes(x))&&!symOf(q).some(x=>!W.all.includes(visN(x)))&&!resOf(q).some(x=>!resIn(x,W.all,W.n)&&!resIn(x,'',src));out[h.i]=ok?(/[。！？!?；;]$/.test(q)?q:q+'。'):'';});return out;}
+  async function sayFix(S1,hard,show,on,side){const t0=T(),out=S1.slice(),W=seenOf(show,on,side);let o={};try{const r=await Claude.call({system:[{type:'text',text:FX_SYS}],messages:[{role:'user',content:'畫面上看得到：'+Object.values(W.by).map(x=>x.t.slice(0,500)).concat(side).join('；')+'\n\n整段話：'+S1.join('')+'\n\n要改的：\n'+hard.map(h=>(h.i+1)+'. '+S1[h.i]).join('\n')}],m:'claude-haiku-5-5',effort:'low',max_tokens:400,timeout:3000,task:'figfix'});o=parseAll(String(r&&r.text||''))||{};}catch(e){}
+    hard.forEach(h=>{const q=String(o[h.i+1]||'').trim(),src=numSet(S1.join('')),ok=q&&!SPC.test(q)&&!(q.match(SIDE)||[]).some(x=>!W.all.includes(x))&&!symOf(q).some(x=>!W.all.includes(visN(x)))&&!resOf(q).some(x=>!resIn(x,W.all,W.n)&&!resIn(x,'',src));out[h.i]=ok?(/[。！？!?；;]$/.test(q)?q:q+'。'):'';});FGS.xms.push(Math.round(T()-t0));return out;}
   /* 老師要指、圖上沒有的式子：寫在圖旁邊，講到哪一步就多一行；換新圖就跟著收掉 */
   function figSide(base,S,F,on,miss){const s=S[S.length-1],h=F[s.fig];if(!h)return;const id=s.id+'t',old=s.old&&on[id]&&Array.isArray(on[id].src)?on[id].src:[],nw=miss.filter(w=>!old.some(x=>visN(x)===visN(w)));
     if(nw.length){/* 同一個名字換了新的值（P = 0 → P = −1）：舊的拿掉，不要兩個並排 */const lh=x=>(String(x).match(PAIR)||[])[1],nl=nw.map(lh).filter(Boolean),L=old.filter(x=>!nl.includes(lh(x))).concat(nw.filter((x,i)=>!lh(x)||nl.lastIndexOf(lh(x))===nw.slice(0,i+1).filter(lh).length-1)).slice(-6);on[id]=base.show[id]={kind:'text',src:L};tlog('挑圖','圖上沒有位置寫的，放在旁邊：'+nw.join('、').slice(0,60));}
@@ -4708,7 +4708,7 @@ const SBV=(()=>{
   const FM=new Map();let fgWarm=-1e9;
   const figSys=()=>[{type:'text',text:fgFixed(),cache_control:{type:'ephemeral'}}];
   const figWarm=()=>{if(!AR()||T()-fgWarm<240000)return;fgWarm=T();Claude.call({system:figSys(),messages:[{role:'user',content:'warmup'}],m:'claude-haiku-5-5',effort:'low',max_tokens:0,timeout:15000,task:'figwarm'}).catch(()=>{fgWarm=-1e9;});};
-  function figAsk(msgs,ms){return Claude.call({system:figSys(),messages:msgs,m:'claude-haiku-5-5',effort:'low',max_tokens:1800,timeout:ms,task:'figpick'}).then(r=>String(r&&r.text||''));}
+  function figAsk(msgs,ms,task){return Claude.call({system:figSys(),messages:msgs,m:'claude-haiku-5-5',effort:'low',max_tokens:1800,timeout:ms,task:task||'figpick'}).then(r=>String(r&&r.text||''));}
   /* 一格的圖：回傳要給引擎的那格（raw） */
   async function figOne(a,f){const nm=x=>String(x||'').replace(/\s+/g,'').slice(0,16);
     const base=Object.assign({},f);delete base.see;delete base.clear;
@@ -4740,11 +4740,11 @@ const SBV=(()=>{
   async function figCall(a,u,S,ids,src,C,on,S1){on=on||{};S1=S1||[];const t0=T(),N=numSet(src),fix=o=>{if(!o)return o;if(!o.show&&(o.mark||o.focus))o.show={};if(!o.show)return o;const ks=Object.keys(o.show),sh={};ids.forEach((id,i)=>{const p=o.show[id]||(ks.length===ids.length?o.show[ks[i]]:null);if(p)sh[id]=p;});
       /* 圖不變、只寫 mark 或 focus：以前算「沒有 show」退回重挑（那堂課最常見的退回原因），現在就用原本那張 */
       S.forEach(s=>{if(!sh[s.id]&&s.old)sh[s.id]=JSON.parse(JSON.stringify(s.old));});ids.forEach(id=>{if(sh[id]){sh[id]=calcAll(sh[id]);kdFix(id,sh[id]);}});return Object.assign({},o,{show:sh});};
-    let msgs=[{role:'user',content:u}],why='',o=null,n=0,best=null,bad='';FGS.n++;const rest=Object.fromEntries(Object.entries(on).filter(([id])=>!ids.includes(id)));
+    let tR=0,msgs=[{role:'user',content:u}],why='',o=null,n=0,best=null,bad='';FGS.n++;const rest=Object.fromEntries(Object.entries(on).filter(([id])=>!ids.includes(id)));
     const judge=(o,q)=>{const c=seeChk(S1,o.at,o.show,rest),un=unusedOf(o.show);return {o,c,un,miss:q.miss,sc:c.hard.length*10+un.length*3+c.side.length};};
-    for(;n<2;n++){let t='';bad='';try{t=await figAsk(msgs,n?5000:6500);o=fix(figFull(t));why=o?await figChk(o,ids,N):'不是合法的 JSON';if(!why){const q=await figSoft(o,ids,S,on);if(q.miss.length)FGS.lack=(FGS.lack||0)+1;const g=judge(o,q);if(!best||g.sc<best.sc)best=g;
+    for(;n<2;n++){let t='';bad='';try{t=await figAsk(msgs,n?5000:6500,n?'figre':'');o=fix(figFull(t));why=o?await figChk(o,ids,N):'不是合法的 JSON';if(!why){const q=await figSoft(o,ids,S,on);if(q.miss.length)FGS.lack=(FGS.lack||0)+1;const g=judge(o,q);if(!best||g.sc<best.sc)best=g;
           /* 圖形缺了才重畫；缺的只是字或結果，寫在旁邊就好，不白等一次 */if(g.c.hard.length||g.un.length)bad=[...g.c.hard.map(h=>'第 '+(h.i+1)+' 句'+h.why),...g.un].join('；');}}catch(e){o=null;why=String(e&&e.message||e).slice(0,40);}
-      if(!why&&!bad)break;const w=why||bad;log('MIX A','挑圖沒過：'+w.slice(0,90));FGS.why.push(w.slice(0,110));if(FGS.why.length>30)FGS.why.shift();
+      if(n)FGS.rms.push(Math.round(T()-tR));else tR=T();if(!why&&!bad)break;const w=why||bad;log('MIX A','挑圖沒過：'+w.slice(0,90));FGS.why.push(w.slice(0,110));if(FGS.why.length>30)FGS.why.shift();
       msgs=t?[{role:'user',content:u+'\n\n【上一次畫的不能用】'+t.slice(0,1500)+'\n原因：'+w+'\n改正後重新輸出完整的 JSON；'+(bad?'老師說的每一邊、每條線、每支箭頭都要真的畫出來並寫上名字，這種圖沒有那個欄位就換 geo、scene 或 plot 自己畫。':'是圖選錯就換一種。')}]:msgs;}
     /* 換了圖反而少東西：畫面上原本那張說得清楚，就留著原本的 */
     if(S.length===1&&S[0].old&&(!best||best.c.hard.length)){const p=JSON.parse(JSON.stringify(S[0].old)),sh={[S[0].id]:p};await figDraw(p);const g=judge({show:sh,at:best&&best.o.at||{}},{miss:[]});if(!best||g.c.hard.length<best.c.hard.length){best=g;FGS.fb++;tlog('挑圖','新的圖少了老師說的東西，留著原本那張');}}
@@ -4760,8 +4760,9 @@ const SBV=(()=>{
   /* 一格接一格排隊（後一格要看前一格畫了什麼）；聲音不等它 */
   function figFeed(a,f,my){const fk=a.fkN=(a.fkN==null?0:a.fkN+1);a.fw=(a.fw||0)+1;a.fc=(a.fc||Promise.resolve()).then(()=>a.stop||a.dead?{say:f.say,show:{}}:figOne(a,f)).catch(e=>{log('MIX A','挑圖出錯：'+String(e&&e.message||e).slice(0,50));return {say:f.say,show:{}};}).then(raw=>{a.fw--;if(a.dead||a.nx||a.stop)return;if(!a.f0)a.f0=T();a.frames.push({raw});push(my,a);if(a===A)setBoard();(a.fOk=a.fOk||[])[fk]=raw._fx?{say:raw.say}:{};sayRel(a);});}
   /* 開口的閘門：第 k 格的圖核對完，才念第 k 格。第 0 格的第一句（還沒指圖）先念，不拖慢開口 */
+  function sayGap(a,k,w,had){try{if(!k&&!had||w.gp)return;w.gp=1;FGS.hold.push(Math.round(T()-(w.t1||T())));const L=window.__triLive;FGS.gap.push(L&&L.playEnd>0&&!L.playing2()?Math.round(performance.now()-L.playEnd):0);}catch(e){}}
   function sayRel(a,all){if(!a.h||!a.saw)return;for(let k=a.rk||0;k<a.saw.length;k++){const w=a.saw[k],g=(a.fOk||[])[k];let t=g&&g.say!=null&&w.done?g.say:w.t;if(!g&&!all){if(k)return;const s0=(w.t.match(/^[^。！？!?；;]+[。！？!?；;]/)||[''])[0];if(!s0||SPC.test(s0)&&!EQS.test(s0)||symOf(s0).length||resOf(s0).length)return;t=s0;}else if(g&&g.say!=null&&!w.done)return;
-      const had=a.said[k]||'';if(t.length>had.length&&t.startsWith(had)){a.h.say(k,t.slice(had.length));a.said[k]=t;}else if(!had&&!t)a.said[k]='';if(!g&&!all||!w.done)return;a.rk=k+1;}
+      const had=a.said[k]||'';if(t.length>had.length&&t.startsWith(had)){sayGap(a,k,w,had);a.h.say(k,t.slice(had.length));a.said[k]=t;}else if(!had&&!t)a.said[k]='';if(!g&&!all||!w.done)return;a.rk=k+1;}
     if(a.askQ&&a.said.length){const q=a.askQ;a.askQ='';a.h.say(a.said.length-1,(/[。！？!?]$/.test(a.said[a.said.length-1]||'')?'':'。')+q);}}
   /* 整段寫完：等圖都核對完、話都放出去，才算講完 */
   async function sayDone(a){try{await a.fc;}catch(e){}if(a.dead)return;sayRel(a,true);}

@@ -1087,7 +1087,7 @@ const SBV=(()=>{
       i=k;}
     return out;}
   function says(a,text){if(!a.h)return;text=cleanJ(text);const fi=text.search(/"frames"\s*:\s*\[/);if(fi<0)return;SAYRE.lastIndex=fi;let m,k=0;
-    while((m=SAYRE.exec(text))){const raw=unq(m[1]),done=!!m[2];let full=raw.includes('{')?calcSay(raw.replace(/\{(?!=)[^}]*$/,''),varsOf(text,m.index)):raw;if(!done)full=full.replace(/\{[^}]*$/,'');if(AR()){(a.saw=a.saw||[])[k]={t:full,done};if(!done)break;k++;continue;}const had=a.said[k]||'';
+    while((m=SAYRE.exec(text))){const raw=unq(m[1]),done=!!m[2];let full=raw.includes('{')?calcSay(raw.replace(/\{(?!=)[^}]*$/,''),varsOf(text,m.index)):raw;if(!done)full=full.replace(/\{[^}]*$/,'');if(AR()){{const o=(a.saw=a.saw||[])[k]||(a.saw[k]={});o.t=full;if(done&&!o.done)o.t1=T();o.done=done;}if(!done)break;k++;continue;}const had=a.said[k]||'';
       if(full.length>had.length&&full.startsWith(had)){a.h.say(k,full.slice(had.length));a.said[k]=full;}
       if(!done)break;k++;}
     if(AR())sayRel(a);

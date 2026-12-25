@@ -182,7 +182,7 @@ void main(){
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1225.0509）
+/* Note Things Beta：三段式語音轉接層（build 1225.0619）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -2517,8 +2517,8 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   async function stop() { const c = C; C = null; if (!c) return; if (c.on < 20000 && !c.est) return;
     /* 最後一次呼叫的帳要等一下才記進去 */
     await c.led; await new Promise(r => setTimeout(r, 4000)); const l1 = c.l0 ? await led() : null, r = done(c, l1); L.push(r); if (L.length > 20) L = L.slice(-20); save(); log(text(r)); try { window.NTQuota.repaint && window.NTQuota.repaint(); } catch (e) {} }
-  function done(c, l1) { const r = { t: c.t, min: +(c.on / 60000).toFixed(1), est: +(c.est * RATE).toFixed(2), m: c.m, g: c.g, cw: c.cw, sec: c.sec.slice(), kd: c.kd, ar: c.ar };
-    { const f = fg(), g = c.f0 || { ms: [], k: {} }; if (c.ar && f && f.n > (g.n || 0)) { const ms = f.ms.slice(-(f.n - (g.n || 0))), k = {}; Object.keys(f.k).forEach(x => { const d = f.k[x] - ((g.k || {})[x] || 0); if (d > 0) k[x] = d; }); r.fig = { n: f.n - (g.n || 0), ok: f.ok - (g.ok || 0), re: f.re - (g.re || 0), fb: f.fb - (g.fb || 0), lack: (f.lack || 0) - (g.lack || 0), ms: med(ms), k }; } }
+  function done(c, l1) { const r = { t: c.t, min: +(c.on / 60000).toFixed(1), est: +(c.est * RATE).toFixed(2), m: c.m, g: c.g, cw: c.cw, tk: c.tk, sec: c.sec.slice(), kd: c.kd, ar: c.ar };
+    { const f = fg(), g = c.f0 || { ms: [], k: {} }; if (c.ar && f && f.n > (g.n || 0)) { const ms = f.ms.slice(-(f.n - (g.n || 0))), k = {}; Object.keys(f.k).forEach(x => { const d = f.k[x] - ((g.k || {})[x] || 0); if (d > 0) k[x] = d; }); r.fig = { n: f.n - (g.n || 0), ok: f.ok - (g.ok || 0), re: f.re - (g.re || 0), fb: f.fb - (g.fb || 0), lack: (f.lack || 0) - (g.lack || 0), ms: med(ms), k, w: Object.fromEntries(['rms', 'xms', 'hold', 'gap'].map(q => [q, (f[q] || []).slice(((g[q] || []).length))])) }; } }
     if (c.l0 && l1 && l1.day === c.l0.day && l1.pts >= c.l0.pts) { r.nt = +(l1.pts - c.l0.pts).toFixed(2); r.voice = +['asr', 'tts'].reduce((a, k) => a + (l1.it[k] || 0) - (c.l0.it[k] || 0), 0).toFixed(2); }
     const a = hk(), b = c.h0 || {}; if (a) { r.hk = {}; Object.keys(a).forEach(k => { r.hk[k] = a[k] - (b[k] || 0); }); } return r; }
   const med = s => { if (!s.length) return null; const a = s.slice().sort((x, y) => x - y), n = a.length; return n % 2 ? a[(n - 1) / 2] : (a[n / 2 - 1] + a[n / 2]) / 2; };
@@ -2528,7 +2528,9 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   function more(r) { const o = [], S = r.m.sonnet, H = r.m.haiku, f = v => 'NT$' + (v * RATE).toFixed(1);
     if (S) o.push('Sonnet ' + S.n + ' 次' + (r.g ? '（' + Object.entries(r.g).map(x => x[0] + ' ' + x[1]).join('、') + '）' : '') + '：寫快取 ' + f(S.cw) + (r.cw ? '（' + Object.entries(r.cw).map(x => x[0] + ' ' + x[1][0] + ' 次共 ' + (x[1][1] / 1000).toFixed(1) + ' 千').join('、') + '）' : '') + '、讀快取 ' + f(S.cr) + '、新輸入 ' + f(S.i) + '、思考約 ' + f(S.th) + '、講稿和圖 ' + f(S.o)); if (H) o.push('Haiku ' + H.n + ' 次：NT$' + ((H.cw + H.cr + H.i + H.th + H.o) * RATE).toFixed(2)); if (r.voice != null) o.push('聽寫和念稿 NT$' + r.voice.toFixed(1));
     { const d = r.nt != null ? r.nt - r.est - (r.voice || 0) : 0; if (d > .5) o.push('同一段時間的其他花費（課後整理、別的分頁或裝置）約 NT$' + d.toFixed(1)); }
-    if (r.hk && (r.hk.ok + r.hk.no + r.hk.skip)) o.push('Haiku 接話：判斷答對 ' + r.hk.ok + '、答錯 ' + r.hk.no + '、沒把握交給 Sonnet ' + r.hk.skip + (r.hk.diff ? '；和 Sonnet 判斷不同 ' + r.hk.diff + ' 次' : '')); if (r.fig) o.push('挑圖 ' + r.fig.n + ' 次：一次就對 ' + r.fig.ok + '、重挑 ' + r.fig.re + '、改放文字 ' + r.fig.fb + (r.fig.lack ? '、少標字 ' + r.fig.lack : '') + (r.fig.ms != null ? '，中位 ' + (r.fig.ms / 1000).toFixed(1) + ' 秒' : '') + '；用了 ' + Object.keys(r.fig.k).length + ' 種圖（' + Object.entries(r.fig.k).sort((a, b) => b[1] - a[1]).slice(0, 8).map(x => x[0] + ' ' + x[1]).join('、') + '）'); if (r.ar) o.push('（新架構上的）'); if (r.kd) o.push('（用短說明上的）'); return o; }
+    if (r.hk && (r.hk.ok + r.hk.no + r.hk.skip)) o.push('Haiku 接話：判斷答對 ' + r.hk.ok + '、答錯 ' + r.hk.no + '、沒把握交給 Sonnet ' + r.hk.skip + (r.hk.diff ? '；和 Sonnet 判斷不同 ' + r.hk.diff + ' 次' : '')); if (r.fig) o.push('挑圖 ' + r.fig.n + ' 次：一次就對 ' + r.fig.ok + '、重挑 ' + r.fig.re + '、改放文字 ' + r.fig.fb + (r.fig.lack ? '、少標字 ' + r.fig.lack : '') + (r.fig.ms != null ? '，中位 ' + (r.fig.ms / 1000).toFixed(1) + ' 秒' : '') + '；用了 ' + Object.keys(r.fig.k).length + ' 種圖（' + Object.entries(r.fig.k).sort((a, b) => b[1] - a[1]).slice(0, 8).map(x => x[0] + ' ' + x[1]).join('、') + '）'); if (r.tk) o.push('Haiku 分項：' + Object.entries(r.tk).map(x => x[0] + ' ' + x[1][0] + ' 次 NT$' + (x[1][1] * RATE).toFixed(2)).join('、'));
+    if (r.fig && r.fig.w) { const w = r.fig.w, s = (n, L) => L && L.length ? n + ' ' + L.length + ' 次（中位 ' + (med(L) / 1000).toFixed(1) + '、最久 ' + (Math.max(...L) / 1000).toFixed(1) + ' 秒）' : n + ' 0 次', g = (w.gap || []).filter(x => x > 300); o.push('等待：' + [s('重畫多花', w.rms), s('改寫多花', w.xms), s('講到一半沒聲音', g)].join('、')); }
+    if (r.ar) o.push('（新架構上的）'); if (r.kd) o.push('（用短說明上的）'); return o; }
   const when = t => new Date(t).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
   const text = r => when(r.t) + '，上了 ' + r.min + ' 分鐘，' + parts(r).join('，') + '。' + more(r).join('；');
   const all = () => (C ? [Object.assign(done(C, null), { live: 1 })] : []).concat(L.slice().reverse());
@@ -2540,7 +2542,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   /* 每次 Claude 呼叫：分成寫快取、讀快取、新輸入、思考、看得到的字 */
   const tap = window.__useTap, est = t => { t = String(t || ''); const c = (t.match(/[\u3000-\u9fff\uff00-\uffef]/g) || []).length; return c + (t.length - c) / 4; };
   window.__useTap = function (task, model, u, tx) { try { if (C && u) { const k = /haiku/.test(model || '') ? 'haiku' : /opus/.test(model || '') ? 'opus' : 'sonnet', p = PR[k], tg = C.g = C.g || {}, M = C.m[k] = C.m[k] || { n: 0, cw: 0, cr: 0, i: 0, th: 0, o: 0 }, out = u.output_tokens || 0, vis = Math.min(out, est(tx)), a = [(u.cache_creation_input_tokens || 0) * p[0] * 1.25, (u.cache_read_input_tokens || 0) * p[2], (u.input_tokens || 0) * p[0], (out - vis) * p[1], vis * p[1]].map(x => x / 1e6);
-      M.n++; if (k === 'sonnet') { const w = /sbdraw/.test(task) ? '講課' : /大腦/.test(task) ? '大腦' : /warm/.test(task) ? '熱快取' : '其他'; tg[w] = (tg[w] || 0) + 1; if (u.cache_creation_input_tokens) { const cw = C.cw = C.cw || {}, q = cw[w] = cw[w] || [0, 0]; q[0]++; q[1] += u.cache_creation_input_tokens; } if (/sbdraw/.test(task) && !tx) tg['沒寫完就取消'] = (tg['沒寫完就取消'] || 0) + 1; } ['cw', 'cr', 'i', 'th', 'o'].forEach((q, j) => { M[q] += a[j]; }); C.est += a.reduce((x, y) => x + y, 0); } } catch (e) {} return tap && tap.apply(this, arguments); };
+      M.n++; { const tk = C.tk = C.tk || {}, q = /^figpick/.test(task) ? '挑圖' : /^figre/.test(task) ? '重畫' : /^figfix/.test(task) ? '改寫對不上的話' : /^figbook/.test(task) ? '記進度' : ''; if (q) { const z = tk[q] = tk[q] || [0, 0]; z[0]++; z[1] += a.reduce((x, y) => x + y, 0); } } if (k === 'sonnet') { const w = /sbdraw/.test(task) ? '講課' : /大腦/.test(task) ? '大腦' : /warm/.test(task) ? '熱快取' : '其他'; tg[w] = (tg[w] || 0) + 1; if (u.cache_creation_input_tokens) { const cw = C.cw = C.cw || {}, q = cw[w] = cw[w] || [0, 0]; q[0]++; q[1] += u.cache_creation_input_tokens; } if (/sbdraw/.test(task) && !tx) tg['沒寫完就取消'] = (tg['沒寫完就取消'] || 0) + 1; } ['cw', 'cr', 'i', 'th', 'o'].forEach((q, j) => { M[q] += a[j]; }); C.est += a.reduce((x, y) => x + y, 0); } } catch (e) {} return tap && tap.apply(this, arguments); };
   let last = now(); setInterval(() => { const T = window.__triLive, on = !!(T && T.readyState === 1), t = now(), dt = Math.min(t - last, 5000); last = t;
     if (on) { up = t; if (!C) start(); C.on += dt; } else if (C && t - up > GAP) stop(); }, 1000);
   /* 直接關掉頁面：帳本來不及對，先用估計存起來 */
@@ -4062,7 +4064,7 @@ const KBDATA=[];
 </script>
 <script charset="utf-8" src="mixa/v/learn6.872a7b81b1.js"></script>
 <script charset="utf-8" src="mixa/v/learn7.e5221c8852.js"></script>
-<script charset="utf-8" src="mixa/v/learn8.e09a3dcdac.js"></script>
+<script charset="utf-8" src="mixa/v/learn8.0758f1fd66.js"></script>
 <script id="quietJs">
 /* ===== quiet mode (安靜模式) =====
    圖書館／人多的地方用：不開麥克風。老師照樣用 Live 語音講（戴耳機聽）、畫板照樣畫；
@@ -5393,7 +5395,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.__ntPlan = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
-</script><script id="ntTutorMode" charset="utf-8" src="mixa/v/learn11.13ee92b9b4.js"></script><script id="ntGold" charset="utf-8" src="mixa/v/learn12.e6d676709e.js"></script><script id="ntLineUi" charset="utf-8" src="mixa/v/learn13.5f0ccf0b55.js"></script><script id="ntMergeL">
+</script><script id="ntTutorMode" charset="utf-8" src="mixa/v/learn11.13ee92b9b4.js"></script><script id="ntGold" charset="utf-8" src="mixa/v/learn12.e6d676709e.js"></script><script id="ntLineUi" charset="utf-8" src="mixa/v/learn13.d2cb198465.js"></script><script id="ntMergeL">
 /* 筆記重複功能合併，學習頁這一邊（說明在 app/merge.md）。不碰上課流程。 */
 (() => {
   const N = () => { try { const f = parent !== window && parent.document.getElementById('fN'); return f && f.contentWindow; } catch (e) { return null; } };
