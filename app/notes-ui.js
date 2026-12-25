@@ -198,6 +198,7 @@
   /* 九顆選項一次攤開太多：先給最常用的三顆（檢查、提示、解），其他按「更多」 */
   html.lnN #nqWelcome[data-sig=note] .wC button[data-k="1"]{order:-4}html.lnN #nqWelcome[data-sig=note] .wC button[data-k="4"]{order:-3}html.lnN #nqWelcome[data-sig=note] .wC button[data-k="0"]{order:-2}html.lnN #nqWelcome[data-sig=note] .wC button.lnMr{order:-1}
   html.lnN #nqWelcome[data-sig=note]:not(.lnAll) .wC button:not([data-k="0"],[data-k="1"],[data-k="4"],.lnMr),html.lnN #nqWelcome.lnAll .lnMr{display:none!important}
+  html.lnN #nqWelcome .wH span{display:none}html.lnN #nqPB .pbd.add i{color:var(--lnI)!important;opacity:.7}
   html.lnN #nqWelcome .wC button{animation-delay:0s!important}
   html.lnN #nqWelcome .wC button{background:var(--gc)!important;color:var(--lnI)!important;border:1px solid var(--glE)!important;border-radius:16px!important;box-shadow:none!important}`;
   /* 第一次打開的空白紙：畫一筆給你看，寫了就不再出現 */
@@ -348,6 +349,7 @@
       if (!b.parentElement.parentElement.textContent.includes(r.text.trim().slice(0, 6).replace(/[$\\].*/, ''))) return;
       const p = b.cloneNode(false); p.className = b.className + ' lnPut'; p.textContent = '放到筆記'; p.onclick = async () => { const s = r.text; if (/[$\\]/.test(s) && window.__nqPx) { p.disabled = true; try { await window.__nqPx.load(); } catch (e) {} p.disabled = false; } /* 數學式先載好排版，高度才量得準；紙上會畫成真正的式子 */ const c = D.querySelector('button[aria-label="隱藏 AI 對話"]'); if (c) c.click(); setTimeout(() => window.__nqTextBox(s.trim()), 260); }; b.before(p); requestAnimationFrame(() => p.scrollIntoView({ block: 'nearest' })); }); }
 
+  H.style.setProperty('--lnAx', '640px');   /* 先建好那條規則，第一次點才不用當場加樣式表 */
   /* 工具面板的位置：記住最後按的是工具列哪一顆。別處的按鍵（例如設定）開的面板維持置中 */
   D.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!e.isTrusted || !b || b.closest('aside,#nqMoreM,#nqSw')) return;   /* 選單會代按藏起來的鍵，不算 */
     const r = b.getBoundingClientRect(), H = D.documentElement, on = (b.id === 'nqMore' || /^(?:筆(?!記)|螢光筆|橡皮擦|套索)/.test(b.getAttribute('aria-label') || '')) && r.top < 140 && innerWidth > 460;

@@ -38,72 +38,73 @@
   /* ---- 12/22 整夜打磨：常用元件的共同外觀 ----
      以前每張都是「框裡再包一個有邊線的框、旁邊再一條色條」，像舊式簡報；箭頭是大三角形、表頭是整塊重色。
      現在：外框只留面板那一層、色塊不加邊線、箭頭改細線開口、只有「現在講到的」用橘色，其他都安靜 */
-  const BLUE = '#2f6fd6', LINE = '#c9cad3', DONEF = '#f1f1f5';
+  const BLUE = '#2f6fd6', LINE = '#b9bbc6', DONEF = '#f7f7f9', HAIR = '#dddfe6';
+  /* 12/26：去掉玩具感 → 不用實心色塊和粗邊：卡片是一條細邊（1.3）、數字是墨色、連接線 1.6；只有「現在講到的」帶主色 */
+  const plate = (g, x, y, w, h, r, st, c, k) => el('rect', { x, y, width: w, height: h, rx: r, fill: st === 'now' ? soft(ACC, .08) : st === 'done' || !c ? '#fcfcfd' : soft(c, .045), stroke: st === 'now' ? ACC : st === 'done' || !c ? HAIR : soft(c, .42), 'stroke-width': st === 'now' ? 1.8 : 1.3, 'data-k': k || null }, g);
   /* 細線＋開口箭頭，畫成同一筆（描線動畫會一路畫到箭頭） */
-  const arr2 = (par, x1, y1, x2, y2, c, k, w) => { const a = Math.atan2(y2 - y1, x2 - x1), h = 9, p = t => `${(x2 - h * Math.cos(a + t)).toFixed(1)},${(y2 - h * Math.sin(a + t)).toFixed(1)}`;
-    return el('path', { d: `M${x1.toFixed(1)},${y1.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)} M${p(.62)} L${x2.toFixed(1)},${y2.toFixed(1)} L${p(-.62)}`, fill: 'none', stroke: c || LINE, 'stroke-width': w || 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-k': k || null }, par); };
+  const arr2 = (par, x1, y1, x2, y2, c, k, w) => { const a = Math.atan2(y2 - y1, x2 - x1), h = 7.5, p = t => `${(x2 - h * Math.cos(a + t)).toFixed(1)},${(y2 - h * Math.sin(a + t)).toFixed(1)}`;
+    return el('path', { d: `M${x1.toFixed(1)},${y1.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)} M${p(.62)} L${x2.toFixed(1)},${y2.toFixed(1)} L${p(-.62)}`, fill: 'none', stroke: c || LINE, 'stroke-width': w || 1.7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-k': k || null }, par); };
   const markO = (sv, c) => { const id = 'mo' + Math.random().toString(36).slice(2, 8), d = sv.querySelector('defs') || el('defs', {}, sv), m = el('marker', { id, viewBox: '0 0 12 12', refX: 10, refY: 6, markerWidth: 5.4, markerHeight: 5.4, orient: 'auto-start-reverse', markerUnits: 'strokeWidth' }, d); el('path', { d: 'M3,1.6 L10,6 L3,10.4', fill: 'none', stroke: c, 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, m); return `url(#${id})`; };
   /* 編號圓：做過＝淡橘打勾、現在＝實心橘、還沒＝淡色 */
-  const badge = (g, x, y, r, st, i, c) => { el('circle', { cx: x, cy: y, r, fill: st === 'now' ? ACC : st === 'done' ? soft(ACC, .16) : soft(c || BLUE, .14) }, g);
-    if (st === 'done') el('path', { d: `M${x - r * .36},${y + r * .02} L${x - r * .08},${y + r * .3} L${x + r * .4},${y - r * .28}`, fill: 'none', stroke: ACC, 'stroke-width': Math.max(2.6, r * .13), 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
-    else if (i == null) el('circle', { cx: x, cy: y, r: r * .3, fill: st === 'now' ? '#fff' : c || BLUE }, g);   /* 內容自己就是「1τ、2τ」這種數字：圓圈裡不再放序號，免得兩組數字混在一起 */
-    else txt(g, i + 1, x, y + 1, { size: r * .86, weight: 800, base: 'central', fill: st === 'now' ? '#fff' : c || BLUE }); };
+  const badge = (g, x, y, r, st, i, c) => { el('circle', { cx: x, cy: y, r: r - 1, fill: st === 'now' ? soft(ACC, .1) : '#ffffff', stroke: st === 'now' ? ACC : st === 'done' ? soft(ACC, .55) : LINE, 'stroke-width': st === 'now' ? 2.2 : 1.6 }, g);
+    if (st === 'done') el('path', { d: `M${x - r * .32},${y + r * .02} L${x - r * .08},${y + r * .26} L${x + r * .35},${y - r * .24}`, fill: 'none', stroke: ACC, 'stroke-width': Math.max(2, r * .075), 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
+    else if (i == null) el('circle', { cx: x, cy: y, r: r * .2, fill: st === 'now' ? ACC : c || BLUE }, g);   /* 內容自己就是「1τ、2τ」這種數字：圓圈裡不再放序號，免得兩組數字混在一起 */
+    else txt(g, i + 1, x, y + 1, { size: r * .78, weight: 600, base: 'central', fill: st === 'now' ? ACC : INK }); };
   const stepsLine = (p, L, cur, colDir) => {
     const sv = el('svg', {}), n = L.length, some = cur >= 0, R0 = 34, C0 = it => col(it.color, 0), NN = L.length > 1 && L.every(it => /^\s*[-+−]?\d+(\.\d+)?\s*[A-Za-zτμΩωπ%°℃倍]/.test(it.label || '')) ? () => null : i => i;
     if (!colDir) { const cw = Math.max(170, Math.min(250, Math.max(...L.map(it => Math.max(Math.min(W(it.label, 24), 220), it.note ? Math.min(W(it.note, 18), 200) : 0))) + 34));
       if (cw * n > AW() + 10) return stepsLine(p, L, cur, true);
       const ll = L.map(it => wrap(it.label, 24, cw - 22)), mh = Math.max(...ll.map(l => l.length));
       L.forEach((it, i) => { const cx = i * cw + cw / 2, st = stState(i, cur), id = it.id || i, g = el('g', { 'data-k': 'st:' + id }, sv); badge(g, cx, R0, R0, st, NN(i), C0(it));
-        ll[i].forEach((s, j) => txt(g, s, cx, R0 * 2 + 38 + j * 30, { size: 24, weight: st === 'now' ? 800 : 700, fill: st === 'done' ? DONE_T : INK }));
+        ll[i].forEach((s, j) => txt(g, s, cx, R0 * 2 + 38 + j * 30, { size: 24, weight: st === 'now' ? 750 : 600, fill: st === 'done' ? DONE_T : INK }));
         if (it.note) wrap(it.note, 18, cw - 24).forEach((s, j) => txt(g, s, cx, R0 * 2 + 38 + mh * 30 + j * 25, { size: 18, fill: SUB }));
         if (st === 'now') pulse(live(sv, 'st' + id), cx, R0, R0);
         if (i < n - 1) arr2(sv, cx + R0 + 14, R0, cx + cw - R0 - 14, R0, some && i < cur ? ACC : LINE, 'sa:' + i); }); }
     else { let y = 0; const mw = Math.max(260, Math.min(620, AW() - 110)); const ys = L.map(it => { const l = wrap(it.label, 25, mw), nt = it.note ? wrap(it.note, 19, mw) : [], h = Math.max(R0 * 2, l.length * 32 + nt.length * 26); const r = { y, l, nt, h }; y += h + 34; return r; });
       L.forEach((it, i) => { const o = ys[i], cy = o.y + R0, st = stState(i, cur), id = it.id || i, g = el('g', { 'data-k': 'st:' + id }, sv); badge(g, R0, cy, R0, st, NN(i), C0(it));
         const th = o.l.length * 32 + o.nt.length * 26; let ty = o.y + Math.max(0, (R0 * 2 - th) / 2) + 25;
-        o.l.forEach(s => { txt(g, s, R0 * 2 + 24, ty, { anchor: 'start', size: 25, weight: st === 'now' ? 800 : 700, fill: st === 'done' ? DONE_T : INK }); ty += 32; });
+        o.l.forEach(s => { txt(g, s, R0 * 2 + 24, ty, { anchor: 'start', size: 25, weight: st === 'now' ? 750 : 600, fill: st === 'done' ? DONE_T : INK }); ty += 32; });
         o.nt.forEach(s => { txt(g, s, R0 * 2 + 24, ty - 3, { anchor: 'start', size: 19, fill: SUB }); ty += 26; });
         if (st === 'now') pulse(live(sv, 'st' + id), R0, cy, R0);
-        if (i < n - 1) { const y1 = cy + R0 + 7, y2 = ys[i + 1].y - 7; el('path', { d: `M${R0},${y1} L${R0},${Math.max(y1 + 4, y2)}`, stroke: some && i < cur ? ACC : LINE, 'stroke-width': 4, 'stroke-linecap': 'round', fill: 'none', 'data-k': 'sa:' + i }, sv); } }); }
+        if (i < n - 1) { const y1 = cy + R0 + 7, y2 = ys[i + 1].y - 7; el('path', { d: `M${R0},${y1} L${R0},${Math.max(y1 + 4, y2)}`, stroke: some && i < cur ? ACC : LINE, 'stroke-width': 1.7, 'stroke-linecap': 'round', fill: 'none', 'data-k': 'sa:' + i }, sv); } }); }
     if (p.title) txt(sv, p.title, 0, -26, { anchor: 'start', size: 21, weight: 600, fill: SUB, k: 'stt' });
     return sv; };
   const stepsChevron = (p, L, cur) => {
     if (L.length * 140 > AW()) return null;   /* 舞台太窄（手機）排不下一排箭頭：改用直的 */
     const sv = el('svg', {}), H = 92, tip = 24, n = L.length, q = 5;   /* q：同色粗邊＋圓角接合＝把箭頭的尖角磨圓 */
-    let cw = Math.max(170, Math.min(270, Math.max(...L.map(it => W(it.label, 24))) + 74)); if (cw * n > AW()) cw = Math.max(130, AW() / n);
+    let cw = Math.max(140, Math.min(270, Math.max(...L.map(it => W(it.label, 24))) + 74)); if (cw * n > AW()) cw = Math.max(130, AW() / n);
     L.forEach((it, i) => { const st = stState(i, cur), id = it.id || i, x = i * (cw - 8), g = el('g', { 'data-k': 'st:' + id }, sv), first = i === 0, c = col(it.color, 0);
-      const d = `M${x + q},${q} H${x + cw - tip - q} L${x + cw - q - 2},${H / 2} L${x + cw - tip - q},${H - q} H${x + q} ${first ? '' : `L${x + tip + q},${H / 2} `}Z`, f = st === 'now' ? ACC : st === 'done' ? soft(ACC, .15) : cur >= 0 ? DONEF : soft(c, .13 + .05 * i);
-      el('path', { d, fill: f, stroke: f, 'stroke-width': q * 2, 'stroke-linejoin': 'round' }, g);
-      const tx = x + (first ? 0 : tip / 2) + (cw - tip) / 2 + 2, ls = wrap(it.label, 23, cw - tip * 2 - 6).slice(0, 2), tc = st === 'now' ? '#fff' : st === 'done' ? ACC : cur >= 0 ? DONE_T : c;
-      txt(g, st === 'done' ? '✓' : i + 1, tx, ls.length > 1 ? 24 : 30, { size: 18, weight: 800, fill: tc });
-      ls.forEach((s, j) => txt(g, s, tx, H / 2 + (ls.length > 1 ? 20 : 20) + (j - (ls.length - 1) / 2) * 26, { size: 23, weight: 700, fill: st === 'now' ? '#fff' : INK }));
-      if (st === 'now') { const lv = live(sv, 'st' + id), r0 = el('path', { d, fill: 'none', stroke: ACC, 'stroke-width': 3, 'stroke-linejoin': 'round', opacity: 0 }, lv); el('animate', { attributeName: 'opacity', values: '.5;0', dur: '1.8s', repeatCount: 'indefinite' }, r0); el('animate', { attributeName: 'stroke-width', values: '10;24', dur: '1.8s', repeatCount: 'indefinite' }, r0); } });
+      const d = `M${x + q},${q} H${x + cw - tip - q} L${x + cw - q - 2},${H / 2} L${x + cw - tip - q},${H - q} H${x + q} ${first ? '' : `L${x + tip + q},${H / 2} `}Z`;
+      el('path', { d, fill: st === 'now' ? soft(ACC, .1) : '#fafafc', stroke: st === 'now' ? ACC : st === 'done' ? soft(ACC, .5) : LINE, 'stroke-width': st === 'now' ? 1.9 : 1.4, 'stroke-linejoin': 'round' }, g);
+      const tx = x + (first ? 0 : tip / 2) + (cw - tip) / 2 + 2, ls = wrap(it.label, 23, cw - tip * 2 - 6).slice(0, 2), tc = st === 'now' || st === 'done' ? ACC : SUB;
+      txt(g, st === 'done' ? '✓' : i + 1, tx, ls.length > 1 ? 24 : 30, { size: 17, weight: 600, fill: tc });
+      ls.forEach((s, j) => txt(g, s, tx, H / 2 + (ls.length > 1 ? 20 : 20) + (j - (ls.length - 1) / 2) * 26, { size: 23, weight: st === 'now' ? 750 : 600, fill: st === 'done' ? DONE_T : INK }));
+      if (st === 'now') { const lv = live(sv, 'st' + id), r0 = el('path', { d, fill: 'none', stroke: ACC, 'stroke-width': 3, 'stroke-linejoin': 'round', opacity: 0 }, lv); el('animate', { attributeName: 'opacity', values: '.5;0', dur: '1.8s', repeatCount: 'indefinite' }, r0); el('animate', { attributeName: 'stroke-width', values: '3;12', dur: '1.8s', repeatCount: 'indefinite' }, r0); } });
     if (p.title) txt(sv, p.title, 0, -24, { anchor: 'start', size: 21, weight: 600, fill: SUB, k: 'stt' });
     return sv;
   };
   const stepsCards = (p, L, cur) => {
     const sv = el('svg', {}), n = L.length, cols = n <= 3 ? n : n === 4 ? 2 : 3, gap = 16;
-    const cw = Math.max(210, Math.min(cols === 2 ? 360 : 310, (AW() - gap * (cols - 1)) / cols)), lw = cw - 48;
+    const cw = Math.max(170, Math.min(cols === 2 ? 360 : 310, (AW() - gap * (cols - 1)) / cols, Math.max(...L.map(it => Math.max(W(it.label, 24), Math.min(W(it.note || '', 19), 230)))) + 56)), lw = cw - 48;   /* 寬度跟著字走：字短卡片就窄，整張放大後字才夠大 */
     const blocks = L.map(it => ({ l: wrap(it.label, 24, lw), nt: it.note ? wrap(it.note, 19, lw) : [] }));
     const rows = Math.ceil(n / cols), rh = [...Array(rows)].map((_, r) => Math.max(...blocks.slice(r * cols, r * cols + cols).map(b => 84 + b.l.length * 31 + (b.nt.length ? 6 + b.nt.length * 26 : 0) + 14)));
     let y = 0; const ys = rh.map(h => { const a = y; y += h + gap; return a; });
     L.forEach((it, i) => { const st = stState(i, cur), id = it.id || i, r = Math.floor(i / cols), x = (i % cols) * (cw + gap), y0 = ys[r], h = rh[r], c = col(it.color, i), g = el('g', { 'data-k': 'st:' + id }, sv);
-      el('rect', { x, y: y0, width: cw, height: h, rx: 22, fill: st === 'now' ? soft(ACC, .14) : cur >= 0 ? DONEF : soft(c, .1) }, g);
-      badge(g, x + 46, y0 + 44, 22, st, i, cur >= 0 ? '#7d7d88' : c);
-      blocks[i].l.forEach((s, j) => txt(g, s, x + 24, y0 + 102 + j * 31, { anchor: 'start', size: 24, weight: 800, fill: st === 'done' ? DONE_T : INK }));
+      plate(g, x, y0, cw, h, 14, st, null);
+      badge(g, x + 46, y0 + 44, 20, st, i);
+      blocks[i].l.forEach((s, j) => txt(g, s, x + 24, y0 + 102 + j * 31, { anchor: 'start', size: 24, weight: 700, fill: st === 'done' ? DONE_T : INK }));
       blocks[i].nt.forEach((s, j) => txt(g, s, x + 24, y0 + 102 + blocks[i].l.length * 31 + j * 26, { anchor: 'start', size: 19, fill: SUB }));
       if (st === 'now') pulse(live(sv, 'st' + id), x + 46, y0 + 44, 22); });
     if (p.title) txt(sv, p.title, 0, -22, { anchor: 'start', size: 21, weight: 600, fill: SUB, k: 'stt' });
     return sv;
   };
   const stepsStair = (p, L, cur) => {
-    const sv = el('svg', {}), n = L.length, cw = Math.max(130, Math.min(220, (AW() - 20) / n)), stepH = 56, h0 = 74, base = h0 + n * stepH;
+    const sv = el('svg', {}), n = L.length, cw = Math.max(120, Math.min(220, (AW() - 20) / n, Math.max(...L.map(it => Math.max(W(it.label, 23), it.note ? 150 : 0))) + 40)), stepH = 50, h0 = 74, base = h0 + n * stepH;
     L.forEach((it, i) => { const st = stState(i, cur), id = it.id || i, x = i * cw, h = h0 + i * stepH, y = base - h, c = col(it.color, 0), g = el('g', { 'data-k': 'st:' + id }, sv);
-      el('rect', { x, y, width: cw - 10, height: h, rx: 16, fill: st === 'now' ? ACC : st === 'done' ? soft(ACC, .2) : cur >= 0 ? '#ebebf0' : soft(c, .2 + .6 * i / n), 'data-grow': 'y' }, g);
-      const dark = st === 'now' || cur < 0 && .2 + .6 * i / n > .55;
-      txt(g, st === 'done' ? '✓' : i + 1, x + (cw - 10) / 2, y + 42, { size: 30, weight: 800, fill: dark ? '#fff' : st === 'done' ? ACC : cur >= 0 ? DONE_T : c });
-      const ls = wrap(it.label, 23, cw - 12); ls.forEach((s, j) => txt(g, s, x + (cw - 10) / 2, y - 16 - (ls.length - 1 - j) * 29, { size: 23, weight: st === 'now' ? 800 : 700, fill: st === 'done' ? DONE_T : INK }));
-      if (it.note) wrap(it.note, 17, cw - 26).slice(0, 3).forEach((s, j) => txt(g, s, x + (cw - 10) / 2, y + 70 + j * 23, { size: 17, fill: dark ? '#fff' : SUB })); });
+      el('rect', { x, y, width: cw - 10, height: h, rx: 8, fill: st === 'now' ? soft(ACC, .12) : st === 'done' || cur >= 0 ? '#f7f7f9' : soft(c, .05 + .09 * i / n), stroke: st === 'now' ? ACC : cur >= 0 ? HAIR : soft(c, .45), 'stroke-width': st === 'now' ? 1.8 : 1.3, 'data-grow': 'y' }, g);
+      txt(g, st === 'done' ? '✓' : i + 1, x + (cw - 10) / 2, y + 42, { size: 26, weight: 600, fill: st === 'now' || st === 'done' ? ACC : cur >= 0 ? DONE_T : INK });
+      const ls = wrap(it.label, 23, cw - 12); ls.forEach((s, j) => txt(g, s, x + (cw - 10) / 2, y - 16 - (ls.length - 1 - j) * 29, { size: 23, weight: st === 'now' ? 750 : 600, fill: st === 'done' ? DONE_T : INK }));
+      if (it.note) wrap(it.note, 17, cw - 26).slice(0, 3).forEach((s, j) => txt(g, s, x + (cw - 10) / 2, y + 70 + j * 23, { size: 17, fill: SUB })); });
     if (p.title) txt(sv, p.title, 0, base - h0 - (n - 1) * stepH - 78, { anchor: 'start', size: 21, weight: 600, fill: SUB, k: 'stt' });
     return sv;
   };
@@ -115,16 +116,15 @@
       const am2 = (pos[i][2] + (i === n - 1 ? pos[0][2] + 2 * Math.PI : pos[i + 1][2])) / 2, mx = rx * 1.12 * Math.cos(am2), my = ry * 1.12 * Math.sin(am2);
       const sh = (x, y, tx, ty) => { const dx = tx - x, dy = ty - y, L0 = Math.hypot(dx, dy) || 1, t = Math.min(bw / 2 / Math.abs(dx / L0 || 1e-9), bh / 2 / Math.abs(dy / L0 || 1e-9)) + 12; return [x + dx / L0 * t, y + dy / L0 * t]; };
       const [ax, ay] = sh(x0, y0, mx, my), [bx, by] = sh(x1, y1, mx, my), c = cur >= 0 && i < cur ? ACC : LINE;
-      el('path', { d: `M${ax},${ay} Q${2 * mx - (ax + bx) / 2},${2 * my - (ay + by) / 2} ${bx},${by}`, fill: 'none', stroke: c, 'stroke-width': 3.4, 'stroke-linecap': 'round', 'marker-end': markO(sv, c), 'data-k': 'sa:' + i }, sv); };
+      el('path', { d: `M${ax},${ay} Q${2 * mx - (ax + bx) / 2},${2 * my - (ay + by) / 2} ${bx},${by}`, fill: 'none', stroke: c, 'stroke-width': 1.8, 'stroke-linecap': 'round', 'marker-end': markO(sv, c), 'data-k': 'sa:' + i }, sv); };
     L.forEach((it, i) => { const st = stState(i, cur), id = it.id || i, [x, y] = pos[i], c = col(it.color, i), g = el('g', { 'data-k': 'st:' + id }, sv);
       const ls = wrap(it.label, FS, bw - 70).slice(0, 2), h = bh + (ls.length - 1) * 27, x0 = x - bw / 2;
-      el('rect', { x: x0, y: y - h / 2, width: bw, height: h, rx: 32, fill: st === 'now' ? ACC : st === 'done' ? soft(ACC, .14) : soft(c, .15) }, g);
-      el('circle', { cx: x0 + 32, cy: y, r: 19, fill: st === 'now' ? '#fff' : st === 'done' ? soft(ACC, .3) : c }, g);
-      txt(g, st === 'done' ? '✓' : i + 1, x0 + 32, y + 1, { size: 19, weight: 800, base: 'central', fill: st === 'now' || st === 'done' ? ACC : '#fff' });
-      ls.forEach((s, j) => txt(g, s, x0 + 60 + (bw - 74) / 2, y + 8 + (j - (ls.length - 1) / 2) * 27, { size: FS, weight: st === 'now' ? 800 : 700, fill: st === 'now' ? '#fff' : INK }));
+      plate(g, x0, y - h / 2, bw, h, 32, st, cur >= 0 ? null : c);
+      txt(g, st === 'done' ? '✓' : i + 1, x0 + 33, y + 1, { size: 21, weight: 600, base: 'central', fill: st === 'now' || st === 'done' ? ACC : cur >= 0 ? DONE_T : c });
+      ls.forEach((s, j) => txt(g, s, x0 + 54 + (bw - 74) / 2, y + 8 + (j - (ls.length - 1) / 2) * 27, { size: FS, weight: st === 'now' ? 750 : 600, fill: st === 'done' ? DONE_T : INK }));
       if (it.note) { const out = Math.sign(Math.round(Math.cos(pos[i][2]) * 1e6)) || 0, nx = out ? x + out * (bw / 2 + 14) : x, ny = out ? y : y + (Math.sin(pos[i][2]) > 0 ? h / 2 + 28 : -h / 2 - 16); wrap(it.note, 18, 170).slice(0, 2).forEach((s, j) => txt(g, s, nx, ny + j * 23, { size: 18, fill: SUB, anchor: out > 0 ? 'start' : out < 0 ? 'end' : 'middle' })); }
       if (st === 'now') { const r0 = el('rect', { x: x0, y: y - h / 2, width: bw, height: h, rx: 32, fill: 'none', stroke: ACC, 'stroke-width': 3, opacity: 0 }, live(sv, 'st' + id)); el('animate', { attributeName: 'opacity', values: '.5;0', dur: '1.8s', repeatCount: 'indefinite' }, r0); el('animate', { attributeName: 'stroke-width', values: '2;16', dur: '1.8s', repeatCount: 'indefinite' }, r0); } arc(i); });
-    const ctr = p.center || p.title; if (ctr) wrap(ctr, 28, rx * 1.1).slice(0, 2).forEach((s, j, a) => txt(sv, s, 0, 10 + (j - (a.length - 1) / 2) * 35, { size: 28, weight: 850, fill: INK, k: 'stc' + j }));
+    const ctr = p.center || p.title; if (ctr) wrap(ctr, 28, rx * 1.1).slice(0, 2).forEach((s, j, a) => txt(sv, s, 0, 10 + (j - (a.length - 1) / 2) * 35, { size: 28, weight: 700, fill: INK, k: 'stc' + j }));
     return sv;
   };
   const stepsTimeline = (p, L, cur) => {
@@ -133,22 +133,22 @@
     let cw = Math.max(160, Math.min(270, Math.max(...yr.map(o => Math.min(W(o.l, 22), 230))) + 30)); const tooWide = cw * n > AW() + 40;
     if (tooWide) {   /* 太多項：直的時間軸（左邊年份、右邊事件） */
       const yw = Math.max(...yr.map(o => W(o.y, 26))) + 24, gy = 88;
-      el('line', { x1: yw + 16, y1: -10, x2: yw + 16, y2: (n - 1) * gy + 10, stroke: '#e3e3ea', 'stroke-width': 8, 'stroke-linecap': 'round', 'data-k': 'tl:ax' }, sv);
+      el('line', { x1: yw + 16, y1: -10, x2: yw + 16, y2: (n - 1) * gy + 10, stroke: LINE, 'stroke-width': 1.6, 'stroke-linecap': 'round', 'data-k': 'tl:ax' }, sv);
       L.forEach((it, i) => { const st = stState(i, cur), id = it.id || i, y = i * gy, c = col(it.color, i), g = el('g', { 'data-k': 'st:' + id }, sv);
-        txt(g, yr[i].y, yw - 4, y + 9, { anchor: 'end', size: 26, weight: 850, fill: yc(st, c) });
-        el('circle', { cx: yw + 16, cy: y, r: st === 'now' ? 15 : 11, fill: some && st !== 'todo' ? ACC : some ? '#c9cad3' : c, stroke: '#fff', 'stroke-width': 4 }, g);
+        txt(g, yr[i].y, yw - 4, y + 9, { anchor: 'end', size: 25, weight: 700, fill: yc(st, c) });
+        el('circle', { cx: yw + 16, cy: y, r: st === 'now' ? 9 : 6.5, fill: some && st === 'todo' ? '#ffffff' : some ? ACC : c, stroke: some && st === 'todo' ? LINE : '#ffffff', 'stroke-width': some && st === 'todo' ? 1.6 : 3 }, g);
         txt(g, yr[i].l, yw + 46, it.note ? y - 1 : y + 8, { anchor: 'start', size: 24, weight: st === 'now' ? 800 : 700, fill: st === 'done' ? DONE_T : INK });
         if (it.note) txt(g, it.note, yw + 46, y + 27, { anchor: 'start', size: 19, fill: SUB });
         if (st === 'now') pulse(live(sv, 'st' + id), yw + 16, y, 15); });
       return sv; }
-    el('line', { x1: -10, y1: 0, x2: n * cw + 10, y2: 0, stroke: '#e3e3ea', 'stroke-width': 8, 'stroke-linecap': 'round', 'data-k': 'tl:ax' }, sv);
-    if (some) el('line', { x1: -10, y1: 0, x2: (Math.min(cur, n - 1) + .5) * cw, y2: 0, stroke: ACC, 'stroke-width': 8, 'stroke-linecap': 'round', 'data-k': 'tl:pg' }, sv);
+    el('line', { x1: -10, y1: 0, x2: n * cw + 10, y2: 0, stroke: LINE, 'stroke-width': 1.6, 'stroke-linecap': 'round', 'data-k': 'tl:ax' }, sv);
+    if (some) el('line', { x1: -10, y1: 0, x2: (Math.min(cur, n - 1) + .5) * cw, y2: 0, stroke: ACC, 'stroke-width': 2.4, 'stroke-linecap': 'round', 'data-k': 'tl:pg' }, sv);
     L.forEach((it, i) => { const st = stState(i, cur), id = it.id || i, x = i * cw + cw / 2, up = i % 2 === 0, c = col(it.color, i), g = el('g', { 'data-k': 'st:' + id }, sv);
-      el('circle', { cx: x, cy: 0, r: st === 'now' ? 15 : 11, fill: some && st !== 'todo' ? ACC : some ? '#c9cad3' : c, stroke: '#fff', 'stroke-width': 4 }, g);
-      el('line', { x1: x, y1: up ? -20 : 20, x2: x, y2: up ? -38 : 38, stroke: LINE, 'stroke-width': 2.5, 'stroke-linecap': 'round' }, g);
+      el('circle', { cx: x, cy: 0, r: st === 'now' ? 9 : 6.5, fill: some && st === 'todo' ? '#ffffff' : some ? ACC : c, stroke: some && st === 'todo' ? LINE : '#ffffff', 'stroke-width': some && st === 'todo' ? 1.6 : 3 }, g);
+      el('line', { x1: x, y1: up ? -20 : 20, x2: x, y2: up ? -38 : 38, stroke: LINE, 'stroke-width': 1.4, 'stroke-linecap': 'round' }, g);
       const ls = wrap(yr[i].l, 22, cw - 14).slice(0, 3), nt = it.note ? wrap(it.note, 18, cw - 14).slice(0, 2) : [];
       const yY = up ? -52 - ls.length * 28 - nt.length * 24 - 4 : 70;
-      txt(g, yr[i].y, x, yY, { size: 28, weight: 850, fill: yc(st, c) });
+      txt(g, yr[i].y, x, yY, { size: 27, weight: 700, fill: yc(st, c) });
       ls.forEach((s, j) => txt(g, s, x, yY + 31 + j * 28, { size: 22, weight: st === 'now' ? 800 : 600, fill: st === 'done' ? DONE_T : INK }));
       nt.forEach((s, j) => txt(g, s, x, yY + 29 + ls.length * 28 + j * 24, { size: 18, fill: SUB }));
       if (st === 'now') pulse(live(sv, 'st' + id), x, 0, 15); });
@@ -157,19 +157,18 @@
   /* 蛇形：步驟多（6～12 步）時一排放不下、直的又太長 → 兩三排來回走，排尾用 U 形箭頭轉到下一排（像跑道），一眼看出先後 */
   const stepsSnake = (p, L, cur) => {
     const n = L.length; if (n < 3 || n > 12) return null;
-    const gap = 46, cols = AW() >= 900 ? (n <= 6 ? 3 : 4) : 2, rows = Math.ceil(n / cols), cw = Math.max(140, Math.min(230, (AW() * .8 - gap * (cols - 1)) / cols));   /* 旁邊可能有縮到角落的圖（右側約佔兩成多）：只用約七成寬 */
+    const gap = 46, cols = AW() >= 900 ? (n <= 6 ? 3 : 4) : 2, rows = Math.ceil(n / cols), cw = Math.max(130, Math.min(230, (AW() * .8 - gap * (cols - 1)) / cols, Math.max(...L.map(it => W(it.label, 23))) + 84));   /* 旁邊可能有縮到角落的圖（右側約佔兩成多）：只用約七成寬 */
     const ls = L.map(it => wrap(it.label, 23, cw - 66).slice(0, 2)), bh = Math.max(...ls.map(l => l.length)) > 1 ? 88 : 68, rg = 42;
     const sv = el('svg', {}), pos = L.map((_, i) => { const r = Math.floor(i / cols), k = i % cols, c = r % 2 ? cols - 1 - k : k; return [c * (cw + gap), r * (bh + rg), r]; });
     const arrow = i => { const [x0, y0, r0] = pos[i], [x1, y1, r1] = pos[i + 1], st = stState(i + 1, cur), c = st === 'todo' ? LINE : ACC; let d;
       if (r0 === r1) { const rt = x1 > x0; d = rt ? `M${x0 + cw + 6},${y0 + bh / 2} H${x1 - 8}` : `M${x0 - 6},${y0 + bh / 2} H${x1 + cw + 8}`; }
       else { const right = r0 % 2 === 0, ex = right ? x0 + cw : x0, bx = right ? ex + gap * .55 : ex - gap * .55; d = `M${ex + (right ? 6 : -6)},${y0 + bh / 2} C${bx},${y0 + bh / 2} ${bx},${y1 + bh / 2} ${right ? x1 + cw + 8 : x1 - 8},${y1 + bh / 2}`; }
-      el('path', { d, fill: 'none', stroke: c, 'stroke-width': 3, 'stroke-linecap': 'round', 'marker-end': markO(sv, c), 'data-k': 'stA' + i }, sv); };   /* 箭頭跟在前一步後面才畫：一步、箭頭、下一步（以前箭頭全部先出來，空等方塊） */
+      el('path', { d, fill: 'none', stroke: c, 'stroke-width': 1.7, 'stroke-linecap': 'round', 'marker-end': markO(sv, c), 'data-k': 'stA' + i }, sv); };   /* 箭頭跟在前一步後面才畫：一步、箭頭、下一步（以前箭頭全部先出來，空等方塊） */
     L.forEach((it, i) => { const st = stState(i, cur), id = it.id || i, [x, y] = pos[i], c = col(it.color, Math.floor(i / cols)), g = el('g', { 'data-k': 'st:' + id }, sv);
-      el('rect', { x, y, width: cw, height: bh, rx: bh / 2, fill: st === 'now' ? ACC : st === 'done' ? soft(ACC, .13) : cur >= 0 ? DONEF : soft(c, .13) }, g);
-      el('circle', { cx: x + 34, cy: y + bh / 2, r: 19, fill: st === 'now' ? '#fff' : st === 'done' ? soft(ACC, .3) : cur >= 0 ? '#dcdce3' : c }, g);
-      txt(g, st === 'done' ? '✓' : i + 1, x + 34, y + bh / 2 + 1, { size: 19, weight: 800, base: 'central', fill: st === 'now' || st === 'done' ? ACC : cur >= 0 ? '#6b6b75' : '#fff' });
-      ls[i].forEach((t, j) => txt(g, t, x + 63, y + bh / 2 + 8 + (j - (ls[i].length - 1) / 2) * 27, { anchor: 'start', size: 23, weight: st === 'now' ? 800 : 700, fill: st === 'now' ? '#fff' : st === 'done' ? DONE_T : INK }));
-      if (st === 'now') { const lv = live(sv, 'st' + id), r0 = el('rect', { x, y, width: cw, height: bh, rx: bh / 2, fill: 'none', stroke: ACC, 'stroke-width': 3, opacity: 0 }, lv); el('animate', { attributeName: 'opacity', values: '.6;0', dur: '1.8s', repeatCount: 'indefinite' }, r0); el('animate', { attributeName: 'stroke-width', values: '2;12', dur: '1.8s', repeatCount: 'indefinite' }, r0); } if (i + 1 < n) arrow(i); });
+      plate(g, x, y, cw, bh, 14, st, null);
+      txt(g, st === 'done' ? '✓' : i + 1, x + 34, y + bh / 2 + 1, { size: 21, weight: 600, base: 'central', fill: st === 'now' || st === 'done' ? ACC : SUB });
+      ls[i].forEach((t, j) => txt(g, t, x + 63, y + bh / 2 + 8 + (j - (ls[i].length - 1) / 2) * 27, { anchor: 'start', size: 23, weight: st === 'now' ? 750 : 600, fill: st === 'done' ? DONE_T : INK }));
+      if (st === 'now') { const lv = live(sv, 'st' + id), r0 = el('rect', { x, y, width: cw, height: bh, rx: 14, fill: 'none', stroke: ACC, 'stroke-width': 2, opacity: 0 }, lv); el('animate', { attributeName: 'opacity', values: '.6;0', dur: '1.8s', repeatCount: 'indefinite' }, r0); el('animate', { attributeName: 'stroke-width', values: '2;12', dur: '1.8s', repeatCount: 'indefinite' }, r0); } if (i + 1 < n) arrow(i); });
     if (p.title) txt(sv, p.title, 0, -22, { anchor: 'start', size: 20, fill: SUB, k: 'stt' });
     return sv;
   };
@@ -190,12 +189,12 @@
     const sv = el('svg', {}), term = String(p.term || p.title || ''), c = col(p.color, 1), FS = W(term, 64) > Math.min(AW(), 720) - 40 ? 46 : 64, Wd = Math.max(300, Math.min(700, AW() - 10, Math.max(W(term, FS) + 12, W(p.en, 24) + 12, Math.min(W(p.def, 28), 600) + 12, ...arr(p.points).map(x => W(x, 23) + 8), Math.min(W(p.eg || '', 21) + 44, 560))));
     const g = el('g', {}, sv), m = 0; let y = 0;
     el('rect', { x: 0, y: 0, width: Wd, height: 1, fill: 'none', 'data-k': 'cdw' }, g);   /* 只撐寬度，不畫框：面板本身就是卡片 */
-    el('rect', { x: 2, y: 14, width: 60, height: 7, rx: 3.5, fill: c, 'data-k': 'cdbar' }, g);
-    y = 34 + FS; txt(g, term, m, y, { anchor: 'start', size: FS, weight: 850, k: 'cdt', fill: INK });
+    el('rect', { x: 2, y: 16, width: 44, height: 3, rx: 1.5, fill: c, 'data-k': 'cdbar' }, g);
+    y = 34 + FS; txt(g, term, m, y, { anchor: 'start', size: FS, weight: 750, k: 'cdt', fill: INK });
     if (p.en) { y += 38; txt(g, p.en, 2, y, { anchor: 'start', size: 24, fill: c, weight: 600, k: 'cde' }); }
     y += 22; wrap(p.def || '', 28, Wd).forEach((s, j) => { y += 41; txt(g, s, 2, y, { anchor: 'start', size: 28, fill: '#3a3a42', k: 'cdd' + j }); });
     if (arr(p.points).length) y += 8; arr(p.points).forEach((s, j) => { y += 37; txt(g, s, 2, y, { anchor: 'start', size: 23, fill: SUB, k: 'cdp' + j }); });
-    if (p.eg) { y += 26; const ls = wrap(p.eg, 21, Wd - 40); el('rect', { x: 0, y, width: Wd, height: ls.length * 31 + 26, rx: 16, fill: soft(c, .1), 'data-k': 'cdeg' }, g); ls.forEach((s, j) => txt(g, s, 20, y + 35 + j * 31, { anchor: 'start', size: 21, fill: '#45454d', k: 'cdg' + j })); y += ls.length * 31 + 26; }
+    if (p.eg) { y += 26; const ls = wrap(p.eg, 21, Wd - 40); el('rect', { x: 0, y, width: Wd, height: ls.length * 31 + 26, rx: 10, fill: '#fafafc', stroke: HAIR, 'stroke-width': 1.3, 'data-k': 'cdeg' }, g); ls.forEach((s, j) => txt(g, s, 20, y + 35 + j * 31, { anchor: 'start', size: 21, fill: '#45454d', k: 'cdg' + j })); y += ls.length * 31 + 26; }
     el('rect', { x: 0, y: y + 14, width: Wd, height: 1, fill: 'none' }, g);
     return sv; };
   const cardSplit = p => {
@@ -208,14 +207,14 @@
     arr(p.points).forEach((s, j) => { const ls = wrap(s, 23, rw - 76); ls.forEach((q, k) => { y += 36; rr.push(['p', q, y, j, k]); }); });
     if (p.eg) { y += 22; const ls = wrap(p.eg, 21, rw - 72); rr.push(['eg', ls, y]); y += ls.length * 31 + 24; }
     const H = Math.max(y + 20, 90 + tl.length * 50 + (p.en ? 30 : 0)), dy = Math.max(0, (H - 20 - y) / 2);
-    el('rect', { x: 0, y: 0, width: lw, height: H, rx: 24, fill: c, 'data-k': 'cdbar' }, g);
+    el('rect', { x: lw, y: 6, width: 2.4, height: H - 12, rx: 1.2, fill: c, 'data-k': 'cdbar' }, g);
     const ty0 = H / 2 - (tl.length - 1) * 25 - (p.en ? 14 : 0);
-    tl.forEach((s, j) => txt(g, s, lw / 2, ty0 + j * 50 + 14, { size: 40, weight: 850, fill: '#fff', k: 'cdt' + (j || '') }));
-    if (p.en) { const es = Math.min(20, 20 * (lw - 24) / Math.max(1, W(p.en, 20))); txt(g, p.en, lw / 2, ty0 + tl.length * 50 + 4, { size: es, fill: 'rgba(255,255,255,.88)', k: 'cde' }); }
+    tl.forEach((s, j) => txt(g, s, lw / 2, ty0 + j * 50 + 14, { size: 40, weight: 750, fill: INK, k: 'cdt' + (j || '') }));
+    if (p.en) { const es = Math.min(20, 20 * (lw - 24) / Math.max(1, W(p.en, 20))); txt(g, p.en, lw / 2, ty0 + tl.length * 50 + 4, { size: es, fill: c, weight: 600, k: 'cde' }); }
     rr.forEach(r => { const x = lw + 32, yy = r[2] + dy;
-      if (r[0] === 'd') txt(g, r[1], x, yy, { anchor: 'start', size: 26, weight: 700, k: 'cdd' + r[3] });
-      else if (r[0] === 'p') { if (!r[4]) el('circle', { cx: x + 6, cy: yy - 8, r: 5, fill: c }, g); txt(g, r[1], x + 26, yy, { anchor: 'start', size: 23, fill: '#3a3a42', k: 'cdp' + r[3] + (r[4] ? '_' + r[4] : '') }); }
-      else { el('rect', { x: x - 2, y: yy, width: rw - 36, height: r[1].length * 31 + 22, rx: 14, fill: soft(c, .1), 'data-k': 'cdeg' }, g); r[1].forEach((s, j) => txt(g, s, x + 16, yy + 33 + j * 31, { anchor: 'start', size: 21, fill: '#45454d', k: 'cdg' + j })); } });
+      if (r[0] === 'd') txt(g, r[1], x, yy, { anchor: 'start', size: 26, weight: 600, k: 'cdd' + r[3] });
+      else if (r[0] === 'p') { if (!r[4]) el('circle', { cx: x + 6, cy: yy - 8, r: 3.6, fill: c }, g); txt(g, r[1], x + 26, yy, { anchor: 'start', size: 23, fill: '#3a3a42', k: 'cdp' + r[3] + (r[4] ? '_' + r[4] : '') }); }
+      else { el('rect', { x: x - 2, y: yy, width: rw - 36, height: r[1].length * 31 + 22, rx: 10, fill: '#fafafc', stroke: HAIR, 'stroke-width': 1.3, 'data-k': 'cdeg' }, g); r[1].forEach((s, j) => txt(g, s, x + 16, yy + 33 + j * 31, { anchor: 'start', size: 21, fill: '#45454d', k: 'cdg' + j })); } });
     return sv; };
   /* 名句卡：名詞是一整句話（詩句、名言、定理的一句話敘述）時，用大引號＋置中的句子，下面才是解釋與出處 */
   const QPUNCT = /[，。；！？、「」『』,;!?]/;
@@ -233,39 +232,39 @@
     const qm = (x, y, f) => `M${x},${y + 30 * f} v${-14 * f} q0,${-22 * f} ${22 * f},${-26 * f} l${3 * f},${7 * f} q${-11 * f},${4 * f} ${-12 * f},${15 * f} h${12 * f} v${18 * f} z`;
     el('path', { d: qm(m - 30, 18, 1) + qm(m + 4, 18, 1), fill: qc, 'data-k': 'cdq0' }, g);
     const ls = qwrap(term, 42, Wd - 90); y = 62;
-    ls.forEach((t, j) => { y += 58; txt(g, t, m, y, { size: 42, weight: 850, fill: INK, k: 'cdt' + (j || '') }); });
+    ls.forEach((t, j) => { y += 58; txt(g, t, m, y, { size: 42, weight: 700, fill: INK, k: 'cdt' + (j || '') }); });
     if (src) { y += 46; txt(g, src, m, y, { size: 22, fill: c, weight: 700, k: 'cde' }); }
     const dl = wrap(p.def || '', 25, Wd - 80); if (dl.length) { y += 24; dl.forEach((t, j) => { y += 37; txt(g, t, m, y, { size: 25, fill: '#45454d', k: 'cdd' + j }); }); }
     arr(p.points).forEach((t, j) => { y += 35; txt(g, t, m, y, { size: 22, fill: SUB, k: 'cdp' + j }); });
-    if (p.eg) { y += 24; const e2 = wrap(p.eg, 21, Wd - 110); el('rect', { x: 30, y, width: Wd - 60, height: e2.length * 31 + 24, rx: 16, fill: soft(c, .1), 'data-k': 'cdeg' }, g); e2.forEach((t, j) => txt(g, t, m, y + 34 + j * 31, { size: 21, fill: '#45454d', k: 'cdg' + j })); y += e2.length * 31 + 24; }
+    if (p.eg) { y += 24; const e2 = wrap(p.eg, 21, Wd - 110); el('rect', { x: 30, y, width: Wd - 60, height: e2.length * 31 + 24, rx: 10, fill: '#fafafc', stroke: HAIR, 'stroke-width': 1.3, 'data-k': 'cdeg' }, g); e2.forEach((t, j) => txt(g, t, m, y + 34 + j * 31, { size: 21, fill: '#45454d', k: 'cdg' + j })); y += e2.length * 31 + 24; }
     el('rect', { x: 0, y: y + 14, width: Wd, height: 1, fill: 'none' }, g);
     return sv; };
   const cardTiles = p => {
     const sv = el('svg', {}), term = String(p.term || p.title || ''), c = col(p.color, 1), P = arr(p.points), n = P.length, cols = n <= 3 ? n : n === 4 ? 2 : 3, gap = 16;
     const tw = Math.max(170, Math.min(290, (Math.min(AW(), 900) - gap * (cols - 1)) / cols)), Wd = cols * tw + gap * (cols - 1);
-    let y = 46; txt(sv, term, 0, y, { anchor: 'start', size: 46, weight: 850, k: 'cdt' });
+    let y = 46; txt(sv, term, 0, y, { anchor: 'start', size: 46, weight: 750, k: 'cdt' });
     if (p.en) txt(sv, p.en, W(term, 46) + 18, y, { anchor: 'start', size: 23, fill: c, weight: 600, k: 'cde' });
     y += 4; wrap(p.def || '', 25, Wd).forEach((s, j) => { y += 37; txt(sv, s, 0, y, { anchor: 'start', size: 25, fill: '#45454d', k: 'cdd' + j }); }); y += 24;
     const ls = P.map(s => wrap(s, 23, tw - 44)), rows = Math.ceil(n / cols);
     for (let r = 0; r < rows; r++) { const hh = Math.max(...ls.slice(r * cols, r * cols + cols).map(l => l.length)) * 31 + 74;
       for (let k = r * cols; k < Math.min(n, r * cols + cols); k++) { const x = (k % cols) * (tw + gap), cc = col(null, k), g = el('g', { 'data-k': 'cdp' + k }, sv);
-        el('rect', { x, y, width: tw, height: hh, rx: 22, fill: soft(cc, .11) }, g);
-        txt(g, k + 1, x + 22, y + 42, { anchor: 'start', size: 28, weight: 850, fill: cc });
-        ls[k].forEach((s, j) => txt(g, s, x + 22, y + 80 + j * 31, { anchor: 'start', size: 23, weight: 700 })); }
+        plate(g, x, y, tw, hh, 14, '', null);
+        txt(g, k + 1, x + 22, y + 42, { anchor: 'start', size: 25, weight: 600, fill: cc });
+        ls[k].forEach((s, j) => txt(g, s, x + 22, y + 80 + j * 31, { anchor: 'start', size: 23, weight: 600 })); }
       y += hh + gap; }
-    if (p.eg) { const e2 = wrap(p.eg, 21, Wd - 36); el('rect', { x: 0, y, width: Wd, height: e2.length * 31 + 24, rx: 16, fill: '#f4f4f7', 'data-k': 'cdeg' }, sv); e2.forEach((s, j) => txt(sv, s, 18, y + 33 + j * 31, { anchor: 'start', size: 21, fill: '#45454d', k: 'cdg' + j })); }
+    if (p.eg) { const e2 = wrap(p.eg, 21, Wd - 36); el('rect', { x: 0, y, width: Wd, height: e2.length * 31 + 24, rx: 10, fill: '#fafafc', stroke: HAIR, 'stroke-width': 1.3, 'data-k': 'cdeg' }, sv); e2.forEach((s, j) => txt(sv, s, 18, y + 33 + j * 31, { anchor: 'start', size: 21, fill: '#45454d', k: 'cdg' + j })); }
     return sv; };
   /* 一般名詞卡：名詞、解釋、要點、例子由上到下，靠字級分層次，不靠框線 */
   const cardPlain = p => {
     const sv = el('svg', {}), term = String(p.term || p.title || ''), c = col(p.color, 1), wide = Math.min(660, AW() - 10), enIn = p.en && W(term, 48) + W(p.en, 23) + 20 <= wide;
     const Wd = Math.max(360, Math.min(wide, Math.max(W(term, 48) + (enIn ? W(p.en, 23) + 20 : 0), Math.min(W(p.def, 26), 600), ...arr(p.points).map(x => W(x, 23) + 30), Math.min(W(p.eg || '', 21) + 44, 560)) + 10)), g = el('g', {}, sv); let y = 46;
-    txt(g, term, 0, y, { anchor: 'start', size: 48, weight: 850, k: 'cdt' });
+    txt(g, term, 0, y, { anchor: 'start', size: 48, weight: 750, k: 'cdt' });
     if (p.en) { if (enIn) txt(g, p.en, W(term, 48) + 18, y, { anchor: 'start', size: 23, weight: 600, fill: c, k: 'cde' }); else { y += 34; txt(g, p.en, 0, y, { anchor: 'start', size: 23, weight: 600, fill: c, k: 'cde' }); } }
     y += 14; wrap(p.def || '', 26, Wd).forEach((s, j) => { y += 38; txt(g, s, 0, y, { anchor: 'start', size: 26, fill: '#3a3a42', k: 'cdd' + j }); });
-    if (arr(p.points).length) y += 12; arr(p.points).forEach((s, j) => { const l = wrap(s, 23, Wd - 28); l.forEach((q, k) => { y += 37; if (!k) el('circle', { cx: 6, cy: y - 8, r: 5, fill: c }, g); txt(g, q, 26, y, { anchor: 'start', size: 23, k: 'cdp' + j + (k ? '_' + k : '') }); }); });
-    if (p.eg) { y += 24; const ls = wrap(p.eg, 21, Wd - 40); el('rect', { x: 0, y, width: Wd, height: ls.length * 31 + 26, rx: 16, fill: soft(c, .1), 'data-k': 'cdeg' }, g); ls.forEach((s, j) => txt(g, s, 20, y + 35 + j * 31, { anchor: 'start', size: 21, fill: '#45454d', k: 'cdg' + j })); }
+    if (arr(p.points).length) y += 12; arr(p.points).forEach((s, j) => { const l = wrap(s, 23, Wd - 28); l.forEach((q, k) => { y += 37; if (!k) el('circle', { cx: 6, cy: y - 8, r: 3.6, fill: c }, g); txt(g, q, 26, y, { anchor: 'start', size: 23, k: 'cdp' + j + (k ? '_' + k : '') }); }); });
+    if (p.eg) { y += 24; const ls = wrap(p.eg, 21, Wd - 40); el('rect', { x: 0, y, width: Wd, height: ls.length * 31 + 26, rx: 10, fill: '#fafafc', stroke: HAIR, 'stroke-width': 1.3, 'data-k': 'cdeg' }, g); ls.forEach((s, j) => txt(g, s, 20, y + 35 + j * 31, { anchor: 'start', size: 21, fill: '#45454d', k: 'cdg' + j })); }
     return sv; };
-  { const f0 = R.card; R.card = async p => { p = G.normP('card', p || {}) || {}; const s = keep('card', p, String(p.term || p.title || ''), () => pickCard(p));
+  { const f0 = R.card; R.card = async p => { p = G.normP('card', p || {}) || {}; if (p.en && String(p.en).trim().toLowerCase() === String(p.term || p.title || '').trim().toLowerCase()) p = { ...p, en: null }; const s = keep('card', p, String(p.term || p.title || ''), () => pickCard(p));
       try { if (s === 'quote') return cardQuote(p); if (s === 'hero') return cardHero(p); if (s === 'split') return cardSplit(p); if (s === 'tiles') return cardTiles(p); if (auto()) return cardPlain(p); } catch (e) { console.warn('card style', s, e); }
       return f0(p); }; }
 
@@ -287,19 +286,19 @@
     const rh = [...Array(n)].map((_, r) => Math.max(1, ...L.map(x => (x[r] || ['']).length)) * 31 + 27); let y = HH; const ys = rh.map(h => { const a = y; y += h; return a; });
     const clear = C.some(c => PRO_RE.test(c.title || '') || CON_RE.test(c.title || '')), isP = c => clear ? PRO_RE.test(c.title || '') && !CON_RE.test(c.title || '') : C.indexOf(c) === 0;   /* 標題看不出好壞（要做／不要做）：第一欄是好的 */
     C.forEach((c, i) => { const x = rl + i * (cw + gap), cc = mode === 'pros' ? (isP(c) ? '#2e9d55' : '#d1453b') : col(c.color, i), id = c.id || c.title || i;
-      el('rect', { x, y: 0, width: cw, height: y + 12, rx: 26, fill: soft(cc, .1), 'data-k': 'cmb:' + id }, sv);
+      el('rect', { x, y: 0, width: cw, height: y + 12, rx: 14, fill: soft(cc, .035), stroke: soft(cc, .4), 'stroke-width': 1.3, 'data-k': 'cmb:' + id }, sv);
       const ts = Math.min(30, 30 * (cw - 40) / Math.max(1, W(c.title, 30)));
-      txt(sv, c.title || '', x + 28, 52, { size: ts, weight: 850, fill: cc, anchor: 'start', k: 'cmt:' + id });
+      txt(sv, c.title || '', x + 28, 52, { size: ts, weight: 700, fill: cc, anchor: 'start', k: 'cmt:' + id });
       L[i].forEach((ls, r) => { const hot = hl.includes(i + ':' + r) || hl.includes(String(r)), g = el('g', { 'data-k': 'cmi:' + id + ':' + r }, sv), yy = ys[r];
-        if (r || true) el('line', { x1: x + 28, x2: x + cw - 28, y1: yy, y2: yy, stroke: soft(cc, .28), 'stroke-width': 1.5 }, g);
-        if (hot) el('rect', { x: x + 12, y: yy + 5, width: cw - 24, height: rh[r] - 10, rx: 14, fill: soft(ACC, .24) }, g);
+        if (r || true) el('line', { x1: x + 28, x2: x + cw - 28, y1: yy, y2: yy, stroke: r ? '#e9eaef' : soft(cc, .4), 'stroke-width': 1.2 }, g);
+        if (hot) el('rect', { x: x + 12, y: yy + 5, width: cw - 24, height: rh[r] - 10, rx: 9, fill: soft(ACC, .13) }, g);
         const cy = yy + rh[r] / 2, x0 = x + 28;
-        if (mode === 'pros') { el('circle', { cx: x0 + 14, cy, r: 14, fill: cc }, g); el('path', { d: isP(c) ? `M${x0 + 8},${cy + .5} l4.5,4.5 l8,-9` : `M${x0 + 9},${cy - 5} l10,10 m0,-10 l-10,10`, fill: 'none', stroke: '#fff', 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g); }
+        if (mode === 'pros') { el('circle', { cx: x0 + 14, cy, r: 13, fill: 'none', stroke: cc, 'stroke-width': 1.6 }, g); el('path', { d: isP(c) ? `M${x0 + 8},${cy + .5} l4.5,4.5 l8,-9` : `M${x0 + 9},${cy - 5} l10,10 m0,-10 l-10,10`, fill: 'none', stroke: cc, 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g); }
         else if (/^\d+\. /.test(ls[0] || '')) { txt(g, ls[0].match(/^\d+/)[0], x0 + 5, cy + 1, { size: 21, weight: 850, fill: cc, base: 'central' }); ls = [ls[0].replace(/^\d+\. /, ''), ...ls.slice(1)]; }   /* 只有真的有順序的才寫號碼；對照的項目沒有先後，編號會讓人以為有 */
-        else el('circle', { cx: x0 + 5, cy, r: 5, fill: cc }, g);
+        else el('circle', { cx: x0 + 5, cy, r: 3.6, fill: cc }, g);
         ls.forEach((s, j) => txt(g, s, x0 + ic - (mode ? 0 : 4), cy + 8 + (j - (ls.length - 1) / 2) * 31, { anchor: 'start', size: 23, weight: hot ? 800 : 500 })); }); });
     rows.forEach((r, i) => { const l = wrap(r, 21, rl - 18); l.forEach((s, j) => txt(sv, s, rl - 20, ys[i] + rh[i] / 2 + 7 + (j - (l.length - 1) / 2) * 27, { anchor: 'end', size: 21, fill: SUB, weight: 700, k: 'cmr:' + r + (j || '') })); });
-    if (mode === 'versus') { const x = rl + cw + gap / 2; el('circle', { cx: x, cy: 41, r: 27, fill: '#fff', 'data-k': 'cmvs' }, sv); txt(sv, 'VS', x, 42, { size: 20, weight: 900, fill: INK, base: 'central', k: 'cmvst' }); }
+    if (mode === 'versus') { const x = rl + cw + gap / 2; el('circle', { cx: x, cy: 41, r: 21, fill: '#ffffff', stroke: HAIR, 'stroke-width': 1.3, 'data-k': 'cmvs' }, sv); txt(sv, 'vs', x, 41, { size: 18, weight: 600, fill: SUB, base: 'central', k: 'cmvst' }); }
     return sv; };
   const compareVersus = (p, C, pros) => compareCards(p, C, pros ? 'pros' : 'versus');
   { const f0 = R.compare; R.compare = async p => { p = G.normP('compare', p || {}) || {}; const C = items(p.cols || p.items || [p.left, p.right, p.third].filter(Boolean)); const s = keep('compare', p, String((C[0] || {}).title || ''), () => pickCompare(p, C));
@@ -317,8 +316,8 @@
     const sv = el('svg', {}), unit = p.unit ? String(p.unit) : '', hl = new Set(arr(p.hl).map(Number)), lw0 = Math.max(60, ...L.map(it => W(it.label, 22))) + 20, mx = Math.max(...vals), d = 34, gy = 58, half = p._ar >= 3 ? Math.ceil(L.length / 2) : L.length, cwd = lw0 + mx * (d + 8) + 72;   /* 又寬又矮的框：排成左右兩欄 */
     L.forEach((it, i) => { const y = i % half * gy, lw = lw0 + Math.floor(i / half) * cwd, c = col(it.color, i), id = it.id || it.label, hot = hl.has(i), dim = hl.size && !hot;
       txt(sv, it.label, lw - 18, y + 1, { anchor: 'end', base: 'central', size: 22, weight: hot ? 800 : 600, k: 'bl:' + id });
-      for (let k = 0; k < vals[i]; k++) el('rect', { x: lw + k * (d + 8), y: y - d / 2, width: d, height: d, rx: 9, fill: dim ? soft(c, .4) : c, 'data-k': 'bi:' + id + ':' + k }, sv);
-      for (let k = vals[i]; k < mx; k++) el('rect', { x: lw + k * (d + 8) + 2, y: y - d / 2 + 2, width: d - 4, height: d - 4, rx: 8, fill: 'none', stroke: '#dcdce2', 'stroke-width': 1.5, 'stroke-dasharray': '4 4' }, sv);
+      for (let k = 0; k < vals[i]; k++) el('rect', { x: lw + k * (d + 8), y: y - d / 2, width: d, height: d, rx: 5, fill: dim ? soft(c, .4) : c, 'data-k': 'bi:' + id + ':' + k }, sv);
+      for (let k = vals[i]; k < mx; k++) el('rect', { x: lw + k * (d + 8) + 2, y: y - d / 2 + 2, width: d - 4, height: d - 4, rx: 4, fill: 'none', stroke: HAIR, 'stroke-width': 1.3 }, sv);
       txt(sv, fmt(vals[i]) + unit, lw + mx * (d + 8) + 10, y + 1, { anchor: 'start', base: 'central', size: 21, weight: 700, fill: hot ? ACC : SUB, k: 'bv:' + id }); });
     G.barTitle(sv, p.title, 0, half < L.length ? 2 * cwd - 40 : cwd - 40, -40);
     return sv; };
@@ -329,13 +328,15 @@
     idx.forEach((i, r) => { const it = L[i], y = r % half * gy, G0 = sv0, sv = Math.floor(r / half) ? el('g', { transform: `translate(${cwd},0)` }, G0) : G0, v = vals[i], w = Math.max(4, v / mx * BW), c = rank ? (r === 0 ? '#d9a400' : r === 1 ? '#8a8a8a' : r === 2 ? '#b4743a' : col(it.color, 0)) : col(it.color, i), id = it.id || it.label, hot = hl.has(i), dim = hl.size && !hot;
       if (rank) { el('circle', { cx: 16, cy: y, r: 15, fill: r < 3 ? c : '#ececf0', 'data-k': 'brk:' + id }, sv); txt(sv, r + 1, 16, y + 1, { size: 16, weight: 800, base: 'central', fill: r < 3 ? '#fff' : SUB }); }
       txt(sv, it.label, lw - 16, y + 1, { anchor: 'end', base: 'central', size: 21, weight: hot ? 800 : 600, k: 'bl:' + id });
-      el('rect', { x: lw, y: y - (rank ? 9 : 3), width: w, height: rank ? 18 : 6, rx: rank ? 9 : 3, fill: dim ? soft(c, .4) : rank ? c : soft(c, .65), 'data-k': 'b:' + id, 'data-grow': 'x' }, sv);
-      if (!rank) el('circle', { cx: lw + w, cy: y, r: 13, fill: dim ? soft(c, .45) : c, stroke: '#fff', 'stroke-width': 3, 'data-k': 'bd:' + id }, sv);
+      el('rect', { x: lw, y: y - (rank ? 7 : 2), width: w, height: rank ? 14 : 4, rx: rank ? 4 : 2, fill: dim ? soft(c, .4) : rank ? c : soft(c, .65), 'data-k': 'b:' + id, 'data-grow': 'x' }, sv);
+      if (!rank) el('circle', { cx: lw + w, cy: y, r: 9, fill: dim ? soft(c, .45) : c, stroke: '#ffffff', 'stroke-width': 2.5, 'data-k': 'bd:' + id }, sv);
       txt(sv, fmt(v) + unit, lw + w + (rank ? 12 : 22), y + 1, { anchor: 'start', base: 'central', size: 20, weight: 700, fill: hot ? ACC : SUB, k: 'bv:' + id }); });
     for (let k = 0; k < (half < L.length ? 2 : 1); k++) el('line', { x1: lw + k * cwd, y1: -22, x2: lw + k * cwd, y2: ((k ? L.length - half : half) - 1) * gy + 22, stroke: '#c9c9d0', 'stroke-width': 2 }, sv);
     G.barTitle(sv, p.title, 0, half < L.length ? 2 * cwd - 40 : cwd - 40, -44);
     return sv; };
-  { const f0 = R.bars; R.bars = async p => { p = G.normP('bars', p || {}) || {}; const L = items(p.items); if (!L.length) return f0(p); const vals = L.map(it => num(it.v != null ? it.v : it.value));
+  { const f0 = R.bars; R.bars = async p => { p = G.normP('bars', p || {}) || {};
+      /* 同一種量的長條用同一個顏色：每根各一色像積木，而且顏色沒有意思；老師自己指定顏色、或只有兩根要對照時照舊 */
+      { const I = items(p.items); if (auto() && I.length > 2 && I.every(it => it.color == null)) p = { ...p, items: I.map(it => ({ ...it, color: '藍' })) }; } const L = items(p.items); if (!L.length) return f0(p); const vals = L.map(it => num(it.v != null ? it.v : it.value));
       let q = p; if (/^(desc|asc|大到小|小到大)/.test(String(p.sort || ''))) { const o = L.map((it, i) => [it, vals[i]]).sort((a, b) => /asc|小到大/.test(p.sort) ? a[1] - b[1] : b[1] - a[1]); q = { ...p, items: o.map(x => x[0]), hl: arr(p.hl).map(h => o.findIndex(x => x[0] === L[+h])).filter(i => i >= 0) }; return R.bars({ ...q, sort: null }); }   /* sort：由大到小／由小到大排好再畫（排名一目了然） */
       const s = keep('bars', p, String(L[0].label), () => pickBars(p, L, vals));
       if ((s === 'lollipop' || s === 'rank') && vals.some(v => v < 0)) { const o = L.map((it, i) => [it, vals[i], i]); if (s === 'rank') o.sort((x, y) => y[1] - x[1]); return f0({ ...p, style: null, dir: 'h', items: o.map(x => x[0]), hl: arr(p.hl).map(h => o.findIndex(x => x[2] === +h)).filter(i => i >= 0) }); }   /* 這兩款沒有負的方向：以前 −3 和 −1.5 都縮成 0 附近的一點 */
@@ -385,10 +386,10 @@
       return d; }; }
 
   /* ================= table：表格（以前是黑色粗框、灰表頭，跟其他圖的風格不搭） ================= */
-  { const css = document.createElement('style'); css.textContent = 'table.sbt.s2.s2{border:0!important;border-radius:0;overflow:visible;font-size:23px;background:none}table.sbt.s2.s2 th{background:none!important;color:var(--tc);font-size:21px;font-weight:800;border-bottom:3px solid var(--tc)!important;padding:6px 22px 12px}table.sbt.s2.s2 th+th,table.sbt.s2.s2 td+td{border-left:0!important}' +
-      'table.sbt.s2.s2 td{background:none!important;border-top:1.5px solid #ececf1!important;padding:14px 22px;font-variant-numeric:tabular-nums}table.sbt.s2.s2 tr:nth-child(2) td{border-top:0!important}table.sbt.s2.s2.fc td:first-child,table.sbt.s2.s2.fc th:first-child{font-weight:800;text-align:left;padding-left:8px}table.sbt.s2.s2 td.num{text-align:right}' +
-      'table.sbt.s2.s2 td[data-hl]{background:#fde3d4!important;box-shadow:none!important;border-radius:12px;color:#b8451a;font-weight:800!important}' +
-      'table.sbt.s2.s2 .ok,table.sbt.s2.s2 .no,table.sbt.s2.s2 .mid{display:inline-block;min-width:32px;height:32px;line-height:32px;border-radius:16px;font-weight:800;color:#fff;font-size:19px;text-align:center}table.sbt.s2.s2 .ok{background:#2e9d55}table.sbt.s2.s2 .no{background:#d1453b}table.sbt.s2.s2 .mid{background:#d9a400}';
+  { const css = document.createElement('style'); css.textContent = 'table.sbt.s2.s2{border:0!important;border-radius:0;overflow:visible;font-size:23px;background:none}table.sbt.s2.s2 th{background:none!important;color:inherit;font-size:20px;font-weight:600;border-bottom:1.6px solid var(--tc)!important;padding:6px 22px 12px}table.sbt.s2.s2 th+th,table.sbt.s2.s2 td+td{border-left:0!important}' +
+      'table.sbt.s2.s2 td{background:none!important;border-top:1px solid #e6e7ec!important;padding:14px 22px;font-variant-numeric:tabular-nums}table.sbt.s2.s2 tr:nth-child(2) td{border-top:0!important}table.sbt.s2.s2.fc td:first-child,table.sbt.s2.s2.fc th:first-child{font-weight:650;text-align:left;padding-left:8px}table.sbt.s2.s2 td.num{text-align:right}' +
+      'table.sbt.s2.s2 td[data-hl]{background:#fdeee5!important;box-shadow:none!important;border-radius:8px;color:#b8451a;font-weight:700!important}' +
+      'table.sbt.s2.s2 .ok,table.sbt.s2.s2 .no,table.sbt.s2.s2 .mid{display:inline-block;min-width:32px;height:32px;line-height:32px;border-radius:16px;font-weight:700;font-size:19px;text-align:center;box-shadow:inset 0 0 0 1.5px currentColor}table.sbt.s2.s2 .ok{color:#2e9d55}table.sbt.s2.s2 .no{color:#d1453b}table.sbt.s2.s2 .mid{color:#b98a00}';
     document.head.appendChild(css); }
   /* hl 的寫法統一成 [[列, 欄]]：模型會寫 "1:1"、"1,2"、{r,c}、整列 2（以前 "1:1" 會讓整張表畫不出來） */
   const hlNorm = p => { if (p.hl == null) return p; const rows = arr(p.rows), out = []; (Array.isArray(p.hl) && p.hl.length === 2 && p.hl.every(x => typeof x === 'number') ? [p.hl] : arr(p.hl)).forEach(h => {
@@ -409,7 +410,7 @@
         const bars = []; for (let j = 0; j < nc && TR.length >= 3; j++) { const cs = TR.map(r => r.children[j]).filter(Boolean); if (cs.length !== TR.length || !cs.every(td => td.classList.contains('num'))) { cs.forEach(td => td.classList.remove('num')); continue; }   /* 同一欄有數字也有文字：全部對齊方式一致 */
           const v = cs.map(td => parseFloat(td.textContent.replace(/[,，\s]/g, '').replace(/^[+]/, '').replace('−', '-'))), mx = Math.max(...v); if (!v.every(x => isFinite(x) && x >= 0) || TR.some(r => /^(合計|總計|總和|小計|共計|加權平均|平均|total|sum|average|mean)$/i.test((r.children[0] || {}).textContent.trim()))   /* 有合計、平均列：一起比長短沒有意義 */ || !(mx > 0) || new Set(v).size < 2 || mx > 25 * Math.min(...v.filter(x => x > 0))) continue;   /* 差太多倍：小的只剩一個點，看起來像畫壞 */
           /* 編號、年份、1 2 3… 這種「不是量」的數字不畫長條，也不靠右 */ const hd = ((t.querySelectorAll('th')[j] || {}).textContent || ''); if (/\bid$|^id|編號|學號|序|代號|號碼|座號|年|日期|次數?序|第|角度|進位|^[xntk]$|時間|°/i.test(hd) || j === 0 && nc > 1 || cs.some(td => /^0\d/.test(td.textContent.trim())) || v.every((x, i) => x === v[0] + i) || v.every(x => x === 0 || x === 1)) {   /* 真值表的 0／1 也不是量：置中，1 用主色粗體 */ if (v.every(x => x === 0 || x === 1)) cs.forEach((td, i) => { if (v[i] === 1 && !td.dataset.hl) td.style.cssText += `;color:${c};font-weight:800`; }); cs.forEach(td => td.classList.remove('num')); continue; }
-          bars.push(() => cs.forEach((td, i) => { const w = v[i] ? Math.max(3, v[i] / mx * 100).toFixed(1) : 0; td.style.setProperty('background-image', `linear-gradient(90deg, ${soft(c, .75)} ${w}%, ${soft(c, .13)} ${w}%)`, 'important'); td.style.setProperty('background-size', 'calc(100% - 40px) 5px', 'important'); td.style.setProperty('background-position', '20px calc(100% - 5px)', 'important'); td.style.setProperty('background-repeat', 'no-repeat', 'important'); })); }
+          bars.push(() => cs.forEach((td, i) => { const w = v[i] ? Math.max(3, v[i] / mx * 100).toFixed(1) : 0; td.style.setProperty('background-image', `linear-gradient(90deg, ${soft(c, .75)} ${w}%, ${soft(c, .13)} ${w}%)`, 'important'); td.style.setProperty('background-size', 'calc(100% - 40px) 3px', 'important'); td.style.setProperty('background-position', '20px calc(100% - 5px)', 'important'); td.style.setProperty('background-repeat', 'no-repeat', 'important'); })); }
         /* 長條放在數字下面、細細一條（以前墊在數字後面，像畫錯的螢光筆）；三欄以上都是數字＝帳單、資料表，不是在比大小，就不畫 */ if (bars.length <= 2) bars.forEach(f => f()); } catch (e) { console.warn('table style', e); }
       return d; }; }
 
@@ -418,20 +419,20 @@
   const pickPie = (p, L) => { const s = STY(p); if (/waffle|grid|百格/.test(s)) return 'waffle'; if (/bar|stack|條/.test(s)) return 'bar100'; if (/pie|donut|圓/.test(s)) return null;
     if (!auto() || L.length < 2 || L.length > 5 || p.center) return null; return pickBy(L.map(it => it.label).join('|'), [null, 'waffle', 'bar100']); };
   const pieWaffle = (p, L, vals, tot) => {
-    const sv = el('svg', {}), hl = new Set(arr(p.hl).map(Number)), d = 26, g = 5;
+    const sv = el('svg', {}), hl = new Set(arr(p.hl).map(Number)), d = 23, g = 8;
     const cnt = vals.map(v => v / tot * 100), fl = cnt.map(Math.floor); let rest = 100 - fl.reduce((a, b) => a + b, 0); cnt.map((c, i) => [c - fl[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (rest > 0) { fl[i]++; rest--; } });
     /* 進場順序：每一類先出圖例、再一口氣鋪滿它的格子（以前 100 格一格一格出，要兩秒多，圖例最後才出來） */
     const lx = 10 * (d + g) + 30; let k = 0; fl.forEach((n, i) => { const it = L[i], c = col(it.color, i), dim = hl.size && !hl.has(i), id = it.id || it.label, y = 30 + i * 56;
-      el('rect', { x: lx, y: y - 16, width: 22, height: 22, rx: 6, fill: c, 'data-k': 'wl:' + id }, sv);
+      el('rect', { x: lx + 4, y: y - 14, width: 16, height: 16, rx: 4, fill: c, 'data-k': 'wl:' + id }, sv);
       txt(sv, it.label, lx + 34, y + 1, { anchor: 'start', size: 21, weight: hl.has(i) ? 800 : 600, k: 'pl:' + id });
       txt(sv, pct(vals[i] / tot), lx + 34, y + 27, { anchor: 'start', size: 19, weight: 700, fill: hl.has(i) ? ACC : SUB, k: 'pv:' + id });
-      const gg = el('g', { 'data-k': 'wf:' + id }, sv); for (let j = 0; j < n; j++, k++) { const r = Math.floor(k / 10), q = k % 10; el('rect', { x: q * (d + g), y: (9 - r) * (d + g), width: d, height: d, rx: 6, fill: dim ? soft(c, .4) : c }, gg); } });
+      const gg = el('g', { 'data-k': 'wf:' + id }, sv); for (let j = 0; j < n; j++, k++) { const r = Math.floor(k / 10), q = k % 10; el('rect', { x: q * (d + g), y: (9 - r) * (d + g), width: d, height: d, rx: 4, fill: dim ? soft(c, .4) : c }, gg); } });
     txt(sv, '一格 = 1%', 0, 10 * (d + g) + 22, { anchor: 'start', size: 16, fill: SUB, k: 'wfu' });
     return sv; };
   const pieBar = (p, L, vals, tot) => {
     const sv = el('svg', {}), hl = new Set(arr(p.hl).map(Number)), BW = Math.max(420, Math.min(760, AW() - 20)), H = 64; let x = 0;
     L.forEach((it, i) => { const f = vals[i] / tot, w = f * BW, c = col(it.color, i), id = it.id || it.label, dim = hl.size && !hl.has(i), up = i % 2 === 0;
-      el('rect', { x: x + (i ? 1.5 : 0), y: 0, width: Math.max(1, w - (i ? 1.5 : 0)), height: H, rx: 10, fill: dim ? soft(c, .45) : c, 'data-k': 'pb:' + id, 'data-grow': 'x' }, sv);
+      el('rect', { x: x + (i ? 1.5 : 0), y: 0, width: Math.max(1, w - (i ? 1.5 : 0)), height: H, rx: 4, fill: dim ? soft(c, .45) : c, 'data-k': 'pb:' + id, 'data-grow': 'x' }, sv);
       const cx = x + w / 2, inside = w > W(pct(f), 22) + 18;
       if (inside) txt(sv, pct(f), cx, H / 2 + 1, { size: 22, weight: 800, fill: '#fff', base: 'central', k: 'pv:' + id });
       const ly = up ? -18 : H + 34; el('line', { x1: cx, y1: up ? -4 : H + 4, x2: cx, y2: up ? -10 : H + 12, stroke: c, 'stroke-width': 2 }, sv);
@@ -456,7 +457,7 @@
     if (n <= 6 && L.filter(it => it.t != null && String(it.t).trim()).length >= n * .6 && (AW() - 20) / n >= 120) return pickBy(String(L[0].label), [null, 'ribbon']);
     return null; };
   const tlZig = (p, L, cur) => {
-    const n = L.length, cw = Math.max(220, Math.min(320, (AW() * .78 - 70) / 2)), sv = el('svg', {}); let y = 0; const rows = [];
+    const n = L.length, cw = Math.max(170, Math.min(320, (AW() * .78 - 70) / 2, Math.max(...L.map(it => Math.max(W(it.label, 21), Math.min(W(it.note || '', 17), 260)))) + 54)), sv = el('svg', {}); let y = 0; const rows = [];
     /* 卡片寬鬆排太高（事件多）：改精簡卡＝年份和事件同一行、補充一行，左右交錯每格只往下 40（同側兩張相隔 80，不會疊） */
     const full = L.map(it => { const ls = wrap(String(it.label || ''), 21, cw - 30).slice(0, 3), nt = it.note ? wrap(String(it.note), 17, cw - 30).slice(0, 2) : []; return { ls, nt, h: 22 + (it.t != null ? 30 : 0) + ls.length * 27 + nt.length * 23 + 8 }; });
     const tall = full.reduce((a, r, i) => a + (i < n - 1 ? Math.max(r.h * .62, 70) : r.h), 0) > 620;
@@ -464,12 +465,11 @@
       const head = (it.t != null ? it.t + '  ' : '') + String(it.label || ''), nt = it.note ? wrap(String(it.note), 17, cw - 30).slice(0, 1) : [];
       rows.push({ y, ls: [head], nt, h: nt.length ? 70 : 48, cmp: 1 }); y += 41; });
     const end = rows[n - 1].y + rows[n - 1].h;
-    el('line', { x1: 0, y1: -14, x2: 0, y2: end + 10, stroke: '#c7c7cf', 'stroke-width': 4, 'stroke-linecap': 'round', 'data-k': 'tl:ax' }, sv);
+    el('line', { x1: 0, y1: -14, x2: 0, y2: end + 10, stroke: LINE, 'stroke-width': 1.6, 'stroke-linecap': 'round', 'data-k': 'tl:ax' }, sv);
     L.forEach((it, i) => { const { y: y0, h, ls, nt, cmp } = rows[i], left = i % 2 === 0, c = i === cur ? ACC : col(it.color, i), id = tlId(it, i), g = el('g', { 'data-k': 'tl:' + id }, sv), cy = y0 + (cmp ? 24 : 26), bx = left ? -36 - cw : 36;
       el('line', { x1: left ? -12 : 12, y1: cy, x2: left ? -36 : 36, y2: cy, stroke: soft(c, .6), 'stroke-width': 2 }, g);
       el('circle', { cx: 0, cy, r: i === cur ? 11 : 8, fill: c, stroke: '#fff', 'stroke-width': 3 }, g);
       el('rect', { x: bx, y: y0, width: cw, height: h, rx: 14, fill: i === cur ? soft(ACC, .1) : '#fff', stroke: i === cur ? ACC : soft(c, .45), 'stroke-width': i === cur ? 2.4 : 1.5 }, g);
-      el('rect', { x: left ? bx + cw - 6 : bx, y: y0 + 10, width: 6, height: h - 20, rx: 3, fill: c }, g);
       const tx = bx + (left ? cw - 22 : 22), an = left ? 'end' : 'start';
       if (cmp) { const t0 = it.t != null ? String(it.t) : '', lb = String(it.label || ''), fs = W(ls[0], 20) > cw - 34 ? 17 : 20;
         if (t0) { txt(g, left ? lb : t0, left ? tx - W(t0 + '  ', fs) : tx, y0 + 31, { anchor: an, size: fs, weight: left ? (i === cur ? 800 : 600) : 800, fill: left ? INK : c }); txt(g, left ? t0 : lb, left ? tx : tx + W(t0 + '  ', fs), y0 + 31, { anchor: an, size: fs, weight: left ? 800 : (i === cur ? 800 : 600), fill: left ? c : INK }); }
@@ -486,20 +486,20 @@
     const n = L.length, sw = Math.max(120, Math.min(220, (AW() - 20) / n)), H = 46, sv = el('svg', {}), am = marker(sv, '#b5b5bd');
     el('line', { x1: n * sw + 4, y1: H / 2, x2: n * sw + 30, y2: H / 2, stroke: '#b5b5bd', 'stroke-width': 3, 'marker-end': am, 'data-k': 'tl:ax' }, sv);
     L.forEach((it, i) => { const c = col(it.color, i), id = tlId(it, i), x = i * sw, g = el('g', { 'data-k': 'tl:' + id }, sv), now = i === cur, dim = cur >= 0 && !now;
-      el('path', { d: `M${x + (i ? 0 : 10)},0 H${x + sw - 2} l12,${H / 2} l-12,${H / 2} H${x + (i ? 0 : 10)} ${i ? `l12,${-H / 2} z` : `a10,10 0 0 1 -10,-10 V10 a10,10 0 0 1 10,-10 z`}`, fill: dim ? soft(c, .45) : c }, g);
-      const tt = it.t != null ? String(it.t) : String(i + 1); txt(g, tt, x + sw / 2 + 6, H / 2 + 1, { size: W(tt, 21) > sw - 30 ? 17 : 21, weight: 800, fill: '#fff', base: 'central' });
+      el('path', { d: `M${x + (i ? 0 : 10)},0 H${x + sw - 2} l12,${H / 2} l-12,${H / 2} H${x + (i ? 0 : 10)} ${i ? `l12,${-H / 2} z` : `a10,10 0 0 1 -10,-10 V10 a10,10 0 0 1 10,-10 z`}`, fill: now ? soft(ACC, .12) : soft(c, dim ? .02 : .06), stroke: now ? ACC : soft(c, dim ? .35 : .55), 'stroke-width': now ? 1.9 : 1.3, 'stroke-linejoin': 'round' }, g);
+      const tt = it.t != null ? String(it.t) : String(i + 1); txt(g, tt, x + sw / 2 + 6, H / 2 + 1, { size: W(tt, 21) > sw - 30 ? 17 : 21, weight: 700, fill: now ? ACC : c, base: 'central' });
       const ls = wrap(String(it.label || ''), 20, sw - 18).slice(0, 3), nt = it.note ? wrap(String(it.note), 17, sw - 18).slice(0, 2) : [];
       el('line', { x1: x + sw / 2 + 6, y1: H + 4, x2: x + sw / 2 + 6, y2: H + 20, stroke: soft(c, .7), 'stroke-width': 2 }, g);
       ls.forEach((s2, j) => txt(g, s2, x + sw / 2 + 6, H + 46 + j * 26, { size: 20, weight: now ? 800 : 600, fill: now ? ACC : INK }));
       nt.forEach((s2, j) => txt(g, s2, x + sw / 2 + 6, H + 46 + ls.length * 26 + j * 22, { size: 17, fill: SUB }));
-      if (now) el('path', { d: `M${x + 14},${H + 10} H${x + sw - 2}`, stroke: ACC, 'stroke-width': 4, 'stroke-linecap': 'round' }, g); });
+ });
     if (p.title) txt(sv, p.title, 0, -22, { anchor: 'start', size: 20, fill: SUB, k: 'tlt' });
     return sv; };
   /* side：旁邊有大圖時用。一個事件一列，年份靠右對齊在線左邊、事件在右邊，窄欄裡字也夠大 */
   const tlSide = (p, L, cur) => {
     const sv = el('svg', {}), tw = Math.max(0, ...L.map(it => it.t != null ? W(String(it.t), 21) : 0)), lab = L.map(it => wrap(String(it.label || ''), 22, 210).slice(0, 3)); let y = 0; const ys = [];
     lab.forEach((ls, i) => { ys.push(y); y += ls.length * 27 + (L[i].note ? 24 : 0) + 22; });
-    el('line', { x1: 0, y1: -14, x2: 0, y2: y - 14, stroke: '#c7c7cf', 'stroke-width': 4, 'stroke-linecap': 'round', 'data-k': 'tl:ax' }, sv);
+    el('line', { x1: 0, y1: -14, x2: 0, y2: y - 14, stroke: LINE, 'stroke-width': 1.6, 'stroke-linecap': 'round', 'data-k': 'tl:ax' }, sv);
     L.forEach((it, i) => { const c = i === cur ? ACC : col(it.color, 0), id = tlId(it, i), g = el('g', { 'data-k': 'tl:' + id }, sv), y0 = ys[i];
       el('circle', { cx: 0, cy: y0 + 6, r: i === cur ? 10 : 7, fill: c, stroke: '#fff', 'stroke-width': 3 }, g);
       if (it.t != null) txt(g, it.t, -20, y0 + 13, { anchor: 'end', size: 21, weight: 800, fill: c });
@@ -529,16 +529,16 @@
     const R1 = small ? 150 : 190 + Math.max(0, m - 5) * 12, R2 = R1 + (small ? 120 : 150), rootL = wrap(lab(root), 24, 150).slice(0, 2), rr = Math.max(62, Math.min(84, Math.max(...rootL.map(s2 => W(s2, 24))) / 2 + 22));
     const HL = { hot: '#e0662b', ok: '#2e9d55', key: '#2f6fd6' };
     K.forEach((k, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / m, c = HL[k.hl] || col(k.n && k.n.color, i), cx = Math.cos(a) * R1, cy = Math.sin(a) * R1 * .78, kl = wrap(k.l, 21, 150).slice(0, 2), bw = Math.max(96, Math.min(170, Math.max(...kl.map(s2 => W(s2, 21))) + 30)), bh = 26 + kl.length * 25;
-      const e = el('g', { 'data-k': 'te:' + (root.id || 'r') + '>' + k.key }, sv); el('path', { d: `M${Math.cos(a) * rr * .9},${Math.sin(a) * rr * .9 * .78} Q${Math.cos(a) * R1 * .55 + Math.cos(a + 1.2) * 14},${Math.sin(a) * R1 * .55 * .78 + Math.sin(a + 1.2) * 14} ${cx},${cy}`, fill: 'none', stroke: c, 'stroke-width': 4, 'stroke-linecap': 'round', opacity: .75 }, e);
+      const e = el('g', { 'data-k': 'te:' + (root.id || 'r') + '>' + k.key }, sv); el('path', { d: `M${Math.cos(a) * rr * .9},${Math.sin(a) * rr * .9 * .78} Q${Math.cos(a) * R1 * .55 + Math.cos(a + 1.2) * 14},${Math.sin(a) * R1 * .55 * .78 + Math.sin(a + 1.2) * 14} ${cx},${cy}`, fill: 'none', stroke: c, 'stroke-width': 2, 'stroke-linecap': 'round', opacity: .6 }, e);
       const spread = Math.min(2 * Math.PI / m * .8, .34 * Math.max(1, k.kids.length - 1) + .001), kk = k.kids.length;
       k.kids.forEach((g, j) => { const b = a + (kk > 1 ? (j / (kk - 1) - .5) * spread : 0), gx = Math.cos(b) * R2, gy = Math.sin(b) * R2 * .78 + (kk > 3 ? (j % 2 ? 14 : -14) : 0), gl = wrap(g.l, 19, 150).slice(0, 2), right = Math.cos(b) > .25, lefty = Math.cos(b) < -.25, an = right ? 'start' : lefty ? 'end' : 'middle';
         const ge = el('g', { 'data-k': 'te:' + k.key + '>' + g.key }, sv); el('path', { d: `M${cx + Math.cos(b) * bw * .45},${cy + Math.sin(b) * bh * .5} L${gx - (right ? 8 : lefty ? -8 : 0)},${gy - (an === 'middle' ? (Math.sin(b) > 0 ? 18 : -10) : 0)}`, stroke: soft(c, .7), 'stroke-width': 2, fill: 'none' }, ge);
         const gn = el('g', { 'data-k': 'tn:' + g.key }, sv); el('circle', { cx: gx - (right ? 8 : lefty ? -8 : 0), cy: gy - (an === 'middle' ? (Math.sin(b) > 0 ? 18 : -10) : 0), r: 4.5, fill: c }, gn);
         gl.forEach((s2, q) => txt(gn, s2, gx + (right ? 2 : lefty ? -2 : 0), gy + 7 + (an === 'middle' && Math.sin(b) > 0 ? 6 : an === 'middle' ? -20 : 0) + (q - (gl.length - 1) / 2) * 24, { anchor: an, size: 19, weight: HL[g.hl] ? 800 : 500, fill: HL[g.hl] || INK })); });
-      const kn = el('g', { 'data-k': 'tn:' + k.key }, sv); el('rect', { x: cx - bw / 2, y: cy - bh / 2, width: bw, height: bh, rx: bh / 2, fill: soft(c, .14), stroke: c, 'stroke-width': HL[k.hl] ? 3 : 2 }, kn);
+      const kn = el('g', { 'data-k': 'tn:' + k.key }, sv); el('rect', { x: cx - bw / 2, y: cy - bh / 2, width: bw, height: bh, rx: bh / 2, fill: soft(c, .05), stroke: HL[k.hl] ? c : soft(c, .6), 'stroke-width': HL[k.hl] ? 2.2 : 1.4 }, kn);
       kl.forEach((s2, q) => txt(kn, s2, cx, cy + 8 + (q - (kl.length - 1) / 2) * 25, { size: 21, weight: 700, fill: INK })); });
-    const rn = el('g', { 'data-k': 'tn:' + (root.id || 'r') }, sv); el('circle', { cx: 0, cy: 0, r: rr, fill: ACC }, rn);
-    rootL.forEach((s2, q) => txt(rn, s2, 0, 9 + (q - (rootL.length - 1) / 2) * 28, { size: 24, weight: 800, fill: '#fff' }));
+    const rn = el('g', { 'data-k': 'tn:' + (root.id || 'r') }, sv); el('circle', { cx: 0, cy: 0, r: rr, fill: soft(ACC, .1), stroke: ACC, 'stroke-width': 1.9 }, rn);
+    rootL.forEach((s2, q) => txt(rn, s2, 0, 9 + (q - (rootL.length - 1) / 2) * 28, { size: 24, weight: 700, fill: INK }));
     return sv; };
   { const f0 = R.tree; if (f0) R.tree = async p => { p = p || {}; let root = p.root; if (root == null || typeof root !== 'object') root = { label: String(root == null ? (p.title || p.label || '') : root), children: p.children || p.items || [] };
       const s = keep('tree', p, String(root.label || root.t || root.text || root.name || ''), () => pickTree(p, root)); const nk = (root.children || []).filter(k => k != null).length; if (s === 'mind' && nk >= 2 && nk <= 10) { root = { ...root, children: root.children.filter(k => k != null).map(k => k && typeof k === 'object' && Array.isArray(k.children) ? { ...k, children: k.children.filter(g => g != null) } : k) }; try { return treeMind(p, root); } catch (e) { console.warn('tree mind', e); } }
