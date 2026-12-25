@@ -46,7 +46,7 @@ GLOW = '<script id="ntLineGlow">\n%s\n</script>' % R('app/line-glow.js')
 def lookpal(s):   # 三種外觀各自的點綴色（12/25：不要都用金色）；其餘在 app/looks.js。外框和手機共用
     s = rep(s, "paper:{d:'#e7dfcf',s:'#fbf7ee',i:'#2b261f',sub:'#7b705f'}", "paper:{d:'#e3d5b8',s:'#faf3e2',i:'#2a2520',sub:'#6b5c45',a:'#2b5490',on:'#fdf7e8'}", '外觀 紙本')
     s = rep(s, "midnight:{d:'#0a0f1f',s:'#161d35',i:'#e8ecff',sub:'#9aa6c9'},chalk:{d:'#1b2a22',s:'#26392f',i:'#eef4ec',sub:'#a7bba8'}",
-            "midnight:{d:'#070c1a',s:'#111a34',i:'#e8f2ff',sub:'#9ab0d6',a:'#4fb9ff',on:'#04142a'},chalk:{d:'#1b2a22',s:'#26392f',i:'#f1f5ec',sub:'#b2c4b4',a:'#f2aa9e',on:'#3b1814'}", '外觀 深夜藍 黑板')
+            "midnight:{d:'#070c1a',s:'#111a34',i:'#e8f2ff',sub:'#b0c2e3',a:'#4fb9ff',on:'#04142a'},chalk:{d:'#1b2a22',s:'#26392f',i:'#f1f5ec',sub:'#b2c4b4',a:'#f2aa9e',on:'#3b1814'}", '外觀 深夜藍 黑板')
     return rep(s, "g1,g2,on:lum(g2)>.32", "g1,g2,on:b.on||(lum(g2)>.32", '外觀 字色').replace("?'#2a2216':'#ffffff',", "?'#2a2216':'#ffffff'),", 1)
 
 

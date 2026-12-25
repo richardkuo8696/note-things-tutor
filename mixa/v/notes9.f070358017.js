@@ -109,7 +109,7 @@
   html.lnN ${PB} :is(._sep_a0upv_22,._sep_f8zd9_43){display:none!important}
   html.lnN ${PB} :is(._count_a0upv_23,._count_wqv0i_7){cursor:pointer;padding:0 10px!important;line-height:40px!important;height:40px;box-sizing:content-box;font-size:15px!important;font-variant-numeric:tabular-nums}
   html.lnN ${PB} > :is([aria-label="符合寬度"],[aria-label="刪除這一頁"],[aria-label="頁面總覽"],[aria-label="匯出 PDF"]){display:none!important}
-  html.lnN ${PB} :is(._count_a0upv_23,._count_wqv0i_7) i{opacity:1!important;color:color-mix(in srgb,var(--lnI) 66%,transparent)!important}
+  html.lnN ${PB} :is(._count_a0upv_23,._count_wqv0i_7) i{opacity:1!important;color:color-mix(in srgb,var(--lnI) 66%,transparent)!important}html.lnN:not(.gd) ${PB} :is(._count_a0upv_23,._count_wqv0i_7),html.lnN:not(.gd) ${PB} :is(._count_a0upv_23,._count_wqv0i_7) i{color:color-mix(in srgb,var(--lnI) 80%,transparent)!important}
   #lnMoN{all:unset;box-sizing:border-box;width:40px;height:40px;display:grid;place-items:center;border-radius:14px;cursor:pointer;color:var(--lnI);opacity:.72;-webkit-tap-highlight-color:transparent}#lnMoN:hover{opacity:1}#lnMoN svg{transition:rotate .3s cubic-bezier(.2,.8,.2,1)}html.lnO #lnMoN svg{rotate:90deg}
   #lnMoN:focus-visible{outline:2px solid var(--lnA);outline-offset:-2px}
   html.lnN #nqAI{background:#1b1b1d!important;color:#fff!important;border:1px solid rgba(255,255,255,.2)!important;box-shadow:0 10px 24px -14px rgba(0,0,0,.5)!important;transition:opacity .25s ease,scale .2s!important}html.lnN #nqAI svg{color:inherit!important;stroke:currentColor!important}
@@ -409,25 +409,25 @@
   html.gd.gdK #ntFiles#ntFiles,html.gd.gdK #nqOnb{--mut:#a89e8b;--accent:#d8b065;--sheet:#26221d;--gdF1:rgba(255,236,200,.035)}
   ${F}{background:var(--gdBi) fixed,var(--v5bg)!important}
   /* 右上的鍵 */
-  ${F} :is(.nfBtn,.nfMini:not(.ico)),html.gd #v5Add#v5Add,html.gd #v5Gear#v5Gear{background:var(--gdP)!important;color:var(--gdInk)!important;border:0!important;border-radius:23px!important;box-shadow:var(--gdPs)!important;font-weight:600;transition:scale .16s!important}
-  ${F} header :is(.nfBtn,#v5Add,#v5Gear){height:46px;min-width:46px}${F} #nfAI{width:auto!important;padding:0 18px!important}${F} #nfAI span{display:inline!important}
-  html.gd #v5Add#v5Add{width:auto;padding:0 20px 0 16px;display:flex!important;align-items:center;gap:6px;font:600 15px/1 inherit}html.gd #v5Add#v5Add::after{content:"新增";font-size:15px;letter-spacing:0}
-  ${F} :is(.nfBtn.pri,#hoGo,#hoSave),html.gd #v5Add#v5Add{background:var(--gdM)!important;color:var(--gdOn)!important;box-shadow:var(--gdMs)!important}
-  ${F} :is(.nfBtn,.nfMini):active,html.gd :is(#v5Add,#v5Gear):active{transform:none;scale:.95}
+  ${A} :is(.nfBtn,.nfMini:not(.ico)),html:is(.gd,:not(.gd)) #v5Add#v5Add,html:is(.gd,:not(.gd)) #v5Gear#v5Gear{background:var(--gdP)!important;color:var(--gdInk)!important;border:0!important;border-radius:23px!important;box-shadow:var(--gdPs)!important;font-weight:600;transition:scale .16s!important}
+  ${A} header :is(.nfBtn,#v5Add,#v5Gear){height:46px;min-width:46px}${A} #nfAI{width:auto!important;padding:0 18px!important}${A} #nfAI span{display:inline!important}
+  html:is(.gd,:not(.gd)) #v5Add#v5Add{width:auto;padding:0 20px 0 16px;display:flex!important;align-items:center;gap:6px;font:600 15px/1 inherit}html:is(.gd,:not(.gd)) #v5Add#v5Add::after{content:"新增";font-size:15px;letter-spacing:0}
+  ${A} :is(.nfBtn.pri,#hoGo,#hoSave),html:is(.gd,:not(.gd)) #v5Add#v5Add{background:var(--gdM)!important;color:var(--gdOn)!important;box-shadow:var(--gdMs)!important}
+  ${A} :is(.nfBtn,.nfMini):active,html:is(.gd,:not(.gd)) :is(#v5Add,#v5Gear):active{transform:none;scale:.95}
   html.gd #v5Pop#v5Pop{background:var(--gdPan);-webkit-backdrop-filter:var(--gdPanB)!important;backdrop-filter:var(--gdPanB)!important;border:0;border-radius:24px;padding:8px;box-shadow:var(--gdPanS)}html.gd #v5Pop button{min-height:48px;border-radius:16px;font-size:15px;color:var(--gdInk)}html.gd #v5Pop button:hover{background:var(--gdF)}html.gd #v5Pop svg{color:var(--gdLn)}
   /* 左邊資料夾 */
   ${F} :is(#nfFolders,main){border-radius:26px;box-shadow:0 0 0 1px var(--gdFl)}html.gd.gdK #ntFiles#ntFiles :is(#nfFolders,main){box-shadow:0 0 0 1px var(--gdFl)}
   html #v5Gear#v5Gear svg,html #v5Gear#v5Gear svg *{stroke-width:1.85!important}${F} #nfSel{border-radius:16px;background:var(--gdF);box-shadow:none}
-  ${F} #nfFolders button.main{font-weight:500}${F} #nfFolders button{border-radius:16px;margin:0!important;padding-left:14px}${F} #nfFolders button.tr{margin-top:auto!important}${F} #nfFolders button.on{color:var(--gdInk);font-weight:600}${F} #nfFolders button.on i{color:var(--accent)}
+  ${A} #nfFolders button.main{font-weight:500}${A} #nfFolders button{border-radius:16px;margin:0!important;padding-left:14px}${A} #nfFolders button.tr{margin-top:auto!important}${A} #nfFolders button.on{color:var(--gdInk);font-weight:600}${A} #nfFolders button.on i{color:var(--accent)}
   /* 檔案：左邊是一本小本子 */
   ${F} main,${F} #nfFolders{background:var(--gdF1)!important}
-  ${F} #nfHead{padding:22px 26px 12px}${F} #nfHead b{font-size:22px;letter-spacing:0}
-  ${F} #nfList{padding:0 14px 18px}${F} #nfList .nfItem{min-height:72px;border:0;border-radius:18px;padding:0 6px 0 12px;gap:16px;contain-intrinsic-size:auto 72px;position:relative}
-  ${F} #nfList .nfItem::after{content:"";position:absolute;left:70px;right:12px;bottom:0;height:1px;background:var(--gdF)}${F} #nfList .nfItem:last-child::after{display:none}
-  ${F} #nfList .nfItem>i{width:42px;height:50px;flex:none;align-items:center;justify-content:center;border-radius:6px 11px 11px 6px;background:var(--gdP);box-shadow:inset 3px 0 0 var(--c0,var(--gdLn)),var(--gdPs)}${F} #nfList .nfItem[style*="--c:"]>i{--c0:var(--c)}
-  ${F} #nfList .nfItem>b{font-size:15px;color:var(--gdInk)}${F} #nfList .nfItem.cur>b{color:var(--gdInk)}${F} #nfList .nfItem.cur{background:var(--gdF)}${F} #nfList .nfMini.ico{border-radius:16px}
+  ${A} #nfHead{padding:22px 26px 12px}${A} #nfHead b{font-size:22px;letter-spacing:0}
+  ${A} #nfList{padding:0 14px 18px}${A} #nfList .nfItem{min-height:72px;border:0;border-radius:18px;padding:0 6px 0 12px;gap:16px;contain-intrinsic-size:auto 72px;position:relative}
+  ${A} #nfList .nfItem::after{content:"";position:absolute;left:70px;right:12px;bottom:0;height:1px;background:var(--gdF)}${A} #nfList .nfItem:last-child::after{display:none}
+  ${A} #nfList .nfItem>i{width:42px;height:50px;flex:none;align-items:center;justify-content:center;border-radius:6px 11px 11px 6px;background:var(--gdP);box-shadow:inset 3px 0 0 var(--c0,var(--gdLn)),var(--gdPs)}${A} #nfList .nfItem[style*="--c:"]>i{--c0:var(--c)}
+  ${A} #nfList .nfItem>b{font-size:15px;color:var(--gdInk)}${A} #nfList .nfItem.cur>b{color:var(--gdInk)}${A} #nfList .nfItem.cur{background:var(--gdF)}${A} #nfList .nfMini.ico{border-radius:16px}
   /* 名稱一行、說明在下面一行：平板直拿、並排時名稱才不會被說明擠掉 */
-  ${F} #nfList .nfItem{display:grid;grid-template-columns:auto minmax(0,1fr);grid-auto-columns:auto;grid-template-rows:1fr 1fr;gap:3px 16px}${F} #nfList .nfItem>*{grid-row:1/3}${F} #nfList .nfItem>i{align-self:center}${F} #nfList .nfItem>b{grid-area:1/2;align-self:end;line-height:1.35}${F} #nfList .nfItem>span{grid-area:2/2;align-self:start;display:block;overflow:hidden;text-overflow:ellipsis;line-height:1.4}${F} #nfList .nfItem>:is(button,.nfMini){align-self:center}${F} #nfList .lvItem>span{padding-left:0}${F} #nfList .lvItem{gap:3px 12px;padding-block:0}${F} #nfList .lvItem .lvB{height:44px;min-height:44px;padding:0 16px;border-radius:22px!important}
+  ${A} #nfList .nfItem{display:grid;grid-template-columns:auto minmax(0,1fr);grid-auto-columns:auto;grid-template-rows:1fr 1fr;gap:3px 16px}${A} #nfList .nfItem>*{grid-row:1/3}${A} #nfList .nfItem>i{align-self:center}${A} #nfList .nfItem>b{grid-area:1/2;align-self:end;line-height:1.35}${A} #nfList .nfItem>span{grid-area:2/2;align-self:start;display:block;overflow:hidden;text-overflow:ellipsis;line-height:1.4}${A} #nfList .nfItem>:is(button,.nfMini){align-self:center}${A} #nfList .lvItem>span{padding-left:0}${A} #nfList .lvItem{gap:3px 12px;padding-block:0}${A} #nfList .lvItem .lvB{height:44px;min-height:44px;padding:0 16px;border-radius:22px!important}
   ${F} #nfFolders button :is(svg,i){flex:none}
   /* 視窗 */
   ${F} :is(#ntHo .hoSheet,#nfDlg .nfSheet){background:var(--gdPan);-webkit-backdrop-filter:var(--gdPanB)!important;backdrop-filter:var(--gdPanB)!important;border-radius:28px;box-shadow:var(--gdPanS);color:var(--gdInk)}
@@ -449,7 +449,7 @@
   /* 完成訊息跟筆記的短訊息同一種 */
   ${F} #nfToast#nfToast{top:22px;bottom:auto;padding:12px 20px;border-radius:22px;background:var(--gdPan)!important;-webkit-backdrop-filter:var(--gdPanB)!important;backdrop-filter:var(--gdPanB)!important;color:var(--gdInk)!important;box-shadow:var(--gdPanS)!important;translate:0 -14px;transition:opacity .2s ease,translate .5s cubic-bezier(.2,.9,.2,1);transform:translateX(-50%)}${F} #nfToast.on{translate:none}
   ${F} #ntHo .hoMini .hoChips.hoChips{grid-template-columns:repeat(auto-fit,minmax(56px,1fr))}${F} #ntHo .hoMini .hoChips button b{white-space:nowrap}
-  ${F} #nfList .dvHero :is(h3,p){text-wrap:balance}
+  ${A} #nfList .dvHero :is(h3,p){text-wrap:balance}
   /* AI 整理 */
   html.gd:not(.gdK) body:is([data-nh-15],zz[zz]) #ntFiles#ntFiles{opacity:1!important}   /* 原本會半透明，後面的深色桌面透上來變一片灰 */
   html #ntHo#ntHo .hoPick.hoPick{inset:76px 16px 16px}@media(max-width:699px){html #ntHo#ntHo .hoPick.hoPick{inset:68px 6px 6px}}   /* 選排版：返回鍵原本被左上的切換鍵蓋住，按不到 */
@@ -461,7 +461,7 @@
   html.gd section[aria-label="AI 整理"] ._stats_r2n8g_91>span{background:var(--gdF)!important;border:0!important;border-radius:20px!important}
   html.gd section[aria-label="AI 整理"] .nqOrgR{min-height:44px}html.gd section[aria-label="AI 整理"] :is(._primary_1ryp0_46,._primary_1v79y_45,._primary_1yi4o_31,._primary_r2n8g_73){height:46px;padding:0 24px;border-radius:23px;background:var(--gdM)!important;color:var(--gdOn)!important;box-shadow:var(--gdMs)!important}
   /* 黑板、紙本、深夜藍等風格沒有白金／黑金那組顏色：這幾塊共用的樣式改拿該風格自己的紙色、字色、重點色 */
-  html:not(.gd) :is(#ntFiles #nfDlg,#ntFiles .lnStart,section[aria-label="AI 整理"],section._thread_l4mik_27){--gdP:color-mix(in srgb,var(--ink) 5%,var(--sheet,var(--v5bg,#888)));--gdPs:inset 0 0 0 1px var(--line),0 12px 26px -16px rgba(0,0,0,.4);--gdInk:var(--ink);--gdLn:var(--accent,var(--acc));--gdFl:var(--line);--gdF:color-mix(in srgb,var(--accent,var(--acc)) 16%,transparent);--gdM:var(--accent,var(--acc));--gdMs:none;--gdOn:#fff}
+  html:not(.gd) :is(#ntFiles #nfList,#ntFiles #nfHead,#ntFiles #nfFolders,#ntFiles>header,#v5Add,#v5Gear,#ntFiles #nfDlg,#ntFiles .lnStart,section[aria-label="AI 整理"],section._thread_l4mik_27){--gdP:color-mix(in srgb,var(--ink) 5%,var(--sheet,var(--v5bg,#888)));--gdPs:inset 0 0 0 1px var(--line),0 12px 26px -16px rgba(0,0,0,.4);--gdInk:var(--ink);--gdLn:var(--accent,var(--acc));--gdFl:var(--line);--gdF:color-mix(in srgb,var(--accent,var(--acc)) 16%,transparent);--gdM:var(--accent,var(--acc));--gdMs:none;--gdOn:#fff}
   section[aria-label="AI 整理"] :is(._error_l4mik_58,._error_nn30s_18,._error_r2n8g_29){background:var(--gdF)!important;color:var(--gdInk)!important;border-radius:16px!important;font-size:15px!important}
   html:not(.gd) #ntFiles#ntFiles #nfList .nfItem.cur>b{color:color-mix(in srgb,var(--accent) 45%,var(--ink))}html:not(.gd) #ntFiles#ntFiles{--mut:color-mix(in srgb,var(--ink) 76%,var(--sheet))!important}   /* 小字原本在紙本上只有 4 比 1 */
   html:not(.gd) #ntFiles#ntFiles #nfDlg.lnAt .nfSheet{background:var(--gdP);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent),0 24px 60px -16px rgba(0,0,0,.5),0 6px 18px -6px rgba(0,0,0,.28)}   /* 小選單和後面的清單同色，要有邊和影子才分得開 */
@@ -470,7 +470,7 @@
   #ntFiles#ntFiles #nfList .nfEmpty.lnEm{display:grid;justify-items:center;gap:0;margin:0 auto;padding:44px 16px 24px;color:var(--gdInk,var(--ink))}#ntFiles#ntFiles .lnEm>svg{width:112px;height:84px}#ntFiles#ntFiles .lnEm .a3{stroke:var(--gdLn,var(--accent))}
   #ntFiles#ntFiles #nfList .nfEmpty.lnEm>p{margin:14px 0 18px!important;font-size:17px!important;font-weight:600;line-height:1.4;color:inherit!important;opacity:1}#ntFiles#ntFiles .lnEm .hoBar{justify-content:center}
   /* 備份與同步：兩張卡對齊下面的清單；水位是淡淡一層，不是一塊實心金 */
-  #ntFiles#ntFiles#ntFiles .mgCups{max-width:none;padding:8px 0 20px}#ntFiles#ntFiles#ntFiles .mgCup{border-radius:24px;height:184px;padding:20px 22px 30px}#ntFiles#ntFiles#ntFiles .mgCup b{font-size:17px;font-weight:600}#ntFiles#ntFiles#ntFiles .mgCup span{font-size:13px}#ntFiles#ntFiles#ntFiles .mgCup em{transition:transform .9s cubic-bezier(.3,.7,.2,1),opacity .5s}#ntFiles#ntFiles#ntFiles .mgCup:not(.on) em{opacity:.3}
+  #ntFiles#ntFiles#ntFiles .mgCups{max-width:none;padding:8px 0 20px}#ntFiles#ntFiles#ntFiles .mgCup{border-radius:24px;height:184px;padding:20px 22px 30px}#ntFiles#ntFiles#ntFiles .mgCup b{font-size:17px;font-weight:600}#ntFiles#ntFiles#ntFiles .mgCup span{font-size:13px}#ntFiles#ntFiles#ntFiles .mgCup em{transition:transform .9s cubic-bezier(.3,.7,.2,1),opacity .5s}#ntFiles#ntFiles#ntFiles .mgCup:not(.on) em{opacity:.3}html.gd[data-lk][data-lk] #ntFiles#ntFiles#ntFiles .mgCup{--cA:var(--gdLn);--cB:color-mix(in srgb,var(--gdLn) 82%,#000)}
   #ntFiles#ntFiles #nfList .nfEmpty.lnE{margin:18px auto 0}#ntFiles#ntFiles #nfList .nfEmpty.lnE .hoBar{display:none}
   #ntFiles#ntFiles .lnStart{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:14px;padding:20px 0 8px;animation:dvIn .45s cubic-bezier(.2,.8,.2,1) both}
   #ntFiles#ntFiles .lnStart button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;gap:4px;padding:20px 22px;border-radius:24px;background:var(--gdP);box-shadow:var(--gdPs);color:var(--gdInk);transition:scale .16s}#ntFiles#ntFiles .lnStart button:active{scale:.97}#ntFiles#ntFiles .lnStart button:focus-visible{outline:2px solid var(--gdLn);outline-offset:3px}
