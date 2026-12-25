@@ -43,6 +43,7 @@ const FIRSTDRAW = () => LS.get('beta_firstdraw', '1') !== '0';
    還要先等大腦（Sonnet）想好再呼叫 show，分鏡老師（另一個 Sonnet）才開始寫 → 兩個 Sonnet 串在一起。
    開啟後這兩種回合也直接交給分鏡老師，大腦在這段講稿寫完後照常接手（決定下一段、何時停下來問）。 */
 try { const f = new URLSearchParams(location.search).get('fast'); if (f === '1' || f === '0') localStorage.setItem('mixa_fast', f); } catch (e) {}
+const AR1 = () => !!(window.__mixAR && window.__mixAR());
 const FAST = () => LS.get('mixa_fast', '0') === '1' || !!(window.__mixAR && window.__mixAR());   /* 新架構只有一個老師，自動接著教也不經過大腦 */
 /* 12/22 Richard「先把已經知道的修掉」（提速、省 Sonnet）：學生說「好／繼續」、或很短地回答老師剛問的問題（「東海」「第一條」），
    也直接交給分鏡老師，不再先讓大腦想一輪。自動接著教（學生沒開口）照舊，仍由 mixa_fast=1 才開。mixa_fast=0 或 mixa_short=0 關。 */
@@ -861,6 +862,8 @@ class TriLive extends EventTarget {
     const V = window.__v15 || {}, cur = String(V.subj || ''), txt = planTranscript().slice(-1800); if (!txt) return;
     const lastU = (() => { for (let i = G.hist.length - 1; i >= 0; i--) { const m = G.hist[i]; if (m.role !== 'user' || !Array.isArray(m.content)) continue; const b = m.content.filter(c => c.type === 'text' && !/^（系統/.test(c.text)).pop(); if (b) return { m, b }; } return null; })();
     /* 「繼續、下一題、對、七」這種話看不出科目，已經知道在哪一科就不用再歸（省一次呼叫，也不會剛點了別科又被拉回去） */
+    /* 新架構：「物理的部分直接跳過，從數學開始」不是要換到物理。以前科目被換掉，前面教過的內容也一起看不到 */
+    if (cur && lastU && window.__mixAR && window.__mixAR() && /跳過|略過|不要|不用/.test(lastU.b.text) && !/教我|想學|換成/.test(lastU.b.text)) { if (T) T.topicAuto = true; return; }
     if (cur && lastU && /^(繼續(上課?|教|講|吧)?|接著(教|講|上)?|下一[節題個步]|跳過|好[的啊]?|可以|對[啊的]?|嗯+|是[的啊]?|不是|不對|不知道|不會|不懂|聽不懂|看不懂|為什麼|再(講|說)一[次遍]|[\d零〇一二兩三四五六七八九十百千點負.]+)$/.test(norm(lastU.b.text))) { if (T) T.topicAuto = true; return; }
     this.topicBusy = true;
     (async () => { try {
@@ -1092,7 +1095,7 @@ class TriLive extends EventTarget {
     T.out = out; T.endTts = endTts; T.why = o.why || '';
     /* 科目在回合一開始就判斷（12/20 截圖：已經在教線性代數，標籤還是素描）。以前要等整個回合講完、老師又沒呼叫 topic 才補，
        一回合常常 20–40 秒，科目就慢了一整段。現在學生一開口就平行請 Haiku 判斷（約 1 秒），和分鏡同時進行；「好」「繼續」這種短句不判斷 */
-    if (/學生|打字/.test(T.why) && !OKRE.test(String(o.text || '').trim()) && !(window.__mixAR && window.__mixAR() && /跳過|略過|不要|不用/.test(o.text || '') && !/教我|想學|換成/.test(o.text || ''))/* 「物理的部分直接跳過」不是要換到物理 */) setTimeout(() => this.autoTopic(T), 0); if (o.spec) T.spec = Object.assign({ buf: [], fin: false, t: now() }, o.spec);
+    if (/學生|打字/.test(T.why) && !OKRE.test(String(o.text || '').trim())) setTimeout(() => this.autoTopic(T), 0); if (o.spec) T.spec = Object.assign({ buf: [], fin: false, t: now() }, o.spec);
     try { VRATE = window.__mixRate ? window.__mixRate(/學生|打字/.test(T.why) ? o.text : '', !o.spec) : 1; } catch (e) { VRATE = 1; }
     T.tts = TTS.begin((a, al) => { if (this.turn !== T || T.cut) return; if (T.spec) { T.spec.buf.push([a, al]); return; } out(a, al); },
       () => { if (T.spec) { T.spec.fin = true; return; } endTts(); });
@@ -1229,7 +1232,7 @@ class TriLive extends EventTarget {
     const askQ = MSYNC() ? this.lastAsk() : '', waiting = !!askQ || !!(this.cont && this.cont.pending), tool4 = NEEDTOOL_RE.test(askQ);   /* 老師剛問「要不要出練習題到平板？」，學生說好 → 要工具，交給大腦 */
     const contK = MSYNC() && (CONT_RE.test(text) ? (FAST() ? 'cont' : '') : OKRE.test(n) && FASTOK() && !tool4 ? 'ok' : '');
     const shortA = !contK && MSYNC() && FASTSHORT() && n.length > 0 && n.length < 4 && waiting && !tool4 && !NEEDTOOL_RE.test(text) && (!CMD_RE.test(n) || /^(不是|沒有)./.test(n)) && !OKRE.test(n) && !isFiller(text);
-    const doIt = !contK && MSYNC() && FASTSHORT() && !tool4 && n.length < 4 && DO_RE.test(n);
+    const doIt = !contK && MSYNC() && FASTSHORT() && !tool4 && n.length < 4 && (DO_RE.test(n) || AR1() && /^(我)?(會|學過|講過|教過|略過|跳)了?$/.test(n));
     if (contK) { const id = 'fd' + Date.now().toString(36); T.wait[id] = () => { delete T.wait[id]; }; this.watchBoard(T);
       T.fdNar = this.narExpect(T); T.fdSync = true; T.shows = 1; T.lat.plan = now(); Log.add('第一張圖', '快速接著教：跳過大腦，直接交給分鏡老師（' + (contK === 'ok' ? '學生說「' + text.slice(0, 12) + '」' : '自動接著教') + '）');
       if (contK === 'ok') try { window.__mixWait && window.__mixWait(1); } catch (e) {}
@@ -1301,7 +1304,7 @@ class TriLive extends EventTarget {
       if (nt) { addAssistant([{ type: 'text', text: (op || '') + nt }]); op = ''; T.fdAdded = T.taught = true; if (asked()) { stopAsk = true; Log.add('同步', '這段已經問了學生，等他回答（不再多叫一次大腦）'); }
         /* 12/25 根因：新架構裡其實有兩個老師。分鏡老師講完一段沒問問題，就再請大腦想下一段要教什麼，大腦寫好再交給分鏡老師重想一次。
            大腦看不到大綱和進度，常把他剛說會了的又排進來，每段也多付一次 Sonnet。現在同一個老師接著教：這回合到這裡，念到剩 9 秒時由「接著教」直接請分鏡老師寫下一段。 */
-        else if (window.__mixAR && window.__mixAR() && (!needTool(o.text || '') || this.didApp === o.text) && !T.later.length) { stopAsk = true; Log.add('同步', '同一個老師接著教，不另外請大腦'); }
+        else if (window.__mixAR && window.__mixAR() && (CONT_RE.test(o.text || '') || !needTool(o.text || '') || this.didApp === o.text)) { stopAsk = true; Log.add('同步', '同一個老師接著教，不另外請大腦'); }
         else addUser([{ type: 'text', text: SYNC_AFTER }]); }
       else { T.fdOn = false; T.fdSync = false; Log.add('同步', '分鏡沒接上，老師照舊自己講'); } }
     let extra = op ? [{ role: 'system', content: contSys(op) }] : []; if (fdSys) extra.push(fdSys);
