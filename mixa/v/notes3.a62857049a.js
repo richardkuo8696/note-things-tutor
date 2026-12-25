@@ -1280,7 +1280,7 @@ ${ans}`;
     if (!show) { if (welcome.isConnected) { welcome.classList.remove("on"); setTimeout(() => { if (!welcome.classList.contains("on")) welcome.remove(); }, 260); } return; }
     if (!welcome.isConnected || welcome.parentNode !== dk) { const bar2 = dk.querySelector(':scope > :is(._bar_a0upv_1,._bar_f8zd9_1,._bar_l4mik_11,._bar_nn30s_20,._bar_wqv0i_5)'); bar2 ? dk.insertBefore(welcome, bar2) : dk.appendChild(welcome); }
     const sig = MODE + hist.map((h) => h.sig).join("|"); if (welcome.dataset.sig !== sig) { welcome.dataset.sig = sig;
-      welcome.innerHTML = `<div class="wH"><b>有什麼想問的？</b><span>我看得到這一頁，也知道你在練哪一題。</span></div><div class="wC">${CHIPS.map((c, k) => `<button data-k="${k}">${escH(c[0])}</button>`).join("")}<button data-g="1" class="wMode">手勢</button><button data-mode="1" class="wMode">${MODE === "quiz" ? "出題模式 開" : "出題模式 關"}</button></div>`
+      welcome.innerHTML = `<div class="wH"><b>有什麼想問的？</b><span>我看得到這一頁，也知道你在練哪一題。</span></div><div class="wC">${CHIPS.map((c, k) => `<button data-k="${k}">${escH(c[0])}</button>`).join("")}<button data-g="1" class="wMode">手勢</button></div>`
         + (hist.length ? `<div class="wL"><small>最近的對話</small>${hist.slice(0, 4).map((h, k) => `<button data-h="${k}"><span>${escH(h.title)}</span><i>${new Date(h.at).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}</i></button>`).join("")}</div>` : ""); }
     if (!welcome.classList.contains("on")) requestAnimationFrame(() => welcome.classList.add("on")); }
   welcome.addEventListener("click", (e) => { const b2 = e.target.closest("button"); if (!b2) return; if (b2.dataset.g) { window.__nqGestures?.(); return; } if (b2.dataset.mode) { const m = MODE === "quiz" ? "note" : "quiz"; try { localStorage.setItem(MODE_KEY + ":set", "1"); } catch (e) {} setMode(m, true); welcome.dataset.sig = ""; drawWelcome(); toast(m === "quiz" ? (items.length ? "出題模式" : "出題模式：還沒有題目") : "筆記模式"); return; }
@@ -1690,7 +1690,7 @@ ${ans}`;
     Object.assign(DATA, { title: q.title || "", id: q.id || "", start: q.start || 0, cardMode: q.cardMode || "" }); items.length = 0; items.push(...q.items.filter((x) => x && x.q)); key = "nq:" + (DATA.title || "") + ":" + (DATA.id || "");
     i = clamp(+DATA.start || 0, 0, Math.max(0, items.length - 1)); { const v = store.get(key + ":i"); if (v !== null) i = clamp(+v || 0, 0, Math.max(0, items.length - 1)); }
     if (MODE === "quiz" && items.length) { const was = card.hidden; card.hidden = false; show(); if (was) setTimeout(layout, 60); if (fresh) toast("有新題目：" + items.length + " 題"); } else if (!items.length) card.hidden = true;
-    else if (fresh && MODE !== "quiz") toast("有新題目，開出題模式看"); }
+    else if (fresh && MODE !== "quiz") toast("有新題目，在檔案的「出題」裡"); }
   /* ══ 專案題組（12/11）：每個出題專案有自己的筆記本和自己的題目卡，互不混用 ══
      資料庫：nq-projects = {projects:[{key, title(筆記本名), subject, q:{title,id,start,updatedAt,items}}]}（Claude 寫）
              nq-projects-done = {map:{key: 筆記本 id}}（App 在出題模式建立筆記本後寫）
@@ -2545,7 +2545,7 @@ aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11),#nqLook .sh,.nq3 .sh{
     const clickNav = (lab) => () => q(`button[aria-label="${lab}"]`)?.click();
     const CMDS = () => [["新增頁面", clickNav("新增頁面")], ["筆記庫", clickNav("筆記庫")], ["設定", clickNav("設定")], ["外觀與排版", () => window.__nqLook?.()], ["計算機", clickNav("計算機")], ["紙張與格線", clickNav("紙張")], ["插入圖片", clickNav("插入圖片")], ["框選截圖", () => window.__nqSnip?.()], ["印章", clickNav("印章")], ["複習面板", clickNav("複習")], ["匯出 PDF", clickNav("匯出 PDF")],
       ["頁面總覽", () => window.__nqPages?.()], ["弱點地圖", () => window.__nqWeak?.()], 
-      ["插入表格", () => window.__nqInsert?.table?.()], ["插入座標軸", () => window.__nqInsert?.axes?.()], ["切換出題模式／筆記模式", () => window.__nqSetMode?.(root.classList.contains("nq-quiz") ? "note" : "quiz", true)], ["問 AI", () => setAI(true)], ["版本紀錄", () => window.__nqHistory?.()], ["存成圖片", () => window.__nqPageImage?.()], ["直尺", () => window.__nqToolbox?.("ruler")], ["手寫轉文字", () => window.__nqToolbox?.("text")]];
+      ["插入表格", () => window.__nqInsert?.table?.()], ["插入座標軸", () => window.__nqInsert?.axes?.()], ["問 AI", () => setAI(true)], ["版本紀錄", () => window.__nqHistory?.()], ["存成圖片", () => window.__nqPageImage?.()], ["直尺", () => window.__nqToolbox?.("ruler")], ["手寫轉文字", () => window.__nqToolbox?.("text")]];
     const SETS = ["工具列", "筆", "螢光筆", "橡皮擦", "手勢", "紙張", "形狀", "每週筆記本", "手指模式", "減少動態", "常數", "行事曆"];
     const norm = (t) => String(t || "").toLowerCase();
     function search() { const v = IN.value.trim(), w = norm(v).split(/\s+/).filter(Boolean); const has = (t) => w.every((x) => norm(t).includes(x)); rows = [];

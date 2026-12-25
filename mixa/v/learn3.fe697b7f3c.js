@@ -622,7 +622,7 @@
       const d = document.createElement('div'); d.className = 'mxCloudBlk';
       d.innerHTML = '<b>雲端空間</b><small>你自己的雲端資料夾：放講義、文件、照片（每人 300MB、單檔 20MB），學習檔案和上課紀錄也會自動存上去（最近 50 堂）。只有你看得到。</small>' +
         '<div class="cb"><i></i></div><small class="st"></small><label><input type="checkbox" data-k="mixa_cloud"><span>自動同步學習檔案和上課紀錄</span></label>' +
-        '<label><input type="checkbox" data-k="mixa_cloud_ho"><span>上傳講義時，原檔也存到雲端</span></label><button type="button" class="mxBtn pri">打開雲端空間</button>';
+        '<label><input type="checkbox" data-k="mixa_cloud_ho"><span>上傳講義時，原檔也存到雲端</span></label><button type="button" class="mxBtn pri">備份與同步</button>';
       d.querySelectorAll('input[data-k]').forEach(cb => { cb.checked = LSG(cb.dataset.k) !== '0'; cb.onchange = () => { LSS(cb.dataset.k, cb.checked ? '1' : '0'); if (cb.checked && cb.dataset.k === 'mixa_cloud') sync().catch(() => {}); }; });
       d.querySelector('button').onclick = () => open();
       const after = host.querySelector('.mxRecBlk') || host.querySelector('.mxLpBlk') || host.querySelector(id === 'settings' ? 'h2' : 'h3'); after ? after.insertAdjacentElement('afterend', d) : host.prepend(d);

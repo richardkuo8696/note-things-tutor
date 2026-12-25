@@ -208,7 +208,7 @@
   #lnFst{position:fixed;z-index:1;left:50%;top:46%;translate:-50% -50%;display:grid;justify-items:center;gap:6px;color:#2b2720;text-align:center;pointer-events:none;opacity:.06;visibility:hidden;transition:opacity .35s ease,visibility 0s .35s;font:600 22px/1.5 "Noto Sans TC","PingFang TC",system-ui,sans-serif}#lnFst.on{opacity:1;visibility:visible;transition-delay:0s}/* .06：0.05 以下會被筆記的動態一致化換成縮到一個點，字會被捏成一團 */#lnFst.dk{color:#f3eee4}
   #lnFst svg{width:min(260px,52vw);fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;margin-bottom:12px}#lnFst path{stroke-dasharray:1 1.2;stroke-dashoffset:1.1}#lnFst path:last-child{stroke:#b07f28}
   #lnFst.on path{animation:lnFs .5s .3s ease-in-out forwards}#lnFst.on path:nth-child(2){animation-delay:.9s}#lnFst.on path:nth-child(3){animation-duration:1.3s;animation-delay:1.6s}@keyframes lnFs{to{stroke-dashoffset:0}}
-  #lnFst span{font-weight:450;font-size:16px;opacity:.76}@media(prefers-reduced-motion:reduce){#lnFst path{stroke-dashoffset:0;animation:none!important}}`;
+  @media(prefers-reduced-motion:reduce){#lnFst path{stroke-dashoffset:0;animation:none!important}}`;
   D.head.appendChild(css); window.__ntGold && window.__ntGold.add(D, '');
 
   const sky = el('div', 'lnSky'); sky.setAttribute('aria-hidden', 'true');
@@ -298,7 +298,7 @@
   const up = () => { clearTimeout(wr); clearTimeout(wT); wT = setTimeout(() => H.classList.remove('lnW'), 700); }; addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
 
   /* ---------- 第一次打開：空白紙上的一句話 ---------- */
-  const fst = el('div', 'lnFst', '<svg viewBox="0 0 220 112" aria-hidden="true"><path pathLength="1" d="M12 92C70 90 140 93 210 91"/><path pathLength="1" d="M26 106C25 72 27 40 25 8"/><path pathLength="1" d="M26 90C66 88 78 26 114 25S158 72 204 78"/></svg>拿起筆，直接寫<span>寫完按角落的圓鍵，老師會看這一頁</span>'); let fd = false; try { fd = localStorage.getItem('nt_np_wrote') === '1'; } catch (e) {}
+  const fst = el('div', 'lnFst', '<svg viewBox="0 0 220 112" aria-hidden="true"><path pathLength="1" d="M12 92C70 90 140 93 210 91"/><path pathLength="1" d="M26 106C25 72 27 40 25 8"/><path pathLength="1" d="M26 90C66 88 78 26 114 25S158 72 204 78"/></svg>拿起筆，直接寫'); let fd = false; try { fd = localStorage.getItem('nt_np_wrote') === '1'; } catch (e) {}
   const fstEnd = () => { fd = true; try { localStorage.setItem('nt_np_wrote', '1'); } catch (e) {} fst.classList.remove('on'); setTimeout(() => fst.remove(), 500); };
   let saw = false; function first() {
     if (fd) { const e = ed(), P = e && e.doc && e.doc.pages; if (!saw && P && P.some(p => p.strokes.length)) { saw = true; fstEnd(); } return; } const e = ed(), P = e && e.doc && e.doc.pages; if (!P || !P.length) return; if (P.length > 1 || P[0].strokes.length || P[0].background || (P[0].images && P[0].images.length) || (P[0].paper && ((P[0].paper.template && P[0].paper.template.blocks || []).length || P[0].paper.pdf || P[0].paper.image))) return fstEnd();
