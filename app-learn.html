@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head><script id="ntMissJs">(()=>{let d=0;const go=u=>{if(d||!/\/mixa\/v\/(learn|notes)\d/.test(u||''))return;d=1;let again=0;try{const k='nt_miss'+location.pathname,t=+sessionStorage.getItem(k)||0;again=Date.now()-t<60000;sessionStorage.setItem(k,Date.now())}catch(e){return}if(!again)location.reload();else if(!/keep=1/.test(location.search)&&navigator.serviceWorker&&navigator.serviceWorker.controller)location.replace(location.pathname+'?keep=1')};
-addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='SCRIPT')go(t.src);else if(/Unexpected token '?</.test(e.message||''))go(e.filename)},true)})();</script><link rel="expect" href="#ntEnd" blocking="render"><script id="ntHoldJs">(()=>{if(document.readyState!=='loading')return;const st=window.setTimeout,ct=window.clearTimeout,si=window.setInterval;let on=true,q=[];
+addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='SCRIPT')go(t.src);else if(/Unexpected token '?</.test(e.message||''))go(e.filename)},true)})();</script><link rel="expect" href="#ntEnd" blocking="render"><script id="ntSameJs">(()=>{const P=DOMTokenList.prototype;for(const[m,has]of[['add',true],['remove',false]]){const o=P[m];P[m]=function(...a){for(let i=0;i<a.length;i++)if(a[i]===''||this.contains(a[i])!==has)return o.apply(this,a)}}})();</script><script id="ntHoldJs">(()=>{if(document.readyState!=='loading')return;const st=window.setTimeout,ct=window.clearTimeout,si=window.setInterval;let on=true,q=[];
 window.setTimeout=function(f,ms,...a){if(!on||typeof f!=='function')return st.call(window,f,ms,...a);const id=st.call(window,()=>{on?q.push([id,f,a]):f(...a)},ms);return id};
 window.clearTimeout=function(id){if(on)q=q.filter(x=>x[0]!==id);return ct.call(window,id)};
 window.setInterval=function(f,ms,...a){return!on||typeof f!=='function'?si.call(window,f,ms,...a):si.call(window,()=>{if(!on)f(...a)},ms)};
@@ -182,7 +182,7 @@ void main(){
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1225.1245）
+/* Note Things Beta：三段式語音轉接層（build 1225.1302）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -2319,8 +2319,9 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   const setSt = s => { state = s; document.querySelectorAll('.mxDrvSt').forEach(e => { e.textContent = s; }); };
   const log = (a, b) => { try { const B = window.__mixBr; B && B.log ? B.log(a, b) : console.log('[' + a + ']', b); } catch (e) {} };
 
-  function loadGis() { return new Promise((ok, no) => { if (window.google && google.accounts && google.accounts.oauth2) return ok();
-    const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = () => ok(); s.onerror = () => no(new Error('載入 Google 登入失敗')); document.head.appendChild(s); }); }
+  let gis = null;   /* 只載一次：備份頁每重畫一次就會叫一次 warm */
+  function loadGis() { return gis = gis || new Promise((ok, no) => { if (window.google && google.accounts && google.accounts.oauth2) return ok();
+    const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = () => ok(); s.onerror = () => { gis = null; s.remove(); no(new Error('載入 Google 登入失敗')); }; document.head.appendChild(s); }); }
   async function token(interactive) {
     if (tok && Date.now() < exp - 60000) return tok;
     if (!ready()) throw new Error('還沒設定 Google 用戶端 ID');
@@ -2365,7 +2366,16 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
     }); }
   /* 12/25 Richard：連雲端硬碟要一按就好。原本 Google 帳號按完，還要在 Google 的選擇器裡挑資料夾（點兩下會進到空的地方，看起來像壞掉）。
      現在一律自己用（或建立）最上層的「Note Things」，只剩 Google 那一次同意；想換資料夾的，設定裡的「換資料夾」還在。 */
-  async function auto() { await token(true); if (folder) return folder;
+  async function auto() { await token(true); return folder ? ensure() : home(); }
+  /* 記著的資料夾可能已經不能用：被使用者丟進垃圾桶、刪掉，或這次登入的是另一個 Google 帳號。以前會一直寫到垃圾桶裡，或每次都回「找不到檔案」，
+     畫面還是顯示已連接（12/25）。每次打開 App 第一次用到時確認一次，不能用就換成最上層的「Note Things」。 */
+  let okFolder = '', ensuring = null;
+  function ensure() { if (!folder || okFolder === folder) return Promise.resolve(folder);
+    return ensuring = ensuring || (async () => { let gone = false;
+      try { gone = !!(await (await api(API + '/files/' + folder + '?fields=id,trashed')).json()).trashed; } catch (e) { if (!e.nf) throw e; gone = true; }
+      if (gone) { log('雲端硬碟', '原本的資料夾不在了，改用「Note Things」'); folder = ''; fileId = ''; await home(); }
+      okFolder = folder; return folder; })().finally(() => { ensuring = null; }); }
+  async function home() {
     try { const f = ((await (await api(API + '/files?q=' + q("name='Note Things' and mimeType='application/vnd.google-apps.folder' and trashed=false") + '&fields=files(id,name)&spaces=drive')).json()).files || [])[0];
       if (f) { folder = f.id; fileId = ''; LS.set('mixa_gdrive_folder', f.id); LS.set('mixa_gdrive_fname', f.name); LS.set('mixa_gdrive_file', ''); render(); return f.id; } } catch (e) { if (/過期|40[13]/.test(e.message || '')) throw e; }
     return mkFolder(); }
@@ -2399,7 +2409,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   async function sync(interactive) {
     if (busy) return; busy = true; setSt('同步中…');
     try { await token(interactive);
-      if (!folder) await auto();
+      if (!folder) await home(); else await ensure();
       try { await pull(); } catch (e) { if (e.nf) { fileId = ''; LS.set('mixa_gdrive_file', ''); await pull(); } else throw e; }
       await push(); setSt('已同步 ' + new Date().toLocaleTimeString('zh-TW', { hour12: false })); log('雲端硬碟', '學習檔案已同步');  try { window.__mixCloud && window.__mixCloud.afterConnect(); } catch (e) {} }
     catch (e) { setSt(e.message || String(e)); log('雲端硬碟', '同步失敗：' + (e.message || e)); }
@@ -2430,11 +2440,11 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
     b.appendChild(d); render(); }); }
   setInterval(inject, 1500);
   /* 雲端空間（mixa/cloud.js）暫時用雲端硬碟當儲存處（Richard 12/20：R2 先不開）：借它權杖、資料夾和 API */
-  window.__mixDrive = { sync, dirty, off, state: () => state, token, pick: pickFolder, auto, warm: () => { if (ready() && !NAT && !inApp) loadGis().catch(() => {}); }, pickFiles, mkFolder, inApp, native: !!NAT, ok: ready,
+  window.__mixDrive = { sync, dirty, off, state: () => state, token, pick: pickFolder, auto, ensure, warm: () => { if (ready() && !NAT && !inApp) loadGis().catch(() => {}); }, pickFiles, mkFolder, inApp, native: !!NAT, ok: ready,
     folder: () => folder, fname: () => LS.get('mixa_gdrive_fname') || '', live: () => !!(tok && Date.now() < exp - 60000 && folder), on: () => LS.get('mixa_gdrive') === '1' && !!folder };
 })();
 
-</script><script id="mxLessons" charset="utf-8" src="mixa/v/learn2.58e274e2de.js"></script><script id="mxCloudJs" charset="utf-8" src="mixa/v/learn3.c4900d6fd1.js"></script><script id="mxOcr">
+</script><script id="mxLessons" charset="utf-8" src="mixa/v/learn2.58e274e2de.js"></script><script id="mxCloudJs" charset="utf-8" src="mixa/v/learn3.af8c99a7ca.js"></script><script id="mxOcr">
 /* MIX A 文字辨識（OCR，Richard 12/20）：雲端空間裡的照片、掃描版 PDF 只辨識一次，存成文字，老師之後只讀文字。
    - 上傳（或從雲端硬碟加入）後背景自動跑：每頁文字（PDF 有文字層的頁直接用，不花錢；沒有的頁才送伺服器 /ocr，千問 qwen-vl-ocr）
      → 整份送 /ocr/sum（qwen-flash）拿「整份一句話＋每頁一句摘要＋目錄」。
