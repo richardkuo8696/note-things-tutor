@@ -191,7 +191,7 @@ final class SmokeTests: XCTestCase {
         const L = E.doc.pages.flatMap(p => p.strokes).slice(N.__n), S = N.__ntPenStat, B = E.host.getBoundingClientRect(), k = E.r.dpr;
         const ink = q => { const d = E.r.ictx.getImageData(Math.round((q[0] - B.left) * k) - 6, Math.round((q[1] - B.top) * k) - 6, 13, 13).data; let m = 0; for (let i = 3; i < d.length; i += 4) m = Math.max(m, d[i]); return m; };
         const holes = (S.log || []).map(s => s.filter(q => ink(q) < 100).length);
-        return JSON.stringify({ got: N.__down, saved: L.length, native: S.native, cancelled: S.cancelled, missing: S.missing, head: S.head, tail: S.tail, unhold: S.unhold || 0, real: N.__down - (S.sent || 0), dup: S.missing - Math.max(0, S.native - (N.__down - (S.sent || 0))), holes, bad: holes.filter(h => h > 2).length });
+        return JSON.stringify({ got: N.__down, saved: L.length, native: S.native, cancelled: S.cancelled, missing: S.missing, head: S.head, tail: S.tail, real: N.__down - (S.sent || 0), dup: S.missing - Math.max(0, S.native - (N.__down - (S.sent || 0))), holes, bad: holes.filter(h => h > 2).length });
         """
         // 每筆 0.07 秒、間隔 0.05 秒，連續 24 筆，做兩輪
         for round in 0..<2 {
