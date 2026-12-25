@@ -46,7 +46,7 @@ _sh = R('v5/shell.html')
 PLOOK = R('app/phone-look.js').replace('/*PALETTE*/', _sh[_sh.index('const STY=['):_sh.index('let P=null;')])
 if 'function palOf' not in PLOOK:
     sys.exit('app/build.py: 手機外觀找不到外框的色票')
-GOLD = lambda page: '<script id="ntGold">window.LINE_PAGE="%s";\n%s\n</script>' % (page, R('app/gold.js'))
+GOLD = lambda page: '<script id="ntGold">window.LINE_PAGE="%s";\n%s\n%s\n</script>' % (page, R('app/hush.js'), R('app/gold.js'))
 NOTESUI = '<script id="ntNotesUi">\n%s\n</script>' % (R('app/fluid.js') + '\n' + R('app/notes-ui.js') + '\n' + R('app/files-ui.js'))
 if (LINE + GLOW + GOLD('learn') + NOTESUI).count('</script') != 4:
     sys.exit('app/build.py: 一條線的程式不可含 </script')
@@ -55,7 +55,17 @@ WAIT1 = ("const WAIT=window.__lnGlow?window.__lnGlow({dark:()=>dkNow().dark,off:
          "hideIdle:()=>Idle.hide(),log:(a,b)=>log(a,b)}):(()=>{")
 
 
+# 說明「剛才做了什麼」的提示不跳（app/hush.js 有名單）。這兩個小標籤常常是接在「…中」後面，不能只跳過，要把前一句也收掉
+def hush(t):
+    t = rep(t, "function status(t,kind){", "function status(t,kind){if(window.__ntHush&&__ntHush(t))t='';", 'app 提示 上課狀態')
+    t = rep(t, "function pill(t,k){", "function pill(t,k){if(k!=='err'&&window.__ntHush&&__ntHush(t)){clearTimeout(pT);$('upPill').className='';return;}", 'app 提示 小標籤')
+    t = rep(t, "function toast(m) { if (!R) { log('雲端', m); return; }", "function toast(m) { if (window.__ntHush && __ntHush(m)) return; if (!R) { log('雲端', m); return; }", 'app 提示 雲端空間')
+    t = rep(t, "const toast = t => { try { if (window.__ntNotice)", "const toast = t => { try { if (window.__ntHush && __ntHush(t)) return; if (window.__ntNotice)", 'app 提示 文字輸入')
+    t = rep(t, "V15.toast&&V15.toast(v?", "V15.toast&&!(window.__ntHush&&__ntHush('已靜音'))&&V15.toast(v?", 'app 提示 靜音')
+    return t
+
 def add_tutor(h, page):
+    h = hush(h)
     h = rep(h, "open('筆記',notes().length+' 份')", "open('課堂重點',notes().length+' 份')", 'app 課堂重點標題')   # 選單叫「課堂重點」，打開也要叫同一個名字
     h = rep(h, '還沒有筆記。上完課跟老師說「幫我整理重點」，或結束語音時會自動整理。', '還沒有重點。下課時會自動整理，也可以跟老師說「幫我整理重點」。', 'app 課堂重點空的')
     # 課堂重點以前只留最後 60 份，第 61 份起最舊的會不見
@@ -217,6 +227,10 @@ NMATH = ('<style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqF
 NCSS = ('<style id="appNotesCss">h3:has(+#nqpKey),#nqpKey,#nqpKey+small,.row:has(#nqpSave),#nqpKs,h3:has(+#nqpModel),#nqpModel,#nqpQuickL,'
         '#nqpModel+small{display:none!important}</style>')
 n = n.replace('</head>', NCSS + '</head>', 1)
+n = rep(n, 'function sv(){let e=j(Fe,e=>e.toast);return e?', 'function sv(){let e=j(Fe,e=>e.toast);return e&&!(window.__ntHush&&__ntHush(e.text))?', 'app 提示 筆記核心')
+n = rep(n, 'const toast = (m) => { const t = $("nqToast");', 'const toast = (m) => { if (window.__ntHush && __ntHush(m)) return; const t = $("nqToast");', 'app 提示 筆記')
+n = rep(n, 'function toast(m) { var t = document.getElementById("nqToast");', 'function toast(m) { if (window.__ntHush && __ntHush(m)) return; var t = document.getElementById("nqToast");', 'app 提示 筆記設定')
+n = rep(n, "var toast = function (t) { var e = $('nfToast');", "var toast = function (t) { if (window.__ntHush && __ntHush(t)) return; var e = $('nfToast');", 'app 提示 檔案頁')
 k = n.rfind('</body>')
 if k < 0:
     sys.exit('app/build.py: 筆記頁找不到 </body>')

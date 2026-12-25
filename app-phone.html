@@ -394,7 +394,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1225.0056）
+/* Note Things Beta：三段式語音轉接層（build 1225.0124）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -3820,7 +3820,7 @@ says 的數量要等於那一段的格數。不要其他文字。`;
   /* ---------- 雲端頁 ---------- */
   let R = null, tab = 'all', busy = 0;
   const q = s => R.querySelector(s);
-  function toast(m) { if (!R) { log('雲端', m); return; } const t = q('.toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 3200); }
+  function toast(m) { if (window.__ntHush && __ntHush(m)) return; if (!R) { log('雲端', m); return; } const t = q('.toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 3200); }
   function root() {
     if (R) return R; addCss(); R = document.createElement('div'); R.id = 'mxCloud';
     R.innerHTML = '<div class="hd"><button type="button" class="ib" data-a="back" title="返回" aria-label="返回">' + svg('back', 22) + '</button><b>雲端空間</b>' +
@@ -15121,7 +15121,7 @@ const GT=(()=>{const pend=new Map(),OV={};let wdT=0,thinkT=0,nudged=false,waitFo
   const LIM=n=>OV[n]||((typeof Claude!=='undefined'&&Claude.has&&Claude.has(n))?45000:n==='push_question'?15000:8000);
   function pill(){if(el)return el;el=document.createElement('div');el.id='gst';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.innerHTML='<i></i><span></span><button type="button">重試</button>';
     const d=$('dock')||document.body;d.appendChild(el);el.querySelector('button').onclick=e=>{e.stopPropagation();retry();};return el;}
-  function status(t,kind){if(t==='畫圖中…'&&window.__flow&&__flow.on())t='';const p=pill();if(t===cur&&p.dataset.k===(kind||''))return;cur=t;p.dataset.k=kind||'';p.querySelector('span').textContent=t||'';p.classList.toggle('show',!!t);p.classList.toggle('late',kind==='late');p.classList.toggle('err',kind==='err');}
+  function status(t,kind){if(window.__ntHush&&__ntHush(t))t='';if(t==='畫圖中…'&&window.__flow&&__flow.on())t='';const p=pill();if(t===cur&&p.dataset.k===(kind||''))return;cur=t;p.dataset.k=kind||'';p.querySelector('span').textContent=t||'';p.classList.toggle('show',!!t);p.classList.toggle('late',kind==='late');p.classList.toggle('err',kind==='err');}
   function log(why){const P=[...pend.values()].map(x=>x.name+'('+Math.round((performance.now()-x.t)/100)/10+'s)');
     console.warn('[gemini wait]',why,{waitingFor:waitFor,sinceMs:Math.round(performance.now()-t0),pendingTools:P,lastInputAgoMs:lastIn?Math.round(performance.now()-lastIn):null,lastServerContentAgoMs:lastSC?Math.round(performance.now()-lastSC):null,ws:ws?ws.readyState:'none',live});}
   function disarm(){clearTimeout(wdT);wdT=0;waitFor='';}
@@ -15564,7 +15564,7 @@ document.head.appendChild(st);
   const paint=()=>{B.classList.toggle('v15mute',V15.muted);b.innerHTML=V15.muted?OFF:ON;const l=V15.muted?'已靜音，點一下恢復老師聲音':'靜音';b.setAttribute('aria-label',l);b.title=l;b.setAttribute('aria-pressed',V15.muted?'true':'false');
     if(!V15.muted){cap.classList.remove('on');}};
   const set=v=>{V15.muted=!!v;try{localStorage.setItem(K,v?'1':'0');}catch(e){}if(V15._mg){try{const c=V15._mg.context;V15._mg.gain.setTargetAtTime(v?0:1,c.currentTime,.03);}catch(e){V15._mg.gain.value=v?0:1;}}paint();
-    try{(window.NativePocket&&NativePocket.haptic)?NativePocket.haptic():navigator.vibrate&&navigator.vibrate(8);}catch(e){}try{V15.toast&&V15.toast(v?'已靜音：老師的話改成字幕':'已恢復聲音');}catch(e){}};
+    try{(window.NativePocket&&NativePocket.haptic)?NativePocket.haptic():navigator.vibrate&&navigator.vibrate(8);}catch(e){}try{V15.toast&&!(window.__ntHush&&__ntHush('已靜音'))&&V15.toast(v?'已靜音：老師的話改成字幕':'已恢復聲音');}catch(e){}};
   window.__v15mute=v=>set(v==null?!V15.muted:v);window.__v15mcap=t=>V15.mcap(t);window.__v15muteChk=async()=>{const ac=new AudioContext();await Player.init(ac);return V15._mg?V15._mg.gain.value:'nog';};
   b.onclick=e=>{e.stopPropagation();set(!V15.muted);};
   paint();
@@ -17552,7 +17552,7 @@ function flushOut(){if(outT)return;const step=()=>{outT=0;if(!outbox.length||!(l
   if(it.v)ws.send(JSON.stringify({realtimeInput:{video:{data:it.v,mimeType:'image/jpeg'}}}));else{ws.send(JSON.stringify({realtimeInput:{text:it.t}}));capU=it.u||it.t;}
   if(outbox.length)outT=setTimeout(step,it.v?250:120);};step();}
 const Up=(()=>{const MAXF=6,MAXP=6,MAXC=6000,PDFU='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';let pdfjs=null,pT=0,dc=0;
-  function pill(t,k){if(k!=='err'&&window.__flow&&__flow.on()&&/Claude (繪圖|重畫|修正|重試)中|Claude 畫好了|構圖中/.test(String(t)))return;t=String(t||'').replace(/[・•]\s*(Opus|Sonnet|Haiku)\s*[\d.]+/g,'').replace(/Claude\s*/g,'');const p=$('upPill');p.querySelector('span').textContent=t;p.className='show '+(k||'');clearTimeout(pT);if(k)pT=setTimeout(()=>p.className=k,k==='ok'?2000:4500);}
+  function pill(t,k){if(k!=='err'&&window.__ntHush&&__ntHush(t)){clearTimeout(pT);$('upPill').className='';return;}if(k!=='err'&&window.__flow&&__flow.on()&&/Claude (繪圖|重畫|修正|重試)中|Claude 畫好了|構圖中/.test(String(t)))return;t=String(t||'').replace(/[・•]\s*(Opus|Sonnet|Haiku)\s*[\d.]+/g,'').replace(/Claude\s*/g,'');const p=$('upPill');p.querySelector('span').textContent=t;p.className='show '+(k||'');clearTimeout(pT);if(k)pT=setTimeout(()=>p.className=k,k==='ok'?2000:4500);}
   const ext=n=>((/\.(\w+)$/.exec(n||'')||[])[1]||'').toLowerCase();
   function kind(f){const e=ext(f.name),t=f.type||'';if(/^image\/(png|jpe?g|webp|gif|bmp)$/.test(t)||/^(png|jpe?g|webp|gif|bmp)$/.test(e))return 'img';if(t==='application/pdf'||e==='pdf')return 'pdf';if(e==='docx'||e==='pptx')return e;
     if(/^text\//.test(t)||/^(txt|md|csv|tsv|json|xml|html?|css|js|ts|py|c|h|cpp|hpp|java|m|tex|v|sv|vhd|asm|s|log|ya?ml|ini|sql|sh)$/.test(e))return 'txt';return '';}
@@ -20013,7 +20013,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   document.head.appendChild(st);
 
   const hap = () => { try { (window.NativePocket && NativePocket.haptic) ? NativePocket.haptic() : navigator.vibrate && navigator.vibrate(8); } catch (e) {} };
-  const toast = t => { try { if (window.__ntNotice) return window.__ntNotice(t); const V = window.V15 || window.__v15; V && V.toast && V.toast(t); } catch (e) {} };
+  const toast = t => { try { if (window.__ntHush && __ntHush(t)) return; if (window.__ntNotice) return window.__ntNotice(t); const V = window.V15 || window.__v15; V && V.toast && V.toast(t); } catch (e) {} };
   const focusIn = () => setTimeout(() => { try { const t = document.querySelector('body.v15m #v15kb textarea'); if (t) { t.focus(); return; } const k = $('qKb'); if (k && !k.classList.contains('on')) k.click(); else { const i = document.querySelector('#qPanel input,#qPanel textarea'); i && i.focus(); } } catch (e) {} }, 380);
 
   /* 進入／離開文字輸入模式（沿用安靜模式的切換，它會處理麥克風、提示詞、畫面變形） */
@@ -21122,6 +21122,22 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
 })();
 
 </script><script id="ntGold">window.LINE_PAGE="phone";
+/* 不說廢話（12/25 Richard：不用有這種解釋性文字，例如「筆盒已收起」）。
+   畫面上看得出來的事、教人怎麼操作的句子，一律不跳提示。三頁所有提示都先問這一支，名單只有這一份。
+   留著的：錯誤、還在跑的進度、看不到結果的事（備份、匯出、複製）、可以復原的刪除、「再按一次」的確認。
+   要看原本的提示：localStorage nt_hush=0 */
+(() => {
+  'use strict';
+  let off = false; try { off = localStorage.getItem('nt_hush') === '0'; } catch (e) {}
+  const R = [
+    /^筆盒已(收起|展開)/, /^已(移出|放進)筆盒/, /^(雷射筆：|沿著直尺|拖曳移動|拉邊改大小|點一下要調整|點 × 刪除)/, /^標籤：/, /^\d+ 列 × \d+ 欄$/, /^(筆記模式|出題模式)$/, /^已設定$/,
+    /^已刪除(文字|表格|座標軸|圖片|空白方塊)?$/, /^已移到最上層$/, /^已放到筆記$/, /^已(加|移除)書籤$/, /^已複製這一頁$/, /^已調整頁面順序$/, /^已(改名|移動|還原|復原|重做)$/, /^已還原(，按復原可以取消|設定)$/, /^已(貼上題目|更新這一題)$/,
+    /^講義(會跟著筆記|不跟著)翻/, /^(已開：停筆|已關閉安靜批改|已關閉自動動畫|回答完由 Claude 判斷)/, /^提問時(會附上目前頁面|不附頁面)$/, /^已(儲存講義設定|選資料夾)/, /^已套用/, /^已恢復(預設設定|聲音)$/, /^已取消(匯入|匯出|釘選)/, /^已釘選/, /^已加入常用色$/, /^已建立錯題複習$/,
+    /^(這堂課的重點已放進筆記|已把 \d+ 份課堂重點放進筆記)$/, /^已靜音/, /^文字輸入模式：/, /^(深度模式：|回到一般模式)/, /^已(刪除|移出雲端空間)「/, /^已整理好重點$/, /^整理建議好了$/, /^總複習畫好了/, /^(Claude )?畫好了$/, /^看完了$/
+  ];
+  window.__ntHush = t => !off && R.some(r => r.test(String(t == null ? '' : t).trim()));
+})();
+
 /* 白金／黑金（12/22 Richard：白底配金色、黑金；學習和筆記要同一套，不要死白，要有漸層和一點暗的地方）
    外框、學習頁、筆記頁三頁都載入這一份，顏色只在這裡定義一次。
    只取代「跟隨系統／明亮／深色」三個預設風格；使用者自己選的紙本、深夜藍、自訂顏色照舊。 */
@@ -21140,13 +21156,14 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   };
   /* 底色一定要寫：分鏡引擎靠它判斷深淺；漸層固定在螢幕上，疊起來的層才接得起來 */
   const bg = k => `background-color:${k === 'gold' ? L.bg : K.bg}!important;background-image:${BG[k]}!important;background-attachment:fixed!important`;
-  const METAL = 'radial-gradient(75% 55% at 34% 14%,rgba(255,252,238,.85),rgba(255,252,238,0) 70%),linear-gradient(155deg,#f4dfa9 0%,#dcb768 34%,#b98a37 68%,#d9b566 100%)';
-  const vars = `--gdM:${METAL};--gdMs:inset 0 1px 0 rgba(255,250,232,.85),inset 0 -1px 1px rgba(104,72,16,.35),0 0 0 .5px rgba(128,92,30,.45),0 10px 22px -8px rgba(150,108,34,.55),0 2px 5px rgba(120,86,28,.22);--gdOn:#2a1f0a;`;
-  const glass = `html.gd{${vars}--gdP:linear-gradient(180deg,#fffefc 0%,#f8f5ee 60%,#f1ede3 100%);--gdPs:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(150,118,56,.10),0 0 0 .75px rgba(150,118,56,.26),0 8px 20px -10px rgba(84,64,26,.32),0 1px 3px rgba(84,64,26,.08);--gdE:rgba(255,255,255,.85);--gdG:linear-gradient(180deg,rgba(255,254,251,.80),rgba(250,247,240,.58) 55%,rgba(253,251,246,.72));--gdGs:inset 0 1px 0 #fff,inset 0 -10px 16px -13px rgba(188,150,74,.30),0 0 0 .75px rgba(150,118,56,.22),0 14px 30px -14px rgba(84,64,26,.34);--gdInk:#211d17;--gdLn:#a87b29}
+  /* 12/25 Richard：反光稍微太強，降一點點。亮邊、高光、內側金光約降三到四成，底色和陰影不動 */
+  const METAL = 'radial-gradient(75% 55% at 34% 14%,rgba(255,252,238,.5),rgba(255,252,238,0) 70%),linear-gradient(155deg,#ecd49a 0%,#dab567 34%,#bf9142 68%,#d3ae60 100%)';
+  const vars = `--gdM:${METAL};--gdMs:inset 0 1px 0 rgba(255,250,232,.52),inset 0 -1px 1px rgba(104,72,16,.26),0 0 0 .5px rgba(128,92,30,.45),0 10px 22px -8px rgba(150,108,34,.55),0 2px 5px rgba(120,86,28,.22);--gdOn:#2a1f0a;`;
+  const glass = `html.gd{${vars}--gdP:linear-gradient(180deg,#fdfbf8 0%,#f8f5ee 60%,#f2eee5 100%);--gdPs:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(150,118,56,.10),0 0 0 .75px rgba(150,118,56,.26),0 8px 20px -10px rgba(84,64,26,.32),0 1px 3px rgba(84,64,26,.08);--gdE:rgba(255,255,255,.6);--gdG:linear-gradient(180deg,rgba(255,254,251,.80),rgba(250,247,240,.58) 55%,rgba(253,251,246,.72));--gdGs:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -10px 16px -13px rgba(188,150,74,.18),0 0 0 .75px rgba(150,118,56,.22),0 14px 30px -14px rgba(84,64,26,.34);--gdInk:#211d17;--gdLn:#a87b29}
   html.ntSm{--ntBl:none}html.gd.ntSm{--gdG:linear-gradient(180deg,rgba(255,254,251,.98),rgba(249,246,239,.95) 55%,rgba(252,250,245,.97))}
-  html.gd.gdK{--gdP:linear-gradient(180deg,#322e28 0%,#25221d 60%,#1d1b17 100%);--gdPs:inset 0 1px 0 rgba(255,234,190,.16),0 0 0 .75px rgba(214,172,92,.30),0 10px 22px -10px rgba(0,0,0,.7);--gdE:rgba(230,194,120,.20);--gdG:linear-gradient(180deg,rgba(56,51,43,.96),rgba(33,30,26,.96) 55%,rgba(40,36,30,.96));--gdGs:inset 0 1px 0 rgba(255,234,190,.20),inset 0 -10px 16px -13px rgba(214,172,92,.28),0 0 0 .5px rgba(0,0,0,.5),0 14px 30px -12px rgba(0,0,0,.65);--gdInk:#f3eee4;--gdLn:#d9b260}
-  html.gd{--gdF:rgba(122,94,40,.075);--gdFl:rgba(150,118,56,.24);--gdPan:linear-gradient(180deg,#fffefb 0%,#faf7f0 62%,#f5f0e6 100%);--gdPanS:inset 0 1px 0 #fff,0 0 0 .75px rgba(150,118,56,.26),0 34px 70px -26px rgba(84,64,26,.52),0 4px 14px rgba(84,64,26,.08);--gdVeil:rgba(240,234,223,.74)}
-  html.gd.gdK{--gdF:rgba(255,232,186,.065);--gdFl:rgba(226,192,120,.22);--gdPan:linear-gradient(180deg,#2c2822 0%,#221f1a 60%,#1c1a16 100%);--gdPanS:inset 0 1px 0 rgba(255,234,190,.16),0 0 0 .75px rgba(214,172,92,.30),0 34px 70px -24px rgba(0,0,0,.85);--gdVeil:rgba(12,11,9,.66)}`;
+  html.gd.gdK{--gdP:linear-gradient(180deg,#2f2b26 0%,#25221d 60%,#1d1b17 100%);--gdPs:inset 0 1px 0 rgba(255,234,190,.105),0 0 0 .75px rgba(214,172,92,.30),0 10px 22px -10px rgba(0,0,0,.7);--gdE:rgba(230,194,120,.15);--gdG:linear-gradient(180deg,rgba(56,51,43,.96),rgba(33,30,26,.96) 55%,rgba(40,36,30,.96));--gdGs:inset 0 1px 0 rgba(255,234,190,.13),inset 0 -10px 16px -13px rgba(214,172,92,.17),0 0 0 .5px rgba(0,0,0,.5),0 14px 30px -12px rgba(0,0,0,.65);--gdInk:#f3eee4;--gdLn:#d9b260}
+  html.gd{--gdF:rgba(122,94,40,.075);--gdFl:rgba(150,118,56,.24);--gdPan:linear-gradient(180deg,#fffefb 0%,#faf7f0 62%,#f5f0e6 100%);--gdPanS:inset 0 1px 0 rgba(255,255,255,.6),0 0 0 .75px rgba(150,118,56,.26),0 34px 70px -26px rgba(84,64,26,.52),0 4px 14px rgba(84,64,26,.08);--gdVeil:rgba(240,234,223,.74)}
+  html.gd.gdK{--gdF:rgba(255,232,186,.065);--gdFl:rgba(226,192,120,.22);--gdPan:linear-gradient(180deg,#2c2822 0%,#221f1a 60%,#1c1a16 100%);--gdPanS:inset 0 1px 0 rgba(255,234,190,.105),0 0 0 .75px rgba(214,172,92,.30),0 34px 70px -24px rgba(0,0,0,.85);--gdVeil:rgba(12,11,9,.66)}`;
   const add = (d, css) => { const s = d.createElement('style'); s.id = 'ntGoldCss'; s.textContent = glass + css; d.head.appendChild(s); };
   const mark = P => { const c = document.documentElement.classList; c.toggle('gd', !!P && !!BG[P.id]); c.toggle('gdK', !!P && P.id === 'goldnight'); };
   /* 外框：預設風格換成白金／黑金 */
@@ -21536,7 +21553,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   @media(max-height:500px){#lnMp{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 8px)}}
   @media(prefers-reduced-motion:reduce){#lnTr,.lnTh{transition:none!important}html.lnZt #sbOv{transition:none!important}}`;
   document.head.appendChild(css); H.classList.add('ln');
-  if (shell) try { const s = shell.document.createElement('style'); s.textContent = 'html{--gA:linear-gradient(180deg,rgba(255,255,255,.66),rgba(255,255,255,.36) 55%,rgba(255,255,255,.5));--gE:rgba(255,255,255,.7);--gS:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 .5px rgba(0,0,0,.08),0 10px 26px -10px rgba(0,0,0,.22);--gB:linear-gradient(180deg,#fff,rgba(255,255,255,.62));--gT:inset 0 1px 0 #fff,0 0 0 .5px rgba(0,0,0,.08),0 6px 14px -7px rgba(0,0,0,.35)}html.ntSm{--gA:linear-gradient(180deg,rgba(255,255,255,.98),rgba(248,248,247,.95) 55%,rgba(252,252,252,.97))}html.lnDk{--gA:linear-gradient(180deg,color-mix(in srgb,var(--s1) 88%,#fff),var(--s1) 60%);--gE:rgba(255,255,255,.14);--gS:inset 0 1px 0 rgba(255,255,255,.22),0 12px 28px -10px rgba(0,0,0,.6);--gB:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.1));--gT:inset 0 1px 0 rgba(255,255,255,.4),0 6px 14px -6px rgba(0,0,0,.6)}#bVer{display:none!important}html.gd{--gA:var(--gdG);--gE:var(--gdE);--gS:var(--gdGs);--gB:var(--gdP);--gT:var(--gdPs)}html.gd #nav #segi::after{background:linear-gradient(90deg,#e2c27a,#b98a37)!important}html.gd #nav #seg button.on svg{color:var(--gdLn);stroke:var(--gdLn)}#nav{transition:opacity .5s ease;height:52px!important;box-sizing:border-box!important;border-radius:26px!important;clip-path:none!important;background:var(--gA)!important;border:1px solid var(--gE)!important;box-shadow:var(--gS)!important;-webkit-backdrop-filter:var(--ntBl,blur(18px) saturate(1.7))!important;backdrop-filter:var(--ntBl,blur(18px) saturate(1.7))!important}#nav .div{visibility:hidden}#nav #segi{border-radius:16px!important;background:var(--gB)!important;box-shadow:var(--gT)!important}#nav #segi::after{content:"";position:absolute;left:50%;bottom:3px;width:20px;height:2.5px;margin-left:-10px;border-radius:2px;background:var(--lnA,#e5533d)}#nav #seg button.on{font-weight:700}#nav .ic.on{background:none!important;box-shadow:none!important}body.lnS #nav{opacity:0!important;pointer-events:none!important}'; shell.document.head.appendChild(s); shell.__ntGold && shell.__ntGold.add(shell.document, ''); } catch (e) {}
+  if (shell) try { const s = shell.document.createElement('style'); s.textContent = 'html{--gA:linear-gradient(180deg,rgba(255,255,255,.66),rgba(255,255,255,.36) 55%,rgba(255,255,255,.5));--gE:rgba(255,255,255,.5);--gS:inset 0 1px 0 rgba(255,255,255,.6),0 0 0 .5px rgba(0,0,0,.08),0 10px 26px -10px rgba(0,0,0,.22);--gB:linear-gradient(180deg,#fff,rgba(255,255,255,.62));--gT:inset 0 1px 0 rgba(255,255,255,.65),0 0 0 .5px rgba(0,0,0,.08),0 6px 14px -7px rgba(0,0,0,.35)}html.ntSm{--gA:linear-gradient(180deg,rgba(255,255,255,.98),rgba(248,248,247,.95) 55%,rgba(252,252,252,.97))}html.lnDk{--gA:linear-gradient(180deg,color-mix(in srgb,var(--s1) 88%,#fff),var(--s1) 60%);--gE:rgba(255,255,255,.14);--gS:inset 0 1px 0 rgba(255,255,255,.14),0 12px 28px -10px rgba(0,0,0,.6);--gB:linear-gradient(180deg,rgba(255,255,255,.21),rgba(255,255,255,.1));--gT:inset 0 1px 0 rgba(255,255,255,.26),0 6px 14px -6px rgba(0,0,0,.6)}#bVer{display:none!important}html.gd{--gA:var(--gdG);--gE:var(--gdE);--gS:var(--gdGs);--gB:var(--gdP);--gT:var(--gdPs)}html.gd #nav #segi::after{background:linear-gradient(90deg,#e2c27a,#b98a37)!important}html.gd #nav #seg button.on svg{color:var(--gdLn);stroke:var(--gdLn)}#nav{transition:opacity .5s ease;height:52px!important;box-sizing:border-box!important;border-radius:26px!important;clip-path:none!important;background:var(--gA)!important;border:1px solid var(--gE)!important;box-shadow:var(--gS)!important;-webkit-backdrop-filter:var(--ntBl,blur(18px) saturate(1.7))!important;backdrop-filter:var(--ntBl,blur(18px) saturate(1.7))!important}#nav .div{visibility:hidden}#nav #segi{border-radius:16px!important;background:var(--gB)!important;box-shadow:var(--gT)!important}#nav #segi::after{content:"";position:absolute;left:50%;bottom:3px;width:20px;height:2.5px;margin-left:-10px;border-radius:2px;background:var(--lnA,#e5533d)}#nav #seg button.on{font-weight:700}#nav .ic.on{background:none!important;box-shadow:none!important}body.lnS #nav{opacity:0!important;pointer-events:none!important}'; shell.document.head.appendChild(s); shell.__ntGold && shell.__ntGold.add(shell.document, ''); } catch (e) {}
 
   /* ---------- 首頁資料：每個標籤最後教到的主題，舊 → 新 ---------- */
   const EX = [['為什麼聲音是一種波', 'wave'], ['微積分到底在算什麼', 'integral'], ['丟出去的球會落在哪', 'bounce'], ['資料怎麼排成一棵樹', 'tree']];
@@ -21961,8 +21978,8 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   const css = document.createElement('style'); css.id = 'lnMenuCss'; css.textContent = `
   #lnMenu{position:fixed;z-index:40;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 64px);right:16px;width:332px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 84px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;box-sizing:border-box;padding:10px;border-radius:28px;color:var(--gdInk,var(--ink,#111));font:15px/1.35 "Noto Sans TC","PingFang TC",system-ui,sans-serif;background:var(--pane,#fff);border:1px solid var(--line,rgba(127,127,127,.25));box-shadow:0 24px 60px -20px rgba(40,28,8,.45);opacity:0;visibility:hidden;pointer-events:none;transform-origin:calc(100% - 22px) -20px;transform:scale(.86) translateY(-10px);transition:opacity .16s ease,transform .2s cubic-bezier(.4,0,.8,.4),visibility 0s .2s}
   html.lnM #lnMenu{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:opacity .16s ease,transform .38s cubic-bezier(.2,1.1,.3,1)}
-  html.gd #lnMenu{background:linear-gradient(180deg,#fffefb,#f8f4ec);border-color:var(--gdE);box-shadow:inset 0 1px 0 #fff,0 0 0 .75px rgba(150,118,56,.24),0 28px 60px -22px rgba(84,64,26,.5)}
-  html.gd.gdK #lnMenu{background:linear-gradient(180deg,#302c25,#1c1a16);box-shadow:inset 0 1px 0 rgba(255,234,190,.18),0 28px 60px -20px rgba(0,0,0,.8)}
+  html.gd #lnMenu{background:linear-gradient(180deg,#fffefb,#f8f4ec);border-color:var(--gdE);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 0 0 .75px rgba(150,118,56,.24),0 28px 60px -22px rgba(84,64,26,.5)}
+  html.gd.gdK #lnMenu{background:linear-gradient(180deg,#302c25,#1c1a16);box-shadow:inset 0 1px 0 rgba(255,234,190,.12),0 28px 60px -20px rgba(0,0,0,.8)}
   #lnMenu button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   #lnMenu button:focus-visible{outline:2px solid var(--ln);outline-offset:-2px}
   #lnMenu svg{flex:none;display:block}
