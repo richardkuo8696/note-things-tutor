@@ -6,7 +6,7 @@ on:
     paths: ["ios/**", ".github/workflows/ios.yml"]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write   # 放 Release
 concurrency: { group: "ios-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   build:
@@ -29,8 +29,6 @@ jobs:
           mkdir -p ios/build/ipa/Payload
           cp -r ios/build/device/Build/Products/Release-iphoneos/NoteThings.app ios/build/ipa/Payload/
           cd ios/build/ipa && zip -qr ../NoteThings-unsigned.ipa Payload && ls -lh ..
-      - uses: actions/upload-artifact@v4
-        with: { name: NoteThings-iPad-unsigned, path: ios/build/NoteThings-unsigned.ipa, retention-days: 14 }
       - name: Test on iPad simulator
         run: |
           set -o pipefail
@@ -39,6 +37,10 @@ jobs:
           xcrun simctl bootstatus "$ID" -b
           xcodebuild -project ios/NoteThings.xcodeproj -scheme NoteThings -destination "id=$ID" -derivedDataPath ios/build/sim test 2>&1 \
             | grep -E "PROBE|error:|Test Case|\*\* |failed|warning: unre" 
-      - uses: actions/upload-artifact@v4
+      - name: Upload build and screenshots
         if: always()
-        with: { name: ipad-screenshots, path: /tmp/nt-shots, retention-days: 14, if-no-files-found: warn }
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          shopt -s nullglob
+          F=(ios/build/NoteThings-unsigned.ipa /tmp/nt-shots/*.png /tmp/nt-shots/*.json)
+          gh release create "ipad-build-${{ github.run_number }}" "${F[@]}" --target "${{ github.sha }}" --title "Note Things iPad 建置 ${{ github.run_number }}（未簽章）" --notes "未簽章，不能直接安裝。附 iPad 模擬器截圖。" --prerelease
