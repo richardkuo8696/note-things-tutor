@@ -174,7 +174,7 @@ window.LINE_PAGE="learn";
   /* 玻璃面板動的時候先用實色的底，停下來才慢慢變透。背後的模糊只要面板在動，每一格都要整塊重算，是「⋯」選單掉格的原因 */
   const blur = (el, v) => ['backdrop-filter', '-webkit-backdrop-filter'].forEach(k => set(el, k, v));
   const glassy = cs => { const b = cs.backdropFilter || cs.webkitBackdropFilter; return !!b && b !== 'none'; };
-  /* 柔邊：每個頁面兩張小圖輪流用，放在 html 底下（放 body 會被「檔案頁打開時藏掉其他東西」一起藏）。平常透明度幾乎是 0、不佔畫面更新 */
+  /* 柔邊：每個頁面兩張小圖輪流用，放在 html 底下（放 body 會被「檔案頁打開時藏掉其他東西」一起藏）。平常 display:none：只是透明的話，瀏覽器每一格還是要替它們合成，上課時整段多耗兩成（12/26 量過） */
   const M = 192, BOX = 122, pool = [];
   function paint(c, col, sig, R) {
     const key = col + sig + '/' + R; if (c.__k === key) return; c.__k = key; const g = c.getContext('2d'), p = (M - BOX) / 2; g.clearRect(0, 0, M, M);
@@ -191,7 +191,7 @@ window.LINE_PAGE="learn";
     return () => L.forEach(e => ['position', 'top', 'bottom'].forEach(k => set(e, k, null)));
   }
   function warm() { while (pool.length < 2) { const c = D.createElement('canvas'); c.width = c.height = M; c.setAttribute('aria-hidden', 'true'); c.dataset.nqGhost = '1'; c.className = 'ntMist';
-    c.style.cssText = `position:fixed!important;left:0!important;top:0!important;width:${M}px!important;height:${M}px!important;margin:0!important;border:0!important;background:none!important;pointer-events:none!important;z-index:2147483000;transform-origin:0 0!important;transition:none!important;opacity:.001;will-change:transform,opacity;contain:strict`; D.documentElement.append(c); pool.push(c); paint(c, 'rgb(255,255,255)', 8, 12); } }
+    c.style.cssText = `position:fixed!important;left:0!important;top:0!important;width:${M}px!important;height:${M}px!important;margin:0!important;border:0!important;background:none!important;pointer-events:none!important;z-index:2147483000;transform-origin:0 0!important;transition:none!important;display:none;will-change:transform,opacity;contain:strict`; D.documentElement.append(c); pool.push(c); paint(c, 'rgb(255,255,255)', 8, 12); } }
   const idle = f => window.requestIdleCallback ? requestIdleCallback(f, { timeout: 6000 }) : setTimeout(f, 1500);
   let touch = 0; ['pointerdown', 'pointermove', 'keydown', 'wheel'].forEach(t => addEventListener(t, () => { touch = performance.now(); }, { capture: true, passive: true }));
   /* 趁空檔做：手停了 1.2 秒以上、頁面看得到才跑，不會跟寫字搶。給「第一次點就要順」的排練用 */
@@ -202,10 +202,10 @@ window.LINE_PAGE="learn";
   let turn = 0;
   /* at(p)＝面板在進度 p 的框（中心、寬、高）。run(彈簧) 可以一直換：打斷時從新的彈簧接著走 */
   function soft(at, col) {
-    warm(); const c = pool[turn++ % 2], e = at(1), z = Math.sqrt(e.w * e.h) / BOX, G = 8; c.__a && c.__a.cancel(); paint(c, col, +clamp(11 / z, 1.5, 12).toFixed(1), +clamp(28 / z, 4, 50).toFixed(1));
+    warm(); const c = pool[turn++ % 2], e = at(1), z = Math.sqrt(e.w * e.h) / BOX, G = 8; c.__a && c.__a.cancel(); const me = c.__m = {}; c.style.display = 'block'; paint(c, col, +clamp(11 / z, 1.5, 12).toFixed(1), +clamp(28 / z, 4, 50).toFixed(1));
     const box = p => { const q = at(p), X = (q.w + G * 2) / BOX, Y = (q.h + G * 2) / BOX; return `translate(${(q.x - M / 2 * X).toFixed(1)}px,${(q.y - M / 2 * Y).toFixed(1)}px) scale(${X.toFixed(4)},${Y.toFixed(4)})`; };
     let a = null;
-    return { run(S) { a && a.cancel(); const n = Math.ceil(S.T / 32), K = []; for (let j = 0; j <= n; j++) { const p = S.at(S.T / 1000 * j / n); K.push({ transform: box(p), opacity: sm(.02, .3, p) * (1 - sm(.42, .9, p)) }); } a = c.__a = play(c, K, { duration: S.T, fill: 'both' }); }, end() { a && a.cancel(); } };
+    return { run(S) { a && a.cancel(); const n = Math.ceil(S.T / 32), K = []; for (let j = 0; j <= n; j++) { const p = S.at(S.T / 1000 * j / n); K.push({ transform: box(p), opacity: sm(.02, .3, p) * (1 - sm(.42, .9, p)) }); } a = c.__a = play(c, K, { duration: S.T, fill: 'both' }); }, end() { a && a.cancel(); if (c.__m === me) c.style.display = 'none'; } };
   }
   function start(el, out, o) {
     if (RM.matches || !el || !el.isConnected || el.dataset.nqGhost || /toast|_tip_/i.test(el.id + ' ' + el.className)) return null;
