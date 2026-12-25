@@ -452,7 +452,7 @@ VTCSS = ('#fT{view-transition-name:ntL}#fN{view-transition-name:ntN}#sdiv{view-t
          '::view-transition-image-pair(ntL),::view-transition-image-pair(ntN){overflow:clip;border-radius:inherit}'
          '::view-transition-old(ntL),::view-transition-new(ntL),::view-transition-old(ntN),::view-transition-new(ntN){height:100%;width:auto;object-fit:none;animation-duration:.52s}'
          '::view-transition-old(ntL),::view-transition-new(ntL){object-position:left center;left:0;right:auto}'
-         '::view-transition-old(ntL){animation:vtFade .16s linear both}::view-transition-new(ntL){animation:none;opacity:1}::view-transition-old(ntN){mix-blend-mode:normal;animation:vtFade .12s linear .36s both}::view-transition-new(ntN){mix-blend-mode:normal;animation:vtFade .24s linear reverse both}'
+         '::view-transition-old(ntL){animation:none;opacity:1;mix-blend-mode:normal}::view-transition-new(ntL){mix-blend-mode:normal;animation:vtFade .3s ease-out reverse both}::view-transition-old(ntN){mix-blend-mode:normal;animation:vtFade .12s linear .36s both}::view-transition-new(ntN){mix-blend-mode:normal;animation:vtFade .24s linear reverse both}'
          '@keyframes vtFade{to{opacity:0}}'
          '::view-transition-old(ntN),::view-transition-new(ntN){object-position:left center;left:0;right:auto}'
          '::view-transition-new(ntN):only-child{animation:vtNin .52s cubic-bezier(.2,.85,.2,1) both}'

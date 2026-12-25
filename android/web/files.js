@@ -64,11 +64,14 @@
   var dialog = function (o) {
     return new Promise(function (res) {
       var d = $('nfDlg');
-      d.innerHTML = '<div class="nfSheet" role="dialog" aria-label="' + esc(o.title) + '"><h2>' + esc(o.title) + '</h2>' + (o.text ? '<p>' + esc(o.text) + '</p>' : '') +
+      var html = '<h2>' + esc(o.title) + '</h2>' + (o.text ? '<p>' + esc(o.text) + '</p>' : '') +
         (o.input != null ? '<input id="nfIn" type="text" maxlength="60" value="' + esc(o.input) + '" placeholder="' + esc(o.placeholder || '') + '">' : '') +
         (o.options ? '<div class="nfOpts">' + o.options.map(function (x, i) { return '<button type="button" data-o="' + i + '" class="' + (x.on ? 'on' : '') + (x.danger ? ' danger' : '') + '">' + (x.icon || '') + '<span>' + esc(x.label) + '</span></button>'; }).join('') + '</div>' : '') +
-        '<div class="nfRow"><button type="button" data-x="0" class="nfBtn">取消</button>' + (o.ok ? '<button type="button" data-x="1" class="nfBtn ' + (o.danger ? 'danger' : 'pri') + '">' + esc(o.ok) + '</button>' : '') + '</div></div>';
-      var sh = d.firstElementChild, clear = function () { if (d.firstElementChild === sh) d.innerHTML = ''; };
+        '<div class="nfRow"><button type="button" data-x="0" class="nfBtn">取消</button>' + (o.ok ? '<button type="button" data-x="1" class="nfBtn ' + (o.danger ? 'danger' : 'pri') + '">' + esc(o.ok) + '</button>' : '') + '</div>', sh = d.firstElementChild;
+      /* 選單接著問下一個（改名、移到資料夾）：同一塊視窗換內容，不要收掉再開一塊 */
+      if (sh && window.__ntFluid && d.classList.contains('bye')) { window.__ntFluid.stop(sh); d.classList.remove('bye'); } else { d.innerHTML = '<div class="nfSheet" role="dialog"></div>'; sh = d.firstElementChild; }
+      sh.setAttribute('aria-label', o.title); sh.innerHTML = html;
+      var clear = function () { if (d.firstElementChild === sh) d.innerHTML = ''; };
       var done = function (v) { d.onclick = null; if (window.__ntFluid) window.__ntFluid.bye(d, sh, clear); else { d.classList.remove('on'); setTimeout(function () { if (!d.classList.contains('on')) clear(); }, 220); } res(v); };
       d.onclick = function (e) {
         if (e.target === d) return done(null);
