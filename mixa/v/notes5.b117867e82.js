@@ -760,7 +760,7 @@
     };
 
     /* ---------- 面板 ---------- */
-    var close = function () { if (el) { el.classList.remove('on'); setTimeout(function () { if (el && !el.classList.contains('on')) el.innerHTML = ''; }, 240); } };
+    var close = function (keep) { if (!el) return; var sh = el.querySelector('.hoSheet'), clear = function () { if (el && keep !== 1 && el.querySelector('.hoSheet') === sh) el.innerHTML = ''; }; if (window.__ntFluid) return window.__ntFluid.bye(el, sh, clear); el.classList.remove('on'); setTimeout(function () { if (!el.classList.contains('on')) clear(); }, 240); };
     var open = async function (pre) {
       pre = pre || {};
       var host = $('ntFiles'); if (!host) return;
@@ -859,7 +859,7 @@
           '<ol class="hoStg"><li data-s="1"><i></i>撰寫講義</li><li data-s="2"><i></i>驗算題目</li><li data-s="3"><i></i>排版成筆記</li></ol>' +
           '<div class="hoBarP"><i></i></div><p class="hoNow"></p><div class="hoLad"></div>' +
           '<p class="hoSub">可以先隱藏這個視窗去做別的事，好了會通知你；不要關掉 App。</p><div class="nfRow"><button type="button" class="nfBtn" data-hide>先隱藏</button><button type="button" class="nfBtn danger" data-stop>停止</button></div></div>';
-        el.onclick = function (e) { if (e.target.closest('[data-hide]')) el.classList.remove('on'); if (e.target.closest('[data-stop]') && abort) abort.abort(); };
+        el.onclick = function (e) { if (e.target.closest('[data-hide]')) close(1); if (e.target.closest('[data-stop]') && abort) abort.abort(); };
         R = el.querySelector('.hoRun');
       }
       R.querySelector('.hoBarP i').style.width = Math.round((pct || 0) * 100) + '%';
@@ -1155,7 +1155,7 @@
           '<div class="tuDots">' + STEPS.map(function (x, i) { return '<i class="' + (i === k ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
           '<div class="nfRow"><button type="button" class="nfBtn" data-t="skip">略過</button><button type="button" class="nfBtn pri" data-t="next">' + (k < STEPS.length - 1 ? '下一步' : '開始使用') + '</button></div></div>';
       };
-      var end = function () { try { localStorage.setItem('nt_files_tour', '1'); } catch (e) {} el.classList.remove('on'); setTimeout(function () { el.remove(); }, 260); };
+      var end = function () { try { localStorage.setItem('nt_files_tour', '1'); } catch (e) {} if (window.__ntFluid) return window.__ntFluid.bye(el, el.firstElementChild, function () { el.remove(); }); el.classList.remove('on'); setTimeout(function () { el.remove(); }, 260); };
       el.onclick = function (e) { if (e.target === el) return end(); var b = e.target.closest('[data-t]'); if (!b) return; if (b.dataset.t === 'skip' || k >= STEPS.length - 1) return end(); k++; paint(); };
       paint(); requestAnimationFrame(function () { el.classList.add('on'); });
     };

@@ -9,7 +9,7 @@ const go=()=>{if(!on)return;on=false;const L=q;q=[];for(const[,f,a]of L)try{f(..
 document.addEventListener('DOMContentLoaded',()=>st.call(window,go,0));st.call(window,go,4000)})();</script><script id="ntCutJs">(()=>{const Z=/^@media[^{]*(?:width|height|orientation|aspect)/;
 const cut=window.__ntCut=css=>{const out=[];let a=0,d=0,b=-1;for(const m of css.matchAll(/\/\*[^]*?\*\/|"(?:\\[^]|[^"\\])*"|'(?:\\[^]|[^'\\])*'|[{}]|@media[^{;]*/g)){const t=m[0],i=m.index;if(t[0]==='@'){if(!d&&Z.test(t)){out.push(css.slice(a,i));a=b=i}}else if(t==='{')d++;else if(t==='}'&&!--d&&b>=0){out.push(css.slice(a,i+1));a=i+1;b=-1}}out.push(css.slice(a));return d?[css]:out.filter(x=>x.trim())};
 const ID=new Set(['ntLineCss','ntGoldCss','ntFilesUi','lnMenuCss','lnSetCss','lnTypeCss']);
-new MutationObserver(M=>{for(const m of M)for(const e of m.addedNodes)if(e.tagName==='STYLE'&&ID.has(e.id)&&!e.__cut){e.__cut=1;const L=cut(e.textContent);if(L.length<2)continue;e.textContent=L[0];e.after(...L.slice(1).map(t=>{const s=document.createElement('style');s.textContent=t;return s}))}}).observe(document.head,{childList:true})})();</script><style id="ntKeyCss">@keyframes nqCTabPing2{50%{transform:scaleX(1.6)}}@keyframes nqFxUp{from{transform:translate3d(0,0,0)}50%{transform:translate3d(var(--dx),-55vh,0)}to{transform:translate3d(0,calc(-100vh - 120px),0)}}@keyframes nqFxWander{from{transform:translate3d(0,0,0)}to{transform:translate3d(var(--dx),var(--dy),0)}}@keyframes nqFxTw{from{opacity:.15}to{opacity:1}}@keyframes nqFxBlink{0%,100%{opacity:.1}45%,60%{opacity:1}}@keyframes nqFxSlide{from{transform:translate3d(-240px,0,0)}to{transform:translate3d(0,0,0)}}@keyframes nqFxScan{from{transform:translate3d(0,-30vh,0)}70%,to{transform:translate3d(0,105vh,0)}}@keyframes nqFxAur{from{transform:translate3d(-8vw,0,0) scaleY(.7) skewX(-8deg)}to{transform:translate3d(8vw,4vh,0) scaleY(1.15) skewX(8deg)}}@keyframes nqFxBreath{from{opacity:.35;transform:scale(.9)}to{opacity:1;transform:scale(1.08)}}@keyframes nqFxFloor{from{transform:rotateX(68deg) translate3d(0,-60px,0)}to{transform:rotateX(68deg) translate3d(0,0,0)}}@keyframes nqVtWipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}@keyframes nqVtCirc{from{clip-path:circle(0 at var(--vx,50%) var(--vy,50%))}to{clip-path:circle(150vmax at var(--vx,50%) var(--vy,50%))}}@keyframes nqVtSlash{from{clip-path:polygon(0 0,0 0,0 0)}to{clip-path:polygon(0 0,250% 0,0 250%)}}@keyframes nqVtRise{from{opacity:0;transform:translateY(5vh) scale(.985)}to{opacity:1;transform:none}}@keyframes nqVtFadeOut{to{opacity:0}}@keyframes nqVtFlash{0%{opacity:0}18%{opacity:.7}30%{opacity:.15}48%{opacity:1}}@keyframes nqVtFade{from{filter:brightness(1.6)}to{filter:none}}@keyframes nqM2Rise{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0 0 0 0)}}@keyframes nqM2Circ{from{clip-path:circle(0 at var(--vx,50%) var(--vy,50%))}to{clip-path:circle(150vmax at var(--vx,50%) var(--vy,50%))}}@keyframes nqM2Cur{from{clip-path:inset(0 50% 0 50%)}to{clip-path:inset(0 0 0 0)}}@keyframes nqCTabPing{50%{width:12px;opacity:1}}@keyframes lnFs{to{stroke-dashoffset:0}}</style><script id="ntHasJs">(()=>{const S=[["button[aria-label=\"關閉筆記庫\"]", "data-nh-0"], ["form[aria-label=\"新增筆記本\"]", "data-nh-1"], ["._veil_1m6kt_1,._veil_1v79y_1,._veil_1yi4o_1,._veil_2rnmq_1,._veil_r2n8g_1,#nqPg.on", "data-nh-2"], ["#nqPg.on,.nq3.on,#nqExamSet.on,._veil_1m6kt_1,._sheet_1471r_1,._veil_1v79y_1,._veil_1yi4o_1,._veil_2rnmq_1,._veil_r2n8g_1", "data-nh-3"], ["#nqImgBar.on", "data-nh-4"], ["#nqExamSet.on,#nqPg.on,.nq3.on,#nqRad.on,#nqSide.on,#nqZW.on,._veil_1m6kt_1,._sheet_1471r_1", "data-nh-5"], ["._veil_1m6kt_1", "data-nh-6"], ["[role=dialog]", "data-nh-7"], ["aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11)", "data-nh-8"], ["#themes.show", "data-nh-9"], ["aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11):not([data-side=right])", "data-nh-10"], ["#nqTxEd", "data-nh-11"], ["#nqPg.show", "data-nh-12"], ["#nqImgBar.on,#nqTxEd,#nqSnap.on", "data-nh-13"], ["aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11):not([data-side=left]):not([data-side=right])", "data-nh-14"], ["section[aria-label=\"AI 整理\"]", "data-nh-15"]],U=S.map(x=>x[0]).join(','),R=document.documentElement;let was=0;
+new MutationObserver(M=>{for(const m of M)for(const e of m.addedNodes)if(e.tagName==='STYLE'&&ID.has(e.id)&&!e.__cut){e.__cut=1;const L=cut(e.textContent);if(L.length<2)continue;e.textContent=L[0];e.after(...L.slice(1).map(t=>{const s=document.createElement('style');s.textContent=t;return s}))}}).observe(document.head,{childList:true})})();</script><style id="ntKeyCss">@keyframes nqCTabPing2{50%{transform:scaleX(1.6)}}@keyframes nqFxUp{from{transform:translate3d(0,0,0)}50%{transform:translate3d(var(--dx),-55vh,0)}to{transform:translate3d(0,calc(-100vh - 120px),0)}}@keyframes nqFxWander{from{transform:translate3d(0,0,0)}to{transform:translate3d(var(--dx),var(--dy),0)}}@keyframes nqFxTw{from{opacity:.15}to{opacity:1}}@keyframes nqFxBlink{0%,100%{opacity:.1}45%,60%{opacity:1}}@keyframes nqFxSlide{from{transform:translate3d(-240px,0,0)}to{transform:translate3d(0,0,0)}}@keyframes nqFxScan{from{transform:translate3d(0,-30vh,0)}70%,to{transform:translate3d(0,105vh,0)}}@keyframes nqFxAur{from{transform:translate3d(-8vw,0,0) scaleY(.7) skewX(-8deg)}to{transform:translate3d(8vw,4vh,0) scaleY(1.15) skewX(8deg)}}@keyframes nqFxBreath{from{opacity:.35;transform:scale(.9)}to{opacity:1;transform:scale(1.08)}}@keyframes nqFxFloor{from{transform:rotateX(68deg) translate3d(0,-60px,0)}to{transform:rotateX(68deg) translate3d(0,0,0)}}@keyframes nqVtWipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}@keyframes nqVtCirc{from{clip-path:circle(0 at var(--vx,50%) var(--vy,50%))}to{clip-path:circle(150vmax at var(--vx,50%) var(--vy,50%))}}@keyframes nqVtSlash{from{clip-path:polygon(0 0,0 0,0 0)}to{clip-path:polygon(0 0,250% 0,0 250%)}}@keyframes nqVtRise{from{opacity:0;transform:translateY(5vh) scale(.985)}to{opacity:1;transform:none}}@keyframes nqVtFadeOut{to{opacity:0}}@keyframes nqVtFlash{0%{opacity:0}18%{opacity:.7}30%{opacity:.15}48%{opacity:1}}@keyframes nqVtFade{from{filter:brightness(1.6)}to{filter:none}}@keyframes nqM2Rise{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0 0 0 0)}}@keyframes nqM2Circ{from{clip-path:circle(0 at var(--vx,50%) var(--vy,50%))}to{clip-path:circle(150vmax at var(--vx,50%) var(--vy,50%))}}@keyframes nqM2Cur{from{clip-path:inset(0 50% 0 50%)}to{clip-path:inset(0 0 0 0)}}@keyframes nqCTabPing{50%{width:12px;opacity:1}}@keyframes lnFs{to{stroke-dashoffset:0}}@keyframes ntVeilIn{from{opacity:.06}}</style><script id="ntHasJs">(()=>{const S=[["button[aria-label=\"關閉筆記庫\"]", "data-nh-0"], ["form[aria-label=\"新增筆記本\"]", "data-nh-1"], ["._veil_1m6kt_1,._veil_1v79y_1,._veil_1yi4o_1,._veil_2rnmq_1,._veil_r2n8g_1,#nqPg.on", "data-nh-2"], ["#nqPg.on,.nq3.on,#nqExamSet.on,._veil_1m6kt_1,._sheet_1471r_1,._veil_1v79y_1,._veil_1yi4o_1,._veil_2rnmq_1,._veil_r2n8g_1", "data-nh-3"], ["#nqImgBar.on", "data-nh-4"], ["#nqExamSet.on,#nqPg.on,.nq3.on,#nqRad.on,#nqSide.on,#nqZW.on,._veil_1m6kt_1,._sheet_1471r_1", "data-nh-5"], ["._veil_1m6kt_1", "data-nh-6"], ["[role=dialog]", "data-nh-7"], ["aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11)", "data-nh-8"], ["#themes.show", "data-nh-9"], ["aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11):not([data-side=right])", "data-nh-10"], ["#nqTxEd", "data-nh-11"], ["#nqPg.show", "data-nh-12"], ["#nqImgBar.on,#nqTxEd,#nqSnap.on", "data-nh-13"], ["aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11):not([data-side=left]):not([data-side=right])", "data-nh-14"], ["section[aria-label=\"AI 整理\"]", "data-nh-15"]],U=S.map(x=>x[0]).join(','),R=document.documentElement;let was=0;
 const T=new RegExp('(^| )('+[...new Set(U.match(/[#.][\w-]+/g))].filter(x=>x!=='.on').map(x=>x.slice(1)).join('|')+')( |$)');
 // 只有「多了或少了元素」和「名單上的元件換 class」才需要重查，寫字和捲動時的小變動直接略過
 const hit=m=>m.type==='attributes'?m.attributeName!=='class'||T.test(m.target.id)||T.test(m.target.getAttribute('class')||''):[...m.addedNodes,...m.removedNodes].some(n=>n.nodeType===1);
@@ -1550,7 +1550,7 @@ html[data-nqstyle=aurora] :is(._bar_f8zd9_1,#nqCard){box-shadow:0 0 0 1px rgba(4
 <script type="application/json" id="nqData">
 /*NQ_START*/{"title": "", "items": []}/*NQ_END*/
 </script>
-<script charset="utf-8" src="mixa/v/notes3.6e34e017df.js"></script>
+<script charset="utf-8" src="mixa/v/notes3.20b78b2112.js"></script>
 <script>
 /* 紙張面板：換預設紙張、格線、顏色、間距時，每一頁保留自己的內容（貼上的題目、題目附圖、講義、Claude 寫的字、文字框）；
    只換紙張本身與版面框線。「所有頁面」也只改那一項設定，不會把這一頁的題目複製到每一頁。一次復原就回到換之前。 */
@@ -2441,7 +2441,7 @@ html.nt-files body > *:not(#ntFiles):not(script):not(style){visibility:hidden!im
 html.nt-files #ntFiles{display:flex}
 /* 例外：AI 整理的面板（筆記程式自己的）要蓋在檔案頁上面 */
 html.nt-files.nt-org div:has(> section[aria-label="AI 整理"]){visibility:visible!important}
-html.nt-files.nt-org #ntFiles{z-index:-1;pointer-events:none;opacity:.45}
+html.nt-files.nt-org #ntFiles{z-index:-1;pointer-events:none}
 /* 外觀：純色暗灰、平面，不用玻璃和漸層。按鈕形狀、圓角、強調色和學習模式同一套（ui-polish 的 --ctl-r 12px、--accent）。 */
 #ntFiles{--bg:#1e1e21;--pane:#26262a;--ink:#ecebe8;--mut:#9b9a96;--line:#34343a;--fill:rgba(255,255,255,.06);--fill-h:rgba(255,255,255,.1);--accent:#c9a96a;--on-accent:#1e1e21;--danger:#cf8a80;--thumb:#3a3a40;--sheet:#2c2c31;--field:#1e1e21;--field-line:#3a3a40;--toast:#34343a;--tint:rgba(201,169,106,.14);--scrim:rgba(0,0,0,.5);--ctl-r:12px;--press:scale(.97);
  display:none;position:fixed;inset:0;z-index:2147483600;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.4 'Noto Sans TC','Microsoft JhengHei','PingFang TC',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;contain:strict;overflow:hidden}
@@ -2490,8 +2490,13 @@ html[data-nt-theme=light] #ntFiles{--bg:#eeede9;--pane:#f7f6f3;--ink:#1f1f22;--m
 #nfList .nfMini[data-restore]{background:var(--fill);color:var(--ink)}
 #nfList p{margin:40px 12px;color:var(--mut);font-size:14px;line-height:1.7}
 /* 小對話框與提示 */
-#nfDlg{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .2s ease}
-#nfDlg.on{opacity:1;pointer-events:auto}
+#nfDlg{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;visibility:hidden;pointer-events:none;transition:visibility 0s .32s}
+/* 視窗後面的霧自己一層，整片一起淡進淡出（12/25：原本和視窗綁在一起，被當成面板從一點放大，看起來是一塊邊很利的長方形往外撐） */
+:is(#nfDlg,#ntHo,#ntTour)::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--scrim);opacity:0;transition:opacity .32s ease}
+:is(#nfDlg,#ntHo,#ntTour).on::before{opacity:1}
+:is(#nfDlg,#ntHo,#ntTour):is(.on,.bye){visibility:visible;transition:none}
+:is(#nfDlg,#ntHo,#ntTour)>div{transition:opacity .22s ease,transform .3s cubic-bezier(.22,1,.36,1)}:is(#nfDlg,#ntHo,#ntTour):not(.on)>div{opacity:0}:is(#nfDlg,#ntHo,#ntTour).bye>div{transform:none!important}
+#nfDlg.on{pointer-events:auto}
 #nfDlg .nfSheet{width:min(420px,100%);max-height:100%;overflow-y:auto;padding:22px;border-radius:18px;background:var(--sheet);transform:translateY(10px) scale(.97);transition:transform var(--t-base) var(--ez)}
 #nfDlg.on .nfSheet{transform:none}
 #nfDlg h2{margin:0 0 6px;font-size:18px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2553,8 +2558,8 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
    畫面變「深 → 灰 → 淺」。改成筆記頁等檔案頁淡入完才藏，中間是兩頁直接交叉淡入 */
 html.nt-files.nt-files-in body > #root{visibility:visible!important}
 /* 一鍵生成學習講義面板、雲端硬碟頁（android/web/handout.js）。變數沿用 files.css 的 #ntFiles */
-#ntHo{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .22s ease}
-#ntHo.on{opacity:1;pointer-events:auto}
+#ntHo{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:20px;visibility:hidden;pointer-events:none;transition:visibility 0s .32s}
+#ntHo.on{pointer-events:auto}
 #ntHo .hoSheet{width:min(620px,100%);max-height:100%;overflow-y:auto;padding:22px;border-radius:20px;background:var(--sheet);color:var(--ink);transform:translateY(12px) scale(.97);transition:transform .32s cubic-bezier(.2,.8,.2,1)}
 #ntHo.on .hoSheet{transform:none}
 #ntHo .hoTop{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -2647,8 +2652,8 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
 .dvArt .a3,.tuArt .a3{animation-delay:.9s;stroke:var(--accent,currentColor)}
 @keyframes dvDraw{to{stroke-dashoffset:0}}
 @keyframes dvIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-#ntTour{position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .25s ease}
-#ntTour.on{opacity:1;pointer-events:auto}
+#ntTour{position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;padding:20px;visibility:hidden;pointer-events:none;transition:visibility 0s .32s}
+#ntTour.on{pointer-events:auto}
 #ntTour .tuSheet{width:min(420px,100%);padding:26px 24px 20px;border-radius:22px;background:var(--sheet);color:var(--ink);text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;transform:translateY(14px) scale(.96);transition:transform .34s cubic-bezier(.2,.8,.2,1)}
 #ntTour.on .tuSheet{transform:none}
 #ntTour .tuArt{animation:dvIn .4s cubic-bezier(.2,.8,.2,1) both}
@@ -2973,8 +2978,8 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
 })();
 
 </script>
-<script charset="utf-8" src="mixa/v/notes4.0e885f7efd.js"></script>
-<script charset="utf-8" src="mixa/v/notes5.22e6ae5eff.js"></script>
+<script charset="utf-8" src="mixa/v/notes4.65ebec0141.js"></script>
+<script charset="utf-8" src="mixa/v/notes5.b117867e82.js"></script>
 <script>
 /* Note Things：收 Claude 送來的講義（12/22 Richard：在 Claude App 生成講義，直接匯入平板）。
    Claude 連接器（qwen-relay/mcp.js）把講義文字放在伺服器收件匣；檔案頁開著時每 30 秒看一次，
@@ -3561,23 +3566,25 @@ document.addEventListener('click', function (e) {
   /* 選單從按的那顆鍵流出來，關掉時拉長、流回那顆鍵；裡面的列一個接一個。
      （列從 .06 開始淡入：筆記頁會把從 0 淡入改成從 0 放大） */
   const H = document.documentElement, on = e => e.classList.contains('on');
-  const MENU = { lnMenu: () => H.classList.contains('lnM'), lnPgM: () => H.classList.contains('lnO'), agMenu: () => document.body.classList.contains('agmenu'), nqMoreM: on, nqImgMenu: on, settings: e => e.classList.contains('show') }, open = {}, src = {}, watch = new WeakSet();
+  const MENU = { lnMenu: () => H.classList.contains('lnM'), lnPgM: () => H.classList.contains('lnO'), agMenu: () => document.body.classList.contains('agmenu'), nqMoreM: on, nqImgMenu: on, v5Pop: e => e.classList.contains('open'), settings: e => e.classList.contains('show') }, open = {}, src = {}, watch = new WeakSet();
   function flowIn(m, id) {
     m.__fl && m.__fl.end && m.__fl.end(); const r = m.getBoundingClientRect(); if (!r.width) return; const s = at && performance.now() - at.n < 1200 && !m.contains(at.t) ? at : null; src[id] = s && s.t;
     if (s) m.style.transformOrigin = [(s.x - r.left) / r.width, (s.y - r.top) / r.height].map(v => Math.round(Math.max(0, Math.min(1, v)) * 100) + '%').join(' ');
     if (id === 'settings') { if (s) m.__fl = m.animate([{ scale: '.8 .72' }, { scale: '.985 1.012', offset: .5 }, { scale: '1.004 .997', offset: .76 }, { scale: '1 1' }], { duration: 480, easing: 'cubic-bezier(.3,.6,.4,1)' }); return; }   /* 大視窗：幅度小一點，裡面的列原本就會一個個進來 */
+    const f = s && window.__ntFluid && window.__ntFluid.open(m, { src: s.t }); if (f) { m.__fl = { cancel: () => window.__ntFluid.stop(m) }; return; }   /* 外框、影子跟著同一個水的形狀走（app/fluid.js）；沒有來源鍵才用下面的縮放 */
     const L = [...m.querySelectorAll('button,[role=menuitem]')].filter(b => b.offsetWidth).slice(0, 14), far = s && s.y > r.top + r.height / 2;   /* 離來源近的先到 */
     const a = m.animate([{ scale: '.5 .2', opacity: .2 }, { scale: '.93 1.06', opacity: 1, offset: .42 }, { scale: '1.02 .985', offset: .7 }, { scale: '1 1', opacity: 1 }], { duration: 460, easing: 'cubic-bezier(.3,.6,.4,1)' }); m.__fl = a;
     (far ? L.reverse() : L).forEach((b, i) => b.animate([{ opacity: .06, translate: `0 ${far ? -14 : 14}px` }, { opacity: 1, translate: '0 0' }], { duration: 320, delay: 40 + i * 20, easing: EZ, fill: 'backwards' }));
   }
   function flowOut(m, id) {
-    m.__fl && m.__fl.cancel(); m.classList.add('lnBye');   /* lnBye＝正在流回去：先留著打開時的排版，流完才真的藏 */
+    const wet = window.__ntFluid && window.__ntFluid.has(m); if (!wet) m.__fl && m.__fl.cancel(); m.classList.add('lnBye');   /* lnBye＝正在流回去：先留著打開時的排版，流完才真的藏 */
     const set0 = id === 'settings';   /* 這幾項寫在元素上，不寫進動畫：混進去整段就不能交給合成層跑 */
     const v = { visibility: 'visible', 'pointer-events': 'none', 'z-index': set0 ? '60' : '' }, to = set0 ? '.6 .4' : '.24 .1';
     for (const k in v) v[k] && m.style.setProperty(k, v[k], 'important');
+    const b = src[id], w = wet && window.__ntFluid.close(m, { src: b }); if (w) { const o = m.__fl = { cancel: () => window.__ntFluid.stop(m) }; o.end = () => { if (m.__fl !== o) return; m.__fl = null; m.style.setProperty('transition', 'none', 'important'); m.classList.remove('lnBye'); for (const k in v) m.style.removeProperty(k); requestAnimationFrame(() => requestAnimationFrame(() => m.style.removeProperty('transition'))); }; w.finished.then(o.end); src[id] = null; return; }
     const a = m.__fl = m.animate([{ scale: '1 1', opacity: 1 }, { scale: set0 ? '.97 1.02' : '.9 1.05', opacity: 1, offset: .32 }, { scale: to, opacity: 0 }], { duration: set0 ? 300 : 260, easing: 'cubic-bezier(.45,0,.75,.6)', fill: 'forwards' });
     a.end = () => { a.end = null; m.style.setProperty('transition', 'none', 'important'); m.classList.remove('lnBye'); for (const k in v) v[k] && m.style.removeProperty(k); a.cancel(); requestAnimationFrame(() => requestAnimationFrame(() => m.style.removeProperty('transition'))); }; a.onfinish = () => a.end && a.end();
-    const b = src[id]; if (b) bump(b.offsetWidth ? b : null, 190); src[id] = null;
+    if (b) bump(b.offsetWidth ? b : null, 190); src[id] = null;
   }
   function check() { for (const id in MENU) { const m = document.getElementById(id); if (!m) continue; if (!watch.has(m)) { watch.add(m); mo.observe(m, { attributes: true, attributeFilter: ['class'] }); } const o = MENU[id](m); if (o === !!open[id]) continue; open[id] = o; if (o) requestAnimationFrame(() => open[id] && flowIn(m, id)); else flowOut(m, id); } }
   const mo = new MutationObserver(check); const eye = () => { mo.observe(H, { attributes: true, attributeFilter: ['class'] }); mo.observe(document.body, { attributes: true, attributeFilter: ['class'] }); }; document.body ? eye() : addEventListener('DOMContentLoaded', eye);
@@ -3620,7 +3627,7 @@ document.addEventListener('click', function (e) {
 })();
 
 </script>
-<script id="ntGold" charset="utf-8" src="mixa/v/notes6.b676466a66.js"></script><script id="ntNotesUi" charset="utf-8" src="mixa/v/notes7.26df023fa8.js"></script><style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqFmt :not(.nqDisp)>.nqM.ok{vertical-align:baseline;overflow:visible}code.nqFx.nqFx.nqFx{color:inherit}html.gd.gd.gd.gd button:is(._primary_1ryp0_46,._primary_1v79y_45,._primary_1yi4o_31,._primary_r2n8g_73):disabled{background:var(--gdF,rgba(120,100,60,.1))!important;color:inherit!important;box-shadow:none!important;opacity:.6}code.nqFx{font-family:inherit;font-size:14px;word-break:normal;overflow-wrap:anywhere}.nqFxM svg{max-width:100%;height:auto;overflow:visible}</style><script>window.SB=window.SB||{};</script><script>
+<script id="ntGold" charset="utf-8" src="mixa/v/notes6.3c2f69119a.js"></script><script id="ntNotesUi" charset="utf-8" src="mixa/v/notes7.4abb304454.js"></script><style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqFmt :not(.nqDisp)>.nqM.ok{vertical-align:baseline;overflow:visible}code.nqFx.nqFx.nqFx{color:inherit}html.gd.gd.gd.gd button:is(._primary_1ryp0_46,._primary_1v79y_45,._primary_1yi4o_31,._primary_r2n8g_73):disabled{background:var(--gdF,rgba(120,100,60,.1))!important;color:inherit!important;box-shadow:none!important;opacity:.6}code.nqFx{font-family:inherit;font-size:14px;word-break:normal;overflow-wrap:anywhere}.nqFxM svg{max-width:100%;height:auto;overflow:visible}</style><script>window.SB=window.SB||{};</script><script>
 /* 文字裡的數學式（12/22 Richard 截圖：表格露出 $1^\infty$、$(\cos x)^{1/x^2}$ 原始碼）
    根因：只有 tex／formula／derive／matrix 會排數學式，其他一百多種元件都把字直接貼上去，模型在格子或標籤裡寫 LaTeX 就露出原始碼。
    做法：不逐一改元件，在「畫面板」的共用入口前後各做一次：
