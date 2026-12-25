@@ -1,0 +1,1 @@
+const K=require('./kinds.js'),L=require('./kl.js');module.exports={numline:K.numline,derive:K.derive,plot2:K.plot2,compare:K.compare,table:K.table,steps:K.steps,nested:{kind:'nested',target:2**.5,label:'√2'},dense:{kind:'dense_line',a:0,b:1},work:{kind:'work_split',F:[4,3],d:[3,2],unit:'J'},pc:L.pc,tt:L.tt,three:L.three}
