@@ -24,7 +24,7 @@ const go=()=>{see();new MutationObserver(see).observe(document.body,{childList:t
    介面跟正式版的 WAIT 一樣：start()／end()／on()；什麼時候亮由下面的 tick() 決定。 */
 if ((() => { try { return localStorage.getItem('nt_line') !== '0' && localStorage.getItem('nt_ui2') !== '0'; } catch (e) { return true; } })()) window.__lnGlow = env => {
   'use strict';
-  const HUE = { gold: [226, 164, 52], light: [255, 62, 38], dark: [255, 184, 56], paper: [236, 132, 28], sepia: [214, 116, 36], mint: [0, 200, 158], matcha: [128, 190, 30], ocean: [20, 132, 255], sakura: [255, 84, 142], lavender: [146, 92, 255], nordic: [52, 146, 226], contrast: [255, 62, 38], midnight: [255, 184, 56], chalk: [255, 220, 110], forest: [38, 200, 96], blueprint: [60, 156, 255], aurora: [40, 236, 190], coffee: [230, 130, 40], sunset: [255, 112, 40], neon: [255, 40, 204], oled: [255, 184, 56] };
+  const HUE = { gold: [226, 164, 52], light: [255, 62, 38], dark: [255, 184, 56], paper: [206, 72, 46], sepia: [214, 116, 36], mint: [0, 200, 158], matcha: [128, 190, 30], ocean: [20, 132, 255], sakura: [255, 84, 142], lavender: [146, 92, 255], nordic: [52, 146, 226], contrast: [255, 62, 38], midnight: [64, 178, 255], chalk: [255, 158, 142], forest: [38, 200, 96], blueprint: [60, 156, 255], aurora: [40, 236, 190], coffee: [230, 130, 40], sunset: [255, 112, 40], neon: [255, 40, 204], oled: [255, 184, 56] };
   const VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
   const FS = `precision highp float;
 uniform vec2 R;uniform float S,T,F,A,LY,D,B;uniform vec3 H;uniform vec3 M;uniform vec3 K[4];
@@ -182,7 +182,7 @@ void main(){
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1225.0248）
+/* Note Things Beta：三段式語音轉接層（build 1225.0328）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -5227,7 +5227,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   const ensureLayer = () => { if (layer && layer.isConnected) return layer; layer = document.createElement('div'); layer.id = 'ntSkin'; layer.setAttribute('aria-hidden', 'true'); layer.innerHTML = '<b></b><i></i>'; B.prepend(layer); return layer; };
 
   function apply(P) {
-    P0 = P; const sk = P && SK[P.id];
+    P0 = P; const X = window.__ntLooks, lk = P && X && X.has(P.id) ? X.LK[P.id] : null; if (lk && !SK[P.id].lk) SK[P.id] = { bg: () => X.back(P.id), lk: 1, ln: lk.ln, card: Object.assign({}, lk.card, { tex: lk.card.tex && SK[P.id].card.tex }) };   /* 深夜藍、黑板、紙本：外觀在 app/looks.js */ const sk = P && SK[P.id];
     if (!sk) { delete H.dataset.ntskin; cur = null; stage(); return; }
     cur = P.id; H.dataset.ntskin = P.id;
     const L = ensureLayer(), R = H.style;
@@ -5238,7 +5238,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     R.setProperty('--skink', P.ink || (P.dark ? '#eee' : '#222'));
     R.setProperty('--skmut', P.mut || (P.dark ? '#aaa' : '#666'));
     R.setProperty('--skr2', Math.max(4, Math.min(22, sk.card.r + 4)) + 'px');
-    const fx = L.querySelector('i'); const want = sk.fx || ''; if (fx.dataset.k !== want) { fx.dataset.k = want; fx.innerHTML = FX[want] || ''; }
+    const fx = L.querySelector('i'); const want = sk.fx || ''; if (sk.lk) { if (fx.dataset.k !== 'lk' + cur) { fx.dataset.k = 'lk' + cur; fx.replaceChildren(X.flow(cur)); } } else if (fx.dataset.k !== want) { fx.dataset.k = want; fx.innerHTML = FX[want] || ''; }
     stage();
   }
 
@@ -5247,7 +5247,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     const k = sk.card, f = s => dk ? preAll(s, c) : s;
     const tex = k.tex && !dk ? ',' + k.tex : '';
     return 'html.u2t .panel{background:' + f(k.bg) + tex + '!important;border:' + f(k.bd) + '!important;border-radius:' + k.r + 'px!important;box-shadow:' + (k.sh === 'none' ? 'none' : f(k.sh)) + '!important}' +
-      'html.u2t .panel .cap{background:transparent!important;top:-25px!important;left:6px!important;padding:0!important}html.u2t #title{right:32px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis}html.u2t #title:has(~.panel:not([data-dead])>.cap:not(:empty)):after{opacity:0!important}';
+      'html.u2t .panel .cap{background:transparent!important;top:-25px!important;left:6px!important;padding:0!important}html.u2t #title{right:32px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis}html.u2t #title:has(~.panel:not([data-dead])>.cap:not(:empty)):after{opacity:0!important}' + (sk.lk ? 'html.u2t.u2t #title:after{background:' + f(sk.ln) + '!important}' : '');
   };
   function stage() {
     const sk = cur && SK[cur];
@@ -5373,7 +5373,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   }
 
   /* 來源的鍵把東西吐出來、吸回去時跟著鼓一下 */
-  const bump = window.__ntBump = (e, delay) => { if (!e || !e.isConnected || !e.offsetWidth) return; const b = num(getComputedStyle(e).scale); if (b !== 1) return; e.animate([{ scale: '1 1' }, { scale: '1.13 1.08', offset: .28 }, { scale: '.96 .99', offset: .58 }, { scale: '1.01 1', offset: .8 }, { scale: '1 1' }], { duration: 420, delay: delay || 0, easing: 'ease-in-out' }); };
+  const bump = window.__ntBump = (e, delay) => { if (!e || !e.isConnected || !e.offsetWidth || document.documentElement.classList.contains('v15vt') /* 手機切換打字／語音時整塊已經在變形，再疊動畫會被擋下並丟錯 */) return; const b = num(getComputedStyle(e).scale); if (b !== 1) return; e.animate([{ scale: '1 1' }, { scale: '1.13 1.08', offset: .28 }, { scale: '.96 .99', offset: .58 }, { scale: '1.01 1', offset: .8 }, { scale: '1 1' }], { duration: 420, delay: delay || 0, easing: 'ease-in-out' }); };
 
   /* 選單從按的那顆鍵流出來，關掉時拉長、流回那顆鍵；裡面的列一個接一個。
      （列從 .06 開始淡入：筆記頁會把從 0 淡入改成從 0 放大） */
@@ -5507,7 +5507,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.__ntPlan = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
-</script><script id="ntTutorMode" charset="utf-8" src="mixa/v/learn10.13ee92b9b4.js"></script><script id="ntGold" charset="utf-8" src="mixa/v/learn11.4e3fa6d10b.js"></script><script id="ntLineUi" charset="utf-8" src="mixa/v/learn12.93d518f358.js"></script><script id="ntMergeL">
+</script><script id="ntTutorMode" charset="utf-8" src="mixa/v/learn10.13ee92b9b4.js"></script><script id="ntGold" charset="utf-8" src="mixa/v/learn11.3252e0eeb0.js"></script><script id="ntLineUi" charset="utf-8" src="mixa/v/learn12.e6af087114.js"></script><script id="ntMergeL">
 /* 筆記重複功能合併，學習頁這一邊（說明在 app/merge.md）。不碰上課流程。 */
 (() => {
   const N = () => { try { const f = parent !== window && parent.document.getElementById('fN'); return f && f.contentWindow; } catch (e) { return null; } };
