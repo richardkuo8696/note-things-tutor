@@ -1057,6 +1057,7 @@
     const fixed = s.getAttribute('data-fixed'); const fb = fixed ? fixed.split(' ').map(Number) : null;
     const cb = fullBBox(s); const M = 90; const rx = Math.floor((fb ? fb[0] : cb.x) - (fb ? 0 : M)), ry = Math.floor((fb ? fb[1] : cb.y) - (fb ? 0 : M));
     const rw = Math.ceil((fb ? fb[2] : cb.width) + (fb ? 0 : 2 * M)), rh = Math.ceil((fb ? fb[3] : cb.height) + (fb ? 0 : 2 * M));
+    if (!(rw * rh <= 6e6)) { SB.issues.push({ kind: 'label-raster', msg: '圖太大，不重新擺字' }); return; }   /* 點寫在很遠的地方（x＝20000）：以前要一張幾十億像素的圖，整格出錯 */
     // 1) 畫障礙圖（不含標籤）
     const cl = s.cloneNode(true); cl.querySelectorAll('text[data-label],[data-noink]').forEach(t => t.remove()); cl.querySelectorAll('[data-inkfill]').forEach(t => t.setAttribute('fill', t.getAttribute('data-inkfill')));   /* 底圖拿掉後，用代表色當底，判斷字的對比 */
     cl.setAttribute('xmlns', NS); cl.setAttribute('viewBox', `${rx} ${ry} ${rw} ${rh}`); cl.setAttribute('width', rw); cl.setAttribute('height', rh); cl.removeAttribute('style');

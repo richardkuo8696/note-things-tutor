@@ -928,7 +928,7 @@
   /* ---------- standing：駐波（弦、開管、閉管），每個諧音的 λ、f、波節波腹由引擎算；弦真的在振動 ---------- */
   R.standing = async p => {
     const sv = el('svg', {}), small = ph(), ty = /closed|閉/.test(String(p.type || '')) ? 'closed' : /open|開|管/.test(String(p.type || '')) ? 'open' : 'string';
-    const Lm = num(p.L || 1), v = num(p.v || (ty === 'string' ? 100 : 340)); let ns = arr(p.ns || p.n || (ty === 'closed' ? [1, 3, 5] : [1, 2, 3])).map(n => Math.max(1, Math.round(num(n))));
+    const Lm = num(p.L || 1), v = num(p.v || (ty === 'string' ? 100 : 340)); let ns = arr(p.ns || p.n || (ty === 'closed' ? [1, 3, 5] : [1, 2, 3])).map(n => Math.max(1, Math.round(num(n)))); if (ns.some(n => n > 60)) throw new Error('standing：第 ' + Math.max(...ns) + ' 諧波太密，畫不出來');
     if (ty === 'closed') ns = ns.map(n => n % 2 ? n : n + 1); ns = [...new Set(ns)].slice(0, 4);
     const one = ns.length, W = small ? 300 : [600, 520, 420, 380][one - 1], x0 = 30, A = small ? 26 : [74, 46, 32, 26][one - 1], rh = 2 * A + 44;
     ns.forEach((n, i) => { const y = A + 14 + i * rh, g = el('g', { 'data-k': 'sw:' + n }, sv);

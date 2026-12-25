@@ -12,7 +12,7 @@
   /* 接在原本的 R.kind 後面：畫好才加；出錯就維持原圖 */
   const after = (kinds, fn) => kinds.forEach(k => { const f = R[k]; if (!f) return; R[k] = async p => { const n = await f(p); try { if (on() && n && n.tagName === 'svg' && !q(n, 'lv:mv')) fn(n, p || {}); } catch (e) { console.warn('[move]', k, e); } return n; }; });
   /* 沿直線連續走的小點。sec＝走完一段的秒數，every＝每隔幾秒出一顆（同頻率，慢的地方點就比較密） */
-  const dots = (g, s, sec, every, c, r, begin) => { const n = Math.max(1, Math.round(sec / every)); for (let i = 0; i < n; i++) { const o = el('circle', { r: r || 5, fill: c, stroke: '#fff', 'stroke-width': 1.5, opacity: 0 }, g);
+  const dots = (g, s, sec, every, c, r, begin) => { const n = Math.max(1, Math.min(24, Math.round(sec / every)));   /* 最多 24 顆：n 寫成兩萬時以前會生出幾萬顆，整頁卡 40 秒 */ for (let i = 0; i < n; i++) { const o = el('circle', { r: r || 5, fill: c, stroke: '#fff', 'stroke-width': 1.5, opacity: 0 }, g);
     el('set', { attributeName: 'opacity', to: 1, begin: begin.toFixed(2) + 's' }, o); el('animateMotion', { path: `M${s[0]},${s[1]} L${s[2]},${s[3]}`, dur: sec.toFixed(2) + 's', begin: (begin - sec * i / n).toFixed(2) + 's', repeatCount: 'indefinite' }, o); } };
 
   /* 相量：淡色的影子繞原點轉，同一時間右邊波形上的點跟著走（轉一圈＝走一個週期） */
