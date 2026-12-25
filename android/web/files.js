@@ -372,6 +372,15 @@
   var schedule = function () { if (!shown || drawT) return; drawT = setTimeout(function () { drawT = 0; draw(); }, 80); };
 
   var outT = 0, inT = 0;
+  /* 「一鍵生成講義」第一次打開要現算每一種字的大小（慢 4 倍時約 60 ms，第二次約 5 ms）：檔案頁打開後趁空檔先排一次 */
+  var done1 = 0, rehearse = function () { var F = window.__ntFluid; if (done1 || !F || !F.calm) return; done1 = 1; setTimeout(function () { F.calm(function () { if (shown && window.__ntHandout && window.__ntHandout.dry) window.__ntHandout.dry(); else done1 = 0; }); }, 700); };
+  /* 底下的東西藏起來：浮動工具馬上藏，編輯頁（#root）等檔案頁淡入完才藏。之後才冒出來的也要藏 */
+  var veilMO = null, veil = function (on, root) {
+    var B = document.body, k = B.children, i, e;
+    for (i = 0; i < k.length; i++) { e = k[i]; if (e.id === 'ntFiles' || /^(SCRIPT|STYLE|LINK)$/.test(e.tagName) || (on && e.id === 'root' && !root)) continue; if (e.hasAttribute('data-nfh') !== on) e.toggleAttribute('data-nfh', on); }
+    if (on && !veilMO) { veilMO = new MutationObserver(function () { veil(true, !inT); }); veilMO.observe(B, { childList: true }); }
+    if (!on && veilMO) { veilMO.disconnect(); veilMO = null; }
+  };
   var closeOld = function () { try { var l = lib(), s = st(); if (l && s && s.open) l.set(Object.assign({}, s, { open: false })); } catch (e) {} };
   var show = function () {
     if (shown) return; shown = true; page();
@@ -380,7 +389,7 @@
     closeOld();
     clearTimeout(outT); document.documentElement.classList.remove('nt-files-out', 'nt-files-hold');
     document.documentElement.classList.add('nt-files', 'nt-files-in');
-    clearTimeout(inT); inT = setTimeout(function () { document.documentElement.classList.remove('nt-files-in'); }, 420);
+    veil(true); clearTimeout(inT); inT = setTimeout(function () { inT = 0; document.documentElement.classList.remove('nt-files-in'); veil(true, true); rehearse(); }, 420);
     lastKey = ''; other = null;
     draw();
     tellShown();
@@ -388,6 +397,12 @@
     try { window.__ntDev && window.__ntDev.autoBackup(); } catch (e) {}
     try { window.__ntTour && window.__ntTour.maybe(); } catch (e) {}
   };
+  /* 檔案頁本身也趁空檔先建好、看不見地排一次版，第一次按「檔案」就不用從零開始 */
+  setTimeout(function () { var F = window.__ntFluid; if (!F || !F.calm) return; F.calm(function () {
+    if (shown || $('ntFiles') || !st()) return;
+    var el = page(), z = 'display:flex!important;visibility:hidden!important;pointer-events:none!important;animation:none!important'; draw();
+    el.style.cssText = z; el.offsetHeight; requestAnimationFrame(function () { requestAnimationFrame(function () { el.style.cssText = ''; }); });
+  }); }, 3000);
   /* 告訴外殼檔案頁已經畫好（外殼第一次進筆記時用一張純色遮罩蓋住載入過程，收到才掀開） */
   var tellShown = function () {
     requestAnimationFrame(function () { requestAnimationFrame(function () {
@@ -398,7 +413,7 @@
   var hide = function () {
     if (!shown) return; shown = false;
     /* 先讓編輯頁在檔案頁底下畫好（這一下最花時間，被蓋著看不到），畫好後檔案頁才淡出 */
-    clearTimeout(inT); var h = document.documentElement; h.classList.remove('nt-files', 'nt-org', 'nt-files-in'); h.classList.add('nt-files-hold');
+    clearTimeout(inT); inT = 0; veil(false); var h = document.documentElement; h.classList.remove('nt-files', 'nt-org', 'nt-files-in'); h.classList.add('nt-files-hold');
     clearTimeout(outT);
     var go = function () { if (shown) return; h.classList.remove('nt-files-hold'); h.classList.add('nt-files-out'); outT = setTimeout(function () { h.classList.remove('nt-files-out'); }, 380); };
     /* 等到連續兩格都順（編輯頁忙完）才開始淡出，最多等 0.7 秒 */
