@@ -15,7 +15,7 @@
   const LOFF = (() => { try { return localStorage.getItem('nt_line') === '0' || localStorage.getItem('nt_ui2') === '0'; } catch (e) { return false; } })();
   setTimeout(() => {
     const s = document.getElementById('settings'); if (!s || s.querySelector('#lnTog')) return;
-    const l = document.createElement('label'); l.id = 'lnTog'; l.style.cssText = 'display:flex;align-items:center;gap:10px;margin:14px 0 4px;font-size:14px;cursor:pointer';
+    const l = document.createElement('label'); l.id = 'lnTog'; l.style.cssText = 'display:flex;align-items:center;gap:10px;margin:14px 0 4px;font-size:15px;cursor:pointer';
     l.innerHTML = '<input type="checkbox" style="width:auto;height:auto;margin:0;flex:none"' + (LOFF ? '' : ' checked') + '><span style="flex:1">一條線介面（關掉＝原本的介面）</span>';
     l.querySelector('input').onchange = e => { try { localStorage.setItem('nt_line', e.target.checked ? '1' : '0'); } catch (x) {} location.reload(); };
     const u = s.querySelector('#u2Tog'), end = s.querySelector('#sclose'); if (u) u.before(l); else if (end && end.parentElement && end.parentElement !== s) end.parentElement.before(l); else s.appendChild(l);
@@ -133,7 +133,7 @@
   #lnHome{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s linear .3s;color:var(--ink,#111)}
   #lnHome.on{opacity:1;visibility:visible;transition:opacity .6s ease .15s}
   #lnSp{position:absolute;left:-5.5px;top:-5.5px;width:11px;height:11px;border-radius:50%;background:var(--ln);transform:scale(0);will-change:transform}
-  #lnHome h1{position:absolute;margin:0;font-weight:650;letter-spacing:-.01em;line-height:1.15;text-wrap:balance}
+  #lnHome h1{position:absolute;margin:0;font-weight:600;letter-spacing:-.01em;line-height:1.15;text-wrap:balance}
   .lnG{all:unset;box-sizing:border-box;position:absolute;pointer-events:none;cursor:pointer;text-align:center;-webkit-tap-highlight-color:transparent;border-radius:20px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;opacity:0;translate:0 6px;transition:opacity .5s ease,translate .5s cubic-bezier(.2,.8,.2,1)}
   #lnHome.on .lnG{pointer-events:auto}
   html body #lnHome#lnHome .lnG,html body.ux #lnHome#lnHome .lnG.uxHov,html body #lnRt#lnRt button,html body.ux #lnRt#lnRt button.uxHov{background:none!important;box-shadow:none!important;scale:none}
@@ -143,7 +143,7 @@
   html.ln #triThink#triThink{white-space:nowrap}html.ln body.v15m.v15land #triThink#triThink{left:50%!important;right:auto;top:calc(env(safe-area-inset-top,0px) + 12px)!important;bottom:auto!important;translate:none}   /* 手機橫拿：放最上面正中，兩側是膠囊和按鍵，中間一直是空的，不蓋到圖卡 */
   .lnG.in{opacity:1;translate:0 0}
   .lnG b,.lnG span{flex:none}.lnG.one b{-webkit-line-clamp:1;word-break:break-all}   /* 課名太長：窄畫面一行加「…」，寬畫面最多兩行，不再被壓成半行 */
-  .lnG b{font-size:17px;font-weight:650;line-height:1.35;max-width:94%;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;transition:color .2s}
+  .lnG b{font-size:17px;font-weight:500;line-height:1.35;max-width:94%;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;transition:color .2s}
   .lnG span{font-size:13px;line-height:1.5;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .lnG:has(u) span{display:flex;align-items:center;gap:8px;overflow:visible;opacity:1;margin-top:3px}.lnG span i{font-style:normal;overflow:hidden;text-overflow:ellipsis;min-width:0}.lnG:has(u) span i{opacity:.72}
   .lnG u{position:relative;flex:none;text-decoration:none;font-size:13px;font-weight:600;line-height:26px;padding:0 11px;border-radius:13px;background:color-mix(in srgb,var(--ln) 14%,transparent);color:var(--ink,#111)}.lnG u::after{content:"";position:absolute;inset:-9px -10px}.lnG u:active{scale:.95}
@@ -155,7 +155,7 @@
   #lnRt{position:fixed;z-index:6;height:30px;display:none;align-items:center;gap:8px;box-sizing:border-box;padding:0 14px;color:var(--ink,#111);font-size:13px;white-space:nowrap}
   #lnRt.on{display:flex;animation:lnRtI .45s .24s ease-out backwards}@keyframes lnRtI{from{opacity:0;translate:-10px 0}}   /* 等圖卡的標題先往下讓開才淡進來，不然兩行字疊在一起一瞬間 */
   #lnRt button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:7px;height:44px;margin:-7px 0;cursor:pointer;opacity:.7;transition:opacity .25s;min-width:0;flex:0 1 auto;-webkit-tap-highlight-color:transparent}
-  #lnRt button:hover,#lnRt button.now{opacity:1}#lnRt button.now{font-weight:650;flex-shrink:0}
+  #lnRt button:hover,#lnRt button.now{opacity:1}#lnRt button.now{font-weight:600;flex-shrink:0}
   #lnRt button i{flex:none;width:9px;height:9px;border-radius:50%;box-sizing:border-box;border:1.5px solid currentColor;transition:all .4s}
   #lnRt button.did i{background:currentColor}#lnRt button.now i{width:9px;height:9px;border-color:var(--ln);background:var(--ln)}
   #lnRt button s{text-decoration:none;overflow:hidden;text-overflow:ellipsis}
@@ -179,8 +179,8 @@
   html.ln body:not(.v15m):not(.u2home) #nttBtn#nttBtn{left:30px;top:calc(var(--lnCy,var(--lnLY,0px)) - 66px);bottom:auto}   /* 左側欄：由下往上是家教鍵、剛才的圖，都在底下那條線的上方（位置在 knots()） */
   html.ln body.v15m:not(.u2home) #nttBtn{opacity:0!important;pointer-events:none!important}
   /* 回看：線的左邊一張小卡（上一張圖的縮圖＋張數），點開是一排縮圖 */
-  #lnRc{all:unset;box-sizing:border-box;position:fixed;z-index:21;height:44px;padding:0 14px 0 5px;border-radius:15px;display:none;align-items:center;gap:10px;cursor:pointer;font-size:14px;font-weight:600;white-space:nowrap;background:var(--pane,#fff);color:var(--ink,#111);box-shadow:0 0 0 1px var(--line,rgba(127,127,127,.25)),0 6px 16px -8px rgba(0,0,0,.3);-webkit-tap-highlight-color:transparent;transition:scale .15s,opacity .3s}
-  html.ln body:not(.v15m) #lnRc{width:84px;height:78px;padding:5px;flex-direction:column;gap:4px;font-size:12.5px;border-radius:16px}html.ln body:not(.v15m) #lnRc .lnPic{width:74px;height:46px;border-radius:12px}#lnRc s{display:none}
+  #lnRc{all:unset;box-sizing:border-box;position:fixed;z-index:21;height:44px;padding:0 14px 0 5px;border-radius:15px;display:none;align-items:center;gap:10px;cursor:pointer;font-size:15px;font-weight:600;white-space:nowrap;background:var(--pane,#fff);color:var(--ink,#111);box-shadow:0 0 0 1px var(--line,rgba(127,127,127,.25)),0 6px 16px -8px rgba(0,0,0,.3);-webkit-tap-highlight-color:transparent;transition:scale .15s,opacity .3s}
+  html.ln body:not(.v15m) #lnRc{width:84px;height:78px;padding:5px;flex-direction:column;gap:4px;font-size:12px;border-radius:16px}html.ln body:not(.v15m) #lnRc .lnPic{width:74px;height:46px;border-radius:12px}#lnRc s{display:none}
   #lnRc.on{display:flex}#lnRc:active{scale:.96}#lnRc:focus-visible,.lnTh:focus-visible{outline:2px solid var(--ln);outline-offset:2px}
   #lnRc em{font-style:normal;font-weight:500;opacity:.6;font-variant-numeric:tabular-nums}
   .lnPic{position:relative;overflow:hidden;display:block;flex:none;border-radius:10px;background:var(--pane,#fff);box-shadow:inset 0 0 0 1px var(--line,rgba(127,127,127,.25))}
@@ -195,8 +195,8 @@
   html.gd #lnTr{background:var(--gdG);border-color:var(--gdE);box-shadow:var(--gdGs);-webkit-backdrop-filter:var(--ntBl,blur(20px) saturate(1.5));backdrop-filter:var(--ntBl,blur(20px) saturate(1.5))}
   .lnTh{all:unset;box-sizing:border-box;flex:none;width:148px;cursor:pointer;color:var(--ink,#111);-webkit-tap-highlight-color:transparent;transition:translate .2s cubic-bezier(.2,.8,.2,1)}
   .lnTh .lnPic{width:148px;height:92px;border-radius:13px;transition:box-shadow .2s}.lnTh span{display:block;margin:7px 2px 0;font-size:13px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .lnTh.sel .lnPic::after{box-shadow:inset 0 0 0 2.5px var(--ln)}.lnTh.sel span{font-weight:650}@media(hover:hover){.lnTh:hover{translate:0 -3px}}.lnTh:active{scale:.97}
-  body.v15m #lnRc{width:54px;height:40px;padding:4px;border-radius:13px;font-size:12px}body.v15m #lnRc .lnPic{width:46px;height:32px;border-radius:10px}body.v15m #lnRc em{position:absolute;right:-6px;top:-7px;min-width:20px;height:20px;box-sizing:border-box;padding:0 5px;border-radius:10px;line-height:20px;text-align:center;opacity:1;font-weight:650;background:var(--ink,#111);color:var(--pane,#fff)}
+  .lnTh.sel .lnPic::after{box-shadow:inset 0 0 0 2.5px var(--ln)}.lnTh.sel span{font-weight:600}@media(hover:hover){.lnTh:hover{translate:0 -3px}}.lnTh:active{scale:.97}
+  body.v15m #lnRc{width:54px;height:40px;padding:4px;border-radius:13px;font-size:12px}body.v15m #lnRc .lnPic{width:46px;height:32px;border-radius:10px}body.v15m #lnRc em{position:absolute;right:-6px;top:-7px;min-width:20px;height:20px;box-sizing:border-box;padding:0 5px;border-radius:10px;line-height:20px;text-align:center;opacity:1;font-weight:600;background:var(--ink,#111);color:var(--pane,#fff)}
   #lnView{position:fixed;z-index:5;overflow:hidden;opacity:0;visibility:hidden;transition:opacity .22s ease,visibility 0s linear .22s}
   #lnView.on{opacity:1;visibility:visible;transition:opacity .22s ease}
   #lnView iframe{color-scheme:light;position:absolute;border:0;transform-origin:0 0;pointer-events:none}#lnView.on iframe{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
@@ -212,7 +212,7 @@
   #lnAct{position:fixed;z-index:22;left:50%;translate:-50% 10px;display:flex;gap:10px;opacity:0;pointer-events:none;transition:opacity .25s,translate .35s cubic-bezier(.2,.8,.2,1)}#lnAct.on{opacity:1;translate:-50% 0;pointer-events:auto}
   html.lnS body #label,html.u2shell.ln body #label{opacity:0!important}
   html.lnZ body :is(#triThink,#v15ph,#upPill,#hint,#cap){opacity:0!important}
-  body.v15m:not(.v15land) #lnRc{width:48px;height:34px;padding:3px;border-radius:12px}body.v15m:not(.v15land) #lnRc .lnPic{width:42px;height:28px;border-radius:9px}body.v15m:not(.v15land) #lnRc em{top:-4px;right:-5px;min-width:18px;height:18px;line-height:18px;padding:0 4px;font-size:11px}body.v15m:not(.v15land) #lnRc::before{content:"";position:absolute;inset:-6px -6px -2px -10px}   /* 直拿時在題目卡和線中間，不碰到題目卡 */
+  body.v15m:not(.v15land) #lnRc{width:48px;height:34px;padding:3px;border-radius:12px}body.v15m:not(.v15land) #lnRc .lnPic{width:42px;height:28px;border-radius:9px}body.v15m:not(.v15land) #lnRc em{top:-4px;right:-5px;min-width:18px;height:18px;line-height:18px;padding:0 4px;font-size:12px}body.v15m:not(.v15land) #lnRc::before{content:"";position:absolute;inset:-6px -6px -2px -10px}   /* 直拿時在題目卡和線中間，不碰到題目卡 */
   html.lnZ :is(#lnRt,#lnRc,#lnTr){opacity:0;pointer-events:none}#lnRt{transition:opacity .3s}
   /* 12/22 Richard：不必要的拿掉。平常只留要用的，其他收進右上「更多」的選單（more.js，html.lnM＝打開；原本的鍵留著、只是看不到，選單按的就是它們） */
   html.ln body :is(#rail,#ntq,#v15mute,#v15depth){opacity:0!important;visibility:hidden!important;pointer-events:none!important}
@@ -231,11 +231,11 @@
   #lnSay:not(.done) :is(:nth-child(3),:nth-child(4)),#lnSay.done :nth-child(-n+2),#lnSay.done .go,html:not(.lnHd) #lnSay .go,html.lnHd #lnSay:not(.done) .go{display:none!important}#lnSay .go{order:-1}
   #lnSay:has([aria-busy]){opacity:0!important;pointer-events:none!important;transition:opacity .09s!important}   /* 進度由「整理重點中」那顆說，兩顆不要疊在一起 */
   #clovF .lnFx,#clovF:not(.lnAll) .lnFm{display:none!important}
-  #lnSay .lnPill{height:44px;padding:0 16px;font-size:14px;border-radius:14px}html:is(.lnS,.lnZ) #lnSay{opacity:0;visibility:hidden;pointer-events:none}
+  #lnSay .lnPill{height:44px;padding:0 16px;font-size:15px;border-radius:14px}html:is(.lnS,.lnZ) #lnSay{opacity:0;visibility:hidden;pointer-events:none}
   /* 解題列（提示、下一步、答案）：平板原本固定在底部 96px，正好壓在麥克風後面按不到 → 放到右上「⋯」旁邊，解題時一直都在 */
   html.ln body:not(.v15m) #solveBar#solveBar{left:auto!important;bottom:auto!important;width:auto!important;transform:none!important;top:12px;right:68px;height:44px;z-index:28;gap:10px;padding:0}
   html.ln body:not(.v15m) #solveBar .sbStage{flex:none}
-  html.ln #solveBar#solveBar button{height:44px;padding:0 14px;border-radius:14px;font-size:14px;font-weight:600}html.ln #solveBar#solveBar button.sbEnd{width:44px;padding:0}
+  html.ln #solveBar#solveBar button{height:44px;padding:0 14px;border-radius:14px;font-size:15px;font-weight:600}html.ln #solveBar#solveBar button.sbEnd{width:44px;padding:0}
   @media (max-width:900px){html.ln body:not(.v15m) #solveBar .sbStage,html.ln body.quiet:not(.v15m) #solveBar .sbDots{display:none}}@media (max-width:700px){html.ln body:not(.v15m) #solveBar .sbDots{display:none}}
   html.ln body.v15m:not(.v15land) #solveBar#solveBar{margin-bottom:14px}html.ln body.v15m.v15land #solveBar#solveBar{margin-bottom:12px}html.ln body.v15m #solveBar .sbStage{display:none}html.ln body.v15m #solveBar{justify-content:space-between}
   /* 「整理講義中」：原本蓋在路線和標題上 → 放進最上面那排的空位；解題時不用看 */
@@ -258,11 +258,11 @@
   html.ln body #nttBtn:not(.on){box-shadow:none!important}
   /* 暫停收音後按鈕會退場，畫面上要一直看得到「沒在聽」，不然老師問問題時對著它講半天都沒反應 */
   /* 說了「我先抄一下」「等我一下」「先停」以後：老師在等，線的正中間放一顆「繼續」，不用想要講什麼才接得下去 */
-  #lnGoB{position:fixed;z-index:22;left:50%;top:calc(var(--lnGy,0px) - 24px);translate:-50% 0;height:48px;padding:0 24px 0 18px;border-radius:24px;gap:10px;font-size:16px;scale:.8;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s,scale .3s cubic-bezier(.3,1.3,.6,1),visibility 0s .25s}
+  #lnGoB{position:fixed;z-index:22;left:50%;top:calc(var(--lnGy,0px) - 24px);translate:-50% 0;height:48px;padding:0 24px 0 18px;border-radius:24px;gap:10px;font-size:15px;scale:.8;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s,scale .3s cubic-bezier(.3,1.3,.6,1),visibility 0s .25s}
   #lnGoB svg{width:16px;height:16px;flex:none}
-  html.ln body.v15land #lnGoB#lnGoB{height:32px;top:min(var(--lnGy,0px) - 16px,100dvh - 37px);font-size:14px;padding:0 18px 0 14px}html.ln body.v15land #lnGoB:after{content:'';position:absolute;inset:-8px -6px}   /* 手機橫拿：線貼著畫面底，按鍵縮矮才不會被切掉；手指按的範圍不變 */
+  html.ln body.v15land #lnGoB#lnGoB{height:32px;top:min(var(--lnGy,0px) - 16px,100dvh - 37px);font-size:15px;padding:0 18px 0 14px}html.ln body.v15land #lnGoB:after{content:'';position:absolute;inset:-8px -6px}   /* 手機橫拿：線貼著畫面底，按鍵縮矮才不會被切掉；手指按的範圍不變 */
   html.lnS.lnHd:not(.lnZ) body:not(.quiet) #lnGoB{scale:1;opacity:1;visibility:visible;pointer-events:auto;transition:opacity .3s .15s,scale .42s cubic-bezier(.3,1.3,.6,1) .15s,visibility 0s}
-  #lnMp{position:fixed;z-index:22;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));translate:-50% 8px;height:44px;padding:0 18px 0 14px;border-radius:22px;display:flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s,translate .4s cubic-bezier(.2,.8,.2,1),visibility 0s .4s}
+  #lnMp{position:fixed;z-index:22;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));translate:-50% 8px;height:44px;padding:0 18px 0 14px;border-radius:22px;display:flex;align-items:center;gap:8px;font-size:15px;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s,translate .4s cubic-bezier(.2,.8,.2,1),visibility 0s .4s}
   html.lnS:not(.lnZ):not(.lnHd) body.mxMicPaused:not(.quiet) #lnMp{opacity:1;visibility:visible;pointer-events:auto;translate:-50% 0;transition:opacity .4s .3s,translate .4s cubic-bezier(.2,.8,.2,1) .3s,visibility 0s}
   @media(max-height:500px){#lnMp{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 8px)}}
   @media(prefers-reduced-motion:reduce){#lnTr,.lnTh{transition:none!important}html.lnZt #sbOv{transition:none!important}}`;
@@ -298,7 +298,7 @@
     for (let i = 0; i < n; i++) { const d = T * i / (n - 1); while (j < L.length - 2 && L[j + 1] < d) j++; const s = L[j + 1] - L[j] || 1, t = clamp((d - L[j]) / s, 0, 1); o[i * 2] = mix(pts[j][0], pts[j + 1][0], t); o[i * 2 + 1] = mix(pts[j][1], pts[j + 1][1], t); } return { o, L, T }; }
   const arc = (x, y, r, a0, a1) => seq(36, t => { const a = mix(a0, a1, t); return [x + r * Math.cos(a), y + r * Math.sin(a)]; });
   function layout() { const O = P && M === 1 && drawn >= 1 ? { P, W, sp: spans, y: its.map(t => t.box && t.box[1]), n: its.map(t => t.label).join() } : null;
-    const m = micBox(), land = m.left > W * .62 && HH < 560, narrow = !land && W < 820, rows = narrow ? clamp(Math.floor((m.top - 26 - Math.max(HH < 720 ? 226 : 210, HH * .27)) / 100), 1, 3) : 1; its = items(land ? 3 : m.top < 300 ? 0 : narrow ? rows : 4);   /* 鍵盤彈出、只剩一點點高度：不擠圖，只留標題 */
+    const m = micBox(), land = m.left > W * .62 && HH < 560, narrow = !land && (W < 820 || (HH > W * 1.2 && W < 1000)), rows = narrow ? clamp(Math.floor((m.top - 26 - Math.max(HH < 720 ? 226 : 210, HH * .27)) / 100), 1, 3) : 1; its = items(land ? 3 : m.top < 300 ? 0 : narrow ? rows : 4);   /* 鍵盤彈出、只剩一點點高度：不擠圖，只留標題 */
     const h1 = home.querySelector('h1'), pts = [], marks = [], n = its.length, mx = m.left + m.width / 2; dots = []; const dot1 = (k, i, X, y, gh) => { const D = DOT[k]; if (D) dots.push([X(D[0]), y + D[1] * gh, Math.max(3.5, D[2] * gh), i]); };
     if (narrow) {
       const big = HH > 1000, half = Math.min(W / 2 - 36, big ? 250 : 190), x0 = W / 2 - half, x1 = W / 2 + half, bottom = m.top - 26, top = Math.max(HH < 720 ? 226 : 250, HH * (big ? .29 : HH < 720 ? .27 : .315)), gap = Math.min(big ? 236 : 150, (bottom - 20 - top) / Math.max(1, n)), r = gap / 2, gh = Math.min(big ? 128 : 84, gap * .54);
