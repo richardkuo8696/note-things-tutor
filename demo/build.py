@@ -8,7 +8,8 @@ if O.exists(): shutil.rmtree(O)
 O.mkdir(parents=True); shim = '<script>' + (R / 'demo/shim.js').read_text() + '</script>'
 PAGES = ['app.html', 'app-learn.html', 'app-notes.html', 'app-phone.html', 'mixa/engine.html']
 SUB = [(r'AIza[\w-]{30,}', ''), (r'\d{10,}-[a-z0-9]{20,}\.apps\.googleusercontent\.com', 'demo'), (r'728866418475', ''),
-       (r'qwen-relay\.richardkuo8696(\\?)\.workers(\\?)\.dev', r'demo\1.invalid'), (r'richardkuo8696', 'demo'), (r'Richard', '使用者'), (r'北科大電子系大一', '大'), (r'北科大?', '大學')]
+       (r'qwen-relay\.richardkuo8696(\\?)\.workers(\\?)\.dev', r'demo\1.invalid'), (r'richardkuo8696', 'demo'), (r'\bwindow\.claude\b', 'window.__ntHost'), (r'Richard', '使用者'), (r'北科大電子系大一', '大'), (r'北科大?', '大學')]
+# window.claude 要改名：展示頁所在的地方自己有一個同名、不能改寫的，撞名的話筆記和檔案會停在「載入中」
 def clean(t):
     for a, b in SUB: t = re.sub(a, b, t)
     return t
