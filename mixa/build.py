@@ -391,6 +391,10 @@ def usage_fix(s):
     s = sub1(s, "async function sse(r,onText,m){", "async function sse(r,onText,m,meta){meta=meta||{};", '速度：sse 收 meta')
     s = sub1(s, "      if(j.type==='message_start'&&j.message&&j.message.usage)Object.assign(usage,j.message.usage);\n      else if(j.type==='content_block_delta'&&j.delta&&j.delta.type==='text_delta'&&j.delta.text){text+=j.delta.text;",
              "      if(j.type==='message_start'){meta.start=performance.now();if(j.message&&j.message.usage){Object.assign(usage,j.message.usage);meta.cr=usage.cache_read_input_tokens||0;meta.cw=usage.cache_creation_input_tokens||0;}}\n      else if(j.type==='content_block_start'&&j.content_block&&/thinking/.test(j.content_block.type||'')){if(!meta.th0)meta.th0=performance.now();meta.thIdx=j.index;}\n      else if(j.type==='content_block_stop'&&meta.thIdx===j.index&&!meta.th1)meta.th1=performance.now();\n      else if(j.type==='content_block_delta'&&j.delta&&j.delta.type==='text_delta'&&j.delta.text){if(!meta.tx0)meta.tx0=performance.now();text+=j.delta.text;", '速度：sse 記時間')
+    # 12/25 中途取消的請求（你又往下講、換了一段）也要付錢，以前完全沒記。用已經收到的 usage 加上「想了幾秒 × 每秒約 180 token」估輸出
+    s = sub1(s, "meta.t0=performance.now();", "{meta.t0=performance.now();meta.task=task;}", '用量：meta 帶用途')
+    s = sub1(s, "    catch(e){if(!text)throw new CErr(e&&e.name==='AbortError'?'Claude 回應逾時':'連不到 Claude');err=err||{type:'network'};}\n    buf+=",
+             "    catch(e){if(meta.start&&usage.input_tokens!=null)usage.output_tokens=Math.max(usage.output_tokens||0,Math.round((performance.now()-meta.start)/1000*180));if(!text){if(meta.start&&meta.task)try{window.__useTap&&__useTap(meta.task,m,usage,'');}catch(x){}throw new CErr(e&&e.name==='AbortError'?'Claude 回應逾時':'連不到 Claude');}err=err||{type:'network'};}\n    buf+=", '用量：取消的也記')
     return s
 
 
@@ -534,6 +538,7 @@ def page():
                    ('（國名用英文 Natural Earth 名稱）', '（國名中英文都可；內建查不到的地名才給 lon、lat）')]:
         assert p['AP'].count(_o) == 1, '地圖說明錨點變了：' + _o
         p['AP'] = p['AP'].replace(_o, _j.dumps(_n, ensure_ascii=False)[1:-1])
+    js = js.replace('__FIGPICK__', (D / 'figpick.js').read_text(encoding='utf8'))   # 新架構：Haiku 挑圖（mixa_arch=1 才用）
     js = js.replace('__KINDS__', _j.dumps((D / 'kinds.txt').read_text(encoding='utf8'), ensure_ascii=False))   # 圖的說明書（12/25）
     js = js.replace('__SB_AP__', p['AP']).replace('__SB_FIRST__', p['FIRST']).replace('__SB_RP__', p['RP'])
     # 分鏡老師（語音同步時它寫的 say 就是老師念的話）也要知道目前標籤與上次進度（mixa/resume.js）；放在使用者訊息，不動系統提示快取
