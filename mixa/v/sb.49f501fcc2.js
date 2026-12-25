@@ -1194,7 +1194,7 @@
   const RKM = new WeakMap(), RK = c => { if (R[c.kind] || !SB.guessKind) return c.kind; if (!RKM.has(c)) { let q = null; try { q = SB.guessKind(c); } catch (e) { } RKM.set(c, (q && q.kind) || c.kind); } return RKM.get(c); };
   const TXK = /^(card|callout|text|quote|gloss|formula|tex|matrix|derive|example|annotate|annotation|equation|latex|math|eq|definition|concept|keyword|note|list|bullets|points|key_points)$/, STK = /^(steps|flow|chain|process|procedure|workflow)$/, WDK = /^(steps|flow|chain|process|procedure|workflow|compare|table|timeline|check|checklist|stat|stats)$/;
   const BRK = c => /^(bars|bar|bar_chart|barchart|stats_bars|histogram)$/.test(c.kind) && Array.isArray(c.items) && c.items.length >= 3 && c.items.length <= 8;
-  const ARK = c => /^(plot|line|line_?chart|linegraph|trend|function|graph2d|parabola|riemann)$/.test(c.kind) && !c.equal;   /* 可以照框重畫長寬比的圖 */
+  const ARK = c => SB.ark && SB.ark(c) || /^(plot|line|line_?chart|linegraph|trend|function|graph2d|parabola|riemann)$/.test(c.kind) && !c.equal;   /* 可以照框重畫長寬比的圖 */
   SB.compile = compile;
   SB.load = async function (spec, keep) { SB._spec = spec; { let V = setVars(spec.vars); const fr = (Array.isArray(spec.frames) ? spec.frames : []).map(f => f && typeof f === 'object' ? f : { say: typeof f === 'string' ? f : '' }).map(f => { if (f && f.set) V = setVars(f.set, V); VARS = varsSrc(V); return calc(f); }); VARS = varsSrc(V); spec = { ...spec, title: calc(spec.title), frames: fr }; VARS = ''; } spec = cnColor(spec);
     await fontsReady();

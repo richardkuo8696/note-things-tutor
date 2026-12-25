@@ -1674,7 +1674,10 @@
     el('circle', { cx: X(b), cy: YF(isFinite(Ib) && Ib >= F0 && Ib <= F1 && !ia && !ib ? Ib : isFinite(I(b)) ? I(b) : 0), r: isFinite(I(b)) ? 6 : 0, fill: '#fff', stroke: ACC, 'stroke-width': 2.4, 'data-k': 'ig:end' }, sv);
     const fmt = v => +(+v).toFixed(Math.abs(v) >= 100 ? 1 : 3); const ry = t2 + H2 + 34; txt(sv, isFinite(Ib) ? `∫ ${la}→${lb} f(x) dx = ${fmt(Ib)}` : `∫ ${la}→${lb} f(x) dx 發散（面積沒有上限）`, W / 2, ry, { size: 20, weight: 700, fill: ACC, k: 'ig:val' });
     txt(sv, p.note || 'A(x) 的斜率就是 f(x)：f 越高，A 長得越快；f 在 x 軸下方，A 往下掉', W / 2, ry + 28, { size: 15, fill: SUB, k: 'ig:nt' });
-    sv.setAttribute('data-fixed', `-10 0 ${W + 30} ${ry + 42}`); sv.dataset.minf = '17'; return sv; };
+    /* 分階段（upto，12/25）：path 只有曲線和上下限、step 多一條細長方形、sum 面積掃過去並描出 A(x)、exact 才寫答案 */
+    const up = { path: 1, step: 2, sum: 3 }[String(p.upto ?? '').toLowerCase()] || 4, off = f => [...sv.children].forEach(e => { if (f(e, e.getAttribute('data-k') || '')) e.remove(); }); let hv = ry + 42; if (up === 3) off((e, k) => /^ig:(val|end)$/.test(k));
+    if (up < 3) { off((e, k) => /^ig:(A|val|end|nt)/.test(k) || e === g || e === d1 || e === d2 || e === vl || !k && e.tagName === 'path'); sv.querySelectorAll(':scope>line').forEach(l => l.setAttribute('y2', Y(0))); hv = Math.max(30 + H1, Y(0) + 26) + 14; if (up === 2) { const x = a + (b - a) * .62, w = (b - a) / 9, v = f(x + w / 2), q = el('g', { 'data-k': 'ig:dx', 'data-in': 0, 'data-fx': 'pop' }, sv); if (isFinite(v)) { el('rect', { x: Math.min(X(x), X(x + w)), y: Math.min(Y(v), Y(0)), width: Math.abs(X(x + w) - X(x)), height: Math.abs(Y(v) - Y(0)), fill: soft(v < 0 ? '#d1453b' : '#2f6fd6', .3), stroke: v < 0 ? '#d1453b' : '#2f6fd6', 'stroke-width': 2 }, q); txt(q, 'dx', X(x + w / 2), Y(0) + (v < 0 ? -8 : 20), { size: 17, weight: 800, fill: ACC }); txt(q, '高 f(x)', Math.min(X(x), X(x + w)) - 8, (Y(v) + Y(0)) / 2 + 5, { size: 17, weight: 800, fill: ACC, anchor: 'end' }); } } }
+    sv.setAttribute('data-fixed', `-10 0 ${W + 30} ${hv}`); sv.dataset.minf = '17'; return sv; };
 
   /* ---------- sankey：流量圖（能量轉換、預算流向、物質流、人口流動）。以前只能用 graph 畫箭頭，看不出「多少」流到哪裡、損失多少；
      → 給 links（from→to＋數量），引擎自動分欄、節點高度＝流量、帶子寬度＝數量（貝茲曲線帶），帶子依序從左流到右，標數量與百分比 ---------- */
