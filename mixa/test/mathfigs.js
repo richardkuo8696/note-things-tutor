@@ -372,6 +372,10 @@ const Q = [
   ['vector_field', { F: ['-y', 'x'], paths: [{ square: { at: [0, 0], size: 1 }, label: '左格' }, { square: { at: [1, 0], size: 1 }, label: '右格' }], on: '共用邊' }, ['左格', '右格']],
   ['vector_field', { F: ['-y', 'x'], paths: [{ circle: { r: 1 }, label: '逆時針' }, { circle: { r: 1 }, label: '順時針' }], eqs: ['∮_C F·dr = 2π'] }, ['逆時針', '順時針', '2π']],
   ['geo', { pts: { A: [0, 0], B: [4, 0], C: [0, 3] }, polygon: 'ABC', segs: [{ of: 'AB', label: '四' }] }, ['A', 'B', 'C', '四']],
+  /* 數字大得離譜：以前會卡 6～40 秒 */
+  ['snell', { n1: 20000, n2: 19500, angle: 30 }, ['20000']],
+  ['topographic_map', { peaks: [{ h: 1e7 }] }, ['A', 'B']],
+  ['gears', { teeth: [12, 240000] }, ['240000']],
 ];
 (async () => {
   const b = await chromium.launch(), bad = [];
