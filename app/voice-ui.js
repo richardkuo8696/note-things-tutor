@@ -89,7 +89,8 @@
   /* ---------- 手勢：線和語音鍵共用 ---------- */
   const FAR = 52, HOLD = 380; let g = null, doneAt = -1e9, upX = 0, upY = 0, upSrc = '', mic0 = false, micT = 0;
   /* 誤觸：筆正在寫（學習頁或並排的筆記）和寫完 1.5 秒內，線讓開給筆，靠上來的手掌也不算；一大片的接觸是手掌，不是手指 */
-  let penAt = -1e9, penTm = 0; const writing = () => performance.now() - penAt < 1500, palm = e => e.pointerType === 'touch' && Math.max(e.width || 0, e.height || 0) > 84;
+  const PALM = /NoteThingsIOS/.test(navigator.userAgent) ? 50 : 84;   /* iPad 外殼把接觸面乘過 .38（ios/App/pencil.js），界線要跟著小；兩個數字都是估的，寧可漏擋手掌也不要擋到手指 */
+  let penAt = -1e9, penTm = 0; const writing = () => performance.now() - penAt < 1500, palm = e => e.pointerType === 'touch' && Math.max(e.width || 0, e.height || 0) > PALM;
   const penSee = e => { if (e.pointerType !== 'pen' || !e.buttons || (e.target.closest && e.target.closest('#lnHit,#lnKy,button,input,textarea'))) return; if (writing() && performance.now() - penAt < 200) return; penAt = performance.now(); hit.style.pointerEvents = 'none'; clearTimeout(penTm); penTm = setTimeout(penOff, 1500);
     if (g) { const own = g.h && g.own && heardAt <= hs; drop(); if (own && V.held()) V.goOn(); } };   /* 手掌先靠到線、筆才落下：剛才那個按住不算 */
   const penOff = () => { if (writing()) { penTm = setTimeout(penOff, 300); return; } hit.style.pointerEvents = ''; };
