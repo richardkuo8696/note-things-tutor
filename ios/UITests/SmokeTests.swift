@@ -29,7 +29,7 @@ final class SmokeTests: XCTestCase {
         let file = "\(out)/\(name).json"
         try? FileManager.default.removeItem(atPath: file)
         let app = XCUIApplication()
-        app.launchEnvironment = ["NT_PROBE_JS": "for (let i = 0; i < 100 && typeof window.__v5Bridge !== 'function'; i++) await new Promise(r => setTimeout(r, 500));\n" + js, "NT_PROBE_OUT": file, "NT_PROBE_AFTER": String(after), "NT_UPDATE_URL": update ?? "file:///tmp/nt-upd/none/", "NT_PEN_FINGER": "1"]
+        app.launchEnvironment = ["NT_PROBE_JS": js, "NT_PROBE_OUT": file, "NT_PROBE_AFTER": String(after), "NT_UPDATE_URL": update ?? "file:///tmp/nt-upd/none/", "NT_PEN_FINGER": "1"]
         app.launch()
         let end = Date().addingTimeInterval(170)
         while !FileManager.default.fileExists(atPath: file), Date() < end { Thread.sleep(forTimeInterval: 0.5) }
