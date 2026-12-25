@@ -24,14 +24,14 @@ final class SmokeTests: XCTestCase {
     func shot(_ name: String) { try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/\(name).png")) }
 
     /// 開 App、執行 js、等結果；回傳 JSON
-    func run(_ name: String, _ side: UIDeviceOrientation, js: String, after: Int = 15, update: String? = nil) throws -> [String: Any] {
+    func run(_ name: String, _ side: UIDeviceOrientation, js: String, after: Int = 15, update: String? = nil, wait: Double = 170) throws -> [String: Any] {
         XCUIDevice.shared.orientation = side
         let file = "\(out)/\(name).json"
         try? FileManager.default.removeItem(atPath: file)
         let app = XCUIApplication()
         app.launchEnvironment = ["NT_PROBE_JS": js, "NT_PROBE_OUT": file, "NT_PROBE_AFTER": String(after), "NT_UPDATE_URL": update ?? "file:///tmp/nt-upd/none/", "NT_PEN_FINGER": "1"]
         app.launch()
-        let end = Date().addingTimeInterval(170)
+        let end = Date().addingTimeInterval(wait)
         while !FileManager.default.fileExists(atPath: file), Date() < end { Thread.sleep(forTimeInterval: 0.5) }
         Thread.sleep(forTimeInterval: 1.5)
         shot(name)
@@ -244,19 +244,20 @@ final class SmokeTests: XCTestCase {
         const F = document.getElementById('fT'), old = F.contentWindow.document; F.contentWindow.location.reload();
         await new Promise(r => { const k = setInterval(() => { const W = F.contentWindow; if (W.document === old || !W.document.head) return; clearInterval(k); W.eval(\(quoted)); r(); }, 5); });
         \(T)
-        for (let i = 0; i < 80 && !T.__ntVoice; i++) await new Promise(r => setTimeout(r, 500));
-        if (!T.__ntVoice) return JSON.stringify({ old: true });
-        await new Promise(r => setTimeout(r, 5000));
+        const mic = () => { const b = T.document.getElementById('vbtn'), r = b && b.getBoundingClientRect(), h = r && T.document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!(T.__ntVoice && h && b.contains(h) && b.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !T.document.documentElement.classList.contains('ntBoot')) };
+        const t0 = performance.now(); while (!mic() && performance.now() - t0 < 200000) await new Promise(r => setTimeout(r, 500));   // 雲端機器剛開機時很慢，等語音鍵真的看得到
+        if (!mic()) return JSON.stringify({ stuck: T.document.readyState + ' ' + T.document.documentElement.className + ' ' + !!T.__ntVoice });
+        const ready = Math.round(performance.now() - t0); await new Promise(r => setTimeout(r, 5000));
         T.__ev = []; for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'touchend', 'click', 'contextmenu']) T.addEventListener(t, e => T.__ev.push(t + ':' + (e.target.id || e.target.tagName)), true);
         T.__said = []; let last = ''; T.setInterval(() => { const s = T.document.getElementById('cap').textContent; if (s !== last) { last = s; T.__said.push(s.slice(0, 24)); } }, 60);
-        const r = T.document.getElementById('vbtn').getBoundingClientRect(); return JSON.stringify({ x: r.x + r.width / 2, y: r.y + r.height / 2, top });
-        """)
-        try XCTSkipIf(a["old"] != nil, "這一版的網頁還沒有新的語音手勢")
+        const r = T.document.getElementById('vbtn').getBoundingClientRect(); return JSON.stringify({ x: r.x + r.width / 2, y: r.y + r.height / 2, top, ready });
+        """, wait: 330)
+        XCTAssertNil(a["stuck"], "語音鍵一直沒出來")
         let top = try XCTUnwrap(a["top"] as? Double)   // 網頁從狀態列下面開始，觸控用的是整個螢幕的座標
         let x = try XCTUnwrap(a["x"] as? Double), y = try XCTUnwrap(a["y"] as? Double) + top
         func swipe(_ dx: Double) -> [[Double]] { (0...10).map { [Double($0) * 0.025, x + dx * Double($0) / 10, y] } }
         play([[[0, x, y], [0.08, x, y]]])
-        let b = try more(n, js: T + "for (let i = 0; i < 60 && !T.document.body.classList.contains('live'); i++) await new Promise(r => setTimeout(r, 250)); await new Promise(r => setTimeout(r, 1000)); T.__say('我想學導數'); " + speaking.replacingOccurrences(of: T, with: "") + "const ctx = async () => { const c = new T.AudioContext(), t0 = performance.now(), ok = await Promise.race([c.resume().then(() => 'ok', e => String(e)), new Promise(r => setTimeout(() => r('沒有回應'), 4000))]), a = c.currentTime; await new Promise(r => setTimeout(r, 500)); return [ok, c.state, Math.round(performance.now() - t0), c.currentTime - a, T.__mic && T.__mic.state] }; return JSON.stringify({ live: T.document.body.classList.contains('live'), audio: await ctx(), gum: T.__gum, ev: T.__ev.slice(0, 8), hint: (T.document.getElementById('hint') || {}).textContent, y: T.__ntLine.st().LY });", wait: 150)
+        let b = try more(n, js: T + "for (const t0 = performance.now(); performance.now() - t0 < 60000 && !T.document.body.classList.contains('live');) await new Promise(r => setTimeout(r, 250)); await new Promise(r => setTimeout(r, 1000)); T.__say('我想學導數'); " + speaking.replacingOccurrences(of: T, with: "") + "const ctx = async () => { const c = new T.AudioContext(), t0 = performance.now(), ok = await Promise.race([c.resume().then(() => 'ok', e => String(e)), new Promise(r => setTimeout(() => r('沒有回應'), 4000))]), a = c.currentTime; await new Promise(r => setTimeout(r, 500)); return [ok, c.state, Math.round(performance.now() - t0), c.currentTime - a, T.__mic && T.__mic.state] }; return JSON.stringify({ live: T.document.body.classList.contains('live'), audio: await ctx(), gum: T.__gum, ev: T.__ev.slice(0, 8), hint: (T.document.getElementById('hint') || {}).textContent, y: T.__ntLine.st().LY });", wait: 170)
         XCTAssertEqual(b["live"] as? Bool, true, "按語音鍵沒有開始上課")
         let ly = try XCTUnwrap(b["y"] as? Double) + top, tap = [[0, 48, ly], [0.08, 48, ly]]
 
