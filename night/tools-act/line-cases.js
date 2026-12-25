@@ -1,0 +1,3 @@
+const l=(F,r,t,n)=>({kind:'line_integral',F,r,t,n});
+module.exports={shot:l(['1','1'],['t','t^2'],[0,1]),par:l(['1','1'],['t','t'],[0,1]),perp:l(['0','2'],['t','0'],[0,4]),opp:l(['-1','0'],['t','0'],[0,4]),short:l(['y','x'],['t','t^3'],[0,1],6),circ:l(['-y','x'],['cos(t)','sin(t)'],[0,'2*pi'],6),up:l(['x','-3'],['1','t'],[0,3],2),big:l(['x*y','30*x'],['10*t','5*sin(3*t)'],[0,1],5),
+fs1:{kind:'force_split',F:[10,.8],d:[3,0]},cs1:{kind:'curve_step',x:'t',y:'t^3',t:.2,dt:.1},cs3:{kind:'curve_step',x:'t',y:'t^2',t:.5,dt:.1},ws1:{kind:'work_split',F:[4,3],d:[4,.3]},vf:{kind:'vector_field',F:['-y','x'],range:3},vf2:{kind:'vector_field',F:['x','y'],range:3}}

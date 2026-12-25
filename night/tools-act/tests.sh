@@ -1,0 +1,2 @@
+cd /home/user/note-things-tutor; W=${1:-/tmp/wt}; O=/tmp/mt/t/$2; mkdir -p $O; run(){ timeout 560 node mixa/test/$1.js $([ $1 = given ] || echo $W/mixa/engine.html) > $O/$1.log 2>&1; echo "$? $1 $(tail -1 $O/$1.log | cut -c1-150)"; }
+export -f run; export W O; printf '%s\n' ${3:-truth badin words nums plots calc flow morph stay leave swap contrast crop labels topics formulas units mathfigs given bits empty} | xargs -P4 -I{} bash -c 'run {}'

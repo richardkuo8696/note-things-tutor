@@ -450,7 +450,9 @@
   const rc = el('button', 'lnRc', '<span class="lnPic" aria-hidden="true"></span><em></em>'), tr = el('div', 'lnTr'), view = el('div', 'lnView'), back = el('button', 'lnBack', '回到現在'); rc.type = back.type = 'button'; back.className = 'lnPill'; tr.setAttribute('role', 'group'); tr.setAttribute('aria-label', '剛才的圖'); B.append(view, rc, tr, back);
   const MAX = 10; let shots = [], curKey = '', lastSig = '', sel = -1, vf = null;
   const keyOf = SB => { try { const f = SB.frames[0]; return String(f && f.say || '') + '|' + JSON.stringify(f && f.show || {}).slice(0, 200); } catch (e) { return ''; } };
-  function snap(w) { const d = w.document, s = d.getElementById('stage'); if (!s || !s.querySelector('.panel')) return null; const c = s.cloneNode(true); c.querySelectorAll('script,[data-dead]').forEach(e => e.remove());
+  function snap(w) { const d = w.document, s = d.getElementById('stage'); if (!s || !s.querySelector('.panel')) return null; const c = s.cloneNode(true); c.querySelectorAll('script,[data-dead],[data-loop]').forEach(e => e.remove());
+    /* 圖還在一筆一筆進場時拍的：把「還沒出現」的樣子拿掉，留下畫完的圖；示範用的小點也不留（會全部堆在左上角）。以前縮圖常常只剩幾個點（12/25） */
+    c.querySelectorAll('.panel svg [style],.panel svg[style]').forEach(e => { const q = e.style; if (q.opacity !== '') { q.opacity = ''; q.transform = ''; } q.clipPath = ''; if (q.strokeDashoffset !== '') { q.strokeDashoffset = ''; q.strokeDasharray = ''; } });
     const a = s.querySelectorAll('canvas'), b = c.querySelectorAll('canvas'); if (a.length === b.length) a.forEach((v, i) => { try { const m = d.createElement('img'); m.src = v.toDataURL(); m.style.cssText = v.style.cssText; m.width = v.clientWidth; m.height = v.clientHeight; m.className = v.className; b[i].replaceWith(m); } catch (e) {} });
     return { html: c.outerHTML, cls: d.documentElement.className, w: s.clientWidth, h: s.clientHeight }; }
   function watch() {
@@ -692,7 +694,11 @@
   let p0 = B.classList.contains('mxMicPaused');
   const pause = () => { const p = B.classList.contains('mxMicPaused'); if (p === p0) return; p0 = p; const b = $('mxMicP'); if (box(b)) run(b, [{ scale: 1 }, { scale: 1.14, offset: .35 }, { scale: 1 }], { duration: 320 }); };
 
-  new MutationObserver(() => { mode(); pause(); sync(); }).observe(B, { attributes: true, attributeFilter: ['class', 'data-ux'] });
+  /* 上課、下課換畫面：家教模式那顆從原本的高度走到新的位置（定位方式從 top 換成 bottom，transition 接不起來，所以量兩次補上） */
+  let tb = null, uh = B.classList.contains('u2home'); addEventListener('pointerdown', () => { const b = $('nttBtn'); tb = b && +getComputedStyle(b).opacity > .5 ? b.getBoundingClientRect() : null; }, { capture: true, passive: true });
+  const move = () => { const u = B.classList.contains('u2home'); if (u === uh) return; uh = u; const b = $('nttBtn'), a = tb; if (!b || !a) return; const r = b.getBoundingClientRect(), y = a.top - r.top, x = a.left - r.left; if (Math.abs(x) + Math.abs(y) > 3) run(b, [{ transform: `translate(${x}px,${y}px)` }, { transform: 'none' }]); };
+
+  new MutationObserver(() => { mode(); pause(); move(); sync(); }).observe(B, { attributes: true, attributeFilter: ['class', 'data-ux'] });
   watch(); sync();
 })();
 
@@ -712,6 +718,7 @@
     look: I('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor" stroke="none"/>'),
     plan: I('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/>'),
     use: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="15" cy="15" r="12" opacity=".22"/><circle class="on" cx="15" cy="15" r="12" stroke-linecap="round" transform="rotate(-90 15 15)"/></svg>',
+    flow: I('<path d="M3 9c3-4 6-4 9 0s6 4 9 0M3 15.500c3-4 6-4 9 0s6 4 9 0"/>'),
     set: I('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>')
   };
   const css = document.createElement('style'); css.id = 'lnMenuCss'; css.textContent = `
@@ -748,6 +755,7 @@
   const shell = () => { try { return parent !== window && parent.__v5Settings ? parent : null; } catch (e) { return null; } };
   /* 外觀：有外框就用外框的（含紙本、深夜藍等風格），沒有外框（手機）直接切深淺 */
   const dark = () => B.dataset.theme === 'ntd', theme = n => { const b = [...document.querySelectorAll('#themes button')].find(b => b.textContent.trim() === n); if (b && !b.classList.contains('on')) b.click(); };
+  const WT = () => { try { return window.__ntWater || (parent !== window && parent.__ntWater) || null; } catch (e) { return null; } };   /* 水流導覽（water.js） */
   let R = [];   /* 每一列：[鍵名, 是否要出現, 按下去做什麼, 按完要不要留著選單] */
   function draw() {
     const PL = window.__ntPLook;   /* 手機：跟平板一樣七種外觀（phone-look.js） */
@@ -758,7 +766,7 @@
       '<div class="tl">' + (D ? tile('depth', IC.depth, '深度模式', on(D), on(D) ? 'on' : '') : '') + (S ? tile('snd', IC.snd, '老師聲音', !on(S), on(S) ? 'off' : 'on') : '') + '</div><div class="ls">' +
       (hid ? row('plan', IC.plan, '家教模式') : '') + (A ? row('agent', IC.agent, '交辦 Claude') : '') + (N ? row('note', IC.note, '課堂重點') : '') + (chat ? row('chat', IC.chat, '這堂課的對話', '<em>' + chat + ' 句</em>') : '') + '<hr>' +
       (shell() ? row('look', IC.look, '外觀') : PL ? '<div class="rw lk">' + IC.look + '<span>外觀</span></div><div class="sw7" role="radiogroup" aria-label="外觀">' + PL.list().map(x => '<button type="button" role="radio" data-k="look:' + x.id + '" aria-checked="' + (x.id === PL.now()) + '"><i style="background:' + (x.d ? 'linear-gradient(135deg,' + x.d + ' 50%,' + x.s + ' 50%)' : 'linear-gradient(135deg,#f8f5ee 50%,#211f1b 50%)') + '"><u style="background:' + (x.a || '#c9a04c') + '"></u></i>' + x.n + '</button>').join('') + '</div>' + (PL.now() === 'custom' ? '<div class="cus">' + [['d', '背景'], ['s', '紙張'], ['a', '重點']].map(([k, t]) => '<label>' + t + '<input type="color" data-c="' + k + '" value="' + PL.custom()[k] + '"></label>').join('') + '</div>' : '') : '<div class="rw">' + IC.look + '<span>外觀</span><div class="sg"><button type="button" data-k="light"' + (dark() ? '' : ' class="on"') + '>淺色</button><button type="button" data-k="dark"' + (dark() ? ' class="on"' : '') + '>深色</button></div></div>') +
-      (U ? row('use', IC.use, 'AI 用量', '<em>今天 ' + (u ? (+u[1]).toFixed(1) : '0.0') + ' 點</em>') : '') + (G ? row('set', IC.set, '設定') : '') + '</div>';
+      (U ? row('use', IC.use, 'AI 用量', '<em>今天 ' + (u ? (+u[1]).toFixed(1) : '0.0') + ' 點</em>') : '') + (G ? row('set', IC.set, '設定') : '') + (WT() ? row('flow', IC.flow, '看一遍怎麼用') : '') + '</div>';
     const c = m.querySelector('.rw circle.on'); if (c) { const d = ring && (ring.getAttribute('stroke-dasharray') || '').split(/\s+/).map(Number), f = d && d[1] ? d[0] / (d[0] + d[1] < 90 && d[1] > 80 ? d[1] : d[0] + d[1]) : 0; c.setAttribute('stroke-dasharray', (f * 75.4).toFixed(1) + ' 75.4'); if (!(f > .004)) c.style.display = 'none'; }
     const sb = m.querySelector('.sb'); if (sb) L.forEach(b => { const x = document.createElement('button'); x.type = 'button'; x.textContent = b.title; x.classList.toggle('on', b.classList.contains('on')); let t = 0, held = 0;
       /* 長按＝刪除科目，走原本的確認視窗 */
@@ -767,7 +775,7 @@
     /* 科目很多：打開就看得到現在這一科，兩邊淡出表示還可以滑 */
     if (sb) { const o = sb.querySelector('.on'), ed = () => { sb.style.setProperty('--ml', Math.min(36, sb.scrollLeft) + 'px'); sb.style.setProperty('--mr', Math.max(0, Math.min(36, sb.scrollWidth - sb.clientWidth - sb.scrollLeft)) + 'px'); }; if (o) sb.scrollLeft = o.offsetLeft - (sb.clientWidth - o.offsetWidth) / 2; sb.onscroll = ed; ed(); }
     const go = e => () => e.click();
-    R = { depth: [D && go(D), 1], snd: [S && go(S), 1], plan: [n && go(n)], agent: [A && go(A)], note: [N && go(N)], chat: [C && go(C)], look: [() => shell().__v5Settings()], light: [() => theme('淺色'), 1], dark: [() => theme('深色'), 1], use: [U && go(U)], set: [G && go(G)] };
+    R = { depth: [D && go(D), 1], snd: [S && go(S), 1], plan: [n && go(n)], agent: [A && go(A)], note: [N && go(N)], chat: [C && go(C)], look: [() => shell().__v5Settings()], light: [() => theme('淺色'), 1], dark: [() => theme('深色'), 1], use: [U && go(U)], set: [G && go(G)], flow: [() => setTimeout(() => WT().run(), 260)] };
     if (PL) PL.list().forEach(x => { R['look:' + x.id] = [() => PL.set(x.id), 1]; }); m.querySelectorAll('[data-c]').forEach(i => { i.oninput = () => PL.setCustom({ [i.dataset.c]: i.value }); });
   }
   m.addEventListener('click', e => { const b = e.target.closest('[data-k]'), r = b && R[b.dataset.k]; if (!r || !r[0]) return; e.stopPropagation(); if (!r[1]) LN.more(false); r[0](); if (r[1]) { const k = b.dataset.k; setTimeout(() => { draw(); const x = m.querySelector('[data-k="' + k + '"]'); x && x.focus({ preventScroll: true }); }, 60); } });
@@ -854,9 +862,15 @@
     outer(); who(); lp(); if (!a.open) a.open = true;
     [...nav.children].forEach(b => { const k = b.dataset.k, on = k === cur, has = [...s.children].some(e => e !== nav && of(e) === k); b.style.display = has ? '' : 'none'; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); s.dataset.sec = cur;
   }
-  function go(k, move) { cur = k; sort(); s.scrollTop = 0; if (move && !matchMedia('(prefers-reduced-motion:reduce)').matches) [...s.children].filter(e => e !== nav && !e.hasAttribute('data-off') && of(e)).forEach((e, i) => e.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 240, delay: i * 40, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' })); const b = nav.querySelector('.on'); if (b && move) nav.scrollTo({ left: b.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' }); }
+  /* 換分類：舊的先淡掉再換新的進來，不是一格就整頁換掉 */
+  let tg = 0; function go(k, move) {
+    if (move && k === cur) return; const old = move && !matchMedia('(prefers-reduced-motion:reduce)').matches ? [...s.children].filter(e => e !== nav && !e.hasAttribute('data-off') && of(e)) : []; if (!old.length) return turn(k, move);
+    const n = ++tg; [...nav.children].forEach(b => { const on = b.dataset.k === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    const L = old.map(e => e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, easing: 'ease-out', fill: 'forwards' })); setTimeout(() => { if (n === tg) turn(k, move); L.forEach(a => a.cancel()); }, 115);
+  }
+  function turn(k, move) { const sv = s.querySelector('#ssave'), h0 = sv && sv.offsetWidth; cur = k; sort(); if (move && sv && !h0 && sv.offsetWidth) sv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' }); s.scrollTop = 0; if (move && !matchMedia('(prefers-reduced-motion:reduce)').matches) [...s.children].filter(e => e !== nav && !e.hasAttribute('data-off') && of(e)).forEach((e, i) => e.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 240, delay: i * 40, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' })); const b = nav.querySelector('.on'); if (b && move) nav.scrollTo({ left: b.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' }); }
   s.addEventListener('change', e => { if (e.target.closest('#u2Adv') && e.target.id) s.classList.add('dirty'); });
-  let show = false; new MutationObserver(m => { const o = s.classList.contains('show'); if (o !== show) { show = o; if (o) { cur = 'teach'; s.classList.remove('dirty'); sort(); s.scrollTop = 0; } } else if (m.some(x => x.type === 'childList')) sort(); }).observe(s, { attributes: true, attributeFilter: ['class'], childList: true });
+  let show = false; new MutationObserver(m => { const o = s.classList.contains('show'); if (o !== show) { show = o; if (o) { tg++; cur = 'teach'; s.classList.remove('dirty'); sort(); s.scrollTop = 0; } } else if (m.some(x => x.type === 'childList')) sort(); }).observe(s, { attributes: true, attributeFilter: ['class'], childList: true });
   setTimeout(sort, 1600); setTimeout(sort, 4300);
 
   /* 課堂重點清單（12/25：手機一列塞三顆字鍵太擠，標題被擠成好幾行）：點整列就打開，下載和刪除改成小圖示；刪除要再按一次確認，圖示小容易誤按 */

@@ -1,0 +1,2 @@
+const o={};const U=['path','step','sum','exact'];const S={li:{kind:'line_integral',F:['1','1'],r:['t','t^2'],t:[0,1]},fs:{kind:'force_split',F:[3,4],d:[2,0]},ws:{kind:'work_split',F:[4,3],d:[3,2]},ig:{kind:'integral',f:'x^2',a:0,b:2},rm:{kind:'integral',f:'x^2',a:0,b:2,n:4},sq:{kind:'sequence',a1:3,r:2,n:5},sn:{kind:'sequence',an:'1/n'},si:{kind:'sequence',items:[2,5,8,11]}};
+for(const k in S)for(const u of U)o[k+'-'+u]={...S[k],upto:u};module.exports=o
