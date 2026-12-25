@@ -8,8 +8,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         let w = PenWindow(frame: UIScreen.main.bounds)
         let c = WebViewController()
         w.rootViewController = c
-        w.web = c.web
         w.makeKeyAndVisible()
+        w.web = c.web   // 畫面載入後才有
         window = w
         return true
     }

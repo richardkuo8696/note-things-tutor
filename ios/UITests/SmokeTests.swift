@@ -77,14 +77,15 @@ final class SmokeTests: XCTestCase {
         await new Promise(r => setTimeout(r, 12000));
         const N = document.getElementById('fN').contentWindow, P = N.PointerEvent.prototype, o = { size: innerWidth + 'x' + innerHeight };
         o.coalesced = 'getCoalescedEvents' in P; o.predicted = 'getPredictedEvents' in P; o.altitude = 'altitudeAngle' in P;
+        for (let i = 0; i < 80 && !(N.__hnqEditor && N.document.elementFromPoint(N.innerWidth / 2, N.innerHeight / 2)?.tagName === 'CANVAS'); i++) await new Promise(r => setTimeout(r, 500));   // 雲端機器慢，等紙出來
         const x = N.innerWidth / 2, y = N.innerHeight / 2, c = N.document.elementFromPoint(x, y); c.setPointerCapture = () => {};
         const f = (t, i, b) => c.dispatchEvent(new N.PointerEvent(t, { bubbles: true, cancelable: true, pointerType: 'pen', pointerId: 7, isPrimary: true, clientX: x + i * 8, clientY: y + Math.sin(i / 2) * 12, pressure: 0, buttons: b }));
         f('pointerdown', 0, 1); for (let i = 1; i < 20; i++) { f('pointermove', i, 1); await new Promise(r => setTimeout(r, 12)); } f('pointerup', 20, 0);
         await new Promise(r => setTimeout(r, 300));
         const s = N.__hnqEditor().doc.pages.flatMap(p => p.strokes).pop(); o.points = s ? s.points.length : 0; o.p = s ? s.points[Math.floor(s.points.length / 2)].p : null;
         window.__ntPencil('tap', { pref: 'switchEraser' }); o.tap = N.__hnqUI.get().tool; window.__ntPencil('tap', { pref: 'switchEraser' });
-        window.__ntPencil('squeeze', { pref: 'showContextualPalette', x: innerWidth / 2, y: innerHeight / 2 }); await new Promise(r => setTimeout(r, 900));
-        const q = N.document.getElementById('ntPcl'), b = q && q.getBoundingClientRect(); o.palette = !!b && b.width > 300 && b.left >= 0 && b.right <= N.innerWidth;
+        window.__ntPencil('squeeze', { pref: 'showContextualPalette', x: innerWidth / 2, y: innerHeight / 2 });
+        for (let i = 0; i < 20 && !o.palette; i++) { await new Promise(r => setTimeout(r, 300)); const q = N.document.getElementById('ntPcl'), b = q && q.getBoundingClientRect(); o.palette = !!b && b.width > 300 && b.left >= 0 && b.right <= N.innerWidth; }
         return JSON.stringify(o);
         """)
         XCTAssertGreaterThan(r["points"] as? Int ?? 0, 5, "筆寫不出筆跡")
@@ -139,11 +140,12 @@ final class SmokeTests: XCTestCase {
     func test8Touch() throws {
         let n = "touch-portrait", N = "const N = document.getElementById('fN').contentWindow, E = N.__hnqEditor();"
         let cam = N + "return JSON.stringify({ s: E.cam.scale, x: E.cam.x, y: E.cam.y, w: N.__w });"
-        let a = try run(n, .portrait, js: "window.__v5Bridge(window).go('notes'); await new Promise(r => setTimeout(r, 12000));" + N + """
+        let a = try run(n, .portrait, js: "window.__v5Bridge(window).go('notes'); await new Promise(r => setTimeout(r, 12000)); { const N = document.getElementById('fN').contentWindow; for (let i = 0; i < 80 && !(N.__hnqEditor && N.document.elementFromPoint(N.innerWidth / 2, N.innerHeight / 2)?.tagName === 'CANVAS'); i++) await new Promise(r => setTimeout(r, 500)); }" + N + """
         N.__w = []; N.addEventListener('pointerdown', e => N.__w.push(Math.round(e.width * 10) / 10), true);
-        return JSON.stringify({ s: E.cam.scale, y: E.cam.y, w: innerWidth, h: innerHeight, interactions, sheetsMixed: Array.isArray(N.document.styleSheets) });
+        return JSON.stringify({ s: E.cam.scale, y: E.cam.y, w: innerWidth, h: innerHeight, sheetsMixed: Array.isArray(N.document.styleSheets) });
         """)
-        XCTAssertFalse((a["interactions"] as? [String] ?? []).contains { $0.contains("Scribble") }, "隨手寫沒有關掉")
+        let a2 = try more(n, js: "return JSON.stringify({ off: !interactions.some(i => i.includes('Scribble')) });")
+        XCTAssertEqual(a2["off"] as? Bool, true, "隨手寫沒有關掉")
         let w = try XCTUnwrap(a["w"] as? Double), cx = w / 2, cy = 560.0
         func line(_ t0: Double, _ dur: Double, _ x0: Double, _ y0: Double, _ x1: Double, _ y1: Double) -> [[Double]] {
             (0...20).map { let k = Double($0) / 20; return [t0 + dur * k, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k] }
@@ -186,16 +188,16 @@ final class SmokeTests: XCTestCase {
         document.getElementById('bFolder').click();
         await new Promise(r => setTimeout(r, 1500));
         const q = N.document.getElementById('ntFiles'), g = q ? q.getAnimations().flatMap(a => a.effect.getKeyframes()).map(k => [k.opacity, k.transform]) : null;
-        return JSON.stringify({ interactions, frames: g, open: N.document.documentElement.className });
+        return JSON.stringify({ frames: g, open: N.document.documentElement.className });
         """)
         XCTAssertFalse((f["frames"] as? [Any] ?? []).isEmpty, "檔案頁沒有打開")
         XCTAssertFalse(String(describing: f["frames"]).contains("scale(0.02)"), "檔案頁還是從小點長出來")
         shot("touch-files")
-        let g = try more(n, js: "return JSON.stringify({ interactions });")
-        XCTAssertTrue((g["interactions"] as? [String] ?? []).contains { $0.contains("Scribble") }, "檔案頁的打字欄位應該可以用隨手寫")
+        let g = try more(n, js: "return JSON.stringify({ off: !interactions.some(i => i.includes('Scribble')) });")
+        XCTAssertEqual(g["off"] as? Bool, false, "檔案頁的打字欄位應該可以用隨手寫")
         let h = try more(n, js: "document.getElementById('bFolder').click(); await new Promise(r => setTimeout(r, 1500)); return '{}';")
         XCTAssertNotNil(h)
-        let k = try more(n, js: "return JSON.stringify({ interactions });")
-        XCTAssertFalse((k["interactions"] as? [String] ?? []).contains { $0.contains("Scribble") }, "回到紙上後隨手寫沒有關掉")
+        let k = try more(n, js: "return JSON.stringify({ off: !interactions.some(i => i.includes('Scribble')) });")
+        XCTAssertEqual(k["off"] as? Bool, true, "回到紙上後隨手寫沒有關掉")
     }
 }
