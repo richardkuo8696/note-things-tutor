@@ -507,7 +507,10 @@
       if (it.note) txt(g, wrap(String(it.note), 17, 210)[0], 20, y0 + 11 + lab[i].length * 27, { anchor: 'start', size: 17, fill: SUB });
       if (i === cur) pulse(live(sv, 'tl' + id), 0, y0 + 6, 10); });
     return sv; };
-  { const f0 = R.timeline; if (f0) R.timeline = async p => { p = p || {}; const L = items(p.items || p.events); if (!L.length) return f0(p); const cur = p.hl == null ? -1 : num(p.hl); if (p._side) return tlSide(p, L, cur);
+  { const f0 = R.timeline; if (f0) R.timeline = async p => { p = p || {};
+      /* 年份寫在 year、date、time、when 或寫在事件前面都算：以前直排（縮到旁邊）的那一種只認 t，縮過去年份就不見了（12/26） */
+      const L = items(p.items || p.events).map(it => { if (it.t != null && it.label !== String(it.t)) return it; const y = [it.year, it.date, it.time, it.when, it.period, it.t].find(v => v != null && typeof v !== 'object'), nm = [it.event, it.text, it.title, it.name, it.what, it.label].find(v => v != null && String(v) !== String(y)); if (y != null && nm != null) return { ...it, t: y, label: String(nm) }; const m = String(it.label || '').match(/^\s*((?:西元)?前?\s*\d{1,4}(?:\s*[-–~～]\s*\d{1,4})?\s*(?:年代|世紀|年)?)\s*[:：,，]?\s+(\D.*)$/); return y == null && m ? { ...it, t: m[1], label: m[2] } : it; });
+      if (!L.length) return f0(p); const cur = p.hl == null ? -1 : num(p.hl); if (p._side) return tlSide(p, L, cur);
       const s = keep('timeline', p, String(L[0].label || ''), () => pickTimeline(p, L)); try { if (s === 'zig' && AW() >= 600) return tlZig(p, L, cur); if (s === 'ribbon' && (AW() - 20) / L.length >= 120) return tlRibbon(p, L, cur); } catch (e) { console.warn('timeline style', s, e); }
       return f0(p); }; }
 
