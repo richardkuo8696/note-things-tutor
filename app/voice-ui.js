@@ -91,7 +91,7 @@
   function down(e, src) {
     if (!e.isPrimary || e.button) { if (g) drop(); return; } if (!canStop()) return; if (g) drop();
     g = { id: e.pointerId, src, x: e.clientX, y: e.clientY, t: performance.now(), m: '' }; if (src !== 'word') try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {}
-    const G = g; if (src !== 'word') g.tm = setTimeout(() => { G.tm = setTimeout(() => { if (g === G && !G.m) hold(); }, 50); }, HOLD - 50);   /* 分兩段：畫面忙的時候讓排隊的滑動先進來，不會被當成按住 */
+    const G = g; g.tm = setTimeout(() => { G.tm = setTimeout(() => { if (g === G && !G.m) hold(); }, 50); }, HOLD - 50);   /* 分兩段：畫面忙的時候讓排隊的滑動先進來，不會被當成按住 */
     if (!PL.live) PL.sx = e.clientX; Object.assign(PL, { on: 1, live: 1, x: e.clientX, x0: e.clientX, y: 3, k: 0 }); V.kick();
   }
   const act = () => !g ? '' : g.m === 'x' ? (g.dx < 0 ? 'again' : 'next') : '';
@@ -110,7 +110,8 @@
     if (G.h) unhold(); if (G.m === 'hold') return; if (!G.m) { toggle(); return; } if (!(G.go || quick)) return;
     if (a === 'next' && V.held()) { V.goOn(); LN.tick(); } else if (a) send(a);
   }
-  let hs = 0; function hold() { if (!canStop()) return; g.m = 'hold'; g.h = 1; clearTimeout(micT); if (!micAuto && micP()) mic0 = true; micAuto = false; micSet(false); hs = heardAt; stop(); if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) {} PL.k = 1.2; V.kick(); LN.tick(); }
+  let hs = 0; function hold() { if (!canStop()) return; g.m = 'hold'; g.h = 1; clearTimeout(micT); if (!micAuto && micP()) mic0 = true; micAuto = false; micSet(false); hs = heardAt; if (g.src === 'word') try { ky.setPointerCapture(g.id); } catch (x) {} if (V.state() !== 'listen' || V.held()) stop();   /* 正在等你說的時候沒有東西要停，只要開麥克風 */
+    if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) {} PL.k = 1.2; V.kick(); LN.tick(); }
   /* 放開：最後幾個字還在路上，等老師接到話才把麥克風關回去 */
   function unhold() { const t0 = performance.now(), id = (T() || {}).turn; if (!mic0) return; clearTimeout(micT); (function wait() { const n = performance.now() - t0, t = T(), said = t && t.turn && t.turn !== id; if (g && g.m === 'hold') return; if (V.live() && !said && n < (heardAt > hs ? 5000 : 1500)) { micT = setTimeout(wait, 150); return; } mic0 = false; micSet(true); })(); }
   const wire = (n, src) => { n.addEventListener('pointerdown', e => down(e, src)); n.addEventListener('pointermove', move); n.addEventListener('pointerup', up); n.addEventListener('pointercancel', drop); n.addEventListener('contextmenu', e => { if (V.live()) e.preventDefault(); }); };
