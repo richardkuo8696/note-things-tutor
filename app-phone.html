@@ -394,7 +394,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1225.0405）
+/* Note Things Beta：三段式語音轉接層（build 1225.0501）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -20672,6 +20672,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return;
   const EZ = 'cubic-bezier(.2,.8,.2,1)';
   const FIX = 'position:fixed;left:0;top:0;border-radius:50%;pointer-events:none;z-index:2147483000;';
+  const play = (e, k, o) => { const a = new Animation(new KeyframeEffect(e, k, o)); a.play(); return a; };   /* 筆記頁的 animate() 會把時間乘 1.6：滑動和光圈要三頁一樣快，直接用原生的 */
   const dot = (x0, y0, x1, y1, c) => {
     const s = document.createElement('i');
     s.style.cssText = FIX + 'width:6px;height:6px;margin:-3px 0 0 -3px;background:' + c;
@@ -20741,23 +20742,30 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   /* 同一排裡換選另一個：底色從舊的滑到新的，不是一個滅一個亮 */
   const isOn = e => e.classList.contains('on') || e.classList.contains('sel') || ['aria-pressed', 'aria-selected', 'aria-checked'].some(k => e.getAttribute(k) === 'true') || (e.hasAttribute('aria-current') && e.getAttribute('aria-current') !== 'false');
   const clear = c => /^(transparent|rgba\(0, 0, 0, 0\))$/.test(c.backgroundColor) && c.backgroundImage === 'none';
+  /* 滑動時全程只有一塊底：這顆自己的底先收起來，舊的那顆立刻清掉，滑到了才換回來。
+     12/25 他截圖：兩塊底疊在一起。根因：分頁的底色樣式標了 !important，會壓過動畫，用動畫藏不掉；要寫在元素上並同樣標 !important。 */
+  const pills = new WeakMap(), look = c => [c.background, c.boxShadow];
   function slide(t) {
-    const p = t.parentElement; if (!p || p.children.length > 14 || isOn(t)) return; const o = [...p.children].find(e => e !== t && e.tagName === t.tagName && isOn(e)); if (!o) return;
-    const a = o.getBoundingClientRect();
-    const go = () => requestAnimationFrame(() => {
-      if (!t.isConnected || !isOn(t) || isOn(o)) return; const z = t.getBoundingClientRect(), x = getComputedStyle(t); if (!z.width || !a.width) return;
-      const w = t.offsetWidth, h = t.offsetHeight, dx = a.left + a.width / 2 - z.left - z.width / 2, dy = a.top + a.height / 2 - z.top - z.height / 2;
-      setTimeout(() => {   /* 等顏色的漸變走完一點才拿得到新的底色 */
-        if (!t.isConnected || !isOn(t)) return; const an = t.getAnimations().filter(q => q.transitionProperty && /background|shadow/.test(q.transitionProperty)); an.forEach(q => q.finish());
-        if (clear(x)) return; const s = document.createElement('i'); s.setAttribute('aria-hidden', 'true');
-        s.style.cssText = `position:absolute;left:${-t.clientLeft}px;top:${-t.clientTop}px;width:${w}px;height:${h}px;z-index:-1;pointer-events:none;border-radius:${x.borderRadius};background:${x.background};box-shadow:${x.boxShadow}`;
-        const ps = x.position === 'static' && t.style.position; if (ps !== false) t.style.position = 'relative';
-        t.append(s); const T = 460, hide = t.animate([{ background: 'transparent', boxShadow: 'none', isolation: 'isolate' }, { background: 'transparent', boxShadow: 'none', isolation: 'isolate' }], T);
-        const go = Math.min(.55, Math.hypot(dx, dy) / 320 + .12), hz = Math.abs(dx) > Math.abs(dy), P = (k, x, y) => `translate(${dx * k}px,${dy * k}px) scale(${x},${y})`;   /* 水滴：路上順著方向拉長、另一邊變細，到了先壓扁再停 */
-        s.animate([{ transform: P(1, a.width / w, a.height / h), easing: 'cubic-bezier(.5,0,.7,.6)' }, { transform: P(.45, hz ? 1 + go : .94, hz ? .84 : 1 + go), offset: .38, easing: 'cubic-bezier(.2,.5,.3,1)' }, { transform: P(-.03, hz ? .95 : 1.02, hz ? 1.05 : .95), offset: .74, easing: 'ease-in-out' }, { transform: 'none' }], T); hide.onfinish = hide.oncancel = () => { s.remove(); if (ps !== false) t.style.position = ps; };
-      }, 0);
-    });
-    t.addEventListener('click', go, { once: true }); setTimeout(() => t.removeEventListener('click', go), 900);
+    const p = t.parentElement; if (!p || p.children.length > 14 || isOn(t)) return; const K = [...p.children], o = K.find(e => e !== t && e.tagName === t.tagName && isOn(e)); if (!o) return; const b0 = look(getComputedStyle(t));
+    const go = () => {
+      const was = pills.get(o), a = (was ? was.s : o).getBoundingClientRect();   /* 還在滑就又點別顆：從滑到一半的地方接著走 */
+      requestAnimationFrame(() => {
+        if (!t.isConnected || !isOn(t) || isOn(o)) return; const z = t.getBoundingClientRect(), x = getComputedStyle(t); if (!z.width || !a.width) return;
+        const w = t.offsetWidth, h = t.offsetHeight, dx = a.left + a.width / 2 - z.left - z.width / 2, dy = a.top + a.height / 2 - z.top - z.height / 2;
+        [t, o].forEach(e => e.getAnimations().forEach(q => q.transitionProperty && /background|shadow/.test(q.transitionProperty) && q.finish()));   /* 顏色漸變直接走完，才拿得到新的底色，舊的也不會留著慢慢淡 */
+        was && was.end(); const b1 = look(x); if (clear(x) || b1[0] === b0[0]) return;   /* 選到前後底一樣（例如色票）：那不是選取底，不能滑走 */
+        const s = document.createElement('i'); s.setAttribute('aria-hidden', 'true');
+        const under = K.every(e => e === t || clear(getComputedStyle(e))), keep = [], put = (e, k, v) => { keep.push([e, k, e.style.getPropertyValue(k), e.style.getPropertyPriority(k)]); e.style.setProperty(k, v, 'important'); };
+        if (x.position === 'static') put(t, 'position', 'relative');
+        if (under) { put(p, 'isolation', 'isolate'); put(t, 'z-index', '-1'); }   /* 路過別顆時從字的下面過去，不蓋住字 */
+        s.style.cssText = `position:absolute;left:${-t.clientLeft}px;top:${-t.clientTop}px;width:${w}px;height:${h}px;z-index:-1;pointer-events:none;border-radius:${x.borderRadius};background:${b1[0]};box-shadow:${b1[1]}`;
+        put(t, 'transition', 'none'); put(t, 'background', b0[0]); put(t, 'box-shadow', b0[1]); put(t, 'isolation', 'isolate');   /* 還沒滑到：先維持沒選到的樣子 */
+        t.append(s); const T = 460, go = Math.min(.55, Math.hypot(dx, dy) / 320 + .12), hz = Math.abs(dx) > Math.abs(dy), P = (k, x, y) => `translate(${dx * k}px,${dy * k}px) scale(${x},${y})`;   /* 水滴：路上順著方向拉長、另一邊變細，到了先壓扁再停 */
+        const m = { s, end: () => { if (pills.get(t) !== m) return; pills.delete(t); s.remove(); const tr = keep.filter(q => q[1] === 'transition')[0]; keep.forEach(q => q !== tr && (q[2] ? q[0].style.setProperty(q[1], q[2], q[3]) : q[0].style.removeProperty(q[1]))); getComputedStyle(t).backgroundColor; tr[2] ? t.style.setProperty('transition', tr[2], tr[3]) : t.style.removeProperty('transition'); } };
+        pills.set(t, m); const f = play(s, [{ transform: P(1, a.width / w, a.height / h), easing: 'cubic-bezier(.5,0,.7,.6)' }, { transform: P(.45, hz ? 1 + go : .94, hz ? .84 : 1 + go), offset: .38, easing: 'cubic-bezier(.2,.5,.3,1)' }, { transform: P(-.03, hz ? .95 : 1.02, hz ? 1.05 : .95), offset: .74, easing: 'ease-in-out' }, { transform: 'none' }], T); f.onfinish = f.oncancel = m.end;
+      });
+    };
+    t.addEventListener('click', go, { once: true }); setTimeout(() => t.removeEventListener('click', go), 900); return true;
   }
 
   /* 來源的鍵把東西吐出來、吸回去時跟著鼓一下 */
@@ -20797,13 +20805,14 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     const t = e.target.closest && e.target.closest('button,[role=button],[role=menuitem],[role=switch],[role=tab],a[href],summary,select');
     if (!t || t.disabled || t.closest('canvas,#sbOv')) return;
     /* 先一次量完，再一次動：同一個點擊裡寫完樣式又量位置，整頁會多算一次 */
-    const r = t.getBoundingClientRect(), cs = getComputedStyle(t), c = cs.color, near = r.width < 420 ? around(t, r) : []; let ic = null; at = { t, x: r.left + r.width / 2, y: r.top + r.height / 2, n: performance.now() }; window.__ntTap = at;
-    slide(t); menus();
+    const r = t.getBoundingClientRect(), cs = getComputedStyle(t), c = cs.color, rad = cs.borderRadius, near = r.width < 420 ? around(t, r) : []; let ic = null; at = { t, x: r.left + r.width / 2, y: r.top + r.height / 2, n: performance.now() }; window.__ntTap = at;
+    const sl = slide(t); menus();
     if (t.tagName !== 'SELECT') try { ic = press(t, r, cs, e, near); } catch (x) {}
-    if (rips.length < 2) { const n = document.createElement('div'); n.style.cssText = FIX + `width:${RIP}px;height:${RIP}px;opacity:0`; document.body.appendChild(n); rips.push(n); }
-    const rip = rips[ri++ % rips.length], k = Math.min(1.6, Math.max(.48, Math.hypot(r.width, r.height) * 1.1 / RIP)), tr = `translate(${e.clientX - RIP / 2}px,${e.clientY - RIP / 2}px) scale(`;
-    rip.style.background = c;
-    rip.animate([{ transform: tr + k * .15 + ')', opacity: .22 }, { transform: tr + k + ')', opacity: 0 }], { duration: 480, easing: EZ });
+    if (rips.length < 2) { const n = document.createElement('div'), b = document.createElement('div'); n.style.cssText = FIX + 'overflow:hidden;contain:strict'; b.style.cssText = `position:absolute;left:0;top:0;border-radius:50%;width:${RIP}px;height:${RIP}px;opacity:0`; n.append(b); document.body.appendChild(n); rips.push(n); }
+    const rip = rips[ri++ % rips.length], k = Math.min(3.4, Math.max(.48, Math.hypot(r.width, r.height) * 1.3 / RIP)), tr = `translate(${e.clientX - r.left - RIP / 2}px,${e.clientY - r.top - RIP / 2}px) scale(`, dot1 = rip.firstChild, op = sl ? .08 : .22;   /* 有底會滑過來的分頁，光圈很淡就好，不然填滿按鍵又像第二塊底 */
+    /* 光圈只在這顆鍵裡面：外面包一層和鍵一樣大、一樣圓角的框 */
+    Object.assign(rip.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: /^0(px|%)?$/.test(rad) ? '12px' : rad }); dot1.style.background = c;
+    rip.__a && rip.__a.cancel(); rip.__a = play(dot1, [{ transform: tr + k * .15 + ')', opacity: op }, { transform: tr + k + ')', opacity: 0 }], { duration: 480, easing: EZ });
     if (t.id === 'vbtn') {
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = Math.max(r.width, r.height) / 2;
       const dark = (document.body.dataset.theme || document.documentElement.dataset.theme) === 'ntd';
@@ -22012,7 +22021,9 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   const rc = el('button', 'lnRc', '<span class="lnPic" aria-hidden="true"></span><em></em>'), tr = el('div', 'lnTr'), view = el('div', 'lnView'), back = el('button', 'lnBack', '回到現在'); rc.type = back.type = 'button'; back.className = 'lnPill'; tr.setAttribute('role', 'group'); tr.setAttribute('aria-label', '剛才的圖'); B.append(view, rc, tr, back);
   const MAX = 10; let shots = [], curKey = '', lastSig = '', sel = -1, vf = null;
   const keyOf = SB => { try { const f = SB.frames[0]; return String(f && f.say || '') + '|' + JSON.stringify(f && f.show || {}).slice(0, 200); } catch (e) { return ''; } };
-  function snap(w) { const d = w.document, s = d.getElementById('stage'); if (!s || !s.querySelector('.panel')) return null; const c = s.cloneNode(true); c.querySelectorAll('script,[data-dead]').forEach(e => e.remove());
+  function snap(w) { const d = w.document, s = d.getElementById('stage'); if (!s || !s.querySelector('.panel')) return null; const c = s.cloneNode(true); c.querySelectorAll('script,[data-dead],[data-loop]').forEach(e => e.remove());
+    /* 圖還在一筆一筆進場時拍的：把「還沒出現」的樣子拿掉，留下畫完的圖；示範用的小點也不留（會全部堆在左上角）。以前縮圖常常只剩幾個點（12/25） */
+    c.querySelectorAll('.panel svg [style],.panel svg[style]').forEach(e => { const q = e.style; if (q.opacity !== '') { q.opacity = ''; q.transform = ''; } q.clipPath = ''; if (q.strokeDashoffset !== '') { q.strokeDashoffset = ''; q.strokeDasharray = ''; } });
     const a = s.querySelectorAll('canvas'), b = c.querySelectorAll('canvas'); if (a.length === b.length) a.forEach((v, i) => { try { const m = d.createElement('img'); m.src = v.toDataURL(); m.style.cssText = v.style.cssText; m.width = v.clientWidth; m.height = v.clientHeight; m.className = v.className; b[i].replaceWith(m); } catch (e) {} });
     return { html: c.outerHTML, cls: d.documentElement.className, w: s.clientWidth, h: s.clientHeight }; }
   function watch() {
