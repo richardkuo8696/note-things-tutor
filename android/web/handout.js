@@ -157,7 +157,7 @@
       var inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.accept = 'application/pdf,image/*,.txt,.md,.csv,.docx,.pptx,.xlsx';
       inp.onchange = function () { var fs = Array.from(inp.files || []); if (fs.length) upload(fs, subj); }; inp.click();
     };
-    return { draw: draw, count: count, refresh: refresh, connect: connect, autoBackup: autoBackup, backup: backup, upload: upload, files: function () { return files; } };
+    return { draw: draw, count: count, refresh: refresh, connect: connect, autoBackup: autoBackup, backup: backup, stale: stale, upload: upload, files: function () { return files; } };
   })();
 
   /* ================= 一鍵生成學習講義 ================= */

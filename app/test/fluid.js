@@ -1,4 +1,4 @@
-// 面板流體變形（app/fluid.js）的行為檢查：進出、快速連點、半路反悔、換工具、對話列、四種外觀。node app/test/fluid.js
+// 面板進出（app/fluid.js，淡入淡出加一點點移動）的行為檢查：進出、快速連點、半路反悔、換工具、對話列、四種外觀。node app/test/fluid.js
 const { open, sleep } = require('./h.js');
 (async () => {
   const a = await open({ touch: true }), T = a.pg.mainFrame(); let bad = 0; const ok = (n, v, x) => { if (!v) bad++; console.log(v ? '過' : '沒過', n, v ? '' : JSON.stringify(x)); };
