@@ -394,7 +394,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1225.2003）
+/* Note Things Beta：三段式語音轉接層（build 1225.2008）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -21976,7 +21976,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
     cx.lineWidth = mix(2, 2.25, e); cx.globalAlpha = vis ? mix(H.classList.contains('lnS') || hue > .3 ? 1 : .85, 1, e) : 0;
     cx.beginPath();
     const near = hole + wide * 2.2, run = k => { cx.beginPath(); for (let x = -4; x <= W + 4; x += Math.abs(x - cen) < near && amp || pk && Math.abs(x - PL.sx) < 260 ? k ? 9 : 6 : 24) x < 0 ? cx.moveTo(x, Yk(x, k)) : cx.lineTo(x, Yk(x, k)); };
-    if (M === 0) { /* 主線後面跟一條細線，安靜時疊成一條 */ if (vis && (amp > .06 || pk)) { const ga = cx.globalAlpha, w = cx.lineWidth, c = cx.strokeStyle; cx.strokeStyle = C.ln; cx.lineWidth = 1.2; cx.globalAlpha = ga * .5; run(1); cx.stroke(); cx.globalAlpha = ga; cx.lineWidth = w; cx.strokeStyle = c; } run(0); }
+    if (M === 0) { /* 老師說話時主線後面跟一條細金線；換你說只剩一條，一眼看得出輪到誰，也少畫一半。碰到線時兩條都在 */ if (vis && (amp > .06 && hue > .04 || pk)) { const ga = cx.globalAlpha, w = cx.lineWidth, c = cx.strokeStyle; cx.strokeStyle = C.ln; cx.lineWidth = 1.2; cx.globalAlpha = ga * .5 * (pk ? 1 : hue); run(1); cx.stroke(); cx.globalAlpha = ga; cx.lineWidth = w; cx.strokeStyle = c; } run(0); }
     else { /* 開始上課：整條線順著自己被收進麥克風，聲音線同時從麥克風往兩邊長出來；結束時倒著放 */
       const n = Math.floor(dr * (N - 1)), a = Math.floor((1 - e) * n), o = half * clamp(1 - e * 1.25, 0, 1);
       for (let i = a; i <= n; i++) i > a ? cx.lineTo(Q[i * 2], Q[i * 2 + 1]) : cx.moveTo(Q[i * 2], Q[i * 2 + 1]);
