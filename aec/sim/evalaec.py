@@ -30,7 +30,7 @@ def runs(b, need):  # 連續 True 至少 need 格的段落起點
 
 class DTLN:
     def __init__(self, size):
-        p = '/tmp/src/DTLN-aec/pretrained_models/dtln_aec_%d_' % size
+        p = os.environ.get('DTLN_DIR', '/tmp/src/DTLN-aec/pretrained_models') + '/dtln_aec_%d_' % size
         self.i1 = Interpreter(model_path=p + '1.tflite', num_threads=1); self.i1.allocate_tensors()
         self.i2 = Interpreter(model_path=p + '2.tflite', num_threads=1); self.i2.allocate_tensors()
     def run(self, mic, lpb):

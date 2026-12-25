@@ -1,13 +1,14 @@
 package tw.richard.notes;
 
 import android.content.Context;
-import android.content.res.AssetFileDescriptor;
 
 import org.tensorflow.lite.Interpreter;
 
-import java.io.FileInputStream;
-import java.nio.MappedByteBuffer;
-import java.nio.channels.FileChannel;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.FloatBuffer;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -30,18 +31,45 @@ final class Dtln {
     Dtln(Context c, String base) throws Exception {
         Interpreter.Options o = new Interpreter.Options();
         o.setNumThreads(1);
-        m1 = new Interpreter(load(c, base + "_1.tflite"), o);
-        m2 = new Interpreter(load(c, base + "_2.tflite"), o);
+        m1 = new Interpreter(load(c, base + "_1.ntq"), o);
+        m2 = new Interpreter(load(c, base + "_2.ntq"), o);
         int[] a = m1.getInputTensor(1).shape(), b = m2.getInputTensor(1).shape();
         s1 = new float[a[0]][a[1]][a[2]][a[3]]; s1o = new float[a[0]][a[1]][a[2]][a[3]];
         s2 = new float[b[0]][b[1]][b[2]][b[3]]; s2o = new float[b[0]][b[1]][b[2]][b[3]];
     }
 
-    static MappedByteBuffer load(Context c, String name) throws Exception {
-        AssetFileDescriptor fd = c.getAssets().openFd(name);
-        try (FileInputStream in = new FileInputStream(fd.getFileDescriptor())) {
-            return in.getChannel().map(FileChannel.MapMode.READ_ONLY, fd.getStartOffset(), fd.getDeclaredLength());
+    /** 模型在 APK 裡存成 .ntq（大權重 int8＋每列比例，見 aec/pack_models.py），這裡還原成原本的 tflite */
+    static ByteBuffer load(Context c, String name) throws Exception {
+        try (InputStream in = c.getAssets().open(name)) {
+            ByteArrayOutputStream o = new ByteArrayOutputStream(Math.max(1 << 16, in.available()));
+            byte[] b = new byte[1 << 16]; int n;
+            while ((n = in.read(b)) > 0) o.write(b, 0, n);
+            return unpack(o.toByteArray());
         }
+    }
+
+    static ByteBuffer unpack(byte[] q) throws Exception {
+        ByteBuffer h = ByteBuffer.wrap(q).order(ByteOrder.LITTLE_ENDIAN);
+        if (q.length < 12 || q[0] != 'N' || q[1] != 'T' || q[2] != 'Q' || q[3] != '1') throw new Exception("模型格式不對");
+        int size = h.getInt(4), k = h.getInt(8), ps = 12 + 12 * k, rows = 0, cells = 0;
+        for (int i = 0; i < k; i++) { rows += h.getInt(16 + 12 * i); cells += h.getInt(16 + 12 * i) * h.getInt(20 + 12 * i); }
+        int pq = ps + 4 * rows, pr = pq + cells, p = 0;
+        ByteBuffer out = ByteBuffer.allocateDirect(size).order(ByteOrder.nativeOrder());
+        for (int i = 0; i < k; i++) {
+            int at = h.getInt(12 + 12 * i), r = h.getInt(16 + 12 * i), m = h.getInt(20 + 12 * i);
+            out.position(p); out.put(q, pr, at - p); pr += at - p;
+            FloatBuffer f = out.asFloatBuffer();   // position 現在就是 at
+            float[] line = new float[m];
+            for (int y = 0; y < r; y++, ps += 4, pq += m) {
+                float g = h.getFloat(ps);
+                for (int x = 0; x < m; x++) line[x] = q[pq + x] * g;
+                f.put(line);
+            }
+            p = at + r * m * 4;
+        }
+        out.position(p); out.put(q, pr, size - p);
+        out.rewind();
+        return out;
     }
 
     void reset() {

@@ -51,6 +51,9 @@ jobs:
           curl -fsSL -o $A/aec/dtln_aec_128_1.tflite $R/dtln_aec_128_1.tflite
           curl -fsSL -o $A/aec/dtln_aec_128_2.tflite $R/dtln_aec_128_2.tflite
           printf '%s  %s\n%s  %s\n' 8d241b3a732af8ca140b2e30043e56a6c3c7800c46e22c26f4eea2f70974ad1e $A/aec/dtln_aec_128_1.tflite 350bb01a1152ae3cabe09fe5e868ef2f7d8b988a9f22aae44f140195f6493126 $A/aec/dtln_aec_128_2.tflite | sha256sum -c -
+          # 模型縮小（int8 權重，開麥克風時由 Dtln.java 還原），APK 少約 18 MB
+          pip install -q numpy
+          python3 aec/pack_models.py $A/aec $A/aec && rm $A/aec/*.tflite
           cp aec/android/NTAec.java aec/android/Dtln.java $J/
           # aec/build.json official=false：另一個套件名稱，和正式版並存；true：正式版套件，蓋過正式版（資料保留）
           OFF=$(python3 -c "import json;print('1' if json.load(open('aec/build.json'))['official'] else '0')")
@@ -59,7 +62,7 @@ jobs:
             sed -i 's/android:label="Note Things"/android:label="Note Things 回音測試"/' android/app/src/main/AndroidManifest.xml
           fi
           sed -i "s#implementation 'androidx.webkit:webkit:1.12.1'#implementation 'androidx.webkit:webkit:1.12.1'\n    implementation 'org.tensorflow:tensorflow-lite:2.16.1'#" android/app/build.gradle
-          sed -i "s#buildTypes { release { minifyEnabled false } }#buildTypes { release { minifyEnabled false } }\n    defaultConfig { ndk { abiFilters 'arm64-v8a' } }\n    packaging { jniLibs { useLegacyPackaging true } }\n    androidResources { noCompress 'tflite' }#" android/app/build.gradle
+          sed -i "s#buildTypes { release { minifyEnabled false } }#buildTypes { release { minifyEnabled false } }\n    defaultConfig { ndk { abiFilters 'arm64-v8a' } }\n    packaging { jniLibs { useLegacyPackaging true }; dex { useLegacyPackaging true } }#" android/app/build.gradle
           # 首頁＝正式版 app.html（MIX A）
           M=$J/MainActivity.java
           sed -i 's#"/assets/home/index.html"#"/assets/app.html"#' $M
@@ -79,7 +82,7 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           cp android/app/build/outputs/apk/release/app-release-unsigned.apk aec-unsigned.apk
-          unzip -l aec-unsigned.apk | grep -E "libntaec|tflite|aec-shim|libtensorflow" || true
+          unzip -l aec-unsigned.apk | grep -E "libntaec|ntq|tflite|aec-shim|libtensorflow" || true
           gh release create "aec-apk-build-${{ github.run_number }}" aec-unsigned.apk --target "${{ github.sha }}" --title "回音消除測試版 APK 建置 ${{ github.run_number }}（未簽章）" --notes "tw.richard.notes.aec，和正式版並存。" --prerelease
 
   phone:
@@ -119,6 +122,7 @@ jobs:
           cp manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png $A/
           cp vendor/three.min.js $A/vendor/
           mkdir -p $A/vendor/silero && cp vendor/silero/* $A/vendor/silero/
+          python3 "$GITHUB_WORKSPACE/aec/prune_assets.py" $A
       - name: Build native AEC3 (arm64-v8a)
         run: |
           pip install meson==1.6.1
@@ -138,6 +142,9 @@ jobs:
           curl -fsSL -o $A/aec/dtln_aec_128_1.tflite $R/dtln_aec_128_1.tflite
           curl -fsSL -o $A/aec/dtln_aec_128_2.tflite $R/dtln_aec_128_2.tflite
           printf '%s  %s\n%s  %s\n' 8d241b3a732af8ca140b2e30043e56a6c3c7800c46e22c26f4eea2f70974ad1e $A/aec/dtln_aec_128_1.tflite 350bb01a1152ae3cabe09fe5e868ef2f7d8b988a9f22aae44f140195f6493126 $A/aec/dtln_aec_128_2.tflite | sha256sum -c -
+          # 模型縮小（int8 權重，開麥克風時由 Dtln.java 還原），APK 少約 18 MB
+          pip install -q numpy
+          python3 aec/pack_models.py $A/aec $A/aec && rm $A/aec/*.tflite
           cp aec/android/NTAec.java aec/android/Dtln.java $V/app/src/main/java/tw/richard/notes/
           G=$V/app/build.gradle
           OFF=$(python3 -c "import json;print('1' if json.load(open('aec/build.json'))['official'] else '0')")
@@ -147,10 +154,11 @@ jobs:
           fi
           python3 -c "import json;j=json.load(open('aec/build.json'));print(j['vc_phone'] if j['official'] else ${{ github.run_number }})" > $RUNNER_TEMP/vc_phone
           sed -i "s#implementation 'androidx.webkit:webkit:1.12.1'#implementation 'androidx.webkit:webkit:1.12.1'\n    implementation 'org.tensorflow:tensorflow-lite:2.16.1'#" $G
-          sed -i "s#androidResources { noCompress 'enc' }#androidResources { noCompress 'enc', 'tflite' }\n    defaultConfig { ndk { abiFilters 'arm64-v8a' } }\n    packaging { jniLibs { useLegacyPackaging true } }#" $G
+          sed -i "s#androidResources { noCompress 'enc' }#androidResources { noCompress 'enc' }\n    defaultConfig { ndk { abiFilters 'arm64-v8a' } }\n    packaging { jniLibs { useLegacyPackaging true }; dex { useLegacyPackaging true } }#" $G
           M=$V/app/src/main/java/tw/richard/v15/MainActivity.java
           sed -i 's#web.addJavascriptInterface(new NTAuth(this, web), "NTAuth");#web.addJavascriptInterface(new NTAuth(this, web), "NTAuth");\n        tw.richard.notes.NTAec.attach(this, web);#' $M
-          grep -q "tflite" $G
+          grep -q "tensorflow-lite" $G
+          grep -q "dex { useLegacyPackaging" $G
           grep -q "NTAec.attach" $M
       - name: Build
         working-directory: ${{ runner.temp }}/v15
