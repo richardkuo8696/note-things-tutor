@@ -1,4 +1,3 @@
-
 /* 文字裡的數學式（12/22 Richard 截圖：表格露出 $1^\infty$、$(\cos x)^{1/x^2}$ 原始碼）
    根因：只有 tex／formula／derive／matrix 會排數學式，其他一百多種元件都把字直接貼上去，模型在格子或標籤裡寫 LaTeX 就露出原始碼。
    做法：不逐一改元件，在「畫面板」的共用入口前後各做一次：
@@ -79,7 +78,7 @@
   const undollar = s => { if (typeof s !== 'string' || !s.includes('$')) return s; const g = segs(s); if (!g.some(x => x.m != null)) return s; if (g.every(x => x.m != null || !x.t.trim())) return g.map(x => x.m || ' ').join(''); return g.map(x => x.m != null ? x.m : '\\text{' + x.t + '}').join(''); };
   const deep = (v, f) => typeof v === 'string' ? f(v) : Array.isArray(v) ? v.map(x => deep(x, f)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deep(x, f)])) : v;
   const RAW = new Set(['svg', 'kin', 'code']);                                                    // 自己有語法：不動（svg 畫完再補）
-  const KEEP = /^(id|kind|style|color|icon|type|smiles|key|lang|src_code)$/, EXPR = /^(f|fn|fx|fy|fz|g|expr|cond|eq|dy|dx|func|function)$/;
+  const KEEP = /^(id|kind|style|color|icon|type|smiles|key|lang|src_code)$/, EXPR = /^(f|fn|fx|fy|fz|g|expr|cond|eq|dy|dx|func|function|eqs)$/;
   const TEXK = { tex: /^(src|tex|expr|eqs?|t|rows|lines|steps|items|label)$/, formula: /^(t|tex|src|eq|latex)$/, derive: /^(l|r|t|op|steps|lines|items)$/, matrix: /^(rows|m|name|note_tex|with|rhs)$/ };
   /* 別名也要列：寫成 equation 時以前被當一般文字轉換，式子變成方框亂碼 */
   TEXK.equation = TEXK.latex = TEXK.math = TEXK.eq = /^(src|tex|latex|math|expr|eqs?|t|rows|lines|steps|items|label)$/; TEXK.calc = TEXK.derivation = TEXK.steps_math = TEXK.derive; TEXK.determinant = TEXK.matrix;
@@ -140,4 +139,3 @@
   SB.mtSet = (e, s) => { e.textContent = e.dataset.raw = String(s); if (/[$\\^_√]/.test(String(s))) SB.mtOut(e); return e; };
   const css = document.createElement('style'); const RF = 'data:font/ttf;base64,AAEAAAAKAIAAAwAgT1MvMkVkQugAAAEoAAAAYGNtYXAADABzAAABkAAAADRnbHlmAAAAAAAAAcwAAAABaGVhZC29g0gAAACsAAAANmhoZWEDXgAqAAAA5AAAACRobXR4ARgAAAAAAYgAAAAGbG9jYQAAAAAAAAHEAAAABm1heHAAAwACAAABCAAAACBuYW1lO+wyswAAAdAAAABacG9zdAAHADwAAAIsAAAAJgABAAAAAQAAPmSpsF8PPPUAAwPoAAAAAOdToTQAAAAA51OhNAAAAAAAAAAAAAAAAwACAAAAAAAAAAEAAANc/xAAAAEYAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAEAAAACAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwEYAZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAPz8/PwAAACAAIANc/xAAAANcAPAAAAAAAAAAAAAAAAAAAAAgAAABGAAAAAAAAAAAAAIAAAADAAAAFAADAAEAAAAUAAQAIAAAAAQABAABAAAAIP//AAAAIP///+EAAQAAAAAAAAAAAAAAAAAAAAAAAAAEADYAAQAAAAAAAQAFAAAAAQAAAAAAAgAHAAUAAwABBAkAAQAKAAwAAwABBAkAAgAOABZOVHJhZFJlZ3VsYXIATgBUAHIAYQBkAFIAZQBnAHUAbABhAHIAAAACAAAAAAAAAAAAPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAADAAA='; css.textContent = [['NTrad', 86], ['NTradU', 71], ['NTradD', 149]].map(([n, a]) => `@font-face{font-family:${n};src:url(${RF});font-weight:100 900;ascent-override:${a}%}`).join('') + '.rs{font-family:KaTeX_Main}.ra{text-decoration:overline;text-decoration-thickness:.06em}.mtk .katex{font-size:1.08em;line-height:1.25}.sbt th .mtk .katex{font-weight:700}.cap .mtk .katex{font-size:1em}'; document.head.appendChild(css);
 })();
-
