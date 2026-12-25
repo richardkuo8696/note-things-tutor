@@ -279,7 +279,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：A 測試版（Sonnet＋先接話）</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixVar='s';window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1225.0313）
+/* Note Things Beta：三段式語音轉接層（build 1225.0320）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -292,7 +292,7 @@ const now = () => performance.now();
 const EL = 'api.elevenlabs.io';
 const DEF_VOICE = 'EXAVITQu4vr4xnSDxMaL';
 /* 念稿前處理 speakZH（數字、單位、符號改中文念法），build.py 從 cine/cine-speak.js 內嵌 */
-/* 念稿前處理：把旁白裡的數字、單位、符號、希臘字母改成中文念法，念稿模型才不會亂念或念成英文。
+/* 念稿前處理：把旁白裡的數字、單位、符號改成中文念法，希臘字母改成英文名稱，英文單字、縮寫、變數定好怎麼念。
    speakZH(s) → { text: 要送去念的字, map: 原字位置 → 念稿字位置（長度 = 原字數 + 1） }
    這個檔案 cine/ 直接 import，beta/build.py 也會去掉 export 後內嵌進 bridge.js（兩邊共用同一份）。 */
 const ZH_DG = '零一二三四五六七八九';
@@ -319,26 +319,58 @@ const ZH_UNITS = [['km/h', '公里每小時'], ['m/s²', '公尺每平方秒'], 
   ['μs', '微秒'], ['ns', '奈秒'], ['ps', '皮秒'], ['μm', '微米'], ['nm', '奈米'], ['Ah', '安培小時'], ['kg', '公斤'], ['km', '公里'], ['cm', '公分'], ['mm', '毫米'], ['ms', '毫秒'], ['min', '分鐘'], ['rad', '弧度'], ['°C', '攝氏度'], ['℃', '攝氏度'],
   ['V', '伏特', 1], ['A', '安培', 1], ['W', '瓦特', 1], ['J', '焦耳'], ['N', '牛頓'], ['C', '庫侖'], ['F', '法拉'], ['H', '亨利'],
   ['T', '特斯拉'], ['L', '公升'], ['m', '公尺'], ['s', '秒'], ['g', '公克'], ['h', '小時'], ['°', '度', 1], ['%', '', 1]];
-const ZH_GREEK = { α: '阿法', β: '貝塔', γ: '嘎瑪', δ: '德爾塔', Δ: '德爾塔', ε: '艾普西隆', θ: '西塔', λ: '蘭姆達', μ: '謬', π: '派', ρ: '肉', σ: '西格瑪', Σ: '西格瑪', τ: '陶', φ: '斐', Φ: '斐', ω: '歐米嘎', Ω: '歐姆', η: '伊塔', κ: '卡帕', ν: '紐', ξ: '克西', ψ: '普西', χ: '卡伊', ζ: '截塔' };
+/* 希臘字母（12/25 Richard：「Epsilon 他都會念成艾普西隆」「所有的希臘字母、英文字一定要念對」）
+   根因：這裡以前把字母和英文單字換成中文諧音（艾普西隆、嘎瑪、肉），大寫的 Γ Θ Λ Ξ Π Ψ 又沒列 → 現在一律送英文名稱，大小寫、異體字都在表裡。
+   例外只有幾個：英文名稱剛好是中文拼音（pi、xi、mu、nu、chi），念稿模型可能念成「批、西、木」→ 寫成同音、不會看錯的字。要改哪個字母怎麼念，只改這一張表。 */
+const GK_NAMES = { α: 'alpha', β: 'beta', γ: 'gamma', δ: 'delta', ε: 'epsilon', ζ: 'zeta', η: 'eta', θ: 'theta', ι: 'iota', κ: 'kappa', λ: 'lambda', μ: 'mu', ν: 'nu', ξ: 'xi', ο: 'omicron', π: 'pi', ρ: 'rho', σ: 'sigma', τ: 'tau', υ: 'upsilon', φ: 'phi', χ: 'chi', ψ: 'psi', ω: 'omega' };
+const GK_SAY = { pi: '派', chi: 'kai', mu: 'mew', nu: 'new', xi: 'ksai' };
+const gkSay = n => ' ' + (GK_SAY[n] || n) + ' ';
+const GK_SAME = { ϵ: 'ε', ϑ: 'θ', ϕ: 'φ', ϖ: 'π', ϱ: 'ρ', ς: 'σ', ϰ: 'κ', 'µ': 'μ' };
+const gkOf = c => GK_NAMES[GK_SAME[c] || c.toLowerCase()];
 const ZH_OPS = { '=': '等於', '≈': '約等於', '≒': '約等於', '≠': '不等於', '≤': '小於等於', '≥': '大於等於', '×': '乘', '·': '乘', '⋅': '乘', '÷': '除以', '±': '正負', '√': '根號', '∫': '積分', '∑': '總和', '∞': '無限大', '∂': '偏', '∠': '角', '⊥': '垂直', '∥': '平行', '→': '到', '⇒': '所以', '∩': '交集', '∪': '聯集', '∈': '屬於' };
 const ZH_SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', 'ⁿ': 'n', '⁻': '負' };
 const ZH_SUB = { '₀': '零', '₁': '一', '₂': '二', '₃': '三', '₄': '四', '₅': '五', '₆': '六', '₇': '七', '₈': '八', '₉': '九' };
-const zhPow = e => e === '2' ? '的平方' : e === '3' ? '的立方' : '的' + speakZH(e).text + '次方';
+const zhPow = e => e === '2' ? '的平方' : e === '3' ? '的立方' : '的' + speakNum(e).text + '次方';
 const AN = /[A-Za-z0-9)\]）²³⁰¹⁴⁵⁶⁷⁸⁹ⁿ₀-₉]/;
 /* 長度單位的平方、立方：念「平方公分」不念「公分的平方」 */
 const ZH_LEN = /^(公里|公尺|公分|毫米|微米|奈米)$/;
 /* 數字後面接的單位（tight＝不用空白也算） */
 function zhUnitAt(after) { for (const [u, zh, tight] of ZH_UNITS) { const mm = new RegExp('^( ?)' + u.replace(/[\^/.]/g, '\\$&') + '(?![A-Za-z])').exec(after);
     if (mm && (mm[1] || tight || u.length > 1)) return { len: mm[0].length, zh, u }; } return null; }
-/* 英文拼的希臘字母、ohm：整個字才換（不碰 alphabet、Betamax 之類） */
-const ZH_WORDS = { alpha: '阿法', beta: '貝塔', gamma: '嘎瑪', delta: '德爾塔', epsilon: '艾普西隆', theta: '西塔', lambda: '蘭姆達', sigma: '西格瑪', tau: '陶', phi: '斐', omega: '歐米嘎', ohm: '歐姆', ohms: '歐姆' };
+/* 英文單字、縮寫、變數：送去念之前確定每一段英文該「整個念」還是「一個字母一個字母念」。只改寫法，不翻成中文 */
+const EN_FN = { sin: 'sine', cos: 'cosine', tan: 'tangent', sec: 'secant', csc: 'cosecant', cot: 'cotangent', arcsin: 'arc sine', arccos: 'arc cosine', arctan: 'arc tangent', sinh: 'hyperbolic sine', cosh: 'hyperbolic cosine', tanh: 'hyperbolic tangent', ln: 'L N', det: 'determinant', exp: 'exponential' };
+/* 大寫縮寫裡當成一個字念的；其他有母音的短縮寫（CE、IC、PID、ADC）一個字母一個字母念，沒有母音的（RC、BJT）本來就會這樣念 */
+const EN_CAP = { MOSFET: 'mosfet', FET: 'fet', JFET: 'J fet', MOS: 'mos', CMOS: 'C mos', NMOS: 'N mos', PMOS: 'P mos', RAM: 'ram', ROM: 'rom', DRAM: 'D ram', SRAM: 'S ram', AND: 'and', OR: 'or', NOT: 'not', NOR: 'nor', NAND: 'nand', XOR: 'X or', XNOR: 'X nor', ASCII: 'ask key', JSON: 'Jason', NASA: 'nasa', LAN: 'lan', CAD: 'cad', FIFO: 'fifo', LIFO: 'lifo', NATO: 'nato', AIDS: 'aids', SPICE: 'spice', PIN: 'pin', ON: 'on', OFF: 'off', HIGH: 'high', LOW: 'low', TRUE: 'true', SET: 'set', YES: 'yes', NO: 'no', OK: 'OK', IF: 'if', ELSE: 'else', FOR: 'for', END: 'end', JOIN: 'join', FROM: 'from', INTO: 'into', LIKE: 'like', CASE: 'case' };
+const EN_MIX = { dB: 'D B', pH: 'P H', pn: 'P N', npn: 'N P N', pnp: 'P N P', Vcc: 'V C C', Vdd: 'V D D', Vee: 'V E E', Vss: 'V S S', Vin: 'V in', Vout: 'V out', Vth: 'V T H', th: 'T H', WiFi: 'Wi-Fi', emf: 'E M F', mgh: 'M G H', dy: 'D Y', xy: 'X Y', yz: 'Y Z' };
+const EN_KEEP = /^(is|it|in|on|of|or|to|do|go|no|so|we|he|me|my|by|be|up|us|ok|if|am|an|as|hi|oh|the|and|out|mod|max|min|log|lim|bar|bit)$/i;
+const EN_OPB = /(等於|加|減|乘|除以|負|大於|小於|對|從|到|的?平方|立方|次方|[零一二三四五六七八九十兩])\s*$/, EN_OPA = /^\s*(等於|加|減|乘|除以|大於|小於|的平方|的立方|次方)/;
+const spell = w => ' ' + Array.from(w.toUpperCase()).join(' ') + ' ';
+function enSay(w, before, after) {
+  const lo = w.toLowerCase(), cap = w === w.toUpperCase(), plain = w === lo || w[0] !== lo[0] && w.slice(1) === lo.slice(1);
+  if (EN_MIX[w] && !(w === 'th' && /[A-Za-z]\s?$/.test(before) && !/(^|[^A-Za-z])[A-Za-z]\s$/.test(before))) return ' ' + EN_MIX[w] + ' ';
+  if (EN_FN[w]) return ' ' + EN_FN[w] + ' ';
+  if (plain && GK_SAY[lo] && w.length > 1) return gkSay(lo);
+  if (w.length === 1) { if (!/[aeiou]/.test(w)) return null; const nx = /^\s+([A-Za-z]{2,})/.exec(after); return nx && !EN_FN[nx[1]] ? null : w.toUpperCase(); }   /* a → 不要念成「啊」；英文句子裡的 a pen 不動 */
+  if (cap) { if (EN_CAP[w]) return ' ' + EN_CAP[w] + ' '; return w.length <= 4 && /[AEIOU]/.test(w) ? spell(w) : null; }
+  if (EN_KEEP.test(w)) return null;
+  if (w === lo && w.length <= 4 && !/[aeiouy]/.test(w)) return spell(w);   /* dx、kx、mg */
+  if (w.length <= 2 && (EN_OPB.test(before) || EN_OPA.test(after)) && !(w[0] !== lo[0] && w[1] === lo[1])) return spell(w);   /* 式子裡的 at、ax、iR；NaCl、Ca 這類元素不動 */
+  return null; }
+/* 只看英文段落，回傳新字串和位置對照（畫面換格用） */
+function enPass(t) { let out = '', i = 0; const map = new Array(t.length + 1), re = /[A-Za-z]+/g; let m;
+  const cp = e => { while (i < e) { map[i++] = out.length; out += t[i - 1]; } };
+  while ((m = re.exec(t))) { cp(m.index); const w = m[0], e = m.index + w.length; if (/['’]$/.test(t.slice(0, m.index)) || /^['’][a-z]/.test(t.slice(e))) { cp(e); continue; }
+    const r = enSay(w, t.slice(Math.max(0, m.index - 24), m.index), t.slice(e, e + 24)); if (r == null) { cp(e); continue; } while (i < e) map[i++] = out.length; out += r; }
+  cp(t.length); map[t.length] = out.length; return { out, map }; }
 /* 工程寫法的倍數：10k、4.7K、2.2M（後面不是字母才算） */
 const ZH_MULT = { k: 3, K: 3, M: 6 };
 function zhScaled(ip, fp, e) { const d = (ip + (fp || '')).replace(/^0+(?=\d)/, ''), pt = ip.length + e; let I, F;
   if (d.length <= pt) { I = d + '0'.repeat(pt - d.length); F = ''; } else { I = d.slice(0, pt); F = d.slice(pt).replace(/0+$/, ''); }
   I = I.replace(/^0+(?=\d)/, '') || '0'; return zhNum(I, F); }
 
-function speakZH(src) {
+/* 兩步：先把數字、單位、符號寫成中文，再決定每段英文怎麼念 */
+function speakZH(src) { const a = speakNum(src), b = enPass(a.text); return { text: b.out, map: a.map.map(k => b.map[k]) }; }
+function speakNum(src) {
   const s = String(src == null ? '' : src); let out = ''; const map = new Array(s.length + 1);
   const put = (i, len, t) => { for (let k = 0; k < len; k++) map[i + k] = out.length; out += t; };
   let i = 0;
@@ -402,9 +434,8 @@ function speakZH(src) {
     if (c === 'N' && !/[A-Za-z]/.test(prev) && (m = /^NT\$? ?(\d{1,3}(?:,\d{3})+|\d+)(?!\d)(?: ?元)?/.exec(rest))) { put(i, m[0].length, zhInt(m[1].replace(/,/g, '')) + '元'); i += m[0].length; continue; }
     /* 斜線：t/τ、V/R → 除以（km/h 這類單位前面已經換掉了） */
     if (c === '/' && /[A-Za-z0-9)）α-ωΑ-Ω]/.test(prev) && /[A-Za-z0-9(（α-ωΑ-Ω]/.test(s[i + 1] || '')) { put(i, 1, '除以'); i++; continue; }
-    if (/[A-Za-z]/.test(c) && !/[A-Za-z]/.test(prev) && (m = /^([A-Za-z]+)/.exec(rest)) && ZH_WORDS[m[1].toLowerCase()] && (m[1] === m[1].toLowerCase() || m[1][0] === m[1][0].toUpperCase() && m[1].slice(1) === m[1].slice(1).toLowerCase())) {
-      put(i, m[1].length, ZH_WORDS[m[1].toLowerCase()]); i += m[1].length; continue; }
-    if (ZH_GREEK[c]) { put(i, 1, ZH_GREEK[c]); i++; continue; }
+    if (c === 'Ω' && /單位\S{0,3}\s*$/.test(s.slice(0, i))) { put(i, 1, '歐姆'); i++; continue; }
+    if (gkOf(c)) { put(i, 1, gkSay(gkOf(c))); i++; continue; }
     put(i, 1, c); i++; }
   map[s.length] = out.length;
   return { text: out, map }; }
@@ -641,7 +672,7 @@ const texSay = t => { if (!/\\|\$/.test(t)) return t;
       .replace(new RegExp('\\\\(?:text|textbf|mathrm|mathbf|mathit|operatorname|rm|bf|boxed|underline|hat|widehat|tilde)\\*?\\s*' + G, 'g'), '$1').replace(new RegExp('\\\\(?:vec|overrightarrow)\\s*' + G, 'g'), '向量 $1 ').replace(new RegExp('\\\\(?:bar|overline)\\s*' + G, 'g'), '$1 bar ');
     if (t === o) break; }
   return t.replace(/\\lim\s*_\{?\s*([^{}\\]*?)\s*\\(?:to|rightarrow)\s*([^{}\s]*)\s*\}?/g, (m, a, b) => ' ' + a.trim() + ' 趨近 ' + b + ' 時的極限 ').replace(/\\int\s*_\{?([^{}^]*)\}?\s*\^\{?([^{}\s]*)\}?/g, '從 $1 到 $2 積分 ').replace(/\\sum\s*_\{?([^{}^]*)\}?\s*\^\{?([^{}\s]*)\}?/g, '從 $1 到 $2 加總 ')
-    .replace(/\^\s*\{?\\circ\}?/g, '°').replace(/\\prime/g, "'").replace(/\\int(?![a-zA-Z])/g, '積分 ').replace(/\\sum(?![a-zA-Z])/g, '總和 ').replace(/\\partial(?![a-zA-Z])/g, '偏 ').replace(/\\div(?![a-zA-Z])/g, '÷').replace(/\\(Rightarrow|implies)(?![a-zA-Z])/g, '，所以 ').replace(/\\(ne)(?![a-zA-Z])/g, '≠').replace(/\\(cdots|ldots|dots)(?![a-zA-Z])/g, '…').replace(/\\(rho|tau|varphi|epsilon|varepsilon|eta|nu|xi|psi|chi|kappa|zeta|Sigma|Phi)(?![a-zA-Z])/g, (m, c) => ({ rho: 'ρ', tau: 'τ', varphi: 'φ', epsilon: 'ε', varepsilon: 'ε', eta: 'η', nu: 'ν', xi: 'ξ', psi: 'ψ', chi: 'χ', kappa: 'κ', zeta: 'ζ', Sigma: 'Σ', Phi: 'Φ' })[c])
+    .replace(/\^\s*\{?\\circ\}?/g, '°').replace(/\\prime/g, "'").replace(/\\int(?![a-zA-Z])/g, '積分 ').replace(/\\sum(?![a-zA-Z])/g, '總和 ').replace(/\\partial(?![a-zA-Z])/g, '偏 ').replace(/\\div(?![a-zA-Z])/g, '÷').replace(/\\(Rightarrow|implies)(?![a-zA-Z])/g, '，所以 ').replace(/\\(ne)(?![a-zA-Z])/g, '≠').replace(/\\(cdots|ldots|dots)(?![a-zA-Z])/g, '…').replace(/\\(var)?(alpha|beta|gamma|delta|epsilon|zeta|eta|theta|iota|kappa|lambda|mu|nu|xi|pi|rho|sigma|tau|upsilon|phi|chi|psi|omega)(?![a-zA-Z])/gi, (m, v, c) => { const g = Object.keys(GK_NAMES).find(k => GK_NAMES[k] === c.toLowerCase()); return c[0] !== c[0].toLowerCase() ? g.toUpperCase() : g; })
     .replace(/_\{([^{}]*)\}/g, '_$1').replace(/\^\{([^{}]*)\}/g, (m, a) => /^[\w-]+$/.test(a) ? '^' + a : '^(' + a + ')'); };
 const speakable = t => { t = preZH(texSay(preTex(String(t)))); if (VAR()) t = t.replace(TOOL_RE, '$1'); t = t.replace(STAGE_RE, '').replace(META_RE, '').replace(WAIT_RE, '$1$6').replace(/\{=[^{}]*\}?/g, '').replace(/[{}]/g, ''); if (window.__vlab) { t = t.replace(/\\([a-zA-Z]+)/g, (m, c) => LTX[c] !== undefined ? LTX[c] : ''); ALIAS().forEach(([a, b]) => { t = t.split(a).join(b); }); }
   /* 去掉 Markdown 記號前先看是不是算式：3*5 不能變 35、3~5 天不能變三十五天 */
@@ -20448,7 +20479,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   const STG = 'html.u2t,html.u2t body,html.u2t #stage{background:transparent!important}' +
     'html.u2t .panel{background:rgba(255,255,255,.42)!important;border-color:rgba(70,55,30,.13)!important;box-shadow:0 1px 2px rgba(40,30,10,.04),0 10px 28px rgba(40,30,10,.05)!important}' +
     'html.u2t.dk .panel{background:rgba(0,0,0,.06)!important}' +
-    'html.u2t .panel .cap{background:transparent!important;top:-25px!important;left:6px!important;padding:0!important}';
+    'html.u2t .panel .cap{background:transparent!important;top:-25px!important;left:6px!important;padding:0!important}html.u2t #title{right:32px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis}html.u2t #title:has(~.panel:not([data-dead])>.cap:not(:empty)):after{opacity:0!important}';
   const stg = () => {
     const on = !!document.documentElement.dataset.u2look;
     document.querySelectorAll('iframe[src*="engine.html"]').forEach(f => {
@@ -20720,7 +20751,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     const k = sk.card, f = s => dk ? preAll(s, c) : s;
     const tex = k.tex && !dk ? ',' + k.tex : '';
     return 'html.u2t .panel{background:' + f(k.bg) + tex + '!important;border:' + f(k.bd) + '!important;border-radius:' + k.r + 'px!important;box-shadow:' + (k.sh === 'none' ? 'none' : f(k.sh)) + '!important}' +
-      'html.u2t .panel .cap{background:transparent!important;top:-25px!important;left:6px!important;padding:0!important}';
+      'html.u2t .panel .cap{background:transparent!important;top:-25px!important;left:6px!important;padding:0!important}html.u2t #title{right:32px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis}html.u2t #title:has(~.panel:not([data-dead])>.cap:not(:empty)):after{opacity:0!important}';
   };
   function stage() {
     const sk = cur && SK[cur];
@@ -20851,23 +20882,25 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   /* 選單從按的那顆鍵流出來，關掉時拉長、流回那顆鍵；裡面的列一個接一個。
      （列從 .06 開始淡入：筆記頁會把從 0 淡入改成從 0 放大） */
   const H = document.documentElement, on = e => e.classList.contains('on');
-  const MENU = { lnMenu: () => H.classList.contains('lnM'), lnPgM: () => H.classList.contains('lnO'), agMenu: () => document.body.classList.contains('agmenu'), nqMoreM: on, nqImgMenu: on, settings: e => e.classList.contains('show') }, open = {}, src = {}, watch = new WeakSet();
+  const MENU = { lnMenu: () => H.classList.contains('lnM'), lnPgM: () => H.classList.contains('lnO'), agMenu: () => document.body.classList.contains('agmenu'), nqMoreM: on, nqImgMenu: on, v5Pop: e => e.classList.contains('open'), settings: e => e.classList.contains('show') }, open = {}, src = {}, watch = new WeakSet();
   function flowIn(m, id) {
     m.__fl && m.__fl.end && m.__fl.end(); const r = m.getBoundingClientRect(); if (!r.width) return; const s = at && performance.now() - at.n < 1200 && !m.contains(at.t) ? at : null; src[id] = s && s.t;
     if (s) m.style.transformOrigin = [(s.x - r.left) / r.width, (s.y - r.top) / r.height].map(v => Math.round(Math.max(0, Math.min(1, v)) * 100) + '%').join(' ');
     if (id === 'settings') { if (s) m.__fl = m.animate([{ scale: '.8 .72' }, { scale: '.985 1.012', offset: .5 }, { scale: '1.004 .997', offset: .76 }, { scale: '1 1' }], { duration: 480, easing: 'cubic-bezier(.3,.6,.4,1)' }); return; }   /* 大視窗：幅度小一點，裡面的列原本就會一個個進來 */
+    const f = s && window.__ntFluid && window.__ntFluid.open(m, { src: s.t }); if (f) { m.__fl = { cancel: () => window.__ntFluid.stop(m) }; return; }   /* 外框、影子跟著同一個水的形狀走（app/fluid.js）；沒有來源鍵才用下面的縮放 */
     const L = [...m.querySelectorAll('button,[role=menuitem]')].filter(b => b.offsetWidth).slice(0, 14), far = s && s.y > r.top + r.height / 2;   /* 離來源近的先到 */
     const a = m.animate([{ scale: '.5 .2', opacity: .2 }, { scale: '.93 1.06', opacity: 1, offset: .42 }, { scale: '1.02 .985', offset: .7 }, { scale: '1 1', opacity: 1 }], { duration: 460, easing: 'cubic-bezier(.3,.6,.4,1)' }); m.__fl = a;
     (far ? L.reverse() : L).forEach((b, i) => b.animate([{ opacity: .06, translate: `0 ${far ? -14 : 14}px` }, { opacity: 1, translate: '0 0' }], { duration: 320, delay: 40 + i * 20, easing: EZ, fill: 'backwards' }));
   }
   function flowOut(m, id) {
-    m.__fl && m.__fl.cancel(); m.classList.add('lnBye');   /* lnBye＝正在流回去：先留著打開時的排版，流完才真的藏 */
+    const wet = window.__ntFluid && window.__ntFluid.has(m); if (!wet) m.__fl && m.__fl.cancel(); m.classList.add('lnBye');   /* lnBye＝正在流回去：先留著打開時的排版，流完才真的藏 */
     const set0 = id === 'settings';   /* 這幾項寫在元素上，不寫進動畫：混進去整段就不能交給合成層跑 */
     const v = { visibility: 'visible', 'pointer-events': 'none', 'z-index': set0 ? '60' : '' }, to = set0 ? '.6 .4' : '.24 .1';
     for (const k in v) v[k] && m.style.setProperty(k, v[k], 'important');
+    const b = src[id], w = wet && window.__ntFluid.close(m, { src: b }); if (w) { const o = m.__fl = { cancel: () => window.__ntFluid.stop(m) }; o.end = () => { if (m.__fl !== o) return; m.__fl = null; m.style.setProperty('transition', 'none', 'important'); m.classList.remove('lnBye'); for (const k in v) m.style.removeProperty(k); requestAnimationFrame(() => requestAnimationFrame(() => m.style.removeProperty('transition'))); }; w.finished.then(o.end); src[id] = null; return; }
     const a = m.__fl = m.animate([{ scale: '1 1', opacity: 1 }, { scale: set0 ? '.97 1.02' : '.9 1.05', opacity: 1, offset: .32 }, { scale: to, opacity: 0 }], { duration: set0 ? 300 : 260, easing: 'cubic-bezier(.45,0,.75,.6)', fill: 'forwards' });
     a.end = () => { a.end = null; m.style.setProperty('transition', 'none', 'important'); m.classList.remove('lnBye'); for (const k in v) v[k] && m.style.removeProperty(k); a.cancel(); requestAnimationFrame(() => requestAnimationFrame(() => m.style.removeProperty('transition'))); }; a.onfinish = () => a.end && a.end();
-    const b = src[id]; if (b) bump(b.offsetWidth ? b : null, 190); src[id] = null;
+    if (b) bump(b.offsetWidth ? b : null, 190); src[id] = null;
   }
   function check() { for (const id in MENU) { const m = document.getElementById(id); if (!m) continue; if (!watch.has(m)) { watch.add(m); mo.observe(m, { attributes: true, attributeFilter: ['class'] }); } const o = MENU[id](m); if (o === !!open[id]) continue; open[id] = o; if (o) requestAnimationFrame(() => open[id] && flowIn(m, id)); else flowOut(m, id); } }
   const mo = new MutationObserver(check); const eye = () => { mo.observe(H, { attributes: true, attributeFilter: ['class'] }); mo.observe(document.body, { attributes: true, attributeFilter: ['class'] }); }; document.body ? eye() : addEventListener('DOMContentLoaded', eye);

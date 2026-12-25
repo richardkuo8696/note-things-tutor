@@ -43,6 +43,9 @@
   html.ln body.ui2.ui2 #settings.lnSec #lnSetNav#lnSetNav button:active{scale:.97}html.ln body.ui2.ui2 #settings.lnSec #lnSetNav#lnSetNav button.on{opacity:1;font-weight:650;background:var(--gdP,rgba(127,127,127,.14))!important;box-shadow:var(--gdPs,none)!important}#lnSetNav button.on svg{color:var(--gdLn,currentColor)}
   html.ln body.ui2.ui2 #settings.lnSec #lnSetNav#lnSetNav button:focus-visible{outline:2px solid var(--gdLn,currentColor);outline-offset:-2px}
   @media(min-width:701px) and (max-height:480px){${S}{height:calc(100dvh - 16px)!important;padding-top:14px!important}#lnSetNav{margin-top:44px;gap:0}html.ln body.ui2.ui2 #settings.lnSec #lnSetNav#lnSetNav button{height:min(44px,calc((100dvh - 84px)/6))}}   /* 手機橫拿：六類都要看得到 */
+  html.ln body.ui2.ui2 #clov#clov #clovB .it.lnR{position:relative;display:flex;align-items:center;gap:6px;min-height:64px;box-sizing:border-box;padding:10px 6px 10px 12px;border-radius:18px}html.ln body.ui2.ui2 #clov#clov #clovB .it.lnR .t{flex:1;min-width:0}html.ln body.ui2.ui2 #clov#clov #clovB .it.lnR .t b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  html.ln body.ui2.ui2 #clov#clov #clovB .it.lnR .op{position:absolute!important;inset:0;width:auto!important;height:auto!important;max-width:none!important;margin:0!important;padding:0!important;border-radius:18px!important;background:none!important;box-shadow:none!important}html.ln body.ui2.ui2 #clov#clov #clovB .it.lnR .op:active{background:var(--gdF,rgba(127,127,127,.12))!important}
+  html.ln body.ui2.ui2 #clov#clov #clovB .it.lnR .ic{position:relative;z-index:1;flex:none;display:grid;place-items:center;min-width:44px!important;width:44px;height:44px;padding:0!important;border-radius:22px!important}html.ln body.ui2.ui2 #clov#clov #clovB .it.lnR .ic:not(.sure){background:none!important;box-shadow:none!important;opacity:.72}html.ln body.ui2.ui2 #clov#clov #clovB .it.lnR .ic.sure{width:auto;padding:0 14px!important;color:#fff!important;background:#b4432f!important;font-size:13px}
   @media(max-width:700px){${S.replace('html.ln', 'html.ln.lnFr')}:is(.show,.lnBye){top:70px!important;bottom:auto!important;height:min(720px,calc(100dvh - 82px))!important;margin:0!important;translate:none!important}}   /* 有左上切換列時（平板分割畫面），標題要讓開 */
   @media(min-width:701px) and (min-height:481px) and (max-height:780px){${S.replace('html.ln', 'html.ln.lnFr')}{top:calc(50% + 29px)!important;height:min(640px,calc(100dvh - 82px))!important}}   /* 直拿並排：畫面寬但矮，一樣要讓開 */
   html.ln body:has(#settings.show,#clov.show) :is(#lnSay#lnSay,#lnMo#lnMo,#lnRc#lnRc){opacity:0!important;visibility:hidden!important;pointer-events:none!important}   /* 設定、課堂重點開著時，上課的小按鍵不要浮在上面 */
@@ -77,4 +80,15 @@
   s.addEventListener('change', e => { if (e.target.closest('#u2Adv') && e.target.id) s.classList.add('dirty'); });
   let show = false; new MutationObserver(m => { const o = s.classList.contains('show'); if (o !== show) { show = o; if (o) { cur = 'teach'; s.classList.remove('dirty'); sort(); s.scrollTop = 0; } } else if (m.some(x => x.type === 'childList')) sort(); }).observe(s, { attributes: true, attributeFilter: ['class'], childList: true });
   setTimeout(sort, 1600); setTimeout(sort, 4300);
+
+  /* 課堂重點清單（12/25：手機一列塞三顆字鍵太擠，標題被擠成好幾行）：點整列就打開，下載和刪除改成小圖示；刪除要再按一次確認，圖示小容易誤按 */
+  const SVG = d => '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
+  const list = document.getElementById('clovB');
+  const tidy = () => list.querySelectorAll('.it:not(.lnR)').forEach(it => {
+    const [o, d, x] = it.querySelectorAll('button'); if (!x) return; it.classList.add('lnR'); const t = it.querySelector('b').textContent;
+    o.className = 'op'; o.textContent = ''; o.setAttribute('aria-label', '開啟：' + t); d.className = x.className = 'ic'; d.innerHTML = SVG('<path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19.5h14"/>'); d.setAttribute('aria-label', '下載：' + t);
+    x.innerHTML = SVG('<path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7M10.5 11v5M13.5 11v5"/>'); x.setAttribute('aria-label', '刪除：' + t); const del = x.onclick; let tm = 0;
+    x.onclick = e => { e.stopPropagation(); if (x.classList.contains('sure')) return clearTimeout(tm), del.call(x, e); const h = x.innerHTML; x.classList.add('sure'); x.textContent = '確定刪除'; tm = setTimeout(() => { x.classList.remove('sure'); x.innerHTML = h; }, 3000); };
+  });
+  if (list) { new MutationObserver(tidy).observe(list, { childList: true }); tidy(); }
 })();

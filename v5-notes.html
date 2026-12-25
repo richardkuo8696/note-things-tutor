@@ -2227,8 +2227,11 @@ html[data-nqstyle=aurora] :is(._bar_f8zd9_1,#nqCard){box-shadow:0 0 0 1px rgba(4
 
   /* AI 對話默認隱藏 */
   const aiBtn = $("nqAI");
-  const setAI = (on) => { const was = root.classList.contains("nq-ai"); root.classList.toggle("nq-ai", on); aiBtn.setAttribute("aria-pressed", on); aiBtn.setAttribute("aria-label", on ? "隱藏 AI 對話" : "顯示 AI 對話");
-    if (on && !was) { aiBtn.classList.remove("pulse"); void aiBtn.offsetWidth; aiBtn.classList.add("pulse"); } setTimeout(layout, 30); };
+  const setAI = (on) => { const was = root.classList.contains("nq-ai"), fl = window.__ntFluid, dk = fl && was !== on && document.querySelector('[class^="_dock_"]'), fb = dk && dk.querySelector("form"), fo = { src: aiBtn, body: fb, stay: true };
+    if (fb && !on) fl.close(dk, fo);   /* 對話列流回圓鍵；要在換 class 之前開始，換了就先縮小了 */
+    root.classList.toggle("nq-ai", on); aiBtn.setAttribute("aria-pressed", on); aiBtn.setAttribute("aria-label", on ? "隱藏 AI 對話" : "顯示 AI 對話");
+    if (on && !was) { aiBtn.classList.remove("pulse"); void aiBtn.offsetWidth; aiBtn.classList.add("pulse"); } if (fb && on) { dk.style.setProperty("transition", "none", "important"); if (!fl.open(dk, fo)) dk.style.removeProperty("transition"); }
+    setTimeout(layout, 30); };
   aiBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
   /* AI 球：點一下＝開關對話；長按＝放射選單（按住滑到選項放開也可以） */
   let rmSup = false;
@@ -3421,7 +3424,7 @@ ${ans}`;
   const panelLike = (el) => { if (!(el instanceof HTMLElement) || el.dataset.nqGhost || el.closest(OURS) || el.tagName === "CANVAS" || el.querySelector("canvas.paper-layer")) return false;
     const cs = getComputedStyle(el); if (!(cs.position === "fixed" || cs.position === "absolute" || el.getAttribute("role") === "dialog")) return false; const r = el.getBoundingClientRect(); return r.width >= 200 && r.height >= 100; };
   const hasOwnAnim = (el) => [el, ...el.querySelectorAll(":scope > *, :scope > * > *")].slice(0, 12).some((x) => getComputedStyle(x).animationName !== "none");
-  const animIn = (el) => { const r = el.getBoundingClientRect(); seen.set(el, r); setTimeout(() => { if (el.isConnected) seen.set(el, el.getBoundingClientRect()); }, 650); if (hasOwnAnim(el) || performance.now() - (gone.get(String(el.className)) || -1e9) < 500) return;
+  const animIn = (el) => { if (/^(ntHo|nfDlg|ntTour)$/.test(el.id)) return;   /* 檔案頁的視窗：背景自己淡入，視窗自己流出來 */ const r = el.getBoundingClientRect(); seen.set(el, r); setTimeout(() => { if (el.isConnected) seen.set(el, el.getBoundingClientRect()); }, 650); if (window.__ntFluid?.has(el) || hasOwnAnim(el) || performance.now() - (gone.get(String(el.className)) || -1e9) < 500) return;
     const full = r.width >= innerWidth * 0.9 && r.height >= innerHeight * 0.9;
     if (full) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "ease-out" }); const inner = [...el.children].find((c) => c.getBoundingClientRect().width < r.width * 0.98) || el.firstElementChild;
       inner && anim(inner, [{ opacity: 0, transform: "translateY(22px) scale(.97)" }, { opacity: 1, transform: "none" }], { spring: "soft" }); }
@@ -4201,7 +4204,8 @@ html[data-nqico=spring] button[class*="_tool_"][aria-pressed=true] svg{transform
       scan(); new MutationObserver(() => scan()).observe(document.head, { childList: true }); new MutationObserver((ms) => { if (ms.some((m) => [...m.addedNodes].some((n) => n.nodeName === "STYLE" || n.nodeName === "LINK"))) scan(); }).observe(document.body, { childList: true });
       /* 背景遮罩不再變暗（淡入淡出的來源，也最耗效能）；只留點擊攔截 */
       const mcss = document.createElement("style"); mcss.id = "nqMotionCss";
-      mcss.textContent = `[class*="_veil_"],.nq3 .veil,#nqPg .veil{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+      mcss.textContent = `[class*="_veil_"]:not([class*="_veil_2rnmq"],[class*="_veil_1m6kt"]){animation:none!important}   /* 遮罩本身不縮放，裡面的視窗自己從鍵裡流出來 */
+[class*="_veil_"],.nq3 .veil,#nqPg .veil{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 #nqLook,#nqGest{background:transparent!important}
 html[data-nqvt]::view-transition-old(root){animation:none!important}
 html[data-nqvt=rise]::view-transition-new(root){animation:nqM2Rise .6s cubic-bezier(.2,.9,.3,1) both!important}
@@ -4224,7 +4228,7 @@ aside[class*="_sheet_"],#nqLook .sh,.nq3 .sh{contain:layout style}`;
           if (typeof o.easing === "string" && /steps\(/.test(o.easing)) o.easing = "ease-out";
           if (Array.isArray(kf) && kf.length && dur && o.iterations !== Infinity) {
             const hasOp = kf.some((k) => k && k.opacity !== undefined && +k.opacity < 1);
-            if (hasOp) { const zero = kf.some((k) => k && k.opacity !== undefined && +k.opacity <= 0.05); const grow = zero && !parentMoving(this);
+            if (hasOp) { const zero = kf.some((k) => k && k.opacity !== undefined && +k.opacity <= 0.05); if (zero && this.offsetWidth >= innerWidth * 0.9 && this.offsetHeight >= innerHeight * 0.9) { this.__nqAnim = performance.now() + dur; return _animate.call(this, kf, o); }   /* 蓋滿整個畫面的層照原樣淡入淡出：縮放會看到一塊長方形的邊往外撐 */ const grow = zero && !parentMoving(this);
               kf = kf.map((k) => { if (!k || k.opacity === undefined) return k; const { opacity, ...rest } = k; if (grow && +opacity <= 0.05) rest.scale = KSMALL; return rest; });
               if (grow && +(kf[0]?.scale ?? 1) < 0.1 && /forwards|both/.test(o.fill || "")) o.fill = "backwards";
               if (grow) { this.__nqGrow = true; const og = origin(this); if (og) kf = kf.map((k) => ({ ...k, transformOrigin: og })); } }
@@ -4236,23 +4240,24 @@ aside[class*="_sheet_"],#nqLook .sh,.nq3 .sh{contain:layout style}`;
       const crisp = (el) => { if (!el || !el.style) return; if (document.documentElement.classList.contains("nq-smooth") && el.offsetWidth * el.offsetHeight > 120000) return; __cq.add(el); if (!__cqT) __cqT = setTimeout(__cqF, 140); };
       addEventListener("animationend", (e) => { if (e.target instanceof HTMLElement) crisp(e.target); }, true);
       /* 3. 出現：新加進畫面的浮動面板、選單、提示，如果自己沒有進場動畫，就從點下的地方長出來 */
+      const inVeil = (c) => (c instanceof HTMLElement && /_veil_(?!2rnmq|1m6kt)/.test(typeof c.className === "string" ? c.className : "") ? c.firstElementChild : null);   /* 遮罩裡置中的視窗：會動的是視窗，不是遮罩 */
       const isOv = (el) => { if (!(el instanceof HTMLElement) || el.id === "nqFxTop" || /^(SCRIPT|STYLE|CANVAS|LINK)$/.test(el.tagName)) return false;
         const c = typeof el.className === "string" ? el.className : ""; if (VEIL.test(c)) return false;
         return OV.test(c) || /^(dialog|menu|tooltip|alertdialog)$/.test(el.getAttribute("role") || "") || (/^nq/.test(el.id) && el.parentElement === document.body); };
       const visibleBox = (el) => { const cs = getComputedStyle(el); if (cs.display === "none" || cs.visibility === "hidden" || !/fixed|absolute/.test(cs.position)) return null; const r = el.getBoundingClientRect(); return r.width * r.height > 900 ? r : null; };
       const grow = (el, out) => { if (calm()) return null; const og = origin(el); const __b = (() => { try { const r = el.getBoundingClientRect(); return !document.documentElement.classList.contains("nq-smooth") && r.width * r.height <= 120000; } catch (_) { return false; } })(); const a = _animate.call(el, __b ? (out ? [{ scale: "1", filter: "blur(0px)" }, { scale: KSMALL, filter: "blur(7px)" }] : [{ scale: KSMALL, filter: "blur(7px)" }, { scale: "1", filter: "blur(0px)" }]) : (out ? [{ scale: "1" }, { scale: KSMALL }] : [{ scale: KSMALL }, { scale: "1" }]), { duration: out ? 300 : 340, easing: out ? EOUT : EIN, fill: out ? "forwards" : "none" });
         if (og) { const prev = el.style.transformOrigin; el.style.transformOrigin = og; a.finished.then(() => { if (!out) { el.style.transformOrigin = prev; crisp(el); } }).catch(() => {}); } el.__nqAnim = performance.now() + 360; kick(360); return a; };
-      const __gq = new Set(); let __gqT = 0; const __gqF = () => { __gqT = 0; const L = [...__gq]; __gq.clear(); for (const n of L) { if (!n.isConnected || n.__nqOut) continue; if (parentMoving(n)) continue;
+      const __gq = new Set(); let __gqT = 0; const __gqF = () => { __gqT = 0; const L = [...__gq]; __gq.clear(); for (const n of L) { if (!n.isConnected || n.__nqOut) continue; if (parentMoving(n)) continue; if (window.__ntFluid?.open(n)) continue;   /* 流體變形：從按的那顆鍵流出來（app/fluid.js） */
           if (n.getAnimations().some((a) => a.playState === "running")) continue; if (!visibleBox(n)) continue; grow(n, false); } }; /* run17 */
-      new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) { if (n.__nqOut) { n.__nqOut = false; n.style.pointerEvents = ""; try { n.inert = false; } catch (e) {} n.getAnimations().forEach((a) => a.cancel()); continue; } if (!isOv(n)) continue; __gq.add(n); } if (__gq.size && !__gqT) __gqT = requestAnimationFrame(__gqF); }).observe(document.body, { childList: true, subtree: true });
+      new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) { if (n.__nqOut) { n.__nqOut = false; n.classList.remove("nqOut"); window.__ntFluid?.stop(n); n.style.pointerEvents = ""; try { n.inert = false; } catch (e) {} n.getAnimations().forEach((a) => a.cancel()); continue; } const w = inVeil(n) || n; if (w === n && !isOv(n)) continue; __gq.add(w); } if (__gq.size && !__gqT) __gqT = requestAnimationFrame(__gqF); }).observe(document.body, { childList: true, subtree: true });
       /* 4. 消失：浮動面板被移除時，先縮回點下的位置再真的移除（點擊會穿過去，不擋操作） */
-      const target = (c) => { if (!(c instanceof HTMLElement) || !c.isConnected || c.__nqOut) return null; if (isOv(c)) return c;
+      const target = (c) => { if (!(c instanceof HTMLElement) || !c.isConnected || c.__nqOut) return null; if (inVeil(c)) return inVeil(c); if (isOv(c)) return c;
         if (c.childElementCount > 0 && c.childElementCount < 6) { for (const k of c.children) if (isOv(k)) return k; } return null; };
       const leave = (c, doRemove) => { const t = target(c); if (!t || calm()) return false;
-        try { if (t.getAnimations().some((a) => a.playState === "running") || (t.__nqAnim && performance.now() < t.__nqAnim + 600)) return false;
-          const cs = getComputedStyle(t); if (+cs.opacity < 0.1 || cs.display === "none" || cs.visibility === "hidden") return false; if (!visibleBox(t)) return false; } catch (e) { return false; }
-        c.__nqOut = t.__nqOut = true; c.style.pointerEvents = "none"; t.style.pointerEvents = "none"; try { c.inert = true; } catch (e) {}
-        const a = grow(t, true); let done = false; const fin = () => { if (done) return; done = true; if (!c.__nqOut) return; try { doRemove(); } catch (e) {} };
+        try { if (!window.__ntFluid?.has(t) && t.getAnimations().some((a) => a.playState === "running") || (!window.__ntFluid?.has(t) && t.__nqAnim && performance.now() < t.__nqAnim + 600)) return false;
+          const cs = getComputedStyle(t); if (+cs.opacity < 0.1 || cs.display === "none" || cs.visibility === "hidden") return false; if (!visibleBox(t) && !window.__ntFluid?.has(t)) return false; } catch (e) { return false; }
+        c.__nqOut = t.__nqOut = true; c.classList.add("nqOut"); c.style.pointerEvents = "none"; t.style.pointerEvents = "none"; try { c.inert = true; } catch (e) {}
+        const a = window.__ntFluid?.close(t) || grow(t, true); let done = false; const fin = () => { if (done) return; done = true; if (!c.__nqOut) return; try { doRemove(); } catch (e) {} };
         if (a) { a.finished.then(fin, fin); let end = 300; try { end = +a.effect.getComputedTiming().endTime || end; } catch (e) {} setTimeout(fin, end + 120); } else fin(); return true; };
       const _rc = Node.prototype.removeChild;
       Node.prototype.removeChild = function (c) { if (c && c.nodeType === 1 && !c.__nqOut && this.isConnected) { const p = this; if (leave(c, () => { if (c.parentNode === p) _rc.call(p, c); })) return c; } return _rc.call(this, c); };
@@ -5493,7 +5498,7 @@ html.nt-files body > *:not(#ntFiles):not(script):not(style){visibility:hidden!im
 html.nt-files #ntFiles{display:flex}
 /* 例外：AI 整理的面板（筆記程式自己的）要蓋在檔案頁上面 */
 html.nt-files.nt-org div:has(> section[aria-label="AI 整理"]){visibility:visible!important}
-html.nt-files.nt-org #ntFiles{z-index:-1;pointer-events:none;opacity:.45}
+html.nt-files.nt-org #ntFiles{z-index:-1;pointer-events:none}
 /* 外觀：純色暗灰、平面，不用玻璃和漸層。按鈕形狀、圓角、強調色和學習模式同一套（ui-polish 的 --ctl-r 12px、--accent）。 */
 #ntFiles{--bg:#1e1e21;--pane:#26262a;--ink:#ecebe8;--mut:#9b9a96;--line:#34343a;--fill:rgba(255,255,255,.06);--fill-h:rgba(255,255,255,.1);--accent:#c9a96a;--on-accent:#1e1e21;--danger:#cf8a80;--thumb:#3a3a40;--sheet:#2c2c31;--field:#1e1e21;--field-line:#3a3a40;--toast:#34343a;--tint:rgba(201,169,106,.14);--scrim:rgba(0,0,0,.5);--ctl-r:12px;--press:scale(.97);
  display:none;position:fixed;inset:0;z-index:2147483600;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.4 'Noto Sans TC','Microsoft JhengHei','PingFang TC',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;contain:strict;overflow:hidden}
@@ -5542,8 +5547,13 @@ html[data-nt-theme=light] #ntFiles{--bg:#eeede9;--pane:#f7f6f3;--ink:#1f1f22;--m
 #nfList .nfMini[data-restore]{background:var(--fill);color:var(--ink)}
 #nfList p{margin:40px 12px;color:var(--mut);font-size:14px;line-height:1.7}
 /* 小對話框與提示 */
-#nfDlg{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .2s ease}
-#nfDlg.on{opacity:1;pointer-events:auto}
+#nfDlg{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;visibility:hidden;pointer-events:none;transition:visibility 0s .32s}
+/* 視窗後面的霧自己一層，整片一起淡進淡出（12/25：原本和視窗綁在一起，被當成面板從一點放大，看起來是一塊邊很利的長方形往外撐） */
+:is(#nfDlg,#ntHo,#ntTour)::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--scrim);opacity:0;transition:opacity .32s ease}
+:is(#nfDlg,#ntHo,#ntTour).on::before{opacity:1}
+:is(#nfDlg,#ntHo,#ntTour):is(.on,.bye){visibility:visible;transition:none}
+:is(#nfDlg,#ntHo,#ntTour)>div{transition:opacity .22s ease,transform .3s cubic-bezier(.22,1,.36,1)}:is(#nfDlg,#ntHo,#ntTour):not(.on)>div{opacity:0}:is(#nfDlg,#ntHo,#ntTour).bye>div{transform:none!important}
+#nfDlg.on{pointer-events:auto}
 #nfDlg .nfSheet{width:min(420px,100%);max-height:100%;overflow-y:auto;padding:22px;border-radius:18px;background:var(--sheet);transform:translateY(10px) scale(.97);transition:transform var(--t-base) var(--ez)}
 #nfDlg.on .nfSheet{transform:none}
 #nfDlg h2{margin:0 0 6px;font-size:18px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -5605,8 +5615,8 @@ html.nt-files-out #ntFiles > *{animation:nfKidOut .2s cubic-bezier(.4,0,1,1) bot
    畫面變「深 → 灰 → 淺」。改成筆記頁等檔案頁淡入完才藏，中間是兩頁直接交叉淡入 */
 html.nt-files.nt-files-in body > #root{visibility:visible!important}
 /* 一鍵生成學習講義面板、雲端硬碟頁（android/web/handout.js）。變數沿用 files.css 的 #ntFiles */
-#ntHo{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .22s ease}
-#ntHo.on{opacity:1;pointer-events:auto}
+#ntHo{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:20px;visibility:hidden;pointer-events:none;transition:visibility 0s .32s}
+#ntHo.on{pointer-events:auto}
 #ntHo .hoSheet{width:min(620px,100%);max-height:100%;overflow-y:auto;padding:22px;border-radius:20px;background:var(--sheet);color:var(--ink);transform:translateY(12px) scale(.97);transition:transform .32s cubic-bezier(.2,.8,.2,1)}
 #ntHo.on .hoSheet{transform:none}
 #ntHo .hoTop{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -5699,8 +5709,8 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
 .dvArt .a3,.tuArt .a3{animation-delay:.9s;stroke:var(--accent,currentColor)}
 @keyframes dvDraw{to{stroke-dashoffset:0}}
 @keyframes dvIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-#ntTour{position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .25s ease}
-#ntTour.on{opacity:1;pointer-events:auto}
+#ntTour{position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;padding:20px;visibility:hidden;pointer-events:none;transition:visibility 0s .32s}
+#ntTour.on{pointer-events:auto}
 #ntTour .tuSheet{width:min(420px,100%);padding:26px 24px 20px;border-radius:22px;background:var(--sheet);color:var(--ink);text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;transform:translateY(14px) scale(.96);transition:transform .34s cubic-bezier(.2,.8,.2,1)}
 #ntTour.on .tuSheet{transform:none}
 #ntTour .tuArt{animation:dvIn .4s cubic-bezier(.2,.8,.2,1) both}
@@ -6096,7 +6106,8 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
         (o.input != null ? '<input id="nfIn" type="text" maxlength="60" value="' + esc(o.input) + '" placeholder="' + esc(o.placeholder || '') + '">' : '') +
         (o.options ? '<div class="nfOpts">' + o.options.map(function (x, i) { return '<button type="button" data-o="' + i + '" class="' + (x.on ? 'on' : '') + (x.danger ? ' danger' : '') + '">' + (x.icon || '') + '<span>' + esc(x.label) + '</span></button>'; }).join('') + '</div>' : '') +
         '<div class="nfRow"><button type="button" data-x="0" class="nfBtn">取消</button>' + (o.ok ? '<button type="button" data-x="1" class="nfBtn ' + (o.danger ? 'danger' : 'pri') + '">' + esc(o.ok) + '</button>' : '') + '</div></div>';
-      var done = function (v) { d.classList.remove('on'); d.onclick = null; setTimeout(function () { if (!d.classList.contains('on')) d.innerHTML = ''; }, 220); res(v); };
+      var sh = d.firstElementChild, clear = function () { if (d.firstElementChild === sh) d.innerHTML = ''; };
+      var done = function (v) { d.onclick = null; if (window.__ntFluid) window.__ntFluid.bye(d, sh, clear); else { d.classList.remove('on'); setTimeout(function () { if (!d.classList.contains('on')) clear(); }, 220); } res(v); };
       d.onclick = function (e) {
         if (e.target === d) return done(null);
         var b = e.target.closest('button'); if (!b) return;
@@ -6207,7 +6218,7 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
     clearInterval(orgT); var seen = false, n = 0;
     orgT = setInterval(function () {
       var open = !!document.querySelector('section[aria-label="AI 整理"]'); if (open) seen = true;
-      if ((seen && !open) || (!seen && ++n > 20)) { clearInterval(orgT); document.documentElement.classList.remove('nt-org'); lastKey = ''; draw(); }
+      if ((seen && !open) || (!seen && ++n > 20)) { clearInterval(orgT); document.documentElement.classList.remove('nt-org'); draw(); }   /* 內容沒變就不重畫，不然關掉視窗時清單會整個消失再浮上來 */
     }, 250);
   };
 
@@ -7189,7 +7200,7 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
     };
 
     /* ---------- 面板 ---------- */
-    var close = function () { if (el) { el.classList.remove('on'); setTimeout(function () { if (el && !el.classList.contains('on')) el.innerHTML = ''; }, 240); } };
+    var close = function (keep) { if (!el) return; var sh = el.querySelector('.hoSheet'), clear = function () { if (el && keep !== 1 && el.querySelector('.hoSheet') === sh) el.innerHTML = ''; }; if (window.__ntFluid) return window.__ntFluid.bye(el, sh, clear); el.classList.remove('on'); setTimeout(function () { if (!el.classList.contains('on')) clear(); }, 240); };
     var open = async function (pre) {
       pre = pre || {};
       var host = $('ntFiles'); if (!host) return;
@@ -7288,7 +7299,7 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
           '<ol class="hoStg"><li data-s="1"><i></i>撰寫講義</li><li data-s="2"><i></i>驗算題目</li><li data-s="3"><i></i>排版成筆記</li></ol>' +
           '<div class="hoBarP"><i></i></div><p class="hoNow"></p><div class="hoLad"></div>' +
           '<p class="hoSub">可以先隱藏這個視窗去做別的事，好了會通知你；不要關掉 App。</p><div class="nfRow"><button type="button" class="nfBtn" data-hide>先隱藏</button><button type="button" class="nfBtn danger" data-stop>停止</button></div></div>';
-        el.onclick = function (e) { if (e.target.closest('[data-hide]')) el.classList.remove('on'); if (e.target.closest('[data-stop]') && abort) abort.abort(); };
+        el.onclick = function (e) { if (e.target.closest('[data-hide]')) close(1); if (e.target.closest('[data-stop]') && abort) abort.abort(); };
         R = el.querySelector('.hoRun');
       }
       R.querySelector('.hoBarP i').style.width = Math.round((pct || 0) * 100) + '%';
@@ -7584,7 +7595,7 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
           '<div class="tuDots">' + STEPS.map(function (x, i) { return '<i class="' + (i === k ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
           '<div class="nfRow"><button type="button" class="nfBtn" data-t="skip">略過</button><button type="button" class="nfBtn pri" data-t="next">' + (k < STEPS.length - 1 ? '下一步' : '開始使用') + '</button></div></div>';
       };
-      var end = function () { try { localStorage.setItem('nt_files_tour', '1'); } catch (e) {} el.classList.remove('on'); setTimeout(function () { el.remove(); }, 260); };
+      var end = function () { try { localStorage.setItem('nt_files_tour', '1'); } catch (e) {} if (window.__ntFluid) return window.__ntFluid.bye(el, el.firstElementChild, function () { el.remove(); }); el.classList.remove('on'); setTimeout(function () { el.remove(); }, 260); };
       el.onclick = function (e) { var b = e.target.closest('[data-t]'); if (!b) return; if (b.dataset.t === 'skip' || k >= STEPS.length - 1) return end(); k++; paint(); };
       paint(); requestAnimationFrame(function () { el.classList.add('on'); });
     };
@@ -8200,23 +8211,25 @@ document.addEventListener('click', function (e) {
   /* 選單從按的那顆鍵流出來，關掉時拉長、流回那顆鍵；裡面的列一個接一個。
      （列從 .06 開始淡入：筆記頁會把從 0 淡入改成從 0 放大） */
   const H = document.documentElement, on = e => e.classList.contains('on');
-  const MENU = { lnMenu: () => H.classList.contains('lnM'), lnPgM: () => H.classList.contains('lnO'), agMenu: () => document.body.classList.contains('agmenu'), nqMoreM: on, nqImgMenu: on, settings: e => e.classList.contains('show') }, open = {}, src = {}, watch = new WeakSet();
+  const MENU = { lnMenu: () => H.classList.contains('lnM'), lnPgM: () => H.classList.contains('lnO'), agMenu: () => document.body.classList.contains('agmenu'), nqMoreM: on, nqImgMenu: on, v5Pop: e => e.classList.contains('open'), settings: e => e.classList.contains('show') }, open = {}, src = {}, watch = new WeakSet();
   function flowIn(m, id) {
     m.__fl && m.__fl.end && m.__fl.end(); const r = m.getBoundingClientRect(); if (!r.width) return; const s = at && performance.now() - at.n < 1200 && !m.contains(at.t) ? at : null; src[id] = s && s.t;
     if (s) m.style.transformOrigin = [(s.x - r.left) / r.width, (s.y - r.top) / r.height].map(v => Math.round(Math.max(0, Math.min(1, v)) * 100) + '%').join(' ');
     if (id === 'settings') { if (s) m.__fl = m.animate([{ scale: '.8 .72' }, { scale: '.985 1.012', offset: .5 }, { scale: '1.004 .997', offset: .76 }, { scale: '1 1' }], { duration: 480, easing: 'cubic-bezier(.3,.6,.4,1)' }); return; }   /* 大視窗：幅度小一點，裡面的列原本就會一個個進來 */
+    const f = s && window.__ntFluid && window.__ntFluid.open(m, { src: s.t }); if (f) { m.__fl = { cancel: () => window.__ntFluid.stop(m) }; return; }   /* 外框、影子跟著同一個水的形狀走（app/fluid.js）；沒有來源鍵才用下面的縮放 */
     const L = [...m.querySelectorAll('button,[role=menuitem]')].filter(b => b.offsetWidth).slice(0, 14), far = s && s.y > r.top + r.height / 2;   /* 離來源近的先到 */
     const a = m.animate([{ scale: '.5 .2', opacity: .2 }, { scale: '.93 1.06', opacity: 1, offset: .42 }, { scale: '1.02 .985', offset: .7 }, { scale: '1 1', opacity: 1 }], { duration: 460, easing: 'cubic-bezier(.3,.6,.4,1)' }); m.__fl = a;
     (far ? L.reverse() : L).forEach((b, i) => b.animate([{ opacity: .06, translate: `0 ${far ? -14 : 14}px` }, { opacity: 1, translate: '0 0' }], { duration: 320, delay: 40 + i * 20, easing: EZ, fill: 'backwards' }));
   }
   function flowOut(m, id) {
-    m.__fl && m.__fl.cancel(); m.classList.add('lnBye');   /* lnBye＝正在流回去：先留著打開時的排版，流完才真的藏 */
+    const wet = window.__ntFluid && window.__ntFluid.has(m); if (!wet) m.__fl && m.__fl.cancel(); m.classList.add('lnBye');   /* lnBye＝正在流回去：先留著打開時的排版，流完才真的藏 */
     const set0 = id === 'settings';   /* 這幾項寫在元素上，不寫進動畫：混進去整段就不能交給合成層跑 */
     const v = { visibility: 'visible', 'pointer-events': 'none', 'z-index': set0 ? '60' : '' }, to = set0 ? '.6 .4' : '.24 .1';
     for (const k in v) v[k] && m.style.setProperty(k, v[k], 'important');
+    const b = src[id], w = wet && window.__ntFluid.close(m, { src: b }); if (w) { const o = m.__fl = { cancel: () => window.__ntFluid.stop(m) }; o.end = () => { if (m.__fl !== o) return; m.__fl = null; m.style.setProperty('transition', 'none', 'important'); m.classList.remove('lnBye'); for (const k in v) m.style.removeProperty(k); requestAnimationFrame(() => requestAnimationFrame(() => m.style.removeProperty('transition'))); }; w.finished.then(o.end); src[id] = null; return; }
     const a = m.__fl = m.animate([{ scale: '1 1', opacity: 1 }, { scale: set0 ? '.97 1.02' : '.9 1.05', opacity: 1, offset: .32 }, { scale: to, opacity: 0 }], { duration: set0 ? 300 : 260, easing: 'cubic-bezier(.45,0,.75,.6)', fill: 'forwards' });
     a.end = () => { a.end = null; m.style.setProperty('transition', 'none', 'important'); m.classList.remove('lnBye'); for (const k in v) v[k] && m.style.removeProperty(k); a.cancel(); requestAnimationFrame(() => requestAnimationFrame(() => m.style.removeProperty('transition'))); }; a.onfinish = () => a.end && a.end();
-    const b = src[id]; if (b) bump(b.offsetWidth ? b : null, 190); src[id] = null;
+    if (b) bump(b.offsetWidth ? b : null, 190); src[id] = null;
   }
   function check() { for (const id in MENU) { const m = document.getElementById(id); if (!m) continue; if (!watch.has(m)) { watch.add(m); mo.observe(m, { attributes: true, attributeFilter: ['class'] }); } const o = MENU[id](m); if (o === !!open[id]) continue; open[id] = o; if (o) requestAnimationFrame(() => open[id] && flowIn(m, id)); else flowOut(m, id); } }
   const mo = new MutationObserver(check); const eye = () => { mo.observe(H, { attributes: true, attributeFilter: ['class'] }); mo.observe(document.body, { attributes: true, attributeFilter: ['class'] }); }; document.body ? eye() : addEventListener('DOMContentLoaded', eye);

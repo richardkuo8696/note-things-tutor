@@ -2519,7 +2519,7 @@ const GT=(()=>{const pend=new Map(),OV={};let wdT=0,thinkT=0,nudged=false,waitFo
   const LIM=n=>OV[n]||((typeof Claude!=='undefined'&&Claude.has&&Claude.has(n))?45000:n==='push_question'?15000:8000);
   function pill(){if(el)return el;el=document.createElement('div');el.id='gst';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.innerHTML='<i></i><span></span><button type="button">重試</button>';
     const d=$('dock')||document.body;d.appendChild(el);el.querySelector('button').onclick=e=>{e.stopPropagation();retry();};return el;}
-  function status(t,kind){if(t==='畫圖中…'&&window.__flow&&__flow.on())t='';const p=pill();if(t===cur&&p.dataset.k===(kind||''))return;cur=t;p.dataset.k=kind||'';p.querySelector('span').textContent=t||'';p.classList.toggle('show',!!t);p.classList.toggle('late',kind==='late');p.classList.toggle('err',kind==='err');}
+  function status(t,kind){if(window.__ntHush&&__ntHush(t))t='';if(t==='畫圖中…'&&window.__flow&&__flow.on())t='';const p=pill();if(t===cur&&p.dataset.k===(kind||''))return;cur=t;p.dataset.k=kind||'';p.querySelector('span').textContent=t||'';p.classList.toggle('show',!!t);p.classList.toggle('late',kind==='late');p.classList.toggle('err',kind==='err');}
   function log(why){const P=[...pend.values()].map(x=>x.name+'('+Math.round((performance.now()-x.t)/100)/10+'s)');
     console.warn('[gemini wait]',why,{waitingFor:waitFor,sinceMs:Math.round(performance.now()-t0),pendingTools:P,lastInputAgoMs:lastIn?Math.round(performance.now()-lastIn):null,lastServerContentAgoMs:lastSC?Math.round(performance.now()-lastSC):null,ws:ws?ws.readyState:'none',live});}
   function disarm(){clearTimeout(wdT);wdT=0;waitFor='';}
@@ -2962,7 +2962,7 @@ document.head.appendChild(st);
   const paint=()=>{B.classList.toggle('v15mute',V15.muted);b.innerHTML=V15.muted?OFF:ON;const l=V15.muted?'已靜音，點一下恢復老師聲音':'靜音';b.setAttribute('aria-label',l);b.title=l;b.setAttribute('aria-pressed',V15.muted?'true':'false');
     if(!V15.muted){cap.classList.remove('on');}};
   const set=v=>{V15.muted=!!v;try{localStorage.setItem(K,v?'1':'0');}catch(e){}if(V15._mg){try{const c=V15._mg.context;V15._mg.gain.setTargetAtTime(v?0:1,c.currentTime,.03);}catch(e){V15._mg.gain.value=v?0:1;}}paint();
-    try{(window.NativePocket&&NativePocket.haptic)?NativePocket.haptic():navigator.vibrate&&navigator.vibrate(8);}catch(e){}try{V15.toast&&V15.toast(v?'已靜音：老師的話改成字幕':'已恢復聲音');}catch(e){}};
+    try{(window.NativePocket&&NativePocket.haptic)?NativePocket.haptic():navigator.vibrate&&navigator.vibrate(8);}catch(e){}try{V15.toast&&!(window.__ntHush&&__ntHush('已靜音'))&&V15.toast(v?'已靜音：老師的話改成字幕':'已恢復聲音');}catch(e){}};
   window.__v15mute=v=>set(v==null?!V15.muted:v);window.__v15mcap=t=>V15.mcap(t);window.__v15muteChk=async()=>{const ac=new AudioContext();await Player.init(ac);return V15._mg?V15._mg.gain.value:'nog';};
   b.onclick=e=>{e.stopPropagation();set(!V15.muted);};
   paint();
@@ -5107,7 +5107,7 @@ function flushOut(){if(outT)return;const step=()=>{outT=0;if(!outbox.length||!(l
   if(it.v)ws.send(JSON.stringify({realtimeInput:{video:{data:it.v,mimeType:'image/jpeg'}}}));else{ws.send(JSON.stringify({realtimeInput:{text:it.t}}));capU=it.u||it.t;}
   if(outbox.length)outT=setTimeout(step,it.v?250:120);};step();}
 const Up=(()=>{const MAXF=6,MAXP=6,MAXC=6000,PDFU='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';let pdfjs=null,pT=0,dc=0;
-  function pill(t,k){if(k!=='err'&&window.__flow&&__flow.on()&&/Claude (繪圖|重畫|修正|重試)中|Claude 畫好了|構圖中/.test(String(t)))return;t=String(t||'').replace(/[・•]\s*(Opus|Sonnet|Haiku)\s*[\d.]+/g,'').replace(/Claude\s*/g,'');const p=$('upPill');p.querySelector('span').textContent=t;p.className='show '+(k||'');clearTimeout(pT);if(k)pT=setTimeout(()=>p.className=k,k==='ok'?2000:4500);}
+  function pill(t,k){if(k!=='err'&&window.__ntHush&&__ntHush(t)){clearTimeout(pT);$('upPill').className='';return;}if(k!=='err'&&window.__flow&&__flow.on()&&/Claude (繪圖|重畫|修正|重試)中|Claude 畫好了|構圖中/.test(String(t)))return;t=String(t||'').replace(/[・•]\s*(Opus|Sonnet|Haiku)\s*[\d.]+/g,'').replace(/Claude\s*/g,'');const p=$('upPill');p.querySelector('span').textContent=t;p.className='show '+(k||'');clearTimeout(pT);if(k)pT=setTimeout(()=>p.className=k,k==='ok'?2000:4500);}
   const ext=n=>((/\.(\w+)$/.exec(n||'')||[])[1]||'').toLowerCase();
   function kind(f){const e=ext(f.name),t=f.type||'';if(/^image\/(png|jpe?g|webp|gif|bmp)$/.test(t)||/^(png|jpe?g|webp|gif|bmp)$/.test(e))return 'img';if(t==='application/pdf'||e==='pdf')return 'pdf';if(e==='docx'||e==='pptx')return e;
     if(/^text\//.test(t)||/^(txt|md|csv|tsv|json|xml|html?|css|js|ts|py|c|h|cpp|hpp|java|m|tex|v|sv|vhd|asm|s|log|ya?ml|ini|sql|sh)$/.test(e))return 'txt';return '';}

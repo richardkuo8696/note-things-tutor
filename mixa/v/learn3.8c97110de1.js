@@ -360,7 +360,7 @@
   /* ---------- 雲端頁 ---------- */
   let R = null, tab = 'all', busy = 0;
   const q = s => R.querySelector(s);
-  function toast(m) { if (!R) { log('雲端', m); return; } const t = q('.toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 3200); }
+  function toast(m) { if (window.__ntHush && __ntHush(m)) return; if (!R) { log('雲端', m); return; } const t = q('.toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 3200); }
   function root() {
     if (R) return R; addCss(); R = document.createElement('div'); R.id = 'mxCloud';
     R.innerHTML = '<div class="hd"><button type="button" class="ib" data-a="back" title="返回" aria-label="返回">' + svg('back', 22) + '</button><b>雲端空間</b>' +

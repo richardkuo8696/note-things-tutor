@@ -1,0 +1,46 @@
+name: Note Things iPad
+# 用 GitHub 的雲端 Mac 編譯 iPad 版。repo 公開時標準 macOS 機器免費；改成私人後每分鐘約 US$0.062（先扣每月免費額度）。
+on:
+  push:
+    branches: ["claude/project-thread-erbu6n"]
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write   # 放 Release
+concurrency: { group: "ios-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: macos-26   # App Store 要求 Xcode 26 以上（iOS 26 SDK）
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bundle web files
+        run: bash ios/bundle.sh
+      - name: Generate Xcode project
+        run: |
+          xcodebuild -version
+          which xcodegen || brew install xcodegen
+          cd ios && xcodegen
+      - name: Build for iPad (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/NoteThings.xcodeproj -scheme NoteThings -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath ios/build/device CURRENT_PROJECT_VERSION=${{ github.run_number }} CODE_SIGNING_ALLOWED=NO build | grep -vE '^\s*(cd|export|builtin-|/)' | tail -80
+          mkdir -p ios/build/ipa/Payload
+          cp -r ios/build/device/Build/Products/Release-iphoneos/NoteThings.app ios/build/ipa/Payload/
+          cd ios/build/ipa && zip -qr ../NoteThings-unsigned.ipa Payload && ls -lh ..
+      - name: Test on iPad simulator
+        run: |
+          set -o pipefail
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; c=[(k,x) for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPad')]; p=[x for k,x in c if 'iPad Pro 11' in x['name']] or [x for k,x in c]; print(p[-1]['udid'], file=sys.stdout); print(p[-1]['name'], file=sys.stderr)")
+          xcrun simctl boot "$ID" || true
+          xcrun simctl bootstatus "$ID" -b
+          xcodebuild -project ios/NoteThings.xcodeproj -scheme NoteThings -destination "id=$ID" -derivedDataPath ios/build/sim test 2>&1 \
+            | grep -E "PROBE|error:|Test Case|\*\* |failed|warning: unre" 
+      - name: Upload build and screenshots
+        if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          shopt -s nullglob
+          F=(ios/build/NoteThings-unsigned.ipa /tmp/nt-shots/*.png /tmp/nt-shots/*.json)
+          gh release create "ipad-build-${{ github.run_number }}" "${F[@]}" --target "${{ github.sha }}" --title "Note Things iPad 建置 ${{ github.run_number }}（未簽章）" --notes "未簽章，不能直接安裝。附 iPad 模擬器截圖。" --prerelease
