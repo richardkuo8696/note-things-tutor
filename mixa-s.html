@@ -279,7 +279,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：A 測試版（Sonnet＋先接話）</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixVar='s';window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1225.1637）
+/* Note Things Beta：三段式語音轉接層（build 1225.1643）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -19707,7 +19707,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   const vis = e => { if (!e.isConnected) return false; const s = getComputedStyle(e); return s.display !== 'none' && s.visibility !== 'hidden' && e.getClientRects().length > 0; };
   const floating = e => { if (!(e instanceof HTMLElement)) return false; if (e.getAttribute('role') === 'dialog' || e.tagName === 'DIALOG') return true;
     const p = getComputedStyle(e).position; return p === 'fixed' || p === 'absolute'; };
-  const skip = e => SKIP_ID.test(e.id || '') || !!(e.closest && e.closest(SKIP_IN)) || e.dataset.moGhost === '1' || e.classList.contains('ntSoft') || !!(window.__ntFluid && window.__ntFluid.has(e));   /* app/fluid.js 在管進出的面板：這裡再做一次會在流回去之後又閃出一塊 */
+  const skip = e => SKIP_ID.test(e.id || '') || !!(e.closest && e.closest(SKIP_IN)) || e.dataset.moGhost === '1' || e.classList.contains('ntSoft') || !!(window.__ntFluid && (window.__ntFluid.has(e) || (window.__ntFluid.in && window.__ntFluid.in(e))));   /* app/fluid.js 在管進出的面板：這裡再做一次會在流回去之後又閃出一塊 */
   const area = e => { const r = e.getBoundingClientRect(); return r.width * r.height; };
   const bigScrim = e => { const r = e.getBoundingClientRect(); return r.width >= innerWidth * 0.9 && r.height >= innerHeight * 0.9; };
   /* 正在動（自己的 transition／animation，或我們剛幫它做的）就不另外加 */
@@ -20645,7 +20645,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
         put(t, 'transition', 'none'); put(t, 'background', b0[0]); put(t, 'box-shadow', b0[1]); put(t, 'isolation', 'isolate');   /* 還沒滑到：先維持沒選到的樣子 */
         t.append(s);
         const m = { s, end: () => { if (pills.get(t) !== m) return; pills.delete(t); s.remove(); const tr = keep.filter(q => q[1] === 'transition')[0]; keep.forEach(q => q !== tr && (q[2] ? q[0].style.setProperty(q[1], q[2], q[3]) : q[0].style.removeProperty(q[1]))); getComputedStyle(t).backgroundColor; tr[2] ? t.style.setProperty('transition', tr[2], tr[3]) : t.style.removeProperty('transition'); } };
-        pills.set(t, m); const f = play(s, [{ transform: `translate(${dx}px,${dy}px) scale(${a.width / w},${a.height / h})` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.3,.1,.2,1)' }); f.onfinish = f.oncancel = m.end;
+        pills.set(t, m); const f = play(s, [{ transform: `translate(${dx}px,${dy}px) scale(${a.width / w},${a.height / h})` }, { transform: 'none' }], (window.__ntFluid && window.__ntFluid.ease) || { duration: 300, easing: 'cubic-bezier(.3,.1,.2,1)' }); f.onfinish = f.oncancel = m.end;
       });
     };
     t.addEventListener('click', go, { once: true }); setTimeout(() => t.removeEventListener('click', go), 900); return true;
@@ -20658,6 +20658,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
   const H = document.documentElement, on = e => e.classList.contains('on');
   const MENU = { lnMenu: () => H.classList.contains('lnM'), lnPgM: () => H.classList.contains('lnO'), agMenu: () => document.body.classList.contains('agmenu'), nqMoreM: on, nqImgMenu: on, v5Pop: e => e.classList.contains('open'), settings: e => e.classList.contains('show'), clov: e => e.classList.contains('show'), ntAgentPanel: on }, open = {}, src = {}, watch = new WeakSet();
   function flowIn(m, id) {
+    const F = window.__ntFluid; if (m.__fl && m.__fl.end && F && F.busy(m)) { m.classList.remove('lnBye'); ['visibility', 'pointer-events', 'z-index'].forEach(k => m.style.removeProperty(k)); m.__fl = F.open(m) && { cancel: () => F.stop(m) }; return; }   /* 收到一半又打開：從現在的位置和速度走回去，不要先藏起來再重來 */
     m.__fl && m.__fl.end && m.__fl.end(); if (!m.offsetWidth) return; const s = at && performance.now() - at.n < 1200 && !m.contains(at.t) ? at.t : null; src[id] = s;
     if (window.__ntFluid && window.__ntFluid.open(m, { src: s })) m.__fl = { cancel: () => window.__ntFluid.stop(m) };
   }
@@ -20665,13 +20666,15 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     m.classList.add('lnBye');   /* lnBye＝正在收：先留著打開時的排版，收完才真的藏 */
     const v = { visibility: 'visible', 'pointer-events': 'none', 'z-index': id === 'settings' ? '60' : '' }; for (const k in v) v[k] && m.style.setProperty(k, v[k], 'important');
     const w = window.__ntFluid && window.__ntFluid.close(m, { src: src[id] }), o = m.__fl = {}; src[id] = null;
-    o.end = () => { if (m.__fl !== o) return; m.__fl = null; window.__ntFluid && window.__ntFluid.stop(m); m.style.setProperty('transition', 'none', 'important'); m.classList.remove('lnBye'); for (const k in v) m.style.removeProperty(k); requestAnimationFrame(() => requestAnimationFrame(() => m.style.removeProperty('transition'))); };
+    o.end = () => { if (m.__fl !== o) return; m.__fl = null; window.__ntFluid && window.__ntFluid.stop(m); m.style.setProperty('transition', 'none', 'important'); m.classList.remove('lnBye'); for (const k in v) m.style.removeProperty(k); requestAnimationFrame(() => requestAnimationFrame(() => { if (!window.__ntFluid || !window.__ntFluid.busy(m)) m.style.removeProperty('transition'); })); };
     w ? w.finished.then(o.end) : o.end();
   }
   function check() { for (const id in MENU) { const m = document.getElementById(id); if (!m) continue; if (!watch.has(m)) { watch.add(m); mo.observe(m, { attributes: true, attributeFilter: ['class'] }); } const o = MENU[id](m); if (o === !!open[id]) continue; open[id] = o; if (o) requestAnimationFrame(() => open[id] && flowIn(m, id)); else flowOut(m, id); } }
   const mo = new MutationObserver(check); const eye = () => { mo.observe(H, { attributes: true, attributeFilter: ['class'] }); mo.observe(document.body, { attributes: true, attributeFilter: ['class'] }); }; document.body ? eye() : addEventListener('DOMContentLoaded', eye);
   const menus = () => addEventListener('click', () => requestAnimationFrame(check), { once: true, capture: true });
 
+  /* 選單收起時會往鍵縮回去，光圈是固定在畫面上的，不先收掉會在原地留下一條灰的 */
+  window.__ntRipOff = el => rips.forEach(n => { if (n.__t && el.contains(n.__t) && !n.__off) n.__off = n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 70, fill: 'forwards' }); });
   const RIP = 100; let rips = [], ri = 0;
   let at = null;
   addEventListener('pointerdown', e => {
@@ -20683,7 +20686,7 @@ setInterval(()=>{try{if(S.on)place();}catch(e){}if(S.on&&Date.now()-S.t>40*60000
     const sl = slide(t); menus();
     if (t.tagName !== 'SELECT') try { ic = press(t, r, cs, e); } catch (x) {}
     if (rips.length < 2) { const n = document.createElement('div'), b = document.createElement('div'); n.style.cssText = FIX + 'overflow:hidden;contain:strict'; b.style.cssText = `position:absolute;left:0;top:0;border-radius:50%;width:${RIP}px;height:${RIP}px;opacity:0`; n.append(b); document.body.appendChild(n); rips.push(n); }
-    const rip = rips[ri++ % rips.length], k = Math.min(3.4, Math.max(.48, Math.hypot(r.width, r.height) * 1.3 / RIP)), tr = `translate(${e.clientX - r.left - RIP / 2}px,${e.clientY - r.top - RIP / 2}px) scale(`, dot1 = rip.firstChild, op = sl ? .08 : .22;   /* 有底會滑過來的分頁，光圈很淡就好，不然填滿按鍵又像第二塊底 */
+    const rip = rips[ri++ % rips.length], k = Math.min(3.4, Math.max(.48, Math.hypot(r.width, r.height) * 1.3 / RIP)), tr = `translate(${e.clientX - r.left - RIP / 2}px,${e.clientY - r.top - RIP / 2}px) scale(`, dot1 = (rip.__t = t, rip.__off && rip.__off.cancel(), rip.__off = null, rip.firstChild), op = sl ? .08 : .22;   /* 有底會滑過來的分頁，光圈很淡就好，不然填滿按鍵又像第二塊底 */
     /* 光圈只在這顆鍵裡面：外面包一層和鍵一樣大、一樣圓角的框 */
     Object.assign(rip.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: /^0(px|%)?$/.test(rad) ? '12px' : rad }); dot1.style.background = c;
     rip.__a && rip.__a.cancel(); rip.__a = play(dot1, [{ transform: tr + k * .15 + ')', opacity: op }, { transform: tr + k + ')', opacity: 0 }], { duration: 480, easing: EZ });
