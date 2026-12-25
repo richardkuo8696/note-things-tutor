@@ -2,7 +2,7 @@ import UIKit
 import WebKit
 
 /// iPad 外殼：一個 WKWebView 開正式版 app.html（學習、筆記、並排都在同一頁裡切換）。
-final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler, UIDocumentPickerDelegate {
+final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler, UIDocumentPickerDelegate, UIPencilInteractionDelegate {
     private var web: WKWebView!
     private var printWeb: WKWebView?
     private var printName = ""
@@ -21,8 +21,10 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
         conf.mediaTypesRequiringUserActionForPlayback = []          // 老師的聲音不用先點畫面
         conf.defaultWebpagePreferences.preferredContentMode = .mobile   // 不然 iPad 會自稱 Mac，網頁的平板省效能設定不會開
         conf.applicationNameForUserAgent = "NotesApp/1 NoteThings/2 NoteThingsIOS/1"
-        let js = try! String(contentsOf: Bundle.main.url(forResource: "shell", withExtension: "js")!, encoding: .utf8)
-        conf.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        for name in ["shell", "pencil"] {
+            let js = try! String(contentsOf: Bundle.main.url(forResource: name, withExtension: "js")!, encoding: .utf8)
+            conf.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        }
         conf.userContentController.add(self, name: "shell")
 
         web = WKWebView(frame: .zero, configuration: conf)
@@ -43,6 +45,9 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
             web.trailingAnchor.constraint(equalTo: safe.trailingAnchor),
             web.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)   // 鍵盤出來時整頁讓開；沒鍵盤＝安全範圍底部
         ])
+        let pencil = UIPencilInteraction()
+        pencil.delegate = self
+        view.addInteraction(pencil)
         paintEdge()
         web.load(URLRequest(url: WebFiles.home))
         #if DEBUG
@@ -115,6 +120,37 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
             p.printFormatter = w.viewPrintFormatter()
             p.present(from: CGRect(x: self.view.bounds.midX, y: self.view.bounds.midY, width: 1, height: 1), in: self.view, animated: true) { _, _, _ in self.printWeb = nil }
         }
+    }
+
+    // MARK: Apple Pencil 點兩下、擠壓（怎麼反應由 pencil.js 決定）
+
+    func pencilInteractionDidTap(_ i: UIPencilInteraction) {   // iPadOS 17.5 以前
+        if #available(iOS 17.5, *) { return }
+        pencil("tap", UIPencilInteraction.preferredTapAction, nil)
+    }
+
+    @available(iOS 17.5, *)
+    func pencilInteraction(_ i: UIPencilInteraction, didReceiveTap tap: UIPencilInteraction.Tap) {
+        pencil("tap", UIPencilInteraction.preferredTapAction, tap.hoverPose?.location)
+    }
+
+    @available(iOS 17.5, *)
+    func pencilInteraction(_ i: UIPencilInteraction, didReceiveSqueeze squeeze: UIPencilInteraction.Squeeze) {
+        if squeeze.phase == .began { pencil("squeeze", UIPencilInteraction.preferredSqueezeAction, squeeze.hoverPose?.location) }
+    }
+
+    private func pencil(_ gesture: String, _ pref: UIPencilPreferredAction, _ at: CGPoint?) {
+        var name = "ignore"
+        switch pref {
+        case .switchEraser: name = "switchEraser"
+        case .switchPrevious: name = "switchPrevious"
+        case .showColorPalette: name = "showColorPalette"
+        case .showInkAttributes: name = "showInkAttributes"
+        default: if #available(iOS 17.5, *), pref == .showContextualPalette { name = "showContextualPalette" }
+        }
+        var d: [String: Any] = ["g": gesture, "d": ["pref": name]]
+        if let p = at.map({ view.convert($0, to: web) }) { d["d"] = ["pref": name, "x": p.x, "y": p.y] as [String: Any] }
+        web.callAsyncJavaScript("window.__ntPencil && window.__ntPencil(g, d)", arguments: d, in: nil, in: .page)
     }
 
     // MARK: 網頁導覽與權限

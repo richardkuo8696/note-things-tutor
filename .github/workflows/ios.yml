@@ -29,18 +29,37 @@ jobs:
           mkdir -p ios/build/ipa/Payload
           cp -r ios/build/device/Build/Products/Release-iphoneos/NoteThings.app ios/build/ipa/Payload/
           cd ios/build/ipa && zip -qr ../NoteThings-unsigned.ipa Payload && ls -lh ..
-      - name: Test on iPad simulator
+      - name: Test on iPad simulators
         run: |
           set -o pipefail
-          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; c=[(k,x) for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPad')]; p=[x for k,x in c if 'iPad Pro 11' in x['name']] or [x for k,x in c]; print(p[-1]['udid'], file=sys.stdout); print(p[-1]['name'], file=sys.stderr)")
-          xcrun simctl boot "$ID" || true
-          xcrun simctl bootstatus "$ID" -b
-          xcodebuild -project ios/NoteThings.xcodeproj -scheme NoteThings -destination "id=$ID" -derivedDataPath ios/build/sim test 2>&1 \
-            | grep -E "PROBE|error:|Test Case|\*\* |failed|warning: unre" 
+          X="xcodebuild -project ios/NoteThings.xcodeproj -scheme NoteThings -derivedDataPath ios/build/sim"
+          $X -destination 'generic/platform=iOS Simulator' build-for-testing 2>&1 | grep -E "error:|\*\* " 
+          # 各種大小各挑一台：Pro 11 全部測，其他只測 Pencil 與版面
+          xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          c=[x for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPad')]
+          for key in ('iPad Pro 11','iPad mini','iPad (A','iPad Air 11','iPad Pro 13'):
+              m=[x for x in c if x['name'].startswith(key)]
+              if m: print(m[-1]['udid'], m[-1]['name'])
+              else: print('沒有這款模擬器：'+key, file=sys.stderr)
+          " | tee /tmp/devices.txt
+          test -s /tmp/devices.txt
+          BAD=0; ONLY=""
+          while read -r ID NAME <&3; do
+            echo "== $NAME"
+            xcrun simctl boot "$ID" || true
+            xcrun simctl bootstatus "$ID" -b > /dev/null
+            $X -destination "id=$ID" $ONLY test-without-building 2>&1 | grep -E "PROBE|error:|Test Case.*(passed|failed)|\*\* " || BAD=1
+            xcrun simctl shutdown "$ID" || true
+            ONLY="-only-testing:NoteThingsUITests/SmokeTests/test4Pencil -only-testing:NoteThingsUITests/SmokeTests/test5Split -only-testing:NoteThingsUITests/SmokeTests/test6NotesPortrait"
+          done 3< /tmp/devices.txt
+          exit $BAD
       - name: Upload build and screenshots
         if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           shopt -s nullglob
+          for f in /tmp/nt-shots/*/*; do mv "$f" "/tmp/nt-shots/$(basename "$(dirname "$f")")_$(basename "$f")"; done
           F=(ios/build/NoteThings-unsigned.ipa /tmp/nt-shots/*.png /tmp/nt-shots/*.json)
           gh release create "ipad-build-${{ github.run_number }}" "${F[@]}" --target "${{ github.sha }}" --title "Note Things iPad 建置 ${{ github.run_number }}（未簽章）" --notes "未簽章，不能直接安裝。附 iPad 模擬器截圖。" --prerelease

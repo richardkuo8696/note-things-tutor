@@ -1,8 +1,10 @@
 import XCTest
 
-/// 雲端 Mac 上的檢查：App 開得起來、網頁功能在 WKWebView 裡可用、各畫面截圖（存到 NT_OUT，預設 /tmp/nt-shots）。
+/// 雲端 Mac 上的檢查：App 開得起來、網頁功能在 WKWebView 裡可用、各畫面截圖（存到 /tmp/nt-shots）。
 final class SmokeTests: XCTestCase {
-    let out = "/tmp/nt-shots"
+    /// 每台模擬器各放一個資料夾，例如 /tmp/nt-shots/iPad-mini-A17-Pro
+    let out = "/tmp/nt-shots/" + (ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] ?? "iPad")
+        .components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }.joined(separator: "-")
 
     override func setUp() {
         continueAfterFailure = true
@@ -51,6 +53,7 @@ final class SmokeTests: XCTestCase {
         XCTAssertEqual(r["ls"] as? Bool, true)
         XCTAssertEqual(r["idb"] as? Bool, true, "筆記資料庫不能用")
         XCTAssertEqual(r["wasm"] as? String, "200 application/wasm")
+        XCTAssertEqual(r["server"] as? String, "HTTP 401", "連不上伺服器，會不能登入（沒登入時應該回 401）")
     }
 
     func test2Notes() throws {
@@ -65,5 +68,36 @@ final class SmokeTests: XCTestCase {
 
     func test3Portrait() throws {
         _ = try run("learn-portrait", .portrait, js: "return JSON.stringify({ size: innerWidth + 'x' + innerHeight });")
+    }
+
+    /// 模擬器沒有真的 Apple Pencil：用網頁事件假裝一支沒有壓力的筆寫一劃，再用外殼的入口打開工具盤。
+    func test4Pencil() throws {
+        let r = try run("pencil-landscape", .landscapeLeft, js: """
+        window.__v5Bridge(window).go('notes');
+        await new Promise(r => setTimeout(r, 12000));
+        const N = document.getElementById('fN').contentWindow, P = N.PointerEvent.prototype, o = { size: innerWidth + 'x' + innerHeight };
+        o.coalesced = 'getCoalescedEvents' in P; o.predicted = 'getPredictedEvents' in P; o.altitude = 'altitudeAngle' in P;
+        const x = N.innerWidth / 2, y = N.innerHeight / 2, c = N.document.elementFromPoint(x, y); c.setPointerCapture = () => {};
+        const f = (t, i, b) => c.dispatchEvent(new N.PointerEvent(t, { bubbles: true, cancelable: true, pointerType: 'pen', pointerId: 7, isPrimary: true, clientX: x + i * 8, clientY: y + Math.sin(i / 2) * 12, pressure: 0, buttons: b }));
+        f('pointerdown', 0, 1); for (let i = 1; i < 20; i++) { f('pointermove', i, 1); await new Promise(r => setTimeout(r, 12)); } f('pointerup', 20, 0);
+        await new Promise(r => setTimeout(r, 300));
+        const s = N.__hnqEditor().doc.pages.flatMap(p => p.strokes).pop(); o.points = s ? s.points.length : 0; o.p = s ? s.points[Math.floor(s.points.length / 2)].p : null;
+        window.__ntPencil('tap', { pref: 'switchEraser' }); o.tap = N.__hnqUI.get().tool; window.__ntPencil('tap', { pref: 'switchEraser' });
+        window.__ntPencil('squeeze', { pref: 'showContextualPalette', x: innerWidth / 2, y: innerHeight / 2 }); await new Promise(r => setTimeout(r, 900));
+        const q = N.document.getElementById('ntPcl'), b = q && q.getBoundingClientRect(); o.palette = !!b && b.width > 300 && b.left >= 0 && b.right <= N.innerWidth;
+        return JSON.stringify(o);
+        """)
+        XCTAssertGreaterThan(r["points"] as? Int ?? 0, 5, "筆寫不出筆跡")
+        XCTAssertEqual(r["p"] as? Double ?? 0, 0.5, accuracy: 0.01, "沒有壓力的筆應該用固定粗細")
+        XCTAssertEqual(r["tap"] as? String, "eraser")
+        XCTAssertEqual(r["palette"] as? Bool, true, "工具盤沒有完整顯示")
+    }
+
+    func test5Split() throws {
+        _ = try run("split-landscape", .landscapeLeft, js: "window.__v5Bridge(window).go('split'); await new Promise(r => setTimeout(r, 12000)); return JSON.stringify({ size: innerWidth + 'x' + innerHeight });")
+    }
+
+    func test6NotesPortrait() throws {
+        _ = try run("notes-portrait", .portrait, js: "window.__v5Bridge(window).go('notes'); await new Promise(r => setTimeout(r, 12000)); return JSON.stringify({ size: innerWidth + 'x' + innerHeight });")
     }
 }

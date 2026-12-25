@@ -1,0 +1,163 @@
+/* Apple Pencil（只有 iPad 版會載入這支，由外殼注入；Android、S Pen、網頁版完全不受影響）。
+   寫字本身沿用筆記原本的引擎（壓力、預測筆跡、停住變橡皮擦、懸停的筆尖圈），這裡只補 Apple Pencil 特有的事：
+   1. 沒有壓力感應的筆（Apple Pencil USB-C）WebKit 會一直回報壓力 0，筆跡會細到看不見 → 改用固定的中間值。
+      有壓力的筆：Apple 的壓力 1/4 左右就是一般力道，直接用會太細 → 套一條曲線，手感可在設定選。
+   2. 點兩下（第二代、Pro）、擠壓（Pro）：外殼收到系統手勢後呼叫最上層的 __ntPencil(手勢, 資料)，轉給筆記頁。
+   3. 沒有這些手勢的筆：手指在紙上點兩下打開同一個工具盤；可另外開「斜著寫變螢光筆」。
+   設定（localStorage）：nt_pcl_tap、nt_pcl_squeeze = auto|eraser|prev|wheel|undo|ai|off；nt_pcl_tilt = 1；nt_pcl_feel = light|mid|firm */
+(function () {
+  if (window.__ntPencilOn) return; window.__ntPencilOn = 1;
+  var get = function (k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
+  var put = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
+
+  /* ── 1 壓力 ── */
+  var D = window.PointerEvent && Object.getOwnPropertyDescriptor(PointerEvent.prototype, 'pressure');
+  var contact = false, kind = get('nt_pcl_p', ''), lo = 1, hi = 0, n = 0, feel = 0;
+  var FEEL = { light: .45, mid: .6, firm: .85 };
+  var readFeel = function () { feel = FEEL[get('nt_pcl_feel', 'mid')] || .6; }; readFeel();
+  var raw = function (e) { return D ? D.get.call(e) : e.pressure; };
+  var see = function (e) { var p = raw(e); n++; if (p < lo) lo = p; if (p > hi) hi = p; if (kind !== '1' && hi - lo > .02) { kind = '1'; put('nt_pcl_p', '1'); } };
+  if (D && D.get) Object.defineProperty(PointerEvent.prototype, 'pressure', { configurable: true, enumerable: D.enumerable, get: function () {
+    var p = D.get.call(this);
+    if (this.pointerType !== 'pen' || !contact) return p;
+    if (kind === '0' || (kind !== '1' && !p)) return .5;
+    return Math.min(1, Math.pow(p, feel));
+  } });
+  addEventListener('pointerdown', function (e) { if (e.pointerType !== 'pen') return; contact = true; lo = 1; hi = 0; n = 0; see(e); }, true);
+  addEventListener('pointermove', function (e) { if (contact && e.pointerType === 'pen') see(e); }, { capture: true, passive: true });
+  var lift = function (e) { if (e.pointerType !== 'pen') return; contact = false; if (n >= 8 && hi - lo <= .005 && kind !== '0') { kind = '0'; put('nt_pcl_p', '0'); } };
+  addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
+
+  /* ── 2 外殼 → 最上層 → 筆記頁（座標換成筆記頁自己的）── */
+  if (window === top) {
+    window.__ntPencil = function (g, d) {
+      var f = document.getElementById('fN'), w = f && f.contentWindow; if (!w || !w.__ntPencilIn) return;
+      var r = f.getBoundingClientRect(); if (r.width < 50 || !f.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return;
+      d = d || {}; w.__ntPencilIn(g, { pref: d.pref, x: d.x == null ? null : d.x - r.left, y: d.y == null ? null : d.y - r.top });
+    };
+    return;
+  }
+
+  /* ── 筆記頁 ── */
+  var UI = null, SET = null, swapped = null, prevTool = 'eraser', last = 'pen', hov = null, penT = -1e9, el = null, asked = false;
+  var act = function (a) { window.__nqAct && window.__nqAct(a); };
+  var tool = function (t) { UI.set(function (s) { return Object.assign({}, s, { tool: t }, t === 'pen' || t === 'highlighter' ? { lastInkTool: t } : {}); }); };
+  var toast = function (t) { UI.set(function (s) { return Object.assign({}, s, { toast: { id: 'pcl' + Date.now(), text: t } }); }); };
+  var NAME = { pen: '筆', highlighter: '螢光筆', eraser: '橡皮擦', shape: '形狀', lasso: '套索', ai: 'AI 筆' };
+
+  function run(a, d) {
+    if (a === 'eraser') act('toggleEraser');
+    else if (a === 'undo') act('undo');
+    else if (a === 'prev') { tool(prevTool); toast(NAME[last] || ''); }
+    else if (a === 'ai') { tool(last === 'ai' ? UI.get().lastInkTool : 'ai'); toast(NAME[last]); }
+    else if (a === 'wheel') el ? close() : open(d.x, d.y);
+  }
+  /* 「跟 iPad 設定」：設定 → Apple Pencil 選的動作 */
+  var SYS = { switchEraser: 'eraser', switchPrevious: 'prev', showColorPalette: 'wheel', showInkAttributes: 'wheel', showContextualPalette: 'wheel' };
+  window.__ntPencilIn = function (g, d) {
+    if (!UI || contact) return;
+    var a = get(g === 'squeeze' ? 'nt_pcl_squeeze' : 'nt_pcl_tap', 'auto');
+    if (a === 'auto') a = SYS[d.pref] || 'off';
+    if (d.x == null && hov && performance.now() - hov.t < 1500) { d.x = hov.x; d.y = hov.y; }
+    if (a !== 'off') run(a, d);
+  };
+
+  /* ── 3 斜著寫、手指點兩下 ── */
+  var altitude = function (e) {
+    if (typeof e.altitudeAngle === 'number') return e.altitudeAngle;
+    var a = Math.tan((e.tiltX || 0) * Math.PI / 180), b = Math.tan((e.tiltY || 0) * Math.PI / 180); return Math.atan2(1, Math.hypot(a, b));
+  };
+  var onPaper = function (e) { return e.target && e.target.tagName === 'CANVAS'; };
+  var fingers = new Map(), tap0 = null;
+  addEventListener('pointerdown', function (e) {
+    if (el && !el.contains(e.target)) { close(); if (onPaper(e)) { e.stopPropagation(); e.preventDefault(); } return; }
+    if (e.pointerType === 'pen') {
+      penT = performance.now(); fingers.clear(); tap0 = null;
+      if (UI && onPaper(e) && get('nt_pcl_tilt', '') === '1' && UI.get().tool === 'pen' && altitude(e) < .52) { swapped = 'pen'; tool('highlighter'); }
+      return;
+    }
+    if (e.pointerType !== 'touch' || !onPaper(e)) return;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now(), ok: fingers.size === 0 && Math.max(e.width || 0, e.height || 0) <= 60 });
+    if (fingers.size > 1) { fingers.forEach(function (f) { f.ok = false; }); tap0 = null; }
+  }, true);
+  addEventListener('pointermove', function (e) {
+    if (e.pointerType === 'pen') { penT = performance.now(); if (!contact) hov = { x: e.clientX, y: e.clientY, t: penT }; return; }
+    var f = fingers.get(e.pointerId); if (f && Math.hypot(e.clientX - f.x, e.clientY - f.y) > 12) f.ok = false;
+  }, { capture: true, passive: true });
+  addEventListener('pointerup', function (e) {
+    var now = performance.now();
+    if (e.pointerType === 'pen') { penT = now; if (swapped) { var b = swapped; swapped = null; setTimeout(function () { tool(b); }, 0); } hint(); return; }
+    var f = fingers.get(e.pointerId); fingers.delete(e.pointerId);
+    if (!f || !f.ok || now - f.t > 250 || now - penT < 700 || !UI) { tap0 = null; return; }   /* 剛寫完字的手掌、手指不算 */
+    if (tap0 && now - tap0.t < 350 && Math.hypot(tap0.x - f.x, tap0.y - f.y) < 40) { tap0 = null; open(f.x, f.y); } else tap0 = { x: f.x, y: f.y, t: now };
+  }, true);
+  addEventListener('pointercancel', function (e) { fingers.delete(e.pointerId); tap0 = null; if (e.pointerType === 'pen' && swapped) { tool(swapped); swapped = null; } }, true);
+  var hint = function () { if (asked || !UI || get('nt_pcl_hint', '')) return; asked = true; put('nt_pcl_hint', '1'); setTimeout(function () { toast('手指在紙上點兩下，打開筆的工具盤'); }, 900); };
+
+  /* ── 工具盤 ── */
+  var S = function (d) { return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
+  var IC = {
+    pen: '<path d="M4 20l1.2-4.6L16.4 4.2a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14.5 6.1l3.4 3.4"/>',
+    highlighter: '<path d="M9 14l-2.5 2.5L8 18l2.5-2.5M9 14l7.5-9 3.5 3.5-9 7.5z"/><path d="M4 21h9"/>',
+    eraser: '<path d="M8.5 19l-4-4a2 2 0 0 1 0-2.8l7.7-7.7a2 2 0 0 1 2.8 0l4 4a2 2 0 0 1 0 2.8L11.5 19z"/><path d="M8.5 8.5l6.5 6.5M8.5 19H20"/>',
+    lasso: '<ellipse cx="12" cy="10" rx="8" ry="5.5" stroke-dasharray="3 2.6"/><path d="M7 14.5c-1.6 1-1.8 3.2 0 3.6 1.5.3 1.6 1.7.6 2.9"/>',
+    ai: '<path d="M11 4c.5 4.2 2.8 6.5 7 7-4.2.5-6.5 2.8-7 7-.5-4.2-2.8-6.5-7-7 4.2-.5 6.5-2.8 7-7z"/><path d="M19 3v4M21 5h-4"/>',
+    undo: '<path d="M8 5L4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-3"/>',
+    set: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
+  };
+  var css = '#ntPcl{position:fixed;z-index:2147483500;box-sizing:border-box;width:min(364px,calc(100vw - 16px));padding:8px;border-radius:26px;background:var(--gdG,light-dark(#fff,#26262a));color:var(--gdInk,light-dark(#1d1d1f,#f1ece2));box-shadow:var(--gdGs,0 14px 40px -12px rgba(0,0,0,.45),0 0 0 .75px rgba(127,127,127,.3));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);font:500 14px/1.4 "Noto Sans TC","PingFang TC",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}' +
+    '#ntPcl .r{display:flex;justify-content:space-between}#ntPcl .r+.r{margin-top:4px}#ntPcl button{all:unset;box-sizing:border-box;display:grid;place-items:center;height:48px;flex:1;border-radius:20px;cursor:pointer}' +
+    '#ntPcl button:active{scale:.92}#ntPcl button.on{background:var(--gdM,light-dark(#1d1d1f,#f1ece2));color:var(--gdOn,light-dark(#fff,#1d1d1f))}' +
+    '#ntPcl .c i{width:22px;height:22px;border-radius:50%;box-shadow:0 0 0 1px rgba(127,127,127,.45)}#ntPcl .c.h i{height:12px;border-radius:4px}#ntPcl .c.on{background:none;box-shadow:inset 0 0 0 2px var(--gdLn,#a87b29)}' +
+    '#ntPcl .o{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 8px}#ntPcl .o span{flex:1}#ntPcl select{font:16px system-ui;color:inherit;background:transparent;border:0;min-height:44px;max-width:190px;text-align:right}#ntPcl option{color:#1d1d1f}#ntPcl input{width:24px;height:24px;accent-color:#a87b29}#ntPcl p{margin:4px 8px 6px;font-size:12.5px;font-weight:400;opacity:.75;text-wrap:pretty}' +
+    'canvas{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}';
+  function close() { if (el) { el.remove(); el = null; } }
+  function place(x, y) { var w = el.offsetWidth, h = el.offsetHeight, m = 8;
+    if (x == null) { x = innerWidth / 2; y = innerHeight / 2; }
+    var top = y - h - 28; if (top < m) top = Math.min(y + 28, innerHeight - h - m);
+    el.style.left = Math.max(m, Math.min(innerWidth - w - m, x - w / 2)) + 'px'; el.style.top = Math.max(m, top) + 'px'; }
+  function open(x, y) {
+    close(); el = document.createElement('div'); el.id = 'ntPcl'; el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', '筆的工具盤');
+    var cur = UI.get().tool, st = SET.get(), b = function (k, name, ic) { return '<button type="button" data-t="' + k + '" aria-label="' + name + '"' + (cur === k ? ' class="on" aria-pressed="true"' : '') + '>' + S(IC[ic || k]) + '</button>'; };
+    var dot = function (p, h) { var on = h ? cur === 'highlighter' && st.activeHighlighterId === p.id : cur === 'pen' && st.activePenId === p.id, c = /^#[0-9a-f]{3,8}$/i.test(p.style.color) ? p.style.color : '#888';
+      var d = document.createElement('button'); d.type = 'button'; d.className = 'c' + (h ? ' h' : '') + (on ? ' on' : ''); d.setAttribute('aria-label', p.name); d.innerHTML = '<i style="background:' + c + '"></i>';
+      d.onclick = function () { SET.set(function (s) { var o = Object.assign({}, s); o[h ? 'activeHighlighterId' : 'activePenId'] = p.id; return o; }); tool(h ? 'highlighter' : 'pen'); close(); }; return d; };
+    el.innerHTML = '<div class="r">' + b('pen', '筆') + b('highlighter', '螢光筆') + b('eraser', '橡皮擦') + b('lasso', '套索') + b('ai', 'AI 筆') + b('undo', '復原') + b('set', 'Apple Pencil 設定') + '</div><div class="r"></div>';
+    var row = el.lastChild; st.pens.slice(0, 5).forEach(function (p) { row.appendChild(dot(p)); }); st.highlighters.slice(0, 3).forEach(function (p) { row.appendChild(dot(p, 1)); });
+    el.addEventListener('click', function (e) { var t = e.target.closest('[data-t]'); if (!t) return; t = t.dataset.t;
+      if (t === 'undo') return act('undo'); if (t === 'set') return settings(x, y); tool(t); close(); });
+    document.body.appendChild(el); place(x, y);
+  }
+  function settings(x, y) {
+    if (!el) { el = document.createElement('div'); el.id = 'ntPcl'; document.body.appendChild(el); }
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Apple Pencil 設定');
+    var A = [['auto', '跟 iPad 的設定'], ['eraser', '切換橡皮擦'], ['prev', '上一個工具'], ['wheel', '打開工具盤'], ['undo', '復原'], ['ai', 'AI 筆'], ['off', '不做事']];
+    var sel = function (k, d, list) { var v = get(k, d); return '<select data-k="' + k + '">' + list.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === v ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; };
+    el.innerHTML = '<label class="o"><span>點筆身兩下</span>' + sel('nt_pcl_tap', 'auto', A) + '</label><label class="o"><span>擠壓筆身</span>' + sel('nt_pcl_squeeze', 'auto', A) + '</label><p>點兩下要第二代或 Pro，擠壓要 Pro。其他的筆，用手指在紙上點兩下打開工具盤。</p>' +
+      '<label class="o"><span>斜著寫變螢光筆</span><input type="checkbox" data-k="nt_pcl_tilt"' + (get('nt_pcl_tilt', '') === '1' ? ' checked' : '') + '></label>' +
+      '<label class="o"><span>壓力手感</span>' + sel('nt_pcl_feel', 'mid', [['light', '輕輕寫就粗'], ['mid', '一般'], ['firm', '用力才粗']]) + '</label><p>USB-C 款沒有壓力感應，粗細固定。</p>';
+    el.onchange = function (e) { var t = e.target; if (!t.dataset.k) return; put(t.dataset.k, t.type === 'checkbox' ? (t.checked ? '1' : '0') : t.value); readFeel(); };
+    place(x, y);
+  }
+  /* 筆記設定裡的「S Pen 側鍵」在 iPad 上沒有用，換成 Apple Pencil 的入口；「用 Chrome 安裝」也用不到 */
+  function hideTo(h) { var e = h; do { e.style.display = 'none'; e = e.nextElementSibling; } while (e && e.tagName !== 'H3'); }   /* 藏掉一個小標和它底下的內容 */
+  function rename() {
+    var w = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT, null), n;
+    while ((n = w.nextNode())) if (n.nodeValue.indexOf('S Pen 側鍵') >= 0 && !n.parentElement.closest('script,style,#nqpSet')) n.nodeValue = n.nodeValue.replace('S Pen 側鍵', 'Apple Pencil');
+  }
+  function fixSettings() {
+    setTimeout(rename, 100); setTimeout(rename, 750); setTimeout(rename, 1400);
+    var s = document.getElementById('nqpSpH'); if (!s || s.dataset.pcl) return; s.dataset.pcl = '1';
+    var h = s.parentNode.querySelectorAll('h3'), t = null; h.forEach(function (x) { if (/S Pen/.test(x.textContent)) t = x; else if (x.textContent === '安裝') hideTo(x); }); if (!t) return;
+    hideTo(t); t.style.display = ''; t.textContent = 'Apple Pencil';
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = '點兩下、擠壓、手感'; b.onclick = function () { close(); settings(); }; t.after(b); }
+
+  var tries = 0, boot = function () {
+    if (!window.__hnqUI || !window.__hnqSet || !document.body) { if (++tries < 240) setTimeout(boot, 250); return; }   /* 學習頁沒有這兩個，一分鐘後就停 */
+    UI = window.__hnqUI; SET = window.__hnqSet; last = UI.get().tool;
+    UI.subscribe(function () { var t = UI.get().tool; if (t !== last) { prevTool = last; last = t; } });
+    var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    addEventListener('click', fixSettings, true);
+  };
+  boot();
+})();
