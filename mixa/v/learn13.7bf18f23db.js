@@ -654,8 +654,7 @@
   function fly(old) {
     const bar = $('inkBar'); bar && bar.getAnimations().forEach(a => { if (a.id === 'lnFly') a.cancel(); });   /* 還在飛的先停，不然會把飛到一半的位置算成終點 */
     const p = plus(); if (!old || !bar || !p || phone()) return; const r = bar.getBoundingClientRect(), dx = old.left + old.width / 2 - p.left - p.width / 2, dy = old.top + old.height / 2 - p.top - p.height / 2; if (Math.hypot(dx, dy) < 3) return;
-    const k = [{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], big = r.height > p.height * 1.6; if (big) { k[0].clipPath = `inset(${p.top - r.top}px ${r.right - p.right}px ${r.bottom - p.bottom}px ${p.left - r.left}px round 22px)`; k.splice(1, 0, { translate: '0 0', clipPath: k[0].clipPath, offset: .68, easing: EZ }); k[2].clipPath = 'inset(-30px -30px -30px -30px round 40px)'; }
-    const a = run(bar, k, { duration: big ? 720 : 560 }); if (a) a.id = 'lnFly';
+    const big = r.height > p.height * 1.6, a = run(bar, big ? [{ opacity: 0, translate: '14px 0' }, { opacity: 1, translate: '0 0' }] : [{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: big ? 320 : 420 }); if (a) a.id = 'lnFly';
   }
 
   /* ---------- 開始／結束 ---------- */
@@ -676,18 +675,15 @@
   const later = ms => { clearTimeout(tm); tm = setTimeout(sync, ms); };
   addEventListener('click', e => { const v = e.target.closest && e.target.closest('#vbtn'); if (!v || quiet()) return; const n = performance.now(); if (want()) { bye = n + 700; hold = 0; later(720); } else { bye = 0; hold = n + 900; later(920); } sync(); }, true);
 
-  /* ---------- 切打字／切回語音（平板）：打字鍵滑到中間接住語音鍵的位置，再從那裡展開成輸入列；切回來反過來 ---------- */
-  const mid = (e, x) => { const r = box(e); return r ? x - r.left - r.width / 2 : 0; }, cap = p => `inset(0 ${Math.max(0, (p.offsetWidth - 90) / 2)}px round 30px)`, open = 'inset(-40px -40px -40px -40px round 40px)';
+  /* ---------- 切打字／切回語音（平板）：原本的淡掉、新的淡進來，位置只移一點點 ---------- */
   const inBar = () => [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth);
   let away = []; const back = () => { away.forEach(a => a && a.cancel()); away = []; };
-  const gather = () => { const v = box($('vbtn')); if (!v || phone()) return; const x = v.left + v.width / 2; back(); away = [run($('mxKb'), [{}, { translate: mid($('mxKb'), x) + 'px 0', scale: 1.15 }], { duration: 230, fill: 'forwards' }), box($('mxMicP')) && run($('mxMicP'), [{}, { translate: mid($('mxMicP'), x) * .8 + 'px 0', scale: .5, opacity: 0 }], { duration: 230, fill: 'forwards' })]; setTimeout(back, 900); };
-  /* 晚一拍才放，蓋過原本 0.19 秒就淡光的退場：收成小圓以前都看得見，中間不會空一塊 */
-  const shut = () => setTimeout(() => { const p = inBar(); if (!p || phone()) return; back(); away = [run(p, [{ clipPath: open, opacity: 1, scale: 1, translate: '0 0' }, { clipPath: cap(p), opacity: 1, scale: 1, translate: '0 0' }], { duration: 230, fill: 'forwards' })]; setTimeout(back, 900); }, 0);
+  const leave = L => { back(); away = L.filter(box).map(e => run(e, [{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 8px' }], { duration: 200, easing: 'ease-in-out', fill: 'forwards' })); setTimeout(back, 900); };
+  const gather = () => { if (!phone()) leave([$('mxKb'), $('mxMicP')]); }, shut = () => setTimeout(() => { const p = inBar(); if (p && !phone()) leave([p]); }, 0);   /* 晚一拍才放，蓋過它原本的退場 */
   addEventListener('click', e => { if (!e.target.closest) return; if (e.target.closest('#mxKb')) gather(); else if (e.target.closest('.mxVoice') && quiet()) shut(); }, true);
   let q0 = quiet();
   const mode = () => { const q = quiet(); if (q === q0) return; q0 = q; const old = plus(); back(); LN.tick(); if (phone()) return; run($('cvBar'), [{ opacity: 0, translate: q ? '0 -8px' : '0 8px' }, { opacity: 0, translate: q ? '0 -8px' : '0 8px', offset: .3 }, {}], { duration: 420 }); fly(old);
-    if (q) { const p = inBar(); p && run(p, [{ clipPath: cap(p) }, { clipPath: open }], { duration: 420 }); }
-    else { follow(); const v = $('vbtn'), o = v && v.offsetParent, x = o ? o.getBoundingClientRect().left + v.offsetLeft + v.offsetWidth / 2 : innerWidth / 2; [$('mxKb'), $('mxMicP')].filter(box).forEach(e => run(e, [{ translate: mid(e, x) * .8 + 'px 0', scale: .6, opacity: 0 }, { opacity: 1, offset: .4 }, {}], { duration: 380 })); } };
+    const up = [{ opacity: 0, translate: '0 8px' }, { opacity: 1, translate: '0 0' }]; if (q) run(inBar(), up, { duration: 280 }); else { follow(); [$('mxKb'), $('mxMicP')].filter(box).forEach(e => run(e, up, { duration: 280 })); } };
 
   /* 暫停收音：圖示換掉時整顆鍵輕輕彈一下，顏色一起過渡 */
   let p0 = B.classList.contains('mxMicPaused');

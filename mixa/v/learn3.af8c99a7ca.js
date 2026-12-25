@@ -59,7 +59,7 @@
       const d = D(); if (!d || !d.ok || !d.ok()) throw err('雲端硬碟功能還沒設定好', { drive: 1 });
       if (d.inApp) throw err('App 裡不能登入 Google，請用瀏覽器開網頁版', { drive: 1, inApp: 1 });
       if (!d.on() && !d.live()) throw err('還沒連接 Google 雲端硬碟', { drive: 1 });
-      try { return await d.token(false); } catch (e) { throw err('Google 雲端硬碟授權過期，按「連接」再登入一次', { drive: 1 }); } }
+      try { const t = await d.token(false); if (d.ensure && d.on()) await d.ensure(); return t; } catch (e) { if (navigator.onLine === false || e instanceof TypeError || /^雲端硬碟錯誤/.test(e.message)) throw err('網路連不上'); throw err('Google 雲端硬碟授權過期，按「連接」再登入一次', { drive: 1 }); } }
     async function call(url, o) {
       const t = await tok(), r = await fetch(url, Object.assign({}, o, { headers: Object.assign({ Authorization: 'Bearer ' + t }, (o && o.headers) || {}) }));
       if (r.status === 401) throw err('Google 雲端硬碟授權過期，按「連接」再登入一次', { drive: 1 });
@@ -67,7 +67,7 @@
       if (r.status === 403) { const j = await r.json().catch(() => ({})); const why = ((j.error || {}).errors || [{}])[0].reason || ''; throw err(/storageQuota/.test(why) ? '你的 Google 雲端硬碟空間滿了' : '雲端硬碟拒絕（' + (why || 403) + '）', { code: /storageQuota/.test(why) ? 'quota' : '' }); }
       if (!r.ok) throw err('雲端硬碟錯誤 ' + r.status);
       return r; }
-    const root = () => { const f = D() && D().folder(); if (!f) throw err('還沒選雲端硬碟資料夾', { drive: 1 }); if (dirsFor !== f) { dirsFor = f; try { dirs = JSON.parse(LSG('mixa_cloud_gdirs:' + f) || '{}'); } catch (e) { dirs = {}; } } return f; };
+    const root = () => { const f = D() && D().folder(); if (!f) throw err('還沒選雲端硬碟資料夾', { drive: 1 }); if (dirsFor !== f) { dirsFor = f; dirs = {}; } return f; };
     const qs = s => "'" + String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
     /* 雲端路徑 → 雲端硬碟裡給人看的資料夾 */
     const human = p => { const a = p.split('/'), n = a.pop(); if (a[0] === 'up') return { dir: ['檔案'].concat(a.slice(1)), name: n };
@@ -80,7 +80,7 @@
         const f = await (await call(API + '/files?q=' + encodeURIComponent('name=' + qs(sg) + ' and ' + qs(id) + ' in parents and mimeType=' + qs(FOLD) + ' and trashed=false') + '&fields=files(id)&spaces=drive')).json();
         let nid = f.files && f.files[0] && f.files[0].id;
         if (!nid) nid = (await (await call(API + '/files?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: sg, parents: [id], mimeType: FOLD }) })).json()).id;
-        dirs[key] = id = nid; LSS('mixa_cloud_gdirs:' + dirsFor, JSON.stringify(dirs));
+        dirs[key] = id = nid;   /* 只記在這次打開：存起來的話，使用者在雲端硬碟刪掉子資料夾後會一直傳到垃圾桶裡 */
       }
       return id; }
     const lid = p => { const m = /^study\/lessons\/([^/]+?)\.json$/.exec(p); return m && !/\.hl$/.test(m[1]) && m[1] !== 'pins' && m[1] !== 'deleted' ? m[1] : null; };
