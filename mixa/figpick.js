@@ -19,7 +19,7 @@
     '- want：先寫這個觀念的正式名稱，再用一句話說「看得到什麼關係或變化」，寫動作和因果，不要只寫主題。好：「定積分：長條越切越細，總面積越來越貼近曲線下面」「牛頓第二定律：往右推得越用力，箱子加速越快」。不好：「黎曼和」「牛頓第二定律」。要在圖上圈、點、描、指出哪裡，也寫在這裡。\n'+
     '- have：畫圖員只看得到你寫的，所以圖要用到的東西、名稱、數字、單位、函數、程式碼、推導的每一行式子都要寫在這裡；算出來的結果也要先算對再寫。例子用的數字由你決定並寫出來。式子用 LaTeX 或 x^2 這種寫法。畫圖員不會自己編數字。\n'+
     '- must：這格 say 會指到、學生要在圖上找得到的標籤，照圖上要寫的樣子列出來，例如 ["dt","2t dt","F = 5 N"]，最多 5 個。say 只能指圖上有的東西；say 說到的每個式子和算出來的結果都要列；圖上放不下的，程式會寫在圖旁邊。\n'+
-    '- 你看不到畫好的圖，所以 say 說到的每一個東西（每一邊、每支箭頭、每個符號、走到哪裡）都要寫進這格的 have，寫出名字；有路徑或圖形就寫出座標、方向和每一段的名字。程式會逐句核對畫好的圖，圖上沒有的那句會被改寫或拿掉，不會念出來。\n'+
+    '- 你看不到畫好的圖，所以 say 說到的每一個東西（每一邊、每支箭頭、每個符號、走到哪裡）都要寫進這格的 have，寫出名字；有路徑或圖形就寫出座標、方向和每一段的名字。程式會逐句核對畫好的圖，圖上沒有的那句會被改寫或拿掉，不會念出來。沿著路徑一段一段走時，一格只走一段。\n'+
     '- 話和圖要同一步：這格的 say 講到哪，see 就只到哪。還沒講到的下一步、總和、答案，不要寫進這格的 have；講到下一步就換下一格，用同一個 fig 名字接著加。ask 問的答案，圖上絕對不能先出現。\n'+
     '- 第 0 格的圖會比聲音晚約兩秒：第一句先回應他、或說等一下要看什麼，不要指圖上的東西；第二句才開始指。\n'+
     '- 只在圖要變的時候寫 see；這格只是接著講同一張圖，就不寫 see，圖會留著。真的要同時看兩張（例如情境和它的函數圖），see 寫成陣列，最多兩個。不再需要的圖寫 "clear":["名字"]。\n'+
@@ -96,8 +96,8 @@
   function figCalc(p){if(!p)return '';if(p.kind==='derive'&&Array.isArray(p.steps)){let pv=null,ps='';for(const s of p.steps){if(!s)continue;const e=eqBad(String(s.l||'')+(s.l?'=':'')+String(s.r||''));if(e)return e;const o=String(s.op||'=');const v=texVal(String(s.r||'').split('=').pop());if(!s.l&&o==='='&&v!=null&&pv!=null&&!near(v,pv))return ps+' = '+s.r;pv=v;ps=String(s.r||'');}}
     if(p.kind==='tex')for(const s of [].concat(p.src||[])){const e=eqBad(String(s));if(e)return e;}return '';}
   const FASY=/^(kin|map|chem|music|graph|circuit|svg)$/;   /* 這幾種要等別的程式庫，不先試畫 */
-  async function figDraw(p){try{const W=fr&&fr.contentWindow,B=W&&W.SB;if(!B||!B._render)return '';if(B.R&&!B.R[p.kind])return '沒有「'+p.kind+'」這種圖';if(FASY.test(p.kind))return '';const n0=B.issues.length;
-      const r=await Promise.race([(async()=>{const e=await B._render(JSON.parse(JSON.stringify(p))),n=e&&(e.node||e);if(!n||!n.nodeType)return '畫不出東西';const t=String(n.textContent||'').trim();try{Object.defineProperty(p,'_t',{value:t,configurable:true});Object.defineProperty(p,'_un',{value:B.issues.slice(n0).filter(x=>x&&x.kind==='unused').flatMap(x=>(String(x.msg||'').split('沒用到 ')[1]||'').split('、')).filter(k=>p[k]&&(typeof p[k]==='object'||/[^\x00-\x7f]/.test(String(p[k])))),configurable:true});}catch(e){}return /資料不夠|沒有資料/.test(t)?'資料不夠：'+t.slice(0,60):n.outerHTML.length<200?'畫不出東西':'';})().catch(e=>'欄位寫錯：'+String(e&&e.message||e).slice(0,60)),new Promise(r=>setTimeout(()=>r(''),900))]);B.issues.length=n0;return r;}catch(e){return '';}}
+  async function figDraw(p){try{const W=fr&&fr.contentWindow,B=W&&W.SB;if(!B||!B._render)return '';if(B.R&&!B.R[p.kind])return '沒有「'+p.kind+'」這種圖';if(FASY.test(p.kind))return '';const n0=B.issues.length;if(B.dropped)B.dropped.length=0;
+      const r=await Promise.race([(async()=>{const e=await B._render(JSON.parse(JSON.stringify(p))),n=e&&(e.node||e);if(!n||!n.nodeType)return '畫不出東西';const t=String(n.textContent||'').trim();try{Object.defineProperty(p,'_t',{value:t,configurable:true});Object.defineProperty(p,'_un',{value:[...new Set((B.dropped||[]).map(x=>x.field))].filter(k=>p[k]&&(typeof p[k]==='object'||/[^\x00-\x7f]/.test(String(p[k])))),configurable:true});}catch(e){}return /資料不夠|沒有資料/.test(t)?'資料不夠：'+t.slice(0,60):n.outerHTML.length<200?'畫不出東西':'';})().catch(e=>'欄位寫錯：'+String(e&&e.message||e).slice(0,60)),new Promise(r=>setTimeout(()=>r(''),900))]);B.issues.length=n0;return r;}catch(e){return '';}}
   /* ── 圖和老師說的對不對得上（12/25）──
      根因：以前只查數字有沒有來源，沒查「寫了的字有沒有真的畫出來」「老師說到的標籤圖上有沒有」「直的線是不是真的直」。引擎不認得的欄位會默默丟掉，字就不見了。 */
   const SUP={'²':'2','³':'3','¹':'1','⁰':'0','₀':'0','₁':'1','₂':'2','₃':'3','′':"'",'’':"'",'−':'-','×':'*','·':'*','⋅':'*','＝':'=','（':'(','）':')','，':','},GRK={theta:'θ',alpha:'α',beta:'β',gamma:'γ',phi:'φ',varphi:'φ',omega:'ω',pi:'π',mu:'μ',lambda:'λ',sigma:'σ',rho:'ρ',epsilon:'ε',varepsilon:'ε',Delta:'Δ',delta:'δ',tau:'τ',int:'∫',Sigma:'Σ',sum:'∑',Omega:'Ω',Phi:'Φ',infty:'∞',partial:'∂',nabla:'∇',times:'*',cdot:'*'};
@@ -150,16 +150,19 @@
   /* 說法 → 式子：放在圖旁邊用。「P 等於負 y」→「P = −y」 */
   const cnFig=x=>/分之/.test(x)?x.split('分之').reverse().map(cnV).join('/'):String(cnV(x)??x);
   /* 一句裡每個小句各寫一行；「得到零」沒有主詞，就用前面說到的那一邊或那個符號 */
-  function mathOf(t){let sb='';const o=[];String(t).replace(/[。！？!?；;]/g,'').split(/，|,/).forEach(x=>{const q=math1(x);if(q&&/=|≈/.test(q)){if(/^[=≈]/.test(q)){if(sb)o.push(sb+' '+q);}else o.push(q);}const m=x.match(SIDE);if(m)sb=m[0];else if(/^\s*[A-Za-zα-ω]/.test(q)&&q)sb=q.split(/[=≈]/)[0].trim();});return o;}
-  function math1(t){let c=String(t);c=c.replace(/^(所以|那麼|這時候?|因此|結果|於是|這次取?|先|再|這裡|也就是|接著|然後|而|就|最後|四段相加)+/,'');
-    c=c.replace(/([零一二兩三四五六七八九十百千]+)分之([零一二兩三四五六七八九十百千]+)/g,(m)=>cnFig(m)).replace(/(?<=等於|得到|就是|答案是|是|為|負|加|減|乘|除以|\s)[零一二兩三四五六七八九十百千]+(點[零一二三四五六七八九]+)?(?![個條步種直樣般定圈小整次段塊張格支])/g,cnFig).replace(/\s*(就等於|等於|答案是|就是|得到|(?:是|為)(?=\s*[−負\d]))\s*/g,' = ').replace(/\s*約 = /g,' ≈ ').replace(/\s*(加上?)\s*/g,' + ').replace(/\s*(減掉?|減去)\s*/g,' − ').replace(/\s*(乘上?|乘以)\s*/g,' × ').replace(/\s*除以\s*/g,' ÷ ').replace(/負\s*/g,'−').replace(/\s*的?平方/g,'²').replace(/\s*的?三次方/g,'³').replace(/\bdelta\s*/gi,'Δ').replace(/\bd ([xytrsθ])\b/g,'d$1');for(const g in GRK)if(g.length>2&&/[α-ω]/.test(GRK[g]))c=c.replace(new RegExp('\\b'+g+'\\b','gi'),GRK[g]);return c.trim().slice(0,26);}
+  function mathOf(t,b0){let sb=b0||'',sd=!!b0;const o=[];String(t).replace(/[。！？!?；;]/g,'').split(/，|,/).forEach(x=>{const m=x.match(SIDE);if(m){sb=m[0];sd=1;}const q=math1(x).replace(/^(這一?段|這條邊|兩邊合起來)(?= [=≈])/,()=>sd?'':'$1').trim();if(!sd&&/^[A-Za-zα-ω]/.test(q)&&!/^[=≈]/.test(q))sb=q.split(/[=≈]/)[0].trim();if(q&&/=|≈/.test(q)){if(/^[=≈]/.test(q)){if(sb)o.push(sb+' '+q);}else o.push(q);}});return o;}
+  const UNZ={毫安:'mA',毫安培:'mA',安培:'A',伏特:'V',伏:'V',牛頓:'N',焦耳:'J',瓦特:'W',瓦:'W',歐姆:'Ω',公尺:'m',公斤:'kg',公分:'cm',秒:'s',毫秒:'ms'};
+  /* 「P = −1」「右邊 = 1」這種一個名字配一個值的，整條都要看得到：只看到別處有 1 不算 */
+  const PAIR=/^([A-Za-zα-ωΔ][A-Za-zα-ω']{0,2}|.?.?[上下左右底斜鄰對]邊|.{1,3}量) = (−?[\d.]+)/;
+  function math1(t){let c=String(t);c=c.replace(/^(所以|那麼|這時候?|因此|結果|於是|這次取?|先|再|結果|可是|這裡|也就是|接著|然後|而|就|最後|四段相加)+/,'');
+    c=c.replace(/([零一二兩三四五六七八九十百千]+)分之([零一二兩三四五六七八九十百千]+)/g,(m)=>cnFig(m)).replace(/(?<=等於|得到|就是|答案是|是|為|負|正|加|減|乘|除以|\s)[零一二兩三四五六七八九十百千]+(點[零一二三四五六七八九]+)?(?![個條步種直樣般定圈小整次段塊張格支])/g,cnFig).replace(/\s*(就等於|等於|答案是|就是|得到|(?:固定)?(?:是|為)(?=\s*[−負正\d]))\s*/g,' = ').replace(/\s*約 = /g,' ≈ ').replace(/\s*(加上?)\s*/g,' + ').replace(/\s*(減掉?|減去)\s*/g,' − ').replace(/\s*(乘上?|乘以)\s*/g,' × ').replace(/\s*除以\s*/g,' ÷ ').replace(/負\s*(?=[\dA-Za-zα-ω(])/g,'−').replace(/正(?=\d)/g,'').replace(/^(.{0,3}邊)的\s*(?=[A-Za-z])/,'').replace(/(\d)\s*(毫安培?|安培|伏特?|牛頓|焦耳|瓦特?|歐姆|公尺|公斤|公分|秒|毫秒)/g,(m,n,u)=>n+' '+UNZ[u]).replace(/\s*的?平方/g,'²').replace(/\s*的?三次方/g,'³').replace(/\bdelta\s*/gi,'Δ').replace(/\bd ([xytrsθ])\b/g,'d$1');for(const g in GRK)if(g.length>2&&/[α-ω]/.test(GRK[g]))c=c.replace(new RegExp('\\b'+g+'\\b','gi'),GRK[g]);return c.trim().slice(0,26);}
   /* 畫面上看得到的字：fig＝圖裡的（不含純文字面板），all＝全部 */
   /* 沒有畫過的樣本時只取內容值，不能整塊轉成文字：欄位名（points、from…）裡的字母會被當成畫面上有 */
   const valOf=v=>typeof v==='string'||typeof v==='number'?String(v):Array.isArray(v)?v.map(valOf).join(' ; '):v&&typeof v==='object'?Object.entries(v).map(([k,x])=>/^(kind|id|color|icon|dir|type|arrow|from|to|on)$/.test(k)?'':(/^[A-Z]'?$|[^\x00-\x7f]/.test(k)?k+' ':'')+valOf(x)).join(' ; '):'';
   function seenOf(show,on,side){const G=p=>(p._t!=null?p._t:valOf(p))+' '+(p.cap||'')+' '+(p.title||''),by={};Object.entries(Object.assign({},on,show)).forEach(([id,p])=>{if(p&&p.kind)by[id]={t:G(p),txt:TXTK.test(p.kind)};});const raw=Object.values(by).map(x=>x.t).concat(side||[]).join(' ; ');
     return {by,fig:visN(Object.values(by).filter(x=>!x.txt).map(x=>x.t).join(' ')),any:Object.values(by).some(x=>!x.txt),all:visN(raw),n:numSet(raw)};}
   /* 核對一格：回傳 hard（圖形缺了，要重畫）、side（字或結果缺了，寫在旁邊）、foc（每句亮哪裡） */
-  function seeChk(S1,at,show,on){const side=[],hard=[],foc=[];const nA=at===null;at=at&&typeof at==='object'?at:{};let W=seenOf(show,on);
+  function seeChk(S1,at,show,on){const side=[],hard=[],foc=[];const nA=at===null;at=at&&typeof at==='object'?at:{};let W=seenOf(show,on),b0='';
     S1.forEach((t,i)=>{const v=String(at[i+1]==null?'':at[i+1]).trim(),need=[],sd=sidesOf(t).filter(x=>!W.fig.includes(x)),spc=SPC.test(t)&&!EQS.test(t);let hit='';
       const m=v.match(/^(f\d+t?)\s*[:：]\s*(.+)$/);if(m&&W.by[m[1]]&&inTxt(m[2],visN(W.by[m[1]].t)))hit=m[1]+':'+m[2];
       if(sd.length)need.push('說到「'+sd.join('、')+'」，圖上沒有');
@@ -169,9 +172,9 @@
       if(need.length)hard.push({i,why:need.join('；')});
       if(/^\+/.test(v)&&v.length>1&&!inTxt(v.slice(1),W.all))side.push(v.slice(1).trim().slice(0,30));else if(m&&!hit&&!spc&&[...visN(m[2])].some(c=>visN(t).includes(c)))side.push(m[2].slice(0,24));
       const V1=visN(W.all+' '+side.join(' ')),N1=side.length?numSet(side.join(' ; ')):null,ms=symOf(t).filter(x=>!V1.includes(visN(x))),mr=resOf(t).filter(x=>!resIn(x,V1,W.n)&&!(N1&&resIn(x,V1,N1)));
-      if(ms.length||mr.length){const Q=mathOf(t).filter(q=>ms.some(x=>visN(q).includes(visN(x)))||mr.some(x=>resIn(x,'',numSet(q))));Q.forEach(q=>side.push(q));const V2=visN(Q.join(' ')),N2=numSet(Q.join(' ; ')),l=ms.filter(x=>!V2.includes(visN(x))).concat(mr.filter(x=>!resIn(x,'',N2)&&!/^[零一]$/.test(x)).map(cnFig));if(l.length)side.push(l.join('、'));}
+      const MT=mathOf(t,b0);{const k=t.match(SIDE);if(k)b0=k[k.length-1];else if(/加起來|相加|合起來|總/.test(t))b0='';}const miss1=q=>{const p=q.match(PAIR);return p&&!V1.includes(visN(p[0]))&&!(/量$/.test(p[1])&&V1.includes(visN(p[1]))&&V1.includes('='+visN(p[2])));};if(ms.length||mr.length||MT.some(miss1)){const Q=MT.filter(q=>miss1(q)||ms.some(x=>visN(q).includes(visN(x)))||mr.some(x=>resIn(x,'',numSet(q))));Q.forEach(q=>side.push(q));const V2=visN(Q.join(' ')),N2=numSet(Q.join(' ; ')),l=ms.filter(x=>!V2.includes(visN(x))).concat(mr.filter(x=>!resIn(x,'',N2)&&!/^[零一]$/.test(x)).map(cnFig));if(l.length)side.push(l.join('、'));}
       if(hit)foc.push([i,hit]);else if(side.length&&/^\+/.test(v))foc.push([i,'+'+v.slice(1).trim().slice(0,30)]);});
-    return {hard,side:[...new Set(side)],foc};}
+    return {hard,side:side.filter((x,i)=>!side.some((y,j)=>j!==i&&(visN(y)===visN(x)?j<i:/[=≈]/.test(y)&&visN(y).startsWith(visN(x)+'=')))),foc};}
   window.__mixSee=(say,at,show,on)=>seeChk(sentOf(say),at,show,on||{});
   const unusedOf=show=>Object.entries(show||{}).flatMap(([id,p])=>(p&&p._un||[]).map(k=>p.kind+' 沒有「'+k+'」這個欄位，你寫在裡面的東西沒有畫出來'));
   /* 圖補不出來的句子：請 Haiku 照畫面上有的改寫；改不成就不念 */
@@ -180,7 +183,7 @@
     hard.forEach(h=>{const q=String(o[h.i+1]||'').trim(),src=numSet(S1.join('')),ok=q&&!SPC.test(q)&&!(q.match(SIDE)||[]).some(x=>!W.all.includes(x))&&!symOf(q).some(x=>!W.all.includes(visN(x)))&&!resOf(q).some(x=>!resIn(x,W.all,W.n)&&!resIn(x,'',src));out[h.i]=ok?(/[。！？!?；;]$/.test(q)?q:q+'。'):'';});return out;}
   /* 老師要指、圖上沒有的式子：寫在圖旁邊，講到哪一步就多一行；換新圖就跟著收掉 */
   function figSide(base,S,F,on,miss){const s=S[S.length-1],h=F[s.fig];if(!h)return;const id=s.id+'t',old=s.old&&on[id]&&Array.isArray(on[id].src)?on[id].src:[],nw=miss.filter(w=>!old.some(x=>visN(x)===visN(w)));
-    if(nw.length){const L=old.concat(nw).slice(-5);on[id]=base.show[id]={kind:'text',src:L};tlog('挑圖','圖上沒有位置寫的，放在旁邊：'+nw.join('、').slice(0,60));}
+    if(nw.length){/* 同一個名字換了新的值（P = 0 → P = −1）：舊的拿掉，不要兩個並排 */const lh=x=>(String(x).match(PAIR)||[])[1],nl=nw.map(lh).filter(Boolean),L=old.filter(x=>!nl.includes(lh(x))).concat(nw.filter((x,i)=>!lh(x)||nl.lastIndexOf(lh(x))===nw.slice(0,i+1).filter(lh).length-1)).slice(-6);on[id]=base.show[id]={kind:'text',src:L};tlog('挑圖','圖上沒有位置寫的，放在旁邊：'+nw.join('、').slice(0,60));}
     else if(old.length)base.show[id]=on[id];
     /* 換成別張圖：前一張旁邊的式子先收掉，畫面只留現在講的 */Object.keys(on).filter(k=>/^f\d+t$/.test(k)&&k!==id).forEach(k=>{delete on[k];base.hide=[].concat(base.hide||[],k);});return on[id]?id:'';}
   /* 給老師看的：畫面上實際畫了什麼（沒畫出來的欄位已經拿掉），不是他自己當初寫的要求 */
@@ -224,11 +227,12 @@
     const judge=(o,q)=>{const c=seeChk(S1,o.at,o.show,rest),un=unusedOf(o.show);return {o,c,un,miss:q.miss,sc:c.hard.length*10+un.length*3+c.side.length};};
     for(;n<2;n++){let t='';bad='';try{t=await figAsk(msgs,n?5000:6500);o=fix(figFull(t));why=o?await figChk(o,ids,N):'不是合法的 JSON';if(!why){const q=await figSoft(o,ids,S,on);if(q.miss.length)FGS.lack=(FGS.lack||0)+1;const g=judge(o,q);if(!best||g.sc<best.sc)best=g;
           /* 圖形缺了才重畫；缺的只是字或結果，寫在旁邊就好，不白等一次 */if(g.c.hard.length||g.un.length)bad=[...g.c.hard.map(h=>'第 '+(h.i+1)+' 句'+h.why),...g.un].join('；');}}catch(e){o=null;why=String(e&&e.message||e).slice(0,40);}
-      if(!why&&!bad)break;const w=why||bad;log('MIX A','挑圖沒過：'+w.slice(0,90));FGS.why.push(w.slice(0,60));if(FGS.why.length>30)FGS.why.shift();
+      if(!why&&!bad)break;const w=why||bad;log('MIX A','挑圖沒過：'+w.slice(0,90));FGS.why.push(w.slice(0,110));if(FGS.why.length>30)FGS.why.shift();
       msgs=t?[{role:'user',content:u+'\n\n【上一次畫的不能用】'+t.slice(0,1500)+'\n原因：'+w+'\n改正後重新輸出完整的 JSON；'+(bad?'老師說的每一邊、每條線、每支箭頭都要真的畫出來並寫上名字，這種圖沒有那個欄位就換 geo、scene 或 plot 自己畫。':'是圖選錯就換一種。')}]:msgs;}
     /* 換了圖反而少東西：畫面上原本那張說得清楚，就留著原本的 */
-    if(S.length===1&&S[0].old&&(!best||best.c.hard.length)){const p=JSON.parse(JSON.stringify(S[0].old)),sh={[S[0].id]:p};await figDraw(p);const g=judge({show:sh,at:best&&best.o.at||{}},{miss:[]});if(!best||g.c.hard.length<best.c.hard.length){best=g;tlog('挑圖','新的圖少了老師說的東西，留著原本那張');}}
-    if(best){why='';o=best.o;Object.values(o.show).forEach(p=>(p._un||[]).forEach(k=>delete p[k]));const hd=best.c.hard;let sd=best.c.side;
+    if(S.length===1&&S[0].old&&(!best||best.c.hard.length)){const p=JSON.parse(JSON.stringify(S[0].old)),sh={[S[0].id]:p};await figDraw(p);const g=judge({show:sh,at:best&&best.o.at||{}},{miss:[]});if(!best||g.c.hard.length<best.c.hard.length){best=g;FGS.fb++;tlog('挑圖','新的圖少了老師說的東西，留著原本那張');}}
+    if(best){why='';o=best.o;Object.values(o.show).forEach(p=>(p._un||[]).forEach(k=>delete p[k]));
+      /* 這格說到兩段以上：不要整格只亮其中一段（嘴上說下邊、亮的是右邊），改成念到哪句亮哪個名字 */if(sidesOf(S1.join('')).length>1)Object.values(o.show).forEach(p=>{if(p.path&&typeof p.path==='object')delete p.path.on;if(p.kind==='geo'||p.kind==='vector_field')delete p.on;});const hd=best.c.hard;let sd=best.c.side;
       if(hd.length){const L=await sayFix(S1,hd,o.show,rest,sd);Object.defineProperty(o,'_say',{value:L,configurable:true,enumerable:true});FGS.fix=(FGS.fix||0)+hd.length;tlog('話圖','畫面上沒有，這句不照念：'+hd.map(h=>'「'+S1[h.i].slice(0,16)+'」'+(L[h.i]?'改成「'+L[h.i].slice(0,20)+'」':'拿掉')).join('；'));}
       o._side=sd;o._foc=best.c.foc;o._miss=best.miss;}
     /* 12/25 12:20 那堂：31 次有 16 次重挑後還是少字。根因：line_integral、numline 這些圖根本沒有地方寫 dt、x²=2，重挑只是多等 1.2 秒。
