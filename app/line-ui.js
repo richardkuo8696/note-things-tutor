@@ -156,10 +156,10 @@
   #lnRt.on{display:flex;animation:lnRtI .45s .24s ease-out backwards}@keyframes lnRtI{from{opacity:0;translate:-10px 0}}   /* 等圖卡的標題先往下讓開才淡進來，不然兩行字疊在一起一瞬間 */
   #lnRt button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:7px;height:44px;margin:-7px 0;cursor:pointer;opacity:.5;transition:opacity .25s;min-width:0;flex:0 1 auto;-webkit-tap-highlight-color:transparent}
   #lnRt button:hover,#lnRt button.now{opacity:1}#lnRt button.now{font-weight:650;flex-shrink:0}
-  #lnRt button i{flex:none;width:9px;height:9px;border-radius:50%;box-sizing:border-box;border:2px solid currentColor;transition:all .4s}
-  #lnRt button.did i{background:currentColor}#lnRt button.now i{width:13px;height:13px;border-color:var(--ln);background:var(--ln)}
+  #lnRt button i{flex:none;width:9px;height:9px;border-radius:50%;box-sizing:border-box;border:1.5px solid currentColor;transition:all .4s}
+  #lnRt button.did i{background:currentColor}#lnRt button.now i{width:9px;height:9px;border-color:var(--ln);background:var(--ln)}
   #lnRt button s{text-decoration:none;overflow:hidden;text-overflow:ellipsis}
-  #lnRt u{flex:1 1 12px;min-width:8px;height:2px;border-radius:2px;background:currentColor;opacity:.16}#lnRt u.did{opacity:.7}
+  #lnRt u{flex:1 1 12px;min-width:8px;height:1px;background:currentColor;opacity:.2}#lnRt u.did{opacity:.7}
   body.v15m #lnRt button:not(.now) s{display:none}#lnRt.few button:not(.now) s{display:none}#lnRt.few button:not(.now){flex:none;padding:0 6px;margin-inline:-6px}
   body.v15m #lnRt button:not(.now),#lnRt.few button:not(.now){position:relative}body.v15m #lnRt button:not(.now)::after,#lnRt.few button:not(.now)::after{content:"";position:absolute;inset:0 -14px}   /* 只剩圓點時，手指按得到的範圍左右各多 14 */
     /* 每站只剩一兩個字時不如不寫：只留點，寫出現在這一站 */
@@ -221,7 +221,7 @@
   html.ln body.u2home :is(#lnHome,#lnCv){transition:opacity .28s ease}html.ln body.u2home.agmenu :is(#lnHome,#lnCv){opacity:.16}
   html.ln body.u2home:not(.v15m) :is(#cvBar,#mxMicP){opacity:0!important;visibility:hidden!important;pointer-events:none!important}
   html.lnMx body :is(#lnHome,#lnRt,#lnMo,#lnGoB,#triThink){--ink:#1d1d1f}html.lnMx.lnMxL body :is(#lnHome,#lnRt,#lnMo,#lnGoB,#triThink){--ink:#f5f5f7}html.lnMx body :is(#lnGoB,#triThink){--pane:var(--u2ink)}
-  #lnMo{all:unset;box-sizing:border-box;position:fixed;z-index:29;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 12px);right:16px;width:44px;height:44px;display:grid;place-items:center;border-radius:14px;color:var(--ink,#111);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .25s,scale .15s}
+  #lnMo{all:unset;box-sizing:border-box;position:fixed;z-index:29;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 12px);right:16px;width:44px;height:44px;display:grid;place-items:center;border-radius:22px;color:var(--ink,#111);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .25s,scale .15s}
   #lnMo:active{scale:.9}#lnMo:focus-visible{outline:2px solid var(--ln);outline-offset:-2px}html.lnS #lnMo{opacity:0;pointer-events:none}
   /* 上課中不想開口時：碰一下畫面，右上「⋯」旁邊就有這兩句 */
   #lnSay{position:fixed;z-index:28;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 12px);right:68px;display:flex;gap:8px;opacity:0;visibility:hidden;pointer-events:none;translate:0 -6px;transition:opacity .25s,right .32s cubic-bezier(.2,.8,.2,1),translate .35s cubic-bezier(.2,.8,.2,1),visibility 0s .3s}
@@ -274,7 +274,7 @@
     let past = []; try { const D = window.__mixResume._data() || {}; past = Object.keys(D).filter(n => !n.startsWith('__') && D[n] && Array.isArray(D[n].top) && D[n].t).map(n => ({ sub: n, t: D[n].t, name: D[n].top[D[n].top.length - 1] || n })); } catch (e) {}
     past.sort((a, b) => a.t - b.t); past = past.slice(-max).map(p => ({ label: p.name, note: p.name === p.sub ? when(p.t) : p.sub + '・' + when(p.t), go: () => { told('接著上：' + p.name); resume(p); }, rv: when(p.t) === '今天' ? null : () => { told('複習：' + p.name); review(p); }, day: when(p.t), q: [p.name, p.sub] })); const used = new Set(); [...past].reverse().forEach(p => { used.add(p.kind = kindFor(p.q[0], p.q[1], used)); });   /* 最近的先挑 */
     const need = past.length >= 2 ? 0 : Math.min(max, 3 + (max > 3 && !past.length ? 1 : 0)) - past.length;
-    return EX.slice(0, Math.max(0, need)).map(([label, kind]) => ({ label, note: '試試看', kind, go: () => { told(label); say('教我：' + label); } })).concat(past);
+    return EX.slice(0, Math.max(0, need)).map(([label, kind]) => ({ label, note: '', kind, go: () => { told(label); say('教我：' + label); } })).concat(past);
   }
   /* 點題目進來的：思考時標題寫點了哪一題 */
   let tap = null; const told = t => { tap = { t, at: Date.now() }; };
@@ -377,10 +377,10 @@
       if (PL.a) y += PL.y * PL.a * Math.exp(-Math.abs(x - PL.x) / 62) * (k ? .8 - k * .25 : 1); return y; }, Y = x => Yk(x, 0);
     const vis = H.classList.contains('lnZ') || (!ho && M === 0 && !lesson() && !B.classList.contains('live') && !H.classList.contains('lnGo')) ? 0 : 1; if (!vis && !busy) return;
     cx.strokeStyle = blend(hue); if (M > 0 && H.classList.contains('gd')) { const q = phone() ? LY + 24 : LY - 32, g = cx.createLinearGradient(0, q - Math.max(150, HH * .3), 0, q); g.addColorStop(0, blend(hue)); g.addColorStop(1, blend(mix(hue, 1, e))); cx.strokeStyle = g; }
-    cx.lineWidth = mix(2.5, 3.4, e); cx.globalAlpha = vis ? mix(H.classList.contains('lnS') || hue > .3 ? 1 : .85, 1, e) : 0;
+    cx.lineWidth = mix(2, 2.25, e); cx.globalAlpha = vis ? mix(H.classList.contains('lnS') || hue > .3 ? 1 : .85, 1, e) : 0;
     cx.beginPath();
     const near = hole + wide * 2.2, run = k => { cx.beginPath(); for (let x = -4; x <= W + 4; x += Math.abs(x - cen) < near && amp || PL.a && Math.abs(x - PL.x) < 260 ? k ? 8 : 5 : 24) x < 0 ? cx.moveTo(x, Yk(x, k)) : cx.lineTo(x, Yk(x, k)); };
-    if (M === 0) { /* 主線後面跟一條細線，安靜時疊成一條 */ if (vis && (amp > .02 || PL.a)) { const ga = cx.globalAlpha, w = cx.lineWidth, c = cx.strokeStyle; cx.strokeStyle = C.ln; cx.lineWidth = 1.4; cx.globalAlpha = ga * .5; run(1); cx.stroke(); cx.globalAlpha = ga; cx.lineWidth = w; cx.strokeStyle = c; } run(0); }
+    if (M === 0) { /* 主線後面跟一條細線，安靜時疊成一條 */ if (vis && (amp > .02 || PL.a)) { const ga = cx.globalAlpha, w = cx.lineWidth, c = cx.strokeStyle; cx.strokeStyle = C.ln; cx.lineWidth = 1.2; cx.globalAlpha = ga * .5; run(1); cx.stroke(); cx.globalAlpha = ga; cx.lineWidth = w; cx.strokeStyle = c; } run(0); }
     else { /* 開始上課：整條線順著自己被收進麥克風，聲音線同時從麥克風往兩邊長出來；結束時倒著放 */
       const n = Math.floor(dr * (N - 1)), a = Math.floor((1 - e) * n), o = half * clamp(1 - e * 1.25, 0, 1);
       for (let i = a; i <= n; i++) i > a ? cx.lineTo(Q[i * 2], Q[i * 2 + 1]) : cx.moveTo(Q[i * 2], Q[i * 2 + 1]);
@@ -388,15 +388,15 @@
     cx.stroke();
     if (M > 0 && !PO) dots.forEach(([x, y, r, i]) => { const v = drawn < 1 ? clamp((dr * N - spans[i][1]) / 60, 0, 1) : clamp((spans[i][0] - (1 - e) * N) / 60 + e, 0, 1); if (v <= 0) return; cx.fillStyle = C.ln; cx.beginPath(); cx.arc(x, y, r * v * (1 + .25 * (hotV[i] || 0)), 0, 7); cx.fill(); });
     if (M === 1) spans.forEach(([a, b], i) => { const w = hot === i ? 1 : 0; hotV[i] = mix(hotV[i] || 0, w, Math.min(1, dt / 110)); if (Math.abs(hotV[i] - w) > .01) busy = true; else hotV[i] = w; if (hotV[i] < .01) return;
-      cx.strokeStyle = C.ln; cx.lineWidth = 3.4 + 1.6 * hotV[i]; cx.beginPath(); const to = Math.min(b, Math.floor(mix(a, b, hotV[i]))); for (let j = a; j <= to; j++) j === a ? cx.moveTo(P[j * 2], P[j * 2 + 1]) : cx.lineTo(P[j * 2], P[j * 2 + 1]); cx.stroke(); });
+      cx.strokeStyle = C.ln; cx.lineWidth = 2.25 + 1.25 * hotV[i]; cx.beginPath(); const to = Math.min(b, Math.floor(mix(a, b, hotV[i]))); for (let j = a; j <= to; j++) j === a ? cx.moveTo(P[j * 2], P[j * 2 + 1]) : cx.lineTo(P[j * 2], P[j * 2 + 1]); cx.stroke(); });
     /* 老師在想：亮光從麥克風往線的兩端送，接到螢幕外框的光（glow.js） */
     if (M === 0 && (st === 'think' || st === 'conn') && vis) { const w = Math.min(90, half * .3), u = (now % 1700) / 1700, x = u * (half + w), al = Math.min(1, u * 6), g = cx.createLinearGradient(cen - half, 0, cen + half, 0), c = rgbOf(C.ln).join(',');
       const at = (o, v) => g.addColorStop(clamp(.5 + o / half / 2, 0, 1), `rgba(${c},${v * al})`), up = o => clamp(1 - (o - half) / w, 0, 1);   /* 走出線的盡頭就淡掉，交給外框 */
       at(-x - w, 0); at(-x, up(x)); if (x > w) { at(-x + w, 0); at(x - w, 0); } else at(0, 1 - x / w); at(x, up(x)); at(x + w, 0);
-      cx.globalAlpha = 1; cx.strokeStyle = g; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(cen - half, LY); cx.lineTo(cen + half, LY); cx.stroke(); busy = true; }
+      cx.globalAlpha = 1; cx.strokeStyle = g; cx.lineWidth = 2.75; cx.beginPath(); cx.moveTo(cen - half, LY); cx.lineTo(cen + half, LY); cx.stroke(); busy = true; }
     cx.globalAlpha = 1; if (now < beadT) busy = true; beads(now);
     /* 手指拉著的那一點和走過的路 */
-    if (M === 0 && PL.k > .01 && vis) { cx.strokeStyle = cx.fillStyle = C.ln; cx.lineWidth = 3.4; cx.globalAlpha = Math.min(1, PL.k * 1.6); cx.beginPath(); const a = Math.min(PL.x0, PL.x), b = Math.max(PL.x0, PL.x); for (let x = a; ; x = Math.min(b, x + 4)) { x === a ? cx.moveTo(x, Y(x)) : cx.lineTo(x, Y(x)); if (x >= b) break; } cx.stroke(); cx.globalAlpha = 1; cx.beginPath(); cx.arc(PL.x, Y(PL.x), 4 + 6 * PL.k, 0, 7); cx.fill(); if (!PL.on && !PL.go) { PL.k = Math.max(0, PL.k - dt / 200); } busy = true; }
+    if (M === 0 && PL.k > .01 && vis) { cx.strokeStyle = cx.fillStyle = C.ln; cx.lineWidth = 2.75; cx.globalAlpha = Math.min(1, PL.k * 1.6); cx.beginPath(); const a = Math.min(PL.x0, PL.x), b = Math.max(PL.x0, PL.x); for (let x = a; ; x = Math.min(b, x + 4)) { x === a ? cx.moveTo(x, Y(x)) : cx.lineTo(x, Y(x)); if (x >= b) break; } cx.stroke(); cx.globalAlpha = 1; cx.beginPath(); cx.arc(PL.x, Y(PL.x), 4 + 6 * PL.k, 0, 7); cx.fill(); if (!PL.on && !PL.go) { PL.k = Math.max(0, PL.k - dt / 200); } busy = true; }
     if (busy) kick();
   }
   /* 「串在線上」（12/25）：按鍵半透明時看得到線從裡面穿過去，像疊在線上。畫完線就把每顆按鍵那一塊從畫布上挖掉，

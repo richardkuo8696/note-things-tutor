@@ -29,7 +29,8 @@
     if (out.length > 1 && [...out[out.length - 1]].length === 1 && [...out[out.length - 2]].length >= 4) { const pv = [...out[out.length - 2]]; out[out.length - 1] = pv.pop() + out[out.length - 1]; out[out.length - 2] = pv.join(''); }
     return out.map(x => x.replace(/\u0001/g, ' ').trim()).filter(Boolean); };
   /* 舞台可用寬度（手機上舞台較窄）：面板太寬會被迫縮小到字級底線以下、改成鏡頭推近只看一部分，所以寬的圖先照舞台寬度排 */
-  const AW = () => { const st = document.getElementById('stage'); return Math.max(480, ((st && st.clientWidth) || 1280) - 100); };
+  /* 引擎要這張圖換個排法時（直的卡片：圖在上、式子在下）會指定寬度；_awq＝這張圖有看寬度，才值得換排法試試 */
+  const AW = () => { SB._awq = 1; if (SB._awf) return SB._awf; const st = document.getElementById('stage'); return Math.max(480, ((st && st.clientWidth) || 1280) - 100); };
   /* 數字容錯：模型常寫 "2pi"、"π/4"、"1/2"、"√2"、"4.7k"、"10 kΩ"、"220 μF"、"5 mA"；以前 parseFloat 只取開頭數字（"2pi"→2、"1/2"→1、"10k"→10）畫錯也不報。
      M 與結尾的 m 不當倍率（0.1 M 是莫耳濃度、5 m 是公尺） */
   const SIK = { k: 1e3, K: 1e3, M: 1e6, G: 1e9, m: 1e-3, u: 1e-6, μ: 1e-6, µ: 1e-6, n: 1e-9, p: 1e-12 };
@@ -535,7 +536,7 @@
   R.matrix = async p => {
     const rows = arr(p.rows || p.m).map(r => arr(r)), hl = p.hl || {}, hr = new Set(arr(hl.row).map(Number)), hc = new Set(arr(hl.col).map(Number)), hcell = new Set(arr(hl.cells || hl.cell).map(String)), env = { '(': 'pmatrix', '|': 'vmatrix', '{': 'Bmatrix', '': 'matrix' }[p.bracket != null ? String(p.bracket) : '['] || 'bmatrix';
     const body = rows.map((r, i) => r.map((v, j) => { const t = String(v); return hr.has(i) || hc.has(j) || hcell.has(i + ',' + j) ? `\\textcolor{#e0662b}{\\boldsymbol{${t}}}` : t; }).join(' & ')).join(' \\\\ ');
-    const d = document.createElement('div'); d.className = 'mtx'; d.dataset.k = 'mx'; d.innerHTML = K((p.name || p.label ? (p.name || p.label) + ' = ' : '') + `\\begin{${env}} ${body} \\end{${env}}` + (p.after ? ' ' + p.after : ''), { displayMode: true });
+    const d = document.createElement('div'); d.className = 'mtx'; d.dataset.k = 'mx'; d.dataset.eq = 1; d.innerHTML = K((p.name || p.label ? (p.name || p.label) + ' = ' : '') + `\\begin{${env}} ${body} \\end{${env}}` + (p.after ? ' ' + p.after : ''), { displayMode: true });
     if (p.note) { const n = document.createElement('div'); n.className = 'mtn'; n.textContent = p.note; d.appendChild(n); }
     return d;
   };
@@ -2863,8 +2864,9 @@
     return sv; };
   R.line = R.linechart = R.line_chart = R.trend = R.linegraph = async p => (!arr(p.curves).length && !p.fns && !p.f && drawLine(p)) || R.plot({ ...p, kind: 'plot' });
   { const pl0 = R.plot; if (pl0) R.plot = async p => { if (p && !arr(p.curves).length && !p.fns && !p.functions && !p.f && !p.expr && (p.series || p.values || p.data || (Array.isArray(p.points) && p.points.length > 2) || (p.labels && p.y))) { const q = drawLine(p); if (q) return q; } return pl0(p); }; }
-  /* 分組長條：同一組裡幾個系列並排（1990 對 2020、男對女） */
-  R.gbars = R.grouped_bars = R.groupedbars = R.grouped = R.bar_group = async p => { const D = lineOf({ ...p, labels: p.labels || p.groups || p.categories, values: p.values }); if (!D) return R.bars({ ...p, kind: 'bars' }); const { S, n, lab } = D, m = S.length, sv = el('svg', {}), H = 270, lim = AW() - 30, bw = Math.max(20, Math.min(62, (lim / n - 34) / m)), gw = Math.max(bw * m + (m - 1) * 5, Math.max(...lab.map(l => W(l, 21)))) , step = gw + 44, mx = Math.max(...S.flatMap(s => s.v.filter(isFinite)), 1e-9), unit = p.unit ? String(p.unit) : '';
+  /* 分組長條：同一組裡幾個系列並排（1990 對 2020、男對女）。排不成幾組就當普通長條畫（叫原本的 bars，不然兩邊會互相叫個沒完、整頁當掉） */
+  const b00 = R.bars;
+  R.gbars = R.grouped_bars = R.groupedbars = R.grouped = R.bar_group = async p => { const D = lineOf({ ...p, labels: p.labels || p.groups || p.categories, values: p.values }); if (!D) return b00({ ...p, kind: 'bars', series: undefined, items: p.items || p.series }); const { S, n, lab } = D, m = S.length, sv = el('svg', {}), H = 270, lim = AW() - 30, bw = Math.max(20, Math.min(62, (lim / n - 34) / m)), gw = Math.max(bw * m + (m - 1) * 5, Math.max(...lab.map(l => W(l, 21)))) , step = gw + 44, mx = Math.max(...S.flatMap(s => s.v.filter(isFinite)), 1e-9), unit = p.unit ? String(p.unit) : '';
     let lx = 0; S.forEach((s, j) => { const c = col(s.color, j), g = el('g', { 'data-k': 'gbl:' + (s.name || j) }, sv); el('rect', { x: lx, y: -62, width: 20, height: 20, rx: 6, fill: c }, g); txt(g, s.name || '', lx + 28, -51, { anchor: 'start', size: 20, weight: 700, base: 'central' }); lx += 28 + W(s.name || '', 20) + 30; });
     lab.forEach((l, i) => { const x0 = i * step + (gw - (bw * m + (m - 1) * 5)) / 2; S.forEach((s, j) => { const v = s.v[i]; if (!isFinite(v)) return; const c = col(s.color, j), h = Math.max(3, Math.max(0, v) / mx * H), x = x0 + j * (bw + 5), k = (s.name || j) + ':' + l; el('rect', { x, y: H - h, width: bw, height: h, rx: Math.min(9, bw / 4), fill: c, 'data-k': 'gb:' + k, 'data-grow': 'y' }, sv); const t = fmt(v) + (W(fmt(v) + unit, 18) <= bw + 6 ? unit : ''); txt(sv, t, x + bw / 2, H - h - 10, { size: 18, weight: 700, fill: c, k: 'gbv:' + k }); }); txt(sv, l, i * step + gw / 2, H + 32, { size: 21, weight: 600, k: 'gbx:' + l }); });
     el('line', { x1: -10, y1: H, x2: n * step - 34, y2: H, stroke: '#9a9aa3', 'stroke-width': 2 }, sv); return sv; };
