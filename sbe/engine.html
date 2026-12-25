@@ -12,6 +12,7 @@
 <script src="lib/netlistsvg.bundle.js"></script>
 <script src="lib/mermaid.min.js"></script>
 <style>
+/* 圖放大縮小時，瀏覽器每一格都會把字重新排一次（換格卡頓、耗電的主因）→ 用幾何模式，字跟著圖一起縮放（12/26） */ svg text{text-rendering:geometricPrecision}
 html,body{margin:0;overflow:hidden;background:#fff;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-family:"Noto Sans CJK TC","Noto Sans TC","PingFang TC",system-ui,sans-serif}
 #stage{position:relative;width:1280px;height:800px;overflow:hidden;background:#fff}
 #title{position:absolute;left:32px;top:18px;font-size:22px;font-weight:600;color:#111;letter-spacing:.5px}

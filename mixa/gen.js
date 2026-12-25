@@ -1433,7 +1433,7 @@
     const info = [['化學式', molFmt(M.nm) + (M.q ? molQ(M.q) : '')], ['價電子', M.tot + ' 個'], ['VSEPR', 'AX' + (M.T.length > 1 ? molFmt(M.T.length) : '') + (M.cl + M.odd ? 'E' + (M.cl + M.odd > 1 ? molFmt(M.cl + M.odd) : '') : '') + '（立體數 ' + M.sn + '）'], ['形狀', M.sh ? M.sh[0] : '—'], ['鍵角', M.ang && M.T.length > 1 ? (M.ang === 109.5 || molAng(M.nm, M.q) == null ? '' : '約 ') + (+M.ang.toFixed(1)) + '°' : '—'], ['混成', M.hyb || '—'], ['極性', M.q ? '—（離子）' : M.polar ? '極性分子' : '非極性分子']];
     if (p.note) info.push(['', p.note]);
     const ix = ph ? 30 : sx + R3 + 90, iy = ph ? sy + R3 + 70 : 34, lh = ph ? 34 : 45, cols = ph ? 2 : 1, z = ph ? 0 : 4;
-    info.forEach((r, i) => { const c = i % cols, rr = Math.floor(i / cols), x = ix + c * Math.min(300, (aw - 60) / 2), y = iy + rr * lh; if (r[0]) txt(sv, r[0], x, y, { anchor: 'start', size: 16 + z, fill: SUB, k: 'mi:' + i + 'a' }); txt(sv, r[1], x + (r[0] ? (ph ? 78 : 92) : 0), y, { anchor: 'start', size: (r[0] === '形狀' ? 21 : 19) + z, weight: r[0] === '形狀' || r[0] === '鍵角' ? 700 : 500, fill: r[0] === '形狀' ? '#2f6fd6' : r[0] === '鍵角' ? ACC : INK, k: 'mi:' + i }); });
+    info.forEach((r, i) => { const c = i % cols, rr = Math.floor(i / cols), x = ix + c * Math.max(264, Math.min(300, (aw - 60) / 2)), y = iy + rr * lh; if (r[0]) txt(sv, r[0], x, y, { anchor: 'start', size: 16 + z, fill: SUB, k: 'mi:' + i + 'a' }); txt(sv, r[1], x + (r[0] ? (ph ? 78 : 92) : 0), y, { anchor: 'start', size: (r[0] === '形狀' ? 21 : 19) + z, weight: r[0] === '形狀' || r[0] === '鍵角' ? 700 : 500, fill: r[0] === '形狀' ? '#2f6fd6' : r[0] === '鍵角' ? ACC : INK, k: 'mi:' + i }); });
     sv.dataset.minf = '16'; return sv; };
 
   /* ---------- sort：排序演算法動畫（泡沫、選擇、插入、合併、快速）。以前只能用 cells 畫幾列陣列，看不出「誰跟誰比、怎麼換」；
