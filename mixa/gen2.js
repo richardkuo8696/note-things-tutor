@@ -139,6 +139,7 @@
       else if (pivCols.length < nv) verdict = `軸元 ${pivCols.length} 個 < 未知數 ${nv} 個 → 無限多解（自由變數 ${vars.filter((_, j) => !pivCols.includes(j)).join('、')}）`;
       else if (mode === 'rref') verdict = '唯一解：' + pivCols.map((c, i) => `${vars[c]} = ${FA.s(M[i][nv])}`).join('，'); else verdict = `軸元 ${pivCols.length} 個 = 未知數個數 → 唯一解（往回代入）`; }
     else verdict = `rank = ${pivCols.length}` + (rows === cols ? (pivCols.length === rows ? '（可逆）' : '（不可逆，det = 0）') : '');
+    if (p.upto != null && Math.round(num(p.upto)) + 1 < steps.length) verdict = '';   /* 還沒做到最後一步：不先講答案 */
     /* 排版：每一步一個小矩陣，中間箭頭上寫列運算；最多 8 步，太多就只留最後 8 步 */
     let S = steps; const maxS = p.upto != null ? Math.max(1, Math.round(num(p.upto)) + 1) : 99; S = S.slice(0, maxS); const cL = Math.max(...S.map(s => Math.max(...s.M.flat().map(v => FA.s(v).length)))), keep = small && 2 * (cols * (cL * 10 + 12) + 30) + 44 > 530 ? 6 : 8; const cut = S.length > keep ? S.length - keep : 0; if (cut) S = [S[0]].concat(S.slice(cut + 1));
     const cw = cL * 10 + (small && S.length > 3 ? 12 : 22), ch = 34, mw = cols * cw + (aug ? 10 : 0) + 20, mh = rows * ch + 10;
@@ -1083,7 +1084,7 @@
     const sv = el('svg', {}), small = ph(), nm = s => { s = String(s || '').trim(); return EST[s] ? s : ZH[s] || ZH[s.replace(/片|棒|電極/g, '')] || null; };
     let A = nm(p.anode || p.a || 'Zn'), Cn = nm(p.cathode || p.c || 'Cu'); if (!A) A = 'Zn'; if (!Cn) Cn = 'Cu'; if (EST[A][0] > EST[Cn][0]) [A, Cn] = [Cn, A];
     const [Ea, za] = EST[A], [Ec, zc] = EST[Cn], gcd = (a, b) => b ? gcd(b, a % b) : a, n = za * zc / gcd(za, zc), E0 = Ec - Ea;
-    const ca = num(p.ca || p.cA || 1), cc = num(p.cc || p.cC || 1), Qr = Math.pow(ca, n / za) / Math.pow(cc, n / zc), Ecell = E0 - .0592 / n * Math.log10(Qr), dG = -n * 96485 * Ecell / 1000;
+    const ca = num(p.ca || p.cA || 1), cc = num(p.cc || p.cC || 1), Qr = Math.pow(ca, n / za) / Math.pow(cc, n / zc), TK = (t => (t > 150 ? t : t > -50 && t < 150 && t !== 0 ? t + 273.15 : 298.15))(num(p.T ?? p.temp ?? p.temperature ?? 298.15)), k10 = 8.314 * TK * Math.LN10 / 96485, Ecell = E0 - k10 / n * Math.log10(Qr), dG = -n * 96485 * Ecell / 1000;
     const ion = (m, z) => m + (z > 1 ? sup(z) : '') + '⁺';
     const bw = 130, bh = 130, b1 = 30, b2 = small ? 210 : 250, by = 120, g = el('g', { 'data-k': 'gv:b' }, sv);
     [[b1, A, ca, za, GRY], [b2, Cn, cc, zc, ORG]].forEach(([x, m, c, z, colr], i) => { el('path', { d: `M${x},${by} L${x},${by + bh} L${x + bw},${by + bh} L${x + bw},${by}`, fill: 'none', stroke: '#8a8a96', 'stroke-width': 3 }, g); el('rect', { x: x + 2, y: by + 30, width: bw - 4, height: bh - 32, fill: soft(i ? BLUE : TEAL, .2) }, g); el('rect', { x: x + bw / 2 - 12, y: by - 20, width: 24, height: bh - 10, fill: i ? '#c8763a' : '#9a9aa6', rx: 2 }, g); txt(g, `${m}（${EST[m][2]}）`, x + bw / 2, by + bh + 24, { size: 15, weight: 800 }); txt(g, `${ion(m, z)} ${f2(c)} M`, x + bw / 2, by + bh + 44, { size: 13, fill: SUB }); });
@@ -1094,7 +1095,7 @@
     T(sv, 'e⁻ →', xm + 30, wy - 12, { size: 14, weight: 800, fill: GOLD, anchor: 'start', k: 'gv:el', begin: 1 });
     const rx = small ? 20 : b2 + bw + 50, ry = small ? by + bh + 80 : 30;
     const rows = [['陽極', `${A} → ${ion(A, za)} + ${za}e⁻　E° = ${f2(Ea)} V`, INK, BLUE], ['陰極', `${ion(Cn, zc)} + ${zc}e⁻ → ${Cn}　E° = ${f2(Ec)} V`, INK, RED], ['E°cell = E°陰 − E°陽', `= ${f2(Ec)} − (${f2(Ea)}) = ${f2(E0)} V`, INK, GRN]];
-    if (ca !== 1 || cc !== 1) rows.push(['能斯特 E = E° − (0.0592/n) log Q', `n = ${n}，Q = ${f2(Qr)} → E = ${f2(Ecell)} V`, INK, GRN]);
+    if (ca !== 1 || cc !== 1) rows.push([Math.abs(TK - 298.15) < 1 ? '能斯特 E = E° − (0.0592/n) log Q' : `能斯特（${f2(TK)} K）E = E° − (${f2(k10, 4)}/n) log Q`, `n = ${n}，Q = ${f2(Qr)} → E = ${f2(Ecell)} V`, INK, GRN]);
     rows.push(['ΔG = −nFE', `= ${f2(dG)} kJ（< 0 自發）`]);
     let yy = rowsAt(sv, rows, rx, ry, { k: 'gv:r', gap: 30, size: 15, begin: 1.4, stack: true });
     yy = noteAt(sv, p.note || '比較活潑（E° 較低）的金屬當陽極被氧化；電子經導線從陽極流到陰極，鹽橋的離子補電荷平衡', rx, yy + 4, small ? 330 : 360, 'gv:n');
