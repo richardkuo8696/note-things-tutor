@@ -68,6 +68,9 @@ const OPS = [
   op('update_notebook', '改名或搬資料夾', false, '改筆記本名稱、搬到別的資料夾。', { notebook: NB, title: S('新名稱', { maxLength: 60 }), folder: S('資料夾名稱，沒有就建立；空字串＝未分類', { maxLength: 20 }) }, ['notebook']),
   op('update_folder', '建立或改名資料夾', false, '建立資料夾；有給 rename_to 就是把現有資料夾改名。', { name: S('資料夾名稱', { minLength: 1, maxLength: 20 }), rename_to: S('新名稱', { minLength: 1, maxLength: 20 }) }, ['name']),
   op('add_pages', '在筆記本加頁', false, '把新內容排版後加進現有的筆記本，不動原本的頁面和手寫。例如補充說明、加練習題。content 的寫法和 send_handout 一樣。', { notebook: NB, content: S('要加的內容', { minLength: 1, maxLength: MAX_CHARS }), after: { type: 'integer', minimum: 0, description: '加在第幾頁後面；不填＝最後面' } }, ['notebook', 'content']),
+  op('move_pages', '搬頁、複製頁、調順序', false, '逐頁搬移 PDF 講義或筆記的頁面，頁上的手寫、文字框、圖片一起跟著走。可以搬到另一本筆記（to_notebook，跨資料夾、跨「筆記／出題」都可以）、拆成一本新的（new_title）、或在同一本裡調順序（兩個都不填）。copy=true 是複製，原頁留著。不確定是哪一頁時先用 read_pages 看。搬完頁碼會變，要接著搬請用回覆裡的新頁碼。',
+    { notebook: S('來源筆記本編號（list_notebooks 給的 id）', { maxLength: 80 }), pages: PG('要搬的頁碼，從 1 開始；照你列的順序放', 100), to_notebook: S('目的筆記本編號；不填＝同一本', { maxLength: 80 }), new_title: S('要搬進新筆記本時，新筆記本的名稱', { minLength: 1, maxLength: 60 }), folder: S('新筆記本放哪個資料夾，沒有就建立；不填＝和來源同一個', { maxLength: 20 }),
+      after: { type: 'integer', minimum: 0, description: '放在目的筆記本第幾頁後面（用搬之前的頁碼），0＝最前面；不填＝最後面' }, copy: { type: 'boolean', description: 'true＝複製，不移除原頁' } }, ['notebook', 'pages']),
   op('remove_pages', '移除頁面', false, '從筆記本移除幾頁。移除的頁會另存成一本放進垃圾桶，30 天內可還原。使用者明確要求才用。', { notebook: NB, pages: PG('要移除的頁碼', 50) }, ['notebook', 'pages']),
   op('trash_notebook', '丟到垃圾桶', false, '把筆記本移到垃圾桶，30 天內可還原。使用者明確要求才用。', { notebook: NB }, ['notebook']),
   op('restore_notebook', '從垃圾桶還原', false, '把垃圾桶裡的筆記本還原。', { notebook: NB }, ['notebook']),
@@ -202,7 +205,7 @@ function badArgs(name, a) {   // 只檢查 schema 用到的規則
 }
 function shown(j) {
   if (j.st === 'new') return Date.now() - j.t > JOB_MS ? text('這個動作超過 15 分鐘沒有做，已作廢，請重做一次。', true) : null;
-  if (j.st === 'run') return null;
+  if (j.st === 'run') return Date.now() - j.t > JOB_MS ? text('App 做到一半被關掉，沒有收到結果。頁面不會不見，但可能已經做完，或兩邊各有一份。請先用 list_notebooks 和 read_pages 看現在的樣子，再決定要不要重做。', true) : null;
   let r = {}; try { r = JSON.parse(j.res); } catch (e) {}
   if (r.err) return text(String(r.err), true);
   return { content: [{ type: 'text', text: String(r.text || '完成。') }].concat((r.images || []).map(x => ({ type: 'image', data: String(x), mimeType: 'image/jpeg' }))) };
@@ -230,8 +233,8 @@ async function rpc(D, who, m, scope) {
   if (!m || typeof m !== 'object' || m.jsonrpc !== '2.0') return bad(-32600, 'Invalid Request');
   if (id === undefined || typeof m.method !== 'string') return null;   // 通知或回應：不用回
   const p = m.params || {};
-  if (m.method === 'initialize') return ok({ protocolVersion: VERSIONS.includes(p.protocolVersion) ? p.protocolVersion : VERSIONS[0], capabilities: { tools: {} }, serverInfo: { name: 'note-things', title: 'Note Things 平板', version: '2.0.0' },
-    instructions: '把講義送進使用者的 Note Things 平板 App。使用者要你做講義並送到平板時，照 send_handout 說明裡的寫法寫完整內容再送；送完告訴使用者打開平板的「檔案」頁。也可以看和整理使用者 App 裡的筆記：先 list_notebooks 找到筆記本，再 read_pages 看講義與手寫。App 要開著才做得到。丟垃圾桶、移除頁面前先確認使用者真的要。' });
+  if (m.method === 'initialize') return ok({ protocolVersion: VERSIONS.includes(p.protocolVersion) ? p.protocolVersion : VERSIONS[0], capabilities: { tools: {} }, serverInfo: { name: 'note-things', title: 'Note Things 平板', version: '2.1.0' },
+    instructions: '把講義送進使用者的 Note Things 平板 App。使用者要你做講義並送到平板時，照 send_handout 說明裡的寫法寫完整內容再送；送完告訴使用者打開平板的「檔案」頁。也可以看和整理使用者 App 裡的筆記：先 list_notebooks 找到筆記本，再 read_pages 看講義與手寫；逐頁搬移、複製、調順序用 move_pages。App 要開著才做得到。丟垃圾桶、移除頁面前先確認使用者真的要。' });
   if (m.method === 'ping') return ok({});
   if (m.method === 'tools/list') return ok({ tools: ALL });
   if (m.method === 'tools/call') {
