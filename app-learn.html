@@ -182,7 +182,7 @@ void main(){
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1225.0411）
+/* Note Things Beta：三段式語音轉接層（build 1225.0436）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -1226,19 +1226,21 @@ class TriLive extends EventTarget {
     { const P = this.turn; if (MERGE() && P && !P.over && !P.firstAudio && P.utt) return; }
     const h0 = G.hist.length, img = G.img; addUser(userText(t)); Log.add('搶先', '先照聽到的開始想：' + t.slice(0, 40));
     this.startTurn({ opener: true, lat: { t0: (this.lat && this.lat.pLast) || now() }, why: '學生說話', text: t, spec: { n, h0, img, text: t } });
-    const T = this.turn; setTimeout(() => { if (this.turn === T && T.spec) this.specOk(T, '聽寫 2.5 秒沒確認，直接開口'); }, 2500); }
+    /* 停在數字上最容易只聽到一半（0.000 其實是 0.0002），多等一下確認 */
+    const ms = /[\d.零〇一二兩三四五六七八九十百千萬點]$/.test(n) ? 4500 : 2500;
+    const T = this.turn; setTimeout(() => { if (this.turn === T && T.spec) this.specOk(T, '聽寫 ' + ms / 1000 + ' 秒沒確認，直接開口'); }, ms); }
   /* 新架構：字停住約 1.5 秒（幾乎確定講完）才開始想。12/25 那堂提早想的常常作廢重來，每次都要付一份輸入。 */
   /* 提早想：字又停住 0.25 秒（合起來約 0.55 秒）還沒變，就先讓分鏡老師開始寫，結果收著等聽寫確認（mix-voice __mixPre） */
   preArm(T, o) { const c = ((o.toolCall || {}).functionCalls || []).find(f => f.name === 'show' && /^fd/.test(f.id || '')); if (!c || !window.__mixPre || !MSYNC()) return;
     setTimeout(() => { if (this.turn === T && T.spec && !T.cut) { T.pre = true; try { window.__mixPre.start((c.args || {}).request, planTranscript()); } catch (e) {} } }, +LS.get('mixa_pre_ms', '') || (window.__mixAR && window.__mixAR() ? 1200 : 250)); }
-  specOk(T, why) { const S = T.spec; if (!S) return; T.spec = null; try { window.__mixRate && window.__mixRate(S.text, true); } catch (e) {} if (/沒確認/.test(why)) { T.unconf = true; T.unN = S.n; T.utt = S.text; T.h0 = S.h0; T.img = S.img; } Log.add('搶先', why + '（省 ' + ((now() - S.t) / 1000).toFixed(2) + ' 秒）');
+  specOk(T, why) { const S = T.spec; if (!S) return; T.spec = null; try { window.__mixRate && window.__mixRate(S.text, true); } catch (e) {} window.__sayUnconf = /沒確認/.test(why); if (/沒確認/.test(why)) { T.unconf = true; T.unN = S.n; T.utt = S.text; T.h0 = S.h0; T.img = S.img; } Log.add('搶先', why + '（省 ' + ((now() - S.t) / 1000).toFixed(2) + ' 秒）');
     (S.held || []).forEach(o => this.emit(o));
     S.buf.forEach(([a, al]) => T.out(a, al)); if (S.fin) T.endTts(); }
   /* 12/25 根因：聽寫 2.5 秒沒確認就先開口，之後確認的句子就算一字不差（只多一個句號），也會被當成新的一句 → 老師的話切掉、整段重想重畫、錢付兩次。
      現在：已經開口的那一句後來才確認，意思一樣（只多句尾的語助詞、「什麼」，或差一個同音字）就沿用，只把紀錄改成確認後的字。mixa_same=0 關。 */
   sameSay(T, t) { if (!T || !T.unconf || T.cut || LS.get('mixa_same', '1') === '0') return false; const a = norm(t), b = T.unN || ''; if (!a || !b) return false;
     if (a === b || near1(a, b)) return true; if (b.length >= 4 && a.startsWith(b)) return /^(是?什麼|了|呢|啊|吧|喔|呀|的|老師|謝謝)+$/.test(a.slice(b.length)); return b.startsWith(a) && b.length - a.length <= 1; }
-  sameOk(T, t) { T.unconf = false; const old = T.utt; T.utt = t; for (let i = G.hist.length - 1; i >= 0; i--) { const m = G.hist[i], b = m.role === 'user' && Array.isArray(m.content) && m.content.find(c => c.type === 'text' && c.text.includes(old)); if (b) { b.text = b.text.replace(old, () => t); break; } }
+  sameOk(T, t) { T.unconf = false; window.__sayUnconf = false; const old = T.utt; T.utt = t; for (let i = G.hist.length - 1; i >= 0; i--) { const m = G.hist[i], b = m.role === 'user' && Array.isArray(m.content) && m.content.find(c => c.type === 'text' && c.text.includes(old)); if (b) { b.text = b.text.replace(old, () => t); break; } }
     this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); Log.add('搶先', '確認的字一樣，沿用已經開口的這段'); if (T.over) this.autoTopic(T); }
   specDrop(T, why) { const S = T.spec; if (!S) return; if (T.pre) try { window.__mixPre.drop(); } catch (e) {} this.abortTurn(); G.hist.length = S.h0; if (S.img && !G.img) G.img = S.img; Log.add('搶先', '作廢：' + why); }
   /* ---- 語音實驗版：關鍵詞（每回合講完在背景更新，有變就在安靜時重連聽寫） ---- */
@@ -1474,7 +1476,7 @@ class TriLive extends EventTarget {
   /* ---- 一個回合：Haiku 搶先說第一句，同一時間 Sonnet 接手後面 ---- */
   /* 12/22：連線關掉後，舊老師的計時器（等回答 35 秒、接著教）還在跑，會自己開口，跟重連後的新老師搶同一份對話 → 大腦 400、念稿逾時 */
   hush() { this.hangCut(); if (this.netDown) { this.netDown = false; try { window.__triHint && window.__triHint('', 1); } catch (e) {} } clearTimeout(this.contTm); clearTimeout(this.specTm); if (this.vc) { clearTimeout(this.vc.timer); this.vc = null; } if (this.held) { this.holdEnd(); try { window.__player.hold(false); } catch (e) {} } this.queue = []; (this.cueTs || []).forEach(t => { t.cueStop = true; }); this.cueTs = []; }
-  startTurn(o) { if (this.readyState !== 1) return; if (this.noteOpen && /學生|打字/.test(o.why || '') && !o.spec) { this.noteOpen = false; try { const c = document.getElementById('clov'); if (c && c.classList.contains('show')) document.getElementById('clovX').click(); } catch (e) {} }   /* 用說的打開的筆記蓋在畫板上：你一接著說就收起來 */
+  startTurn(o) { if (this.readyState !== 1) return; window.__sayUnconf = false; if (this.noteOpen && /學生|打字/.test(o.why || '') && !o.spec) { this.noteOpen = false; try { const c = document.getElementById('clov'); if (c && c.classList.contains('show')) document.getElementById('clovX').click(); } catch (e) {} }   /* 用說的打開的筆記蓋在畫板上：你一接著說就收起來 */
     this.lastWhy = o.why || ''; clearTimeout(this.contTm); if (this.cont && /學生|打字/.test(o.why || '')) { this.cont.n = 0; this.cont.nudges = 0; this.cont.empty = 0; this.cont.idle = 0; } if (this.turn && !this.turn.over) this.interrupt('新回合');
     const T = this.turn = { id: Date.now(), ac: new AbortController(), over: false, cut: false, spoken: '', said: '', since: 0, flushed: false, llmDone: false, ttsDone: false,
       wait: {}, later: [], marks: [], why: o.why || '', aud: 0, a0: 0, curText: '', curTools: [], lat: o.lat || { t0: now() }, firstAudio: false }; T.why = o.why || ''; window.__triT = T;
@@ -2346,7 +2348,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   window.__mixResume = { armed: () => armed, outline, going, wantBack, mat, peek, block, ctx, sbNote, turn, cut, live, show, unheard, picked, thaw, reset, gone, exportR, mergeR, name, _data: () => D };
 })();
 
-</script><script id="mxLearner" charset="utf-8" src="mixa/v/learn1.cd464220fc.js"></script><script id="mxDrive">
+</script><script id="mxLearner" charset="utf-8" src="mixa/v/learn1.5d8c252cb5.js"></script><script id="mxDrive">
 /* MIX A 學習檔案同步到自己的 Google 雲端硬碟（Richard 12/20「第 0 步：自用版」）。
    - 只用 drive.file 權限。使用者自己在雲端硬碟建資料夾，用 Google Picker 選它（12/20 Richard：要讓使用者指定資料夾）；
      App 只在那個資料夾裡建立、讀寫自己的「學習檔案.json」。drive.file 下 App 看不到資料夾裡原有的檔案和子資料夾，也看不到雲端硬碟其他東西。
@@ -2515,7 +2517,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   async function stop() { const c = C; C = null; if (!c) return; if (c.on < 20000 && !c.est) return;
     /* 最後一次呼叫的帳要等一下才記進去 */
     await c.led; await new Promise(r => setTimeout(r, 4000)); const l1 = c.l0 ? await led() : null, r = done(c, l1); L.push(r); if (L.length > 20) L = L.slice(-20); save(); log(text(r)); try { window.NTQuota.repaint && window.NTQuota.repaint(); } catch (e) {} }
-  function done(c, l1) { const r = { t: c.t, min: +(c.on / 60000).toFixed(1), est: +(c.est * RATE).toFixed(2), m: c.m, g: c.g, sec: c.sec.slice(), kd: c.kd, ar: c.ar };
+  function done(c, l1) { const r = { t: c.t, min: +(c.on / 60000).toFixed(1), est: +(c.est * RATE).toFixed(2), m: c.m, g: c.g, cw: c.cw, sec: c.sec.slice(), kd: c.kd, ar: c.ar };
     { const f = fg(), g = c.f0 || { ms: [], k: {} }; if (c.ar && f && f.n > (g.n || 0)) { const ms = f.ms.slice(-(f.n - (g.n || 0))), k = {}; Object.keys(f.k).forEach(x => { const d = f.k[x] - ((g.k || {})[x] || 0); if (d > 0) k[x] = d; }); r.fig = { n: f.n - (g.n || 0), ok: f.ok - (g.ok || 0), re: f.re - (g.re || 0), fb: f.fb - (g.fb || 0), lack: (f.lack || 0) - (g.lack || 0), ms: med(ms), k }; } }
     if (c.l0 && l1 && l1.day === c.l0.day && l1.pts >= c.l0.pts) { r.nt = +(l1.pts - c.l0.pts).toFixed(2); r.voice = +['asr', 'tts'].reduce((a, k) => a + (l1.it[k] || 0) - (c.l0.it[k] || 0), 0).toFixed(2); }
     const a = hk(), b = c.h0 || {}; if (a) { r.hk = {}; Object.keys(a).forEach(k => { r.hk[k] = a[k] - (b[k] || 0); }); } return r; }
@@ -2524,7 +2526,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   const n1 = x => x >= 10 ? x.toFixed(0) : x.toFixed(1);
   function parts(r) { const m = med(r.sec), o = []; o.push('約 NT$' + n1(cost(r)) + (r.nt == null ? '（估計，不含聽寫和念稿）' : '')); const h = hour(r); if (h != null) o.push('每小時約 NT$' + h); if (m != null) o.push('說完到出聲 ' + m.toFixed(1) + ' 秒（中位數，' + r.sec.length + ' 次）'); return o; }
   function more(r) { const o = [], S = r.m.sonnet, H = r.m.haiku, f = v => 'NT$' + (v * RATE).toFixed(1);
-    if (S) o.push('Sonnet ' + S.n + ' 次' + (r.g ? '（' + Object.entries(r.g).map(x => x[0] + ' ' + x[1]).join('、') + '）' : '') + '：寫快取 ' + f(S.cw) + '、讀快取 ' + f(S.cr) + '、新輸入 ' + f(S.i) + '、思考約 ' + f(S.th) + '、講稿和圖 ' + f(S.o)); if (H) o.push('Haiku ' + H.n + ' 次：NT$' + ((H.cw + H.cr + H.i + H.th + H.o) * RATE).toFixed(2)); if (r.voice != null) o.push('聽寫和念稿 NT$' + r.voice.toFixed(1));
+    if (S) o.push('Sonnet ' + S.n + ' 次' + (r.g ? '（' + Object.entries(r.g).map(x => x[0] + ' ' + x[1]).join('、') + '）' : '') + '：寫快取 ' + f(S.cw) + (r.cw ? '（' + Object.entries(r.cw).map(x => x[0] + ' ' + x[1][0] + ' 次共 ' + (x[1][1] / 1000).toFixed(1) + ' 千').join('、') + '）' : '') + '、讀快取 ' + f(S.cr) + '、新輸入 ' + f(S.i) + '、思考約 ' + f(S.th) + '、講稿和圖 ' + f(S.o)); if (H) o.push('Haiku ' + H.n + ' 次：NT$' + ((H.cw + H.cr + H.i + H.th + H.o) * RATE).toFixed(2)); if (r.voice != null) o.push('聽寫和念稿 NT$' + r.voice.toFixed(1));
     { const d = r.nt != null ? r.nt - r.est - (r.voice || 0) : 0; if (d > .5) o.push('同一段時間的其他花費（課後整理、別的分頁或裝置）約 NT$' + d.toFixed(1)); }
     if (r.hk && (r.hk.ok + r.hk.no + r.hk.skip)) o.push('Haiku 接話：判斷答對 ' + r.hk.ok + '、答錯 ' + r.hk.no + '、沒把握交給 Sonnet ' + r.hk.skip + (r.hk.diff ? '；和 Sonnet 判斷不同 ' + r.hk.diff + ' 次' : '')); if (r.fig) o.push('挑圖 ' + r.fig.n + ' 次：一次就對 ' + r.fig.ok + '、重挑 ' + r.fig.re + '、改放文字 ' + r.fig.fb + (r.fig.lack ? '、少標字 ' + r.fig.lack : '') + (r.fig.ms != null ? '，中位 ' + (r.fig.ms / 1000).toFixed(1) + ' 秒' : '') + '；用了 ' + Object.keys(r.fig.k).length + ' 種圖（' + Object.entries(r.fig.k).sort((a, b) => b[1] - a[1]).slice(0, 8).map(x => x[0] + ' ' + x[1]).join('、') + '）'); if (r.ar) o.push('（新架構上的）'); if (r.kd) o.push('（用短說明上的）'); return o; }
   const when = t => new Date(t).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
@@ -2538,7 +2540,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
   /* 每次 Claude 呼叫：分成寫快取、讀快取、新輸入、思考、看得到的字 */
   const tap = window.__useTap, est = t => { t = String(t || ''); const c = (t.match(/[\u3000-\u9fff\uff00-\uffef]/g) || []).length; return c + (t.length - c) / 4; };
   window.__useTap = function (task, model, u, tx) { try { if (C && u) { const k = /haiku/.test(model || '') ? 'haiku' : /opus/.test(model || '') ? 'opus' : 'sonnet', p = PR[k], tg = C.g = C.g || {}, M = C.m[k] = C.m[k] || { n: 0, cw: 0, cr: 0, i: 0, th: 0, o: 0 }, out = u.output_tokens || 0, vis = Math.min(out, est(tx)), a = [(u.cache_creation_input_tokens || 0) * p[0] * 1.25, (u.cache_read_input_tokens || 0) * p[2], (u.input_tokens || 0) * p[0], (out - vis) * p[1], vis * p[1]].map(x => x / 1e6);
-      M.n++; if (k === 'sonnet') { const w = /sbdraw/.test(task) ? '講課' : /大腦/.test(task) ? '大腦' : /warm/.test(task) ? '熱快取' : '其他'; tg[w] = (tg[w] || 0) + 1; if (/sbdraw/.test(task) && !tx) tg['沒寫完就取消'] = (tg['沒寫完就取消'] || 0) + 1; } ['cw', 'cr', 'i', 'th', 'o'].forEach((q, j) => { M[q] += a[j]; }); C.est += a.reduce((x, y) => x + y, 0); } } catch (e) {} return tap && tap.apply(this, arguments); };
+      M.n++; if (k === 'sonnet') { const w = /sbdraw/.test(task) ? '講課' : /大腦/.test(task) ? '大腦' : /warm/.test(task) ? '熱快取' : '其他'; tg[w] = (tg[w] || 0) + 1; if (u.cache_creation_input_tokens) { const cw = C.cw = C.cw || {}, q = cw[w] = cw[w] || [0, 0]; q[0]++; q[1] += u.cache_creation_input_tokens; } if (/sbdraw/.test(task) && !tx) tg['沒寫完就取消'] = (tg['沒寫完就取消'] || 0) + 1; } ['cw', 'cr', 'i', 'th', 'o'].forEach((q, j) => { M[q] += a[j]; }); C.est += a.reduce((x, y) => x + y, 0); } } catch (e) {} return tap && tap.apply(this, arguments); };
   let last = now(); setInterval(() => { const T = window.__triLive, on = !!(T && T.readyState === 1), t = now(), dt = Math.min(t - last, 5000); last = t;
     if (on) { up = t; if (!C) start(); C.on += dt; } else if (C && t - up > GAP) stop(); }, 1000);
   /* 直接關掉頁面：帳本來不及對，先用估計存起來 */
@@ -4350,7 +4352,7 @@ const KBDATA=[];
 </script>
 <script charset="utf-8" src="mixa/v/learn5.872a7b81b1.js"></script>
 <script charset="utf-8" src="mixa/v/learn6.e5221c8852.js"></script>
-<script charset="utf-8" src="mixa/v/learn7.ac43e63c46.js"></script>
+<script charset="utf-8" src="mixa/v/learn7.b6794dafd7.js"></script>
 <script id="quietJs">
 /* ===== quiet mode (安靜模式) =====
    圖書館／人多的地方用：不開麥克風。老師照樣用 Live 語音講（戴耳機聽）、畫板照樣畫；

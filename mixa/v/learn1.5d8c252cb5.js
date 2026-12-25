@@ -109,7 +109,8 @@
   const log = (a, b) => { try { const B = window.__mixBr; B && B.log ? B.log(a, b) : console.log('[' + a + ']', b); } catch (e) {} };
 
   /* 下課、頁面隱藏：試著更新（沒送成功就留到下次開頁面） */
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush('離開頁面'); });
+  /* 新架構上課中切分頁不整理：暫存已經存在這台，下課會整理；課中整理的結果這堂課本來就用不到 */
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && !(window.__mixAR && window.__mixAR() && window.__triLive && window.__triLive.readyState === 1)) flush('離開頁面'); });
   if (D.buf.length) setTimeout(() => { if (D.buf.length) flush('上次沒整理完'); }, 8000);   /* 只整理上次留下的；這次剛開始的一句先不送（多花一次） */
 
   /* ---------- 設定頁：看、改、清除、匯出、匯入 ---------- */
