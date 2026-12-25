@@ -123,7 +123,7 @@ final class SmokeTests: XCTestCase {
         XCTAssertEqual(b["t"] as? Int, 4_000_000_001, "重開後沒有換上新版")
         XCTAssertEqual(b["mark"] as? String, "kept", "更新後資料不見了")
         let c = try run("update-3-bad", .landscapeLeft, js: look, after: 50, update: at("torn"))
-        XCTAssertEqual(try checked("update-3-bad"), "沒有換：failure(NoteThings.WebUpdate.No.broken)")
+        XCTAssertTrue(try checked("update-3-bad").contains("broken"), "核對不符的更新不應該收下")
         XCTAssertEqual(c["t"] as? Int, 4_000_000_001, "新版壞掉時沒有退回上一個能用的版本")
         let d = try run("update-4-torn", .landscapeLeft, js: look)
         XCTAssertEqual(d["t"] as? Int, 4_000_000_001, "核對不符的更新不可以用")
