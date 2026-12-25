@@ -2314,7 +2314,7 @@ aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11),#nqLook .sh,.nq3 .sh{
           if (typeof o.easing === "string" && /steps\(/.test(o.easing)) o.easing = "ease-out";
           if (Array.isArray(kf) && kf.length && dur && o.iterations !== Infinity) {
             const hasOp = kf.some((k) => k && k.opacity !== undefined && +k.opacity < 1);
-            if (hasOp) { const zero = kf.some((k) => k && k.opacity !== undefined && +k.opacity <= 0.05); if (zero && this.offsetWidth >= innerWidth * 0.9 && this.offsetHeight >= innerHeight * 0.9) { this.__nqAnim = performance.now() + dur; return _animate.call(this, kf, o); }   /* 蓋滿整個畫面的層照原樣淡入淡出：縮放會看到一塊長方形的邊往外撐 */ const grow = zero && !parentMoving(this);
+            if (hasOp) { const zero = kf.some((k) => k && k.opacity !== undefined && +k.opacity <= 0.05); if (zero && inVeil(this)) return _animate.call(this, [{ outlineOffset: "0px" }, { outlineOffset: "0px" }], o);   /* 遮罩本身不淡入：它的霧自己淡，裡面的視窗正從鍵裡流出來，一起淡會變半透明 */ if (zero && this.offsetWidth >= innerWidth * 0.9 && this.offsetHeight >= innerHeight * 0.9) { this.__nqAnim = performance.now() + dur; return _animate.call(this, kf, o); }   /* 蓋滿整個畫面的層照原樣淡入淡出：縮放會看到一塊長方形的邊往外撐 */ const grow = zero && !parentMoving(this);
               kf = kf.map((k) => { if (!k || k.opacity === undefined) return k; const { opacity, ...rest } = k; if (grow && +opacity <= 0.05) rest.scale = KSMALL; return rest; });
               if (grow && +(kf[0]?.scale ?? 1) < 0.1 && /forwards|both/.test(o.fill || "")) o.fill = "backwards";
               if (grow) { this.__nqGrow = true; const og = origin(this); if (og) kf = kf.map((k) => ({ ...k, transformOrigin: og })); } }
@@ -2366,7 +2366,7 @@ aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11),#nqLook .sh,.nq3 .sh{
       const q2 = sh.querySelector("#nqSetQ"), bd = q2?.parentElement || sh.querySelector('._body_1471r_31'); if (!bd) return; const b = document.createElement("button"); b.type = "button"; b.className = "nqLookBtn";
       b.innerHTML = `<span class="sw"></span><span><b>外觀與排版</b><small></small></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>`;
       b.addEventListener("click", () => openLook(b)); if (q2) q2.after(b); else bd.prepend(b); drawBtn(); };
-    (window.__nqSettingsUI ||= []).push(lookBtn); setInterval(lookBtn, 500);
+    (window.__nqSettingsUI ||= []).push(lookBtn);
     applyLook(false); pullLook(); document.addEventListener("visibilitychange", () => { if (!document.hidden) pullLook(); }); }
 
   /* ══════════ 第三階段：頁面搜尋、版本紀錄、安靜批改、弱點地圖、變形題、講義並排 ══════════ */
