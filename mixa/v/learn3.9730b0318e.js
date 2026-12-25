@@ -319,7 +319,7 @@
 #mxCloud .bd{flex:1;overflow:auto;padding:16px;max-width:880px;width:100%;margin:0 auto}
 #mxCloud .cd{border:1px solid var(--cln);border-radius:14px;padding:14px 16px;margin-bottom:12px;background:var(--ccard)}
 #mxCloud .use{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}#mxCloud .use b{font-size:22px}#mxCloud .mu{color:var(--cmu);font-size:13px}
-#mxCloud .bar{height:10px;border-radius:6px;background:var(--cln);overflow:hidden;margin:10px 0 6px}#mxCloud .bar i{display:block;height:100%;width:0;background:var(--cac);border-radius:6px;transition:width .5s cubic-bezier(.2,.8,.2,1),background .3s}
+#mxCloud .bar{height:10px;border-radius:6px;background:var(--cln);overflow:hidden;margin:10px 0 6px}#mxCloud .bar i{display:block;height:100%;width:0;background:var(--cac);border-radius:6px;transition:width .55s cubic-bezier(.28,.4,.1,1),background .3s}
 #mxCloud .bar.w i{background:var(--cwarn)}#mxCloud .bar.f i{background:var(--cbad)}
 #mxCloud .ban{display:none;margin-top:10px;padding:10px 12px;border-radius:10px;font-size:14px;border:1px solid currentColor}#mxCloud .ban.on{display:block}
 #mxCloud .ban.w{color:var(--cwarn)}#mxCloud .ban.f{color:var(--cbad)}#mxCloud .ban button{margin-left:8px;border:0;background:none;text-decoration:underline;padding:0}

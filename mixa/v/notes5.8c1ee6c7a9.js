@@ -280,12 +280,12 @@
   var leave = function (g, d) { if (!g) return; var a = mv(g, [{ opacity: 1 }, { opacity: 0 }], { duration: d || 140, easing: 'ease-out', fill: 'forwards' }), end = function () { g.remove(); }; if (!a) return end(); a.onfinish = end; setTimeout(end, 600); };
   var enter = function (g) {
     leave(g); var L = $('nfList'), H = $('nfHead'), f = from; from = null; if (calmM.matches) return;
-    Array.from(H.children).forEach(function (e) { mv(e, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 50, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' }); });
+    Array.from(H.children).forEach(function (e) { mv(e, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 50, easing: 'cubic-bezier(.28,.4,.1,1)', fill: 'backwards' }); });
     if (L.classList.contains('sw')) return;
     var i = 0, cups = L.querySelector('.mgCups');
     if (cups && f) Array.from(cups.children).forEach(function (e, n) { var r = e.getBoundingClientRect(), k = Math.min(1, f.width / r.width);
-      mv(e, [{ opacity: 0, transform: 'translate(' + (f.left + f.width / 2 - r.left - r.width / 2) + 'px,' + (f.top + f.height / 2 - r.top - r.height / 2) + 'px) scale(' + k + ')' }, { opacity: 1, offset: .3 }, { opacity: 1, transform: 'none' }], { duration: 460, delay: n * 35, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' }); });
-    var up = function (e) { if (i > 13) return; mv(e, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: 50 + 28 * i++, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' }); };
+      mv(e, [{ opacity: 0, transform: 'translate(' + (f.left + f.width / 2 - r.left - r.width / 2) + 'px,' + (f.top + f.height / 2 - r.top - r.height / 2) + 'px) scale(' + k + ')' }, { opacity: 1, offset: .3 }, { opacity: 1, transform: 'none' }], { duration: 460, delay: n * 35, easing: 'cubic-bezier(.28,.4,.1,1)', fill: 'backwards' }); });
+    var up = function (e) { if (i > 13) return; mv(e, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: 50 + 28 * i++, easing: 'cubic-bezier(.28,.4,.1,1)', fill: 'backwards' }); };
     Array.from(L.children).forEach(function (e) { if (e === cups) { if (!f) Array.from(e.children).forEach(up); } else up(e); });
   };
   /* 同一頁裡內容換了一批（讀取中 → 檔案清單、還沒連 → 連好）：疊著淡過去；只是改數字就不動 */

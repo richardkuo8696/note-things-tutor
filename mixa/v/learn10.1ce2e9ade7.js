@@ -45,8 +45,8 @@
   };
   setTimeout(adv, 1300);
   setTimeout(adv, 4000);
-  const SP = 'cubic-bezier(.34,1.56,.64,1)';   /* 彈一下 */
-  const EZ = 'cubic-bezier(.2,.8,.2,1)';
+  const SP = 'cubic-bezier(.28,.4,.1,1)';   /* 彈一下 */
+  const EZ = 'cubic-bezier(.28,.4,.1,1)';
   const css = [
     /* ---------- 首頁柔光 ---------- */
     '#u2Aur{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;opacity:0;transition:opacity 1.2s ease}',
@@ -89,8 +89,8 @@
     /* ---------- 設定：說明小字收起來，點到那一項才展開 ---------- */
     'html body.ui2 #settings #buildV{display:none!important}',
     /* 說明小字展開：高度目標貼近實際字高（以前 120px，大半時間花在看不到的高度上 → 一下就彈出來），變慢、透明度晚一點才淡入，滑鼠掃過不會閃 */
-    'html body.ui2 #settings small:not([class]):not([id]){display:block;max-height:0;overflow:hidden;opacity:0;transform:translateY(-3px);margin:0!important;transition:max-height .45s cubic-bezier(.4,0,.2,1),opacity .3s ease,transform .45s cubic-bezier(.4,0,.2,1),margin .45s cubic-bezier(.4,0,.2,1)}',
-    'html body.ui2 #settings :is(label,div):is(:hover,:focus-within)>small:not([class]):not([id]),html body.ui2 #settings label:is(:hover,:focus-within) small:not([class]):not([id]){max-height:4.6em;opacity:1;transform:none;margin-top:3px!important;transition:max-height .6s cubic-bezier(.22,.8,.3,1) .12s,opacity .55s ease .25s,transform .6s cubic-bezier(.22,.8,.3,1) .12s,margin .6s cubic-bezier(.22,.8,.3,1) .12s}',
+    'html body.ui2 #settings small:not([class]):not([id]){display:block;max-height:0;overflow:hidden;opacity:0;transform:translateY(-3px);margin:0!important;transition:max-height .55s cubic-bezier(.28,.4,.1,1),opacity .3s ease,transform .55s cubic-bezier(.28,.4,.1,1),margin .55s cubic-bezier(.28,.4,.1,1)}',
+    'html body.ui2 #settings :is(label,div):is(:hover,:focus-within)>small:not([class]):not([id]),html body.ui2 #settings label:is(:hover,:focus-within) small:not([class]):not([id]){max-height:4.6em;opacity:1;transform:none;margin-top:3px!important;transition:max-height .55s cubic-bezier(.28,.4,.1,1) .12s,opacity .55s ease .25s,transform .55s cubic-bezier(.28,.4,.1,1) .12s,margin .55s cubic-bezier(.28,.4,.1,1) .12s}',
     `html body.ui2 #settings.show>*{animation:u2Rise .45s ${EZ} both}`,
     ...[2, 3, 4, 5, 6, 7, 8].map(n => `html body.ui2 #settings.show>*:nth-child(${n}){animation-delay:${(n - 1) * 0.035}s}`),
     /* 設定底下一排按鈕字不折行 */
@@ -104,16 +104,16 @@
     /* AI 用量：說明長句收掉，只看數字 */
     'body.ui2 .ntq-note{display:none!important}',
     /* 手機「科目與設定」抽屜：原本從頂端拉到語音鍵上方（566px 高只放三個鍵，大片空白）→ 依內容高度、貼在＋鍵上方，從下往上長 */
-    'html body.ui2.v15m.v15rail #rail{top:auto!important;height:auto!important;max-height:calc(100% - 110px)!important;overflow:auto;transform-origin:left bottom;animation:u2Drawer .32s cubic-bezier(.2,.8,.2,1) both}',
+    'html body.ui2.v15m.v15rail #rail{top:auto!important;height:auto!important;max-height:calc(100% - 110px)!important;overflow:auto;transform-origin:left bottom;animation:u2Drawer .55s cubic-bezier(.28,.4,.1,1) both}',
     /* 12/21：按「打字」時別的程式直接拿掉 .agmenu（不經過收起動畫）→ 選項淡掉、空白框還留 0.4 秒。收起改由 CSS 自己縮回＋，任何路徑關都一樣 */
-    'body.ui2 #agMenu{transform-origin:50% 100%;transition:display .3s allow-discrete,opacity .2s ease,scale .24s cubic-bezier(.4,0,.9,.6),translate .24s cubic-bezier(.4,0,.9,.6)}',
+    'body.ui2 #agMenu{transform-origin:50% 100%;transition:display .3s allow-discrete,opacity .2s ease,scale .28s cubic-bezier(.28,.4,.1,1),translate .28s cubic-bezier(.28,.4,.1,1)}',
     'body.ui2:not(.agmenu) #agMenu{opacity:0;scale:.9}',
     /* ＋選單打開時首頁不整片消失（原本 opacity:0，關掉時標題又重新浮上來一次），改成淡到背景，前後連貫 */
     'body.ui2.agmenu #idle{opacity:.28!important;translate:0 -6px!important}',
     /* 12/21 他截圖：關抽屜時先跳成整面高的灰框再往左滑走。根因：精簡高度（依內容、貼在＋上方）只寫在 .v15rail 開著的時候，
        一關掉就變回引擎的全高側欄（top:10px、高 746px）再 translateX(-276px) 滑出。精簡高度改成一直套用，關起來反向縮回＋鍵那個角落 */
     'html body.ui2.v15m #rail{top:auto!important;height:auto!important;max-height:calc(100% - 110px)!important;transform-origin:left bottom}',
-    'html body.ui2.v15m:not(.v15rail) #rail{transform:none!important;translate:0 16px;scale:.9;opacity:0!important;visibility:hidden;pointer-events:none;transition:translate .22s cubic-bezier(.4,0,.9,.6),scale .22s cubic-bezier(.4,0,.9,.6),opacity .18s ease,visibility 0s linear .22s!important}',
+    'html body.ui2.v15m:not(.v15rail) #rail{transform:none!important;translate:0 16px;scale:.9;opacity:0!important;visibility:hidden;pointer-events:none;transition:translate .28s cubic-bezier(.28,.4,.1,1),scale .28s cubic-bezier(.28,.4,.1,1),opacity .18s ease,visibility 0s linear .22s!important}',
     'html body.ui2.v15m.v15rail #rail{visibility:visible}',
     /* 12/21：抽屜原本完全沒動畫——引擎的 body.v15m.v15rail #rail{transform:none!important;opacity:1!important} 會蓋掉動畫裡的 transform／opacity。
        改動不受它影響的 translate／scale／filter，從＋鍵那個角落長出來 */
@@ -312,6 +312,7 @@
     const orig = V.morph;
     const fm = (el, src, open) => {
       try {
+        if (window.__ntFluid && el && el.id === 'agMenu') return;   /* 正式版：＋選單和其他選單一樣交給 app/fluid.js，兩套一起動會互搶 */
         if (RM) return orig(el, src, open);
         if (!V.mob || !el || !src || document.documentElement.classList.contains('v15vt') || performance.now() < (V._vtHold || 0)) return;
         if (!open && getComputedStyle(el).display === 'none') return orig(el, src, open);
@@ -325,8 +326,8 @@
         const shut = { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.5)', opacity: 0, transformOrigin: o };
         const full = { transform: 'none', opacity: 1, transformOrigin: o };
         const an = open
-          ? el.animate([shut, { opacity: 1, offset: 0.3 }, full], { duration: 340, easing: 'cubic-bezier(.2,1.08,.36,1)' })
-          : el.animate([full, shut], { duration: 200, easing: 'cubic-bezier(.4,0,.9,.6)', fill: 'forwards' });
+          ? el.animate([shut, { opacity: 1, offset: 0.3 }, full], { duration: 340, easing: 'cubic-bezier(.28,.4,.1,1)' })
+          : el.animate([full, shut], { duration: 200, easing: 'cubic-bezier(.28,.4,.1,1)', fill: 'forwards' });
         el.__v15m = [an];
         if (!open) setTimeout(() => { if ((el.__v15m || [])[0] === an && getComputedStyle(el).display === 'none') { try { an.cancel(); } catch (e) {} } }, 700);
       } catch (e) {}
