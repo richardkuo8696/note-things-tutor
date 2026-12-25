@@ -13,7 +13,7 @@
   /* 伺服器帳本現在的數字（今天各項的點數；1 點＝NT$1） */
   async function led() { try { const Q = window.NTQuota; if (!Q) return null; await Q.refresh(); const v = Q.view(); if (v.src !== 'server') return null; const o = { day: day(now()), pts: v.today.pts, it: {} }; (v.today.items || []).forEach(m => { o.it[m.item] = m.pts; }); return o; } catch (e) { return null; } }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(L.slice(-20))); } catch (e) {} };
-  function start() { C = { t: now(), end: 0, on: 0, est: 0, m: {}, sec: [], h0: hk(), kd: localStorage.getItem('mixa_kd') === '0' ? 0 : 1 }; const c = C; c.led = led().then(x => { c.l0 = x; }); }
+  function start() { C = { t: now(), end: 0, on: 0, est: 0, m: {}, sec: [], h0: hk(), kd: localStorage.getItem('mixa_kd') === '1' ? 1 : 0 }; const c = C; c.led = led().then(x => { c.l0 = x; }); }
   async function stop() { const c = C; C = null; if (!c) return; if (c.on < 20000 && !c.est) return;
     /* 最後一次呼叫的帳要等一下才記進去 */
     await c.led; await new Promise(r => setTimeout(r, 4000)); const l1 = c.l0 ? await led() : null, r = done(c, l1); L.push(r); if (L.length > 20) L = L.slice(-20); save(); log(text(r)); try { window.NTQuota.repaint && window.NTQuota.repaint(); } catch (e) {} }
@@ -26,7 +26,7 @@
   function parts(r) { const m = med(r.sec), o = []; o.push('約 NT$' + n1(cost(r)) + (r.nt == null ? '（估計，不含聽寫和念稿）' : '')); const h = hour(r); if (h != null) o.push('每小時約 NT$' + h); if (m != null) o.push('說完到出聲 ' + m.toFixed(1) + ' 秒（中位數，' + r.sec.length + ' 次）'); return o; }
   function more(r) { const o = [], S = r.m.sonnet, H = r.m.haiku, f = v => 'NT$' + (v * RATE).toFixed(1);
     if (S) o.push('Sonnet ' + S.n + ' 次：寫快取 ' + f(S.cw) + '、讀快取 ' + f(S.cr) + '、新輸入 ' + f(S.i) + '、思考約 ' + f(S.th) + '、講稿和圖 ' + f(S.o)); if (H) o.push('Haiku ' + H.n + ' 次：NT$' + ((H.cw + H.cr + H.i + H.th + H.o) * RATE).toFixed(2)); if (r.voice != null) o.push('聽寫和念稿 NT$' + r.voice.toFixed(1));
-    if (r.hk && (r.hk.ok + r.hk.no + r.hk.skip)) o.push('Haiku 接話：判斷答對 ' + r.hk.ok + '、答錯 ' + r.hk.no + '、沒把握交給 Sonnet ' + r.hk.skip + (r.hk.diff ? '；和 Sonnet 判斷不同 ' + r.hk.diff + ' 次' : '')); if (!r.kd) o.push('（用舊說明上的）'); return o; }
+    if (r.hk && (r.hk.ok + r.hk.no + r.hk.skip)) o.push('Haiku 接話：判斷答對 ' + r.hk.ok + '、答錯 ' + r.hk.no + '、沒把握交給 Sonnet ' + r.hk.skip + (r.hk.diff ? '；和 Sonnet 判斷不同 ' + r.hk.diff + ' 次' : '')); if (r.kd) o.push('（用短說明上的）'); return o; }
   const when = t => new Date(t).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
   const text = r => when(r.t) + '，上了 ' + r.min + ' 分鐘，' + parts(r).join('，') + '。' + more(r).join('；');
   const all = () => (C ? [Object.assign(done(C, null), { live: 1 })] : []).concat(L.slice().reverse());
