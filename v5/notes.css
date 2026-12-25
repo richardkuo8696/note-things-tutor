@@ -85,7 +85,7 @@ html:not([data-nqstyle])[data-theme=light]{--tint:rgba(214,213,209,.72)!importan
 /* 筆記本選單統一（多輪疊加的效果互相打架：從 0 放大、關閉時動態模糊、0.8 秒的工具指示條）：
    選單一律 96%→100% 落下 0.28 秒、關閉 0.18 秒淡出，不模糊；工具列底下的選取指示條 0.36 秒滑到新工具。 */
 #nqMoreM,#nqImgMenu,#nqPBM{filter:none!important;opacity:1;transition:opacity .2s ease,translate .28s cubic-bezier(.22,1,.36,1),scale .28s cubic-bezier(.22,1,.36,1)!important}
-#nqMoreM:not(.on),#nqImgMenu:not(.on),#nqPBM:not(.on){scale:.96!important;translate:0 -6px!important;filter:none!important;visibility:hidden;opacity:.01!important;transition:opacity .18s ease,translate .18s ease-in,scale .18s ease-in,visibility 0s linear .18s!important}
+#nqMoreM:not(.on,.lnBye),#nqImgMenu:not(.on,.lnBye),#nqPBM:not(.on){scale:.96!important;translate:0 -6px!important;filter:none!important;visibility:hidden;opacity:.01!important;transition:opacity .18s ease,translate .18s ease-in,scale .18s ease-in,visibility 0s linear .18s!important}
 #nqFind:not(.on) .bx,html:not(.nq-ai) [class^="_dock_"]{filter:none!important}
 main > nav.glass [class*="_active_"]{transition-duration:.36s!important;transition-timing-function:cubic-bezier(.22,1,.36,1)!important}
 /* 淺色：選單與工具面板也不要純白，跟工具列同一層淡灰半透明 */
