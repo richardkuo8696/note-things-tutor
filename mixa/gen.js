@@ -423,7 +423,7 @@
 
   /* ---------- stat：大數字（關鍵數值一眼看到）：一到四個並排 ---------- */
   R.stat = async p => {
-    const sv = el('svg', {}), L = items(p.items || [p]).slice(0, 4), per = L.length > 2 && (AW() - 20) / L.length - 16 < 190 ? 2 : L.length, cw = Math.max(190, Math.min(260, (AW() - 20) / Math.max(1, per) - 16));   /* 手機上三四個放不下一排：改兩個一排 */
+    const sv = el('svg', {}), L = items(p.items || [p]).slice(0, 4), per = p._nar ? 1 /* 手機的半寬小卡：一排一個 */ : L.length > 2 && (AW() - 20) / L.length - 16 < 190 ? 2 : L.length, cw = Math.max(190, Math.min(260, (AW() - 20) / Math.max(1, per) - 16));   /* 手機上三四個放不下一排：改兩個一排 */
     L.forEach((it, i) => { const x = (i % per) * (cw + 18), y0 = Math.floor(i / per) * 168, c = col(it.color, i), id = it.id || it.label || i, g = el('g', { 'data-k': 'sx:' + id, transform: y0 ? `translate(0,${y0})` : null }, sv);
       el('rect', { x, y: 0, width: cw, height: 150, rx: 14, fill: '#fcfcfd', stroke: '#dddfe6', 'stroke-width': 1.3, 'data-k': 'sb:' + id }, g); el('rect', { x: x + cw / 2 - 16, y: 0, width: 32, height: 2.6, rx: 1.3, fill: c }, g);
       const vs = String(it.v != null ? it.v : it.value != null ? it.value : ''), us = it.unit ? Math.max(15, Math.min(22, 22 * cw * .5 / W(it.unit, 22))) : 0, uw = it.unit ? W(it.unit, us) + 6 : 0, fs = Math.max(24, Math.min(52, (cw - 52 - uw) / Math.max(1, W(vs, 1))));   /* 數字＋單位一起量，放不下先縮單位再縮數字，不會超出卡片 */
