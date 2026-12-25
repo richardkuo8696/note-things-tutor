@@ -394,7 +394,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1225.0407）
+/* Note Things Beta：三段式語音轉接層（build 1225.0411）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -428,10 +428,12 @@ const zhNum = (i, f) => zhInt(i) + (f ? '點' + zhDigits(f) : '');
 
 /* 單位：數字後面才換。單字母單位很容易跟變數撞（2m 可能是 2 倍的 m），所以只有中間有空白才換，電學常用的 V A W Ω 例外 */
 const ZH_UNITS = [['km/h', '公里每小時'], ['m/s²', '公尺每平方秒'], ['m/s^2', '公尺每平方秒'], ['m/s', '公尺每秒'], ['rad/s', '弧度每秒'],
-  ['kHz', '千赫'], ['MHz', '百萬赫'], ['GHz', '吉赫'], ['Hz', '赫茲'], ['kΩ', '千歐姆'], ['MΩ', '百萬歐姆'], ['Ω', '歐姆'],
-  ['mA', '毫安培'], ['μA', '微安培'], ['mV', '毫伏特'], ['kV', '千伏特'], ['kW', '千瓦'], ['μF', '微法拉'], ['uF', '微法拉'], ['nF', '奈法拉'], ['pF', '皮法拉'],
-  ['mH', '毫亨利'], ['μH', '微亨利'], ['nH', '奈亨利'], ['μV', '微伏特'], ['nA', '奈安培'], ['mW', '毫瓦'], ['MW', '百萬瓦'], ['kJ', '千焦耳'], ['kN', '千牛頓'], ['kPa', '千帕'], ['Pa', '帕'], ['mol', '莫耳'], ['eV', '電子伏特'], ['mL', '毫升'], ['dB', '分貝'], ['rpm', '轉每分鐘'], ['Wb', '韋伯'],
-  ['μs', '微秒'], ['ns', '奈秒'], ['ps', '皮秒'], ['μm', '微米'], ['nm', '奈米'], ['Ah', '安培小時'], ['kg', '公斤'], ['km', '公里'], ['cm', '公分'], ['mm', '毫米'], ['ms', '毫秒'], ['min', '分鐘'], ['rad', '弧度'], ['°C', '攝氏度'], ['℃', '攝氏度'],
+  /* 字首（12/25 Richard：「不能念十千歐姆，要念十 K 歐姆」）：前面已經有數字，再接「千、百萬」會跟數字黏在一起。
+     k、M、G 念字母，μ、n、p 念 micro、nano、pico，m 念「毫」；公里、公斤、毫米、微米、奈米、毫秒這種本來就是一個詞的照舊 */
+  ['kHz', 'K 赫茲'], ['MHz', 'M 赫茲'], ['GHz', 'G 赫茲'], ['Hz', '赫茲'], ['kΩ', 'K 歐姆'], ['MΩ', 'M 歐姆'], ['Ω', '歐姆'],
+  ['mA', '毫安'], ['μA', 'micro 安'], ['mV', '毫伏'], ['kV', 'K 伏特'], ['kW', 'K 瓦'], ['μF', 'micro 法拉'], ['uF', 'micro 法拉'], ['nF', 'nano 法拉'], ['pF', 'pico 法拉'],
+  ['mH', '毫亨'], ['μH', 'micro 亨利'], ['nH', 'nano 亨利'], ['μV', 'micro 伏特'], ['nA', 'nano 安'], ['mW', '毫瓦'], ['MW', 'M 瓦'], ['kJ', 'K 焦耳'], ['kN', 'K 牛頓'], ['kPa', 'K 帕'], ['MPa', 'M 帕'], ['MJ', 'M 焦耳'], ['MV', 'M 伏特'], ['keV', 'K 電子伏特'], ['MeV', 'M 電子伏特'], ['GeV', 'G 電子伏特'], ['kcal', '大卡'], ['Pa', '帕'], ['mol', '莫耳'], ['eV', '電子伏特'], ['mL', '毫升'], ['dB', '分貝'], ['rpm', '轉每分鐘'], ['Wb', '韋伯'],
+  ['μs', 'micro 秒'], ['ns', '奈秒'], ['ps', '皮秒'], ['μm', '微米'], ['nm', '奈米'], ['Ah', '安培小時'], ['kg', '公斤'], ['km', '公里'], ['cm', '公分'], ['mm', '毫米'], ['ms', '毫秒'], ['min', '分鐘'], ['rad', '弧度'], ['°C', '攝氏度'], ['℃', '攝氏度'],
   ['V', '伏特', 1], ['A', '安培', 1], ['W', '瓦特', 1], ['J', '焦耳'], ['N', '牛頓'], ['C', '庫侖'], ['F', '法拉'], ['H', '亨利'],
   ['T', '特斯拉'], ['L', '公升'], ['m', '公尺'], ['s', '秒'], ['g', '公克'], ['h', '小時'], ['°', '度', 1], ['%', '', 1]];
 /* 希臘字母（12/25 Richard：「Epsilon 他都會念成艾普西隆」「所有的希臘字母、英文字一定要念對」）
@@ -564,7 +566,7 @@ function preTex(t) { if (!/\\/.test(t)) return t;
 
 /* 第二步：speakZH 不認得的符號先寫成話。以前這些不是整個不念，就是念成別的意思
    （P(A|B) 念成 P(AB)、C# 念成 C、¹⁴C 念成「的十四次方 C」、J/(mol·K) 念成「除以 mol 乘 K」） */
-const PZ_U = { m: '公尺', cm: '公分', mm: '毫米', km: '公里', nm: '奈米', s: '秒', ms: '毫秒', min: '分鐘', h: '小時', hr: '小時', g: '公克', kg: '公斤', mg: '毫克', mol: '莫耳', L: '公升', mL: '毫升', J: '焦耳', kJ: '千焦耳', N: '牛頓', kN: '千牛頓', W: '瓦特', kW: '千瓦', V: '伏特', kV: '千伏特', A: '安培', mA: '毫安培', C: '庫侖', F: '法拉', H: '亨利', T: '特斯拉', K: ' K ', '°C': '攝氏度', '℃': '攝氏度', 'Ω': '歐姆', Pa: '帕', kPa: '千帕', cal: '卡', kcal: '大卡', rad: '弧度', eV: '電子伏特', Wb: '韋伯', M: ' M ' };
+const PZ_U = { m: '公尺', cm: '公分', mm: '毫米', km: '公里', nm: '奈米', s: '秒', ms: '毫秒', min: '分鐘', h: '小時', hr: '小時', g: '公克', kg: '公斤', mg: '毫克', mol: '莫耳', L: '公升', mL: '毫升', J: '焦耳', kJ: 'K 焦耳', N: '牛頓', kN: 'K 牛頓', W: '瓦特', kW: 'K 瓦', V: '伏特', kV: 'K 伏特', A: '安培', mA: '毫安', C: '庫侖', F: '法拉', H: '亨利', T: '特斯拉', K: ' K ', '°C': '攝氏度', '℃': '攝氏度', 'Ω': '歐姆', Pa: '帕', kPa: 'K 帕', cal: '卡', kcal: '大卡', rad: '弧度', eV: '電子伏特', Wb: '韋伯', M: ' M ' };
 const PZ_UK = Object.keys(PZ_U).sort((a, b) => b.length - a.length).join('|'), PZ_1 = '(?:' + PZ_UK + ')(?:\\^?[23]|[²³])?', PZ_M = PZ_1 + '(?:[·⋅]' + PZ_1 + ')*', PZ_D = '(?:' + PZ_1 + '|\\(' + PZ_M + '\\))';
 const PZ_RE = new RegExp('(^|[\\d⁰¹²³⁴⁵⁶⁷⁸⁹] ?|[^A-Za-z0-9²³_/·)] ?)(' + PZ_M + ')((?:/' + PZ_D + ')*)(?![A-Za-z0-9/^(²³⁻])', 'g');
 const pzOne = u => { const m = /^(.*?)\^?([23²³])?$/.exec(u), z = PZ_U[m[1]] || m[1], p = m[2] ? /[2²]/.test(m[2]) ? '平方' : '立方' : ''; return !p ? z : /尺|分$|毫米|公里|奈米|^秒/.test(z) && z !== '公分鐘' ? p + z : z + p; };
@@ -793,7 +795,10 @@ const texSay = t => { if (!/\\|\$/.test(t)) return t;
 const speakable = t => { t = preZH(texSay(preTex(String(t)))); if (VAR()) t = t.replace(TOOL_RE, '$1'); t = t.replace(STAGE_RE, '').replace(META_RE, '').replace(WAIT_RE, '$1$6').replace(/\{=[^{}]*\}?/g, '').replace(/[{}]/g, ''); if (window.__vlab) { t = t.replace(/\\([a-zA-Z]+)/g, (m, c) => LTX[c] !== undefined ? LTX[c] : ''); ALIAS().forEach(([a, b]) => { t = t.split(a).join(b); }); }
   /* 去掉 Markdown 記號前先看是不是算式：3*5 不能變 35、3~5 天不能變三十五天 */
   t = t.replace(/(\d\s?)\*(?=\s?\d)/g, '$1×').replace(/(\d\s?)~(?=\s?\d)/g, '$1～').replace(/(^|[^|])\|([A-Za-z0-9+\-−^²³ ]{1,12})\|(?!\|)/g, '$1$2 的絕對值');
-  t = speakZH(t.replace(/[*#`|~]/g, '').replace(/\$+/g, '').replace(/\\[a-zA-Z]+/g, '').replace(/[\u{1F000}-\u{1FAFF}☀-➿]/gu, '')).text.replace(/([\u3400-\u9fff])[ \t]+(?=[\u3400-\u9fff])/g, '$1');   /* 12/21：數字轉中文後前後留的空格（「做功 六十 焦耳」）拿掉，避免念的時候在那裡停頓 */
+  t = t.replace(/(^|[^\dA-Za-z.\s]\s*)([kM])Ω/g, '$1$2 歐姆');   /* 沒有數字的「kΩ 是單位」 */
+  t = speakZH(t.replace(/[*#`|~]/g, '').replace(/\$+/g, '').replace(/\\[a-zA-Z]+/g, '').replace(/[\u{1F000}-\u{1FAFF}☀-➿]/gu, '')).text.replace(/([\u3400-\u9fff])[ \t]+(?=[\u3400-\u9fff])/g, '$1')
+    .replace(/([十百萬]|點[零一二三四五六七八九]+)千(?=歐姆|赫|伏特|焦耳|牛頓|瓦|帕)/g, '$1K')   /* 老師自己寫「10 千歐姆」也一樣 */
+    .replace(/([\u3400-\u9fff])[ \t]+(?=[A-Za-z])/g, '$1').replace(/([A-Za-z.])[ \t]+(?=[\u3400-\u9fff])/g, '$1').trim();   /* 12/25 Richard：「Z 等於 X 加 Y」中間有空格，念起來一頓一頓；英文字和英文字之間的空格要留 */   /* 12/21：數字轉中文後前後留的空格（「做功 六十 焦耳」）拿掉，避免念的時候在那裡停頓 */
   return (window.__vlab ? LS.get('vlab_simp', '0') : LS.get('tri_simp', '1')) === '1' ? Array.from(t, c => T2S.get(c) || c).join('') : t; };
 const norm = t => String(t).replace(/[\s\p{P}\p{S}]/gu, '');
 /* 12/21：推回原意只收「改了錯字」的句子。以前只看長度，Haiku 把追問「他們有沒有比較快速的方法」補成前一句「我想學前序走訪」也收下。
@@ -3060,18 +3065,22 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
    念的內容走跟上課一樣的念稿規則（bridge __sayTry）。標記存 localStorage mixa_listen。 */
 (function () {
   if (!/#listen/.test(location.hash)) return;
+  const NEW = ['γ', '5 μF', '10 kΩ', '2.2 kΩ', '4.7 MΩ', '3 mA', '100 mV', '20 pF', '10 mH', '2 kHz', '2 MHz', '5 kW', '101 kPa', '6 kJ/mol', 'Z = X + Y', 'x + y = z', 'F = ma', 'V = I × R', 'a² + b² = c²', 'y = 2x + 3'];
   const G = [
-    ['希臘字母', ['α', 'β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ', 'ι', 'κ', 'λ', 'μ', 'ν', 'ξ', 'ο', 'π', 'ρ', 'σ', 'τ', 'υ', 'φ', 'χ', 'ψ', 'ω']],
+    ['這次改的', NEW],
+    ['希臘字母', ['α', 'β', 'δ', 'ε', 'ζ', 'η', 'θ', 'ι', 'κ', 'λ', 'μ', 'ν', 'ξ', 'ο', 'π', 'ρ', 'σ', 'τ', 'υ', 'φ', 'χ', 'ψ', 'ω']],
     ['句子裡的希臘字母', ['對所有 ε > 0，都找得到 δ > 0', '角速度 ω = 2πf', '電阻率 ρ 和電導率 σ', '磁通量 Φ 的變化', '波長 λ 是 500 nm', 'Σ 是把每一項加起來', 'ΔV 是電壓差', '時間常數 τ = RC']],
     ['英文字母', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')],
-    ['變數和下標', ['x + y = z', 'aₙ 靠近 L', 'F = ma', 'V_CE 和 V_BE', 'h_FE', 'I_B 和 I_C', 'V_th', 'V_out 除以 V_in', 'f(x) = ax + b']],
+    ['變數和下標', ['aₙ 靠近 L', 'V_CE 和 V_BE', 'h_FE', 'I_B 和 I_C', 'V_th', 'V_out 除以 V_in', 'f(x) = ax + b']],
     ['函數和微積分', ['sin θ', 'cos θ', 'tan θ', 'ln x', 'log 100', 'e^x', '$\\frac{dy}{dx}$', '$\\frac{\\partial f}{\\partial x}$', '$\\int_0^1 x^2 dx$', '$\\lim_{x \\to 0} \\frac{\\sin x}{x}$', '√2', 'x³']],
     ['縮寫', ['BJT', 'MOSFET', 'CMOS', 'NMOS', 'PMOS', 'RC', 'RLC', 'PID', 'ADC', 'DC', 'AC', 'LED', 'CPU', 'RAM', 'ALU', 'TCP/IP', 'AND', 'OR', 'NAND', 'XOR', 'DNA', 'pH 值', 'PN 接面']],
-    ['單位', ['5 μF', '10 kΩ', '3 mA', '9.8 m/s²', '20 dB', '50 Hz', '2 MHz', '25 °C', '6 kJ/mol', '0.5 T']],
+    ['單位', ['9.8 m/s²', '20 dB', '50 Hz', '25 °C', '0.5 T', '5 km', '3 kg', '10 ms', '500 nm']],
     ['英文名詞', ['Epsilon', 'Fourier', 'Laplace', 'Taylor', 'Thevenin', 'Norton', 'Kirchhoff', 'Bode', 'Nyquist', 'Python', 'matrix', 'vector', 'derivative', 'integral', 'capacitor', 'transistor']]];
   /* 不對時可以比較的其他寫法（直接送給念稿） */
-  const ALT = { 'ε': ['epsilon', 'Epsilon.', 'ep-si-lon'], 'π': ['pie', 'pi', '派'], 'χ': ['kai', 'chi', 'ky'], 'μ': ['mew', 'mu', 'myoo'], 'ν': ['new', 'nu', 'nyoo'], 'ξ': ['ksai', 'xi', 'zai'], 'υ': ['upsilon', 'up-si-lon'], 'ψ': ['psi', 'sai', 'psai'], 'φ': ['phi', 'fai', 'fie'], 'η': ['eta', 'ayta'], 'ζ': ['zeta', 'zayta'], 'θ': ['theta', 'thayta'], 'τ': ['tau', 'tao'], 'ι': ['iota', 'eye-oh-ta'], 'ο': ['omicron'], 'γ': ['gamma'], 'σ': ['sigma'], 'ω': ['omega'] };
+  const ALT = { 'ε': ['epsilon', 'Epsilon.', 'ep-si-lon'], 'π': ['pie', 'pi', '派'], 'χ': ['kai', 'chi', 'ky'], 'μ': ['mew', 'mu', 'myoo'], 'ν': ['new', 'nu', 'nyoo'], 'ξ': ['ksai', 'xi', 'zai'], 'υ': ['upsilon', 'up-si-lon'], 'ψ': ['psi', 'sai', 'psai'], 'φ': ['phi', 'fai', 'fie'], 'η': ['eta', 'ayta'], 'ζ': ['zeta', 'zayta'], 'θ': ['theta', 'thayta'], 'τ': ['tau', 'tao'], 'ι': ['iota', 'eye-oh-ta'], 'ο': ['omicron'], 'γ': ['Gamma', 'gam-ma', 'gama', 'gammah', '伽瑪', '嘎瑪', '嘎馬'], 'σ': ['sigma'], 'ω': ['omega'] };
   let M = {}; try { M = JSON.parse(localStorage.getItem('mixa_listen') || '{}') || {}; } catch (e) {}
+  /* 改過念法的，舊的「不對」先清掉，重新聽一次；γ 還沒定，直接把幾種念法列出來 */
+  try { if (localStorage.getItem('mixa_listen_v') !== '2') { NEW.forEach(k => { delete M[k]; }); M['γ'] = {}; localStorage.setItem('mixa_listen', JSON.stringify(M)); localStorage.setItem('mixa_listen_v', '2'); } } catch (e) {}
   const save = () => { try { localStorage.setItem('mixa_listen', JSON.stringify(M)); } catch (e) {} }, show = t => { const m = t.match(/^\$(.*)\$$/); if (m && window.katex) try { return window.katex.renderToString(m[1], { throwOnError: false }); } catch (e) {} return t.replace(/[&<]/g, c => c === '&' ? '&amp;' : '&lt;').replace(/_([A-Za-z]+)/g, '<sub>$1</sub>'); };
   const css = `#mxL{position:fixed;inset:0;z-index:2147483000;overflow:auto;background:#fff;color:#111;font:16px/1.5 system-ui,"Noto Sans TC",sans-serif;-webkit-overflow-scrolling:touch}
 #mxL .w{max-width:760px;margin:0 auto;padding:20px 16px 110px}#mxL h1{font-size:22px;margin:6px 0 4px}#mxL h2{font-size:15px;margin:26px 0 8px;color:#6b5a26}
@@ -16872,7 +16881,7 @@ const SBV=(()=>{
     n=n.replace(/^負的/,'負').replace(/^負(?=\d)/,'-').replace(/100分之/,'百分之').replace(/[（]/g,'(').replace(/[）]/g,')').replace(/−/g,'-').replace(/([\dA-Za-zπ)]|平方|立方|次方)加上?(?=.)/g,'$1+').replace(/([\dA-Za-zπ)]|平方|立方|次方)減去?(?=.)/g,'$1-').replace(/乘以?|×|·|\*/g,'*').replace(/除以|÷/g,'/').replace(/負(?=[a-zA-Zπ√根])/g,'-')
       .replace(/²/g,'^2').replace(/³/g,'^3').replace(/的?平方(?!公|根|米|秒)/g,'^2').replace(/的?立方(?!公|根|米)/g,'^3').replace(/([a-z)])(\d)次方/g,'$1^$2').replace(/的?(-?[\da-z]+)次方/g,'^$1').replace(/\^[({]([^(){}]*)[)}]/g,'^$1').replace(/根號/g,'√').replace(/√\((\w+)\)/g,'√$1').replace(/派|拍(?=$)|pi/g,'π').replace(/[XY]/g,m=>m.toLowerCase());
     n=n.replace(/^(-?)百分之([\d.]+)$/,'$1$2%').replace(/^(-?)([\dA-Za-zπ√^]+)分之([\dA-Za-zπ√^]+)$/,'$1$3/$2').replace(/^攝氏(-?[\d.]+)度$/,'$1度c');
-    n=n.replace(/^每(小時|平方秒|秒)([\d.]+)(公尺|公里|米)$/,'$2$3每$1').replace(/米(?=每|$)/,'公尺').replace(/伏(?=$)/,'伏特').replace(/安(?=$)/,'安培').replace(/瓦(?=$)/,'瓦特').replace(/歐(?=$)/,'歐姆').replace(/秒鐘$/,'秒');
+    n=n.replace(/^每(小時|平方秒|秒)([\d.]+)(公尺|公里|米)$/,'$2$3每$1').replace(/米(?=每|$)/,'公尺').replace(/伏(?=$)/,'伏特').replace(/安(?=$)/,'安培').replace(/瓦(?=$)/,'瓦特').replace(/歐(?=$)/,'歐姆').replace(/秒鐘$/,'秒').replace(/(\d)[kK](?=歐姆$|瓦特$)/,'$1千').replace(/(\d)micro(?=法拉$)/i,'$1微');
     const m=n.match(/^(-?[\d.]+)([a-zA-Z°℃μΩ\/^2]+)$/),u=m&&U_.find(x=>x[0]===m[2]);return u?m[1]+u[1]:n;};
   const ansOkN=(stu,L)=>{if(/不是|還是|或|不對|不然|，.*，|(.{1,2})[不沒]\1/.test(stu)||String(stu).length>20)return false;const n=ansN(stu);return !!n&&(L.some(x=>ansN(x)===n)||(n=>!!n&&L.some(x=>mathN(x)===n))(mathN(stu,1)));};
   window.__mixAns=(stu,L)=>ansOkN(stu,L);

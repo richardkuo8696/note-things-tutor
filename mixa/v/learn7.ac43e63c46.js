@@ -4112,7 +4112,7 @@ const SBV=(()=>{
     n=n.replace(/^負的/,'負').replace(/^負(?=\d)/,'-').replace(/100分之/,'百分之').replace(/[（]/g,'(').replace(/[）]/g,')').replace(/−/g,'-').replace(/([\dA-Za-zπ)]|平方|立方|次方)加上?(?=.)/g,'$1+').replace(/([\dA-Za-zπ)]|平方|立方|次方)減去?(?=.)/g,'$1-').replace(/乘以?|×|·|\*/g,'*').replace(/除以|÷/g,'/').replace(/負(?=[a-zA-Zπ√根])/g,'-')
       .replace(/²/g,'^2').replace(/³/g,'^3').replace(/的?平方(?!公|根|米|秒)/g,'^2').replace(/的?立方(?!公|根|米)/g,'^3').replace(/([a-z)])(\d)次方/g,'$1^$2').replace(/的?(-?[\da-z]+)次方/g,'^$1').replace(/\^[({]([^(){}]*)[)}]/g,'^$1').replace(/根號/g,'√').replace(/√\((\w+)\)/g,'√$1').replace(/派|拍(?=$)|pi/g,'π').replace(/[XY]/g,m=>m.toLowerCase());
     n=n.replace(/^(-?)百分之([\d.]+)$/,'$1$2%').replace(/^(-?)([\dA-Za-zπ√^]+)分之([\dA-Za-zπ√^]+)$/,'$1$3/$2').replace(/^攝氏(-?[\d.]+)度$/,'$1度c');
-    n=n.replace(/^每(小時|平方秒|秒)([\d.]+)(公尺|公里|米)$/,'$2$3每$1').replace(/米(?=每|$)/,'公尺').replace(/伏(?=$)/,'伏特').replace(/安(?=$)/,'安培').replace(/瓦(?=$)/,'瓦特').replace(/歐(?=$)/,'歐姆').replace(/秒鐘$/,'秒');
+    n=n.replace(/^每(小時|平方秒|秒)([\d.]+)(公尺|公里|米)$/,'$2$3每$1').replace(/米(?=每|$)/,'公尺').replace(/伏(?=$)/,'伏特').replace(/安(?=$)/,'安培').replace(/瓦(?=$)/,'瓦特').replace(/歐(?=$)/,'歐姆').replace(/秒鐘$/,'秒').replace(/(\d)[kK](?=歐姆$|瓦特$)/,'$1千').replace(/(\d)micro(?=法拉$)/i,'$1微');
     const m=n.match(/^(-?[\d.]+)([a-zA-Z°℃μΩ\/^2]+)$/),u=m&&U_.find(x=>x[0]===m[2]);return u?m[1]+u[1]:n;};
   const ansOkN=(stu,L)=>{if(/不是|還是|或|不對|不然|，.*，|(.{1,2})[不沒]\1/.test(stu)||String(stu).length>20)return false;const n=ansN(stu);return !!n&&(L.some(x=>ansN(x)===n)||(n=>!!n&&L.some(x=>mathN(x)===n))(mathN(stu,1)));};
   window.__mixAns=(stu,L)=>ansOkN(stu,L);

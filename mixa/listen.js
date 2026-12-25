@@ -2,18 +2,22 @@
    念的內容走跟上課一樣的念稿規則（bridge __sayTry）。標記存 localStorage mixa_listen。 */
 (function () {
   if (!/#listen/.test(location.hash)) return;
+  const NEW = ['γ', '5 μF', '10 kΩ', '2.2 kΩ', '4.7 MΩ', '3 mA', '100 mV', '20 pF', '10 mH', '2 kHz', '2 MHz', '5 kW', '101 kPa', '6 kJ/mol', 'Z = X + Y', 'x + y = z', 'F = ma', 'V = I × R', 'a² + b² = c²', 'y = 2x + 3'];
   const G = [
-    ['希臘字母', ['α', 'β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ', 'ι', 'κ', 'λ', 'μ', 'ν', 'ξ', 'ο', 'π', 'ρ', 'σ', 'τ', 'υ', 'φ', 'χ', 'ψ', 'ω']],
+    ['這次改的', NEW],
+    ['希臘字母', ['α', 'β', 'δ', 'ε', 'ζ', 'η', 'θ', 'ι', 'κ', 'λ', 'μ', 'ν', 'ξ', 'ο', 'π', 'ρ', 'σ', 'τ', 'υ', 'φ', 'χ', 'ψ', 'ω']],
     ['句子裡的希臘字母', ['對所有 ε > 0，都找得到 δ > 0', '角速度 ω = 2πf', '電阻率 ρ 和電導率 σ', '磁通量 Φ 的變化', '波長 λ 是 500 nm', 'Σ 是把每一項加起來', 'ΔV 是電壓差', '時間常數 τ = RC']],
     ['英文字母', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')],
-    ['變數和下標', ['x + y = z', 'aₙ 靠近 L', 'F = ma', 'V_CE 和 V_BE', 'h_FE', 'I_B 和 I_C', 'V_th', 'V_out 除以 V_in', 'f(x) = ax + b']],
+    ['變數和下標', ['aₙ 靠近 L', 'V_CE 和 V_BE', 'h_FE', 'I_B 和 I_C', 'V_th', 'V_out 除以 V_in', 'f(x) = ax + b']],
     ['函數和微積分', ['sin θ', 'cos θ', 'tan θ', 'ln x', 'log 100', 'e^x', '$\\frac{dy}{dx}$', '$\\frac{\\partial f}{\\partial x}$', '$\\int_0^1 x^2 dx$', '$\\lim_{x \\to 0} \\frac{\\sin x}{x}$', '√2', 'x³']],
     ['縮寫', ['BJT', 'MOSFET', 'CMOS', 'NMOS', 'PMOS', 'RC', 'RLC', 'PID', 'ADC', 'DC', 'AC', 'LED', 'CPU', 'RAM', 'ALU', 'TCP/IP', 'AND', 'OR', 'NAND', 'XOR', 'DNA', 'pH 值', 'PN 接面']],
-    ['單位', ['5 μF', '10 kΩ', '3 mA', '9.8 m/s²', '20 dB', '50 Hz', '2 MHz', '25 °C', '6 kJ/mol', '0.5 T']],
+    ['單位', ['9.8 m/s²', '20 dB', '50 Hz', '25 °C', '0.5 T', '5 km', '3 kg', '10 ms', '500 nm']],
     ['英文名詞', ['Epsilon', 'Fourier', 'Laplace', 'Taylor', 'Thevenin', 'Norton', 'Kirchhoff', 'Bode', 'Nyquist', 'Python', 'matrix', 'vector', 'derivative', 'integral', 'capacitor', 'transistor']]];
   /* 不對時可以比較的其他寫法（直接送給念稿） */
-  const ALT = { 'ε': ['epsilon', 'Epsilon.', 'ep-si-lon'], 'π': ['pie', 'pi', '派'], 'χ': ['kai', 'chi', 'ky'], 'μ': ['mew', 'mu', 'myoo'], 'ν': ['new', 'nu', 'nyoo'], 'ξ': ['ksai', 'xi', 'zai'], 'υ': ['upsilon', 'up-si-lon'], 'ψ': ['psi', 'sai', 'psai'], 'φ': ['phi', 'fai', 'fie'], 'η': ['eta', 'ayta'], 'ζ': ['zeta', 'zayta'], 'θ': ['theta', 'thayta'], 'τ': ['tau', 'tao'], 'ι': ['iota', 'eye-oh-ta'], 'ο': ['omicron'], 'γ': ['gamma'], 'σ': ['sigma'], 'ω': ['omega'] };
+  const ALT = { 'ε': ['epsilon', 'Epsilon.', 'ep-si-lon'], 'π': ['pie', 'pi', '派'], 'χ': ['kai', 'chi', 'ky'], 'μ': ['mew', 'mu', 'myoo'], 'ν': ['new', 'nu', 'nyoo'], 'ξ': ['ksai', 'xi', 'zai'], 'υ': ['upsilon', 'up-si-lon'], 'ψ': ['psi', 'sai', 'psai'], 'φ': ['phi', 'fai', 'fie'], 'η': ['eta', 'ayta'], 'ζ': ['zeta', 'zayta'], 'θ': ['theta', 'thayta'], 'τ': ['tau', 'tao'], 'ι': ['iota', 'eye-oh-ta'], 'ο': ['omicron'], 'γ': ['Gamma', 'gam-ma', 'gama', 'gammah', '伽瑪', '嘎瑪', '嘎馬'], 'σ': ['sigma'], 'ω': ['omega'] };
   let M = {}; try { M = JSON.parse(localStorage.getItem('mixa_listen') || '{}') || {}; } catch (e) {}
+  /* 改過念法的，舊的「不對」先清掉，重新聽一次；γ 還沒定，直接把幾種念法列出來 */
+  try { if (localStorage.getItem('mixa_listen_v') !== '2') { NEW.forEach(k => { delete M[k]; }); M['γ'] = {}; localStorage.setItem('mixa_listen', JSON.stringify(M)); localStorage.setItem('mixa_listen_v', '2'); } } catch (e) {}
   const save = () => { try { localStorage.setItem('mixa_listen', JSON.stringify(M)); } catch (e) {} }, show = t => { const m = t.match(/^\$(.*)\$$/); if (m && window.katex) try { return window.katex.renderToString(m[1], { throwOnError: false }); } catch (e) {} return t.replace(/[&<]/g, c => c === '&' ? '&amp;' : '&lt;').replace(/_([A-Za-z]+)/g, '<sub>$1</sub>'); };
   const css = `#mxL{position:fixed;inset:0;z-index:2147483000;overflow:auto;background:#fff;color:#111;font:16px/1.5 system-ui,"Noto Sans TC",sans-serif;-webkit-overflow-scrolling:touch}
 #mxL .w{max-width:760px;margin:0 auto;padding:20px 16px 110px}#mxL h1{font-size:22px;margin:6px 0 4px}#mxL h2{font-size:15px;margin:26px 0 8px;color:#6b5a26}
