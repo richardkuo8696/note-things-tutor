@@ -78,7 +78,7 @@
         await d.sync(false);
         msg = ''; await refresh(true); if (!(window.__ntMerge && FA().sel() === 'sync')) toast('已連接雲端硬碟：' + (d.fname() || 'Note Things'));   /* 備份與同步那頁水滿了就看得出來 */
         backup(false); return true;
-      } catch (e) { msg = e.message || String(e); redraw(); return false; }
+      } catch (e) { msg = e.message || String(e); redraw(); return /關掉|沒有選|access_denied/.test(msg) ? 0 : false; }   /* 0＝自己關掉或不同意，不是出錯 */
     };
     var subjDir = function (s) { return String(s || '未分類').replace(/[\\/:*?"<>|#%]/g, '_').slice(0, 30) || '未分類'; };
     var safeName = function (s) { return String(s || '檔案').replace(/[\\/:*?"<>|#%]/g, '_').slice(0, 80); };
@@ -121,7 +121,7 @@
       } else if (act === 'ho') Gen.open({ cloud: [f.path], topic: f.path.split('/')[1] === '未分類' ? '' : f.path.split('/')[1] });
     };
     var host = null;
-    var redraw = function () { if (host && host.isConnected && FA() && FA().sel() === 'cloud') draw(host.head, host.list); };
+    var redraw = function () { if (host && host.isConnected && FA() && FA().sel() === 'cloud') FA().soft(function () { draw(host.head, host.list); }); };
     var draw = function (head, list) {
       host = { head: head, list: list };
       var d = D(), on = driveOn();
@@ -1085,7 +1085,7 @@
     var autoBackup = function () { setTimeout(function () { if (kind() === 'native' && has() && Date.now() - +(localStorage.getItem('nt_dev_bak') || 0) > 6 * 3600e3) backup(false); }, 5000); };
     var refresh = async function () { msg = '讀取中…'; redraw(); try { files = await list(); msg = ''; } catch (e) { files = null; msg = e.message || String(e); } redraw(); };
     var host = null;
-    var redraw = function () { if (host && host.list.isConnected && FA() && FA().sel() === 'dev') draw(host.head, host.list); };
+    var redraw = function () { if (host && host.list.isConnected && FA() && FA().sel() === 'dev') FA().soft(function () { draw(host.head, host.list); }); };
     var choose = async function () { try { var n = await pick(); files = null; toast('已選資料夾「' + n + '」'); if (FA() && FA().go) FA().go('dev'); refresh(); } catch (e) { if (e && e.name !== 'AbortError') toast(e.message || String(e)); } };
     var open = async function (f) {
       var a = FA(), canNote = /\.(pdf|png|jpe?g|webp)$/i.test(f.name), m = synced();

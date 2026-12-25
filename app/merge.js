@@ -95,36 +95,50 @@
   let act = '', fail = '';
   const linked = () => !!((window.__ntDev && window.__ntDev.has()) || driveOn());
   const canDrive = () => { try { const d = T().__mixDrive; return !!d && d.ok() && !d.inApp; } catch (e) { return false; } };
+  /* 分支測試網址沒有登記在 Google 那邊，按了一定失敗：先說清楚，不要讓人一直重按 */
+  const TRY = /\.note-things-tutor\.pages\.dev$/.test(location.hostname);
   const link = async (k, again) => {
     if (act) return; act = k; fail = ''; again(); let ok = false;
     try { if (k === 'dev') { await window.__ntDev.ask(); window.__ntDev.reset(); ok = true; window.__ntDev.backup(false); } else ok = await window.__ntCloudView.connect(); } catch (e) { if ((e && e.name === 'AbortError') || /沒有選|取消/.test((e && e.message) || '')) ok = 0; else console.warn('[連接]', e); }   /* 自己按取消不是出錯，不用說什麼 */
-    act = ''; fail = ok === false ? k : ''; again(ok && k);
+    act = ''; fail = ok === false ? k : ''; again();
   };
-  const drawSync = (head, list, just) => {
-    const Dv = window.__ntDev, dv = Dv && Dv.has(), dr = driveOn(), t = lastBak(), d = new Date(t), fn = (() => { try { return T().__mixDrive.fname(); } catch (e) { return ''; } })(), dvk = Dv && Dv.kind() !== 'none', cd = canDrive() || dr;
-    if (cd && !dr) try { T().__mixDrive.warm(); } catch (e) {}   /* Google 登入程式先載好，按下去馬上就開 */
-    head.innerHTML = '<b>備份與同步</b><span>' + (t ? '上次備份 ' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : '還沒備份過') + '</span>';
-    const row = (k, ic, b, s) => '<div class="nfItem mgRow" role="button" tabindex="0" data-s="' + k + '"><i>' + ic + '</i><b>' + b + '</b><span>' + s + '</span><em class="mgGo">' + I.go + '</em></div>';
-    const cup = (k, ic, b, on, s) => '<button type="button" class="mgCup' + (on ? ' on' : act === k ? ' go' : '') + (just === k ? ' new' : '') + '" data-s="' + k + '" aria-label="' + b + (on ? '，已連接' : '') + '"><em aria-hidden="true"><svg viewBox="0 0 400 24" preserveAspectRatio="none"><path d="M0 12C33 0 67 0 100 12S167 24 200 12 267 0 300 12 367 24 400 12V24H0z"/></svg></em>' + ic + '<b>' + b + '</b><span>' + s + '</span></button>';
-    const say = (k, on, nm) => on ? esc(nm) : act === k ? '連接中' : fail === k ? '沒連上，再按一次' : '連接';
-    const html = (dvk || cd ? '<div class="mgCups">' + (dvk ? cup('dev', I.dev, /Android|iPad/.test(navigator.userAgent) ? '平板資料夾' : '電腦資料夾', dv, say('dev', dv, dv && Dv.name())) : '') + (cd ? cup('cloud', I.cloud, 'Google 雲端硬碟', dr, say('cloud', dr, fn || 'Note Things')) : '') + '</div>' : '') +
-      (dv || dr ? row('now', I.out, '立即備份', '平常會自動備份') : '') + row('file', I.out, '存成一個備份檔', '含講義圖片，換平板時用這個') + row('back', I.back, '從備份檔還原', '現有的筆記不會不見');
-    if (list.__mg !== html || !list.querySelector('.mgRow')) { list.innerHTML = html; list.__mg = html; }
-    const again = j => { if (FA().sel() === 'sync' && list.isConnected) drawSync(head, list, j); };
+  /* 這一頁不重建（12/25 Richard：狀態一換就突然跳切，因為以前每次都把整頁換掉，水位、字都從頭開始）：
+     杯子從頭到尾是同一個，水位從現在的高度接著漲或退，字疊著淡過去，多出來的一列把下面的推開。 */
+  const RM = matchMedia('(prefers-reduced-motion:reduce)'), mv = (e, kf, o) => RM.matches ? null : FA().move(e, kf, o);
+  const swap = (e, t) => { if (!e || e.__t === t) return; const first = e.__t === undefined; e.__t = t; if (first && e.textContent === t) return; const set = () => { e.textContent = e.__t; mv(e, [{ opacity: 0, transform: 'translateY(5px)' }, { opacity: getComputedStyle(e).opacity, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.7,.2,1)' }); };
+    const a = mv(e, [{ opacity: getComputedStyle(e).opacity, transform: 'none' }, { opacity: 0, transform: 'translateY(-5px)' }], { duration: 130, easing: 'ease-in', fill: 'forwards' }); if (!a) { e.textContent = t; return; } a.onfinish = () => { a.cancel(); set(); }; };
+  /* 水面的波：速度慢慢加上去、慢慢停下來，停在原地不彈回去 */
+  const flow = (c, on) => { if (RM.matches) return; const w = c.querySelector('em svg'); if (!w.__a) { if (!on) return; w.__a = FA().move(w, [{ transform: 'translateX(0)' }, { transform: 'translateX(-50%)' }], { duration: 1700, iterations: Infinity }); if (!w.__a) return; w.__a.playbackRate = .05; }
+    const to = on ? 1 : 0; if (w.__to === to) return; w.__to = to; const a = w.__a, r0 = a.playbackRate, D0 = on ? 350 : 1300; let t0 = 0; if (on) a.play(); const go = t => { if (w.__to !== to || !w.isConnected) return; t0 = t0 || t; const k = Math.min(1, (t - t0) / D0); a.playbackRate = r0 + (to - r0) * k; k < 1 ? requestAnimationFrame(go) : !on && a.pause(); }; requestAnimationFrame(go); };
+  const row = (k, ic, b, s) => '<div class="nfItem mgRow" role="button" tabindex="0" data-s="' + k + '"><i>' + ic + '</i><b>' + b + '</b><span>' + s + '</span><em class="mgGo">' + I.go + '</em></div>';
+  const cup = (k, ic, b) => '<button type="button" class="mgCup" data-s="' + k + '"><em aria-hidden="true"><svg viewBox="0 0 400 264" preserveAspectRatio="none"><defs><linearGradient id="mgG' + k + '" x1="0" y1="0" x2="0" y2="1"><stop class="g1" offset="0"/><stop class="g2" offset="1"/></linearGradient></defs><path fill="url(#mgG' + k + ')" d="M0 8C33 0 67 0 100 8S167 16 200 8 267 0 300 8 367 16 400 8V264H0z"/></svg></em>' + ic + '<b>' + b + '</b><span></span></button>';
+  const drawSync = (head, list) => {
+    const Dv = window.__ntDev, dv = !!(Dv && Dv.has()), dr = driveOn(), t = lastBak(), d = new Date(t), fn = (() => { try { return T().__mixDrive.fname(); } catch (e) { return ''; } })(), dvk = Dv && Dv.kind() !== 'none', cd = canDrive() || dr;
+    if (cd && !dr && !TRY) try { T().__mixDrive.warm(); } catch (e) {}   /* Google 登入程式先載好，按下去馬上就開 */
+    const st = t ? '上次備份 ' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : '還沒備份過', kind = 'S' + !!dvk + cd, old = list.__mg === kind && !!list.querySelector(':scope>.mgRow');
+    if (!head.querySelector('.mgSt')) { head.innerHTML = '<b>備份與同步</b><span class="mgSt"></span>'; const e = head.lastChild; e.textContent = e.__t = st; } else swap(head.querySelector('.mgSt'), st);
+    if (!old) { list.innerHTML = (dvk || cd ? '<div class="mgCups">' + (dvk ? cup('dev', I.dev, /Android|iPad/.test(navigator.userAgent) ? '平板資料夾' : '電腦資料夾') : '') + (cd ? cup('cloud', I.cloud, 'Google 雲端硬碟') : '') + '</div>' : '') + row('file', I.out, '存成一個備份檔', '含講義圖片，換平板時用這個') + row('back', I.back, '從備份檔還原', '現有的筆記不會不見'); list.__mg = kind; }
+    for (const c of list.querySelectorAll('.mgCup')) { const k = c.dataset.s, on = k === 'dev' ? dv : dr, go = act === k, was = c.classList.contains('on'), sp = c.lastElementChild, s = on ? String(k === 'dev' ? Dv.name() : fn || 'Note Things') : go ? '連接中' : fail === k ? '沒連上，再按一次' : TRY && k === 'cloud' ? '正式版才能連' : '連接';
+      c.classList.toggle('on', on); c.classList.toggle('go', go && !on); c.setAttribute('aria-label', c.querySelector('b').textContent + (on ? '，已連接' : '')); if (old) swap(sp, s); else sp.textContent = sp.__t = s;
+      if (go) flow(c, true); else if (old && on && !was) { flow(c, true); setTimeout(() => act !== k && flow(c, false), 700); } else flow(c, false); }
+    /* 立即備份：連好了才有。出現時下面兩列順著讓開 */
+    const now = list.querySelector(':scope>[data-s=now]'); if ((dv || dr) !== !!now) { const R = [...list.querySelectorAll(':scope>.mgRow')], y = R.map(e => e.getBoundingClientRect().top); if (now) now.remove(); else list.querySelector(':scope>[data-s=file]').insertAdjacentHTML('beforebegin', row('now', I.out, '立即備份', '平常會自動備份'));
+      if (old) { R.forEach((e, i) => { const v = e.isConnected ? y[i] - e.getBoundingClientRect().top : 0; if (v) mv(e, [{ transform: 'translateY(' + v + 'px)' }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.2,.9,.25,1)' }); }); const e = list.querySelector(':scope>[data-s=now]'); if (e) mv(e, [{ opacity: 0, transform: 'translateY(-14px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 120, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' }); } }
+    const again = () => { if (FA().sel() === 'sync' && list.isConnected) drawSync(head, list); };
     list.onclick = async e => { const b = e.target.closest('[data-s]'); if (!b) return; const k = b.dataset.s;
-      if (k === 'dev') { if (dv) FA().go('dev'); else link('dev', again); } else if (k === 'cloud') { if (dr) FA().go('cloud'); else link('cloud', again); } else if (k === 'back') D.getElementById('nfBak').click();
+      if (k === 'dev') { if (dv) FA().go('dev'); else link('dev', again); } else if (k === 'cloud') { if (dr) FA().go('cloud'); else if (TRY) { flow(b, true); setTimeout(() => flow(b, false), 500); } else link('cloud', again); } else if (k === 'back') D.getElementById('nfBak').click();
       else if (k === 'file') { if (await FA().backupFile()) localStorage.setItem('nt_file_bak', String(Date.now())); again(); } else { if (dv) await Dv.backup(true); if (dr) await window.__ntCloudView.backup(true); again(); } };
     list.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.mgRow')) { e.preventDefault(); e.target.click(); } };
   };
-  D.addEventListener('click', e => { if (e.target.closest && e.target.closest('#nfList [data-e=sync]')) FA().go('sync'); });
+  D.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#nfList [data-e=sync]'); if (b) FA().go('sync', b.getBoundingClientRect()); });
   const css = D.createElement('style'); css.textContent = `#ntFiles#ntFiles .mgCups{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;padding:8px 14px 22px;max-width:760px}
   #ntFiles#ntFiles .mgCup{all:unset;box-sizing:border-box;position:relative;isolation:isolate;overflow:hidden;height:212px;padding:22px 24px 36px;border-radius:32px;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;color:var(--gdInk,var(--ink));background:var(--gdP,var(--gdF,rgba(127,127,127,.08)));box-shadow:var(--gdPs,inset 0 0 0 1px var(--line,rgba(127,127,127,.25)));-webkit-tap-highlight-color:transparent;transition:scale .2s cubic-bezier(.3,1.5,.5,1),color .3s .25s}
   #ntFiles#ntFiles .mgCup:active{scale:.97}#ntFiles#ntFiles .mgCup:focus-visible{outline:2px solid var(--gdLn,var(--accent));outline-offset:3px}
   #ntFiles#ntFiles .mgCup>svg{width:44px;height:44px;margin-bottom:auto;stroke-width:1.5}#ntFiles#ntFiles .mgCup b{font-size:18px;font-weight:650}#ntFiles#ntFiles .mgCup span{font-size:15px;opacity:.78;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  #ntFiles#ntFiles .mgCup em{position:absolute;z-index:-1;inset:24px 0 -60px;background:var(--gdM,var(--v5g2,var(--accent,#b48f55)));transform:translateY(calc(100% - 74px));transition:transform .9s cubic-bezier(.3,.9,.3,1);opacity:.9}
-  #ntFiles#ntFiles .mgCup em svg{position:absolute;left:0;bottom:calc(100% - 1px);width:200%;height:16px;fill:var(--gdCup,var(--v5g2,#ecd6a2))}html.gd #ntFiles#ntFiles .mgCup{--gdCup:#dcbc78}
-  #ntFiles#ntFiles .mgCup.go em{transform:translateY(34%);transition-duration:2.6s}#ntFiles#ntFiles .mgCup.go em svg{animation:mgW 1.6s linear infinite}@keyframes mgW{to{transform:translateX(-50%)}}
-  #ntFiles#ntFiles .mgCup.on{color:var(--gdOn,var(--v5on,#fff))}#ntFiles#ntFiles .mgCup.on em{transform:translateY(-40px);opacity:1}#ntFiles#ntFiles .mgCup.new em{animation:mgF 1.1s cubic-bezier(.3,.9,.3,1)}#ntFiles#ntFiles .mgCup.new em svg{animation:mgW 1.1s linear}@keyframes mgF{from{transform:translateY(34%)}}#ntFiles#ntFiles .mgCup:is(.on,.go) span{opacity:1}
+  #ntFiles#ntFiles .mgCup em{position:absolute;z-index:-1;inset:24px 0 -60px;transform:translateY(calc(100% - 74px));transition:transform .9s cubic-bezier(.3,.7,.2,1)}
+  #ntFiles#ntFiles .mgCup em svg{position:absolute;left:0;top:-16px;width:200%;height:calc(100% + 16px)}#ntFiles#ntFiles .mgCup{--cA:var(--v5g2,#ecd6a2);--cB:color-mix(in srgb,var(--cA) 86%,#000)}html.gd #ntFiles#ntFiles .mgCup{--cA:#e6c987;--cB:#c79b4a}#ntFiles#ntFiles .mgCup .g1{stop-color:var(--cA)}#ntFiles#ntFiles .mgCup .g2{stop-color:var(--cB)}
+  #ntFiles#ntFiles .mgCup.go em{transform:translateY(34%);transition:transform 2.6s cubic-bezier(.3,.5,.3,1)}#ntFiles#ntFiles .mgCup span{transition:opacity .3s}
+  #ntFiles#ntFiles .mgCup.on{color:var(--gdOn,var(--v5on,#fff))}#ntFiles#ntFiles .mgCup.on em{transform:translateY(-40px)}#ntFiles#ntFiles .mgCup:is(.on,.go) span{opacity:1}
   @media(prefers-reduced-motion:reduce){#ntFiles#ntFiles .mgCup em,#ntFiles#ntFiles .mgCup em svg{animation:none!important;transition:none}}#ntFiles#ntFiles .mgRow .mgGo{display:grid;place-items:center;opacity:.5;margin-left:auto}#ntFiles#ntFiles #nfHead .mgBack{all:unset;box-sizing:border-box;cursor:pointer;display:inline-grid;place-items:center;width:44px;height:44px;margin:-8px 4px -8px -10px;border-radius:22px;vertical-align:middle;color:var(--ink)}#ntFiles#ntFiles #nfHead .mgBack:focus-visible{outline:2px solid var(--accent)}.mgGen{all:unset;box-sizing:border-box;cursor:pointer;width:100%;height:48px;margin:0 0 14px;border-radius:24px;text-align:center;font-size:16px;font-weight:650;background:var(--gdM,var(--v5g2,var(--acc)));color:var(--gdOn,var(--v5on,#fff));box-shadow:var(--gdMs,none);transition:scale .16s;-webkit-tap-highlight-color:transparent}.mgGen:active{scale:.98}.mgGen:focus-visible{outline:2px solid currentColor;outline-offset:3px}`; D.head.append(css);
 
   /* 考試日期只有一處：家教模式填的那個（以前寫死學校行事曆） */
