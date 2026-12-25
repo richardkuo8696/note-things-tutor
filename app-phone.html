@@ -394,7 +394,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1225.1701）
+/* Note Things Beta：三段式語音轉接層（build 1225.1704）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -21168,7 +21168,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
 
   const LK = {
     midnight: {
-      dark: 1, bc: '#070c1a', ink: '#e8f2ff', mut: '#9ab0d6', pane: '#111a34', on: '#04142a', ln: '#62cfff', pic: '#1f7fe0', ring: '98,207,255',
+      dark: 1, bc: '#070c1a', ink: '#e8f2ff', mut: '#a6badd', pane: '#111a34', on: '#04142a', ln: '#62cfff', pic: '#1f7fe0', ring: '98,207,255',
       bi: () => `linear-gradient(rgba(110,190,255,.055) 1px,transparent 1px) 0 0/56px 56px,linear-gradient(90deg,rgba(110,190,255,.055) 1px,transparent 1px) 0 0/56px 56px,radial-gradient(80% 60% at 78% -8%,#17305f 0%,rgba(23,48,95,0) 70%),radial-gradient(70% 55% at 6% 108%,#24195a 0%,rgba(36,25,90,0) 70%),linear-gradient(165deg,#0a1226,#060a16)`,
       M: 'linear-gradient(135deg,#7fd8ff,#57a8ff)', Ms: '0 0 24px -8px rgba(74,176,255,.65)',
       P: '#121c39', Ps: '0 0 0 1px rgba(120,205,255,.24)',
@@ -21205,7 +21205,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   let css = `
   .lkFlow,.lkFlow canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.lkFlow{overflow:hidden}`;
   for (const [k, t] of Object.entries(LK)) css += `
-  ${S(k)}{--gdBc:${t.bc};--gdBi:none;--gdM:${t.M};--gdMs:${t.Ms};--gdOn:${t.on};--gdP:${t.P};--gdPs:${t.Ps};--gdE:${t.E};--gdG:${t.G};--gdGs:${t.Gs};--gdInk:${t.ink};--gdLn:${t.ln};--gdF:${t.F};--gdFl:${t.Fl};--gdPanO:${t.Pan};--gdPan:${t.Pan}${t.dark ? 'a8' : 'c4'};--gdPanB:blur(26px) saturate(1.5)${t.dark ? ' brightness(.3)' : ''};--gdPanS:${t.PanS};--gdVeil:${t.Veil};--gdSw:${t.Sw};--gdA:${t.P};--gdAs:inset 0 0 0 1.5px ${t.ln};--gdMic:${t.core} padding-box,conic-gradient(from 215deg,${t.ringc}) border-box;--gdMicS:0 10px 24px -14px rgba(0,0,0,.6);--gdMicOn:${k === 'paper' ? '#fdf7e8' : t.ln}}
+  ${S(k)}{--gdBc:${t.bc};--gdBi:none;--gdM:${t.M};--gdMs:${t.Ms};--gdOn:${t.on};--gdP:${t.P};--gdPs:${t.Ps};--gdE:${t.E};--gdG:${t.G};--gdGs:${t.Gs};--gdInk:${t.ink};--gdLn:${t.ln};--gdF:${t.F};--gdFl:${t.Fl};--gdPanF:${t.Pan};--gdPanO:${t.Pan};--gdPan:${t.Pan}${t.dark ? 'b8' : 'd0'};--gdPanB:blur(26px) saturate(1.5)${t.dark ? ' brightness(.3)' : ''};--gdPanS:${t.PanS};--gdVeil:${t.Veil};--gdSw:${t.Sw};--gdA:${t.P};--gdAs:inset 0 0 0 1.5px ${t.ln};--gdMic:${t.core} padding-box,conic-gradient(from 215deg,${t.ringc}) border-box;--gdMicS:0 10px 24px -14px rgba(0,0,0,.6);--gdMicOn:${k === 'paper' ? '#fdf7e8' : t.ln}}
   ${S(k)} body.ui2[data-theme]{--ink:${t.ink}!important;--pane:${t.pane}!important;--line:${t.line}!important;--accent:${t.ln};--on-accent:${t.on};--mut:${t.mut}!important}
   ${S(k)} body.ux[data-ux=idle] #vbtn#vbtn#vbtn#vbtn .uxR{border-color:rgba(${t.ring},.45)!important}${S(k)} body.ux[data-ux=idle] #vbtn#vbtn#vbtn#vbtn .uxR::before{color:${t.ln}!important}
   ${S(k)} body.ui2.ui2 :is(#settings,#clov,#ntAgentPanel) :is(textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=range])):focus,${S(k)} #ntGate#ntGate input:focus,${S(k)} #ntt#ntt input:focus{box-shadow:0 0 0 3px rgba(${t.ring},.22)!important}
@@ -21399,11 +21399,11 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   /* 觸控平板：毛玻璃（backdrop-filter）每一格都要把底下重新模糊一次，捲動、縮放會掉格 → 拿掉模糊、底色補到幾乎不透明（ntSm）。
      判斷和筆記頁的 nq-smooth 相同；工具列的毛玻璃一律寫 var(--ntBl,blur(…))，不要直接寫 blur */
   { let p = null; try { p = localStorage.getItem('nq:smooth'); } catch (e) {} const m = q => matchMedia(q).matches; if (p === '1' || (p !== '0' && m('(any-pointer: coarse)') && !m('(pointer: fine) and (hover: hover)'))) document.documentElement.classList.add('ntSm'); }
-  const L = { id: 'gold', dark: false, bg: '#f2eee6', s1: '#fcfbf9', s2: '#f1ede4', ink: '#1c1a16', mut: '#665d50', dim: '#9c968c', hair: 'rgba(32,26,14,.10)', hi: 'rgba(255,255,255,.85)', g1: '#c9a55c', g2: '#a67c33', on: '#ffffff', sh: '0 0 0 1px rgba(32,26,14,.09),0 18px 40px -24px rgba(32,24,8,.32)' };
+  const L = { id: 'gold', dark: false, bg: '#f7f5f1', s1: '#fdfcfb', s2: '#f3f1ec', ink: '#1c1a16', mut: '#665d50', dim: '#9c968c', hair: 'rgba(32,26,14,.10)', hi: 'rgba(255,255,255,.85)', g1: '#c9a55c', g2: '#a67c33', on: '#ffffff', sh: '0 0 0 1px rgba(32,26,14,.09),0 18px 40px -24px rgba(32,24,8,.32)' };
   const K = { id: 'goldnight', dark: true, bg: '#0f0f10', s1: '#18181a', s2: '#212123', ink: '#f3f0ea', mut: '#a8a298', dim: '#78736b', hair: 'rgba(255,248,232,.11)', hi: 'rgba(255,240,208,.05)', g1: '#ecd6a6', g2: '#dcc08a', on: '#1d170b', sh: '0 0 0 1px rgba(255,248,232,.10),0 18px 40px -20px rgba(0,0,0,.8)' };
   /* 珍珠白：左上有光、右下沉一點；黑金：左上一點暖光 */
   const BG = {
-    gold: 'radial-gradient(120% 80% at 24% -12%,#fffefc 0%,rgba(255,254,252,0) 66%),linear-gradient(172deg,#f9f7f2 0%,#f3efe7 58%,#eae4d8 100%)',
+    gold: 'radial-gradient(120% 80% at 24% -12%,#ffffff 0%,rgba(255,255,255,0) 66%),linear-gradient(172deg,#fcfbf9 0%,#f7f5f1 58%,#f0ede6 100%)',
     goldnight: 'radial-gradient(110% 70% at 24% -14%,rgba(255,246,226,.065) 0%,rgba(255,246,226,0) 64%),linear-gradient(172deg,#151516 0%,#0f0f10 58%,#0a0a0b 100%)'
   };
   /* 底色一定要寫：分鏡引擎靠它判斷深淺；漸層固定在螢幕上，疊起來的層才接得起來 */
@@ -21419,15 +21419,16 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   /* 玻璃（12/26 Richard：流體效果要跟 Apple 的介面一樣有質感）。浮在上面、開一下就收的東西（選單、面板、視窗、提示）是同一種薄玻璃：
      半透明底 --gdPan、背後柔化 --gdPanB、邊緣一道左上亮右下暗的細光（在 --gdPanS 裡）、背後變淡 --gdVeil；現成 class 是 .ntGlass。
      內容卡、清單、鍵不用玻璃，用不透明的 --gdPanO 或 --gdP。一直在畫面上的工具列照舊走 --ntBl（觸控平板不模糊，寫字縮放才不會每格重算）。
-     深色玻璃要先把背後壓暗（brightness），不然壓在白紙上會變一塊灰。html.ntNoGl 或 localStorage nt_glass=0 全部退回實色。 */
-  { let n = 0; try { n = localStorage.getItem('nt_glass') === '0'; } catch (e) {} if (n || !(CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdrop-filter', 'blur(1px)'))) document.documentElement.classList.add('ntNoGl'); }
+     深色玻璃要先把背後壓暗（brightness），不然壓在白紙上會變一塊灰。
+     觸控平板和手機（ntSm）不用即時模糊，打開時會掉格（12/26 量過）：html.ntNoGl 改用事先調好的 --gdPanO，同樣的細光和影子，看起來是同一種材質；nt_glass=0 也走這裡。--gdPanF 是它底部的單色，給黏在底下的那排鍵墊底。 */
+  { let n = 0; try { n = localStorage.getItem('nt_glass') === '0'; } catch (e) {} if (n || document.documentElement.classList.contains('ntSm') || !(CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdrop-filter', 'blur(1px)'))) document.documentElement.classList.add('ntNoGl'); }
   const RING = 'conic-gradient(from 215deg,#8d6a2c,#e9cf95 9%,#fff3d2 15%,#d2ac62 24%,#8d6a2c 38%,#d9b873 50%,#fdeec7 60%,#c59c4e 70%,#86632a 84%,#8d6a2c) border-box';
   const vars = `--gdM:linear-gradient(180deg,#28251f,#1a1815);--gdMs:0 0 0 1px #1a1815;--gdOn:#f3dfb0;--gdMic:linear-gradient(180deg,#26231e,#131210) padding-box,${RING};--gdMicS:0 0 0 1px rgba(60,42,10,.22),0 10px 24px -12px rgba(40,28,6,.55);--gdMicOn:#f4e0b2;`;
   const glass = `html.gd{--gdBc:${L.bg};--gdBi:${BG.gold};${vars}--gdP:#fdfcfa;--gdPs:0 0 0 1px rgba(32,26,14,.105);--gdE:transparent;--gdG:rgba(253,252,250,.86);--gdGs:0 0 0 1px rgba(32,26,14,.085),0 12px 32px -20px rgba(32,24,8,.30);--gdInk:#1c1a16;--gdLn:#9c7430;--gdA:#fffdf8;--gdAs:inset 0 0 0 1.5px #b08a42}
   html.ntSm{--ntBl:none}html.gd.ntSm{--gdG:rgba(253,252,250,.97)}
   html.gd.gdK{--gdBc:${K.bg};--gdBi:${BG.goldnight};--gdM:linear-gradient(180deg,#ecd6a6,#dfc48c);--gdMs:0 0 0 1px rgba(255,240,205,.16);--gdOn:#1d170b;--gdMic:linear-gradient(180deg,#1b1a18,#0a0a0a) padding-box,${RING};--gdMicS:0 0 0 1px rgba(0,0,0,.6),0 0 30px -10px rgba(226,192,120,.34);--gdP:#1c1c1d;--gdPs:0 0 0 1px rgba(255,248,232,.115);--gdG:rgba(24,24,25,.97);--gdGs:0 0 0 1px rgba(255,248,232,.10),0 16px 36px -18px rgba(0,0,0,.8);--gdInk:#f3f0ea;--gdLn:#dcc08a;--gdA:#24221d;--gdAs:inset 0 0 0 1.5px #c9a865}
-  html.gd{--gdF:rgba(116,88,36,.075);--gdFl:rgba(84,62,24,.17);--gdPanO:#fcfbf8;--gdPan:rgba(252,251,247,.74);--gdPanB:blur(26px) saturate(1.7);--gdPanS:inset 1px 1px 0 -.25px rgba(255,255,255,.95),inset -1px -1px 0 -.25px rgba(255,255,255,.5),0 0 0 1px rgba(32,26,14,.085),0 40px 80px -36px rgba(32,24,8,.38),0 8px 24px -16px rgba(32,24,8,.16);--gdVeil:rgba(236,229,216,.62)}
-  html.gd.gdK{--gdF:rgba(255,248,232,.06);--gdFl:rgba(255,248,232,.145);--gdPanO:#171718;--gdPan:rgba(24,24,25,.74);--gdPanB:blur(26px) saturate(1.5) brightness(.3);--gdPanS:inset 1px 1px 0 -.25px rgba(255,244,220,.26),inset -1px -1px 0 -.25px rgba(255,244,220,.09),0 0 0 1px rgba(0,0,0,.5),0 40px 80px -30px rgba(0,0,0,.9);--gdVeil:rgba(6,6,7,.56)}
+  html.gd{--gdF:rgba(104,84,44,.062);--gdFl:rgba(84,62,24,.17);--gdPanF:#faf9f6;--gdPanO:linear-gradient(170deg,#ffffff,#fcfbf9 34%,#faf9f6 72%);--gdPan:rgba(252,251,247,.8);--gdPanB:blur(26px) saturate(1.7);--gdPanS:inset 1px 1px 0 -.25px rgba(255,255,255,.95),inset -1px -1px 0 -.25px rgba(255,255,255,.5),0 0 0 1px rgba(32,26,14,.085),0 40px 80px -36px rgba(32,24,8,.38),0 8px 24px -16px rgba(32,24,8,.16);--gdVeil:rgba(243,241,236,.66)}
+  html.gd.gdK{--gdF:rgba(255,248,232,.06);--gdFl:rgba(255,248,232,.145);--gdPanF:#151516;--gdPanO:linear-gradient(170deg,#1f1f20,#19191a 34%,#151516 72%);--gdPan:rgba(24,24,25,.8);--gdPanB:blur(26px) saturate(1.5) brightness(.3);--gdPanS:inset 1px 1px 0 -.25px rgba(255,244,220,.26),inset -1px -1px 0 -.25px rgba(255,244,220,.09),0 0 0 1px rgba(0,0,0,.5),0 40px 80px -30px rgba(0,0,0,.9);--gdVeil:rgba(6,6,7,.56)}
   .ntGlass{background:var(--gdPan);-webkit-backdrop-filter:var(--gdPanB);backdrop-filter:var(--gdPanB);box-shadow:var(--gdPanS);border:0;border-radius:28px}
   html.gd body.nt-split{--gdPan:var(--gdPanO);--gdPanB:none}   /* 並排時兩頁一起合成，省效能的規則會關掉模糊 → 退回實色 */
   html.gd.ntNoGl.ntNoGl.ntNoGl{--gdPan:var(--gdPanO);--gdPanB:none}@media(prefers-reduced-transparency:reduce){html.gd.gd.gd.gd{--gdPan:var(--gdPanO);--gdPanB:none}}`;
@@ -22454,6 +22455,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   const css = document.createElement('style'); css.id = 'lnMenuCss'; css.textContent = `
   #lnMenu{position:fixed;z-index:40;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 64px);right:16px;width:332px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 84px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;box-sizing:border-box;padding:10px;border-radius:28px;color:var(--gdInk,var(--ink,#111));font:15px/1.35 "Noto Sans TC","PingFang TC",system-ui,sans-serif;background:var(--pane,#fff);border:1px solid var(--line,rgba(127,127,127,.25));box-shadow:0 24px 60px -20px rgba(40,28,8,.45);opacity:0;visibility:hidden;pointer-events:none;transform-origin:calc(100% - 22px) -20px;transform:scale(.86) translateY(-10px);transition:opacity .16s ease,transform .2s cubic-bezier(.4,0,.8,.4),visibility 0s .2s}
   html.lnM #lnMenu{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:opacity .16s ease,transform .38s cubic-bezier(.2,1.1,.3,1)}
+  html.lnM body #inkBar#inkBar{opacity:0!important;pointer-events:none;transition:opacity .16s ease}   /* 選單會蓋到畫筆列：玻璃底下那顆黑點會透出來，選單開著就先收 */
   html.gd #lnMenu{background:var(--gdPan);-webkit-backdrop-filter:var(--gdPanB)!important;backdrop-filter:var(--gdPanB)!important;border-color:transparent;box-shadow:var(--gdPanS)}
   #lnMenu button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   #lnMenu button:focus-visible{outline:2px solid var(--ln);outline-offset:-2px}
@@ -22469,7 +22471,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   #lnMenu .rw:active{background:var(--gdF,rgba(127,127,127,.16))}@media(hover:hover){#lnMenu .rw:hover{background:var(--gdF,rgba(127,127,127,.10))}}
   #lnMenu .sg{display:flex;padding:3px;border-radius:15px;background:var(--gdF,rgba(127,127,127,.12));gap:2px}#lnMenu .sg button{min-width:44px;height:36px;padding:0 12px;border-radius:12px;font-size:13px;font-weight:600;text-align:center;opacity:.7;transition:opacity .2s,background-color .2s}#lnMenu .sg .on{opacity:1;background:var(--gdP,var(--pane,#fff));box-shadow:var(--gdPs,0 1px 4px rgba(0,0,0,.2))}
   #lnMenu .sb{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -10px 8px;padding:4px 10px}#lnMenu .sb button{flex:none;height:44px;padding:0 16px;border-radius:22px;font-weight:600;font-size:14px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:44px;background:var(--gdP,rgba(127,127,127,.1));box-shadow:var(--gdPs,none)}#lnMenu .sb{align-items:center}#lnMenu .sb{-webkit-mask:linear-gradient(90deg,transparent,#000 var(--ml,0px),#000 calc(100% - var(--mr,0px)),transparent);mask:linear-gradient(90deg,transparent,#000 var(--ml,0px),#000 calc(100% - var(--mr,0px)),transparent)}#lnMenu .sb i{flex:none;font-style:normal;font-size:13px;color:var(--mut);padding:0 4px 0 6px}#lnMenu .sb .on{box-shadow:var(--gdAs,inset 0 0 0 1.5px var(--ink,#111))}
-  #lnMenu .sw7{display:grid;grid-template-columns:repeat(7,1fr);padding:2px 4px 10px}#lnMenu .sw7 button{display:grid;justify-items:center;gap:6px;padding:4px 0;font-size:11px;line-height:1.2;white-space:nowrap;opacity:.8}#lnMenu .sw7 i{position:relative;width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(128,110,80,.35)}#lnMenu .sw7 u{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 2px var(--pane,#fff)}html.gd #lnMenu .sw7 u{box-shadow:0 0 0 2px var(--gdPanO)}#lnMenu .sw7 [aria-checked=true]{opacity:1;font-weight:650}#lnMenu .sw7 [aria-checked=true] i{outline:2px solid var(--ln);outline-offset:2.5px}
+  #lnMenu .sw7{display:grid;grid-template-columns:repeat(7,1fr);padding:2px 4px 10px}#lnMenu .sw7 button{display:grid;justify-items:center;gap:6px;padding:4px 0;font-size:11px;line-height:1.2;white-space:nowrap;opacity:.8}#lnMenu .sw7 i{position:relative;width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(128,110,80,.35)}#lnMenu .sw7 u{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 2px var(--pane,#fff)}html.gd #lnMenu .sw7 u{box-shadow:0 0 0 2px var(--gdPanF)}#lnMenu .sw7 [aria-checked=true]{opacity:1;font-weight:650}#lnMenu .sw7 [aria-checked=true] i{outline:2px solid var(--ln);outline-offset:2.5px}
   #lnMenu .sw7 button:focus-visible{outline:2px solid var(--ln);outline-offset:-1px;border-radius:12px}#lnMenu .sw7 [aria-checked=true]:focus-visible{outline:none}
   #lnMenu .cus{display:flex;gap:8px;padding:0 10px 10px}#lnMenu .cus label{flex:1;display:flex;align-items:center;gap:8px;font-size:13px}#lnMenu .cus input{appearance:none;-webkit-appearance:none;width:34px;height:34px;padding:0;border:0;border-radius:12px;background:none;overflow:hidden}#lnMenu .cus input::-webkit-color-swatch-wrapper{padding:0}#lnMenu .cus input::-webkit-color-swatch{border:1px solid rgba(128,110,80,.35);border-radius:12px}
   #lnMenu hr{border:0;height:1px;margin:6px 14px;background:currentColor;opacity:.1}
@@ -22549,8 +22551,8 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   ${S} .ntSrvInfo span{display:block;margin-bottom:6px;line-height:1.6}${S} .ntSrvInfo button{margin:0 10px 0 0!important}
   ${S} .ntSrvInfo .who{display:flex;align-items:center;gap:16px;margin:6px 0 22px}${S} .ntSrvInfo .who i{flex:none;width:56px;height:56px;border-radius:28px;display:grid;place-items:center;font-weight:650;font-size:22px;line-height:1;font-style:normal;text-transform:uppercase;background:var(--gdM,var(--ink));color:var(--gdOn,var(--pane));box-shadow:var(--gdMs,none)}${S} .ntSrvInfo .who span{margin:0;font-size:14px;opacity:.72}${S} .ntSrvInfo .who b{display:block;font-size:17px;font-weight:650;margin:0 0 2px;overflow-wrap:anywhere}${S} .ntSrvInfo>span{display:none}
   ${S} #lnOut label{display:flex!important}
-  ${S}>.row:has(#sclose){position:sticky!important;bottom:0!important;grid-row:31;grid-column:1/-1!important;box-shadow:none!important;margin:0 -26px!important;padding:36px 26px 20px!important;justify-content:flex-end;gap:10px;background:linear-gradient(180deg,rgba(252,251,248,0),rgb(252,251,248) 34%)!important;z-index:2}
-  html.gdK.ln body.ui2.ui2 #settings.lnSec>.row:has(#sclose){background:linear-gradient(180deg,rgba(23,23,24,0),rgb(23,23,24) 34%)!important}html.ln:not(.gd) body.ui2.ui2 #settings.lnSec>.row:has(#sclose){background:var(--pane)!important}
+  ${S}>.row:has(#sclose){position:sticky!important;bottom:0!important;grid-row:31;grid-column:1/-1!important;box-shadow:none!important;margin:0 -26px!important;padding:36px 26px 20px!important;justify-content:flex-end;gap:10px;background:linear-gradient(180deg,transparent,var(--gdPanF,rgb(252,251,248)) 34%)!important;z-index:2}
+  html.gdK.ln body.ui2.ui2 #settings.lnSec>.row:has(#sclose){background:linear-gradient(180deg,transparent,var(--gdPanF) 34%)!important}html.ln:not(.gd) body.ui2.ui2 #settings.lnSec>.row:has(#sclose){background:var(--pane)!important}
   ${S}>.row>:is(#sclose,#ssave){flex:0 0 auto!important;min-width:112px;min-height:46px;border-radius:23px!important}
   ${S}:not(.dirty):not([data-sec=adv]) #ssave{display:none!important}
   #lnSetNav{grid-column:1!important;grid-row:1/span 30;align-self:start;position:sticky;top:0;margin-top:58px;display:flex;flex-direction:column;gap:4px}
