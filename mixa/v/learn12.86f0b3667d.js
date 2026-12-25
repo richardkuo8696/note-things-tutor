@@ -1,4 +1,4 @@
-window.LINE_PAGE="notes";
+window.LINE_PAGE="learn";
 /* 不說廢話（12/25 Richard：不用有這種解釋性文字，例如「筆盒已收起」）。
    畫面上看得出來的事、教人怎麼操作的句子，一律不跳提示。三頁所有提示都先問這一支，名單只有這一份。
    留著的：錯誤、還在跑的進度、看不到結果的事（備份、匯出、複製）、可以復原的刪除、「再按一次」的確認。
@@ -72,7 +72,7 @@ window.LINE_PAGE="notes";
   let css = `
   .lkFlow,.lkFlow canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.lkFlow{overflow:hidden}`;
   for (const [k, t] of Object.entries(LK)) css += `
-  ${S(k)}{--gdBc:${t.bc};--gdBi:none;--gdM:${t.M};--gdMs:${t.Ms};--gdOn:${t.on};--gdP:${t.P};--gdPs:${t.Ps};--gdE:${t.E};--gdG:${t.G};--gdGs:${t.Gs};--gdInk:${t.ink};--gdLn:${t.ln};--gdF:${t.F};--gdFl:${t.Fl};--gdPan:${t.Pan};--gdPanS:${t.PanS};--gdVeil:${t.Veil};--gdSw:${t.Sw};--gdA:${t.P};--gdAs:inset 0 0 0 1.5px ${t.ln};--gdMic:${t.core} padding-box,conic-gradient(from 215deg,${t.ringc}) border-box;--gdMicS:0 10px 24px -14px rgba(0,0,0,.6);--gdMicOn:${k === 'paper' ? '#fdf7e8' : t.ln}}
+  ${S(k)}{--gdBc:${t.bc};--gdBi:none;--gdM:${t.M};--gdMs:${t.Ms};--gdOn:${t.on};--gdP:${t.P};--gdPs:${t.Ps};--gdE:${t.E};--gdG:${t.G};--gdGs:${t.Gs};--gdInk:${t.ink};--gdLn:${t.ln};--gdF:${t.F};--gdFl:${t.Fl};--gdPanO:${t.Pan};--gdPan:${t.Pan}${t.dark ? 'a8' : 'c4'};--gdPanB:blur(26px) saturate(1.5)${t.dark ? ' brightness(.3)' : ''};--gdPanS:${t.PanS};--gdVeil:${t.Veil};--gdSw:${t.Sw};--gdA:${t.P};--gdAs:inset 0 0 0 1.5px ${t.ln};--gdMic:${t.core} padding-box,conic-gradient(from 215deg,${t.ringc}) border-box;--gdMicS:0 10px 24px -14px rgba(0,0,0,.6);--gdMicOn:${k === 'paper' ? '#fdf7e8' : t.ln}}
   ${S(k)} body.ui2[data-theme]{--ink:${t.ink}!important;--pane:${t.pane}!important;--line:${t.line}!important;--accent:${t.ln};--on-accent:${t.on};--mut:${t.mut}!important}
   ${S(k)} body.ux[data-ux=idle] #vbtn#vbtn#vbtn#vbtn .uxR{border-color:rgba(${t.ring},.45)!important}${S(k)} body.ux[data-ux=idle] #vbtn#vbtn#vbtn#vbtn .uxR::before{color:${t.ln}!important}
   ${S(k)} body.ui2.ui2 :is(#settings,#clov,#ntAgentPanel) :is(textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=range])):focus,${S(k)} #ntGate#ntGate input:focus,${S(k)} #ntt#ntt input:focus{box-shadow:0 0 0 3px rgba(${t.ring},.22)!important}
@@ -88,7 +88,7 @@ window.LINE_PAGE="notes";
   ${S(k)} #lnFst path:last-child{stroke:${t.dark ? t.pic : t.ln}}`;
   /* 按鍵自己的樣子 */
   css += `
-  ${S('paper')} body.ux.ui2[data-ux] #vbtn#vbtn#vbtn#vbtn{background:linear-gradient(#b8452f,#b8452f) padding-box,conic-gradient(from 215deg,#7d2414,#e08a74 12%,#f8d3c6 17%,#c25a44 32%,#7d2414 46%,#e79c88 60%,#f3c4b5 66%,#a83c28 82%,#7d2414) border-box!important;box-shadow:0 10px 22px -14px rgba(120,36,20,.7)!important}   /* 紙本：麥克風是一顆朱紅印章 */
+  ${S('paper')} body.ux.ui2[data-ux] #vbtn#vbtn#vbtn#vbtn{background:linear-gradient(#b8452f,#b8452f) padding-box,conic-gradient(from 215deg,#d27a65,#f3c9bb 16%,#dd9380 40%,#efbfb0 64%,#d27a65) border-box!important;box-shadow:0 10px 22px -14px rgba(120,36,20,.7)!important}   /* 紙本：麥克風是一顆朱紅印章 */
   ${S('paper')} body.ux[data-ux=idle] #vbtn#vbtn#vbtn#vbtn .uxR{border-color:rgba(190,68,44,.4)!important}${S('paper')} body.ux[data-ux=idle] #vbtn#vbtn#vbtn#vbtn .uxR::before{color:#be442c!important}
   ${S('chalk')} body.ux.ui2[data-ux] #vbtn#vbtn#vbtn#vbtn{outline:2px dashed rgba(255,246,240,.5);outline-offset:4px}
   ${S('chalk')} body.ux.ui2[data-ux=idle] #vbtn#vbtn#vbtn#vbtn .uxR{opacity:0!important}`;
@@ -122,17 +122,33 @@ window.LINE_PAGE="notes";
   window.__ntLooks = { LK, css, flow, back, has: k => !!LK[k], mark: P => { const k = P && LK[P.id] ? P.id : ''; if (k) { if (H.dataset.lk !== k) H.dataset.lk = k; } else if (H.dataset.lk) delete H.dataset.lk; return !!k; } };
 })();
 
-/* 面板、選單、視窗的進出。整個 App 只有這一種（12/25 夜 Richard：「太急太快」「外圍應該要有一些模糊化，現在太利」「更好的水流流動質感」；更早說過不要把元件拉長變形）
-   做法：一團邊緣柔化的水霧（面板的顏色）從按的那顆鍵流到面板的位置，後面跟著一道慢半拍的尾流；面板在霧裡慢慢浮出來，霧散掉的時候邊緣才變清楚。面板本身不變形，只淡入＋輕移＋96%→100%。
-   收起是同一段倒著放（快一點），半路反悔就從現在的樣子走回去，不會跳。
-   為什麼不卡：柔邊是事先畫好的一小張圖（192×192，閒著的時候畫），動的時候只改它的位置、大小、透明度，瀏覽器的合成層自己跑。不要改成 filter:blur 或每一格重算模糊，那個在平板上每一格都要重畫。
+/* 面板、選單、視窗的進出。整個 App 只有這一種。
+   要求（12/26 凌晨 Richard：「流體效果可以跟 Apple UI 一樣有質感」；前一晚：「太急太快」「外圍要模糊化」「第一次就不要卡」）
+   照 Apple 公開的說明做（WWDC18 Designing Fluid Interfaces、WWDC25 Meet Liquid Glass）：
+   1. 用彈簧，不用固定曲線：只有兩個數字，反應時間（SPR 的第一個，秒）和阻尼（第二個，1＝完全不回彈）。
+   2. 面板以按下的那顆鍵為中心等比例長出來，收起沿同一條路回到那顆鍵；不拉長、不擠扁。
+   3. 隨時可以打斷：算出當下的位置和速度，新的一段從那裡接下去，不停頓、不重來。
+   4. 分兩層：面板的底很快變實（約 0.1 秒），邊緣外面 20 px 左右是柔的；內容慢半拍從裡面變清楚。
+      柔邊只能是面板自己的邊、和面板同色，停下來之前收乾淨；不要變成一團會動的煙，也不要蓋住來源的那顆鍵。
+   所有東西（位置、大小、透明度、柔邊）都是同一個進度 p（0＝在鍵上，1＝打開）的函式，所以展開和收起一定一致。
+   為什麼不卡：柔邊是事先畫好的一小張圖（192×192，閒著的時候畫），整段彈簧先算好交給瀏覽器的合成層跑，每一格都不用程式。不要改成 filter:blur 或每一格重算模糊。
    用法：window.__ntFluid.open(面板, {src: 按的鍵})、.close(面板, {src: 鍵})，回傳 {finished, effect}；面板要是 position 固定或絕對、已經顯示。src 可以不給，會自己找剛剛按的那顆鍵。
      回傳 null＝減少動態效果、小提示等不該動的，照原本的方式顯示或藏就好。stay＝面板一直留在頁面上（筆記的對話列），收完由它自己的樣式藏。
      calm(做的事)：等手停下來、瀏覽器有空才做，用來先排練第一次打開（看不見的時候先排一次版）。
-     bye(背景, 視窗, 清掉內容)：有背景遮罩的視窗收起。只要水霧不要面板動畫：mist(元件, 起點元件)。不要另外寫面板的進場動畫，兩個疊在一起會閃。 */
+     ease：同一種彈簧的 {duration, easing}，直接給 animate() 用（分頁的底板、任何要滑過去的東西）。
+     bye(背景, 視窗, 清掉內容)：有背景遮罩的視窗收起。不要另外寫面板的進場動畫，兩個疊在一起會閃。 */
 (() => {
   const RM = matchMedia('(prefers-reduced-motion:reduce)'), D = document;
-  const T = 560, TC = 420, EZ = 'cubic-bezier(.3,.05,.15,1)', FAR = 18;   /* 展開、收起多久，曲線，從多遠的地方過來 */
+  const SPR = [[.6, .94], [.5, 1], [.24, 1]];   /* 展開、收起的彈簧：[反應時間, 阻尼]；第三個＝在選單裡選了東西，選單快快收掉，不和新開的視窗疊著 */
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sm = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
+  /* 從位置 x0、速度 v0 走到 g：at(秒) 回傳位置，T＝停下來要幾毫秒 */
+  function spring(x0, v0, g, [resp, z]) {
+    const w = 2 * Math.PI / resp, k = Math.min(z, .9995), wd = w * Math.sqrt(1 - k * k), A = x0 - g, B = (v0 + k * w * A) / wd, at = t => g + Math.exp(-k * w * t) * (A * Math.cos(wd * t) + B * Math.sin(wd * t)), vel = t => (at(t + .001) - at(Math.max(0, t - .001))) / (t < .001 ? t + .001 : .002);
+    let t = .1; while (t < 1.2 && (Math.abs(at(t) - g) > .003 || Math.abs(vel(t)) > .04)) t += 1 / 60; return { at, vel, T: Math.round(t * 1000) };
+  }
+  const LIN = window.CSS && CSS.supports('transition-timing-function', 'linear(0,1)');
+  /* 把 f(p) 沿著彈簧走的樣子變成 CSS 的 linear() 曲線 */
+  function curve(S, f, g) { const a = f(S.at(0)), b = f(g), n = Math.ceil(S.T / 24); if (!LIN || Math.abs(b - a) < 1e-4) return 'cubic-bezier(.2,.7,.2,1)'; let s = '0'; for (let i = 1; i < n; i++) s += ',' + ((f(S.at(S.T / 1000 * i / n)) - a) / (b - a)).toFixed(4); return `linear(${s},1)`; }
   const from = new WeakMap(), mine = new WeakSet(), live = new Map(); let last = null;
   /* 筆記頁把 animate() 包了好幾層（會放慢），這裡直接用原生的 */
   const play = (e, k, o) => { try { const a = new Animation(new KeyframeEffect(e, k, o), D.timeline); a.play(); return a; } catch (x) { return null; } };
@@ -153,15 +169,15 @@ window.LINE_PAGE="notes";
     const { el } = J; if (live.get(el) !== J) return; live.delete(el); clearTimeout(J.tm); J.fog && J.fog.end(); set(el, 'transition', 'none');
     set(el, 'visibility', gone && !J.stay ? 'hidden' : null); ['will-change', 'pointer-events', 'opacity', ...POSE].forEach(k => set(el, k, null)); void el.offsetWidth; set(el, 'transition', null);
   }
-  /* 水霧：每個頁面兩張小圖（主體、尾流），放在 html 底下（放 body 會被「檔案頁打開時藏掉其他東西」一起藏）。平常透明度幾乎是 0、不佔畫面更新 */
-  const M = 192, BOX = 122, SIG = 14, pool = [], N2 = 2;
-  function paint(c, col) {
-    if (c.__col === col) return; c.__col = col; const g = c.getContext('2d'), p = (M - BOX) / 2, R = 34; g.clearRect(0, 0, M, M);
-    g.shadowColor = col; g.shadowBlur = SIG * 2; g.shadowOffsetX = M * 2; g.fillStyle = '#000'; g.beginPath(); const x = p - M * 2, e = x + BOX, f = p + BOX;   /* 形狀畫在畫布外面，只留它的柔邊影子：Safari 不認得 ctx.filter */
+  /* 柔邊：每個頁面兩張小圖輪流用，放在 html 底下（放 body 會被「檔案頁打開時藏掉其他東西」一起藏）。平常透明度幾乎是 0、不佔畫面更新 */
+  const M = 192, BOX = 122, pool = [];
+  function paint(c, col, sig, R) {
+    const key = col + sig + '/' + R; if (c.__k === key) return; c.__k = key; const g = c.getContext('2d'), p = (M - BOX) / 2; g.clearRect(0, 0, M, M);
+    g.shadowColor = col; g.shadowBlur = sig * 2; g.shadowOffsetX = M * 2; g.fillStyle = '#000'; g.beginPath(); const x = p - M * 2, e = x + BOX, f = p + BOX;   /* 形狀畫在畫布外面，只留它的柔邊影子：Safari 不認得 ctx.filter */
     g.moveTo(x + R, p); g.arcTo(e, p, e, f, R); g.arcTo(e, f, x, f, R); g.arcTo(x, f, x, p, R); g.arcTo(x, p, e, p, R); g.closePath(); g.fill();
   }
-  function warm() { while (pool.length < N2 * 2) { const c = D.createElement('canvas'); c.width = c.height = M; c.setAttribute('aria-hidden', 'true'); c.dataset.nqGhost = '1'; c.className = 'ntMist';
-    c.style.cssText = `position:fixed!important;left:0!important;top:0!important;width:${M}px!important;height:${M}px!important;margin:0!important;border:0!important;background:none!important;pointer-events:none!important;z-index:2147483000;transform-origin:0 0!important;transition:none!important;opacity:.001;will-change:transform,opacity;contain:strict`; D.documentElement.append(c); pool.push(c); paint(c, pool.length % 2 ? 'rgb(214,190,138)' : 'rgb(255,255,255)'); } }
+  function warm() { while (pool.length < 2) { const c = D.createElement('canvas'); c.width = c.height = M; c.setAttribute('aria-hidden', 'true'); c.dataset.nqGhost = '1'; c.className = 'ntMist';
+    c.style.cssText = `position:fixed!important;left:0!important;top:0!important;width:${M}px!important;height:${M}px!important;margin:0!important;border:0!important;background:none!important;pointer-events:none!important;z-index:2147483000;transform-origin:0 0!important;transition:none!important;opacity:.001;will-change:transform,opacity;contain:strict`; D.documentElement.append(c); pool.push(c); paint(c, 'rgb(255,255,255)', 8, 12); } }
   const idle = f => window.requestIdleCallback ? requestIdleCallback(f, { timeout: 6000 }) : setTimeout(f, 1500);
   let touch = 0; ['pointerdown', 'pointermove', 'keydown', 'wheel'].forEach(t => addEventListener(t, () => { touch = performance.now(); }, { capture: true, passive: true }));
   /* 趁空檔做：手停了 1.2 秒以上、頁面看得到才跑，不會跟寫字搶。給「第一次點就要順」的排練用 */
@@ -170,33 +186,33 @@ window.LINE_PAGE="notes";
   const solid = s => { const L = (s || '').match(/rgba?\([^)]+\)/g); if (!L) return ''; const v = L.map(q => q.match(/[\d.]+/g).map(Number)).filter(q => q.length < 4 || q[3] >= .35); return v.length ? `rgb(${[0, 1, 2].map(i => Math.round(v.reduce((n, q) => n + q[i], 0) / v.length)).join()})` : ''; };   /* 漸層底取平均色 */
   function tone(el, cs) { for (const e of [el, el.firstElementChild]) if (e) { const c = e === el ? cs : getComputedStyle(e), k = solid(c.backgroundColor) || solid(c.backgroundImage); if (k) return k; } const v = solid(getComputedStyle(D.body).backgroundColor); return v || 'rgb(250,249,246)'; }
   let turn = 0;
-  /* a＝起點框、b＝面板框。回傳可以往前、倒著走的一段 */
-  function flow(a, b, col, back) {
-    warm(); const i = turn++ % N2 * 2, t = pool[i], m = pool[i + 1];   /* 尾流在下、主體在上 */ [m, t].forEach(c => { c.__a && c.__a.cancel(); }); paint(m, col);
-    const k = (M - BOX) / 2, at = (r, g) => { const w = (r.width + g * 2) / BOX, h = (r.height + g * 2) / BOX; return `translate(${(r.left - g - k * w).toFixed(1)}px,${(r.top - g - k * h).toFixed(1)}px) scale(${w.toFixed(4)},${h.toFixed(4)})`; };
-    const g = Math.min(26, Math.min(b.width, b.height) * .09), big = b.width * b.height > innerWidth * innerHeight * .6 ? .7 : 1, mid = f => ({ left: a.left + (b.left - a.left) * f, top: a.top + (b.top - a.top) * f, width: a.width + (b.width - a.width) * f, height: a.height + (b.height - a.height) * f });
-    const go = (c, K, d) => { const q = play(c, K, { duration: T, fill: 'both' }); if (q) { c.__a = q; if (back) { q.currentTime = T; q.playbackRate = -T / TC; } } return q; };
-    const E = 'cubic-bezier(.4,0,.15,1)', L = [
-      go(m, [{ transform: at(a, -2), opacity: 0, easing: E }, { opacity: .84 * big, offset: .14 }, { opacity: .92 * big, offset: .42 }, { transform: at(b, g * .5), offset: .58, easing: 'ease-out' }, { transform: at(b, g), opacity: 0 }]),
-      go(t, [{ transform: at(a, 0), opacity: 0 }, { transform: at(mid(.03), 3), opacity: .42 * big, offset: .12, easing: E }, { opacity: .3 * big, offset: .45 }, { transform: at(b, g * 1.5), opacity: 0, offset: .8 }, { transform: at(b, g * 1.5), opacity: 0 }])].filter(Boolean);
-    return { dir(out) { L.forEach(q => { q.updatePlaybackRate ? q.updatePlaybackRate(out ? -T / TC : 1) : (q.playbackRate = out ? -T / TC : 1); q.play(); }); }, end() { L.forEach(q => q.cancel()); } };
+  /* at(p)＝面板在進度 p 的框（中心、寬、高）。run(彈簧) 可以一直換：打斷時從新的彈簧接著走 */
+  function soft(at, col) {
+    warm(); const c = pool[turn++ % 2], e = at(1), z = Math.sqrt(e.w * e.h) / BOX, G = 8; c.__a && c.__a.cancel(); paint(c, col, +clamp(11 / z, 1.5, 12).toFixed(1), +clamp(28 / z, 4, 50).toFixed(1));
+    const box = p => { const q = at(p), X = (q.w + G * 2) / BOX, Y = (q.h + G * 2) / BOX; return `translate(${(q.x - M / 2 * X).toFixed(1)}px,${(q.y - M / 2 * Y).toFixed(1)}px) scale(${X.toFixed(4)},${Y.toFixed(4)})`; };
+    let a = null;
+    return { run(S) { a && a.cancel(); const n = Math.ceil(S.T / 32), K = []; for (let j = 0; j <= n; j++) { const p = S.at(S.T / 1000 * j / n); K.push({ transform: box(p), opacity: sm(.02, .3, p) * (1 - sm(.42, .9, p)) }); } a = c.__a = play(c, K, { duration: S.T, fill: 'both' }); }, end() { a && a.cancel(); } };
   }
-  const DOWN = 'cubic-bezier(.8,0,.75,.9)';   /* EZ 倒過來：收起＝展開倒著放 */
   function start(el, out, o) {
     if (RM.matches || !el || !el.isConnected || el.dataset.nqGhost || /toast|_tip_/i.test(el.id + ' ' + el.className)) return null;
     const was = live.get(el); if (was) { if (was.out !== out) { was.out = out; was.run(); } return was.api; }   /* 半路反悔：從現在的樣子走回去 */
     const cs = getComputedStyle(el); if (cs.display === 'none' || cs.display === 'inline' || (!o.stay && cs.visibility === 'hidden') || (cs.position === 'static' && getComputedStyle(el.parentElement).position === 'static') || el.offsetWidth < 24 || el.offsetHeight < 16) return null;
     if (!out) { el.getAnimations().forEach(q => q.cancel()); if (!o.stay) set(el, 'animation', 'none'); }   /* 舊的進場動畫停掉，不要兩個疊著 */
     set(el, 'transition', 'none'); const old = out && pose.get(el), c = getComputedStyle(el), P = old || (o.stay ? ['1', 'none', c.transform] : POSE.map(k => c[k])); pose.set(el, P); POSE.forEach((k, i) => set(el, k, P[i])); if (o.stay) set(el, 'visibility', 'visible');
+    if (out && window.__ntRipOff) window.__ntRipOff(el);
     const src = source(el, o.src), sr = shown(src), r = el.getBoundingClientRect(); if (src) from.set(el, src); mine.add(el);
-    let x = 0, y = 8; if (sr) { x = sr.left + sr.width / 2 - r.left - r.width / 2; y = sr.top + sr.height / 2 - r.top - r.height / 2; const k = Math.min(1, FAR / (Math.hypot(x, y) || 1)); x = Math.round(x * k); y = Math.round(y * k); }
+    /* 從面板上離那顆鍵最近的一點長出來（圓心放在那裡，縮小的時候不會跑出畫面），再往鍵靠一點。s0 是一開始的大小，大視窗不要縮太小，不然移動太遠會顯得急 */
+    const s0 = o.stay ? .7 : clamp(1 - 290 / Math.max(r.width, r.height), .34, .66), cx = r.left + r.width / 2, cy = r.top + r.height / 2, kx = sr ? sr.left + sr.width / 2 : cx, ky = sr ? sr.top + sr.height / 2 : cy + 24, ax = clamp(kx, r.left, r.right), ay = sr ? clamp(ky, r.top, r.bottom) : cy, dx = clamp((kx - ax) * .15, -10, 10), dy = clamp((ky - ay) * .15, -10, 10);   /* a＝面板上離鍵最近的那一點，整段都釘在那裡 */
+    const [ox, oy] = c.transformOrigin.split(' ').map(parseFloat), tm = /^matrix/.test(P[2]) ? new DOMMatrix(P[2]) : { e: 0, f: 0 }, x = (ax - r.left + tm.e - ox) * (1 - s0) + dx, y = (ay - r.top + tm.f - oy) * (1 - s0) + dy;   /* 每個面板自己的縮放圓心不一樣，換算成要補多少位移（scale 會連 transform 裡的位移一起縮，所以要扣掉） */
     const [tx, ty = '0px'] = P[1] === 'none' ? ['0px'] : P[1].split(' '), sc = P[0] === 'none' ? '1' : P[0];   /* 加在面板自己的位置上，置中的視窗不會跑掉 */
-    const at = [['1', `${tx} ${ty}`, sc], ['0', `calc(${tx} + ${x}px) calc(${ty} + ${y}px)`, sc.split(' ').map(v => v * .96).join(' ')]], put = s => ['opacity', 'translate', 'scale'].forEach((k, i) => set(el, k, at[s][i]));
+    const at = [['1', `${tx} ${ty}`, sc], ['0', `calc(${tx} + ${x.toFixed(1)}px) calc(${ty} + ${y.toFixed(1)}px)`, sc.split(' ').map(v => v * s0).join(' ')]], put = s => ['opacity', 'translate', 'scale'].forEach((k, i) => set(el, k, at[s][i])), see = p => sm(.02, .34, p);
     /* 用寫在元素上的 transition，不用動畫：樣式表裡標 !important 的位置、透明度會壓過動畫，壓不過 transition */
-    const J = { el, out, stay: o.stay, fog: flow(sr || { left: r.left + r.width * .3, top: r.top + r.height * .3, width: r.width * .4, height: r.height * .4 }, r, tone(el, cs), out) }; let ok; live.set(el, J); set(el, 'will-change', 'opacity, transform');
+    const J = { el, out, stay: o.stay, quick: out && last && performance.now() - last.t < 900 && el.contains(last.b) && !/關閉|取消|完成/.test((last.b.ariaLabel || '') + last.b.textContent), fog: soft(p => { const k = s0 + (1 - s0) * p; return { x: ax + (cx - ax) * k + dx * (1 - p), y: ay + (cy - ay) * k + dy * (1 - p), w: r.width * k, h: r.height * k }; }, tone(el, cs)) }; let ok; live.set(el, J); set(el, 'will-change', 'opacity, transform');
     J.run = () => {
-      const p = new Promise(q => { ok = q; }), done = ok, dir = J.out, t = dir ? TC : T, n = J.n = (J.n || 0) + 1; J.api = { finished: p, effect: { getComputedTiming: () => ({ endTime: t + 160 }) } }; set(el, 'pointer-events', dir ? 'none' : null);
-      set(el, 'transition', dir ? `opacity ${t * .54}ms ease-in-out ${t * .3}ms,translate ${t}ms ${DOWN},scale ${t}ms ${DOWN}` : `opacity ${t * .5}ms ease-in-out ${t * .23}ms,translate ${t}ms ${EZ},scale ${t}ms ${EZ}`); put(dir ? 1 : 0); if (n > 1) J.fog.dir(dir);
+      const now = performance.now(), dir = J.out, g = dir ? 0 : 1, K = SPR[dir ? (J.quick ? 2 : 1) : 0], u = J.S ? Math.min((now - J.t0) / 1000, J.S.T / 1000) : 0, S = J.S ? spring(J.S.at(u), J.S.vel(u), g, K) : spring(1 - g, 0, g, K), t = S.T; if (J.S) { const v = clamp(S.at(0), -.05, 1.05); set(el, 'transition', 'none'); set(el, 'opacity', see(v)); set(el, 'translate', `calc(${tx} + ${(x * (1 - v)).toFixed(2)}px) calc(${ty} + ${(y * (1 - v)).toFixed(2)}px)`); set(el, 'scale', sc.split(' ').map(q => q * (s0 + (1 - s0) * v)).join(' ')); void el.offsetWidth; }   /* 打斷：先釘在當下的樣子。直接改方向的話，瀏覽器會自作主張把時間縮短，速度就接不起來 */
+      J.S = S; J.t0 = now; if (!dir) pace();
+      const p = new Promise(q => { ok = q; }), done = ok, n = J.n = (J.n || 0) + 1; J.api = { finished: p, effect: { getComputedTiming: () => ({ endTime: t + 160 }) } }; set(el, 'pointer-events', dir ? 'none' : null);
+      const mv = curve(S, v => v, g); set(el, 'transition', `opacity ${t}ms ${curve(S, see, g)},translate ${t}ms ${mv},scale ${t}ms ${mv}`); put(dir ? 1 : 0); J.fog.run(S);
       const end = () => { if (live.get(el) !== J || J.n !== n) return; tidy(J, dir); done(); }; clearTimeout(J.tm); J.tm = setTimeout(end, t + 160);   /* 保險：分頁在背景時 transition 不會走 */
       Promise.all(el.getAnimations().filter(q => q.transitionProperty).map(q => q.finished)).then(end, () => {});
     };
@@ -209,7 +225,7 @@ window.LINE_PAGE="notes";
   }
   /* 面板裡面換內容（多一列、少一列、換下一步）：以前舊的瞬間不見、下面的瞬間補上、外框瞬間變矮。
      按下去的時候先記住每一塊在哪；內容一換，舊的那塊淡掉、留下來的從原位滑過去、新的淡進來、外框跟著長高或縮矮。只在按了面板裡的東西之後一秒內看著。 */
-  const SOFT = 'aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11),#ntTour .tuSheet,#nfDlg>div,#ntHo>div,#clov,#ntAgentPanel'; let mem = null;
+  const SOFT = 'aside[class*="_sheet_"],#ntTour .tuSheet,#nfDlg>div,#ntHo>div,#clov,#ntAgentPanel'; let mem = null;
   function note(e) {
     const el = e.target.closest && e.target.closest(SOFT); if (!el || RM.matches || live.has(el)) return; if (mem) mem.mo.disconnect();
     const o = el.getBoundingClientRect(), at = new Map(); let n = 0; const go = (p, d) => { for (const k of p.children) { if (n > 90) return; const r = k.getBoundingClientRect(); if (r.width * r.height < 60 || k instanceof SVGElement) continue; n++; at.set(k, r); if (d < 4) go(k, d + 1); } }; go(el, 0);
@@ -219,19 +235,26 @@ window.LINE_PAGE="notes";
     const { el, o, at } = M; if (!el.isConnected || live.has(el) || el.offsetWidth < 90) return; const gone = new Set(), add = new Set(), host = new Set();
     for (const m of L) { if (m.target.closest('svg,.ntSoft')) continue; for (const k of m.removedNodes) if (at.has(k) && !k.isConnected && !k.dataset.nqGhost) gone.add(k), host.add(m.target); for (const k of m.addedNodes) if (k.nodeType === 1 && k.isConnected && !k.classList.contains('ntSoft') && !k.dataset.nqGhost && !(k instanceof SVGElement) && getComputedStyle(k).position !== 'absolute' && k.offsetHeight > 14) add.add(k), host.add(m.target); }
     if (!host.size) return; const now = el.getBoundingClientRect(), dh = now.height - o.height, big = [...gone].reduce((s, k) => s + at.get(k).width * at.get(k).height, 0) + [...add].reduce((s, k) => s + k.offsetWidth * k.offsetHeight, 0); if (big < 3000 || big > 9e5) return;
-    M.mo.disconnect(); const mv = [], T = 260, E = 'cubic-bezier(.3,.7,.2,1)';
+    M.mo.disconnect(); const mv = [], Q = spring(0, 0, 1, SPR[1]), T = Q.T, E = curve(Q, v => v, 1);
     for (let p of host) for (; p && el.contains(p); p = p.parentElement) for (const k of p.children) { const a = at.get(k); if (!a || add.has(k) || mv.some(q => q[0] === k)) continue; const b = k.getBoundingClientRect(), dy = a.top - o.top - (b.top - now.top), dx = a.left - o.left - (b.left - now.left); if (![...host].some(h => h !== k && k.contains(h)) && Math.abs(dy) + Math.abs(dx) > 2) mv.push([k, dx, dy]); }
     if (gone.size && getComputedStyle(el).position === 'static') { el.style.position = 'relative'; setTimeout(() => el.style.removeProperty('position'), 320); } const S = el.scrollTop;
     for (const k of gone) { const a = at.get(k), g = k.cloneNode(true); g.querySelectorAll('svg *').forEach(q => { q.style.strokeDashoffset = '0'; }); g.querySelectorAll('[id]').forEach(q => q.removeAttribute('id')); g.removeAttribute('id'); g.classList.add('ntSoft'); g.dataset.nqGhost = '1'; g.setAttribute('aria-hidden', 'true'); g.inert = true;
       g.style.cssText += `;position:absolute!important;left:${a.left - o.left - el.clientLeft}px!important;top:${a.top - o.top - el.clientTop + S}px!important;width:${a.width}px!important;height:${a.height}px!important;margin:0!important;pointer-events:none!important;animation:none!important;box-sizing:border-box!important`; el.append(g); const f = play(g, [{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-out', fill: 'forwards' }), rm = () => { g.__nqOut = true; g.parentNode && g.parentNode.removeChild(g); };   /* __nqOut：筆記頁不要再幫它做一次退場 */ f ? f.finished.then(rm, rm) : rm(); }
-    add.forEach(k => play(k, [{ opacity: 0 }, { opacity: 1 }], { duration: T, delay: gone.size ? 70 : 0, easing: 'ease-out', fill: 'backwards' }));
+    add.forEach(k => play(k, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: gone.size ? 70 : 0, easing: 'ease-out', fill: 'backwards' }));
     mv.forEach(([k, x, y]) => play(k, [{ translate: `${x}px ${y}px` }, { translate: '0 0' }], { duration: T, easing: E }));
     const dw = now.width - o.width, box = r => ({ width: r.width + 'px', height: r.height + 'px', minHeight: '0px', maxHeight: 'none', overflow: 'hidden' }); if (Math.abs(dh) < 2 && Math.abs(dw) < 2 && Math.abs(now.left - o.left) + Math.abs(now.top - o.top) < 2) return;
     const a = play(el, [box(o), box(now)], { duration: T, easing: E }), r1 = el.getBoundingClientRect(), x = o.left - r1.left, y = o.top - r1.top; if (a && Math.abs(x) + Math.abs(y) > 2 && getComputedStyle(el).translate === 'none') play(el, [{ translate: `${x}px ${y}px` }, { translate: '0 0' }], { duration: T, easing: E });   /* 先套上舊的大小再量差多少：置中的視窗變矮時上緣會自己往下走 */
   }
   addEventListener('pointerdown', note, { capture: true, passive: true });
-  const mist = (el, src) => { if (RM.matches || !el) return; const b = el.getBoundingClientRect(), a = shown(src); if (b.width > 8) flow(a || b, b, tone(el, getComputedStyle(el)), false); };
-  window.__ntFluid = { bye, mist, calm, open: (el, o = {}) => start(el, false, o), close: (el, o = {}) => start(el, true, o), has: el => live.has(el) || mine.has(el), busy: el => live.has(el), stop: el => { const J = live.get(el); J && tidy(J); } };
+  const Q0 = spring(0, 0, 1, [.42, 1]);
+  /* 玻璃（app/gold.js 的 backdrop-filter）在面板動的時候每一格都要重新模糊。平板跟不上就自己退回實色（html.ntNoGl），記在這台裝置上：
+     連續三次打開裡有兩次，中間那幾格一半以上超過 26 毫秒才算；開頭 120 毫秒不算，那是程式在排版。 */
+  const slow = []; let gl = true; try { if (localStorage.getItem('nt_nogl') === '1') { gl = false; D.documentElement.classList.add('ntNoGl'); } } catch (e) {}
+  function pace() {
+    if (!gl || pace.on) return; pace.on = 1; const L = [], t0 = performance.now(); let l = 0; const q = t => { if (t - t0 > 120) { if (l) L.push(t - l); l = t; } if (t - t0 < 480) return requestAnimationFrame(q);
+      pace.on = 0; if (L.length < 3 || D.hidden) return; slow.push(L.sort((a, b) => a - b)[L.length >> 1] > 26); if (slow.length > 3) slow.shift(); if (slow.filter(Boolean).length > 1) { gl = false; setTimeout(() => { D.documentElement.classList.add('ntNoGl'); try { localStorage.setItem('nt_nogl', '1'); } catch (e) {} }, 500); } }; requestAnimationFrame(q);
+  }
+  window.__ntFluid = { ease: { duration: Q0.T, easing: curve(Q0, v => v, 1) }, bye, calm, open: (el, o = {}) => start(el, false, o), close: (el, o = {}) => start(el, true, o), has: el => live.has(el) || mine.has(el), busy: el => live.has(el), in: e => { for (const k of live.keys()) if (k !== e && k.contains(e)) return true; return false; }, stop: el => { const J = live.get(el); J && tidy(J); } };
 })();
 
 /* 白金／黑金（12/22 Richard：白底配金色、黑金；學習和筆記要同一套，不要死白，要有漸層和一點暗的地方）
@@ -260,13 +283,21 @@ window.LINE_PAGE="notes";
      2. 金色只做細節（圈、線、字、小圖示），不拿來塗滿一大塊。淺色的主要按鍵是墨黑配香檳金字，深色反過來。
      3. AI 的入口（麥克風、AI 圓鍵）是同一個記號：黑色的芯、一圈車削過的金環（--gdMic）。
      4. 選到的東西＝一圈金色細線（--gdA、--gdAs），不是另一塊實心金。 */
+  /* 玻璃（12/26 Richard：流體效果要跟 Apple 的介面一樣有質感）。浮在上面、開一下就收的東西（選單、面板、視窗、提示）是同一種薄玻璃：
+     半透明底 --gdPan、背後柔化 --gdPanB、邊緣一道左上亮右下暗的細光（在 --gdPanS 裡）、背後變淡 --gdVeil；現成 class 是 .ntGlass。
+     內容卡、清單、鍵不用玻璃，用不透明的 --gdPanO 或 --gdP。一直在畫面上的工具列照舊走 --ntBl（觸控平板不模糊，寫字縮放才不會每格重算）。
+     深色玻璃要先把背後壓暗（brightness），不然壓在白紙上會變一塊灰。html.ntNoGl 或 localStorage nt_glass=0 全部退回實色。 */
+  { let n = 0; try { n = localStorage.getItem('nt_glass') === '0'; } catch (e) {} if (n || !(CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdrop-filter', 'blur(1px)'))) document.documentElement.classList.add('ntNoGl'); }
   const RING = 'conic-gradient(from 215deg,#8d6a2c,#e9cf95 9%,#fff3d2 15%,#d2ac62 24%,#8d6a2c 38%,#d9b873 50%,#fdeec7 60%,#c59c4e 70%,#86632a 84%,#8d6a2c) border-box';
   const vars = `--gdM:linear-gradient(180deg,#28251f,#1a1815);--gdMs:0 0 0 1px #1a1815;--gdOn:#f3dfb0;--gdMic:linear-gradient(180deg,#26231e,#131210) padding-box,${RING};--gdMicS:0 0 0 1px rgba(60,42,10,.22),0 10px 24px -12px rgba(40,28,6,.55);--gdMicOn:#f4e0b2;`;
   const glass = `html.gd{--gdBc:${L.bg};--gdBi:${BG.gold};${vars}--gdP:#fdfcfa;--gdPs:0 0 0 1px rgba(32,26,14,.105);--gdE:transparent;--gdG:rgba(253,252,250,.86);--gdGs:0 0 0 1px rgba(32,26,14,.085),0 12px 32px -20px rgba(32,24,8,.30);--gdInk:#1c1a16;--gdLn:#9c7430;--gdA:#fffdf8;--gdAs:inset 0 0 0 1.5px #b08a42}
   html.ntSm{--ntBl:none}html.gd.ntSm{--gdG:rgba(253,252,250,.97)}
   html.gd.gdK{--gdBc:${K.bg};--gdBi:${BG.goldnight};--gdM:linear-gradient(180deg,#ecd6a6,#dfc48c);--gdMs:0 0 0 1px rgba(255,240,205,.16);--gdOn:#1d170b;--gdMic:linear-gradient(180deg,#1b1a18,#0a0a0a) padding-box,${RING};--gdMicS:0 0 0 1px rgba(0,0,0,.6),0 0 30px -10px rgba(226,192,120,.34);--gdP:#1c1c1d;--gdPs:0 0 0 1px rgba(255,248,232,.115);--gdG:rgba(24,24,25,.97);--gdGs:0 0 0 1px rgba(255,248,232,.10),0 16px 36px -18px rgba(0,0,0,.8);--gdInk:#f3f0ea;--gdLn:#dcc08a;--gdA:#24221d;--gdAs:inset 0 0 0 1.5px #c9a865}
-  html.gd{--gdF:rgba(116,88,36,.075);--gdFl:rgba(84,62,24,.17);--gdPan:#fcfbf8;--gdPanS:0 0 0 1px rgba(32,26,14,.09),0 40px 80px -36px rgba(32,24,8,.38),0 8px 24px -16px rgba(32,24,8,.16);--gdVeil:rgba(242,237,227,.76)}
-  html.gd.gdK{--gdF:rgba(255,248,232,.06);--gdFl:rgba(255,248,232,.145);--gdPan:#171718;--gdPanS:0 0 0 1px rgba(255,248,232,.115),0 40px 80px -30px rgba(0,0,0,.9);--gdVeil:rgba(8,8,9,.70)}`;
+  html.gd{--gdF:rgba(116,88,36,.075);--gdFl:rgba(84,62,24,.17);--gdPanO:#fcfbf8;--gdPan:rgba(252,251,247,.74);--gdPanB:blur(26px) saturate(1.7);--gdPanS:inset 1px 1px 0 -.25px rgba(255,255,255,.95),inset -1px -1px 0 -.25px rgba(255,255,255,.5),0 0 0 1px rgba(32,26,14,.085),0 40px 80px -36px rgba(32,24,8,.38),0 8px 24px -16px rgba(32,24,8,.16);--gdVeil:rgba(236,229,216,.62)}
+  html.gd.gdK{--gdF:rgba(255,248,232,.06);--gdFl:rgba(255,248,232,.145);--gdPanO:#171718;--gdPan:rgba(24,24,25,.74);--gdPanB:blur(26px) saturate(1.5) brightness(.3);--gdPanS:inset 1px 1px 0 -.25px rgba(255,244,220,.26),inset -1px -1px 0 -.25px rgba(255,244,220,.09),0 0 0 1px rgba(0,0,0,.5),0 40px 80px -30px rgba(0,0,0,.9);--gdVeil:rgba(6,6,7,.56)}
+  .ntGlass{background:var(--gdPan);-webkit-backdrop-filter:var(--gdPanB);backdrop-filter:var(--gdPanB);box-shadow:var(--gdPanS);border:0;border-radius:28px}
+  html.gd body.nt-split{--gdPan:var(--gdPanO);--gdPanB:none}   /* 並排時兩頁一起合成，省效能的規則會關掉模糊 → 退回實色 */
+  html.gd.ntNoGl.ntNoGl.ntNoGl{--gdPan:var(--gdPanO);--gdPanB:none}@media(prefers-reduced-transparency:reduce){html.gd.gd.gd.gd{--gdPan:var(--gdPanO);--gdPanB:none}}`;
   const add = (d, css) => { const s = d.createElement('style'); s.id = 'ntGoldCss'; s.textContent = glass + css + (LKS ? LKS.css : ''); d.head.appendChild(s); };
   const mark = P => { const c = document.documentElement.classList; const k = !!LKS && LKS.mark(P); c.toggle('gd', k || !!P && !!BG[P.id]); c.toggle('gdK', k ? !!P.dark : !!P && P.id === 'goldnight'); };
   /* 外框：預設風格換成白金／黑金 */
@@ -279,14 +310,14 @@ window.LINE_PAGE="notes";
   html.gd.gdK body.ui2[data-theme]{--ink:#f3f0ea;--pane:#18181a;--line:rgba(255,248,232,.13);--accent:#dcc08a;--on-accent:#1d170b;--mut:#a8a298;${bg('goldnight')}}
   html.gd body.ui2 #cvPanel .cvi:is(:hover,.on){background:var(--gdF)!important}
   /* 做成影片的進度小卡、上課紀錄和播放器（mixa/lessons.js 自己帶灰底黑鍵） */
-  html.gd body .mxCard.mxCard{bottom:min(calc(100dvh - var(--lnLY,100dvh) + 58px),46dvh);padding:20px;border:0;border-radius:28px;background:var(--gdPan);color:var(--gdInk);box-shadow:var(--gdPanS);font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif;font-size:15px;animation:gdCard .42s cubic-bezier(.2,.9,.25,1) both}@keyframes gdCard{from{opacity:0;translate:0 14px;scale:.97}}
+  html.gd body .mxCard.mxCard{bottom:min(calc(100dvh - var(--lnLY,100dvh) + 58px),46dvh);padding:20px;border:0;border-radius:28px;background:var(--gdPan);-webkit-backdrop-filter:var(--gdPanB)!important;backdrop-filter:var(--gdPanB)!important;color:var(--gdInk);box-shadow:var(--gdPanS);font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif;font-size:15px;animation:gdCard .42s cubic-bezier(.2,.9,.25,1) both}@keyframes gdCard{from{opacity:0;translate:0 14px;scale:.97}}
   html.gd body .mxCard b{font-size:17px;font-weight:650}html.gd body .mxCard p{opacity:.76;margin-bottom:14px}
   html.gd body .mxBtn.mxBtn{min-height:46px;padding:0 20px;border:0;border-radius:23px;background:var(--gdP);color:var(--gdInk);box-shadow:var(--gdPs);transition:scale .16s}html.gd body .mxBtn.mxBtn:active{scale:.96}html.gd body .mxBtn.mxBtn.pri{background:var(--gdM);color:var(--gdOn);box-shadow:var(--gdMs)}
   html.gd body .mxBar{background:var(--gdF);box-shadow:inset 0 0 0 1px var(--gdFl)}html.gd body .mxBar i{background:var(--gdLn);border-radius:3px}
   html.gd #mxRec#mxRec{${bg('gold')};color:var(--gdInk);font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif;font-size:15px}html.gd.gdK #mxRec#mxRec{${bg('goldnight')}}
   html.gd #mxRec#mxRec :is(.hd,.cs){border:0;padding-top:14px}html.gd.u2shell #mxRec#mxRec .hd{padding-left:min(320px,42vw)}html.gd #mxRec#mxRec .hd b{font-size:18px;font-weight:650}
   html.gd #mxRec#mxRec :is(.mxX,.ib){height:44px;border:0;border-radius:22px;background:var(--gdP);color:var(--gdInk);box-shadow:var(--gdPs)}html.gd #mxRec#mxRec .ib{width:44px}html.gd #mxRec#mxRec .ib.on{color:var(--gdLn)}html.gd #mxRec#mxRec .ib[data-a=play]{width:56px;height:56px;border-radius:28px;background:var(--gdM);color:var(--gdOn);box-shadow:var(--gdMs)}
-  html.gd #mxRec#mxRec .ls{padding:12px 20px 24px}html.gd #mxRec#mxRec .it{max-width:860px;margin:0 auto 12px;padding:18px 20px;border:0;border-radius:24px;background:var(--gdPan);box-shadow:var(--gdPs)}html.gd #mxRec#mxRec .it b{font-size:17px}html.gd #mxRec#mxRec small{opacity:.74;font-size:14px}html.gd #mxRec#mxRec .it .tg{border:0;background:var(--gdF);font-size:13px;padding:3px 12px;border-radius:12px;margin-top:8px}
+  html.gd #mxRec#mxRec .ls{padding:12px 20px 24px}html.gd #mxRec#mxRec .it{max-width:860px;margin:0 auto 12px;padding:18px 20px;border:0;border-radius:24px;background:var(--gdPanO);box-shadow:var(--gdPs)}html.gd #mxRec#mxRec .it b{font-size:17px}html.gd #mxRec#mxRec small{opacity:.74;font-size:14px}html.gd #mxRec#mxRec .it .tg{border:0;background:var(--gdF);font-size:13px;padding:3px 12px;border-radius:12px;margin-top:8px}
   html.gd #mxRec#mxRec .sub{border:0;font-size:19px}html.gd #mxRec#mxRec .ctl{gap:12px;margin:0 16px 12px;padding:10px 14px;border-radius:36px;background:var(--gdG);box-shadow:var(--gdGs)}html.gd #mxRec#mxRec .prog i{background:var(--gdF);box-shadow:inset 0 0 0 1px var(--gdFl)}html.gd #mxRec#mxRec .prog u{background:var(--gdLn)}html.gd #mxRec#mxRec .prog s{background:var(--gdFl)}
   html.gd #mxRec#mxRec .ch{padding:4px 20px 16px;gap:8px}html.gd #mxRec#mxRec .ch button{min-height:44px;padding:0 18px;border:0;border-radius:22px;font-size:14px;background:var(--gdF)}html.gd #mxRec#mxRec .ch button.on{background:var(--gdP);box-shadow:var(--gdPs);color:var(--gdInk);font-weight:650}
   html.gd #mxRec#mxRec .seg{border:0;border-radius:22px;background:var(--gdF);padding:3px}html.gd #mxRec#mxRec .seg button{min-height:38px;padding:0 16px;border-radius:19px}html.gd #mxRec#mxRec .seg button.on{background:var(--gdP);box-shadow:var(--gdPs);color:var(--gdInk)}
@@ -297,7 +328,7 @@ window.LINE_PAGE="notes";
   @media(prefers-reduced-motion:reduce){html.gd body .mxCard.mxCard{animation:none}}
   /* 登入頁：原本是半透明白蓋在首頁上（後面的字透出來像沒載入好），而且深淺只看系統不看 App 的外觀 */
   html.gd #ntGate#ntGate{${bg('gold')};color:var(--gdInk);font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif}html.gd.gdK #ntGate#ntGate{${bg('goldnight')}}
-  html.gd #ntGate#ntGate .bx{width:min(400px,calc(100vw - 32px));box-sizing:border-box;padding:40px 32px 28px;border:0;border-radius:32px;background:var(--gdPan);box-shadow:var(--gdPanS);animation:gdGate .5s cubic-bezier(.2,.9,.25,1) both}@keyframes gdGate{from{opacity:0;translate:0 16px;scale:.97}}
+  html.gd #ntGate#ntGate .bx{width:min(400px,calc(100vw - 32px));box-sizing:border-box;padding:40px 32px 28px;border:0;border-radius:32px;background:var(--gdPanO);box-shadow:var(--gdPanS);animation:gdGate .5s cubic-bezier(.2,.9,.25,1) both}@keyframes gdGate{from{opacity:0;translate:0 16px;scale:.97}}
   html.gd #ntGate#ntGate .ntLogo{width:92px;height:92px;margin-bottom:20px;color:var(--gdInk)}html.gd #ntGate#ntGate .ntLs{fill:var(--gdLn)}
   html.gd #ntGate#ntGate h2{font-size:26px;font-weight:700;letter-spacing:.01em;margin-bottom:8px}html.gd #ntGate#ntGate .sub{font-size:15px;color:inherit;opacity:.74;margin-bottom:24px}
   html.gd #ntGate#ntGate .alt{color:inherit;opacity:.8;font-size:15px;min-height:44px;padding:0 16px;margin-top:8px;text-decoration:none}html.gd #ntGate#ntGate:has(form.on) .alt{display:none}html.gd #ntGate#ntGate .gbtn:empty{display:none}
@@ -319,6 +350,16 @@ window.LINE_PAGE="notes";
   html.gd body.ux[data-ux=idle] #vbtn#vbtn#vbtn#vbtn .uxR{border-color:rgba(184,140,58,.42)!important;border-width:1.5px!important}
   html.gd body.ux[data-ux=idle] #vbtn#vbtn#vbtn#vbtn .uxR::before{color:#c79c4a!important;border-width:1.5px!important}
   html.gd body.ux.ui2[data-ux] #vbtn#vbtn#vbtn#vbtn .uxR{border-width:1px!important}html.gd body.ux.ui2[data-ux] #vbtn#vbtn#vbtn#vbtn .uxR::before,html.gd body.ux.ui2[data-ux] #vbtn#vbtn#vbtn#vbtn .uxR::after{border-width:1px!important}   /* 聲音往外擴的圈：細線，和金環同一種粗細 */
+  /* 語音鍵的光：連線＝外圈一道細光繞、在想＝光沿著金環走、在聽＝外圈跟音量、在說＝細線往外擴。在想那道只轉 transform，外面用遮罩留一圈，不用每格重畫 */
+  /* 圖示粗細：不管多大，畫出來都約 1.5px（24 格的圖示：22px→1.64、20px→1.8、19px→1.9、18px→2）；數字等寬 */
+  html.ln #lnMenu .bt svg,html.ln #lnMenu .rw svg:not([viewBox="0 0 30 30"]),html.ln #vbtn svg{stroke-width:1.64}html.ln #lnMenu .rw svg[viewBox="0 0 30 30"]{stroke-width:2.05}html.lnN #nqImgBtn svg{stroke-width:1.64!important}
+  html.ln body.ui2 #mxKb#mxKb#mxKb,html.ln body.ui2 #mxMicP#mxMicP#mxMicP{border-radius:50%!important}html body #settings .mxCloudBlk .st{opacity:.86!important;color:inherit!important}
+  html.gd body{font-variant-numeric:tabular-nums}html.gd .ntq-two b{font-size:32px!important;font-weight:450!important;letter-spacing:-.035em;line-height:1.1}
+  body.ux.ui2[data-ux=conn] #vbtn#vbtn#vbtn#vbtn .uxR{padding:1.5px!important;background:conic-gradient(from var(--uxA),transparent 0 8%,var(--gdLn,#c79c4a) 44%,transparent 46% 58%,var(--gdLn,#c79c4a) 94%,transparent 96%)!important;animation-duration:1.5s!important}
+  body.ux.ui2[data-ux=think] #vbtn#vbtn#vbtn#vbtn .uxR{inset:-2.5px!important;transform:none!important;border:0!important;padding:2.5px;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;animation:none!important}
+  body.ux.ui2[data-ux=think] #vbtn#vbtn#vbtn#vbtn .uxR::after{display:none!important}
+  body.ux.ui2[data-ux=think] #vbtn#vbtn#vbtn#vbtn .uxR::before{inset:auto!important;left:50%!important;top:50%!important;width:calc(100% + 24px);aspect-ratio:1;border:0!important;opacity:1!important;translate:-50% -50%;background:conic-gradient(transparent 0 12%,var(--gdMicL,#fffaf0) 44%,transparent 46% 62%,var(--gdMicL,#fffaf0) 94%,transparent 96%);animation:gdOrb 2.4s linear infinite!important;will-change:transform}@keyframes gdOrb{to{transform:rotate(360deg)}}
+  @media(prefers-reduced-motion:reduce){body.ux.ui2[data-ux] #vbtn#vbtn#vbtn#vbtn .uxR::before{animation-duration:8s!important}}
   /* 其他圓鈕、膠囊：珍珠白（或墨黑）面，細金邊 */
   html.gd body.ui2 :is(#mxKb,#mxMicP),html.gd body.ux.u2home:not(.v15m) #inkBar button[data-t=add][data-t][data-t],html.gd body #nttBtn#nttBtn:not(.on),html.gd #lnMo,html.gd .lnPill.w,html.gd #solveBar#solveBar button:not([data-k=next]),html.gd #lnRc{background:var(--gdP)!important;color:var(--gdInk)!important;border:0!important;box-shadow:var(--gdPs)!important}
   html.gd body.ui2.mxMicPaused #mxMicP#mxMicP,html.gd body .mxVoice.mxVoice{background:var(--gdM)!important;color:var(--gdOn)!important;box-shadow:var(--gdMs)!important}html.gd .mxVoice i{background:var(--gdP);color:var(--gdInk);box-shadow:0 0 0 1px var(--gdLn)}
@@ -331,11 +372,11 @@ window.LINE_PAGE="notes";
   /* 畫筆選到的那一格：一圈金色細線 */
   html.gd body.ux.ui2.ui2 #inkBar button[data-t][data-t].act{background:var(--gdA)!important;box-shadow:var(--gdAs)!important}html.gd body.ux.ui2.ui2 #inkBar button[data-t][data-t].act svg{stroke:var(--gdLn)!important}
   /* 面板、視窗：全部同一種珍珠白（黑金），欄位凹下去、主要按鈕是金色；遮罩是帶一點暖色的霧，不是死白或灰 */
-  body.ui2.ui2:not(:has(#settings.show,#clov.show))::after{transition:opacity .28s ease,visibility 0s .28s}   /* 收的時候霧跟著視窗一起走完 */
+  body.ui2.ui2:not([data-hs-set]:not(#zz))::after{transition:opacity .28s ease,visibility 0s .28s}   /* 收的時候霧跟著視窗一起走完 */
   html.gd body.ui2.ui2::after{background-color:var(--gdVeil)!important}
   html[data-u2look]:not(.gd) body.ui2.ui2::after{background-color:color-mix(in srgb,var(--u2bg) 74%,transparent)!important}   /* 黑板、紙本等風格：設定後面的遮罩用該風格的底色，不要一片灰或死白 */html.gd .ntq-scrim.ntq-scrim{background:var(--gdVeil)}
   html:not(.gd) body.ui2.ui2:not(.v15m) :is(#settings,#clov,#cvPanel,#catDel,#ntAgentPanel){border-radius:26px!important}
-  html.gd body.ui2.ui2 :is(#settings,#clov,#cvPanel,#catDel,#ntAgentPanel),html.gd .ntq-card.ntq-card{background:var(--gdPan)!important;border:0!important;border-radius:28px!important;box-shadow:var(--gdPanS)!important;color:var(--gdInk)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  html.gd body.ui2.ui2 :is(#settings,#clov,#cvPanel,#catDel,#ntAgentPanel),html.gd .ntq-card.ntq-card{background:var(--gdPan)!important;-webkit-backdrop-filter:var(--gdPanB)!important;backdrop-filter:var(--gdPanB)!important;border:0!important;border-radius:28px!important;box-shadow:var(--gdPanS)!important;color:var(--gdInk)!important}
   html.gd .ntq-root{--ntq-ink:var(--gdInk);--ntq-soft:var(--gdF);--ntq-line:var(--gdFl);--ntq-acc:var(--gdLn);--ntq-mute:var(--mut)}
   html.gd body.ui2.ui2 :is(#settings,#clov,#cvPanel,#ntAgentPanel) :is(textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=range])){background-color:var(--gdF)!important;border:1px solid var(--gdFl)!important;border-radius:14px!important;color:var(--gdInk)!important;color-scheme:light}html.gd.gdK body.ui2.ui2 :is(#settings,#ntAgentPanel) :is(textarea,select,input){color-scheme:dark}
   html.gd body.ui2.ui2 :is(#settings,#clov,#ntAgentPanel) :is(textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=range])):focus{outline:0!important;border-color:var(--gdLn)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--gdLn) 20%,transparent)!important}
@@ -343,7 +384,7 @@ window.LINE_PAGE="notes";
   html.gd body.ui2.ui2 :is(#settings,#clov,#ntAgentPanel,#cvPanel header) button:is(.pri,.go,#ssave){background:var(--gdM)!important;color:var(--gdOn)!important;border:0!important;box-shadow:var(--gdMs)!important}
   /* 三個小視窗（交辦、課堂重點、AI 用量）：背後一樣變淡、按鍵一樣、沒東西時縮小不留空白 */
   #ntAgentVeil{position:fixed;inset:0;z-index:68;background:var(--gdVeil,color-mix(in srgb,var(--u2bg,var(--bg)) 74%,transparent));opacity:0;visibility:hidden;pointer-events:none;transition:opacity .28s ease,visibility 0s .28s}#ntAgentPanel.on~#ntAgentVeil{opacity:1;visibility:visible;transition:opacity .3s ease,visibility 0s}
-  body.v15m #clov#clov .it .t b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.4}body.v15m:is([data-nh-9],#zz.zz) #rail#rail{opacity:0!important;pointer-events:none!important}   /* 長標題兩行；選深淺色時底下的選單先讓開 */
+  body.v15m #clov#clov .it .t b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.4}body.v15m[data-hs-th]:not(#zz) #rail#rail{opacity:0!important;pointer-events:none!important}   /* 長標題兩行；選深淺色時底下的選單先讓開 */
   html.gd body.ui2.ui2.v15m #clov:has(#clovB>.empty:only-child){inset:8px!important;height:fit-content!important;margin:auto!important}   /* 手機版面四邊都釘住，縮窄後要自己置中 */
   html.gd body.ui2.ui2 #clov:has(#clovB>.empty:only-child){width:min(460px,calc(100vw - 32px))!important}html.gd body.ui2.ui2 #clov:has(#clovB>.empty:only-child) :is(#clovF,#clovS){display:none!important}
   html body #agCvX#agCvX{position:relative}html body #agCvX#agCvX::after{content:"";position:absolute;inset:-8px}
@@ -352,7 +393,7 @@ window.LINE_PAGE="notes";
   html.gd body.ui2.ui2 #clovB>.empty:only-child{padding:26px 22px 34px;font-size:16px;line-height:1.75;color:var(--gdInk);text-wrap:balance}
   html.gd .ntq-btns.ntq-btns button{height:46px;border-radius:23px;border:0;background:var(--gdP);color:var(--gdInk);box-shadow:var(--gdPs);font-size:15px}html.gd .ntq-btns.ntq-btns button.pri{background:var(--gdM);color:var(--gdOn);box-shadow:var(--gdMs)}
   html.gd .ntq-card.ntq-card{padding:22px 24px 24px}html.gd .ntq-card.ntq-card h3 button{width:44px;height:44px;margin:-8px -12px -8px 0;border-radius:22px}html.gd .ntq-card.ntq-card summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer}html.gd .ntq-card.ntq-card summary::before{content:"";width:6px;height:6px;border:solid var(--gdLn);border-width:0 1.6px 1.6px 0;rotate:-45deg;transition:rotate .25s}html.gd .ntq-card.ntq-card details[open]>summary::before{rotate:45deg}
-  html.gd.ln body.ui2.u2home:has(:is(#settings,#clov).show) button[data-t=add]{opacity:0!important;pointer-events:none!important;transition:opacity .25s}
+  html.gd.ln body.ui2.u2home[data-hs-set]:not(#zz) button[data-t=add]{opacity:0!important;pointer-events:none!important;transition:opacity .25s}
   html.gd body.ui2.ui2 #ntAgentPanel{padding:26px!important}html.gd body.ui2.ui2 #ntAgentPanel h3{font-size:20px;margin-bottom:6px}html.gd body.ui2.ui2 #ntAgentPanel p{font-size:14px}html.gd body.ui2.ui2 #ntAgentPanel textarea{min-height:92px;font-size:16px;padding:14px 16px}html.gd body.ui2.ui2 #ntAgentPanel .chips button{font-size:14px;min-height:40px;padding:0 16px}html.gd body.ui2.ui2 #ntAgentPanel .row button{font-size:15px;min-height:44px;padding:0 22px;border-radius:22px}
   html.gd body.ui2.ui2 #cvPanel header button:not(#agCvX){height:36px;padding:0 14px;border-radius:18px;font-size:13px}
   /* 勾選框＝開關 */
@@ -368,13 +409,13 @@ window.LINE_PAGE="notes";
   html.gd #ntt#ntt input{background:var(--gdF);border:1px solid var(--gdFl);color-scheme:light}html.gd.gdK #ntt#ntt input{color-scheme:dark}html.gd #ntt#ntt input:focus{border-color:var(--gdLn);box-shadow:0 0 0 3px color-mix(in srgb,var(--gdLn) 20%,transparent)}
   html.gd #ntt#ntt .got button[data-fix]{background:transparent;box-shadow:inset 0 0 0 1px var(--gdFl)}   /* 答過的只是一圈細線，跟現在要選的分得開 */
   html.gd body.ui2.ui2.v15m #v15scrim#v15scrim{background:color-mix(in srgb,var(--gdVeil) 78%,transparent)!important}   /* 手機「科目與設定」：和「＋」選單同一種面板，後面不要一片灰 */
-  html.gd body.ui2.ui2.v15m.v15rail #rail#rail{background:var(--gdPan)!important;border:0!important;border-radius:26px!important;box-shadow:var(--gdPanS)!important}html.gd body.ui2.ui2.v15m.v15rail #rail#rail :is(button,.nm){color:var(--gdInk)!important;opacity:1}html.gd body.ui2.ui2.v15m.v15rail #rail#rail button svg{color:var(--gdLn)!important;stroke:var(--gdLn)!important}
-  html.gd body.ui2.ui2 #agMenu#agMenu{background:var(--gdPan)!important;border:0!important;border-radius:26px!important;box-shadow:var(--gdPanS)!important;padding:8px!important}html.gd body.ui2.ui2 #agMenu#agMenu button{color:var(--gdInk)!important;border-radius:18px!important}html.gd body.ui2.ui2 #agMenu#agMenu button svg{color:var(--gdLn)!important;stroke:var(--gdLn)!important}html.gd body.ui2.ui2 #agMenu#agMenu button:active{background:var(--gdF)!important}
+  html.gd body.ui2.ui2.v15m.v15rail #rail#rail{background:var(--gdPan)!important;-webkit-backdrop-filter:var(--gdPanB)!important;backdrop-filter:var(--gdPanB)!important;border:0!important;border-radius:26px!important;box-shadow:var(--gdPanS)!important}html.gd body.ui2.ui2.v15m.v15rail #rail#rail :is(button,.nm){color:var(--gdInk)!important;opacity:1}html.gd body.ui2.ui2.v15m.v15rail #rail#rail button svg{color:var(--gdLn)!important;stroke:var(--gdLn)!important}
+  html.gd body.ui2.ui2 #agMenu#agMenu{background:var(--gdPan)!important;-webkit-backdrop-filter:var(--gdPanB)!important;backdrop-filter:var(--gdPanB)!important;border:0!important;border-radius:26px!important;box-shadow:var(--gdPanS)!important;padding:8px!important}html.gd body.ui2.ui2 #agMenu#agMenu button{color:var(--gdInk)!important;border-radius:18px!important}html.gd body.ui2.ui2 #agMenu#agMenu button svg{color:var(--gdLn)!important;stroke:var(--gdLn)!important}html.gd body.ui2.ui2 #agMenu#agMenu button:active{background:var(--gdF)!important}
   html.gd body.ui2.v15m #v15kb#v15kb #agPlus#agPlus{background:var(--gdF)!important;color:var(--gdInk)!important;box-shadow:none!important;border:0!important}
   html #ntt#ntt .in{width:min(720px,100%);justify-content:safe center}html #ntt#ntt h2{font-size:clamp(28px,4vw,42px);letter-spacing:-.01em}html #ntt#ntt form{margin-top:10px}html #ntt#ntt form input{height:56px;border-radius:28px;font-size:17px;padding:0 22px}html #ntt#ntt form button{height:56px;border-radius:28px;padding:0 24px}html #ntt#ntt form .mic{width:56px;padding:0}
   /* 對話清單：每一則原本是一塊灰底，改成一條細線隔開 */
   html.gd body #cvPanel#cvPanel #cvList .cvi.cvi{background:none!important;border-radius:16px;position:relative}html.gd body #cvPanel#cvPanel #cvList .cvi:is(:hover,:active,.on,.sel){background:var(--gdF)!important}html.gd body #cvPanel#cvPanel #cvList .cvi+.cvi::after{content:"";position:absolute;left:14px;right:14px;top:0;height:1px;background:var(--gdFl);opacity:.6}
-  html.gd #nttEnd#nttEnd{background:var(--gdPan);color:var(--gdInk);box-shadow:var(--gdPanS)}
+  html.gd #nttEnd#nttEnd{background:var(--gdPan);-webkit-backdrop-filter:var(--gdPanB)!important;backdrop-filter:var(--gdPanB)!important;color:var(--gdInk);box-shadow:var(--gdPanS)}
   html.gd #lnRt button.now i{background:var(--gdLn);border:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--gdLn) 20%,transparent)}`);
     /* 沒有外框（手機）：跟著頁面自己的深淺色 */
     let top = true; try { top = !(parent !== window && parent.__v5Look); } catch (e) {}
