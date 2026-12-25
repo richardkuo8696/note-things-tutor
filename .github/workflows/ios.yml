@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write   # 放 Release
-concurrency: { group: "ios-${{ github.ref }}", cancel-in-progress: true }
+concurrency: { group: "ios-${{ github.sha }}", cancel-in-progress: true }   # 不同提交各跑各的：模擬器一輪要半小時，不要被下一次推送取消
 env:
   TAG: ipad-build-${{ github.run_number }}
   XCODEGEN: https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip
@@ -62,19 +62,27 @@ jobs:
           python3 -c "open('/tmp/nt-upd/bad/src/app.html','w').write('<title>bad</title>' + ' ' * 30000)"
           for k in good bad torn; do python3 ios/pack.py /tmp/nt-upd/$k /tmp/nt-upd/$k/src; done
           echo x >> /tmp/nt-upd/torn/web.pack
-      - name: Test on simulator
-        env: { DEVICE: "${{ matrix.device }}", ONLY: "${{ matrix.only }}" }
+      - name: Boot simulator
+        env: { DEVICE: "${{ matrix.device }}" }
         run: |
-          set -o pipefail
           ID=$(xcrun simctl list devices available -j | python3 -c "
           import json,os,sys
           d=json.load(sys.stdin)['devices']
           m=[x for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith(os.environ['DEVICE'])]
           print(m[-1]['name'], file=sys.stderr); print(m[-1]['udid'])")
-          A=(); for t in $ONLY; do A+=("-only-testing:NoteThingsUITests/SmokeTests/$t"); done
+          echo "SIM=$ID" >> "$GITHUB_ENV"
           xcrun simctl boot "$ID" || true
-          xcrun simctl bootstatus "$ID" -b > /dev/null
-          xcodebuild -project ios/NoteThings.xcodeproj -scheme NoteThings -destination "id=$ID" -derivedDataPath ios/build/sim ${A[@]+"${A[@]}"} test 2>&1 \
+      - name: Build tests
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/NoteThings.xcodeproj -scheme NoteThings -destination "id=$SIM" -derivedDataPath ios/build/sim build-for-testing 2>&1 | grep -E "error:|\*\* "
+          xcrun simctl bootstatus "$SIM" -b > /dev/null
+      - name: Test on simulator
+        env: { ONLY: "${{ matrix.only }}" }
+        run: |
+          set -o pipefail
+          A=(); for t in $ONLY; do A+=("-only-testing:NoteThingsUITests/SmokeTests/$t"); done
+          xcodebuild -project ios/NoteThings.xcodeproj -scheme NoteThings -destination "id=$SIM" -derivedDataPath ios/build/sim ${A[@]+"${A[@]}"} test-without-building 2>&1 \
             | grep -E "PROBE|error:|Test Case.*(passed|failed)|\*\* "
       - name: Upload screenshots
         if: always()

@@ -178,10 +178,16 @@ final class SmokeTests: XCTestCase {
         document.getElementById('bFolder').click();
         await new Promise(r => setTimeout(r, 1500));
         const q = N.document.getElementById('ntFiles'), g = q ? q.getAnimations().flatMap(a => a.effect.getKeyframes()).map(k => [k.opacity, k.transform]) : null;
-        return JSON.stringify({ frames: g, open: N.document.documentElement.className });
+        return JSON.stringify({ interactions, frames: g, open: N.document.documentElement.className });
         """)
         XCTAssertFalse((f["frames"] as? [Any] ?? []).isEmpty, "檔案頁沒有打開")
         XCTAssertFalse(String(describing: f["frames"]).contains("scale(0.02)"), "檔案頁還是從小點長出來")
         shot("touch-files")
+        let g = try more(n, js: "return JSON.stringify({ interactions });")
+        XCTAssertTrue((g["interactions"] as? [String] ?? []).contains { $0.contains("Scribble") }, "檔案頁的打字欄位應該可以用隨手寫")
+        let h = try more(n, js: "document.getElementById('bFolder').click(); await new Promise(r => setTimeout(r, 1500)); return '{}';")
+        XCTAssertNotNil(h)
+        let k = try more(n, js: "return JSON.stringify({ interactions });")
+        XCTAssertFalse((k["interactions"] as? [String] ?? []).contains { $0.contains("Scribble") }, "回到紙上後隨手寫沒有關掉")
     }
 }

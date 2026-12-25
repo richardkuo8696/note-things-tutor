@@ -8,6 +8,7 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
     private lazy var files = WebFiles(root: update.dir)
     private var leftAt = Date()
     private var loads = 0
+    private var scribble: (UIView, UIInteraction)?
     private var printWeb: WKWebView?
     private var printName = ""
     private var saving: URL?
@@ -41,7 +42,7 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
         web.isInspectable = true
         #endif
         web.translatesAutoresizingMaskIntoConstraints = false
-        noScribble()
+        setScribble(false)
         view.addSubview(web)
         let safe = view.safeAreaLayoutGuide
         NSLayoutConstraint.activate([
@@ -64,15 +65,24 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
         #endif
     }
 
-    /// 關掉網頁裡的「隨手寫」：系統會先攔下筆的觸控，判斷是不是要寫成文字，連續快寫時有幾筆就到不了筆記頁。
-    /// WebKit 沒有給開關，只能把它裝在內容畫面上的互動拿掉。網頁程序重開時會再裝一次，所以每次載入都檢查
-    private func noScribble() {
+    /// 「隨手寫」：系統會先攔下筆的觸控，判斷是不是要寫成文字，連續快寫時有幾筆就到不了筆記頁。
+    /// 看得到筆記的紙時關掉，其他畫面（學習、檔案）照常可以用筆寫進打字欄位；要不要關由 pencil.js 通知，一開始先關。
+    /// WebKit 沒有給開關，只能把它裝在內容畫面上的互動拿下來、放回去。網頁程序重開時它會再裝一個新的，所以每次載入都重做
+    private func setScribble(_ on: Bool) {
         for v in web.scrollView.subviews {
-            for i in v.interactions where String(describing: type(of: i)).contains("Scribble") { v.removeInteraction(i) }
+            for i in v.interactions where String(describing: type(of: i)).contains("Scribble") {
+                scribble = (v, i)
+                if !on { v.removeInteraction(i) }
+            }
         }
+        if on, let (v, i) = scribble, i.view == nil { v.addInteraction(i) }
     }
 
-    func webView(_ w: WKWebView, didCommit navigation: WKNavigation!) { if w === web { noScribble() } }
+    func webView(_ w: WKWebView, didCommit navigation: WKNavigation!) {
+        guard w === web else { return }
+        scribble = nil
+        setScribble(false)
+    }
 
     // MARK: 開啟網頁與自動更新（WebUpdate）
 
@@ -143,6 +153,7 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
             UserDefaults.standard.set(hex, forKey: "edgeHex")
             edge = c
             paintEdge()
+        case "scribble": setScribble(o["on"] as? Bool ?? false)
         case "save":
             guard let b64 = o["data"] as? String, let data = Data(base64Encoded: b64, options: .ignoreUnknownCharacters) else { return say("存檔失敗") }
             save(data, name: o["name"] as? String ?? "download")

@@ -68,6 +68,15 @@
       var r = f.getBoundingClientRect(); if (r.width < 50 || !f.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return;
       d = d || {}; w.__ntPencilIn(g, { pref: d.pref, x: d.x == null ? null : d.x - r.left, y: d.y == null ? null : d.y - r.top });
     };
+    /* 看得到紙就請外殼關掉「隨手寫」，學習頁、檔案頁再打開（那裡沒有紙，打字欄位可以用筆寫）*/
+    var was = null;
+    setInterval(function () {
+      var f = document.getElementById('fN'), paper = false;
+      if (f && f.getBoundingClientRect().width >= 50 && f.checkVisibility({ opacityProperty: true, visibilityProperty: true })) {
+        var F = f.contentWindow && f.contentWindow.__ntFiles; paper = !(F && F.shown && F.shown());
+      }
+      if (paper !== was) { was = paper; window.webkit.messageHandlers.shell.postMessage({ do: 'scribble', on: !paper }); }
+    }, 300);
     return;
   }
 
