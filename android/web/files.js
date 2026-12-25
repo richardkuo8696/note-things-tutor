@@ -64,11 +64,14 @@
   var dialog = function (o) {
     return new Promise(function (res) {
       var d = $('nfDlg');
-      d.innerHTML = '<div class="nfSheet" role="dialog" aria-label="' + esc(o.title) + '"><h2>' + esc(o.title) + '</h2>' + (o.text ? '<p>' + esc(o.text) + '</p>' : '') +
+      var html = '<h2>' + esc(o.title) + '</h2>' + (o.text ? '<p>' + esc(o.text) + '</p>' : '') +
         (o.input != null ? '<input id="nfIn" type="text" maxlength="60" value="' + esc(o.input) + '" placeholder="' + esc(o.placeholder || '') + '">' : '') +
         (o.options ? '<div class="nfOpts">' + o.options.map(function (x, i) { return '<button type="button" data-o="' + i + '" class="' + (x.on ? 'on' : '') + (x.danger ? ' danger' : '') + '">' + (x.icon || '') + '<span>' + esc(x.label) + '</span></button>'; }).join('') + '</div>' : '') +
-        '<div class="nfRow"><button type="button" data-x="0" class="nfBtn">取消</button>' + (o.ok ? '<button type="button" data-x="1" class="nfBtn ' + (o.danger ? 'danger' : 'pri') + '">' + esc(o.ok) + '</button>' : '') + '</div></div>';
-      var sh = d.firstElementChild, clear = function () { if (d.firstElementChild === sh) d.innerHTML = ''; };
+        '<div class="nfRow"><button type="button" data-x="0" class="nfBtn">取消</button>' + (o.ok ? '<button type="button" data-x="1" class="nfBtn ' + (o.danger ? 'danger' : 'pri') + '">' + esc(o.ok) + '</button>' : '') + '</div>', sh = d.firstElementChild;
+      /* 選單接著問下一個（改名、移到資料夾）：同一塊視窗換內容，不要收掉再開一塊 */
+      if (sh && window.__ntFluid && d.classList.contains('bye')) { window.__ntFluid.stop(sh); d.classList.remove('bye'); } else { d.innerHTML = '<div class="nfSheet" role="dialog"></div>'; sh = d.firstElementChild; }
+      sh.setAttribute('aria-label', o.title); sh.innerHTML = html;
+      var clear = function () { if (d.firstElementChild === sh) d.innerHTML = ''; };
       var done = function (v) { d.onclick = null; if (window.__ntFluid) window.__ntFluid.bye(d, sh, clear); else { d.classList.remove('on'); setTimeout(function () { if (!d.classList.contains('on')) clear(); }, 220); } res(v); };
       d.onclick = function (e) {
         if (e.target === d) return done(null);
@@ -231,6 +234,37 @@
     return el;
   };
 
+  /* 換一頁不硬切（12/25 Richard：點進去會突然跳切）。以前是直接把清單整個換掉，中間沒有任何過渡。
+     現在：舊的那頁留一份影子疊在上面淡掉，新的那頁一列一列浮上來；從卡片點進「備份與同步」時，兩個杯子從那張卡片長出來。
+     這一頁的 Element.animate 被改過（時間、透明度會變），所以直接用 KeyframeEffect。 */
+  var calmM = window.matchMedia('(prefers-reduced-motion:reduce)');
+  var mv = function (e, kf, o) { try { var a = new Animation(new KeyframeEffect(e, kf, o), document.timeline); a.play(); return a; } catch (x) { return null; } };
+  var from = null;
+  var ghost = function (both) {
+    var L = $('nfList'), H = $('nfHead'), m = L && L.parentNode; if (!m || calmM.matches || !L.firstChild || L.querySelectorAll('*').length > 1800) return null;
+    var mr = m.getBoundingClientRect(), g = document.createElement('div'); g.className = 'nfGhost'; g.setAttribute('aria-hidden', 'true'); g.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:3';
+    g.innerHTML = '<style>.nfGhost *{animation:none!important;transition:none!important}</style>';   /* 影子裡的東西不要重播自己的進場 */
+    (both ? [H, L] : [L]).forEach(function (e) { var r = e.getBoundingClientRect(), c = e.cloneNode(true); c.classList.remove('sw'); c.style.cssText += ';position:absolute;box-sizing:border-box;margin:0;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;overflow:hidden;'; g.appendChild(c); c.__y = e.scrollTop; });
+    if (!mr.width) return null;
+    /* 影子放在真的後面：找 #nfList 的人還是先找到真的 */
+    m.appendChild(g); Array.from(g.children).forEach(function (c) { if (c.__y) c.scrollTop = c.__y; });
+    var o = g.getBoundingClientRect(); if (Math.abs(o.left) > .5 || Math.abs(o.top) > .5) { g.style.left = -o.left + 'px'; g.style.top = -o.top + 'px'; }
+    return g;
+  };
+  var leave = function (g, d) { if (!g) return; var a = mv(g, [{ opacity: 1 }, { opacity: 0 }], { duration: d || 140, easing: 'ease-out', fill: 'forwards' }), end = function () { g.remove(); }; if (!a) return end(); a.onfinish = end; setTimeout(end, 600); };
+  var enter = function (g) {
+    leave(g); var L = $('nfList'), H = $('nfHead'), f = from; from = null; if (calmM.matches) return;
+    Array.from(H.children).forEach(function (e) { mv(e, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 50, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' }); });
+    if (L.classList.contains('sw')) return;
+    var i = 0, cups = L.querySelector('.mgCups');
+    if (cups && f) Array.from(cups.children).forEach(function (e, n) { var r = e.getBoundingClientRect(), k = Math.min(1, f.width / r.width);
+      mv(e, [{ opacity: 0, transform: 'translate(' + (f.left + f.width / 2 - r.left - r.width / 2) + 'px,' + (f.top + f.height / 2 - r.top - r.height / 2) + 'px) scale(' + k + ')' }, { opacity: 1, offset: .3 }, { opacity: 1, transform: 'none' }], { duration: 460, delay: n * 35, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' }); });
+    var up = function (e) { if (i > 13) return; mv(e, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: 50 + 28 * i++, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' }); };
+    Array.from(L.children).forEach(function (e) { if (e === cups) { if (!f) Array.from(e.children).forEach(up); } else up(e); });
+  };
+  /* 同一頁裡內容換了一批（讀取中 → 檔案清單、還沒連 → 連好）：疊著淡過去；只是改數字就不動 */
+  var soft = function (fn) { var L = $('nfList'), n = L.querySelectorAll('.nfItem,.nfBtn,.hoInfo,.dvHero').length, g = ghost(false); fn(); if (n === L.querySelectorAll('.nfItem,.nfBtn,.hoInfo,.dvHero').length) { if (g) g.remove(); return; } leave(g, 200); if (g) mv(L, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' }); };
+
   var draw = function () {
     if (!shown) return;
     var s = st(), el = page();
@@ -268,12 +302,14 @@
     if (trash.length) F.push({ id: 'trash', name: '垃圾桶', color: '', trash: true });
     if (sel === 'trash' && !trash.length) side = sel = 'all';
     if (!subV && !F.some(function (f) { return f.id === sel; })) side = sel = 'all';
+    var turn = lastKey && lastKey !== sel, old = turn ? ghost(true) : null;
     $('nfFolders').innerHTML = F.map(function (f) {
       var ic = f.trash ? IC.trash : f.vid ? IC.vid : f.dev ? IC.dev : f.cloud ? IC.cloud : f.main === 'note' ? IC.pen : f.main === 'quiz' ? IC.quiz : IC.folder;
       return '<button type="button" data-f="' + esc(f.id) + '" class="' + (f.id === side ? 'on' : '') + (f.trash ? ' tr' : '') + (f.sub ? ' sub' : '') + (f.main ? ' main' : '') + '"' + (f.color ? ' style="--c:' + esc(f.color) + '"' : '') + '><i>' + ic + '</i><span>' + esc(f.name) + '</span><em>' + count(f.id) + '</em></button>';
     }).join('') + '<div id="nfSel"></div>' + (window.__ntFoot ? window.__ntFoot() : '');
     /* 選中資料夾的底色：從上一個位置滑到新的位置。要量位置，所以等右邊清單也填好才做，整頁只排一次 */
     var place = function () {
+      if (turn) { turn = false; enter(old); }
       var on = $('nfFolders').querySelector('button.on'), hl = $('nfSel'); if (!hl) return;
       if (!on) { hl.style.opacity = 0; return; }
       var y = on.offsetTop;
@@ -369,7 +405,7 @@
   window.__ntFilesApi = {
     toast: toast, dialog: dialog, switchTo: switchTo, subjects: subjectsOf,
     sel: function () { return sel; },
-    go: function (id) { sel = id; draw(); },
+    go: function (id, r) { from = r || null; sel = id; draw(); from = null; }, soft: soft, move: mv,
     selName: function () { var id = selSub(); if (!id) return ''; var x = subjectsOf(selLib()).find(function (y) { return y.id === id; }); return x ? x.name : ''; },
     /* 一批 PDF／圖片匯入成筆記庫裡的新筆記本（放進同名科目資料夾，沒有就建） */
     backupFile: backupFile, newFolder: async function () { if (await switchTo(selLib())) await newFolder(); },

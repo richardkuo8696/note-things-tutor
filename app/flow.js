@@ -88,6 +88,10 @@
   let p0 = B.classList.contains('mxMicPaused');
   const pause = () => { const p = B.classList.contains('mxMicPaused'); if (p === p0) return; p0 = p; const b = $('mxMicP'); if (box(b)) run(b, [{ scale: 1 }, { scale: 1.14, offset: .35 }, { scale: 1 }], { duration: 320 }); };
 
-  new MutationObserver(() => { mode(); pause(); sync(); }).observe(B, { attributes: true, attributeFilter: ['class', 'data-ux'] });
+  /* 上課、下課換畫面：家教模式那顆從原本的高度走到新的位置（定位方式從 top 換成 bottom，transition 接不起來，所以量兩次補上） */
+  let tb = null, uh = B.classList.contains('u2home'); addEventListener('pointerdown', () => { const b = $('nttBtn'); tb = b && +getComputedStyle(b).opacity > .5 ? b.getBoundingClientRect() : null; }, { capture: true, passive: true });
+  const move = () => { const u = B.classList.contains('u2home'); if (u === uh) return; uh = u; const b = $('nttBtn'), a = tb; if (!b || !a) return; const r = b.getBoundingClientRect(), y = a.top - r.top, x = a.left - r.left; if (Math.abs(x) + Math.abs(y) > 3) run(b, [{ transform: `translate(${x}px,${y}px)` }, { transform: 'none' }]); };
+
+  new MutationObserver(() => { mode(); pause(); move(); sync(); }).observe(B, { attributes: true, attributeFilter: ['class', 'data-ux'] });
   watch(); sync();
 })();

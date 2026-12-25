@@ -7,7 +7,7 @@
    介面跟正式版的 WAIT 一樣：start()／end()／on()；什麼時候亮由下面的 tick() 決定。 */
 if ((() => { try { return localStorage.getItem('nt_line') !== '0' && localStorage.getItem('nt_ui2') !== '0'; } catch (e) { return true; } })()) window.__lnGlow = env => {
   'use strict';
-  const HUE = { gold: [226, 164, 52], light: [255, 62, 38], dark: [255, 184, 56], paper: [236, 132, 28], sepia: [214, 116, 36], mint: [0, 200, 158], matcha: [128, 190, 30], ocean: [20, 132, 255], sakura: [255, 84, 142], lavender: [146, 92, 255], nordic: [52, 146, 226], contrast: [255, 62, 38], midnight: [255, 184, 56], chalk: [255, 220, 110], forest: [38, 200, 96], blueprint: [60, 156, 255], aurora: [40, 236, 190], coffee: [230, 130, 40], sunset: [255, 112, 40], neon: [255, 40, 204], oled: [255, 184, 56] };
+  const HUE = { gold: [226, 164, 52], light: [255, 62, 38], dark: [255, 184, 56], paper: [206, 72, 46], sepia: [214, 116, 36], mint: [0, 200, 158], matcha: [128, 190, 30], ocean: [20, 132, 255], sakura: [255, 84, 142], lavender: [146, 92, 255], nordic: [52, 146, 226], contrast: [255, 62, 38], midnight: [64, 178, 255], chalk: [255, 158, 142], forest: [38, 200, 96], blueprint: [60, 156, 255], aurora: [40, 236, 190], coffee: [230, 130, 40], sunset: [255, 112, 40], neon: [255, 40, 204], oled: [255, 184, 56] };
   const VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
   const FS = `precision highp float;
 uniform vec2 R;uniform float S,T,F,A,LY,D,B;uniform vec3 H;uniform vec3 M;uniform vec3 K[4];

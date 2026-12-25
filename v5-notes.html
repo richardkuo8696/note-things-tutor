@@ -575,7 +575,7 @@ html:has(button[aria-label="關閉筆記庫"]) #nqExam,html:has(form[aria-label=
 #nqExam.pause{background:rgba(120,120,128,.85)!important;cursor:pointer}
 ._result_nn30s_15,._expr_nn30s_9{min-width:0;overflow-wrap:anywhere}._resultRow_nn30s_15{min-width:0;flex-wrap:wrap}
 ._body_1471r_31{-webkit-mask-image:linear-gradient(#000 calc(100% - 18px),transparent);mask-image:linear-gradient(#000 calc(100% - 18px),transparent)}
-nav[aria-label="工具列"] #nqPB:not(.cl) :is(button[aria-label="黑色鋼筆"],button[aria-label="藍色原子筆"],button[aria-label="紅色批改筆"],button[aria-label="放一支筆進筆盒"]){min-width:32px!important;width:32px!important}
+nav[aria-label="工具列"] #nqPB:not(.cl) :is(button[aria-label="黑色鋼筆"],button[aria-label="藍色原子筆"],button[aria-label="紅色批改筆"],button[aria-label="放一支筆進筆盒"]){min-width:0!important;width:32px!important}
 /* 筆盒收起：筆的寬度真的變 0（上面那行鎖 32px 只在展開時生效），直式工具列改成高度變 0；箭頭收起前後同寬，不會跳 */
 nav[aria-label="工具列"] #nqPB.cl .pbd{min-width:0!important;width:0!important}nav[aria-label="工具列"]:is([data-side=left],[data-side=right]) #nqPB.cl .pbd{width:40px!important;height:0!important;min-height:0!important}
 nav[aria-label="工具列"]:not([data-side=left]):not([data-side=right]) #nqPB .pbt{min-width:30px!important;width:30px!important}
@@ -625,6 +625,10 @@ html:not(.nq-ai) [class^="_dock_"]{transition:opacity .35s ease .2s,scale .5s cu
 #nqRuler,#nqProt{position:fixed;left:0;top:0;z-index:16;transform-origin:0 0;visibility:hidden;pointer-events:none;touch-action:none;color:#1c1c1e}
 #nqRuler.on,#nqProt.on{visibility:visible;pointer-events:auto;animation:nqToolIn .5s var(--nqSp,ease)}
 @keyframes nqToolIn{from{scale:.02}}
+/* 用 class 開關、關掉那一刻直接不見的小工具：留 .26 秒淡掉再真的藏（起點寫 .06，寫 0 會被「動態一致化」改成縮放） */
+#nqRuler,#nqProt,#nqAnsTab,#nqCTab{opacity:.06;transition:opacity .26s ease,visibility 0s .26s,display .26s allow-discrete}
+:is(#nqRuler,#nqProt,#nqAnsTab,#nqCTab).on{opacity:1;transition:opacity .26s ease,visibility 0s,display .26s allow-discrete,transform .35s ease}
+@starting-style{:is(#nqAnsTab,#nqCTab).on{opacity:.06}}
 #nqRuler{height:64px;border-radius:6px;background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 6px 22px rgba(0,0,0,.18),inset 0 0 0 1px rgba(0,0,0,.12);cursor:grab}
 #nqRuler .edge{position:absolute;left:0;right:0;top:0;height:2px;background:var(--nqA,#0a84ff)}
 #nqRuler .ticks{position:absolute;left:12px;right:12px;top:2px;height:16px}#nqRuler .ticks i{position:absolute;top:0;width:1px;background:currentColor;opacity:.6}
@@ -1570,7 +1574,7 @@ html.nq-exam #nqQG{display:none}
 #nqGlow.busy #ngNum{font-size:15px;font-weight:500;background:linear-gradient(90deg,rgba(127,127,127,.55),var(--nqA),rgba(127,127,127,.55));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:nqShim 1.4s linear infinite}
 @keyframes nqShim{to{background-position:-200% 0}}
 [class^="_dock_"] [class^="_answer_"]{border-radius:14px;box-shadow:0 0 0 .5px rgba(var(--nqAr),.22)}
-html.nq-ai [class^="_dock_"] [class^="_answer_"]:last-child{animation:nqAnsIn .6s var(--nqSp)}
+html.nq-ai [class^="_dock_"] [class^="_answer_"]:last-child{animation:nqAnsIn .6s var(--nqSp)}html:not(.nq-ai) [class^="_dock_"] [class^="_answer_"]{animation:none!important}   /* 收起對話時不要改回另一個進場動畫：會重播，回答整塊閃掉 */
 @keyframes nqAnsIn{from{box-shadow:0 0 0 2px rgba(var(--nqAr),.5)}to{box-shadow:0 0 0 .5px rgba(var(--nqAr),.22)}}
 html.nq-under #nqCard,html.nq-under #nqBar,html.nq-under #nqAI,html.nq-under #nqGlow{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .2s,visibility .2s!important}
 /* 寫字時：不做毛玻璃與折射、暫停動畫，讓筆跡不卡（果凍感） */
@@ -4228,7 +4232,7 @@ aside[class*="_sheet_"],#nqLook .sh,.nq3 .sh{contain:layout style}`;
           if (typeof o.easing === "string" && /steps\(/.test(o.easing)) o.easing = "ease-out";
           if (Array.isArray(kf) && kf.length && dur && o.iterations !== Infinity) {
             const hasOp = kf.some((k) => k && k.opacity !== undefined && +k.opacity < 1);
-            if (hasOp) { const zero = kf.some((k) => k && k.opacity !== undefined && +k.opacity <= 0.05); if (zero && this.offsetWidth >= innerWidth * 0.9 && this.offsetHeight >= innerHeight * 0.9) { this.__nqAnim = performance.now() + dur; return _animate.call(this, kf, o); }   /* 蓋滿整個畫面的層照原樣淡入淡出：縮放會看到一塊長方形的邊往外撐 */ const grow = zero && !parentMoving(this);
+            if (hasOp) { const zero = kf.some((k) => k && k.opacity !== undefined && +k.opacity <= 0.05); if (zero && inVeil(this)) return _animate.call(this, [{ outlineOffset: "0px" }, { outlineOffset: "0px" }], o);   /* 遮罩本身不淡入：它的霧自己淡，裡面的視窗正從鍵裡流出來，一起淡會變半透明 */ if (zero && this.offsetWidth >= innerWidth * 0.9 && this.offsetHeight >= innerHeight * 0.9) { this.__nqAnim = performance.now() + dur; return _animate.call(this, kf, o); }   /* 蓋滿整個畫面的層照原樣淡入淡出：縮放會看到一塊長方形的邊往外撐 */ const grow = zero && !parentMoving(this);
               kf = kf.map((k) => { if (!k || k.opacity === undefined) return k; const { opacity, ...rest } = k; if (grow && +opacity <= 0.05) rest.scale = KSMALL; return rest; });
               if (grow && +(kf[0]?.scale ?? 1) < 0.1 && /forwards|both/.test(o.fill || "")) o.fill = "backwards";
               if (grow) { this.__nqGrow = true; const og = origin(this); if (og) kf = kf.map((k) => ({ ...k, transformOrigin: og })); } }
@@ -4280,7 +4284,7 @@ aside[class*="_sheet_"],#nqLook .sh,.nq3 .sh{contain:layout style}`;
       const q2 = sh.querySelector("#nqSetQ"), bd = q2?.parentElement || sh.querySelector('[class*="_body_"]'); if (!bd) return; const b = document.createElement("button"); b.type = "button"; b.className = "nqLookBtn";
       b.innerHTML = `<span class="sw"></span><span><b>外觀與排版</b><small></small></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>`;
       b.addEventListener("click", () => openLook(b)); if (q2) q2.after(b); else bd.prepend(b); drawBtn(); };
-    (window.__nqSettingsUI ||= []).push(lookBtn); setInterval(lookBtn, 500);
+    (window.__nqSettingsUI ||= []).push(lookBtn);
     applyLook(false); pullLook(); document.addEventListener("visibilitychange", () => { if (!document.hidden) pullLook(); }); }
 
   /* ══════════ 第三階段：頁面搜尋、版本紀錄、安靜批改、弱點地圖、變形題、講義並排 ══════════ */
@@ -5469,7 +5473,7 @@ html.nq-smooth [class*="_card_1m6kt"].nqLate{content-visibility:hidden;contain-i
     b.addEventListener("click", window.__nqpOpen);
     if (anchor) anchor.after(b); else bd.prepend(b);
   }
-  setInterval(addBtn, 600);
+  (window.__nqSettingsUI = window.__nqSettingsUI || []).push(addBtn);   /* 跟設定面板同一格加好；原本每 0.6 秒才檢查，面板打開後會突然多一列、把下面往下推 */
   /* 第一次打開安裝版：沒有金鑰就自動打開設定 */
   setTimeout(function () { if (!C.key() && LS.get("nqp:seen", "") !== "1") { LS.set("nqp:seen", "1"); window.__nqpOpen(); } }, 2500);
 })();
@@ -5550,7 +5554,8 @@ html[data-nt-theme=light] #ntFiles{--bg:#eeede9;--pane:#f7f6f3;--ink:#1f1f22;--m
 #nfDlg{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;visibility:hidden;pointer-events:none;transition:visibility 0s .32s}
 /* 視窗後面的霧自己一層，整片一起淡進淡出（12/25：原本和視窗綁在一起，被當成面板從一點放大，看起來是一塊邊很利的長方形往外撐） */
 :is(#nfDlg,#ntHo,#ntTour)::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--scrim);opacity:0;transition:opacity .32s ease}
-:is(#nfDlg,#ntHo,#ntTour).on::before{opacity:1}
+:is(#nfDlg,#ntHo,#ntTour).bye::before{animation:ntScrimOut .5s ease-in-out both}@keyframes ntScrimOut{from{opacity:1}to{opacity:.06}}   /* 收的時候霧跟著視窗一起走完，不要先亮起來 */
+:is(#nfDlg,#ntHo,#ntTour).on::before{opacity:1;animation:ntScrim .46s ease backwards}@keyframes ntScrim{from{opacity:.06}}
 :is(#nfDlg,#ntHo,#ntTour):is(.on,.bye){visibility:visible;transition:none}
 :is(#nfDlg,#ntHo,#ntTour)>div{transition:opacity .22s ease,transform .3s cubic-bezier(.22,1,.36,1)}:is(#nfDlg,#ntHo,#ntTour):not(.on)>div{opacity:0}:is(#nfDlg,#ntHo,#ntTour).bye>div{transform:none!important}
 #nfDlg.on{pointer-events:auto}
@@ -6102,11 +6107,14 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
   var dialog = function (o) {
     return new Promise(function (res) {
       var d = $('nfDlg');
-      d.innerHTML = '<div class="nfSheet" role="dialog" aria-label="' + esc(o.title) + '"><h2>' + esc(o.title) + '</h2>' + (o.text ? '<p>' + esc(o.text) + '</p>' : '') +
+      var html = '<h2>' + esc(o.title) + '</h2>' + (o.text ? '<p>' + esc(o.text) + '</p>' : '') +
         (o.input != null ? '<input id="nfIn" type="text" maxlength="60" value="' + esc(o.input) + '" placeholder="' + esc(o.placeholder || '') + '">' : '') +
         (o.options ? '<div class="nfOpts">' + o.options.map(function (x, i) { return '<button type="button" data-o="' + i + '" class="' + (x.on ? 'on' : '') + (x.danger ? ' danger' : '') + '">' + (x.icon || '') + '<span>' + esc(x.label) + '</span></button>'; }).join('') + '</div>' : '') +
-        '<div class="nfRow"><button type="button" data-x="0" class="nfBtn">取消</button>' + (o.ok ? '<button type="button" data-x="1" class="nfBtn ' + (o.danger ? 'danger' : 'pri') + '">' + esc(o.ok) + '</button>' : '') + '</div></div>';
-      var sh = d.firstElementChild, clear = function () { if (d.firstElementChild === sh) d.innerHTML = ''; };
+        '<div class="nfRow"><button type="button" data-x="0" class="nfBtn">取消</button>' + (o.ok ? '<button type="button" data-x="1" class="nfBtn ' + (o.danger ? 'danger' : 'pri') + '">' + esc(o.ok) + '</button>' : '') + '</div>', sh = d.firstElementChild;
+      /* 選單接著問下一個（改名、移到資料夾）：同一塊視窗換內容，不要收掉再開一塊 */
+      if (sh && window.__ntFluid && d.classList.contains('bye')) { window.__ntFluid.stop(sh); d.classList.remove('bye'); } else { d.innerHTML = '<div class="nfSheet" role="dialog"></div>'; sh = d.firstElementChild; }
+      sh.setAttribute('aria-label', o.title); sh.innerHTML = html;
+      var clear = function () { if (d.firstElementChild === sh) d.innerHTML = ''; };
       var done = function (v) { d.onclick = null; if (window.__ntFluid) window.__ntFluid.bye(d, sh, clear); else { d.classList.remove('on'); setTimeout(function () { if (!d.classList.contains('on')) clear(); }, 220); } res(v); };
       d.onclick = function (e) {
         if (e.target === d) return done(null);
@@ -6269,6 +6277,37 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
     return el;
   };
 
+  /* 換一頁不硬切（12/25 Richard：點進去會突然跳切）。以前是直接把清單整個換掉，中間沒有任何過渡。
+     現在：舊的那頁留一份影子疊在上面淡掉，新的那頁一列一列浮上來；從卡片點進「備份與同步」時，兩個杯子從那張卡片長出來。
+     這一頁的 Element.animate 被改過（時間、透明度會變），所以直接用 KeyframeEffect。 */
+  var calmM = window.matchMedia('(prefers-reduced-motion:reduce)');
+  var mv = function (e, kf, o) { try { var a = new Animation(new KeyframeEffect(e, kf, o), document.timeline); a.play(); return a; } catch (x) { return null; } };
+  var from = null;
+  var ghost = function (both) {
+    var L = $('nfList'), H = $('nfHead'), m = L && L.parentNode; if (!m || calmM.matches || !L.firstChild || L.querySelectorAll('*').length > 1800) return null;
+    var mr = m.getBoundingClientRect(), g = document.createElement('div'); g.className = 'nfGhost'; g.setAttribute('aria-hidden', 'true'); g.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:3';
+    g.innerHTML = '<style>.nfGhost *{animation:none!important;transition:none!important}</style>';   /* 影子裡的東西不要重播自己的進場 */
+    (both ? [H, L] : [L]).forEach(function (e) { var r = e.getBoundingClientRect(), c = e.cloneNode(true); c.classList.remove('sw'); c.style.cssText += ';position:absolute;box-sizing:border-box;margin:0;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;overflow:hidden;'; g.appendChild(c); c.__y = e.scrollTop; });
+    if (!mr.width) return null;
+    /* 影子放在真的後面：找 #nfList 的人還是先找到真的 */
+    m.appendChild(g); Array.from(g.children).forEach(function (c) { if (c.__y) c.scrollTop = c.__y; });
+    var o = g.getBoundingClientRect(); if (Math.abs(o.left) > .5 || Math.abs(o.top) > .5) { g.style.left = -o.left + 'px'; g.style.top = -o.top + 'px'; }
+    return g;
+  };
+  var leave = function (g, d) { if (!g) return; var a = mv(g, [{ opacity: 1 }, { opacity: 0 }], { duration: d || 140, easing: 'ease-out', fill: 'forwards' }), end = function () { g.remove(); }; if (!a) return end(); a.onfinish = end; setTimeout(end, 600); };
+  var enter = function (g) {
+    leave(g); var L = $('nfList'), H = $('nfHead'), f = from; from = null; if (calmM.matches) return;
+    Array.from(H.children).forEach(function (e) { mv(e, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 50, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' }); });
+    if (L.classList.contains('sw')) return;
+    var i = 0, cups = L.querySelector('.mgCups');
+    if (cups && f) Array.from(cups.children).forEach(function (e, n) { var r = e.getBoundingClientRect(), k = Math.min(1, f.width / r.width);
+      mv(e, [{ opacity: 0, transform: 'translate(' + (f.left + f.width / 2 - r.left - r.width / 2) + 'px,' + (f.top + f.height / 2 - r.top - r.height / 2) + 'px) scale(' + k + ')' }, { opacity: 1, offset: .3 }, { opacity: 1, transform: 'none' }], { duration: 460, delay: n * 35, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' }); });
+    var up = function (e) { if (i > 13) return; mv(e, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: 50 + 28 * i++, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' }); };
+    Array.from(L.children).forEach(function (e) { if (e === cups) { if (!f) Array.from(e.children).forEach(up); } else up(e); });
+  };
+  /* 同一頁裡內容換了一批（讀取中 → 檔案清單、還沒連 → 連好）：疊著淡過去；只是改數字就不動 */
+  var soft = function (fn) { var L = $('nfList'), n = L.querySelectorAll('.nfItem,.nfBtn,.hoInfo,.dvHero').length, g = ghost(false); fn(); if (n === L.querySelectorAll('.nfItem,.nfBtn,.hoInfo,.dvHero').length) { if (g) g.remove(); return; } leave(g, 200); if (g) mv(L, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' }); };
+
   var draw = function () {
     if (!shown) return;
     var s = st(), el = page();
@@ -6306,12 +6345,14 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
     if (trash.length) F.push({ id: 'trash', name: '垃圾桶', color: '', trash: true });
     if (sel === 'trash' && !trash.length) side = sel = 'all';
     if (!subV && !F.some(function (f) { return f.id === sel; })) side = sel = 'all';
+    var turn = lastKey && lastKey !== sel, old = turn ? ghost(true) : null;
     $('nfFolders').innerHTML = F.map(function (f) {
       var ic = f.trash ? IC.trash : f.vid ? IC.vid : f.dev ? IC.dev : f.cloud ? IC.cloud : f.main === 'note' ? IC.pen : f.main === 'quiz' ? IC.quiz : IC.folder;
       return '<button type="button" data-f="' + esc(f.id) + '" class="' + (f.id === side ? 'on' : '') + (f.trash ? ' tr' : '') + (f.sub ? ' sub' : '') + (f.main ? ' main' : '') + '"' + (f.color ? ' style="--c:' + esc(f.color) + '"' : '') + '><i>' + ic + '</i><span>' + esc(f.name) + '</span><em>' + count(f.id) + '</em></button>';
     }).join('') + '<div id="nfSel"></div>' + (window.__ntFoot ? window.__ntFoot() : '');
     /* 選中資料夾的底色：從上一個位置滑到新的位置。要量位置，所以等右邊清單也填好才做，整頁只排一次 */
     var place = function () {
+      if (turn) { turn = false; enter(old); }
       var on = $('nfFolders').querySelector('button.on'), hl = $('nfSel'); if (!hl) return;
       if (!on) { hl.style.opacity = 0; return; }
       var y = on.offsetTop;
@@ -6407,7 +6448,7 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
   window.__ntFilesApi = {
     toast: toast, dialog: dialog, switchTo: switchTo, subjects: subjectsOf,
     sel: function () { return sel; },
-    go: function (id) { sel = id; draw(); },
+    go: function (id, r) { from = r || null; sel = id; draw(); from = null; }, soft: soft, move: mv,
     selName: function () { var id = selSub(); if (!id) return ''; var x = subjectsOf(selLib()).find(function (y) { return y.id === id; }); return x ? x.name : ''; },
     /* 一批 PDF／圖片匯入成筆記庫裡的新筆記本（放進同名科目資料夾，沒有就建） */
     backupFile: backupFile, newFolder: async function () { if (await switchTo(selLib())) await newFolder(); },
@@ -6502,12 +6543,15 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
     var C = function () { var w = T(); return w && w.__mixCloud; };
     var D = function () { var w = T(); return w && w.__mixDrive; };
     var count = function () { return files ? files.length : ''; };
+    /* 使用者自己按的（備份、上傳、重新整理）：過期就在這一下重新連；自己打開頁面、背景做的事不可以跳 Google 視窗（drive.js token） */
+    var stale = function () { var d = D(); return !!(d && driveOn() && !d.native && d.live && !d.live()); };
+    var renew = async function () { if (stale()) await D().token(true); };
     var refresh = async function (quiet) {
       if (!D() || !C()) { msg = '學習頁還沒載入，等一下再試'; return redraw(); }
       if (!driveOn()) { files = null; msg = ''; return redraw(); }
       busy = true; if (!quiet) { msg = '讀取中…'; redraw(); }
       try { var L = await C().list(); files = (L.files || []).filter(function (f) { return f.path.indexOf('up/') === 0; }).sort(function (a, b) { return b.t - a.t; }); msg = ''; }
-      catch (e) { msg = e.message || String(e); }
+      catch (e) { msg = stale() ? '' : e.message || String(e); }
       busy = false; redraw();
     };
     var connect = async function () {
@@ -6517,17 +6561,17 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
       msg = '連接中…'; redraw();
       try {
         await d.token(true);
-        if (!d.folder()) await d.pick();   /* App 裡：用（或建立）雲端硬碟最上層的「Note Things」 */
+        if (!d.folder()) await (d.auto ? d.auto() : d.pick());   /* 用（或建立）雲端硬碟最上層的「Note Things」，不用自己挑資料夾 */
         await d.sync(false);
-        msg = ''; await refresh(true); toast('已連接雲端硬碟：' + (d.fname() || 'Note Things'));
-        backup(false);
-      } catch (e) { msg = e.message || String(e); redraw(); }
+        msg = ''; await refresh(true); if (!(window.__ntMerge && FA().sel() === 'sync')) toast('已連接雲端硬碟：' + (d.fname() || 'Note Things'));   /* 備份與同步那頁水滿了就看得出來 */
+        backup(false); return true;
+      } catch (e) { msg = e.message || String(e); redraw(); return /關掉|沒有選|access_denied/.test(msg) ? 0 : false; }   /* 0＝自己關掉或不同意，不是出錯 */
     };
     var subjDir = function (s) { return String(s || '未分類').replace(/[\\/:*?"<>|#%]/g, '_').slice(0, 30) || '未分類'; };
     var safeName = function (s) { return String(s || '檔案').replace(/[\\/:*?"<>|#%]/g, '_').slice(0, 80); };
     var upload = async function (fs, subj) {
       var c = C(); if (!c || !driveOn()) { toast('請先連接雲端硬碟'); return; }
-      var L = null; try { L = await c.list(); } catch (e) { toast(e.message || '雲端硬碟讀取失敗'); return; }
+      var L = null; try { await renew(); L = await c.list(); } catch (e) { toast(e.message || '雲端硬碟讀取失敗'); return; }
       var ok = 0;
       for (var i = 0; i < fs.length; i++) {
         var f = fs[i]; msg = '上傳 ' + (i + 1) + '／' + fs.length + '：' + f.name; redraw();
@@ -6540,7 +6584,7 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
     var backup = async function (loud) {
       var c = C(); if (!c || !driveOn() || !window.__hnqBackup) { if (loud) toast('請先連接雲端硬碟'); return; }
       try {
-        if (loud) { msg = '正在備份筆記…'; redraw(); }
+        if (loud) { await renew(); msg = '正在備份筆記…'; redraw(); }
         var j = await window.__hnqBackup(); if (!j) throw new Error('筆記還沒準備好');
         await c.upload('study/筆記備份.json', new Blob([j], { type: 'application/json' }), 'application/json');
         localStorage.setItem('nt_cloud_bak', String(Date.now()));
@@ -6564,12 +6608,12 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
       } else if (act === 'ho') Gen.open({ cloud: [f.path], topic: f.path.split('/')[1] === '未分類' ? '' : f.path.split('/')[1] });
     };
     var host = null;
-    var redraw = function () { if (host && host.isConnected && FA() && FA().sel() === 'cloud') draw(host.head, host.list); };
+    var redraw = function () { if (host && host.isConnected && FA() && FA().sel() === 'cloud') FA().soft(function () { draw(host.head, host.list); }); };
     var draw = function (head, list) {
       host = { head: head, list: list };
       var d = D(), on = driveOn();
       head.innerHTML = (window.__ntMerge ? window.__ntMerge.back : '') + '<b>雲端硬碟</b><span>' + (on ? esc((d && d.fname()) || 'Note Things') + (files ? '・' + files.length + ' 個檔案' : '') : '還沒連接') + '</span>';
-      var bar = '<div class="hoBar">' + (on
+      var bar = '<div class="hoBar">' + (on && stale() ? '<button type="button" class="nfBtn pri" data-c="go">' + IC.cloud + '<span>再連一次</span></button>' : '') + (on
         ? '<button type="button" class="nfBtn" data-c="up">' + IC.up + '<span>上傳檔案</span></button><button type="button" class="nfBtn" data-c="bak">' + IC.save + '<span>備份筆記</span></button><button type="button" class="nfBtn" data-c="ref">' + IC.sync + '<span>重新整理</span></button>' + (window.__ntMerge ? '<button type="button" class="nfBtn" data-c="mng">容量與清理</button>' : '') + '<button type="button" class="nfBtn" data-c="off">中斷連線</button>'
         : '<button type="button" class="nfBtn pri" data-c="go">' + IC.cloud + '<span>連接 Google 雲端硬碟（選用）</span></button>') + '</div>' +
         (msg ? '<p class="hoMsg">' + esc(msg) + '</p>' : '');
@@ -6583,7 +6627,7 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
       list.onclick = function (e) {
         var b = e.target.closest('[data-c]');
         if (b) { var k = b.dataset.c;
-          if (k === 'go') connect(); else if (k === 'mng') window.__ntMerge.toLearn(function (w) { w.__mixCloud.open(); }); else if (k === 'ref') refresh(); else if (k === 'bak') backup(true);
+          if (k === 'go') connect(); else if (k === 'mng') window.__ntMerge.toLearn(function (w) { w.__mixCloud.open(); }); else if (k === 'ref') renew().then(function () { refresh(); }, function (x) { toast(x.message || String(x)); }); else if (k === 'bak') backup(true);
           else if (k === 'off') { FA().dialog({ title: '中斷雲端硬碟連線？', text: '雲端硬碟上的檔案都還在，之後可以再連。', ok: '中斷連線', danger: true }).then(function (y) { if (y) { try { D().off(); } catch (x) {} files = null; redraw(); } }); }
           else if (k === 'up') pickUp(); return; }
         var r = e.target.closest('[data-cf]'); if (r && files) open(files[+r.dataset.cf]);
@@ -7242,6 +7286,7 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
         if (e.target === el || e.target.closest('[data-x]')) return close();
         var c = e.target.closest('.hoChips button'); if (c) { c.classList.toggle('on'); return; }
         var v = e.target.closest('[data-lv]'); if (v) { lvSel = +v.dataset.lv; try { localStorage.setItem('nt_ho_lv', String(lvSel)); } catch (x) {} useCont = false; drawLv(); return; }
+        if (e.target.closest('[data-cfgo]')) { T().__mixDrive.token(true).then(function () { open(Object.assign({}, pre, { topic: $('hoTopic').value })); }, function () {}); return; }
         if (e.target.closest('[data-cont]')) { useCont = !useCont; drawLv(); return; }
       };
       $('hoAdd').onclick = function () {
@@ -7252,6 +7297,7 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
       /* 上課紀錄＋雲端硬碟檔案 */
       var L = await lessons(), cf = [];
       if (driveOn()) { try { var CL = T().__mixCloud; cf = ((await CL.list()).files || []).filter(function (f) { return f.path.indexOf('up/') === 0 && !/\.(json)$/i.test(f.path) || /\.講義\.json$/.test(f.path); }).sort(function (a, b) { return b.t - a.t; }).slice(0, 40); } catch (e) {} }
+      var again = driveOn() && !cf.length && (function () { try { var d = T().__mixDrive; return !d.native && !d.live(); } catch (e) { return false; } })();
       if (!el.classList.contains('on')) return;
       var want = (pre.cloud || []), kw = String(subj || '').trim();
       var hit = function (s) { return kw && s && (s.indexOf(kw) >= 0 || kw.indexOf(s) >= 0); };
@@ -7260,6 +7306,7 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
         return '<label class="hoChk"><input type="checkbox" data-les="' + i + '"' + (on ? ' checked' : '') + '><span>' + esc(l.title || '上課紀錄') + '</span><em>' + esc((l.subj ? l.subj + '・' : '') + day(l.start)) + '</em></label>'; }).join('');
       if (cf.length) html += '<div class="hoGrp">雲端硬碟</div>' + cf.map(function (f, i) { var sj = f.path.split('/')[1], on = want.indexOf(f.path) >= 0 || (!want.length && hit(sj));
         return '<label class="hoChk"><input type="checkbox" data-cf="' + i + '"' + (on ? ' checked' : '') + '><span>' + esc(f.path.split('/').pop()) + '</span><em>' + esc(sj) + '</em></label>'; }).join('');
+      else if (again) html += '<div class="hoGrp">雲端硬碟</div><button type="button" class="nfBtn" style="margin-bottom:14px" data-cfgo>' + IC.cloud + '<span>連接</span></button>';
 
       /* 12/25 合併：手寫筆記、錯題本、公式庫也能當資料（以前只有筆記裡的「複習」讀得到，那邊又讀不到上課紀錄） */
       var nbs = [], wantN = pre.nb || [];
@@ -7528,7 +7575,7 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
     var autoBackup = function () { setTimeout(function () { if (kind() === 'native' && has() && Date.now() - +(localStorage.getItem('nt_dev_bak') || 0) > 6 * 3600e3) backup(false); }, 5000); };
     var refresh = async function () { msg = '讀取中…'; redraw(); try { files = await list(); msg = ''; } catch (e) { files = null; msg = e.message || String(e); } redraw(); };
     var host = null;
-    var redraw = function () { if (host && host.list.isConnected && FA() && FA().sel() === 'dev') draw(host.head, host.list); };
+    var redraw = function () { if (host && host.list.isConnected && FA() && FA().sel() === 'dev') FA().soft(function () { draw(host.head, host.list); }); };
     var choose = async function () { try { var n = await pick(); files = null; toast('已選資料夾「' + n + '」'); if (FA() && FA().go) FA().go('dev'); refresh(); } catch (e) { if (e && e.name !== 'AbortError') toast(e.message || String(e)); } };
     var open = async function (f) {
       var a = FA(), canNote = /\.(pdf|png|jpe?g|webp)$/i.test(f.name), m = synced();
@@ -7570,7 +7617,7 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
       if (nm && !files && !msg) refresh();
     };
     if (kind() === 'fsa') loadH();
-    return { kind: kind, has: has, name: name, pick: choose, list: list, read: read, write: write, draw: draw, autoBackup: autoBackup, backup: backup, count: function () { return files ? files.length : ''; }, files: function () { return files; } };
+    return { kind: kind, has: has, name: name, ask: pick, reset: function () { files = null; }, pick: choose, list: list, read: read, write: write, draw: draw, autoBackup: autoBackup, backup: backup, count: function () { return files ? files.length : ''; }, files: function () { return files; } };
   })();
 
   /* ================= 讓人知道有這些功能：第一次打開檔案頁的三步導覽（更多 → 使用說明 可以再看） ================= */
@@ -7591,9 +7638,10 @@ html.nt-files.nt-files-in body > #root{visibility:visible!important}
       var el = document.createElement('div'); el.id = 'ntTour'; host.appendChild(el); var k = 0;
       var paint = function () {
         var s = STEPS[k];
-        el.innerHTML = '<div class="tuSheet" role="dialog" aria-label="使用說明"><div class="tuArt" data-k="' + k + '">' + ART[s.art] + '</div><h2>' + s.h + '</h2><p>' + s.p + '</p><small>在哪裡：' + s.where + '</small>' +
+        var sh = el.firstElementChild; if (!sh) { el.innerHTML = '<div class="tuSheet" role="dialog" aria-label="使用說明"></div>'; sh = el.firstElementChild; }   /* 換下一步只換裡面，外框留著 */
+        sh.innerHTML = '<div class="tuArt" data-k="' + k + '">' + ART[s.art] + '</div><h2>' + s.h + '</h2><p>' + s.p + '</p><small>在哪裡：' + s.where + '</small>' +
           '<div class="tuDots">' + STEPS.map(function (x, i) { return '<i class="' + (i === k ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
-          '<div class="nfRow"><button type="button" class="nfBtn" data-t="skip">略過</button><button type="button" class="nfBtn pri" data-t="next">' + (k < STEPS.length - 1 ? '下一步' : '開始使用') + '</button></div></div>';
+          '<div class="nfRow"><button type="button" class="nfBtn" data-t="skip">略過</button><button type="button" class="nfBtn pri" data-t="next">' + (k < STEPS.length - 1 ? '下一步' : '開始使用') + '</button></div>';
       };
       var end = function () { try { localStorage.setItem('nt_files_tour', '1'); } catch (e) {} if (window.__ntFluid) return window.__ntFluid.bye(el, el.firstElementChild, function () { el.remove(); }); el.classList.remove('on'); setTimeout(function () { el.remove(); }, 260); };
       el.onclick = function (e) { var b = e.target.closest('[data-t]'); if (!b) return; if (b.dataset.t === 'skip' || k >= STEPS.length - 1) return end(); k++; paint(); };
@@ -8117,6 +8165,7 @@ document.addEventListener('click', function (e) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return;
   const EZ = 'cubic-bezier(.2,.8,.2,1)';
   const FIX = 'position:fixed;left:0;top:0;border-radius:50%;pointer-events:none;z-index:2147483000;';
+  const play = (e, k, o) => { const a = new Animation(new KeyframeEffect(e, k, o)); a.play(); return a; };   /* 筆記頁的 animate() 會把時間乘 1.6：滑動和光圈要三頁一樣快，直接用原生的 */
   const dot = (x0, y0, x1, y1, c) => {
     const s = document.createElement('i');
     s.style.cssText = FIX + 'width:6px;height:6px;margin:-3px 0 0 -3px;background:' + c;
@@ -8186,50 +8235,57 @@ document.addEventListener('click', function (e) {
   /* 同一排裡換選另一個：底色從舊的滑到新的，不是一個滅一個亮 */
   const isOn = e => e.classList.contains('on') || e.classList.contains('sel') || ['aria-pressed', 'aria-selected', 'aria-checked'].some(k => e.getAttribute(k) === 'true') || (e.hasAttribute('aria-current') && e.getAttribute('aria-current') !== 'false');
   const clear = c => /^(transparent|rgba\(0, 0, 0, 0\))$/.test(c.backgroundColor) && c.backgroundImage === 'none';
+  /* 滑動時全程只有一塊底：這顆自己的底先收起來，舊的那顆立刻清掉，滑到了才換回來。
+     12/25 他截圖：兩塊底疊在一起。根因：分頁的底色樣式標了 !important，會壓過動畫，用動畫藏不掉；要寫在元素上並同樣標 !important。 */
+  const pills = new WeakMap(), look = c => [c.background, c.boxShadow];
   function slide(t) {
-    const p = t.parentElement; if (!p || p.children.length > 14 || isOn(t)) return; const o = [...p.children].find(e => e !== t && e.tagName === t.tagName && isOn(e)); if (!o) return;
-    const a = o.getBoundingClientRect();
-    const go = () => requestAnimationFrame(() => {
-      if (!t.isConnected || !isOn(t) || isOn(o)) return; const z = t.getBoundingClientRect(), x = getComputedStyle(t); if (!z.width || !a.width) return;
-      const w = t.offsetWidth, h = t.offsetHeight, dx = a.left + a.width / 2 - z.left - z.width / 2, dy = a.top + a.height / 2 - z.top - z.height / 2;
-      setTimeout(() => {   /* 等顏色的漸變走完一點才拿得到新的底色 */
-        if (!t.isConnected || !isOn(t)) return; const an = t.getAnimations().filter(q => q.transitionProperty && /background|shadow/.test(q.transitionProperty)); an.forEach(q => q.finish());
-        if (clear(x)) return; const s = document.createElement('i'); s.setAttribute('aria-hidden', 'true');
-        s.style.cssText = `position:absolute;left:${-t.clientLeft}px;top:${-t.clientTop}px;width:${w}px;height:${h}px;z-index:-1;pointer-events:none;border-radius:${x.borderRadius};background:${x.background};box-shadow:${x.boxShadow}`;
-        const ps = x.position === 'static' && t.style.position; if (ps !== false) t.style.position = 'relative';
-        t.append(s); const T = 460, hide = t.animate([{ background: 'transparent', boxShadow: 'none', isolation: 'isolate' }, { background: 'transparent', boxShadow: 'none', isolation: 'isolate' }], T);
-        const go = Math.min(.55, Math.hypot(dx, dy) / 320 + .12), hz = Math.abs(dx) > Math.abs(dy), P = (k, x, y) => `translate(${dx * k}px,${dy * k}px) scale(${x},${y})`;   /* 水滴：路上順著方向拉長、另一邊變細，到了先壓扁再停 */
-        s.animate([{ transform: P(1, a.width / w, a.height / h), easing: 'cubic-bezier(.5,0,.7,.6)' }, { transform: P(.45, hz ? 1 + go : .94, hz ? .84 : 1 + go), offset: .38, easing: 'cubic-bezier(.2,.5,.3,1)' }, { transform: P(-.03, hz ? .95 : 1.02, hz ? 1.05 : .95), offset: .74, easing: 'ease-in-out' }, { transform: 'none' }], T); hide.onfinish = hide.oncancel = () => { s.remove(); if (ps !== false) t.style.position = ps; };
-      }, 0);
-    });
-    t.addEventListener('click', go, { once: true }); setTimeout(() => t.removeEventListener('click', go), 900);
+    const p = t.parentElement; if (!p || p.children.length > 14 || isOn(t)) return; const K = [...p.children], o = K.find(e => e !== t && e.tagName === t.tagName && isOn(e)); if (!o) return; const b0 = look(getComputedStyle(t));
+    const go = () => {
+      const was = pills.get(o), a = (was ? was.s : o).getBoundingClientRect();   /* 還在滑就又點別顆：從滑到一半的地方接著走 */
+      requestAnimationFrame(() => {
+        if (!t.isConnected || !isOn(t) || isOn(o)) return; const z = t.getBoundingClientRect(), x = getComputedStyle(t); if (!z.width || !a.width) return;
+        const w = t.offsetWidth, h = t.offsetHeight, dx = a.left + a.width / 2 - z.left - z.width / 2, dy = a.top + a.height / 2 - z.top - z.height / 2;
+        [t, o].forEach(e => e.getAnimations().forEach(q => q.transitionProperty && /background|shadow/.test(q.transitionProperty) && q.finish()));   /* 顏色漸變直接走完，才拿得到新的底色，舊的也不會留著慢慢淡 */
+        was && was.end(); const b1 = look(x); if (clear(x) || b1[0] === b0[0]) return;   /* 選到前後底一樣（例如色票）：那不是選取底，不能滑走 */
+        const s = document.createElement('i'); s.setAttribute('aria-hidden', 'true');
+        const under = K.every(e => e === t || clear(getComputedStyle(e))), keep = [], put = (e, k, v) => { keep.push([e, k, e.style.getPropertyValue(k), e.style.getPropertyPriority(k)]); e.style.setProperty(k, v, 'important'); };
+        if (x.position === 'static') put(t, 'position', 'relative');
+        if (under) { put(p, 'isolation', 'isolate'); put(t, 'z-index', '-1'); }   /* 路過別顆時從字的下面過去，不蓋住字 */
+        s.style.cssText = `position:absolute;left:${-t.clientLeft}px;top:${-t.clientTop}px;width:${w}px;height:${h}px;z-index:-1;pointer-events:none;border-radius:${x.borderRadius};background:${b1[0]};box-shadow:${b1[1]}`;
+        put(t, 'transition', 'none'); put(t, 'background', b0[0]); put(t, 'box-shadow', b0[1]); put(t, 'isolation', 'isolate');   /* 還沒滑到：先維持沒選到的樣子 */
+        t.append(s); const T = 460, go = Math.min(.55, Math.hypot(dx, dy) / 320 + .12), hz = Math.abs(dx) > Math.abs(dy), P = (k, x, y) => `translate(${dx * k}px,${dy * k}px) scale(${x},${y})`;   /* 水滴：路上順著方向拉長、另一邊變細，到了先壓扁再停 */
+        const m = { s, end: () => { if (pills.get(t) !== m) return; pills.delete(t); s.remove(); const tr = keep.filter(q => q[1] === 'transition')[0]; keep.forEach(q => q !== tr && (q[2] ? q[0].style.setProperty(q[1], q[2], q[3]) : q[0].style.removeProperty(q[1]))); getComputedStyle(t).backgroundColor; tr[2] ? t.style.setProperty('transition', tr[2], tr[3]) : t.style.removeProperty('transition'); } };
+        pills.set(t, m); const f = play(s, [{ transform: P(1, a.width / w, a.height / h), easing: 'cubic-bezier(.5,0,.7,.6)' }, { transform: P(.45, hz ? 1 + go : .94, hz ? .84 : 1 + go), offset: .38, easing: 'cubic-bezier(.2,.5,.3,1)' }, { transform: P(-.03, hz ? .95 : 1.02, hz ? 1.05 : .95), offset: .74, easing: 'ease-in-out' }, { transform: 'none' }], T); f.onfinish = f.oncancel = m.end;
+      });
+    };
+    t.addEventListener('click', go, { once: true }); setTimeout(() => t.removeEventListener('click', go), 900); return true;
   }
 
   /* 來源的鍵把東西吐出來、吸回去時跟著鼓一下 */
-  const bump = window.__ntBump = (e, delay) => { if (!e || !e.isConnected || !e.offsetWidth) return; const b = num(getComputedStyle(e).scale); if (b !== 1) return; e.animate([{ scale: '1 1' }, { scale: '1.13 1.08', offset: .28 }, { scale: '.96 .99', offset: .58 }, { scale: '1.01 1', offset: .8 }, { scale: '1 1' }], { duration: 420, delay: delay || 0, easing: 'ease-in-out' }); };
+  const bump = window.__ntBump = (e, delay) => { if (!e || !e.isConnected || !e.offsetWidth || document.documentElement.classList.contains('v15vt') /* 手機切換打字／語音時整塊已經在變形，再疊動畫會被擋下並丟錯 */) return; const b = num(getComputedStyle(e).scale); if (b !== 1) return; e.animate([{ scale: '1 1' }, { scale: '1.13 1.08', offset: .28 }, { scale: '.96 .99', offset: .58 }, { scale: '1.01 1', offset: .8 }, { scale: '1 1' }], { duration: 420, delay: delay || 0, easing: 'ease-in-out' }); };
 
   /* 選單從按的那顆鍵流出來，關掉時拉長、流回那顆鍵；裡面的列一個接一個。
      （列從 .06 開始淡入：筆記頁會把從 0 淡入改成從 0 放大） */
   const H = document.documentElement, on = e => e.classList.contains('on');
-  const MENU = { lnMenu: () => H.classList.contains('lnM'), lnPgM: () => H.classList.contains('lnO'), agMenu: () => document.body.classList.contains('agmenu'), nqMoreM: on, nqImgMenu: on, v5Pop: e => e.classList.contains('open'), settings: e => e.classList.contains('show') }, open = {}, src = {}, watch = new WeakSet();
+  const MENU = { lnMenu: () => H.classList.contains('lnM'), lnPgM: () => H.classList.contains('lnO'), agMenu: () => document.body.classList.contains('agmenu'), nqMoreM: on, nqImgMenu: on, v5Pop: e => e.classList.contains('open'), settings: e => e.classList.contains('show'), clov: e => e.classList.contains('show'), ntAgentPanel: on }, open = {}, src = {}, watch = new WeakSet();
   function flowIn(m, id) {
     m.__fl && m.__fl.end && m.__fl.end(); const r = m.getBoundingClientRect(); if (!r.width) return; const s = at && performance.now() - at.n < 1200 && !m.contains(at.t) ? at : null; src[id] = s && s.t;
     if (s) m.style.transformOrigin = [(s.x - r.left) / r.width, (s.y - r.top) / r.height].map(v => Math.round(Math.max(0, Math.min(1, v)) * 100) + '%').join(' ');
-    if (id === 'settings') { if (s) m.__fl = m.animate([{ scale: '.8 .72' }, { scale: '.985 1.012', offset: .5 }, { scale: '1.004 .997', offset: .76 }, { scale: '1 1' }], { duration: 480, easing: 'cubic-bezier(.3,.6,.4,1)' }); return; }   /* 大視窗：幅度小一點，裡面的列原本就會一個個進來 */
+    if (id === 'settings') { if (s) m.__fl = m.animate([{ scale: '.86 .8' }, { scale: '1 1' }], { duration: 540, easing: 'cubic-bezier(.3,.2,.2,1)' }); return; }   /* 大視窗：幅度小一點，裡面的列原本就會一個個進來 */
     const f = s && window.__ntFluid && window.__ntFluid.open(m, { src: s.t }); if (f) { m.__fl = { cancel: () => window.__ntFluid.stop(m) }; return; }   /* 外框、影子跟著同一個水的形狀走（app/fluid.js）；沒有來源鍵才用下面的縮放 */
     const L = [...m.querySelectorAll('button,[role=menuitem]')].filter(b => b.offsetWidth).slice(0, 14), far = s && s.y > r.top + r.height / 2;   /* 離來源近的先到 */
-    const a = m.animate([{ scale: '.5 .2', opacity: .2 }, { scale: '.93 1.06', opacity: 1, offset: .42 }, { scale: '1.02 .985', offset: .7 }, { scale: '1 1', opacity: 1 }], { duration: 460, easing: 'cubic-bezier(.3,.6,.4,1)' }); m.__fl = a;
+    const a = m.animate([{ scale: '.6 .4', opacity: .1 }, { opacity: 1, offset: .5 }, { scale: '1 1', opacity: 1 }], { duration: 500, easing: 'cubic-bezier(.3,.2,.2,1)' }); m.__fl = a;
     (far ? L.reverse() : L).forEach((b, i) => b.animate([{ opacity: .06, translate: `0 ${far ? -14 : 14}px` }, { opacity: 1, translate: '0 0' }], { duration: 320, delay: 40 + i * 20, easing: EZ, fill: 'backwards' }));
   }
   function flowOut(m, id) {
     const wet = window.__ntFluid && window.__ntFluid.has(m); if (!wet) m.__fl && m.__fl.cancel(); m.classList.add('lnBye');   /* lnBye＝正在流回去：先留著打開時的排版，流完才真的藏 */
     const set0 = id === 'settings';   /* 這幾項寫在元素上，不寫進動畫：混進去整段就不能交給合成層跑 */
-    const v = { visibility: 'visible', 'pointer-events': 'none', 'z-index': set0 ? '60' : '' }, to = set0 ? '.6 .4' : '.24 .1';
+    const v = { visibility: 'visible', 'pointer-events': 'none', 'z-index': set0 ? '60' : '' }, to = set0 ? '.8 .7' : '.5 .3';
     for (const k in v) v[k] && m.style.setProperty(k, v[k], 'important');
     const b = src[id], w = wet && window.__ntFluid.close(m, { src: b }); if (w) { const o = m.__fl = { cancel: () => window.__ntFluid.stop(m) }; o.end = () => { if (m.__fl !== o) return; m.__fl = null; m.style.setProperty('transition', 'none', 'important'); m.classList.remove('lnBye'); for (const k in v) m.style.removeProperty(k); requestAnimationFrame(() => requestAnimationFrame(() => m.style.removeProperty('transition'))); }; w.finished.then(o.end); src[id] = null; return; }
-    const a = m.__fl = m.animate([{ scale: '1 1', opacity: 1 }, { scale: set0 ? '.97 1.02' : '.9 1.05', opacity: 1, offset: .32 }, { scale: to, opacity: 0 }], { duration: set0 ? 300 : 260, easing: 'cubic-bezier(.45,0,.75,.6)', fill: 'forwards' });
+    const a = m.__fl = m.animate([{ scale: '1 1', opacity: 1 }, { opacity: 1, offset: .25 }, { scale: to, opacity: 0 }], { duration: set0 ? 460 : 400, easing: 'cubic-bezier(.4,0,.4,1)', fill: 'forwards' });
     a.end = () => { a.end = null; m.style.setProperty('transition', 'none', 'important'); m.classList.remove('lnBye'); for (const k in v) v[k] && m.style.removeProperty(k); a.cancel(); requestAnimationFrame(() => requestAnimationFrame(() => m.style.removeProperty('transition'))); }; a.onfinish = () => a.end && a.end();
-    if (b) bump(b.offsetWidth ? b : null, 190); src[id] = null;
+    if (b) bump(b.offsetWidth ? b : null, 300); src[id] = null;
   }
   function check() { for (const id in MENU) { const m = document.getElementById(id); if (!m) continue; if (!watch.has(m)) { watch.add(m); mo.observe(m, { attributes: true, attributeFilter: ['class'] }); } const o = MENU[id](m); if (o === !!open[id]) continue; open[id] = o; if (o) requestAnimationFrame(() => open[id] && flowIn(m, id)); else flowOut(m, id); } }
   const mo = new MutationObserver(check); const eye = () => { mo.observe(H, { attributes: true, attributeFilter: ['class'] }); mo.observe(document.body, { attributes: true, attributeFilter: ['class'] }); }; document.body ? eye() : addEventListener('DOMContentLoaded', eye);
@@ -8242,13 +8298,14 @@ document.addEventListener('click', function (e) {
     const t = e.target.closest && e.target.closest('button,[role=button],[role=menuitem],[role=switch],[role=tab],a[href],summary,select');
     if (!t || t.disabled || t.closest('canvas,#sbOv')) return;
     /* 先一次量完，再一次動：同一個點擊裡寫完樣式又量位置，整頁會多算一次 */
-    const r = t.getBoundingClientRect(), cs = getComputedStyle(t), c = cs.color, near = r.width < 420 ? around(t, r) : []; let ic = null; at = { t, x: r.left + r.width / 2, y: r.top + r.height / 2, n: performance.now() }; window.__ntTap = at;
-    slide(t); menus();
+    const r = t.getBoundingClientRect(), cs = getComputedStyle(t), c = cs.color, rad = cs.borderRadius, near = r.width < 420 ? around(t, r) : []; let ic = null; at = { t, x: r.left + r.width / 2, y: r.top + r.height / 2, n: performance.now() }; window.__ntTap = at;
+    const sl = slide(t); menus();
     if (t.tagName !== 'SELECT') try { ic = press(t, r, cs, e, near); } catch (x) {}
-    if (rips.length < 2) { const n = document.createElement('div'); n.style.cssText = FIX + `width:${RIP}px;height:${RIP}px;opacity:0`; document.body.appendChild(n); rips.push(n); }
-    const rip = rips[ri++ % rips.length], k = Math.min(1.6, Math.max(.48, Math.hypot(r.width, r.height) * 1.1 / RIP)), tr = `translate(${e.clientX - RIP / 2}px,${e.clientY - RIP / 2}px) scale(`;
-    rip.style.background = c;
-    rip.animate([{ transform: tr + k * .15 + ')', opacity: .22 }, { transform: tr + k + ')', opacity: 0 }], { duration: 480, easing: EZ });
+    if (rips.length < 2) { const n = document.createElement('div'), b = document.createElement('div'); n.style.cssText = FIX + 'overflow:hidden;contain:strict'; b.style.cssText = `position:absolute;left:0;top:0;border-radius:50%;width:${RIP}px;height:${RIP}px;opacity:0`; n.append(b); document.body.appendChild(n); rips.push(n); }
+    const rip = rips[ri++ % rips.length], k = Math.min(3.4, Math.max(.48, Math.hypot(r.width, r.height) * 1.3 / RIP)), tr = `translate(${e.clientX - r.left - RIP / 2}px,${e.clientY - r.top - RIP / 2}px) scale(`, dot1 = rip.firstChild, op = sl ? .08 : .22;   /* 有底會滑過來的分頁，光圈很淡就好，不然填滿按鍵又像第二塊底 */
+    /* 光圈只在這顆鍵裡面：外面包一層和鍵一樣大、一樣圓角的框 */
+    Object.assign(rip.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: /^0(px|%)?$/.test(rad) ? '12px' : rad }); dot1.style.background = c;
+    rip.__a && rip.__a.cancel(); rip.__a = play(dot1, [{ transform: tr + k * .15 + ')', opacity: op }, { transform: tr + k + ')', opacity: 0 }], { duration: 480, easing: EZ });
     if (t.id === 'vbtn') {
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = Math.max(r.width, r.height) / 2;
       const dark = (document.body.dataset.theme || document.documentElement.dataset.theme) === 'ntd';

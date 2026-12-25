@@ -37,17 +37,25 @@ if '【開課先給路線】' not in R('mixa.html') or '"no_plan":true）。' no
 # 「一條線」介面（12/22 Richard：把新的 UI 介面直接加到正式版）。說明見 app/line-ui.md
 # 只在最後加一層，MIX A 核心不改；思考中的動畫換成優先用 line-glow.js。nt_line=0 就整層不跑＝原本的介面。
 LINE = '<script id="ntLineUi">\n%s\n</script>' % (R('app/line-ui.js') + '\n' + R('app/flow.js') + '\n' + R('app/more.js') + '\n' + R('app/settings-ui.js') + '\n' + R('app/type-ui.js') + '\n' + R('app/tell.js'))
+WATER = '<script id="ntWaterJs">\n%s\n</script>' % R('app/water.js')   # 水流導覽（12/25），說明在 app/water.md
 MERGE = '<script id="ntMerge">\n%s\n</script>' % R('app/merge.js')   # 12/25 合併筆記重複功能，說明在 app/merge.md
 MERGEL = '<script id="ntMergeL">\n%s\n</script>' % R('app/merge-learn.js')
 GLOW = '<script id="ntLineGlow">\n%s\n</script>' % R('app/line-glow.js')
 # 白金／黑金配色（gold.js）外框、學習、筆記三頁共用；LINE_PAGE 告訴它在哪一頁。筆記頁介面在 notes-ui.js
 # 手機外觀：色票取自外框，只有一份
-_sh = R('v5/shell.html')
+def lookpal(s):   # 三種外觀各自的點綴色（12/25：不要都用金色）；其餘在 app/looks.js。外框和手機共用
+    s = rep(s, "paper:{d:'#e7dfcf',s:'#fbf7ee',i:'#2b261f',sub:'#7b705f'}", "paper:{d:'#e3d5b8',s:'#faf3e2',i:'#2a2520',sub:'#6b5c45',a:'#2b5490',on:'#fdf7e8'}", '外觀 紙本')
+    s = rep(s, "midnight:{d:'#0a0f1f',s:'#161d35',i:'#e8ecff',sub:'#9aa6c9'},chalk:{d:'#1b2a22',s:'#26392f',i:'#eef4ec',sub:'#a7bba8'}",
+            "midnight:{d:'#070c1a',s:'#111a34',i:'#e8f2ff',sub:'#9ab0d6',a:'#4fb9ff',on:'#04142a'},chalk:{d:'#1b2a22',s:'#26392f',i:'#f1f5ec',sub:'#b2c4b4',a:'#f2aa9e',on:'#3b1814'}", '外觀 深夜藍 黑板')
+    return rep(s, "g1,g2,on:lum(g2)>.32", "g1,g2,on:b.on||(lum(g2)>.32", '外觀 字色').replace("?'#2a2216':'#ffffff',", "?'#2a2216':'#ffffff'),", 1)
+
+
+_sh = lookpal(R('v5/shell.html'))
 PLOOK = R('app/phone-look.js').replace('/*PALETTE*/', _sh[_sh.index('const STY=['):_sh.index('let P=null;')])
 if 'function palOf' not in PLOOK:
     sys.exit('app/build.py: 手機外觀找不到外框的色票')
 # 流體變形（fluid.js）三頁都要有：選單的外框和影子跟著水的形狀走，tap.js、筆記面板、檔案頁的視窗共用
-GOLD = lambda page: '<script id="ntGold">window.LINE_PAGE="%s";\n%s\n%s\n%s\n</script>' % (page, R('app/hush.js'), R('app/fluid.js'), R('app/gold.js'))
+GOLD = lambda page: '<script id="ntGold">window.LINE_PAGE="%s";\n%s\n%s\n%s\n%s\n</script>' % (page, R('app/hush.js'), R('app/looks.js'), R('app/fluid.js'), R('app/gold.js'))
 NOTESUI = '<script id="ntNotesUi">\n%s\n</script>' % (R('app/notes-ui.js') + '\n' + R('app/files-ui.js'))
 if (LINE + GLOW + GOLD('learn') + NOTESUI).count('</script') != 4:
     sys.exit('app/build.py: 一條線的程式不可含 </script')
@@ -97,7 +105,7 @@ def add_tutor(h, page):
     k = h.rfind('</body>')
     if k < 0:
         sys.exit('app/build.py: 找不到 </body>')
-    return h[:k] + TUTOR + GOLD(page) + LINE + (MERGEL if page == 'learn' else '') + ('<script>\n' + PLOOK + '\n' + R('app/back.js') + '\n</script>' if page == 'phone' else '') + h[k:]   # 平板的返回由外框管
+    return h[:k] + TUTOR + GOLD(page) + LINE + (MERGEL if page == 'learn' else '') + ('<script>\n' + PLOOK + '\n' + R('app/back.js') + '\n</script>' + WATER if page == 'phone' else '') + h[k:]   # 平板的返回由外框管
 
 
 # 開啟速度（12/22 夜）：學習頁一打開就解壓並執行 0.9 MB 的 MathJax，但首頁一個數學式都沒有（動畫裡的數學走分鏡引擎自己的排版）。
@@ -228,6 +236,9 @@ NMATH = ('<style id="ntMathCss">.nqFmt .nqM:not(.ok){font:inherit;opacity:1}.nqF
 NCSS = ('<style id="appNotesCss">h3:has(+#nqpKey),#nqpKey,#nqpKey+small,.row:has(#nqpSave),#nqpKs,h3:has(+#nqpModel),#nqpModel,#nqpQuickL,'
         '#nqpModel+small{display:none!important}</style>')
 n = n.replace('</head>', NCSS + '</head>', 1)
+# 紙張周圍的桌面可以是透明的，露出後面那層流動的光（深夜藍、黑板、紙本，見 notes-ui.js 的 desk()）；其他外觀照舊塗滿
+n = rep(n, 'r.setTransform(1,0,0,1,0,0),r.fillStyle=n,r.fillRect(0,0,this.paper.width,this.paper.height)', 'r.setTransform(1,0,0,1,0,0),n===`transparent`?r.clearRect(0,0,this.paper.width,this.paper.height):(r.fillStyle=n,r.fillRect(0,0,this.paper.width,this.paper.height))', 'app 桌面透明')
+n = rep(n, 'P.fillStyle=this.desk,P.fillRect(0,0,R.paper.width,R.paper.height)', 'this.desk===`transparent`?P.clearRect(0,0,R.paper.width,R.paper.height):(P.fillStyle=this.desk,P.fillRect(0,0,R.paper.width,R.paper.height))', 'app 桌面透明 縮放中')
 n = rep(n, 'function sv(){let e=j(Fe,e=>e.toast);return e?', 'function sv(){let e=j(Fe,e=>e.toast);return e&&!(window.__ntHush&&__ntHush(e.text))?', 'app 提示 筆記核心')
 n = rep(n, 'const toast = (m) => { const t = $("nqToast");', 'const toast = (m) => { if (window.__ntHush && __ntHush(m)) return; const t = $("nqToast");', 'app 提示 筆記')
 n = rep(n, 'function toast(m) { var t = document.getElementById("nqToast");', 'function toast(m) { if (window.__ntHush && __ntHush(m)) return; var t = document.getElementById("nqToast");', 'app 提示 筆記設定')
@@ -324,7 +335,7 @@ j = m.find('<head>') + len('<head>')
 open(os.path.join(ROOT, 'app-phone.html'), 'w', encoding='utf-8').write(root_vars.hold(root_vars.size_media(root_vars.early_keyframes(root_vars.body_has(root_vars.apply(add_tutor(m[:j] + MEDIA + m[j:], 'phone'), root_vars.LEARN))))))
 
 # 外框
-sh = vg['icons'](R('v5/shell.html'))
+sh = lookpal(vg['icons'](R('v5/shell.html')))
 sh = rep(sh, '<title>Note Things（新版介面測試）</title>', '<title>Note Things</title>', 'app 標題')
 sh = rep(sh, "F.T.src='v5-learn.html';", "F.T.src='app-learn.html';", 'app 學習頁')
 sh = rep(sh, "F.N.src='v5-notes.html';", "F.N.src='app-notes.html';", 'app 筆記頁')
@@ -441,7 +452,7 @@ VTCSS = ('#fT{view-transition-name:ntL}#fN{view-transition-name:ntN}#sdiv{view-t
          '::view-transition-image-pair(ntL),::view-transition-image-pair(ntN){overflow:clip;border-radius:inherit}'
          '::view-transition-old(ntL),::view-transition-new(ntL),::view-transition-old(ntN),::view-transition-new(ntN){height:100%;width:auto;object-fit:none;animation-duration:.52s}'
          '::view-transition-old(ntL),::view-transition-new(ntL){object-position:left center;left:0;right:auto}'
-         '::view-transition-old(ntL){animation:vtFade .16s linear both}::view-transition-new(ntL){animation:none;opacity:1}::view-transition-old(ntN){mix-blend-mode:normal;animation:vtFade .12s linear .36s both}::view-transition-new(ntN){mix-blend-mode:normal;animation:vtFade .24s linear reverse both}'
+         '::view-transition-old(ntL){animation:none;opacity:1;mix-blend-mode:normal}::view-transition-new(ntL){mix-blend-mode:normal;animation:vtFade .3s ease-out reverse both}::view-transition-old(ntN){mix-blend-mode:normal;animation:vtFade .12s linear .36s both}::view-transition-new(ntN){mix-blend-mode:normal;animation:vtFade .24s linear reverse both}'
          '@keyframes vtFade{to{opacity:0}}'
          '::view-transition-old(ntN),::view-transition-new(ntN){object-position:left center;left:0;right:auto}'
          '::view-transition-new(ntN):only-child{animation:vtNin .52s cubic-bezier(.2,.85,.2,1) both}'
@@ -495,6 +506,11 @@ sh = rep(sh, "tell();try{F.T.contentWindow.dispatchEvent(new Event('resize'));F.
          "const nz=['T','N'].map(k=>F[k].offsetWidth+'x'+F[k].offsetHeight),ch=nz.map((z,i)=>z!==set.z?.[i]);set.z=nz;"
          "['T','N'].forEach((k,i)=>{try{win(k).__ntRz=ch[i];}catch(e){}});tell();['T','N'].forEach((k,i)=>{try{if(!ch[i])win(k).dispatchEvent(new Event('resize'));win(k).__ntRz=false;}catch(e){}});", 'app 換模式只重排一次')
 sh = sh.replace('<head>', '<head>' + GOLD('shell'), 1)
+# 左上工具列的樣子一開始就寫在外框裡（放 head 最後面，金色樣式再排到它後面）；關掉「一條線介面」時拿掉，和學習頁 line-ui.js 的 LOFF 同一個條件
+if sh.count('</head>') != 1:
+    sys.exit('app/build.py: 外框 </head> 不是一個')
+sh = sh.replace('</head>', '<style id="ntBar">\n' + R('app/shell-bar.css') + """</style><script>(()=>{let off=false;try{off=localStorage.getItem('nt_line')==='0'||localStorage.getItem('nt_ui2')==='0';}catch(e){}
+if(off)document.getElementById('ntBar').remove();else if(window.__ntGold)__ntGold.add(document,'');})();</script></head>""", 1)
 sh = rep(sh, "F.T.src='app-learn.html';", MERGEJS + "F.T.src='app-learn.html';", 'app 筆記分頁不切庫')
 sh = sh.replace('</body>', '<script>\n' + R('app/tap.js') + '\n' + R('app/back.js') + '\n</script>\n</body>', 1) if sh.count('</body>') == 1 else sys.exit('app/build.py: 外框 </body> 不是一個')
 # 開啟速度（12/22 夜）：學習頁和筆記頁同一條執行緒，以前一開 App 兩頁一起載，互相搶 → 看得到的那頁慢一倍。說明見 app/lazy-frames.js
@@ -528,5 +544,7 @@ document.querySelectorAll('#seg button').forEach((b,i)=>b.onclick=()=>{segPos(i)
 {const go=$('bFolder').onclick;$('bFolder').onclick=()=>{let f=null;const now=v=>{try{win('N').document.documentElement.classList.toggle('nt-files-now',v);}catch(e){}};now(false);try{f=win('N').__ntFiles;}catch(e){}if(mode!=='L'||!ready.N||!f||f.shown())return go();
   close();segPos(1,true);aft(()=>{if(mode!=='L')return go();now(true);f.show();$('bFolder').classList.add('on');requestAnimationFrame(()=>setTimeout(()=>set(nMode(),false,true)));});};}
 $('bSplit').onclick=e=>{e.stopPropagation();aft(()=>set('L',!split));};""", 'app 先亮再換')
+k = sh.rfind('</body>')
+sh = sh[:k] + WATER + sh[k:]
 open(os.path.join(ROOT, 'app.html'), 'w', encoding='utf-8').write(sh)
 print('app: shell %d, learn %d chars' % (len(sh), len(t)))
