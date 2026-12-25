@@ -41,6 +41,7 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
         web.isInspectable = true
         #endif
         web.translatesAutoresizingMaskIntoConstraints = false
+        noScribble()
         view.addSubview(web)
         let safe = view.safeAreaLayoutGuide
         NSLayoutConstraint.activate([
@@ -62,6 +63,16 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
         probe()
         #endif
     }
+
+    /// 關掉網頁裡的「隨手寫」：系統會先攔下筆的觸控，判斷是不是要寫成文字，連續快寫時有幾筆就到不了筆記頁。
+    /// WebKit 沒有給開關，只能把它裝在內容畫面上的互動拿掉。網頁程序重開時會再裝一次，所以每次載入都檢查
+    private func noScribble() {
+        for v in web.scrollView.subviews {
+            for i in v.interactions where String(describing: type(of: i)).contains("Scribble") { v.removeInteraction(i) }
+        }
+    }
+
+    func webView(_ w: WKWebView, didCommit navigation: WKNavigation!) { if w === web { noScribble() } }
 
     // MARK: 開啟網頁與自動更新（WebUpdate）
 
@@ -276,15 +287,28 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
     private func probe() {
         let env = ProcessInfo.processInfo.environment
         guard let js = env["NT_PROBE_JS"], let out = env["NT_PROBE_OUT"] else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + (Double(env["NT_PROBE_AFTER"] ?? "") ?? 15)) { [weak self] in
-            self?.web.callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { r in
-                let s: String
-                switch r {
-                case .success(let v): s = String(describing: v)
-                case .failure(let e): s = "ERROR " + String(describing: e)
-                }
-                try? s.write(toFile: out, atomically: true, encoding: .utf8)
+        DispatchQueue.main.asyncAfter(deadline: .now() + (Double(env["NT_PROBE_AFTER"] ?? "") ?? 15)) { [weak self] in self?.probe(js, out) }
+    }
+
+    private func probe(_ js: String, _ out: String) {
+        let left = web.scrollView.subviews.flatMap(\.interactions).map { String(describing: type(of: $0)) }
+        web.callAsyncJavaScript(js, arguments: ["interactions": left], in: nil, in: .page) { [weak self] r in
+            let s: String
+            switch r {
+            case .success(let v): s = String(describing: v)
+            case .failure(let e): s = "ERROR " + String(describing: e)
             }
+            try? s.write(toFile: out, atomically: true, encoding: .utf8)
+            self?.nextProbe(out)
+        }
+    }
+
+    /// 測試做完一段真觸控後，把下一段 js 放到 out.next
+    private func nextProbe(_ out: String) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+            guard let js = try? String(contentsOfFile: out + ".next", encoding: .utf8) else { self?.nextProbe(out); return }
+            try? FileManager.default.removeItem(atPath: out + ".next")
+            self?.probe(js, out)
         }
     }
     #endif

@@ -48,7 +48,7 @@ jobs:
         include:
           - { device: "iPad Pro 11", only: "" }   # 全部測；其他只測 Pencil 與版面
           - { device: "iPad mini", only: "test4Pencil test5Split test6NotesPortrait" }
-          - { device: "iPad (A", only: "test4Pencil test5Split test6NotesPortrait" }   # 一般款；iPad Air 11 吋的畫面大小和它相同
+          - { device: "iPad (A", only: "test4Pencil test5Split test6NotesPortrait test8Touch" }   # 一般款；iPad Air 11 吋的畫面大小和它相同
           - { device: "iPad Pro 13", only: "test4Pencil test5Split test6NotesPortrait" }
     steps:
       - uses: actions/checkout@v4

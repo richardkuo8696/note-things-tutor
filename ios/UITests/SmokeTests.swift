@@ -116,4 +116,72 @@ final class SmokeTests: XCTestCase {
         XCTAssertEqual(d["t"] as? Int, 4_000_000_001, "核對不符的更新不可以用")
         XCTAssertEqual(d["mark"] as? String, "kept")
     }
+
+    /// 送一段 js 給已經開著的 App，等結果
+    func more(_ name: String, js: String) throws -> [String: Any] {
+        let file = "\(out)/\(name).json"
+        try FileManager.default.removeItem(atPath: file)
+        try js.write(toFile: file + ".next", atomically: true, encoding: .utf8)
+        let end = Date().addingTimeInterval(60)
+        while !FileManager.default.fileExists(atPath: file), Date() < end { Thread.sleep(forTimeInterval: 0.3) }
+        let s = try String(contentsOfFile: file, encoding: .utf8)
+        print("PROBE \(name): \(s)")
+        return try XCTUnwrap(JSONSerialization.jsonObject(with: Data(s.utf8)) as? [String: Any], s)
+    }
+
+    func play(_ paths: [[[Double]]]) {
+        XCTAssertNil(NTTouch.play(paths.map { $0.map { $0.map { NSNumber(value: $0) } } }, orientation: 1))
+        Thread.sleep(forTimeInterval: 1)
+    }
+
+    /// 走 iPadOS 真的觸控流程：兩指縮放、單指滑動、連續快寫、寫很久、檔案頁動畫。
+    /// 模擬器沒有 Pencil，寫字用手指事件、在網頁裡改稱是筆；「隨手寫」只看得到有沒有拿掉，攔不攔筆要實機才知道。
+    func test8Touch() throws {
+        let n = "touch-portrait", N = "const N = document.getElementById('fN').contentWindow, E = N.__hnqEditor();"
+        let cam = N + "return JSON.stringify({ s: E.cam.scale, x: E.cam.x, y: E.cam.y, w: N.__w });"
+        let a = try run(n, .portrait, js: "window.__v5Bridge(window).go('notes'); await new Promise(r => setTimeout(r, 12000));" + N + """
+        N.__w = []; N.addEventListener('pointerdown', e => N.__w.push(Math.round(e.width * 10) / 10), true);
+        return JSON.stringify({ s: E.cam.scale, y: E.cam.y, w: innerWidth, h: innerHeight, interactions, sheetsMixed: Array.isArray(N.document.styleSheets) });
+        """)
+        XCTAssertFalse((a["interactions"] as? [String] ?? []).contains { $0.contains("Scribble") }, "隨手寫沒有關掉")
+        let w = try XCTUnwrap(a["w"] as? Double), cx = w / 2, cy = 560.0
+        func line(_ t0: Double, _ dur: Double, _ x0: Double, _ y0: Double, _ x1: Double, _ y1: Double) -> [[Double]] {
+            (0...20).map { let k = Double($0) / 20; return [t0 + dur * k, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k] }
+        }
+        play([line(0, 0.5, cx - 60, cy, cx - 200, cy), line(0, 0.5, cx + 60, cy, cx + 200, cy)])
+        let b = try more(n, js: cam)
+        XCTAssertGreaterThan(b["s"] as? Double ?? 0, (a["s"] as? Double ?? 9) * 1.5, "兩指不能縮放")
+        play([line(0, 0.4, cx, cy + 150, cx, cy - 100)])
+        let c = try more(n, js: cam)
+        XCTAssertLessThan(c["y"] as? Double ?? 0, (b["y"] as? Double ?? 0) - 100, "單指不能滑動")
+
+        _ = try more(n, js: N + """
+        E.fitWidth(); await new Promise(r => setTimeout(r, 600));
+        Object.defineProperty(N.PointerEvent.prototype, 'pointerType', { configurable: true, get: () => 'pen' });
+        N.__n = E.doc.pages.flatMap(p => p.strokes).length; N.__down = 0; N.addEventListener('pointerdown', () => N.__down++, true);
+        return JSON.stringify({ n: N.__n });
+        """)
+        let count = N + "const L = E.doc.pages.flatMap(p => p.strokes).slice(N.__n); return JSON.stringify({ down: N.__down, saved: L.length, points: L.map(s => s.points.length) });"
+        // 每筆 0.07 秒、間隔 0.05 秒，連續 24 筆
+        play((0..<24).map { let x = 120 + Double($0 % 12) * 48, y = 300 + Double($0 / 12) * 70; return line(Double($0) * 0.12, 0.07, x, y, x + 24, y + 40) })
+        Thread.sleep(forTimeInterval: 3)
+        let d = try more(n, js: count)
+        XCTAssertEqual(d["down"] as? Int, 24, "有幾筆沒有送到筆記頁")
+        XCTAssertEqual(d["saved"] as? Int, 24, "有幾筆沒有存下來")
+        play([(0...1200).map { let i = Double($0); return [i / 120, 120 + i * 0.45, 520 + sin(i / 9) * 26] }])
+        Thread.sleep(forTimeInterval: 10)
+        let e = try more(n, js: count)
+        XCTAssertEqual(e["saved"] as? Int, 25)
+        shot("touch-written")
+
+        let f = try more(n, js: N + """
+        document.getElementById('bFolder').click();
+        await new Promise(r => setTimeout(r, 1500));
+        const q = N.document.getElementById('ntFiles'), g = q ? q.getAnimations().flatMap(a => a.effect.getKeyframes()).map(k => [k.opacity, k.transform]) : null;
+        return JSON.stringify({ frames: g, open: N.document.documentElement.className });
+        """)
+        XCTAssertFalse((f["frames"] as? [Any] ?? []).isEmpty, "檔案頁沒有打開")
+        XCTAssertFalse(String(describing: f["frames"]).contains("scale(0.02)"), "檔案頁還是從小點長出來")
+        shot("touch-files")
+    }
 }

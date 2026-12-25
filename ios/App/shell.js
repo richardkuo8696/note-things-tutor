@@ -1,3 +1,16 @@
+/* WebKit 把 adoptedStyleSheets 也列進 document.styleSheets，Chromium（Android、電腦）不會。
+   筆記有幾支程式會把 styleSheets 裡每一條樣式改寫（透明度 0 改成縮到很小、拿掉模糊…），
+   v5 之後的樣式放在 adoptedStyleSheets 就是為了不被改寫；在 iPad 上全被改到，檔案頁才會從一個小點冒出來、縮回去。
+   → 讓 document.styleSheets 和 Chromium 一樣，只列寫在頁面上的樣式表。 */
+(function () {
+  var d = Object.getOwnPropertyDescriptor(Document.prototype, 'styleSheets'); if (!d || !d.get) return;
+  Object.defineProperty(Document.prototype, 'styleSheets', { configurable: true, enumerable: d.enumerable, get: function () {
+    var a = this.adoptedStyleSheets, all = d.get.call(this); if (!a || !a.length) return all;
+    var skip = new Set(a), out = Array.from(all).filter(function (s) { return !skip.has(s); });
+    if (out.length === all.length) return all;
+    out.item = function (i) { return out[i] || null; }; return out;
+  } });
+})();
 /* iPad 外殼接給網頁的物件，名稱和 Android 版（MainActivity.java 的 addJavascriptInterface）相同，網頁不用改。
    Android 的 NTAuth（Google 登入、雲端硬碟授權）與 NTFolder（選裝置資料夾）iPad 版還沒做：網頁找不到就會自己藏起來或改用通行密碼。 */
 (function () {

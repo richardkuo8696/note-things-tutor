@@ -4,6 +4,9 @@
       有壓力的筆：Apple 的壓力 1/4 左右就是一般力道，直接用會太細 → 套一條曲線，手感可在設定選。
    2. 點兩下（第二代、Pro）、擠壓（Pro）：外殼收到系統手勢後呼叫最上層的 __ntPencil(手勢, 資料)，轉給筆記頁。
    3. 沒有這些手勢的筆：手指在紙上點兩下打開同一個工具盤；可另外開「斜著寫變螢光筆」。
+   4. 手指：iPad 回報的手指寬度是半徑的兩倍（一般 24～52，手掌 200 以上），比 Android 大很多，
+      筆記引擎用 38 分手指和手掌，結果兩指縮放、單指滑動都被當成手掌 → 換算成和 Android 差不多的大小。
+   5. 筆的點：iPad 每秒 240 點，慢慢寫時點和點不到 1 像素、還會前後抖，筆畫邊緣會出現白色小缺口 → 先整理過再給引擎。
    設定（localStorage）：nt_pcl_tap、nt_pcl_squeeze = auto|eraser|prev|wheel|undo|ai|off；nt_pcl_tilt = 1；nt_pcl_feel = light|mid|firm */
 (function () {
   if (window.__ntPencilOn) return; window.__ntPencilOn = 1;
@@ -23,10 +26,40 @@
     if (kind === '0' || (kind !== '1' && !p)) return .5;
     return Math.min(1, Math.pow(p, feel));
   } });
-  addEventListener('pointerdown', function (e) { if (e.pointerType !== 'pen') return; contact = true; lo = 1; hi = 0; n = 0; see(e); }, true);
+  var down = null;   /* 上一筆沒收到放開（系統吃掉了）就又下筆：先替它補一個放開，不然引擎會把上一筆整個丟掉 */
+  addEventListener('pointerdown', function (e) {
+    if (e.pointerType !== 'pen') return;
+    if (contact && down) down.target.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerType: 'pen', pointerId: down.id, isPrimary: true, clientX: down.x, clientY: down.y }));
+    down = { target: e.target, id: e.pointerId, x: e.clientX, y: e.clientY };
+    contact = true; lo = 1; hi = 0; n = 0; see(e);
+  }, true);
   addEventListener('pointermove', function (e) { if (contact && e.pointerType === 'pen') see(e); }, { capture: true, passive: true });
   var lift = function (e) { if (e.pointerType !== 'pen') return; contact = false; if (n >= 8 && hi - lo <= .005 && kind !== '0') { kind = '0'; put('nt_pcl_p', '0'); } };
   addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
+
+  /* ── 4 手指大小：寬 100（半徑 50）以上才算手掌 ── */
+  ['width', 'height'].forEach(function (k) {
+    var d = window.PointerEvent && Object.getOwnPropertyDescriptor(PointerEvent.prototype, k); if (!d || !d.get) return;
+    Object.defineProperty(PointerEvent.prototype, k, { configurable: true, enumerable: d.enumerable, get: function () { var v = d.get.call(this); return this.pointerType === 'touch' ? v * .38 : v; } });
+  });
+
+  /* ── 5 整理筆的點：動得慢就多平滑一點，離上一點不到 1 像素的不要 ── */
+  var rawCo = window.PointerEvent && PointerEvent.prototype.getCoalescedEvents, tidyMap = new WeakMap(), P = null;
+  addEventListener('pointerdown', function (e) { if (e.pointerType === 'pen') P = { x: e.clientX, y: e.clientY, p: e.pressure, last: null }; }, true);
+  var point = function (x, y, p) { return { clientX: x, clientY: y, pressure: p, pointerType: 'pen', buttons: 1 }; };
+  if (rawCo) PointerEvent.prototype.getCoalescedEvents = function () {
+    var L = rawCo.call(this); if (this.pointerType !== 'pen' || !contact || !P) return L;
+    var got = tidyMap.get(this); if (got) return got;
+    var out = []; if (!L.length) L = [this];
+    for (var i = 0; i < L.length; i++) {
+      var q = L[i], dx = q.clientX - P.x, dy = q.clientY - P.y, d = Math.hypot(dx, dy), a = Math.min(1, .3 + d * .2);
+      var x = P.x + dx * a, y = P.y + dy * a; P.p += (q.pressure - P.p) * .5;
+      if (P.last && Math.hypot(x - P.last.clientX, y - P.last.clientY) < 1) { P.x = x; P.y = y; continue; }
+      P.x = x; P.y = y; out.push(P.last = point(x, y, P.p));
+    }
+    if (!out.length) out.push(P.last || (P.last = point(P.x, P.y, P.p)));   /* 空的話引擎會改用沒整理過的點 */
+    tidyMap.set(this, out); return out;
+  };
 
   /* ── 2 外殼 → 最上層 → 筆記頁（座標換成筆記頁自己的）── */
   if (window === top) {
@@ -77,7 +110,7 @@
       return;
     }
     if (e.pointerType !== 'touch' || !onPaper(e)) return;
-    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now(), ok: fingers.size === 0 && Math.max(e.width || 0, e.height || 0) <= 60 });
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now(), ok: fingers.size === 0 && Math.max(e.width || 0, e.height || 0) <= 38 });
     if (fingers.size > 1) { fingers.forEach(function (f) { f.ok = false; }); tap0 = null; }
   }, true);
   addEventListener('pointermove', function (e) {
@@ -93,6 +126,16 @@
   }, true);
   addEventListener('pointercancel', function (e) { fingers.delete(e.pointerId); tap0 = null; if (e.pointerType === 'pen' && swapped) { tool(swapped); swapped = null; } }, true);
   var hint = function () { if (asked || !UI || get('nt_pcl_hint', '')) return; asked = true; put('nt_pcl_hint', '1'); setTimeout(function () { toast('手指在紙上點兩下，打開筆的工具盤'); }, 900); };
+
+  /* 隨手寫（Scribble）會把連續快寫的筆畫攔去辨識，網頁就收不到那一筆 → 在紙上碰到就告訴系統網頁自己處理 */
+  var mine = function (e) {
+    if (!onPaper(e) || !e.cancelable) return;
+    var pen = [].some.call(e.changedTouches, function (t) { return t.touchType === 'stylus'; });
+    if (e.type === 'touchstart' && !pen) return;
+    if (pen && e.type === 'touchstart') { var f = document.activeElement; if (f && f !== document.body && f.blur) f.blur(); }   /* 擋掉預設動作後，鍵盤不會自己收 */
+    e.preventDefault();
+  };
+  addEventListener('touchstart', mine, { capture: true, passive: false }); addEventListener('touchmove', mine, { capture: true, passive: false });
 
   /* ── 工具盤 ── */
   var S = function (d) { return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
@@ -110,7 +153,7 @@
     '#ntPcl button:active{scale:.92}#ntPcl button.on{background:var(--gdM,light-dark(#1d1d1f,#f1ece2));color:var(--gdOn,light-dark(#fff,#1d1d1f))}' +
     '#ntPcl .c i{width:22px;height:22px;border-radius:50%;box-shadow:0 0 0 1px rgba(127,127,127,.45)}#ntPcl .c.h i{height:12px;border-radius:4px}#ntPcl .c.on{background:none;box-shadow:inset 0 0 0 2px var(--gdLn,#a87b29)}' +
     '#ntPcl .o{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 8px}#ntPcl .o span{flex:1}#ntPcl select{font:16px system-ui;color:inherit;background:transparent;border:0;min-height:44px;max-width:190px;text-align:right}#ntPcl option{color:#1d1d1f}#ntPcl input{width:24px;height:24px;accent-color:#a87b29}#ntPcl p{margin:4px 8px 6px;font-size:12.5px;font-weight:400;opacity:.75;text-wrap:pretty}' +
-    'canvas{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}';
+    'canvas,._board_od8ld_2{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}';
   function close() { if (el) { el.remove(); el = null; } }
   function place(x, y) { var w = el.offsetWidth, h = el.offsetHeight, m = 8;
     if (x == null) { x = innerWidth / 2; y = innerHeight / 2; }
