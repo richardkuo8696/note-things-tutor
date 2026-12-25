@@ -10,8 +10,8 @@ permissions:
 concurrency: { group: "ios-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   build:
-    runs-on: macos-26   # App Store 要求 Xcode 26 以上（iOS 26 SDK）
-    timeout-minutes: 45
+    runs-on: macos-26-intel   # App Store 要求 Xcode 26 以上。arm64 的免費機器常排不到（15 分鐘後自動取消），Intel 同樣免費
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Bundle web files
