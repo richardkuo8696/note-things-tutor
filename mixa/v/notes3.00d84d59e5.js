@@ -309,8 +309,11 @@
 
   /* AI 對話默認隱藏 */
   const aiBtn = $("nqAI");
-  const setAI = (on) => { const was = root.classList.contains("nq-ai"); root.classList.toggle("nq-ai", on); aiBtn.setAttribute("aria-pressed", on); aiBtn.setAttribute("aria-label", on ? "隱藏 AI 對話" : "顯示 AI 對話");
-    if (on && !was) { aiBtn.classList.remove("pulse"); void aiBtn.offsetWidth; aiBtn.classList.add("pulse"); } setTimeout(layout, 30); };
+  const setAI = (on) => { const was = root.classList.contains("nq-ai"), fl = window.__ntFluid, dk = fl && was !== on && document.querySelector('._dock_l4mik_1'), fb = dk && dk.querySelector("form"), fo = { src: aiBtn, body: fb, stay: true };
+    if (fb && !on) fl.close(dk, fo);   /* 對話列流回圓鍵；要在換 class 之前開始，換了就先縮小了 */
+    root.classList.toggle("nq-ai", on); aiBtn.setAttribute("aria-pressed", on); aiBtn.setAttribute("aria-label", on ? "隱藏 AI 對話" : "顯示 AI 對話");
+    if (on && !was) { aiBtn.classList.remove("pulse"); void aiBtn.offsetWidth; aiBtn.classList.add("pulse"); } if (fb && on) { dk.style.setProperty("transition", "none", "important"); if (!fl.open(dk, fo)) dk.style.removeProperty("transition"); }
+    setTimeout(layout, 30); };
   aiBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
   /* AI 球：點一下＝開關對話；長按＝放射選單（按住滑到選項放開也可以） */
   let rmSup = false;
@@ -1507,7 +1510,7 @@ ${ans}`;
   const panelLike = (el) => { if (!(el instanceof HTMLElement) || el.dataset.nqGhost || el.closest(OURS) || el.tagName === "CANVAS" || el.querySelector("canvas.paper-layer")) return false;
     const cs = getComputedStyle(el); if (!(cs.position === "fixed" || cs.position === "absolute" || el.getAttribute("role") === "dialog")) return false; const r = el.getBoundingClientRect(); return r.width >= 200 && r.height >= 100; };
   const hasOwnAnim = (el) => [el, ...el.querySelectorAll(":scope > *, :scope > * > *")].slice(0, 12).some((x) => getComputedStyle(x).animationName !== "none");
-  const animIn = (el) => { const r = el.getBoundingClientRect(); seen.set(el, r); setTimeout(() => { if (el.isConnected) seen.set(el, el.getBoundingClientRect()); }, 650); if (hasOwnAnim(el) || performance.now() - (gone.get(String(el.className)) || -1e9) < 500) return;
+  const animIn = (el) => { const r = el.getBoundingClientRect(); seen.set(el, r); setTimeout(() => { if (el.isConnected) seen.set(el, el.getBoundingClientRect()); }, 650); if (window.__ntFluid?.has(el) || hasOwnAnim(el) || performance.now() - (gone.get(String(el.className)) || -1e9) < 500) return;
     const full = r.width >= innerWidth * 0.9 && r.height >= innerHeight * 0.9;
     if (full) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "ease-out" }); const inner = [...el.children].find((c) => c.getBoundingClientRect().width < r.width * 0.98) || el.firstElementChild;
       inner && anim(inner, [{ opacity: 0, transform: "translateY(22px) scale(.97)" }, { opacity: 1, transform: "none" }], { spring: "soft" }); }
@@ -2328,17 +2331,17 @@ aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11),#nqLook .sh,.nq3 .sh{
       const visibleBox = (el) => { const cs = getComputedStyle(el); if (cs.display === "none" || cs.visibility === "hidden" || !/fixed|absolute/.test(cs.position)) return null; const r = el.getBoundingClientRect(); return r.width * r.height > 900 ? r : null; };
       const grow = (el, out) => { if (calm()) return null; const og = origin(el); const __b = (() => { try { const r = el.getBoundingClientRect(); return !document.documentElement.classList.contains("nq-smooth") && r.width * r.height <= 120000; } catch (_) { return false; } })(); const a = _animate.call(el, __b ? (out ? [{ scale: "1", filter: "blur(0px)" }, { scale: KSMALL, filter: "blur(7px)" }] : [{ scale: KSMALL, filter: "blur(7px)" }, { scale: "1", filter: "blur(0px)" }]) : (out ? [{ scale: "1" }, { scale: KSMALL }] : [{ scale: KSMALL }, { scale: "1" }]), { duration: out ? 300 : 340, easing: out ? EOUT : EIN, fill: out ? "forwards" : "none" });
         if (og) { const prev = el.style.transformOrigin; el.style.transformOrigin = og; a.finished.then(() => { if (!out) { el.style.transformOrigin = prev; crisp(el); } }).catch(() => {}); } el.__nqAnim = performance.now() + 360; kick(360); return a; };
-      const __gq = new Set(); let __gqT = 0; const __gqF = () => { __gqT = 0; const L = [...__gq]; __gq.clear(); for (const n of L) { if (!n.isConnected || n.__nqOut) continue; if (parentMoving(n)) continue;
+      const __gq = new Set(); let __gqT = 0; const __gqF = () => { __gqT = 0; const L = [...__gq]; __gq.clear(); for (const n of L) { if (!n.isConnected || n.__nqOut) continue; if (parentMoving(n)) continue; if (window.__ntFluid?.open(n)) continue;   /* 流體變形：從按的那顆鍵流出來（app/fluid.js） */
           if (n.getAnimations().some((a) => a.playState === "running")) continue; if (!visibleBox(n)) continue; grow(n, false); } }; /* run17 */
-      new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) { if (n.__nqOut) { n.__nqOut = false; n.style.pointerEvents = ""; try { n.inert = false; } catch (e) {} n.getAnimations().forEach((a) => a.cancel()); continue; } if (!isOv(n)) continue; __gq.add(n); } if (__gq.size && !__gqT) __gqT = requestAnimationFrame(__gqF); }).observe(document.body, { childList: true, subtree: true });
+      new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) { if (n.__nqOut) { n.__nqOut = false; window.__ntFluid?.stop(n); n.style.pointerEvents = ""; try { n.inert = false; } catch (e) {} n.getAnimations().forEach((a) => a.cancel()); continue; } if (!isOv(n)) continue; __gq.add(n); } if (__gq.size && !__gqT) __gqT = requestAnimationFrame(__gqF); }).observe(document.body, { childList: true, subtree: true });
       /* 4. 消失：浮動面板被移除時，先縮回點下的位置再真的移除（點擊會穿過去，不擋操作） */
       const target = (c) => { if (!(c instanceof HTMLElement) || !c.isConnected || c.__nqOut) return null; if (isOv(c)) return c;
         if (c.childElementCount > 0 && c.childElementCount < 6) { for (const k of c.children) if (isOv(k)) return k; } return null; };
       const leave = (c, doRemove) => { const t = target(c); if (!t || calm()) return false;
-        try { if (t.getAnimations().some((a) => a.playState === "running") || (t.__nqAnim && performance.now() < t.__nqAnim + 600)) return false;
+        try { if (!window.__ntFluid?.has(t) && t.getAnimations().some((a) => a.playState === "running") || (!window.__ntFluid?.has(t) && t.__nqAnim && performance.now() < t.__nqAnim + 600)) return false;
           const cs = getComputedStyle(t); if (+cs.opacity < 0.1 || cs.display === "none" || cs.visibility === "hidden") return false; if (!visibleBox(t)) return false; } catch (e) { return false; }
         c.__nqOut = t.__nqOut = true; c.style.pointerEvents = "none"; t.style.pointerEvents = "none"; try { c.inert = true; } catch (e) {}
-        const a = grow(t, true); let done = false; const fin = () => { if (done) return; done = true; if (!c.__nqOut) return; try { doRemove(); } catch (e) {} };
+        const a = window.__ntFluid?.close(t) || grow(t, true); let done = false; const fin = () => { if (done) return; done = true; if (!c.__nqOut) return; try { doRemove(); } catch (e) {} };
         if (a) { a.finished.then(fin, fin); let end = 300; try { end = +a.effect.getComputedTiming().endTime || end; } catch (e) {} setTimeout(fin, end + 120); } else fin(); return true; };
       const _rc = Node.prototype.removeChild;
       Node.prototype.removeChild = function (c) { if (c && c.nodeType === 1 && !c.__nqOut && this.isConnected) { const p = this; if (leave(c, () => { if (c.parentNode === p) _rc.call(p, c); })) return c; } return _rc.call(this, c); };
