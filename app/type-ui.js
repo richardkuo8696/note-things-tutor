@@ -6,8 +6,8 @@
   const css = document.createElement('style'); css.id = 'lnTypeCss'; css.textContent = `
   html.ln .mxVoice>i{display:none!important}   /* 麥克風上那顆小鍵盤看不懂，還凸出框外 */
   ${P}{gap:8px;padding:8px 12px 12px;border-radius:28px;width:min(720px,calc(100vw - 32px))}html.gd body.ui2.ui2.quiet #qPanel#qPanel{background:var(--gdPan)!important;-webkit-backdrop-filter:var(--gdPanB)!important;backdrop-filter:var(--gdPanB)!important;border:0!important;box-shadow:var(--gdPanS)!important;contain:layout}
-  ${P} #qHead{height:44px;gap:4px;font-size:14px;letter-spacing:0}${P} #qT{padding-left:6px;color:var(--gdInk,var(--ink));font-weight:550}
-  ${P} #qHead button:not(.mxVoice){height:40px;min-width:40px;border-radius:20px;font-size:14px;padding:0 12px}${P} #qHead button.ic{width:40px;padding:0}${P} #qHead #qGrip{width:36px;min-width:36px;margin:0;opacity:.5}
+  ${P} #qHead{height:44px;gap:4px;font-size:15px;letter-spacing:0}${P} #qT{padding-left:6px;color:var(--gdInk,var(--ink));font-weight:500}
+  ${P} #qHead button:not(.mxVoice){height:40px;min-width:40px;border-radius:20px;font-size:15px;padding:0 12px}${P} #qHead button.ic{width:40px;padding:0}${P} #qHead #qGrip{width:36px;min-width:36px;margin:0;opacity:.5}
   /* 選了打字，輸入框就一直在；老師問完，幾個可以點的回答放在它上面（原本兩個只能看一個，每回合都要再按一次「打字」） */
   ${P} :is(#qKb,#qBack){display:none!important}${P} #qRow{display:flex!important;animation:none}${P}.typing #qOpts:not(:empty){display:flex!important}${P} #qOpts:empty{display:none!important}
   /* 鍵盤彈出、畫面剩一半：打字列收成一排，把高度讓給圖 */
@@ -17,7 +17,7 @@
   html.ln body.v15mute #v15mcap#v15mcap.on{opacity:1!important;scale:1}html.ln body.v15mute:has(#v15mcap.on) :is(#lnRc,#nttBtn){opacity:0!important;pointer-events:none!important}
   html.ln body.v15mute.v15m:not(.v15land) #v15mcap#v15mcap{padding:12px 18px;font-size:16px;line-height:1.55}
   /* 手機橫拿很矮：字幕收成最底下一條、最多兩行，不蓋到圖和題目 */
-  html.ln body.v15mute.v15m.v15land #v15mcap#v15mcap{left:calc(50% - 38px);max-width:calc(100vw - 112px);padding:3px 14px;border-radius:16px;font-size:14px;line-height:1.45;max-height:48px}html.ln body.v15mute.v15m.v15land:has(#v15mcap.on) #lnRc{opacity:0!important}
+  html.ln body.v15mute.v15m.v15land #v15mcap#v15mcap{left:calc(50% - 38px);max-width:calc(100vw - 112px);padding:3px 14px;border-radius:16px;font-size:15px;line-height:1.4;max-height:48px}html.ln body.v15mute.v15m.v15land:has(#v15mcap.on) #lnRc{opacity:0!important}
   html.ln body.v15mute.lnCapX #v15mcap#v15mcap.on{opacity:0!important}   /* 小手機開著鍵盤：位置只夠放題目，字幕先收起來，鍵盤收掉再出現 */
   html.ln body.v15mute.v15m.v15land:not(.agnv) #v15mcap#v15mcap{bottom:max(4px,env(safe-area-inset-bottom,0px))!important}
   ${P} #qOpts{min-height:46px;gap:8px}${P}:not([data-st=live]) #qOpts{max-height:104px}${P} #qOpts button{height:44px;padding:0 18px;border-radius:22px;font-size:15px}

@@ -10,21 +10,21 @@
   /* 右上的鍵 */
   ${F} :is(.nfBtn,.nfMini:not(.ico)),html.gd #v5Add#v5Add,html.gd #v5Gear#v5Gear{background:var(--gdP)!important;color:var(--gdInk)!important;border:0!important;border-radius:23px!important;box-shadow:var(--gdPs)!important;font-weight:600;transition:scale .16s!important}
   ${F} header :is(.nfBtn,#v5Add,#v5Gear){height:46px;min-width:46px}${F} #nfAI{width:auto!important;padding:0 18px!important}${F} #nfAI span{display:inline!important}
-  html.gd #v5Add#v5Add{width:auto;padding:0 20px 0 16px;display:flex!important;align-items:center;gap:6px;font:600 14px/1 inherit}html.gd #v5Add#v5Add::after{content:"新增";font-size:14px;letter-spacing:.03em}
+  html.gd #v5Add#v5Add{width:auto;padding:0 20px 0 16px;display:flex!important;align-items:center;gap:6px;font:600 15px/1 inherit}html.gd #v5Add#v5Add::after{content:"新增";font-size:15px;letter-spacing:0}
   ${F} :is(.nfBtn.pri,#hoGo,#hoSave),html.gd #v5Add#v5Add{background:var(--gdM)!important;color:var(--gdOn)!important;box-shadow:var(--gdMs)!important}
   ${F} :is(.nfBtn,.nfMini):active,html.gd :is(#v5Add,#v5Gear):active{transform:none;scale:.95}
   html.gd #v5Pop#v5Pop{background:var(--gdPan);-webkit-backdrop-filter:var(--gdPanB)!important;backdrop-filter:var(--gdPanB)!important;border:0;border-radius:24px;padding:8px;box-shadow:var(--gdPanS)}html.gd #v5Pop button{min-height:48px;border-radius:16px;font-size:15px;color:var(--gdInk)}html.gd #v5Pop button:hover{background:var(--gdF)}html.gd #v5Pop svg{color:var(--gdLn)}
   /* 左邊資料夾 */
   ${F} :is(#nfFolders,main){border-radius:26px;box-shadow:0 0 0 1px var(--gdFl)}html.gd.gdK #ntFiles#ntFiles :is(#nfFolders,main){box-shadow:0 0 0 1px var(--gdFl)}
   html #v5Gear#v5Gear svg,html #v5Gear#v5Gear svg *{stroke-width:1.85!important}${F} #nfSel{border-radius:16px;background:var(--gdF);box-shadow:none}
-  ${F} #nfFolders button.main{font-weight:500}${F} #nfFolders button{border-radius:16px;margin:0!important;padding-left:14px}${F} #nfFolders button.tr{margin-top:auto!important}${F} #nfFolders button.on{color:var(--gdInk);font-weight:650}${F} #nfFolders button.on i{color:var(--accent)}
+  ${F} #nfFolders button.main{font-weight:500}${F} #nfFolders button{border-radius:16px;margin:0!important;padding-left:14px}${F} #nfFolders button.tr{margin-top:auto!important}${F} #nfFolders button.on{color:var(--gdInk);font-weight:600}${F} #nfFolders button.on i{color:var(--accent)}
   /* 檔案：左邊是一本小本子 */
   ${F} main,${F} #nfFolders{background:var(--gdF1)!important}
   ${F} #nfHead{padding:22px 26px 12px}${F} #nfHead b{font-size:22px;letter-spacing:0}
   ${F} #nfList{padding:0 14px 18px}${F} #nfList .nfItem{min-height:72px;border:0;border-radius:18px;padding:0 6px 0 12px;gap:16px;contain-intrinsic-size:auto 72px;position:relative}
   ${F} #nfList .nfItem::after{content:"";position:absolute;left:70px;right:12px;bottom:0;height:1px;background:var(--gdF)}${F} #nfList .nfItem:last-child::after{display:none}
   ${F} #nfList .nfItem>i{width:42px;height:50px;flex:none;align-items:center;justify-content:center;border-radius:6px 11px 11px 6px;background:var(--gdP);box-shadow:inset 3px 0 0 var(--c0,var(--gdLn)),var(--gdPs)}${F} #nfList .nfItem[style*="--c:"]>i{--c0:var(--c)}
-  ${F} #nfList .nfItem>b{font-size:16px;color:var(--gdInk)}${F} #nfList .nfItem.cur>b{color:var(--gdInk)}${F} #nfList .nfItem.cur{background:var(--gdF)}${F} #nfList .nfMini.ico{border-radius:16px}
+  ${F} #nfList .nfItem>b{font-size:15px;color:var(--gdInk)}${F} #nfList .nfItem.cur>b{color:var(--gdInk)}${F} #nfList .nfItem.cur{background:var(--gdF)}${F} #nfList .nfMini.ico{border-radius:16px}
   /* 名稱一行、說明在下面一行：平板直拿、並排時名稱才不會被說明擠掉 */
   ${F} #nfList .nfItem{display:grid;grid-template-columns:auto minmax(0,1fr);grid-auto-columns:auto;grid-template-rows:1fr 1fr;gap:3px 16px}${F} #nfList .nfItem>*{grid-row:1/3}${F} #nfList .nfItem>i{align-self:center}${F} #nfList .nfItem>b{grid-area:1/2;align-self:end;line-height:1.35}${F} #nfList .nfItem>span{grid-area:2/2;align-self:start;display:block;overflow:hidden;text-overflow:ellipsis;line-height:1.4}${F} #nfList .nfItem>:is(button,.nfMini){align-self:center}${F} #nfList .lvItem>span{padding-left:0}${F} #nfList .lvItem{gap:3px 12px;padding-block:0}${F} #nfList .lvItem .lvB{height:44px;min-height:44px;padding:0 16px;border-radius:22px!important}
   ${F} #nfFolders button :is(svg,i){flex:none}
@@ -41,7 +41,7 @@
   ${A} #nfDlg.lnAt .nfSheet{position:absolute;left:var(--lnMx);top:var(--lnMy);width:336px;max-height:calc(100% - 24px);padding:12px;border-radius:26px;transform-origin:var(--lnMo);transform:scale(.86);transition:transform .26s cubic-bezier(.2,.9,.25,1)}
   ${A} #nfDlg.lnAt.on .nfSheet{transform:none}
   ${A} #nfDlg.lnAt .nfRow{display:none}${A} #nfDlg.lnAt .nfOpts{margin-top:0}${A} #nfDlg.lnAt h2{margin:6px 14px 8px;font-size:15px}${A} #nfDlg.lnAt.lnAt0 h2{display:none}
-  ${A} #nfDlg .nfOpts.lnO{gap:2px}${A} #nfDlg .nfOpts.lnO button{background:none;min-height:52px;gap:14px;font-size:16px}${A} #nfDlg .nfOpts.lnO button:is(:hover,:active){background:var(--gdF)}${A} #nfDlg .nfOpts.lnO svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--gdLn);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}${A} #nfDlg .nfOpts.lnO hr{width:calc(100% - 28px);margin:6px 14px;border:0;border-top:1px solid var(--gdFl)}
+  ${A} #nfDlg .nfOpts.lnO{gap:2px}${A} #nfDlg .nfOpts.lnO button{background:none;min-height:52px;gap:14px;font-size:15px}${A} #nfDlg .nfOpts.lnO button:is(:hover,:active){background:var(--gdF)}${A} #nfDlg .nfOpts.lnO svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--gdLn);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}${A} #nfDlg .nfOpts.lnO hr{width:calc(100% - 28px);margin:6px 14px;border:0;border-top:1px solid var(--gdFl)}
   /* 一鍵講義：黏在底部的那塊改用漸層接上去，沒有接縫 */
   ${F} #ntHo .hoMini .hoGoB{box-shadow:var(--gdMs)!important;border-radius:30px!important}${F} #ntHo .hoMini .hoTiny{background:linear-gradient(transparent,#fcfbf8 40%)!important}html.gd.gdK #ntFiles#ntFiles #ntHo .hoMini .hoTiny{background:linear-gradient(transparent,#171718 40%)!important}
   html.nt-files.nt-files-now:not(.nt-files-out) #ntFiles#ntFiles{animation:none!important}
@@ -65,13 +65,18 @@
   html:not(.gd) #ntFiles#ntFiles #nfList .nfItem.cur>b{color:color-mix(in srgb,var(--accent) 45%,var(--ink))}html:not(.gd) #ntFiles#ntFiles{--mut:color-mix(in srgb,var(--ink) 76%,var(--sheet))!important}   /* 小字原本在紙本上只有 4 比 1 */
   html:not(.gd) #ntFiles#ntFiles #nfDlg.lnAt .nfSheet{background:var(--gdP);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent),0 24px 60px -16px rgba(0,0,0,.5),0 6px 18px -6px rgba(0,0,0,.28)}   /* 小選單和後面的清單同色，要有邊和影子才分得開 */
   html:not(.gd) #ntFiles#ntFiles{--scrim:color-mix(in srgb,var(--v5bg) 76%,transparent)}
+  /* 空的資料夾：和「上課紀錄」同一種樣子（圖、標題、按鍵） */
+  #ntFiles#ntFiles #nfList .nfEmpty.lnEm{display:grid;justify-items:center;gap:0;margin:0 auto;padding:44px 16px 24px;color:var(--gdInk,var(--ink))}#ntFiles#ntFiles .lnEm>svg{width:112px;height:84px}#ntFiles#ntFiles .lnEm .a3{stroke:var(--gdLn,var(--accent))}
+  #ntFiles#ntFiles #nfList .nfEmpty.lnEm>p{margin:14px 0 18px!important;font-size:17px!important;font-weight:600;line-height:1.4;color:inherit!important;opacity:1}#ntFiles#ntFiles .lnEm .hoBar{justify-content:center}
+  /* 備份與同步：兩張卡對齊下面的清單；水位是淡淡一層，不是一塊實心金 */
+  #ntFiles#ntFiles#ntFiles .mgCups{max-width:none;padding:8px 0 20px}#ntFiles#ntFiles#ntFiles .mgCup{border-radius:24px;height:184px;padding:20px 22px 30px}#ntFiles#ntFiles#ntFiles .mgCup b{font-size:17px;font-weight:600}#ntFiles#ntFiles#ntFiles .mgCup span{font-size:13px}#ntFiles#ntFiles#ntFiles .mgCup em{transition:transform .9s cubic-bezier(.3,.7,.2,1),opacity .5s}#ntFiles#ntFiles#ntFiles .mgCup:not(.on) em{opacity:.3}
   #ntFiles#ntFiles #nfList .nfEmpty.lnE{margin:18px auto 0}#ntFiles#ntFiles #nfList .nfEmpty.lnE .hoBar{display:none}
-  #ntFiles#ntFiles .lnStart{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;padding:22px 12px 8px;max-width:860px;animation:dvIn .45s cubic-bezier(.2,.8,.2,1) both}
+  #ntFiles#ntFiles .lnStart{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:14px;padding:20px 0 8px;animation:dvIn .45s cubic-bezier(.2,.8,.2,1) both}
   #ntFiles#ntFiles .lnStart button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;gap:4px;padding:20px 22px;border-radius:24px;background:var(--gdP);box-shadow:var(--gdPs);color:var(--gdInk);transition:scale .16s}#ntFiles#ntFiles .lnStart button:active{scale:.97}#ntFiles#ntFiles .lnStart button:focus-visible{outline:2px solid var(--gdLn);outline-offset:3px}
-  #ntFiles#ntFiles .lnStart svg{width:96px;height:72px;margin:0 0 8px}#ntFiles#ntFiles .lnStart .a3{stroke:var(--gdLn)}#ntFiles#ntFiles .lnStart b{font-size:17px;font-weight:650}#ntFiles#ntFiles .lnStart span{font-size:14px;color:var(--mut)}
+  #ntFiles#ntFiles .lnStart svg{width:96px;height:72px;margin:0 0 8px}#ntFiles#ntFiles .lnStart .a3{stroke:var(--gdLn)}#ntFiles#ntFiles .lnStart b{font-size:17px;font-weight:600}#ntFiles#ntFiles .lnStart span{font-size:13px;color:var(--mut)}
   @media(max-width:640px){#ntFiles#ntFiles .lnStart{grid-template-columns:1fr;gap:10px;padding:16px 4px}#ntFiles#ntFiles .lnStart button{display:grid;grid-template-columns:48px 1fr;column-gap:12px;padding:12px 14px;align-items:center}#ntFiles#ntFiles .lnStart svg{width:48px;height:36px;margin:0;grid-row:1/3}#ntFiles#ntFiles .lnStart b{align-self:end}#ntFiles#ntFiles .lnStart span{align-self:start}}
   @media(max-height:500px) and (min-width:760px){html #ntFiles#ntFiles #ntHo .hoSheet{translate:86px 0}}   /* 手機橫拿：視窗頂到上緣，往右讓開左上切換列，標題才看得到 */
-  @media(max-width:640px){#ntFiles#ntFiles :is(#nfList,.nfEmpty) .nfBtn:not(.ico){width:auto!important;min-width:0!important;padding:0 14px!important;border-radius:22px!important;white-space:nowrap!important;font-size:14px!important}
+  @media(max-width:640px){#ntFiles#ntFiles :is(#nfList,.nfEmpty) .nfBtn:not(.ico){width:auto!important;min-width:0!important;padding:0 14px!important;border-radius:22px!important;white-space:nowrap!important;font-size:15px!important}
     #ntFiles#ntFiles :is(#v5Add,#nfAI){white-space:nowrap!important}#ntFiles#ntFiles #nfAI span{display:none!important}#ntFiles#ntFiles #nfAI{width:46px!important;padding:0!important;justify-content:center!important}
     #ntFiles#ntFiles #nfHead{flex-wrap:wrap}#ntFiles#ntFiles #nfHead>*{white-space:nowrap}
     html #ntFiles#ntFiles #nfList .nfItem.lvItem{display:grid!important;grid-template-columns:auto auto auto 1fr!important;grid-template-rows:auto auto auto!important;height:auto!important;gap:2px 10px;padding-block:12px}
@@ -101,16 +106,19 @@
      三頁說明還在：「更多」裡的「使用說明」。 */
   if (window.__ntTour) window.__ntTour.maybe = () => {};
   const PIC = {
-    imp: '<rect class="a1" x="18" y="16" width="42" height="56" rx="6"/><path class="a1" d="M28 32h22M28 43h22M28 54h13"/><path class="a3" d="M70 44h30M89 33l11 11-11 11"/>',
-    ho: '<path class="a1" d="M34 12h36l16 16v50H34z"/><path class="a1" d="M46 66h10v-9h10v-9h10"/><path class="a3" d="M54 22c.8 5 3 7.2 8 8-5 .8-7.2 3-8 8-.8-5-3-7.2-8-8 5-.8 7.2-3 8-8z"/>',
-    sync: '<path class="a1" d="M22 28a6 6 0 0 1 6-6h18l7 8h39a6 6 0 0 1 6 6v34a6 6 0 0 1-6 6H28a6 6 0 0 1-6-6z"/><path class="a3" d="M60 64V44M51 52l9-9 9 9"/>' };
+    /* 同一套：左邊主體（圓角 8、同高），右邊一個金色動作；線都是 2 */
+    imp: '<rect class="a1" x="2" y="8" width="42" height="56" rx="8"/><path class="a1" d="M13 24h20M13 36h20M13 48h11"/><path class="a3" d="M86 36H58M67 27l-9 9 9 9"/>',
+    ho: '<rect class="a1" x="2" y="8" width="42" height="56" rx="8"/><path class="a1" d="M13 24h11M13 36h20M13 48h20"/><path class="a3" d="M72 22c1.300 9 5 12.700 14 14-9 1.300-12.700 5-14 14-1.300-9-5-12.700-14-14 9-1.300 12.700-5 14-14z"/>',
+    sync: '<path class="a1" d="M2 20a8 8 0 0 1 8-8h9l7 8h18a8 8 0 0 1 8 8v28a8 8 0 0 1-8 8H10a8 8 0 0 1-8-8z"/><path class="a3" d="M74 50V22M65 31l9-9 9 9"/>' };
   let kept = null;   /* 清單只是重畫（例如「剛剛」變「2 分鐘前」）：同樣的卡片原樣放回去，不要整排再淡入一次 */
   const start = () => { const l = D.getElementById('nfList'), on = D.querySelector('#nfFolders button.on'), old = l && l.querySelector(':scope > .lnStart'); if (!l || !on) return;
     const e = l.querySelector(':scope > .nfEmpty'), n = l.querySelectorAll('.nfItem').length, want = /^\s*(全部|筆記)/.test(on.textContent) && (e || (n && n < 3)); if (!want) { if (old) old.remove(); kept = null; return; } if (old) return;
     const dev = window.__ntMerge && !window.__ntMerge.linked(), w = D.createElement('div'); w.className = 'lnStart';
-    w.innerHTML = [['imp', '匯入講義', 'PDF、照片，直接在上面寫'], ['ho', '一鍵生成講義', '打一個主題就好'], dev && ['sync', '自動備份', '資料夾、雲端硬碟']].filter(Boolean).map(x => '<button type="button" data-e="' + x[0] + '"><svg aria-hidden="true" viewBox="' + { imp: 17, ho: 33, sync: 21 }[x[0]] + ' 0 120 90" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + PIC[x[0]] + '</svg><b>' + x[1] + '</b><span>' + x[2] + '</span></button>').join(''); if (e) e.classList.add('lnE');
+    w.innerHTML = [['imp', '匯入講義', 'PDF、照片，直接在上面寫'], ['ho', '一鍵生成講義', '打一個主題就好'], dev && ['sync', '自動備份', '資料夾、雲端硬碟']].filter(Boolean).map(x => '<button type="button" data-e="' + x[0] + '"><svg aria-hidden="true" viewBox="0 0 96 72" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + PIC[x[0]] + '</svg><b>' + x[1] + '</b><span>' + x[2] + '</span></button>').join(''); if (e) e.classList.add('lnE');
     const same = kept === w.innerHTML && !l.classList.contains('sw'); kept = w.innerHTML; if (same) { w.style.animation = 'none'; [...w.children].forEach(b => { b.style.animation = 'none'; }); } l.append(w); };
-  const all = () => { deck(); at(); empty(); gear(); note(); start(); };
+  const bare = () => { const e = D.querySelector('#nfList>.nfEmpty:not(.lnE):not(.lnEm)'), p = e && e.querySelector(':scope>p'); if (!p || !e.querySelector(':scope>.hoBar')) return; e.classList.add('lnEm'); p.textContent = p.textContent.replace(/。$/, '');
+    p.insertAdjacentHTML('beforebegin', '<svg aria-hidden="true" viewBox="0 0 96 72" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="a1" d="M16 24a8 8 0 0 1 8-8h14l7 8h27a8 8 0 0 1 8 8v24a8 8 0 0 1-8 8H24a8 8 0 0 1-8-8z"/><path class="a3" d="M48 36v16M40 44h16"/></svg>'); };
+  const all = () => { deck(); at(); empty(); gear(); note(); start(); bare(); };
   /* 「AI 整理」是檔案頁的視窗：切去筆記時先收起來，回檔案頁再出現，整理到一半不會中斷 */
   let wf = false; new MutationObserver(() => { const f = D.documentElement.classList.contains('nt-files'); if (f === wf) return; wf = f; const v = D.querySelector('section[aria-label="AI 整理"]'); if (v && v.parentElement) { v.parentElement.style.display = f ? '' : 'none'; D.documentElement.classList.toggle('nt-org', f); } }).observe(D.documentElement, { attributes: true, attributeFilter: ['class'] });
   addEventListener('keydown', e => { const b = e.key === 'Escape' && !e.isComposing && D.querySelector('#nfDlg.on [data-x="0"]'); if (b) { e.stopPropagation(); b.click(); } }, true);   /* 鍵盤保護殼：Esc 收起視窗 */

@@ -54,3 +54,29 @@
     return sv; };
   ['convection', 'heat_convection', 'convection_cell', 'convection_current', 'thermal_convection'].forEach(k => { R[k] = f; if (SB.pname) SB.pname(k, ['place', 'where', 'source', 'device', 'scene', 'type', 'mode', 'title', 'label', 'note', 'H', 'h', 'A', 'dT', 'deltaT', 'dt', 'P', 'Q', 'q', 'area']); });
 })();
+
+/* 線圈的磁場（12/26）：磁力線是用畢奧－沙伐定律一步一步算出來的，不是手畫的弧線；小點沿著磁場方向走。
+   以前 magnetic_field 寫 type:"loop" 也畫成一條直導線 */
+(function () {
+  const G = window.__GEN; if (!G || !window.SB) return; const R = SB.R, { el, txt } = G, SUB = '#6b6b75', B = '#2f6fd6', W = '#e0662b', BR = '#2e9d55';
+  const N = 60, C = Array.from({ length: N }, (_, i) => { const a = (i + .5) / N * 2 * Math.PI; return [Math.cos(a), Math.sin(a)]; });
+  /* 半徑 1 的線圈繞著 x 軸，紙面上 (x, y) 的磁場方向 */
+  const fld = (x, y) => { let bx = 0, by = 0; for (const [c, s] of C) { const dy = y - c, dz = -s, r3 = (x * x + dy * dy + dz * dz) ** 1.5; bx += (-s * dz - c * dy) / r3; by += c * x / r3; } return [bx, by]; };
+  const line = y0 => { const P = [[0, y0]]; let x = 0, y = y0; for (let i = 0; i < 900; i++) { const [a, b] = fld(x, y), m = Math.hypot(a, b) || 1, h = .035, [c, d] = fld(x + a / m * h / 2, y + b / m * h / 2), n = Math.hypot(c, d) || 1, x1 = x + c / n * h, y1 = y + d / n * h; if (i > 20 && x > 0 && x1 <= 0) { P.push([0, y + (y1 - y) * x / (x - x1)]); return { P, closed: true }; } x = x1; y = y1; P.push([x, y]); if (Math.abs(x) > 3.55 || Math.abs(y) > 2.62) break; } return { P, closed: false }; };
+  let LN = null; const sci = v => { if (!isFinite(v)) return ''; const e = Math.floor(Math.log10(Math.abs(v))); return e >= -2 && e < 4 ? String(+v.toPrecision(3)) : `${+(v / 10 ** e).toFixed(2)}×10${String(e).replace(/./g, c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c] || '⁻')}`; };
+  const n_ = v => { if (typeof v === 'number') return v; const m = String(v ?? '').match(/^\s*(-?[\d.]+(?:e-?\d+)?)\s*(mA|cm|mm)?/i); return m ? +m[1] * ({ ma: 1e-3, cm: .01, mm: 1e-3 }[(m[2] || '').toLowerCase()] || 1) : NaN; };
+  const f = async p => {
+    p = p || {}; LN = LN || [.3, .52, .7].map(line); const w = 460, h = 340, cx = w / 2, cy = h / 2, S = 64, sv = el('svg', {}), dot = [];
+    el('rect', { x: 0, y: 0, width: w, height: h, fill: '#ffffff', 'fill-opacity': 0, 'data-k': 'lp:box' }, sv);
+    /* 線圈後半在磁力線後面，前半在前面，看得出是一圈 */ el('path', { d: `M${cx},${cy - S} A20,${S} 0 0 0 ${cx},${cy + S}`, fill: 'none', stroke: W, 'stroke-width': 5, 'stroke-opacity': .35, 'data-k': 'lp:b' }, sv);
+    const g = el('g', { 'data-k': 'lp:f' }, sv), tip = (x, y, a) => el('path', { d: 'M-7,-5 L5,0 L-7,5', fill: 'none', stroke: B, 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', transform: `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${a.toFixed(1)})` }, g);
+    const put = (pts, z) => { const d = 'M' + pts.map(q => q.map(v => v.toFixed(1)).join(',')).join(' L') + (z ? ' Z' : ''); el('path', { d, fill: 'none', stroke: B, 'stroke-width': 2, 'stroke-opacity': .75 }, g); dot.push(d); };
+    put([[0, cy], [w, cy]]); tip(cx + 120, cy, 0); tip(cx - 120, cy, 0);
+    LN.forEach(({ P, closed }) => [1, -1].forEach(u => { const T = P.map(([x, y]) => [cx + x * S, cy - u * y * S]), L = P.map(([x, y]) => [cx - x * S, cy - u * y * S]).reverse(); put(closed ? [...L, ...T.slice(1)] : [...L, ...T.slice(1)], false); const m = Math.min(closed ? Math.floor(P.length * .5) : 40, P.length - 2), a = T[m], b = T[m + 1]; tip(a[0], a[1], Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI); }));
+    dot.forEach((d, i) => { const c = el('circle', { r: 4.2, fill: B, cx: 0, cy: 0 }, g); el('animateMotion', { path: d, dur: i ? '7s' : '5s', begin: (-i * .9) + 's', repeatCount: 'indefinite' }, c); });
+    const o = el('g', { 'data-k': 'lp:c' }, sv); el('path', { d: `M${cx},${cy - S} A20,${S} 0 0 1 ${cx},${cy + S}`, fill: 'none', stroke: W, 'stroke-width': 5, 'stroke-linecap': 'round' }, o); [-1, 1].forEach(u => { el('circle', { cx, cy: cy + u * S, r: 12, fill: '#ffffff', stroke: W, 'stroke-width': 3 }, o); if (u < 0) el('circle', { cx, cy: cy - S, r: 4, fill: W }, o); else el('path', { d: `M${cx - 5},${cy + S - 5} l10,10 m0,-10 l-10,10`, stroke: W, 'stroke-width': 2.8, 'stroke-linecap': 'round' }, o); });
+    const I = n_(p.I ?? p.current), r = n_(p.R ?? p.r ?? p.radius), t = n_(p.N ?? p.turns ?? p.n ?? 1) || 1, lx = w + 26; let y = cy - (I > 0 && r > 0 ? 76 : 34); const row = (s, sub, c, k) => { txt(sv, sub, lx, y, { anchor: 'start', size: 19, fill: SUB, k: 'lp:s' + k }); txt(sv, s, lx, y + 29, { anchor: 'start', size: 24, weight: 700, fill: c, k: 'lp:t' + k }); y += 74; };
+    row('中間全部朝同一邊', '右手握住導線，四指就是磁場方向', B, 0); if (I > 0 && r > 0) { row(t > 1 ? 'B ＝ μ₀NI / 2R' : 'B ＝ μ₀I / 2R', '圓心的磁場', W, 1); row(`B ＝ ${sci(4e-7 * Math.PI * t * I / 2 / r)} T`, `I ＝ ${+I} A，R ＝ ${+r} m${t > 1 ? `，N ＝ ${t} 圈` : ''}`, BR, 2); } else row('圈越小、電流越大，中間越強', '圓心 B ＝ μ₀I / 2R', W, 1);
+    return sv; };
+  ['current_loop', 'loop_field', 'circular_loop', 'magnetic_field_loop', 'coil_field', 'field_of_loop'].forEach(k => { if (!R[k]) R[k] = f; if (SB.pname) SB.pname(k, ['I', 'current', 'R', 'r', 'radius', 'N', 'n', 'turns', 'label', 'title', 'note']); });
+})();

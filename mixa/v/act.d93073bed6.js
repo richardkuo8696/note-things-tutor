@@ -140,9 +140,9 @@
   SB.actFx.angle = (e, tw, { glide }) => { const n = e.ownerSVGElement, d1 = e.getAttribute('d'), [x0, oy, ox, x1, y1] = nums(d1), A = q(n, 'agA'), dA = A && A.getAttribute('d'), len = Math.hypot(x1 - ox, y1 - oy); let th = Math.atan2(oy - y1, x1 - ox); if (th <= 1e-3) th += 2 * Math.PI; const ra = A ? nums(dA)[2] - ox : 60; ['agt', 'agn'].forEach(k => { const t = q(n, k); if (t) { t.style.opacity = 0; tw(1.3, .4, p => t.style.opacity = p >= 1 ? '' : p); } });
     const draw = a => { e.setAttribute('d', `M${x0},${oy} H${ox} L${ox + len * Math.cos(a)},${oy - len * Math.sin(a)}`); if (A) A.setAttribute('d', `M${ox},${oy} L${ox + ra},${oy} A${ra},${ra} 0 ${a > Math.PI ? 1 : 0} 0 ${ox + ra * Math.cos(a)},${oy - ra * Math.sin(a)} Z`); }; tw(.1, 1.5, p => { if (p >= 1) { e.setAttribute('d', d1); if (A) A.setAttribute('d', dA); } else draw(Math.max(.02, th * p)); }, glide); };
 
-  const css = document.createElement('style'); css.textContent = '.lpq [data-loop]{display:none}' +
+  const css = document.createElement('style'); css.textContent = '.rest *{animation-play-state:paused!important}.lpq [data-loop]{display:none}' +
     /* 式子拆解：一個符號一個符號輪流放大一下，做一輪休息一段（--i 第幾個，--n 幾個） */
     '@keyframes lpb{0%,100%{transform:none}4%{transform:scale(1.13)}11%{transform:scale(1.13)}15%{transform:none}}' +
-    '.panel:not(.lpq) .lpon .lp,.panel:not(.lpq) .lpon.lp{animation:lpb 9s ease-in-out infinite;animation-delay:calc(var(--i) * 1.1s)}';
+    '.panel:not(.lpq) .lpon .lp,.panel:not(.lpq) .lpon.lp{animation:lpb 9s ease-in-out 1;animation-delay:calc(var(--i) * 1.1s)}';
   document.head.appendChild(css);
 })();
