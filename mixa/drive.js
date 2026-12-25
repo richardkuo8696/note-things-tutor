@@ -30,8 +30,9 @@
   const setSt = s => { state = s; document.querySelectorAll('.mxDrvSt').forEach(e => { e.textContent = s; }); };
   const log = (a, b) => { try { const B = window.__mixBr; B && B.log ? B.log(a, b) : console.log('[' + a + ']', b); } catch (e) {} };
 
-  function loadGis() { return new Promise((ok, no) => { if (window.google && google.accounts && google.accounts.oauth2) return ok();
-    const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = () => ok(); s.onerror = () => no(new Error('載入 Google 登入失敗')); document.head.appendChild(s); }); }
+  let gis = null;   /* 只載一次：備份頁每重畫一次就會叫一次 warm */
+  function loadGis() { return gis = gis || new Promise((ok, no) => { if (window.google && google.accounts && google.accounts.oauth2) return ok();
+    const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = () => ok(); s.onerror = () => { gis = null; s.remove(); no(new Error('載入 Google 登入失敗')); }; document.head.appendChild(s); }); }
   async function token(interactive) {
     if (tok && Date.now() < exp - 60000) return tok;
     if (!ready()) throw new Error('還沒設定 Google 用戶端 ID');
@@ -76,7 +77,16 @@
     }); }
   /* 12/25 Richard：連雲端硬碟要一按就好。原本 Google 帳號按完，還要在 Google 的選擇器裡挑資料夾（點兩下會進到空的地方，看起來像壞掉）。
      現在一律自己用（或建立）最上層的「Note Things」，只剩 Google 那一次同意；想換資料夾的，設定裡的「換資料夾」還在。 */
-  async function auto() { await token(true); if (folder) return folder;
+  async function auto() { await token(true); return folder ? ensure() : home(); }
+  /* 記著的資料夾可能已經不能用：被使用者丟進垃圾桶、刪掉，或這次登入的是另一個 Google 帳號。以前會一直寫到垃圾桶裡，或每次都回「找不到檔案」，
+     畫面還是顯示已連接（12/25）。每次打開 App 第一次用到時確認一次，不能用就換成最上層的「Note Things」。 */
+  let okFolder = '', ensuring = null;
+  function ensure() { if (!folder || okFolder === folder) return Promise.resolve(folder);
+    return ensuring = ensuring || (async () => { let gone = false;
+      try { gone = !!(await (await api(API + '/files/' + folder + '?fields=id,trashed')).json()).trashed; } catch (e) { if (!e.nf) throw e; gone = true; }
+      if (gone) { log('雲端硬碟', '原本的資料夾不在了，改用「Note Things」'); folder = ''; fileId = ''; await home(); }
+      okFolder = folder; return folder; })().finally(() => { ensuring = null; }); }
+  async function home() {
     try { const f = ((await (await api(API + '/files?q=' + q("name='Note Things' and mimeType='application/vnd.google-apps.folder' and trashed=false") + '&fields=files(id,name)&spaces=drive')).json()).files || [])[0];
       if (f) { folder = f.id; fileId = ''; LS.set('mixa_gdrive_folder', f.id); LS.set('mixa_gdrive_fname', f.name); LS.set('mixa_gdrive_file', ''); render(); return f.id; } } catch (e) { if (/過期|40[13]/.test(e.message || '')) throw e; }
     return mkFolder(); }
@@ -110,7 +120,7 @@
   async function sync(interactive) {
     if (busy) return; busy = true; setSt('同步中…');
     try { await token(interactive);
-      if (!folder) await auto();
+      if (!folder) await home(); else await ensure();
       try { await pull(); } catch (e) { if (e.nf) { fileId = ''; LS.set('mixa_gdrive_file', ''); await pull(); } else throw e; }
       await push(); setSt('已同步 ' + new Date().toLocaleTimeString('zh-TW', { hour12: false })); log('雲端硬碟', '學習檔案已同步');  try { window.__mixCloud && window.__mixCloud.afterConnect(); } catch (e) {} }
     catch (e) { setSt(e.message || String(e)); log('雲端硬碟', '同步失敗：' + (e.message || e)); }
@@ -141,6 +151,6 @@
     b.appendChild(d); render(); }); }
   setInterval(inject, 1500);
   /* 雲端空間（mixa/cloud.js）暫時用雲端硬碟當儲存處（Richard 12/20：R2 先不開）：借它權杖、資料夾和 API */
-  window.__mixDrive = { sync, dirty, off, state: () => state, token, pick: pickFolder, auto, warm: () => { if (ready() && !NAT && !inApp) loadGis().catch(() => {}); }, pickFiles, mkFolder, inApp, native: !!NAT, ok: ready,
+  window.__mixDrive = { sync, dirty, off, state: () => state, token, pick: pickFolder, auto, ensure, warm: () => { if (ready() && !NAT && !inApp) loadGis().catch(() => {}); }, pickFiles, mkFolder, inApp, native: !!NAT, ok: ready,
     folder: () => folder, fname: () => LS.get('mixa_gdrive_fname') || '', live: () => !!(tok && Date.now() < exp - 60000 && folder), on: () => LS.get('mixa_gdrive') === '1' && !!folder };
 })();

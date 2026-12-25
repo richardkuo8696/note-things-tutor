@@ -36,7 +36,9 @@
   const hook = w => { esc(w); try { w.addEventListener('pointerdown', arm, { capture: true, passive: true }); } catch (e) {} };
   /* 接鍵盤的平板：Esc 也收最上面那個視窗。先讓視窗自己的 Esc 處理，還開著才按它的叉叉；正在打字時不管 */
   const top = w => [...w.document.querySelectorAll(X)].filter(seen).pop();
-  const esc = w => { try { w.addEventListener('keydown', e => { if (e.key !== 'Escape' || e.isComposing || e.repeat) return; const t = e.target; let b = top(w);
+  const esc = w => { try { w.addEventListener('keydown', e => { if (e.key !== 'Escape' || e.isComposing || e.repeat) return; const t = e.target, o = w !== window && top(window);
+    if (o) { e.stopImmediatePropagation(); o.click(); return; }   /* 外框的視窗（外觀、設定）蓋在上面，焦點還留在裡面那一頁：先收外框的 */
+    let b = top(w);
     if (!b && w === window && fr().length) { for (const q of live()) if (shut(q)) return; return; }   /* 焦點還在外框：直接收裡面那一頁的 */
     if (!b || t && t.matches && t.matches('input,textarea,[contenteditable]') && t.value !== '') return;
     setTimeout(() => { if (b.isConnected && top(w) === b) b.click(); }, 140); }, true); } catch (e) {} };
