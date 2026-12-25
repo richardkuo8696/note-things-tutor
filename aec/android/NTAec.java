@@ -87,6 +87,8 @@ public final class NTAec {
     final boolean ab = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_ARRAY_BUFFER);
     String shim = "";
     TextView badge;
+    boolean phone, open;                  // 手機版：平常只留左上角一個小標籤，點開才顯示數字（平板照舊）
+    final Runnable fold = () -> { open = false; paint(); };
     String why = "";
 
     NTAec(Activity a) {
@@ -370,8 +372,9 @@ public final class NTAec {
                 FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
                 lp.bottomMargin = dp(90);
                 ((FrameLayout) act.findViewById(android.R.id.content)).addView(badge, lp);
-                badge.setOnClickListener(v -> { sp.edit().putInt("mode", (mode() + 1) % 5).apply(); paint(); });
-                badge.setOnLongClickListener(v -> { sp.edit().putBoolean("mini", !sp.getBoolean("mini", false)).apply(); paint(); return true; });
+                phone = "tw.richard.v15".equals(act.getPackageName()) || "tw.richard.v15.aec".equals(act.getPackageName());
+                badge.setOnClickListener(v -> { if (phone) { ui.removeCallbacks(fold); ui.postDelayed(fold, 12000); if (!open) { open = true; paint(); return; } } sp.edit().putInt("mode", (mode() + 1) % 5).apply(); paint(); });
+                badge.setOnLongClickListener(v -> { if (phone) { ui.removeCallbacks(fold); open = false; paint(); return true; } sp.edit().putBoolean("mini", !sp.getBoolean("mini", false)).apply(); paint(); return true; });
             }
             badge.bringToFront();
             String[] M = {"完整（AEC3＋神經網路）", "只有 AEC3", "不處理（原始聲音）", "原版（跟以前完全一樣）", "手機內建"};
@@ -379,13 +382,33 @@ public final class NTAec {
             if (!why.isEmpty() && !running) s = "回音消除不能用：" + why;
             else if (mode() == 3) s = "回音消除・原版（跟以前完全一樣）\n點一下換回回音消除・重新按語音鍵後生效";
             else if (running && (mode() == 4) != (recMode == 4)) s = "回音消除・" + M[mode()] + "\n重新按語音鍵後生效（點一下換）";
-            else if (running && recMode == 4 && !sp.getBoolean("mini", false)) s = String.format(Locale.TAIWAN, "回音消除・手機內建（%s）（點一下換）\n麥克風 %.0f dB", hw, micDb);
+            else if (running && recMode == 4 && (phone || !sp.getBoolean("mini", false))) s = String.format(Locale.TAIWAN, "回音消除・手機內建（%s）（點一下換）\n麥克風 %.0f dB", hw, micDb);
             else if (!running) s = "回音消除・" + M[mode()] + "・還沒開麥克風（點一下換模式）";
-            else if (sp.getBoolean("mini", false)) s = "回音消除・" + M[mode()];
+            else if (!phone && sp.getBoolean("mini", false)) s = "回音消除・" + M[mode()];
             else s = String.format(Locale.TAIWAN, "回音消除・%s（點一下換）\n每 10 ms 處理 %.2f ms（AEC3 %.2f＋神經網路%d %.2f），佔一核 %.0f%%\n回音延遲 %s・等參考 %.0f ms・麥克風 %.0f dB%s → 送出 %.0f dB",
                     M[mode()], totMs, aecMs, net, dtMs, loadPct, lagMs < 0 ? "估算中" : String.format(Locale.TAIWAN, "%.0f ms", lagMs - LEAD / 16f), waitMs, micDb, clipping ? "（爆音）" : "", outDb);
+            if (phone) {
+                if (!open) s = "回音・" + (!why.isEmpty() && !running ? "不能用" : new String[]{"完整", "只AEC", "不處理", "原版", "內建"}[mode()]);
+                place();
+            }
             badge.setText(s);
         } catch (Exception e) { }
+    }
+
+    /** 手機：收起時放在最上排、星芒鍵右邊的空位；點開時放到最上排下面 */
+    void place() {
+        android.view.WindowInsets wi = badge.getRootWindowInsets();
+        android.graphics.Insets a = wi == null ? android.graphics.Insets.NONE : wi.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) badge.getLayoutParams();
+        int g = Gravity.TOP | (open ? Gravity.CENTER_HORIZONTAL : Gravity.LEFT), l = open ? 0 : a.left + dp(54), t = a.top + dp(open ? 58 : 12);
+        if (lp.gravity == g && lp.leftMargin == l && lp.topMargin == t) return;
+        lp.gravity = g; lp.leftMargin = l; lp.topMargin = t; lp.bottomMargin = 0;
+        GradientDrawable d = new GradientDrawable(); d.setColor(open ? 0xD9000000 : 0x66000000); d.setCornerRadius(dp(10));
+        // 收起時看起來小、按得到的範圍大（上下多 6dp）
+        badge.setBackground(open ? d : new android.graphics.drawable.InsetDrawable(d, 0, dp(6), 0, dp(6)));
+        badge.setTextSize(TypedValue.COMPLEX_UNIT_DIP, open ? 12 : 10);
+        if (open) badge.setPadding(dp(12), dp(8), dp(12), dp(8)); else badge.setPadding(dp(6), dp(9), dp(6), dp(9));
+        badge.setLayoutParams(lp);
     }
 
     int dp(int v) { return Math.round(v * act.getResources().getDisplayMetrics().density); }
