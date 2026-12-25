@@ -300,8 +300,17 @@
     rows.forEach((r, i) => { const l = wrap(r, 21, rl - 18); l.forEach((s, j) => txt(sv, s, rl - 20, ys[i] + rh[i] / 2 + 7 + (j - (l.length - 1) / 2) * 27, { anchor: 'end', size: 21, fill: SUB, weight: 700, k: 'cmr:' + r + (j || '') })); });
     if (mode === 'versus') { const x = rl + cw + gap / 2; el('circle', { cx: x, cy: 41, r: 21, fill: '#ffffff', stroke: HAIR, 'stroke-width': 1.3, 'data-k': 'cmvs' }, sv); txt(sv, 'vs', x, 41, { size: 18, weight: 600, fill: SUB, base: 'central', k: 'cmvst' }); }
     return sv; };
+  /* 手機的半寬小卡（12/26）：兩三欄並排會整張縮到字只剩 8px → 改成一段一段由上往下，字級不變 */
+  const compareStack = (p, C) => {
+    const sv = el('svg', {}), rows = arr(p.rows).map(String), hl = arr(p.hl).map(String), w = 232; let y = 0;
+    C.forEach((c, i) => { const cc = col(c.color, i), id = c.id || c.title || i, L = arr(c.items || c.points).map((s, r) => wrap((rows[r] ? rows[r] + '：' : '') + s, 22, w - 40)), h = 46 + L.reduce((a, ls) => a + ls.length * 29 + 5, 0) + 8;
+      el('rect', { x: 0, y, width: w, height: h, rx: 14, fill: soft(cc, .05), stroke: soft(cc, .45), 'stroke-width': 1.3, 'data-k': 'cmb:' + id }, sv);
+      txt(sv, c.title || '', 16, y + 32, { anchor: 'start', size: W(c.title || '', 24) > w - 32 ? 21 : 24, weight: 700, fill: cc, k: 'cmt:' + id }); let y1 = y + 46;
+      L.forEach((ls, r) => { const hot = hl.includes(i + ':' + r) || hl.includes(String(r)), g = el('g', { 'data-k': 'cmi:' + id + ':' + r }, sv); el('circle', { cx: 20, cy: y1 + 14, r: 3.6, fill: cc }, g); ls.forEach((s, j) => txt(g, s, 32, y1 + 22 + j * 29, { anchor: 'start', size: 22, weight: hot ? 800 : 500 })); y1 += ls.length * 29 + 5; });
+      y += h + 12; });
+    return sv; };
   const compareVersus = (p, C, pros) => compareCards(p, C, pros ? 'pros' : 'versus');
-  { const f0 = R.compare; R.compare = async p => { p = G.normP('compare', p || {}) || {}; const C = items(p.cols || p.items || [p.left, p.right, p.third].filter(Boolean)); const s = keep('compare', p, String((C[0] || {}).title || ''), () => pickCompare(p, C));
+  { const f0 = R.compare; R.compare = async p => { p = G.normP('compare', p || {}) || {}; const C = items(p.cols || p.items || [p.left, p.right, p.third].filter(Boolean)); if (p._nar && C.length > 1 && C.length <= 5) return compareStack(p, C); const s = keep('compare', p, String((C[0] || {}).title || ''), () => pickCompare(p, C));
       try { if (C.length === 2 && s === 'versus') return compareVersus(p, C, false); if (C.length === 2 && s === 'proscons') return compareVersus(p, C, true); if (auto() && C.length && C.length <= 5) return compareCards(p, C, ''); } catch (e) { console.warn('compare style', s, e); }
       return f0(p); }; }
 
@@ -506,6 +515,7 @@
       lab[i].forEach((s2, j) => txt(g, s2, 20, y0 + 13 + j * 27, { anchor: 'start', size: 22, weight: i === cur ? 800 : 600, fill: INK }));
       if (it.note) txt(g, wrap(String(it.note), 17, 210)[0], 20, y0 + 11 + lab[i].length * 27, { anchor: 'start', size: 17, fill: SUB });
       if (i === cur) pulse(live(sv, 'tl' + id), 0, y0 + 6, 10); });
+    if (p.title) wrap(String(p.title), 21, 240).slice(0, 2).reverse().forEach((s2, j) => txt(sv, s2, -tw - 20, -38 - j * 26, { anchor: 'start', size: 21, weight: 700, k: 'tlt' + (j || '') }));
     return sv; };
   { const f0 = R.timeline; if (f0) R.timeline = async p => { p = p || {};
       /* 年份寫在 year、date、time、when 或寫在事件前面都算：以前直排（縮到旁邊）的那一種只認 t，縮過去年份就不見了（12/26） */
