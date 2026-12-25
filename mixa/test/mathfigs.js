@@ -338,6 +338,11 @@ const Q = [
   ['photoelectric', { lambda: 300, W: 2.3 }, ['4.13', '1.83 V', '539 nm']], ['photoelectric', { lambda: 600, phi: 2.3 }, ['打不出電子'], ['截止電壓']],
   ['standing', { n: 3, L: 1 }, ['0.667 m'], ['Hz']], ['standing', { n: 3, L: 2, v: 340, type: 'closed' }, ['2.67 m', '128 Hz']], ['standing', { n: 2, L: 1, v: 340, type: 'open' }, ['340 Hz']],
   ['heating', { m: 200, T0: -10, T1: 110 }, ['66.8 kJ', '452 kJ', '610.6 kJ']], ['heating', { m: 100, T0: 20, T1: 80 }, ['25.1 kJ'], ['沸騰']],
+  /* 12/25 figs22 */
+  ['order_of_operations', { expr: '10-4+3' }, ['6+3', '9']], ['pemdas', { expr: '8÷4×2' }, ['2×2', '4'], ['=1']], ['order_of_operations', { expr: '2^3^2' }, ['512'], ['64']], ['order_of_operations', { expr: '6÷2(1+2)' }, ['3×3', '9']], ['order_of_operations', { expr: '-3+5*2' }, ['10', '7']],
+  ['vernier_caliper', { value: 23.4 }, ['第 4 條', '23.4 mm']], ['vernier_caliper', { value: 1.265, unit: 'cm' }, ['第 13 條', '12.65 mm', '1.265 cm']], ['vernier_caliper', { value: 8 }, ['正好對齊', '8 + 0.0 = 8.0']], ['vernier_caliper', { value: 12.34, least: .02 }, ['第 17 條', '12.34 mm']],
+  ['cartesian_product', { A: [1, 2, 3], B: ['x', 'y'] }, ['(3, y)', '3 × 2 = 6']], ['pi', { r: 5, unit: 'cm' }, ['直徑 10 cm', '31.42 cm']], ['solubility_curve', { salt: 'KNO3', from: 60, to: 20 }, ['110', '31.6', '78.4 g']], ['solubility_curve', { salt: '食鹽', T: 20 }, ['36 g']],
+  ['perpendicular_bisector', { length: 7 }, ['3.5']], ['symmetry', { shape: '正六邊形' }, ['對稱軸 6 條', '60°', '一圈重合 6 次']], ['symmetry', { shape: 'parallelogram' }, ['沒有對稱軸', '180°', '2 次']], ['symmetry', { shape: '等腰三角形' }, ['對稱軸 1 條', '沒有旋轉對稱']],
 ];
 (async () => {
   const b = await chromium.launch(), bad = [];
