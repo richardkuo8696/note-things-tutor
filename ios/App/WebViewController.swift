@@ -307,7 +307,7 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
 
     private func probe(_ js: String, _ out: String) {
         let left = web.scrollView.subviews.flatMap(\.interactions).map { String(describing: type(of: $0)) }
-        web.callAsyncJavaScript(js, arguments: ["interactions": left], in: nil, in: .page) { [weak self] r in
+        web.callAsyncJavaScript(js, arguments: ["interactions": left, "update": update.last], in: nil, in: .page) { [weak self] r in
             let s: String
             switch r {
             case .success(let v): s = String(describing: v)

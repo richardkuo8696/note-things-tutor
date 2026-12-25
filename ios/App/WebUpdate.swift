@@ -18,6 +18,8 @@ final class WebUpdate {
     private var root: URL
     private let store = UserDefaults.standard
     private var busy = false
+    /// 最近一次檢查的結果，自動檢查用
+    private(set) var last = ""
     private var lastCheck = Date.distantPast
     private lazy var net: URLSession = {
         let c = URLSessionConfiguration.ephemeral
@@ -87,10 +89,11 @@ final class WebUpdate {
         lastCheck = Date()
         let have = max(current, usable(ready) ? ready : 0), broken = bad, keep = Set([current, good, ready].map(String.init))
         Task.detached(priority: .utility) { [self] in
-            let t = await fetch(newerThan: have, except: broken, keep: keep)
+            let r = await fetch(newerThan: have, except: broken, keep: keep)
             await MainActor.run {
                 busy = false
-                guard let t else { return }
+                guard case .success(let t) = r else { last = "沒有換：\(r)"; return }
+                last = "下載好 \(t)"
                 tries = 0
                 ready = t
                 done()
@@ -105,24 +108,26 @@ final class WebUpdate {
         return d
     }
 
-    private func fetch(newerThan have: Int, except broken: Int, keep: Set<String>) async -> Int? {
+    private enum No: Error { case notNewer, broken }
+
+    private func fetch(newerThan have: Int, except broken: Int, keep: Set<String>) async -> Result<Int, Error> {
         let fm = FileManager.default
         for old in (try? fm.contentsOfDirectory(atPath: root.path)) ?? [] where !keep.contains(old) {
             try? fm.removeItem(at: root.appendingPathComponent(old))
         }
         do {
             let info = try JSONDecoder().decode(Info.self, from: await get("web.json"))
-            guard info.t > have, info.t != broken, info.need <= Self.shell else { return nil }
+            guard info.t > have, info.t != broken, info.need <= Self.shell else { return .failure(No.notNewer) }
             let pack = try await get("web.pack")
             guard pack.count == info.size,
-                  SHA256.hash(data: pack).map({ String(format: "%02x", $0) }).joined() == info.sha256 else { return nil }
+                  SHA256.hash(data: pack).map({ String(format: "%02x", $0) }).joined() == info.sha256 else { return .failure(No.broken) }
             let tmp = root.appendingPathComponent("tmp")
             defer { try? fm.removeItem(at: tmp) }
-            guard try Self.unpack(pack, to: tmp), Self.complete(tmp) else { return nil }
+            guard try Self.unpack(pack, to: tmp), Self.complete(tmp) else { return .failure(No.broken) }
             try? fm.removeItem(at: folder(info.t))
             try fm.moveItem(at: tmp, to: folder(info.t))
-            return info.t
-        } catch { return nil }
+            return .success(info.t)
+        } catch { return .failure(error) }
     }
 
     /// web.pack＝壓縮過的「一行 JSON 檔案清單 [[路徑, 大小], …]」＋所有檔案內容接在一起（ios/pack.py）

@@ -102,16 +102,28 @@ final class SmokeTests: XCTestCase {
         _ = try run("notes-portrait", .portrait, js: "window.__v5Bridge(window).go('notes'); await new Promise(r => setTimeout(r, 12000)); return JSON.stringify({ size: innerWidth + 'x' + innerHeight });")
     }
 
+    /// 等這次的更新檢查做完，回傳結果（雲端機器慢，下載和解開可能要一陣子）
+    func checked(_ name: String) throws -> String {
+        for _ in 0..<40 {
+            if let s = try more(name, js: "return JSON.stringify({ update });")["update"] as? String, !s.isEmpty { return s }
+            Thread.sleep(forTimeInterval: 2)
+        }
+        return "沒有等到"
+    }
+
     /// 自動更新。更新檔由 ios.yml 放在 /tmp/nt-upd：good 正常、bad 開不起來、torn 內容和 SHA-256 不符，版本一個比一個新。
     func test7Update() throws {
         let look = "return JSON.stringify({ t: (await fetch('webver.json').then(r => r.json())).t, mark: localStorage.getItem('nt_upd') });"
         func at(_ d: String) -> String { "file:///tmp/nt-upd/\(d)/" }
         let a = try run("update-1-download", .landscapeLeft, js: "localStorage.setItem('nt_upd', 'kept'); " + look, update: at("good"))
         XCTAssertNotEqual(a["t"] as? Int, 4_000_000_001, "下載當下不應該換掉正在用的頁面")
+        XCTAssertEqual(try checked("update-1-download"), "下載好 4000000001")
         let b = try run("update-2-good", .landscapeLeft, js: look, update: at("bad"))
+        XCTAssertEqual(try checked("update-2-good"), "下載好 4000000002")
         XCTAssertEqual(b["t"] as? Int, 4_000_000_001, "重開後沒有換上新版")
         XCTAssertEqual(b["mark"] as? String, "kept", "更新後資料不見了")
         let c = try run("update-3-bad", .landscapeLeft, js: look, after: 50, update: at("torn"))
+        XCTAssertEqual(try checked("update-3-bad"), "沒有換：failure(NoteThings.WebUpdate.No.broken)")
         XCTAssertEqual(c["t"] as? Int, 4_000_000_001, "新版壞掉時沒有退回上一個能用的版本")
         let d = try run("update-4-torn", .landscapeLeft, js: look)
         XCTAssertEqual(d["t"] as? Int, 4_000_000_001, "核對不符的更新不可以用")

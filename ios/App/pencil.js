@@ -91,7 +91,8 @@
   var check = function (s) {
     if (contact) return setTimeout(check, 60, s);   /* 正在寫，等這一筆放開 */
     var g = null, i = 0, h = -1, t = -1, N = s.pts;
-    for (var a = 0; a < got.length && !g; a++) if (!got[a].used && got[a].t > s.t0 - 100 && got[a].t < s.t1 + 1500) for (i = 0; i < N.length; i++) if (near(N[i], got[a].pts[0])) { g = got[a]; h = i; break; }
+    for (var a = 0; a < got.length && !g; a++) if (!got[a].used && got[a].t > s.t0 - 1500 && got[a].t < s.t1 + 1500) for (i = 0; i < N.length; i++) if (near(N[i], got[a].pts[0])) { g = got[a]; h = i; break; }
+    if (!g && performance.now() - s.t1 < 900) return setTimeout(check, 100, s);   /* 網頁忙的時候觸控會晚到，太早補會多一筆 */
     if (!g) { if (redraw(N, s.view)) stat.missing++; return; }
     g.used = true; var z = g.pts[g.pts.length - 1]; for (i = N.length - 1; i > h && t < 0; i--) if (near(N[i], z)) t = i;
     if (len(N.slice(0, h + 1)) > 12 && redraw(N.slice(0, h + 1), s.view)) stat.head++;
