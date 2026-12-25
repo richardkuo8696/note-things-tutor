@@ -4419,11 +4419,12 @@ const SBV=(()=>{
       i=k;}
     return out;}
   function says(a,text){if(!a.h)return;text=cleanJ(text);const fi=text.search(/"frames"\s*:\s*\[/);if(fi<0)return;SAYRE.lastIndex=fi;let m,k=0;
-    while((m=SAYRE.exec(text))){const raw=unq(m[1]),done=!!m[2];let full=raw.includes('{')?calcSay(raw.replace(/\{(?!=)[^}]*$/,''),varsOf(text,m.index)):raw;if(!done)full=full.replace(/\{[^}]*$/,'');const had=a.said[k]||'';
+    while((m=SAYRE.exec(text))){const raw=unq(m[1]),done=!!m[2];let full=raw.includes('{')?calcSay(raw.replace(/\{(?!=)[^}]*$/,''),varsOf(text,m.index)):raw;if(!done)full=full.replace(/\{[^}]*$/,'');if(AR()){(a.saw=a.saw||[])[k]={t:full,done};if(!done)break;k++;continue;}const had=a.said[k]||'';
       if(full.length>had.length&&full.startsWith(had)){a.h.say(k,full.slice(had.length));a.said[k]=full;}
       if(!done)break;k++;}
+    if(AR())sayRel(a);
     /* 最後要問學生的問題（ask）：寫完整才念，接在最後一格後面；有 ask＝這段念完要停下等他 */
-    if(!a.askSaid&&a.said.length){const am=text.slice(fi).match(/\]\s*,(?:\s*"(?!ask")[\w]+"\s*:\s*(?:true|false|-?\d+|"(?:[^"\\]|\\.)*")\s*,)*\s*"ask"\s*:\s*"((?:[^"\\]|\\.)*)"/);if(am){const q=unq(am[1]).trim();if(q){a.askSaid=q;const lastQ=(String(a.said[a.said.length-1]||'').match(/[^。！？!?]*[？?]\s*$/)||[''])[0];if(VAR()&&lastQ&&askSame(lastQ,q)){log('MIX A','最後一格已經問過，不重複念問題');}else a.h.say(a.said.length-1,(/[。！？!?]$/.test(a.said[a.said.length-1]||'')?'':'。')+q);}}}}
+    if(!a.askSaid&&(a.said.length||AR()&&a.saw&&a.saw.length)){const am=text.slice(fi).match(/\]\s*,(?:\s*"(?!ask")[\w]+"\s*:\s*(?:true|false|-?\d+|"(?:[^"\\]|\\.)*")\s*,)*\s*"ask"\s*:\s*"((?:[^"\\]|\\.)*)"/);if(am){const q=unq(am[1]).trim();if(q&&AR()){a.askSaid=q;a.askQ=q;return;}if(q){a.askSaid=q;const lastQ=(String(a.said[a.said.length-1]||'').match(/[^。！？!?]*[？?]\s*$/)||[''])[0];if(VAR()&&lastQ&&askSame(lastQ,q)){log('MIX A','最後一格已經問過，不重複念問題');}else a.h.say(a.said.length-1,(/[。！？!?]$/.test(a.said[a.said.length-1]||'')?'':'。')+q);}}}}
   function askSame(x,y){const n=t=>String(t).replace(/[\s，。！？,.!?、「」『』：:；;]/g,'');x=n(x);y=n(y);if(!x||!y)return false;if(x.includes(y)||y.includes(x))return true;const bg=t=>{const o=new Set();for(let i=0;i+1<t.length;i++)o.add(t.substr(i,2));return o;};const A1=bg(x),B1=bg(y);let c=0;A1.forEach(z=>{if(B1.has(z))c++;});return c/Math.max(1,Math.min(A1.size,B1.size))>=0.6;}
   /* 組這次要送給分鏡老師的話（draw 和提早送都用這一份，兩邊才會一樣） */
   let DRY=false;
@@ -4479,7 +4480,7 @@ const SBV=(()=>{
       const HH=(DRY&&prevA&&prevA.frames.length?H.concat([{q:prevA.q,sj:sjOf(prevA),says:prevA.frames.map(x=>(x.final||x.raw).say),a:prevA}]).slice(-3):H).filter(h=>h.sj===subjNow()||!h.sj).map(h=>h.a&&h.a.cutK!=null?{q:h.q,a:h.a,says:h.says.slice(0,h.a.cutK+1)}:h).filter(h=>h.says.length);
       const ctx=HH.length?'\n\n畫面上剛才已經畫過（這次是接著講或換題；不要重畫一樣的，直接畫新的內容）：\n'+HH.map(h=>'畫過：'+((h.a&&h.a.title)||stuOf(h.q)||h.q.slice(0,120))+((KDON()||AR())&&hctx?'':'\n旁白：'+h.says.join(' / ').slice(0,300))).join('\n'):'';
       const kp=prevA&&prevA.frames.length&&sjOf(prevA)===subjNow()?endPanels(prevA.cutK==null?prevA:Object.assign({},prevA,{frames:prevA.frames.slice(0,prevA.cutK+1)})):{};a.keepFrom=kp;const kIds=Object.keys(kp).slice(0,4);
-      const kTxt=AR()?(F=>F.length?'\n\n上一段最後畫面上的圖（換到這段時會收掉）：'+F.map(([n,x])=>'「'+n+'」'+String(x.want||'').slice(0,50)).join('；')+'\n要接著在那張圖上講，就在第 0 格的 see 用同一個 fig 名字，want 寫這次多了什麼；只要放在角落對照，就在第 0 格加 "keep":["名字"]。':'')(Object.entries(a.fgPrev=figEnd(prevA,kp))):kIds.length?'\n\n上一段最後還在畫面上的面板（換到這段時會收掉）：'+kIds.map(id=>{const p=kp[id];return id+'（'+(p.kind||'')+(p.cap?'「'+p.cap+'」':'')+'：'+JSON.stringify(p).replace(/"(kind|cap|id|pin)":"?[^,"]*"?,?/g,'').slice(0,70)+'）';}).join('；')+'\n這段還要邊看它邊講（例如剛列的矩陣、電路、題目），就在第 0 格加 "keep":["那塊的 id"]：引擎會把它縮小放在角落留著，不用重畫（這段裡它的 id 是 k_原id，不需要時 hide）。要接著在那張圖上演算或修改，就在這段重新 show 一樣的內容繼續畫，不要換成一張只寫結果的字卡。':'';
+      const kTxt=AR()?(F=>F.length?'\n\n上一段最後畫面上的圖（換到這段時會收掉）：'+F.map(([n,x])=>'「'+n+'」實際畫著：'+figHas(x.p)+(kp[x.id+'t']?'；旁邊寫著：'+figHas(kp[x.id+'t']):'')).join('\n')+'\n沒列在上面的，畫面上就沒有，不要當作他看得到。\n要接著在那張圖上講，就在第 0 格的 see 用同一個 fig 名字，want 寫這次多了什麼；只要放在角落對照，就在第 0 格加 "keep":["名字"]。':'')(Object.entries(a.fgPrev=figEnd(prevA,kp))):kIds.length?'\n\n上一段最後還在畫面上的面板（換到這段時會收掉）：'+kIds.map(id=>{const p=kp[id];return id+'（'+(p.kind||'')+(p.cap?'「'+p.cap+'」':'')+'：'+JSON.stringify(p).replace(/"(kind|cap|id|pin)":"?[^,"]*"?,?/g,'').slice(0,70)+'）';}).join('；')+'\n這段還要邊看它邊講（例如剛列的矩陣、電路、題目），就在第 0 格加 "keep":["那塊的 id"]：引擎會把它縮小放在角落留著，不用重畫（這段裡它的 id 是 k_原id，不需要時 hide）。要接著在那張圖上演算或修改，就在這段重新 show 一樣的內容繼續畫，不要換成一張只寫結果的字卡。':'';
       const stu=stuOf(job.req),pin0=(matBack(),MAT.pin);matLeave(stu);if(MATON())matPick(stu,a,prevA);else MAT.pin=-1;if(!DRY){qAsk=!!stu&&ORIG_RE.test(stu);qSet(qAsk);}a.matKeep=ORIG_RE.test(stu)||/第.{1,3}題/.test(stu);if(MAT.on&&!a.matMoved&&prevA&&prevA.matNext===MAT.cur&&MAT.cur<MAT.items.length)qPin(MAT.cur,'下一題');
       if(!DRY&&window.__solve&&window.__solve.on&&LSG('mixa_solve')!=='0'&&svEnd(stu)){tlog('解題','他說「'+stu.slice(0,14)+'」，結束這題');svStop();}const pc=stu?paceOf(stu,prevA):null,go=stu&&OLON()&&!(MAT.on&&MAT.items.length)?goOf(stu,prevA):null;a.jump=go;a.prevGot=prevA&&prevA.got||[];const cv=covTxt(),sv=svTxt(job),mt=sv?'':matTxt(job),ot=sv||(MAT.on&&MAT.items.length)?'':olTxt(job,go,prevA).replace(/^\n\n【開課先給路線】[\s\S]*$/,m=>MAT.items.length&&!(MAT.held>=0&&newTp(stu))?'':m),rt=(sv||(OLON()&&OL.secs)||MAT.on)?'':routeTxt();
       const rx=rxOf(stu,prevA,pc,go,MAT.pin>=0&&MAT.pin!==pin0&&(a.matMoved||/題/.test(stu)&&stu.length<=16)?MAT.pin:null,a.matEnd);a.rx=rx;a.kd=KDON()&&!job.fine?kdFor(job,go,prevA):null;if(a.kd)a.kids=a.kd.kids;if(prevA){a.bkPrev=prevA.got||[];a.bkAsk=prevA.askSaid||'';}const prog=sv&&sv.only?sv.t:rxTxt(rx)+paceTxt(pc?pc.v:PACE.v,!!pc)+upTxt()+hoTxt()+(sv?sv.t:'')+qzTxt(job)+deepTxt()+mt+ot+(rt?'\n\n這堂課的教學路線（參考，先看學生現在在哪一節，再往下一步推）：\n'+rt:'')+(cv?'\n\n這堂課已經講過（依序，最舊在前；接著往下，要用到時當工具拿出來就好）：\n'+cv:'');
@@ -4535,6 +4536,7 @@ const SBV=(()=>{
     '- want：先寫這個觀念的正式名稱，再用一句話說「看得到什麼關係或變化」，寫動作和因果，不要只寫主題。好：「定積分：長條越切越細，總面積越來越貼近曲線下面」「牛頓第二定律：往右推得越用力，箱子加速越快」。不好：「黎曼和」「牛頓第二定律」。要在圖上圈、點、描、指出哪裡，也寫在這裡。\n'+
     '- have：畫圖員只看得到你寫的，所以圖要用到的東西、名稱、數字、單位、函數、程式碼、推導的每一行式子都要寫在這裡；算出來的結果也要先算對再寫。例子用的數字由你決定並寫出來。式子用 LaTeX 或 x^2 這種寫法。畫圖員不會自己編數字。\n'+
     '- must：這格 say 會指到、學生要在圖上找得到的標籤，照圖上要寫的樣子列出來，例如 ["dt","2t dt","F = 5 N"]，最多 5 個。say 只能指圖上有的東西；say 說到的每個式子和算出來的結果都要列；圖上放不下的，程式會寫在圖旁邊。\n'+
+    '- 你看不到畫好的圖，所以 say 說到的每一個東西（每一邊、每支箭頭、每個符號、走到哪裡）都要寫進這格的 have，寫出名字；有路徑或圖形就寫出座標、方向和每一段的名字。程式會逐句核對畫好的圖，圖上沒有的那句會被改寫或拿掉，不會念出來。\n'+
     '- 話和圖要同一步：這格的 say 講到哪，see 就只到哪。還沒講到的下一步、總和、答案，不要寫進這格的 have；講到下一步就換下一格，用同一個 fig 名字接著加。ask 問的答案，圖上絕對不能先出現。\n'+
     '- 第 0 格的圖會比聲音晚約兩秒：第一句先回應他、或說等一下要看什麼，不要指圖上的東西；第二句才開始指。\n'+
     '- 只在圖要變的時候寫 see；這格只是接著講同一張圖，就不寫 see，圖會留著。真的要同時看兩張（例如情境和它的函數圖），see 寫成陣列，最多兩個。不再需要的圖寫 "clear":["名字"]。\n'+
@@ -4571,12 +4573,15 @@ const SBV=(()=>{
   let fgC='';const fgFixed=()=>{if(fgC)return fgC;const M=cutS(AP,'面板種類（'),has=n=>new RegExp('"kind":"'+n+'"|(?:^|\\n)\\d+b?\\. '+n+'：').test(AP),ex=KD.filter(r=>!r.names.some(has));let s='';
     const more=ex.map(r=>{let h='';if(r.sec!==s){s=r.sec;h=s.replace(/＋/g,'')+'\n';}return h+r.sig+' '+r.use;}).join('\n');
     return fgC='你是家教白板的畫圖員。老師說完這格要講的話、要讓學生看到什麼，你挑一種最貼切的圖、填好欄位。你只輸出一個 JSON（沒有其他文字、不要 ```）：\n'+
-      '{"show":{"圖的編號":{"kind":"…",…}},"mark":[…],"focus":["編號:字"]}（mark、focus 沒有要指就不寫；圖完全不變、只是指出哪裡時，show 可以寫 {}）\n圖的編號照使用者訊息指定的寫（f1、f2…），不要自己加別的。\n\n【怎麼挑】\n'+
+      '{"show":{"圖的編號":{"kind":"…",…}},"mark":[…],"at":{"1":"編號:字"}}（mark 沒有要指就不寫；圖完全不變、只是指出哪裡時，show 可以寫 {}）\n圖的編號照使用者訊息指定的寫（f1、f2…），不要自己加別的。\n\n【怎麼挑】\n'+
       '1. 看 want 說的「關係或變化」，挑看得到那件事發生的圖；有專門演這件事的圖就用它。want 是移動、累積、逼近、流動、一步步發生時，不要用只有字的 card、text、table、formula、derive、check。\n'+
       '2. want 本來就是列式推導、名詞定義、對照、條件清單時，才用 derive、card、compare、check。\n'+
       '3. 專門的圖只填老師給的數字，結果由引擎算。它一定要有的數字老師沒給，就換一種不用那個數字的圖，不可以自己編，也不要填 0 或 1 充數。\n'+
       '   位置、角度、長度能由引擎算的圖優先；geo 這種要自己填座標的，只在沒有專門的圖時才用，而且垂直的線就要真的直立、同單位的箭頭長度照數字比例、兩條線不要疊在一起、角的兩邊都要是畫出來的線。\n'+
-      '4. 老師說的每個東西畫面上都要有，「一定要看得到」列的字，圖有欄位就照樣寫上去；沒有欄位就不用管，程式會寫在圖旁邊，不要為了放字換掉最貼切的圖（說明裡沒有的欄位會被丟掉）；還沒說到的結果和答案不要畫出來；圖上的字用老師的名稱，每個標籤 10 字內。\n'+
+      '4. 老師說的每一句，學生都要看得到。「老師這格說」每一句前面有編號，JSON 最後加 "at"，每一句都要寫，說它在畫面的哪裡：{"1":"f1:下邊","2":"f1:P = -y","3":"+環繞量 = 2","4":"-"}。\n'+
+      '   "f1:字"＝圖上真的寫著的字，念到那句時會亮那裡。說到某一邊、箭頭、線、方格、路徑、走到哪裡、某個東西時，它一定要真的畫在圖裡並寫上老師說的名字，不能只寫成文字；這種圖做不到（說明裡沒有那個欄位）就換一種畫得出來的（geo、scene、plot 可以自己放東西）。\n'+
+      '   "+字"＝式子或算出來的結果，圖上沒有欄位可寫，程式會寫在圖旁邊，14 字內。"-"＝應聲、鼓勵、承接，沒有說到任何東西。\n'+
+      '   還沒說到的結果和答案不要畫出來；圖上的字用老師的名稱，每個標籤 10 字內；說明裡沒有的欄位會被丟掉，不要寫。\n'+
       '5. 接著改畫面上的圖：編號、kind 不變，整塊完整重寫，只改這次說的地方；其他的 id、label、順序、座標一個字都不要動，引擎才會讓東西平滑移動。\n'+
       '6. 老師寫的推導、程式碼、題目數字照抄，不要改、不要多算。\n\n'+
       M+'\n\n【更多專門的圖】寫成 {"kind":"名稱",欄位…}。下面是「名稱{欄位} 用途」：? 可省、a|b 選一個、[ ] 陣列、… 可重複、° 是度數、"" 字串，其餘是數字。\n'+more+
@@ -4609,7 +4614,7 @@ const SBV=(()=>{
     if(p.kind==='tex')for(const s of [].concat(p.src||[])){const e=eqBad(String(s));if(e)return e;}return '';}
   const FASY=/^(kin|map|chem|music|graph|circuit|svg)$/;   /* 這幾種要等別的程式庫，不先試畫 */
   async function figDraw(p){try{const W=fr&&fr.contentWindow,B=W&&W.SB;if(!B||!B._render)return '';if(B.R&&!B.R[p.kind])return '沒有「'+p.kind+'」這種圖';if(FASY.test(p.kind))return '';const n0=B.issues.length;
-      const r=await Promise.race([(async()=>{const e=await B._render(JSON.parse(JSON.stringify(p))),n=e&&(e.node||e);if(!n||!n.nodeType)return '畫不出東西';const t=String(n.textContent||'').trim();try{Object.defineProperty(p,'_t',{value:t,configurable:true});}catch(e){}return /資料不夠|沒有資料/.test(t)?'資料不夠：'+t.slice(0,60):n.outerHTML.length<200?'畫不出東西':'';})().catch(e=>'欄位寫錯：'+String(e&&e.message||e).slice(0,60)),new Promise(r=>setTimeout(()=>r(''),900))]);B.issues.length=n0;return r;}catch(e){return '';}}
+      const r=await Promise.race([(async()=>{const e=await B._render(JSON.parse(JSON.stringify(p))),n=e&&(e.node||e);if(!n||!n.nodeType)return '畫不出東西';const t=String(n.textContent||'').trim();try{Object.defineProperty(p,'_t',{value:t,configurable:true});Object.defineProperty(p,'_un',{value:B.issues.slice(n0).filter(x=>x&&x.kind==='unused').flatMap(x=>(String(x.msg||'').split('沒用到 ')[1]||'').split('、')).filter(k=>p[k]&&(typeof p[k]==='object'||/[^\x00-\x7f]/.test(String(p[k])))),configurable:true});}catch(e){}return /資料不夠|沒有資料/.test(t)?'資料不夠：'+t.slice(0,60):n.outerHTML.length<200?'畫不出東西':'';})().catch(e=>'欄位寫錯：'+String(e&&e.message||e).slice(0,60)),new Promise(r=>setTimeout(()=>r(''),900))]);B.issues.length=n0;return r;}catch(e){return '';}}
   /* ── 圖和老師說的對不對得上（12/25）──
      根因：以前只查數字有沒有來源，沒查「寫了的字有沒有真的畫出來」「老師說到的標籤圖上有沒有」「直的線是不是真的直」。引擎不認得的欄位會默默丟掉，字就不見了。 */
   const SUP={'²':'2','³':'3','¹':'1','⁰':'0','₀':'0','₁':'1','₂':'2','₃':'3','′':"'",'’':"'",'−':'-','×':'*','·':'*','⋅':'*','＝':'=','（':'(','）':')','，':','},GRK={theta:'θ',alpha:'α',beta:'β',gamma:'γ',phi:'φ',varphi:'φ',omega:'ω',pi:'π',mu:'μ',lambda:'λ',sigma:'σ',rho:'ρ',epsilon:'ε',varepsilon:'ε',Delta:'Δ',delta:'δ',tau:'τ',int:'∫',Sigma:'Σ',sum:'∑',Omega:'Ω',Phi:'Φ',infty:'∞',partial:'∂',nabla:'∇',times:'*',cdot:'*'};
@@ -4642,11 +4647,61 @@ const SBV=(()=>{
   function figBack(s,on){if(on)return null;const L=(s.must||[]).filter(w=>!String(s.have||'').includes(w)).concat(String(s.have||'').split(/[；;\n]|、(?=.{6})|，(?=.{8})/)).map(x=>x.trim()).filter(x=>x&&x.length<=40).slice(0,4);return {kind:'text',src:L.length?L:[s.fig||'']};}
   /* {=算式|位數} 先算成數字再檢查：以前拿還沒算的字去比，算對的表格也被說成沒寫 */
   const calcAll=v=>typeof v==='string'?(v.includes('{=')?calcSay(v,''):v):Array.isArray(v)?v.map(calcAll):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,calcAll(x)])):v;
+  /* ── 每一句話都要在畫面上看得到（12/25 12:50，他說這是最嚴重的錯誤，「不只是方向，是所有內容」）──
+     根因：一、老師（Sonnet）一次寫完整段，從頭到尾不知道畫圖員（Haiku）實際畫了什麼。二、只核對 must 列的字；「先走下邊、再走右邊」這種圖形沒人核對。
+           三、那堂課 Haiku 寫了 vector_field 的 path，引擎沒有這個欄位、有記下「沒用到 path」，figDraw 卻把紀錄清掉。四、圖沒畫成也照念。
+     現在：每一句都要對到畫面上真的寫著的字（at），程式拿畫好的圖核對，不信 Haiku 的話；對不到就重畫一次，再對不到就把那句改寫成畫面上有的，改不成就不念。
+           這一格的圖核對完才開口（sayRel）。 */
+  const sentOf=t=>(String(t||'').match(/[^。！？!?；;]+[。！？!?；;]*/g)||[]).map(x=>x.trim()).filter(Boolean);
+  const TXTK=/^(text|tex|formula|derive|card|table|steps|compare|check|code|timeline)$/;
+  const SPC=/沿著|(?<![環纏])繞(?!組|線圈)|走(一|到|下|上|左|右|完|過|回)|往[上下左右]|順時針|逆時針|箭頭|方格|這(條|塊|段|支|根|邊|格)|[虛實切曲直斜弧]線|陰影|[紅藍綠黃橘紫]色/,EQS=/等號|式子|方程|分子|分母|這(條|段)(路線|規則|定理|定律|公式|話|課|大綱|線索)/;
+  const SIDE=/[上下左右底斜鄰對]邊/g;
+  const sidesOf=t=>{if(EQS.test(t))return [];const L=[...new Set(t.match(SIDE)||[])];return L.some(x=>!/[左右]/.test(x))||/走|沿|繞/.test(t)?L:[];};
+  const UNITW=/^(N|m|s|V|A|W|J|K|C|F|H|Hz|kg|g|cm|mm|km|mol|Pa|T|eV|rad|dB|ms|L|M|G|k|micro|nano|pico)$/;
+  /* 這句說到的符號：P、Q、dx、θ… */
+  const symOf=t=>{const o=[];const re=/([A-Za-z]+)/g;let m;while((m=re.exec(t))){const w=m[1],pre=t.slice(0,m.index).trimEnd();if(UNITW.test(w)&&/[\d零一二兩三四五六七八九十百千半幾]$/.test(pre))continue;if(/^(ok|okay|app|ai|vs|etc|hi|yes|no)$/i.test(w))continue;o.push(GRK[w]||GRK[w.toLowerCase()]||w);}(t.match(/[α-ωΑ-Ω∂∇∫∮]/g)||[]).forEach(x=>o.push(x));return [...new Set(o)];};
+  const RESN='(負)?((?:[零一二兩三四五六七八九十百千]+(?:點[零一二三四五六七八九]+)?(?:分之[零一二兩三四五六七八九十百]+)?)|\\d+(?:\\.\\d+)?)',RES=new RegExp('(?:等於|得到|就是|得出|得|答案是|算出來是|總共是?|剩下?|為)\\s*'+RESN+'(?=\\s*(?:[，。、；！？,.!?]|$|N\\b|m\\b|J\\b|V\\b|A\\b|公尺|公分|公斤|公克|焦耳|牛頓|伏特|安培|瓦特|歐姆|度|秒|莫耳|倍))','g');
+  const resOf=t=>{const o=[];let m;RES.lastIndex=0;while((m=RES.exec(t)))o.push(m[2]);return o;};
+  const cnV=x=>[...numSet(x)][0];
+  const resIn=(x,V,N)=>/分之/.test(x)?x.split('分之').every(q=>N.has(cnV(q)))||N.has(+(cnV(x.split('分之')[1])/cnV(x.split('分之')[0])).toPrecision(6)):cnV(x)==null||N.has(cnV(x));
+  /* 說法 → 式子：放在圖旁邊用。「P 等於負 y」→「P = −y」 */
+  const cnFig=x=>/分之/.test(x)?x.split('分之').reverse().map(cnV).join('/'):String(cnV(x)??x);
+  /* 一句裡每個小句各寫一行；「得到零」沒有主詞，就用前面說到的那一邊或那個符號 */
+  function mathOf(t){let sb='';const o=[];String(t).replace(/[。！？!?；;]/g,'').split(/，|,/).forEach(x=>{const q=math1(x);if(q&&/=|≈/.test(q)){if(/^[=≈]/.test(q)){if(sb)o.push(sb+' '+q);}else o.push(q);}const m=x.match(SIDE);if(m)sb=m[0];else if(/^\s*[A-Za-zα-ω]/.test(q)&&q)sb=q.split(/[=≈]/)[0].trim();});return o;}
+  function math1(t){let c=String(t);c=c.replace(/^(所以|那麼|這時候?|因此|結果|於是|這次取?|先|再|這裡|也就是|接著|然後|而|就|最後|四段相加)+/,'');
+    c=c.replace(/([零一二兩三四五六七八九十百千]+)分之([零一二兩三四五六七八九十百千]+)/g,(m)=>cnFig(m)).replace(/(?<=等於|得到|就是|答案是|是|為|負|加|減|乘|除以|\s)[零一二兩三四五六七八九十百千]+(點[零一二三四五六七八九]+)?(?![個條步種直樣般定圈小整次段塊張格支])/g,cnFig).replace(/\s*(就等於|等於|答案是|就是|得到|(?:是|為)(?=\s*[−負\d]))\s*/g,' = ').replace(/\s*約 = /g,' ≈ ').replace(/\s*(加上?)\s*/g,' + ').replace(/\s*(減掉?|減去)\s*/g,' − ').replace(/\s*(乘上?|乘以)\s*/g,' × ').replace(/\s*除以\s*/g,' ÷ ').replace(/負\s*/g,'−').replace(/\s*的?平方/g,'²').replace(/\s*的?三次方/g,'³').replace(/\bdelta\s*/gi,'Δ').replace(/\bd ([xytrsθ])\b/g,'d$1');for(const g in GRK)if(g.length>2&&/[α-ω]/.test(GRK[g]))c=c.replace(new RegExp('\\b'+g+'\\b','gi'),GRK[g]);return c.trim().slice(0,26);}
+  /* 畫面上看得到的字：fig＝圖裡的（不含純文字面板），all＝全部 */
+  /* 沒有畫過的樣本時只取內容值，不能整塊轉成文字：欄位名（points、from…）裡的字母會被當成畫面上有 */
+  const valOf=v=>typeof v==='string'||typeof v==='number'?String(v):Array.isArray(v)?v.map(valOf).join(' ; '):v&&typeof v==='object'?Object.entries(v).map(([k,x])=>/^(kind|id|color|icon|dir|type|arrow|from|to|on)$/.test(k)?'':(/^[A-Z]'?$|[^\x00-\x7f]/.test(k)?k+' ':'')+valOf(x)).join(' ; '):'';
+  function seenOf(show,on,side){const G=p=>(p._t!=null?p._t:valOf(p))+' '+(p.cap||'')+' '+(p.title||''),by={};Object.entries(Object.assign({},on,show)).forEach(([id,p])=>{if(p&&p.kind)by[id]={t:G(p),txt:TXTK.test(p.kind)};});const raw=Object.values(by).map(x=>x.t).concat(side||[]).join(' ; ');
+    return {by,fig:visN(Object.values(by).filter(x=>!x.txt).map(x=>x.t).join(' ')),any:Object.values(by).some(x=>!x.txt),all:visN(raw),n:numSet(raw)};}
+  /* 核對一格：回傳 hard（圖形缺了，要重畫）、side（字或結果缺了，寫在旁邊）、foc（每句亮哪裡） */
+  function seeChk(S1,at,show,on){const side=[],hard=[],foc=[];const nA=at===null;at=at&&typeof at==='object'?at:{};let W=seenOf(show,on);
+    S1.forEach((t,i)=>{const v=String(at[i+1]==null?'':at[i+1]).trim(),need=[],sd=sidesOf(t).filter(x=>!W.fig.includes(x)),spc=SPC.test(t)&&!EQS.test(t);let hit='';
+      const m=v.match(/^(f\d+t?)\s*[:：]\s*(.+)$/);if(m&&W.by[m[1]]&&inTxt(m[2],visN(W.by[m[1]].t)))hit=m[1]+':'+m[2];
+      if(sd.length)need.push('說到「'+sd.join('、')+'」，圖上沒有');
+      else if(spc&&!W.any)need.push('在講圖形或走法，但畫面上只有文字');
+      else if(spc&&v&&!hit&&/^f\d/.test(v))need.push('at 寫「'+v.slice(0,20)+'」，圖上找不到這幾個字');
+      else if(spc&&!nA&&(!v||v==='!'))need.push('說的東西圖上沒有');
+      if(need.length)hard.push({i,why:need.join('；')});
+      if(/^\+/.test(v)&&v.length>1&&!inTxt(v.slice(1),W.all))side.push(v.slice(1).trim().slice(0,30));else if(m&&!hit&&!spc&&[...visN(m[2])].some(c=>visN(t).includes(c)))side.push(m[2].slice(0,24));
+      const V1=visN(W.all+' '+side.join(' ')),N1=side.length?numSet(side.join(' ; ')):null,ms=symOf(t).filter(x=>!V1.includes(visN(x))),mr=resOf(t).filter(x=>!resIn(x,V1,W.n)&&!(N1&&resIn(x,V1,N1)));
+      if(ms.length||mr.length){const Q=mathOf(t).filter(q=>ms.some(x=>visN(q).includes(visN(x)))||mr.some(x=>resIn(x,'',numSet(q))));Q.forEach(q=>side.push(q));const V2=visN(Q.join(' ')),N2=numSet(Q.join(' ; ')),l=ms.filter(x=>!V2.includes(visN(x))).concat(mr.filter(x=>!resIn(x,'',N2)&&!/^[零一]$/.test(x)).map(cnFig));if(l.length)side.push(l.join('、'));}
+      if(hit)foc.push([i,hit]);else if(side.length&&/^\+/.test(v))foc.push([i,'+'+v.slice(1).trim().slice(0,30)]);});
+    return {hard,side:[...new Set(side)],foc};}
+  window.__mixSee=(say,at,show,on)=>seeChk(sentOf(say),at,show,on||{});
+  const unusedOf=show=>Object.entries(show||{}).flatMap(([id,p])=>(p&&p._un||[]).map(k=>p.kind+' 沒有「'+k+'」這個欄位，你寫在裡面的東西沒有畫出來'));
+  /* 圖補不出來的句子：請 Haiku 照畫面上有的改寫；改不成就不念 */
+  const FX_SYS='老師念的稿子要跟畫面一致。給你畫面上看得到的字，和幾句「畫面上沒有」的話。把每一句改寫成只講畫面上有的東西，意思和數字不變，口語、不長於原句，不可以提到畫面上沒有的邊、線、箭頭、方向、顏色。沒辦法改就寫空字串。只輸出 JSON：{"句子編號":"改寫後的話"}';
+  async function sayFix(S1,hard,show,on,side){const out=S1.slice(),W=seenOf(show,on,side);let o={};try{const r=await Claude.call({system:[{type:'text',text:FX_SYS}],messages:[{role:'user',content:'畫面上看得到：'+Object.values(W.by).map(x=>x.t.slice(0,500)).concat(side).join('；')+'\n\n整段話：'+S1.join('')+'\n\n要改的：\n'+hard.map(h=>(h.i+1)+'. '+S1[h.i]).join('\n')}],m:'claude-haiku-5-5',effort:'low',max_tokens:400,timeout:3000,task:'figfix'});o=parseAll(String(r&&r.text||''))||{};}catch(e){}
+    hard.forEach(h=>{const q=String(o[h.i+1]||'').trim(),src=numSet(S1.join('')),ok=q&&!SPC.test(q)&&!(q.match(SIDE)||[]).some(x=>!W.all.includes(x))&&!symOf(q).some(x=>!W.all.includes(visN(x)))&&!resOf(q).some(x=>!resIn(x,W.all,W.n)&&!resIn(x,'',src));out[h.i]=ok?(/[。！？!?；;]$/.test(q)?q:q+'。'):'';});return out;}
   /* 老師要指、圖上沒有的式子：寫在圖旁邊，講到哪一步就多一行；換新圖就跟著收掉 */
   function figSide(base,S,F,on,miss){const s=S[S.length-1],h=F[s.fig];if(!h)return;const id=s.id+'t',old=s.old&&on[id]&&Array.isArray(on[id].src)?on[id].src:[],nw=miss.filter(w=>!old.some(x=>visN(x)===visN(w)));
     if(nw.length){const L=old.concat(nw).slice(-5);on[id]=base.show[id]={kind:'text',src:L};tlog('挑圖','圖上沒有位置寫的，放在旁邊：'+nw.join('、').slice(0,60));}
     else if(old.length)base.show[id]=on[id];
     /* 換成別張圖：前一張旁邊的式子先收掉，畫面只留現在講的 */Object.keys(on).filter(k=>/^f\d+t$/.test(k)&&k!==id).forEach(k=>{delete on[k];base.hide=[].concat(base.hide||[],k);});return on[id]?id:'';}
+  /* 給老師看的：畫面上實際畫了什麼（沒畫出來的欄位已經拿掉），不是他自己當初寫的要求 */
+  const figHas=p=>{if(!p)return '';const o=[],go=(v,d,k)=>{if(o.length>24||d>6)return;if(typeof v==='string'){const t=v.trim();if(t&&t.length<=40&&!CLR.test(t)&&!/^(kind|id|color|from|to|on|dir|type|arrow|icon)$/.test(k))o.push(t);}else if(Array.isArray(v))v.forEach(x=>go(x,d+1,k));else if(v&&typeof v==='object')Object.entries(v).forEach(([a,x])=>go(x,d+1,a));};Object.entries(p).forEach(([k,v])=>{if(!/^(kind|id|pin)$/.test(k))go(v,0,k);});return (KDN[p.kind]?KDN[p.kind].use.split(/[；;，：]/)[0]+'｜':'')+[...new Set(o)].join('、').slice(0,200);};
   const FM=new Map();let fgWarm=-1e9;
   const figSys=()=>[{type:'text',text:fgFixed(),cache_control:{type:'ephemeral'}}];
   const figWarm=()=>{if(!AR()||T()-fgWarm<240000)return;fgWarm=T();Claude.call({system:figSys(),messages:[{role:'user',content:'warmup'}],m:'claude-haiku-5-5',effort:'low',max_tokens:0,timeout:15000,task:'figwarm'}).catch(()=>{fgWarm=-1e9;});};
@@ -4660,32 +4715,52 @@ const SBV=(()=>{
     const cl=[].concat(f.clear||[]).map(n=>F[nm(n)]&&F[nm(n)].id).filter(Boolean);if(cl.length){base.hide=[].concat(base.hide||[],cl);cl.slice().forEach(id=>{delete on[id];if(on[id+'t']){delete on[id+'t'];base.hide.push(id+'t');}});}
     if(base.show&&typeof base.show==='object'&&Object.keys(base.show).length)return tag(base,a);   /* 重放舊圖（recall），或老師自己寫好了 */
     let S=[].concat(f.see||[]).filter(Boolean).slice(0,2).map(s=>typeof s==='string'?{want:s}:s).filter(s=>s.want||s.have).map(s=>({fig:nm(s.fig)||'圖',want:String(s.want||'').slice(0,300),have:(typeof s.have==='string'?s.have:s.have?JSON.stringify(s.have):'').slice(0,1500),must:[].concat(s.must||[]).filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().slice(0,24)).slice(0,5)})).map(s=>calcAll(s));
-    base.show={};if(!S.length)return base;
-    const say=String(f.say||'').slice(0,400);S.forEach(s=>{const h=F[s.fig];if(h){s.id=h.id;s.old=h.p;}else{s.id='f'+(++a.fgN);F[s.fig]={id:s.id};}});
+    base.show={};const say=calcSay(String(f.say||''),'').slice(0,600),S1=sentOf(say);
+    /* 沒有換圖、接著講：說的東西也要在現在的畫面上 */
+    const redoSay=S2=>{const k=a.frames.length,sp=a.said&&a.said[k]||'';let n=0,c='';while(n<S1.length&&c.length<sp.length)c+=S1[n++];base.say=(n?S1.slice(0,n).join(''):'')+S2.slice(n).filter(Boolean).join('');if(!base.say.trim())base.say='看旁邊寫的這一行。';base._fx=1;};
+    if(!S.length){const L=Object.entries(F).filter(([n,x])=>on[x.id]),l=L[L.length-1];if(!l||!S1.length)return base;const c=seeChk(S1,null,{},on);if(c.side.length)figSide(base,[{id:l[1].id,fig:l[0],old:1}],F,on,c.side);
+      if(c.hard.length){const S2=await sayFix(S1,c.hard,{},on,c.side);tlog('話圖','畫面上沒有，這句不照念：'+c.hard.map(h=>'「'+S1[h.i].slice(0,16)+'」'+(S2[h.i]?'改成「'+S2[h.i].slice(0,20)+'」':'拿掉')).join('；'));redoSay(S2);}return base;}S.forEach(s=>{const h=F[s.fig];if(h){s.id=h.id;s.old=h.p;}else{s.id='f'+(++a.fgN);F[s.fig]={id:s.id};}});
     const C=figCand(a,S,say),ids=S.map(s=>s.id),others=Object.keys(on).filter(id=>!ids.includes(id)).map(id=>id+'：'+JSON.stringify(on[id]).slice(0,300));
     const mat=MAT.pin>=0&&MAT.items[MAT.pin]?String(MAT.items[MAT.pin].x||'').slice(0,800):'';
     const u='科目：'+(subjNow()||'—')+(a.title?'｜這段：'+a.title:'')+(mat?'\n正在講的題目原文：'+mat:'')+'\n\n【這次可能合適的圖：詳細用法】（範例省略了 kind，寫的時候一定要加；都不合適就從上面全部的圖裡挑）\n'+C.map(r=>kdDoc([r])+(FSTILL.has(r.names[0])?'':'（會動）')).join('\n')+
       (S.some(s=>s.old)||others.length?'\n\n【畫面上現在的圖】\n'+S.filter(s=>s.old).map(s=>s.id+'：'+JSON.stringify(s.old).slice(0,2500)).concat(others).join('\n'):'')+
-      '\n\n【老師這格說】'+say+'\n\n'+S.map(s=>'【'+s.id+'：'+(s.old?'接著改畫面上的這張':'新的圖')+'】'+s.fig+'\n要看到：'+s.want+(s.have?'\n圖裡有：'+s.have:'')+(s.must.length?'\n一定要看得到：'+s.must.join('、'):'')).join('\n');
-    const key=hash(u);if(!FM.has(key)){FM.set(key,figCall(a,u,S,ids,say+' '+a.q+' '+mat+' '+S.map(s=>s.want+' '+s.have+' '+s.must.join(' ')+' '+JSON.stringify(s.old||'')).join(' ')+' '+others.join(' '),C,Object.assign({},on)));while(FM.size>30)FM.delete(FM.keys().next().value);}
-    const o=JSON.parse(JSON.stringify(await FM.get(key)));S.forEach(s=>{const p=o.show[s.id];if(p){F[s.fig]={id:s.id,p,want:s.want};on[s.id]=p;}});
-    base.show=o.show;const sid=figSide(base,S,F,on,o._m||[]);const ok=x=>on[String(x||'').split(':')[0]];const mv=x=>{const [i,...w]=String(x||'').split(':'),t=visN(w.join(':'));return sid&&t&&on[sid].src.some(y=>visN(y)===t)?sid+':'+on[sid].src.find(y=>visN(y)===t):x;};
-    const mk=[].concat(o.mark||[]).filter(m=>m&&typeof m==='object'&&ok(m.on)).map(m=>Object.assign({},m,{on:mv(m.on)}));if(mk.length)base.mark=mk;const fo=[].concat(o.focus||[]).filter(x=>typeof x==='string'&&ok(x)).map(mv);if(fo.length)base.focus=fo;
+      '\n\n【老師這格說】\n'+S1.map((x,i)=>(i+1)+'. '+x).join('\n')+'\n\n'+S.map(s=>'【'+s.id+'：'+(s.old?'接著改畫面上的這張':'新的圖')+'】'+s.fig+'\n要看到：'+s.want+(s.have?'\n圖裡有：'+s.have:'')+(s.must.length?'\n一定要看得到：'+s.must.join('、'):'')).join('\n');
+    const key=hash(u);if(!FM.has(key)){FM.set(key,figCall(a,u,S,ids,say+' '+a.q+' '+mat+' '+S.map(s=>s.want+' '+s.have+' '+s.must.join(' ')+' '+JSON.stringify(s.old||'')).join(' ')+' '+others.join(' '),C,Object.assign({},on),S1));while(FM.size>30)FM.delete(FM.keys().next().value);}
+    const o0=await FM.get(key),o=JSON.parse(JSON.stringify(o0));S.forEach(s=>{const p=o0.show[s.id];if(p&&p._t!=null&&o.show[s.id])Object.defineProperty(o.show[s.id],'_t',{value:p._t,configurable:true});});S.forEach(s=>{const p=o.show[s.id];if(p){F[s.fig]={id:s.id,p,want:s.want};on[s.id]=p;}});
+    base.show=o.show;const sid=figSide(base,S,F,on,(o._m||[]).concat(o._side||[]));const ok=x=>on[String(x||'').split(':')[0]];const mv=x=>{const [i,...w]=String(x||'').split(':'),t=visN(w.join(':'));return sid&&t&&on[sid].src.some(y=>visN(y)===t)?sid+':'+on[sid].src.find(y=>visN(y)===t):x;};
+    const mk=[].concat(o.mark||[]).filter(m=>m&&typeof m==='object'&&ok(m.on)).map(m=>Object.assign({},m,{on:mv(m.on)}));if(mk.length)base.mark=mk;
+    /* 念到哪一句，就亮那一句說的東西（以前是一開始就輪流亮完，跟說話無關） */
+    const S2=o._say||S1,fo=[],fa=[];(o._foc||[]).forEach(([i,x])=>{if(!S2[i])return;if(x[0]==='+'){if(!sid)return;x=mv(sid+':'+x.slice(1));}if(!ok(x)||fo[fo.length-1]===x)return;fo.push(x);fa.push(+Math.max(0,S2.slice(0,i).join('').length/4.6-1).toFixed(1));});if(fo.length){base.focus=fo;base.fat=fa;}
+    /* 有改寫：已經念出去的那段不動，後面換成改過的 */
+    if(o._say)redoSay(S2);
     return tag(base,a);}
-  async function figCall(a,u,S,ids,src,C,on){on=on||{};const t0=T(),N=numSet(src),fix=o=>{if(!o)return o;if(!o.show&&(o.mark||o.focus))o.show={};if(!o.show)return o;const ks=Object.keys(o.show),sh={};ids.forEach((id,i)=>{const p=o.show[id]||(ks.length===ids.length?o.show[ks[i]]:null);if(p)sh[id]=p;});
+  async function figCall(a,u,S,ids,src,C,on,S1){on=on||{};S1=S1||[];const t0=T(),N=numSet(src),fix=o=>{if(!o)return o;if(!o.show&&(o.mark||o.focus))o.show={};if(!o.show)return o;const ks=Object.keys(o.show),sh={};ids.forEach((id,i)=>{const p=o.show[id]||(ks.length===ids.length?o.show[ks[i]]:null);if(p)sh[id]=p;});
       /* 圖不變、只寫 mark 或 focus：以前算「沒有 show」退回重挑（那堂課最常見的退回原因），現在就用原本那張 */
       S.forEach(s=>{if(!sh[s.id]&&s.old)sh[s.id]=JSON.parse(JSON.stringify(s.old));});ids.forEach(id=>{if(sh[id]){sh[id]=calcAll(sh[id]);kdFix(id,sh[id]);}});return Object.assign({},o,{show:sh});};
-    let msgs=[{role:'user',content:u}],why='',o=null,n=0;FGS.n++;
-    for(;n<2;n++){let t='';try{t=await figAsk(msgs,n?5000:6500);o=fix(figFull(t));why=o?await figChk(o,ids,N):'不是合法的 JSON';if(!why){const q=await figSoft(o,ids,S,on);Object.defineProperty(o,'_miss',{value:q.miss,configurable:true});if(q.miss.length)FGS.lack=(FGS.lack||0)+1;}}catch(e){o=null;why=String(e&&e.message||e).slice(0,40);}
-      if(!why)break;log('MIX A','挑圖沒過：'+why.slice(0,70));FGS.why.push(why.slice(0,50));if(FGS.why.length>30)FGS.why.shift();
-      msgs=t?[{role:'user',content:u+'\n\n【上一次畫的不能用】'+t.slice(0,1200)+'\n原因：'+why+'\n改正後重新輸出完整的 JSON；是圖選錯就換一種。'}]:msgs;}
+    let msgs=[{role:'user',content:u}],why='',o=null,n=0,best=null,bad='';FGS.n++;const rest=Object.fromEntries(Object.entries(on).filter(([id])=>!ids.includes(id)));
+    const judge=(o,q)=>{const c=seeChk(S1,o.at,o.show,rest),un=unusedOf(o.show);return {o,c,un,miss:q.miss,sc:c.hard.length*10+un.length*3+c.side.length};};
+    for(;n<2;n++){let t='';bad='';try{t=await figAsk(msgs,n?5000:6500);o=fix(figFull(t));why=o?await figChk(o,ids,N):'不是合法的 JSON';if(!why){const q=await figSoft(o,ids,S,on);if(q.miss.length)FGS.lack=(FGS.lack||0)+1;const g=judge(o,q);if(!best||g.sc<best.sc)best=g;
+          /* 圖形缺了才重畫；缺的只是字或結果，寫在旁邊就好，不白等一次 */if(g.c.hard.length||g.un.length)bad=[...g.c.hard.map(h=>'第 '+(h.i+1)+' 句'+h.why),...g.un].join('；');}}catch(e){o=null;why=String(e&&e.message||e).slice(0,40);}
+      if(!why&&!bad)break;const w=why||bad;log('MIX A','挑圖沒過：'+w.slice(0,90));FGS.why.push(w.slice(0,60));if(FGS.why.length>30)FGS.why.shift();
+      msgs=t?[{role:'user',content:u+'\n\n【上一次畫的不能用】'+t.slice(0,1500)+'\n原因：'+w+'\n改正後重新輸出完整的 JSON；'+(bad?'老師說的每一邊、每條線、每支箭頭都要真的畫出來並寫上名字，這種圖沒有那個欄位就換 geo、scene 或 plot 自己畫。':'是圖選錯就換一種。')}]:msgs;}
+    /* 換了圖反而少東西：畫面上原本那張說得清楚，就留著原本的 */
+    if(S.length===1&&S[0].old&&(!best||best.c.hard.length)){const p=JSON.parse(JSON.stringify(S[0].old)),sh={[S[0].id]:p};await figDraw(p);const g=judge({show:sh,at:best&&best.o.at||{}},{miss:[]});if(!best||g.c.hard.length<best.c.hard.length){best=g;tlog('挑圖','新的圖少了老師說的東西，留著原本那張');}}
+    if(best){why='';o=best.o;Object.values(o.show).forEach(p=>(p._un||[]).forEach(k=>delete p[k]));const hd=best.c.hard;let sd=best.c.side;
+      if(hd.length){const L=await sayFix(S1,hd,o.show,rest,sd);Object.defineProperty(o,'_say',{value:L,configurable:true,enumerable:true});FGS.fix=(FGS.fix||0)+hd.length;tlog('話圖','畫面上沒有，這句不照念：'+hd.map(h=>'「'+S1[h.i].slice(0,16)+'」'+(L[h.i]?'改成「'+L[h.i].slice(0,20)+'」':'拿掉')).join('；'));}
+      o._side=sd;o._foc=best.c.foc;o._miss=best.miss;}
     /* 12/25 12:20 那堂：31 次有 16 次重挑後還是少字。根因：line_integral、numline 這些圖根本沒有地方寫 dt、x²=2，重挑只是多等 1.2 秒。
        現在：圖對了就直接用，圖上沒有的式子由程式寫在旁邊的「算式」面板（figSide）。 */
     const ms=T()-t0;FGS.ms.push(Math.round(ms));if(FGS.ms.length>200)FGS.ms.shift();
-    if(why){FGS.fb++;const sh={};S.forEach(s=>{/* 上一段的圖換段時已經收掉，以前這裡什麼都不放，畫面就空了（「目前沒有畫面」） */const b=on[s.id]?figBack(s,s.old):s.old&&!s.must.some(w=>!inTxt(w,visN(JSON.stringify(s.old))))?s.old:figBack(s,null);if(b)sh[s.id]=b;});tlog('挑圖','兩次都沒過（'+why.slice(0,40)+'），'+(Object.keys(sh).length?'改放重點文字':'畫面留著原本的圖')+'，'+(ms/1000).toFixed(1)+' 秒');return {show:sh};}
+    if(why){FGS.fb++;const sh={};S.forEach(s=>{/* 上一段的圖換段時已經收掉，以前這裡什麼都不放，畫面就空了（「目前沒有畫面」） */const b=on[s.id]?figBack(s,s.old):s.old&&!s.must.some(w=>!inTxt(w,visN(JSON.stringify(s.old))))?s.old:figBack(s,null);if(b)sh[s.id]=b;});tlog('挑圖','兩次都沒過（'+why.slice(0,40)+'），'+(Object.keys(sh).length?'改放重點文字':'畫面留著原本的圖')+'，'+(ms/1000).toFixed(1)+' 秒');/* 退回文字也一樣核對，不能照念圖上沒有的東西 */const c=seeChk(S1,null,sh,on),r={show:sh,_side:c.side,_foc:c.foc};if(c.hard.length)r._say=await sayFix(S1,c.hard,sh,on,c.side);return r;}
     n?FGS.re++:FGS.ok++;const ks=ids.map(id=>o.show[id].kind);ks.forEach(k=>{FGS.k[k]=(FGS.k[k]||0)+1;});tlog('挑圖',S.map(s=>s.fig).join('、')+' → '+ks.join('、')+'（候選第 '+ks.map(k=>{const i=C.findIndex(r=>r.names.includes(k));return i<0?'外':i+1;}).join('、')+'），'+(ms/1000).toFixed(1)+' 秒'+(n?'，重挑一次':''));o._m=o._miss||[];return o;}
   /* 一格接一格排隊（後一格要看前一格畫了什麼）；聲音不等它 */
-  function figFeed(a,f,my){a.fw=(a.fw||0)+1;a.fc=(a.fc||Promise.resolve()).then(()=>a.stop||a.dead?{say:f.say,show:{}}:figOne(a,f)).catch(e=>{log('MIX A','挑圖出錯：'+String(e&&e.message||e).slice(0,50));return {say:f.say,show:{}};}).then(raw=>{a.fw--;if(a.dead||a.nx||a.stop)return;if(!a.f0)a.f0=T();a.frames.push({raw});push(my,a);if(a===A)setBoard();});}
+  function figFeed(a,f,my){const fk=a.fkN=(a.fkN==null?0:a.fkN+1);a.fw=(a.fw||0)+1;a.fc=(a.fc||Promise.resolve()).then(()=>a.stop||a.dead?{say:f.say,show:{}}:figOne(a,f)).catch(e=>{log('MIX A','挑圖出錯：'+String(e&&e.message||e).slice(0,50));return {say:f.say,show:{}};}).then(raw=>{a.fw--;if(a.dead||a.nx||a.stop)return;if(!a.f0)a.f0=T();a.frames.push({raw});push(my,a);if(a===A)setBoard();(a.fOk=a.fOk||[])[fk]=raw._fx?{say:raw.say}:{};sayRel(a);});}
+  /* 開口的閘門：第 k 格的圖核對完，才念第 k 格。第 0 格的第一句（還沒指圖）先念，不拖慢開口 */
+  function sayRel(a,all){if(!a.h||!a.saw)return;for(let k=a.rk||0;k<a.saw.length;k++){const w=a.saw[k],g=(a.fOk||[])[k];let t=g&&g.say!=null&&w.done?g.say:w.t;if(!g&&!all){if(k)return;const s0=(w.t.match(/^[^。！？!?；;]+[。！？!?；;]/)||[''])[0];if(!s0||SPC.test(s0)&&!EQS.test(s0)||symOf(s0).length||resOf(s0).length)return;t=s0;}else if(g&&g.say!=null&&!w.done)return;
+      const had=a.said[k]||'';if(t.length>had.length&&t.startsWith(had)){a.h.say(k,t.slice(had.length));a.said[k]=t;}else if(!had&&!t)a.said[k]='';if(!g&&!all||!w.done)return;a.rk=k+1;}
+    if(a.askQ&&a.said.length){const q=a.askQ;a.askQ='';a.h.say(a.said.length-1,(/[。！？!?]$/.test(a.said[a.said.length-1]||'')?'':'。')+q);}}
+  /* 整段寫完：等圖都核對完、話都放出去，才算講完 */
+  async function sayDone(a){try{await a.fc;}catch(e){}if(a.dead)return;sayRel(a,true);}
   /* 有重疊：請 Haiku 照原因重寫那一格 */
   async function figRedo(k,list,f){const F0=f.final||f.raw,ids=Object.keys(F0.show||{}).filter(id=>/^f\d/.test(id));if(!ids.length)return null;const u='畫面上這格的東西疊在一起：\n'+list.join('\n')+'\n\n老師這格說：'+String(F0.say||'')+'\n現在的內容：'+JSON.stringify({show:F0.show})+'\n\n把字縮短或減少東西，讓它不再重疊；內容、數字、編號、kind 不變。輸出完整的 JSON。';
     const o=figFull(await figAsk([{role:'user',content:u}],9000));if(!o||!o.show)return null;const sh=Object.assign({},F0.show);ids.forEach(id=>{if(o.show[id]&&o.show[id].kind===sh[id].kind)sh[id]=o.show[id];});for(const id of ids){if(await figDraw(sh[id]))return null;}return Object.assign({},F0,{show:sh});}
@@ -4717,7 +4792,7 @@ const SBV=(()=>{
     if(p.bad||p.prev!==prevA||p.sj!==subjNow()||T()-p.t>240000)return no('情況變了');let v=a.rx&&a.rx.k==='ok'?'ok':'';if(!v&&a.hkGo&&a.hkP)v=await Promise.race([a.hkP,new Promise(r=>setTimeout(()=>r('慢'),1100))]);
     if(v!=='ok')return no(v==='no'?'他答錯了':'他說的是別的');tlog('備好下一段','用上了，'+(p.done?'已經寫好 '+((T()-p.done)/1000).toFixed(0)+' 秒':'寫到一半'));if(p.a.title)a.title=p.a.title;return p;}
   /* Sonnet 寫完：記進度、備接話（Haiku），再照原本的流程收大綱。有問問題就先讓老師把問題念完，不等記帳 */
-  async function arEnd(a,sp){goTo(sp,a);const early=a.askSaid&&a.h&&sp.wait!==true&&sp.hangup!==true;if(early)try{a.h.end({ok:true,n:a.said.length,text:a.said.join(' ')+' '+a.askSaid,ask:a.askSaid});}catch(e){}
+  async function arEnd(a,sp){goTo(sp,a);await sayDone(a);const early=a.askSaid&&a.h&&sp.wait!==true&&sp.hangup!==true;if(early)try{a.h.end({ok:true,n:a.said.length,text:a.said.join(' ')+' '+a.askSaid,ask:a.askSaid});}catch(e){}
     if(sp.plans||sp.pick||sp.no_plan)return void(early?await bookRun(a,Object.assign(sp,{got:sp.got||[]})):0);
     const b=bookRun(a,sp);if(early)await b;else await Promise.race([b,new Promise(r=>setTimeout(r,2500))]);}
   function arList(a){if(!OLON()||OL.plans||(OL.noL||0)>=2)return;if(OL.secs&&!OL.pts)listRun(a,false);else if(!OL.secs&&!OL.pts&&MAT.items.length>1&&!MAT.on&&MAT.pin>=0&&!OL.skip)listRun(a,true);}
@@ -4760,6 +4835,7 @@ const SBV=(()=>{
           try{const sp=parseAll(String(r&&r.text||''));if(AR()){(sp.frames||[]).slice(seen).forEach(f=>{seen++;f=noSay(rcl(f,a),a);if(okFrame(f))figFeed(a,f,my);});await arEnd(a,sp);}olTake(sp,a);if(AR()){if(A!==a)return;arList(a);}planRelease();matTake(sp,a);paceTake(sp,a);if(typeof sp.rule==='string'&&sp.rule.trim()&&!ruleOf(stuOf(a.q)))ruleAdd(sp.rule.trim().slice(0,60));rxTake(sp,a);if(typeof sp.ask==='string'&&sp.ask.trim()&&!a.askSaid&&a.h&&a.said.length){a.askSaid=sp.ask.trim();try{a.h.say(a.said.length-1,(/[。！？!?]$/.test(a.said[a.said.length-1]||'')?'':'。')+a.askSaid);}catch(e){}log('MIX A','問題在其他欄位後面，補念');}if(sp.wait===true||sp.hangup===true)a.wait=true;if(sp.hangup===true)a.hang=true;if(sp.video===true&&!a.vid){a.vid=1;log('MIX A','學生要做成影片：開始整理');setTimeout(()=>{try{window.__mixLesson&&window.__mixLesson.now();}catch(e){}},1200);}if(sp.title)A.title=sp.title;(sp.frames||[]).slice(seen).forEach(f=>{f=noSay(rcl(f,a),a);if(okFrame(f))A.frames.push({raw:tag(f,a)});});push(my);}catch(e){if(!A.frames.length&&!a.fw)throw e;}
           if(A.frames.length||a.fw)break;throw new Error('沒有任何一格');
         }catch(e){if(A!==a)return;log('MIX A','寫分鏡出錯（'+String(e.message||e).slice(0,40)+'）'+(tryN||A.frames.length||a.fw?'':'，重寫一次'));if(tryN||A.frames.length||a.fw){if(!A.frames.length&&!a.fw)try{GT.status('動畫沒畫成功','err');setTimeout(()=>{try{GT.status('');}catch(x){}},5000);}catch(x){}break;}}}
+      if(AR()&&a.fc){await sayDone(a);if(A!==a)return;}
       covAdd(a);A.done=true;V15.drawDoneT=Date.now();if(AR())nxStart(a);if(a.h)try{a.h.end({ok:a.frames.length>0||AR()&&a.said.length>0,n:Math.max(a.frames.length,AR()?a.said.length:0),text:a.said.join(' ')+(a.askSaid?' '+a.askSaid:''),ask:a.askSaid||'',wait:!!a.wait,hangup:!!a.hang});}catch(e){}log('MIX A','寫完 '+((T()-A.t0)/1000).toFixed(1)+' 秒（'+A.frames.length+' 格）');try{GT.status('');}catch(e){}
     }finally{V15.busy--;void id;if(a&&a.h&&!a.done)try{a.h.end({ok:false,n:a.frames.length,text:a.said.join(' ')});}catch(e){}}}
   /* 畫板被清掉（回到首頁問候）時把分鏡畫面收起來 */
