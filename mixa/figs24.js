@@ -23,3 +23,34 @@
     return sv; };
   ks.forEach(k => { if (!R[k]) R[k] = f; if (SB.pname) SB.pname(k, ['solute', 'solvent', 'substance', 'formula', 'solid', 'salt', 'state', 'saturated', 'label', 'note']); });
 })();
+
+/* 熱對流（12/26）：燒水（預設）或房間裡的冷氣、暖爐。熱的變輕往上、冷的變重往下，小點沿著一圈慢慢轉。
+   給了 h、A、ΔT 這些數字才是算題，照原本的式子；以前沒給數字也只有一行 H = hAΔT */
+(function () {
+  const G = window.__GEN; if (!G || !window.SB) return; const R = SB.R, { el, txt } = G, SUB = '#6b6b75', HOT = '#d9553f', COLD = '#2f6fd6', f0 = R.convection;
+  const mix = t => { const a = [47, 111, 214], b = [217, 85, 63]; return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',')})`; };
+  const f = async p => {
+    p = p || {}; if (['H', 'h', 'A', 'dT', 'deltaT', 'dt', 'P', 'Q', 'q', 'area'].some(k => p[k] != null) && f0) return f0(p);
+    const s = [p.place, p.where, p.source, p.device, p.scene, p.type, p.mode, p.title, p.label, SB._spec && SB._spec.title /* 這堂課在講冷氣，就畫冷氣 */].filter(v => typeof v === 'string').join(' '), ac = /冷氣|空調|air.?con|\bac\b|cool/i.test(s), room = ac || /房|室|暖|room|heater|radiator|indoor/i.test(s);
+    const w = 460, h = 320, sv = el('svg', {}), id = 'cv' + Math.random().toString(36).slice(2, 8), x0 = 74, x1 = w - 74, y0 = room ? 62 : 104, y1 = h - 58;
+    if (room) { el('rect', { x: 0, y: 0, width: w, height: h, rx: 14, fill: '#f7f9fc', stroke: '#8a94a6', 'stroke-width': 2.2, 'data-k': 'cv:box' }, sv); const g = el('g', { 'data-k': 'cv:src' }, sv);
+      if (ac) { el('rect', { x: 16, y: 18, width: 118, height: 34, rx: 8, fill: '#ffffff', stroke: '#8a94a6', 'stroke-width': 2 }, g); el('path', { d: 'M28,43 H122', stroke: COLD, 'stroke-width': 3, 'stroke-linecap': 'round' }, g); }
+      else { el('rect', { x: 16, y: h - 66, width: 96, height: 54, rx: 7, fill: '#ffffff', stroke: '#8a94a6', 'stroke-width': 2 }, g); [32, 48, 64, 80, 96].forEach(x => el('path', { d: `M${x},${h - 56} V${h - 22}`, stroke: HOT, 'stroke-width': 4, 'stroke-linecap': 'round' }, g)); } }
+    else { el('path', { d: `M3,62 H${w - 3} V${h - 26} Q${w - 3},${h - 3} ${w - 26},${h - 3} H26 Q3,${h - 3} 3,${h - 26} Z`, fill: '#e8f3fd', 'data-k': 'cv:water' }, sv);
+      el('path', { d: `M-8,8 Q2,10 2,22 V${h - 26} Q2,${h - 2} 26,${h - 2} H${w - 26} Q${w - 2},${h - 2} ${w - 2},${h - 26} V22 Q${w - 2},10 ${w + 8},8`, fill: 'none', stroke: '#8a94a6', 'stroke-width': 2.4, 'stroke-linecap': 'round', 'data-k': 'cv:cup' }, sv);
+      const g = el('g', { 'data-k': 'cv:src' }, sv); [44, 74, 104].forEach((x, i) => { const F = el('path', { d: `M${x},${h + 46} q-17,-4 -13,-20 q3,-9 11,-18 q3,9 9,14 q9,9 5,18 q-3,6 -12,6 Z`, fill: i === 1 ? '#f0a02e' : '#e8743b' }, g); el('animateTransform', { attributeName: 'transform', type: 'translate', values: '0,0;0,-3;0,0', dur: (.7 + i * .13) + 's', repeatCount: 'indefinite' }, F); }); }
+    /* 一圈：熱的在左邊往上（冷氣相反：左邊往下） */
+    const r = 34, up = !ac, loop = up ? `M${x0},${y1 - r} V${y0 + r} Q${x0},${y0} ${x0 + r},${y0} H${x1 - r} Q${x1},${y0} ${x1},${y0 + r} V${y1 - r} Q${x1},${y1} ${x1 - r},${y1} H${x0 + r} Q${x0},${y1} ${x0},${y1 - r} Z` : `M${x0},${y0 + r} V${y1 - r} Q${x0},${y1} ${x0 + r},${y1} H${x1 - r} Q${x1},${y1} ${x1},${y1 - r} V${y0 + r} Q${x1},${y0} ${x1 - r},${y0} H${x0 + r} Q${x0},${y0} ${x0},${y0 + r} Z`;
+    const gd = el('linearGradient', { id, x1: 0, x2: 1, y1: 0, y2: 0 }, el('defs', {}, sv)); [[0, up ? HOT : COLD], [1, up ? COLD : HOT]].forEach(([o, c]) => el('stop', { offset: o, 'stop-color': c }, gd));
+    el('path', { d: loop, fill: 'none', stroke: `url(#${id})`, 'stroke-width': 3, 'stroke-opacity': .38, 'stroke-linejoin': 'round', 'data-k': 'cv:loop' }, sv);
+    const arrow = (x, y, dir, c, k) => el('path', { d: dir > 0 ? `M${x - 10},${y + 7} L${x},${y - 7} L${x + 10},${y + 7}` : `M${x - 10},${y - 7} L${x},${y + 7} L${x + 10},${y - 7}`, fill: 'none', stroke: c, 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-k': k }, sv);
+    const ym = (y0 + y1) / 2; arrow(x0, ym, up ? 1 : -1, up ? HOT : COLD, 'cv:a0'); arrow(x1, ym, up ? -1 : 1, up ? COLD : HOT, 'cv:a1');
+    const n = 14, D = 9, dots = el('g', { 'data-k': 'cv:dots', 'data-own': 1 }, sv), a = y1 - y0 - 2 * r, b = x1 - x0 - 2 * r, q = r * 1.62, L = 2 * a + 2 * b + 4 * q;
+    const at = d => { d = (d % L + L) % L; const seg = [[a, t => [x0, up ? y1 - r - t : y0 + r + t]], [q, t => { const z = t / q, y = up ? y0 : y1, s9 = up ? 1 : -1; return [x0 + r * z * z, y + s9 * r * (1 - z) ** 2]; }], [b, t => [x0 + r + t, up ? y0 : y1]], [q, t => { const z = t / q, y = up ? y0 : y1, s9 = up ? 1 : -1; return [x1 - r * (1 - z) ** 2, y + s9 * r * z * z]; }], [a, t => [x1, up ? y0 + r + t : y1 - r - t]], [q, t => { const z = t / q, y = up ? y1 : y0, s9 = up ? -1 : 1; return [x1 - r * z * z, y + s9 * r * (1 - z) ** 2]; }], [b, t => [x1 - r - t, up ? y1 : y0]], [q, t => { const z = t / q, y = up ? y1 : y0, s9 = up ? -1 : 1; return [x0 + r * (1 - z) ** 2, y + s9 * r * z * z]; }]]; for (const [len, g] of seg) { if (d <= len) return g(d); d -= len; } return [x0, up ? y1 - r : y0 + r]; };
+    const K = 40; for (let i = 0; i < n; i++) { const P = Array.from({ length: K + 1 }, (_, j) => at((i / n + j / K) * L)), heat = P.map(v => { const z = (v[0] - x0) / (x1 - x0); return mix(up ? 1 - z : z); }), c = el('circle', { cx: P[0][0].toFixed(1), cy: P[0][1].toFixed(1), r: 6.5, fill: heat[0] }, dots); [['cx', P.map(v => v[0].toFixed(1))], ['cy', P.map(v => v[1].toFixed(1))], ['fill', heat]].forEach(([m, V]) => el('animate', { attributeName: m, values: V.join(';'), dur: D + 's', repeatCount: 'indefinite' }, c)); }
+    const tl = (x, y, t, u, c, an, k) => { const g = el('g', { 'data-k': k }, sv); txt(g, t, x, y, { anchor: an, size: 22, weight: 700, fill: c }); txt(g, u, x, y + 27, { anchor: an, size: 19, fill: SUB }); };
+    const hot = ['熱的變輕', '往上升'], cold = ['冷的變重', '往下沉']; tl(x0 + 22, ym - 6, ...(up ? hot : cold), up ? HOT : COLD, 'start', 'cv:t0'); tl(x1 - 22, ym - 6, ...(up ? cold : hot), up ? COLD : HOT, 'end', 'cv:t1');
+    if (room) txt(sv, ac ? '冷氣' : '暖爐', ac ? 146 : 122, ac ? 43 : h - 30, { anchor: 'start', size: 20, weight: 600, k: 'cv:n' }); else txt(sv, '加熱', 126, h + 36, { anchor: 'start', size: 20, weight: 600, k: 'cv:n' });
+    return sv; };
+  ['convection', 'heat_convection', 'convection_cell', 'convection_current', 'thermal_convection'].forEach(k => { R[k] = f; if (SB.pname) SB.pname(k, ['place', 'where', 'source', 'device', 'scene', 'type', 'mode', 'title', 'label', 'note', 'H', 'h', 'A', 'dT', 'deltaT', 'dt', 'P', 'Q', 'q', 'area']); });
+})();
