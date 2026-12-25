@@ -29,10 +29,10 @@
 
   /* ── 彈簧：一組真正的彈簧曲線給 CSS（linear() 取樣），讓所有過場都有自然的回彈 ── */
   const springCurve = (k, c, n = 48) => { let x = 0, v = 0; const dt = 1 / 120, pts = []; let t = 0, last = 0;
-    for (; t < 2.5; t += dt) { v += (k * (1 - x) - c * v) * dt; x += v * dt; pts.push([t, x]); if (Math.abs(1 - x) < 0.001 && Math.abs(v) < 0.01) { last = t; break; } }
+    for (; t < 2.5; t += dt) { v += (k * (1 - x) - c * v) * dt; x += v * dt; pts.push([t, x]); if (Math.abs(1 - x) < 0.002 && Math.abs(v) < 0.04) { last = t; break; } }
     last = last || t; const out = []; for (let j = 0; j <= n; j++) { const tt = (last * j) / n; const p = pts.find((q) => q[0] >= tt) || pts.at(-1); out.push(j === n ? 1 : +p[1].toFixed(4)); } return { e: `linear(${out.join(",")})`, d: last }; };
-  let SP = { e: "cubic-bezier(.2,.9,.25,1.12)", d: 0.55 }, SPS = { e: "cubic-bezier(.25,.9,.3,1)", d: 0.5 };
-  try { if (CSS.supports("transition-timing-function", "linear(0, 1)")) { SP = springCurve(210, 21); SPS = springCurve(170, 26); root.style.setProperty("--nqSp", SP.e); root.style.setProperty("--nqSpS", SPS.e); root.style.setProperty("--nqSpD", SP.d.toFixed(2) + "s"); } } catch (e) {}
+  let SP = { e: "cubic-bezier(.28,.4,.1,1)", d: 0.55 }, SPS = { e: "cubic-bezier(.28,.4,.1,1)", d: 0.5 };
+  try { if (CSS.supports("transition-timing-function", "linear(0, 1)")) { SP = SPS = springCurve(224, 30);   /* 和 app/spring.py 同一條，不衝過頭 */ root.style.setProperty("--nqSp", SP.e); root.style.setProperty("--nqSpS", SPS.e); root.style.setProperty("--nqSpD", SP.d.toFixed(2) + "s"); } } catch (e) {}
   const anim = (el, kf, o = {}) => RM || !el.animate ? null : el.animate(kf, { duration: (o.spring === "soft" ? SPS.d : SP.d) * 1000 * (o.k || 1), easing: o.spring === "soft" ? SPS.e : SP.e, ...o.opt });
 
   /* ── 題目 ── */
@@ -333,7 +333,7 @@
       ["find", "搜尋", I('<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>'), () => window.__nqFind?.()],
       ["snip", "框選截圖", I('<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><circle cx="12" cy="12" r="3"/>'), () => window.__nqSnip?.()],
       ["side", "講義並排", I('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M12 4.5v15M6.5 9h3M6.5 12h3M14.5 9h3.5"/>'), () => window.__nqSide?.()]].filter((x) => !["anim", "exam", "quiet", "side", "ai", "pages", "mode"].includes(x[0]));
-    const EASE_OUT = "cubic-bezier(.2,.9,.22,1)", EASE_IN = "cubic-bezier(.5,0,.75,.2)";
+    const EASE_OUT = "cubic-bezier(.28,.4,.1,1)", EASE_IN = "cubic-bezier(.28,.4,.1,1)";
     const geom = () => { const r = aiBtn.getBoundingClientRect(); return { r, cx: r.left + r.width / 2, cy: r.top + r.height / 2, rad: r.width / 2 }; };
     /* 蓄力圈：按住時沿著球繞一圈，滿了就展開；中途放開或移動就消失 */
     /* 按住：球慢慢往下壓（像按下去的按鈕），壓到底就展開；中途放開或移動就彈回 */
@@ -354,16 +354,16 @@
       if (RM) return;
       /* 一個連貫的動作：整張選單從球的位置長出來（內容跟著一起），帶一點點回彈；選項只是最後輕輕浮上來 */
       const bs = Math.max(0.12, r.width / Math.max(W, H));
-      anims.push(PN.animate([{ transform: `scale(${bs})`, opacity: 0 }, { opacity: 1, offset: 0.28 }, { transform: "none", opacity: 1 }], { duration: 460, easing: "cubic-bezier(.2,1.18,.32,1)" }));
+      anims.push(PN.animate([{ transform: `scale(${bs})`, opacity: 0 }, { opacity: 1, offset: 0.28 }, { transform: "none", opacity: 1 }], { duration: 460, easing: "cubic-bezier(.28,.4,.1,1)" }));
       [...PN.querySelectorAll(".it,.ask")].forEach((b2, k) => { const row = b2.classList.contains("ask") ? rows : Math.floor(k / cols);
-        anims.push(b2.animate([{ opacity: 0.15, transform: "translateY(8px) scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 280, delay: 20 + (rows - row) * 22, easing: "cubic-bezier(.2,.8,.25,1)", fill: "backwards" })); });
-      aiBtn.animate([{ transform: "scale(.86)" }, { transform: "scale(1.06)", offset: 0.45 }, { transform: "scale(1)" }], { duration: 420, easing: "cubic-bezier(.3,.8,.3,1)" }); };
+        anims.push(b2.animate([{ opacity: 0.15, transform: "translateY(8px) scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 280, delay: 20 + (rows - row) * 22, easing: "cubic-bezier(.28,.4,.1,1)", fill: "backwards" })); });
+      aiBtn.animate([{ transform: "scale(.86)" }, { transform: "scale(1.06)", offset: 0.45 }, { transform: "scale(1)" }], { duration: 420, easing: "cubic-bezier(.28,.4,.1,1)" }); };
     const hide = (then) => { if (!open) return; open = false; const P = PN; hot = null; aiBtn.classList.remove("rad"); RM2.classList.remove("on");
       const done = () => { if (!open && P && HO.contains(P)) HO.innerHTML = ""; };
       if (RM || !P) { done(); then?.(); return; } anims.forEach((x) => x.cancel()); anims = []; const { r } = geom(); const bs = r.width / Math.max(P.offsetWidth, P.offsetHeight);
 
       /* 收回：整張縮回球裡 */
-      const a = P.animate([{ transform: "none", opacity: 1 }, { opacity: 1, offset: 0.45 }, { transform: `scale(${bs})`, opacity: 0 }], { duration: 230, easing: "cubic-bezier(.4,0,.7,.2)", fill: "forwards" });
+      const a = P.animate([{ transform: "none", opacity: 1 }, { opacity: 1, offset: 0.45 }, { transform: `scale(${bs})`, opacity: 0 }], { duration: 230, easing: "cubic-bezier(.28,.4,.1,1)", fill: "forwards" });
       a.onfinish = () => done();
       clearTimeout(closing); closing = setTimeout(done, 480); if (then) setTimeout(then, 180); };
     const run = (k) => { const it = items().find((x) => x[0] === k); const b2 = PN?.querySelector(`[data-k="${k}"]`); b2?.classList.add("pr"); mark(k); setTimeout(() => hide(() => it && it[3]()), 80); };
@@ -371,7 +371,7 @@
     /* 選取色塊在選項之間滑動，不是一格一格跳 */
     const mark = (k) => { if (k === hot || !PN) return; hot = k; const b2 = k && PN.querySelector(`[data-k="${k}"]`); PN.querySelectorAll("[data-k]").forEach((x) => x.classList.toggle("hot", x === b2));
       if (!b2 || !b2.classList.contains("it")) { HL.style.opacity = 0; HL._p = null; } else { const first = HL.style.opacity !== "1"; HL.style.width = b2.offsetWidth + "px"; HL.style.height = b2.offsetHeight + "px"; const to = [b2.offsetLeft, b2.offsetTop], fr = HL._p; HL._p = to; HL.style.transform = `translate(${to[0]}px,${to[1]}px)`;
-        if (!first && fr && !RM) { const dx = to[0] - fr[0], dy = to[1] - fr[1]; const sx = 1 + Math.min(0.35, Math.abs(dx) / 260), sy = 1 + Math.min(0.35, Math.abs(dy) / 260); HL._a?.cancel(); HL._a = HL.animate([{ transform: `translate(${fr[0]}px,${fr[1]}px)` }, { transform: `translate(${fr[0] + dx * 0.55}px,${fr[1] + dy * 0.55}px) scale(${sx / Math.sqrt(sy)},${sy / Math.sqrt(sx)})`, offset: 0.4 }, { transform: `translate(${to[0] + dx * 0.04}px,${to[1] + dy * 0.04}px) scale(${1 / Math.sqrt(sx)},${1 / Math.sqrt(sy)})`, offset: 0.75 }, { transform: `translate(${to[0]}px,${to[1]}px)` }], { duration: 380, easing: "cubic-bezier(.3,.9,.4,1)" }); }
+        if (!first && fr && !RM) { const dx = to[0] - fr[0], dy = to[1] - fr[1]; const sx = 1 + Math.min(0.35, Math.abs(dx) / 260), sy = 1 + Math.min(0.35, Math.abs(dy) / 260); HL._a?.cancel(); HL._a = HL.animate([{ transform: `translate(${fr[0]}px,${fr[1]}px)` }, { transform: `translate(${fr[0] + dx * 0.55}px,${fr[1] + dy * 0.55}px) scale(${sx / Math.sqrt(sy)},${sy / Math.sqrt(sx)})`, offset: 0.4 }, { transform: `translate(${to[0] + dx * 0.04}px,${to[1] + dy * 0.04}px) scale(${1 / Math.sqrt(sx)},${1 / Math.sqrt(sy)})`, offset: 0.75 }, { transform: `translate(${to[0]}px,${to[1]}px)` }], { duration: 380, easing: "cubic-bezier(.28,.4,.1,1)" }); }
         else if (first && !RM) HL.animate([{ transform: `translate(${to[0]}px,${to[1]}px) scale(.6)`, opacity: 0 }, { transform: `translate(${to[0]}px,${to[1]}px) scale(1.06)`, opacity: 1, offset: 0.6 }, { transform: `translate(${to[0]}px,${to[1]}px)`, opacity: 1 }], { duration: 300, easing: "ease-out" }); HL.style.opacity = 1; }
       if (k) try { navigator.vibrate?.(6); } catch (e) {} };
     aiBtn.addEventListener("pointerdown", (e) => { if (open || 1) return; startP = { x: e.clientX, y: e.clientY, id: e.pointerId }; clearTimeout(hold); const ring = setTimeout(ringOn, 110); hold = setTimeout(() => { clearTimeout(ring); ringOff(); rmSup = true; show(); try { aiBtn.setPointerCapture(e.pointerId); } catch (e2) {} }, 380); aiBtn._ringT = ring; });
@@ -815,7 +815,7 @@ ${ans}`;
       g.animate([{ translate: "0 0", opacity: 1 }, { translate: `${dx * k}px ${dy * k}px`, opacity: 0 }], { duration: 175, easing: "ease-in-out", fill: "forwards" }).onfinish = () => g.remove(); setTimeout(() => g.remove(), 900);
       pill.style.animation = "none"; pill.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 175, delay: 60, easing: "ease-out", fill: "backwards" }); }
     else { const nav = q('nav[aria-label="工具列"]'); if (!nav) return; const r = nav.getBoundingClientRect(), dx = f.r.left + f.r.width / 2 - r.left - r.width / 2, dy = f.r.top + f.r.height / 2 - r.top - r.height / 2, k = Math.min(1, 14 / Math.max(1, Math.hypot(dx, dy))); nav.style.animation = "none";
-      nav.animate([{ opacity: 0, translate: `${dx * k}px ${dy * k}px` }, { opacity: 1, translate: "0 0" }], { duration: 175, easing: "cubic-bezier(.25,.1,.2,1)" }); } };   /* 筆記頁的 animate() 會把時間乘 1.6，175 就是 280 毫秒 */
+      nav.animate([{ opacity: 0, translate: `${dx * k}px ${dy * k}px` }, { opacity: 1, translate: "0 0" }], { duration: 175, easing: "cubic-bezier(.28,.4,.1,1)" }); } };   /* 筆記頁的 animate() 會把時間乘 1.6，175 就是 280 毫秒 */
   new MutationObserver(() => { if (tbFrom) requestAnimationFrame(tbMorph); }).observe(document.body, { childList: true, subtree: true });
 
   /* ── 自動適應：題目卡停在上方角落而會碰到工具列時，工具列自動精簡（收掉紙張、計算機、設定）；卡片或動畫面板擠到底部時，底部列和對話框自動變窄 ── */
@@ -1158,7 +1158,7 @@ ${ans}`;
   new MutationObserver((ms) => { for (const m of ms) { const g = m.target; if (!(g instanceof HTMLElement) || !/_grid_1m6kt/.test(g.className)) continue;
       for (const n of m.removedNodes) { const p0 = n instanceof HTMLElement && libPos.get(n); if (!p0 || RM) continue; const r = p0[2]; const c2 = n.cloneNode(true); c2.dataset.nqGhost = "1";
         Object.assign(c2.style, { position: "fixed", left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", margin: 0, pointerEvents: "none", zIndex: 60, animation: "none" }); document.body.appendChild(c2);
-        c2.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.85)" }], { duration: 260, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }).onfinish = () => c2.remove(); setTimeout(() => c2.remove(), 700); }
+        c2.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.85)" }], { duration: 260, easing: "cubic-bezier(.28,.4,.1,1)", fill: "forwards" }).onfinish = () => c2.remove(); setTimeout(() => c2.remove(), 700); }
       const gr = g.getBoundingClientRect(); let k = 0;
       for (const c2 of libCards(g)) { const p0 = libPos.get(c2); const r = c2.getBoundingClientRect(); const now = [r.left - gr.left, r.top - gr.top + g.scrollTop];
         if (p0 && !RM) { const dx = p0[0] - now[0], dy = p0[1] - now[1]; if (Math.abs(dx) > 1 || Math.abs(dy) > 1) c2.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: "none" }], { duration: SP.d * 1000, easing: SP.e, composite: "add" }); }
@@ -1239,7 +1239,7 @@ ${ans}`;
         n.animate(newChatFx ? [{ opacity: 0, transform: "translateX(40px)" }, { opacity: 1, transform: "none" }] : [{ opacity: 0, transform: "translateY(18px) scale(.97)" }, { opacity: 1, transform: "none" }], { duration: SP.d * 1000, easing: SP.e }); }
       for (const n of m.removedNodes) if (n instanceof HTMLElement && !n.dataset.nqGhost && /_thread_/.test(n.className) && threadRect && threadRect.height) { const r = threadRect, g = n.cloneNode(true); g.dataset.nqGhost = "1"; g.setAttribute("aria-hidden", "true");
         Object.assign(g.style, { position: "fixed", left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", margin: 0, zIndex: 18, pointerEvents: "none", transformOrigin: "50% 100%" }); document.body.appendChild(g);
-        g.animate(newChatFx ? [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateX(-60px) scale(.96)" }] : [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(18px) scale(.97)" }], { duration: 340, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" }).onfinish = () => g.remove(); setTimeout(() => g.remove(), 800); } } })
+        g.animate(newChatFx ? [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateX(-60px) scale(.96)" }] : [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(18px) scale(.97)" }], { duration: 340, easing: "cubic-bezier(.28,.4,.1,1)", fill: "forwards" }).onfinish = () => g.remove(); setTimeout(() => g.remove(), 800); } } })
     .observe(document.body, { childList: true, subtree: true });
 
   /* ── 新對話：舊對話存進歷史、滑走，換成乾淨的新對話頁（常用開頭＋最近的對話） ── */
@@ -1384,7 +1384,7 @@ ${ans}`;
     if (!open) {
       const kids = bbKids(el); el.dataset.nqc = "2";
       const A = [el.animate([{ width: a.width + "px", height: a.height + "px", borderRadius: rad }, { width: T + "px", height: T + "px", borderRadius: T / 2 + "px" }], { duration: D, easing: SP.e, fill: "forwards" })];
-      kids.slice().reverse().forEach((k, i) => A.push(k.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateX(-18px) scale(.7)" }], { duration: 240, delay: i * 28, easing: "cubic-bezier(.4,0,.9,.6)", fill: "forwards" })));
+      kids.slice().reverse().forEach((k, i) => A.push(k.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateX(-18px) scale(.7)" }], { duration: 240, delay: i * 28, easing: "cubic-bezier(.28,.4,.1,1)", fill: "forwards" })));
       el._bbA = A; A[0].onfinish = () => { if (el.dataset.nqc !== "2") return; el.dataset.nqc = "1"; bbStop(el); layout(); };
     } else {
       el.dataset.nqc = "3"; const b2 = el.getBoundingClientRect(); const kids = bbKids(el);
@@ -1518,8 +1518,8 @@ ${ans}`;
     Object.assign(c.style, { position: "fixed", left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", margin: "0", transform: "none", translate: "none", pointerEvents: "none", zIndex: "2147482000" });
     for (const x of [c, ...c.querySelectorAll("*")]) { x.style.setProperty("animation", "none", "important"); x.style.transition = "none"; }
     document.body.appendChild(c); const full = r.width >= innerWidth * 0.9 && r.height >= innerHeight * 0.9;
-    if (full) { c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: "ease-in", fill: "forwards" }).onfinish = () => c.remove(); const sh = c.querySelector(".glass"); sh && sh.animate([{ transform: "none" }, { transform: "translateY(24px) scale(.97)" }], { duration: 300, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }); }
-    else c.animate([{ opacity: 1, transform: "none", filter: "blur(0)" }, { opacity: 0, transform: "translateY(10px) scale(.88)", filter: "blur(6px)" }], { duration: 330, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }).onfinish = () => c.remove(); setTimeout(() => c.remove(), 1100); return c; };
+    if (full) { c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: "ease-in", fill: "forwards" }).onfinish = () => c.remove(); const sh = c.querySelector(".glass"); sh && sh.animate([{ transform: "none" }, { transform: "translateY(24px) scale(.97)" }], { duration: 300, easing: "cubic-bezier(.28,.4,.1,1)", fill: "forwards" }); }
+    else c.animate([{ opacity: 1, transform: "none", filter: "blur(0)" }, { opacity: 0, transform: "translateY(10px) scale(.88)", filter: "blur(6px)" }], { duration: 330, easing: "cubic-bezier(.28,.4,.1,1)", fill: "forwards" }).onfinish = () => c.remove(); setTimeout(() => c.remove(), 1100); return c; };
   const __pq = new Set(); let __pqT = 0; const __pqF = () => { __pqT = 0; const L = [...__pq]; __pq.clear(); for (const n of L) if (n.isConnected && panelLike(n)) animIn(n); }; /* run17：一次排版處理 */
   if (!RM) setTimeout(() => new MutationObserver((ms) => { for (const m of ms) { for (const n of m.addedNodes) if (n.nodeType === 1) { __pq.add(n); if (!__pqT) __pqT = requestAnimationFrame(__pqF); } for (const n of m.removedNodes) if (n.nodeType === 1 && seen.has(n) && !n.isConnected && !n.__nqOut) { /* __nqOut：已經在原地縮回去了，不要再放一份影子重播 */ const k = String(n.className); gone.set(k, performance.now());
       const gh = animOut(n); requestAnimationFrame(() => { const again = [...document.getElementsByClassName(n.classList[0] || "__none")].some((x) => !x.dataset.nqGhost && String(x.className) === k); if (again && gh) gh.remove(); }); } } if (ms.some((m) => [...m.addedNodes, ...m.removedNodes].some((x) => x.nodeType === 1 && !x.dataset?.nqGhost && (x.matches(VEILS) || x.querySelector(VEILS))))) underCheck(); }) /* 只有對話框、遮罩進出才量：以前捲動時頁碼文字、節點一換就強迫整頁排版（平板每次約 27 毫秒，一直掉格） */
@@ -1733,7 +1733,7 @@ ${ans}`;
     /* 合併後同一個 App 有兩個筆記庫：換模式就換筆記庫（筆記模式 library、出題模式 library-quiz） */
     if (was !== m) window.__hnqSwitchLib?.();
     const stamp = at || new Date().toISOString(); try { localStorage.setItem(MODE_KEY + ":at", stamp); } catch (e) {}
-    if (m === "quiz" && items.length) { card.hidden = false; show(); } else if (!card.hidden && !RM) { const an = card.animate([{ opacity: 1, transform: card.style.transform || "none" }, { opacity: 0, transform: (card.style.transform || "") + " scale(.92)" }], { duration: 260, easing: "cubic-bezier(.4,0,1,1)" }); an.onfinish = () => { if (MODE !== "quiz") card.hidden = true; }; } else card.hidden = true; setTimeout(layout, 300);
+    if (m === "quiz" && items.length) { card.hidden = false; show(); } else if (!card.hidden && !RM) { const an = card.animate([{ opacity: 1, transform: card.style.transform || "none" }, { opacity: 0, transform: (card.style.transform || "") + " scale(.92)" }], { duration: 260, easing: "cubic-bezier(.28,.4,.1,1)" }); an.onfinish = () => { if (MODE !== "quiz") card.hidden = true; }; } else card.hidden = true; setTimeout(layout, 300);
     if (save) dbInit().then((ok) => ok && dbDoc("nq-mode").set({ mode: m, at: stamp }).catch(() => {})); welcome.dataset.sig = ""; }
   /* 模式以最後一次設定為準：自己切換的，或 Claude 出新題時寫進資料庫的（nq-mode 的 at 比較新就跟著換） */
   async function pullMode() { if (!(await dbInit())) return; try { const sn = await dbDoc("nq-mode").get(); const d = sn.exists ? sn.data() : null; const m = d?.mode; if (m !== "quiz" && m !== "note") return;
@@ -2041,7 +2041,7 @@ ${ans}`;
     document.body.appendChild(wrap);
     /* 打開：從按下的按鈕位置長出來（沒有來源時從底部滑上來）；關閉：縮回原處 */
     let src = null, busy = null;
-    const EZ = "cubic-bezier(.2,1,.3,1)";
+    const EZ = "cubic-bezier(.28,.4,.1,1)";
     function openLook(from) { if (!wrap.firstChild) build(); paint(); src = from instanceof Element ? from : null; busy?.cancel?.();
       wrap.classList.add("on"); const sh = wrap.querySelector(".sh"); sh.scrollTop = 0;
       if (RM) { sh.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 }); return; }
@@ -2058,7 +2058,7 @@ ${ans}`;
         : [{ transform: "none", opacity: 1 }, { transform: "translateY(50%)", opacity: 0 }];
       wrap.animate([{ backgroundColor: "rgba(0,0,0,.28)" }, { backgroundColor: "rgba(0,0,0,0)" }], { duration: 300, easing: "ease-in", fill: "forwards" });
       [...sh.children].forEach((c) => c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: "forwards" }));
-      busy = sh.animate(kf, { duration: 380, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
+      busy = sh.animate(kf, { duration: 380, easing: "cubic-bezier(.28,.4,.1,1)", fill: "forwards" });
       busy.onfinish = () => { wrap.classList.remove("on"); wrap.getAnimations({ subtree: true }).forEach((a) => a.cancel()); busy = null; }; }
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && wrap.classList.contains("on")) closeLook(); });
     /* ══ 紋路與動態（12/10）：每種風格除了顏色，還有自己的紋路、背景動畫和換風格時的轉場。
@@ -2154,7 +2154,7 @@ html.nqfxui[data-nqsurf] :is(.glass,aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._s
 #nqFxTop .wv{left:0;width:calc(100% + 240px);height:100%;background:var(--fxT2);animation:nqFxSlide 14s linear infinite}
 #nqFxTop .wv.b{top:18px;opacity:.6;animation-duration:22s;animation-direction:reverse}
 
-#nqFxTop .scan{left:0;right:0;top:0;height:28vh;background:linear-gradient(transparent,rgba(160,210,255,.13) 50%,transparent);animation:nqFxScan 11s cubic-bezier(.45,0,.55,1) infinite}
+#nqFxTop .scan{left:0;right:0;top:0;height:28vh;background:linear-gradient(transparent,rgba(160,210,255,.13) 50%,transparent);animation:nqFxScan 11s cubic-bezier(.28,.4,.1,1) infinite}
 
 #nqFxTop .aur{left:-20vw;width:140vw;height:55vh;top:var(--y);background:linear-gradient(100deg,transparent 10%,var(--c) 35%,transparent 55%,var(--c2) 75%,transparent 92%);opacity:.32;border-radius:50%;animation:nqFxAur var(--d) ease-in-out var(--dl) infinite alternate}
 
@@ -2168,13 +2168,13 @@ html.nqfxui[data-nqsurf] :is(.glass,aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._s
 #nqLook .st .fxk{display:block;font-size:10.5px;line-height:1.2;opacity:.62;margin-top:1px;font-style:normal}
 ::view-transition-group(root){animation-duration:.6s}
 html[data-nqvt=wipe]::view-transition-old(root),html[data-nqvt=circle]::view-transition-old(root),html[data-nqvt=slash]::view-transition-old(root){animation:none}
-html[data-nqvt=wipe]::view-transition-new(root){animation:nqVtWipe .62s cubic-bezier(.65,0,.35,1) both}
+html[data-nqvt=wipe]::view-transition-new(root){animation:nqVtWipe .55s cubic-bezier(.28,.4,.1,1) both}
 
-html[data-nqvt=circle]::view-transition-new(root){animation:nqVtCirc .7s cubic-bezier(.4,0,.2,1) both}
+html[data-nqvt=circle]::view-transition-new(root){animation:nqVtCirc .55s cubic-bezier(.28,.4,.1,1) both}
 
-html[data-nqvt=slash]::view-transition-new(root){animation:nqVtSlash .65s cubic-bezier(.65,0,.35,1) both}
+html[data-nqvt=slash]::view-transition-new(root){animation:nqVtSlash .55s cubic-bezier(.28,.4,.1,1) both}
 
-html[data-nqvt=rise]::view-transition-new(root){animation:nqVtRise .6s cubic-bezier(.2,.9,.3,1) both}
+html[data-nqvt=rise]::view-transition-new(root){animation:nqVtRise .55s cubic-bezier(.28,.4,.1,1) both}
 html[data-nqvt=rise]::view-transition-old(root){animation:nqVtFadeOut .45s ease both}
 
 
@@ -2223,15 +2223,15 @@ html[data-nqvt=flash]::view-transition-old(root){animation:nqVtFadeOut .3s steps
     const icoCss = document.createElement("style"); icoCss.id = "nqIcoCss";
     icoCss.textContent = `
 html[data-nqico=draw] :is(button.ib,button.nqB) svg{stroke-width:1.55}
-html[data-nqico=draw] button._tool_f8zd9_13[aria-pressed=true] svg{transform:rotate(-8deg);transition:transform .35s cubic-bezier(.3,.7,.3,1)}
+html[data-nqico=draw] button._tool_f8zd9_13[aria-pressed=true] svg{transform:rotate(-8deg);transition:transform .55s cubic-bezier(.28,.4,.1,1)}
 html[data-nqico=warm] :is(button.ib,button.nqB) svg{stroke-width:2.05}
-html[data-nqico=warm] button._tool_f8zd9_13[aria-pressed=true] svg{transform:scale(1.1);transition:transform .4s ease}
+html[data-nqico=warm] button._tool_f8zd9_13[aria-pressed=true] svg{transform:scale(1.1);transition:transform .55s cubic-bezier(.28,.4,.1,1)}
 html[data-nqico=glow] button._tool_f8zd9_13[aria-pressed=true] svg,html[data-nqico=glow] button.ib[aria-pressed=true] svg{filter:drop-shadow(0 0 4px rgba(var(--nqAr),.85)) drop-shadow(0 0 1px rgba(var(--nqAr),.9))}
-html[data-nqico=spring] button._tool_f8zd9_13[aria-pressed=true] svg{transform:translateY(-1.5px);transition:transform .45s cubic-bezier(.3,1.6,.5,1)}`;
+html[data-nqico=spring] button._tool_f8zd9_13[aria-pressed=true] svg{transform:translateY(-1.5px);transition:transform .55s cubic-bezier(.28,.4,.1,1)}`;
     document.body.appendChild(icoCss);
     const icoGlow = () => `rgba(${(getComputedStyle(de).getPropertyValue("--nqAr") || "10,132,255").trim()},`;
     function icoDraw(sv, dl = 0) { [...sv.querySelectorAll("path,circle,rect,line,polyline,ellipse")].forEach((p, i) => { let L = 0; try { L = p.getTotalLength(); } catch (e) {} if (!L) return;
-      p.animate([{ strokeDasharray: L + " " + L, strokeDashoffset: L }, { strokeDasharray: L + " " + L, strokeDashoffset: 0 }], { duration: 440, delay: dl + i * 70, easing: "cubic-bezier(.3,.7,.3,1)", fill: "backwards" }); }); }
+      p.animate([{ strokeDasharray: L + " " + L, strokeDashoffset: L }, { strokeDasharray: L + " " + L, strokeDashoffset: 0 }], { duration: 440, delay: dl + i * 70, easing: "cubic-bezier(.28,.4,.1,1)", fill: "backwards" }); }); }
     function icoTap(sv, fam) {
       if (fam === "spring") sv.animate([{ transform: "scale(1)" }, { transform: "scale(.7)", offset: 0.3 }, { transform: "scale(1.14)", offset: 0.65 }, { transform: "scale(.97)", offset: 0.85 }, { transform: "scale(1)" }], { duration: 460, easing: "ease-out" });
       else if (fam === "draw") sv.animate([{ transform: "rotate(0)" }, { transform: "rotate(-16deg) translate(-1px,1px)", offset: 0.4 }, { transform: "rotate(5deg)", offset: 0.75 }, { transform: "rotate(0)" }], { duration: 400, easing: "ease-out", composite: "add" });
@@ -2240,8 +2240,8 @@ html[data-nqico=spring] button._tool_f8zd9_13[aria-pressed=true] svg{transform:t
     function icoSelect(sv, fam) {
       if (fam === "draw") icoDraw(sv, 60);
       else if (fam === "spring") sv.animate([{ transform: "translateY(0)" }, { transform: "translateY(-6px)", offset: 0.4 }, { transform: "translateY(1px)", offset: 0.75 }, { transform: "translateY(0)" }], { duration: 520, easing: "ease-out", composite: "add" });
-      else if (fam === "glow") { sv.animate([{ transform: "scale(1)" }, { transform: "scale(1.18)", offset: 0.4 }, { transform: "scale(1)" }], { duration: 460, easing: "cubic-bezier(.3,.7,.3,1)", composite: "add" }); }
-      else if (fam === "warm") sv.animate([{ transform: "rotate(-30deg) scale(.75)", opacity: 0.4 }, { transform: "none", opacity: 1 }], { duration: 520, easing: "cubic-bezier(.3,1.4,.5,1)", composite: "add" }); }
+      else if (fam === "glow") { sv.animate([{ transform: "scale(1)" }, { transform: "scale(1.18)", offset: 0.4 }, { transform: "scale(1)" }], { duration: 460, easing: "cubic-bezier(.28,.4,.1,1)", composite: "add" }); }
+      else if (fam === "warm") sv.animate([{ transform: "rotate(-30deg) scale(.75)", opacity: 0.4 }, { transform: "none", opacity: 1 }], { duration: 520, easing: "cubic-bezier(.28,.4,.1,1)", composite: "add" }); }
     const icoOk = () => { const f = de.dataset.nqico; return f && !de.classList.contains("nq-inking") ? f : ""; };
     document.addEventListener("pointerdown", (e) => { const fam = icoOk(); if (!fam || e.pointerType === "pen" && e.target?.tagName === "CANVAS") return; const b = e.target.closest?.("button"); if (!b) return;
       const sv = b.querySelector("svg"); if (!sv || sv.closest("#nqLook .pv")) return; try { icoTap(sv, fam); } catch (er) {} }, true);
@@ -2292,9 +2292,9 @@ html[data-nqico=spring] button._tool_f8zd9_13[aria-pressed=true] svg{transform:t
 :is(._veil_1m6kt_1,._veil_1v79y_1,._veil_1yi4o_1,._veil_2rnmq_1,._veil_r2n8g_1),.nq3 .veil,#nqPg .veil{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 #nqLook,#nqGest{background:transparent!important}
 html[data-nqvt]::view-transition-old(root){animation:none!important}
-html[data-nqvt=rise]::view-transition-new(root){animation:nqM2Rise .6s cubic-bezier(.2,.9,.3,1) both!important}
-html[data-nqvt=flash]::view-transition-new(root){animation:nqM2Circ .6s cubic-bezier(.4,0,.2,1) both!important}
-html[data-nqvt=fade]::view-transition-new(root){animation:nqM2Cur .6s cubic-bezier(.65,0,.35,1) both!important}
+html[data-nqvt=rise]::view-transition-new(root){animation:nqM2Rise .55s cubic-bezier(.28,.4,.1,1) both!important}
+html[data-nqvt=flash]::view-transition-new(root){animation:nqM2Circ .55s cubic-bezier(.28,.4,.1,1) both!important}
+html[data-nqvt=fade]::view-transition-new(root){animation:nqM2Cur .55s cubic-bezier(.28,.4,.1,1) both!important}
 
 
 
@@ -2323,7 +2323,7 @@ aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11),#nqLook .sh,.nq3 .sh{
         const c = typeof el.className === "string" ? el.className : ""; if (VEIL.test(c)) return false;
         return OV.test(c) || /^(dialog|menu|tooltip|alertdialog)$/.test(el.getAttribute("role") || "") || (/^nq/.test(el.id) && el.parentElement === document.body); };
       const visibleBox = (el) => { const cs = getComputedStyle(el); if (cs.display === "none" || cs.visibility === "hidden" || !/fixed|absolute/.test(cs.position)) return null; const r = el.getBoundingClientRect(); return r.width * r.height > 900 ? r : null; };
-      const grow = (el, out) => { if (calm()) return null; const k = [{ opacity: 0, scale: ".97" }, { opacity: 1, scale: "1" }], a = new Animation(new KeyframeEffect(el, out ? k.reverse() : k, { duration: 240, easing: "cubic-bezier(.25,.1,.2,1)", fill: out ? "forwards" : "none" }), document.timeline); a.play();
+      const grow = (el, out) => { if (calm()) return null; const k = [{ opacity: 0, scale: ".97" }, { opacity: 1, scale: "1" }], a = new Animation(new KeyframeEffect(el, out ? k.reverse() : k, { duration: 240, easing: "cubic-bezier(.28,.4,.1,1)", fill: out ? "forwards" : "none" }), document.timeline); a.play();
         el.__nqAnim = performance.now() + 260; kick(260); return a; };   /* 小提示這類不歸 app/fluid.js 管的：同一種淡入淡出 */
       const __gq = new Set(); let __gqT = 0; const __gqF = () => { __gqT = 0; const L = [...__gq]; __gq.clear(); for (const n of L) { if (!n.isConnected || n.__nqOut) continue; if (parentMoving(n)) continue; if (window.__ntFluid?.open(n)) continue;   /* 面板的進出（app/fluid.js） */
           if (n.getAnimations().some((a) => a.playState === "running")) continue; if (!visibleBox(n)) continue; grow(n, false); } }; /* run17 */
@@ -2626,9 +2626,9 @@ aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11),#nqLook .sh,.nq3 .sh{
       if (top + bh > vh() - 8) { top = R.y - 12 - bh; below = false; } if (top < 8) { top = Math.min(vh() - bh - 8, R.y + R.h - bh - 10); }
       const left = clamp(R.x + R.w / 2 - bw / 2, 8, Math.max(8, vw() - bw - 8)); Object.assign(BAR.style, { left: left + "px", top: top + "px" });
       BAR.style.setProperty("--ox", clamp(R.x + R.w / 2 - left, 0, bw) + "px"); BAR.style.setProperty("--oy", below ? "0" : "100%"); };
-    const growBar = () => { if (RM) return; BAR.animate([{ transform: "scale(.6)" }, { transform: "scale(1.03)", offset: 0.6 }, { transform: "none" }], { duration: 300, easing: "cubic-bezier(.2,1.1,.3,1)" }); };
+    const growBar = () => { if (RM) return; BAR.animate([{ transform: "scale(.6)" }, { transform: "scale(1.03)", offset: 0.6 }, { transform: "none" }], { duration: 300, easing: "cubic-bezier(.28,.4,.1,1)" }); };
     const open = () => { if (on) return; if (!window.__hnqEditor?.()) { toast("這裡不能截圖"); return; } try { window.__nqRadial?.(false); } catch (e) {} on = true; R = null; busy = false; BAR.classList.remove("asking"); INP.value = ""; ((b) => OV.style.setProperty("--tb", (b && b.width > b.height && b.top < 200 ? b.bottom + 12 : 0) + "px"))(document.querySelector('nav[aria-label="工具列"]')?.getBoundingClientRect()), OV.classList.add("on"); OV.classList.remove("has", "drag"); paint();
-      if (!RM) OV.querySelector(".tip").animate([{ transform: "translate(0,-14px) scale(.9)" }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,1.1,.3,1)" }); };
+      if (!RM) OV.querySelector(".tip").animate([{ transform: "translate(0,-14px) scale(.9)" }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.28,.4,.1,1)" }); };
     const close = () => { if (!on) return; on = false; op = null; R = null; OV.classList.remove("on", "has", "drag"); BAR.classList.remove("asking"); try { INP.blur(); } catch (e) {} };
     window.__nqSnip = (v) => (v === false ? close() : on ? close() : open()); window.__nqSnipOpen = () => on;
 
@@ -2660,7 +2660,7 @@ aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11),#nqLook .sh,.nq3 .sh{
     const blobOf = (c, type = "image/png", q) => new Promise((res) => c.toBlob(res, type, q));
     const fname = () => { let t = "手寫筆記"; try { const L3 = window.__hnqLib?.()?.get?.(); const nb = L3?.index?.notebooks?.find((n) => n.id === L3.currentId); if (nb?.title) t = nb.title; } catch (e) {} const d = new Date(), p2 = (n) => String(n).padStart(2, "0");
       return `${t.replace(/[/\\:*?"<>|]/g, "_").slice(0, 40)}-截圖-${d.getMonth() + 1}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}.png`; };
-    const pulse = () => { if (RM) return; SEL.animate([{ transform: "none" }, { transform: "scale(.97)", offset: 0.35 }, { transform: "none" }], { duration: 260, easing: "cubic-bezier(.3,.8,.3,1)" }); try { navigator.vibrate?.(10); } catch (e) {} };
+    const pulse = () => { if (RM) return; SEL.animate([{ transform: "none" }, { transform: "scale(.97)", offset: 0.35 }, { transform: "none" }], { duration: 260, easing: "cubic-bezier(.28,.4,.1,1)" }); try { navigator.vibrate?.(10); } catch (e) {} };
     const act = async (a) => { if (!R || busy) return; const r = { ...R };
       if (a === "ask") { BAR.classList.add("asking"); placeBar(); setTimeout(() => { try { INP.focus({ preventScroll: true }); } catch (e) {} }, 60); return; }
       if (a === "back") { BAR.classList.remove("asking"); placeBar(); return; }

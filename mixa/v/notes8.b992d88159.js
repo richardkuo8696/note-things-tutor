@@ -148,7 +148,7 @@ window.LINE_PAGE="notes";
   }
   const LIN = window.CSS && CSS.supports('transition-timing-function', 'linear(0,1)');
   /* 把 f(p) 沿著彈簧走的樣子變成 CSS 的 linear() 曲線 */
-  function curve(S, f, g) { const a = f(S.at(0)), b = f(g), n = Math.ceil(S.T / 24); if (!LIN || Math.abs(b - a) < 1e-4) return 'cubic-bezier(.2,.7,.2,1)'; let s = '0'; for (let i = 1; i < n; i++) s += ',' + ((f(S.at(S.T / 1000 * i / n)) - a) / (b - a)).toFixed(4); return `linear(${s},1)`; }
+  function curve(S, f, g) { const a = f(S.at(0)), b = f(g), n = Math.ceil(S.T / 24); if (!LIN || Math.abs(b - a) < 1e-4) return 'cubic-bezier(.28,.4,.1,1)'; let s = '0'; for (let i = 1; i < n; i++) s += ',' + ((f(S.at(S.T / 1000 * i / n)) - a) / (b - a)).toFixed(4); return `linear(${s},1)`; }
   const from = new WeakMap(), mine = new WeakSet(), live = new Map(); let last = null;
   /* 筆記頁把 animate() 包了好幾層（會放慢），這裡直接用原生的 */
   const play = (e, k, o) => { try { const a = new Animation(new KeyframeEffect(e, k, o), D.timeline); a.play(); return a; } catch (x) { return null; } };
@@ -329,7 +329,7 @@ window.LINE_PAGE="notes";
   html.gd.gdK body.ui2[data-theme]{--ink:#f3f0ea;--pane:#18181a;--line:rgba(255,248,232,.13);--accent:#dcc08a;--on-accent:#1d170b;--mut:#a8a298;${bg('goldnight')}}
   html.gd body.ui2 #cvPanel .cvi:is(:hover,.on){background:var(--gdF)!important}
   /* 做成影片的進度小卡、上課紀錄和播放器（mixa/lessons.js 自己帶灰底黑鍵） */
-  html.gd body .mxCard.mxCard{bottom:min(calc(100dvh - var(--lnLY,100dvh) + 58px),46dvh);padding:20px;border:0;border-radius:28px;background:var(--gdPan);-webkit-backdrop-filter:var(--gdPanB)!important;backdrop-filter:var(--gdPanB)!important;color:var(--gdInk);box-shadow:var(--gdPanS);font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif;font-size:15px;animation:gdCard .42s cubic-bezier(.2,.9,.25,1) both}@keyframes gdCard{from{opacity:0;translate:0 14px;scale:.97}}
+  html.gd body .mxCard.mxCard{bottom:min(calc(100dvh - var(--lnLY,100dvh) + 58px),46dvh);padding:20px;border:0;border-radius:28px;background:var(--gdPan);-webkit-backdrop-filter:var(--gdPanB)!important;backdrop-filter:var(--gdPanB)!important;color:var(--gdInk);box-shadow:var(--gdPanS);font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif;font-size:15px;animation:gdCard .55s cubic-bezier(.28,.4,.1,1) both}@keyframes gdCard{from{opacity:0;translate:0 14px;scale:.97}}
   html.gd body .mxCard b{font-size:17px;font-weight:600}html.gd body .mxCard p{opacity:.76;margin-bottom:14px}
   html.gd body .mxBtn.mxBtn{min-height:46px;padding:0 20px;border:0;border-radius:23px;background:var(--gdP);color:var(--gdInk);box-shadow:var(--gdPs);transition:scale .16s}html.gd body .mxBtn.mxBtn:active{scale:.96}html.gd body .mxBtn.mxBtn.pri{background:var(--gdM);color:var(--gdOn);box-shadow:var(--gdMs)}
   html.gd body .mxBar{background:var(--gdF);box-shadow:inset 0 0 0 1px var(--gdFl)}html.gd body .mxBar i{background:var(--gdLn);border-radius:3px}
@@ -347,7 +347,7 @@ window.LINE_PAGE="notes";
   @media(prefers-reduced-motion:reduce){html.gd body .mxCard.mxCard{animation:none}}
   /* 登入頁：原本是半透明白蓋在首頁上（後面的字透出來像沒載入好），而且深淺只看系統不看 App 的外觀 */
   html.gd #ntGate#ntGate{${bg('gold')};color:var(--gdInk);font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif}html.gd.gdK #ntGate#ntGate{${bg('goldnight')}}
-  html.gd #ntGate#ntGate .bx{width:min(400px,calc(100vw - 32px));box-sizing:border-box;padding:40px 32px 28px;border:0;border-radius:32px;background:var(--gdPanO);box-shadow:var(--gdPanS);animation:gdGate .5s cubic-bezier(.2,.9,.25,1) both}@keyframes gdGate{from{opacity:0;translate:0 16px;scale:.97}}
+  html.gd #ntGate#ntGate .bx{width:min(400px,calc(100vw - 32px));box-sizing:border-box;padding:40px 32px 28px;border:0;border-radius:32px;background:var(--gdPanO);box-shadow:var(--gdPanS);animation:gdGate .55s cubic-bezier(.28,.4,.1,1) both}@keyframes gdGate{from{opacity:0;translate:0 16px;scale:.97}}
   html.gd #ntGate#ntGate .ntLogo{width:92px;height:92px;margin-bottom:20px;color:var(--gdInk)}html.gd #ntGate#ntGate .ntLs{fill:var(--gdLn)}
   html.gd #ntGate#ntGate h2{font-size:28px;font-weight:600;letter-spacing:.01em;margin-bottom:8px}html.gd #ntGate#ntGate .sub{font-size:15px;color:inherit;opacity:.74;margin-bottom:24px}
   html.gd #ntGate#ntGate .alt{color:inherit;opacity:.8;font-size:15px;min-height:44px;padding:0 16px;margin-top:8px;text-decoration:none}html.gd #ntGate#ntGate:has(form.on) .alt{display:none}html.gd #ntGate#ntGate .gbtn:empty{display:none}
@@ -419,7 +419,7 @@ window.LINE_PAGE="notes";
   /* 設定的開關：每種外觀都是同一種滑動開關（原本只有白金有，其他外觀的「進階」還會把字擠成一直排） */
   html.gd{--gdSw:#1c1a16}html.gd.gdK{--gdSw:#c9a865}
   html body.ui2.ui2 #settings input[type=checkbox]{-webkit-appearance:none!important;appearance:none!important;flex:none!important;box-sizing:border-box;position:relative;width:46px!important;height:28px!important;min-height:0!important;margin:0!important;border:0!important;border-radius:14px!important;background:var(--gdF,color-mix(in srgb,var(--ink) 12%,transparent))!important;box-shadow:inset 0 0 0 1px var(--gdFl,color-mix(in srgb,var(--ink) 16%,transparent))!important;cursor:pointer;transition:background-color .25s!important}
-  html body.ui2.ui2 #settings input[type=checkbox]::before{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(20,16,8,.28);transition:translate .28s cubic-bezier(.3,1.3,.5,1)}
+  html body.ui2.ui2 #settings input[type=checkbox]::before{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(20,16,8,.28);transition:translate .55s cubic-bezier(.28,.4,.1,1)}
   html body.ui2.ui2 #settings input[type=checkbox]:checked{background:var(--gdSw,var(--u2acc,var(--ink)))!important;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.18)!important}html body.ui2.ui2 #settings input[type=checkbox]:checked::before{translate:18px 0}
   html body.ui2.ui2 #settings input[type=radio]{accent-color:var(--gdLn,var(--u2acc,var(--ink)))!important;width:20px!important;height:20px!important}html body.ui2.ui2 #settings input:is([type=checkbox],[type=radio]):focus-visible{outline:2px solid var(--gdLn,var(--u2acc,var(--ink)));outline-offset:2px}
   /* 家教模式 */
