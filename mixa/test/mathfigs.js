@@ -358,6 +358,24 @@ const Q = [
   /* 12/25：路徑、現在走到哪一段、上下限 */
   ['vector_field', { F: ['-y', 'x'], path: { square: [[0, 0], [1, 0], [1, 1], [0, 1]], label: 'C（逆時針）' } }, ['下邊', '右邊', '上邊', '左邊', 'C（逆時針）'], ['旋度', '現在']], ['vector_field', { F: ['-y', 'x'], path: { pts: [[0, 0], [2, 0], [2, 3]], names: ['第一段', '第二段'], on: '第二段' } }, ['第一段', '現在走：第二段']], ['vector_field', { F: ['1', 'x'], path: { r: ['t', 't^2'], t: [0, 1], label: '拋物線' } }, ['拋物線']], ['vector_field', { F: ['-y', 'x'] }, ['旋度']],
   ['text', { src: ['下邊：∫_0^1 0 dx', '0 + 1 + 1 + 0 = 2'] }, ['下邊', '0 + 1 + 1 + 0 = 2'], ['_', '•']], ['text', { src: ['Σ_(i=1)^n a_i，lim_(x→0) f(x)，∮_C F·dr'] }, ['i=1', 'x→0'], ['_', '^']],
+  /* 12/25 晚：老師寫了、圖默默丟掉的欄位 */
+  ['map', { region: '台灣', highlight: ['台北', '高雄'] }, ['台北', '高雄']],
+  ['map', { region: '台灣', rivers: true }, ['濁水溪', '淡水河']],
+  ['venn', { sets: [{ label: '數學', v: 20 }, { label: '物理', v: 15 }], both: 8 }, ['27', '12']],
+  ['rref', { matrix: [[1, 1, 3], [1, -1, 1]], aug: true, upto: 1 }, ['R₂ − R₁'], ['唯一解']],
+  ['incline', { angle: 30, m: 2, mu: .2, F: 20 }, ['推力 F ＝ 20 N', '3.4 m/s²']],
+  ['incline', { angle: 30, m: 2, mu: .4, F: 8 }, ['不會動', '1.8 N']],
+  ['galvanic', { anode: 'Zn', cathode: 'Cu', c1: .1, c2: 1, T: 350 }, ['1.135 V']],
+  ['layers', { style: 'ring', items: ['地核', '地函', '地殼'], arrow: 'down', arrowLabel: '越往內越熱' }, ['越往內越熱']],
+  ['energycons', { heights: [10, 4, 7], m: 2 }, ['196 J']],
+  ['perpendicular_bisector', { A: [0, 0], B: [6, 8] }, ['10 ÷ 2 = 5']],
+  ['vector_field', { F: ['-y', 'x'], paths: [{ square: { at: [0, 0], size: 1 }, label: '左格' }, { square: { at: [1, 0], size: 1 }, label: '右格' }], on: '共用邊' }, ['左格', '右格']],
+  ['vector_field', { F: ['-y', 'x'], paths: [{ circle: { r: 1 }, label: '逆時針' }, { circle: { r: 1 }, label: '順時針' }], eqs: ['∮_C F·dr = 2π'] }, ['逆時針', '順時針', '2π']],
+  ['geo', { pts: { A: [0, 0], B: [4, 0], C: [0, 3] }, polygon: 'ABC', segs: [{ of: 'AB', label: '四' }] }, ['A', 'B', 'C', '四']],
+  /* 數字大得離譜：以前會卡 6～40 秒 */
+  ['snell', { n1: 20000, n2: 19500, angle: 30 }, ['20000']],
+  ['topographic_map', { peaks: [{ h: 1e7 }] }, ['A', 'B']],
+  ['gears', { teeth: [12, 240000] }, ['240000']],
 ];
 (async () => {
   const b = await chromium.launch(), bad = [];

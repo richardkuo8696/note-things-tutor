@@ -135,12 +135,14 @@
     const w = await loadWorld(), sv = el('svg', {}), small = ph(), PW = small ? Math.min(600, AW() + 20) : 860, PH = small ? 470 : 500, miss = [];
     /* 亮的國家：highlight（字串或 {name,color,label}）＋ groups/areas（[{label,color,names:[…]}]，有圖例） */
     const HL = new Map(), legend = [];
-    arr(p.highlight || p.countries).forEach((h, i) => { const o = typeof h === 'string' ? { name: h } : (h || {}); const f = findC(w, o.name || o.country); if (!f) { if (nm(o.name)) miss.push(nm(o.name)); return; } HL.set(f, { c: o.color || '#f3c9ad', lab: o.label === false ? null : nm(o.label) || (CN[low(o.name)] && nm(o.name)) || zhOf(f) }); });
+    const HP = [];   /* highlight 寫的是城市（台北、高雄）：標成一個亮的點，以前什麼都沒畫 */
+    arr(p.highlight || p.countries).forEach((h, i) => { const o = typeof h === 'string' ? { name: h } : (h || {}); const f = findC(w, o.name || o.country); if (!f) { const q = placeOf(o); if (q._ll) HP.push({ ...o, color: o.color || '#e0662b' }); else if (nm(o.name)) miss.push(nm(o.name)); return; } HL.set(f, { c: o.color || '#f3c9ad', lab: o.label === false ? null : nm(o.label) || (CN[low(o.name)] && nm(o.name)) || zhOf(f) }); });
     arr(p.groups || p.areas || p.regions).forEach((g, i) => { if (!g) return; const c = g.color || ['#f4a974', '#7fb0e8', '#86cf98', '#c4a3e8', '#f08e86', '#e8c95a'][i % 6]; let any = 0;
       arr(g.names || g.countries || g.items).forEach(n => { const f = findC(w, n); if (!f) { miss.push(nm(n)); return; } any = 1; HL.set(f, { c, lab: g.showNames === false ? null : zhOf(f) }); }); if (any || g.label) legend.push([nm(g.label || g.name || ''), c]); });
     const feats = []; arr(p.features || p.terrain && Array.isArray(p.terrain) && p.terrain || p.landforms).forEach(n => { const f = lookF(typeof n === 'string' ? n : n && n.name); if (f) feats.push(Object.assign({ lab: typeof n === 'object' && n.label || f.zh }, f)); else if (n) miss.push(nm(typeof n === 'string' ? n : n.name)); });
     /* 河流寫在 places 裡（「濁水溪」「淡水河」）：以前找不到就什麼都沒畫 → 改畫成河 */
     { const isR = x => { const t = nm(x && typeof x === 'object' ? x.name || x.label || '' : x); return !!(RIV[t] || RIVAL[low(t)]); }, PK = ['places', 'cities', 'points', 'markers'].find(k => Array.isArray(p[k])); if (PK && p[PK].some(isR)) p = { ...p, rivers: [...arr(p.rivers || p.river), ...p[PK].filter(isR).map(x => typeof x === 'object' ? x.name || x.label : x)], [PK]: p[PK].filter(x => !isR(x)) }; }
+    if (HP.length) { const PK = ['places', 'cities', 'points', 'markers'].find(k => Array.isArray(p[k])) || 'places', had = new Set(arr(p[PK]).map(x => low(x && x.name || x))); p = { ...p, [PK]: [...arr(p[PK]), ...HP.filter(h => !had.has(low(h.name)))] }; }
     const places = arr(p.places || p.cities || p.points || p.markers).map(placeOf).filter(q => { const f = lookF(q.name) || lookF(q.label); if (q._ll && !f) return true; if (f) { feats.push(Object.assign({ lab: q._lab || f.zh, color: q.color }, f)); return false; } const c = findC(w, q.name); if (c) { q._ll = d3.geoCentroid(mainland(c)).map(v => +v.toFixed(2)); q._country = 1; return true; } if (q._lab) miss.push(q._lab); return false; });
     /* terrain:true → 看得到的地形全部標出（地形圖） */ const wantT = p.terrain === true || /地形|terrain|landform|physical/i.test(nm([p.mode, p.style, p.title, p.cap, p.caption].filter(Boolean).join(' ')));
     /* 路線：{from,to,via,label} 或 {path:[地名…]}；地名可以不在 places 裡 */
@@ -150,7 +152,7 @@
       const pts = seq.map(ptOf).filter(Boolean); return pts.length >= 2 ? { r, pts, c: r.color || PAL[i % PAL.length] } : null; }).filter(Boolean);
     /* 地名全部查不到：不要畫一張什麼都沒標的世界地圖，改把地點（或路線順序）整理成步驟 */
     if (miss.length && !places.length && !HL.size && !feats.length && !routes.length && !(p.region && REGK[low(p.region)])) { const ns = [...new Set(miss)].filter(Boolean).slice(0, 6); console.warn('[geo] 地名都查不到，改列出地點：' + ns.join('、')); return ns.length > 1 ? R.steps({ kind: 'steps', items: ns }) : R.card({ kind: 'card', term: ns[0], def: nm(p.title || p.cap || '') }); }
-    const rivN = arr(p.rivers || p.river).map(x => { const k = low(x); return RIV[nm(x)] ? nm(x) : RIVAL[k] || Object.keys(RIV).find(z => z.includes(nm(x)) || nm(x).includes(z.replace(/河$/, ''))); }).filter(Boolean);
+    const allR = [p.rivers, p.river].some(v => v === true || /^(true|all|全部|主要河流)$/.test(nm(v))), rivN = (allR ? Object.keys(RIV) : arr(p.rivers || p.river)).map(x => { const k = low(x); return RIV[nm(x)] ? nm(x) : RIVAL[k] || Object.keys(RIV).find(z => z.includes(nm(x)) || nm(x).includes(z.replace(/河$/, ''))); }).filter(Boolean);
     if (arr(p.rivers || p.river).some(x => /兩河/.test(x))) rivN.push('幼發拉底河', '底格里斯河');
     /* 取景：region 指定 → 用它；否則包住亮的國家（太大的國家像俄羅斯不決定）＋地點＋路線；太散就看全世界 */
     const rk = low(p.region || p.view || p.area || p.focus || ''); let view = REGK[rk] || null;
@@ -285,23 +287,23 @@
     const sv = el('svg', {}), small = ph(), inner = !!(p.inner || /inner|類地|內行星/.test(nm(p.show || p.mode))), list = inner ? PLN.slice(0, 4) : PLN;
     const hl = new Set(arr(p.highlight || p.planets || p.focus).map(plIdx).filter(i => i >= 0)), RX = small ? 270 : 320, k = small ? .5 : .52, W = small ? 600 : 1070, cx = small ? 300 : 360, cy = small ? 200 : 235;
     const orbR = a => inner ? 70 + (RX - 70) * (a - .387) / (1.524 - .387) : 58 + (RX - 58) * Math.log2(a / .387) / Math.log2(30.07 / .387), size = rk => Math.max(4, 4 + 2.1 * Math.log2(rk / 2440)) * (small ? .9 : 1);
-    const H = small ? 760 : 470; space(sv, W, H, 0, 0, 11);
-    /* 太陽 */ el('circle', { cx, cy, r: 46, fill: radial(sv, [[0, '#fff3c0', .9], [.45, '#ffb43d', .5], [1, '#ff8a00', 0]]) }, sv); const sun = el('circle', { cx, cy, r: 20, fill: radial(sv, [[0, '#fff8d8'], [.6, '#ffc93d'], [1, '#ff9a1f']]), 'data-k': 's:sun' }, sv); el('animate', { attributeName: 'r', values: '20;21.5;20', dur: '3s', repeatCount: 'indefinite' }, sun); T(sv, '太陽', cx, cy + 40, { size: 14, fill: '#ffd98a', weight: 700 });
-    /* 小行星帶 2.2–3.3 AU */ if (!inner) { let s = 5; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280; const gb = el('g', { 'data-k': 's:belt', opacity: .8 }, sv); for (let i = 0; i < 140; i++) { const a = 2.2 + rnd() * 1.1, t = rnd() * 6.283, rr = orbR(a); el('circle', { cx: cx + rr * Math.cos(t), cy: cy + rr * k * Math.sin(t), r: .9 + rnd() * .7, fill: '#b9a98f' }, gb); } fadeIn(gb, .6); const rr = orbR(2.7); T(sv, '小行星帶', cx - rr * .5, cy + rr * k * .87 + 16, { size: 12, fill: '#c7b89c', begin: .8 }); }
+    const H = small ? (hl.size ? 860 : 760) : 470; space(sv, W, H, 0, 0, 11);
+    /* 太陽 */ el('circle', { cx, cy, r: 46, fill: radial(sv, [[0, '#fff3c0', .9], [.45, '#ffb43d', .5], [1, '#ff8a00', 0]]) }, sv); const sun = el('circle', { cx, cy, r: 20, fill: radial(sv, [[0, '#fff8d8'], [.6, '#ffc93d'], [1, '#ff9a1f']]), 'data-k': 's:sun' }, sv); el('animate', { attributeName: 'r', values: '20;21.5;20', dur: '3s', repeatCount: 'indefinite' }, sun); T(sv, '太陽', cx, cy + 42, { size: small ? 20 : 14, fill: '#ffd98a', weight: 700 });
+    /* 小行星帶 2.2–3.3 AU */ if (!inner) { let s = 5; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280; const gb = el('g', { 'data-k': 's:belt', opacity: .8 }, sv); for (let i = 0; i < 140; i++) { const a = 2.2 + rnd() * 1.1, t = rnd() * 6.283, rr = orbR(a); el('circle', { cx: cx + rr * Math.cos(t), cy: cy + rr * k * Math.sin(t), r: .9 + rnd() * .7, fill: '#b9a98f' }, gb); } fadeIn(gb, .6); const rr = orbR(2.7); T(sv, '小行星帶', cx - rr * .5, cy + rr * k * .87 + (small ? 21 : 16), { size: small ? 20 : 12, fill: '#c7b89c', begin: .8 }); }
     const base = +(p.speed || 8);   /* 地球繞一圈的秒數；其他行星照真實週期比例 */
     list.forEach(([n, a, Tp, rk, c], i) => { const rr = orbR(a), on = hl.has(i), o = el('ellipse', { cx, cy, rx: rr, ry: rr * k, fill: 'none', stroke: on ? c : '#5d6b8a', 'stroke-width': on ? 2 : 1, opacity: on ? .95 : .6, 'data-k': 's:o' + i }, sv); drawIn(o, .2 + i * .08, .8);
       const d = `M${cx + rr},${cy} A${rr},${rr * k} 0 1 0 ${cx - rr},${cy} A${rr},${rr * k} 0 1 0 ${cx + rr},${cy}`; /* 逆時針（從北方看） */
       const g = el('g', { 'data-k': 's:p' + i, transform: `translate(${cx + rr},${cy})` }), sz = size(rk); sv.appendChild(g); const ph0 = (i * 0.37) % 1;
       if (n === '土星') el('ellipse', { cx: 0, cy: 0, rx: sz * 2.1, ry: sz * .7, fill: 'none', stroke: '#e8d6a8', 'stroke-width': 2.2, opacity: .85 }, g);
       el('circle', { cx: 0, cy: 0, r: sz, fill: radial(sv, [[0, mixL(c, .45)], [.7, c], [1, mixL(c, -.45)]]), stroke: on ? '#fff' : 'none', 'stroke-width': 1.6 }, g);
-      /* 12/21：名字不跟著行星轉（內圈幾顆常疊在一起），固定寫在自己的軌道上、各自錯開角度 */ { const L0 = i % 2 === 0, th = L0 ? -(.38 + .1 * i) : -(Math.PI - .38 - .1 * i), lx = cx + rr * Math.cos(th) + (L0 ? 4 : -4), ly = cy + rr * k * Math.sin(th) - 5; const lt = txt(sv, n, lx, ly, { size: on ? 19 : 14.5, fill: on ? '#fff' : W2, weight: on ? 800 : 600, anchor: L0 ? 'start' : 'end', k: 's:pl' + i }); fadeIn(lt, .6 + i * .08); }   /* 單數號放左邊、雙數號放右邊，相鄰軌道的名字不擠在同一側 */
+      /* 12/21：名字不跟著行星轉（內圈幾顆常疊在一起），固定寫在自己的軌道上、各自錯開角度 */ { const L0 = i % 2 === 0, st = small && !inner && i === 3 ? .95 : .38 + .1 * i, th = L0 ? -st : st - Math.PI, lx = cx + rr * Math.cos(th) + (L0 ? 4 : -4), ly = cy + rr * k * Math.sin(th) - 5; const lt = txt(sv, n, lx, ly, { size: small ? (on ? 22 : 20) : on ? 19 : 14.5, fill: on ? '#fff' : W2, weight: on ? 800 : 600, anchor: L0 ? 'start' : 'end', k: 's:pl' + i }); fadeIn(lt, .6 + i * .08); }   /* 單數號放左邊、雙數號放右邊，相鄰軌道的名字不擠在同一側 */
       const dur = Math.min(base * Tp, 9999);
       el('animateMotion', { path: `M0,0 A${rr},${rr * k} 0 1 0 ${-2 * rr},0 A${rr},${rr * k} 0 1 0 0,0`, dur: dur.toFixed(2) + 's', repeatCount: 'indefinite', begin: (-ph0 * dur).toFixed(2) + 's' }, g); fadeIn(g, .5 + i * .1); });
     /* 右側說明：點名的行星寫三個數字，沒點名就講兩大類 */ const gi = el('g', { 'data-k': 's:info' }, sv), show = hl.size ? [...hl].sort((a, b) => a - b).slice(0, 4) : null, rows = [];
     if (show) show.forEach(i => { const q = PLN[i], few = show.length < 3; rows.push([q[0], { s: few ? 26 : 21, c: mixL(q[4], .25), b: 800, gap: 16 }]);
-      rows.push([`距離太陽 ${+q[1].toFixed(2)} AU，繞一圈 ${q[2] < 1 ? Math.round(q[2] * 365) + ' 天' : +q[2].toFixed(1) + ' 年'}，直徑是地球的 ${+(q[3] / 6371).toFixed(2)} 倍`, { s: few ? 19 : 17, c: W1, gap: 2 }]); });
-    if (!show || show.length < 3) rows.push(['類地行星', { s: show ? 18 : 23, c: '#e0c07c', b: 800, gap: 24 }], [(show ? '' : '岩石、小、密度大：') + '水星、金星、地球、火星', { s: show ? 16.5 : 19, c: show ? W2 : W1, gap: 2 }], ['類木行星', { s: show ? 18 : 23, c: '#94dbe4', b: 800, gap: 12 }], [(show ? '' : '氣體或冰、大、有環：') + '木星、土星、天王星、海王星', { s: show ? 16.5 : 19, c: show ? W2 : W1, gap: 2 }]);
-    rows.push([p.note ? nm(p.note) : '越外圈，繞得越慢', { s: 18, c: '#ffd98a', b: 700, gap: 22 }]);
+      rows.push([`距離太陽 ${+q[1].toFixed(2)} AU，繞一圈 ${q[2] < 1 ? Math.round(q[2] * 365) + ' 天' : +q[2].toFixed(1) + ' 年'}，直徑是地球的 ${+(q[3] / 6371).toFixed(2)} 倍`, { s: small ? 20 : few ? 19 : 17, c: W1, gap: 2 }]); });
+    if (!show || show.length < 3) rows.push(['類地行星', { s: small ? 23 : show ? 18 : 23, c: '#e0c07c', b: 800, gap: 24 }], [(show ? '' : '岩石、小、密度大：') + '水星、金星、地球、火星', { s: small ? 20 : show ? 16.5 : 19, c: show ? W2 : W1, gap: 2 }], ['類木行星', { s: small ? 23 : show ? 18 : 23, c: '#94dbe4', b: 800, gap: 12 }], [(show ? '' : '氣體或冰、大、有環：') + '木星、土星、天王星、海王星', { s: small ? 20 : show ? 16.5 : 19, c: show ? W2 : W1, gap: 2 }]);
+    rows.push([p.note ? nm(p.note) : '越外圈，繞得越慢', { s: small ? 21 : 18, c: '#ffd98a', b: 700, gap: 22 }]);
     INFO(gi, small ? 36 : 728, 440, small ? 530 : 318, rows, small ? null : H / 2); fadeIn(gi, 1);
     return fin(sv, W, H); };
   /* 顏色變亮（t>0）或變暗（t<0） */
@@ -311,7 +313,7 @@
   const noonAlt = (lat, dec) => 90 - Math.abs(lat - dec), dayLen = (lat, dec) => { const x = -Math.tan(lat * Math.PI / 180) * Math.tan(dec * Math.PI / 180); return x <= -1 ? 24 : x >= 1 ? 0 : 2 * Math.acos(x) * 180 / Math.PI / 15; };
   const latOf = p => { const v = p.lat != null ? p.lat : p.latitude != null ? p.latitude : p.place != null ? p.place : p.city; if (v == null) return [25.04, '臺北']; const n2 = num(v); if (isFinite(n2) && /^-?[\d.]+\s*°?\s*[NS北南]?$/i.test(String(v).trim())) return [/[S南]/i.test(String(v)) ? -Math.abs(n2) : n2, (Math.abs(n2)) + '°' + (/[S南]/i.test(String(v)) || n2 < 0 ? 'S' : 'N')]; const q = look(v); if (q) return [q.ll[1], q.zh]; return [25.04, '臺北']; };
   R.seasons = async p => {
-    const sv = el('svg', {}), small = ph(), W = small ? 600 : 1060, H = small ? 860 : 490, cx = small ? 300 : 335, cy = small ? 210 : 232, ax = small ? 250 : 270, ay = small ? 105 : 120, er = small ? 24 : 27, tilt = 23.44;
+    const sv = el('svg', {}), small = ph(), W = small ? 600 : 1060, H = small ? 890 : 490, cx = small ? 300 : 335, cy = small ? 224 : 232, ax = small ? 250 : 270, ay = small ? 105 : 120, er = small ? 24 : 27, tilt = 23.44;
     space(sv, W, H, 0, 0, 21); const [lat, ln] = latOf(p), hem = lat >= 0 ? 'N' : 'S';
     el('ellipse', { cx, cy, rx: ax, ry: ay, fill: 'none', stroke: '#5d6b8a', 'stroke-width': 1.4, 'stroke-dasharray': '5 6' }, sv);
     el('circle', { cx, cy, r: 60, fill: radial(sv, [[0, '#fff3c0', .9], [.45, '#ffb43d', .5], [1, '#ff8a00', 0]]) }, sv); el('circle', { cx, cy, r: 28, fill: radial(sv, [[0, '#fff8d8'], [.6, '#ffc93d'], [1, '#ff9a1f']]), 'data-k': 'se:sun' }, sv);
@@ -319,25 +321,25 @@
     const POS = [['夏至', '6/21', Math.PI, 23.44], ['秋分', '9/23', Math.PI / 2, 0], ['冬至', '12/22', 0, -23.44], ['春分', '3/21', -Math.PI / 2, 0]], hlS = nm(p.highlight || p.season || p.focus);
     const earth = (g, x, y, dim) => { const sunAng = Math.atan2(cy - y, cx - x) * 180 / Math.PI; el('circle', { cx: 0, cy: 0, r: er, fill: radial(sv, [[0, '#6fb0ff'], [1, '#1f5bb0']]) }, g);
       const n = el('path', { d: `M0,${-er} A${er},${er} 0 0 0 0,${er} Z`, fill: '#050a18', opacity: .62, transform: `rotate(${(sunAng + 180 - 180).toFixed(1)})` }, g);   /* 背向太陽那半邊是夜 */
-      const ga = el('g', { transform: `rotate(${tilt})` }, g); el('line', { x1: 0, y1: -er - 16, x2: 0, y2: er + 16, stroke: '#fff', 'stroke-width': 2 }, ga); el('path', { d: `M0,${-er - 22} l-4,7 h8 Z`, fill: '#fff' }, ga); el('line', { x1: -er, y1: 0, x2: er, y2: 0, stroke: '#ff9d5c', 'stroke-width': 1.6 }, ga); txt(ga, 'N', 0, -er - 26, { size: 12, fill: '#fff', weight: 700 });
+      const ga = el('g', { transform: `rotate(${tilt})` }, g); el('line', { x1: 0, y1: -er - 16, x2: 0, y2: er + 16, stroke: '#fff', 'stroke-width': 2 }, ga); el('path', { d: `M0,${-er - 22} l-4,7 h8 Z`, fill: '#fff' }, ga); el('line', { x1: -er, y1: 0, x2: er, y2: 0, stroke: '#ff9d5c', 'stroke-width': 1.6 }, ga); txt(ga, 'N', 0, -er - 26, { size: small ? 18 : 12, fill: '#fff', weight: 700 });
       if (dim) g.setAttribute('opacity', .9); return n; };
     POS.forEach(([n, d, a, dec], i) => { const x = cx + ax * Math.cos(a), y = cy + ay * Math.sin(a), g = el('g', { transform: `translate(${x.toFixed(1)},${y.toFixed(1)})`, 'data-k': 'se:e' + i }, sv); earth(g, x, y); fadeIn(g, .4 + i * .3);
       const on = hlS && hlS.includes(n), ly = a === -Math.PI / 2 ? y - er - 68 : y + er + 44, lx = a === Math.PI ? x - 6 : a === 0 ? x + 6 : x;
-      const t = T(sv, n + ' ' + d, lx, ly, { size: on ? 20 : 18, fill: on ? '#ffd34d' : W1, weight: 800, begin: .6 + i * .3, k: 'se:t' + i }); t.setAttribute('paint-order', 'stroke'); t.setAttribute('stroke', '#0d1424'); t.setAttribute('stroke-width', 3);
-      const s2 = dec ? '直射' + (dec > 0 ? '北' : '南') + '回歸線' : '直射赤道'; T(sv, s2, lx, ly + 20, { size: 15, fill: W2, begin: .7 + i * .3 }); });
+      const t = T(sv, n + ' ' + d, lx, ly, { size: small ? 21 : on ? 20 : 18, fill: on ? '#ffd34d' : W1, weight: 800, begin: .6 + i * .3, k: 'se:t' + i }); t.setAttribute('paint-order', 'stroke'); t.setAttribute('stroke', '#0d1424'); t.setAttribute('stroke-width', 3);
+      const s2 = dec ? '直射' + (dec > 0 ? '北' : '南') + '回歸線' : '直射赤道'; T(sv, s2, lx, ly + (small ? 24 : 20), { size: small ? 20 : 15, fill: W2, begin: .7 + i * .3 }); });
     /* 一顆地球沿軌道走：地軸方向一直不變 */
     const mv = el('g', { 'data-k': 'se:mv' }, sv), dpath = `M${cx - ax},${cy} A${ax},${ay} 0 1 0 ${cx + ax},${cy} A${ax},${ay} 0 1 0 ${cx - ax},${cy}`;
     { const g = el('g', {}, mv); el('circle', { cx: 0, cy: 0, r: er * .62, fill: radial(sv, [[0, '#8fc4ff'], [1, '#2a6ac0']]), stroke: '#ffd34d', 'stroke-width': 1.5 }, g); const ga = el('g', { transform: `rotate(${tilt})` }, g); el('line', { x1: 0, y1: -er * .62 - 10, x2: 0, y2: er * .62 + 10, stroke: '#ffd34d', 'stroke-width': 1.8 }, ga); }
     el('animateMotion', { path: dpath, dur: '12s', repeatCount: 'indefinite', begin: '1.8s' }, mv); fadeIn(mv, 1.8);
-    T(sv, '地軸斜 23.5°，永遠指向北極星', cx, small ? 425 : H - 16, { size: 18, fill: '#ffd98a', weight: 700, begin: 1.6, k: 'se:cap' });
+    T(sv, '地軸斜 23.5°，永遠指向北極星', cx, small ? 456 : H - 16, { size: 18, fill: '#ffd98a', weight: 700, begin: 1.6, k: 'se:cap' });
     /* 右邊（手機在下）：選定地點四季正午太陽高度角與晝長，引擎算 */
-    const ix = small ? 40 : 690, iy = small ? 460 : 40, gi = el('g', { 'data-k': 'se:info' }, sv), bw = small ? 400 : 250;
+    const ix = small ? 40 : 690, iy = small ? 486 : 40, gi = el('g', { 'data-k': 'se:info' }, sv), bw = small ? 400 : 250;
     txt(gi, ln.split('（')[0] + (/\d/.test(ln) ? '' : ' ' + Math.abs(lat).toFixed(0) + '°' + hem) + '　正午太陽有多高', ix, iy + 14, { size: 21, fill: W1, anchor: 'start', weight: 800 });
     [['夏至', 23.44], ['春分／秋分', 0], ['冬至', -23.44]].forEach(([n, dec], j) => { const h = noonAlt(lat, dec), L = dayLen(lat, dec), y = iy + 62 + j * 76, on = hlS && n.includes(hlS.slice(0, 2)), c = on ? '#ffd34d' : '#ffb43d';
-      txt(gi, n, ix, y, { size: 19, fill: on ? '#ffd34d' : W1, anchor: 'start', weight: 800 }); txt(gi, '白天 ' + (L >= 24 ? '24 小時（永晝）' : L <= 0 ? '0 小時（永夜）' : L.toFixed(1) + ' 小時'), ix + bw, y, { size: 17, fill: W2, anchor: 'end', weight: 600 });
+      txt(gi, n, ix, y, { size: 19, fill: on ? '#ffd34d' : W1, anchor: 'start', weight: 800 }); txt(gi, '白天 ' + (L >= 24 ? '24 小時（永晝）' : L <= 0 ? '0 小時（永夜）' : L.toFixed(1) + ' 小時'), ix + bw, y, { size: small ? 20 : 17, fill: W2, anchor: 'end', weight: 600 });
       el('rect', { x: ix, y: y + 11, width: bw, height: 16, rx: 8, fill: '#24304a' }, gi); const b = el('rect', { x: ix, y: y + 11, width: 0, height: 16, rx: 8, fill: c }, gi); el('animate', { attributeName: 'width', from: 0, to: (bw * Math.max(0, h) / 90).toFixed(1), begin: (.8 + j * .25).toFixed(2) + 's', dur: '.8s', fill: 'freeze' }, b);
       txt(gi, h > 0 ? h.toFixed(1) + '°' : '不出來', ix + bw + 12, y + 26, { size: 20, fill: c, anchor: 'start', weight: 800 }); });
-    INFO(gi, ix, iy + 284, small ? 520 : 340, [['太陽越高、白天越長，就越熱', { s: 19, c: '#ffd98a', b: 800 }], ['不是因為離太陽近：北半球冬天時，地球反而離太陽比較近', { s: 17, c: W2 }], lat < 0 && ['南半球季節相反：6 月是冬天', { s: 18, c: '#94dbe4', b: 700 }]]);
+    INFO(gi, ix, iy + 284, small ? 520 : 340, [['太陽越高、白天越長，就越熱', { s: 19, c: '#ffd98a', b: 800 }], ['不是因為離太陽近：北半球冬天時，地球反而離太陽比較近', { s: small ? 20 : 17, c: W2 }], lat < 0 && ['南半球季節相反：6 月是冬天', { s: 18, c: '#94dbe4', b: 700 }]]);
     fadeIn(gi, .8); return fin(sv, W, H); };
 
   /* ================= moonphase：月相 ================= */
@@ -456,18 +458,18 @@
     const sv = el('svg', {}), small = ph(), W = small ? 600 : 900, H = small ? 600 : 520, x0 = 84, y0 = 76, w = W - 130, h = H - 146; space(sv, W, H, 0, 0, 61);
     const lT = [Math.log10(40000), Math.log10(2500)], lL = [-4.5, 6.2], X = T0 => x0 + (Math.log10(T0) - lT[0]) / (lT[1] - lT[0]) * w, Y = L => y0 + h - (Math.log10(L) - lL[0]) / (lL[1] - lL[0]) * h;
     const ga = el('g', { 'data-k': 'hr:ax' }, sv); el('rect', { x: x0, y: y0, width: w, height: h, fill: 'none', stroke: '#5d6b8a', 'stroke-width': 1.2 }, ga);
-    [[-4, '10⁻⁴'], [-2, '0.01'], [0, '1'], [2, '100'], [4, '10⁴'], [6, '10⁶']].forEach(([e, s]) => { const y = Y(Math.pow(10, e)); el('line', { x1: x0, x2: x0 + w, y1: y, y2: y, stroke: '#24304a', 'stroke-width': 1 }, ga); txt(ga, s, x0 - 10, y + 6, { size: 17, fill: W2, anchor: 'end' }); });
-    [30000, 10000, 6000, 4000, 3000].forEach(T0 => { const x = X(T0); el('line', { x1: x, x2: x, y1: y0, y2: y0 + h, stroke: '#24304a' }, ga); txt(ga, T0 >= 10000 ? T0 / 10000 + ' 萬' : T0, x, y0 + h + 24, { size: 17, fill: W2 }); });
+    [[-4, '10⁻⁴'], [-2, '0.01'], [0, '1'], [2, '100'], [4, '10⁴'], [6, '10⁶']].forEach(([e, s]) => { const y = Y(Math.pow(10, e)); el('line', { x1: x0, x2: x0 + w, y1: y, y2: y, stroke: '#24304a', 'stroke-width': 1 }, ga); txt(ga, s, x0 - 10, y + 6, { size: small ? 20.5 : 17, fill: W2, anchor: 'end' }); });
+    [30000, 10000, 6000, 4000, 3000].filter(t => !small || t !== 4000).forEach(T0 => { const x = X(T0); el('line', { x1: x, x2: x, y1: y0, y2: y0 + h, stroke: '#24304a' }, ga); txt(ga, T0 >= 10000 ? T0 / 10000 + ' 萬' : T0, x, y0 + h + 24, { size: small ? 20.5 : 17, fill: W2 }); });
     [['O', 35000], ['B', 18000], ['A', 8700], ['F', 6700], ['G', 5600], ['K', 4400], ['M', 3100]].forEach(([s, T0]) => txt(ga, s, X(T0), y0 - 12, { size: 19, fill: tcol(T0), weight: 800 }));
-    txt(ga, '表面溫度（K）← 越熱', x0 + w, y0 + h + 50, { size: 18, fill: W1, anchor: 'end', weight: 700 }); txt(ga, '光度（太陽＝1）', x0 - 66, y0 - 42, { size: 18, fill: W1, anchor: 'start', weight: 700 });
+    txt(ga, '表面溫度（K）← 越熱', x0 + w, y0 + h + 50, { size: small ? 21 : 18, fill: W1, anchor: 'end', weight: 700 }); txt(ga, '光度（太陽＝1）', x0 - 66, y0 - 42, { size: small ? 21 : 18, fill: W1, anchor: 'start', weight: 700 });
     /* 主序帶、巨星、超巨星、白矮星區域 */ const MS = [[40000, 5e5], [30000, 5e4], [20000, 3e3], [10000, 50], [7500, 6], [6000, 1.2], [5000, .4], [4000, .1], [3500, .03], [3000, .003], [2600, .0005]];
     const up = MS.map(([t, l]) => [X(t), Y(l * 6)]), dn = MS.map(([t, l]) => [X(t), Y(l / 6)]).reverse(); const msb = el('path', { d: 'M' + up.concat(dn).map(q => q.map(v => v.toFixed(1)).join(',')).join(' L') + 'Z', fill: '#4a78c8', opacity: .28, 'data-k': 'hr:ms' }, sv); fadeIn(msb, .4, .7);
-    T(sv, '主序帶（約 90% 的恆星）', X(17000), Y(9e3), { size: 18, fill: '#a9c6ff', weight: 800, begin: .8 });
-    const reg = (cxT, cyL, rx, ry, c, n, k) => { const e = el('ellipse', { cx: X(cxT), cy: Y(cyL), rx, ry, fill: c, opacity: .22, 'data-k': k }, sv); fadeIn(e, .9); T(sv, n, X(cxT), Y(cyL) + 6, { size: 18, fill: mixL(c, .4), weight: 800, begin: 1.1 }); };
+    T(sv, '主序帶（約 90% 的恆星）', X(17000), Y(9e3), { size: small ? 21 : 18, fill: '#a9c6ff', weight: 800, begin: .8 });
+    const reg = (cxT, cyL, rx, ry, c, n, k) => { const e = el('ellipse', { cx: X(cxT), cy: Y(cyL), rx, ry, fill: c, opacity: .22, 'data-k': k }, sv); fadeIn(e, .9); T(sv, n, X(cxT), Y(cyL) + 6, { size: small ? 21 : 18, fill: mixL(c, .4), weight: 800, begin: 1.1 }); };
     reg(4400, 300, small ? 60 : 80, 40, '#ff8a5a', '巨星', 'hr:g'); reg(6000, 2e5, small ? 160 : 210, 26, '#ff6a4a', '超巨星', 'hr:sg'); reg(16000, .01, small ? 110 : 160, 40, '#8fa6d6', '白矮星', 'hr:wd');
     let names = arr(p.stars || p.highlight || p.points); if (!names.length) names = ['太陽', '天狼星', '參宿四', '參宿七', '天狼星B', '比鄰星'];
     names.forEach((s, i) => { let n = typeof s === 'string' ? s : (s.name || ''), d = STARS[n] || STARS[STAL[low(n)]] || null; if (s && typeof s === 'object' && (s.T || s.temp) && (s.L || s.lum)) d = [num(s.T || s.temp), num(s.L || s.lum)]; if (!d) return; if (STAL[low(n)]) n = STAL[low(n)];
-      const [T0, L] = d, x = X(T0), y = Y(L), g = el('g', { 'data-k': 'hr:s' + i }, sv); el('circle', { cx: x, cy: y, r: n === '太陽' ? 8 : 6.5, fill: tcol(T0), stroke: n === '太陽' ? '#ffd34d' : '#fff', 'stroke-width': n === '太陽' ? 2.5 : 1 }, g); const t = txt(g, n, x + 10, y - 9, { size: 17, fill: '#fff', weight: 700, anchor: 'start' }); t.setAttribute('data-label', 1); t.setAttribute('data-ax', x); t.setAttribute('data-ay', y); fadeIn(g, 1.3 + i * .15); });
+      const [T0, L] = d, x = X(T0), y = Y(L), g = el('g', { 'data-k': 'hr:s' + i }, sv); el('circle', { cx: x, cy: y, r: n === '太陽' ? 8 : 6.5, fill: tcol(T0), stroke: n === '太陽' ? '#ffd34d' : '#fff', 'stroke-width': n === '太陽' ? 2.5 : 1 }, g); const t = txt(g, n, x + 10, y - 9, { size: small ? 20.5 : 17, fill: '#fff', weight: 700, anchor: 'start' }); t.setAttribute('data-label', 1); t.setAttribute('data-ax', x); t.setAttribute('data-ay', y); fadeIn(g, 1.3 + i * .15); });
     sv.setAttribute('data-placelabels', '1'); return fin(sv, W, H); };
 
   /* ================= earthlayers：地球內部構造（真實比例＋地震波影區） ================= */
