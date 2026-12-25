@@ -36,7 +36,7 @@ if '【開課先給路線】' not in R('mixa.html') or '"no_plan":true）。' no
 
 # 「一條線」介面（12/22 Richard：把新的 UI 介面直接加到正式版）。說明見 app/line-ui.md
 # 只在最後加一層，MIX A 核心不改；思考中的動畫換成優先用 line-glow.js。nt_line=0 就整層不跑＝原本的介面。
-LINE = '<script id="ntLineUi">\n%s\n</script>' % (R('app/line-ui.js') + '\n' + R('app/flow.js') + '\n' + R('app/more.js') + '\n' + R('app/settings-ui.js') + '\n' + R('app/type-ui.js') + '\n' + R('app/tell.js'))
+LINE = '<script id="ntLineUi">\n%s\n</script>' % (R('app/line-ui.js') + '\n' + R('app/voice-ui.js') + '\n' + R('app/flow.js') + '\n' + R('app/more.js') + '\n' + R('app/settings-ui.js') + '\n' + R('app/type-ui.js') + '\n' + R('app/tell.js'))
 WATER = '<script id="ntWaterJs">\n%s\n</script>' % R('app/water.js')   # 水流導覽（12/25），說明在 app/water.md
 MERGE = '<script id="ntMerge">\n%s\n</script>' % R('app/merge.js')   # 12/25 合併筆記重複功能，說明在 app/merge.md
 MERGEL = '<script id="ntMergeL">\n%s\n</script>' % R('app/merge-learn.js')
@@ -46,7 +46,7 @@ GLOW = '<script id="ntLineGlow">\n%s\n</script>' % R('app/line-glow.js')
 def lookpal(s):   # 三種外觀各自的點綴色（12/25：不要都用金色）；其餘在 app/looks.js。外框和手機共用
     s = rep(s, "paper:{d:'#e7dfcf',s:'#fbf7ee',i:'#2b261f',sub:'#7b705f'}", "paper:{d:'#e3d5b8',s:'#faf3e2',i:'#2a2520',sub:'#6b5c45',a:'#2b5490',on:'#fdf7e8'}", '外觀 紙本')
     s = rep(s, "midnight:{d:'#0a0f1f',s:'#161d35',i:'#e8ecff',sub:'#9aa6c9'},chalk:{d:'#1b2a22',s:'#26392f',i:'#eef4ec',sub:'#a7bba8'}",
-            "midnight:{d:'#070c1a',s:'#111a34',i:'#e8f2ff',sub:'#9ab0d6',a:'#4fb9ff',on:'#04142a'},chalk:{d:'#1b2a22',s:'#26392f',i:'#f1f5ec',sub:'#b2c4b4',a:'#f2aa9e',on:'#3b1814'}", '外觀 深夜藍 黑板')
+            "midnight:{d:'#070c1a',s:'#111a34',i:'#e8f2ff',sub:'#b0c2e3',a:'#4fb9ff',on:'#04142a'},chalk:{d:'#1b2a22',s:'#26392f',i:'#f1f5ec',sub:'#b2c4b4',a:'#f2aa9e',on:'#3b1814'}", '外觀 深夜藍 黑板')
     return rep(s, "g1,g2,on:lum(g2)>.32", "g1,g2,on:b.on||(lum(g2)>.32", '外觀 字色').replace("?'#2a2216':'#ffffff',", "?'#2a2216':'#ffffff'),", 1)
 
 
@@ -154,13 +154,14 @@ t = t.replace(MQ, "matchMedia('(max-width:760px),(max-height:560px) and (max-wid
 sys.path.insert(0, os.path.join(ROOT, 'app'))
 import root_vars
 from split import split
+from spring import one as one_spring   # 全 App 同一條彈簧，說明在 app/spring.py
 # 進出並排時，學習頁換手機／平板版面原本要等瀏覽器下一次畫面更新才換 → 整頁排兩次。外框改完寬度就先叫它換（V15.fit），只排一次
 t = rep(t, "mq.addEventListener('change',apply);", "V15.fit=sp=>{V15.fitQ=1;try{B.classList.toggle('nt-split',!!sp);apply();}finally{V15.fitQ=0;}};mq.addEventListener('change',apply);", 'app 版面先換')
 t = rep(t, "function apply(){readEnv();const m=", "function apply(){const fq=V15.fitQ;if(!fq)readEnv();const m=", 'app 版面先換 3')
 t = rep(t, "try{document.documentElement.style.setProperty('--v15tr',(m?V15.topRes():0)+'px');}catch(e){}", "const tr=()=>{try{document.documentElement.style.setProperty('--v15tr',(m?V15.topRes():0)+'px');}catch(e){}};if(!fq)tr();", 'app 版面先換 4')
 t = rep(t, "B.classList.toggle('v15land',m&&land);", "B.classList.toggle('v15land',m&&land);if(fq)tr();", 'app 版面先換 5')
 t = rep(t, "if(k!==lastKey){lastKey=k;try{dispatchEvent(new Event('resize'));}catch(e){}}}", "if(k!==lastKey){lastKey=k;if(!V15.fitQ)try{dispatchEvent(new Event('resize'));}catch(e){}}}", 'app 版面先換 2')
-open(os.path.join(ROOT, 'app-learn.html'), 'w', encoding='utf-8').write(split(root_vars.hold(root_vars.size_media(root_vars.early_keyframes(root_vars.body_has(root_vars.apply(add_tutor(t, 'learn'), root_vars.LEARN))))), 'learn'))
+open(os.path.join(ROOT, 'app-learn.html'), 'w', encoding='utf-8').write(split(root_vars.hold(root_vars.size_media(root_vars.early_keyframes(root_vars.body_has(root_vars.apply(one_spring(add_tutor(t, 'learn')), root_vars.LEARN))))), 'learn'))
 
 # 筆記頁（12/20 Richard：右下角 AI 球點一下就開下方對話框直接問；不要長按選單（搜尋、框選）；走學習頁同一台伺服器、模型用 Sonnet 5.6）
 # 根本原因：筆記的 AI（window.claude.use("sample")）只在 localStorage 有 nqp:key 時才存在，網頁版又不能再有金鑰 → 對話框根本不會出現。
@@ -327,12 +328,12 @@ n = rep(n, 'const x = clamp(ctr[0] - w / 2, 0, W - w), y = clamp(ctr[1] - h / 2,
       if (!opt?.sr) { const B = blocksOf(G.page).map((b) => [b.x * W, b.y * Hh, (b.x + b.w) * W, (b.y + (b.h || 0)) * Hh]); for (const s of G.page.strokes || []) { let a = 1e9, t = 1e9, r = -1e9, b = -1e9; for (const q of s.points || []) { a = Math.min(a, q.x); r = Math.max(r, q.x); t = Math.min(t, q.y); b = Math.max(b, q.y); } if (r > -1e9) B.push([a, t, r, b]); }
         const bad = (Y) => B.some((b) => b[0] < x + w && b[2] > x && b[1] < Y + h + 8 && b[3] > Y - 8);
         if (bad(y)) { let ok = null; const w0 = w, h0 = h, y0 = y; for (const k of [1, 0.8, 0.65, 0.5]) { w = w0 * k; h = h0 * k; x = clamp(ctr[0] - w / 2, 0, W - w); for (let d = 0; d < Hh && ok == null; d += 12) ok = [y0 + d, y0 - d].find((Y) => Y >= 8 && Y + h <= Hh - 8 && !bad(Y)) ?? null; if (ok != null) break; } if (ok == null) { w = w0; h = h0; x = clamp(ctr[0] - w / 2, 0, W - w); } if (ok != null) { y = ok; const sy = G.toS(0, y)[1]; if (sy < 90 || sy + h * G.s > innerHeight - 90) try { ed.panBy(0, Math.max(90, (innerHeight - h * G.s) / 2) - sy); } catch (_) {} } } }''', 'app 圖片找空位')
-open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(split(root_vars.hold(root_vars.size_media(root_vars.early_keyframes(n))), 'notes'))
+open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(split(root_vars.hold(root_vars.size_media(root_vars.early_keyframes(one_spring(n)))), 'notes'))
 
 # 手機正式版（tw.richard.v15，android-v15 外殼的 assets/index.html）：MIX A 原樣＋老師聲音走媒體音量
 m = late_mathjax(R('mixa.html'))
 j = m.find('<head>') + len('<head>')
-open(os.path.join(ROOT, 'app-phone.html'), 'w', encoding='utf-8').write(root_vars.hold(root_vars.size_media(root_vars.early_keyframes(root_vars.body_has(root_vars.apply(add_tutor(m[:j] + MEDIA + m[j:], 'phone'), root_vars.LEARN))))))
+open(os.path.join(ROOT, 'app-phone.html'), 'w', encoding='utf-8').write(root_vars.hold(root_vars.size_media(root_vars.early_keyframes(root_vars.body_has(root_vars.apply(one_spring(add_tutor(m[:j] + MEDIA + m[j:], 'phone')), root_vars.LEARN))))))
 
 # 外框
 sh = lookpal(vg['icons'](R('v5/shell.html')))
@@ -439,12 +440,14 @@ sh = rep(sh, '#bSplit.on svg{color:var(--g2)}' + UI2CSS, '#bSplit.on svg{color:v
 # 做法：換並排狀態時用 View Transition：瀏覽器先拍下前後兩張畫面，用合成層把學習頁從整頁「收」到半邊、筆記從旁邊滑進來（離開時反過來），
 # 動畫期間兩個頁面都不用重排。不支援的瀏覽器或開了「減少動態」就照舊直接切換。
 sh = rep(sh, "function set(m,sp,keep){close();const prev=mode;mode=m;if(sp!==undefined)split=sp;",
-         "const lnNow=()=>{for(const f of document.querySelectorAll('iframe'))try{f.offsetWidth;const w=f.contentWindow;if(w.__ntLine)w.__ntLine.now();}catch(e){}};"
-         "function set(m,sp,keep){if(!set.vt&&sp!==undefined&&!!sp!==split&&document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){"
-         "set.vt=1;const H=document.documentElement;H.classList.add('vtS',sp?'vtIn':'vtOut');let t;try{t=document.startViewTransition(()=>{set(m,sp,keep);lnNow();});}catch(e){set.vt=0;H.classList.remove('vtS','vtIn','vtOut');return set(m,sp,keep);}"
-         "t.ready.catch(()=>{});t.finished.finally(()=>{set.vt=0;H.classList.remove('vtS','vtIn','vtOut');});return;}"
+         "const lnNow=()=>{for(const f of document.querySelectorAll('iframe'))try{f.offsetWidth;const w=f.contentWindow;if(w.__ntLine)w.__ntLine.now();if(w.__ntTell)w.__ntTell.place();}catch(e){}};"
+         # 動到一半又按一次：以前底下直接換掉（畫面跳一下）→ 按回原樣就把同一段動畫倒著放，再按一次又往前放；去別的地方就先收掉再換
+         "function set(m,sp,keep){const V=set.vt;if(V&&V.t&&!V.in&&sp!==undefined){const back=m===V.m&&!!sp===V.sp,fwd=m===V.to&&!!sp!==V.sp;if(back!==!!V.rv&&(back||fwd)){V.rv=back?[m,sp,keep]:null;for(const a of document.getAnimations())if((a.effect.pseudoElement||'').startsWith('::view-transition'))a.reverse();return;}if(back||fwd)return;V.rv=null;V.go=[m,sp,keep];V.t.skipTransition();return;}"
+         "if(!set.vt&&sp!==undefined&&!!sp!==split&&document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches){"
+         "const v=set.vt={m:mode,sp:!!split,to:m},H=document.documentElement;H.classList.add('vtS',sp?'vtIn':'vtOut');let t;try{t=document.startViewTransition(()=>{v.in=1;try{set(m,sp,keep);lnNow();}finally{v.in=0;}});}catch(e){set.vt=0;H.classList.remove('vtS','vtIn','vtOut');return set(m,sp,keep);}"
+         "v.t=t;t.ready.catch(()=>{});t.finished.finally(()=>{const q=v.rv;if(q)set.vt=1,set(...q),lnNow();set.vt=0;requestAnimationFrame(()=>set.vt||H.classList.remove('vtS'));H.classList.remove('vtIn','vtOut');if(v.go)set(...v.go);});return;}"
          "close();const prev=mode;mode=m;if(sp!==undefined)split=sp;if(m!=='L'||split)try{win('N').__ntAway(false);}catch(e){}", 'app 並排動畫')
-VTCSS = ('#fT{view-transition-name:ntL}#fN{view-transition-name:ntN}#sdiv{view-transition-name:ntDiv}#nav{view-transition-name:ntNav}'
+VTCSS = ('::view-transition{pointer-events:none}#fT{view-transition-name:ntL}#fN{view-transition-name:ntN}#sdiv{view-transition-name:ntDiv}#nav{view-transition-name:ntNav}'
          '::view-transition-group(ntNav){animation-duration:.52s;animation-timing-function:cubic-bezier(.2,.85,.2,1)}'
          'body.L:not(.S) #fN,body:is(.N,.Q):not(.S) #fT{view-transition-name:none}body:not(.S) #sdiv{view-transition-name:none}'
          'html.vtS .fr{transition:none!important}'
@@ -543,8 +546,10 @@ sh = rep(sh, "document.querySelectorAll('#seg button').forEach(b=>{if(b.dataset.
 document.querySelectorAll('#seg button').forEach((b,i)=>b.onclick=()=>{segPos(i);aft(()=>set(b.dataset.m==='N'?nMode():b.dataset.m,false));});   /* 並排時按「學習」或「筆記」＝那一頁變全畫面；以前只有標記移動，看起來像沒反應 */
 {const go=$('bFolder').onclick;$('bFolder').onclick=()=>{let f=null;const now=v=>{try{win('N').document.documentElement.classList.toggle('nt-files-now',v);}catch(e){}};now(false);try{f=win('N').__ntFiles;}catch(e){}if(mode!=='L'||!ready.N||!f||f.shown())return go();
   close();segPos(1,true);aft(()=>{if(mode!=='L')return go();now(true);f.show();$('bFolder').classList.add('on');requestAnimationFrame(()=>setTimeout(()=>set(nMode(),false,true)));});};}
-$('bSplit').onclick=e=>{e.stopPropagation();aft(()=>set('L',!split));};""", 'app 先亮再換')
+$('bSplit').onclick=e=>{e.stopPropagation();aft(()=>{const V=set.vt;set(V&&V.t?V.rv?V.to:V.m:'L',V&&V.t?V.rv?!V.sp:V.sp:!split);});};
+/* 並排在動的時候瀏覽器把整頁換成快照，點擊都落在 html 上（像沒反應）→ 依位置交給底下那顆鍵 */
+addEventListener('click',e=>{if(!(set.vt&&set.vt.t)||e.target!==document.documentElement)return;for(const b of document.querySelectorAll('#seg button,#bSplit,#bFolder')){const r=b.getBoundingClientRect();if(r.width&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){b.click();return;}}},true);""", 'app 先亮再換')
 k = sh.rfind('</body>')
 sh = sh[:k] + WATER + sh[k:]
-open(os.path.join(ROOT, 'app.html'), 'w', encoding='utf-8').write(sh)
+open(os.path.join(ROOT, 'app.html'), 'w', encoding='utf-8').write(one_spring(sh))
 print('app: shell %d, learn %d chars' % (len(sh), len(t)))

@@ -782,7 +782,7 @@
         '<textarea id="hoPrompt" rows="2" placeholder="（選填）講義要求，例如：多用生活例子">' + esc(S.prompt) + '</textarea>' +
         '</div></div>' +
         '<button type="button" class="nfBtn pri hoGoB" id="hoGo">' + IC.ho + '<span>生成</span></button><p class="hoSub hoTiny">約 3～5 分鐘，完成後變成一本可以寫的筆記</p></div>';
-      el.classList.add('on');
+      if (!pre.dry) el.classList.add('on');
       var local = [], lvSel = +(localStorage.getItem('nt_ho_lv') || 1) || 0, useCont = true;
       /* 程度：五個點一條直線；同主題有上一份就多一顆「接著第 k 階」 */
       var drawLv = function () {
@@ -794,10 +794,11 @@
       };
       var cnt = function () { var k = el.querySelectorAll('#hoAdv input[type=checkbox]:checked').length; $('hoCnt').textContent = k ? k + ' 份' : ''; };
       $('hoMoreB').onclick = function () { var o = el.classList.toggle('adv'); this.setAttribute('aria-expanded', o ? 'true' : 'false'); };
-      el.addEventListener('change', function (e) { if (e.target.type === 'checkbox') cnt(); });
+      el.onchange = function (e) { if (e.target.type === 'checkbox') cnt(); };
       var drawLay = function () { var L1 = layOf(getSet().lay); $('hoLayN').textContent = L1.n; $('hoLaySw').innerHTML = L1.sw.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join(''); };
       drawLay(); $('hoLayB').onclick = function () { picker(drawLay); };
-      drawLv(); var tT = 0; $('hoTopic').addEventListener('input', function () { clearTimeout(tT); tT = setTimeout(drawLv, 250); });
+      drawLv(); if (pre.dry) { el.offsetHeight; return; }   /* 排練：看不見的時候先排一次版，第一次按就不用現算字的大小 */
+      var tT = 0; $('hoTopic').addEventListener('input', function () { clearTimeout(tT); tT = setTimeout(drawLv, 250); });
       el.onclick = function (e) {
         if (e.target === el || e.target.closest('[data-x]')) return close();
         var c = e.target.closest('.hoChips button'); if (c) { c.classList.toggle('on'); return; }
@@ -1011,7 +1012,8 @@
       $('hoSave').onclick = function () { var o = Array.from(el.querySelectorAll('.hoChips button.on')).map(function (b) { return b.dataset.o; }); putSet({ opts: o.length ? o : ['detail'], prompt: $('hoSetP').value.trim(), lay: getSet().lay }); close(); toast('已儲存講義設定'); };
       if ($('hoDl')) $('hoDl').onclick = function () { if (window.__hnqDl) window.__hnqDl(lastPdf.name, lastPdf.blob); };
     };
-    return { open: open, settings: settings, running: function () { return running; }, _layout: layout, _clean: clean, lessons: lessons, lessonText: lessonText, _mark: fromMark, _preview: preview, LAYS: LAYS, usage: function () { try { return JSON.parse(localStorage.getItem('nt_ho_use') || '[]'); } catch (e) { return []; } } };
+    var dry = function () { if (running || (el && el.innerHTML)) return; open({ dry: true }); requestAnimationFrame(function () { requestAnimationFrame(function () { if (el && !el.classList.contains('on') && !el.classList.contains('bye')) el.innerHTML = ''; }); }); };
+    return { open: open, dry: dry, settings: settings, running: function () { return running; }, _layout: layout, _clean: clean, lessons: lessons, lessonText: lessonText, _mark: fromMark, _preview: preview, LAYS: LAYS, usage: function () { try { return JSON.parse(localStorage.getItem('nt_ho_use') || '[]'); } catch (e) { return []; } } };
   })();
 
 

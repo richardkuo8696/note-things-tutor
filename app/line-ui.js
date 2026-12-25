@@ -15,7 +15,7 @@
   const LOFF = (() => { try { return localStorage.getItem('nt_line') === '0' || localStorage.getItem('nt_ui2') === '0'; } catch (e) { return false; } })();
   setTimeout(() => {
     const s = document.getElementById('settings'); if (!s || s.querySelector('#lnTog')) return;
-    const l = document.createElement('label'); l.id = 'lnTog'; l.style.cssText = 'display:flex;align-items:center;gap:10px;margin:14px 0 4px;font-size:14px;cursor:pointer';
+    const l = document.createElement('label'); l.id = 'lnTog'; l.style.cssText = 'display:flex;align-items:center;gap:10px;margin:14px 0 4px;font-size:15px;cursor:pointer';
     l.innerHTML = '<input type="checkbox" style="width:auto;height:auto;margin:0;flex:none"' + (LOFF ? '' : ' checked') + '><span style="flex:1">一條線介面（關掉＝原本的介面）</span>';
     l.querySelector('input').onchange = e => { try { localStorage.setItem('nt_line', e.target.checked ? '1' : '0'); } catch (x) {} location.reload(); };
     const u = s.querySelector('#u2Tog'), end = s.querySelector('#sclose'); if (u) u.before(l); else if (end && end.parentElement && end.parentElement !== s) end.parentElement.before(l); else s.appendChild(l);
@@ -133,7 +133,7 @@
   #lnHome{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s linear .3s;color:var(--ink,#111)}
   #lnHome.on{opacity:1;visibility:visible;transition:opacity .6s ease .15s}
   #lnSp{position:absolute;left:-5.5px;top:-5.5px;width:11px;height:11px;border-radius:50%;background:var(--ln);transform:scale(0);will-change:transform}
-  #lnHome h1{position:absolute;margin:0;font-weight:650;letter-spacing:-.01em;line-height:1.15;text-wrap:balance}
+  #lnHome h1{position:absolute;margin:0;font-weight:600;letter-spacing:-.01em;line-height:1.15;text-wrap:balance}
   .lnG{all:unset;box-sizing:border-box;position:absolute;pointer-events:none;cursor:pointer;text-align:center;-webkit-tap-highlight-color:transparent;border-radius:20px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;opacity:0;translate:0 6px;transition:opacity .5s ease,translate .5s cubic-bezier(.2,.8,.2,1)}
   #lnHome.on .lnG{pointer-events:auto}
   html body #lnHome#lnHome .lnG,html body.ux #lnHome#lnHome .lnG.uxHov,html body #lnRt#lnRt button,html body.ux #lnRt#lnRt button.uxHov{background:none!important;box-shadow:none!important;scale:none}
@@ -143,7 +143,7 @@
   html.ln #triThink#triThink{white-space:nowrap}html.ln body.v15m.v15land #triThink#triThink{left:50%!important;right:auto;top:calc(env(safe-area-inset-top,0px) + 12px)!important;bottom:auto!important;translate:none}   /* 手機橫拿：放最上面正中，兩側是膠囊和按鍵，中間一直是空的，不蓋到圖卡 */
   .lnG.in{opacity:1;translate:0 0}
   .lnG b,.lnG span{flex:none}.lnG.one b{-webkit-line-clamp:1;word-break:break-all}   /* 課名太長：窄畫面一行加「…」，寬畫面最多兩行，不再被壓成半行 */
-  .lnG b{font-size:17px;font-weight:650;line-height:1.35;max-width:94%;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;transition:color .2s}
+  .lnG b{font-size:17px;font-weight:500;line-height:1.35;max-width:94%;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;transition:color .2s}
   .lnG span{font-size:13px;line-height:1.5;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .lnG:has(u) span{display:flex;align-items:center;gap:8px;overflow:visible;opacity:1;margin-top:3px}.lnG span i{font-style:normal;overflow:hidden;text-overflow:ellipsis;min-width:0}.lnG:has(u) span i{opacity:.72}
   .lnG u{position:relative;flex:none;text-decoration:none;font-size:13px;font-weight:600;line-height:26px;padding:0 11px;border-radius:13px;background:color-mix(in srgb,var(--ln) 14%,transparent);color:var(--ink,#111)}.lnG u::after{content:"";position:absolute;inset:-9px -10px}.lnG u:active{scale:.95}
@@ -154,14 +154,14 @@
   html.ln #sbOutline{visibility:hidden}html.lnRaw #sbOutline{visibility:visible}
   #lnRt{position:fixed;z-index:6;height:30px;display:none;align-items:center;gap:8px;box-sizing:border-box;padding:0 14px;color:var(--ink,#111);font-size:13px;white-space:nowrap}
   #lnRt.on{display:flex;animation:lnRtI .45s .24s ease-out backwards}@keyframes lnRtI{from{opacity:0;translate:-10px 0}}   /* 等圖卡的標題先往下讓開才淡進來，不然兩行字疊在一起一瞬間 */
-  #lnRt button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:7px;height:44px;margin:-7px 0;cursor:pointer;opacity:.5;transition:opacity .25s;min-width:0;flex:0 1 auto;-webkit-tap-highlight-color:transparent}
-  #lnRt button:hover,#lnRt button.now{opacity:1}#lnRt button.now{font-weight:650;flex-shrink:0}
-  #lnRt button i{flex:none;width:9px;height:9px;border-radius:50%;box-sizing:border-box;border:2px solid currentColor;transition:all .4s}
-  #lnRt button.did i{background:currentColor}#lnRt button.now i{width:13px;height:13px;border-color:var(--ln);background:var(--ln)}
+  #lnRt button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:7px;height:44px;margin:-7px 0;cursor:pointer;opacity:.7;transition:opacity .25s;min-width:0;flex:0 1 auto;-webkit-tap-highlight-color:transparent}
+  #lnRt button:hover,#lnRt button.now{opacity:1}#lnRt button.now{font-weight:600;flex-shrink:0}
+  #lnRt button i{flex:none;width:9px;height:9px;border-radius:50%;box-sizing:border-box;border:1.5px solid currentColor;transition:all .4s}
+  #lnRt button.did i{background:currentColor}#lnRt button.now i{width:9px;height:9px;border-color:var(--ln);background:var(--ln)}
   #lnRt button s{text-decoration:none;overflow:hidden;text-overflow:ellipsis}
-  #lnRt u{flex:1 1 12px;min-width:8px;height:2px;border-radius:2px;background:currentColor;opacity:.16}#lnRt u.did{opacity:.7}
+  #lnRt u{pointer-events:none;flex:1 1 12px;min-width:8px;height:1px;background:currentColor;opacity:.2}#lnRt u.did{opacity:.7}
   body.v15m #lnRt button:not(.now) s{display:none}#lnRt.few button:not(.now) s{display:none}#lnRt.few button:not(.now){flex:none;padding:0 6px;margin-inline:-6px}
-  body.v15m #lnRt button:not(.now),#lnRt.few button:not(.now){position:relative}body.v15m #lnRt button:not(.now)::after,#lnRt.few button:not(.now)::after{content:"";position:absolute;inset:0 -14px}   /* 只剩圓點時，手指按得到的範圍左右各多 14 */
+  body.v15m #lnRt button:not(.now),#lnRt.few button:not(.now){position:relative}body.v15m #lnRt button:not(.now)::after,#lnRt.few button:not(.now)::after{content:"";position:absolute;inset:0 -18px}   /* 只剩圓點時，手指按得到的範圍左右各多 18，寬 45 */
     /* 每站只剩一兩個字時不如不寫：只留點，寫出現在這一站 */
   #lnRt button:focus-visible{outline:none}#lnRt button:focus-visible i{outline:2px solid var(--ln);outline-offset:3px}   /* 只剩圓點時按鍵又窄又高，外框要圈在圓點上 */
   #lnAct button:focus-visible,#lnBack:focus-visible{outline:2px solid var(--ln);outline-offset:2px;border-radius:10px}
@@ -179,8 +179,8 @@
   html.ln body:not(.v15m):not(.u2home) #nttBtn#nttBtn{left:30px;top:calc(var(--lnCy,var(--lnLY,0px)) - 66px);bottom:auto}   /* 左側欄：由下往上是家教鍵、剛才的圖，都在底下那條線的上方（位置在 knots()） */
   html.ln body.v15m:not(.u2home) #nttBtn{opacity:0!important;pointer-events:none!important}
   /* 回看：線的左邊一張小卡（上一張圖的縮圖＋張數），點開是一排縮圖 */
-  #lnRc{all:unset;box-sizing:border-box;position:fixed;z-index:21;height:44px;padding:0 14px 0 5px;border-radius:15px;display:none;align-items:center;gap:10px;cursor:pointer;font-size:14px;font-weight:600;white-space:nowrap;background:var(--pane,#fff);color:var(--ink,#111);box-shadow:0 0 0 1px var(--line,rgba(127,127,127,.25)),0 6px 16px -8px rgba(0,0,0,.3);-webkit-tap-highlight-color:transparent;transition:scale .15s,opacity .3s}
-  html.ln body:not(.v15m) #lnRc{width:84px;height:78px;padding:5px;flex-direction:column;gap:4px;font-size:12.5px;border-radius:16px}html.ln body:not(.v15m) #lnRc .lnPic{width:74px;height:46px;border-radius:12px}#lnRc s{display:none}
+  #lnRc{all:unset;box-sizing:border-box;position:fixed;z-index:21;height:44px;padding:0 14px 0 5px;border-radius:15px;display:none;align-items:center;gap:10px;cursor:pointer;font-size:15px;font-weight:600;white-space:nowrap;background:var(--pane,#fff);color:var(--ink,#111);box-shadow:0 0 0 1px var(--line,rgba(127,127,127,.25)),0 6px 16px -8px rgba(0,0,0,.3);-webkit-tap-highlight-color:transparent;transition:scale .15s,opacity .3s}
+  html.ln body:not(.v15m) #lnRc{width:84px;height:78px;padding:5px;flex-direction:column;gap:4px;font-size:12px;border-radius:16px}html.ln body:not(.v15m) #lnRc .lnPic{width:74px;height:46px;border-radius:12px}#lnRc s{display:none}
   #lnRc.on{display:flex}#lnRc:active{scale:.96}#lnRc:focus-visible,.lnTh:focus-visible{outline:2px solid var(--ln);outline-offset:2px}
   #lnRc em{font-style:normal;font-weight:500;opacity:.6;font-variant-numeric:tabular-nums}
   .lnPic{position:relative;overflow:hidden;display:block;flex:none;border-radius:10px;background:var(--pane,#fff);box-shadow:inset 0 0 0 1px var(--line,rgba(127,127,127,.25))}
@@ -195,8 +195,8 @@
   html.gd #lnTr{background:var(--gdG);border-color:var(--gdE);box-shadow:var(--gdGs);-webkit-backdrop-filter:var(--ntBl,blur(20px) saturate(1.5));backdrop-filter:var(--ntBl,blur(20px) saturate(1.5))}
   .lnTh{all:unset;box-sizing:border-box;flex:none;width:148px;cursor:pointer;color:var(--ink,#111);-webkit-tap-highlight-color:transparent;transition:translate .2s cubic-bezier(.2,.8,.2,1)}
   .lnTh .lnPic{width:148px;height:92px;border-radius:13px;transition:box-shadow .2s}.lnTh span{display:block;margin:7px 2px 0;font-size:13px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .lnTh.sel .lnPic::after{box-shadow:inset 0 0 0 2.5px var(--ln)}.lnTh.sel span{font-weight:650}@media(hover:hover){.lnTh:hover{translate:0 -3px}}.lnTh:active{scale:.97}
-  body.v15m #lnRc{width:54px;height:40px;padding:4px;border-radius:13px;font-size:12px}body.v15m #lnRc .lnPic{width:46px;height:32px;border-radius:10px}body.v15m #lnRc em{position:absolute;right:-6px;top:-7px;min-width:20px;height:20px;box-sizing:border-box;padding:0 5px;border-radius:10px;line-height:20px;text-align:center;opacity:1;font-weight:650;background:var(--ink,#111);color:var(--pane,#fff)}
+  .lnTh.sel .lnPic::after{box-shadow:inset 0 0 0 2.5px var(--ln)}.lnTh.sel span{font-weight:600}@media(hover:hover){.lnTh:hover{translate:0 -3px}}.lnTh:active{scale:.97}
+  body.v15m #lnRc{width:54px;height:40px;padding:4px;border-radius:13px;font-size:12px}body.v15m #lnRc::after{content:"";position:absolute;inset:-3px}body.v15m #lnRc .lnPic{width:46px;height:32px;border-radius:10px}body.v15m #lnRc em{position:absolute;right:-6px;top:-7px;min-width:20px;height:20px;box-sizing:border-box;padding:0 5px;border-radius:10px;line-height:20px;text-align:center;opacity:1;font-weight:600;background:var(--ink,#111);color:var(--pane,#fff)}
   #lnView{position:fixed;z-index:5;overflow:hidden;opacity:0;visibility:hidden;transition:opacity .22s ease,visibility 0s linear .22s}
   #lnView.on{opacity:1;visibility:visible;transition:opacity .22s ease}
   #lnView iframe{color-scheme:light;position:absolute;border:0;transform-origin:0 0;pointer-events:none}#lnView.on iframe{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
@@ -212,6 +212,7 @@
   #lnAct{position:fixed;z-index:22;left:50%;translate:-50% 10px;display:flex;gap:10px;opacity:0;pointer-events:none;transition:opacity .25s,translate .35s cubic-bezier(.2,.8,.2,1)}#lnAct.on{opacity:1;translate:-50% 0;pointer-events:auto}
   html.lnS body #label,html.u2shell.ln body #label{opacity:0!important}
   html.lnZ body :is(#triThink,#v15ph,#upPill,#hint,#cap){opacity:0!important}
+  body.v15m:not(.v15land) #lnRc{width:48px;height:34px;padding:3px;border-radius:12px}body.v15m:not(.v15land) #lnRc .lnPic{width:42px;height:28px;border-radius:9px}body.v15m:not(.v15land) #lnRc em{top:-4px;right:-5px;min-width:18px;height:18px;line-height:18px;padding:0 4px;font-size:12px}body.v15m:not(.v15land) #lnRc::before{content:"";position:absolute;inset:-6px -6px -2px -10px}   /* 直拿時在題目卡和線中間，不碰到題目卡 */
   html.lnZ :is(#lnRt,#lnRc,#lnTr){opacity:0;pointer-events:none}#lnRt{transition:opacity .3s}
   /* 12/22 Richard：不必要的拿掉。平常只留要用的，其他收進右上「更多」的選單（more.js，html.lnM＝打開；原本的鍵留著、只是看不到，選單按的就是它們） */
   html.ln body :is(#rail,#ntq,#v15mute,#v15depth){opacity:0!important;visibility:hidden!important;pointer-events:none!important}
@@ -221,19 +222,20 @@
   html.ln body.u2home :is(#lnHome,#lnCv){transition:opacity .28s ease}html.ln body.u2home.agmenu :is(#lnHome,#lnCv){opacity:.16}
   html.ln body.u2home:not(.v15m) :is(#cvBar,#mxMicP){opacity:0!important;visibility:hidden!important;pointer-events:none!important}
   html.lnMx body :is(#lnHome,#lnRt,#lnMo,#lnGoB,#triThink){--ink:#1d1d1f}html.lnMx.lnMxL body :is(#lnHome,#lnRt,#lnMo,#lnGoB,#triThink){--ink:#f5f5f7}html.lnMx body :is(#lnGoB,#triThink){--pane:var(--u2ink)}
-  #lnMo{all:unset;box-sizing:border-box;position:fixed;z-index:29;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 12px);right:16px;width:44px;height:44px;display:grid;place-items:center;border-radius:14px;color:var(--ink,#111);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .25s,scale .15s}
+  #lnMo{all:unset;box-sizing:border-box;position:fixed;z-index:29;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 12px);right:16px;width:44px;height:44px;display:grid;place-items:center;border-radius:22px;color:var(--ink,#111);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .25s,scale .15s}
   #lnMo:active{scale:.9}#lnMo:focus-visible{outline:2px solid var(--ln);outline-offset:-2px}html.lnS #lnMo{opacity:0;pointer-events:none}
   /* 上課中不想開口時：碰一下畫面，右上「⋯」旁邊就有這兩句 */
   #lnSay{position:fixed;z-index:28;top:calc(var(--v15st,env(safe-area-inset-top,0px)) + 12px);right:68px;display:flex;gap:8px;opacity:0;visibility:hidden;pointer-events:none;translate:0 -6px;transition:opacity .25s,right .32s cubic-bezier(.2,.8,.2,1),translate .35s cubic-bezier(.2,.8,.2,1),visibility 0s .3s}
   #lnSay.on{opacity:1;visibility:visible;pointer-events:auto;translate:0 0;transition:opacity .25s,right .32s cubic-bezier(.2,.8,.2,1),translate .35s cubic-bezier(.2,.8,.2,1),visibility 0s}
-  #lnSay:not(.done) :is(:nth-child(3),:nth-child(4)),#lnSay.done :nth-child(-n+2),#lnSay.done .go,html:not(.lnHd) #lnSay .go,html.lnHd #lnSay :nth-child(2){display:none!important}#lnSay .go{order:-1}
+  html.ln body:not(.v15land) #lnSay:not(.done){display:none}   /* 上課中的話都搬到線上了（voice-ui.js）；手機橫拿的線貼著畫面底，維持在右上 */
+  #lnSay:not(.done) :is(:nth-child(3),:nth-child(4)),#lnSay.done :nth-child(-n+2),#lnSay.done .go,html:not(.lnHd) #lnSay .go,html.lnHd #lnSay:not(.done) .go{display:none!important}#lnSay .go{order:-1}
   #lnSay:has([aria-busy]){opacity:0!important;pointer-events:none!important;transition:opacity .09s!important}   /* 進度由「整理重點中」那顆說，兩顆不要疊在一起 */
   #clovF .lnFx,#clovF:not(.lnAll) .lnFm{display:none!important}
-  #lnSay .lnPill{height:44px;padding:0 16px;font-size:14px;border-radius:14px}html:is(.lnS,.lnZ) #lnSay{opacity:0;visibility:hidden;pointer-events:none}
+  #lnSay .lnPill{height:44px;padding:0 16px;font-size:15px;border-radius:14px}html:is(.lnS,.lnZ) #lnSay{opacity:0;visibility:hidden;pointer-events:none}
   /* 解題列（提示、下一步、答案）：平板原本固定在底部 96px，正好壓在麥克風後面按不到 → 放到右上「⋯」旁邊，解題時一直都在 */
   html.ln body:not(.v15m) #solveBar#solveBar{left:auto!important;bottom:auto!important;width:auto!important;transform:none!important;top:12px;right:68px;height:44px;z-index:28;gap:10px;padding:0}
   html.ln body:not(.v15m) #solveBar .sbStage{flex:none}
-  html.ln #solveBar#solveBar button{height:44px;padding:0 14px;border-radius:14px;font-size:14px;font-weight:600}html.ln #solveBar#solveBar button.sbEnd{width:44px;padding:0}
+  html.ln #solveBar#solveBar button{height:44px;padding:0 14px;border-radius:14px;font-size:15px;font-weight:600}html.ln #solveBar#solveBar button.sbEnd{width:44px;padding:0}
   @media (max-width:900px){html.ln body:not(.v15m) #solveBar .sbStage,html.ln body.quiet:not(.v15m) #solveBar .sbDots{display:none}}@media (max-width:700px){html.ln body:not(.v15m) #solveBar .sbDots{display:none}}
   html.ln body.v15m:not(.v15land) #solveBar#solveBar{margin-bottom:14px}html.ln body.v15m.v15land #solveBar#solveBar{margin-bottom:12px}html.ln body.v15m #solveBar .sbStage{display:none}html.ln body.v15m #solveBar{justify-content:space-between}
   /* 「整理講義中」：原本蓋在路線和標題上 → 放進最上面那排的空位；解題時不用看 */
@@ -256,12 +258,12 @@
   html.ln body #nttBtn:not(.on){box-shadow:none!important}
   /* 暫停收音後按鈕會退場，畫面上要一直看得到「沒在聽」，不然老師問問題時對著它講半天都沒反應 */
   /* 說了「我先抄一下」「等我一下」「先停」以後：老師在等，線的正中間放一顆「繼續」，不用想要講什麼才接得下去 */
-  #lnGoB{position:fixed;z-index:22;left:50%;top:calc(var(--lnGy,0px) - 24px);translate:-50% 0;height:48px;padding:0 24px 0 18px;border-radius:24px;gap:10px;font-size:16px;scale:.8;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s,scale .3s cubic-bezier(.3,1.3,.6,1),visibility 0s .25s}
+  #lnGoB{position:fixed;z-index:22;left:50%;top:calc(var(--lnGy,0px) - 24px);translate:-50% 0;height:48px;padding:0 24px 0 18px;border-radius:24px;gap:10px;font-size:15px;scale:.8;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s,scale .3s cubic-bezier(.3,1.3,.6,1),visibility 0s .25s}
   #lnGoB svg{width:16px;height:16px;flex:none}
-  html.ln body.v15land #lnGoB#lnGoB{height:32px;top:min(var(--lnGy,0px) - 16px,100dvh - 37px);font-size:14px;padding:0 18px 0 14px}html.ln body.v15land #lnGoB:after{content:'';position:absolute;inset:-8px -6px}   /* 手機橫拿：線貼著畫面底，按鍵縮矮才不會被切掉；手指按的範圍不變 */
-  html.lnS.lnHd:not(.lnZ) body:not(.quiet):not(.mxMicPaused) #lnGoB{scale:1;opacity:1;visibility:visible;pointer-events:auto;transition:opacity .3s .15s,scale .42s cubic-bezier(.3,1.3,.6,1) .15s,visibility 0s}
-  #lnMp{position:fixed;z-index:22;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));translate:-50% 8px;height:44px;padding:0 18px 0 14px;border-radius:22px;display:flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s,translate .4s cubic-bezier(.2,.8,.2,1),visibility 0s .4s}
-  html.lnS:not(.lnZ) body.mxMicPaused:not(.quiet) #lnMp{opacity:1;visibility:visible;pointer-events:auto;translate:-50% 0;transition:opacity .4s .3s,translate .4s cubic-bezier(.2,.8,.2,1) .3s,visibility 0s}
+  html.ln body.v15land #lnGoB#lnGoB{height:32px;top:min(var(--lnGy,0px) - 16px,100dvh - 37px);font-size:15px;padding:0 18px 0 14px}html.ln body.v15land #lnGoB:after{content:'';position:absolute;inset:-8px -6px}   /* 手機橫拿：線貼著畫面底，按鍵縮矮才不會被切掉；手指按的範圍不變 */
+  html.lnS.lnHd:not(.lnZ) body:not(.quiet) #lnGoB{scale:1;opacity:1;visibility:visible;pointer-events:auto;transition:opacity .3s .15s,scale .42s cubic-bezier(.3,1.3,.6,1) .15s,visibility 0s}
+  #lnMp{position:fixed;z-index:22;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));translate:-50% 8px;height:44px;padding:0 18px 0 14px;border-radius:22px;display:flex;align-items:center;gap:8px;font-size:15px;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s,translate .4s cubic-bezier(.2,.8,.2,1),visibility 0s .4s}
+  html.lnS:not(.lnZ):not(.lnHd) body.mxMicPaused:not(.quiet) #lnMp{opacity:1;visibility:visible;pointer-events:auto;translate:-50% 0;transition:opacity .4s .3s,translate .4s cubic-bezier(.2,.8,.2,1) .3s,visibility 0s}
   @media(max-height:500px){#lnMp{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 8px)}}
   @media(prefers-reduced-motion:reduce){#lnTr,.lnTh{transition:none!important}html.lnZt #sbOv{transition:none!important}}`;
   document.head.appendChild(css); H.classList.add('ln');
@@ -273,7 +275,7 @@
     let past = []; try { const D = window.__mixResume._data() || {}; past = Object.keys(D).filter(n => !n.startsWith('__') && D[n] && Array.isArray(D[n].top) && D[n].t).map(n => ({ sub: n, t: D[n].t, name: D[n].top[D[n].top.length - 1] || n })); } catch (e) {}
     past.sort((a, b) => a.t - b.t); past = past.slice(-max).map(p => ({ label: p.name, note: p.name === p.sub ? when(p.t) : p.sub + '・' + when(p.t), go: () => { told('接著上：' + p.name); resume(p); }, rv: when(p.t) === '今天' ? null : () => { told('複習：' + p.name); review(p); }, day: when(p.t), q: [p.name, p.sub] })); const used = new Set(); [...past].reverse().forEach(p => { used.add(p.kind = kindFor(p.q[0], p.q[1], used)); });   /* 最近的先挑 */
     const need = past.length >= 2 ? 0 : Math.min(max, 3 + (max > 3 && !past.length ? 1 : 0)) - past.length;
-    return EX.slice(0, Math.max(0, need)).map(([label, kind]) => ({ label, note: '試試看', kind, go: () => { told(label); say('教我：' + label); } })).concat(past);
+    return EX.slice(0, Math.max(0, need)).map(([label, kind]) => ({ label, note: '', kind, go: () => { told(label); say('教我：' + label); } })).concat(past);
   }
   /* 點題目進來的：思考時標題寫點了哪一題 */
   let tap = null; const told = t => { tap = { t, at: Date.now() }; };
@@ -296,7 +298,7 @@
     for (let i = 0; i < n; i++) { const d = T * i / (n - 1); while (j < L.length - 2 && L[j + 1] < d) j++; const s = L[j + 1] - L[j] || 1, t = clamp((d - L[j]) / s, 0, 1); o[i * 2] = mix(pts[j][0], pts[j + 1][0], t); o[i * 2 + 1] = mix(pts[j][1], pts[j + 1][1], t); } return { o, L, T }; }
   const arc = (x, y, r, a0, a1) => seq(36, t => { const a = mix(a0, a1, t); return [x + r * Math.cos(a), y + r * Math.sin(a)]; });
   function layout() { const O = P && M === 1 && drawn >= 1 ? { P, W, sp: spans, y: its.map(t => t.box && t.box[1]), n: its.map(t => t.label).join() } : null;
-    const m = micBox(), land = m.left > W * .62 && HH < 560, narrow = !land && W < 820, rows = narrow ? clamp(Math.floor((m.top - 26 - Math.max(HH < 720 ? 226 : 210, HH * .27)) / 100), 1, 3) : 1; its = items(land ? 3 : m.top < 300 ? 0 : narrow ? rows : 4);   /* 鍵盤彈出、只剩一點點高度：不擠圖，只留標題 */
+    const m = micBox(), land = m.left > W * .62 && HH < 560, narrow = !land && (W < 820 || (HH > W * 1.2 && W < 1000)), rows = narrow ? clamp(Math.floor((m.top - 26 - Math.max(HH < 720 ? 226 : 210, HH * .27)) / 100), 1, 3) : 1; its = items(land ? 3 : m.top < 300 ? 0 : narrow ? rows : 4);   /* 鍵盤彈出、只剩一點點高度：不擠圖，只留標題 */
     const h1 = home.querySelector('h1'), pts = [], marks = [], n = its.length, mx = m.left + m.width / 2; dots = []; const dot1 = (k, i, X, y, gh) => { const D = DOT[k]; if (D) dots.push([X(D[0]), y + D[1] * gh, Math.max(3.5, D[2] * gh), i]); };
     if (narrow) {
       const big = HH > 1000, half = Math.min(W / 2 - 36, big ? 250 : 190), x0 = W / 2 - half, x1 = W / 2 + half, bottom = m.top - 26, top = Math.max(HH < 720 ? 226 : 250, HH * (big ? .29 : HH < 720 ? .27 : .315)), gap = Math.min(big ? 236 : 150, (bottom - 20 - top) / Math.max(1, n)), r = gap / 2, gh = Math.min(big ? 128 : 84, gap * .54);
@@ -331,13 +333,25 @@
   /* ---------- 畫線：只有在動的時候才重畫 ---------- */
   let PO = null, tB = 0;   /* 首頁的線換位置（切打字、轉向）時，從舊的形狀滑到新的 */
   let hot = -1, hotV = [], raf = 0, tDraw = -1, drawn = 0, M = 1, Mt = 1, tM = 0, m0 = 1, wide = 0, lv = 0, amp = 0, last = 0, hue = 0;
-  let strip = false, cen = 0, tPaint = 0;   /* 上課時畫布縮成底部一條（90px 高），不重畫整個螢幕 */
+  let strip = false, cen = 0, tPaint = 0, SH = 45;   /* 上課時畫布縮成底部一條（90px 高），不重畫整個螢幕 */
   const homeOn = () => B.classList.contains('u2home');
   /* 搶先想（還沒確認你講完）不算在想，不然你一停頓線就變來變去 */
   const spec = () => { const L = window.__triLive, T = L && L.turn; return !!(T && T.spec && !T.over && !T.cut); };
   const state = () => { const s = B.dataset.ux || 'idle'; return s === 'think' && spec() ? 'listen' : s; };
   const barLv = () => { let b = 0; document.querySelectorAll('#vbtn .v15wv i').forEach(i => { const m = /scale[XY]\(([\d.]+)\)/.exec(i.style.transform || ''); if (m) b = Math.max(b, (+m[1] - .14) / .86); }); return clamp(b, 0, 1); };
   const LOUD = .04;   /* 小於這個當作安靜 */
+  /* 老師真正的音量（12/25）：以前老師說話時線只是照固定的節奏晃，跟聲音無關。靜音、或這台裝置拿不到聲音時才用固定的節奏 */
+  const AN = new WeakMap(); let vBuf = null, vLv = 0, vZero = 0;
+  const voice = now => { const V = window.__v15, m = V && V._mg; if (!m || V.muted) return -1; let a = AN.get(m); if (!a) { try { a = m.context.createAnalyser(); a.fftSize = 512; m.connect(a); AN.set(m, a); } catch (e) { return -1; } vBuf = vBuf || new Uint8Array(512); }
+    a.getByteTimeDomainData(vBuf); let q = 0; for (let i = 0; i < 512; i += 2) { const v = vBuf[i] - 128; q += v * v; } q = Math.sqrt(q / 256) / 128; if (q > .002) vZero = now; if (now - vZero > 1500) return -1; const g = Math.min(1, Math.sqrt(q) * 2.1); vLv = mix(vLv, g, g > vLv ? .55 : .2); return vLv; };
+  /* 手指碰到線（voice-ui.js 給的）：線像弦一樣跟著手指，放開彈回去 */
+  const PL = { on: 0, x: 0, y: 0, x0: 0, k: 0, sx: 0, sy: 0, vy: 0, sk: 0, vk: 0, live: 0 };   /* x、y、k＝手指要它到的地方；s 開頭＝線現在真的在的地方，v＝速度 */
+  /* 彈簧：手指在上面跟得緊，放開鬆一點、多盪一下。位置和速度一直留著，所以彈到一半再碰會從那裡接下去，不會跳 */
+  const pluck = dt => { const ty = PL.on ? PL.y : 0, tk = PL.on ? PL.k : 0; if (RM) { PL.sy = PL.vy = PL.vk = 0; PL.sk = tk; PL.sx = PL.x; return PL.live = PL.on || PL.sk ? 1 : 0; }
+    const n = Math.max(1, Math.ceil(dt / 8)), h = dt / n / 1000, K = PL.on ? 1100 : 420, D = PL.on ? 56 : 17;
+    for (let i = 0; i < n; i++) { PL.vy += (K * (ty - PL.sy) - D * PL.vy) * h; PL.sy += PL.vy * h; PL.vk += (520 * (tk - PL.sk) - 40 * PL.vk) * h; PL.sk += PL.vk * h; }
+    PL.sx += (PL.x - PL.sx) * (1 - Math.exp(-dt / 26));
+    if (!PL.on && Math.abs(PL.sy) < .15 && Math.abs(PL.vy) < 3 && PL.sk < .01) { PL.sy = PL.vy = PL.sk = PL.vk = 0; return PL.live = 0; } return PL.live = 1; };
   let C = { ink: '#111', ln: '#e5533d' };
   const low = c => { const m = /^#([0-9a-f]{6})$/i.exec(c), n = m ? parseInt(m[1], 16) : 0; return !!m && (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11 < 128; };
   const colors = () => { const s = getComputedStyle(B); C = { ink: s.getPropertyValue('--ink').trim() || '#111', ln: s.getPropertyValue('--ln').trim() || '#e5533d' }; const ink = C.ink, bg = H.dataset.u2look === 'custom' ? H.style.getPropertyValue('--u2bg').trim() : '', mx = !!bg && low(bg) === low(ink), dk = mx && low(bg); H.classList.toggle('lnMx', mx); H.classList.toggle('lnMxL', dk);   /* 自訂顏色：底和紙一深一淺時，直接放在底上的字和線改看底的深淺（--ink 是給紙上用的） */ if (mx) C.ink = dk ? '#f5f5f7' : '#1d1d1f'; try { if (shell) { const g = shell.document.documentElement.style; if (mx) g.setProperty('--gA', s.getPropertyValue('--pane').trim() || '#fff'); else g.removeProperty('--gA'); const R = shell.document.documentElement; R.style.setProperty('--lnA', C.ln); const m = (ink.match(/^#([0-9a-f]{2})/i) || [])[1]; R.classList.toggle('lnDk', m ? parseInt(m, 16) > 128 : false); } } catch (e) {} };
@@ -345,8 +359,10 @@
   const blend = t => { const a = rgbOf(C.ink), b = rgbOf(C.ln); return `rgb(${a.map((v, i) => Math.round(mix(v, b[i], t))).join(',')})`; };
   const lineY = () => { const m = micBox(); return phone() ? (m.left > W * .62 ? HH - 14 : Math.max(20, m.top - 24)) : m.top + m.height / 2; };
   let LY = 0; const setLY = v => { LY = v; H.style.setProperty('--lnLY', Math.round(v) + 'px'); };   /* 家教鍵靠這個變數對齊聲音線，兩個一定要一起改（以前只改數字，鍵會跑到左上角） */
+  let rest = 0;
   function frame(now) {
-    raf = 0; if (M === 0 && !homeOn() && now > beadT && now - tPaint < 30) { kick(); return; } tPaint = now;   /* 聲音線一秒 30 格就夠順 */
+    raf = 0; if (M === 1 && homeOn() && window.__ntFluid?.moving()) { kick(); return; }   /* 首頁：選單、面板在動的時候線先停住（不到半秒），整頁的畫布不要跟著每一格重傳 */
+    tPaint = now;   /* 聲音線一秒 30 格就夠順，小聲、停頓時 20 格，中間用計時器等：空等的每一格也會讓整頁重新合成一次；手指碰著或在彈時每格都畫 */
     const dt = Math.min(50, now - last || 16); last = now; const ho = homeOn();
     const want = ho ? 1 : 0; if (want !== Mt) { Mt = want; m0 = M; tM = now; if (!ho) drawn = 1; else if (M < .05) { m0 = M; } }
     let busy = false;
@@ -355,39 +371,50 @@
     const dr = 1 - Math.pow(1 - drawn, 2.2); home.querySelectorAll('.lnG').forEach((b, i) => { const on = ho && spans[i] && dr * N >= spans[i][1] - 20; if (on !== b.classList.contains('in')) b.classList.toggle('in', !!on); });
     const st = state(), talk = !ho && (st === 'speak' || st === 'listen'); if (talk) { lv = mix(lv, st === 'listen' && B.classList.contains('mxMicPaused') ? 0 : barLv(), .35); }   /* 暫停收音時線是平的：沒在聽就不要跟著聲音動 */
    
-    const a1 = ho ? 0 : st === 'speak' ? .42 + .58 * Math.abs(Math.sin(now / 410) * Math.sin(now / 173 + 1)) : st === 'listen' ? (lv > LOUD ? Math.min(1, .22 + Math.sqrt(lv) * .75) : 0) : 0; amp = mix(amp, a1, Math.min(1, dt / 90)); if (amp > .004 || a1) busy = true; else amp = 0;
+    const a1 = ho ? 0 : st === 'speak' ? (() => { const v = voice(now); return v < 0 ? .42 + .58 * Math.abs(Math.sin(now / 410) * Math.sin(now / 173 + 1)) : .12 + .88 * v; })() : st === 'listen' ? (lv > LOUD ? Math.min(1, .22 + Math.sqrt(lv) * .75) : asking() && !RM ? .1 : 0) : 0; amp = mix(amp, a1, Math.min(1, dt / 90)); if (amp > .004 || a1) busy = true; else amp = 0;
     const hq = st === 'speak' && !ho ? 1 : 0; hue = mix(hue, hq, Math.min(1, dt / 160)); if (Math.abs(hue - hq) > .01) busy = true; else hue = hq;
-    const sp = M === 0; if (sp !== strip) { strip = sp; size(); }
-    const oy = strip ? LY - 45 : 0; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, strip ? 90 : HH); cx.translate(0, -oy); if (!P) return;
+    const sp = M === 0, sh = asking() ? 70 : 45; if (sp !== strip || (sp && sh !== SH)) { strip = sp; SH = sh; size(); }
+    const oy = strip ? LY - SH : 0; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, strip ? SH * 2 : HH); cx.translate(0, -oy); if (!P) return;
     let Q = P; if (PO) { const t = RM ? 1 : clamp((now - tB) / 460, 0, 1), k = 1 - Math.pow(1 - t, 3); if (t >= 1) PO = null; else { Q = new Float32Array(P.length); for (let i = 0; i < P.length; i++) Q[i] = mix(PO[i], P[i], k); busy = true; } }
-    cx.lineCap = cx.lineJoin = 'round'; const e = .5 - .5 * Math.cos(Math.PI * M), mh = phone() ? 15 : H.classList.contains('lnS') ? 30 : 17, sg = Math.min(190, W * .24), ph = now / 1000;
-    const Y = x => { const g = Math.exp(-(((x - cen) / sg) ** 2)); return LY + amp * mh * g * (st === 'speak' ? Math.sin(x / 26 - ph * 6) * .75 + Math.sin(x / 11 + ph * 4.3) * .25 : Math.sin(x / 9 - ph * 17) * .6 + Math.sin(x / 5.2 + ph * 23) * .4); };
+    cx.lineCap = cx.lineJoin = 'round'; const e = .5 - .5 * Math.cos(Math.PI * M), alone = H.classList.contains('lnS'), mh = asking() ? (phone() ? 24 : 40) : phone() ? 16 : alone ? 32 : 15, ph = now / 1000;
+    /* 波的方向就是誰在說：老師說話，波從中間往外送；你說話，波從兩邊往中間收。
+       按鍵都在的時候中間被語音鍵佔住，波峰改到鍵的兩側；只剩線的時候在正中間。兩端固定不動，像一根弦 */
+    const half = Math.max(cen, W - cen), hole = alone ? 0 : phone() ? 40 : 150, wide = alone ? Math.min(300, W * .3) : Math.min(210, W * .22), dir = st === 'speak' ? -1 : 1;
+    if ((PL.on || PL.live) && (pluck(dt) || PL.on)) busy = true; const pk = PL.live;
+    const Yk = (x, k) => { const d = Math.abs(x - cen), u = (d - hole) / wide, g = Math.exp(-u * u) * (1 - Math.min(1, d / half) ** 6); let y = LY;
+      if (amp) y += amp * mh * g * (k ? .62 : 1) * (st === 'speak' ? Math.sin(d / 30 + dir * ph * 7 + k * 1.1) * .72 + Math.sin(d / 13 + dir * ph * 5.2 + k * 2.3) * .28 : Math.sin(d / 15 + dir * ph * 13 + k * 1.3) * .62 + Math.sin(d / 7.5 + dir * ph * 19 + k * 2.1) * .38);
+      if (pk) { const w = (x - PL.sx) / 74; y += PL.sy * Math.exp(-w * w) * (k ? .55 : 1); } return y; }, Y = x => Yk(x, 0);
     const vis = H.classList.contains('lnZ') || (!ho && M === 0 && !lesson() && !B.classList.contains('live') && !H.classList.contains('lnGo')) ? 0 : 1; if (!vis && !busy) return;
     cx.strokeStyle = blend(hue); if (M > 0 && H.classList.contains('gd')) { const q = phone() ? LY + 24 : LY - 32, g = cx.createLinearGradient(0, q - Math.max(150, HH * .3), 0, q); g.addColorStop(0, blend(hue)); g.addColorStop(1, blend(mix(hue, 1, e))); cx.strokeStyle = g; }
-    cx.lineWidth = mix(2.5, 3.4, e); cx.globalAlpha = vis ? mix(H.classList.contains('lnS') || hue > .3 ? 1 : .85, 1, e) : 0;
+    cx.lineWidth = mix(2, 2.25, e); cx.globalAlpha = vis ? mix(H.classList.contains('lnS') || hue > .3 ? 1 : .85, 1, e) : 0;
     cx.beginPath();
-    if (M === 0) { for (let x = -4; x <= W + 4; x += Math.abs(x - cen) < sg * 2.2 ? 3 : 24) x < 0 ? cx.moveTo(x, Y(x)) : cx.lineTo(x, Y(x)); }
+    const near = hole + wide * 2.2, run = k => { cx.beginPath(); for (let x = -4; x <= W + 4; x += Math.abs(x - cen) < near && amp || pk && Math.abs(x - PL.sx) < 260 ? k ? 9 : 6 : 24) x < 0 ? cx.moveTo(x, Yk(x, k)) : cx.lineTo(x, Yk(x, k)); };
+    if (M === 0) { /* 老師說話時主線後面跟一條細金線；換你說只剩一條，一眼看得出輪到誰，也少畫一半。碰到線時兩條都在 */ if (vis && (amp > .06 && hue > .04 || pk)) { const ga = cx.globalAlpha, w = cx.lineWidth, c = cx.strokeStyle; cx.strokeStyle = C.ln; cx.lineWidth = 1.2; cx.globalAlpha = ga * .5 * (pk ? 1 : hue); run(1); cx.stroke(); cx.globalAlpha = ga; cx.lineWidth = w; cx.strokeStyle = c; } run(0); }
     else { /* 開始上課：整條線順著自己被收進麥克風，聲音線同時從麥克風往兩邊長出來；結束時倒著放 */
-      const n = Math.floor(dr * (N - 1)), a = Math.floor((1 - e) * n), o = Math.max(cen, W - cen) * clamp(1 - e * 1.25, 0, 1);
+      const n = Math.floor(dr * (N - 1)), a = Math.floor((1 - e) * n), o = half * clamp(1 - e * 1.25, 0, 1);
       for (let i = a; i <= n; i++) i > a ? cx.lineTo(Q[i * 2], Q[i * 2 + 1]) : cx.moveTo(Q[i * 2], Q[i * 2 + 1]);
       if (o > 1) for (let x = cen - o, f = 1; ; x = Math.min(cen + o, x + 4)) { f ? cx.moveTo(x, Y(x)) : cx.lineTo(x, Y(x)); f = 0; if (x >= cen + o) break; } }
     cx.stroke();
     if (M > 0 && !PO) dots.forEach(([x, y, r, i]) => { const v = drawn < 1 ? clamp((dr * N - spans[i][1]) / 60, 0, 1) : clamp((spans[i][0] - (1 - e) * N) / 60 + e, 0, 1); if (v <= 0) return; cx.fillStyle = C.ln; cx.beginPath(); cx.arc(x, y, r * v * (1 + .25 * (hotV[i] || 0)), 0, 7); cx.fill(); });
     if (M === 1) spans.forEach(([a, b], i) => { const w = hot === i ? 1 : 0; hotV[i] = mix(hotV[i] || 0, w, Math.min(1, dt / 110)); if (Math.abs(hotV[i] - w) > .01) busy = true; else hotV[i] = w; if (hotV[i] < .01) return;
-      cx.strokeStyle = C.ln; cx.lineWidth = 3.4 + 1.6 * hotV[i]; cx.beginPath(); const to = Math.min(b, Math.floor(mix(a, b, hotV[i]))); for (let j = a; j <= to; j++) j === a ? cx.moveTo(P[j * 2], P[j * 2 + 1]) : cx.lineTo(P[j * 2], P[j * 2 + 1]); cx.stroke(); });
+      cx.strokeStyle = C.ln; cx.lineWidth = 2.25 + 1.25 * hotV[i]; cx.beginPath(); const to = Math.min(b, Math.floor(mix(a, b, hotV[i]))); for (let j = a; j <= to; j++) j === a ? cx.moveTo(P[j * 2], P[j * 2 + 1]) : cx.lineTo(P[j * 2], P[j * 2 + 1]); cx.stroke(); });
     /* 老師在想：亮光從麥克風往線的兩端送，接到螢幕外框的光（glow.js） */
-    if (M === 0 && (st === 'think' || st === 'conn') && vis) { const half = Math.max(cen, W - cen), w = Math.min(90, half * .3), u = (now % 1700) / 1700, x = u * (half + w), al = Math.min(1, u * 6), g = cx.createLinearGradient(cen - half, 0, cen + half, 0), c = rgbOf(C.ln).join(',');
+    if (M === 0 && (st === 'think' || st === 'conn') && vis) { const w = Math.min(90, half * .3), u = (now % 1700) / 1700, x = u * (half + w), al = Math.min(1, u * 6), g = cx.createLinearGradient(cen - half, 0, cen + half, 0), c = rgbOf(C.ln).join(',');
       const at = (o, v) => g.addColorStop(clamp(.5 + o / half / 2, 0, 1), `rgba(${c},${v * al})`), up = o => clamp(1 - (o - half) / w, 0, 1);   /* 走出線的盡頭就淡掉，交給外框 */
       at(-x - w, 0); at(-x, up(x)); if (x > w) { at(-x + w, 0); at(x - w, 0); } else at(0, 1 - x / w); at(x, up(x)); at(x + w, 0);
-      cx.globalAlpha = 1; cx.strokeStyle = g; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(cen - half, LY); cx.lineTo(cen + half, LY); cx.stroke(); busy = true; }
-    cx.globalAlpha = 1; if (now < beadT) busy = true; beads(now); if (busy) kick();
+      cx.globalAlpha = 1; cx.strokeStyle = g; cx.lineWidth = 2.75; cx.beginPath(); cx.moveTo(cen - half, LY); cx.lineTo(cen + half, LY); cx.stroke(); busy = true; }
+    cx.globalAlpha = 1; if (now < beadT) busy = true; beads(now);
+    /* 手指拉著的那一點和走過的路 */
+    if (M === 0 && PL.sk > .02 && vis) { const q = Math.min(1, PL.sk); cx.strokeStyle = cx.fillStyle = C.ln; cx.lineWidth = 2.75; cx.globalAlpha = Math.min(1, q * 1.6); cx.beginPath(); const a = Math.min(PL.x0, PL.sx), b = Math.max(PL.x0, PL.sx); for (let x = a; ; x = Math.min(b, x + 6)) { x === a ? cx.moveTo(x, Y(x)) : cx.lineTo(x, Y(x)); if (x >= b) break; } cx.stroke(); cx.globalAlpha = 1; cx.beginPath(); cx.arc(PL.sx, Y(PL.sx), 3 + 6 * PL.sk, 0, 7); cx.fill(); }
+    if (busy) { if (M === 0 && !homeOn() && now > beadT && !PL.on && !PL.live) rest = setTimeout(() => { rest = 0; kick(); }, (amp < .3 ? 50 : 33) - 10); else kick(); }
   }
   /* 「串在線上」（12/25）：按鍵半透明時看得到線從裡面穿過去，像疊在線上。畫完線就把每顆按鍵那一塊從畫布上挖掉，
      線到按鍵的邊就斷、另一邊再接出來；不是蓋底色，背後的流光照樣看得到。
-     按鍵變寬、淡入淡出、移動時斷口每格跟著量；都沒動就沿用上次的位置，不多量版面。 */
-  const BEAD = ['vbtn', 'mxKb', 'mxMicP', 'lnGoB', 'lnMp', 'lnTip', 'nttBtn', 'qPanel', 'qMini', 'v15kb', 'v15bar'], beadS = '#' + BEAD.join(',#'); let beadT = 0, beadL = [], beadK = '';
+     按鍵變寬、淡入淡出、移動時斷口每格跟著量；都沒動就沿用上次的位置，不多量版面。
+     語音鍵裡的音條一直在變，但鍵本身沒動，不算（算進去等於整堂課每一格都重量、重畫）。 */
+  const BEAD = ['lnK0', 'lnK1', 'lnK2', 'lnK3', 'lnEnd', 'lnCue', 'vbtn', 'mxKb', 'mxMicP', 'lnGoB', 'lnMp', 'lnTip', 'nttBtn', 'qPanel', 'qMini', 'v15kb', 'v15bar'], beadS = '#' + BEAD.join(',#'); let beadT = 0, beadL = [], beadK = '';
   function beadRead() {
-    beadL = []; for (const id of BEAD) { const e = $(id); if (!e || !e.offsetWidth) continue; const q = e.getBoundingClientRect(); if (strip && (q.bottom < LY - 45 || q.top > LY + 45)) continue; let o = 1; for (let n = e; n && n !== B; n = n.parentElement) { const c = getComputedStyle(n); if (c.visibility === 'hidden') { o = 0; break; } o *= +c.opacity; } if (o < .02) continue; const c = getComputedStyle(e); if (/^v15/.test(id) && c.backgroundImage === 'none' && /, 0\)$|transparent/.test(c.backgroundColor)) continue; beadL.push([q.left, q.top, q.width, q.height, Math.min(parseFloat(c.borderTopLeftRadius) || 0, q.height / 2, q.width / 2), o]); }
+    beadL = []; for (const id of BEAD) { const e = $(id); if (!e || !e.offsetWidth) continue; const q = e.getBoundingClientRect(); if (strip && (q.bottom < LY - SH || q.top > LY + SH)) continue; let o = 1; for (let n = e; n && n !== B; n = n.parentElement) { const c = getComputedStyle(n); if (c.visibility === 'hidden') { o = 0; break; } o *= +c.opacity; } if (o < .02) continue; const c = getComputedStyle(e); if (/^v15/.test(id) && c.backgroundImage === 'none' && /, 0\)$|transparent/.test(c.backgroundColor)) continue; beadL.push([q.left, q.top, q.width, q.height, Math.min(parseFloat(c.borderTopLeftRadius) || 0, q.height / 2, q.width / 2), o]); }
     const k = beadL.map(b => b.map(v => v.toFixed(1)).join()).join(';'), ch = k !== beadK; beadK = k; return ch;
   }
   function beads(now) {
@@ -398,8 +425,8 @@
     cx.globalCompositeOperation = 'source-over';
   }
   const beadGo = ms => { beadT = Math.max(beadT, performance.now() + ms); kick(); };
-  ['transitionrun', 'transitionend', 'pointerdown', 'pointerup'].forEach(t => document.addEventListener(t, e => { if (e.target.closest && e.target.closest(beadS)) beadGo(t === 'transitionrun' ? 700 : 500); }, { capture: true, passive: true }));
-  const kick = () => { if (!raf && !document.hidden && !H.classList.contains('u2off')) raf = requestAnimationFrame(frame); };
+  ['transitionrun', 'transitionend', 'pointerdown', 'pointerup'].forEach(t => document.addEventListener(t, e => { if (e.target.closest && e.target.closest(beadS) && !(t !== 'pointerdown' && e.target.closest('.v15wv,.uxR,.lnGl'))) beadGo(t === 'transitionrun' ? 700 : 500); }, { capture: true, passive: true }));
+  const kick = () => { if (rest) { if (!PL.on && !PL.live) return; clearTimeout(rest); rest = 0; } if (!raf && !document.hidden && !H.classList.contains('u2off')) raf = requestAnimationFrame(frame); };
   document.addEventListener('visibilitychange', kick);
   /* 安靜時線不重畫（省電）；一聽到你的聲音就要自己醒來，不然整段回答線都不會動 */
   const ears = new MutationObserver(() => { if (!raf && state() === 'listen' && barLv() > LOUD) kick(); }); let heard = null;
@@ -409,12 +436,13 @@
   const sparkGo = () => { if (!homeOn() || M !== 1 || drawn < 1 || !P || RM || document.hidden || H.classList.contains('u2off')) return; const n = 90, K = seq(n, t => { const i = Math.floor(ease(t) * (N - 1)); return { transform: `translate(${P[i * 2]}px,${P[i * 2 + 1]}px) scale(${Math.min(1, t * 14, (1 - t) * 14)})` }; }); spA = spk.animate(K, { duration: 3400 }); };
   setInterval(sparkGo, 14000);
   function fit() { W = innerWidth; HH = innerHeight; dpr = Math.min(2, devicePixelRatio || 1); size(); }
-  function size() { const h = strip ? 90 : HH; cv.width = Math.round(W * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px'; cv.style.top = (strip ? LY - 45 : 0) + 'px'; }
+  function size() { const h = strip ? SH * 2 : HH; cv.width = Math.round(W * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px'; cv.style.top = (strip ? LY - SH : 0) + 'px'; }
 
   /* ---------- 上課狀態 ---------- */
   const eng = () => { const o = $('sbOv'); return o && o.querySelector('iframe'); };
   const lesson = () => !homeOn() && !!(window.__mixShowing && window.__mixShowing());
   const live = () => B.classList.contains('live');
+  const asking = () => home.classList.contains('ask') && !lesson();   /* 還沒有圖、正在聽第一句：畫面是空的，線可以大一點 */
   const penOn = () => !!document.querySelector('#board.inking') || !!document.querySelector('#inkBar button.act');
   const panelOpen = () => { const c = B.classList; return H.classList.contains('lnM') || c.contains('agmenu') || c.contains('v15rail') || c.contains('quiet') || c.contains('agnv') || !!document.querySelector('#settings.show,#clov.show,#themes.show,#mxSkEd,.pop.show,#cvPanel.show,[role=dialog][open]') || ($('cvPanel') && $('cvPanel').offsetWidth > 0 && getComputedStyle($('cvPanel')).opacity > .5 && getComputedStyle($('cvPanel')).pointerEvents !== 'none') || /INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || ''); };
   let tUse = performance.now();
@@ -426,7 +454,7 @@
   const whole = () => { try { const f = window.frameElement, r = f.getBoundingClientRect(), s = shell.getComputedStyle(f); return r.width > shell.innerWidth * .9 && r.left < 40 && r.right > shell.innerWidth - 40 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > .5 && s.pointerEvents !== 'none'; } catch (e) { return false; } };
   const navBack = () => { try { if (shell && shell.document.body.classList.contains('lnS') && !whole()) shell.document.body.classList.remove('lnS'); } catch (e) {} };
   const quietSet = on => { if (H.classList.contains('lnS') === on) return; H.classList.toggle('lnS', on); try { shell && shell.document.body.classList.toggle('lnS', on && whole()); } catch (e) {} kick(); };
-  const wake = e => { if (e && e.type === 'pointerdown' && e.target && e.target.closest && e.target.closest('#lnGoB')) return;   /* 麥克風先不要回到手指底下，不然同一下會按到「下課」 */
+  const wake = e => { if (e && e.type === 'pointerdown' && e.target && e.target.closest && e.target.closest('#lnGoB,#lnHit,#lnKy')) return;   /* 麥克風先不要回到手指底下，不然同一下會按到「下課」 */
     tUse = performance.now(); if (!zoomed) quietSet(false); };
   ['pointerdown', 'keydown', 'wheel'].forEach(t => addEventListener(t, wake, { capture: true, passive: true }));
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse') wake(); }, { capture: true, passive: true });
@@ -483,7 +511,8 @@
     const L = past(); tr.textContent = ''; L.forEach((s, i) => { const b = el('button', '', '<div class="lnPic" aria-hidden="true"></div><span></span>'); b.type = 'button'; b.className = 'lnTh' + (i === sel ? ' sel' : ''); b.lastChild.textContent = i + 1 + '　' + (s.name || '第 ' + (i + 1) + ' 張'); pic(b.firstChild, s, 148, 92); b.onclick = () => { if (HH < 520 && sel !== i) tray(false); /* 手機橫拿很矮：選了就收起盤子，圖才有地方 */ sel === i ? hide() : show(i); mark(); }; tr.append(b); });
     const m = rc.getBoundingClientRect(); tr.style.cssText = !phone() ? `left:${m.right + 12}px;bottom:${HH - m.bottom}px;max-width:${W - m.right - 36}px;transform-origin:0 100%` : m.left > W / 2 ? `left:auto;right:${W - m.left + 10}px;bottom:${HH - m.bottom}px;max-width:${m.left - 20}px;transform-origin:100% 100%` : `left:10px;bottom:${HH - m.top + 10}px;max-width:${W - 20}px`; requestAnimationFrame(() => { tr.scrollLeft = 1e5; }); replace(); }
   const mark = () => [...tr.children].forEach((b, i) => b.classList.toggle('sel', i === sel));
-  rc.onclick = () => tray(!trOn());
+  /* 按一下就看到上一張（以前要先開盤子再點一次）；再按一下回到現在 */
+  rc.onclick = () => { if (trOn() || sel >= 0) { tray(false); hide(); } else { tray(true); show(past().length - 1); mark(); if (HH < 520) tray(false); } };
   addEventListener('pointerdown', e => { const p = $('cvPanel'); if (p && p.classList.contains('show') && $('cvBtn') && !(e.target.closest && e.target.closest('#cvPanel,#cvBar,#cvTip,#clov,#catDel,[role=dialog]'))) $('cvBtn').click(); }, true);   /* 對話清單：點外面就收起來（平板上沒有叉） */
   addEventListener('pointerdown', e => { if (trOn() && !(e.target.closest && e.target.closest('#lnTr,#lnRc,#lnBack'))) tray(false); }, true);
   let rcK = '';
@@ -496,7 +525,7 @@
     let x = 10, y = base - (nb ? 156 : 100);
     if (phone()) { const land = B.classList.contains('v15land'), v = [$('v15kb'), $('v15bar')].map(e => e && e.offsetWidth ? e.getBoundingClientRect() : null).filter(Boolean), typing = B.classList.contains('quiet') || B.classList.contains('agnv');
       if (land) { x = W - 72; y = Math.min(LY - 52, HH - 60); } else { x = 14; y = Math.max(LY + 12, Math.min(HH - 48, v.length ? v[0].top + v[0].height / 2 - 20 : LY + 24)); }
-      if (typing || !land && v.some(b => b.left < x + 60 && b.bottom > y && b.top < y + 40)) { x = 14; y = LY - 56; } }
+      if (typing || !land && v.some(b => b.left < x + 60 && b.bottom > y && b.top < y + 40)) { x = 10; y = LY - (land ? 56 : 51); } }
     rc.style.left = Math.round(x) + 'px'; rc.style.top = Math.round(y) + 'px';
     const s = L[n - 1], k = n + s.key + s.html.length + B.dataset.theme; if (k === rcK) return; rcK = k; rc.querySelector('em').textContent = phone() ? n : n + ' 張'; rc.setAttribute('aria-label', '回看剛才的 ' + n + ' 張圖'); const p = rc.querySelector('.lnPic'); pic(p, s, p.clientWidth || 54, p.clientHeight || 34); if (trOn()) { tr.classList.remove('on'); tray(true); } }
   function show(i) { const L = past(), s = L[i]; if (!s) return; if (zoomed) unzoom(); if (sel === i) return; sel = i; const o = $('sbOv').getBoundingClientRect(), bg = getComputedStyle($('sbOv')).backgroundColor, bb = getComputedStyle(B).backgroundColor;
@@ -517,8 +546,8 @@
   /* ---------- 點圖放大 ---------- */
   const sy = el('div', 'lnSay', '<button type="button" class="lnPill w">看不懂</button><button type="button" class="lnPill w">慢一點</button><button type="button" class="lnPill w">課堂重點</button><button type="button" class="lnPill">換題目</button><button type="button" class="lnPill go">繼續</button>'); sy.setAttribute('role', 'group'); sy.setAttribute('aria-label', '跟老師說'); B.append(sy);
   const gb = el('button', 'lnGoB', '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.6v10.8c0 .8.9 1.300 1.600.8l7.800-5.400a1 1 0 0 0 0-1.600L5.600 1.800C4.900 1.300 4 1.800 4 2.600z"/></svg><span>繼續</span>'); gb.type = 'button'; gb.className = 'lnPill'; B.append(gb);
-  let hdOff = 0, hdW = null; const held = () => { const T = window.__triLive; try { return live() && T && T.awayQ && !T.playing() && T.awayQ !== hdW && Date.now() > hdOff ? T.awayQ : null; } catch (e) { return null; } };
-  const goOn = e => { e.preventDefault(); e.stopPropagation(); const h = held(); if (!h) return; hdOff = Date.now() + 1500; hdW = h; H.classList.remove('lnHd'); say(h.k === 'think' ? '我想好了' : '好了，繼續'); };
+  let hdOff = 0, hdW = null; const held = () => { const T = window.__triLive; try { const u = window.__ntHold && window.__ntHold(); if (u) return u; return live() && T && T.awayQ && !T.playing() && T.awayQ !== hdW && Date.now() > hdOff ? T.awayQ : null; } catch (e) { return null; } };
+  const goOn = e => { if (e) { e.preventDefault(); e.stopPropagation(); } if (window.__ntResume && window.__ntResume()) { H.classList.remove('lnHd'); return; } const h = held(); if (!h) return; hdOff = Date.now() + 1500; hdW = h; H.classList.remove('lnHd'); say(h.k === 'think' ? '我想好了' : '好了，繼續'); };
   gb.onclick = sy.children[4].onclick = goOn;
   sy.children[0].onclick = () => say('我看不懂這裡，換更簡單的方式再講一次。'); sy.children[1].onclick = () => say('請講慢一點。');
   /* 下課後：以前畫面停在最後一張圖，找不到回首頁的路 → 同一個位置換成「課堂重點」「換題目」 */
@@ -552,6 +581,7 @@
     zoomed = { p: h.p, f: e.width / eng().offsetWidth, x: e.left - r.left, y: e.top - r.top, l: r.left, t: r.top }; aim(); H.classList.add('lnZt', 'lnZ'); only(h.p); const z = zoomed, t0 = performance.now(), go = () => { if (zoomed !== z) return; if (performance.now() - t0 > 540) H.classList.add('lnZf'); aim(); requestAnimationFrame(go); }; requestAnimationFrame(go);   /* 放大的動畫做完後，逐格跟著圖走。上面先量位置再換 class，瀏覽器才不用在同一格重算兩次 */
     act.style.bottom = 'calc(26px + env(safe-area-inset-bottom,0px))'; act.classList.add('on'); quietSet(true); }
   function unzoom() { if (!zoomed) return; zoomed = null; only(null); const o = $('sbOv'); if (o) { o.style.scale = ''; o.style.translate = ''; } H.classList.remove('lnZ', 'lnZf'); act.classList.remove('on'); setTimeout(() => { if (!zoomed) H.classList.remove('lnZt'); }, 560); tUse = performance.now(); quietSet(false); }
+  const V = { pl: PL, kick: () => kick(), say, lesson, live, asking, phone, held: () => held(), goOn, state, busy: () => panelOpen() || penOn() || sel >= 0 || !!zoomed, geo: () => ({ LY, cen, W, HH }), wake: () => wake(), quiet: () => H.classList.contains('lnS') };
   { const [a, b, c] = act.children; a.onclick = () => { unzoom(); say('我看不懂剛才放大的這張圖，換更簡單的方式再講一次。'); }; b.onclick = () => { unzoom(); say('剛才放大的這張圖，換一個角度重新畫給我看。'); }; c.onclick = unzoom; }
   { let d = null; addEventListener('pointerdown', e => { d = null; const t = e.target; if (!e.isPrimary || e.button || !t || !t.closest || !lesson() || penOn() || panelOpen()) return; if (t.closest('#sbQchip,#sbQorig') || !(t === B || t === H || t.closest('#board,#sbOv,#idle'))) return; d = [e.clientX, e.clientY, performance.now()]; }, true);
     addEventListener('pointerup', e => { if (!d || Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 9 || performance.now() - d[2] > 450) return; d = null; if (zoomed) { unzoom(); return; } if (sel >= 0) { hide(); return; } const h = panelAt(e.clientX, e.clientY); if (h) zoom(h); }, true); }
@@ -562,7 +592,7 @@
   /* 首頁那句標題跟著狀態走：開始聽 → 「我在聽」；思考中 → 剛才那句話（知道老師有聽對），不留一片空白 */
   const waiting = () => { try { return B.dataset.ux === 'think' || !!window.__mixWaitOn(); } catch (e) { return false; } };
   const lastSay = () => { try { const T = window.__triLive.turn; return T && T.why === '學生說話' ? String(T.utt || '').trim().replace(/[。．.]$/, '') : ''; } catch (e) { return ''; } };
-  const headline = () => { if (!live()) return '今天想搞懂什麼？'; const Q = window.__solve; if (Q && (Q.on || Q.state === 'solving')) return Q.title ? '我看到了：' + Q.title : '正在看你的照片'; const t = lastSay() || (tap && Date.now() - tap.at < 20000 ? tap.t : ''); if (t && !lastSay()) return t.length > 34 ? t.slice(0, 33) + '…' : t; return !waiting() || !t ? '我在聽，直接說' : t.length > 34 ? t.slice(0, 33) + '…' : t; };
+  const headline = () => { if (!live()) return '今天想搞懂什麼？'; { const h = window.__ntHear && window.__ntHear(); if (h) return h.length > 34 ? '…' + h.slice(-33) : h; } const Q = window.__solve; if (Q && (Q.on || Q.state === 'solving')) return Q.title ? '我看到了：' + Q.title : '正在看你的照片'; const t = lastSay() || (tap && Date.now() - tap.at < 20000 ? tap.t : ''); if (t && !lastSay()) return t.length > 34 ? t.slice(0, 33) + '…' : t; return !waiting() || !t ? '我在聽，直接說' : t.length > 34 ? t.slice(0, 33) + '…' : t; };
   function tick() {
     { const v = live(); if (v && !(on0 > off0)) on0 = Date.now(); else if (!v && on0 > off0) off0 = Date.now(); }
     if (H.classList.contains('u2off')) return; listenBars(); navBack();
@@ -599,5 +629,5 @@
   const seeG = () => { const g = $('gst'); if (!g) return setTimeout(seeG, 500); const f = () => H.classList.toggle('lnGw', !lesson() && /^\s*畫圖中/.test(g.textContent)); new MutationObserver(f).observe(g, { childList: true, subtree: true, characterData: true }); f(); }; seeG();
   const seeOv = () => { const o = $('sbOv'); if (!o) return setTimeout(seeOv, 500); let was = o.style.display !== 'none'; new MutationObserver(() => { const on = o.style.display !== 'none'; if (on === was) return; was = on; if (on) { if (sent) { sent = false; $('idle').classList.add('off'); } home.style.transition = 'none'; home.classList.remove('ask'); tick(); requestAnimationFrame(() => requestAnimationFrame(() => { home.style.transition = ''; })); } }).observe(o, { attributes: true, attributeFilter: ['style'] }); }; seeOv();
   setInterval(tick, 400); setTimeout(tick, 60);
-  window.__ntLine = { tick, now, more, items, G, zoom: (x, y) => { const h = panelAt(x, y); if (h) zoom(h); return !!h; }, at: panelAt, unzoom, show, hide, home: goHome, st: () => ({ M, W, HH, LY, shots: shots.length, past: past().length, cur: !!curKey, sel, quiet: H.classList.contains('lnS'), z: !!zoomed }) };
+  window.__ntLine = { v: V, tick, now, more, items, G, zoom: (x, y) => { const h = panelAt(x, y); if (h) zoom(h); return !!h; }, at: panelAt, unzoom, show, hide, home: goHome, st: () => ({ M, W, HH, LY, shots: shots.length, past: past().length, cur: !!curKey, sel, quiet: H.classList.contains('lnS'), z: !!zoomed }) };
 })();

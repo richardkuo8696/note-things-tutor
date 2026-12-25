@@ -29,7 +29,7 @@ final class SmokeTests: XCTestCase {
         let file = "\(out)/\(name).json"
         try? FileManager.default.removeItem(atPath: file)
         let app = XCUIApplication()
-        app.launchEnvironment = ["NT_PROBE_JS": "for (let i = 0; i < 100 && typeof window.__v5Bridge !== 'function'; i++) await new Promise(r => setTimeout(r, 500));\n" + js, "NT_PROBE_OUT": file, "NT_PROBE_AFTER": String(after), "NT_UPDATE_URL": update ?? "file:///tmp/nt-upd/none/", "NT_PEN_FINGER": "1"]
+        app.launchEnvironment = ["NT_PROBE_JS": js, "NT_PROBE_OUT": file, "NT_PROBE_AFTER": String(after), "NT_UPDATE_URL": update ?? "file:///tmp/nt-upd/none/", "NT_PEN_FINGER": "1"]
         app.launch()
         let end = Date().addingTimeInterval(170)
         while !FileManager.default.fileExists(atPath: file), Date() < end { Thread.sleep(forTimeInterval: 0.5) }
@@ -173,7 +173,8 @@ final class SmokeTests: XCTestCase {
             (0...20).map { let k = Double($0) / 20; return [t0 + dur * k, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k] }
         }
         play([line(0, 0.5, cx - 60, cy, cx - 200, cy), line(0, 0.5, cx + 60, cy, cx + 200, cy)])
-        let b = try more(n, js: cam)
+        var b = try more(n, js: cam)
+        for _ in 0..<10 where (b["w"] as? [Any] ?? []).isEmpty { Thread.sleep(forTimeInterval: 1); b = try more(n, js: cam) }   // 機器忙時觸控會晚幾秒才送到
         XCTAssertGreaterThan(b["s"] as? Double ?? 0, (a["s"] as? Double ?? 9) * 1.5, "兩指不能縮放")
         play([line(0, 0.4, cx, cy + 150, cx, cy - 100)])
         let c = try more(n, js: cam)
@@ -223,5 +224,68 @@ final class SmokeTests: XCTestCase {
         XCTAssertNotNil(h)
         let k = try more(n, js: "return JSON.stringify({ off: !interactions.some(i => i.includes('Scribble')) });")
         XCTAssertEqual(k["off"] as? Bool, true, "回到紙上後隨手寫沒有關掉")
+    }
+
+    /// 語音上課的手勢，用真的觸控：點線停、再點接同一句、左滑再講一次、右滑往下、按住。
+    /// 特別看放開手指時系統補的那一下 click 會不會按到剛冒出來的字。聲音和麥克風是假的，回音要實機才知道。
+    func test9Voice() throws {
+        let n = "voice-portrait", T = "const T = document.getElementById('fT').contentWindow;"
+        let mock = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("voice-mock.js"), encoding: .utf8)
+        let quoted = String(decoding: try JSONEncoder().encode(mock), as: UTF8.self)
+        let state = T + """
+        const s = T.__ntVoice.st(), t = T.__triLive, o = { held: s.held, frozen: !!(t && t.held), ux: T.document.body.dataset.ux, live: T.document.body.classList.contains('live'), said: T.__said, tts: T.__tts, gum: T.__gum, sel: String(T.getSelection()), ev: T.__ev.splice(0) };
+        o.word = o.ev.some(e => /^click:lnK/.test(e)); return JSON.stringify(o);
+        """
+        let speaking = T + "for (let i = 0; i < 80 && !(T.document.body.dataset.ux === 'speak' && T.__ntVoice.st().hit); i++) await new Promise(r => setTimeout(r, 250)); await new Promise(r => setTimeout(r, 800));"
+
+        let a = try run(n, .portrait, js: """
+        window.__v5Bridge(window).go('tutor');   // 上一個測試可能停在檔案頁
+        localStorage.setItem('nt_srv_sess', JSON.stringify({ token: 'x', exp: Date.now() + 9e9 })); localStorage.setItem('mic_sv', '0');
+        const F = document.getElementById('fT'), old = F.contentWindow.document; F.contentWindow.location.reload();
+        await new Promise(r => { const k = setInterval(() => { const W = F.contentWindow; if (W.document === old || !W.document.head) return; clearInterval(k); W.eval(\(quoted)); r(); }, 5); });
+        \(T)
+        for (let i = 0; i < 80 && !T.__ntVoice; i++) await new Promise(r => setTimeout(r, 500));
+        if (!T.__ntVoice) return JSON.stringify({ old: true });
+        await new Promise(r => setTimeout(r, 5000));
+        T.__ev = []; for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'touchend', 'click', 'contextmenu']) T.addEventListener(t, e => T.__ev.push(t + ':' + (e.target.id || e.target.tagName)), true);
+        T.__said = []; let last = ''; T.setInterval(() => { const s = T.document.getElementById('cap').textContent; if (s !== last) { last = s; T.__said.push(s.slice(0, 24)); } }, 60);
+        const r = T.document.getElementById('vbtn').getBoundingClientRect(); return JSON.stringify({ x: r.x + r.width / 2, y: r.y + r.height / 2, top });
+        """)
+        try XCTSkipIf(a["old"] != nil, "這一版的網頁還沒有新的語音手勢")
+        let top = try XCTUnwrap(a["top"] as? Double)   // 網頁從狀態列下面開始，觸控用的是整個螢幕的座標
+        let x = try XCTUnwrap(a["x"] as? Double), y = try XCTUnwrap(a["y"] as? Double) + top
+        func swipe(_ dx: Double) -> [[Double]] { (0...10).map { [Double($0) * 0.025, x + dx * Double($0) / 10, y] } }
+        play([[[0, x, y], [0.08, x, y]]])
+        let b = try more(n, js: T + "for (let i = 0; i < 60 && !T.document.body.classList.contains('live'); i++) await new Promise(r => setTimeout(r, 250)); await new Promise(r => setTimeout(r, 1000)); T.__say('我想學導數'); " + speaking.replacingOccurrences(of: T, with: "") + "return JSON.stringify({ live: T.document.body.classList.contains('live'), hint: (T.document.getElementById('hint') || {}).textContent, y: T.__ntLine.st().LY });")
+        XCTAssertEqual(b["live"] as? Bool, true, "按語音鍵沒有開始上課")
+        let ly = try XCTUnwrap(b["y"] as? Double) + top, tap = [[0, 48, ly], [0.08, 48, ly]]
+
+        play([tap])
+        let c = try more(n, js: state)
+        shot("voice-stopped")
+        XCTAssertEqual(c["held"] as? Bool, true, "點線沒有停")
+        XCTAssertEqual(c["word"] as? Bool, false, "點線時按到剛冒出來的字")
+        play([tap])
+        let d = try more(n, js: state)
+        XCTAssertEqual(d["held"] as? Bool, false, "再點一下沒有繼續")
+        XCTAssertEqual(d["ux"] as? String, "speak", "繼續後老師沒有接著講")
+        XCTAssertEqual((d["said"] as? [String])?.contains { $0.hasPrefix("你：") && !$0.contains("導數") }, false, "停和繼續不應該變成說話")
+
+        play([swipe(-100)])
+        let e = try more(n, js: state)
+        XCTAssertEqual((e["said"] as? [String])?.contains { $0.contains("再說一次") }, true, "左滑沒有再講一次")
+        XCTAssertEqual(e["live"] as? Bool, true, "左滑變成下課")
+        _ = try more(n, js: speaking + "return '{}';")
+        play([swipe(100)])
+        let f = try more(n, js: state)
+        XCTAssertEqual((f["said"] as? [String])?.contains { $0.contains("跳過") }, true, "右滑沒有往下")
+        _ = try more(n, js: speaking + "return '{}';")
+        play([[[0, 48, ly], [1.2, 48, ly]]])
+        let g = try more(n, js: state)
+        XCTAssertEqual(g["held"] as? Bool, true, "按住沒有停")
+        XCTAssertEqual(g["sel"] as? String, "", "按住變成選字")
+        XCTAssertEqual(g["gum"] as? Int, 1, "上課中又重新要了麥克風")
+        shot("voice-held")
+        _ = try more(n, js: "localStorage.removeItem('nt_srv_sess'); return '{}';")
     }
 }

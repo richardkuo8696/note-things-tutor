@@ -311,6 +311,7 @@
     const orig = V.morph;
     const fm = (el, src, open) => {
       try {
+        if (window.__ntFluid && el && el.id === 'agMenu') return;   /* 正式版：＋選單和其他選單一樣交給 app/fluid.js，兩套一起動會互搶 */
         if (RM) return orig(el, src, open);
         if (!V.mob || !el || !src || document.documentElement.classList.contains('v15vt') || performance.now() < (V._vtHold || 0)) return;
         if (!open && getComputedStyle(el).display === 'none') return orig(el, src, open);
