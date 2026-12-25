@@ -307,12 +307,20 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
     private func probe() {
         let env = ProcessInfo.processInfo.environment
         guard let js = env["NT_PROBE_JS"], let out = env["NT_PROBE_OUT"] else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + (Double(env["NT_PROBE_AFTER"] ?? "") ?? 15)) { [weak self] in self?.probe(js, out) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (Double(env["NT_PROBE_AFTER"] ?? "") ?? 15)) { [weak self] in self?.whenLoaded(120) { self?.probe(js, out) } }
+    }
+
+    /// 雲端機器慢：網頁還沒換好就跑，會跑在空白頁上然後被丟掉
+    private func whenLoaded(_ left: Int, _ go: @escaping () -> Void) {
+        web.evaluateJavaScript("typeof window.__v5Bridge === 'function'") { [weak self] r, _ in
+            if r as? Bool == true || left == 0 { return go() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self?.whenLoaded(left - 1, go) }
+        }
     }
 
     private func probe(_ js: String, _ out: String) {
         let left = web.scrollView.subviews.flatMap(\.interactions).map { String(describing: type(of: $0)) }
-        web.callAsyncJavaScript(js, arguments: ["interactions": left, "update": update.last], in: nil, in: .page) { [weak self] r in
+        web.callAsyncJavaScript(js, arguments: ["interactions": left, "update": update.last, "top": web.frame.minY], in: nil, in: .page) { [weak self] r in
             let s: String
             switch r {
             case .success(let v): s = String(describing: v)

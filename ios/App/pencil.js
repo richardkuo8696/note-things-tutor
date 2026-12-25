@@ -28,9 +28,11 @@
     return Math.min(1, Math.pow(p, feel));
   } });
   var down = null, syn = false;   /* syn＝自己補的事件 */
-  var send = function (el, type, id, q, b) {
+  var send = function (el, type, id, q, b, t) {
     syn = true;
-    try { el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerType: 'pen', pointerId: id, isPrimary: true, clientX: q[0], clientY: q[1], pressure: q[2] || 0, altitudeAngle: Math.PI / 2, buttons: b })); } finally { syn = false; }
+    var e = new PointerEvent(type, { bubbles: true, cancelable: true, pointerType: 'pen', pointerId: id, isPrimary: true, clientX: q[0], clientY: q[1], pressure: q[2] || 0, altitudeAngle: Math.PI / 2, buttons: b });
+    if (t) Object.defineProperty(e, 'timeStamp', { value: t });   /* 引擎用事件發生的時間判斷筆有沒有停住 */
+    try { el.dispatchEvent(e); } finally { syn = false; }
   };
   addEventListener('pointerdown', function (e) {
     if (e.pointerType !== 'pen') return;
@@ -41,7 +43,7 @@
   addEventListener('pointermove', function (e) { if (contact && e.pointerType === 'pen') see(e); }, { capture: true, passive: true });
   var lift = function (e) {
     if (e.pointerType !== 'pen') return;
-    if (contact && down && !syn && e.type === 'pointerup' && Math.hypot(e.clientX - down.at[0], e.clientY - down.at[1]) > 1) send(down.el, 'pointermove', down.id, [e.clientX, e.clientY, down.at[2]], 1);   /* 引擎不看放開的位置，快筆的尾巴會短一截 */
+    if (contact && down && !syn && e.type === 'pointerup' && Math.hypot(e.clientX - down.at[0], e.clientY - down.at[1]) > 1) send(down.el, 'pointermove', down.id, [e.clientX, e.clientY, down.at[2]], 1, e.timeStamp);   /* 引擎不看放開的位置，快筆的尾巴會短一截 */
     contact = false; if (n >= 8 && hi - lo <= .005 && kind !== '0') { kind = '0'; put('nt_pcl_p', '0'); } };
   addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
 
@@ -54,7 +56,7 @@
   /* ── 5 整理筆的點：動得慢就多平滑一點，離上一點不到 1 像素的不要 ── */
   var rawCo = window.PointerEvent && PointerEvent.prototype.getCoalescedEvents, tidyMap = new WeakMap(), P = null;
   addEventListener('pointerdown', function (e) { if (e.pointerType === 'pen') P = { x: e.clientX, y: e.clientY, p: e.pressure, last: null }; }, true);
-  var point = function (x, y, p) { return { clientX: x, clientY: y, pressure: p, pointerType: 'pen', buttons: 1 }; };
+  var point = function (x, y, p, t) { return { clientX: x, clientY: y, pressure: p, timeStamp: t, pointerType: 'pen', buttons: 1 }; };
   if (rawCo) PointerEvent.prototype.getCoalescedEvents = function () {
     var L = rawCo.call(this); if (this.pointerType !== 'pen' || !contact || !P) return L;
     var got = tidyMap.get(this); if (got) return got;
@@ -63,9 +65,9 @@
       var q = L[i], dx = q.clientX - P.x, dy = q.clientY - P.y, d = Math.hypot(dx, dy), a = Math.min(1, .3 + d * .2);
       var x = P.x + dx * a, y = P.y + dy * a; P.p += (q.pressure - P.p) * .5;
       if (P.last && Math.hypot(x - P.last.clientX, y - P.last.clientY) < 1) { P.x = x; P.y = y; continue; }
-      P.x = x; P.y = y; out.push(P.last = point(x, y, P.p));
+      P.x = x; P.y = y; out.push(P.last = point(x, y, P.p, q.timeStamp));
     }
-    if (!out.length) out.push(P.last || (P.last = point(P.x, P.y, P.p)));   /* 空的話引擎會改用沒整理過的點 */
+    if (!out.length) out.push(P.last || (P.last = point(P.x, P.y, P.p, this.timeStamp)));   /* 空的話引擎會改用沒整理過的點 */
     tidyMap.set(this, out); return out;
   };
 
