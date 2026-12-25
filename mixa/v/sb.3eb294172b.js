@@ -1434,22 +1434,29 @@
     for (const [, a, b] of pair) { if (used.has('a' + a) || used.has('b' + b)) continue; used.add('a' + a); used.add('b' + b); const P = SB.panels.get(a); SB.panels.delete(a); SB.panels.set(b, P); }
     for (const [id, P] of gone) { if (used.has('a' + id)) continue; SB.panels.delete(id); const e = P.el; P.dead = true; P.mv = null; e.dataset.dead = 1; stage.insertBefore(e, stage.querySelector('.panel')); tween(.24, p => { e.style.opacity = 1 - p; e.style.transform = `scale(${1 - .03 * p})`; if (p >= 1) e.remove(); }, 0, out); }
     return used.size; };
+  /* 要換位置的卡片走哪條路（12/26）：同一張圖一定要看得到它移過去，不可以淡掉再出現。
+     每張卡有幾條路可以選（直走、晚一點走、先橫後直、先直後橫、框先縮再長），把所有卡片每一刻的位置算出來，挑互相蓋住最少的那一組。
+     內容也在變的卡片（軸和曲線跟框同步）只能直走或先縮再長。 */
+  const LANE = { go: [0, 0, 0, 0, .65], late: [.16, 0, .16, 0, .72], later: [.28, 0, .28, 0, .84], xy: [0, 0, .2, 0, .74], yx: [.2, 0, 0, 0, .74], xyL: [.12, 0, .34, 0, .86], yxL: [.34, 0, .12, 0, .86] };
+  function lane(k, a, b, t) { if (k === 'box') { const u = t / MV; return boxAt(a, b, glide(Math.min(1, u / .72)), glide(Math.max(0, Math.min(1, (u - .16) / .84)))); }
+    const L = LANE[k], D = .56, e = d => glide(Math.max(0, Math.min(1, (t - d) / D))), x = k === 'go' ? glide(Math.min(1, t / MV)) : e(L[0]), y = k === 'go' ? x : e(L[2]), z = k === 'go' ? x : e(Math.min(L[0], L[2])); /* 大小先變：縮小的先縮再走，路上占的地方少 */ const w = a.w + (b.w - a.w) * z, h = a.h + (b.h - a.h) * z, cx = a.x + a.w / 2, cy = a.y + a.h / 2; return { x: cx + (b.x + b.w / 2 - cx) * x - w / 2, y: cy + (b.y + b.h / 2 - cy) * y - h / 2, w, h, z }; }
+  function lanes(go) { const N = 14, T = Array.from({ length: N }, (_, i) => (i + 1) / N * .8), opt = go.map(g => (g.fix ? ['go', 'box'] : ['go', 'box', 'late', 'xy', 'yx', 'later', 'xyL', 'yxL']).map(k => ({ k, c: k === 'go' ? 0 : k === 'box' ? .12 : /L$|later/.test(k) ? .3 : .15, q: T.map(t => lane(k, g.a, g.b, t)) }))), pick = go.map(() => 0);
+    const hit = (A, B) => { let n = 0; for (let i = 0; i < N; i++) { const a = A.q[i], b = B.q[i], s = share(a, b) / Math.max(1, Math.min(a.w * a.h, b.w * b.h)); if (s > .02) n += s + .15; } return n; };
+    for (let turn = 0; turn < 3; turn++) { let moved = false; for (let i = 0; i < go.length; i++) { let best = null; opt[i].forEach((o, n) => { let c = o.c; for (let j = 0; j < go.length; j++) if (j !== i) c += hit(o, opt[j][pick[j]]); if (!best || c < best.c - 1e-6) best = { c, n }; }); if (best.n !== pick[i]) { pick[i] = best.n; moved = true; } } if (!moved) break; }
+    return pick.map((n, i) => opt[i][n].k); }
   function entryLag(F, fi) {
     const M = new Map(), move = [], T = id => { const P = SB.panels.get(id); return P && P.node && F.rendered[id] && P.node.__src === F.rendered[id].node; };
     for (const id of F.vis) { const P = SB.panels.get(id); if (P) move.push([P.at || P.box, areaOf(F, fi, id)]); }
-    let n = 0; for (const id of F.vis) { if (SB.panels.has(id)) { M.set(id, 0); if (!T(id) && F.rendered[id]) n++; continue; }
-      const B = areaOf(F, fi, id); let t = 0; for (; t < .4; t += .04) { const p = glide(Math.min(1, t / MV)); if (!move.some(([a, b]) => share({ x: a.x + (b.x - a.x) * p, y: a.y + (b.y - a.y) * p, w: a.w + (b.w - a.w) * p, h: a.h + (b.h - a.h) * p }, B) > B.w * B.h * .04)) break; }
-      M.set(id, Math.max(t, n++ * .16)); }
+    for (const id of F.vis) if (SB.panels.has(id)) M.set(id, 0);
     /* 縮小的走在上面、放大的在下面：小卡從大卡前面經過，不會被大卡整個蓋掉 */
-    /* 對調位置（上下變左右、大小互換）的卡片：讓出地方的邊先走、要占地方的邊晚一點走，半路上才不會互相蓋住 */
-    const go = move.map(([a, b]) => ({ a, b })); for (const id of F.vis) { const P = SB.panels.get(id); if (P) P.cross = false; }
-    { const L = F.vis.filter(id => SB.panels.has(id)); for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const mid = q => boxAt(go[q].a, go[q].b, .5, .5), A = mid(i), B = mid(j); if (share(A, B) > .02 * Math.min(A.w * A.h, B.w * B.h)) SB.panels.get(L[i]).cross = SB.panels.get(L[j]).cross = true; } }
-    const els = F.vis.map(id => [SB.panels.get(id), id]).filter(x => x[0]).map(([P, id]) => { const a = P.box, b = areaOf(F, fi, id); return [P.el, b.w * b.h / (a.w * a.h || 1)]; }).sort((x, y) => y[1] - x[1]); if (els.length > 1) els.forEach(([e], i) => e.style.zIndex = i + 1), SB.tweens.push({ t0: SB.time + MV + .05, dur: .01, fn: p => { if (p >= 1) els.forEach(([e]) => e.style.zIndex = ''); } });
+    { const L = F.vis.filter(id => SB.panels.has(id)), go = L.map((id, i) => ({ a: move[i][0], b: move[i][1], fix: !T(id) && !!F.rendered[id] })); L.forEach(id => { SB.panels.get(id).lane = 'go'; }); if (L.length > 1 && L.length < 7) lanes(go).forEach((k, i) => { SB.panels.get(L[i]).lane = k; });
+      L.forEach((id, i) => { move[i][2] = SB.panels.get(id).lane; }); }
+    /* 新卡片：放在最下面一層，地方幾乎空出來的那一刻就開始進場，不讓畫面留白 */
+    { let n = 0; for (const id of F.vis) { if (SB.panels.has(id)) { if (!T(id) && F.rendered[id]) n++; continue; } const B = areaOf(F, fi, id); let t = 0; for (; t < .4; t += .04) if (!move.some(([a, b, k]) => share(lane(k, a, b, t), B) > B.w * B.h * .2)) break; M.set(id, Math.max(0, t - .04, n++ * .16)); } }
+    const els = F.vis.map(id => [SB.panels.get(id), id]).filter(x => x[0]).map(([P, id]) => { const a = P.box, b = areaOf(F, fi, id); return [P.el, b.w * b.h / (a.w * a.h || 1)]; }).sort((x, y) => y[1] - x[1]); if (els.length > 1) els.forEach(([e], i) => e.style.zIndex = i + 1), SB.tweens.push({ t0: SB.time + .92, dur: .01, fn: p => { if (p >= 1) els.forEach(([e]) => e.style.zIndex = ''); } });
     return M; }
 
   /* 對調時的路徑：框照 boxAt 走，裡面的圖置中，框暫時變小就跟著縮一點 */
-  /* 新舊位置不相連：原地淡出，再從旁邊一點點的地方滑進新位置，全程不壓到主圖 */
-  function hopTo(P, q, a, b, p) { const u = 1 - Math.pow(1 - p, 1 / 4), out9 = u < .3, v = Math.max(0, Math.min(1, (u - .34) / .5)), e = 1 - (1 - v) ** 3; Object.assign(q, out9 ? a : b); if (!out9) { const dx = a.x + a.w / 2 - b.x - b.w / 2, dy = a.y + a.h / 2 - b.y - b.h / 2, d = Math.hypot(dx, dy) || 1; q.x += dx / d * 26 * (1 - e); q.y += dy / d * 26 * (1 - e); } P.el.style.opacity = p >= 1 ? '' : out9 ? 1 - u / .3 : v; }
   function detour(q, a, b, p) { const u = 1 - Math.pow(1 - p, 1 / 4) /* 還原成時間 0～1 */, B = boxAt(a, b, glide(Math.min(1, u / .72)), glide(Math.max(0, (u - .16) / .84))), min = 60; if (B.w < min || B.h < min) return;
     const kw = q.w - 2 * PAD, kh = q.h - 2 * PAD, k = Math.min(1, Math.max(.3, Math.min((B.w - 2 * PAD) / kw, (B.h - 2 * PAD) / kh))), cx = q.w / 2 - q.tx, cy = q.h / 2 - q.ty; q.tx = B.w / 2 - cx * k; q.ty = B.h / 2 - cy * k; q.sx *= k; q.sy *= k; q.x = B.x; q.y = B.y; q.w = B.w; q.h = B.h; }
 
@@ -1472,8 +1479,10 @@
         let a0 = st0, kz = 1; const A = nw && !L.zoom && !P.zoom && P.node && plotBox(P.node, P.rw, P.rh), B = A && plotBox(F.rendered[id].node, r.w, r.h); if (nw) { if (A && B) { const kx = A[2] / B[2], ky = A[3] / B[3]; a0 = { ...st0, sx: st0.sx * kx, sy: st0.sy * ky, tx: st0.tx + st0.sx * (A[0] - B[0] * kx), ty: st0.ty + st0.sy * (A[1] - B[1] * ky) }; }   /* 曲線圖：新的座標框正好疊在舊的座標框上，軸、格線、曲線、裁切範圍從頭到尾對齊 */
           else if (whole) a0 = { ...st0, sx: st0.sx * P.rw / r.w, sy: st0.sy * P.rh / r.h };   /* 內容一樣、只是重新排過寬度：新的一份從舊圖的外框開始，整張一起變過去 */
           else { const k = Math.min(1, (st0.w - PAD) / Math.max(1, r.w * st0.sx), (st0.h - PAD) / Math.max(1, r.h * st0.sy)); kz = k; a0 = L.zoom || P.zoom ? st0 : { ...st0, sx: st0.sx * k, sy: st0.sy * k }; } }   /* 新內容比較大：先縮到裝得進舊框，再一起長大，過程中不會跑出框 */
-        P.from = { a0, st0, whole, kz }; P.sq = Math.abs(Math.log(a0.sx / a0.sy)) > .05; const cross = P.cross, hop = cross && share(st0, st1) < 1 /* 新舊位置完全不相連（下排 → 右欄）：直線飛過去一定會壓過主圖 */, op0 = P.el.style.opacity === '' ? 1 : +P.el.style.opacity;
-        tween(MV, p => { if (P.mv !== mv) return;   /* 移動到一半又要換位置：從現在的位置接著走，舊的那段作廢 */ const q = {}; for (const k in st1) q[k] = a0[k] + (st1[k] - a0[k]) * p; P.at = p >= 1 ? null : q; if (hop) hopTo(P, q, a0, st1, p); else { if (cross && p < 1) detour(q, st0, st1, p); if (op0 < 1) P.el.style.opacity = p >= 1 ? '' : op0 + (1 - op0) * p; } Object.assign(P.el.style, { left: q.x + 'px', top: q.y + 'px', width: q.w + 'px', height: q.h + 'px' }); P.inner.style.transform = p >= 1 ? tf(s, ox, oy) : tf4(q); }, 0, glide);
+        P.from = { a0, st0, whole, kz }; P.sq = Math.abs(Math.log(a0.sx / a0.sy)) > .05; const op0 = P.el.style.opacity === '' ? 1 : +P.el.style.opacity, way = LANE[P.lane] && P.lane !== 'go' ? P.lane : '', DUR = way ? LANE[way][4] : MV;
+        const put9 = (q, p) => { if (op0 < 1) P.el.style.opacity = p >= 1 ? '' : op0 + (1 - op0) * p; Object.assign(P.el.style, { left: q.x + 'px', top: q.y + 'px', width: q.w + 'px', height: q.h + 'px' }); P.inner.style.transform = p >= 1 ? tf(s, ox, oy) : tf4(q); };
+        if (way) tween(DUR, u => { if (P.mv !== mv) return; if (u >= 1) { P.at = null; put9(st1, 1); return; } const q = { ...lane(way, st0, st1, u * DUR) }, z = q.z; ['tx', 'ty', 'sx', 'sy'].forEach(k => { q[k] = a0[k] + (st1[k] - a0[k]) * z; }); P.at = q; put9(q, Math.min(.999, u)); }, 0, x => x);
+        else tween(MV, p => { if (P.mv !== mv) return;   /* 移動到一半又要換位置：從現在的位置接著走，舊的那段作廢 */ const q = {}; for (const k in st1) q[k] = a0[k] + (st1[k] - a0[k]) * p; P.at = p >= 1 ? null : q; if (P.lane === 'box' && p < 1) detour(q, st0, st1, p); put9(q, p); }, 0, glide);
         P.box = { x: bx, y: by, w: bw, h: bh }; P.s = s; P.ox = ox; P.oy = oy;
         const cap2 = F.cur.get(id) && F.cur.get(id).cap; let ce = P.el.querySelector('.cap');   // 同一塊面板換了標題：標題跟著換
         if ((cap2 || '') !== (ce ? ce.dataset.raw ?? ce.textContent : '')) { if (!cap2) { if (ce) ce.remove(); } else { if (!ce) { ce = document.createElement('div'); ce.className = 'cap'; P.el.appendChild(ce); } const c3 = ce; c3.style.opacity = 0; if (SB.mtSet) SB.mtSet(c3, cap2); else c3.textContent = cap2; tween(.4, p => c3.style.opacity = p, .2); } } }
@@ -1547,7 +1556,7 @@
     const old = P.node; const oldMap = old ? keyed(old) : new Map(); const oldPos = new Map();
     for (const [k, e] of oldMap) { const r = e.getBoundingClientRect(); oldPos.set(k, r); }
     const sig = e => e.outerHTML.replace(/ style="[^"]*"/g, '').replace(/ id="[^"]*"/g, '').replace(/url\(#[^)]*\)/g, 'url()').replace(/(href)="#[^"]*"/g, '$1=""');   /* 12/21：每次重畫的箭頭頭、漸層、裁切 id 都不一樣（p12_gm…），以前箭頭線、漸層填色每換一格都被當成「變了」淡出再淡入（閃一下） */   /* 比內容不比動畫殘留的 style，不然沒變的東西也會閃一下 */ let oldSig = null;
-    const inner = P.inner; const ghost = old; if (ghost) { ghost.style.position = 'absolute'; ghost.style.left = 0; ghost.style.top = 0; }
+    const inner = P.inner; const ghost = old; if (ghost) { ghost.style.position = 'absolute'; ghost.style.left = 0; ghost.style.top = 0; ghost.style.zIndex = -1; /* 淡出中的舊圖墊在新圖下面：以前浮在上面，舊的格線會把新的曲線切成一段一段 */ }
     const svgs = q => [...(q.tagName === 'svg' ? [q] : []), ...q.querySelectorAll('svg')].filter(v => !v.ownerSVGElement), T0 = keepT && old ? svgs(old).map(v => { try { return v.getCurrentTime(); } catch (_) { return 0; } }) : null;
     inner.appendChild(node); if (T0) svgs(node).forEach((v, i) => { try { v.setCurrentTime(T0[i] || 0); } catch (_) { } });   /* 只是框變了、內容沒變：動畫接著原本的時間走，不要整張空白再從頭畫一次 */
     P.node = node; inner.style.transform = old && fr ? tf4(fr.a0) : tf(s, P.ox || 0, P.oy || 0);   /* 量位置時就用「起點」的縮放：以前用終點的縮放量、卻從起點的縮放開始動，每個東西都差一截，曲線跟座標軸錯開、跑出框 */
