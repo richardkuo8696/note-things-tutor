@@ -154,7 +154,7 @@
   html.ln #sbOutline{visibility:hidden}html.lnRaw #sbOutline{visibility:visible}
   #lnRt{position:fixed;z-index:6;height:30px;display:none;align-items:center;gap:8px;box-sizing:border-box;padding:0 14px;color:var(--ink,#111);font-size:13px;white-space:nowrap}
   #lnRt.on{display:flex;animation:lnRtI .45s .24s ease-out backwards}@keyframes lnRtI{from{opacity:0;translate:-10px 0}}   /* 等圖卡的標題先往下讓開才淡進來，不然兩行字疊在一起一瞬間 */
-  #lnRt button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:7px;height:44px;margin:-7px 0;cursor:pointer;opacity:.5;transition:opacity .25s;min-width:0;flex:0 1 auto;-webkit-tap-highlight-color:transparent}
+  #lnRt button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:7px;height:44px;margin:-7px 0;cursor:pointer;opacity:.7;transition:opacity .25s;min-width:0;flex:0 1 auto;-webkit-tap-highlight-color:transparent}
   #lnRt button:hover,#lnRt button.now{opacity:1}#lnRt button.now{font-weight:650;flex-shrink:0}
   #lnRt button i{flex:none;width:9px;height:9px;border-radius:50%;box-sizing:border-box;border:1.5px solid currentColor;transition:all .4s}
   #lnRt button.did i{background:currentColor}#lnRt button.now i{width:9px;height:9px;border-color:var(--ln);background:var(--ln)}

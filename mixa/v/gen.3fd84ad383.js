@@ -333,12 +333,13 @@
     /* rows:[1,2,3,4]：一列一列排成三角形或梯形（1＋2＋3＋4），以前畫成 10×10 的灰點 */
     if (Array.isArray(p.rows) && p.rows.length && p.rows.every(v => isFinite(+v) && +v >= 0 && +v <= 24)) { const sv = el('svg', {}), Rw = p.rows.map(Number), g = 46, mx = Math.max(...Rw); Rw.forEach((n, i) => { for (let k = 0; k < n; k++) el('circle', { cx: (k - (n - 1) / 2) * g, cy: i * g, r: 17, fill: col(p.color, p.color ? 0 : i), 'data-k': `dr${i}_${k}` }, sv); txt(sv, String(n), mx / 2 * g + 26, i * g, { anchor: 'start', size: 24, weight: 700, fill: col(p.color, p.color ? 0 : i), base: 'central', k: 'drn' + i }); });
       const t = Rw.join(' + ') + ' = ' + Rw.reduce((a, b) => a + b, 0); txt(sv, p.label && !t.replace(/\s/g, '').startsWith(String(p.label).replace(/\s/g, '')) ? p.label + '　' + t : t, 0, Rw.length * g + 22, { size: 26, weight: 750, k: 'drt' }); return sv; }
-    const sv = el('svg', {}), n = Math.max(1, Math.min(400, Math.round(num(p.n || p.total || 100)))), cols = Math.round(num(p.cols)) || (n <= 10 ? n : n <= 100 ? 10 : 20), r = n > 100 ? 9 : 13, g = r * 2 + 8;
+    const sv = el('svg', {}), N0 = Math.max(1, Math.round(num(p.n || p.total || 100))), per = N0 > 1000 ? Math.pow(10, Math.ceil(Math.log10(N0 / 1000))) : 1 /* 一千個以上：一個點代表 10、100…個，下面會寫。以前超過 400 就默默剪成 400，「一千人裡十個」變成「四百人裡十個」 */, n = Math.max(1, Math.round(N0 / per)), cols = Math.round(num(p.cols)) || (n <= 10 ? n : n <= 100 ? 10 : n <= 400 ? 20 : 40), r = n > 400 ? 6 : n > 100 ? 9 : 13, g = r * 2 + (n > 400 ? 5 : 8);
     const groups = arr(p.groups).length ? items(p.groups) : [{ v: num(p.hl != null ? p.hl : p.k), label: p.label, color: p.color || '橘' }];
-    let at = 0; const owner = []; groups.forEach((gp, gi) => { for (let k = 0; k < Math.round(num(gp.v)); k++) owner[at++] = gi; });
+    let at = 0; const owner = []; groups.forEach((gp, gi) => { const v = num(gp.v), c = v > 0 ? Math.max(1, Math.round(v / per)) : 0; for (let k = 0; k < c; k++) owner[at++] = gi; });
     for (let i = 0; i < n; i++) { const o = owner[i], c = o == null ? '#d5d5dc' : col(groups[o].color, o + 1); el('circle', { cx: (i % cols) * g, cy: Math.floor(i / cols) * g, r, fill: c, 'data-k': 'd' + i }, sv); }
     const rows = Math.ceil(n / cols); let ly = rows * g + 22;
-    groups.forEach((gp, gi) => { if (!gp.label && gp.v == null) return; const c = col(gp.color, gi + 1), gg = el('g', { 'data-k': 'dl' + gi }, sv); el('circle', { cx: 6, cy: ly - 7, r: 8, fill: c }, gg); txt(gg, (gp.label ? gp.label + '　' : '') + fmt(num(gp.v)) + ' / ' + n, 22, ly, { anchor: 'start', size: 21, weight: 700, fill: c }); ly += 32; });
+    groups.forEach((gp, gi) => { if (!gp.label && gp.v == null) return; const c = col(gp.color, gi + 1), gg = el('g', { 'data-k': 'dl' + gi }, sv); el('circle', { cx: 6, cy: ly - 7, r: 8, fill: c }, gg); txt(gg, (gp.label ? gp.label + '　' : '') + fmt(num(gp.v)) + ' / ' + N0, 22, ly, { anchor: 'start', size: 21, weight: 700, fill: c }); ly += 32; });
+    if (per > 1) txt(sv, '一個點 = ' + per, 0, ly, { anchor: 'start', size: 18, fill: SUB, k: 'dper' });
     return sv;
   };
 
@@ -1085,7 +1086,10 @@
      → 給需求、供給（"P = 100 - 2Q" 或預設），引擎算均衡、畫投影、shift 畫移動箭頭與新均衡、ceiling／floor 畫短缺或過剩、surplus 塗剩餘三角形 ---------- */
   R.market = async p => {
     const sv = el('svg', {}), aw = AW(), ph = aw < 760, Wd = ph ? Math.min(aw - 120, 440) : Math.min(520, aw - 420), Hh = ph ? 400 : 380;
-    const lin = (v, d) => { if (v == null) return d; if (typeof v === 'object') return { a: num(v.a != null ? v.a : v.intercept), b: num(v.b != null ? v.b : v.slope) }; const s = String(v).replace(/\s/g, '').replace(/^P=/i, '').replace(/[−–]/g, '-'), m = s.match(/([-+]?\d*\.?\d*)\*?Q/i), b = m ? (m[1] === '' || m[1] === '+' ? 1 : m[1] === '-' ? -1 : parseFloat(m[1])) : 0, a = parseFloat(s.replace(/([-+]?\d*\.?\d*)\*?Q/i, '') || '0') || 0; return { a, b }; };
+    const lin = (v, d) => { if (v == null) return d;
+      /* 各種寫法：P=100-Q、100-x、Q=100-2P、Qd=50-P（數量寫成價格的函數就反過來解）、只寫「向右下」就用預設 */
+      if (typeof v === 'string') { let t = v.replace(/\s|\*/g, '').replace(/[−–]/g, '-').replace(/[qQ][ds]?(?![a-z])/g, 'Q'); const inv = /^Q=/.test(t) || !/Q/.test(t) && /P/.test(t.replace(/^P=/, '')); t = t.replace(/^[A-Za-z]=/, ''); const L = (t.match(/[-+]?[^-+]+/g) || []); let a = 0, b = 0, bad = !L.length; L.forEach(q => { const m = q.match(/^([-+]?)(\d*\.?\d*)(?:\/(\d+\.?\d*))?([A-Za-z])?(?:\/(\d+\.?\d*))?$/); if (!m || !m[2] && !m[4]) { bad = true; return; } const k = (m[1] === '-' ? -1 : 1) * (m[2] ? +m[2] : 1) / (m[3] ? +m[3] : 1) / (m[5] ? +m[5] : 1); if (m[4]) b += k; else a += k; }); if (bad) return d; return inv && b ? { a: -a / b, b: 1 / b } : { a, b }; }
+      if (typeof v === 'object') return { a: num(v.a != null ? v.a : v.intercept), b: num(v.b != null ? v.b : v.slope) }; const s = String(v).replace(/\s/g, '').replace(/^P=/i, '').replace(/[−–]/g, '-'), m = s.match(/([-+]?\d*\.?\d*)\*?Q/i), b = m ? (m[1] === '' || m[1] === '+' ? 1 : m[1] === '-' ? -1 : parseFloat(m[1])) : 0, a = parseFloat(s.replace(/([-+]?\d*\.?\d*)\*?Q/i, '') || '0') || 0; return { a, b }; };
     const D = lin(p.demand, { a: 10, b: -1 }), S = lin(p.supply, { a: 2, b: 1 }); if (D.b > 0) D.b = -D.b;   /* P = a + bQ */
     const eq = (d, s) => { const q = (s.a - d.a) / (d.b - s.b); return [q, d.a + d.b * q]; };
     const sh = v => v == null ? 0 : typeof v === 'number' ? v : /right|增|右|up|上/.test(v) ? 1 : /left|減|左|down|下/.test(v) ? -1 : 0, shD = sh(p.shift && (p.shift.demand != null ? p.shift.demand : p.shift.D)), shS = sh(p.shift && (p.shift.supply != null ? p.shift.supply : p.shift.S));
@@ -2938,7 +2942,7 @@
     '.drv{display:inline-block;padding:10px 14px}.drv table{border-collapse:collapse}.drv td{padding:7px 6px;font-size:30px;vertical-align:middle;white-space:nowrap}.drv td.l{text-align:right}.drv td.op{text-align:center;padding:7px 10px}.drv td.r{text-align:left}.drv td.n{font-size:19px;color:#6b6b75;padding-left:26px;font-weight:500}' +
     '.drv tr.hot td{background:#fdeee4}.drv tr.hot td.l{border-radius:10px 0 0 10px}.drv tr.hot td.n{border-radius:0 10px 10px 0;color:#c0501d;font-weight:700}' +
     '.mtx{display:inline-block;padding:6px 14px;font-size:30px;text-align:center}.mtx .katex-display{margin:.2em 0}.mtn{font-size:19px;color:#6b6b75;margin-top:4px}' +
-    '.panel .cap{font-size:17px!important;color:#55555f!important;font-weight:600}' +
+    '.panel .cap{font-size:18px!important;color:#45454f!important;font-weight:600}' +
     /* 表格：課本／簡報風格（外框圓角、表頭淡底、只留細橫線、隔列淡底），取代黑色粗格線 */
     'table.sbt{border-collapse:separate!important;border-spacing:0;font-size:21px;border:1px solid #dddfe6;border-radius:12px;overflow:hidden;background:#fff}' +
     'table.sbt td,table.sbt th{border:none!important;padding:11px 20px;line-height:1.35}' +
