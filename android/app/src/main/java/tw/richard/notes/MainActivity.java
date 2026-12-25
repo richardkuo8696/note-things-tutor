@@ -169,10 +169,20 @@ public class MainActivity extends Activity {
     WebUpdate web;
 
     /** 到 GitHub 看有沒有新版網頁。下載好時：還在主畫面就馬上換成新版；正在上課或寫筆記就不打擾，下次開 App 才換。 */
+    final long openedAt = android.os.SystemClock.elapsedRealtime();
+    boolean used; // 打開 App 之後碰過畫面、用過筆或鍵盤
+
+    static boolean swapNow(long sinceOpenMs, boolean used, String mode) { return !used && sinceOpenMs < 30000 && "home".equals(mode); }
+
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent e) { used = true; return super.dispatchKeyEvent(e); }
+
     void updateWeb() {
         if (web == null) return;
         web.check((t, fresh) -> {
-            if (!"home".equals(mode)) { Toast.makeText(this, "新版已下載，下次開啟 App 就會換上", Toast.LENGTH_SHORT).show(); return; }
+            // 主畫面 app.html 自己管學習／筆記，外殼的 mode 一直是 home，看不出正在上課或寫字。
+            // 所以只在剛打開、還沒碰過畫面時換；其他時候留到下次開啟（WebUpdate 建立時會自動用下載好的版本）。
+            if (!swapNow(android.os.SystemClock.elapsedRealtime() - openedAt, used, mode)) return;
             web.use(t);
             for (WebView w : new WebView[]{home, notes, tutor}) if (w != null) w.reload();
             if (tutor != null) tutorReady = false;
@@ -589,10 +599,10 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    public boolean dispatchTouchEvent(MotionEvent ev) { spen(ev, true); notesTouch(ev); return super.dispatchTouchEvent(ev); }
+    public boolean dispatchTouchEvent(MotionEvent ev) { used = true; spen(ev, true); notesTouch(ev); return super.dispatchTouchEvent(ev); }
 
     @Override
-    public boolean dispatchGenericMotionEvent(MotionEvent ev) { spen(ev, false); notesTouch(ev); return super.dispatchGenericMotionEvent(ev); }
+    public boolean dispatchGenericMotionEvent(MotionEvent ev) { used = true; spen(ev, false); notesTouch(ev); return super.dispatchGenericMotionEvent(ev); }
 
     /* ---------- 並排效能 ----------
        並排時兩個 WebView 在同一個視窗裡：學習那邊的動畫每畫一格，整個視窗（包含筆記那邊的所有圖層）都要重新合成一次。

@@ -132,13 +132,16 @@ class WebUpdate implements WebViewAssetLoader.PathHandler {
             try {
                 // 清掉用不到的舊版本資料夾（留下使用中的）
                 File keep = dir;
+                // 已下載、等下次開啟才換的那一版也要留著（以前會被清掉，下次開啟就退回 APK 內建的舊版）
+                long got = prefs().getLong("webt", 0);
+                File next = new File(root, String.valueOf(got));
                 File[] all = root.listFiles();
-                if (all != null) for (File f : all) if (keep == null || !f.equals(keep)) del(f);
+                if (all != null) for (File f : all) if (!f.equals(keep) && !f.equals(next)) del(f);
                 HttpURLConnection c = conn(BASE + "web.json?_=" + now, 6000);
                 if (c.getResponseCode() != 200) return;
                 long t;
                 try (InputStream in = c.getInputStream()) { t = new JSONObject(new String(readAll(in), "UTF-8")).optLong("t", 0); }
-                if (t <= current()) return;
+                if (t <= current() || (t == got && new File(next, "tutor/index.html").isFile())) return;
                 File d = new File(root, String.valueOf(t)), tmp = new File(root, "tmp-" + t);
                 del(tmp);
                 tmp.mkdirs();
