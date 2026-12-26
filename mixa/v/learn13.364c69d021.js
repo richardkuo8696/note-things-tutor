@@ -642,7 +642,7 @@
    每個手勢都有看得到的鍵：線上「再講一次、看不懂、慢一點、往下」、語音鍵、右端「下課」。平常只有線，碰一下畫面才出現；
    老師問完、等你回答時，只留「看不懂、給提示」。
    停：借用核心「你開口時先停住」那一套（holdOn），聲音停在原處、畫面不動、不叫 AI；再點一下從停的地方接著播。
-   停了 60 秒沒說話就關麥克風，3 分鐘還沒回來就改成一般的暫停，讓「太久沒動就下課」照常計時。
+   按停當下就關麥克風、繼續才再聽，3 分鐘還沒回來就改成一般的暫停，讓「太久沒動就下課」照常計時。
    iPad：不看 PointerEvent.width；聲音和麥克風在按下語音鍵那一刻就開好了，按住時不用再開。手勢區離左右邊緣 32px、不在畫面最下緣，避開系統手勢。 */
 (() => {
   const LN = window.__ntLine; if (!LN || !LN.v) return; const V = LN.v, PL = V.pl, $ = i => document.getElementById(i), B = document.body, H = document.documentElement;
@@ -709,10 +709,12 @@
   window.__ntResume = () => { const u = release(); micBack(); if (!u) return false; u.t.holdOff('按了繼續'); return true; };
   function stop() { const t = T(); if (window.__ntHold() || V.held()) return;
     const vc = { at: performance.now(), timer: 0, ext: 1, until: 1e15 }; if (t.vc) clearTimeout(t.vc.timer); let ok = false; try { t.vc = vc; ok = !!t.held || t.holdOn(); } catch (e) { console.warn('[voice] hold', e); }
-    if (ok) U = { t, vc, k: 'pause', at: performance.now() }; else { t.vc = null; V.say('暫停'); quietHint(); } stopAt = performance.now(); }
-  let stopAt = 0; const rest = () => { const u = window.__ntHold(), h = u || V.held(); if (!h) { micBack(); return; } const n = performance.now() - Math.max(stopAt, heardAt);
-    if (stopAt && n > 60000 && !micP() && !g) { micAuto = true; micSet(true); } if (u && n > 180000) { release(); V.say('暫停'); quietHint(); } };
-  function toggle() { if (!canStop()) return false; if (window.__ntHold() || V.held()) V.goOn(); else stop(); H.classList.toggle('lnHd', !!V.held()); words(); LN.tick(); paint(); return true; }
+    if (ok) U = { t, vc, k: 'pause', at: performance.now() }; else { t.vc = null; V.say('暫停'); quietHint(); } stopAt = performance.now(); byKey = true; }
+  /* 按停＝當下就不聽了（Richard 12/26：顯示「繼續」時還在辨識是不對的）；按繼續才再聽。停住時想問，就按住說：放開後講完那句再關 */
+  const deaf = () => { if (V.held() && !micP()) { micAuto = true; micSet(true); } };
+  let stopAt = 0, byKey = false, upAt = 0, hAt = 0, hLast = ''; const rest = () => { const u = window.__ntHold(), h = u || V.held(), hd = window.__triHeard || ''; if (hd !== hLast) { hLast = hd; hAt = performance.now(); } if (!h) { byKey = false; micBack(); return; } const n = performance.now() - Math.max(stopAt, heardAt);
+    if (byKey && !g && performance.now() - Math.max(stopAt, upAt, hAt) > (hAt > stopAt ? 5000 : 1500)) deaf(); if (u && n > 180000) { release(); V.say('暫停'); quietHint(); } };
+  function toggle() { if (!canStop()) return false; if (window.__ntHold() || V.held()) V.goOn(); else { stop(); deaf(); } H.classList.toggle('lnHd', !!V.held()); words(); LN.tick(); paint(); return true; }
 
   /* ---------- 線的反應 ---------- */
   const ring = x => { if (land()) return; PL.on = PL.k = 0; if (!PL.live) PL.sx = x; PL.x = PL.x0 = x; PL.vy -= 560; PL.live = 1; V.kick(); };
@@ -750,7 +752,7 @@
   const drop = () => { const h = g && g.h; free(); if (h) unhold(); };
   function up(e) {
     if (!g || e.pointerId !== g.id) return; const G = g, v = Math.abs(G.dx || 0) / Math.max(1, performance.now() - G.t), a = act(), quick = G.m === 'x' && !G.h && v > .45 && Math.abs(G.dx) > 30; doneAt = performance.now(); upX = e.clientX; upY = e.clientY; upSrc = G.src === 'word' && G.m ? 'line' : G.src; if (G.src === 'word' && !G.m) { PL.vy = 0; free(); return; } if (!G.m) PL.vy -= 520; free();
-    if (G.h) unhold(); if (G.m === 'hold') return; if (!G.m) { toggle(); return; } if (!(G.go || quick)) return;
+    if (G.h) { upAt = performance.now(); unhold(); } if (G.m === 'hold') return; if (!G.m) { toggle(); return; } if (!(G.go || quick)) return;
     if (a === 'next' && V.held()) { V.goOn(); LN.tick(); } else if (a) send(a);
   }
   let hs = 0; function hold() { if (!canStop()) return; g.m = 'hold'; g.h = 1; clearTimeout(micT); if (!micAuto && micP()) mic0 = true; micAuto = false; micSet(false); hs = heardAt; if (g.src === 'word') try { ky.setPointerCapture(g.id); } catch (x) {} g.own = !V.held(); if (V.state() !== 'listen' || V.held()) stop();   /* 正在等你說的時候沒有東西要停，只要開麥克風 */
@@ -794,7 +796,7 @@
   }
   /* 前三堂課：老師第一次開口後，那排鍵自己出現一次，幾秒後照原本的規則退場 */
   let shown = false; const first = () => { if (!V.live()) { shown = nu = false; return; } if (shown || !V.lesson() || V.state() !== 'speak' || typing() || V.busy()) return; shown = true; let n = 3; try { n = +(localStorage.getItem('nt_vkeys') || 0); if (n < 3) localStorage.setItem('nt_vkeys', n + 1); } catch (e) {} if (n < 3) nu = true; if (n < 3) setTimeout(() => { if (V.live() && !V.held()) V.wake(); }, 900); };
-  let tm = 0; const run = () => { clearInterval(tm); tm = 0; if (!V.live()) first(); else penAll(); if (V.live() && !H.classList.contains('u2off')) tm = setInterval(() => { words(); rest(); first(); paint(); }, 150); words(); paint(); };
+  let tm = 0; const run = () => { clearInterval(tm); tm = 0; if (!V.live()) { first(); byKey = false; micBack(); } else penAll(); if (V.live() && !H.classList.contains('u2off')) tm = setInterval(() => { words(); rest(); first(); paint(); }, 150); words(); paint(); };
   let was = ''; new MutationObserver(() => { const k = ['live', 'quiet', 'agnv', 'v15m', 'v15land', 'agmenu', 'mxMicPaused'].map(c => B.classList.contains(c) ? 1 : 0).join('') + B.dataset.ux; if (k === was) return; was = k; run(); }).observe(B, { attributes: true, attributeFilter: ['class', 'data-ux'] });
   new MutationObserver(() => { if (V.live()) { if (!tm) run(); else paint(); } }).observe(H, { attributes: true, attributeFilter: ['class'] }); addEventListener('resize', () => setTimeout(paint, 0)); run();
   window.__ntVoice = { toggle, send, st: () => ({ g: vb.dataset.g, held: !!V.held(), hit: hit.classList.contains('on'), words: K.filter(b => b.classList.contains('on') && ky.classList.contains('on')).map(b => b.textContent) }) };
