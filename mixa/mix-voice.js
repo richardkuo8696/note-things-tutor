@@ -522,8 +522,8 @@ const SBV=(()=>{
      在目前播的分鏡最後接一格「ask」面板（引擎照常排版，其他面板自動縮小或收起讓位），並跳到這一格。
      畫板上沒有分鏡（老師只用講的）就開一段只有題目的分鏡。學生回答、老師接著講時題目留在畫面上，下一段新分鏡才換掉。 */
   let qLast='';
-  window.__mixQ=t=>{try{t=String(t||'').trim();if(!t)return;if(!fr||!ov)mount();
-    const fq={say:'',show:{ask:{kind:'ask',q:t}},focus:['ask']},tg=(A&&A.sent>0)?A:(E&&E.sent>0?E:null);
+  window.__mixQ=(t,at)=>{try{t=String(t||'').trim();if(!t)return;if(!fr||!ov)mount();
+    const fq={say:'',show:{ask:{kind:'ask',q:t}},focus:['ask']},tg=at||((A&&A.sent>0)?A:(E&&E.sent>0?E:null));
     if(tg&&ov.style.display!=='none'){const last=tg.frames[tg.frames.length-1],lf=last&&(last.final||last.raw);
       if(lf&&lf.show&&lf.show.ask&&lf.show.ask.q===t)return;
       tg.frames.push({raw:fq,ask:1});tg.sent=tg.frames.length;const k=tg.frames.length-1;
@@ -1050,7 +1050,11 @@ const SBV=(()=>{
     if(a===A)setBoard();}
   /* 語音念到第 k 格（bridge 用逐字時間算出來）：k＝0 開始播；之後換格 */
   const gotoF=k=>{if(k>0)engQ=engQ.then(()=>{try{fr.contentWindow.postMessage({cmd:'goto',fi:k},'*');}catch(e){}});};
-  function cue(hid,k,end){const a=bySeg(hid);if(!a)return;if(end){lagLog(a);if(k>=a.frames.length)return;}if(k>0||a.frames.length)(a.want=a.want||[])[k]=Date.now();   /* 第一格還沒寫好就開口＝在等圖，不算對不上 */
+  /* 念到問題的第一個字，題目就要在畫面上（12/26 Richard）。根因：問題以前接在最後一格的話後面念，沒有自己的換格點，要等整段聲音播完才放題目。
+     現在問題算下一格：自己有換格點，念到就放。整段還沒寫完就等寫完（通常早就寫完了）；畫面已經換到別段就不放。 */
+  const qSay=(a,q)=>{const n=a.said.length,l=a.said[n-1]||'';if(!/[。！？!?]$/.test(l))a.h.say(n-1,'。');a.qk=n;a.h.say(n,q);};
+  function qShow(a,t0){if(a.qUp||a.dead||E!==a)return;if(!a.done&&!a.qok&&T()-t0<4000)return setTimeout(()=>qShow(a,t0),80);a.qUp=1;const q=String(a.askSaid||'').replace(/\s+/g,' ').trim();if(q.length>=4&&!(window.__mixAskNo&&window.__mixAskNo(q)))window.__mixQ(q,a);}
+  function cue(hid,k,end){const a=bySeg(hid);if(!a)return;if(!end&&a.qk!=null&&k===a.qk){qShow(a,T());return;}if(end){lagLog(a);if(k>=a.frames.length)return;}if(k>0||a.frames.length)(a.want=a.want||[])[k]=Date.now();   /* 第一格還沒寫好就開口＝在等圖，不算對不上 */
     if(k===0){if(!a.go){a.go=true;push(a.my,a);}return;}if(!a.sent){a.cues.push(k);return;}if(E===a)gotoF(k);}   /* 畫面已經換到別段就不動，免得把新的那段往後跳 */
   /* 報告用：這段每格「念到」和「圖真的出現」差多少，和老師語速 */
   function lagLog(a){try{const d=(a.want||[]).map((w,k)=>w==null||k>=a.frames.length?null:a.cueAt[k]==null?-1:Math.max(0,a.cueAt[k]-w)/1000).filter(x=>x!=null);if(!d.length)return;const no=d.filter(x=>x<0).length,mx=Math.max(0,...d);let v='正常';try{const C=window.__playClk;if(C&&C.rate()!==1)v=C.rate()+' 倍';}catch(e){}
@@ -1092,7 +1096,7 @@ const SBV=(()=>{
       if(!done)break;k++;}
     if(AR())sayRel(a);
     /* 最後要問學生的問題（ask）：寫完整才念，接在最後一格後面；有 ask＝這段念完要停下等他 */
-    if(!a.askSaid&&(a.said.length||AR()&&a.saw&&a.saw.length)){const am=text.slice(fi).match(/\]\s*,(?:\s*"(?!ask")[\w]+"\s*:\s*(?:true|false|-?\d+|"(?:[^"\\]|\\.)*")\s*,)*\s*"ask"\s*:\s*"((?:[^"\\]|\\.)*)"/);if(am){const q=unq(am[1]).trim();if(q&&AR()){a.askSaid=q;a.askQ=q;return;}if(q){a.askSaid=q;const lastQ=(String(a.said[a.said.length-1]||'').match(/[^。！？!?]*[？?]\s*$/)||[''])[0];if(VAR()&&lastQ&&askSame(lastQ,q)){log('MIX A','最後一格已經問過，不重複念問題');}else a.h.say(a.said.length-1,(/[。！？!?]$/.test(a.said[a.said.length-1]||'')?'':'。')+q);}}}}
+    if(!a.askSaid&&(a.said.length||AR()&&a.saw&&a.saw.length)){const am=text.slice(fi).match(/\]\s*,(?:\s*"(?!ask")[\w]+"\s*:\s*(?:true|false|-?\d+|"(?:[^"\\]|\\.)*")\s*,)*\s*"ask"\s*:\s*"((?:[^"\\]|\\.)*)"/);if(am){const q=unq(am[1]).trim();if(q&&AR()){a.askSaid=q;a.askQ=q;return;}if(q){a.askSaid=q;const lastQ=(String(a.said[a.said.length-1]||'').match(/[^。！？!?]*[？?]\s*$/)||[''])[0];if(VAR()&&lastQ&&askSame(lastQ,q)){log('MIX A','最後一格已經問過，不重複念問題');}else qSay(a,q);}}}}
   function askSame(x,y){const n=t=>String(t).replace(/[\s，。！？,.!?、「」『』：:；;]/g,'');x=n(x);y=n(y);if(!x||!y)return false;if(x.includes(y)||y.includes(x))return true;const bg=t=>{const o=new Set();for(let i=0;i+1<t.length;i++)o.add(t.substr(i,2));return o;};const A1=bg(x),B1=bg(y);let c=0;A1.forEach(z=>{if(B1.has(z))c++;});return c/Math.max(1,Math.min(A1.size,B1.size))>=0.6;}
   /* 組這次要送給分鏡老師的話（draw 和提早送都用這一份，兩邊才會一樣） */
   let DRY=false;
@@ -1219,7 +1223,7 @@ const SBV=(()=>{
             onText:(d,text)=>{if(A!==a)return;if(!a.matQ){const mq=String(text||'').match(/"mat_q"\s*:\s*(\d+)\s*[,}]/);if(mq)matQ(mq[1],a);}says(a,String(text||''));const s=scan(String(text||''));if(s.title)A.title=s.title;while(seen<s.frames.length){const f=noSay(rcl(s.frames[seen++],a),a);if(okFrame(f)){if(AR()){figFeed(a,f,my);continue;}if(!A.f0)A.f0=T();A.frames.push({raw:tag(f,a)});push(my);}}}});
           a.wr=1;if(A!==a)return;
           says(a,String(r&&r.text||''));
-          try{const sp=parseAll(String(r&&r.text||''));if(AR()){(sp.frames||[]).slice(seen).forEach(f=>{seen++;f=noSay(rcl(f,a),a);if(okFrame(f))figFeed(a,f,my);});await arEnd(a,sp);}olTake(sp,a);if(AR()){if(A!==a)return;arList(a);}planRelease();matTake(sp,a);paceTake(sp,a);if(typeof sp.rule==='string'&&sp.rule.trim()&&!ruleOf(stuOf(a.q)))ruleAdd(sp.rule.trim().slice(0,60));rxTake(sp,a);if(typeof sp.ask==='string'&&sp.ask.trim()&&!a.askSaid&&a.h&&a.said.length){a.askSaid=sp.ask.trim();try{a.h.say(a.said.length-1,(/[。！？!?]$/.test(a.said[a.said.length-1]||'')?'':'。')+a.askSaid);}catch(e){}log('MIX A','問題在其他欄位後面，補念');}if(sp.wait===true||sp.hangup===true)a.wait=true;if(sp.hangup===true)a.hang=true;if(sp.video===true&&!a.vid){a.vid=1;log('MIX A','學生要做成影片：開始整理');setTimeout(()=>{try{window.__mixLesson&&window.__mixLesson.now();}catch(e){}},1200);}if(sp.title)A.title=sp.title;(sp.frames||[]).slice(seen).forEach(f=>{f=noSay(rcl(f,a),a);if(okFrame(f))A.frames.push({raw:tag(f,a)});});push(my);}catch(e){if(!A.frames.length&&!a.fw)throw e;}
+          try{const sp=parseAll(String(r&&r.text||''));if(AR()){(sp.frames||[]).slice(seen).forEach(f=>{seen++;f=noSay(rcl(f,a),a);if(okFrame(f))figFeed(a,f,my);});await arEnd(a,sp);}olTake(sp,a);if(AR()){if(A!==a)return;arList(a);}planRelease();matTake(sp,a);paceTake(sp,a);if(typeof sp.rule==='string'&&sp.rule.trim()&&!ruleOf(stuOf(a.q)))ruleAdd(sp.rule.trim().slice(0,60));rxTake(sp,a);if(typeof sp.ask==='string'&&sp.ask.trim()&&!a.askSaid&&a.h&&a.said.length){a.askSaid=sp.ask.trim();try{qSay(a,a.askSaid);}catch(e){}log('MIX A','問題在其他欄位後面，補念');}if(sp.wait===true||sp.hangup===true)a.wait=true;if(sp.hangup===true)a.hang=true;if(sp.video===true&&!a.vid){a.vid=1;log('MIX A','學生要做成影片：開始整理');setTimeout(()=>{try{window.__mixLesson&&window.__mixLesson.now();}catch(e){}},1200);}if(sp.title)A.title=sp.title;(sp.frames||[]).slice(seen).forEach(f=>{f=noSay(rcl(f,a),a);if(okFrame(f))A.frames.push({raw:tag(f,a)});});push(my);}catch(e){if(!A.frames.length&&!a.fw)throw e;}
           if(A.frames.length||a.fw)break;throw new Error('沒有任何一格');
         }catch(e){if(A!==a)return;log('MIX A','寫分鏡出錯（'+String(e.message||e).slice(0,40)+'）'+(tryN||A.frames.length||a.fw?'':'，重寫一次'));if(tryN||A.frames.length||a.fw){if(!A.frames.length&&!a.fw)try{GT.status('動畫沒畫成功','err');setTimeout(()=>{try{GT.status('');}catch(x){}},5000);}catch(x){}break;}}}
       if(AR()&&a.fc){await sayDone(a);if(A!==a)return;}

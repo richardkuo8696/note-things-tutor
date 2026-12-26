@@ -344,7 +344,7 @@
   function dryTick(a){if(a.dT)return;a.dT=setInterval(()=>{if(a.dead||a.stop||!a.fw||A!==a){clearInterval(a.dT);a.dT=0;return;}if(sayDry())sayRel(a);},250);}
   function sayRel(a,all){if(!a.h||!a.saw)return;for(let k=a.rk||0;k<a.saw.length;k++){const w=a.saw[k],g=(a.fOk||[])[k];let t=g&&g.say!=null&&w.done?g.say:w.t;if(!g&&!all){const dry=sayDry();if(k&&!dry)return;t=safeOf(w.t,dry?4:1,!k);if(!t)return;}else if(g&&g.say!=null&&!w.done)return;
       const had=a.said[k]||'';if(t.length>had.length&&t.startsWith(had)){sayGap(a,k,w,had);a.h.say(k,t.slice(had.length));a.said[k]=t;}else if(!had&&!t)a.said[k]='';if(!g&&!all||!w.done)return;a.rk=k+1;}
-    if(a.askQ&&a.said.length){const q=a.askQ;a.askQ='';a.h.say(a.said.length-1,(/[。！？!?]$/.test(a.said[a.said.length-1]||'')?'':'。')+q);}}
+    if(a.askQ&&a.said.length){const q=a.askQ;a.askQ='';a.qok=1;qSay(a,q);}}
   /* 整段寫完：等圖都核對完、話都放出去，才算講完 */
   async function sayDone(a){try{await a.fc;}catch(e){}if(a.dead)return;sayRel(a,true);}
   /* 有重疊：請 Haiku 照原因重寫那一格 */
