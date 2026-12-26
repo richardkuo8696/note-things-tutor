@@ -1517,7 +1517,7 @@
          而且新舊對位的動畫又把木塊從舊位置拉過去 → 12/20 他看到「木塊一開始會跳動，等分鏡寫完才穩定」 */
       const same = F.rendered[id] && P.node && P.node.__src === F.rendered[id].node;
       const isNew = !P.node; if (isNew) P.from = null;
-      if (F.rendered[id] && !same) { const nn = F.rendered[id].node.cloneNode(true); nn.__src = F.rendered[id].node; if (SB.skin) SB.skin(nn);   /* 深色配色（mixa/dark.js）：新舊比對前就換好顏色 */ swapContent(P, nn, s, lag.get(id) || 0, P.spec === JSON.stringify(F.cur.get(id)), P.spec && (JSON.parse(P.spec) || {}).kind === (F.cur.get(id) || {}).kind); upright(P); }
+      if (F.rendered[id] && !same) { const src9 = F.rendered[id].node, nn = SB.ready && SB.ready(src9) || (n => SB.skin ? SB.skin(n) : n)(src9.cloneNode(true)); nn.__src = src9;   /* SB.ready：look.js 趁空檔先換好的那一份 */   /* 深色配色（mixa/dark.js）：新舊比對前就換好顏色 */ swapContent(P, nn, s, lag.get(id) || 0, P.spec === JSON.stringify(F.cur.get(id)), P.spec && (JSON.parse(P.spec) || {}).kind === (F.cur.get(id) || {}).kind); upright(P); }
       else if (isNew) P.inner.style.transform = tf(s, ox, oy);   /* 舊面板的縮放交給上面那段補間：以前這裡直接設成最後的大小，每次換格都會閃一格 */
       if (F.rendered[id]) { P.rw = r.w; P.rh = r.h; } P.zoom = !!L.zoom;
       P.spec = JSON.stringify(F.cur.get(id));
@@ -1795,7 +1795,7 @@
       if (!cands.length) for (let L = txt.length - 1; L >= 2 && !cands.length; L--) cands = all.filter(e => norm(e.textContent).includes(txt.slice(0, L)));
       cands.sort((a, b) => (norm(b.textContent) === txt) - (norm(a.textContent) === txt) || a.textContent.length - b.textContent.length); const e = cands[0]; if (!e) { SB.issues.push({ kind: 'focus-miss', frame: SB.fi, msg: fx }); return; }
       const unit = e.closest('[data-in]'), AT = F.fat && FX.length === F.fat.length ? F.fat : null /* 上課：念到哪一句才亮哪裡（秒） */, on0 = Math.max(F._f0 + (AT ? AT[fi0] : fi0 * 1.25), unit && unit.__till ? unit.__till + .15 : 0), keep = AT ? Math.max(1.35, Math.min(4, (AT[fi0 + 1] ?? 99) - AT[fi0])) : FX.length > 1 ? 1.35 : 3.6, off = on0 + keep; if (SB.time > off + .7) return;
-      const tone = (() => { const c = e instanceof SVGElement ? e.getAttribute('fill') : e.style && e.style.color, m = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!m) return ACC; const v = [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16)); return Math.max(...v) - Math.min(...v) > 50 ? c : ACC; })();
+      const tone = (() => { const c = e instanceof SVGElement ? (e.getAttribute('data-f0') || e.getAttribute('fill')) : e.style && e.style.color, m = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!m) return ACC; const v = [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16)); return Math.max(...v) - Math.min(...v) > 50 ? c : ACC; })();
       const glow = q => { const op = () => { const t = SB.time; return t < on0 ? 0 : t < on0 + .3 ? (t - on0) / .3 : t < off ? 1 : Math.max(0, 1 - (t - off) / .6); }; q.style.opacity = op(); SB.tweens.push({ t0: Math.max(SB.time, on0), dur: Math.max(.05, off + .65 - Math.max(SB.time, on0)), fn: p => { if (p >= 1) q.remove(); else q.style.opacity = op(); }, ez: x => x }); };
       // 框整個單位：多行節點（同一組裡好幾行字）就框全部行
       let rs = [e.getBoundingClientRect()]; const grp = e.closest && e.closest('g[data-k]'); let boxy = false;
