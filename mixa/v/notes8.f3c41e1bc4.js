@@ -1,4 +1,4 @@
-window.LINE_PAGE="learn";
+window.LINE_PAGE="notes";
 /* 不說廢話（12/25 Richard：不用有這種解釋性文字，例如「筆盒已收起」）。
    畫面上看得出來的事、教人怎麼操作的句子，一律不跳提示。三頁所有提示都先問這一支，名單只有這一份。
    留著的：錯誤、還在跑的進度、看不到結果的事（備份、匯出、複製）、可以復原的刪除、「再按一次」的確認。
@@ -33,6 +33,16 @@ window.LINE_PAGE="learn";
   /* 板擦擦過的痕跡 */
   const smear = () => svg(900, 640, "<filter id='b' x='-20%' y='-40%' width='140%' height='180%'><feGaussianBlur stdDeviation='16'/></filter><g fill='none' stroke='#f2f7ef' stroke-linecap='round' filter='url(#b)'><path d='M60 150C220 60 420 210 620 110' stroke-width='58' stroke-opacity='.055'/><path d='M260 330C460 250 640 400 860 300' stroke-width='74' stroke-opacity='.045'/><path d='M30 520C200 440 380 580 560 500' stroke-width='50' stroke-opacity='.05'/></g>");
 
+  /* 紋路先算成一般圖片再用。根因（12/26 Richard：紙本、深夜藍、黑板的動畫微微卡）：這些紋路是 SVG 濾鏡，只要那一塊要重畫，瀏覽器就把整片噪點重算一次；
+     開檔案頁、換分頁、面板動的時候都會重畫。算好的圖片只要貼上去。還沒算好之前先沒有紋路，底色一樣 */
+  const TEX = { tooth: [tooth, 240, 240, 2], age: [() => grain(.36, .24, .08, .16, .012, .012, 2, 520), 520, 520, .5], dust: [() => grain(1, 1, 1, .62, .62, .62, 2, 220), 220, 220, 2], smear: [smear, 900, 640, .25] }, USE = { paper: ['tooth', 'age'], chalk: ['smear', 'dust'] };
+  const tex = n => `var(--lkT-${n},linear-gradient(transparent,transparent)) 0 0/`, made = {};
+  function bake(k) {
+    for (const n of USE[k] || []) { if (made[n]) continue; made[n] = 1; const [f, w, h, q] = TEX[n], u = f(), m = Math.max(.25, q * (q > 1 ? Math.min(2, Math.max(1, devicePixelRatio || 1)) / 2 : 1)), i = new Image();
+      const put = v => { const s = D.createElement('style'); s.textContent = `html{--lkT-${n}:${v}}`; (D.head || H).append(s); };
+      i.onload = () => { try { const c = D.createElement('canvas'); c.width = w * m; c.height = h * m; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); c.toBlob(b => put(b ? `url("${URL.createObjectURL(b)}")` : u)); } catch (e) { put(u); } }; i.onerror = () => put(u); i.src = u.slice(5, -2); }
+  }
+
   const LK = {
     midnight: {
       dark: 1, bc: '#070c1a', ink: '#e8f2ff', mut: '#b0c2e3', pane: '#111a34', on: '#04142a', ln: '#62cfff', pic: '#1f7fe0', ring: '98,207,255',
@@ -47,7 +57,7 @@ window.LINE_PAGE="learn";
     },
     chalk: {
       dark: 1, bc: '#1b2a22', ink: '#f1f5ec', mut: '#b2c4b4', pane: '#26392f', on: '#3b1814', ln: '#f6b1a6', pic: '#d9705f', ring: '246,177,166',
-      bi: () => `${smear()} 0 0/1200px 853px,${grain(1, 1, 1, .62, .62, .62, 2, 220)},radial-gradient(70% 60% at 50% 30%,#2b4236 0%,rgba(43,66,54,0) 72%),linear-gradient(180deg,#22342a,#182720)`,
+      bi: () => `${tex('smear')}1200px 853px,${tex('dust')}220px 220px,radial-gradient(70% 60% at 50% 30%,#2b4236 0%,rgba(43,66,54,0) 72%),linear-gradient(180deg,#22342a,#182720)`,
       M: '#f4b3a8', Ms: 'none',
       P: '#2a4034', Ps: 'inset 0 0 0 1.25px rgba(241,245,236,.30)',
       G: 'rgba(36,55,45,.97)', Gs: 'inset 0 0 0 1px rgba(241,245,236,.20),0 16px 32px -20px rgba(0,0,0,.7)', E: 'transparent',
@@ -58,7 +68,7 @@ window.LINE_PAGE="learn";
     },
     paper: {
       dark: 0, bc: '#e3d5b8', ink: '#2a2520', mut: '#6b5c45', pane: '#faf3e2', on: '#fdf7e8', ln: '#2b5490', ring: '43,84,144',
-      bi: () => `${tooth()} 0 0/240px 240px,${grain(.36, .24, .08, .16, .012, .012, 2, 520)},radial-gradient(90% 70% at 22% 0%,rgba(255,248,226,.75),rgba(255,248,226,0) 70%),linear-gradient(170deg,#ecdfc4,#dccba8)`,
+      bi: () => `${tex('tooth')}240px 240px,${tex('age')}520px 520px,radial-gradient(90% 70% at 22% 0%,rgba(255,248,226,.75),rgba(255,248,226,0) 70%),linear-gradient(170deg,#ecdfc4,#dccba8)`,
       M: '#2b5490', Ms: 'none',
       P: '#fbf5e5', Ps: '0 0 0 1px rgba(112,82,38,.24)',
       G: 'rgba(250,244,228,.98)', Gs: '0 0 0 1px rgba(112,82,38,.2),0 14px 30px -20px rgba(84,58,20,.5)', E: 'transparent',
@@ -73,6 +83,7 @@ window.LINE_PAGE="learn";
   .lkFlow,.lkFlow canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.lkFlow{overflow:hidden}`;
   for (const [k, t] of Object.entries(LK)) css += `
   ${S(k)}{--gdBc:${t.bc};--gdBi:none;--gdM:${t.M};--gdMs:${t.Ms};--gdOn:${t.on};--gdP:${t.P};--gdPs:${t.Ps};--gdE:${t.E};--gdG:${t.G};--gdGs:${t.Gs};--gdInk:${t.ink};--gdLn:${t.ln};--gdF:${t.F};--gdFl:${t.Fl};--gdPanF:${t.Pan};--gdPanO:${t.Pan};--gdPan:${t.Pan}${t.dark ? 'b8' : 'd0'};--gdPanB:blur(26px) saturate(1.5)${t.dark ? ' brightness(.3)' : ''};--gdPanS:${t.PanS};--gdVeil:${t.Veil};--gdSw:${t.Sw};--gdA:${t.P};--gdAs:inset 0 0 0 1.5px ${t.ln};--gdMic:${t.core} padding-box,conic-gradient(from 215deg,${t.ringc}) border-box;--gdMicS:0 10px 24px -14px rgba(0,0,0,.6);--gdMicOn:${k === 'paper' ? '#fdf7e8' : t.ln}}
+  ${S(k)}.ntNoGl.ntNoGl{--gdPan:${t.Pan};--gdPanB:none}   /* 觸控平板、手機不用即時模糊：上面那條的優先權比 gold.js 高，會把它蓋掉，這三種外觀在平板上一直偷偷開著模糊，是微卡的主因 */
   ${S(k)} body.ui2[data-theme]{--ink:${t.ink}!important;--pane:${t.pane}!important;--line:${t.line}!important;--accent:${t.ln};--on-accent:${t.on};--mut:${t.mut}!important}
   ${S(k)} body.ux[data-ux=idle] #vbtn#vbtn#vbtn#vbtn .uxR{border-color:rgba(${t.ring},.45)!important}${S(k)} body.ux[data-ux=idle] #vbtn#vbtn#vbtn#vbtn .uxR::before{color:${t.ln}!important}
   ${S(k)} body.ui2.ui2 :is(#settings,#clov,#ntAgentPanel) :is(textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=range])):focus,${S(k)} #ntGate#ntGate input:focus,${S(k)} #ntt#ntt input:focus{box-shadow:0 0 0 3px rgba(${t.ring},.22)!important}
@@ -101,6 +112,8 @@ window.LINE_PAGE="learn";
   const W = 80, HH = 50, calm = matchMedia('(prefers-reduced-motion:reduce)');
   function blob([c, a]) { const v = D.createElement('canvas'); v.width = v.height = 64; const x = v.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); [[0, 1], [.25, .82], [.5, .44], [.75, .13], [1, 0]].forEach(([p, k]) => g.addColorStop(p, `rgba(${c},${a * k})`)); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return v; }
   const away = () => { try { const e = window.frameElement; if (!e) return false; const s = parent.getComputedStyle(e); return s.visibility === 'hidden' || +s.opacity < .05; } catch (e) { return false; } };
+  /* 按了任何東西的一秒內、面板在動的時候流光先停：它是滿版的，每畫一次整個畫面就要重疊一次，會跟動畫搶。慢到一圈 21 秒，停一下看不出來 */
+  let tap = -1e9; const hit = () => { tap = performance.now(); }; { const W0 = [window]; try { for (let w = window; w !== w.parent; w = w.parent) { w.parent.document; W0.push(w.parent); } } catch (e) {} W0.forEach(w => { try { w.addEventListener('pointerdown', hit, { capture: true, passive: true }); } catch (e) {} }); }
   const busy = () => H.classList.contains('ntSkinStill') || D.body.classList.contains('live') || D.body.classList.contains('ai');
   function flow(k) {
     const f = D.createElement('div'); f.className = 'lkFlow'; f.setAttribute('aria-hidden', 'true'); f.still = () => {};
@@ -112,15 +125,15 @@ window.LINE_PAGE="learn";
     draw();
     const id = setInterval(() => {
       if (f.isConnected) was = true; else { if (was) clearInterval(id); return; }
-      if (hold || D.hidden || calm.matches || busy()) return;
+      if (hold || D.hidden || calm.matches || busy() || performance.now() - tap < 1100 || (window.__ntFluid && window.__ntFluid.moving())) return;
       if (n++ % 10 === 0) off = away(); if (off) return;
       t += .08; draw();
     }, 80);
     f.still = b => { hold = b; };
     return f;
   }
-  const back = k => `${LK[k].bi()}`;
-  window.__ntLooks = { LK, css, flow, back, has: k => !!LK[k], mark: P => { const k = P && LK[P.id] ? P.id : ''; if (k) { if (H.dataset.lk !== k) H.dataset.lk = k; } else if (H.dataset.lk) delete H.dataset.lk; return !!k; } };
+  const back = k => { bake(k); return LK[k].bi(); };
+  window.__ntLooks = { LK, css, flow, back, has: k => !!LK[k], mark: P => { const k = P && LK[P.id] ? P.id : ''; if (k) { if (H.dataset.lk !== k) H.dataset.lk = k; bake(k); } else if (H.dataset.lk) delete H.dataset.lk; return !!k; } };
 })();
 
 /* 面板、選單、視窗的進出。整個 App 只有這一種。
@@ -129,8 +142,8 @@ window.LINE_PAGE="learn";
    1. 用彈簧，不用固定曲線：只有兩個數字，反應時間（SPR 的第一個，秒）和阻尼（第二個，1＝完全不回彈）。
    2. 面板以按下的那顆鍵為中心等比例長出來，收起沿同一條路回到那顆鍵；不拉長、不擠扁。
    3. 隨時可以打斷：算出當下的位置和速度，新的一段從那裡接下去，不停頓、不重來。
-   4. 分兩層：面板的底很快變實（約 0.1 秒），邊緣外面 20 px 左右是柔的；內容慢半拍從裡面變清楚。
-      柔邊只能是面板自己的邊、和面板同色，停下來之前收乾淨；不要變成一團會動的煙，也不要蓋住來源的那顆鍵。
+   4. 分兩層，移動最快的那段看到的是柔的：先是一塊和面板同色、邊緣約 30 px 都化開的底長出來，面板本身（清楚的字和硬邊）等走到三成才開始浮現、八成才全清楚，柔底同時退掉。
+      12/26 Richard 在平板上說「模糊過渡還是非常生硬」：以前面板走到三成就全清楚，一整塊帶著字的硬框在縮放，只有最外圈約 10 px 是柔的。不要再把面板改早出現。
    所有東西（位置、大小、透明度、柔邊）都是同一個進度 p（0＝在鍵上，1＝打開）的函式，所以展開和收起一定一致。
    為什麼不卡：柔邊是事先畫好的一小張圖（192×192，閒著的時候畫），整段彈簧先算好交給瀏覽器的合成層跑，每一格都不用程式。不要改成 filter:blur 或每一格重算模糊。
    用法：window.__ntFluid.open(面板, {src: 按的鍵})、.close(面板, {src: 鍵})，回傳 {finished, effect}；面板要是 position 固定或絕對、已經顯示。src 可以不給，會自己找剛剛按的那顆鍵。
@@ -181,8 +194,6 @@ window.LINE_PAGE="learn";
     const key = col + sig + '/' + R; if (c.__k === key) return; c.__k = key; const g = c.getContext('2d'), p = (M - BOX) / 2; g.clearRect(0, 0, M, M);
     g.shadowColor = col; g.shadowBlur = sig * 2; g.shadowOffsetX = M * 2; g.fillStyle = '#000'; g.beginPath(); const x = p - M * 2, e = x + BOX, f = p + BOX;   /* 形狀畫在畫布外面，只留它的柔邊影子：Safari 不認得 ctx.filter */
     g.moveTo(x + R, p); g.arcTo(e, p, e, f, R); g.arcTo(e, f, x, f, R); g.arcTo(x, f, x, p, R); g.arcTo(x, p, e, p, R); g.closePath(); g.fill();
-    /* 中間挖淡一半：整片實色的話，內容會先露出來、變一片白、再出現，像閃一下。挖到一半剛好讓內容從頭到尾只會越來越清楚 */
-    const d = Math.min(sig * 1.6 + 4, BOX * .3); g.save(); g.globalCompositeOperation = 'destination-out'; g.shadowColor = 'rgba(0,0,0,.5)'; g.beginPath(); g.rect(x + d, p + d, BOX - d * 2, BOX - d * 2); g.fill(); g.restore();
   }
   /* WebKit（iPad）把面板縮小時，裡面 position:sticky 的東西會照縮小後的高度算，「生成」鍵會壓到上面幾列。動的時候先換成一樣位置的 relative，停下來還原 */
   const WK = /AppleWebKit/.test(navigator.userAgent) && !/Chrom|Android/.test(navigator.userAgent);
@@ -203,10 +214,10 @@ window.LINE_PAGE="learn";
   let turn = 0;
   /* at(p)＝面板在進度 p 的框（中心、寬、高）。run(彈簧) 可以一直換：打斷時從新的彈簧接著走 */
   function soft(at, col) {
-    warm(); const c = pool[turn++ % 2], e = at(1), z = Math.sqrt(e.w * e.h) / BOX, G = 8; c.__a && c.__a.cancel(); const me = c.__m = {}; c.style.display = 'block'; paint(c, col, +clamp(11 / z, 1.5, 12).toFixed(1), +clamp(28 / z, 4, 50).toFixed(1));
+    warm(); const c = pool[turn++ % 2], e = at(1), z = Math.sqrt(e.w * e.h) / BOX, G = 8; c.__a && c.__a.cancel(); const me = c.__m = {}; c.style.display = 'block'; paint(c, col, +clamp(30 / z, 4, 14).toFixed(1), +clamp(28 / z, 4, 50).toFixed(1));
     const box = p => { const q = at(p), X = (q.w + G * 2) / BOX, Y = (q.h + G * 2) / BOX; return `translate(${(q.x - M / 2 * X).toFixed(1)}px,${(q.y - M / 2 * Y).toFixed(1)}px) scale(${X.toFixed(4)},${Y.toFixed(4)})`; };
     let a = null;
-    return { run(S) { a && a.cancel(); const n = Math.ceil(S.T / 32), K = []; for (let j = 0; j <= n; j++) { const p = S.at(S.T / 1000 * j / n); K.push({ transform: box(p), opacity: sm(.02, .3, p) * (1 - sm(.42, .9, p)) }); } a = c.__a = play(c, K, { duration: S.T, fill: 'both' }); }, end() { a && a.cancel(); if (c.__m === me) c.style.display = 'none'; } };
+    return { run(S) { a && a.cancel(); const n = Math.ceil(S.T / 32), K = []; for (let j = 0; j <= n; j++) { const p = S.at(S.T / 1000 * j / n); K.push({ transform: box(p), opacity: sm(.02, .3, p) * .93 * (1 - sm(.5, .98, p)) }); } a = c.__a = play(c, K, { duration: S.T, fill: 'both' }); }, end() { a && a.cancel(); if (c.__m === me) c.style.display = 'none'; } };
   }
   function start(el, out, o) {
     if (RM.matches || !el || !el.isConnected || el.dataset.nqGhost || /toast|_tip_/i.test(el.id + ' ' + el.className)) return null;
@@ -220,7 +231,7 @@ window.LINE_PAGE="learn";
     const s0 = o.stay ? .7 : clamp(1 - 290 / Math.max(r.width, r.height), .34, .66), cx = r.left + r.width / 2, cy = r.top + r.height / 2, kx = sr ? sr.left + sr.width / 2 : cx, ky = sr ? sr.top + sr.height / 2 : cy + 24, ax = clamp(kx, r.left, r.right), ay = sr ? clamp(ky, r.top, r.bottom) : cy, dx = clamp((kx - ax) * .15, -10, 10), dy = clamp((ky - ay) * .15, -10, 10);   /* a＝面板上離鍵最近的那一點，整段都釘在那裡 */
     const [ox, oy] = c.transformOrigin.split(' ').map(parseFloat), tm = /^matrix/.test(P[2]) ? new DOMMatrix(P[2]) : { e: 0, f: 0 }, x = (ax - r.left + tm.e - ox) * (1 - s0) + dx, y = (ay - r.top + tm.f - oy) * (1 - s0) + dy;   /* 每個面板自己的縮放圓心不一樣，換算成要補多少位移（scale 會連 transform 裡的位移一起縮，所以要扣掉） */
     const [tx, ty = '0px'] = P[1] === 'none' ? ['0px'] : P[1].split(' '), sc = P[0] === 'none' ? '1' : P[0];   /* 加在面板自己的位置上，置中的視窗不會跑掉 */
-    const at = [['1', `${tx} ${ty}`, sc], ['0', `calc(${tx} + ${x.toFixed(1)}px) calc(${ty} + ${y.toFixed(1)}px)`, sc.split(' ').map(v => v * s0).join(' ')]], put = s => ['opacity', 'translate', 'scale'].forEach((k, i) => set(el, k, at[s][i])), see = p => sm(.02, .34, p);
+    const at = [['1', `${tx} ${ty}`, sc], ['0', `calc(${tx} + ${x.toFixed(1)}px) calc(${ty} + ${y.toFixed(1)}px)`, sc.split(' ').map(v => v * s0).join(' ')]], put = s => ['opacity', 'translate', 'scale'].forEach((k, i) => set(el, k, at[s][i])), see = p => sm(.3, .8, p);
     /* 用寫在元素上的 transition，不用動畫：樣式表裡標 !important 的位置、透明度會壓過動畫，壓不過 transition */
     const J = { el, out, stay: o.stay, quick: out && last && performance.now() - last.t < 900 && el.contains(last.b) && !/關閉|取消|完成/.test((last.b.ariaLabel || '') + last.b.textContent), glass: glassy(cs) && (cs.getPropertyValue('--gdPanF').trim() || tone(el, cs)), fog: soft(p => { const k = s0 + (1 - s0) * p; return { x: ax + (cx - ax) * k + dx * (1 - p), y: ay + (cy - ay) * k + dy * (1 - p), w: r.width * k, h: r.height * k }; }, tone(el, cs)) }; J.free = WK && pin(el); let ok; live.set(el, J); clearTimeout(el.__ntGl); if (J.glass && !out) { blur(el, 'none'); set(el, 'background-color', J.glass); } set(el, 'will-change', 'opacity, transform');
     J.run = () => {
@@ -240,7 +251,7 @@ window.LINE_PAGE="learn";
   }
   /* 面板裡面換內容（多一列、少一列、換下一步）：以前舊的瞬間不見、下面的瞬間補上、外框瞬間變矮。
      按下去的時候先記住每一塊在哪；內容一換，舊的那塊淡掉、留下來的從原位滑過去、新的淡進來、外框跟著長高或縮矮。只在按了面板裡的東西之後一秒內看著。 */
-  const SOFT = 'aside[class*="_sheet_"],#ntTour .tuSheet,#nfDlg>div,#ntHo>div,#clov,#ntAgentPanel'; let mem = null;
+  const SOFT = 'aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11),#ntTour .tuSheet,#nfDlg>div,#ntHo>div,#clov,#ntAgentPanel'; let mem = null;
   function note(e) {
     const el = e.target.closest && e.target.closest(SOFT); if (!el || RM.matches || live.has(el)) return; if (mem) mem.mo.disconnect();
     const o = el.getBoundingClientRect(), at = new Map(); let n = 0; const go = (p, d) => { for (const k of p.children) { if (n > 90) return; const r = k.getBoundingClientRect(); if (r.width * r.height < 60 || k instanceof SVGElement) continue; n++; at.set(k, r); if (d < 4) go(k, d + 1); } }; go(el, 0);
@@ -392,7 +403,7 @@ window.LINE_PAGE="learn";
   /* 畫筆選到的那一格：一圈金色細線 */
   html.gd body.ux.ui2.ui2 #inkBar button[data-t][data-t].act{background:var(--gdA)!important;box-shadow:var(--gdAs)!important}html.gd body.ux.ui2.ui2 #inkBar button[data-t][data-t].act svg{stroke:var(--gdLn)!important}
   /* 面板、視窗：全部同一種珍珠白（黑金），欄位凹下去、主要按鈕是金色；遮罩是帶一點暖色的霧，不是死白或灰 */
-  body.ui2.ui2:not([data-hs-set]:not(#zz))::after{transition:opacity .28s ease,visibility 0s .28s}   /* 收的時候霧跟著視窗一起走完 */
+  body.ui2.ui2:not(:has(#settings.show,#clov.show))::after{transition:opacity .28s ease,visibility 0s .28s}   /* 收的時候霧跟著視窗一起走完 */
   html.gd body.ui2.ui2::after{background-color:var(--gdVeil)!important}
   html[data-u2look]:not(.gd) body.ui2.ui2::after{background-color:color-mix(in srgb,var(--u2bg) 74%,transparent)!important}   /* 黑板、紙本等風格：設定後面的遮罩用該風格的底色，不要一片灰或死白 */html.gd .ntq-scrim.ntq-scrim{background:var(--gdVeil)}
   html:not(.gd) body.ui2.ui2:not(.v15m) :is(#settings,#clov,#cvPanel,#catDel,#ntAgentPanel){border-radius:26px!important}
@@ -404,7 +415,7 @@ window.LINE_PAGE="learn";
   html.gd body.ui2.ui2 :is(#settings,#clov,#ntAgentPanel,#cvPanel header) button:is(.pri,.go,#ssave){background:var(--gdM)!important;color:var(--gdOn)!important;border:0!important;box-shadow:var(--gdMs)!important}
   /* 三個小視窗（交辦、課堂重點、AI 用量）：背後一樣變淡、按鍵一樣、沒東西時縮小不留空白 */
   #ntAgentVeil{position:fixed;inset:0;z-index:68;background:var(--gdVeil,color-mix(in srgb,var(--u2bg,var(--bg)) 74%,transparent));opacity:0;visibility:hidden;pointer-events:none;transition:opacity .28s ease,visibility 0s .28s}#ntAgentPanel.on~#ntAgentVeil{opacity:1;visibility:visible;transition:opacity .3s ease,visibility 0s}
-  body.v15m #clov#clov .it .t b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.4}body.v15m[data-hs-th]:not(#zz) #rail#rail{opacity:0!important;pointer-events:none!important}   /* 長標題兩行；選深淺色時底下的選單先讓開 */
+  body.v15m #clov#clov .it .t b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.4}body.v15m:is([data-nh-9],#zz.zz) #rail#rail{opacity:0!important;pointer-events:none!important}   /* 長標題兩行；選深淺色時底下的選單先讓開 */
   html body.ui2.ui2.v15m #clov:has(#clovB>.empty:only-child){inset:8px!important;height:fit-content!important;margin:auto!important}   /* 手機版面四邊都釘住，縮窄後要自己置中 */
   html body.ui2.ui2 #clov:has(#clovB>.empty:only-child){width:min(460px,calc(100vw - 32px))!important}html body.ui2.ui2 #clov:has(#clovB>.empty:only-child) :is(#clovF,#clovS){display:none!important}
   html body #agCvX#agCvX{position:relative}html body #agCvX#agCvX::after{content:"";position:absolute;inset:-8px}
@@ -413,7 +424,7 @@ window.LINE_PAGE="learn";
   html body.ui2.ui2 #clovB>.empty:only-child{padding:26px 22px 34px;font-size:15px;line-height:1.6;color:var(--gdInk,var(--ink));text-wrap:balance}
   html.gd .ntq-btns.ntq-btns button{height:46px;border-radius:23px;border:0;background:var(--gdP);color:var(--gdInk);box-shadow:var(--gdPs);font-size:15px}html.gd .ntq-btns.ntq-btns button.pri{background:var(--gdM);color:var(--gdOn);box-shadow:var(--gdMs)}
   html.gd .ntq-card.ntq-card{padding:22px 24px 24px}html.gd .ntq-card.ntq-card h3 button{width:44px;height:44px;margin:-8px -12px -8px 0;border-radius:22px}html.gd .ntq-card.ntq-card summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer}html.gd .ntq-card.ntq-card summary::before{content:"";width:6px;height:6px;border:solid var(--gdLn);border-width:0 1.6px 1.6px 0;rotate:-45deg;transition:rotate .25s}html.gd .ntq-card.ntq-card details[open]>summary::before{rotate:45deg}
-  html.gd.ln body.ui2.u2home[data-hs-set]:not(#zz) button[data-t=add]{opacity:0!important;pointer-events:none!important;transition:opacity .25s}
+  html.gd.ln body.ui2.u2home:has(:is(#settings,#clov).show) button[data-t=add]{opacity:0!important;pointer-events:none!important;transition:opacity .25s}
   html.gd body.ui2.ui2 #ntAgentPanel{padding:26px!important}html.gd body.ui2.ui2 #ntAgentPanel h3{font-size:17px;margin-bottom:6px}html.gd body.ui2.ui2 #ntAgentPanel p{font-size:13px}html.gd body.ui2.ui2 #ntAgentPanel textarea{min-height:92px;font-size:16px;padding:14px 16px}html.gd body.ui2.ui2 #ntAgentPanel .chips button{font-size:13px;min-height:40px;padding:0 16px}html.gd body.ui2.ui2 #ntAgentPanel .row button{font-size:15px;min-height:44px;padding:0 22px;border-radius:22px}
   html.gd body.ui2.ui2 #cvPanel header button:not(#agCvX){height:36px;padding:0 14px;border-radius:18px;font-size:13px}
   /* 勾選框＝開關 */
