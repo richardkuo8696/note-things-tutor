@@ -68,7 +68,7 @@ const ANSQ_RE = /聲|音|響|振幅|分貝|頻率/;   /* 老師正在問跟聲�
 /* 分鏡有把問題單獨寫出來（ask）時，要不要放題目卡：只有「在問你意願或狀態」才不放（要不要休息、懂了嗎）。
    只看真正在問的那一小句，前半句的「想想看」「你現在知道…」不算；拿不準就放，題目寧可多顯示也不可以少 */
 const willAsk = q => { let s = String(q || '').replace(/\s+/g, ''); const i = Math.max(s.lastIndexOf('？'), s.lastIndexOf('?')); if (i > 0) s = s.slice(0, i); const c = s.replace(/[。！!，,：:；;]+$/, '').split(/[，,。！!？?；;：:]/).pop();
-  return /^(那|好|所以|還是|我們|你|現在|接下來|等等|到這裡|這邊|目前|這樣)*(要不要|想不想|想(要|從|先|看|學|試|做|聽|繼續|換|再)|準備好|有(沒有)?(什麼|任何|其他)?(問題|疑問)|還有(什麼|其他)?(問題|疑問))/.test(c) || /((聽|看)?懂(了)?|清楚(了)?|了解(了)?|理解(了)?|跟得上|沒問題|有問題|(這樣|這邊|到這裡|目前)(都)?(可以|好|行|OK))嗎$/i.test(c) || /^(那|我們|可以|要|你)*(繼續|開始|往下|休息)(了|一下)?(嗎|好嗎|吧)$/.test(c) || /^(可以|好|行|OK|對)(嗎|吧)$/i.test(c) || /你手上|^你(平常|之前)/.test(c); };
+  return /^(那|好|所以|還是|我們|你|現在|接下來|等等|到這裡|這邊|目前|這樣)*(要不要|想不想|想(要|從|先|看|學|試|做|聽|繼續|換|再)|準備好|有(沒有)?(什麼|任何|其他)?(問題|疑問)|還有(什麼|其他)?(問題|疑問))/.test(c) || /((聽|看)?懂(了)?|清楚(了)?|了解(了)?|理解(了)?|跟得上|沒問題|有問題|(這樣|這邊|到這裡|目前)(都)?(可以|好|行|OK))嗎$/i.test(c) || /^(那|我們|可以|要|你)*(繼續|開始|往下|休息)(了|一下)?(嗎|好嗎|吧)$/.test(c) || /^(可以|好|行|OK|對)(嗎|吧)$/i.test(c) || /你手上|^你(平常|之前)/.test(c); }; window.__mixAskNo = q => willAsk(q);
 const volKey = (t, ask) => { const n = norm(t); if (LS.get('mixa_appcmd', '1') === '0' || !n || n.length > 20) return 0;
   if (/^(老師|請|幫我|把|你)*(聲音|音量)(調|開|轉|放)?(到)?最(大|小)(聲)?(吧|謝謝)?$/.test(n)) return /最大/.test(n) ? 9 : -9;
   if (!VOL_RE.test(n) || !/(聲|音量)/.test(n)) return 0;
@@ -418,9 +418,13 @@ function makeQwStt(cb) { let ws = null, want = false, tid = '', buf = [], ka = n
      每回合講完用 continue-task 更新 context（3.1 才支援）。千問拒絕這些欄位就自動關掉（noCtx／noUpd），聽寫照常。
      關掉：localStorage qw_ctx=0。 */
   let noCtx = LS.get('qw_ctx', '1') === '0', noUpd = false, sentCtx = false, lastUpd = 0, flip = false;
+  /* 12/26 Richard：語音辨識要更準。根因：剛開始上課還沒有科目和專有名詞時，以前什麼都不送，連老師剛問的「打地基、重點總覽、直攻難題」也沒送
+     → 「直攻難題」聽成別的字。現在：連線就送「家教課」情境，老師剛講的話一定送。千問一輪最多 400 字，超過從後面截掉，所以先算好長度。關掉：qw_base=0。
+     不要把「繼續、跳過、從頭開始」這類會直接動作的指令寫進提示或熱詞：真的千問實測，回音尾巴會被聽成「繼續」、含糊的短句會被聽成「跳過」。 */
+  const BASE = LS.get('qw_base', '1') === '0' ? '' : '一對一家教課，學生用台灣國語跟老師說話';
   const ctxNow = () => { let c = {}; try { c = (cb.ctx && cb.ctx()) || {}; } catch (e) {}
-    const terms = (c.terms || []).map(x => String(x || '').trim()).filter(Boolean); let u = terms.join('、'); if (c.subject) u = '科目：' + c.subject + (u ? '。專有名詞：' + u : ''); else if (u) u = '專有名詞：' + u;
-    u = u.slice(0, 260); const a = String(c.teacher || '').replace(/\s+/g, ' ').trim().slice(-(380 - u.length));
+    const terms = (c.terms || []).map(x => String(x || '').trim()).filter(Boolean);
+    const u = [BASE, c.subject ? '科目：' + c.subject : '', terms.length ? '專有名詞：' + terms.join('、') : ''].filter(Boolean).join('。').slice(0, 280), a = String(c.teacher || '').replace(/\s+/g, ' ').trim().slice(-(380 - u.length));
     const out = []; if (u) out.push({ role: 'user', content: [{ type: 'input_text', text: u }] }); if (a && u) out.push({ role: 'assistant', content: [{ type: 'text', text: a }] });
     return { terms, context: out }; };
   const vocab = terms => { const v = {}; let n = 0; for (const t of terms) { if (t.length < 2 || t.length > 12 || v[t]) continue; v[t] = 4; if (++n >= 100) break; } return n ? v : null; };
@@ -1387,7 +1391,10 @@ class TriLive extends EventTarget {
           else if (/這|它|此|上面|剛才|以上/.test(qq) && segs.length) { const g = segs[segs.length - 1].trim(); if (!/[？?]/.test(g) && (g + qq).length <= 110) qq = g + qq; } }
         /* 12/20 Richard：「語音並沒有問問題，可是它卻有問題卡」。根因：這裡在念稿「合成完」就跑，但千問合成比播放快，
            問句的聲音還排在後面好幾秒，卡片就先出現了。現在等聲音真的播到最後（playEnd）才顯示，期間換了回合或學生開口就不顯示 */
-        if (qq.length >= 4 && window.__mixQ) { const show = () => { if (this.turn !== T || (this.vc && !this.held)) return; const left = this.playEnd - now(); if (left > 50) { setTimeout(show, Math.min(left + 150, 1000)); return; } window.__mixQ(qq); }; show(); } } catch (e) {} }
+        /* 12/26 Richard：「他一念的時候就要出來」。根因：這裡一律等整段聲音播完才放題目。分鏡的問題（ask）現在由念到那一句的時刻直接放（mix-voice cue），這裡只補漏；
+           老師沒畫圖、自己開口問的，就從聲音結尾往回推問句的長度，念到問句那刻放 */
+        const lead = askT ? 0 : Math.round(speakable(qq).replace(/\s/g, '').length / ((TTS.rate && TTS.rate()) || 0.0045) * 0.9);
+        if (qq.length >= 4 && window.__mixQ) { const show = () => { if (this.turn !== T || (this.vc && !this.held)) return; const left = this.playEnd - now() - lead; if (left > 50) { setTimeout(show, Math.min(left + 150, 1000)); return; } window.__mixQ(qq); }; show(); } } catch (e) {} }
     if (wait) { Log.add('接著教', '老師問了問題，等你回答'); const t0 = now(); const chk = () => { if (this.turn !== T || (this.vc && !this.held) || this.readyState !== 1) return; if (window.__mixVid || this.netDown || this.held) { this.contTm = setTimeout(chk, 1000); return; } const quiet = now() - Math.max(this.playEnd, this.loudAt(), this.lat.pLast || 0);
         if (now() - t0 > 600000) return; if (quiet < 35000) { this.contTm = setTimeout(chk, 1000); return; }
         if (this.cont.nudges >= 1) return; this.cont.nudges = (this.cont.nudges || 0) + 1; this.onText('（系統：學生大約 30 秒沒有回答。用一句話換個方式再問，或給一個小提示；不要說出答案、不要換主題。）'); };

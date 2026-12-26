@@ -1,4 +1,4 @@
-// 語音線的誤觸：手掌、筆劃過、連點、快速停點、滑一半放棄、換格那一刻、斷網、停住後直接問。每個最後都要回得到「正在講」或「停住」，不可以卡在中間。
+// 語音線的誤觸：手掌、筆劃過、連點、快速停點、滑一半放棄、換格那一刻、斷網、停住後按住問。每個最後都要回得到「正在講」或「停住」，不可以卡在中間。
 // node app/test/voice-mis.js [情境…]（palm palmPen pen dbl fast cancel frame net ask；全部約 1.5 分鐘，PAR=同時幾個）
 const { open, sleep } = require('./h');
 const LES = { title: '自由落體', plans: [{ name: '一條路', secs: ['觀察', '公式', '算一題'] }], pick: 1, frames: [
@@ -15,8 +15,8 @@ const S = {
     await go(-90, 'back'); let g = await x.G(); x.ok(!/再說一次/.test(g.said), '滑回來要算放棄'); x.ok(!g.cue, '放棄後手勢名字要收起來'); await go(90, 'cancel'); g = await x.G(); x.ok(!/跳過/.test(g.said) && !g.cue && x.ai() === n, '系統收走手指也要算放棄'); if (g.held) await x.tap(120); await sleep(400); await x.fine('放棄後'); },
   async frame(x) { for (let k = 1; k < 3; k++) { for (let i = 0; i < 400 && (await x.G()).cur < k; i++) await sleep(25); await x.tap(120, 20); await sleep(500); let g = await x.G(); x.ok(g.held, '換到第 ' + (k + 1) + ' 格那一刻點，要停'); const c = g.cur, h = g.stage; await sleep(1500); g = await x.G(); x.ok(g.cur === c && Math.abs(g.stage - h) < 3, '停住時畫面不可以自己往下換'); await x.tap(120); await sleep(400); g = await x.G(); x.ok(!g.held && g.ux === 'speak', '再點要接著講'); } },
   async net(x) { await x.a.online(false); await sleep(400); await x.tap(120); await sleep(600); let g = await x.G(); x.ok(g.held, '斷網時也要停得下來'); await sleep(1500); await x.a.online(true); await sleep(2500); if ((await x.G()).held) { await x.tap(120); await sleep(600); } g = await x.G(); x.ok(!g.held && g.live, '接回來後要能繼續：' + [g.held, g.live, g.ux]); await x.fine('接回來後'); },
-  /* 停住後不必先按繼續，直接問：這句要交給老師，還要說清楚學生只聽到哪裡，畫面留在原處，答完能接回去 */
-  async ask(x) { await sleep(1500); await x.tap(120); await sleep(1500); const g0 = await x.G(); x.ok(g0.held, '（準備）停住'); const n = x.a.calls.length, m = x.a.tts.length; await x.a.say('那空氣阻力呢', false); await sleep(200); await x.a.say('那空氣阻力呢'); await sleep(400); let g = await x.G(); x.ok(!g.held && !g.go, '一開口就不該還顯示「繼續」'); for (let i = 0; i < 60 && x.a.tts.length === m; i++) await sleep(200);
+  /* 停住後不必先按繼續，按住線就能問：這句要交給老師，還要說清楚學生只聽到哪裡，畫面留在原處，答完能接回去 */
+  async ask(x) { await sleep(1500); await x.tap(120); await sleep(1500); const g0 = await x.G(); x.ok(g0.held, '（準備）停住'); const n = x.a.calls.length, m = x.a.tts.length; await x.T('touchStart', 120); await sleep(600); await x.a.say('那空氣阻力呢', false); await sleep(200); await x.T('touchEnd'); await x.a.say('那空氣阻力呢'); await sleep(400); let g = await x.G(); x.ok(!g.held && !g.go, '一開口就不該還顯示「繼續」'); for (let i = 0; i < 60 && x.a.tts.length === m; i++) await sleep(200);
     const c = x.a.calls.slice(n).filter(c => /brain|sbdraw/.test(c.k)), t = JSON.stringify(c.map(c => c.bd.messages.slice(-4))); x.ok(c.length && /空氣阻力/.test(t), '問題要交給老師：' + x.a.calls.slice(n).map(c => c.k)); x.ok(/聽到/.test(JSON.stringify(c.map(c => c.bd.messages))), '要告訴老師學生聽到哪裡'); x.ok(x.a.tts.length > m, '老師要回答');
     if (process.env.SHOW) console.log(t.slice(-1800), '\n念：', x.a.tts.slice(m).join('｜')); }
 };
