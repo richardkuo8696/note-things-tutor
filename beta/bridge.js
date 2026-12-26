@@ -422,9 +422,13 @@ function makeQwStt(cb) { let ws = null, want = false, tid = '', buf = [], ka = n
      每回合講完用 continue-task 更新 context（3.1 才支援）。千問拒絕這些欄位就自動關掉（noCtx／noUpd），聽寫照常。
      關掉：localStorage qw_ctx=0。 */
   let noCtx = LS.get('qw_ctx', '1') === '0', noUpd = false, sentCtx = false, lastUpd = 0, flip = false;
+  /* 12/26 Richard：語音辨識要更準。根因：剛開始上課還沒有科目和專有名詞時，以前什麼都不送，連老師剛問的「打地基、重點總覽、直攻難題」也沒送
+     → 「直攻難題」聽成別的字。現在：連線就送「家教課」情境，老師剛講的話一定送。千問一輪最多 400 字，超過從後面截掉，所以先算好長度。關掉：qw_base=0。
+     不要把「繼續、跳過、從頭開始」這類會直接動作的指令寫進提示或熱詞：真的千問實測，回音尾巴會被聽成「繼續」、含糊的短句會被聽成「跳過」。 */
+  const BASE = LS.get('qw_base', '1') === '0' ? '' : '一對一家教課，學生用台灣國語跟老師說話';
   const ctxNow = () => { let c = {}; try { c = (cb.ctx && cb.ctx()) || {}; } catch (e) {}
-    const terms = (c.terms || []).map(x => String(x || '').trim()).filter(Boolean); let u = terms.join('、'); if (c.subject) u = '科目：' + c.subject + (u ? '。專有名詞：' + u : ''); else if (u) u = '專有名詞：' + u;
-    u = u.slice(0, 260); const a = String(c.teacher || '').replace(/\s+/g, ' ').trim().slice(-(380 - u.length));
+    const terms = (c.terms || []).map(x => String(x || '').trim()).filter(Boolean);
+    const u = [BASE, c.subject ? '科目：' + c.subject : '', terms.length ? '專有名詞：' + terms.join('、') : ''].filter(Boolean).join('。').slice(0, 280), a = String(c.teacher || '').replace(/\s+/g, ' ').trim().slice(-(380 - u.length));
     const out = []; if (u) out.push({ role: 'user', content: [{ type: 'input_text', text: u }] }); if (a && u) out.push({ role: 'assistant', content: [{ type: 'text', text: a }] });
     return { terms, context: out }; };
   const vocab = terms => { const v = {}; let n = 0; for (const t of terms) { if (t.length < 2 || t.length > 12 || v[t]) continue; v[t] = 4; if (++n >= 100) break; } return n ? v : null; };
