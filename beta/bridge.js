@@ -207,6 +207,8 @@ const fixOK = (o, f) => { const a = Array.from(norm(o)), b = Array.from(norm(f))
 const HOLD_RE = /[0-9A-Za-z.,^_{}\\$()+\-−=<>*\/×÷·²³⁰-⁹ⁿ⁻₀-₉α-ωΑ-Ω°%℃√ ]+$/;
 const meaningful = t => String(t).replace(/[（(\[][^）)\]]*[）)\]]/g, '').replace(/[\s\p{P}\p{S}]/gu, '').length;
 /* 聽寫確認時只改了一個同音字（連鎖率→連鎖律）不用整題重想：8 字以上、一樣長、只差一個字，而且那個字不是數字、單位、英文或「不沒正負」這種會改變意思的字 */
+/* 「繼續皮吧／繼續背吧」：只是要老師接著講，尾巴聽錯不用重想 */
+const sameGo = (a, b) => a.length <= 6 && b.length <= 6 && /^(好了?|那就?)?繼續/.test(a) && /^(好了?|那就?)?繼續/.test(b);
 const near1 = (a, b) => { if (a.length !== b.length || a.length < 8) return false; let d = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) { if (++d > 1 || !/[\u3400-\u9fff]/.test(a[i]) || !/[\u3400-\u9fff]/.test(b[i]) || /[零〇一二兩三四五六七八九十百千萬億半倍不沒無非正負加減乘除大小高低上下左右前後先]/.test(a[i] + b[i])) return false; } return d === 1; };
 /* 叫老師停：整句就只是「暫停／停／等一下／先不要講」才算，後面還有別的話就照常交給老師 */
 const AGAIN_RE = /^(老師|欸|蛤|啊|抱歉|不好意思|我|剛剛|剛才|你|那|可以|可不可以|請|麻煩){0,5}(沒聽清楚|沒聽到|聽不清楚|沒有聽清楚|沒有聽到|(說|問|講)(了|的是)?(什麼|甚麼|啥)|(的)?問題(是什麼|是甚麼|再(說|念|講|問)一(次|遍))|(題目|問題)(再)?(說|念|講|唸)一(次|遍)|再(說|念|講|唸|問)一(次|遍)(題目|問題)|再(問|念)一(次|遍)(問題)?)(了|啊|嗎|呢|好嗎|吧)?$/;
@@ -843,7 +845,11 @@ class TriLive extends EventTarget {
     this.startTurn({ opener: true, lat: { t0: (this.lat && this.lat.pLast) || now() }, why: '學生說話', text: t, spec: { n, h0, img, text: t } });
     /* 停在數字上最容易只聽到一半（0.000 其實是 0.0002），多等一下確認 */
     const ms = /[\d.零〇一二兩三四五六七八九十百千萬點]$/.test(n) ? 4500 : 2500;
-    const T = this.turn; setTimeout(() => { if (this.turn === T && T.spec) this.specOk(T, '聽寫 ' + ms / 1000 + ' 秒沒確認，直接開口'); }, ms); }
+    const T = this.turn, t0 = now();
+    /* 12/26 還聽得到他的聲音＝還沒講完，先寫好的收著不放出來（最多等 6 秒），不然半句話就先畫、整句到了再重畫 */
+    const go = () => { if (this.turn !== T || !T.spec || T.cut) return; if (this.talking() && now() - t0 < 6000) { setTimeout(go, 200); return; } this.specOk(T, '聽寫 ' + ((now() - t0) / 1000).toFixed(1) + ' 秒沒確認，直接開口'); };
+    setTimeout(go, ms); }
+  talking() { return SV.on() && now() - SV.lastMine() < 1200; }
   /* 新架構：字停住約 1.5 秒（幾乎確定講完）才開始想。12/25 那堂提早想的常常作廢重來，每次都要付一份輸入。 */
   /* 提早想：字又停住 0.25 秒（合起來約 0.55 秒）還沒變，就先讓分鏡老師開始寫，結果收著等聽寫確認（mix-voice __mixPre） */
   preArm(T, o) { const c = ((o.toolCall || {}).functionCalls || []).find(f => f.name === 'show' && /^fd/.test(f.id || '')); if (!c || !window.__mixPre || !MSYNC()) return;
@@ -854,7 +860,7 @@ class TriLive extends EventTarget {
   /* 12/25 根因：聽寫 2.5 秒沒確認就先開口，之後確認的句子就算一字不差（只多一個句號），也會被當成新的一句 → 老師的話切掉、整段重想重畫、錢付兩次。
      現在：已經開口的那一句後來才確認，意思一樣（只多句尾的語助詞、「什麼」，或差一個同音字）就沿用，只把紀錄改成確認後的字。mixa_same=0 關。 */
   sameSay(T, t) { if (!T || !T.unconf || T.cut || LS.get('mixa_same', '1') === '0') return false; const a = norm(t), b = T.unN || ''; if (!a || !b) return false;
-    if (a === b || near1(a, b)) return true; if (b.length >= 4 && a.startsWith(b)) return /^(是?什麼|了|呢|啊|吧|喔|呀|的|老師|謝謝)+$/.test(a.slice(b.length)); return b.startsWith(a) && b.length - a.length <= 1; }
+    if (a === b || near1(a, b) || sameGo(a, b)) return true; if (b.length >= 4 && a.startsWith(b)) return /^(是?什麼|了|呢|啊|吧|喔|呀|的|老師|謝謝)+$/.test(a.slice(b.length)); return b.startsWith(a) && b.length - a.length <= 1; }
   sameOk(T, t) { T.unconf = false; window.__sayUnconf = false; const old = T.utt; T.utt = t; for (let i = G.hist.length - 1; i >= 0; i--) { const m = G.hist[i], b = m.role === 'user' && Array.isArray(m.content) && m.content.find(c => c.type === 'text' && c.text.includes(old)); if (b) { b.text = b.text.replace(old, () => t); break; } }
     this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); Log.add('搶先', '確認的字一樣，沿用已經開口的這段'); if (T.over) this.autoTopic(T); }
   specDrop(T, why) { const S = T.spec; if (!S) return; if (T.pre) try { window.__mixPre.drop(); } catch (e) {} this.abortTurn(); G.hist.length = S.h0; if (S.img && !G.img) G.img = S.img; Log.add('搶先', '作廢：' + why); }
@@ -994,7 +1000,7 @@ class TriLive extends EventTarget {
     if (t && !okA && SV.on()) { const ms = SV.mineMs(svT0, now()); if (ms < SV.need()) { Log.add('聽寫', '忽略（不是你在講話，人聲 ' + ms + ' 毫秒）：' + t); const T = this.turn; if (T && !T.over && T.spec) this.specDrop(T, '背景聲音'); this.lat = {}; return; } }
     if (t && !okA && !this.playing() && !this.vc && this.echoTail() && this.recentEcho(t) && !(this.intj(t) && !norm((this.turn || {}).spoken || '').replace(/[呢嗎啊]$/, '').endsWith(norm(t)))) { Log.add('聽寫', '忽略（老師剛講完的回音）：' + t); const T = this.turn; if (T && !T.over && T.spec) this.specDrop(T, '是回音'); this.lat = {}; return; }
     { const T = this.turn; if (T && !T.over && T.spec) { const a = norm(t), b = T.spec.n;
-        if (a === b || (a.startsWith(b) && a.length - b.length <= 1) || near1(a, b)) { /* 12/22：先讓 App 知道是學生開口，再放出畫圖要求；以前順序相反，App 以為「沒人問就再畫一次」把圖丟掉，等 8 秒重畫 */
+        if (a === b || (a.startsWith(b) && a.length - b.length <= 1) || near1(a, b) || sameGo(a, b)) { /* 12/22：先讓 App 知道是學生開口，再放出畫圖要求；以前順序相反，App 以為「沒人問就再畫一次」把圖丟掉，等 8 秒重畫 */
           T.utt = t; T.h0 = T.spec.h0; T.img = T.spec.img; this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); this.specOk(T, '聽寫確認一樣，開口'); this.lat = {}; return; }
         this.specDrop(T, '確認的字不一樣：' + t.slice(0, 30)); } }
     if (t && this.sameSay(this.turn, t)) { this.sameOk(this.turn, t); this.lat = {}; return; }
@@ -1455,7 +1461,7 @@ class TriLive extends EventTarget {
         if (nt && l && l.role === 'assistant' && Array.isArray(l.content)) l.content = l.content.concat([{ type: 'text', text: nt }]); } } } this.playEnd = 0; this.nomEnd = 0; this.pmap = []; (this.cueTs || []).forEach(t => { t.cueStop = true; }); this.cueTs = []; this.echoUntil = Math.min(this.echoUntil || 0, now() + 800); if (T) T.cueStop = true;   /* 語音同步：聲音停了，畫面也停在這格 */ this.emit({ serverContent: { interrupted: true } }); if (wasHeld) try { window.__player.hold(false); } catch (e) {}
     if (VAR() === 's' && T) { const nl0 = T.narList || [], n0 = nl0[nl0.length - 1]; if (n0 && !n0.audDone) HUB.cut = { id: n0.id, k: Math.max(0, n0.cur), t: Date.now() }; }   /* A 版：記下分鏡講到哪一格被打斷（回合寫完、聲音還在播也算），下一段先回答再接回來 */
     if (!T || T.over) { Log.add('打斷', why + '（停播放）'); return; }
-    T.over = true; T.cut = true; try { T.ac.abort(); } catch (e) {} T.tts.cancel(); Log.add('打斷', why);
+    this.specOff(T); T.over = true; T.cut = true; try { T.ac.abort(); } catch (e) {} T.tts.cancel(); Log.add('打斷', why);
     this.lastSpoken = T.spoken.slice(-400);
     const nl = T.narList || [], nN = nl[nl.length - 1], nh = this.heardOf(nN);
     /* 以前只有整段講完的回合才記進度：講到一半被插話的那段，他問了什麼、聽到哪裡，關掉重開就都沒了 */
@@ -1482,7 +1488,9 @@ class TriLive extends EventTarget {
       if (!more) return; try { window.__mixCutSegs && window.__mixCutSegs(pn.id, pn.ack0 ? pn.cur : Math.max(0, pn.cur)); } catch (e) {}
       if (X.over) { R && R.cut(hd, X.id, '學生就掛斷了'); const l = lastMsg(), tl = hd.length > 60 ? hd.slice(-60) : hd; if (l && l.role === 'assistant' && Array.isArray(l.content)) l.content = l.content.concat([{ type: 'text', text: '（學生只聽到「' + tl + '」就掛斷了，後面還沒聽到。）' }]); }
       else if (hd && R) R.turn({ id: X.id, why: X.why, spoken: hd + '（講到這裡學生就掛斷了）' }, G.hist); } catch (e) { Log.add('接續', '掛斷時記進度：' + (e.message || e)); } }
-  abortTurn() { try { window.__mixWait && window.__mixWait(0); } catch (e) {} const T = this.turn; if (T && !T.over) { T.over = true; T.cut = true; try { T.ac.abort(); } catch (e) {} T.tts.cancel(); } }
+  abortTurn() { try { window.__mixWait && window.__mixWait(0); } catch (e) {} const T = this.turn; if (T && !T.over) { this.specOff(T); T.over = true; T.cut = true; try { T.ac.abort(); } catch (e) {} T.tts.cancel(); } }
+  /* 這回合停了（暫停、打斷、下課）：還沒確認的搶先也要一起取消。以前計時器 2.5 秒後照樣把要求送出去，多付一次，而且用不配語音的說明、整份快取重存（12/26） */
+  specOff(T) { if (!T.spec) return; T.spec = null; if (T.pre) try { window.__mixPre.drop(); } catch (e) {} }
 }
 TriLive.CONNECTING = 0; TriLive.OPEN = 1; TriLive.CLOSING = 2; TriLive.CLOSED = 3;
 
