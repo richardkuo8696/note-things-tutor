@@ -207,6 +207,8 @@
   #lnBack{position:fixed;z-index:22;left:50%;translate:-50% 8px;opacity:0;pointer-events:none;transition:opacity .2s,translate .55s cubic-bezier(.28,.4,.1,1),scale .15s}#lnBack.on{opacity:1;translate:-50% 0;pointer-events:auto}
   html.ln body #triThink{background:var(--ink,#111)!important;color:var(--pane,#fff)!important;box-shadow:none!important}html.ln body #triThink i{background:currentColor!important}
   #sbOv{transform-origin:0 0}
+  /* 分鏡蓋上來時，底下舊畫板的圖一定要藏起來：紙本、深夜藍、黑板的舞台是透明的，點過舊科目標籤後，那一科以前的圖會從新圖後面透出來（他 12/26 平板照片）。學生的筆跡不藏；用 opacity，舊引擎才量得到大小 */
+  html.lnOv #board :is(#cvRegs,#cvLive,#cvFx){opacity:0!important}
   /* 外框的光只留 glow.js 一種（想的時候）；說話、聆聽看底部的線，不再疊正式版那圈細框 */
   html.ln body #v15glow{display:none!important}
   html.lnZt #sbOv#sbOv{background:none!important}html.gdK.lnZt #sbOv#sbOv{mix-blend-mode:lighten}   /* 深色時舞台底是黑的，放大後自成一層，要整層一起融進底色 */
@@ -478,11 +480,15 @@
   const rc = el('button', 'lnRc', '<span class="lnPic" aria-hidden="true"></span><em></em>'), tr = el('div', 'lnTr'), view = el('div', 'lnView'), back = el('button', 'lnBack', '回到現在'); rc.type = back.type = 'button'; back.className = 'lnPill'; tr.setAttribute('role', 'group'); tr.setAttribute('aria-label', '剛才的圖'); B.append(view, rc, tr, back);
   const MAX = 10; let shots = [], curKey = '', lastSig = '', sel = -1, vf = null;
   const keyOf = SB => { try { const f = SB.frames[0]; return String(f && f.say || '') + '|' + JSON.stringify(f && f.show || {}).slice(0, 200); } catch (e) { return ''; } };
-  function snap(w) { const d = w.document, s = d.getElementById('stage'); if (!s || !s.querySelector('.panel')) return null; const c = s.cloneNode(true); c.querySelectorAll('script,[data-dead],[data-loop]').forEach(e => e.remove());
+  const settle = L => L.forEach(e => { const q = e.style; if (q.opacity !== '') { q.opacity = ''; q.transform = ''; } q.clipPath = ''; if (q.strokeDashoffset !== '') { q.strokeDashoffset = ''; q.strokeDasharray = ''; } });
+  /* 快照的顏色在拍的當下就定了；上課中換外觀（深色換紙本）要從原稿重新上色，不然左下縮圖還是黑的（12/26） */
+  const lookOf = () => { try { const h = eng().contentDocument.documentElement; return (h.classList.contains('dk') ? 'dk ' : '') + h.style.cssText; } catch (e) { return ''; } };
+  function retint(s) { const k = lookOf(); if (!s || !k && !s.look || s.look === k) return s; try { const w = eng().contentWindow, d = w.document, t = d.createElement('div'); t.innerHTML = s.html; s.src.forEach((n, i) => { const o = t.querySelector('[data-ntn="' + i + '"]'); if (!o) return; const c = n.cloneNode(true); w.SB.skin && w.SB.skin(c); c.querySelectorAll('script,[data-dead],[data-loop]').forEach(e => e.remove()); settle(c.querySelectorAll('svg [style],svg[style]')); if (c.matches('svg[style]')) settle([c]); c.dataset.ntn = i; o.replaceWith(c); }); s.html = t.innerHTML; s.cls = d.documentElement.className; s.look = k; } catch (e) {} return s; }
+  function snap(w) { const d = w.document, s = d.getElementById('stage'); if (!s || !s.querySelector('.panel')) return null; const src = []; try { for (const [, P] of w.SB.panels) if (P.node && P.node.__src && s.contains(P.node) && !P.node.querySelector('[data-kin],canvas')) { P.node.dataset.ntn = src.length; src.push(P.node.__src); } } catch (e) {} const c = s.cloneNode(true); s.querySelectorAll('[data-ntn]').forEach(e => e.removeAttribute('data-ntn')); c.querySelectorAll('script,[data-dead],[data-loop]').forEach(e => e.remove());
     /* 圖還在一筆一筆進場時拍的：把「還沒出現」的樣子拿掉，留下畫完的圖；示範用的小點也不留（會全部堆在左上角）。以前縮圖常常只剩幾個點（12/25） */
-    c.querySelectorAll('.panel svg [style],.panel svg[style]').forEach(e => { const q = e.style; if (q.opacity !== '') { q.opacity = ''; q.transform = ''; } q.clipPath = ''; if (q.strokeDashoffset !== '') { q.strokeDashoffset = ''; q.strokeDasharray = ''; } });
+    settle(c.querySelectorAll('.panel svg [style],.panel svg[style]'));
     const a = s.querySelectorAll('canvas'), b = c.querySelectorAll('canvas'); if (a.length === b.length) a.forEach((v, i) => { try { const m = d.createElement('img'); m.src = v.toDataURL(); m.style.cssText = v.style.cssText; m.width = v.clientWidth; m.height = v.clientHeight; m.className = v.className; b[i].replaceWith(m); } catch (e) {} });
-    return { html: c.outerHTML, cls: d.documentElement.className, w: s.clientWidth, h: s.clientHeight }; }
+    return { html: c.outerHTML, src, look: lookOf(), cls: d.documentElement.className, w: s.clientWidth, h: s.clientHeight }; }
   function watch() {
     const f = eng(); if (!f || !lesson()) return; let w, SB; try { w = f.contentWindow; SB = w.SB; } catch (e) { return; } if (!SB || !SB.frames || !SB.frames.length || SB.fi < 0) return;
     const k = keyOf(SB); if (!k) return; const nw = k !== curKey; if (nw) { curKey = k; lastSig = ''; if (zoomed) unzoom(); }
@@ -494,8 +500,8 @@
   /* 縮圖下面的字：老師講那張圖的第一句 */
   const nameOf = k => { const t = k.split('|')[0].replace(/^(好|那|你看|來|想像一下|我們)[，、,]?\s*/, ''), a = t.split(/[，。？！,?!；：]/).find(x => x.trim().length > 1) || t; return a.trim().slice(0, 14); };
   /* 縮圖＝同一份靜態快照縮小（字型檔不重複載，省記憶體） */
-  let sty = ''; const styles = () => { if (!sty) try { eng().contentDocument.querySelectorAll('style').forEach(e => { sty += '<style>' + e.textContent.replace(/@font-face\s*\{[^}]*\}/g, '') + '</style>'; }); } catch (e) {} return sty; };
-  function pic(box, s, w, h) { const f = el('iframe'); f.setAttribute('sandbox', 'allow-same-origin'); f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); const k = Math.max(w / s.w, h / s.h * .92); f.style.cssText = `width:${s.w}px;height:${s.h}px;transform:translate(${(w - s.w * k) / 2}px,${(h - s.h * k) / 2}px) scale(${k})`;
+  let sty = '', styK = ''; const styles = () => { const k = lookOf(); if (k !== styK) { styK = k; sty = ''; } if (!sty) try { eng().contentDocument.querySelectorAll('style').forEach(e => { sty += '<style>' + e.textContent.replace(/@font-face\s*\{[^}]*\}/g, '') + '</style>'; }); } catch (e) {} return sty; };
+  function pic(box, s, w, h) { retint(s); const f = el('iframe'); f.setAttribute('sandbox', 'allow-same-origin'); f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); const k = Math.max(w / s.w, h / s.h * .92); f.style.cssText = `width:${s.w}px;height:${s.h}px;transform:translate(${(w - s.w * k) / 2}px,${(h - s.h * k) / 2}px) scale(${k})`;
     /* 縮圖只放主圖：挑最大的一塊放滿小框，其他塊藏起來；線照縮放比例加粗、細字拿掉，不然縮小後什麼都看不到 */
     f.onload = () => { try { const D2 = f.contentDocument, P = [...D2.querySelectorAll('.panel')].map(p => ({ p, r: p.getBoundingClientRect(), g: !!p.querySelector('svg path,svg line,svg circle,svg rect,img,canvas') })).filter(x => x.r.width > 8 && x.r.height > 8 && getComputedStyle(x.p).opacity > .05); if (!P.length) return;
       const area = x => x.r.width * x.r.height * (x.g ? 1 : .4), leaf = P.filter(x => !x.p.querySelector('.panel') && x.p.textContent.trim() + (x.g ? '1' : '')), m = (leaf.length ? leaf : P).sort((a, b) => area(b) - area(a))[0], R = m.r;
@@ -529,20 +535,20 @@
       if (land) { x = W - 72; y = Math.min(LY - 52, HH - 60); } else { x = 14; y = Math.max(LY + 12, Math.min(HH - 48, v.length ? v[0].top + v[0].height / 2 - 20 : LY + 24)); }
       if (typing || !land && v.some(b => b.left < x + 60 && b.bottom > y && b.top < y + 40)) { x = 10; y = LY - (land ? 56 : 51); } }
     rc.style.left = Math.round(x) + 'px'; rc.style.top = Math.round(y) + 'px';
-    const s = L[n - 1], k = n + s.key + s.html.length + B.dataset.theme; if (k === rcK) return; rcK = k; rc.querySelector('em').textContent = phone() ? n : n + ' 張'; rc.setAttribute('aria-label', '回看剛才的 ' + n + ' 張圖'); const p = rc.querySelector('.lnPic'); pic(p, s, p.clientWidth || 54, p.clientHeight || 34); if (trOn()) { tr.classList.remove('on'); tray(true); } }
+    const s = L[n - 1], lk = lookOf(), k = n + s.key + B.dataset.theme + lk + (s.look === lk ? s.html.length : ''); if (k === rcK) return; if (sel >= 0 && s.look !== lk) setTimeout(paint, 0); retint(s); rcK = n + s.key + B.dataset.theme + lk + s.html.length; rc.querySelector('em').textContent = phone() ? n : n + ' 張'; rc.setAttribute('aria-label', '回看剛才的 ' + n + ' 張圖'); const p = rc.querySelector('.lnPic'); pic(p, s, p.clientWidth || 54, p.clientHeight || 34); if (trOn()) { tr.classList.remove('on'); tray(true); } }
   function show(i) { const L = past(), s = L[i]; if (!s) return; if (zoomed) unzoom(); if (sel === i) return; sel = i; const o = $('sbOv').getBoundingClientRect(), bg = getComputedStyle($('sbOv')).backgroundColor, bb = getComputedStyle(B).backgroundColor;
     if (!vf) { vf = el('iframe'); vf.setAttribute('sandbox', 'allow-same-origin'); vf.title = '剛才的圖'; vf.srcdoc = '<!doctype html><html><head></head><body></body></html>'; vf.onload = () => { vf.__ok = 1; paint(); }; view.append(vf); 
       new ResizeObserver(() => { if (sel >= 0) replace(); }).observe($('sbOv')); }   /* 按鍵退場、轉向時舞台會變大小，舊圖要跟著，不然邊邊露出現在的圖 */
     view.style.background = /, 0\)|transparent/.test(bg) ? bb : bg; replace();
-    paint(); view.classList.add('on'); back.classList.add('on'); knots(); }
+    paint(); view.classList.add('on'); H.classList.add('lnVw'); back.classList.add('on'); knots(); }
   /* 縮圖盤開著時，舊圖縮到它上面，下緣才不會被蓋住；盤子收起來再放大回去 */
   function place(o, oh, s) { const x = tr.offsetLeft + tr.offsetWidth + 18, cut = !trOn() ? (HH < 520 ? 46 : 0) : Math.max(0, o.bottom - (tr.offsetTop - 12) + (x + back.offsetWidth < W ? 0 : 50 /* 「回到現在」疊在盤子上面時，也留給它 */)), ah = Math.max(120, o.height - oh - cut), k = Math.min(o.width / s.w, ah / s.h);
     view.style.left = o.left + 'px'; view.style.top = o.top + oh + 'px'; view.style.width = o.width + 'px'; view.style.height = o.height - oh + 'px';
     vf.style.cssText = `width:${s.w}px;height:${s.h}px;left:0;top:0;transform:translate(${(o.width - s.w * k) / 2}px,${(ah - s.h * k) / 2}px) scale(${k})`;
     { /* 縮圖盤開著時別壓到它：旁邊放得下就往右讓，放不下就到它上面 */ const e = trOn() ? tr.offsetLeft + tr.offsetWidth + 10 : 0, h = back.offsetWidth / 2, x = Math.max(W / 2, e + h), fit = x + h < W - 8; back.style.left = (fit ? x : W / 2) + 'px'; back.style.top = Math.round(fit ? o.bottom - 52 : Math.min(o.bottom - 52, tr.offsetTop - 54)) + 'px'; } }
   const replace = () => { const s = sel >= 0 && vf && past()[sel]; if (s) place($('sbOv').getBoundingClientRect(), rt.classList.contains('on') ? 30 : 0, s); };
-  function paint() { const s = past()[sel]; if (!vf || !vf.__ok || !s) return; const d = vf.contentDocument; if (!d.__css) { d.__css = 1; try { eng().contentDocument.querySelectorAll('style').forEach(e => d.head.appendChild(d.importNode(e, true))); } catch (e) {} } if (!d.__clr) { d.__clr = 1; const c = d.createElement('style'); c.textContent = 'html.gdS,html.gdS body,html.gdS #stage{background:transparent!important}'; d.head.appendChild(c); } d.documentElement.className = s.cls; d.documentElement.classList.toggle('gdS', H.classList.contains('gd')); d.body.innerHTML = s.html; }
-  function hide() { if (sel < 0) return; sel = -1; view.classList.remove('on'); back.classList.remove('on'); mark(); knots(); }
+  function paint() { const s = past()[sel]; if (!vf || !vf.__ok || !s) return; retint(s); const d = vf.contentDocument; if (d.__css !== 1 + lookOf()) { d.__css = 1 + lookOf(); d.__clr = 0; d.head.querySelectorAll('style').forEach(e => e.remove()); try { eng().contentDocument.querySelectorAll('style').forEach(e => d.head.appendChild(d.importNode(e, true))); } catch (e) {} } if (!d.__clr) { d.__clr = 1; const c = d.createElement('style'); c.textContent = 'html.gdS,html.gdS body,html.gdS #stage{background:transparent!important}'; d.head.appendChild(c); } d.documentElement.className = s.cls; d.documentElement.classList.toggle('gdS', H.classList.contains('gd')); d.body.innerHTML = s.html; }
+  function hide() { if (sel < 0) return; sel = -1; view.classList.remove('on'); H.classList.remove('lnVw'); back.classList.remove('on'); mark(); knots(); }
   back.onclick = () => { hide(); tray(false); };
 
   /* ---------- 點圖放大 ---------- */
@@ -629,7 +635,7 @@
   /* 第一張圖一上板，等待時的標題馬上收掉（等 0.4 秒一次的檢查會跟圖的標題疊在一起） */
   /* 第一張圖還沒出來時，麥克風旁邊會先閃一下「畫圖中」，不到一秒又換成「思考中」：第一張圖之前只留一個 */
   const seeG = () => { const g = $('gst'); if (!g) return setTimeout(seeG, 500); const f = () => H.classList.toggle('lnGw', !lesson() && /^\s*畫圖中/.test(g.textContent)); new MutationObserver(f).observe(g, { childList: true, subtree: true, characterData: true }); f(); }; seeG();
-  const seeOv = () => { const o = $('sbOv'); if (!o) return setTimeout(seeOv, 500); let was = o.style.display !== 'none'; new MutationObserver(() => { const on = o.style.display !== 'none'; if (on === was) return; was = on; if (on) { if (sent) { sent = false; $('idle').classList.add('off'); } home.style.transition = 'none'; home.classList.remove('ask'); tick(); requestAnimationFrame(() => requestAnimationFrame(() => { home.style.transition = ''; })); } }).observe(o, { attributes: true, attributeFilter: ['style'] }); }; seeOv();
+  const seeOv = () => { const o = $('sbOv'); if (!o) return setTimeout(seeOv, 500); let was = o.style.display !== 'none'; H.classList.toggle('lnOv', was); new MutationObserver(() => { const on = o.style.display !== 'none'; if (on === was) return; was = on; H.classList.toggle('lnOv', on); if (on) { if (sent) { sent = false; $('idle').classList.add('off'); } home.style.transition = 'none'; home.classList.remove('ask'); tick(); requestAnimationFrame(() => requestAnimationFrame(() => { home.style.transition = ''; })); } }).observe(o, { attributes: true, attributeFilter: ['style'] }); }; seeOv();
   setInterval(tick, 400); setTimeout(tick, 60);
   window.__ntLine = { v: V, tick, now, more, items, G, zoom: (x, y) => { const h = panelAt(x, y); if (h) zoom(h); return !!h; }, at: panelAt, unzoom, show, hide, home: goHome, st: () => ({ M, W, HH, LY, shots: shots.length, past: past().length, cur: !!curKey, sel, quiet: H.classList.contains('lnS'), z: !!zoomed }) };
 })();
