@@ -16,6 +16,16 @@
   /* 板擦擦過的痕跡 */
   const smear = () => svg(900, 640, "<filter id='b' x='-20%' y='-40%' width='140%' height='180%'><feGaussianBlur stdDeviation='16'/></filter><g fill='none' stroke='#f2f7ef' stroke-linecap='round' filter='url(#b)'><path d='M60 150C220 60 420 210 620 110' stroke-width='58' stroke-opacity='.055'/><path d='M260 330C460 250 640 400 860 300' stroke-width='74' stroke-opacity='.045'/><path d='M30 520C200 440 380 580 560 500' stroke-width='50' stroke-opacity='.05'/></g>");
 
+  /* 紋路先算成一般圖片再用。根因（12/26 Richard：紙本、深夜藍、黑板的動畫微微卡）：這些紋路是 SVG 濾鏡，只要那一塊要重畫，瀏覽器就把整片噪點重算一次；
+     開檔案頁、換分頁、面板動的時候都會重畫。算好的圖片只要貼上去。還沒算好之前先沒有紋路，底色一樣 */
+  const TEX = { tooth: [tooth, 240, 240, 2], age: [() => grain(.36, .24, .08, .16, .012, .012, 2, 520), 520, 520, .5], dust: [() => grain(1, 1, 1, .62, .62, .62, 2, 220), 220, 220, 2], smear: [smear, 900, 640, .25] }, USE = { paper: ['tooth', 'age'], chalk: ['smear', 'dust'] };
+  const tex = n => `var(--lkT-${n},linear-gradient(transparent,transparent)) 0 0/`, made = {};
+  function bake(k) {
+    for (const n of USE[k] || []) { if (made[n]) continue; made[n] = 1; const [f, w, h, q] = TEX[n], u = f(), m = Math.max(.25, q * (q > 1 ? Math.min(2, Math.max(1, devicePixelRatio || 1)) / 2 : 1)), i = new Image();
+      const put = v => { const s = D.createElement('style'); s.textContent = `html{--lkT-${n}:${v}}`; (D.head || H).append(s); };
+      i.onload = () => { try { const c = D.createElement('canvas'); c.width = w * m; c.height = h * m; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); c.toBlob(b => put(b ? `url("${URL.createObjectURL(b)}")` : u)); } catch (e) { put(u); } }; i.onerror = () => put(u); i.src = u.slice(5, -2); }
+  }
+
   const LK = {
     midnight: {
       dark: 1, bc: '#070c1a', ink: '#e8f2ff', mut: '#b0c2e3', pane: '#111a34', on: '#04142a', ln: '#62cfff', pic: '#1f7fe0', ring: '98,207,255',
@@ -30,7 +40,7 @@
     },
     chalk: {
       dark: 1, bc: '#1b2a22', ink: '#f1f5ec', mut: '#b2c4b4', pane: '#26392f', on: '#3b1814', ln: '#f6b1a6', pic: '#d9705f', ring: '246,177,166',
-      bi: () => `${smear()} 0 0/1200px 853px,${grain(1, 1, 1, .62, .62, .62, 2, 220)},radial-gradient(70% 60% at 50% 30%,#2b4236 0%,rgba(43,66,54,0) 72%),linear-gradient(180deg,#22342a,#182720)`,
+      bi: () => `${tex('smear')}1200px 853px,${tex('dust')}220px 220px,radial-gradient(70% 60% at 50% 30%,#2b4236 0%,rgba(43,66,54,0) 72%),linear-gradient(180deg,#22342a,#182720)`,
       M: '#f4b3a8', Ms: 'none',
       P: '#2a4034', Ps: 'inset 0 0 0 1.25px rgba(241,245,236,.30)',
       G: 'rgba(36,55,45,.97)', Gs: 'inset 0 0 0 1px rgba(241,245,236,.20),0 16px 32px -20px rgba(0,0,0,.7)', E: 'transparent',
@@ -41,7 +51,7 @@
     },
     paper: {
       dark: 0, bc: '#e3d5b8', ink: '#2a2520', mut: '#6b5c45', pane: '#faf3e2', on: '#fdf7e8', ln: '#2b5490', ring: '43,84,144',
-      bi: () => `${tooth()} 0 0/240px 240px,${grain(.36, .24, .08, .16, .012, .012, 2, 520)},radial-gradient(90% 70% at 22% 0%,rgba(255,248,226,.75),rgba(255,248,226,0) 70%),linear-gradient(170deg,#ecdfc4,#dccba8)`,
+      bi: () => `${tex('tooth')}240px 240px,${tex('age')}520px 520px,radial-gradient(90% 70% at 22% 0%,rgba(255,248,226,.75),rgba(255,248,226,0) 70%),linear-gradient(170deg,#ecdfc4,#dccba8)`,
       M: '#2b5490', Ms: 'none',
       P: '#fbf5e5', Ps: '0 0 0 1px rgba(112,82,38,.24)',
       G: 'rgba(250,244,228,.98)', Gs: '0 0 0 1px rgba(112,82,38,.2),0 14px 30px -20px rgba(84,58,20,.5)', E: 'transparent',
@@ -56,6 +66,7 @@
   .lkFlow,.lkFlow canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.lkFlow{overflow:hidden}`;
   for (const [k, t] of Object.entries(LK)) css += `
   ${S(k)}{--gdBc:${t.bc};--gdBi:none;--gdM:${t.M};--gdMs:${t.Ms};--gdOn:${t.on};--gdP:${t.P};--gdPs:${t.Ps};--gdE:${t.E};--gdG:${t.G};--gdGs:${t.Gs};--gdInk:${t.ink};--gdLn:${t.ln};--gdF:${t.F};--gdFl:${t.Fl};--gdPanF:${t.Pan};--gdPanO:${t.Pan};--gdPan:${t.Pan}${t.dark ? 'b8' : 'd0'};--gdPanB:blur(26px) saturate(1.5)${t.dark ? ' brightness(.3)' : ''};--gdPanS:${t.PanS};--gdVeil:${t.Veil};--gdSw:${t.Sw};--gdA:${t.P};--gdAs:inset 0 0 0 1.5px ${t.ln};--gdMic:${t.core} padding-box,conic-gradient(from 215deg,${t.ringc}) border-box;--gdMicS:0 10px 24px -14px rgba(0,0,0,.6);--gdMicOn:${k === 'paper' ? '#fdf7e8' : t.ln}}
+  ${S(k)}.ntNoGl.ntNoGl{--gdPan:${t.Pan};--gdPanB:none}   /* 觸控平板、手機不用即時模糊：上面那條的優先權比 gold.js 高，會把它蓋掉，這三種外觀在平板上一直偷偷開著模糊，是微卡的主因 */
   ${S(k)} body.ui2[data-theme]{--ink:${t.ink}!important;--pane:${t.pane}!important;--line:${t.line}!important;--accent:${t.ln};--on-accent:${t.on};--mut:${t.mut}!important}
   ${S(k)} body.ux[data-ux=idle] #vbtn#vbtn#vbtn#vbtn .uxR{border-color:rgba(${t.ring},.45)!important}${S(k)} body.ux[data-ux=idle] #vbtn#vbtn#vbtn#vbtn .uxR::before{color:${t.ln}!important}
   ${S(k)} body.ui2.ui2 :is(#settings,#clov,#ntAgentPanel) :is(textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=range])):focus,${S(k)} #ntGate#ntGate input:focus,${S(k)} #ntt#ntt input:focus{box-shadow:0 0 0 3px rgba(${t.ring},.22)!important}
@@ -84,6 +95,8 @@
   const W = 80, HH = 50, calm = matchMedia('(prefers-reduced-motion:reduce)');
   function blob([c, a]) { const v = D.createElement('canvas'); v.width = v.height = 64; const x = v.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); [[0, 1], [.25, .82], [.5, .44], [.75, .13], [1, 0]].forEach(([p, k]) => g.addColorStop(p, `rgba(${c},${a * k})`)); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return v; }
   const away = () => { try { const e = window.frameElement; if (!e) return false; const s = parent.getComputedStyle(e); return s.visibility === 'hidden' || +s.opacity < .05; } catch (e) { return false; } };
+  /* 按了任何東西的一秒內、面板在動的時候流光先停：它是滿版的，每畫一次整個畫面就要重疊一次，會跟動畫搶。慢到一圈 21 秒，停一下看不出來 */
+  let tap = -1e9; const hit = () => { tap = performance.now(); }; { const W0 = [window]; try { for (let w = window; w !== w.parent; w = w.parent) { w.parent.document; W0.push(w.parent); } } catch (e) {} W0.forEach(w => { try { w.addEventListener('pointerdown', hit, { capture: true, passive: true }); } catch (e) {} }); }
   const busy = () => H.classList.contains('ntSkinStill') || D.body.classList.contains('live') || D.body.classList.contains('ai');
   function flow(k) {
     const f = D.createElement('div'); f.className = 'lkFlow'; f.setAttribute('aria-hidden', 'true'); f.still = () => {};
@@ -95,13 +108,13 @@
     draw();
     const id = setInterval(() => {
       if (f.isConnected) was = true; else { if (was) clearInterval(id); return; }
-      if (hold || D.hidden || calm.matches || busy()) return;
+      if (hold || D.hidden || calm.matches || busy() || performance.now() - tap < 1100 || (window.__ntFluid && window.__ntFluid.moving())) return;
       if (n++ % 10 === 0) off = away(); if (off) return;
       t += .08; draw();
     }, 80);
     f.still = b => { hold = b; };
     return f;
   }
-  const back = k => `${LK[k].bi()}`;
-  window.__ntLooks = { LK, css, flow, back, has: k => !!LK[k], mark: P => { const k = P && LK[P.id] ? P.id : ''; if (k) { if (H.dataset.lk !== k) H.dataset.lk = k; } else if (H.dataset.lk) delete H.dataset.lk; return !!k; } };
+  const back = k => { bake(k); return LK[k].bi(); };
+  window.__ntLooks = { LK, css, flow, back, has: k => !!LK[k], mark: P => { const k = P && LK[P.id] ? P.id : ''; if (k) { if (H.dataset.lk !== k) H.dataset.lk = k; bake(k); } else if (H.dataset.lk) delete H.dataset.lk; return !!k; } };
 })();
