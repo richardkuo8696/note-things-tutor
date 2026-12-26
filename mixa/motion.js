@@ -32,7 +32,7 @@
   const vis = e => { if (!e.isConnected) return false; const s = getComputedStyle(e); return s.display !== 'none' && s.visibility !== 'hidden' && e.getClientRects().length > 0; };
   const floating = e => { if (!(e instanceof HTMLElement)) return false; if (e.getAttribute('role') === 'dialog' || e.tagName === 'DIALOG') return true;
     const p = getComputedStyle(e).position; return p === 'fixed' || p === 'absolute'; };
-  const skip = e => SKIP_ID.test(e.id || '') || !!(e.closest && e.closest(SKIP_IN)) || e.dataset.moGhost === '1' || e.classList.contains('ntSoft') || !!(window.__ntFluid && window.__ntFluid.has(e));   /* app/fluid.js 在管進出的面板：這裡再做一次會在流回去之後又閃出一塊 */
+  const skip = e => SKIP_ID.test(e.id || '') || !!(e.closest && e.closest(SKIP_IN)) || e.dataset.moGhost === '1' || e.classList.contains('ntSoft') || !!(window.__ntFluid && (window.__ntFluid.has(e) || (window.__ntFluid.in && window.__ntFluid.in(e))));   /* app/fluid.js 在管進出的面板：這裡再做一次會在流回去之後又閃出一塊 */
   const area = e => { const r = e.getBoundingClientRect(); return r.width * r.height; };
   const bigScrim = e => { const r = e.getBoundingClientRect(); return r.width >= innerWidth * 0.9 && r.height >= innerHeight * 0.9; };
   /* 正在動（自己的 transition／animation，或我們剛幫它做的）就不另外加 */
@@ -43,8 +43,8 @@
   /* 手機切換模式的 View Transition 進行中，App 會讓輸入列裡的 animate() 丟錯（故意擋住，免得疊兩層動畫）→ 這裡接住，不要讓觀察器整批中斷 */
   /* 從手指剛按的地方來，關掉時回那裡去（12/25 Richard：每個東西都要跟另一個有關聯）。app/tap.js 記下最後按的位置 */
   const from = new WeakMap();
-  const origin = (c, r) => { const t = window.__ntTap; if (!t || performance.now() - t.n > 900 || c.contains(t.t)) return null; const x = (t.x - r.left - r.width / 2) * .16, y = (t.y - r.top - r.height / 2) * .16, k = Math.min(1, 64 / (Math.hypot(x, y) || 1)); return { x: Math.round(x * k), y: Math.round(y * k) }; };
-  const flow = (c, o) => { from.set(c, o); return [{ opacity: 0, translate: `${o.x}px ${o.y}px`, scale: '.86 .8' }, { opacity: 1, offset: .35 }, { translate: `${-o.x * .04}px ${-o.y * .04}px`, scale: '1.008 1.014', offset: .66 }, { opacity: 1, translate: '0 0', scale: '1 1' }]; };
+  const origin = (c, r) => { const t = window.__ntTap; if (!t || performance.now() - t.n > 900 || c.contains(t.t)) return null; const x = (t.x - r.left - r.width / 2) * .16, y = (t.y - r.top - r.height / 2) * .16, k = Math.min(1, 14 / (Math.hypot(x, y) || 1)); return { x: Math.round(x * k), y: Math.round(y * k) }; };
+  const flow = (c, o) => { from.set(c, o); return [{ opacity: 0, translate: `${o.x}px ${o.y}px`, scale: '.97' }, { opacity: 1, offset: .7 }, { opacity: 1, translate: '0 0', scale: '1' }]; };
   const plain = c => { const s = getComputedStyle(c); return s.scale === 'none' && (s.translate === 'none' || s.translate === '0px'); };
   function enter(e) { try { enter0(e); } catch (x) {} }
   function enter0(e) {
@@ -56,7 +56,7 @@
       e.animate([{ opacity: 0 }, { opacity: cs.opacity }], { duration: 180, easing: 'ease-out' });
       let card = null, best = 0;
       for (const c of e.children) { if (!(c instanceof HTMLElement) || !vis(c)) continue; const a = area(c); if (a > best && a < innerWidth * innerHeight * 0.85) { best = a; card = c; } }
-      if (card && !rm && !moving(card)) { const o = plain(card) && origin(card, card.getBoundingClientRect()); o ? card.animate(flow(card, o), { duration: 420, easing: 'cubic-bezier(.25,.7,.35,1)' }) : card.animate(lift(card, 0.94, 12), { duration: 260, easing: EASE }); }
+      if (card && !rm && !moving(card)) { const o = plain(card) && origin(card, card.getBoundingClientRect()); o ? card.animate(flow(card, o), { duration: 280, easing: 'cubic-bezier(.25,.1,.2,1)' }) : card.animate(lift(card, 0.97, 10), { duration: 280, easing: EASE }); }
       return;
     }
     if (rm) { e.animate([{ opacity: 0 }, { opacity: cs.opacity }], { duration: 160, easing: 'ease-out' }); return; }
@@ -102,8 +102,8 @@
     const gr = g.getBoundingClientRect();
     g.style.left = (r.left * 2 - gr.left) + 'px'; g.style.top = (r.top * 2 - gr.top) + 'px';
     const sc = bigScrim(e);
-    const a = g.animate(sc ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.94 .91', translate: from.has(e) ? `${from.get(e).x * .5}px ${from.get(e).y * .5}px` : '0 0' }], { duration: sc ? 180 : 150, easing: 'ease-in', fill: 'forwards' });
-    const done = () => { try { g.remove(); } catch (x) {} }; a.onfinish = done; setTimeout(done, 400);
+    const a = g.animate(sc ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.97', translate: from.has(e) ? `${from.get(e).x}px ${from.get(e).y}px` : '0 0' }], { duration: sc ? 220 : 200, easing: 'ease-in-out', fill: 'forwards' });
+    const done = () => { try { g.remove(); } catch (x) {} }; a.onfinish = done; setTimeout(done, 450);
   }
 
   /* 觀察：新加進來的、或改了 class／style／hidden 之後變得看得見／看不見的浮動物 */

@@ -28,7 +28,7 @@
   const namer = NM => { const used = new Set(), cnt = {}; return (L, given) => { const g = String(given ?? '').trim(), t = g.replace(/\s+/g, ''), show = t && !GENERIC.test(g) && W(t, 1) <= 6 ? t : ''; let nm = show && /^[A-Za-z]\w*$/.test(t) && KIND[t[0].toUpperCase()] === KIND[L] && (KIND[L] !== 'M' || t[0].toUpperCase() === L) && !used.has(t.toUpperCase()) ? t : ''; if (!nm) { do { cnt[L] = (cnt[L] || 0) + 1; nm = L + cnt[L]; } while (used.has(nm)); if (show) NM.set(nm, show); } used.add(nm.toUpperCase()); return nm; }; };
   const SRC = new Set(['V', 'B', 'I', 'EV', 'EI']);
   /* 窄舞台（手機直放）：電路橫向排得緊一點、串聯元件的標籤改兩行，整張圖不用縮到字太小或被裁掉 */
-  let NAR = false, BR = false; const narrow = () => { const st = document.getElementById('stage'); NAR = ((st && st.clientWidth) || 1280) < 900; };
+  let NAR = false, BR = false; const narrow = () => { const st = document.getElementById('stage'); SB._awq = 1; NAR = (SB._awf ? SB._awf + 100 : (st && st.clientWidth) || 1280) < 900; };
   const lwS = e => NAR ? Math.max(W(dn(e.ref), 20), W(nice(e), 18)) : W(dn(e.ref), 20) + (nice(e) ? 10 + W(nice(e), 18) : 0);
   const KIND = { R: 'R', C: 'C', L: 'L', V: 'V', I: 'I', D: 'D', B: 'B', X: 'X', S: 'S', G: 'M', A: 'M', M: 'M' };
   const HALF = { EV: 26, EI: 26, R: 30, C: 7, L: 32, V: 24, I: 24, D: 13, B: 7, X: 17, S: 20, M: 21 };   // 元件本體沿著導線方向的半長

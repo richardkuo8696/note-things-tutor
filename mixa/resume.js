@@ -48,6 +48,11 @@
   const RESUME_RE = /接著上次|接續上次|繼續上次|上次(上|教|學|講)到|接著上課|繼續上課|上次的(內容|進度|課)|從上次/;
   /* 重開 App 後第一句只說「繼續」「接著教」「我回來了」：也是要接上次（掛斷時老師就是請他這樣做）。上課中途的「繼續」不算，照平常往下教 */
   const BARE_RE = /^(老師|好|嗯|那|我|我們|可以|請|來)*(繼續|接著|往下|回來了)(上課|上|教|講|學|下去)*(吧|了|囉|啊|好嗎|嗎)?$/;
+  /* 他說要從頭、從零、打地基：以前上過的都不算教過（12/26 Richard：說了從打地基開始，老師還是接著上次的教，連 i 都沒介紹。
+     根因：進度照樣寫著「教過的不要重教，從上次停下的地方接著教」）。「這題從頭算」「從頭到尾」「不用從頭」不算 */
+  const FRESH_RE = /(從頭|重頭|從零|重新)(再)?(開始)?(教|學|上課|講起|來過|帶我)|(從頭|從零|重新)(再)?(開始|來)|打(好|穩)?(地基|基礎|根基|底子)|從(最)?(地基|基礎|基本|底層)(的)?(地方|部分|觀念|概念|東西|內容)?(開始|教|學|講|帶|慢慢|$)/, NOFRESH_RE = /(不要|不用|不必|別|不想|不是)(再)?(又)?(從頭|重頭|從零|重新|打地基|打基礎|從基礎|從最)|從頭到尾|[這那]一?(題|段|步|節|部分|個)|第.{1,3}[題步節段]|(從頭|重新)(再)?(推|算|證|畫|解)/;
+  const fresh = t => { t = String(t || '').replace(/[\s，。！？,.!?、]/g, ''); return !!t && t.length <= 60 && FRESH_RE.test(t) && !NOFRESH_RE.test(t); };
+  let anew = false; const isNew = () => { const t = stuX(); if (fresh(t)) anew = true; else if (RESUME_RE.test(t)) anew = false; return anew; };
   let nTurn = 0, asked = false;   /* asked＝他自己點標籤或說要接著上；只是剛好講到同一科不算，不把舊大綱塞回來 */
   const bare = t => BARE_RE.test(String(t || '').replace(/[\s，。！？,.!?、]/g, ''));
   let hear = ''; const stuX = () => { if (hear) return hear; try { return String(((window.__v15 || {}).stu || {}).x || ''); } catch (e) { return ''; } };
@@ -128,6 +133,7 @@
   let before = {}, lesT = 0;
   const snapOf = n => { if (!lesT) lesT = Date.now(); if (!(n in before)) before[n] = D[n] ? JSON.parse(JSON.stringify(D[n])) : null; };
   function body(n) {
+    if (isNew()) return '';
     const c = tab(), r = n in before ? before[n] : D[n], L = lastLes[n], out = [];
     let road = null, hist = [];
     try { if (c && c.id && window.__qrec) { const R = window.__qrec(c.id) || {}; road = R.road; hist = (R.hist || []).filter(h => !lesT || (h.t || 0) < lesT - 60000); } } catch (e) {}
@@ -142,9 +148,9 @@
   }
   let frozen = null, frozenFor = '';
   const thaw = () => { frozen = null; };
-  const reset = () => { thaw(); sbN = 0; before = {}; lesT = 0; nTurn = 0; };
+  const reset = () => { thaw(); sbN = 0; before = {}; lesT = 0; nTurn = 0; anew = false; };
   function block() {
-    if (off()) return ''; const n = name(); const c = tab(); const A = isArmed(); const k = (c ? c.id : '') + '|' + n + '|' + (A ? 1 : 0);
+    if (off()) return ''; const n = name(); const c = tab(); const A = isArmed(); const k = (c ? c.id : '') + '|' + n + '|' + (A ? 1 : 0) + (isNew() ? 'n' : '');
     if (frozen !== null && frozenFor === k) return frozen; frozenFor = k;
     if (!A) {   /* 沒點標籤、也沒說接著上次：不帶舊進度，以學生這次說的為準 */
       frozen = c && c.name ? '\n\n【左側標籤】畫面左側目前停在上次用過的「' + c.name + '」，但學生這次還沒說要接著上它。以學生這次說的話為準：他要學什麼就教什麼（不同科目就呼叫 topic 換過去），不要主動提起或接回「' + c.name + '」以前的內容；他說「接著上次」才接回去。' : '';
@@ -155,18 +161,18 @@
     frozen = '\n\n【目前的課程標籤】學生選了左側的「' + n + '」，要上這一科。他這次說要學別的東西，就以他說的為準（呼叫 topic 換過去），不要拉回這一科。' +
       (b ? '\n【這個標籤之前上到哪裡（程式記下的上課進度，給你接續用；不要念出來）】\n' + b +
         '\n接續方式：教過的不要從頭重教。剛開始上課、學生說「繼續」「接著上」或剛點這個標籤時，先用一兩句說上次學到哪，再直接接著教下一步；上次最後問了問題還沒回答，就先把那題接回來。'
-        : '\n這個標籤還沒有上課紀錄：這是第一次上這一科，不要說「上次學到…」，從他想學的地方開始。');
+        : anew ? '\n學生說要從頭學：以前在這個標籤上過的都當成還沒教過，不要說「上次學過」，從最基礎的第一步開始。' : '\n這個標籤還沒有上課紀錄：這是第一次上這一科，不要說「上次學到…」，從他想學的地方開始。');
     return frozen;
   }
-  function ctx() { const n = name(); curN = n || curN; if (!n || off() || !isArmed()) return ''; loadLessons(n); const b = body(n); return '目前標籤：「' + n + '」。' + (b ? '這個標籤之前的進度：\n' + b + '\n教過的不要重教，從上次停下的地方接著教。' : nTurn ? '' : '這個標籤還沒有上課紀錄，從頭帶。'); }
+  function ctx() { const n = name(); curN = n || curN; if (!n || off() || !isArmed()) return ''; loadLessons(n); const b = body(n); return '目前標籤：「' + n + '」。' + (b ? '這個標籤之前的進度：\n' + b + '\n教過的不要重教，從上次停下的地方接著教。' : anew ? '學生說要從頭學：以前上過的都當成還沒教過，從最基礎的第一步開始。' : nTurn ? '' : '這個標籤還沒有上課紀錄，從頭帶。'); }
   /* 分鏡老師（MIX A 語音同步時，每格的 say 就是老師念的話）也要知道：剛開課或剛換標籤的前 3 段給完整進度，之後只給科目名（最近的對話它本來就有） */
   function sbNote(dry) { const n = name(); curN = n || curN; if (!n || off() || !isArmed()) return ''; if ((dry ? sbN : sbN++) >= 3) return '\n\n目前的課程標籤（科目）：' + n + '。'; return '\n\n' + ctx(); }
   /* 接著上次時，把上次的大綱還給分鏡老師（教完的、超過 30 天的不還） */
-  function outline() { try { if (!askedNow()) return null; const r = D[name()], o = r && r.ol; if (!olOk(o) || Date.now() - (o.t || 0) > 30 * 864e5 || (o.secs && !(o.cur < o.secs.length))) return null; return JSON.parse(JSON.stringify(o)); } catch (e) { return null; } }
+  function outline() { try { if (!askedNow() || isNew()) return null; const r = D[name()], o = r && r.ol; if (!olOk(o) || Date.now() - (o.t || 0) > 30 * 864e5 || (o.secs && !(o.cur < o.secs.length))) return null; return JSON.parse(JSON.stringify(o)); } catch (e) { return null; } }
   const askedNow = () => { if (off() || !isArmed()) return false; if (RESUME_RE.test(stuX())) asked = true; return asked; };
   function mat() { try { if (!askedNow()) return null; const o = mats()[name()]; return o && Array.isArray(o.items) && o.items.length && o.items.every(x => x && typeof x.x === 'string') && !(o.on && o.cur >= o.items.length) && Date.now() - (o.t || 0) < 30 * 864e5 ? o : null; } catch (e) { return null; } }
   /* 話還沒確認就先想的時候：先當他說了這句來看，看完還原 */
-  function peek(t) { const s = [armed, asked, sbN, frozen, frozenFor, hear]; hear = String(t || ''); return () => { [armed, asked, sbN, frozen, frozenFor, hear] = s; }; }
+  function peek(t) { const s = [armed, asked, sbN, frozen, frozenFor, hear, anew]; hear = String(t || ''); return () => { [armed, asked, sbN, frozen, frozenFor, hear, anew] = s; }; }
   /* 他說「繼續」而且這個標籤真的上過課 → 直接接著教，不要再請他選路線 */
   const going = t => { try { const r = D[name()]; return !off() && isArmed() && !!(r && (r.last || []).length) && (RESUME_RE.test(String(t || '')) || bare(t)); } catch (e) { return false; } };
   const wantBack = t => !off() && (RESUME_RE.test(String(t || '')) || (!nTurn && bare(t)));   /* 這句話是不是要接上次（重開後第一句「繼續」也算） */
@@ -174,9 +180,9 @@
   /* 點標籤時老師那一回合還沒結束，結束時標籤已經換了 → 那一回合說的話、大綱、講義都記到新標籤去。記下點的時間和原本的標籤 */
   let clickT = 0, prevN = '', curN = '';
   function leave() { const n = name(); try { if (curN && curN !== n) { clickT = Date.now(); prevN = curN; const o = window.__mixOutline && window.__mixOutline(); if (D[curN] || (o && (o.secs || o.plans))) keepOl(curN, slot(curN)); window.__mixSubjClick && window.__mixSubjClick(curN); } } catch (e) {} curN = n; }
-  function picked(c, byTopic) { if (byTopic) curN = name(); else leave(); armed = true; before = {}; lesT = 0;   /* 換科再換回來：要接的是剛才停下的地方，不是上課前的 */ asked = !byTopic; thaw(); sbN = 0; lesFor = ''; loadLessons(name()); }
+  function picked(c, byTopic) { if (byTopic) curN = name(); else leave(); armed = true; before = {}; lesT = 0;   /* 換科再換回來：要接的是剛才停下的地方，不是上課前的 */ asked = !byTopic; if (!byTopic) anew = false; thaw(); sbN = 0; lesFor = ''; loadLessons(name()); }
   setTimeout(() => { try { const c = tab(); loadLessons(name() || (c && c.name) || ''); } catch (e) {} }, 1500);   /* 先讀好，他說「繼續」時才不用等 */
 
   boot();
-  window.__mixResume = { armed: () => armed, outline, going, wantBack, mat, peek, block, ctx, sbNote, turn, cut, live, show, unheard, picked, thaw, reset, gone, exportR, mergeR, name, _data: () => D };
+  window.__mixResume = { fresh, armed: () => armed, outline, going, wantBack, mat, peek, block, ctx, sbNote, turn, cut, live, show, unheard, picked, thaw, reset, gone, exportR, mergeR, name, _data: () => D };
 })();

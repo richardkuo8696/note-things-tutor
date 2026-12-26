@@ -119,20 +119,24 @@
   var setTheme = function (t) { t = t === 'light' ? 'light' : 'dark'; document.documentElement.dataset.ntTheme = t; try { localStorage.setItem('nt_theme', t); } catch (e) {} };
   window.__ntTheme = setTheme; setTheme(themeNow());
   var pickTheme = function (t) { setTheme(t); try { window.NativeMode && window.NativeMode.theme && window.NativeMode.theme(t); } catch (e) {} };
+  /* 備份檔＝筆記本身＋每張講義圖片（images：編號 → 圖片），換一個 App 匯入才看得到講義。
+     以前整份接成一個大字串：講義多的時候超過瀏覽器字串上限或記憶體，程式默默改成匯出「沒有講義」的備份，還說已匯出（12/25 修）。
+     現在一次只處理一張、直接接成檔案；App 外殼存檔要把整個檔案一次交過去，太大會當掉，所以在 App 裡超過 VOL 就分成幾個檔，還原時一起選。 */
+  var VOL = 40e6;
   var backupFile = async function () {
       try {
         toast('正在準備備份…'); var j = await window.__hnqBackup(); if (!j) throw new Error('no data');
-        /* 原本的備份只記講義圖片的編號（圖片本身留在原來那個 App 裡），換一個 App 匯入就看不到講義。
-           這裡把每張講義圖片一起放進備份檔（images：編號 → 圖片）。 */
-        try {
-          var o = JSON.parse(j), imgs = {}, miss = 0, srcs = bgSrcs(o);
-          for (var k = 0; k < srcs.length; k++) { toast('正在放入講義圖片 ' + (k + 1) + '／' + srcs.length); try { imgs[srcs[k]] = await toDataURL(await window.__hnqImg(srcs[k])); } catch (e) { miss++; } }
-          if (srcs.length) { o.images = imgs; j = JSON.stringify(o); }
-          if (miss) toast('有 ' + miss + ' 張講義圖片讀不到，沒有放進備份');
-        } catch (e) { console.warn('embedding handout images failed', e); }
-        var d = new Date(), name = '手寫筆記備份-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.json';
-        var ok = await window.__hnqDl(name, new Blob([j], { type: 'application/json' })); if (ok) toast('已匯出備份'); return !!ok;
-      } catch (e) { toast('匯出失敗'); return false; }
+        var srcs = bgSrcs(JSON.parse(j)), id = Date.now().toString(36), miss = 0, size = j.length, vols = [[j.slice(0, j.lastIndexOf('}')) + ',"images":{']], n = 0;
+        for (var k = 0; k < srcs.length; k++) {
+          toast('正在放入講義 ' + (k + 1) + '／' + srcs.length);
+          var u; try { u = await toDataURL(await window.__hnqImg(srcs[k])); } catch (e) { miss++; continue; }
+          if (window.NativeDL && n && size + u.length > VOL) { vols.push(['{"part":"' + id + '","images":{']); size = n = 0; }
+          vols[vols.length - 1].push(new Blob([n++ ? ',' : '', JSON.stringify(srcs[k]), ':"', u, '"'])); size += u.length;
+        }
+        var d = new Date(), name = '手寫筆記備份-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+        for (var v = 0; v < vols.length; v++) if (!(await window.__hnqDl(name + (vols.length > 1 ? '-' + (v + 1) + 'of' + vols.length : '') + '.json', new Blob(vols[v].concat('}}'), { type: 'application/json' })))) return false;
+        toast(miss ? '已匯出備份，但有 ' + miss + ' 份講義讀不到，沒有放進去' : vols.length > 1 ? '已匯出備份，共 ' + vols.length + ' 個檔案，還原時要一起選' : '已匯出備份'); return true;
+      } catch (e) { console.warn('[備份]', e); toast('匯出失敗'); return false; }
   };
   var pageMenu = async function () {
     var lt = themeNow() === 'light';
@@ -154,24 +158,45 @@
   var fileOf = function (s) { return String(s).replace(/#p\d+$/, ''); };
   var bgSrcs = function (o) { var seen = {}, out = []; (o.notebooks || []).forEach(function (nb) { (nb.pages || []).forEach(function (pg) { var s = pg && pg.background && pg.background.src; if (typeof s !== 'string') return; s = fileOf(s); if (!seen[s]) { seen[s] = 1; out.push(s); } }); }); return out; };
   var toDataURL = function (blob) { return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = rej; r.readAsDataURL(blob); }); };
-  /* 匯入備份：備份檔有帶講義圖片就先存進這台平板、把頁面改指到新的圖片，再交給筆記程式匯入 */
-  var restore = async function (file) {
+  /* 讀備份檔：一段一段讀，不把整個檔案變成一個字串（上百 MB 會讀不進來）。圖片只先記它在檔案裡的哪一段，要用時才拿 */
+  var latin = function (b) { return b.arrayBuffer().then(function (x) { return new TextDecoder('latin1').decode(x); }); };
+  var findIn = async function (f, from, needle) { var N = 4194304, k = needle.length - 1; for (var p = from; p < f.size; p += N) { var i = (await latin(f.slice(p, p + N + k))).indexOf(needle); if (i >= 0) return p + i; } return -1; };
+  var readBak = async function (f) {
+    var M = ',"images":{', p = -1, o = null, imgs = {};
+    while ((p = await findIn(f, p + 1, M)) >= 0) try { o = JSON.parse(await f.slice(0, p).text() + '}'); break; } catch (e) {}
+    if (!o) { o = JSON.parse(await f.text()); var im = o && o.images; delete o.images; for (var x in (im && typeof im === 'object' ? im : {})) if (typeof im[x] === 'string') imgs[x] = { f: new Blob([im[x]]), a: 0, b: im[x].length }; return { o: o, imgs: imgs }; }
+    p += M.length;
+    for (;;) { var m = /^\s*,?\s*("(?:[^"\\]|\\.)*")\s*:\s*"/.exec(await latin(f.slice(p, p + 2000))); if (!m) break;
+      var a = p + m[0].length, b = await findIn(f, a, '"'); if (b < 0) break; imgs[JSON.parse(m[1])] = { f: f, a: a, b: b }; p = b + 1; }
+    return { o: o, imgs: imgs };
+  };
+  var bakImg = async function (r) {
+    var h = /^data:([^;,]*)[^,]*;base64,/.exec(await latin(r.f.slice(r.a, Math.min(r.b, r.a + 200)))); if (!h) throw new Error('不是圖片');
+    var out = []; for (var p = r.a + h[0].length; p < r.b; p += 4194304) { var t = atob(await latin(r.f.slice(p, Math.min(r.b, p + 4194304)))), u = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); out.push(new Blob([u])); }
+    return new Blob(out, { type: h[1] || 'image/jpeg' });
+  };
+  /* 匯入備份：備份檔有帶講義圖片就先存進這台平板、把頁面改指到新的圖片，再交給筆記程式匯入。分成幾個檔的備份一起選 */
+  var restore = async function (files) {
     if (!window.__ntImportBackup) { toast('這個版本不能匯入備份'); return; }
-    var o; try { o = JSON.parse(await file.text()); } catch (e) { toast('這不是有效的備份檔'); return; }
-    if (!o || !Array.isArray(o.notebooks)) { toast('這個檔案不是手寫筆記的備份檔'); return; }
-    var srcs = bgSrcs(o), map = {}, missing = 0, imgs = o.images && typeof o.images === 'object' ? o.images : {};
+    var L = [], imgs = {}, part = false, missing = 0;
+    toast('正在讀備份檔…');
+    try { for (var i = 0; i < files.length; i++) { var r = await readBak(files[i]); Object.assign(imgs, r.imgs); if (r.o && Array.isArray(r.o.notebooks)) L.push(r.o); else if (r.o && r.o.part) part = true; } } catch (e) { toast('這不是有效的備份檔'); return; }
+    if (!L.length) { toast(part ? '這是備份的其中一個檔案，要和「1of…」那個一起選' : '這個檔案不是手寫筆記的備份檔'); return; }
+    var srcs = Object.keys(L.reduce(function (m, o) { bgSrcs(o).forEach(function (s) { m[s] = 1; }); return m; }, {})), map = {};
     for (var k = 0; k < srcs.length; k++) {
       var s = srcs[k];
-      if (typeof imgs[s] === 'string' && imgs[s].indexOf('data:') === 0) {
-        toast('正在還原講義圖片 ' + (k + 1) + '／' + srcs.length);
-        try { var b = await (await fetch(imgs[s])).blob(); map[s] = await window.__hnqSave(b, b.type || 'image/jpeg'); } catch (e) { missing++; }
-      } else { try { await window.__hnqImg(s); } catch (e) { missing++; } }   /* 沒帶圖片：看這台平板上是不是本來就有 */
+      if (imgs[s]) {
+        toast('正在還原講義 ' + (k + 1) + '／' + srcs.length);
+        try { var b = await bakImg(imgs[s]); map[s] = await window.__hnqSave(b, b.type); } catch (e) { missing++; }
+      } else { try { if (!(await window.__hnqImg(s))) throw 0; } catch (e) { missing++; } }   /* 沒帶圖片：看這台平板上是不是本來就有 */
     }
-    o.notebooks.forEach(function (nb) { (nb.pages || []).forEach(function (pg) { var s = pg && pg.background && pg.background.src; if (s && map[fileOf(s)]) pg.background.src = map[fileOf(s)] + s.slice(fileOf(s).length); }); });
-    delete o.images;
-    await window.__ntImportBackup(new Blob([JSON.stringify(o)], { type: 'application/json' }));
-    schedule();
-    if (missing) await dialog({ title: '有 ' + missing + ' 張講義圖片沒有跟著備份過來', text: '筆記和手寫內容都已匯入，但這份備份檔只記了講義圖片的編號，圖片本身還留在原來那個 App 裡，所以那幾頁的講義底圖會是空的。請在原來的 App 用新版的「匯出全部備份（含講義圖片）」重新匯出一次，再匯入這裡。' });
+    var count = function () { return window.__hnqLib().get().index.notebooks.length; }, n0 = count(); window.__ntAsk = function (t, x, y) { return dialog({ title: t, text: x, ok: y }); };
+    for (var q = 0; q < L.length; q++) {
+      L[q].notebooks.forEach(function (nb) { (nb.pages || []).forEach(function (pg) { var s = pg && pg.background && pg.background.src; if (typeof s === 'string' && map[fileOf(s)]) pg.background.src = map[fileOf(s)] + s.slice(fileOf(s).length); }); });
+      await window.__ntImportBackup(new Blob([JSON.stringify(L[q])], { type: 'application/json' }));
+    }
+    schedule(); if (count() === n0) { toast('匯入失敗：備份檔裡沒有可以匯入的筆記本'); return; } toast('備份已還原');
+    if (missing) await dialog({ title: '有 ' + missing + ' 份講義沒有跟著備份過來', text: '筆記和手寫內容都已匯入，但這幾份講義的底圖會是空的。備份如果分成幾個檔案，請把它們一起選；還是沒有的話，在原來的 App 重新「存成一個備份檔」再匯入。' });
   };
   var organize = function () {
     if (!window.__ntOrganize) { toast('這個版本沒有 AI 整理'); return; }
@@ -199,7 +224,7 @@
       '<button type="button" id="nfMore" class="nfBtn ico" aria-label="更多">' + IC.more + '</button>' +
       '<button type="button" id="nfNew" class="nfBtn pri">' + IC.plus + '<span>新筆記本</span></button></header>' +
       '<div class="nfBody"><nav id="nfFolders" aria-label="資料夾"></nav><main><div id="nfHead"></div><div id="nfList"></div></main></div>' +
-      '<input id="nfFile" type="file" accept="application/pdf,image/*" multiple hidden><input id="nfBak" type="file" accept="application/json,.json" hidden><div id="nfDlg"></div><div id="nfToast" role="status"></div>';
+      '<input id="nfFile" type="file" accept="application/pdf,image/*" multiple hidden><input id="nfBak" type="file" accept="application/json,.json" multiple hidden><div id="nfDlg"></div><div id="nfToast" role="status"></div>';
     document.body.appendChild(el);
     $('nfHome').onclick = function () { NT.go('home'); };
     $('nfSplit').onclick = function () { hide(); NT.go(NT.mode() === 'split' ? 'notes' : 'split'); };
@@ -212,7 +237,7 @@
       var s = st(), subj = s && s.index.subjects.find(function (x) { return x.id === sid; });
       try { await window.__hnqImportFiles(fs, { kind: 'new', subjectId: subj ? subj.id : null }); if (MG) MG.share(fs, subj ? subj.name : ''); hide(); } catch (e) { toast('匯入失敗'); }
     };
-    $('nfBak').onchange = function () { var f = this.files && this.files[0]; this.value = ''; if (f) restore(f); };
+    $('nfBak').onchange = function () { var f = Array.from(this.files || []); this.value = ''; if (f.length) restore(f); };
     $('nfNew').onclick = async function () {
       var sid = selSub(); if (!(await switchTo(selLib()))) return toast('切換失敗');
       var s = st(); var subj = s && s.index.subjects.find(function (x) { return x.id === sid; });
@@ -264,6 +289,21 @@
   };
   /* 同一頁裡內容換了一批（讀取中 → 檔案清單、還沒連 → 連好）：疊著淡過去；只是改數字就不動 */
   var soft = function (fn) { var L = $('nfList'), n = L.querySelectorAll('.nfItem,.nfBtn,.hoInfo,.dvHero').length, g = ghost(false); fn(); if (n === L.querySelectorAll('.nfItem,.nfBtn,.hoInfo,.dvHero').length) { if (g) g.remove(); return; } leave(g, 200); if (g) mv(L, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' }); };
+
+  /* 刪除、還原、新增一個檔案：以前清單直接換掉，那一列一格就不見、下面的一格跳上來 → 不見的淡掉，其他的滑到新位置，新的淡入。只看畫面上看得到的列 */
+  var rk = function (e) { return e.dataset.lib + '/' + e.dataset.id; };
+  var nfWas = function (L) {
+    if (calmM.matches || !L.offsetWidth) return null; var b = L.getBoundingClientRect(), at = {}, n = 0;
+    Array.from(L.querySelectorAll('.nfItem[data-id]')).some(function (e) { var r = e.getBoundingClientRect(); if (r.top > b.bottom || n > 30) return true; if (r.bottom >= b.top) { at[rk(e)] = r.top; n++; } return false; });
+    return n ? { at: at, g: ghost(false) } : null;
+  };
+  var nfSlide = function (L, was) {
+    var E = window.__ntFluid ? window.__ntFluid.ease : { duration: 550, easing: 'ease-out' }, here = {}, b = L.getBoundingClientRect(), n = 0, gone = 0;
+    var now = Array.from(L.querySelectorAll('.nfItem[data-id]')); now.forEach(function (e) { here[rk(e)] = 1; });
+    var mvs = []; now.some(function (e) { var r = e.getBoundingClientRect(); if (r.top > b.bottom || n++ > 30) return true; var o = was.at[rk(e)]; if (o === undefined) mvs.push([e, null]); else if (Math.abs(o - r.top) > 1) mvs.push([e, o - r.top]); return false; });
+    if (was.g) { was.g.querySelectorAll('.nfItem').forEach(function (e) { if (here[rk(e)] || !e.dataset.id) e.style.visibility = 'hidden'; else gone++; }); if (gone) leave(was.g, 220); else was.g.remove(); }
+    mvs.forEach(function (m) { mv(m[0], m[1] === null ? [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }] : [{ transform: 'translateY(' + m[1] + 'px)' }, { transform: 'none' }], { duration: E.duration, easing: E.easing }); });
+  };
 
   var draw = function () {
     if (!shown) return;
@@ -341,12 +381,21 @@
         (isT ? '<button type="button" class="nfMini" data-restore="' + esc(n.id) + '">還原</button>' : '<button type="button" class="nfMini ico" aria-label="管理這個檔案" data-menu="' + esc(n.id) + '">' + IC.more + '</button>') + '</div>';
     }).join('') : (window.__ntEmpty && !isT ? window.__ntEmpty() : '<p>這裡還沒有檔案。</p>');
     /* 內容一樣就不重畫：剛打開時切模式會再叫一次，重畫會讓正在淡入的檔案消失再出現 */
-    if (fresh || L.__html !== html || !L.firstChild) { L.classList.toggle('sw', fresh); if (fresh) L.scrollTop = 0; L.innerHTML = html; L.__html = html; }
+    if (fresh || L.__html !== html || !L.firstChild) { L.classList.toggle('sw', fresh); if (fresh) L.scrollTop = 0; var was = !fresh && nfWas(L); L.innerHTML = html; L.__html = html; if (was) nfSlide(L, was); }
     place();
   };
   var schedule = function () { if (!shown || drawT) return; drawT = setTimeout(function () { drawT = 0; draw(); }, 80); };
 
   var outT = 0, inT = 0;
+  /* 「一鍵生成講義」第一次打開要現算每一種字的大小（慢 4 倍時約 60 ms，第二次約 5 ms）：檔案頁打開後趁空檔先排一次 */
+  var done1 = 0, rehearse = function () { var F = window.__ntFluid; if (done1 || !F || !F.calm) return; done1 = 1; setTimeout(function () { F.calm(function () { if (shown && window.__ntHandout && window.__ntHandout.dry) window.__ntHandout.dry(); else done1 = 0; }); }, 700); };
+  /* 底下的東西藏起來：浮動工具馬上藏，編輯頁（#root）等檔案頁淡入完才藏。之後才冒出來的也要藏 */
+  var veilMO = null, veil = function (on, root) {
+    var B = document.body, k = B.children, i, e;
+    for (i = 0; i < k.length; i++) { e = k[i]; if (e.id === 'ntFiles' || /^(SCRIPT|STYLE|LINK)$/.test(e.tagName) || (on && e.id === 'root' && !root)) continue; if (e.hasAttribute('data-nfh') !== on) e.toggleAttribute('data-nfh', on); }
+    if (on && !veilMO) { veilMO = new MutationObserver(function () { veil(true, !inT); }); veilMO.observe(B, { childList: true }); }
+    if (!on && veilMO) { veilMO.disconnect(); veilMO = null; }
+  };
   var closeOld = function () { try { var l = lib(), s = st(); if (l && s && s.open) l.set(Object.assign({}, s, { open: false })); } catch (e) {} };
   var show = function () {
     if (shown) return; shown = true; page();
@@ -355,7 +404,7 @@
     closeOld();
     clearTimeout(outT); document.documentElement.classList.remove('nt-files-out', 'nt-files-hold');
     document.documentElement.classList.add('nt-files', 'nt-files-in');
-    clearTimeout(inT); inT = setTimeout(function () { document.documentElement.classList.remove('nt-files-in'); }, 420);
+    veil(true); clearTimeout(inT); inT = setTimeout(function () { inT = 0; document.documentElement.classList.remove('nt-files-in'); veil(true, true); rehearse(); }, 420);
     lastKey = ''; other = null;
     draw();
     tellShown();
@@ -363,6 +412,12 @@
     try { window.__ntDev && window.__ntDev.autoBackup(); } catch (e) {}
     try { window.__ntTour && window.__ntTour.maybe(); } catch (e) {}
   };
+  /* 檔案頁本身也趁空檔先建好、看不見地排一次版，第一次按「檔案」就不用從零開始 */
+  setTimeout(function () { var F = window.__ntFluid; if (!F || !F.calm) return; F.calm(function () {
+    if (shown || $('ntFiles') || !st()) return;
+    var el = page(), z = 'display:flex!important;visibility:hidden!important;pointer-events:none!important;animation:none!important'; draw();
+    el.style.cssText = z; el.offsetHeight; requestAnimationFrame(function () { requestAnimationFrame(function () { el.style.cssText = ''; }); });
+  }); }, 3000);
   /* 告訴外殼檔案頁已經畫好（外殼第一次進筆記時用一張純色遮罩蓋住載入過程，收到才掀開） */
   var tellShown = function () {
     requestAnimationFrame(function () { requestAnimationFrame(function () {
@@ -373,7 +428,7 @@
   var hide = function () {
     if (!shown) return; shown = false;
     /* 先讓編輯頁在檔案頁底下畫好（這一下最花時間，被蓋著看不到），畫好後檔案頁才淡出 */
-    clearTimeout(inT); var h = document.documentElement; h.classList.remove('nt-files', 'nt-org', 'nt-files-in'); h.classList.add('nt-files-hold');
+    clearTimeout(inT); inT = 0; veil(false); var h = document.documentElement; h.classList.remove('nt-files', 'nt-org', 'nt-files-in'); h.classList.add('nt-files-hold');
     clearTimeout(outT);
     var go = function () { if (shown) return; h.classList.remove('nt-files-hold'); h.classList.add('nt-files-out'); outT = setTimeout(function () { h.classList.remove('nt-files-out'); }, 380); };
     /* 等到連續兩格都順（編輯頁忙完）才開始淡出，最多等 0.7 秒 */

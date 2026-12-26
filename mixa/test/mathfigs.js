@@ -343,6 +343,9 @@ const Q = [
   ['vernier_caliper', { value: 23.4 }, ['第 4 條', '23.4 mm']], ['vernier_caliper', { value: 1.265, unit: 'cm' }, ['第 13 條', '12.65 mm', '1.265 cm']], ['vernier_caliper', { value: 8 }, ['正好對齊', '8 + 0.0 = 8.0']], ['vernier_caliper', { value: 12.34, least: .02 }, ['第 17 條', '12.34 mm']],
   ['cartesian_product', { A: [1, 2, 3], B: ['x', 'y'] }, ['(3, y)', '3 × 2 = 6']], ['pi', { r: 5, unit: 'cm' }, ['直徑 10 cm', '31.42 cm']], ['solubility_curve', { salt: 'KNO3', from: 60, to: 20 }, ['110', '31.6', '78.4 g']], ['solubility_curve', { salt: '食鹽', T: 20 }, ['36 g']],
   ['perpendicular_bisector', { length: 7 }, ['3.5']], ['symmetry', { shape: '正六邊形' }, ['對稱軸 6 條', '60°', '一圈重合 6 次']], ['symmetry', { shape: 'parallelogram' }, ['沒有對稱軸', '180°', '2 次']], ['symmetry', { shape: '等腰三角形' }, ['對稱軸 1 條', '沒有旋轉對稱']],
+  /* 12/26 沒調過的新題抓到的：直角三角形的 base／height、時間軸縮到旁邊時的年份、生產可能線的最大值 */
+  ['right_triangle', { angle: 35, base: 20 }, ['b = 20', 'a = 14']], ['right_triangle', { angle: 30, height: 5 }, ['a = 5', 'c = 10']], ['timeline', { _side: 1, events: [{ year: 1789, text: '攻占巴士底獄' }, { year: 1792, text: '第一共和' }] }, ['1789', '1792', '第一共和']], ['timeline', { _side: 1, events: [{ date: '1919', event: '五四運動' }, { date: '1937', event: '七七事變' }] }, ['1919', '五四運動']], ['ppf', { x: '麵包', y: '咖啡', xmax: 100, ymax: 50 }, ['100', '50']],
+  ['transformer', { primary_turns: 300, secondary_turns: 60, primary_voltage: 220 }, ['300', '60', '44 V']], ['number_line', { value: -3 }, ['-3']], ['arithmetic_sequence', { first: 4, difference: 7, terms: 5 }, ['32', '18']], ['binary', { decimal: 45 }, ['101101']], ['linear', { slope: 3, intercept: -4 }, ['3x − 4']], ['geometric_sequence', { first_term: 5, common_ratio: 3 }, ['45', '135']], ['convex_lens', { focal: 15, object: 40 }, ['24']],
   /* 12/25 figs23：線積分與做功 */
   ['force_split', { F: [3, 4], d: [2, 0] }, ['F = 5 N', '水平 3 N', '垂直 4 N', '位移 2 m', '3 × 2 = 6 J', '4 × 0 = 0 J', 'W = 6 + 0 = 6 J']], ['force_split', { mag: 10, ang: 30, d: 5 }, ['8.66', '垂直 5 N', '43.3 J']], ['force_split', { F: [3, 4] }, ['53.1°'], ['位移', 'J']], ['resolve_force', { F: [-3, 4] }, ['水平 −3 N', 'F = 5 N']],
   ['work_split', { F: [3, 4], d: [2, 0], unit: 'J', label: 'F' }, ['垂直 4 N', 'W = 6 + 0 = 6 J', '不做功'], ['F = 6']], ['work_split', { F: [4, 3], d: [3, 2], unit: 'J', label: 'F' }, ['dW = 12 + 6 = 18 J']], ['work_split', { F: [3, 4], d: [0, 2] }, ['W = 0 + 8 = 8']],
@@ -372,6 +375,10 @@ const Q = [
   ['vector_field', { F: ['-y', 'x'], paths: [{ square: { at: [0, 0], size: 1 }, label: '左格' }, { square: { at: [1, 0], size: 1 }, label: '右格' }], on: '共用邊' }, ['左格', '右格']],
   ['vector_field', { F: ['-y', 'x'], paths: [{ circle: { r: 1 }, label: '逆時針' }, { circle: { r: 1 }, label: '順時針' }], eqs: ['∮_C F·dr = 2π'] }, ['逆時針', '順時針', '2π']],
   ['geo', { pts: { A: [0, 0], B: [4, 0], C: [0, 3] }, polygon: 'ABC', segs: [{ of: 'AB', label: '四' }] }, ['A', 'B', 'C', '四']],
+  /* 數字大得離譜：以前會卡 6～40 秒 */
+  ['snell', { n1: 20000, n2: 19500, angle: 30 }, ['20000']],
+  ['topographic_map', { peaks: [{ h: 1e7 }] }, ['A', 'B']],
+  ['gears', { teeth: [12, 240000] }, ['240000']],
 ];
 (async () => {
   const b = await chromium.launch(), bad = [];

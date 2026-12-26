@@ -27,6 +27,9 @@
 - Claude 呼叫 `send_handout`（標題、科目、版型標記全文）→ D1 收件匣 `mcp_items` → 平板檔案頁 `android/web/inbox.js` 每 30 秒 `GET /inbox`，用「一鍵生成講義」的排版畫成筆記本 → `POST /inbox/ack`。每台裝置各收一次。
 - 登入：`/mcp/authorize` → 網站 `mcp-connect.html`（要先登入 Note Things）按「允許」→ 一次性授權碼（PKCE）。只認 claude.ai／claude.com 的回呼網址。
 - 看和操作 App（權限 `notes`，允許時一起要；只有 `handouts` 的舊連接會收到 403，要重新允許一次）：筆記只在裝置上，所以工具呼叫先排進 D1 `mcp_jobs`，開著的 App（`inbox.js`，連接後每 4 秒 `GET /inbox?v=2`）用 `/inbox/claim` 認領、做完 `POST /inbox/result`。伺服器最多等 45 秒，之後用 `get_result` 拿。平板優先，七天沒開才改找網頁版。沒做的 15 分鐘作廢，結果（可能含筆記圖片）超過一小時就清掉。沒有永久刪除：移除的頁另存一本放垃圾桶。
+- 邊寫邊批改（12/25）：`view_current`、`wait_for_writing`（他停筆才回圖，最多等 75 秒）、`mark_page`（紅筆勾、叉、圈、底線、文字）、`clear_marks`。Claude 的筆跡 `style.ai=1`、文字框 `ai:true`，清除只認這兩個記號。Claude 不接受伺服器主動通知，所以要他先說「看我寫」，Claude 結束回覆後就不再看。
+- 改頁面不用停在檔案頁（12/25）：開著的那本走 `__hnqEdit` 當場更新、可以復原、畫面不跳；沒開的在背景存檔。
+- 逐頁搬移 `move_pages`（12/25）：跨筆記本時先把複本存進目的地、從存檔重讀核對（手寫、底圖、文字框），才移除原頁；中斷時原頁都還在。整本搬空就把原本那本丟進垃圾桶。
 - 給 Claude 的權杖（`m1.` 開頭，1 小時，換發每次換新）只能用 `/mcp`，不能用 AI、檔案、用量。「登出所有裝置」或移出 `ALLOWED_EMAILS` 就失效。
 - 上限：一份 60,000 字、每人每天 40 份、收件匣 60 份；內容 30 天後刪。不呼叫 AI。
 - 選用變數 `NT_SITE`：網站網址（預設 https://note-things-tutor.pages.dev）。
