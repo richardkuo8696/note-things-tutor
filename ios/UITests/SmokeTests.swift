@@ -246,7 +246,7 @@ final class SmokeTests: XCTestCase {
         let mock = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("voice-mock.js"), encoding: .utf8)
         let quoted = String(decoding: try JSONEncoder().encode(mock), as: UTF8.self)
         let state = T + """
-        const s = T.__ntVoice.st(), t = T.__triLive, o = { held: s.held, frozen: !!(t && t.held), ux: T.document.body.dataset.ux, live: T.document.body.classList.contains('live'), said: T.__said, tts: T.__tts, gum: T.__gum, sel: String(T.getSelection()), ev: T.__ev.splice(0) };
+        const s = T.__ntVoice.st(), t = T.__triLive, o = { held: s.held, frozen: !!(t && t.held), ux: T.document.body.dataset.ux, live: T.document.body.classList.contains('live'), said: T.__said, tts: T.__tts, gum: T.__gum, mic: !T.__micPaused(), sel: String(T.getSelection()), ev: T.__ev.splice(0) };
         o.word = o.ev.some(e => /^click:lnK/.test(e)); return JSON.stringify(o);
         """
         let speaking = T + "for (let i = 0; i < 80 && !(T.document.body.dataset.ux === 'speak' && T.__ntVoice.st().hit); i++) await new Promise(r => setTimeout(r, 250)); await new Promise(r => setTimeout(r, 800));"
@@ -278,10 +278,12 @@ final class SmokeTests: XCTestCase {
         let c = try more(n, js: state)
         shot("voice-stopped")
         XCTAssertEqual(c["held"] as? Bool, true, "點線沒有停")
+        XCTAssertEqual(c["mic"] as? Bool, false, "停了麥克風還開著")
         XCTAssertEqual(c["word"] as? Bool, false, "點線時按到剛冒出來的字")
         play([tap])
         let d = try more(n, js: state)
         XCTAssertEqual(d["held"] as? Bool, false, "再點一下沒有繼續")
+        XCTAssertEqual(d["mic"] as? Bool, true, "繼續後麥克風沒有打開")
         XCTAssertEqual(d["ux"] as? String, "speak", "繼續後老師沒有接著講")
         XCTAssertEqual((d["said"] as? [String])?.contains { $0.hasPrefix("你：") && !$0.contains("導數") }, false, "停和繼續不應該變成說話")
 
@@ -293,10 +295,12 @@ final class SmokeTests: XCTestCase {
         play([swipe(100)])
         let f = try more(n, js: state)
         XCTAssertEqual((f["said"] as? [String])?.contains { $0.contains("跳過") }, true, "右滑沒有往下")
-        _ = try more(n, js: speaking + "return '{}';")
+        // 前一段可能快講完了：再問一句，等老師重新開口才按住
+        _ = try more(n, js: T + "T.__say('那下一段呢'); for (let i = 0; i < 40 && T.document.body.dataset.ux === 'speak'; i++) await new Promise(r => setTimeout(r, 100)); " + speaking.replacingOccurrences(of: T, with: "") + "return '{}';")
         play([[[0, 48, ly], [1.2, 48, ly]]])
         let g = try more(n, js: state)
         XCTAssertEqual(g["held"] as? Bool, true, "按住沒有停")
+        XCTAssertEqual(g["mic"] as? Bool, true, "按住時麥克風沒有開")
         XCTAssertEqual(g["sel"] as? String, "", "按住變成選字")
         XCTAssertEqual(g["gum"] as? Int, 1, "上課中又重新要了麥克風")
         shot("voice-held")
