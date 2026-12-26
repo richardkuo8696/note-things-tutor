@@ -73,6 +73,10 @@ jobs:
           grep -q "NTAec.active()" $M
           grep -q "/assets/app.html" $M
           grep -n "tensorflow\|abiFilters\|useLegacyPackaging\|noCompress" android/app/build.gradle
+      - name: Pack web files (duplicates stored once)
+        run: |
+          # 平板的網頁檔有好幾份重複，收成片段包（WebPack.java 讀），APK 少約 14 MB；裝好後從網路更新的網頁不經過這裡
+          python3 aec/pack_web.py android/app/src/main/assets
       - name: Build (unsigned)
         run: |
           export VERSION_CODE=$(python3 -c "import json;j=json.load(open('aec/build.json'));print(j['vc_tablet'] if j['official'] else ${{ github.run_number }})")

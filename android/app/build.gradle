@@ -14,6 +14,7 @@ android {
 }
 dependencies {
     implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'org.tukaani:xz:1.9'   // 內建網頁壓縮包（WebPack.java）
     // App 裡的 Google 登入（Credential Manager，NTAuth.java）
     implementation 'androidx.credentials:credentials:1.5.0'
     implementation 'androidx.credentials:credentials-play-services-auth:1.5.0'

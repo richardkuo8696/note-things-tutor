@@ -37,6 +37,7 @@ class WebUpdate implements WebViewAssetLoader.PathHandler {
 
     final Context ctx;
     final WebViewAssetLoader.AssetsPathHandler apk;
+    final WebPack pack; // 內建網頁的壓縮包（沒有就空的）
     final File root;
     volatile File dir; // 目前使用中的下載版資料夾（null＝用 APK 內建）
     final long builtin; // APK 內建網頁的版本（commit 時間，秒）
@@ -46,6 +47,7 @@ class WebUpdate implements WebViewAssetLoader.PathHandler {
     WebUpdate(Context c) {
         ctx = c;
         apk = new WebViewAssetLoader.AssetsPathHandler(c);
+        pack = new WebPack(p -> c.getAssets().open(p));
         root = new File(c.getFilesDir(), "web");
         builtin = readT(open("webver.json"));
         long t = prefs().getLong("webt", 0);
@@ -88,12 +90,17 @@ class WebUpdate implements WebViewAssetLoader.PathHandler {
             try {
                 File f = new File(d, path);
                 if (f.isFile() && f.getCanonicalPath().startsWith(d.getCanonicalPath() + File.separator)) {
-                    String m = mime(path);
-                    return new WebResourceResponse(m, m.startsWith("text/") || m.endsWith("javascript") || m.endsWith("json") ? "utf-8" : null, new FileInputStream(f));
+                    return reply(path, new FileInputStream(f));
                 }
             } catch (Exception e) { }
         }
-        return apk.handle(path);
+        InputStream in = pack.open(path);
+        return in != null ? reply(path, in) : apk.handle(path);
+    }
+
+    static WebResourceResponse reply(String path, InputStream in) {
+        String m = mime(path);
+        return new WebResourceResponse(m, m.startsWith("text/") || m.endsWith("javascript") || m.endsWith("json") ? "utf-8" : null, in);
     }
 
     static String mime(String p) {

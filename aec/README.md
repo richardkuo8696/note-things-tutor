@@ -36,3 +36,6 @@
 - 試過沒有比較好的：殘留比例閘門（神經／線性能量比）、依殘留音量自動調增益、只用 AEC3 完整輸出（插話幾乎全被壓掉）。
 - 新模式「手機內建」：VOICE_COMMUNICATION＋廠商 AEC，只用來在真機上比較。
 - 情境與評分：`sim/loud/`（gen.py 產生、clip.py 是採用的設定、sum.py 彙整）。
+
+## 平板 APK 瘦身（12/26，5003）
+`pack_web.py` 把重複的內建網頁檔切成片段、只留一份（xz），App 由 `WebPack.java` 照 `pk/index.txt` 接回原檔；打包時會逐 byte 驗證。只影響 APK 內建的那一份：連網自動更新下載的網頁（`WebUpdate`）照舊放在 App 資料夾、優先使用。
