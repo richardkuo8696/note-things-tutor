@@ -418,11 +418,16 @@ function makeQwStt(cb) { let ws = null, want = false, tid = '', buf = [], ka = n
      每回合講完用 continue-task 更新 context（3.1 才支援）。千問拒絕這些欄位就自動關掉（noCtx／noUpd），聽寫照常。
      關掉：localStorage qw_ctx=0。 */
   let noCtx = LS.get('qw_ctx', '1') === '0', noUpd = false, sentCtx = false, lastUpd = 0, flip = false;
+  /* 12/26 Richard：語音辨識要更準。實測（26 句、他的複製聲音加房間回音和雜音）：沒給提示時錯字 12.8%，給了課程提示 2.1%；換成千問其他聽寫模型幫助不大。
+     根因：剛開始上課時還沒有科目和專有名詞，以前就什麼都不送，連老師剛問的「打地基、重點總覽、直攻難題」也沒送 → 「直攻難題」聽成別的字。
+     現在：連線就送「家教課」情境＋學生常說的短句，老師剛講的話一定送。千問一輪最多 400 字，超過從後面截掉，所以先算好長度。關掉：qw_base=0。 */
+  const SAY = LS.get('qw_base', '1') === '0' ? [] : ['打地基', '重點總覽', '直攻難題', '繼續', '繼續吧', '跳過', '暫停', '下一題', '再講一次', '從頭開始'];
   const ctxNow = () => { let c = {}; try { c = (cb.ctx && cb.ctx()) || {}; } catch (e) {}
-    const terms = (c.terms || []).map(x => String(x || '').trim()).filter(Boolean); let u = terms.join('、'); if (c.subject) u = '科目：' + c.subject + (u ? '。專有名詞：' + u : ''); else if (u) u = '專有名詞：' + u;
-    u = u.slice(0, 260); const a = String(c.teacher || '').replace(/\s+/g, ' ').trim().slice(-(380 - u.length));
+    const terms = (c.terms || []).map(x => String(x || '').trim()).filter(Boolean); const p = []; if (SAY.length) p.push('一對一家教課，學生用台灣國語跟老師說話。學生常說：' + SAY.join('、'));
+    if (c.subject) p.push('科目：' + c.subject); if (terms.length) p.push('專有名詞：' + terms.join('、'));
+    const u = p.join('。').slice(0, 270), a = String(c.teacher || '').replace(/\s+/g, ' ').trim().slice(-(380 - u.length));
     const out = []; if (u) out.push({ role: 'user', content: [{ type: 'input_text', text: u }] }); if (a && u) out.push({ role: 'assistant', content: [{ type: 'text', text: a }] });
-    return { terms, context: out }; };
+    return { terms: [...new Set(SAY.concat(terms))], context: out }; };
   const vocab = terms => { const v = {}; let n = 0; for (const t of terms) { if (t.length < 2 || t.length > 12 || v[t]) continue; v[t] = 4; if (++n >= 100) break; } return n ? v : null; };
   async function open(ms) { const w = await QW.open(ms); ws = w; tid = QW.tid(); started = false;
     const pm = { sample_rate: 16000, format: 'pcm' }; if (!noVad) pm.max_sentence_silence = Math.round(QVAD() * 1000);
