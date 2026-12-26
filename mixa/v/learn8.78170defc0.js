@@ -3596,7 +3596,13 @@ const SBV=(()=>{
       '• fill_blank：填空題 {"kind":"fill_blank","text":"She ___ to school every day.","choices":["go","goes"],"answer":"goes"}（講答案那格再加 "reveal":true）。\n'],
     bio2:[/血型|ABO|有絲分裂|減數分裂|電解|潮汐|漲潮|退潮|氣候圖|雨溫圖|資產負債|OSI|七層|大\s?O|時間複雜度|\bSQL\b|\bJOIN\b|黑洞|和弦/i,
       '• 其他專用圖：punnett 也會算 ABO 血型 {"kind":"punnett","p1":"AO","p2":"BO"}；只寫種類就好的有 mitosis 有絲分裂、tide 潮汐、osi 網路七層、big_o 時間複雜度、black_hole 黑洞；electrolysis 電解 {"kind":"electrolysis","solution":"CuSO4","anode":"O2","cathode":"Cu"}；chord 和弦 {"kind":"chord","name":"C"}；climograph 氣候圖 {"kind":"climograph","title":"臺北","temp":[12 個月均溫],"rain":[12 個月雨量]}；balance_sheet 資產負債表 {"kind":"balance_sheet","assets":{"現金":50},"liabilities":{"借款":20},"equity":{"股本":30}}；join 資料表合併 {"kind":"join","left":{"name":"學生","head":["id","姓名"],"rows":[[1,"小明"]]},"right":{"name":"成績","head":["id","分數"],"rows":[[1,90]]}}。\n']};
-  const gxKeys=txt=>{const t=String(txt||''),on=new Set();if(LSG('mixa_genx')!=='0')Object.entries(GX).forEach(([k,v])=>{if(v[0].test(t)){on.add(k);v.slice(1).forEach(x=>{if(x[0]==='@')on.add(x.slice(1));});}});return on;};
+  /* 挑圖說明時比對的字（12/26 降成本）。根因：拿整包文字去比對——JSON 的欄位名（frame 含 AM、param 含 RL）、聽寫備註裡的專有名詞清單、
+     「正弦函數」的弦、「曲線」的曲都算中 → 複變函數課送了示波器、MOSFET、浮力、平仄的說明，每包多存 1～3 千 token。
+     現在：備註和 JSON 欄位名不算；四個字以內的英文縮寫要是獨立的字才算 */
+  const gxClean=t=>String(t||'').replace(/（這是語音辨識的文字[\s\S]*?）/g,' ').replace(/"[A-Za-z_]\w*"\s*:/g,' ').replace(/\\+[A-Za-z]+/g,' ').replace(/[正餘]弦/g,'三角函數').replace(/曲[線面率]/g,'').replace(/專有名詞|名詞/g,' ');
+  const gxHit=(re,t)=>{const g=new RegExp(re.source,re.flags.replace('g','')+'g');let m;while((m=g.exec(t))){const w=m[0];if(!w){g.lastIndex++;continue;}
+    if(!/^[A-Za-z]{1,4}$/.test(w)||!(/[A-Za-z]/.test(t[m.index-1]||'')||/[A-Za-z]/.test(t[m.index+w.length]||'')))return true;}return false;};
+  const gxKeys=txt=>{const old=LSG('mixa_gxold')==='1',t=old?String(txt||''):gxClean(txt),on=new Set();if(LSG('mixa_genx')!=='0')Object.entries(GX).forEach(([k,v])=>{if(old?v[0].test(t):gxHit(v[0],t)){on.add(k);v.slice(1).forEach(x=>{if(x[0]==='@')on.add(x.slice(1));});}});return on;};
   function genx(txt,keys){const on=keys||gxKeys(txt);
     if(!on.size)return '';let out='\n\n這一科還可以用這些專用的圖（答案、比例、曲線都由引擎算，你只給題目的數字或式子；畫面上的數值以引擎算的為準）：\n';on.forEach(k=>{GX[k].slice(1).forEach(x=>{if(x[0]!=='@')out+=x;});});return out;}
   function gxTxt(req){let t=String(req||'');try{t+=' '+(V15.subj||'')+' '+(V15.packs||[]).join(' ');}catch(e){}try{t+=' '+H.slice(-4).map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ').slice(-600);}catch(e){}return t;}
@@ -3962,6 +3968,10 @@ const SBV=(()=>{
   window.__mixCutKeep=()=>{if(CUT)CUT.t=Date.now();};
   function cutTxt(use){const c=CUT;if(!c||Date.now()-c.t>180000)return '';if(use)CUT=null;
     return '\n\n【剛才被打斷】上一段（講「'+c.pq+'」）'+(c.k<0?'還沒開始講':'只講到第 '+(c.k+1)+' 格')+'，學生就插話了。'+(c.rem.length?'還沒講到的部分：'+c.rem.join(' / ').slice(0,700).replace(/[。\s]+$/,'')+'。':'')+'這次先完全照學生剛說的做；如果剛才那段還沒講完、而且跟現在的內容相關，就用一句話接回去（例如「好，我們回到剛才那張圖」），把沒講完的重點接著講完（可以把剛才那張圖畫回來），不要從頭重講。學生說跳過、換題或改問別的主題就不用接回。';}
+  /* 已經在前面【先前的對話】裡的段落不再列一次（12/26 降成本）；從上次接著上、或對話太長被收掉的才列 */
+  function covNew(hln){const t=covTxt();if(!hln||!t)return t?'\n\n這堂課已經講過（依序，最舊在前；不要重講，接著往下）：\n'+t:'';const B=SQ.filter(x=>x.i!=null).map(x=>x.t).join('');
+    const L=COV.list.filter(x=>!x.pts.some(p=>p.length>3&&B.includes(p))),u=L.map((x,i)=>(i+1)+'. '+x.head+x.pts.join('／')).join('\n').slice(-1500);
+    return '\n\n前面【先前的對話】裡老師講過的都不要重講，接著往下。'+(u?'另外這些也已經講過（依序，最舊在前）：\n'+u:'');}
   function covTxt(){try{const sj=subjNow();if(COV.sj!==sj||!COV.list.length)return '';let t=COV.list.map((x,i)=>(i+1)+'. '+x.head+x.pts.join('／')).join('\n');if(t.length>1500)t=t.slice(-1500);return t;}catch(e){return '';}}
   const subjNow=()=>{try{return String(V15.subj||'');}catch(e){return '';}};
   const routeTxt=()=>{try{const r=V15.route;return r&&Array.isArray(r.secs)&&r.secs.length?r.secs.map((x,i)=>(i+1)+'. '+String(x).slice(0,60)).join('\n'):'';}catch(e){return '';}};
@@ -4358,7 +4368,7 @@ const SBV=(()=>{
       const kTxt=kIds.length?'\n\n上一段最後還在畫面上的面板（換到這段時會收掉）：'+kIds.map(id=>{const p=kp[id];return id+'（'+(p.kind||'')+(p.cap?'「'+p.cap+'」':'')+'：'+JSON.stringify(p).replace(/"(kind|cap|id|pin)":"?[^,"]*"?,?/g,'').slice(0,70)+'）';}).join('；')+'\n這段還要邊看它邊講（例如剛列的矩陣、電路、題目），就在第 0 格加 "keep":["那塊的 id"]：引擎會把它縮小放在角落留著，不用重畫（這段裡它的 id 是 k_原id，不需要時 hide）。要接著在那張圖上演算或修改，就在這段重新 show 一樣的內容繼續畫，不要換成一張只寫結果的字卡。':'';
       const stu=stuOf(job.req),pin0=(matBack(),MAT.pin);matLeave(stu);if(MATON())matPick(stu,a,prevA);else MAT.pin=-1;if(!DRY){qAsk=!!stu&&ORIG_RE.test(stu);qSet(qAsk);}a.matKeep=ORIG_RE.test(stu)||/第.{1,3}題/.test(stu);if(MAT.on&&!a.matMoved&&prevA&&prevA.matNext===MAT.cur&&MAT.cur<MAT.items.length)qPin(MAT.cur,'下一題');
       if(!DRY&&window.__solve&&window.__solve.on&&LSG('mixa_solve')!=='0'&&svEnd(stu)){tlog('解題','他說「'+stu.slice(0,14)+'」，結束這題');svStop();}const pc=stu?paceOf(stu,prevA):null,go=stu&&OLON()&&!(MAT.on&&MAT.items.length)?goOf(stu,prevA):null;a.jump=go;const cv=fr?'':covTxt(),sv=svTxt(job),mt=sv?'':matTxt(job),ot=sv||(MAT.on&&MAT.items.length)?'':frTxt(fr,go,()=>olTxt(job,go)).replace(/^\n\n【開課先給路線】[\s\S]*$/,m=>MAT.items.length&&!(MAT.held>=0&&newTp(stu))?'':m),rt=(fr||sv||(OLON()&&OL.secs)||MAT.on)?'':routeTxt();
-      const rx=rxOf(stu,prevA,pc,go,MAT.pin>=0&&MAT.pin!==pin0&&(a.matMoved||/題/.test(stu)&&stu.length<=16)?MAT.pin:null,a.matEnd);a.rx=rx;const prog=sv&&sv.only?sv.t:rxTxt(rx)+paceTxt(pc?pc.v:PACE.v)+upTxt()+hoTxt()+(sv?sv.t:'')+qzTxt(job)+deepTxt()+mt+ot+(rt?'\n\n這堂課的教學路線（參考，先看學生現在在哪一節，再往下一步推）：\n'+rt:'')+(cv?'\n\n這堂課已經講過（依序，最舊在前；不要重講，接著往下）：\n'+cv:'');
+      const rx=rxOf(stu,prevA,pc,go,MAT.pin>=0&&MAT.pin!==pin0&&(a.matMoved||/題/.test(stu)&&stu.length<=16)?MAT.pin:null,a.matEnd);a.rx=rx;const prog=sv&&sv.only?sv.t:rxTxt(rx)+paceTxt(pc?pc.v:PACE.v)+upTxt()+hoTxt()+(sv?sv.t:'')+qzTxt(job)+deepTxt()+mt+ot+(rt?'\n\n這堂課的教學路線（參考，先看學生現在在哪一節，再往下一步推）：\n'+rt:'')+(cv?covNew(hln):'');
       if(!DRY){if(pc)paceSet(pc.v);if(go!=null&&go!==OL.cur){tlog('大綱','學生說「'+stu.slice(0,14)+'」→ '+(go>=OL.secs.length?'大綱結束，做總複習':'換到第 '+(go+1)+' 節'));OL.cur=go;olDraw();}}
       const shw=showFor(job.req,stu);if(shw&&!DRY)SHOW.n++;const img=shw||(sv&&sv.only&&window.__solve.plan?null:V15.imgFor?V15.imgFor(job.req):null);const ld=rx||sv?'':leadOf(job,stu,img);if(img&&!DRY)IMGED=img;a.lead=ld;const user='要畫的內容（老師的要求）：\n'+a.q+ctx+(window.__mixResume?window.__mixResume.sbNote(DRY):'')+prog+kTxt+(ld?'\n\n（老師剛剛已經先說了「'+ld+'」。第 0 格直接進入內容，不要再說好的、我們來推導這類開場話。）':'')+(hctx?'\n\n最近的對話（學生答對、答錯、說聽不懂都在這裡，依他的進度調整快慢）：\n'+(hln?hTail(hctx):String(hctx).slice(-2000)):'')+recallTxt(stu,a)+ruleTxt()+(fr?'':cutTxt(!DRY));if(fr&&!DRY){COV.list=[];H.length=0;HS0=HS.indexOf(a)<0?HS.length:HS.indexOf(a);CUT=null;tlog('大綱','學生說要從頭學，之前教過的不算');}if(!DRY&&stu&&!pc)ruleAdd(ruleOf(stu));
       return {user,img,stu};}

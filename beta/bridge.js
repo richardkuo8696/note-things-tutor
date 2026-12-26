@@ -43,7 +43,9 @@ const FIRSTDRAW = () => LS.get('beta_firstdraw', '1') !== '0';
    還要先等大腦（Sonnet）想好再呼叫 show，分鏡老師（另一個 Sonnet）才開始寫 → 兩個 Sonnet 串在一起。
    開啟後這兩種回合也直接交給分鏡老師，大腦在這段講稿寫完後照常接手（決定下一段、何時停下來問）。 */
 try { const f = new URLSearchParams(location.search).get('fast'); if (f === '1' || f === '0') localStorage.setItem('mixa_fast', f); } catch (e) {}
-const FAST = () => LS.get('mixa_fast', '0') === '1';
+/* 12/26 Richard「再降低 Sonnet 的成本」→ 預設改成開：每段講完、接著教下一段，以前都先多問一次 Sonnet「下一段教什麼」，它要重讀整堂對話（9 分鐘的課約 NT$1）。
+   分鏡老師自己就看得到大綱和對話，直接往下教。mixa_fast=0 照舊 */
+const FAST = () => LS.get('mixa_fast', '1') === '1';
 /* 12/22 Richard「先把已經知道的修掉」（提速、省 Sonnet）：學生說「好／繼續」、或很短地回答老師剛問的問題（「東海」「第一條」），
    也直接交給分鏡老師，不再先讓大腦想一輪。自動接著教（學生沒開口）照舊，仍由 mixa_fast=1 才開。mixa_fast=0 或 mixa_short=0 關。 */
 const FASTOK = () => LS.get('mixa_fast', '1') !== '0';
@@ -1300,7 +1302,7 @@ class TriLive extends EventTarget {
     else T.lat.opDone = now();
     T.narOpen = true; this.narFlush(T);
     if (T.fdNar) { const nt = await T.fdNar; T.fdNar = null; if (T.cut) return;
-      if (nt) { addAssistant([{ type: 'text', text: (op || '') + nt }]); op = ''; T.fdAdded = T.taught = true; if (asked()) { stopAsk = true; Log.add('同步', '這段已經問了學生，等他回答（不再多叫一次大腦）'); } else addUser([{ type: 'text', text: SYNC_AFTER }]); }
+      if (nt) { addAssistant([{ type: 'text', text: (op || '') + nt }]); op = ''; T.fdAdded = T.taught = true; if (asked()) { stopAsk = true; Log.add('同步', '這段已經問了學生，等他回答（不再多叫一次大腦）'); } else if (MSYNC() && FAST() && (CONT_RE.test(o.text || '') || !needTool(o.text || '') || this.didApp === o.text) && !T.later.length && !(window.__solve && window.__solve.on)) { stopAsk = true; Log.add('同步', '這段講完直接接著教（不先問大腦）'); } else addUser([{ type: 'text', text: SYNC_AFTER }]); }
       else { T.fdOn = false; T.fdSync = false; Log.add('同步', '分鏡沒接上，老師照舊自己講'); } }
     let extra = op ? [{ role: 'system', content: contSys(op) }] : []; if (fdSys) extra.push(fdSys);
     for (let step = 0; step < 6 && !stopAsk; step++) { if (T.cut) return;

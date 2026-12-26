@@ -182,7 +182,7 @@ void main(){
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1226.1254）
+/* Note Things Beta：三段式語音轉接層（build 1226.1402）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -399,7 +399,9 @@ const FIRSTDRAW = () => LS.get('beta_firstdraw', '1') !== '0';
    還要先等大腦（Sonnet）想好再呼叫 show，分鏡老師（另一個 Sonnet）才開始寫 → 兩個 Sonnet 串在一起。
    開啟後這兩種回合也直接交給分鏡老師，大腦在這段講稿寫完後照常接手（決定下一段、何時停下來問）。 */
 try { const f = new URLSearchParams(location.search).get('fast'); if (f === '1' || f === '0') localStorage.setItem('mixa_fast', f); } catch (e) {}
-const FAST = () => LS.get('mixa_fast', '0') === '1';
+/* 12/26 Richard「再降低 Sonnet 的成本」→ 預設改成開：每段講完、接著教下一段，以前都先多問一次 Sonnet「下一段教什麼」，它要重讀整堂對話（9 分鐘的課約 NT$1）。
+   分鏡老師自己就看得到大綱和對話，直接往下教。mixa_fast=0 照舊 */
+const FAST = () => LS.get('mixa_fast', '1') === '1';
 /* 12/22 Richard「先把已經知道的修掉」（提速、省 Sonnet）：學生說「好／繼續」、或很短地回答老師剛問的問題（「東海」「第一條」），
    也直接交給分鏡老師，不再先讓大腦想一輪。自動接著教（學生沒開口）照舊，仍由 mixa_fast=1 才開。mixa_fast=0 或 mixa_short=0 關。 */
 const FASTOK = () => LS.get('mixa_fast', '1') !== '0';
@@ -1656,7 +1658,7 @@ class TriLive extends EventTarget {
     else T.lat.opDone = now();
     T.narOpen = true; this.narFlush(T);
     if (T.fdNar) { const nt = await T.fdNar; T.fdNar = null; if (T.cut) return;
-      if (nt) { addAssistant([{ type: 'text', text: (op || '') + nt }]); op = ''; T.fdAdded = T.taught = true; if (asked()) { stopAsk = true; Log.add('同步', '這段已經問了學生，等他回答（不再多叫一次大腦）'); } else addUser([{ type: 'text', text: SYNC_AFTER }]); }
+      if (nt) { addAssistant([{ type: 'text', text: (op || '') + nt }]); op = ''; T.fdAdded = T.taught = true; if (asked()) { stopAsk = true; Log.add('同步', '這段已經問了學生，等他回答（不再多叫一次大腦）'); } else if (MSYNC() && FAST() && (CONT_RE.test(o.text || '') || !needTool(o.text || '') || this.didApp === o.text) && !T.later.length && !(window.__solve && window.__solve.on)) { stopAsk = true; Log.add('同步', '這段講完直接接著教（不先問大腦）'); } else addUser([{ type: 'text', text: SYNC_AFTER }]); }
       else { T.fdOn = false; T.fdSync = false; Log.add('同步', '分鏡沒接上，老師照舊自己講'); } }
     let extra = op ? [{ role: 'system', content: contSys(op) }] : []; if (fdSys) extra.push(fdSys);
     for (let step = 0; step < 6 && !stopAsk; step++) { if (T.cut) return;
@@ -2034,7 +2036,7 @@ setTimeout(() => UI.mount(), 1500); setTimeout(() => UI.tick(), 4000);
     d.querySelectorAll('input[type=radio]').forEach(r=>{r.onchange=()=>{if(!r.checked)return;try{localStorage.setItem(K,r.value);}catch(e){}sync();};});
     d.querySelector('input[type=checkbox]').onchange=e=>{try{localStorage.setItem('mixa_fast',e.target.checked?'1':'0');}catch(_){}sync();};
     return d;};
-  const fastOn=()=>{try{return localStorage.getItem('mixa_fast')==='1';}catch(e){return false;}};
+  const fastOn=()=>{try{return localStorage.getItem('mixa_fast')!=='0';}catch(e){return false;}};
   const sync=()=>document.querySelectorAll('.mxTeachBlk input').forEach(r=>{r.checked=r.type==='checkbox'?fastOn():r.value===get();});
   const inject=()=>{if(!document.body)return;if(!css.parentNode)document.head.appendChild(css);
     ['settings','shSet'].forEach(id=>{const host=document.getElementById(id);if(!host||host.querySelector('.mxTeachBlk'))return;
@@ -3937,7 +3939,7 @@ const KBDATA=[];
 </script>
 <script charset="utf-8" src="mixa/v/learn6.872a7b81b1.js"></script>
 <script charset="utf-8" src="mixa/v/learn7.e5221c8852.js"></script>
-<script charset="utf-8" src="mixa/v/learn8.f3b8c625e0.js"></script>
+<script charset="utf-8" src="mixa/v/learn8.78170defc0.js"></script>
 <script id="quietJs">
 /* ===== quiet mode (安靜模式) =====
    圖書館／人多的地方用：不開麥克風。老師照樣用 Live 語音講（戴耳機聽）、畫板照樣畫；
