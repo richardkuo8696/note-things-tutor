@@ -304,6 +304,12 @@ final class SmokeTests: XCTestCase {
         XCTAssertEqual(g["sel"] as? String, "", "按住變成選字")
         XCTAssertEqual(g["gum"] as? Int, 1, "上課中又重新要了麥克風")
         shot("voice-held")
+        // 停久了只剩小顆「繼續」：點一下要接著講，補的那下 click 不可以又停住
+        let i = try more(n, js: T + "for (let i = 0; i < 80 && !T.document.documentElement.classList.contains('lnS'); i++) await new Promise(r => setTimeout(r, 250)); await new Promise(r => setTimeout(r, 1500)); const h = T.document.elementFromPoint(\(x), \(y - top)); return JSON.stringify({ small: !!(h && h.closest('#lnGoB')) });")
+        XCTAssertEqual(i["small"] as? Bool, true, "停久了沒有剩下小顆繼續")
+        play([[[0, x, y], [0.08, x, y]]])
+        let j = try more(n, js: state)
+        XCTAssertEqual(j["held"] as? Bool, false, "點小顆繼續沒有接著講")
         _ = try more(n, js: "localStorage.removeItem('nt_srv_sess'); return '{}';")
     }
 }
