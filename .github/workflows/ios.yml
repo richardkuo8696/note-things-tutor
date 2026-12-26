@@ -46,7 +46,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { device: "iPad Pro 11", only: "" }   # 全部測；其他只測 Pencil 與版面
+          - { device: "iPad Pro 11", only: "test1Learn test2Notes test3Portrait test4Pencil test5Split test6NotesPortrait test7Update test8Touch" }   # 全部測；其他只測 Pencil 與版面
+          - { device: "iPad Pro 11", only: "test3Portrait test9Voice" }   # 語音手勢要有聲音裝置，自己一台
           - { device: "iPad mini", only: "test4Pencil test5Split test6NotesPortrait" }
           - { device: "iPad (A", only: "test4Pencil test5Split test6NotesPortrait test8Touch" }   # 一般款；iPad Air 11 吋的畫面大小和它相同
           - { device: "iPad Pro 13", only: "test4Pencil test5Split test6NotesPortrait" }
@@ -54,7 +55,7 @@ jobs:
       - uses: actions/checkout@v4
       - *project
       - name: Update packages for test7Update
-        if: matrix.only == ''
+        if: contains(matrix.only, 'test7Update')
         run: |
           for k in good:4000000001 bad:4000000002 torn:4000000003; do
             d=/tmp/nt-upd/${k%%:*}; mkdir -p "$d"; cp -r ios/Web "$d/src"; echo "{\"t\": ${k##*:}}" > "$d/src/webver.json"
@@ -62,6 +63,14 @@ jobs:
           python3 -c "open('/tmp/nt-upd/bad/src/app.html','w').write('<title>bad</title>' + ' ' * 30000)"
           for k in good bad torn; do python3 ios/pack.py /tmp/nt-upd/$k /tmp/nt-upd/$k/src; done
           echo x >> /tmp/nt-upd/torn/web.pack
+      - name: Virtual sound device
+        if: contains(matrix.only, 'test9Voice')   # 雲端 Mac 只有不出聲的空裝置，網頁的聲音可能開不起來
+        run: |
+          echo "裝之前："; system_profiler SPAudioDataType
+          brew install --cask blackhole-2ch || true; brew install switchaudio-osx || true
+          sudo killall coreaudiod || true; sleep 3
+          for t in output system input; do SwitchAudioSource -t $t -s "BlackHole 2ch" || true; done
+          echo "裝之後："; system_profiler SPAudioDataType
       - name: Boot simulator
         env: { DEVICE: "${{ matrix.device }}" }
         run: |
