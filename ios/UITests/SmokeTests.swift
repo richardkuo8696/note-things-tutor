@@ -254,8 +254,13 @@ final class SmokeTests: XCTestCase {
         let a = try run(n, .portrait, js: """
         window.__v5Bridge(window).go('tutor');   // 上一個測試可能停在檔案頁
         localStorage.setItem('nt_srv_sess', JSON.stringify({ token: 'x', exp: Date.now() + 9e9 })); localStorage.setItem('mic_sv', '0');
-        const F = document.getElementById('fT'), old = F.contentWindow.document; F.contentWindow.location.reload();
-        await new Promise(r => { const k = setInterval(() => { const W = F.contentWindow; if (W.document === old || !W.document.head) return; clearInterval(k); W.eval(\(quoted)); r(); }, 5); });
+        localStorage.setItem('nt_srv', 'https://qwen-relay-test.richardkuo8696.workers.dev');   // 不存在的位址：假登入碼不可以送到真的伺服器，不然會跳出登入畫面
+        const F = document.getElementById('fT'); let late = true;
+        for (let n = 0; late && n < 8; n++) {   // 假後端要比網頁自己的程式早裝好；晚了就重新載入
+          const old = F.contentWindow.document; F.contentWindow.location.reload();
+          await new Promise(r => { const k = setInterval(() => { const W = F.contentWindow; if (W.document === old || !W.document.head) return; clearInterval(k); late = !!W.__ntSrv; if (!late) W.eval(\(quoted)); r(); }, 5); });
+        }
+        if (late) return JSON.stringify({ stuck: '假後端一直裝得太晚' });
         \(T)
         const mic = () => { const b = T.document.getElementById('vbtn'), r = b && b.getBoundingClientRect(), h = r && T.document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!(T.__ntVoice && h && b.contains(h) && b.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !T.document.documentElement.classList.contains('ntBoot')) };
         const t0 = performance.now(); while (!mic() && performance.now() - t0 < 200000) await new Promise(r => setTimeout(r, 500));   // 雲端機器剛開機時很慢，等語音鍵真的看得到
@@ -266,6 +271,7 @@ final class SmokeTests: XCTestCase {
         const r = T.document.getElementById('vbtn').getBoundingClientRect(); return JSON.stringify({ x: r.x + r.width / 2, y: r.y + r.height / 2, top, ready });
         """, wait: 330)
         XCTAssertNil(a["stuck"], "語音鍵一直沒出來")
+        if a["stuck"] != nil { return }
         let top = try XCTUnwrap(a["top"] as? Double)   // 網頁從狀態列下面開始，觸控用的是整個螢幕的座標
         let x = try XCTUnwrap(a["x"] as? Double), y = try XCTUnwrap(a["y"] as? Double) + top
         func swipe(_ dx: Double) -> [[Double]] { (0...10).map { [Double($0) * 0.025, x + dx * Double($0) / 10, y] } }
@@ -310,6 +316,6 @@ final class SmokeTests: XCTestCase {
         play([[[0, x, y], [0.08, x, y]]])
         let j = try more(n, js: state)
         XCTAssertEqual(j["held"] as? Bool, false, "點小顆繼續沒有接著講")
-        _ = try more(n, js: "localStorage.removeItem('nt_srv_sess'); return '{}';")
+        _ = try more(n, js: "['nt_srv_sess', 'nt_srv'].forEach(k => localStorage.removeItem(k)); return '{}';")
     }
 }
