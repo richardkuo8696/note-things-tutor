@@ -57,7 +57,9 @@ for p in sorted(F):
 os.makedirs(A + '/pk', exist_ok=True)
 name = {}
 for n, b in pieces.items():
-    x = lzma.compress(b, format=lzma.FORMAT_XZ, check=lzma.CHECK_CRC32, preset=9)
+    # 字典只開到片段大小、最多 4 MB：解壓時 App 會照這個大小配記憶體（預設的 64 MB 會把平板記憶體吃光）
+    size = min(4 << 20, max(4096, 1 << (len(b) - 1).bit_length()))
+    x = lzma.compress(b, format=lzma.FORMAT_XZ, check=lzma.CHECK_CRC32, filters=[{'id': lzma.FILTER_LZMA2, 'preset': 9, 'dict_size': size}])
     small = len(x) < 0.97 * len(zlib.compress(b, 9))
     name[n] = n + ('.x' if small else '.r')
     open(f'{A}/pk/{name[n]}', 'wb').write(x if small else b)
