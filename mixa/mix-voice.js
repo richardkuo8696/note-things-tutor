@@ -264,7 +264,8 @@ const SBV=(()=>{
       '• fill_blank：填空題 {"kind":"fill_blank","text":"She ___ to school every day.","choices":["go","goes"],"answer":"goes"}（講答案那格再加 "reveal":true）。\n'],
     bio2:[/血型|ABO|有絲分裂|減數分裂|電解|潮汐|漲潮|退潮|氣候圖|雨溫圖|資產負債|OSI|七層|大\s?O|時間複雜度|\bSQL\b|\bJOIN\b|黑洞|和弦/i,
       '• 其他專用圖：punnett 也會算 ABO 血型 {"kind":"punnett","p1":"AO","p2":"BO"}；只寫種類就好的有 mitosis 有絲分裂、tide 潮汐、osi 網路七層、big_o 時間複雜度、black_hole 黑洞；electrolysis 電解 {"kind":"electrolysis","solution":"CuSO4","anode":"O2","cathode":"Cu"}；chord 和弦 {"kind":"chord","name":"C"}；climograph 氣候圖 {"kind":"climograph","title":"臺北","temp":[12 個月均溫],"rain":[12 個月雨量]}；balance_sheet 資產負債表 {"kind":"balance_sheet","assets":{"現金":50},"liabilities":{"借款":20},"equity":{"股本":30}}；join 資料表合併 {"kind":"join","left":{"name":"學生","head":["id","姓名"],"rows":[[1,"小明"]]},"right":{"name":"成績","head":["id","分數"],"rows":[[1,90]]}}。\n']};
-  function genx(txt){if(LSG('mixa_genx')==='0')return '';const t=String(txt||''),on=new Set();Object.entries(GX).forEach(([k,v])=>{if(v[0].test(t)){on.add(k);v.slice(1).forEach(x=>{if(x[0]==='@')on.add(x.slice(1));});}});
+  const gxKeys=txt=>{const t=String(txt||''),on=new Set();if(LSG('mixa_genx')!=='0')Object.entries(GX).forEach(([k,v])=>{if(v[0].test(t)){on.add(k);v.slice(1).forEach(x=>{if(x[0]==='@')on.add(x.slice(1));});}});return on;};
+  function genx(txt,keys){const on=keys||gxKeys(txt);
     if(!on.size)return '';let out='\n\n這一科還可以用這些專用的圖（答案、比例、曲線都由引擎算，你只給題目的數字或式子；畫面上的數值以引擎算的為準）：\n';on.forEach(k=>{GX[k].slice(1).forEach(x=>{if(x[0]!=='@')out+=x;});});return out;}
   function gxTxt(req){let t=String(req||'');try{t+=' '+(V15.subj||'')+' '+(V15.packs||[]).join(' ');}catch(e){}try{t+=' '+H.slice(-4).map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ').slice(-600);}catch(e){}return t;}
   const SCN='\nscene 的物件：icon 或 label 直接寫中文名字就好，約 370 種常見的東西（動物、食物、交通工具、文具、實驗器材、人物、建築…）引擎有彩色插圖，不用自己畫 svg。';
@@ -294,6 +295,12 @@ const SBV=(()=>{
      這幾類改回 5.6，系統提示最後加官方的少思考寫法。放在快取點後面，兩種題目共用同一份 5.6 快取。實測裡 5.6 有時沒答完就反問 → 加「先答完再反問」。
      localStorage mixa_quick=55 退回 5.5 不思考。 */
   const QUICK='\n\n【先答完再反問】學生問的是一個具體問題時，這一段要把那個問題完整答完（原因、過程、最後的答案或結論都講到），才可以反問；不可以講到一半就用反問代替還沒講的部分。例外：該先給學習路線讓他選，或他說要自己試。\n\nUse absolutely minimal thinking, however long or hard the request is. Go on instinct and reply immediately. Even one line of thinking is a noticeable delay. The one exception is arithmetic that takes several steps: always work that out in your thinking, using only numbers. Your reply should still be complete.';
+  /* 「少想一點」以前放在系統說明最後，短句有、要想的內容沒有：一有一無，後面的對話就整份重存（12/26 實測）。
+     現在 5.6 固定帶著，前面永遠一樣；要先想的那幾次在最後補一句「這次例外」。
+     只放在最後（mixa_qend=1）會更聽話：想的量剩四分之一、快約 2.5 秒，但實測有一張圖標錯位置，所以預設不用 */
+  const QEON=()=>LSG('mixa_qend')==='1',SLOW='【這次例外】上面「Use absolutely minimal thinking」那一段這次不適用：可以照內容需要先想清楚再寫。';
+  const sysEnd=(msgs,t)=>t?msgs.concat([{role:'system',content:t.trim()}]):msgs,QEND=QUICK.trim();
+  const qSys=m=>m===S56&&!QEON()?[{type:'text',text:QUICK}]:[],qMsg=(q1,m)=>m!==S56?'':QEON()?(q1?QUICK:''):(q1?'':SLOW);
   const HUM_RE=/國文|國語|中文|英文|英語|日文|韓文|外語|文學|作文|歷史|地理|公民|社會|哲學|倫理|法律|音樂|美術|素描|繪畫|藝術|心理|政治|語言/;
   const CALC_RE=/計算|算出|算一下|算算|怎麼算|算式|推導|證明|求出|求解|解題|解這題|方程|化簡|積分|微分|導數|極限|矩陣|行列式|特徵值|機率|配平|卡諾|真值表|[∫∑√=]|\\frac|\d\s*[+\-*\/×÷^]\s*\d/;
   const HCALC_RE=/計算|推導|證明|方程|積分|微分|化簡|[∫∑√=]/;
@@ -318,14 +325,27 @@ const SBV=(()=>{
   const Q55=()=>LSG('mixa_quick')==='55';let warmM=S56;
   let warmT=-1e9;const sbFixed=()=>AP+FIRST+(SYNC()?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE);
   window.__mixCacheWarm=why=>{if(LSG('mixa_warm')==='0'||T()-warmT<240000)return;warmT=T();const M={};
-    Claude.call({system:sbSys(sbFixed(),'',matSys('')),messages:[{role:'user',content:'warmup'}],m:warmM,effort:'low',max_tokens:0,timeout:20000,task:'sbwarm',meta:M})
+    Claude.call({system:sbSys(sbFixed(),varyOf([],'',1),matSys('')),messages:[{role:'user',content:'warmup'}],m:warmM,effort:'low',max_tokens:0,timeout:20000,task:'sbwarm',meta:M})
       .then(()=>log('MIX A','預熱分鏡快取（'+(why||'')+'）'+((T()-M.t0)/1000).toFixed(1)+' 秒')).catch(e=>{warmT=-1e9;log('MIX A','預熱失敗：'+String(e&&e.message||e).slice(0,30));});};
   setInterval(()=>{try{const L=window.__triLive;if(L&&L.readyState===1&&T()-warmT>270000)window.__mixCacheWarm('上課中續命');}catch(e){}},30000);
   /* 12/20 省費用（Richard 同意「不影響品質的先做」）：依科目變動的那塊（元件說明＋科目提示）也加快取點，同一科連著畫時整段系統提示詞都讀快取 */
   /* 學習檔案和「以後都這樣教我」（12/22 夜）：以前只給大腦看，可是上課的講解現在都是分鏡老師寫的，它從來沒收到 → 記住了也沒照做。
      內容一堂課只拍一次快照（learner.js block），單獨一段快取，之後每次只算讀快取的錢。mixa_sblp=0 關 */
   const lpTxt=()=>{if(LSG('mixa_sblp')==='0'||!SYNC())return '';try{const t=String(window.__mixLearner?window.__mixLearner.block():'').trim();return t?t+'\n（以上只影響講什麼、怎麼講；輸出格式照前面的規定，他這次說的話和檔案不一樣時照他這次說的。）':'';}catch(e){return '';}};
-  const sbSys=(fixed,vary,mat)=>[{type:'text',text:fixed,cache_control:{type:'ephemeral'}}].concat((lp=>lp?[{type:'text',text:lp,cache_control:{type:'ephemeral'}}]:[])(lpTxt())).concat(mat?[{type:'text',text:mat,cache_control:{type:'ephemeral'}}]:[]).concat(vary?[{type:'text',text:vary,cache_control:{type:'ephemeral'}}]:[]);
+  /* 整堂課只往後加、前面一個字都不動（12/26 實測快取，Richard 要快取盡量全中）。
+     根因：依題目挑的圖說明每句話重挑一次、學習檔案排在它前面，任何一個變了，那一塊和後面全部重存（寫入比讀取貴 25 倍）。
+     現在：第一次講課用到的說明固定在系統區（SG.L）；之後才用到的說明、更新的學習檔案、講完的對話，依發生順序接在 SQ 最後，每句話只多存新的那一點。
+     說明的內容和以前一字不差，只是位置不同。真的換科目或太長才重來。mixa_sg=0 關 */
+  const SG={L:[],k:new Set(),lp:'',sj:'',go:false},SQ=[],SGON=()=>LSG('mixa_sg')!=='0';
+  const sjNear=(a,b)=>{for(let i=0;i+1<a.length;i++)if(b.includes(a.substr(i,2)))return true;return a===b;};
+  const sqDrop=f=>{const L=SQ.filter(x=>!f(x));SQ.length=0;SQ.push(...L);};
+  function varyOf(kids,q,warm){if(!SGON())return warm?'':kinSec(kids)+genx(gxTxt(q));const sj=String(subjNow()||''),lp=lpTxt();
+    if((SG.sj&&sj&&!sjNear(SG.sj,sj))||SG.L.concat(SQ.filter(x=>x.k).map(x=>x.t)).reduce((n,x)=>n+x.length,0)>24000||(SG.lp&&!lp)){SG.L=[];SG.k.clear();SG.lp='';SG.go=false;sqDrop(x=>x.k);}if(sj)SG.sj=sj;
+    const add=t=>{if(SG.go)SQ.push({k:1,t:'【系統說明的補充，不是學生說的】'+t.trim()});else SG.L.push(t);};
+    if(lp!==SG.lp){add((SG.lp?'\n\n（學習檔案更新了，以下面這份為準）':'')+lp);SG.lp=lp;}
+    const nk=(kids||[]).filter(x=>!SG.k.has('p:'+x)),had=[...SG.k].some(x=>x[0]==='p'),ng=new Set([...gxKeys(gxTxt(q))].filter(x=>!SG.k.has('g:'+x))),t=kinSec(nk,had)+genx('',ng);
+    nk.forEach(x=>SG.k.add('p:'+x));ng.forEach(x=>SG.k.add('g:'+x));if(t)add(t);if(!warm)SG.go=true;return SG.L.slice();}
+  const sbSys=(fixed,vary,mat)=>Array.isArray(vary)?[{type:'text',text:fixed,cache_control:{type:'ephemeral'}}].concat(vary.map((x,i)=>Object.assign({type:'text',text:x},i===vary.length-1?{cache_control:{type:'ephemeral'}}:{}))).concat(mat?[{type:'text',text:mat,cache_control:{type:'ephemeral'}}]:[]):[{type:'text',text:fixed,cache_control:{type:'ephemeral'}}].concat((lp=>lp?[{type:'text',text:lp,cache_control:{type:'ephemeral'}}]:[])(lpTxt())).concat(mat?[{type:'text',text:mat,cache_control:{type:'ephemeral'}}]:[]).concat(vary?[{type:'text',text:vary,cache_control:{type:'ephemeral'}}]:[]);
   const FIRST='\n\n【學生說了算】學生明確要求怎麼教（快一點、慢一點、跳過、下一題、不要問、直接給答案、換個方法、少講一點…），一律馬上照做，不用商量、不用勸；下面的格數、每段問一題、大綱順序、講義順序都只是他沒提時的預設。你覺得他的要求跟教材或常理不合（例如期末範圍從第七章開始，他卻說從第一章），先用一句話說明並問他要哪一個，不可以自己改掉他的要求。他要快或慢時，在 JSON 最外層加 "pace":"fast" 或 "pace":"slow"（說回正常就 "pace":"normal"），程式會記住，之後每段都照這個節奏。他提出別的、之後每一段都適用的教法要求（不要一直問問題、多舉生活例子、用英文講、不要講那麼細…），就加 "rule":"用他的話寫一句"，程式也會記住。\n\n【回答方式】這是即時回答：學生剛問，你寫好一格畫面就立刻播。第 0 格是開場：一句話點出等一下要看什麼，畫面放一張最基本、不可能錯、馬上畫得出來的「圖」（scene、card、steps、compare、bars、cells、graph… 選最貼切的，最多 3～5 個東西），不要只放文字。之後逐格展開，每格只加一點新東西，像老師邊講邊畫。整個回答 2～3 格（最多 4 格），一段只講一個重點，最後一格收尾。'+'\n\n【節奏】（12/20 晚 Richard：太快、太跳、前一張圖一下就不見、又一直重講前面）慢慢逐步推進：這一段只往前推一小步，每格講清楚、讓學生看懂再換下一格，不要一段塞完整個主題。畫面要連貫：要計算、推導或比較前面畫過的東西（例如剛列的矩陣 A、B），就留著那張圖、在它旁邊或同一塊面板上一步一步演，不要收掉它直接換成一張只寫結果的字卡；前面的圖還要當參考、但這格要畫新的大圖時，在那塊面板加 "pin":true，引擎會把它縮小放到角落留著（不需要了再 hide）。接著上一段講時，第 0 格直接從上次停下的地方往下一步，不要重述已經講過的內容；要用到前面的結果，一句話帶過就好。'+'\n\n【一格一樣新東西】（12/21 Richard：動畫很炫、很多動態，但吸收不到內容）一格只多出一樣新東西：主圖固定在畫面上，下一格在同一張圖上加一個標示、圈出來、改一個數值或往下算一步（同一個 id 再 show 一次，或用 focus、steps 的 hl 指出現在講哪裡），不要每格換一張新圖；不要同時好幾樣東西在動，畫面要安靜、讓學生的眼睛只看一個地方。不要說「我們現在在第幾節」「我們還在第一節」這類進度話，也不要重複前面講過的開場（畫板上方已有進度條），直接接著講；最後一格用「所以…」收成一句重點。教新觀念時至少給一個不同的角度幫他看懂：生活類比、物理直覺、換一種表示法（圖、式子、表格互換），或跟前面學過的東西並排對照（compare）。\n\n【mark 標註】（12/21 Richard：要老師在圖上點點、描一圈示範前序走訪，以前畫不出來）在任何圖上加標註，位置由引擎算，不要自己寫座標。在一格裡加 "mark":[{"on":"面板id","type":…}]，用圖上的字指東西（at:"50"）。dot 點點（side:left/right/below/above）、ring 圈起來、num 標號（text）、arrow 從 at 指到 to（可加 text）、path 依序穿過 at 列出的幾個東西、trace 拿筆沿整張圖的外圍描一圈：from 是起點、side 是起點在哪一側；ticks:"left|below|right" 會在每個節點那一側點小點，筆經過時依序點亮；seq:"前序" 把順序串起來。二元樹 left＝前序、below＝中序、right＝後序。"unmark":["面板id"] 收掉標註。mark 像雷射筆：畫過幾秒就自己淡掉、不帶到下一格（真的要留到下一格才加 keep:true）。少用：只在凸顯這段的重點、跟學生說明某個東西的那一刻才用，不要每格都畫，畫面要乾淨。學生要你在圖上指出來、點、圈、描、走一遍時，用 mark 加在原本的圖上，不要重畫一張新圖；不要用 note、label 或文字寫「●」之類的符號來代替點、圈、描邊，那些動作一律用 mark。換角度教時（例如畫圈法、描邊、依序點亮）也優先用 mark 做在同一張圖上。';void FIRST0;
   const VOICE='\n\n【這次的情況】有一位語音老師正在用說的講解，你的分鏡是配合老師講解的畫面：畫面上不顯示旁白字幕，say 只用來決定每格停多久，寫成老師這格大約會講的一兩句話就好。依照「要畫的內容」畫，沿用畫面上已有的例子和名稱。';
   /* 語音同步（Richard 12/19 要：語音講什麼、畫面就顯示什麼）：一個作者＋一個時鐘。
@@ -529,9 +549,10 @@ const SBV=(()=>{
   const hash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return 'k'+(h>>>0).toString(36);};
   /* 依科目＋這次要畫的內容挑相關的 Kinema 學科包（只挑專業學科；學畫畫、語文、歷史等交給分鏡引擎自己的面板） */
   function kinPacks(req){const K=window.Kinema;if(!K||!K.pickPacks||LSG('mixa_kin')==='0')return [];let ids=[];try{ids=K.pickPacks((V15.subj||'')+' '+(req||''),{prefer:(V15.packs||[]).filter(x=>TECH.has(x))});}catch(e){ids=[];}return ids.filter(x=>TECH.has(x)&&K.packs[x]).slice(0,3);}
-  function kinSec(ids){if(!ids.length)return '';const K=window.Kinema;
+  function kinSec(ids,more){if(!ids.length)return '';const K=window.Kinema;
     const L=ids.map(id=>{const pk=K.packs[id]||{};const acts=Object.keys(K.actors).filter(a=>K.actors[a].subject===id&&!K.actors[a].internal);
       return '【'+(pk.name||id)+'】pack:"'+id+'"：'+acts.map(a=>a+'（'+String(K.actors[a].doc||'').split(/[。；;：:]/)[0].slice(0,36)+'）').join('、');});
+    if(more)return '\n\n14. kin 還可以用這些元件（寫法和前面一樣）：\n'+L.join('\n');
     return '\n\n14. kin：專業學科元件（Kinema 元件庫：畫得精準、自己排版、會一步一步動）。這次可以用的元件：\n'+L.join('\n')+
       '\n   寫法：{"kind":"kin","pack":"上面的 pack 名","want":"要畫什麼：用哪個元件、元件的數值與名稱、怎麼接、依序發生的步驟（60–150 字，不寫位置）","cap":"小標題"}'+
       '\n   - 畫面主體剛好是上面某個元件（電路圖、運算放大器、波形、受力、透鏡、邏輯閘…）就用 kin，不要自己用 circuit、geo、svg 拼（學生要的動作：點、圈、描、走訪順序，用 mark 加在元件上）；上面沒有對應元件的（人物、日常情境、抽象概念、作畫步驟）用前面的面板。'+
@@ -909,7 +930,7 @@ const SBV=(()=>{
   async function redo(k,list,my,a){const t=T(),f=a.frames[k];log('MIX A','第 '+(k+1)+' 格有重疊，背景重寫');
     try{const prev=a.frames.slice(0,k).map(x=>x.final||x.raw);
       /* 12/20 省費用：背景重寫沿用分鏡同一套系統提示詞（前面整段讀快取），只在最後說明這次只重寫一格 */
-      const r=await Claude.call({system:sbSys(sbFixed(),kinSec(a.kids)+genx(gxTxt(A.q))+'\n\n【這次的工作】不是新的分鏡：只照使用者訊息重寫指定的那一格，輸出格式照使用者訊息的規定。'),messages:[{role:'user',content:RP.replace('{OV}',list.join('\n'))+'\n\n要畫的內容：'+a.q+'\n\n前面幾格：\n'+JSON.stringify(prev)+'\n\n這一格（第 '+k+' 格）：\n'+JSON.stringify(f.final||f.raw)}],m:'claude-sonnet-5-6',effort:'low',max_tokens:2500,timeout:40000,task:'sbredo'});
+      const r=await Claude.call({system:sbSys(sbFixed(),varyOf(a.kids,A.q)).concat(qSys(S56)),messages:sysEnd([{role:'user',content:sqMsg(SQ,RP.replace('{OV}',list.join('\n'))+'\n\n要畫的內容：'+a.q+'\n\n前面幾格：\n'+JSON.stringify(prev)+'\n\n這一格（第 '+k+' 格）：\n'+JSON.stringify(f.final||f.raw))}],(QEON()?'':SLOW+'\n')+'【這次的工作】不是新的分鏡：只照使用者訊息重寫指定的那一格，輸出格式照使用者訊息的規定。'),m:'claude-sonnet-5-6',effort:'low',max_tokens:2500,timeout:40000,task:'sbredo'});
       if(!alive(a)||a.my!==my)return;let o=null;try{o=parseAll(String(r&&r.text||''));}catch(e){}
       const nf=o&&okFrame(o.frame)?tag(o.frame,a):null;if(nf&&a.h)nf.say=(f.final||f.raw).say;   /* 語音同步時旁白已經在念了，重寫只換畫面 */
       if(!nf||(a.fi??0)>=k){log('MIX A','第 '+(k+1)+' 格重寫'+(nf?'來不及（已經播到）':'失敗'));return;}
@@ -984,23 +1005,36 @@ const SBV=(()=>{
   const FRTXT='\n\n【學生要從頭學】他說要從頭（從零、打地基）開始。以前教過的、以前的大綱、學習檔案裡寫他會的、最近對話裡老師講過的，這次都當成他還沒學過：不要說「上次學過」「剛剛講過」，也不要接著舊的進度。從這個主題最前面、不用先懂別的就聽得懂的那一步開始；名詞、符號、圖上的線第一次出現時，都先說它是什麼、為什麼需要它。';
   const FRPLAN='這次不用請他選路線：在 JSON 最外層寫 "plans"（只有一條 {"name":"路線名稱","secs":["第 1 節標題",…]}，4～8 節，第 1 節是最基礎的，每一節只用前面教過的東西）加 "pick":1，這段就直接教第 1 節的第一小步。';
   function frTxt(fr,go,ol){if(!fr)return ol();olSync();if(OL.plans||(go!=null&&OL.secs))return FRTXT+ol();if(!OLON())return FRTXT;OL.secs=null;OL.name='';OL.cur=0;OL.skip=false;return FRTXT+FRPLAN;}
+  /* 這堂課的對話（12/26 降成本）。根因：每一句都把最近 2,000 字對話當新內容整份重送，同樣的旁白還另外再送一次，都不能用快取。
+     現在：講完的段落接在 SQ 最後、放在快取裡；只有最近一段（可能剛被打斷）和這次的要求算新內容。太長就只留最後六段。mixa_hist=0 關 */
+  const HS=[];let HS0=0;const HSON=()=>LSG('mixa_hist')!=='0'&&SYNC()&&!VAR();
+  function arHist(a,prev){sqDrop(x=>x.i!=null&&x.i<HS0);if(a.fr||!HSON())return SQ.filter(x=>x.k);
+    const e=prev?HS.indexOf(prev):-1,m=HS.indexOf(a),end=e>=0?e:m>=0?m:HS.length;
+    for(let i=HS0;i<end;i++){const x=HS[i];if(!x.said.length||x._in)continue;x._in=1;
+      SQ.push({i,t:'【先前的對話】\n學生：'+(stuOf(x.q)||'（沒說話，接著聽）').slice(0,200)+'\n老師：'+(x.cutK!=null?x.said.slice(0,x.cutK+1):x.said).join('').slice(0,600)+(x.cutK==null&&x.askSaid?' '+x.askSaid:'')});}
+    const L=SQ.filter(x=>x.i!=null);if(L.reduce((n,x)=>n+x.t.length,0)>7000){const c=L[Math.max(0,L.length-6)].i;sqDrop(x=>x.i!=null&&x.i<c);}
+    return SQ;}
+  /* 已經在快取裡的不用再送：只留上一段（他問的、老師講的）到現在 */
+  const hTail=t=>{t=String(t);const i=t.lastIndexOf('\n老師：'),j=i<0?-1:t.lastIndexOf('學生：',i);return t.slice(Math.max(j<0?0:j,t.length-1500));};
+  const sqMsg=(L,c)=>L.length?L.map((x,i)=>Object.assign({type:'text',text:x.t+'\n'},i===L.length-1?{cache_control:{type:'ephemeral'}}:{})).concat(Array.isArray(c)?c:[{type:'text',text:c}]):c;
+  const arMsg=(c,a,prev)=>sqMsg(arHist(a,prev),c);
   function prep(job,a,prevA,hctx){
-      const fr=frOf(stuOf(job.req));
+      const fr=frOf(stuOf(job.req));a.fr=!!fr;const hst=!!hctx&&HSON(),hln=hst&&arHist(a,prevA).some(x=>x.i!=null);
       const HH=(DRY&&prevA&&prevA.frames.length?H.concat([{q:prevA.q,sj:sjOf(prevA),says:prevA.frames.map(x=>(x.final||x.raw).say),a:prevA}]).slice(-3):H).filter(h=>!fr&&(h.sj===subjNow()||!h.sj)).map(h=>h.a&&h.a.cutK!=null?{q:h.q,a:h.a,says:h.says.slice(0,h.a.cutK+1)}:h).filter(h=>h.says.length);
-      const ctx=HH.length?'\n\n畫面上剛才已經畫過（這次是接著講或換題；不要重畫一樣的，直接畫新的內容）：\n'+HH.map(h=>'畫過：'+((h.a&&h.a.title)||stuOf(h.q)||h.q.slice(0,120))+'\n旁白：'+h.says.join(' / ').slice(0,300)).join('\n'):'';
+      const ctx=HH.length?'\n\n畫面上剛才已經畫過（這次是接著講或換題；不要重畫一樣的，直接畫新的內容）：\n'+HH.map(h=>'畫過：'+((h.a&&h.a.title)||stuOf(h.q)||h.q.slice(0,120))+(hst&&!fr?'':'\n旁白：'+h.says.join(' / ').slice(0,300))).join('\n'):'';
       const kp=!fr&&prevA&&prevA.frames.length&&sjOf(prevA)===subjNow()?endPanels(prevA.cutK==null?prevA:Object.assign({},prevA,{frames:prevA.frames.slice(0,prevA.cutK+1)})):{};a.keepFrom=kp;const kIds=Object.keys(kp).slice(0,4);
       const kTxt=kIds.length?'\n\n上一段最後還在畫面上的面板（換到這段時會收掉）：'+kIds.map(id=>{const p=kp[id];return id+'（'+(p.kind||'')+(p.cap?'「'+p.cap+'」':'')+'：'+JSON.stringify(p).replace(/"(kind|cap|id|pin)":"?[^,"]*"?,?/g,'').slice(0,70)+'）';}).join('；')+'\n這段還要邊看它邊講（例如剛列的矩陣、電路、題目），就在第 0 格加 "keep":["那塊的 id"]：引擎會把它縮小放在角落留著，不用重畫（這段裡它的 id 是 k_原id，不需要時 hide）。要接著在那張圖上演算或修改，就在這段重新 show 一樣的內容繼續畫，不要換成一張只寫結果的字卡。':'';
       const stu=stuOf(job.req),pin0=(matBack(),MAT.pin);matLeave(stu);if(MATON())matPick(stu,a,prevA);else MAT.pin=-1;if(!DRY){qAsk=!!stu&&ORIG_RE.test(stu);qSet(qAsk);}a.matKeep=ORIG_RE.test(stu)||/第.{1,3}題/.test(stu);if(MAT.on&&!a.matMoved&&prevA&&prevA.matNext===MAT.cur&&MAT.cur<MAT.items.length)qPin(MAT.cur,'下一題');
       if(!DRY&&window.__solve&&window.__solve.on&&LSG('mixa_solve')!=='0'&&svEnd(stu)){tlog('解題','他說「'+stu.slice(0,14)+'」，結束這題');svStop();}const pc=stu?paceOf(stu,prevA):null,go=stu&&OLON()&&!(MAT.on&&MAT.items.length)?goOf(stu,prevA):null;a.jump=go;const cv=fr?'':covTxt(),sv=svTxt(job),mt=sv?'':matTxt(job),ot=sv||(MAT.on&&MAT.items.length)?'':frTxt(fr,go,()=>olTxt(job,go)).replace(/^\n\n【開課先給路線】[\s\S]*$/,m=>MAT.items.length&&!(MAT.held>=0&&newTp(stu))?'':m),rt=(fr||sv||(OLON()&&OL.secs)||MAT.on)?'':routeTxt();
       const rx=rxOf(stu,prevA,pc,go,MAT.pin>=0&&MAT.pin!==pin0&&(a.matMoved||/題/.test(stu)&&stu.length<=16)?MAT.pin:null,a.matEnd);a.rx=rx;const prog=sv&&sv.only?sv.t:rxTxt(rx)+paceTxt(pc?pc.v:PACE.v)+upTxt()+hoTxt()+(sv?sv.t:'')+qzTxt(job)+deepTxt()+mt+ot+(rt?'\n\n這堂課的教學路線（參考，先看學生現在在哪一節，再往下一步推）：\n'+rt:'')+(cv?'\n\n這堂課已經講過（依序，最舊在前；不要重講，接著往下）：\n'+cv:'');
       if(!DRY){if(pc)paceSet(pc.v);if(go!=null&&go!==OL.cur){tlog('大綱','學生說「'+stu.slice(0,14)+'」→ '+(go>=OL.secs.length?'大綱結束，做總複習':'換到第 '+(go+1)+' 節'));OL.cur=go;olDraw();}}
-      const shw=showFor(job.req,stu);if(shw&&!DRY)SHOW.n++;const img=shw||(sv&&sv.only&&window.__solve.plan?null:V15.imgFor?V15.imgFor(job.req):null);const ld=rx||sv?'':leadOf(job,stu,img);if(img&&!DRY)IMGED=img;a.lead=ld;const user='要畫的內容（老師的要求）：\n'+a.q+ctx+prog+kTxt+(ld?'\n\n（老師剛剛已經先說了「'+ld+'」。第 0 格直接進入內容，不要再說好的、我們來推導這類開場話。）':'')+(hctx?'\n\n最近的對話（學生答對、答錯、說聽不懂都在這裡，依他的進度調整快慢）：\n'+String(hctx).slice(-2000):'')+recallTxt(stu,a)+ruleTxt()+(fr?'':cutTxt(!DRY));if(fr&&!DRY){COV.list=[];H.length=0;CUT=null;tlog('大綱','學生說要從頭學，之前教過的不算');}if(!DRY&&stu&&!pc)ruleAdd(ruleOf(stu));
+      const shw=showFor(job.req,stu);if(shw&&!DRY)SHOW.n++;const img=shw||(sv&&sv.only&&window.__solve.plan?null:V15.imgFor?V15.imgFor(job.req):null);const ld=rx||sv?'':leadOf(job,stu,img);if(img&&!DRY)IMGED=img;a.lead=ld;const user='要畫的內容（老師的要求）：\n'+a.q+ctx+prog+kTxt+(ld?'\n\n（老師剛剛已經先說了「'+ld+'」。第 0 格直接進入內容，不要再說好的、我們來推導這類開場話。）':'')+(hctx?'\n\n最近的對話（學生答對、答錯、說聽不懂都在這裡，依他的進度調整快慢）：\n'+(hln?hTail(hctx):String(hctx).slice(-2000)):'')+recallTxt(stu,a)+ruleTxt()+(fr?'':cutTxt(!DRY));if(fr&&!DRY){COV.list=[];H.length=0;HS0=HS.indexOf(a)<0?HS.length:HS.indexOf(a);CUT=null;tlog('大綱','學生說要從頭學，之前教過的不算');}if(!DRY&&stu&&!pc)ruleAdd(ruleOf(stu));
       return {user,img,stu};}
   /* 提早送（12/22 夜）：你停下來後，聽寫要再 1～2.4 秒才確認「講完了」，以前這段時間分鏡老師在空等。
      現在字停住約 0.55 秒就先把同一份請求送出去，結果先收著、畫面和聲音都不動；確認的字一樣就直接接上，你又往下講就取消。mixa_pre=0 關。 */
   let PF=null;const PFON=()=>SYNC()&&!VAR()&&LSG('mixa_pre')!=='0';
   const pfDrop=why=>{const p=PF;PF=null;if(!p)return;p.dead=true;try{p.meta.abort&&p.meta.abort();}catch(e){}if(why)tlog('提早想',why);};
-  const reqOf=(job,a,P0,m1,q1)=>({system:sbSys(sbFixed(),kinSec(a.kids)+genx(gxTxt(a.q)),matSys(P0.stu)).concat(q1&&m1===S56?[{type:'text',text:QUICK}]:[]),messages:[{role:'user',content:P0.img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:P0.img}},{type:'text',text:imgNote(P0.img)+P0.user}]:P0.user}],m:m1,effort:'low',max_tokens:6000,timeout:60000,task:'sbdraw'});
+  const reqOf=(job,a,P0,m1,q1)=>({system:sbSys(sbFixed(),varyOf(a.kids,a.q),matSys(P0.stu)).concat(qSys(m1)),messages:sysEnd([{role:'user',content:arMsg(P0.img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:P0.img}},{type:'text',text:imgNote(P0.img)+P0.user}]:P0.user,a,A)}],qMsg(q1,m1)),m:m1,effort:'low',max_tokens:6000,timeout:60000,task:'sbdraw'});
   window.__mixPre={start(req,hctx){if(!PFON()||!stuOf(req))return;pfDrop();const job={req:String(req)};let P0,a;
       const sv=Object.assign({},MAT),sv2=Object.assign({},OL),un=window.__mixResume&&window.__mixResume.peek?window.__mixResume.peek(stuOf(req)):null,ho=window.__hoDone&&window.__hoDone.told,L=window.__triLog;DRY=true;
       try{a={q:job.req,frames:[],kids:kinPacks(job.req)};P0=prep(job,a,A,hctx);}catch(e){P0=null;}finally{DRY=false;Object.assign(MAT,sv);Object.assign(OL,sv2);if(un)un();if(window.__hoDone)window.__hoDone.told=ho;void L;}
@@ -1022,14 +1056,14 @@ const SBV=(()=>{
       run1(1,o).then(r=>fin(1,r),e=>err(1,e));
       tm=setInterval(()=>{if(win||done||p2||A!==a){if(win||done||A!==a)clearInterval(tm);return;}const w=T()-t0,mute=!(M1&&M1.start);if(!(mute&&w>4500)&&w<14000)return;
         n++;m2={};tlog('分鏡',(mute?'伺服器 '+Math.round(w/1000)+' 秒沒回':'想了 '+Math.round(w/1000)+' 秒還沒開始寫')+'，另外補送一份');
-        p2=run1(2,Object.assign({},o,{meta:m2,m:S56,system:mute&&o.m===S56?o.system:o.system.filter(b=>b.text!==QUICK).concat([{type:'text',text:QUICK}])}));p2.then(r=>fin(2,r),e=>err(2,e));},250);});}
+        p2=run1(2,Object.assign({},o,{meta:m2,m:S56,system:o.m===S56?o.system:o.system.concat(qSys(S56)),messages:mute&&o.m===S56?o.messages:sysEnd(o.messages.filter(b=>b.content!==QEND&&b.content!==SLOW),qMsg(1,S56))}));p2.then(r=>fin(2,r),e=>err(2,e));},250);});}
   async function draw(job){remountIfNeeded();mount();
     if(job.auto&&SYNC()){log('MIX A','語音同步中：畫面跟著老師的話走，不另外自動補圖');return;}const id=++V15.n,my=++run;V15.busy++;try{GT.status('畫圖中…');}catch(e){}
     const prevA=A;if(prevA&&!prevA.sjF)prevA.sjF=sjOf(prevA);if(prevA&&prevA.frames.length)H.push({q:prevA.q,sj:sjOf(prevA),says:prevA.frames.map(x=>(x.final||x.raw).say),a:prevA});while(H.length>3)H.shift();
     try{const L=(window.__drawReqs=window.__drawReqs||[]);L.push({t:Date.now(),req:String(job.req||''),src:/^(學生剛才說|老師正在講解)/.test(String(job.req||''))?'自動補圖':job.fine?'精細版':'老師要求'});while(L.length>12)L.shift();}catch(e){}
     let h=null;if(SYNC())try{h=window.__mixHub.begin({req:String(job.req||'')});}catch(e){h=null;}
     if(A&&A.h){WQ.push(A);while(WQ.length>5)WQ.shift();}
-    A={q:String(job.req||''),my,frames:[],sent:0,title:'',done:false,fi:-1,t0:T(),kids:kinPacks(job.req),h,go:false,cues:[],said:[],w0:Date.now(),cueAt:[]};const a=A;try{window.__mixLesson&&window.__mixLesson.seg(a);}catch(e){}
+    A=HS[HS.length]={q:String(job.req||''),my,frames:[],sent:0,title:'',done:false,fi:-1,t0:T(),kids:kinPacks(job.req),h,go:false,cues:[],said:[],w0:Date.now(),cueAt:[]};const a=A;try{window.__mixLesson&&window.__mixLesson.seg(a);}catch(e){}
     if(h)log('MIX A','語音同步：旁白就是老師念的話，念到哪格畫面才換到哪格');
     try{await waitReady();if(A!==a)return;if(a.kids.length)log('MIX A','可用 Kinema 學科包：'+a.kids.join('、'));
       const P0=prep(job,a,prevA,h?h.ctx:'');const stu=P0.stu,img=P0.img;
@@ -1050,7 +1084,7 @@ const SBV=(()=>{
       const content=img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:img}},{type:'text',text:imgNote(img)+user2}]:user2;
       const qk=quick(job,img);tlog('思考',qk?(Q55()?'不先想，直接講（':'少想一點（')+qk+'）':'先想再講');
       for(let tryN=0;tryN<2;tryN++){let seen=0;const q1=qk&&!tryN,m1=q1&&Q55()?S55:S56;
-        try{if(!job.fine){warmT=T();warmM=m1;}const pf=!tryN&&!job.fine&&!img?pfTake(job,prevA,user2):null;if(pf)a.pf=1;const call=o=>raceCall(o,a,pf);const r=await call({meta:(A.meta={}),system:sbSys(AP+FIRST+(h?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE),kinSec(a.kids)+genx(gxTxt(A.q)),matSys(stu)).concat(q1&&m1===S56?[{type:'text',text:QUICK}]:[]),messages:[{role:'user',content}],m:m1,effort:job.fine?'medium':'low',max_tokens:job.fine?9000:6000,timeout:job.fine?120000:60000,task:'sbdraw',
+        try{if(!job.fine){warmT=T();warmM=m1;}const pf=!tryN&&!job.fine&&!img?pfTake(job,prevA,user2):null;if(pf)a.pf=1;const call=o=>raceCall(o,a,pf);const r=await call({meta:(A.meta={}),system:sbSys(AP+FIRST+(h?VOICE_SYNC+TEACH_SB()+CLEAR:VOICE),varyOf(a.kids,A.q),matSys(stu)).concat(qSys(m1)),messages:sysEnd([{role:'user',content:arMsg(content,a,prevA)}],qMsg(q1,m1)),m:m1,effort:job.fine?'medium':'low',max_tokens:job.fine?9000:6000,timeout:job.fine?120000:60000,task:'sbdraw',
             onText:(d,text)=>{if(A!==a)return;if(!a.matQ){const mq=String(text||'').match(/"mat_q"\s*:\s*(\d+)\s*[,}]/);if(mq)matQ(mq[1],a);}says(a,String(text||''));const s=scan(String(text||''));if(s.title)A.title=s.title;while(seen<s.frames.length){const f=noSay(rcl(s.frames[seen++],a),a);if(okFrame(f)){if(!A.f0)A.f0=T();A.frames.push({raw:tag(f,a)});push(my);}}}});
           if(A!==a)return;
           says(a,String(r&&r.text||''));
