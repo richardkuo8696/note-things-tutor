@@ -279,7 +279,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：A 測試版（Sonnet＋先接話）</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixVar='s';window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1226.1402）
+/* Note Things Beta：三段式語音轉接層（build 1226.1433）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -658,6 +658,8 @@ const fixOK = (o, f) => { const a = Array.from(norm(o)), b = Array.from(norm(f))
 const HOLD_RE = /[0-9A-Za-z.,^_{}\\$()+\-−=<>*\/×÷·²³⁰-⁹ⁿ⁻₀-₉α-ωΑ-Ω°%℃√ ]+$/;
 const meaningful = t => String(t).replace(/[（(\[][^）)\]]*[）)\]]/g, '').replace(/[\s\p{P}\p{S}]/gu, '').length;
 /* 聽寫確認時只改了一個同音字（連鎖率→連鎖律）不用整題重想：8 字以上、一樣長、只差一個字，而且那個字不是數字、單位、英文或「不沒正負」這種會改變意思的字 */
+/* 「繼續皮吧／繼續背吧」：只是要老師接著講，尾巴聽錯不用重想 */
+const sameGo = (a, b) => a.length <= 6 && b.length <= 6 && /^(好了?|那就?)?繼續/.test(a) && /^(好了?|那就?)?繼續/.test(b);
 const near1 = (a, b) => { if (a.length !== b.length || a.length < 8) return false; let d = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) { if (++d > 1 || !/[\u3400-\u9fff]/.test(a[i]) || !/[\u3400-\u9fff]/.test(b[i]) || /[零〇一二兩三四五六七八九十百千萬億半倍不沒無非正負加減乘除大小高低上下左右前後先]/.test(a[i] + b[i])) return false; } return d === 1; };
 /* 叫老師停：整句就只是「暫停／停／等一下／先不要講」才算，後面還有別的話就照常交給老師 */
 const AGAIN_RE = /^(老師|欸|蛤|啊|抱歉|不好意思|我|剛剛|剛才|你|那|可以|可不可以|請|麻煩){0,5}(沒聽清楚|沒聽到|聽不清楚|沒有聽清楚|沒有聽到|(說|問|講)(了|的是)?(什麼|甚麼|啥)|(的)?問題(是什麼|是甚麼|再(說|念|講|問)一(次|遍))|(題目|問題)(再)?(說|念|講|唸)一(次|遍)|再(說|念|講|唸|問)一(次|遍)(題目|問題)|再(問|念)一(次|遍)(問題)?)(了|啊|嗎|呢|好嗎|吧)?$/;
@@ -1292,7 +1294,12 @@ class TriLive extends EventTarget {
     { const P = this.turn; if (MERGE() && P && !P.over && !P.firstAudio && P.utt) return; }
     const h0 = G.hist.length, img = G.img; addUser(userText(t)); Log.add('搶先', '先照聽到的開始想：' + t.slice(0, 40));
     this.startTurn({ opener: true, lat: { t0: (this.lat && this.lat.pLast) || now() }, why: '學生說話', text: t, spec: { n, h0, img, text: t } });
-    const T = this.turn; setTimeout(() => { if (this.turn === T && T.spec && !T.cut) this.specOk(T, '聽寫 2.5 秒沒確認，直接開口'); }, 2500); }
+    const T = this.turn, t0 = now();
+    /* 12/26 Richard「有時候會產生沒有意義的圖，之後又再產生其他的」。根因：聽寫 2.5 秒沒出新字就當他講完，其實他還在講（聽寫慢了）→ 半句話就先畫，整句到了再重畫，付兩次。
+       現在：還聽得到他的聲音就先不放出來（最多等 6 秒），先寫好的收著 */
+    const go = () => { if (this.turn !== T || !T.spec || T.cut) return; if (this.talking() && now() - t0 < 6000) { setTimeout(go, 200); return; } this.specOk(T, '聽寫 ' + ((now() - t0) / 1000).toFixed(1) + ' 秒沒確認，直接開口'); };
+    setTimeout(go, 2500); }
+  talking() { return SV.on() && now() - SV.lastMine() < 1200; }
   /* 提早想：字又停住 0.25 秒（合起來約 0.55 秒）還沒變，就先讓分鏡老師開始寫，結果收著等聽寫確認（mix-voice __mixPre） */
   preArm(T, o) { const c = ((o.toolCall || {}).functionCalls || []).find(f => f.name === 'show' && /^fd/.test(f.id || '')); if (!c || !window.__mixPre || !MSYNC()) return;
     setTimeout(() => { if (this.turn === T && T.spec && !T.cut) { T.pre = true; try { window.__mixPre.start((c.args || {}).request, planTranscript()); } catch (e) {} } }, +LS.get('mixa_pre_ms', '250') || 250); }
@@ -1302,7 +1309,7 @@ class TriLive extends EventTarget {
   /* 12/25 根因：聽寫 2.5 秒沒確認就先開口，之後確認的句子就算一字不差（只多一個句號），也會被當成新的一句 → 老師的話切掉、整段重想重畫、錢付兩次。
      現在：已經開口的那一句後來才確認，意思一樣（只多句尾的語助詞、「什麼」，或差一個同音字）就沿用，只把紀錄改成確認後的字。mixa_same=0 關。 */
   sameSay(T, t) { if (!T || !T.unconf || T.cut || LS.get('mixa_same', '1') === '0') return false; const a = norm(t), b = T.unN || ''; if (!a || !b) return false;
-    if (a === b || near1(a, b)) return true; if (b.length >= 4 && a.startsWith(b)) return /^(是?什麼|了|呢|啊|吧|喔|呀|的|老師|謝謝)+$/.test(a.slice(b.length)); return b.startsWith(a) && b.length - a.length <= 1; }
+    if (a === b || near1(a, b) || sameGo(a, b)) return true; if (b.length >= 4 && a.startsWith(b)) return /^(是?什麼|了|呢|啊|吧|喔|呀|的|老師|謝謝)+$/.test(a.slice(b.length)); return b.startsWith(a) && b.length - a.length <= 1; }
   sameOk(T, t) { T.unconf = false; const old = T.utt; T.utt = t; for (let i = G.hist.length - 1; i >= 0; i--) { const m = G.hist[i], b = m.role === 'user' && Array.isArray(m.content) && m.content.find(c => c.type === 'text' && c.text.includes(old)); if (b) { b.text = b.text.replace(old, () => t); break; } }
     this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); Log.add('搶先', '確認的字一樣，沿用已經開口的這段'); if (T.over) this.autoTopic(T); }
   specDrop(T, why) { const S = T.spec; if (!S) return; if (T.pre) try { window.__mixPre.drop(); } catch (e) {} this.abortTurn(); G.hist.length = S.h0; if (S.img && !G.img) G.img = S.img; Log.add('搶先', '作廢：' + why); }
@@ -1439,7 +1446,7 @@ class TriLive extends EventTarget {
     if (t && !okA && SV.on()) { const ms = SV.mineMs(svT0, now()); if (ms < SV.need()) { Log.add('聽寫', '忽略（不是你在講話，人聲 ' + ms + ' 毫秒）：' + t); const T = this.turn; if (T && !T.over && T.spec) this.specDrop(T, '背景聲音'); this.lat = {}; return; } }
     if (t && !okA && !this.playing() && !this.vc && this.echoTail() && this.recentEcho(t) && !(this.intj(t) && !norm((this.turn || {}).spoken || '').replace(/[呢嗎啊]$/, '').endsWith(norm(t)))) { Log.add('聽寫', '忽略（老師剛講完的回音）：' + t); const T = this.turn; if (T && !T.over && T.spec) this.specDrop(T, '是回音'); this.lat = {}; return; }
     { const T = this.turn; if (T && !T.over && T.spec) { const a = norm(t), b = T.spec.n;
-        if (a === b || (a.startsWith(b) && a.length - b.length <= 1) || near1(a, b)) { /* 12/22：先讓 App 知道是學生開口，再放出畫圖要求；以前順序相反，App 以為「沒人問就再畫一次」把圖丟掉，等 8 秒重畫 */
+        if (a === b || (a.startsWith(b) && a.length - b.length <= 1) || near1(a, b) || sameGo(a, b)) { /* 12/22：先讓 App 知道是學生開口，再放出畫圖要求；以前順序相反，App 以為「沒人問就再畫一次」把圖丟掉，等 8 秒重畫 */
           T.utt = t; T.h0 = T.spec.h0; T.img = T.spec.img; this.emit({ serverContent: { inputTranscription: { text: t } } }); Log.add('學生', t); try { window.__mixCloud && window.__mixCloud.heard(t); } catch (e) {} this.specOk(T, '聽寫確認一樣，開口'); this.lat = {}; return; }
         this.specDrop(T, '確認的字不一樣：' + t.slice(0, 30)); } }
     if (t && this.sameSay(this.turn, t)) { this.sameOk(this.turn, t); this.lat = {}; return; }
