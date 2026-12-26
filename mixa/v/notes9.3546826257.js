@@ -93,7 +93,6 @@
   html.lnN ${TB} .ib:active{scale:.9}
   #lnBead{position:absolute;left:0;top:50%;width:46px;height:42px;margin:-21px 0 0 -23px;border-radius:17px;z-index:-1;pointer-events:none;background:var(--gb);box-shadow:inset 0 0 0 1px var(--gdFl,rgba(127,127,127,.2));transition:translate .55s cubic-bezier(.28,.4,.1,1),box-shadow .3s,opacity .2s}
   #lnBead svg{position:absolute;left:50%;bottom:4px;width:28px;height:10px;margin-left:-14px;overflow:visible;fill:none;stroke:var(--bc,#1b1b1b);stroke-linecap:round;stroke-linejoin:round}
-  #lnBead path.h{stroke:rgba(255,255,255,.75)}
   @media(prefers-reduced-motion:reduce){#lnBead{transition:none}}
   /* 常用顏色 */
   html.lnN #nqSw{${GL};translate:0 2px;border-radius:24px!important;padding:9px 12px!important;gap:11px!important}
@@ -162,7 +161,6 @@
   html.lnN aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) ._presets_1471r_37{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;overflow:visible!important;margin:0!important;padding:0!important}
   html.lnN aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) ._presets_1471r_37>button{width:auto!important;min-width:0!important;height:52px!important;padding:6px!important;display:grid!important;place-items:center!important;align-content:center!important;gap:2px!important}
   html.lnN aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) ._presets_1471r_37>button span{font-size:12px!important;white-space:nowrap;padding:0!important;text-align:center}html.lnN aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) ._presets_1471r_37>button canvas{width:78px!important;max-width:100%;height:24px!important}
-  html.lnN.lnDk aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) :is(._presets_1471r_37,:is(._preview_1471r_61,._preview_nn30s_14,._preview_rziz4_50)) canvas{background:#f4f0e7;border-radius:8px}   /* 黑筆在深色卡片上看不到：畫在一小張紙上 */
   html.lnN aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11)[data-nq-pen] ._swatches_rziz4_39{display:grid!important;grid-template-columns:repeat(9,minmax(0,1fr))!important;gap:7px!important}html.lnN aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11)[data-nq-pen] :is(._swatch_rziz4_39,._swatch_wqv0i_25){width:auto!important;height:auto!important;aspect-ratio:1}
   html.lnN.lnDk aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) :is(._swatch_rziz4_39,._swatch_wqv0i_25){outline:1px solid rgba(255,240,210,.28);outline-offset:0}   /* 深色面板上看得到黑色那顆 */
   html.lnN:is([data-nh-10],zz.zz.zz) #nqSw#nqSw{opacity:0!important;visibility:hidden!important;pointer-events:none!important}   /* 面板開著就有顏色可選，外面那排小色點收起來 */
@@ -276,6 +274,7 @@
     lasso: () => '<path d="M4 6H24" stroke-width="2.4" stroke-dasharray="3.2 4.6"/>',
     ai: () => '<path d="M4 6H18" stroke-width="2.4"/><path d="M24 6h.01" stroke-width="4.6"/>'
   };
+  const inkOn = c => { try { if (window.__ntInk) return window.__ntInk(c, '#171718'); } catch (e) {} return lum(c) < 70 ? '#ebebeb' : c; };
   function follow() {
     let U, S; try { U = window.__hnqUI.get(); S = window.__hnqSet.get(); } catch (e) { return; } const n = bar(); if (!n) return;
     if (H.classList.contains('lnShp') !== (U.tool === 'shape')) { H.classList.toggle('lnShp', U.tool === 'shape'); [90, 200, 340].forEach(t => setTimeout(follow, t)); }
@@ -284,7 +283,8 @@
     const p = S.pens.find(p => p.id === S.activePenId) || S.pens[0], h = S.highlighters.find(p => p.id === S.activeHighlighterId) || S.highlighters[0], t = U.tool;
     let c = t === 'pen' ? p.style.color : t === 'highlighter' ? h.style.color : t === 'ai' ? s.getPropertyValue('--lnA').trim() : dk ? '#f2f1ee' : '#1b1b1b'; const w = clamp(p.style.width * .95, 1.8, 4.6).toFixed(1);
     const k = [t, x, c, w, dk, V].join(); if (k === key) return; key = k; if (V !== bv) { bv = V; bx = null; }
-    bead.style.setProperty('--bc', c); let m = MARK[t](w); if (t === 'pen' && dk && lum(c) < 70) m = m.replace('<path', '<path class="h"').replace(/stroke-width="[^"]*"/, 'stroke-width="' + (+w + 2) + '"') + m;   /* 深色介面上的黑筆：外面描一圈亮邊才看得到 */
+    if (dk && t !== 'ai') c = inkOn(c);   /* 深色介面上的黑筆：和寫在深色紙上一樣，顯示成淺色 */
+    bead.style.setProperty('--bc', c); const m = MARK[t](w);
     bead.innerHTML = '<svg viewBox="0 0 28 10">' + m + '</svg>';
     const d = bx === null ? 0 : Math.abs(x - bx); if (bx === null) { bead.style.transition = 'none'; bead.style.translate = at; bead.offsetWidth; bead.style.transition = ''; } else bead.style.translate = at;
     bead.style.opacity = 1; bx = x; if (d > 4 && !RM) bead.animate([{ scale: '1 1' }, { scale: 1 + Math.min(.45, d / 260) + ' .84', offset: .35 }, { scale: '.95 1.05', offset: .75 }, { scale: '1 1' }], { duration: 440, easing: 'ease-out' });

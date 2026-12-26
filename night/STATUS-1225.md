@@ -42,3 +42,8 @@
 ## 04:10 第六輪驗收（到 PR 909）
 - PR 908 元件：平板題目移到主圖下方、步驟換排法不再重播，turn.js 82 項過；擴散滲透課 bad 0 errs 0。元件凍結。
 - PR 909 語音：學生說話只畫一條線。等回答的耗電改用無聲麥克風量（idle2.js quiet，交錯兩輪）：退回點 71、70 → 57、55。之前的 112→128 是假麥克風嗶聲造成，不是真的等回答。語音凍結。
+## 05:05 最後總檢查（442fd5d9，到 PR 914）
+- 全過：voice、voice-mis、stall、cases、quit、erase、fluid、press、barge、monkey 12 輪、nmonkey、lassoscale；mixa turn 253、truth 377、mathfigs 1574、asked 480、ee 430、given 200、power、phonecard 221。
+- 八堂課（phy hist circ bio math elec chem logic）三種畫面都 bad 0 errs 0。圓面積、滴定退回後重跑通過。
+- 第一次點最長一格（CPU 慢 4 倍，04:33）：筆面板 90、更多工具 53、一鍵講義 40、AI 對話 50、檔案 99、設定 87。
+- 耗電三輪平均 退回點→最新：首頁 35→45、講課 110→128、等回答（無聲）70→56、筆記 122→33。PR 909 / 911 / 914 三版互比沒有差別。

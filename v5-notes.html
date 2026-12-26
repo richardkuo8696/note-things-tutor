@@ -6351,6 +6351,21 @@ html.nt-files-out #ntFiles > :is(header,.nfBody){animation:nfKidOut .2s cubic-be
   /* 同一頁裡內容換了一批（讀取中 → 檔案清單、還沒連 → 連好）：疊著淡過去；只是改數字就不動 */
   var soft = function (fn) { var L = $('nfList'), n = L.querySelectorAll('.nfItem,.nfBtn,.hoInfo,.dvHero').length, g = ghost(false); fn(); if (n === L.querySelectorAll('.nfItem,.nfBtn,.hoInfo,.dvHero').length) { if (g) g.remove(); return; } leave(g, 200); if (g) mv(L, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' }); };
 
+  /* 刪除、還原、新增一個檔案：以前清單直接換掉，那一列一格就不見、下面的一格跳上來 → 不見的淡掉，其他的滑到新位置，新的淡入。只看畫面上看得到的列 */
+  var rk = function (e) { return e.dataset.lib + '/' + e.dataset.id; };
+  var nfWas = function (L) {
+    if (calmM.matches || !L.offsetWidth) return null; var b = L.getBoundingClientRect(), at = {}, n = 0;
+    Array.from(L.querySelectorAll('.nfItem[data-id]')).some(function (e) { var r = e.getBoundingClientRect(); if (r.top > b.bottom || n > 30) return true; if (r.bottom >= b.top) { at[rk(e)] = r.top; n++; } return false; });
+    return n ? { at: at, g: ghost(false) } : null;
+  };
+  var nfSlide = function (L, was) {
+    var E = window.__ntFluid ? window.__ntFluid.ease : { duration: 550, easing: 'ease-out' }, here = {}, b = L.getBoundingClientRect(), n = 0, gone = 0;
+    var now = Array.from(L.querySelectorAll('.nfItem[data-id]')); now.forEach(function (e) { here[rk(e)] = 1; });
+    var mvs = []; now.some(function (e) { var r = e.getBoundingClientRect(); if (r.top > b.bottom || n++ > 30) return true; var o = was.at[rk(e)]; if (o === undefined) mvs.push([e, null]); else if (Math.abs(o - r.top) > 1) mvs.push([e, o - r.top]); return false; });
+    if (was.g) { was.g.querySelectorAll('.nfItem').forEach(function (e) { if (here[rk(e)] || !e.dataset.id) e.style.visibility = 'hidden'; else gone++; }); if (gone) leave(was.g, 220); else was.g.remove(); }
+    mvs.forEach(function (m) { mv(m[0], m[1] === null ? [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }] : [{ transform: 'translateY(' + m[1] + 'px)' }, { transform: 'none' }], { duration: E.duration, easing: E.easing }); });
+  };
+
   var draw = function () {
     if (!shown) return;
     var s = st(), el = page();
@@ -6427,7 +6442,7 @@ html.nt-files-out #ntFiles > :is(header,.nfBody){animation:nfKidOut .2s cubic-be
         (isT ? '<button type="button" class="nfMini" data-restore="' + esc(n.id) + '">還原</button>' : '<button type="button" class="nfMini ico" aria-label="管理這個檔案" data-menu="' + esc(n.id) + '">' + IC.more + '</button>') + '</div>';
     }).join('') : (window.__ntEmpty && !isT ? window.__ntEmpty() : '<p>這裡還沒有檔案。</p>');
     /* 內容一樣就不重畫：剛打開時切模式會再叫一次，重畫會讓正在淡入的檔案消失再出現 */
-    if (fresh || L.__html !== html || !L.firstChild) { L.classList.toggle('sw', fresh); if (fresh) L.scrollTop = 0; L.innerHTML = html; L.__html = html; }
+    if (fresh || L.__html !== html || !L.firstChild) { L.classList.toggle('sw', fresh); if (fresh) L.scrollTop = 0; var was = !fresh && nfWas(L); L.innerHTML = html; L.__html = html; if (was) nfSlide(L, was); }
     place();
   };
   var schedule = function () { if (!shown || drawT) return; drawT = setTimeout(function () { drawT = 0; draw(); }, 80); };
