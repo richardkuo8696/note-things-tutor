@@ -394,7 +394,7 @@ font:500 14px/1.5 system-ui,-apple-system,"Noto Sans TC",sans-serif;text-wrap:pr
 <meta name="theme-color" content="#000000">
 <script>/* PWA：只在 http(s) 上掛 manifest／圖示（file:// 開啟時不產生 404 雜訊） */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png">');</script>
 <title>Note Things：MIX A 引擎</title><script>window.__v15beta=1</script><script>window.__vlab=1;window.__mixFixed=1;window.__mixOnly=1;window.__mixSync=1;</script><script>window.__mixBrute=()=>{try{return localStorage.getItem('mixa_teach')==='brute';}catch(e){return false;}};</script><script id="vcBridge">
-/* Note Things Beta：三段式語音轉接層（build 1226.1053）
+/* Note Things Beta：三段式語音轉接層（build 1226.1124）
    App 原本的語音 AI 是一條 WebSocket（nt:voice/live，Live 協定）。這裡做一條「假的」連線，
    App 照舊送 setup／聲音／文字／工具結果，收到的也照舊是 setupComplete／聲音／字幕／工具呼叫，
    但背後換成：聽寫（ElevenLabs Scribe 或 Deepgram）→ 大腦（Claude，第一句 Haiku 搶先、Sonnet 無縫接手）→ 念稿（ElevenLabs）。
@@ -22115,7 +22115,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
   const keyOf = SB => { try { const f = SB.frames[0]; return String(f && f.say || '') + '|' + JSON.stringify(f && f.show || {}).slice(0, 200); } catch (e) { return ''; } };
   const settle = L => L.forEach(e => { const q = e.style; if (q.opacity !== '') { q.opacity = ''; q.transform = ''; } q.clipPath = ''; if (q.strokeDashoffset !== '') { q.strokeDashoffset = ''; q.strokeDasharray = ''; } });
   /* 快照的顏色在拍的當下就定了；上課中換外觀（深色換紙本）要從原稿重新上色，不然左下縮圖還是黑的（12/26） */
-  const lookOf = () => { try { const h = eng().contentDocument.documentElement; return (h.classList.contains('dk') ? 'dk ' : '') + h.style.cssText; } catch (e) { return ''; } };
+  const lookOf = () => { try { const h = eng().contentDocument.documentElement; return (h.classList.contains('dk') ? 'dk ' : '') + (h.dataset.lk || '') + h.style.cssText; } catch (e) { return ''; } };
   function retint(s) { const k = lookOf(); if (!s || !k && !s.look || s.look === k) return s; try { const w = eng().contentWindow, d = w.document, t = d.createElement('div'); t.innerHTML = s.html; s.src.forEach((n, i) => { const o = t.querySelector('[data-ntn="' + i + '"]'); if (!o) return; const c = n.cloneNode(true); w.SB.skin && w.SB.skin(c); c.querySelectorAll('script,[data-dead],[data-loop]').forEach(e => e.remove()); settle(c.querySelectorAll('svg [style],svg[style]')); if (c.matches('svg[style]')) settle([c]); c.dataset.ntn = i; o.replaceWith(c); }); s.html = t.innerHTML; s.cls = d.documentElement.className; s.look = k; } catch (e) {} return s; }
   function snap(w) { const d = w.document, s = d.getElementById('stage'); if (!s || !s.querySelector('.panel')) return null; const src = []; try { for (const [, P] of w.SB.panels) if (P.node && P.node.__src && s.contains(P.node) && !P.node.querySelector('[data-kin],canvas')) { P.node.dataset.ntn = src.length; src.push(P.node.__src); } } catch (e) {} const c = s.cloneNode(true); s.querySelectorAll('[data-ntn]').forEach(e => e.removeAttribute('data-ntn')); c.querySelectorAll('script,[data-dead],[data-loop]').forEach(e => e.remove());
     /* 圖還在一筆一筆進場時拍的：把「還沒出現」的樣子拿掉，留下畫完的圖；示範用的小點也不留（會全部堆在左上角）。以前縮圖常常只剩幾個點（12/25） */
@@ -22143,6 +22143,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
       const z = Math.min((w - (w < 80 ? 8 : 18)) / r.width, (h - (w < 80 ? 8 : 18)) / r.height); f.style.transform = `translate(${w / 2 - (r.left + r.width / 2) * z}px,${h / 2 - (r.top + r.height / 2) * z}px) scale(${z})`;
       const st = D2.getElementById('stage'); if (st) st.style.visibility = 'hidden'; D2.querySelectorAll('.panel').forEach(p => { p.style.visibility = p === m.p ? 'visible' : 'hidden'; });
       m.p.style.cssText += ';background:none!important;border-color:transparent!important;box-shadow:none!important';
+      m.p.querySelectorAll('[data-s0]').forEach(e => e.setAttribute('stroke', e.dataset.s0)); m.p.querySelectorAll('[data-f0]').forEach(e => e.setAttribute('fill', e.dataset.f0));   /* 縮這麼小，粉筆顆粒、網點只會變灰：用原本的顏色 */
       m.p.querySelectorAll('svg path,svg line,svg polyline,svg circle,svg rect,svg ellipse,svg polygon').forEach(e => { const c = getComputedStyle(e), n = parseFloat(c.strokeWidth); if (c.stroke === 'none' || !n) return; e.style.vectorEffect = 'non-scaling-stroke'; e.style.strokeWidth = (n >= 3 && c.markerEnd === 'none' ? 1.8 : n >= 2 ? 1 : .4) / z + 'px'; });
       if (w < 80 && m.g) m.p.querySelectorAll('svg text').forEach(e => { e.style.display = 'none'; });
     } catch (e) {} };
@@ -22180,7 +22181,7 @@ avail 一寫就是全部有空的日子（會取代原本的）：學生只說�
     vf.style.cssText = `width:${s.w}px;height:${s.h}px;left:0;top:0;transform:translate(${(o.width - s.w * k) / 2}px,${(ah - s.h * k) / 2}px) scale(${k})`;
     { /* 縮圖盤開著時別壓到它：旁邊放得下就往右讓，放不下就到它上面 */ const e = trOn() ? tr.offsetLeft + tr.offsetWidth + 10 : 0, h = back.offsetWidth / 2, x = Math.max(W / 2, e + h), fit = x + h < W - 8; back.style.left = (fit ? x : W / 2) + 'px'; back.style.top = Math.round(fit ? o.bottom - 52 : Math.min(o.bottom - 52, tr.offsetTop - 54)) + 'px'; } }
   const replace = () => { const s = sel >= 0 && vf && past()[sel]; if (s) place($('sbOv').getBoundingClientRect(), rt.classList.contains('on') ? 30 : 0, s); };
-  function paint() { const s = past()[sel]; if (!vf || !vf.__ok || !s) return; retint(s); const d = vf.contentDocument; if (d.__css !== 1 + lookOf()) { d.__css = 1 + lookOf(); d.__clr = 0; d.head.querySelectorAll('style').forEach(e => e.remove()); try { eng().contentDocument.querySelectorAll('style').forEach(e => d.head.appendChild(d.importNode(e, true))); } catch (e) {} } if (!d.__clr) { d.__clr = 1; const c = d.createElement('style'); c.textContent = 'html.gdS,html.gdS body,html.gdS #stage{background:transparent!important}'; d.head.appendChild(c); } d.documentElement.className = s.cls; d.documentElement.classList.toggle('gdS', H.classList.contains('gd')); d.body.innerHTML = s.html; }
+  function paint() { const s = past()[sel]; if (!vf || !vf.__ok || !s) return; retint(s); const d = vf.contentDocument; if (d.__css !== 1 + lookOf()) { d.__css = 1 + lookOf(); d.__clr = 0; d.head.querySelectorAll('style').forEach(e => e.remove()); try { eng().contentDocument.querySelectorAll('style').forEach(e => d.head.appendChild(d.importNode(e, true))); } catch (e) {} } if (!d.__clr) { d.__clr = 1; const c = d.createElement('style'); c.textContent = 'html.gdS,html.gdS body,html.gdS #stage{background:transparent!important}'; d.head.appendChild(c); } d.documentElement.className = s.cls; d.documentElement.dataset.lk = eng().contentDocument.documentElement.dataset.lk || '';   /* 卡片的樣子（mixa/look.js） */ d.documentElement.classList.toggle('gdS', H.classList.contains('gd')); d.body.innerHTML = s.html; }
   function hide() { if (sel < 0) return; sel = -1; view.classList.remove('on'); H.classList.remove('lnVw'); back.classList.remove('on'); mark(); knots(); }
   back.onclick = () => { hide(); tray(false); };
 
