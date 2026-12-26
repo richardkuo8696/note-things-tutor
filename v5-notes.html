@@ -384,12 +384,13 @@ window.__nqPv=(()=>{let q=[],r=0;const go=()=>{const s=performance.now();do{try{
   const K = (window.__nqAnimK = 1.6);
   const RM = matchMedia("(prefers-reduced-motion: reduce)").matches; if (RM) return;
   const sc = (v) => (typeof v === "number" && v > 60 ? v * window.__nqAnimK : v);
+  const sc1 = (v) => (typeof v === "number" && v < 1000 ? Math.min(sc(v), Math.max(v, 550)) : sc(v));   /* 12/26：調慢後最多 0.55 秒，和全 App 的彈簧（app/spring.py）一樣長；以前同一個動作在這一頁要 0.83 秒，別頁 0.52 秒 */
   const A = Element.prototype.animate;
   Element.prototype.animate = function (kf, o) {
     try {
-      if (typeof o === "number") o = sc(o);
+      if (typeof o === "number") o = sc1(o);
       else if (o && typeof o === "object" && o.iterations !== Infinity) {
-        o = { ...o }; if (typeof o.duration === "number") o.duration = sc(o.duration);
+        o = { ...o }; if (typeof o.duration === "number") o.duration = sc1(o.duration);
         if (typeof o.delay === "number" && o.delay > 0) o.delay *= window.__nqAnimK;
         if (typeof o.endDelay === "number" && o.endDelay > 0) o.endDelay *= window.__nqAnimK;
       }
@@ -1965,10 +1966,10 @@ html[data-nqstyle=aurora] :is(._bar_f8zd9_1,#nqCard){box-shadow:0 0 0 1px rgba(4
 
   /* ── 彈簧：一組真正的彈簧曲線給 CSS（linear() 取樣），讓所有過場都有自然的回彈 ── */
   const springCurve = (k, c, n = 48) => { let x = 0, v = 0; const dt = 1 / 120, pts = []; let t = 0, last = 0;
-    for (; t < 2.5; t += dt) { v += (k * (1 - x) - c * v) * dt; x += v * dt; pts.push([t, x]); if (Math.abs(1 - x) < 0.001 && Math.abs(v) < 0.01) { last = t; break; } }
+    for (; t < 2.5; t += dt) { v += (k * (1 - x) - c * v) * dt; x += v * dt; pts.push([t, x]); if (Math.abs(1 - x) < 0.002 && Math.abs(v) < 0.04) { last = t; break; } }
     last = last || t; const out = []; for (let j = 0; j <= n; j++) { const tt = (last * j) / n; const p = pts.find((q) => q[0] >= tt) || pts.at(-1); out.push(j === n ? 1 : +p[1].toFixed(4)); } return { e: `linear(${out.join(",")})`, d: last }; };
   let SP = { e: "cubic-bezier(.2,.9,.25,1.12)", d: 0.55 }, SPS = { e: "cubic-bezier(.25,.9,.3,1)", d: 0.5 };
-  try { if (CSS.supports("transition-timing-function", "linear(0, 1)")) { SP = springCurve(210, 21); SPS = springCurve(170, 26); root.style.setProperty("--nqSp", SP.e); root.style.setProperty("--nqSpS", SPS.e); root.style.setProperty("--nqSpD", SP.d.toFixed(2) + "s"); } } catch (e) {}
+  try { if (CSS.supports("transition-timing-function", "linear(0, 1)")) { SP = SPS = springCurve(224, 30);   /* 和 app/spring.py 同一條，不衝過頭 */ root.style.setProperty("--nqSp", SP.e); root.style.setProperty("--nqSpS", SPS.e); root.style.setProperty("--nqSpD", SP.d.toFixed(2) + "s"); } } catch (e) {}
   const anim = (el, kf, o = {}) => RM || !el.animate ? null : el.animate(kf, { duration: (o.spring === "soft" ? SPS.d : SP.d) * 1000 * (o.k || 1), easing: o.spring === "soft" ? SPS.e : SP.e, ...o.opt });
 
   /* ── 題目 ── */
@@ -4828,12 +4829,14 @@ addEventListener("keydown",(e)=>{const t=e.target;if(t&&(t.isContentEditable||/^
  const ghost=(n,parent,kind)=>{if(RM.matches||!parent||!parent.isConnected)return;const g=n.cloneNode(true);g.setAttribute("data-nq-ghost",kind);g.setAttribute("inert","");g.removeAttribute("id");g.querySelectorAll("[id]").forEach(x=>x.removeAttribute("id"));parent.appendChild(g);
   const end=()=>g.remove();const E="cubic-bezier(.45,0,.8,.45)";let a;
   if(kind==="nav"){g.style.transformOrigin="calc(100% - 22px) 50%";a=g.animate([{scale:"1",opacity:1},{scale:".02",opacity:0}],{duration:380,easing:E,fill:"forwards"})}
+  else if(kind==="las"){g.style.transformOrigin="50% 50%";g.style.pointerEvents="none";g.firstElementChild.style.animation="none";a=g.animate([{scale:"1",opacity:1},{scale:".94",opacity:0}],{duration:220,easing:E,fill:"forwards"})}
   else if(kind==="veil"){const f=g.querySelector("form")||g.firstElementChild;g.animate([{opacity:1},{opacity:0}],{duration:320,easing:"ease",fill:"forwards"});a=f?f.animate([{scale:"1"},{scale:".02"}],{duration:360,easing:E,fill:"forwards"}):g.getAnimations()[0]}
   else{g.style.transformOrigin="calc(100% - 30px) calc(100% + 50px)";a=g.animate([{scale:"1",opacity:1},{scale:".02",opacity:0}],{duration:420,easing:E,fill:"forwards"})}
   a?a.finished.then(end,end):setTimeout(end,600)};
  new MutationObserver(ms=>{for(const m of ms)for(const n of m.removedNodes){if(n.nodeType!==1||n.hasAttribute("data-nq-ghost"))continue;
   if(n.matches('nav[aria-label="工具列"]')){queueMicrotask(()=>{if(!document.querySelector('nav[aria-label="工具列"]:not([data-nq-ghost])'))ghost(n,m.target,"nav")});continue}
   if(n.querySelector&&n.querySelector('form[aria-label="新增筆記本"]')){ghost(n,m.target,"veil");continue}
+  if(n.querySelector(':scope>[role=toolbar][aria-label^="已選取"]')){const P=m.target;queueMicrotask(()=>{if(!document.querySelector('[role=toolbar][aria-label^="已選取"]:not([data-nq-ghost])'))ghost(n,P,"las")});continue}   /* 套索操作列：以前取消選取時一格就不見 */
   if(/^_dock_/.test(n.className||"")&&document.documentElement.classList.contains("nq-ai")===false){ghost(n,m.target,"dock")}}}).observe(document.body,{childList:true,subtree:true});})();
 </script><script>/* run13→run21：工具箱已解散。留下：直尺、手寫轉文字、雷射筆（筆型）、筆記庫的最近開啟／釘選。
    已刪除：錄音、量角器、取色滴管、讀書時數、頁面連結、下方分頁籤條、筆記本上鎖 */
@@ -6348,6 +6351,21 @@ html.nt-files-out #ntFiles > :is(header,.nfBody){animation:nfKidOut .2s cubic-be
   /* 同一頁裡內容換了一批（讀取中 → 檔案清單、還沒連 → 連好）：疊著淡過去；只是改數字就不動 */
   var soft = function (fn) { var L = $('nfList'), n = L.querySelectorAll('.nfItem,.nfBtn,.hoInfo,.dvHero').length, g = ghost(false); fn(); if (n === L.querySelectorAll('.nfItem,.nfBtn,.hoInfo,.dvHero').length) { if (g) g.remove(); return; } leave(g, 200); if (g) mv(L, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' }); };
 
+  /* 刪除、還原、新增一個檔案：以前清單直接換掉，那一列一格就不見、下面的一格跳上來 → 不見的淡掉，其他的滑到新位置，新的淡入。只看畫面上看得到的列 */
+  var rk = function (e) { return e.dataset.lib + '/' + e.dataset.id; };
+  var nfWas = function (L) {
+    if (calmM.matches || !L.offsetWidth) return null; var b = L.getBoundingClientRect(), at = {}, n = 0;
+    Array.from(L.querySelectorAll('.nfItem[data-id]')).some(function (e) { var r = e.getBoundingClientRect(); if (r.top > b.bottom || n > 30) return true; if (r.bottom >= b.top) { at[rk(e)] = r.top; n++; } return false; });
+    return n ? { at: at, g: ghost(false) } : null;
+  };
+  var nfSlide = function (L, was) {
+    var E = window.__ntFluid ? window.__ntFluid.ease : { duration: 550, easing: 'ease-out' }, here = {}, b = L.getBoundingClientRect(), n = 0, gone = 0;
+    var now = Array.from(L.querySelectorAll('.nfItem[data-id]')); now.forEach(function (e) { here[rk(e)] = 1; });
+    var mvs = []; now.some(function (e) { var r = e.getBoundingClientRect(); if (r.top > b.bottom || n++ > 30) return true; var o = was.at[rk(e)]; if (o === undefined) mvs.push([e, null]); else if (Math.abs(o - r.top) > 1) mvs.push([e, o - r.top]); return false; });
+    if (was.g) { was.g.querySelectorAll('.nfItem').forEach(function (e) { if (here[rk(e)] || !e.dataset.id) e.style.visibility = 'hidden'; else gone++; }); if (gone) leave(was.g, 220); else was.g.remove(); }
+    mvs.forEach(function (m) { mv(m[0], m[1] === null ? [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }] : [{ transform: 'translateY(' + m[1] + 'px)' }, { transform: 'none' }], { duration: E.duration, easing: E.easing }); });
+  };
+
   var draw = function () {
     if (!shown) return;
     var s = st(), el = page();
@@ -6424,7 +6442,7 @@ html.nt-files-out #ntFiles > :is(header,.nfBody){animation:nfKidOut .2s cubic-be
         (isT ? '<button type="button" class="nfMini" data-restore="' + esc(n.id) + '">還原</button>' : '<button type="button" class="nfMini ico" aria-label="管理這個檔案" data-menu="' + esc(n.id) + '">' + IC.more + '</button>') + '</div>';
     }).join('') : (window.__ntEmpty && !isT ? window.__ntEmpty() : '<p>這裡還沒有檔案。</p>');
     /* 內容一樣就不重畫：剛打開時切模式會再叫一次，重畫會讓正在淡入的檔案消失再出現 */
-    if (fresh || L.__html !== html || !L.firstChild) { L.classList.toggle('sw', fresh); if (fresh) L.scrollTop = 0; L.innerHTML = html; L.__html = html; }
+    if (fresh || L.__html !== html || !L.firstChild) { L.classList.toggle('sw', fresh); if (fresh) L.scrollTop = 0; var was = !fresh && nfWas(L); L.innerHTML = html; L.__html = html; if (was) nfSlide(L, was); }
     place();
   };
   var schedule = function () { if (!shown || drawT) return; drawT = setTimeout(function () { drawT = 0; draw(); }, 80); };
