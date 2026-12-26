@@ -651,6 +651,7 @@
   const typing = () => B.classList.contains('quiet') || B.classList.contains('agnv'), land = () => B.classList.contains('v15land'), T = () => window.__triLive || null;
   const css = el('style', 'lnVoiceCss'); css.textContent = `
   html.lnHd body.live #triThink#triThink#triThink,html.ln body.live #triThink.lnOff#triThink{opacity:0!important;transition:none!important}
+  #lnGoB{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
   #lnHit{position:fixed;z-index:5;left:32px;right:32px;height:48px;display:none;touch-action:none;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}#lnHit.on{display:block}
   html.ln body.live #vbtn#vbtn{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
   #lnEnd{all:unset;box-sizing:border-box;position:fixed;z-index:20;left:var(--lnEx,64px);top:calc(var(--lnCy,0px) - 66px);width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;white-space:nowrap;background:var(--pane,#fff);color:var(--ink,#111);touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;opacity:0;visibility:hidden;pointer-events:none;transition:top .55s cubic-bezier(.28,.4,.1,1),opacity .5s ease,visibility 0s .5s}
@@ -727,7 +728,7 @@
   const penAll = () => { penOn(window); try { if (parent !== window) parent.document.querySelectorAll('iframe').forEach(f => f.contentWindow && penOn(f.contentWindow)); } catch (e) {} };
   function down(e, src) {
     if (!e.isPrimary || e.button) { if (g) drop(); return; } if (palm(e) || writing() && src !== 'mic') return; if (!canStop()) return; if (g) drop();
-    g = { id: e.pointerId, src, x: e.clientX, y: e.clientY, t: performance.now(), m: '' }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {}
+    g = { id: e.pointerId, src, x: e.clientX, y: e.clientY, t: performance.now(), ts: e.timeStamp, m: '' }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {}
     const G = g; g.tm = setTimeout(() => { G.tm = setTimeout(() => { if (g === G && !G.m) hold(); }, 50); }, HOLD - 50);   /* 分兩段：畫面忙的時候讓排隊的滑動先進來，不會被當成按住 */
     if (!PL.live) PL.sx = e.clientX; Object.assign(PL, { on: 1, live: 1, x: e.clientX, x0: e.clientX, y: 3, k: 0 }); V.kick();
   }
@@ -743,19 +744,22 @@
   function free() { if (!g) return; clearTimeout(g.tm); PL.on = 0; label(''); g = null; V.kick(); }
   const drop = () => { const h = g && g.h; free(); if (h) unhold(); };
   function up(e) {
-    if (!g || e.pointerId !== g.id) return; const G = g, v = Math.abs(G.dx || 0) / Math.max(1, performance.now() - G.t), a = act(), quick = G.m === 'x' && !G.h && v > .45 && Math.abs(G.dx) > 30; doneAt = performance.now(); upX = e.clientX; upY = e.clientY; upSrc = G.src; if (!G.m) PL.vy -= 520; free();
+    if (!g || e.pointerId !== g.id) return; const G = g, ms = e.timeStamp - G.ts, v = Math.abs(G.dx || 0) / Math.max(1, ms), a = act(), quick = G.m === 'x' && !G.h && v > .45 && Math.abs(G.dx) > 30; doneAt = performance.now(); upX = e.clientX; upY = e.clientY; upSrc = G.src; if (!G.m) PL.vy -= 520; free();
+    if (G.m === 'hold' && ms < HOLD && heardAt <= hs) { unTap(G); return; }
     if (G.h) { upAt = performance.now(); unhold(); } if (G.m === 'hold') return; if (!G.m) { toggle(); return; } if (!(G.go || quick)) return;
     if (a === 'next' && V.held()) { V.goOn(); LN.tick(); } else if (a) send(a);
   }
   let hs = 0; function hold() { if (!canStop()) return; g.m = 'hold'; g.h = 1; clearTimeout(micT); if (!micAuto && micP()) mic0 = true; micAuto = false; micSet(false); hs = heardAt; g.own = !V.held(); if (V.state() !== 'listen' || V.held()) stop();   /* 正在等你說的時候沒有東西要停，只要開麥克風 */
     if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) {} PL.k = 1.2; V.kick(); LN.tick(); }
+  /* 畫面卡住時，按住的計時器會比「放開」先跑：看手指真正按了多久（timeStamp），不夠久就把剛才的按住收回，照點一下算 */
+  function unTap(G) { clearTimeout(micT); if (mic0) { mic0 = false; micSet(true); } if (G.own && V.held()) { deaf(); LN.tick(); paint(); } else toggle(); }
   /* 放開：最後幾個字還在路上，等老師接到話才把麥克風關回去 */
   function unhold() { const t0 = performance.now(), id = (T() || {}).turn; if (!mic0) return; clearTimeout(micT); (function wait() { const n = performance.now() - t0, t = T(), said = t && t.turn && t.turn !== id; if (g && g.m === 'hold') return; if (V.live() && !said && n < (heardAt > hs ? 5000 : 1500)) { micT = setTimeout(wait, 150); return; } mic0 = false; micSet(true); })(); }
   const wire = (n, src) => { n.addEventListener('pointerdown', e => down(e, src)); n.addEventListener('pointermove', move); n.addEventListener('pointerup', up); n.addEventListener('pointercancel', drop); n.addEventListener('contextmenu', e => { if (V.live()) e.preventDefault(); }); };
   /* 按線會叫出按鍵：放開時瀏覽器補的那下 click 不可以落在剛冒出來的鍵上 */
   hit.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
   addEventListener('click', e => { if (e.isTrusted && performance.now() - doneAt < 400 && upSrc === 'line' && Math.hypot(e.clientX - upX, e.clientY - upY) < 14) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
-  wire(hit, 'line'); const vb = $('vbtn'); wire(vb, 'mic');
+  wire(hit, 'line'); wire($('lnGoB'), 'line');   /* 停久了只剩的小顆「繼續」蓋在線上，手勢要跟線一樣 */ const vb = $('vbtn'); wire(vb, 'mic');
   /* 語音鍵：上課中手指按的不再是「下課」。程式按的 click（下課鍵、斷線重試、切頁）照舊 */
   addEventListener('click', e => { const v = e.isTrusted && e.target.closest && e.target.closest('#vbtn'); if (!v || !canStop()) return; e.preventDefault(); e.stopImmediatePropagation(); if (performance.now() - doneAt > 700) toggle(); /* 鍵盤 Enter */ }, true);
   /* 外接鍵盤的空白鍵＝停／繼續；焦點可能在外框 */
