@@ -2,11 +2,17 @@ package tw.richard.notes;
 
 import android.app.Activity;
 import android.content.ContentResolver;
+import android.content.ContentUris;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.os.ParcelFileDescriptor;
 import android.provider.DocumentsContract;
+import android.provider.MediaStore;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
@@ -23,6 +29,9 @@ import org.json.JSONObject;
  * 講義 PDF 和筆記備份也可以存回這個資料夾）。
  * 用 Android 的「開啟資料夾」(ACTION_OPEN_DOCUMENT_TREE)：使用者自己選，App 只拿得到那一個資料夾（含子資料夾），權限會一直保留到他換資料夾。
  * 網頁（android/web/handout.js）呼叫：
+ *   NTFolder.auto()            不用選資料夾：直接用「Documents/Note Things」，能用就回資料夾名稱，不能用回 ""（Android 10 以上）。
+ *                              12/27：Android 11 起系統不准選「內部儲存空間」最上層和 Download，選資料夾畫面打開常常就停在那裡，「使用這個資料夾」是灰的，只能退出來。
+ *                              這裡改走 MediaStore，App 在 Documents 裡放自己的檔案不需要任何權限；只看得到自己放的檔案。想讀別的資料夾再用 pick()。
  *   NTFolder.pick()            跳出系統的選資料夾畫面，結果回呼 window.__ntFolderResult(ok, 資料夾名稱或錯誤)
  *   NTFolder.name()            目前資料夾名稱（沒選回 ""）
  *   NTFolder.list()            JSON：[{id, name, path, size, t, mime}]（往下兩層，最多 500 個檔案）
@@ -41,6 +50,55 @@ public class NTFolder {
     private SharedPreferences prefs() { return act.getSharedPreferences("notethings", Activity.MODE_PRIVATE); }
     private Uri tree() { String s = prefs().getString("folder_tree", ""); return s.isEmpty() ? null : Uri.parse(s); }
 
+    /* ---------- 不用選的那個資料夾：Documents/Note Things ---------- */
+    static final String HOME = "Note Things", HOME_PATH = "Documents/" + HOME + "/";
+    private static Uri media() { return MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY); }
+    private boolean home() { return Build.VERSION.SDK_INT >= 29 && tree() == null && prefs().getBoolean("folder_home", false); }
+
+    @JavascriptInterface
+    public String auto() {
+        if (Build.VERSION.SDK_INT < 29 || !Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState())) return "";
+        clear();
+        prefs().edit().putBoolean("folder_home", true).apply();
+        return name();
+    }
+
+    private JSONArray homeList() throws Exception {
+        JSONArray out = new JSONArray();
+        String[] cols = {MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.MIME_TYPE, MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.DATE_MODIFIED};
+        try (Cursor c = act.getContentResolver().query(media(), cols, MediaStore.MediaColumns.RELATIVE_PATH + "=? AND " + MediaStore.MediaColumns.OWNER_PACKAGE_NAME + "=?",
+                new String[]{HOME_PATH, act.getPackageName()}, null)) {
+            while (c != null && c.moveToNext() && out.length() < 500) {
+                String nm = c.getString(1), mt = c.getString(2); if (nm == null) continue;
+                JSONObject o = new JSONObject();
+                o.put("id", c.getString(0)); o.put("name", nm); o.put("path", nm); o.put("mime", mt == null ? "" : mt);
+                o.put("size", c.isNull(3) ? 0 : c.getLong(3)); o.put("t", c.isNull(4) ? 0 : c.getLong(4) * 1000);
+                out.put(o);
+            }
+        }
+        return out;
+    }
+
+    private Uri fileUri(Uri t, String id) { return t == null ? ContentUris.withAppendedId(media(), Long.parseLong(id)) : DocumentsContract.buildDocumentUriUsingTree(t, id); }
+
+    /* 寫完再看一次檔案真的有那麼大，才算成功（空間滿了、記憶卡拔掉時不可以回報「已備份」） */
+    private boolean put(Uri doc, byte[] b) throws Exception {
+        ContentResolver cr = act.getContentResolver();
+        try (OutputStream o = cr.openOutputStream(doc, "wt")) { if (o == null) return false; o.write(b); o.flush(); }
+        try (ParcelFileDescriptor f = cr.openFileDescriptor(doc, "r")) { long n = f == null ? -1 : f.getStatSize(); return n < 0 ? f != null : n == b.length; }
+    }
+
+    private boolean homeWrite(String name, String mime, byte[] b) throws Exception {
+        JSONArray L = homeList();
+        for (int i = 0; i < L.length(); i++) if (name.equals(L.getJSONObject(i).getString("name"))) return put(fileUri(null, L.getJSONObject(i).getString("id")), b);
+        ContentValues v = new ContentValues();
+        v.put(MediaStore.MediaColumns.DISPLAY_NAME, name); v.put(MediaStore.MediaColumns.MIME_TYPE, mime); v.put(MediaStore.MediaColumns.RELATIVE_PATH, HOME_PATH);
+        Uri u = act.getContentResolver().insert(media(), v); if (u == null) return false;
+        boolean ok = false;
+        try { ok = put(u, b); } finally { if (!ok) try { act.getContentResolver().delete(u, null, null); } catch (Exception e) { } }
+        return ok;
+    }
+
     private void reply(boolean ok, String s) {
         final String js = "window.__ntFolderResult&&window.__ntFolderResult(" + ok + "," + JSONObject.quote(s == null ? "" : s) + ")";
         act.runOnUiThread(() -> web.evaluateJavascript(js, null));
@@ -55,6 +113,7 @@ public class NTFolder {
             try {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                i.putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Documents"));   // 從 Documents 開始：最上層和 Download 系統不准選
                 pending = this;
                 act.startActivityForResult(i, REQ);
             } catch (Exception e) { pending = null; reply(false, "這台裝置不能選資料夾"); }
@@ -78,6 +137,7 @@ public class NTFolder {
 
     @JavascriptInterface
     public String name() {
+        if (home()) return "Documents/" + HOME;
         Uri t = tree(); if (t == null) return "";
         try {
             Uri d = DocumentsContract.buildDocumentUriUsingTree(t, DocumentsContract.getTreeDocumentId(t));
@@ -92,11 +152,12 @@ public class NTFolder {
     public void clear() {
         Uri t = tree();
         if (t != null) { try { act.getContentResolver().releasePersistableUriPermission(t, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION); } catch (Exception e) { } }
-        prefs().edit().remove("folder_tree").apply();
+        prefs().edit().remove("folder_tree").remove("folder_home").apply();
     }
 
     @JavascriptInterface
     public String list() {
+        if (home()) { try { return homeList().toString(); } catch (Exception e) { return "[]"; } }
         JSONArray out = new JSONArray();
         Uri t = tree(); if (t == null) return out.toString();
         try { walk(t, DocumentsContract.getTreeDocumentId(t), "", 0, out); } catch (Exception e) { }
@@ -123,8 +184,8 @@ public class NTFolder {
 
     @JavascriptInterface
     public String read(String id) {
-        Uri t = tree(); if (t == null || id == null) return "";
-        try (InputStream in = act.getContentResolver().openInputStream(DocumentsContract.buildDocumentUriUsingTree(t, id))) {
+        Uri t = tree(); if ((t == null && !home()) || id == null) return "";
+        try (InputStream in = act.getContentResolver().openInputStream(fileUri(t, id))) {
             if (in == null) return "";
             ByteArrayOutputStream bo = new ByteArrayOutputStream(); byte[] b = new byte[65536]; int n; long tot = 0;
             while ((n = in.read(b)) > 0) { tot += n; if (tot > 20L * 1024 * 1024) return ""; bo.write(b, 0, n); }
@@ -134,8 +195,11 @@ public class NTFolder {
 
     @JavascriptInterface
     public boolean write(String name, String mime, String b64) {
-        Uri t = tree(); if (t == null || name == null || b64 == null) return false;
+        Uri t = tree(); if ((t == null && !home()) || name == null || b64 == null) return false;
+        if (mime == null || mime.isEmpty()) mime = "application/octet-stream";
         try {
+            byte[] b = Base64.decode(b64, Base64.DEFAULT);
+            if (t == null) return homeWrite(name, mime, b);
             ContentResolver cr = act.getContentResolver();
             String rootId = DocumentsContract.getTreeDocumentId(t);
             Uri doc = null;
@@ -143,10 +207,9 @@ public class NTFolder {
             try (Cursor c = cr.query(kids, new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
                 while (c != null && c.moveToNext()) if (name.equals(c.getString(1))) { doc = DocumentsContract.buildDocumentUriUsingTree(t, c.getString(0)); break; }
             }
-            if (doc == null) doc = DocumentsContract.createDocument(cr, DocumentsContract.buildDocumentUriUsingTree(t, rootId), mime == null || mime.isEmpty() ? "application/octet-stream" : mime, name);
+            if (doc == null) doc = DocumentsContract.createDocument(cr, DocumentsContract.buildDocumentUriUsingTree(t, rootId), mime, name);
             if (doc == null) return false;
-            try (OutputStream o = cr.openOutputStream(doc, "wt")) { if (o == null) return false; o.write(Base64.decode(b64, Base64.DEFAULT)); }
-            return true;
+            return put(doc, b);
         } catch (Exception e) { return false; }
     }
 }
