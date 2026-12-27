@@ -196,7 +196,7 @@
   html.lnN:not(.gd) aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) ._seg_rziz4_20 button:not([aria-pressed=true]):not([aria-checked=true]):not([aria-selected=true]),html.lnN:not(.gd) aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) ._key_nn30s_22._key_nn30s_22:not(._op_nn30s_34):not(._eq_nn30s_36):not(._fn_nn30s_35){color:color-mix(in srgb,var(--ink) 82%,transparent)!important}
   html.lnN.lnDk:not(.gd) aside ._seg_rziz4_20>:is(._thumb_1ryp0_55,._thumb_rziz4_30){background:color-mix(in srgb,var(--ink) 20%,var(--lnSq))!important}html.lnN:not(.gd) aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) ._key_nn30s_22._eq_nn30s_36{color:#1d1810!important}html.lnN aside:is(._sheet_1471r_1,._sheet_1m6kt_7,._sheet_r2n8g_11) ._key_nn30s_22._fn_nn30s_35{color:color-mix(in srgb,#ff3b30 55%,var(--ink))!important}
   /* 設定的搜尋框捲動時停在上面：底下墊不透明的底，字才不會從框裡透出來 */
-  html.lnN{--lnSq:var(--nqSurf,#fdfbf7)}html.lnN.gd{--lnSq:#fdfbf7}html.lnN.gd.gdK{--lnSq:#29251f}
+  html.lnN{--lnSq:var(--nqSurf,#fdfbf7)}html.lnN.gd{--lnSq:#fdfcfb}html.lnN.gd.gdK{--lnSq:#1c1c1d}
   html.lnN aside #nqSetQ{border-radius:20px!important;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   html.lnN aside #nqSetQ::before{content:"";position:absolute;z-index:-2;inset:-14px -20px -6px;background:linear-gradient(var(--lnSq) 82%,transparent)}html.lnN aside #nqSetQ::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:20px;background:var(--gdF,rgba(127,127,127,.12))}
   html.lnN aside[aria-label="橡皮擦"] :is(._row_1471r_67,._row_nn30s_41,._row_r2n8g_53)>label:only-of-type{flex:1!important;max-width:none!important;width:100%!important}
@@ -449,7 +449,9 @@
   ${A} #nfDlg.lnAt .nfRow{display:none}${A} #nfDlg.lnAt .nfOpts{margin-top:0}${A} #nfDlg.lnAt h2{margin:6px 14px 8px;font-size:15px}${A} #nfDlg.lnAt.lnAt0 h2{display:none}
   ${A} #nfDlg .nfOpts.lnO{gap:2px}${A} #nfDlg .nfOpts.lnO button{background:none;min-height:52px;gap:14px;font-size:15px}${A} #nfDlg .nfOpts.lnO button:is(:hover,:active){background:var(--gdF)}${A} #nfDlg .nfOpts.lnO svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--gdLn);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}${A} #nfDlg .nfOpts.lnO hr{width:calc(100% - 28px);margin:6px 14px;border:0;border-top:1px solid var(--gdFl)}
   /* 一鍵講義：黏在底部的那塊改用漸層接上去，沒有接縫 */
-  ${F} #ntHo .hoMini .hoGoB{box-shadow:var(--gdMs)!important;border-radius:30px!important}${F} #ntHo .hoMini .hoTiny{background:linear-gradient(transparent,#fcfbf8 40%)!important}html.gd.gdK #ntFiles#ntFiles #ntHo .hoMini .hoTiny{background:linear-gradient(transparent,#171718 40%)!important}
+  ${F} #ntHo .hoMini .hoGoB{box-shadow:var(--gdMs)!important;border-radius:30px!important}${F} #ntHo .hoMini .hoTiny{background:linear-gradient(transparent,var(--gdPanF) 26px)!important}
+  /* 頁尾那行小字的底往上長，把「生成」整顆墊住：不然內容捲過去時會從按鍵和小字中間的縫露出來 */
+  ${A} #ntHo .hoMini .hoTiny{margin-top:-86px!important;padding-top:88px!important;pointer-events:none}${A} #ntHo .hoMini .hoGoB{z-index:3!important}
   html.nt-files.nt-files-now:not(.nt-files-out) #ntFiles#ntFiles{animation:none!important}
   /* 完成訊息跟筆記的短訊息同一種 */
   ${F} #nfToast#nfToast{top:22px;bottom:auto;padding:12px 20px;border-radius:22px;background:var(--gdPan)!important;-webkit-backdrop-filter:var(--gdPanB)!important;backdrop-filter:var(--gdPanB)!important;color:var(--gdInk)!important;box-shadow:var(--gdPanS)!important;translate:0 -14px;transition:opacity .2s ease,translate .55s cubic-bezier(.28,.4,.1,1);transform:translateX(-50%)}${F} #nfToast.on{translate:none}
