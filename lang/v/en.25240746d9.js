@@ -2,6 +2,9 @@ window.__LX={"code":"en","name":"English","locale":"en-US","punct":{"，":", ","
 /* 英文版自己的規則：老師怎麼講、聽到的指令、念稿的念法。加別的語言就照這個檔另外寫一份。 */
 window.__LXV = {
   hints: ['en'],
+  /* 千問內建的英文聲音（qwen-audio-3.1-tts-flash，新加坡區可用，只會念英文）。第一個是預設 */
+  voices: [['American', ['Brian', 'Andy', 'David', 'Ava', 'Abby', 'Annie', 'Beth', 'Betty', 'Cally', 'Cindy', 'Donna']], ['British', ['Eric', 'Luca', 'Emily', 'Luna']]], voiceId: n => n + '_v3.1',
+  sample: "Hi! Today let's look at slope. If a line goes up three and across four, its slope is three over four. Does that make sense?",
   asrContext: t => t.replace('一對一家教課，學生用台灣國語跟老師說話', 'One-on-one tutoring; the student speaks English to the teacher').replace(/科目：/, 'Subject: ').replace(/專有名詞：/, 'Terms: ').replace(/。/g, '. ').replace(/、/g, ', '),
   /* 提示詞本體是中文寫的，這段放在最後，蓋過「一律繁體中文」 */
   system(b) { if (b.max_tokens === 0 && !b.system) return '';
@@ -203,6 +206,20 @@ window.__LXV = {
     const sa = HTMLIFrameElement.prototype.setAttribute; HTMLIFrameElement.prototype.setAttribute = function (k, v) { return sa.call(this, k, k === 'src' ? eng(v) : v); }; }
 
   const V = window.__LXV; if (!V) return; Object.assign(window.__lx, V.make({ T, tr, CJ }));
+
+  /* ---------- 老師的聲音：設定的「教法」下面點一個就試聽並換上 ---------- */
+  const VK = 'qw_voice_' + LX.code, VL = V.voices.flatMap(g => g[1]), vget = () => { let v = ''; try { v = localStorage.getItem(VK) || ''; } catch (e) {} return VL.some(n => V.voiceId(n) === v) ? v : V.voiceId(VL[0]); };
+  window.__lx.voice = vget; let vac = null, vh = null, vsrc = [];
+  const vstop = () => { if (vh) try { vh.cancel(); } catch (e) {} vh = null; vsrc.forEach(x => { try { x.stop(); } catch (e) {} }); vsrc = []; document.querySelectorAll('.lxV button').forEach(b => { b.classList.remove('busy'); }); };
+  const vtry = b => { vstop(); const B = window.__mixBr, Q = B && B.qtts && B.qtts(), L = window.__triLive; if (!Q || (L && L.readyState === 1)) return;   /* 正在上課：只換聲音，下一句就用新的 */
+    vac = vac || new (window.AudioContext || window.webkitAudioContext)(); vac.resume(); let at = 0, got = 0; b.classList.add('busy'); Q.close(); let me = null;
+    me = vh = Q.begin(a => { if (me && vh !== me) return; got = 1; const s = atob(a), k = s.length >> 1, f = new Float32Array(k); for (let i = 0; i < k; i++) { let v = s.charCodeAt(2 * i) | (s.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; f[i] = v / 32768; } if (!k) return; const u = vac.createBuffer(1, k, 24000), x = vac.createBufferSource(); u.copyToChannel(f, 0); x.buffer = u; x.connect(vac.destination); at = Math.max(at, vac.currentTime + 0.05); x.start(at); at += u.duration; vsrc.push(x); },
+      () => { if (vh !== me) return; vh = null; setTimeout(() => { if (!vh) b.classList.remove('busy'); }, got ? Math.max(0, (at - vac.currentTime) * 1000) : 0); }); vh.text(V.sample, true); vh.end(); };
+  const vui = () => { document.querySelectorAll('.mxTeachBlk').forEach(h => { if (h.querySelector('.lxV')) return; if (!document.getElementById('lxVcss')) { const c = document.createElement('style'); c.id = 'lxVcss'; c.textContent = '.lxV{margin-top:12px;padding-top:12px;border-top:1px solid rgba(127,127,127,.25)}.lxV i{display:block;font-style:normal;font-size:12px;opacity:.65;margin:8px 0 6px}.lxV div{display:flex;flex-wrap:wrap;gap:8px}html body .lxV.lxV .lxVg button{all:unset;box-sizing:border-box;min-height:44px;padding:0 18px;border-radius:22px;display:inline-flex;align-items:center;font-size:15px;font-weight:500;cursor:pointer;color:inherit;background:var(--gdF,rgba(127,127,127,.14));transition:scale .15s}html body .lxV.lxV .lxVg button:active{scale:.96}html body .lxV.lxV .lxVg button.on:not(#_#_#_#_){font-weight:600;background:var(--gdM,#1d1d1f)!important;color:var(--gdOn,#fff)!important;box-shadow:var(--gdMs,none)!important}html body .lxV.lxV .lxVg button:focus-visible{outline:2px solid var(--gdLn,currentColor);outline-offset:2px}html body .lxV.lxV .lxVg button.busy{animation:lxVb 1s ease-in-out infinite alternate}@keyframes lxVb{to{opacity:.45}}'; document.head.appendChild(c); }
+      const d = document.createElement('div'); d.className = 'lxV'; const t = document.createElement('b'); t.textContent = tr('老師的聲音'); d.appendChild(t);
+      V.voices.forEach(([g, l]) => { const i = document.createElement('i'), w = document.createElement('div'); i.textContent = g; w.className = 'lxVg'; l.forEach(n => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.dataset.v = V.voiceId(n); b.setAttribute('aria-pressed', String(b.dataset.v === vget())); b.classList.toggle('on', b.dataset.v === vget());
+        b.onclick = e => { e.preventDefault(); try { localStorage.setItem(VK, b.dataset.v); } catch (x) {} document.querySelectorAll('.lxV button').forEach(o => { const on = o.dataset.v === b.dataset.v; o.classList.toggle('on', on); o.setAttribute('aria-pressed', String(on)); }); vtry(b); }; w.appendChild(b); }); d.append(i, w); }); h.appendChild(d); }); };
+  if (V.voices && /learn|phone/.test(location.pathname)) setInterval(vui, 1200);
 
   /* ---------- 老師：每次請 Claude 都在最後加一段「用這個語言」 ---------- */
   const f0 = window.fetch; window.fetch = function (u, o) {

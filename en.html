@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><script charset="utf-8" src="lang/v/en.62e5ff01ba.js"></script><script id="ntGold">window.LINE_PAGE="shell";
+<!DOCTYPE html><html lang="en"><head><script charset="utf-8" src="lang/v/en.25240746d9.js"></script><script id="ntSafeJs">(()=>{const K=["t","r","b","l"],E=document.documentElement;window.__ntSafe=(...v)=>{window.__ntSafeV=v;K.forEach((k,i)=>v[i]>0?E.style.setProperty("--nts"+k,v[i]+"px"):E.style.removeProperty("--nts"+k));for(const f of document.querySelectorAll("iframe.fr"))try{f.contentWindow.__ntSafe(...v)}catch(e){}dispatchEvent(new Event("resize"))};try{const v=parent!==window&&parent.__ntSafeV;if(v)window.__ntSafe(...v)}catch(e){}})();</script><script id="ntGold">window.LINE_PAGE="shell";
 /* 不說廢話（12/25 Richard：不用有這種解釋性文字，例如「筆盒已收起」）。
    畫面上看得出來的事、教人怎麼操作的句子，一律不跳提示。三頁所有提示都先問這一支，名單只有這一份。
    留著的：錯誤、還在跑的進度、看不到結果的事（備份、匯出、複製）、可以復原的刪除、「再按一次」的確認。
@@ -407,7 +407,16 @@
   const calm = (f, n = 0) => idle(() => n > 40 ? 0 : performance.now() - touch < 1200 || D.hidden ? setTimeout(() => calm(f, n + 1), 900) : f());
   if (!RM.matches) setTimeout(() => calm(warm), 2500);
   const solid = s => { const L = (s || '').match(/rgba?\([^)]+\)/g); if (!L) return ''; const v = L.map(q => q.match(/[\d.]+/g).map(Number)).filter(q => q.length < 4 || q[3] >= .35); return v.length ? `rgb(${[0, 1, 2].map(i => Math.round(v.reduce((n, q) => n + q[i], 0) / v.length)).join()})` : ''; };   /* 漸層底取平均色 */
-  function tone(el, cs) { for (const e of [el, el.firstElementChild]) if (e) { const c = e === el ? cs : getComputedStyle(e), k = solid(c.backgroundColor) || solid(c.backgroundImage); if (k) return k; } const v = solid(getComputedStyle(D.body).backgroundColor); return v || 'rgb(250,249,246)'; }
+  /* 柔底的顏色＝面板自己的底。面板本身沒有底、是由幾塊拼起來的（筆記的問 AI 列），就取裡面最大一塊有底的；
+     真的找不到才用這個外觀的面板色。以前找不到時一律用米白，深色外觀打開問 AI 就亮起一條白光（12/27 Richard 的 iPad）。
+     這種拼起來的面板也不墊柔底（bare）：柔底是一整塊方的，中間的空隙會跟著變黑，在白紙上像一團墨 */
+  const bare = (el, cs) => !solid(cs.backgroundColor) && !solid(cs.backgroundImage) && !!el.querySelector(':scope>form'), NOFOG = { run() {}, end() {} };
+  function tone(el, cs) {
+    const of = c => solid(c.backgroundColor) || solid(c.backgroundImage); let k = of(cs); if (k) return k; const A = el.offsetWidth * el.offsetHeight * .15; let best = 0;
+    for (const e of el.querySelectorAll(':scope>*,:scope>*>*')) { const a = e.offsetWidth * e.offsetHeight; if (!(a > A && a > best)) continue; const q = of(getComputedStyle(e)); if (q) { best = a; k = q; } }
+    return k || solid(cs.getPropertyValue('--gdPanF')) || hex(cs.getPropertyValue('--gdPanF')) || solid(getComputedStyle(D.body).backgroundColor) || (/dark/.test(cs.colorScheme) || lum(cs.color) > 140 ? 'rgb(28,28,29)' : 'rgb(250,249,246)');
+  }
+  const hex = s => { const m = /^\s*#([\da-f]{6})/i.exec(s || ''), n = m && parseInt(m[1], 16); return m ? `rgb(${n >> 16},${n >> 8 & 255},${n & 255})` : ''; }, lum = c => { const v = (String(c).match(/[\d.]+/g) || [0, 0, 0]).map(Number); return v[0] * .3 + v[1] * .59 + v[2] * .11; };
   let turn = 0;
   /* at(p)＝面板在進度 p 的框（中心、寬、高）。run(彈簧) 可以一直換：打斷時從新的彈簧接著走 */
   function soft(at, col) {
@@ -430,7 +439,7 @@
     const [tx, ty = '0px'] = P[1] === 'none' ? ['0px'] : P[1].split(' '), sc = P[0] === 'none' ? '1' : P[0];   /* 加在面板自己的位置上，置中的視窗不會跑掉 */
     const at = [['1', `${tx} ${ty}`, sc], ['0', `calc(${tx} + ${x.toFixed(1)}px) calc(${ty} + ${y.toFixed(1)}px)`, sc.split(' ').map(v => v * s0).join(' ')]], put = s => ['opacity', 'translate', 'scale'].forEach((k, i) => set(el, k, at[s][i])), see = p => sm(.3, .8, p);
     /* 用寫在元素上的 transition，不用動畫：樣式表裡標 !important 的位置、透明度會壓過動畫，壓不過 transition */
-    const J = { el, out, stay: o.stay, quick: out && last && performance.now() - last.t < 900 && el.contains(last.b) && !/關閉|取消|完成/.test((last.b.ariaLabel || '') + last.b.textContent), glass: glassy(cs) && (cs.getPropertyValue('--gdPanF').trim() || tone(el, cs)), fog: soft(p => { const k = s0 + (1 - s0) * p; return { x: ax + (cx - ax) * k + dx * (1 - p), y: ay + (cy - ay) * k + dy * (1 - p), w: r.width * k, h: r.height * k }; }, tone(el, cs)) }; J.free = WK && pin(el); let ok; live.set(el, J); clearTimeout(el.__ntGl); if (J.glass && !out) { blur(el, 'none'); set(el, 'background-color', J.glass); } set(el, 'will-change', 'opacity, transform');
+    const J = { el, out, stay: o.stay, quick: out && last && performance.now() - last.t < 900 && el.contains(last.b) && !/關閉|取消|完成/.test((last.b.ariaLabel || '') + last.b.textContent), glass: glassy(cs) && (cs.getPropertyValue('--gdPanF').trim() || tone(el, cs)), fog: bare(el, cs) ? NOFOG : soft(p => { const k = s0 + (1 - s0) * p; return { x: ax + (cx - ax) * k + dx * (1 - p), y: ay + (cy - ay) * k + dy * (1 - p), w: r.width * k, h: r.height * k }; }, tone(el, cs)) }; J.free = WK && pin(el); let ok; live.set(el, J); clearTimeout(el.__ntGl); if (J.glass && !out) { blur(el, 'none'); set(el, 'background-color', J.glass); } set(el, 'will-change', 'opacity, transform');
     J.run = () => {
       const now = performance.now(), dir = J.out, g = dir ? 0 : 1, K = SPR[dir ? (J.quick ? 2 : 1) : 0], u = J.S ? Math.min((now - J.t0) / 1000, J.S.T / 1000) : 0, S = J.S ? spring(J.S.at(u), J.S.vel(u), g, K) : spring(1 - g, 0, g, K), t = S.T; if (J.S) { const v = clamp(S.at(0), -.05, 1.05); set(el, 'transition', 'none'); set(el, 'opacity', see(v)); set(el, 'translate', `calc(${tx} + ${(x * (1 - v)).toFixed(2)}px) calc(${ty} + ${(y * (1 - v)).toFixed(2)}px)`); set(el, 'scale', sc.split(' ').map(q => q * (s0 + (1 - s0) * v)).join(' ')); void el.offsetWidth; }   /* 打斷：先釘在當下的樣子。直接改方向的話，瀏覽器會自作主張把時間縮短，速度就接不起來 */
       J.S = S; J.t0 = now;
@@ -519,7 +528,7 @@
   html body #settings#settings>.row button{font-size:15px;font-weight:500}html #ntFiles#ntFiles>header .nfBtn{font-size:15px}html aside .nqPenAdv.nqPenAdv{font-size:13px!important}
   html body :is(#clov #clovX,#qHead .mxVoice){position:relative}html body :is(#clov #clovX,#qHead .mxVoice)::after{content:"";position:absolute;inset:-5px}html body #settings .mxMicBlk button{min-height:44px}   /* 看起來一樣，按得到的範圍 46 */
   /* 手機：視窗靠下，拇指按得到；上緣留給標題 */
-  @media(max-width:600px) and (orientation:portrait){html body.v15m .ntq-scrim.ntq-scrim{align-items:flex-end;place-items:end center;padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}}
+  @media(max-width:600px) and (orientation:portrait){html body.v15m .ntq-scrim.ntq-scrim{align-items:flex-end;place-items:end center;padding-bottom:calc(150px + var(--ntsb,env(safe-area-inset-bottom,0px)))}}
   /* 還沒有重點：一張圖、一句話 */
   html body.ui2.ui2 #clovB>.empty:only-child::before{content:"";display:block;width:112px;height:84px;margin:0 auto 12px;background:currentColor;-webkit-mask:var(--ntNo) center/contain no-repeat;mask:var(--ntNo) center/contain no-repeat;--ntNo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 72' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='20' y='8' width='42' height='56' rx='8'/%3E%3Cpath d='M31 24h20M31 36h20M31 48h11M70 34l5 5 9-11'/%3E%3C/svg%3E")}
   html body #settings .mxDrv .mxDrvF{color:inherit!important;opacity:.76!important;font-size:13px}
@@ -667,7 +676,7 @@
 <style>
 :root{--bg:#161618;--s1:#202023;--s2:#2a2a2e;--hair:rgba(255,255,255,.07);--hi:rgba(255,255,255,.05);--ink:#efede8;--mut:#8e8c87;--dim:#5d5c59;--g1:#dcc08a;--g2:#b48f55;
 --ez:cubic-bezier(.28,.4,.1,1);--T:.45s;--sh:0 1px 0 var(--hi) inset,0 10px 30px rgba(0,0,0,.38),0 2px 6px rgba(0,0,0,.25);
---top:clamp(6px,1.2vmin,12px);--side:clamp(10px,1.8vmin,24px)}
+--top:calc(clamp(6px,1.2vmin,12px) + var(--ntst,env(safe-area-inset-top,0px)));--side:calc(clamp(10px,1.8vmin,24px) + max(var(--ntsl,env(safe-area-inset-left,0px)),var(--ntsr,env(safe-area-inset-right,0px))))}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:var(--bg);overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
@@ -777,6 +786,8 @@ html:not(.gd) #nav #seg button:not(.on){color:color-mix(in srgb,var(--ink) 80%,t
 #nav .ic.on{background:none!important;box-shadow:none!important}
 body.lnS #nav{opacity:0!important;pointer-events:none!important}
 html.gd #cover,html.gd .fr{background-color:var(--gdBc);background-image:var(--gdBi)}
+/* 直拿放不下一排時（notes-ui.js 的 oneRow 決定）：看筆記時兩個分頁只留圖示，工具列就能和它同一排 */
+@media(min-width:560px){html.nvC body:not(.L) #nav #seg button{width:44px!important;font-size:0!important;gap:0!important}}
 </style><script>(()=>{let off=false;try{off=localStorage.getItem('nt_line')==='0'||localStorage.getItem('nt_ui2')==='0';}catch(e){}
 if(off)document.getElementById('ntBar').remove();else if(window.__ntGold)__ntGold.add(document,'');})();</script></head><body class="L">
 <iframe class="fr" id="fT" title="學習" allow="microphone; autoplay; clipboard-write"></iframe>
@@ -1195,7 +1206,7 @@ lazy.see();lazy.up=1;
     const ai = d.querySelector('#nqAI[aria-pressed="true"]'); if (ai && !d.documentElement.classList.contains('nt-files')) { ai.click(); return true; }   /* 筆記的對話列 */
     return false; };
   let bye = null, last = 0;
-  const toast = () => { if (!bye) { bye = document.createElement('div'); bye.setAttribute('role', 'status'); bye.textContent = '再按一次返回就離開'; bye.style.cssText = 'position:fixed;z-index:2147483600;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 132px);translate:-50% 0;padding:13px 22px;border-radius:24px;background:rgba(38,34,28,.92);color:#fdf6e6;font:600 15px/1.4 "Noto Sans TC","PingFang TC",system-ui,sans-serif;box-shadow:0 12px 30px -10px rgba(40,28,8,.5);pointer-events:none;opacity:0;transition:opacity .25s ease'; document.body.append(bye); bye.offsetWidth; }
+  const toast = () => { if (!bye) { bye = document.createElement('div'); bye.setAttribute('role', 'status'); bye.textContent = '再按一次返回就離開'; bye.style.cssText = 'position:fixed;z-index:2147483600;left:50%;bottom:calc(var(--ntsb,env(safe-area-inset-bottom,0px)) + 132px);translate:-50% 0;padding:13px 22px;border-radius:24px;background:rgba(38,34,28,.92);color:#fdf6e6;font:600 15px/1.4 "Noto Sans TC","PingFang TC",system-ui,sans-serif;box-shadow:0 12px 30px -10px rgba(40,28,8,.5);pointer-events:none;opacity:0;transition:opacity .25s ease'; document.body.append(bye); bye.offsetWidth; }
     bye.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => { bye.style.opacity = 0; }, 2200); };
   addEventListener('popstate', () => { if (me()) return;
     const f = fr(), ws = live(); let done = shut(window);
@@ -1402,12 +1413,12 @@ void main(){vec2 q=p-R.xy;float an=atan(q.y,q.x);float d=length(q)-R.z+(sin(an*6
   @keyframes ntGr{0%{transform:scale(1);opacity:.8}70%,100%{transform:scale(var(--z,1.7));opacity:0}}
   #ntG .t{translate:-50% -50%;white-space:nowrap;pointer-events:none;color:var(--fg);font:650 26px/1.2 "Noto Sans TC","PingFang TC",system-ui,sans-serif;letter-spacing:.03em}#ntG :is(.t,.q) i{display:inline-block;font-style:normal;opacity:0;transform:translateY(12px);transition:opacity .16s,transform .16s}#ntG :is(.t,.q).on i{opacity:1;transform:none;transition:opacity .24s calc(var(--i)*var(--sp,26ms) + 260ms),transform .5s cubic-bezier(.2,1.4,.4,1) calc(var(--i)*var(--sp,26ms) + 260ms)}
   #ntG .t:empty::before{display:none}#ntG .t::before{content:"";position:absolute;inset:-34px -80px;z-index:-1;background:radial-gradient(closest-side,rgba(var(--h),.8),rgba(var(--h),.55) 45%,rgba(var(--h),.18) 75%,rgba(var(--h),0));opacity:0;transition:opacity .3s .15s}#ntG .t.on::before{opacity:1}
-  #ntG .k{left:18px;bottom:calc(14px + env(safe-area-inset-bottom));min-width:64px;height:44px;border:0;background:none;color:var(--fg);opacity:.62;font:500 15px/1 "Noto Sans TC","PingFang TC",system-ui,sans-serif;cursor:pointer}
+  #ntG .k{left:18px;bottom:calc(14px + var(--ntsb,env(safe-area-inset-bottom,0px)));min-width:64px;height:44px;border:0;background:none;color:var(--fg);opacity:.62;font:500 15px/1 "Noto Sans TC","PingFang TC",system-ui,sans-serif;cursor:pointer}
   #ntG .s{inset:0;opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}#ntG .s.on{opacity:1;visibility:visible;transition:opacity .4s}#ntG .s.note{background:none!important}#ntG.dk .s iframe{mix-blend-mode:lighten}#ntG .s iframe{border:0;transform-origin:0 0;pointer-events:none;opacity:0;transition:opacity .35s}#ntG .s.eng iframe.on{opacity:1}
   #ntG .q{left:0;right:0;top:0;text-align:center;color:var(--fg);font:700 clamp(28px,4.4vw,46px)/1.2 "Noto Sans TC","PingFang TC",system-ui,sans-serif;transform:translateY(38vh);--sp:70ms;transition:transform .7s cubic-bezier(.3,.9,.2,1)}#ntG .q.up{transform:translateY(34px) scale(.62)}#ntG .s:not(.eng) .q{display:none}
-  #ntG .c{left:24px;right:24px;bottom:calc(52px + env(safe-area-inset-bottom));text-align:center;color:var(--fg);opacity:0;transition:opacity .35s;font:500 clamp(17px,2vw,21px)/1.5 "Noto Sans TC","PingFang TC",system-ui,sans-serif}#ntG .c.on{opacity:.86}
+  #ntG .c{left:24px;right:24px;bottom:calc(52px + var(--ntsb,env(safe-area-inset-bottom,0px)));text-align:center;color:var(--fg);opacity:0;transition:opacity .35s;font:500 clamp(17px,2vw,21px)/1.5 "Noto Sans TC","PingFang TC",system-ui,sans-serif}#ntG .c.on{opacity:.86}
   #ntG .p{left:50%;top:42%;width:min(420px,78vw);opacity:0;transform:translate(-50%,-50%) scale(.9);transition:transform .6s cubic-bezier(.3,.9,.2,1),opacity .3s;filter:drop-shadow(0 14px 30px rgba(0,0,0,.18))}#ntG .p svg{display:block;width:100%}#ntG .p.on{opacity:1;transform:translate(-50%,-50%)}#ntG .p.up{transform:translate(-50%,calc(-42vh + 50px - 50% + 6px)) scale(.27)}#ntG .p b{position:absolute;inset:0;border-radius:10px;background:#fff;opacity:0;pointer-events:none}#ntG .p.snap b{animation:ntGf .5s}@keyframes ntGf{0%{opacity:.95}100%{opacity:0}}
-  #ntG .h{left:50%;bottom:calc(8vh + env(safe-area-inset-bottom));width:70px;height:70px;margin-left:-35px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px var(--ac),inset 0 0 0 3px #fff,0 6px 20px rgba(0,0,0,.2);display:none}#ntG .cam .h{display:block}
+  #ntG .h{left:50%;bottom:calc(8vh + var(--ntsb,env(safe-area-inset-bottom,0px)));width:70px;height:70px;margin-left:-35px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px var(--ac),inset 0 0 0 3px #fff,0 6px 20px rgba(0,0,0,.2);display:none}#ntG .cam .h{display:block}
   #ntG .n{left:20px;right:20px;top:80px;bottom:0;display:none;overflow:hidden;border-radius:4px 4px 0 0;background:#fcfaf5 linear-gradient(#0000 calc(100% - 1px),#e9e1d2 0) 0 0/56px 56px;box-shadow:0 0 0 1px #ece5d8}#ntG .n::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0000 calc(100% - 1px),#e9e1d2 0) 0 0/56px 56px}#ntG .note .n{display:block}#ntG .n canvas{position:absolute;inset:0;width:100%;height:100%}
   #ntG .g{inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;opacity:0;transition:opacity .25s}#ntG.ink.idle .g{opacity:.42}#ntG.ink.wrote .g{opacity:0!important}#ntG .g path{fill:none;stroke-width:4;stroke-linecap:round;stroke-dasharray:var(--n);stroke-dashoffset:var(--n)}#ntG.ink.idle:not(.wrote) .g path{animation:ntGd 2.6s cubic-bezier(.5,.1,.3,1) 4;stroke-dashoffset:0}@keyframes ntGd{0%{stroke-dashoffset:var(--n);opacity:1}62%{stroke-dashoffset:0;opacity:1}85%,100%{stroke-dashoffset:0;opacity:0}}#ntG.ink{cursor:crosshair}
   #ntG .o{translate:-50% -50%;pointer-events:none;opacity:0;scale:.7;transition:opacity .5s,scale .7s cubic-bezier(.2,1.2,.4,1);background:radial-gradient(closest-side,color-mix(in srgb,var(--ac) 34%,transparent),transparent)}#ntG .o.on{opacity:1;scale:1}#ntG.think .n canvas{animation:ntGt .42s ease-in-out infinite alternate}@keyframes ntGt{to{opacity:.55}}

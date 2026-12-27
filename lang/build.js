@@ -24,6 +24,9 @@ const PATCH = [
   ['if (!flush && sent && T.since >= 40) flush = true;', 'if (!flush && sent && T.since >= 90) flush = true;'],
   ['if (!flush && clause && T.since >= 6 &&', 'if (!flush && (clause || sent) && T.since >= 16 &&'],
   [String.raw`txt.match(/^[\s\S]*?[。！？!?]/); const cut`, String.raw`txt.match(/^[\s\S]*?(?:[。！？!?]|[^\d.]\.(?=\s))/); const cut`],
+  /* 聲音：這個語言用千問內建的道地聲音，不用複製聲音（en.js 的 voices，設定裡可以挑） */
+  ["ttsModel: () => LS.get('qw_tts_model', 'qwen-audio-3.1-tts-flash'), voice: () => LS.get('qw_voice', QW_VOICE0).trim()", "ttsModel: () => 'qwen-audio-3.1-tts-flash', voice: () => window.__lx.voice()"],
+  ["qw_voice: q('#qwVoice').value.trim()", "qw_voice_en: q('#qwVoice').value.trim()"],
   /* 老師最後問了什麼 */
   [String.raw`sp.match(/[^。！!；;]*[？?]\s*$/)`, 'sp.match(/' + NODOT + String.raw`*[？?]\s*$/)`],
   [String.raw`t.match(/[^。！!？?；;\n]*[？?]\s*$/)`, String.raw`t.match(/(?:[^。！!？?；;\n.]|\.(?=\d))*[？?]\s*$/)`],

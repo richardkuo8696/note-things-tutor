@@ -1,6 +1,9 @@
 /* 英文版自己的規則：老師怎麼講、聽到的指令、念稿的念法。加別的語言就照這個檔另外寫一份。 */
 window.__LXV = {
   hints: ['en'],
+  /* 千問內建的英文聲音（qwen-audio-3.1-tts-flash，新加坡區可用，只會念英文）。第一個是預設 */
+  voices: [['American', ['Brian', 'Andy', 'David', 'Ava', 'Abby', 'Annie', 'Beth', 'Betty', 'Cally', 'Cindy', 'Donna']], ['British', ['Eric', 'Luca', 'Emily', 'Luna']]], voiceId: n => n + '_v3.1',
+  sample: "Hi! Today let's look at slope. If a line goes up three and across four, its slope is three over four. Does that make sense?",
   asrContext: t => t.replace('一對一家教課，學生用台灣國語跟老師說話', 'One-on-one tutoring; the student speaks English to the teacher').replace(/科目：/, 'Subject: ').replace(/專有名詞：/, 'Terms: ').replace(/。/g, '. ').replace(/、/g, ', '),
   /* 提示詞本體是中文寫的，這段放在最後，蓋過「一律繁體中文」 */
   system(b) { if (b.max_tokens === 0 && !b.system) return '';
