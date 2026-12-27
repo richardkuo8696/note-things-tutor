@@ -36,7 +36,7 @@ if '【開課先給路線】' not in R('mixa.html') or '"no_plan":true）。' no
 
 # 「一條線」介面（12/22 Richard：把新的 UI 介面直接加到正式版）。說明見 app/line-ui.md
 # 只在最後加一層，MIX A 核心不改；思考中的動畫換成優先用 line-glow.js。nt_line=0 就整層不跑＝原本的介面。
-LINE = '<script id="ntLineUi">\n%s\n</script>' % (R('app/line-ui.js') + '\n' + R('app/voice-ui.js') + '\n' + R('app/flow.js') + '\n' + R('app/more.js') + '\n' + R('app/settings-ui.js') + '\n' + R('app/type-ui.js') + '\n' + R('app/tell.js'))
+LINE = '<script id="ntLineUi">\n%s\n</script>' % (R('app/line-ui.js') + '\n' + R('app/voice-ui.js') + '\n' + R('app/flow.js') + '\n' + R('app/more.js') + '\n' + R('app/settings-ui.js') + '\n' + R('app/type-ui.js') + '\n' + R('app/tell.js') + '\n' + R('app/gest.js'))
 WATER = '<script id="ntWaterJs">\n%s\n</script>' % R('app/water.js')   # 水流導覽（12/25），說明在 app/water.md
 MERGE = '<script id="ntMerge">\n%s\n</script>' % R('app/merge.js')   # 12/25 合併筆記重複功能，說明在 app/merge.md
 # 從其他筆記 App 搬過來（12/27），說明在 app/move.md。三星筆記的讀檔程式是 vendor/samsung-notes 的原檔，這裡只拿掉 import／export 接成一段
@@ -69,7 +69,7 @@ if 'function palOf' not in PLOOK:
     sys.exit('app/build.py: 手機外觀找不到外框的色票')
 # 面板、選單的進出（fluid.js）三頁都要有：tap.js、筆記面板、檔案頁的視窗共用同一種淡入淡出
 GOLD = lambda page: '<script id="ntGold">window.LINE_PAGE="%s";\n%s\n%s\n%s\n%s\n%s\n</script>' % (page, R('app/hush.js'), R('app/looks.js'), R('app/kit.js'), R('app/fluid.js'), R('app/gold.js'))
-NOTESUI = '<script id="ntNotesUi">\n%s\n</script>' % (R('app/notes-ui.js') + '\n' + R('app/files-ui.js'))
+NOTESUI = '<script id="ntNotesUi">\n%s\n</script>' % (R('app/notes-ui.js') + '\n' + R('app/files-ui.js') + '\n' + R('app/gest.js'))   # gest.js：熟悉的手勢（12/27），說明在 app/gest.md
 if (LINE + GLOW + GOLD('learn') + NOTESUI).count('</script') != 4:
     sys.exit('app/build.py: 一條線的程式不可含 </script')
 WAIT0 = 'const WAIT=(()=>{'
@@ -343,6 +343,8 @@ n = rep(n, 'const x = clamp(ctr[0] - w / 2, 0, W - w), y = clamp(ctr[1] - h / 2,
       if (!opt?.sr) { const B = blocksOf(G.page).map((b) => [b.x * W, b.y * Hh, (b.x + b.w) * W, (b.y + (b.h || 0)) * Hh]); for (const s of G.page.strokes || []) { let a = 1e9, t = 1e9, r = -1e9, b = -1e9; for (const q of s.points || []) { a = Math.min(a, q.x); r = Math.max(r, q.x); t = Math.min(t, q.y); b = Math.max(b, q.y); } if (r > -1e9) B.push([a, t, r, b]); }
         const bad = (Y) => B.some((b) => b[0] < x + w && b[2] > x && b[1] < Y + h + 8 && b[3] > Y - 8);
         if (bad(y)) { let ok = null; const w0 = w, h0 = h, y0 = y; for (const k of [1, 0.8, 0.65, 0.5]) { w = w0 * k; h = h0 * k; x = clamp(ctr[0] - w / 2, 0, W - w); for (let d = 0; d < Hh && ok == null; d += 12) ok = [y0 + d, y0 - d].find((Y) => Y >= 8 && Y + h <= Hh - 8 && !bad(Y)) ?? null; if (ok != null) break; } if (ok == null) { w = w0; h = h0; x = clamp(ctr[0] - w / 2, 0, W - w); } if (ok != null) { y = ok; const sy = G.toS(0, y)[1]; if (sy < 90 || sy + h * G.s > innerHeight - 90) try { ed.panBy(0, Math.max(90, (innerHeight - h * G.s) / 2) - sy); } catch (_) {} } } }''', 'app 圖片找空位')
+# 選了別的 App 的手勢（gest.js）時，橡皮擦設定不要被拉回「按住筆尖」，不然一打開就失效
+n = rep(n, 'if (s.eraserSwitch !== "hold" || s.weekly?.enabled || s.weekly?.summary) S.set((x) => ({ ...x, eraserSwitch: "hold",', 'let own = true; try { own = (localStorage.getItem("nt_gest") || "own") === "own"; } catch (e) {} if ((own && s.eraserSwitch !== "hold") || s.weekly?.enabled || s.weekly?.summary) S.set((x) => ({ ...x, eraserSwitch: own ? "hold" : x.eraserSwitch,', '手勢 橡皮擦')
 open(os.path.join(ROOT, 'app-notes.html'), 'w', encoding='utf-8').write(split(root_vars.hold(root_vars.size_media(root_vars.early_keyframes(one_spring(n)))), 'notes'))
 
 # 手機正式版（tw.richard.v15，android-v15 外殼的 assets/index.html）：MIX A 原樣＋老師聲音走媒體音量

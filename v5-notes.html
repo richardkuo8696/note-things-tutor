@@ -4467,7 +4467,7 @@ aside[class*="_sheet_"],#nqLook .sh,.nq3 .sh{contain:layout style}`;
     addEventListener("pointerout", (e) => { if (e.pointerType === "pen" && hEl && !hEl.contains(e.relatedTarget)) hide(); }, true);
     addEventListener("pointerdown", hide, true);
     /* 第一次使用：三個藏起來的好用操作，可以跳過，之後不再出現 */
-    const OK = "nq:onboard1"; if (!ls(OK)) setTimeout(() => { if (ls(OK) || document.hidden) return; const steps = [["長按右下角的 AI 球", "打開選單：搜尋、框選截圖"], ["手指長按題目卡", "把題目貼到筆記頁上，直接在下面作答"], ["用筆轉圈圈塗", "擦掉底下的筆跡；停住不動半秒會變成形狀"]]; let i = 0;
+    const OK = "nq:onboard1"; if (!ls(OK)) setTimeout(() => { if (ls(OK) || document.hidden) return; const steps = [["長按右下角的 AI 球", "打開選單：搜尋、框選截圖"], ["手指長按題目卡", "把題目貼到筆記頁上，直接在下面作答"], ["畫完停住半秒", "變成標準的直線、圓、方形"]]; let i = 0;
       const ob = document.createElement("div"); ob.id = "nqOnb"; document.body.appendChild(ob);
       const draw = () => { const [t, d] = steps[i]; ob.innerHTML = `<small>${i + 1} / ${steps.length}</small><b>${t}</b><p>${d}</p><div><button type="button" data-a="skip">跳過</button><button type="button" class="pri" data-a="next">${i < steps.length - 1 ? "下一個" : "開始使用"}</button></div>`; ob.classList.remove("in"); void ob.offsetWidth; ob.classList.add("in"); };
       const done = () => { try { localStorage.setItem(OK, "1"); } catch (e) {} ob.classList.add("out"); setTimeout(() => ob.remove(), 300); };
