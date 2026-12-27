@@ -130,7 +130,7 @@
     const sv = el('svg', {}), L = items(p.items || p.steps), cur = p.hl == null ? -1 : num(p.hl), col0 = String(p.dir || '') === 'col' || L.length > 5 || L.length * 170 > AW();
     const R0 = 30, am = marker(sv, '#a5a5ad');
     if (!col0) { const cw = Math.max(150, Math.min(230, Math.max(...L.map(it => Math.min(W(it.label, 22), 210))) + 30));
-      L.forEach((it, i) => { const cx = i * cw + cw / 2, st = i < cur ? 'done' : i === cur ? 'now' : 'todo', id = it.id || i; const g = el('g', { 'data-k': 'st:' + id }, sv);
+      L.forEach((it, i) => { const cx = i * cw + cw / 2, st = i < cur && p.done !== false ? 'done' : i === cur ? 'now' : 'todo', id = it.id || i; const g = el('g', { 'data-k': 'st:' + id }, sv);
         el('circle', { cx, cy: R0, r: R0, fill: st === 'now' ? soft(ACC, .1) : '#ffffff', stroke: st === 'now' ? ACC : '#b9bbc6', 'stroke-width': st === 'now' ? 2.2 : 1.6 }, g);
         txt(g, st === 'done' ? '✓' : i + 1, cx, R0 + 1, { size: 24, weight: 600, base: 'central', fill: st === 'now' ? ACC : st === 'done' ? '#9a9aa3' : INK });
         wrap(it.label, 22, cw - 20).forEach((s, j) => txt(g, s, cx, R0 * 2 + 34 + j * 28, { size: 22, weight: st === 'now' ? 700 : null, fill: st === 'done' ? '#8a8a93' : INK }));
@@ -138,7 +138,7 @@
         if (st === 'now') pulse(live(sv, 'st' + id), cx, R0, R0);
         if (i < L.length - 1) el('line', { x1: cx + R0 + 10, y1: R0, x2: cx + cw - R0 - 12, y2: R0, stroke: '#a5a5ad', 'stroke-width': 1.7, 'marker-end': am, 'data-k': 'sa:' + i }, sv); }); }
     else { const gy = 92;
-      L.forEach((it, i) => { const cy = i * gy + R0, st = i < cur ? 'done' : i === cur ? 'now' : 'todo', id = it.id || i; const g = el('g', { 'data-k': 'st:' + id }, sv);
+      L.forEach((it, i) => { const cy = i * gy + R0, st = i < cur && p.done !== false ? 'done' : i === cur ? 'now' : 'todo', id = it.id || i; const g = el('g', { 'data-k': 'st:' + id }, sv);
         el('circle', { cx: R0, cy, r: R0, fill: st === 'now' ? soft(ACC, .1) : '#ffffff', stroke: st === 'now' ? ACC : '#b9bbc6', 'stroke-width': st === 'now' ? 2.2 : 1.6 }, g);
         txt(g, st === 'done' ? '✓' : i + 1, R0, cy + 1, { size: 24, weight: 600, base: 'central', fill: st === 'now' ? ACC : st === 'done' ? '#9a9aa3' : INK });
         txt(g, it.label, R0 * 2 + 22, it.note ? cy - 6 : cy + 1, { anchor: 'start', size: 23, weight: st === 'now' ? 700 : null, base: 'central', fill: st === 'done' ? '#8a8a93' : INK });
@@ -339,13 +339,13 @@
     /* rows:[1,2,3,4]：一列一列排成三角形或梯形（1＋2＋3＋4），以前畫成 10×10 的灰點 */
     if (Array.isArray(p.rows) && p.rows.length && p.rows.every(v => isFinite(+v) && +v >= 0 && +v <= 24)) { const sv = el('svg', {}), Rw = p.rows.map(Number), g = 46, mx = Math.max(...Rw); Rw.forEach((n, i) => { for (let k = 0; k < n; k++) el('circle', { cx: (k - (n - 1) / 2) * g, cy: i * g, r: 17, fill: col(p.color, p.color ? 0 : i), 'data-k': `dr${i}_${k}` }, sv); txt(sv, String(n), mx / 2 * g + 26, i * g, { anchor: 'start', size: 24, weight: 700, fill: col(p.color, p.color ? 0 : i), base: 'central', k: 'drn' + i }); });
       const t = Rw.join(' + ') + ' = ' + Rw.reduce((a, b) => a + b, 0); txt(sv, p.label && !t.replace(/\s/g, '').startsWith(String(p.label).replace(/\s/g, '')) ? p.label + '　' + t : t, 0, Rw.length * g + 22, { size: 26, weight: 750, k: 'drt' }); return sv; }
-    const sv = el('svg', {}), N0 = Math.max(1, Math.round(num(p.n || p.total || 100))), per = N0 > 1000 ? Math.pow(10, Math.ceil(Math.log10(N0 / 1000))) : 1 /* 一千個以上：一個點代表 10、100…個，下面會寫。以前超過 400 就默默剪成 400，「一千人裡十個」變成「四百人裡十個」 */, n = Math.max(1, Math.round(N0 / per)), cols = Math.round(num(p.cols)) || (n <= 10 ? n : n <= 100 ? 10 : n <= 400 ? 20 : 40), r = n > 400 ? 6 : n > 100 ? 9 : 13, g = r * 2 + (n > 400 ? 5 : 8);
+    const sv = el('svg', {}), N0 = Math.max(1, Math.round(num(p.n || p.total || 100))), U9 = p.unit ? ' ' + String(p.unit).trim() : '', per = num(p.per) > 1 && N0 / num(p.per) >= 1 && N0 > 400 ? num(p.per) : N0 > 1000 ? Math.pow(10, Math.ceil(Math.log10(N0 / 1000))) : 1 /* 一千個以上：一個點代表 10、100…個，下面會寫。以前超過 400 就默默剪成 400，「一千人裡十個」變成「四百人裡十個」 */, n = Math.max(1, Math.round(N0 / per)), cols = Math.round(num(p.cols)) || (n <= 10 ? n : n <= 100 ? 10 : n <= 400 ? 20 : 40), r = n > 400 ? 6 : n > 100 ? 9 : 13, g = r * 2 + (n > 400 ? 5 : 8);
     const groups = arr(p.groups).length ? items(p.groups) : [{ v: num(p.hl != null ? p.hl : p.k), label: p.label, color: p.color || '橘' }];
     let at = 0; const owner = []; groups.forEach((gp, gi) => { const v = num(gp.v), c = v > 0 ? Math.max(1, Math.round(v / per)) : 0; for (let k = 0; k < c; k++) owner[at++] = gi; });
     for (let i = 0; i < n; i++) { const o = owner[i], c = o == null ? '#d5d5dc' : col(groups[o].color, o + 1); el('circle', { cx: (i % cols) * g, cy: Math.floor(i / cols) * g, r, fill: c, 'data-k': 'd' + i }, sv); }
     const rows = Math.ceil(n / cols); let ly = rows * g + 22;
-    groups.forEach((gp, gi) => { if (!gp.label && gp.v == null) return; const c = col(gp.color, gi + 1), gg = el('g', { 'data-k': 'dl' + gi }, sv); el('circle', { cx: 6, cy: ly - 7, r: 8, fill: c }, gg); txt(gg, (gp.label ? gp.label + '　' : '') + fmt(num(gp.v)) + ' / ' + N0, 22, ly, { anchor: 'start', size: 21, weight: 700, fill: c }); ly += 32; });
-    if (per > 1) txt(sv, '一個點 = ' + per, 0, ly, { anchor: 'start', size: 18, fill: SUB, k: 'dper' });
+    groups.forEach((gp, gi) => { if (!gp.label && gp.v == null) return; const c = col(gp.color, gi + 1), gg = el('g', { 'data-k': 'dl' + gi }, sv); el('circle', { cx: 6, cy: ly - 7, r: 8, fill: c }, gg); txt(gg, (gp.label ? gp.label + '　' : '') + fmt(num(gp.v)) + ' / ' + N0 + U9, 22, ly, { anchor: 'start', size: 21, weight: 700, fill: c }); ly += 32; });
+    if (per > 1) txt(sv, '一個點 = ' + per + U9, 0, ly, { anchor: 'start', size: 18, fill: SUB, k: 'dper' });
     return sv;
   };
 
@@ -547,6 +547,34 @@
     const d = document.createElement('div'); d.className = 'mtx'; d.dataset.k = 'mx'; d.dataset.eq = 1; d.innerHTML = K((p.name || p.label ? (p.name || p.label) + ' = ' : '') + `\\begin{${env}} ${body} \\end{${env}}` + (p.after ? ' ' + p.after : ''), { displayMode: true });
     if (p.note) { const n = document.createElement('div'); n.className = 'mtn'; n.textContent = p.note; d.appendChild(n); }
     return d;
+  };
+
+  /* ---------- board：棋盤、格盤（方格或六角格）。桌遊、棋類、迷宮、座位、蜂巢、像素、細胞自動機都用同一個：
+     格子上色、寫字，上面放棋子（同一個 id 換位置會滑過去），路線、角落和邊上也能放東西。
+     map 是一列一個字串、一個字一格，legend 說每個字代表什麼；六角格每列格數可以不同，會自動置中交錯。 ---------- */
+  R.board = async p => {
+    const hex = /hex|六角|蜂/i.test(String(p.shape || p.type || '')), map = arr(p.map).map(r => [...(Array.isArray(r) ? r : String(r))]), LG = p.legend || {}, cells = p.cells && !Array.isArray(p.cells) ? p.cells : Object.fromEntries(arr(p.cells).filter(c => c && c.at).map(c => [arr(c.at).join(','), c]));
+    let rl = map.length ? map.map(r => r.length) : Array.isArray(p.rows) ? p.rows.map(num) : Array.from({ length: Math.round(num(p.rows)) || 8 }, () => Math.round(num(p.cols)) || Math.round(num(p.rows)) || 8); rl = rl.slice(0, 30).map(n => Math.max(1, Math.min(40, n || 1)));
+    const nr = rl.length, nc = Math.max(...rl), even = rl.every(n => n === nc), s = Math.max(24, Math.min(hex ? 92 : 78, (AW() - 60) / (nc + (hex && even ? .5 : 0)), 560 / (hex ? nr * .866 + .3 : nr))), R0 = s / Math.sqrt(3), lab = arr(p.rowLabels).length || arr(p.colLabels).length ? 30 : 0, sv = el('svg', {});
+    /* 六角格：每列格數一樣＝奇數列右移半格；格數不同＝各列置中（卡坦島 3,4,5,4,3） */
+    const ctr = (r, c) => hex ? [lab + s / 2 + c * s + (even ? (r % 2) * s / 2 : (nc - rl[Math.max(0, Math.min(nr - 1, r))]) * s / 2), lab + R0 + r * R0 * 1.5] : [lab + s / 2 + c * s, lab + s / 2 + r * s];
+    const cor = (x, y) => hex ? [0, 1, 2, 3, 4, 5].map(k => { const a = -Math.PI / 2 + k * Math.PI / 3; return [x + R0 * Math.cos(a), y + R0 * Math.sin(a)]; }) : [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [x + a * s / 2, y + b * s / 2]);
+    const rc = a => { const t = Array.isArray(a) ? a : String(a ?? '').split(/[,\s]+/); return [Math.round(num(t[0])), Math.round(num(t[1]))]; }, inB = ([r, c]) => r >= 0 && r < nr && c >= 0 && c < rl[r], hot = new Set(arr(p.hl).map(a => rc(a).join(','))), miss = a => SB.issues.push({ kind: 'board', panel: p.id, msg: '位置不在盤上：' + JSON.stringify(a) });
+    /* at：[列,行]＝格子中央；加 v＝那格的第幾個角（0 起，六角從正上方、方格從左上，順時針）；加 e＝第幾條邊 */
+    const spot = q => { const a = rc(q.at); if (!inB(a)) { miss(q.at); return null; } const [x, y] = ctr(...a), C = cor(x, y), n = C.length; if (q.v != null) return C[((num(q.v) % n) + n) % n]; if (q.e != null) { const k = ((num(q.e) % n) + n) % n, u = C[k], w = C[(k + 1) % n]; return [(u[0] + w[0]) / 2, (u[1] + w[1]) / 2, u, w]; } return [x, y]; };
+    const taken = new Set(arr(p.pieces).filter(q => q && q.at && q.v == null && q.e == null).map(q => rc(q.at).join(','))), wrote = new Set();
+    rl.forEach((n, r) => { for (let c = 0; c < n; c++) { const key = r + ',' + c, m = map.length ? LG[map[r][c]] : null, q = { ...(m && typeof m === 'object' ? m : m != null ? { t: m } : {}), ...(cells[key] && typeof cells[key] === 'object' ? cells[key] : cells[key] != null ? { t: cells[key] } : {}) }; if (q.empty || q.hide) continue;
+      const [x, y] = ctr(r, c), base = q.color ? col(q.color, 0) : null, f = base ? soft(base, q.solid ? 1 : .38) : p.check && (r + c) % 2 ? '#d3d9e6' : p.check ? '#f4f5f8' : '#e9ecf3', g = el('g', { 'data-k': 'bc:' + key }, sv), on = hot.has(key) || q.hl;
+      el('path', { d: 'M' + cor(x, y).map(a => a.map(v => v.toFixed(1)).join(',')).join(' L') + ' Z', fill: f, stroke: on ? ACC : '#fff', 'stroke-width': on ? 4 : 2.5, 'stroke-linejoin': 'round' }, g); if (on) g.dataset.hot = 1;
+      const t = q.t ?? q.label, n2 = q.n ?? q.note, up = taken.has(key) ? s * .2 : 0, fs = Math.min(24, s * (up ? .27 : .34), t != null && String(t) ? (s - 8) / W(String(t), 1) : 99); if (t != null && String(t) !== '') wrote.add(key), txt(g, t, x, y - up + (n2 != null && !up ? -s * .08 : fs * .36), { size: Math.max(12, fs), weight: 600, fill: q.solid ? '#fff' : INK }); if (n2 != null) txt(g, n2, x + (up ? s * .28 : 0), y + s * (up ? .3 : .27), { size: Math.max(12, Math.min(19, s * .26)), fill: INK }); } });
+    [...sv.querySelectorAll('[data-hot]')].forEach(g => sv.appendChild(g));   /* 強調的格子最後畫，框才不會被旁邊的格子蓋掉 */
+    arr(p.edges).forEach((q, i) => { const a = spot({ e: 0, ...q }); if (!a) return; const [u, w] = [a[2], a[3]], k = .14; el('path', { 'data-k': 'be:' + (q.id ?? i), d: `M${u[0] + (w[0] - u[0]) * k},${u[1] + (w[1] - u[1]) * k} L${w[0] - (w[0] - u[0]) * k},${w[1] - (w[1] - u[1]) * k}`, stroke: col(q.color, i), 'stroke-width': Math.max(6, s * .11), 'stroke-linecap': 'round', fill: 'none' }, sv); });
+    const PT = arr(p.path); (PT.length && PT.every(q => q && !Array.isArray(q) && q.at) ? PT.map(q => [q.at, q]) : [[PT, {}]]).concat(arr(p.paths).map(q => [q.at || q.pts, q])).forEach(([L, q], i) => { const P = arr(L).map(a => { const z = rc(a); if (!inB(z)) { miss(a); return null; } return ctr(...z); }).filter(Boolean); if (P.length < 2) return; /* 起點、終點那格有字：線停在字外面 */ const cut = (e, f, a) => { if (!wrote.has(rc(a).join(','))) return e; const d = Math.hypot(f[0] - e[0], f[1] - e[1]) || 1, k = s * .36 / d; return [e[0] + (f[0] - e[0]) * k, e[1] + (f[1] - e[1]) * k]; }, L0 = arr(L); P[0] = cut(P[0], P[1], L0[0]); P[P.length - 1] = cut(P[P.length - 1], P[P.length - 2], L0[L0.length - 1]); const c = col(q.color, 1 + i), z = P[P.length - 1], y = P[P.length - 2], a = Math.atan2(z[1] - y[1], z[0] - y[0]), h = Math.max(9, s * .15), g = el('g', { 'data-k': 'bp:' + (q.id ?? i) }, sv); el('path', { d: 'M' + P.map(v => v.join(',')).join(' L'), stroke: c, 'stroke-width': Math.max(4, s * .07), 'stroke-linejoin': 'round', 'stroke-linecap': 'round', fill: 'none', opacity: .85 }, g); el('path', { d: `M${z[0] + h * Math.cos(a)},${z[1] + h * Math.sin(a)} L${z[0] + h * Math.cos(a + 2.4)},${z[1] + h * Math.sin(a + 2.4)} L${z[0] + h * Math.cos(a - 2.4)},${z[1] + h * Math.sin(a - 2.4)} Z`, fill: c }, g); });
+    /* 棋子：同一格有好幾個就分開站 */
+    const same = {}; arr(p.pieces).forEach(q => { if (q && q.at) { const k = rc(q.at) + '|' + (q.v ?? '') + '|' + (q.e ?? ''); (same[k] = same[k] || []).push(q); } });
+    arr(p.pieces).forEach((q, i) => { if (!q || !q.at) return; const a = spot(q); if (!a) return; const k = rc(q.at) + '|' + (q.v ?? '') + '|' + (q.e ?? ''), S = same[k], j = S.indexOf(q), m = S.length, sm = q.v != null || q.e != null, tx = !sm && wrote.has(rc(q.at).join(',')), r = (sm ? .2 : m > 1 || tx ? .2 : .33) * s, ox = m > 1 ? (j % 2 - .5) * r * 2.1 : 0, oy = (tx ? s * .2 : 0) + (m > 2 ? (Math.floor(j / 2) - .5) * r * 2.1 : 0), c = col(q.color, i), g = el('g', { 'data-k': 'pc:' + (q.id ?? q.t ?? i), opacity: q.dim ? .35 : 1 }, sv); el('circle', { cx: a[0] + ox, cy: a[1] + oy, r, fill: c, stroke: '#fff', 'stroke-width': 2.5 }, g); const t = q.t ?? q.label; if (t != null && String(t)) txt(g, t, a[0] + ox, a[1] + oy + Math.min(22, r * 1.5 / Math.max(1, W(String(t), 1))) * .36, { size: Math.max(11, Math.min(22, r * 1.5 / Math.max(1, W(String(t), 1)))), weight: 700, fill: '#fff' }); });
+    arr(p.rowLabels).forEach((t, r) => { if (r < nr) txt(sv, t, lab - 14, ctr(r, 0)[1] + 7, { size: 18, fill: SUB }); }); arr(p.colLabels).forEach((t, c) => { if (c < nc) txt(sv, t, ctr(0, c)[0], lab - 10, { size: 18, fill: SUB }); });
+    return sv;
   };
 
   /* ---------- code：程式碼（任何語言）：行號、簡單上色、hl 強調現在講的行、notes 在行旁寫說明、out 是執行結果；下一格多一行就只畫新的那行 ---------- */
@@ -2803,7 +2831,7 @@
       const nr = Math.max(num(p.rows) || 0, ...I.map(x => num(x.r) + 1)), nc = Math.max(num(p.cols) || 0, ...I.map(x => num(x.c) + 1)), M = [...Array(Math.min(12, nr))].map(() => Array(Math.min(12, nc)).fill(p.fill != null ? String(p.fill) : '0'));
       I.forEach(x => { if (M[num(x.r)] && num(x.c) < M[0].length) M[num(x.r)][num(x.c)] = String(x.t != null ? x.t : x.v != null ? x.v : x.label != null ? x.label : ''); }); return R.matrix({ rows: M, name: p.name, note: p.title || p.note, bracket: p.bracket != null ? p.bracket : '' }); }
     if (Array.isArray(p.labels) && p.index == null) p = { ...p, index: p.labels };   /* 每格上面的小字（位值、索引） */
-    if (!p.cells) { const L = arr(p.items || p.values || p.array || p.data); if (L.length) p = { ...p, cells: L.map(x => x && typeof x === 'object' ? String(x.t != null ? x.t : x.v != null ? x.v : x.label != null ? x.label : '') : String(x)) }; } if (!arr(p.cells).length) throw new Error('cells 沒有內容'); const sv = await cells0(p); try { if ((p.cells || []).length > 7) sv.setAttribute('data-minf', '26'); } catch (e) { } return sv; };
+    if (!p.cells) { const L = arr(p.items || p.values || p.array || p.data); if (L.length) p = { ...p, cells: L.map(x => x && typeof x === 'object' ? String(x.t != null ? x.t : x.v != null ? x.v : x.label != null ? x.label : '') : String(x)) }; } if (!arr(p.cells).length) throw new Error('cells 沒有內容'); const sv = await cells0(p); try { if ((p.cells || []).length > 7 && !(+p.cols > 0)) sv.setAttribute('data-minf', '26'); } catch (e) { } return sv; };
 
   /* ---------- text（sb.js）：兩行以上自動變條列（左邊小圓點對齊），一行的當重點句（字粗一點） ---------- */
   const text0 = R.text;
