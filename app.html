@@ -1316,8 +1316,9 @@ void main(){vec2 q=p-R.xy;float an=atan(q.y,q.x);float d=length(q)-R.z+(sin(an*6
   const look = (s, d) => new Promise(ok => { s.kind = 'look'; const t = setTimeout(() => s.go(), d); s.go = () => { clearTimeout(t); ok(); }; });
 
   /* ---------- 老師的畫面：上課那個引擎，內容是寫好的 ---------- */
-  const ASK = { say: '導數是什麼？', frames: [{ say: '每一點有多陡，就是那一點的導數。', show: { a: { kind: 'tangent', f: 'x^2' } } }] };
-  const SHOT = { frames: [{ say: '重力有一份順著斜面，拉著它往下滑。', show: { a: { kind: 'incline', angle: 30, mu: 0, m: 2 } } }] };
+  /* 例子是寫死的，人人都看得懂、不偏哪一科；不拿使用者的上課紀錄或檔案 */
+  const ASK = { say: '為什麼會下雨？', frames: [{ say: '水被曬成水氣，升上去變成雲，太重就掉下來。', show: { a: { kind: 'water_cycle' } } }] };
+  const SHOT = { frames: [{ say: '數字越小越酸，三個裡面檸檬最酸。', show: { a: { kind: 'ph', pH: 2 } } }] };
   const area = () => { const w = innerWidth, h = innerHeight, n = Math.min(w, h) < 600; return { l: n ? 8 : 40, t: n ? 96 : 104, w: w - (n ? 16 : 80), h: h - (n ? 210 : 200) }; };
   function engine(s) {   /* 一開始就在底下先載好，按下去才不用等 */
     let bg = '', q = ''; try { const d = W('T').document, o = d.getElementById('sbOv'), f = o && o.querySelector('iframe'); q = f ? new URL(f.src).search : ''; bg = o && o.style.background || ''; } catch (e) {}
@@ -1332,24 +1333,25 @@ void main(){vec2 q=p-R.xy;float an=atan(q.y,q.x);float d=length(q)-R.z+(sin(an*6
   }
   async function teach(s, P) { for (let i = 0; i < 160 && !s.ready && alive(s); i++) await nap(50); if (!alive(s) || !s.ready) return; dress(s); s.play = P; const end = new Promise(ok => s.endp = ok); s.fr.contentWindow.postMessage({ cmd: 'play', id: 'w', spec: { title: '', frames: P.frames } }, '*'); s.fr.classList.add('on'); let skip; s.kind = 'look'; const cut = new Promise(ok => { s.go = ok; });
     await Promise.race([cut, Promise.race([end, nap(9000)]).then(() => nap(1500))]); s.play = null; }
-  const stage = (s, k) => { s.stage.className = 's' + (k ? ' on ' + k : ''); s.box.classList.toggle('lt', k === 'note'); if (!k) { s.q.className = 'q'; s.cap.className = 'c'; s.fr && s.fr.classList.remove('on'); s.photo.className = 'p'; } };
+  const stage = (s, k) => { const was = s.sk || ''; s.sk = k; clearTimeout(s.off); s.stage.className = 's' + (k ? ' on ' + k : was ? ' ' + was : ''); s.box.classList.toggle('lt', k === 'note'); if (!k) s.off = setTimeout(() => { s.stage.className = 's'; }, 450);   /* 收的時候內容跟著一起淡掉，不可以先抽走（深色外觀會從白紙硬切成黑） */ if (!k) { s.q.className = 'q'; s.cap.className = 'c'; s.fr && s.fr.classList.remove('on'); s.photo.className = 'p'; } };
 
   /* 一、說一句 */
   async function speak(s) {
     if (!await tap(s, mic, '說說看')) return; letters(s.q, ASK.say); dress(s); stage(s, 'eng'); s.q.className = 'q on'; await open(s); await nap(240); if (!alive(s)) return; s.q.classList.add('up'); await teach(s, ASK);
   }
   /* 二、拍題目 */
-  const PIC = '<svg viewBox="0 0 360 250"><rect width="360" height="250" rx="10" fill="#fffdf8"/><g fill="none" stroke="#26221b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M60 205H300L300 92Z"/><path d="M182 104l36-17 17 36-36 17z" fill="#e9dcc0"/><path d="M104 205a44 44 0 0 0-5-19"/></g><g fill="#26221b" font-family="Noto Sans TC,PingFang TC,sans-serif"><text x="114" y="199" font-size="17">30°</text><text x="28" y="44" font-size="19">光滑斜面上的木塊，</text><text x="28" y="70" font-size="19">加速度是多少？</text></g></svg><b></b>';
+  const PIC = '<svg viewBox="0 0 360 250"><rect width="360" height="250" rx="10" fill="#fffdf8"/><g stroke="#26221b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M36 142c4-34 28-46 44-44 18 2 32 18 36 34 8 4 10 12 4 16-8 30-28 40-46 38-18-1-32-14-36-30-9-3-9-11-2-14z" fill="#f6d64a"/><path d="M78 97c2-14 12-21 25-20-1 13-11 20-25 20z" fill="#7fb069"/><path d="M150 98h60l-7 88h-46z" fill="#fff"/><path d="M153 122c18-7 36 7 54 0l-5 62h-44z" fill="#e8f0f6" stroke="none"/><rect x="244" y="128" width="84" height="56" rx="16" fill="#a9d8cf"/><path d="M264 156h44" fill="none"/></g><g fill="#fff" stroke="#26221b" stroke-width="2.500"><circle cx="318" cy="112" r="10"/><circle cx="296" cy="102" r="7"/></g><g fill="#26221b" font-family="Noto Sans TC,PingFang TC,sans-serif"><text x="28" y="50" font-size="22">哪一個最酸？</text><g font-size="18" text-anchor="middle"><text x="77" y="222">檸檬</text><text x="180" y="222">牛奶</text><text x="286" y="222">肥皂水</text></g></g></svg><b></b>';
   async function shoot(s) {
     if (!await tap(s, plus, '拍一題')) return; dress(s); stage(s, 'cam'); s.photo.innerHTML = PIC; s.photo.className = 'p on'; await nap(60);
     if (!await tap(s, () => seen(s.shut), '', t => { const r = s.photo.getBoundingClientRect(), a = r.top, b = t.y + t.R; return { x: t.x, y: (a + b) / 2, rx: r.width / 2 + 20, ry: (b - a) / 2 + 10 }; })) return; s.photo.classList.add('snap'); stageEng(s); await open(s); s.photo.classList.add('up'); await nap(260); if (alive(s)) await teach(s, SHOT);
   }
-  const stageEng = s => { s.stage.className = 's on eng'; };
+  const stageEng = s => { s.sk = 'eng'; s.stage.className = 's on eng'; };
 
   /* ---------- 紙：引導自己鋪的一張，不是他的筆記本 ---------- */
-  const G = { 2: [[[.12, .45], [.2, .22], [.45, .14], [.68, .28], [.66, .55], [.4, .9], [.12, 1.25], [.8, 1.22]]], x: [[[.15, .6], [.45, .92], [.75, 1.25]], [[.75, .6], [.45, .92], [.14, 1.25]]], '+': [[[.1, .88], [.8, .86]], [[.45, .52], [.46, 1.22]]], 6: [[[.66, .16], [.36, .42], [.16, .82], [.22, 1.18], [.48, 1.27], [.72, 1.08], [.66, .8], [.42, .72], [.18, .92]]], '=': [[[.1, .75], [.8, .73]], [[.1, 1.04], [.8, 1.02]]], 1: [[[.28, .38], [.5, .16], [.5, .7], [.5, 1.26]]], 0: [[[.45, .16], [.2, .32], [.13, .72], [.24, 1.14], [.46, 1.27], [.7, 1.12], [.8, .7], [.68, .3], [.43, .16]]] };
+  const G = { H: [[[.12, .16], [.13, .7], [.12, 1.26]], [[.74, .16], [.73, .7], [.75, 1.26]], [[.13, .72], [.74, .7]]], 2: [[[.12, .45], [.2, .22], [.45, .14], [.68, .28], [.66, .55], [.4, .9], [.12, 1.25], [.8, 1.22]]], O: [[[.5, .15], [.2, .3], [.08, .72], [.2, 1.14], [.5, 1.27], [.82, 1.12], [.94, .7], [.8, .3], [.47, .16]]], 水: [[[.5, .1], [.5, .6], [.51, 1.24], [.37, 1.12]], [[.1, .5], [.42, .46], [.32, .78], [.06, 1.06]], [[.86, .32], [.72, .46], [.56, .56]], [[.56, .56], [.74, .86], [.98, 1.08]]] };
   const word = (t, x, y, k) => [...t].flatMap((c, i) => (G[c] || []).map(q => q.map(([a, b]) => [x + (i * .92 + a) * k, y + b * k])));
-  function sheet(s) { const c = s.ink, k = Math.min(devicePixelRatio || 1, 2), r = s.paper.getBoundingClientRect(); c.width = r.width * k; c.height = r.height * k; const g = s.g = c.getContext('2d', { desynchronized: true }); g.setTransform(k, 0, 0, k, -r.left * k, -r.top * k); g.lineCap = g.lineJoin = 'round'; }
+  /* 不可以開 desynchronized（低延遲）：Chrome 規定透明的低延遲畫布上面不能有別的元件，這張紙上面有光暈、字和模糊，瀏覽器一把它交給螢幕直接疊，整塊就變黑（12/27 Richard 截到的） */
+  function sheet(s) { const c = s.ink, k = Math.min(devicePixelRatio || 1, 2), r = s.paper.getBoundingClientRect(); c.width = r.width * k; c.height = r.height * k; const g = s.g = c.getContext('2d'); g.setTransform(k, 0, 0, k, -r.left * k, -r.top * k); g.lineCap = g.lineJoin = 'round'; }
   /* 一筆：點和點的中間用曲線接，粗細跟著壓力（沒有壓力就跟著快慢） */
   const seg2 = (g, a, b, c, w) => { g.lineWidth = w; g.beginPath(); g.moveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); g.quadraticCurveTo(b[0], b[1], (b[0] + c[0]) / 2, (b[1] + c[1]) / 2); g.stroke(); };
   const curve = P => { const O = []; for (let i = 0; i < P.length - 1; i++) { const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)]; for (let t = 0; t < 1; t += .125) { const f = j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); O.push([f(0), f(1)]); } } O.push(P[P.length - 1]); return O; };
@@ -1375,12 +1377,12 @@ void main(){vec2 q=p-R.xy;float an=atan(q.y,q.x);float d=length(q)-R.z+(sin(an*6
   }
   /* 四、圈起來 */
   async function circle(s) {
-    if (!await tap(s, () => q('N', 'button[aria-label="AI 筆"]') || q('N', '#nqAI'), 'AI 筆')) return; const w = innerWidth, h = innerHeight, k = Math.min(64, w / 11), W2 = 7 * .92 * k / 2, x = w / 2, y = h * .4;
-    s.ink.animate([{ opacity: 1 }, { opacity: 0 }], 220); await nap(200); s.g.save(); s.g.setTransform(1, 0, 0, 1, 0, 0); s.g.clearRect(0, 0, s.ink.width, s.ink.height); s.g.restore(); const c = { x, y: y + .7 * k, rx: W2 + 70, ry: k + 50, up: false }; dream(s, c); await hand(s, word('2x+6=10', x - W2, y, k), '#22201b', k * .058, 5); if (!alive(s)) return;
+    if (!await tap(s, () => q('N', 'button[aria-label="AI 筆"]') || q('N', '#nqAI'), 'AI 筆')) return; const w = innerWidth, h = innerHeight, k = Math.min(84, w / 9), W2 = 1.25 * k, x = w / 2, y = h * .4;
+    s.ink.animate([{ opacity: 1 }, { opacity: 0 }], 220); await nap(200); s.g.save(); s.g.setTransform(1, 0, 0, 1, 0, 0); s.g.clearRect(0, 0, s.ink.width, s.ink.height); s.g.restore(); const c = { x, y: y + .7 * k, rx: W2 + 70, ry: k + 50, up: false }; dream(s, c); await hand(s, [...word('H', x - W2, y, k), ...word('2', x - .3 * k, y + .78 * k, k * .55), ...word('O', x + .28 * k, y, k)], '#22201b', k * .05, 3); if (!alive(s)) return;
     const ac = 'rgb(' + s.c.B.map(v => Math.round(v * 255)) + ')', ring = Array.from({ length: 25 }, (_, i) => { const t = -1.9 + i / 24 * 6.5; return [c.x + Math.cos(t) * (W2 + 26), c.y + Math.sin(t) * (k * .92) + i * .3]; });
     const hits = L => { const P = L.flat(), xs = P.map(p => p[0]), ys = P.map(p => p[1]); return L.some(q => size2(q) > W2) && Math.min(...xs) < c.x && Math.max(...xs) > c.x && Math.min(...ys) < c.y + k && Math.max(...ys) > c.y - k; };
     const L = await ink(s, c, '圈起來', ring, ac, 4, hits); if (!L) return; s.box.classList.add('think'); await open(s); await nap(420); s.box.classList.remove('think'); if (!alive(s)) return;
-    s.glow.style.cssText = `left:${x}px;top:${y + k * 2.9}px;width:${k * 5.4}px;height:${k * 3}px`; s.glow.classList.add('on'); await hand(s, word('x=2', x - 1.4 * k * 1.25, y + k * 2.05, k * 1.25), ac, k * .085, 3); await look(s, 1900); s.glow.classList.remove('on');
+    s.glow.style.cssText = `left:${x}px;top:${y + k * 2.9}px;width:${k * 5.4}px;height:${k * 3}px`; s.glow.classList.add('on'); await hand(s, word('水', x - .7 * k, y + k * 2.05, k * 1.35), ac, k * .075, 3); await look(s, 1900); s.glow.classList.remove('on');
   }
 
   /* ---------- 路線 ---------- */
