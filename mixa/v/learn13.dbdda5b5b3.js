@@ -240,7 +240,7 @@
   html.ln body.u2home :is(#lnHome,#lnCv){transition:opacity .28s ease}html.ln body.u2home.agmenu :is(#lnHome,#lnCv){opacity:.16}
   html.ln body.u2home:not(.v15m) :is(#cvBar,#mxMicP){opacity:0!important;visibility:hidden!important;pointer-events:none!important}
   html.lnMx body :is(#lnHome,#lnRt,#lnMo,#lnGoB,#triThink){--ink:#1d1d1f}html.lnMx.lnMxL body :is(#lnHome,#lnRt,#lnMo,#lnGoB,#triThink){--ink:#f5f5f7}html.lnMx body :is(#lnGoB,#triThink){--pane:var(--u2ink)}
-  #lnMo{all:unset;box-sizing:border-box;position:fixed;z-index:29;top:calc(var(--v15st,var(--ntst,env(safe-area-inset-top,0px))) + 14px);right:16px;width:44px;height:44px;display:grid;place-items:center;border-radius:22px;color:var(--ink,#111);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .25s,scale .15s}
+  #lnMo{all:unset;box-sizing:border-box;position:fixed;z-index:29;top:var(--lnMoT,calc(var(--v15st,var(--ntst,env(safe-area-inset-top,0px))) + 14px));right:16px;width:44px;height:44px;display:grid;place-items:center;border-radius:22px;color:var(--ink,#111);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .25s,scale .15s}
   #lnMo:active{scale:.9}#lnMo:focus-visible{outline:2px solid var(--ln);outline-offset:-2px}html.lnS #lnMo{opacity:0;pointer-events:none}
   /* 上課中不想開口時：碰一下畫面，右上「⋯」旁邊就有這兩句 */
   #lnSay{position:fixed;z-index:28;top:calc(var(--v15st,var(--ntst,env(safe-area-inset-top,0px))) + 12px);right:68px;display:flex;gap:8px;opacity:0;visibility:hidden;pointer-events:none;translate:0 -6px;transition:opacity .25s,right .55s cubic-bezier(.28,.4,.1,1),translate .55s cubic-bezier(.28,.4,.1,1),visibility 0s .3s}
@@ -552,6 +552,9 @@
   let rcK = '';
   /* 左側欄（12/25）：家教鍵和「剛才的圖」疊在圖卡左邊，都在底下那條線的上方。打字列伸到左邊時整欄往上讓。
      手機沒有左側欄：直拿放麥克風左邊、線的下方；橫拿放麥克風那一欄的最下面。 */
+  /* 右上「更多」和外框左上切換列同一條水平線：直接量切換列的中心 */
+  let moT = ''; function moTop() { if (parent === window) return; try { const n = parent.document.getElementById('nav').getBoundingClientRect(), f = window.frameElement.getBoundingClientRect(); if (!n.height || f.top > n.top + 20) return; const v = Math.round(n.top + n.height / 2 - f.top - 22) + 'px'; if (v !== moT) { moT = v; H.style.setProperty('--lnMoT', v); } } catch (e) {} }
+  setInterval(() => { if (!document.hidden) moTop(); }, 1000); addEventListener('resize', () => setTimeout(moTop, 30)); setTimeout(moTop, 0);
   function knots() {
     const L = past(), n = L.length, on = lesson() && n > 0, P2 = !phone() && B.classList.contains('quiet') && [$('qPanel'), $('qMini')].find(e => e && e.offsetWidth), q = P2 && P2.getBoundingClientRect(), base = Math.round(q && q.left < 104 && q.top < LY && q.bottom > LY - 160 ? Math.max(240, q.top + 8) : LY), nb = $('nttBtn');
     if (nb && !phone()) { const v = base + 'px'; /* 夠寬：和語音鍵同一條水平線（12/27 Richard）；打字時、並排的一半太窄才往上讓 */ const co = q || W < 700 ? '66px' : '22px'; if (H.style.getPropertyValue('--lnCo') !== co) H.style.setProperty('--lnCo', co); [nb, $('lnEnd')].forEach(e => { if (e && e.style.getPropertyValue('--lnCy') !== v) e.style.setProperty('--lnCy', v); }); }
