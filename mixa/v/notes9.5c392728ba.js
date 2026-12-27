@@ -453,7 +453,7 @@
   html.gd #v5Pop#v5Pop{background:var(--gdPan);-webkit-backdrop-filter:var(--gdPanB)!important;backdrop-filter:var(--gdPanB)!important;border:0;border-radius:24px;padding:8px;box-shadow:var(--gdPanS)}html.gd #v5Pop button{min-height:48px;border-radius:16px;font-size:15px;color:var(--gdInk)}html.gd #v5Pop button:hover{background:var(--gdF)}html.gd #v5Pop svg{color:var(--gdLn)}
   /* 右上的鍵和外框左上的切換列同一條水平線，左右邊緣也跟它切齊（位置由 line() 量好）。直拿放不下字時依序只留圖示：一鍵生成講義 → AI 整理 → 新增；
      以前直拿一定掉到第二排，橫拿也低了 11 px */
-  ${A}.fl1 header{padding:calc(var(--fhC) - 23px) 14px 13px var(--fhR)!important;min-height:0!important;gap:10px}${A}.fl1 .nfBody{padding:0 14px 14px;gap:12px}${A}.fl1 header>:not(.nfGrow){flex:none;white-space:nowrap}
+  ${A}.fl1 header{padding:calc(var(--fhC) - 23px) calc(14px + max(var(--ntsl,env(safe-area-inset-left,0px)),var(--ntsr,env(safe-area-inset-right,0px)))) 13px var(--fhR)!important;min-height:0!important;gap:10px}${A}.fl1 .nfBody{padding:0 calc(14px + max(var(--ntsl,env(safe-area-inset-left,0px)),var(--ntsr,env(safe-area-inset-right,0px)))) 14px;gap:12px}${A}.fl1 header>:not(.nfGrow){flex:none;white-space:nowrap}
   ${A} header #nfHo span{display:inline!important}${A} header #nfHo{width:auto!important;padding:0 16px!important}
   ${A}.flA #nfHo span{display:none!important}${A}.flA #nfHo{width:46px!important;padding:0!important}
   ${A}.flB #nfAI span{display:none!important}${A}.flB #nfAI{width:46px!important;padding:0!important}
