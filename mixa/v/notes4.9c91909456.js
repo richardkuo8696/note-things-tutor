@@ -1982,7 +1982,7 @@ ${ans}`;
       if (LOOK.shadow !== "soft") ds.nqshadow = LOOK.shadow; else delete ds.nqshadow;
       const a = ACC.find((x) => x[0] === LOOK.acc); const ah = a && a[3] ? a[3] : st.acc || null;
       MCOL.note = ah ? accArr(ah) : baseNote.slice(); applyTheme(MODE);
-      const dark = st.sc ? st.sc === "dark" : sysDark.matches; const desk = custom ? st.d : "#1e1c19";
+      const dark = st.sc ? st.sc === "dark" : sysDark.matches; const desk = custom ? st.d : window.__v5Desk();
       try { applyFx(st); } catch (e) { console.warn("紋路與動態", e); }
       const setD = () => { try { window.__hnqEditor?.()?.setDesk?.(window.__nqFxPat || desk); } catch (e) {} }; setD(); setTimeout(setD, 400);
       try { const m = document.querySelector('meta[name="theme-color"]') || Object.assign(document.head.appendChild(document.createElement("meta")), { name: "theme-color" }); m.content = desk; } catch (e) {}
