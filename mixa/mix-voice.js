@@ -1112,8 +1112,27 @@ const SBV=(()=>{
     return '\n\n【深度模式（學生自己打開的）】他要學得深、學得透，不只直覺和結論。每個新觀念照這個順序分好幾段走完（看「已經講過」判斷走到哪，這段只做下一步，不要一段塞完）：為什麼需要它、解決什麼問題 → 定義 → 完整推導或證明，式子一條一條寫在畫面上，每一步說為什麼可以這樣做，不跳步 → 一題基本題一步一步算 → 一題變化題（換條件、特殊情況或反例）→ 常見錯誤 → 用 ask 問一個「為什麼」的問題確認他真的懂。推到關鍵的一步，用 ask 問他下一步會是什麼。學生要簡單一點、要跳過或換主題，就照他的。不用宣布深度模式。';}
   /* 「給老師看」（筆記這一頁的截圖）：window.__v15.showImg(jpegBase64)。只給接下來這一段、和 5 分鐘內又提到筆記的那幾段看；不當成講義抄寫切題。之後上傳新照片就以新的為準。 */
   let SHOW=null;V15.showImg=d=>{SHOW=d?{d:String(d).replace(/^data:[^,]*,/,''),t:Date.now(),n:0}:null;try{const L=window.__triLive;if(SHOW&&L)L.send(JSON.stringify({realtimeInput:{video:{data:SHOW.d,mimeType:'image/jpeg'}}}));}catch(e){}   /* 大腦那邊也要看得到，不然它接話時會沒看就評 */tlog('筆記','學生把筆記這一頁給老師看');};
-  const showFor=(req,stu)=>{if(!SHOW||Date.now()-SHOW.t>300000||(V15.lastImg&&V15.lastImg.t>SHOW.t)){SHOW=null;return '';}return (!SHOW.n&&Date.now()-SHOW.t<60000&&stu)||/筆記|這一?頁|我寫|寫的|手寫/.test(stu)?SHOW.d:'';};
-  const imgNote=img=>SHOW&&img===SHOW.d?'（上面是學生筆記本這一頁的截圖，手寫的字和圖是他自己寫的。先看懂他寫了什麼，說話時指明是哪一行、哪個式子；看不清楚就說看不清楚，不要猜）\n':'（上面是學生上傳的照片）\n';
+  /* 並排上課（12/27 Richard：左邊開著老師、右邊自己寫或畫）。app/side.js 在筆記頁停筆後就先拍好最新一張，這裡直接拿、不用等。
+     只在他提到旁邊那一頁、或他剛在上面寫了新東西時才附圖（附圖的那段不能提早想，會慢一點，所以沒變就不附）。沒並排或 mixa_side=0：送出去的一字不差 */
+  const SDON=()=>{try{const S=window.__ntSide;return LSG('mixa_side')!=='0'&&S&&S.on()?S:null;}catch(e){return null;}};
+  /* SDASK 只收「明確要老師看那一頁」的話。「我算出來是六」「右邊那條線」是在回答或講老師的圖，不算；剛寫了新東西本來就會附圖（g.ink） */
+  const SDASK=/筆記|這一?頁|這張紙|紙上|講義|手寫|好不好看|我(的)?(右邊|右側|旁邊)|看(一下|看)?(右邊|右側|旁邊)|(右邊|右側|旁邊)(我|的紙|那張紙|這張紙)|(畫|寫|算)(得|的)(好|對|怎|如何|可以|像|正確)|(寫|畫|算|改)(好|完)(了|囉|啦)|幫我(看|改|檢查|批)|批改|再看(一次|一下|看)|你看(一下|看)?(我|這)|(看|讀)得到/;
+  const SDQ1=/(出|給|派|送|寫|放|再來|^來)((.{0,9}[^問主話標這那])?題|.{0,10}(練習|作業))|(題目|練習).{0,8}(出|寫|放|送|傳)(到|在|去|給)|考我|考考|測驗|小考|練習(一下|看看)?(吧|嗎|嘛)?[。！？!?]*$/,SDQ0=/(不要|不用|不想|別)(再|先)?(出|給我?|做|寫)?(題|練習|作業|考|測驗|小考)|想(要)?練習[^一看吧嗎嘛。！？!?]/,SDQUIZ={test:t=>SDQ1.test(t)&&!SDQ0.test(t)};
+  let SDI=null,SDQ=null;
+  window.__mixSide={did:(items,ids)=>{SDQ={t:Date.now(),items:(items||[]).slice(0,6),ids:ids||[]};},
+    /* 看旁邊那頁、把題目寫上去，分鏡老師這一段就做完了：不用再叫大腦接手（不然會回答兩次） */
+    own:t=>{t=String(t||'');return !!SDON()&&(SDASK.test(t)||SDQUIZ.test(t))&&!/雲端|硬碟|影片|重播|記住|記得|記下|skill|以後|提醒|鬧鐘|行事曆|考試範圍|深度|更深|下課/i.test(t);}};
+  function sideFor(stu){SDI=null;const S=SDON();if(!S||!stu)return '';let g=null;try{g=S.get();}catch(e){}if(!g)return '';const ask=SDASK.test(stu)&&!/(你|老師)(剛剛?|現在|又)?(畫|寫)的/.test(stu);
+    SDI={ask,g,d:g.has&&g.d&&(ask||g.ink)?g.d:''};return SDI.d;}
+  const sideTxt=stu=>{const S=SDON();if(!S||!stu)return '';const I=SDI,q=(I&&I.d||/我把筆記這一頁給你看/.test(stu))&&SDQ&&Date.now()-SDQ.t<7200000&&SDQ.ids.includes((S.get()||{}).id)?SDQ.items:null;
+    return '\n\n【並排】學生左右並排，旁邊開著他自己的筆記頁'+(I?'（現在在第 '+I.g.page+' 頁，共 '+I.g.pages+' 頁'+(I.d&&I.g.where?'；剛寫的在'+I.g.where:'')+'）':'')+'。'+(I&&I.ask&&!I.d?(I.g.has?'他提到那一頁，但畫面還沒拿到：請他停筆一下再說一次，不要假裝看到了。':'那一頁現在是空白的：他要你看那一頁的話就直接說還是空白的，不要假裝看到東西；不是的話照常回答。'):'')+
+      '他要你出題、給練習，或要把題目寫到筆記時：在 JSON 最外層 frames 後面加 "page":[{"q":"完整題目（數學式用 $...$）","a":"答案和關鍵步驟"}]，程式會把題目寫到那一頁讓他手寫（1～3 題，他說了幾題就照他的，最多 6 題；只出已經教過的）。這時不寫 ask，say 簡短說題目寫在他的筆記上了、寫完說一聲，不要念出答案、也不要畫出解法；要等他寫就加 "wait":true，他要你邊出題邊繼續講就照常教。平常口頭問他的小問題照舊用 ask，不用 page。'+
+      (q?'\n【旁邊那頁你出的題目】'+q.map((x,i)=>'\n'+(i+1)+'. '+String(x.q||'').slice(0,400)+'\n　參考答案：'+String(x.a||'').slice(0,600)).join('')+'\n他寫了就照圖對照批改：先說對或錯，錯就指出是哪一行、為什麼（參考答案有疑問就自己重算）。還沒寫的不要說出答案。':'');};
+  const sideNote=()=>SDI.ask?'（上面是學生旁邊那一頁筆記現在的樣子，可能是他手寫的字、算式、畫的圖，或他打開的講義。先看懂再回答：講義就照上面的內容講；算式指明是哪一行；畫的圖就依他在學的東西給具體評語，先說哪裡好，再挑一兩個最值得改的地方，說清楚在哪個位置、怎麼改。看不清楚就說看不清楚，不要猜，也不要只說很棒）\n':'（上面是學生旁邊那一頁筆記現在的樣子，他剛在上面寫了新東西。跟他這句話有關才用；無關就照常教，不用提）\n';
+  const sideTake=(sp,a)=>{const L=Array.isArray(sp.page)?sp.page.filter(x=>x&&x.q).slice(0,6):[];if(!L.length||a.sdDone)return;a.sdDone=1;const S=SDON(),bad=e=>{log('並排','題目寫不到筆記頁（'+String(e&&e.message||e).slice(0,40)+'），改另開一本');try{window.__ntSend&&window.__ntSend({title:a.title||'練習',subject:subjNow()||'家教練習',items:L});}catch(x){}};
+    if(!S)return bad('並排關掉了');S.put(L).then(r=>{window.__mixSide.did(L,r.ids);log('並排','題目寫到筆記頁：'+r.n+' 題');}).catch(bad);};
+  const showFor=(req,stu)=>{const pg=!(SHOW&&!SHOW.n)&&!(V15.lastImg&&Date.now()-V15.lastImg.t<60000&&!SDASK.test(stu||''))?sideFor(stu):(SDI=null,'');if(pg)return pg;if(SDI&&SDI.ask)return '';if(!SHOW||Date.now()-SHOW.t>300000||(V15.lastImg&&V15.lastImg.t>SHOW.t)){SHOW=null;return '';}return (!SHOW.n&&Date.now()-SHOW.t<60000&&stu)||/筆記|這一?頁|我寫|寫的|手寫/.test(stu)?SHOW.d:'';};
+  const imgNote=img=>SDI&&SDI.d&&img===SDI.d?sideNote():SHOW&&img===SHOW.d?'（上面是學生筆記本這一頁的截圖，手寫的字和圖是他自己寫的。先看懂他寫了什麼，說話時指明是哪一行、哪個式子；看不清楚就說看不清楚，不要猜）\n':'（上面是學生上傳的照片）\n';
   /* 要先想一下的問題（推導、證明、看照片、很長的問題），真模型要 7～8 秒才寫出第一句，這段時間完全沒聲音，學生不知道老師有沒有聽到。
      推導不能少想（沒測過對不對），所以由程式先回一句短的，不叫 AI；第一格先寫好就不念（bridge narAck）。mixa_slead=0 關。 */
   const SLEAD=['好，我們從頭推一次，一步一步來。','好，這個我們自己推推看，先從起點開始。','可以，我帶你從最前面慢慢推過來。'],PLEAD=['好，我們來證明它，先看手上有什麼。','可以，我們一步一步證明給自己看。'];
@@ -1123,7 +1142,7 @@ const SBV=(()=>{
   const OPENT=u=>{const m=String(u||'').replace(/[，。！？,.!?、\s]/g,'').match(/^(?:老師|你好|嗨|那|今天|請|可以|你|我|想要|想|要|來|先|幫我)*(?:教我|學習|學|複習|了解|認識)(?:一下|關於|好|會)*((?!學|習)[^教]{2,10}?)(?:的?(?:課|內容|部分|觀念|概念|單元))?(?:吧|嗎|好嗎|好不好|謝謝|老師)*$/);return m&&!/[這那哪它他你我第題]|怎麼|為什麼|什麼|如何|東西|新的|一點|多少|作業|功課|考|\d/.test(m[1])?m[1]:'';};
   /* 已經上了一陣子（沒有大綱），又說要學一個還沒講過的主題：跟剛開課一樣先給路線。以前只有整堂課的第一句才給 */
   const newTp=u=>{const t=OPENT(u);return !!t&&!covTxt().includes(t);};
-  function leadOf(job,stu,img){if(LSG('mixa_slead')==='0'||!SYNC()||VAR()||job.fine||!stu)return '';const qk=quick(job,img);if(qk==='開課給路線'&&(!H.length||newTp(stu))){const t=OPENT(stu);return t?'好，我們來看'+t+'。':'';}if(qk)return '';if(img)return IMGED===img?'':'好，我看一下這張圖。';const pick=L=>L[stu.length%L.length];
+  function leadOf(job,stu,img){if(LSG('mixa_slead')==='0'||!SYNC()||VAR()||job.fine||!stu)return '';const qk=quick(job,img);if(qk==='開課給路線'&&(!H.length||newTp(stu))){const t=OPENT(stu);return t?'好，我們來看'+t+'。':'';}if(qk)return '';if(img)return IMGED===img?'':SDI&&SDI.d===img?(SDI.ask?'好，我看一下。':''):'好，我看一下這張圖。';const pick=L=>L[stu.length%L.length];
     if(DODER(stu))return pick(/推導/.test(stu)?SLEAD:PLEAD);return stu.length>150?'好，我聽到了，我把你的問題整理一下。':'';}
   /* 他說要從頭、從零、打地基：這一段不帶「已經講過、不要重講」和舊大綱，直接排一條從最基礎開始的路線來教。
      正在選路線時（plans）說「打地基」是在選，路線留著；照講義教、解題中不算 */
@@ -1154,7 +1173,7 @@ const SBV=(()=>{
       if(!DRY&&window.__solve&&window.__solve.on&&LSG('mixa_solve')!=='0'&&svEnd(stu)){tlog('解題','他說「'+stu.slice(0,14)+'」，結束這題');svStop();}const pc=stu?paceOf(stu,prevA):null,go=stu&&OLON()&&!(MAT.on&&MAT.items.length)?goOf(stu,prevA):null;a.jump=go;const cv=fr?'':covTxt(),sv=svTxt(job),mt=sv?'':matTxt(job),ot=sv||(MAT.on&&MAT.items.length)?'':frTxt(fr,go,()=>olTxt(job,go)).replace(/^\n\n【開課先給路線】[\s\S]*$/,m=>MAT.items.length&&!(MAT.held>=0&&newTp(stu))?'':m),rt=(fr||sv||(OLON()&&OL.secs)||MAT.on)?'':routeTxt();
       const rx=rxOf(stu,prevA,pc,go,MAT.pin>=0&&MAT.pin!==pin0&&(a.matMoved||/題/.test(stu)&&stu.length<=16)?MAT.pin:null,a.matEnd);a.rx=rx;const prog=sv&&sv.only?sv.t:rxTxt(rx)+paceTxt(pc?pc.v:PACE.v)+upTxt()+hoTxt()+(sv?sv.t:'')+qzTxt(job)+deepTxt()+mt+ot+(rt?'\n\n這堂課的教學路線（參考，先看學生現在在哪一節，再往下一步推）：\n'+rt:'')+(cv?covNew(hln):'');
       if(!DRY){if(pc)paceSet(pc.v);if(go!=null&&go!==OL.cur){tlog('大綱','學生說「'+stu.slice(0,14)+'」→ '+(go>=OL.secs.length?'大綱結束，做總複習':'換到第 '+(go+1)+' 節'));OL.cur=go;olDraw();}}
-      const shw=showFor(job.req,stu);if(shw&&!DRY)SHOW.n++;const img=shw||(sv&&sv.only&&window.__solve.plan?null:V15.imgFor?V15.imgFor(job.req):null);const ld=rx||sv?'':leadOf(job,stu,img);if(img&&!DRY)IMGED=img;a.lead=ld;const user='要畫的內容（老師的要求）：\n'+a.q+ctx+prog+kTxt+(ld?'\n\n（老師剛剛已經先說了「'+ld+'」。第 0 格直接進入內容，不要再說好的、我們來推導這類開場話。）':'')+(hctx?'\n\n最近的對話（學生答對、答錯、說聽不懂都在這裡，依他的進度調整快慢）：\n'+(hln?hTail(hctx):String(hctx).slice(-2000)):'')+recallTxt(stu,a)+ruleTxt()+(fr?'':cutTxt(!DRY));if(fr&&!DRY){COV.list=[];H.length=0;HS0=HS.indexOf(a)<0?HS.length:HS.indexOf(a);CUT=null;tlog('大綱','學生說要從頭學，之前教過的不算');}if(!DRY&&stu&&!pc)ruleAdd(ruleOf(stu));
+      const shw=showFor(job.req,stu);if(shw&&!DRY){if(SDI&&SDI.d===shw){log('並排','老師看了旁邊那一頁（'+(SDI.ask?'他問的':'他剛寫了新的')+'）');}else SHOW.n++;try{const S=SDON();S&&S.seen();}catch(e){}}const sdt=sideTxt(stu);const img=shw||(sv&&sv.only&&window.__solve.plan?null:V15.imgFor?V15.imgFor(job.req):null);const ld=rx||sv?'':leadOf(job,stu,img);if(img&&!DRY)IMGED=img;a.lead=ld;const user='要畫的內容（老師的要求）：\n'+a.q+ctx+prog+kTxt+(ld?'\n\n（老師剛剛已經先說了「'+ld+'」。第 0 格直接進入內容，不要再說好的、我們來推導這類開場話。）':'')+(hctx?'\n\n最近的對話（學生答對、答錯、說聽不懂都在這裡，依他的進度調整快慢）：\n'+(hln?hTail(hctx):String(hctx).slice(-2000)):'')+recallTxt(stu,a)+ruleTxt()+(fr?'':cutTxt(!DRY))+sdt;if(fr&&!DRY){COV.list=[];H.length=0;HS0=HS.indexOf(a)<0?HS.length:HS.indexOf(a);CUT=null;tlog('大綱','學生說要從頭學，之前教過的不算');}if(!DRY&&stu&&!pc)ruleAdd(ruleOf(stu));
       return {user,img,stu};}
   /* 提早送（12/22 夜）：你停下來後，聽寫要再 1～2.4 秒才確認「講完了」，以前這段時間分鏡老師在空等。
      現在字停住約 0.55 秒就先把同一份請求送出去，結果先收著、畫面和聲音都不動；確認的字一樣就直接接上，你又往下講就取消。mixa_pre=0 關。 */
@@ -1197,7 +1216,7 @@ const SBV=(()=>{
     if(A&&A.h){WQ.push(A);while(WQ.length>5)WQ.shift();}
     A=HS[HS.length]={q:String(job.req||''),my,frames:[],sent:0,title:'',done:false,fi:-1,t0:T(),kids:kinPacks(job.req),h,go:false,cues:[],said:[],w0:Date.now(),cueAt:[]};const a=A;try{window.__mixLesson&&window.__mixLesson.seg(a);}catch(e){}
     if(h)log('MIX A','語音同步：旁白就是老師念的話，念到哪格畫面才換到哪格');
-    try{await waitReady();if(A!==a)return;if(a.kids.length)log('MIX A','可用 Kinema 學科包：'+a.kids.join('、'));
+    try{await waitReady();{const S=SDON();if(S&&stuOf(job.req)&&(SDASK.test(stuOf(job.req))||(S.get()||{}).ink))await S.ready(900);}if(A!==a)return;if(a.kids.length)log('MIX A','可用 Kinema 學科包：'+a.kids.join('、'));
       const P0=prep(job,a,prevA,h?h.ctx:'');const stu=P0.stu,img=P0.img;
       if(a.rx&&h&&h.ack){if(a.rx.k==='hint'&&prevA)prevA.hinted=true;tlog('先接一句',a.rx.t);h.ack(a.rx.t,true);}
       else if(a.lead&&h&&h.ack){tlog('先應一聲',a.lead);h.ack(a.lead,true,true);}
@@ -1220,7 +1239,7 @@ const SBV=(()=>{
             onText:(d,text)=>{if(A!==a)return;if(!a.matQ){const mq=String(text||'').match(/"mat_q"\s*:\s*(\d+)\s*[,}]/);if(mq)matQ(mq[1],a);}says(a,String(text||''));const s=scan(String(text||''));if(s.title)A.title=s.title;while(seen<s.frames.length){const f=noSay(rcl(svFull(s.frames[seen++],a),a),a);if(okFrame(f)){if(!A.f0)A.f0=T();A.frames.push({raw:tag(f,a)});push(my);}}}});
           if(A!==a)return;
           says(a,String(r&&r.text||''));
-          try{const sp=parseAll(String(r&&r.text||''));olTake(sp,a);planRelease();matTake(sp,a);paceTake(sp);if(typeof sp.rule==='string'&&sp.rule.trim()&&!ruleOf(stuOf(a.q)))ruleAdd(sp.rule.trim().slice(0,60));rxTake(sp,a);if(typeof sp.ask==='string'&&sp.ask.trim()&&!a.askSaid&&a.h&&a.said.length){a.askSaid=sp.ask.trim();try{qSay(a,a.askSaid);}catch(e){}log('MIX A','問題在其他欄位後面，補念');}if(sp.wait===true||sp.hangup===true)a.wait=true;if(sp.hangup===true)a.hang=true;if(sp.video===true&&!a.vid){a.vid=1;log('MIX A','學生要做成影片：開始整理');setTimeout(()=>{try{window.__mixLesson&&window.__mixLesson.now();}catch(e){}},1200);}if(sp.title)A.title=sp.title;(sp.frames||[]).slice(seen).forEach(f=>{f=noSay(rcl(svFull(f,a),a),a);if(okFrame(f))A.frames.push({raw:tag(f,a)});});push(my);}catch(e){if(!A.frames.length)throw e;}
+          try{const sp=parseAll(String(r&&r.text||''));olTake(sp,a);planRelease();matTake(sp,a);sideTake(sp,a);paceTake(sp);if(typeof sp.rule==='string'&&sp.rule.trim()&&!ruleOf(stuOf(a.q)))ruleAdd(sp.rule.trim().slice(0,60));rxTake(sp,a);if(typeof sp.ask==='string'&&sp.ask.trim()&&!a.askSaid&&a.h&&a.said.length){a.askSaid=sp.ask.trim();try{qSay(a,a.askSaid);}catch(e){}log('MIX A','問題在其他欄位後面，補念');}if(sp.wait===true||sp.hangup===true)a.wait=true;if(sp.hangup===true)a.hang=true;if(sp.video===true&&!a.vid){a.vid=1;log('MIX A','學生要做成影片：開始整理');setTimeout(()=>{try{window.__mixLesson&&window.__mixLesson.now();}catch(e){}},1200);}if(sp.title)A.title=sp.title;(sp.frames||[]).slice(seen).forEach(f=>{f=noSay(rcl(svFull(f,a),a),a);if(okFrame(f))A.frames.push({raw:tag(f,a)});});push(my);}catch(e){if(!A.frames.length)throw e;}
           if(A.frames.length)break;throw new Error('沒有任何一格');
         }catch(e){if(A!==a)return;log('MIX A','寫分鏡出錯（'+String(e.message||e).slice(0,40)+'）'+(tryN||A.frames.length?'':'，重寫一次'));if(tryN||A.frames.length){if(!A.frames.length)try{GT.status('動畫沒畫成功','err');setTimeout(()=>{try{GT.status('');}catch(x){}},5000);}catch(x){}break;}}}
       covAdd(a);A.done=true;V15.drawDoneT=Date.now();if(a.h)try{a.h.end({ok:a.frames.length>0,n:a.frames.length,text:a.said.join(' ')+(a.askSaid?' '+a.askSaid:''),ask:a.askSaid||'',wait:!!a.wait,hangup:!!a.hang});}catch(e){}log('MIX A','寫完 '+((T()-A.t0)/1000).toFixed(1)+' 秒（'+A.frames.length+' 格）');try{GT.status('');}catch(e){}
