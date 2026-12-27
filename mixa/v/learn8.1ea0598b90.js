@@ -4052,7 +4052,10 @@ const SBV=(()=>{
   /* 科目名稱變了，是他真的換主題，還是同一堂課自動改名？（12/26 根因：給了路線，他 28 秒後才選，這時科目剛好從「微積分」自動改成「複變函數」，路線全被刪掉，整堂沒有大綱）
      他點了別的標籤、或在給路線之後說了要學別的，才算換。等他選路線時、剛選好一分鐘內、或新舊名稱有兩個字以上一樣，都當同一堂 */
   let olClk=false;const OLSW=/(教|學|講|換|改|複習|回到|回去|看|上)/;
+  /* 路線選好之後又指名要學新的科目（「現在開始學習電路學，請你教我…」）就是真的換；以前「開始」兩個字碰巧跟路線名稱「從零開始」一樣，被當成還在講同一條 */
+  const olNew=sj=>{const st=V15.stu||{},x=stuOf(st.x)||String(st.x||'');return !!OL.secs&&(st.t||0)>(OL.pkT||0)&&OLSW.test(x)&&x.includes(sj)&&!plHit(sj,{name:OL.name,secs:OL.secs});};
   function olSame(sj){if(olClk)return false;const st=V15.stu||{},x=stuOf(st.x)||String(st.x||''),pk=(OL.plans||[]).some(p=>plHit(x,p))||(OL.secs&&plHit(x,{name:OL.name,secs:OL.secs}));
+    if(olNew(sj))return false;
     if(!pk&&(st.t||0)>(OL.plT||0)&&(newTp(x)||(OLSW.test(x)&&x.includes(sj))||/(換|改)(個|一個|教|學|講|成|到|上)/.test(x)))return false;
     if(OL.plans)return true;if(!OL.secs)return false;if(Date.now()-(OL.pkT||0)<60000)return true;const a=String(OL.sj||'');for(let i=0;i+1<a.length;i++)if(sj.includes(a.substr(i,2)))return true;return false;}
   /* 他這句有沒有提到某條路線（名字或節名裡連續兩個字） */
@@ -4061,7 +4064,7 @@ const SBV=(()=>{
   const plClear=x=>{x=String(x||'').replace(/[\s，。！？,.!?、]/g,'');return !x||/第?[一二三四1-4](條|個|種|號)|第[一二三四1-4]|前面|中間|最後|後面|你(來)?(決定|選|挑)|都(可以|行|好)|隨便|隨你|直接|不用|不要|不想|換|改|為什麼|什麼|怎麼|哪|嗎|從|慢|快|簡單|基[礎本]|考|題|總|例/.test(x)||(OL.plans||[]).some(p=>plHit(x,p));};
   function olSync(){const sj=subjNow();if(OL.sj&&sj&&OL.sj!==sj){OL.sj=sj;
       /* 12/22 夜：學生說「換教線性代數」時，分鏡老師常比「換科目」先寫好新主題的路線；接著科目換過去，剛給的路線就被清掉，下一段又重問一次。剛寫的（20 秒內）是新主題的，留著 */
-      if((OL.plT&&Date.now()-OL.plT<20000)||olSame(sj)){if(COV.sj&&COV.list.length)COV.sj=sj;olDraw();return;}olClk=false;olReset();}else if(sj)OL.sj=sj;olBack();}
+      if((OL.plT&&Date.now()-OL.plT<20000&&!olNew(sj))||olSame(sj)){if(COV.sj&&COV.list.length)COV.sj=sj;olDraw();return;}olClk=false;olReset();}else if(sj)OL.sj=sj;olBack();}
   /* 重開 App、點回標籤說「繼續」：上次的大綱和教到第幾節接回來（mixa/resume.js 記著）。mixa_olkeep=0 關 */
   function olBack(){if(OL.secs||OL.plans||OL.skip||LSG('mixa_olkeep')==='0')return;try{const o=window.__mixResume&&window.__mixResume.outline&&window.__mixResume.outline();if(!o)return;OL.name=o.name||'';OL.cur=o.cur||0;OL.secs=o.secs||null;OL.plans=o.secs?null:o.plans;if(DRY)return;tlog('大綱',OL.secs?'接回上次的大綱「'+OL.name+'」，第 '+(OL.cur+1)+' 節':'接回上次給的路線，等學生選');olDraw();}catch(e){}}
   window.__mixOutline=()=>JSON.parse(JSON.stringify(OL));
@@ -4218,11 +4221,14 @@ const SBV=(()=>{
       a.tcBk=()=>{now.forEach(p=>{p.st=0;});TC.pic=pic;};}}
   function tcQ(sp,a){const k=a.tcK==null?OL.cur:a.tcK,q=String(a.askSaid||sp.ask||'').trim();if(!q||!OL.secs||OL.plans)return;const it={q,qt:a.qT||qType(q,sp.qt),k,of:OL.secs,ok:0};TC.q.push(it);while(TC.q.length>12)TC.q.shift();const b=a.tcBk;a.tcBk=()=>{b&&b();TC.q=TC.q.filter(x=>x!==it);};}
   function svTake(sp,a){try{const S=window.__solve,n=parseInt(sp&&sp.step,10);if(!S||!S.on||!S.plan||LSG('mixa_solve')==='0'||!sp)return;S.aside=sp.aside===true;if(sp.solve_end===true){tlog('解題','他改學別的，結束這題');svStop();return;}if(!(n>0))return;const c0=S.cur,c=Math.min(n,S.plan.steps.length);if(c>c0){S.cur=c;S.bar();tlog('解題','老師講到第 '+c+' 步');}}catch(e){}}
-  const rePlan=(u,a)=>!!(a&&(a.fr||a.jump!=null))||!!u&&(newTp(u)||/換|跳|順序|調整|路線|大綱|從頭|重新|地基|改(教|學|成|上)|不(想|要|用)(再)?(學|教|上|聽|講)|(我|可以|能不能|想|要|先|直接|來).{0,6}(教|學|看|講|上|複習|練)/.test(u));
+  /* 只擋一種：學生在回答上一題、只說「好」、或根本沒說話，老師卻自己重寫路線。
+     12/27 晚：原本只收幾種固定說法，「你怎麼還在那個需求法則」「請你教我二階暫態」這種真的要換的反而被擋 → 反過來，他在跟老師說話（你、請、我們已經…）就照收 */
+  const ASKD=/換|跳|順序|調整|路線|大綱|從頭|重新|地基|改(教|學|成|上)|不(想|要|用)(再)?(學|教|上|聽|講)|(我|可以|能不能|想|要|先|直接|來).{0,6}(教|學|看|講|上|複習|練)|[你請]|怎麼還|還在|我們(已經|不是|剛)|開始(學|教|上)|(教|學|講|上)(過|完)了/;
+  const rePlan=(u,a,sp)=>{if(a&&(a.fr||a.jump!=null))return true;u=String(u||'').trim();if(!u)return false;if(newTp(u)||ASKD.test(u))return true;if(sp.right===true||(a&&a.rx&&a.rx.k==='ok')||isCmd(u))return false;const l=TC.q[TC.q.length-1];return !(l&&!l.ok);};
   function olTake(sp,a){svTake(sp,a);if(!OLON()||!sp||sjOf(a)!==subjNow())return;olSync();let ch='';if(TCH()&&OL.secs)try{tcTake(sp,a);}catch(e){log('MIX A','階梯：'+(e.message||e));}
     try{const okP=p=>p&&Array.isArray(p.secs)&&p.secs.filter(Boolean).length>=2;
       /* 12/27 會計課：老師自己又寫一次路線，程式照收 → 進度歸零、教過的重教。正在照大綱教時，學生這次有說要換、要學別的才收 */
-      if(TCH()&&OL.secs&&OL.cur<OL.secs.length&&(Array.isArray(sp.plans)||sp.no_plan)&&!rePlan(stuOf(a&&a.q),a)){delete sp.plans;delete sp.pick;delete sp.no_plan;tlog('大綱','學生沒說要換，老師自己重排的不收');}
+      if(TCH()&&OL.secs&&OL.cur<OL.secs.length&&(Array.isArray(sp.plans)||sp.no_plan)&&!rePlan(stuOf(a&&a.q),a,sp)){delete sp.plans;delete sp.pick;delete sp.no_plan;tlog('大綱','學生沒說要換，老師自己重排的不收');}
       if(Array.isArray(sp.plans)){const ps=sp.plans.filter(okP).slice(0,4).map(p=>({name:olT(p.name)||'路線',secs:p.secs.filter(Boolean).slice(0,TCH()?12:8).map(olT)}));if(ps.length){OL.plT=Date.now();OL.plans=ps;OL.secs=null;OL.cur=0;ch='給了 '+ps.length+' 條路線';}}
       if(sp.no_plan){OL.skip=true;ch=ch||'學生不要大綱';}
       const pk=parseInt(sp.pick,10);if(OL.plans&&pk>=1&&pk<=OL.plans.length){const p=OL.plans[pk-1];OL.pkT=Date.now();OL.secs=p.secs.slice();OL.name=p.name;OL.cur=0;OL.plans=null;ch='選了「'+p.name+'」（'+OL.secs.length+' 節）';
