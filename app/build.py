@@ -135,8 +135,11 @@ def add_tutor(h, page):
 
 # 滿版（12/27 Richard：畫面要鋪到螢幕四邊，不可有邊界）。App 外殼把網頁鋪滿整塊螢幕；有鏡頭缺口的平板，外殼用 __ntSafe(上,右,下,左) 告訴網頁缺口多大。
 # 瀏覽器只把 env(safe-area-inset-*) 給最外層頁面，學習、筆記在內頁裡永遠是 0，所以三頁都改讀 --nts*，外殼沒給就照舊用 env。
+# Android 外殼只信 __ntSafe：舊外殼（2.0.5004 以前）已經把網頁縮在狀態列下面，瀏覽器卻還是把狀態列高度給最外層頁面，
+# 左上切換列就多讓了一次，比右上工具列低一截（12/27 Richard 的平板照片）。
 SAFE = ('<script id="ntSafeJs">(()=>{const K=["t","r","b","l"],E=document.documentElement;'
-        'window.__ntSafe=(...v)=>{window.__ntSafeV=v;K.forEach((k,i)=>v[i]>0?E.style.setProperty("--nts"+k,v[i]+"px"):E.style.removeProperty("--nts"+k));'
+        'const A=/NotesApp[/]/.test(navigator.userAgent),S=(k,n)=>n>0||A?E.style.setProperty("--nts"+k,(n>0?n:0)+"px"):E.style.removeProperty("--nts"+k);if(A)K.forEach(k=>S(k,0));'
+        'window.__ntSafe=(...v)=>{window.__ntSafeV=v;K.forEach((k,i)=>S(k,v[i]));'
         'for(const f of document.querySelectorAll("iframe.fr"))try{f.contentWindow.__ntSafe(...v)}catch(e){}dispatchEvent(new Event("resize"))};'
         'try{const v=parent!==window&&parent.__ntSafeV;if(v)window.__ntSafe(...v)}catch(e){}})();</script>')
 def safe(h):
