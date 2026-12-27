@@ -322,9 +322,11 @@ final class SmokeTests: XCTestCase {
         let x = try XCTUnwrap(a["x"] as? Double), y = try XCTUnwrap(a["y"] as? Double) + top
         func swipe(_ dx: Double) -> [[Double]] { (0...10).map { [Double($0) * 0.025, x + dx * Double($0) / 10, y] } }
         play([[[0, x, y], [0.08, x, y]]])
-        let b = try more(n, js: T + "for (const t0 = performance.now(); performance.now() - t0 < 60000 && !T.document.body.classList.contains('live');) await new Promise(r => setTimeout(r, 250)); await new Promise(r => setTimeout(r, 1000)); T.__say('我想學導數'); " + speaking.replacingOccurrences(of: T, with: "") + "return JSON.stringify({ live: T.document.body.classList.contains('live'), gum: T.__gum, ev: T.__ev.slice(0, 8), hint: (T.document.getElementById('hint') || {}).textContent, y: T.__ntLine.st().LY });", wait: 170)
+        let b = try more(n, js: T + "for (const t0 = performance.now(); performance.now() - t0 < 60000 && !T.document.body.classList.contains('live');) await new Promise(r => setTimeout(r, 250)); await new Promise(r => setTimeout(r, 1000)); T.__say('我想學導數'); " + speaking.replacingOccurrences(of: T, with: "") + "return JSON.stringify({ live: T.document.body.classList.contains('live'), gum: T.__gum, ev: T.__ev.slice(0, 8), hint: (T.document.getElementById('hint') || {}).textContent, y: T.__ntLine.st().LY, free: (() => { const Y = T.__ntLine.st().LY, on = x => (T.document.elementFromPoint(x, Y) || {}).id === 'lnHit'; for (let x = 40; x < T.innerWidth - 40; x += 4) if ([-28, -14, 0, 14, 28].every(d => on(x + d))) return x; return -1; })() });", wait: 170)
         XCTAssertEqual(b["live"] as? Bool, true, "按語音鍵沒有開始上課")
-        let ly = try XCTUnwrap(b["y"] as? Double) + top, tap = [[0, 48, ly], [0.08, 48, ly]]
+        let ly = try XCTUnwrap(b["y"] as? Double) + top, lx = try XCTUnwrap(b["free"] as? Double)   // 線上沒有按鍵的地方：按鍵的位置會跟著版面改
+        XCTAssertGreaterThan(lx, 0, "線上找不到可以點的地方")
+        let tap = [[0, lx, ly], [0.08, lx, ly]]
 
         play([tap])
         let c = try more(n, js: state)
@@ -350,7 +352,7 @@ final class SmokeTests: XCTestCase {
         // 前一段可能快講完了：再問一句，等老師重新開口才按
         _ = try more(n, js: T + "T.__say('那下一段呢'); for (let i = 0; i < 40 && T.document.body.dataset.ux === 'speak'; i++) await new Promise(r => setTimeout(r, 100)); " + speaking.replacingOccurrences(of: T, with: "") + "return '{}';")
         // 手掌靠在線上（按很久）不算點；語音鍵按多久都算點一下
-        play([[[0, 48, ly], [1.6, 48, ly]]])
+        play([[[0, lx, ly], [1.6, lx, ly]]])
         let palm = try more(n, js: state)
         XCTAssertEqual(palm["held"] as? Bool, false, "手掌靠在線上，老師停了")
         XCTAssertEqual(palm["mic"] as? Bool, true, "手掌靠在線上，麥克風關了")

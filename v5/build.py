@@ -101,10 +101,11 @@ def main():
     n = g['rep'](n, '{id:`white`,name:`純白`,paper:{...be()}}', '{id:`white`,name:`純白`,paper:{color:`#ffffff`,pattern:`dots`,spacing:28,lineColor:`#8e8e99`,lineOpacity:.35}}', 'v5 notes white preset')
     n = g['rep'](n, 'function be(){return{color:`#ffffff`,pattern:`dots`,spacing:28,lineColor:`#8e8e99`,lineOpacity:.35}}',
                  'function be(){return{color:`#f3f3f1`,pattern:`grid`,spacing:36,lineColor:`#a6a6ad`,lineOpacity:.2}}', 'v5 notes default grid paper')
-    # 紙張外圍桌面（12/20 Richard：淺色太刺眼，要深灰帶暖金的高級感）：預設三種風格都用同一個深暖灰；自訂風格照舊
-    n = g['rep'](n, 'const desk = custom ? st.d : dark ? "#111113" : "#e8e8ed";', 'const desk = custom ? st.d : "#1e1c19";', 'v5 notes dark desk')
-    n = g['rep'](n, 'n.setDesk(r.matches?`#111113`:`#e8e8ed`)', 'n.setDesk(`#1e1c19`)', 'v5 notes dark desk init')
-    n = no_manifest(head_inject(n, '', 'notes'))
+    # 紙張外圍桌面：跟外框現在的底色一樣。以前先塗深暖灰（12/20），等 notes-ui 的 desk() 再改回來，
+    # 慢的平板打開筆記時會先看到一整片黑。單獨開筆記頁（沒有外框）才用深暖灰。
+    n = g['rep'](n, 'const desk = custom ? st.d : dark ? "#111113" : "#e8e8ed";', 'const desk = custom ? st.d : window.__v5Desk();', 'v5 notes dark desk')
+    n = g['rep'](n, 'n.setDesk(r.matches?`#111113`:`#e8e8ed`)', 'n.setDesk(window.__v5Desk())', 'v5 notes dark desk init')
+    n = no_manifest(head_inject(n, '<script>window.__v5Desk=function(){try{var P=parent!==window&&parent.__v5PalNow&&parent.__v5PalNow();if(P&&P.bg)return P.bg}catch(e){}return"#1e1c19"}</script>', 'notes'))
     n = g['rep'](n, '</body>\n</html>', adopted(rd('notes.css'), 'v5Css') + '<script>\n' + icons(rd('notes.js')) + '\n</script>\n</body>\n</html>', 'v5 notes </body>')
 
     t = g['build_tutor']()
