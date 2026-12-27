@@ -15,7 +15,7 @@
   const css = el('style', 'ntLineCss');
   const GL = `background:var(--gl)!important;-webkit-backdrop-filter:var(--ntBl,blur(18px) saturate(1.7))!important;backdrop-filter:var(--ntBl,blur(18px) saturate(1.7))!important;border:1px solid var(--glE)!important;box-shadow:var(--glS)!important;color:var(--lnI)!important`;
   css.textContent = `
-  html.lnN{--lnH:68px;--lnT:10px;--lnI:var(--v5ink,#1b1b1b);--lnA:var(--v5g2,#e5533d);
+  html.lnN{--lnS:env(safe-area-inset-top,0px);--lnH:calc(68px + var(--lnS));--lnT:calc(10px + var(--lnS));--lnI:var(--v5ink,#1b1b1b);--lnA:var(--v5g2,#e5533d);
     --gl:rgba(255,255,255,.72);--glE:transparent;--glS:0 0 0 1px rgba(0,0,0,.09),0 12px 32px -20px rgba(0,0,0,.3);
     --gp:rgba(250,249,247,.96);--gb:rgba(0,0,0,.06);--gc:rgba(255,255,255,.5)}
   html.lnN.ntSm{--gl:rgba(253,253,252,.97)}
@@ -73,14 +73,14 @@
   html.lnN.gd aside[class*="_sheet_"] :is([class*="_preset_"],[class*="_brushBtn_"],[class*="_preview_"]){background:var(--gc)!important;border-radius:14px!important}
   html.lnN.gd aside[class*="_sheet_"] :is([class*="_preset_"],[class*="_brushBtn_"]):is([aria-pressed=true],[class*="_on_"],[class*="_active_"]){background:var(--gdA)!important;box-shadow:var(--gdAs)!important;border-color:transparent!important}
   html.lnN.lnDk .pbd i{outline:1.5px solid rgba(255,240,210,.45);outline-offset:0}
-  html.lnN.lnR2{--lnH:126px;--lnT:68px}
+  html.lnN.lnR2{--lnH:calc(126px + var(--lnS));--lnT:calc(68px + var(--lnS))}
   /* 工具列 */
   html.lnN ${TB}{${GL}}
   html.lnN ${TT}${AN}{top:var(--lnT)!important;bottom:auto!important;height:52px!important;min-height:0!important;margin:0!important;padding-top:0!important;padding-bottom:0!important;left:auto!important;right:14px!important;transform:none!important;border-radius:26px!important;clip-path:none!important;animation:none!important;transition:none!important;overflow:visible!important}
   html.lnN.lnR2 ${TT}${AN}{left:14px!important;right:auto!important;transform:none!important}   /* 真的放不下才兩排：和上面那排左緣對齊 */
   html.lnN.lnTi ${TT}${AN} .ib{max-width:var(--tiW,41px)!important;min-width:0!important}   /* 直拿：每顆窄一點，跟外框的切換排成一排 */
   /* 放左側、右側：貼著邊，上面避開切換鍵、下面避開頁碼列；面板和選單開在旁邊 */
-  html.lnN.lnV{--lnH:0px}
+  html.lnN.lnV{--lnH:var(--lnS)}
   html.lnN ${TV}${AN}{top:76px!important;bottom:76px!important;left:14px!important;right:auto!important;width:54px!important;height:max-content!important;min-height:0!important;max-height:calc(100dvh - 152px)!important;margin:auto 0!important;padding:6px 0!important;box-sizing:border-box;align-items:center!important;transform:none!important;border-radius:27px!important;clip-path:none!important;animation:none!important;transition:none!important;overflow:hidden auto!important;scrollbar-width:none;touch-action:pan-y}
   html.lnN ${NV}[data-side=right]${AN}${AN}{left:auto!important;right:22px!important}
   html.lnN.lnV #lnBead{left:50%;top:0}html.lnN.lnV #nqPB{display:flex!important;flex-direction:column!important;align-items:center!important;margin:0!important;padding:0!important;border:0!important}html.lnN.lnV #nqPB :is(.pbd,.pbt){margin:0!important}
