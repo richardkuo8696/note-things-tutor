@@ -113,8 +113,21 @@
     /* 月亮和江上的波 */
     moon: () => { const q = A.moon, w = (a, b) => seq(30, t => [mix(a, b, t), -.05 * (1 - Math.cos(t * TAU * 2))]), O = (a, b) => el2(.5, -.5, .48, .48, 0, q, a, b); return [[0, 0]].concat(w(0, .34), [[.5, 0]], O(Q, Math.PI / 3), el2(.5 + .3 / q, -.5, .42, .42, 0, q, 1.713, 4.57), O(-Math.PI / 3, Q - TAU), [[.66, 0]], w(.66, 1)); }
   });
+  /* 首頁推薦題用的：燈泡、一杯汽水、心臟 */
+  Object.assign(A, { bulb: .84, soda: .84, heart: 1.12 }); Object.assign(DOT, { bulb: [.5, -.6, .075], soda: [.4, -.86, .05], heart: [.5, -.62, .055] });
+  Object.assign(G, {
+    bulb: () => { const q = A.bulb, X = (u, y) => [.5 + u / q, y], a = .37 * TAU, g = el2(.5, -.62, .37, .37, 0, q, a, Q - (a - Q) + TAU, 70);
+      return [[0, 0]].concat(poly([X(-.09, 0), X(-.15, -.06), X(.15, -.06), X(.15, -.13), X(-.15, -.13), X(-.15, -.2)], .012), g, poly([X(.15, -.2), X(-.15, -.2), X(-.06, -.2), X(-.13, -.56), X(-.065, -.64), X(0, -.54), X(.065, -.64), X(.13, -.56), X(.06, -.2), X(.15, -.2), X(.15, -.06), X(.09, 0)], .012), [[1, 0]]); },
+    /* 杯子、水面、吸管，和一串往上冒的泡泡 */
+    soda: () => { const q = A.soda, X = (u, y) => [.5 + u / q, y], w = y => .23 - y * .12, up = spline([X(-.02, 0), X(-.1, -.14), X(-.04, -.28), X(-.11, -.42), X(-.08, -.6)]), b = (u, y, k) => el2(.5 + u / q, y, k, k, 0, q, Q, Q + TAU, 24), o = [[0, 0], X(-.02, 0)];
+      up.forEach((p, i) => { o.push(p); if (i === 14) o.push(...b(-.1, -.14 - .045, .045)); if (i === 28) o.push(...b(-.04, -.28 - .035, .035)); if (i === 42) o.push(...b(-.11, -.42 - .055, .055)); });
+      return o.concat(rev(up), [X(-w(0), 0), X(-w(-.76), -.76), X(-w(-.6), -.6)], seq(40, t => X(mix(-w(-.6), w(-.6), t), -.6 - .022 * Math.sin(t * TAU * 2))), [X(w(-.76), -.76), X(w(0), 0), X(-.02, 0), X(.06, 0), X(.2, -.98), X(.37, -1), X(.2, -.98), X(.06, 0), [1, 0]]); },
+    /* 心的輪廓，中間一下心跳 */
+    heart: () => { const q = A.heart, h = seq(120, t => { const a = Math.PI - t * TAU, s = Math.sin(a), y = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a); return [.5 + s ** 3 * .53 / q * -1, -(y + 17) / 29.2]; }), k = h.findIndex(p => p[1] <= -.45), L = h[k], R = 1 - L[0], m = poly([L, [.33, L[1]], [.38, -.55], [.43, L[1]], [.5, -.63], [.57, -.24], [.63, L[1]], [R, L[1]]], .012);
+      return [[0, 0]].concat(h.slice(0, k + 1), m, rev(m), h.slice(k), [[1, 0]]); }
+  });
   /* 先看主題名稱、再看科目；越具體的排越前面 */
-  const KW = [['cone', /相對論|時空|光錐|勞侖茲|黑洞|時間膨脹/], ['orbit', /行星|太陽|軌道|公轉|克卜勒|衛星|萬有引力|天體|月球|天文|進動/], ['star', /恆星|星座|銀河|宇宙|星/], ['limit', /羅必達|極限|收斂|發散|級數|泰勒|數列|連續/], ['tangent', /導數|微分(?!方程)|切線|斜率|變化率|連鎖律|極值/], ['integral', /積分|面積|黎曼|微積分/],
+  const KW = [['bulb', /燈泡|電池/], ['soda', /汽水|氣泡|碳酸飲料/], ['heart', /心臟/], ['cone', /相對論|時空|光錐|勞侖茲|黑洞|時間膨脹/], ['orbit', /行星|太陽|軌道|公轉|克卜勒|衛星|萬有引力|天體|月球|天文|進動/], ['star', /恆星|星座|銀河|宇宙|星/], ['limit', /羅必達|極限|收斂|發散|級數|泰勒|數列|連續/], ['tangent', /導數|微分(?!方程)|切線|斜率|變化率|連鎖律|極值/], ['integral', /積分|面積|黎曼|微積分/],
     ['tree', /樹|走訪|BST|heap|堆積|遞迴|族譜/i], ['net', /圖論|網路|最短路|DFS|BFS|社群|人工智慧|神經網路|機器學習/i], ['array', /陣列|串列|堆疊|佇列|排序|搜尋|資料結構|指標|記憶體/], ['chip', /計算機|計概|處理器|處理機|CPU|晶片|組合語言|作業系統|暫存器/i], ['logic', /邏輯|布林|正反器|閘|VHDL|位元|二進位|時序|計數器|卡諾/i], ['code', /程式|python|java|C\+\+|迴圈|函式|演算法|code|軟體|網頁/i],
     ['trans', /電晶體|BJT|MOS|FET|二極體|半導體/i], ['opamp', /放大器|運算放大|OPA/i], ['field', /磁|電場|電磁|馬克士威|馬達|線圈|感應/], ['circuit', /電路|電阻|電容|電感|歐姆|克希荷夫|電子|電流|電壓|戴維寧|RC|RL/i], ['step', /自控|控制|PID|回授|響應|穩定|轉移函數/i], ['prism', /光學|折射|反射|透鏡|三稜鏡|色散|光/], ['pendulum', /單擺|擺|簡諧|週期/], ['atom', /原子|量子|核|電子組態|粒子/],
     ['bell', /機率|統計|常態|分布|期望值|標準差|抽樣/], ['grid', /矩陣|行列式|高斯消去|特徵值|線性代數|線代/], ['cube', /向量|空間|立體|幾何|體積|方塊/], ['wave', /波|聲|振|三角|頻率|訊號|傅立葉|拉普拉斯/], ['incline', /斜面|摩擦|牛頓|靜力|力學|力矩|受力/], ['gear', /機械|齒輪|引擎|轉動|扭力|工程/], ['flame', /熱|溫度|燃燒|熵|火/], ['bounce', /物理|拋|球|重力|動量|能量|運動|速度|碰撞/],
@@ -273,13 +286,13 @@
   document.head.appendChild(css); H.classList.add('ln');
 
   /* ---------- 首頁資料：每個標籤最後教到的主題，舊 → 新 ---------- */
-  const EX = [['為什麼聲音是一種波', 'wave'], ['微積分到底在算什麼', 'integral'], ['丟出去的球會落在哪', 'bounce'], ['資料怎麼排成一棵樹', 'tree']];
+  const EX = [['電池怎麼讓燈泡亮', 'bulb'], ['汽水為什麼會冒泡', 'soda'], ['心臟怎麼把血送出去', 'heart'], ['葉子為什麼是綠色的', 'leaf']];   /* 還沒上過課時的推薦題：要誰都看得懂（12/27 Richard），不要拿他學過的科目；手機只放前幾個 */
   const when = t => { const d0 = new Date(); d0.setHours(0, 0, 0, 0); const d = Math.ceil((d0 - t) / 864e5); return d <= 0 ? '今天' : d === 1 ? '昨天' : d < 7 ? d + ' 天前' : new Date(t).getMonth() + 1 + '/' + new Date(t).getDate(); };
   function items(max) { if (!max) return [];
     let past = []; try { const D = window.__mixResume._data() || {}; past = Object.keys(D).filter(n => !n.startsWith('__') && D[n] && Array.isArray(D[n].top) && D[n].t).map(n => ({ sub: n, t: D[n].t, name: D[n].top[D[n].top.length - 1] || n })); } catch (e) {}
     past.sort((a, b) => a.t - b.t); past = past.slice(-max).map(p => ({ label: p.name, note: p.name === p.sub ? when(p.t) : p.sub + '・' + when(p.t), go: () => { told('接著上：' + p.name); resume(p); }, rv: when(p.t) === '今天' ? null : () => { told('複習：' + p.name); review(p); }, day: when(p.t), q: [p.name, p.sub] })); const used = new Set(); [...past].reverse().forEach(p => { used.add(p.kind = kindFor(p.q[0], p.q[1], used)); });   /* 最近的先挑 */
     const need = past.length >= 2 ? 0 : Math.min(max, 3 + (max > 3 && !past.length ? 1 : 0)) - past.length;
-    return EX.slice(0, Math.max(0, need)).map(([label, kind]) => ({ label, note: '', kind, go: () => { told(label); say('教我：' + label); } })).concat(past);
+    return EX.filter(e => !used.has(e[1])).slice(0, Math.max(0, need)).map(([label, kind]) => ({ label, note: '', kind, go: () => { told(label); say('教我：' + label); } })).concat(past);
   }
   /* 點題目進來的：思考時標題寫點了哪一題 */
   let tap = null; const told = t => { tap = { t, at: Date.now() }; };
