@@ -29,8 +29,9 @@
   #lnBk{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;contain:strict}
   /* 紙面上下兩端慢慢融進狀態列、導覽列的底色（App 外殼用的是同一個 --v5bg），不要一刀切。只是兩條不動的漸層，不用即時模糊，寫字不會變慢 */
   #lnEd{position:fixed;inset:0;z-index:1;pointer-events:none}
-  #lnEd::before,#lnEd::after{content:"";position:absolute;left:0;right:0;top:0;height:44px;--e:var(--v5bg,#d5d4d0);background:linear-gradient(var(--e),color-mix(in srgb,var(--e) 88%,transparent) 12%,color-mix(in srgb,var(--e) 66%,transparent) 26%,color-mix(in srgb,var(--e) 40%,transparent) 42%,color-mix(in srgb,var(--e) 19%,transparent) 58%,color-mix(in srgb,var(--e) 7%,transparent) 74%,color-mix(in srgb,var(--e) 2%,transparent) 88%,transparent)}
-  #lnEd::after{top:auto;bottom:0;height:30px;rotate:180deg}
+  /* 12/27 Richard：太尖銳，往內縮、範圍拉長。頭尾都慢慢起步的曲線（smootherstep），工具列下緣以下剩不到一成五，字照樣讀得到 */
+  #lnEd::before,#lnEd::after{content:"";position:absolute;left:0;right:0;top:0;height:calc(84px + var(--lnS,0px));--e:var(--v5bg,#d5d4d0);background:linear-gradient(var(--e) 5%,color-mix(in srgb,var(--e) 99.5%,transparent) 12.9%,color-mix(in srgb,var(--e) 96.5%,transparent) 20.8%,color-mix(in srgb,var(--e) 89.6%,transparent) 28.8%,color-mix(in srgb,var(--e) 79.0%,transparent) 36.7%,color-mix(in srgb,var(--e) 65.3%,transparent) 44.6%,color-mix(in srgb,var(--e) 50.0%,transparent) 52.5%,color-mix(in srgb,var(--e) 34.7%,transparent) 60.4%,color-mix(in srgb,var(--e) 21.0%,transparent) 68.3%,color-mix(in srgb,var(--e) 10.4%,transparent) 76.2%,color-mix(in srgb,var(--e) 3.5%,transparent) 84.2%,color-mix(in srgb,var(--e) 0.5%,transparent) 92.1%,transparent)}
+  #lnEd::after{top:auto;bottom:0;height:64px;rotate:180deg}
   html.gd #lnSky{position:fixed;inset:0;z-index:1;pointer-events:none;background:none}
   html.lnN.gd.gdK :is(${PB},${TB}){background:#1c1c1d!important}   /* 壓在淺色紙上，半透明會變成一塊灰 */
   /* 短訊息只有一種樣子、一個位置（原本有一半是底部的深灰藥丸） */
