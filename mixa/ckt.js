@@ -131,7 +131,7 @@
      每段導線、每個元件上的電流方向與大小都是算出來的 → 小點沿電流方向流，越大越快；平衡電橋的檢流計就不會流。 */
   const SI = { p: 1e-12, n: 1e-9, u: 1e-6, 'µ': 1e-6, 'μ': 1e-6, m: 1e-3, k: 1e3, K: 1e3, M: 1e6, meg: 1e6, G: 1e9 };
   function numv(v, d) { const m = String(v || '').match(/([-+]?[\d.]+)\s*(meg|[pnuµμmkKMG])?/i); if (!m) return d; const k = m[2] ? (SI[m[2]] ?? SI[m[2].toLowerCase()] ?? 1) : 1; const x = parseFloat(m[1]) * k; return isFinite(x) ? x : d; }
-  function solve(C, offD) {
+  function solve(C, offD, capR) {   /* capR：電容當成幾歐姆（充放電、交流時電容那條路也有電流）；沒給＝直流穩態，斷路 */
     const key = p => Math.round(p[0]) + ',' + Math.round(p[1]); const idx = new Map(); const id = k => { if (!idx.has(k)) idx.set(k, idx.size); return idx.get(k); };
     C.wires.forEach(w => { id(key([w[0], w[1]])); id(key([w[2], w[3]])); }); C.els.forEach(o => { id(key(o.pa)); id(key(o.pb)); });
     const N = idx.size, srcs = []; const G = [], st = [];
@@ -139,7 +139,7 @@
       if (e.k === 'V' || e.k === 'B') srcs.push({ o, a, b, E: numv(e.val, 1) });
       else if (e.k === 'D') { if (!offD.has(e.ref)) srcs.push({ o, a, b, E: .7 }); }
       else if (e.k === 'I') st.push({ o, a, b, I: numv(e.val, 1e-3) });
-      else { let r = null; if (e.k === 'R') r = numv(e.val, 1e3); else if (e.k === 'X') r = numv(e.val, 10); else if (e.k === 'L') r = 1e-3; else if (e.k === 'M') r = e.c0 === 'M' ? null : (e.c0 === 'G' ? 10 : 1e-3);
+      else { let r = null; if (e.k === 'R') r = numv(e.val, 1e3); else if (e.k === 'X') r = numv(e.val, 10); else if (e.k === 'L') r = 1e-3; else if (e.k === 'C') r = capR || null; else if (e.k === 'M') r = e.c0 === 'M' ? null : (e.c0 === 'G' ? 10 : 1e-3);
         else if (e.k === 'S') r = /^(closed?|on|1|閉合?|接通|導通|按下)$/i.test(e.val.trim()) ? 1e-3 : null; if (r != null && r > 0) G.push({ o, a, b, g: 1 / r }); } });
     C.wires.forEach(w => G.push({ w, a: id(key([w[0], w[1]])), b: id(key([w[2], w[3]])), g: 1e4 }));
     const M = N + srcs.length, A = Array.from({ length: M }, () => new Float64Array(M + 1));
@@ -155,8 +155,11 @@
     return out;
   }
   function flowLayer(C, mode) {
-    if (!C.els.length) return; const offD = new Set(); let R = null;
-    for (let it = 0; it < 4; it++) { R = solve(C, offD); if (!R) return; const bad = R.filter(r => r.o && r.o.e.k === 'D' && r.i < -1e-9 && !offD.has(r.o.e.ref)); if (!bad.length) break; bad.forEach(r => offD.add(r.o.e.ref)); }
+    if (!C.els.length) return; let R = null; const hasC = C.els.some(o => o.e.k === 'C'), run = capR => { const offD = new Set(); let q = null;
+      for (let it = 0; it < 4; it++) { q = solve(C, offD, capR); if (!q) return null; const bad = q.filter(r => r.o && r.o.e.k === 'D' && r.i < -1e-9 && !offD.has(r.o.e.ref)); if (!bad.length) break; bad.forEach(r => offD.add(r.o.e.ref)); } return q; };
+    /* 電容：寫了充電、放電、交流，或整圈被電容擋住（直流穩態沒有電流，但老師叫電流流動，講的就是充電那一刻）→ 電容那條路也流 */
+    const ac = hasC && (/charg|充|放電|交流|\bac\b|transient|暫態/i.test(String(mode)) || C.els.some(o => (o.e.k === 'V' || o.e.k === 'I') && /sin|cos|∿|~|\bac\b|交流|hz/i.test(String(o.e.val))));
+    R = run(ac ? 1 : 0); if (!R) return; if (hasC && !ac && Math.max(0, ...R.filter(r => r.o).map(r => Math.abs(r.i))) < 1e-7) { R = run(1); if (!R) return; }
     const imax = Math.max(1e-12, ...R.map(r => Math.abs(r.i))), elec = mode === 'electron', colr = elec ? '#2f6fd6' : '#e0662b';
     const g = el('g', { 'data-k': 'cflow', 'data-late': 1, 'pointer-events': 'none' }, C.sv);
     const seg = (p1, p2, m) => {
