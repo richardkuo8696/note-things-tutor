@@ -27,6 +27,9 @@ def fix(n, rep):
     n = rep(n, 'if (!done) camAnim = requestAnimationFrame(step); };\n    ed.cam = { ...from };', 'if (done) camGo = null; else camAnim = requestAnimationFrame(step); };\n    camGo = { ...to }; ed.cam = { ...from };', 'app 視角 滑動目的地')
     n = rep(n, 'if (!e.target.closest?.("#nqBar")) cancelAnimationFrame(camAnim); }, true);', 'if (!e.target.closest?.("#nqBar")) { cancelAnimationFrame(camAnim); camGo = null; } }, true);', 'app 視角 碰到就停')
     n = rep(n, 'try { if (ed?.fitWidth && !root.classList.contains("nq-typing")) { const c0 = ed.cam, wy = -c0.y / c0.scale; Object.getPrototypeOf(ed).fitWidth.call(ed); ed.cam = { ...ed.cam, y: -wy * ed.cam.scale }; ed.cameraChanged(); } } catch (e) {} root', 'root', 'app 視角 拿掉舊的換寬度縮放')
+    # 翻頁滑桿（12/27）：換算範圍改成鏡頭真的到得了的地方（原本兩端各有一段拖了紙不動），拖曳搬到 app/page-slide.js；總頁數分開，平常只寫第幾頁
+    n = rep(n, 'const yMax = Hh * 0.5, yMin = Hh * 0.4 - (last.y + last.h) * s;', 'const yMax = Math.min(Hh * 0.3, window.__nqTopY?.() ?? 28), yMin = Math.min(yMax - 1, Hh * 0.8 - (last.y + last.h) * s);', 'app 滑桿 範圍')
+    n = rep(n, 'if (tip.textContent !== tt) tip.textContent = tt; } };', 'if (tip.__t !== tt) { tip.__t = tt; const i = document.createElement("i"); i.textContent = tt.slice(tt.indexOf(" ")); tip.replaceChildren(tt.split(" ")[0], i); } } }; window.__nqRange = () => ed && range();', 'app 滑桿 頁碼')
     # B15 文字方塊的「完成」壓在字上。根因：用 getBoundingClientRect 量，輸入框正在放大動畫，量到的是縮小中的位置。改用不受動畫影響的版面尺寸。
     n = rep(n, 'const r = ta.getBoundingClientRect(); bt.style.left = clamp(r.right - 80',
             'const r = { top: ta.offsetTop, right: ta.offsetLeft + ta.offsetWidth, bottom: ta.offsetTop + ta.offsetHeight }; bt.style.left = clamp(r.right - 80', 'app 文字方塊完成鍵')
