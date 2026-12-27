@@ -1144,7 +1144,7 @@ ${ans}`;
     if (b2.dataset.add) { bump(k, curColor(k), 0.5); drawSw(); return; }
     if (swDel) { swData.hide.push(k + b2.dataset.c); swData[k] = swData[k].filter((x) => x.c !== b2.dataset.c); swSave(); anim(b2, [{ transform: "none" }, { transform: "scale(0)" }], { k: 0.5 }); setTimeout(drawSw, 160); return; }
     setColor(k, b2.dataset.c); anim(b2, [{ transform: "scale(.7)" }, { transform: "scale(1.08)" }]); swFlash(1800); });
-  document.addEventListener("pointerdown", (e) => { if (swDel && !e.target.closest?.("#nqSw")) { swDel = false; drawSw(); } }, true);
+  document.addEventListener("pointerdown", (e) => { if (swUntil > performance.now() && e.pointerType !== "touch" && e.target.tagName === "CANVAS") { swUntil = 0; setTimeout(drawSw, 60); } if (swDel && !e.target.closest?.("#nqSw")) { swDel = false; drawSw(); } }, true);
   { const s2 = settings(); if (s2 && !swData.pen.length) { s2.pens.slice(0, 4).forEach((p2) => bump("pen", p2.style?.color?.toLowerCase(), 0)); s2.highlighters.slice(0, 3).forEach((p2) => bump("hl", p2.style?.color?.toLowerCase(), 0)); } }
   const hookSw = () => { if (hookSw.done || !window.__hnqUI || !window.__hnqSet) return; hookSw.done = true; swTool = curTool();
     window.__hnqUI.subscribe(() => { const t = curTool(); if (t !== swTool) { const was = swTool; swTool = t; if (was !== null && (t === "pen" || t === "highlighter")) swFlash(); } drawSw(); }); window.__hnqSet.subscribe(drawSw);

@@ -4909,16 +4909,24 @@ addEventListener("keydown",(e)=>{const t=e.target;if(t&&(t.isContentEditable||/^
   /* ════ 5. 雷射筆 ════ */
   const LZ = mk("canvas", "nqLaser"); let laser = false, trails = [], lzRaf = 0;
   const lzSize = () => { const d = devicePixelRatio || 1; LZ.width = innerWidth * d; LZ.height = innerHeight * d; LZ.getContext("2d").setTransform(d, 0, 0, d, 0, 0); }; lzSize(); addEventListener("resize", lzSize);
+  /* 雷射筆的顏色（12/27 Richard：紅色要是正宗的深紅，不要偏粉）。
+     根因：線的正中間以前塗成混了八成半白色的亮芯，外面那圈又是半透明，白紙上看起來就是粉紅。
+     改成整條實心本色；淺色紙再把鮮豔的顏色加深（色相不變，學生自己選的淡色不動），深色紙保持明亮、黑色改成白色才看得到 */
+  const lzInk = (c, dark) => { const hi = Math.max(c.r, c.g, c.b), lo = Math.min(c.r, c.g, c.b), sat = hi ? (hi - lo) / hi : 0;
+    if (dark) return hi < 90 ? { r: 255, g: 255, b: 255, a: c.a } : c;
+    const k = Math.max(0, Math.min(1, (sat - .5) / .15)); if (!k) return c;
+    const f = (v) => { const deep = hi - (hi - v) * (1 + (hi / (hi - lo) - 1) * .8); return Math.round(v + (deep * .88 - v) * k); }; return { r: f(c.r), g: f(c.g), b: f(c.b), a: c.a }; };
+  const lzDark = (e, ev) => { try { const b = e.host.getBoundingClientRect(), y = (ev.clientY - b.top - e.cam.y) / e.cam.scale, s = e.r.slots.find((s) => y >= s.y && y <= s.y + s.h), h = e.doc.pages[s ? s.index : 0].paper.color, n = parseInt(h.slice(1, 7), 16); return ((n >> 16) & 255) * .3 + ((n >> 8) & 255) * .59 + (n & 255) * .11 < 110; } catch (_) { return false; } };
   const lzDraw = () => { const x = LZ.getContext("2d"), now = performance.now(); x.clearRect(0, 0, innerWidth, innerHeight); trails = trails.filter((t) => now - t.end < 1400 || t.live);
     for (const t of trails) { const age = t.live ? 0 : (now - t.end) / 1400; const al = Math.max(0, 1 - age); if (t.p.length < 2) continue; x.lineCap = x.lineJoin = "round";
-      const LC = window.__nqLzCfg?.() || { r: 255, g: 59, b: 48, a: 1 }, la = al * LC.a; for (const [w, c] of [[14, `rgba(${LC.r},${LC.g},${LC.b},${.18 * la})`], [6, `rgba(${LC.r},${LC.g},${LC.b},${.55 * la})`], [2.4, `rgba(${Math.round(LC.r + (255 - LC.r) * .85)},${Math.round(LC.g + (255 - LC.g) * .85)},${Math.round(LC.b + (255 - LC.b) * .85)},${.95 * la})`]]) { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.moveTo(t.p[0].x, t.p[0].y); for (const q of t.p) x.lineTo(q.x, q.y); x.stroke(); } }
+      const LC = lzInk(window.__nqLzCfg?.() || { r: 255, g: 59, b: 48, a: 1 }, t.dark), la = al * LC.a; for (const [w, o] of [[13, .14], [8, .26], [4.4, 1]]) { const c = `rgba(${LC.r},${LC.g},${LC.b},${o * la})`; x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.moveTo(t.p[0].x, t.p[0].y); for (const q of t.p) x.lineTo(q.x, q.y); x.stroke(); } }
     lzRaf = trails.length ? requestAnimationFrame(lzDraw) : 0; LZ.classList.toggle("on", laser || trails.length > 0); };
   let lzCur = null;
   /* 雷射筆、滴管、點筆跡跳轉、頁面連結都要先攔下筆的點擊 */
   addEventListener("pointerdown", (ev) => {
     if (ev.target.closest?.("nav,button,#nqRuler,[class*=_sheet_],[role=dialog]")) return;
     const e = E(); if (!e || !e.host?.contains(ev.target)) return;
-    if (laser && ev.pointerType !== "touch") { ev.stopPropagation(); ev.preventDefault(); lzCur = { p: [{ x: ev.clientX, y: ev.clientY }], live: 1, id: ev.pointerId }; trails.push(lzCur); lzRaf ||= requestAnimationFrame(lzDraw); return; }
+    if (laser && ev.pointerType !== "touch") { ev.stopPropagation(); ev.preventDefault(); lzCur = { p: [{ x: ev.clientX, y: ev.clientY }], live: 1, dark: lzDark(e, ev), id: ev.pointerId }; trails.push(lzCur); lzRaf ||= requestAnimationFrame(lzDraw); return; }
   }, true);
   addEventListener("pointermove", (ev) => { if (lzCur && ev.pointerId === lzCur.id) { ev.stopPropagation(); for (const c of ev.getCoalescedEvents?.() || [ev]) lzCur.p.push({ x: c.clientX, y: c.clientY }); } }, true);
   const lzEnd = (ev) => { if (lzCur && ev.pointerId === lzCur.id) { ev.stopPropagation(); lzCur.live = 0; lzCur.end = performance.now(); lzCur = null; lzRaf ||= requestAnimationFrame(lzDraw); } };
@@ -6441,6 +6449,9 @@ html.nt-files-out #ntFiles > :is(header,.nfBody){animation:nfKidOut .2s cubic-be
     var isT = sel === 'trash';
     var tms = function (r) { var u = r.n.updatedAt; return String(u && u.toISOString ? u.toISOString() : u || ''); };
     var list = (isT ? trash : live.filter(function (r) { return inF(r, sel); })).sort(function (a, b) { return tms(b).localeCompare(tms(a)); });
+    /* 科目裡有子資料夾（從其他 App 搬過來的照原本分）：同一個的排在一起，前面放名稱 */
+    var grp = sel.indexOf(':') > 0 && list.some(function (r) { return r.n.folder; });
+    if (grp) list.sort(function (a, b) { return String(a.n.folder || '').localeCompare(String(b.n.folder || ''), 'zh-TW', { numeric: true }); });
     var cur = F.find(function (f) { return f.id === sel; });
     $('nfHead').innerHTML = '<b>' + esc(cur ? cur.name : '全部') + '</b><span>' + list.length + ' 個檔案' + (isT ? '・30 天後自動清除' : '') + '</span>';
     var subX = function (r) { return subsOf(r.lib).find(function (y) { return y.id === r.n.subjectId; }); };
@@ -6451,7 +6462,7 @@ html.nt-files-out #ntFiles > :is(header,.nfBody){animation:nfKidOut .2s cubic-be
     var L = $('nfList');
     var html = list.length ? list.map(function (r, i) {
       var n = r.n, both = sel === 'all' || isT;
-      return '<div class="nfItem' + (n.id === s.currentId && r.lib === mode() && !isT ? ' cur' : '') + '" role="button" tabindex="0" style="' + (i < 14 ? '--i:' + i + ';' : '') + (col(r) ? '--c:' + esc(col(r)) : '') + '" data-id="' + esc(n.id) + '" data-lib="' + r.lib + '"><i>' + (r.lib === 'quiz' ? IC.quiz : IC.doc) + '</i><b>' + esc(n.title || '未命名') + '</b>' +
+      return (grp && n.folder && (!i || list[i - 1].n.folder !== n.folder) ? '<h4 class="nfGrp">' + esc(n.folder) + '</h4>' : '') + '<div class="nfItem' + (n.id === s.currentId && r.lib === mode() && !isT ? ' cur' : '') + '" role="button" tabindex="0" style="' + (i < 14 ? '--i:' + i + ';' : '') + (col(r) ? '--c:' + esc(col(r)) : '') + '" data-id="' + esc(n.id) + '" data-lib="' + r.lib + '"><i>' + (r.lib === 'quiz' ? IC.quiz : IC.doc) + '</i><b>' + esc(n.title || '未命名') + '</b>' +
         '<span>' + (both ? LN[r.lib] + '・' : '') + ((sel === 'all' || sel === 'note' || sel === 'quiz') && n.subjectId && sub(r) ? esc(sub(r)) + '・' : '') + (function (x) { var d = new Date(x); return isNaN(d) ? '' : '建立 ' + d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + '・'; })(n.createdAt) + (n.pageCount || 1) + ' 頁・最後書寫 ' + ago(n.updatedAt) + '</span>' +
         (isT ? '<button type="button" class="nfMini" data-restore="' + esc(n.id) + '">還原</button>' : '<button type="button" class="nfMini ico" aria-label="管理這個檔案" data-menu="' + esc(n.id) + '">' + IC.more + '</button>') + '</div>';
     }).join('') : (window.__ntEmpty && !isT ? window.__ntEmpty() : '<p>這裡還沒有檔案。</p>');
@@ -6624,6 +6635,19 @@ html.nt-files-out #ntFiles > :is(header,.nfBody){animation:nfKidOut .2s cubic-be
     } finally { URL.revokeObjectURL(url); }
   };
 
+  /* ================= 備份的結果（12/27 Richard：按了連接看不出有沒有連上、有沒有備份） =================
+     資料夾（dev）和雲端（cloud）各記一份：正在備份、上次成功的時間、上次失敗的原因。以前自動備份失敗完全不說。 */
+  var Bak = {
+    run: {}, why: '',
+    get: function (k) { var e = null; try { e = JSON.parse(localStorage.getItem('nt_' + k + '_err') || 'null'); } catch (x) {} return { run: !!Bak.run[k], t: +localStorage.getItem('nt_' + k + '_bak') || 0, err: e }; },
+    tell: function () { try { window.__ntMerge && window.__ntMerge.paint && window.__ntMerge.paint(); } catch (e) {} },
+    start: function (k) { Bak.run[k] = 1; Bak.tell(); },
+    end: function (k, e) { Bak.run[k] = 0; try { if (e) localStorage.setItem('nt_' + k + '_err', JSON.stringify({ t: Date.now(), m: e.message || String(e) })); else { localStorage.setItem('nt_' + k + '_bak', String(Date.now())); localStorage.removeItem('nt_' + k + '_err'); } } catch (x) {} Bak.tell(); },
+    /* 新的一份突然小很多（剛重裝、換平板）：原本那份先另存一份，不可以被幾乎空白的筆記蓋掉 */
+    shrunk: function (was, now) { return was > now * 1.5 && was - now > 20000; },
+    day: function () { var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + p(d.getMinutes()); }
+  };
+
   /* ================= 雲端硬碟（檔案頁左邊「雲端硬碟」） ================= */
   var Cloud = (function () {
     var files = null, busy = false, msg = '', backT = 0;
@@ -6652,7 +6676,7 @@ html.nt-files-out #ntFiles > :is(header,.nfBody){animation:nfKidOut .2s cubic-be
         await d.sync(false);
         msg = ''; await refresh(true); if (!(window.__ntMerge && FA().sel() === 'sync')) toast('已連接雲端硬碟：' + (d.fname() || 'Note Things'));   /* 備份與同步那頁水滿了就看得出來 */
         backup(false); return true;
-      } catch (e) { msg = e.message || String(e); redraw(); return /關掉|沒有選|access_denied/.test(msg) ? 0 : false; }   /* 0＝自己關掉或不同意，不是出錯 */
+      } catch (e) { var why = e.message || String(e); msg = why; redraw(); msg = ''; Bak.why = why; return /關掉|沒有選|沒有授權|access_denied/.test(why) ? 0 : false; }   /* 0＝自己關掉或不同意，不是出錯 */
     };
     var subjDir = function (s) { return String(s || '未分類').replace(/[\\/:*?"<>|#%]/g, '_').slice(0, 30) || '未分類'; };
     var safeName = function (s) { return String(s || '檔案').replace(/[\\/:*?"<>|#%]/g, '_').slice(0, 80); };
@@ -6669,20 +6693,23 @@ html.nt-files-out #ntFiles > :is(header,.nfBody){animation:nfKidOut .2s cubic-be
     };
     /* 筆記全部備份成一個 JSON 放雲端硬碟（學習資料/筆記備份.json）。connect 後、以及檔案頁打開時距上次超過 6 小時自動做 */
     var backup = async function (loud) {
-      var c = C(); if (!c || !driveOn() || !window.__hnqBackup) { if (loud) toast('請先連接雲端硬碟'); return; }
+      var c = C(); if (!c || !driveOn() || !window.__hnqBackup) { if (loud) toast('請先連接雲端硬碟'); return false; }
+      Bak.start('cloud'); var bad = null;
       try {
+        if (D().native) await D().token(false);   /* App 裡安靜拿權杖不會跳畫面；以前沒拿，重開 App 後自動備份一直沒做 */
         if (loud) { await renew(); msg = '正在備份筆記…'; redraw(); }
         var j = await window.__hnqBackup(); if (!j) throw new Error('筆記還沒準備好');
-        await c.upload('study/筆記備份.json', new Blob([j], { type: 'application/json' }), 'application/json');
-        localStorage.setItem('nt_cloud_bak', String(Date.now()));
+        var b = new Blob([j], { type: 'application/json' }), L = await c.list(), P = 'study/筆記備份.json', o = (L.files || []).find(function (f) { return f.path === P; });
+        if (o && Bak.shrunk(o.size, b.size)) await c.upload(P.replace('.json', ' ' + Bak.day() + '.json'), await (await c.api('GET', P)).blob(), 'application/json', null, L);
+        await c.upload(P, b, 'application/json', null, L);
         if (loud) toast('筆記已備份到雲端硬碟（學習資料／筆記備份.json）');
-      } catch (e) { if (loud) toast('備份失敗：' + (e.message || e)); }
-      msg = ''; redraw();
+      } catch (e) { bad = e; if (loud) toast('備份失敗：' + (e.message || e)); }
+      Bak.end('cloud', bad); msg = ''; redraw(); return !bad;
     };
     var autoBackup = function () {
       clearTimeout(backT);
       backT = setTimeout(function () { var last = +(localStorage.getItem('nt_cloud_bak') || 0); var d = D();
-        if (driveOn() && d && d.live && d.live() && Date.now() - last > 6 * 3600e3) backup(false); }, 4000);
+        if (driveOn() && d && (d.native || (d.live && d.live())) && Date.now() - last > 6 * 3600e3) backup(false); }, 4000);
     };
     var open = async function (f) {
       var c = C(); if (!c) return;
@@ -7614,6 +7641,10 @@ html.nt-files-out #ntFiles > :is(header,.nfBody){animation:nfKidOut .2s cubic-be
       if (window.showDirectoryPicker) return window.showDirectoryPicker({ id: 'notethings', mode: 'readwrite' }).then(async function (h) { dirH = h; dirName = h.name; try { await idb('readwrite', function (s) { return s.put(h, 'dir'); }); } catch (e) {} return h.name; });
       return Promise.reject(new Error('這個版本還不能選資料夾，請先用「匯入檔案」'));
     };
+    /* 按一下就連：App 有 auto() 就直接用 Documents/Note Things，不跳選資料夾的畫面；沒有（舊安裝檔、電腦）才自己選 */
+    var ask = function () { var n = NF(); try { var v = n && typeof n.auto === 'function' && n.auto(); if (v) return Promise.resolve(v); } catch (e) {} return pick(); };
+    /* 資料夾裡現有的那份備份檔；沒有回 null */
+    var peek = async function (nm) { var n = NF(); if (n) return JSON.parse(n.list() || '[]').find(function (f) { return f.path === nm; }) || null; if (!(await perm(true))) throw new Error('要再按一次，允許 App 寫這個資料夾'); try { var h = await dirH.getFileHandle(nm), f = await h.getFile(); return { name: nm, size: f.size, t: f.lastModified, h: h }; } catch (e) { return null; } };
     var forget = async function () { var n = NF(); if (n) { try { n.clear(); } catch (e) {} } else { dirH = null; dirName = ''; try { await idb('readwrite', function (s) { return s.delete('dir'); }); } catch (e) {} } files = null; };
     var list = async function () {
       var n = NF(), out = [];
@@ -7655,11 +7686,15 @@ html.nt-files-out #ntFiles > :is(header,.nfBody){animation:nfKidOut .2s cubic-be
     };
     /* 筆記備份存回資料夾（裝置為主）：手動按，或打開檔案頁時距上次超過 6 小時自動 */
     var backup = async function (loud) {
-      if (!has() || !window.__hnqBackup) { if (loud) toast('請先選一個資料夾'); return; }
+      if (!has() || !window.__hnqBackup) { if (loud) toast('請先選一個資料夾'); return false; }
+      Bak.start('dev'); var bad = null;
       try { var j = await window.__hnqBackup(); if (!j) throw new Error('筆記還沒準備好');
-        var ok = await write('Note Things 筆記備份.json', new Blob([j], { type: 'application/json' })); if (!ok) throw new Error('寫不進這個資料夾');
-        localStorage.setItem('nt_dev_bak', String(Date.now())); if (loud) toast('筆記已備份到「' + name() + '」'); }
-      catch (e) { if (loud) toast('備份失敗：' + (e.message || e)); }
+        var P = 'Note Things 筆記備份.json', b = new Blob([j], { type: 'application/json' }), o = await peek(P);
+        if (o && Bak.shrunk(o.size, b.size) && !(await write(P.replace('.json', ' ' + Bak.day() + '.json'), new Blob([await read(o)], { type: 'application/json' })))) throw new Error('寫不進這個資料夾');
+        var ok = await write(P, b); if (!ok) throw new Error('寫不進這個資料夾');
+        if (loud) toast('筆記已備份到「' + name() + '」'); }
+      catch (e) { bad = e; if (loud) toast('備份失敗：' + (e.message || e)); }
+      Bak.end('dev', bad); return !bad;
     };
     var autoBackup = function () { setTimeout(function () { if (kind() === 'native' && has() && Date.now() - +(localStorage.getItem('nt_dev_bak') || 0) > 6 * 3600e3) backup(false); }, 5000); };
     var refresh = async function () { msg = '讀取中…'; redraw(); try { files = await list(); msg = ''; } catch (e) { files = null; msg = e.message || String(e); } redraw(); };
@@ -7706,7 +7741,7 @@ html.nt-files-out #ntFiles > :is(header,.nfBody){animation:nfKidOut .2s cubic-be
       if (nm && !files && !msg) refresh();
     };
     if (kind() === 'fsa') loadH();
-    return { kind: kind, has: has, name: name, ask: pick, reset: function () { files = null; }, pick: choose, list: list, read: read, write: write, draw: draw, autoBackup: autoBackup, backup: backup, count: function () { return files ? files.length : ''; }, files: function () { return files; } };
+    return { kind: kind, has: has, name: name, ask: ask, reset: function () { files = null; }, pick: choose, list: list, read: read, write: write, draw: draw, autoBackup: autoBackup, backup: backup, count: function () { return files ? files.length : ''; }, files: function () { return files; } };
   })();
 
   /* ================= 讓人知道有這些功能：第一次打開檔案頁的三步導覽（更多 → 使用說明 可以再看） ================= */
@@ -7755,7 +7790,7 @@ html.nt-files-out #ntFiles > :is(header,.nfBody){animation:nfKidOut .2s cubic-be
     var k = b.dataset.e; if (k === 'imp') { var fi = $('nfFile'); if (fi) fi.click(); } else if (k === 'ho') Gen.open(); else if (k === 'dev') { FA().go('dev'); if (!Dev.has()) Dev.pick(); }
   });
 
-  window.__ntDev = Dev; window.__ntTour = Tour; window.__ntFoot = foot; window.__ntEmpty = empty;
+  window.__ntDev = Dev; window.__ntBak = Bak; window.__ntTour = Tour; window.__ntFoot = foot; window.__ntEmpty = empty;
 
   window.__ntHandout = Gen;
   window.__ntCloudView = Cloud;
