@@ -3646,8 +3646,9 @@ const SBV=(()=>{
   /* 「少想一點」以前放在系統說明最後，短句有、要想的內容沒有：一有一無，後面的對話就整份重存（12/26 實測）。
      現在 5.6 固定帶著，前面永遠一樣；要先想的那幾次在最後補一句「這次例外」。
      只放在最後（mixa_qend=1）會更聽話：想的量剩四分之一、快約 2.5 秒，但實測有一張圖標錯位置，所以預設不用 */
-  /* 省錢測試版（12/27 Richard「好試試看」）：save.html 只在那個分頁打開。圖寫得短（SVTXT、svFull）＋簡單的話少想。正式版不受影響 */
-  const SAVE=(()=>{let v=false;try{v=sessionStorage.getItem('mixa_save')==='1';}catch(e){}return ()=>v||LSG('mixa_save')==='1';})();
+  /* 圖寫得短（SVTXT、svFull）＋簡單的話少想＋一階一階教（TCH）。12/27 先在 save.html 試，Richard 上過課後說放上正式版 → 預設打開。
+     prev.html 只在那個分頁退回之前的做法；整台退回：localStorage mixa_save=0 */
+  const SAVE=(()=>{let v=null;try{v=sessionStorage.getItem('mixa_save');}catch(e){}return ()=>(v||LSG('mixa_save'))!=='0';})();
   const QEON=()=>LSG('mixa_qend')==='1'||(SAVE()&&LSG('mixa_qend')!=='0'),SLOW='【這次例外】上面「Use absolutely minimal thinking」那一段這次不適用：可以照內容需要先想清楚再寫。';
   const sysEnd=(msgs,t)=>t?msgs.concat([{role:'system',content:t.trim()}]):msgs,QEND=QUICK.trim();
   const qSys=m=>m===S56&&!QEON()?[{type:'text',text:QUICK}]:[],qMsg=(q1,m)=>m!==S56?'':QEON()?(q1?MX()&&/直接講/.test(q1)?MXQ:SAVE()&&/計算|數字/.test(q1)?QCALC:HK()&&!/短句|路線|原題/.test(q1)?HKQ:QUICK:''):(q1?'':SLOW);
@@ -3665,7 +3666,7 @@ const SBV=(()=>{
     '- geo 要畫座標軸時寫 "axes":{"x":[-3,4],"y":[-2,3],"xl":"實軸","yl":"虛軸","ticks":true}，程式會畫好兩條軸、箭頭、原點和刻度；不要自己用點和線段拼軸。ticks 不需要就不寫。\n'+
     '例：第 0 格 "g":{"kind":"geo","axes":{"x":[-1,4],"y":[-1,3],"xl":"實軸","yl":"虛軸"},"points":{"A":[3,0]},"labels":{"A":"3"}}；下一格只寫 "g":{"points":{"P":[3,2]},"labels":{"P":"3+2i"},"+segs":[{"from":"A","to":"P","arrow":true,"color":"紅"}]}。\n'+
     '- 換成另一種圖，或這塊面板是這段第一次出現，照舊寫 kind 和完整內容。省的是重抄，不是畫面：該畫的一樣都要畫。';
-  /* 四點教法（12/27 Richard 按卡「四點都做進測試版」，只在省錢測試版）。他上數位邏輯那堂：剛說什麼是 D、JK 就教更進階的、一個邏輯閘都沒畫（27 段裡表格 22 張）、22 題有 18 題在問「現在是某值，再來一次變多少」。
+  /* 四點教法（12/27 Richard 按卡「四點都做進測試版」，原省錢測試版）。他上數位邏輯那堂：剛說什麼是 D、JK 就教更進階的、一個邏輯閘都沒畫（27 段裡表格 22 張）、22 題有 18 題在問「現在是某值，再來一次變多少」。
      1 一段只教一個新東西（TC 的階梯）2 先畫真的元件再整理成表 3 題型輪流、答對「為什麼」才換節 4 鎖存器、正反器排成一排的圖（ee.js）。mixa_steps=0 關 */
   const TCH=()=>SAVE()&&LSG('mixa_steps')!=='0',secN=()=>TCH()?'每條 5～12 節，一節只放一個元件或一個觀念，並列的幾種東西各自一節':'每條 3～6 節';
   const TCTXT='\n\n【這堂課怎麼教】（跟前面的規定不同時照這裡；學生說了別的就照學生的）學生是第一次學的人，名詞聽過一次不等於會了。\n'+
@@ -3688,7 +3689,7 @@ const SBV=(()=>{
   const OK_RE=/^(好|對|嗯|是|可以|沒有|有|不是|不對|懂|會|喔|哦|OK|ok|Okay|okay|謝謝|了|啊|的|呀|吧|就|這樣|老師|[，。！？!?、\s])+$/;
   const isCmd=u=>{u=String(u||'').trim();return !!u&&u.length<=30&&!/\d/.test(u)&&!CALC_RE.test(u)&&(OK_RE.test(u)||CMD_RE.test(u));};
   const stuOf=q=>{const m=String(q||'').match(/^學生剛說：「([\s\S]*?)」(?=（|。)/);return m?m[1]:'';};
-  /* 簡短回答（12/27 Richard 按卡，只在省錢測試版）。根因：「記住原本的」「變成 1」這種回答全被當成計算題，要老師先把每個數字算過，每段多想約 570 個 token。
+  /* 簡短回答（12/27 Richard 按卡，原省錢測試版）。根因：「記住原本的」「變成 1」這種回答全被當成計算題，要老師先把每個數字算過，每段多想約 570 個 token。
      只放寬沒有數字、或只有 0 和 1 的短回答；要算數字的科目照舊先算。mixa_sq=0 關 */
   const NUMSJ_RE=/微積分|代數|數學|複變|統計|機率|電路|電磁|電子|物理|力學|化學|化工|會計|經濟|訊號|控制/;
   const shortA=(u,sj)=>{u=String(u||'').trim();return !!u&&LSG('mixa_sq')!=='0'&&u.length<=30&&!NUMSJ_RE.test(sj)&&!CALC_RE.test(u)&&!/[2-9]|[二三四五六七八九十百千]|[?？]|多少|幾|怎麼|算/.test(u)&&!/[01]{9}/.test(u);};
@@ -4067,7 +4068,10 @@ const SBV=(()=>{
   /* 科目名稱變了，是他真的換主題，還是同一堂課自動改名？（12/26 根因：給了路線，他 28 秒後才選，這時科目剛好從「微積分」自動改成「複變函數」，路線全被刪掉，整堂沒有大綱）
      他點了別的標籤、或在給路線之後說了要學別的，才算換。等他選路線時、剛選好一分鐘內、或新舊名稱有兩個字以上一樣，都當同一堂 */
   let olClk=false;const OLSW=/(教|學|講|換|改|複習|回到|回去|看|上)/;
+  /* 路線選好之後又指名要學新的科目（「現在開始學習電路學，請你教我…」）就是真的換；以前「開始」兩個字碰巧跟路線名稱「從零開始」一樣，被當成還在講同一條 */
+  const olNew=sj=>{const st=V15.stu||{},x=stuOf(st.x)||String(st.x||'');return !!OL.secs&&(st.t||0)>(OL.pkT||0)&&OLSW.test(x)&&x.includes(sj)&&!plHit(sj,{name:OL.name,secs:OL.secs});};
   function olSame(sj){if(olClk)return false;const st=V15.stu||{},x=stuOf(st.x)||String(st.x||''),pk=(OL.plans||[]).some(p=>plHit(x,p))||(OL.secs&&plHit(x,{name:OL.name,secs:OL.secs}));
+    if(olNew(sj))return false;
     if(!pk&&(st.t||0)>(OL.plT||0)&&(newTp(x)||(OLSW.test(x)&&x.includes(sj))||/(換|改)(個|一個|教|學|講|成|到|上)/.test(x)))return false;
     if(OL.plans)return true;if(!OL.secs)return false;if(Date.now()-(OL.pkT||0)<60000)return true;const a=String(OL.sj||'');for(let i=0;i+1<a.length;i++)if(sj.includes(a.substr(i,2)))return true;return false;}
   /* 他這句有沒有提到某條路線（名字或節名裡連續兩個字） */
@@ -4076,7 +4080,7 @@ const SBV=(()=>{
   const plClear=x=>{x=String(x||'').replace(/[\s，。！？,.!?、]/g,'');return !x||/第?[一二三四1-4](條|個|種|號)|第[一二三四1-4]|前面|中間|最後|後面|你(來)?(決定|選|挑)|都(可以|行|好)|隨便|隨你|直接|不用|不要|不想|換|改|為什麼|什麼|怎麼|哪|嗎|從|慢|快|簡單|基[礎本]|考|題|總|例/.test(x)||(OL.plans||[]).some(p=>plHit(x,p));};
   function olSync(){const sj=subjNow();if(OL.sj&&sj&&OL.sj!==sj){OL.sj=sj;
       /* 12/22 夜：學生說「換教線性代數」時，分鏡老師常比「換科目」先寫好新主題的路線；接著科目換過去，剛給的路線就被清掉，下一段又重問一次。剛寫的（20 秒內）是新主題的，留著 */
-      if((OL.plT&&Date.now()-OL.plT<20000)||olSame(sj)){if(COV.sj&&COV.list.length)COV.sj=sj;olDraw();return;}olClk=false;olReset();}else if(sj)OL.sj=sj;olBack();}
+      if((OL.plT&&Date.now()-OL.plT<20000&&!olNew(sj))||olSame(sj)){if(COV.sj&&COV.list.length)COV.sj=sj;olDraw();return;}olClk=false;olReset();}else if(sj)OL.sj=sj;olBack();}
   /* 重開 App、點回標籤說「繼續」：上次的大綱和教到第幾節接回來（mixa/resume.js 記著）。mixa_olkeep=0 關 */
   function olBack(){if(OL.secs||OL.plans||OL.skip||LSG('mixa_olkeep')==='0')return;try{const o=window.__mixResume&&window.__mixResume.outline&&window.__mixResume.outline();if(!o)return;OL.name=o.name||'';OL.cur=o.cur||0;OL.secs=o.secs||null;OL.plans=o.secs?null:o.plans;if(DRY)return;tlog('大綱',OL.secs?'接回上次的大綱「'+OL.name+'」，第 '+(OL.cur+1)+' 節':'接回上次給的路線，等學生選');olDraw();}catch(e){}}
   window.__mixOutline=()=>JSON.parse(JSON.stringify(OL));
@@ -4233,11 +4237,14 @@ const SBV=(()=>{
       a.tcBk=()=>{now.forEach(p=>{p.st=0;});TC.pic=pic;};}}
   function tcQ(sp,a){const k=a.tcK==null?OL.cur:a.tcK,q=String(a.askSaid||sp.ask||'').trim();if(!q||!OL.secs||OL.plans)return;const it={q,qt:a.qT||qType(q,sp.qt),k,of:OL.secs,ok:0};TC.q.push(it);while(TC.q.length>12)TC.q.shift();const b=a.tcBk;a.tcBk=()=>{b&&b();TC.q=TC.q.filter(x=>x!==it);};}
   function svTake(sp,a){try{const S=window.__solve,n=parseInt(sp&&sp.step,10);if(!S||!S.on||!S.plan||LSG('mixa_solve')==='0'||!sp)return;S.aside=sp.aside===true;if(sp.solve_end===true){tlog('解題','他改學別的，結束這題');svStop();return;}if(!(n>0))return;const c0=S.cur,c=Math.min(n,S.plan.steps.length);if(c>c0){S.cur=c;S.bar();tlog('解題','老師講到第 '+c+' 步');}}catch(e){}}
-  const rePlan=(u,a)=>!!(a&&(a.fr||a.jump!=null))||!!u&&(newTp(u)||/換|跳|順序|調整|路線|大綱|從頭|重新|地基|改(教|學|成|上)|不(想|要|用)(再)?(學|教|上|聽|講)|(我|可以|能不能|想|要|先|直接|來).{0,6}(教|學|看|講|上|複習|練)/.test(u));
+  /* 只擋一種：學生在回答上一題、只說「好」、或根本沒說話，老師卻自己重寫路線。
+     12/27 晚：原本只收幾種固定說法，「你怎麼還在那個需求法則」「請你教我二階暫態」這種真的要換的反而被擋 → 反過來，他在跟老師說話（你、請、我們已經…）就照收 */
+  const ASKD=/換|跳|順序|調整|路線|大綱|從頭|重新|地基|改(教|學|成|上)|不(想|要|用)(再)?(學|教|上|聽|講)|(我|可以|能不能|想|要|先|直接|來).{0,6}(教|學|看|講|上|複習|練)|[你請]|怎麼還|還在|我們(已經|不是|剛)|開始(學|教|上)|(教|學|講|上)(過|完)了/;
+  const rePlan=(u,a,sp)=>{if(a&&(a.fr||a.jump!=null))return true;u=String(u||'').trim();if(!u)return false;if(newTp(u)||ASKD.test(u))return true;if(sp.right===true||(a&&a.rx&&a.rx.k==='ok')||isCmd(u))return false;const l=TC.q[TC.q.length-1];return !(l&&!l.ok);};
   function olTake(sp,a){svTake(sp,a);if(!OLON()||!sp||sjOf(a)!==subjNow())return;olSync();let ch='';if(TCH()&&OL.secs)try{tcTake(sp,a);}catch(e){log('MIX A','階梯：'+(e.message||e));}
     try{const okP=p=>p&&Array.isArray(p.secs)&&p.secs.filter(Boolean).length>=2;
-      /* 12/27 會計課：老師自己又寫一次路線，程式照收 → 進度歸零、教過的重教。正在照大綱教時，學生這次有說要換、要學別的才收。Haiku 版先不擋：它會誤擋「怎麼還在那個需求法則」「現在開始學習電路學」這種真的要求 */
-      if(!HK()&&TCH()&&OL.secs&&OL.cur<OL.secs.length&&(Array.isArray(sp.plans)||sp.no_plan)&&!rePlan(stuOf(a&&a.q),a)){delete sp.plans;delete sp.pick;delete sp.no_plan;tlog('大綱','學生沒說要換，老師自己重排的不收');}
+      /* 12/27 會計課：老師自己又寫一次路線，程式照收 → 進度歸零、教過的重教。正在照大綱教時，學生這次有說要換、要學別的才收 */
+      if(TCH()&&OL.secs&&OL.cur<OL.secs.length&&(Array.isArray(sp.plans)||sp.no_plan)&&!rePlan(stuOf(a&&a.q),a,sp)){delete sp.plans;delete sp.pick;delete sp.no_plan;tlog('大綱','學生沒說要換，老師自己重排的不收');}
       if(Array.isArray(sp.plans)){const ps=sp.plans.filter(okP).slice(0,4).map(p=>({name:olT(p.name)||'路線',secs:p.secs.filter(Boolean).slice(0,TCH()?12:8).map(olT)}));if(ps.length){OL.plT=Date.now();OL.plans=ps;OL.secs=null;OL.cur=0;ch='給了 '+ps.length+' 條路線';}}
       if(sp.no_plan){OL.skip=true;ch=ch||'學生不要大綱';}
       const pk=parseInt(sp.pick,10);if(OL.plans&&pk>=1&&pk<=OL.plans.length){const p=OL.plans[pk-1];OL.pkT=Date.now();OL.secs=p.secs.slice();OL.name=p.name;OL.cur=0;OL.plans=null;ch='選了「'+p.name+'」（'+OL.secs.length+' 節）';
@@ -4502,7 +4509,7 @@ const SBV=(()=>{
   let PF=null;const PFON=()=>SYNC()&&!VAR()&&LSG('mixa_pre')!=='0';
   const pfDrop=why=>{const p=PF;PF=null;if(!p)return;p.dead=true;try{p.meta.abort&&p.meta.abort();}catch(e){}if(why)tlog('提早想',why);};
   const reqOf=(job,a,P0,m1,q1)=>({system:sbSys(sbFixed(),varyOf(a.kids,a.q),matSys(P0.stu)).concat(qSys(m1)),messages:sysEnd([{role:'user',content:arMsg(P0.img?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:P0.img}},{type:'text',text:imgNote(P0.img)+P0.user}]:P0.user,a,A)}],qMsg(q1,m1)),m:m1,effort:'low',max_tokens:6000,timeout:60000,task:'sbdraw'});
-  /* 少做白工（12/27，只在省錢測試版）：字停住但聲音還在、或句子停在「然後」「因為」這種地方，多半還沒講完，先送出去的都要丟掉重付。等他真的停下來再送，最多等 1.5 秒。mixa_prew=0 關 */
+  /* 少做白工（12/27，原省錢測試版）：字停住但聲音還在、或句子停在「然後」「因為」這種地方，多半還沒講完，先送出去的都要丟掉重付。等他真的停下來再送，最多等 1.5 秒。mixa_prew=0 關 */
   /* 12/27 晚：聽寫的字比聲音晚 0.3～1 秒，聲音一停就送還是太早。最後的字是在聲音停了之後才到的（字追上了）→ 照舊送；還沒追上 → 等聲音停滿 1 秒 */
   const HALF_RE=/(然後|因為|所以|就是|如果|但是|可是|而且|還有|或者|或是|那個|這個|的話|以及|跟|和|把|被|在|從|對於|關於|一個|呃|嗯|，|、)$/;
   const preWait=(t,quiet,used)=>!SAVE()||LSG('mixa_prew')==='0'||used>1500?0:quiet<450||(quiet<1000&&quiet<used+250)?120:HALF_RE.test(String(t||'').trim())?200:0;
